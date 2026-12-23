@@ -1,0 +1,6 @@
+[
+  { "nom": "ff-hausse-muette", "fichier": "v2/js/faits.js", "ancien": "var hausseMax = aSesHabitudes ? 1 + HAUSSE_RELATIVE : FACTEUR_ABSURDE;", "nouveau": "var hausseMax = aSesHabitudes ? 1 + HAUSSE_RELATIVE : 1000;", "banc": "aucun", "unitaires": ["tests/unit/v2-vraisemblance.test.js"] },
+  { "nom": "ff-baisse-ordinaire", "fichier": "v2/js/faits.js", "ancien": "1 - BAISSE_RELATIVE : 1 / FACTEUR_ABSURDE", "nouveau": "1 - BAISSE_RELATIVE : 1 - BAISSE_RELATIVE", "banc": "aucun", "unitaires": ["tests/unit/v2-vraisemblance.test.js"] },
+  { "nom": "ff-reprise-prime-toujours", "fichier": "v2/js/moteur.js", "ancien": "if (reprise && charge0 < Ch - 1e-9) return base;", "nouveau": "if (reprise) return base;", "banc": "aucun", "unitaires": ["tests/unit/v2-pause-apres-un-zero.test.js"] },
+  { "nom": "ff-decharge-sans-nombre", "fichier": "v2/js/moteur.js", "ancien": "if (sansNombreDeReps(c)) return PLUS_FACILE;", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-poids-du-corps-bornes.test.js"] }
+]

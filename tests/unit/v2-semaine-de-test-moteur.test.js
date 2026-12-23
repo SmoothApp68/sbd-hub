@@ -105,6 +105,8 @@ describe('193-4 — la proposition', () => {
     expect(M.testProposable({ programme: true, phasesFaites: 2, allegeeTerminee: false }).propose).toBe(false);
     expect(M.testProposable({ programme: true, phasesFaites: 1, allegeeTerminee: true }).propose).toBe(false);
     expect(M.testProposable({ programme: true, phasesFaites: 3, allegeeTerminee: true }).propose).toBe(false);
+    // toutes les 2 phases, pas une seule fois (Aurélien, 16/12/2026)
+    expect([0, 1, 2, 3, 4, 5, 6].filter((n) => M.testProposable({ programme: true, phasesFaites: n, allegeeTerminee: true }).propose)).toEqual([2, 4, 6]);
     expect(M.testProposable({ programme: true, phasesFaites: 2, allegeeTerminee: true, maillonManquant: true }).propose).toBe(false);
   });
   test('hors programme : 4 semaines, allégée avant (sinon on propose d’alléger), pas avant une décharge', () => {

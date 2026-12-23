@@ -130,10 +130,11 @@ Lexique fermé (tutoiement, un fait, aucun « bravo », aucun jugement) ; chaque
 |---|---|---|
 | Après « + Chauffe » ou « Ajouter » (référence saisie) | Montée posée sur ta 1re série : 100 kg. | *Annuler* (secondaire) |
 | Idem, référence du plan | Montée posée sur ta charge de travail : 90 kg. | *Annuler* (secondaire) |
+| Une seule chauffe posée (23/12/2026) | Chauffe posée sur ta 1re série : 200 kg. | *Annuler* (secondaire) |
 | Ajout automatique (inchangé) | Chauffe ajoutée, comme d'habitude. | *Annuler* (secondaire) |
 | Pourquoi de la carte, saisie ≠ plan | Calée sur ta 1re série, 100 kg. Le plan disait 90 kg. | — |
 
-« Montée » est le mot de la ligne posée, « chauffe » celui du geste : les deux existent déjà dans l'app (« + Chauffe », « Chauffe : 50 kg × 8 · 80 kg × 3 »). Jamais « libre », « perf » ni « bravo » dans une phrase du coach. *Notée pour plus tard, non livrée en PR 1 :* « Tape la charge de ta 1re série : la montée se cale dessus. » (la ligne vide sans référence).
+« Montée » est le mot de la ligne posée dès deux chauffes (une seule n'est pas une montée), « chauffe » celui du geste : les deux existent déjà dans l'app (« + Chauffe », « Chauffe : 50 kg × 8 · 80 kg × 3 »). Jamais « libre », « perf » ni « bravo » dans une phrase du coach. *Notée pour plus tard, non livrée en PR 1 :* « Tape la charge de ta 1re série : la montée se cale dessus. » (la ligne vide sans référence).
 
 ## Une seule montée (20/11/2026, MOTEUR §9.15, §9.15.5, §9.17 et §9.41 delta)
 
@@ -142,6 +143,7 @@ Le chiffre d'abord, l'unité sur chaque charge, « tu », un fait. Jamais « une
 | Où | Phrase |
 |---|---|
 | Lignes de la routine | Chauffes calées sur 135 kg : 20 kg × 10 · 70 kg × 6 · 90 kg × 3 · 120 kg × 1. |
+| Une seule ligne (23/12/2026) | Chauffe calée sur 200 kg : 140 kg × 3. |
 | Proposition, ajout d'office | Chauffe : 20 kg × 10 · 70 kg × 6 · 90 kg × 3 · 120 kg × 1. |
 | Pourquoi (la part VRAIE, charge affichée ÷ référence) | Tes séries visent 4 reps : la dernière chauffe est à 120 kg, 89 % de 135 kg. Ces pourcentages sont un repère de coach, pas une règle prouvée. |
 | Pourquoi, programme du coach | Dans le programme que je t'ai construit, je choisis tes chauffes. |

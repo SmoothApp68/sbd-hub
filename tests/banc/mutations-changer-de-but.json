@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "but-ecrit-en-silence",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (!vue) { fermerVoile(); ecrireReponse(defObjet(cle, v)); return; }",
+  "nouveau": "if (vue || !vue) { fermerVoile(); ecrireReponse(defObjet(cle, v)); return; }",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-profil-but-temps.test.js"
+  ]
+ },
+ {
+  "nom": "but-carnet-promet-la-charge",
+  "fichier": "v2/js/profil.js",
+  "ancien": "if (!x.sansCoach && a.chargeAvantLesReps.barre !== b.chargeAvantLesReps.barre)",
+  "nouveau": "if (a.chargeAvantLesReps.barre !== b.chargeAvantLesReps.barre)",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-profil-but-temps.test.js"
+  ]
+ },
+ {
+  "nom": "but-refaire-en-seance",
+  "fichier": "v2/js/profil.js",
+  "ancien": "options: x.sansRefaire ? [garder] : x.duCoach",
+  "nouveau": "options: x.duCoach",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-profil-but-temps.test.js"
+  ]
+ }
+]

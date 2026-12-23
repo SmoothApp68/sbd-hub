@@ -42,6 +42,15 @@ describe('les bornes viennent du but', () => {
     expect(r.libelles.jaune.map(esp)).toEqual(['4 à 12 reps']);
     expect(esp(r.libelles.gris)).toMatch(/^Première série : entre 4 et 12 reps, avec \d en réserve\. Les suivantes peuvent baisser\. La dernière fois : 7, 6 et 5\.$/);
   });
+  test('au-delà du plafond : le coach dit d’arrêter là, sans promettre une réserve que la personne n’aura pas', () => {
+    const r = consigne([[[12, 3], 12, 12]], { objectif: 'calisthenie' });
+    expect(r.consigne.ligne.vise).toBe(12);
+    expect(r.libelles.jaune.map(esp)).toEqual(['12 reps, pas plus']);
+    expect(esp(r.libelles.gris)).toBe('Première série : 12 reps propres, et tu t\'arrêtes là, même s\'il t\'en reste. La dernière fois : 12, 12 et 12.');
+    // au plafond juste : la réserve tient encore
+    const pile = consigne([[12, 12, 12]], { objectif: 'calisthenie' });
+    expect(esp(pile.libelles.gris)).toMatch(/autant que tu peux proprement, jusqu'à 12 reps, avec \d en réserve/);
+  });
   test('la première fois : autant que possible, jusqu’au haut, avec sa réserve', () => {
     expect(gris([])).toBe('Première fois ici : autant que tu peux proprement, jusqu\'à 12 reps, avec 2 en réserve.');
   });
@@ -169,5 +178,35 @@ describe('le plan : tout historique, tout but, tout réglage, aucun invariant ne
     expect(erreurs).toEqual([]);
     const refus = (jour) => [{ id: 'm', seance: 'S0', jour, exercice: 'tractions', marche: M.MARCHE_DESSOUS, reponse: 'refusee', compteur: 0, debut: jour }];
     expect(planDe(c, o, refus('2026-12-06')).x.escalier).toBeFalsy();
+  });
+});
+
+describe('23/12/2026 — aucun nombre à demander : jamais « Poids du corps × » tout court', () => {
+  // Protégée, 2 reps au mieux : la ligne n'a pas de visée. La décharge (planifiée ou proposée) garde cette ligne.
+  const petite = () => corps([[2, 1, 0]], { protegee: true });
+  const dit = (c) => {
+    const e = M.enteteDeDisposition(c, Array.from({ length: c.n || 2 }, () => 'ligne'));
+    return [M.phraseAllegee(c)].concat(e.jaune, M.libellesConsigne(c, FIN).jaune).map(esp);
+  };
+  test.each([['planifiée', true], ['proposée', false]])('en décharge %s, la même phrase que les autres jours', (nom, planifiee) => {
+    const c = M.consigneAllegee(petite(), 3, planifiee, { semaine: 4, semaines: 4 });
+    expect(c.ligne).toEqual({ charge: 0, vise: null });
+    dit(c).forEach((t) => expect(t).toBe('Une version plus facile'));
+    expect(esp(M.grisAllegee(c))).toMatch(/2 séries au lieu de 3/);
+    expect(esp(JSON.stringify(M.libellesConsigne(c, FIN)))).not.toMatch(/× (?!\d)|null reps/);
+  });
+  test('avec un nombre, la décharge le dit toujours', () => {
+    const c = M.consigneAllegee(corps([[7, 6, 5]]), 3, true, { semaine: 4, semaines: 4 });
+    expect(esp(M.phraseAllegee(c))).toBe('Poids du corps × 5');
+  });
+});
+
+describe('une négative (23/12/2026, specs/deltas/2026-12-23-combien-de-tractions.md)', () => {
+  test('3 à 5 reps pour tous les buts, une zone choisie n’y change rien', () => {
+    ['muscle', 'force', 'forme', 'calisthenie'].forEach((objectif) => ['traction_negative', 'dips_negatif'].forEach((slug) => {
+      const c = corps([[5, 4, 4]], { objectif, slug, correction: 'series_longues' }).fondement.auCorps;
+      expect([c.bas, c.haut, c.plafond]).toEqual([3, 5, 5]);
+    }));
+    expect(gris([], { slug: 'traction_negative' })).toMatch(/jusqu'à 5 reps/);
   });
 });

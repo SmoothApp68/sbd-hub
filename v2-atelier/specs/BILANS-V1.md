@@ -126,7 +126,7 @@ zones de MUSCLES ; celles du moteur, `lourd` 3-5 / `mix` 6-8 / …, rangent autr
    Jamais « plutôt », jamais « léger ».
 6. **L'écran du jeu** : le niveau à la fin de l'année (`Jeu.etatDuJeu` sur le corpus borné), le niveau du début et
    les succès gagnés dans l'année ; aucun nombre de semaines (assiduité). Jeu éteint : pas d'écran.
-7. **L'ouverture** (« 2026 — Ton année sous la barre. ») précède les douze écrans, comme dans la maquette.
+7. **L'ouverture** (« 2026 — Ton année sous la barre. », la phrase suit le but : `deltas/2026-12-23-phrase-du-but-dans-le-bilan.md`) précède les douze écrans, comme dans la maquette.
 8. **Le coach** : paris vérifiés de l'année ; « depuis le … » quand le premier est venu en cours d'année ; aucun pari
    vérifié : pas d'écran.
 9. **L'annonce** : en janvier, à la première ouverture, une fois par personne et par année — **sur l'appareil
@@ -146,7 +146,7 @@ zones de MUSCLES ; celles du moteur, `lourd` 3-5 / `mix` 6-8 / …, rangent autr
    de son début, à l'heure de l'appareil (Paris).
 2. **Les heures** : seule une séance avec une fin postérieure à son début compte ; exactement 5 h compte, au-delà non
    (son jour compte quand même). Le chiffre est arrondi à l'heure.
-3. **L'équivalence** : « ≈ N jours entiers sous la barre » (jours de 24 h, arrondis) dès 36 h ; en dessous, pas
+3. **L'équivalence** : « ≈ N jours entiers sous la barre » (la fin suit le but, comme l'ouverture) (jours de 24 h, arrondis) dès 36 h ; en dessous, pas
    d'équivalence. Aucune séance avec une fin : l'écran montre les jours seuls.
 4. **L'écran** (`salle`) : « À la salle », le chiffre des heures, « sur N jours. » puis l'équivalence. Il ne figure
    pas sur la plaque finale (elle garde ses six cases).

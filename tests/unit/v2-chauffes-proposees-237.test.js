@@ -79,22 +79,14 @@ describe('règle 2 — les paliers', () => {
   });
 });
 
-describe('règles 3 et 4 — le poids du corps et l’isolation', () => {
+describe('règle 3 — le poids du corps', () => {
   // 20/11/2026 (MOTEUR §9.17 delta) — le mouvement lui-même, au tiers des reps visées (2 à 5), jamais « une série facile × 8 ».
   test('au poids du corps : le mouvement au tiers des reps visées, sans charge, une seule', () => {
     const r = P({ equipement: 'aucun', corps: true, premier: true, reps: 8 });
     expect(r.lignes).toEqual([[null, 3]]);
     expect(r.phrase).toBe('Chauffe : poids du corps × 3.');
   });
-  test('une isolation en tête de séance : une série légère de 15', () => {
-    const r = P({ equipement: 'poulie', reference: 30, e1rm: 40, premier: true, premierExercice: true, isolation: true, cran: 2.5 });
-    expect(r.lignes).toEqual([[15, 15]]);
-    expect(r.situation).toBe('isolation');
-  });
-  test('une isolation qui n’ouvre pas la séance garde les paliers', () => {
-    const r = P({ equipement: 'machine', reference: 80, e1rm: 100, premier: true, premierExercice: false, isolation: true, cran: 5 });
-    expect(r.situation).toBe('paliers');
-  });
+  // 23/12/2026 — la règle 4 (« une série légère de 15 en tête de séance ») est retirée : voir v2-isolation-une-chauffe.test.js.
 });
 
 describe('règle 5 — « J’ai peu de temps »', () => {

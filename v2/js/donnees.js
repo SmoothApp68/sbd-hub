@@ -976,6 +976,13 @@
     if (r.error) throw r.error;
   }
 
+  // Le mot de passe change : mes AUTRES appareils ne reçoivent plus rien (un téléphone perdu). `endpoint` : celui-ci, gardé, ou `null`.
+  async function quitterMesAutresAppareilsPush(userId, endpoint) {
+    var q = client().from('push_abonnements').delete().eq('user_id', userId);
+    var r = await (endpoint ? q.neq('endpoint', endpoint) : q);
+    if (r.error) throw r.error;
+  }
+
   // ══ 18/12/2026 — LE JOURNAL D'ERREURS DE LA BÊTA (table `erreurs_client`, migration `erreurs-client`) ════════════════════
   // Insertion SEULE (aucune politique de lecture pour l'utilisateur), `user_id` posé par la base (`auth.uid()`), plafond par jour
   // et par personne côté serveur (au-delà, la ligne est ignorée sans erreur). Les lignes viennent de `THErreurs`, déjà nettoyées.
@@ -1700,7 +1707,7 @@
     mesMensurations: mesMensurations,
     enregistrerMensuration: enregistrerMensuration,
     etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
-    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush,
+    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush, quitterMesAutresAppareilsPush: quitterMesAutresAppareilsPush,
     ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,

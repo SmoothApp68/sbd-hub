@@ -46,3 +46,9 @@ Le lien ne se fait que sur l'heure des coches de Trainbase (rien n'est demandé 
 Corrigé en passant : une connexion arrêtée pendant qu'elle se faisait aboutissait quand même et gardait la montre occupée, invisible ensuite.
 
 Tests : `v2-pouls`, `v2-pouls-fin`, `v2-montre-native`, `TrameTest.java`, banc `pouls.js`. Aucun ne remplace la vraie montre.
+
+## La question d'Android (permission, Bluetooth éteint)
+
+Depuis Android 14, une app sans écran ouvert n'a pas le droit d'en ouvrir un, et l'écran d'ouverture de l'enveloppe se ferme dès que Chrome est là.
+La question s'ouvre donc depuis la page, sur le toucher de la personne : l'enveloppe répond `question`, la page ouvre `intent://montre`
+(`PermissionMontre`). Une reprise toute seule ne pose jamais de question. Une autre page web qui ouvre ce lien ne montre rien : aucune séance n'attend.

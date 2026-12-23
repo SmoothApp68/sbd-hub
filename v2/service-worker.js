@@ -546,6 +546,10 @@ function repondre(event) {
     return;
   }
 
+  // La page de l'essai « Filmer » (23/12/2026) : de vrais fichiers, lourds (le modèle), que le cache du navigateur garde lui-même
+  // (`_headers`). On ne répond pas : la coquille ne la remplace pas, et ses 23 Mo n'entrent pas dans le cache de l'app.
+  if (url.pathname === '/filmer' || url.pathname.startsWith('/filmer/')) return;
+
   // Notre propre origine uniquement. Le scope étant devenu `/`, un filtre sur un
   // segment de chemin ne servirait plus à rien — il ne matcherait même plus.
   if (url.origin !== self.location.origin) return;
@@ -569,10 +573,14 @@ function repondre(event) {
 // le lit. Aucune attente sans issue : passé le délai, on ouvre l'app quand même ; elle dit que le fichier n'est pas arrivé.
 const CHEMIN_PARTAGE = '/partage', CACHE_PARTAGE = 'trainhub-partage', CLE_PARTAGE = '/partage/fichier', DELAI_PARTAGE = 8000;
 async function rangerPartage(req) {
+  // Le partage d'Android n'annonce aucun site ; une page web qui poste ici s'annonce. Celle qui se cache n'écrase rien (une clé par fichier),
+  // et l'aperçu dit d'où vient le fichier : rien ne s'enregistre sans la personne.
+  const origine = req.headers.get('origin') || '';
+  if (/^https?:/.test(origine) && origine !== self.location.origin) return;
   const recu = await req.formData(), fichier = recu.get('fichier'), texte = fichier ? null : recu.get('texte');
   if (!fichier && !texte) return;
-  const cache = await caches.open(CACHE_PARTAGE);
-  await cache.put(CLE_PARTAGE, new Response(fichier || texte, { headers: { 'x-recu-le': String(Date.now()), 'x-genre': fichier ? 'fichier' : 'texte' } }));
+  const cache = await caches.open(CACHE_PARTAGE), le = Date.now();
+  await cache.put(CLE_PARTAGE + '/' + le, new Response(fichier || texte, { headers: { 'x-recu-le': String(le), 'x-genre': fichier ? 'fichier' : 'texte' } }));
 }
 async function recevoirPartage(req, url) {
   await Promise.race([rangerPartage(req).catch(() => null), new Promise((fin) => setTimeout(fin, DELAI_PARTAGE))]);
@@ -695,6 +703,14 @@ if (typeof self !== 'undefined' && typeof caches !== 'undefined' &&
       body: n.corps, tag: n.tag, renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: n.url }
     }));
   });
+  // Une fenêtre ouverte change d'écran ELLE-MÊME (`app.js`, `ouvrirDepuisUneNotification`) : la recharger couperait la montre et le repos en
+  // cours. Sans réponse d'elle (page pas encore prête, ancienne version), on la recharge à la bonne adresse.
+  const REPONSE_MS = 1500;
+  const demanderALaPage = (fenetre, url) => new Promise((fin) => {
+    const canal = new MessageChannel(), delai = setTimeout(() => fin(false), REPONSE_MS);
+    canal.port1.onmessage = () => { clearTimeout(delai); fin(true); };
+    fenetre.postMessage({ type: 'ouvrir', url: url }, [canal.port2]);
+  });
   // Le toucher : une fenêtre déjà ouverte de l'app est ramenée devant et envoyée à l'écran ; sinon on en ouvre une.
   self.addEventListener('notificationclick', (event) => {
     if (estUnRepos(event.notification)) { event.waitUntil(direALaPage(event.action)); return; }
@@ -704,7 +720,7 @@ if (typeof self !== 'undefined' && typeof caches !== 'undefined' &&
     event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
       for (const f of fenetres) {
         if (f.url && new URL(f.url).origin === self.location.origin && 'focus' in f) {
-          return f.focus().then((c) => (c && 'navigate' in c ? c.navigate(url) : null));
+          return f.focus().then((c) => demanderALaPage(c || f, url).then((faite) => (!faite && c && 'navigate' in c ? c.navigate(url) : null)));
         }
       }
       return self.clients.openWindow(url);

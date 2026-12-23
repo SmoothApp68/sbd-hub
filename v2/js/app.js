@@ -2244,6 +2244,7 @@
       // 188-2 — les jours prévus, la durée réglée, les semaines allégées (ni comptées ni jugées).
       seancesParSemaine: p.seances_par_semaine,
       dureeSeanceMin: p.duree_seance_min,
+      sansSuperset: Profil.choixDesSupersets(p) === 'non',
       periodesAllegees: periodesAllegees(),
       programmeRefaitLe: p.programme_construit_le ? Moteur.jourCivil(new Date(p.programme_construit_le)) : null,
       priorites: Profil.prioritesDe(p),
@@ -4978,13 +4979,14 @@
   }
   // Ajouter un exercice à MA séance par le geste du catalogue (les séries de départ, la semaine allégée, la série de
   // plus) : la structure vient de l'autre, la charge de mon coach.
-  async function ajouterExerciceDuGroupe(slug) {
+  // `aLaCreation` : toute la séance de l'autre entre d'un coup, la feuille de l'ouverture (`creerSeance`) dit alors les fiches de sécurité.
+  async function ajouterExerciceDuGroupe(slug, aLaCreation) {
     if (!seance) return;
     var avant = seance.exercices;
     seance = Seance.ajouterExercice(seance, slug, uuid, { series: seriesDeDepartPour(slug) });
     await apresGeste({ structure: false });
     await allegeePourAjout(avant, slug);
-    await ligneDePlusPourAjout(avant, slug);
+    await (aLaCreation ? ligneDePlusPourAjout : apresLEntreeDUnExercice)(avant, slug);
     publierMesExercices().catch(function () {});
   }
 
@@ -5198,7 +5200,7 @@
     if (a.suivre) {
       var copie = (a.invitation.exercices || []).slice();
       seance = Object.assign({}, seance, { groupe: { suivi: { pseudo: a.invitation.invitant, copie: copie, vus: [] } } });
-      for (var k = 0; k < copie.length; k++) await ajouterExerciceDuGroupe(copie[k]);
+      for (var k = 0; k < copie.length; k++) await ajouterExerciceDuGroupe(copie[k], true);
     }
     await rejoindre(a.invitation);
   }
@@ -11878,7 +11880,7 @@
         : Seance.insererExercice(seance, iExo, m.carte.cible, uuid, { series: Moteur.SERIES_MARCHE });
       await apresStructure();
       await allegeePourAjout(avantAjoutD, m.carte.cible);
-      await ligneDePlusPourAjout(avantAjoutD, m.carte.cible);
+      await apresLEntreeDUnExercice(avantAjoutD, m.carte.cible);
       return;
     }
     if (seance) rendreSeance();
@@ -12086,7 +12088,7 @@
       seance = Seance.insererExercice(seance, iExo, carte.cible, uuid, { series: Moteur.SERIES_MARCHE });
       await apresStructure();
       await allegeePourAjout(avantAjout, carte.cible);
-      await ligneDePlusPourAjout(avantAjout, carte.cible);
+      await apresLEntreeDUnExercice(avantAjout, carte.cible);
       return;
     }
     if (seance) rendreSeance();
@@ -12576,6 +12578,12 @@
     return -1;
   }
 
+  // CE QUI SUIT TOUT EXERCICE ENTRÉ EN COURS DE SÉANCE (remplacé, ajouté, une marche, celui du groupe) : sa ligne de plus, puis sa fiche de
+  // sécurité si le mouvement n'a jamais été fait. UN chemin : la même barre venue d'une routine a la sienne au départ.
+  async function apresLEntreeDUnExercice(avantExos, slug) {
+    await ligneDePlusPourAjout(avantExos, slug);
+    ouvrirLaFicheDeSecurite(avantExos);
+  }
   async function ligneDePlusPourAjout(avantExos, slug) {
     if (!seance || enEdition()) return;
     var i = exerciceAjoute(avantExos, slug);
@@ -14461,7 +14469,7 @@
     var zPosee = zoneDuRemplacantDe(avant[iExo], ancien, slug);
     var fZone = Moteur.zoneParCle(zPosee || zoneDe(slug));
     seance = Seance.remplacerExercice(seance, iExo, slug, uuid, zPosee, fZone ? fZone.bas : null);
-    return apresStructure().then(function () { return ligneDePlusPourAjout(avant, slug); });
+    return apresStructure().then(function () { return apresLEntreeDUnExercice(avant, slug); });
   }
 
   // ── « MACHINE PRISE » (MOTEUR §9.19, chantier 51) ───────────────────────
@@ -15948,11 +15956,16 @@
   }
 
   // LA FICHE DE SÉCURITÉ, avant la première série d'un mouvement à la barre que la personne n'a jamais fait (`Modele.consigneDeSecurite`, la source
-  // dite en clair) : à l'ouverture de la séance, jamais pendant l'effort. Aucune donnée n'est écrite : « jamais fait » se lit sur l'historique, la
-  // fiche revient donc tant qu'aucune série du mouvement n'existe, et plus après. Rien sur la douleur ni la santé.
-  function fichesDeSecurite() {
+  // dite en clair) : à l'ouverture de la séance, et au moment où le mouvement y entre (remplaçant, ajout) ; jamais pendant une série. Aucune donnée
+  // n'est écrite : « jamais fait » se lit sur l'historique, la fiche revient donc tant qu'aucune série du mouvement n'existe, et plus après.
+  // `avant` : les exercices d'avant le choix ; un mouvement qui y était déjà a eu sa fiche. Rien sur la douleur ni la santé.
+  function fichesDeSecurite(avant) {
     if (!seance || enEdition()) return [];
     var index = catalogueIndexe(), vus = {}, sortie = [];
+    (avant || []).forEach(function (e) {
+      var c = Modele.consigneDeSecurite(index, e.exercise_slug);
+      if (c) vus[c.cle] = true;
+    });
     (seance.exercices || []).forEach(function (e) {
       var c = Modele.consigneDeSecurite(index, e.exercise_slug);
       if (!c || vus[c.cle]) return;
@@ -15963,9 +15976,10 @@
     });
     return sortie;
   }
-  function ouvrirLaFicheDeSecurite() {
-    var fiches = fichesDeSecurite();
+  function ouvrirLaFicheDeSecurite(avant) {
+    var fiches = fichesDeSecurite(avant);
     if (!fiches.length) return;
+    fermerVoile();
     feuille = { quoi: 'securite', fiches: fiches };
     rendreFeuille();
     ouvrirVoile($('feuille-seance'), function () { feuille = null; if (seance) rendreSeance(); });
@@ -17358,10 +17372,13 @@
     return rang < 0 ? null : { structures: prog.map(function (r, i) { return i === rang ? duJour : Moteur.structureDeRoutine(r.exercices, index); }), rang: rang };
   }
   // Les options d'une coupe demandée : la vraie durée, et ce qu'elle abîmerait dans la semaine. `faites` : les séries déjà faites aujourd'hui (`[{ slug, n }]`).
+  // Sa réponse à « Enchaîner des exercices ? » vaut pour toute coupe : « Non », aucune paire de plus ; une paire séparée ne revient jamais.
   function optionsDeLaCoupe(semaine, faites, exemptes, index) {
-    if (!semaine) return { parSerie: parSerieDeLaPersonne() };
+    var base = { parSerie: parSerieDeLaPersonne(), sansSuperset: Profil.choixDesSupersets(profil) === 'non',
+                 separation: Generateur.separationsDesPaires(index, Profil.refusDesSupersets(profil)) };
+    if (!semaine) return base;
     var lignes = semaine.structures.map(function (x, i) { return racine.THCibles.lignesDeLaStructure(x, i === semaine.rang ? faites : null); });
-    return Object.assign({ parSerie: parSerieDeLaPersonne() }, racine.THCibles.gardienDeLaSemaine(lignes, semaine.rang, index, exemptes));
+    return Object.assign(base, racine.THCibles.gardienDeLaSemaine(lignes, semaine.rang, index, exemptes));
   }
   // Un muscle que la coupe fait passer sous le repère bas de la semaine se dit AVANT la séance, pour un but dont la fiche porte `programme.volume` ; jamais en route.
   function phraseDeLaSemaineCoupee(semaine, apres, index) {
@@ -18535,7 +18552,7 @@
         // §14.7 (49-U17, delta 49-35) — l'exercice ajouté dont la série de
         // plus est active reçoit sa ligne de plus, comme à l'ouverture.
         var avantAjout = seance.exercices;
-        var puisLigneDePlus = function () { return ligneDePlusPourAjout(avantAjout, exo.slug); };
+        var puisLigneDePlus = function () { return apresLEntreeDUnExercice(avantAjout, exo.slug); };
         // §14.4 (consolidation 4/7) — et, en semaine allégée, ses seules
         // lignes allégées. Pas au remplacement : la place reprend les lignes
         // de l'exercice remplacé, déjà allégées à l'ouverture — les réduire
@@ -20642,10 +20659,13 @@
       var x = c.aCreer[i] = c.aCreer[i] || {};
       choisies.push(Object.assign(x, { deduite: deduiteDuProgramme(rt, c.routines), faite: false, surFaite: function () {
         c.faites[i] = true;
-        if (c.profilEcrit) return;
+        // Le dossier et la date une fois, à la première routine ; les refus aussi, et de nouveau s'il s'en est dit d'autres depuis (création coupée, puis reprise).
+        var premiere = !c.profilEcrit, refus = (c.refus || []).length;
+        if (!premiere && refus === c.refusEcrits) return;
         c.profilEcrit = true;
+        c.refusEcrits = refus;
         var gardes = [].concat.apply([], c.routines.map(function (r) { return r.exercices.map(function (l) { return l.exercise_slug; }); }));
-        var champs = Profil.preparerChamps(profil, Object.assign({ programme_construit_dossier: c.dossier, programme_construit_le: new Date() },
+        var champs = Profil.preparerChamps(profil, Object.assign(premiere ? { programme_construit_dossier: c.dossier, programme_construit_le: new Date() } : {},
           champsDesRefus(c.refus, gardes)), new Date());
         if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
       } }));

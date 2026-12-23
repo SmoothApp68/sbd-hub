@@ -46,6 +46,38 @@ describe('la charge la plus lourde du mouvement', () => {
   });
 });
 
+// SEQ-6 (23/12/2026) — la même barre, venue d'une routine ou choisie en cours de séance : la fiche s'ouvre dans les deux cas.
+describe('la fiche d’un mouvement qui entre en cours de séance', () => {
+  const APP = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const extraire = (n) => APP.match(new RegExp('^  (async )?function ' + n + '\\b[\\s\\S]*?^  }', 'm'))[0];
+  async function entrer(avant, apres, o) {
+    const j = [], ex = (l) => l.map((s) => ({ exercise_slug: s, series: [] }));
+    const ctx = { Modele, feuille: null, seance: { exercices: ex(apres) }, enEdition: () => !!(o && o.edition), catalogueIndexe: () => index,
+      jamaisFait: (s) => !((o && o.faits) || []).includes(s), fermerVoile: () => j.push('ferme'), rendreFeuille: () => j.push(ctx.feuille.fiches.map((f) => f.cle)),
+      ouvrirVoile: () => j.push('ouvre'), $: () => null, ligneDePlusPourAjout: async () => j.push('ligne') };
+    const vm = require('vm');
+    vm.createContext(ctx);
+    ['fichesDeSecurite', 'ouvrirLaFicheDeSecurite', 'apresLEntreeDUnExercice'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ctx.avant = ex(avant);
+    await vm.runInContext("apresLEntreeDUnExercice(avant, '" + apres[apres.length - 1] + "')", ctx);
+    return j;
+  }
+  const cle = (s) => Modele.consigneDeSecurite(index, s).cle;
+  test('⚠️ DISCRIMINANT — le premier couché à la barre mis à la place d’une machine : la fiche, après la ligne de plus', async () => {
+    expect(await entrer(['machine'], ['plat'])).toEqual(['ligne', 'ferme', [cle('plat')], 'ouvre']);
+    expect((await entrer([], ['squat']))[2]).toEqual([cle('squat')]);
+  });
+  test('rien si le mouvement a déjà été fait, s’il était déjà dans la séance, sans fiche, ni en correction', async () => {
+    expect(await entrer(['machine'], ['plat'], { faits: ['prise_serree'] })).toEqual(['ligne']);
+    expect(await entrer(['plat'], ['plat', 'prise_serree'])).toEqual(['ligne']);
+    expect(await entrer(['plat'], ['plat', 'militaire'])).toEqual(['ligne']);
+    expect(await entrer(['machine'], ['plat'], { edition: true })).toEqual(['ligne']);
+  });
+  test('tout chemin d’entrée passe par là : remplacer, ajouter, une marche, le groupe', () => {
+    ['remplacerDansLaSeance', 'repondreMarche', 'ajouterExerciceDuGroupe', 'rendreCatalogue'].forEach((n) => expect([n, /apresLEntreeDUnExercice/.test(extraire(n))]).toEqual([n, true]));
+  });
+});
+
 describe('le rappel, posé par le plan', () => {
   function decor(o) {
     let n = 0;

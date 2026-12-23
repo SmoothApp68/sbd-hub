@@ -294,7 +294,7 @@
 - `detectVolumeSpike()` : +15%/week threshold par groupe musculaire (7j vs 7j précédents)
 - Alertes injectées dans `analyzeAthleteProfile()` section fatigueAlerts
 
-### FIX 3 — Tapering Auto (Jordan/compétiteur) ✅ — commit fix-rest (engine.js groupé)
+### FIX 3 — Tapering Auto (Profil A/compétiteur) ✅ — commit fix-rest (engine.js groupé)
 - `TAPERING_PROTOCOL` : S3×1.0, S2×0.70 (singles/doubles), S1×0.40 RPE 6-7
 - `getTaperingWeek()` : lit `db.user.weightCut.competitionDate`
 - `getTaperingFlatAdjustment()` : J-7 + SRS<65 → +15% glucides

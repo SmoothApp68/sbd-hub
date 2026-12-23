@@ -1,4 +1,4 @@
-// audit/34-dup-backoff-ratios.js — v184 tests : DUP universel + Back-off + Ratios + Léa fix
+// audit/34-dup-backoff-ratios.js — v184 tests : DUP universel + Back-off + Ratios + Profil B fix
 // Playwright headless Chrome 1194
 
 const { chromium } = require('playwright');
@@ -240,7 +240,7 @@ async function withPage(browser, profile, fn) {
   // ── LÉA : C_cycle volume vs WeightCut charge ────────────────────────────────
   console.log('\n── LEA : C_cycle volume vs weightCut charge ──');
 
-  // Helper Léa : femme, lutéale (cycleCoeff=0.88)
+  // Helper Profil B : femme, lutéale (cycleCoeff=0.88)
   function leaProfile(opts) {
     opts = opts || {};
     return makeProfile({
@@ -337,7 +337,7 @@ async function withPage(browser, profile, fn) {
   await browser.close();
 
   console.log('\n══════════════════════════════');
-  console.log('v184 DUP/Back-off/Ratios/Léa: ' + pass + '/' + (pass + fail) + ' tests passed');
+  console.log('v184 DUP/Back-off/Ratios/Profil B: ' + pass + '/' + (pass + fail) + ' tests passed');
   console.log('══════════════════════════════');
 
   const summary = { date: new Date().toISOString(), version: 'v184', pass, fail, total: pass + fail, results };

@@ -353,6 +353,9 @@
     sortie.salle = { jours: sa.jours, heures: heures,
                      joursEntiers: sa.minutes >= 1.5 * 24 * 60 ? Math.round(sa.minutes / (24 * 60)) : null };
 
+    // T03 Q56 B (décision d'Aurélien du 16/12/2026) — les minutes de cardio de la période : un fait, sans comparaison ; `null` sans cardio.
+    sortie.cardio = Math.round(seriesIci.reduce(function (t, x) { return t + Se().secondesDeCardio(x, index[x.exercise_slug]); }, 0) / 60) || null;
+
     // Mois par mois (jusqu'au mois d'aujourd'hui), le plus lourd, le mois en cours.
     var parMois = [], m = moisDe(periode.debut), mFin = moisDe(fin);
     while (m <= mFin) {

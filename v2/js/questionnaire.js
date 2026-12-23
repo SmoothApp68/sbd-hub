@@ -663,7 +663,13 @@
     moins: 'Je te proposerai des séances plus courtes',
     varie: 'Je te montrerai la durée des longues séances'
   };
-  var SOUS_PHASE = { inconnue: 'Je compte comme maintien' };
+  var SOUS_PHASE = { maintien: 'Je ne change rien à ton programme', inconnue: 'Je compte comme maintien' };
+  // 23/12/2026 (T02 Q43/44 et Q6 B, 16/12) — la phrase de la phase choisie : aucune nutrition, aucune promesse de kilos.
+  var VOIX_PHASE = {
+    seche: 'Si tu perds du gras, ta muscu aide à garder ton muscle.',
+    maintien: 'Recomposition : prendre du muscle et perdre du gras, à peu près au même poids. Ça arrive surtout quand on débute ou qu\u2019on reprend. ' +
+      'Ça se compte en mois, et plus lentement avec les années.'
+  };
   // L'écran 8 : les sous-lignes de la maquette v4, ce que le code fait de la réponse.
   var SOUS_PROGRAMME = {
     deduit: 'Je retrouve tes séances qui reviennent et j’en fais tes routines',
@@ -876,8 +882,7 @@
     return {
       id: BUT, etape: 'Ton but',
       titre: 'Ton objectif principal ?',
-      // 23/12/2026 (Q43/44, T02 du 16/12) : aucune nutrition, aucune promesse de kilos ; une phrase au conditionnel, seulement en sèche.
-      voix: rep.phase === 'seche' ? 'Si tu perds du gras, ta muscu aide à garder ton muscle.' : null,
+      voix: VOIX_PHASE[rep.phase] || null,
       blocs: [
         { type: 'puces', cle: 'objectif', valeur: rep.objectif, options: Profil().OBJECTIFS },
         // 225 — « Et tu veux garder… ? » : jusqu'à trois objectifs en entretien (1 à 3 séries dures par semaine). Facultatif.

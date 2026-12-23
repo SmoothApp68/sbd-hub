@@ -603,6 +603,14 @@
       ? 'Pour débuter, ' + PLUS65_JOURS_DEBUTANT + ' séances par semaine suffisent, avec au moins un jour de repos entre deux : ta semaine en compte ' + PLUS65_JOURS_DEBUTANT + '.'
       : 'Ta semaine compte ' + PLUS65_JOURS_ENTRAINE + ' séances au plus, pour laisser du repos entre deux séances de la même barre.';
   }
+  // T02 Q35 B (décision d'Aurélien du 16/12/2026) — à 65 ans et plus, une longue séance se remplit comme demandé, et le coach dit que moins peut
+  // suffire (Borde 2015 : dose modeste). `entree.dureeMin` : la durée déclarée ; le seuil est une convention [K]. Le conseil, jamais un refus.
+  var PLUS65_SEANCE_LONGUE_MIN = 75;
+  function phraseDesLonguesSeances65(entree) {
+    var p = entree || {};
+    if (p.plus65 !== true || !(Number(p.dureeMin) >= PLUS65_SEANCE_LONGUE_MIN)) return null;
+    return 'Moins de séries suffisent souvent pour progresser : tu peux choisir une durée plus courte.';
+  }
   // 14/12/2026, décision d'Aurélien du 12/12 (15 h 11) : un débutant qui choisit 5 ou 6 jours garde TROIS séances complètes (les lifts en
   // 3 × 5, la semaine à 3 jours) ; les jours en plus sont des séances d'accessoires LÉGERS (2 séries), jamais plus de séries de lifts. Convention de
   // coachs [C] : le novice standard fait 3 jours de corps entier, ≥ 1 jour entier entre deux (Rippetoe, SbS) ; aucune source ne donne 5-6 jours à un novice.
@@ -676,7 +684,7 @@
   var NOMS_DES_JOURS = racine.THModele.JOURS_DEPUIS_LUNDI;       // lundi = 0 (le formateur, une seule liste)
   var JOURS_TYPES = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 4, 5], 6: [0, 1, 2, 3, 4, 5] };
   var HYBRIDE_ECART_MIN = 2;
-  var HYBRIDE_SCIENCE = 'Courir ne te fait pas perdre de force : 43 études, ni force maximale ni muscle en moins quand on mélange les deux. Seule l\u2019explosivité baisse un peu, surtout si les deux sont dans la même séance (Schumann 2022).';
+  var HYBRIDE_SCIENCE = 'En moyenne, courir ne fait perdre ni force maximale ni muscle (43 études, Schumann 2022). Chez les plus entraînés, la force des jambes peut monter un peu moins vite, surtout si les deux sont dans la même séance ; l\u2019explosivité baisse un peu.';
   var HYBRIDE_CONVENTION = 'Éviter les jambes lourdes la veille et le lendemain d\u2019un cardio dur est une convention de coachs (plans Hyrox, Tactical Barbell), pas une règle prouvée.';
 
   function joursDeCardio(x) {
@@ -2027,7 +2035,7 @@
     'Huit semaines et six sans record sont des réglages de l’app. Rien ne change sans toi, et « Annuler » défait le changement.';
   var POURQUOI_MARCHE = 'Les deux travaillent les mêmes muscles : c’est la marche suivante, pas un meilleur exercice. ' +
     'Les huit semaines sont un réglage de l’app, et rien ne change sans toi. « Plus tard » me fait te le redire dans quatre semaines.';
-  var DETAIL_VARIATION = ' Changer un accessoire par bloc travaille le même muscle sous un autre angle ; les barres ne changent pas.';
+  var DETAIL_VARIATION = ' Changer d’accessoire ne fait pas perdre de muscle et redonne parfois de l’envie ; les barres ne changent pas.';
 
   function joursEntre(a, b) {      // jours civils « AAAA-MM-JJ » : b − a
     return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000);
@@ -2090,12 +2098,17 @@
         if (debutant && !marcheDePlus(f, g, contient(Modele.freresDe(cat, slug), v))) return false;
         return g.mesure === f.mesure && !g.habilete && permis(v) && !contient(ecartes, v) && !possede(dansLeDossier, v);
       };
-      var rang = function (a, b) {
-        var fa = faits[a] && faits[a].faitDans12Mois ? 0 : 1, fb = faits[b] && faits[b].faitDans12Mois ? 0 : 1;
-        return fa - fb || (a < b ? -1 : a > b ? 1 : 0);
+      // T02 Q28 A (16/12/2026) — l'ordre est celui de « Remplacer » (X08, UNE fonction) : le plus récemment fait, puis le muscle étiré, puis le nom.
+      var premier = function (slugs) {
+        var connus = {};
+        slugs.forEach(function (v) { if (faits[v] && faits[v].faitDans12Mois) connus[v] = { date: faits[v].derniere }; });
+        // Le débutant suit l'échelle du matériel (machine d'abord) pour ce qu'il n'a jamais fait.
+        var rang = debutant ? function (v) { return rangDeLEchelle((ficheDu(cat, v) || {}).equipement); } : null;
+        var tete = racine.THSeance.exercicesProposes(slugs, cat, connus, null, null, null, rang)[0];
+        return tete ? tete.slug : null;
       };
       var freres = Modele.freresDe(cat, slug).filter(function (v) { return (ficheDu(cat, v) || {}).equipement !== f.equipement && admis(v); });
-      var vers = (freres.length ? freres : Modele.cousinsDe(cat, slug).filter(admis)).sort(rang)[0];
+      var vers = premier(freres.length ? freres : Modele.cousinsDe(cat, slug).filter(admis));
       if (!vers) return;
       candidats.push({ slug: slug, vers: vers, muscle: muscle, semaines: fait.semaines, derniereHausse: fait.derniereHausse || null });
     });
@@ -2607,6 +2620,7 @@
     phraseDuDebutantAccessoires: phraseDuDebutantAccessoires,
     phraseDuDebutantSeances: phraseDuDebutantSeances,
     phraseDuPlus65: phraseDuPlus65,
+    phraseDesLonguesSeances65: phraseDesLonguesSeances65,
     choisir: choisir, ligne: ligne,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)
     generer: generer,
     neVeuxPas: neVeuxPas,

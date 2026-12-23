@@ -11,6 +11,11 @@
 //   3. `demarrer()` (app.js) lève : elle appelle `THSecours.montrer(erreur)`.
 // Ce n'est PAS un gestionnaire d'erreurs général : une erreur qui survient app ouverte ne remplace jamais l'écran.
 //
+// « RÉESSAYER » RÉPARE (23/12/2026). Les fichiers de l'app gardés sur l'appareil peuvent être en cause (une version mélangée, un fichier abîmé) :
+// recharger les relirait tels quels, sans fin. Le bouton vide donc le cache des FICHIERS de l'app (`trainhub-v2-…`), et lui seul, puis recharge
+// depuis le réseau ; le service worker refait sa coquille derrière. JAMAIS la base de l'appareil (séance en cours, file d'envoi), ni la connexion,
+// ni l'inscription aux notifications. Sans réseau, rien ne se vide : on recharge, comme avant.
+//
 // Aucune écriture en base, aucun calcul du coach. Les styles sont des classes de styles.css (la CSP interdit le
 // style en ligne) ; si la feuille manque aussi, le texte reste lisible, juste nu.
 (function (racine) {
@@ -20,10 +25,35 @@
   var TITRE = 'L’app n’a pas pu démarrer';
   var TEXTE = 'Un fichier n’est pas arrivé jusqu’à ton appareil. Tes séances enregistrées ne sont pas touchées.';
 
+  var CACHE_DES_FICHIERS = /^trainhub-v2-/;
+  var DELAI_RESEAU_MS = 5000;
+
+  function reseauLa() {
+    return new Promise(function (dire) {
+      racine.setTimeout(function () { dire(false); }, DELAI_RESEAU_MS);
+      // Un vrai script de l'app, pas la page d'un portail de wifi (200 aussi) ; hors de la coquille, donc jamais rendu par le cache.
+      racine.fetch('/service-worker.js?reparer=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+        dire(!!r && r.ok && /javascript/.test(r.headers.get('content-type') || ''));
+      }, function () { dire(false); });
+    });
+  }
+  // Rend toujours la main, et recharge toujours.
+  async function reparer(recharger) {
+    try {
+      if (racine.caches && await reseauLa()) {
+        var noms = (await racine.caches.keys()).filter(function (n) { return CACHE_DES_FICHIERS.test(n); });
+        await Promise.all(noms.map(function (n) { return racine.caches.delete(n); }));
+      }
+    } catch (e) { /* un cache illisible : il reste le rechargement */ }
+    recharger();
+  }
+
   function montrer(raison) {
     if (!doc || !doc.body) return false;
     if (raison && racine.console) racine.console.error('Démarrage raté :', raison);
     if (doc.getElementById('vue-secours')) return true;
+    // Le journal d'erreurs de l'équipe : un démarrage raté n'y laissait aucune trace. Il part à la prochaine ouverture réussie.
+    try { if (racine.THErreurs) racine.THErreurs.noter('js', { message: 'Démarrage raté : ' + ((raison && raison.message) || raison || '') }); } catch (e) { /* jamais un second échec */ }
     doc.documentElement.classList.add('en-secours');
     var s = doc.createElement('section');
     s.id = 'vue-secours';
@@ -37,7 +67,7 @@
     b.type = 'button';
     b.id = 'btn-secours-reessayer';
     b.textContent = 'Réessayer';
-    b.addEventListener('click', function () { racine.location.reload(); });
+    b.addEventListener('click', function () { b.disabled = true; reparer(function () { racine.location.reload(); }); });
     s.appendChild(h); s.appendChild(p); s.appendChild(b);
     doc.body.appendChild(s);
     return true;
@@ -61,6 +91,6 @@
     else racine.addEventListener('load', verifier);
   }
 
-  racine.THSecours = { montrer: montrer, TITRE: TITRE };
+  racine.THSecours = { montrer: montrer, reparer: reparer, TITRE: TITRE };
   if (typeof module !== 'undefined' && module.exports) module.exports = racine.THSecours;
 })(typeof self !== 'undefined' ? self : globalThis);

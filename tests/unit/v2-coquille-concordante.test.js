@@ -1,0 +1,141 @@
+/** @jest-environment node */
+// 23/12/2026 — UNE COQUILLE, UNE SEULE VERSION. Pendant une publication, l'hébergeur sert un mélange d'anciens et de nouveaux fichiers : le service
+// worker les rangeait ensemble et l'app ne démarrait plus. Ici, la vraie chaîne : l'outil de déploiement marque une copie de `v2/`, et le service
+// worker publié s'installe devant un réseau de papier qui sert cette copie, un fichier d'avant, ou un fichier réécrit en chemin.
+const fs = require('fs'), os = require('os'), path = require('path'), vm = require('vm');
+const E = require('../../v2-atelier/outils/estamper-sw.js');
+const V2 = path.join(__dirname, '../../v2');
+
+let publie, SW;
+const vraiFetch = global.fetch;
+beforeAll(() => {
+  publie = fs.mkdtempSync(path.join(os.tmpdir(), 'coquille-'));
+  fs.cpSync(V2, publie, { recursive: true });
+  E.estamper(publie, { minifier: false });
+  SW = require(path.join(publie, 'service-worker.js'));
+});
+afterAll(() => { fs.rmSync(publie, { recursive: true, force: true }); });
+afterEach(() => { global.fetch = vraiFetch; delete global.caches; });
+
+const TYPES = { '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html; charset=utf-8' };
+const fichier = (url) => { const u = String(url.url || url).replace(/^\.\//, '').replace(/^https:\/\/t\.test\//, ''); return u || 'index.html'; };
+const lire = (racine, f) => fs.readFileSync(path.join(racine, f));
+// `servir(fichier, essai)` rend les octets ; `null` : ceux de la publication.
+function monter(servir) {
+  const boites = new Map(), essais = {};
+  const boite = (nom) => {
+    if (!boites.has(nom)) boites.set(nom, new Map());
+    const m = boites.get(nom), cle = (c) => (typeof c === 'string' ? c : c.url);
+    return { match: async (c) => (m.has(cle(c)) ? m.get(cle(c)).clone() : undefined), put: async (c, r) => { m.set(cle(c), r); } };
+  };
+  global.caches = { open: async (n) => boite(n), keys: async () => [...boites.keys()], delete: async (n) => boites.delete(n) };
+  global.fetch = async (url) => {
+    const f = fichier(url);
+    essais[f] = (essais[f] || 0) + 1;
+    const corps = (servir && servir(f, essais[f])) || lire(publie, f);
+    return new Response(corps, { status: 200, headers: { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' } });
+  };
+  return { boites, essais, coquille: () => boites.get(SW.CACHE_V2) };
+}
+const VITE = { attentes: [0, 0] };
+const ancien = (f) => lire(V2, f);   // le même fichier sans la marque de cette publication
+
+test('l’outil marque la page, les scripts et la feuille de style, et le service worker connaît chaque marque', () => {
+  const sw = lire(publie, 'service-worker.js').toString();
+  const table = JSON.parse(sw.match(/^const EMPREINTES = (\{.*\});$/m)[1]);
+  const code = SW.SHELL.filter((u) => u === './' || (/\.(js|css|html)$/.test(u) && !/vendor\//.test(u)));
+  expect(Object.keys(table).sort()).toEqual(code.slice().sort());
+  code.forEach((u) => expect(lire(publie, fichier(u)).toString().trimEnd()).toMatch(new RegExp('coquille:' + table[u] + '(\\*/|-->)$')));
+  // un script marqué reste un script : la marque est un commentaire
+  code.filter((u) => /\.js$/.test(u)).forEach((u) => expect(() => new vm.Script(lire(publie, fichier(u)).toString())).not.toThrow());
+});
+test('⚠️ une page publiée qui vérifie un script (`integrity`) le reçoit intact : sinon le navigateur le refuse et l’app ne démarre plus', () => {
+  const page = lire(publie, 'index.html').toString();
+  const verifies = [...page.matchAll(/src="\/([^"]+)"[^>]*integrity="(sha\d+)-([^"]+)"/g)];
+  expect(verifies.length).toBeGreaterThan(0);
+  verifies.forEach((m) => expect(require('crypto').createHash(m[2]).update(lire(publie, m[1])).digest('base64')).toBe(m[3]));
+});
+test('rejouer l’outil ne change ni les fichiers ni le numéro ; un fichier inchangé garde ses octets quand un autre change', () => {
+  const copie = fs.mkdtempSync(path.join(os.tmpdir(), 'coquille2-'));
+  try {
+    fs.cpSync(publie, copie, { recursive: true });
+    expect(E.estamper(copie, { minifier: false })).toBe(SW.CACHE_V2);
+    expect(lire(copie, 'js/app.js').equals(lire(publie, 'js/app.js'))).toBe(true);
+    fs.appendFileSync(path.join(copie, 'js/faits.js'), '\n// une ligne de plus\n');
+    expect(E.estamper(copie, { minifier: false })).not.toBe(SW.CACHE_V2);
+    expect(lire(copie, 'js/app.js').equals(lire(publie, 'js/app.js'))).toBe(true);
+  } finally { fs.rmSync(copie, { recursive: true, force: true }); }
+});
+test('la publication est complète : elle s’installe du premier coup, sans rien redemander', async () => {
+  const b = monter();
+  await SW.installer(undefined, VITE);
+  expect(b.coquille().size).toBe(SW.SHELL.length);
+  expect(b.essais['js/app.js']).toBe(1);
+  expect(b.boites.has(SW.CACHE_REFUS)).toBe(false);
+});
+test('⚠️ DISCRIMINANT — des fichiers d’une autre version : rien ne s’installe, l’ancienne version reste', async () => {
+  const b = monter((f) => (/^(index\.html|js\/deraille\.js)$/.test(f) ? ancien(f) : null));
+  await expect(SW.installer(undefined, VITE)).rejects.toThrow(/coquille incomplète.*index\.html/);
+  expect(b.coquille().has('./js/deraille.js')).toBe(false);
+});
+test('la publication se termine pendant l’installation : le fichier se redemande, et la coquille est bonne', async () => {
+  const b = monter((f, essai) => (f === 'js/deraille.js' && essai < 3 ? ancien(f) : null));
+  await SW.installer(undefined, VITE);
+  expect(b.essais['js/deraille.js']).toBe(3);
+  expect(await b.coquille().get('./js/deraille.js').clone().text()).toMatch(/coquille:/);
+});
+test('un fichier coupé en route n’entre pas', async () => {
+  monter((f) => (f === 'js/app.js' ? lire(publie, f).subarray(0, 5000) : null));
+  await expect(SW.installer(undefined, VITE)).rejects.toThrow(/app\.js/);
+});
+test('⚠️ PAS DE FAUSSE ALERTE : la page complétée ou recompactée en chemin garde sa marque, et s’installe', async () => {
+  const b = monter((f) => (f === 'index.html' ? lire(publie, f).toString().replace('</body>', '<script defer src="https://mesure.test/x.js"></script></body>') + '\n<!-- ajouté -->' :
+    f === 'styles.css' ? '\ufeff' + lire(publie, f).toString().replace(/\n/g, '\r\n') : null));
+  await SW.installer(undefined, VITE);
+  expect(b.coquille().size).toBe(SW.SHELL.length);
+});
+test('⚠️ JAMAIS BLOQUÉ POUR TOUJOURS : des marques effacées en chemin depuis plus d’une heure laissent passer la version', async () => {
+  const b = monter((f) => (/\.css$/.test(f) ? ancien(f) : null)), t0 = 1e12;
+  await expect(SW.installer(undefined, { ...VITE, maintenant: t0 })).rejects.toThrow(/styles/);
+  await expect(SW.installer(undefined, { ...VITE, maintenant: t0 + SW.REFUS_MAX_MS - 1 })).rejects.toThrow(/styles/);
+  await SW.installer(undefined, { ...VITE, maintenant: t0 + SW.REFUS_MAX_MS + 1 });
+  expect(b.coquille().size).toBe(SW.SHELL.length);
+  expect(b.boites.has(SW.CACHE_REFUS)).toBe(false);   // la publication suivante repart de zéro
+});
+test('le dépôt, sans l’outil : rien à vérifier (local, bancs)', () => {
+  expect(fs.readFileSync(path.join(V2, 'service-worker.js'), 'utf8')).toMatch(/^const EMPREINTES = null;$/m);
+});
+
+describe('« Réessayer » répare', () => {
+  const secours = (o) => {
+    const j = { effaces: [], recharge: 0 };
+    const racine = { setTimeout, console, location: { origin: 'https://t.test' }, THApp: {},
+      fetch: async () => { if (!o.reseau) throw new TypeError('muet'); return new Response('x', { status: 200, headers: { 'content-type': o.type || 'application/javascript' } }); },
+      caches: { keys: async () => ['trainhub-v2-017ddcc60b', 'trainhub-v2-refus', 'autre-chose'], delete: async (n) => { j.effaces.push(n); return true; } } };
+    const src = fs.readFileSync(path.join(V2, 'js/secours.js'), 'utf8').replace(/typeof self !== 'undefined' \? self : globalThis/, '__racine');
+    vm.runInNewContext(src, { __racine: racine, module: undefined, Promise, Date });
+    return racine.THSecours.reparer(() => { j.recharge++; }).then(() => j);
+  };
+  test('le cache des fichiers de l’app se vide, lui seul, puis la page se recharge', async () => {
+    expect(await secours({ reseau: true })).toEqual({ effaces: ['trainhub-v2-017ddcc60b', 'trainhub-v2-refus'], recharge: 1 });
+  });
+  test('sans réseau, ou derrière la page d’un portail de wifi : rien ne se vide, la page se recharge', async () => {
+    expect(await secours({ reseau: false })).toEqual({ effaces: [], recharge: 1 });
+    expect(await secours({ reseau: true, type: 'text/html' })).toEqual({ effaces: [], recharge: 1 });
+  });
+  test('l’écran de secours ne touche jamais à la base de l’appareil ni à l’inscription du service worker', () => {
+    const code = fs.readFileSync(path.join(V2, 'js/secours.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    expect(code).not.toMatch(/indexedDB|localStorage|unregister|deleteDatabase/);
+  });
+});
+
+test('la coquille vidée se refait derrière la page servie par le réseau, une seule fois à la fois', async () => {
+  const b = monter();
+  const attendus = [];
+  const event = { waitUntil: (p) => attendus.push(p) };
+  const [page] = await Promise.all([SW.servirCoquille({ url: 'https://t.test/' }, event), SW.servirRessource({ url: 'https://t.test/js/app.js' }, event)]);
+  expect(page.status).toBe(200);
+  expect(attendus.length).toBe(1);
+  await attendus[0];
+  expect(b.coquille().size).toBe(SW.SHELL.length);
+});

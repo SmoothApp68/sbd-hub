@@ -41,6 +41,11 @@
   //
   // 66D : une ligne garde son `groupe_superset` ; une paire dont le raccourci retire un membre redevient une série
   // classique (§5 quater.5).
+  // 23/12/2026 — les paires séparées (`ctx.refusStables`, de `profiles.supersets`) : la lecture du générateur, jamais recopiée.
+  function separationDe(ctx) {
+    var G = ctx.Generateur || racine.THGenerateur;
+    return G.separationsDesPaires(ctx.catalogue, ctx.refusStables || []);
+  }
   function raccourcirLeProgramme(routinesDuProgramme, ctx) {
     var cible = ctx.cible;
     if (cible === null) return routinesDuProgramme;
@@ -65,8 +70,9 @@
           // 266 — une paire que la personne a séparée (« Les séparer », `refusPaires`) ne se regroupe pas en silence par le raccourci.
           var separee = (ctx.refusPaires || []).some(function (p) {
             return p[0] === rt.nom && ((p[1] === t.slug && p[2] === t.avec) || (p[1] === t.avec && p[2] === t.slug));
-          });
-          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee) nl.groupe_superset = t.groupe;
+          }) || (t.quoi === 'superset' && !!separationDe(ctx)(t.slug, t.avec));   // 23/12/2026 : une paire séparée (ou « trop loin ») ne se regroupe pas non plus
+          // « Non » aux supersets (`profiles.supersets`) : le raccourci ne regroupe aucune paire de plus.
+          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee && ctx.supersets !== 'non') nl.groupe_superset = t.groupe;
           if (t.quoi === 'repos' && t.i === j) nl.repos_raccourci_s = t.apres;
         });
         if (tr > 0) lignes.push(nl);
@@ -106,7 +112,16 @@
       routines = r.routines;
       faits = { reduites: r.reduites, ecarts: r.ecarts, journal: r.journal };
     }
-    return { routines: fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(routines), ctx)), faits: faits };
+    routines = fondreLesVoisins(routines);
+    // 23/12/2026 — « Enchaîner des exercices ? » = Oui : le coach propose des paires sur les séances bâties, AVANT le raccourci (comme la voie historique).
+    var journalDesSupersets = [];
+    if (entree && entree.supersets === 'oui') {
+      var assoc = Generateur.associer({ routines: routines, structures: routines.map(ctx.structureDe), cible_min: null, catalogue: catalogue,
+        supersets: 'oui', refus_stables: ctx.refusStables || [] });
+      routines = fondreLesVoisins(assoc.routines);
+      journalDesSupersets = assoc.journal;
+    }
+    return { routines: fondreLesVoisins(raccourcirLeProgramme(routines, ctx)), faits: faits, supersets: journalDesSupersets };
   }
   // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
   // partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit AVEC l'exercice, moins celui d'avant :

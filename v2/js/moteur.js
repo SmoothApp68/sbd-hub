@@ -15023,6 +15023,10 @@
       texte: 'Renaissance Periodization : les trapèzes sont déjà chargés par les rowings, les tirages et le soulevé ; un travail direct est facultatif. Le plafond de séries par profil est une convention de l’app.' },
     'reco.isolations.arriere': { type: 'coachs', auteur: 'Renaissance Periodization, Barbell Medicine',
       texte: 'Renaissance Periodization et Barbell Medicine : l’arrière de l’épaule est souvent le plus en retard quand on fait beaucoup de développés. Le plafond de séries par profil est une convention de l’app.' },
+    'reco.supersets.temps': { type: 'etude', auteur: 'Zhang, Weakley et coll.', annee: 2025, effectif: 'méta-analyse, 19 études, 313 personnes',
+      texte: 'Zhang, Weakley et coll. 2025 (méta-analyse, 19 études, 313 personnes) : les supersets raccourcissent la séance ; sur la durée, force et muscle ressortent semblables aux séries classiques, mais seules trois études l’ont comparé.' },
+    'reco.degressive.temps': { type: 'etude', auteur: 'Sødal et coll.', annee: 2023, effectif: 'méta-analyse, 6 études, 142 personnes',
+      texte: 'Sødal et coll. 2023 (méta-analyse, 6 études, 142 personnes de 19 à 27 ans) : pas de différence significative de gain de muscle entre dégressives et séries classiques, en nettement moins de temps.' },
     'reco.bloc.semaines': { type: 'coachs', auteur: 'Renaissance Periodization',
       texte: 'Renaissance Periodization : des blocs jusqu’à 8 à 12 semaines pour un débutant, 4 à 8 pour l’intermédiaire, 3 à 6 pour l’avancé. Aucune étude ne compare des longueurs de bloc ; l’app garde le bas de la plage du débutant (6) pour rester dans ses 3 à 6 semaines.' },
     // La semaine allégée, la phase.

@@ -5222,6 +5222,8 @@
       raison.appendChild(el('div', 'pc-detail', p.detail));
     } else if (p.detail) n.appendChild(el('div', 'pc-detail', p.detail));
     var gestes = el('div', 'pc-gestes');
+    // 23/12/2026 — la reco du coach sur la carte (`THReco`) : sa note, dite comme partout.
+    if (p.reco) n.appendChild(noteDeReco(p.reco));
     // §9.20 — la carte de reprise a TROIS choix : la même carte, une liste de
     // gestes au lieu de la paire oui / non.
     if (p.gestes) {
@@ -5449,7 +5451,7 @@
     }
     if (carte.type === 'degressive') {
       return propositionDExercice({
-        classe: 'proposition-degressive-proposee', texte: carte.phrase, detail: carte.detail,
+        classe: 'proposition-degressive-proposee', texte: carte.phrase, detail: carte.detail, reco: carte.reco,
         oui: carte.oui, non: carte.non, classeOui: 'pdp-oui', classeNon: 'pdp-non',
         surOui: function () { vue.surSchema(iExo, 'acceptee'); },
         surNon: function () { vue.surSchema(iExo, 'refusee'); }
@@ -8951,6 +8953,28 @@
         bloc.appendChild(ligne);
       });
       cible.appendChild(bloc);
+    }
+    // 23/12/2026 — « Enchaîner des exercices ? » : les paires du coach (« Les séparer »), la raison facultative juste après, les paires séparées
+    // (« Remettre »). Mêmes classes que « Ce que j'ai changé » ; les phrases viennent de `Generateur.lignesDesSupersets`.
+    var sup = v.supersets;
+    if (sup && (sup.lignes || []).length) {
+      var blocS = el('section', 'ap-changements ap-supersets');
+      blocS.appendChild(el('h2', 'ap-chg-titre', sup.titre));
+      sup.lignes.forEach(function (l) {
+        var ligne = el('div', 'ap-chg' + (l.retire ? ' retire' : ''));
+        ligne.appendChild(el('i', 'ap-chg-marque'));
+        ligne.appendChild(el('span', 'ap-chg-texte', l.texte));
+        var gestes = el('span', 'ap-chg-gestes');
+        (l.boutons || []).forEach(function (bt) {
+          var g = el('button', 'ap-chg-geste', bt.libelle);
+          g.type = 'button';
+          g.addEventListener('click', function () { if (v.surSupersets) v.surSupersets(bt.cle); });
+          gestes.appendChild(g);
+        });
+        ligne.appendChild(gestes);
+        blocS.appendChild(ligne);
+      });
+      cible.appendChild(blocS);
     }
     var liste = el('div', 'apercu-programme');
     (v.routines || []).forEach(function (r, i) {

@@ -146,7 +146,7 @@ const RESTENT = {
   'le geste demandé par le raccourci de l’icône : lu avec l’adresse, avant tout compte, pris une fois à la première entrée': 'lancementADonner',
   'les outils de développement (rejeu, démonstrations)': `rejeuEnCours rejeuDemande rejeuSortie rejeuBranche demoMarche demoReponse demoMarches demoSerieDePlus
     demoDegressive demoPlafond demoLestSlug demoLest`,
-  'le pouls en direct : vidé par `oublierLePouls`, que la liste appelle': 'pouls erreurPouls perimePouls',
+  'le pouls en direct : vidé par `oublierLePouls`, que la liste appelle': 'pouls erreurPouls montreSuivie chercheDepuis reveilDeLaMontre',
   'vidée champ par champ par `oublierGroupe`': 'grp'
 };
 const inscrites = new Set(Object.values(RESTENT).join(' ').split(/\s+/).filter(Boolean));

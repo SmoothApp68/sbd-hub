@@ -3287,6 +3287,9 @@
     var envoi = el('div', 'bandeau-envoi', vue.envoi || '');
     envoi.hidden = !vue.envoi;
     t.appendChild(envoi);
+    var montre = el('div', 'bandeau-montre');   // le signe de la montre : `rendreSigneMontre` l'écrit et l'efface
+    montre.hidden = true;
+    t.appendChild(montre);
     cible.appendChild(t);
 
     // §5.3 — Modifier replie la séance sur une ligne par bloc. Il ne remplace
@@ -6096,7 +6099,7 @@
       // choix, plus de question). `questionDuRepos` rend le nœud gardé s'il n'a pas changé, sinon un nœud neuf :
       // l'ancien s'en va, et le courant reste le dernier de la carte.
       Array.prototype.slice.call(cible.childNodes).forEach(function (n) {
-        if (n !== q && n !== vivante.h && n !== vivante.piste && n !== vivante.pouls) cible.removeChild(n);
+        if (n !== q && n !== vivante.h && n !== vivante.piste) cible.removeChild(n);
       });
       if (q && q.parentNode !== cible) cible.appendChild(q);
       return;
@@ -6140,7 +6143,7 @@
     cible.insertBefore(piste, q);
 
     // 23/12/2026 — « Pouls : 132 → 104 pendant ce repos », sous la piste : absente du DOM tant qu'aucune montre ne le dit.
-    var st = { pas: pas, h: h, g: g, c: c, son: son, piste: piste, barre: barre, pouls: el('p', 'repos-pouls num', '') };
+    var st = { pas: pas, h: h, g: g, c: c, son: son, piste: piste, barre: barre };
     cible._structureRepos = st;
     majRepos(st, vue);
   }
@@ -6159,10 +6162,6 @@
     // Ce qui RESTE, pas ce qui est passé : la piste part pleine et se vide.
     st.barre.style.width = vue.cible
       ? Math.max(0, Math.min(100, Math.round((vue.restant / vue.cible) * 100))) + '%' : '0%';
-    var pt = vue.pouls ? 'Pouls : ' + vue.pouls.avant + ' → ' + vue.pouls.apres + ' pendant ce repos' : '';
-    if (st.pouls.textContent !== pt) st.pouls.textContent = pt;
-    if (pt && !st.pouls.parentNode) st.piste.parentNode.insertBefore(st.pouls, st.piste.nextSibling);
-    else if (!pt && st.pouls.parentNode) st.pouls.parentNode.removeChild(st.pouls);
   }
 
   // « Dernière série : 130 kg × 5. Il t'en restait combien ? » et 0 · 1 · 2 · 3 ou + — les valeurs de
@@ -7229,37 +7228,37 @@
 
   // 204 — LE « ⋯ » DE LA SÉANCE : ce qui ne sert pas pendant une série. « Modifier » (réorganiser) et, tant qu'aucun groupe n'est
   // ouvert, « S'entraîner ensemble ». `vue` : `{ titre, surModifier, surEnsemble | null }`.
-  // ══ LE POULS (23/12/2026, `pouls.js`) ══ Des faits, aucune zone, aucun verdict. Rien de tout cela n'existe sans montre connectée.
+  // ══ LE POULS (23/12/2026, `pouls.js`) ══ Des faits, aucune zone, aucun verdict. Rien de tout cela n'existe sans montre.
   var TRACE_COEUR = 'M12 21s-7.5-4.9-9.6-9.3C.8 8 2.9 4 6.7 4c2.2 0 3.9 1.2 5.3 3.1C13.4 5.2 15.1 4 17.3 4c3.8 0 5.9 4 4.3 7.7C19.5 16.1 12 21 12 21z';
-  // `vue` : null (rien) ou { bpm, texte, gestes: [{ libelle, surClic }] }.
-  function rendrePoulsSeance(cible, vue) {
+  // Le signe, dans le bandeau : un cœur plein quand elle est là, vide sinon. `vue` : null ou { etat, texte }.
+  function rendreSigneMontre(cible, vue) {
     if (!cible) return;
     cible.hidden = !vue;
-    if (!vue) { vider(cible); cible._gestes = ''; return; }
-    var cle = (vue.gestes || []).map(function (g) { return g.libelle; }).join('|') || '-';
-    if (cible._gestes !== cle) {
-      vider(cible);
-      cible._gestes = cle;
-      var dessin = svg('svg', 'pouls-coeur', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
-      dessin.appendChild(svg('path', null, { d: TRACE_COEUR }));
-      cible.appendChild(dessin);
-      var corps = el('div', 'pouls-corps');
-      corps.appendChild(el('b', 'pouls-bpm num', ''));
-      corps.appendChild(el('p', 'pouls-dit', ''));
-      cible.appendChild(corps);
-      (vue.gestes || []).forEach(function (g, i) {
-        var b = el('button', 'discret', g.libelle);
-        b.type = 'button';
-        b.addEventListener('click', function () { cible._vuePouls.gestes[i].surClic(); });
-        corps.appendChild(b);
-      });
-    }
-    cible._vuePouls = vue;
-    var gros = cible.querySelector('.pouls-bpm'), dit = cible.querySelector('.pouls-dit');
-    var t = vue.bpm === null ? '' : vue.bpm + ' bpm';
-    gros.hidden = !t;
-    if (gros.textContent !== t) gros.textContent = t;
-    if (dit.textContent !== vue.texte) dit.textContent = vue.texte;
+    if (!vue || cible._texte === vue.texte) return;
+    vider(cible);
+    cible._texte = vue.texte;
+    cible.setAttribute('data-etat', vue.etat);
+    var dessin = svg('svg', null, { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    dessin.appendChild(svg('path', null, { d: TRACE_COEUR }));
+    cible.appendChild(dessin);
+    cible.appendChild(el('span', null, vue.texte));
+  }
+  // La ligne sous le bandeau : seulement s'il y a quelque chose à savoir ou à choisir. `vue` : null ou { texte, gestes: [{ libelle, surClic }] }.
+  function rendreLigneMontre(cible, vue) {
+    var gestes = (vue && vue.gestes) || [], cle = vue ? [vue.texte].concat(gestes.map(function (g) { return g.libelle; })).join('|') : '';
+    cible.hidden = !vue;
+    cible._gestes = gestes;
+    if (cible._cle === cle) return;   // rien n'a bougé : un doigt posé sur un bouton ne le perd pas
+    cible._cle = cle;
+    vider(cible);
+    if (!vue) return;
+    cible.appendChild(el('p', 'pouls-dit', vue.texte));
+    gestes.forEach(function (g, i) {
+      var b = el('button', 'discret', g.libelle);
+      b.type = 'button';
+      b.addEventListener('click', function () { cible._gestes[i].surClic(); });
+      cible.appendChild(b);
+    });
   }
   // La place du pouls d'une séance finie : vide, l'app la remplit si CE téléphone en a un.
   function placeDuPouls(cible, surPlace) {
@@ -7268,49 +7267,143 @@
     cible.appendChild(z);
     surPlace(z);
   }
-  // `vue` : { resume (moyenne, haut, bas), troncons: [[{ t, bpm }]], changements: [{ t, nom }], surSupprimer }
+  // Le pouls d'une séance finie (maquette validée le 23/12/2026) : la courbe, un point au pic de chaque série, un exercice touché s'agrandit.
+  // `vue` : { resume, recit (`THPoulsFin.raconter`), tracer(debut, fin) → tronçons, surSupprimer }. Ce qui est touché ne vit que dans cet écran.
   function rendrePoulsFin(cible, vue) {
     vider(cible);
     if (!vue) return;
+    var recit = vue.recit, blocs = recit.blocs, zoom = null, choisie = null;
+    var L = 340, H = 210, GAUCHE = 30, DROITE = 334, HAUT = 26, BAS = 172;
+    var min = Math.floor((vue.resume.bas - 5) / 10) * 10, max = Math.ceil((vue.resume.haut + 5) / 10) * 10;
+    var Y = function (b) { return Math.round((BAS - ((b - min) / (max - min)) * (BAS - HAUT)) * 10) / 10; };
+    var minutes = function (s) { return Math.floor(s / 60) + ' min'; };
+    var jeu = function (s) { return s.chauffe ? 'chauffe' : 'série ' + s.rang; };
+    var nomDe = function (s) { return s.nom || blocs[s.bloc].nom; };
+    var pic = function (s) { return !s.pic ? (s.mesuree ? 'pas séparé' : 'pas mesuré') : (s.probable ? 'probablement ' : '') + s.pic.bpm; };
+
     var tuiles = el('div', 'recap-tuiles pouls-tuiles');
-    [[vue.resume.moyenne + ' bpm', 'pouls moyen'], [vue.resume.haut, 'pouls le plus haut'], [vue.resume.bas, 'pouls le plus bas']].forEach(function (x) {
+    [[String(vue.resume.moyenne), 'pouls moyen'], recit.sommet && !recit.sommet.probable ? [String(recit.sommet.pic.bpm), 'au plus haut, ' + M().nomCourt(nomDe(recit.sommet))] : [String(vue.resume.haut), 'au plus haut']].forEach(function (x) {
       var t = el('div', 'recap-tuile');
       t.appendChild(el('b', null, x[0]));
       t.appendChild(el('span', null, x[1]));
       tuiles.appendChild(t);
     });
     cible.appendChild(tuiles);
-    cible.appendChild(el('div', 'recap-groupe', 'Pouls pendant la séance'));
-    var L = 340, H = 150, HAUT = 8, BAS = 128;
-    var t0 = vue.troncons[0][0].t, dernier = vue.troncons[vue.troncons.length - 1], t1 = dernier[dernier.length - 1].t;
-    var min = vue.resume.bas - 5, max = vue.resume.haut + 5;
-    var X = function (t) { return Math.round(((t - t0) / Math.max(1, t1 - t0)) * L * 10) / 10; };
-    var Y = function (b) { return Math.round((BAS - ((b - min) / (max - min)) * (BAS - HAUT)) * 10) / 10; };
-    var g = svg('svg', 'pouls-courbe', { viewBox: '0 0 ' + L + ' ' + H, role: 'img',
-      'aria-label': 'Pouls pendant la séance : de ' + vue.resume.bas + ' à ' + vue.resume.haut + ', ' + vue.resume.moyenne + ' en moyenne' });
-    // Un nom ne s'écrit que s'il a la place avant le suivant et avant le bord ; sa barre, elle, reste.
-    var libre = -1;
-    vue.changements.forEach(function (c) {
-      if (c.t > t1) return;
-      var x = Math.max(0, X(c.t)), large = c.nom.length * 6.2 + 6;
-      g.appendChild(svg('line', 'pouls-barre', { x1: x, x2: x, y1: HAUT, y2: BAS }));
-      if (x < libre || x + large > L) return;
-      var nom = svg('text', 'pouls-nom', { x: x + 2, y: H - 6 });
-      nom.textContent = c.nom;
-      g.appendChild(nom);
-      libre = x + large;
-    });
-    g.appendChild(svg('line', 'pouls-moyenne', { x1: 0, x2: L, y1: Y(vue.resume.moyenne), y2: Y(vue.resume.moyenne) }));
-    vue.troncons.forEach(function (tr) {
-      g.appendChild(svg('polyline', 'pouls-trace', { points: listePoints(tr.map(function (p) { return { x: X(p.t), y: Y(p.bpm) }; })) }));
-    });
-    cible.appendChild(g);
-    cible.appendChild(el('p', 'pouls-aide', 'Pointillé : moyenne de la séance.' + (vue.changements.length ? ' Barres : changement d’exercice.' : '')));
-    cible.appendChild(el('p', 'pouls-aide', 'Rangé sur ce téléphone seulement. Tu peux le supprimer à tout moment.'));
-    var b = el('button', 'discret bloc-large', 'Supprimer le pouls de cette séance');
-    b.type = 'button';
-    b.addEventListener('click', vue.surSupprimer);
-    cible.appendChild(b);
+    var tete = el('div', 'pouls-tete'), titre = el('b', null, ''), retour = el('button', 'discret', 'Toute la séance');
+    retour.type = 'button';
+    retour.addEventListener('click', function () { zoom = choisie = null; dessiner(); });
+    tete.appendChild(titre); tete.appendChild(retour);
+    var place = el('div', 'pouls-place'), lu = el('p', 'pouls-lu', ''), liste = el('div', 'pouls-liste');
+    lu.setAttribute('aria-live', 'polite');
+    [tete, place, lu, liste].forEach(function (n) { cible.appendChild(n); });
+    if (blocs.length) cible.appendChild(el('p', 'pouls-aide', 'Un point = le pic d’une série. Le pouls peut encore monter juste après la dernière rep : le point est posé au vrai pic, pas au moment où tu coches.'));
+    cible.appendChild(el('p', 'pouls-aide', 'Rangé sur ce téléphone seulement. Si tu changes de téléphone, ce graphique n’y sera pas.'));
+    var sup = el('button', 'discret bloc-large', 'Supprimer le pouls de cette séance');
+    sup.type = 'button';
+    sup.addEventListener('click', vue.surSupprimer);
+    cible.appendChild(sup);
+
+    function bornes() {
+      if (zoom === null) return [0, recit.duree];
+      var miens = recit.passages.filter(function (p) { return p.bloc === zoom; });
+      return [miens[0].debut, miens[miens.length - 1].fin];
+    }
+    function vuesDe(i) { return i === null ? [].concat.apply([], blocs.map(function (b) { return b.series; })) : blocs[i].series; }
+    function courbe() {
+      var b = bornes(), a = b[0], z = b[1], series = vuesDe(zoom).filter(function (s) { return s.pic; });
+      var X = function (t) { return Math.round((GAUCHE + (t - a) / Math.max(1, z - a) * (DROITE - GAUCHE)) * 10) / 10; };
+      var mot = function (x, y, t, classe) { var n = svg('text', 'pouls-mot' + (classe ? ' ' + classe : ''), { x: x, y: y }); n.textContent = t; g.appendChild(n); };
+      var g = svg('svg', 'pouls-courbe', { viewBox: '0 0 ' + L + ' ' + H, role: 'img',
+        'aria-label': 'Pouls pendant la séance : de ' + vue.resume.bas + ' à ' + vue.resume.haut + ', ' + vue.resume.moyenne + ' en moyenne' });
+      if (zoom === null) {
+        var libre = 0;
+        recit.passages.forEach(function (p) {
+          var x = X(p.debut), l = X(p.fin) - x, milieu = x + l / 2;
+          g.appendChild(svg('rect', 'pouls-bande' + (choisie && choisie.bloc === p.bloc ? ' sel' : ''), { x: x + 1, y: HAUT - 10, width: Math.max(1, l - 2), height: BAS - HAUT + 16, rx: 6 }));
+          // Un numéro ne s'écrit que s'il a la place après le précédent ; la liste, dessous, les a tous.
+          if (milieu - 9 < libre) return;
+          mot(milieu, BAS + 24, p.bloc + 1, 'milieu');
+          libre = milieu + 9;
+        });
+      }
+      for (var v = min + 10; v < max; v += max - min > 60 ? 30 : 20) {
+        g.appendChild(svg('line', 'pouls-barre', { x1: GAUCHE, x2: DROITE, y1: Y(v), y2: Y(v) }));
+        mot(0, Y(v) + 4, v);
+      }
+      var rayures = svg('pattern', null, { id: 'pouls-rayures', width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
+      rayures.appendChild(svg('path', 'pouls-rayure', { d: 'M0 0V7' }));
+      g.appendChild(rayures);
+      recit.trous.forEach(function (t) {
+        if (t.fin <= a || t.debut >= z) return;
+        var x = X(Math.max(a, t.debut));
+        g.appendChild(svg('rect', 'pouls-trou', { fill: 'url(#pouls-rayures)', x: x, y: HAUT - 10, width: Math.max(1, X(Math.min(z, t.fin)) - x), height: BAS - HAUT + 16 }));
+      });
+      vue.tracer(a, z).forEach(function (tr) {
+        g.appendChild(svg('polyline', 'pouls-trace', { points: listePoints(tr.map(function (p) { return { x: X(p.t), y: Y(p.bpm) }; })) }));
+      });
+      var place = { rang: -99, bpm: -99 };
+      series.forEach(function (s) {
+        var x = X(s.pic.t), y = Y(s.pic.bpm);
+        g.appendChild(svg('circle', 'pouls-pic' + (s.chauffe ? ' vide' : '') + (s === choisie ? ' sel' : ''), { cx: x, cy: y, r: s === choisie ? 7 : zoom === null ? 3.5 : 5 }));
+        if (zoom === null) return;
+        if (x - place.bpm >= 26) { mot(x, y - 10, s.pic.bpm, 'milieu fort'); place.bpm = x; }
+        if (x - place.rang >= 20) { mot(x, BAS + 24, s.chauffe ? 'C' : s.rang, 'milieu'); place.rang = x; }
+      });
+      g.addEventListener('click', function (e) {
+        var cadre = g.getBoundingClientRect(), x = (e.clientX - cadre.left) / cadre.width * L;
+        if (!series.length) return;
+        choisie = series.reduce(function (m, s) { return Math.abs(X(s.pic.t) - x) < Math.abs(X(m.pic.t) - x) ? s : m; });
+        dessiner();
+      });
+      return g;
+    }
+    function phrase() {
+      if (choisie) return [(choisie.probable ? 'Probablement ' + M().nomCourt(nomDe(choisie)) : nomDe(choisie)) + ', ' + jeu(choisie), choisie.valeur + ', pic à ' + choisie.pic.bpm + ', ' + minutes(choisie.pic.t) + ' après le début'];
+      var b = bornes(), trou = recit.trous.reduce(function (n, t) { return n + Math.max(0, Math.min(b[1], t.fin) - Math.max(b[0], t.debut)); }, 0);
+      var dits = [];
+      if (zoom !== null) {
+        var ensemble = blocs[zoom].series.filter(function (s) { return s.ensemble; });
+        if (ensemble.some(function (s) { return s.probable; })) dits.push('Tu as coché ces séries d’un coup : les pics sont rangés dans l’ordre, c’est probable, pas certain.');
+        if (ensemble.some(function (s) { return !s.pic && s.mesuree; })) dits.push('Des séries cochées d’un coup, et pas assez de pics nets pour les séparer.');
+        if (!dits.length && blocs[zoom].series.some(function (s) { return s.chauffe; })) dits.push('Rond plein : une série. Rond vide : une chauffe.');
+      }
+      if (trou > 0) dits.push('Zone rayée : pas de mesure pendant ' + (trou < 60 ? Math.round(trou) + ' s' : minutes(trou)) + '.');
+      if (zoom === null && blocs.length) dits.push('Touche un pic pour voir la série, ou un exercice pour l’agrandir.');
+      return ['', dits.join(' ')];
+    }
+    function dessiner() {
+      titre.textContent = zoom === null ? 'Toute la séance' : blocs[zoom].nom;
+      retour.hidden = zoom === null;
+      vider(place); place.appendChild(courbe());
+      var p = phrase();
+      vider(lu);
+      if (p[0]) lu.appendChild(el('b', null, p[0]));
+      lu.appendChild(el('span', null, p[1]));
+      vider(liste);
+      if (zoom !== null) {
+        blocs[zoom].series.forEach(function (s) {
+          var r = el('div', 'pouls-serie');
+          r.appendChild(el('b', null, s.chauffe ? 'Chauffe' : 'Série ' + s.rang));
+          r.appendChild(el('span', null, (blocs[zoom].superset ? s.nom + ' · ' : '') + s.valeur));
+          r.appendChild(el('b', s.pic && !s.probable ? 'num' : 'pouls-doute', pic(s)));
+          liste.appendChild(r);
+        });
+        return;
+      }
+      blocs.forEach(function (b, i) {
+        var bt = el('button', 'pouls-exo' + (choisie && choisie.bloc === i ? ' sel' : ''));
+        bt.type = 'button';
+        bt.appendChild(el('i', null, String(i + 1)));
+        var t = el('span', null, b.nom), n = b.travail || b.series.length;
+        t.appendChild(el('small', null, n + (b.travail ? ' série' : ' chauffe') + (n > 1 ? 's' : '') +
+          (b.ensemble ? ', cochées d’un coup' : b.manque ? ', une partie pas mesurée' : '')));
+        bt.appendChild(t);
+        bt.appendChild(el('b', 'num', b.haut === null ? pic(b.series[0]) : (b.bas === b.haut ? '' : b.bas + ' à ') + b.haut));
+        bt.addEventListener('click', function () { zoom = i; choisie = null; dessiner(); });
+        liste.appendChild(bt);
+      });
+    }
+    dessiner();
   }
 
   function rendreFeuilleMenuSeance(cible, vue) {
@@ -7323,7 +7416,7 @@
     if (vue.surEnsemble) entreeMenu(menu, 'S’entraîner ensemble', { classe: 'menu-ensemble', surClic: vue.surEnsemble });
     if (vue.montre) {
       entreeMenu(menu, vue.montre.connectee ? 'Déconnecter ma montre' : 'Connecter ma montre', { classe: 'menu-montre', surClic: vue.montre.surClic });
-      if (!vue.montre.connectee) menu.appendChild(el('p', 'menu-aide', 'Pour voir ton pouls ici. Ta montre doit diffuser sa fréquence cardiaque en Bluetooth.'));
+      if (!vue.montre.connectee) menu.appendChild(el('p', 'menu-aide', 'Pour voir le pic de chaque série à la fin. Ta montre doit diffuser sa fréquence cardiaque en Bluetooth.'));
     }
     // 23/12/2026 — UN SEUL point d'entrée pour un imprévu (machine prise, temps qui manque) : discret, jamais une fenêtre qui surgit.
     if (vue.surImprevu) entreeMenu(menu, 'Un imprévu', { classe: 'menu-imprevu', surClic: vue.surImprevu });
@@ -14027,7 +14120,7 @@
     rendreFeuilleMateriel: rendreFeuilleMateriel,
     rendreFeuilleBloc: rendreFeuilleBloc,
     rendreFeuilleMenuSeance: rendreFeuilleMenuSeance,
-    rendrePoulsSeance: rendrePoulsSeance,
+    rendreSigneMontre: rendreSigneMontre, rendreLigneMontre: rendreLigneMontre,
     rendrePoulsFin: rendrePoulsFin,
     rendreFeuilleExercice: rendreFeuilleExercice,
     rendreFeuilleDisques: rendreFeuilleDisques,

@@ -97,6 +97,8 @@ const SHELL = [
   './js/push.js',
   './js/repos-natif.js',
   './js/pouls.js',
+  './js/pouls-fin.js',
+  './js/montre-native.js',
   './js/photos.js',
   './js/video.js',
   './js/courbe.js',

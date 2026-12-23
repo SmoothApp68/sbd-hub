@@ -33,20 +33,22 @@
   function plusHaut(liste) { return liste.reduce(function (a, p) { return !a || p.bpm > a.bpm ? p : a; }, null); }
   function entre(liste, a, b) { return liste.filter(function (p) { return p.t >= a && p.t <= b; }); }
 
-  // `series` : [{ t, … }], secondes depuis le début, dans n'importe quel ordre. Rend des copies, dans l'ordre du temps, avec `pic`
-  // ({ t, bpm } ou null), `probable`, `ensemble` (cochée d'un coup avec d'autres).
+  function finDe(g) { var s = g[g.length - 1]; return s.fin === undefined ? s.t : s.fin; }
+
+  // `series` : [{ t, fin?, … }], secondes depuis le début (`fin` : la dernière dégressive enchaînée), dans n'importe quel ordre. Rend des copies, dans l'ordre du temps, avec `pic`
+  // ({ t, bpm } ou null), `probable`, `ensemble` (cochée d'un coup avec d'autres), `mesuree` (il y avait des mesures à ce moment-là).
   function relier(points, series, trouS) {
     var faites = series.map(function (s, i) { return { s: Object.assign({}, s), i: i }; })
       .sort(function (a, b) { return a.s.t - b.s.t || a.i - b.i; }).map(function (x) { return x.s; });
     var groupes = [];
     faites.forEach(function (s) {
       var g = groupes[groupes.length - 1];
-      if (g && s.t - g[g.length - 1].t < D_UN_COUP_S) g.push(s); else groupes.push([s]);
+      if (g && s.t - finDe(g) < D_UN_COUP_S) g.push(s); else groupes.push([s]);
     });
     var tous = sommets(points, trouS), pris = [];
     groupes.forEach(function (g, i) {
-      var n = g.length, debut = g[0].t, fin = g[n - 1].t, avant = groupes[i - 1], apres = groupes[i + 1];
-      var a = Math.max(avant ? avant[avant.length - 1].t + DECALAGE_S : 0, debut - AVANT_S * n), b = Math.min(fin + APRES_S, apres ? apres[0].t - 1 : Infinity);
+      var n = g.length, debut = g[0].t, fin = finDe(g), avant = groupes[i - 1], apres = groupes[i + 1];
+      var a = Math.max(avant ? finDe(avant) + DECALAGE_S : 0, debut - AVANT_S * n), b = Math.min(fin + APRES_S, apres ? apres[0].t - 1 : Infinity);
       var libres = entre(tous, a, b).filter(function (p) { return pris.indexOf(p) < 0; });
       var choisis;
       if (n === 1) choisis = [plusHaut(libres) || plusHaut(entre(points, Math.max(a, debut - PRES_AVANT_S), Math.min(b, debut + PRES_APRES_S)))];
@@ -55,7 +57,8 @@
         if (choisis.length < n) choisis = [];
       }
       pris = pris.concat(choisis);
-      g.forEach(function (s, k) { s.ensemble = n > 1; s.pic = choisis[k] ? { t: choisis[k].t, bpm: choisis[k].bpm } : null; s.probable = n > 1 && !!s.pic; });
+      var mesuree = entre(points, Math.max(a, debut - PRES_AVANT_S), b).length > 0;
+      g.forEach(function (s, k) { s.ensemble = n > 1; s.mesuree = mesuree; s.pic = choisis[k] ? { t: choisis[k].t, bpm: choisis[k].bpm } : null; s.probable = n > 1 && !!s.pic; });
     });
     return faites;
   }
@@ -64,7 +67,7 @@
   function passages(faites, dureeS) {
     var l = [];
     faites.forEach(function (s) {
-      var d = l[l.length - 1], a = s.pic ? Math.min(s.t, s.pic.t) : s.t, b = s.pic ? Math.max(s.t, s.pic.t) : s.t;
+      var d = l[l.length - 1], a = s.pic ? Math.min(s.t, s.pic.t) : s.t, b = Math.max(finDe([s]), s.pic ? s.pic.t : 0);
       if (d && d.bloc === s.bloc) d.fin = Math.max(d.fin, b);
       else l.push({ bloc: s.bloc, debut: d ? Math.max(a, d.fin) : a, fin: b });
     });
@@ -86,17 +89,38 @@
     return l;
   }
 
-  // Ce que l'écran dessine. `blocs` : [{ nom, series: [{ t, chauffe, rang, valeur }] }], dans l'ordre de la séance.
+  // Les blocs d'une séance (`Modele.construireBlocs`) mis en séries datées. Une dégressive ou un rest-pause prolonge la série qu'il suit : le
+  // même effort, un seul pic. `mots` : { nom(exercice), valeur(serie), aPart(serie) } — `aPart` : une série qui a son propre effort.
+  function depuisLesBlocs(blocs, debutMs, mots) {
+    return blocs.map(function (b) {
+      var series = [];
+      b.exercices.forEach(function (e) {
+        var tete = null;
+        e.series.forEach(function (s) {
+          var t = s.validee_a ? Math.round((new Date(s.validee_a).getTime() - debutMs) / 1000) : -1;
+          if (t < 0) { tete = null; return; }
+          var chauffe = s.type_serie === 'echauffement';
+          if (tete && !chauffe && !mots.aPart(s)) { tete.fin = Math.max(tete.fin, t); return; }
+          var x = { t: t, fin: t, chauffe: chauffe, rang: chauffe ? '' : s.etiquette, valeur: mots.valeur(s), nom: mots.nom(e) };
+          series.push(x);
+          tete = chauffe ? null : x;
+        });
+      });
+      return { nom: b.exercices.map(mots.nom).join(' + '), superset: b.superset, series: series };
+    }).filter(function (b) { return b.series.length; });
+  }
+
+  // Ce que l'écran dessine. `blocs` : [{ nom, series: [{ t, fin, chauffe, rang, valeur }] }], dans l'ordre de la séance.
   function raconter(points, blocs, trouS) {
     var series = [];
     blocs.forEach(function (b, i) { b.series.forEach(function (s) { series.push(Object.assign({}, s, { bloc: i })); }); });
-    var faites = relier(points, series, trouS), duree = Math.max(points[points.length - 1].t, faites.length ? faites[faites.length - 1].t : 0);
+    var faites = relier(points, series, trouS), duree = Math.max(points[points.length - 1].t, faites.length ? finDe(faites) : 0);
     return {
       duree: duree, passages: passages(faites, duree), trous: trous(points, trouS, duree),
       blocs: blocs.map(function (b, i) {
         var miennes = faites.filter(function (s) { return s.bloc === i; }), travail = miennes.filter(function (s) { return !s.chauffe; });
         var pics = (travail.length ? travail : miennes).filter(function (s) { return s.pic; }).map(function (s) { return s.pic.bpm; });
-        return { nom: b.nom, series: miennes, travail: travail.length,
+        return { nom: b.nom, superset: !!b.superset, series: miennes, travail: travail.length,
           bas: pics.length ? Math.min.apply(null, pics) : null, haut: pics.length ? Math.max.apply(null, pics) : null,
           ensemble: miennes.some(function (s) { return s.ensemble; }), manque: miennes.some(function (s) { return !s.pic; }) };
       }),
@@ -104,7 +128,7 @@
     };
   }
 
-  var api = { D_UN_COUP_S: D_UN_COUP_S, sommets: sommets, relier: relier, passages: passages, trous: trous, raconter: raconter };
+  var api = { D_UN_COUP_S: D_UN_COUP_S, sommets: sommets, relier: relier, passages: passages, trous: trous, depuisLesBlocs: depuisLesBlocs, raconter: raconter };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   racine.THPoulsFin = api;
 })(typeof window !== 'undefined' ? window : globalThis);

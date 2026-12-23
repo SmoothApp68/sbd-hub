@@ -334,6 +334,7 @@ function bac(etat) {
     ecranCourant: etat && etat.ecran ? etat.ecran : 'seance',
     dureeTimer: null,
     $: () => noeud,
+    rendrePouls: () => {},
     Rendu: { majDureeBandeau: (cible, debut, t) => { journal.majs.push({ cible, debut, t }); return true; } },
     racine: {
       setTimeout: (f, d) => { n += 1; reveils.set(n, { f, d }); return n; },

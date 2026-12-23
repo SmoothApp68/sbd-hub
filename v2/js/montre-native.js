@@ -36,7 +36,7 @@
       if (!m || !Object.prototype.hasOwnProperty.call(ETATS, m.etat)) return;
       var avant = JSON.stringify(dit);
       dit = { possible: !!m.possible, etat: m.etat, raison: m.raison || '', nom: m.nom || '', connue: !!m.connue, seance: m.seance || null, liste: m.liste || [] };
-      if (m.points && m.points.length) env.surMesures(m.points.map(function (p) { return { quand: p[0] * 1000, bpm: p[1] }; }));
+      if (m.points) env.surMesures(m.points.map(function (p) { return { quand: p[0] * 1000, bpm: p[1] }; }));
       if (m.points && adieu) adieu();
       if (JSON.stringify(dit) === avant) return;
       planifier();

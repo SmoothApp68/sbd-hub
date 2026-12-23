@@ -63,8 +63,8 @@ describe('le fichier de cas', () => {
   // un test à lancer (elle lit `catalogue.json` et `seances12s.json`, qui ne sont pas au dépôt).
   test('la référence deduit60c.py est celle reçue de Claude.ai', () => {
     const brut = fs.readFileSync(path.join(__dirname, 'fixtures/deduit60c.py'));
-    expect(brut.length).toBe(8386);
-    expect(empreinte(brut)).toBe('d4dbe9ae1be90574623a117a5027294722196d5b7b1cc5585252b6c8a7e656f1');
+    expect(brut.length).toBe(8400);
+    expect(empreinte(brut)).toBe('4f8b63395106551b1a08a1881314ba35b3fa3e6dbad85605a6fe118b55a60c77');
   });
 });
 

@@ -228,7 +228,7 @@ describe('GARDES — le branchement', () => {
 
   // P0 (28/11/2026) — par la seule fonction qui vide l'état du compte (`viderEtatDuCompte('quitter')`).
   test('« Tout effacer » remet toujours le profil à zéro (`deconnecter`, inchangée)', () => {
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, garder, portee\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, garder, portee, effacer\)/);
     const f = extraire('oublierLaMemoireDuCompte');
     expect(f).toMatch(/profilAEnvoyer = false/);
     expect(f).toMatch(/fermerQuestionnaire\(\); envoiProfil = null/);

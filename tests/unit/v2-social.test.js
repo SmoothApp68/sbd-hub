@@ -230,11 +230,11 @@ describe('faux-social — les cercles, le compte privé, le blocage (v2_078)', (
 
 // ══ 89 — L'ÉTAGE 2 (SOCIAL-V1 « Étage 2 », décisions du 14/10/2026, migration v2_079) ══════════════════════
 //
-// CONFIGURATIONS DISCRIMINANTES : l'exemple réel (squat Jordan 210 kg à 89,5 kg contre Aurélien 145 kg à 96,75 kg ;
+// CONFIGURATIONS DISCRIMINANTES : un exemple (squat : l'un 210 kg à 89,5 kg, l'autre 145 kg à 96,75 kg ;
 // couché 140 kg chacun → le plus léger devant) ; au couché, des kilos égaux — un tri par kilos bruts ne départage
-// pas Jordan, seul le poids de corps le met devant ; un abonné à sens unique ne reçoit RIEN de l'étage 2.
+// pas les deux, seul le poids de corps met le plus léger devant ; un abonné à sens unique ne reçoit RIEN de l'étage 2.
 describe('89 — le score DOTS, à poids de corps égal', () => {
-  test('l’exemple réel : squat, Jordan (210 kg à 89,5) devant Aurélien (145 kg à 96,75) ; couché à 140 chacun, le plus léger devant', () => {
+  test('l’exemple : squat, 210 kg à 89,5 devant 145 kg à 96,75 ; couché à 140 chacun, le plus léger devant', () => {
     const jS = Social.scoreDots(210, 89.5, 'homme'), aS = Social.scoreDots(145, 96.75, 'homme');
     expect(jS).toBeGreaterThan(aS);
     const jB = Social.scoreDots(140, 89.5, 'homme'), aB = Social.scoreDots(140, 96.75, 'homme');

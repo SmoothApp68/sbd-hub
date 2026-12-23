@@ -88,7 +88,7 @@ Code mort confirmé : `calibrateTDEE`, `detectMomentum`, `checkRecompoProgress`,
     return Math.round(kcalBase * (bw / bwBase));
   }
   ```
-- **Problème** : `kcalBase=2300` et `bwBase=98` sont les valeurs d'aurel_br (98 kg). Pour tout autre utilisateur sans `db.user.kcalBase`/`bwBase` renseignés, la cible est une **simple homothétie du profil d'Aurélien** : Léa à 60 kg → 2300×60/98 = **1408 kcal** (absurde, ignore taille/âge/genre/objectif/%gras que `calcTDEE` gère). Multi-user cassé sur toute surface utilisant `calcCalorieCible`.
+- **Problème** : `kcalBase=2300` et `bwBase=98` sont les valeurs d'aurel_br (98 kg). Pour tout autre utilisateur sans `db.user.kcalBase`/`bwBase` renseignés, la cible est une **simple homothétie du profil d'Aurélien** : Profil B à 60 kg → 2300×60/98 = **1408 kcal** (absurde, ignore taille/âge/genre/objectif/%gras que `calcTDEE` gère). Multi-user cassé sur toute surface utilisant `calcCalorieCible`.
 - **Devrait** : `calcTDEE` (déjà per-user). Supprimer `calcCalorieCible` ou le brancher sur `calcTDEE`.
 - **Confiance** : certain.
 - **[VOULU?]** : non — reliquat mono-utilisateur pré-`calcTDEE`.
@@ -216,7 +216,7 @@ Code mort confirmé : `calibrateTDEE`, `detectMomentum`, `checkRecompoProgress`,
 
 ## À VÉRIFIER CÔTÉ SUPABASE
 
-1. **Sets loggés & warm-up** : les sets dans `workout_sessions.data.exercises[].allSets[]` portent-ils un champ `isWarmup` (booléen) EN PLUS de `setType`, ou seulement `setType` ? Si seulement `setType`, alors `computeWeeklyVolume`/`analyzeAthleteProfile`/`detectVolumeSpike` (filtre `!s.isWarmup`) **comptent les échauffements comme séries de travail** → volume/spike gonflés. Requête : `select data->'exercises'->0->'allSets' from workout_sessions where user_id='6e2936e7-...' limit 5;` — inspecter les clés d'un set warm-up.
+1. **Sets loggés & warm-up** : les sets dans `workout_sessions.data.exercises[].allSets[]` portent-ils un champ `isWarmup` (booléen) EN PLUS de `setType`, ou seulement `setType` ? Si seulement `setType`, alors `computeWeeklyVolume`/`analyzeAthleteProfile`/`detectVolumeSpike` (filtre `!s.isWarmup`) **comptent les échauffements comme séries de travail** → volume/spike gonflés. Requête : `select data->'exercises'->0->'allSets' from workout_sessions where user_id='<id>...' limit 5;` — inspecter les clés d'un set warm-up.
 2. **`db.user.kcalBase` / `bwBase`** : ces champs sont-ils renseignés pour les users autres qu'Aurélien ? S'ils sont vides, `calcCalorieCible` renvoie une homothétie du profil d'Aurélien (2300×bw/98). Requête : `select id, data->'user'->>'kcalBase', data->'user'->>'bwBase', data->'user'->>'bw' from sbd_profiles;`
 3. **Cible affichée vs mangée** : pour aurel_br, la cible « vraie » (recompo) est-elle 2672 (calcTDEE) ou 2300 (calcCalorieCible) ? (Décision coaching Gemini/Aurélien — je constate la divergence, pas le bon chiffre.)
 

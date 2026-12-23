@@ -96,8 +96,8 @@ describe('vitrine — trois au plus, les plus rares, à égalité le plus tard',
     expect(Jeu.vitrine(null)).toEqual([]);
   });
 
-  test('sur un vrai état (Alexis) : trois ids, tous parmi ses succès', () => {
-    const c = DONNEES.cas.filter((x) => x.nom === 'reel-alexis')[0];
+  test('sur un vrai état (Profil D) : trois ids, tous parmi ses succès', () => {
+    const c = DONNEES.cas.filter((x) => x.nom === 'reel-profil_d')[0];
     const v = Jeu.vitrine(c.attendu);
     expect(v.length).toBe(3);
     v.forEach((id) => expect(c.attendu.succes.ids).toContain(id));

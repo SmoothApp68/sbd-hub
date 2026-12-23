@@ -93,7 +93,7 @@ const SCENARIOS = [
         { name:'Good Morning', allSets: Array(4).fill({weight:80,reps:8,rpe:8,isWarmup:false}) },
         { name:'Rowing Barre', allSets: Array(5).fill({weight:100,reps:8,rpe:8,isWarmup:false}) }
       ]}] }) },
-  { id: 7, name: 'Alexis-like (débutant, seuils sous LP)', db: {
+  { id: 7, name: 'Profil D-like (débutant, seuils sous LP)', db: {
       user: { onboarded:true, onboardingVersion:3, level:'debutant',
         trainingMode:'musculation', bw:70, gender:'male', morpho:null,
         lpActive:true, lpStrikes:{},

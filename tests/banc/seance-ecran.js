@@ -9011,7 +9011,8 @@ const SETS_IMPORTES = [
     const id2 = rang(2).id, id1 = rang(1).id, s1 = rang(1).set_observe;
     await toucher(1, '.no-serie');
     await page.click('#feuille-contenu .feuille-menu button.danger');   // Supprimer la série
-    await attendre(2000);
+    // La même suppression que le glissement (F03, 23/12/2026) : « Annuler » pendant 5 s, l'écriture en base ensuite.
+    await jusqua(() => rang(2).set_observe === null, 9000, '[O] la suppression part en base');
     const local2 = await localPred(id2);
     ok('[O] la série observée supprimée : l’observation se vide, en base ET dans l’app',
       rang(2).set_observe === null && rang(2).valeur_observee === null &&

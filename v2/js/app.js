@@ -3322,6 +3322,12 @@
       return j && /^[0-9a-f]{32}$/.test(j) ? j : null;
     } catch (e) { return null; }
   }
+  // Un lien d'invitation ouvert sans session ne se perd pas : le jeton attend la connexion, puis `entrerVraiment` ouvre la page.
+  // Appelée aux deux portes qui mènent à la connexion : le démarrage sans session, et `rendreRoute`.
+  function garderLInvitation(route) {
+    if (route.vue !== Routeur.INVITATION || !route.params.jeton) return;
+    try { racine.localStorage.setItem(CLE_INVITATION_EN_ATTENTE, route.params.jeton); } catch (e) { /* stockage fermé : on rouvrira l’invitation à la main */ }
+  }
   function oublierInvitationEnAttente() { try { racine.localStorage.removeItem(CLE_INVITATION_EN_ATTENTE); } catch (e) { /* rien */ } }
 
   function majPointActivite(nonLues) {
@@ -23510,11 +23516,7 @@
     var cible = Routeur.routeAffichable(route, { session: sessionActive });
     // Sans session, l'URL est corrigée en même temps que l'écran : laisser
     // /semaine/… dans la barre d'adresse rejouerait le défaut au rechargement.
-    // Un lien d'invitation ouvert sans session ne se perd pas : le jeton attend la connexion (clé d'appareil), puis la page s'ouvre.
-    if (cible.redirigeDepuis === Routeur.INVITATION && route.params && route.params.jeton) {
-      try { racine.localStorage.setItem(CLE_INVITATION_EN_ATTENTE, route.params.jeton); } catch (e) { /* stockage fermé : on rouvrira l’invitation à la main */ }
-    }
-    if (cible.redirigeDepuis) allerA(Routeur.CONNEXION, {}, true);
+    if (cible.redirigeDepuis) { garderLInvitation(route); allerA(Routeur.CONNEXION, {}, true); }
     if (cible.vue === Routeur.CONNEXION) return rendreEntree('connexion');
     if (cible.vue === Routeur.INSCRIPTION) return rendreEntree('inscription');
     if (cible.vue === Routeur.PROFIL) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(true); }
@@ -23964,6 +23966,7 @@
       await entrer(persistee);
     } else {
       var entree = Routeur.analyser(racine.location.pathname);
+      garderLInvitation(entree);
       var mode = entree.vue === Routeur.INSCRIPTION ? 'inscription' : 'connexion';
       allerA(mode === 'inscription' ? Routeur.INSCRIPTION : Routeur.CONNEXION, {}, true);
       rendreEntree(mode, { reprendre: true });

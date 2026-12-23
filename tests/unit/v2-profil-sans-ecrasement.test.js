@@ -57,7 +57,7 @@ function appareil(base, o) {
     envoiProfil: null, versionProfil: 0, ligneACreer: false,
     generation: 1, generationValide: (g) => g === ctx.generation,
     ecranCourant: 'saisie', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, dessinerAmis: () => {},
-    userId: () => 'u1',
+    Cache: { peutEnvoyer: () => true }, userId: () => 'u1',
     identifiantDuProfil: async () => 'u1',
     sauverProfilLocal: async () => {},
     pseudoAInscrire: null, metadonneesDuCompte: async () => null,

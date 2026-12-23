@@ -2634,6 +2634,7 @@ const SETS_IMPORTES = [
     if (b) b.click();
     return !!b;
   }, i).catch(() => false);
+  const enModification = () => page.evaluate(() => /Modification/.test((document.querySelector('#vue-seance:not([hidden]) #bandeau-seance') || document.querySelector('#bandeau-seance') || {}).textContent || '')).catch(() => false);
   const serieMontee = async (i, depart, cochee) => {
     if (retenueEnCours()) { statAller.fixes++; await attendre(450); return true; }   // VOULU : une réponse retenue exprès
     const voulue = cochee !== false;
@@ -2654,6 +2655,8 @@ const SETS_IMPORTES = [
       const etat = await lireCochee().catch(() => null);
       vu = 'cochée=' + etat + ' voulue=' + voulue + ' requêtes=' + (reseauBanc.compte - d.c0) + ' en vol=' + reseauBanc.enVol + ' écran stable=' + ecran;
       if (etat !== voulue) return voulue && !!depart && typeof i === 'number' && !depart.refus0 && await refusVisible(i);
+      // SEA-6 (23/12/2026) — en Modification d'une séance passée, un geste n'envoie RIEN avant « Enregistrer » : l'écran posé suffit.
+      if (await enModification()) return ecran;
       if (await horsLigne()) return (await lireFile('sets')) > d.f0 || !depart;
       // Le faux serveur REFUSE tout (`base.reseau = false`) : l'envoi a été tenté, il a échoué, la ligne reste dans la file.
       if (!base.reseau) return reseauBanc.compte > d.c0 && reseauBanc.enVol === 0 && (await lireFile('sets')) > 0;
@@ -29629,8 +29632,8 @@ const SETS_IMPORTES = [
     await page.press('.parler-saisie input', 'Enter');
     await jusqua(() => page.evaluate(() => !!document.querySelector('.parler-compris')), 6000, 'carte compris');
     const envoye = corpsEnvoye ? JSON.parse(corpsEnvoye) : {};
-    ok('[PAC] la phrase part en mode `comprendre` avec les listes du Profil (jamais le nom ni l’id), « J’ai compris : Durée d’une séance : 45 min »',
-      envoye.mode === 'comprendre' && envoye.phrase === 'En ce moment j’ai plus que 45 min par séance' && envoye.listes && envoye.listes.durees.indexOf('45') >= 0 &&
+    ok('[PAC] la phrase part en mode `comprendre` avec les listes du Profil (jamais le nom ni l’id), faite des seuls mots connus (« moment » reste sur le téléphone), « J’ai compris : Durée d’une séance : 45 min »',
+      envoye.mode === 'comprendre' && /45 min par seance$/.test(envoye.phrase) && !/moment/.test(envoye.phrase) && envoye.listes && envoye.listes.durees.indexOf('45') >= 0 &&
         Object.keys(envoye).sort().join() === 'listes,mode,phrase' &&
         (await page.evaluate(() => document.querySelector('.parler-compris b').textContent)) === 'Durée d’une séance : 45 min', corpsEnvoye && corpsEnvoye.slice(0, 200));
     const avantDuree = profil171().duree_seance_min;

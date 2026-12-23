@@ -14313,7 +14313,7 @@
       if (typeof res.reste === 'number') Assistant.noterReste(res.reste);   // le même compteur que « Demander au coach »
       if (res.genre === 'quota') { Assistant.noterReste(0); action = { compris: null, texte: Assistant.TEXTES.quota, puce: null }; }
       else if (res.genre === 'accord') {
-        action = { compris: null, texte: profil && profil.coach_parler_accord_a ? Parler.TEXTES.accordEnAttente : Parler.TEXTES.horsListe, puce: null };
+        action = profil && profil.coach_parler_accord_a ? { compris: null, texte: Parler.TEXTES.accordEnAttente, puce: null } : Parler.panne();
       }
       else if (res.genre === 'local') action = Parler.trier(q) || Parler.repliSansIA();
       else if (res.genre === 'compris') {
@@ -14323,7 +14323,7 @@
           // 65 ans et plus et en « Me ménager » (aucun repère, aucun conseil : les faits seuls).
           ouEnEst: ouEnEstPourLaFigure, jourEnTexte: jourDuChemin, figureVisee: Profil.figureViseeDe(profil), muet: figureMuette() });
       }
-      else action = Parler.repliSansIA();
+      else action = Parler.panne();   // `indisponible`, `reseau` : une panne se dit, elle ne passe pas pour une demande hors liste
       poserActionDansLeChat(action);
       if (epuree.ecarte) p.bulles.push({ genre: 'coach', n: ++p.n, texte: Parler.TEXTES.gabaritEcarte, puces: [] });
       // La réponse rejoint le fil dans tous les cas ; l'écran ne se dessine que si le chat est ENCORE affiché (il revenait par-dessus la séance).

@@ -3578,7 +3578,7 @@
       });
     }
     if (typeof o.surQuitte === 'function') {
-      input.addEventListener('change', function () { o.surQuitte(input.value); });
+      input.addEventListener('change', function () { o.surQuitte(); });
     }
     enveloppe.appendChild(input);
     if (suffixe) enveloppe.appendChild(el('u', '', suffixe));
@@ -5012,7 +5012,7 @@
       function (v) { vue.surChamp(iExo, iSerie, nom, v, v); },
       { nom: M().motDeChamp(c), max: M().maxDeSaisie(nom),
         surQuitte: typeof vue.surChampQuitte === 'function'
-          ? function (v) { vue.surChampQuitte(iExo, iSerie, nom, v); } : null });
+          ? function () { vue.surChampQuitte(iExo, iSerie); } : null });
     caseSerie.setAttribute('data-champ', nom);
     n.appendChild(caseSerie);
     return n;
@@ -5937,7 +5937,7 @@
           ferme: c.cle === 'reps' && !vue.programme,
           selectionne: !!s.faite && !vue.programme,   // carnet (D2) : corriger une série validée remplace son chiffre
           surQuitte: typeof vue.surChampQuitte === 'function'
-            ? function (v) { vue.surChampQuitte(iExo, iSerie, nom, v); } : null });
+            ? function () { vue.surChampQuitte(iExo, iSerie); } : null });
       caseSerie.setAttribute('data-champ', nom);
       // 26/11/2026 (lot 5 n° 6) — la case de charge de la ligne 1 SERT DE RÉPONSE à « Ta charge habituelle ? » : cernée d'ambre. Le plan le dit (`ligne.reponseCalage`), l'écran ne décide rien.
       if (c.cle === 'charge_kg' && !vue.programme && typeof vue.reponseCalage === 'function' && vue.reponseCalage(iExo, iSerie)) caseSerie.classList.add('reponse-calage');

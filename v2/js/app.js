@@ -8859,6 +8859,14 @@
              boutons: e.q.boutons.map(function (b) { return { texte: b.texte, principal: b.principal === true }; }) };
   }
 
+  // La case refusée de cette ligne se dit, à sa place ; vrai s'il y en a une.
+  function direLeRefus(iExo, iSerie) {
+    var e = questionDe(iExo, iSerie);
+    if (!e || !e.q.refus) return false;
+    Rendu.montrerQuestion($('blocs-seance'), iExo, iSerie, questionSurLigne(iExo, iSerie), function () {});
+    return true;
+  }
+
   function confirmationsDe(slug) {
     var out = {};
     faits.GENRES_DE_QUESTION.forEach(function (g) { out[g] = Number(reponsesDeSaisie[slug + '|' + g]) || 0; });
@@ -9046,8 +9054,7 @@
       return observerSerie(iExo, iSerie);
     }
     // 185 — une case refusée sur place (reps décimales, chiffre illisible…) : rien ne s'écrit, le gris non plus, tant qu'elle n'est pas retapée.
-    var refusee = questionDe(iExo, iSerie);
-    if (refusee && refusee.q.refus) return Rendu.focusChamp($('blocs-seance'), iExo, iSerie, refusee.champ);
+    if (direLeRefus(iExo, iSerie)) return Rendu.focusChamp($('blocs-seance'), iExo, iSerie, questionDe(iExo, iSerie).champ);
     // 236 — ce que la personne laisse sans réponse en passant à la suite (la réaction ignorée, la forme du jour gardée) : un geste de mesure.
     noterLesPropositionsPassees(iExo, iSerie);
     // Ce qui est affiché en gris devient réel à la validation : on valide sans
@@ -13798,7 +13805,7 @@
             await apresGeste({ rendre: false });
           }
           poserQuestionDeSaisie(i, j, enBase ? 'correction' : 'avant', refus);
-          Rendu.montrerQuestion($('blocs-seance'), i, j, questionSurLigne(i, j), function () {});
+          direLeRefus(i, j);
           return;
         }
         // Une valeur retapée périme la question posée sur cette série (elle se repose à la validation) ; le refus d'une AUTRE case reste.
@@ -13807,9 +13814,11 @@
           retirerQuestionDeSaisie(i, j);
           Rendu.retirerQuestion($('blocs-seance'), i, j);
         }
-        // « 0 » en distance : le début de « 0,5 », ou une valeur qui n'existe pas. On ne le sait qu'à la sortie de la case (`surChampQuitte`),
-        // et d'ici là une série validée garde la sienne.
-        if (enBase && faits.refusDeBorne(champ, valeur)) return;
+        // « 0 » en distance : le début de « 0,5 », ou une valeur qui n'existe pas. Retenu sans rien dire pendant la frappe ; la sortie de la
+        // case ou le ✓ le dit (sur iPhone, toucher ✓ ne fait pas sortir de la case). Une série validée garde sa distance.
+        var horsBorne = faits.refusDeBorne(champ, valeur);
+        if (horsBorne) poserQuestionDeSaisie(i, j, enBase ? 'correction' : 'avant', horsBorne);
+        if (horsBorne && enBase) return;
         // Carnet (10/12/2026, relevé D2 ; 11/12, vérifié sur le compte test) — UNE SÉRIE VALIDÉE QU'ON CORRIGE NE S'ÉCRIT QU'À LA SORTIE
         // DE LA CASE, après la même question qu'à la validation (185) si elle s'impose. Pendant la frappe, rien n'est écrit : la
         // correction est retenue (`correctionsRetenues`) et `surChampQuitte` l'écrit ou pose la question. Écrire à chaque frappe
@@ -13885,14 +13894,9 @@
       // à la SORTIE du champ, pas à chaque frappe : redessiner à la frappe
       // volerait le focus au milieu de « 130 ». La réaction se refait alors sur
       // la valeur finale.
-      surChampQuitte: function (i, j, champ, texte) {
+      surChampQuitte: function (i, j) {
         var s0 = seance && seance.exercices[i] && seance.exercices[i].series[j];
-        var horsBorne = s0 ? faits.refusDeBorne(champ, texte) : null;
-        if (horsBorne) {
-          poserQuestionDeSaisie(i, j, Seance.partEnBase(s0) ? 'correction' : 'avant', horsBorne);
-          Rendu.montrerQuestion($('blocs-seance'), i, j, questionSurLigne(i, j), function () {});
-          return;
-        }
+        direLeRefus(i, j);
         if (!s0 || !Seance.partEnBase(s0)) return;
         // Carnet (D2) — la correction retenue pose sa question maintenant ; le redessin ci-dessous la montre sous la série.
         var retenue = s0.id ? correctionsRetenues[s0.id] : null;

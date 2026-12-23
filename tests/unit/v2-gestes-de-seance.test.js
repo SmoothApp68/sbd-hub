@@ -103,14 +103,21 @@ describe('« 0 » en distance — il se dit à la sortie de la case, le chiffre 
     ['reps', 'charge_kg', 'denivele_m', 'etages', 'pente_pct', 'duree', 'elastique'].forEach((c) => expect(borne(c, '0')).toBeNull());
     expect(borne('distance_km', '-5')).toBeNull();
   });
-  test('la case donne son nom et son texte en se quittant, champs en plus compris', () => {
-    expect(lire('js/rendu.js').match(/vue\.surChampQuitte\(iExo, iSerie, nom, v\)/g)).toHaveLength(2);
-    const quitte = APP.match(/\n      surChampQuitte: function[\s\S]*?\n      \},/)[0], champ = APP.match(/\n      surChamp: async function \(i, j, champ, valeur, texte\)[\s\S]*?\n      \},/)[0];
-    expect(quitte.indexOf('faits.refusDeBorne(champ, texte)')).toBeGreaterThan(0);
-    // Une série validée ne perd pas sa distance pendant qu'on tape le « 0 » de « 0,5 ».
-    const garde = champ.indexOf('if (enBase && faits.refusDeBorne(champ, valeur)) return;');
-    expect(garde).toBeGreaterThan(0);
-    expect(garde).toBeLessThan(champ.lastIndexOf('Seance.modifierSerie('));
+  test('retenu pendant la frappe, dit à la sortie de la case ou au ✓ ; une série validée garde sa distance', () => {
+    const bloc = (nom) => APP.match(new RegExp('\\n      ' + nom + ': (?:async )?function \\(i, j[\\s\\S]*?\\n      \\},'))[0];
+    const champ = bloc('surChamp'), pose = champ.indexOf("if (horsBorne) poserQuestionDeSaisie(");
+    expect(pose).toBeGreaterThan(champ.indexOf('retirerQuestionDeSaisie(i, j)'));   // « 0,5 » efface d'abord le refus du « 0 »
+    expect(pose).toBeLessThan(champ.indexOf('if (horsBorne && enBase) return;'));
+    expect(champ.indexOf('if (horsBorne && enBase) return;')).toBeLessThan(champ.lastIndexOf('Seance.modifierSerie('));
+    expect(bloc('surChampQuitte')).toMatch(/direLeRefus\(i, j\);/);
+    expect(extraire('validerSerie')).toMatch(/if \(direLeRefus\(iExo, iSerie\)\) return Rendu\.focusChamp/);
+  });
+  test('dire le refus : seulement une case refusée, pas une question à répondre', () => {
+    const joue = (e) => { const j = []; const r = bac(['direLeRefus'], { questionDe: () => e, questionSurLigne: () => 'q', $: () => null,
+      Rendu: { montrerQuestion: () => j.push('dit') } }).direLeRefus(0, 0); return [r, j.length]; };
+    expect(joue(null)).toEqual([false, 0]);
+    expect(joue({ q: { refus: false } })).toEqual([false, 0]);
+    expect(joue({ q: { refus: true } })).toEqual([true, 1]);
   });
 });
 

@@ -14,13 +14,13 @@ const jourPlus = (j, n) => new Date(Date.parse(j + 'T12:00:00Z') + n * 86400000)
 function monter(aujourdhui, dejaPose) {
   const journal = { ecrits: [], paris: [], blocs: [], rendus: 0 };
   const lancer = new Function('J', 'jourPlus', 'journal', 'dejaPose', `
-    var local = { blocs: [] }, routines = [];
+    var local = { blocs: [] }, routines = [], profil = {};
     var testDesCartes = function () { return dejaPose; };
     var jourDuJour = function () { return J; };
     var ecrireTest = async function (t) { journal.ecrits.push(t); };
     var poserLesParisDeTest = async function (t) { journal.paris.push(t.debut); };
     var rendreSaisie = function () { journal.rendus++; };
-    var Moteur = { blocEnCours: function () { return { id: 'b1' }; }, blocSuivant: function () { return { zone: 'mix' }; } };
+    var Moteur = { blocEnCours: function () { return { id: 'b1' }; }, blocAPhases: function () { return false; }, blocSuivant: function () { return { zone: 'mix' }; } };
     var creerBloc = async function (b) { journal.blocs.push(b.debut); };
     var idUtilisateur = function () { return 'u'; };
     var uuid = function () { return 'x'; };

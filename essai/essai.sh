@@ -7,14 +7,15 @@ photo() { adb exec-out screencap -p > $S/$1.png; }
 notifs() { adb shell dumpsys notification --noredact | grep -E "NotificationRecord\(.*$P|android.title=|android.text=|mWhen|when=" | grep -A3 "$P" ; }
 compte() { adb shell dumpsys notification --noredact | grep -c "NotificationRecord(.*pkg=$P.*id=$1 "; }
 service() { adb shell dumpsys activity services $P | grep -E "ReposService|isForeground|foregroundId|allowStart|mAllowStart" | head -8; }
-repos() { AVANT=$(wc -l < /tmp/page.log); ordre repos $1; sleep 3; FIN=$(tail -n +$((AVANT+1)) /tmp/page.log | grep -oE "repos $1 fin=[0-9]+" | tail -1 | grep -oE "[0-9]+$"); [ -z "$FIN" ] && { dis "ESSAI NON VALABLE : la page n'a pas lancé le repos"; FIN=0; }; }
+lancer_repos() { AVANT=$(wc -l < /tmp/page.log); ordre repos $1; for i in 1 2 3 4 5 6; do sleep 1; FIN=$(tail -n +$((AVANT+1)) /tmp/page.log | grep -oE "repos $1 fin=[0-9]+" | tail -1 | grep -oE "[0-9]+$"); [ -n "$FIN" ] && return 0; done; return 1; }
+repos() { lancer_repos $1 || { dis "page muette, à l'écran : $(textes)"; adb reverse --list; rouvrir; lancer_repos $1; } || { dis "ESSAI NON VALABLE : la page n'a pas lancé le repos"; FIN=0; }; }
 # L'écart entre l'heure de fin prévue et l'arrivée de l'alerte (7402), en secondes, lu dans le journal du système.
 ecart() { local p; p=$(adb logcat -b events -v epoch -d | grep notification_enqueue | grep "$P,7402" | tail -1 | grep -oE "[0-9]{10}\.[0-9]+" | head -1); if [ -z "$p" ]; then echo "AUCUNE ALERTE"; else echo "$p $FIN" | awk '{printf "%.1f s", $1 - $2/1000}'; fi; }
 attendre_fin() { local m=$(( FIN/1000 - $(date +%s) + ${1:-4} )); [ $m -gt 0 ] && sleep $m; }
-eteindre() { adb shell input keyevent 223; sleep 1; }
+eteindre() { adb shell input keyevent 223; sleep 2; }
 rallumer() { adb shell input keyevent 224; sleep 1; adb shell wm dismiss-keyguard; adb shell input swipe 500 1500 500 300; sleep 1; adb shell input text 1234; adb shell input keyevent 66; sleep 2; }
 # Rouvre l'app et attend que la page réponde (jamais une durée devinée).
-rouvrir() { local n; n=$(grep -c pret /tmp/page.log); adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; for i in $(seq 45); do [ "$(grep -c pret /tmp/page.log)" -gt "$n" ] && break; sleep 2; done; dis "app rouverte : $(( $(grep -c pret /tmp/page.log) - n )) page prête"; sleep 2; }
+rouvrir() { local n; n=$(grep -c pret /tmp/page.log); adb reverse tcp:8443 tcp:8443 >/dev/null; adb shell am force-stop com.android.chrome; adb shell am force-stop $P; sleep 2; adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; for i in $(seq 45); do [ "$(grep -c pret /tmp/page.log)" -gt "$n" ] && break; sleep 2; done; dis "app rouverte : $(( $(grep -c pret /tmp/page.log) - n )) page prête ; à l'écran : $(textes)"; sleep 2; }
 textes() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -oE '(text|content-desc)="[^"]+"' | sort -u | tr '\n' '|' | cut -c1-900; }
 boutons() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E 'text="(.15 s|Passer|Repos)"' | grep -oE 'text="[^"]*"|bounds="[^"]*"' | tr '\n' ' '; }
 vider() { adb logcat -b events -c; }
@@ -37,11 +38,11 @@ dis "1. Repos lancé, écran allumé"; vider; repos 30; notifs | tee -a $S/resum
 adb shell cmd statusbar expand-notifications; sleep 2; photo 01-volet; adb shell cmd statusbar collapse; sleep 1
 attendre_fin 4; dis "page visible à la fin : alerte Android = $(ecart) (attendu AUCUNE) ; page = $(tail -1 /tmp/page.log)"
 
-adb shell locksettings set-pin 1234
+adb shell locksettings set-pin 1234; adb shell settings put secure lock_screen_lock_after_timeout 0
 adb shell dumpsys battery unplug
 for i in 1 2 3; do dis "2.$i Écran éteint et verrouillé, 45 s"; vider; repos 45; eteindre; attendre_fin 4; dis "écart à la fin = $(ecart)"; adb shell input keyevent 224; sleep 2; photo 02-verrou-$i; rallumer; sleep 3; dis "au retour, alertes restantes = $(compte 7402) ; page = $(tail -2 /tmp/page.log | tr '\n' '|')"; done
 
-dis "3. Boutons, écran verrouillé"; vider; repos 60; eteindre; adb shell input keyevent 224; sleep 2; photo 03-verrou-decompte; dis "écran verrouillé : $(textes)"
+dis "3. Boutons, écran verrouillé"; vider; repos 60; eteindre; adb shell input keyevent 224; sleep 2; dis "verrouillé : $(adb shell dumpsys window | grep -m1 -oE "(mDreamingLockscreen|isKeyguardShowing|mShowingLockscreen)=[a-z]+")"; photo 03-verrou-decompte; dis "écran verrouillé : $(textes)"
 if [ -z "$(boutons | grep Passer)" ]; then adb shell input swipe 540 1000 540 1500 400; sleep 2; dis "après avoir déplié : $(textes)"; fi; dis "boutons : $(boutons)"; photo 03-deplie
 adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml > $S/verrou.xml
 toucher() { local b; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; b=$(adb shell cat /sdcard/u.xml | grep -oE "text=\"$(printf %s "$1" | sed 's/+/[+]/')\"[^>]*bounds=\"[^\"]*\"" | grep -oE "\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1 | tr '][,' '   '); if [ -z "$b" ]; then dis "bouton $1 introuvable"; return 1; fi; set -- $b; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 1; }

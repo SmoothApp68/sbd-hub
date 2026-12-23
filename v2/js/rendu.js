@@ -1147,6 +1147,13 @@
       if (c.geste.source) g.appendChild(el('div', 'etape-geste-s', c.geste.source));
       cible.appendChild(g);
     }
+    // 23/12/2026 — les lignes de sécurité du mouvement (`Modele.consigneDeSecurite`, les mêmes que la feuille avant la première série), avec leur source.
+    if (c.securite) {
+      var s = el('div', 'etape-geste etape-securite');
+      c.securite.lignes.forEach(function (l) { s.appendChild(el('div', 'etape-geste-t', l)); });
+      s.appendChild(el('div', 'etape-geste-s', c.securite.source));
+      cible.appendChild(s);
+    }
   }
 
   // 144-6 — la feuille « Comment faire » d'un exercice vu chez un ami : LE MÊME rendu que l'onglet (`rendreCommentExo`),
@@ -4479,6 +4486,13 @@
         lp.setAttribute('data-puissance', '1');
         if (pu.pourquoi) lp.title = pu.pourquoi;
         entree.appendChild(lp);
+      }
+      // 23/12/2026 (T02 Q42 C) — le rappel des sécurités, posé par le plan au-dessus de la première série.
+      var secu = !vue.programme && vue.securite ? vue.securite(x._iExo) : null;
+      if (secu) {
+        var ls = el('div', 'consigne-dit securite', secu.texte);
+        ls.title = secu.source;
+        entree.appendChild(ls);
       }
       var lib = constat ? null : (!vue.programme && vue.libelles ? vue.libelles(x.slug, x._iExo) : null);
       if (lib) {

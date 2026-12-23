@@ -3053,6 +3053,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .annee .menu-partage{position:absolute;top:62px;right:14px;z-index:7;display:flex;flex-direction:column;gap:6px}
 .annee .menu-partage[hidden]{display:none}
 .annee .menu-partage button{font:600 14px "Archivo",system-ui,sans-serif;color:var(--craie);background:var(--annee-blanc-14);border:1px solid var(--annee-blanc-2e);border-radius:18px;padding:8px 18px;min-height:40px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.annee .partage.pret{color:var(--acier);background:var(--or);border-color:var(--or)}
 .annee .partage:focus-visible,.annee .btn:focus-visible,.annee .fermer:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .annee .s{position:absolute;inset:0;padding:76px 26px 44px;display:none;flex-direction:column;justify-content:center;gap:10px}
 .annee .s.on{display:flex}
@@ -3117,7 +3118,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .annee .btn.sec{background:transparent;color:var(--craie);border:1px solid var(--annee-blanc-38);margin-top:8px}
 @media (prefers-reduced-motion:reduce){.annee .s.on .a,.annee .s.on .pile i,.annee .s.on svg.courbe circle{animation:none;opacity:1;transform:none}.annee .s.on svg.courbe path{animation:none;stroke-dashoffset:0}.annee .mois b,.annee .barre4 b,.annee .jauge b{transition:none}}
 /* L'annonce du 1er janvier : un seul message dans l'app. */
-.annonce-annee{position:fixed;left:12px;right:12px;bottom:76px;z-index:65;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;
+.annonce-annee{position:fixed;left:12px;right:12px;bottom:calc(var(--h-onglets, 68px) + var(--h-repos, 0px) + 8px);z-index:65;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;
   background:var(--annee-fonte);color:var(--annee-craie);border:1px solid var(--annee-blanc-1f);box-shadow:0 8px 24px var(--ombre-lourde)}
 .annonce-annee[hidden]{display:none}
 .annonce-annee p{flex:1;font-size:15px;line-height:1.3}
@@ -3177,6 +3178,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .te-exo .te-etiq{align-self:flex-start;margin-top:2px}
 .te-etiq.ici{background:var(--accent);color:var(--sur-accent);font-weight:600}
 .te-etiq.next{border:1px solid var(--trait);color:var(--texte-2)}
+.te-etiq.voie{border:1px solid var(--trait);color:var(--texte-2)}
 .te-etiq.hab{border:1px dashed var(--trait);color:var(--texte-3)}
 .te-phrase{margin:10px 0 0;padding:9px 10px;border:1px dashed var(--trait);border-radius:var(--r-petit);font-size:13px;
   line-height:1.45;color:var(--texte-2)}
@@ -3693,9 +3695,22 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 .cartes-exo.sous-legende .cartes-exo-nom{display:none}
 .en-tours .ok-serie:not(.cochee){border-color:#2B3442}
 /* 268 (F) — la silhouette du mois sur la plaque : les deux vues, une teinte, aucun seuil ; décorative. */
-.annee .plaque .corps{margin-top:12px}
-.annee .plaque .corps .bh-vues{max-width:260px;margin:0 auto;gap:10px}
-.annee .plaque .corps .bh-fig{aspect-ratio:1/2}
+/* F17 (23/12/2026) — la plaque tient dans la hauteur de l'écran, ses deux boutons toujours en bas : le bonhomme rétrécit d'abord (de 260 à 72 px de
+   haut), puis les marges (`serree`) ; sans la place de le dessiner (`sans-dessin`), il s'efface (« Voir le détail par muscle » le montre) ; sur un écran très court, la carte
+   défile, jamais les boutons. Les deux classes viennent de `tenir` (annee.js), qui mesure le contenu : jamais une hauteur d'écran écrite ici. */
+.annee .s.finale{padding:68px 18px max(16px,env(safe-area-inset-bottom));gap:8px}
+.annee .finale .plaque{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:16px 18px 12px}
+.annee .finale .plaque>*{flex:none}
+.annee .finale .btn{flex:none;margin-top:4px}
+.annee .finale .plaque .corps{flex:0 1 292px;min-height:104px;display:flex;flex-direction:column;margin-top:12px}
+.annee .plaque .corps .bh-vues{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);width:100%;max-width:260px;margin:0 auto;gap:10px}
+.annee .plaque .corps .bh-fig{height:100%;min-height:0}
+.annee .plaque .corps .bh-legende{flex:none;width:100%}
+.annee .serree .plaque .tete:has(.long){flex-direction:row;align-items:baseline}.annee .serree .plaque .an.long{font-size:22px}
+.annee .serree .plaque .tete{margin-bottom:8px}.annee .serree .plaque .ligne{padding:4px 0}.annee .serree .plaque .pied{display:none}
+.annee .serree .grille{row-gap:8px}.annee .finale.serree .btn{padding:11px;margin-top:2px}
+.annee .finale.sans-dessin .plaque .corps{display:none}
+@media (max-width:340px){.annee .finale .grille>div:not(.heros) .g{font-size:22px}}
 .annee .plaque .corps .bh .bh-m{cursor:default}
 .annee .plaque .corps .bh-legende{max-width:260px;margin-left:auto;margin-right:auto}
 
@@ -3804,11 +3819,26 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .parler-compris{border-left:3px solid var(--donnees)}
 .parler-carte h2{font-size:13px;font-weight:600;color:var(--texte-2);margin:0 0 6px}
 .parler-sous{font-size:13px;color:var(--texte-2);margin-top:6px}
-.parler-echelle{margin-top:8px}
-.parler-marches{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.parler-marche{font-size:12px;padding:3px 8px;border-radius:99px;border:1px solid var(--trait-case);color:var(--texte-2)}
-.parler-marche-fait{border-color:var(--reussi);color:var(--reussi)}
-.parler-marche-derniere{background:var(--fond-serie-faite);border-color:var(--reussi);color:var(--texte);font-weight:700}
+.pf-conclusion{font-size:18px;font-weight:700;line-height:1.35;margin:0}
+.pf-chemin{margin-top:14px}
+.pf-chemin small{display:block;font-size:13px;font-weight:400;color:var(--texte-2)}
+.pf-but{border:2px solid var(--accent-45);border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:16px}
+.pf-marche{border:1px solid var(--trait-case);border-radius:12px;padding:8px 6px;text-align:center;font-size:14px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.pf-marche.pf-fait{border-color:var(--reussi)}
+.pf-chemin .pf-fait small{color:var(--reussi)}
+.pf-marche.pf-etape{border:2px solid var(--accent-45);background:var(--panneau-2)}
+.pf-chemin .pf-etape small{color:var(--texte);font-weight:600}
+.pf-lien{width:2px;height:12px;margin:0 auto;background:var(--trait-case)}
+.pf-fourche{height:12px;margin:0 25%;border:2px solid var(--trait-case);border-bottom:0}
+.pf-deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pf-colonne{min-width:0}
+.pf-titre{text-align:center;font-size:14px;color:var(--texte-2);margin-bottom:6px}
+.pf-demande{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pf-demande label{font-size:14px;min-width:0}
+.pf-demande input{display:block;width:100%;height:48px;box-sizing:border-box;margin-top:4px;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau);color:var(--texte);padding:0 12px;font:inherit}
+.pf-demande button{grid-column:1/-1;min-height:48px}
+.pf-coachs{margin-top:12px}
+.pf-coachs summary{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--texte-2);text-decoration:underline;cursor:pointer}
 .parler-compris .parler-lien{display:block}
 .parler-lien{background:none;border:0;padding:8px 0;min-height:44px;color:var(--texte-2);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 .parler-puce{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:10px;min-height:48px;padding:0 14px;border-radius:var(--r-bouton);border:1px solid var(--accent-45);background:var(--accent-fond);color:var(--texte);font:inherit;font-weight:600;text-align:left;cursor:pointer}

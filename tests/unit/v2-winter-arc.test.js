@@ -222,11 +222,11 @@ describe('« Ton année » : UN écran de plus, avant la plaque, seulement si un
     const h = Hote.documentDe('winter');
     expect(h).not.toMatch(/<script(?![^>]*\bsrc=)/);
     expect(h).not.toMatch(/\sstyle=|<style|javascript:/);
-    expect(h).toContain('<link rel="stylesheet" href="/bilan/winter.css">');
+    expect(h).toContain('<link rel="stylesheet" href="/bilan/texte.css">');
     expect(h).not.toContain('three');
     (Hote.SCRIPTS.winter).forEach((src) => expect([src, fs.existsSync(path.join(V2, src))]).toEqual([src, true]));
-    expect(fs.existsSync(path.join(V2, 'bilan/winter.css'))).toBe(true);
-    const src = fs.readFileSync(path.join(V2, 'js/bilan-winter.js'), 'utf8');
+    expect(fs.existsSync(path.join(V2, 'bilan/texte.css'))).toBe(true);
+    const src = fs.readFileSync(path.join(V2, 'js/bilan-texte.js'), 'utf8');
     expect(src).toMatch(/THBilanEcran\.surDonnees/);
     expect(src).toMatch(/sans3d: true/);
     expect(src).not.toMatch(/aurel|innerHTML|eval\(|new Function|style=/);

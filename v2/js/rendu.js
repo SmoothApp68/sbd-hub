@@ -3973,7 +3973,7 @@
     }
     if (b.titre) {
       var resumeM = b.titre + ' \u00b7 ' + (b.zones ? b.sousTitre : b.libelle + ' \u00b7 facultatif');
-      racineM.appendChild(ligneRepliee('lr-mobilite', resumeM + '\u00a0\u203a', n));
+      racineM.appendChild(ligneRepliee('lr-mobilite', resumeM, n));
       return racineM;
     }
     return n;
@@ -5366,8 +5366,11 @@
   // `p` : `{ classe, texte, detail, oui, non, classeOui, classeNon, surOui, surNon }`.
   // 200-5/6 — UNE LIGNE REPLIÉE : le résumé tient sur une ligne (« Chauffe · 4 séries › »), le reste s'ouvre d'un toucher. Rien ne disparaît.
   // Le composant `details` : accessible au clavier, l'état ouvert se garde tant que l'écran ne se redessine pas.
-  function ligneRepliee(classe, resume, contenu) {
+  // `ouvert` : déjà ouverte avant le redessin (`resteOuvert`).
+  function resteOuvert(cible, selecteur) { var d = cible.querySelector(selecteur); return !!d && d.open; }
+  function ligneRepliee(classe, resume, contenu, ouvert) {
     var d = el('details', 'ligne-repliee ' + classe);
+    if (ouvert) d.open = true;
     var r = el('summary', 'lr-resume', resume);
     d.appendChild(r);
     var c = el('div', 'lr-contenu');
@@ -6111,20 +6114,20 @@
     // sa cible — un état qui n'existe plus : un décompte arrivé à zéro éteint la
     // barre au lieu de la figer (§7 quinvicies). Une barre affichée est une
     // barre qui compte, et il n'y a plus qu'un état à dessiner.
-    var g = el('span', 'repos-g num', '');
-    h.appendChild(g);
+    // 23/12/2026 (revue des écrans, F08) — la cible SOUS le chrono, pas entre les boutons : à 360 px, « Passer » sortait de l'écran.
+    var g = el('span', 'repos-g num', ''), c = el('span', 'repos-c num', ''), temps = el('div', 'repos-tps');
+    temps.appendChild(g);
+    temps.appendChild(c);
+    h.appendChild(temps);
 
     h.appendChild(boutonRepos('−' + pas, 'Réduire la cible de ' + pas + ' secondes',
       function () { var v = courante(); if (v.surAjuster) v.surAjuster(-pas); }));
     // Une cible absente se dit, elle ne se devine pas : le tiret cadratin
     // signale qu'il n'y en a pas, et +15 en pose une.
-    var c = el('span', 'repos-c num', '');
-    h.appendChild(c);
     h.appendChild(boutonRepos('+' + pas, 'Allonger la cible de ' + pas + ' secondes',
       function () { var v = courante(); if (v.surAjuster) v.surAjuster(pas); }));
 
     var son = boutonRepos('Son', '', function () { var v = courante(); if (v.surSourdine) v.surSourdine(); });
-    son.style.marginLeft = 'auto';
     h.appendChild(son);
 
     var p = el('button', 'discret', 'Passer');
@@ -6149,7 +6152,8 @@
   function majRepos(st, vue) {
     var t = mmss(vue.restant);
     if (st.g.textContent !== t) st.g.textContent = t;
-    var ct = 'cible ' + (vue.cible ? mmss(vue.cible) : '—') + (vue.conseille ? ' · conseillé' : '');
+    // « conseillé 2:00 » (le repos du coach) ou « cible 2:00 » (le tien) : un mot dit d'où vient le temps, jamais les deux.
+    var ct = (vue.conseille ? 'conseillé ' : 'cible ') + (vue.cible ? mmss(vue.cible) : '—');
     if (st.c.textContent !== ct) st.c.textContent = ct;
     var titre = vue.sourdine ? 'Rétablir le son du repos' : 'Couper le son du repos';
     var texte = vue.sourdine ? 'Son ✕' : 'Son';
@@ -8859,6 +8863,43 @@
     cible.appendChild(el('p', genre === 'erreur' ? 'erreur' : 'vide', texte));
   }
 
+  // ── LA PREMIÈRE LECTURE DU COMPTE (23/12/2026, revue des écrans, F07) ─────────────────────────────────
+  // `vue` : `{ etat: 'attente' | 'echec', part, panne, surReessayer, surSeanceVide }`. En attente, chaque page reçue ne bouge que la barre.
+  function rendrePremiereLecture(cible, vue) {
+    var barre = cible.querySelector('.pl-barre i');
+    if (vue.etat !== 'attente' || !barre) {
+      vider(cible);
+      var dit = el('div', '');
+      dit.setAttribute('role', 'status');
+      dit.appendChild(el('h2', 'pl-titre', vue.etat === 'attente' ? 'On récupère tes séances…' : 'Tes séances ne sont pas arrivées.'));
+      dit.appendChild(el('p', 'pl-phrase', vue.etat === 'attente' ? 'La première fois seulement. Tes chiffres arrivent.'
+        : (vue.panne ? 'Le serveur ne répond pas.' : 'Le réseau ne répond pas.') + ' Rien n’est perdu\u00a0: elles sont sur ton compte.'));
+      cible.appendChild(dit);
+      if (vue.etat === 'attente') {
+        var piste = el('div', 'piste pl-barre');
+        barre = el('i', '');
+        piste.appendChild(barre);
+        cible.appendChild(piste);
+      } else {
+        var bouton = function (classe, texte, geste) {
+          var b = el('button', classe, texte);
+          b.type = 'button';
+          b.addEventListener('click', geste);
+          cible.appendChild(b);
+        };
+        bouton('principal pl-reessayer', 'Réessayer', vue.surReessayer);
+        if (vue.surSeanceVide) bouton('discret bloc-large', 'Séance vide', vue.surSeanceVide);
+      }
+      ['', '', ' grand'].forEach(function (g) {
+        var place = el('div', 'pl-place' + g);
+        place.setAttribute('aria-hidden', 'true');
+        cible.appendChild(place);
+      });
+    }
+    if (barre) barre.style.width = Math.max(4, Math.round(100 * (vue.part || 0))) + '%';
+    return cible;
+  }
+
   // ── La bibliothèque de routines (chantier 21) ───────────────────────────
 
   function R() { return racine.THRoutines; }
@@ -9082,13 +9123,22 @@
     return cible;
   }
 
+  // 23/12/2026 (revue des écrans, M24) — LA BANDE DES SEPT JOURS : les noms se lisent en entier. Sept colonnes tant que chaque nom y tient (« Haut A »,
+  // « Bas B ») ; un nom long passe la bande en liste, un jour par ligne, les jours de repos retirés sauf aujourd'hui.
+  var MOT_DANS_UN_JOUR = 6, NOM_DANS_UN_JOUR = 14;
+  function tientDansUnJour(nom) {
+    return nom.length <= NOM_DANS_UN_JOUR && nom.split(/\s+/).every(function (m) { return m.length <= MOT_DANS_UN_JOUR; });
+  }
+
   function rendreCarteSemaine(cible, vue) {
     vider(cible);
     if (!vue) { cible.hidden = true; return cible; }
     cible.hidden = false;
     var c = el('div', 'carte-semaine');
-    var bande = el('div', 'semaine-bande');
+    var enListe = (vue.bande || []).some(function (j) { return j.routine && !tientDansUnJour(j.routine); });
+    var bande = el('div', 'semaine-bande' + (enListe ? ' en-liste' : ''));
     (vue.bande || []).forEach(function (j, i) {
+      if (enListe && !j.routine && i !== vue.aujourdhui) return;
       var b = el('div', 'semaine-jour' + (i === vue.aujourdhui ? ' aujourdhui' : '') + (j.routine ? '' : ' libre'));
       b.appendChild(el('span', 'semaine-j', j.jour));
       b.appendChild(el('span', 'semaine-r', j.routine || '—'));
@@ -9397,7 +9447,7 @@
     var err = el('p', 'erreur', v.erreur || '');
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
-    var pied = el('div', 'feuille-menu');
+    var pied = el('div', 'feuille-menu pied-colle');
     entreeMenu(pied, v.enCours ? 'Création\u2026' : 'En faire mes routines (' + cochees + ')', {
       classe: 'principal retrouver-creer', desactive: v.enCours || cochees === 0, surClic: v.surCreer
     });
@@ -9416,10 +9466,17 @@
   // pourquoi, exercices: [{ nom, series, mentions: [texte], neuf }] }], erreur, enCours, libelleCreer,
   // surExercice(r, k), surCreer, surPasMaintenant }`.
   function rendreApercuProgramme(cible, vue) {
+    var construitOuvert = resteOuvert(cible, '.ap-construit');
     vider(cible);
     var v = vue || {};
     cible.appendChild(el('div', 'feuille-t', v.titre || ''));
     (v.voix || []).forEach(function (t) { cible.appendChild(el('p', 'q-voix apercu-voix', t)); });
+    // 23/12/2026 (M23) — les explications, repliées ; ouvertes, elles le restent quand l'aperçu se redessine (un exercice changé).
+    if ((v.construction || []).length) {
+      var explique = el('div', '');
+      v.construction.forEach(function (t) { explique.appendChild(el('p', 'q-voix', t)); });
+      cible.appendChild(ligneRepliee('ap-construit', 'Comment il est construit', explique, construitOuvert));
+    }
     // 66D (QUESTIONNAIRE §5 quater.5, maquette v2) — « Ce que j'ai changé · N » : une ligne par changement, chacune
     // avec « Retirer » (ou « Remettre », retirée). Aucune ligne : aucun bloc. Les textes viennent du générateur.
     var chg = v.changements;
@@ -9514,7 +9571,8 @@
     var err = el('p', 'erreur', v.erreur || '');
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
-    var pied = el('div', 'feuille-menu');
+    // M23 — le pied reste sous le pouce : accepter ne demande plus de défiler tout le programme.
+    var pied = el('div', 'feuille-menu pied-colle');
     entreeMenu(pied, v.enCours ? 'Création\u2026' : v.libelleCreer, {
       classe: 'principal apercu-creer', desactive: !!v.enCours, surClic: v.surCreer
     });
@@ -11870,6 +11928,7 @@
   // ce rendu ne décide rien, il pose ce que `vue` dit.
   function rendreImport(cible, vue) {
     if (!cible) return;
+    var listeOuverte = resteOuvert(cible, '.imp-liste');
     vider(cible);
     var bouton = function (libelle, classe, surClic, actif) {
       var b = el('button', classe, libelle);
@@ -11954,7 +12013,7 @@
           liste.appendChild(d);
         }
       });
-      cible.appendChild(liste);
+      // 23/12/2026 (revue des écrans, F24) — ce qui bloque et le bouton d'abord ; la liste des séances (60 lignes, 5 000 px) se déplie en dessous.
       if (vue.noms.length) {
         cible.appendChild(el('div', 'imp-groupe', vue.titreNoms));
         var r = el('div', 'imp-rattacher');
@@ -11975,6 +12034,11 @@
         var refus = el('p', 'imp-ok imp-erreur', vue.erreur);
         refus.setAttribute('role', 'alert');
         cible.appendChild(refus);
+      }
+      var nSeances = vue.lignes.length, longues = vue.lignes.filter(function (l) { return l.duree && !l.grise; }).length;
+      if (nSeances) {
+        cible.appendChild(ligneRepliee('imp-liste', (nSeances > 1 ? 'Voir les ' + nSeances + ' séances, une par une' : 'Voir la séance') +
+          (longues ? ' · ' + longues + (longues > 1 ? ' durées' : ' durée') + ' à vérifier' : ''), liste, listeOuverte));
       }
       return cible;
     }
@@ -13923,6 +13987,7 @@
     rendreFeuilleInstaller: rendreFeuilleInstaller,
     rendreFeuilleSignalement: rendreFeuilleSignalement, rendreFeuilleRetour: rendreFeuilleRetour,
     rendreCarteSemaine: rendreCarteSemaine,
+    rendrePremiereLecture: rendrePremiereLecture,
     rendreCoachDeLAccueil: rendreCoachDeLAccueil,
     rendreEquilibres: rendreEquilibres,
     rendreBonhomme: rendreBonhomme,

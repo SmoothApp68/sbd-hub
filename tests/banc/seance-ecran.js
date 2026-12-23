@@ -17085,7 +17085,7 @@ const SETS_IMPORTES = [
       JSON.stringify([base.ecrituresPesees.length - ecrituresPesee1, base.pesees.length, profilBase().date_naissance]));
 
     // ── L'objectif, la phase, les priorités (trois au plus).
-    await cliquerQ('.q-puce[data-cle="muscle"]');
+    await cliquerQ('.q-opt[data-cle="muscle"]');
     e = await ecranQ();
     ok('[Q60] écran 5 — l’objectif seul ne suffit pas : « Continuer » reste éteint', e.actif === false, JSON.stringify(e));
     await cliquerQ('.q-opt[data-cle="maintien"]');
@@ -17826,7 +17826,7 @@ const SETS_IMPORTES = [
       for (let n = 0; n < 6 && (await ecranR()).ecran !== 'but'; n++) {
         await pas();
       }
-      await cliquerR('.q-puce[data-cle="force"]'); await cliquerR('.q-opt[data-cle="maintien"]'); await continuerR();
+      await cliquerR('.q-opt[data-cle="force"]'); await cliquerR('.q-opt[data-cle="maintien"]'); await continuerR();
       for (let n = 0; n < 5 && (await ecranR()).ecran !== 'temps'; n++) await pas();
       return ecranR();
     };
@@ -17865,7 +17865,7 @@ const SETS_IMPORTES = [
     ok('[R60] A — voie tôt : « Ton programme » vient avant « Temps » : « Comment veux-tu t’entraîner ? », trois chemins et leurs sous-lignes, « Continuer » éteint',
       e.ecran === 'programme' && e.titre === 'Comment veux-tu t’entraîner ?' && JSON.stringify(e.options) === '["deduit","moi","construis"]' &&
         JSON.stringify(e.sous) === JSON.stringify(['Je retrouve tes séances qui reviennent et j’en fais tes routines', 'L’éditeur de routines, à ton rythme',
-          'Quelques questions de plus, et je te propose un programme']) &&
+          'Quelques questions, et je te propose des séances toutes prêtes']) &&
         e.actif === false, JSON.stringify(e));
     await continuerR();
     await attendre(500);

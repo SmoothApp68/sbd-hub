@@ -190,6 +190,11 @@
       ' séries par semaine).' + (alt ? ' Avec ' + alt + ', l\u2019écart se resserre.' : '');
   }
 
+  // Un des écarts laisse-t-il un muscle sous le repère bas de la semaine (`Modele.PLANCHER_DE_SERIES`) ? L'aperçu le dit alors sans rien déplier.
+  function unMuscleSousLePlancher(faits) {
+    return !!faits && Array.isArray(faits.ecarts) && faits.ecarts.some(function (x) { return !!x.texte && x.valeur < racine.THModele.PLANCHER_DE_SERIES - 1e-9; });
+  }
+
   // Une priorité de zone qui n'a reçu AUCUNE série de plus se dit (23/12/2026) : un fait et sa cause, jamais un silence. `null` : rien à dire.
   function phraseDesPriorites(faits) {
     var manques = faits && faits.priorites ? faits.priorites.manques : [];
@@ -379,7 +384,7 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDesPriorites: phraseDesPriorites,
+    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, unMuscleSousLePlancher: unMuscleSousLePlancher, phraseDesPriorites: phraseDesPriorites,
     volumeDe: volumeDe,
     valider: valider
   };

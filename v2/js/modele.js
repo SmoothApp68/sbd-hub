@@ -3426,7 +3426,7 @@
   // La copie profonde d'une donnée JSON (14 copies : app, construction-par-cibles, seance) : UNE fonction ; undefined reste undefined.
   function copieProfonde(o) { return o === undefined ? undefined : JSON.parse(JSON.stringify(o)); }
   // Une erreur de RÉSEAU (hors ligne, requête coupée), reconnue à son texte : app, auth, routines la lisaient chacune avec sa regex.
-  var REGEX_ERREUR_RESEAU = /fetch|network|Failed to fetch|NetworkError/i;
+  var REGEX_ERREUR_RESEAU = /fetch|network|load failed|internet connection/i;
   function estErreurReseau(texte) { return REGEX_ERREUR_RESEAU.test(String(texte)); }
 
   // « et 1 autre exercice », « et 3 autres exercices ». Les DEUX mots

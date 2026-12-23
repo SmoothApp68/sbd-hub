@@ -185,7 +185,7 @@ describe('l\'écran : la barre dit « conseillé », un toucher l\'arrête pour 
   });
   test('la rangée du rendu écrit « conseillé » (et seulement alors)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
-    expect(src).toMatch(/vue\.conseille \? ' · conseillé' : ''/);
+    expect(src).toMatch(/vue\.conseille \? 'conseillé ' : 'cible '/);
   });
   test('« Passer » sur un repos conseillé arrête le conseil pour l\'exercice (pas pour un autre)', () => {
     const src = extraire('passerLeRepos');

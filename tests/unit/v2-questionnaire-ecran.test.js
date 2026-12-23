@@ -684,7 +684,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
         Routeur: { ongletDe: () => null, PROFIL: 'profil', SAISIE: 'saisie' }, appliquerJeu: () => {},
         vues: { liste: { hidden: true }, questionnaire: { hidden: false } },
         $: () => null, Rendu: { rendreOnglets: () => {} }, doc: { querySelector: () => null },
-        seance: null, mesurerBarres: () => {}, marquerProfilVu: () => {}, toastRecap: null, cacherToastRecap: () => {}, arreterDuree: () => {}, arreterMouvement: () => {}, montrerBandeauMaj: () => {}
+        seance: null, poserLaPremiereLecture: () => {}, mesurerBarres: () => {}, marquerProfilVu: () => {}, toastRecap: null, cacherToastRecap: () => {}, arreterDuree: () => {}, arreterMouvement: () => {}, montrerBandeauMaj: () => {}
       };
       vm.createContext(ctx);
       vm.runInContext(extraire('montrer'), ctx);

@@ -1056,6 +1056,8 @@
     var r = M.calagePremiereFois({
       debutant: e.debutant === true, prudence: prudenceDuPlan(e), equipement: cat.equipement, salle: c.salle || null, mesure: cat.mesure || 'charge_reps',
       reps: reps, habituelle: habituelle, prochain: prochain,
+      // 23/12/2026 — la recherche rouverte (`fondement.rouvert`) : la 1re série part de la dernière charge connue, jamais du plus petit cran.
+      depart: cs.fondement && cs.fondement.rouvert ? cs.fondement.rouvert : null,
       // PR 3 (B5-03) — la charge restée à 0 rep à la séance d'avant : le calage ne la reprend ni ne la dépasse (I153).
       borne: zeroPremiere,
       series: faites.map(function (f) {
@@ -7406,7 +7408,7 @@
       var large = k.recherche === 'large';
       if (large) {
         if (Math.abs(nombre(k.saut) - Moteur().CALAGE_SAUT_RECHERCHE) > 1e-9) erreurs.push('I73' + nom + 'un saut de recherche de ' + Math.round(nombre(k.saut) * 100) + ' %, la règle dit ' + Math.round(Moteur().CALAGE_SAUT_RECHERCHE * 100) + ' %');
-        if (s && s.bornee !== true && s.crans > 1 && s.pourquoi !== 'facile' && s.pourquoi !== 'en_montant') erreurs.push('I73' + nom + s.crans + ' crans sans reps très au-dessus de la visée');
+        if (s && s.bornee !== true && s.crans > 1 && s.pourquoi !== 'facile' && s.pourquoi !== 'en_montant' && s.pourquoi !== 'rouvert') erreurs.push('I73' + nom + s.crans + ' crans sans reps très au-dessus de la visée');
         if (s && s.bornee !== true && s.crans > 1 && nombre(s.precedente) !== null && nombre(s.depuis) !== null && s.precedente >= s.depuis * (1 + k.saut) - 1e-9) erreurs.push('I73' + nom + 'un saut qui continue après avoir atteint +' + Math.round(k.saut * 100) + ' %');
       }
       if (!large && pru && nombre(k.plafond) !== null && k.plafond > pru.plafond + 1e-9) {

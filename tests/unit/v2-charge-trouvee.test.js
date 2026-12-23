@@ -83,3 +83,37 @@ describe('la recherche se rouvre pour le débutant (consigneDExercice)', () => {
     expect(c.raison).not.toBe('premiere_fois');
   });
 });
+
+// Le plan : la recherche rouverte part de la dernière charge connue (jamais du plus petit cran), et le plan passe ses invariants.
+describe('le plan lit la recherche rouverte', () => {
+  const S = require('../../v2/js/seance.js');
+  const T = require('../../v2/js/plan.js');
+  const DEBUT = '2026-12-23T10:00:00+01:00';
+  const CAT = { presse: { equipement: 'machine', muscles_primaires: ['quadriceps'] } };
+  const rouvert = (verdict, charge, reps, reserve, fine) => ({ etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict, charge, reps, reserve, fine } } });
+  let n = 0; const id = () => 'q' + (++n);
+  const seance = () => S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: id }), 'presse', id, { series: 3, reps_visees: 10 });
+  const entree = (se, c) => ({ seance: { id: 'S', debut: DEBUT, edition: false, exercices: se.exercices }, consignes: { presse: { consigne: c, pas: 5 } }, catalogue: CAT, paris: [], suites: {}, debutant: true });
+  const plan = (c) => T.planDeSeance(entree(seance(), c)).exercices[0];
+
+  test('trop léger à 52 kg « 3 ou + » : la première proposition est AU-DESSUS de 52 kg, au cran, avec ses mots', () => {
+    const x = plan(rouvert('trop_legere', 52, 10, 3, 3));
+    const l = x.lignes.find((q) => q.calage);
+    expect(l).toBeTruthy();
+    expect(l.prerempli.charge_kg).toBeGreaterThan(52);
+    expect((l.prerempli.charge_kg - 52) % 5).toBe(0);   // au cran du matériel, depuis la charge connue
+    expect(JSON.stringify(x.calage.libelles)).toMatch(/la dernière fois/);
+  });
+  test('trop lourd : la première proposition est SOUS la charge connue', () => {
+    const x = plan(rouvert('trop_lourde', 60, 4, 0, 0));
+    expect(x.lignes.find((q) => q.calage).prerempli.charge_kg).toBeLessThan(60);
+  });
+  test('sans recherche rouverte, la première fois part du plus petit cran, comme avant', () => {
+    const x = plan({ etat: 'silence', raison: 'premiere_fois', fondement: {} });
+    expect(x.lignes.find((q) => q.calage).prerempli.charge_kg).toBeLessThanOrEqual(20);
+  });
+  test('le plan passe ses invariants', () => {
+    const se = seance(), c = rouvert('trop_legere', 52, 10, 3, 3);
+    expect(T.verifierPlan(T.planDeSeance(entree(se, c)), entree(se, c)).erreurs).toEqual([]);
+  });
+});

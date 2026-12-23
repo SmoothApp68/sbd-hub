@@ -11907,7 +11907,7 @@
     var r = chargeTrouvee(deux.map(function (e) { return { reps: e.reps, reserve: e.reserve }; }), n);
     if (r.verdict !== VERDICTS_DE_CHARGE.trop_legere && r.verdict !== VERDICTS_DE_CHARGE.trop_lourde) return null;
     var der = deux[deux.length - 1];
-    return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: r.verdict, charge: der.kg, reps: der.reps } } };
+    return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: r.verdict, charge: der.kg, reps: der.reps, reserve: der.reserve, fine: der.fine } } };
   }
   // Descendre de `crans` crans du matériel (jamais sous le plus petit), la même primitive que la borne.
   function descenteDuCalage(o, charge, crans) {
@@ -11967,6 +11967,14 @@
       if (hab !== null && !chauffeProchaine) r.suivante = habPose && habPose.crans === 1
         ? { charge: habPose.charge, reps: reps, role: CALAGE_ROLE_HABITUELLE, pourquoi: 'habituelle_bas', declaree: hab }
         : { charge: hab, reps: reps, role: CALAGE_ROLE_HABITUELLE, pourquoi: 'habituelle' };
+      else if (o.depart && nombre(o.depart.charge) > 0 && nombre(o.depart.reps) > 0 && !chauffeProchaine) {
+        // 23/12/2026 — LA RECHERCHE ROUVERTE : l'exercice a déjà une charge connue, trop légère ou trop lourde. La première série part de LÀ (jamais du plus petit cran),
+        // lue comme n'importe quelle série du calage : les reps d'abord, la réserve fine affine (`lectureDesRepsDuCalage`, `partDuSaut`, `descenteDuCalage`).
+        var dp = o.depart, lec = lectureDesRepsDuCalage(nombre(dp.reps), n, dp.reserve === undefined ? null : dp.reserve), md;
+        if (lec.quoi === 'trop_lourd') md = descenteDuCalage(o, nombre(dp.charge), lec.crans);
+        else md = sautDeRecherche(o, nombre(dp.charge), partDuSaut(nombre(dp.reps) + (nombre(dp.fine) !== null ? nombre(dp.fine) : 0), cibleDuSaut(lec.bande)));
+        r.suivante = { charge: md.charge, reps: reps, role: CALAGE_ROLE_DEPART, pourquoi: 'rouvert', crans: md.crans, depuis: nombre(dp.charge), precedente: md.precedente !== undefined ? md.precedente : nombre(dp.charge) };
+      }
       else r.suivante = { charge: o.plancher, reps: reps, role: role, pourquoi: 'plancher' };
       return bornerLeCalage(o, r, borne);
     }
@@ -12049,6 +12057,7 @@
           : 'Il t’en restait beaucoup : je monte ' + cr + '.';
       }
       else if (s.pourquoi === 'trop_lourd') pourquoi = 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées : je descends ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
+      else if (s.pourquoi === 'rouvert') pourquoi = enKg(s.depuis) + ' la dernière fois : je pars de là et je corrige dès la première série.';
       else if (s.pourquoi === 'habituelle_bas') pourquoi = 'Tu as dit ' + enKg(s.declaree) + ' : je pars d’un cran en dessous, et je corrige dès la première série.';
       else if (s.pourquoi === 'borne') pourquoi = enKg(s.borne) + ' est resté à 0 rep : je propose ' + enKg(s.charge) + '.';
       else if (s.pourquoi === 'tenue') pourquoi = s.repsFaites !== undefined && s.repsFaites !== null && s.bande ? 'Tu en as fait ' + s.repsFaites + ', dans ta fourchette (' + s.bande.bas + ' à ' + s.bande.haut + ') : je garde cette charge.' : 'Il t’en restait peu : je garde cette charge.';

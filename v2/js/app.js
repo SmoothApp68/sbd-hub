@@ -353,7 +353,7 @@
     // 66B — LA RELECTURE NE SURVIT PAS À SA VUE : les cartes repliées valent pour CETTE ouverture.
     if (nom !== 'relecture') relecture = null;
     // 70 — « Mot de passe changé. » ne vaut que sous les yeux : quitter le profil l'efface.
-    if (nom !== 'profil' && nom !== 'reglages') { noteProfil = null; bandeauMotDePasse = false; }
+    if ((ecranCourant === 'profil' || ecranCourant === 'reglages') && nom !== 'profil' && nom !== 'reglages') { noteProfil = null; bandeauMotDePasse = false; }
     // 116 (03 #6) — « Pas enregistré : … » se dit une fois, sur le Profil : vue, elle s'efface en le quittant.
     if (nom !== 'profil' && nom !== 'reglages' && refusProfil && refusProfil.vu) refusProfil = null;
     if (nom !== 'exercice') ongletDeLaFiche = null;
@@ -20174,7 +20174,15 @@
           return r;
         }
       };
-      try { rendu = await ecrire(champs); }
+      // 23/12/2026 (relecture, PRO-1) — les colonnes rangées par clé (notes, réglages, réponses aux cartes) : la ligne se
+      // relit et ne reçoit que ce que la personne a changé ICI ; ce qu'un autre appareil y a posé reste.
+      var aEcrire = champs;
+      if (Profil.aFusionner(champs)) {
+        var enBase = await Donnees.monProfil(id);
+        if (!generationValide(g)) return;
+        aEcrire = Profil.fusionnerParCle(champs, enBase, profilAEnvoyer);
+      }
+      try { rendu = await ecrire(aEcrire); }
       catch (e1) {
         // 60-5 — UN PSEUDO REFUSÉ NE BLOQUE JAMAIS LE RESTE DU PROFIL (ECRAN-PROFIL §3.1). Le pseudo est
         // pris entre la vérification de la feuille (ou son silence, hors ligne) et cet envoi : le refus est
@@ -20188,7 +20196,7 @@
         if (!Profil.estRefusDePseudo(e1, champs)) throw e1;
         if (!generationValide(g)) return;
         console.warn('Pseudo déjà pris, il quitte l’envoi du profil :', texteErreur(e1));
-        rendu = await ecrire(Profil.sansPseudo(champs));
+        rendu = await ecrire(Profil.sansPseudo(aEcrire));
         // L'état « pris entre-temps » se retient avec le pseudo que la base tient maintenant (aucun, ou l'ancien).
         retenirPseudoPris(id, rendu.username);
         // Le pseudo refusé sort de la ligne LOCALE dès que la base a répondu — même si le reste de la réponse n'est
@@ -20280,7 +20288,7 @@
     if (champs && Object.prototype.hasOwnProperty.call(champs, 'username')) effacerPseudoPris(userId());
     // 116 — les colonnes du geste rejoignent celles qui attendent déjà (deux gestes hors réseau partent ensemble,
     // chacun avec les siennes) : jamais la ligne entière.
-    profilAEnvoyer = Profil.fusionnerEnAttente(profilAEnvoyer, ecrits);
+    profilAEnvoyer = Profil.fusionnerEnAttente(profilAEnvoyer, ecrits, avant || {});
     await sauverProfilLocal();
     await envoyerProfil();
   }
@@ -21628,11 +21636,11 @@
   // renseignée, rien ne change). Une saisie hors bornes ne ferme pas la feuille : une phrase le dit.
   function ouvrirSalleProfil() {
     var brouillon = Profil.brouillonSalle(profil);
-    var erreur = null;
-    var redessiner = function () { feuilleProfil($('feuille-contenu')); };
+    var erreur = null, refuse = null;   // `refuse` : l'élastique tapé que la feuille n'a pas pris, rendu tel quel
+    var redessiner = function () { feuilleProfil($('feuille-contenu')); refuse = null; };
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleSalle(cible, {
-        brouillon: brouillon, erreur: erreur, declaree: !!Profil.salleDe(profil),
+        brouillon: brouillon, erreur: erreur, elastiqueRefuse: refuse, declaree: !!Profil.salleDe(profil),
         // 190 — le plus petit disque et la barre de traction (les lignes du questionnaire) ; les élastiques seulement s'il y en a.
         avecElastiques: unExerciceALElastique(),
         surReglage: function (cle, valeur) { brouillon = Profil.poserReglageMateriel(brouillon, cle, valeur); erreur = null; redessiner(); },
@@ -21652,6 +21660,7 @@
           var r = Profil.ajouterElastique(brouillon, liste, nom, texteKg !== '' && lu === null ? NaN : lu);
           brouillon = r.brouillon;
           erreur = r.erreur;
+          if (r.erreur) refuse = { liste: liste, nom: nom, kg: texteKg };
           redessiner();
         },
         surRetirerElastique: function (liste, i) { brouillon = Profil.retirerElastique(brouillon, liste, i); erreur = null; redessiner(); },
@@ -21919,6 +21928,8 @@
         surValider: function (v) {
           if (!Profil.mdpValide(v)) return Profil.MDP_MIN + ' caractères minimum.';
           valide = true;
+          // 23/12/2026 (APP4-9) — partie ailleurs entre-temps, la personne n'est pas ramenée au Profil : la phrase l'y attend.
+          var depuis = ecranCourant;
           fermerVoile();
           // 70 — LA PHRASE EST UN ÉTAT DU PROFIL (`noteProfil`), PAS UN NŒUD POSÉ UNE FOIS : le
           // changement émet `USER_UPDATED`, l'app ré-entre et re-rend le Profil, ce qui l'effaçait.
@@ -21928,11 +21939,11 @@
             // de la seule note. Ailleurs (Android, ordinateur, app installée, ligne « Mot de passe »), la note d'avant.
             if (pourRecuperation && surIphone()) { noteProfil = null; bandeauMotDePasse = true; }
             else noteProfil = { classe: 'vide', texte: 'Mot de passe changé.' };
-            rendreProfilEcran();
+            if (ecranCourant === depuis) rendreProfilEcran();
           }).catch(function (e) {
             finRecuperation();
             noteProfil = { classe: 'feuille-err', texte: texteErreur(e) };
-            rendreProfilEcran();
+            if (ecranCourant === depuis) rendreProfilEcran();
           });
           return null;
         },
@@ -22391,30 +22402,34 @@
   // ── 207 — Exporter mes données ───────────────────────────────────────────
   // Lecture seule : `Donnees.exporterTout` lit avec la session, `THExport` formate (module pur), le fichier se fabrique
   // ici (Blob + lien ; la feuille de partage de l'appareil si elle prend un fichier — l'iPhone installé). Aucune écriture.
-  var exportEnCours = false, etatExport = '';
-  function livrerFichier(contenu, nom, type) {
+  // 23/12/2026 (APP4-6) — en DEUX touchers : le premier prépare, le second enregistre (`THExport.livrer` dit pourquoi).
+  var exportEnCours = false, etatExport = '', fichierPret = null;
+  function preparerFichier(contenu, nom, type) {
     var blob = new Blob([contenu], { type: type });
     var File_ = window.File;
     var fichier = File_ ? new File_([blob], nom, { type: type }) : null;
-    if (fichier && navigator.share && navigator.canShare && navigator.canShare({ files: [fichier] })) {
-      return navigator.share({ files: [fichier], title: nom }).then(function () { return 'partage'; },
-        function () { return 'annule'; });
-    }
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url; a.download = nom;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-    return Promise.resolve('telechargement');
+    var partageable = !!(fichier && navigator.share && navigator.canShare && navigator.canShare({ files: [fichier] }));
+    return {
+      partager: partageable ? function () { return navigator.share({ files: [fichier], title: nom }); } : null,
+      telecharger: function () {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = nom;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      }
+    };
   }
+  function rendreExport() { if (feuilleProfil) feuilleProfil($('feuille-contenu')); }
   async function lancerExport(genre) {
     var id = userId();
     if (!id || exportEnCours) return;
     exportEnCours = true;
+    fichierPret = null;
     etatExport = 'Lecture de tes données…';
-    var rendre = function () { if (feuilleProfil) feuilleProfil($('feuille-contenu')); };
+    rendreExport();
     try {
-      var tables = await Donnees.exporterTout(id, function (nom) { etatExport = 'Lecture : ' + nom + '…'; rendre(); });
+      var tables = await Donnees.exporterTout(id, function (n) { etatExport = 'Lecture de tes données… ' + nombreGroupe(n) + ' lignes'; rendreExport(); });
       var contenu, type;
       if (genre === 'csv') {
         var noms = {};
@@ -22422,26 +22437,36 @@
         (tables.exercises || []).forEach(function (e) { if (e && e.slug) noms[e.slug] = e.nom; });
         contenu = Export.csvSeances(tables.sessions, tables.sets, noms); type = 'text/csv;charset=utf-8';
       } else { contenu = Export.jsonComplet(tables); type = 'application/json'; }
-      var r = await livrerFichier(contenu, Export.nomDeFichier(genre), type);
-      etatExport = r === 'annule' ? 'Partage annulé.' : 'Fichier prêt.';
+      if (userId() === id) {   // la lecture dure : le fichier d'un compte ne s'offre jamais au suivant
+        fichierPret = preparerFichier(contenu, Export.nomDeFichier(genre), type);
+        etatExport = 'Ton fichier est prêt.';
+      }
     } catch (e) {
       etatExport = 'L’export a échoué. Réessaie avec du réseau.';
     }
     exportEnCours = false;
-    rendre();
+    rendreExport();
+  }
+  function enregistrerLeFichier() {
+    if (!fichierPret) return;
+    Export.livrer(fichierPret).then(function (r) {
+      etatExport = r === 'annule' ? 'Partage annulé. Ton fichier est toujours prêt.' : r === 'partage' ? 'Fichier partagé.' : 'Fichier téléchargé.';
+      rendreExport();
+    });
   }
   function ouvrirExport() {
-    etatExport = '';
+    etatExport = ''; fichierPret = null;
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleExport(cible, {
-        aide: 'Tout ce que l’app garde sur toi, dans un fichier, pour toi ou pour une autre app. Le fichier se prépare sur ton téléphone : rien n’est envoyé à un serveur de plus.',
+        aide: 'Tout ce que l’app garde sur toi, dans un fichier, pour toi ou pour une autre app. Tes photos n’y sont pas : enregistre-les à part. Le fichier se prépare sur ton téléphone : rien n’est envoyé à un serveur de plus.',
         libelleJson: 'Tout (JSON)', libelleCsv: 'Mes séances (CSV, pour un tableur)',
         pourCoach: 'Tu peux donner ce fichier à ton coach.',   // Q59 B (16/12/2026, T03)
         surJson: function () { lancerExport('json'); }, surCsv: function () { lancerExport('csv'); },
+        pret: !!fichierPret, libelleEnregistrer: 'Enregistrer le fichier', surEnregistrer: enregistrerLeFichier,
         surFermer: fermerVoile, etat: etatExport
       });
     };
-    ouvrirFeuilleProfil();
+    ouvrirFeuilleProfil(function () { fichierPret = null; });
   }
 
   // ── Widget d'écran d'accueil (17/12/2026, ECRAN-PROFIL delta « widget d'accueil ») ───────────────────────────────────
@@ -22628,9 +22653,14 @@
 
   function importNeuf() { return { etape: 'choix', texte: '', erreur: null, occupe: false }; }
 
+  // Un import en route, ou fini pendant que la personne était ailleurs : son résultat n'a pas encore été vu.
+  function importAGarder() {
+    return !!importHevy && (importHevy.etape === 'en_cours' || (importHevy.etape === 'fini' && !importHevy.finVue));
+  }
+
   function ouvrirImport() {
     importDuQuestionnaire = null;
-    if (!importHevy || importHevy.etape !== 'en_cours') importHevy = importNeuf();
+    if (!importAGarder()) importHevy = importNeuf();
     rendreImportEcran();
   }
 
@@ -22642,7 +22672,7 @@
     var q = questionnaire;
     if (!q) return;
     importDuQuestionnaire = { rep: q.rep, court: !!q.court };
-    if (!importHevy || importHevy.etape !== 'en_cours') importHevy = importNeuf();
+    if (!importAGarder()) importHevy = importNeuf();
     rendreImportEcran();
   }
 
@@ -22690,11 +22720,11 @@
           if (e && e.uniteRequise) {
             imp.etape = 'unite';
             imp.texteEnAttente = texte;
-            return rendreImportEcran();
+            return rafraichirImport();
           }
           imp.etape = 'choix';
           imp.erreur = e && e.typeInconnu !== undefined ? M.strongType(e.typeInconnu) : M.fichier;
-          return rendreImportEcran();
+          return rafraichirImport();
         }
         imp.etape = 'choix';
         imp.texteEnAttente = null;
@@ -22710,13 +22740,13 @@
     if (!lues || !lues.length || lues.some(function (l) { return !l.ref; })) {
       // 118 (audit du 16/10, 03 #12) — un Hevy réglé en anglais ne se dit pas « pas un export ».
       imp.erreur = enAnglais ? (genre === 'csv' ? M.fichierAnglais : M.texteAnglais) : genre === 'csv' ? M.fichier : M.texte;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     // L'aperçu lit les noms d'exercices EN BASE : il demande une connexion (et
     // le catalogue, sans lequel tout nom serait « à rattacher »).
-    if (!importEnLigne() || !local.exercices.length) { imp.erreur = M.connexion; return rendreImportEcran(); }
+    if (!importEnLigne() || !local.exercices.length) { imp.erreur = M.connexion; return rafraichirImport(); }
     imp.occupe = true;
-    rendreImportEcran();
+    rafraichirImport();
     var g = generation;
     var communs, miens;
     try {
@@ -22726,7 +22756,7 @@
       if (!generationValide(g) || importHevy !== imp) return;
       imp.occupe = false;
       imp.erreur = M.connexion;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     if (!generationValide(g) || importHevy !== imp) return;
     imp.occupe = false;
@@ -22735,7 +22765,7 @@
     imp.lignes = Import.apercu(lues, { sources: imp.sources, base: baseDeLaPersonne(), fuseau: imp.fuseau });
     imp.ignores = {};
     imp.etape = 'apercu';
-    rendreImportEcran();
+    rafraichirImport();
   }
 
   // 246 — l'aperçu des mesures : ce qui est trouvé, ce qui est déjà là (gardé tel quel), ce qui est écarté.
@@ -22746,12 +22776,12 @@
       imp.erreur = lue.raison === 'unite' ? M.mesuresUnite : lue.raison === 'vide' ? M.mesuresVide
         : lue.raison === 'longueur' ? M.mesuresLongueur
         : lue.raison === 'date' ? (lue.enAnglais ? M.fichierAnglais : M.mesuresDate) : M.mesuresEntete;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     imp.mesures = Import.apercuDesMesures(lue, local.pesees);
-    if (!imp.mesures.trouvees) { imp.mesures = null; imp.erreur = M.mesuresRien; return rendreImportEcran(); }
+    if (!imp.mesures.trouvees) { imp.mesures = null; imp.erreur = M.mesuresRien; return rafraichirImport(); }
     imp.etape = 'mesures';
-    rendreImportEcran();
+    rafraichirImport();
   }
 
   async function importerMesuresHevy() {
@@ -22764,7 +22794,7 @@
     imp.resultat = null;
     imp.mesuresFin = { titre: n + (n > 1 ? ' pesées importées.' : ' pesée importée.'),
       suite: n ? (n > 1 ? 'Elles figurent sur la courbe de ton poids.' : 'Elle figure sur la courbe de ton poids.') : null };
-    if (ecranCourant === 'import') rendreImportEcran();
+    rafraichirImport();
   }
 
   async function lireFichierHevy() {
@@ -22777,18 +22807,18 @@
     try { tete = await f.slice(0, 4096).text(); } catch (e) { tete = null; }
     if (tete === null) {
       importHevy.erreur = Import.MESSAGES.fichier;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     var mesures = Import.estUnCsvDeMesures(tete);
     if (mesures && f.size > Import.MESURES_OCTETS_MAX) {
       importHevy.erreur = Import.MESSAGES.mesuresLongueur;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     var texte = null;
     try { texte = await f.text(); } catch (e) { texte = null; }
     if (texte === null) {
       importHevy.erreur = Import.MESSAGES.fichier;
-      return rendreImportEcran();
+      return rafraichirImport();
     }
     if (mesures) return lireMesuresHevy(texte);
     return lireImport('csv', texte);
@@ -22830,14 +22860,14 @@
   // 147 — « Sans heure de fin » (défaut) ou « Garder <durée> », pour une séance de plus de 5 h.
   function choisirFinImport(i, sansFin) {
     var l = importHevy && importHevy.lignes && importHevy.lignes[i];
-    if (!l || !l.duree_longue || l.verdict === 'deja_la') return;
+    if (!l || !l.duree_longue || Import.intouchable(l)) return;
     l.sans_fin = !!sansFin;
     rendreImportEcran();
   }
 
   function cocherImport(i) {
     var l = importHevy && importHevy.lignes && importHevy.lignes[i];
-    if (!l || l.verdict === 'deja_la') return;
+    if (!l || Import.intouchable(l)) return;
     l.coche = !l.coche;
     rendreImportEcran();
   }
@@ -22872,18 +22902,21 @@
 
   // Attend que les séances d'un paquet soient montées. `connexion` : le réseau
   // est parti, ou un envoi a échoué (ce qui est posé reste dans la file et
-  // partira) ; `bloque` : un refus définitif.
+  // partira). `refusees` : les séances que la base a refusées pour de bon ; elles n'arrêtent pas les autres
+  // (la file dépasse une entrée refusée et ce qui dépend d'elle).
   async function attendreEnvoi(ids, g) {
     var vise = {};
     ids.forEach(function (id) { vise[id] = true; });
     for (;;) {
-      if (!generationValide(g)) return 'arret';
-      var reste = (attente || []).filter(function (e) {
+      if (!generationValide(g)) return { arret: 'compte', refusees: 0 };
+      var refusees = {}, reste = (attente || []).filter(function (e) {
         return e && (e.table === Attente.SESSIONS || e.table === Attente.SETS) && vise[e.id];
       });
-      if (!reste.length) return 'ok';
-      if (reste.some(function (e) { return !!e.bloquee; })) return 'bloque';
-      if (!importEnLigne() || reste.some(function (e) { return (e.essais || 0) > 0; })) return 'connexion';
+      reste.forEach(function (e) { if (e.bloquee) refusees[e.id] = true; });
+      var n = Object.keys(refusees).length;
+      reste = reste.filter(function (e) { return !refusees[e.id]; });
+      if (!reste.length) return { arret: null, refusees: n };
+      if (!importEnLigne() || reste.some(function (e) { return (e.essais || 0) > 0; })) return { arret: 'connexion', refusees: n };
       await new Promise(function (r) { setTimeout(r, ATTENTE_ENVOI_MS); });
       vidanger();
     }
@@ -22896,6 +22929,7 @@
     if (!imp || imp.etape !== 'apercu') return;
     var index = indexDeLImport();
     if (!Import.pretAImporter(imp.lignes, index, imp.ignores)) return;
+    imp.erreur = null;
     if (!importEnLigne()) { imp.erreur = Import.MESSAGES.connexion; return rendreImportEcran(); }
     var uid = userId();
     var g = generation;
@@ -22903,14 +22937,14 @@
     // séance déjà là (`Import.avecRecords`). La borne est relevée AVANT
     // d'écrire quoi que ce soit : les séances déjà là, telles qu'elles sont.
     var dejaLa = (local.seances || []).slice();
-    var choisies = imp.lignes.filter(function (l) { return l.coche && l.verdict !== 'deja_la'; })
+    var choisies = imp.lignes.filter(function (l) { return l.coche && !Import.intouchable(l); })
       .map(function (l) { return Object.assign({}, l.seance, { sans_fin: !!l.sans_fin }); })   // 147
       .sort(function (a, b) { return Date.parse(a.debut) - Date.parse(b.debut); });
     var resultat = {
       importees: 0,
       dejaLa: imp.lignes.filter(function (l) { return l.verdict === 'deja_la'; }).length,
-      deCote: imp.lignes.filter(function (l) { return !l.coche && l.verdict !== 'deja_la'; }).length,
-      arret: null
+      deCote: imp.lignes.filter(function (l) { return !l.coche && !Import.intouchable(l); }).length,
+      refusees: 0, reste: 0, arret: null
     };
     imp.etape = 'en_cours';
     imp.progression = { fait: 0, total: choisies.length };
@@ -22979,18 +23013,21 @@
         resultat.importees += modeles.length;
       }
       imp.progression.fait = Math.min(choisies.length, p + paquet.length);
-      if (importHevy === imp) rendreImportEcran();
+      if (importHevy === imp) rafraichirImport();
       if (modeles.length) {
         var envoi = await attendreEnvoi(modeles.map(function (x) { return x.id; }), g);
-        if (envoi === 'arret') return;
-        if (envoi !== 'ok') { resultat.arret = envoi; break; }
+        if (envoi.arret === 'compte') return;
+        resultat.refusees += envoi.refusees;
+        resultat.importees -= envoi.refusees;
+        if (envoi.arret) { resultat.arret = envoi.arret; break; }
       }
     }
+    resultat.reste = choisies.length - imp.progression.fait;
     imp.etape = 'fini';
     imp.resultat = resultat;
     // 272 (C) — « Ton niveau » : seulement si des séances viennent d'entrer et que l'historique dit plus que la déclaration.
     if (resultat.importees > 0) imp.niveau = niveauDeFinDImport();
-    if (importHevy === imp && ecranCourant === 'import') rendreImportEcran();
+    if (importHevy === imp) rafraichirImport();
   }
 
   function vueImport() {
@@ -23032,10 +23069,11 @@
       v.surImporter = function () { importerMesuresHevy().catch(function (e) { console.warn('Import :', texteErreur(e)); }); };
       v.surAnnuler = function () { importHevy = importNeuf(); rendreImportEcran(); };
     } else if (imp.etape === 'fini' && imp.mesuresFin) {
-      v.fin = { titre: imp.mesuresFin.titre, detail: null, suite: imp.mesuresFin.suite, connexion: null };
+      v.fin = { titre: imp.mesuresFin.titre, detail: null, suite: imp.mesuresFin.suite, alertes: [] };
     } else if (imp.etape === 'fini') {
       v.fin = Import.phrasesDeFin(imp.resultat);
-      v.fin.connexion = imp.resultat.arret ? M.connexion : null;
+      v.fin.alertes = [imp.resultat.arret ? M.arretReseau(imp.resultat.reste) : null,
+        imp.resultat.refusees ? M.refusees(imp.resultat.refusees) : null].filter(Boolean);
       if (imp.niveau) {
         v.niveau = {
           carte: imp.niveau.carte, choixOuvert: imp.niveau.choixOuvert, reponse: imp.niveau.reponse,
@@ -23047,13 +23085,13 @@
     } else if (imp.etape === 'apercu') {
       var index = indexDeLImport();
       var annee = new Date().getFullYear();
-      var n = imp.lignes.length;
+      var n = imp.lignes.filter(function (l) { return l.verdict !== 'doublon'; }).length;
       v.titre = n + (n > 1 ? ' séances trouvées' : ' séance trouvée');
       v.periode = Import.periode(imp.lignes, annee);
       v.lignes = imp.lignes.map(function (l) {
         return { titre: l.seance.titre || 'Séance', quand: Import.jourEtHeure(l.seance.debut_local, annee),
-                 sous: Import.sousLigne(l, imp.fuseau), coche: l.coche && l.verdict !== 'deja_la',
-                 grise: l.verdict === 'deja_la', duree: l.duree_longue || null, sansFin: !!l.sans_fin };
+                 sous: Import.sousLigne(l, imp.fuseau), coche: l.coche && !Import.intouchable(l),
+                 grise: Import.intouchable(l), duree: l.duree_longue || null, sansFin: !!l.sans_fin };
       });
       v.surCocher = cocherImport;
       v.surChoisirFin = choisirFinImport;
@@ -23065,7 +23103,7 @@
       var aRattacher = noms.filter(function (x) { return !x.ignore; }).length;
       v.titreNoms = noms.length + (noms.length > 1 ? ' exercices à rattacher' : ' exercice à rattacher');
       v.surChoisirNom = function (nom) { ouvrirCatalogue(null, null, null, nom); };
-      var k = imp.lignes.filter(function (l) { return l.coche && l.verdict !== 'deja_la'; }).length;
+      var k = imp.lignes.filter(function (l) { return l.coche && !Import.intouchable(l); }).length;
       v.bouton = { libelle: k ? 'Importer ' + k + (k > 1 ? ' séances' : ' séance') : 'Importer',
                    actif: Import.pretAImporter(imp.lignes, index, imp.ignores) };
       v.attend = k && aRattacher ? M.attend : null;
@@ -23074,9 +23112,17 @@
     return v;
   }
 
+  // ⚠️ OUVRIR ET REDESSINER SONT DEUX GESTES (23/12/2026, relecture, APP4-3). `rendreImportEcran` OUVRE l'écran : un toucher ou
+  // une adresse. Tout ce qui suit une attente (lecture d'un fichier, paquet envoyé, fin) passe par `rafraichirImport`, qui ne
+  // ramène jamais sur l'import quelqu'un qui est parti ailleurs.
   function rendreImportEcran() {
     if (!importHevy) importHevy = importNeuf();
     montrer('import', Routeur.IMPORT);
+    rafraichirImport();
+  }
+  function rafraichirImport() {
+    if (!importHevy || ecranCourant !== 'import') return;
+    if (importHevy.etape === 'fini') importHevy.finVue = true;
     Rendu.rendreImport($('import-hevy'), vueImport());
   }
 
@@ -23462,43 +23508,13 @@
   // sans prévenir à la semaine courante. Empiler est la seule qui ne surprenne
   // pas, et le bouton « Cette semaine » borne le coût d'une exploration lointaine.
 
-  // 70 — l'attente d'un retour de lien est bornée (ECRAN-PROFIL §5.6), et ses deux phrases.
-  var DELAI_LIEN_MS = 5000;
-  var DELAI_DEPASSE = {};
-
-  // 138 — le lien de confirmation en attente de « Continuer ici » : `{ session }` (la dernière reçue du SDK), ou `null`.
-  var lienTenu = null;
-
-  // L'écran du lien montre le bandeau du §3.5 au lieu d'entrer. « Continuer ici » appelle l'entrée qui aurait eu lieu ;
-  // « Comment installer » ouvre la feuille (l'écran reste là).
-  function proposerRetourIphone(sessionDuLien) {
-    var noeud = $('bandeau-lien');
-    var phrase = doc.querySelector('#vue-lien .entree-phrase');
-    var p = Auth.PHRASES_IPHONE.lien;
-    if (phrase) phrase.textContent = '';
-    Rendu.rendreBandeauReprise(noeud, {
-      quoi: p.quoi, sujet: p.sujet,
-      libelleQuitter: 'Continuer ici',
-      surQuitter: function () {
-        var tenu = lienTenu;
-        lienTenu = null;
-        Rendu.rendreBandeauReprise(noeud, null);
-        if (phrase) phrase.textContent = 'Ouverture du lien…';
-        entrer((tenu && tenu.session) || sessionDuLien).catch(function (e) { console.warn('Entrée :', texteErreur(e)); });
-      },
-      libelleReprendre: 'Comment installer',
-      surReprendre: ouvrirFeuilleInstaller
-    });
-  }
-  var PHRASE_LIEN_EXPIRE = 'Ce lien a expiré ou a déjà servi. Redemande-en un avec « Mot de passe oublié ? ».';
-  var PHRASE_LIEN_NON_VERIFIE = 'Le lien n\'a pas pu être vérifié. Réessaie, ou redemande-en un avec « Mot de passe oublié ? ».';
-
-  // 70 — un fragment d'authentification ne reste JAMAIS dans l'adresse après sa
-  // lecture : ni le jeton (le SDK n'efface que son contenu et laisse « # »), ni
-  // l'erreur (que le SDK laisse en place), ni un `?code=` de flux PKCE.
+  // CPT-7 (23/12/2026) — UN LIEN N'OUVRE JAMAIS DE SESSION (ECRAN-PROFIL §5.6). Les e-mails portent un code depuis le 16/11/2026 et
+  // le SDK ne lit plus l'adresse (`client.js`) : ce qui reste d'un vieux lien (un jeton, une erreur, un `?code=`) est retiré, sans être lu.
   function effacerRetourDeLien() {
     try {
       var u = new URL(racine.location.href);
+      var cles = new URLSearchParams(u.hash.replace(/^#/, ''));
+      if (!['access_token', 'refresh_token', 'error'].some(function (c) { return cles.has(c); }) && !u.searchParams.has('code')) return;
       u.searchParams.delete('code');
       racine.history.replaceState(racine.history.state, '', u.pathname + u.search);
     } catch (e) { /* adresse illisible : rien à retirer */ }
@@ -23638,7 +23654,7 @@
 
   async function demarrerApp() {
     vues = {
-      connexion: $('vue-connexion'), lien: $('vue-lien'), liste: $('vue-liste'), detail: $('vue-detail'),
+      connexion: $('vue-connexion'), liste: $('vue-liste'), detail: $('vue-detail'),
       saisie: $('vue-saisie'), routine: $('vue-routine'), seance: $('vue-seance'),
       progression: $('vue-progression'), exercice: $('vue-exercice'),
       volume: $('vue-volume'), poids: $('vue-poids'), profil: $('vue-profil'),
@@ -23911,9 +23927,7 @@
     racine.addEventListener('popstate', function () { sortie.surRetour(); });
     brancherMaj();
 
-    // 70 — LU AVANT TOUT : l'adresse porte-t-elle un retour de lien ? (sonde
-    // synchrone, sur l'adresse seule ; voir `Auth.retourDeLien`.)
-    var retour = Auth.retourDeLien(racine.location);
+    effacerRetourDeLien();
 
     // Le SEUL chemin qui déconnecte. Une session nulle annoncée par le SDK ne
     // suffit pas : hors réseau, il annonce « pas de session » sans que personne
@@ -23921,13 +23935,7 @@
     // jeton a VRAIMENT disparu du stockage — ce que fait `Auth.deconnecter`, et
     // ce que fait le SDK quand le compte est réellement révoqué.
     Auth.surChangement(function (session, evenement) {
-      // 138 — iPhone, hors de l'app, lien de confirmation : l'entrée attend « Continuer ici » (voir plus bas). La session
-      // reçue est GARDÉE (la plus récente : le jeton peut être rafraîchi pendant l'attente), jamais perdue ni jetée.
-      if (lienTenu && session) {
-        if (evenement === 'PASSWORD_RECOVERY') lienTenu = null;   // une récupération n'attend personne (§5.6)
-        else { lienTenu.session = session; return; }
-      }
-      // 70 — arrivé par un lien de récupération : la feuille du mot de passe
+      // 70 — le code de récupération est bon (`verifyOtp`) : la feuille du mot de passe
       // s'ouvre d'elle-même, dès que l'entrée a posé son premier écran.
       if (session && evenement === 'PASSWORD_RECOVERY') {
         recuperation = 'due';
@@ -23947,75 +23955,8 @@
     // appel réseau : c'est cette attente qui laissait l'écran noir au
     // rechargement hors ligne, alors que les 28 000 séries étaient sur
     // l'appareil (cf. le commentaire de `sessionPersistee`).
-    //
-    // 70 — SAUF UN RETOUR DE LIEN. Le jeton est dans l'adresse, et le SDK le lit
-    // de façon asynchrone : router d'abord (`replaceState` vers /connexion)
-    // l'effaçait avant qu'il soit lu. On ATTEND donc le SDK — seulement dans ce
-    // cas, où le réseau est de toute façon nécessaire —, on retire le fragment,
-    // PUIS on décide. Une session enregistrée reste une session : un vieux lien
-    // ne déconnecte personne.
-    //
-    // ⚠️ ET L'ATTENTE EST BORNÉE, ET ELLE SE VOIT (§5.6). Le SDK vérifie le jeton
-    // auprès du serveur (`/auth/v1/user`), sans délai à lui : un réseau qui ne
-    // répond pas laissait l'écran vide. « Ouverture du lien… » tout de suite ;
-    // `DELAI_LIEN_MS` sans réponse, l'écran de connexion le dit. Le SDK a déjà lu
-    // l'adresse à son initialisation : la nettoyer ne lui retire rien, et s'il
-    // répond plus tard, le rappel de `surChangement` fait entrer (et ouvre la
-    // feuille d'une récupération) — rien d'autre à écrire pour l'entrée tardive.
     var persistee = Auth.sessionPersistee();
-    // ⚠️ 138 (ECRAN-PROFIL §3.5) — UN LIEN DE CONFIRMATION, SUR IPHONE HORS DE L'APP, S'ARRÊTE SUR SA PHRASE.
-    // Le lien ouvre Safari, pas l'app installée, et le stockage de Safari est à part : y entrer en silence
-    // connectait la personne dans une copie qu'elle ne cherchait pas (I-05). La personne décide (« Continuer ici »).
-    //
-    // L'ORDRE DES ÉVÉNEMENTS DU SDK (supabase-js 2.105.1, `GoTrueClient._initialize`, lu dans le dépôt ET relevé au banc
-    // [138], vrai SDK, faux serveur) : le SDK lit le fragment, demande `GET /auth/v1/user`, ENREGISTRE la session
-    // (`_saveSession`), puis émet `PASSWORD_RECOVERY` si le fragment porte `type=recovery`, et `SIGNED_IN` pour TOUT AUTRE
-    // type (signup, magiclink, invite, email_change…), suivi de `INITIAL_SESSION` (la souscription l'attend). Relevé sur un
-    // lien de confirmation : `SIGNED_IN`, `INITIAL_SESSION`, PUIS la lecture de `getSession()` rend la main — les événements
-    // passent AVANT elle. Tous passent par `Auth.surChangement`, qui fait entrer : l'attente est donc POSÉE ICI, de façon
-    // synchrone, avant le premier `await`, sans rien supposer de l'ordre entre l'événement et la lecture de la session ;
-    // `surChangement` GARDE la session reçue au lieu d'entrer. La récupération se distingue AVANT toute décision, sur
-    // l'adresse seule (`retour.recup`, le `type` du fragment) : elle n'attend jamais. Le flux PKCE (`?code=`) ne porte pas
-    // son type : rien n'est arrêté (`retour.implicite` absent).
-    lienTenu = retour && retour.implicite && surIphone() ? { session: null } : null;
-    if (retour) {
-      montrer('lien');
-      var minuteur = null;
-      var depasse = new Promise(function (resoudre) {
-        minuteur = racine.setTimeout(function () { resoudre(DELAI_DEPASSE); }, DELAI_LIEN_MS);
-      });
-      var lue = null;
-      try { lue = await Promise.race([Auth.sessionCourante(), depasse]); } catch (e) { lue = null; }
-      racine.clearTimeout(minuteur);
-      effacerRetourDeLien();
-      var phraseLien = null;
-      if (lue === DELAI_DEPASSE) {
-        lue = null;
-        phraseLien = PHRASE_LIEN_NON_VERIFIE;
-      } else if (!lue) {
-        phraseLien = retour.erreur ? PHRASE_LIEN_EXPIRE : PHRASE_LIEN_NON_VERIFIE;
-      }
-      // 138 — la session QUE LE LIEN A DONNÉE (ni le délai, ni une session déjà enregistrée), et qui n'est pas une récupération.
-      var duLien = lue;
-      if (lienTenu && duLien && recuperation !== 'due') {
-        proposerRetourIphone(duLien);
-        enregistrerSW();
-        Auth.sessionCourante().catch(function () {});
-        return;
-      }
-      // Sans session du lien (expiré, délai) : rien ne change. Un événement gardé en attendant n'est pas perdu.
-      var tenu = lienTenu;
-      lienTenu = null;
-      lue = lue || (tenu && tenu.session) || Auth.sessionPersistee();
-      // Une entrée a pu partir de l'événement du SDK pendant l'attente : elle décide, pas le délai.
-      if (lue) await entrer(lue);
-      else if (!entreeEnCours && !sessionActive) {
-        allerA(Routeur.CONNEXION, {}, true);
-        rendreEntree('connexion');
-        $('erreur-connexion').className = 'erreur ok';
-        $('erreur-connexion').textContent = phraseLien;
-      }
-    } else if (persistee) {
+    if (persistee) {
       await entrer(persistee);
     } else {
       var entree = Routeur.analyser(racine.location.pathname);

@@ -1084,10 +1084,14 @@
   // Tout ce que la personne a dans la base, lu avec SA session, page par page (`paginerParCle`, clé `id`). Aucun filtre
   // `user_id` : le RLS cloisonne (relu le 01/11). Seule exception, `exercises` : le catalogue est lisible de tous, on ne
   // garde que les exercices créés par la personne (`proprietaire`). Aucune écriture. Les noms de table sont littéraux
-  // (la garde d'architecture). `surEtape(nom, n)` : appelé après chaque table, pour dire où l'on en est.
+  // (la garde d'architecture). `surEtape(n)` : appelé après chaque table, avec le nombre de lignes lues jusque-là.
+  // 23/12/2026 (APP4-7) — tout le reste (mensurations, objectifs, choix de semaine, social, messages…) vient d'UNE fonction de la
+  // base, `mes_autres_donnees` : certaines tables ne sont pas lisibles par l'app, et la liste oubliait les nouvelles. Une table
+  // nouvelle se classe dans `tests/unit/v2-export.test.js`, qui échoue sinon.
   async function exporterTout(userId, surEtape) {
     var tables = {};
-    function pose(nom, lignes) { tables[nom] = lignes; if (surEtape) surEtape(nom, lignes.length); }
+    var lues = 0;
+    function pose(nom, lignes) { tables[nom] = lignes; lues += lignes.length; if (surEtape) surEtape(lues); }
     function parId(construire) { return paginerParCle(trancheur(construire, 'id'), 'id'); }
     var p = await client().from('profiles').select('*').eq('id', userId).maybeSingle();
     if (p.error) throw p.error;
@@ -1107,6 +1111,8 @@
     pose('exercises', await paginerParCle(trancheur(function () {
       return client().from('exercises').select('*').eq('proprietaire', userId);
     }, 'slug'), 'slug'));
+    var autres = (await rpc('mes_autres_donnees')) || {};
+    Object.keys(autres).forEach(function (nom) { pose(nom, autres[nom] || []); });
     return tables;
   }
 

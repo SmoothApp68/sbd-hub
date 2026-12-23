@@ -177,8 +177,16 @@
   // de la séance, et la personne ne le verrait pas.
   function lireTexte(texte) {
     var seances = [], cur = null, exo = null, attendDate = false;
+    var note = null;   // une note d'exercice ouverte par un guillemet, pas encore refermée
     String(texte || '').split('\n').forEach(function (brut) {
       var l = brut.trim();
+      if (note !== null) {
+        // La note continue jusqu'au guillemet fermant. Une série ou la fin de la séance avant lui : le texte est abîmé.
+        if (RE_SERIE.test(l) || RE_LIEN.test(l)) throw new Error('note jamais refermée : ' + note);
+        note += '\n' + l;
+        if (/"$/.test(l)) { exo.note = note.slice(1, -1).trim(); note = null; }
+        return;
+      }
       if (!l) return;
       if (l.toLowerCase() === '@hevyapp') return;
       var m = RE_LIEN.exec(l);
@@ -207,13 +215,15 @@
         exo.series.push(serieTexte(m[1]));
         return;
       }
-      if (l.charAt(0) === '"' && l.charAt(l.length - 1) === '"' && exo !== null && !exo.series.length) {
+      if (l.length > 1 && l.charAt(0) === '"' && l.charAt(l.length - 1) === '"' && exo !== null && !exo.series.length) {
         exo.note = l.slice(1, -1);
         return;
       }
+      if (l.charAt(0) === '"' && exo !== null && !exo.series.length && exo.note === null) { note = l; return; }
       exo = { nom: l, note: null, groupe_superset: null, series: [] };
       cur.exercices.push(exo);
     });
+    if (note !== null) throw new Error('note jamais refermée : ' + note);
     return seances;
   }
 
@@ -222,7 +232,11 @@
   // Les colonnes d'un export de séances Hevy (§2.4 quater). La charge vient de
   // `weight_kg`, ou de `weight_lbs` sur un compte en livres.
   var COLONNES_CSV = ['title', 'start_time', 'end_time', 'description', 'exercise_title', 'superset_id',
-                      'exercise_notes', 'set_index', 'set_type', 'reps', 'distance_km', 'duration_seconds', 'rpe'];
+                      'exercise_notes', 'set_index', 'set_type', 'reps', 'duration_seconds', 'rpe'];
+  // La charge et la distance suivent l'unité réglée dans Hevy : une colonne ou l'autre (un compte américain a les deux
+  // secondes). Aucune des deux : ce n'est pas un export.
+  var MILE_EN_METRES = 1609.344;
+  var COLONNES_PAR_UNITE = [['weight_kg', 'weight_lbs'], ['distance_km', 'distance_miles']];
 
   // Le découpage d'un CSV (RFC 4180, comme le module `csv` de Python) :
   // guillemets doublés, virgules et sauts de ligne dans un champ entre
@@ -287,7 +301,10 @@
     if (!brutes.length) throw erreurExport('fichier vide');
     var entete = brutes[0];
     var manquantes = COLONNES_CSV.filter(function (c) { return entete.indexOf(c) < 0; });
-    if (manquantes.length || (entete.indexOf('weight_kg') < 0 && entete.indexOf('weight_lbs') < 0)) {
+    COLONNES_PAR_UNITE.forEach(function (u) {
+      if (!u.some(function (c) { return entete.indexOf(c) >= 0; })) manquantes.push(u.join(' ou '));
+    });
+    if (manquantes.length) {
       throw erreurExport('colonnes absentes : ' + manquantes.join(', '));
     }
     var seances = [], index = {};
@@ -317,7 +334,8 @@
       }
       var kg = vide(x.weight_kg);
       if (kg === null && vide(x.weight_lbs)) kg = dixieme(nombreLu(x.weight_lbs) * LIVRE);
-      var dist = vide(x.distance_km), dur = vide(x.duration_seconds);
+      var km = vide(x.distance_km), miles = vide(x.distance_miles), dur = vide(x.duration_seconds);
+      var metres = km !== null ? nombreLu(km) * 1000 : miles !== null ? Math.round(nombreLu(miles) * MILE_EN_METRES) : null;
       if (!Object.prototype.hasOwnProperty.call(TYPES_CSV, x.set_type)) {
         throw erreurExport('type de série inconnu : ' + x.set_type);
       }
@@ -327,7 +345,7 @@
         reps: vide(x.reps) ? entier(x.reps) : null,
         // Une distance ou une durée à 0 est VIDE (§2.4 quater).
         duree_s: dur && nombreLu(dur) > 0 ? Math.trunc(nombreLu(dur)) : null,
-        distance_m: dist && nombreLu(dist) > 0 ? nombre(nombreLu(dist) * 1000) : null,
+        distance_m: metres > 0 ? nombre(metres) : null,
         rpe: nombre(vide(x.rpe))
       });
     });
@@ -675,15 +693,21 @@
 
   function apercu(lues, contexte) {
     var c = contexte || {};
-    var index = indexDesNoms(c.sources);
+    var index = indexDesNoms(c.sources), refs = {};
     return lues.map(function (lue) {
       var s = preparer(lue, index, c.fuseau);
-      var v = verdictDetaille(s, c.base);
+      // La même référence une seconde fois (un texte collé deux fois) : une seule séance, l'autre reste de côté.
+      var doublon = !!s.ref && refs[s.ref] === true;
+      if (s.ref) refs[s.ref] = true;
+      var v = doublon ? { verdict: 'doublon', avec: null } : verdictDetaille(s, c.base);
       return signalDeDuree({
         seance: s, verdict: v.verdict, avec: v.avec,
         coche: v.verdict === 'nouvelle',
         exercices: s.exercices.length,
-        series: s.exercices.reduce(function (n, e) { return n + e.series.length; }, 0)
+        series: s.exercices.reduce(function (n, e) { return n + e.series.length; }, 0),
+        ecartees: s.exercices.reduce(function (n, e) {
+          return n + e.series.reduce(function (k, x) { return k + valeursRefusees(x).length; }, 0);
+        }, 0)
       }, c.sources && c.sources.catalogue);
     });
   }
@@ -703,7 +727,7 @@
           return Object.assign({}, e, { exercise_slug: slugDuNom(index, e.nom) });
         })
       });
-      var v = verdictDetaille(s, c.base);
+      var v = l.verdict === 'doublon' ? { verdict: 'doublon', avec: null } : verdictDetaille(s, c.base);
       return signalDeDuree(Object.assign({}, l, {
         seance: s, verdict: v.verdict, avec: v.avec,
         coche: v.verdict === l.verdict ? l.coche : v.verdict === 'nouvelle'
@@ -717,7 +741,7 @@
   function nomsARattacher(lignes, index, ignores) {
     var par = {}, ordre = [];
     (lignes || []).forEach(function (l) {
-      if (!l.coche || l.verdict === 'deja_la') return;
+      if (!l.coche || intouchable(l)) return;
       var vus = {};
       l.seance.exercices.forEach(function (e) {
         if (slugDuNom(index, e.nom)) return;
@@ -731,7 +755,7 @@
 
   // « Importer » attend que chaque nom soit rattaché ou laissé de côté.
   function pretAImporter(lignes, index, ignores) {
-    var n = (lignes || []).filter(function (l) { return l.coche && l.verdict !== 'deja_la'; }).length;
+    var n = (lignes || []).filter(function (l) { return l.coche && !intouchable(l); }).length;
     return n > 0 && nomsARattacher(lignes, index, ignores).every(function (x) { return x.ignore; });
   }
 
@@ -746,6 +770,9 @@
   //   (`THMoteur.idDImport`), calculés par l'appelant.
   //   `index` : les noms résolus au moment d'écrire.
   // Rend null si aucune série ne part : une séance vide n'est pas importée.
+  function valeursRefusees(x) {
+    return ['duree_s', 'distance_m'].filter(function (c) { return Mo().refuseeParLaBase(c, x[c]); });
+  }
   function seanceAEcrire(s, ids, index, userId) {
     var rang = 0;
     var exercices = [];
@@ -758,8 +785,10 @@
           rang++;
           // Prompt 131 — Hevy n'exporte ni D+ ni étages : toutes les colonnes de mesure partent à
           // `null` (la table des champs, `colonnesDeSerie`), puis celles que Hevy porte.
-          var vides = {};
+          var vides = {}, refusees = {};
           Mo().colonnesDeSerie().forEach(function (c) { vides[c] = null; });
+          // Une valeur que la base refuserait ferait refuser TOUTES les séries de la séance : elle seule ne part pas.
+          valeursRefusees(x).forEach(function (c) { refusees[c] = null; });
           return Object.assign(vides, {
             id: ids.serie(rang), source: 'hevy', type_serie: x.type_serie,
             charge_kg: x.charge_kg, reps: x.reps, duree_s: x.duree_s, distance_m: x.distance_m,
@@ -768,7 +797,7 @@
             rpe: typeof x.rpe === 'number' && x.rpe > 0 && x.rpe <= 10 ? x.rpe : null,
             ressenti: null, note: null, validee_a: null, repos_s: null,
             rang_origine: rang
-          });
+          }, refusees);
         })
       });
     });
@@ -810,7 +839,7 @@
   // séances. LE JOUR EST LE TEXTE DE LA DATE (« 23 oct. 2023 » → 2023-10-23), jamais repassé par un `Date` en UTC.
   // Un en-tête inconnu : rien n'est lu (un nom n'est jamais deviné) ; `weight_lbs` seul : refusé avec sa raison.
   // Rien n'est réexporté ; l'écran ne pose une cellule que par `textContent`.
-  var MESURES_OCTETS_MAX = 2 * 1024 * 1024, MESURES_LIGNES_MAX = 5000, MESURES_DEPUIS = '1990-01-01';
+  var MESURES_OCTETS_MAX = 2 * 1024 * 1024, MESURES_LIGNES_MAX = 5000;
   function jourDeLaPersonne(d) {
     var ref = d instanceof Date ? d : new Date();
     return ref.getFullYear() + '-' + deux(ref.getMonth() + 1) + '-' + deux(ref.getDate());
@@ -862,7 +891,7 @@
       // Un jour qui n'existe pas au calendrier (2024-02-31) : aller-retour par `THPoids.depuisJour`.
       if (P && !P.depuisJour(jour)) { sortie.ecartees++; return; }
       try { kg = nombreLu(vide(v[iW])); } catch (e) { sortie.ecartees++; return; }
-      if (!(kg > min && kg < max) || jour > auj || jour < MESURES_DEPUIS) { sortie.ecartees++; return; }
+      if (!(kg > min && kg < max) || jour > auj || jour < racine.THPoids.MESURES_DEPUIS) { sortie.ecartees++; return; }
       var deja = parJour[jour];
       if (!deja || heure < deja.heure) parJour[jour] = { date: jour, poids_kg: kg, heure: heure };
     });
@@ -952,12 +981,18 @@
   // La sous-ligne d'une séance de l'aperçu : ses exercices, ou son verdict.
   // « sans doute la même » dit l'heure de la séance de la personne, dans le
   // fuseau du téléphone.
+  // Une ligne qu'on ne peut pas cocher : déjà dans l'app, ou en double dans ce qui vient d'être lu.
+  function intouchable(l) { return l.verdict === 'deja_la' || l.verdict === 'doublon'; }
+
   function sousLigne(l, fuseau) {
+    if (l.verdict === 'doublon') return 'En double dans ce que tu importes : comptée une seule fois';
     if (l.verdict === 'deja_la') return 'Déjà dans l’app — laissée telle quelle';
     if (l.verdict === 'meme_seance') {
       return 'Une séance de l’app commence à ' + heureDansFuseau(l.avec.debut, fuseau) + ' ce jour-là : sans doute la même.';
     }
-    return pluriel(l.exercices, 'exercice', 'exercices') + ' · ' + pluriel(l.series, 'série', 'séries');
+    return pluriel(l.exercices, 'exercice', 'exercices') + ' · ' + pluriel(l.series, 'série', 'séries') +
+      (l.ecartees ? '. ' + pluriel(l.ecartees, 'durée ou distance impossible ne sera pas reprise',
+        'durées ou distances impossibles ne seront pas reprises') + '.' : '');
   }
 
   // Les deux phrases de la fin. « 1 était déjà dans l'app, 1 laissée de côté. »
@@ -991,6 +1026,16 @@
     mesuresLongueur: 'Fichier trop long.',
     mesuresRien: 'Aucune pesée à importer dans ce fichier.',
     connexion: 'L’import demande une connexion.',
+    // La fin d'un import arrêté par le réseau : le relancer ne double rien (la même référence, le même identifiant).
+    arretReseau: function (reste) {
+      if (!reste) return 'Le réseau a coupé : les dernières séances partiront à son retour.';
+      return 'Le réseau a coupé : ' + pluriel(reste, 'séance reste', 'séances restent') + ' à importer. Relance le même import : ' +
+        'ce qui est déjà là ne sera pas doublé.';
+    },
+    refusees: function (n) {
+      return n > 1 ? n + ' séances ont été refusées par le serveur. Elles restent sur ce téléphone.'
+        : 'Une séance a été refusée par le serveur. Elle reste sur ce téléphone.';
+    },
     attend: 'Le bouton attend que chaque exercice soit rattaché ou laissé de côté.',
     souvenir: 'Je m’en souviendrai pour tes prochains imports.'
   };
@@ -1017,7 +1062,7 @@
     verdict: verdict,
     verdictDetaille: verdictDetaille,
     apercu: apercu, dureeLongue: dureeLongue, get SEUIL_LONGUE_MS() { return seuilLongue(); },
-    recalculer: recalculer,
+    recalculer: recalculer, intouchable: intouchable,
     nomsARattacher: nomsARattacher,
     pretAImporter: pretAImporter,
     seanceAEcrire: seanceAEcrire,

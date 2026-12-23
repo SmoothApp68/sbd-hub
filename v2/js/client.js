@@ -49,6 +49,10 @@
         // Session persistée : l'app doit rester connectée après fermeture.
         persistSession: true,
         autoRefreshToken: true,
+        // CPT-7 (23/12/2026) — UN LIEN N'OUVRE JAMAIS DE SESSION. Par défaut, le SDK adopte la session que porte l'adresse
+        // (`#access_token=…`) : un lien forgé avec les jetons d'un autre faisait changer de compte sans rien demander. Les e-mails
+        // portent un CODE saisi dans l'app (`verifyOtp`, ECRAN-PROFIL §5.6) : plus rien de légitime n'arrive par l'adresse.
+        detectSessionInUrl: false,
         // Clé de stockage propre à la v2 : aucune collision avec les clés du v1.
         storageKey: CLE_AUTH
       }

@@ -98,7 +98,7 @@ describe('191 — le dépassement : 60 kg × 15 en Franc (deux crans : 65 kg, so
     const c = f(prudence(50, 'moins_1_an'), true);
     expect(haut(c)).toBe(102.5);
     expect(c.consigne.fondement.prudence).toEqual({ quoi: 'un_cran', raison: 'debutant' });
-    expect(M.pourquoiConsigne(c.consigne, 'normal', avantDe(l)).etat.replace(/[  ]/g, ' ')).toContain('Un cran à la fois : les tendons s’adaptent plus lentement que les muscles.');
+    expect(M.pourquoiConsigne(c.consigne, 'normal', avantDe(l)).etat.replace(/[  ]/g, ' ')).toContain('Un cran à la fois : les coachs montent petit au début, pour que la charge continue de monter.');
     expect(haut(f(prudence(49, 'moins_1_an'), true))).toBe(102.5);          // 49 ans : le même
   });
   test('un cran seul reste TOUJOURS permis : la prudence ralentit la montée, elle ne la bloque pas', () => {

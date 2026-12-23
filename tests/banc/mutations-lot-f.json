@@ -12,8 +12,8 @@
  {
   "nom": "a1-facile-sur-la-table",
   "fichier": "v2/js/moteur.js",
-  "ancien": "      var Vn = plancherDeReserve(VnT, protegee, famille);",
-  "nouveau": "      var Vn = plancherDeReserve(VnT, protegee, null);",
+  "ancien": "      var Vn = plancherDeReserve(VnT, protegee || douce, famille);",
+  "nouveau": "      var Vn = plancherDeReserve(VnT, protegee || douce, null);",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-lot-f-plancher-barre.test.js"

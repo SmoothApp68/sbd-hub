@@ -125,15 +125,18 @@ describe('273 — la ligne de niveau du carnet', () => {
   const J = 86400000, DEBUT = Date.UTC(2023, 0, 9, 12);
   test('1 an et 50 séances : daté du franchissement (le plus tard des deux), confirmé par niveauCalcule', () => {
     const seances = ils(60, DEBUT, 10 * J);   // 60 séances sur ~590 jours : l'an est franchi à 365,25 j, la 50e séance à 490 j
-    const j = Profil.jalonDeNiveau({ seances, records: [], debutantFin: null, aujourdhui: new Date(DEBUT + 600 * J) });
+    const j = Profil.jalonDeNiveau({ seances, debutantFin: null, aujourdhui: new Date(DEBUT + 600 * J) });
     expect(j.cle).toBe('1_a_3_ans');
     expect(j.date).toBe(new Date(Date.parse(seances[49])).toISOString());
   });
-  test('debutant_fin prime pour la sortie précoce ; moins d’un an : aucune ligne', () => {
+  // 23/12/2026 (Q62) : avant un an, le jalon ne dit plus « 1 à 3 ans » (une durée fausse) mais la fin du coaching de débutant.
+  test('la sortie avant un an : datée par debutant_fin, sans durée ; moins d’un an encore débutant : aucune ligne', () => {
     const seances = ils(30, DEBUT, 7 * J);
-    expect(Profil.jalonDeNiveau({ seances, records: [], debutantFin: '2023-08-01', aujourdhui: new Date(DEBUT + 300 * J) }))
-      .toEqual({ cle: '1_a_3_ans', date: new Date('2023-08-01T12:00:00').toISOString() });
-    expect(Profil.jalonDeNiveau({ seances, records: [], debutantFin: null, aujourdhui: new Date(DEBUT + 300 * J) })).toBeNull();
+    const j = Profil.jalonDeNiveau({ seances, debutantFin: '2023-08-01', aujourdhui: new Date(DEBUT + 300 * J) });
+    expect(j).toEqual({ cle: 'moins_1_an', precoce: true, date: new Date('2023-08-01T12:00:00').toISOString() });
+    expect(Profil.libelleDuJalon(j)).toBe('Je ne te coache plus en débutant');
+    expect(Profil.libelleDuJalon({ cle: '1_a_3_ans', precoce: false })).toBe('1 à 3 ans d’entraînement');
+    expect(Profil.jalonDeNiveau({ seances, debutantFin: null, aujourdhui: new Date(DEBUT + 300 * J) })).toBeNull();
   });
   test('la ligne entre dans le carnet, triée avec le reste', () => {
     const lignes = Jeu.carnet({ maximums: [], journal: [], catalogue: {} }, [{ sorte: 'niveau', libelle: '1 à 3 ans d’entraînement', date: '2024-02-01T12:00:00Z' }]);

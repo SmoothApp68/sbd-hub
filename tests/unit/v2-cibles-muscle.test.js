@@ -94,9 +94,10 @@ describe('4a — étiquetage honnête', () => {
     expect(src).toMatch(/C — le plafond de 11/);
     expect(src).not.toMatch(/la science/i);
   });
-  test('pur : aucune lecture de DOM, de réseau ni d’app.js', () => {
+  test('pur : aucune lecture de DOM ni de réseau ; app.js n’y lit que ce qu’une coupe fait à la semaine, jamais une cible', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/construction-par-cibles.js'), 'utf8');
     expect(src).not.toMatch(/document\.|fetch\(|XMLHttpRequest|localStorage/);
-    expect(require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8')).not.toMatch(/THCibles/);
+    const app = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    expect((app.match(/THCibles\.\w+/g) || []).sort().filter((x, i, l) => l.indexOf(x) === i)).toEqual(['THCibles.gardienDeLaSemaine', 'THCibles.groupesSousLePlancher', 'THCibles.lignesDeLaStructure', 'THCibles.phraseDeLaCoupe']);
   });
 });

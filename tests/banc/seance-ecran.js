@@ -3975,7 +3975,14 @@ const SETS_IMPORTES = [
     await page.fill('#feuille-contenu ' + sel, texte);
     await attendre(500);
   };
-  const fermerFeuille = async () => { await page.click(FERMER_LA_FEUILLE); await attendre(600); };
+  // « Fermer » remonte d'un cran quand la feuille a un intérieur (la conversation, dans « Pourquoi »), puis ferme : on ferme vraiment.
+  const fermerFeuille = async () => {
+    for (let crans = 0; crans < 3; crans++) {
+      await page.click(FERMER_LA_FEUILLE);
+      await attendre(600);
+      if (await page.evaluate(() => document.getElementById('feuille-seance').hidden)) return;
+    }
+  };
 
   // §7 septies.2 — le repos s'affiche MÊME ABSENT : sans tiret, il n'y aurait
   // rien à toucher pour en poser un, et le seul chemin serait l'éditeur.

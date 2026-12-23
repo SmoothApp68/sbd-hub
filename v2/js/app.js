@@ -355,7 +355,7 @@
   var minuteur = null;       // l'intervalle d'affichage du chronomètre
   var dureeTimer = null;     // le réveil de la durée de la barre de séance (62) — un SEUL, voir `armerDuree`
   var sourdine = false;      // le son du repos, coupé et retenu (§3 bis.8)
-  var audio = null;          // le contexte Web Audio, né au premier geste
+  var cloche = racine.THCloche.creer({ racine: racine, muet: function () { return sourdine; } });   // la fin du repos, `cloche.js`
   var modeRPE = false;       // la bascule effort, retenue d'une fois sur l'autre
   var feuille = null;        // la feuille ouverte : { quoi, iExo, iSerie }
   // §7 octies.2 — la saisie sert à CORRIGER quand son brouillon porte une
@@ -8580,16 +8580,12 @@
   // DIT ce que la plateforme a répondu (`vibrer` rend true · false · null). La vibration d'échéance ne part pas sur certains
   // téléphones sans qu'on sache pourquoi : cette ligne est la mesure sur l'appareil. Rien n'est écrit, aucune règle du coach.
   var resultatTestAlerte = null;
-  function phraseDuTestDeLAlerte(reponse, coupe) {
-    var v = reponse === true ? 'Vibration envoyée : le téléphone l’a acceptée. Si tu ne sens rien, vérifie son réglage de vibration.'
-      : reponse === false ? 'Le téléphone a refusé la vibration.'
-      : 'Ce navigateur ne sait pas faire vibrer.';
-    return v + (coupe ? ' Son coupé.' : ' Son joué.');
-  }
   function testerLAlerte() {
-    if (!sourdine) sonnerCloche();
-    resultatTestAlerte = phraseDuTestDeLAlerte(vibrer(VIBRATION_ECHEANCE), sourdine);
-    rendreProfilEcran();
+    var vibration = vibrer(VIBRATION_ECHEANCE);
+    (sourdine ? Promise.resolve('coupe') : sonnerCloche()).then(function (son) {
+      resultatTestAlerte = racine.THCloche.phraseDuTest(vibration, son, Auth.estAppleTactile(racine.navigator));
+      if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
+    });
   }
 
   function lireSourdine() {
@@ -8697,59 +8693,9 @@
     } else rendreSeance();
   }
 
-  function contexteAudio() {
-    if (audio) return audio;
-    var C = racine.AudioContext || racine.webkitAudioContext;
-    if (!C) return null;
-    try { audio = new C(); } catch (e) { audio = null; }
-    return audio;
-  }
-
-  function reveillerAudio() {
-    if (sourdine) return;
-    var a = contexteAudio();
-    if (a && a.state === 'suspended' && typeof a.resume === 'function') {
-      try { a.resume(); } catch (e) { /* rien à faire */ }
-    }
-  }
-
-  // Le son est SYNTHÉTISÉ, pas chargé : pas de fichier binaire au dépôt, pas
-  // de CDN, rien à précacher. 235 — LA CLOCHE DE FIN DE ROUND (demandée sur
-  // device le 04/11 : l'ancien bip sinus était « vraiment pas assez fort »,
-  // pas identifiable de suite). Trois « ding » à 0, 0,35 et 0,70 s ; chacun =
-  // une fondamentale à 1 320 Hz + deux partiels inharmoniques de cloche
-  // (×2,76 et ×5,40, plus faibles), attaque 5 ms, décroissance exponentielle
-  // ≈ 0,6 s. Les poids des trois partiels font 1 et le gain de crête d'un ding
-  // est 0,9 : aucune saturation (les dings se chevauchent à moins de 0,5 %).
-  // UNE seule fonction ; son seul lecteur est `signalerEcheance`.
-  function sonnerCloche() {
-    var a = contexteAudio();
-    if (!a || typeof a.createOscillator !== 'function') return;
-    var DEPARTS = [0, 0.35, 0.70], FONDAMENTALE = 1320, CRETE = 0.9, DECROISSANCE = 0.6;
-    var PARTIELS = [[1, 0.6], [2.76, 0.28], [5.40, 0.12]];
-    try {
-      var t0 = a.currentTime;
-      DEPARTS.forEach(function (decalage) {
-        var t = t0 + decalage;
-        var maitre = a.createGain();
-        maitre.gain.setValueAtTime(0.0001, t);
-        maitre.gain.exponentialRampToValueAtTime(CRETE, t + 0.005);
-        maitre.gain.exponentialRampToValueAtTime(0.0001, t + 0.005 + DECROISSANCE);
-        maitre.connect(a.destination);
-        PARTIELS.forEach(function (p) {
-          var osc = a.createOscillator();
-          var poids = a.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = FONDAMENTALE * p[0];
-          poids.gain.value = p[1];
-          osc.connect(poids);
-          poids.connect(maitre);
-          osc.start(t);
-          osc.stop(t + 0.005 + DECROISSANCE + 0.05);
-        });
-      });
-    } catch (e) { /* le son est un confort, pas une garantie */ }
-  }
+  // La cloche et son moteur vivent dans `cloche.js` ; l'app dit quand (un geste, le retour au premier plan, l'échéance).
+  function reveillerAudio() { cloche.reveiller(); }
+  function sonnerCloche() { return cloche.sonner(); }
 
   // ── Les gestes de saisie ────────────────────────────────────────────────
   // 184 (S-double-tap-devalide), refait le 23/12/2026 (F03, F04) — L'ANTI-REBOND DU ✓. Un second toucher dans les 500 ms est un double toucher,
@@ -24398,7 +24344,7 @@
               sous: 'Empêche la mise en veille automatique pendant une séance. Le bouton de verrouillage verrouille toujours. Sur cet appareil.',
               interrupteur: { actif: lireEcranAllume(), surBascule: basculerEcranAllume } },
             { libelle: 'Tester l’alerte de repos', sansValeur: true,
-              sous: resultatTestAlerte || 'Sonne et vibre une fois, comme à la fin d’un repos. Sur cet appareil.',
+              sous: resultatTestAlerte || racine.THCloche.aideDuTest(Auth.estAppleTactile(racine.navigator)),
               surChoix: testerLAlerte }
           ] },
           // 23/12/2026 — les notifications web du social (fermées tant que la clé VAPID publique n'est pas posée).
@@ -26367,6 +26313,8 @@
 
     racine.addEventListener('popstate', function () { sortie.surRetour(); });
     brancherMaj();
+    doc.addEventListener('visibilitychange', function () { if (pageVisible()) cloche.auRetour(); });
+    doc.addEventListener('click', cloche.auToucher, true);
     ecouterLeReposNatif();
     ecouterLesNotifications();
 

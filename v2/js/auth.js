@@ -60,11 +60,11 @@
   //     se présente comme un Mac ; un Mac sans écran tactile n'en a pas).
   //   · installée : `navigator.standalone === true` (Safari) OU `display-mode: standalone` (le manifeste).
   // Android et ordinateur : toujours faux.
+  function estAppleTactile(nav) {
+    return !!nav && (/iPhone|iPad|iPod/.test(String(nav.userAgent || '')) || (nav.platform === 'MacIntel' && Number(nav.maxTouchPoints) > 1));
+  }
   function iphoneHorsApp(nav, matchMedia) {
-    if (!nav) return false;
-    var agent = String(nav.userAgent || '');
-    var apple = /iPhone|iPad|iPod/.test(agent) || (nav.platform === 'MacIntel' && Number(nav.maxTouchPoints) > 1);
-    if (!apple) return false;
+    if (!estAppleTactile(nav)) return false;
     if (nav.standalone === true) return false;
     try { if (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) return false; }
     catch (e) { /* la requête n'existe pas : on ne sait pas, on ne dit pas « installée » */ }
@@ -499,6 +499,7 @@
     changerMotDePasse: changerMotDePasse,
     deconnecter: deconnecter,
     surChangement: surChangement,
+    estAppleTactile: estAppleTactile,
     iphoneHorsApp: iphoneHorsApp,
     PHRASES_IPHONE: PHRASES_IPHONE,
     phraseInscription: phraseInscription,

@@ -13182,15 +13182,16 @@
     var carte = el('div', 's-carte s-exo-carte');
     var ch = el('div', 's-chiffres');
     var a = el('div'); a.appendChild(el('strong', 's-exo-charge', lui.charge)); a.appendChild(el('span', null, vue.libelle.toLowerCase()));
-    var b = el('div'); b.appendChild(el('strong', 's-exo-serie', lui.serie)); b.appendChild(el('span', null, 'meilleure série'));
-    ch.appendChild(a); ch.appendChild(b); carte.appendChild(ch);
+    ch.appendChild(a);
+    if (lui.serie) { var b = el('div'); b.appendChild(el('strong', 's-exo-serie', lui.serie)); b.appendChild(el('span', null, 'meilleure série')); ch.appendChild(b); }
+    carte.appendChild(ch);
     carte.appendChild(courbeSociale(lui.mois, vue.moi ? vue.moi.mois : null, vue.pseudo, vue.libelle));
     carte.appendChild(el('p', 's-gris s-cache', vue.libelle + ', chaque mois, sur 6 mois.'));
     cible.appendChild(carte);
     if (vue.moi) {
       var duo = el('div', 's-carte s-duo');
       ['', 'toi', vue.pseudo].forEach(function (h) { duo.appendChild(el('span', 's-duo-h', h)); });
-      [[vue.libelle, 'charge'], ['Meilleure série', 'serie'], ['Séances (6 mois)', 'seances']].forEach(function (r) {
+      [[vue.libelle, 'charge'], ['Meilleure série', 'serie'], ['Séances (6 mois)', 'seances']].filter(function (r) { return lui[r[1]]; }).forEach(function (r) {
         duo.appendChild(el('span', null, r[0]));
         duo.appendChild(el('span', 's-duo-v s-duo-moi', vue.moi[r[1]]));
         duo.appendChild(el('span', 's-duo-v s-duo-lui', lui[r[1]]));

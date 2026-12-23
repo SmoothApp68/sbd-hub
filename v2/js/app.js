@@ -4038,7 +4038,7 @@
   function resumeAffiche(r) {
     if (!r) return null;
     var seule = {}; seule[r.mesure] = r.meilleur;
-    return { charge: r.mesure === 'charge_kg' ? kgSocial(r.meilleur) : Modele.formatMesure(seule), serie: Modele.formatMesure(r.meilleureSerie),
+    return { charge: r.mesure === 'charge_kg' ? kgSocial(r.meilleur) : Modele.formatMesure(seule), serie: r.mesure === 'charge_kg' ? Modele.formatMesure(r.meilleureSerie) : null,   // sans charge, la meilleure série EST ce meilleur
       seances: String(r.seances), mois: r.mois };
   }
   var LIBELLES_MESURE = { charge_kg: 'Meilleure charge', reps: 'Le plus de reps', duree_s: 'Le plus longtemps' };
@@ -15718,11 +15718,11 @@
   }
   function lignesDesMedias() {
     return mediasDits.map(function (d) {
-      if (d.quoi === 'videos') return { texte: 'Ta vidéo attend sur ton téléphone : tu en as déjà ' + Video().LIMITES.parPersonne + ' en ligne.',
+      if (d.quoi === 'videos') return { texte: 'Ta vidéo attend sur ton téléphone\u00a0: tu en as déjà ' + Video().LIMITES.parPersonne + ' en ligne.',
         bouton: 'Choisir laquelle retirer', sur: function () { ouvrirFeuilleMesMedias('video'); } };
-      if (d.quoi === 'place') return { texte: 'Tes photos et vidéos attendent sur ton téléphone : tu as déjà ' + d.mo + ' Mo en ligne, le maximum.',
+      if (d.quoi === 'place') return { texte: 'Tes photos et vidéos attendent sur ton téléphone\u00a0: tu as déjà ' + d.mo + ' Mo en ligne, le maximum.',
         bouton: 'Choisir quoi retirer', sur: function () { ouvrirFeuilleMesMedias(null); } };
-      if (d.quoi === 'tous') return { texte: 'Tes photos et vidéos attendent sur ton téléphone : il n’y a plus de place en ligne pour l’instant. Elles partiront dès qu’il y en aura.' };
+      if (d.quoi === 'tous') return { texte: 'Tes photos et vidéos attendent sur ton téléphone\u00a0: il n’y a plus de place en ligne pour l’instant. Elles partiront dès qu’il y en aura.' };
       return { texte: 'Ta vidéo n’est pas partie. ' + d.texte, bouton: 'J’ai compris', sur: async function () {
         await Cache.supprimer('medias', [d.id]);
         mediasDits = mediasDits.filter(function (x) { return x.id !== d.id; });

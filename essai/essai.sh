@@ -34,12 +34,14 @@ adb shell uiautomator dump --windows /sdcard/u.xml >/dev/null; adb shell cat /sd
 if ! grep -q "pret" /tmp/page.log; then sleep 20; photo 00-ouverture-2; fi
 dis "PAGE : $(grep pret /tmp/page.log | tail -1)"
 
-toucher() { local b; adb shell uiautomator dump --windows /sdcard/u.xml >/dev/null 2>&1; b=$(adb shell cat /sdcard/u.xml | grep -oE "text=\"$(printf %s "$1" | sed 's/+/[+]/')\"[^>]*bounds=\"[^\"]*\"" | grep -oE "\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1 | tr '][,' '   '); if [ -z "$b" ]; then dis "bouton $1 introuvable"; return 1; fi; set -- $b; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 1; }
 quand() { adb shell dumpsys notification --noredact | grep -A60 "NotificationRecord(.*pkg=$P.*id=7401 " | grep -oE "(mW|w)hen=[0-9/]+" | head -1; }
-
-serie() { A=$(quand); toucher "+15 s"; sleep 2; B=$(quand); toucher "−15 s"; sleep 2; C=$(quand); dis "$1 : $A / après +15 $B / après −15 $C"; toucher "Passer"; sleep 3; dis "$1, après Passer : décompte = $(compte 7401) ; page = $(grep geste /tmp/page.log | tail -3 | tr '\n' '|')"; }
-dis "A. Boutons dans le volet, téléphone déverrouillé"; repos 600; sleep 3; adb shell cmd statusbar expand-notifications; sleep 3; photo a-volet; dis "volet : $(textes)"; serie volet; adb shell cmd statusbar collapse
+# Un seul relevé pour les trois boutons (il est lent) ; un relevé raté ne laisse jamais lire l'ancien.
+relever() { local n; for n in $(seq 8); do adb shell input keyevent 224; adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump --windows /sdcard/u.xml >/tmp/dump.txt 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > /tmp/u.xml; grep -q 'text="Passer"' /tmp/u.xml && { dis "relevé $n bon"; return 0; }; done; dis "aucun relevé avec les boutons : $(tr '\n' ' ' </tmp/dump.txt | cut -c1-200)"; return 1; }
+place() { grep -oE "text=\"$1\"[^>]*bounds=\"[^\"]*\"" /tmp/u.xml | grep -oE "\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1 | tr '][,' '   ' | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'; }
+serie() { relever || return; local plus moins passer; plus=$(place "[+]15 s"); moins=$(place "−15 s"); passer=$(place "Passer"); dis "$1, places : $plus / $moins / $passer"
+A=$(quand); adb shell "input keyevent 224; sleep 1; input tap $plus"; sleep 2; B=$(quand); adb shell "input keyevent 224; sleep 1; input tap $moins"; sleep 2; C=$(quand); dis "$1 : $A / après +15 $B / après −15 $C"
+adb shell "input keyevent 224; sleep 1; input tap $passer"; sleep 3; dis "$1, après Passer : décompte = $(compte 7401) ; verrouillé : $(adb shell dumpsys window | grep -oE "isKeyguardShowing=[a-z]+" | head -1) ; page = $(grep geste /tmp/page.log | tail -3 | tr '\n' '|')"; }
+dis "A. Volet, téléphone déverrouillé"; repos 600; sleep 3; adb shell cmd statusbar expand-notifications; sleep 3; serie volet; adb shell cmd statusbar collapse
 adb shell locksettings set-pin 1234; adb shell settings put secure lock_screen_lock_after_timeout 0; adb shell settings put secure lock_screen_show_notifications 1; adb shell settings put secure lock_screen_allow_private_notifications 1
-dis "B. Écran verrouillé"; sleep 2; repos 600; sleep 3; eteindre; adb shell input keyevent 224; sleep 4; photo b-verrou; dis "fenêtre au premier plan : $(adb shell dumpsys window | grep -E "mCurrentFocus|KeyguardShowing|isKeyguard|keyguardShowing" | head -5 | tr '\n' '|')"; dis "verrou : $(textes)"
-adb shell cmd statusbar expand-notifications; sleep 3; photo b-verrou-deplie; dis "verrou, volet déplié : $(textes)"; serie verrou
+dis "B. Écran verrouillé"; sleep 2; repos 600; sleep 3; eteindre; adb shell input keyevent 224; sleep 3; serie verrou
 adb logcat -d > $S/logcat.txt; dis "plantages : $(grep -c "FATAL EXCEPTION" $S/logcat.txt)"; cp /tmp/page.log $S/

@@ -7,7 +7,7 @@
 //   · le rendu : l'entrée « Je n'en veux pas » du menu ⋯ (à côté de « Remplacer »), la mention « écarté » sous un frère
 //     et sous un résultat du catalogue ;
 //   · les gestes (`app.js`, bac `vm`, vrais modules) : le premier frère qui n'est ni écarté ni déjà dans la routine
-//     remplace (rien n'est écrit en base avant « Enregistrer »), l'exercice est écarté AU GESTE (le profil), aucun frère :
+//     remplace, et RIEN n'est écrit avant « Enregistrer » : ni la routine, ni l'écarté (il reste dans le brouillon) ; aucun frère :
 //     la feuille de « Remplacer » s'ouvre ; rien en séance.
 //
 // Environnement jsdom (PAS de docblock `node`) : `rendu.js` se termine par `this`.
@@ -153,7 +153,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['ouvrirFeuilleExoRoutine', 'propositionDeRecul', 'ouvrirReculsDansLEditeur', 'ouvrirRemplacerDansLEditeur', 'remplacerDansLEditeur', 'renumeroterBrouillon',
+const FONCTIONS = ['ecartesALEcran', 'champsDesRefus', 'ouvrirFeuilleExoRoutine', 'propositionDeRecul', 'ouvrirReculsDansLEditeur', 'ouvrirRemplacerDansLEditeur', 'remplacerDansLEditeur', 'renumeroterBrouillon',
   'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'annoncerDansLEditeur', 'faitsDesFreres', 'horsDuMateriel', 'nomExoBrouillon', 'mesuresDuRemplacement'];
 
 const CATALOGUE = [
@@ -181,6 +181,7 @@ function bac(options) {
     Routines, Seance, Modele, Generateur, Profil, profil,
     local: { exercices: CATALOGUE },
     derniereSeanceDe: (slug) => (slug === 'dc-machine' && !o.jamaisFait ? { charge_kg: 70, reps: 8, date: '2026-09-30T10:00:00Z' } : null),
+    vues: { routine: { hidden: false } }, construit: null, sauverBrouillon: () => { journal.sauves = (journal.sauves || 0) + 1; return Promise.resolve(); },
     brouillon: { id: 'r1', nom: 'Push', exercices: o.exercices || [
       exo('e0', 'squat-barre', [ligne('travail', 5, 100)]),
       exo('e1', 'dc-barre', [ligne('echauffement', 10, 40), ligne('travail', 8, 80)], { repos_cible_s: null, note: 'Pause' }),
@@ -238,11 +239,12 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
     expect(b.journal.ecritures).toBe(0);                                 // rien en base avant « Enregistrer »
   });
 
-  test('l’exercice est écarté AU GESTE, par le profil ; la phrase du coach le dit', () => {
+  test('⚠️ DISCRIMINANT — le refus reste dans le brouillon, rien n’est écrit au profil ; la phrase dit quand il compte', () => {
     const b = bac();
     b.appel('neVeutPasDansLEditeur(1)');
-    expect(b.journal.profil).toEqual([{ exercices_ecartes: ['dc-barre'] }]);
-    expect(b.noeud.textContent).toBe('Développé couché (barre) est remplacé par Développé couché (machine). Je ne te le proposerai plus.');
+    expect(b.journal.profil).toEqual([]);
+    expect(b.ctx.brouillon.refus).toEqual(['dc-barre']);
+    expect(b.noeud.textContent).toBe('Développé couché (barre) est remplacé par Développé couché (machine). Une fois ta routine enregistrée, je ne te le proposerai plus.');
     expect(b.noeud.hidden).toBe(false);
   });
 
@@ -253,7 +255,8 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
       ['Développé couché (haltères)', false], ['Développé couché (Smith)', false], ['Développé couché (machine)', true]]);
     b.appel('neVeutPasDansLEditeur(1)');
     expect(b.slugs()[1]).toBe('dc-halteres');
-    expect(b.journal.profil).toEqual([{ exercices_ecartes: ['dc-machine', 'dc-barre'] }]);       // dans l'ordre où on les a écartés
+    expect(b.journal.profil).toEqual([]);
+    expect(b.ctx.brouillon.refus).toEqual(['dc-barre']);
   });
 
   test('un frère déjà dans la routine n’est pas pris', () => {
@@ -272,7 +275,8 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
     expect(b.journal.voile).toBe(voiles + 1);
     expect(b.ctx.__feuille.titre).toBe('Changer d’exercice');
     expect(b.ctx.__feuille.nom).toBe('Développé couché (barre)');
-    expect(b.journal.profil).toEqual([{ exercices_ecartes: ['dc-halteres', 'dc-machine', 'dc-smith', 'dc-barre'] }]);
+    expect(b.journal.profil).toEqual([]);
+    expect(b.ctx.brouillon.refus).toEqual(['dc-barre']);
     expect(b.noeud.hidden).toBe(true);                                   // pas de phrase : rien n'a été remplacé
   });
 
@@ -281,7 +285,8 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
     b.appel('neVeutPasDansLEditeur(0)');                                 // le squat n'a pas de frère
     expect(b.slugs()).toEqual(['squat-barre', 'dc-barre', 'rowing-barre']);
     expect(b.ctx.__feuille.titre).toBe('Changer d’exercice');
-    expect(b.journal.profil).toEqual([{ exercices_ecartes: ['squat-barre'] }]);
+    expect(b.journal.profil).toEqual([]);
+    expect(b.ctx.brouillon.refus).toEqual(['squat-barre']);
   });
 
   test('l’exercice était déjà écarté (une routine qui le contenait) : rien n’est réécrit, le remplacement a lieu', () => {
@@ -291,11 +296,21 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
     expect(b.slugs()[1]).toBe('dc-machine');
   });
 
-  test('le geste est dans le profil LOCAL tout de suite (le vrai `poserProfil` met `profil` à jour avant son premier `await` et ne rejette jamais)', () => {
+  test('refuser encore ne revient pas au premier refusé : l’éditeur range déjà ses refus en fin de liste', () => {
     const b = bac();
     b.appel('neVeutPasDansLEditeur(1)');
-    expect(b.ctx.profil.exercices_ecartes).toEqual(['dc-barre']);
-    expect(b.slugs()[1]).toBe('dc-machine');
+    b.appel('neVeutPasDansLEditeur(1)');
+    expect(b.slugs()[1]).toBe('dc-halteres');
+    expect(b.ctx.brouillon.refus).toEqual(['dc-barre', 'dc-machine']);
+    b.appel('ouvrirRemplacerDansLEditeur(1)');
+    expect(b.ctx.__feuille.freres.filter((f) => f.ecarte).map((f) => f.nom)).toEqual(['Développé couché (machine)', 'Développé couché (barre)']);
+  });
+
+  test('⚠️ DISCRIMINANT — hors de l’éditeur, un refus pas enregistré n’existe pas (la séance ouverte ensuite)', () => {
+    const b = bac();
+    b.appel('neVeutPasDansLEditeur(1)');
+    b.ctx.vues.routine.hidden = true;
+    expect(b.appel('ecartesALEcran()')).toEqual([]);
   });
 
   test('une place inconnue : rien ne se passe', () => {
@@ -315,14 +330,52 @@ describe('les gestes : « Je n’en veux pas » dans l’éditeur', () => {
   });
 });
 
+// ═══ L'ENREGISTREMENT ═══════════════════════════════════════════════════════
+describe('« Enregistrer » écrit les refus, et lui seul', () => {
+  function bacEnregistrer(brouillon, options) {
+    const o = options || {}, ecrits = [];
+    const noeuds = {}, noeud = (id) => (noeuds[id] = noeuds[id] || { id, value: 'Push', textContent: '', disabled: false });
+    const ctx = {
+      Profil, profil: { id: 'u1', exercices_ecartes: o.ecartes || null }, brouillon, routines: [], attente: [], enregistrementEnCours: false, uuid: () => 'n1',
+      Attente: { ROUTINE_EXOS: 'x', PLAN: 'p' }, Donnees: {}, Routeur: { SAISIE: 's' }, $: noeud, Date, Object, Promise,
+      Routines: { nomPropre: (x) => x, dossierPropre: (x) => x || null, valider: () => ({ valide: true }), identifier: () => {},
+                  enregistrer: async () => (o.panne ? { ok: false, erreur: 'reseau' } : { ok: true, routine: { id: 'r1' } }), messageErreur: () => 'Pas de réseau.' },
+      messageVerdict: () => '', sauverBrouillon: async () => {}, oublierBrouillon: async () => {}, chargerRoutines: async () => {}, allerA: () => {}, rendreSaisie: () => {},
+      poserProfil: async (c) => { ecrits.push(JSON.parse(JSON.stringify(c))); }
+    };
+    vm.createContext(ctx);
+    ['champsDesRefus', 'enregistrerBrouillon'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    return { ecrits, enregistrer: () => vm.runInContext('enregistrerBrouillon()', ctx) };
+  }
+  const brouillon = (slugs, refus) => ({ id: 'r1', nom: 'Push', refus, exercices: slugs.map((s) => ({ exercise_slug: s })) });
+
+  test('les refus rejoignent les écartés du profil, à la suite', async () => {
+    const b = bacEnregistrer(brouillon(['dc-machine'], ['dc-barre']), { ecartes: ['curl'] });
+    await b.enregistrer();
+    expect(b.ecrits).toEqual([{ exercices_ecartes: ['curl', 'dc-barre'] }]);
+  });
+  test('⚠️ DISCRIMINANT — un exercice refusé puis remis dans la routine n’est pas écarté', async () => {
+    const b = bacEnregistrer(brouillon(['dc-barre', 'curl'], ['dc-barre', 'dc-machine']));
+    await b.enregistrer();
+    expect(b.ecrits).toEqual([{ exercices_ecartes: ['dc-machine'] }]);
+  });
+  test('l’enregistrement échoue, ou rien n’a été refusé, ou il était déjà écarté : rien ne s’écrit au profil', async () => {
+    for (const b of [bacEnregistrer(brouillon(['dc-machine'], ['dc-barre']), { panne: true }), bacEnregistrer(brouillon(['dc-machine'])),
+      bacEnregistrer(brouillon(['dc-machine'], ['dc-barre']), { ecartes: ['dc-barre'] })]) {
+      await b.enregistrer();
+      expect(b.ecrits).toEqual([]);
+    }
+  });
+});
+
 describe('les gestes : le catalogue et « Machine prise » rangent les écartés en fin de liste', () => {
   // 126 (ES §7 quindecies.11) — le rangement (matériel, écartés) est un critère de `Routines.chercher` : l'app lui passe
   // ses options (`optionsDuCatalogue` : le matériel déclaré, les écartés), elle ne range plus après coup.
   function bacCatalogue(profil) {
-    const ctx = { Profil, profil, faitsDuCatalogue: null, faits: { seancesParExercice: () => ({}), remplacementsDe: () => ({}) }, corpus: () => ({}),
+    const ctx = { Profil, profil, faitsDuCatalogue: null, faits: { seancesParExercice: () => ({}), remplacementsDe: () => ({}) }, corpus: () => ({}), construit: null, brouillon: null, vues: { routine: { hidden: true } },
                   local: { alias: [] } };
     vm.createContext(ctx);
-    vm.runInContext(extraire('optionsDuCatalogue'), ctx);
+    ['ecartesALEcran', 'optionsDuCatalogue'].forEach((n) => vm.runInContext(extraire(n), ctx));
     return ctx;
   }
   const liste = [{ slug: 'a', nom: 'Aaa', equipement: 'machine' }, { slug: 'b', nom: 'Bbb', equipement: 'haltere' },
@@ -347,15 +400,14 @@ describe('les gestes : le catalogue et « Machine prise » rangent les écartés
   });
 
   test('« Machine prise » en séance : l’écarté est le dernier frère, avec sa mention', () => {
-    const vues = [];
     const ctx = {
       faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Generateur, Seance, profil: { materiel: null, exercices_ecartes: ['dc-halteres'] },
       local: { exercices: CATALOGUE },
       seance: { exercices: [{ exercise_slug: 'dc-barre', series: [] }] },
-      faitsDesFreres: () => ({}), poserCran: () => {}, fermerVoile: () => {}, remplacerDansLaSeance: () => {}, demanderRemplacement: () => {}, vues
+      faitsDesFreres: () => ({}), poserCran: () => {}, fermerVoile: () => {}, remplacerDansLaSeance: () => {}, demanderRemplacement: () => {}, construit: null, brouillon: null, vues: { routine: { hidden: true } }
     };
     vm.createContext(ctx);
-    ['horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['ecartesALEcran', 'horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
     ctx.blocs = [{ exercices: [{ slug: 'dc-barre', nom: 'Développé couché (barre)', series: [] }] }];
     const v = vm.runInContext('vueMachinePrise(blocs, 0, 0)', ctx);
     expect(v.freres.map((f) => [f.nom, !!f.ecarte])).toEqual([
@@ -373,7 +425,8 @@ describe('revue adverse — « Je n’en veux pas » : ce que les tests ne tenai
     expect(b.slugs()).toEqual(['dc-barre', 'dc-halteres', 'dc-machine', 'dc-smith']);       // rien n'est remplacé
     expect(b.ctx.__feuille.titre).toBe('Changer d’exercice');
     expect(b.noeud.hidden).toBe(true);
-    expect(b.journal.profil).toEqual([{ exercices_ecartes: ['dc-barre'] }]);                // écarté quand même
+    expect(b.journal.profil).toEqual([]);
+    expect(b.ctx.brouillon.refus).toEqual(['dc-barre']);                // écarté quand même
   });
 
   test('⚠️ DISCRIMINANT — « Je n’en veux pas » n’est dans AUCUN menu de séance (le bloc, le bloc d’un superset, l’exercice d’un superset)', () => {
@@ -420,7 +473,7 @@ describe('revue adverse — le catalogue : la mention, la limite de 30, la remis
   function bacCat(profil) {
     const rendus = [];
     const ctx = {
-      Profil, Routines, Modele, profil, local: { exercices: CAT, alias: [] }, seance: null, vues: { seance: { hidden: true } },
+      Profil, Routines, Modele, profil, local: { exercices: CAT, alias: [] }, seance: null, vues: { seance: { hidden: true }, routine: { hidden: true } },
       brouillon: null, construit: null,
       faits: { seancesParExercice: () => ({ frais: 1 }), remplacementsDe: () => ({}) }, corpus: () => ({}),
       $: () => ({ value: 'curl', focus: () => {} }),
@@ -433,7 +486,7 @@ describe('revue adverse — le catalogue : la mention, la limite de 30, la remis
       indiceOuNul: (v) => (v === undefined || v === null ? null : v)
     };
     vm.createContext(ctx);
-    ['optionsDuCatalogue', 'contexteCatalogue', 'slugsDesLignes', 'mentionsExo', 'rendreCatalogue', 'ouvrirCatalogue']
+    ['ecartesALEcran', 'optionsDuCatalogue', 'contexteCatalogue', 'slugsDesLignes', 'mentionsExo', 'rendreCatalogue', 'ouvrirCatalogue']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     brancherRegroupements(ctx, vm, extraire);
     return ctx;

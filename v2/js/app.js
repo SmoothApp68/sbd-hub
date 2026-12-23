@@ -14248,6 +14248,19 @@
     return function (s) { return Profil.estHorsDeMaSalle(s, index[s], autorises, sansBarre); };
   }
 
+  // « Je n'en veux pas » s'écrit avec ce qui est ENREGISTRÉ (la routine de l'éditeur, le programme de l'aperçu), jamais au geste : abandonner
+  // n'écarte rien. En attendant, l'écran ouvert range déjà ces refus avec les écartés du profil ; aucun autre écran ne les voit.
+  function ecartesALEcran() {
+    var refus = construit ? construit.refus : !vues.routine.hidden && brouillon ? brouillon.refus : null;
+    return refus ? Profil.ecartesValides(Profil.ecartesDe(profil).concat(refus)) : Profil.ecartesDe(profil);
+  }
+  // Ce que l'enregistrement ajoute au profil : les refus qui ne sont plus dans les exercices enregistrés (repris entre-temps : la personne le
+  // garde), à la suite des écartés VIVANTS (un autre appareil a pu en ajouter). `{}` : rien à écrire.
+  function champsDesRefus(refus, gardes) {
+    var neufs = (refus || []).filter(function (s) { return gardes.indexOf(s) < 0; });
+    return neufs.length ? { exercices_ecartes: Profil.ecartesValides(Profil.ecartesDe(profil).concat(neufs)) } : {};
+  }
+
   // 60-4 (ES §7 quindecies.9, MOTEUR §9.19) — LES FRÈRES D'UN EXERCICE, UNE SEULE LISTE : celle de « Machine prise »,
   // de « Remplacer » (l'éditeur et l'aperçu du programme) et de « Je n'en veux pas ». `Seance.freresProposes` pour
   // l'ordre (le déjà fait d'abord, le hors matériel après, ceux déjà là à la fin), PUIS les exercices ÉCARTÉS tout à
@@ -14256,7 +14269,7 @@
   // `postePris` : vrai pour « Machine prise », où le poste de `slug` est occupé (un autre matériel passe devant).
   function freresDe(slug, presents, postePris) {
     var index = Modele.indexerExercices(local.exercices);
-    var ecartes = Profil.ecartesDe(profil);
+    var ecartes = ecartesALEcran();
     var habitudes = faits.remplacementsDe(corpus(), slug);
     return Profil.ecartesALaFin(
       Seance.freresProposes(slug, index, faitsDesFreres(index, slug), presents, horsDuMateriel(index), habitudes, Generateur.rangDuRemplacant(index, slug, profil, postePris)), ecartes)
@@ -14268,7 +14281,7 @@
   // écartés à la fin, puis les `Seance.COUSINS_PROPOSES` premiers. « Plus tard » et « Je n'en veux pas » ne la lisent pas.
   function cousinsDe(slug, presents, postePris) {
     var index = Modele.indexerExercices(local.exercices);
-    var ecartes = Profil.ecartesDe(profil);
+    var ecartes = ecartesALEcran();
     var cousins = Modele.cousinsDe(index, slug);
     if (!cousins.length) return [];
     var habitudes = faits.remplacementsDe(corpus(), slug);
@@ -17544,25 +17557,22 @@
 
   // ES §7 quindecies.9 (60-4) — « JE N'EN VEUX PAS », dans le menu ⋯ d'un exercice de l'éditeur, à côté de « Remplacer ».
   // Le remplaçant est LE PREMIER FRÈRE de la feuille de « Remplacer » (`freresDe` : la même fonction, le même ordre)
-  // qui n'est ni écarté ni déjà dans la routine ; aucun : la feuille de « Remplacer » s'ouvre. L'exercice est écarté
-  // AU GESTE (le profil), même sans remplaçant ; le remplacement, lui, suit les règles de « Remplacer » et ne
-  // s'écrit qu'avec « Enregistrer ». Jamais en séance : là, un refus est souvent passager (« Machine prise »).
+  // qui n'est ni écarté ni déjà dans la routine ; aucun : la feuille de « Remplacer » s'ouvre. Le refus
+  // reste dans le brouillon (`brouillon.refus`) et s'écrit au profil avec « Enregistrer », comme le remplacement (qui
+  // suit les règles de « Remplacer ») ; « Abandonner » les oublie ensemble. Jamais en séance : là, un refus est souvent passager (« Machine prise »).
   function neVeutPasDansLEditeur(i) {
     var e = brouillon && brouillon.exercices[i];
     if (!e) return;
     var slug = e.exercise_slug;
-    var ecartes = Profil.ecartesDe(profil);
-    if (ecartes.indexOf(slug) < 0) {
-      var champs = Profil.preparerChamps(profil, { exercices_ecartes: ecartes.concat([slug]) }, new Date());
-      if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
-    }
+    var garde = brouillon.refus || [];
+    if (garde.indexOf(slug) < 0) brouillon.refus = garde.concat([slug]);
     var presents = brouillon.exercices.map(function (x) { return x.exercise_slug; });
     var premier = freresDe(slug, presents).filter(function (f) { return !f.deja_dans_la_seance && !f.ecarte; })[0];
-    if (!premier) return ouvrirRemplacerDansLEditeur(i);
+    if (!premier) { sauverBrouillon(); return ouvrirRemplacerDansLEditeur(i); }
     var ancien = nomExoBrouillon(i);
     remplacerDansLEditeur(i, premier.slug);
     annoncerDansLEditeur(ancien + ' est remplacé par ' + Modele.nommer(Modele.indexerExercices(local.exercices), premier.slug) +
-      '. Je ne te le proposerai plus.');
+      '. Une fois ta routine enregistrée, je ne te le proposerai plus.');
   }
 
   // La voix du coach sous les exercices de l'éditeur : une phrase, effacée à l'ouverture d'une routine.
@@ -17663,6 +17673,8 @@
         erreur.textContent = Routines.messageErreur(r);
         return;
       }
+      var refus = Profil.preparerChamps(profil, champsDesRefus(b.refus, b.exercices.map(function (e) { return e.exercise_slug; })), new Date());
+      if (Object.keys(refus).length) poserProfil(refus).catch(function () {});
       // ⚠️ LE BROUILLON EST CONSOMMÉ, PAS LAISSÉ DERRIÈRE. Il n'existait que
       // pour protéger du départ accidentel ; la routine est en base, donc il
       // n'a plus rien à protéger — et un bandeau qui proposerait de « reprendre »
@@ -18045,7 +18057,7 @@
     var c = ctx || {};
     return { alias: local.alias, faits: faitsDuCatalogue, equipements: Profil.equipementsDe(profil && profil.materiel),
              sansBarre: Profil.sansBarreDeTraction(profil),
-             ecartes: Profil.ecartesDe(profil), contexte: c.va || {}, exclu: c.type === 'remplacer' ? c.remplace : null };
+             ecartes: ecartesALEcran(), contexte: c.va || {}, exclu: c.type === 'remplacer' ? c.remplace : null };
   }
 
   // 126 — LES MENTIONS d'un résultat : « Pas dans Ma salle » (hors du matériel déclaré, jamais fait — la règle de
@@ -19965,6 +19977,7 @@
     if (etatRoutines.code !== 'ok') await chargerRoutines();
     var deja = bascule ? construit : null;
     var entree = entreeDuProgramme();
+    if (deja) entree.ecartes = ecartesALEcran();   // les refus déjà faits sur cet aperçu restent vrais quand il se reconstruit
     // 195 — la calisthénie a son propre gabarit : l'historique de barre ne l'assemble pas.
     var historique = local.exercices.length && Modele.specialiteDe(entree.objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
     var rts = [], annonceDesEcarts = null, journalDesSupersets = [];
@@ -20038,20 +20051,19 @@
     poserCran(rendreApercuDuProgramme);   // M06 — le retour du téléphone rend l'aperçu, comme « Annuler »
   }
 
-  // « Je n'en veux pas » : SEULE la place touchée change (`Generateur.neVeuxPas`), et l'exercice rejoint
-  // `exercices_ecartes` AU GESTE, par le chemin du profil (local d'abord, envoyé dès que possible).
+  // « Je n'en veux pas » : SEULE la place touchée change (`Generateur.neVeuxPas`). Le refus reste dans l'aperçu (`c.refus`) et rejoint
+  // `exercices_ecartes` quand le programme se crée (`creerLeProgramme`) : quitter l'aperçu n'écarte rien.
+  var PLUS_PROPOSE_APRES_CREATION = 'Une fois ton programme créé, je ne te le proposerai plus.';
   function ecarterDansLeProgramme(i, k) {
     var c = construit, rt = c && c.routines[i], vieux = rt && rt.exercices[k];
     if (!vieux) return;
     var index = catalogueIndexe();
-    // Les écartés VIVANTS du profil d'abord (un autre appareil a pu en ajouter depuis l'ouverture de l'aperçu) :
-    // l'écriture ne les efface jamais, et le remplaçant ne les reprend pas.
+    // Les écartés VIVANTS du profil d'abord (un autre appareil a pu en ajouter depuis l'ouverture de l'aperçu) : le remplaçant ne les reprend pas.
     Profil.ecartesDe(profil).forEach(function (sl) { if (c.entree.ecartes.indexOf(sl) < 0) c.entree.ecartes.push(sl); });
     var res = Generateur.neVeuxPas(index, c.routines, c.entree, i, k);
     var retiree = res.routines[i].exercices.length < rt.exercices.length;
     c.entree.ecartes = res.ecartes;
-    var champs = Profil.preparerChamps(profil, { exercices_ecartes: res.ecartes }, new Date());
-    if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
+    c.refus = (c.refus || []).concat([vieux.exercise_slug]);
     var ancien = Modele.nommer(index, vieux.exercise_slug);
     // Le remplaçant RÉEL, lu avant la fusion des voisins (un remplaçant déjà dans la séance y absorbe ses séries).
     var neuve = !retiree && res.routines[i].exercices[k];
@@ -20080,9 +20092,9 @@
     }
     if (!c.routines.length) { fermerVoile(); return; }
     c.annonce = neuve
-      ? ancien + ' est remplacé par ' + Modele.nommer(index, neuve.exercise_slug) + '. Je ne te le proposerai plus.' +
+      ? ancien + ' est remplacé par ' + Modele.nommer(index, neuve.exercise_slug) + '. ' + PLUS_PROPOSE_APRES_CREATION +
         (res.paireDefaite && !c.historique ? ' ' + Modele.nommer(index, res.paireDefaite) + ' ne s\u2019enchaîne plus avec un autre exercice.' : '')
-      : ancien + ' sort de ton programme. Je ne te le proposerai plus.';
+      : ancien + ' sort de ton programme. ' + PLUS_PROPOSE_APRES_CREATION;
     c.erreur = '';
     rendreApercuDuProgramme();
   }
@@ -20181,8 +20193,9 @@
         c.faites[i] = true;
         if (c.profilEcrit) return;
         c.profilEcrit = true;
-        var champs = Profil.preparerChamps(profil, { programme_construit_dossier: c.dossier, programme_construit_le: new Date() },
-          new Date());
+        var gardes = [].concat.apply([], c.routines.map(function (r) { return r.exercices.map(function (l) { return l.exercise_slug; }); }));
+        var champs = Profil.preparerChamps(profil, Object.assign({ programme_construit_dossier: c.dossier, programme_construit_le: new Date() },
+          champsDesRefus(c.refus, gardes)), new Date());
         if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
       } }));
     });

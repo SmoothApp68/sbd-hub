@@ -427,9 +427,9 @@
   }
 
   // 16/12/2026 — L'ÉCHELLE DU DÉBUTANT (machines, puis haltères, puis barre) : UN rang par matériel, lu par `choisir`. Les machines et les poulies d'abord, le poids du
-  // corps et les haltères ensuite, le Smith, puis la barre. Un exercice hors échelle (aucun matériel connu) vaut les haltères.
+  // corps, les haltères et le disque ensuite, la Smith, puis la barre. Les clés sont celles de la base (`Profil.EQUIPEMENTS`, toutes : `v2-materiel-connu`).
   var ECHELLE_BARRE = 3;
-  var ECHELLE_DU_MATERIEL = { machine: 0, poulie: 0, poids_du_corps: 1, elastique: 1, haltere: 1, kettlebell: 1, smith: 2, barre: ECHELLE_BARRE };
+  var ECHELLE_DU_MATERIEL = { machine: 0, poulie: 0, aucun: 1, elastique: 1, haltere: 1, kettlebell: 1, disque: 1, machine_smith: 2, barre: ECHELLE_BARRE };
   function rangDeLEchelle(equipement) { return possede(ECHELLE_DU_MATERIEL, equipement) ? ECHELLE_DU_MATERIEL[equipement] : 1; }
   // UNE lecture de l'échelle (le gabarit ET la construction par cibles) : null hors débutant, hors Muscle/Forme/sans objectif.
   function echelleDuDebutant(catalogue, p) {
@@ -2122,11 +2122,13 @@
   // une poussée sur le pectoral aux haltères (les installer seul, couché, est le risque ; la machine protégeait l'échec).
   // Une marche de plus : le matériel d'un cran au-dessus, OU la première marche d'une échelle de figures quand l'exercice n'en est pas
   // une (le tirage à la poulie → la traction assistée, machine ou élastique : même geste, le poids du corps en plus, une aide qui se règle).
+  // La carte mène de la machine à la charge libre (décision du 17/12/2026) et s'arrête là : ni la Smith après les haltères, ni la barre.
+  var MARCHE_LA_PLUS_HAUTE = ECHELLE_DU_MATERIEL.haltere;
   function marcheDePlus(f, g, frere) {
     var Modele = racine.THModele;
     var premiereMarche = frere === true && Modele.rangDeLEchelle(f) === null && Modele.rangDeLEchelle(g) === 1;
     if (Modele.rangDeLEchelle(g) !== null && !premiereMarche) return false;   // une marche plus haute d'une échelle de figures n'est jamais « le matériel d'un cran au-dessus »
-    if (!premiereMarche && rangDeLEchelle(g.equipement) !== rangDeLEchelle(f.equipement) + 1) return false;
+    if (!premiereMarche && (rangDeLEchelle(g.equipement) !== rangDeLEchelle(f.equipement) + 1 || rangDeLEchelle(g.equipement) > MARCHE_LA_PLUS_HAUTE)) return false;
     return !(g.equipement === 'haltere' && contient(liste(g.muscles_primaires), 'pectoraux'));
   }
 

@@ -8,6 +8,7 @@ const Modele = require('../../v2/js/modele.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/semaine.js');
 require('../../v2/js/seance.js');
+require('../../v2/js/poids.js');
 require('../../v2/js/rendu.js');
 const Profil = require('../../v2/js/profil.js');
 const M = require('../../v2/js/moteur.js');

@@ -1,22 +1,13 @@
 // v2/js/routines.js — la bibliothèque de routines, côté PUR.
 //
-// Tout ce qui décide vit ici : normaliser un nom, valider des bornes, et
-// surtout produire le PLAN D'ÉCRITURES d'une routine modifiée. Aucun DOM,
-// aucun réseau — c'est testable sans navigateur, et c'est là que sont les
-// règles.
+// Tout ce qui décide vit ici : normaliser un nom, valider des bornes, fondre deux versions d'une même routine (`fusionner`) et l'écrire
+// (`ecrire`). Aucun DOM, aucun réseau (l'écrivain est injecté) : c'est testable sans navigateur, et c'est là que sont les règles.
 //
-// ══ LA CONTRAINTE QUI COMMANDE TOUT CE FICHIER ═════════════════════════════
+// ══ UNE ROUTINE S'ÉCRIT EN UNE FOIS (23/12/2026, v2_182) ═══════════════════
 //
-//   CREATE UNIQUE INDEX routine_exos_rang_uniq ON routine_exercises (routine_id, rang)
-//
-// Relevé EN BASE, et **non différable**. Conséquence : on ne peut pas écrire
-// les nouveaux rangs dans n'importe quel ordre. Échanger deux voisins en
-// écrivant « A prend le rang de B » puis « B prend celui de A » échoue à la
-// première écriture — B occupe encore le rang visé. Une permutation se réalise
-// en place, dans un ordre calculé, avec un rang TAMPON pour casser les cycles.
-//
-// C'est exactement ce que fait `planEcritures`, et c'est la seule raison d'être
-// de ce module.
+// La base écrit la routine entière dans une transaction (`routine_enregistrer`), et refuse si elle a bougé depuis qu'on l'a lue. Les rangs, qu'un
+// index unique non différable empêchait d'écrire dans n'importe quel ordre (`routine_exos_rang_uniq`), sont posés par elle : la POSITION
+// d'un exercice dans la liste est son rang.
 //
 // ══ CE QUE LA ROUTINE NE PORTE JAMAIS ══════════════════════════════════════
 //
@@ -58,10 +49,9 @@
   // bord. Relevé sur le CHECK de la base, pas supposé.
   var DOSSIER_MAX = 40;
 
-  // ⚠️ LISTE BLANCHE DE `routines` (chantier 52). Une création ou une mise à
-  // jour n'envoie que ces colonnes : le dossier y est entré avec v2_057, au
-  // même endroit que le nom et le rang — pas par un second chemin.
-  var CHAMPS_ROUTINE = ['user_id', 'nom', 'rang', 'dossier', 'jours'];
+  // ⚠️ LISTE BLANCHE DE `routines` (chantier 52). Une création ou une mise à jour n'envoie que ces colonnes. Le propriétaire et le rang
+  // d'une routine neuve, c'est la base qui les pose (`routine_enregistrer`, v2_182).
+  var CHAMPS_ROUTINE = ['nom', 'dossier', 'jours'];
   var REPS_MIN = 1, REPS_MAX = 100;
 
   // ⚠️ LISTE BLANCHE. Ce qui n'y figure pas ne part pas en base. Elle ne
@@ -169,7 +159,7 @@
     var bs = (blocs || []).filter(function (b) { return b && dossierPropre(b.dossier) === a; });
     return {
       ok: true, raison: null, message: '', ancien: a, nouveau: n,
-      routines: rs.map(function (r) { return { id: r.id, champs: { dossier: n } }; }),
+      routines: rs.map(function (r) { return r.id; }),
       actives: rs.filter(function (r) { return !r.archivee_a; }).length,
       blocs: bs.map(function (b) { return Object.assign({}, b, { dossier: n, modifie_a: quand }); }),
       enCours: bs.some(function (b) { return b.statut === 'en_cours'; })
@@ -446,7 +436,7 @@
     var soucis = [];
     if (!nomValide(b.nom)) {
       soucis.push({ champ: 'nom', raison: nomPropre(b.nom) ? 'trop-long' : 'vide' });
-    } else if (nomEnConflit(b.nom, routines, b.id)) {
+    } else if (nomEnConflit(b.nom, routines, b.id || b.idNeuf)) {
       soucis.push({ champ: 'nom', raison: 'doublon' });
     }
     if (!dossierValide(b.dossier)) soucis.push({ champ: 'dossier', raison: 'trop-long' });
@@ -476,169 +466,166 @@
     return { valide: soucis.length === 0, soucis: soucis };
   }
 
-  // ── Le plan d'écritures ─────────────────────────────────────────────────
+  // ── Deux versions d'une même routine (23/12/2026, GEN-2) ────────────────
   //
-  // `existantes` : ce qu'il y a en base, avec leurs `id` et leurs `rang`.
-  // `voulues`    : l'ordre voulu. La POSITION dans le tableau est le rang cible.
-  //                Une entrée sans `id` est une ligne à créer.
-  //
-  // Rend { suppressions, majs, insertions } où **`majs` est ordonnée** : la
-  // suivre dans l'ordre ne heurte jamais l'index unique.
-  //
-  // L'ordre d'exécution est imposé : suppressions, puis majs, puis insertions.
-  // Les suppressions libèrent des rangs dont les majs ont besoin ; les majs
-  // libèrent ceux que les insertions occupent.
-  // ⚠️ LE PLAN PORTE AUSSI LES SÉRIES PROGRAMMÉES, ET ELLES NE DANSENT PAS.
-  //
-  // `routine_exos_rang_uniq` est NON différable : c'est toute la raison d'être
-  // d'`ordonnerDeplacements` ci-dessous. `routine_sets_rang_unique` est
-  // DIFFÉRABLE, et rien ne référence l'identifiant d'une série programmée — une
-  // séance en copie la structure, jamais les identifiants. On remplace donc les
-  // lignes d'un exercice en bloc, ce qui est exact et idempotent, plutôt que
-  // d'écrire une seconde permutation pour une contrainte qui n'en demande pas.
-  //
-  // ⚠️ ET L'EXERCICE PORTE SON IDENTIFIANT AVANT L'ÉCRITURE. `routine_exercises.id`
-  // a `gen_random_uuid()` en défaut : l'app peut donc fabriquer le sien, ce que
-  // le report de fin de séance fait déjà. Sans ça, les séries d'un exercice
-  // NEUF n'auraient pas de parent à viser tant que l'insertion n'a pas répondu.
-  function planEcritures(existantes, voulues, routineId, userId) {
-    var avant = existantes || [];
-    var apres = voulues || [];
+  // Une routine se change à plusieurs endroits : deux appareils, la file d'un téléphone resté hors ligne, l'éditeur ouvert depuis une heure.
+  // Écrire la liste voulue telle quelle effaçait ce que l'autre avait ajouté. On compare donc TROIS états :
+  //   `depart` : la routine telle que la personne l'avait sous les yeux avant son geste ;
+  //   `base`   : ce que la base porte maintenant ;
+  //   `voulu`  : ce que le geste a laissé.
+  // Ce que le geste a changé l'emporte ; ce qu'il n'a pas touché vient de la base. Exercice par exercice (`id`), champ par champ.
+  // `depart` absent (une intention posée par une version d'avant) : on ne sait pas ce que le geste a changé, `voulu` l'emporte en entier.
+  // Rien n'est modifié en place. La POSITION dans la liste rendue est le rang.
+  var CHAMPS_FUSIONNES = ['exercise_slug', 'repos_cible_s', 'note', 'zone', 'chauffes_du_coach'];
 
-    var parId = {};
-    avant.forEach(function (l) { if (l && l.id) parId[l.id] = l; });
-
-    var gardes = {};
-    apres.forEach(function (v) { if (v && v.id) gardes[v.id] = true; });
-
-    var suppressions = avant
-      .filter(function (l) { return l && l.id && !gardes[l.id]; })
-      .map(function (l) { return l.id; });
-
-    var insertions = [];
-    var majsChamps = [];     // changements hors rang — aucun ordre imposé
-    var aDeplacer = [];      // { id, cible }
-    var occupe = {};         // rang -> id, pour les lignes CONSERVÉES seulement
-    var maxRang = -1;
-
-    avant.forEach(function (l) {
-      if (!l || !l.id || !gardes[l.id]) return;      // les supprimées libèrent leur rang
-      occupe[l.rang] = l.id;
-      if (l.rang > maxRang) maxRang = l.rang;
+  // La valeur d'un champ telle qu'elle s'écrirait ; `undefined` : cette liste ne porte pas le champ, elle n'en dit rien.
+  function valeurDuChamp(e, champ) {
+    if (!e || e[champ] === undefined) return undefined;
+    return normaliserExercice(e, null, 0)[champ];
+  }
+  function empreinteDesSeries(e) {
+    var l = seriesEcrites(e, null, null);
+    return l === null ? undefined : JSON.stringify(l);
+  }
+  function parIdentifiant(liste) {
+    var o = {};
+    (liste || []).forEach(function (e, i) { if (e && e.id) o[e.id] = { e: e, i: i }; });
+    return o;
+  }
+  // Un exercice que les deux portent : le champ que le geste n'a pas changé reprend celui de la base.
+  function exerciceFusionne(d, b, v) {
+    var sortie = Object.assign({}, b, v);
+    CHAMPS_FUSIONNES.forEach(function (c) {
+      var vv = valeurDuChamp(v, c), dd = d ? valeurDuChamp(d, c) : undefined;
+      if (vv === undefined || (d && (dd === undefined ? null : dd) === vv)) sortie[c] = b[c];
     });
-
-    apres.forEach(function (v, cible) {
-      if (cible > maxRang) maxRang = cible;
-      if (!v) return;
-      var champs = normaliserExercice(v, routineId, cible);
-      if (!v.id || !parId[v.id]) { insertions.push(champs); return; }
-
-      var vieux = parId[v.id];
-      // CONTRA-725 D5 — « le moteur propose, l'utilisateur décide » : quand la personne fixe elle-même le nombre de chauffes d'un exercice
-      // dont le coach les choisissait (des lignes d'échauffement ajoutées ou retirées, dans l'éditeur ou par le report de fin de séance),
-      // la marque s'efface : ses lignes sont les siennes (nombre fixé), et le coach ne les repose plus d'office.
-      if (vieux.chauffes_du_coach === true && champs.chauffes_du_coach !== false) {
-        var nA = nombreDeChauffes(vieux), nV = nombreDeChauffes(v);
-        if (nA !== null && nV !== null && nA !== nV) champs.chauffes_du_coach = false;
-      }
-      var change = {};
-      ['repos_cible_s', 'exercise_slug',
-       'groupe_superset', 'note', 'zone', 'chauffes_du_coach'].forEach(function (c) {
-        if ((c === 'zone' || c === 'chauffes_du_coach') && champs[c] === undefined) return;
-        // `vieux` vient de la base, où une colonne vide vaut NULL ; `champs` est
-        // normalisé pareil. On compare donc deux formes identiques, et non
-        // `undefined` contre `null` — qui différeraient à chaque tour.
-        var avant = vieux[c] === undefined ? null : vieux[c];
-        if (champs[c] !== avant) change[c] = champs[c];
-      });
-      if (Object.keys(change).length) majsChamps.push({ id: v.id, champs: change });
-      if (vieux.rang !== cible) aDeplacer.push({ id: v.id, cible: cible });
-    });
-
-    // Les séries de CHAQUE exercice conservé ou créé, dans l'ordre de la liste.
-    // Celles d'un exercice supprimé partent par la cascade de sa clé étrangère.
-    // ⚠️ ON N'ÉCRIT QUE CE QUI CHANGE, ICI AUSSI.
-    //
-    // `majsChamps` ne porte déjà que les colonnes modifiées : un exercice
-    // intact ne produit aucune écriture. Les séries doivent suivre la même
-    // règle, sinon le report de fin de séance REMPLACE les lignes de TOUS les
-    // exercices à chaque fois — six suppressions et six insertions pour n'avoir
-    // rien changé, et « Reporter écrit les écarts, et RIEN d'autre » cesse
-    // d'être vrai. Défaut vu au banc de séance, pas en test.
-    //
-    // La comparaison porte sur la forme NORMALISÉE des deux côtés : même
-    // fonction, même ordre de clés, donc `JSON.stringify` suffit et ne peut pas
-    // se tromper sur un `undefined` contre un `null`. Faute d'existantes
-    // lisibles (`series` absente de la ligne d'avant), on réécrit — c'est le
-    // choix sûr, jamais le silencieux.
-    var series = apres.filter(Boolean).map(function (v) {
-      var id = v.id || null;
-      var lignes = seriesEcrites(v, id, userId);
-      if (!id || lignes === null) return null;
-      var avant = seriesEcrites(parId[v.id], id, userId);
-      if (avant !== null && JSON.stringify(avant) === JSON.stringify(lignes)) return null;
-      return { id: id, lignes: lignes };
-    }).filter(Boolean);
-
-    return {
-      suppressions: suppressions,
-      majs: majsChamps.concat(ordonnerDeplacements(aDeplacer, occupe, maxRang)),
-      insertions: insertions,
-      series: series
-    };
+    var sv = empreinteDesSeries(v);
+    if (sv === undefined || (d && empreinteDesSeries(d) === sv)) sortie.series = b.series;
+    return sortie;
+  }
+  function modifie(d, v) {
+    return empreinteDesSeries(d) !== empreinteDesSeries(v) ||
+      CHAMPS_FUSIONNES.some(function (c) { var x = valeurDuChamp(v, c); return x !== undefined && x !== valeurDuChamp(d, c); });
+  }
+  // Deux exercices sont-ils du même superset dans cette liste ? `null` : elle ne porte pas les deux.
+  function enSuperset(liste, index, a, b) {
+    var x = index[a], y = index[b];
+    if (!x || !y) return null;
+    var bloc = blocDe(liste, x.i);
+    return y.i >= bloc.debut && y.i <= bloc.fin;
   }
 
-  // Réalise la permutation EN PLACE, sans jamais viser un rang encore occupé.
-  //
-  // À chaque tour : on place une ligne dont le rang cible est libre. S'il n'y en
-  // a aucune, c'est qu'il ne reste que des cycles — on en casse un en envoyant
-  // une ligne sur un rang TAMPON (au-dessus de tout ce qui existe, donc libre),
-  // ce qui libère son ancien rang et débloque le tour suivant.
-  //
-  // Terminaison : chaque tour place définitivement une ligne ou casse un cycle,
-  // et un cycle cassé place une ligne au tour suivant. Deux fois le nombre de
-  // lignes majore le nombre de tours ; la borne ci-dessous est un filet, pas
-  // une limite attendue.
-  function ordonnerDeplacements(aDeplacer, occupe, maxRang) {
-    var reste = (aDeplacer || []).slice();
-    var places = Object.assign({}, occupe || {});
-    var ou = {};   // id -> rang actuel, mis à jour au fur et à mesure
-    Object.keys(places).forEach(function (r) { ou[places[r]] = Number(r); });
-
-    var tampon = (typeof maxRang === 'number' ? maxRang : -1) + 1;
-    var ecritures = [];
-    var filet = reste.length * 2 + 2;
-
-    while (reste.length && filet-- > 0) {
-      var i = trouverLibre(reste, places);
-      if (i < 0) {
-        // Que des cycles : on en sort une par le tampon. Sa cible reste à faire,
-        // elle repassera par la boucle une fois son ancien rang libéré.
-        var bloquee = reste[0];
-        deplacer(bloquee.id, tampon);
-        tampon++;
-        continue;
-      }
-      var choisie = reste.splice(i, 1)[0];
-      deplacer(choisie.id, choisie.cible);
+  function fusionner(depart, base, voulu) {
+    var B = base || [], V = voulu || [], D = depart || null;
+    var iB = parIdentifiant(B), iV = parIdentifiant(V), iD = parIdentifiant(D);
+    var garde = {};
+    B.forEach(function (b) {
+      if (iV[b.id]) garde[b.id] = exerciceFusionne(iD[b.id] && iD[b.id].e, b, iV[b.id].e);
+      else if (D && !iD[b.id]) garde[b.id] = b;                       // ajouté ailleurs depuis
+    });
+    V.forEach(function (v) {
+      if (!v || !v.id || iB[v.id]) return;
+      // Retiré ailleurs : il ne revient que si ce geste-ci l'a changé (un travail ne s'efface pas en silence).
+      if (!iD[v.id] || modifie(iD[v.id].e, v)) garde[v.id] = v;
+    });
+    var ids = function (liste, dans) { return (liste || []).filter(function (e) { return e && e.id && dans[e.id]; }).map(function (e) { return e.id; }); };
+    // L'ordre : celui du geste s'il a déplacé quelque chose, sinon celui de la base ; ce que l'autre liste a en plus se range après son
+    // voisin de devant.
+    var deplace = !D || ids(D, iV).join() !== ids(V, iD).join();
+    var ordre = ids(deplace ? V : B, garde), autre = ids(deplace ? B : V, garde);
+    autre.forEach(function (id, k) {
+      if (ordre.indexOf(id) >= 0) return;
+      var j = k - 1;
+      while (j >= 0 && ordre.indexOf(autre[j]) < 0) j--;
+      ordre.splice(j < 0 ? 0 : ordre.indexOf(autre[j]) + 1, 0, id);
+    });
+    var l = [];
+    for (var n = 0; n + 1 < ordre.length; n++) {
+      var v = enSuperset(V, iV, ordre[n], ordre[n + 1]), b = enSuperset(B, iB, ordre[n], ordre[n + 1]);
+      var d = D ? enSuperset(D, iD, ordre[n], ordre[n + 1]) : null;
+      l.push((v === null || (b !== null && v === d) ? b : v) === true);
     }
-
-    function deplacer(id, rang) {
-      var actuel = ou[id];
-      if (actuel !== undefined) delete places[actuel];
-      places[rang] = id;
-      ou[id] = rang;
-      ecritures.push({ id: id, champs: { rang: rang } });
-    }
-
-    return ecritures;
+    return appliquerLiens(ordre.map(function (id) { return garde[id]; }), l);
   }
 
-  function trouverLibre(reste, places) {
-    for (var i = 0; i < reste.length; i++) {
-      if (places[reste[i].cible] === undefined) return i;
+  // Ce qui s'écrirait : deux listes de même empreinte sont la même routine.
+  function empreinteDesExercices(liste) {
+    return JSON.stringify(appliquerLiens(liste || [], liens(liste)).map(function (e) { return ligneDExercice(e); }));
+  }
+
+  // LES GESTES QUI SE SUIVENT. `etapes` : le départ, puis ce que chaque geste d'avant avait laissé et dont on ne sait pas s'il est arrivé
+  // (envoyé, la réponse perdue). Le départ à comparer est la dernière étape que la base porte déjà : sans ça, « Annuler » un geste déjà
+  // arrivé passait pour « rien de changé » et le geste restait.
+  function fusionnerDepuis(etapes, base, voulu) {
+    var depart = (etapes && etapes[0]) || null;
+    var ici = empreinteDesExercices(base);
+    if (depart) etapes.slice(1).forEach(function (e) {
+      if (empreinteDesExercices(fusionner(depart, base, e)) === ici) depart = e;
+    });
+    return fusionner(depart, base, voulu);
+  }
+
+  // Un exercice prêt pour `routine_enregistrer` : la liste blanche, et ses séries dans l'ordre. `series` absente (une forme ancienne qu'on ne
+  // sait pas lire) : la base garde les siennes.
+  function ligneDExercice(e, enBase) {
+    var l = normaliserExercice(e, null, 0), series = seriesEcrites(e, null, null);
+    delete l.rang;
+    // CONTRA-725 D5 — « le moteur propose, l'utilisateur décide » : quand la personne fixe elle-même le nombre de chauffes d'un exercice
+    // dont le coach les choisissait (des lignes d'échauffement ajoutées ou retirées, dans l'éditeur ou par le report de fin de séance),
+    // la marque s'efface : ses lignes sont les siennes (nombre fixé), et le coach ne les repose plus d'office.
+    if (enBase && enBase.chauffes_du_coach === true) {
+      var nA = nombreDeChauffes(enBase), nV = nombreDeChauffes(e);
+      if (nA !== null && nV !== null && nA !== nV) l.chauffes_du_coach = false;
     }
-    return -1;
+    if (series !== null) l.series = series.map(function (s) {
+      var x = Object.assign({}, s);
+      delete x.routine_exercise_id; delete x.user_id; delete x.rang;
+      return x;
+    });
+    return l;
+  }
+
+  // ── L'écriture d'une routine, la seule ──────────────────────────────────
+  //
+  // Une transaction en base (`routine_enregistrer`, v2_182) : la routine entière, ou rien. Lire l'état, fusionner, écrire en disant quelle
+  // version on a lue ; la base a bougé entre les deux, on refait la fusion sur le nouvel état. L'éditeur, la file et les créations passent
+  // tous ici.
+  //   `d` : { id, champs, etapes, voulues, creer }. `voulues` absente : les exercices ne changent pas.
+  // Rend `{ routine }` (telle que la base la porte, brute) ou `{ absente: true }`. Une erreur remonte telle quelle.
+  var ESSAIS_MAX = 3;
+  async function ecrire(d, ecrivain) {
+    var champs = ligneRoutine(d.champs || {});
+    var etat = d.creer ? null : await ecrivain.etatDeRoutine(d.id);
+    if (!etat && !d.creer) return { absente: true };
+    for (var essai = 0; essai < ESSAIS_MAX; essai++) {
+      var lignes = null;
+      if (d.voulues) {
+        var base = etat ? exercicesDeLaBase(etat.routine) : [], enBase = parIdentifiant(base);
+        lignes = (etat ? fusionnerDepuis(d.etapes, base, d.voulues) : d.voulues).map(function (e) {
+          return ligneDExercice(e, enBase[e.id] && enBase[e.id].e);
+        });
+        // Déjà dans l'état voulu (une vidange rejouée) : rien à écrire. Comparé à la base TELLE QU'ELLE EST, jamais à sa version remise
+        // d'aplomb : un superset resté à un seul exercice est un écart, l'écriture le dissout.
+        var enPlace = JSON.stringify(base.map(function (e) { return ligneDExercice(e); }));
+        if (etat && !Object.keys(champs).length && JSON.stringify(lignes) === enPlace) return { routine: etat.routine };
+      }
+      var r = await ecrivain.enregistrerRoutine(d.id, champs, lignes, etat ? etat.version : null, !!d.creer);
+      if (!r || r.absente) return { absente: true };
+      if (!r.conflit) return { routine: r.etat.routine };
+      etat = r.etat;
+    }
+    // Une écriture ailleurs à chaque essai : on repassera (40001, que la file retente).
+    var e = new Error('la routine change en même temps ailleurs');
+    e.code = '40001';
+    throw e;
+  }
+
+  // Les exercices d'une routine lue, dans l'ordre, au vocabulaire de la SAISIE. PostgREST ne garantit aucun ordre dans une ressource imbriquée.
+  function exercicesDeLaBase(brute) {
+    var parRang = function (a, b) { return (a.rang || 0) - (b.rang || 0); };
+    return ((brute && brute.routine_exercises) || []).slice().sort(parRang).map(function (e) {
+      return Object.assign({}, e, { series: (e.routine_sets || []).slice().sort(parRang).map(enSaisie) });
+    });
   }
 
   // Une ligne prête pour la base : rien d'autre que la liste blanche, et les
@@ -885,15 +872,17 @@
     return 'travail';
   }
 
-  // 16/11/2026 (I219) — LA SIGNATURE des exercices qu'un geste a écrits : l'ordre, le slug, le groupe de superset, et pour chaque
-  // série son type, ses reps visées et sa charge. « Annuler » ne rend une routine que si ses exercices portent ENCORE cette
-  // signature (sinon elle a changé depuis : on n'y touche pas). Les identifiants (posés par la file) n'y entrent pas.
+  // 16/11/2026 (I219) — LA SIGNATURE des exercices qu'un geste a écrits : tout ce qui s'écrirait (`ligneDExercice`), dans l'ordre. « Annuler »
+  // ne rend une routine que si ses exercices portent ENCORE cette signature (sinon elle a changé depuis : on n'y touche pas). N'y entrent
+  // pas les identifiants (posés par la file) ni la marque des chauffes du coach, que l'écriture peut effacer elle-même (D5).
   function signatureDesExercices(exercices) {
-    return JSON.stringify((exercices || []).map(function (e) {
-      return [e && e.exercise_slug, e && e.groupe_superset !== undefined ? e.groupe_superset : null,
-        ((e && e.series) || []).map(function (x) {
-          return [x && x.type_serie || null, x && x.reps_visees !== undefined ? x.reps_visees : null, x && x.charge_kg !== undefined ? x.charge_kg : null];
-        })];
+    return JSON.stringify(renumeroter(exercices).map(function (e) {
+      var l = ligneDExercice(e);
+      // La zone toujours en dernier : absente, elle s'écrit NULL, et la place d'une clé ne fait pas deux routines différentes.
+      var zone = l.zone || null;
+      delete l.id; delete l.chauffes_du_coach; delete l.zone;
+      l.zone = zone;
+      return l;
     }));
   }
 
@@ -994,40 +983,6 @@
     return renumeroter(base.exercices.filter(function (x) { return !x || x.exercise_slug !== slug; }));
   }
 
-  // ── Appliquer un plan d'écritures ───────────────────────────────────────
-  //
-  // ⚠️ L'ORDRE EST IMPOSÉ : suppressions, puis majs, puis insertions. Les
-  // suppressions libèrent des rangs dont les majs ont besoin ; les majs libèrent
-  // ceux que les insertions occupent. Extrait d'`enregistrer` au chantier 28
-  // pour que le report de fin de séance passe par le MÊME chemin — deux façons
-  // d'écrire une routine, c'était deux façons de se tromper.
-  // ⚠️ `onEcrit` est signalé APRÈS CHAQUE ÉTAPE RÉUSSIE, et pas au retour. Une
-  // écriture qui casse au milieu a quand même touché la base : l'appelant doit
-  // pouvoir le dire (« enregistrement incomplet ») plutôt que laisser croire
-  // que rien n'est parti. C'est ce que le retour seul perdait.
-  async function appliquerPlan(plan, ecrivain, onEcrit) {
-    var dit = onEcrit || function () {};
-    var ecrit = false;
-    var marquer = function () { ecrit = true; dit(); };
-    if (plan.suppressions.length) { await ecrivain.supprimerExercices(plan.suppressions); marquer(); }
-    for (var i = 0; i < plan.majs.length; i++) {
-      await ecrivain.majExercice(plan.majs[i].id, plan.majs[i].champs);
-      marquer();
-    }
-    if (plan.insertions.length) { await ecrivain.insererExercices(plan.insertions); marquer(); }
-    // ⚠️ LES SÉRIES EN DERNIER, et pas par goût de l'ordre : leur clé étrangère
-    // vise `routine_exercises`, qui doit donc exister. Un plan ancien n'en porte
-    // pas — une entrée de file posée avant le chantier 43 se rejoue alors sans
-    // rien casser, ce qui est exactement ce qu'on veut d'une file qui survit à
-    // une mise à jour de l'app.
-    var series = plan.series || [];
-    for (var k = 0; k < series.length; k++) {
-      await ecrivain.remplacerSeriesRoutine(series[k].id, series[k].lignes);
-      marquer();
-    }
-    return ecrit;
-  }
-
   // ── L'aperçu de la liste ────────────────────────────────────────────────
   //
   // « 6 exercices · 21 séries ».
@@ -1069,8 +1024,7 @@
   //
   // UNE COPIE COMPLÈTE, PAR LE CHEMIN DE CRÉATION. Le brouillon rendu est celui
   // d'une routine NEUVE (`id: null`, aucune ligne existante) : `enregistrer` la
-  // crée comme n'importe quelle routine — le rang suivant, et l'annulation si
-  // l'écriture échoue en route. Rien n'est partagé avec l'originale : chaque
+  // crée comme n'importe quelle routine, entière ou pas du tout. Rien n'est partagé avec l'originale : chaque
   // exercice et chaque série est recopié, SANS son identifiant (la copie a les
   // siens, fabriqués à l'écriture), et l'originale n'est jamais touchée.
   // Tout passe : exercices, séries, repos, notes, charges de départ, dossier.
@@ -1785,66 +1739,6 @@
     return isFinite(n) ? n : null;
   }
 
-  // ══ RÉORDONNER LA BIBLIOTHÈQUE (§7 vicies, chantier 46) ══════════════════
-  //
-  // ⚠️ MÊME PIÈGE QUE `routine_exos_rang_uniq`, MÊME REMÈDE.
-  //
-  //   CREATE UNIQUE INDEX routines_user_rang_uniq
-  //     ON routines (user_id, rang) WHERE archivee_a IS NULL
-  //
-  // Relevé EN BASE le 18/09, et **non différable** lui non plus. Échanger deux
-  // routines voisines en écrivant « A prend le rang de B » puis l'inverse échoue
-  // à la première écriture. On réutilise donc `ordonnerDeplacements` — la
-  // permutation en place avec rang TAMPON du chantier 28 — plutôt que d'en
-  // écrire une seconde (§2 undecies).
-  //
-  // ⚠️ MAIS L'ESPACE DE NOMS N'EST PAS LE MÊME, et c'est la seule chose qui
-  // demande de l'attention. `routine_exos_rang_uniq` porte sur `(routine_id,
-  // rang)` : le tampon n'a besoin d'être libre que dans UNE routine. Ici l'index
-  // porte sur `(user_id, rang)` : le tampon doit être libre dans TOUTES les
-  // routines de l'utilisateur. C'est vrai ici, et seulement parce que la
-  // bibliothèque montre l'ensemble complet — `maxRang` est donc calculé sur
-  // TOUTES les routines reçues, archivées comprises, jamais sur une sous-liste.
-  // Réordonner une page d'une liste paginée casserait cette garantie.
-  //
-  // ⚠️ LES ARCHIVÉES NE BOUGENT PAS. Elles sont hors de l'index partiel : leur
-  // écrire un rang ne servirait à rien et pourrait heurter une active. Elles
-  // gardent le leur, et le tri les range derrière par le nom.
-  function planRangs(routines, idsVoulus) {
-    var liste = (routines || []).filter(function (r) { return !!r && r.id; });
-    var parId = {};
-    liste.forEach(function (r) { parId[r.id] = r; });
-
-    var voulus = (idsVoulus || []).filter(function (id) { return !!parId[id]; });
-    var vues = {};
-    voulus = voulus.filter(function (id) {
-      if (vues[id]) return false;
-      vues[id] = true;
-      return true;
-    });
-
-    // `occupe` : rang -> id, pour tout ce qui porte un rang aujourd'hui. Une
-    // ligne sans rang n'occupe rien (NULL ne heurte personne dans un index
-    // unique), mais elle a bien une cible à recevoir.
-    var occupe = {};
-    var maxRang = -1;
-    liste.forEach(function (r) {
-      var rg = rangOuNul(r.rang);
-      if (rg === null) return;
-      occupe[rg] = r.id;
-      if (rg > maxRang) maxRang = rg;
-    });
-
-    var aDeplacer = [];
-    voulus.forEach(function (id, cible) {
-      if (cible > maxRang) maxRang = cible;
-      var actuel = rangOuNul(parId[id].rang);
-      if (actuel !== cible) aDeplacer.push({ id: id, cible: cible });
-    });
-
-    return ordonnerDeplacements(aDeplacer, occupe, maxRang);
-  }
-
   // Ce que la bibliothèque propose au réordonnancement : les non archivées,
   // dans l'ordre affiché. Une archivée reste à sa place et ne prend pas de rang.
   function reordonnables(routines) {
@@ -2253,100 +2147,37 @@
     return { equipements: ordonner(eq, Profil.EQUIPEMENTS), muscles: ordonner(mu, radar) };
   }
 
-  // ── L'enregistrement, séquencé ──────────────────────────────────────────
+  // ── Enregistrer un brouillon (l'éditeur, une copie, « En faire une routine », un programme) ──
   //
-  // `ecrivain` est injecté : en production c'est `THDonnees`, au banc c'est un
-  // écrivain de papier. Toute la séquence se teste donc sans réseau, y compris
-  // le cas qui compte le plus — celui où une écriture échoue au milieu.
+  // `ecrivain` est injecté : en production c'est `THDonnees`, au banc c'est une base de papier.
   //
-  // L'ORDRE N'EST PAS NÉGOCIABLE : suppressions, puis mises à jour, puis
-  // insertions. Les suppressions libèrent des rangs dont les mises à jour ont
-  // besoin ; les mises à jour libèrent ceux que les insertions vont occuper.
-  // Inverser, c'est heurter `routine_exos_rang_uniq`.
-  async function enregistrer(brouillon, ecrivain, contexte) {
+  // LES IDENTIFIANTS SONT DANS LE BROUILLON AVANT L'ENVOI (`identifier`) : la réponse perdue, le même brouillon renvoyé retrouve la même
+  // routine et les mêmes exercices, jamais une seconde (GEN-3). `id` reste vide tant que la routine n'existe pas pour l'écran ;
+  // `idNeuf` est celui qu'elle aura.
+  function identifier(brouillon, uuid) {
     var b = brouillon || {};
-    var ctx = contexte || {};
-    var nom = nomPropre(b.nom);
-    var creation = !b.id;
-    var routine = null;
-    var ecrit = false;   // quelque chose a-t-il atteint la base ?
+    if (!b.id && !b.idNeuf) b.idNeuf = uuid();
+    b.exercices = (b.exercices || []).map(function (e) { return e && e.id ? e : Object.assign({}, e, { id: uuid() }); });
+    return b;
+  }
 
+  async function enregistrer(brouillon, ecrivain, contexte) {
+    var b = identifier(brouillon, contexte.uuid), champs = {};
+    if (!b.id || b.nomChange) champs.nom = nomPropre(b.nom);
+    if (b.id ? b.dossierChange : dossierPropre(b.dossier) !== null) champs.dossier = dossierPropre(b.dossier);
+    // 99 (MOTEUR §9.24, v2_084) — les jours prévus, posés par le générateur à la création. Ensuite, un renommage ou un réordonnancement ne
+    // les écrit pas : ils restent attachés à la routine.
+    if (!b.id && Array.isArray(b.jours) && b.jours.length) champs.jours = b.jours.slice();
+    var etapes = [b.existantes || []].concat(b.envoyees || []);
     try {
-      if (creation) {
-        // `user_id` est obligatoire et sans défaut : sans lui, le WITH CHECK
-        // de la policy refuse la ligne.
-        // ⚠️ UNE ROUTINE NEUVE PREND UN RANG (ch. 46). Sans ça, `rang` serait
-        // écrit par le réordonnancement et par personne d'autre : la bibliothèque
-        // trierait une moitié par rang et l'autre par nom, ce qui n'est pas un
-        // ordre. `ctx.rangSuivant` vient de l'appelant, qui a la liste complète ;
-        // absent, on laisse `null` et le tri range derrière — jamais de valeur
-        // inventée qui pourrait heurter `routines_user_rang_uniq`.
-        var neuve = { user_id: ctx.userId, nom: nom };
-        if (typeof ctx.rangSuivant === 'number' && isFinite(ctx.rangSuivant)) {
-          neuve.rang = ctx.rangSuivant;
-        }
-        // §7 duodecies.3 (52-1) — le dossier part avec la création, s'il y en
-        // a un ; « Sans dossier » est le NULL par défaut de la colonne.
-        if (dossierPropre(b.dossier) !== null) neuve.dossier = dossierPropre(b.dossier);
-        // 99 (MOTEUR §9.24, v2_084) — les jours prévus, posés par le générateur à la création. Ensuite, un
-        // renommage ou un réordonnancement ne les écrit pas : ils restent attachés à la routine.
-        if (Array.isArray(b.jours) && b.jours.length) neuve.jours = b.jours.slice();
-        routine = await ecrivain.creerRoutine(ligneRoutine(neuve));
-        ecrit = true;
-      } else {
-        routine = { id: b.id, nom: nom };
-        // Le nom et le dossier, chacun seulement s'il a changé, en UNE écriture.
-        var maj = {};
-        if (b.nomChange) maj.nom = nom;
-        if (b.dossierChange) maj.dossier = dossierPropre(b.dossier);
-        if (Object.keys(maj).length) { routine = await ecrivain.majRoutine(b.id, ligneRoutine(maj)); ecrit = true; }
-      }
+      var r = await ecrire({ id: b.id || b.idNeuf, champs: champs, etapes: etapes, voulues: b.exercices, creer: !b.id }, ecrivain);
+      if (r.absente) return { ok: false, erreur: 'absente' };
+      return { ok: true, routine: r.routine };
     } catch (e) {
-      // Rien n'est parti : le brouillon est intact à l'écran, on ne perd rien.
-      return { ok: false, erreur: classerErreur(e), brut: e, etape: 'routine', partiel: false };
+      // Peut-être arrivé quand même : cette version devient une étape, le prochain essai saura la reconnaître.
+      b.envoyees = etapes.slice(1).concat([racine.THModele.copieProfonde(b.exercices)]);
+      return { ok: false, erreur: classerErreur(e), brut: e };
     }
-
-    // Sans identifiant, les exercices partiraient avec `routine_id: undefined`
-    // et se feraient refuser par un NOT NULL, loin de la cause. On le dit ici.
-    if (!routine || !routine.id) {
-      return { ok: false, erreur: 'inconnue', etape: 'routine', partiel: creation };
-    }
-
-    // ⚠️ UN EXERCICE NEUF PORTE SON IDENTIFIANT AVANT D'ÊTRE ÉCRIT.
-    // `routine_exercises.id` a `gen_random_uuid()` en défaut, donc l'app peut
-    // fabriquer le sien — et elle DOIT, parce que les séries programmées visent
-    // leur parent par clé étrangère : sans identifiant connu d'avance, la
-    // structure d'un exercice créé ne pourrait pas être écrite dans le même
-    // passage.
-    //
-    // Sans fabricant, on lÈVE plutôt que d'écrire un exercice sans ses séries :
-    // une dépendance manquante doit casser bruyamment, pas rendre une routine
-    // à moitié enregistrée (même doctrine qu'au chantier 40).
-    var voulues = (b.exercices || []).map(function (e) {
-      if (e && e.id) return e;
-      if (typeof ctx.uuid !== 'function') {
-        throw new Error('THRoutines.enregistrer : `uuid` est requis pour un exercice neuf.');
-      }
-      return Object.assign({}, e, { id: ctx.uuid() });
-    });
-
-    var plan = planEcritures(b.existantes, voulues, routine.id, ctx.userId);
-
-    try {
-      await appliquerPlan(plan, ecrivain, function () { ecrit = true; });
-    } catch (e) {
-      // Une CRÉATION qui échoue ici laisserait une routine vide — et son nom
-      // pris pour rien, puisque l'unicité porte sur les non archivées. On défait.
-      // Si le défaire échoue aussi, on le DIT : une routine fantôme qu'on
-      // passerait sous silence serait pire que le message.
-      if (creation) {
-        try { await ecrivain.supprimerRoutine(routine.id); return { ok: false, erreur: classerErreur(e), brut: e, etape: 'exercices', partiel: false }; }
-        catch (e2) { return { ok: false, erreur: classerErreur(e), brut: e, etape: 'exercices', partiel: true, orpheline: routine.id }; }
-      }
-      return { ok: false, erreur: classerErreur(e), brut: e, etape: 'exercices', partiel: ecrit };
-    }
-
-    return { ok: true, routine: routine, plan: plan };
   }
 
   // Ce qui part vers `routines` : la liste blanche, rien d'autre.
@@ -2360,45 +2191,39 @@
 
   // Traduire une erreur Postgres en cause, jamais en texte brut à l'écran.
   //
-  // ⚠️ 23505 ne veut PAS dire « nom en double » à lui seul : c'est aussi ce que
-  // rend une collision de rang. Confondre les deux masquerait un défaut du plan
-  // d'écritures derrière un message rassurant sur le nom. On regarde donc quelle
-  // contrainte a sauté.
+  // ⚠️ 23505 ne veut PAS dire « nom en double » à lui seul : c'est aussi ce que rend une collision de rang ou d'identifiant. On regarde donc
+  // quelle contrainte a sauté.
   function classerErreur(e) {
     if (!e) return 'inconnue';
     var code = e.code || '';
     var texte = String(e.message || '') + ' ' + String(e.details || '');
     if (code === '23505') {
-      if (/routine_exos_rang_uniq/.test(texte)) return 'collision-rang';
-      // ⚠️ LE SECOND INDEX DE RANG (ch. 46). Sans cette ligne, une collision de
-      // rang de BIBLIOTHÈQUE retomberait sur 'doublon' et afficherait « Tu as
-      // déjà une routine de ce nom » — exactement le message rassurant et faux
-      // que le commentaire de ce fichier dit vouloir éviter.
-      if (/routines_user_rang_uniq/.test(texte)) return 'collision-rang';
-      return 'doublon';
+      return /routines_user_nom_actif_uniq/.test(texte) ? 'doublon' : 'collision';
     }
+    if (code === '40001') return 'conflit';
     if (code === '42501' || /row-level security/i.test(texte)) return 'refuse';
     if (racine.THModele.estErreurReseau(texte)) return 'reseau';
     return 'inconnue';
   }
 
-  // Le message montré, par cause. « Rien n'est perdu » est dit explicitement
-  // quand c'est vrai : c'est la première question que se pose quelqu'un dont
-  // l'enregistrement vient d'échouer.
+  // Le message montré, par cause. ⚠️ UNE RÉPONSE PERDUE N'EST PAS UN REFUS : l'écriture a pu arriver. « Rien n'a été enregistré » était donc
+  // faux une fois sur deux ; ce qui est sûr, c'est que recommencer ne crée rien en double.
   var MESSAGES = {
     'doublon': 'Tu as déjà une routine de ce nom.',
-    'collision-rang': 'Conflit d\u2019ordre à l\u2019enregistrement.',
+    'collision': 'Conflit à l\u2019enregistrement.',
+    'conflit': 'Cette routine est en train de changer sur un autre appareil.',
+    'absente': 'Cette routine a été supprimée sur un autre appareil. Touche encore « Enregistrer » pour la recréer.',
     'refuse': 'Écriture refusée par le serveur.',
-    'reseau': 'Pas de réseau : rien n\u2019a été enregistré.',
+    'reseau': 'Le serveur n\u2019a pas répondu : l\u2019enregistrement n\u2019est pas confirmé. Réessaie, rien ne sera en double.',
+    'hors-ligne': 'Pas de réseau : rien n\u2019a été enregistré.',
     'inconnue': 'Enregistrement impossible.'
   };
+  var SE_SUFFISENT = ['reseau', 'hors-ligne', 'absente'];
 
   function messageErreur(resultat) {
-    var r = resultat || {};
-    var base = MESSAGES[r.erreur] || MESSAGES.inconnue;
-    if (r.partiel) return base + ' L\u2019enregistrement est incomplet : rouvre la routine pour voir ce qui est passé.';
-    if (r.erreur === 'reseau') return base;
-    return base + ' Rien n\u2019est perdu, tu peux réessayer.';
+    var cause = (resultat || {}).erreur;
+    var base = MESSAGES[cause] || MESSAGES.inconnue;
+    return SE_SUFFISENT.indexOf(cause) >= 0 ? base : base + ' Rien n\u2019est perdu, tu peux réessayer.';
   }
 
   var api = {
@@ -2443,8 +2268,12 @@
     repsValides: repsValides,
     reposValide: reposValide,
     valider: valider,
-    planEcritures: planEcritures,
-    appliquerPlan: appliquerPlan,
+    fusionner: fusionner,
+    fusionnerDepuis: fusionnerDepuis,
+    empreinteDesExercices: empreinteDesExercices,
+    exercicesDeLaBase: exercicesDeLaBase,
+    ecrire: ecrire,
+    identifier: identifier,
     normaliserExercice: normaliserExercice,
     normaliserSerie: normaliserSerie,
     enSaisie: enSaisie,
@@ -2480,7 +2309,6 @@
     brouillonReprenable: brouillonReprenable,
     visibles: visibles,
     rangOuNul: rangOuNul,
-    planRangs: planRangs,
     reordonnables: reordonnables,
     replier: replier,
     aUneFaute: aUneFaute,

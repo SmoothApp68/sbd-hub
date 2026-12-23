@@ -1,5 +1,7 @@
 # La voix du coach — v1
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l VOIX-DU-COACH-V1.md v2-atelier/specs/deltas/*.md`.
+
 **Date :** 26/09/2026 · **Statut :** validé par Aurélien. Fait foi pour toute phrase que le coach affiche (en-tête, feuille « Pourquoi », phrase en séance, constat, escalier, chauffes, plus tard l'assistant). Remplace, pour la forme, les formulations du registre MOTEUR §20 ; le fond (ce que dit chaque situation) reste celui de la spec. Au dépôt depuis le 05/11/2026 (243), avec les deltas du 28/10/2026 ci-dessous (audit, 181 D2).
 
 ## Les six principes

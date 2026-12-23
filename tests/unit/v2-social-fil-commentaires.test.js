@@ -43,8 +43,8 @@ describe('le fil v2_162', () => {
     expect(fil(carte({ jaiReagi: true })).querySelector('.s-reag').textContent).toBe('💪 Force à toi ✓');
   });
   test('le bouton des commentaires dit leur nombre, ou invite à commenter', () => {
-    expect(fil(carte({ nbCommentaires: 3 })).querySelector('.s-comm').textContent).toBe('💬 3');
-    expect(fil(carte()).querySelector('.s-comm').textContent).toBe('💬 Commenter');
+    expect(fil(carte({ nbCommentaires: 3 })).querySelector('.s-commenter').textContent).toBe('💬 3');
+    expect(fil(carte()).querySelector('.s-commenter').textContent).toBe('💬 Commenter');
   });
 });
 

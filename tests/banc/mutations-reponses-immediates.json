@@ -35,8 +35,8 @@
  {
   "nom": "rc-4-repartir-attend-lecriture",
   "fichier": "v2/js/app.js",
-  "ancien": "    faitEquilibre = {\n      texte: 'Fait : ' + ajoutsFaits",
-  "nouveau": "    await toutEcrit;\n    faitEquilibre = {\n      texte: 'Fait : ' + ajoutsFaits",
+  "ancien": "    var geste = ecrireDesRoutines(Object.keys(enCours).map(function (id) { return enCours[id]; }));\n",
+  "nouveau": "    var geste = ecrireDesRoutines(Object.keys(enCours).map(function (id) { return enCours[id]; }));\n    await geste.ecriture;\n",
   "unitaires": [
    "tests/unit/v2-carte-reponse-immediate.test.js"
   ],

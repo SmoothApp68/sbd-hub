@@ -85,7 +85,7 @@ contradicteur ni la vérif device sur les sujets de coaching. (Décision d'Auré
 
 ## 4. CHECKS OBLIGATOIRES AVANT DE LIVRER
 
-0. **Ne jamais pousser sur `main`.** Un ruleset GitHub « protect main » est actif (PR obligatoire, pas de force-push, pas de suppression) mais il n'exige AUCUN contrôle vert (constaté le 16/11/2026) : une PR pourrait être fusionnée sans que le banc ait fini, donc la coche `banc-sequentiel` se lit à la main avant toute fusion. Toute livraison passe par une PR, ouverte en brouillon ; seul Aurélien fusionne.
+0. **Ne jamais pousser sur `main`.** Un ruleset GitHub « protect main » est actif (PR obligatoire, pas de force-push, pas de suppression) mais il n'exige AUCUN contrôle vert (constaté le 16/11/2026) : une PR pourrait être fusionnée sans que le banc ait fini, donc la coche `banc-seance` se lit à la main avant toute fusion. Toute livraison passe par une PR, ouverte en brouillon ; seul Aurélien fusionne.
 1. `node -c` sur les fichiers JS touchés.
 2. **`npm test` vert.** Ajoute/inverse les tests dans le **même commit** que le fix ; vérifie que la fixture déclenche vraiment le chemin visé (un test qui ne teste pas ce qu'il prétend est pire qu'aucun test).
 3. **Ne plus incrémenter `CACHE_V2` à la main** (178, 28/10/2026) : le numéro est **estampé au déploiement** par `v2-atelier/outils/estamper-sw.js` (empreinte du contenu de la coquille, §4 bis). Le littéral du dépôt n'est que la valeur de repli (local, bancs, tests) : on ne le touche plus.
@@ -301,19 +301,14 @@ trappe `/__sw-off` pendrait avec lui.
   `tests/banc/profil-creation.js`, 60-2b), tous en même temps :
   `node tests/banc/tout.js`. Le banc de séance y tourne en parallèle
   (6 groupes, ~5 min au lieu de ~50) ; `--sequentiel` rejoue la référence historique.
-- **Depuis le 24/10/2026 (158), le séquentiel de fin de chantier tourne sur GitHub à chaque PR** (`.github/workflows/bancs.yml` : jobs `banc-complet` = `tout.js`, et `banc-sequentiel`). On lit la coche du job `banc-sequentiel` au lieu de le relancer sur la machine (il reste possible en local) ; sortie et `seq.json` en artefact (7 jours). La règle « un banc à la fois » reste pour la machine.
+- **Sur GitHub, chaque PR joue le banc de séance UNE fois, réparti sur 3 machines** (23/12/2026, `.github/workflows/bancs.yml` ; il était joué deux fois, dont ~57 min à la file dans `banc-sequentiel`, coche disparue). Les jobs `séance k/3` jouent chacun 4 groupes (`seance-rapide.js --partie k/n`) ; le job **`banc-seance`** assemble (`--assembler`), refait la répartition depuis le banc et échoue si une seule section manque : c'est LA coche à lire. `bancs-courts` = `tout.js --sans-npm-test --sans-seance` (tous les autres bancs). Le séquentiel reste joué chaque nuit sur `main` (`bancs-nuit.yml`). Changer le nombre de machines : la liste `partie` de `bancs.yml`, rien d'autre. La règle « un banc à la fois » reste pour la machine locale.
 - **CI sans gaspillage (27/11/2026)** : (1) le passage d'une PR à « prête » ne relance plus les bancs : le code ne change pas, la coche du dernier push fait foi ; (2) `npm test` ne se joue qu'une fois sur GitHub, dans le job `unit` (`tout.js --sans-npm-test`, posé seulement par `bancs.yml` ; en local `tout.js` le joue toujours) ; (3) les bancs de PR jouent sur une **horloge fixe** (`BANC_HORLOGE`, un mercredi 10 h) et **`.github/workflows/bancs-nuit.yml`** joue chaque nuit, sur `main`, l'heure réelle (séquentiel et complet) et chaque frontière de date (minuit à Paris, minuit UTC, 1er du mois, dimanche → lundi, les deux changements d'heure) : **un rouge de nuit se traite le matin, comme un rouge de PR** ; (4) tout banc qui date ses séances passe par `tests/banc/horloge.js` (`tests/unit/ci-bancs-workflows.test.js`). On change la façon de lancer, jamais ce qui est vérifié.
-- **Avant toute fusion d'une PR qui touche `v2/` ou un banc : le job `banc-sequentiel` de GitHub vert sur son dernier commit (la coche de la PR) ; une PR de banc : trois exécutions vertes de suite, obtenues par le bouton « Run workflow » du workflow Bancs (passages = 3), sur la branche** (24/10/2026, 161 ; bouton : 27/11/2026). Le banc ne tient plus de poignée d'élément entre deux gestes (`vive`, localisateurs), `serieMontee` attend l'ÉCRITURE de la série, et une section qui plante est suivie d'un état propre (`remettreAPropre`).
+- **Avant toute fusion d'une PR qui touche `v2/` ou un banc : les jobs `banc-seance` et `bancs-courts` de GitHub verts sur son dernier commit (les coches de la PR) ; une PR de banc : trois exécutions vertes de suite, obtenues par le bouton « Run workflow » du workflow Bancs (passages = 3), sur la branche** (24/10/2026, 161 ; bouton : 27/11/2026). Le banc ne tient plus de poignée d'élément entre deux gestes (`vive`, localisateurs), `serieMontee` attend l'ÉCRITURE de la série, et une section qui plante est suivie d'un état propre (`remettreAPropre`).
 - **Attendre un banc en local** : `pgrep -f` avec le motif dans la ligne de commande se reconnaît lui-même ; attendre par nom de processus (`pgrep -x node`, `pgrep -x chrome`), comme `/home/claude/nuit/156-attendre.sh`.
-- **Et, à la fin de chaque CHANTIER, un banc séquentiel complet** sur l'état
-  commité : `node tests/banc/seance-rapide.js --sequentiel` (~50 min).
-  `tout.js` ne lance que le parallèle : le séquentiel était cassé depuis la
-  PR 6 de la consolidation (`plan.js` chargé sans `modele.js` en 7 sexdecies)
-  sans que personne le voie. Règle du 02/10/2026 (49-U20).
-  **Une section qui plante n'arrête plus le séquentiel** (07/10/2026) : il joue
-  le banc par le découpeur, chaque section protégée (`sectionResistante`) ;
-  une exception devient un contrôle en échec « [exception] … », la section
-  suivante joue, et le résumé liste **tous** les échecs à la fin.
+- **Le banc séquentiel complet** (`node tests/banc/seance-rapide.js --sequentiel`, ~55 min) se joue chaque nuit sur `main`, plus à la fin
+  de chaque chantier (23/12/2026 : sur 259 PR relues, il n'a trouvé seul aucun défaut de l'app). En local, seulement pour prouver un
+  changement de groupes ou de chaînes. **Une section qui plante n'arrête ni le séquentiel ni une partie** (`sectionResistante`) :
+  une exception devient un contrôle en échec « [exception] … », la section suivante joue, et le résumé liste **tous** les échecs.
 - **Un seul banc à la fois** (25/10/2026, 168). `tout.js`, `seance-rapide.js`, `muter.js`, `profil-creation.js`,
   `routines-ecran.js`, `sw-navigation.js` (et `seance-ecran.js`, `journal-mesure.js`) prennent un verrou fichier commun
   (`os.tmpdir()/trainhub-banc.verrou`, PID dedans, repris si le PID est mort) et **attendent** qu'il soit libre en le

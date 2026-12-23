@@ -110,7 +110,7 @@ describe('66A — relireSemaine : les onze cas de la référence, à l’identiq
     expect(s.semaine.propositions).toEqual([]);
     expect(s.historique.ratio).toBeNull();
     const militaire = s.historique.barres.filter((b) => b.slug === 'developpe_militaire_barre')[0];
-    expect(militaire.detail).toMatch(/^octobre 2025, pas encore dépassé · /);
+    expect(militaire.detail).toMatch(/^record en octobre 2025, pas encore dépassé · /);
   });
 });
 

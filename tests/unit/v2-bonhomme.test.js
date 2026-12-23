@@ -85,7 +85,7 @@ describe('218 — les tracés et leur lecture', () => {
     expect(Sil.CREDIT).toMatch(/MIT/);
   });
   test('le fichier est dans la page et dans la coquille du service worker', () => {
-    expect(lire('v2/index.html')).toMatch(/<script src="\/js\/silhouettes\.js"><\/script>/);
+    expect(lire('v2/index.html')).toMatch(/<script defer src="\/js\/silhouettes\.js"><\/script>/);
     expect(lire('v2/service-worker.js')).toMatch(/'\.\/js\/silhouettes\.js'/);
   });
 });

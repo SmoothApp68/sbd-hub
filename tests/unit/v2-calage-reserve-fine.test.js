@@ -81,10 +81,10 @@ describe('l’écran : six boutons pendant la recherche, quatre ailleurs', () =>
     return Array.from(cible.querySelectorAll('.repos-q button')).map((b) => b.textContent);
   }
   test('hors recherche : 0 · 1 · 2 · 3 ou + · Passer', () => {
-    expect(barre({})).toEqual(['0', '1', '2', '3 ou +', 'Passer']);
+    expect(barre({})).toEqual(['0', '1', '2', '3 ou +', 'Sans réponse']);
   });
   test('pendant la recherche (tout profil, `fine`) : 0 · 1 · 2 · 3-5 · 6-9 · 10 ou + · Passer', () => {
-    expect(barre({ fine: true })).toEqual(['0', '1', '2', '3-5', '6-9', '10 ou +', 'Passer']);
+    expect(barre({ fine: true })).toEqual(['0', '1', '2', '3-5', '6-9', '10 ou +', 'Sans réponse']);
   });
 });
 

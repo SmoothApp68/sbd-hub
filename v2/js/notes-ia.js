@@ -325,7 +325,7 @@
     var exos = (finie && finie.exercices) || [];
     var liste = (reponse && Array.isArray(reponse.propositions)) ? reponse.propositions : [];
     var rangs = exercicesEnvoyes(finie, envoyer, e);
-    var nom = function (slug) { return Modele().majuscule(Modele().nomCourt(e.nom ? e.nom(slug) : slug)); };
+    var nom = function (slug) { return Modele().nomParle(e.nom ? e.nom(slug) : slug); };
     var vus = {};
     var ia = [];
 

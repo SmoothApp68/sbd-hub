@@ -19785,7 +19785,7 @@ const SETS_IMPORTES = [
     await aller('/a/lea');
     const a0 = await ami();
     ok('[social] inconnu : pseudo, blason, niveau du jeu — et rien de ses séances (pas de calendrier)',
-      a0.pseudo === 'lea' && a0.niveau === 'Niveau 12 · Athlète' && a0.bouton === 'S’abonner' && a0.jours === 0 &&
+      a0.pseudo === 'lea' && a0.niveau === 'Niveau 12 · Athlète' && a0.bouton === 'Suivre' && a0.jours === 0 &&
         a0.cache === 'Abonne-toi pour voir ses séances.' && (await compter('#social-ami .s-blason')) === 1 &&
         (await chemin()) === '/a/lea' && JSON.stringify(await visible()) === '["vue-ami"]', JSON.stringify(a0));
     ok('[social] le profil d’une personne allume l’onglet « Social »',
@@ -19954,7 +19954,7 @@ const SETS_IMPORTES = [
     const e0 = await page.evaluate(() => Array.from(document.querySelectorAll('#social-resultats .s-ligne')).map((l) => l.textContent));
     const prive0 = await page.evaluate(() => document.getElementById('social-compte-prive').getAttribute('aria-checked'));
     ok('[social] Trouver des amis : « al » → alexis (niveau, compte privé, « S’abonner ») ; le lien d’invitation /a/banc ; compte privé par défaut',
-      e0.length === 1 && /alexis/.test(e0[0]) && /Niveau 8/.test(e0[0]) && /compte privé/.test(e0[0]) && /S’abonner/.test(e0[0]) &&
+      e0.length === 1 && /alexis/.test(e0[0]) && /Niveau 8/.test(e0[0]) && /compte privé/.test(e0[0]) && /Suivre/.test(e0[0]) &&
         /\/a\/banc$/.test(await texte('.s-lien-invit code')) && prive0 === 'true', JSON.stringify([e0, prive0]));
     await mesurer('trouver des amis');
     // 184 (V-reglage-incomplet) — le texte de « Compte privé » dit ce que voient l'inconnu, l'abonné, le mutuel et la guilde.
@@ -20171,7 +20171,7 @@ const SETS_IMPORTES = [
     // ── H2. DEUX GESTES CONTRAIRES, UN RECHARGEMENT ENTRE LES DEUX.
     base.ecrituresSocialesCoupees = true;
     await aller('/a/nina');
-    await attendreQue(async () => (await texte('#social-principal')) === 'S’abonner');
+    await attendreQue(async () => (await texte('#social-principal')) === 'Suivre');
     const journal1 = S.journal.length;
     await page.click('#social-principal');
     await attendreQue(async () => /Demande envoyée/.test(await etatAmi()));
@@ -20184,7 +20184,7 @@ const SETS_IMPORTES = [
     await page.click('#social-menu');
     // (Absent si le premier geste s'est perdu au rechargement : le contrôle ci-dessous le dit, sans planter le banc.)
     if (await compter('#social-ami [data-geste="retirer-abonnement"]')) await page.click('#social-ami [data-geste="retirer-abonnement"]');
-    await attendreQue(async () => (await texte('#social-principal')) === 'S’abonner');
+    await attendreQue(async () => (await texte('#social-principal')) === 'Suivre');
     const h2b = { etat: await etatAmi(), file: await fileSociale() };
     ok('[social 107] H2 — « S’abonner », RECHARGÉE, puis « Annuler la demande » : chaque geste se voit aussitôt ; le second REMPLACE le premier ' +
       'dans la file (l’état final seul attend)',
@@ -20197,11 +20197,11 @@ const SETS_IMPORTES = [
     ok('[social 107] H2 — DISCRIMINANT — au retour (pendant qu’un envoi échouait encore), la base ne reçoit QUE l’état final (le retrait) : jamais d’abonnement à nina, pas même un ' +
       'instant ; l’écran : « S’abonner », sans « en attente »',
       partis2 && JSON.stringify(opsDepuis(journal1)) === JSON.stringify(['retrait-abonnement']) && !lien('u-banc', 'u-nina') &&
-        (await texte('#social-principal')) === 'S’abonner' && (await etatAmi()) === 'Compte privé', JSON.stringify([opsDepuis(journal1), await etatAmi()]));
+        (await texte('#social-principal')) === 'Suivre' && (await etatAmi()) === 'Compte privé', JSON.stringify([opsDepuis(journal1), await etatAmi()]));
 
     // ── H3. REFUSÉ AU RETOUR : olga me bloque pendant que mon abonnement attend.
     await aller('/a/olga');
-    await attendreQue(async () => (await texte('#social-principal')) === 'S’abonner');
+    await attendreQue(async () => (await texte('#social-principal')) === 'Suivre');
     base.reseau = false;
     await page.click('#social-principal');
     await attendreQue(async () => /Demande envoyée/.test(await etatAmi()));
@@ -20219,7 +20219,7 @@ const SETS_IMPORTES = [
     ok('[social 107] H3 — DISCRIMINANT — refusé au retour (olga m’a bloqué entre-temps) : l’écran le dit en une phrase, puis l’état RÉEL ' +
       '(son profil n’est plus visible) — pas « Demande envoyée », pas son profil d’avant ; la file est vide, rien n’est « refusé » en attente',
       h3a === 'Demande envoyée · en attente du réseau' && partis3 &&
-        h3b.texte === '« S’abonner à olga » n’a pas pu se faire.Ce profil n’existe pas, ou n’est pas visible.' &&
+        h3b.texte === '« Suivre olga » n’a pas pu se faire.Ce profil n’existe pas, ou n’est pas visible.' &&
         !lien('u-banc', 'u-olga') && !/refusé/.test(h3b.sync), JSON.stringify([h3a, h3b]));
     // Sans recharger : « ← Fil », dans l'app.
     await page.click('#btn-retour-ami');

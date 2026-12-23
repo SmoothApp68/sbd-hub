@@ -296,9 +296,13 @@
     //     locale), au centième. « CE QUI EXISTE » : seulement les semaines depuis celle de ma première série de
     //     musculation — une semaine sans séance après elle compte 0, une semaine d'avant mon premier pas ne compte pas
     //     (elle n'est pas un 0, je n'étais pas là) ; sans aucune semaine d'avant, 0 (je n'ajoute rien à l'objectif).
-    //     La guilde additionne (`guilde_semaine`, v2_093) : sa cible est la somme de nos moyennes.
+    //     La guilde additionne (`guilde_semaine`, v2_093) : sa cible est la somme de nos moyennes ;
+    //   · 23/12/2026 — UNE SEMAINE ALLÉGÉE SORT DU DÉFI, d'un côté comme de l'autre (sinon la guilde pousse à sauter sa décharge) :
+    //     celle en cours publie 0 série et 0 d'objectif, une d'avant n'entre pas dans la moyenne. `allegees` = les périodes que le
+    //     moteur tient déjà (`periodesAllegees`, app.js) ; la semaine l'est quand elles en couvrent la plus grande part (4 jours sur
+    //     7 : une décharge de 7 jours commencée un jeudi ne compte que pour une seule semaine).
     var SEMAINES_DU_DEFI = 4;
-    function scoresDeGuilde(c, paris, declarees, maintenant) {
+    function scoresDeGuilde(c, paris, declarees, maintenant, allegees) {
       var m = maintenant || new Date();
       var b = Semaine.bornesSemaine(m);
       var lundi = Moteur.jourCivil(b.lundi), dimanche = Moteur.jourCivil(b.dimanche);
@@ -310,6 +314,7 @@
       for (var k = 1; k <= SEMAINES_DU_DEFI; k++) {
         avant.push(Moteur.jourCivil(new Date(b.lundi.getFullYear(), b.lundi.getMonth(), b.lundi.getDate() - 7 * k)));
       }
+      var allegee = function (l) { return Moteur.semaineCouverte(allegees, l); };
       var seances = 0, parExo = {}, seriesParSemaine = {}, premierLundi = null;
       seancesAvecSeries(c).forEach(function (s) {
         var j = s.debut ? jourDeLaSeance(s.debut) : null;
@@ -336,13 +341,14 @@
       var avecRecord = {};
       duMois.forEach(function (r) { avecRecord[r.exercise_slug] = true; });
       var exercices = Object.keys(parExo).filter(function (k) { return Object.keys(parExo[k]).length >= 2; });
-      var comptees = avant.filter(function (l) { return premierLundi !== null && l >= premierLundi; });
-      var moyenne = comptees.length
+      var comptees = avant.filter(function (l) { return premierLundi !== null && l >= premierLundi && !allegee(l); });
+      var enAllegee = allegee(lundi);
+      var moyenne = comptees.length && !enAllegee
         ? Math.round(comptees.reduce(function (t, l) { return t + (seriesParSemaine[l] || 0); }, 0) / comptees.length * 100) / 100
         : 0;
       return {
         semaine: lundi, seances: seances, prevues: prevues,
-        series_semaine: seriesParSemaine[lundi] || 0, series_moyenne: moyenne,
+        series_semaine: enAllegee ? 0 : (seriesParSemaine[lundi] || 0), series_moyenne: moyenne,
         records_semaine: duMois.filter(function (r) { return r.jour >= lundi && r.jour <= dimanche; }).length +
           (lundi < premier ? recordsSansDepasser(c, paris, lundi, Moteur.jourCivil(new Date(m.getFullYear(), m.getMonth(), 0))).length : 0),
         mois: premier, exercices: exercices.length,

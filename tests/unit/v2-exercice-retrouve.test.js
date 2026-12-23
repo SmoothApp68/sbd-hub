@@ -60,8 +60,8 @@ describe('14/12 — l’exercice retrouvé', () => {
   describe('avec un lest', () => {
     const lest = (kg) => ['a', 'b'].map((id, i) => g(id, jour(2025, 9, 14 + 7 * i), [[kg, 5], [kg, 5], [kg, 5]]));
     const k = (kg, corps) => M.consigneDExercice(lest(kg), null, jour(2026, 12, 14), Object.assign({}, BASE, { equipement: 'lest', corps: corps }));
-    test('le corps connu : 80 % de la charge réelle (60 kg à 80 kg de corps : 112 kg, donc 30 kg de lest)', () => {
-      expect(k(60, 80).consigne.ligne.charge).toBe(30);
+    test('le corps connu : 80 % de la charge réelle (60 kg à 80 kg de corps : 112 kg, soit 32 kg de lest, au cran le plus proche : 32,5 kg)', () => {
+      expect(k(60, 80).consigne.ligne.charge).toBe(32.5);
       expect(k(20, 80).consigne.ligne.charge).toBe(2.5);
     });
     test('⚠️ DISCRIMINANT — sans aucune pesée : 80 % du lest seul, jamais le lest d’avant, et jamais sous le bon chiffre', () => {

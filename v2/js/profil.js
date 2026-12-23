@@ -740,7 +740,7 @@
   // `ctx` : `comptePrive` (la colonne, `comptePrive(profil)`), `jeu` (le jeu est visible : le niveau se montre). `S` : le module social.
   var FACETTES_DU_PROFIL = [
     { texte: 'Ton pseudo et ton blason', voit: function () { return true; } },
-    { texte: 'Ton niveau du jeu', jeu: true, voit: function () { return true; } },
+    { texte: 'Ton niveau du jeu', jeu: true, voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Le fil de tes séances : titre, date, records, tonnage', voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Ton calendrier : les jours, un résumé au toucher', voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Le détail de tes séances : exercices, séries, charges', voit: function (S, c) { return S.voitLeDetail(c); } }
@@ -955,7 +955,9 @@
                        // par `null`. FACULTATIVE (`COLONNES_FACULTATIVES`) : absente en base, le profil se lit et s'écrit sans elle. Rien ne la lit encore.
                        'figure_visee',
                        // 15/12/2026 — le matériel dit exercice par exercice (jsonb NULL, v2_164) : `{ slug: { cables, halteres, pas, appoints } }`. FACULTATIVE.
-                       'reglages_exercices'];
+                       'reglages_exercices',
+                       // 23/12/2026 — ce qu'un inconnu voit de mes séances dans Découvrir (text NULL, v2_167, CHECK resume · exercices · charge). FACULTATIVE.
+                       'apercu_inconnus'];
   // 136 (audit du 16/10, 03 #18) — `onboarding_completed` n'est plus écrite (ni lue) : plus rien ne la décide depuis
   // 60-2a (`questionnaire_fait_le`). La colonne reste en base.
 
@@ -1070,6 +1072,11 @@
       // 13/12/2026 — le volume : une des trois clés du CHECK, jamais autre chose (un 23514 bloquerait l'envoi de tout le profil).
       if (c === 'volume_programme') {
         if (src[c] === null || dansLaListe(VOLUMES, src[c])) sortie[c] = src[c];
+        return;
+      }
+      // 23/12/2026 — l'aperçu pour les inconnus : une des trois clés du CHECK ou `null`, jamais autre chose.
+      if (c === 'apercu_inconnus') {
+        if (src[c] === null || dansLaListe(APERCUS_INCONNUS, src[c])) sortie[c] = src[c];
         return;
       }
       // 14/12/2026 — la figure visée : un slug (lettres, chiffres, tiret bas) ou `null` (retirée) ; jamais autre chose.
@@ -1212,7 +1219,7 @@
     duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Priorités', temps_reponse: 'Ton temps',
     historique_declare: 'Historique', programme_choix: 'Ton programme', zones_raides: 'Zones raides',
     exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle', reglages_exercices: 'Ton matériel par exercice',
-    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', bilan_corps: 'Ton corps dans le bilan', volume_programme: 'Ta façon de travailler', figure_visee: 'Ta figure visée'
+    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', bilan_corps: 'Ton corps dans le bilan', volume_programme: 'Ta façon de travailler', apercu_inconnus: 'Ce que voient les inconnus', figure_visee: 'Ta figure visée'
   };
   // « Pas enregistré : Bio. La base a refusé cette valeur ; celle d'avant est gardée. » — `null` sans colonne.
   function phraseRefusProfil(colonnes) {
@@ -1334,6 +1341,18 @@
   function volumeDe(profil) {
     var v = profil && profil.volume_programme;
     return dansLaListe(VOLUMES, v) ? v : null;
+  }
+
+  // 23/12/2026 — « Confidentialité » : ce qu'un inconnu voit de mes séances dans Découvrir (`profiles.apercu_inconnus`, v2_167). UNE liste ;
+  // la base lit la même clé (`social_decouvrir`). Le défaut est le résumé : rien ne s'ouvre sans un geste.
+  var APERCUS_INCONNUS = [
+    { cle: 'resume', libelle: 'Résumé', sous: 'Le titre, la légende, la durée et le nombre d’exercices.' },
+    { cle: 'exercices', libelle: 'Exercices', sous: 'En plus : la liste de tes exercices, dans l’ordre.' },
+    { cle: 'charge', libelle: 'Exercices + charge', sous: 'En plus : ta charge la plus lourde par exercice, avec ses reps.' }
+  ];
+  function apercuInconnusDe(profil) {
+    var v = profil && profil.apercu_inconnus;
+    return dansLaListe(APERCUS_INCONNUS, v) ? v : 'resume';
   }
 
   // ── LE PROGRAMME CONSTRUIT : exercices écartés, dossier (60-4) ──
@@ -1558,6 +1577,7 @@
     fermee('intention', INTENTIONS);
     fermee('programme_choix', PROGRAMMES);
     fermee('volume_programme', VOLUMES);
+    fermee('apercu_inconnus', APERCUS_INCONNUS);
 
     var seances = entierDans(e.seances_par_semaine, SEANCES_MIN, SEANCES_MAX);
     if (seances !== null && differe('seances_par_semaine', seances)) sortie.seances_par_semaine = seances;
@@ -2731,7 +2751,7 @@
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, ENTRETIEN_SERIES_MAX: ENTRETIEN_SERIES_MAX, aideEntretien: aideEntretien,
-    departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe,
+    departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe,
     ZONES_RAIDES: ZONES_RAIDES, zonesRaidesValides: zonesRaidesValides, basculerZoneRaide: basculerZoneRaide,
     libelleDesZonesRaides: libelleDesZonesRaides, phraseRaides: phraseRaides,
     ECARTES_MAX: ECARTES_MAX, ecartesValides: ecartesValides, ecartesDe: ecartesDe, ecartesALaFin: ecartesALaFin,

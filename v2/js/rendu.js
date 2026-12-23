@@ -9302,6 +9302,7 @@
     champ('semaines', 'Durée du bloc', (vue.semainesPossibles || []).map(function (n) {
       return { valeur: n, texte: n + ' semaines' + (vue.bornesSemaines ? ' (' + vue.bornesSemaines + ')' : '') };
     }), vue.semaines, vue.surSemaines);
+    if (vue.recoSemaines) cible.appendChild(noteDeReco(vue.recoSemaines));   // 21/12/2026 — la durée conseillée (pratique de coachs)
     champ('decharge', 'Décharge à la fin', [{ valeur: true, texte: 'Oui, la dernière semaine' }, { valeur: false, texte: 'Non' }],
       vue.decharge, vue.surDecharge);
     if (vue.reco) cible.appendChild(noteDeReco(vue.reco));   // 18/12/2026 — la reco du coach selon le profil (`THReco`)
@@ -12693,6 +12694,22 @@
     inter.addEventListener('click', vue.surPrive);
     reg.appendChild(inter);
     cible.appendChild(reg);
+    // « Ce que voit un inconnu » dans Découvrir : trois niveaux, le résumé par défaut. Sans objet pour un compte privé (Découvrir ne le montre pas).
+    if (vue.apercu && !vue.prive) {
+      var ap = el('div', 's-apercu');
+      ap.appendChild(el('b', null, 'Ce que voit un inconnu dans Découvrir'));
+      vue.apercu.choix.forEach(function (o) {
+        var b = el('button', 's-choix' + (o.cle === vue.apercu.actuel ? ' s-on' : ''));
+        b.type = 'button';
+        b.id = 'social-apercu-' + o.cle;
+        b.setAttribute('aria-pressed', o.cle === vue.apercu.actuel ? 'true' : 'false');
+        b.appendChild(el('b', null, o.libelle));
+        b.appendChild(el('small', 's-gris', o.sous));
+        b.addEventListener('click', function () { vue.apercu.sur(o.cle); });
+        ap.appendChild(b);
+      });
+      cible.appendChild(ap);
+    }
     var bl = el('div', 's-bloques');
     if (!(vue.bloques || []).length) bl.appendChild(el('p', 's-gris s-cache', 'Bloqués : aucun'));
     else {
@@ -12757,6 +12774,11 @@
       carte.appendChild(tete);
       carte.appendChild(el('b', 's-titre-seance', c.titre));
       if (c.legende) carte.appendChild(el('p', 's-legende', c.legende));
+      if ((c.exercices || []).length) {
+        var liste = el('ul', 's-exos');
+        c.exercices.forEach(function (x) { liste.appendChild(el('li', null, x)); });
+        carte.appendChild(liste);
+      }
       if (c.resume) carte.appendChild(el('small', 's-gris', c.resume));
       cible.appendChild(carte);
     });

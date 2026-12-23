@@ -2366,6 +2366,10 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .fmt-muscle{overflow-wrap:anywhere}
 .fmt-piste{display:block}
 .fmt-piste i{display:block;height:7px;border-radius:4px;background:var(--texte-2)}
+.fmt-avant-apres{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--e1);margin-bottom:var(--e2);overflow-wrap:anywhere}
+.fmt-col-titre{font-size:12px;color:var(--texte-2)}
+.fmt-case{background:var(--panneau-2);border:1px solid var(--trait);border-radius:var(--r-petit);padding:var(--e1);font-size:13px}
+.fmt-case .ap-pourquoi{padding-left:0;margin-left:0}
 .fmt-piste i.fmt-ref{height:4px;margin-top:2px;background:var(--trait)}
 .apercu-programme{margin:0 0 var(--e3)}
 .ap-routine{background:var(--panneau-2);border:1px solid var(--trait);border-radius:var(--r-petit);

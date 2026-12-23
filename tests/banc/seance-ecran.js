@@ -18620,6 +18620,56 @@ const SETS_IMPORTES = [
 
     base.sessions = sessionsAvantE; base.sets = setsAvantE;
 
+    // ── K. 23/12/2026 — « FORMAT DE LA SEMAINE » depuis le Profil : les séances du programme réécrites en place.
+    ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle', priorites: null }, 3);
+    await page.evaluate(() => document.querySelector('#feuille-contenu .apercu-creer').click());
+    for (let n = 0; n < 60 && (await apercuR()).ouverte; n++) await attendre(250);
+    await attendre(1800);
+    const dossierK = profilBase().programme_construit_dossier;
+    const duProgramme = () => ROUTINES.filter((r) => r.dossier === dossierK).sort((a, b) => a.rang - b.rang);
+    const avantK = duProgramme().map((r) => [r.id, r.nom]);
+    const autresK = JSON.stringify(ROUTINES.filter((r) => r.dossier !== dossierK).map((r) => [r.id, r.nom]).sort());
+    await aller('/profil');
+    ok('[R60] K — Profil › Mon programme : « Format de la semaine » au-dessus des exercices et de « Refaire »',
+      ((await sectionH()) || []).map((l) => l.lib).indexOf('Format de la semaine') >= 0, JSON.stringify(await sectionH()));
+    await toucherH('Format de la semaine');
+    const feuilleK = () => page.evaluate(() => ({ titre: ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''),
+      options: Array.from(document.querySelectorAll('#feuille-contenu .fmt-opt .ap-nom')).map((n) => n.textContent),
+      cases: Array.from(document.querySelectorAll('#feuille-contenu .fmt-avant-apres .fmt-case .ap-nom')).map((n) => n.textContent),
+      ouverte: !document.getElementById('feuille-seance').hidden }));
+    let fk = await feuilleK();
+    ok('[R60] K — la feuille « Changer de format » : plusieurs formats, le conseillé en tête', fk.titre === 'Changer de format' && fk.options.length > 1 && /conseillé$/.test(fk.options[0]),
+      JSON.stringify(fk));
+    const clicK = (texte) => page.evaluate((t) => Array.from(document.querySelectorAll('#feuille-contenu button')).filter((b) => b.textContent === t)[0].click(), texte);
+    await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .fmt-opt')).filter((b) => /Push/.test(b.textContent))[0].click());
+    await attendre(600);
+    await clicK('Prendre ce format');
+    await attendre(1200);
+    fk = await feuilleK();
+    ok('[R60] K — « Avant / après » : les séances d’aujourd’hui à gauche, les nouvelles à droite, rien d’écrit',
+      fk.titre === 'Avant / après' && fk.cases.length >= 6 && JSON.stringify(duProgramme().map((r) => [r.id, r.nom])) === JSON.stringify(avantK), JSON.stringify([fk, avantK]));
+    await clicK('Garder mon programme');
+    await attendre(600);
+    ok('[R60] K — « Garder mon programme » : la feuille se ferme, rien ne change',
+      !(await feuilleK()).ouverte && JSON.stringify(duProgramme().map((r) => [r.id, r.nom])) === JSON.stringify(avantK), JSON.stringify(duProgramme().map((r) => r.nom)));
+    await toucherH('Format de la semaine');
+    await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .fmt-opt')).filter((b) => /Push/.test(b.textContent))[0].click());
+    await attendre(600);
+    await clicK('Prendre ce format');
+    await attendre(1200);
+    const prevuK = (await feuilleK()).cases.filter((x, i) => i % 2 === 1);
+    await clicK('Remplacer mes séances');
+    for (let n = 0; n < 60 && (await feuilleK()).ouverte; n++) await attendre(250);
+    await attendre(1800);
+    const apresK = duProgramme();
+    ok('[R60] K — « Remplacer mes séances » : le même dossier, les nouveaux noms dans l’ordre, les mêmes routines réécrites (mêmes identifiants), les autres dossiers intacts',
+      apresK.length === 3 && JSON.stringify(apresK.map((r) => r.nom)) === JSON.stringify(prevuK) &&
+        JSON.stringify(apresK.map((r) => r.id).sort()) === JSON.stringify(avantK.map((x) => x[0]).sort()) &&
+        JSON.stringify(ROUTINES.filter((r) => r.dossier !== dossierK).map((r) => [r.id, r.nom]).sort()) === autresK &&
+        apresK.every((r) => r.routine_exercises.length > 0 && r.routine_exercises.every((x) => (x.routine_sets || []).length > 0)),
+      JSON.stringify([avantK, apresK.map((r) => [r.id, r.nom, r.routine_exercises.length]), prevuK]));
+    await aller('/saisie');
+
     // ── LA REMISE EN ÉTAT, pour les sections suivantes.
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0)
       .forEach((k) => localStorage.removeItem(k)));

@@ -197,6 +197,7 @@
     mediasDits = []; partageLisible = false;
     reposNatif.toutRetirer();   // ni sa charge, ni son repos ne restent sur l'écran verrouillé
     oublierLePouls();   // la montre se déconnecte ; le pouls déjà rangé reste dans SA base
+    formatDuProfil = null;   // « Format de la semaine » : les routines lues et prévues sont celles du compte
     oublierLesPhotos();   // les aperçus du compte qui part (ses photos restent sur le téléphone, dans SA base)
     local = localVide(); lectureDuCompte = { faite: false, manquee: null, part: 0 };
     faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
@@ -20865,10 +20866,25 @@
 
   // 23/12/2026 — « Changer de format » : la comparaison vient de `Construction.comparerLesFormats` ; « Prendre ce format » écrit la clé au profil
   // (`null` pour le conseillé) et reconstruit l'aperçu. Rien d'autre n'est écrit.
-  function ouvrirChoixDuFormat(cle, deja) {
+  function ouvrirChoixDuFormat(cle) {
     var c = construit;
     if (!c || c.enCours) return;
-    var comparaison = deja || Construction.comparerLesFormats(catalogueIndexe(), c.entree, ctxDeConstruction());
+    rendreChoixDuFormat(c.entree, cle, null, {
+      surRetour: rendreApercuDuProgramme,
+      surPrendre: function (choisi) {
+        ecrireLeFormat(choisi);
+        ouvrirApercuProgramme({ garder: !!(c.nombre && c.nombre.garder) }).catch(function () {});
+      }
+    });
+  }
+  function ecrireLeFormat(choisi) {
+    var champs = Profil.preparerChamps(profil, { format_semaine: choisi.conseille ? null : choisi.cle }, new Date());
+    if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
+  }
+
+  // La comparaison des formats : la même feuille dans l'aperçu d'un programme et depuis Profil › Mon programme. `actions` : `surRetour`, `surPrendre(choisi)`.
+  function rendreChoixDuFormat(entree, cle, deja, actions) {
+    var comparaison = deja || Construction.comparerLesFormats(catalogueIndexe(), entree, ctxDeConstruction());
     if (!comparaison) return;
     var choisi = comparaison.filter(function (f) { return f.cle === cle; })[0] || comparaison[0];
     var conseille = comparaison[0];
@@ -20899,14 +20915,138 @@
       legende: forme ? 'Combien de fois chaque partie du corps revient dans la semaine.'
         : 'Séries par muscle et par semaine, comme l\u2019app les compte, et le nombre de séances où il est travaillé en premier. Entre parenthèses : le conseillé.',
       lignes: lignes, constats: constats,
-      surChoix: function (autre) { ouvrirChoixDuFormat(autre, comparaison); },
-      surRetour: rendreApercuDuProgramme,
-      surPrendre: function () {
-        var champs = Profil.preparerChamps(profil, { format_semaine: choisi.conseille ? null : choisi.cle }, new Date());
-        if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
-        ouvrirApercuProgramme({ garder: !!(c.nombre && c.nombre.garder) }).catch(function () {});
-      }
+      surChoix: function (autre) { rendreChoixDuFormat(entree, autre, comparaison, actions); },
+      surRetour: actions.surRetour,
+      surPrendre: function () { actions.surPrendre(choisi); }
     });
+  }
+
+  // ── « FORMAT DE LA SEMAINE » depuis Profil › Mon programme (maquette « choisir son format », §3) ────────────────────────────────
+  // Changer le format d'un programme DÉJÀ CRÉÉ : la même feuille, puis Avant / après. Les séances prévues du dossier du programme sont
+  // réécrites EN PLACE (même routine, donc mêmes liens avec les séances faites), les places en trop supprimées, les nouvelles créées.
+  // Rien n'est écrit avant « Remplacer mes séances ».
+  var formatDuProfil = null;
+
+  function routinesDuProgrammeConstruit() {
+    var dossier = Profil.dossierDuProgrammeValide((profil || {}).programme_construit_dossier);
+    return dossier ? Routines.reordonnables(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; }) : [];
+  }
+
+  function ligneFormatDeSemaine() {
+    if (Moteur.coachSeTait(profil && profil.intention) || !local.exercices.length || !routinesDuProgrammeConstruit().length) return null;
+    if (!Generateur.formatsDe(entreeDuProgramme())) return null;
+    return { libelle: 'Format de la semaine', sansValeur: true, surChoix: ouvrirFormatDuProfil };
+  }
+
+  function ouvrirFormatDuProfil() {
+    if (seance || construit || voileOuvert || demanderLaMain()) return;
+    var entree = entreeDuProgramme(), actuel = Generateur.formatChoisi(entree);
+    if (!actuel) return;
+    formatDuProfil = { entree: entree, actuel: actuel, prevues: null, aCreer: {}, paires: null, faites: false,
+                       dossier: Profil.dossierDuProgrammeValide(profil.programme_construit_dossier), enCours: false, erreur: '' };
+    choisirLeFormatDuProfil(actuel.cle);
+    ouvrirVoile($('feuille-seance'), function () { formatDuProfil = null; });
+  }
+
+  function choisirLeFormatDuProfil(cle, deja) {
+    var f = formatDuProfil;
+    if (!f) return;
+    rendreChoixDuFormat(f.entree, cle, deja, { surRetour: fermerVoile, surPrendre: preparerLeRemplacement });
+  }
+
+  function preparerLeRemplacement(choisi) {
+    var f = formatDuProfil;
+    if (!f) return;
+    var entree = Object.assign({}, f.entree, { format: choisi.cle });
+    var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
+    f.choisi = choisi;
+    f.prevues = batie.routines.filter(function (rt) { return rt.exercices.length; });
+    f.paires = null;
+    rendreAvantApres();
+  }
+
+  function rendreAvantApres() {
+    var f = formatDuProfil;
+    if (!f || !f.prevues) return;
+    var index = catalogueIndexe();
+    var nom = function (slug) { return Modele.nommer(index, slug); };
+    var colonne = function (liste) {
+      return liste.map(function (rt) { return { nom: rt.nom, exercices: rt.exercices.map(function (l) { return nom(l.exercise_slug); }) }; });
+    };
+    Rendu.rendreAvantApresFormat($('feuille-contenu'), {
+      titreAvant: 'Aujourd\u2019hui', titreApres: 'Après : ' + f.choisi.nom,
+      // Pendant une écriture partielle, « Aujourd'hui » reste celui d'avant le premier essai.
+      avant: colonne(f.anciennes || routinesDuProgrammeConstruit()),
+      apres: f.prevues.map(function (rt) {
+        return { nom: deduiteDuProgramme(rt, f.prevues).nom, exercices: rt.exercices.map(function (l) { return nom(l.exercise_slug); }) };
+      }),
+      aide: 'Tes séances déjà faites, tes records et les charges de tes exercices restent. Seules tes séances prévues sont remplacées, ' +
+        'y compris celles que tu as modifiées : elles sont dans la colonne « Aujourd\u2019hui ». Ton bloc en cours continue. ' +
+        'Un superset ou des séries plus légères sur un exercice qui disparaît partent avec lui.',
+      erreur: f.erreur, enCours: f.enCours,
+      surRemplacer: function () { remplacerMesSeances().catch(function (e) { console.error('Format non appliqué :', texteErreur(e)); }); },
+      surGarder: fermerVoile
+    });
+  }
+
+  async function remplacerMesSeances() {
+    var f = formatDuProfil;
+    if (!f || f.enCours || enregistrementEnCours || !f.prevues || !f.prevues.length) return;
+    if (!Cache.peutEnvoyer()) { f.erreur = 'Ouvert dans une autre fenêtre : ici, tu peux lire, pas modifier.'; return rendreAvantApres(); }
+    f.enCours = true; f.erreur = ''; rendreAvantApres();
+    if (etatRoutines.code !== 'ok') await chargerRoutines();
+    if (etatRoutines.code !== 'ok') { f.enCours = false; f.erreur = Routines.MESSAGES['hors-ligne']; return rendreAvantApres(); }
+    if (!f.paires) {
+      // Une séance prévue reprend d'abord la routine du même nom, puis les autres dans l'ordre : deux routines n'échangent jamais leur nom.
+      f.anciennes = routinesDuProgrammeConstruit().map(function (r) { return Modele.copieProfonde(r); });
+      var libres = f.anciennes.slice();
+      var noms = f.prevues.map(function (rt) { return deduiteDuProgramme(rt, f.prevues).nom; });
+      var prendre = function (r) { libres.splice(libres.indexOf(r), 1); return r.id; };
+      var paires = noms.map(function (n) {
+        var meme = libres.filter(function (r) { return r.nom === n; })[0];
+        return meme ? prendre(meme) : null;
+      });
+      f.paires = paires.map(function (id) { return id || (libres.length ? prendre(libres[0]) : null); });
+      f.enTrop = libres.map(function (r) { return r.id; });
+    }
+    var choisies = f.prevues.map(function (rt, i) {
+      var x = f.aCreer[i] = f.aCreer[i] || {};
+      if (f.paires[i] && !x.idNeuf) { x.idNeuf = f.paires[i]; x.envois = ['']; }   // à réécrire : rien n'est encore parti
+      return Object.assign(x, { deduite: deduiteDuProgramme(rt, f.prevues), faite: false, surFaite: null });
+    });
+    await creerDansUnDossier(f, choisies, DOSSIER_DU_PROGRAMME, rendreAvantApres, true);
+    if (f.erreur) return rendreAvantApres();
+    f.enCours = true; rendreAvantApres();
+    try {
+      for (var i = 0; i < f.enTrop.length; i++) {
+        await Donnees.supprimerRoutine(f.enTrop[i]);
+        await oublierLaRoutine(f.enTrop[i]);
+      }
+    } catch (e) {
+      f.enCours = false;
+      f.erreur = Routines.messageErreur({ erreur: Routines.classerErreur(e) });
+      return rendreAvantApres();
+    }
+    await rangerDansLOrdre(choisies.map(function (x) { return x.idNeuf; }));
+    ecrireLeFormat(f.choisi);
+    var dossier = f.dossier, ouverte = formatDuProfil === f;
+    await chargerRoutines();
+    if (!ouverte) return;
+    fermerVoile();
+    await ouvrirBibliothequeSur(dossier);
+  }
+
+  // L'ordre de la semaine neuve, à la place qu'occupait le programme dans la bibliothèque. Un échec laisse l'ancien ordre, rien d'autre.
+  async function rangerDansLOrdre(ids) {
+    var actuels = Routines.reordonnables(routines).map(function (r) { return r.id; });
+    var voulus = actuels.filter(function (id) { return ids.indexOf(id) < 0; });
+    var ou = actuels.findIndex(function (id) { return ids.indexOf(id) >= 0; });
+    Array.prototype.splice.apply(voulus, [ou < 0 ? voulus.length : ou, 0].concat(ids.filter(function (id) { return actuels.indexOf(id) >= 0; })));
+    if (voulus.join() === actuels.join()) return;
+    try {
+      await Donnees.rangerRoutines(voulus);
+      await adopterDesChamps(voulus.reduce(function (o, id, rang) { o[id] = { rang: rang }; return o; }, {}));
+    } catch (e) { console.error('Ordre du programme non enregistré :', texteErreur(e)); }
   }
 
   // Ouvre l'aperçu sur un programme construit : de l'état de la personne, jamais d'un second calcul. Rien en base.
@@ -24338,7 +24478,7 @@
             // exercice à l'élastique est dans une routine, l'historique ou la séance en cours.
             // 193-4 (MOTEUR §9.32) — « Semaine de mesure » : son état, la proposition hors programme, l'annulation.
             facultative(ligneSemaineDeTest())
-          ].filter(Boolean).concat(Profil.lignesProgramme(p, ouvrirProgrammeProfil), ligneRetenusDuCoach()) },
+          ].filter(Boolean).concat(ligneFormatDeSemaine() || [], Profil.lignesProgramme(p, ouvrirProgrammeProfil), ligneRetenusDuCoach()) },
           // Navigation PR 2 — « Tous mes exercices » n'est plus une ligne d'ici : la tuile « Exercices » de « Mes chiffres · privé » ouvre le
           // MÊME écran, du même geste (une porte par notion).
         ]),

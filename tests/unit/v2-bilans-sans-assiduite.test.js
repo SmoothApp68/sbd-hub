@@ -79,7 +79,7 @@ describe('les écrans du mois : cas du §6', () => {
     const e = ecrans(bilan(moisDe(lourd), { ordre: BARRE, nRecords: 5 }), { records: recs, medailles: MEDAILLES });
     const ecranRecords = e.find((x) => x.cle === 'records').lignes;
     const plaque = { l: e.find((x) => x.cle === 'plaque').plaque.lignes };
-    const voir = (l) => l.map((x) => x.n + '|' + x.v);
+    const voir = (l) => l.map((x) => x.n.split(' · ')[0] + '|' + x.v);   // l'écran nomme aussi le type
     expect(voir(plaque.l)).toEqual(voir(ecranRecords).map((t) => t.replace(/\s*\(.*?\)/, '')));
     expect(voir(plaque.l).join()).not.toMatch(/Développé/);
   });

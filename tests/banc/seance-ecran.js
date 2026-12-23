@@ -15908,12 +15908,12 @@ const SETS_IMPORTES = [
     await terminerQuandMeme();
     await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
     const fin = await page.evaluate(() => {
-      const g = Array.from(document.querySelectorAll('#recap-corps .recap-groupe.or'))[0];
+      const g = Array.from(document.querySelectorAll('#recap-corps .recap-groupe.record'))[0];
       return { tete: g ? g.textContent : null,
         lignes: Array.from(document.querySelectorAll('#recap-corps .recap-rec .l1')).map((x) => x.textContent) };
     });
     ok('[P55] DISCRIMINANT — les records du jour : plus dans la feuille « Terminer », dans le récap (71)',
-      // 11/12/2026 — les médailles : le volume de la séance n'est plus un record ; 125 × 5 (la plus lourde : or) reste seule.
+      // 11/12/2026 — les médailles : le volume de la séance n'est plus un record ; 125 × 5 (la plus lourde) reste seule.
       feuille55 === 0 && sp(fin.tete) === '1 record' &&
         JSON.stringify(fin.lignes.map(sp)) === JSON.stringify(['Médaillé U55 : 125 kg × 5']),
       JSON.stringify([feuille55, fin]));
@@ -15945,7 +15945,7 @@ const SETS_IMPORTES = [
         /^Poids de corps/.test(som[5].quoi), JSON.stringify(som));
     ok('[P55] le bloc Records dit le dernier, « Médaillé U55 125 kg × 5 », daté d’aujourd’hui',
       som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
-        (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.')),
+        (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.') + 'Plus de reps · Force estimée · Meilleure série'),   // 23/12/2026 : les types, sous la ligne
       JSON.stringify(som[2]));
 
     // ── WINTER ARC (12/12/2026) : la carte n'est proposée que du 1er au 31 décembre ; « Activer » ouvre le choix, « Abandonner » remet à rien.
@@ -16251,8 +16251,8 @@ const SETS_IMPORTES = [
     ok('[J58] DISCRIMINANT — le remplissage écrit, pour chaque séance du décor, exactement les records de l’oracle, champ par champ',
       fautesA.length === 0, JSON.stringify(fautesA.slice(0, 4)));
     const mach = base.records.filter((x) => x.exercise_slug === 'journal-m58');
-    ok('[J58] une machine : ses records se lisent sur 12 mois (`sur_douze_mois`), une barre jamais',
-      mach.length > 0 && mach.every((x) => x.sur_douze_mois === true) &&
+    ok('[J58] une machine comme une barre : une médaille se compare à toute la vie (`sur_douze_mois` faux, 23/12/2026)',
+      mach.length > 0 && mach.every((x) => x.sur_douze_mois === false) &&
         base.records.filter((x) => x.exercise_slug === 'journal-u58').every((x) => x.sur_douze_mois === false),
       JSON.stringify(mach.slice(0, 2)));
     const cles = new Set(base.records.map((x) => x.set_id + '|' + x.type));
@@ -16303,8 +16303,8 @@ const SETS_IMPORTES = [
     const lJ = (i, t) => lignesDe(setsJ[i]).filter((x) => x.type === t)[0] || {};
     const debutJ = (base.sessions.filter((x) => x.id === enCoursJ)[0] || {}).debut;
     // 11/12/2026 — LES MÉDAILLES : 150 × 2 est l'OR (la plus lourde : ligne des 1 rep, charge la plus lourde, cap rond) ; 100 × 5 ne bat rien (le
-    // volume de la séance n'est plus un record) ; 147,5 × 6 serait un BRONZE (une rep de plus à 147,5), ÉCARTÉ par l'or du même exercice.
-    ok('[J58] DISCRIMINANT — « Terminer » écrit une ligne par série et par type : 150 × 2 (ligne des 1 rep, la plus lourde, cap rond : l’or) ; 100 × 5 rien ; 147,5 × 6 rien (le bronze, écarté par l’or du même exercice)',
+    // volume de la séance n'est plus un record) ; 147,5 × 6 (une rep de plus à 147,5) est écartée par la plus lourde du même exercice.
+    ok('[J58] DISCRIMINANT — « Terminer » écrit une ligne par série et par type : 150 × 2 (ligne des 1 rep, la plus lourde, cap rond) ; 100 × 5 rien ; 147,5 × 6 rien (une médaille par exercice)',
       setsJ.length === 3 && typesDe(setsJ[0]) === 'cap,charge_a_reps,charge_max' &&
         typesDe(setsJ[1]) === '' && typesDe(setsJ[2]) === '' &&
         base.records.filter((x) => x.session_id === enCoursJ).length === 3 &&
@@ -23089,9 +23089,9 @@ const SETS_IMPORTES = [
       nbR(a.tuiles));
     ok('[R71] (a) la comparaison : « 3,8 t soulevées : à peu près … » (sous « Détail » depuis le lot 3)',
       /^3,8 t soulevées : à peu près .+\.$/.test((a.comp || '').replace(/[\u00a0\u202f]/g, ' ')), nbR(a.comp));
-    // Un record : la série 1 (80 kg à 12, contre 79 : l'or). 11/12/2026 — les médailles : le volume de la séance (série 4) n'est plus un record.
+    // Un record : la série 1 (80 kg à 12, contre 79 : la plus lourde). 11/12/2026 — les médailles : le volume de la séance (série 4) n'est plus un record.
     // 29/11/2026 (« Les paris en coulisse ») — plus aucun bloc des paris au récap : ni « Ce que le coach avait visé », ni « Paris tenus ».
-    ok('[R71] (a) les records (or), puis sous « Détail » les séries par muscle (la fonction du bloc Volume) ; plus de bloc des paris',
+    ok('[R71] (a) les records, puis sous « Détail » les séries par muscle (la fonction du bloc Volume) ; plus de bloc des paris',
       a.groupes.map((g) => g.trim()).slice(0, 4).join(' | ') === '1 record | Séries par muscle' &&
       nbR(a.muscles) === nbR(['Grand dorsal', 'Biceps']) && nbR(a.records) === nbR(['Rowing R71 : 80 kg × 12']),
       nbR([a.groupes, a.muscles, a.records]));
@@ -27628,11 +27628,11 @@ const SETS_IMPORTES = [
     const recap153 = await page.evaluate(() => ({
       lignes: Array.from(document.querySelectorAll('#recap-corps .recap-rec')).map((x) => x.textContent),
       jeu: Array.from(document.querySelectorAll('#jeu-fin .j-ligne')).map((x) => x.textContent) }));
-    // UNE médaille par exercice et par séance : les deux séries du tapis (l'allure à 7:00, puis 5 km) n'en font qu'une, la distance jamais
-    // faite (`cleDeMedaille`) ; le Muscle-Up et la course à pied sont deux autres exercices.
+    // UNE médaille par exercice et par séance : les deux séries du tapis (l'allure à 7:00, puis 5 km) n'en font qu'une, sur la distance jamais
+    // faite (`cleDeMedaille`), qui nomme les deux types (23/12/2026) ; le Muscle-Up et la course à pied sont deux autres exercices.
     const tapis153 = recap153.lignes.map(sp153).filter((x) => /^Tapis/.test(x));
-    ok('[H153] le récap : trois médailles (le tapis : la distance, jamais aussi l’allure ; la première fois ; la course : l’allure)',
-      recap153.lignes.length === 3 && tapis153.length === 1 && /Plus longue distance : 5 km/.test(tapis153[0]) && !/allure/.test(tapis153[0]) &&
+    ok('[H153] le récap : trois médailles (le tapis : une seule, distance et allure ; la première fois ; la course : l’allure)',
+      recap153.lignes.length === 3 && tapis153.length === 1 && /Distance · Allure/.test(tapis153[0]) && /Plus longue distance : 5 km\. Record d.allure sur 1 km ou plus : 7:00/.test(tapis153[0]) &&
         /Première fois : Muscle-Up/.test(sp153(recap153.lignes.join(' '))) &&
         /Record d.allure sur 1 km ou plus : 7:00 \/km\./.test(sp153(recap153.lignes.join(' '))), JSON.stringify(recap153.lignes.map(sp153)));
     ok('[H153] le bloc « Le jeu » porte le succès « Premier 5 km de course »',
@@ -32615,7 +32615,7 @@ const SETS_IMPORTES = [
     poser(1, avantS(1), H, [[36, 5], [36, 5]]);
     poser(2, avantS(8), H, [[36, 5], [36, 5]]);
     const idH = poser(3, jourH(15), H, [[40, 5], [36, 5]]);
-    // L'image du mois ne nomme que ses trois premières médailles (l'or d'abord) : les séances que d'autres sections laissent dans ce mois
+    // L'image du mois ne nomme que ses trois premières médailles (dans l'ordre du mois) : les séances que d'autres sections laissent dans ce mois
     // (le banc de nuit et l'horloge fixe les y mettent) la remplissaient d'autres exercices. Ce mois ne porte QUE les séances de la
     // section ; les autres sont rendues à la fin.
     const rendreLeMois = mettreDeCote(new Date(MILIEU[0], MILIEU[1], 1).getTime(), new Date(MILIEU[0], MILIEU[1] + 1, 1).getTime(), ids);
@@ -32669,7 +32669,7 @@ const SETS_IMPORTES = [
     const moisH = recDe(await ouvrirBilan(MOIS));
     // La charge que chaque lecteur écrit à côté du nom de l'exercice (« 40 kg × 5 », « 2 × 40 kg »).
     // (Les images écrivent le nom court, « Développé fh249 », sans le matériel.)
-    const apresNom = (t) => { const r = /Développé fh249(?: \(Haltère\))?/i.exec(t); return r ? t.slice(r.index + r[0].length).trim().slice(0, 16) : null; };
+    const apresNom = (t) => { const r = /Développé fh249(?: \(Haltère\))?/i.exec(t); return r ? t.slice(r.index + r[0].length).replace(/^(?:\s*·\s*[^\d·]+)+/, '').trim().slice(0, 16) : null; };   // après les types de la médaille
     ok('[FV249] prémisse — le record de 40 kg est lu partout : journal rejoué (charge_max 40, séance du 15), page « 40 kg × 5 », image du mois nomme l’exercice',
       rejeu && !!ligneJ && Number(ligneJ.valeur) === 40 && ligneJ.session_id === idH && pageH === '40 kg × 5' &&
         apresNom(moisH) !== null, nb([!!ligneJ && ligneJ.valeur, pageH, apresNom(moisH), MOIS, moisH.slice(0, 200)]));

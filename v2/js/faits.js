@@ -808,7 +808,7 @@
     // d'avant et aux séries d'avant dans la séance — la même règle qu'en séance.
     var memoRecordsSeance = { cle: null, parId: {} };
     function recordsDeLaSeance(c, se) {
-      var cle = cleDuCorpus(c);
+      var cle = cleDuCorpus(c) + '|' + idDe(c.pesees);   // le poids du corps départage les séries lestées ou aidées
       if (memoRecordsSeance.cle !== cle) memoRecordsSeance = { cle: cle, parId: {} };
       if (memoRecordsSeance.parId[se.id]) return memoRecordsSeance.parId[se.id];
       var out = recordsCalcules(c, se, null);
@@ -823,13 +823,12 @@
       se.series.forEach(function (x, k) {
         if (!x || !Modele.estTravail(x)) return;
         if (slugSeul !== null && x.exercise_slug !== slugSeul) return;
-        var r = Modele.recordsBattus(seancesDuSlug(c, x.exercise_slug), se, k, Object.assign({ partage: partage }, optionsDesRecords(c, x.exercise_slug))).records;
-        if (!r.length) return;
+        var r = Modele.recordsBattus(seancesDuSlug(c, x.exercise_slug), se, k, Object.assign({ partage: partage }, optionsDesRecords(c, x.exercise_slug, se.debut)));
+        if (!r.records.length) return;
         var nom = Modele.nomParle(index[x.exercise_slug] ? index[x.exercise_slug].nom : x.exercise_slug);
         // 58-2 — `serieId` : le journal écrit une ligne par série et par type.
         out.push({ seanceId: se.id, serieId: x.id, debut: se.debut, slug: x.exercise_slug,
-                   nom: nom, mesure: Modele.formatMesure(x), records: r, serie: x,
-                   niveau: Modele.niveauDesRecords(r) });
+                   nom: nom, mesure: Modele.formatMesure(x), records: r.records, types: r.types, serie: x });
       });
       return out;
     }
@@ -900,7 +899,8 @@
       return { debut: seance ? seance.debut : null, series: series, positions: positions };
     }
 
-    // 153 (B) — les options des records d'un exercice : son matériel (la fenêtre), et de quoi lire une MARCHE (le
+    // 153 (B) — les options des records d'un exercice : son matériel, le poids du corps de la séance quand l'exercice est lesté ou aidé
+    // (`contexteDeCharge` : le même pour toutes les séries comparées), et de quoi lire une MARCHE (le
     // catalogue, et — à la demande seulement — toutes les séances d'avant, tous exercices : une seule lecture par
     // corpus). `Modele.recordsBattus` filtre sur la date de la série.
     var memoToutes = { cle: null, liste: null };
@@ -911,23 +911,23 @@
       }
       return memoToutes.liste;
     }
-    function optionsDesRecords(c, slug) {
-      var index = c.catalogue();
-      return Object.assign({}, Modele.optionsDeRecord(index[slug] || null),
-        { marche: { index: index, passees: function () { return toutesLesSeancesPourMarche(c); } } });
+    function optionsDesRecords(c, slug, debut) {
+      var index = c.catalogue(), exo = index[slug] || null;
+      return Object.assign({}, Modele.optionsDeRecord(exo),
+        { poids: Modele.natureDeCharge(exo) !== null ? contexteDeCharge(c, debut).poids : null, marche: { index: index, passees: function () { return toutesLesSeancesPourMarche(c); } } });
     }
     function nomCompletDuCatalogue(c) {
       var index = c.catalogue();
       return function (slug) { return index[slug] ? index[slug].nom : slug; };
     }
 
-    // `{ records }` d'une série de la séance en cours : les médailles (le journal, les comptes), chacune avec son niveau.
+    // `{ records, mieux }` d'une série de la séance en cours : la médaille (le journal, les comptes), ou le progrès qui se dit d'une phrase.
     function recordsDeLaSerie(c, seance, iExo, iSerie, lue) {
       var v = lue || seanceDesRecords(seance);
       var k = v.positions[iExo + ':' + iSerie];
-      if (k === undefined) return { records: [] };
+      if (k === undefined) return { records: [], mieux: [], types: [] };
       var slug = v.series[k].exercise_slug;
-      return Modele.recordsBattus(historiqueDesRecords(c, seance, slug), v, k, optionsDesRecords(c, slug));
+      return Modele.recordsBattus(historiqueDesRecords(c, seance, slug), v, k, optionsDesRecords(c, slug, seance ? seance.debut : null));
     }
 
     // Les records du jour : une ligne par série médaillée, « Développé couché
@@ -941,29 +941,39 @@
       var v = seanceDesRecords(seance), index = c.catalogue(), out = [];
       seance.exercices.forEach(function (exo, i) {
         (exo.series || []).forEach(function (s, j) {
-          var r = recordsDeLaSerie(c, seance, i, j, v).records;
+          var lu = recordsDeLaSerie(c, seance, i, j, v), r = lu.records;
           if (!r.length) return;
           var complet = index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug;
-          var ligne = { nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s) };
-          if (avecPhrase) ligne.phrase = Modele.phraseDeRecord(r, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c));
+          var ligne = { nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s), types: Modele.nomsDesTypes(lu.types) };
+          if (avecPhrase) ligne.phrase = Modele.phraseDeRecord(r, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c), lu.types);
           // social 2 — « Partager en image » : la série médaillée et ses records bruts (l'écart, la courbe), jamais recalculés ailleurs.
-          // Le niveau (or, argent, bronze) ne se pose qu'avec la phrase ou le détail : la forme sans option reste celle d'avant.
-          if (avecPhrase || avecDetail) ligne.niveau = Modele.niveauDesRecords(r);
-          if (avecDetail) { ligne.slug = exo.exercise_slug; ligne.serie = s; ligne.records = r; }
+          if (avecDetail) { ligne.slug = exo.exercise_slug; ligne.serie = s; ligne.records = r; ligne.typesBattus = lu.types; }
           out.push(ligne);
         });
       });
-      // Rangées par niveau (or, argent, bronze), l'ordre de la séance gardé dans un niveau.
-      if (!avecPhrase && !avecDetail) return out;
-      var rang = function (l) { return Modele.NIVEAUX_DES_MEDAILLES.indexOf(l.niveau); };
-      return out.map(function (l, i) { return { l: l, i: i }; }).sort(function (a, b) { return rang(a.l) - rang(b.l) || a.i - b.i; })
-        .map(function (x) { return x.l; });
+      return out;
+    }
+    // CE QUI EST DIT SANS MÉDAILLE (`recordsBattus(...).mieux`) : une phrase par exercice, au récap seulement ; ni comptés, ni
+    // journalisés, ni partagés.
+    function mieuxDuJour(c, seance) {
+      if (!seance) return [];
+      var v = seanceDesRecords(seance), index = c.catalogue(), out = [];
+      seance.exercices.forEach(function (exo, i) {
+        (exo.series || []).forEach(function (s, j) {
+          var m = recordsDeLaSerie(c, seance, i, j, v).mieux;
+          if (!m.length) return;
+          var complet = index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug;
+          var phrase = Modele.phraseDeRecord(m, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c));
+          out.push({ nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s), phrase: phrase });
+        });
+      });
+      return out;
     }
 
-    // L'ANCIEN OR D'UN EXERCICE (la fiche) : la dernière fois que la charge la plus lourde a été battue — l'or d'avant (`ancien`), celui qui l'a
-    // détrôné (`valeur`) et le jour. `null` sans or détrôné. La MÊME règle que la médaille (`recordsCalcules` → `Modele.recordsBattus`) : rien
+    // L'ANCIEN RECORD D'UN EXERCICE (la fiche) : la dernière fois que la charge la plus lourde a été battue — celle d'avant (`ancien`), celle qui
+    // l'a battue (`valeur`) et le jour. `null` si elle n'a jamais été battue. La MÊME règle que la médaille (`recordsCalcules` → `Modele.recordsBattus`) : rien
     // ne se recalcule ailleurs, rien ne s'écrit.
-    function ancienOrDeLExercice(c, slug) {
+    function ancienRecordDeLExercice(c, slug) {
       var dernier = null;
       seancesDuSlug(c, slug).slice().sort(function (a, b) { return String(a.debut).localeCompare(String(b.debut)); }).forEach(function (se) {
         recordsCalcules(c, se, slug).forEach(function (m) {
@@ -975,44 +985,34 @@
       return dernier;
     }
 
-    // LES ORS D'UNE PÉRIODE (l'année) : « N ors gagnés, M encore en titre au 31/12 ». N = les médailles OR des séances de la période
-    // (`recordsDeLaSeance`, la règle unique : une par exercice et par séance) ; M = les exercices dont l'or tient À LA FIN de la période. Un or
-    // de charge tient si la charge la plus lourde (`Modele.recordsDeLExercice(...).lourde`, sa fenêtre de 12 mois comprise) a été posée DANS la
-    // période. Un or d'une autre nature (reps sans charge, durée, distance) ne se perd que contre un or plus récent du même exercice : le
-    // dernier gagné dans la période tient toujours (23/12/2026 : qui s'entraîne au poids du corps lisait « 0 encore en titre »). Calculé à l'affichage, jamais écrit. `jusqua` : le dernier jour compté (aujourd'hui, si la période n'est pas finie).
-    function orsDeLaPeriode(c, periode, aujourdhui) {
-      var auj = Moteur.jourCivil(aujourdhui);
-      var fin = auj && auj < periode.fin ? auj : periode.fin;
-      var gagnes = 0, slugs = {};
-      recordsDeLaFenetre(c, periode.debut, fin).forEach(function (m) {
-        if (m.niveau !== 'or') return;
-        gagnes += 1;
-        slugs[m.slug] = slugs[m.slug] !== false && m.records.some(function (r) { return r.type === 'charge_max'; });   // `false` : un or d'une autre nature
-      });
-      var index = c.catalogue(), aLaFin = new Date(fin + 'T23:59:59');
-      var enTitre = Object.keys(slugs).filter(function (slug) {
-        if (!slugs[slug]) return true;
-        var l = Modele.recordsDeLExercice(seancesDuSlug(c, slug), aLaFin, Modele.optionsDeRecord(index[slug] || null)).lourde;
-        var j = l && l.date ? Moteur.jourCivil(l.date) : null;
-        return !!j && j >= periode.debut && j <= fin;
-      }).length;
-      return { gagnes: gagnes, enTitre: enTitre, jusqua: fin };
-    }
-
-    // LES MÉDAILLES D'UNE LISTE DE SÉRIES MÉDAILLÉES (`recordsDuMois`, `recordsDuJour`) PAR NIVEAU : le total et les trois listes.
-    // La seule fonction du bilan (l'année, le mois, le récap) : rien ne se recompte ailleurs.
-    // `parExercice` (23/12/2026) : UNE ligne par exercice, pour une liste courte (« Tes records » du mois). Un exercice prend la place de sa
-    // meilleure médaille (l'or d'abord) et montre sa meilleure série médaillée ; le total et les trois listes gardent toutes les médailles.
-    function medaillesParNiveau(entrees) {
-      var out = { total: 0, or: [], argent: [], bronze: [], parExercice: [] }, rang = {};
-      (entrees || []).forEach(function (m) {
-        if (out[m.niveau]) { out[m.niveau].push(m); out.total += 1; }
-      });
-      out.or.concat(out.argent, out.bronze).forEach(function (m) {
+    // LES MÉDAILLES D'UNE LISTE DE SÉRIES MÉDAILLÉES (`recordsDuMois`, `recordsDeLaFenetre`) : le total, toutes (`liste`, dans l'ordre des
+    // séances) et UNE ligne par exercice (`parExercice`) pour une liste courte : sa meilleure série médaillée, à la place de sa première.
+    // La seule fonction du bilan (l'année, le mois, le bloc) : rien ne se recompte ailleurs.
+    function medaillesDeLaListe(entrees) {
+      var liste = entrees || [], out = { total: liste.length, liste: liste, parExercice: [] }, rang = {};
+      liste.forEach(function (m) {
         if (!Object.prototype.hasOwnProperty.call(rang, m.slug)) { rang[m.slug] = out.parExercice.push(m) - 1; return; }
         if (serieMeilleureQue(m.serie, out.parExercice[rang[m.slug]].serie)) out.parExercice[rang[m.slug]] = m;
       });
       return out;
+    }
+    // OÙ TOMBENT LES MÉDAILLES D'UNE PÉRIODE (jours civils, bornes comprises) : LA source du bilan et des succès, `{ total, types, exercices,
+    // groupes }`, chaque liste `{ cle, libelle, n }` de la plus à la moins nombreuse. Une médaille à deux types compte dans les deux : `types`
+    // peut dépasser le total. `groupes` : la part de chaque groupe (`Semaine.repartitionParGroupe`, la série se partage entre ses muscles
+    // principaux). ⚠️ Un groupe travaillé par plus d'exercices en gagne plus : ces listes décrivent les médailles, jamais un point fort ou faible.
+    function repartitionDesMedailles(c, debut, fin) {
+      var liste = recordsDeLaFenetre(c, debut, fin), types = {}, exercices = {};
+      var compter = function (dans, cle, libelle) { (dans[cle] = dans[cle] || { cle: cle, libelle: libelle, n: 0 }).n += 1; };
+      liste.forEach(function (m) {
+        m.types.forEach(function (t) { compter(types, t.cle, Modele.nomsDesTypes([t])); });
+        compter(exercices, m.slug, m.nom);
+      });
+      var ranger = function (o) {
+        return Object.keys(o).map(function (k) { return o[k]; }).sort(function (a, b) { return b.n - a.n || (a.cle < b.cle ? -1 : 1); });
+      };
+      return { total: liste.length, types: ranger(types), exercices: ranger(exercices),
+               groupes: Semaine.repartitionParGroupe(liste.map(function (m) { return m.serie; }), c.exercices)
+                 .map(function (g) { return { cle: g.groupe, libelle: g.libelle, n: g.series }; }) };
     }
     // Deux séries d'un même exercice : la plus lourde (une aide est négative), puis le plus de reps, puis la plus longue, puis la plus loin.
     function serieMeilleureQue(a, b) {
@@ -1035,21 +1035,16 @@
       var se = seancesAvecSeries(c).filter(function (x) { return x.id === seanceId; })[0];
       return se ? recordsDeLaSeance(c, se).map(function (m) { return m.nom; }) : [];
     }
-    // Le record brut d'une ligne : sa nature, sa valeur, l'ancien et sa date (les mêmes que la phrase de la médaille).
-    function recordDePartage(records) {
-      var de = function (t) { return (records || []).filter(function (x) { return x.type === t; })[0] || null; };
-      var r = null, kind = null;
-      if ((r = de('charge_a_reps'))) kind = 'charge';
-      else if ((r = de('reps_a_charge'))) kind = 'reps';
-      else if ((r = de('charge_max'))) kind = 'charge';
-      else if ((r = de('duree_s'))) kind = 'duree';
-      else if ((r = de('distance_m'))) kind = 'distance';
-      return r ? { kind: kind, valeur: r.valeur, ancien: r.ancien, ancien_le: r.ancien_le } : { kind: null };
+    // Ce que l'image dit d'un record : l'écart se lit sur un TYPE qui le dit (sa nature, sa valeur, l'ancien, sa date) ; sinon, les noms des types.
+    var NATURE_DU_TYPE = { lourde: 'charge', reps: 'reps', corps: 'reps', temps: 'duree', distance: 'distance' };
+    function recordDePartage(ligne) {
+      var t = ligne.typesBattus.filter(function (x) { return NATURE_DU_TYPE[x.cle]; })[0], r = t && (t.ligne || t);
+      return r ? { kind: NATURE_DU_TYPE[t.cle], valeur: r.valeur, ancien: r.ancien, ancien_le: r.ancien_le, types: ligne.types } : { kind: null, types: ligne.types };
     }
     // `ligne` : une ligne de `recordsAPartager`. Rend `{ record, courbe, corps }` : le record brut, les records de l'exercice depuis le
     // premier (le journal, sans cette séance, puis le nouveau), et le volume par muscle de cet exercice dans la séance.
     function donneesDuRecordAPartager(c, seance, ligne) {
-      var rec = recordDePartage(ligne.records), courbe = [], type = TYPE_DE_COURBE[rec.kind];
+      var rec = recordDePartage(ligne), courbe = [], type = TYPE_DE_COURBE[rec.kind];
       if (type) {
         courbe = recordsDuJournal(c, { slug: ligne.slug, type: type }).filter(function (l) { return l.session_id !== seance.id; })
           .map(function (l) { return { date: l.battu_le, valeur: l.valeur }; });
@@ -1149,6 +1144,7 @@
           return exosFaits.indexOf(slug) < 0 && parSlug[slug].some(function (x) { return Modele.estTravail(x); });
         }).map(function (slug) { return { slug: slug, nom: nomDe(slug), fait: faitDeLExercice(parSlug[slug]) }; }),
         records: recordsDuJour(c, seance, { avecPhrase: true }),
+        mieux: mieuxDuJour(c, seance),
         // 211 — la toute première séance : « Point de départ » (et pas de bloc des paris, qui n'a pas de matière).
         pointDeDepart: estLaPremiereSeance(c, seance) ? Bilan.PHRASE_POINT_DE_DEPART : null,
         note: seance.note || null
@@ -1178,7 +1174,7 @@
       var vol = tonnageDeLaSeance(c, series || [], ligne.debut), volume = vol.kg;
       var medaillees = {};
       var seanceLue = seancesAvecSeries(c).filter(function (x) { return x.id === ligne.id; })[0];
-      (seanceLue ? recordsDeLaSeance(c, seanceLue) : []).forEach(function (m) { if (m.serieId) medaillees[m.serieId] = true; });
+      (seanceLue ? recordsDeLaSeance(c, seanceLue) : []).forEach(function (m) { if (m.serieId) medaillees[m.serieId] = Modele.nomsDesTypes(m.types); });
       return {
         debut: ligne.debut || null,
         fin: ligne.fin || null,
@@ -1385,7 +1381,7 @@
         palier_m: vide(r.palier_m),
         ancien: vide(r.ancien),
         ancien_le: vide(r.ancien_le),
-        sur_douze_mois: !!r.douzeMois,
+        sur_douze_mois: false,   // 23/12/2026 : une médaille se lit sur toute la vie
         battu_le: seance.debut
       };
     }
@@ -1444,12 +1440,12 @@
       var f = filtre || {};
       var instant = function (x) { var t = Date.parse(x); return isNaN(t) ? null : t; };
       var depuis = f.depuis ? instant(f.depuis) : null, jusqua = f.jusqua ? instant(f.jusqua) : null;
-      // Le niveau d'une ligne : celui de SA médaille (toutes ses lignes, quel que soit le filtre). La ligne d'une série qui ne porte plus
+      // La ligne d'une série qui ne porte plus
       // la médaille de son exercice et de sa séance n'est pas lue (`Modele.medaillesDuJournal`).
-      var lues = (c.journal || []).filter(estLueDuJournal), niveaux = {};
-      Modele.medaillesDuJournal(lues).forEach(function (m) { niveaux[m.id] = m.niveau; });
+      var lues = (c.journal || []).filter(estLueDuJournal), gagnantes = {};
+      Modele.medaillesDuJournal(lues).forEach(function (m) { gagnantes[m.id] = true; });
       return lues.filter(function (l) {
-        if (l.set_id && !niveaux[l.set_id]) return false;
+        if (l.set_id && !gagnantes[l.set_id]) return false;
         if (f.slug && l.exercise_slug !== f.slug) return false;
         if (f.seance && l.session_id !== f.seance) return false;
         if (f.type && l.type !== f.type) return false;
@@ -1457,7 +1453,7 @@
         if (depuis !== null && (t === null || t < depuis)) return false;
         if (jusqua !== null && (t === null || t > jusqua)) return false;
         return true;
-      }).map(function (l) { return Object.assign({}, l, { niveau: l.set_id ? niveaux[l.set_id] : Modele.niveauDesRecords([l]) }); }).sort(function (a, b) {
+      }).map(function (l) { return Object.assign({}, l); }).sort(function (a, b) {
         var ta = instant(a.battu_le) || 0, tb = instant(b.battu_le) || 0;
         if (ta !== tb) return ta - tb;
         return ORDRE_DES_TYPES.indexOf(a.type) - ORDRE_DES_TYPES.indexOf(b.type);
@@ -1500,7 +1496,7 @@
         return { serieId: m.id, slug: slug, battu_le: ls[0].battu_le || null, rang: rang,
                  nom: nom,
                  mesure: serie ? Modele.formatMesure(serie) : null,
-                 types: ls.map(function (l) { return l.type; }), niveau: m.niveau };
+                 types: Modele.nomsDesTypes(Modele.typesDesLignes(ls)) };
       }).sort(function (a, b) { return instant(a.battu_le) - instant(b.battu_le) || a.rang - b.rang; });
     }
 
@@ -2557,14 +2553,13 @@
 
     // ── BILANS-V2 §8 — LES MÉDAILLES DE L'ANNÉE (écran `medailles`) ──────────────────────────────────────────────────────
     //
-    // AUCUN SECOND CALCUL DE MÉDAILLE. La règle (or, argent, bronze ; une médaille par exercice et par séance ; aucune à la première séance) est
-    // celle de PR #849 : `recordsDeLaSeance` porte le `niveau` (`Modele.niveauDesRecords`) ; `medaillesParNiveau` en fait le total et les trois
-    // listes ; `orsDeLaPeriode` dit « N ors gagnés, M encore en titre ». Ici, UN SEUL CHOIX : les trois du premier plan — pour chaque niveau, la
-    // médaille au plus gros écart RELATIF `(valeur − ancien) ÷ ancien`, hors cardio (le premier record de la série qui a un ancien ; sans ancien, 0), à égalité la plus récente,
-    // puis l'ordre des exercices ; hors l'exercice de `charge` et celui d'`avance` du bilan (qu'un autre écran a déjà montrés), un par exercice.
+    // AUCUN SECOND CALCUL DE MÉDAILLE. La règle est celle de la séance (`recordsDeLaSeance`) ; `medaillesDeLaListe` compte. Ici, UN SEUL CHOIX : les
+    // trois du premier plan — les plus gros écarts RELATIFS `(valeur − ancien) ÷ ancien`, hors cardio (sans ancien, 0), à égalité la plus
+    // récente, un par exercice ; hors l'exercice de `charge` et celui d'`avance` du bilan (qu'un autre écran a déjà montrés).
     // Mémorisée AVEC le bilan (même clé, même moment). Rend
-    //   `{ total, niveaux: { or, argent, bronze }, ors, medailles: [{ niveau, slug, exercice, charge, reps, jour, ancien, type, ecart }] }`.
+    //   `{ total, exercices, medailles: [{ slug, exercice, charge, reps, duree, distance, jour, ancien, type, ecart }] }`.
     // Un fait : rien n'est jugé.
+    var MEDAILLES_DEVANT = 3;
     function medaillesDeLAnnee(c, periode, aujourdhui, autres) {
       var bilan = bilanDePeriode(c, periode, aujourdhui, autres);
       var m = memoBilans[periode.type + ':' + periode.cle];
@@ -2584,39 +2579,31 @@
         se.series.forEach(function (x) { if (x && x.id) serieDe[x.id] = x; });
         recordsDeLaSeance(c, se).forEach(function (r) { entrees.push({ entree: r, jour: jour }); });
       });
-      var par = medaillesParNiveau(entrees.map(function (x) { return x.entree; }));
+      var par = medaillesDeLaListe(entrees.map(function (x) { return x.entree; }));
       var choix = {};
       entrees.forEach(function (x) {
-        var r = x.entree, niv = r.niveau;
-        if (!niv || exclus[r.slug]) return;
+        var r = x.entree;
+        if (exclus[r.slug]) return;
         // Une catégorie HORS OBJECTIF (sorties, sports, figures, mobilité quand elles ne sont pas le programme) compte au total mais n'a pas
         // de place au premier plan : elle a sa page (`activitesHorsObjectif`). Décision d'Aurélien, 17/12/2026.
         if (index[r.slug] && principales.indexOf(Modele.categorieDActivite(index[r.slug])) < 0) return;
-        // Le record qui FAIT le niveau de la série (la même fonction que la médaille), à défaut le premier.
-        var rec = r.records.filter(function (y) { return Modele.niveauDesRecords([y]) === niv; })[0] || r.records[0];
+        // Le gain se lit sur le premier type nommé de la médaille (celui que sa phrase dit), sinon sur sa ligne (une durée, une distance).
+        var rec = r.types.filter(function (y) { return y.valeur !== undefined; })[0] || r.records[0];
         // Le gain est RELATIF (valeur − ancien) ÷ ancien : kilos, reps et machines à pile se comparent (un brut donnait la presse une jambe).
         var ecart = rec && rec.ancien !== null && rec.ancien !== undefined && Number(rec.ancien) > 0 ? (Number(rec.valeur) - Number(rec.ancien)) / Number(rec.ancien) : 0;
-        var s = serieDe[r.serieId], reps = s ? Number(s.reps) : NaN, charge = s ? Number(s.charge_kg) : NaN;
-        var med = { niveau: niv, slug: r.slug, exercice: index[r.slug] ? index[r.slug].nom : r.slug,
-                    charge: isFinite(charge) ? charge : null, reps: isFinite(reps) ? reps : null, duree: s && Number(s.duree_s) > 0 ? Number(s.duree_s) : null,
+        var s = serieDe[r.serieId], reps = nombreOuNul(s && s.reps), charge = nombreOuNul(s && s.charge_kg);   // vide = null : une tenue n'a pas « 0 rep »
+        var med = { slug: r.slug, exercice: index[r.slug] ? index[r.slug].nom : r.slug,
+                    charge: charge, reps: reps, duree: s && Number(s.duree_s) > 0 ? Number(s.duree_s) : null,
                     distance: s && Number(s.distance_m) > 0 ? Number(s.distance_m) : null, jour: x.jour,
-                    ancien: rec && rec.ancien !== undefined ? rec.ancien : null, type: rec ? rec.type : null, ecart: ecart };
-        var cur = choix[niv];
+                    ancien: rec && rec.ancien !== undefined ? rec.ancien : null, types: r.types, ecart: ecart };
+        var cur = choix[r.slug];
         if (cur && (cur.ecart > ecart || (cur.ecart === ecart && cur.jour >= x.jour))) return;
-        choix[niv] = med;
+        choix[r.slug] = med;
       });
-      var premier = [], vus = {};
-      Modele.NIVEAUX_DES_MEDAILLES.forEach(function (niv) {
-        var med = choix[niv];
-        if (med && !vus[med.slug]) { vus[med.slug] = true; premier.push(med); }
-      });
-      // Ce qui a donné les ors : une charge, ou un résultat sans charge (reps, durée, distance) ; la légende le dit avec les bons mots.
-      var orsDe = { charge: false, sansCharge: false };
-      par.or.forEach(function (r) {
-        orsDe[r.records.some(function (y) { return y.type === 'charge_max' || y.type === 'cap'; }) ? 'charge' : 'sansCharge'] = true;
-      });
-      var out = { total: par.total, niveaux: { or: par.or.length, argent: par.argent.length, bronze: par.bronze.length }, orsDe: orsDe,
-                  ors: orsDeLaPeriode(c, periode, aujourdhui), medailles: premier };
+      var premier = Object.keys(choix).map(function (k) { return choix[k]; }).sort(function (a, b) {
+        return b.ecart - a.ecart || (a.jour < b.jour ? 1 : a.jour > b.jour ? -1 : 0) || (a.slug < b.slug ? -1 : 1);
+      }).slice(0, MEDAILLES_DEVANT);
+      var out = { total: par.total, exercices: par.parExercice.length, medailles: premier };
       if (m && m.bilan === bilan) m.medailles = out;
       return out;
     }
@@ -3343,9 +3330,9 @@
       historiqueDesRecords: historiqueDesRecords,
       seanceDesRecords: seanceDesRecords,
       recordsDeLaSerie: recordsDeLaSerie,
-      medaillesParNiveau: medaillesParNiveau,
-      orsDeLaPeriode: orsDeLaPeriode,
-      ancienOrDeLExercice: ancienOrDeLExercice,
+      medaillesDeLaListe: medaillesDeLaListe,
+      repartitionDesMedailles: repartitionDesMedailles,
+      ancienRecordDeLExercice: ancienRecordDeLExercice,
       recordsDuJour: recordsDuJour,
       recapDeLaSeance: recapDeLaSeance,
       remplacementsDe: remplacementsDe,

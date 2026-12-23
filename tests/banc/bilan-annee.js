@@ -32,7 +32,7 @@ const DISQUES = [20, 10, 5, 2.5, 1.25];
 const OBJET = { cle: 'locomotive', n: 4, masse: 70, singulier: 'locomotive', pluriel: 'locomotives', legende: 'une locomotive diesel ≈ 70 t', phrase: '≈ 4 locomotives' };
 function vue(o) {
   return { trois_d: true, aujourdhui: '2027-01-01', qui: 'banc', salleCharge: o.salle || null, salleAvance: o.salle || null,
-    medaillesAnnee: { total: 3, niveaux: { or: 3, argent: 0, bronze: 0 }, medailles: [] }, ors: { gagnes: 3, enTitre: 1, jusqua: '2026-12-31' },
+    medaillesAnnee: { total: 3, exercices: 2, medailles: [{ types: [{ cle: 'force' }], exercice: 'Développé Couché (Barre)', charge: 135, reps: 5, jour: '2026-11-17' }] },
     bilan: { vide: false, periode: { type: 'annee', cle: '2026', libelle: '2026', debut: '2026-01-01', fin: '2026-12-31' }, reps: { reps: 0, series: 0 }, barres: null,
       tonnes: { kg: 300000, objet: OBJET }, tete: { mode: 'tonnes', kg: 300000, objet: OBJET, nonComptees: 0 },
       zones: [{ cle: 'dos', libelle: 'Dos', pct: 60 }, { cle: 'bras', libelle: 'Bras', pct: 40 }],
@@ -51,7 +51,7 @@ const CAS = [
   ['avance', 'lest, 1 → 2 (aucun disque aussi petit)', { avance: { de: 1, a: 2 }, salle: { kind: 'lest', disques: DISQUES } }, '2']
 ];
 // Un mois complet : la plaque la plus haute (un objet, un dessin, trois records, des noms longs).
-const MOIS = { records: [{ nom: 'Presse à cuisses', mesure: '200 kg × 12' }, { nom: 'Soulevé de Terre (Barre)', mesure: '180 kg × 4' }, { nom: 'Développé Incliné (Haltères)', mesure: '80 kg × 13' }],
+const MOIS = { records: [{ nom: 'Presse à cuisses', mesure: '200 kg × 12', types: [{ cle: 'serie' }] }, { nom: 'Soulevé de Terre (Barre)', mesure: '180 kg × 4', types: [{ cle: 'lourde' }, { cle: 'force' }] }, { nom: 'Développé Incliné (Haltères)', mesure: '80 kg × 13', types: [{ cle: 'reps' }] }],
   qui: 'testeur', sexe: 'homme', bilan: { vide: false, periode: { type: 'mois', cle: '2026-11', nom: 'novembre', libelle: 'novembre 2026', debut: '2026-11-01', fin: '2026-11-30' },
     tete: { mode: 'tonnes', kg: 173500, objet: { phrase: '≈ 4 tramways' }, nonComptees: 0 }, tonnes: { kg: 173500 }, exercices: [],
     chargeMois: { slug: 'x', nom: 'Développé Couché (Barre)', variante: 'barre', kg: 100, reps: null }, muscles: [{ muscle: 'pectoraux', libelle: 'Pectoraux', series: 40 }, { muscle: 'quadriceps', libelle: 'Quadriceps', series: 52.5 }] } };

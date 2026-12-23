@@ -4621,32 +4621,15 @@ Rejeu (`v2-atelier/banc/rejeu-fil/banc.js`, 9 617 séances) : 0 consigne changé
 - **Aucun minuteur nouveau** (le chronomètre de repos reste le seul réveil périodique) : on réessaie au geste suivant, au retour du réseau et au retour au premier plan.
 - Non fait dans ce lot (notés) : l'attente par horodatage entre deux essais en panne, le retentage des refus de schéma au retour au premier plan, la valeur gardée tant qu'une colonne manque, la sortie de file d'une observation dont la série est effacée.
 
-### Delta du 11/12/2026 — §9.23 : les médailles or, argent, bronze (règle FINALE, décisions d'Aurélien du 11/12/2026)
+### Delta du 11/12/2026 — §9.23 : les médailles, une règle lue partout (règle réécrite le 23/12/2026)
 
-`Modele.recordsBattus` rend **`{ records }`**. **UNE médaille au plus par exercice et par séance : le niveau le plus haut atteint** (à niveau égal : la charge la plus
-lourde, puis les reps, puis la plus tôt). Une seule règle (`recordsBattus`), un seul niveau (`Modele.niveauDesRecords`), lus partout : la séance en cours, le récap, le détail
-d'une séance, la fiche, les bilans (mois, saison, année), le jeu (XP), la guilde, le fil, la garde-fou du plan (I51). Le niveau se **dérive des colonnes déjà écrites** du journal
-(`type`, `valeur`, `ancien`, `charge`) : aucune colonne, aucune migration.
-- **OR** : une charge au-dessus de la charge max de TOUTES les séances d'avant de l'exercice (`charge_max`, tout nombre de reps ; fenêtre de 12 mois pour le matériel de salle) ;
-  `cap`, `duree_s`, `distance_m`, `allure`, `denivele_m`, `etages`, `marche` ; au poids du corps (charge vide), plus de reps (`reps_a_charge`, charge 0).
-- **ARGENT** : (a) un poids **jamais soulevé** (aucune série d'avant à cette charge exacte) qui bat la **table cumulée des records** (« N reps ou plus », N de 1 à 20, reps
-  plafonnées à 20 : `PLAFOND_REPS_MEDAILLE`) sans être l'or — type `charge_a_reps`, dit « Nouveau poids : 100 kg × 5. » ; ou (b) **au moins 3 reps de plus d'un coup** sur un poids déjà fait
-  (`GAIN_ARGENT` = 3) — type `reps_a_charge`, dit « +3 reps à 100 kg : 12. ».
-- **BRONZE** : 1 ou 2 reps de plus à un poids déjà fait — `reps_a_charge`, dit « Une rep de plus à 100 kg : 9. » / « 2 reps de plus à 100 kg : 10. ». **Le gain** = les reps de la série −
-  le meilleur nombre de reps d'avant à CETTE charge OU PLUS LOURDE (100 × 9 après 105 × 9 : rien).
-- **La table est la même** : l'argent (a) lit `tableCumulee` + `auMoinsDe`, les fonctions de `recordsDeLExercice().table` (la fiche, le tableau 1, 3, 5, 8, 10 reps n'est plus que
-  l'AFFICHAGE : aucune règle de médaille ne lit ces lignes). Une ligne **déduite** de la table (100 × 5 quand 100 × 8 a été fait) ne donne jamais de médaille.
-- **Aucune médaille à la première séance de l'exercice** ; aucun autre seuil d'historique. Séries admises : travail, échec, test ; `hors_calcul`, élastique nommé, reps ou charge
-  absents : exclus. Au niveau du **niveau dérivé du journal** : `reps_a_charge` = argent si `valeur − ancien ≥ 3`, sinon bronze ; `charge_a_reps` = argent ; les autres types = or.
-- **Retiré** : `volume_seance` (plus produit, plus lu à partir de la bascule) et la ligne grise « mieux » (la règle couvre ces cas par le bronze et l'argent). `un_rm_estime` reste hors records.
+> **Remplacé le 23/12/2026** : une seule médaille, des types nommés ([delta](deltas/2026-12-23-une-seule-medaille.md)). Reste vrai :
 - **Le passé, sans DELETE — la règle se lit sur TOUT l'historique (12/12/2026, décision d'Aurélien : « on ne modifie jamais les données, on change leur lecture »)** :
-  `Modele.recordsBattus` ne connaît plus aucune date (la branche « ancienne règle », `volume_seance` compté et plusieurs médailles par exercice, est SUPPRIMÉE, pas masquée). Le journal (`records`) et `predictions` restent intacts en
-  base : jamais d'écriture, jamais de DELETE. Un NOMBRE de médailles se lit par la règle (`faits.recordsDeLaSeance`) : récap, détail d'une séance, fiche, bilans, fil de ses propres séances, et `records_semaine` / `exercices_record` de la guilde
-  (`recordsSansDepasser`) ; une médaille d'une AUTRE personne (le fil, `social_records_seance`) reste la lecture de son journal, faute d'historique. La constante `DATE_BASCULE_DU_JEU` (`2026-12-11`, ex-`DATE_BASCULE_RECORDS`) et
-  `avantLaBasculeDuJeu` ne servent PLUS QU'AUX POINTS : le jeu garde l'acquis (une ligne du journal d'avant = 20 XP ; ensuite or 30, argent 20, bronze 8), la phrase d'une ligne de journal d'avant (ancien sens des colonnes) et
-  `faits.estLueDuJournal` (une ligne `volume_seance` écrite à la date ou après, vieux client PWA, n'est pas lue).
-- **Bilans** : « N ors gagnés, M encore en titre au 31/12 » (`faits.orsDeLaPeriode` : les médailles OR de la période ; en titre = l'exercice dont la charge la plus lourde à la fin de la période a été posée dans la période), calculé à l'affichage,
-  jamais écrit. **Fiche d'un exercice** : « Ancien or : 165 kg, détrôné par 170 kg le 12 oct. » (`faits.ancienOrDeLExercice`, lu sur la règle de la médaille ; `Modele.phraseDeLAncienOr`).
+  le journal (`records`) et `predictions` restent intacts en base. Un NOMBRE de médailles se lit par la règle (`faits.recordsDeLaSeance`) : récap, détail d'une séance, fiche, bilans, fil de ses propres séances, et `records_semaine` /
+  `exercices_record` de la guilde (`recordsSansDepasser`) ; une médaille d'une AUTRE personne (le fil, `social_records_seance`) reste la lecture de son journal, faute d'historique. `DATE_BASCULE_DU_JEU` (`2026-12-11`) et `avantLaBasculeDuJeu`
+  ne servent qu'aux points du jeu (l'acquis), à la phrase d'une ligne de journal d'avant (ancien sens des colonnes) et à `faits.estLueDuJournal` (une ligne `volume_seance` écrite à la date ou après, vieux client PWA, n'est pas lue).
+- **La table cumulée** (« N reps ou plus », N de 1 à 20, `PLAFOND_REPS_MEDAILLE`) dit le fait d'un poids jamais soulevé, par `tableCumulee` + `auMoinsDe`, les fonctions du tableau de la fiche.
+- **Aucune médaille à la première séance de l'exercice.** Séries admises : travail, échec, test ; `hors_calcul`, élastique nommé, reps ou charge absents : exclus.
 - **Suite possible (Claude.ai)** : lire la date de bascule côté serveur (`guilde_semaine` ignore `volume_seance` écrit après la date) ; aucune migration n'est faite ici.
 
 ### Delta du 12/12/2026 — un seul plafond de saut, +10 % pour tous (§9.1.2, §9.8, I71, I73)

@@ -8,27 +8,22 @@ var PAST=D.pastille||'',EMB=window.top!==window,M=THModele,PREM=D.premier||[];
 var ERR='';function oops(where,e){ERR='Souci '+where+' : '+String(e&&e.message||e).slice(0,60);var x=document.querySelector('.ex');if(x){x.textContent='Souci '+where+' : '+String(e&&e.message||e).slice(0,60);x.style.color='#e8a090';}}
 window.addEventListener('error',function(ev){oops('page',ev.message);});
 var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-var COULEUR_NIVEAU={or:'#e3b94f',argent:'#d5dae0',bronze:'#d49a62'};
-/* une étiquette de médaille (nom, « charge × reps », jour, niveau) en DOM : jamais d'attribut style en ligne (la CSP) */
+/* une étiquette de médaille (nom, « charge × reps », ce qui a été battu, jour) en DOM : jamais d'attribut style en ligne (la CSP) */
 function etiquette(classe,p){
   var d=document.createElement('div');d.className=classe;
   var b=document.createElement('b');b.textContent=p.nom;d.appendChild(b);
   var s1=document.createElement('span');s1.textContent=p.mesure;d.appendChild(s1);
+  var st=document.createElement('span');st.textContent=p.type;d.appendChild(st);
   var s2=document.createElement('span');s2.textContent=p.jour;d.appendChild(s2);
-  var i=document.createElement('i');i.textContent=p.niveauLibelle;i.style.color=COULEUR_NIVEAU[p.niveau];d.appendChild(i);
   return d;
 }
-/* la légende : la règle des médailles (`D.legende`), les ors gagnés et encore en titre (`D.ors`, `faits.orsDeLaPeriode`) */
-function remplirLegende(){
-  var n=$('#niv');while(n.firstChild)n.removeChild(n.firstChild);
-  D.legende.forEach(function(l,i){var b=document.createElement('b');b.textContent=l[0];b.style.setProperty('--c',COULEUR_NIVEAU[l[2]]);n.appendChild(b);n.appendChild(document.createTextNode(' · '+l[1]));if(i<D.legende.length-1)n.appendChild(document.createElement('br'));});
-  $('#ors').textContent=D.ors||'';
-}
+/* la règle des médailles (`D.legende`) et le nombre d'exercices (`D.fait`), tout fait par l'hôte */
+function remplirLegende(){$('#niv').textContent=D.legende;$('#ors').textContent=D.fait;}
 var renderer=null;if(THBilanEcran.webgl()&&typeof THREE!=='undefined')try{renderer=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true});}catch(e){renderer=null;}
 /* le texte final, sans la scène (pas de WebGL, ou une scène qui ne se construit pas) : le total, les médailles du premier plan, la légende (tout fait par l'hôte) */
 function texteFinal(){
   $('.ex').textContent=D.sans3d;$('#lab2').textContent=D.lab;$('#n2').textContent=M.nombreGroupe(D.total);remplirLegende();
-  document.querySelectorAll('.tier,.bo,.etiq').forEach(function(x){x.remove();});
+  document.querySelectorAll('.bo,.etiq').forEach(function(x){x.remove();});
   document.querySelectorAll('.rev').forEach(function(x){x.classList.add('v');});
   PREM.forEach(function(p,i){var d=etiquette('etiq rev v',p);d.style.top='52%';d.style.left=(PREM.length===1?50:PREM.length===2?30+i*40:20+i*30)+'%';tel.appendChild(d);});
 }
@@ -84,8 +79,8 @@ function fitCam(pts,dir,tgt,mx,my){
   camera.position.copy(tgt).addScaledVector(dir,hi);camera.lookAt(tgt);
 }
 /* ---------- écran 3 : les médailles ---------- */
-var PAL={or:['#f6e3a4','#dcb85c','#a8842f','#7a5a1c','#8a6a22','#6b4d12','#3a2808','rgba(255,240,190,.55)'],argent:['#f4f6f8','#c3c9d1','#8b929c','#5d636c','#6c727c','#4a4f57','#23272d','rgba(255,255,255,.6)'],bronze:['#f0c79a','#c98a52','#8a5428','#5e3515','#6e4219','#4d2c10','#2c1707','rgba(255,214,170,.5)']};
-function coinMaps(txt,niv){var P=PAL[niv||'or'];
+var P=['#f6e3a4','#dcb85c','#a8842f','#7a5a1c','#8a6a22','#6b4d12','#3a2808','rgba(255,240,190,.55)'],OR=0xf2c66b;
+function coinMaps(txt){
   var S=512,c=document.createElement('canvas');c.width=c.height=S;var g=c.getContext('2d');
   var h=document.createElement('canvas');h.width=h.height=S;var q=h.getContext('2d');
   var gr=g.createRadialGradient(190,170,20,256,256,290);gr.addColorStop(0,P[0]);gr.addColorStop(0.55,P[1]);gr.addColorStop(1,P[2]);
@@ -124,15 +119,15 @@ function spark(){
 /* Tes données : Des centaines de médailles (séries de 2026 qui ont battu au moins un record). Plus que les tirages prévus (≤ 60) :
    d'abord le porte-médailles mural qui se remplit (une médaille = une, cadence qui accélère, le compteur suit),
    puis le mur s'assombrit et les trois médailles mises en avant tombent devant, avec leur texte. */
-var NIV=[D.niveaux.or,D.niveaux.argent,D.niveaux.bronze],MEDAILLES=NIV[0]+NIV[1]+NIV[2];   /* or, argent, bronze : les niveaux de `faits.medaillesParNiveau` */
+var MEDAILLES=D.total;
 function build3(){
-  var NAMES=PREM.map(function(p){return p.code;}),NVX=PREM.map(function(p){return p.niveau;}),COUL={or:0xf2c66b,argent:0xd5dae0,bronze:0xe09a5c},XS=PREM.length===3?[-0.96,0,0.96]:PREM.length===2?[-0.5,0.5]:PREM.length?[0]:[],FALL=0.95;
+  var NAMES=PREM.map(function(p){return p.code;}),XS=PREM.length===3?[-0.96,0,0.96]:PREM.length===2?[-0.5,0.5]:PREM.length?[0]:[],FALL=0.95;
   var sparkTex=spark(),coins=[],bursts=[],rtex=ribbonTex();
   /* médaille frappée : corps tourné (listel en relief, champ en creux), faces gravées en relief (bump), or physique vernis */
   var geo=THRendu.geoMedailleCorps(0.38,0.07,0.33,true),faceG=new THREE.CircleGeometry(0.33,96);
   rtex.colorSpace=THREE.SRGBColorSpace;var ribMat=THRendu.tissu(rtex);
   NAMES.forEach(function(nm,i){
-    var mp=coinMaps(nm,NVX[i]);var edge=THRendu.or({rugosite:0.2,couleur:COUL[NVX[i]]}),rimMat=edge;mp.map.rotation=mp.bump.rotation=0;mp.map.colorSpace=THREE.SRGBColorSpace;
+    var mp=coinMaps(nm);var edge=THRendu.or({rugosite:0.2,couleur:OR}),rimMat=edge;mp.map.rotation=mp.bump.rotation=0;mp.map.colorSpace=THREE.SRGBColorSpace;
     var face=new THREE.MeshPhysicalMaterial({map:mp.map,bumpMap:mp.bump,bumpScale:2.2,roughness:0.3,metalness:1,clearcoat:0.5,clearcoatRoughness:0.2,envMapIntensity:1.6});
     var m=new THREE.Mesh(geo,edge);m.castShadow=true;
     var hz=0.035-Math.min(0.38*0.018,0.07*0.2)+0.0004,f1=new THREE.Mesh(faceG,face);f1.position.z=hz;var f2=new THREE.Mesh(faceG,face);f2.position.z=-hz;f2.rotation.y=Math.PI;
@@ -150,23 +145,23 @@ function build3(){
   camera.position.set(0,0.3,5.3);camera.lookAt(0,0.1,0);camera.updateMatrixWorld();
 
   /* ---- le porte-médailles mural : barres d'acier à crochets, une petite médaille par crochet ---- */
-  var ZW=-1.7,NC=20,LV=[],NR=0;NIV.forEach(function(n,k){var r=Math.ceil(n/NC);LV.push({r0:NR,n:n,k:k});NR+=r;});
+  var ZW=-1.7,NC=20,NR=Math.ceil(MEDAILLES/NC);
   /* largeur visible au plan du mur, pour que le mur remplisse le cadre */
   var dist=camera.position.z-ZW,hv=2*dist*Math.tan(camera.fov*Math.PI/360),wv=hv*camera.aspect;
-  var WW=Math.min(wv*0.86,hv*1.2),PX=WW/NC,PY=PX*1.08,GAP=PY*1.0,HW=NR*PY+3*GAP,YTOP=-0.02+HW/2;function RY(r,k){return YTOP-r*PY-(k+1)*GAP;}
+  var WW=Math.min(wv*0.86,hv*1.2),PX=WW/NC,PY=PX*1.08,GAP=PY*1.0,HW=NR*PY+GAP,YTOP=-0.02+HW/2;function RY(r){return YTOP-r*PY-GAP;}
   var rM=PX*0.39,steel=THRendu.acier({rugosite:0.22});
   var panel=new THREE.Mesh(THRendu.boiteArrondie(WW+PX*1.2,HW+PY*0.9,0.03,0.012),THRendu.peintureEpoxy(0x1a1e23));panel.receiveShadow=true;panel.position.set(0,YTOP-HW/2-PY*0.25,ZW-0.04);scene.add(panel);
   var r_,c_;
-  LV.forEach(function(L){for(var rr=L.r0;rr<L.r0+Math.ceil(L.n/NC);rr++){var rail=new THREE.Mesh(new THREE.CylinderGeometry(PX*0.055,PX*0.055,WW+PX*0.6,20),steel);rail.rotation.z=Math.PI/2;rail.position.set(0,RY(rr,L.k),ZW);rail.castShadow=true;scene.add(rail);}});
+  for(var rr=0;rr<NR;rr++){var rail=new THREE.Mesh(new THREE.CylinderGeometry(PX*0.055,PX*0.055,WW+PX*0.6,20),steel);rail.rotation.z=Math.PI/2;rail.position.set(0,RY(rr),ZW);rail.castShadow=true;scene.add(rail);}
   var coinG=THRendu.geoMedailleCorps(rM,rM*0.22,rM*0.78,true);coinG.translate(0,-PY*0.52,0.0);
   var ribG=new THREE.PlaneGeometry(rM*0.62,PY*0.42);ribG.translate(0,-PY*0.2,-0.004);
-  var gold=THRendu.or({rugosite:0.26,couleur:0xffffff});
+  var gold=THRendu.or({rugosite:0.26,couleur:OR});
   var ribM=THRendu.tissu(rtex);
   var imC=new THREE.InstancedMesh(coinG,gold,MEDAILLES),imR=new THREE.InstancedMesh(ribG,ribM,MEDAILLES);
-  imC.frustumCulled=imR.frustumCulled=false;var LVC=[new THREE.Color(COUL.or),new THREE.Color(COUL.argent),new THREE.Color(COUL.bronze)];imC.castShadow=true;scene.add(imC);scene.add(imR);
+  imC.frustumCulled=imR.frustumCulled=false;imC.castShadow=true;scene.add(imC);scene.add(imR);
   THRendu.viserLumieres(LUM,new THREE.Vector3(0,0,-0.6),2.6);
-  var slots=[],q=0;LV.forEach(function(L){for(var a_=0;a_<L.n;a_++){r_=L.r0+Math.floor(a_/NC);c_=a_%NC;var inRow=Math.min(NC,L.n-Math.floor(a_/NC)*NC);
-    slots.push({x:(c_-(inRow-1)/2)*PX,y:RY(r_,L.k),ph:(q*2.399)%6.28});imC.setColorAt(q,LVC[L.k]);q++;}});imC.instanceColor.needsUpdate=true;
+  var slots=[];for(var a_=0;a_<MEDAILLES;a_++){r_=Math.floor(a_/NC);c_=a_%NC;var inRow=Math.min(NC,MEDAILLES-r_*NC);
+    slots.push({x:(c_-(inRow-1)/2)*PX,y:RY(r_),ph:(a_*2.399)%6.28});}
   /* accrochage : la médaille q se pose à tq ; écarts de plus en plus courts (la cadence accélère) */
   var T0=0.35,DF=Math.min(3.6,0.45*MEDAILLES),DROP=0.16;
   function tq(q){return T0+DF*Math.pow((q+1)/MEDAILLES,0.5);}
@@ -177,13 +172,10 @@ function build3(){
   var veil=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshBasicMaterial({color:0x161a1f,transparent:true,opacity:0,depthWrite:false}));veil.position.z=ZW+0.5;scene.add(veil);
   var M4=new THREE.Matrix4(),Q4=new THREE.Quaternion(),E4=new THREE.Euler(),P4=new THREE.Vector3(),S4=new THREE.Vector3(1,1,1),S0=new THREE.Vector3(0,0,0);
 
-  var n2=$('#n2'),b2=$('#b2');$('#lab2').textContent=D.lab;remplirLegende();document.querySelectorAll('.tier,.bo').forEach(function(e){e.remove();});
-  var TC=[COULEUR_NIVEAU.or,COULEUR_NIVEAU.argent,COULEUR_NIVEAU.bronze],TN=D.libellesNiveaux,
-  tier=LV.map(function(L,k){var d=document.createElement('div');d.className='tier';var b=document.createElement('b');b.textContent=TN[k];b.style.color=TC[k];d.appendChild(b);d.appendChild(document.createTextNode(' '));var s=document.createElement('span');s.textContent=M.nombreGroupe(L.n);d.appendChild(s);if(!L.n)d.hidden=true;cv.parentNode.appendChild(d);return d;});
+  var n2=$('#n2'),b2=$('#b2');$('#lab2').textContent=D.lab;remplirLegende();document.querySelectorAll('.bo').forEach(function(e){e.remove();});
   var BO=PREM.map(function(p){var d=etiquette('bo',p);cv.parentNode.appendChild(d);return d;});
   function placeLabels(){
     var h=cv.clientHeight||400,w=cv.clientWidth||400,top=cv.offsetTop;
-    LV.forEach(function(L,k){var v=new THREE.Vector3(-WW/2,RY(L.r0,k)+GAP*0.12,ZW).project(camera);tier[k].style.left=((v.x*0.5+0.5)*w)+'px';tier[k].style.top=(top+(-v.y*0.5+0.5)*h)+'px';});
     XS.forEach(function(x,i){var v=new THREE.Vector3(x,-0.62,0).project(camera);BO[i].style.left=((v.x*0.5+0.5)*w)+'px';BO[i].style.top=(top+(-v.y*0.5+0.5)*h)+'px';});
   }
   placeLabels();
@@ -198,7 +190,7 @@ function build3(){
       imC.setMatrixAt(q,M4);imR.setMatrixAt(q,M4);}
     imC.instanceMatrix.needsUpdate=true;imR.instanceMatrix.needsUpdate=true;
     n2.textContent=M.nombreGroupe(reduce?MEDAILLES:hung);
-    if(DEVANT)veil.material.opacity=0.62*(reduce?1:clamp((t-TFULL-0.2)/0.5));LV.forEach(function(L,k){var i1=0;for(var z=0;z<k;z++)i1+=NIV[z];tier[k].style.opacity=(reduce||t>tq(i1)-0.15?1:0)*(1-(!DEVANT?0:reduce?1:clamp((t-TFULL-0.1)/0.3)));});
+    if(DEVANT)veil.material.opacity=0.62*(reduce?1:clamp((t-TFULL-0.2)/0.5));
     /* le léger recul de la caméra pendant le remplissage */
     var cz=reduce?1:easeOut(clamp(t/TDIM));camera.position.set(0,0.3,4.8+0.5*cz);camera.lookAt(0,0.1,0);
     coins.forEach(function(c,i){

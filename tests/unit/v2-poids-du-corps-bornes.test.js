@@ -181,6 +181,26 @@ describe('le plan : tout historique, tout but, tout réglage, aucun invariant ne
   });
 });
 
+describe('23/12/2026 — aucun nombre à demander : jamais « Poids du corps × » tout court', () => {
+  // Protégée, 2 reps au mieux : la ligne n'a pas de visée. La décharge (planifiée ou proposée) garde cette ligne.
+  const petite = () => corps([[2, 1, 0]], { protegee: true });
+  const dit = (c) => {
+    const e = M.enteteDeDisposition(c, Array.from({ length: c.n || 2 }, () => 'ligne'));
+    return [M.phraseAllegee(c)].concat(e.jaune, M.libellesConsigne(c, FIN).jaune).map(esp);
+  };
+  test.each([['planifiée', true], ['proposée', false]])('en décharge %s, la même phrase que les autres jours', (nom, planifiee) => {
+    const c = M.consigneAllegee(petite(), 3, planifiee, { semaine: 4, semaines: 4 });
+    expect(c.ligne).toEqual({ charge: 0, vise: null });
+    dit(c).forEach((t) => expect(t).toBe('Une version plus facile'));
+    expect(esp(M.grisAllegee(c))).toMatch(/2 séries au lieu de 3/);
+    expect(esp(JSON.stringify(M.libellesConsigne(c, FIN)))).not.toMatch(/× (?!\d)|null reps/);
+  });
+  test('avec un nombre, la décharge le dit toujours', () => {
+    const c = M.consigneAllegee(corps([[7, 6, 5]]), 3, true, { semaine: 4, semaines: 4 });
+    expect(esp(M.phraseAllegee(c))).toBe('Poids du corps × 5');
+  });
+});
+
 describe('une négative (23/12/2026, specs/deltas/2026-12-23-combien-de-tractions.md)', () => {
   test('3 à 5 reps pour tous les buts, une zone choisie n’y change rien', () => {
     ['muscle', 'force', 'forme', 'calisthenie'].forEach((objectif) => ['traction_negative', 'dips_negatif'].forEach((slug) => {

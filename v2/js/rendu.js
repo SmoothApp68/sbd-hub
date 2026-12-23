@@ -1600,7 +1600,7 @@
     quoi.appendChild(el('span', 'fen-zone', situe + libelleSemaine(bornes.lundi, bornes.dimanche)));
     haut.appendChild(quoi);
     var combien = el('span', 'fen-combien', nombreFr(muscle.series));
-    combien.appendChild(el('em', null, 'séries'));
+    combien.appendChild(el('em', null, M().pluriel(muscle.series, 'série')));
     haut.appendChild(combien);
     cible.appendChild(haut);
 
@@ -4352,9 +4352,10 @@
     // le bloc. C'est le pendant exact de la règle d'en dessous, qui ne donne
     // un menu d'exercice QUE dans un bloc à plusieurs : les deux se complètent
     // sans jamais se recouvrir.
-    // 204 — EN SÉANCE, le « ⋯ » d'un exercice seul est sur la ligne du nom (cible de 44 px), pas dans une rangée à lui ; un superset
+    // 204 — le « ⋯ » d'un exercice seul est sur la ligne du nom (cible de 44 px), pas dans une rangée à lui, en séance comme dans
+    // l'éditeur de routine (L03, 23/12/2026 : dans sa rangée, la ligne du dessous le recouvrait) ; un superset
     // garde l'étiquette « Superset · tour n/N » et le « ⋯ » du bloc en tête, et un « ⋯ » par exercice sur sa ligne.
-    var menuSurLaLigne = !vue.programme && !bloc.superset;
+    var menuSurLaLigne = !bloc.superset;
     if (!enCoursDeSelection(vue) && !menuSurLaLigne &&
         !(vue.programme && bloc.exercices.length > 1)) {
       haut.appendChild(menuTroisPoints('Actions du bloc',
@@ -8839,7 +8840,7 @@
       });
       var bas = el('div', 'manque-gestes');
       if (g.autres > 0) {
-        var voir = el('button', 'discret manque-voir', 'Voir les ' + g.autres + ' autres');
+        var voir = el('button', 'discret manque-voir', g.autres > 1 ? 'Voir les ' + g.autres + ' autres' : 'Voir l’autre');
         voir.type = 'button';
         voir.addEventListener('click', function () { vue.surVoir(g.cle); });
         bas.appendChild(voir);
@@ -11149,7 +11150,7 @@
   // surAnnuler, surAjouter }`. `surAjouter` absent : la liste est pleine. Elle ne décide rien.
   function rendreFeuilleElastique(cible, vue) {
     vider(cible);
-    teteFeuille(cible, vue.exercice, 'Série ' + vue.numero, null);
+    teteFeuille(cible, vue.exercice, vue.titre, null);
     var l = el('div', 'el-feuille');
     (vue.liste || []).forEach(function (nom, i) {
       var sel = nom === vue.choisi;

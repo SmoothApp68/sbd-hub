@@ -14680,7 +14680,7 @@
       if (!elg || !se0) return;
       var fg = fantomeDe(feuille.iExo, feuille.iSerie);
       return Rendu.rendreFeuilleElastique(cible, {
-        exercice: nom, numero: feuille.iSerie + 1, liste: elg.liste, mini: elg.fiche.type_elastique === 'mini',
+        exercice: nom, titre: Rendu.titreDeSerie(Modele.blocsDeSeance(seance, local.exercices), feuille.iExo, feuille.iSerie), liste: elg.liste, mini: elg.fiche.type_elastique === 'mini',
         choisi: se0.elastique || (fg && fg.elastique) || null,
         surChoix: function (n) {
           var i = feuille.iExo, j = feuille.iSerie;

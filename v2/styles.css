@@ -2845,7 +2845,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .s-ligne{padding:10px 0;border-top:1px solid var(--trait)}
 .s-carte{background:var(--panneau);border:1px solid var(--trait);border-radius:18px;padding:14px;margin-bottom:10px}
 .s-tete{display:flex;gap:10px;align-items:center;margin-bottom:10px;min-width:0}
-.s-tete b{display:block;overflow-wrap:anywhere}.s-tete small{color:var(--texte-2)}
+.s-tete b{display:block;overflow-wrap:anywhere}.s-tete small{color:var(--texte-2);overflow-wrap:anywhere}
 .s-chiffres{display:flex;gap:22px;align-items:flex-end}
 .s-chiffres strong{display:block;font:700 30px/1 var(--pile-c)}
 .s-chiffres span{color:var(--texte-2);font-size:12px}
@@ -3885,8 +3885,8 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 
 .s-ensemble-chiffre{display:flex;align-items:baseline;gap:6px;margin:6px 0}.s-ensemble-chiffre b{font-size:28px}.s-ensemble-part{margin:4px 0;font-weight:600}
 .s-decouvrir .s-titre-seance,.s-decouvrir small{display:block}
-.s-decouvrir .s-titre-seance{margin-top:10px}
-.s-exos{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5}
+.s-decouvrir .s-titre-seance{margin-top:10px;overflow-wrap:anywhere}
+.s-exos{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 .s-apercu{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .s-choix{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--panneau);border:1px solid transparent;border-radius:14px;padding:12px;color:inherit;font:inherit}
 .s-choix.s-on{border-color:var(--texte)}

@@ -14693,6 +14693,7 @@
         rendreFeuille();
       },
       salleMax: Seance.SALLE_MAX,
+      titreMax: Seance.TITRE_MAX,
       routine: routine ? routine.nom : '',
       ecarts: verdict.ecarts.map(function (e) {
         return Object.assign({}, e, {

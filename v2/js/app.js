@@ -5501,6 +5501,7 @@
 
   async function vidanger() {
     envoyerLesErreurs();
+    envoyerLesMedias(false);
     if (vidangeEnCours) { vidangeARelancer = true; return; }
     if (!sessionActive) return;
     vidangeEnCours = true;
@@ -14558,7 +14559,8 @@
 
   // v2_162 (19/12/2026) — LES PHOTOS DE LA PAGE DE FIN : réduites sur l'appareil dès qu'elles sont prises, gardées EN MÉMOIRE (blob +
   // vignette) jusqu'à « Enregistrer la séance » ; elles partent alors, la séance étant d'abord posée par la file. Facultatives.
-  // ⚠️ Limite connue : fermer l'app avant l'envoi les perd (pas de file de photos dans cette version).
+  // Les photos prises sont GARDÉES dans le magasin `medias` du cache jusqu'à leur envoi (`envoyerPhotosFin`, `envoyerLesMedias`) :
+  // fermer l'app ou perdre le réseau ne les perd plus ; elles repartent à la vidange suivante.
   var PHOTOS_MAX = 4;
   var photosFin = [];   // [{ blob, url, selfie }]
   function viderPhotosFin() {
@@ -14573,16 +14575,43 @@
     } catch (e) { console.warn('Photo non lue :', texteErreur(e)); }
     if (feuille && feuille.quoi === 'fin') rendreFeuille();
   }
-  // Après « Enregistrer » : on attend que la séance soit en base, puis on envoie. Un échec est dit en console ; la séance, elle, est saine.
+  // Après « Enregistrer » : les photos entrent d'abord dans la file locale (le téléphone les garde), puis on tente l'envoi. La séance doit
+  // être en base avant ses photos : tant qu'elle n'y est pas, les photos attendent et repartent à la vidange suivante.
   async function envoyerPhotosFin(sessionId) {
     var aEnvoyer = photosFin.slice();
     photosFin = [];
     if (!aEnvoyer.length || !userId()) return;
     try {
-      if (!(await Donnees.seanceEnLigne(sessionId))) throw new Error('séance pas encore en ligne');
-      await Donnees.envoyerPhotosSeance(sessionId, userId(), aEnvoyer);
-    } catch (e) { console.warn('Photos non envoyées :', texteErreur(e)); }
+      await Cache.ecrireLot('medias', aEnvoyer.map(function (p, i) {
+        return { id: uuid(), session_id: sessionId, user_id: userId(), genre: 'photo', selfie: !!p.selfie, ordre: i, blob: p.blob, cree: Date.now() };
+      }));
+    } catch (e) { console.warn('Photos non gardées sur le téléphone :', texteErreur(e)); }
     aEnvoyer.forEach(function (p) { try { URL.revokeObjectURL(p.url); } catch (e) { /* rien */ } });
+    envoyerLesMedias(true);
+  }
+  var mediasEnCours = false;
+  // Les médias en attente de CE compte, séance par séance : la séance en ligne d'abord (quelques essais seulement juste après
+  // « Enregistrer », un seul ensuite), puis chaque fichier ; un média n'est retiré de la file qu'une fois en ligne.
+  async function envoyerLesMedias(apresEnregistrer) {
+    if (mediasEnCours || !sessionActive || !userId()) return;
+    mediasEnCours = true;
+    try {
+      var moi = userId();
+      var tous = (await Cache.lireTout('medias')).filter(function (m) { return m && m.user_id === moi; });
+      var parSeance = {};
+      tous.forEach(function (m) { (parSeance[m.session_id] = parSeance[m.session_id] || []).push(m); });
+      var ids = Object.keys(parSeance);
+      for (var i = 0; i < ids.length; i++) {
+        try {
+          if (!(await Donnees.seanceEnLigne(ids[i], apresEnregistrer ? 20 : 1))) continue;
+          var lot = parSeance[ids[i]].sort(function (a, b) { return a.ordre - b.ordre; }).map(function (m) {
+            return { id: m.id, blob: m.blob, selfie: m.selfie, ordre: m.ordre, apres: function () { return Cache.supprimer('medias', [m.id]); } };
+          });
+          await Donnees.envoyerPhotosSeance(ids[i], moi, lot);
+        } catch (e) { console.warn('Médias non envoyés (ils attendent) :', texteErreur(e)); }
+      }
+    } catch (e) { console.warn('File des médias illisible :', texteErreur(e)); }
+    mediasEnCours = false;
   }
 
   function confirmerFin() {
@@ -19244,6 +19273,10 @@
     recalculerEtats();
     await Cache.remplacerTout('seances', local.seances).catch(function () {});
     if (partantes.length) await Cache.supprimer('series', partantes).catch(function () {});
+    // Ses photos encore en attente d'envoi n'ont plus de séance où aller : elles partent aussi.
+    var mediasPartants = (await Cache.lireTout('medias').catch(function () { return []; }))
+      .filter(function (m) { return m && m.session_id === id; }).map(function (m) { return m.id; });
+    if (mediasPartants.length) await Cache.supprimer('medias', mediasPartants).catch(function () {});
     // 58-2 — ses records partent avec elle (la cascade, en base) : la copie
     // locale, et l'entrée du journal qui attendait encore.
     var recordsPartants = (local.records || []).filter(function (l) { return l && l.session_id === id; });

@@ -2925,9 +2925,10 @@ const SETS_IMPORTES = [
     };
   })).catch((e) => ({ erreur: String(e) }));
   // 58-2 — la version 7 ajoute `records` (le journal des records), sans perte. 126 — la version 8 ajoute `alias` (les
-  // noms alternatifs communs, la recherche hors ligne), sans perte. 790 — la version 9 ajoute `routines` (la copie des routines), sans perte.
-  ok('[V] la base est montée en version 9, et `predictions`, `modes`, `records`, `alias` et `routines` existent',
-    apresMontee.version === 9 && apresMontee.magasins.indexOf('predictions') >= 0 &&
+  // noms alternatifs communs, la recherche hors ligne), sans perte. 790 — la version 9 ajoute `routines` (la copie des routines), sans perte. La version 10 ajoute `medias`
+  // (la file des photos en attente d'envoi), sans perte.
+  ok('[V] la base est montée en version 10, et `predictions`, `modes`, `records`, `alias`, `routines` et `medias` existent',
+    apresMontee.version === 10 && apresMontee.magasins.indexOf('medias') >= 0 && apresMontee.magasins.indexOf('predictions') >= 0 &&
       apresMontee.magasins.indexOf('modes') >= 0 && apresMontee.magasins.indexOf('records') >= 0 &&
       apresMontee.magasins.indexOf('alias') >= 0 && apresMontee.magasins.indexOf('routines') >= 0,
     'version ' + apresMontee.version + ' · ' + JSON.stringify(apresMontee.magasins));

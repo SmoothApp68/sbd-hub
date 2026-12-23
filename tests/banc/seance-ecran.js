@@ -2473,7 +2473,8 @@ const SETS_IMPORTES = [
     return !!b;
   }, i).catch(() => false);
   const enModification = () => page.evaluate(() => /Modification/.test((document.querySelector('#vue-seance:not([hidden]) #bandeau-seance') || document.querySelector('#bandeau-seance') || {}).textContent || '')).catch(() => false);
-  const serieMontee = async (i, depart, cochee) => {
+  // `rang` : l'indice GLOBAL de la ligne quand `i` est une fonction, pour répondre là aussi à la question de vraisemblance.
+  const serieMontee = async (i, depart, cochee, rang) => {
     if (retenueEnCours()) { statAller.fixes++; await attendre(450); return true; }   // VOULU : une réponse retenue exprès
     const voulue = cochee !== false;
     const d = depart || { c0: -1, f0: Infinity };
@@ -2489,7 +2490,8 @@ const SETS_IMPORTES = [
     const stable = suivreEcran();
     const monte = await jusqua(async () => {
       const ecran = await stable();   // lu à chaque tour, pour voir ses changements
-      if (voulue && typeof i === 'number') await repondreOuiSiQuestion(i);
+      const ligneDeLaQuestion = typeof i === 'number' ? i : rang;
+      if (voulue && typeof ligneDeLaQuestion === 'number') await repondreOuiSiQuestion(ligneDeLaQuestion);
       const etat = await lireCochee().catch(() => null);
       vu = 'cochée=' + etat + ' voulue=' + voulue + ' requêtes=' + (reseauBanc.compte - d.c0) + ' en vol=' + reseauBanc.enVol + ' écran stable=' + ecran;
       if (etat !== voulue) return voulue && !!depart && typeof i === 'number' && !depart.refus0 && await refusVisible(i);
@@ -4398,7 +4400,9 @@ const SETS_IMPORTES = [
       document.querySelectorAll('.bloc-seance')[k]
         .querySelectorAll('.ligne-serie')[r].querySelector('.ok-serie').click();
     }, [iBloc, iRangee]);
-    await serieMontee(cocheeDe, depart, !etait);
+    const rang = await page.evaluate(([k, r]) => Array.from(document.querySelectorAll('.ligne-serie'))
+      .indexOf(document.querySelectorAll('.bloc-seance')[k].querySelectorAll('.ligne-serie')[r]), [iBloc, iRangee]);
+    await serieMontee(cocheeDe, depart, !etait, rang);
   };
   const superT = () => texte('.bloc-seance.superset .superset-t');
 
@@ -8307,7 +8311,9 @@ const SETS_IMPORTES = [
       const n = await compter('.ligne-serie');
       let restantes = 0;
       for (let i = 0; i < n; i++) {
-        if (!(await cocheeDe(i))) { restantes++; await saisirSerie(i, 20, 10); }
+        // Des reps DIFFÉRENTES par exercice (10 pour A, 8 pour B) : « chacun le sien » se prouve par deux textes différents.
+        const estB = await page.evaluate((x) => /^B/.test((document.querySelectorAll('.ligne-serie')[x].querySelector('.no-serie') || {}).textContent || ''), i);
+        if (!(await cocheeDe(i))) { restantes++; await saisirSerie(i, 20, estB ? 8 : 10); }
       }
       lignesC6 = await page.evaluate(() => Array.from(document.querySelectorAll('.ligne-serie'))
         .map((l) => (l.querySelector('.ok-serie.cochee') ? 1 : 0)));

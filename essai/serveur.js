@@ -13,6 +13,6 @@ https.createServer({ key: fs.readFileSync('/tmp/k.pem'), cert: fs.readFileSync('
     r.end(fs.readFileSync(f)); return;
   }
   if (/^\/widget\/.*\.webp$/.test(u.pathname)) { const i = 'essai/' + path.basename(u.pathname); if (fs.existsSync(i)) { r.setHeader('Content-Type', 'image/webp'); r.end(fs.readFileSync(i)); } else { r.setHeader('Content-Type', 'text/html'); r.end('page'); } return; }
-  const f = u.pathname === '/essai.html' ? 'essai/essai.html' : path.join('v2', u.pathname === '/' ? 'index.html' : u.pathname);
+  const f = (u.pathname === '/' || u.pathname === '/essai.html') ? 'essai/essai.html' : path.join('v2', u.pathname === '/' ? 'index.html' : u.pathname);
   fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; r.end(); return; } r.setHeader('Content-Type', T[path.extname(f)] || 'application/octet-stream'); r.end(d); });
 }).listen(8443);

@@ -409,7 +409,7 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
       rendreSaisie: () => {}, fermerVoile: () => {}, rendreFeuilleProgramme: () => {}
     };
     vm.createContext(ctx);
-    ['creerBloc', 'terminerBloc', 'commencerBlocSuivant', 'validerProgramme', 'arreterProgramme', 'zonesLues']
+    ['creerBloc', 'terminerBloc', 'commencerBlocSuivant', 'validerProgramme', 'demanderLArret', 'arreterProgramme', 'zonesLues']
       .forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, releve, run: (code) => vm.runInContext(code, ctx) };
   }
@@ -481,6 +481,32 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
     await b.run('validerProgramme()');
     expect(b.releve.paris).toEqual([]);
     expect(b.releve.blocs[0].debut).toBe('2026-10-26');
+  });
+
+  test('⚠️ DISCRIMINANT (M31, 23/12/2026) — « Arrêter le programme » demande d’abord : rien ne s’écrit avant « oui », « Annuler » rend la feuille d’avant', async () => {
+    const b = bac({ blocs: [MIX], zones: lignesMix, instant: '2026-10-27T18:00:00.000Z' });
+    let vue = null, retours = 0;
+    b.ctx.Rendu = { rendreFeuilleConfirmer: (cible, v) => { vue = v; } };
+    b.ctx.$ = () => ({});
+    b.ctx.ouvrirVoile = () => {};
+    b.ctx.routines = [];
+    b.ctx.retour = () => { retours++; };
+    b.run('demanderLArret("Force", retour)');
+    expect([vue.titre, vue.sujet, vue.libelle, vue.danger]).toEqual(['Arrêter le programme ?', 'Force', 'Arrêter le programme', true]);
+    expect(vue.aide).toMatch(/^Tes routines et tes séances restent\. Les exercices du bloc reprennent leur zone d\u2019avant le programme/);
+    expect(b.releve.lignes).toEqual([]);
+    expect(b.ctx.local.blocs[0].statut).toBe('en_cours');
+    vue.surAnnuler();
+    expect(retours).toBe(1);
+    expect(b.ctx.local.blocs[0].statut).toBe('en_cours');
+    await vue.surConfirmer();
+    expect(b.ctx.local.blocs[0].statut).toBe('arrete');
+  });
+  test('aucune porte n’arrête sans demander : la feuille du bloc et la carte de fin de cycle passent par `demanderLArret`', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+    expect(src.match(/[^n] arreterProgramme\(|return arreterProgramme\(/g)).toEqual(['return arreterProgramme(']);   // dans `demanderLArret` seulement
+    expect(src).toMatch(/surArreterProgramme: function \(d\) \{ demanderLArret\(d\); \}/);
+    expect(src).toMatch(/surArreter: function \(\) \{ demanderLArret\(dossier/);
   });
 
   test('⚠️ DISCRIMINANT — l’arrêt en plein bloc : une ligne sans zone, origine « bloc », datée de l’arrêt ; la correction de la personne reste', async () => {

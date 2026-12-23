@@ -42,7 +42,7 @@ describe('rendreDechargeAMain', () => {
 
   test('la feuille : le titre, la phrase du moteur, « Garder ma semaine » et « Décharger cette semaine »', () => {
     const c = noeud(); const appels = [];
-    Rendu.rendreFeuilleDecharge(c, { titre: M.TITRE_DECHARGE_A_MAIN, phrase: M.dechargeAMain([], [], '2026-11-03', [], null).phrase, garder: M.GARDER_MA_SEMAINE,
+    Rendu.rendreFeuilleDecharge(c, { titre: M.TITRE_DECHARGE_A_MAIN, phrase: M.dechargeAMain([], [], '2026-11-03', [], { derniereFaiteLe: '2026-11-02T17:00:00.000Z' }).phrase, garder: M.GARDER_MA_SEMAINE,
       decharger: M.LIEN_DECHARGE_A_MAIN, surGarder: () => appels.push('garder'), surDecharger: () => appels.push('decharger') });
     expect(c.textContent).toContain('Décharger cette semaine ?');
     expect(c.textContent.replace(/[\u00a0\u202f]/g, ' ')).toContain('environ 60 % des séries');

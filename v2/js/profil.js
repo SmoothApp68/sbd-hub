@@ -2199,6 +2199,82 @@
                : '« Jusqu’à » vide ou illisible : je remets ' + racine.THModele.enumerer(repris) + '.' };
   }
 
+  // 23/12/2026 (décision d'Aurélien, maquette « Les haltères de ta salle » v1, MOTEUR « Delta du 23/12/2026 — les haltères de ta salle ») — LES HALTÈRES
+  // DE LA SALLE SE LISENT DE NOUVEAU, par la colonne qui existe déjà (`ma_salle.halteres`, les tranches de 123 : aucune colonne de plus). UNE lecture :
+  // `chargesDHalteres` rend les charges NOTÉES de l'exercice (la paire × 2, l'haltère tenu × 1 : `Modele.chargeEstLaPaire`, le réglage de l'exercice compris),
+  // croissantes, ou `[]` sans déclaration. `salleDeLExercice` en fait la salle du moteur ; le rack des scènes (`faits.js`) lit la même liste.
+  function chargesDHalteres(profil, exo, reglage) {
+    var s = salleDe(profil), t = s ? tranchesDe(s.halteres) : [];
+    if (!t.length || !exo || exo.equipement !== 'haltere') return [];
+    var f = racine.THModele.chargeEstLaPaire(exo, reglage) ? 2 : 1;
+    return chargesDesTranches(t).map(function (v) { return Math.round(v * f * 100) / 100; });
+  }
+  // Des valeurs de DÉPART, jamais la vérité d'une salle : aucune source fiable n'en donne (l'écran le dit, `PHRASE_MODELES_DE_SALLE`). Une table de données ;
+  // « Je ne sais pas » n'en fait pas partie : il retire la déclaration et le coach relit l'historique, comme avant.
+  var MODELES_DE_SALLE = [
+    { cle: 'quartier', nom: 'Salle de quartier', tranches: [{ jusqua: 30, pas: 2 }] },
+    { cle: 'grande', nom: 'Grande salle', tranches: [{ jusqua: 10, pas: 1 }, { jusqua: 40, pas: 2 }] },
+    { cle: 'maison', nom: 'Chez moi', tranches: [{ jusqua: 20, pas: 2 }] }
+  ];
+  var PHRASE_MODELES_DE_SALLE = 'Ce sont des valeurs de départ, pas celles de ta salle : corrige-les.';
+  var PHRASE_HALTERES_DE_SALLE = 'Facultatif. Sans ça, je pars de ce que tu as déjà soulevé. Tes charges se notent comme dans l’appli : le poids de la paire.';
+  function modeleDeSalleDe(brouillon) {
+    var l = lignesHalteres(brouillon);
+    if (!l || !l.length) return null;
+    var m = MODELES_DE_SALLE.filter(function (x) {
+      return x.tranches.length === l.length && x.tranches.every(function (t, i) { return t.jusqua === l[i].jusqua && t.pas === l[i].pas; });
+    })[0];
+    return m ? m.cle : null;
+  }
+  // Les gestes du brouillon, purs. `cle` d'un modèle ; `null` (« Je ne sais pas ») retire les haltères.
+  function poserModeleDeSalle(brouillon, cle) {
+    var m = MODELES_DE_SALLE.filter(function (x) { return x.cle === cle; })[0];
+    return Object.assign({}, brouillon, { halteres: m ? m.tranches.map(function (t) { return { jusqua: t.jusqua, pas: t.pas, pasChoisi: true }; }) : null });
+  }
+  // Un cran de « jusqu'à » (de son pas) ou de « de … en … » (au demi-kilo) ; un cran qui ferait sortir la liste des bornes ne change rien.
+  function bougerTranche(brouillon, i, champ, sens) {
+    var l = lignesHalteres(brouillon);
+    if (!l || !l[i] || (champ !== 'jusqua' && champ !== 'pas')) return brouillon;
+    var x = l[i];
+    if (x.jusqua === null || x.jusqua === undefined || x.pas === null || x.pas === undefined) return brouillon;
+    var cran = champ === 'jusqua' ? x.pas : SALLE_PAS_MIN;
+    var v = Math.round((x[champ] + (sens < 0 ? -cran : cran)) * 100) / 100;
+    var essai = l.map(function (y, k) {
+      if (k !== i) return y;
+      var z = Object.assign({}, y, { pasChoisi: true });
+      z[champ] = v;
+      return z;
+    });
+    if (tranchesValides(essai.map(function (y) { return { jusqua: y.jusqua, pas: y.pas }; })) === undefined) return brouillon;
+    return Object.assign({}, brouillon, { halteres: essai });
+  }
+  // Une plage de plus, au-delà de la dernière : de 2 en 2, sur dix kilos de plus (borné à 100). Au plus 3 plages (`SALLE_TRANCHES_MAX`).
+  function ajouterTranche(brouillon) {
+    var l = lignesHalteres(brouillon) || [];
+    if (l.length >= SALLE_TRANCHES_MAX) return brouillon;
+    var fin = l.length && l[l.length - 1].jusqua ? l[l.length - 1].jusqua : 0;
+    var pas = 2, jusqua = Math.min(SALLE_HALTERES_MAX, fin + 10);
+    if (jusqua <= fin || tranchesValides(l.concat([{ jusqua: jusqua, pas: pas }]).map(function (y) { return { jusqua: y.jusqua, pas: y.pas }; })) === undefined) return brouillon;
+    return Object.assign({}, brouillon, { halteres: l.concat([{ jusqua: jusqua, pas: pas, pasChoisi: true }]) });
+  }
+  function retirerTranche(brouillon, i) {
+    var l = lignesHalteres(brouillon);
+    if (!l || !l[i]) return brouillon;
+    l.splice(i, 1);
+    return Object.assign({}, brouillon, { halteres: l.length ? l : null });
+  }
+  // Ce que le brouillon ferait : les charges PAR HALTÈRE et leur paire, ou `[]` (rien de valide).
+  function apercuDesHalteres(brouillon) {
+    var l = (lignesHalteres(brouillon) || []).filter(function (x) { return x.jusqua !== null && x.jusqua !== undefined && x.pas !== null && x.pas !== undefined; });
+    var t = l.length ? tranchesValides(l.map(function (x) { return { jusqua: x.jusqua, pas: x.pas }; })) : undefined;
+    return t === undefined ? [] : chargesDesTranches(t).map(function (v) { return { haltere: v, paire: Math.round(v * 200) / 100 }; });
+  }
+  // Le début de chaque plage (pour « de … à … ») : le pas de la première, puis la fin de la précédente + son pas.
+  function debutsDesTranches(brouillon) {
+    var l = lignesHalteres(brouillon) || [];
+    return l.map(function (x, i) { return i ? (l[i - 1].jusqua + x.pas) : x.pas; });
+  }
+
   // 132 (ECRAN-PROFIL §2.4 sexies, maquette `maquette-elastiques-v2.html`, écran 1) — LES GESTES DES DEUX LISTES, purs.
   // `liste` : `elastiques` (les grands, un kg facultatif) ou `mini_bandes` (un nom seul). Chaque geste rend
   // `{ brouillon, erreur }` : `erreur` est la phrase qui dit pourquoi rien n'a changé (la feuille reste ouverte), ou
@@ -2535,11 +2611,14 @@
                              aide: fiche.charge === 'assistance', liste: listeDe(fiche, s),
                              fiche: { charge: fiche.charge, type_elastique: fiche.type_elastique }, ma: s }, fiche);
     }
-    // 163 (24/10/2026, décision d'Aurélien) — « MA SALLE » NE GARDE QUE LES ÉLASTIQUES. Les barres fixes (EZ, droites),
-    // les haltères et les deux bascules « barre chargée » (159) ne sont plus lus : pour tout autre exercice, `null` —
-    // le pas vient de l'historique, sinon du repli du matériel, et la charge jamais faite se dit « ≈ » (MOTEUR §10.2
-    // bis). Les clés `barres_*`, `halteres`, `barre_*_chargee` restent permises en base (aucune migration) ; l'app ne
-    // les lit plus, et `barre_charge_fixe` (catalogue) n'a plus d'effet.
+    // 163 (24/10/2026, décision d'Aurélien) — « MA SALLE » NE GARDE QUE LES ÉLASTIQUES. Les barres fixes (EZ, droites)
+    // et les deux bascules « barre chargée » (159) ne sont plus lues : `null` — le pas vient de l'historique, sinon du
+    // repli du matériel, et la charge jamais faite se dit « ≈ » (MOTEUR §10.2 bis). Les clés `barres_*` et
+    // `barre_*_chargee` restent permises en base (aucune migration) ; l'app ne les lit plus.
+    // 23/12/2026 (décision d'Aurélien, MOTEUR « Delta du 23/12/2026 — les haltères de ta salle ») — LES HALTÈRES SE LISENT DE
+    // NOUVEAU, et eux seuls : des paliers fixes (12, 14, 16 kg…), jamais un poids qu'on charge. Seulement pour qui les a déclarés.
+    var charges = fiche.equipement === 'haltere' ? chargesDHalteres(profil, Object.assign({ slug: slug }, fiche), reglageDeLExercice(profil, slug)) : [];
+    if (charges.length) return avecIsolation({ materiel: 'halteres', charges: charges }, fiche);
     return null;
   }
 
@@ -2804,6 +2883,10 @@
     SALLE_TRANCHES_MAX: SALLE_TRANCHES_MAX, tranchesDe: tranchesDe, chargesDesTranches: chargesDesTranches,
     phraseHalteresHorsBornes: phraseHalteresHorsBornes, resumeSalle: resumeSalle, ligneSalle: ligneSalle,
     estBarreEZ: estBarreEZ, salleDeLExercice: salleDeLExercice,
+    chargesDHalteres: chargesDHalteres, MODELES_DE_SALLE: MODELES_DE_SALLE, PHRASE_MODELES_DE_SALLE: PHRASE_MODELES_DE_SALLE,
+    PHRASE_HALTERES_DE_SALLE: PHRASE_HALTERES_DE_SALLE, modeleDeSalleDe: modeleDeSalleDe, poserModeleDeSalle: poserModeleDeSalle,
+    bougerTranche: bougerTranche, ajouterTranche: ajouterTranche, retirerTranche: retirerTranche, apercuDesHalteres: apercuDesHalteres,
+    debutsDesTranches: debutsDesTranches,
     elastiqueAAjouter: elastiqueAAjouter, elastiquesAjoutes: elastiquesAjoutes, ajoutDElastique: ajoutDElastique, ELASTIQUES_CLASSIQUES: ELASTIQUES_CLASSIQUES,
     // 132 (MOTEUR §10 ter) — les élastiques par leur nom (la référence `elastiques132.py`).
     listeDe: listeDe, parNom: parNom, chargesVirtuelles: chargesVirtuelles, rattacherElastique: rattacherElastique,

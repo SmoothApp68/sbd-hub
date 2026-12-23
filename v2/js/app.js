@@ -21513,6 +21513,14 @@
         // 190 — le plus petit disque et la barre de traction (les lignes du questionnaire) ; les élastiques seulement s'il y en a.
         avecElastiques: unExerciceALElastique(),
         surReglage: function (cle, valeur) { brouillon = Profil.poserReglageMateriel(brouillon, cle, valeur); erreur = null; redessiner(); },
+        // 23/12/2026 — les haltères de la salle (les gestes de `profil.js`, purs) : un modèle de départ ou « Je ne sais pas », un cran de plus ou de
+        // moins sur le plus lourd ou l'écart, une plage de plus ou de moins. Rien ne s'écrit avant « Valider ».
+        surHalteres: {
+          modele: function (cle) { brouillon = Profil.poserModeleDeSalle(brouillon, cle); erreur = null; redessiner(); },
+          bouger: function (i, champ, sens) { brouillon = Profil.bougerTranche(brouillon, i, champ, sens); erreur = null; redessiner(); },
+          ajouter: function () { brouillon = Profil.ajouterTranche(brouillon); erreur = null; redessiner(); },
+          retirer: function (i) { brouillon = Profil.retirerTranche(brouillon, i); erreur = null; redessiner(); }
+        },
         // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques et « en kg / par son nom » : les gestes de
         // `profil.js`, purs ; une saisie refusée laisse la feuille ouverte, sa phrase dit pourquoi.
         surAjouterElastique: function (liste, nom, kg) {

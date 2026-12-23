@@ -1026,11 +1026,16 @@
     mesuresLongueur: 'Fichier trop long.',
     mesuresRien: 'Aucune pesée à importer dans ce fichier.',
     connexion: 'L’import demande une connexion.',
+    fenetre: 'L’app est ouverte dans une autre fenêtre : importe depuis celle-là.',
     // La fin d'un import arrêté par le réseau : le relancer ne double rien (la même référence, le même identifiant).
     arretReseau: function (reste) {
       if (!reste) return 'Le réseau a coupé : les dernières séances partiront à son retour.';
       return 'Le réseau a coupé : ' + pluriel(reste, 'séance reste', 'séances restent') + ' à importer. Relance le même import : ' +
         'ce qui est déjà là ne sera pas doublé.';
+    },
+    arretFenetre: function (reste) {
+      return 'Une autre fenêtre a pris la main' + (reste ? ' : ' + pluriel(reste, 'séance reste', 'séances restent') + ' à importer' : '') +
+        '. Relance le même import depuis elle : ce qui est déjà là ne sera pas doublé.';
     },
     refusees: function (n) {
       return n > 1 ? n + ' séances ont été refusées par le serveur. Elles restent sur ce téléphone.'

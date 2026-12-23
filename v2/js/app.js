@@ -22993,8 +22993,11 @@
     ouvrirQuestionnaire({ ecran: ecran || Questionnaire.RECAP, rep: p.rep, court: !!p.court });
   }
 
-  function importEnLigne() {
-    return !horsLigne() && !!userId();
+  // Ce qui empêche un import de partir, ou `null` : pas de connexion, ou une fenêtre qui lit seulement (DON-6 : `Cache.peutEnvoyer`,
+  // elle n'envoie rien, l'import attendrait sans fin). La clé est celle de sa phrase (`Import.MESSAGES`).
+  function empechementDImport() {
+    if (horsLigne() || !userId()) return 'connexion';
+    return Cache.peutEnvoyer() ? null : 'fenetre';
   }
 
   // Toutes les séances de la personne, telles que l'anti-doublon les lit.
@@ -23049,7 +23052,8 @@
     }
     // L'aperçu lit les noms d'exercices EN BASE : il demande une connexion (et
     // le catalogue, sans lequel tout nom serait « à rattacher »).
-    if (!importEnLigne() || !local.exercices.length) { imp.erreur = M.connexion; return rafraichirImport(); }
+    var empeche = empechementDImport() || (local.exercices.length ? null : 'connexion');
+    if (empeche) { imp.erreur = M[empeche]; return rafraichirImport(); }
     imp.occupe = true;
     rafraichirImport();
     var g = generation;
@@ -23221,7 +23225,8 @@
       var n = Object.keys(refusees).length;
       reste = reste.filter(function (e) { return !refusees[e.id]; });
       if (!reste.length) return { arret: null, refusees: n };
-      if (!importEnLigne() || reste.some(function (e) { return (e.essais || 0) > 0; })) return { arret: 'connexion', refusees: n };
+      var empeche = empechementDImport() || (reste.some(function (e) { return (e.essais || 0) > 0; }) ? 'connexion' : null);
+      if (empeche) return { arret: empeche, refusees: n };
       await new Promise(function (r) { setTimeout(r, ATTENTE_ENVOI_MS); });
       vidanger();
     }
@@ -23235,7 +23240,8 @@
     var index = indexDeLImport();
     if (!Import.pretAImporter(imp.lignes, index, imp.ignores)) return;
     imp.erreur = null;
-    if (!importEnLigne()) { imp.erreur = Import.MESSAGES.connexion; return rendreImportEcran(); }
+    var empeche = empechementDImport();
+    if (empeche) { imp.erreur = Import.MESSAGES[empeche]; return rendreImportEcran(); }
     var uid = userId();
     var g = generation;
     // ⚠️ LES RECORDS : seulement pour une séance plus récente que la dernière
@@ -23256,7 +23262,8 @@
     rendreImportEcran();
     for (var p = 0; p < choisies.length; p += SEANCES_PAR_PAQUET) {
       if (!generationValide(g)) return;
-      if (!importEnLigne()) { resultat.arret = 'connexion'; break; }
+      empeche = empechementDImport();
+      if (empeche) { resultat.arret = empeche; break; }
       var paquet = choisies.slice(p, p + SEANCES_PAR_PAQUET);
       var ops = [], modeles = [], prets = [];
       for (var k = 0; k < paquet.length; k++) {
@@ -23377,7 +23384,7 @@
       v.fin = { titre: imp.mesuresFin.titre, detail: null, suite: imp.mesuresFin.suite, alertes: [] };
     } else if (imp.etape === 'fini') {
       v.fin = Import.phrasesDeFin(imp.resultat);
-      v.fin.alertes = [imp.resultat.arret ? M.arretReseau(imp.resultat.reste) : null,
+      v.fin.alertes = [imp.resultat.arret === 'fenetre' ? M.arretFenetre(imp.resultat.reste) : imp.resultat.arret ? M.arretReseau(imp.resultat.reste) : null,
         imp.resultat.refusees ? M.refusees(imp.resultat.refusees) : null].filter(Boolean);
       if (imp.niveau) {
         v.niveau = {

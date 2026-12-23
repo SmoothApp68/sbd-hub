@@ -80,7 +80,7 @@ function banc(csv, o) {
     montrer: (n) => { ctx.ouvertures++; ctx.ecranCourant = n; },
     SEANCES_PAR_PAQUET: 25, ATTENTE_ENVOI_MS: 1, generation: 1, generationValide: () => true, importDuQuestionnaire: null,
     ecranCourant: 'import', userId: () => '00000000-0000-0000-0000-0000000000a1',
-    enLigne: true, importEnLigne: () => ctx.enLigne, local: { seances: [], series: [] }, attente: [],
+    enLigne: true, fenetre: false, empechementDImport: () => (!ctx.enLigne ? 'connexion' : ctx.fenetre ? 'fenetre' : null), local: { seances: [], series: [] }, attente: [],
     corpus: () => ({}), faits: {}, niveauDeFinDImport: () => null, indexDeLImport: () => I.indexDesNoms(SOURCES), adopterImportees: () => {},
     Donnees: { seancesDejaEnBase: async () => { if (opt.aChaquePaquet) opt.aChaquePaquet(ctx, base); return []; } },
     poserPaquet: async (ops) => { ops.forEach((x) => { ctx.attente = Attente.poser(ctx.attente, x); }); ctx.vidanger(); },
@@ -161,6 +161,17 @@ describe('APP4-3 et REN2-6 — l’écran d’import', () => {
     b.ctx.enLigne = true;
     await b.importer();
     expect(b.vue().erreur).toBeNull();
+  });
+  test('une fenêtre qui lit seulement (DON-6) : rien ne part, et un import en route s’arrête en disant où le relancer', async () => {
+    const b = banc(soixante());
+    b.ctx.fenetre = true;
+    await b.importer();
+    expect(b.base.seances).toHaveLength(0);
+    expect(b.vue()).toMatchObject({ etape: 'apercu', erreur: I.MESSAGES.fenetre });
+    let paquets = 0;
+    const c = banc(soixante(), { aChaquePaquet: (ctx) => { if (++paquets === 2) ctx.fenetre = true; } });
+    await c.importer();
+    expect(c.vue().fin.alertes[0]).toMatch(/^Une autre fenêtre a pris la main.*Relance le même import depuis elle/);
   });
 });
 

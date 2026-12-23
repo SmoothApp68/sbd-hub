@@ -1108,8 +1108,6 @@
     pose('zones_exercice', await parId(function () { return client().from('zones_exercice').select('*'); }));
     pose('modes_exercice', await parId(function () { return client().from('modes_exercice').select('*'); }));
     pose('blocs', await parId(function () { return client().from('blocs').select('*'); }));
-    // Les fichiers ne tiennent pas dans un JSON : la liste de ses photos et vidéos. Celles des autres sont lisibles aussi, d'où le filtre.
-    pose('seance_photos', await parId(function () { return client().from('seance_photos').select('*').eq('user_id', userId); }));
     pose('exercises', await paginerParCle(trancheur(function () {
       return client().from('exercises').select('*').eq('proprietaire', userId);
     }, 'slug'), 'slug'));

@@ -1055,9 +1055,6 @@
     if (!t) return null;
     return majuscule === true ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
-  // Les TROIS grandes barres du niveau d'entraînement (le militaire n'en est pas) : la clé courte que lisent `faits.faitsDuNiveau` et le plateau
-  // du profil, et la barre qu'elle désigne. UNE table (20/12/2026) : le profil ne recopie plus ni les clés ni les noms.
-  var BARRES_DU_NIVEAU = Object.freeze({ squat: BARRES[0], couche: BARRES[1], souleve: BARRES[2] });
   var JOURS_NOMMES = 6;
 
   // Une date lue en heure LOCALE. DAT-2 (23/12/2026) — `new Date('AAAA-MM-JJ')` lit minuit UTC, donc la veille aux Antilles, en Guyane, au
@@ -1547,29 +1544,46 @@
     return c === 'assistance' ? 'aide' : (c === 'ajoutee' ? 'lest' : null);
   }
 
+  // L'EXERCICE À L'ÉLASTIQUE, qu'il résiste (`charge` : `elastique`) ou qu'il aide (`equipement`) : sa tension n'a pas de kilos fiables.
+  function estALElastique(exo) { return !!exo && (exo.charge === 'elastique' || exo.equipement === 'elastique'); }
+
+  // LE CORPS ENTRE DANS LA CHARGE de cet exercice : sa fiche en dit la part (`coef_pdc`).
+  function corpsCompte(fiche) { return Number(fiche && fiche.coef_pdc) > 0; }
+
   // ══ LA CHARGE EFFECTIVE (12/12/2026, règle d'Aurélien : une seule formule du tonnage au poids du corps) ═══════════════
   // UNE fonction dit la charge soulevée PAR REP d'une série : `coef_pdc` de la fiche × le poids du jour + le lest − l'aide.
   // Tractions et dips à la barre 1,00 ; pompes ≈ 0,64 (convention : la part du poids du corps portée) ; `coef_pdc` vide ou 0 =
   // l'exercice se charge de l'extérieur (barre, machine) : la charge saisie, comme avant. Une aide (machine assistée) n'est
-  // JAMAIS un poids soulevé : sans poids du corps pour la retrancher, la série n'est pas comptée. Sans poids du corps connu
+  // JAMAIS un poids soulevé : sans poids du corps pour la retrancher, la série n'est pas comptée. 23/12/2026 — l'aide est rangée en
+  // NÉGATIF (`rangerAide`) : c'est sa valeur absolue qui se retranche (avant, un −30 valait 0 et la série comptait tout le corps).
+  // Un élastique, qu'il résiste ou qu'il aide, n'a pas de kilos fiables (`estALElastique`) : pas comptée. Sans poids du corps connu
   // (aucune pesée d'au plus `PDC_JOURS` (14) jours), une série au poids du corps N'EST PAS COMPTÉE et `raison` vaut `'poids'` : l'écran
   // le DIT (jamais un « 0 t » silencieux). Rend `{ kg, raison }` : `kg` = null quand la série n'entre pas dans le tonnage.
   // Un coefficient est une CONVENTION, pas une mesure : il se lit dans le catalogue (`exercises.coef_pdc`), jamais recopié ici.
   var PDC_JOURS = 14;
   function chargeEffective(serie, fiche, poidsKg) {
-    var ch = Number(serie && serie.charge_kg);
-    ch = isFinite(ch) && ch > 0 ? ch : 0;
-    var coef = Number(fiche && fiche.coef_pdc);
+    var saisie = Number(serie && serie.charge_kg);
+    saisie = isFinite(saisie) ? saisie : 0;
+    var ch = saisie > 0 ? saisie : 0;
     var nature = natureDeCharge(fiche);
-    if (!(coef > 0)) {
+    if (!corpsCompte(fiche)) {
       if (nature === 'aide') return { kg: null, raison: 'aide' };
       return ch > 0 ? { kg: ch, raison: null } : { kg: null, raison: null };
     }
-    if (fiche.charge === 'elastique') return { kg: null, raison: 'elastique' };
+    if (estALElastique(fiche)) return { kg: null, raison: 'elastique' };
+    // Une aide VIDE n'est pas une aide de 0 kg : on ne sait pas combien la machine a porté, la série n'est pas comptée.
+    if (nature === 'aide' && (!serie || serie.charge_kg === null || serie.charge_kg === undefined || serie.charge_kg === '')) return { kg: null, raison: 'aide' };
     var p = Number(poidsKg);
     if (!(p > 0)) return { kg: null, raison: 'poids' };
-    var kg = coef * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? ch : 0);
+    var kg = Number(fiche.coef_pdc) * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? Math.abs(saisie) : 0);
     return kg > 0 ? { kg: kg, raison: null } : { kg: null, raison: 'aide' };
+  }
+
+  // LA PART DU CORPS QU'UN EXERCICE LESTÉ SOULÈVE AVEC SON LEST (23/12/2026) : la charge effective d'une série sans lest, donc la même formule. `0` : la
+  // charge notée est toute la charge ; `null` : un lest dont on ne sait rien du corps (pas de pesée récente, ou pas de `coef_pdc`). Lue par les options
+  // de la consigne (`optionsDeConsigne`), jamais recalculée par le moteur.
+  function corpsPorte(fiche, poidsKg) {
+    return natureDeCharge(fiche) === 'lest' ? chargeEffective({ charge_kg: 0 }, fiche, poidsKg).kg : 0;
   }
 
   // La phrase qui dit les séries laissées hors du tonnage faute de poids du corps (jamais un « 0 t » silencieux).
@@ -4558,8 +4572,8 @@
     AIDE_DES_DEUX_CABLES: AIDE_DES_DEUX_CABLES,
     AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
     EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,
-    natureDeCharge: natureDeCharge,
-    chargeEffective: chargeEffective,
+    natureDeCharge: natureDeCharge, estALElastique: estALElastique,
+    chargeEffective: chargeEffective, corpsCompte: corpsCompte, corpsPorte: corpsPorte,
     phraseNonComptees: phraseNonComptees,
     PDC_JOURS: PDC_JOURS,
     PHRASE_POIDS_DU_CORPS: PHRASE_POIDS_DU_CORPS,
@@ -4657,7 +4671,7 @@
     INITIALES_JOURS: INITIALES_JOURS,
     BARRES: BARRES,
     BARRES_DE_CE_QUE_JE_SAIS: BARRES_DE_CE_QUE_JE_SAIS,
-    NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, BARRES_DU_NIVEAU: BARRES_DU_NIVEAU, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
+    NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
     JOURS_NOMMES: JOURS_NOMMES,
     anciennete: anciennete,
     formatDuree: formatDuree,

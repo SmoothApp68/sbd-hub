@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fond"
+    android:orientation="vertical"
+    android:padding="14dp">
+    <TextView android:id="@+id/titre" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/widget_texte2" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:text="@string/widget_apercu_titre" />
+    <ImageView android:id="@+id/heros" android:layout_width="match_parent" android:layout_height="30dp" android:layout_marginTop="2dp" android:scaleType="fitStart" android:importantForAccessibility="yes" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <ImageView android:id="@+id/image" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitEnd" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/exercice" android:layout_width="84dp" android:layout_height="wrap_content" android:textColor="@color/widget_texte2" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" android:layout_marginTop="2dp" />
+    </FrameLayout>
+    <TextView
+        android:id="@+id/bouton"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/widget_bouton"
+        android:gravity="center"
+        android:text="@string/widget_demarrer"
+        android:textColor="#1A1200"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+</LinearLayout>

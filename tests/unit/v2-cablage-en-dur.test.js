@@ -75,8 +75,8 @@ describe('PR 2 — un seul nom par barre, une seule liste de tranches', () => {
     expect(Modele.nomDeBarre('developpe_couche_barre', 'court', true)).toBe('Couché');
     expect(Modele.nomDeBarre('inconnu', 'court')).toBeNull();
   });
-  test('les grandes barres du niveau sont des barres connues, et aucun écran ne recopie leurs noms', () => {
-    Object.keys(Modele.BARRES_DU_NIVEAU).forEach((k) => expect(Modele.BARRES).toContain(Modele.BARRES_DU_NIVEAU[k]));
+  // 23/12/2026 (Q62) : le niveau ne lit plus trois barres mais les gros mouvements de la personne ; `Modele.BARRES_DU_NIVEAU` n'existe plus.
+  test('aucun écran ne recopie les noms des barres', () => {
     expect(lire('annee.js')).not.toMatch(/Soulevé',\s*\n?\s*developpe_militaire_barre/);
     expect(lire('rendu.js')).not.toMatch(/NOMS_DES_GRANDS\s*=/);
     expect(lire('profil.js')).not.toMatch(/NOM_BARRE_PLATEAU\s*=/);

@@ -191,7 +191,8 @@ describe('60-1 — le profil réel (app.js)', () => {
   });
 
   test('témoin : les lignes qui restent y sont (Matériel, Entraînement régulier, Séances par semaine, Durée)', () => {
-    ["ligneChoix('materiel', 'Matériel')", "ligneChoix('anciennete', 'Entraînement régulier')",
+    // 23/12/2026 (Q62) : la ligne porte un complément (le coaching sorti de « débutant » avant un an), d'où la parenthèse ouverte.
+    ["ligneChoix('materiel', 'Matériel')", "ligneChoix('anciennete', 'Entraînement régulier'",
      "libelle: 'Séances par semaine'", "libelle: 'Durée d’une séance'"].forEach((x) => expect(ECRAN).toContain(x));
   });
 
@@ -619,6 +620,16 @@ describe('48b-4 — le réglage de rythme, dans Profil', () => {
     expect(actif(g)).toBe('Normal');
     expect(note(g)).toContain('Monte quand tes deux premières séries touchent le haut de ta zone.');
     expect(note(g)).toContain('La prochaine consigne en tient compte.');
+  });
+
+  test('T02 Q2 — « À quoi t’attendre » est replié sous la note, dans « Ton rythme » seulement', () => {
+    const c = cible();
+    R().rendreProfil(c, vueProfil(avec({ rythme_progression: 'normal' })));
+    const d = groupeRythme(c).querySelector('details.p-pourquoi');
+    expect(d.open).toBe(false);
+    expect(d.querySelector('summary').textContent).toBe('À quoi t’attendre');
+    expect(d.querySelector('p').textContent).toContain('après quelques années, une rep de plus en un mois, c’est déjà un progrès');
+    expect(c.querySelectorAll('.p-pourquoi').length).toBe(1);
   });
 
   test('DISCRIMINANT — Prudent : son bouton actif ET sa phrase', () => {

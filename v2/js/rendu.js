@@ -1262,6 +1262,12 @@
     if (vue.lien) {
       cible.appendChild(el('p', 'feuille-aide widget-lien', vue.lien));
     }
+    // Un vrai lien, pas un bouton : Chrome n'ouvre une app que sur le toucher de la personne.
+    if (vue.versAndroid) {
+      var poser = el('a', 'principal widget-poser', vue.libelleAndroid);
+      poser.href = vue.versAndroid;
+      cible.appendChild(poser);
+    }
     var menu = el('div', 'feuille-menu');
     if (vue.lien) entreeMenu(menu, vue.libelleCopier, { surClic: vue.surCopier });
     if (!vue.existe) entreeMenu(menu, vue.libelleCreer, { surClic: vue.surCreer });
@@ -1931,20 +1937,25 @@
   // 13/12/2026 (« Blocs terminés », MOTEUR §9.55) — « Blocs terminés — Hypertrophie, du 2 nov. au 6 déc. » : une ligne qui déplie les cartes, du plus récent
   // au plus ancien. LECTURE SEULE : aucun geste (ni Commencer, ni Ajuster, ni Arrêter), rien n'est écrit ; chaque carte dit ce que le moteur a écrit.
   var RECORDS_MONTRES_DU_BLOC = 3;
+  // Le bilan d'un bloc, écrit une fois pour la carte de fin de bloc et pour « Blocs terminés » : l'en-tête, une rangée par exercice (le nom, puis
+  // sa première et sa dernière charge de travail), et « Charges tenues sur 3 semaines. » quand rien n'a changé (Q66, 23/12/2026).
+  function poserLeBilanDuBloc(c, k) {
+    if (!k.lignes.length) return;
+    c.appendChild(el('p', 'cfb-entete', k.entete));
+    var l = el('div', 'cfb-bilan');
+    k.lignes.forEach(function (x) {
+      var rg = el('div', 'cfb-ligne');
+      rg.appendChild(el('span', 'cfb-nom', x.nom));
+      rg.appendChild(el('span', 'cfb-valeur num', x.valeur));
+      l.appendChild(rg);
+    });
+    c.appendChild(l);
+    if (k.tenues) c.appendChild(el('p', 'cfb-paris cfb-tenues', k.tenues));
+  }
   function carteDeBlocTermine(k) {
     var c = el('div', 'carte-fin-bloc carte-bloc-lu');
     c.appendChild(el('p', 'cfb-titre', k.titre));
-    if (k.lignes.length) {
-      c.appendChild(el('p', 'cfb-entete', k.entete));
-      var l = el('div', 'cfb-bilan');
-      k.lignes.forEach(function (x) {
-        var rg = el('div', 'cfb-ligne');
-        rg.appendChild(el('span', 'cfb-nom', x.nom));
-        rg.appendChild(el('span', 'cfb-valeur num', x.valeur));
-        l.appendChild(rg);
-      });
-      c.appendChild(l);
-    }
+    poserLeBilanDuBloc(c, k);
     c.appendChild(el('p', 'cfb-paris', k.paris));
     if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));
     var m = k.medailles;
@@ -4675,6 +4686,7 @@
     var b = el('div', 'habituelle');
     b.appendChild(el('div', 'habituelle-q', hab.question));
     if (hab.pour) b.appendChild(el('div', 'consigne-dit habituelle-pour', hab.pour));
+    if (hab.reprise) b.appendChild(el('div', 'consigne-dit habituelle-pour habituelle-reprise', hab.reprise));   // 23/12/2026 (Q64)
     // 26/11/2026 (lot 5 n° 6) — quand la ligne 1 est une série de travail (`hab.enLigne`, dit par le plan), la réponse se tape DANS sa case de charge (cernée d'ambre) et se valide par sa ✓ :
     // la carte ne porte plus ni case, ni « kg », ni « Partir de là ». Sinon (la ligne 1 est une chauffe) elle garde son champ et son bouton.
     if (!hab.enLigne) {
@@ -9397,17 +9409,7 @@
     var c = el('div', 'carte-fin-bloc');
     c.setAttribute('data-dossier', dossier);
     c.appendChild(el('p', 'cfb-titre', k.titre));
-    if (k.lignes.length) {
-      c.appendChild(el('p', 'cfb-entete', k.entete));
-      var l = el('div', 'cfb-bilan');
-      k.lignes.forEach(function (x) {
-        var rg = el('div', 'cfb-ligne');
-        rg.appendChild(el('span', 'cfb-nom', x.nom));
-        rg.appendChild(el('span', 'cfb-valeur num', x.valeur));
-        l.appendChild(rg);
-      });
-      c.appendChild(l);
-    }
+    poserLeBilanDuBloc(c, k);
     if (k.pourquoi) c.appendChild(el('p', 'cfb-paris cfb-pourquoi', k.pourquoi));
     c.appendChild(el('p', 'cfb-paris', k.paris));
     if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));
@@ -9745,6 +9747,7 @@
     carte.appendChild(el('div', 'prochaine-eti niveau-surtitre', a.surtitre));
     carte.appendChild(el('div', 'niveau-titre', a.titre));
     if (a.fait) carte.appendChild(el('p', 'niveau-fait', a.fait));
+    if (a.suite) carte.appendChild(el('p', 'niveau-fait niveau-suite', a.suite));
     if (a.gris) carte.appendChild(el('p', 'niveau-gris', a.gris));
     var pied = el('div', 'niveau-pied');
     var ok = el('button', 'principal niveau-compris', 'Compris');
@@ -10477,6 +10480,12 @@
           note.appendChild(el('b', '', sec.note.fort));
           note.appendChild(doc.createTextNode(' ' + sec.note.reste));
           g.appendChild(note);
+        }
+        if (sec.pourquoi) {
+          var pq = el('details', 'src-replie p-pourquoi');
+          pq.appendChild(el('summary', '', sec.pourquoi.resume));
+          pq.appendChild(el('p', 'src-ligne', sec.pourquoi.texte));
+          g.appendChild(pq);
         }
         corps.appendChild(g);
       });

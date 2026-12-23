@@ -84,6 +84,7 @@ describe('L21 — le retour du téléphone pendant « Réorganiser »', () => {
     const c = document.createElement('div');
     Rendu.rendrePiedReorganisation(c, { alerte: 'Pas enregistré.', surAnnuler: rien, surEnregistrer: rien });
     expect(c.querySelector('[role="alert"]').textContent).toBe('Pas enregistré.');
+    expect(CSS).toMatch(/\}\n\.reorg-aide\.alerte\{/);   // une règle à elle, jamais dans le corps de la précédente
     expect(CSS).toMatch(/\n\.geste\{width:44px;height:44px;/);
     expect(CSS).toMatch(/\n\.poignee\{width:44px;height:44px;/);
   });

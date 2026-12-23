@@ -1578,8 +1578,8 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   max-width:var(--largeur-app);margin:0 auto;padding:var(--e2) var(--e3) calc(var(--e3) + var(--bas-libre, 0px))}
 #pied-reorg[hidden]{display:none}
 .reorg-aide{font-size:12px;color:var(--texte-3);text-align:center;
-.reorg-aide.alerte{font-size:14px;font-weight:600;color:var(--texte)}
   margin:0 0 var(--e2)}
+.reorg-aide.alerte{font-size:14px;font-weight:600;color:var(--texte)}
 .reorg-actions{display:flex;gap:var(--e2)}
 .reorg-actions button{flex:1;margin:0}
 

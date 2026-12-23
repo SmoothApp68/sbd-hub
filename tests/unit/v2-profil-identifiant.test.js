@@ -407,7 +407,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       oublierGroupe: () => { journal.groupeOublie++; },
       // 121 (05 #13) — le social aussi (liens, badge, guilde, ce qu'il a publié).
       oublierSocial: () => { journal.socialOublie++; },
-      viderPhotosFin: () => {},
+      viderPhotosFin: () => {}, oublierLePouls: () => {},
       // Carnet corporel (étape 3) — les aperçus de photos du compte précédent (les photos elles-mêmes restent dans SA base).
       oublierLesPhotos: () => {},
       // 115 (E2) — une suppression de série en attente d'« Annuler » appartient aussi au compte précédent.
@@ -420,7 +420,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       arreterMinuteur: () => {}, arreterDuree: () => {}, arreterMinuteurTenue: () => {},
       lireDossiersReplies: () => ({}), lireAvisVus: () => ({}), Assistant: null,
       // 23/12/2026 — les écrans en cours du compte qui part (`v2-rien-du-compte-qui-part.test.js`) : hors du sujet ici.
-      fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {},
+      fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {}, oublierLePouls: () => {},
       cacherToastRecap: () => {}, oublierRecap: () => {},
       Donnees: {
         monProfil: (id) => Promise.resolve(id === etat.client ? (base.lignes[id] || null) : null),
@@ -700,9 +700,9 @@ describe('60-3b — le pseudo des données du compte, repris à la création de 
   });
 
   test('les données du compte sont NORMALISÉES à nouveau, par la même fonction (accents, espaces, majuscules)', async () => {
-    const b = bac({ pseudo: null, metadonnees: { pseudo: '  Mélodie Dupont ' } });
+    const b = bac({ pseudo: null, metadonnees: { pseudo: '  Mélanie Dupont ' } });
     await b.charger();
-    expect(usernameCree(b)).toBe('melodie_dupont');
+    expect(usernameCree(b)).toBe('melanie_dupont');
   });
 
   test('des données qui ne valent pas un pseudo sont IGNORÉES : la ligne naît sans lui, comme avant (aucune valeur de confiance)', async () => {
@@ -807,7 +807,7 @@ describe('121 — `oublierSocial` : « Quitter » et un autre compte qui entre r
       // L'état de A : ses liens (deux demandes reçues, le badge), son fil, sa guilde, un geste confirmé, un refus, ce
       // qu'il a publié.
       social: { liens: { demandesRecues: [{ pseudo: 'x' }, { pseudo: 'y' }] }, liensBruts: [{ lien: 'demande_recue' }], liensN: 3,
-        fil: [{ session_id: 's' }], filN: 2, medailles: { s: [1] }, ami: { pseudo: 'lea' }, recherche: 'le', resultats: [],
+        fil: [{ session_id: 's' }], filN: 2, medailles: { s: [1] }, ami: { pseudo: 'leo' }, recherche: 'le', resultats: [],
         jeton: 7, confirmes: [{ n: 4 }], horloge: 4, refus: { phrase: 'non' }, aRafraichir: { relire: true },
         guilde: { g: { id: 'g-A' }, etat: 'ok' }, voirSeance: { session_id: 's' } },
       scoresPublies: { squat: { score: 80 } }, baseExigeLaCharge: true, scoresGuildePublies: { semaine: '2026-10-12' },

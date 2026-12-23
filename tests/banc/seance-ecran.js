@@ -1963,7 +1963,7 @@ const SETS_IMPORTES = [
   const ensembleProposeAuMenu = async () => {
     await ouvrirMenuSeance();
     const oui = !!(await page.$('#feuille-contenu .menu-ensemble'));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     return oui;
   };
 
@@ -2336,6 +2336,19 @@ const SETS_IMPORTES = [
     const f = document.getElementById('feuille-seance');
     return !!f && !f.hidden && (!x || !!document.querySelector('#feuille-contenu ' + x));
   }, sel || null).catch(() => false), ms || 6000, opts || ('feuilleOuverte ' + (sel || '')));
+  // L05 (23/12/2026) — une feuille n'a qu'une sortie : son propre refus (« Annuler », « Pas maintenant »…) quand elle en a un, sinon « Fermer ».
+  const FERMER_LA_FEUILLE = '#btn-fermer-feuille:visible, #feuille-contenu .refus-feuille:visible';
+  // La feuille de « Terminer » : sa réponse jaune, ou « Abandonner » quand la séance n'a rien à enregistrer (M04 : le jaune y est « Continuer »).
+  const validerLaFin = async () => {
+    await page.waitForSelector('#feuille-contenu .principal');
+    const vide = await page.evaluate(() => {
+      const de = (t) => Array.from(document.querySelectorAll('#feuille-contenu button')).filter((b) => b.textContent === t)[0];
+      if (!de('Continuer la séance') || !de('Abandonner')) return false;
+      de('Abandonner').click();
+      return true;
+    });
+    if (!vide) await page.click('#feuille-contenu .principal');
+  };
   const feuilleFermee = (ms, opts) => jusqua(() => page.evaluate(() => {
     const f = document.getElementById('feuille-seance');
     return !f || f.hidden;
@@ -3487,7 +3500,7 @@ const SETS_IMPORTES = [
   console.log('\n══ 6. TERMINER ══');
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(500);
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await attendre(2200);
   ok('le statut bascule en `terminee`',
@@ -3901,7 +3914,7 @@ const SETS_IMPORTES = [
   console.log('\n══ 7 quater. LA CARTE DE SÉANCE DIT LA BONNE GRANDEUR ══');
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(500);
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await attendre(2400);
   await aller('/');
@@ -3962,7 +3975,14 @@ const SETS_IMPORTES = [
     await page.fill('#feuille-contenu ' + sel, texte);
     await attendre(500);
   };
-  const fermerFeuille = async () => { await page.click('#btn-fermer-feuille'); await attendre(600); };
+  // « Fermer » remonte d'un cran quand la feuille a un intérieur (la conversation, dans « Pourquoi »), puis ferme : on ferme vraiment.
+  const fermerFeuille = async () => {
+    for (let crans = 0; crans < 3; crans++) {
+      await page.click(FERMER_LA_FEUILLE);
+      await attendre(600);
+      if (await page.evaluate(() => document.getElementById('feuille-seance').hidden)) return;
+    }
+  };
 
   // §7 septies.2 — le repos s'affiche MÊME ABSENT : sans tiret, il n'y aurait
   // rien à toucher pour en poser un, et le seul chemin serait l'éditeur.
@@ -4504,7 +4524,7 @@ const SETS_IMPORTES = [
   const idSuper = seanceCourante();
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(600);
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
 
@@ -5225,7 +5245,7 @@ const SETS_IMPORTES = [
 
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(800);   // temps réel : la feuille de fin s'ouvre
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await seanceSortie();
 
@@ -5304,7 +5324,7 @@ const SETS_IMPORTES = [
   const idGestes = seanceCourante();
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(600);
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
 
@@ -5527,7 +5547,7 @@ const SETS_IMPORTES = [
   const idCarte = seanceCourante();
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(600);
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
 
@@ -5679,7 +5699,7 @@ const SETS_IMPORTES = [
   const terminer = async () => {
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleOuverte('.principal');
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await seanceSortie();
   };
@@ -5709,7 +5729,7 @@ const SETS_IMPORTES = [
     const feuilleOuverteMaintenant = () => page.evaluate(() => { const f = document.getElementById('feuille-seance'); return !!f && !f.hidden; }).catch(() => false);
     const seanceOuverte = () => page.evaluate(() => { const v = document.getElementById('vue-seance'); return !!v && !v.hidden; }).catch(() => false);
     if (await feuilleOuverteMaintenant()) {
-      await page.click('#btn-fermer-feuille', { timeout: 3000 }).catch(() => {});
+      await page.click(FERMER_LA_FEUILLE, { timeout: 3000 }).catch(() => {});
       await feuilleFermee(3000);
     }
     if (await seanceOuverte()) { try { await abandonner(); } catch (e) { /* le repli ci-dessous */ } }
@@ -7070,7 +7090,7 @@ const SETS_IMPORTES = [
   ok('[C] l’ÉCRAN DE FIN dit le même nombre',
     /2 séries de travail/.test(await texte('#feuille-contenu')),
     (await texte('#feuille-contenu')).replace(/\s+/g, ' ').slice(0, 60));
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
 
@@ -8998,7 +9018,8 @@ const SETS_IMPORTES = [
     const id2 = rang(2).id, id1 = rang(1).id, s1 = rang(1).set_observe;
     await toucher(1, '.no-serie');
     await page.click('#feuille-contenu .feuille-menu button.danger');   // Supprimer la série
-    await attendre(2000);
+    // La même suppression que le glissement (F03, 23/12/2026) : « Annuler » pendant 5 s, l'écriture en base ensuite.
+    await jusqua(() => rang(2).set_observe === null, 9000, '[O] la suppression part en base');
     const local2 = await localPred(id2);
     ok('[O] la série observée supprimée : l’observation se vide, en base ET dans l’app',
       rang(2).set_observe === null && rang(2).valeur_observee === null &&
@@ -10307,7 +10328,7 @@ const SETS_IMPORTES = [
       nbO(pariDC(sid, 1)));
     await page.click('#bandeau-seance .bandeau-fin');
     await attendre(500);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await attendre(3000);
     const fin = pariDC(sid, 1);
@@ -11825,7 +11846,7 @@ const SETS_IMPORTES = [
       .map((n) => n.textContent))).map(esp);
     ok('[U13] la feuille « Pourquoi » le dit en une ligne (quand l’en-tête le dit)',
       feuille.filter((t) => t === phraseU13).length === (lignesCompteur[0] ? 1 : 0), JSON.stringify(feuille));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await attendre(600);
     ok('[U13] la garde (C6) n’a rien signalé dans cette section', gardeBanc.violations === violationsAvant,
       JSON.stringify(gardeBanc.liste.slice(-2)));
@@ -12987,7 +13008,7 @@ const SETS_IMPORTES = [
     ok('[E] DISCRIMINANT — sans séance, le menu des zones porte la zone déduite et sa raison, celle de l’étiquette',
       menuSans.filter((o) => o.actif && o.sous).length === 1 && !!puceSans,
       JSON.stringify([puceSans, menuSans.filter((o) => o.actif)]));
-    await page.click('#btn-fermer-feuille');   // 215 : le « Fermer » de la feuille commune
+    await page.click(FERMER_LA_FEUILLE);   // 215 : le « Fermer » de la feuille commune
     await attendre(500);
 
     // ── B. AVEC LA SÉANCE OUVERTE : l'étiquette et la visée de l'en-tête.
@@ -13113,7 +13134,7 @@ const SETS_IMPORTES = [
       await attendre(700);
       const pq = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .pq-p')).map((n) => n.textContent));
       feuilleD.push(pq.filter((t) => /^Pendant ce temps, /.test(sp(t))).map(sp));
-      await page.click('#btn-fermer-feuille');
+      await page.click(FERMER_LA_FEUILLE);
       await attendre(600);
     }
     ok('[E] 49-U20 — DISCRIMINANT : la phrase du frère, la même dans le plan, l’en-tête et la feuille « Pourquoi » (deux exercices)',
@@ -13229,10 +13250,10 @@ const SETS_IMPORTES = [
   console.log('\n══ 7 G octodecies. LE POIDS DU CORPS, L’AIDE ET LE LEST (50-1, MOTEUR §9.17) ══');
   //
   // Le poids du corps (`mesure = reps`) est COACHÉ : la charge vaut 0, l'en-tête
-  // dit « Poids du corps × N ». Au haut de la zone deux séances de suite, une
+  // dit ses bornes (« 4 à 12 reps », 23/12/2026). Au haut de ses bornes deux séances de suite, une
   // CARTE DU LEST (une fois, sans point d'interrogation) ; « J'ai du lest » met
   // la version lestée à la place, à 2,5 kg au bas de la zone ; « Pas de lest »
-  // étire les reps, et la carte ne revient plus. Une aide est coachée aussi, sans
+  // laisse la première série ouverte, et la carte ne revient plus. Une aide est coachée aussi, sans
   // chauffes, et se tape en positif. Entretenir se choisit par exercice, depuis
   // la même feuille que la zone. La démonstration (`?escalier=lest`) montre la
   // carte sans rien écrire.
@@ -13308,7 +13329,7 @@ const SETS_IMPORTES = [
     const profilBase = () => base.profiles[0];
     const violationsAvant = gardeBanc.violations;
     const lestJournal = () => base.journal.filter((j) => j.op === 'profil' && j.champs && j.champs.lest_reponse !== undefined);
-    const titreAttendu = MoteurP.carteLestTitre({ niveau: 8, bas: 6 });
+    const titreAttendu = MoteurP.carteLestTitre({ corps: true, niveau: 8, bas: 6 });
     const detailAttendu = MoteurP.carteLestDetail({ niveau: 8, bas: 6 });
     const repsSeul = async (i, reps) => {
       const l = await ligne(i);
@@ -13323,8 +13344,8 @@ const SETS_IMPORTES = [
     await demarrerRoutine('Corps U50');
     await attendre(900);
     const a1 = await rendu('pdc-u50');
-    ok('[P50] DISCRIMINANT — le poids du corps est COACHÉ : « Poids du corps × 8 » (mesure en reps, charge 0), pas le silence d’avant',
-      !!a1 && a1.jaune.length === 1 && sp(a1.jaune[0]) === 'Poids du corps × 8' && a1.mesure === 'reps' && a1.etat === 'carte_lest',
+    ok('[P50] DISCRIMINANT — le poids du corps est COACHÉ : « Autant de reps propres que tu peux » au haut de ses bornes (mesure en reps), pas le silence d’avant',
+      !!a1 && a1.jaune.length === 1 && sp(a1.jaune[0]) === 'Autant de reps propres que tu peux' && a1.mesure === 'reps' && a1.etat === 'carte_lest',
       JSON.stringify(a1));
     ok('[P50] jamais « 0 kg » dans ce que le coach écrit', !/0\s?kg/.test(sp((a1 && a1.jaune.join(' ')) + ' ' + (a1 && a1.gris))),
       JSON.stringify([a1 && a1.jaune, a1 && a1.gris]));
@@ -13351,16 +13372,16 @@ const SETS_IMPORTES = [
     ok('[P50] DISCRIMINANT — « Pas de lest » s’écrit au profil : `lest_reponse = non`, datée',
       profilBase().lest_reponse === 'non' && !!profilBase().lest_reponse_le && lestJournal().length >= 1,
       JSON.stringify([profilBase().lest_reponse, profilBase().lest_reponse_le, lestJournal().length]));
-    ok('[P50] la carte a disparu, et la consigne ÉTIRE les reps au-delà de la zone : « Poids du corps × 9 »',
-      (await cartes()).length === 0 && !!b1 && b1.etat === 'etirement_reps' && sp(b1.jaune[0]) === 'Poids du corps × 9' &&
+    ok('[P50] la carte a disparu, et la consigne laisse la première série ouverte, sans cible : « Autant de reps propres que tu peux »',
+      (await cartes()).length === 0 && !!b1 && b1.etat === 'corps_reps' && sp(b1.jaune[0]) === 'Autant de reps propres que tu peux' &&
         b1.carte === null,
       JSON.stringify([await cartes(), b1]));
     await abandonner();
     await aller('/saisie');
     await demarrerRoutine('Corps U50');
     await attendre(900);
-    ok('[P50] la carte ne revient JAMAIS : séance suivante, aucune carte, toujours l’étirement',
-      (await cartes()).length === 0 && (await rendu('pdc-u50')).etat === 'etirement_reps',
+    ok('[P50] la carte ne revient JAMAIS : séance suivante, aucune carte, toujours la première série ouverte',
+      (await cartes()).length === 0 && (await rendu('pdc-u50')).etat === 'corps_reps',
       JSON.stringify(await rendu('pdc-u50')));
     await abandonner();
 
@@ -13405,8 +13426,8 @@ const SETS_IMPORTES = [
     await demarrerRoutine('Entretien U50');
     await attendre(900);
     const d0 = await rendu('pdc-u50-e');
-    ok('[P50] avant le choix, l’exercice a sa consigne (« Poids du corps × 11 ») et son étiquette de zone',
-      !!d0 && sp(d0.jaune[0]) === 'Poids du corps × 11' && (await texte('.puce-zone')) !== '', JSON.stringify([d0, await texte('.puce-zone')]));
+    ok('[P50] avant le choix, l’exercice a sa consigne (« 4 à 12 reps ») et son étiquette de zone',
+      !!d0 && sp(d0.jaune[0]) === '4 à 12 reps' && (await texte('.puce-zone')) !== '', JSON.stringify([d0, await texte('.puce-zone')]));
     await page.click('.puce-zone');
     await attendre(700);
     const feuille = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .option-mode'))
@@ -13451,7 +13472,7 @@ const SETS_IMPORTES = [
     await attendre(1800);
     const d3 = await rendu('pdc-u50-e');
     ok('[P50] « Progresser » le rend au coach : la consigne revient, la puce « Entretien » part, deux lignes en base (ajout seul)',
-      !!d3 && d3.mode === 'progresser' && d3.jaune.length === 1 && sp(d3.jaune[0]) === 'Poids du corps × 11' &&
+      !!d3 && d3.mode === 'progresser' && d3.jaune.length === 1 && sp(d3.jaune[0]) === '4 à 12 reps' &&
         (await texte('.puce-zone')) !== 'Entretien' && base.modes.length === 2 &&
         base.modes[0].mode === 'entretien' && base.modes[1].mode === 'progresser',
       JSON.stringify([d3, base.modes.map((m) => m.mode)]));
@@ -14064,7 +14085,7 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     await cliquerDemarrer('Peu de temps U51');
     ok('[60-2b] DISCRIMINANT — le lendemain, la carte se rouvre', (await voileOuvert()) && JSON.stringify(await visible()) === saisieSeule, JSON.stringify([await voileOuvert(), await visible()]));
-    await page.click('#btn-fermer-feuille').catch(() => {});
+    await page.click(FERMER_LA_FEUILLE).catch(() => {});
     await attendre(500);
 
     // « Juste un carnet », et pas de durée déclarée : rien.
@@ -15040,7 +15061,7 @@ const SETS_IMPORTES = [
       await cliquerDossier('Alpha U53', '.programme-creer');
       await attendre(800);
       const f = await feuilleP();
-      await page.click('#btn-fermer-feuille');
+      await page.click(FERMER_LA_FEUILLE);
       await attendre(500);
       return f.champs && f.champs.zone ? f.champs.zone.choisi : null;
     };
@@ -15061,7 +15082,7 @@ const SETS_IMPORTES = [
       await attendre(800);
       await choisirP('zone', 'Mix');   // sans objectif la feuille propose Hypertrophie (12/12/2026) : ces coches se lisent en Mix
       const f = await feuilleP();
-      await page.click('#btn-fermer-feuille');
+      await page.click(FERMER_LA_FEUILLE);
       await attendre(500);
       return (f.cases || []).map(sp);
     };
@@ -15085,7 +15106,7 @@ const SETS_IMPORTES = [
     });
     await attendre(400);
     const decochee = (await feuilleP()).cases.map(sp);
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await attendre(500);
     ok('[P60] la coche d’office reste décochable (le geste décoche Gamma sans toucher aux autres)',
       JSON.stringify(decochee) === JSON.stringify(defaut), JSON.stringify(decochee));
@@ -15101,7 +15122,7 @@ const SETS_IMPORTES = [
       return zones;
     };
     const zForce = await feuilleHyp('force');
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     const zLesDeux = await feuilleHyp('les_deux');
     await choisirP('zone', 'Hypertrophie');
     const hyp = await page.evaluate(() => {
@@ -15112,11 +15133,11 @@ const SETS_IMPORTES = [
         cases: Array.from(c.querySelectorAll('.exercices-programme .case-programme')).map((b) => b.textContent) };
     });
     if (process.env.BANC_CAPTURES_221) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_221, 'ajuster-le-bloc.png'), fullPage: true });
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     const zMuscle = await feuilleHyp('muscle');
     await choisirP('zone', 'Hypertrophie');
     const grosseMuscle = await page.evaluate(() => document.querySelector('#feuille-contenu .case-grosse').getAttribute('aria-pressed'));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     ok('[221] DISCRIMINANT — Hypertrophie (9-12) n’est offerte qu’en Les deux et Muscle ; en Force, Lourd et Mix seulement',
       JSON.stringify(zForce) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)']) &&
         JSON.stringify(zLesDeux) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (9-12)']) &&
@@ -15823,7 +15844,7 @@ const SETS_IMPORTES = [
     const feuille55 = await compter('#feuille-contenu .records-fin');
     await capturer55('2-terminer');
     await garderRecap(true);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
     const fin = await page.evaluate(() => {
@@ -16681,7 +16702,7 @@ const SETS_IMPORTES = [
     await page.click('#bandeau-seance .bandeau-fin');
     await attendre(700);
     await relever('feuille-terminer', '6-terminer');
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
     await relever('apres-terminer');
@@ -17089,17 +17110,17 @@ const SETS_IMPORTES = [
     ok('[Q60] écran 3d — sans réponse, rien n’est écrit', ecritsProfil() === ecritsAvant, JSON.stringify(ecritsProfil() - ecritsAvant));
 
     e = await ecranQ();
-    ok('[Q60] écran 6 — « Où veux-tu progresser en priorité ? », « 1 ou 2 marchent le mieux, 3 au plus. »',
-      e.ecran === 'priorites' && e.titre === 'Où veux-tu progresser en priorité ?' && e.voix === '1 ou 2 marchent le mieux, 3 au plus.', JSON.stringify(e));
+    ok('[Q60] écran 6 — « Où veux-tu progresser en priorité ? », « 2 au plus. »',
+      e.ecran === 'priorites' && e.titre === 'Où veux-tu progresser en priorité ?' && e.voix === '2 au plus.', JSON.stringify(e));
     const puces = await page.evaluate(() => Array.from(document.querySelectorAll('#questionnaire-corps .q-puce')).map((n) => n.dataset.cle));
     for (const c of puces.slice(0, 4)) await cliquerQ('.q-puce[data-cle="' + c + '"]', 200);
     e = await ecranQ();
-    ok('[Q60] écran 6 — quatre touchées, TROIS retenues (la quatrième est sans effet)',
-      e.choisis.length === 3 && JSON.stringify(e.choisis) === JSON.stringify(puces.slice(0, 3)), JSON.stringify([puces.slice(0, 4), e.choisis]));
+    ok('[Q60] écran 6 — quatre touchées, DEUX retenues (les suivantes sont sans effet)',
+      e.choisis.length === 2 && JSON.stringify(e.choisis) === JSON.stringify(puces.slice(0, 2)), JSON.stringify([puces.slice(0, 4), e.choisis]));
     await continuerQ();
     await attendre(500);
-    ok('[Q60] écran 6 — écrit : trois priorités, dans l’ordre touché',
-      JSON.stringify(profilBase().priorites) === JSON.stringify(puces.slice(0, 3)), JSON.stringify(profilBase().priorites));
+    ok('[Q60] écran 6 — écrit : deux priorités, dans l’ordre touché',
+      JSON.stringify(profilBase().priorites) === JSON.stringify(puces.slice(0, 2)), JSON.stringify(profilBase().priorites));
 
     // ── Temps et matériel : la durée montrée n'est pas une réponse.
     e = await ecranQ();
@@ -17246,8 +17267,8 @@ const SETS_IMPORTES = [
         titresRempli.indexOf('TON BUT') === titresRempli.indexOf('TA PHASE') + 1 &&
         titresRempli.indexOf('TA SEMAINE') === titresRempli.indexOf('TON BUT') + 1, JSON.stringify(titresRempli));
     const [pObj, pPri, pTps] = [await ligneP('But d’entraînement'), await ligneP('Priorités'), await ligneP('Ton temps')];
-    ok('[Q60] P — les réponses du questionnaire sont là : But d’entraînement Muscle, Priorités Squat · Couché · Soulevé, Ton temps « J’ai de la marge… » ; aucune phrase sous ces lignes (elles sont dans les feuilles)',
-      pObj && pObj.valeur === 'Muscle' && pPri && pPri.valeur === 'Squat, Couché, Soulevé' &&
+    ok('[Q60] P — les réponses du questionnaire sont là : But d’entraînement Muscle, Priorités Squat · Couché, Ton temps « J’ai de la marge… » ; aucune phrase sous ces lignes (elles sont dans les feuilles)',
+      pObj && pObj.valeur === 'Muscle' && pPri && pPri.valeur === 'Squat, Couché' &&
         pTps && pTps.valeur === 'J’ai de la marge pour en faire plus' && !pObj.aide && !pPri.aide && !pTps.aide,
       JSON.stringify([pObj, pPri, pTps]));
     const ecritsP0 = ecritsProfil();
@@ -17269,16 +17290,16 @@ const SETS_IMPORTES = [
         ecritsProfil() === ecritsP0 + 1 && (await ligneP('But d’entraînement')).valeur === 'Force', JSON.stringify([profilBase().objectif, profilBase().objectif_depuis, depuisP0, ecritsProfil() - ecritsP0]));
     await toucherP('Priorités');
     fp = await feuilleChoixP();
-    ok('[Q60] P — « Priorités » : sa phrase d’aide (60-2b), « Des exercices » / « Ou des muscles », « Pas de priorité », trois cochées → les autres s’éteignent (sans un mot) ; Annuler · Valider',
+    ok('[Q60] P — « Priorités » : sa phrase d’aide (60-2b), « Des exercices » / « Ou des muscles », « Pas de priorité », deux cochées → les autres s’éteignent (sans un mot) ; Annuler · Valider',
       fp.ouverte && fp.titre === 'Priorités' && JSON.stringify(fp.groupes) === '["Des exercices","Ou des muscles"]' &&
-        JSON.stringify(fp.coches) === '["squat_barre","developpe_couche_barre","souleve_de_terre_barre"]' &&
+        JSON.stringify(fp.coches) === '["squat_barre","developpe_couche_barre"]' &&
         fp.options.indexOf('aucune') >= 0 && fp.eteintes.length === fp.options.length - 1 - fp.coches.length &&
         fp.aide === true && fp.aideTexte === 'Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut recevoir une série de plus jusqu’à ton plus haut volume, hors sèche.' &&
         JSON.stringify(fp.pied) === '["Annuler","Valider"]', JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="squat_barre"]');
     fp = await feuilleChoixP();
-    ok('[Q60] P — une décochée : les lignes se rallument (deux cochées, plus rien d’éteint)',
-      fp.coches.length === 2 && fp.eteintes.length === 0, JSON.stringify(fp));
+    ok('[Q60] P — une décochée : les lignes se rallument (une cochée, plus rien d’éteint)',
+      fp.coches.length === 1 && fp.eteintes.length === 0, JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="aucune"]');
     fp = await feuilleChoixP();
     ok('[Q60] P — « Pas de priorité » vide la liste et se coche', JSON.stringify(fp.coches) === '["aucune"]', JSON.stringify(fp));
@@ -18328,7 +18349,7 @@ const SETS_IMPORTES = [
     ok('[R60] I — « Passer en cycles » ouvre « Faire de ce dossier un programme » sur le dossier du programme construit, sans rien écrire',
       feuilleI.ouverte && feuilleI.titre === 'Faire de ce dossier un programme' && feuilleI.dossier === nouveauDossier &&
         profilBase().carte_cycles_le === null, JSON.stringify([feuilleI, profilBase().carte_cycles_le]));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await attendre(500);
     carte = await carteI();
     ok('[R60] I — annuler cette feuille laisse la carte où elle est (seul « Pas maintenant » la ferme)',
@@ -18644,7 +18665,7 @@ const SETS_IMPORTES = [
     ok('[RP60] D — « Changer d’exercice » montre le frère écarté, avec la mention « écarté » (rangé, jamais caché)',
       f.titre === 'Changer d’exercice' && JSON.stringify(f.boutons) === JSON.stringify(['Un frère : Remp Frère U603 (Haltères)', 'Chercher dans le catalogue']) &&
         JSON.stringify(f.sous) === '["écarté · Première fois ici"]', JSON.stringify(f));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await attendre(300);
     // Le seul frère est écarté : « Je n'en veux pas » n'a personne à mettre — la feuille de « Changer d’exercice » s'ouvre.
     await menuExo(0);
@@ -18865,10 +18886,10 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .imprevu-temps');
     await page.waitForSelector('#feuille-contenu .champ-temps-restant', { timeout: 5000 });
     ok('[salle] 23/12 — « Je manque de temps » demande les minutes restantes', true);
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
     await ouvrirMenuSeance();
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
     await page.click('#bandeau-seance .bandeau-reduire');
     await jusqua(async () => (await salle()).ongletsCaches === false, 5000, 'salle: réduire');
@@ -18919,7 +18940,7 @@ const SETS_IMPORTES = [
       abandon: Array.from(document.querySelectorAll('#feuille-contenu button')).some((b) => /^Abandonner/.test(b.textContent)) }));
     // (la séance de ce banc n'a aucune série validée : c'est la feuille « rien à enregistrer » de 137, la même que celle du haut)
     ok('[lot 3] le « Terminer » du bas ouvre la MÊME feuille de fin que celui du haut', memeFeuille.principal === 1 && memeFeuille.abandon, JSON.stringify(memeFeuille));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
     await defiler(0);
 
@@ -19442,7 +19463,7 @@ const SETS_IMPORTES = [
     await attendre(900);
     const enCours2 = (sessions().filter((x) => x.statut === 'en_cours')[0] || {}).id;
     await garderRecap(true);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await attendreQue(async () => (base.sessions.filter((x) => x.id === enCours2)[0] || {}).statut === 'terminee', 15000);
     ok('[jeu] éteint : le récap (71) n’a pas de bloc « Le jeu » (et garde ses boutons)',
@@ -19519,10 +19540,10 @@ const SETS_IMPORTES = [
   console.log('\n══ social. LE SOCIAL, ÉTAGE 1 : ABONNEMENTS, FIL, PROFIL ET CALENDRIER, BLOCAGE, CONFIDENTIALITÉ (87, SOCIAL-V1) ══');
   //
   // Le faux serveur du social (`faux-social.js`) imite la migration v2_078 : c'est LUI qui prouve la confidentialité.
-  // Les autres personnes (lea, alexis) vivent à part de la base de papier ; on agit en leur nom par `fauxSocial`.
+  // Les autres personnes (leo, alizee) vivent à part de la base de papier ; on agit en leur nom par `fauxSocial`.
   //
   // ⚠️ CONFIGURATIONS DISCRIMINANTES :
-  //   · chaque séance « interdite » a sa jumelle visible : la privée et l'en cours de lea sont du même jour que sa séance
+  //   · chaque séance « interdite » a sa jumelle visible : la privée et l'en cours de leo sont du même jour que sa séance
   //     visible — un fil vide ne passerait pas pour un fil filtré ;
   //   · ses séries portent `rpe`, `ressenti`, `note`, et sa séance `note` et `poids_corps_kg` : la garde « aucune donnée
   //     interdite » lit des réponses qui AURAIENT pu les porter ;
@@ -19537,27 +19558,27 @@ const SETS_IMPORTES = [
     const hier = hierDansLeMois(tS);
     const iso = (d) => d.toISOString();
     S.profils.push(
-      { id: 'u-lea', username: 'lea', compte_prive: true, jeu_actif: true, jeu_niveau: 12, jeu_titre: 'athlete', deleted_at: null },
-      { id: 'u-alexis', username: 'alexis', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
+      { id: 'u-leo', username: 'leo', compte_prive: true, jeu_actif: true, jeu_niveau: 12, jeu_titre: 'athlete', deleted_at: null },
+      { id: 'u-alizee', username: 'alizee', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
     const seanceAutre = (id, user, titre, extra) => Object.assign({ id, user_id: user, titre, debut: iso(hier),
       fin: iso(finDe(iso(hier), tS)), statut: 'terminee', visibilite: 'mutuels', note: 'note privée',
       poids_corps_kg: 61, source: 'app' }, extra || {});
-    S.sessions.push(seanceAutre('a0000000-0000-4000-8870-000000000001', 'u-lea', 'Bas du corps'),
-      seanceAutre('a0000000-0000-4000-8870-000000000002', 'u-lea', 'Séance masquée', { visibilite: 'private' }),
-      seanceAutre('a0000000-0000-4000-8870-000000000003', 'u-lea', 'Séance en cours', { statut: 'en_cours', fin: null }),
-      seanceAutre('a0000000-0000-4000-8870-000000000004', 'u-alexis', 'Push'));
-    const LEA = 'a0000000-0000-4000-8870-000000000001';
+    S.sessions.push(seanceAutre('a0000000-0000-4000-8870-000000000001', 'u-leo', 'Bas du corps'),
+      seanceAutre('a0000000-0000-4000-8870-000000000002', 'u-leo', 'Séance masquée', { visibilite: 'private' }),
+      seanceAutre('a0000000-0000-4000-8870-000000000003', 'u-leo', 'Séance en cours', { statut: 'en_cours', fin: null }),
+      seanceAutre('a0000000-0000-4000-8870-000000000004', 'u-alizee', 'Push'));
+    const LEO = 'a0000000-0000-4000-8870-000000000001';
     const serieAutre = (id, sid, slug, rang, kg, reps, type) => ({ id, session_id: sid, exercise_slug: slug, rang, charge_kg: kg,
       reps, duree_s: null, distance_m: null, type_serie: type || 'travail', rpe: 9, ressenti: 'dur', note: 'genou', douleur: 'genou' });
-    S.sets.push(serieAutre('sl-1', LEA, 'squat-barre', 1, 60, 5, 'echauffement'),
-      serieAutre('sl-2', LEA, 'squat-barre', 2, 100, 10), serieAutre('sl-3', LEA, 'squat-barre', 3, 100, 10),
-      serieAutre('sl-4', LEA, 'squat-barre', 4, 100, 10),
+    S.sets.push(serieAutre('sl-1', LEO, 'squat-barre', 1, 60, 5, 'echauffement'),
+      serieAutre('sl-2', LEO, 'squat-barre', 2, 100, 10), serieAutre('sl-3', LEO, 'squat-barre', 3, 100, 10),
+      serieAutre('sl-4', LEO, 'squat-barre', 4, 100, 10),
       serieAutre('sa-1', 'a0000000-0000-4000-8870-000000000004', 'dc-barre', 1, 80, 8));
     // Deux records de la MÊME série : une médaille. 120 (D1, audit 05 #2) — et une série médaillée par la seule
     // estimation (une ligne `un_rm_estime` d'avant D1, immuable en base) : aucune médaille, « 1 » record au fil.
-    S.records.push({ set_id: 'sl-4', session_id: LEA, battu_le: iso(hier), exercise_slug: 'squat-barre', type: 'charge_a_reps', valeur: 100, reps: 10 },
-      { set_id: 'sl-4', session_id: LEA, battu_le: iso(hier), exercise_slug: 'squat-barre', type: 'charge_max', valeur: 100 },
-      { set_id: 'sl-3', session_id: LEA, battu_le: iso(hier), exercise_slug: 'squat-barre', type: 'un_rm_estime', valeur: 133 });
+    S.records.push({ set_id: 'sl-4', session_id: LEO, battu_le: iso(hier), exercise_slug: 'squat-barre', type: 'charge_a_reps', valeur: 100, reps: 10 },
+      { set_id: 'sl-4', session_id: LEO, battu_le: iso(hier), exercise_slug: 'squat-barre', type: 'charge_max', valeur: 100 },
+      { set_id: 'sl-3', session_id: LEO, battu_le: iso(hier), exercise_slug: 'squat-barre', type: 'un_rm_estime', valeur: 133 });
     const chemin = () => page.evaluate(() => location.pathname);
     const largeurs = [];
     const mesurer = async (ecran) => {
@@ -19582,12 +19603,12 @@ const SETS_IMPORTES = [
     const lien = (a, b) => S.abonnements.filter((x) => x.suiveur === a && x.suivi === b)[0] || null;
 
     // ── A. INCONNU → DEMANDE → ACCEPTATION → FIL.
-    await aller('/a/lea');
+    await aller('/a/leo');
     const a0 = await ami();
     ok('[social] inconnu : pseudo, blason, niveau du jeu — et rien de ses séances (pas de calendrier)',
-      a0.pseudo === 'lea' && a0.niveau === 'Niveau 12 · Athlète' && a0.bouton === 'Suivre' && a0.jours === 0 &&
+      a0.pseudo === 'leo' && a0.niveau === 'Niveau 12 · Athlète' && a0.bouton === 'Suivre' && a0.jours === 0 &&
         a0.cache === 'Abonne-toi pour voir ses séances.' && (await compter('#social-ami .s-blason')) === 1 &&
-        (await chemin()) === '/a/lea' && JSON.stringify(await visible()) === '["vue-ami"]', JSON.stringify(a0));
+        (await chemin()) === '/a/leo' && JSON.stringify(await visible()) === '["vue-ami"]', JSON.stringify(a0));
     ok('[social] le profil d’une personne allume l’onglet « Social »',
       await page.evaluate(() => document.getElementById('onglet-jeu').classList.contains('actif')), '');
     await mesurer('profil inconnu');
@@ -19595,17 +19616,17 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await ami()).etat === 'Demande envoyée');
     const a1 = await ami();
     ok('[social] « S’abonner » vers un compte privé : une DEMANDE (pas un suivi), et l’écran le dit',
-      !!lien('u-banc', 'u-lea') && lien('u-banc', 'u-lea').statut === 'demande' && a1.etat === 'Demande envoyée' && a1.jours === 0 &&
+      !!lien('u-banc', 'u-leo') && lien('u-banc', 'u-leo').statut === 'demande' && a1.etat === 'Demande envoyée' && a1.jours === 0 &&
         /accepte ta demande/.test(a1.cache || ''), JSON.stringify([S.abonnements, a1]));
     await aller('/jeu/fil');
     const f0 = await fil();
-    ok('[social] demande en attente : rien de lea dans le fil', f0.cartes.length === 0, JSON.stringify(f0));
-    fauxSocial.appeler('u-lea', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-banc&suivi=eq.u-lea');
+    ok('[social] demande en attente : rien de leo dans le fil', f0.cartes.length === 0, JSON.stringify(f0));
+    fauxSocial.appeler('u-leo', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-banc&suivi=eq.u-leo');
     await aller('/jeu/fil');
     await attendreQue(async () => (await fil()).cartes.length > 0);
     const f1 = await fil();
-    ok('[social] DISCRIMINANT — acceptée : le fil montre la séance terminée de lea, et SEULEMENT elle (ni la masquée, ni l’en cours)',
-      f1.cartes.length === 1 && f1.cartes[0].id === LEA && /Bas du corps/.test(f1.cartes[0].texte) &&
+    ok('[social] DISCRIMINANT — acceptée : le fil montre la séance terminée de leo, et SEULEMENT elle (ni la masquée, ni l’en cours)',
+      f1.cartes.length === 1 && f1.cartes[0].id === LEO && /Bas du corps/.test(f1.cartes[0].texte) &&
         !/Séance masquée|Séance en cours/.test(JSON.stringify(f1)), JSON.stringify(f1));
     ok('[social] la carte : le tonnage (séries de travail seulement), UNE médaille pour une série à deux records, aucune pour la série que seule l’estimation médaillait (120, D1), « Tu es à jour »',
       f1.cartes[0].tonnes === '3 t' && f1.cartes[0].records === '1' && f1.cartes[0].meds.length === 1 &&
@@ -19618,17 +19639,17 @@ const SETS_IMPORTES = [
 
     // ── B. À SENS UNIQUE : le calendrier, le résumé — PAS le détail (la base ne le rend pas, et l'écran le dit).
     const appelsAvant = S.appels.length;
-    await aller('/a/lea');
+    await aller('/a/leo');
     await attendreQue(async () => (await ami()).jours > 0);
     await page.click('#social-ami button.s-jour');
     await attendreQue(async () => !!(await ami()).detailCache);
     const b0 = await ami();
-    ok('[social] DISCRIMINANT — à sens unique : « Tu suis lea », le calendrier et le résumé, mais pas le détail : l’écran le dit',
-      b0.etat === 'Tu suis lea' && b0.jours === 1 && /3 t/.test(b0.resume || '') && b0.meds.length === 1 && b0.ex === 0 &&
+    ok('[social] DISCRIMINANT — à sens unique : « Tu suis leo », le calendrier et le résumé, mais pas le détail : l’écran le dit',
+      b0.etat === 'Tu suis leo' && b0.jours === 1 && /3 t/.test(b0.resume || '') && b0.meds.length === 1 && b0.ex === 0 &&
         b0.detailCache === 'Le détail des exercices se voit quand vous vous suivez l’un l’autre.', JSON.stringify(b0));
     ok('[social] à sens unique, l’app ne demande pas le détail, et la base le refuserait',
       S.appels.slice(appelsAvant).indexOf('social_detail_seance') < 0 &&
-        fauxSocial.rpc('u-banc', 'social_detail_seance', { p_session: LEA }).length === 0, JSON.stringify(S.appels.slice(appelsAvant)));
+        fauxSocial.rpc('u-banc', 'social_detail_seance', { p_session: LEO }).length === 0, JSON.stringify(S.appels.slice(appelsAvant)));
     // 121 (audit du 16/10, 05 #10) — plus de bouton figé « Inviter dans un groupe » sur le profil (le groupe se lance
     // depuis la séance, la guilde depuis ses Membres).
     ok('[social] 121 — le profil ne montre plus « Inviter dans un groupe » (ni « Abonnez-vous l’un à l’autre pour l’inviter »)',
@@ -19637,26 +19658,26 @@ const SETS_IMPORTES = [
 
     // ── B bis (137, SOCIAL §1, v2_105). LA BIO SUR LE PROFIL SOCIAL : la base la rend dans les cercles (soi, abonné
     // accepté, même guilde), nulle ailleurs ; l'app l'affiche sous l'état, en entier, retours à la ligne gardés.
-    const BIO_LEA = 'Powerbuilding, 3 ans\nSquat d’abord';
-    const profilLea = S.profils.filter((x) => x.id === 'u-lea')[0], profilAlexis = S.profils.filter((x) => x.id === 'u-alexis')[0];
+    const BIO_LEO = 'Powerbuilding, 3 ans\nSquat d’abord';
+    const profilLeo = S.profils.filter((x) => x.id === 'u-leo')[0], profilAlizee = S.profils.filter((x) => x.id === 'u-alizee')[0];
     const profilBanc = base.profiles.filter((x) => x.id === 'u-banc')[0], bioBancAvant = profilBanc.bio;
-    profilLea.bio = BIO_LEA; profilAlexis.bio = 'Visible des seuls abonnés'; profilBanc.bio = '  Ma bio, à moi  ';
+    profilLeo.bio = BIO_LEO; profilAlizee.bio = 'Visible des seuls abonnés'; profilBanc.bio = '  Ma bio, à moi  ';
     const bio = () => page.evaluate(() => {
       const n = document.querySelector('#social-ami .s-prof .s-bio');
       return n ? { texte: n.textContent, apresEtat: !!n.previousElementSibling && n.previousElementSibling.classList.contains('s-etat'),
         couleur: getComputedStyle(n).color, blancs: getComputedStyle(n).whiteSpace, taille: getComputedStyle(n).fontSize,
         avantActions: !!n.parentElement.nextElementSibling && n.parentElement.nextElementSibling.classList.contains('s-actions') } : null;
     });
-    await aller('/a/alexis');
-    await attendreQue(async () => (await ami()).pseudo === 'alexis');
+    await aller('/a/alizee');
+    await attendreQue(async () => (await ami()).pseudo === 'alizee');
     const bioInconnu = await bio();
     ok('[137-bio] DISCRIMINANT — un inconnu (même profil existant) : pas de bio, ni trou ni texte de remplacement',
-      bioInconnu === null && (await ami()).pseudo === 'alexis' && (await ami()).etat !== null, JSON.stringify([bioInconnu, await ami()]));
-    await aller('/a/lea');
+      bioInconnu === null && (await ami()).pseudo === 'alizee' && (await ami()).etat !== null, JSON.stringify([bioInconnu, await ami()]));
+    await aller('/a/leo');
     await attendreQue(async () => (await bio()) !== null);
     const bioAbonne = await bio();
-    ok('[137-bio] DISCRIMINANT — un abonné accepté voit la bio de lea : sous l’état, avant les boutons, 14 px, en blanc, retours à la ligne gardés',
-      !!bioAbonne && bioAbonne.texte === BIO_LEA && bioAbonne.apresEtat && bioAbonne.avantActions &&
+    ok('[137-bio] DISCRIMINANT — un abonné accepté voit la bio de leo : sous l’état, avant les boutons, 14 px, en blanc, retours à la ligne gardés',
+      !!bioAbonne && bioAbonne.texte === BIO_LEO && bioAbonne.apresEtat && bioAbonne.avantActions &&
         bioAbonne.blancs === 'pre-line' && bioAbonne.taille === '14px' && bioAbonne.couleur === 'rgb(242, 244, 247)', JSON.stringify(bioAbonne));
     await aller('/a/banc');
     await attendreQue(async () => (await bio()) !== null);
@@ -19669,11 +19690,11 @@ const SETS_IMPORTES = [
     await attendre(300);   // VOULU : l'absence d'un évènement (une bio qui ne vient pas) ne se prouve par aucun état
     ok('[137-bio] une bio vide : rien (pas de paragraphe)', (await bio()) === null, JSON.stringify(await bio()));
     if (bioBancAvant === undefined) delete profilBanc.bio; else profilBanc.bio = bioBancAvant;
-    delete profilLea.bio; delete profilAlexis.bio;
-    await aller('/a/lea');
+    delete profilLeo.bio; delete profilAlizee.bio;
+    await aller('/a/leo');
 
-    // ── C. LEA DEMANDE À SON TOUR : la demande dans le fil (et le badge), « Accepter » → MUTUEL : le détail.
-    fauxSocial.appeler('u-lea', 'POST', 'abonnements', { suiveur: 'u-lea', suivi: 'u-banc' });
+    // ── C. LEO DEMANDE À SON TOUR : la demande dans le fil (et le badge), « Accepter » → MUTUEL : le détail.
+    fauxSocial.appeler('u-leo', 'POST', 'abonnements', { suiveur: 'u-leo', suivi: 'u-banc' });
     // 184 (D5) — DÈS L'ACCUEIL : un chargement neuf sur « Séances », aucun écran social ouvert, et le point de l'onglet
     // « Jeu » dit déjà qu'une demande attend (les liens se lisent à l'ouverture, sans bloquer).
     await aller('/');
@@ -19685,17 +19706,17 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await fil()).demandes.length > 0);
     const c0 = await fil();
     const badge = await page.evaluate(() => document.getElementById('onglet-jeu').getAttribute('data-demandes'));
-    ok('[social] compte privé : la demande de lea attend, dans le fil, avec un badge sur l’onglet (pas de notification)',
-      lien('u-lea', 'u-banc').statut === 'demande' && JSON.stringify(c0.demandes) === '["lea"]' && badge === '1', JSON.stringify([c0, badge]));
+    ok('[social] compte privé : la demande de leo attend, dans le fil, avec un badge sur l’onglet (pas de notification)',
+      lien('u-leo', 'u-banc').statut === 'demande' && JSON.stringify(c0.demandes) === '["leo"]' && badge === '1', JSON.stringify([c0, badge]));
     await page.click('#social-fil .s-demande .s-accepter');
-    await attendreQue(async () => lien('u-lea', 'u-banc').statut === 'accepte');
-    await aller('/a/lea');
+    await attendreQue(async () => lien('u-leo', 'u-banc').statut === 'accepte');
+    await aller('/a/leo');
     await attendreQue(async () => (await ami()).jours > 0);
     await page.click('#social-ami button.s-jour');
     await attendreQue(async () => (await ami()).ex > 0);
     const c1 = await ami();
     ok('[social] DISCRIMINANT — mutuel : « Vous vous suivez », le détail des exercices (séries, charges), sans message de détail caché',
-      lien('u-lea', 'u-banc').statut === 'accepte' && c1.etat === 'Vous vous suivez' && c1.ex === 1 && c1.detailCache === null &&
+      lien('u-leo', 'u-banc').statut === 'accepte' && c1.etat === 'Vous vous suivez' && c1.ex === 1 && c1.detailCache === null &&
         /100\skg × 10, 10, 10/.test(await texte('#social-ami')) && !/rpe|ressenti|genou/i.test(await texte('#social-ami')),
       JSON.stringify([c1, await texte('#social-ami')]));
     ok('[social] 121 — mutuel : plus de « Inviter dans un groupe · Bientôt »', c1.inviter === false && c1.inviterSous === null &&
@@ -19705,12 +19726,12 @@ const SETS_IMPORTES = [
     // ── C bis (244). « ACCEPTER » REJOUÉ : la demande est acceptée côté base, la réponse est perdue, l'app est rechargée ;
     // au rejeu, le déclencheur refuse accepte → accepte (« modification refusée ») : c'est FAIT, pas un refus.
     const journalAvant244 = S.journal.length;
-    lien('u-lea', 'u-banc').statut = 'demande';
+    lien('u-leo', 'u-banc').statut = 'demande';
     await aller('/jeu/fil');
     await attendreQue(async () => (await fil()).demandes.length > 0);
     base.reponseSocialePerdue = true;
     await page.click('#social-fil .s-demande .s-accepter');
-    await attendreQue(async () => lien('u-lea', 'u-banc').statut === 'accepte');   // la base l'a reçu ; la réponse, jamais
+    await attendreQue(async () => lien('u-leo', 'u-banc').statut === 'accepte');   // la base l'a reçu ; la réponse, jamais
     await aller('/jeu/fil');                                                         // rechargé : la réponse est coupée (abort), la file garde le geste
     base.reponseSocialePerdue = false;
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -19719,7 +19740,7 @@ const SETS_IMPORTES = [
     const rejeu = await page.evaluate(() => ({ refus: (document.querySelector('#social-fil .s-refus') || {}).textContent || '',
       fil: document.querySelector('#social-fil').textContent }));
     ok('[social 244] DISCRIMINANT — « Accepter » rejoué après un rechargement (la base refuse accepte → accepte) : aucune phrase de refus, la demande est acceptée',
-      lien('u-lea', 'u-banc').statut === 'accepte' && !/pas pu se faire/.test(rejeu.fil) && rejeu.refus === '', JSON.stringify(rejeu));
+      lien('u-leo', 'u-banc').statut === 'accepte' && !/pas pu se faire/.test(rejeu.fil) && rejeu.refus === '', JSON.stringify(rejeu));
     // Le refus du déclencheur est attendu ici (c'est le chemin visé) : on prouve qu'il a eu lieu, puis on l'ôte du journal.
     const refusVoulus = S.journal.slice(journalAvant244).filter((j) => j.op === 'refus' && /modification refusée/.test(j.message));
     ok('[social 244] la fixture déclenche le chemin : la base a bien refusé le rejeu (accepte → accepte)', refusVoulus.length >= 1, JSON.stringify(refusVoulus));
@@ -19739,12 +19760,12 @@ const SETS_IMPORTES = [
     const MIENNE = 'a0000000-0000-4000-8870-0000000000aa';
     base.sessions.push({ id: MIENNE, user_id: 'u-banc', titre: 'Social U87', debut: iso(hier), fin: iso(finDe(iso(hier), tS)),
       statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: iso(hier) });
-    fauxSocial.appeler('u-lea', 'POST', 'reactions_seance', { session_id: MIENNE, user_id: 'u-lea' });
+    fauxSocial.appeler('u-leo', 'POST', 'reactions_seance', { session_id: MIENNE, user_id: 'u-leo' });
     await aller('/seance/' + MIENNE);
     await attendreQue(async () => /réaction/.test(await texte('#detail-reactions')));
-    ok('[social] DISCRIMINANT — l’auteur voit le nombre de réactions à SA séance ; lea, qui a réagi, ne le voit pas',
+    ok('[social] DISCRIMINANT — l’auteur voit le nombre de réactions à SA séance ; leo, qui a réagi, ne le voit pas',
       (await texte('#detail-reactions')) === '🔥 1 réaction' &&
-        fauxSocial.rpc('u-lea', 'social_mes_reactions', { p_session: MIENNE }) === 0,
+        fauxSocial.rpc('u-leo', 'social_mes_reactions', { p_session: MIENNE }) === 0,
       JSON.stringify([await texte('#detail-reactions'), S.reactions, S.journal.slice(-3), S.appels.slice(-4), await visible()]));
 
     // ── E. TROUVER DES AMIS, COMPTE PRIVÉ.
@@ -19753,8 +19774,8 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await compter('#social-resultats .s-ligne')) > 0);
     const e0 = await page.evaluate(() => Array.from(document.querySelectorAll('#social-resultats .s-ligne')).map((l) => l.textContent));
     const prive0 = await page.evaluate(() => document.getElementById('social-compte-prive').getAttribute('aria-checked'));
-    ok('[social] Trouver des amis : « al » → alexis (niveau, compte privé, « S’abonner ») ; le lien d’invitation /a/banc ; compte privé par défaut',
-      e0.length === 1 && /alexis/.test(e0[0]) && /Niveau 8/.test(e0[0]) && /compte privé/.test(e0[0]) && /Suivre/.test(e0[0]) &&
+    ok('[social] Trouver des amis : « al » → alizee (niveau, compte privé, « S’abonner ») ; le lien d’invitation /a/banc ; compte privé par défaut',
+      e0.length === 1 && /alizee/.test(e0[0]) && /Niveau 8/.test(e0[0]) && /compte privé/.test(e0[0]) && /Suivre/.test(e0[0]) &&
         /\/a\/banc$/.test(await texte('.s-lien-invit code')) && prive0 === 'true', JSON.stringify([e0, prive0]));
     await mesurer('trouver des amis');
     // 184 (V-reglage-incomplet) — le texte de « Compte privé » dit ce que voient l'inconnu, l'abonné, le mutuel et la guilde.
@@ -19773,40 +19794,40 @@ const SETS_IMPORTES = [
     ok('[social] « Compte privé » coupé : écrit sur le profil (`compte_prive: false`), jamais `null`',
       base.profiles[0].compte_prive === false && base.journal.filter((j) => j.op === 'profil' && j.champs.compte_prive === null).length === 0,
       JSON.stringify(base.profiles[0].compte_prive));
-    fauxSocial.appeler('u-alexis', 'POST', 'abonnements', { suiveur: 'u-alexis', suivi: 'u-banc' });
-    ok('[social] compte public : la demande d’alexis est acceptée d’office', lien('u-alexis', 'u-banc').statut === 'accepte',
+    fauxSocial.appeler('u-alizee', 'POST', 'abonnements', { suiveur: 'u-alizee', suivi: 'u-banc' });
+    ok('[social] compte public : la demande d’alizee est acceptée d’office', lien('u-alizee', 'u-banc').statut === 'accepte',
       JSON.stringify(S.abonnements));
     await page.click('#social-compte-prive');
     await attendreQue(async () => base.profiles[0].compte_prive === true);
 
     // ── F. BLOQUER (depuis un lien MUTUEL) : plus rien, des deux côtés, en silence.
-    await aller('/a/lea');
+    await aller('/a/leo');
     await attendreQue(async () => (await ami()).etat === 'Vous vous suivez');
     await page.click('#social-menu');
     await page.click('#social-ami [data-geste="bloquer"]');
     await page.click('#social-ami [data-geste="bloquer"]');
-    await attendreQue(async () => S.blocages.length === 1 && !lien('u-banc', 'u-lea') && !lien('u-lea', 'u-banc'));   // 192 — les liens effacés, plus 600 ms fixes
+    await attendreQue(async () => S.blocages.length === 1 && !lien('u-banc', 'u-leo') && !lien('u-leo', 'u-banc'));   // 192 — les liens effacés, plus 600 ms fixes
     ok('[social] DISCRIMINANT — bloquer efface tout lien : plus aucun abonnement entre eux, dans un sens comme dans l’autre, ni réaction croisée',
-      S.blocages.length === 1 && !lien('u-banc', 'u-lea') && !lien('u-lea', 'u-banc') &&
-        S.reactions.filter((r) => r.user_id === 'u-banc' || r.user_id === 'u-lea').length === 0, JSON.stringify([S.abonnements, S.reactions]));
+      S.blocages.length === 1 && !lien('u-banc', 'u-leo') && !lien('u-leo', 'u-banc') &&
+        S.reactions.filter((r) => r.user_id === 'u-banc' || r.user_id === 'u-leo').length === 0, JSON.stringify([S.abonnements, S.reactions]));
     await aller('/jeu/fil');
     await attendreQue(async () => !!(await fil()).fin);
     const f2 = await fil();
-    await aller('/a/lea');
+    await aller('/a/leo');
     await attendreQue(async () => (await ami()).introuvable !== null);
     const f3 = await ami();
-    ok('[social] bloquée : rien de lea dans le fil, son profil introuvable — et de son côté, plus rien de moi',
-      f2.cartes.every((c) => c.id !== LEA) && f3.introuvable !== null &&
-        fauxSocial.rpc('u-lea', 'social_profil', { p_pseudo: 'banc' }).length === 0 &&
-        fauxSocial.rpc('u-lea', 'social_fil').length === 0 &&
-        fauxSocial.rpc('u-lea', 'social_rechercher', { p_debut: 'ba' }).length === 0, JSON.stringify([f2, f3]));
+    ok('[social] bloquée : rien de leo dans le fil, son profil introuvable — et de son côté, plus rien de moi',
+      f2.cartes.every((c) => c.id !== LEO) && f3.introuvable !== null &&
+        fauxSocial.rpc('u-leo', 'social_profil', { p_pseudo: 'banc' }).length === 0 &&
+        fauxSocial.rpc('u-leo', 'social_fil').length === 0 &&
+        fauxSocial.rpc('u-leo', 'social_rechercher', { p_debut: 'ba' }).length === 0, JSON.stringify([f2, f3]));
     await aller('/jeu/amis');
-    await attendreQue(async () => /lea/.test(await texte('.s-bloques')));
-    ok('[social] la liste des bloqués : lea, avec « Débloquer »', /lea/.test(await texte('.s-bloques')) &&
+    await attendreQue(async () => /leo/.test(await texte('.s-bloques')));
+    ok('[social] la liste des bloqués : leo, avec « Débloquer »', /leo/.test(await texte('.s-bloques')) &&
       /Débloquer/.test(await texte('.s-bloques')), await texte('.s-bloques'));
 
     // ── G. LA GARDE « AUCUNE DONNÉE INTERDITE » : aucune réponse du faux serveur vers un autre ne porte
-    // `poids_corps_kg`, `note`, `rpe`, `ressenti`, `douleur` — alors que les séances et les séries de lea en portent.
+    // `poids_corps_kg`, `note`, `rpe`, `ressenti`, `douleur` — alors que les séances et les séries de leo en portent.
     ok('[social] DISCRIMINANT — aucune réponse sociale ne porte poids de corps, note, RPE, ressenti ou douleur',
       S.fuites.length === 0 && S.appels.length > 10 && S.sets.some((t) => t.rpe && t.ressenti && t.note) &&
         S.sessions.some((x) => x.note && x.poids_corps_kg), JSON.stringify([S.fuites, S.appels.length]));
@@ -19850,15 +19871,15 @@ const SETS_IMPORTES = [
     const hier = ilYa(86400000, tS);
     const prive = (id, pseudo, compte_prive) => ({ id, username: pseudo, compte_prive: compte_prive !== false, jeu_actif: true, jeu_niveau: 4,
       jeu_titre: null, deleted_at: null });
-    S.profils.push(prive('u-lea', 'lea'), prive('u-jordan', 'jordan'), prive('u-alexis', 'alexis'), prive('u-melodie', 'melodie', false),
+    S.profils.push(prive('u-leo', 'leo'), prive('u-joseph', 'joseph'), prive('u-alizee', 'alizee'), prive('u-melanie', 'melanie', false),
       prive('u-nina', 'nina'), prive('u-olga', 'olga'));
-    const LEA = 'a0000000-0000-4000-8107-000000000001';
-    S.sessions.push({ id: LEA, user_id: 'u-lea', titre: 'Bas du corps', debut: iso(hier), fin: iso(finDe(iso(hier), tS)), statut: 'terminee',
+    const LEO = 'a0000000-0000-4000-8107-000000000001';
+    S.sessions.push({ id: LEO, user_id: 'u-leo', titre: 'Bas du corps', debut: iso(hier), fin: iso(finDe(iso(hier), tS)), statut: 'terminee',
       visibilite: 'mutuels' });
-    S.sets.push({ id: 's107-1', session_id: LEA, exercise_slug: 'squat-barre', rang: 1, charge_kg: 100, reps: 5, type_serie: 'travail' });
+    S.sets.push({ id: 's107-1', session_id: LEO, exercise_slug: 'squat-barre', rang: 1, charge_kg: 100, reps: 5, type_serie: 'travail' });
     const ab = (a, b, statut) => S.abonnements.push({ suiveur: a, suivi: b, statut: statut || 'accepte', cree_le: iso(hier), accepte_le: null });
-    ab('u-lea', 'u-banc', 'demande'); ab('u-banc', 'u-lea'); ab('u-jordan', 'u-banc');
-    S.blocages.push({ bloqueur: 'u-banc', bloque: 'u-alexis', cree_le: iso(hier) });
+    ab('u-leo', 'u-banc', 'demande'); ab('u-banc', 'u-leo'); ab('u-joseph', 'u-banc');
+    S.blocages.push({ bloqueur: 'u-banc', bloque: 'u-alizee', cree_le: iso(hier) });
     const lien = (a, b) => S.abonnements.filter((x) => x.suiveur === a && x.suivi === b)[0] || null;
     const fileSociale = () => page.evaluate(() => THCache.lireAttente().then((f) => (f || []).filter((x) => x.table === 'social')
       .sort((a, b) => a.seq - b.seq).map((x) => x.donnees.geste + ':' + (x.donnees.pseudo || ''))));
@@ -19876,22 +19897,22 @@ const SETS_IMPORTES = [
 
     // ── H1. CHAQUE GESTE HORS LIGNE, PUIS LE RETOUR DU RÉSEAU.
     await aller('/jeu/fil');
-    await attendreQue(async () => (await compter('#social-fil .s-demande[data-pseudo="lea"]')) === 1 &&
-      (await compter('#social-fil .s-carte[data-session="' + LEA + '"]')) === 1);
+    await attendreQue(async () => (await compter('#social-fil .s-demande[data-pseudo="leo"]')) === 1 &&
+      (await compter('#social-fil .s-carte[data-session="' + LEO + '"]')) === 1);
     const journal0 = S.journal.length;
     base.reseau = false;
-    await page.click('#social-fil .s-demande[data-pseudo="lea"] .s-accepter');
+    await page.click('#social-fil .s-demande[data-pseudo="leo"] .s-accepter');
     await attendreQue(async () => (await compter('#social-fil .s-demande')) === 0);
-    await page.click('#social-fil .s-carte[data-session="' + LEA + '"] .s-reag');
+    await page.click('#social-fil .s-carte[data-session="' + LEO + '"] .s-reag');
     await attendreQue(async () => /Force à toi ✓/.test(await texte('#social-fil .s-carte .s-reag')));
     const h1a = { demandes: await compter('#social-fil .s-demande'), reag: await texte('#social-fil .s-carte .s-reag'),
       attente: await sAttente('#social-fil'), file: await fileSociale() };
     ok('[social 107] H1 — HORS RÉSEAU, « Accepter » et « Réagir » se montrent aussitôt faits, avec « En attente du réseau » ; ' +
       'rien n’est arrivé en base, les deux gestes attendent dans la file, dans l’ordre',
       h1a.demandes === 0 && h1a.reag === '💪 Force à toi ✓' && h1a.attente === 'En attente du réseau' &&
-        JSON.stringify(h1a.file) === JSON.stringify(['accepter:lea', 'reagir:lea']) && lien('u-lea', 'u-banc').statut === 'demande' &&
+        JSON.stringify(h1a.file) === JSON.stringify(['accepter:leo', 'reagir:leo']) && lien('u-leo', 'u-banc').statut === 'demande' &&
         S.reactions.length === 0 && opsDepuis(journal0).length === 0, JSON.stringify([h1a, S.journal.slice(journal0)]));
-    await aller('/a/jordan');
+    await aller('/a/joseph');
     await attendreQue(async () => (await compter('#social-ami .s-erreur')) > 0);
     ok('[social 107] H1 — hors réseau, les LECTURES restent en ligne : le profil dit qu’il faut le réseau pour le voir',
       (await texte('#social-ami .s-erreur')) === 'Il faut le réseau pour voir ce profil.' && (await compter('#social-ami .s-reessayer')) === 1, await texte('#social-ami'));
@@ -19899,11 +19920,11 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await compter('#social-fil .s-dernier-lu')) > 0);
     ok('[social] 23/12 — DISCRIMINANT — hors réseau, le dernier fil lu reste à l’écran, avec la raison',
       /^Pas de réseau : voici le dernier fil lu/.test(await texte('#social-fil .s-dernier-lu')) &&
-        (await compter('#social-fil .s-carte[data-session="' + LEA + '"]')) === 1, await texte('#social-fil'));
+        (await compter('#social-fil .s-carte[data-session="' + LEO + '"]')) === 1, await texte('#social-fil'));
 
     // Les écritures coupées, les lectures rétablies : d'autres écrans s'ouvrent, les gestes attendent toujours.
     base.reseau = true; base.ecrituresSocialesCoupees = true;
-    await aller('/a/jordan');
+    await aller('/a/joseph');
     await attendreQue(async () => !!(await texte('#social-principal')));
     const h1b0 = { etat: await etatAmi(), bouton: await texte('#social-principal') };
     await page.click('#social-principal');
@@ -19913,30 +19934,30 @@ const SETS_IMPORTES = [
     await page.click('#social-ami [data-geste="retirer-abonne"]');
     await attendreQue(async () => (await compter('#social-ami [data-geste="retirer-abonne"]')) === 0);
     const h1b2 = await etatAmi();
-    ok('[social 107] H1 — « Suivre en retour » (jordan, compte privé) : « Demande envoyée · en attente du réseau » ; ' +
+    ok('[social 107] H1 — « Suivre en retour » (joseph, compte privé) : « Demande envoyée · en attente du réseau » ; ' +
       '« Retirer cet abonné » : fait aussitôt, sans rien en base',
       h1b0.bouton === 'Suivre en retour' && h1b1 === 'Demande envoyée · en attente du réseau' && h1b2 === 'Demande envoyée · en attente du réseau' &&
-        !lien('u-banc', 'u-jordan') && !!lien('u-jordan', 'u-banc'), JSON.stringify([h1b0, h1b1, h1b2]));
+        !lien('u-banc', 'u-joseph') && !!lien('u-joseph', 'u-banc'), JSON.stringify([h1b0, h1b1, h1b2]));
     await aller('/jeu/amis');
-    await attendreQue(async () => /alexis/.test(await texte('.s-bloques')));
-    await page.click('.s-bloques .s-ligne[data-pseudo="alexis"] button');
-    await attendreQue(async () => !/alexis/.test(await texte('.s-bloques')));
+    await attendreQue(async () => /alizee/.test(await texte('.s-bloques')));
+    await page.click('.s-bloques .s-ligne[data-pseudo="alizee"] button');
+    await attendreQue(async () => !/alizee/.test(await texte('.s-bloques')));
     await page.fill('#social-recherche', 'me');
-    await attendreQue(async () => (await compter('#social-resultats .s-ligne[data-pseudo="melodie"] button')) === 1);
-    await page.click('#social-resultats .s-ligne[data-pseudo="melodie"] button');
-    await attendreQue(async () => /tu le suis/.test(await texte('#social-resultats .s-ligne[data-pseudo="melodie"]')));
+    await attendreQue(async () => (await compter('#social-resultats .s-ligne[data-pseudo="melanie"] button')) === 1);
+    await page.click('#social-resultats .s-ligne[data-pseudo="melanie"] button');
+    await attendreQue(async () => /tu le suis/.test(await texte('#social-resultats .s-ligne[data-pseudo="melanie"]')));
     // « Compte privé » (un champ du profil : son chemin, local d'abord, rejoué au retour du réseau).
     const priveAvant = base.profiles[0].compte_prive;
     await page.click('#social-compte-prive');
     await attendreQue(async () => (await page.getAttribute('#social-compte-prive', 'aria-checked')) === 'false');
-    const h1c = { bloques: await texte('.s-bloques'), melodie: await texte('#social-resultats .s-ligne[data-pseudo="melodie"]'),
+    const h1c = { bloques: await texte('.s-bloques'), melanie: await texte('#social-resultats .s-ligne[data-pseudo="melanie"]'),
       attente: await sAttente('#social-amis'), file: await fileSociale(), prive: await page.getAttribute('#social-compte-prive', 'aria-checked') };
-    ok('[social 107] H1 — « Débloquer », « S’abonner » depuis la recherche (melodie, compte public : « tu le suis ») et « Compte privé » coupé : ' +
+    ok('[social 107] H1 — « Débloquer », « S’abonner » depuis la recherche (melanie, compte public : « tu le suis ») et « Compte privé » coupé : ' +
       'faits aussitôt, « En attente du réseau » ; six gestes en file, dans l’ordre ; la base n’a rien reçu',
-      /Bloqués : aucun/.test(h1c.bloques) && /tu le suis/.test(h1c.melodie) && h1c.attente === 'En attente du réseau' &&
+      /Bloqués : aucun/.test(h1c.bloques) && /tu le suis/.test(h1c.melanie) && h1c.attente === 'En attente du réseau' &&
         priveAvant === true && h1c.prive === 'false' && base.profiles[0].compte_prive === true &&
-        JSON.stringify(h1c.file) === JSON.stringify(['accepter:lea', 'reagir:lea', 'sabonner:jordan', 'retirer_abonne:jordan',
-          'debloquer:alexis', 'sabonner:melodie']) && S.blocages.length === 1 && !lien('u-banc', 'u-melodie') &&
+        JSON.stringify(h1c.file) === JSON.stringify(['accepter:leo', 'reagir:leo', 'sabonner:joseph', 'retirer_abonne:joseph',
+          'debloquer:alizee', 'sabonner:melanie']) && S.blocages.length === 1 && !lien('u-banc', 'u-melanie') &&
         opsDepuis(journal0).length === 0, JSON.stringify([h1c, S.journal.slice(journal0)]));
 
     // LE RECHARGEMENT : la file est sur le disque, l'écran la relit.
@@ -19945,23 +19966,23 @@ const SETS_IMPORTES = [
     const h1d = { demandes: await compter('#social-fil .s-demande'), reag: await texte('#social-fil .s-carte .s-reag'),
       attente: await sAttente('#social-fil'), file: await fileSociale() };
     ok('[social 107] H1 — DISCRIMINANT — RECHARGÉE (écritures toujours coupées) : les six gestes sont toujours là, et l’écran les montre ' +
-      'faits (la demande de lea acceptée, « Force à toi ✓ », « En attente du réseau »)',
+      'faits (la demande de leo acceptée, « Force à toi ✓ », « En attente du réseau »)',
       h1d.file.length === 6 && h1d.demandes === 0 && h1d.reag === '💪 Force à toi ✓' && h1d.attente === 'En attente du réseau' &&
         opsDepuis(journal0).length === 0, JSON.stringify(h1d));
-    // Pendant ce temps, melodie passe son compte en privé : mon abonnement (l'écran a dit « tu le suis ») arrivera en demande.
-    S.profils.filter((x) => x.id === 'u-melodie')[0].compte_prive = true;
+    // Pendant ce temps, melanie passe son compte en privé : mon abonnement (l'écran a dit « tu le suis ») arrivera en demande.
+    S.profils.filter((x) => x.id === 'u-melanie')[0].compte_prive = true;
     const partis = await retour();
     await attendreQue(async () => !(await sAttente('#social-fil')));
     await attendreQue(async () => (await compter('#social-fil .s-refus')) === 1);
     ok('[social 107] H1 — DISCRIMINANT — le réseau revient : les six gestes partent, DANS L’ORDRE, et la base est dans l’état voulu',
-      partis && JSON.stringify(opsDepuis(journal0)) === JSON.stringify(['acceptation', 'reaction', 'abonnement:u-jordan',
-        'retrait-abonnement', 'deblocage', 'abonnement:u-melodie']) &&
-        lien('u-lea', 'u-banc').statut === 'accepte' && S.reactions.some((r) => r.session_id === LEA && r.user_id === 'u-banc') &&
-        lien('u-banc', 'u-jordan').statut === 'demande' && !lien('u-jordan', 'u-banc') && S.blocages.length === 0 &&
-        lien('u-banc', 'u-melodie').statut === 'demande', JSON.stringify([partis, opsDepuis(journal0), S.abonnements, S.blocages]));
-    ok('[social 107] H1 — DISCRIMINANT — « le compte est devenu privé » : melodie est passée en privé pendant que mon abonnement attendait ; ' +
+      partis && JSON.stringify(opsDepuis(journal0)) === JSON.stringify(['acceptation', 'reaction', 'abonnement:u-joseph',
+        'retrait-abonnement', 'deblocage', 'abonnement:u-melanie']) &&
+        lien('u-leo', 'u-banc').statut === 'accepte' && S.reactions.some((r) => r.session_id === LEO && r.user_id === 'u-banc') &&
+        lien('u-banc', 'u-joseph').statut === 'demande' && !lien('u-joseph', 'u-banc') && S.blocages.length === 0 &&
+        lien('u-banc', 'u-melanie').statut === 'demande', JSON.stringify([partis, opsDepuis(journal0), S.abonnements, S.blocages]));
+    ok('[social 107] H1 — DISCRIMINANT — « le compte est devenu privé » : melanie est passée en privé pendant que mon abonnement attendait ; ' +
       'la base l’a reçu en demande, et l’app le dit en une phrase',
-      (await texte('#social-fil .s-refus')) === 'Le compte de melodie est devenu privé : ta demande attend son accord.',
+      (await texte('#social-fil .s-refus')) === 'Le compte de melanie est devenu privé : ta demande attend son accord.',
       await texte('#social-fil'));
     ok('[social 107] H1 — DISCRIMINANT — « Compte privé » coupé hors ligne, l’app rechargée : au retour du réseau, le profil en base est public',
       await attendreQue(async () => base.profiles[0].compte_prive === false), JSON.stringify(base.profiles[0].compte_prive));
@@ -20056,15 +20077,15 @@ const SETS_IMPORTES = [
   // ses colonnes (un corps qui porte le poids de corps est refusé ET compté comme une fuite).
   //
   // ⚠️ CONFIGURATIONS DISCRIMINANTES :
-  //   · l'exemple réel : squat jordan 210 kg à 89,5 kg contre moi (homme, pesée 96,75 kg) ; au COUCHÉ, jordan soulève
+  //   · l'exemple réel : squat joseph 210 kg à 89,5 kg contre moi (homme, pesée 96,75 kg) ; au COUCHÉ, joseph soulève
   //     EXACTEMENT ma meilleure charge — à kilos égaux, un tri par kilos bruts ne le met pas devant, seul le poids de
   //     corps le fait ;
   //   · l'étage 2 se teste à SENS UNIQUE d'abord (rien ne s'affiche, rien n'est demandé), PUIS en mutuel ;
-  //   · alexis a publié un score mais n'est PAS mutuel : il n'apparaît pas dans « Entre amis » ;
-  //   · les séries de jordan portent `rpe`, `note`, `poids_corps_kg` : aucune réponse ne doit les rendre ;
-  //   · sans pesée, mes scores sont retirés et « Entre amis » disparaît (jordan seul : moins de deux).
+  //   · alizee a publié un score mais n'est PAS mutuel : il n'apparaît pas dans « Entre amis » ;
+  //   · les séries de joseph portent `rpe`, `note`, `poids_corps_kg` : aucune réponse ne doit les rendre ;
+  //   · sans pesée, mes scores sont retirés et « Entre amis » disparaît (joseph seul : moins de deux).
   //   · 114 (audit du 16/10, v2_091) : mon score part sur le poids FLOUTÉ (mon décalage secret fixé à 0 sur l'appareil :
-  //     96,75 → 100 ; jordan 89,5 → 90), sans la charge ; la base ne rend plus la charge à côté du score — les kilos
+  //     96,75 → 100 ; joseph 89,5 → 90), sans la charge ; la base ne rend plus la charge à côté du score — les kilos
   //     d'« Entre amis » viennent de `social_meilleures_charges` (mutuels, séances visibles, 12 mois) ; AVANT v2_091
   //     (la charge exigée, la fonction absente), l'app ne donne pas la charge — elle retire ses scores — et la carte
   //     ne s'affiche pas.
@@ -20110,13 +20131,13 @@ const SETS_IMPORTES = [
       Number(t.reps) > 0 && base.sessions.some((s) => s.id === t.session_id && (s.statut || 'terminee') === 'terminee' && Date.parse(s.debut) >= depuis12))
       .reduce((m, t) => Math.max(m, Number(t.charge_kg) || 0), 0);
     const monSquat = maxMoi('squat-barre'), monCouche = maxMoi('dc-barre');
-    // Jordan (89,5 kg, homme) et alexis — leurs scores publiés depuis LEUR téléphone (le poids n'en sort pas).
-    S.profils.push({ id: 'u-jordan', username: 'jordan', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: null, deleted_at: null },
-      { id: 'u-alexis', username: 'alexis', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
+    // Joseph (89,5 kg, homme) et alizee — leurs scores publiés depuis LEUR téléphone (le poids n'en sort pas).
+    S.profils.push({ id: 'u-joseph', username: 'joseph', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: null, deleted_at: null },
+      { id: 'u-alizee', username: 'alizee', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
     const J1 = 'a0000000-0000-4000-8892-000000000001', J2 = 'a0000000-0000-4000-8892-000000000002', J3 = 'a0000000-0000-4000-8892-000000000003';
     const seanceJ = (id, quand, titre) => {
       const d = iso(quand);
-      return { id, user_id: 'u-jordan', titre, debut: d, fin: iso(finDe(d, tS)), statut: 'terminee', visibilite: 'mutuels',
+      return { id, user_id: 'u-joseph', titre, debut: d, fin: iso(finDe(d, tS)), statut: 'terminee', visibilite: 'mutuels',
         note: 'note privée', poids_corps_kg: 89.5, source: 'app' };
     };
     S.sessions.push(seanceJ(J1, ilYaAujourdhui(10 * 60000, tS), 'Jambes'), seanceJ(J2, ilYaAujourdhui(20 * 60000, tS), 'Pecs'),
@@ -20127,15 +20148,15 @@ const SETS_IMPORTES = [
       serieJ('sj-3', J1, 'squat-barre', 3, 180, 5), serieJ('sj-4', J2, 'dc-barre', 1, monCouche, 3), serieJ('sj-5', J2, 'curl', 2, 20, 10),
       serieJ('sj-6', J3, 'squat-barre', 1, 170, 5));
     // Leurs scores, publiés par l'app de 114 : sur le poids flouté (décalage 0 : 89,5 → 90, 70 → 70), sans la charge.
-    S.scores.push({ user_id: 'u-jordan', exercise_slug: 'squat-barre', score: SocialJs.scoreDots(210, 90, 'homme'), charge_kg: null },
-      { user_id: 'u-jordan', exercise_slug: 'dc-barre', score: SocialJs.scoreDots(monCouche, 90, 'homme'), charge_kg: null },
-      { user_id: 'u-alexis', exercise_slug: 'dc-barre', score: SocialJs.scoreDots(150, 70, 'homme'), charge_kg: null });
+    S.scores.push({ user_id: 'u-joseph', exercise_slug: 'squat-barre', score: SocialJs.scoreDots(210, 90, 'homme'), charge_kg: null },
+      { user_id: 'u-joseph', exercise_slug: 'dc-barre', score: SocialJs.scoreDots(monCouche, 90, 'homme'), charge_kg: null },
+      { user_id: 'u-alizee', exercise_slug: 'dc-barre', score: SocialJs.scoreDots(150, 70, 'homme'), charge_kg: null });
     // Mon décalage secret, sur l'appareil : 0 (96,75 → 100). Une section précédente a pu en tirer un au hasard.
     const CLE_DECALAGE = 'th-v2-decalage-poids-u-banc';
     if (!/^http/.test(page.url())) await aller('/saisie');        // le banc réduit part d'une page vide
     const decalageAvant = await page.evaluate((k) => localStorage.getItem(k), CLE_DECALAGE);
     await page.evaluate((k) => localStorage.setItem(k, '0'), CLE_DECALAGE);
-    ok('[social-2] le décor : mon squat sous les 210 kg de jordan, et au couché jordan soulève EXACTEMENT ma meilleure charge (12 mois, sous les 150 kg d’il y a 400 jours)',
+    ok('[social-2] le décor : mon squat sous les 210 kg de joseph, et au couché joseph soulève EXACTEMENT ma meilleure charge (12 mois, sous les 150 kg d’il y a 400 jours)',
       monSquat > 0 && monSquat < 190 && monCouche >= 140 && monCouche < 150, JSON.stringify([monSquat, monCouche]));
     const chemin = () => page.evaluate(() => location.pathname);
     const largeurs = [];
@@ -20164,27 +20185,27 @@ const SETS_IMPORTES = [
     const appelsDepuis = (n) => S.appels.slice(n);
     const ETAGE2 = ['social_exercices_ami', 'social_series_exercice', 'social_periode'];
 
-    // ── A. À SENS UNIQUE (je suis jordan, il ne me suit pas) : rien de l'étage 2, ni à l'écran, ni demandé.
-    S.abonnements.push({ suiveur: 'u-banc', suivi: 'u-jordan', statut: 'accepte', cree_le: iso(new Date(tS)), accepte_le: iso(new Date(tS)) });
+    // ── A. À SENS UNIQUE (je suis joseph, il ne me suit pas) : rien de l'étage 2, ni à l'écran, ni demandé.
+    S.abonnements.push({ suiveur: 'u-banc', suivi: 'u-joseph', statut: 'accepte', cree_le: iso(new Date(tS)), accepte_le: iso(new Date(tS)) });
     let n0 = S.appels.length;
-    await aller('/a/jordan');
+    await aller('/a/joseph');
     await attendreQue(async () => (await page.evaluate(() => document.querySelectorAll('#social-ami button.s-jour').length)) > 0);
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const a0 = await lire();
-    await aller('/a/jordan/exercice/squat-barre');
+    await aller('/a/joseph/exercice/squat-barre');
     await attendreQue(async () => !!(await lire()).cache);
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const a1 = await lire();
     ok('[social-2] DISCRIMINANT — à sens unique : ni son mois, ni ses exercices, ni la page de son exercice — l’app ne demande rien, et la base refuserait',
       a0.mois === null && a0.exos.length === 0 && !a0.comparer && a1.cache === 'Ses exercices se voient quand vous vous suivez l’un l’autre.' &&
         a1.charge === null && appelsDepuis(n0).filter((x) => ETAGE2.indexOf(x) >= 0).length === 0 &&
-        fauxSocial.rpc('u-banc', 'social_series_exercice', { p_user: 'u-jordan', p_slug: 'squat-barre' }).length === 0 &&
-        fauxSocial.rpc('u-banc', 'social_exercices_ami', { p_user: 'u-jordan' }).length === 0,
+        fauxSocial.rpc('u-banc', 'social_series_exercice', { p_user: 'u-joseph', p_slug: 'squat-barre' }).length === 0 &&
+        fauxSocial.rpc('u-banc', 'social_exercices_ami', { p_user: 'u-joseph' }).length === 0,
       JSON.stringify([a0, a1, appelsDepuis(n0)]));
 
     // ── B. MUTUEL : son mois, ses exercices, le bouton discret.
-    S.abonnements.push({ suiveur: 'u-jordan', suivi: 'u-banc', statut: 'accepte', cree_le: iso(new Date(tS)), accepte_le: iso(new Date(tS)) });
-    await aller('/a/jordan');
+    S.abonnements.push({ suiveur: 'u-joseph', suivi: 'u-banc', statut: 'accepte', cree_le: iso(new Date(tS)), accepte_le: iso(new Date(tS)) });
+    await aller('/a/joseph');
     await attendreQue(async () => (await lire()).exos.length > 0);
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const b0 = await lire();
@@ -20200,8 +20221,8 @@ const SETS_IMPORTES = [
     await attendreQue(async () => !!(await lire()).charge);
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const c0 = await lire();
-    ok('[social-2] son exercice : meilleure charge 210 kg, meilleure série 180 kg × 5 (le plus gros charge × reps), sa courbe sur 6 mois ; l’adresse /a/jordan/exercice/squat-barre',
-      (await chemin()) === '/a/jordan/exercice/squat-barre' && SPB(c0.charge) === '210 kg' && String(c0.serie).replace(/[\u00a0\u202f]/g, ' ') === '180 kg × 5' && c0.lui === 1 &&
+    ok('[social-2] son exercice : meilleure charge 210 kg, meilleure série 180 kg × 5 (le plus gros charge × reps), sa courbe sur 6 mois ; l’adresse /a/joseph/exercice/squat-barre',
+      (await chemin()) === '/a/joseph/exercice/squat-barre' && SPB(c0.charge) === '210 kg' && String(c0.serie).replace(/[\u00a0\u202f]/g, ' ') === '180 kg × 5' && c0.lui === 1 &&
         c0.moiCourbe === 0 && c0.btnExo && c0.retour === '← Retour' && appelsDepuis(n0).indexOf('social_series_exercice') >= 0,
       JSON.stringify(c0));
     await page.click('#social-comparer-exo');
@@ -20215,8 +20236,8 @@ const SETS_IMPORTES = [
     await page.click('#btn-retour-ami');
     await attendreQue(async () => (await lire()).exos.length > 0);
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
-    ok('[social-2] le retour d’une sous-page ramène à son profil (« ← jordan » → /a/jordan, « ← Fil »)',
-      (await chemin()) === '/a/jordan' && (await lire()).retour === '← Retour', await chemin());
+    ok('[social-2] le retour d’une sous-page ramène à son profil (« ← joseph » → /a/joseph, « ← Fil »)',
+      (await chemin()) === '/a/joseph' && (await lire()).retour === '← Retour', await chemin());
     // 244 — LA FIN DE L'ENTRÉE NE RECRÉE PAS LE PROFIL D'UNE PERSONNE DÉJÀ LU (l'intermittent « Se comparer » du
     // séquentiel : `moiCourbe: 0`, `btnExo: true` ; diagnostic GROUPE-2026-11-05, « Suite »). La lecture du journal des
     // records (la dernière lecture de la synchronisation de l'entrée) est retenue : l'app rechargée sur son exercice,
@@ -20224,7 +20245,7 @@ const SETS_IMPORTES = [
     // `rendreRoute` → `rendreAmi` recrée l'écran, la comparaison se referme.
     base.lentesServies = [];
     base.lenteurRecords = 9000;
-    await aller('/a/jordan/exercice/squat-barre');
+    await aller('/a/joseph/exercice/squat-barre');
     await attendreQue(async () => !!(await lire()).charge);
     await page.click('#social-comparer-exo');
     await attendreQue(async () => (await lire()).moiCourbe > 0);
@@ -20236,7 +20257,7 @@ const SETS_IMPORTES = [
     ok('[social-2 244] prémisse — la dernière lecture de la synchronisation de l’entrée a répondu APRÈS l’ouverture de « Se comparer »',
       base.lentesServies.length === 1 && base.lentesServies[0] > compareOuvertA, JSON.stringify({ compareOuvertA, servies: base.lentesServies }));
     ok('[social-2 244] DISCRIMINANT — la fin de l’entrée (« À jour ») ne referme pas « Se comparer » ouvert pendant la synchronisation',
-      c2.moiCourbe === 1 && !c2.btnExo && (await chemin()) === '/a/jordan/exercice/squat-barre', JSON.stringify(c2));
+      c2.moiCourbe === 1 && !c2.btnExo && (await chemin()) === '/a/joseph/exercice/squat-barre', JSON.stringify(c2));
     await page.click('#btn-retour-ami');
     await attendreQue(async () => (await lire()).exos.length > 0);
     await reseauCalme();
@@ -20247,10 +20268,10 @@ const SETS_IMPORTES = [
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const d0 = await lire();
     const dc = d0.communs.filter((x) => x.slug === 'dc-barre')[0];
-    ok('[social-2] DISCRIMINANT — « Se comparer » (ce mois) : séances, tonnage, séries, reps côte à côte ; au couché (à la barre, en tête), à kilos égaux, jordan devant — sans chiffre DOTS',
-      (await chemin()) === '/a/jordan/comparer' && d0.duoLui.length === 4 && d0.duoLui[0] === '2' && d0.duoMoi.length === 4 &&
-        d0.communs[0].barre && !!dc && dc.barre && /^jordan · /.test(dc.qui[0]) && /^toi · /.test(dc.qui[1]) &&
-        dc.qui[0].replace('jordan', '') === dc.qui[1].replace('toi', '') && !/dots|score/i.test(d0.texte), JSON.stringify(d0));
+    ok('[social-2] DISCRIMINANT — « Se comparer » (ce mois) : séances, tonnage, séries, reps côte à côte ; au couché (à la barre, en tête), à kilos égaux, joseph devant — sans chiffre DOTS',
+      (await chemin()) === '/a/joseph/comparer' && d0.duoLui.length === 4 && d0.duoLui[0] === '2' && d0.duoMoi.length === 4 &&
+        d0.communs[0].barre && !!dc && dc.barre && /^joseph · /.test(dc.qui[0]) && /^toi · /.test(dc.qui[1]) &&
+        dc.qui[0].replace('joseph', '') === dc.qui[1].replace('toi', '') && !/dots|score/i.test(d0.texte), JSON.stringify(d0));
     await mesurer('se comparer');
     await page.click('#social-ami .s-periode[data-periode="3mois"]');
     await attendreQue(async () => (await lire()).duoLui[0] === '3');
@@ -20263,9 +20284,9 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await entre()).rangs.length > 0);
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const e0 = await entre();
-    ok('[social-2] DISCRIMINANT — « Entre amis » au couché : à kilos égaux (' + monCouche + ' kg), jordan (plus léger) PREMIER ; alexis, qui n’est pas mutuel, absent',
-      e0.rangs.length === 2 && e0.rangs[0].t === 'jordan' && e0.rangs[1].t === 'toi' && e0.rangs[1].moi &&
-        SPB(e0.rangs[0].kg) === monCouche + ' kg' && e0.rangs[0].kg === e0.rangs[1].kg && !/alexis/.test(e0.texte), JSON.stringify(e0));
+    ok('[social-2] DISCRIMINANT — « Entre amis » au couché : à kilos égaux (' + monCouche + ' kg), joseph (plus léger) PREMIER ; alizee, qui n’est pas mutuel, absent',
+      e0.rangs.length === 2 && e0.rangs[0].t === 'joseph' && e0.rangs[1].t === 'toi' && e0.rangs[1].moi &&
+        SPB(e0.rangs[0].kg) === monCouche + ' kg' && e0.rangs[0].kg === e0.rangs[1].kg && !/alizee/.test(e0.texte), JSON.stringify(e0));
     if (await compter('#entre-amis-info')) await page.click('#entre-amis-info');
     const e1 = await entre();
     ok('[social-2] le « i » : la phrase validée le 16/10/2026, au mot près', e0.infoCache && !e1.infoCache && e1.info === 'On compare la force ' +
@@ -20276,8 +20297,8 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await entre()).rangs.length > 0);
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const e2 = await entre();
-    ok('[social-2] « Entre amis » au squat : jordan (210 kg, lus dans ses séances), puis toi — les vrais kilos', e2.rangs.length === 2 &&
-      e2.rangs[0].t === 'jordan' && SPB(e2.rangs[0].kg) === '210 kg' && SPB(e2.rangs[1].kg) === monSquat + ' kg', JSON.stringify(e2));
+    ok('[social-2] « Entre amis » au squat : joseph (210 kg, lus dans ses séances), puis toi — les vrais kilos', e2.rangs.length === 2 &&
+      e2.rangs[0].t === 'joseph' && SPB(e2.rangs[0].kg) === '210 kg' && SPB(e2.rangs[1].kg) === monSquat + ' kg', JSON.stringify(e2));
     const mesScores = S.scores.filter((x) => x.user_id === 'u-banc');
     const envois = S.journal.filter((j) => j.op === 'scores');
     const vuParMoi = fauxSocial.rpc('u-banc', 'social_scores_force', { p_slug: 'dc-barre' });
@@ -20286,8 +20307,8 @@ const SETS_IMPORTES = [
         x.score !== SocialJs.scoreDots(monCouche, 96.75, 'homme') && x.charge_kg === null) && envois.length > 0 &&
         envois.every((j) => j.corps.every((l) => Object.keys(l).sort().join() === 'exercise_slug,score,user_id')) &&
         S.fuites.length === 0 && !/96[.,]75|poids|charge/.test(JSON.stringify(envois)), JSON.stringify([mesScores, envois, S.fuites]));
-    ok('[social-2] DISCRIMINANT — 114 : la base rend les scores (jordan, moi) sans aucune charge ; les kilos ne viennent que de social_meilleures_charges',
-      vuParMoi.length === 2 && vuParMoi.every((x) => x.charge_kg === null && x.score > 0) && !vuParMoi.some((x) => x.pseudo === 'alexis') &&
+    ok('[social-2] DISCRIMINANT — 114 : la base rend les scores (joseph, moi) sans aucune charge ; les kilos ne viennent que de social_meilleures_charges',
+      vuParMoi.length === 2 && vuParMoi.every((x) => x.charge_kg === null && x.score > 0) && !vuParMoi.some((x) => x.pseudo === 'alizee') &&
         S.appels.indexOf('social_meilleures_charges') >= 0 && S.journal.filter((j) => j.op === 'refus').length === refusAvantE,
       JSON.stringify(vuParMoi));
 
@@ -20297,7 +20318,7 @@ const SETS_IMPORTES = [
     await attendreQue(async () => S.scores.filter((x) => x.user_id === 'u-banc').length === 0);
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const f0 = await entre();
-    ok('[social-2] sans pesée : mes scores sont retirés de la base, et « Entre amis » disparaît (jordan seul : moins de deux)',
+    ok('[social-2] sans pesée : mes scores sont retirés de la base, et « Entre amis » disparaît (joseph seul : moins de deux)',
       S.scores.filter((x) => x.user_id === 'u-banc').length === 0 && f0.rangs.length === 0 && f0.texte === '', JSON.stringify([f0, S.scores]));
 
     // ── G. AVANT v2_091 (la base exige encore la charge) : l'app ne la donne pas — elle retire ses scores, une fois.
@@ -20359,13 +20380,13 @@ const SETS_IMPORTES = [
   // part, la guilde sans membre qui disparaît, et `guilde_scores` qui n'accepte que ses colonnes.
   //
   // ⚠️ CONFIGURATIONS DISCRIMINANTES :
-  //   · alexis : je le suis, il ne me suit pas — il n'est PAS invitable (l'écran ne le propose pas, la base refuse) ;
-  //   · le nom « LES FERS DU MARDÍ » est refusé tant que lea porte « Les Fers du Mardi », accepté dès qu'elle est partie
+  //   · alizee : je le suis, il ne me suit pas — il n'est PAS invitable (l'écran ne le propose pas, la base refuse) ;
+  //   · le nom « LES FERS DU MARDÍ » est refusé tant que leo porte « Les Fers du Mardi », accepté dès qu'elle est partie
   //     (sa guilde, sans membre, a disparu) ;
-  //   · melodie entre par jordan (mutuel de jordan, PAS le mien) : sa séance est dans le fil de la guilde, pas dans mon
+  //   · melanie entre par joseph (mutuel de joseph, PAS le mien) : sa séance est dans le fil de la guilde, pas dans mon
   //     fil, et j'y réagis par la règle de la guilde ;
   //   · mon profil déclare 5 séances par semaine : c'est ce chiffre qui part (pas la médiane de mon historique) ;
-  //   · je pars le premier, jordan est entré avant melodie : l'administration passe à jordan.
+  //   · je pars le premier, joseph est entré avant melanie : l'administration passe à joseph.
   {
     const erreursAvant = erreurs.length;
     const violationsAvant = gardeBanc.violations;
@@ -20376,27 +20397,27 @@ const SETS_IMPORTES = [
     const spsAvant = base.profiles[0].seances_par_semaine;
     base.profiles[0].seances_par_semaine = 5;
     S.profils.push(
-      { id: 'u-jordan', username: 'jordan', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: 'athlete', deleted_at: null },
-      { id: 'u-lea', username: 'lea', compte_prive: true, jeu_actif: true, jeu_niveau: 9, jeu_titre: null, deleted_at: null },
-      { id: 'u-alexis', username: 'alexis', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null },
-      { id: 'u-melodie', username: 'melodie', compte_prive: true, jeu_actif: false, jeu_niveau: 5, jeu_titre: 'athlete', deleted_at: null });
+      { id: 'u-joseph', username: 'joseph', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: 'athlete', deleted_at: null },
+      { id: 'u-leo', username: 'leo', compte_prive: true, jeu_actif: true, jeu_niveau: 9, jeu_titre: null, deleted_at: null },
+      { id: 'u-alizee', username: 'alizee', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null },
+      { id: 'u-melanie', username: 'melanie', compte_prive: true, jeu_actif: false, jeu_niveau: 5, jeu_titre: 'athlete', deleted_at: null });
     const ab = (a, b) => S.abonnements.push({ suiveur: a, suivi: b, statut: 'accepte', cree_le: iso(new Date(tS)), accepte_le: iso(new Date(tS)) });
-    ab('u-banc', 'u-jordan'); ab('u-jordan', 'u-banc'); ab('u-banc', 'u-lea'); ab('u-lea', 'u-banc'); ab('u-banc', 'u-alexis');
-    ab('u-jordan', 'u-melodie'); ab('u-melodie', 'u-jordan');
-    // Une séance de melodie il y a une heure, avec un record ; ses séries portent des colonnes interdites.
+    ab('u-banc', 'u-joseph'); ab('u-joseph', 'u-banc'); ab('u-banc', 'u-leo'); ab('u-leo', 'u-banc'); ab('u-banc', 'u-alizee');
+    ab('u-joseph', 'u-melanie'); ab('u-melanie', 'u-joseph');
+    // Une séance de melanie il y a une heure, avec un record ; ses séries portent des colonnes interdites.
     const SM = 'a0000000-0000-4000-8900-0000000000aa';
     // 176 — « il y a une heure » franchit minuit : le lundi à 00 h 05 c'était DIMANCHE, la semaine d'avant, et la séance de
-    // melodie ne lançait plus la semaine de la guilde (défi jamais figé : cinq échecs [guilde], banc du 25 → 26/10). Dans la
+    // melanie ne lançait plus la semaine de la guilde (défi jamais figé : cinq échecs [guilde], banc du 25 → 26/10). Dans la
     // journée en cours, comme tout le décor (decor-dates.js) : même semaine à toute heure, et toujours dans le passé.
     const cetteJournee = (duree) => new Date(Math.min(Math.max(tS - duree, debutDeJournee(tS) + 1), tS - 1));
     const dM = iso(cetteJournee(3600000));
     // LE DÉFI SE FIGE dès qu'un membre a terminé une séance cette semaine : mes séances de la semaine (posées par
-    // d'autres sections) sont mises de côté, et celle de melodie n'arrive qu'APRÈS le choix du défi.
+    // d'autres sections) sont mises de côté, et celle de melanie n'arrive qu'APRÈS le choix du défi.
     const jourL = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const deCote = base.sessions.filter((s) => s.user_id === 'u-banc' && jourL(new Date(s.debut)) >= fauxSocial.lundiCourant());
     deCote.forEach((s) => base.sessions.splice(base.sessions.indexOf(s), 1));
     // 92 (v2_083) — elle se TERMINE après la création de la guilde : seule une telle séance lance la semaine.
-    const seanceMelodie = () => S.sessions.push({ id: SM, user_id: 'u-melodie', titre: 'Dos', debut: dM, fin: new Date().toISOString(), statut: 'terminee', visibilite: 'mutuels',
+    const seanceMelanie = () => S.sessions.push({ id: SM, user_id: 'u-melanie', titre: 'Dos', debut: dM, fin: new Date().toISOString(), statut: 'terminee', visibilite: 'mutuels',
       note: 'note privée', poids_corps_kg: 61 });
     S.sets.push({ id: 'sm-1', session_id: SM, exercise_slug: 'rowing-barre', rang: 1, charge_kg: 50, reps: 8, type_serie: 'travail', rpe: 9,
       note: 'dos', ressenti: 'dur', douleur: 'non', poids_corps_kg: 61 });
@@ -20427,8 +20448,8 @@ const SETS_IMPORTES = [
     const onglet = async (cle, cond) => { await page.click('#social-guilde button[data-onglet="' + cle + '"]'); await attendreQue(cond); };
     // 107 — un geste se montre fait AUSSITÔT (il passe par la file) : ce que la base en a fait se lit une fois la file vide.
 
-    // ── A. SANS GUILDE : le nom pris par lea, puis libre quand sa guilde (sans membre) a disparu.
-    fauxSocial.rpc('u-lea', 'guilde_creer', { p_nom: 'Les Fers du Mardi', p_couleur: '#d9b45a' });
+    // ── A. SANS GUILDE : le nom pris par leo, puis libre quand sa guilde (sans membre) a disparu.
+    fauxSocial.rpc('u-leo', 'guilde_creer', { p_nom: 'Les Fers du Mardi', p_couleur: '#d9b45a' });
     await aller('/jeu/guilde');
     await attendreQue(async () => (await lire()).creer);
     const a0 = await lire();
@@ -20438,11 +20459,11 @@ const SETS_IMPORTES = [
     await page.click('#guilde-creer');
     await attendreQue(async () => !!(await lire()).message);
     const a1 = await lire();
-    ok('[guilde] DISCRIMINANT — sans guilde : « Créer une guilde » ; le nom de lea, sans casse ni accents, est refusé par la base (« Ce nom est déjà pris. »)',
+    ok('[guilde] DISCRIMINANT — sans guilde : « Créer une guilde » ; le nom de leo, sans casse ni accents, est refusé par la base (« Ce nom est déjà pris. »)',
       a0.creer && (await page.evaluate(() => location.pathname)) === '/jeu/guilde' && a1.message === 'Ce nom est déjà pris.' && S.guildes.length === 1,
       JSON.stringify([a0.creer, a1.message, S.guildes]));
-    fauxSocial.rpc('u-lea', 'guilde_quitter');
-    ok('[guilde] lea, seule membre, part : sa guilde disparaît', S.guildes.length === 0, JSON.stringify(S.guildes));
+    fauxSocial.rpc('u-leo', 'guilde_quitter');
+    ok('[guilde] leo, seule membre, part : sa guilde disparaît', S.guildes.length === 0, JSON.stringify(S.guildes));
     await page.fill('#guilde-nom', 'LES FERS DU MARDÍ');
     await page.click('#guilde-creer');
     await attendreQue(async () => !!(await lire()).nom);
@@ -20457,29 +20478,29 @@ const SETS_IMPORTES = [
     // ── B. MEMBRES : inviter un MUTUEL seulement.
     await onglet('membres', async () => (await lire()).invitables.length > 0);
     const b0 = await lire();
-    ok('[guilde] DISCRIMINANT — « Inviter » ne propose que mes abonnés mutuels (jordan, lea) — jamais alexis, que je suis sans qu’il me suive',
-      JSON.stringify(b0.invitables) === JSON.stringify(['jordan', 'lea']), JSON.stringify(b0.invitables));
-    const refusAlexis = fauxSocial.rpc('u-banc', 'guilde_inviter', { p_user: 'u-alexis' });
-    ok('[guilde] DISCRIMINANT — et la base refuse de l’inviter (guilde_invite_non_mutuel)', /guilde_invite_non_mutuel/.test(refusAlexis && refusAlexis.message) &&
-      !S.invitations.some((i) => i.invite === 'u-alexis'), JSON.stringify(refusAlexis));
+    ok('[guilde] DISCRIMINANT — « Inviter » ne propose que mes abonnés mutuels (joseph, leo) — jamais alizee, que je suis sans qu’il me suive',
+      JSON.stringify(b0.invitables) === JSON.stringify(['joseph', 'leo']), JSON.stringify(b0.invitables));
+    const refusAlizee = fauxSocial.rpc('u-banc', 'guilde_inviter', { p_user: 'u-alizee' });
+    ok('[guilde] DISCRIMINANT — et la base refuse de l’inviter (guilde_invite_non_mutuel)', /guilde_invite_non_mutuel/.test(refusAlizee && refusAlizee.message) &&
+      !S.invitations.some((i) => i.invite === 'u-alizee'), JSON.stringify(refusAlizee));
     await mesurer('membres');
-    await page.click('#social-guilde .s-inviter-guilde .s-ligne[data-pseudo="jordan"] button');
-    await attendreQue(async () => S.invitations.some((i) => i.invite === 'u-jordan'));
-    const inv = fauxSocial.rpc('u-jordan', 'guilde_invitations_recues');
-    fauxSocial.rpc('u-jordan', 'guilde_repondre', { p_guilde: G, p_rejoindre: true });
-    fauxSocial.rpc('u-jordan', 'guilde_choisir_rang', { p_rang: 'Squatteur' });
-    // melodie : mutuelle de jordan, pas la mienne — jordan l'invite.
-    fauxSocial.rpc('u-jordan', 'guilde_inviter', { p_user: 'u-melodie' });
-    fauxSocial.rpc('u-melodie', 'guilde_repondre', { p_guilde: G, p_rejoindre: true });
+    await page.click('#social-guilde .s-inviter-guilde .s-ligne[data-pseudo="joseph"] button');
+    await attendreQue(async () => S.invitations.some((i) => i.invite === 'u-joseph'));
+    const inv = fauxSocial.rpc('u-joseph', 'guilde_invitations_recues');
+    fauxSocial.rpc('u-joseph', 'guilde_repondre', { p_guilde: G, p_rejoindre: true });
+    fauxSocial.rpc('u-joseph', 'guilde_choisir_rang', { p_rang: 'Squatteur' });
+    // melanie : mutuelle de joseph, pas la mienne — joseph l'invite.
+    fauxSocial.rpc('u-joseph', 'guilde_inviter', { p_user: 'u-melanie' });
+    fauxSocial.rpc('u-melanie', 'guilde_repondre', { p_guilde: G, p_rejoindre: true });
     await aller('/jeu/guilde');
     await attendreQue(async () => !!(await lire()).nom);
     await onglet('membres', async () => { const x = await lire(); return x.lignes.length === 3 && x.invitables.length > 0; });
     const b1 = await lire();
-    ok('[guilde] jordan a reçu l’invitation (de moi) et l’a acceptée ; melodie est entrée par jordan ; les membres : « toi · Membre » (Novice en base) (+ « · Collectionneur » selon les succès déjà gagnés plus haut dans le banc), ' +
-      '« jordan · Squatteur · Athlète », « melodie · Membre » (jeu éteint : pas de titre) ; aucun chef affiché',
+    ok('[guilde] joseph a reçu l’invitation (de moi) et l’a acceptée ; melanie est entrée par joseph ; les membres : « toi · Membre » (Novice en base) (+ « · Collectionneur » selon les succès déjà gagnés plus haut dans le banc), ' +
+      '« joseph · Squatteur · Athlète », « melanie · Membre » (jeu éteint : pas de titre) ; aucun chef affiché',
       inv.length === 1 && inv[0].invitant === 'banc' && /^toi · Membre( · Collectionneur)?$/.test(b1.lignes[0]) && JSON.stringify(b1.lignes.slice(1)) === JSON.stringify([
-        'jordan · Squatteur · Athlète', 'melodie · Membre']) && b1.lignes.length === 3 && !/admin|chef/i.test(b1.texte) && !/pas pu se faire/.test(b1.texte) &&
-        JSON.stringify(b1.invitables) === JSON.stringify(['lea']), JSON.stringify(b1));
+        'joseph · Squatteur · Athlète', 'melanie · Membre']) && b1.lignes.length === 3 && !/admin|chef/i.test(b1.texte) && !/pas pu se faire/.test(b1.texte) &&
+        JSON.stringify(b1.invitables) === JSON.stringify(['leo']), JSON.stringify(b1));
     // 107 — LE RANG CHOISI HORS LIGNE (les écritures coupées, les lectures passent), l'app RECHARGÉE, puis le retour.
     base.ecrituresSocialesCoupees = true;
     await page.click('#social-guilde .s-rangs button[data-rang="Terreur"]');
@@ -20516,7 +20537,7 @@ const SETS_IMPORTES = [
     const publie = (l) => Object.defineProperties(l, {
       semaine: { enumerable: true, get: () => fauxSocial.lundiCourant() },
       mois: { enumerable: true, get: () => fauxSocial.moisCourant() } });
-    S.gscores.push(publie({ user_id: 'u-jordan', seances: 4, prevues: 3, records_semaine: 2,
+    S.gscores.push(publie({ user_id: 'u-joseph', seances: 4, prevues: 3, records_semaine: 2,
       exercices: 6, exercices_record: 5, series_semaine: 20, series_moyenne: 18.4 }));
     await onglet('semaine', async () => (await lire()).choixDefi.length > 0);
     // 120 (D3) — SANS CHOIX, LE DÉFI DES SÉRIES DE TRAVAIL : la somme publiée sur la somme des moyennes (arrondie).
@@ -20534,14 +20555,14 @@ const SETS_IMPORTES = [
     await fileVide('social');
     const cAvant = await lire();
     const refusTonnage = fauxSocial.rpc('u-banc', 'guilde_choisir_defi', { p_type: 'tonnage', p_n: 5 });
-    // melodie termine une séance : la semaine est lancée, le défi est figé.
-    seanceMelodie();
+    // melanie termine une séance : la semaine est lancée, le défi est figé.
+    seanceMelanie();
     await aller('/jeu/guilde');
     await attendreQue(async () => /records? sur 3/.test((await lire()).phrase || ''));
     const c0 = await lire();
     const refusFige = fauxSocial.rpc('u-banc', 'guilde_choisir_defi', { p_type: 'variete', p_n: 5 });
     ok('[guilde] DISCRIMINANT — le défi est FIGÉ une fois la semaine lancée : choisi tant qu’aucun membre n’avait terminé de séance ; ' +
-      'après la séance de melodie, plus de choix à l’écran, et la base refuse de le changer (guilde_defi_fige)',
+      'après la séance de melanie, plus de choix à l’écran, et la base refuse de le changer (guilde_defi_fige)',
       cAvant.choixDefi.length > 0 && c0.choixDefi.length === 0 && /guilde_defi_fige/.test(refusFige && refusFige.message) &&
         S.defis.length === 1 && S.defis[0].type === 'records', JSON.stringify([cAvant.choixDefi, c0.choixDefi, refusFige, S.defis]));
     // 92 — le pourquoi est dit à l'administrateur, à la place du choix retiré.
@@ -20553,8 +20574,8 @@ const SETS_IMPORTES = [
         cAvant.choixDefi.indexOf('series') >= 0 &&
         S.defis.length === 1 && S.defis[0].type === 'records' && S.defis[0].n === 3 &&
         /guilde_defis_type/.test(refusTonnage && refusTonnage.message), JSON.stringify([c0.choixDefi, S.defis, refusTonnage]));
-    ok('[guilde] la jauge commune : « 3 records sans dépasser la charge proposée », la somme publiée (moi + jordan) sur 3, à vous trois ; ' +
-      '« La guilde cette semaine » : séances, records (la médaille de melodie au moins), tonnage',
+    ok('[guilde] la jauge commune : « 3 records sans dépasser la charge proposée », la somme publiée (moi + joseph) sur 3, à vous trois ; ' +
+      '« La guilde cette semaine » : séances, records (la médaille de melanie au moins), tonnage',
       c0.defi.indexOf('3 records sans dépasser la charge proposée · ') === 0 &&
         c0.phrase === (mien.records_semaine + 2) + ' record' + (mien.records_semaine + 2 > 1 ? 's' : '') + ' sur 3, à vous trois' &&
         // 137 (05 #15) — la carte dit le MÊME nombre de records que la jauge (`records_semaine`), pas `medailles`.
@@ -20565,7 +20586,7 @@ const SETS_IMPORTES = [
     await onglet('ensemble', async () => !!(await lire()).ensemble.chiffre);
     const d0 = await lire();
     const sMoi = S.gscores.filter((x) => x.user_id === 'u-banc')[0];
-    ok('[guilde] Ensemble ce mois-ci : le bilan collectif (jordan « 5 sur 6 » + mes nombres publiés), ma part dite à côté, ' +
+    ok('[guilde] Ensemble ce mois-ci : le bilan collectif (joseph « 5 sur 6 » + mes nombres publiés), ma part dite à côté, ' +
       'aucun rang, aucun ordre, aucun vainqueur, aucune couronne',
       d0.ensemble.chiffre === (5 + sMoi.exercices_record) + ' exercice' + (5 + sMoi.exercices_record > 1 ? 's' : '') + ' avec record, sur ' +
         (6 + sMoi.exercices) && d0.ensemble.part === (sMoi.exercices > 0 ? 'Ta part : ' + sMoi.exercices_record + ' exercice' +
@@ -20574,20 +20595,20 @@ const SETS_IMPORTES = [
 
     // ── E. FIL : les séances des membres, les règles du fil (87) ; réagir par la règle de la guilde.
     // 121 (D5, décision d'Aurélien du 16/10/2026 : « on ne voit pas si privé (privé compte que pour les inconnus, pas
-    // amis, donc guilde ne voit pas le détail) ») — une séance de jordan (mutuel) ce matin ; celle de melodie (compte
-    // PRIVÉ, que je ne suis pas) n'est pas au fil de la guilde ; melodie passée en compte public, elle y est — sans
+    // amis, donc guilde ne voit pas le détail) ») — une séance de joseph (mutuel) ce matin ; celle de melanie (compte
+    // PRIVÉ, que je ne suis pas) n'est pas au fil de la guilde ; melanie passée en compte public, elle y est — sans
     // « Voir la séance » (je ne la suis pas : son profil me dirait « Abonne-toi pour voir ses séances. », 05 #11).
     const SJ = 'a0000000-0000-4000-8900-0000000000bb', dJ = iso(cetteJournee(2 * 3600000));
-    S.sessions.push({ id: SJ, user_id: 'u-jordan', titre: 'Jambes', debut: dJ, fin: dJ, statut: 'terminee', visibilite: 'mutuels' });
+    S.sessions.push({ id: SJ, user_id: 'u-joseph', titre: 'Jambes', debut: dJ, fin: dJ, statut: 'terminee', visibilite: 'mutuels' });
     S.sets.push({ id: 'sj-1', session_id: SJ, exercise_slug: 'squat-barre', rang: 1, charge_kg: 150, reps: 5, type_serie: 'travail' });
     await onglet('fil', async () => (await lire()).cartes.length > 0);
     const e0 = await lire();
     const monFil = fauxSocial.rpc('u-banc', 'social_fil').map((x) => x.session_id);
-    ok('[guilde] 121 (D5) — DISCRIMINANT — le fil de la guilde ne montre PAS la séance de melodie (compte privé, que je ne suis pas) ; ' +
-      'celle de jordan (mutuel) oui, avec « Voir la séance » ; la base ne me rend pas non plus ses médailles',
+    ok('[guilde] 121 (D5) — DISCRIMINANT — le fil de la guilde ne montre PAS la séance de melanie (compte privé, que je ne suis pas) ; ' +
+      'celle de joseph (mutuel) oui, avec « Voir la séance » ; la base ne me rend pas non plus ses médailles',
       e0.cartes.indexOf(SM) < 0 && e0.cartes.indexOf(SJ) >= 0 && e0.voir.indexOf(SJ) >= 0 &&
         fauxSocial.rpc('u-banc', 'guilde_records_seance', { p_session: SM }).length === 0, JSON.stringify(e0));
-    S.profils.filter((p) => p.id === 'u-melodie')[0].compte_prive = false;
+    S.profils.filter((p) => p.id === 'u-melanie')[0].compte_prive = false;
     await aller('/jeu/guilde');
     await attendreQue(async () => !!(await lire()).nom);
     await onglet('fil', async () => (await lire()).cartes.indexOf(SM) >= 0);
@@ -20595,21 +20616,21 @@ const SETS_IMPORTES = [
     await page.click('#social-guilde .s-fil-guilde .s-carte[data-session="' + SM + '"] .s-reag');
     await attendreQue(async () => (await lire()).reagi);
     await fileVide('social');
-    ok('[guilde] DISCRIMINANT — melodie en compte public : le fil de la guilde montre sa séance (que je ne suis pas : absente de mon fil), ' +
+    ok('[guilde] DISCRIMINANT — melanie en compte public : le fil de la guilde montre sa séance (que je ne suis pas : absente de mon fil), ' +
       'sa médaille, sans note ni poids, SANS « Voir la séance » (121, 05 #11) ; j’y réagis (règle de la guilde)',
       e1.cartes.indexOf(SM) >= 0 && e1.voir.indexOf(SM) < 0 && e1.voir.indexOf(SJ) >= 0 && monFil.indexOf(SM) < 0 &&
         /1record|Rowing|rowing/i.test(e1.texte.replace(/\s/g, '')) &&
         !/note privée|61 kg|dur/.test(e1.texte) && S.reactions.some((r) => r.session_id === SM && r.user_id === 'u-banc'),
       JSON.stringify([e1, monFil]));
 
-    // ── E ter (121, audit du 16/10, 05 #6). LE BLOCAGE DANS LA GUILDE : je bloque melodie — « un membre » dans Membres,
-    // absente du fil et de la Progression ; lea (mutuelle de jordan) m'a bloqué : jordan ne peut pas l'inviter.
-    S.gscores.push(publie({ user_id: 'u-melodie', seances: 1, prevues: 2, records_semaine: 1,
+    // ── E ter (121, audit du 16/10, 05 #6). LE BLOCAGE DANS LA GUILDE : je bloque melanie — « un membre » dans Membres,
+    // absente du fil et de la Progression ; leo (mutuelle de joseph) m'a bloqué : joseph ne peut pas l'inviter.
+    S.gscores.push(publie({ user_id: 'u-melanie', seances: 1, prevues: 2, records_semaine: 1,
       exercices: 3, exercices_record: 1, series_semaine: 6, series_moyenne: 5 }));
-    S.blocages.push({ bloqueur: 'u-banc', bloque: 'u-melodie' });
-    ab('u-jordan', 'u-lea'); ab('u-lea', 'u-jordan');
-    S.blocages.push({ bloqueur: 'u-lea', bloque: 'u-banc' });
-    const refusLea = fauxSocial.rpc('u-jordan', 'guilde_inviter', { p_user: 'u-lea' });
+    S.blocages.push({ bloqueur: 'u-banc', bloque: 'u-melanie' });
+    ab('u-joseph', 'u-leo'); ab('u-leo', 'u-joseph');
+    S.blocages.push({ bloqueur: 'u-leo', bloque: 'u-banc' });
+    const refusLeo = fauxSocial.rpc('u-joseph', 'guilde_inviter', { p_user: 'u-leo' });
     // 112 — le défi de la semaine devient « séances prévues » (l'état du faux serveur) : à l'ouverture de la guilde, mon
     // assiduité repart avec ses vraies valeurs (mes 5 séances prévues, le profil, pas la médiane) ; la section suivante les relit.
     S.defis[0].type = 'seances'; S.defis[0].n = null;
@@ -20621,12 +20642,12 @@ const SETS_IMPORTES = [
     const t1 = await lire();
     await onglet('fil', async () => (await lire()).cartes.length > 0);
     const t2 = await lire();
-    ok('[guilde] 121 (05 #6) — DISCRIMINANT — melodie bloquée : « un membre » dans Membres (ni pseudo, ni rang, ni lien), absente de la ' +
-      'Ce mois-ci et du fil ; jordan ne peut pas inviter lea, qui m’a bloqué (guilde_bloque)',
-      /^toi · Terreur( · Collectionneur)?$/.test(t0.lignes[0]) && JSON.stringify(t0.lignes.slice(1)) === JSON.stringify(['jordan · Squatteur · Athlète', 'un membre']) &&
-        !/melodie/.test(t0.texte + t1.texte + t2.texte) && !!t1.ensemble.chiffre && t2.cartes.indexOf(SM) < 0 &&
-        t2.cartes.indexOf(SJ) >= 0 && /guilde_bloque/.test(refusLea && refusLea.message) &&
-        !S.invitations.some((i) => i.invite === 'u-lea'), JSON.stringify([t0.lignes, t1.ensemble, t2.cartes, refusLea]));
+    ok('[guilde] 121 (05 #6) — DISCRIMINANT — melanie bloquée : « un membre » dans Membres (ni pseudo, ni rang, ni lien), absente de la ' +
+      'Ce mois-ci et du fil ; joseph ne peut pas inviter leo, qui m’a bloqué (guilde_bloque)',
+      /^toi · Terreur( · Collectionneur)?$/.test(t0.lignes[0]) && JSON.stringify(t0.lignes.slice(1)) === JSON.stringify(['joseph · Squatteur · Athlète', 'un membre']) &&
+        !/melanie/.test(t0.texte + t1.texte + t2.texte) && !!t1.ensemble.chiffre && t2.cartes.indexOf(SM) < 0 &&
+        t2.cartes.indexOf(SJ) >= 0 && /guilde_bloque/.test(refusLeo && refusLeo.message) &&
+        !S.invitations.some((i) => i.invite === 'u-leo'), JSON.stringify([t0.lignes, t1.ensemble, t2.cartes, refusLeo]));
 
     // ── E bis (121, audit du 16/10, 05 #5). SANS OUVRIR LA GUILDE : mes nombres changent (mon profil déclare désormais
     // 4 séances par semaine) ; l'app relancée sur la saisie — l'écran Guilde jamais ouvert — les publie, par la file.
@@ -20644,15 +20665,15 @@ const SETS_IMPORTES = [
     await aller('/jeu/guilde');
     await attendreQue(async () => !!(await lire()).nom);
 
-    // ── F. PARTIR : l'administrateur part, l'administration passe au plus ancien (jordan, entré avant melodie).
+    // ── F. PARTIR : l'administrateur part, l'administration passe au plus ancien (joseph, entré avant melanie).
     await onglet('membres', async () => (await lire()).lignes.length === 3);
     await page.click('#guilde-quitter');
     await attendreQue(async () => !!(await compter('#guilde-quitter-oui')));
     await page.click('#guilde-quitter-oui');
     await attendreQue(async () => (await lire()).creer);
     await fileVide('social');
-    ok('[guilde] DISCRIMINANT — je pars (j’administrais) : jordan, le plus ancien, administre ; la guilde reste, à deux ; je retrouve « Créer une guilde »',
-      S.guildes.length === 1 && S.guildes[0].admin === 'u-jordan' && fauxSocial.rpc('u-jordan', 'guilde_moi')[0].membres === 2 &&
+    ok('[guilde] DISCRIMINANT — je pars (j’administrais) : joseph, le plus ancien, administre ; la guilde reste, à deux ; je retrouve « Créer une guilde »',
+      S.guildes.length === 1 && S.guildes[0].admin === 'u-joseph' && fauxSocial.rpc('u-joseph', 'guilde_moi')[0].membres === 2 &&
         !fauxSocial.guildeDe('u-banc') && (await lire()).creer, JSON.stringify([S.guildes, S.membres]));
 
     ok('[guilde] DISCRIMINANT — aucune réponse ne porte poids de corps, note, RPE, ressenti ou douleur',
@@ -20665,11 +20686,11 @@ const SETS_IMPORTES = [
       'defis', 'gscores'].forEach((k) => { S[k] = []; });
     base.profiles[0].seances_par_semaine = spsAvant;
     deCote.forEach((s) => base.sessions.push(s));
-    // 121 — et le cinquième : jordan invite lea, qui m'a bloqué (05 #6).
+    // 121 — et le cinquième : joseph invite leo, qui m'a bloqué (05 #6).
     const refusAttendus = ['guildes_nom_cle_uniq', 'guilde_invite_non_mutuel', 'guilde_defis_type', 'guilde_defi_fige', 'guilde_bloque'];
-    // 121 (05 #3, #19) — « Inviter jordan » est suivi d'un rechargement (`aller`) : sous charge, l'app peut être rechargée
+    // 121 (05 #3, #19) — « Inviter joseph » est suivi d'un rechargement (`aller`) : sous charge, l'app peut être rechargée
     // AVANT d'avoir lu la réponse, et rejouer l'invitation au démarrage ; la base répond alors « déjà membre »
-    // (jordan a rejoint entre-temps). C'est le cas de l'audit, désormais un succès (« fait ») : ce refus de la base est
+    // (joseph a rejoint entre-temps). C'est le cas de l'audit, désormais un succès (« fait ») : ce refus de la base est
     // admis, à condition que l'écran n'ait rien dit (contrôle des Membres, plus haut : aucun « n'a pas pu se faire »).
     const refusVus = S.journal.filter((j) => j.op === 'refus').map((j) => j.message).filter((m) => !/^guilde_deja_membre$/.test(m));
     await aller('/saisie');
@@ -20687,18 +20708,18 @@ const SETS_IMPORTES = [
   // messages. Chacun garde SA séance : le groupe ne porte que l'identifiant de la séance, la liste des exercices, l'XP.
   //
   // ⚠️ CONFIGURATIONS DISCRIMINANTES :
-  //   · jordan a validé DEUX séries (et une chauffe, un record) AVANT que je rejoigne : le récap doit les compter ;
-  //   · alexis est abonné de jordan (il le suit, accepté) sans être membre : il ne voit RIEN du direct ;
-  //   · le groupe passe de 2 à 3 membres (lea) : la carte garde sa hauteur ;
-  //   · jordan ajoute un exercice APRÈS que j'ai copié sa liste : la ligne « Ajouter ? » ne vient que de là ;
+  //   · joseph a validé DEUX séries (et une chauffe, un record) AVANT que je rejoigne : le récap doit les compter ;
+  //   · alizee est abonné de joseph (il le suit, accepté) sans être membre : il ne voit RIEN du direct ;
+  //   · le groupe passe de 2 à 3 membres (leo) : la carte garde sa hauteur ;
+  //   · joseph ajoute un exercice APRÈS que j'ai copié sa liste : la ligne « Ajouter ? » ne vient que de là ;
   //   · un message tapé hors réseau attend, puis part au retour du réseau, sans que la séance ne s'arrête ;
-  //   · m1..m4 entrent par jordan jusqu'à 6 : m5, invité avant, est refusé (6 au plus, en base).
+  //   · m1..m4 entrent par joseph jusqu'à 6 : m5, invité avant, est refusé (6 au plus, en base).
   // 106 (v2_087, décisions d'Aurélien du 15/10/2026) :
   //   · un message tapé hors réseau, PUIS L'APP RECHARGÉE hors réseau : il est gardé sur le téléphone, et part (une fois)
   //     au retour du réseau ;
-  //   · MA séance finie pendant que jordan s'entraîne encore : l'invitation de lea se montre, je la rejoins avec une
+  //   · MA séance finie pendant que joseph s'entraîne encore : l'invitation de leo se montre, je la rejoins avec une
   //     nouvelle séance — la séance suivante n'hérite rien du groupe d'avant ;
-  //   · jordan ne rouvre jamais l'app (sa dernière série a 50 min) : le groupe finit au geste suivant ; 24 h après la
+  //   · joseph ne rouvre jamais l'app (sa dernière série a 50 min) : le groupe finit au geste suivant ; 24 h après la
   //     fin, ses messages s'effacent ; le récap reste lisible depuis ma séance.
   {
     const erreursAvant = erreurs.length;
@@ -20709,28 +20730,28 @@ const SETS_IMPORTES = [
     const iso = (d) => d.toISOString();
     const t0 = Date.now();
     S.profils.push(
-      { id: 'u-jordan', username: 'jordan', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: null, deleted_at: null },
-      { id: 'u-lea', username: 'lea', compte_prive: true, jeu_actif: false, jeu_niveau: 9, jeu_titre: null, deleted_at: null },
-      { id: 'u-alexis', username: 'alexis', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
+      { id: 'u-joseph', username: 'joseph', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: null, deleted_at: null },
+      { id: 'u-leo', username: 'leo', compte_prive: true, jeu_actif: false, jeu_niveau: 9, jeu_titre: null, deleted_at: null },
+      { id: 'u-alizee', username: 'alizee', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
     ['m1', 'm2', 'm3', 'm4', 'm5'].forEach((p) => S.profils.push({ id: 'u-' + p, username: p, compte_prive: true, jeu_actif: true, deleted_at: null }));
     const ab = (a, b) => S.abonnements.push({ suiveur: a, suivi: b, statut: 'accepte', cree_le: iso(new Date(tG)), accepte_le: iso(new Date(tG)) });
-    ab('u-banc', 'u-jordan'); ab('u-jordan', 'u-banc'); ab('u-banc', 'u-lea'); ab('u-lea', 'u-banc'); ab('u-alexis', 'u-jordan');
-    ['m1', 'm2', 'm3', 'm4', 'm5'].forEach((p) => { ab('u-jordan', 'u-' + p); ab('u-' + p, 'u-jordan'); });
-    // La séance de jordan, en cours depuis 30 min : deux séries de travail et une chauffe AVANT mon arrivée, un record.
+    ab('u-banc', 'u-joseph'); ab('u-joseph', 'u-banc'); ab('u-banc', 'u-leo'); ab('u-leo', 'u-banc'); ab('u-alizee', 'u-joseph');
+    ['m1', 'm2', 'm3', 'm4', 'm5'].forEach((p) => { ab('u-joseph', 'u-' + p); ab('u-' + p, 'u-joseph'); });
+    // La séance de joseph, en cours depuis 30 min : deux séries de travail et une chauffe AVANT mon arrivée, un record.
     const SJ = 'a0000000-0000-4000-9100-0000000000b1';
-    S.sessions.push({ id: SJ, user_id: 'u-jordan', titre: 'Jambes', debut: iso(ilYa(30 * 60000, tG)), statut: 'en_cours', visibilite: 'mutuels',
+    S.sessions.push({ id: SJ, user_id: 'u-joseph', titre: 'Jambes', debut: iso(ilYa(30 * 60000, tG)), statut: 'en_cours', visibilite: 'mutuels',
       note: 'note privée', poids_corps_kg: 89 });
     S.sets.push(
-      { id: 'gj-0', session_id: SJ, user_id: 'u-jordan', exercise_slug: 'squat-barre', rang: 0, charge_kg: 60, reps: 5, type_serie: 'echauffement',
+      { id: 'gj-0', session_id: SJ, user_id: 'u-joseph', exercise_slug: 'squat-barre', rang: 0, charge_kg: 60, reps: 5, type_serie: 'echauffement',
         validee_a: iso(ilYa(25 * 60000, tG)) },
-      { id: 'gj-1', session_id: SJ, user_id: 'u-jordan', exercise_slug: 'squat-barre', rang: 1, charge_kg: 180, reps: 3, type_serie: 'travail',
+      { id: 'gj-1', session_id: SJ, user_id: 'u-joseph', exercise_slug: 'squat-barre', rang: 1, charge_kg: 180, reps: 3, type_serie: 'travail',
         validee_a: iso(ilYa(20 * 60000, tG)), rpe: 9, note: 'dur', ressenti: 'dur', douleur: 'non', poids_corps_kg: 89 },
-      { id: 'gj-2', session_id: SJ, user_id: 'u-jordan', exercise_slug: 'squat-barre', rang: 2, charge_kg: 170, reps: 4, type_serie: 'travail',
+      { id: 'gj-2', session_id: SJ, user_id: 'u-joseph', exercise_slug: 'squat-barre', rang: 2, charge_kg: 170, reps: 4, type_serie: 'travail',
         validee_a: iso(ilYa(60000, tG)) });
     S.records.push({ set_id: 'gj-1', session_id: SJ, battu_le: iso(ilYa(20 * 60000, tG)), exercise_slug: 'squat-barre', type: 'charge_a_reps', valeur: 180, reps: 3 });
-    const G = fauxSocial.rpc('u-jordan', 'groupe_creer', { p_session: SJ, p_exercices: ['squat-barre', 'dc-barre'] });
-    fauxSocial.rpc('u-jordan', 'groupe_inviter', { p_user: 'u-banc' });
-    const enCours = () => (sessions().filter((x) => x.statut === 'en_cours' && x.user_id !== 'u-jordan')[0] || {}).id;
+    const G = fauxSocial.rpc('u-joseph', 'groupe_creer', { p_session: SJ, p_exercices: ['squat-barre', 'dc-barre'] });
+    fauxSocial.rpc('u-joseph', 'groupe_inviter', { p_user: 'u-banc' });
+    const enCours = () => (sessions().filter((x) => x.statut === 'en_cours' && x.user_id !== 'u-joseph')[0] || {}).id;
     const largeurs = [];
     const mesurer = async (ecran) => {
       const l = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, fen: window.innerWidth }));
@@ -20743,13 +20764,13 @@ const SETS_IMPORTES = [
       const c = r.querySelector('#groupe-direct');
       return { texte: r.textContent, titre: t('.g-titre'), hauteur: c ? Math.round(c.getBoundingClientRect().height) : null,
         pastilles: Array.from(r.querySelectorAll('.g-p')).map((p) => p.getAttribute('data-pseudo') + (p.classList.contains('g-actif') ? '+' : '')),
-        lignes: Array.from(r.querySelectorAll('.g-l')).map((x) => x.textContent), tout: t('#groupe-tout-voir'), msg: (r.querySelector('.g-msg') && r.querySelector('.g-msg').textContent.trim()) || null,
+        lignes: Array.from(r.querySelectorAll('.g-l')).map((x) => x.textContent), tout: t('#groupe-tout-voir'), msg: t('.g-apercu'), nonLus: t('.g-non-lus'),
         proposition: t('.g-proposition span'), inviter: !!r.querySelector('#groupe-inviter'),
         message: t('.g-message'), invitations: Array.from(r.querySelectorAll('.g-invitation')).map((x) => x.getAttribute('data-invitant')) };
     });
     const relire = async (cond) => { await page.click('.onglet[data-vue="saisie"]'); return attendreQue(cond); };
 
-    // ── A. L'INVITATION, PUIS « SUIVRE LA SÉANCE DE JORDAN » : sa LISTE, mes charges.
+    // ── A. L'INVITATION, PUIS « SUIVRE LA SÉANCE DE JOSEPH » : sa LISTE, mes charges.
     let ta = Date.now();
     await aller('/');   // 171 : le bloc « Groupe » a quitté Saisie ; il vit sur l'accueil
     await attendreQue(async () => (await compter('#groupe-accueil .g-invitation')) === 1);
@@ -20764,11 +20785,11 @@ const SETS_IMPORTES = [
     const maSeance = enCours();
     const exosMiens = await page.evaluate(() => Array.from(document.querySelectorAll('#blocs-seance .bloc-seance')).length);
     const membreMoi = S.gmembres.filter((m) => m.user_id === 'u-banc')[0];
-    ok('[groupe] l’invitation de jordan s’affiche (« jordan t’invite à t’entraîner ensemble ») ; quatre choix : suivre sa séance, une routine, ' +
+    ok('[groupe] l’invitation de joseph s’affiche (« joseph t’invite à t’entraîner ensemble ») ; quatre choix : suivre sa séance, une routine, ' +
       'séance vide, « Pas maintenant »',
-      /jordan/.test(a0) && /t’invite à t’entraîner ensemble/.test(a0) && JSON.stringify(choix) === JSON.stringify(['suivre', 'routine', 'vide']) &&
+      /joseph/.test(a0) && /t’invite à t’entraîner ensemble/.test(a0) && JSON.stringify(choix) === JSON.stringify(['suivre', 'routine', 'vide']) &&
         /Pas maintenant/.test(a1) && /Mêmes exercices · tes charges, que je te propose/.test(a1), JSON.stringify([a0, choix, a1]));
-    ok('[groupe] DISCRIMINANT — « Suivre la séance de jordan » : MA séance, avec SA liste d’exercices (squat, couché), et je suis membre avec ' +
+    ok('[groupe] DISCRIMINANT — « Suivre la séance de joseph » : MA séance, avec SA liste d’exercices (squat, couché), et je suis membre avec ' +
       'MON identifiant de séance — aucune donnée de séance mélangée',
       !!maSeance && maSeance !== SJ && exosMiens === 2 && !!membreMoi && membreMoi.session_id === maSeance &&
         JSON.stringify(membreMoi.exercices) === JSON.stringify(['squat-barre', 'dc-barre']) &&
@@ -20778,18 +20799,18 @@ const SETS_IMPORTES = [
     // ── B. LE DIRECT : pastilles (point vert < 3 min), les 2 dernières séries, « Tout voir », hauteur fixe.
     ta = Date.now();
     const b0 = await carte();
-    ok('[groupe] le direct : « Groupe · 2 », une pastille par membre — jordan au point vert (série il y a 1 min) — et sa dernière série ' +
-      '(« jordan · Squat (Barre) 170 kg × 4 ») ; jamais sa note, son RPE ni son poids',
-      b0.titre === 'Groupe · 2' && JSON.stringify(b0.pastilles) === JSON.stringify(['jordan+', 'banc']) &&
-        /^jordan · Squat \(Barre\) 170\skg × 4 · il y a 1 min$/.test(b0.lignes[0]) && b0.lignes.length === 2 && b0.tout === 'Tout voir (3)' &&
+    ok('[groupe] le direct : « Groupe · 2 », une pastille par membre — joseph au point vert (série il y a 1 min) — et sa dernière série ' +
+      '(« joseph · Squat (Barre) 170 kg × 4 ») ; jamais sa note, son RPE ni son poids',
+      b0.titre === 'Groupe · 2' && JSON.stringify(b0.pastilles) === JSON.stringify(['joseph+', 'banc']) &&
+        /^joseph · Squat \(Barre\) 170\skg × 4 · il y a 1 min$/.test(b0.lignes[0]) && b0.lignes.length === 2 && b0.tout === 'Tout voir (3)' &&
         !/dur|89|note privée|RPE/.test(b0.texte), JSON.stringify(b0));
-    S.sets.push({ id: 'gj-3', session_id: SJ, user_id: 'u-jordan', exercise_slug: 'dc-barre', rang: 3, charge_kg: 100, reps: 6, type_serie: 'travail',
+    S.sets.push({ id: 'gj-3', session_id: SJ, user_id: 'u-joseph', exercise_slug: 'dc-barre', rang: 3, charge_kg: 100, reps: 6, type_serie: 'travail',
       validee_a: iso(new Date()) });
-    // lea rejoint par jordan ? Non : lea n'est pas sa mutuelle — c'est moi qui l'invite (mutuelle à moi).
-    fauxSocial.rpc('u-banc', 'groupe_inviter', { p_user: 'u-lea' });
+    // leo rejoint par joseph ? Non : leo n'est pas sa mutuelle — c'est moi qui l'invite (mutuelle à moi).
+    fauxSocial.rpc('u-banc', 'groupe_inviter', { p_user: 'u-leo' });
     const SL = 'a0000000-0000-4000-9100-0000000000c1';
-    S.sessions.push({ id: SL, user_id: 'u-lea', titre: 'Fessiers', debut: iso(ilYa(10 * 60000)), statut: 'en_cours', visibilite: 'mutuels' });
-    fauxSocial.rpc('u-lea', 'groupe_repondre', { p_groupe: G, p_rejoindre: true, p_session: SL, p_exercices: ['squat-barre'] });
+    S.sessions.push({ id: SL, user_id: 'u-leo', titre: 'Fessiers', debut: iso(ilYa(10 * 60000)), statut: 'en_cours', visibilite: 'mutuels' });
+    fauxSocial.rpc('u-leo', 'groupe_repondre', { p_groupe: G, p_rejoindre: true, p_session: SL, p_exercices: ['squat-barre'] });
     await relire(async () => { const c = await carte(); return c && c.titre === 'Groupe · 3' && c.lignes.length === 2; });
     const b1 = await carte();
     await mesurer('séance en groupe');
@@ -20801,56 +20822,92 @@ const SETS_IMPORTES = [
     ok('[groupe] « Tout voir » ouvre les quatre séries (chauffe comprise) ; « Réduire » referme', (await carte()).lignes.length === 4 && (await carte()).tout === 'Réduire',
       JSON.stringify(await carte()));
     await page.click('#groupe-tout-voir');
-    // MUTATION (a) — un abonné de jordan, hors du groupe.
-    const directAlexis = fauxSocial.rpc('u-alexis', 'groupe_direct');
-    ok('[groupe] MUTATION (a) — le direct est RÉSERVÉ AUX MEMBRES : alexis, abonné de jordan, n’en voit rien (ni direct, ni messages, ni état)',
-      fauxSocial.suit('u-alexis', 'u-jordan') && Array.isArray(directAlexis) && directAlexis.length === 0 &&
-        fauxSocial.rpc('u-alexis', 'groupe_messages_lire').length === 0 && fauxSocial.rpc('u-alexis', 'groupe_etat').length === 0,
-      JSON.stringify(directAlexis));
+    // MUTATION (a) — un abonné de joseph, hors du groupe.
+    const directAlizee = fauxSocial.rpc('u-alizee', 'groupe_direct');
+    ok('[groupe] MUTATION (a) — le direct est RÉSERVÉ AUX MEMBRES : alizee, abonné de joseph, n’en voit rien (ni direct, ni messages, ni état)',
+      fauxSocial.suit('u-alizee', 'u-joseph') && Array.isArray(directAlizee) && directAlizee.length === 0 &&
+        fauxSocial.rpc('u-alizee', 'groupe_messages_lire').length === 0 && fauxSocial.rpc('u-alizee', 'groupe_etat').length === 0,
+      JSON.stringify(directAlizee));
     console.log('  durée B : ' + Math.round((Date.now() - ta) / 1000) + ' s');
 
-    // ── C. JORDAN AJOUTE UN EXERCICE : « jordan a ajouté … · Ajouter ? » — la structure de lui, la charge de mon coach.
+    // ── C. JOSEPH AJOUTE UN EXERCICE : « joseph a ajouté … · Ajouter ? » — la structure de lui, la charge de mon coach.
     ta = Date.now();
-    fauxSocial.rpc('u-jordan', 'groupe_publier', { p_exercices: ['squat-barre', 'dc-barre', 'curl'], p_xp: null });
+    fauxSocial.rpc('u-joseph', 'groupe_publier', { p_exercices: ['squat-barre', 'dc-barre', 'curl'], p_xp: null });
     await relire(async () => /a ajouté/.test((await carte()).proposition || ''));
     const c0 = await carte();
     await page.click('#groupe-ajouter');
     await attendreQue(async () => (await page.evaluate(() => document.querySelectorAll('#blocs-seance .bloc-seance').length)) === 3);
     const apres = await page.evaluate(() => document.querySelectorAll('#blocs-seance .bloc-seance').length);
     await relire(async () => S.gmembres.filter((m) => m.user_id === 'u-banc')[0].exercices.length === 3);
-    ok('[groupe] DISCRIMINANT — « jordan a ajouté Curl Biceps Haltères · Ajouter ? » ; « Ajouter » le pose dans MA séance (3 exercices), ' +
+    ok('[groupe] DISCRIMINANT — « joseph a ajouté Curl Biceps Haltères · Ajouter ? » ; « Ajouter » le pose dans MA séance (3 exercices), ' +
       'proposé une fois ; ma liste publiée suit',
-      /^jordan a ajouté Curl/.test(c0.proposition) && apres === 3 && !(await carte()).proposition &&
+      /^joseph a ajouté Curl/.test(c0.proposition) && apres === 3 && !(await carte()).proposition &&
         JSON.stringify(S.gmembres.filter((m) => m.user_id === 'u-banc')[0].exercices) === JSON.stringify(['squat-barre', 'dc-barre', 'curl']),
       JSON.stringify([c0.proposition, apres]));
     console.log('  durée C : ' + Math.round((Date.now() - ta) / 1000) + ' s');
 
-    // ── D. LES MESSAGES : rapides, émojis, texte libre ≤ 140, Muet ; HORS RÉSEAU, ils attendent.
+    // ── D. LA DISCUSSION (23/12/2026) : un bouton, des bulles, le non-lu, Muet, supprimer, signaler ; HORS RÉSEAU, le message attend.
     ta = Date.now();
-    await page.click('#groupe-seance .g-rapide[data-texte="Je commence"]');
-    await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je commence'));
-    fauxSocial.rpc('u-jordan', 'groupe_envoyer', { p_texte: 'Dernière série !' });
-    await relire(async () => /jordan : « Dernière série ! »/.test((await carte()).msg || ''));
+    const bulles = () => page.evaluate(() => Array.from(document.querySelectorAll('.g-disc-fil .g-b')).map((b) => (b.classList.contains('g-b-moi') ? 'moi:' : '') + b.textContent));
+    const ouvrirDisc = async () => { await page.click('#groupe-discussion'); await attendreQue(async () => (await compter('.g-disc')) === 1); };
+    const fermerDisc = async () => { await page.click('#groupe-disc-retour'); await attendreQue(async () => page.evaluate(() => !document.getElementById('vue-seance').hidden)); };
+    const direDansLaDiscussion = async (t) => { await ouvrirDisc(); await page.click('.g-disc-vite .g-rapide[data-texte="' + t + '"]'); };
+    fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: 'Dernière série !' });
+    await relire(async () => (await carte()).nonLus === '1');
     const d0 = await carte();
-    await page.click('#groupe-muet');
-    await attendreQue(async () => !(await carte()).msg);
-    const d1 = await carte();
-    await page.click('#groupe-muet');
-    await page.click('#groupe-ecrire');
+    await ouvrirDisc();
+    await mesurer('discussion');
+    await page.click('.g-disc-vite .g-rapide[data-texte="Je commence"]');
+    await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je commence'));
     await page.fill('#groupe-texte', 'x'.repeat(200));
     const longueur = await page.evaluate(() => document.getElementById('groupe-texte').value.length);
     await page.fill('#groupe-texte', 'Je finis le couché');
-    await page.click('#groupe-envoyer');
+    // La discussion se relit pendant que j'écris : le champ, le mot en cours et le clavier restent.
+    await page.evaluate(() => { window.__champ = document.getElementById('groupe-texte'); window.__champ.focus(); });
+    fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: '🔥' });
+    await attendreQue(async () => (await bulles()).indexOf('🔥') >= 0, 9000);
+    const pendant = await page.evaluate(() => { const n = document.getElementById('groupe-texte'); return n === window.__champ && document.activeElement === n && n.value === 'Je finis le couché'; });
+    await page.keyboard.press('Enter');
     await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je finis le couché'));
-    ok('[groupe] les messages : « Je commence » part ; celui de jordan s’affiche en une ligne discrète (« 💬 jordan : « Dernière série ! » ») ; ' +
-      '« Muet » la cache ; le texte libre est borné à 140 caractères et part',
-      S.gmessages.some((m) => m.texte === 'Je commence' && m.user_id === 'u-banc') && /💬 jordan : « Dernière série ! »/.test(d0.msg) &&
-        !d1.msg && longueur === 140 && S.gmessages.some((m) => m.texte === 'Je finis le couché'),
-      JSON.stringify([d0.msg, d1.msg, longueur, S.gmessages]));
+    await attendreQue(async () => (await bulles()).length === 4);
+    const d1 = await bulles();
+    const cadre = await page.evaluate(() => { const r = document.querySelector('.g-disc').getBoundingClientRect(), c = document.getElementById('groupe-texte').getBoundingClientRect(); return { haut: Math.round(r.top), bas: Math.round(r.bottom), champ: Math.round(c.bottom), fen: window.innerHeight }; });
+    ok('[groupe] LA DISCUSSION : le bouton dit le dernier message et « 1 » non lu ; ouverte, mes bulles et celles de joseph ; relue pendant que j’écris, ' +
+      'elle ne touche ni au champ ni au mot en cours ; le texte est borné à 140 et part avec Entrée ; tout tient dans l’écran',
+      /joseph : Dernière série !/.test(d0.msg) && d0.nonLus === '1' && longueur === 140 && pendant &&
+        JSON.stringify(d1) === JSON.stringify(['Dernière série !', 'moi:Je commence', '🔥', 'moi:Je finis le couché']) &&
+        cadre.haut >= 0 && cadre.bas <= cadre.fen && cadre.champ <= cadre.fen, JSON.stringify([d0, longueur, pendant, d1, cadre]));
+    // Supprimer le mien, signaler le sien.
+    await page.click('.g-disc-fil .g-b-moi');
+    await page.click('.g-b-geste');
+    await attendreQue(async () => !S.gmessages.some((m) => m.texte === 'Je commence'));
+    await page.click('.g-disc-fil .g-b:not(.g-b-moi)');
+    const geste = await texte('.g-b-geste');
+    await page.click('.g-b-geste');
+    await page.click('.signal-motif[data-motif="spam"]');
+    await page.click('#signal-envoyer');
+    await attendreQue(async () => S.journal.some((x) => x.op === 'signaler-message'));
+    const signale = S.journal.filter((x) => x.op === 'signaler-message')[0];
+    await page.click('#signal-fermer');
+    await page.click('#groupe-muet');
+    await fermerDisc();
+    fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: 'Je file' });
+    await relire(async () => (await carte()).msg === 'Discussion');
+    const muet = await carte();
+    await ouvrirDisc();
+    await page.click('#groupe-muet');
+    await fermerDisc();
+    const lu = await carte();
+    ok('[groupe] toucher ma bulle la supprime pour tous ; toucher celle de joseph propose « Signaler », le texte part avec ; « Muet » cache l’aperçu et le ' +
+      'compte ; tout lu, plus de compte',
+      geste === 'Signaler' && signale.texte === 'Dernière série !' && signale.motif === 'spam' && muet.msg === 'Discussion' && !muet.nonLus &&
+        /joseph : Je file/.test(lu.msg) && !lu.nonLus, JSON.stringify([geste, signale, muet, lu]));
     // HORS RÉSEAU : la séance continue, le message attend.
     base.reseau = false;
     const avantHL = await compter('.ligne-serie.faite, .serie.faite');
-    await page.click('#groupe-seance .g-rapide[data-texte="🔥"]');
+    await direDansLaDiscussion('🔥');
+    await attendreQue(async () => /En attente du réseau/.test(await texte('.g-disc-fil')));
+    await fermerDisc();
     await attendreQue(async () => /partira au retour du réseau/.test((await carte()).texte));
     const e0 = await carte();
     await page.evaluate(() => { const b = document.querySelector('.ligne-serie .ok-serie'); if (b) b.click(); });
@@ -20870,7 +20927,8 @@ const SETS_IMPORTES = [
     ta = Date.now();
     const garde = () => page.evaluate(() => self.THCache.lireBrouillon('groupe-messages'));
     base.reseau = false;
-    await page.click('#groupe-seance .g-rapide[data-texte="On y va ?"]');
+    await direDansLaDiscussion('On y va ?');
+    await fermerDisc();
     await attendreQue(async () => /1 message partira au retour du réseau/.test((await carte()).texte));
     const garde0 = await garde();
     await aller('/saisie');
@@ -20895,11 +20953,11 @@ const SETS_IMPORTES = [
       JSON.stringify([garde0, garde1, partiHorsReseau, partis, garde2]));
     console.log('  durée D bis : ' + Math.round((Date.now() - ta) / 1000) + ' s');
 
-    // ── E. 6 AU PLUS (MUTATION b) : m1..m4 entrent par jordan ; m5, invité avant, est refusé ; « Inviter » disparaît.
+    // ── E. 6 AU PLUS (MUTATION b) : m1..m4 entrent par joseph ; m5, invité avant, est refusé ; « Inviter » disparaît.
     ta = Date.now();
-    fauxSocial.rpc('u-jordan', 'groupe_inviter', { p_user: 'u-m5' });
+    fauxSocial.rpc('u-joseph', 'groupe_inviter', { p_user: 'u-m5' });
     ['m1', 'm2', 'm3'].forEach((p) => {
-      fauxSocial.rpc('u-jordan', 'groupe_inviter', { p_user: 'u-' + p });
+      fauxSocial.rpc('u-joseph', 'groupe_inviter', { p_user: 'u-' + p });
       fauxSocial.rpc('u-' + p, 'groupe_repondre', { p_groupe: G, p_rejoindre: true, p_session: 'gs-' + p, p_exercices: [] });
     });
     const refus7 = fauxSocial.rpc('u-m5', 'groupe_repondre', { p_groupe: G, p_rejoindre: true, p_session: 'gs-m5', p_exercices: [] });
@@ -20912,7 +20970,7 @@ const SETS_IMPORTES = [
     ['m1', 'm2', 'm3', 'm5'].forEach((p) => fauxSocial.rpc('u-' + p, 'groupe_quitter'));
     console.log('  durée E : ' + Math.round((Date.now() - ta) / 1000) + ' s');
 
-    // ── F. LA FIN : MON récap d'abord ; jordan s'entraîne encore ; puis le récap du « combat ».
+    // ── F. LA FIN : MON récap d'abord ; joseph s'entraîne encore ; puis le récap du « combat ».
     ta = Date.now();
     S.sessions.filter((s) => s.id === SL)[0].statut = 'terminee';
     await validerToutes();
@@ -20925,11 +20983,11 @@ const SETS_IMPORTES = [
     await attendreQue(async () => /s’entraîne encore/.test(await texte('#groupe-accueil')));
     const f0 = await texte('#groupe-accueil');
     const vueApres = await page.evaluate(() => !document.getElementById('vue-groupe').hidden);
-    // jordan termine, avec son XP.
+    // joseph termine, avec son XP.
     S.sessions.filter((s) => s.id === SJ)[0].statut = 'terminee';
-    fauxSocial.rpc('u-jordan', 'groupe_publier', { p_exercices: null, p_xp: 300 });
-    // lea publie une XP, mais son jeu est éteint : elle ne compte pas (la base la tait).
-    fauxSocial.rpc('u-lea', 'groupe_publier', { p_exercices: null, p_xp: 50 });
+    fauxSocial.rpc('u-joseph', 'groupe_publier', { p_exercices: null, p_xp: 300 });
+    // leo publie une XP, mais son jeu est éteint : elle ne compte pas (la base la tait).
+    fauxSocial.rpc('u-leo', 'groupe_publier', { p_exercices: null, p_xp: 50 });
     await aller('/');
     await attendreQue(async () => (await compter('#groupe-accueil .g-voir-recap')) === 1);
     // 121 (audit du 16/10, 05 #4) — HORS LIGNE, le récap du groupe ne se lit pas : la phrase seule, jamais
@@ -20967,32 +21025,32 @@ const SETS_IMPORTES = [
     await mesurer('récap du groupe');
     const moiG = fauxSocial.rpc('u-banc', 'groupe_recap').filter((x) => x.moi)[0];
     const mien = S.gmembres.filter((m) => m.user_id === 'u-banc')[0];
-    ok('[groupe] DISCRIMINANT — MON récap d’abord ; puis « Groupe · jordan s’entraîne encore » tant qu’il est en séance (vivante) — rien ne s’ouvre',
-      recapSeance && /jordan s’entraîne encore/.test(f0) && !vueApres, JSON.stringify([recapSeance, f0, vueApres]));
-    ok('[groupe] MUTATION (c) — le récap du « combat » compte TOUT ce que jordan a fait, même AVANT que je rejoigne : 180×3 + 170×4 + 100×6 = 1 820 kg, ' +
+    ok('[groupe] DISCRIMINANT — MON récap d’abord ; puis « Groupe · joseph s’entraîne encore » tant qu’il est en séance (vivante) — rien ne s’ouvre',
+      recapSeance && /joseph s’entraîne encore/.test(f0) && !vueApres, JSON.stringify([recapSeance, f0, vueApres]));
+    ok('[groupe] MUTATION (c) — le récap du « combat » compte TOUT ce que joseph a fait, même AVANT que je rejoigne : 180×3 + 170×4 + 100×6 = 1 820 kg, ' +
       '3 séries (la chauffe ne compte pas) ; 182 — « Chacun » le dit sans le mot « record »',
-      f1.parts.some((x) => /^jordan 1,8\s?t · 3 séries/.test(x)), JSON.stringify(f1.parts));
-    ok('[groupe] 182 — le récap qui raconte la séance : « Séance en groupe », « avec jordan, lea · … », trois tuiles (volume, séries, exercices), ' +
+      f1.parts.some((x) => /^joseph 1,8\s?t · 3 séries/.test(x)), JSON.stringify(f1.parts));
+    ok('[groupe] 182 — le récap qui raconte la séance : « Séance en groupe », « avec joseph, leo · … », trois tuiles (volume, séries, exercices), ' +
       'une carte par exercice (le nom du catalogue, jamais le slug), « Records du jour » ; nous trois dans l’ordre d’arrivée, « toi » en premier sur un exercice commun, ' +
-      'ni classement, ni vainqueur ; l’XP de chacun (jeu allumé), sans celle de lea (jeu éteint)',
-      f1.detaille && f1.titre === 'Séance en groupe' && /^avec jordan, lea · /.test(f1.qui) && f1.tuiles.length >= 3 &&
+      'ni classement, ni vainqueur ; l’XP de chacun (jeu allumé), sans celle de leo (jeu éteint)',
+      f1.detaille && f1.titre === 'Séance en groupe' && /^avec joseph, leo · /.test(f1.qui) && f1.tuiles.length >= 3 &&
         Number(f1.tuiles[1].split(' ')[0]) === 3 + moiG.series && f1.exos.length >= 1 && f1.exos.every((e) => e.nom && e.nom !== e.slug) &&
-        f1.parts.length === 3 && f1.parts.some((x) => /^jordan .*\+300 XP$/.test(x)) && mien.xp !== null &&
-        f1.parts.some((x) => /^toi .*\+/.test(x)) && !f1.parts.some((x) => /^lea .*XP/.test(x)) &&
-        !/vainqueur|gagnant|👑|1er|classement|bravo/i.test(f1.texte) && /Ta séance garde « Faite en groupe avec jordan, lea » et ce récap\./.test(f1.texte),
+        f1.parts.length === 3 && f1.parts.some((x) => /^joseph .*\+300 XP$/.test(x)) && mien.xp !== null &&
+        f1.parts.some((x) => /^toi .*\+/.test(x)) && !f1.parts.some((x) => /^leo .*XP/.test(x)) &&
+        !/vainqueur|gagnant|👑|1er|classement|bravo/i.test(f1.texte) && /Ta séance garde « Faite en groupe avec joseph, leo » et ce récap\./.test(f1.texte),
       JSON.stringify([f1, moiG, mien]));
     await page.click('#groupe-fermer');
     await attendreQue(async () => !fauxSocial.groupeDe('u-banc'));
     const fige = S.grecaps.filter((r) => r.user_id === 'u-banc')[0];
     const messagesAvant = S.gmessages.length;
-    fauxSocial.rpc('u-lea', 'groupe_fermer');
-    fauxSocial.rpc('u-jordan', 'groupe_fermer');
+    fauxSocial.rpc('u-leo', 'groupe_fermer');
+    fauxSocial.rpc('u-joseph', 'groupe_fermer');
     ok('[groupe] « Fermer » fige MON récap (lisible depuis ma séance) ; quand tous ont fermé, le groupe s’éteint et ses messages sont effacés',
       !!fige && fige.session_id === maSeance && messagesAvant > 0 && S.groupes.length === 0 && S.gmessages.length === 0 &&
         S.ginvitations.length === 0, JSON.stringify([fige, messagesAvant, S.groupes, S.gmessages.length]));
     console.log('  durée F : ' + Math.round((Date.now() - ta) / 1000) + ' s');
 
-    // ── G. LE DÉTAIL DE MA SÉANCE : « Faite en groupe avec jordan, lea », et le récap figé.
+    // ── G. LE DÉTAIL DE MA SÉANCE : « Faite en groupe avec joseph, leo », et le récap figé.
     ta = Date.now();
     await aller('/seance/' + maSeance);
     await attendreQue(async () => (await compter('#detail-groupe-voir')) === 1);
@@ -21002,8 +21060,8 @@ const SETS_IMPORTES = [
     const g1 = await lireRecap();
     await page.click('#btn-retour-groupe');
     await attendreQue(async () => page.evaluate(() => !document.getElementById('vue-detail').hidden));
-    ok('[groupe] la séance garde « Faite en groupe avec jordan, lea » ; le récap figé se rouvre depuis son détail (sans « Fermer »), et revient au détail',
-      g0 === 'Faite en groupe avec jordan, lea' && g1.parts.length === 3 && !/Fermer/.test(g1.texte) &&
+    ok('[groupe] la séance garde « Faite en groupe avec joseph, leo » ; le récap figé se rouvre depuis son détail (sans « Fermer »), et revient au détail',
+      g0 === 'Faite en groupe avec joseph, leo' && g1.parts.length === 3 && !/Fermer/.test(g1.texte) &&
         (await page.evaluate(() => !document.getElementById('vue-detail').hidden)), JSON.stringify([g0, g1]));
     // 182 — le récap figé AVEC `detail` raconte la séance (nom du catalogue, « toi » d'abord) ; le MÊME récap figé avant v2_115
     // (sans `detail`) garde l'affichage d'avant, sans planter ni rien inventer.
@@ -21028,12 +21086,12 @@ const SETS_IMPORTES = [
     // (45 min) ; les messages effacés 24 h après la fin ; le récap toujours lisible depuis la séance.
     ta = Date.now();
     const SJ2 = 'a0000000-0000-4000-9100-0000000000b2';
-    S.sessions.push({ id: SJ2, user_id: 'u-jordan', titre: 'Dos', debut: iso(ilYa(20 * 60000)), statut: 'en_cours', visibilite: 'mutuels' });
-    S.sets.push({ id: 'gj2-1', session_id: SJ2, user_id: 'u-jordan', exercise_slug: 'squat-barre', rang: 1, charge_kg: 150, reps: 5,
+    S.sessions.push({ id: SJ2, user_id: 'u-joseph', titre: 'Dos', debut: iso(ilYa(20 * 60000)), statut: 'en_cours', visibilite: 'mutuels' });
+    S.sets.push({ id: 'gj2-1', session_id: SJ2, user_id: 'u-joseph', exercise_slug: 'squat-barre', rang: 1, charge_kg: 150, reps: 5,
       type_serie: 'travail', validee_a: iso(ilYa(60000)) });
-    const G3 = fauxSocial.rpc('u-jordan', 'groupe_creer', { p_session: SJ2, p_exercices: ['squat-barre'] });
-    fauxSocial.rpc('u-jordan', 'groupe_inviter', { p_user: 'u-banc' });
-    fauxSocial.rpc('u-jordan', 'groupe_envoyer', { p_texte: 'Dernière série !' });
+    const G3 = fauxSocial.rpc('u-joseph', 'groupe_creer', { p_session: SJ2, p_exercices: ['squat-barre'] });
+    fauxSocial.rpc('u-joseph', 'groupe_inviter', { p_user: 'u-banc' });
+    fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: 'Dernière série !' });
     await aller('/');   // 171 : l'invitation se lit sur l'accueil
     await attendreQue(async () => (await compter('#groupe-accueil .g-invitation')) === 1);
     await page.click('#groupe-accueil .g-voir-invitation');
@@ -21047,12 +21105,12 @@ const SETS_IMPORTES = [
     await attendreQue(async () => page.evaluate(() => !document.getElementById('vue-recap').hidden));
     await page.click('#recap-corps .recap-fermer');
     await garderRecap(false);
-    await attendreQue(async () => /jordan s’entraîne encore/.test(await texte('#groupe-accueil')));
-    // lea lance un groupe et m'invite, pendant que jordan s'entraîne encore.
+    await attendreQue(async () => /joseph s’entraîne encore/.test(await texte('#groupe-accueil')));
+    // leo lance un groupe et m'invite, pendant que joseph s'entraîne encore.
     const SL2 = 'a0000000-0000-4000-9100-0000000000c2';
-    S.sessions.push({ id: SL2, user_id: 'u-lea', titre: 'Haut', debut: iso(ilYa(5 * 60000)), statut: 'en_cours', visibilite: 'mutuels' });
-    const G4 = fauxSocial.rpc('u-lea', 'groupe_creer', { p_session: SL2, p_exercices: ['squat-barre'] });
-    fauxSocial.rpc('u-lea', 'groupe_inviter', { p_user: 'u-banc' });
+    S.sessions.push({ id: SL2, user_id: 'u-leo', titre: 'Haut', debut: iso(ilYa(5 * 60000)), statut: 'en_cours', visibilite: 'mutuels' });
+    const G4 = fauxSocial.rpc('u-leo', 'groupe_creer', { p_session: SL2, p_exercices: ['squat-barre'] });
+    fauxSocial.rpc('u-leo', 'groupe_inviter', { p_user: 'u-banc' });
     await aller('/');
     await attendreQue(async () => (await compter('#groupe-accueil .g-invitation')) === 1, 12000);
     const h0 = await texte('#groupe-accueil');
@@ -21076,12 +21134,12 @@ const SETS_IMPORTES = [
       inviterHL === 'Il faut le réseau pour s’entraîner ensemble.', JSON.stringify(inviterHL));
     const placeG3 = S.gmembres.filter((m) => m.groupe_id === G3 && m.user_id === 'u-banc')[0];
     const placeG4 = S.gmembres.filter((m) => m.groupe_id === G4 && m.user_id === 'u-banc')[0];
-    ok('[groupe] MUTATION 106 (b) — MA séance finie, jordan s’entraîne encore : l’invitation de lea se montre déjà ; je la rejoins avec une ' +
-      'NOUVELLE séance — ma place dans le groupe de jordan se ferme, le sien continue ; ma nouvelle séance ne montre que le groupe de lea',
-      /lea/.test(h0) && /t’invite à t’entraîner ensemble/.test(h0) && /jordan s’entraîne encore/.test(h0) &&
+    ok('[groupe] MUTATION 106 (b) — MA séance finie, joseph s’entraîne encore : l’invitation de leo se montre déjà ; je la rejoins avec une ' +
+      'NOUVELLE séance — ma place dans le groupe de joseph se ferme, le sien continue ; ma nouvelle séance ne montre que le groupe de leo',
+      /leo/.test(h0) && /t’invite à t’entraîner ensemble/.test(h0) && /joseph s’entraîne encore/.test(h0) &&
         fauxSocial.groupeDe('u-banc') === G4 && !!placeG3 && placeG3.ferme === true && placeG3.session_id === maSeance3 &&
-        fauxSocial.groupeDe('u-jordan') === G3 && !fauxSocial.finiLe(G3) && !!placeG4 && placeG4.session_id === maSeance4 &&
-        !!maSeance4 && maSeance4 !== maSeance3 && JSON.stringify(h1.pastilles) === JSON.stringify(['lea', 'banc']),
+        fauxSocial.groupeDe('u-joseph') === G3 && !fauxSocial.finiLe(G3) && !!placeG4 && placeG4.session_id === maSeance4 &&
+        !!maSeance4 && maSeance4 !== maSeance3 && JSON.stringify(h1.pastilles) === JSON.stringify(['leo', 'banc']),
       JSON.stringify([h0, h1, placeG3, placeG4, maSeance3, maSeance4]));
     // 244 — LA FIN DE L'ENTRÉE NE REPREND JAMAIS LA MAIN SUR LA VUE DU GROUPE (l'intermittent « ← Retour » 30 s du
     // séquentiel, diagnostic GROUPE-2026-11-05). La lecture du journal des records (la dernière lecture de la
@@ -21105,7 +21163,7 @@ const SETS_IMPORTES = [
       finEntree.groupe && !finEntree.seance, JSON.stringify(finEntree));
     if (finEntree.groupe) await page.click('#btn-retour-groupe');
     await attendreQue(async () => page.evaluate(() => !document.getElementById('vue-seance').hidden));
-    // jordan NE ROUVRE JAMAIS l'app : sa dernière série a 50 min — il compte comme terminé ; le geste suivant finit G3.
+    // joseph NE ROUVRE JAMAIS l'app : sa dernière série a 50 min — il compte comme terminé ; le geste suivant finit G3.
     S.sets.filter((t) => t.session_id === SJ2).forEach((t) => { t.validee_a = iso(ilYa(50 * 60000)); });
     await relire(async () => !!(S.groupes.filter((g) => g.id === G3)[0] || {}).fini_le);
     const finG3 = (S.groupes.filter((g) => g.id === G3)[0] || {}).fini_le;
@@ -21114,7 +21172,7 @@ const SETS_IMPORTES = [
     S.groupes.filter((g) => g.id === G3)[0].fini_le = iso(ilYa(24 * 3600000 + 60000));
     await relire(async () => !S.gmessages.some((m) => m.groupe_id === G3));
     const messagesG3Apres = S.gmessages.filter((m) => m.groupe_id === G3).length;
-    // Ma nouvelle séance, abandonnée, quitte le groupe de lea — pas celui de jordan (ma place y est déjà fermée).
+    // Ma nouvelle séance, abandonnée, quitte le groupe de leo — pas celui de joseph (ma place y est déjà fermée).
     await abandonner();
     await attendreQue(async () => !fauxSocial.groupeDe('u-banc'));
     await aller('/seance/' + maSeance3);
@@ -21124,7 +21182,7 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await compter('#groupe-corps .g-part')) === 2);
     const h4 = await lireRecap();
     await page.click('#btn-retour-groupe');
-    // 121 (audit du 16/10, 05 #12) — HORS LIGNE, l'app rechargée : la trace « Faite en groupe avec jordan » reste (gardée sur
+    // 121 (audit du 16/10, 05 #12) — HORS LIGNE, l'app rechargée : la trace « Faite en groupe avec joseph » reste (gardée sur
     // l'appareil), et son récap figé se rouvre.
     base.reseau = false;
     await aller('/seance/' + maSeance3);
@@ -21135,11 +21193,11 @@ const SETS_IMPORTES = [
     const recapFigeHL = await lireRecap();
     if (traceHL) await page.click('#btn-retour-groupe');
     base.reseau = true;
-    ok('[groupe] 121 — DISCRIMINANT — hors ligne et rechargée, ma séance garde « Faite en groupe avec jordan » (gardée sur l’appareil) et son récap figé',
-      traceHL === 'Faite en groupe avec jordan' && recapFigeHL.parts.length === 2, JSON.stringify([traceHL, recapFigeHL.parts]));
+    ok('[groupe] 121 — DISCRIMINANT — hors ligne et rechargée, ma séance garde « Faite en groupe avec joseph » (gardée sur l’appareil) et son récap figé',
+      traceHL === 'Faite en groupe avec joseph' && recapFigeHL.parts.length === 2, JSON.stringify([traceHL, recapFigeHL.parts]));
     ok('[groupe] le membre qui ne rouvre JAMAIS l’app (50 min sans série) compte comme terminé : le groupe finit au geste suivant ; 24 h ' +
-      'après la fin, ses messages s’effacent ; ma séance garde « Faite en groupe avec jordan » et son récap',
-      !!finG3 && messagesG3 === 1 && messagesG3Apres === 0 && h3 === 'Faite en groupe avec jordan' && h4.parts.length === 2 &&
+      'après la fin, ses messages s’effacent ; ma séance garde « Faite en groupe avec joseph » et son récap',
+      !!finG3 && messagesG3 === 1 && messagesG3Apres === 0 && h3 === 'Faite en groupe avec joseph' && h4.parts.length === 2 &&
         !S.gmembres.some((m) => m.groupe_id === G4 && m.user_id === 'u-banc') && placeG3.ferme === true,
       JSON.stringify([finG3, messagesG3, messagesG3Apres, h3, h4.parts]));
     console.log('  durée H : ' + Math.round((Date.now() - ta) / 1000) + ' s');
@@ -21149,68 +21207,68 @@ const SETS_IMPORTES = [
     // Le cas réel : deux groupes d'une personne, chacun invitant l'autre sans avoir vu l'invitation.
     ta = Date.now();
     {
-      ab('u-banc', 'u-alexis'); ab('u-alexis', 'u-banc');
+      ab('u-banc', 'u-alizee'); ab('u-alizee', 'u-banc');
       S.ginvitations = [];
       await seanceVide();
       await ajouterExoSeance('Tractions');
       await validerToutes();
       const SB = enCours();
       const seriesAvant = base.sets.filter((t) => t.session_id === SB).length;
-      // Mon groupe, depuis ma séance : « S'entraîner ensemble », j'invite alexis.
+      // Mon groupe, depuis ma séance : « S'entraîner ensemble », j'invite alizee.
       await lancerEnsemble();
-      await attendreQue(async () => (await compter('#groupe-corps .g-ami[data-pseudo="alexis"] button')) === 1);
-      await page.click('#groupe-corps .g-ami[data-pseudo="alexis"] button');
-      await attendreQue(async () => !!fauxSocial.groupeDe('u-banc') && S.ginvitations.some((i) => i.invite === 'u-alexis'));
+      await attendreQue(async () => (await compter('#groupe-corps .g-ami[data-pseudo="alizee"] button')) === 1);
+      await page.click('#groupe-corps .g-ami[data-pseudo="alizee"] button');
+      await attendreQue(async () => !!fauxSocial.groupeDe('u-banc') && S.ginvitations.some((i) => i.invite === 'u-alizee'));
       const GB = fauxSocial.groupeDe('u-banc');
       await page.click('#btn-retour-groupe');
-      // 12 s plus tard, alexis, qui n'a jamais vu mon invitation, crée SON groupe et m'invite.
+      // 12 s plus tard, alizee, qui n'a jamais vu mon invitation, crée SON groupe et m'invite.
       const SA = 'a0000000-0000-4000-9100-0000000000d1';
-      S.sessions.push({ id: SA, user_id: 'u-alexis', titre: 'Pecs', debut: iso(ilYa(5 * 60000)), statut: 'en_cours', visibilite: 'mutuels' });
-      S.sets.push({ id: 'ga-1', session_id: SA, user_id: 'u-alexis', exercise_slug: 'dc-barre', rang: 1, charge_kg: 80, reps: 8, type_serie: 'travail',
+      S.sessions.push({ id: SA, user_id: 'u-alizee', titre: 'Pecs', debut: iso(ilYa(5 * 60000)), statut: 'en_cours', visibilite: 'mutuels' });
+      S.sets.push({ id: 'ga-1', session_id: SA, user_id: 'u-alizee', exercise_slug: 'dc-barre', rang: 1, charge_kg: 80, reps: 8, type_serie: 'travail',
         validee_a: iso(ilYa(60000)) });
-      const GA = fauxSocial.rpc('u-alexis', 'groupe_creer', { p_session: SA, p_exercices: ['dc-barre'] });
-      fauxSocial.rpc('u-alexis', 'groupe_inviter', { p_user: 'u-banc' });
+      const GA = fauxSocial.rpc('u-alizee', 'groupe_creer', { p_session: SA, p_exercices: ['dc-barre'] });
+      fauxSocial.rpc('u-alizee', 'groupe_inviter', { p_user: 'u-banc' });
       await aller('/saisie');
-      await attendreQue(async () => (await compter('#groupe-seance .g-invitation[data-invitant="alexis"]')) === 1);
+      await attendreQue(async () => (await compter('#groupe-seance .g-invitation[data-invitant="alizee"]')) === 1);
       const i0 = await carte();
-      ok('[groupe] 177 — DISCRIMINANT — seul dans mon groupe, EN PLEINE SÉANCE, l’invitation d’alexis se voit (« Rejoindre », « Non merci »), au-dessus de ma carte',
-        i0.titre === 'Groupe · 1' && JSON.stringify(i0.invitations) === JSON.stringify(['alexis']) && /Rejoindre/.test(i0.texte) && /Non merci/.test(i0.texte) &&
+      ok('[groupe] 177 — DISCRIMINANT — seul dans mon groupe, EN PLEINE SÉANCE, l’invitation d’alizee se voit (« Rejoindre », « Non merci »), au-dessus de ma carte',
+        i0.titre === 'Groupe · 1' && JSON.stringify(i0.invitations) === JSON.stringify(['alizee']) && /Rejoindre/.test(i0.texte) && /Non merci/.test(i0.texte) &&
           (await page.evaluate(() => { const r = document.getElementById('groupe-seance'); return r.firstElementChild.classList.contains('g-invitation'); })),
         JSON.stringify(i0));
       // Créer son groupe quand une invitation attend : l'écran « S'entraîner ensemble » montre d'abord la carte ; inviter quand même ne change rien.
       await page.click('#groupe-seance #groupe-inviter');
       await attendreQue(async () => (await compter('#groupe-corps .g-inviter-carte')) === 1);
       const ordre = await page.evaluate(() => Array.from(document.getElementById('groupe-corps').children).map((n) => n.className.split(' ').filter((c) => /^g-(invitation|inviter-carte)$/.test(c))[0] || ''));
-      await page.click('#groupe-corps .g-ami[data-pseudo="lea"] button');
-      await attendreQue(async () => S.ginvitations.some((i) => i.invite === 'u-lea' && i.groupe_id === GB));
+      await page.click('#groupe-corps .g-ami[data-pseudo="leo"] button');
+      await attendreQue(async () => S.ginvitations.some((i) => i.invite === 'u-leo' && i.groupe_id === GB));
       ok('[groupe] 177 — l’invitation reçue passe AVANT « S’entraîner ensemble » ; inviter quand même ne change rien (je reste dans mon groupe, l’invitation attend)',
         ordre.indexOf('g-invitation') >= 0 && ordre.indexOf('g-invitation') < ordre.indexOf('g-inviter-carte') &&
           fauxSocial.groupeDe('u-banc') === GB && S.ginvitations.some((i) => i.invite === 'u-banc' && i.groupe_id === GA), JSON.stringify(ordre));
       await page.click('#btn-retour-groupe');
-      // REFUS DIT : alexis retire son invitation avant mon geste ; la carte est encore là, « Rejoindre » dit pourquoi.
-      const invAlexis = S.ginvitations.filter((i) => i.invite === 'u-banc');
+      // REFUS DIT : alizee retire son invitation avant mon geste ; la carte est encore là, « Rejoindre » dit pourquoi.
+      const invAlizee = S.ginvitations.filter((i) => i.invite === 'u-banc');
       S.ginvitations = S.ginvitations.filter((i) => i.invite !== 'u-banc');
       await page.click('#groupe-seance .g-invitation .g-rejoindre');
       await attendreQue(async () => /Cette invitation n’est plus valable\./.test((await carte()).message || ''));
       ok('[groupe] 177 — MUTATION (b) — le refus de la base se DIT en une phrase (« Cette invitation n’est plus valable. »), jamais en silence ; je reste dans mon groupe, ma séance intacte',
         fauxSocial.groupeDe('u-banc') === GB && base.sets.filter((t) => t.session_id === SB).length === seriesAvant, JSON.stringify(await carte()));
-      // « Rejoindre » : l'invitation revient ; MA séance rejoint le groupe d'alexis, mêmes séries, même identifiant.
-      S.ginvitations = S.ginvitations.concat(invAlexis);
+      // « Rejoindre » : l'invitation revient ; MA séance rejoint le groupe d'alizee, mêmes séries, même identifiant.
+      S.ginvitations = S.ginvitations.concat(invAlizee);
       await aller('/saisie');
       await attendreQue(async () => (await compter('#groupe-seance .g-invitation')) === 1);
       await page.click('#groupe-seance .g-invitation .g-rejoindre');
       await attendreQue(async () => fauxSocial.groupeDe('u-banc') === GA && (await carte()) && (await carte()).titre === 'Groupe · 2', 12000);
       const placeA = S.gmembres.filter((m) => m.groupe_id === GA && m.user_id === 'u-banc')[0];
       const c1 = await carte();
-      ok('[groupe] 177 — DISCRIMINANT — MUTATION (c) — « Rejoindre » depuis mon groupe seul : MA séance continue (même identifiant, séries gardées), je suis dans le groupe d’alexis, ' +
+      ok('[groupe] 177 — DISCRIMINANT — MUTATION (c) — « Rejoindre » depuis mon groupe seul : MA séance continue (même identifiant, séries gardées), je suis dans le groupe d’alizee, ' +
         'mon groupe vide a disparu, plus de carte d’invitation',
         !!placeA && placeA.session_id === SB && base.sets.filter((t) => t.session_id === SB).length === seriesAvant && enCours() === SB &&
-          !S.groupes.some((g) => g.id === GB) && c1.invitations.length === 0 && JSON.stringify(c1.pastilles) === JSON.stringify(['alexis+', 'banc+']),
+          !S.groupes.some((g) => g.id === GB) && c1.invitations.length === 0 && JSON.stringify(c1.pastilles) === JSON.stringify(['alizee+', 'banc+']),
         JSON.stringify([placeA, SB, c1]));
-      // Avec un autre membre ACTIF, la base refuse de partir ailleurs : le serveur imité garde le refus (invitation de lea).
-      fauxSocial.rpc('u-lea', 'groupe_inviter', { p_user: 'u-banc' });
+      // Avec un autre membre ACTIF, la base refuse de partir ailleurs : le serveur imité garde le refus (invitation de leo).
+      fauxSocial.rpc('u-leo', 'groupe_inviter', { p_user: 'u-banc' });
       const refusDeja = fauxSocial.rpc('u-banc', 'groupe_repondre', { p_groupe: G4, p_rejoindre: true, p_session: SB, p_exercices: [] });
-      ok('[groupe] 177 — avec un autre membre actif (alexis), partir ailleurs reste refusé par la base (groupe_deja_dans_un) ; l’app ne montre pas la carte',
+      ok('[groupe] 177 — avec un autre membre actif (alizee), partir ailleurs reste refusé par la base (groupe_deja_dans_un) ; l’app ne montre pas la carte',
         /groupe_deja_dans_un/.test(refusDeja && refusDeja.message) && fauxSocial.groupeDe('u-banc') === GA, JSON.stringify(refusDeja));
       // QUITTER LE GROUPE, en pleine séance : la confirmation dans la page, puis la séance continue seule.
       await aller('/saisie');
@@ -21228,7 +21286,7 @@ const SETS_IMPORTES = [
         '« Oui » appelle groupe_quitter : je ne suis plus dans le groupe, le ⋯ de la séance reproposé « S’entraîner ensemble », la séance continue avec ses séries',
         /Ta séance continue, seule : tes séries restent les tiennes\./.test(q0) && encoreDedans && apresNon && !fauxSocial.groupeDe('u-banc') &&
           enCours() === SB && base.sets.filter((t) => t.session_id === SB).length === seriesAvant &&
-          (await page.evaluate(() => !document.getElementById('vue-seance').hidden)) && fauxSocial.groupeDe('u-alexis') === GA,
+          (await page.evaluate(() => !document.getElementById('vue-seance').hidden)) && fauxSocial.groupeDe('u-alizee') === GA,
         JSON.stringify([q0, encoreDedans, apresNon]));
       await abandonner();
       S.ginvitations = []; 
@@ -21265,8 +21323,8 @@ const SETS_IMPORTES = [
 
     ok('[groupe] DISCRIMINANT — aucune réponse ne porte poids de corps, note, RPE, ressenti ou douleur',
       S.fuites.length === 0 && S.sets.some((t) => t.rpe && t.poids_corps_kg), JSON.stringify(S.fuites));
-    ok('[groupe] à 360 px, aucun défilement horizontal : rejoindre, séance en groupe, récap du groupe',
-      largeurs.length === 3 && largeurs.every((l) => l.fen === 360 && l.doc <= l.fen), JSON.stringify(largeurs));
+    ok('[groupe] à 360 px, aucun défilement horizontal : rejoindre, séance en groupe, discussion, récap du groupe',
+      largeurs.length === 4 && largeurs.every((l) => l.fen === 360 && l.doc <= l.fen), JSON.stringify(largeurs));
 
     // ── LA REMISE EN ÉTAT.
     ['profils', 'sessions', 'sets', 'records', 'abonnements', 'blocages', 'reactions', 'groupes', 'gmembres', 'ginvitations', 'gmessages',
@@ -21288,7 +21346,7 @@ const SETS_IMPORTES = [
   console.log('\n══ relecture. « LE COACH RELIT TA SEMAINE » : LA RANGÉE, LA VUE, « NON MERCI », « RETIRER CES SÉRIES », « EN FAIRE MA PRIORITÉ » (66B, QUESTIONNAIRE §5 ter.4 bis) ══');
   //
   // Sur l'app réelle, un dossier « Relecture U66 » de deux routines ; un profil EN SÈCHE, homme, objectif Force,
-  // DEUX priorités sans le squat ; douze semaines d'historique (le fait du coach a ses fenêtres) où le squat vaut
+  // UNE priorité sans le squat ; douze semaines d'historique (le fait du coach a ses fenêtres) où le squat vaut
   // 100 et le couché 130 (squat ÷ couché sous 1,2), trois séries de chacun par semaine — autant que les routines : seuls
   // les abducteurs dépassent leur plus haut volume.
   //
@@ -21350,7 +21408,7 @@ const SETS_IMPORTES = [
     ROUTINES.push(routine('r-rl66-x', 'Relecture archivée', 'Archive U66', '2026-09-20T10:00:00.000Z',
       [['developpe_couche_barre', progr(3, 5)]]));
     Object.assign(base.profiles[0], { sexe: 'homme', objectif: 'force', phase: 'seche',
-      phase_depuis: new Date(tR - 12 * JOUR).toISOString().slice(0, 10), priorites: ['dos', 'quadriceps'] });
+      phase_depuis: new Date(tR - 12 * JOUR).toISOString().slice(0, 10), priorites: ['dos'] });
 
     const chemin = () => page.evaluate(() => location.pathname);
     const ecran = () => page.evaluate(() => {
@@ -21420,7 +21478,7 @@ const SETS_IMPORTES = [
     ok('[relecture] « Non merci » sur la priorité : RIEN n’est écrit (patchs et journal inchangés) ; la carte dit « Rien ne change. », sans bouton',
       base.patchs.length === patchsB && base.journal.length === journalB && !eB.priorite &&
         JSON.stringify(eB.replies) === '["Rien ne change."]' &&
-        JSON.stringify(base.profiles[0].priorites) === '["dos","quadriceps"]', JSON.stringify([eB, base.patchs.slice(patchsB), base.journal.slice(journalB)]));
+        JSON.stringify(base.profiles[0].priorites) === '["dos"]', JSON.stringify([eB, base.patchs.slice(patchsB), base.journal.slice(journalB)]));
 
     // ── C. UNE ROUTINE QUI NE CORRESPOND PLUS : rien n'est écrit, le message, une relecture. (Une routine en mémoire ne
     // change pas sous un écran ouvert sans qu'il se relise : le cas se FORCE par la règle pure, qui rend `null`
@@ -21474,8 +21532,8 @@ const SETS_IMPORTES = [
     if (process.env.BANC_CAPTURES) {
       await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES, 'relecture-apres.png'), fullPage: true });
     }
-    ok('[relecture] « En faire ma priorité » écrit `priorites` avec le squat (trois au plus, aucun refus) et le place en tête de « Relecture A »',
-      ecritE && JSON.stringify(base.profiles[0].priorites) === '["dos","quadriceps","squat_barre"]' &&
+    ok('[relecture] « En faire ma priorité » écrit `priorites` avec le squat (deux au plus, aucun refus) et le place en tête de « Relecture A »',
+      ecritE && JSON.stringify(base.profiles[0].priorites) === '["dos","squat_barre"]' &&
         base.journal.filter((j) => j.op === 'refus').length === refusE &&
         routineServeur('r-rl66-a').routine_exercises.slice().sort((a, b) => a.rang - b.rang).map((e) => e.exercise_slug).join() ===
           'squat_barre,abduction-u66', JSON.stringify([base.profiles[0].priorites, routineServeur('r-rl66-a').routine_exercises]));
@@ -21896,7 +21954,7 @@ const SETS_IMPORTES = [
         JSON.stringify(f.lu.slice(2, 7).map((x) => x.split(' | ')[0])) ===
           JSON.stringify(['Rowing 1 U67', 'Rowing 2 U67', 'Rowing 3 U67', 'Rowing 4 U67', 'Rowing 5 U67']) &&
         f.lu[f.lu.length - 1] === 'Chercher dans le catalogue', JSON.stringify(f));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await feuilleFermee();   // 192 — plus 500 ms fixes
 
     // ── C. Un muscle-up (une habileté) : ni frère ni famille — la feuille d'avant.
@@ -21906,7 +21964,7 @@ const SETS_IMPORTES = [
     ok('[F67] C — un muscle-up : aucune famille, la feuille d’avant (la phrase, puis le catalogue)',
       f.sujet === 'Muscle Up U67' && f.cousins === 0 && JSON.stringify(f.lu) ===
         JSON.stringify(['Pas de frère au catalogue pour cet exercice.', 'Chercher dans le catalogue']), JSON.stringify(f));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await feuilleFermee();   // 192 — plus 500 ms fixes
 
     // ── D. « Enregistrer » écrit le cousin choisi, à sa place.
@@ -25569,7 +25627,7 @@ const SETS_IMPORTES = [
       JSON.stringify([await compter('.ligne-serie'), lignesN, await toast115()]));
     await page.click('#bandeau-seance .bandeau-fin');
     await attendre(600);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
     ok('[115-E2] la séance se termine avec les séries restantes (60 × 8, et la nouvelle de 122 : 75 × 3)',
       base.sessions.some((x) => x.id === idE2 && x.statut === 'terminee') && setsE2().length === 2,
@@ -25585,7 +25643,7 @@ const SETS_IMPORTES = [
     const idE4 = enCours115();
     await page.click('#bandeau-seance .bandeau-fin');
     await attendre(600);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await attendre(1200);
     const qE4 = await feuille115();
     ok('[115-E4] DISCRIMINANT — « Terminer » avec une série remplie non validée : une phrase d’abord, [Terminer quand même] (rouge) [Voir la série]',
@@ -25604,7 +25662,7 @@ const SETS_IMPORTES = [
       JSON.stringify([valeursE4, await visible()]));
     await page.click('#bandeau-seance .bandeau-fin');
     await attendre(600);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await attendre(800);
     await entree115('Terminer quand même');
     await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
@@ -25652,7 +25710,7 @@ const SETS_IMPORTES = [
     ok('[137-E12] « Voir la série » : la feuille se ferme, la séance continue, la ligne garde 62,5 × 6',
       !(await feuille115()).ouverte && valeursE12a[0] === '62,5×6' && base.sessions.some((x) => x.id === idE12a && x.statut === 'en_cours'),
       JSON.stringify([await feuille115(), valeursE12a]));
-    // Séance neuve, rien tapé : « Aucune série validée », [Abandonner] (principal), [Continuer la séance].
+    // Séance neuve, rien tapé : « Aucune série validée », [Continuer la séance] (principal), [Abandonner].
     await sansSeance115();
     await demarrerRoutine(ROUTINE_115.nom);
     await seanceMontee115();
@@ -25660,10 +25718,10 @@ const SETS_IMPORTES = [
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleAvec115('^Terminer la séance');
     const fE12 = await lireFeuille115();
-    ok('[137-E12] DISCRIMINANT — « Terminer » sur une séance neuve : « Aucune série validée : rien à enregistrer. », [Abandonner] en principal, [Continuer la séance] ; ni titre, ni salle, ni note, ni question de routine',
+    ok('[137-E12] DISCRIMINANT — « Terminer » sur une séance neuve : « Aucune série validée : rien à enregistrer. », [Continuer la séance] en principal, [Abandonner] ; ni titre, ni salle, ni note, ni question de routine',
       JSON.stringify(fE12.textes) === JSON.stringify(['Aucune série validée : rien à enregistrer.']) &&
-        fE12.boutons.length === 2 && fE12.boutons[0][0] === 'Abandonner' && /principal/.test(fE12.boutons[0][1]) &&
-        fE12.boutons[1][0] === 'Continuer la séance' && fE12.champs === 0, JSON.stringify(fE12));
+        fE12.boutons.length === 2 && fE12.boutons[0][0] === 'Continuer la séance' && /principal/.test(fE12.boutons[0][1]) &&
+        fE12.boutons[1][0] === 'Abandonner' && fE12.champs === 0, JSON.stringify(fE12));
     await bouton115('Continuer la séance');
     await feuilleFermee115();
     ok('[137-E12] « Continuer la séance » : la feuille se ferme, la séance reste en cours',
@@ -26976,7 +27034,7 @@ const SETS_IMPORTES = [
     const ouvrirFin147 = async () => {
       await page.click('#bandeau-seance .bandeau-fin');
       await feuilleOuverte('.principal');
-      await page.click('#feuille-contenu .principal');
+      await validerLaFin();
     };
     const dernierSet = () => base.sets.map((x) => Date.parse(x.validee_a)).sort((a, b) => b - a)[0];
 
@@ -27095,7 +27153,7 @@ const SETS_IMPORTES = [
       nbMi([base.sessions.map((x) => [x.debut, x.statut]), base.sets.map((x) => x.validee_a)]));
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleOuverte('.principal');
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await jusqua(() => base.sessions.some((x) => x.statut === 'terminee'), 10000);
     const finie = base.sessions[0] || {};
     ok('[MI] la séance se termine une seule fois : commencée le dimanche, finie le lundi, ses deux séries avec elle',
@@ -27444,7 +27502,7 @@ const SETS_IMPORTES = [
     await garderRecap(true);
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleOuverte('.principal');
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await jusqua(() => page.evaluate(() => document.querySelectorAll('#recap-corps .recap-rec .l1').length >= 3), 8000);
     const recap153 = await page.evaluate(() => ({
@@ -28414,7 +28472,7 @@ const SETS_IMPORTES = [
     const boutons = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button')).map((b) => b.textContent.trim()));
     ok('[AM] DISCRIMINANT — le menu ⋯ de la dernière série n\'offre plus « Au max » (avant : « Au max · Pour aujourd’hui seulement »)',
       boutons.length > 0 && !boutons.some((t) => /au max|en gardant 2 reps/i.test(t)), JSON.stringify(boutons));
-    await page.click('#btn-fermer-feuille', { timeout: 3000 }).catch(() => {});
+    await page.click(FERMER_LA_FEUILLE, { timeout: 3000 }).catch(() => {});
     await feuilleFermee().catch(() => {});
     await abandonner();
     ok('[AM] rien de rangé dans `cartes_semaine` (ni `au_max`), la garde n\'a rien signalé',
@@ -28544,7 +28602,7 @@ const SETS_IMPORTES = [
     await page.evaluate(() => { const b = document.querySelector('#feuille-contenu .option-zone[data-choix="routine"]'); if (b) b.click(); });
     const titre = await page.evaluate(() => (document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || '');
     ok('[f2 zone de routine en avion] le toucher n\'ouvre pas le choix d\'une zone (aucune promesse) et la routine en base ne bouge pas', titre === 'Zone de travail' && zoneRoutine() === 'hypertrophie', titre + ' · ' + zoneRoutine());
-    await page.click('#btn-fermer-feuille'); await feuilleFermee();
+    await page.click(FERMER_LA_FEUILLE); await feuilleFermee();
 
     // ── 6. LE RÉSEAU REVIENT : la séance relit les routines et redevient juste, sans geste ───────────────────────────────────────────
     base.reseau = true;
@@ -28604,7 +28662,7 @@ const SETS_IMPORTES = [
     const optS5 = await page.evaluate(() => { const b = document.querySelector('#feuille-contenu .option-zone[data-choix="routine"]'); return b ? { off: b.disabled, texte: b.textContent.replace(/\s+/g, ' ').trim() } : null; });
     ok('[f2 témoin, routines en mémoire, réseau coupé] « Changer la zone de cette routine » reste proposé (la file écrit hors ligne) : routinesPretes ne se lit pas sur le seul état',
       !!optS5 && optS5.off === false && /Elle change pour les prochaines fois/.test(optS5.texte), dit(optS5));
-    await page.click('#btn-fermer-feuille'); await feuilleFermee();
+    await page.click(FERMER_LA_FEUILLE); await feuilleFermee();
     base.reseau = true;
     await abandonner();
 
@@ -28749,8 +28807,8 @@ const SETS_IMPORTES = [
     poserSeances175(30);
     await demarrer175();
     const ligneGrise175 = await page.evaluate(() => Array.from(document.querySelectorAll('.legende-exo')).map((n) => n.textContent).join(' | '));
-    ok('[175] E — DISCRIMINANT : 30 reps sur toutes les séries → « Ton plafond sans lest. », jamais « Une rep de plus »',
-      /Ton plafond sans lest\./.test(sp(ligneGrise175)) && !/Une rep de plus/.test(sp(ligneGrise175)), sp(ligneGrise175).slice(0, 300));
+    ok('[175] E — DISCRIMINANT : 30 reps sur toutes les séries, le plafond : la première série reste ouverte, jamais « Une rep de plus » ni 31',
+      /Autant de reps propres que tu peux/.test(sp(ligneGrise175)) && !/Une rep de plus|\b31\b/.test(sp(ligneGrise175)), sp(ligneGrise175).slice(0, 300));
     await abandonner();
 
     ok('[175] la garde n’a rien signalé', gardeBanc.violations === violations175, String(gardeBanc.violations - violations175) + ' ' + JSON.stringify(gardeBanc.liste.slice(-2)));
@@ -29241,7 +29299,7 @@ const SETS_IMPORTES = [
       if (horsLigne) await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }));
       await page.click('#bandeau-seance .bandeau-fin');
       await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
-      await page.click('#feuille-contenu .principal');
+      await validerLaFin();
       await terminerQuandMeme();
       await jusqua(recapVisible250, 8000);
       await recapPose250();
@@ -29270,7 +29328,7 @@ const SETS_IMPORTES = [
     await noterExo250(0, 'rpe 9 sur la dernière');
     await page.click('#bandeau-seance .bandeau-fin');
     await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await jusqua(recapVisible250, 8000);
     await recapPose250();
@@ -29660,6 +29718,18 @@ const SETS_IMPORTES = [
     await ouvrirParler171();
     ok('[PAC] la réponse attendait dans le fil', await page.evaluate(() => /Durée d’une séance : 60 min/.test(document.getElementById('parler-corps').textContent)));
 
+    // LA PANNE (23/12/2026, M73) : la fonction répond 503 ; le coach dit qu'il ne peut pas répondre, jamais « Je ne sais pas encore faire ça. ».
+    await page.route('**/functions/v1/demander-coach', (route) => route.fulfill({ status: 503, contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ erreur: 'indisponible' }) }));
+    await page.fill('.parler-saisie input', 'je veux 4 séances par semaine');
+    await page.press('.parler-saisie input', 'Enter');
+    const enPanne = await jusqua(() => page.evaluate(() => { const d = document.querySelector('.parler-fil').lastElementChild;
+      return /pas répondre pour l’instant, réessaie plus tard/.test(d.textContent) && !d.querySelector('.parler-puce'); }), 6000, 'panne dite').then(() => true, () => false);
+    ok('[PAC] DISCRIMINANT — une panne se dit (« réessaie plus tard »), sans puce, jamais « Je ne sais pas encore faire ça. »',
+      enPanne && !(await page.evaluate(() => /Je ne sais pas encore faire ça/.test(document.querySelector('.parler-fil').textContent))),
+      await page.evaluate(() => document.querySelector('.parler-fil').lastElementChild.textContent));
+    await page.unroute('**/functions/v1/demander-coach');
+
     // LE RÉSEAU (23/12/2026, REN1-8) : le champ s'éteint et se rallume sans ressortir de l'écran ; ce qui était tapé reste.
     await page.fill('.parler-saisie input', 'je veux 4 séances');
     await page.context().setOffline(true);
@@ -29764,7 +29834,7 @@ const SETS_IMPORTES = [
     await jusqua(() => page.evaluate(() => !document.getElementById('feuille-seance').hidden), 6000);
     const feuille171 = await page.evaluate(() => ((document.querySelector('#feuille-contenu .feuille-t') || {}).firstChild || {}).textContent || null);
     ok('[SA171] c — un geste de la carte d’en tête marche : « Ajuster » ouvre la feuille du bloc suivant', feuille171 === 'Ajuster le bloc', String(feuille171));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await jusqua(() => page.evaluate(() => document.getElementById('feuille-seance').hidden), 6000);
     rendreBlocs();
     base.blocs = base.blocs.filter((x) => x.id !== 'b-sa171');
@@ -29800,7 +29870,7 @@ const SETS_IMPORTES = [
       [b.getAttribute('data-slug'), b.getAttribute('aria-pressed') === 'true']));
     ok('[M223] DISCRIMINANT — « Ajuster le bloc » d’un dossier mixte : les trois barres et la presse du bloc précédent (hors barre, mais déjà dans le bloc), cochées, et AUCUN tapis, poulie ni planche',
       JSON.stringify(f223.slice().sort()) === JSON.stringify([['dc223', true], ['mach223', true], ['sdt223', true], ['sq223', true]]), JSON.stringify(f223)); // l'ordre suit le dossier : non contrôlé ici
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await jusqua(() => page.evaluate(() => document.getElementById('feuille-seance').hidden), 6000);
     base.profiles[0].objectif = objectifAvant223;
     base.blocs = base.blocs.filter((x) => x.id !== 'b-m223');
@@ -30865,7 +30935,7 @@ const SETS_IMPORTES = [
         !carte1882.lignes.some((l) => /Latérales EQ1882|Oiseau EQ1882|Développé EQ1882/.test(l)), nb1882(carte1882));
     ok('[EQ1882] …et jamais sous 2 séries', carte1882.lignes.every((l) => !/→ [01] séries?/.test(l)), nb1882(carte1882.lignes));
     // 244 — fermer la carte SANS démarrer : « Garder la séance » démarre la séance complète.
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await feuilleFermee();
     base.profiles[0].priorites = null;
 
@@ -31233,7 +31303,7 @@ const SETS_IMPORTES = [
   // ⚠️ CONFIGURATION DISCRIMINANTE : un couché à la barre, six séances à 107,5 × 5 × 3 (le cran de test est 110 × 3, en 3e ligne), une routine
   // « 3 × 5 » en zone Lourd (3-5), objectif Muscle (le niveau 1 propose sa baisse dès la 1re série). La 1re série est validée à 107,5 × 2 (SOUS la
   // zone) : la 3e ligne redescend à 107,5, la phrase de la porte et son bouton sortent, l'en-tête ne promet plus « Si ça passe ». « Tenter 110 kg quand
-  // même » rend la ligne de test ; « Annuler » la reprend. En Franc, la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 92,5 kg »). TÉMOIN : un 2e
+  // même » rend la ligne de test ; « Annuler » la reprend. En Franc, la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 97,5 kg »). TÉMOIN : un 2e
   // exercice fait à 107,5 × 4 (dans la zone) garde sa ligne de test à 110. Sans la règle, la 3e ligne reste à 110 et aucune phrase ne sort.
   {
     const erreursAvant = erreurs.length;
@@ -31329,7 +31399,7 @@ const SETS_IMPORTES = [
       !base.predictions.some((q) => q.fondement && q.fondement.role === 'haut' && q.exercise_slug === SLUGS251[0]), nb251(base.predictions.map((q) => q.fondement && q.fondement.role)));
     ok('[PT251] la garde de l’app (I134 à I139, I26) n’a rien vu', gardeBanc.violations === violationsAvant, nb251(gardeBanc.liste.slice(-2)));
     await abandonner();
-    // ── 4. Franc : la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 92,5 kg »).
+    // ── 4. Franc : la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 97,5 kg »).
     base.profiles[0] = profil251('franc');
     await aller('/saisie');
     await demarrerRoutine('Couché PT251');
@@ -31338,10 +31408,10 @@ const SETS_IMPORTES = [
     await saisirSerie(1, 107.5, 2);
     await attendreQue(() => lire251(0).then((p) => !!p.rate), 15000, 'francPT251');
     const franc251 = await lire251(0);
-    ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 90 kg » est proposé (14/12/2026 : réserve unique, 2 en réserve en Lourd)',
-      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /90 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
-    const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 90[\s\u00a0\u202f]kg/.test(b.textContent)));
-    ok('[PT251] le bouton « Prendre 90 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
+    ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 97,5 kg » est proposé (I322 : la charge reste, on finit un peu plus léger)',
+      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /On finit à 97,5 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
+    const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 97,5[\s\u00a0\u202f]kg/.test(b.textContent)));
+    ok('[PT251] le bouton « Prendre 97,5 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
     // ── TÉMOIN : le 2e exercice, dans la zone (107,5 × 4), garde sa ligne de test à 110.
     await saisirSerie(3, 107.5, 4);
     await attendreQue(() => lire251(1).then((p) => p.charges.length > 0), 15000, 'temoinPT251');
@@ -31844,7 +31914,7 @@ const SETS_IMPORTES = [
       await feuilleOuverte('.feuille-menu button');
       boutonAbsent245 = await page.evaluate(() => !Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button'))
         .some((b) => /^Compter cette série/.test(b.textContent)));
-      await page.click('#btn-fermer-feuille'); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await page.click(FERMER_LA_FEUILLE); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     });
     ok('[ED245] D-S3 — une série qui compte n’offre pas « Compter cette série »', boutonAbsent245 === true, nb245(boutonAbsent245));
     // (5) D-S3, le chemin « Non » : une série marquée « Non, ne compte pas » dont on CORRIGE la charge recompte (la réponse parlait de la

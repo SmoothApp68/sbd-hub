@@ -107,7 +107,7 @@
     return [
       { titre: 'Dans l’app', texte: 'Profil, tout en bas : « Supprimer mon compte ». Tu confirmes, et ton compte est supprimé avec ce qu’il contient.' },
       { titre: 'Sans l’app', texte: voie2 },
-      { titre: 'Ce qui est supprimé', texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées et mesures, tes notes, tes photos, selfies et vidéos de séance (les fichiers eux-mêmes), tes commentaires et réactions, les signalements que tu as faits, tes relations dans le jeu et la guilde, les retours que tu as envoyés à l’équipe et les erreurs techniques liées à ton compte.' },
+      { titre: 'Ce qui est supprimé', texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées et mesures, tes notes, tes photos, selfies et vidéos de séance (les fichiers eux-mêmes), tes commentaires, réactions et messages au groupe de séance, les signalements que tu as faits, tes relations dans le jeu et la guilde, les retours que tu as envoyés à l’équipe et les erreurs techniques liées à ton compte.' },
       { titre: 'Avant de supprimer', texte: 'Tu peux exporter tes données : Profil › Mon compte › Exporter mes données. Une fois le compte supprimé, rien ne peut être rendu.' }
     ];
   }
@@ -131,11 +131,15 @@
       { cle: 'mentions', titre: 'Mentions légales', blocs: mentions },
       { cle: 'confidentialite', titre: 'Confidentialité', blocs: blocsConfidentialite([
         { titre: 'Ce qui est enregistré',
-          texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées si tu en notes, tes notes d’exercice et de séance, tes relations dans le jeu et la guilde, et ce que tu choisis de publier : légendes, photos, selfies et vidéos de séance, commentaires, réactions, signalements et blocages.' },
+          texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées si tu en notes, tes notes d’exercice et de séance, tes relations dans le jeu et la guilde, et ce que tu choisis de publier : légendes, photos, selfies et vidéos de séance, commentaires, réactions, messages au groupe de séance, signalements et blocages.' },
         { titre: 'Pourquoi', texte: 'Pour faire fonctionner le coach : sans ton historique, il ne peut rien t’expliquer.' },
         { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf ce que tu écris à « Demander au coach » et à « Parler au coach », avec ce qu’il faut pour te répondre (la consigne et tes 3 dernières séances de l’exercice, ou les exercices que tu cites) : cela part à Anthropic, aux États-Unis, avec ton accord et sans ton nom. Anthropic l’efface sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité le signale.' },
         // 250 — l'IA : ajoutée plus bas (`blocsIA`), seulement quand « Lire mes notes » est ouverte (THConfig.NOTES_IA_OUVERTE).
         { titre: 'Qui le voit', texte: 'Toi. Tes amis et ta guilde voient seulement ce que tu partages. Un lien d’invitation que tu crées montre ton pseudo à qui l’ouvre, même sans compte, tant qu’il est valable (7 jours au plus). Tes photos et tes vidéos sont dans un espace privé : seules les personnes autorisées à voir la séance les voient, et tu peux les supprimer toi-même. Avant l’envoi, elles sont réduites sur ton téléphone, qui en retire le lieu et la date de prise de vue ; une vidéo part sans le son. Chacun peut signaler une photo ou une vidéo : nous la regardons et nous pouvons la retirer.' },
+        // 23/12/2026 — la discussion du groupe (v2_187) : les durées sont celles des deux tâches programmées de la base.
+        { titre: 'Les messages du groupe de séance', texte: 'Seules les personnes du groupe les lisent. Ils sont effacés 24 heures après la fin de la dernière séance du groupe, à une heure près, et tu peux supprimer les tiens avant. Si quelqu’un signale un message ou un commentaire, une copie de son texte est gardée avec le signalement, même si l’original est effacé, pendant un an au plus.' },
+        // 23/12/2026 — le pouls en direct (`pouls.js`) : jamais envoyé, donc absent de « Ce qui est enregistré » et de l'export.
+        { titre: 'Pouls', texte: 'Si tu connectes une montre ou une ceinture pendant une séance, ton pouls est lu en Bluetooth, affiché, et gardé sur ce téléphone seulement. Il n’est jamais envoyé, ni à nos serveurs ni à une IA. Tu peux le supprimer séance par séance ; « Tout effacer » et « Supprimer mon compte » l’effacent aussi de ce téléphone.' },
         { titre: 'Revente et publicité', texte: 'Aucune revente de tes données, aucune publicité.' },
         // 19/11/2026 — la montre Garmin : voir `blocsGarmin` (fonction à venir tant que GARMIN_OUVERT est faux).
         { titre: 'Montre Garmin', garmin: true },

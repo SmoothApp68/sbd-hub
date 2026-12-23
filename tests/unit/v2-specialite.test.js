@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 require('../../v2/js/modele.js');
+require('../../v2/js/palier.js');   // la réaction au raté lit la réserve notée (`Palier.reserveDeSerie`)
 const Modele = global.THModele || require('../../v2/js/modele.js');
 const Profil = require('../../v2/js/profil.js');
 
@@ -61,6 +62,10 @@ const VERITE = {
   'chargeAvantLesReps': [{ barre: true, autre: false }, { barre: false, autre: false }, { barre: true, autre: false }, { barre: false, autre: false }, { barre: false, autre: false }, { barre: false, autre: false }],
   // 17/12/2026 (décisions 47, 56, 68, 69) — la série de plus vaut aussi en Mix pour le muscle seul
   'serieDePlusEnMix': [false, true, false, false, false, false],
+  // 23/12/2026 — les bornes des reps au poids du corps
+  'repsDuCorps.bas': [3, 4, 4, 4, 4, 4],
+  'repsDuCorps.haut': [8, 12, 12, 15, 8, 12],
+  'repsDuCorps.plafond': [12, 30, 30, 30, 12, 30],
   // 17/12/2026 (Aurélien) — le cardio fait partie du programme de Forme : au bilan, il n'est pas une catégorie à part
   'categoriesPrincipales': [['force'], ['force'], ['force'], ['force', 'sorties', 'sports', 'mobilite'], ['force', 'figures'], ['force']]
 };

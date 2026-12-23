@@ -17,7 +17,7 @@ const CAT = [
   { slug: 'planche', nom: 'Planche', equipement: 'poids_du_corps', mesure: 'temps', muscles_primaires: ['abdominaux'], muscles_secondaires: [] }
 ];
 const l = (slug, rang, type, reps, extra) => Object.assign({ exercise_slug: slug, rang: rang, type_serie: type, reps: reps, duree_s: null, groupe_superset: null, repos_s: null }, extra || {});
-const faire = (lignes, extra) => Routines.structureDepuisLignesSociales(lignes, Object.assign({ titre: 'Haut du corps', auteur: 'Léa', exercices: CAT, routines: [], existants: [] }, extra || {}));
+const faire = (lignes, extra) => Routines.structureDepuisLignesSociales(lignes, Object.assign({ titre: 'Haut du corps', auteur: 'Léo', exercices: CAT, routines: [], existants: [] }, extra || {}));
 
 describe('structureDepuisLignesSociales', () => {
   test('les séries de travail seulement : chauffes et reculs exclus', () => {
@@ -60,9 +60,9 @@ describe('structureDepuisLignesSociales', () => {
     expect(faire([l('squat_barre', 1, 'echauffement', 10), l('squat_barre', 2, 'recul', 8)])).toBeNull();
   });
   test('le nom : « <titre> (<prénom>) », sans prénom le titre seul', () => {
-    expect(faire([l('squat_barre', 1, 'travail', 5)]).nom).toBe('Haut du corps (Léa)');
+    expect(faire([l('squat_barre', 1, 'travail', 5)]).nom).toBe('Haut du corps (Léo)');
     expect(faire([l('squat_barre', 1, 'travail', 5)], { auteur: '' }).nom).toBe('Haut du corps');
-    expect(faire([l('squat_barre', 1, 'travail', 5)], { existants: ['Haut du corps (Léa)'] }).nom).not.toBe('Haut du corps (Léa)');
+    expect(faire([l('squat_barre', 1, 'travail', 5)], { existants: ['Haut du corps (Léo)'] }).nom).not.toBe('Haut du corps (Léo)');
   });
   test('la forme est celle de ma séance : repos par défaut, origine dite', () => {
     const s = faire([l('squat_barre', 1, 'travail', 5)]);

@@ -161,7 +161,7 @@
   // 107 (SOCIAL-V1 §8, décision du 15/10/2026) — UN GESTE SOCIAL : s'abonner, accepter, refuser, se désabonner,
   // bloquer, débloquer, réagir, et les gestes de la guilde. Un geste fait hors ligne part au retour du réseau, comme
   // les séances. L'ordre de pose est l'ordre d'envoi. ⚠️ UN GESTE QUI ANNULE LE PRÉCÉDENT N'ENVOIE QUE L'ÉTAT FINAL :
-  // un geste sur un ÉTAT (mon abonnement à lea, ma réaction à une séance…) porte un identifiant STABLE
+  // un geste sur un ÉTAT (mon abonnement à leo, ma réaction à une séance…) porte un identifiant STABLE
   // (`Social.cleDuGeste`) et se pose `alaFin` — il remplace le précédent, derrière ce qui a été fait entre-temps, avec
   // une version neuve (un envoi en vol de l'ancien ne le retire pas). S'abonner puis se désabonner : un seul envoi, le
   // retrait. Les autres gestes ont un identifiant neuf. Rien n'en dépend, il ne dépend de rien.
@@ -519,7 +519,7 @@
   // est REJOUÉ au démarrage suivant. Sa seconde réponse dit alors « déjà fait » (`guilde_deja_membre`,
   // `guilde_deja_dans_une`…) — c'est un succès, pas un refus (SOCIAL-V1 §8.1). Mais `essais` n'augmente qu'après un
   // ÉCHEC constaté : une entrée relue après un rechargement repartait à 0, donc « jamais envoyée », et le « déjà fait »
-  // devenait un faux refus à l'écran (« « Inviter jordan » n'a pas pu se faire. » alors que jordan est membre).
+  // devenait un faux refus à l'écran (« « Inviter joseph » n'a pas pu se faire. » alors que joseph est membre).
   // `parti` est posé (et écrit) AVANT l'appel ; `dejaParti` dit, au moment de lire la réponse, si un envoi PRÉCÉDENT a
   // pu passer — jamais l'envoi en cours, dont le premier « déjà dans une guilde » reste un vrai refus.
   function marquerParti(file, cle) {

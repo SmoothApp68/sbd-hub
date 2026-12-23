@@ -796,7 +796,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater : un pourcentage s’écrit avec l’espace insécable avant le signe ; un formateur, hors les phrases du coach (dette).' },
   // Après la consolidation, les notions d'un chantier portent son geste.
   { notion: 'la lecture d’un nombre tapé (l’inverse du formateur, tous les signes moins)', pr: 'correctif 03/10/2026',
-    module: 'modele.js', fonction: 'lireNombre', lecteurs: ['seance.js', 'routines.js', 'app.js', 'importhevy.js', 'objectif.js', 'parler.js', 'rendu.js', 'corps.js'],
+    module: 'modele.js', fonction: 'lireNombre', lecteurs: ['faits.js', 'seance.js', 'routines.js', 'app.js', 'importhevy.js', 'objectif.js', 'parler.js', 'rendu.js', 'corps.js'],
     motif: /\.\s*lireNombre\s*\(/g,
     parAilleurs: { 'seance.js': ['nombreOuNul'], 'routines.js': ['decimalOuNul'] },
     interditAilleurs: { motif: /\.replace\(\s*(['"]),\1\s*,\s*(['"])\.\2\s*\)/,
@@ -1857,7 +1857,7 @@ const NOTIONS = [
   // font sont dans GARDEES). Inscrites ici, chacune a désormais ses lecteurs ; le contrôle « 124 » (plus bas) refuse
   // toute fonction de `moteur.js` lue ailleurs sans être inscrite.
   { notion: 'la structure d’une routine (ses séries par type, ses repos, ses muscles), pour l’estimer', pr: '124-U1',
-    module: 'moteur.js', fonction: 'structureDeRoutine', lecteurs: ['app.js', 'deraille.js', 'equilibres.js'],
+    module: 'moteur.js', fonction: 'structureDeRoutine', lecteurs: ['app.js', 'deraille.js', 'equilibres.js', 'faits.js'],
     raison: 'MOTEUR §9.18 : la durée de la routine, la durée allégée, la carte de « J’ai peu de temps », la durée d’une ' +
       'carte du programme construit et la semaine qui déraille (99) lisent la même structure, jamais refaite à l’écran.' },
   { notion: 'la structure d’une semaine allégée (pour la seule estimation de sa durée)', pr: '124-U1',
@@ -1995,9 +1995,18 @@ const NOTIONS = [
     raison: 'MOTEUR §9.42 bis (PR 4b, R-A) : le plafond, le gris, la réaction en séance et la pose du drapeau lisent la même définition, écrite une fois (`zeroPartiel`).' },
   { notion: 'le seuil d’une marche au poids du corps (le haut de la zone et 8 reps : le lest comme la marche suivante)', pr: '127-U1',
     module: 'moteur.js', fonction: 'seuilDeMarche', lecteurs: ['plan.js'],
-    par: ['consigneSansPlafond', 'carteMarcheDecidee', 'phraseDeLaSuivante', 'rondsDeLaSuivante'],
+    par: ['bornesDuBut', 'carteMarcheDecidee', 'phraseDeLaSuivante', 'rondsDeLaSuivante'],
     raison: 'MOTEUR §9.17 et §9.17 bis (21/10/2026) : la carte du lest, la carte « marche suivante », la phrase de la page ' +
       'et les invariants I49 et I50 lisent le même seuil, écrit une fois (`SEUIL_MARCHE`).' },
+  { notion: 'les reps au poids du corps d’une consigne (`fondement.auCorps` : bornes, niveau de la première série, petit max)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'corpsDe', lecteurs: ['app.js', 'plan.js'],
+    raison: 'Delta du 23/12/2026 : UNE règle (`consigneDuCorps`) écrit ces faits ; le plan (cartes, question de réserve, invariants) et l’app (la marche d’en dessous, la page de l’exercice) les lisent.' },
+  { notion: 'le haut qui ouvre une version plus dure (poids du corps : la borne du but ; sinon le haut de la zone)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'hautDeLaMarche', lecteurs: ['app.js', 'plan.js'],
+    raison: 'Delta du 23/12/2026 : la carte de la marche, la page de l’exercice, « Tes échelles cette semaine » et I49 lisent le même haut.' },
+  { notion: 'la visée d’une série selon son rang (au poids du corps, chaque série a la sienne : 7, 6, 5)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'viseDeLaSerie', lecteurs: ['seance.js'],
+    raison: 'Delta du 23/12/2026 : le plan de la consigne et la couverture de la séance lisent la même visée par rang.' },
   { notion: 'la marche tenue (chaque série de travail faite, au moins 2, à au moins max(3, min(5, bas)) reps)', pr: 'correctif 16/11/2026',
     module: 'moteur.js', fonction: 'marcheTenue', lecteurs: ['faits.js'],
     raison: 'MOTEUR §9.17 bis (delta du 16/11/2026) : la carte de fin de séance (`finDeLaMarche`, par le plan) et le générateur ' +
@@ -2366,6 +2375,26 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'reposReelHabituel', lecteurs: ['faits.js'],
     raison: '233 — le repos n’est pas la valeur du minuteur : en superset, 90 s réglées font ~3 min. Une seule arithmétique, lue par ' +
       'la règle du repos long (188-2) via `faits.reposReelsDe`, et par la réaction « repos réel court » (236).' },
+  { notion: 'le temps par série de la personne (ce qui sépare deux séries, au-delà du repos prévu)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'tempsParSerie', lecteurs: ['faits.js', 'app.js'],
+    par: [],
+    parAilleurs: { 'faits.js': ['tempsParSerie'], 'app.js': ['parSerieDeLaPersonne'] },
+    raison: 'MOTEUR §9.18 (delta « la vraie durée ») : la durée dite et la coupe demandée lisent la même mesure, par `parSerieDeLaPersonne`. L’une sans l’autre promettrait ' +
+      '« tenir en 60 min » pour 72 vraies minutes. La création du programme, la décharge et les équilibres gardent l’estimation générale.' },
+  { notion: 'un exercice au temps ou à la distance (sa série se dure, elle ne se compte pas en reps), pour l’estimation', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'enDuree', lecteurs: ['faits.js'],
+    raison: 'la mesure du temps par série écarte les exercices que `dureeExercice` compte déjà par leur durée : la même question, la même réponse.' },
+  { notion: 'un jour dans une période allégée (bornes comprises)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'dansPeriodes', lecteurs: ['faits.js', 'equilibres.js'],
+    raison: 'equilibres.js en portait une copie (`dansUnePeriode`), retirée le 23/12/2026.' },
+  { notion: 'une coupe jugée sur la semaine (le programme qu’on construit, la séance du jour)', pr: 'correctif 23/12/2026',
+    module: 'construction-par-cibles.js', fonction: 'gardienDeLaSemaine', lecteurs: ['construction.js', 'app.js'],
+    parAilleurs: { 'construction.js': ['raccourcirLeProgramme'], 'app.js': ['optionsDeLaCoupe'] },
+    raison: 'une seule règle pour les deux coupes : d’abord ce qui n’abîme rien, puis le détail, puis l’équilibre de la semaine (`degatDeLaCoupe`).' },
+  { notion: 'les muscles qu’une coupe fait passer sous le repère bas de la semaine', pr: 'correctif 23/12/2026',
+    module: 'construction-par-cibles.js', fonction: 'groupesSousLePlancher', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['phraseDeLaSemaineCoupee'] },
+    raison: 'la phrase dite AVANT la séance (`phraseDeLaCoupe`) lit `Modele.PLANCHER_DE_SERIES`, aucun nombre recopié ; le temps restant, une décharge et un bilan n’en disent rien.' },
   // 242 — la note de la dernière fois : un fait, une lecture, aucun lecteur du coach.
   { notion: 'la note de la dernière fois (la dernière note écrite sur l’exercice, consigne de la routine exclue)', pr: '242-U1',
     module: 'faits.js', fonction: 'noteDeLaDerniereFois', lecteurs: ['app.js'],
@@ -2432,7 +2461,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'parler.js'],
+    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +
@@ -3887,6 +3916,10 @@ const REGISTRE_ECRITURES = [
     } },
   { fn: 'groupeEnvoyer', chemin: 'liste-blanche', appelants: ['app.js:envoyerFileGroupe'],
     raison: RAISON_GROUPE + ' ; un message écrit hors ligne attend dans la file du groupe (`grp.file`), sur l’appareil' },
+  { fn: 'groupeSupprimerMessage', chemin: 'liste-blanche', appelants: ['app.js:supprimerMonMessage'],
+    raison: RAISON_GROUPE + ' ; supprimer son message exige le serveur : il doit disparaître chez les autres (v2_187)' },
+  { fn: 'socialSignalerMessage', chemin: 'liste-blanche', appelants: ['app.js:ouvrirFeuilleSignalement'],
+    raison: 'signaler un message du groupe exige le serveur, qui en copie le texte (10 par jour, v2_187) ; un échec se dit sur la feuille' },
   { fn: 'groupeFermer', chemin: 'liste-blanche', appelants: ['app.js:fermerRecapGroupe'], raison: RAISON_GROUPE },
   { fn: 'groupeQuitter', chemin: 'liste-blanche', appelants: ['app.js:envoyerGesteDuGroupe', 'app.js:quitterLeGroupe'],
     raison: RAISON_GROUPE + ' ; le départ à l’abandon attend dans la file du groupe (`grp.file`), sur l’appareil' },
@@ -4115,7 +4148,7 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
     };
     const guilde = liste('GESTES_GUILDE'), groupe = liste('GESTES_GROUPE');
     expect(groupe).toEqual(['groupe_creer', 'groupe_inviter', 'groupe_annuler_invitation', 'groupe_repondre', 'groupe_publier',
-      'groupe_envoyer', 'groupe_fermer', 'groupe_quitter']);
+      'groupe_envoyer', 'groupe_message_supprimer', 'groupe_fermer', 'groupe_quitter']);
     expect(guilde && guilde.length).toBeGreaterThan(0);
     const g = FONCTIONS['donnees.js'].filter((x) => x.nom === 'rpc')[0];
     expect(d.code.slice(g.debut, g.fin)).toMatch(/GESTES_GUILDE\.indexOf\(nom\) >= 0 \|\| GESTES_GROUPE\.indexOf\(nom\) >= 0/);

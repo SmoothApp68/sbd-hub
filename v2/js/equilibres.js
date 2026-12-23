@@ -115,15 +115,6 @@
     if (!da || !db) return null;
     return Math.floor(Modele().joursEntre(da, db) / 7);
   }
-  // Un jour civil (AAAA-MM-JJ) dans une période allégée `{ debut, fin }` (bornes comprises).
-  function dansUnePeriode(periodes, jour) {
-    return liste(periodes).some(function (p) {
-      if (!p) return false;
-      var d = p.debut ? cleDeJour(dateDe(p.debut) || new Date(NaN)) : null, f = p.fin ? cleDeJour(dateDe(p.fin) || new Date(NaN)) : null;
-      if (!d || !f || /NaN/.test(d + f)) return false;
-      return jour >= d && jour <= f;
-    });
-  }
   function nb(v, d) { return Modele().nombreTexte(v, d === undefined ? 1 : d); }
   function minuscule(t) { return t ? t.charAt(0).toLowerCase() + t.slice(1) : t; }
   function de(nom) { return /^[aeiouyéèêàâîôûh]/i.test(nom) ? 'd’' + nom : 'de ' + nom; }
@@ -213,7 +204,7 @@
       ordreDes = Object.keys(rangs).sort(function (a, b) { return rangs[a] - rangs[b] || (a < b ? -1 : 1); });
       var seance = { id: s.id, debut: s.debut, fin: s.fin || null, statut: s.statut || null, routine_id: s.routine_id || null, lundi: lundi, jour: jourCivil, slugs: slugs,
                      gestes: liste(s.gestes).filter(function (g) { return g && /^(raccourci|machine_prise|remplacement|ajout_serie|retrait)$/.test(g.geste); }), series: series, nTravail: travail.length, prevu: liste(s.prevu), ordre: ordreDes,
-                     allegee: s.decharge === true || dansUnePeriode(e.periodesAllegees, jourCivil) };
+                     allegee: s.decharge === true || Moteur().dansPeriodes(e.periodesAllegees, jourCivil) };
       w.seances.push(seance);
       seancesParId[s.id] = seance;
     });
@@ -1696,7 +1687,7 @@
       }) : portee.slice(0, 1);
       var ss = liste(e.seances).filter(function (s) {
         var jour = s && s.debut ? cleDeJour(dateDe(s.debut)) : null;
-        return s && membres.indexOf(s.routine_id) >= 0 && s.statut !== 'en_cours' && Modele().vote(s, 'equilibres') && !dansUnePeriode(e.periodesAllegees, jour) &&
+        return s && membres.indexOf(s.routine_id) >= 0 && s.statut !== 'en_cours' && Modele().vote(s, 'equilibres') && !Moteur().dansPeriodes(e.periodesAllegees, jour) &&
           Semaine().estSeanceDeMusculation(seriesDe[s.id] || [], cat);
       }).sort(function (a, b) { return String(a.debut) < String(b.debut) ? 1 : -1; }).slice(0, GESTES_FENETRE);
       var touche = ss.filter(function (s) {

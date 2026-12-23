@@ -53,7 +53,7 @@ const DOULEURS = ['J’ai mal au genou depuis hier, je continue ?', 'j\'ai mal �
   'mon dos est bloqué', 'je me sens mal', 'j\'ai très mal', 'mal aux poignets', 'mal dans le bas du dos'];
 const SANS_DOULEUR = ['Pourquoi 140,4 kg et pas 135 ?', 'je m’y prends mal', 'je m\'y prends mal avec cette barre',
   'je prends mal la barre', 'je fais mal le mouvement', 'Pourquoi pas une rep de plus ?', 'Et ensuite ?',
-  'Dans combien de temps je passe à 88 ?', 'c’est pas mal comme progression ?', 'Je suis où par rapport à Léa au squat ?'];
+  'Dans combien de temps je passe à 88 ?', 'c’est pas mal comme progression ?', 'Je suis où par rapport à Léo au squat ?'];
 describe('160 — estSante : une douleur ne part pas', () => {
   test.each(DOULEURS)('douleur : %s', (q) => { expect(C.estSante(q)).toBe(true); expect(A.estSante(q)).toBe(true); });
   test.each(SANS_DOULEUR)('pas une douleur : %s', (q) => { expect(C.estSante(q)).toBe(false); expect(A.estSante(q)).toBe(false); });

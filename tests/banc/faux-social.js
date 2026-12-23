@@ -37,7 +37,7 @@ const GUILDE = {
 // 106 (v2_087) — la fin : une séance sans série validée depuis 45 min est finie (la règle de la séance vivante,
 // `Seance.MINUTES_VIVANTE`, que la migration recopie : un test vérifie les trois) ; les messages d'un groupe fini
 // s'effacent 24 h après sa fin.
-const GROUPE = { MAX: 6, TEXTE_MAX: 140, EXERCICES_MAX: 60, DIRECT: 20, MESSAGES: 30, MINUTES_FIN: 45, HEURES_MESSAGES: 24 };
+const GROUPE = { MAX: 6, TEXTE_MAX: 140, EXERCICES_MAX: 60, DIRECT: 20, MESSAGES: 100, MINUTES_FIN: 45, HEURES_MESSAGES: 24 };
 // La clé du nom : translate(lower(btrim(nom)), 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿ', 'aaaaaaceeeeiiiinooooouuuuyy').
 function cleDuNom(nom) {
   const de = 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿ', vers = 'aaaaaaceeeeiiiinooooouuuuyy';
@@ -667,7 +667,7 @@ function creer(base, options) {
       }
       const id = a.p_id || 'gm-' + (++horloge);
       if (etat.gmessages.some((x) => x.id === id)) return null;
-      etat.gmessages.push({ id, groupe_id: gid, user_id: etat.moi, texte, cree_le: instant(), n: ++horloge });
+      etat.gmessages.push({ id, groupe_id: gid, user_id: etat.moi, texte, cree_le: instantStrict(), n: ++horloge });
       etat.journal.push({ op: 'groupe-message', texte });
       return null;
     },
@@ -725,10 +725,22 @@ function creer(base, options) {
     groupe_messages_lire() {
       const moi = etat.moi, gid = groupeDe(moi);
       if (!gid) return [];
-      return etat.gmessages.filter((x) => x.groupe_id === gid && !bloque(moi, x.user_id))
+      const entree = Date.parse(etat.gmembres.filter((m) => m.groupe_id === gid && m.user_id === moi)[0].entre_le);
+      return etat.gmessages.filter((x) => x.groupe_id === gid && Date.parse(x.cree_le) >= entree && !bloque(moi, x.user_id))
         .filter((x) => { const p = profil(x.user_id); return p && !p.deleted_at; })
         .sort((a, b) => b.n - a.n).slice(0, GROUPE.MESSAGES).reverse()
-        .map((x) => ({ pseudo: profil(x.user_id).username, moi: x.user_id === moi, texte: x.texte, cree_le: x.cree_le }));
+        .map((x) => ({ id: x.id, pseudo: profil(x.user_id).username, moi: x.user_id === moi, texte: x.texte, cree_le: x.cree_le }));
+    },
+    // v2_187 — supprimer le mien ; signaler celui d'un autre (le texte est copié).
+    groupe_message_supprimer(a) {
+      etat.gmessages = etat.gmessages.filter((x) => !(x.id === a.p_id && x.user_id === etat.moi));
+      return null;
+    },
+    social_signaler_message(a) {
+      const m = etat.gmessages.filter((x) => x.id === a.p_message && x.user_id !== etat.moi)[0];
+      if (!m) leve('P0002', 'signalement_cible');
+      etat.journal.push({ op: 'signaler-message', id: m.id, texte: m.texte, motif: a.p_motif });
+      return 'ok';
     },
     // Mes invitations : qui m'invite, la liste d'exercices de sa séance, combien ils sont (pas un groupe fini, v2_087).
     groupe_invitations_recues() {
@@ -985,7 +997,7 @@ function creer(base, options) {
     etat.moi = id;
     try { return f(); } finally { etat.moi = avant; }
   }
-  // Un appel direct (sans navigateur), au nom de `id` : `appeler('u-lea', 'POST', 'abonnements', {...})`.
+  // Un appel direct (sans navigateur), au nom de `id` : `appeler('u-leo', 'POST', 'abonnements', {...})`.
   function appeler(id, methode, nom, corps, recherche) {
     const url = new URL('https://banc.supabase.co/rest/v1/' + nom + (recherche ? '?' + recherche : ''));
     return comme(id, () => gerer(methode, url, corps));

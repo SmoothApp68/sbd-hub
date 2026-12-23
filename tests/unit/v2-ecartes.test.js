@@ -193,7 +193,7 @@ function bac(options) {
     },
     $: (id) => noeuds[id] || { id, value: '', focus: () => {} },
     ouvrirVoile: () => { journal.voile++; },
-    fermerVoile: () => { journal.ferme++; },
+    poserCran: () => {}, fermerVoile: () => { journal.ferme++; },
     apresEditeur: () => { journal.rendus++; return Promise.resolve(); },
     ouvrirReorganisation: () => {},
     ouvrirCatalogue: () => {},
@@ -350,7 +350,7 @@ describe('les gestes : le catalogue et « Machine prise » rangent les écartés
       faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Seance, profil: { materiel: null, exercices_ecartes: ['dc-halteres'] },
       local: { exercices: CATALOGUE },
       seance: { exercices: [{ exercise_slug: 'dc-barre', series: [] }] },
-      faitsDesFreres: () => ({}), fermerVoile: () => {}, remplacerDansLaSeance: () => {}, demanderRemplacement: () => {}, vues
+      faitsDesFreres: () => ({}), poserCran: () => {}, fermerVoile: () => {}, remplacerDansLaSeance: () => {}, demanderRemplacement: () => {}, vues
     };
     vm.createContext(ctx);
     ['horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
@@ -426,7 +426,7 @@ describe('revue adverse — le catalogue : la mention, la limite de 30, la remis
                rendreFiltresExo: () => {}, rendreOngletsExo: () => {} },
       // 67B — les filtres du catalogue (leurs tests : `v2-catalogue-filtres`).
       filtresCatalogue: { equipement: null, muscle: null }, FILTRES_CATALOGUE: { equipement: { tous: 'Tout le matériel', libelle: (c) => c }, muscle: { tous: 'Tous les muscles', libelle: (c) => c } }, descriptionExo: () => '', ouvrirChoixFiltre: () => {}, retirerFiltre: () => {},
-      fermerVoile: () => {}, ouvrirVoile: () => {}, faitsDuCatalogue: { vieux: 1 }, contexteDuCatalogue: null,
+      poserCran: () => {}, fermerVoile: () => {}, ouvrirVoile: () => {}, faitsDuCatalogue: { vieux: 1 }, contexteDuCatalogue: null,
       intentionCatalogue: { apres: null, remplace: null, apercu: null, rattacher: null }, rendus,
       indiceOuNul: (v) => (v === undefined || v === null ? null : v)
     };

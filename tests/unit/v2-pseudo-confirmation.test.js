@@ -23,37 +23,37 @@ beforeAll(() => {
 
 describe('60-3b — Profil.pseudoDeLInscription : celui de la page, sinon celui du compte', () => {
   test('la mémoire de la page d’abord', () => {
-    expect(Profil.pseudoDeLInscription('melodie', { pseudo: 'autre' })).toBe('melodie');
+    expect(Profil.pseudoDeLInscription('melanie', { pseudo: 'autre' })).toBe('melanie');
   });
 
   test('⚠️ la mémoire a disparu (le lien s’ouvre dans une autre page) : celui du compte', () => {
-    expect(Profil.pseudoDeLInscription(null, { pseudo: 'melodie' })).toBe('melodie');
-    expect(Profil.pseudoDeLInscription(undefined, { pseudo: 'melodie' })).toBe('melodie');
-    expect(Profil.pseudoDeLInscription('', { pseudo: 'melodie' })).toBe('melodie');
+    expect(Profil.pseudoDeLInscription(null, { pseudo: 'melanie' })).toBe('melanie');
+    expect(Profil.pseudoDeLInscription(undefined, { pseudo: 'melanie' })).toBe('melanie');
+    expect(Profil.pseudoDeLInscription('', { pseudo: 'melanie' })).toBe('melanie');
   });
 
   test('⚠️ celui du compte est normalisé de nouveau, par la même fonction', () => {
-    expect(Profil.pseudoDeLInscription(null, { pseudo: '  Mélodie Dupont ' })).toBe('melodie_dupont');
+    expect(Profil.pseudoDeLInscription(null, { pseudo: '  Mélanie Dupont ' })).toBe('melanie_dupont');
     expect(Profil.pseudoDeLInscription(null, { pseudo: 'MÉLO-DIE' })).toBe(Profil.normaliserPseudo('MÉLO-DIE'));
     expect(Profil.pseudoDeLInscription(null, { pseudo: 'x'.repeat(40) })).toBe('x'.repeat(20));
   });
 
   test('⚠️ les données d’un compte ne sont pas une valeur de confiance : un pseudo qui n’en est pas un est ignoré', () => {
-    ['ab', '1abc', '___', '', '  ', 'é', 42, true, {}, [], ['melodie'], null].forEach((v) => {
+    ['ab', '1abc', '___', '', '  ', 'é', 42, true, {}, [], ['melanie'], null].forEach((v) => {
       expect([v, Profil.pseudoDeLInscription(null, { pseudo: v })]).toEqual([v, null]);
     });
   });
 
   test('une mémoire inutilisable laisse la main au compte, pas l’inverse', () => {
-    expect(Profil.pseudoDeLInscription('ab', { pseudo: 'melodie' })).toBe('melodie');
-    expect(Profil.pseudoDeLInscription('melodie', { pseudo: 'ab' })).toBe('melodie');
+    expect(Profil.pseudoDeLInscription('ab', { pseudo: 'melanie' })).toBe('melanie');
+    expect(Profil.pseudoDeLInscription('melanie', { pseudo: 'ab' })).toBe('melanie');
   });
 
   test('aucune donnée, aucune mémoire, des données qui ne sont pas un objet : null', () => {
     expect(Profil.pseudoDeLInscription(null, null)).toBeNull();
     expect(Profil.pseudoDeLInscription(null, undefined)).toBeNull();
     expect(Profil.pseudoDeLInscription(null, {})).toBeNull();
-    expect(Profil.pseudoDeLInscription(null, 'melodie')).toBeNull();
+    expect(Profil.pseudoDeLInscription(null, 'melanie')).toBeNull();
     expect(Profil.pseudoDeLInscription()).toBeNull();
   });
 });
@@ -73,14 +73,14 @@ describe('60-3b — Profil.lignePseudo : « pris entre-temps »', () => {
   // compare au pseudo que la ligne portait au refus). Quand on lui dit que l'état se tient, elle le dit, avec ou sans
   // pseudo posé : un ancien pseudo qui est revenu sans un mot était le défaut relevé à la relecture.
   test('(60-5) l’état se tient ET un pseudo est posé (l’ancien est revenu) : la ligne montre ce pseudo ET la phrase', () => {
-    const l = Profil.lignePseudo({ username: 'melodie' }, true, surChoix);
-    expect(l.valeur).toBe('melodie');
+    const l = Profil.lignePseudo({ username: 'melanie' }, true, surChoix);
+    expect(l.valeur).toBe('melanie');
     expect(l.sous).toBe(Profil.PHRASE_PSEUDO_PRIS);
   });
 
   test('un pseudo posé, l’état ne se tient pas : plus de phrase', () => {
-    const l = Profil.lignePseudo({ username: 'melodie' }, false, surChoix);
-    expect(l.valeur).toBe('melodie');
+    const l = Profil.lignePseudo({ username: 'melanie' }, false, surChoix);
+    expect(l.valeur).toBe('melanie');
     expect(l.sous).toBeNull();
   });
 
@@ -106,11 +106,11 @@ describe('60-3b — la ligne « Pseudo » de l’écran Profil', () => {
   });
 
   test('un pseudo posé et l’état qui se tient (l’ancien est revenu) : l’écran montre le pseudo ET la phrase ; sinon, le pseudo seul', () => {
-    const e = profilEcran({ id: 'B', username: 'melodie' }, { pseudoPris: true });
-    expect(ligne(e).valeur).toBe('melodie');
+    const e = profilEcran({ id: 'B', username: 'melanie' }, { pseudoPris: true });
+    expect(ligne(e).valeur).toBe('melanie');
     expect(ligne(e).sous).toBe('Ce pseudo vient d’être pris : choisis-en un autre.');
-    const sans = profilEcran({ id: 'B', username: 'melodie' }, { pseudoPris: false });
-    expect(ligne(sans).valeur).toBe('melodie');
+    const sans = profilEcran({ id: 'B', username: 'melanie' }, { pseudoPris: false });
+    expect(ligne(sans).valeur).toBe('melanie');
     expect(ligne(sans).sous).toBeNull();
   });
 

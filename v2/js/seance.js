@@ -1177,6 +1177,28 @@
       origine: origine, bas: typeof o.bas === 'number' ? o.bas : null, repli: null } });
     return avecExercices(apres, exos);
   }
+  // ── 23/12/2026 — FINIR EN VERSION PLUS FACILE (au poids du corps, specs/deltas/2026-12-23-poids-du-corps.md) ─────────
+  //
+  // `garde` séries de travail restent dans la version dure (les faites comptent) ; les autres, pas encore faites, passent sur `slug`, posé après l'exercice (après son
+  // superset). `garde` 0 : `slug` prend la place des séries restantes. Une série faite ne bouge jamais ; rien à déplacer : `SERIES_MARCHE` séries de plus.
+  function finirEnPlusFacile(seance, iExo, slug, idSerie, garde) {
+    var ancien = ((seance && seance.exercices) || [])[iExo];
+    if (!ancien || !slug) return seance;
+    if (!(garde > 0)) return remplacerExercice(seance, iExo, slug, idSerie);
+    var dures = 0, partent = 0;
+    var series = (ancien.series || []).filter(function (q) {
+      if (!racine.THModele.estTravail(q)) return true;
+      dures++;
+      if (dures <= garde || partEnBase(q)) return true;
+      partent++;
+      return false;
+    });
+    var exos = seance.exercices.slice();
+    exos[iExo] = Object.assign({}, ancien, { series: series });
+    var apres = iExo + 1;
+    while (ancien.groupe_superset && exos[apres] && exos[apres].groupe_superset === ancien.groupe_superset) apres++;
+    return insererExercice(avecExercices(seance, exos), apres, slug, idSerie, { series: partent || racine.THMoteur.SERIES_MARCHE, repos_cible_s: ancien.repos_cible_s });
+  }
   // L'index du départ resté dans la séance ; -1 s'il n'y est plus (aucune série faite : la marche a pris toute sa place).
   // 23/12/2026 — le départ se reconnaît à ses séries FAITES (leurs identifiants sont ceux de `origine`, copiée à l'essai),
   // jamais à sa position : « Ajouter après » ou « Plus tard » peuvent glisser un bloc entre lui et la marche, et un autre
@@ -1291,6 +1313,26 @@
     var idx = (indices || []).slice();
     var exos = (seance.exercices || []).filter(function (_, i) { return idx.indexOf(i) < 0; });
     return normaliserGroupes(avecExercices(seance, exos));
+  }
+
+  // L01 (23/12/2026) — « Annuler » après « Supprimer l'exercice » : `avant` (la liste d'avant), `indices` (ce qui en était parti). Les exercices
+  // reviennent entiers, à leur place ; les autres sont ceux d'AUJOURD'HUI (une série tapée entre-temps reste), avec leur groupe d'avant (retirer
+  // une branche d'un superset l'avait défait). Le geste « retrait » noté pour eux s'efface. `null` : la liste a changé, aucune place à deviner.
+  function remettreExercices(seance, avant, indices) {
+    var idx = indices || [], restants = (avant || []).filter(function (_, i) { return idx.indexOf(i) < 0; });
+    var ici = (seance && seance.exercices) || [];
+    if (restants.length !== ici.length || restants.some(function (e, i) { return e.exercise_slug !== ici[i].exercise_slug; })) return null;
+    var k = 0;
+    var exos = avant.map(function (e, i) {
+      return idx.indexOf(i) >= 0 ? e : Object.assign(copie(ici[k++]), { groupe_superset: e.groupe_superset });
+    });
+    var gestes = gestesPropres(seance.gestes).slice();
+    idx.forEach(function (i) {
+      for (var g = gestes.length - 1; g >= 0; g--) {
+        if (gestes[g].geste === 'retrait' && gestes[g].slug === avant[i].exercise_slug) { gestes.splice(g, 1); return; }
+      }
+    });
+    return Object.assign({}, avecExercices(seance, exos), { gestes: gestes });
   }
 
   // Combien de séries FAITES dans une tranche — ce que la confirmation de
@@ -1597,7 +1639,8 @@
   }
 
   function definirNoteExercice(seance, iExo, texte) {
-    return avecExercice(seance, iExo, { note: texteOuNul(texte) });
+    // `note_tapee` : écrite pendant cette séance, jamais envoyée en base (L02 : sans les routines, elle seule est « Ta note » à coup sûr).
+    return avecExercice(seance, iExo, { note: texteOuNul(texte), note_tapee: texteOuNul(texte) !== null });
   }
 
   function definirNoteSerie(seance, iExo, iSerie, texte) {
@@ -3148,7 +3191,7 @@
         pris[rang] = true;
       }
       var charge = f ? ligne.charge : source.charge;
-      var vise = f ? ligne.vise : source.vise;
+      var vise = f ? ligne.vise : racine.THMoteur.viseDeLaSerie(source, position);
       sortie[i] = {
         position: position,
         rang: rang,
@@ -3859,12 +3902,12 @@
     COUSINS_PROPOSES: COUSINS_PROPOSES,
     remplacerExercice: remplacerExercice,
     insererExercice: insererExercice,
-    essayerMarche: essayerMarche,
+    essayerMarche: essayerMarche, finirEnPlusFacile: finirEnPlusFacile,
     annulerEssaiMarche: annulerEssaiMarche,
     remettreDepartApresMarche: remettreDepartApresMarche,
     continuerMarche: continuerMarche,
     exercicesPourLaRoutine: exercicesPourLaRoutine,
-    retirerExercices: retirerExercices,
+    retirerExercices: retirerExercices, remettreExercices: remettreExercices,
     compterAEffacer: compterAEffacer,
     valider: valider,
     devalider: devalider,

@@ -292,6 +292,14 @@ describe('P0 — les clés de l’appareil : ce qui est au compte part, par déf
       .forEach((k) => expect([k, src.split("'" + k).length - 1 > 0]).toEqual([k, true]));
   });
 
+  test('⚠️ l’enveloppe Android annoncée à l’ouverture survit au changement de compte et à « Quitter »', () => {
+    const ss = stockage({ 'th-v2-enveloppe': '3', 'th-v2-son': 'non' });
+    Quitter.effacerReglagesDuCompte([ss]);
+    Quitter.effacerStockages([ss]);
+    expect(ss.cles()).toEqual(['th-v2-enveloppe']);
+    expect(require('../../v2/js/repos-natif.js').CLE_ENVELOPPE).toBe('th-v2-enveloppe');
+  });
+
   test('« Quitter » efface aussi le sexe du dessin des muscles', () => {
     const ls = stockage({ 'th-silhouette': 'femme', 'th-v2-auth': 'x', 'th-mouvement-version-squat': 'v2' });
     Quitter.effacerStockages([ls]);

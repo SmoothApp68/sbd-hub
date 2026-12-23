@@ -229,6 +229,7 @@
     // colonne serait une valeur écrite dont personne ne se sert — le piège n° 2
     // de `SCHEMA-REEL.md`, celui qu'on passe son temps à réparer ailleurs.
     if (seance && seance.note) cible.appendChild(el('p', 'detail-note', seance.note));
+    placeDuPouls(cible, vue && vue.surPlacePouls);
 
     if (!blocs.length) {
       // ⚠️ « AUCUNE SÉRIE » ET « PAS ENCORE REÇUES » NE SE DISENT PAS PAREIL
@@ -637,7 +638,7 @@
     cible.appendChild(err);
     piedFeuille(cible, [
       vue.existe ? { classe: 'des', texte: 'Retirer l\u2019objectif', surClic: vue.surRetirer } : null,
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Poser l\u2019objectif', surClic: function (ev) {
         var bouton = ev && ev.currentTarget;
         if (bouton) bouton.disabled = true;
@@ -1308,7 +1309,7 @@
     entreeMenu(menu, vue.libelle || 'Confirmer',
       { classe: vue.danger ? 'danger' : '', surClic: vue.surConfirmer });
     // 84 — un libellé d'annulation au choix (« Pas maintenant ») ; défaut inchangé.
-    entreeMenu(menu, vue.libelleAnnuler || 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, vue.libelleAnnuler || 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -1402,7 +1403,7 @@
     if (vue.aide) cible.appendChild(el('p', 'feuille-aide', vue.aide));
     var menu = el('div', 'feuille-menu choix-temps');
     (vue.choix || []).forEach(function (c) { entreeMenu(menu, c.libelle, { surClic: c.surClic }); });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -1418,6 +1419,7 @@
     (c.lignes || []).forEach(function (l) { liste.appendChild(el('li', '', l)); });
     carte.appendChild(liste);
     if (c.phrase) carte.appendChild(el('p', 'feuille-aide cr-phrase', c.phrase));
+    if (c.semaine) carte.appendChild(el('p', 'feuille-aide cr-semaine', c.semaine));
     cible.appendChild(carte);
     // 256 (D9) — deux vrais boutons de 44 px et plus (le texte nu était à 43 px) : « Raccourcir » est l'action principale (ambre),
     // « Garder la séance » le secondaire ; les classes `cr-oui` / `cr-non` restent celles des lecteurs.
@@ -1685,7 +1687,7 @@
     quoi.appendChild(el('span', 'fen-zone', situe + libelleSemaine(bornes.lundi, bornes.dimanche)));
     haut.appendChild(quoi);
     var combien = el('span', 'fen-combien', nombreFr(muscle.series));
-    combien.appendChild(el('em', null, 'séries'));
+    combien.appendChild(el('em', null, M().pluriel(muscle.series, 'série')));
     haut.appendChild(combien);
     cible.appendChild(haut);
 
@@ -2248,7 +2250,7 @@
     activer = entreeMenu(pied, 'Activer', { classe: 'principal winter-activer', surClic: function () {
       if (choisis.length) vue.surActiver(choisis.slice(), champ.value);
     } });
-    entreeMenu(pied, 'Pas maintenant', { surClic: vue.surAnnuler });
+    entreeMenu(pied, 'Pas maintenant', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(pied);
     maj();
     return cible;
@@ -4441,9 +4443,10 @@
     // le bloc. C'est le pendant exact de la règle d'en dessous, qui ne donne
     // un menu d'exercice QUE dans un bloc à plusieurs : les deux se complètent
     // sans jamais se recouvrir.
-    // 204 — EN SÉANCE, le « ⋯ » d'un exercice seul est sur la ligne du nom (cible de 44 px), pas dans une rangée à lui ; un superset
+    // 204 — le « ⋯ » d'un exercice seul est sur la ligne du nom (cible de 44 px), pas dans une rangée à lui, en séance comme dans
+    // l'éditeur de routine (L03, 23/12/2026 : dans sa rangée, la ligne du dessous le recouvrait) ; un superset
     // garde l'étiquette « Superset · tour n/N » et le « ⋯ » du bloc en tête, et un « ⋯ » par exercice sur sa ligne.
-    var menuSurLaLigne = !vue.programme && !bloc.superset;
+    var menuSurLaLigne = !bloc.superset;
     if (!enCoursDeSelection(vue) && !menuSurLaLigne &&
         !(vue.programme && bloc.exercices.length > 1)) {
       haut.appendChild(menuTroisPoints('Actions du bloc',
@@ -4796,9 +4799,23 @@
       ligne.appendChild(el('span', 'habituelle-unite', 'kg'));
       var ok = el('button', 'principal habituelle-ok', 'Partir de là');
       ok.type = 'button';
-      ok.addEventListener('click', function () { hab.surValider(champ.value); });
+      // REN1-7 — « Partir de là » qui ne prend rien le dit, sous la case ; ce qui est tapé survit à un redessin (`hab.texte`).
+      var refus = el('div', 'habituelle-refus');
+      refus.setAttribute('role', 'status');
+      refus.hidden = true;
+      champ.value = hab.texte || '';
+      champ.addEventListener('input', function () { refus.hidden = true; if (hab.surTexte) hab.surTexte(champ.value); });
+      ok.addEventListener('click', function () {
+        Promise.resolve(hab.surValider(champ.value)).then(function (pris) {
+          if (pris !== false) return;
+          refus.textContent = champ.value.trim() === '' ? 'Tape ta charge, ou touche « ' + hab.passer + ' ».' : 'Tape une charge entre 1 et 600\u00a0kg.';
+          refus.hidden = false;
+          champ.focus();
+        });
+      });
       ligne.appendChild(ok);
       b.appendChild(ligne);
+      b.appendChild(refus);
     }
     var passer = el('button', 'discret habituelle-passer', hab.passer);
     passer.type = 'button';
@@ -5468,7 +5485,7 @@
     });
     if (vue.peutLancer) entreeMenu(menu, vue.libelleLancer || 'Faire une semaine de mesure', { surClic: vue.surLancer });
     if (vue.peutLancer && vue.surPlusTard) entreeMenu(menu, vue.libellePlusTard, { surClic: vue.surPlusTard });
-    if (vue.actif) entreeMenu(menu, 'Annuler la semaine de mesure', { surClic: vue.surAnnuler });
+    if (vue.actif) entreeMenu(menu, 'Annuler la semaine de mesure', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -5782,6 +5799,8 @@
     // ne se souvient pas.
     var no = el('button', 'no-serie ' + eti.classe + (s.note ? ' a-note' : ''), eti.texte);
     no.type = 'button';
+    // M05 (23/12/2026) — lus à voix haute, « 1 » et une case d'effort vide ne disaient pas de quoi ils parlent.
+    no.setAttribute('aria-label', 'Série ' + eti.texte + ', type, note, supprimer');
     no.addEventListener('click', function () { vue.surNumero(iExo, iSerie); });
     rangee.appendChild(no);
     // 261 — dans les tours, chaque ligne dit son exercice : la forme colorée (rond, carré, triangle) et le nom court ; une chauffe
@@ -5891,7 +5910,7 @@
         versChamp(enUniteDeSaisie(s[c.cle], c.facteur)),
         versChamp(enUniteDeSaisie(f[c.cle], c.facteur)),
         c.unite,
-        function (v) { vue.surChamp(iExo, iSerie, nom, aide && !vue.programme ? M().rangerAide(v) : v); },
+        function (v) { vue.surChamp(iExo, iSerie, nom, aide && !vue.programme ? M().rangerAide(v) : v, v); },
         { nom: nomDeCase(c, g.nature, eti.texte), indication: fourchette, max: M().maxDeSaisie(nom), plus: M().estSerieDeMesure(s) && c.cle === 'reps',
           ferme: c.cle === 'reps' && !vue.programme,
           selectionne: !!s.faite && !vue.programme,   // carnet (D2) : corriger une série validée remplace son chiffre
@@ -5906,6 +5925,7 @@
     if (g.effort && !vue.programme) {
       var eff = el('button', 'eff-serie num' + (texteEffort(s) ? ' plein' : '') + (s.faite ? '' : ' eff-attente'), texteEffort(s));
       eff.type = 'button';
+      eff.setAttribute('aria-label', 'Effort de la série ' + eti.texte + (texteEffort(s) ? '\u00a0: ' + texteEffort(s) : ''));
       // Lot 4 (n° 4a) — le MOT « fait » est retiré (la ligne verte, le numéro plein et la coche le disent déjà) ; la case d'effort d'une série validée sans effort s'éteint seulement.
       if (s.faite && !texteEffort(s)) eff.classList.add('eff-vide');
       eff.addEventListener('click', function () { vue.surEffort(iExo, iSerie); });
@@ -5919,7 +5939,7 @@
       var v = svg('svg', null, { viewBox: '0 0 24 24' });
       v.appendChild(svg('path', null, { d: 'M5 13l4 4L19 7' }));
       ok.appendChild(v);
-      ok.addEventListener('click', function () { vue.surValider(iExo, iSerie); });
+      ok.addEventListener('click', function (ev) { vue.surValider(iExo, iSerie, ev); });
       rangee.appendChild(ok);
     }
 
@@ -5951,6 +5971,21 @@
   // Le type ne s'y écrit plus en toutes lettres : il reste dans la couleur,
   // exactement comme au détail de séance. Hors superset, rien ne change — `C`,
   // `D`, `✕`, ou le numéro de la série de travail.
+  // REN1-10 (23/12/2026) — LE TITRE DE LA FEUILLE D'UNE SÉRIE EST SON NUMÉRO À L'ÉCRAN (« Série 1 », « Série A2 ») ; une chauffe ou une
+  // dégressive, qui n'ont pas de numéro, disent leur type.
+  function titreDeSerie(blocs, iExo, iSerie) {
+    var titre = 'Série';
+    (blocs || []).forEach(function (b) {
+      (b.exercices || []).forEach(function (x) {
+        (x.series || []).forEach(function (s) {
+          if (s._iExo !== iExo || s._iSerie !== iSerie) return;
+          var t = LIBELLE_TYPE.filter(function (l) { return l[0] === s.type_serie; })[0];
+          titre = b.superset || s.estTravail || !t ? 'Série ' + etiquetteDeSerie(b, s).texte : t[1];
+        });
+      });
+    });
+    return titre;
+  }
   function etiquetteDeSerie(bloc, s) {
     if (!bloc.superset) return etiquetteSerie(s.estTravail ? 'travail' : typeAffiche(s), s.tour);
     var e = s.estTravail ? null : ETIQUETTE_TYPE[typeAffiche(s)];
@@ -6062,7 +6097,7 @@
       // choix, plus de question). `questionDuRepos` rend le nœud gardé s'il n'a pas changé, sinon un nœud neuf :
       // l'ancien s'en va, et le courant reste le dernier de la carte.
       Array.prototype.slice.call(cible.childNodes).forEach(function (n) {
-        if (n !== q && n !== vivante.h && n !== vivante.piste) cible.removeChild(n);
+        if (n !== q && n !== vivante.h && n !== vivante.piste && n !== vivante.pouls) cible.removeChild(n);
       });
       if (q && q.parentNode !== cible) cible.appendChild(q);
       return;
@@ -6105,7 +6140,8 @@
     piste.appendChild(barre);
     cible.insertBefore(piste, q);
 
-    var st = { pas: pas, h: h, g: g, c: c, son: son, piste: piste, barre: barre };
+    // 23/12/2026 — « Pouls : 132 → 104 pendant ce repos », sous la piste : absente du DOM tant qu'aucune montre ne le dit.
+    var st = { pas: pas, h: h, g: g, c: c, son: son, piste: piste, barre: barre, pouls: el('p', 'repos-pouls num', '') };
     cible._structureRepos = st;
     majRepos(st, vue);
   }
@@ -6124,6 +6160,10 @@
     // Ce qui RESTE, pas ce qui est passé : la piste part pleine et se vide.
     st.barre.style.width = vue.cible
       ? Math.max(0, Math.min(100, Math.round((vue.restant / vue.cible) * 100))) + '%' : '0%';
+    var pt = vue.pouls ? 'Pouls : ' + vue.pouls.avant + ' → ' + vue.pouls.apres + ' pendant ce repos' : '';
+    if (st.pouls.textContent !== pt) st.pouls.textContent = pt;
+    if (pt && !st.pouls.parentNode) st.piste.parentNode.insertBefore(st.pouls, st.piste.nextSibling);
+    else if (!pt && st.pouls.parentNode) st.pouls.parentNode.removeChild(st.pouls);
   }
 
   // « Dernière série : 130 kg × 5. Il t'en restait combien ? » et 0 · 1 · 2 · 3 ou + — les valeurs de
@@ -6326,7 +6366,7 @@
   function rendreFeuilleSerie(cible, vue) {
     vider(cible);
     var titre = el('div', 'feuille-t',
-      vue.quoi === 'type' ? 'Série ' + vue.numero : 'Série ' + vue.numero + (vue.modeRPE ? ' — quel RPE ?' : ' — combien te restait-il ?'));
+      vue.quoi === 'type' ? vue.titre : vue.titre + (vue.modeRPE ? ' — quel RPE ?' : ' — combien te restait-il ?'));
     titre.appendChild(el('em', '', vue.exercice));
     cible.appendChild(titre);
 
@@ -6432,6 +6472,7 @@
     var o = options || {};
     var b = el('button', o.classe || '', texte);
     b.type = 'button';
+    if (o.refus) b.classList.add('refus-feuille');   // L05 — le refus de la feuille : le « Fermer » commun s'efface (styles.css)
     if (o.desactive) { b.disabled = true; b.classList.add('inerte'); }
     else b.addEventListener('click', o.surClic);
     menu.appendChild(b);
@@ -7162,6 +7203,90 @@
 
   // 204 — LE « ⋯ » DE LA SÉANCE : ce qui ne sert pas pendant une série. « Modifier » (réorganiser) et, tant qu'aucun groupe n'est
   // ouvert, « S'entraîner ensemble ». `vue` : `{ titre, surModifier, surEnsemble | null }`.
+  // ══ LE POULS (23/12/2026, `pouls.js`) ══ Des faits, aucune zone, aucun verdict. Rien de tout cela n'existe sans montre connectée.
+  var TRACE_COEUR = 'M12 21s-7.5-4.9-9.6-9.3C.8 8 2.9 4 6.7 4c2.2 0 3.9 1.2 5.3 3.1C13.4 5.2 15.1 4 17.3 4c3.8 0 5.9 4 4.3 7.7C19.5 16.1 12 21 12 21z';
+  // `vue` : null (rien) ou { bpm, texte, gestes: [{ libelle, surClic }] }.
+  function rendrePoulsSeance(cible, vue) {
+    if (!cible) return;
+    cible.hidden = !vue;
+    if (!vue) { vider(cible); cible._gestes = ''; return; }
+    var cle = (vue.gestes || []).map(function (g) { return g.libelle; }).join('|') || '-';
+    if (cible._gestes !== cle) {
+      vider(cible);
+      cible._gestes = cle;
+      var dessin = svg('svg', 'pouls-coeur', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+      dessin.appendChild(svg('path', null, { d: TRACE_COEUR }));
+      cible.appendChild(dessin);
+      var corps = el('div', 'pouls-corps');
+      corps.appendChild(el('b', 'pouls-bpm num', ''));
+      corps.appendChild(el('p', 'pouls-dit', ''));
+      cible.appendChild(corps);
+      (vue.gestes || []).forEach(function (g, i) {
+        var b = el('button', 'discret', g.libelle);
+        b.type = 'button';
+        b.addEventListener('click', function () { cible._vuePouls.gestes[i].surClic(); });
+        corps.appendChild(b);
+      });
+    }
+    cible._vuePouls = vue;
+    var gros = cible.querySelector('.pouls-bpm'), dit = cible.querySelector('.pouls-dit');
+    var t = vue.bpm === null ? '' : vue.bpm + ' bpm';
+    gros.hidden = !t;
+    if (gros.textContent !== t) gros.textContent = t;
+    if (dit.textContent !== vue.texte) dit.textContent = vue.texte;
+  }
+  // La place du pouls d'une séance finie : vide, l'app la remplit si CE téléphone en a un.
+  function placeDuPouls(cible, surPlace) {
+    if (!surPlace) return;
+    var z = el('div', 'pouls-fin');
+    cible.appendChild(z);
+    surPlace(z);
+  }
+  // `vue` : { resume (moyenne, haut, bas), troncons: [[{ t, bpm }]], changements: [{ t, nom }], surSupprimer }
+  function rendrePoulsFin(cible, vue) {
+    vider(cible);
+    if (!vue) return;
+    var tuiles = el('div', 'recap-tuiles pouls-tuiles');
+    [[vue.resume.moyenne + ' bpm', 'pouls moyen'], [vue.resume.haut, 'pouls le plus haut'], [vue.resume.bas, 'pouls le plus bas']].forEach(function (x) {
+      var t = el('div', 'recap-tuile');
+      t.appendChild(el('b', null, x[0]));
+      t.appendChild(el('span', null, x[1]));
+      tuiles.appendChild(t);
+    });
+    cible.appendChild(tuiles);
+    cible.appendChild(el('div', 'recap-groupe', 'Pouls pendant la séance'));
+    var L = 340, H = 150, HAUT = 8, BAS = 128;
+    var t0 = vue.troncons[0][0].t, dernier = vue.troncons[vue.troncons.length - 1], t1 = dernier[dernier.length - 1].t;
+    var min = vue.resume.bas - 5, max = vue.resume.haut + 5;
+    var X = function (t) { return Math.round(((t - t0) / Math.max(1, t1 - t0)) * L * 10) / 10; };
+    var Y = function (b) { return Math.round((BAS - ((b - min) / (max - min)) * (BAS - HAUT)) * 10) / 10; };
+    var g = svg('svg', 'pouls-courbe', { viewBox: '0 0 ' + L + ' ' + H, role: 'img',
+      'aria-label': 'Pouls pendant la séance : de ' + vue.resume.bas + ' à ' + vue.resume.haut + ', ' + vue.resume.moyenne + ' en moyenne' });
+    // Un nom ne s'écrit que s'il a la place avant le suivant et avant le bord ; sa barre, elle, reste.
+    var libre = -1;
+    vue.changements.forEach(function (c) {
+      if (c.t > t1) return;
+      var x = Math.max(0, X(c.t)), large = c.nom.length * 6.2 + 6;
+      g.appendChild(svg('line', 'pouls-barre', { x1: x, x2: x, y1: HAUT, y2: BAS }));
+      if (x < libre || x + large > L) return;
+      var nom = svg('text', 'pouls-nom', { x: x + 2, y: H - 6 });
+      nom.textContent = c.nom;
+      g.appendChild(nom);
+      libre = x + large;
+    });
+    g.appendChild(svg('line', 'pouls-moyenne', { x1: 0, x2: L, y1: Y(vue.resume.moyenne), y2: Y(vue.resume.moyenne) }));
+    vue.troncons.forEach(function (tr) {
+      g.appendChild(svg('polyline', 'pouls-trace', { points: listePoints(tr.map(function (p) { return { x: X(p.t), y: Y(p.bpm) }; })) }));
+    });
+    cible.appendChild(g);
+    cible.appendChild(el('p', 'pouls-aide', 'Pointillé : moyenne de la séance.' + (vue.changements.length ? ' Barres : changement d’exercice.' : '')));
+    cible.appendChild(el('p', 'pouls-aide', 'Rangé sur ce téléphone seulement. Tu peux le supprimer à tout moment.'));
+    var b = el('button', 'discret bloc-large', 'Supprimer le pouls de cette séance');
+    b.type = 'button';
+    b.addEventListener('click', vue.surSupprimer);
+    cible.appendChild(b);
+  }
+
   function rendreFeuilleMenuSeance(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', 'Séance');
@@ -7170,6 +7295,10 @@
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Modifier', { classe: 'menu-modifier', surClic: vue.surModifier });
     if (vue.surEnsemble) entreeMenu(menu, 'S’entraîner ensemble', { classe: 'menu-ensemble', surClic: vue.surEnsemble });
+    if (vue.montre) {
+      entreeMenu(menu, vue.montre.connectee ? 'Déconnecter ma montre' : 'Connecter ma montre', { classe: 'menu-montre', surClic: vue.montre.surClic });
+      if (!vue.montre.connectee) menu.appendChild(el('p', 'menu-aide', 'Pour voir ton pouls ici. Ta montre doit diffuser sa fréquence cardiaque en Bluetooth.'));
+    }
     // 23/12/2026 — UN SEUL point d'entrée pour un imprévu (machine prise, temps qui manque) : discret, jamais une fenêtre qui surgit.
     if (vue.surImprevu) entreeMenu(menu, 'Un imprévu', { classe: 'menu-imprevu', surClic: vue.surImprevu });
     cible.appendChild(menu);
@@ -7505,7 +7634,7 @@
       phraseEffacement(vue.lignes, vue.chauffes) + '. Rien ne le remet en place.'));
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Supprimer quand même', { classe: 'danger', surClic: vue.surConfirmer });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -7791,7 +7920,7 @@
       choixMachinePrise(menu, 'Mettre à jour une routine', 'Choisir laquelle, puis voir les changements',
         vue.surMettreAJour);
     }
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -7837,7 +7966,7 @@
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, vue.libelleCreer || 'Créer la routine', { classe: 'principal', surClic: vue.surCreer });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -7852,7 +7981,7 @@
     (vue.routines || []).forEach(function (r) {
       entreeMenu(menu, r.nom, { surClic: function () { vue.surChoix(r.id); } });
     });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -7888,7 +8017,7 @@
       'Tes repos et tes notes restent ceux de ta routine. Aucune charge n\u2019est écrite.'));
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Mettre à jour la routine', { classe: 'principal', surClic: vue.surMettreAJour });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -7918,7 +8047,7 @@
     cible.appendChild(err);
     var pied = el('div', 'feuille-menu');
     entreeMenu(pied, 'Ranger dans ce nouveau dossier', { surClic: function () { vue.surNouveau(saisi); } });
-    entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(pied);
     return cible;
   }
@@ -7931,7 +8060,7 @@
     cible.appendChild(t);
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Renommer le dossier', { classe: 'renommer-dossier', surClic: vue.surRenommer });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -7956,7 +8085,7 @@
     bouton.type = 'button';
     bouton.addEventListener('click', function () { if (!bouton.disabled) vue.surRenommer(saisi); });
     menu.appendChild(bouton);
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     function maj() {
       var d = vue.verdict(saisi);
@@ -7986,7 +8115,7 @@
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Dupliquer', { classe: 'principal', surClic: vue.surDupliquer });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -8258,14 +8387,15 @@
         av.addEventListener('click', vue.surAbandonner);
         cible.appendChild(av);
       } else {
-        var ab = el('button', 'principal', 'Abandonner');
-        ab.type = 'button';
-        ab.addEventListener('click', vue.surAbandonner);
-        cible.appendChild(ab);
-        var co = el('button', 'discret bloc-large', 'Continuer la séance');
+        // M04 (23/12/2026) — le geste jaune est celui qui avance ; abandonner reste possible, en retrait.
+        var co = el('button', 'principal refus-feuille', 'Continuer la séance');
         co.type = 'button';
         co.addEventListener('click', vue.surContinuer);
         cible.appendChild(co);
+        var ab = el('button', 'discret bloc-large danger', 'Abandonner');
+        ab.type = 'button';
+        ab.addEventListener('click', vue.surAbandonner);
+        cible.appendChild(ab);
       }
       return cible;
     }
@@ -8488,6 +8618,7 @@
       }
     }
     if (r.pesee_loin) cible.appendChild(el('p', 'recap-comp', M().phraseDeLaPesee(r.pesee_loin)));
+    if (o && o.accord) placeDuPouls(cible, vue.surPlacePouls);
     // La phrase des premiers gains (Profil.phraseDesPremiersGains) : le récap d'une première séance de débutant seulement, jamais sur un partage.
     if (o && o.accord && vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
 
@@ -8925,7 +9056,7 @@
       });
       var bas = el('div', 'manque-gestes');
       if (g.autres > 0) {
-        var voir = el('button', 'discret manque-voir', 'Voir les ' + g.autres + ' autres');
+        var voir = el('button', 'discret manque-voir', g.autres > 1 ? 'Voir les ' + g.autres + ' autres' : 'Voir l’autre');
         voir.type = 'button';
         voir.addEventListener('click', function () { vue.surVoir(g.cle); });
         bas.appendChild(voir);
@@ -9271,7 +9402,7 @@
     entreeMenu(pied, v.enCours ? 'Création\u2026' : 'En faire mes routines (' + cochees + ')', {
       classe: 'principal retrouver-creer', desactive: v.enCours || cochees === 0, surClic: v.surCreer
     });
-    entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant });
+    entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant, refus: true });
     cible.appendChild(pied);
     return cible;
   }
@@ -9388,7 +9519,7 @@
     entreeMenu(pied, v.enCours ? 'Création\u2026' : v.libelleCreer, {
       classe: 'principal apercu-creer', desactive: !!v.enCours, surClic: v.surCreer
     });
-    entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant });
+    entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant, refus: true });
     cible.appendChild(pied);
     return cible;
   }
@@ -9702,7 +9833,7 @@
     var pied = el('div', 'feuille-menu');
     entreeMenu(pied, vue.enCours ? 'Enregistrer' : vue.suite ? 'Commencer le bloc' : 'Lancer le programme',
       { classe: 'principal valider-programme', surClic: vue.surValider });
-    entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(pied);
     return cible;
   }
@@ -10858,6 +10989,7 @@
       if (!b) return;
       var n = el('button', b.classe, b.texte);
       n.type = 'button';
+      if (b.refus) n.classList.add('refus-feuille');
       n.addEventListener('click', b.surClic);
       pied.appendChild(n);
     });
@@ -10911,7 +11043,7 @@
     if (vue.reco) cible.appendChild(noteDeReco(vue.reco));
     piedFeuille(cible, [
       vue.surEffacer ? { classe: 'des', texte: 'Effacer', surClic: vue.surEffacer } : null,
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       vue.surValider ? { classe: 'pri', texte: 'Valider', surClic: vue.surValider } : null
     ]);
     return cible;
@@ -10962,7 +11094,7 @@
       cible.appendChild(menuA);
     }
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: vue.surValider }
     ]);
     return cible;
@@ -11000,7 +11132,7 @@
       { surChoix: function (cle, v) { vue.surIntensite(v); } }));
     cible.appendChild(el('p', 'feuille-err', vue.erreur || ''));
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Enregistrer', surClic: vue.surEnregistrer }
     ]);
     return cible;
@@ -11028,7 +11160,7 @@
     // « Effacer » seulement quand une salle est déjà déclarée : il écrit le vide (non renseignée).
     piedFeuille(cible, [
       vue.declaree && vue.surEffacer ? { classe: 'des', texte: 'Effacer', surClic: vue.surEffacer } : null,
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: vue.surValider }
     ]);
     return cible;
@@ -11237,7 +11369,7 @@
   // surAnnuler, surAjouter }`. `surAjouter` absent : la liste est pleine. Elle ne décide rien.
   function rendreFeuilleElastique(cible, vue) {
     vider(cible);
-    teteFeuille(cible, vue.exercice, 'Série ' + vue.numero, null);
+    teteFeuille(cible, vue.exercice, vue.titre, null);
     var l = el('div', 'el-feuille');
     (vue.liste || []).forEach(function (nom, i) {
       var sel = nom === vue.choisi;
@@ -11259,7 +11391,7 @@
       l.appendChild(plus);
     }
     cible.appendChild(l);
-    piedFeuille(cible, [{ classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler }]);
+    piedFeuille(cible, [{ classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true }]);
     return cible;
   }
 
@@ -11330,7 +11462,7 @@
     dessiner();
     cible.appendChild(el('p', 'feuille-err', vue.erreur || ''));
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: function () {
         var noms = Object.keys(choisis).filter(function (n) { return choisis[n]; });
         var kgs = [];
@@ -11428,7 +11560,7 @@
     cible.appendChild(err);
     piedFeuille(cible, [
       vue.surEffacer ? { classe: 'des', texte: 'Effacer', surClic: vue.surEffacer } : null,
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: function (ev) {
         // ⚠️ LE REFUS RESTE DANS LA FEUILLE. Fermer sur une valeur invalide
         // perdrait la saisie sans rien dire — et la borne qu'on double ici est
@@ -11509,7 +11641,7 @@
     });
     cible.appendChild(liste);
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Enregistrer', surClic: function () { vue.surValider({ poids: etat.poids, mensurations: etat.mensurations }); } }
     ]);
   }
@@ -11562,7 +11694,7 @@
     var err = el('p', 'feuille-err', '');
     cible.appendChild(err);
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: function () {
         var valeurs = {};
         Object.keys(champs).forEach(function (k) { valeurs[k] = champs[k].value; });
@@ -11653,7 +11785,7 @@
     var err = el('p', 'feuille-err', '');
     cible.appendChild(err);
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Enregistrer', surClic: function () {
         var refus = vue.surValider(jour.value, pose);
         if (refus) err.textContent = refus;
@@ -11722,7 +11854,7 @@
     var err = el('p', 'feuille-err', '');
     cible.appendChild(err);
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: function () {
         var refus = vue.surValider(poids.value, jour.value, graisse.value);
         if (refus) { err.textContent = refus; poids.focus(); }
@@ -13374,9 +13506,6 @@
   // à la séance : la vue reçoit ses gestes, l'app les fait.
   function rendreGroupeSeance(cible, vue) {
     if (!cible) return;
-    enGardantLaSaisie(cible, function () { dessinerGroupeSeance(cible, vue); });
-  }
-  function dessinerGroupeSeance(cible, vue) {
     vider(cible);
     cible.hidden = !vue;
     if (!vue) return;
@@ -13392,7 +13521,6 @@
     tete.appendChild(el('b', 'g-titre', g.titre));
     var droite = el('div', 'g-tete-actions');
     if (g.surInviter) droite.appendChild(boutonSocial('Inviter', 's-b3 g-inviter', g.surInviter, 'groupe-inviter'));
-    droite.appendChild(boutonSocial(g.muet ? 'Son' : 'Muet', 's-b3 g-muet', g.surMuet, 'groupe-muet'));
     // 177 — quitter le groupe en pleine séance : la séance continue, seule.
     if (g.surQuitter) droite.appendChild(boutonSocial('Quitter', 's-b3 g-quitter', g.surQuitter, 'groupe-quitter'));
     tete.appendChild(droite);
@@ -13422,10 +13550,7 @@
     if (!g.lignes.length) lignes.appendChild(el('div', 'g-l s-gris', 'Aucune série validée pour l’instant.'));
     c.appendChild(lignes);
     if (g.toutVoir) c.appendChild(boutonSocial(g.toutVoir.texte, 's-b3 g-tout', g.toutVoir.sur, 'groupe-tout-voir'));
-    // La ligne des messages est TOUJOURS là (vide, ou cachée par « Muet ») : la carte ne change pas de hauteur.
-    var ligneMsg = el('p', 'g-msg' + (g.muet ? ' g-muette' : ''), g.enAttente || (!g.muet && g.messages) || '\u00a0');
-    if (g.enAttente) ligneMsg.className += ' g-attente';
-    c.appendChild(ligneMsg);
+    if (g.discussion) c.appendChild(boutonDiscussion(g.discussion));
     if (g.proposition) {
       var p = el('div', 'g-proposition');
       p.appendChild(el('span', null, g.proposition.texte));
@@ -13433,28 +13558,137 @@
       p.appendChild(boutonSocial('Non', 's-b3 g-non', g.proposition.surNon, 'groupe-non'));
       c.appendChild(p);
     }
-    // « Écrire… » d'abord : la rangée défile, en dernier il restait hors de l'écran.
-    var choix = el('div', 'g-choix');
-    if (!g.ecrire) choix.appendChild(boutonSocial('Écrire…', 's-periode g-ecrire', g.surEcrire, 'groupe-ecrire'));
-    g.rapides.forEach(function (r) {
-      var b = boutonSocial(r.texte, 's-periode g-rapide', r.sur);
-      b.setAttribute('data-texte', r.texte);
-      choix.appendChild(b);
-    });
-    c.appendChild(choix);
-    if (g.ecrire) {
-      var f = el('div', 'g-ecrire-ligne');
-      var champ = el('input', 's-champ g-champ');
-      champ.id = 'groupe-texte';
-      champ.maxLength = g.max;
-      champ.placeholder = 'Ton message (' + g.max + ' caractères au plus)';
-      champ.setAttribute('aria-label', 'Message au groupe');
-      f.appendChild(champ);
-      f.appendChild(boutonSocial('Envoyer', 's-b1 g-envoyer', function () { g.ecrire.surEnvoyer(champ.value); }, 'groupe-envoyer'));
-      f.appendChild(boutonSocial('Annuler', 's-b3', g.ecrire.surAnnuler));
-      c.appendChild(f);
-    }
     cible.appendChild(c);
+  }
+  // 23/12/2026 — LA DISCUSSION DU GROUPE. Un seul bouton sur la carte (hauteur fixe) : le dernier message et combien n'ont pas été lus.
+  function boutonDiscussion(d) {
+    var b = boutonSocial('', 's-b2 g-discussion' + (d.attente ? ' g-attente' : ''), d.sur, 'groupe-discussion');
+    var bulle = svg('svg', 'g-bulle', { width: 20, height: 20, viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    bulle.appendChild(svg('path', null, { d: 'M4 5h16v11H9l-5 4z' }));
+    b.appendChild(bulle);
+    b.appendChild(el('span', 'g-apercu', d.attente || 'Discussion' + (d.apercu ? ' · ' + d.apercu : '')));
+    if (d.nonLus) {
+      var n = el('b', 'g-non-lus', String(d.nonLus));
+      n.setAttribute('aria-label', d.nonLus + (d.nonLus > 1 ? ' messages non lus' : ' message non lu'));
+      b.appendChild(n);
+    }
+    return b;
+  }
+  // L'écran de la discussion. LE CHAMP N'EST JAMAIS RECRÉÉ tant que l'écran reste ouvert : la discussion se relit toutes les quelques
+  // secondes, et refaire le champ couperait le clavier et le mot en cours. Seuls le haut, le repos et les bulles se redessinent.
+  // vue = { retour, surRetour, pastilles, muet, surMuet, repos, regle, messages, choisi, surChoisir, rapides, max, message, surEnvoyer }
+  function rendreDiscussion(cible, vue) {
+    var d = cible.querySelector('.g-disc');
+    if (!d) {
+      vider(cible);
+      d = el('div', 'g-disc');
+      ['g-disc-tete', 'g-disc-repos', 'g-disc-fil', 'g-disc-message', 'g-disc-vite'].forEach(function (c) { d.appendChild(el('div', c)); });
+      d.querySelector('.g-disc-fil').setAttribute('aria-live', 'polite');
+      var f = el('form', 'g-disc-saisie');
+      var champ = el('input', 's-champ');
+      champ.id = 'groupe-texte';
+      champ.type = 'text';
+      champ.maxLength = vue.max;
+      champ.placeholder = 'Écrire au groupe';
+      champ.autocomplete = 'off';
+      champ.setAttribute('aria-label', 'Message au groupe');
+      champ.setAttribute('enterkeyhint', 'send');
+      f.appendChild(champ);
+      var envoyer = boutonSocial('Envoyer', 's-b1', function () {}, 'groupe-envoyer');
+      envoyer.type = 'submit';
+      // Le bouton ne prend pas le focus : le clavier reste ouvert entre deux messages.
+      envoyer.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      f.appendChild(envoyer);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!champ.value.trim()) return;
+        var texte = champ.value;
+        champ.value = '';
+        d.vue.surEnvoyer(texte);
+      });
+      d.appendChild(f);
+      cible.appendChild(d);
+    }
+    d.vue = vue;
+    var tete = d.querySelector('.g-disc-tete');
+    vider(tete);
+    tete.appendChild(boutonSocial('← ' + vue.retour, 's-b3 g-disc-retour', vue.surRetour, 'groupe-disc-retour'));
+    var past = el('div', 'g-disc-qui');
+    vue.pastilles.forEach(function (p) {
+      var x = el('span', 'g-p' + (p.actif ? ' g-actif' : ''), p.initiale);
+      x.style.background = p.couleur;
+      x.title = p.pseudo;
+      x.setAttribute('aria-label', p.pseudo);
+      past.appendChild(x);
+    });
+    tete.appendChild(past);
+    tete.appendChild(boutonSocial(vue.muet ? 'Son' : 'Muet', 's-b3', vue.surMuet, 'groupe-muet'));
+    rendreReposDiscussion(cible, vue.repos);
+    var msg = d.querySelector('.g-disc-message');
+    vider(msg);
+    if (vue.message) msg.appendChild(el('p', 's-gris s-note s-erreur g-message', vue.message));
+    var vite = d.querySelector('.g-disc-vite');
+    if (!vite.firstChild) {
+      vue.rapides.forEach(function (t) {
+        var b = boutonSocial(t, 's-periode g-rapide', function () { d.vue.surEnvoyer(t); });
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.setAttribute('data-texte', t);
+        vite.appendChild(b);
+      });
+    }
+    rendreBulles(d, vue);
+  }
+  function rendreBulles(d, vue) {
+    var fil = d.querySelector('.g-disc-fil');
+    var cle = JSON.stringify([vue.messages, vue.choisi]);
+    if (d.cle === cle) return;
+    // On ne descend tout en bas que si on y était déjà (ou si c'est moi qui viens d'écrire) : relire plus haut ne se fait pas couper.
+    var enBas = !d.cle || fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60 || vue.messages.length > (d.combien || 0) && vue.messages[vue.messages.length - 1].moi;
+    var ou = fil.scrollTop;
+    d.cle = cle;
+    d.combien = vue.messages.length;
+    vider(fil);
+    fil.appendChild(el('p', 'g-regle', vue.regle));
+    if (!vue.messages.length) fil.appendChild(el('p', 'g-regle', 'Personne n’a encore écrit.'));
+    vue.messages.forEach(function (m) {
+      if (!m.moi && !m.suite) fil.appendChild(el('span', 'g-qui', m.pseudo));
+      var b = el('button', 'g-b' + (m.moi ? ' g-b-moi' : '') + (m.emoji ? ' g-b-emoji' : '') + (m.suite ? ' g-b-suite' : ''), m.texte);
+      b.type = 'button';
+      b.setAttribute('aria-label', (m.moi ? 'toi' : m.pseudo) + ' : ' + m.texte);
+      if (m.id) { b.setAttribute('aria-expanded', vue.choisi === m.id ? 'true' : 'false'); b.addEventListener('click', function () { vue.surChoisir(m.id); }); }
+      fil.appendChild(b);
+      if (m.attente) fil.appendChild(el('small', 'g-b-dessous g-b-dessous-moi', 'En attente du réseau'));
+      if (vue.choisi && vue.choisi === m.id) {
+        var a = el('div', 'g-b-dessous' + (m.moi ? ' g-b-dessous-moi' : ''));
+        a.appendChild(el('small', null, m.quand));
+        if (m.sur) a.appendChild(boutonSocial(m.moi ? 'Supprimer' : 'Signaler', 's-b3 g-b-geste', m.sur));
+        fil.appendChild(a);
+      }
+    });
+    fil.scrollTop = enBas ? fil.scrollHeight : ou;
+  }
+  // Le repos, en une ligne qu'on touche pour revenir à sa séance.   repos = { texte, reste, sur } | null
+  function rendreReposDiscussion(cible, repos) {
+    var n = cible && cible.querySelector('.g-disc-repos');
+    if (!n) return;
+    var cle = repos ? repos.texte + '|' + repos.reste : '';
+    if (n.getAttribute('data-cle') === cle) return;
+    n.setAttribute('data-cle', cle);
+    n.hidden = !repos;
+    if (!repos) return;
+    // Le bouton ne se refait pas chaque seconde : un toucher à cheval sur un tic serait perdu.
+    var b = n.firstChild;
+    if (!b) {
+      b = el('button', 'g-disc-repos-b');
+      b.type = 'button';
+      b.id = 'groupe-disc-repos';
+      b.appendChild(el('span'));
+      b.appendChild(el('b'));
+      b.addEventListener('click', repos.sur);
+      n.appendChild(b);
+    }
+    b.firstChild.textContent = repos.texte;
+    b.lastChild.textContent = repos.reste;
   }
   // 177 — la confirmation de « Quitter le groupe », dans la page (jamais confirm()).
   function confirmationQuitterGroupe(q) {
@@ -13495,6 +13729,7 @@
       if (vue.fin.sous) t.appendChild(el('small', null, vue.fin.sous));
       r.appendChild(t);
       if (vue.fin.surVoir) r.appendChild(boutonSocial('Voir', 's-b1 g-voir-recap', vue.fin.surVoir, 'groupe-voir-recap'));
+      if (vue.fin.surDiscuter) r.appendChild(boutonSocial('Discussion', 's-b2 g-discuter', vue.fin.surDiscuter, 'groupe-discuter'));
       if (vue.fin.surQuitter) r.appendChild(boutonSocial('Quitter', 's-b3 g-quitter', vue.fin.surQuitter, 'groupe-quitter'));
       cible.appendChild(r);
       if (vue.fin.confirmerQuitter) cible.appendChild(confirmationQuitterGroupe(vue.fin.confirmerQuitter));
@@ -13503,6 +13738,7 @@
   // La vue du groupe, plein écran : lancer (inviter), rejoindre, le récap du « combat ».
   function rendreGroupeVue(cible, vue) {
     if (!cible) return;
+    if (vue.mode === 'discussion') return rendreDiscussion(cible, vue);
     vider(cible);
     if (vue.message) cible.appendChild(el('p', 's-gris s-note s-erreur g-message', vue.message));
     if (vue.mode === 'charge') { cible.appendChild(el('p', 's-gris s-note', 'Chargement…')); return; }
@@ -13644,7 +13880,7 @@
     if (vue.surFermer) cible.appendChild(boutonSocial('Fermer', 's-b1 s-large g-fermer', vue.surFermer, 'groupe-fermer'));
     if (vue.recap && vue.recap.note) cible.appendChild(el('p', 's-gris s-cache', vue.recap.note));
   }
-  // Le détail d'une séance faite en groupe : « Faite en groupe avec jordan, lea », qui rouvre le récap figé.
+  // Le détail d'une séance faite en groupe : « Faite en groupe avec joseph, leo », qui rouvre le récap figé.
   function rendreGroupeDuDetail(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -13706,7 +13942,7 @@
     focusChamp: focusChamp,
     rendreRepos: rendreRepos,
     rendreFeuilleSerie: rendreFeuilleSerie,
-    rendreFeuilleNote: rendreFeuilleNote,
+    rendreFeuilleNote: rendreFeuilleNote, titreDeSerie: titreDeSerie,
     rendreFeuilleRepos: rendreFeuilleRepos,
     rendreFeuilleZoneRoutine: rendreFeuilleZoneRoutine,
     rendreFeuilleZonePlan: rendreFeuilleZonePlan,
@@ -13750,6 +13986,8 @@
     rendreFeuilleMateriel: rendreFeuilleMateriel,
     rendreFeuilleBloc: rendreFeuilleBloc,
     rendreFeuilleMenuSeance: rendreFeuilleMenuSeance,
+    rendrePoulsSeance: rendrePoulsSeance,
+    rendrePoulsFin: rendrePoulsFin,
     rendreFeuilleExercice: rendreFeuilleExercice,
     rendreFeuilleDisques: rendreFeuilleDisques,
     rendreFeuilleMachinePrise: rendreFeuilleMachinePrise,
@@ -13773,7 +14011,7 @@
     rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis, rendreActivite: rendreActivite, rendreDecouvrir: rendreDecouvrir, rendreInvitation: rendreInvitation, rendreQuiInvite: rendreQuiInvite,
     rendreGuilde: rendreGuilde,
     // 91 — le groupe de séance.
-    rendreGroupeSeance: rendreGroupeSeance, rendreGroupeAccueil: rendreGroupeAccueil, rendreGroupeVue: rendreGroupeVue,
+    rendreGroupeSeance: rendreGroupeSeance, rendreReposDiscussion: rendreReposDiscussion, rendreGroupeAccueil: rendreGroupeAccueil, rendreGroupeVue: rendreGroupeVue,
     rendreGroupeDuDetail: rendreGroupeDuDetail,
     rendreExerciceAmi: rendreExerciceAmi, rendreComparaison: rendreComparaison, rendreEntreAmis: rendreEntreAmis,
     rendreResultatsAmis: rendreResultatsAmis, rendreReactionsAuteur: rendreReactionsAuteur,

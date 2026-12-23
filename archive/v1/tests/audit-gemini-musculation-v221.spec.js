@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const STORAGE_KEY = 'SBD_HUB_V29';
 const BASE = 'http://localhost:8080';
 
-function leaDb() {
+function leoDb() {
   return {
     user: {
       name: 'Profil B', age: 28, bw: 60, height: 165, gender: 'female',
@@ -28,7 +28,7 @@ async function setDB(page, db) {
 }
 
 test('GEM-01 WP_PPL_TEMPLATES.upper_a aligné Gemini (PAS de curl/triceps, Face Pull présent)', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     var tpl = WP_PPL_TEMPLATES.upper_a;
     var ex = tpl.exercises || [];
@@ -49,7 +49,7 @@ test('GEM-01 WP_PPL_TEMPLATES.upper_a aligné Gemini (PAS de curl/triceps, Face 
 });
 
 test('GEM-02 WP_PPL_TEMPLATES.lower_a Gemini (RDL présent, PAS de Hip Thrust)', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     var ex = WP_PPL_TEMPLATES.lower_a.exercises || [];
     return {
@@ -67,7 +67,7 @@ test('GEM-02 WP_PPL_TEMPLATES.lower_a Gemini (RDL présent, PAS de Hip Thrust)',
 });
 
 test('GEM-03 WP_PPL_TEMPLATES.upper_b Gemini (Incliné ≠ plat, Traction présente)', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     var ex = WP_PPL_TEMPLATES.upper_b.exercises || [];
     return {
@@ -85,7 +85,7 @@ test('GEM-03 WP_PPL_TEMPLATES.upper_b Gemini (Incliné ≠ plat, Traction prése
 });
 
 test('GEM-04 WP_PPL_TEMPLATES.lower_b Gemini (Hip Thrust + Fentes ici)', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     var ex = WP_PPL_TEMPLATES.lower_b.exercises || [];
     return {
@@ -103,7 +103,7 @@ test('GEM-04 WP_PPL_TEMPLATES.lower_b Gemini (Hip Thrust + Fentes ici)', async (
 });
 
 test('GEM-05 applyHipThrustRule retire Hip Thrust si Deadlift même séance', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     var input = [
       { name: 'Squat', sets: [{reps:5}] },
@@ -122,7 +122,7 @@ test('GEM-05 applyHipThrustRule retire Hip Thrust si Deadlift même séance', as
 });
 
 test('GEM-06 applyHipThrustRule remplace par Hip Thrust Machine si duration ≤ 45', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     var input = [{ name: 'Hip Thrust', sets: [{reps:8}] }];
     var out = applyHipThrustRule(input, { duration: 45, level: 'intermediaire', age: 30, goals: ['masse'] });
@@ -133,7 +133,7 @@ test('GEM-06 applyHipThrustRule remplace par Hip Thrust Machine si duration ≤ 
 });
 
 test('GEM-07 applyHipThrustRule remplace par Glute Bridge si débutant', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     var input = [{ name: 'Hip Thrust', sets: [{reps:8}] }];
     var out = applyHipThrustRule(input, { duration: 60, level: 'debutant', age: 30, goals: ['masse'] });
@@ -143,7 +143,7 @@ test('GEM-07 applyHipThrustRule remplace par Glute Bridge si débutant', async (
 });
 
 test('GEM-08 applySeniorStrengthFilter remplace Squat barre par Presse si 55+ force RPE>8', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     var input = [
       { name: 'Squat (Barre)', sets: [{reps:5,rpe:8.5}], targetRPE: 8.5 },
@@ -158,7 +158,7 @@ test('GEM-08 applySeniorStrengthFilter remplace Squat barre par Presse si 55+ fo
 });
 
 test('GEM-09 isFastTrackDebutant détecte ancien athlète (Bench/BW > 1.2)', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     db.user.level = 'debutant';
     db.user.bw = 80;
@@ -173,7 +173,7 @@ test('GEM-09 isFastTrackDebutant détecte ancien athlète (Bench/BW > 1.2)', asy
 });
 
 test('GEM-10 Profil B generateWeeklyPlan freq=4 dur=45 → ≤5 exos par jour, pas Hip Thrust Lower A', async ({ page }) => {
-  await setDB(page, leaDb());
+  await setDB(page, leoDb());
   const result = await page.evaluate(() => {
     var error = null;
     try { generateWeeklyPlan(); } catch(e) { error = String(e); }

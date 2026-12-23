@@ -221,11 +221,9 @@ describe('les cas du contradicteur à froid : le verbe lit la LIGNE finale', () 
     expect(M.verbeDeLaConsigne(c.consigne).verbe).toBe('recule');
     expect(A(c)).toBe('80 kg × 0 : pas encore. Je baisse à 70 kg.');
   });
-  test('J — poids du corps à l’échec : la ligne monte (10), « Une rep de plus : Poids du corps × 9 », la cause « sans marge » est TUE (sens 3, comptée)', () => {
+  test('J — poids du corps à l’échec : aucun verbe de charge ni de reps, la cause « sans marge » ne se dit pas (la réserve est déjà dans le niveau)', () => {
     const c = consigneDe([g(SIX[0], S_(0, [9, 9, 9], [null, null, 'reste_0']))], { mesure: 'reps' });
-    const v = M.verbeDeLaConsigne(c.consigne);
-    expect(v).toMatchObject({ verbe: 'monte_reps', cause: false, causeTue: true });
-    expect(A(c)).toBe('Mardi : Poids du corps × 9, 9, 9. Une rep de plus : Poids du corps × 10.');
+    expect(M.verbeDeLaConsigne(c.consigne)).toMatchObject({ verbe: 'neutre', cause: false });
     expect(A(c)).not.toMatch(/sans marge/);
   });
   test('K — sous 3 reps : la phrase habituelle', () => {
@@ -297,10 +295,9 @@ describe('I162 — le verbe ne contredit jamais le chiffre, et les trois champs 
   test('⚠️ DISCRIMINANT sens 2 — la cause « sans marge » devant une ligne qui monte (sens 3), et « la dernière » qui ne l’est pas', () => {
     const c = consigneDe([g(SIX[0], S_(0, [9, 9, 9], [null, null, 'reste_0']))], { mesure: 'reps' });
     const p = planDe(c);
-    expect(T.causesTues(p)).toBe(1);
     expect(erreurs162(p)).toEqual([]);
     p.exercices[0].entete.gris = 'Mardi : Poids du corps × 9, 9, 9, la dernière sans marge. Une rep de plus : Poids du corps × 10.';
-    expect(erreurs162(p).join('\n')).toMatch(/imprime la cause « sans marge » alors que le verbe ne la rend pas vraie/);
+    expect(erreurs162(p).join('\n')).toMatch(/^I162/);
     const d = planDe(consigneDe([g(SIX[1], S_(70, [9, 9, 9], ['reste_0', null, null]))]));
     d.exercices[0].entete.gris = 'Mardi : 70 kg × 9, 9, 9, la dernière sans marge. Tu restes à 70 kg × 9.';
     expect(erreurs162(d).join('\n')).toMatch(/dit « la dernière » alors que la série à fond n’est pas la dernière/);

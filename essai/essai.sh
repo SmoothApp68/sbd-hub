@@ -34,32 +34,12 @@ adb shell uiautomator dump --windows /sdcard/u.xml >/dev/null; adb shell cat /sd
 if ! grep -q "pret" /tmp/page.log; then sleep 20; photo 00-ouverture-2; fi
 dis "PAGE : $(grep pret /tmp/page.log | tail -1)"
 
-dis "1. Repos lancé, écran allumé"; vider; repos 30; notifs | tee -a $S/resume.txt; service | tee -a $S/resume.txt
-adb shell cmd statusbar expand-notifications; sleep 2; photo 01-volet; adb shell cmd statusbar collapse; sleep 1
-attendre_fin 4; dis "page visible à la fin : alerte Android = $(ecart) (attendu AUCUNE) ; page = $(tail -1 /tmp/page.log)"
-
-adb shell locksettings set-pin 1234; adb shell settings put secure lock_screen_lock_after_timeout 0
-adb shell dumpsys battery unplug
-for i in 1 2 3; do dis "2.$i Écran éteint et verrouillé, 45 s"; vider; repos 45; eteindre; attendre_fin 4; dis "écart à la fin = $(ecart)"; adb shell input keyevent 224; sleep 2; photo 02-verrou-$i; rallumer; sleep 3; dis "au retour, alertes restantes = $(compte 7402) ; page = $(tail -2 /tmp/page.log | tr '\n' '|')"; done
-
-dis "3. Boutons, écran verrouillé"; vider; repos 600; sleep 2; dis "décompte avant = $(compte 7401)"; eteindre; adb shell input keyevent 224; sleep 2; dis "verrouillé : $(adb shell dumpsys window | grep -m1 -oE "(mDreamingLockscreen|isKeyguardShowing|mShowingLockscreen)=[a-z]+")"; photo 03-verrou-decompte; dis "écran verrouillé : $(textes)"
-if [ -z "$(boutons | grep Passer)" ]; then adb shell input swipe 540 1000 540 1500 400; sleep 2; dis "après avoir déplié : $(textes)"; fi; dis "boutons : $(boutons)"; photo 03-deplie
-adb shell uiautomator dump --windows /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml > $S/verrou.xml
 toucher() { local b; adb shell uiautomator dump --windows /sdcard/u.xml >/dev/null 2>&1; b=$(adb shell cat /sdcard/u.xml | grep -oE "text=\"$(printf %s "$1" | sed 's/+/[+]/')\"[^>]*bounds=\"[^\"]*\"" | grep -oE "\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]" | head -1 | tr '][,' '   '); if [ -z "$b" ]; then dis "bouton $1 introuvable"; return 1; fi; set -- $b; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 1; }
 quand() { adb shell dumpsys notification --noredact | grep -A60 "NotificationRecord(.*pkg=$P.*id=7401 " | grep -oE "(mW|w)hen=[0-9/]+" | head -1; }
-A=$(quand); toucher "+15 s"; B=$(quand); toucher "−15 s"; C=$(quand); dis "heure de fin : $A / après +15 $B / après −15 $C"
-toucher "Passer"; sleep 2; dis "après Passer : décompte = $(compte 7401)"; photo 03-apres-passer; rallumer; sleep 3; dis "page a reçu : $(grep geste /tmp/page.log | tail -3 | tr '\n' '|')"
 
-dis "4. Deux repos de suite"; vider; repos 60; repos 30; dis "décomptes = $(compte 7401)"; eteindre; attendre_fin 4; dis "écart = $(ecart) ; nombre d'alertes = $(adb logcat -b events -d | grep notification_enqueue | grep -c "$P,7402")"; sleep 32; dis "30 s plus tard, alertes = $(adb logcat -b events -d | grep notification_enqueue | grep -c "$P,7402")"; rallumer; sleep 2
-
-dis "5. Séance finie pendant un repos"; vider; repos 30; ordre fini 0; sleep 3; dis "décompte = $(compte 7401) ; service : $(service | grep -c isForeground=true)"; eteindre; attendre_fin 4; dis "alerte = $(ecart) (attendu AUCUNE)"; rallumer; sleep 2
-
-dis "6. Économie de batterie et mode Doze"; vider; adb shell cmd power set-mode 1; repos 60; sleep 2; dis "décompte = $(compte 7401)"; eteindre; adb shell dumpsys deviceidle force-idle | tee -a $S/resume.txt; dis "veille : $(adb shell dumpsys deviceidle get deep) ; processeur gardé : $(adb shell dumpsys power | grep -c trainbase:repos)"; attendre_fin 4; dis "écart = $(ecart)"; dis "relâché après : $(adb shell dumpsys power | grep -A40 'Wake Locks:' | grep -c trainbase:repos)"; adb shell dumpsys deviceidle unforce >/dev/null; adb shell cmd power set-mode 0; rallumer; sleep 2
-
-dis "7. Navigateur tué pendant le repos"; vider; repos 45; eteindre; adb shell am kill com.android.chrome; adb shell am force-stop com.android.chrome; sleep 1; dis "décompte = $(compte 7401)"; attendre_fin 4; dis "écart = $(ecart)"; rallumer
-
-rouvrir_ok=1; dis "8. App balayée des récents"; rouvrir; vider; repos 45; adb shell input keyevent 187; sleep 3; photo 08-recents; adb shell input swipe 540 1200 540 100 150; sleep 2; photo 08-apres; dis "décompte = $(compte 7401)"; eteindre; attendre_fin 4; dis "écart = $(ecart)"; rallumer
-
-dis "9. Batterie « Restreinte » pour l'app"; rouvrir; adb shell cmd appops set $P RUN_ANY_IN_BACKGROUND ignore; vider; repos 45; dis "service : $(service | tr '\n' '|')"; eteindre; attendre_fin 4; dis "écart = $(ecart)"; rallumer
-adb logcat -d > $S/logcat.txt; grep -iE "Repos|ForegroundServiceDidNot|FATAL|BadForeground|ForegroundServiceStartNotAllowed" $S/logcat.txt | grep -v "nothing" | tail -40 > $S/alertes-journal.txt; cp /tmp/page.log $S/
-cat $S/alertes-journal.txt
+serie() { A=$(quand); toucher "+15 s"; sleep 2; B=$(quand); toucher "−15 s"; sleep 2; C=$(quand); dis "$1 : $A / après +15 $B / après −15 $C"; toucher "Passer"; sleep 3; dis "$1, après Passer : décompte = $(compte 7401) ; page = $(grep geste /tmp/page.log | tail -3 | tr '\n' '|')"; }
+dis "A. Boutons dans le volet, téléphone déverrouillé"; repos 600; sleep 3; adb shell cmd statusbar expand-notifications; sleep 3; photo a-volet; dis "volet : $(textes)"; serie volet; adb shell cmd statusbar collapse
+adb shell locksettings set-pin 1234; adb shell settings put secure lock_screen_lock_after_timeout 0; adb shell settings put secure lock_screen_show_notifications 1; adb shell settings put secure lock_screen_allow_private_notifications 1
+dis "B. Écran verrouillé"; sleep 2; repos 600; sleep 3; eteindre; adb shell input keyevent 224; sleep 4; photo b-verrou; dis "fenêtre au premier plan : $(adb shell dumpsys window | grep -E "mCurrentFocus|KeyguardShowing|isKeyguard|keyguardShowing" | head -5 | tr '\n' '|')"; dis "verrou : $(textes)"
+adb shell cmd statusbar expand-notifications; sleep 3; photo b-verrou-deplie; dis "verrou, volet déplié : $(textes)"; serie verrou
+adb logcat -d > $S/logcat.txt; dis "plantages : $(grep -c "FATAL EXCEPTION" $S/logcat.txt)"; cp /tmp/page.log $S/

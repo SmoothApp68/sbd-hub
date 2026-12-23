@@ -126,3 +126,15 @@ describe('ce que l’aperçu dit', () => {
     CAS.forEach(([objectif, anciennete, jours, min]) => expect(phrase(batir({ objectif, anciennete, jours }, { declaree: min })) || '').not.toMatch(/suffi|trop bas|attention|bravo|tu dois|il faut|undefined|null/i));
   });
 });
+
+describe('un muscle à plancher de séries directes en garde une (M01b)', () => {
+  test.each(['muscle', 'les_deux'])('%s, plus d’un an, 2 à 6 séances, 45 à 90 min : toujours une ligne de triceps', (objectif) => {
+    const sans = [];
+    [2, 3, 4, 5, 6].forEach((jours) => [45, 60, 90].forEach((min) => ['1_a_3_ans', '3_a_5_ans'].forEach((anciennete) => {
+      if (objectif === 'muscle' && jours === 2 && min === 45) return;   // douze lignes, aucune place pour une isolation : comme avant
+      const p = batir({ objectif, jours, anciennete }, { declaree: min, cible: min === 45 ? 45 : null });
+      if (!p.routines.some((rt) => rt.exercices.some((l) => (cat[l.exercise_slug].muscles_primaires || []).includes('triceps')))) sans.push([jours, min, anciennete]);
+    })));
+    expect(sans).toEqual([]);
+  });
+});

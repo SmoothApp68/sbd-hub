@@ -85,7 +85,7 @@ function profilEcran(profil, options) {
     // 27/11/2026 (n° 59) — « Terminer mon questionnaire » ne s'affiche que s'il manque une réponse utile (`Questionnaire.questionnaireAAchever`).
     Questionnaire: require('../../v2/js/questionnaire.js'), aDesRoutinesConnu: () => (opt.aDesRoutines === undefined ? null : opt.aDesRoutines),
     // 29/11/2026 — « À propos de ton coach » : la ligne (la vraie, extraite) lit `faits.parisDuCoach` (`options.parisDuCoach`, absent : aucun pari).
-    Bilan: require('../../v2/js/bilan.js'), parisDeConsigneConnus: () => [], ouvrirParisDuCoach: () => {},
+    Bilan: require('../../v2/js/bilan.js'), parisDeConsigneConnus: () => [], ouvrirParisDuCoach: () => {}, ouvrirCommentDecide: () => {}, Decide: require('../../v2/js/comment-decide.js'),
     // 273 — « Jalons » et « Faits seulement » (le mode sobre de l'appareil : éteint ici).
     ouvrirJalons: () => {}, basculerModeSobre: () => {},
     // 26/11/2026 — « Garder l’écran allumé en séance » : la préférence de l’appareil (allumée ici) et sa bascule.

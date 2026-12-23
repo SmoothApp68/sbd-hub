@@ -413,6 +413,10 @@ const AUTORISATIONS = {
       deuxSeancesDeLExercice: '« Tes échelles cette semaine » de Saisie (145), hors séance donc sans plan : une consigne ' +
         '(option `echelle: true`) dont l’app lit `fondement.deuxSeances` pour les « deux ronds » de la marche suivante. ' +
         'Dette connue de l’audit du 28/10/2026 : le plan décide la même marche par `carteMarcheDecidee`.'
+    },
+    'comment-decide.js': {
+      jouer: '« Comment ton coach décide » (23/12/2026) : des séances INVENTÉES passées au moteur puis au plan, pour montrer ses réponses réelles ; ' +
+        'aucune vraie séance n’est lue, rien n’est écrit.'
     }
   },
   periodesSerieDePlus: {
@@ -429,7 +433,8 @@ const AUTORISATIONS = {
   },
   suiteDExercice: {
     'app.js': 'calcule l’ENTRÉE `entrees.suites` du plan (la consigne de la prochaine séance, ' +
-      'sur l’historique augmenté du jour) : le plan n’a pas l’historique (app.js, `suiteDe`).'
+      'sur l’historique augmenté du jour) : le plan n’a pas l’historique (app.js, `suiteDe`).',
+    'comment-decide.js': { jouer: 'la même ENTRÉE du plan, sur les séances inventées de « Comment ton coach décide » (23/12/2026) ; rien n’est écrit.' }
   },
   zoneEnVigueur: {
     'app.js': 'lit la zone CHOISIE dans les lignes `zones` (§9.1.1) pour la passer en ' +
@@ -595,8 +600,8 @@ const NOTIONS = [
     raison: 'le constat d’un superset attend la fin du bloc ; le bloc se lit sur la même ' +
       'définition de l’exercice fini.' },
   { notion: 'la suite du constat (la consigne de la prochaine séance)', pr: 'PR 2',
-    module: 'moteur.js', fonction: 'suiteDExercice', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['suiteDe'] },
+    module: 'moteur.js', fonction: 'suiteDExercice', lecteurs: ['app.js', 'comment-decide.js'],
+    parAilleurs: { 'app.js': ['suiteDe'], 'comment-decide.js': ['jouer'] },
     raison: 'une ENTRÉE du plan, calculée avec les options de la consigne ; son cache porte ' +
       'ces options (une zone choisie la recalcule).' },
   { notion: 'le pré-remplissage d’une ligne (ce qui s’écrit en base à la validation d’un champ vide)', pr: 'PR 3',
@@ -1994,8 +1999,11 @@ const NOTIONS = [
     raison: 'MOTEUR §9.17 et §9.17 bis (21/10/2026) : la carte du lest, la carte « marche suivante », la phrase de la page ' +
       'et les invariants I49 et I50 lisent le même seuil, écrit une fois (`SEUIL_MARCHE`).' },
   { notion: 'les reps au poids du corps d’une consigne (`fondement.auCorps` : bornes, niveau de la première série, petit max)', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'corpsDe', lecteurs: ['app.js', 'plan.js'],
+    module: 'moteur.js', fonction: 'corpsDe', lecteurs: ['app.js', 'comment-decide.js', 'plan.js'],
     raison: 'Delta du 23/12/2026 : UNE règle (`consigneDuCorps`) écrit ces faits ; le plan (cartes, question de réserve, invariants) et l’app (la marche d’en dessous, la page de l’exercice) les lisent.' },
+  { notion: 'la phrase qui dit la règle du poids du corps (bornes, première série, repère de coachs)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'pourquoiDuCorps', lecteurs: ['comment-decide.js'],
+    raison: 'écrite une fois par le moteur pour le « Pourquoi ? » ; « Comment ton coach décide » la lit au lieu de la recopier.' },
   { notion: 'le haut qui ouvre une version plus dure (poids du corps : la borne du but ; sinon le haut de la zone)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'hautDeLaMarche', lecteurs: ['app.js', 'plan.js'],
     raison: 'Delta du 23/12/2026 : la carte de la marche, la page de l’exercice, « Tes échelles cette semaine » et I49 lisent le même haut.' },
@@ -2077,7 +2085,7 @@ const NOTIONS = [
     raison: '15/12/2026 : un remplaçant sans zone retombait sur la déduction de son historique (hack squat en 9-12 dans un bloc Lourd) ; ' +
       'UNE fonction décide, l’app lui donne les faits (frère, isolation, poids du corps, barre, correction) et pose le résultat dans `zone_plan`.' },
   { notion: 'la zone qu’une habitude de reps range (le rangement, §9.1.2)', pr: 'correctif 12/12/2026',
-    module: 'moteur.js', fonction: 'zoneDe', lecteurs: ['app.js'],
+    module: 'moteur.js', fonction: 'zoneDe', lecteurs: ['app.js', 'comment-decide.js'],
     raison: '12/12/2026 : la zone écrite sur une ligne de routine par le programme construit (`deduiteDuProgramme`) est celle que le rangement ' +
       'donne aux reps de la ligne (hors Lourd et Mix) ; aucune seconde table de reps → zone n’est écrite ailleurs.' },
   { notion: 'les charges de travail d’un exercice, séance par séance', pr: '124-U1',
@@ -2462,8 +2470,8 @@ const NOTIONS = [
     raison: '251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +
       'à leur façon ; une notion, une fonction, « A, B et C » partout. `rendu.js` insère des nœuds DOM, pas une chaîne : il n’est pas concerné.' },
   { notion: 'la population protégée (65 ans et plus connus, débutants, objectif Forme) : le plancher de réserve visée à 2', pr: 'correctif 13/11/2026',
-    module: 'moteur.js', fonction: 'populationProtegee', lecteurs: ['app.js', 'plan.js'],
-    parAilleurs: { 'app.js': ['optionsDeConsigne'] },
+    module: 'moteur.js', fonction: 'populationProtegee', lecteurs: ['app.js', 'comment-decide.js', 'plan.js'],
+    parAilleurs: { 'app.js': ['optionsDeConsigne'], 'comment-decide.js': ['optionsDe'] },
     raison: 'un seul prédicat, calculé par le plan (`plan.protegee`) et donné au moteur par l’app (`options.protegee`) : la garde de la consigne et ' +
       'la réserve affichée ne redécident pas qui est protégé (MOTEUR §9.26 bis ; `plus65` jamais deviné).' },
   // ── PR 6 DES MOTS (14/11/2026) — « les périodes disent vrai » ──────────────────────────────────────────────────
@@ -2531,7 +2539,7 @@ const NOTIONS = [
   // `Modele.specialiteDe(objectif)`. Un fait (une table), pas une décision : ce sont les fonctions du coach qui décident. Les invariants (R4, I148, I125, I100, I40) gardent
   // leur littéral : un invariant qui lirait la table vérifierait la table avec elle-même. `profil.js` est la liste de la base (`OBJECTIFS`, `ENTRETIEN_CLES`).
   { notion: 'la spécialité du but d’entraînement (ce que le but change)', pr: 'correctif 26/11/2026',
-    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js'],
+    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
       'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'ouvrirApercuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['ecransVisibles'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },

@@ -50,6 +50,7 @@
   // 99 — la semaine qui déraille (MOTEUR §9.24) : la règle dans `deraille.js` ; d'ici, son entrée et ses gestes.
   var Deraille = racine.THDeraille;
   var Equilibres = racine.THEquilibres;
+  var Decide = racine.THDecide;
   // 109 (MOTEUR §9.25) — l'objectif posé par la personne, à l'essai.
   var Objectif = racine.THObjectif;
   // 59-2 — « Quitter » : la fenêtre des séances pas encore envoyées, et ce qu'on efface.
@@ -23196,9 +23197,10 @@
           ] },
           // 201 — « Les mots du coach » : la liste fixe du moteur, une phrase chacun, la source repliée sous son mot.
           { titre: 'LES MOTS DU COACH', lignes: [
-            ligneParisDuCoach(),
             { libelle: 'Les mots du coach', sansValeur: true, sous: Moteur.lexique().length + ' mots, une phrase chacun',
-              surChoix: ouvrirMotsDuCoach }
+              surChoix: ouvrirMotsDuCoach },
+            { libelle: Decide.TITRE, sansValeur: true, sous: 'Un exemple, séance après séance', surChoix: ouvrirCommentDecide },
+            ligneParisDuCoach()
           ] },
           // 212 — « À propos » : les trois pages de textes.
           { titre: 'MENTIONS', lignes: Mentions.pages().map(function (pg) {
@@ -23310,6 +23312,15 @@
       Rendu.rendreFeuilleParisDuCoach(cible, { titre: P.titre, intro: P.intro, ceQueJeCompte: P.ceQueJeCompte, aucun: P.aucun,
         paris: faits.parisDuCoach(corpus(), parisDeConsigneConnus(), new Date()) });
     };
+    ouvrirFeuilleProfil();
+  }
+
+  // 23/12/2026 — Profil › Comment ton coach décide : des séances d'exemple jouées par le coach, avec les réglages de la personne. Rien n'est lu ni écrit.
+  function ouvrirCommentDecide() {
+    var jour = new Date();
+    var page = Decide.page({ objectif: Profil.objectifDe(profil), debutant: Profil.estDebutant(profil), anciennete: Profil.ancienneteDuCoach(profil),
+      plus65: Profil.plus65DuProfil(profil, jour) === true, reglage: Profil.rythmeDe(profil), prudence: Profil.prudenceDuProfil(profil, jour) });
+    feuilleProfil = function (cible) { Rendu.rendreFeuilleCommentDecide(cible, page); };
     ouvrirFeuilleProfil();
   }
 

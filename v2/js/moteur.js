@@ -14230,8 +14230,7 @@
   function pourquoiSuperset(f) {
     var avec = f && f.avec ? f.avec : [];
     if (!avec.length) return null;
-    var noms = avec.length === 1 ? avec[0] : avec.slice(0, -1).join(', ') + ' et ' + avec[avec.length - 1];
-    return 'Tu l\u2019enchaînes avec ' + noms + '\u00a0: tu te reposes après le tour, donc ta séance est plus courte. ' +
+    return 'Tu l\u2019enchaînes avec ' + Modele().enumerer(avec) + '\u00a0: tu te reposes après le tour, donc ta séance est plus courte. ' +
       'L\u2019effort peut te paraître plus dur qu\u2019en séries classiques. C\u2019est un gain de temps, pas un gain de muscle.';
   }
   // ── MOTEUR §9.54 — CE QUE LE COACH N'A PAS LU (27/11/2026, décision n° 49 du fondateur) ───────────────────────────────────

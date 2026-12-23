@@ -219,3 +219,24 @@ describe('Q41 — deux poulies d\'abord, à économie égale', () => {
     expect(paire(sansPoulie)).toEqual(['curl+th']);
   });
 });
+
+describe('V12 — jamais un exercice qui charge le bas du dos dans une paire du coach', () => {
+  const m = (slug, equipement, prim, sec, stab) => ({ slug, equipement, mesure: 'charge_reps', muscles_primaires: prim, muscles_secondaires: sec, muscles_stabilisateurs: stab });
+  const CAT = {
+    presse: m('presse', 'machine', ['quadriceps'], ['fessiers', 'adducteurs'], []),
+    penche: m('penche', 'barre', ['haut_du_dos', 'grand_dorsal'], ['biceps'], ['abdominaux', 'bas_du_dos']),
+    assis: m('assis', 'poulie', ['haut_du_dos', 'grand_dorsal'], ['biceps'], ['avant_bras']),
+    couche: m('couche', 'haltere', ['pectoraux'], ['triceps', 'deltoide_anterieur'], []) };
+  const entree = (l) => ({ catalogue: CAT, cible_min: null, supersets: 'oui',
+    routines: [{ nom: 'A', exercices: l.map((s) => ({ exercise_slug: s, series: 3, groupe_superset: null })) }],
+    structures: [l.map((s) => ({ slug: s, mesure: 'charge_reps', tr: 3, ch: 0, deg: 0, duree: null, repos: 120, prim: CAT[s].muscles_primaires, sec: CAT[s].muscles_secondaires, stab: CAT[s].muscles_stabilisateurs }))] });
+  test('le rowing penché et le couché aux haltères ne s\'enchaînent pas ; le rowing assis à la poulie, oui', () => {
+    expect(groupes(G.associer(entree(['presse', 'penche', 'couche'])))).toEqual([]);
+    expect(groupes(G.associer(entree(['presse', 'assis', 'couche'])))).toEqual(['assis:1', 'couche:1']);
+  });
+  test('le vérificateur le refuse', () => {
+    const e = entree(['presse', 'penche', 'couche']), s = JSON.parse(JSON.stringify({ routines: e.routines }));
+    s.routines[0].exercices[1].groupe_superset = s.routines[0].exercices[2].groupe_superset = 1;
+    expect(G.verifierAssociation(e, s)).toEqual(['V12 un exercice qui charge le bas du dos en superset']);
+  });
+});

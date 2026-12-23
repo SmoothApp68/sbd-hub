@@ -1847,6 +1847,14 @@
     return PAIRES.some(function (p) { return (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a); });
   }
 
+  // 23/12/2026 — jamais dans une paire du coach : un exercice dont la fiche dit qu'il charge le bas du dos (rowing penché, soulevé roumain, split
+  // squat…). Le dos y tient la position : enchaîné sans repos, c'est lui qui lâche d'abord. Une prudence de l'app (convention), lue dans les
+  // muscles du catalogue, jamais dans un nom ; la personne peut toujours grouper ces exercices elle-même.
+  function chargeLeBasDuDos(slug, cat) {
+    var f = ficheDu(cat, slug) || {};
+    return [f.muscles_primaires, f.muscles_secondaires, f.muscles_stabilisateurs].some(function (l) { return contient(liste(l), BAS_DU_DOS); });
+  }
+
   // Q41 (Aurélien, 16/12) — deux postes souvent côte à côte en salle : les poulies. Une convention de salle, jamais une règle d'entraînement : elle
   // départage seulement des paires d'antagonistes d'économie égale, et la personne sépare la paire si sa salle est faite autrement.
   var POSTES_VOISINS = ['poulie'];
@@ -1882,7 +1890,7 @@
   // permise qui économise le plus (le premier membre perd son repos, `séries × (repos − repos du superset)`), à
   // égalité la plus proche, puis la plus haute ; le second membre remonte juste après le premier. Permise : deux
   // antagonistes de même classe, ni le premier exercice ni le premier polyarticulaire de la séance (son repos de
-  // 180 s), ni une barre lourde, ni une habileté, ni une sortie, mesurés en charge × reps ou en reps, chacun dans une
+  // 180 s), ni une barre lourde, ni un exercice qui charge le bas du dos (V12), ni une habileté, ni une sortie, mesurés en charge × reps ou en reps, chacun dans une
   // seule paire, aucun des deux dans une paire retirée (dans SA séance). Aucune : la séance reste telle quelle (le
   // raccourci joue ensuite, inchangé). Rend `{ routines (chaque ligne avec `groupe_superset`), journal }`.
   // 23/12/2026 — `supersets: 'oui'` (la personne l'a demandé à la création du programme, `profiles.supersets`) : mêmes paires permises, mais SANS
@@ -1929,7 +1937,7 @@
       var apte = function (k) {
         var x = lignes[k], s = x.exercise_slug, f = ficheDu(cat, s) || {};
         return k !== 0 && s !== premier && !refuse[r.nom + '\u0000' + s] && x.groupe_superset === null &&
-          !estBarreLourde(s, cat) && !f.habilete && contient(MESURES_COMBLABLES, f.mesure) && Moteur.aDesMuscles(S[k]) &&
+          !estBarreLourde(s, cat) && !chargeLeBasDuDos(s, cat) && !f.habilete && contient(MESURES_COMBLABLES, f.mesure) && Moteur.aDesMuscles(S[k]) &&
           familleAntagoniste(s, cat) !== null && S[k].repos !== null && S[k].repos !== undefined;
       };
       var ecarteesDeLoin = 0;
@@ -1995,7 +2003,8 @@
   }
 
   // LES INVARIANTS DES SUPERSETS (§5 quater.4 bis) : V6 aucune ligne changée (exercice, séries, reps) ; V7 une paire
-  // est de deux exercices contigus, et aucune sans cible ; V8 jamais une barre lourde ; V9 toujours deux antagonistes.
+  // est de deux exercices contigus, et aucune sans cible ; V8 jamais une barre lourde ; V9 toujours deux antagonistes ;
+  // V12 (23/12/2026) jamais un exercice qui charge le bas du dos.
   // ══ 266 (MOTEUR §9.22 ter, décision d'Aurélien du 07/11/2026 ; Kassiano 2022, 8 études : varier de façon planifiée, pas au hasard) ══
   // UN ACCESSOIRE QUI CHANGE AU DÉBUT D'UN BLOC. Pur. Réglages de l'app (dits comme tels à la personne) : 8 semaines de suite, aucune
   // hausse du record depuis 6 semaines, 2 cartes par bloc.
@@ -2203,6 +2212,7 @@
           return;
         }
         if (estBarreLourde(a, cat) || estBarreLourde(b, cat)) fautes.push('V8 une barre lourde en superset');
+        if (chargeLeBasDuDos(a, cat) || chargeLeBasDuDos(b, cat)) fautes.push('V12 un exercice qui charge le bas du dos en superset');
         if (!antagonistes(familleAntagoniste(a, cat), familleAntagoniste(b, cat))) fautes.push('V9 une paire non antagoniste');
       });
       // V7 amendé (23/12/2026) : « Oui » à « Enchaîner des exercices ? » est un choix, pas une réponse au manque de temps.

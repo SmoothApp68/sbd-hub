@@ -644,7 +644,7 @@ séparer » (la clé de refus `paire:…` ; refusée, la ligne « {A} et {b} en 
 cible ») et V9 (antagonistes) ne s'appliquent pas à une paire habituelle. Rejoué sur le compte A (84 jours) : curl barre EZ +
 extension triceps poulie haute (4/7) passe ; élévation latérale + face pull (4/9), abduction + adduction (3/4) et couché
 haltères + pull-over (polyarticulaire) ne passent pas.
-**V7 amendé et V11** (23/12/2026, MOTEUR « Delta du 23/12/2026 — enchaîner des exercices ») : après un « Oui » à « Enchaîner des exercices ? », une paire sans manque de temps n'est plus une faute ; V11 : aucune paire du coach après « Non », ni une paire que la personne a séparée (ou « trop loin », par types de matériel).
+**V12** (23/12/2026) : jamais, dans une paire du coach, un exercice qui charge le bas du dos (`bas_du_dos` dans les muscles de sa fiche ; MOTEUR, même delta). **V7 amendé et V11** (23/12/2026, MOTEUR « Delta du 23/12/2026 — enchaîner des exercices ») : après un « Oui » à « Enchaîner des exercices ? », une paire sans manque de temps n'est plus une faute ; V11 : aucune paire du coach après « Non », ni une paire que la personne a séparée (ou « trop loin », par types de matériel).
 
 ## 6. Retiré de l'écran du profil
 

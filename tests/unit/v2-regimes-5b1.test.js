@@ -278,6 +278,17 @@ describe('I169 — verifierRegimes relit l’annonce du plan (DISCRIMINANTS)', (
     expect(i169(q)).toEqual([]);
   });
 
+  // 23/12/2026 — le jour se dit « 1er » le 1er du mois (`Modele.quantieme`) : le motif de I169 attendait un ou deux chiffres puis une espace, et sonnait à chaque régime
+  // qui commence un 1er (43 fois sur des vies simulées). L'écran disait vrai.
+  test('DISCRIMINANT — un régime qui commence un 1er du mois : « 1er oct. » est la phrase de la date, I169 se tait', () => {
+    const q = plan({ semaineDeTest: { debut: '2026-10-01', fin: '2026-10-07', modes: {}, mesures: {}, refus: {}, maxEstimes: {}, seriesDuMax: {} } });
+    expect(esp(q.plan.exercices[0].constat.suite)).toBe('Ta semaine de mesure commence le 1er oct.');
+    expect(q.plan.exercices[0].constat.regime).toEqual({ genre: 'test', debut: '2026-10-01' });
+    expect(i169(q)).toEqual([]);
+    const d = plan({ programme: { blocs: [bloc(5, { exercices: ['autre'] })] } });
+    expect(esp(d.plan.exercices[0].constat.suite)).toBe('Ta décharge commence le 1er oct., prévue par ton programme.');
+    expect(i169(d)).toEqual([]);
+  });
   const forger = (champs, extra) => {
     const x = P.plan.exercices[0];
     const sauve = { c: Object.assign({}, x.constat), ev: x.effortVise ? Object.assign({}, x.effortVise) : null };
@@ -294,6 +305,7 @@ describe('I169 — verifierRegimes relit l’annonce du plan (DISCRIMINANTS)', (
   });
   test('sens 2 — la date dite n’est pas celle des entrées, ou hors [jour + 1, jour + 14]', () => {
     expect(forger({ suite: 'Ta décharge commence le 29 sept., prévue par ton programme.' }).length).toBeGreaterThan(0);
+    expect(forger({ suite: 'Ta décharge commence le 1er oct., prévue par ton programme.' })).toEqual(['I169 — exercice 0 (terre) : la date dite (1er oct.) n’est pas celle du régime (2026-09-28)']);
     expect(forger({ regime: { genre: 'decharge', debut: '2026-09-29' }, suite: 'Ta décharge commence le 29 sept., prévue par ton programme.' }).length).toBeGreaterThan(0);
     expect(forger({ regime: { genre: 'decharge', debut: '2026-10-20' }, suite: 'Ta décharge commence le 20 oct., prévue par ton programme.' }).length).toBeGreaterThan(0);
     expect(forger({ regime: { genre: 'decharge', debut: '2026-09-26' }, suite: 'Ta décharge commence le 26 sept., prévue par ton programme.' }).length).toBeGreaterThan(0);

@@ -6572,9 +6572,10 @@
   //   la zone (`depuis`), pas jusqu'à la charge d'avant : « … je pars plus léger, 24 kg × 6, au bas de ta zone. Si tes reps passent, la charge remonte à la séance suivante, jusqu'à 26 kg. »
   function pourquoiDuRetour(c) {
     var f = c.fondement, r = f.retrouve, ligne = ligneDeLaConsigne(c);
-    var avant = enKg(r.depuis, cite(FAIT, { quoi: r.bas ? 'retour.but' : 'palier' }));
+    // La charge jusqu'où la reprise remonte ne se met en mots que là où la phrase l'écrit : la mettre en mots la DÉCLARE (I26), et deux variantes ne la disent pas.
+    function avant() { return enKg(r.depuis, cite(FAIT, { quoi: r.bas ? 'retour.but' : 'palier' })); }
+    function but() { return r.bas ? 'Elle remonte jusqu’à ' + avant() + '.' : 'Ta charge d’avant' + DEUX_POINTS + avant() + '.'; }
     var mode = r.bas ? ', au bas de ta zone' : ', sans rep de plus';
-    var but = r.bas ? 'Elle remonte jusqu’à ' + avant + '.' : 'Ta charge d’avant' + DEUX_POINTS + avant + '.';
     if (r.remontee !== 'marche') {
       return 'Exercice retrouvé' + DEUX_POINTS + 'je pars plus léger, ' + ligne + mode + '. Je prends plus bas que ta dernière séance : ' +
         (f.repriseDouce === true ? 'ta charge remonte ensuite ' + quandCaRemonte() + '.' : 'la charge remontera vite si elle est facile.');
@@ -6585,13 +6586,13 @@
         return 'Reprise après une pause' + DEUX_POINTS + 'je pars plus léger, ' + ligne + mode + '. La progression repart à la séance suivante.';
       }
       return 'Reprise après une pause' + DEUX_POINTS + 'je pars plus léger, ' + ligne + mode + '. Si tes reps passent, la charge remonte à la séance suivante, jusqu’à ' +
-        (r.bas ? '' : 'ta charge d’avant, ') + avant + '.';
+        (r.bas ? '' : 'ta charge d’avant, ') + avant() + '.';
     }
     var faite = enKg(r.faite, cite(FAIT, { quoi: 'retour.faite' }));
     if (nombre(r.reserve) !== null) {
-      return 'Reprise' + DEUX_POINTS + 'il t’en restait ' + nombreFr(r.reserve, cite(FAIT, { quoi: 'retour.reserve' })) + ' à ' + faite + ', je garde ' + ligne + '. ' + but;
+      return 'Reprise' + DEUX_POINTS + 'il t’en restait ' + nombreFr(r.reserve, cite(FAIT, { quoi: 'retour.reserve' })) + ' à ' + faite + ', je garde ' + ligne + '. ' + but();
     }
-    return 'Reprise' + DEUX_POINTS + 'tes reps sont passées à ' + faite + ', la charge remonte, ' + ligne + mode + '. ' + but;
+    return 'Reprise' + DEUX_POINTS + 'tes reps sont passées à ' + faite + ', la charge remonte, ' + ligne + mode + '. ' + but();
   }
   // Q64 — ce que « Oui » à « On repart en douceur ? » a changé, dit au « Pourquoi » tant que ça dure : la CONDITION est dite (les reps gardées), pas « une séance réussie ».
   function quandCaRemonte() {

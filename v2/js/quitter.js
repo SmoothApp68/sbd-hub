@@ -122,9 +122,12 @@
   // Retire toutes les clés `th-v2…` de chaque stockage donné. Rend la liste
   // des clés retirées. Un stockage illisible (mode privé, bloqué) est sauté.
   // P0 (28/11/2026) — et le sexe du dessin des muscles (`CLES_DU_COMPTE_HORS_PREFIXE`), qui est au compte.
+  // 23/12/2026 — sauf l'enveloppe Android annoncée à l'ouverture : elle dit où l'app tourne, rien de la personne ; effacée, un rechargement
+  // perdait le repos sur l'écran verrouillé jusqu'à la réouverture de l'app.
+  var CLE_ENVELOPPE = 'th-v2-enveloppe';
   function effacerStockages(stockages) {
     return retirer(stockages, function (k) {
-      return !!k && (k.indexOf(PREFIXE) === 0 || CLES_DU_COMPTE_HORS_PREFIXE.indexOf(k) >= 0);
+      return !!k && k !== CLE_ENVELOPPE && (k.indexOf(PREFIXE) === 0 || CLES_DU_COMPTE_HORS_PREFIXE.indexOf(k) >= 0);
     });
   }
 
@@ -145,7 +148,8 @@
   // Et hors du préfixe : le sexe du dessin des muscles (`th-silhouette`) dit le corps de la personne, il est au compte ;
   // la version choisie d'une animation de mouvement (`th-mouvement-version-…`) est un affichage, elle reste.
   var CLES_DE_L_APPAREIL = ['th-v2-auth', 'th-v2-code-attente', 'th-v2-maj-auto', 'th-v2-installer-plus-tard',
-                            'th-v2-garde', 'th-v2-escalier-demo', 'th-v2-erreurs', 'th-v2-invitation-en-attente'];
+                            'th-v2-garde', 'th-v2-escalier-demo', 'th-v2-erreurs', 'th-v2-invitation-en-attente',
+                            CLE_ENVELOPPE];
   var PREFIXES_PAR_COMPTE = ['th-v2-decalage-poids-', 'th-v2-niveau-annonce-', 'th-v2-questionnaire-vu-',
                              'th-v2-peu-de-temps-vu-', 'th-v2-pseudo-pris-', 'th-v2-origine-routine-',
                              'th-v2-annonce-bilan:', 'th-v2-annonce-annee:'];

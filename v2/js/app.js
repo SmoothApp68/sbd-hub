@@ -160,6 +160,8 @@
         if (effacer && ancien) {
           try { await Photos().toutEffacer(racine.indexedDB, ancien); }
           catch (e) { console.warn('Photos non effacées :', texteErreur(e)); }
+          try { await Pouls().toutEffacer(racine.indexedDB, ancien); }
+          catch (e) { console.warn('Pouls non effacé :', texteErreur(e)); }
         }
       }
       // 59-2 — le jeton part même hors ligne (`Auth.deconnecter` l'efface localement quand le serveur ne répond pas).
@@ -177,6 +179,7 @@
     compteEnMemoire = null;
     viderPhotosFin();   // les photos et la vidéo de la page de fin, pas encore enregistrées
     videoAttendUnePlace = false;
+    oublierLePouls();   // la montre se déconnecte ; le pouls déjà rangé reste dans SA base
     oublierLesPhotos();   // les aperçus du compte qui part (ses photos restent sur le téléphone, dans SA base)
     local = localVide();
     faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
@@ -270,6 +273,7 @@
   var mesureCarnet = null;
   function Corps() { return racine.THCorps; }
   function Photos() { return racine.THPhotos; }
+  function Pouls() { return racine.THPouls; }   // 23/12/2026 — le pouls lu sur une montre : ce téléphone seulement
   function Video() { return racine.THVideo; }
   var etatsExercices = {};   // §5.2 : « monte » / « ne monte pas », par exercice
 
@@ -6844,6 +6848,7 @@
     semerSeance();
     await poserSeries(seance);   // la séance, NOMMÉE : terminée, elle ressemble à une « Modification », où un geste n'envoie rien
     await poserSeance(false);
+    await finirLePouls();
     envoyerPhotosFin(seance.id);   // volontairement PAS attendu : la fin de séance ne dépend ni du réseau ni des photos
     // 58-2 — les records de la séance, ceux que la feuille vient d'afficher :
     // dans la file, derrière la séance et ses séries.
@@ -7100,6 +7105,7 @@
         surGarder: function () { recap.jeuGarde = true; rendreRecap(); },
         surEteindre: function () { recap.jeu = null; ecrireProfil({ jeu_actif: false }); rendreRecap(); }
       } : null,
+      surPlacePouls: function (z) { poserLePouls(z, recap.seance.id); },
       surFermer: fermerRecap,
       surVoir: voirLaSeanceDuRecap,
       surPeser: ouvrirPeseeProfil,
@@ -7478,6 +7484,7 @@
     await solderSuppression();
     if (!fileLue) await reprendreLaLectureLocale();   // retirer d'une file pas encore lue ne retirerait rien du disque
     var id = seance.id;
+    supprimerLePouls(id);
     // L'ordre compte : on retire d'abord les intentions d'écriture des séries,
     // sinon la vidange essaierait d'écrire des séries d'une séance supprimée.
     // 117 (audit du 16/10, 06 #2) — et TOUT ce qui dépend d'elle : ses paris, leurs observations, son journal. Un pari
@@ -7831,6 +7838,105 @@
     Notification: racine.Notification, serviceWorker: racine.navigator && racine.navigator.serviceWorker
   });
   function pageVisible() { return doc.visibilityState !== 'hidden'; }
+
+  // ══ LE POULS EN DIRECT (23/12/2026, `pouls.js`, delta du même nom) ═══════════════════════════════════════════════
+  // Une montre connectée sur un toucher (« ⋯ » de la séance), son pouls en haut de l'écran et sous le repos, rangé sur CE téléphone.
+  // Rien ne part au serveur, le coach ne le lit pas. `pouls` : la séance mesurée, { compte, id, debut, points, ecrit } ; `null` sinon.
+  var ECRITURE_DU_POULS_MS = 15000;   // l'app tuée ne perd pas plus que ceci
+  var pouls = null, erreurPouls = '', perimePouls = null;
+  var montre = Pouls().creer({
+    bluetooth: racine.navigator && racine.navigator.bluetooth,
+    minuteur: function (f, ms) { return racine.setTimeout(f, ms); },
+    arreter: function (id) { racine.clearTimeout(id); },
+    maintenant: function () { return Date.now(); },
+    surMesure: noterLePouls,
+    surEtat: function () { rendrePouls(); }
+  });
+  function connecterLaMontre() {
+    var s = seance, compte = userId();
+    if (!s || !compte) return;
+    erreurPouls = '';
+    // Le toucher ouvre la liste d'appareils TOUT DE SUITE (le navigateur l'exige) ; ce que ce téléphone a déjà de cette séance se relit pendant ce temps.
+    var connexion = montre.connecter();
+    if (!pouls || pouls.id !== s.id) {
+      var neuf = pouls = { compte: compte, id: s.id, debut: new Date(s.debut).getTime(), points: [], ecrit: 0, relu: false };
+      Pouls().lire(racine.indexedDB, compte, s.id).then(function (l) {
+        if (l) { neuf.debut = l.debut; neuf.points = l.points.concat(neuf.points.filter(function (p) { return !l.points.length || p.t > l.points[l.points.length - 1].t; })); }
+        neuf.relu = true;
+      }, function (e) { console.warn('Pouls illisible :', texteErreur(e)); });
+    }
+    connexion.then(function (dit) { erreurPouls = dit; rendrePouls(); });
+  }
+  function noterLePouls(bpm, quand) {
+    if (!pouls || !seance || seance.id !== pouls.id) { oublierLePouls(); return; }   // la séance a changé ailleurs : on ne mesure plus personne
+    Pouls().ajouterMesure(pouls.points, pouls.debut, quand, bpm);
+    if (quand - pouls.ecrit >= ECRITURE_DU_POULS_MS) garderLePouls();
+    if (perimePouls !== null) racine.clearTimeout(perimePouls);
+    perimePouls = racine.setTimeout(function () { perimePouls = null; rendrePouls(); }, Pouls().FRAICHEUR_MS + 500);
+    rendrePouls();
+  }
+  // Jamais avant la relecture : on n'écrit pas par-dessus ce qui n'a pas été lu.
+  function garderLePouls() {
+    if (!pouls || !pouls.relu || !pouls.points.length) return Promise.resolve();
+    pouls.ecrit = Date.now();
+    return Pouls().garder(racine.indexedDB, pouls.compte, { id: pouls.id, debut: pouls.debut, points: pouls.points })
+      .catch(function (e) { console.warn('Pouls non rangé :', texteErreur(e)); });
+  }
+  function arreterLePouls() { montre.arreter(); erreurPouls = ''; var p = garderLePouls(); rendrePouls(); return p; }
+  function oublierLePouls() {
+    pouls = null; erreurPouls = '';
+    if (perimePouls !== null) { racine.clearTimeout(perimePouls); perimePouls = null; }
+    montre.arreter();
+  }
+  // Fin de séance : on range, sauf trop peu de mesures pour rien montrer — garder ce qu'aucun écran ne montre serait garder en cachette.
+  function finirLePouls() {
+    if (!pouls) return Promise.resolve();
+    var p = pouls, fini = Pouls().resume(p.points) ? arreterLePouls() : supprimerLePouls(p.id);
+    oublierLePouls();
+    return fini;
+  }
+  function supprimerLePouls(id) {
+    var compte = userId();
+    if (pouls && pouls.id === id) oublierLePouls();
+    if (!compte || !racine.indexedDB) return Promise.resolve();
+    return Pouls().supprimer(racine.indexedDB, compte, id).catch(function (e) { console.warn('Pouls non supprimé :', texteErreur(e)); });
+  }
+  var DIT_LE_POULS = { connexion: 'Montre : connexion en cours…', coupe: 'Montre : liaison perdue, je la cherche.' };
+  function rendrePouls() {
+    var noeud = $('pouls-seance');
+    if (!noeud) return;
+    var etat = montre.etat(), vue = null;
+    if (seance && !enEdition() && etat !== 'eteint') {
+      vue = { bpm: montre.bpm(), texte: DIT_LE_POULS[etat] || 'Montre : ' + [montre.nom(), 'en direct'].filter(Boolean).join(', ') + '. Affichage seul, rien n’est envoyé à Trainbase.' };
+    } else if (seance && !enEdition() && erreurPouls) {
+      vue = { bpm: null, texte: erreurPouls, gestes: [{ libelle: 'Réessayer', surClic: connecterLaMontre }, { libelle: 'Fermer', surClic: function () { erreurPouls = ''; rendrePouls(); } }] };
+    }
+    Rendu.rendrePoulsSeance(noeud, vue);
+  }
+  // « Pouls : 132 → 104 pendant ce repos » : seulement si les deux bouts sont mesurés.
+  function poulsDuRepos() {
+    var apres = pouls && chrono ? montre.bpm() : null;
+    var avant = apres === null ? null : Pouls().auMoment(pouls.points, (chrono.depuis - pouls.debut) / 1000);
+    return avant === null ? null : { avant: avant, apres: apres };
+  }
+  // Le pouls d'une séance finie (récap et détail) : lu sur ce téléphone, sinon la place reste vide.
+  function poserLePouls(noeud, id) {
+    var compte = userId();
+    if (!compte || !racine.indexedDB) return;
+    Pouls().lire(racine.indexedDB, compte, id).then(function (l) {
+      var r = l && Pouls().resume(l.points);
+      if (!r || !noeud.isConnected || userId() !== compte) return;
+      Rendu.rendrePoulsFin(noeud, { resume: r, troncons: Pouls().troncons(l.points),
+        changements: Pouls().changements(seriesDe(id), l.debut).map(function (c) { return { t: c.t, nom: Modele.nomCourt(Modele.nommer(catalogueIndexe(), c.slug)) }; }),
+        surSupprimer: function () {
+          Rendu.rendreFeuilleConfirmer($('feuille-contenu'), { titre: 'Supprimer le pouls ?', sujet: 'Cette séance', danger: true, libelle: 'Supprimer',
+            aide: 'La séance reste. Le pouls n’est que sur ce téléphone : rien ne le remet en place.',
+            surConfirmer: function () { fermerVoile(); supprimerLePouls(id).then(function () { Rendu.rendrePoulsFin(noeud, null); }); },
+            surAnnuler: fermerVoile });
+          ouvrirVoile($('feuille-seance'));
+        } });
+    }, function (e) { console.warn('Pouls illisible :', texteErreur(e)); });
+  }
   function texteDuReposNatif() {
     var p = Seance.serieOuReprendre(seance);
     var exo = p && seance.exercices[p.iExo];
@@ -7906,6 +8012,7 @@
       surAjuster: function (delta) { ajusterRepos(delta); },
       surSourdine: function () { basculerSourdine(); },
       surPasser: passerLeRepos,
+      pouls: poulsDuRepos(),
       question: vueDeLaQuestion(chrono.question)
     });
     // APRÈS le rendu : la barre vient de prendre sa hauteur définitive.
@@ -12953,6 +13060,7 @@
     dessinerGroupeSeance();
     // social 3 — « Routine créée depuis la séance de … », une fois, à la première séance de cette routine.
     dessinerOrigineDeLaRoutine();
+    rendrePouls();
     // MOTEUR §14.4 (49-U14) — l'escalier en tête de la séance, lu sur le plan.
     var planEsc = planActuel();
     Rendu.rendreEscalier($('escalier-seance'), {
@@ -14737,6 +14845,8 @@
         // Le mode s'ouvre APRÈS la fermeture de la feuille : `fermerVoile` redessine la séance, l'ordre inverse la ferait revenir.
         surModifier: function () { fermerVoile(); ouvrirReorganisation(); },
         surEnsemble: ensemblePossible() ? function () { fermerVoile(); ouvrirInviter(); } : null,
+        montre: montre.possible() && !enEdition() ? { connectee: montre.etat() !== 'eteint',
+          surClic: function () { if (montre.etat() === 'eteint') connecterLaMontre(); else arreterLePouls(); fermerVoile(); } } : null,
         // 23/12/2026 — « Un imprévu » : seulement s'il reste quelque chose à faire (jamais en correction d'une séance passée).
         surImprevu: !enEdition() && Seance.nombreDeSeriesAFaire(seance) > 0 ? function () { feuille.quoi = 'imprevu'; rendreFeuille(); } : null,
         // Revue de l'app (P1-3) — le MÊME geste que « Abandonner et tout effacer » de la feuille de fin : la confirmation
@@ -18342,6 +18452,7 @@
     // d'entrée la plus naturelle, et elle était inerte depuis le chantier 27.
     Rendu.rendreDetail($('detail-seance'), ligne, blocs, {
       incomplet: incomplet,
+      surPlacePouls: ligne ? function (z) { poserLePouls(z, ligne.id); } : null,
       surExercice: function (slug) { afficherExercice(slug); },
       surSupprimer: ligne ? function () { demanderSuppressionSeance(ligne); } : null,
       surMenu: ligne ? function () { ouvrirMenuSeance(ligne.id); } : null,
@@ -20012,6 +20123,7 @@
 
   async function supprimerSeance(id) {
     noterGesteEnVol({ table: Attente.SESSIONS, op: Attente.SUPPRIMER, id: id });   // avant toute attente : une synchronisation en vol la lit
+    supprimerLePouls(id);
     // L'ordre compte, comme à l'abandon : on retire d'abord l'intention
     // d'écrire ses séries, sinon la vidange écrirait les séries d'une séance
     // supprimée — et les recréerait par la clé étrangère.
@@ -24881,6 +24993,7 @@
     // 62 — app mise en veille puis rouverte : le réveil de la durée a pu être
     // suspendu ou retardé. On recalcule TOUT DE SUITE depuis `seance.debut` (jamais
     // un compteur qui aurait dérivé) et on repose le réveil sur la bonne minute.
+    doc.addEventListener('visibilitychange', function () { if (!pageVisible()) garderLePouls(); else rendrePouls(); });
     doc.addEventListener('visibilitychange', function () {
       if (doc.visibilityState === 'hidden' || !seance || ecranCourant !== 'seance') return;
       rafraichirDuree();

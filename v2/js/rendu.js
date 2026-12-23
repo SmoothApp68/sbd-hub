@@ -229,6 +229,7 @@
     // colonne serait une valeur écrite dont personne ne se sert — le piège n° 2
     // de `SCHEMA-REEL.md`, celui qu'on passe son temps à réparer ailleurs.
     if (seance && seance.note) cible.appendChild(el('p', 'detail-note', seance.note));
+    placeDuPouls(cible, vue && vue.surPlacePouls);
 
     if (!blocs.length) {
       // ⚠️ « AUCUNE SÉRIE » ET « PAS ENCORE REÇUES » NE SE DISENT PAS PAREIL
@@ -6061,7 +6062,7 @@
       // choix, plus de question). `questionDuRepos` rend le nœud gardé s'il n'a pas changé, sinon un nœud neuf :
       // l'ancien s'en va, et le courant reste le dernier de la carte.
       Array.prototype.slice.call(cible.childNodes).forEach(function (n) {
-        if (n !== q && n !== vivante.h && n !== vivante.piste) cible.removeChild(n);
+        if (n !== q && n !== vivante.h && n !== vivante.piste && n !== vivante.pouls) cible.removeChild(n);
       });
       if (q && q.parentNode !== cible) cible.appendChild(q);
       return;
@@ -6104,7 +6105,8 @@
     piste.appendChild(barre);
     cible.insertBefore(piste, q);
 
-    var st = { pas: pas, h: h, g: g, c: c, son: son, piste: piste, barre: barre };
+    // 23/12/2026 — « Pouls : 132 → 104 pendant ce repos », sous la piste : absente du DOM tant qu'aucune montre ne le dit.
+    var st = { pas: pas, h: h, g: g, c: c, son: son, piste: piste, barre: barre, pouls: el('p', 'repos-pouls num', '') };
     cible._structureRepos = st;
     majRepos(st, vue);
   }
@@ -6123,6 +6125,10 @@
     // Ce qui RESTE, pas ce qui est passé : la piste part pleine et se vide.
     st.barre.style.width = vue.cible
       ? Math.max(0, Math.min(100, Math.round((vue.restant / vue.cible) * 100))) + '%' : '0%';
+    var pt = vue.pouls ? 'Pouls : ' + vue.pouls.avant + ' → ' + vue.pouls.apres + ' pendant ce repos' : '';
+    if (st.pouls.textContent !== pt) st.pouls.textContent = pt;
+    if (pt && !st.pouls.parentNode) st.piste.parentNode.insertBefore(st.pouls, st.piste.nextSibling);
+    else if (!pt && st.pouls.parentNode) st.pouls.parentNode.removeChild(st.pouls);
   }
 
   // « Dernière série : 130 kg × 5. Il t'en restait combien ? » et 0 · 1 · 2 · 3 ou + — les valeurs de
@@ -7161,6 +7167,90 @@
 
   // 204 — LE « ⋯ » DE LA SÉANCE : ce qui ne sert pas pendant une série. « Modifier » (réorganiser) et, tant qu'aucun groupe n'est
   // ouvert, « S'entraîner ensemble ». `vue` : `{ titre, surModifier, surEnsemble | null }`.
+  // ══ LE POULS (23/12/2026, `pouls.js`) ══ Des faits, aucune zone, aucun verdict. Rien de tout cela n'existe sans montre connectée.
+  var TRACE_COEUR = 'M12 21s-7.5-4.9-9.6-9.3C.8 8 2.9 4 6.7 4c2.2 0 3.9 1.2 5.3 3.1C13.4 5.2 15.1 4 17.3 4c3.8 0 5.9 4 4.3 7.7C19.5 16.1 12 21 12 21z';
+  // `vue` : null (rien) ou { bpm, texte, gestes: [{ libelle, surClic }] }.
+  function rendrePoulsSeance(cible, vue) {
+    if (!cible) return;
+    cible.hidden = !vue;
+    if (!vue) { vider(cible); cible._gestes = ''; return; }
+    var cle = (vue.gestes || []).map(function (g) { return g.libelle; }).join('|') || '-';
+    if (cible._gestes !== cle) {
+      vider(cible);
+      cible._gestes = cle;
+      var dessin = svg('svg', 'pouls-coeur', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+      dessin.appendChild(svg('path', null, { d: TRACE_COEUR }));
+      cible.appendChild(dessin);
+      var corps = el('div', 'pouls-corps');
+      corps.appendChild(el('b', 'pouls-bpm num', ''));
+      corps.appendChild(el('p', 'pouls-dit', ''));
+      cible.appendChild(corps);
+      (vue.gestes || []).forEach(function (g, i) {
+        var b = el('button', 'discret', g.libelle);
+        b.type = 'button';
+        b.addEventListener('click', function () { cible._vuePouls.gestes[i].surClic(); });
+        corps.appendChild(b);
+      });
+    }
+    cible._vuePouls = vue;
+    var gros = cible.querySelector('.pouls-bpm'), dit = cible.querySelector('.pouls-dit');
+    var t = vue.bpm === null ? '' : vue.bpm + ' bpm';
+    gros.hidden = !t;
+    if (gros.textContent !== t) gros.textContent = t;
+    if (dit.textContent !== vue.texte) dit.textContent = vue.texte;
+  }
+  // La place du pouls d'une séance finie : vide, l'app la remplit si CE téléphone en a un.
+  function placeDuPouls(cible, surPlace) {
+    if (!surPlace) return;
+    var z = el('div', 'pouls-fin');
+    cible.appendChild(z);
+    surPlace(z);
+  }
+  // `vue` : { resume (moyenne, haut, bas), troncons: [[{ t, bpm }]], changements: [{ t, nom }], surSupprimer }
+  function rendrePoulsFin(cible, vue) {
+    vider(cible);
+    if (!vue) return;
+    var tuiles = el('div', 'recap-tuiles pouls-tuiles');
+    [[vue.resume.moyenne + ' bpm', 'pouls moyen'], [vue.resume.haut, 'pouls le plus haut'], [vue.resume.bas, 'pouls le plus bas']].forEach(function (x) {
+      var t = el('div', 'recap-tuile');
+      t.appendChild(el('b', null, x[0]));
+      t.appendChild(el('span', null, x[1]));
+      tuiles.appendChild(t);
+    });
+    cible.appendChild(tuiles);
+    cible.appendChild(el('div', 'recap-groupe', 'Pouls pendant la séance'));
+    var L = 340, H = 150, HAUT = 8, BAS = 128;
+    var t0 = vue.troncons[0][0].t, dernier = vue.troncons[vue.troncons.length - 1], t1 = dernier[dernier.length - 1].t;
+    var min = vue.resume.bas - 5, max = vue.resume.haut + 5;
+    var X = function (t) { return Math.round(((t - t0) / Math.max(1, t1 - t0)) * L * 10) / 10; };
+    var Y = function (b) { return Math.round((BAS - ((b - min) / (max - min)) * (BAS - HAUT)) * 10) / 10; };
+    var g = svg('svg', 'pouls-courbe', { viewBox: '0 0 ' + L + ' ' + H, role: 'img',
+      'aria-label': 'Pouls pendant la séance : de ' + vue.resume.bas + ' à ' + vue.resume.haut + ', ' + vue.resume.moyenne + ' en moyenne' });
+    // Un nom ne s'écrit que s'il a la place avant le suivant et avant le bord ; sa barre, elle, reste.
+    var libre = -1;
+    vue.changements.forEach(function (c) {
+      if (c.t > t1) return;
+      var x = Math.max(0, X(c.t)), large = c.nom.length * 6.2 + 6;
+      g.appendChild(svg('line', 'pouls-barre', { x1: x, x2: x, y1: HAUT, y2: BAS }));
+      if (x < libre || x + large > L) return;
+      var nom = svg('text', 'pouls-nom', { x: x + 2, y: H - 6 });
+      nom.textContent = c.nom;
+      g.appendChild(nom);
+      libre = x + large;
+    });
+    g.appendChild(svg('line', 'pouls-moyenne', { x1: 0, x2: L, y1: Y(vue.resume.moyenne), y2: Y(vue.resume.moyenne) }));
+    vue.troncons.forEach(function (tr) {
+      g.appendChild(svg('polyline', 'pouls-trace', { points: listePoints(tr.map(function (p) { return { x: X(p.t), y: Y(p.bpm) }; })) }));
+    });
+    cible.appendChild(g);
+    cible.appendChild(el('p', 'pouls-aide', 'Pointillé : moyenne de la séance.' + (vue.changements.length ? ' Barres : changement d’exercice.' : '')));
+    cible.appendChild(el('p', 'pouls-aide', 'Rangé sur ce téléphone seulement. Tu peux le supprimer à tout moment.'));
+    var b = el('button', 'discret bloc-large', 'Supprimer le pouls de cette séance');
+    b.type = 'button';
+    b.addEventListener('click', vue.surSupprimer);
+    cible.appendChild(b);
+  }
+
   function rendreFeuilleMenuSeance(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', 'Séance');
@@ -7169,6 +7259,10 @@
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Modifier', { classe: 'menu-modifier', surClic: vue.surModifier });
     if (vue.surEnsemble) entreeMenu(menu, 'S’entraîner ensemble', { classe: 'menu-ensemble', surClic: vue.surEnsemble });
+    if (vue.montre) {
+      entreeMenu(menu, vue.montre.connectee ? 'Déconnecter ma montre' : 'Connecter ma montre', { classe: 'menu-montre', surClic: vue.montre.surClic });
+      if (!vue.montre.connectee) menu.appendChild(el('p', 'menu-aide', 'Pour voir ton pouls ici. Ta montre doit diffuser sa fréquence cardiaque en Bluetooth.'));
+    }
     // 23/12/2026 — UN SEUL point d'entrée pour un imprévu (machine prise, temps qui manque) : discret, jamais une fenêtre qui surgit.
     if (vue.surImprevu) entreeMenu(menu, 'Un imprévu', { classe: 'menu-imprevu', surClic: vue.surImprevu });
     cible.appendChild(menu);
@@ -8487,6 +8581,7 @@
       }
     }
     if (r.pesee_loin) cible.appendChild(el('p', 'recap-comp', M().phraseDeLaPesee(r.pesee_loin)));
+    if (o && o.accord) placeDuPouls(cible, vue.surPlacePouls);
     // La phrase des premiers gains (Profil.phraseDesPremiersGains) : le récap d'une première séance de débutant seulement, jamais sur un partage.
     if (o && o.accord && vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
 
@@ -13853,6 +13948,8 @@
     rendreFeuilleMateriel: rendreFeuilleMateriel,
     rendreFeuilleBloc: rendreFeuilleBloc,
     rendreFeuilleMenuSeance: rendreFeuilleMenuSeance,
+    rendrePoulsSeance: rendrePoulsSeance,
+    rendrePoulsFin: rendrePoulsFin,
     rendreFeuilleExercice: rendreFeuilleExercice,
     rendreFeuilleDisques: rendreFeuilleDisques,
     rendreFeuilleMachinePrise: rendreFeuilleMachinePrise,

@@ -22,7 +22,7 @@ import java.util.concurrent.Executors;
 
 /**
  * La lecture du widget : l'aperçu (`/api/widget`), l'image du premier exercice, puis le dessin. Toutes les 30 min (le rythme minimum
- * raisonnable d'Android), et quand le widget est posé, relié ou touché. Sans contrainte de réseau, exprès : à minuit le jour change
+ * raisonnable d'Android), et quand le widget est posé, relié ou touché, ou que l'app s'ouvre. Sans contrainte de réseau, exprès : à minuit le jour change
  * même hors ligne, et un essai sans réseau garde la dernière réponse.
  */
 public class WidgetTravail extends JobService {

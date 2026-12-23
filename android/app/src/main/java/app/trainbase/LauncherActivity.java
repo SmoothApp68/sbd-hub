@@ -2,6 +2,7 @@ package app.trainbase;
 
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Bundle;
 
 /**
  * Le point d'entrée de l'app. Son NOM est à nous : Android le retient dans les raccourcis de l'écran d'accueil, le changer plus tard les casserait.
@@ -11,6 +12,12 @@ import android.net.Uri;
  */
 public class LauncherActivity extends com.google.androidbrowserhelper.trusted.LauncherActivity {
     static final String ENVELOPPE = "3";
+
+    @Override
+    protected void onCreate(Bundle etat) {
+        super.onCreate(etat);
+        WidgetSeance.reveiller(this);
+    }
 
     @Override
     protected Uri getUrlForIntent(Intent intent) {

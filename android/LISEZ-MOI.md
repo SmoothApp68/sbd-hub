@@ -37,6 +37,6 @@ lit l'aperçu écrit par l'app (`v2/js/widget.js`, pont `/api/widget`) et choisi
 `ApercuTest`). Relier : Profil › Mon compte › Mes données › Widget d'accueil › « Relier le widget », puis « Mettre sur l'écran d'accueil » ;
 l'app ouvre `intent://widget?j=…` que seul ce paquet peut recevoir (`LienWidget`), puis Android propose de poser le widget. Le lien reste dans
 le dossier privé de l'app, hors sauvegarde, jamais dans un journal ; un 404 du pont l'efface avec l'aperçu. `WidgetTravail` relit toutes les
-30 min (Android peut espacer, écran éteint). L'image vient de `v2/widget/<slug>.webp`, sinon l'objet du matériel (barre, haltère, kettlebell,
+30 min (Android peut espacer, écran éteint) et à chaque ouverture de l'app, qui remet la tâche en place après un arrêt forcé. L'image vient de `v2/widget/<slug>.webp`, sinon l'objet du matériel (barre, haltère, kettlebell,
 disque), sinon le texte seul. Le grand texte est une image dans la police de l'app : un widget n'a pas le droit d'utiliser une police à lui.
 **Limites** : un compte = un seul lien, donc un seul téléphone relié ; se déconnecter ne retire pas le widget (« Retirer » le fait).

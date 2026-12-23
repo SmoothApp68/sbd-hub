@@ -133,26 +133,17 @@ describe('Lisible : le texte secondaire garde 4,5:1', () => {
   });
 });
 
-describe('Records du mois : les pastilles disent leur état', () => {
-  const rendre = (niveaux) => {
-    const c = document.createElement('div');
-    Rendu.rendreRecordsDuMois(c, { titre: 'décembre', surPrecedent() {}, surSuivant() {}, surSeance() {},
-      records: niveaux.map((n, i) => ({ niveau: n, seanceId: 's' + i, nom: 'Squat', date: '2026-12-0' + (i + 1), texte: '100 kg', charge: 100, reps: 5 })) });
-    return { c, b: (n) => c.querySelector('.medailles-niveau.' + n), l: (n) => c.querySelector('.medailles-liste.' + n) };
-  };
-
-  test('à zéro : ni ouverte, ni touchable ; l’or plein s’ouvre d’office, le bronze au toucher', () => {
-    const { b, l } = rendre(['or', 'bronze', 'bronze']);
-    expect([b('or').disabled, b('or').getAttribute('aria-expanded'), l('or').hidden]).toEqual([false, 'true', false]);
-    expect([b('argent').disabled, b('argent').getAttribute('aria-expanded'), l('argent').hidden]).toEqual([true, 'false', true]);
-    expect([b('bronze').disabled, b('bronze').getAttribute('aria-expanded'), l('bronze').hidden]).toEqual([false, 'false', true]);
-    b('bronze').click();
-    expect([b('bronze').getAttribute('aria-expanded'), l('bronze').hidden]).toEqual(['true', false]);
-  });
-
-  test('la pastille ouverte et la pastille éteinte ont chacune leur style', () => {
-    expect(regle('.medailles-niveau[aria-expanded=true]')).toContain('background:');
-    expect(regle('.medailles-niveau:disabled')).toContain('color:var(--texte-3)');
+describe('Records du mois : une liste, le type à côté de chaque médaille', () => {
+  test('le total, puis chaque médaille avec son type ; un toucher ouvre sa séance', () => {
+    const c = document.createElement('div'), vues = [];
+    Rendu.rendreRecordsDuMois(c, { titre: 'décembre', surPrecedent() {}, surSuivant() {}, surSeance: (id) => vues.push(id),
+      records: ['Force estimée', 'Reps au poids du corps'].map((t, i) => ({ seanceId: 's' + i, date: '2 déc.', texte: 'Squat', types: t })) });
+    expect(c.querySelector('.medailles-total').textContent).toBe('2 médailles');
+    expect([...c.querySelectorAll('.medaille-types')].map((x) => x.textContent)).toEqual(['Force estimée', 'Reps au poids du corps']);
+    expect(c.querySelector('[aria-expanded]')).toBeNull();
+    c.querySelectorAll('.medailles-liste .lien')[1].click();
+    expect(vues).toEqual(['s1']);
+    expect(regle('.medaille-types')).toContain('font-size:12px');
   });
 });
 

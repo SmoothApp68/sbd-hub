@@ -91,14 +91,14 @@ describe('une correction attend sa réponse à un seul endroit', () => {
   const monter = () => bac({ correctionsRetenues: { x1: { charge_kg: '125' } },
     seance: { id: 's', exercices: [{ series: [{ id: 'x1', charge_kg: 100 }] }] },
     questionDe: () => ({ mode: 'correction' }), rendreSeance: () => {}, vus: [], amenerEnVue: function (p) { this.vus.push(p); },
-    Seance: { modifierSerie: (s, i, j, c) => ({ id: s.id, exercices: [{ series: [Object.assign({}, s.exercices[0].series[0], c)] }] }) } },
-  ['retirerLaCorrection', 'montrerLaCorrectionEnAttente', 'appliquerCorrectionsRetenues']);
+    Seance: { partEnBase: () => true, modifierSerie: (s, i, j, c) => ({ id: s.id, exercices: [{ series: [Object.assign({}, s.exercices[0].series[0], c)] }] }) } },
+  ['retirerLaCorrection', 'montrerLaCorrectionEnAttente', 'appliquerCorrectionsRetenues', 'avecLesCorrections']);
   test('⚠️ la question posée, la correction reste retenue : la séance ne part pas avec l’ancienne valeur', () => {
     const ctx = monter();
     vm.runInContext('appliquerCorrectionsRetenues()', ctx);
     expect(ctx.seance.exercices[0].series[0].charge_kg).toBe('125');
     expect(APP).not.toMatch(/entree\.champs = retenue/);
-    expect(extraire('terminerSeance')).toMatch(/^[^\n]*\n\s*appliquerCorrectionsRetenues\(\);/);
+    expect(extraire('terminerSeance')).toMatch(/^[^\n]*\n\s*if \(demanderLaMain\(\)\) return;[^\n]*\n\s*appliquerCorrectionsRetenues\(\);/);
   });
   test('« Terminer » montre d’abord la question sans réponse', () => {
     const ctx = monter();
@@ -115,6 +115,7 @@ describe('« Modifier » une séance passée : rien ne part avant « Enregistrer
     const j = { poses: [], retours: [] };
     const ctx = bac({ local: { seances: [{ id: 's1' }] }, seance: { id: 's1', statut, exercices: [] }, correctionsRetenues: { a: 1 }, questionsDeSaisie: { seance: 's1', liste: { a: 1 } }, chrono: null,
       suppressionDifferee: null, semerSeance: () => {}, connaitre: () => [], Seance: { TERMINEE: 'terminee', lignes: () => [] },
+      demanderLaMain: () => false, viderPhotosFin: () => {},
       poser: (o) => { j.poses.push(o.table + ':' + o.op); return Promise.resolve(); },
       oublierSuppressionDifferee: () => {}, rendreToastAnnuler: () => {}, arreterMinuteur: () => {}, rendreChrono: () => {},
       retirerLeBrouillonFini: async () => {}, oublierConnues: async () => {}, oublierConsignes: async () => {}, Routeur: { SEANCE: 'seance' },

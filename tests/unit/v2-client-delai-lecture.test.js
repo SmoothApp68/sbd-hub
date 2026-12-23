@@ -65,4 +65,27 @@ describe('client.js : le délai des lectures', () => {
     amont.abort();
     expect(appels[0].init.signal.aborted).toBe(true);
   });
+
+  // DON-4 (23/12/2026) — service de connexion en panne : le SDK envoie la clé publique à la place du jeton de la personne.
+  describe('une personne connectée n’est jamais lue comme un inconnu', () => {
+    const anonyme = { headers: new Headers({ Authorization: 'Bearer k' }) };
+    const url = 'https://x.supabase.co/rest/v1/sessions';
+    afterEach(() => window.localStorage.removeItem('th-v2-auth'));
+    test('session rangée, clé publique : rien ne part, et la file le lit comme une panne', async () => {
+      window.localStorage.setItem('th-v2-auth', '{}');
+      for (const method of ['GET', 'DELETE', 'POST']) {
+        const e = await options.global.fetch(url, Object.assign({ method }, anonyme)).catch((x) => x);
+        expect(e).toBeInstanceOf(TypeError);
+        expect(require('../../v2/js/attente.js').classerLErreur({ message: String(e), code: '' }, {})).toBe('panne');
+      }
+      expect(appels).toHaveLength(0);
+    });
+    test('avec son jeton, sans session, ou vers la connexion elle-même : ça part', () => {
+      options.global.fetch(url, Object.assign({ method: 'POST' }, anonyme));
+      window.localStorage.setItem('th-v2-auth', '{}');
+      options.global.fetch(url, { method: 'POST', headers: { Authorization: 'Bearer jeton' } });
+      options.global.fetch('https://x.supabase.co/auth/v1/token', Object.assign({ method: 'POST' }, anonyme));
+      expect(appels).toHaveLength(3);
+    });
+  });
 });

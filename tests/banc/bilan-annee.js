@@ -100,13 +100,14 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
       if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, cle + '-' + veut + '.png') });
     }
     // Chaque objet de l'échelle a SA scène : une scène qui tombe écrit « 3D indisponible » à la place (les totaux de 60 à 137 t, le 23/12/2026).
+    // En mouvement réduit : la scène entière, dessinée une fois à sa dernière image, sans jouer l'animation : aucune course avec le message « jouer » de l'hôte, et moins long sur GitHub.
+    await b.page.emulateMedia({ reducedMotion: 'reduce' });
     for (const [cle, n] of OBJETS) {
       b.erreurs.length = 0;
       const v = vue({}), kg = n * 10000, objet = { cle: cle, n: n, masse: 10, singulier: cle, pluriel: cle + 's', legende: cle, phrase: '≈ ' + n + ' ' + cle + 's' };
       v.bilan.tonnes = { kg: kg, objet: objet }; v.bilan.tete = { mode: 'tonnes', kg: kg, objet: objet, nonComptees: 0 };
       const pret = await aller(b.page, v, 'tonnes');
-      // La dernière image et sa lecture dans le MÊME geste : le message « jouer » de l'hôte, encore en route sur une machine lente, relance la scène.
-      const lu = await b.page.evaluate(() => { const w = document.querySelector('#annee iframe.on').contentWindow, d = w.document; if (w.__play) w.__play(0, 0, w.__dur()); return { cv: [...d.querySelectorAll('canvas')].some((c) => c.style.display !== 'none' && c.width > 0), ex: d.querySelector('.ex').textContent, dit: d.querySelector('#b0a').textContent.replace(/\s+/g, ' ').trim() }; });
+      const lu = await b.page.evaluate(() => { const d = document.querySelector('#annee iframe.on').contentDocument; return { cv: [...d.querySelectorAll('canvas')].some((c) => c.style.display !== 'none' && c.width > 0), ex: d.querySelector('.ex').textContent, dit: d.querySelector('#b0a').textContent.replace(/\s+/g, ' ').trim() }; });
       verifier(pret && lu.cv && !/indisponible/i.test(lu.ex) && lu.dit === '≈ ' + n + ' ' + cle + 's' && !b.erreurs.length, 'tonnes · ' + n + ' × ' + cle + ' : la scène se dessine et dit « ≈ ' + n + ' »', JSON.stringify(lu) + ' ' + b.erreurs.join(' | '));
       if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, 'tonnes-' + cle + '.png') });
     }

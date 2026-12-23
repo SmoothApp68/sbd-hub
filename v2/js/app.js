@@ -6358,12 +6358,26 @@
   // de la carte et à la création d'une séance dans la période. Jamais au
   // rendu : une série ajoutée ensuite (« + Série ») reste. La règle est
   // `Plan.lignesARetirer` (les séries validées n'y sont jamais).
-  async function appliquerAllegee() {
+  // `iExo` (facultatif) : le seul exercice concerné (« alléger », qui ne porte que sur le sien).
+  async function appliquerAllegee(iExo) {
     if (!seance || enEdition()) return;
-    var aRetirer = Plan.lignesARetirer(planActuel());
+    var aRetirer = Plan.lignesARetirer(planActuel(), iExo);
     if (!aRetirer.length) return;
-    aRetirer.forEach(function (r) { seance = Seance.retirerSerie(seance, r.iExo, r.iSerie); });
+    retirerLesLignesDuCoach(aRetirer);
     await apresGeste();
+  }
+  // Les lignes que le coach retire. Celles d'une reprise (`reprise`, second lot du 23/12/2026) se notent avec la séance, une fois par exercice
+  // (`reprise_series`) : la séance n'est pas une séance écourtée (`Equilibres`).
+  function retirerLesLignesDuCoach(aRetirer) {
+    var notes = {};
+    aRetirer.forEach(function (r) {
+      var exo = seance.exercices[r.iExo];
+      if (r.reprise === true && exo && !notes[r.iExo]) {
+        notes[r.iExo] = true;
+        seance = Seance.noterGeste(seance, { geste: 'reprise_series', slug: exo.exercise_slug });
+      }
+      seance = Seance.retirerSerie(seance, r.iExo, r.iSerie);
+    });
   }
 
   // ⚠️ RÉPARATION AU DÉMARRAGE (chantier 33). L'APPAREIL NE SE RÉPARE PAS TOUT
@@ -9349,8 +9363,9 @@
   var reculsHerites = {};
   function heriterRoutine(iExo, slug) {
     var p = planActuel();
-    var x = p && p.allegee ? (p.exercices || []).filter(function (e) { return e.iExo === iExo; })[0] : null;
-    if (!x || !x.consigne || !x.consigne.allegee || !seance) return;
+    var x = p ? (p.exercices || []).filter(function (e) { return e.iExo === iExo; })[0] : null;
+    // Second lot de la reprise (23/12/2026) : la même règle à la séance où l'exercice revient (`retourSeries`), ses lignes ont déjà perdu leur part.
+    if (!x || !x.consigne || !seance || !((p.allegee && x.consigne.allegee) || x.consigne.retourSeries)) return;
     var deja = consignes && consignes.parSlug && consignes.parSlug[slug];
     if (deja && deja.seriesRoutine > 0) return;
     routinesHeritees[seance.id + '|' + slug] = nombreDeSeriesRoutine(x.slug);
@@ -11817,7 +11832,8 @@
     if (seance) rendreSeance();
     if (seance && acceptee && plus) await appliquerSerieDePlus();
     if (seance && acceptee && deg) await appliquerDegressive();
-    if (seance && acceptee && alleger) await appliquerAllegee();
+    // « Alléger » ne porte que sur son exercice : une ligne rajoutée à la main ailleurs (« + Série ») reste.
+    if (seance && acceptee && alleger) await appliquerAllegee(iExo);
   }
 
   // 175 (MOTEUR §10 bis) — LA CARTE DES LEVIERS, LA RÉPONSE : un geste par levier, ou « Garder ». UNE réponse par carte, gardée :
@@ -12533,7 +12549,7 @@
     if (i < 0) return;
     var aRetirer = Plan.lignesARetirer(planActuel(), i);
     if (!aRetirer.length) return;
-    aRetirer.forEach(function (r) { seance = Seance.retirerSerie(seance, r.iExo, r.iSerie); });
+    retirerLesLignesDuCoach(aRetirer);
     await apresGeste();
   }
 

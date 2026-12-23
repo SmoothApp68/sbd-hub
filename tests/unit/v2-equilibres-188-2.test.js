@@ -315,6 +315,18 @@ describe('188-2 — Le temps de tes séances', () => {
     expect(nombreA(19)).toBe(16);
     expect(nombreA(20)).toBe(8);
   });
+  test('second lot de la reprise : une séance où le COACH a retiré des séries (`reprise_series`) n’est ni comptée ni jugée', () => {
+    const sur = (n) => { const exos = {}; let reste = n; Object.keys(EXOS_A).forEach((slug) => { const k = Math.min(EXOS_A[slug], reste); if (k > 0) exos[slug] = k; reste -= k; }); return exos; };
+    const avec = (gestes) => {
+      const s = {};
+      for (let k = 0; k < 8; k++) s[k] = [{ routine: 'r-a', jour: 0, exos: sur(17), minutes: 68, gestes }, { routine: 'r-b', jour: 2, exos: COURTE_B, minutes: 68 }];
+      return constat(Eq.analyser(e(bati(s))), 'temps');
+    };
+    // Sans le geste : les 16 séances sont écourtées. Avec : il ne reste que les 8 de B, et A n'est plus dans le compte.
+    expect([avec([]).nEcourtees, avec([]).nSeances]).toEqual([16, 16]);
+    const reprise = avec([{ geste: 'reprise_series', slug: 'developpe_couche_barre' }]);
+    expect([reprise.nEcourtees, reprise.nSeances]).toEqual([8, 8]);
+  });
   test('FAI-3 : la routine s’allonge APRÈS : les séances faites en entier ne deviennent pas écourtées', () => {
     const b = bati(semaines(8, () => ({ a: false, b: false }), 68));
     const deLEpoque = avecPrevu(b.seances, [RA, RB]);

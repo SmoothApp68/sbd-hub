@@ -201,10 +201,14 @@
   // ligne qui s'applique gagne (`doseDeReprise`). Tout y est CONVENTION [K] : les coachs lus baissent au-delà d'un mois et suivent la durée, la science mesure −6 à −9 % à 4-5 semaines
   // et −12 % ± 9 à 8 semaines depuis un pic, rien ne chiffre une dose. La carte de l'accueil s'ouvre à la première ligne `surOui` (`SEUIL_DE_LA_COUPURE`).
   // Lue par la consigne, par I15 (`Plan`, `partsDeReprise`) et par la carte : jamais recopiée.
+  // `moinsDeSeries` (second lot, 23/12/2026) : au-delà de 12 semaines (`SEUIL_REPRISE_LONGUE`, le seuil de la reprise longue, pas un second seuil), la séance où l'exercice
+  // revient compte aussi moins de séries, la part de la semaine allégée (`seriesAllegees`), SEULEMENT sur « Oui » (`moinsDeSeriesAuRetour`). CONVENTION [K] : les coachs lus
+  // baissent le volume au retour d'un long arrêt, aucune étude ne chiffre la part.
   var DOSES_DE_REPRISE = [
     { apres: 28, part: 0.9, surOui: true, remontee: 'marche' },
     { apres: 42, part: 0.8, surOui: true, remontee: 'marche' },
-    { apres: SEUIL_EXERCICE_RETROUVE, part: 0.8, surOui: false, remontee: 'cran' }
+    { apres: SEUIL_REPRISE_LONGUE, part: 0.8, surOui: true, remontee: 'marche', moinsDeSeries: true },
+    { apres: SEUIL_EXERCICE_RETROUVE, part: 0.8, surOui: false, remontee: 'cran', moinsDeSeries: true }
   ];
   var SEUIL_DE_LA_COUPURE = DOSES_DE_REPRISE[0].apres;
   // `arret` (facultatif) : l'arrêt de la PERSONNE, en jours, quand l'exercice se pratiquait encore au moment où elle s'est arrêtée (`retourDeLExercice`). Les lignes « sur Oui »
@@ -1797,7 +1801,10 @@
     var jours = Object.keys(vus).map(Number).sort(function (a, b) { return a - b; });
     if (!jours.length) return null;
     var dernier = jours[jours.length - 1];
-    var rendue = function (de, a, retour) { return { avant: jourDuNumero(de), retour: retour, remontee: doseDeReprise(a - de, true).remontee }; };
+    var rendue = function (de, a, retour) {
+      var dose = doseDeReprise(a - de, true);
+      return Object.assign({ avant: jourDuNumero(de), retour: retour, remontee: dose.remontee }, dose.moinsDeSeries === true ? { moinsDeSeries: true } : {});
+    };
     if (ce - dernier > SEUIL_DE_LA_COUPURE) return rendue(dernier, ce, null);
     for (var i = jours.length - 1; i > 0 && ce - jours[i] <= JOURS_DU_RETOUR; i--) {
       if (jours[i] - jours[i - 1] > SEUIL_DE_LA_COUPURE) return rendue(jours[i - 1], jours[i], jourDuNumero(jours[i]));
@@ -1812,12 +1819,15 @@
     // Jusqu'où : la carte ne le promet pas (sous la zone, le but est la charge du bas de la zone, pas « ta charge d'avant ») ; le « Pourquoi » de
     // chaque exercice le dit, là où il se calcule (`pourquoiDuRetour`, `fondement.retrouve.depuis`).
     marche: 'Quand tes reps passent, la charge remonte à la séance suivante. Chaque exercice dit jusqu’où.',
+    // Second lot : après plus de douze semaines, la séance où un exercice revient garde la part de séries d'une semaine allégée (`consigneDuRetourEnSeries`).
+    series: 'Ta première séance compte aussi moins de séries.',
     niveau: 'Ton niveau ne change pas.', noteOui: 'Noté : on repart en douceur.', noteNon: 'Noté : on repart comme d’habitude.' };
   function invitationDeReprise(coupure) {
     if (!coupure) return null;
     var M = MOTS_DE_LA_REPRISE;
     var suite = coupure.remontee === 'marche' ? M.marche : 'Elle remonte ' + quandCaRemonte() + '.';
-    return { tete: M.tete, fait: [M.depart, suite, M.niveau].join(' '), oui: M.oui, non: M.non, noteOui: M.noteOui, noteNon: M.noteNon, remontee: coupure.remontee };
+    return { tete: M.tete, fait: [M.depart].concat(coupure.moinsDeSeries === true ? [M.series] : [], [suite, M.niveau]).join(' '), oui: M.oui, non: M.non,
+             noteOui: M.noteOui, noteNon: M.noteNon, remontee: coupure.remontee };
   }
   // L'ARRÊT AUQUEL LE « OUI » RÉPOND (`depuis` : le jour du « Oui ») : la coupure de la personne telle que la carte la voyait ce jour-là (`coupureDuRetour`, la même lecture), et
   // son retour, la première séance du jour du « Oui » ou d'après, quand la coupure était encore ouverte. Rend `{ avant, retour }` (jours civils ; `retour` nul tant qu'aucune
@@ -1847,9 +1857,19 @@
       // L'absence de l'exercice doit COUVRIR l'arrêt de la personne : un trou de l'exercice pendant que l'entraînement continuait n'est pas une reprise.
       if (bornes !== null && (jours[i - 1] > bornes.de || jours[i] < bornes.a)) continue;
       var dose = doseDeReprise(jours[i] - jours[i - 1], true, bornes === null ? null : arretPourLExercice(liste, i, bornes));
-      if (dose !== null) return { premiere: premiereQuiVote(liste, i), dose: dose };
+      // `ouvre` : la séance de retour est celle qui s'ouvre, AUCUNE séance de l'exercice ne l'a précédée depuis l'absence (même neutre) : ce que lit le nombre de séries.
+      if (dose !== null) return { premiere: premiereQuiVote(liste, i), dose: dose, ouvre: i === jours.length - 1 };
     }
     return null;
+  }
+  // SECOND LOT (23/12/2026) — MOINS DE SÉRIES À LA SÉANCE OÙ L'EXERCICE REVIENT : la personne a dit « Oui », la séance qui s'ouvre est la première de l'exercice depuis son
+  // absence (`ouvre`), et la table marque cette absence (`moinsDeSeries`, plus de douze semaines). Une lecture, `retourDeLExercice` : la même absence et le même arrêt que la dose.
+  // Tout exercice (une tenue, le poids du corps aussi : c'est le volume de la séance qui baisse, pas une charge).
+  function moinsDeSeriesAuRetour(seances, avant, prudence) {
+    var p = prudence || {};
+    if (!p.douceDepuis) return false;
+    var retour = retourDeLExercice((seances || []).map(vueDeSeance), avant, p.douceDepuis, p.douceArret);
+    return retour !== null && retour.ouvre === true && retour.dose.moinsDeSeries === true;
   }
   // L'ARRÊT DE LA PERSONNE (`prudence.douceArret`, `arretDuOui`), en numéros de jours, borné au jour de la consigne (`ce`) : `{ de, a }`, ou `null` quand il n'est pas connu (une
   // prudence figée avant lui, un appelant qui ne connaît pas les séances de la personne : la dose se lit alors sur l'absence de l'exercice, la lecture la plus prudente).
@@ -2879,7 +2899,14 @@
       (liste || []).forEach(function (se) { var t = instant(se && se.debut); if (t !== null && t < instant(avant) && Modele().vote(se, 'palier') && !se.neutre) L = se; });
       if (L && L.rateDePeu) r = copieDeConsigne(r, { fondement: Object.assign({}, r.fondement, { rateDePeu: L.rateDePeu }) });
     }
-    return plafonner(r, liste, avant, options);
+    r = plafonner(r, liste, avant, options);
+    // Second lot de la reprise — le fait se dit sur la consigne (`fondement.retourEnSeries`) : le plan en garde la part de séries d'une semaine allégée
+    // (`consigneDuRetourEnSeries`), le « Pourquoi » le dit. Aucune charge ne change ici.
+    if (r && typeof r === 'object' && r.etat !== 'silence' && (r.ligne || r.haut) &&
+        moinsDeSeriesAuRetour(seances, avant, prudenceEffective(debutantEnCours || opt.debutant === true, prudenceEnCours || opt.prudence))) {
+      r = copieDeConsigne(r, { fondement: Object.assign({}, r.fondement, { retourEnSeries: true }) });
+    }
+    return r;
   }
   // Les états que le plafond ne touche jamais (leur charge est déjà au palier ou n'est pas une proposition) : ils portent le drapeau (`mord: false`).
   var ETATS_SANS_PLAFOND = { zero_rep: true, reprise_courte: true, reprise_longue: true, silence: true, fini: true, arret: true,
@@ -9324,6 +9351,23 @@
     });
   }
 
+  // SECOND LOT DE LA REPRISE (23/12/2026) — LA SÉANCE OÙ L'EXERCICE REVIENT, EN SÉRIES : la consigne marquée (`fondement.retourEnSeries`, `moinsDeSeriesAuRetour`) garde
+  // la part de séries d'une semaine allégée (`seriesAllegees` : 1 → 1, 2 → 1, 3 → 2, 4 → 2, 5 → 3, jamais moins d'une) et ne couvre que celles-là (`couvre`) ; aucune ligne
+  // haute ce jour-là (rien ne se teste à la séance de retour). La charge et les reps restent ceux de la consigne : c'est la dose de la table qui les a déjà fixés.
+  // UNE SEULE RÉDUCTION : en semaine allégée (`allegee`) ou sous « alléger » (`alleger`), la consigne a déjà son compte de séries, elle ne change pas.
+  // `seriesRoutine` : la base de la décharge (séries de travail de la routine, reculs compris). Hors routine (base inconnue), rien ne part.
+  function consigneDuRetourEnSeries(consigne, seriesRoutine) {
+    var c = consigne || null;
+    if (!c || c.etat === 'silence' || c.allegee || c.alleger || !(c.fondement && c.fondement.retourEnSeries === true)) return c;
+    var src = c.ligne || c.haut, routine = nombre(seriesRoutine);
+    if (!src || routine === null || routine < 1) return c;
+    var series = seriesAllegees(routine);
+    if (series >= routine) return c;
+    var ligne = c.ligne ? c.ligne : Object.assign({ charge: src.charge, vise: src.vise }, src.approchee === true ? { approchee: true } : {});
+    return Object.assign({}, c, { ligne: ligne, haut: null, fondement: fondementApproche(c, ligne.approchee === true), n: series, couvre: series,
+      retourSeries: { series: series, routine: routine } });
+  }
+
   // « 125 kg × 3 » par le FORMATEUR UNIQUE (`chargeFois`), exactement comme
   // les autres en-têtes — décidé par Aurélien le 01/10/2026 (#345) : les
   // insécables autour de « × » aussi, là où les cas n'en mettaient qu'avant
@@ -15482,7 +15526,7 @@
   // 19/12/2026 (décision d'Aurélien, « Pourquoi » dit d'où vient le nombre de séries) — LA LIGNE « SÉRIES » du « Pourquoi » : le nombre de
   // séries de travail d'un exercice vient de la routine, jamais du coach ; la ligne le dit, et dit ce qui l'écarte de la routine (une série
   // de plus acceptée, une série de moins en sèche, la semaine allégée, ou les séries que la personne a ajoutées ou retirées). Des FAITS,
-  // aucun chiffre calculé ici : `f` = `{ deRoutine, routine, seance, plus, moins, allegee }` (lus par le plan, jamais devinés).
+  // aucun chiffre calculé ici : `f` = `{ deRoutine, routine, seance, plus, moins, allegee, reprise }` (lus par le plan, jamais devinés).
   //   deRoutine  la ligne d'exercice vient de la routine (`routine_exercise_id`) ; faux : ajouté ou remplacé dans la séance
   //   routine    les séries de travail de la routine, figées avec la consigne (`seriesRoutine`, reculs exclus)
   //   seance     les séries de travail de la séance (reculs exclus)
@@ -15498,6 +15542,8 @@
     if (r === null || r < 1) return null;
     var tete = 'Ta routine compte ' + s(r) + ' pour cet exercice';
     if (o.allegee === true && n < r) return tete + '\u00a0; la semaine allégée en garde ' + nombreFr(n, regle('series')) + '.';
+    // Second lot de la reprise : un fait, ni la durée ni l'absence (CADRAGE §3.1 bis).
+    if (o.reprise === true && n < r) return tete + '\u00a0; pour ta reprise, cette séance en garde ' + nombreFr(n, regle('series')) + '.';
     if (o.moins === true && n < r) return tete + '\u00a0; tu as choisi une série de moins jusqu\u2019à la fin de ta sèche\u00a0: ' + nombreFr(n, regle('series')) + '.';
     if (n === r) return tete + '.';
     if (n > r) {
@@ -17100,7 +17146,7 @@
     repliEscalier: repliEscalier,
     repliDeReprise: repliDeReprise,
     SEUIL_EXERCICE_RETROUVE: SEUIL_EXERCICE_RETROUVE, JOURS_DU_RETOUR: JOURS_DU_RETOUR, coupureDuRetour: coupureDuRetour, arretDuOui: arretDuOui, sansHistorique: sansHistorique, PHRASE_LONGUE_PAUSE: PHRASE_LONGUE_PAUSE,
-    DOSES_DE_REPRISE: DOSES_DE_REPRISE, invitationDeReprise: invitationDeReprise, MOTS_DE_LA_REPRISE: MOTS_DE_LA_REPRISE, SEUIL_DE_LA_COUPURE: SEUIL_DE_LA_COUPURE, doseDeReprise: doseDeReprise, partsDeReprise: partsDeReprise,
+    DOSES_DE_REPRISE: DOSES_DE_REPRISE, consigneDuRetourEnSeries: consigneDuRetourEnSeries, moinsDeSeriesAuRetour: moinsDeSeriesAuRetour, invitationDeReprise: invitationDeReprise, MOTS_DE_LA_REPRISE: MOTS_DE_LA_REPRISE, SEUIL_DE_LA_COUPURE: SEUIL_DE_LA_COUPURE, doseDeReprise: doseDeReprise, partsDeReprise: partsDeReprise,
     consigneRepli: consigneRepli,
     phraseRepli: phraseRepli,
     marchesDesParis: marchesDesParis,

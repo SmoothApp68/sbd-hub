@@ -9168,7 +9168,7 @@
           if (plus === null || plus >= 0 || vi > faitA || baisseA || egaleA) erreurs.push('I164' + nom + '« ta cible » alors que la ligne ne borne pas (vise ' + vi + ') : ' + t);
           if (ligne !== null && mCible[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mCible[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
         } else if (mBaisse) {
-          if (plus === null || plus >= 0 || !baisseA) erreurs.push('I164' + nom + '« ta cible passe à » alors que la ligne ne baisse pas la cible d’avant (vise ' + vi + ', niveau ' + (sl.niveau === undefined ? '?' : sl.niveau) + ', cible d’avant ' + (sl.cibleAvant === undefined ? '?' : sl.cibleAvant) + ') : ' + t);
+          if (plus === null || !baisseA) erreurs.push('I164' + nom + '« ta cible passe à » alors que la ligne ne baisse pas la cible d’avant (vise ' + vi + ', niveau ' + (sl.niveau === undefined ? '?' : sl.niveau) + ', cible d’avant ' + (sl.cibleAvant === undefined ? '?' : sl.cibleAvant) + ') : ' + t);
           if (ligne !== null && mBaisse[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mBaisse[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
         } else if (mGarde) {
           if (corps !== 'je garde ' + norm(Voix().charge(ch))) erreurs.push('I164' + nom + '« je garde ' + mGarde[1] + ' kg », la ligne suivante est à ' + ch + ' kg : ' + t);

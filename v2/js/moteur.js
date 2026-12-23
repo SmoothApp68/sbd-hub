@@ -2970,7 +2970,7 @@
     // La visée de la consigne que L a reçue, à la charge P, ou `null` : la ligne que l'écran a MONTRÉE (D1, 26/11/2026). `consigneRecue` est calculée avec le plancher des
     // chutes comme l'écran l'a été : la visée relue est celle qu'il a affichée, sans réapplication (la réapplication relisait une visée que l'écran n'avait jamais montrée).
     function cibleDAvant() {
-      var rk = consigneRecue();
+      var rk = consigneAffichee();   // 23/12/2026 — telle que l'écran l'a écrite : après une séance finie sans marge, les plafonds l'avaient baissée (« ta cible passe à 7 » devant une ligne qui disait déjà 7)
       if (!rk || !rk.ligne || nombre(rk.ligne.vise) === null || nombre(rk.ligne.charge) === null || !memeCharge(nombre(rk.ligne.charge), P)) return null;
       return nombre(rk.ligne.vise);
     }

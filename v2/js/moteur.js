@@ -5480,6 +5480,7 @@
   // raccourcit aucun repos (étapes 4 et 5) ; on ne retire que des séries, puis une isolation redondante. Même fonction, aucune seconde règle.
   // `options.sansSuperset` (23/12/2026) : l'étape 4 ne groupe rien — la personne a répondu à « Enchaîner des exercices ? » (Oui : seules les paires du générateur ; Non :
   // aucune), les étapes 5 à 7 compensent alors le temps que le superset aurait gagné.
+  // `options.separation(a, b)` (facultatif, `Generateur.separationsDesPaires`) : vraie pour une paire que la personne a séparée ; l'étape 4 ne la groupe jamais.
   // `options.parSerie` (23/12/2026) : la MÊME durée que celle que l'écran vient de dire (`tempsParSerie`) ; sans elle, « tenir en 60 min » durait 72 vraies minutes.
   function raccourcirRoutine(structure, cibleMin, exemptes, options) {
     var sansRepos = !!(options && options.sansRepos), parSerie = (options && options.parSerie) || null;
@@ -5554,6 +5555,7 @@
         if (!isolationLibre(x) || !isolationLibre(y)) continue;
         if (x.groupe !== null || y.groupe !== null || x.repos === null || x.repos === undefined) continue;
         if (x.prim.some(function (m) { return y.prim.indexOf(m) >= 0; })) continue;
+        if (options && typeof options.separation === 'function' && options.separation(x.slug, y.slug)) continue;   // séparée par la personne
         var g = x.tr * (x.repos - DUREE_PAR_DEFAUT.reposSuperset);
         if (g > gain) { paire = a; gain = g; }
       }

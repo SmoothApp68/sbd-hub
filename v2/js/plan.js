@@ -4244,7 +4244,7 @@
   }
   // 23/12/2026 (T02 Q42 C, décision d'Aurélien) — LE RAPPEL DES SÉCURITÉS, au-dessus de la première série de travail d'un mouvement qui en a un
   // (`entrees.securites[slug]` : `{ rappel, source, meilleure }`, la table de `Modele.consigneDeSecurite`) : seulement le jour où une charge
-  // prévue dépasse la plus lourde déjà faite. Jamais faite : la fiche d'ouverture le dit déjà. Semaine de mesure : sa consigne le dit déjà.
+  // prévue dépasse la plus lourde déjà faite. Jamais faite : la fiche le dit déjà (au départ, ou à l'entrée du mouvement en séance). Semaine de mesure : sa consigne le dit déjà.
   function securiteDeLExercice(x, e) {
     var s = ((e && e.securites) || {})[x.slug], exo = (((e && e.seance) || {}).exercices || [])[x.iExo];
     if (!s || nombre(s.meilleure) === null || !exo || e.seance.edition || (x.semaineDeTest && x.semaineDeTest.testee)) return null;

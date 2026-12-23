@@ -192,7 +192,7 @@ function bac(options) {
     filtresCatalogue: { equipement: null, muscle: null }, FILTRES_CATALOGUE: { equipement: { tous: 'Tout le matériel', libelle: (c) => c }, muscle: { tous: 'Tous les muscles', libelle: (c) => c } }, descriptionExo: () => '', ouvrirChoixFiltre: () => {}, retirerFiltre: () => {},
     $: (id) => ({ id, value: '', focus: () => {} }),
     ouvrirVoile: () => { journal.voile++; },
-    fermerVoile: () => { journal.ferme++; },
+    poserCran: () => {}, fermerVoile: () => { journal.ferme++; },
     apresEditeur: () => { journal.rendus++; journal.sauves++; return Promise.resolve(); },
     ouvrirReorganisation: () => {},
     intentionCatalogue: { apres: null, remplace: null },

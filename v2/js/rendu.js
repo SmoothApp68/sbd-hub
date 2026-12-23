@@ -638,7 +638,7 @@
     cible.appendChild(err);
     piedFeuille(cible, [
       vue.existe ? { classe: 'des', texte: 'Retirer l\u2019objectif', surClic: vue.surRetirer } : null,
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Poser l\u2019objectif', surClic: function (ev) {
         var bouton = ev && ev.currentTarget;
         if (bouton) bouton.disabled = true;
@@ -1309,7 +1309,7 @@
     entreeMenu(menu, vue.libelle || 'Confirmer',
       { classe: vue.danger ? 'danger' : '', surClic: vue.surConfirmer });
     // 84 — un libellé d'annulation au choix (« Pas maintenant ») ; défaut inchangé.
-    entreeMenu(menu, vue.libelleAnnuler || 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, vue.libelleAnnuler || 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -1403,7 +1403,7 @@
     if (vue.aide) cible.appendChild(el('p', 'feuille-aide', vue.aide));
     var menu = el('div', 'feuille-menu choix-temps');
     (vue.choix || []).forEach(function (c) { entreeMenu(menu, c.libelle, { surClic: c.surClic }); });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -1687,7 +1687,7 @@
     quoi.appendChild(el('span', 'fen-zone', situe + libelleSemaine(bornes.lundi, bornes.dimanche)));
     haut.appendChild(quoi);
     var combien = el('span', 'fen-combien', nombreFr(muscle.series));
-    combien.appendChild(el('em', null, 'séries'));
+    combien.appendChild(el('em', null, M().pluriel(muscle.series, 'série')));
     haut.appendChild(combien);
     cible.appendChild(haut);
 
@@ -2250,7 +2250,7 @@
     activer = entreeMenu(pied, 'Activer', { classe: 'principal winter-activer', surClic: function () {
       if (choisis.length) vue.surActiver(choisis.slice(), champ.value);
     } });
-    entreeMenu(pied, 'Pas maintenant', { surClic: vue.surAnnuler });
+    entreeMenu(pied, 'Pas maintenant', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(pied);
     maj();
     return cible;
@@ -4442,9 +4442,10 @@
     // le bloc. C'est le pendant exact de la règle d'en dessous, qui ne donne
     // un menu d'exercice QUE dans un bloc à plusieurs : les deux se complètent
     // sans jamais se recouvrir.
-    // 204 — EN SÉANCE, le « ⋯ » d'un exercice seul est sur la ligne du nom (cible de 44 px), pas dans une rangée à lui ; un superset
+    // 204 — le « ⋯ » d'un exercice seul est sur la ligne du nom (cible de 44 px), pas dans une rangée à lui, en séance comme dans
+    // l'éditeur de routine (L03, 23/12/2026 : dans sa rangée, la ligne du dessous le recouvrait) ; un superset
     // garde l'étiquette « Superset · tour n/N » et le « ⋯ » du bloc en tête, et un « ⋯ » par exercice sur sa ligne.
-    var menuSurLaLigne = !vue.programme && !bloc.superset;
+    var menuSurLaLigne = !bloc.superset;
     if (!enCoursDeSelection(vue) && !menuSurLaLigne &&
         !(vue.programme && bloc.exercices.length > 1)) {
       haut.appendChild(menuTroisPoints('Actions du bloc',
@@ -4797,9 +4798,23 @@
       ligne.appendChild(el('span', 'habituelle-unite', 'kg'));
       var ok = el('button', 'principal habituelle-ok', 'Partir de là');
       ok.type = 'button';
-      ok.addEventListener('click', function () { hab.surValider(champ.value); });
+      // REN1-7 — « Partir de là » qui ne prend rien le dit, sous la case ; ce qui est tapé survit à un redessin (`hab.texte`).
+      var refus = el('div', 'habituelle-refus');
+      refus.setAttribute('role', 'status');
+      refus.hidden = true;
+      champ.value = hab.texte || '';
+      champ.addEventListener('input', function () { refus.hidden = true; if (hab.surTexte) hab.surTexte(champ.value); });
+      ok.addEventListener('click', function () {
+        Promise.resolve(hab.surValider(champ.value)).then(function (pris) {
+          if (pris !== false) return;
+          refus.textContent = champ.value.trim() === '' ? 'Tape ta charge, ou touche « ' + hab.passer + ' ».' : 'Tape une charge entre 1 et 600\u00a0kg.';
+          refus.hidden = false;
+          champ.focus();
+        });
+      });
       ligne.appendChild(ok);
       b.appendChild(ligne);
+      b.appendChild(refus);
     }
     var passer = el('button', 'discret habituelle-passer', hab.passer);
     passer.type = 'button';
@@ -5469,7 +5484,7 @@
     });
     if (vue.peutLancer) entreeMenu(menu, vue.libelleLancer || 'Faire une semaine de mesure', { surClic: vue.surLancer });
     if (vue.peutLancer && vue.surPlusTard) entreeMenu(menu, vue.libellePlusTard, { surClic: vue.surPlusTard });
-    if (vue.actif) entreeMenu(menu, 'Annuler la semaine de mesure', { surClic: vue.surAnnuler });
+    if (vue.actif) entreeMenu(menu, 'Annuler la semaine de mesure', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -5783,6 +5798,8 @@
     // ne se souvient pas.
     var no = el('button', 'no-serie ' + eti.classe + (s.note ? ' a-note' : ''), eti.texte);
     no.type = 'button';
+    // M05 (23/12/2026) — lus à voix haute, « 1 » et une case d'effort vide ne disaient pas de quoi ils parlent.
+    no.setAttribute('aria-label', 'Série ' + eti.texte + ', type, note, supprimer');
     no.addEventListener('click', function () { vue.surNumero(iExo, iSerie); });
     rangee.appendChild(no);
     // 261 — dans les tours, chaque ligne dit son exercice : la forme colorée (rond, carré, triangle) et le nom court ; une chauffe
@@ -5892,7 +5909,7 @@
         versChamp(enUniteDeSaisie(s[c.cle], c.facteur)),
         versChamp(enUniteDeSaisie(f[c.cle], c.facteur)),
         c.unite,
-        function (v) { vue.surChamp(iExo, iSerie, nom, aide && !vue.programme ? M().rangerAide(v) : v); },
+        function (v) { vue.surChamp(iExo, iSerie, nom, aide && !vue.programme ? M().rangerAide(v) : v, v); },
         { nom: nomDeCase(c, g.nature, eti.texte), indication: fourchette, max: M().maxDeSaisie(nom), plus: M().estSerieDeMesure(s) && c.cle === 'reps',
           ferme: c.cle === 'reps' && !vue.programme,
           selectionne: !!s.faite && !vue.programme,   // carnet (D2) : corriger une série validée remplace son chiffre
@@ -5907,6 +5924,7 @@
     if (g.effort && !vue.programme) {
       var eff = el('button', 'eff-serie num' + (texteEffort(s) ? ' plein' : '') + (s.faite ? '' : ' eff-attente'), texteEffort(s));
       eff.type = 'button';
+      eff.setAttribute('aria-label', 'Effort de la série ' + eti.texte + (texteEffort(s) ? '\u00a0: ' + texteEffort(s) : ''));
       // Lot 4 (n° 4a) — le MOT « fait » est retiré (la ligne verte, le numéro plein et la coche le disent déjà) ; la case d'effort d'une série validée sans effort s'éteint seulement.
       if (s.faite && !texteEffort(s)) eff.classList.add('eff-vide');
       eff.addEventListener('click', function () { vue.surEffort(iExo, iSerie); });
@@ -5920,7 +5938,7 @@
       var v = svg('svg', null, { viewBox: '0 0 24 24' });
       v.appendChild(svg('path', null, { d: 'M5 13l4 4L19 7' }));
       ok.appendChild(v);
-      ok.addEventListener('click', function () { vue.surValider(iExo, iSerie); });
+      ok.addEventListener('click', function (ev) { vue.surValider(iExo, iSerie, ev); });
       rangee.appendChild(ok);
     }
 
@@ -5952,6 +5970,21 @@
   // Le type ne s'y écrit plus en toutes lettres : il reste dans la couleur,
   // exactement comme au détail de séance. Hors superset, rien ne change — `C`,
   // `D`, `✕`, ou le numéro de la série de travail.
+  // REN1-10 (23/12/2026) — LE TITRE DE LA FEUILLE D'UNE SÉRIE EST SON NUMÉRO À L'ÉCRAN (« Série 1 », « Série A2 ») ; une chauffe ou une
+  // dégressive, qui n'ont pas de numéro, disent leur type.
+  function titreDeSerie(blocs, iExo, iSerie) {
+    var titre = 'Série';
+    (blocs || []).forEach(function (b) {
+      (b.exercices || []).forEach(function (x) {
+        (x.series || []).forEach(function (s) {
+          if (s._iExo !== iExo || s._iSerie !== iSerie) return;
+          var t = LIBELLE_TYPE.filter(function (l) { return l[0] === s.type_serie; })[0];
+          titre = b.superset || s.estTravail || !t ? 'Série ' + etiquetteDeSerie(b, s).texte : t[1];
+        });
+      });
+    });
+    return titre;
+  }
   function etiquetteDeSerie(bloc, s) {
     if (!bloc.superset) return etiquetteSerie(s.estTravail ? 'travail' : typeAffiche(s), s.tour);
     var e = s.estTravail ? null : ETIQUETTE_TYPE[typeAffiche(s)];
@@ -6332,7 +6365,7 @@
   function rendreFeuilleSerie(cible, vue) {
     vider(cible);
     var titre = el('div', 'feuille-t',
-      vue.quoi === 'type' ? 'Série ' + vue.numero : 'Série ' + vue.numero + (vue.modeRPE ? ' — quel RPE ?' : ' — combien te restait-il ?'));
+      vue.quoi === 'type' ? vue.titre : vue.titre + (vue.modeRPE ? ' — quel RPE ?' : ' — combien te restait-il ?'));
     titre.appendChild(el('em', '', vue.exercice));
     cible.appendChild(titre);
 
@@ -6438,6 +6471,7 @@
     var o = options || {};
     var b = el('button', o.classe || '', texte);
     b.type = 'button';
+    if (o.refus) b.classList.add('refus-feuille');   // L05 — le refus de la feuille : le « Fermer » commun s'efface (styles.css)
     if (o.desactive) { b.disabled = true; b.classList.add('inerte'); }
     else b.addEventListener('click', o.surClic);
     menu.appendChild(b);
@@ -7599,7 +7633,7 @@
       phraseEffacement(vue.lignes, vue.chauffes) + '. Rien ne le remet en place.'));
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Supprimer quand même', { classe: 'danger', surClic: vue.surConfirmer });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -7885,7 +7919,7 @@
       choixMachinePrise(menu, 'Mettre à jour une routine', 'Choisir laquelle, puis voir les changements',
         vue.surMettreAJour);
     }
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -7931,7 +7965,7 @@
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, vue.libelleCreer || 'Créer la routine', { classe: 'principal', surClic: vue.surCreer });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -7946,7 +7980,7 @@
     (vue.routines || []).forEach(function (r) {
       entreeMenu(menu, r.nom, { surClic: function () { vue.surChoix(r.id); } });
     });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -7982,7 +8016,7 @@
       'Tes repos et tes notes restent ceux de ta routine. Aucune charge n\u2019est écrite.'));
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Mettre à jour la routine', { classe: 'principal', surClic: vue.surMettreAJour });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -8012,7 +8046,7 @@
     cible.appendChild(err);
     var pied = el('div', 'feuille-menu');
     entreeMenu(pied, 'Ranger dans ce nouveau dossier', { surClic: function () { vue.surNouveau(saisi); } });
-    entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(pied);
     return cible;
   }
@@ -8025,7 +8059,7 @@
     cible.appendChild(t);
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Renommer le dossier', { classe: 'renommer-dossier', surClic: vue.surRenommer });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -8050,7 +8084,7 @@
     bouton.type = 'button';
     bouton.addEventListener('click', function () { if (!bouton.disabled) vue.surRenommer(saisi); });
     menu.appendChild(bouton);
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     function maj() {
       var d = vue.verdict(saisi);
@@ -8080,7 +8114,7 @@
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Dupliquer', { classe: 'principal', surClic: vue.surDupliquer });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -8352,14 +8386,15 @@
         av.addEventListener('click', vue.surAbandonner);
         cible.appendChild(av);
       } else {
-        var ab = el('button', 'principal', 'Abandonner');
-        ab.type = 'button';
-        ab.addEventListener('click', vue.surAbandonner);
-        cible.appendChild(ab);
-        var co = el('button', 'discret bloc-large', 'Continuer la séance');
+        // M04 (23/12/2026) — le geste jaune est celui qui avance ; abandonner reste possible, en retrait.
+        var co = el('button', 'principal refus-feuille', 'Continuer la séance');
         co.type = 'button';
         co.addEventListener('click', vue.surContinuer);
         cible.appendChild(co);
+        var ab = el('button', 'discret bloc-large danger', 'Abandonner');
+        ab.type = 'button';
+        ab.addEventListener('click', vue.surAbandonner);
+        cible.appendChild(ab);
       }
       return cible;
     }
@@ -9020,7 +9055,7 @@
       });
       var bas = el('div', 'manque-gestes');
       if (g.autres > 0) {
-        var voir = el('button', 'discret manque-voir', 'Voir les ' + g.autres + ' autres');
+        var voir = el('button', 'discret manque-voir', g.autres > 1 ? 'Voir les ' + g.autres + ' autres' : 'Voir l’autre');
         voir.type = 'button';
         voir.addEventListener('click', function () { vue.surVoir(g.cle); });
         bas.appendChild(voir);
@@ -9366,7 +9401,7 @@
     entreeMenu(pied, v.enCours ? 'Création\u2026' : 'En faire mes routines (' + cochees + ')', {
       classe: 'principal retrouver-creer', desactive: v.enCours || cochees === 0, surClic: v.surCreer
     });
-    entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant });
+    entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant, refus: true });
     cible.appendChild(pied);
     return cible;
   }
@@ -9483,7 +9518,7 @@
     entreeMenu(pied, v.enCours ? 'Création\u2026' : v.libelleCreer, {
       classe: 'principal apercu-creer', desactive: !!v.enCours, surClic: v.surCreer
     });
-    entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant });
+    entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant, refus: true });
     cible.appendChild(pied);
     return cible;
   }
@@ -9797,7 +9832,7 @@
     var pied = el('div', 'feuille-menu');
     entreeMenu(pied, vue.enCours ? 'Enregistrer' : vue.suite ? 'Commencer le bloc' : 'Lancer le programme',
       { classe: 'principal valider-programme', surClic: vue.surValider });
-    entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler });
+    entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(pied);
     return cible;
   }
@@ -10953,6 +10988,7 @@
       if (!b) return;
       var n = el('button', b.classe, b.texte);
       n.type = 'button';
+      if (b.refus) n.classList.add('refus-feuille');
       n.addEventListener('click', b.surClic);
       pied.appendChild(n);
     });
@@ -11006,7 +11042,7 @@
     if (vue.reco) cible.appendChild(noteDeReco(vue.reco));
     piedFeuille(cible, [
       vue.surEffacer ? { classe: 'des', texte: 'Effacer', surClic: vue.surEffacer } : null,
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       vue.surValider ? { classe: 'pri', texte: 'Valider', surClic: vue.surValider } : null
     ]);
     return cible;
@@ -11057,7 +11093,7 @@
       cible.appendChild(menuA);
     }
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: vue.surValider }
     ]);
     return cible;
@@ -11095,7 +11131,7 @@
       { surChoix: function (cle, v) { vue.surIntensite(v); } }));
     cible.appendChild(el('p', 'feuille-err', vue.erreur || ''));
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Enregistrer', surClic: vue.surEnregistrer }
     ]);
     return cible;
@@ -11123,7 +11159,7 @@
     // « Effacer » seulement quand une salle est déjà déclarée : il écrit le vide (non renseignée).
     piedFeuille(cible, [
       vue.declaree && vue.surEffacer ? { classe: 'des', texte: 'Effacer', surClic: vue.surEffacer } : null,
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: vue.surValider }
     ]);
     return cible;
@@ -11332,7 +11368,7 @@
   // surAnnuler, surAjouter }`. `surAjouter` absent : la liste est pleine. Elle ne décide rien.
   function rendreFeuilleElastique(cible, vue) {
     vider(cible);
-    teteFeuille(cible, vue.exercice, 'Série ' + vue.numero, null);
+    teteFeuille(cible, vue.exercice, vue.titre, null);
     var l = el('div', 'el-feuille');
     (vue.liste || []).forEach(function (nom, i) {
       var sel = nom === vue.choisi;
@@ -11354,7 +11390,7 @@
       l.appendChild(plus);
     }
     cible.appendChild(l);
-    piedFeuille(cible, [{ classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler }]);
+    piedFeuille(cible, [{ classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true }]);
     return cible;
   }
 
@@ -11425,7 +11461,7 @@
     dessiner();
     cible.appendChild(el('p', 'feuille-err', vue.erreur || ''));
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: function () {
         var noms = Object.keys(choisis).filter(function (n) { return choisis[n]; });
         var kgs = [];
@@ -11523,7 +11559,7 @@
     cible.appendChild(err);
     piedFeuille(cible, [
       vue.surEffacer ? { classe: 'des', texte: 'Effacer', surClic: vue.surEffacer } : null,
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: function (ev) {
         // ⚠️ LE REFUS RESTE DANS LA FEUILLE. Fermer sur une valeur invalide
         // perdrait la saisie sans rien dire — et la borne qu'on double ici est
@@ -11604,7 +11640,7 @@
     });
     cible.appendChild(liste);
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Enregistrer', surClic: function () { vue.surValider({ poids: etat.poids, mensurations: etat.mensurations }); } }
     ]);
   }
@@ -11657,7 +11693,7 @@
     var err = el('p', 'feuille-err', '');
     cible.appendChild(err);
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: function () {
         var valeurs = {};
         Object.keys(champs).forEach(function (k) { valeurs[k] = champs[k].value; });
@@ -11748,7 +11784,7 @@
     var err = el('p', 'feuille-err', '');
     cible.appendChild(err);
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Enregistrer', surClic: function () {
         var refus = vue.surValider(jour.value, pose);
         if (refus) err.textContent = refus;
@@ -11817,7 +11853,7 @@
     var err = el('p', 'feuille-err', '');
     cible.appendChild(err);
     piedFeuille(cible, [
-      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler },
+      { classe: 'sec', texte: 'Annuler', surClic: vue.surAnnuler, refus: true },
       { classe: 'pri', texte: 'Valider', surClic: function () {
         var refus = vue.surValider(poids.value, jour.value, graisse.value);
         if (refus) { err.textContent = refus; poids.focus(); }
@@ -13801,7 +13837,7 @@
     focusChamp: focusChamp,
     rendreRepos: rendreRepos,
     rendreFeuilleSerie: rendreFeuilleSerie,
-    rendreFeuilleNote: rendreFeuilleNote,
+    rendreFeuilleNote: rendreFeuilleNote, titreDeSerie: titreDeSerie,
     rendreFeuilleRepos: rendreFeuilleRepos,
     rendreFeuilleZoneRoutine: rendreFeuilleZoneRoutine,
     rendreFeuilleZonePlan: rendreFeuilleZonePlan,

@@ -2868,16 +2868,27 @@
       return reps >= 20 && c >= 1 && c <= plafond ? c : null;
     }
 
+    // 23/12/2026 (REN1-1, REN1-5) — CE QUI N'EST PAS UNE VALEUR POSSIBLE : refusé sur place, dans sa case (`champ`), sans question ni bouton.
+    // `texte` : ce qui est tapé, quand on le sait (« 82,,5 » n'est ni 82,5 ni une case vide, le gris du coach ne la remplace pas). Une charge
+    // négative n'existe que pour une aide (`charge: 'assistance'`, qui se tape en positif) ; `fiche` absente : on ne la juge pas.
+    function refusDeSaisie(champ, valeur, texte, fiche) {
+      if (champ !== 'reps' && champ !== 'charge_kg') return null;
+      var n = Modele.lireNombre(valeur), tape = String(texte === null || texte === undefined ? '' : texte).trim(), dit = null;
+      if (n === null) dit = tape !== '' && Modele.lireNombre(tape) === null ? '« ' + tape + ' » n\u2019est pas un nombre.' : null;
+      else if (champ === 'reps') dit = n < 0 ? 'Les reps ne peuvent pas être négatives.' : (Math.floor(n) !== n ? 'Les reps sont un nombre entier.' : null);
+      else if (n < 0 && fiche && fiche.charge !== 'assistance') dit = 'La charge ne peut pas être négative.';
+      if (dit === null) return null;
+      return { genre: champ === 'reps' && n !== null ? 'reps_invalides' : (n === null ? 'illisible' : 'charge_negative'), champ: champ, refus: true, texte: dit, boutons: [] };
+    }
+
     function vraisemblanceDeLaSerie(saisie, contexte) {
       var s = saisie || {}, c = contexte || {};
       var reps = nombreOuNul(s.reps), charge = nombreOuNul(s.charge);
       var type = s.type || 'travail';
 
       // Des reps négatives ou décimales : refusées sur place, sans question, à tout moment.
-      if (reps !== null && (reps < 0 || Math.floor(reps) !== reps)) {
-        return { genre: 'reps_invalides', refus: true,
-                 texte: reps < 0 ? 'Les reps ne peuvent pas être négatives.' : 'Les reps sont un nombre entier.', boutons: [] };
-      }
+      var refusDesReps = refusDeSaisie('reps', reps, null, null);
+      if (refusDesReps) return refusDesReps;
 
       var historique = c.historique || [];
       var aSesHabitudes = seancesFaites(historique) >= SEUIL_SEANCES_VRAISEMBLANCE;
@@ -3320,7 +3331,7 @@
       nomsDesRecordsDeLaSeance: nomsDesRecordsDeLaSeance,
       nomsDesRecordsDuJournal: nomsDesRecordsDuJournal,
       donneesDuRecordAPartager: donneesDuRecordAPartager,
-      vraisemblanceDeLaSerie: vraisemblanceDeLaSerie,
+      vraisemblanceDeLaSerie: vraisemblanceDeLaSerie, refusDeSaisie: refusDeSaisie,
       questionDuRecord: questionDuRecord,
       GENRES_DE_QUESTION: GENRES_DE_QUESTION,
       CONFIRMATIONS_POUR_APPRENDRE: CONFIRMATIONS_POUR_APPRENDRE,

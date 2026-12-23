@@ -1963,7 +1963,7 @@ const SETS_IMPORTES = [
   const ensembleProposeAuMenu = async () => {
     await ouvrirMenuSeance();
     const oui = !!(await page.$('#feuille-contenu .menu-ensemble'));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     return oui;
   };
 
@@ -2336,6 +2336,19 @@ const SETS_IMPORTES = [
     const f = document.getElementById('feuille-seance');
     return !!f && !f.hidden && (!x || !!document.querySelector('#feuille-contenu ' + x));
   }, sel || null).catch(() => false), ms || 6000, opts || ('feuilleOuverte ' + (sel || '')));
+  // L05 (23/12/2026) — une feuille n'a qu'une sortie : son propre refus (« Annuler », « Pas maintenant »…) quand elle en a un, sinon « Fermer ».
+  const FERMER_LA_FEUILLE = '#btn-fermer-feuille:visible, #feuille-contenu .refus-feuille:visible';
+  // La feuille de « Terminer » : sa réponse jaune, ou « Abandonner » quand la séance n'a rien à enregistrer (M04 : le jaune y est « Continuer »).
+  const validerLaFin = async () => {
+    await page.waitForSelector('#feuille-contenu .principal');
+    const vide = await page.evaluate(() => {
+      const de = (t) => Array.from(document.querySelectorAll('#feuille-contenu button')).filter((b) => b.textContent === t)[0];
+      if (!de('Continuer la séance') || !de('Abandonner')) return false;
+      de('Abandonner').click();
+      return true;
+    });
+    if (!vide) await page.click('#feuille-contenu .principal');
+  };
   const feuilleFermee = (ms, opts) => jusqua(() => page.evaluate(() => {
     const f = document.getElementById('feuille-seance');
     return !f || f.hidden;
@@ -3487,7 +3500,7 @@ const SETS_IMPORTES = [
   console.log('\n══ 6. TERMINER ══');
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(500);
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await attendre(2200);
   ok('le statut bascule en `terminee`',
@@ -3901,7 +3914,7 @@ const SETS_IMPORTES = [
   console.log('\n══ 7 quater. LA CARTE DE SÉANCE DIT LA BONNE GRANDEUR ══');
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(500);
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await attendre(2400);
   await aller('/');
@@ -3962,7 +3975,14 @@ const SETS_IMPORTES = [
     await page.fill('#feuille-contenu ' + sel, texte);
     await attendre(500);
   };
-  const fermerFeuille = async () => { await page.click('#btn-fermer-feuille'); await attendre(600); };
+  // « Fermer » remonte d'un cran quand la feuille a un intérieur (la conversation, dans « Pourquoi »), puis ferme : on ferme vraiment.
+  const fermerFeuille = async () => {
+    for (let crans = 0; crans < 3; crans++) {
+      await page.click(FERMER_LA_FEUILLE);
+      await attendre(600);
+      if (await page.evaluate(() => document.getElementById('feuille-seance').hidden)) return;
+    }
+  };
 
   // §7 septies.2 — le repos s'affiche MÊME ABSENT : sans tiret, il n'y aurait
   // rien à toucher pour en poser un, et le seul chemin serait l'éditeur.
@@ -4504,7 +4524,7 @@ const SETS_IMPORTES = [
   const idSuper = seanceCourante();
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(600);
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
 
@@ -5225,7 +5245,7 @@ const SETS_IMPORTES = [
 
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(800);   // temps réel : la feuille de fin s'ouvre
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await seanceSortie();
 
@@ -5304,7 +5324,7 @@ const SETS_IMPORTES = [
   const idGestes = seanceCourante();
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(600);
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
 
@@ -5527,7 +5547,7 @@ const SETS_IMPORTES = [
   const idCarte = seanceCourante();
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(600);
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
 
@@ -5679,7 +5699,7 @@ const SETS_IMPORTES = [
   const terminer = async () => {
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleOuverte('.principal');
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await seanceSortie();
   };
@@ -5709,7 +5729,7 @@ const SETS_IMPORTES = [
     const feuilleOuverteMaintenant = () => page.evaluate(() => { const f = document.getElementById('feuille-seance'); return !!f && !f.hidden; }).catch(() => false);
     const seanceOuverte = () => page.evaluate(() => { const v = document.getElementById('vue-seance'); return !!v && !v.hidden; }).catch(() => false);
     if (await feuilleOuverteMaintenant()) {
-      await page.click('#btn-fermer-feuille', { timeout: 3000 }).catch(() => {});
+      await page.click(FERMER_LA_FEUILLE, { timeout: 3000 }).catch(() => {});
       await feuilleFermee(3000);
     }
     if (await seanceOuverte()) { try { await abandonner(); } catch (e) { /* le repli ci-dessous */ } }
@@ -7070,7 +7090,7 @@ const SETS_IMPORTES = [
   ok('[C] l’ÉCRAN DE FIN dit le même nombre',
     /2 séries de travail/.test(await texte('#feuille-contenu')),
     (await texte('#feuille-contenu')).replace(/\s+/g, ' ').slice(0, 60));
-  await page.click('#feuille-contenu .principal');
+  await validerLaFin();
   await terminerQuandMeme();
   await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
 
@@ -8998,7 +9018,8 @@ const SETS_IMPORTES = [
     const id2 = rang(2).id, id1 = rang(1).id, s1 = rang(1).set_observe;
     await toucher(1, '.no-serie');
     await page.click('#feuille-contenu .feuille-menu button.danger');   // Supprimer la série
-    await attendre(2000);
+    // La même suppression que le glissement (F03, 23/12/2026) : « Annuler » pendant 5 s, l'écriture en base ensuite.
+    await jusqua(() => rang(2).set_observe === null, 9000, '[O] la suppression part en base');
     const local2 = await localPred(id2);
     ok('[O] la série observée supprimée : l’observation se vide, en base ET dans l’app',
       rang(2).set_observe === null && rang(2).valeur_observee === null &&
@@ -10307,7 +10328,7 @@ const SETS_IMPORTES = [
       nbO(pariDC(sid, 1)));
     await page.click('#bandeau-seance .bandeau-fin');
     await attendre(500);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await attendre(3000);
     const fin = pariDC(sid, 1);
@@ -11825,7 +11846,7 @@ const SETS_IMPORTES = [
       .map((n) => n.textContent))).map(esp);
     ok('[U13] la feuille « Pourquoi » le dit en une ligne (quand l’en-tête le dit)',
       feuille.filter((t) => t === phraseU13).length === (lignesCompteur[0] ? 1 : 0), JSON.stringify(feuille));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await attendre(600);
     ok('[U13] la garde (C6) n’a rien signalé dans cette section', gardeBanc.violations === violationsAvant,
       JSON.stringify(gardeBanc.liste.slice(-2)));
@@ -12987,7 +13008,7 @@ const SETS_IMPORTES = [
     ok('[E] DISCRIMINANT — sans séance, le menu des zones porte la zone déduite et sa raison, celle de l’étiquette',
       menuSans.filter((o) => o.actif && o.sous).length === 1 && !!puceSans,
       JSON.stringify([puceSans, menuSans.filter((o) => o.actif)]));
-    await page.click('#btn-fermer-feuille');   // 215 : le « Fermer » de la feuille commune
+    await page.click(FERMER_LA_FEUILLE);   // 215 : le « Fermer » de la feuille commune
     await attendre(500);
 
     // ── B. AVEC LA SÉANCE OUVERTE : l'étiquette et la visée de l'en-tête.
@@ -13113,7 +13134,7 @@ const SETS_IMPORTES = [
       await attendre(700);
       const pq = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .pq-p')).map((n) => n.textContent));
       feuilleD.push(pq.filter((t) => /^Pendant ce temps, /.test(sp(t))).map(sp));
-      await page.click('#btn-fermer-feuille');
+      await page.click(FERMER_LA_FEUILLE);
       await attendre(600);
     }
     ok('[E] 49-U20 — DISCRIMINANT : la phrase du frère, la même dans le plan, l’en-tête et la feuille « Pourquoi » (deux exercices)',
@@ -14064,7 +14085,7 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     await cliquerDemarrer('Peu de temps U51');
     ok('[60-2b] DISCRIMINANT — le lendemain, la carte se rouvre', (await voileOuvert()) && JSON.stringify(await visible()) === saisieSeule, JSON.stringify([await voileOuvert(), await visible()]));
-    await page.click('#btn-fermer-feuille').catch(() => {});
+    await page.click(FERMER_LA_FEUILLE).catch(() => {});
     await attendre(500);
 
     // « Juste un carnet », et pas de durée déclarée : rien.
@@ -15040,7 +15061,7 @@ const SETS_IMPORTES = [
       await cliquerDossier('Alpha U53', '.programme-creer');
       await attendre(800);
       const f = await feuilleP();
-      await page.click('#btn-fermer-feuille');
+      await page.click(FERMER_LA_FEUILLE);
       await attendre(500);
       return f.champs && f.champs.zone ? f.champs.zone.choisi : null;
     };
@@ -15061,7 +15082,7 @@ const SETS_IMPORTES = [
       await attendre(800);
       await choisirP('zone', 'Mix');   // sans objectif la feuille propose Hypertrophie (12/12/2026) : ces coches se lisent en Mix
       const f = await feuilleP();
-      await page.click('#btn-fermer-feuille');
+      await page.click(FERMER_LA_FEUILLE);
       await attendre(500);
       return (f.cases || []).map(sp);
     };
@@ -15085,7 +15106,7 @@ const SETS_IMPORTES = [
     });
     await attendre(400);
     const decochee = (await feuilleP()).cases.map(sp);
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await attendre(500);
     ok('[P60] la coche d’office reste décochable (le geste décoche Gamma sans toucher aux autres)',
       JSON.stringify(decochee) === JSON.stringify(defaut), JSON.stringify(decochee));
@@ -15101,7 +15122,7 @@ const SETS_IMPORTES = [
       return zones;
     };
     const zForce = await feuilleHyp('force');
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     const zLesDeux = await feuilleHyp('les_deux');
     await choisirP('zone', 'Hypertrophie');
     const hyp = await page.evaluate(() => {
@@ -15112,11 +15133,11 @@ const SETS_IMPORTES = [
         cases: Array.from(c.querySelectorAll('.exercices-programme .case-programme')).map((b) => b.textContent) };
     });
     if (process.env.BANC_CAPTURES_221) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_221, 'ajuster-le-bloc.png'), fullPage: true });
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     const zMuscle = await feuilleHyp('muscle');
     await choisirP('zone', 'Hypertrophie');
     const grosseMuscle = await page.evaluate(() => document.querySelector('#feuille-contenu .case-grosse').getAttribute('aria-pressed'));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     ok('[221] DISCRIMINANT — Hypertrophie (9-12) n’est offerte qu’en Les deux et Muscle ; en Force, Lourd et Mix seulement',
       JSON.stringify(zForce) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)']) &&
         JSON.stringify(zLesDeux) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (9-12)']) &&
@@ -15823,7 +15844,7 @@ const SETS_IMPORTES = [
     const feuille55 = await compter('#feuille-contenu .records-fin');
     await capturer55('2-terminer');
     await garderRecap(true);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
     const fin = await page.evaluate(() => {
@@ -16681,7 +16702,7 @@ const SETS_IMPORTES = [
     await page.click('#bandeau-seance .bandeau-fin');
     await attendre(700);
     await relever('feuille-terminer', '6-terminer');
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
     await relever('apres-terminer');
@@ -18328,7 +18349,7 @@ const SETS_IMPORTES = [
     ok('[R60] I — « Passer en cycles » ouvre « Faire de ce dossier un programme » sur le dossier du programme construit, sans rien écrire',
       feuilleI.ouverte && feuilleI.titre === 'Faire de ce dossier un programme' && feuilleI.dossier === nouveauDossier &&
         profilBase().carte_cycles_le === null, JSON.stringify([feuilleI, profilBase().carte_cycles_le]));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await attendre(500);
     carte = await carteI();
     ok('[R60] I — annuler cette feuille laisse la carte où elle est (seul « Pas maintenant » la ferme)',
@@ -18644,7 +18665,7 @@ const SETS_IMPORTES = [
     ok('[RP60] D — « Changer d’exercice » montre le frère écarté, avec la mention « écarté » (rangé, jamais caché)',
       f.titre === 'Changer d’exercice' && JSON.stringify(f.boutons) === JSON.stringify(['Un frère : Remp Frère U603 (Haltères)', 'Chercher dans le catalogue']) &&
         JSON.stringify(f.sous) === '["écarté · Première fois ici"]', JSON.stringify(f));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await attendre(300);
     // Le seul frère est écarté : « Je n'en veux pas » n'a personne à mettre — la feuille de « Changer d’exercice » s'ouvre.
     await menuExo(0);
@@ -18865,10 +18886,10 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .imprevu-temps');
     await page.waitForSelector('#feuille-contenu .champ-temps-restant', { timeout: 5000 });
     ok('[salle] 23/12 — « Je manque de temps » demande les minutes restantes', true);
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
     await ouvrirMenuSeance();
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
     await page.click('#bandeau-seance .bandeau-reduire');
     await jusqua(async () => (await salle()).ongletsCaches === false, 5000, 'salle: réduire');
@@ -18919,7 +18940,7 @@ const SETS_IMPORTES = [
       abandon: Array.from(document.querySelectorAll('#feuille-contenu button')).some((b) => /^Abandonner/.test(b.textContent)) }));
     // (la séance de ce banc n'a aucune série validée : c'est la feuille « rien à enregistrer » de 137, la même que celle du haut)
     ok('[lot 3] le « Terminer » du bas ouvre la MÊME feuille de fin que celui du haut', memeFeuille.principal === 1 && memeFeuille.abandon, JSON.stringify(memeFeuille));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
     await defiler(0);
 
@@ -19442,7 +19463,7 @@ const SETS_IMPORTES = [
     await attendre(900);
     const enCours2 = (sessions().filter((x) => x.statut === 'en_cours')[0] || {}).id;
     await garderRecap(true);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await attendreQue(async () => (base.sessions.filter((x) => x.id === enCours2)[0] || {}).statut === 'terminee', 15000);
     ok('[jeu] éteint : le récap (71) n’a pas de bloc « Le jeu » (et garde ses boutons)',
@@ -21896,7 +21917,7 @@ const SETS_IMPORTES = [
         JSON.stringify(f.lu.slice(2, 7).map((x) => x.split(' | ')[0])) ===
           JSON.stringify(['Rowing 1 U67', 'Rowing 2 U67', 'Rowing 3 U67', 'Rowing 4 U67', 'Rowing 5 U67']) &&
         f.lu[f.lu.length - 1] === 'Chercher dans le catalogue', JSON.stringify(f));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await feuilleFermee();   // 192 — plus 500 ms fixes
 
     // ── C. Un muscle-up (une habileté) : ni frère ni famille — la feuille d'avant.
@@ -21906,7 +21927,7 @@ const SETS_IMPORTES = [
     ok('[F67] C — un muscle-up : aucune famille, la feuille d’avant (la phrase, puis le catalogue)',
       f.sujet === 'Muscle Up U67' && f.cousins === 0 && JSON.stringify(f.lu) ===
         JSON.stringify(['Pas de frère au catalogue pour cet exercice.', 'Chercher dans le catalogue']), JSON.stringify(f));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await feuilleFermee();   // 192 — plus 500 ms fixes
 
     // ── D. « Enregistrer » écrit le cousin choisi, à sa place.
@@ -25569,7 +25590,7 @@ const SETS_IMPORTES = [
       JSON.stringify([await compter('.ligne-serie'), lignesN, await toast115()]));
     await page.click('#bandeau-seance .bandeau-fin');
     await attendre(600);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
     ok('[115-E2] la séance se termine avec les séries restantes (60 × 8, et la nouvelle de 122 : 75 × 3)',
       base.sessions.some((x) => x.id === idE2 && x.statut === 'terminee') && setsE2().length === 2,
@@ -25585,7 +25606,7 @@ const SETS_IMPORTES = [
     const idE4 = enCours115();
     await page.click('#bandeau-seance .bandeau-fin');
     await attendre(600);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await attendre(1200);
     const qE4 = await feuille115();
     ok('[115-E4] DISCRIMINANT — « Terminer » avec une série remplie non validée : une phrase d’abord, [Terminer quand même] (rouge) [Voir la série]',
@@ -25604,7 +25625,7 @@ const SETS_IMPORTES = [
       JSON.stringify([valeursE4, await visible()]));
     await page.click('#bandeau-seance .bandeau-fin');
     await attendre(600);
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await attendre(800);
     await entree115('Terminer quand même');
     await seanceSortie();   // 143 — l'état (la séance a quitté l'écran, le réseau est calme), plus 2 600 ms fixes
@@ -25652,7 +25673,7 @@ const SETS_IMPORTES = [
     ok('[137-E12] « Voir la série » : la feuille se ferme, la séance continue, la ligne garde 62,5 × 6',
       !(await feuille115()).ouverte && valeursE12a[0] === '62,5×6' && base.sessions.some((x) => x.id === idE12a && x.statut === 'en_cours'),
       JSON.stringify([await feuille115(), valeursE12a]));
-    // Séance neuve, rien tapé : « Aucune série validée », [Abandonner] (principal), [Continuer la séance].
+    // Séance neuve, rien tapé : « Aucune série validée », [Continuer la séance] (principal), [Abandonner].
     await sansSeance115();
     await demarrerRoutine(ROUTINE_115.nom);
     await seanceMontee115();
@@ -25660,10 +25681,10 @@ const SETS_IMPORTES = [
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleAvec115('^Terminer la séance');
     const fE12 = await lireFeuille115();
-    ok('[137-E12] DISCRIMINANT — « Terminer » sur une séance neuve : « Aucune série validée : rien à enregistrer. », [Abandonner] en principal, [Continuer la séance] ; ni titre, ni salle, ni note, ni question de routine',
+    ok('[137-E12] DISCRIMINANT — « Terminer » sur une séance neuve : « Aucune série validée : rien à enregistrer. », [Continuer la séance] en principal, [Abandonner] ; ni titre, ni salle, ni note, ni question de routine',
       JSON.stringify(fE12.textes) === JSON.stringify(['Aucune série validée : rien à enregistrer.']) &&
-        fE12.boutons.length === 2 && fE12.boutons[0][0] === 'Abandonner' && /principal/.test(fE12.boutons[0][1]) &&
-        fE12.boutons[1][0] === 'Continuer la séance' && fE12.champs === 0, JSON.stringify(fE12));
+        fE12.boutons.length === 2 && fE12.boutons[0][0] === 'Continuer la séance' && /principal/.test(fE12.boutons[0][1]) &&
+        fE12.boutons[1][0] === 'Abandonner' && fE12.champs === 0, JSON.stringify(fE12));
     await bouton115('Continuer la séance');
     await feuilleFermee115();
     ok('[137-E12] « Continuer la séance » : la feuille se ferme, la séance reste en cours',
@@ -26976,7 +26997,7 @@ const SETS_IMPORTES = [
     const ouvrirFin147 = async () => {
       await page.click('#bandeau-seance .bandeau-fin');
       await feuilleOuverte('.principal');
-      await page.click('#feuille-contenu .principal');
+      await validerLaFin();
     };
     const dernierSet = () => base.sets.map((x) => Date.parse(x.validee_a)).sort((a, b) => b - a)[0];
 
@@ -27095,7 +27116,7 @@ const SETS_IMPORTES = [
       nbMi([base.sessions.map((x) => [x.debut, x.statut]), base.sets.map((x) => x.validee_a)]));
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleOuverte('.principal');
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await jusqua(() => base.sessions.some((x) => x.statut === 'terminee'), 10000);
     const finie = base.sessions[0] || {};
     ok('[MI] la séance se termine une seule fois : commencée le dimanche, finie le lundi, ses deux séries avec elle',
@@ -27444,7 +27465,7 @@ const SETS_IMPORTES = [
     await garderRecap(true);
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleOuverte('.principal');
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await jusqua(() => page.evaluate(() => document.querySelectorAll('#recap-corps .recap-rec .l1').length >= 3), 8000);
     const recap153 = await page.evaluate(() => ({
@@ -28414,7 +28435,7 @@ const SETS_IMPORTES = [
     const boutons = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button')).map((b) => b.textContent.trim()));
     ok('[AM] DISCRIMINANT — le menu ⋯ de la dernière série n\'offre plus « Au max » (avant : « Au max · Pour aujourd’hui seulement »)',
       boutons.length > 0 && !boutons.some((t) => /au max|en gardant 2 reps/i.test(t)), JSON.stringify(boutons));
-    await page.click('#btn-fermer-feuille', { timeout: 3000 }).catch(() => {});
+    await page.click(FERMER_LA_FEUILLE, { timeout: 3000 }).catch(() => {});
     await feuilleFermee().catch(() => {});
     await abandonner();
     ok('[AM] rien de rangé dans `cartes_semaine` (ni `au_max`), la garde n\'a rien signalé',
@@ -28544,7 +28565,7 @@ const SETS_IMPORTES = [
     await page.evaluate(() => { const b = document.querySelector('#feuille-contenu .option-zone[data-choix="routine"]'); if (b) b.click(); });
     const titre = await page.evaluate(() => (document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || '');
     ok('[f2 zone de routine en avion] le toucher n\'ouvre pas le choix d\'une zone (aucune promesse) et la routine en base ne bouge pas', titre === 'Zone de travail' && zoneRoutine() === 'hypertrophie', titre + ' · ' + zoneRoutine());
-    await page.click('#btn-fermer-feuille'); await feuilleFermee();
+    await page.click(FERMER_LA_FEUILLE); await feuilleFermee();
 
     // ── 6. LE RÉSEAU REVIENT : la séance relit les routines et redevient juste, sans geste ───────────────────────────────────────────
     base.reseau = true;
@@ -28604,7 +28625,7 @@ const SETS_IMPORTES = [
     const optS5 = await page.evaluate(() => { const b = document.querySelector('#feuille-contenu .option-zone[data-choix="routine"]'); return b ? { off: b.disabled, texte: b.textContent.replace(/\s+/g, ' ').trim() } : null; });
     ok('[f2 témoin, routines en mémoire, réseau coupé] « Changer la zone de cette routine » reste proposé (la file écrit hors ligne) : routinesPretes ne se lit pas sur le seul état',
       !!optS5 && optS5.off === false && /Elle change pour les prochaines fois/.test(optS5.texte), dit(optS5));
-    await page.click('#btn-fermer-feuille'); await feuilleFermee();
+    await page.click(FERMER_LA_FEUILLE); await feuilleFermee();
     base.reseau = true;
     await abandonner();
 
@@ -29241,7 +29262,7 @@ const SETS_IMPORTES = [
       if (horsLigne) await page.evaluate(() => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false }));
       await page.click('#bandeau-seance .bandeau-fin');
       await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
-      await page.click('#feuille-contenu .principal');
+      await validerLaFin();
       await terminerQuandMeme();
       await jusqua(recapVisible250, 8000);
       await recapPose250();
@@ -29270,7 +29291,7 @@ const SETS_IMPORTES = [
     await noterExo250(0, 'rpe 9 sur la dernière');
     await page.click('#bandeau-seance .bandeau-fin');
     await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
-    await page.click('#feuille-contenu .principal');
+    await validerLaFin();
     await terminerQuandMeme();
     await jusqua(recapVisible250, 8000);
     await recapPose250();
@@ -29776,7 +29797,7 @@ const SETS_IMPORTES = [
     await jusqua(() => page.evaluate(() => !document.getElementById('feuille-seance').hidden), 6000);
     const feuille171 = await page.evaluate(() => ((document.querySelector('#feuille-contenu .feuille-t') || {}).firstChild || {}).textContent || null);
     ok('[SA171] c — un geste de la carte d’en tête marche : « Ajuster » ouvre la feuille du bloc suivant', feuille171 === 'Ajuster le bloc', String(feuille171));
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await jusqua(() => page.evaluate(() => document.getElementById('feuille-seance').hidden), 6000);
     rendreBlocs();
     base.blocs = base.blocs.filter((x) => x.id !== 'b-sa171');
@@ -29812,7 +29833,7 @@ const SETS_IMPORTES = [
       [b.getAttribute('data-slug'), b.getAttribute('aria-pressed') === 'true']));
     ok('[M223] DISCRIMINANT — « Ajuster le bloc » d’un dossier mixte : les trois barres et la presse du bloc précédent (hors barre, mais déjà dans le bloc), cochées, et AUCUN tapis, poulie ni planche',
       JSON.stringify(f223.slice().sort()) === JSON.stringify([['dc223', true], ['mach223', true], ['sdt223', true], ['sq223', true]]), JSON.stringify(f223)); // l'ordre suit le dossier : non contrôlé ici
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await jusqua(() => page.evaluate(() => document.getElementById('feuille-seance').hidden), 6000);
     base.profiles[0].objectif = objectifAvant223;
     base.blocs = base.blocs.filter((x) => x.id !== 'b-m223');
@@ -30877,7 +30898,7 @@ const SETS_IMPORTES = [
         !carte1882.lignes.some((l) => /Latérales EQ1882|Oiseau EQ1882|Développé EQ1882/.test(l)), nb1882(carte1882));
     ok('[EQ1882] …et jamais sous 2 séries', carte1882.lignes.every((l) => !/→ [01] séries?/.test(l)), nb1882(carte1882.lignes));
     // 244 — fermer la carte SANS démarrer : « Garder la séance » démarre la séance complète.
-    await page.click('#btn-fermer-feuille');
+    await page.click(FERMER_LA_FEUILLE);
     await feuilleFermee();
     base.profiles[0].priorites = null;
 
@@ -31856,7 +31877,7 @@ const SETS_IMPORTES = [
       await feuilleOuverte('.feuille-menu button');
       boutonAbsent245 = await page.evaluate(() => !Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button'))
         .some((b) => /^Compter cette série/.test(b.textContent)));
-      await page.click('#btn-fermer-feuille'); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      await page.click(FERMER_LA_FEUILLE); await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     });
     ok('[ED245] D-S3 — une série qui compte n’offre pas « Compter cette série »', boutonAbsent245 === true, nb245(boutonAbsent245));
     // (5) D-S3, le chemin « Non » : une série marquée « Non, ne compte pas » dont on CORRIGE la charge recompte (la réponse parlait de la

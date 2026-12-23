@@ -3768,8 +3768,9 @@
     }
     if (reprise === REPRISE_COURTE) return rendre('reprise_courte', ligneDe(P, viseReprise), null, borne);
     // §9.9 (delta 49-13, 27/09/2026) — SANS DOSE (ni « Oui », ni plus d'un an), le repli ne descend jamais de plus de
-    // 10 % : `repliDeReprise` est la SEULE règle, que le plan réapplique à
-    // toute consigne qu'il reçoit (`consigneFigee`).
+    // 10 % : `repliDeReprise` est la SEULE règle, posée ici, à la source. Le plan
+    // ne la réapplique pas : il remontait à la charge de travail un choix du jour
+    // (« plus léger aujourd'hui »), 23/12/2026.
     // §9.17 — ET PAS DE REPLI SOUS UN CORPS, NI SOUS UNE AIDE : une reprise
     // longue garde la charge de travail, sans rep de plus (« Reprise après une pause : on
     // reprend à ta charge de travail »). Le cran en dessous d'un corps n'existe
@@ -4242,23 +4243,6 @@
     var P = nombre(palier), c = nombre(cranDessous);
     if (P === null || c === null) return cranDessous;
     return P - c > chargePortee(P, corps) * REPLI_MAX_REPRISE + 1e-9 ? P : cranDessous;
-  }
-
-  // L'ÉTAPE DE LA CONSIGNE FIGÉE (§9.13 bis) : le plan la passe sur toute
-  // consigne qu'il reçoit — une consigne calculée avant ce jour et gardée pour
-  // la séance, ou celle d'un fichier de cas. Pure, et sans effet sur une
-  // consigne déjà juste : `consignePour` pose la même règle à la source.
-  function consigneFigee(consigne) {
-    var c = consigne || null;
-    if (c === null || c.etat !== 'reprise_longue' || !c.ligne) return c;
-    // 16/11/2026 — la ligne posée AU BAS DE LA ZONE porte sa marque (`fondement.reprisePlancher`) : son repli est déjà appliqué sur l'estimation,
-    // le réappliquer sur le palier la remonterait à la charge de travail.
-    if (c.fondement && c.fondement.reprisePlancher) return c;
-    // 14/12/2026 — un exercice retrouvé (plus d'un an) est posé à 80 % : le repli de 10 % ne le remonte pas.
-    if (c.fondement && c.fondement.retrouve) return c;
-    var l = repliDeReprise(c.palier, c.ligne.charge, c.fondement && c.fondement.corps);
-    if (l === c.ligne.charge) return c;
-    return Object.assign({}, c, { ligne: Object.assign({}, c.ligne, { charge: l }) });
   }
 
   // Les reps d'une ligne à la série `i` (depuis 0) : `ligne.vises` quand chaque série a les siennes (le poids du corps : 7, 6, 5), sinon `ligne.vise`.
@@ -17528,6 +17512,7 @@
     phraseSeche: phraseSeche,
     repliEscalier: repliEscalier,
     repliDeReprise: repliDeReprise,
+    fondementApproche: fondementApproche,
     SEUIL_EXERCICE_RETROUVE: SEUIL_EXERCICE_RETROUVE, JOURS_DU_RETOUR: JOURS_DU_RETOUR, coupureDuRetour: coupureDuRetour, arretDuOui: arretDuOui, sansHistorique: sansHistorique, PHRASE_LONGUE_PAUSE: PHRASE_LONGUE_PAUSE,
     DOSES_DE_REPRISE: DOSES_DE_REPRISE, consigneDuRetourEnSeries: consigneDuRetourEnSeries, moinsDeSeriesAuRetour: moinsDeSeriesAuRetour, invitationDeReprise: invitationDeReprise, MOTS_DE_LA_REPRISE: MOTS_DE_LA_REPRISE, SEUIL_DE_LA_COUPURE: SEUIL_DE_LA_COUPURE, doseDeReprise: doseDeReprise, partsDeReprise: partsDeReprise,
     consigneRepli: consigneRepli,
@@ -17747,7 +17732,6 @@
     consignePour: consignePour,
     consigneApresAFond: consigneApresAFond,
     reactionPour: reactionPour,
-    consigneFigee: consigneFigee,
     REPLI_MAX_REPRISE: REPLI_MAX_REPRISE,
     RECUL_ECART_MAX: RECUL_ECART_MAX,
     RECUL_CORRECTION_PAS: RECUL_CORRECTION_PAS,

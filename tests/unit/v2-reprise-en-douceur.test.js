@@ -24,6 +24,8 @@ const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
 
 const esp = (t) => String(t || '').replace(/[\u00a0\u202f]/g, ' ');
 const midi = (j) => new Date(j + 'T17:00:00Z').toISOString();
+// Il y a `n` jours CIVILS, à la même heure : `n` fois 24 h, à cheval sur le changement d'heure, en rendait un de moins entre 23 h et minuit.
+const ilYA = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString(); };
 const plusJours = (j, n) => new Date(Date.parse(j + 'T17:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 
 describe('la coupure de la personne (`Moteur.coupureDuRetour`) : plus de quatre semaines, avant la séance de retour et 4 semaines après', () => {
@@ -182,14 +184,12 @@ describe('« Oui » : 80 % au retour, puis un cran à chaque séance réussie', 
     expect(retour(20, null).ligne.charge).toBe(15);
     expect(retour(20, null).fondement.corps).toBeNull();
     expect(esp(M.pourquoiConsigne(k, 'normal', midi('2026-12-01')).etat)).toMatch(/^Exercice retrouvé : je pars plus léger, /);
-    expect(M.consigneFigee(k).ligne).toEqual(k.ligne);
     expect(charges(suivre(8, [reussie(), reussie()], { kg: 20, plus: { equipement: 'lest', corps: 80 } }))).toEqual([2.5, 5, 7.5]);   // un lest monte de 2,5 kg, jamais d'un coup vers une charge notée un jour
   });
-  test('la reprise de plus de 12 semaines, lestée : un cran dessous (−2,5 % de la charge réelle), et le plan ne la remonte pas', () => {
+  test('la reprise de plus de 12 semaines, lestée : un cran dessous (−2,5 % de la charge réelle)', () => {
     const h = ['2026-06-14', '2026-06-21', '2026-06-28'].map((j, i) => groupe('a' + i, j, trois(20, 8, null)));
     const k = M.consigneDExercice(h, null, midi('2026-12-01'), options({ depuis: null, plus: { equipement: 'lest', corps: 80 } })).consigne;
     expect([k.etat, k.ligne.charge < 20]).toEqual(['reprise_longue', true]);
-    expect(M.consigneFigee(k).ligne).toEqual(k.ligne);
   });
   test('ni aide ni poids du corps : la règle d’avant', () => {
     const aide = suivre(8, [reussie()], { kg: -30, plus: { equipement: 'machine' } });
@@ -388,7 +388,7 @@ describe('l’écran', () => {
     expect(noeud.querySelector('.coach-accueil').textContent.replace(noeud.querySelector('.src-replie').textContent, '')).not.toMatch(/absen|coupure|pause|longtemps|\bans?\b|mois|%/i);
   });
   test('la suite dite est celle de la coupure : une marche par séance dès quatre semaines, un cran par séance après plus d’un an', () => {
-    const il = (n) => [new Date(Date.now() - n * 864e5).toISOString()];
+    const il = (n) => [ilYA(n)];
     const dit = (n) => accueil({ profil: { cartes_semaine: {} }, debuts: il(n) }).noeud.querySelector('.coach-fait');
     expect(dit(27)).toBeNull();
     expect(dit(30).textContent).toBe(PHRASE_MARCHES);
@@ -411,7 +411,7 @@ describe('l’écran', () => {
     expect(note.querySelector('.reco-raison').textContent).not.toMatch(/%|tu n’es pas|ton absence|ta pause/i);
   });
   test('la raison dit ce que « Oui » change pour CETTE coupure : partir plus léger (dès quatre semaines), ou remonter à chaque séance (plus d’un an, où les deux réponses partent plus léger)', () => {
-    const il = (n) => [new Date(Date.now() - n * 864e5).toISOString()];
+    const il = (n) => [ilYA(n)];
     const raison = (n) => accueil({ profil: { cartes_semaine: {} }, debuts: il(n) }).noeud.querySelector('.reco-raison').textContent;
     expect(raison(40)).toBe('Après plusieurs semaines sans s’entraîner, la force mesurée baisse un peu, et les coachs lus repartent plus léger. La taille de la baisse est un repère, pas une règle prouvée.');
     expect(raison(400)).toBe('Les deux réponses partent plus léger. Avec « Oui », la charge remonte à chaque séance tant qu’il te reste de la marge, comme le fait un des coachs lus. Ce rythme est un repère, pas une règle prouvée.');
@@ -469,7 +469,7 @@ describe('l’écran', () => {
     expect(accueil({ profil: {}, debuts: [new Date(Date.now() - 5 * 864e5).toISOString()] }).noeud.hidden).toBe(true);
   });
   test('sans historique — sous « Ta charge habituelle ? », une ligne, les 28 premiers jours seulement', () => {
-    const jour = (n) => new Date(Date.now() - n * 864e5).toISOString();
+    const jour = ilYA;
     expect(M.sansHistorique([], new Date())).toBe(true);
     expect(M.sansHistorique([jour(27), jour(3)], new Date())).toBe(true);
     expect(M.sansHistorique([jour(28), jour(3)], new Date())).toBe(false);

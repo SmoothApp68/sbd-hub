@@ -17,7 +17,7 @@
 require('../../v2/js/modele.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/profil.js');
-require('../../v2/js/moteur.js');
+const M = require('../../v2/js/moteur.js');
 const S = require('../../v2/js/seance.js');
 const T = require('../../v2/js/plan.js');
 
@@ -49,8 +49,12 @@ const CHANGES_U5 = { F026: 1, F027: 1, F028: 1, F029: 1, F030: 1, F031: 1, F032:
 const CHANGES_68A = { F012: 1, F013: 1, F023: 1, F042: 1, F043: 1, R002: 1 };
 const sort = (id) => CHANGES_U5[id] || CHANGES_68A[id];
 
+// 23/12/2026 — le repli de la reprise longue (10 % au plus sous le palier) se pose à la SOURCE (`consignePour`), le plan ne le repose plus. Les fichiers de cas portent la
+// consigne d'avant ce repli : la ligne du cas est donc celle que la source rend.
+const ligneDuCas = (k) => (k.etat === 'reprise_longue' && k.ligne
+  ? Object.assign({}, k.ligne, { charge: M.repliDeReprise(k.palier, k.ligne.charge) }) : k.ligne);
 const consigneDuCas = (k) => ({ etat: k.etat, zone: k.zone === null ? null : k.zone.nom,
-  palier: k.palier, n: k.n, ligne: k.ligne, haut: k.haut });
+  palier: k.palier, n: k.n, ligne: ligneDuCas(k), haut: k.haut });
 const OPTIONS = { slug: 'x', seance: 'S', reglage: 'normal' };
 
 // Rejoue un cas : à chaque validation, le pari que le PLAN porte pour la série

@@ -13411,11 +13411,11 @@
         return x && x.reserveAffichee !== undefined ? x.reserveAffichee : null;
       },
       // 200-3 — UNE PUCE D'INTENTION par exercice : « 6-8 reps · réserve 1 » (la fourchette de la zone, la réserve visée) ; `null` quand
-      // l'étiquette de zone ne dit pas une zone chiffrée (zone à ménager, entretien). Les deux valeurs viennent de la consigne et du plan.
+      // la consigne n'a pas de fourchette. Les deux valeurs viennent de la consigne (`Moteur.fourchetteDeReps`, poids du corps compris) et du plan.
       puceIntention: function (slug, iExo) {
         var eti = etiquetteDe(slug, iExo), c = eti ? consigneDe(slug) : null;
-        var z = c && c.consigne ? Moteur.zoneParCle(c.consigne.zone) : null;
-        if (!z || /m\u00e9nager/.test(eti)) return null;
+        var z = c ? Moteur.fourchetteDeReps(c.consigne) : null;
+        if (!z) return null;
         var x = planDeLExercice(iExo), g = x && x.reserveAffichee !== undefined ? x.reserveAffichee : null;
         var reps = z.bas + '-' + z.haut + '\u00a0reps';
         // 20/11/2026 — un mot par notion : « réserve N » en en-tête, « N en réserve » dans les phrases ; la réserve 0 se dit « jusqu'au bout ».
@@ -20134,11 +20134,11 @@
     if (nombre) voix.push(nombre.phrase);
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
-    Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe()).forEach(function (t) { voix.push(t); });
-    var tractions = Generateur.phraseDesTractions(c.entree, c.routines);
+    Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe(), c.routines).forEach(function (t) { voix.push(t); });
+    var tractions = Generateur.phraseDesTractions(catalogueIndexe(), c.entree, c.routines);
     if (tractions) voix.push(tractions);
     (phrases.hybride || []).forEach(function (t) { voix.push(t); });
-    if (c.annonce) voix.push(c.annonce);
+    [].concat(c.annonce || []).forEach(function (t) { voix.push(t); });   // les phrases de la construction, ou celle du dernier geste
     // 23/12/2026 — la limite de temps dépassée : la durée vraie, pourquoi, et ce qu'on peut changer.
     var psD = parSerieDeConstruction(), depassement = Construction.phraseDuDepassement(restantes.map(function (i) {
       return { nom: lecture[i].nom, sec: Moteur.dureeEstimee(structureDuProgramme(c.routines[i]), psD) };
@@ -20207,7 +20207,7 @@
     if (deja) entree.ecartes = ecartesALEcran();   // les refus déjà faits sur cet aperçu restent vrais quand il se reconstruit
     // 195 — la calisthénie a son propre gabarit : l'historique de barre ne l'assemble pas.
     var historique = local.exercices.length && Modele.specialiteDe(entree.objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
-    var rts = [], annonceDesEcarts = null, journalDesSupersets = [];
+    var rts = [], annonceDesEcarts = [], journalDesSupersets = [];
     // 23/12/2026 — moins de séances types que le nombre choisi : on construit le nombre choisi, sauf si la personne garde les siennes.
     var choisi = historique && Questionnaire.joursValides(profil && profil.seances_par_semaine) ? profil.seances_par_semaine : null;
     var nombre = choisi ? { choisi: choisi, deduites: historique.deduit.map(function (r) { return r.nom; }), garder: !!(bascule && bascule.garder) } : null;
@@ -20224,9 +20224,7 @@
       var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
       journalDesSupersets = batie.supersets || [];
-      // Un seul champ d'annonce : les écarts de volume (Muscle) ou, pour un débutant à 5-6 jours (Force, Les deux), le fait des 3 séances complètes.
-      annonceDesEcarts = Construction.phraseDesPriorites(batie.faits) || Construction.phraseDesEcarts(batie.faits, rts.length) || Construction.phraseDuReglage(batie.faits, rts.length) || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree, rts.length) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree) ||
-        Generateur.phraseDesLonguesSeances65(entree);
+      annonceDesEcarts = Construction.annonces(catalogueIndexe(), entree, batie.faits, rts.length);
     }
     if (!rts.length) {
       construit = null;
@@ -23745,7 +23743,8 @@
   function ouvrirCommentDecide() {
     var jour = new Date();
     var page = Decide.page({ objectif: Profil.objectifDe(profil), debutant: Profil.estDebutant(profil), anciennete: Profil.ancienneteDuCoach(profil),
-      plus65: Profil.plus65DuProfil(profil, jour) === true, reglage: Profil.rythmeDe(profil), prudence: Profil.prudenceDuProfil(profil, jour) });
+      plus65: Profil.plus65DuProfil(profil, jour) === true, reglage: Profil.rythmeDe(profil), prudence: Profil.prudenceDuProfil(profil, jour),
+      materiel: (profil && profil.materiel) || null, intention: (profil && profil.intention) || null });
     feuilleProfil = function (cible) { Rendu.rendreFeuilleCommentDecide(cible, page); };
     ouvrirFeuilleProfil();
   }

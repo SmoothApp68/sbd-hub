@@ -95,6 +95,18 @@ describe('le câblage', () => {
   test('la file garde le genre et la durée jusqu’à l’envoi', () => {
     expect(app).toMatch(/genre: m\.genre, duree_s: m\.duree_s/);
   });
+  test('20 vidéos en ligne : celle qui y est déjà sort de la file, une nouvelle attend', async () => {
+    const i = app.indexOf('  async function envoyerLesMedias('), src = app.slice(i, app.indexOf('\n  }\n', i) + 5);
+    const envoyes = [];
+    const Donnees = { mesVideos: async () => Array.from({ length: 20 }, (_, k) => ({ chemin: 'moi/s/v' + k + '.mp4' })), seanceEnLigne: async () => true,
+      plafondDeVideos: () => false, envoyerPhotosSeance: async (s, moi, lot) => { lot.forEach((m) => envoyes.push(m.id)); } };
+    const file = ['v19', 'neuve'].map((id) => ({ id, genre: 'video', user_id: 'moi', session_id: 's', ordre: 4 })).concat([{ id: 'p', user_id: 'moi', session_id: 's', ordre: 0 }]);
+    const attend = await new Function('Donnees', 'Cache', 'Video', 'mediasEnCours', 'videoAttendUnePlace', 'sessionActive', 'userId', 'dessinerFil', 'texteErreur',
+      src + '; return envoyerLesMedias(false).then(function () { return videoAttendUnePlace; });')(
+      Donnees, { lireTout: async () => file }, () => V, false, false, true, () => 'moi', () => {}, String);
+    expect(envoyes.sort()).toEqual(['p', 'v19']);
+    expect(attend).toBe(true);
+  });
   test('la bibliothèque ne se charge qu’à la demande, avec sa licence', () => {
     expect(require('../../v2/service-worker.js').SHELL.filter((f) => /mediabunny/.test(f))).toEqual([]);
     expect(lire('v2/index.html')).not.toMatch(/mediabunny/);

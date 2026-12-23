@@ -14657,9 +14657,16 @@
       var tous = (await Cache.lireTout('medias')).filter(function (m) { return m && m.user_id === moi; });
       var parSeance = {};
       // Plus de place : on le sait AVANT d'envoyer 4 Mo pour rien ; la vidéo attend sur le téléphone, les photos partent.
-      if (tous.some(function (m) { return m.genre === 'video'; }) && (await Donnees.mesVideos(moi)).length >= Video().LIMITES.parPersonne) {
-        plein = true;
-        tous = tous.filter(function (m) { return m.genre !== 'video'; });
+      // Une vidéo déjà en ligne (la réponse de la base s'est perdue) ne prend pas une place de plus : elle passe, et sort de la file.
+      if (tous.some(function (m) { return m.genre === 'video'; })) {
+        var enLigne = await Donnees.mesVideos(moi);
+        if (enLigne.length >= Video().LIMITES.parPersonne) {
+          tous = tous.filter(function (m) {
+            var passe = m.genre !== 'video' || enLigne.some(function (l) { return l.chemin.indexOf('/' + m.id + '.') >= 0; });
+            if (!passe) plein = true;
+            return passe;
+          });
+        }
       }
       tous.forEach(function (m) { (parSeance[m.session_id] = parSeance[m.session_id] || []).push(m); });
       var ids = Object.keys(parSeance);

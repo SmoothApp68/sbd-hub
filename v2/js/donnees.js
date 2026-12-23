@@ -1418,6 +1418,11 @@
   // Le stockage refuse un nom déjà pris (409). Le nom venant de l'identifiant du média, ce fichier est le bon : un essai d'avant l'a
   // envoyé, il ne manque que sa ligne. (Écraser, `upsert`, est refusé : aucune règle ne permet de modifier un fichier.)
   function fichierDejaEnvoye(erreur) { return String(erreur.statusCode || erreur.status) === '409'; }
+  async function mediaEnLigne(chemin) {
+    var r = await client().from('seance_photos').select('chemin').eq('chemin', chemin).limit(1);
+    if (r.error) throw r.error;
+    return !!(r.data && r.data.length);
+  }
   async function envoyerPhotosSeance(sessionId, moi, photos) {
     var faites = 0;
     for (var i = 0; i < photos.length; i++) {
@@ -1427,14 +1432,14 @@
       var chemin = moi + '/' + sessionId + '/' + (p.id || (i + '-' + Date.now())) + '.' + ext;
       var up = await client().storage.from('seances').upload(chemin, p.blob, { contentType: p.blob.type });
       if (up.error && !fichierDejaEnvoye(up.error)) throw up.error;
-      var deja = await client().from('seance_photos').select('chemin').eq('chemin', chemin).limit(1);
-      if (deja.error) throw deja.error;
-      if (!deja.data || !deja.data.length) {
+      if (!(await mediaEnLigne(chemin))) {
         var ligne = { session_id: sessionId, user_id: moi, chemin: chemin, ordre: p.ordre != null ? p.ordre : i, selfie: !!p.selfie };
         if (p.genre === 'video') { ligne.genre = 'video'; ligne.duree_s = p.duree_s; }   // une photo est le défaut de la base
         var ins = await client().from('seance_photos').insert(ligne);
-        if (ins.error) {
-          await client().storage.from('seances').remove([chemin]);   // ne laisse pas un fichier sans ligne
+        // Une erreur ne dit pas que la ligne manque (la réponse a pu se perdre) : on relit. Absente = le fichier ne reste pas sans
+        // ligne ; illisible = on ne touche à rien, le prochain essai reprendra.
+        if (ins.error && !(await mediaEnLigne(chemin))) {
+          await client().storage.from('seances').remove([chemin]);
           throw ins.error;
         }
       }

@@ -9385,6 +9385,7 @@
     entreeMenu(pied, v.enCours ? 'Création\u2026' : v.libelleCreer, {
       classe: 'principal apercu-creer', desactive: !!v.enCours, surClic: v.surCreer
     });
+    if (v.bascule) entreeMenu(pied, v.bascule.libelle, { surClic: v.bascule.surClic });
     entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant });
     cible.appendChild(pied);
     return cible;

@@ -1,12 +1,10 @@
--- v2_xxx — Social : une règle, un seul endroit (relecture du 23/12 : FAI-2, FAI-7, FAI-8, SEC-7, SEC-12, invitation rouverte).
+-- v2_185 — Social : une règle, un seul endroit (relecture du 23/12 : FAI-2, FAI-7, FAI-8, SEC-7, SEC-12, invitation rouverte).
 -- Le numéro se prend au moment de passer. ADDITIVE : aucune ligne modifiée ni supprimée. Tout ou rien.
 BEGIN;
 SET LOCAL lock_timeout = '3s';
 
 DO $$ BEGIN
-  IF EXISTS (SELECT 1 FROM sessions WHERE char_length(titre) > 120) THEN RAISE EXCEPTION 'pré-contrôle : un titre de séance de plus de 120 signes'; END IF;
   IF EXISTS (SELECT 1 FROM exercises WHERE char_length(nom) > 120 OR char_length(slug) > 120) THEN RAISE EXCEPTION 'pré-contrôle : un nom d''exercice trop long'; END IF;
-  IF EXISTS (SELECT 1 FROM profiles WHERE char_length(bio) > 280 OR char_length(jeu_titre) > 40) THEN RAISE EXCEPTION 'pré-contrôle : une bio ou un titre de jeu trop long'; END IF;
   IF EXISTS (SELECT 1 FROM groupe_membres m WHERE octet_length(to_jsonb(m.exercices)::text) > 20000) THEN RAISE EXCEPTION 'pré-contrôle : une liste d''exercices de groupe trop longue'; END IF;
   -- Les fonctions recréées ci-dessous partent de leur version du 23/12/2026 : si l'une a changé, on s'arrête plutôt que de l'écraser.
   IF (SELECT md5(string_agg(regexp_replace(prosrc, '\s+', ' ', 'g'), '|' ORDER BY proname)) FROM pg_proc
@@ -17,9 +15,22 @@ DO $$ BEGIN
 END $$;
 
 -- 1. SEC-7. Tout texte qu'une autre personne lira a une longueur bornée, la même que dans l'app (titre : `Seance.TITRE_MAX`, bio : 280).
-ALTER TABLE public.sessions  ADD CONSTRAINT sessions_titre_longueur CHECK (titre IS NULL OR char_length(titre) <= 120);
+--    Une séance et un profil viennent du téléphone, parfois écrits il y a des jours par une ancienne version : un refus (23514) y est définitif
+--    et bloquerait la séance entière. Le texte trop long est donc RACCOURCI, jamais refusé.
+CREATE FUNCTION public.raccourcir_textes_partages() RETURNS trigger
+LANGUAGE plpgsql SET search_path TO '' AS $f$
+BEGIN
+  IF TG_TABLE_NAME = 'sessions' THEN NEW.titre := left(NEW.titre, 120);
+  ELSE NEW.bio := left(NEW.bio, 280); NEW.jeu_titre := left(NEW.jeu_titre, 40); END IF;
+  RETURN NEW;
+END $f$;
+REVOKE ALL ON FUNCTION public.raccourcir_textes_partages() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER raccourcir_textes_partages BEFORE INSERT OR UPDATE OF titre ON public.sessions
+  FOR EACH ROW WHEN (char_length(NEW.titre) > 120) EXECUTE FUNCTION public.raccourcir_textes_partages();
+CREATE TRIGGER raccourcir_textes_partages BEFORE INSERT OR UPDATE OF bio, jeu_titre ON public.profiles
+  FOR EACH ROW WHEN (char_length(NEW.bio) > 280 OR char_length(NEW.jeu_titre) > 40) EXECUTE FUNCTION public.raccourcir_textes_partages();
+--    L'app n'écrit jamais `exercises` (elle les lit), et ne publie au groupe que des noms du catalogue, 60 au plus : ici, une borne ferme.
 ALTER TABLE public.exercises ADD CONSTRAINT exercises_nom_longueur CHECK (char_length(nom) <= 120 AND char_length(slug) <= 120);
-ALTER TABLE public.profiles  ADD CONSTRAINT profiles_textes_longueur CHECK ((bio IS NULL OR char_length(bio) <= 280) AND (jeu_titre IS NULL OR char_length(jeu_titre) <= 40));
 ALTER TABLE public.groupe_membres ADD CONSTRAINT groupe_membres_exercices_taille CHECK (octet_length(to_jsonb(exercices)::text) <= 20000);
 
 -- 2. FAI-2. Les médailles d'une séance : UNE par exercice, la même lecture que l'app (`Modele.medaillesDuJournal`), la guilde et le groupe.
@@ -160,7 +171,8 @@ AS $function$
     AND social_mutuel(auth.uid(), s.user_id) ORDER BY t.rang $function$;
 
 DO $$ BEGIN
-  IF (SELECT count(*) FROM pg_constraint WHERE conname IN ('sessions_titre_longueur','exercises_nom_longueur','profiles_textes_longueur','groupe_membres_exercices_taille') AND convalidated) <> 4 THEN
+  IF (SELECT count(*) FROM pg_constraint WHERE conname IN ('exercises_nom_longueur','groupe_membres_exercices_taille') AND convalidated) <> 2
+     OR (SELECT count(*) FROM pg_trigger WHERE tgname = 'raccourcir_textes_partages' AND tgenabled = 'O') <> 2 THEN
     RAISE EXCEPTION 'après : une borne manque'; END IF;
   IF has_function_privilege('authenticated','public.medailles_de_seance(uuid)','EXECUTE') OR has_function_privilege('anon','public.media_place_libre()','EXECUTE') THEN
     RAISE EXCEPTION 'après : une fonction est ouverte'; END IF;

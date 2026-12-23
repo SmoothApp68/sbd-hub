@@ -51,4 +51,11 @@ const sansColonne = (i) => {
   return (routines) => routines.map((rt) => Object.assign({}, rt, { exercices: rt.exercices.map(ligne) }));
 };
 
-module.exports = { ecart163, ecartDuProgramme, ecart8groupes, entree8, aUneZone, sansColonne };
+// 23/12/2026 — LE TIRAGE VERTICAL : la poulie passe avant les tractions quand l'historique n'en montre aucune (le générateur ne sait pas si la
+// personne en fait une). Le fichier de cas ne change pas (octets épinglés) : sur la SEULE place du tirage vertical, le slug et la colonne
+// « barre fixe » (rang `iBarreFixe`) ne sont plus comparés au fichier ; la règle elle-même est testée dans `v2-generateur.test.js`.
+const VERTICAL = ['tractions', 'tirage_poitrine_poulie', 'tirage_poitrine_machine'];
+const verticalNeutre = (iBarreFixe) => (routines) => routines.map((rt) => Object.assign({}, rt, { exercices: rt.exercices.map((x) => (
+  x[1] === 'tirage_vertical' && VERTICAL.indexOf(x[0]) !== -1 ? x.map((v, i) => (i === 0 ? 'vertical' : i === iBarreFixe ? false : v)) : x)) }));
+
+module.exports = { verticalNeutre, ecart163, ecartDuProgramme, ecart8groupes, entree8, aUneZone, sansColonne };

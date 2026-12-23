@@ -49,7 +49,7 @@
   // construction), sont TOUTES à 0 rep, et il y en a au moins une. Une rep vide n'est pas un zéro (152 : les reps vides sont ignorées) ;
   // une seule rep lisible différente de 0 suffit à ne pas l'être. Rend `{ n, charge }` — `n` : le nombre de séries lues, `charge` : la
   // plus légère charge tentée (`null` si une charge manque) — ou `null`. Lue par le moteur (`contratDe`, le drapeau `zero`) et par
-  // `faits.premierEssaiRate` ; aucune autre copie.
+  // `faits.essaiAZero` ; aucune autre copie.
   // R2a (20/11/2026, MOTEUR §9.42 bis) — la charge `Ch` IGNORE les reculs (« la plus légère charge tentée » d'une séance à zéro est celle de la grosse série, pas d'un recul
   // plus léger : le coach ne baisse pas sur la charge d'un recul), sauf si la séance n'a que des reculs. La DÉTECTION du zéro ne change pas : toutes les séries lues,
   // reculs compris, sont à 0 rep (un recul réussi après une grosse série à 0 : la séance n'est pas « toute à zéro »).
@@ -538,6 +538,45 @@
     if (i > 0) return i;
     return /^\d+$/.test(t) ? Number(t) : null;
   }
+  // 23/12/2026 — Une phrase TAPÉE par la personne, ses nombres en lettres réécrits en chiffres, composés compris (« quatre-vingt-quinze » → 95,
+  // « cent cinq » → 105, « vingt et un » → 21). « un » et « une » seuls restent des mots (l'article). `texte` : sans accents ni majuscules.
+  var DE_ONZE_A_SEIZE = ['onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize'];
+  var DIZAINES = { vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, septante: 70, huitante: 80, octante: 80, nonante: 90 };
+  function nombresEnChiffres(texte) {
+    var jetons = String(texte || '').replace(/([a-z])-(?=[a-z])/g, '$1 - ').split(/( +)/).filter(function (j) { return j !== ''; });
+    var mots = [];   // les mots, leur place dans `jetons` ; un tiret de liaison compte comme une espace
+    jetons.forEach(function (j, i) { if (/\S/.test(j) && j !== '-') mots.push({ m: j.replace(/^(?:quatrevingts?|quatre-vingts?)$/, 'quatrevingt'), i: i }); });
+    var unite = function (k) { var x = mots[k] && mots[k].m; return x === 'une' ? 1 : Math.max(0, NOMBRES_EN_LETTRES.indexOf(x || ' ')); };
+    // De 1 à 19, puis de 1 à 99 : `{ v, n }`, la valeur et le nombre de mots lus.
+    var petit = function (k) {
+      var u = unite(k), h = DE_ONZE_A_SEIZE.indexOf(mots[k] && mots[k].m);
+      if (h >= 0) return { v: 11 + h, n: 1 };
+      if (u === 10 && unite(k + 1) >= 7 && unite(k + 1) <= 9) return { v: 10 + unite(k + 1), n: 2 };
+      return u ? { v: u, n: 1 } : null;
+    };
+    var souscent = function (k) {
+      var m = mots[k] && mots[k].m, d = null, n = 1;
+      if (m === 'quatrevingt') d = 80;
+      else if (m === 'quatre' && mots[k + 1] && /^vingts?$/.test(mots[k + 1].m)) { d = 80; n = 2; }
+      else if (Object.prototype.hasOwnProperty.call(DIZAINES, m || '')) d = DIZAINES[m];
+      if (d === null) return petit(k);
+      var et = mots[k + n] && mots[k + n].m === 'et', p = petit(k + n + (et ? 1 : 0));
+      // « vingt et un », « soixante et onze » ; « vingt et trois » sont deux nombres.
+      if (!p || (et && p.v !== 1 && p.v !== 11) || (p.v >= 10 && d !== 60 && d !== 80)) return { v: d, n: n };
+      return { v: d + p.v, n: n + (et ? 1 : 0) + p.n };
+    };
+    var estCent = function (k) { return !!mots[k] && /^cents?$/.test(mots[k].m); };
+    for (var k = 0; k < mots.length;) {
+      var a = estCent(k) ? { v: 1, n: 0 } : souscent(k), lu = null;
+      if (a && estCent(k + a.n)) { var b = souscent(k + a.n + 1); lu = { v: a.v * 100 + (b ? b.v : 0), n: a.n + 1 + (b ? b.n : 0) }; }
+      else if (a && !(a.n === 1 && a.v === 1)) lu = a;
+      if (!lu) { k++; continue; }
+      for (var j = mots[k].i; j <= mots[k + lu.n - 1].i; j++) jetons[j] = '';
+      jetons[mots[k].i] = String(lu.v);
+      k += lu.n;
+    }
+    return jetons.join('').replace(/ - /g, '-').replace(/([a-z\d]) - /g, '$1 ');
+  }
   // Les mots d'un nombre (« une|deux|… »), pour une expression régulière qui relit une phrase écrite par `enLettres`.
   function motsDeNombresPourRegex() { return ['une'].concat(NOMBRES_EN_LETTRES.slice(1)).join('|'); }
 
@@ -681,6 +720,11 @@
   // claviers produisent), la virgule d\u00e9cimale, les espaces (fine ins\u00e9cable
   // des milliers, ins\u00e9cable, ordinaire). Rien d'autre n'est devin\u00e9 : ce qui
   // ne fait pas un nombre rend `null`, et une cha\u00eene vide n'est pas z\u00e9ro.
+  // Couper un texte à `max` signes sans couper un emoji en deux : la moitié restante n'est pas du texte valable, la base la refuse (22P02,
+  // définitif dans la file) et toute la ligne avec elle, séance comprise.
+  function couperTexte(t, max) {
+    return t.length > max ? t.slice(0, max).replace(/[\uD800-\uDBFF]$/, '') : t;
+  }
   function lireNombre(v) {
     if (v === null || v === undefined) return null;
     if (typeof v === 'number') return isFinite(v) ? v : null;
@@ -1055,9 +1099,6 @@
     if (!t) return null;
     return majuscule === true ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
-  // Les TROIS grandes barres du niveau d'entraînement (le militaire n'en est pas) : la clé courte que lisent `faits.faitsDuNiveau` et le plateau
-  // du profil, et la barre qu'elle désigne. UNE table (20/12/2026) : le profil ne recopie plus ni les clés ni les noms.
-  var BARRES_DU_NIVEAU = Object.freeze({ squat: BARRES[0], couche: BARRES[1], souleve: BARRES[2] });
   var JOURS_NOMMES = 6;
 
   // Une date lue en heure LOCALE. DAT-2 (23/12/2026) — `new Date('AAAA-MM-JJ')` lit minuit UTC, donc la veille aux Antilles, en Guyane, au
@@ -1131,6 +1172,12 @@
     var heures = Math.floor(minutes / 60);
     var min = minutes % 60;
     return min ? heureDite(heures, min) : heures + ' h';
+  }
+  // Un écart entre deux durées, avec son signe : « +17 s », « −1 min 5 ».
+  function ecartDeDuree(secondes) {
+    var n = nombreFini(secondes);
+    if (n === null) return '';
+    return (n > 0 ? '+' : n < 0 ? MOINS_FORMAT : '') + formatDuree(Math.abs(n));
   }
   // Une durée donnée EN MINUTES (le chrono d'une séance, la durée d'un récap, une durée ESTIMÉE) : « 0 min », « 75 min », « 90 min »,
   // puis « 1 h 45 », « 2 h » — jamais en secondes. UNE fonction pour les durées vécues et les durées estimées (12/12/2026,
@@ -1313,8 +1360,8 @@
   // `saisie` dit au rendu quel champ construire ; `facteur` ne sépare plus que
   // les kilomètres des mètres.
   var CHAMPS_MESURE = {
-    charge_kg:   { cle: 'charge_kg',  entete: 'KG',       unite: 'kg',  facteur: 1,    saisie: 'nombre' },
-    reps:        { cle: 'reps',       entete: 'REPS',     unite: null,  facteur: 1,    saisie: 'nombre' },
+    charge_kg:   { cle: 'charge_kg',  entete: 'KG',       unite: 'kg',  facteur: 1,    saisie: 'nombre', texte: 'Charge' },
+    reps:        { cle: 'reps',       entete: 'REPS',     unite: null,  facteur: 1,    saisie: 'nombre', texte: 'Répétitions' },
     duree:       { cle: 'duree_s',    entete: 'DURÉE',    unite: null,  facteur: 1,    saisie: 'chrono' },
     // La DISTANCE ne change pas : une seule base de dix, une seule unité utile.
     // Taper `8,76` en kilomètres est aussi rapide que `8760` en mètres et plus
@@ -1343,6 +1390,15 @@
                    facultatif: true, place: 'dessous', libelle: 'PENTE', texte: 'Pente moyenne', manque: 'la pente',
                    sansRelance: true }
   };
+
+  // Le mot d'un champ, en toutes lettres (« Charge », « Répétitions », « Distance », « Dénivelé + ») : ce qu'un lecteur d'écran dit de la case.
+  // `nature` : une charge qui aide se dit « Aide », un poids ajouté « Lest », comme sur l'en-tête de la colonne.
+  function motDeChamp(champ, nature) {
+    if (!champ) return '';
+    if (champ.cle === 'charge_kg' && nature === 'aide') return 'Aide';
+    if (champ.cle === 'charge_kg' && nature === 'lest') return 'Lest';
+    return champ.texte || champ.entete.charAt(0) + champ.entete.slice(1).toLowerCase();
+  }
 
   // ── Le pavé de chronométrage, en fonctions pures ────────────────────────
   //
@@ -1532,29 +1588,46 @@
     return c === 'assistance' ? 'aide' : (c === 'ajoutee' ? 'lest' : null);
   }
 
+  // L'EXERCICE À L'ÉLASTIQUE, qu'il résiste (`charge` : `elastique`) ou qu'il aide (`equipement`) : sa tension n'a pas de kilos fiables.
+  function estALElastique(exo) { return !!exo && (exo.charge === 'elastique' || exo.equipement === 'elastique'); }
+
+  // LE CORPS ENTRE DANS LA CHARGE de cet exercice : sa fiche en dit la part (`coef_pdc`).
+  function corpsCompte(fiche) { return Number(fiche && fiche.coef_pdc) > 0; }
+
   // ══ LA CHARGE EFFECTIVE (12/12/2026, règle d'Aurélien : une seule formule du tonnage au poids du corps) ═══════════════
   // UNE fonction dit la charge soulevée PAR REP d'une série : `coef_pdc` de la fiche × le poids du jour + le lest − l'aide.
   // Tractions et dips à la barre 1,00 ; pompes ≈ 0,64 (convention : la part du poids du corps portée) ; `coef_pdc` vide ou 0 =
   // l'exercice se charge de l'extérieur (barre, machine) : la charge saisie, comme avant. Une aide (machine assistée) n'est
-  // JAMAIS un poids soulevé : sans poids du corps pour la retrancher, la série n'est pas comptée. Sans poids du corps connu
+  // JAMAIS un poids soulevé : sans poids du corps pour la retrancher, la série n'est pas comptée. 23/12/2026 — l'aide est rangée en
+  // NÉGATIF (`rangerAide`) : c'est sa valeur absolue qui se retranche (avant, un −30 valait 0 et la série comptait tout le corps).
+  // Un élastique, qu'il résiste ou qu'il aide, n'a pas de kilos fiables (`estALElastique`) : pas comptée. Sans poids du corps connu
   // (aucune pesée d'au plus `PDC_JOURS` (14) jours), une série au poids du corps N'EST PAS COMPTÉE et `raison` vaut `'poids'` : l'écran
   // le DIT (jamais un « 0 t » silencieux). Rend `{ kg, raison }` : `kg` = null quand la série n'entre pas dans le tonnage.
   // Un coefficient est une CONVENTION, pas une mesure : il se lit dans le catalogue (`exercises.coef_pdc`), jamais recopié ici.
   var PDC_JOURS = 14;
   function chargeEffective(serie, fiche, poidsKg) {
-    var ch = Number(serie && serie.charge_kg);
-    ch = isFinite(ch) && ch > 0 ? ch : 0;
-    var coef = Number(fiche && fiche.coef_pdc);
+    var saisie = Number(serie && serie.charge_kg);
+    saisie = isFinite(saisie) ? saisie : 0;
+    var ch = saisie > 0 ? saisie : 0;
     var nature = natureDeCharge(fiche);
-    if (!(coef > 0)) {
+    if (!corpsCompte(fiche)) {
       if (nature === 'aide') return { kg: null, raison: 'aide' };
       return ch > 0 ? { kg: ch, raison: null } : { kg: null, raison: null };
     }
-    if (fiche.charge === 'elastique') return { kg: null, raison: 'elastique' };
+    if (estALElastique(fiche)) return { kg: null, raison: 'elastique' };
+    // Une aide VIDE n'est pas une aide de 0 kg : on ne sait pas combien la machine a porté, la série n'est pas comptée.
+    if (nature === 'aide' && (!serie || serie.charge_kg === null || serie.charge_kg === undefined || serie.charge_kg === '')) return { kg: null, raison: 'aide' };
     var p = Number(poidsKg);
     if (!(p > 0)) return { kg: null, raison: 'poids' };
-    var kg = coef * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? ch : 0);
+    var kg = Number(fiche.coef_pdc) * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? Math.abs(saisie) : 0);
     return kg > 0 ? { kg: kg, raison: null } : { kg: null, raison: 'aide' };
+  }
+
+  // LA PART DU CORPS QU'UN EXERCICE LESTÉ SOULÈVE AVEC SON LEST (23/12/2026) : la charge effective d'une série sans lest, donc la même formule. `0` : la
+  // charge notée est toute la charge ; `null` : un lest dont on ne sait rien du corps (pas de pesée récente, ou pas de `coef_pdc`). Lue par les options
+  // de la consigne (`optionsDeConsigne`), jamais recalculée par le moteur.
+  function corpsPorte(fiche, poidsKg) {
+    return natureDeCharge(fiche) === 'lest' ? chargeEffective({ charge_kg: 0 }, fiche, poidsKg).kg : 0;
   }
 
   // La phrase qui dit les séries laissées hors du tonnage faute de poids du corps (jamais un « 0 t » silencieux).
@@ -1614,22 +1687,29 @@
   // n'a pas de colonne pour eux.
   // 245 — AUX HALTÈRES, la charge est la PAIRE (MOTEUR §10.1) : une ligne d'aide sous le champ de charge le dit (jamais sur une barre).
   var AIDE_DES_HALTERES = 'kg, les deux haltères';
-  // 16/11/2026 — À UN BRAS, la charge notée est L'HALTÈRE TENU (un seul), jamais la paire (MOTEUR §10.1, décision d'Aurélien).
+  // 16/11/2026 — À UN BRAS (et, depuis le 23/12/2026, chaque fois qu'on n'en tient qu'un), la charge notée est L'HALTÈRE TENU (un seul), jamais la paire (MOTEUR §10.1, décision d'Aurélien).
   var AIDE_DE_L_HALTERE = 'kg, l\u2019haltère';
-  // 16/11/2026 — UNE SEULE NOTION pour « un exercice aux haltères fait à un bras » : une liste NOMMÉE de slugs. Aucune colonne du
+  // 16/11/2026 — UNE SEULE NOTION pour « un exercice où l'on ne tient qu'UN haltère » (à un bras, ou à deux mains) : une liste NOMMÉE de slugs. Aucune colonne du
   // catalogue ne le porte (MOTEUR l. 782 : le côté est une variante du catalogue, jamais une case) ; le nom (« … Un Bras ») est du
-  // texte libre, jamais lu. Les cinq variantes aux haltères du catalogue (vérifiées le 16/11/2026) : le « Rowing Un Bras (Haltère) »
+  // texte libre, jamais lu. Les cinq variantes à un bras (vérifiées le 16/11/2026) : le « Rowing Un Bras (Haltère) »
   // a le slug `rowing_haltere`, RETIRÉ de la liste le 14/12/2026 (décision d'Aurélien : il note les DEUX haltères, comme partout ; son historique est en paire). Les « Une Jambe » aux haltères ne sont PAS ici : on y tient un ou deux haltères, la paire reste notée.
-  // Un exercice ajouté au catalogue à un bras s'inscrit ICI, une fois ; `Moteur.equipementEffectif` en tire le matériel `haltere_seul`.
+  // 23/12/2026 (revue des écrans, M30) — et ceux où UN SEUL haltère se tient à deux mains, se pose sur le corps ou pend d'un côté : le squat goblet
+  // demandait « les deux haltères » à un débutant qui n'en tient qu'un. Lus sur NOS fiches de mouvement (`v2/mouvements`), jamais devinés : le test
+  // `v2-un-bras-un-haltere` relit chaque fiche et refuse celle qui montre un seul haltère sans être ici ou parmi ses exceptions, avec leur raison.
+  // Un exercice ajouté au catalogue avec un seul haltère s'inscrit ICI, une fois ; `Moteur.equipementEffectif` en tire le matériel `haltere_seul`.
   var EXERCICES_A_UN_SEUL_HALTERE = ['developpe_couche_un_bras_haltere', 'developpe_militaire_un_bras_haltere',
-    'elevation_laterale_un_bras_haltere', 'extension_triceps_dessus_tete_un_bras_haltere', 'rowing_kroc_haltere'];   // le Kroc : un bras par définition
+    'elevation_laterale_un_bras_haltere', 'extension_triceps_dessus_tete_un_bras_haltere', 'rowing_kroc_haltere',   // le Kroc : un bras par définition
+    'squat_goblet_haltere', 'squat_talons_sureleves_haltere', 'sumo_squat_haltere', 'souleve_terre_sumo_haltere',   // tenu à deux mains
+    'extension_triceps_haltere', 'pull_over',
+    'hip_thrust_haltere', 'leg_curl_haltere',                                                                        // posé sur le bassin, serré entre les pieds
+    'flexion_laterale_haltere', 'extension_mollets_debout_haltere'];                                                 // dans une main, d'un seul côté
   // 15/12/2026 (v2_164) — `reglage` : ce que la personne a DIT de cet exercice (`Profil.reglageDeLExercice`) ; il l'emporte sur la liste du catalogue, jamais l'inverse.
   function unSeulHaltere(exo, reglage) {
     if (reglage && exo && exo.equipement === 'haltere' && (reglage.halteres === 'un' || reglage.halteres === 'paire')) return reglage.halteres === 'un';
     return !!exo && typeof exo.slug === 'string' && EXERCICES_A_UN_SEUL_HALTERE.indexOf(exo.slug) >= 0;
   }
   // 245 — UNE SEULE NOTION : la charge d'un exercice aux haltères (`equipement = haltere`) est la PAIRE, les deux ensemble —
-  // sauf à un bras (`unSeulHaltere`) : l'haltère tenu. (Le matériel EFFECTIF `haltere_seul` du moteur n'est plus `haltere` : faux aussi.)
+  // sauf quand on n'en tient qu'un (`unSeulHaltere`) : l'haltère tenu. (Le matériel EFFECTIF `haltere_seul` du moteur n'est plus `haltere` : faux aussi.)
   function chargeEstLaPaire(exo, reglage) { return !!exo && exo.equipement === 'haltere' && !unSeulHaltere(exo, reglage); }
   // 14/12/2026 (décision d'Aurélien, maquette « poulie à deux câbles » v5, MOTEUR §10.1 delta) — À LA POULIE, la charge notée est le TOTAL des deux piles quand l'exercice
   // se fait à deux câbles (un écarté, une élévation latérale, un oiseau : 9 = 4,5 × 2), une seule pile sinon (un pushdown, un tirage). UNE liste NOMMÉE de slugs (aucune
@@ -1861,14 +1941,51 @@
     if (!c || !e || e.equipement !== c.equipement) return null;
     return { texte: c.texte, source: c.source };
   }
-  function freresDe(index, slug) {
+  // 23/12/2026 (décision d'Aurélien, carte « Je code repos, imprévu et temps restant ») — LA FICHE DE SÉCURITÉ d'un mouvement à la barre sur
+  // le corps, ou `null`. Même forme que `consigneDeGeste` : une table de DONNÉES lue par `mouvement` et `equipement` (jamais par slug), chaque
+  // entrée avec sa SOURCE dite en clair. Seulement ce que deux pages de coachs LUES disent mot pour mot (REP Fitness, Aimee Heckel, 2024 ; CrossFit,
+  // Eric O'Connor, 2026) ; AUCUNE étude lue n'a testé qu'un rappel protège, et la fiche le dit. Rien pour le développé couché (aucune
+  // source lue), le soulevé de terre ni la douleur : un mouvement sans source n'entre pas. Jamais une partie du corps, jamais un kilo.
+  var SOURCE_DE_LA_SECURITE = 'Conseil de coachs (REP Fitness 2024, CrossFit 2026), pas une étude : aucune étude lue ne montre qu’un tel rappel protège.';
+  var CONSIGNES_DE_SECURITE = {
+    squat: { equipement: 'barre', titre: 'Squat à la barre : avant ta première série',
+             lignes: ['Règle les sécurités juste sous ta position la plus basse.',
+                      'Entraîne-toi à lâcher la barre avec une charge légère, pendant l’échauffement.'],
+             source: SOURCE_DE_LA_SECURITE }
+  };
+  function consigneDeSecurite(index, slug) {
+    var m = mouvementDe(index, slug);
+    var c = m === null ? null : CONSIGNES_DE_SECURITE[m];
     var e = index && index[slug];
-    var m = e && typeof e.mouvement === 'string' && e.mouvement ? e.mouvement : null;
+    if (!c || !e || e.equipement !== c.equipement) return null;
+    return { cle: m + '|' + c.equipement, titre: c.titre, lignes: c.lignes.slice(), source: c.source };
+  }
+  // Les exercices du MÊME geste que `slug` : lui-même, ses frères (`freresDe`, la seule lecture de `mouvement`) et le même matériel. Lue par la fiche
+  // de sécurité (« jamais fait » = aucun d'eux dans l'historique).
+  function memeGesteQue(index, slug) {
+    var e = index && index[slug];
+    if (!e) return [];
+    return [slug].concat(freresDe(index, slug)).filter(function (s) { var x = index[s]; return x && x.equipement === e.equipement; });
+  }
+  // 23/12/2026 — les frères se rangent UNE fois par catalogue (`WeakMap` sur l'index), par mouvement : la fonction est lue pour chaque série
+  // de l'historique (`THEquilibres`), et parcourir puis trier 866 fiches à chaque appel figeait S'entraîner une à trois secondes.
+  // Un index se remplace, il ne se modifie pas en place ; chaque appel rend une liste neuve, que l'appelant peut trier.
+  var FRERES_PAR_INDEX = new WeakMap();
+  function mouvementDeLaFiche(e) { return e && typeof e.mouvement === 'string' && e.mouvement ? e.mouvement : null; }
+  function freresDe(index, slug) {
+    var m = mouvementDeLaFiche(index && index[slug]);
     if (m === null) return [];
-    return Object.keys(index).filter(function (s) {
-      var x = index[s];
-      return s !== slug && x && x.mouvement === m;
-    }).sort();
+    var parMouvement = FRERES_PAR_INDEX.get(index);
+    if (!parMouvement) {
+      parMouvement = new Map();
+      Object.keys(index).sort().forEach(function (s) {
+        var x = mouvementDeLaFiche(index[s]);
+        if (x === null) return;
+        if (parMouvement.has(x)) parMouvement.get(x).push(s); else parMouvement.set(x, [s]);
+      });
+      FRERES_PAR_INDEX.set(index, parMouvement);
+    }
+    return (parMouvement.get(m) || []).filter(function (s) { return s !== slug; });
   }
 
   // MOTEUR §13.6 bis (67A) — LA MÊME FAMILLE d'un exercice : les exercices de même `schema_mouvement` (pousser à
@@ -4517,6 +4634,7 @@
     AIDE_DES_HALTERES: AIDE_DES_HALTERES,
     AIDE_DE_L_HALTERE: AIDE_DE_L_HALTERE,
     EXERCICES_A_UN_SEUL_HALTERE: EXERCICES_A_UN_SEUL_HALTERE,
+    motDeChamp: motDeChamp,
     unSeulHaltere: unSeulHaltere,
     chargeEstLaPaire: chargeEstLaPaire,
     deuxCables: deuxCables,
@@ -4524,8 +4642,8 @@
     AIDE_DES_DEUX_CABLES: AIDE_DES_DEUX_CABLES,
     AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
     EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,
-    natureDeCharge: natureDeCharge,
-    chargeEffective: chargeEffective,
+    natureDeCharge: natureDeCharge, estALElastique: estALElastique,
+    chargeEffective: chargeEffective, corpsCompte: corpsCompte, corpsPorte: corpsPorte,
     phraseNonComptees: phraseNonComptees,
     PDC_JOURS: PDC_JOURS,
     PHRASE_POIDS_DU_CORPS: PHRASE_POIDS_DU_CORPS,
@@ -4592,7 +4710,7 @@
     MOIS_LONGS: MOIS_LONGS,
     arrondi: arrondi,
     nombreFixe: nombreFixe,
-    enLettres: enLettres, depuisLettres: depuisLettres, motsDeNombresPourRegex: motsDeNombresPourRegex, NOMBRE_EN_LETTRES_MAX: NOMBRE_EN_LETTRES_MAX,
+    enLettres: enLettres, depuisLettres: depuisLettres, nombresEnChiffres: nombresEnChiffres, motsDeNombresPourRegex: motsDeNombresPourRegex, NOMBRE_EN_LETTRES_MAX: NOMBRE_EN_LETTRES_MAX,
     nombreTexte: nombreTexte,
     nombreSigne: nombreSigne,
     pastilleElastique: pastilleElastique,
@@ -4600,6 +4718,7 @@
     grilleElastique: grilleElastique,
     avecNoms: avecNoms,
     nomDeLaCharge: nomDeLaCharge,
+    couperTexte: couperTexte,
     lireNombre: lireNombre,
     // §9.17 — l'aide : tapée en positif, rangée en négatif, lue sans signe.
     rangerAide: rangerAide,
@@ -4623,10 +4742,11 @@
     INITIALES_JOURS: INITIALES_JOURS,
     BARRES: BARRES,
     BARRES_DE_CE_QUE_JE_SAIS: BARRES_DE_CE_QUE_JE_SAIS,
-    NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, BARRES_DU_NIVEAU: BARRES_DU_NIVEAU, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
+    NOM_DE_BARRE: NOM_DE_BARRE, NOM_LONG_DE_BARRE: NOM_LONG_DE_BARRE, nomDeBarre: nomDeBarre, plageDeSeances: plageDeSeances, SEANCES_DEBUTANT: SEANCES_DEBUTANT,
     JOURS_NOMMES: JOURS_NOMMES,
     anciennete: anciennete,
     formatDuree: formatDuree,
+    ecartDeDuree: ecartDeDuree,
     dureeEnMinutes: dureeEnMinutes,
     DUREE_EN_MINUTES_MAX: DUREE_EN_MINUTES_MAX,
     heureDite: heureDite,
@@ -4661,6 +4781,8 @@
     freresDe: freresDe,
     mouvementDe: mouvementDe,
     consigneDeGeste: consigneDeGeste,
+    consigneDeSecurite: consigneDeSecurite,
+    memeGesteQue: memeGesteQue,
     cousinsDe: cousinsDe,
     sensDuMouvement: sensDuMouvement,
     // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — choisir un exercice par son regroupement, puis sa variante.

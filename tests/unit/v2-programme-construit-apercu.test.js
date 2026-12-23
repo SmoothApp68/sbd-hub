@@ -166,7 +166,7 @@ describe('le générateur : « Remplacer », les mentions et les phrases', () =>
   describe('la barre fixe : l’exercice présent décide, jamais l’étiquette du matériel (R3)', () => {
     const SANS_RELEVE = 'releve_de_genoux_suspendu';
     const avec = (materiel, extra) => {
-      const e = Object.assign(clone(cas('neuf_4j_les_deux').entree), { faits: {}, priorites: [], ecartes: [SANS_RELEVE] }, extra || {}, { materiel });
+      const e = Object.assign(clone(cas('neuf_4j_les_deux').entree), { faits: { tractions: 5 }, priorites: [], ecartes: [SANS_RELEVE] }, extra || {}, { materiel });
       return { e, rts: Generateur.generer(cat(), e) };
     };
     const fixes = (rts) => [].concat.apply([], rts.map((rt) => rt.exercices.filter((x) => x.barre_fixe).map((x) => x.exercise_slug)));
@@ -199,7 +199,7 @@ describe('le générateur : « Remplacer », les mentions et les phrases', () =>
     });
 
     test('poids du corps (rowing inversé + tractions) : « demandent », au pluriel — comme avant', () => {
-      const { e, rts } = avec('poids_du_corps');
+      const { e, rts } = avec('poids_du_corps', { faits: {} });
       expect(fixes(rts).sort()).toEqual(['rowing_inverse', 'tractions']);
       expect(Generateur.phrasesDeLApercu(rts, e, nom).barreFixe).toBe(
         nom('rowing_inverse') + ' et ' + nom('tractions') + ' demandent une barre fixe. Sans barre : touche-le, puis Remplacer.');
@@ -476,7 +476,7 @@ describe('les gestes : ouvrir l’aperçu', () => {
     expect(v.routines.map((r) => r.nom)).toEqual(NOMS_4J);
     const attendu = cas('neuf_4j_les_deux').attendu;
     expect(v.routines.map((r) => r.pourquoi)).toEqual(ecart8groupes('neuf_4j_les_deux', attendu).map((r) => r.pourquoi));   // les huit groupes (17/12/2026), l'écart de `helpers-ecart-163`
-    expect(v.routines[0].exercices.map((x) => x.nom)).toEqual(attendu[0].exercices.map((e) => nom(e[0])));
+    expect(v.routines[0].exercices.map((x) => x.nom)).toEqual(attendu[0].exercices.map((e) => nom(e[0] === 'tractions' ? 'tirage_poitrine_poulie' : e[0])));   // 23/12 : sans historique, la poulie
     expect(v.routines[0].exercices[0].series).toBe('4' + NBSP + '×' + NBSP + '5');
     expect(v.routines.every((r) => /^≈ \d+ min$/.test(r.duree))).toBe(true);
     expect(v.libelleCreer).toBe('Créer ces 4 routines');
@@ -535,13 +535,14 @@ describe('les gestes : le niveau, les 2 jours et la priorité « Tronc » (60-6)
     expect(debutant).not.toContain(nom('tractions'));
     expect(debutant).not.toContain(nom('releve_de_genoux_suspendu'));
     const assidu = noms(await ouvrir({ seances_par_semaine: 3, objectif: 'forme', anciennete: '1_a_3_ans' }));
-    expect(assidu).toContain(nom('tractions'));
+    // 23/12 : les tractions ne viennent que si l'historique en montre ; le relevé, lui, revient avec l'ancienneté.
+    expect(assidu).not.toContain(nom('tractions'));
     expect(assidu).toContain(nom('releve_de_genoux_suspendu'));
   });
 
   test('l’ancienneté non répondue n’est pas « débutant »', async () => {
     const nulle = noms(await ouvrir({ seances_par_semaine: 3, objectif: 'forme', anciennete: null }));
-    expect(nulle).toContain(nom('tractions'));
+    expect(nulle).toContain(nom('releve_de_genoux_suspendu'));
   });
 
   test('un débutant qui a déjà fait les tractions les garde', async () => {

@@ -6575,8 +6575,8 @@
         notes[r.iExo] = true;
         seance = Seance.noterGeste(seance, { geste: 'reprise_series', slug: exo.exercise_slug });
       }
-      seance = Seance.retirerSerie(seance, r.iExo, r.iSerie);
     });
+    seance = Seance.allegerSeries(seance, aRetirer);
   }
 
   // ⚠️ RÉPARATION AU DÉMARRAGE (chantier 33). L'APPAREIL NE SE RÉPARE PAS TOUT
@@ -9970,8 +9970,18 @@
     toutes[cle] = { r: valeur, le: jourDuJour() };
     await poserProfil({ cartes_semaine: toutes });
   }
+  // 23/12/2026 — LA VERSION PLUS FACILE que la personne peut faire (`Modele.versionPlusFacile`) : les faits, une fois pour la consigne et la carte.
+  // `presents` : les exercices déjà dans la séance ; `aZero` : l'exercice est à 0 rep, un exercice hors de son échelle peut le remplacer.
+  function versionPlusFacileDe(index, slug, presents, aZero) {
+    var ecartes = Profil.ecartesDe(profil);
+    return Modele.versionPlusFacile(index, slug, {
+      hors: horsDuMateriel(index), sansNegative: Profil.plus65DuProfil(profil, new Date()) === true, sansEchelle: aZero === true,
+      tenus: faits.marchesTenues(corpus()),
+      exclus: function (s) { return ecartes.indexOf(s) >= 0 || (presents || []).indexOf(s) >= 0 || faits.essaiAZero(corpus(), s, index) !== null; }
+    });
+  }
   function plusFacileDe(index, slug) {
-    var d = Modele.marcheDEnDessous(index, slug);
+    var d = versionPlusFacileDe(index, slug, null, faits.essaiAZero(corpus(), slug, index) !== null);
     if (!d) return null;
     return { le: faits.seancesDeLExercice(corpus(), d.slug).map(function (g) { return String(g.seance.debut); }).sort().pop() || null };
   }
@@ -10868,6 +10878,7 @@
       echelles[slug] = { marche: m, nomCible: c.nom || m.cible[0], aide: index[slug].charge === 'assistance',
                          cibleHabilete: c.nature ? c.nature === 'habilete' : c.habilete === true,
                          cibleFaiteLe: datesFaites[m.cible[0]] || null,
+                         reponsePerimee: faits.essaiAZero(corpus(), m.cible[0], index) !== null,
                          dansLaRoutine: (m.cible || []).some(function (t) { return slugsRoutineE.indexOf(t) >= 0; }) };
     });
     // 149 (MOTEUR §9.17 ter) — LES FIGURES : pour chaque exercice d'une échelle de figures (marches en secondes, lues
@@ -10895,6 +10906,14 @@
         figures[slug].aLaPlaceDe = { slug: placeF.de, nom: Modele.nomParle(index[placeF.de].nom || placeF.de),
           encore: !!repDe && faits.repriseDeLaFigure(corpus(), placeF.de, repDe.le, seance.id).places.length > 0 };
       }
+    });
+    // 23/12/2026 — LES RETOURS : l'exercice quitté à 0 rep pour celui-ci (`faits.departAZero`), et le dernier « Pas maintenant ». Le plan décide.
+    var retours = {};
+    exos.forEach(function (x) {
+      var slug = x && x.exercise_slug, d = slug && index[slug] ? faits.departAZero(corpus(), slug, index) : null;
+      if (!d) return;
+      var r = reponsesDesCartes()[cleDuRetour(d.depart)];
+      retours[slug] = { depart: d.depart, nom: Modele.nommer(index, d.depart), le: d.le, refuseLe: r && r.le ? r.le : null, dansLaRoutine: slugsRoutineE.indexOf(d.depart) >= 0 };
     });
     var lestPlan = lestReponseDe();
     if (demoModeEscalier() === 'lest') {
@@ -10958,6 +10977,7 @@
       // MOTEUR §9.17 bis (127) — l'échelle : les marches à proposer et les réponses du profil.
       echelles: echelles,
       figures: figures,
+      retours: retours,
       marcheReponses: marcheReponsesDe(),
       // 16/11/2026 (« Essayer la marche ») — la routine de la séance est-elle MANUELLE (hors du dossier du programme construit
       // par le coach) ? Son nom. Le plan décide de la carte de fin (I221) ; l'app ne fait que lire.
@@ -11281,9 +11301,9 @@
       // MOTEUR §9.35 — 0 REP AU POIDS DU CORPS : la marche d'en dessous tout de suite. Le fait : `faits.essaiAZero`. Le plan décide.
       var rate = faits.essaiAZero(corpus(), s, index);
       if (!rate && (!k || !Moteur.corpsDe(k) || Number(k.palier) !== 0)) return;
-      var mD = Modele.marcheDEnDessous(index, s);
-      if (mD && presentsD.indexOf(mD.slug) < 0) {
-        dessous[s] = { slug: mD.slug, nom: Modele.nommer(index, mD.slug) };
+      var mD = versionPlusFacileDe(index, s, presentsD, !!rate);
+      if (mD) {
+        dessous[s] = { slug: mD.slug, nom: Modele.nommer(index, mD.slug), origine: mD.origine };
         if (rate) aZero[s] = rate;
       }
     });
@@ -11948,12 +11968,20 @@
   async function repondreDecharge(choix) {
     if (!seance || enEdition() || (choix !== 'continuer' && choix !== 'decharge')) return;
     var inv = (planActuel() || {}).invitationDecharge;
-    var cle = inv ? Moteur.cleDeDecharge({ id: inv.bloc }) : null;
-    if (!cle) return;
-    var toutes = Object.assign({}, reponsesDesCartes());
-    toutes[cle] = { r: choix, le: jourDuJour() };
+    var cles = (inv ? inv.blocs : []).map(function (id) { return Moteur.cleDeDecharge({ id: id }); }).filter(Boolean);
+    if (!cles.length) return;
+    var toutes = Object.assign({}, reponsesDesCartes()), allegeeAvant = !!planActuel().allegee;
+    cles.forEach(function (cle) { toutes[cle] = { r: choix, le: jourDuJour() }; });
     await poserProfil({ cartes_semaine: toutes });
-    if (seance) rendreSeance();
+    if (!seance) return;
+    rendreSeance();
+    // 23/12/2026 — la séance ouverte suit la réponse : « Décharge » retire les lignes en trop, « Continuer » rend celles que la création avait retirées. Une série faite ne bouge jamais.
+    var allegee = !!(planActuel() || {}).allegee;
+    if (allegee === allegeeAvant) return;
+    if (allegee) return appliquerAllegee();
+    seance = Seance.rendreSeriesAllegees(seance);
+    await apresGeste();
+    await appliquerAllegee();   // ce qu'une autre cause retire encore (une reprise, « alléger ») repart
   }
 
   // 18/12/2026 — « MONTER L'EFFORT AU FIL DU BLOC » : le choix s'écrit dans `cartes_semaine` (`effort_<bloc>`, par la file), jamais ailleurs ; « Revenir » réécrit
@@ -12114,6 +12142,8 @@
       reponseEnCours = false;
     }
     if (seance && acceptee && rempl) return remplacerAuPlafond(iExo, x.slug, m.carte.vers);
+    // À 0 rep : la version plus facile PREND LA PLACE des séries restantes (le geste d'« Essayer », avec « Annuler » et la question de fin).
+    if (seance && acceptee && dessous && m.aZero === true && !demoEscalier()) return essayerLaMarche(iExo, x, m.carte);
     if (seance && acceptee && dessous && !demoEscalier()) {
       var avantAjoutD = seance.exercices, chauffesD = m.petit === true && !(m.garde > 0) ? Seance.chauffesPoseesParLeCoach(seance, iExo) : null;
       seance = m.petit === true ? Seance.finirEnPlusFacile(seance, iExo, m.carte.cible, uuid, m.garde)
@@ -12295,12 +12325,27 @@
   //   · « Pas maintenant » : `{ r: 'non', le, aide }` — `aide`, la charge de la dernière séance quand l'exercice est
   //     une aide (la carte revient à une aide plus légère). La séance ne change pas.
   // La démonstration (`demoEscalier`) garde la réponse EN MÉMOIRE (`demoMarche`) : rien ne s'écrit.
+  // 23/12/2026 — « Essayer une rep » : une série de l'exercice quitté à 0 rep, avant la version plus facile. « Pas maintenant » : la même attente (`Moteur.retourAUneRep`).
+  function cleDuRetour(slug) { return 'une_rep:' + slug; }
+  async function repondreRetour(iExo, carte, oui) {
+    if (demoEscalier()) { rendreSeance(); return; }
+    if (oui) {
+      seance = Seance.essayerUneRep(seance, iExo, carte.cible, uuid);
+      await apresStructure();
+      return;
+    }
+    var toutes = Object.assign({}, reponsesDesCartes());
+    toutes[cleDuRetour(carte.cible)] = { r: 'non', le: jourDuJour() };
+    await poserProfil({ cartes_semaine: toutes });
+    if (seance) rendreSeance();
+  }
   async function repondreMarche(iExo, reponse, carteLest) {
     if (!seance || enEdition() || reponseEnCours) return;
     var x = planDeLExercice(iExo);
     // 175 — `carteLest` : la réponse vient de la carte du lest (la variante sans matériel), pas de la carte « marche suivante ».
     var carte = carteLest || (x && x.carteMarche);
     if (!carte) return;
+    if (carte.retour === true) return repondreRetour(iExo, carte, reponse === 'oui');
     // 16/11/2026 (« Essayer la marche ») — la carte en reps : « Essayer » REMPLACE les séries restantes (`essayerLaMarche`),
     // sans rien écrire au profil. Le chemin du lest (la variante, 175) et les figures en secondes gardent l'ajout d'avant.
     if (!carteLest && carte.essai === true && reponse === 'oui') return essayerLaMarche(iExo, x, carte);
@@ -12352,7 +12397,7 @@
     var avant = seance.exercices, chauffesDuCoach = Seance.chauffesPoseesParLeCoach(seance, iExo);
     heriterRoutine(iExo, cible);
     seance = Seance.essayerMarche(seance, iExo, cible, uuid, { bas: typeof carte.bas === 'number' ? carte.bas : null,
-      nomDepart: carte.nomDepart || null });
+      nomDepart: carte.nomDepart || null, dessous: carte.aZero === true, durable: carte.durable === true });
     seance = Seance.noterGeste(seance, { geste: 'marche_essayee', slug: depart, vers: cible });
     await apresStructure();
     await poserLesChauffesDuRemplacant(chauffesDuCoach, avant, cible);
@@ -12399,7 +12444,7 @@
   function finsDeMarcheDuPlan() {
     var p = planActuel();
     return ((p && p.exercices) || []).filter(function (x) { return x && x.essaiMarche && x.essaiMarche.fin; }).map(function (x) {
-      return { iExo: x.iExo, depart: x.essaiMarche.depart, vers: x.slug, texte: x.essaiMarche.fin.texte,
+      return { iExo: x.iExo, depart: x.essaiMarche.depart, vers: x.slug, dessous: x.essaiMarche.dessous === true, texte: x.essaiMarche.fin.texte,
                oui: x.essaiMarche.fin.oui, non: x.essaiMarche.fin.non };
     });
   }
@@ -12423,6 +12468,9 @@
     });
     if (!faites.length) return;
     await poserRoutineVoulue(routine, voulues);
+    // Vers plus facile, rien au profil : « oui » y dirait « la marche au-dessus est ajoutée », et fermerait le lest puis le retour.
+    faites = faites.filter(function (f) { return f.dessous !== true; });
+    if (!faites.length) return;
     var toutes = Object.assign({}, (profil && profil.marche_reponses && typeof profil.marche_reponses === 'object' &&
       !Array.isArray(profil.marche_reponses)) ? profil.marche_reponses : {});
     faites.forEach(function (f) { toutes[f.depart] = { r: 'oui', le: new Date().toISOString() }; });
@@ -15495,7 +15543,7 @@
     var f = c && c.consigne ? c.consigne.fondement : null;
     if (!f || !f.habitude) return null;
     var cle = f.correction ? f.correction.zoneDeduite : c.consigne.zone;
-    return { zone: cle, habitude: f.habitude.valeur, seances: f.habitude.seances };
+    return { zone: cle, habitude: f.habitude.valeur, seances: f.habitude.seances, precision: Moteur.horsDeLaZoneSuivie(f.habitude.valeur, Moteur.zoneParCle(cle)) };
   }
 
   function rendreFeuille() {
@@ -20419,6 +20467,7 @@
       plus65: Profil.plus65DuProfil(p, new Date()),   // 197 : `true` / `false` / `null` (pas de date de naissance : rien de deviné)
       anciennete: Profil.ancienneteDuCoach(p),   // 60-6 : « moins d'un an » = débutant (le profil en cache, rien de lu en plus)
       priorites: Profil.prioritesDe(p),
+      format: Profil.formatDe(p),   // 23/12/2026 — « Choisir son format de semaine » : `null` = le conseillé
       reglage: Profil.volumeDe(p),   // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (`null` : « Un bon rythme »)
       // 23/12/2026 — « Des exercices en plus ? » : ceux que la personne a choisis, ramenés à ce que la règle propose pour CE profil (`THReco`).
       isolations: Profil.isolationsPourConstruire(p),
@@ -20736,7 +20785,10 @@
     // savoir ou faire avant d'accepter (la barre fixe, la limite de temps dépassée, un muscle sous 4 séries, l'effet de son geste) reste devant.
     var construction = (phrases.famille || []).concat(phrases.hybride || [], c.explication || []);
     var changements = h ? (c.changements || []) : [];
+    // 23/12/2026 — « Changer de format » : seulement pour des séances construites (avec un historique, ce sont les tiennes), tant que rien n'est créé.
+    var fmt = !h && !c.enCours && !c.faites.some(Boolean) ? Generateur.formatChoisi(c.entree) : null;
     Rendu.rendreApercuProgramme($('feuille-contenu'), {
+      format: fmt ? { nom: fmt.nom, conseille: fmt.conseille, surChanger: function () { ouvrirChoixDuFormat(fmt.cle); } } : null,
       titre: h || c.nombre ? phrases.titre : 'Ton programme de départ : ' + phrases.titre,
       bascule: nombre && nombre.bouton && !c.enCours && !c.faites.some(Boolean)
         ? { libelle: nombre.bouton, surClic: function () { ouvrirApercuProgramme({ garder: !c.nombre.garder }).catch(function () {}); } } : null,
@@ -20784,6 +20836,52 @@
       surExercice: function (iAffichee, k) { if (!c.enCours) ouvrirExerciceDuProgramme(restantes[iAffichee], k); },
       surCreer: creerLeProgramme,
       surPasMaintenant: fermerVoile
+    });
+  }
+
+  // 23/12/2026 — « Changer de format » : la comparaison vient de `Construction.comparerLesFormats` ; « Prendre ce format » écrit la clé au profil
+  // (`null` pour le conseillé) et reconstruit l'aperçu. Rien d'autre n'est écrit.
+  function ouvrirChoixDuFormat(cle, deja) {
+    var c = construit;
+    if (!c || c.enCours) return;
+    var comparaison = deja || Construction.comparerLesFormats(catalogueIndexe(), c.entree, ctxDeConstruction());
+    if (!comparaison) return;
+    var choisi = comparaison.filter(function (f) { return f.cle === cle; })[0] || comparaison[0];
+    var conseille = comparaison[0];
+    var plein = 16;   // la barre pleine
+    var forme = choisi.lignes.length > 0 && choisi.lignes[0].series === null;
+    var largeur = function (v) { return Math.min(100, Math.round(v / (forme ? 3 : plein) * 100)); };
+    var lignes = choisi.lignes.map(function (l) {
+      var ref = conseille.lignes.filter(function (x) { return x.cle === l.cle; })[0];
+      if (forme) return { nom: l.nom, largeur: largeur(l.fois), largeurRef: null, alerte: l.fois < 2, texte: l.fois + ' fois' };
+      return { nom: l.nom, largeur: largeur(l.series), largeurRef: ref ? largeur(ref.series) : null,
+        alerte: l.series < Modele.PLANCHER_DE_SERIES,
+        texte: Modele.nombreTexte(l.series, 1) + (ref && ref.series !== l.series ? ' (' + Modele.nombreTexte(ref.series, 1) + ')' : '') + ' \u00b7 ' + l.fois + '\u00d7' };
+    });
+    var noms = function (liste) { return Modele.enumerer(liste.map(function (x) { return x.nom.toLowerCase(); })); };
+    var constats = [];
+    if (forme) { if (choisi.uneFois.length) constats.push('L\u2019OMS conseille au moins 2 fois par semaine pour chaque partie. Tu peux quand même le prendre.'); }
+    else {
+      if (choisi.sous.length) constats.push('Moins de ' + Modele.PLANCHER_DE_SERIES + ' séries par semaine : ' + noms(choisi.sous) + '.');
+      if (choisi.uneFois.length) constats.push('Une seule fois par semaine : ' + noms(choisi.uneFois) + '.');
+    }
+    Rendu.rendreChoixFormat($('feuille-contenu'), {
+      options: comparaison.map(function (f) {
+        var alerte = '';
+        if (forme) alerte = f.uneFois.length ? Modele.enumerer(f.uneFois.map(function (x) { return x.cle === 'haut' ? 'Le haut' : 'Le bas'; })) + ' une seule fois par semaine' : '';
+        else if (f.sous.length) alerte = f.sous.length + (f.sous.length > 1 ? ' muscles' : ' muscle') + ' sous ' + Modele.PLANCHER_DE_SERIES + ' séries';
+        return { cle: f.cle, nom: f.nom, desc: f.pourquoi ? f.desc + ' ' + f.pourquoi : f.desc, conseille: f.conseille, choisi: f === choisi, alerte: alerte };
+      }),
+      legende: forme ? 'Combien de fois chaque partie du corps revient dans la semaine.'
+        : 'Séries par muscle et par semaine, comme l\u2019app les compte, et le nombre de séances où il est travaillé en premier. Entre parenthèses : le conseillé.',
+      lignes: lignes, constats: constats,
+      surChoix: function (autre) { ouvrirChoixDuFormat(autre, comparaison); },
+      surRetour: rendreApercuDuProgramme,
+      surPrendre: function () {
+        var champs = Profil.preparerChamps(profil, { format_semaine: choisi.conseille ? null : choisi.cle }, new Date());
+        if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
+        ouvrirApercuProgramme({ garder: !!(c.nombre && c.nombre.garder) }).catch(function () {});
+      }
     });
   }
 

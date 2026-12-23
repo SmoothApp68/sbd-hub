@@ -136,8 +136,8 @@ describe('B — une séance entière à zéro rep : plus léger, jamais la même
     expect(vides.etat).toBe('progression');            // comme main : les reps vides sont ignorées
     expect(K([BONNE, [102.5, [0, null, 0]]]).etat).not.toBe('zero_rep');
   });
-  test('b11 — poids du corps (mesure reps) et aide (charge négative) à zéro rep : inchangés (silence / pas_de_palier)', () => {
-    expect(K([[0, 8], [0, 0]], { mesure: 'reps', equipement: 'aucun' }).raison).toBe('pas_de_palier');
+  test('b11 — poids du corps (mesure reps) à zéro rep : aucun nombre, mais la ligne parle (23/12/2026) ; une aide (charge négative) : inchangée', () => {
+    expect(K([[0, 8], [0, 0]], { mesure: 'reps', equipement: 'aucun' }).raison).toBe('zero_au_corps');
     const aide = K([[-20, 8], [-20, 0]], { equipement: 'machine' });
     expect(aide.etat).not.toBe('zero_rep');
   });

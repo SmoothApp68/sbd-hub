@@ -204,7 +204,7 @@
   function repsDuCorps(bas, haut, plafond) { return Object.freeze({ bas: bas, haut: haut, plafond: plafond }); }
   // Une NÉGATIVE (la seule descente, 3 à 5 secondes) : 3 à 5 reps pour tous les buts, une pratique de coachs (specs/deltas/2026-12-23-combien-de-tractions.md).
   var REPS_D_UNE_NEGATIVE = repsDuCorps(3, 5, 5);
-  function estUneNegative(slug) { return /(^|_)negati(f|ve)(_|$)/.test(String(slug || '')); }
+  function estUneNegative(slug) { return /(^|_)negati(f|ve)s?(_|$)/.test(String(slug || '')); }
   function fiche(f) {
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), annee: f.annee, seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
@@ -237,7 +237,7 @@
       supersetsAuProgramme: true,
       isolationsEnPlus: true,
       reco: { seances: SEANCES_CONSEILLEES.muscle },
-      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, volume: 'cibles', equilibre: true },
+      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, formats: 'muscle', volume: 'cibles', equilibre: true },
       blocs: { menu: 'complet', premier: 'mix', suivant: 'alterner', grosseParDefaut: false, grosseSurHypProposee: false },
       // 15/12/2026 — le muscle sous 3 ans n'a pas besoin d'une décharge structurée (Bell 2025) : la carte de la décharge prévue propose « Continuer » d'abord.
       dechargeFacultative: true,
@@ -262,7 +262,7 @@
       annee: Object.freeze({ suite: ' en mouvement', barre: false }),
       repsDuCorps: repsDuCorps(4, 15, 30),
       reco: { seances: SEANCES_CONSEILLEES.forme },
-      programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false },
+      programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false, formats: 'forme' },
       blocs: { menu: 'force', premier: 'mix', suivant: 'mix', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: true, protegee: true }, chauffes: { douces: true }, semaineDeForme: true, testParDefaut: 'serie',
       // 17/12/2026 (Aurélien) — pour Forme, le cardio et la mobilité SONT le programme : aucune page « hors objectif » pour eux.
@@ -281,7 +281,7 @@
       categoriesPrincipales: ['force', 'figures'], dechargeFacultative: true })),
     sans_reponse: fiche(Object.assign({}, NEUTRE, {
       reco: { seances: SEANCES_CONSEILLEES.sans_reponse },
-      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
+      programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, formats: 'muscle' },
       // 12/12/2026 (décision d'Aurélien) : « sans objectif » commence en Hypertrophie (8-10), plus en Mix ; Hypertrophie entre donc au menu (I37).
       blocs: { menu: 'complet', premier: 'hypertrophie', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, dechargeFacultative: true }))
@@ -2467,6 +2467,49 @@
     if (!moins.length) return null;
     var r = Math.max.apply(null, moins.map(function (x) { return x.echelle_rang; }));
     return moins.filter(function (x) { return x.echelle_rang === r; }).sort(parSlug)[0] || null;
+  }
+  // 23/12/2026 (specs/deltas/2026-12-23-zero-rep-la-suite.md) — LA VERSION PLUS FACILE À FAIRE, quand l'exercice est à 0 rep ou à peu de reps. `marcheDEnDessous`
+  // dit la place dans l'échelle ; ici, ce que la personne PEUT faire : le rang le plus proche en dessous, de même mesure, jamais lesté, avec son matériel, et qui
+  // n'est pas lui-même à 0. Une descente freinée passe après toute autre version (ses reps ne se dosent pas), jamais si `sansNegative` (65 ans et plus).
+  // `o` : `{ hors(slug), exclus(slug), sansNegative, tenus: { slug: n }, sansEchelle }`. Sans rien dans l'échelle et si `sansEchelle` : un exercice du même
+  // mouvement déjà TENU, sinon le premier de `REMPLACANTS_A_ZERO`. Rend `{ slug, origine: 'echelle' | 'tenu' | 'reglable' | 'facile' }` ou `null`.
+  //
+  // `REMPLACANTS_A_ZERO` — une liste RELUE, par mouvement : « on règle la charge » ne veut pas dire « plus facile » (un squat avec haltère est plus dur que le squat
+  // sans charge). Donc rien qui s'ajoute au poids du corps : la charge remplace le corps (machine, poulie, haltère allongé ou assis) ou les bras aident.
+  var REMPLACANTS_A_ZERO = {
+    pousser_horizontal: ['chest_press_machine', 'developpe_couche_haltere', 'pompes_contre_mur'],
+    pousser_vertical: ['presse_epaules_assis_machine', 'developpe_militaire_assis_haltere', 'developpe_epaules_elastique'],
+    tirer_vertical: ['traction_assistee', 'tractions_elastique', 'tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tirage_vertical_elastique'],
+    tirer_horizontal: ['rowing_assis_machine', 'rowing_poulie_assis', 'rowing_haltere', 'rowing_elastique'],
+    accroupir: ['presse_a_cuisses', 'squat_sangles'],
+    ischios: ['leg_curl_assis', 'leg_curl_allonge_machine', 'leg_curl_elastique']
+  };
+  function versionPlusFacile(index, slug, o) {
+    var e = index && slug ? index[slug] : null;
+    if (!e) return null;
+    var x = o || {}, tenus = x.tenus || {}, E = echelleDe(e), voie = voieDe(e);
+    var possible = function (f) {
+      return !!f && f.slug !== slug && f.charge !== 'ajoutee' && !(typeof x.hors === 'function' && x.hors(f.slug)) &&
+        !(typeof x.exclus === 'function' && x.exclus(f.slug)) && !(x.sansNegative === true && estUneNegative(f.slug));
+    };
+    var tenu = function (f) { return tenus[f.slug] > 0 ? 0 : 1; };
+    if (E !== null) {
+      var bas = marchesDe(index, E).filter(function (f) {
+        return f.echelle_rang < e.echelle_rang && memeMesure(f, e) && (voie === null || voieDe(f) === null || voieDe(f) === voie) && possible(f);
+      }).sort(function (a, b) {
+        return (estUneNegative(a.slug) ? 1 : 0) - (estUneNegative(b.slug) ? 1 : 0) || b.echelle_rang - a.echelle_rang || tenu(a) - tenu(b) || parSlug(a, b);
+      });
+      if (bas.length) return { slug: bas[0].slug, origine: 'echelle' };
+    }
+    if (x.sansEchelle !== true) return null;
+    // Un exercice du même mouvement que la personne TIENT déjà : jamais une marche de la même échelle au-dessus de l'exercice.
+    var deja = freresDe(index, slug).map(function (s) { return index[s]; }).filter(function (f) {
+      return possible(f) && tenu(f) === 0 && memeMesure(f, e) && !(E !== null && echelleDe(f) === E);
+    }).sort(function (a, b) { return tenus[b.slug] - tenus[a.slug] || parSlug(a, b); });
+    if (deja.length) return { slug: deja[0].slug, origine: 'tenu' };
+    var liste = REMPLACANTS_A_ZERO[e.schema_mouvement] || [], i = liste.indexOf(slug);
+    var choix = liste.slice(i < 0 ? 0 : i + 1).map(function (s) { return index[s]; }).filter(possible)[0] || null;
+    return choix ? { slug: choix.slug, origine: choix.charge === 'aucune' ? 'facile' : 'reglable' } : null;
   }
   // 149 — LE SEUIL DE LA MARCHE, en secondes (`exercises.echelle_seuil_s`) : la tenue de travail qui ouvre la marche
   // suivante. La seule lecture de la colonne. `null` : vide (le sommet d'une échelle, les échelles en reps) ou absente.
@@ -5036,6 +5079,7 @@
     estEchelleDeFigures: estEchelleDeFigures,
     estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,
     marcheDEnDessous: marcheDEnDessous,
+    versionPlusFacile: versionPlusFacile, REMPLACANTS_A_ZERO: REMPLACANTS_A_ZERO,
     seuilDeLaMarche: seuilDeLaMarche,
     vueEchelle: vueEchelle,
     vueEchellesDeLaSemaine: vueEchellesDeLaSemaine,

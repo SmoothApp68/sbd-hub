@@ -3090,8 +3090,8 @@
     //   · `habitude` — celle qui CHOISIT la zone, arrêtée au premier test raté
     //     tant que l'épisode court, sans quoi les reps étirées feraient glisser
     //     l'exercice vers une zone plus haute et le retest ne viendrait jamais ;
-    //   · `habitudeVraie` — celle que la feuille « Pourquoi » ÉNONCE, sur la
-    //     fenêtre entière. Au retest (N9), la zone reste Volume pendant que la
+    //   · `habitudeVraie` — la fenêtre entière, bornée elle aussi par la consigne suivie. La feuille « Pourquoi » ÉNONCE les reps faites
+    //     de cette fenêtre, sans borne (23/12/2026 : « tu fais 7 reps » après 10, 10, 10). Au retest (N9), la zone reste Volume pendant que la
     //     personne fait 13 reps d'habitude : dire 12 serait lui raconter ses
     //     propres séances de travers.
     //
@@ -3294,7 +3294,8 @@
       // « Pourquoi » sans jamais rejouer une règle du moteur.
       f.seance = seanceDuFondement(L);
       if (habitudeVraie !== null) {
-        f.habitude = { valeur: habitudeVraie,
+        var faites = Modele().mediane([].concat.apply([], duCouple.slice(-FENETRE_HABITUDE).map(function (x) { return repsDe(x.auPalier || []); })));
+        f.habitude = { valeur: faites === null ? habitudeVraie : Math.ceil(faites),
                        seances: Math.min(FENETRE_HABITUDE, duCouple.length) };
       }
       // ⚠️ LE GEL S'EFFACE DEVANT UNE CORRECTION (C3). Il protège la zone
@@ -3414,11 +3415,12 @@
       var est = estimationAuBasDeZone({ palier: P, niveau: niv, reserve: rs, bas: zone.bas, reserveCible: rv, cran: function (c, sens) { return voisine(c, sens); }, auPlusLeger: auPlusLeger });
       var base = est.charge;
       if (base === null || !(base > 0)) return null;
-      return { base: base > P ? P : base, memeEffort: Math.min(est.memeEffort, P), source: { palier: P, niveau: niv, reserve: rs }, reserve: rv, bas: zone.bas };
+      return { base: base > P ? P : base, memeEffort: Math.min(est.memeEffort, P), source: { palier: P, niveau: niv, reserve: rs }, reserve: rv, bas: zone.bas, auPlancher: est.estimee < P && auPlusLeger(P) };
     }
     function repriseAuBasDeZone() {
       var r = referenceAuBasDeZone();
-      if (r === null) return null;
+      // 23/12/2026 — le matériel n'a rien de plus léger que la charge de travail et le bas de la zone en demanderait : rien à descendre, on reprend à la charge de travail.
+      if (r === null || r.auPlancher) return null;
       var dessous = voisine(r.base, -1);
       var charge = dessous === null ? r.base : repliDeReprise(r.base, dessous);
       return { charge: charge, marque: { depuis: r.source, reserve: r.reserve, base: r.base, bas: r.bas } };
@@ -3495,7 +3497,7 @@
       prudent = false;
       try {
         // D1 (26/11/2026) — la consigne reçue est CELLE QUE L'ÉCRAN A MONTRÉE : l'écran l'a montrée avec le plancher des chutes (`consigneDExercice`), la relecture aussi.
-        var oR = { reglage: reglage, equipement: equipement, correction: correction, salle: salleDeclaree, bordProf: profR + 1, plancherDesChutes: opt.plancherDesChutes === true };
+        var oR = { reglage: reglage, equipement: equipement, correction: correction, salle: salleDeclaree, isolation: isolation, bordProf: profR + 1, plancherDesChutes: opt.plancherDesChutes === true };
         recueMemo = consigneDeLaSeance(bruteR, iR, avant, oR, true);
         var brute = recueMemo;
         afficheeMemo = function () {
@@ -6367,7 +6369,7 @@
   // `sansMarge` : `{ derniere, protegee }` quand une série faite à la charge de la ligne était à fond ; `cause` : la phrase le DIT (le verbe garde ou
   // borne la ligne, jamais une population protégée) ; `causeTue` : la cause existe et la ligne monte — le cas compté par I162 (sens 3).
   function verbeDeLaConsigne(c) {
-    var r = { verbe: VERBES.NEUTRE, famille: 'neutre', plus: null, de: null, vers: null, sansMarge: null, cause: false, causeTue: false, baisse: false, tombee: null };
+    var r = { verbe: VERBES.NEUTRE, famille: 'neutre', plus: null, de: null, vers: null, sansMarge: null, cause: false, causeTue: false, baisse: false, tombee: null, partout: false };
     if (!c || !c.etat || corpsDe(c)) return r;   // au poids du corps, des bornes : aucun verbe de rep ni de charge
     var f = c.fondement || {};
     var fam = FAMILLE_DES_ETATS[c.etat] || 'neutre';
@@ -6408,6 +6410,8 @@
         var ref = cibleAvant !== null && cibleAvant > fait && vise > fait ? cibleAvant : fait;
         r.plus = vise - ref;
         r.verbe = r.plus > 0 ? VERBES.MONTE_REPS : r.plus === 0 ? VERBES.GARDE_CIBLE : VERBES.BORNE;
+        // 23/12/2026 — UNE SÉRIE A DÉJÀ FAIT CETTE CIBLE (9, 8 puis « × 9 ») : ce n'est pas une rep de plus, c'est la même à toutes les séries. Le niveau validé n'est pas un nombre fait.
+        r.partout = r.verbe === VERBES.MONTE_REPS && (f.reps || []).some(function (q) { return nombre(q) !== null && nombre(q) >= vise; });
         // Décision du 25/11/2026 : dès que la visée est SOUS la cible d'avant, la phrase dit la BAISSE (« ta cible passe à »), quelle que soit la place de la visée par rapport à ce
         // qui a été fait ; « tu restes à » ne se dit que si la visée est ÉGALE à la cible d'avant. Une cible qui baisse ne se tait jamais.
         if (cibleAvant !== null && vise < cibleAvant) { r.verbe = VERBES.BORNE; r.plus = vise - ref; }
@@ -6443,6 +6447,9 @@
     t = t + (n === 1 ? ' rep de plus' : ' reps de plus');
     return majuscule ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
+  // Ce que la ligne demande de plus : des reps, ou la cible déjà faite une fois, tenue à toutes les séries.
+  var PARTOUT = 'à toutes tes séries';
+  function dePlusDuVerbe(v, majuscule) { return v.partout ? (majuscule ? 'À' + PARTOUT.slice(1) : PARTOUT) : dePlus(v.plus, majuscule); }
   // « tu restes à 80 kg × 10 » : le verbe de la cible gardée (une seule écriture, dans cette région).
   function tuRestes(c, nature) { return 'tu restes à ' + ligneDeLaConsigne(c, nature); }
   function ligneDeLaConsigne(c, nature) { return chargeFois(c.ligne.charge, c.ligne.vise, cite(nature || CIBLE, { role: 'ligne' }), nature !== undefined && c.ligne.approchee === true); }
@@ -6451,7 +6458,7 @@
   function verbeDeLaSuite(c, v) {
     var nat = 'cible_suivante';
     var cause = v.cause ? (v.sansMarge.derniere ? ', la dernière sans marge' : ', une série sans marge') : '';
-    if (v.verbe === VERBES.MONTE_REPS) return dePlus(v.plus) + ', ' + ligneDeLaConsigne(c, nat);
+    if (v.verbe === VERBES.MONTE_REPS) return dePlusDuVerbe(v) + ', ' + ligneDeLaConsigne(c, nat);
     if (v.verbe === VERBES.GARDE_CIBLE) return tuRestes(c, nat) + cause;
     if (v.verbe === VERBES.BORNE) return (v.baisse ? 'ta cible passe à ' : 'ta cible, ') + ligneDeLaConsigne(c, nat) + cause;
     if (v.verbe === VERBES.GARDE_CHARGE) return 'je garde ' + enKg(c.ligne.charge, cite(nat, { role: 'ligne' }));
@@ -6490,9 +6497,9 @@
     var debut = function (sep) { return seul ? '' : (typeof tete === 'function' ? tete() : tete) + sep; };
     if (v.verbe === VERBES.MONTE_REPS) {
       if (zoneBas !== null && v.vers.reps < zoneBas) {
-        return debut('. ') + dePlus(v.plus, true) + ' : ' + ligneDeLaConsigne(c) + ', vers tes ' + nombreFr(zoneBas, regle('zone.bas')) + '-' + nombreFr(zoneHaut, regle('zone.haut')) + '.';
+        return debut('. ') + dePlusDuVerbe(v, true) + ' : ' + ligneDeLaConsigne(c) + ', vers tes ' + nombreFr(zoneBas, regle('zone.bas')) + '-' + nombreFr(zoneHaut, regle('zone.haut')) + '.';
       }
-      return debut('. ') + dePlus(v.plus, true) + ' : ' + ligneDeLaConsigne(c) + '.';
+      return debut('. ') + dePlusDuVerbe(v, true) + ' : ' + ligneDeLaConsigne(c) + '.';
     }
     // §9.2 ter — la dernière série tombée est le FAIT que le verbe annonce (« Dernière série à 9 : tu restes à 81,3 kg × 12. ») ; une cause « sans marge » la remplace
     // (une seule cause par phrase), et la forme courte la garde (c'est un fait que le verbe annonce).
@@ -6512,7 +6519,7 @@
   // Le Pourquoi (`tete` : la phrase qui précède, ses deux-points compris).
   function pourquoiDuVerbe(c, v) {
     var ligne = ligneDeLaConsigne(c);
-    if (v.verbe === VERBES.MONTE_REPS) return 'je te demande ' + dePlus(v.plus) + ', ' + ligne + '.';
+    if (v.verbe === VERBES.MONTE_REPS) return v.partout ? 'je te demande ' + ligne + ' ' + PARTOUT + '.' : 'je te demande ' + dePlus(v.plus) + ', ' + ligne + '.';
     if (v.verbe === VERBES.GARDE_CIBLE) {
       // « sans marge » est DÉFINI ici, une fois : il ne t'en restait aucune (ce que la personne a noté).
       return (v.cause ? (v.sansMarge.derniere ? 'ta dernière série était sans marge, il ne t\'en restait aucune' : 'une de tes séries était sans marge, il ne t\'en restait aucune') + DEUX_POINTS : '') +
@@ -6580,10 +6587,13 @@
     }
     var dit = pourquoiDuVerbe(c, verbeDeLaConsigne(c));
     var v = verbeDeLaConsigne(c);
-    if (dit === null) return 'Ta charge de travail n\'est pas encore au haut de ta zone' + DEUX_POINTS + ligneDeLaConsigne(c) + '.';
+    // 23/12/2026 — au haut de la zone (le cran suivant est trop grand, les reps montent encore), « pas encore » était faux.
+    var z = zoneParCle(c.zone);
+    var fait = 'Ta charge de travail ' + (z !== null && nombre(c.niveau) !== null && nombre(c.niveau) >= z.haut ? 'est au haut' : 'n\'est pas encore au haut') + ' de ta zone' + DEUX_POINTS;
+    if (dit === null) return fait + ligneDeLaConsigne(c) + '.';
     // Le fait de la zone ne se dit que devant une montée de reps ou une cible gardée sans cause : une cause (« sans marge ») s'explique seule.
     if (v.verbe === VERBES.GARDE_CIBLE && v.cause) return dit.charAt(0).toUpperCase() + dit.slice(1);
-    return 'Ta charge de travail n\'est pas encore au haut de ta zone' + DEUX_POINTS + dit;
+    return fait + dit;
   }
   // §9.2 ter — le Pourquoi d'une tenue après une dernière série tombée : le fait (sa série, celles d'avant), puis ce que fait le coach (sa cible), sans cause devinée.
   // « Avant de tester plus lourd » ne se dit que si le test a bien sauté (l'état est la tenue ; il revient la fois suivante).
@@ -6875,6 +6885,7 @@
         if (c.raison === 'premiere_fois') {
           return 'Première fois ici' + DEUX_POINTS + 'ce que tu notes aujourd\'hui servira de départ.';
         }
+        if (c.raison === 'zero_au_corps') return phraseDuZeroAuCorps(f.zeroAuCorps, reference, court);
         // 132 (ECRAN-SAISIE §3 ter.6, écran 4).
         if (c.raison === 'elastique_retire') {
           return 'Ton élastique ' + f.elastique + ' n\'est plus dans Ma salle' + DEUX_POINTS + 'je note sans proposer.';
@@ -7256,6 +7267,12 @@
   // sur trois, c'est laisser croire que la zone n'est pas toujours corrigible.
   var TOUCHE_ETIQUETTE = ' Touche l\'étiquette pour la changer.';
 
+  // 23/12/2026 — L'HABITUDE DITE EST CE QUE LA PERSONNE FAIT (la médiane des reps faites) ; celle qui choisit la zone est bornée par la consigne suivie (`reposPlafonne`).
+  // Quand les deux ne sont pas dans la même zone, la phrase dit pourquoi la zone ne suit pas : c'est la charge qui bouge.
+  function horsDeLaZoneSuivie(faites, z) {
+    if (faites > z.haut) return DEUX_POINTS + 'au-dessus, c\'est la charge qui monte, pas la zone';
+    return faites < z.bas ? DEUX_POINTS + 'en dessous, c\'est la charge qui baisse, pas la zone' : '';
+  }
   function zoneDuPourquoi(c, reference) {
     var z = zoneParCle(c.zone);
     if (z === null || corpsDe(c)) return null;
@@ -7282,8 +7299,7 @@
         return tete + ', choisie par toi.' + TOUCHE_ETIQUETTE;
       }
       return tete + ', choisie par toi. D\'après ' + hSeances() +
-             ', ce serait ' + d.libelle + DEUX_POINTS +
-             'tu fais ' + hV() + ' d\'habitude.' + TOUCHE_ETIQUETTE;
+             ', ce serait ' + d.libelle + (horsDeLaZoneSuivie(f.habitude.valeur, d) !== '' ? '' : DEUX_POINTS + 'tu fais ' + hV() + ' d\'habitude') + '.' + TOUCHE_ETIQUETTE;
     }
     if (f.zoneFigee) {
       return tete + ', celle de ton test ' + quand(f.zoneFigee.date, reference, false, cite(FAIT, { quoi: 'zone_figee' })) + DEUX_POINTS +
@@ -7291,7 +7307,7 @@
     }
     if (!f.habitude) return tete + '.' + TOUCHE_ETIQUETTE;
     return tete + '. Sur ' + hSeances() + ', tu fais ' +
-           hV() + ' d\'habitude.' + TOUCHE_ETIQUETTE;
+           hV() + ' d\'habitude' + horsDeLaZoneSuivie(f.habitude.valeur, z) + '.' + TOUCHE_ETIQUETTE;
   }
 
   // §20.2 (49-U9) — « ta charge de travail », plus « palier ». La série à fond
@@ -7363,6 +7379,7 @@
       // la chaîne complète ne le rend plus depuis le §7.6.
       case 'silence':
         if (c.raison === 'premiere_fois' && f.rouvert) return null;
+        if (c.raison === 'zero_au_corps') return POURQUOI_ZERO_AU_CORPS;
         return c.raison === 'premiere_fois'
           ? 'Rien avant aujourd\'hui' + DEUX_POINTS + 'ce que tu notes servira de départ.'
           : null;
@@ -8087,6 +8104,7 @@
     if (reference && ap && ap.date && jourCivil(ap.date) !== jourCivil(reference) && Array.isArray(seriesDuJour) && seriesDuJour.length) {
       return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour(true) + '.';
     }
+    if (cAvant.raison === 'zero_au_corps') return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour() + '.';
     if (cAvant.etat === 'silence') return 'Premier repère' + DEUX_POINTS + faitDuJour() + '.';
     if (cAvant.etat === 'reprise_courte' || cAvant.etat === 'reprise_longue') {
       return 'Reprise faite' + DEUX_POINTS + faitDuJour() + '.';
@@ -8763,7 +8781,9 @@
     // la même que celle d'aujourd'hui (sinon le report verrait une « nouvelle zone » que le gel a empêchée).
     return consignePour(liste.slice(0, i), se.debut,
       { reglage: o.reglage, equipement: o.equipement, correction: correction, salle: o.salle || null,
-        bordProf: o.bordProf, plancherDesChutes: o.plancherDesChutes === true, ratesFaits: relue === true });
+        bordProf: o.bordProf, plancherDesChutes: o.plancherDesChutes === true, ratesFaits: relue === true, isolation: o.isolation === true,
+        // 23/12/2026 — la séance d'après une décharge a reçu une cible reconfirmée, pas une rep de plus : la relecture aussi, sinon « tu restes à » annonçait une rep jamais demandée.
+        reconfirme: premiereApresDecharge(liste.slice(0, i), se.debut) });
   }
   function zoneDeLaSeance(liste, i, avant, o) {
     var k = consigneDeLaSeance(liste, i, avant, o);
@@ -10210,11 +10230,13 @@
   function invitationDeDecharge(blocs, jour, reponses, pop, finsAllegees) {
     var j = numeroDuJour(jourCivil(jour));
     if (j === null) return null;
-    var sortie = null;
+    var sortie = null, ids = [];
     (blocs || []).forEach(function (b) {
-      if (sortie || !b || b.statut !== BLOC_EN_COURS || !dechargePlanifiee(b, finsAllegees)) return;
+      if (!b || b.statut !== BLOC_EN_COURS || !dechargePlanifiee(b, finsAllegees)) return;
       var d = numeroDuJour(debutDecharge(b));
       if (d === null || j < d || j > d + 6) return;
+      ids.push(b.id);   // 23/12/2026 — deux programmes en cours, deux décharges la même semaine : la réponse vaut pour la SEMAINE, donc pour les deux
+      if (sortie) return;
       var c = choixDeDecharge(b, reponses, pop);
       if (c.repondu && c.choix === 'decharge') return;
       var n = nombre(b.semaines);
@@ -10229,6 +10251,7 @@
         decharge: passee && c.repondu ? 'Annuler, faire la décharge' : 'Décharge', continuer: 'Continuer'
       };
     });
+    if (sortie) sortie.blocs = ids;
     return sortie;
   }
 
@@ -11843,6 +11866,14 @@
   }
   // MOTEUR §9.35 — LA MÊME CARTE, après une séance à 0 rep : un fait (aucun nombre à sourcer), la marche d'en dessous,
   // « Ajouter <nom> » / « Pas maintenant ». Aucun compte de séances : une seule suffit.
+  // Les séances à 0 d'affilée à partir desquelles le changement peut durer (la routine) : une seule, chez qui faisait des reps, est peut-être un jour sans.
+  var ZEROS_POUR_CHANGER = 2;
+  function changementDurable(z) { return !!z && (z.jamais === true || z.encore >= ZEROS_POUR_CHANGER); }
+  // Le détail : la version prend la place des séries restantes, aujourd'hui (la règle du 16/11). `origine` : `Modele.versionPlusFacile`.
+  var ORIGINE_DITE = { echelle: 'Une version plus facile : ', facile: 'Un exercice plus facile : ', reglable: 'Un exercice où tu règles la charge : ', tenu: 'Un exercice du même mouvement que tu tiens déjà : ' };
+  function detailDessousAZero(nom, nomDepart, origine) {
+    return (ORIGINE_DITE[origine] || ORIGINE_DITE.echelle) + nom + '. ' + phraseDeLEssaiALaPlace(nomDepart, true);
+  }
   function carteDessousAZero(nom) {
     if (!nom) return null;
     return {
@@ -12357,9 +12388,11 @@
   // La carte de fin : la marche tenue, une routine MANUELLE (jamais un programme du coach ni un exercice d'un bloc : I145,
   // I146). Les lignes vides ne comptent pas (« Terminer » ne garde que les séries validées). `e` : `{ faites, bas, manuelle,
   // enBloc }`. Rend `{ reps }` (les reps de chaque série de travail faite) ou `null`.
+  // 23/12/2026 — vers une version PLUS FACILE (`dessous`) : dans un programme du coach aussi, rien d'autre n'y corrige un exercice à 0 ; mais seulement si le
+  // changement est `durable` (jamais une rep, ou deux séances à 0 de suite) et dans une routine.
   function finDeLaMarche(e) {
     var x = e || {};
-    if (x.manuelle !== true || x.enBloc === true) return null;
+    if (x.dessous === true ? !(x.durable === true && x.routine) : (x.manuelle !== true || x.enBloc === true)) return null;
     if (!marcheTenue({ series: x.faites, bas: x.bas })) return null;
     return { reps: repsDeTravailDeLaMarche(x.faites) };
   }
@@ -12369,6 +12402,7 @@
     var t = 'C\'est fait : ' + x.nom + ', ' + nombreFr(x.n) + ' séries, autant de reps que tu peux, avec ' +
             nombreFr(RESERVE_ESSAI_MARCHE) + ' en réserve.';
     var f = nombre(x.faites);
+    if (x.charge === true) t = 'C\'est fait : ' + x.nom + ', ' + nombreFr(x.n) + ' séries. La charge se règle série par série.';
     if (f === 1) t += ' Ta série de ' + x.nomDepart + ' déjà faite reste notée.';
     else if (f > 1) t += ' Tes ' + nombreFr(f) + ' séries de ' + x.nomDepart + ' déjà faites restent notées.';
     return t + ' La prochaine fois, je pars de ce que tu auras noté.';
@@ -12467,6 +12501,22 @@
     return { titre: carteMarcheTitre(d), detail: carteMarcheDetail(d), oui: ouiMarche(d.nom), non: NON_MARCHE,
              cible: d.cible };
   }
+
+  // 23/12/2026 — LE RETOUR VERS LA VERSION QUITTÉE À 0 REP : une rep, à frais, facultative, au bout de quatre semaines sans l'avoir essayée ; la même attente après
+  // « Pas maintenant ». La version plus facile garde ses séries. `e` : `{ depart, nom, le, refuseLe, aujourdHui, dejaLa, commence }`. Rend la décision ou `null`.
+  function retourAUneRep(e) {
+    var x = e || {};
+    if (!x.depart || !x.nom || x.dejaLa === true || x.commence === true) return null;
+    var j = numeroDuJour(jourCivil(x.aujourdHui)), dernier = null;
+    [x.le, x.refuseLe].forEach(function (d) { var n = d ? numeroDuJour(jourCivil(d)) : null; if (n !== null && (dernier === null || n > dernier)) dernier = n; });
+    if (j === null || dernier === null || j - dernier <= JOURS_MARCHE_FAITE) return null;
+    return { cible: x.depart, nom: x.nom };
+  }
+  function retourTitre(d) { return d.nom + DEUX_POINTS + 'on retente une rep.'; }
+  function retourDetail(nomVersion) {
+    return 'Une seule série, avant ' + nomVersion + '. Si elle ne passe pas, rien ne change.';
+  }
+  var OUI_RETOUR = 'Essayer une rep';
 
   // LA PHRASE DE « LA SUIVANTE » sur la page d'exercice (ECRAN-SAISIE §7 quater.6) : la condition de la carte, sans
   // calcul nouveau. `e` : `{ type, nomCible, nomDepart, haut, meilleur }` (`THModele.vueEchelle` la compose).
@@ -12814,7 +12864,24 @@
   }
   // La consigne au poids du corps, à partir de celle du moteur (son état de reprise, sa zone pour la réserve, sa séance lue). Hors de sa portée : la consigne rendue telle quelle.
   // `o.plusFacile` : la marche du dessous existe, `{ le }` = la dernière fois qu'elle a été faite (ou `null`).
+  // 23/12/2026 (specs/deltas/2026-12-23-zero-rep-la-suite.md) — LA DERNIÈRE SÉANCE EST TOUTE À 0 REP au poids du corps : le coach ne se tait pas et ne redemande pas les
+  // reps de la routine. Aucun nombre ; `fondement.zeroAuCorps` : `{ jamais, encore, avant: { date, reps } | null, version, reserve }`, la dernière séance où des reps sont passées.
+  function zeroAuCorps(consigne, seances, avant, o) {
+    var lues = anterieures((seances || []).map(vueDeSeance), avant).filter(function (v) { return !v.neutre; });
+    var zero = function (v) { return Modele().seanceAZero(v.series) !== null; };
+    if (!lues.length || !zero(lues[lues.length - 1])) return consigne;
+    var encore = 0;
+    for (var i = lues.length - 1; i >= 0 && zero(lues[i]); i--) encore++;
+    var ok = null;
+    lues.forEach(function (v) {
+      var reps = seriesAuPalier(v).map(function (s) { return nombre(s.reps); }).filter(function (r) { return r !== null && r > 0; });
+      if (nombre(v.palier) === 0 && reps.length) ok = { date: v.debut, reps: reps };
+    });
+    return { etat: 'silence', raison: 'zero_au_corps',
+             fondement: { zeroAuCorps: { jamais: ok === null, encore: encore, avant: ok, version: !!o.plusFacile, reserve: reserveDuCorps(null, o, false) } } };
+  }
   function consigneDuCorps(consigne, seances, avant, o) {
+    if (o.mesure === 'reps' && consigne && consigne.etat === 'silence' && consigne.raison === 'pas_de_palier') return zeroAuCorps(consigne, seances, avant, o);
     if (o.mesure === 'reps' && consigne && consigne.etat === 'silence' && consigne.raison === 'premiere_fois' && !(seances || []).length) return premiereAuCorps(consigne, o);
     if (o.mesure !== 'reps' || !consigne || ETATS_SANS_LE_CORPS[consigne.etat] === true || nombre(consigne.palier) !== 0 || !consigne.ligne) return consigne;
     var vues = anterieures((seances || []).map(vueDeSeance), avant);
@@ -12867,6 +12934,8 @@
   function corpsDe(c) {
     return c && c.fondement && c.fondement.auCorps && !c.allegee && !c.repli && !c.alleger ? c.fondement.auCorps : null;
   }
+  // En haut de ses bornes : le coach n'y demande plus de reps, il ouvre une version plus dure ou du lest. Lu par la ligne, la marche d'en dessous et I231.
+  function enHautAuCorps(k) { return !!k && k.niveau >= k.haut; }
   // 23/12/2026 — AUCUN NOMBRE N'EST DEMANDÉ : la ligne au poids du corps d'une personne protégée qui tient 1 ou 2 reps (`vises` nul, une rep de moins romprait sa réserve).
   // La décharge et le repli gardent cette ligne : l'écran la dit comme les autres jours, jamais « Poids du corps × » sans nombre.
   function sansNombreDeReps(c) {
@@ -12888,7 +12957,7 @@
     if (k.petitMax) return k.protegee || (k.reprise && !k.retente && k.plusFacile) ? PLUS_FACILE : repsDites(c.ligne.vise, cle) + ' par série';
     if (k.reprise) return AUTANT + ', ' + repsDites(c.ligne.vise, cle) + ' au plus';
     if (k.niveau > k.plafond) return repsDites(c.ligne.vise, cle) + ', pas plus';
-    if (k.niveau >= k.haut) return AUTANT;
+    if (enHautAuCorps(k)) return AUTANT;
     return nombreFr(k.bas, regle('corps.bas')) + ' à ' + repsDites(k.haut, 'corps.haut');
   }
   function phraseDuCorps(c, court) {
@@ -12907,11 +12976,30 @@
     if (court) return derniere();
     // Au-delà du plafond, « autant que tu peux » et « avec 1 en réserve » seraient faux : la série s'arrête au plafond, la marge est ce qu'elle est.
     if (k.niveau > k.plafond) return 'Première série' + DEUX_POINTS + repsDites(k.plafond, 'corps.plafond') + ' propres, et tu t\'arrêtes là, même s\'il t\'en reste. ' + derniere();
-    return 'Première série' + DEUX_POINTS + (k.niveau >= k.haut
+    return 'Première série' + DEUX_POINTS + (enHautAuCorps(k)
       ? 'autant que tu peux proprement' + (k.niveau >= k.plafond ? ', jusqu\'à ' + repsDites(k.plafond, 'corps.plafond') : '')
       : 'entre ' + nombreFr(k.bas, regle('corps.bas')) + ' et ' + repsDites(k.haut, 'corps.haut')) + garde() + '. Les suivantes peuvent baisser. ' + derniere();
   }
   var REPERE_DE_COACHS = ' C\'est un repère de coachs, pas une règle prouvée.';
+  // 0 rep à la dernière séance : le fait, puis quoi faire. Une seule séance à 0 chez qui en faisait : un jour sans, on réessaie. Sinon la version plus facile, ou son absence.
+  // La forme courte dit la dernière fois où des reps passaient : la colonne PRÉC. montre déjà les 0, et la carte, quand elle est là, le dit.
+  function phraseDuZeroAuCorps(z, reference, court) {
+    var tete = z.jamais ? 'Pas encore une rep à cet exercice.' : 'Pas une rep à ta dernière séance.';
+    var avant = function () {
+      return 'Tes dernières reps, ' + quand(z.avant.date, reference, false, cite(FAIT, { quoi: 'zero_corps' })) + DEUX_POINTS +
+        Modele().enumerer(z.avant.reps.map(function (r) { return nombreFr(r, cite(FAIT, { quoi: 'zero_corps', champ: 'reps' })); })) + '.';
+    };
+    var suite = function () {
+      if (z.encore < ZEROS_POUR_CHANGER && !z.jamais) {
+        return ' Autant que tu peux proprement' + (z.reserve > 0 ? ', avec ' + nombreFr(z.reserve, regle('corps.reserve')) + ' en réserve.' : '.');
+      }
+      return z.version ? ' Une version plus facile te donne du travail en attendant.' : ' Je n\'ai pas de version plus facile à te proposer.';
+    };
+    if (court) return z.avant ? avant() : tete;
+    return tete + (z.avant ? ' ' + avant() : '') + suite();
+  }
+  var POURQUOI_ZERO_AU_CORPS = 'Sans une seule rep, la série ne donne pas de travail à tes muscles. Je ne te donne donc pas de nombre à viser' + DEUX_POINTS +
+    'une rep propre, d\'abord. Une version plus facile, dont tu fais plusieurs reps, sert à la préparer.' + REPERE_DE_COACHS;
   function pourquoiDuCorps(c) {
     var k = corpsDe(c);
     if (k.petitMax) {
@@ -17570,7 +17658,7 @@
     disquesAbsentsDe: disquesAbsentsDe, disquesPresentsDe: disquesPresentsDe, plusPetitDisquePresent: plusPetitDisquePresent,
     barreDeLaSalle: barreDeLaSalle, decomposerCharge: decomposerCharge,
     RANGEMENT: RANGEMENT,
-    zoneParCle: zoneParCle,
+    horsDeLaZoneSuivie: horsDeLaZoneSuivie, zoneParCle: zoneParCle,
     zoneDuRemplacant: zoneDuRemplacant,
     zoneDe: zoneDe,
     zoneRetenue: zoneRetenue,
@@ -17770,10 +17858,11 @@
     ajouterMarche: ajouterMarche,
     NON_MARCHE: NON_MARCHE,
     // 16/11/2026 — essayer la marche (§9.17 bis delta, I49, I220 à I223).
-    SERIES_ESSAI_MIN: SERIES_ESSAI_MIN,
+    SERIES_ESSAI_MIN: SERIES_ESSAI_MIN, JOURS_MARCHE_FAITE: JOURS_MARCHE_FAITE,
     RESERVE_ESSAI_MARCHE: RESERVE_ESSAI_MARCHE,
     seuilDeTenueDeMarche: seuilDeTenueDeMarche,
-    marcheTenue: marcheTenue,
+    marcheTenue: marcheTenue, changementDurable: changementDurable, detailDessousAZero: detailDessousAZero, bornesDuBut: bornesDuBut,
+    retourAUneRep: retourAUneRep, retourTitre: retourTitre, retourDetail: retourDetail, OUI_RETOUR: OUI_RETOUR,
     repliDeLaMarche: repliDeLaMarche,
     finDeLaMarche: finDeLaMarche,
     phraseEssaiDeMarche: phraseEssaiDeMarche,
@@ -17800,7 +17889,7 @@
     consigneDepartLeste: consigneDepartLeste,
     seanceDuContrat: seanceDuContrat,
     consigneDExercice: consigneDExercice,
-    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
+    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, enHautAuCorps: enHautAuCorps, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
     INSECABLE: INSECABLE,
     // 201 — D'où ça vient, et les mots du coach.
     TYPES_DE_SOURCE: TYPES_DE_SOURCE,

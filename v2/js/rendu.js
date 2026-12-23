@@ -6827,7 +6827,7 @@
       // La raison ne vit que sous la zone DÉDUITE : c'est elle qu'elle explique.
       if (d && d.zone === z.cle) {
         b.appendChild(el('span', 'oz-sous', 'D\'après ' + M().tesDernieresSeances(d.seances) +
-          '\u00a0: ' + d.habitude + ' reps d\'habitude.'));
+          '\u00a0: ' + d.habitude + ' reps d\'habitude' + (d.precision || '') + '.'));
       }
       b.addEventListener('click', function () { vue.surChoix(z.cle); });
       cible.appendChild(b);
@@ -9653,12 +9653,71 @@
   // durée de `THMoteur`) : ici on pose des nœuds. `vue` : `{ titre, voix: [texte], routines: [{ nom, duree,
   // pourquoi, exercices: [{ nom, series, mentions: [texte], neuf }] }], erreur, enCours, libelleCreer,
   // surExercice(r, k), surCreer, surPasMaintenant }`.
+  // 23/12/2026 — « Changer de format » (maquette v1) : les formats ouverts, et ce que le choix donne par muscle. AUCUNE RÈGLE ICI : les textes et les
+  // chiffres viennent de la vue (`Construction.comparerLesFormats`).
+  function rendreChoixFormat(cible, vue) {
+    vider(cible);
+    var v = vue || {};
+    cible.appendChild(el('div', 'feuille-t', 'Changer de format'));
+    cible.appendChild(el('p', 'q-voix apercu-voix', 'Seuls les formats possibles avec tes séances.'));
+    var liste = el('div', 'apercu-programme');
+    (v.options || []).forEach(function (o) {
+      var b = el('button', 'ap-routine fmt-opt' + (o.choisi ? ' choisi' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', o.choisi ? 'true' : 'false');
+      var tete = el('span', 'ap-tete');
+      var nom = el('span', 'ap-nom', o.nom);
+      if (o.conseille) nom.appendChild(el('span', 'ap-format-tag', 'conseillé'));
+      tete.appendChild(nom);
+      b.appendChild(tete);
+      b.appendChild(el('span', 'ap-pourquoi fmt-ligne', o.desc));
+      if (o.alerte) b.appendChild(el('span', 'ap-pourquoi fmt-ligne fmt-alerte', o.alerte));
+      b.addEventListener('click', function () { if (v.surChoix) v.surChoix(o.cle); });
+      liste.appendChild(b);
+    });
+    cible.appendChild(liste);
+    if (v.legende) cible.appendChild(el('p', 'ap-pourquoi fmt-ligne', v.legende));
+    var barres = el('div', 'fmt-barres');
+    (v.lignes || []).forEach(function (l) {
+      var r = el('div', 'fmt-barre');
+      r.appendChild(el('span', 'fmt-muscle', l.nom));
+      var piste = el('span', 'fmt-piste');
+      var ch = el('i', 'fmt-choix'); ch.style.width = l.largeur + '%'; piste.appendChild(ch);
+      if (l.largeurRef !== null && l.largeurRef !== undefined) { var rf = el('i', 'fmt-ref'); rf.style.width = l.largeurRef + '%'; piste.appendChild(rf); }
+      r.appendChild(piste);
+      r.appendChild(el('span', 'fmt-valeur num' + (l.alerte ? ' fmt-alerte' : ''), l.texte));
+      barres.appendChild(r);
+    });
+    cible.appendChild(barres);
+    (v.constats || []).forEach(function (t) { cible.appendChild(el('p', 'q-voix apercu-voix', t)); });
+    var prendre = el('button', 'principal bloc-large', 'Prendre ce format');
+    prendre.type = 'button';
+    prendre.addEventListener('click', function () { if (v.surPrendre) v.surPrendre(); });
+    cible.appendChild(prendre);
+    var retour = el('button', 'discret bloc-large', 'Retour');
+    retour.type = 'button';
+    retour.addEventListener('click', function () { if (v.surRetour) v.surRetour(); });
+    cible.appendChild(retour);
+  }
+
   function rendreApercuProgramme(cible, vue) {
     var construitOuvert = resteOuvert(cible, '.ap-construit');
     vider(cible);
     var v = vue || {};
     cible.appendChild(el('div', 'feuille-t', v.titre || ''));
     (v.voix || []).forEach(function (t) { cible.appendChild(el('p', 'q-voix apercu-voix', t)); });
+    // 23/12/2026 — « Changer de format » : le format qui construit ces séances, et la porte vers les autres.
+    if (v.format) {
+      var lf = el('div', 'ap-format');
+      var nf = el('span', 'ap-format-nom', v.format.nom);
+      if (v.format.conseille) nf.appendChild(el('span', 'ap-format-tag', 'conseillé'));
+      lf.appendChild(nf);
+      var bf = el('button', 'ap-chg-geste', 'Changer de format');
+      bf.type = 'button';
+      bf.addEventListener('click', function () { if (v.format.surChanger) v.format.surChanger(); });
+      lf.appendChild(bf);
+      cible.appendChild(lf);
+    }
     // 23/12/2026 (M23) — les explications, repliées ; ouvertes, elles le restent quand l'aperçu se redessine (un exercice changé).
     if ((v.construction || []).length) {
       var explique = el('div', '');
@@ -14472,6 +14531,7 @@
     rendreFeuilleProgramme: rendreFeuilleProgramme,
     rendreFeuilleSeancesQuiReviennent: rendreFeuilleSeancesQuiReviennent,
     rendreApercuProgramme: rendreApercuProgramme,
+    rendreChoixFormat: rendreChoixFormat,
     rendreFeuilleEcartes: rendreFeuilleEcartes,
     rendreFeuilleSalle: rendreFeuilleSalle,
     rendreFeuilleElastique: rendreFeuilleElastique,

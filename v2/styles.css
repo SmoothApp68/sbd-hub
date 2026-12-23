@@ -902,7 +902,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
 .filtres-exo{display:flex;gap:var(--e2);margin:var(--e2) 0 var(--e1)}
 .filtre-exo{flex:1;min-width:0;display:flex;align-items:stretch;background:var(--panneau);
   border:1px solid var(--trait);border-radius:999px;overflow:hidden}
-.filtre-exo.actif{border-color:var(--accent)}
+.filtre-exo.actif,.fmt-opt.choisi{border-color:var(--accent)}
 .filtre-ouvrir{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:space-between;
   gap:var(--e1);padding:0 12px;background:none;border:0;color:var(--texte);font:600 14px var(--pile);text-align:left;
   overflow-wrap:anywhere;cursor:pointer}
@@ -2044,7 +2044,7 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
   padding-bottom:var(--e5)}
 .entree-logo{margin-top:12vh;text-align:center}
 .entree-marque{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.02em}
-.entree-marque b{color:var(--accent)}
+.entree-marque b,.fmt-ligne.fmt-alerte,.fmt-valeur.fmt-alerte{color:var(--accent)}
 .entree-phrase{font-size:13px;line-height:1.5;color:var(--texte-3);margin-top:var(--e2)}
 
 .entree-form{margin-top:var(--e6);display:flex;flex-direction:column;gap:var(--e3)}
@@ -2357,6 +2357,16 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 /* 60-4 (QUESTIONNAIRE §5 bis) — L'aperçu du programme construit : une carte par séance (nom, « ≈ 69 min »,
    ligne « pourquoi »), puis chaque exercice en bouton, séries × reps à droite. L'exercice qui vient de
    changer porte la couleur du coach (`.neuf`). */
+.ap-format{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);margin:0 0 var(--e3)}
+.ap-format-nom{font-weight:700;overflow-wrap:anywhere}
+.ap-format-tag{display:inline-block;margin-left:var(--e1);padding:0 6px;border:1px solid var(--trait);border-radius:var(--r-bouton);font-size:12px;font-weight:500;color:var(--texte-2)}
+.fmt-opt{display:block;width:100%;text-align:left;color:inherit;font:inherit;padding:0 0 var(--e1);margin-bottom:var(--e2)}
+.fmt-ligne{display:block}
+.fmt-barre{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:var(--e1);align-items:center;font-size:12px;margin:5px 0}
+.fmt-muscle{overflow-wrap:anywhere}
+.fmt-piste{display:block}
+.fmt-piste i{display:block;height:7px;border-radius:4px;background:var(--texte-2)}
+.fmt-piste i.fmt-ref{height:4px;margin-top:2px;background:var(--trait)}
 .apercu-programme{margin:0 0 var(--e3)}
 .ap-routine{background:var(--panneau-2);border:1px solid var(--trait);border-radius:var(--r-petit);
   margin-bottom:var(--e2);overflow:hidden}

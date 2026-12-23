@@ -201,6 +201,38 @@
     else if (typeof ctx.cible !== 'number' && minutes !== null && suffit({}, { declaree: minutes + MINUTES_DE_PLUS })) r.remede = 'minutes';
     return r;
   }
+  // 23/12/2026 — « Changer de format » (delta 2026-12-23-format-de-semaine) : chaque format ouvert, construit comme le programme lui-même, et ce qu'il donne.
+  // `lignes` : par muscle (but à cibles) les séries et les passages ; sans cibles (Forme), le haut et le bas du corps et leurs passages.
+  // `null` s'il n'y a pas de choix. Rien n'est écrit.
+  function comparerLesFormats(catalogue, entree, ctx) {
+    var G = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles;
+    var ouverts = G.formatsDe(entree);
+    if (!ouverts) return null;
+    return ouverts.map(function (f) {
+      var e = Object.assign({}, entree, { format: f.cle });
+      var routines = construireAvecFaits(catalogue, e, Object.assign({}, ctx, { sansRemede: true })).routines.filter(function (rt) { return rt.exercices.length; });
+      var cibles = Cibles.ciblesPour(e);
+      var lignes = cibles ? Cibles.tableauDeLaSemaine(routines, cibles, catalogue) : partiesDuCorps(routines, catalogue);
+      var bas = cibles ? racine.THModele.PLANCHER_DE_SERIES : null;
+      return { cle: f.cle, nom: f.nom, desc: f.desc, conseille: f.conseille, pourquoi: f.pourquoi, lignes: lignes,
+        sous: bas === null ? [] : lignes.filter(function (x) { return x.series < bas - EPS; }),
+        uneFois: lignes.filter(function (x) { return x.fois < 2; }),
+        seances: routines.map(function (rt) { return { nom: rt.nom, exercices: rt.exercices.map(function (l) { return l.exercise_slug; }) }; }) };
+    });
+  }
+  function partiesDuCorps(routines, catalogue) {
+    var S = racine.THSemaine;
+    return [['haut', 'Haut du corps'], ['bas', 'Bas du corps']].map(function (p) {
+      var fois = routines.filter(function (rt) {
+        return rt.exercices.some(function (l) {
+          var f = catalogue[l.exercise_slug], g = f && S.zoneDuMuscle((f.muscles_primaires || [])[0]);
+          return !!g && g.etage === p[0];
+        });
+      }).length;
+      return { cle: p[0], nom: p[1], series: null, fois: fois };
+    });
+  }
+
   // 23/12/2026 — LE RÉGLAGE « À FOND » QUI NE TIENT PAS DANS LE TEMPS CHOISI : au moins la moitié des muscles restent sous la plage demandée SANS une série de plus que le réglage
   // du milieu. Le remède est vérifié en reconstruisant, comme `repereBas` : un quart d'heure de plus par séance (jamais à qui a dit « C'est mon maximum »), sinon une séance de plus.
   // Rend `{ minutes, enPlus: séries de plus que le réglage du milieu, remede, avecRemede: séries de plus qu'aujourd'hui }`, ou `null` : rien à dire.
@@ -513,7 +545,8 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
+    construireLeProgramme: construireLeProgramme,
+    comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
     volumeDe: volumeDe,
     valider: valider
   };

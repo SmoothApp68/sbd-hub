@@ -3969,7 +3969,7 @@
   // MES NOMBRES DE GUILDE, publiés seulement s'ils ont changé depuis l'ouverture de l'app (et seulement membre).
   var scoresGuildePublies = null;
   function mesScoresDeGuilde() {
-    return faits.scoresDeGuilde(corpus(), local.predictions || [], profil.seances_par_semaine, new Date());
+    return faits.scoresDeGuilde(corpus(), local.predictions || [], profil.seances_par_semaine, new Date(), periodesAllegeesDuRendu());
   }
   // À l'ouverture de la guilde (en direct : la jauge lue juste après doit les contenir).
   async function publierScoresGuilde() {

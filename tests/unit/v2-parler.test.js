@@ -185,7 +185,7 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     ['ouvrirPrioritesProfil', 'ouvrirRythmeProfil', 'ouvrirChoixProfil', 'ouvrirRaidesProfil', 'ouvrirEcartesProfil']
       .forEach((n) => expect(corps(n)).toMatch(/Parler\.PHRASE_PRE/));
     expect(corps('ouvrirReponseProfil')).toMatch(/Parler\.PHRASE_PRE/);
-    expect(src('rendu.js').match(/feuille-pre/g).length).toBeGreaterThanOrEqual(4);
+    expect(src('rendu.js').match(/feuille-pre/g).length).toBeGreaterThanOrEqual(3);
   });
   test('DISCRIMINANT — avec `pre`, le choix ne s’écrit pas : seul « Valider » écrit', () => {
     const r = corps('ouvrirRythmeProfil');

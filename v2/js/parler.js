@@ -154,9 +154,9 @@
       .replace(/\b(\d+) ?(?:min|mn|minutes?)\b/g, function (tout, m) { return enMinutes(Number(m)); })
       .replace(/\b\d+ ?x ?\d+\b/g, ' ').replace(/\b(\d+) ?x\b/g, '$1 fois').replace(/\b(\d+) ?j\b/g, '$1 jours');
     return t.replace(/(\d+(?:[.,]\d+)?)( ?)([a-z]+|%)?/g, function (tout, n, espace, unite) {
-      var u = unite || '', v = Number(n.replace(',', '.'));
+      var u = unite || '', v = /^\d+$/.test(n) ? Number(n) : 0;   // un nombre à virgule ne part jamais
       if (u === 'min') return tout;   // une durée déjà vérifiée
-      if (/^\d+$/.test(n) && v >= 1 && v <= ENTIER_MAX && !UNITE_REFUSEE.test(u)) return n + ' ' + u;
+      if (v >= 1 && v <= ENTIER_MAX && !UNITE_REFUSEE.test(u)) return n + ' ' + u;
       var charge = cite && (!u || UNITE_DE_CHARGE.test(u) || !UNITE_REFUSEE.test(u) && !/^(?:seances?|fois|jours?)$/.test(u));
       return (charge ? 'charge ' : ' ') + (UNITE_RETIREE.test(u) ? '' : u);
     });

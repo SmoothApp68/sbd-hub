@@ -3834,6 +3834,15 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .paris-explication[hidden]{display:none}
 .paris-plus{margin-top:12px}
 .paris-plus[hidden]{display:none}
+/* 23/12/2026 — Profil › À propos › Comment ton coach décide : des séances d'exemple, la charge neuve en gras. */
+.decide-liste{display:grid;gap:10px;margin:0 0 16px}
+.decide-seance{border:1px solid var(--trait);border-radius:12px;padding:12px}
+.decide-n{color:var(--texte-2);font-size:13px}
+.decide-verbe{color:var(--texte)}
+.decide-series{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0;font-size:15px;font-variant-numeric:tabular-nums;color:var(--texte-2)}
+.decide-serie.neuve{color:var(--texte);font-weight:700}
+.decide-fait,.decide-suite{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--texte-2)}
+.decide-suite{color:var(--texte)}
 /* Carnet (11/12/2026, écran 6) — le détail d'une séance : ses tuiles, et « RECORD » sur la série médaillée (la couleur des records). */
 .detail-tuiles{margin:12px 0}
 .etq.etq-record{color:var(--record);border:1px solid currentColor;border-radius:6px;padding:1px 6px;font-size:12px;margin-left:8px}

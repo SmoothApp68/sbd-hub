@@ -65,9 +65,10 @@
   // Le volume soulevé : la charge EFFECTIVE (`Modele.chargeEffective`, la seule formule) × reps des séries de travail.
   // `ctx` (facultatif) : `{ fiche(slug), poids }` — la fiche du catalogue d'un exercice et le poids du corps DU JOUR de ces séries
   // (une seule journée par appel). Sans `ctx`, ou sur un exercice sans `coef_pdc`, la charge saisie compte (barre, machine).
-  // `volumeDetail` rend aussi `nonComptees` : les séries au poids du corps dont le poids du jour est inconnu (jamais un « 0 t » silencieux).
+  // `volumeDetail` rend aussi `nonComptees` : les séries au poids du corps dont le poids du jour est inconnu (jamais un « 0 t » silencieux) ; et
+  // `corps` : celles que le poids du corps fait compter.
   function volumeDetail(series, ctx) {
-    var v = 0, non = 0;
+    var v = 0, non = 0, corps = 0;
     (series || []).forEach(function (s) {
       if (!Mo().estTravail(s)) return;
       var r = Number(s.reps);
@@ -75,9 +76,10 @@
       var fiche = ctx && ctx.fiche ? ctx.fiche(s.exercise_slug) : null;
       var e = Mo().chargeEffective(s, fiche, ctx ? ctx.poids : null);
       if (e.kg === null) { if (e.raison === 'poids') non++; return; }
+      if (Mo().corpsCompte(fiche)) corps++;
       v += e.kg * r;
     });
-    return { kg: Math.round(v * 100) / 100, nonComptees: non };
+    return { kg: Math.round(v * 100) / 100, nonComptees: non, corps: corps };
   }
   function volumeKg(series, ctx) { return volumeDetail(series, ctx).kg; }
 

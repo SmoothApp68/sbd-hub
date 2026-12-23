@@ -181,6 +181,11 @@
       return g && g.geste === 'rate_prise' && g.bouton === 'prendre' && g.slug === slug;
     }).map(function (g) { return { iSerie: g.rang, kg: g.kg, zero: g.cas === 'Z1' }; });
   }
+  // La charge ACCEPTÉE sous cette série : celle du bouton pressé, jamais celle que la réaction dirait maintenant (une version de l'app ou une série corrigée peut l'avoir changée). `defaut` : un geste sans charge.
+  function chargePrise(gestes, slug, iSerie, defaut) {
+    var p = prisesDe(gestes, slug).filter(function (q) { return q.iSerie === iSerie && nombre(q.kg) !== null; }).pop();
+    return p ? nombre(p.kg) : defaut;
+  }
   // Une ligne non figée plus lourde que la charge acceptée passe à celle-ci ; une plus légère garde la sienne ; un test garde la sienne, sauf après un zéro (251 D2, règle 7 du 19/11/2026).
   function lignesAvecLesPrises(plan, indices, prises) {
     (prises || []).forEach(function (p) {
@@ -3713,6 +3718,18 @@
     });
   }
 
+  // 23/12/2026 — UN SEUL JUGEMENT D'UNE CHARGE : ce que la fois d'après dira des séries déjà faites à cette charge (`contexte.jugement`, la fonction de la consigne). La réaction en séance le lit ; elle
+  // n'en refait pas un autre. `null` sans contexte (la réaction juge alors sur la grille du matériel, par la même fonction).
+  function verdictSurLaCharge(x, faites, series, charge) {
+    var l = faites[faites.length - 1];
+    if (!l || charge === null || !(charge > 0) || !x.contexte || typeof x.contexte.jugement !== 'function') return null;
+    var memes = faites.filter(function (q) { return q.type === l.type && q.role !== 'test' && memeChargeOuVides(nombre((series[q.iSerie] || {}).charge_kg), charge); });
+    if (memes.indexOf(l) < 0) memes = [l];
+    // Une charge plus lourde tentée avant, au choix de la personne (une ligne « hors ») ou en test : la fois d'après ne juge pas celle-ci. Un recul suit toujours une série plus lourde : ça ne dit rien.
+    var plusLourd = l.type !== 'recul' && series.some(function (q, i) { return i < l.iSerie && q && q.validee_a && nombre(q.charge_kg) > charge + 1e-9; });
+    return x.contexte.jugement(memes.map(function (q) { return series[q.iSerie]; }), l.type === 'recul', plusLourd);
+  }
+
   // 20/12/2026 — 1 si la série validée juste avant `l` (même exercice) était un raté à la même charge et au même rôle (0 en réserve ou effort non noté, sous sa visée), sinon 0.
   function echecAvantCetteSerie(faites, n, series, l, ch, P) {
     if (!(n > 0) || !faites[n - 1]) return 0;
@@ -3796,6 +3813,7 @@
         corps: ch === null || ch <= 0 || (reps === 0 && cx.lest === true), aide: cx.aide === true || (ch !== null && ch < 0) });
       // Une série à 0 rep (charge > 0) : SA réaction, la même que sous la dernière série (`zeroDeLaSerie`), jamais `reactionDeSerie` ; muette, elle reste muette.
       var zrn = zrs.filter(function (q) { return q.iSerie === l.iSerie; })[0] || null;
+      ctx.verdict = function () { return verdictSurLaCharge(x, faites.slice(0, n + 1), series, ch); };
       var d = zrn !== null ? zrn.d : M.reactionAuRate(ctx);
       var estLaDerniere = n === faites.length - 1;
       apres = !d.silence && d.cas !== 'R';
@@ -3863,7 +3881,7 @@
           });
           if (poses.length && !poses.some(function (q) { return nombre(q.valeur_predite) === nombre(viseRetro); })) return;
           poserSurLaLigne(x, t, { retro: true, vise: viseRetro, fourchette: dd.fourchette,
-            charge: prend ? dd.charge.kg : undefined });
+            charge: prend ? chargePrise(gs, x.slug, st.l.iSerie, dd.charge.kg) : undefined });
         });
       });
     }
@@ -3884,7 +3902,7 @@
       charge: d.charge || null, garde: d.garde === undefined ? null : d.garde, fourchette: d.fourchette || null, recale: d.recale === true,
       approche: d.approche === true, recalculeReculs: d.recalculeReculs === true,
       faites: d.faites === undefined ? null : d.faites, visees: d.visees === undefined ? null : d.visees,
-      fait: d.fait === true, pris: pris, chiffres: chiffres, role: d.role || null
+      fait: d.fait === true, pris: pris, chiffres: chiffres, role: d.role || null, pourFinir: d.pourFinir === true
     };
     x.phrases.push({ ou: 'rate', texte: cap.texte, citations: cap.citations });
     // Les lignes qui restent : la fourchette et la visée, jamais la charge — sauf « Prendre X kg », un geste.
@@ -3896,7 +3914,7 @@
       var vise = d.niveau === 'exercice' ? d.vise : d.fourchette[1];
       cibles.forEach(function (t) {
         if (t.role === 'test') return;                    // 251 (D2, 3h) : la ligne de test garde sa charge, sa visée et son pari de test
-        poserSurLaLigne(x, t, { vise: vise, fourchette: d.fourchette, charge: prend ? d.charge.kg : undefined });
+        poserSurLaLigne(x, t, { vise: vise, fourchette: d.fourchette, charge: prend ? chargePrise(gs, x.slug, iSerie, d.charge.kg) : undefined });
       });
     }
   }
@@ -5581,9 +5599,9 @@
     var retrouve = x.consigne.fondement && x.consigne.fondement.retrouve;
     if (x.consigne.etat === 'reprise_longue' && retrouve && x.consigne.ligne) {
       var palR = nombre(x.consigne.palier), chR = nombre(x.consigne.ligne.charge);
-      // Avec un lest, la part se lit sur la charge réelle (`fondement.corps`) ; sous le plus petit lest, il reste le plus petit, toujours sous le palier.
-      var corR = nombre(x.consigne.fondement.corps) || 0;
-      if (palR !== null && chR !== null && (corR > 0 ? !(chR < palR) : chR > palR * racine.THMoteur.PART_EXERCICE_RETROUVE + 1e-9)) {
+      // Avec un lest, la part se lit sur la charge réelle (`fondement.corps`, `null` sans pesée) ; sous le plus petit lest, il reste le plus petit, toujours sous le palier.
+      var lestR = x.consigne.fondement.corps !== undefined;
+      if (palR !== null && chR !== null && (lestR ? !(chR < palR) : chR > palR * racine.THMoteur.PART_EXERCICE_RETROUVE + 1e-9)) {
         err('I15', 'un exercice retrouvé repart à ' + chR + ' pour un palier de ' + palR + ' (au plus ' + Math.round(racine.THMoteur.PART_EXERCICE_RETROUVE * 100) + ' %)');
       }
     }
@@ -7719,6 +7737,22 @@
             !M.degressivePossible(conditionsDegressiveDuRate(plan, x, entrees || {}, entrees && entrees.seance))) {
           erreurs.push('I238' + nom + 'un levier « Dégressive » là où la dégressive n’est pas permise (zone ' + (x.consigne ? x.consigne.zone : '?') + ', phase ' + plan.phase + ')');
         }
+      }
+      // I322 (23/12/2026) — JAMAIS DEUX AVIS CONTRAIRES SUR UNE MÊME SÉRIE : une réaction qui baisse et la fois d'après sortent du même jugement (`contexte.jugement`, relu ici sur les séries de la séance).
+      // Charge manquée : « On passe à X », la charge du retour, exactement. Charge gardée : « On finit à X », une charge plus légère pour finir, jamais dite comme la nouvelle charge.
+      if (r && r.niveau === 'serie' && r.charge && r.charge.action === 'baisse') {
+        var exoR = entrees && entrees.seance && (entrees.seance.exercices || [])[x.iExo], serR = exoR && exoR.series ? exoR.series : null;
+        var faitesR = (x.lignes || []).filter(laLigneAUnSens).filter(function (l) { return l.validee && l.iSerie <= r.iSerie; });
+        var vd = serR && serR[r.iSerie] ? verdictSurLaCharge(x, faitesR, serR, nombre(serR[r.iSerie].charge_kg)) : null;
+        if (vd && vd.manquee === null && r.pourFinir !== true) erreurs.push('I322' + nom + '« On passe à ' + r.charge.kg + ' kg » alors que la fois d’après garde la charge');
+        if (vd && vd.manquee !== null && (r.pourFinir === true || nombre(r.charge.kg) !== nombre(vd.vers))) erreurs.push('I322' + nom + 'la séance baisse à ' + r.charge.kg + ' kg, la fois d’après repart de ' + vd.vers + ' kg');
+      }
+      // I322, suite — « sans marge : la suite vise N » garde la charge : jamais sous une série dont la charge est manquée.
+      if (x.message && x.message.type === 'a_fond_suite' && plan.debutant !== true) {
+        var exoM = entrees && entrees.seance && (entrees.seance.exercices || [])[x.iExo], serM = exoM && exoM.series ? exoM.series : null;
+        var faitesM = (x.lignes || []).filter(laLigneAUnSens).filter(function (l) { return l.validee && l.type === 'travail'; }), derM = faitesM[faitesM.length - 1];
+        var vm = serM && derM && serM[derM.iSerie] ? verdictSurLaCharge(x, faitesM, serM, nombre(serM[derM.iSerie].charge_kg)) : null;
+        if (vm && vm.manquee !== null) erreurs.push('I322' + nom + '« sans marge : la suite vise… » à ' + x.message.charge + ' kg alors que la fois d’après repart de ' + vm.vers + ' kg');
       }
       // I116 — une charge changée a son geste.
       (x.lignes || []).forEach(function (l) {

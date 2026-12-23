@@ -44,7 +44,7 @@ function bac() {
   const ctx = {
     console: { warn: () => {} },
     racine: { location: { pathname: '/' } }, doc: { activeElement: null },
-    Cache: cache,
+    Cache: Object.assign(cache, { ignorerLeDisque: () => {}, peutEnvoyer: () => true }),
     seanceLue: false, fileLue: false, generation: 0, generationValide: () => true, Attente: require('../../v2/js/attente.js'), brouillonRetenu: false,
     local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
     sessionActive: null, profil: null, etat: null, verificationSeance: null,

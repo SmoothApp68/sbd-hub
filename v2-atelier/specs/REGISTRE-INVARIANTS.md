@@ -12,7 +12,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 
 | N° | Résumé | Vérifié par | MOTEUR | Date |
 |---|---|---|---|---|
-| I1 à I169 | Invariants d'origine de `verifierPlan` ; définitions dans MOTEUR §9.13 bis et les sections de chaque règle. I5 manquait (ajouté le 16/10/2026). I15 réécrit le 23/12/2026 : une reprise à la dose (`fondement.retrouve`) porte une part de la table `Moteur.DOSES_DE_REPRISE`, part de la charge de travail et pose une ligne sous elle ; sans dose, le repli reste à 10 % au plus (`deltas/2026-12-23-reprise-des-quatre-semaines.md`) | `verifierPlan` | §9.13 bis | 16/10/2026 |
+| I1 à I169 | Invariants d'origine de `verifierPlan` ; définitions dans MOTEUR §9.13 bis et les sections de chaque règle. I5 manquait (ajouté le 16/10/2026). I15 réécrit le 23/12/2026 : une reprise à la dose (`fondement.retrouve`) porte une part de la table `Moteur.DOSES_DE_REPRISE`, part de la charge de travail et pose une ligne sous elle ; sans dose, le repli reste à 10 % au plus (`deltas/2026-12-23-reprise-des-quatre-semaines.md`). I19 amendé le 23/12/2026 : la séance où un exercice revient après plus de douze semaines, sur « Oui », garde la part de séries d'une semaine allégée, une seule réduction à la fois (`Plan.verifierRetourEnSeries`, `deltas/2026-12-23-reprise-moins-de-series.md`) | `verifierPlan` | §9.13 bis | 16/10/2026 |
 | I49-I50 | Invariants du chantier 127 (voir MOTEUR) | `verifierPlan` | §9.13 bis | 127 |
 | I51 | Depuis 132 | `verifierPlan` | §9.13 bis | 132 |
 | I52-I55 | Depuis 149 | `verifierPlan` | §9.13 bis | 149 |

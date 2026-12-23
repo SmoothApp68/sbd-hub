@@ -1092,7 +1092,7 @@
     var lignes = (Reco() && Reco().lignesDesIsolations(Reco().profilDesReponses(etat.rep), { aujourdhui: new Date() })) || [];
     var proposees = lignes.filter(function (l) { return l.etat !== 'pas_utile'; });
     var blocs = proposees.map(function (l) {
-      return { type: 'voix', texte: l.libelle + ' · ' + (l.etat === 'utile' ? 'utile' : 'facultatif') + ', ' + Modele().nombre(l.seriesMax, 0) + ' séries par semaine au plus' +
+      return { type: 'voix', texte: l.libelle + ' · ' + (l.etat === 'utile' ? 'utile' : 'facultatif') + ', jusqu\u2019à ' + Modele().nombre(l.seriesMax, 0) + ' séries de plus par semaine' +
         (etat.minutes && etat.minutes[l.cle] ? ', ' + Modele().dureeEnMinutes(etat.minutes[l.cle]) + ' de plus dans la séance qui le reçoit' : '') + '. ' + l.texte };
     });
     blocs.push({ type: 'puces', cle: 'isolation', multiple: true, valeurs: Array.isArray(etat.rep.isolations) ? etat.rep.isolations : [],

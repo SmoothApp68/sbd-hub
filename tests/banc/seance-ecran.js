@@ -13421,8 +13421,9 @@ const SETS_IMPORTES = [
       JSON.stringify(a1 && a1.lignes));
     ok('[P50] la grille d’un exercice en reps n’a pas de colonne de charge',
       JSON.stringify(await entetesCols()) === '["PRÉC.","REPS"]', JSON.stringify(await entetesCols()));   // 200-9 : « EFFORT » n'apparaît qu'une fois une série validée
-    ok('[P50] la zone choisie (Mix 6-8) est l’étiquette de l’exercice',
-      /6-8\u00a0reps/.test(await texte('.puce-zone')), JSON.stringify(await texte('.puce-zone')));
+    // 23/12/2026 : la puce lit les bornes du poids du corps (4 au bas, le haut de la zone choisie), la fourchette de la consigne, jamais une seconde.
+    ok('[P50] la puce de l’exercice dit la fourchette de la consigne (4-8 reps), pas celle de la zone seule (6-8)',
+      /4-8\u00a0reps/.test(await texte('.puce-zone')), JSON.stringify(await texte('.puce-zone')));
 
     // ── B. « PAS DE LEST » : les reps s'étirent, la carte ne revient plus.
     const repereB = base.journal.length;

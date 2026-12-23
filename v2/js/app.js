@@ -6496,12 +6496,26 @@
   // de la carte et à la création d'une séance dans la période. Jamais au
   // rendu : une série ajoutée ensuite (« + Série ») reste. La règle est
   // `Plan.lignesARetirer` (les séries validées n'y sont jamais).
-  async function appliquerAllegee() {
+  // `iExo` (facultatif) : le seul exercice concerné (« alléger », qui ne porte que sur le sien).
+  async function appliquerAllegee(iExo) {
     if (!seance || enEdition()) return;
-    var aRetirer = Plan.lignesARetirer(planActuel());
+    var aRetirer = Plan.lignesARetirer(planActuel(), iExo);
     if (!aRetirer.length) return;
-    seance = Seance.allegerSeries(seance, aRetirer);
+    retirerLesLignesDuCoach(aRetirer);
     await apresGeste();
+  }
+  // Les lignes que le coach retire. Celles d'une reprise (`reprise`, second lot du 23/12/2026) se notent avec la séance, une fois par exercice
+  // (`reprise_series`) : la séance n'est pas une séance écourtée (`Equilibres`).
+  function retirerLesLignesDuCoach(aRetirer) {
+    var notes = {};
+    aRetirer.forEach(function (r) {
+      var exo = seance.exercices[r.iExo];
+      if (r.reprise === true && exo && !notes[r.iExo]) {
+        notes[r.iExo] = true;
+        seance = Seance.noterGeste(seance, { geste: 'reprise_series', slug: exo.exercise_slug });
+      }
+    });
+    seance = Seance.allegerSeries(seance, aRetirer);
   }
 
   // ⚠️ RÉPARATION AU DÉMARRAGE (chantier 33). L'APPAREIL NE SE RÉPARE PAS TOUT
@@ -9560,8 +9574,9 @@
   var reculsHerites = {};
   function heriterRoutine(iExo, slug) {
     var p = planActuel();
-    var x = p && p.allegee ? (p.exercices || []).filter(function (e) { return e.iExo === iExo; })[0] : null;
-    if (!x || !x.consigne || !x.consigne.allegee || !seance) return;
+    var x = p ? (p.exercices || []).filter(function (e) { return e.iExo === iExo; })[0] : null;
+    // Second lot de la reprise (23/12/2026) : la même règle à la séance où l'exercice revient (`retourSeries`), ses lignes ont déjà perdu leur part.
+    if (!x || !x.consigne || !seance || !((p.allegee && x.consigne.allegee) || x.consigne.retourSeries)) return;
     var deja = consignes && consignes.parSlug && consignes.parSlug[slug];
     if (deja && deja.seriesRoutine > 0) return;
     routinesHeritees[seance.id + '|' + slug] = nombreDeSeriesRoutine(x.slug);
@@ -11885,6 +11900,7 @@
     if (allegee) return appliquerAllegee();
     seance = Seance.rendreSeriesAllegees(seance);
     await apresGeste();
+    await appliquerAllegee();   // ce qu'une autre cause retire encore (une reprise, « alléger ») repart
   }
 
   // 18/12/2026 — « MONTER L'EFFORT AU FIL DU BLOC » : le choix s'écrit dans `cartes_semaine` (`effort_<bloc>`, par la file), jamais ailleurs ; « Revenir » réécrit
@@ -12060,7 +12076,8 @@
     if (seance) rendreSeance();
     if (seance && acceptee && plus) await appliquerSerieDePlus();
     if (seance && acceptee && deg) await appliquerDegressive();
-    if (seance && acceptee && alleger) await appliquerAllegee();
+    // « Alléger » ne porte que sur son exercice : une ligne rajoutée à la main ailleurs (« + Série ») reste.
+    if (seance && acceptee && alleger) await appliquerAllegee(iExo);
   }
 
   // 175 (MOTEUR §10 bis) — LA CARTE DES LEVIERS, LA RÉPONSE : un geste par levier, ou « Garder ». UNE réponse par carte, gardée :
@@ -12804,7 +12821,7 @@
     if (i < 0) return;
     var aRetirer = Plan.lignesARetirer(planActuel(), i);
     if (!aRetirer.length) return;
-    aRetirer.forEach(function (r) { seance = Seance.retirerSerie(seance, r.iExo, r.iSerie); });
+    retirerLesLignesDuCoach(aRetirer);
     await apresGeste();
   }
 
@@ -13734,11 +13751,11 @@
         return x && x.reserveAffichee !== undefined ? x.reserveAffichee : null;
       },
       // 200-3 — UNE PUCE D'INTENTION par exercice : « 6-8 reps · réserve 1 » (la fourchette de la zone, la réserve visée) ; `null` quand
-      // l'étiquette de zone ne dit pas une zone chiffrée (zone à ménager, entretien). Les deux valeurs viennent de la consigne et du plan.
+      // la consigne n'a pas de fourchette. Les deux valeurs viennent de la consigne (`Moteur.fourchetteDeReps`, poids du corps compris) et du plan.
       puceIntention: function (slug, iExo) {
         var eti = etiquetteDe(slug, iExo), c = eti ? consigneDe(slug) : null;
-        var z = c && c.consigne ? Moteur.zoneParCle(c.consigne.zone) : null;
-        if (!z || /m\u00e9nager/.test(eti)) return null;
+        var z = c ? Moteur.fourchetteDeReps(c.consigne) : null;
+        if (!z) return null;
         var x = planDeLExercice(iExo), g = x && x.reserveAffichee !== undefined ? x.reserveAffichee : null;
         var reps = z.bas + '-' + z.haut + '\u00a0reps';
         // 20/11/2026 — un mot par notion : « réserve N » en en-tête, « N en réserve » dans les phrases ; la réserve 0 se dit « jusqu'au bout ».
@@ -20640,10 +20657,10 @@
     if (nombre) voix.push(nombre.phrase);
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
-    Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe()).forEach(function (t) { voix.push(t); });
-    var tractions = Generateur.phraseDesTractions(c.entree, c.routines);
+    Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe(), c.routines).forEach(function (t) { voix.push(t); });
+    var tractions = Generateur.phraseDesTractions(catalogueIndexe(), c.entree, c.routines);
     if (tractions) voix.push(tractions);
-    if (c.annonce) voix.push(c.annonce);
+    [].concat(c.annonce || []).forEach(function (t) { voix.push(t); });   // les phrases de la construction, ou celle du dernier geste
     // 23/12/2026 — la limite de temps dépassée : la durée vraie, pourquoi, et ce qu'on peut changer.
     var psD = parSerieDeConstruction(), depassement = Construction.phraseDuDepassement(restantes.map(function (i) {
       return { nom: lecture[i].nom, sec: Moteur.dureeEstimee(structureDuProgramme(c.routines[i]), psD) };
@@ -20651,7 +20668,7 @@
     if (depassement) voix.push(depassement);
     // 23/12/2026 (revue des écrans, M23) — ce qui explique la construction se range derrière « Comment il est construit » ; ce que la personne doit
     // savoir ou faire avant d'accepter (la barre fixe, la limite de temps dépassée, un muscle sous 4 séries, l'effet de son geste) reste devant.
-    var construction = (phrases.famille || []).concat(phrases.hybride || [], c.explication ? [c.explication] : []);
+    var construction = (phrases.famille || []).concat(phrases.hybride || [], c.explication || []);
     var changements = h ? (c.changements || []) : [];
     Rendu.rendreApercuProgramme($('feuille-contenu'), {
       titre: h || c.nombre ? phrases.titre : 'Ton programme de départ : ' + phrases.titre,
@@ -20716,7 +20733,7 @@
     if (deja) entree.ecartes = ecartesALEcran();   // les refus déjà faits sur cet aperçu restent vrais quand il se reconstruit
     // 195 — la calisthénie a son propre gabarit : l'historique de barre ne l'assemble pas.
     var historique = local.exercices.length && Modele.specialiteDe(entree.objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
-    var rts = [], annonce = null, explication = null, journalDesSupersets = [];
+    var rts = [], dits = { devant: [], explique: [] }, journalDesSupersets = [];
     // 23/12/2026 — moins de séances types que le nombre choisi : on construit le nombre choisi, sauf si la personne garde les siennes.
     var choisi = historique && Questionnaire.joursValides(profil && profil.seances_par_semaine) ? profil.seances_par_semaine : null;
     var nombre = choisi ? { choisi: choisi, deduites: historique.deduit.map(function (r) { return r.nom; }), garder: !!(bascule && bascule.garder) } : null;
@@ -20733,14 +20750,7 @@
       var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
       journalDesSupersets = batie.supersets || [];
-      // Un seul champ d'annonce : les écarts de volume (Muscle) ou, pour un débutant à 5-6 jours (Force, Les deux), le fait des 3 séances complètes.
-      // Une priorité qui n'a rien reçu, un muscle sous 4 séries : dit devant (`annonce`). Le reste explique, derrière « Comment il est construit ».
-      var ecarts = Construction.phraseDesEcarts(batie.faits, rts.length);
-      var dits = [Construction.phraseDesPriorites(batie.faits), Construction.unMuscleSousLePlancher(batie.faits) ? ecarts : null].filter(Boolean);
-      // « À fond » que le temps choisi ne laisse pas passer : l'effet de son propre choix et son remède, devant aussi, si rien de plus grave n'est dit.
-      annonce = dits.join(' ') || Construction.phraseDuReglage(batie.faits, rts.length);
-      if (!dits.length) explication = ecarts || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree, rts.length) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree) ||
-        Generateur.phraseDesLonguesSeances65(entree);
+      dits = Construction.annonces(catalogueIndexe(), entree, batie.faits, rts.length);
     }
     if (!rts.length) {
       construit = null;
@@ -20755,7 +20765,7 @@
     }
     if (!construit) {
       construit = { entree: entree, routines: rts, faites: [], dossier: null, erreur: '', enCours: false,
-                    annonce: annonce, explication: explication, neuf: {}, versCatalogue: false, historique: null, changements: [], ajouts: {}, reprises: {},
+                    annonce: dits.devant, explication: dits.explique, neuf: {}, versCatalogue: false, historique: null, changements: [], ajouts: {}, reprises: {},
                     supersetsJournal: journalDesSupersets, derniereSeparee: null };
     }
     construit.nombre = nombre;
@@ -24299,7 +24309,8 @@
   function ouvrirCommentDecide() {
     var jour = new Date();
     var page = Decide.page({ objectif: Profil.objectifDe(profil), debutant: Profil.estDebutant(profil), anciennete: Profil.ancienneteDuCoach(profil),
-      plus65: Profil.plus65DuProfil(profil, jour) === true, reglage: Profil.rythmeDe(profil), prudence: Profil.prudenceDuProfil(profil, jour) });
+      plus65: Profil.plus65DuProfil(profil, jour) === true, reglage: Profil.rythmeDe(profil), prudence: Profil.prudenceDuProfil(profil, jour),
+      materiel: (profil && profil.materiel) || null, intention: (profil && profil.intention) || null });
     feuilleProfil = function (cible) { Rendu.rendreFeuilleCommentDecide(cible, page); };
     ouvrirFeuilleProfil();
   }

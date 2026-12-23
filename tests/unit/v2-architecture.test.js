@@ -1528,9 +1528,13 @@ const NOTIONS = [
     raison: 'QUESTIONNAIRE-COACH-V2 §1.2 : rien de ce que les séries savent n’est demandé, c’est montré — ' +
       'l’écran « Ce que je sais » et la durée habituelle de l’écran « Temps » lisent ce fait, aucun ne recompte.' },
   // ── 60-2a — « JUSTE UN CARNET » SE TAIT PARTOUT, D'UNE SEULE VOIX ─────────
+  { notion: 'la fourchette de reps d’une consigne (23/12/2026 : l’étiquette et la puce d’intention disaient deux fourchettes au poids du corps)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'fourchetteDeReps', lecteurs: ['app.js'],
+    raison: 'les bornes du poids du corps quand la consigne en porte, sinon celles de sa zone : `etiquetteZone` et la puce de la tête lisent la même.' },
   { notion: 'le silence du coach au profil (« Juste un carnet », MOTEUR I13 : le plan, la semaine allégée annoncée, le badge et la carte de fin de bloc)', pr: '60-U2',
-    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js', 'profil.js'],
+    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js', 'profil.js', 'comment-decide.js'],
     parAilleurs: { 'plan.js': ['planDeSeance', 'verifierSilenceDuProgramme'],
+                   'comment-decide.js': ['page'],   // « Comment ton coach décide » dit que le coach se tait
                    'profil.js': ['repriseAProposer'],   // Q64 : « On repart en douceur ? » ne se demande jamais en « Juste un carnet »
                    'app.js': ['semaineAllegeeEnCours', 'programmeDuDossierCalcule', 'rendreBandeauPhase'] },
     // La forme écrite à la main, hors du moteur : l'intention du PROFIL comparée à

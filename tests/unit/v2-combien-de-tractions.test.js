@@ -29,7 +29,7 @@ const slugs = (e) => G.generer(cat, e).reduce((t, rt) => t.concat(rt.exercices.m
 
 describe('le programme suit la réponse, pour tous les buts', () => {
   test('sans réponse, la liste d’avant : aucune traction d’office', () => {
-    expect(G.tirageDeLaPersonne(entree())).toBeNull();
+    expect(G.tirageDeLaPersonne(cat, entree())).toBeNull();
     BUTS.forEach((objectif) => expect(slugs(entree({ objectif }))).not.toContain('tractions'));
   });
   test('3 ou plus : des tractions, même chez un débutant ; 2 ou moins : jamais des tractions seules', () => {
@@ -50,7 +50,7 @@ describe('le programme suit la réponse, pour tous les buts', () => {
     expect(l.prioritaire).toBe(true);
   });
   test('65 ans et plus, zéro : la poulie et la machine d’abord', () => {
-    expect(G.tirageDeLaPersonne(entree(Object.assign({ plus65: true }, dit(0)))).slice(0, 2)).toEqual(['tirage_poitrine_poulie', 'tirage_poitrine_machine']);
+    expect(G.tirageDeLaPersonne(cat, entree(Object.assign({ plus65: true }, dit(0)))).slice(0, 2)).toEqual(['tirage_poitrine_poulie', 'tirage_poitrine_machine']);
   });
   test('à la maison avec une barre : l’élastique, sinon la négative, cinq reps au plus ; jamais des tractions seules', () => {
     const e = entree(Object.assign({ materiel: 'maison_minimal', barre_traction: true }, dit(0)));
@@ -65,9 +65,9 @@ describe('le programme suit la réponse, pour tous les buts', () => {
       const rts = C.construireAvecFaits(cat, e, { cible: null, declaree: 60, priorites: [], catalogue: cat, refusPaires: [], structureDe }).routines;
       const s = rts.reduce((t, rt) => t.concat(rt.exercices.map((l) => l.exercise_slug)), []);
       expect([objectif, n, s.includes('tractions')]).toEqual([objectif, n, n === 8]);
-      expect(G.phraseDesTractions(e, rts)).toMatch(n ? /^Tu fais 8 tractions d’affilée : je les mets/ : /^Tu fais zéro traction d’affilée : je pars/);
+      expect(G.phraseDesTractions(cat, e, rts)).toMatch(n ? /^Tu fais 8 tractions d’affilée : je les mets/ : /^Tu fais zéro traction d’affilée : je pars/);
     }));
-    expect(G.phraseDesTractions(entree(), [])).toBeNull();
+    expect(G.phraseDesTractions(cat, entree(), [])).toBeNull();
   });
 });
 

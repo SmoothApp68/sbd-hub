@@ -78,7 +78,8 @@ Tests : `tests/unit/v2-reprise-et-decharge.test.js` (la consigne, le plan et son
 ## 7. Ce qui n'est pas dans ce lot
 
 - **En séance** (la question après la première série, la marche montée tout de suite) : fil « Coacher en temps réel », après cette fusion. La carte ne les promet donc pas encore.
-- **Moins de séries après trois mois** et **les figures** (le choix « Garder ma figure » ou la marche d'en dessous, deux boutons de même poids) : un second lot. Une figure garde aujourd'hui sa ligne « max », qui se règle sur la tenue du jour.
+- **Moins de séries après douze semaines** : fait, `deltas/2026-12-23-reprise-moins-de-series.md`.
+- **Les figures** (le choix « Garder ma figure » ou la marche d'en dessous, deux boutons de même poids) : le lot suivant. Une figure garde aujourd'hui sa ligne « max », qui se règle sur la tenue du jour.
 - Limite connue : la carte dit la remontée de la coupure de la PERSONNE ; un exercice absent depuis plus longtemps qu'elle (plus d'un an) suit sa propre ligne de la table, et son « Pourquoi » le dit.
 - Limite connue (vue sur les vies simulées, 23/12) : **à la plus petite charge du matériel, la dose ne retire rien** (la barre vide à 20 kg : aucun cran dessous). L'exercice revient à la même charge, sans rep de plus. C'est le cas « barre trop lourde : un autre exercice », décidé pour le débutant seulement ; rien n'est décidé pour une reprise.
 - Limite connue : une séance d'avant dont la dernière série était un essai plus lourd (20 kg × 18, puis 30 kg × 5) donne une charge de travail haute ; la dose en part, comme toute consigne.

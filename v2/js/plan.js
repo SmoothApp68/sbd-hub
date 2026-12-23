@@ -1983,10 +1983,14 @@
     // ligne haute et sa dégressive ; une série de moins (même charge) ou la charge d'un cran plus bas / de P x 0,95. Elle
     // l'emporte sur la série de plus acceptée avant elle (une série de moins n'ajoute pas de ligne).
     if (allege && !consigne.allegee && !consigne.repli && consigne.etat !== 'silence') consigne = M.consigneAlleger(consigne, allege);
-    if (routinePlus && !consigne.allegee && !consigne.alleger) consigne = M.consigneSerieDePlus(consigne, routinePlus);
+    // Second lot de la reprise (23/12/2026) — LA SÉANCE OÙ L'EXERCICE REVIENT après plus de douze semaines, sur « Oui » (`fondement.retourEnSeries`) : la part de séries
+    // d'une semaine allégée, sur la même base (reculs compris). UNE SEULE RÉDUCTION : la semaine allégée et « alléger » gardent la main (la fonction ne touche pas leur
+    // consigne) ; la série de plus et la série de moins ne s'y ajoutent pas ce jour-là.
+    consigne = M.consigneDuRetourEnSeries(consigne, seriesRoutine);
+    if (routinePlus && !consigne.allegee && !consigne.alleger && !consigne.retourSeries) consigne = M.consigneSerieDePlus(consigne, routinePlus);
     // 189 (MOTEUR §14.11) — « UNE SÉRIE DE MOINS JUSQU'À LA FIN DE TA SÈCHE », acceptée : la consigne sait que la routine compte
     // `moins` séries et que la séance en garde une de moins (jamais sous 2) ; les charges suivent leur cours.
-    if (moins && !consigne.allegee) consigne = M.consigneSerieDeMoins(consigne, moins);
+    if (moins && !consigne.allegee && !consigne.retourSeries) consigne = M.consigneSerieDeMoins(consigne, moins);
     var siens = (paris || []).filter(function (l) {
       return l && l.exercise_slug === base.slug && l.fondement && l.fondement.seance === seanceId;
     });
@@ -3179,7 +3183,7 @@
           var tSeries = (x.lignes || []).filter(function (l) { return l.type === 'travail'; }).length;
           var fSeries = { deRoutine: !!exo.routine_exercise_id, seance: tSeries,
             routine: Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? Number(seriesRoutine[slug]) : null,
-            plus: !!x.consigne.serieDePlus, moins: !!x.consigne.serieDeMoins, allegee: !!x.consigne.allegee };
+            plus: !!x.consigne.serieDePlus, moins: !!x.consigne.serieDeMoins, allegee: !!x.consigne.allegee, reprise: !!x.consigne.retourSeries };
           var capSe = Voix().capturer(function () { return Moteur().pourquoiSeries(fSeries); });
           if (capSe.texte) {
             x.pourquoi.series = capSe.texte;
@@ -4363,7 +4367,11 @@
       if (!x || !x.consigne) return;
       // 174 — la 4e marche (« alléger ») retire aussi, sur son exercice : les séries au-delà de celles qu'elle couvre et la
       // ligne dégressive. Jamais une série validée.
-      var semaine = !!plan.allegee && !!x.consigne.allegee;
+      // Second lot de la reprise — la séance où l'exercice revient (`retourSeries`) : la même mécanique que la semaine, sur son exercice.
+      // Ses lignes portent `reprise` : l'app note le geste du coach (`reprise_series`), la séance n'est pas une séance écourtée.
+      var compte = plan.allegee && x.consigne.allegee ? x.consigne.allegee : (x.consigne.retourSeries || null);
+      var semaine = compte !== null;
+      var reprise = semaine && compte === x.consigne.retourSeries;
       var alleger = !!x.consigne.alleger;
       if (!semaine && !alleger) return;
       if (typeof iExo === 'number' && x.iExo !== iExo) return;
@@ -4376,7 +4384,7 @@
         var dejaGardees = lignesX.filter(function (l) {
           return (l.type === 'travail' && (l.validee || l.role !== 'hors')) || (l.type === 'recul' && l.validee);
         }).length;
-        var dit = nombre(x.consigne.allegee.series);
+        var dit = nombre(compte.series);
         restantAGarder = Math.max(0, (dit === null ? 0 : dit) - dejaGardees);
       }
       lignesX.filter(function (l) {
@@ -4388,7 +4396,7 @@
         }
         return alleger && l.type === 'degressive';
       }).map(function (l) { return l.iSerie; }).sort(function (a, b) { return b - a; })
-        .forEach(function (i) { sortie.push({ iExo: x.iExo, iSerie: i }); });
+        .forEach(function (i) { sortie.push(reprise ? { iExo: x.iExo, iSerie: i, reprise: true } : { iExo: x.iExo, iSerie: i }); });
     });
     return sortie;
   }
@@ -6886,6 +6894,49 @@
     });
   }
 
+  // I19 amendé (second lot de la reprise, 23/12/2026, delta `2026-12-23-reprise-moins-de-series.md`, aucun numéro de plus) — LA SÉANCE OÙ L'EXERCICE REVIENT GARDE LA
+  // PART DE SÉRIES D'UNE SEMAINE ALLÉGÉE, UNE SEULE FOIS. Pour chaque consigne qui porte `retourSeries` :
+  //   · le fait est sur la consigne (`fondement.retourEnSeries`), et la prudence de la séance porte le « Oui » (`douceDepuis`) quand les entrées la donnent ;
+  //   · une seule réduction : ni semaine allégée, ni « alléger », ni série de plus, ni série de moins sur la même consigne ;
+  //   · le compte est celui de `Moteur.seriesAllegees` sur la base annoncée, strictement sous elle, jamais sous 1 ;
+  //   · aucune ligne haute, aucune ligne de test ;
+  //   · après la coupe (`lignesARetirer`), le nombre de séries posé est le nombre annoncé (une série validée ou couverte ne part jamais).
+  // Et une consigne marquée qui ne porte PAS `retourSeries` a sa raison : une autre réduction déjà là, une base inconnue, ou rien à retirer.
+  function verifierRetourEnSeries(plan, entrees, erreurs) {
+    if (!plan) return;
+    var M = Moteur();
+    (plan.exercices || []).forEach(function (x) {
+      var k = x && x.consigne;
+      if (!k || k.etat === 'silence') return;
+      var nom = 'exercice ' + x.iExo + ' (' + x.slug + ')';
+      var err = function (texte) { erreurs.push('I19 — ' + nom + ' : ' + texte); };
+      var r = k.retourSeries;
+      if (!r) {
+        if (!(k.fondement && k.fondement.retourEnSeries === true) || k.allegee || k.alleger) return;
+        var esc = (entrees && entrees.escalier) || {}, sr = esc.seriesRoutine || {};
+        var base = Object.prototype.hasOwnProperty.call(sr, x.slug) ? baseDeDecharge(sr[x.slug], (esc.reculsRoutine || {})[x.slug]) : null;
+        if (base !== null && base >= 1 && M.seriesAllegees(base) < base) err('la reprise devait garder ' + M.seriesAllegees(base) + ' série(s) sur ' + base + ', la consigne ne le dit pas');
+        return;
+      }
+      if (!(k.fondement && k.fondement.retourEnSeries === true)) err('moins de séries pour une reprise, sans le fait sur la consigne');
+      if (entrees && entrees.prudence && !entrees.prudence.douceDepuis) err('moins de séries pour une reprise, sans « Oui » à la reprise en douceur');
+      if (k.allegee || k.alleger || k.serieDePlus || k.serieDeMoins) err('moins de séries pour une reprise ET une autre règle de séries sur la même consigne');
+      if (r.series !== M.seriesAllegees(r.routine) || !(r.series < r.routine) || !(r.series >= 1)) {
+        err('une reprise à ' + r.series + ' série(s), pour ' + M.seriesAllegees(r.routine) + ' attendue(s) sur ' + r.routine);
+      }
+      if (k.n !== r.series || k.couvre !== r.series) err('la consigne couvre ' + k.couvre + ' série(s), la reprise en annonce ' + r.series);
+      if (k.haut) err('une ligne haute à la séance de reprise');
+      (x.lignes || []).forEach(function (l) { if (l.role === 'test') err('la série ' + l.iSerie + ' est une ligne de test à la séance de reprise'); });
+      var posables = (x.lignes || []).filter(function (l) { return l.type === 'travail' || l.type === 'recul'; });
+      var retirees = {};
+      lignesARetirer(plan, x.iExo).forEach(function (q) { retirees[q.iSerie] = true; });
+      var posees = posables.filter(function (l) { return retirees[l.iSerie] !== true; }).length;
+      var intouchables = posables.filter(function (l) { return l.validee || l.role !== 'hors'; }).length;
+      var annoncees = Math.max(Math.min(r.series, posables.length), intouchables);
+      if (posees !== annoncees) err(posees + ' série(s) posée(s) après la coupe de la reprise, pour ' + annoncees + ' annoncée(s)');
+    });
+  }
+
   // ══ I79 à I81 — L'ONDULATION (193-3, MOTEUR §9.29) ═════════════════════════════
   //   · I79 — une zone de plan n'est jamais remplacée en silence : la consigne d'un exercice à zone de plan porte cette zone
   //     (ni la correction de l'exercice, ni un bloc, ni l'habitude ne la déplacent) ;
@@ -7701,6 +7752,7 @@
     verifierPhase(plan, parisSeance, erreurs);
     verifierObjectif(plan, parisSeance, erreurs);
     verifierEscalier(plan, entrees, erreurs);
+    verifierRetourEnSeries(plan, entrees, erreurs);
     verifierProgramme(plan, entrees, erreurs);
     verifierOndulation(plan, erreurs);
     verifierMarches(plan, erreurs);

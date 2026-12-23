@@ -188,8 +188,9 @@ describe('le programme lit la même étape que le chat', () => {
   });
   test('la base manque des deux côtés : le L-sit, et le programme le dit', () => {
     expect(figures({ depart_calisthenie: { tractions: 0, dips: 0 } })).toEqual(['l_sit_pieds_sol', 'l_sit_pieds_sol']);
-    expect(G.avertissementsCalisthenie(entree({ depart_calisthenie: { tractions: 0, dips: 0 } }), index)).toEqual(['Tu vises le muscle-up : on construit d’abord la base, tractions et dips.']);
-    expect(G.avertissementsCalisthenie(entree({ marches_faites: BASES }), index)).toEqual([]);
+    const dit = (o) => { const e = entree(o); return G.avertissementsCalisthenie(e, index, G.generer(index, e)); };
+    expect(dit({ materiel: 'salle_complete', depart_calisthenie: { tractions: 0, dips: 0 } })).toEqual(['Tu vises le muscle-up : on construit d’abord la base, tractions et dips.']);
+    expect(dit({ marches_faites: BASES })).toEqual([]);
   });
   test('la figure par défaut : le front lever avec ses 8 tractions, le L-sit sans', () => {
     expect(figures({ figure_visee: null, depart_calisthenie: { tractions: 8 } })[0]).toBe('front_lever_groupe');

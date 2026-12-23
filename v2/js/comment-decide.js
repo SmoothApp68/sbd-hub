@@ -4,7 +4,7 @@
 // (`Plan.planDeSeance`). Aucune charge, aucune décision, aucune phrase de résultat n'est écrite ici : si une règle change, la page change avec elle.
 // Ici ne vivent que le scénario (ce que la personne d'exemple réussit ou rate) et les quelques mots qui l'entourent.
 //
-// Pur : aucune lecture ni écriture de données. `p` = `{ objectif, debutant, anciennete, plus65, reglage, prudence }`, lus au profil par l'app.
+// Pur : aucune lecture ni écriture de données. `p` = `{ objectif, debutant, anciennete, plus65, reglage, prudence, materiel, intention }`, lus au profil par l'app.
 
 (function (racine) {
   'use strict';
@@ -20,11 +20,11 @@
   var SERIES = 3;
   var REPOS_LONG = 4 * MINUTE, REPOS_COURT = MINUTE;
 
-  var COUCHE = { slug: 'exemple_couche', nom: 'Développé couché', equipement: 'barre', famille: 'couche', mesure: 'charge_reps' };
-  var MACHINE = { slug: 'exemple_machine', nom: 'Développé couché à la machine', equipement: 'machine', famille: null, mesure: 'charge_reps', cran: 5 };
+  // `kg` : la charge de départ de l'exemple (un chiffre rond, jamais un conseil), pour un débutant et pour les autres. `cran` : le pas de la pile.
+  var COUCHE = { slug: 'exemple_couche', nom: 'Développé couché', equipement: 'barre', famille: 'couche', mesure: 'charge_reps', kg: { debutant: 40, autre: 80 } };
+  var MACHINE = { slug: 'exemple_machine', nom: 'Développé couché à la machine', equipement: 'machine', famille: null, mesure: 'charge_reps', cran: 2.5, kg: { debutant: 60, autre: 60 } };
+  var HALTERES = { slug: 'exemple_halteres', nom: 'Développé couché aux haltères', equipement: 'haltere', famille: null, mesure: 'charge_reps', cran: 2, kg: { debutant: 48, autre: 48 } };
   var TRACTIONS = { slug: 'exemple_tractions', nom: 'Tractions', equipement: 'aucun', famille: null, mesure: 'reps' };
-  // La charge de départ de l'exemple : un chiffre rond, jamais un conseil.
-  var CHARGE = { debutant: 40, autre: 80 };
 
   function fiche(x) {
     return { slug: x.slug, nom: x.nom, equipement: x.equipement, mesure: x.mesure, charge: x.mesure === 'reps' ? 'aucune' : 'externe',
@@ -105,22 +105,29 @@
     jouer([s, s, s], SERIES);
   }
 
-  function exempleEnCharge(p) {
+  // L'exercice de l'exemple : le premier que le matériel de la personne permet, ou `null` (rien qui se charge : l'exemple se joue en reps).
+  // Le débutant part des machines, sauf quand le but suit les barres ; la calisthénie s'exerce au poids du corps.
+  function exerciceCharge(p) {
+    var programme = Modele().specialiteDe(p.objectif).programme, dispo = racine.THProfil.equipementsDe(p.materiel);
+    if (programme.gabarit === 'calisthenie') return null;
+    return (p.debutant === true && programme.gabarit !== 'familles' ? [MACHINE, HALTERES, COUCHE] : [COUCHE, HALTERES])
+      .filter(function (x) { return dispo === null || dispo.indexOf(x.equipement) >= 0; })[0] || null;
+  }
+
+  function exempleEnCharge(p, x) {
     var M = Moteur(), sp = Modele().specialiteDe(p.objectif);
-    var debutant = p.debutant === true;
-    var x = debutant && sp.programme.gabarit !== 'familles' ? MACHINE : COUCHE;   // le débutant part des machines, sauf quand le but suit les barres
-    var zone = M.zoneDe(sp.programme.reps[0]);
-    var kg = debutant ? CHARGE.debutant : CHARGE.autre;
+    var zone = M.zoneDe(sp.programme.reps[x.equipement === 'barre' ? 0 : 1]);   // lourd seulement à la barre, comme le programme
+    var kg = p.debutant === true ? x.kg.debutant : x.kg.autre;
     var jouer = partie(p, x, zone.cle);
     var egales = function (reps, reste) { return [0, 1, 2].map(function () { return { charge: kg, reps: reps, ressenti: reste }; }); };
     connaitreLaPile(x, kg, zone, jouer);
     jouer(egales(zone.haut - 1, 'reste_2'), SERIES);   // la séance d'avant l'exemple : le coach a déjà un repère
     var seances = [];
-    var ajouter = function (r, faites, enSeance) {
+    var ajouter = function (r, faites, enSeance, titre) {
       var charges = faites.map(function (f) { return { charge: f.charge }; });
       var apres = enSeance ? enSeance : laPlusLourde(demandees(r.apres));
       var k = r.exercice.constat;
-      seances.push({ verbe: verbeDe(laPlusLourde(charges), apres), series: faites.map(function (f) { return { texte: Modele().chargeFois(f.charge, f.reps, undefined, { nature: 'fait', objet: null }), neuve: f.charge > kg }; }),
+      seances.push({ titre: titre || null, verbe: verbeDe(laPlusLourde(charges), apres), series: faites.map(function (f) { return { texte: Modele().chargeFois(f.charge, f.reps, undefined, { nature: 'fait', objet: null }), neuve: f.charge > kg }; }),
                      fait: enSeance ? null : k ? k.verdict : null, suite: enSeance ? r.exercice.rate.phrase : k ? k.suite : null });
     };
     var premiere = egales(zone.haut, 'reste_2'), r = jouer(premiere, SERIES);
@@ -149,7 +156,7 @@
         jourSans = [0, 1, 2].map(function () { return { charge: demandee, reps: reps, ressenti: 'reste_0' }; });
         sans = autre(jourSans, SERIES);
       }
-      ajouter(sans, jourSans);
+      ajouter(sans, jourSans, null, 'Un autre exemple, un jour sans');   // une autre partie : elle ne suit pas les séances d'au-dessus
     }
     return { titre: x.nom + ', de ' + zone.bas + ' à ' + zone.haut + ' reps', seances: seances,
              // Ce que les règles d'à côté disent, lu sur la partie jouée.
@@ -185,7 +192,8 @@
   var TITRE = 'Comment ton coach décide';
   // LA PAGE : ce que l'écran pose, dans l'ordre. Aucune décision dans l'écran.
   function page(p) {
-    var sp = Modele().specialiteDe(p.objectif), ex = sp.programme.gabarit === 'calisthenie' ? exempleEnReps(p) : exempleEnCharge(p), regles = [];
+    var sp = Modele().specialiteDe(p.objectif), x = exerciceCharge(p), ex = x ? exempleEnCharge(p, x) : exempleEnReps(p), regles = [];
+    var muet = Moteur().coachSeTait(p.intention || null);   // « Juste un carnet » : la page dit que le coach se tait, puis ce qu'il dirait
     if (ex.premierPas === 1) regles.push('D\u2019ordinaire, je monte d\u2019un cran, celui de ton matériel, et d\u2019abord sur une seule série.');
     else if (ex.premierPas > 1) regles.push('Quand ta séance est réussie avec de la marge, je monte d\u2019un cran, celui de ton matériel.');
     else if (!ex.enReps) regles.push('J\u2019ajoute d\u2019abord des reps. Le cran suivant de ton matériel vient quand tu peux le tenir.');
@@ -196,8 +204,8 @@
     regles.push('Le « Pourquoi ? » de chaque exercice donne la raison du jour, avec tes chiffres.');
     return {
       titre: TITRE,
-      intro: 'Je pars de ce que tu as fait : la charge, les reps, et ce qu\u2019il t\u2019en restait. Je propose, tu décides.',
-      exemple: { titre: ex.titre, note: 'Un exemple inventé. Les réponses sont celles que je donne vraiment, avec tes réglages.', seances: ex.seances },
+      intro: (muet ? 'Tu as choisi « ' + racine.THProfil.libelleDe(racine.THProfil.INTENTIONS, p.intention) + ' » : je ne te propose rien. Voici comment je décide quand on me laisse parler. ' : '') + 'Je pars de ce que tu as fait : la charge, les reps, et ce qu\u2019il t\u2019en restait. Je propose, tu décides.',
+      exemple: { titre: ex.titre, note: 'Un exemple inventé. Les réponses sont celles que je donne' + (muet ? ' quand je parle.' : ' vraiment, avec tes réglages.'), seances: ex.seances },
       regles: { titre: 'À chaque fois', phrases: regles },
       sources: { titre: 'D\u2019où ça vient', phrases: ['Ajouter des reps ou de la charge avec le temps fait mieux que tout figer : des études vont dans ce sens, surtout chez des débutants.',
         'Le moment exact où monter est un repère de coach, pas une règle prouvée.'] }

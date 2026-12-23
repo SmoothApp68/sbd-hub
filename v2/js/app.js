@@ -17472,6 +17472,7 @@
           var photo = { id: P.identifiant(r.jour, Date.now(), Math.floor(Math.random() * 1e6)), jour: r.jour, pose: r.pose,
             blob: reduite.blob, largeur: reduite.largeur, hauteur: reduite.hauteur, ajoutee_a: maintenant };
           fermerVoile();
+          demanderPersistance();   // 23/12/2026 (M32) : une photo n'est que sur l'appareil, comme une séance pas encore envoyée
           surLaBasePhotos(function (db) { return P.ajouter(db, photo); }).then(function () {
             etatPhotos.liste = P.trier((etatPhotos.liste || []).concat([photo]));
           }, function () { etatPhotos.erreur = 'La photo n’a pas pu être gardée (place insuffisante sur le téléphone ?).'; })

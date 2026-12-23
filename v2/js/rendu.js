@@ -11196,7 +11196,7 @@
   function rendrePhotos(cible, vue) {
     if (!cible) return;
     vider(cible);
-    cible.appendChild(el('p', 'photos-note', 'Tes photos restent sur ce téléphone. Elles ne sont jamais envoyées.'));
+    cible.appendChild(el('p', 'photos-note', 'Tes photos restent sur ce téléphone, elles ne sont jamais envoyées. Si tu changes de téléphone ou si tu supprimes l’app, elles sont perdues.'));
     var choisir = doc.createElement('input');
     choisir.type = 'file';
     choisir.accept = 'image/*';

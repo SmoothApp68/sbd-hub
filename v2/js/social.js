@@ -588,9 +588,11 @@
   var GROUPE_MAX = 6;
   var MESSAGE_MAX = 140;
   var PHRASE_MESSAGE_GROUPE = 'Un message fait de 1 à ' + MESSAGE_MAX + ' caractères.';
+  var PHRASE_DE_LA_DISCUSSION = 'Visible par le groupe · s’efface au plus tard 24 h après la séance';
   var MESSAGES_RAPIDES = ['On y va ?', 'Je commence', 'Dernière série !'];
   var EMOJIS_GROUPE = ['🔥', '💪'];
   var RAFRAICHIR_GROUPE_MS = 20000;       // le direct se relit environ toutes les 20 s (pas de temps réel)
+  var RAFRAICHIR_DISCUSSION_MS = 5000;    // la discussion ouverte se relit plus vite : on y attend une réponse
   var ACTIF_MS = 3 * 60 * 1000;           // point vert : une série validée il y a moins de 3 min
   var LIGNES_DU_DIRECT = 2;               // la carte garde sa hauteur : les 2 dernières séries, « Tout voir » pour le reste
 
@@ -599,6 +601,35 @@
     var t = String(texte === null || texte === undefined ? '' : texte).trim();
     var n = Array.from(t).length;
     return n >= 1 && n <= MESSAGE_MAX ? t : null;
+  }
+
+  // 23/12/2026 — LA DISCUSSION DU GROUPE. Les messages lus, puis les miens qui attendent encore dans la file du téléphone
+  // (jamais deux fois : l'identifiant est le même des deux côtés). `suite` : le même auteur que juste avant, son nom ne se répète pas.
+  function discussionDuGroupe(messages, file, groupeId) {
+    var lus = (messages || []).map(function (m) {
+      return { id: m.id || null, pseudo: m.pseudo, moi: !!m.moi, texte: m.texte, le: m.cree_le, attente: false };
+    });
+    var connus = lus.map(function (m) { return m.id; });
+    var enFile = (file || []).filter(function (m) {
+      return m && m.groupe_id === groupeId && m.geste === undefined && connus.indexOf(m.id) < 0;
+    }).map(function (m) { return { id: m.id, pseudo: null, moi: true, texte: m.texte, le: m.le, attente: true }; });
+    return lus.concat(enFile).map(function (m, i, l) {
+      var avant = l[i - 1];
+      return Object.assign(m, { emoji: EMOJI_SEUL.test(m.texte),
+                                suite: !!avant && avant.moi === m.moi && (m.moi || avant.pseudo === m.pseudo) });
+    });
+  }
+  // Un à trois émojis, rien d'autre : affichés en grand, sans bulle.
+  var EMOJI_SEUL = /^(?:\p{Extended_Pictographic}(?:[\uFE0F\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic})*){1,3}$/u;
+  // Combien de messages des autres depuis le dernier que j'ai lu (`luLe`, l'instant de la base ; rien de lu : tous).
+  function messagesNonLus(messages, luLe) {
+    var t = instantDe(luLe);
+    return (messages || []).filter(function (m) { return !m.moi && (t === null || instantDe(m.cree_le) > t); }).length;
+  }
+  // « leo : Ça marche » — le dernier message, sur le bouton de la carte.
+  function apercuDeLaDiscussion(messages) {
+    var d = (messages || [])[(messages || []).length - 1];
+    return d ? (d.moi ? 'toi' : d.pseudo) + ' : ' + d.texte : null;
   }
 
   var instantDe = function (iso) { var t = Date.parse(iso); return isNaN(t) ? null : t; };
@@ -1198,6 +1229,8 @@
   };
   // Ce que « Bloquer » fait, dit avant de confirmer, partout où l'on bloque (v2_179 : les commentaires aussi).
   var EFFET_DU_BLOCAGE = 'Vous ne vous verrez plus. Vos abonnements, réactions et commentaires chez l’un et chez l’autre sont effacés, même si tu débloques ensuite.';
+  // Depuis la discussion du groupe : celui qui bloque quitte aussi le groupe (`groupe_apres_blocage`, SOCIAL-V1 §7.1).
+  var EFFET_DU_BLOCAGE_EN_GROUPE = EFFET_DU_BLOCAGE + ' Tu quittes aussi ce groupe ; ta séance continue.';
   // Un commentaire refusé par la base (`commenter`) dit pourquoi ; `null` = une panne, pas un refus.
   var REFUS_DE_COMMENTAIRE = [
     ['lien refusé', 'Pas de lien dans un commentaire.'],
@@ -1293,6 +1326,10 @@
     MESSAGES_RAPIDES: MESSAGES_RAPIDES,
     EMOJIS_GROUPE: EMOJIS_GROUPE,
     RAFRAICHIR_GROUPE_MS: RAFRAICHIR_GROUPE_MS,
+    RAFRAICHIR_DISCUSSION_MS: RAFRAICHIR_DISCUSSION_MS,
+    discussionDuGroupe: discussionDuGroupe, messagesNonLus: messagesNonLus, apercuDeLaDiscussion: apercuDeLaDiscussion,
+    PHRASE_DE_LA_DISCUSSION: PHRASE_DE_LA_DISCUSSION,
+    EFFET_DU_BLOCAGE_EN_GROUPE: EFFET_DU_BLOCAGE_EN_GROUPE,
     ACTIF_MS: ACTIF_MS,
     LIGNES_DU_DIRECT: LIGNES_DU_DIRECT,
     messageValide: messageValide,

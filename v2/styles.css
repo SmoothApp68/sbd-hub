@@ -2840,6 +2840,9 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .s-b3{background:transparent;color:var(--texte-2)}
 .s-demande,.s-ligne{display:flex;align-items:center;gap:10px;min-width:0}
 .s-demande{background:var(--panneau-2);border-radius:16px;padding:10px 12px;margin-bottom:var(--e3)}
+.s-demande[hidden]{display:none}
+#entree-invitation{margin:var(--e4) 0 0}
+.s-reessayer{display:block;margin:var(--e3) auto}
 .s-demande .s-t,.s-ligne .s-t{flex:1;min-width:0;overflow-wrap:anywhere}
 .s-demande small,.s-ligne small{display:block;color:var(--texte-2)}
 .g-invitation{flex-wrap:wrap}

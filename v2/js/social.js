@@ -572,6 +572,13 @@
     return !deja || COLONNES_GUILDE.some(function (k) { return s[k] !== deja[k]; });
   }
 
+  // Le serveur n'a pas su répondre alors que le téléphone a du réseau : « Le fil ne répond pas », « Tes amis ne répondent pas ».
+  function phraseNeRepondPas(quoi) {
+    var plusieurs = /^(les|mes|tes|ses) /.test(quoi);
+    return quoi.charAt(0).toUpperCase() + quoi.slice(1) + (plusieurs ? ' ne répondent pas' : ' ne répond pas') + ' pour l’instant. Ce n’est pas ton réseau.';
+  }
+  var PHRASE_FIL_SANS_RESEAU = 'Pas de réseau : voici le dernier fil lu. Il se met à jour tout seul au retour du réseau.';
+
   // ══ LE GROUPE DE SÉANCE (91, SOCIAL-V1 « Groupe », décisions du 14/10/2026) ═══════════════════════════════════
   //
   // Éphémère, le temps d'une séance : 2 à 6 personnes, abonnés mutuels seulement, un groupe à la fois. Chacun garde SA
@@ -1278,6 +1285,7 @@
     // 91 — le groupe de séance
     GROUPE_MAX: GROUPE_MAX,
     MESSAGE_MAX: MESSAGE_MAX,
+    phraseNeRepondPas: phraseNeRepondPas, PHRASE_FIL_SANS_RESEAU: PHRASE_FIL_SANS_RESEAU,
     PHRASE_MESSAGE_GROUPE: PHRASE_MESSAGE_GROUPE,
     NOM_GUILDE_MIN: NOM_GUILDE_MIN,
     NOM_GUILDE_MAX: NOM_GUILDE_MAX,

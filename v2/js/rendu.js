@@ -12240,6 +12240,7 @@
     if (vue.etat === 'charge') { cible.appendChild(el('p', 's-gris s-note', 'Chargement…')); return true; }
     if (vue.etat === 'erreur') {
       cible.appendChild(el('p', 's-gris s-note s-erreur', vue.message || 'Il faut le réseau pour voir le social.'));
+      if (vue.surReessayer) cible.appendChild(boutonSocial('Réessayer', 's-b2 s-reessayer', vue.surReessayer));
       return true;
     }
     return false;
@@ -12313,6 +12314,10 @@
       cible.appendChild(r);
     });
     if (etatSocial(cible, vue)) return;
+    if (vue.dernierLu) {
+      cible.appendChild(el('p', 's-gris s-note s-dernier-lu', vue.dernierLu.texte));
+      if (vue.dernierLu.sur) cible.appendChild(boutonSocial('Réessayer', 's-b2 s-reessayer', vue.dernierLu.sur));
+    }
     var cartes = vue.cartes || [];
     cartes.forEach(function (c) {
       var carte = el('div', 's-carte');
@@ -13144,6 +13149,18 @@
     });
   }
   // La page d'un lien d'invitation (« /i/<jeton> ») : qui invite, et trois gestes. Rien n'est écrit avant d'avoir choisi.
+  // L'écran d'entrée ouvert par un lien d'invitation.   vue = { pseudo, couleur } | null
+  function rendreQuiInvite(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    cible.hidden = !vue;
+    if (!vue) return;
+    cible.appendChild(blasonSocial(vue.couleur, 34));
+    var t = el('div', 's-t');
+    t.appendChild(el('b', null, vue.pseudo + ' t’invite'));
+    t.appendChild(el('small', null, 'Connecte-toi ou crée ton compte : son invitation t’attend juste après.'));
+    cible.appendChild(t);
+  }
   function rendreInvitation(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -13577,7 +13594,7 @@
     // 64B — le jeu (JEU-V1 §9).
     rendreJeuAccueil: rendreJeuAccueil,
     // 87 — le social, étage 1.
-    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis, rendreActivite: rendreActivite, rendreDecouvrir: rendreDecouvrir, rendreInvitation: rendreInvitation,
+    rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis, rendreActivite: rendreActivite, rendreDecouvrir: rendreDecouvrir, rendreInvitation: rendreInvitation, rendreQuiInvite: rendreQuiInvite,
     rendreGuilde: rendreGuilde,
     // 91 — le groupe de séance.
     rendreGroupeSeance: rendreGroupeSeance, rendreGroupeAccueil: rendreGroupeAccueil, rendreGroupeVue: rendreGroupeVue,

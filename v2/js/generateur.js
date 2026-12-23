@@ -1027,6 +1027,41 @@
     return trouve;
   }
 
+  // LE RANG D'UN REMPLAÇANT JAMAIS FAIT (23/12/2026, delta « remplacer-ordre-du-coach ») : UNE fonction, lue par « Remplacer », « Je n'en veux
+  // pas », « Machine prise » et « Changer un accessoire » (`Seance.exercicesProposes`, après l'historique et le matériel de la personne).
+  // Dans l'ordre : le poste libre (`poste` : celui de `slug` est PRIS), la préférence de la fiche du but (Force : la barre), le matériel de la
+  // même nature (jamais des anneaux, des sangles ou un élastique devant une charge ; l'inverse pour un but au poids du corps),
+  // la liste du coach (`MOTIFS`, celle qui construit les programmes ; l'échelle du débutant d'abord), le même exercice avec un autre
+  // matériel, puis le matériel. À égalité, `exercicesProposes` départage.
+  function rangDuRemplacant(catalogue, slug, profil, poste) {
+    var Mo = racine.THModele, cat = catalogue || {}, p = profil || {}, f = cat[slug];
+    if (!f) return null;
+    var sansCharge = function (x) { return Mo.MATERIEL_QUI_CHARGE.indexOf(x.equipement) < 0; };
+    // La liste du coach : celle qui porte l'exercice, sinon la première qui porte un de ses frères ; au poids du corps en calisthénie, une
+    // des échelles (`cal_…`) d'abord.
+    var auCorps = specialite(p.objectif).programme.gabarit === 'calisthenie' && sansCharge(f);
+    var noms = Object.keys(MOTIFS).sort(function (a, b) { return auCorps ? (a.indexOf('cal_') === 0 ? 0 : 1) - (b.indexOf('cal_') === 0 ? 0 : 1) : 0; });
+    var qui = function (slugs) { return noms.filter(function (m) { return MOTIFS[m].some(function (s) { return contient(slugs, s); }); })[0]; };
+    var duCoach = MOTIFS[qui([slug]) || qui(Mo.freresDe(cat, slug))] || [];
+    var duBut = Mo.rangDuMaterielDeRemplacement(cat, slug, p.objectif), echelle = echelleDuDebutant(cat, p);
+    var tete = Mo.teteDuNom(f.nom), groupe = Mo.regroupementDe(cat, slug);
+    var place = function (l, v) { var i = l.indexOf(v); return i < 0 ? l.length : i; };
+    // Le même poste : la même barre, la même poulie, le même Smith ; pour une machine, une variante de la MÊME machine (la presse pieds hauts).
+    var postePris = function (s, x) {
+      return x.equipement === f.equipement && (contient(Mo.POSTES_PARTAGES, f.equipement) ||
+        (f.equipement === 'machine' && !contient(duCoach, s) && Mo.regroupementDe(cat, s) === groupe));
+    };
+    return function (s) {
+      var x = cat[s] || {}, i = duCoach.indexOf(s);
+      return [poste && postePris(s, x) ? 1 : 0,
+              duBut ? duBut(s) : 0,
+              sansCharge(f) ? (auCorps && !sansCharge(x) ? 1 : 0) : (sansCharge(x) ? 1 : 0),
+              i < 0 ? 1 : 0, echelle ? echelle(s) : 0, i < 0 ? 0 : i,
+              Mo.teteDuNom(x.nom) === tete ? 0 : 1, place(Mo.MATERIEL_QUI_CHARGE, x.equipement)]
+        .reduce(function (n, v) { return n * 100 + v; }, 0);
+    };
+  }
+
   // ── « Remplacer » dans l'aperçu ──────────────────────────────────────────────────
   // La personne choisit elle-même l'exercice (un frère de la feuille, ou le catalogue) : SEULE la place touchée change,
   // comme pour « Je n'en veux pas » — le motif, le rôle et les séries de la place restent, les reps suivent le nouvel
@@ -2140,9 +2175,7 @@
       var premier = function (slugs) {
         var connus = {};
         slugs.forEach(function (v) { if (faits[v] && faits[v].faitDans12Mois) connus[v] = { date: faits[v].derniere }; });
-        // Le débutant suit l'échelle du matériel (machine d'abord) pour ce qu'il n'a jamais fait.
-        var rang = debutant ? function (v) { return rangDeLEchelle((ficheDu(cat, v) || {}).equipement); } : null;
-        var tete = racine.THSeance.exercicesProposes(slugs, cat, connus, null, null, null, rang)[0];
+        var tete = racine.THSeance.exercicesProposes(slugs, cat, connus, null, null, null, rangDuRemplacant(cat, slug, profil))[0];
         return tete ? tete.slug : null;
       };
       var freres = Modele.freresDe(cat, slug).filter(function (v) { return (ficheDu(cat, v) || {}).equipement !== f.equipement && admis(v); });
@@ -2755,7 +2788,7 @@
     remplacePar: remplacePar,
     pourquoi: pourquoi,
     mentionsDeLigne: mentionsDeLigne,
-    FORME_SEANCES_PLEINES: FORME_SEANCES_PLEINES, joursDuProgramme: joursDuProgramme, placesMaxDuDebutant: placesMaxDuDebutant, echelleDuDebutant: echelleDuDebutant, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
+    FORME_SEANCES_PLEINES: FORME_SEANCES_PLEINES, joursDuProgramme: joursDuProgramme, placesMaxDuDebutant: placesMaxDuDebutant, echelleDuDebutant: echelleDuDebutant, rangDuRemplacant: rangDuRemplacant, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
     placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS, NOMS_DE_SEANCE: NOMS_DE_SEANCE, nomDeSeance: nomDeSeance,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDesPriorites: exemptsDesPriorites,

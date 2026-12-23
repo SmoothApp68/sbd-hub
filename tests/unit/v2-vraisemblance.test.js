@@ -47,6 +47,29 @@ describe('185 — le seuil des trois séances', () => {
   test('sous trois séances, 0 rep n’est pas une question (le moteur sait le lire)', () => {
     expect(v({ charge: 25, reps: 0 }, { historique: histo(25, 2) })).toBeNull();
   });
+  // 23/12/2026 — une charge absurde avant les habitudes : plus de trois fois la plus lourde, moins du tiers de la consigne ou de la série d'avant.
+  test('dès la deuxième série de l’exercice, 160 tapé pour 16 pose la question ; un saut franc de recherche (20 → 60) non', () => {
+    const q = v({ charge: 160, reps: 8, equipement: 'haltere' }, { historique: [], seance: [serie(16, 8)] });
+    expect(q && q.genre).toBe('hausse');
+    expect(plat(q.texte)).toBe('160 kg ? Ton meilleur ici : 16 kg.');
+    expect(v({ charge: 60, reps: 8, equipement: 'barre' }, { historique: [], seance: [serie(20, 8)] })).toBeNull();
+    expect(v({ charge: 61, reps: 8, equipement: 'barre' }, { historique: [], seance: [serie(20, 8)] }).genre).toBe('hausse');
+  });
+  test('à la deuxième séance aussi, contre la première', () => {
+    expect(v({ charge: 100, reps: 10, equipement: 'machine' }, { historique: [seance(10, 10)] }).genre).toBe('hausse');
+  });
+  test('un petit écart en kilos n’est jamais absurde (2 → 10 kg à la machine)', () => {
+    expect(v({ charge: 10, reps: 10, equipement: 'machine' }, { historique: [seance(2, 10)] })).toBeNull();
+  });
+  test('8 tapé pour 80 : la question « baisse » ; le tiers pile (15 → 5) et une dégressive, rien', () => {
+    expect(v({ charge: 8, reps: 8, equipement: 'barre' }, { historique: [], seance: [serie(80, 8)] }).genre).toBe('baisse');
+    expect(v({ charge: 8, reps: 8, equipement: 'barre' }, { historique: [seance(80, 8)], chargeVisee: 80 }).genre).toBe('baisse');
+    expect(v({ charge: 20, reps: 8, equipement: 'poulie' }, { historique: [], seance: [serie(60, 8)] })).toBeNull();
+    expect(v({ charge: 8, reps: 8, equipement: 'barre', type: 'degressive' }, { historique: [], seance: [serie(80, 8)] })).toBeNull();
+  });
+  test('la toute première série d’un exercice, sans rien à comparer : aucune question', () => {
+    expect(v({ charge: 160, reps: 8, equipement: 'haltere' }, { historique: [] })).toBeNull();
+  });
   test('une séance qui n’a que des chauffes n’est pas une séance faite', () => {
     const faux = [{ series: [serie(60, 5, { type_serie: 'echauffement' })] }, { series: [serie(60, 5, { type_serie: 'echauffement' })] },
       { series: [serie(60, 5, { type_serie: 'echauffement' })] }, seance(125, 5)];

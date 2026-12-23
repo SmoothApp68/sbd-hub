@@ -497,9 +497,12 @@
   // 191 — LA PRUDENCE DE MONTÉE du profil : l'ancienneté (le débutant) et l'âge (`date_naissance`, l'année qu'on donne au
   // questionnaire), donnés au prédicat du moteur (`THMoteur.prudenceDeMontee`) — la seule définition ; le profil ne fait que lui
   // fournir les faits. Sans année de naissance, l'âge reste inconnu (`null`) : aucune règle d'âge, jamais un âge deviné.
-  function prudenceDuProfil(profil, aujourdhui) {
-    var p = profil || {};
-    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p), douceDepuis: douceDepuis(p) });
+  // 23/12/2026 — `debuts` : les débuts des séances de musculation de la personne (`faits.debutsDesSeances`). Avec eux, le « Oui » à « On repart en douceur ? » porte l'arrêt
+  // auquel il répond (`THMoteur.arretDuOui`) : la dose d'une reprise se lit sur l'arrêt de la personne. Sans eux, sur l'absence de chaque exercice.
+  function prudenceDuProfil(profil, aujourdhui, debuts) {
+    var p = profil || {}, oui = douceDepuis(p);
+    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p), douceDepuis: oui,
+      douceArret: oui && debuts ? racine.THMoteur.arretDuOui(debuts, oui) : null });
   }
 
   // 23/12/2026 (Q64) — « ON REPART EN DOUCEUR ? » : la réponse de la personne, datée, dans `cartes_semaine` (`{ r: 'oui' | 'non', le: 'AAAA-MM-JJ' }`, la forme des autres cartes).
@@ -1227,13 +1230,9 @@
         else { var wa = winterArcValide(src[c]); if (wa !== null) sortie[c] = wa; }
         return;
       }
-      // 160 — l'accord à l'assistant : un instant (texte) ou rien ; jamais un autre type.
-      if (c === 'assistant_accord_a' || c === 'coach_parler_accord_a') {
-        if (typeof src[c] === 'string' && !isNaN(Date.parse(src[c]))) sortie[c] = src[c];
-        return;
-      }
-      // 250 — L'accord et la question de « Lire mes notes » : un instant (texte) OU `null` (accord retiré) ; jamais un autre type.
-      if (c === 'notes_ia_accord_a' || c === 'notes_ia_question_a') {
+      // 160, 250 — Un accord à l'IA (« Demander au coach », « Parler au coach », « Lire mes notes » et sa question) : un instant (texte) OU `null`
+      // (accord retiré, 23/12/2026 pour les deux premiers) ; jamais un autre type.
+      if (c === 'assistant_accord_a' || c === 'coach_parler_accord_a' || c === 'notes_ia_accord_a' || c === 'notes_ia_question_a') {
         if (src[c] === null || (typeof src[c] === 'string' && !isNaN(Date.parse(src[c])))) sortie[c] = src[c];
         return;
       }

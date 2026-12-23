@@ -75,14 +75,14 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       vues: { detail: {}, routine: {}, seance: {}, questionnaire: {} },
       Seance: { verifierColonnes: () => {} },
       Routeur: { analyser: () => ({ vue: 'liste', params: {} }), interditAvecSession: () => false, estVueDuJeu: () => false, RACINE: 'liste', PROFIL: 'profil' },
-      ouvrirQuestionnaireSiDu: () => false, invitationEnAttente: () => null, fermerQuestionnaire: () => {}, envoiProfil: null,
+      premiereLecture: () => 'attente', lectureDuCompte: {}, ouvrirQuestionnaireSiDu: () => false, invitationEnAttente: () => null, fermerQuestionnaire: () => {}, envoiProfil: null,
       Sync: { deciderEtat: () => ({}) }, Rendu: { message: () => {} }, sortie: { apresNavigation: () => {} },
       $: () => ({}), texteErreur: String,
       garantirProprietaire: () => Promise.resolve(),
       rangerSeances: () => {}, indexerParSeance: () => {}, recalculerEtats: () => {},
       lireModeRPE: () => {}, lireSourdine: () => {},
       reparerIdentifiantsManquants: () => Promise.resolve(), reparerFileHorsBornes: () => Promise.resolve(),
-      reparerFileConflitsEnCours: () => Promise.resolve(), reparerFileSchema: () => Promise.resolve(), chargerProfilLocal: () => Promise.resolve(),
+      reparerFileRefusResolus: () => Promise.resolve(), reparerFileSchema: () => Promise.resolve(), chargerProfilLocal: () => Promise.resolve(),
       // Le profil se charge avec l'identifiant de la MÉMOIRE de l'app à cet instant.
       chargerProfil: () => { journal.profils.push(ctx.sessionActive && ctx.sessionActive.user.id); return Promise.resolve(); },
       resoudreSeanceEnCoursDistante: () => Promise.resolve(),
@@ -228,7 +228,7 @@ describe('l’identifiant d’une écriture de profil est celui de la session du
       },
       Profil, profil: opt.profil === undefined ? null : opt.profil, profilAEnvoyer: !!opt.aEnvoyer, pseudoAInscrire: opt.pseudo || null,
       versionProfil: 0, ligneACreer: false, envoiProfil: null, ecranCourant: 'saisie',
-      rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {}, ouvrirQuestionnaireSiDu: () => false,
+      rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {}, premiereLecture: () => 'attente', lectureDuCompte: {}, ouvrirQuestionnaireSiDu: () => false,
       sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
       envoyerProfil: () => vm.runInContext('envoyerProfil()', ctx), texteErreur: (e) => String(e && e.message || e)
     };
@@ -436,7 +436,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       Profil, profil: opt.profil === undefined ? null : opt.profil, profilAEnvoyer: false,
       pseudoAInscrire: opt.pseudo === undefined ? 'test_0710' : opt.pseudo,
       versionProfil: 0, ligneACreer: false, envoiProfil: null, ecranCourant: 'saisie',
-      rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {}, ouvrirQuestionnaireSiDu: () => false,
+      rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {}, premiereLecture: () => 'attente', lectureDuCompte: {}, ouvrirQuestionnaireSiDu: () => false,
       sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
       texteErreur: (e) => String(e && e.message || e)
     };
@@ -674,7 +674,7 @@ describe('60-3b — le pseudo des données du compte, repris à la création de 
       Profil, profil: null, profilAEnvoyer: false,
       pseudoAInscrire: opt.pseudo === undefined ? null : opt.pseudo,
       versionProfil: 0, ligneACreer: false, envoiProfil: null, ecranCourant: 'saisie',
-      rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {}, ouvrirQuestionnaireSiDu: () => false,
+      rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {}, premiereLecture: () => 'attente', lectureDuCompte: {}, ouvrirQuestionnaireSiDu: () => false,
       sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
       texteErreur: (e) => String(e && e.message || e)
     };

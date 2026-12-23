@@ -62,7 +62,7 @@ function bac() {
                RACINE: 'liste', PROFIL: 'profil' },
     // 60-2a — le questionnaire : rien à ouvrir ici (sa règle a ses tests), mais la
     // ré-entrée ne doit jamais reprendre la main sur lui.
-    ouvrirQuestionnaireSiDu: () => false, invitationEnAttente: () => null, fermerQuestionnaire: () => {}, envoiProfil: null,
+    premiereLecture: () => 'attente', lectureDuCompte: {}, ouvrirQuestionnaireSiDu: () => false, invitationEnAttente: () => null, fermerQuestionnaire: () => {}, envoiProfil: null,
     Sync: { deciderEtat: () => ({}) },
     Rendu: { message: () => {} },
     sortie: { apresNavigation: () => {} },
@@ -73,7 +73,7 @@ function bac() {
     lireModeRPE: () => {}, lireSourdine: () => {},
     reparerIdentifiantsManquants: () => Promise.resolve(),
     reparerFileHorsBornes: () => Promise.resolve(),
-    reparerFileConflitsEnCours: () => Promise.resolve(),
+    reparerFileRefusResolus: () => Promise.resolve(),
     reparerFileSchema: () => Promise.resolve(),
     chargerProfilLocal: () => Promise.resolve(),
     chargerProfil: () => Promise.resolve(),

@@ -14,3 +14,8 @@ comptait les chauffes, la construction non). « J'ai de la marge » ne change pa
 - Limite connue : un programme à 45 minutes reste souvent trop long (la mesure est donnée à Aurélien avec la PR).
 
 Tests : `tests/unit/v2-duree-visee-chauffes-comprises.test.js`, `v2-vraie-duree.test.js`, `v2-programme-construit-apercu.test.js`.
+
+## Ce que dit l'aperçu
+
+- Séance encore plus longue que la limite : « Tu as dit 45 min au maximum, mais Haut prend environ 47 min, échauffements compris. Je n'ai pas coupé plus pour ne pas vider un muscle. Plus de temps ou une séance de plus : règle-le dans Profil › Mon coach, puis refais ton programme. » La durée par séance se règle dans Profil › Mon coach : « Refaire mon programme » ne la redemande pas.
+- Muscle passé sous 4 séries par la coupe, pour les buts sans cibles : « Pour tenir 45 min, les biceps ont moins de 4 séries par semaine. »

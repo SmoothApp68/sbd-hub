@@ -542,6 +542,25 @@ describe('--h-barre-seance, mesurée comme les barres du bas', () => {
   });
 });
 
+describe('le bandeau « Une nouvelle version est prête. » compte parmi les barres du bas', () => {
+  test('visible, sa hauteur est réservée ; caché, elle vaut zéro', () => {
+    const b = bacMesure({ barre: 57, onglets: 68 });
+    b.noeuds['bandeau-maj'] = { hidden: false, getBoundingClientRect: () => ({ height: 60.4 }) };
+    b.mesurer();
+    expect(b.ecrit).toContainEqual(['--h-maj', '61px']);
+    b.noeuds['bandeau-maj'].hidden = true;
+    b.mesurer();
+    expect(b.ecrit.filter((e) => e[0] === '--h-maj').pop()).toEqual(['--h-maj', '0px']);
+  });
+
+  test('il se pose au-dessus de chaque autre barre du bas, et la réserve de la page le compte', () => {
+    ['--h-onglets', '--h-repos', '--h-pied', '--h-toast'].forEach((v) => expect(regle('.bandeau-maj')).toContain(v));
+    const reserves = CSS.match(/\.tel\{padding-bottom:calc\([^}]*--h-toast[^}]*\}/g);
+    expect(reserves).toHaveLength(2);
+    reserves.forEach((r) => expect(r).toContain('--h-maj'));
+  });
+});
+
 // ════════════════════════════════════════════════════════════════════════════
 // LE CSS — sticky, opaque, sous les feuilles (le vrai test est dans le banc, en vrai navigateur)
 // ════════════════════════════════════════════════════════════════════════════

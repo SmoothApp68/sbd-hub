@@ -580,7 +580,7 @@ button{font-family:inherit;cursor:pointer}
    minutes où l'on a justement le temps de s'en servir.
    `--h-onglets` et `--h-repos` sont posées par `mesurerBarres()` (app.js). Les
    valeurs de repli ne servent qu'avant la première mesure. */
-.tel{padding-bottom:calc(var(--h-onglets, 68px) + var(--e6) + var(--h-repos, 0px) + var(--h-pied, 0px) + var(--h-toast, 0px))}
+.tel{padding-bottom:calc(var(--h-onglets, 68px) + var(--e6) + var(--h-repos, 0px) + var(--h-pied, 0px) + var(--h-toast, 0px) + var(--h-maj, 0px))}
 
 /* ══ PROGRESSION ════════════════════════════════════════════════════════════
    Un SOMMAIRE, pas des sous-onglets (ECRAN-SAISIE §7 bis.14). Des blocs
@@ -1145,7 +1145,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .pourquoi-ligne{margin-top:2px}.lien-pourquoi{background:none;border:0;padding:12px 4px;margin:-12px -4px;font:inherit;color:var(--texte);text-decoration:underline dotted var(--texte-3);text-underline-offset:3px;white-space:nowrap;cursor:pointer;line-height:20px}
 /* Sans barre d'onglets (séance en cours), plus rien ne porte l'encoche du bas : le repos et le bas de page la prennent. */
 html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .repos{padding-bottom:calc(var(--e3) + env(safe-area-inset-bottom,0px))}
-html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:calc(var(--h-onglets, 68px) + var(--e6) + var(--h-repos, 0px) + var(--h-pied, 0px) + var(--h-toast, 0px) + env(safe-area-inset-bottom,0px))}
+html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:calc(var(--h-onglets, 68px) + var(--e6) + var(--h-repos, 0px) + var(--h-pied, 0px) + var(--h-toast, 0px) + var(--h-maj, 0px) + env(safe-area-inset-bottom,0px))}
 
 /* ⚠️ LA FORGE (56-1) — LES CHIFFRES DE LA GRILLE, ET UNE DÉCLARATION QUI NE
    S'APPLIQUAIT PAS. `font:700 15px/1 inherit` est INVALIDE (`inherit` ne vit
@@ -2936,9 +2936,10 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .s-creer-guilde .s-blason{display:block;margin:10px auto}
 .s-quitter-guilde{margin-top:var(--e3)}
 
-/* 88 — « Une nouvelle version est prête. » Discret, en bas, au-dessus des onglets. */
+/* 88 — « Une nouvelle version est prête. » Discret, en bas : il se pose au-dessus de TOUTES les autres barres fixes (onglets, repos, pied de
+   « Ranger », toast), et la réserve du bas le compte (`--h-maj`). Il recouvrait « Enregistrer » dans « Ranger ». */
 .bandeau-maj{position:fixed;left:0;right:0;z-index:52;max-width:var(--largeur-app);margin:0 auto;
-  bottom:calc(var(--h-onglets, 68px) + var(--h-repos, 0px) + 8px);
+  bottom:calc(var(--h-onglets, 68px) + var(--h-repos, 0px) + var(--h-pied, 0px) + var(--h-toast, 0px));
   display:flex;align-items:center;justify-content:space-between;gap:var(--e2);
   background:var(--panneau);border-top:1px solid var(--trait);color:var(--texte);
   font-size:14px;padding:var(--e2) var(--e3)}

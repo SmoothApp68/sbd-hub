@@ -1572,6 +1572,27 @@
     return z && contient(liste(prio), z.cle) && !seche ? T.priorite : T.semaine;
   }
 
+  // 23/12/2026 — LE NOMBRE CHOISI quand l'historique n'a pas ce nombre de séances types (MOTEUR, delta du même jour). `choisi` : le nombre de l'écran des jours ;
+  // `deduites` : les noms de ses séances qui reviennent ; `montrees` : ceux de l'aperçu ; `garder` : la personne garde les siennes. Rend la phrase et le bouton
+  // qui change d'avis (`bouton` : libellé, `null` sans choix à faire), ou `null` quand le compte y est.
+  function nombreDeSeances(choisi, deduites, montrees, garder) {
+    var d = liste(deduites), m = liste(montrees), n = d.length;
+    if (!choisi || !n) return null;
+    var seances = function (k) { return k + (k > 1 ? ' séances' : ' séance'); };
+    var siennes = n > 1 ? 'mes ' + n + ' séances' : 'ma séance';
+    if (n < choisi) {
+      return garder
+        ? { phrase: 'Tu gardes ' + (n > 1 ? 'tes ' + n + ' séances' : 'ta séance') + ', pas les ' + choisi + ' que tu avais choisies.', bouton: 'Construire ' + seances(choisi) }
+        : { phrase: 'Tu as choisi ' + seances(choisi) + ' et je n\u2019en lis que ' + n + ' qui reviennent chez toi : j\u2019en construis ' + m.length + '.', bouton: 'Garder ' + siennes };
+    }
+    var laissees = d.filter(function (x) { return !contient(m, x); });
+    var citees = racine.THModele.enumerer(laissees.map(function (x) { return '\u00ab\u00a0' + x + '\u00a0\u00bb'; }));
+    var phrase = null;
+    if (m.length > choisi) phrase = 'Tu as choisi ' + seances(choisi) + ', mais ' + m.length + ' reviennent chaque semaine chez toi : je les garde toutes.';
+    else if (laissees.length) phrase = 'Tu as choisi ' + seances(choisi) + ' : je laisse de côté ' + citees + '.';
+    return phrase ? { phrase: phrase, bouton: null } : null;
+  }
+
   function completer(entree) {
     var Semaine = racine.THSemaine;
     var e = entree || {}, cat = e.catalogue || {}, vol = e.volume || {}, hab = e.habitudes || {}, fois = e.fois || {};
@@ -2760,7 +2781,7 @@
     ECART: ECART,
     SERIES_MAX: SERIES_MAX,
     MARGE_SEANCE: MARGE_SEANCE,
-    completer: completer,
+    completer: completer, nombreDeSeances: nombreDeSeances,
     verifierComplement: verifierComplement,
     // 66D — la fin : l'ordre, les supersets, l'aperçu (QUESTIONNAIRE-COACH-V2 §5 quater.4-5)
     ranger: ranger,

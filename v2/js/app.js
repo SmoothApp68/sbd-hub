@@ -119,8 +119,10 @@
   //   (voir là). Vide : « local », cet appareil seulement.
   async function viderEtatDuCompte(pour, ancien, nouveau, garder, portee) {
     var surLeDisque = pour === 'changement' || pour === 'quitter';
-    // 59-5 — avant de vider le disque : ce qui était en vol pour le compte qui part n'écrira plus.
-    if (surLeDisque) nouvelleGeneration();
+    // 59-5 — ce qui était en vol pour le compte qui part n'écrira plus. 23/12/2026 — À CHAQUE FOIS QUE LA MÉMOIRE SE VIDE, pas
+    // seulement quand le disque se vide : une vidange en vol à la fin de la session réécrivait la file, vidée en mémoire,
+    // par-dessus celle du disque (les séances faites hors ligne étaient perdues).
+    nouvelleGeneration();
     // Les réglages d'appareil du compte qui part, AVANT la mémoire : elle relit ce qui reste (un appareil neuf).
     if (pour === 'changement') Quitter.effacerReglagesDuCompte([stockageSur('localStorage'), stockageSur('sessionStorage')]);
     oublierLaMemoireDuCompte();
@@ -176,6 +178,7 @@
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
     // La séance en cours, la file, et leurs réveils (le repos, la durée, la tenue).
     seance = null; attente = []; chrono = null; arreterMinuteur(); arreterDuree(); tenue = null; arreterMinuteurTenue();
+    seanceLue = false; fileLue = false; brouillonRetenu = false;   // cette mémoire vide ne dit rien du disque : il se relit avant toute écriture
     suivreLEcran();   // #762 — plus de séance : l'écran n'est plus tenu allumé
     oublierSuppressionDifferee();
     // Un « Annuler » prêt à réécrire les routines du compte qui part.
@@ -5273,6 +5276,8 @@
         nonLue.code = 'SEANCE_NON_LUE';
         throw nonLue;
       }
+      // Le brouillon d'une séance finie dont la file n'est pas encore sur le disque ne se remplace pas : la file d'abord.
+      if (brouillonRetenu) await ecrireLaFile();
       await Cache.ecrireBrouillon('seance', seance);
       demanderPersistance();
     } catch (e) {
@@ -5334,8 +5339,15 @@
   async function reprendreLaLectureLocale() {
     if (fileLue && seanceLue) return true;
     var r;
+    var g = generation;
     try { r = await Cache.lireLeLocal(Seance.marquerLeBrouillonDAvant); }
     catch (e) { return false; }
+    if (!generationValide(g)) return false;   // un autre compte est entré pendant la lecture
+    return adopterLaLecture(r);
+  }
+  // Ce que le disque portait entre dans la mémoire : la file FONDUE avec ce qui a été posé entre-temps, le brouillon seulement
+  // si aucune autre séance n'est apparue. Ce qui est déjà lu ne se relit pas : la mémoire est alors la plus récente.
+  function adopterLaLecture(r) {
     if (!fileLue && r.fileLue) { attente = Attente.fusionnerLue(r.attente, attente); fileLue = true; }
     if (!seanceLue && r.seanceLue) {
       if (!r.seance) seanceLue = true;
@@ -5350,7 +5362,26 @@
       e.code = 'FILE_NON_LUE';
       throw e;
     }
-    return Cache.ecrireAttente(attente);
+    await Cache.ecrireAttente(attente);
+    if (brouillonRetenu) {
+      brouillonRetenu = false;
+      // Une autre séance ouverte entre-temps écrira la sienne par-dessus : rien à effacer.
+      if (!seance) await Cache.ecrireBrouillon('seance', null);
+    }
+  }
+
+  // 23/12/2026 — LE BROUILLON NE S'EFFACE QU'UNE FOIS LA FILE SUR LE DISQUE. Stockage plein à « Terminer » : la file refusée n'est
+  // qu'en mémoire, et l'effacement (qui, lui, passe) retirait la dernière copie de la séance. Le brouillon est alors RETENU : il
+  // s'efface à la première écriture de la file qui réussit (`ecrireLaFile`), et aucun autre brouillon ne le remplace avant
+  // (`sauverSeance`). App fermée entre-temps : la séance terminée rouvre en « Modifier », et « Enregistrer » repose tout.
+  var brouillonRetenu = false;
+  async function retirerLeBrouillonFini() {
+    brouillonRetenu = true;
+    try { await ecrireLaFile(); }
+    catch (e) {
+      console.warn('Brouillon gardé, la file n\u2019est pas sur le disque :', texteErreur(e));
+      direSauvegardeImpossible(e);
+    }
   }
 
   async function poser(operation) {
@@ -5520,6 +5551,8 @@
     vidangeARelancer = false;
     var g = generation;
     try {
+      // Une file pas encore lue se relit d'abord : envoyée puis fondue après coup, l'ancienne version repartirait derrière la neuve.
+      if (!fileLue) { await reprendreLaLectureLocale(); if (!generationValide(g)) return; }
       var garde = Attente.gardeDeVidange(attente.length);   // lue au départ : une file qui ne rétrécit pas ne tourne pas sans fin, une file saine part entière (144-3)
       while (garde-- > 0) {
         var op = Attente.prochaine(fileEnvoyable(attente));
@@ -6011,6 +6044,22 @@
     console.warn('File : ' + r.entrees + ' envoi(s) refusé(s) faute de colonne ou de table retenté(s).');
   }
 
+  // 23/12/2026 — LES SÉANCES DE CET APPAREIL : le brouillon, et toute séance dont la fin ou la suppression
+  // attend encore dans la file (`Attente.seancesTranchees`). Commencée avec du réseau, terminée hors ligne, l'app fermée : la base la dit encore
+  // `en_cours`, et le brouillon n'existe plus. La lire comme une séance restée ouverte la ressuscitait, et « Abandonner »
+  // supprimait la vraie séance. Son sort est dans la file, le serveur n'en décide pas.
+  // `avant` : le même relevé, pris AVANT la lecture du serveur — une séance terminée et montée pendant cette lecture n'est
+  // plus ni en brouillon ni en file, mais la réponse, périmée, la dit encore ouverte.
+  function seancesDeLAppareil(avant) {
+    var ids = Object.assign({}, avant, Attente.seancesTranchees(attente));
+    if (seance && seance.id) ids[seance.id] = true;
+    return ids;
+  }
+  function seancesEtrangeres(ouvertes, avant) {
+    var miennes = seancesDeLAppareil(avant);
+    return (ouvertes || []).filter(function (x) { return x && x.id && !miennes[x.id]; });
+  }
+
   // ══ LA SÉANCE `en_cours` RESTÉE EN BASE (chantier 36, D7) ════════════════
   //
   // `sessions_une_seule_en_cours` est un index UNIQUE sur `user_id` WHERE
@@ -6047,6 +6096,9 @@
   async function resoudreSeanceEnCoursDistante() {
     if (!sessionActive) return;
     var g = generation;
+    // Sans avoir lu la file et le brouillon, on ne sait pas quelles séances sont les nôtres : on ne touche à rien.
+    if (!(await reprendreLaLectureLocale()) || !generationValide(g)) return;
+    var avant = seancesDeLAppareil();
     var ouvertes;
     try { ouvertes = await Donnees.seancesEnCours(); }
     catch (e) {
@@ -6059,9 +6111,7 @@
     // n'en autorise qu'une à la fois, mais il a pu être créé APRÈS que
     // plusieurs se soient installées — et surtout, si la première rendue est la
     // nôtre, s'arrêter là laisserait les autres bloquer la file pour toujours.
-    var etrangeres = (ouvertes || []).filter(function (x) {
-      return x && x.id && !(seance && seance.id === x.id);
-    });
+    var etrangeres = seancesEtrangeres(ouvertes, avant);
     if (!etrangeres.length) return;
 
     // ⚠️ 84 (12/10/2026) — UNE SÉANCE VIVANTE D'UN AUTRE APPAREIL NE SE FERME NI
@@ -6127,7 +6177,7 @@
   // lues, sinon relues), CONNUES de lui (83), puis la séance locale.
   async function reprendreDistante(distante, deja, g) {
     try {
-      var series = deja || await Donnees.seriesDeSeance(distante.id);
+      var series = Attente.seriesAvecLaFile(attente, distante.id, deja || await Donnees.seriesDeSeance(distante.id));
       if (!generationValide(g)) return;
       // 83 — les séries chargées depuis la base sont connues de cet appareil.
       connaitre(distante.id, (series || []).map(function (x) { return x.id; }));
@@ -6169,13 +6219,11 @@
   var DELAI_AVANT_COMMENCER = 1500;
   async function avantDeCommencer(commencer) {
     if (!sessionActive || horsLigne()) return commencer();
-    var lues;
+    var lues, avant = seancesDeLAppareil();
     try {
       lues = await Promise.race([
         Donnees.seancesEnCours().then(function (ouvertes) {
-          return lireActivite((ouvertes || []).filter(function (x) {
-            return x && x.id && !(seance && seance.id === x.id);
-          }));
+          return lireActivite(seancesEtrangeres(ouvertes, avant));
         }),
         new Promise(function (_, refuser) {
           setTimeout(function () { refuser(new Error('lecture trop lente')); }, DELAI_AVANT_COMMENCER);
@@ -6214,10 +6262,14 @@
   // D1 — UNE LECTURE RATÉE N'EST JAMAIS UNE FILE VIDE. `Cache.lireLeLocal` lit le brouillon, sa passerelle et la file
   // chacun pour soi. Ce qui n'a pas été lu reste marqué (`seanceLue`, `fileLue`) : tant que la file n'est pas lue, rien
   // ne l'écrit (`ecrireLaFile`) — le disque garde ce qu'il porte, et la lecture est reprise à la prochaine écriture.
-  var seanceLue = true, fileLue = true;
+  // 23/12/2026 — ELLES SONT FAUSSES TANT QUE LE DISQUE N'A PAS ÉTÉ LU, au démarrage comme après `oublierLaMemoireDuCompte` : une
+  // mémoire vide parce qu'on vient de la vider n'est pas une file vide. UNE adoption de ce qui est lu, `adopterLaLecture`.
+  var seanceLue = false, fileLue = false;
   async function chargerSeanceLocale() {
+    var g = generation;
     var r = await Cache.lireLeLocal(Seance.marquerLeBrouillonDAvant);
-    seance = r.seance; attente = r.attente; seanceLue = r.seanceLue; fileLue = r.fileLue;
+    if (!generationValide(g)) return;
+    adopterLaLecture(r);
     // 21/11/2026 (I253) — la passerelle d'un brouillon d'avant la marque de la série de mesure : si elle lève, le brouillon brut est gardé.
     if (r.passerelleEnEchec) console.warn('Brouillon relu sans passerelle :', texteErreur(r.passerelleEnEchec));
     if (!r.seanceLue || !r.fileLue) {
@@ -6532,7 +6584,7 @@
     // La barre s'efface AVEC la séance : la laisser affichée lui ferait
     // traverser la fin, et la réserve du bas la suivrait.
     rendreChrono();
-    await Cache.ecrireBrouillon('seance', null);
+    await retirerLeBrouillonFini();
     await oublierConnues(finie.id);
     await oublierConsignes();
     // 225 — une activité notée n'a pas de récap de séance (pas de série de musculation, pas de record à raconter) : retour à la semaine.
@@ -7125,6 +7177,7 @@
     // 115 (E2) — une suppression en attente part d'abord, comme au glissement d'avant : son observation vidée
     // reste dans la file (la séance qui part l'emporte en base de toute façon).
     await solderSuppression();
+    if (!fileLue) await reprendreLaLectureLocale();   // retirer d'une file pas encore lue ne retirerait rien du disque
     var id = seance.id;
     // L'ordre compte : on retire d'abord les intentions d'écriture des séries,
     // sinon la vidange essaierait d'écrire des séries d'une séance supprimée.
@@ -7134,10 +7187,12 @@
     seance = null; chrono = null; arreterMinuteur();
     suivreLEcran();
     rendreChrono();
-    await Cache.ecrireBrouillon('seance', null);
+    // 23/12/2026 — LA FILE D'ABORD, LE BROUILLON ENSUITE : l'app tuée entre les deux laissait les anciens envois dans la file sans
+    // la suppression, et la séance abandonnée revenait. Le brouillon qui survit, lui, se réabandonne.
+    await poser({ table: Attente.SESSIONS, op: Attente.SUPPRIMER, id: id });
+    await retirerLeBrouillonFini();
     await oublierConnues(id);
     await oublierConsignes();
-    await poser({ table: Attente.SESSIONS, op: Attente.SUPPRIMER, id: id });
     // 91 — une séance abandonnée sort du groupe, sans récap.
     quitterLeGroupeSiMembre({ id: id });
     rendreSaisie();
@@ -19651,7 +19706,7 @@
     seance = null; chrono = null;
     arreterMinuteur();
     rendreChrono();
-    await Cache.ecrireBrouillon('seance', null);
+    await retirerLeBrouillonFini();
     await oublierConnues(id);
     await oublierConsignes();
     // Enregistrer une correction est un RETOUR, pas une navigation : on revient

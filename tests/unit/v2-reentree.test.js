@@ -45,7 +45,7 @@ function bac() {
     console: { warn: () => {} },
     racine: { location: { pathname: '/' } }, doc: { activeElement: null },
     Cache: cache,
-    seanceLue: true, fileLue: true,
+    seanceLue: false, fileLue: false, generation: 0, generationValide: () => true, Attente: require('../../v2/js/attente.js'), brouillonRetenu: false,
     local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
     sessionActive: null, profil: null, etat: null, verificationSeance: null,
     entreeEnCours: null, entreeFaitePour: null,
@@ -90,7 +90,7 @@ function bac() {
   };
   vm.createContext(ctx);
   ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'onEcrit', 'ecranTenu', 'chargerCache',
-   'chargerSeanceLocale', 'chargerBrouillonLocal']
+   'adopterLaLecture', 'chargerSeanceLocale', 'chargerBrouillonLocal']
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   const session = (id, jeton) => ({ user: { id }, access_token: jeton || 'j' });
   const entrer = (s) => { ctx.__s = s; return vm.runInContext('entrer(__s)', ctx); };

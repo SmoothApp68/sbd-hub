@@ -71,10 +71,10 @@
   ]
  },
  {
-  "nom": "245-8-premier-essai-sans-aide-venue",
+  "nom": "245-8-zero-rep-seulement-si-la-derniere-est-a-zero",
   "fichier": "v2/js/faits.js",
-  "ancien": "      if (!depuisUneAide) return false;\n      var g = seancesDeLExercice(c, slug);",
-  "nouveau": "      var g = seancesDeLExercice(c, slug);",
+  "ancien": "      if (!g.length || !zero(g[g.length - 1])) return null;",
+  "nouveau": "      if (!g.length) return null;",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-f3-echelle-pompes.test.js"

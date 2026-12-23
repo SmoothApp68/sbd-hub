@@ -77,8 +77,9 @@ describe('listesPourLeModele : construites depuis le Profil, rien de recopié', 
     expect(cites('150 kg au bs', [{ alias: 'BS', slug: 'squat_barre' }])).toEqual(['squat_barre']);   // un nom alternatif commun
   });
   test('un nom alternatif commun (« SDT ») est un mot du vocabulaire : il part', () => {
-    expect(P.epurer('je veux 150 kg au sdt', index).phrase).toBe('je veux 150 kg au');
-    expect(P.epurer('je veux 150 kg au sdt', index, [{ alias: 'SDT', slug: 'souleve' }]).phrase).toBe('je veux 150 kg au sdt');
+    expect(P.epurer('je veux 150 kg au sdt', index)).toBeNull();   // aucun exercice reconnu : ni « sdt », ni le poids
+    const avecSouleve = Object.assign({ souleve: { slug: 'souleve', nom: 'Soulevé de Terre' } }, index);
+    expect(P.epurer('je veux 150 kg au sdt', avecSouleve, [{ alias: 'SDT', slug: 'souleve' }]).phrase).toBe('je veux charge au sdt');
   });
   test('la fonction accepte ces listes', () => {
     expect(C.verifierListes(L)).toMatchObject({ ok: true });
@@ -112,8 +113,8 @@ describe('valider : la revérification côté app', () => {
     expect(P.valider({ intention: 'seances', jours: 4 }, L, 'je veux plus de séances')).toEqual(HORS);
     expect(P.valider({ intention: 'seances' }, L, 'plus de séances')).toEqual(HORS);
     expect(P.valider({ intention: 'seances', jours: 9 }, L, '9 séances')).toEqual(HORS);
-    expect(P.valider({ intention: 'objectif_charge', cle: 'squat_barre', nombre: 150 }, L, '150 kg au squat').nombre).toBe(150);
-    expect(P.valider({ intention: 'objectif_charge', cle: 'squat_barre', nombre: 160 }, L, '150 kg au squat')).toEqual(HORS);
+    // 23/12/2026 — aucune charge ne revient de l'IA : un nombre rendu quand même (ancienne fonction) est ignoré, la feuille s'ouvre vide.
+    expect(P.valider({ intention: 'objectif_charge', cle: 'squat_barre', nombre: 4 }, L, 'charge au squat 4 seances')).toEqual({ intention: 'objectif_charge', cle: 'squat_barre' });
   });
 });
 
@@ -132,7 +133,9 @@ describe('actionDe : « J’ai compris » et une puce qui ouvre la feuille exist
     expect(f({ intention: 'materiel', cle: 'poids_du_corps' })).toBe('materiel');
     expect(f({ intention: 'raides', cle: 'hanches' })).toBe('raides');
     expect(f({ intention: 'ecarter', cle: 'curl_barre' })).toBe('ecartes');
-    expect(f({ intention: 'objectif_charge', cle: 'squat_barre', nombre: 150 })).toBe('objectif_charge');
+    const o = P.actionDe({ intention: 'objectif_charge', cle: 'squat_barre' }, ctx);
+    expect(o.puce).toMatchObject({ feuille: 'objectif_charge', pre: { slug: 'squat_barre' } });
+    expect(o.compris.sous).toBe(P.TEXTES.chargeATaper);
     expect(P.actionDe({ intention: 'programme', jours: 4 }, ctx).puce).toMatchObject({ feuille: 'programme', pre: { jours: 4 } });
   });
   test('pourquoi : la clé d’un exercice fait passe, le nombre dit n’est jamais gardé', () => {
@@ -178,11 +181,11 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
   const corps = (nom) => { const i = app.indexOf('function ' + nom + '('); return app.slice(i, app.indexOf('\n  }\n', i)); };
   test('chaque feuille accepte `pre`, et le pré-rempli est signalé par la phrase fixe', () => {
     ['ouvrirPrioritesProfil(pre)', 'ouvrirRythmeProfil(cle, pre)', 'ouvrirChoixProfil(cle, pre)', 'ouvrirReponseProfil(cle, pre)', 'ouvrirRaidesProfil(pre)',
-      'ouvrirEcartesProfil(pre)', 'ouvrirFeuilleObjectif(slug, apres, pre)'].forEach((s) => expect(app).toContain('function ' + s));
-    ['ouvrirPrioritesProfil', 'ouvrirRythmeProfil', 'ouvrirChoixProfil', 'ouvrirRaidesProfil', 'ouvrirEcartesProfil', 'ouvrirFeuilleObjectif']
+      'ouvrirEcartesProfil(pre)', 'ouvrirFeuilleObjectif(slug, apres)'].forEach((s) => expect(app).toContain('function ' + s));
+    ['ouvrirPrioritesProfil', 'ouvrirRythmeProfil', 'ouvrirChoixProfil', 'ouvrirRaidesProfil', 'ouvrirEcartesProfil']
       .forEach((n) => expect(corps(n)).toMatch(/Parler\.PHRASE_PRE/));
     expect(corps('ouvrirReponseProfil')).toMatch(/Parler\.PHRASE_PRE/);
-    expect(src('rendu.js').match(/feuille-pre/g).length).toBeGreaterThanOrEqual(4);
+    expect(src('rendu.js').match(/feuille-pre/g).length).toBeGreaterThanOrEqual(3);
   });
   test('DISCRIMINANT — avec `pre`, le choix ne s’écrit pas : seul « Valider » écrit', () => {
     const r = corps('ouvrirRythmeProfil');
@@ -212,7 +215,7 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     const f = corps('ouvrirFeuilleDuChat');
     ['ouvrirPrioritesProfil(pre)', "ouvrirRythmeProfil('duree_seance_min', pre)", "ouvrirRythmeProfil('seances_par_semaine', pre)",
       "ouvrirReponseProfil('objectif', pre)", "ouvrirChoixProfil('materiel', pre)", 'ouvrirRaidesProfil(pre)', 'ouvrirEcartesProfil(pre)',
-      'ouvrirFeuilleObjectif(pre.slug, null', 'ouvrirQuestionnaire({ refaire: true, jours: pre && pre.jours, pre: true })'].forEach((s) => expect(f).toContain(s));
+      'ouvrirFeuilleObjectif(pre.slug)', 'ouvrirQuestionnaire({ refaire: true, jours: pre && pre.jours, pre: true })'].forEach((s) => expect(f).toContain(s));
   });
   test('l’écran : une conversation en mémoire, vidée avec le compte, rien écrit hors l’accord', () => {
     expect(corps('oublierLaMemoireDuCompte')).toMatch(/parler = null/);

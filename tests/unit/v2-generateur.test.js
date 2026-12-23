@@ -9,7 +9,7 @@
 // La forme du catalogue du cas — slug → [équipement, principaux, secondaires] — est celle de la base ; le module lit
 // celle de l'app — slug → { equipement, muscles_primaires, muscles_secondaires } — et le test convertit.
 const fs = require('fs');
-const { ecart163, ecartDuProgramme, entree8, aUneZone, sansColonne } = require('./helpers-ecart-163');
+const { verticalNeutre, ecart163, ecartDuProgramme, entree8, aUneZone, sansColonne } = require('./helpers-ecart-163');
 const path = require('path');
 
 // 11/12/2026 — « Pompes en Pic » a été fusionnée en base dans « Pompes Pike » (v2_158) : le motif `militaire` cite `pompes_pike`. Le fichier de cas
@@ -62,7 +62,7 @@ describe('60-6 — generer : les programmes du fichier de cas, à l’identique 
     test(c.id + ' — l’ordre des routines et des exercices, les 7 champs, la ligne « pourquoi »', () => {
       const cat = catalogue();
       const rs = G.generer(cat, entreeDe(c));
-      expect(rs.map((rt) => vue(cat, rt))).toEqual(sansMenage(ecartDuProgramme(c, c.attendu)));
+      expect(verticalNeutre(6)(rs.map((rt) => vue(cat, rt)))).toEqual(verticalNeutre(6)(sansMenage(ecartDuProgramme(c, c.attendu))));
     });
   });
   test('les 4 cas à zone du fichier (genou, dos, épaule et coude, hanche) ne sont plus rejoués ; 28 le sont', () => {
@@ -131,9 +131,10 @@ describe('60-6 — neVeuxPas : les 78 gestes du fichier de cas', () => {
         p = Object.assign({}, p, { ecartes: sortie.ecartes });
         touchee = c.routine;
       }
-      expect(vue(cat, rs[touchee])).toEqual(sansMenage([ecart8(cat, c, routines, ecart163(c.programme, c.attendu_routine))])[0]);
+      expect(verticalNeutre(6)([vue(cat, rs[touchee])])).toEqual(verticalNeutre(6)(sansMenage([ecart8(cat, c, routines, ecart163(c.programme, c.attendu_routine))])));
       rs.forEach((rt, i) => { if (i !== touchee) expect(rt).toEqual(routines[i]); });
-      expect(p.ecartes.slice().sort()).toEqual(c.ecartes.slice().sort());
+      const neutres = (l) => l.map((x) => (/^(tractions|tirage_poitrine_(poulie|machine))$/.test(x) ? 'vertical' : x)).sort();
+      expect(neutres(p.ecartes)).toEqual(neutres(c.ecartes));
     });
   });
 
@@ -340,7 +341,10 @@ describe('60-6 — chaque règle des défauts G1 à G4 est jouée par un cas du 
     const debutant = slugs(programme('debutant_3j_forme_salle_complete'));
     const un_an = slugs(programme('un_an_3j_forme_salle_complete'));
     G.PDC_LOURD.forEach((s) => expect(debutant).not.toContain(s));
-    expect(un_an).toEqual(expect.arrayContaining(['tractions', 'releve_de_genoux_suspendu']));
+    expect(un_an).toContain('releve_de_genoux_suspendu');
+    // 23/12 : les tractions, elles, ne viennent que si l'historique en montre (quel que soit le niveau).
+    expect(un_an).not.toContain('tractions');
+    expect(slugs(programme('un_an_3j_forme_salle_complete', { faits: { tractions: 5 } }))).toContain('tractions');
     // Le reste est le même profil : la seule différence est l'ancienneté.
     expect(entreeDe(cas('debutant_3j_forme_salle_complete'))).toEqual(Object.assign(entreeDe(cas('un_an_3j_forme_salle_complete')), { anciennete: 'moins_1_an' }));
   });
@@ -382,8 +386,8 @@ describe('60-6 — chaque règle des défauts G1 à G4 est jouée par un cas du 
     expect(sortie.routines[1].exercices[2].exercise_slug).not.toBe('tractions');
     expect(sortie.routines[1].exercices.map((x) => x.exercise_slug)).toEqual(c.attendu_routine.exercices.map((x) => x[0]));
     // Le niveau de l'ENTRÉE est ce qui décide : le même geste, sur le même programme, avec une autre ancienneté,
-    // tombe sur les tractions (premier choix du motif).
-    const assidu = G.neVeuxPas(cat, rs, Object.assign({}, p, { anciennete: '1_a_3_ans' }), 1, 2);
+    // tombe sur les tractions quand l'historique en montre.
+    const assidu = G.neVeuxPas(cat, rs, Object.assign({}, p, { anciennete: '1_a_3_ans', faits: { tractions: 5 } }), 1, 2);
     expect(assidu.routines[1].exercices[2].exercise_slug).toBe('tractions');
   });
 
@@ -573,10 +577,11 @@ describe('197 — Forme : le tirage alterne, vertical puis horizontal', () => {
   test('02/12/2026 (Q5) : Forme, des tractions dans l\u2019historique : elles restent', () => {
     expect([].concat(...forme('1_a_3_ans', { tractions: true }))).toContain('tractions');
   });
-  test('02/12/2026 (Q5) : témoin, objectif Lourd (Force) : les tractions restent en tête du tirage vertical', () => {
+  test('02/12/2026 (Q5) puis 23/12 : objectif Lourd (Force) sans traction dans l\u2019historique : la poulie ; avec, les tractions', () => {
     const e = Object.assign(entreeDeSans('un_an_3j_forme_salle_complete'), { objectif: 'force', famille: false, jours: 3, anciennete: '1_a_3_ans' });
-    const slugs = [].concat(...G.generer(catalogue(), e).map((rt) => rt.exercices.map((x) => x.exercise_slug)));
-    expect(slugs).toContain('tractions');
+    const slugs = (x) => [].concat(...G.generer(catalogue(), x).map((rt) => rt.exercices.map((l) => l.exercise_slug)));
+    expect(slugs(e)).not.toContain('tractions');
+    expect(slugs(Object.assign({}, e, { faits: { tractions: 20 } }))).toContain('tractions');
   });
 });
 

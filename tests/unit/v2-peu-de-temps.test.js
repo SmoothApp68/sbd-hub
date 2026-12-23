@@ -495,7 +495,7 @@ describe('51-1 ter — la séance raccourcie : la semaine allégée et la série
       // 111 — la dégressive proposée en cours : rien ici.
       appliquerDegressive: async () => {}, appliquerChauffesAuto: async () => {}, reprendreLaVeilleDuJour: async () => {},
       // 91 — une séance commencée pour rejoindre un groupe : rien ici.
-      apresCreationPourLeGroupe: async () => {},
+      apresCreationPourLeGroupe: async () => {}, ouvrirLaFicheDeSecurite: () => {},
       // 99 — la semaine qui déraille n'a rien ajouté à cette routine (MOTEUR §9.24).
       avecLesAjoutsDeLaSemaine: (r) => ({ routine: r, mentions: [] }),
       // 272 — la carte « Nouveau niveau » se ferme au début de la séance : rien ici.
@@ -537,7 +537,7 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
       sauverSeance: async () => {}, poserSeance: async () => {}, allerA: () => {}, rendreSeance: () => {},
       appliquerAllegee: async () => {}, appliquerSerieDeMoins: async () => {}, ecrireReplis: async () => {}, appliquerSerieDePlus: async () => {},
       appliquerDegressive: async () => {}, appliquerChauffesAuto: async () => {}, reprendreLaVeilleDuJour: async () => {},
-      apresCreationPourLeGroupe: async () => {}, fermerLAnnonceDeNiveau: () => {}, testDesCartes: () => null, jourDuJour: () => '2026-12-23', Routeur: { SAISIE: 'saisie' },
+      apresCreationPourLeGroupe: async () => {}, ouvrirLaFicheDeSecurite: () => {}, fermerLAnnonceDeNiveau: () => {}, testDesCartes: () => null, jourDuJour: () => '2026-12-23', Routeur: { SAISIE: 'saisie' },
       avantDeCommencer: (commencer) => commencer(),
       avecLesAjoutsDeLaSemaine: (r) => (r && r.id === 'r-1' ? servie() : { routine: r, mentions: [] }),
       demarre: null

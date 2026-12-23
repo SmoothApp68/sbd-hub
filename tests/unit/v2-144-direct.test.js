@@ -8,7 +8,7 @@ const Social = require('../../v2/js/social.js');
 
 const T0 = Date.parse('2026-10-23T10:00:00Z');
 const iso = (t) => new Date(t).toISOString();
-const ligne = (type, n, reps) => ({ pseudo: 'jordan', exercise_slug: 'squat', charge_kg: 60, reps: reps === undefined ? 5 : reps, type_serie: type, validee_a: iso(T0 - n * 1000) });
+const ligne = (type, n, reps) => ({ pseudo: 'joseph', exercise_slug: 'squat', charge_kg: 60, reps: reps === undefined ? 5 : reps, type_serie: type, validee_a: iso(T0 - n * 1000) });
 const mesure = (d) => d.charge_kg + ' kg × ' + d.reps;
 
 describe('144-4 — le direct étiqueté', () => {
@@ -32,7 +32,7 @@ describe('144-4 — le direct étiqueté', () => {
 // 144-6 — « Comment faire » chez un ami : la même fiche, en lecture seule.
 describe('144-6 — « Comment faire » dans la séance d\'un ami', () => {
   const fiche = { description: 'Dos droit.\nDescends sous les genoux.', materiel: 'Barre', travaille: 'Quadriceps', aussi: 'Fessiers' };
-  const vueAmi = (detail) => ({ etat: 'ok', profil: { pseudo: 'jordan', couleur: '#888' },
+  const vueAmi = (detail) => ({ etat: 'ok', profil: { pseudo: 'joseph', couleur: '#888' },
     calendrier: { libelle: 'octobre', lignes: [] }, surMois() {}, surJour() {},
     resume: { titre: 'Push', quand: 'hier', tonnes: '12 t', detail } });
 

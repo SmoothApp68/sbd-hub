@@ -216,6 +216,7 @@
       // « 4,6 t soulevées : à peu près un cheval de trait » — la comparaison que les gens aiment, la même que le récap.
       if (det.phraseVolume) cible.appendChild(el('p', 'recap-comp detail-comp', det.phraseVolume));
       if (det.non_comptees) cible.appendChild(el('p', 'recap-comp detail-comp', M().phraseNonComptees(det.non_comptees)));
+      if (det.pesee_loin) cible.appendChild(el('p', 'recap-comp detail-comp', M().phraseDeLaPesee(det.pesee_loin)));
       // Passe visuelle (11/12/2026) — le bonhomme des muscles de CETTE séance : le même dessin et la même lecture que « Volume par muscle »
       // (`rendreBonhomme`, `faits.detailDeLaSeance().muscles`) ; sans séries de muscle (cardio seul), pas de carte.
       var bh = vue && vue.bonhomme;
@@ -8485,6 +8486,7 @@
         cible.appendChild(peser);
       }
     }
+    if (r.pesee_loin) cible.appendChild(el('p', 'recap-comp', M().phraseDeLaPesee(r.pesee_loin)));
     // La phrase des premiers gains (Profil.phraseDesPremiersGains) : le récap d'une première séance de débutant seulement, jamais sur un partage.
     if (o && o.accord && vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
 
@@ -13745,7 +13747,7 @@
     if (vue.surFermer) cible.appendChild(boutonSocial('Fermer', 's-b1 s-large g-fermer', vue.surFermer, 'groupe-fermer'));
     if (vue.recap && vue.recap.note) cible.appendChild(el('p', 's-gris s-cache', vue.recap.note));
   }
-  // Le détail d'une séance faite en groupe : « Faite en groupe avec jordan, lea », qui rouvre le récap figé.
+  // Le détail d'une séance faite en groupe : « Faite en groupe avec joseph, leo », qui rouvre le récap figé.
   function rendreGroupeDuDetail(cible, vue) {
     if (!cible) return;
     vider(cible);

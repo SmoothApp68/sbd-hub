@@ -91,7 +91,7 @@ Stimulus neuromusculaire préservé, récupération adaptée à la phase hormona
 | DUP-01 à DUP-05 — séquences mode×level | ✅ 5/5 |
 | BO-01 à BO-04 — back-off level-aware | ✅ 4/4 |
 | RATIO-01 à RATIO-03 — antagonist alerts | ✅ 3/3 |
-| LEA-01 à LEA-03 — C_cycle découplé | ✅ 3/3 |
+| LEO-01 à LEO-03 — C_cycle découplé | ✅ 3/3 |
 | ACWR-01 — fatigue-based exercise swap | ✅ 1/1 |
 
 **Total : 16/16 — 100%**

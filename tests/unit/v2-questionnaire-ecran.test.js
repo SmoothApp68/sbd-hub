@@ -22,7 +22,7 @@ require('../../v2/js/periode.js');
 require('../../v2/js/moteur.js');
 const Poids = require('../../v2/js/poids.js');
 const Profil = require('../../v2/js/profil.js');
-require('../../v2/js/generateur.js');
+const Generateur = require('../../v2/js/generateur.js');
 const Questionnaire = require('../../v2/js/questionnaire.js');
 
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
@@ -67,7 +67,8 @@ function bac(options) {
     ouvrirSeancesQuiReviennent: () => { journal.retrouver = (journal.retrouver || 0) + 1; return Promise.resolve(); },
     ouvrirApercuProgramme: () => { journal.apercu = (journal.apercu || 0) + 1; return Promise.resolve(); },
     local: { seances: o.seances === undefined ? [{ id: 's1', debut: '2026-10-01T10:00:00Z' }] : o.seances, pesees: o.pesees || [] },
-    faits: { ceQueJeSais: () => o.faits || { seances: 1, depuis: new Date(2026, 9, 1), rythme: null, dureeMin: null, maximums: [], autres: [] } },
+    Generateur, catalogueIndexe: () => ({}),
+    faits: { historiqueDesExercices: () => o.historique || {}, ceQueJeSais: () => o.faits || { seances: 1, depuis: new Date(2026, 9, 1), rythme: null, dureeMin: null, maximums: [], autres: [] } },
     corpus: () => ({}),
     questionnaire: null, gardeQuestionnaire: null,
     ajouterGarde: (g) => { journal.gardes.push(g); ctx.gardes = (ctx.gardes || []).concat([g]); },

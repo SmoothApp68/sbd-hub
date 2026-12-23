@@ -249,4 +249,4 @@
   var api = { CHOIX: CHOIX, lignesDesIsolations: lignesDesIsolations, isolationsProposees: isolationsProposees, pour: pour, vue: vue, divergence: divergence, faitsDe: faitsDe, profilDesReponses: profilDesReponses };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   racine.THReco = api;
-})(typeof self !== 'undefined' ? self : this);
+})(typeof self !== 'undefined' ? self : globalThis);

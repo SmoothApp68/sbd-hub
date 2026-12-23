@@ -26,11 +26,11 @@ describe('les commentaires, ouverts puis fermés', () => {
   test('depuis l’Activité : un vrai titre, jamais « undefined »', () => {
     expect(ouvrir({ session_id: 's1', titre: 'Haut A', mienne: true }, null, []).vue.titre).toBe('Ta séance · Haut A');
     expect(ouvrir({ session_id: 's1', titre: null, mienne: false }, null, []).vue.titre).toBe('Séance');
-    expect(ouvrir({ session_id: 's1', pseudo: 'lea', titre: 'Bas B' }, null, []).vue.titre).toBe('lea · Bas B');
+    expect(ouvrir({ session_id: 's1', pseudo: 'leo', titre: 'Bas B' }, null, []).vue.titre).toBe('leo · Bas B');
   });
   test('fermer met le nombre à jour sur la carte et ne relit pas le fil (la position reste)', () => {
     const fil = [{ session_id: 's1', nb_commentaires: 0 }, { session_id: 's2', nb_commentaires: 4 }];
-    const { bac } = ouvrir({ session_id: 's1', pseudo: 'lea' }, fil, [{ id: 1 }, { id: 2, supprime: true }, { id: 3, parent_id: 1 }]);
+    const { bac } = ouvrir({ session_id: 's1', pseudo: 'leo' }, fil, [{ id: 1 }, { id: 2, supprime: true }, { id: 3, parent_id: 1 }]);
     bac.apres();
     expect(fil.map((x) => x.nb_commentaires)).toEqual([2, 4]);
     expect(bac.dessins).toBe(1);
@@ -39,7 +39,7 @@ describe('les commentaires, ouverts puis fermés', () => {
 });
 
 test('Se comparer : un échec se dit seul, sans « Chargement… » derrière', () => {
-  const vue = (o) => Object.assign({ etat: 'ok', profil: { pseudo: 'lea' }, pseudo: 'lea', periodes: [], chargement: true }, o);
+  const vue = (o) => Object.assign({ etat: 'ok', profil: { pseudo: 'leo' }, pseudo: 'leo', periodes: [], chargement: true }, o);
   R().rendreComparaison(cible, vue({ message: 'Il faut le réseau pour voir la comparaison.' }));
   expect(cible.textContent).toContain('Il faut le réseau');
   expect(cible.textContent).not.toContain('Chargement');
@@ -50,7 +50,7 @@ test('Se comparer : un échec se dit seul, sans « Chargement… » derrière', 
 test('Activité : « Tout lu » qui échoue se dit ; une ligne qui s’ouvre est un bouton, au clavier aussi', () => {
   let ouvertes = 0;
   R().rendreActivite(cible, { etat: 'ok', nonLues: 1, message: 'Il faut le réseau pour tout marquer comme lu.',
-    lignes: [{ genre: 'commentaire', pseudo: 'lea', phrase: 'a commenté', quand: '', surProfil() {}, surOuvrir() { ouvertes++; } }] });
+    lignes: [{ genre: 'commentaire', pseudo: 'leo', phrase: 'a commenté', quand: '', surProfil() {}, surOuvrir() { ouvertes++; } }] });
   expect(cible.querySelector('.s-erreur').textContent).toContain('tout marquer comme lu');
   const l = cible.querySelector('.s-phrase');
   expect([l.getAttribute('role'), l.tabIndex]).toEqual(['button', 0]);

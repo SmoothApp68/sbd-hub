@@ -16,18 +16,18 @@ describe('les messages', () => {
     expect(l.map((m) => [m.id, m.attente, m.suite])).toEqual([['a', false, false], ['b', true, true]]);
   });
   test('le nom ne se répète pas pour le même auteur ; deux autres à la suite gardent chacun le leur', () => {
-    const l = Social.discussionDuGroupe([msg('1', 'lea', 'x'), msg('2', 'lea', 'y'), msg('3', 'theo', 'z')], [], 'g');
+    const l = Social.discussionDuGroupe([msg('1', 'leo', 'x'), msg('2', 'leo', 'y'), msg('3', 'theo', 'z')], [], 'g');
     expect(l.map((m) => m.suite)).toEqual([false, true, false]);
   });
   test('un à trois émojis seuls s’affichent en grand, pas un chiffre ni un mot', () => {
-    const e = (t) => Social.discussionDuGroupe([msg('1', 'lea', t)], [], 'g')[0].emoji;
+    const e = (t) => Social.discussionDuGroupe([msg('1', 'leo', t)], [], 'g')[0].emoji;
     expect([e('🔥'), e('💪🏽'), e('👨‍👩‍👧'), e('❤️'), e('🔥🔥🔥')]).toEqual([true, true, true, true, true]);
     expect([e('3'), e('ok 🔥'), e('🔥🔥🔥🔥'), e('#')]).toEqual([false, false, false, false]);
   });
   test('non lus : les autres seulement, depuis le dernier que j’ai lu', () => {
-    const l = [msg('1', 'lea', 'x', '2026-12-23T10:00:00Z'), msg('2', 'moi', 'y', '2026-12-23T10:01:00Z'), msg('3', 'lea', 'z', '2026-12-23T10:02:00Z')];
+    const l = [msg('1', 'leo', 'x', '2026-12-23T10:00:00Z'), msg('2', 'moi', 'y', '2026-12-23T10:01:00Z'), msg('3', 'leo', 'z', '2026-12-23T10:02:00Z')];
     expect([Social.messagesNonLus(l, null), Social.messagesNonLus(l, l[0].cree_le), Social.messagesNonLus(l, l[2].cree_le)]).toEqual([2, 1, 0]);
-    expect(Social.apercuDeLaDiscussion(l)).toBe('lea : z');
+    expect(Social.apercuDeLaDiscussion(l)).toBe('leo : z');
     expect(Social.apercuDeLaDiscussion([])).toBeNull();
   });
 });
@@ -35,7 +35,7 @@ describe('les messages', () => {
 describe('l’écran', () => {
   const vue = (o) => Object.assign({ mode: 'discussion', retour: 'Ma séance', surRetour() {}, pastilles: [], muet: false, surMuet() {}, repos: null, regle: 'r',
     messages: [], choisi: null, surChoisir() {}, rapides: ['🔥'], max: 140, surEnvoyer() {} }, o);
-  const bulle = (id, o) => Object.assign({ id, pseudo: 'lea', moi: false, texte: id, quand: 'à l’instant', sur() {}, attente: false, suite: false, emoji: false }, o);
+  const bulle = (id, o) => Object.assign({ id, pseudo: 'leo', moi: false, texte: id, quand: 'à l’instant', sur() {}, attente: false, suite: false, emoji: false }, o);
   test('⚠️ relue pendant que j’écris : le même champ, le même mot, le même curseur, le clavier ouvert', () => {
     R().rendreGroupeVue(cible, vue());
     const n = document.getElementById('groupe-texte');
@@ -77,9 +77,9 @@ describe('l’écran', () => {
 });
 
 test('la carte : un seul bouton, le compte des non lus lisible par un lecteur d’écran', () => {
-  R().rendreGroupeSeance(cible, { groupe: { titre: 'Groupe · 2', pastilles: [], lignes: [], discussion: { apercu: 'lea : ok', nonLus: 2, sur() {} } } });
+  R().rendreGroupeSeance(cible, { groupe: { titre: 'Groupe · 2', pastilles: [], lignes: [], discussion: { apercu: 'leo : ok', nonLus: 2, sur() {} } } });
   const b = document.getElementById('groupe-discussion');
-  expect([b.querySelector('.g-apercu').textContent, b.querySelector('.g-non-lus').getAttribute('aria-label')]).toEqual(['Discussion · lea : ok', '2 messages non lus']);
+  expect([b.querySelector('.g-apercu').textContent, b.querySelector('.g-non-lus').getAttribute('aria-label')]).toEqual(['Discussion · leo : ok', '2 messages non lus']);
   expect(cible.querySelectorAll('input')).toHaveLength(0);
 });
 

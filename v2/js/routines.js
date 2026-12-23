@@ -1158,7 +1158,7 @@
   // groupe_superset, repos_s }]`, jamais une charge. Le chemin est CELUI de ma séance (`routineDepuisSeance` : les blocs, les
   // supersets, le repos par défaut, le nom libre) ; ici, seulement la porte : les séries de TRAVAIL (une chauffe, un recul ne
   // sont pas une intention), RIEN d'autre que les champs de la structure (aucune charge ne passe, même si on en donne une).
-  // `options` : celles de `routineDepuisSeance`, plus `auteur` (« Léa ») : le nom devient « Haut du corps (Léa) ».
+  // `options` : celles de `routineDepuisSeance`, plus `auteur` (« Léo ») : le nom devient « Haut du corps (Léo) ».
   // Rend la structure, ou `null` sans série de travail : pas de routine.
   var TYPES_HORS_STRUCTURE = ['echauffement', 'recul'];
   function structureDepuisLignesSociales(lignes, options) {
@@ -1499,39 +1499,25 @@
       }
     });
     var routine = routineDepuisSeance(lignes, Object.assign({}, options, { titre: d.nom }));
-    // 188-2 — un repos RACCOURCI pour tenir la durée (l'ordre de compression, étape 2) : posé sur la ligne, son origine le dit.
+    // Ce que la routine déduite porte en plus de ses séries se pose PAR POSITION (23/12/2026, GEN-11) : cherché par nom, un exercice présent deux fois dans la séance (la
+    // même barre, deux zones) recevait les champs de l'autre. Deux lignes voisines du même exercice et du même groupe ne font qu'un bloc (`construireBlocs`).
+    var position = -1, avant = null;
     (d.exercices || []).forEach(function (e) {
-      if (!(e.repos_raccourci_s > 0)) return;
-      var rs = reposEcrit(e.repos_raccourci_s);
-      if (rs === null) return;
-      routine.exercices.forEach(function (x) {
-        if (x.exercise_slug === e.exercise_slug && x.groupe_superset === (e.groupe_superset === undefined ? null : e.groupe_superset)) {
-          x.repos_cible_s = rs; x.repos_origine = ORIGINE_RACCOURCI;
-        }
-      });
-    });
-    // 20/11/2026 (I250) — un exercice que le coach ajoute à son programme : il en choisit les chauffes (aucune ligne écrite, la marque).
-    (d.exercices || []).forEach(function (e) {
-      if (e.chauffes_du_coach !== true) return;
-      routine.exercices.forEach(function (x) {
-        if (x.exercise_slug === e.exercise_slug && x.groupe_superset === (e.groupe_superset === undefined ? null : e.groupe_superset)) x.chauffes_du_coach = true;
-      });
-    });
-    // 193-2 — la ZONE du jour (193-3) : posée sur l'exercice, jamais devinée. Sans zone donnée, rien ne change.
-    (d.exercices || []).forEach(function (e) {
-      if (!e.zone) return;
-      routine.exercices.forEach(function (x) {
-        if (x.exercise_slug === e.exercise_slug && x.groupe_superset === (e.groupe_superset === undefined ? null : e.groupe_superset)) x.zone = e.zone;
-      });
-    });
-    // 187 (A5) — une CHARGE DE DÉPART donnée (`charge_cible_kg`, MOTEUR §9.21) va sur les séries de travail de l'exercice.
-    // Sans elle, rien ne change : une routine déduite ne porte jamais de charge.
-    (d.exercices || []).forEach(function (e) {
-      if (!(e.charge_cible_kg > 0)) return;
-      routine.exercices.forEach(function (x) {
-        if (x.exercise_slug !== e.exercise_slug) return;
-        x.series.forEach(function (sr) { if (racine.THModele.estTravailHorsRecul(sr)) sr.charge_cible_kg = e.charge_cible_kg; });
-      });
+      if (!((e.chauffes || 0) + (e.series || 0) + (e.reculs || 0) > 0)) return;
+      var g = e.groupe_superset === undefined ? null : e.groupe_superset;
+      if (avant === null || avant.slug !== e.exercise_slug || avant.groupe !== g) position++;
+      avant = { slug: e.exercise_slug, groupe: g };
+      var x = routine.exercices[position];
+      if (!x || x.exercise_slug !== e.exercise_slug) return;
+      // 188-2 — un repos RACCOURCI pour tenir la durée (l'ordre de compression, étape 2) : son origine le dit.
+      var rs = e.repos_raccourci_s > 0 ? reposEcrit(e.repos_raccourci_s) : null;
+      if (rs !== null) { x.repos_cible_s = rs; x.repos_origine = ORIGINE_RACCOURCI; }
+      // 20/11/2026 (I250) — un exercice que le coach ajoute à son programme : il en choisit les chauffes (aucune ligne écrite, la marque).
+      if (e.chauffes_du_coach === true) x.chauffes_du_coach = true;
+      // 193-2 — la ZONE du jour (193-3) : jamais devinée.
+      if (e.zone) x.zone = e.zone;
+      // 187 (A5) — une CHARGE DE DÉPART donnée (MOTEUR §9.21) va sur les séries de travail. Sans elle, une routine déduite ne porte jamais de charge.
+      if (e.charge_cible_kg > 0) x.series.forEach(function (sr) { if (racine.THModele.estTravailHorsRecul(sr)) sr.charge_cible_kg = e.charge_cible_kg; });
     });
     return routine;
   }

@@ -6,7 +6,7 @@ Décision d'Aurélien (23/12/2026, maquette validée) : les messages du groupe s
 au §7.1, « une ligne discrète en haut de la séance » et la rangée de messages tout faits de la carte. Pendant une séance à plusieurs seulement : pas de
 messages privés entre amis.
 
-- **La carte** : un seul bouton « Discussion · lea : Ça marche », avec le nombre de messages non lus. Hauteur fixe. Rien ne s'ouvre tout seul.
+- **La carte** : un seul bouton « Discussion · leo : Ça marche », avec le nombre de messages non lus. Hauteur fixe. Rien ne s'ouvre tout seul.
 - **L'écran** : plein écran, sans route ; le retour d'Android et « ← Ma séance » ramènent à la série où l'on était. Relu toutes les 5 s quand il est ouvert ;
   le champ n'est jamais recréé pendant qu'on écrit. Accessible aussi depuis Séances tant que les autres s'entraînent.
 - **Le repos** reste en haut, en une ligne qui ramène à la séance quand on la touche ; il sonne comme d'habitude. Si le coach attend une réponse de réserve,

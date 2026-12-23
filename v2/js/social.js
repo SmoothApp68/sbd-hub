@@ -479,7 +479,7 @@
       .sort(function (a, b) { return String(a.pseudo).localeCompare(String(b.pseudo)); });
   }
 
-  // « jordan · Squatteur · Forgeron » — le titre du jeu seulement s'il est publié (nul jeu éteint).
+  // « joseph · Squatteur · Forgeron » — le titre du jeu seulement s'il est publié (nul jeu éteint).
   // ⚠️ 121 (audit du 16/10/2026, 05 #6) — UN MEMBRE BLOQUÉ (par moi, ou qui m'a bloqué) : la base ne rend ni son pseudo,
   // ni son rang, ni son titre (`guilde_liste_membres`, v2_094). L'écran dit « un membre », sans lien vers un profil.
   var MEMBRE_ANONYME = 'un membre';
@@ -626,7 +626,7 @@
     var t = instantDe(luLe);
     return (messages || []).filter(function (m) { return !m.moi && (t === null || instantDe(m.cree_le) > t); }).length;
   }
-  // « lea : Ça marche » — le dernier message, sur le bouton de la carte.
+  // « leo : Ça marche » — le dernier message, sur le bouton de la carte.
   function apercuDeLaDiscussion(messages) {
     var d = (messages || [])[(messages || []).length - 1];
     return d ? (d.moi ? 'toi' : d.pseudo) + ' : ' + d.texte : null;
@@ -742,7 +742,7 @@
     return out;
   }
 
-  // Les lignes du direct : « jordan · Squat (Barre) 180 kg × 3 » et « il y a 1 min », les plus récentes d'abord.
+  // Les lignes du direct : « joseph · Squat (Barre) 180 kg × 3 » et « il y a 1 min », les plus récentes d'abord.
   // `nomDe(slug)` et `mesure(serie)` : lus par l'app (le catalogue, `Modele.formatMesure`).
   // 144-4 — le direct montre TOUT, avec une étiquette : un ami ne lit plus « 60 kg × 5 » sans savoir si c'est une
   // chauffe. Aucun calcul : le `type_serie` que `groupe_direct` rend déjà. Le travail n'a pas d'étiquette. Le récap de
@@ -799,8 +799,8 @@
       xp: avecXp.length ? avecXp.reduce(function (t, x) { return t + x.xp; }, 0) : null
     };
   }
-  // « Faite en groupe avec jordan, lea » — les autres, dans l'ordre d'arrivée.
-  // 118 (D7) — les anciens membres, après les pseudos : « Faite en groupe avec jordan, un ancien membre » ;
+  // « Faite en groupe avec joseph, leo » — les autres, dans l'ordre d'arrivée.
+  // 118 (D7) — les anciens membres, après les pseudos : « Faite en groupe avec joseph, un ancien membre » ;
   // « 2 anciens membres » s'ils sont plusieurs.
   function faiteEnGroupeAvec(membres) {
     var noms = [], anciens = 0;
@@ -944,7 +944,7 @@
   // `donnees` dit le geste du point de vue de celui qui le fait : `{ geste, moi, autre, pseudo, … }`.
   //
   // ⚠️ UN GESTE QUI ANNULE LE PRÉCÉDENT N'ENVOIE QUE L'ÉTAT FINAL (`cleDuGeste`). Les gestes qui fixent un ÉTAT — mon
-  // abonnement à lea, son abonnement à moi, ma réaction à une séance, mon rang, le défi, le nom de la guilde — portent
+  // abonnement à leo, son abonnement à moi, ma réaction à une séance, mon rang, le défi, le nom de la guilde — portent
   // une clé STABLE : le suivant remplace le précédent, en fin de file. S'abonner puis se désabonner hors ligne
   // n'envoie que le retrait (idempotent : rien à retirer, rien ne change). Les autres (bloquer, qui efface les liens ;
   // créer, inviter, répondre, retirer, transmettre, partir) ont chacun leur entrée.

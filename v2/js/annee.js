@@ -63,7 +63,7 @@
       : { k: 'Soulevé', g: texteTonnes(tete.kg), q: tete.objet ? tete.objet.phrase : null }];
   }
   // Les séries au poids du corps hors du tonnage, faute de poids connu : dites à l'écran, jamais sur l'image partagée (`note`).
-  function noteDeTete(tete) { return tete && tete.nonComptees > 0 ? M().phraseNonComptees(tete.nonComptees, true) : undefined; }
+  function noteDeTete(tete) { return tete && tete.nonComptees > 0 ? M().phraseNonComptees(tete.nonComptees) : undefined; }
   // Les mots suivent ce que la personne a fait : « sous la barre » seulement s'il y a une barre dans l'année.
   function titreDeLAnnee(b) { return b.barres ? 'Ton année sous la barre.' : 'Ton année d’entraînement.'; }
   function ecranSalle(b) {

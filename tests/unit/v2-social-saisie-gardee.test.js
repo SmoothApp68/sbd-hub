@@ -48,7 +48,7 @@ describe('la page d’invitation', () => {
     const m = new Function('Donnees', 'montrer', 'Routeur', 'ouvrirEcranSocial', 'erreurSociale', 'oublierInvitationEnAttente', 'sortirDeLInvitation', 'ecran',
       'var invitation = null; function dessinerInvitation() { ecran(vueInvitation()); }' + extraire('vueInvitation') + extraire('rendreInvitation') +
       'return { ouvrir: rendreInvitation, vue: vueInvitation };')(
-      { invitationLire: async () => ({ pseudo: 'lea', valide: !appels.length }), invitationUtiliser: async (j, c) => { appels.push(c); return utiliser(); } },
+      { invitationLire: async () => ({ pseudo: 'leo', valide: !appels.length }), invitationUtiliser: async (j, c) => { appels.push(c); return utiliser(); } },
       () => {}, {}, () => {}, () => 'erreur', () => {}, () => {}, (v) => R().rendreInvitation(cible, v));
     return { m, appels };
   }
@@ -65,7 +65,7 @@ describe('la page d’invitation', () => {
     expect(document.getElementById('social-invitation-mutuel').disabled).toBe(true);
     finir('accepte'); await p;
     expect(appels).toEqual(['mutuel']);
-    expect(cible.textContent).toContain('Tu suis lea');
+    expect(cible.textContent).toContain('Tu suis leo');
   });
   test('un autre lien se lit normalement', async () => {
     const { m } = monde(async () => 'demande');
@@ -77,7 +77,7 @@ describe('la page d’invitation', () => {
 
 test('« Bloquer » : le premier toucher dit ce qui s’efface, le second bloque', () => {
   const sur = jest.fn();
-  R().rendreFeuilleSignalement(cible, { titre: 't', etat: 'envoye', message: 'm', texteBloquer: 'Bloquer lea', confirmerBloquer: 'Bloquer lea : confirmer', effetBloquer: Social.EFFET_DU_BLOCAGE, surBloquer: sur, surFermer() {} });
+  R().rendreFeuilleSignalement(cible, { titre: 't', etat: 'envoye', message: 'm', texteBloquer: 'Bloquer leo', confirmerBloquer: 'Bloquer leo : confirmer', effetBloquer: Social.EFFET_DU_BLOCAGE, surBloquer: sur, surFermer() {} });
   const b = document.getElementById('signal-bloquer');
   b.click();
   expect(sur).not.toHaveBeenCalled();

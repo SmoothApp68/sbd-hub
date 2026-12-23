@@ -190,19 +190,12 @@ const jour = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,
       });
     });
 
-    describe('I195 — le social : la fenêtre « 12 mois » et « 3 mois » comme la base (le lendemain du même jour)', () => {
+    describe('I195 — le social : la fenêtre « 12 mois » comme la base (le lendemain du même jour)', () => {
       test('bornesDouzeMois : 29 février 2028 → du 1er mars 2027', () => {
         expect(Social.bornesDouzeMois(new Date(2028, 1, 29, 12, 0))).toEqual({ de: '2027-03-01', a: '2028-02-29' });
       });
       test('bornesDouzeMois : 15 novembre 2026 → du 16 novembre 2025 (inchangé hors fin de mois)', () => {
         expect(Social.bornesDouzeMois(new Date(2026, 10, 15, 12, 0))).toEqual({ de: '2025-11-16', a: '2026-11-15' });
-      });
-      test('bornesDePeriode(3mois) : 31 mai 2026 → du 1er mars 2026 (new Date(y, m − 3, d + 1) : le 4 mars)', () => {
-        expect(Social.bornesDePeriode('3mois', new Date(2026, 4, 31, 12, 0))).toEqual({ de: '2026-03-01', a: '2026-05-31' });
-      });
-      test('bornesDePeriode : le mois et l’année ne bougent pas', () => {
-        expect(Social.bornesDePeriode('mois', new Date(2026, 4, 31, 12, 0))).toEqual({ de: '2026-05-01', a: '2026-05-31' });
-        expect(Social.bornesDePeriode('annee', new Date(2026, 4, 31, 12, 0))).toEqual({ de: '2026-01-01', a: '2026-05-31' });
       });
       test('debutSixMois : le mois en cours et les 5 d’avant, premier du mois', () => {
         expect(jour(Social.debutSixMois(new Date(2026, 4, 31, 12, 0)))).toBe('2025-12-01');

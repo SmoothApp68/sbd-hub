@@ -148,6 +148,7 @@ describe('APP4-3 et REN2-6 — l’écran d’import', () => {
     await b.importer();
     expect(b.ctx.ecranCourant).toBe('liste');
     expect(b.base.seances).toHaveLength(60);
+    b.ctx.lireLeFichierRecu = () => {};                        // aucun fichier partagé en attente (v2-fichier-recu, banc du partage)
     vm.runInContext('ouvrirImport()', b.ctx);
     expect(b.ctx.rendus.pop().fin.titre).toBe('60 séances importées.');
     vm.runInContext('ouvrirImport()', b.ctx);                 // vu une fois : l'import suivant repart de zéro

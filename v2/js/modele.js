@@ -280,8 +280,12 @@
     return typeof objectif === 'string' && objectif !== 'sans_reponse' && Object.prototype.hasOwnProperty.call(SPECIALITES, objectif) ? objectif : 'sans_reponse';
   }
   function specialiteDe(objectif) { return SPECIALITES[cleDeSpecialite(objectif)]; }
+  // 23/12/2026 — deux faits du matériel, lus par `Generateur.rangDuRemplacant` : ce qui se charge (dans l'ordre où l'app le range, faute de mieux ;
+  // le reste, anneaux, sangles, élastiques, poids du corps, ne se charge pas), et les postes que plusieurs exercices partagent.
+  var MATERIEL_QUI_CHARGE = Object.freeze(['machine', 'poulie', 'haltere', 'machine_smith', 'barre', 'kettlebell', 'disque']);
+  var POSTES_PARTAGES = Object.freeze(['barre', 'machine_smith', 'poulie']);
   // Le RANG de matériel d'un remplaçant (20/12/2026) : `null` quand la fiche du but ne range pas par matériel OU que l'exercice remplacé n'est pas l'un de ses
-  // mouvements ; sinon une fonction `slug -> rang` (la place du matériel dans `ordre`, les autres après). Lue par `Seance.exercicesProposes` ; jamais un nom de but ici.
+  // mouvements ; sinon une fonction `slug -> rang` (la place du matériel dans `ordre`, les autres après). Lue par `Generateur.rangDuRemplacant` ; jamais un nom de but ici.
   function rangDuMaterielDeRemplacement(index, slugRemplace, objectif) {
     var r = specialiteDe(objectif).remplacerParLeMateriel;
     if (!r || r.mouvements.indexOf(mouvementDe(index, slugRemplace)) < 0) return null;
@@ -461,6 +465,15 @@
     return !!serie && !estHorsCalcul(serie) && (typeDe(serie) === 'travail' || typeDe(serie) === 'test' || typeDe(serie) === 'recul' || estAEchec(serie));
   }
   function estTravail(serie) { return estTravailOuEssai(serie) && !estEssaiRate(serie); }
+  // 23/12/2026 — LE RANG D'UNE SÉRIE EN MOTS, pour l'écran verrouillé : « série 3 sur 5 » (les séries de travail, comme le numéro de la
+  // grille), « échauffement 1 sur 2 », « dégressive ».
+  function rangEnMots(series, i) {
+    var s = series[i], type = typeDe(s);
+    if (type === 'degressive') return 'dégressive';
+    var memes = type === 'echauffement' ? function (x) { return typeDe(x) === 'echauffement'; } : estTravail;
+    if (!memes(s)) return 'série';
+    return (type === 'echauffement' ? 'échauffement ' : 'série ') + series.slice(0, i + 1).filter(memes).length + ' sur ' + series.filter(memes).length;
+  }
   // La série de travail DE LA ROUTINE : du travail qui n'est pas un recul (câblage P2, 12/12/2026 : l'expression `estTravail(s) && !estRecul(s)` s'écrivait
   // 17 fois). Les reculs se comptent à part (`reculsRoutine`) ; la décharge, la consigne et le volume de la ligne lisent celle-ci.
   function estTravailHorsRecul(serie) { return estTravail(serie) && !estRecul(serie); }
@@ -4761,7 +4774,7 @@
     champDeMesure: champDeMesure,
     champsEnPlusDe: champsEnPlusDe,
     champsDeSerie: champsDeSerie,
-    colonnesDeSerie: colonnesDeSerie,
+    colonnesDeSerie: colonnesDeSerie, rangEnMots: rangEnMots,
     grilleDe: grilleDe,
     MAX_CHIFFRES_DUREE: MAX_CHIFFRES_DUREE,
     MAX_DUREE_S: MAX_DUREE_S,
@@ -4796,7 +4809,7 @@
     QUI_VOTE: QUI_VOTE,
     SPECIALITES: SPECIALITES,
     specialiteDe: specialiteDe,
-    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
+    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
     CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,

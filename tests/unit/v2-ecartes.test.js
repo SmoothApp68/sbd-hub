@@ -24,6 +24,8 @@ const Routines = require('../../v2/js/routines.js');
 const Seance = require('../../v2/js/seance.js');
 const Profil = require('../../v2/js/profil.js');
 require('../../v2/js/rendu.js');
+['modele', 'semaine', 'periode', 'moteur', 'profil', 'seance', 'generateur'].forEach((m) => require('../../v2/js/' + m + '.js'));
+const Generateur = globalThis.THGenerateur;
 const Rendu = () => window.THRendu;
 
 const texte = (n) => n.textContent.replace(/\s+/g, ' ').trim();
@@ -176,7 +178,7 @@ function bac(options) {
     // 18/12/2026 — « Séries plus légères » : aucune proposition dans ces bancs (leurs tests : v2-reculs-proposes).
     Moteur: { propositionDeReculs: () => null }, Plan: { cleDePlancherDe: () => null }, pastillesDe: () => ({ menager: false, choisie: 2 }), poserReserveGrosse: async () => {},
     faits: { remplacementsDe: () => ({}) }, corpus: () => ({}),
-    Routines, Seance, Modele, Profil, profil,
+    Routines, Seance, Modele, Generateur, Profil, profil,
     local: { exercices: CATALOGUE },
     derniereSeanceDe: (slug) => (slug === 'dc-machine' && !o.jamaisFait ? { charge_kg: 70, reps: 8, date: '2026-09-30T10:00:00Z' } : null),
     brouillon: { id: 'r1', nom: 'Push', exercices: o.exercices || [
@@ -347,7 +349,7 @@ describe('les gestes : le catalogue et « Machine prise » rangent les écartés
   test('« Machine prise » en séance : l’écarté est le dernier frère, avec sa mention', () => {
     const vues = [];
     const ctx = {
-      faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Seance, profil: { materiel: null, exercices_ecartes: ['dc-halteres'] },
+      faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Generateur, Seance, profil: { materiel: null, exercices_ecartes: ['dc-halteres'] },
       local: { exercices: CATALOGUE },
       seance: { exercices: [{ exercise_slug: 'dc-barre', series: [] }] },
       faitsDesFreres: () => ({}), poserCran: () => {}, fermerVoile: () => {}, remplacerDansLaSeance: () => {}, demanderRemplacement: () => {}, vues

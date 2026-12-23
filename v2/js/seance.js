@@ -1085,7 +1085,7 @@
       if (a.fait && b.fait && quand(a.fait) !== quand(b.fait)) return quand(b.fait) - quand(a.fait);
       if (!a.fait) {
         if (hors[a.slug] !== hors[b.slug]) return hors[a.slug] ? 1 : -1;
-        // 20/12/2026 — le matériel que la spécialité préfère pour CE mouvement (Force : la barre d'abord), jamais devant ce que la personne a fait.
+        // 23/12/2026 — le rang du coach (`Generateur.rangDuRemplacant`), jamais devant ce que la personne a fait.
         if (typeof rang === 'function' && rang(a.slug) !== rang(b.slug)) return rang(a.slug) - rang(b.slug);
         var ea = racine.THModele.estAccentAllonge(index[a.slug]), eb = racine.THModele.estAccentAllonge(index[b.slug]);
         if (ea !== eb) return ea ? -1 : 1;
@@ -3751,19 +3751,19 @@
   // Carnet (10/12/2026, relevé D8) — OÙ REPRENDRE UNE SÉANCE : la première série pas encore faite après la dernière validée, dans
   // son exercice puis dans les suivants ; à défaut, la première pas encore faite de toute la séance. `{ iExo, iSerie }` ou `null`
   // (rien de validé, ou tout est fait : la séance s'ouvre en haut). Pure : une position, aucune décision du coach.
-  function serieOuReprendre(seance) {
+  // 23/12/2026 — `ordre` (facultatif) : les séries dans l'ordre de l'ÉCRAN, `[{ iExo, iSerie }]`. Un superset s'y lit par tours : après A1
+  // vient B1. Sans lui, l'ordre des exercices (après A1 venait A2 : « Ensuite » et la reprise se trompaient d'exercice).
+  function serieOuReprendre(seance, ordre) {
+    return derniereValidee(seance) ? prochaineSerie(seance, ordre) : null;
+  }
+  // La série à faire maintenant : la même lecture, et la toute première tant que rien n'est validé. `null` : tout est fait.
+  function prochaineSerie(seance, ordre) {
     var derniere = derniereValidee(seance);
-    if (!derniere) return null;
-    var plat = toutesLesSeries(seance);
-    var apres = null, premiere = null;
-    plat.forEach(function (x) {
-      if (partEnBase(x.serie)) return;
-      if (!premiere) premiere = x;
-      var plusLoin = x.iExo > derniere.iExo || (x.iExo === derniere.iExo && x.iSerie > derniere.iSerie);
-      if (!apres && plusLoin) apres = x;
-    });
-    var cible = apres || premiere;
-    return cible ? { iExo: cible.iExo, iSerie: cible.iSerie } : null;
+    var plat = (ordre || toutesLesSeries(seance)).map(function (x) { return { iExo: x.iExo, iSerie: x.iSerie }; });
+    var rang = -1;
+    if (derniere) plat.forEach(function (x, i) { if (x.iExo === derniere.iExo && x.iSerie === derniere.iSerie) rang = i; });
+    var aFaire = function (x) { return !partEnBase(seance.exercices[x.iExo].series[x.iSerie]); };
+    return plat.slice(rang + 1).filter(aFaire)[0] || plat.filter(aFaire)[0] || null;
   }
 
   function reposAReprendre(seance, cibleDe, maintenant) {
@@ -3846,7 +3846,7 @@
     secondesRestantes: secondesRestantes,
     reposAReprendre: reposAReprendre,
     derniereValidee: derniereValidee,
-    serieOuReprendre: serieOuReprendre,
+    serieOuReprendre: serieOuReprendre, prochaineSerie: prochaineSerie, videDeSaisie: videDeSaisie,
     EN_COURS: EN_COURS, TERMINEE: TERMINEE, get REPOS_MAX() { return bornesDeRepos().mesureMax; },
     get REPOS_CIBLE_MIN() { return bornesDeRepos().cibleMin; }, get REPOS_CIBLE_MAX() { return bornesDeRepos().cibleMax; },
     SALLE_MAX: SALLE_MAX,

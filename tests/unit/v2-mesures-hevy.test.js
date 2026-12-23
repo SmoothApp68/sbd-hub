@@ -95,7 +95,7 @@ describe('ajouterPesees — un AJOUT SEUL', () => {
 describe('lireFichierHevy — la limite de 2 Mo ne vaut que pour les mesures', () => {
   const fs = require('fs'), path = require('path'), vm = require('vm');
   const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
-  const corps = APP.match(/^  (?:async )?function lireFichierHevy\b[\s\S]*?^  }/m)[0];
+  const corps = APP.match(/^  (?:async )?function lireFichierHevy\b[\s\S]*?^  }/m)[0] + '\n' + APP.match(/^  (?:async )?function lireLeFichier\b[\s\S]*?^  }/m)[0];
   function fichier(entete, taille) {
     const texte = entete + '\n' + 'x'.repeat(taille);
     return { size: texte.length, slice: (a, b) => ({ text: async () => texte.slice(a, b) }), text: async () => texte };

@@ -9617,13 +9617,15 @@
   //        monte strictement, reste sous la référence, sa dernière ≤ 90 % ; une ligne « Trop léger » ne précède jamais une ligne chargée ; la
   //        marque `barre` (la barre vide) n'est que sur la 1re ligne, jamais au sol, jamais en « peu de temps » ; la demande = la proposition (I185).
   //   I245 « la dernière selon la zone » : la dernière chauffe d'une montée que le coach choisit est à moins de 7,5 kg (ou d'un cran et demi
-  //        hors barre) de R × 88 % (5 reps ou moins), 80 % (6 à 8) ou 75 % (9 et plus) ; d'une routine fixée, de R × 88 %.
+  //        hors barre) de R × 88 % (5 reps ou moins), 80 % (6 à 8) ou 75 % (9 et plus) ; d'une routine fixée, de R × 88 %. Hors barre à 9 reps et
+  //        plus, la chauffe est seule et à froid : c'est I248 (70 % au plus) qui la borne, et I323 qui la compte.
   //   I246 « le nombre du coach » : sans nombre fixé, sur une barre libre et un 1er exercice du muscle, hors « peu de temps », la proposition
   //        compte la barre vide plus ⌈(D − barre) / 40⌉ marches (au moins une) ; un nombre fixé n'est jamais retiré (I32).
   //   I247 « + Chauffe s'approche » : une ligne ajoutée chargée est strictement entre la chauffe d'avant et R, ≤ 95 % de R (90 % hors d'une
   //        visée de 3 à 5 reps, pour une population protégée ou en reprise longue) ; sa phrase « Chauffe ajoutée : … » ; sans place, TROP_PROCHE.
   //   I248 « une marche seule à froid » : une proposition d'une seule chauffe chargée, sans barre vide avant, est ≤ 70 % de R (I127 réécrit :
   //        en « peu de temps », deux chauffes dès 100 kg à la barre libre, une ailleurs).
+  //   I323 « une seule hors barre » (23/12/2026) : hors barre, à 9 reps et plus, la proposition et la demande ont UNE chauffe chargée au plus.
   //   I249 « poids du corps et lest » : la série du mouvement a ⌈visée / 3⌉ reps entre 2 et 5, sous la visée, aucune si la visée est ≤ 2 ;
   //        au lesté, la 1re ligne à lest 0, la 2e seulement dès 20 kg de lest, à la moitié au cran de 2,5 kg vers le bas, × 2 ; aucune aux pompes.
   //   I250 « programme du coach » : un exercice dont le coach choisit les chauffes (`chauffesDuCoach`) n'a jamais de carte à accepter : sa
@@ -9673,8 +9675,12 @@
           av = c;
         });
         if (av !== null && ref !== null && m.situation === 'paliers' && av > 0.90 * ref + 1e-9) erreurs.push('I244' + nom + ' : ' + q[0] + ' finit au-dessus de 90 % (' + av + ' kg sur ' + ref + ')');
+        // I323 — hors barre à 9 reps et plus : une seule (la visée se lit sur la ligne, la frontière est celle de `Modele.bandeDeReps`).
+        var bandeV = visee === null ? null : racine.THModele.bandeDeReps(visee);
+        var seuleHorsBarre = !barre && (bandeV === 'hautes' || bandeV === 'longues');
+        if (seuleHorsBarre && m.situation === 'paliers' && m.lignes.length > 1) erreurs.push('I323' + nom + ' : ' + q[0] + ' compte ' + m.lignes.length + ' chauffes hors barre à ' + visee + ' reps');
         // I245 / I246 — la montée que le coach choisit (une barre, hors « peu de temps »).
-        if (m.situation === 'paliers' && av !== null && ref !== null && !m.peuDeTemps) {
+        if (m.situation === 'paliers' && av !== null && ref !== null && !m.peuDeTemps && !seuleHorsBarre) {
           var marge = barre ? I244_MARGE_BARRE : 1.5 * Math.max(nombre(fiche.cran) || 2.5, 2.5);
           var visePart = partDe(visee) * ref;
           // CONTRA-725 D11 — loin dans les DEUX sens (une dernière trop haute pour la zone aussi) ; la salle déclarée seule garde la tolérance

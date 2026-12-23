@@ -265,7 +265,7 @@
       // jamais les données, on change leur lecture ». Une médaille par série médaillée, le jour de sa séance.
       var vus = {}, out = [];
       seancesAvecSeries(c).forEach(function (se) {
-        var j = se.debut ? Moteur.jourCivil(new Date(se.debut)) : null;
+        var j = se.debut ? Moteur.jourDeParis(se.debut) : null;
         if (!j || (de && j < de) || (a && j > a)) return;
         recordsDeLaSeance(c, se).forEach(function (m) {
           var l = { set_id: m.serieId, session_id: se.id, exercise_slug: m.slug };
@@ -303,7 +303,8 @@
     //     7 : une décharge de 7 jours commencée un jeudi ne compte que pour une seule semaine).
     var SEMAINES_DU_DEFI = 4;
     function scoresDeGuilde(c, paris, declarees, maintenant, allegees) {
-      var m = maintenant || new Date();
+      // DAT-3 (23/12/2026) — la semaine et le mois sont ceux de la GUILDE, à l'heure de Paris comme en base ; midi : un jour, sans décalage.
+      var m = new Date(Moteur.jourDeParis(maintenant || new Date()) + 'T12:00:00');
       var b = Semaine.bornesSemaine(m);
       var lundi = Moteur.jourCivil(b.lundi), dimanche = Moteur.jourCivil(b.dimanche);
       var premier = Moteur.jourCivil(new Date(m.getFullYear(), m.getMonth(), 1));
@@ -317,7 +318,7 @@
       var allegee = function (l) { return Moteur.semaineCouverte(allegees, l); };
       var seances = 0, parExo = {}, seriesParSemaine = {}, premierLundi = null;
       seancesAvecSeries(c).forEach(function (s) {
-        var j = s.debut ? jourDeLaSeance(s.debut) : null;
+        var j = s.debut ? Moteur.jourDeParis(s.debut) : null;
         if (!j) return;
         // 121 (suite du 119, audit du 16/10/2026) — les séances et les exercices du mois sont ceux de la
         // MUSCULATION, comme les séries : une randonnée, un tapis seul ne font ni une séance de la guilde ni un

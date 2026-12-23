@@ -89,6 +89,7 @@ const SHELL = [
   './js/tours.js',
   './js/objectif.js',
   './js/plan.js',
+  './js/comment-decide.js',
   './js/periode.js',
   './js/poids.js',
   './js/corps.js',
@@ -112,6 +113,7 @@ const SHELL = [
   './js/construction-par-cibles.js',
   './js/questionnaire.js',
   './js/importhevy.js',
+  './js/fichier-recu.js',
   './js/export.js',
   './js/mentions.js',
   './js/silhouettes.js',
@@ -482,7 +484,7 @@ async function activer() {
   // servi, donc son service worker ne peut plus rien intercepter.
   const quand = Date.now();
   const noms = await caches.keys();
-  await Promise.all(noms.map((nom) => (nom === CACHE_V2 ? null : caches.delete(nom))));
+  await Promise.all(noms.map((nom) => (nom === CACHE_V2 || nom === CACHE_PARTAGE ? null : caches.delete(nom))));
   await self.clients.claim();
   // Une page qui s'OUVRAIT à cet instant a pu recevoir ses premiers fichiers de l'ancienne version et les suivants de celle-ci : on lui dit
   // l'heure du passage, elle seule sait si ses scripts étaient tous arrivés (`secours.js`). Une page déjà ouverte ne bouge pas.
@@ -526,6 +528,12 @@ function repondre(event) {
     return;
   }
 
+  // Un fichier partagé depuis une autre app (menu « Partager » d'Android).
+  if (url.origin === self.location.origin && url.pathname === CHEMIN_PARTAGE && req.method === 'POST') {
+    event.respondWith(recevoirPartage(req, url));
+    return;
+  }
+
   // Jamais de cache sur les données : Supabase, Edge Functions, le pont du widget (`/api/`, 17/12/2026 : un lien retiré
   // restait lisible dans l'app), non-GET.
   if (url.hostname.includes('supabase.co') ||
@@ -552,6 +560,21 @@ function repondre(event) {
   }
 
   event.respondWith(servirRessource(req, event));
+}
+
+// LE FICHIER PARTAGÉ (23/12/2026, js/fichier-recu.js) — rangé dans SON cache, qui survit aux mises à jour, puis l'app s'ouvre et l'import
+// le lit. Aucune attente sans issue : passé le délai, on ouvre l'app quand même ; elle dit que le fichier n'est pas arrivé.
+const CHEMIN_PARTAGE = '/partage', CACHE_PARTAGE = 'trainhub-partage', CLE_PARTAGE = '/partage/fichier', DELAI_PARTAGE = 8000;
+async function rangerPartage(req) {
+  const recu = await req.formData(), fichier = recu.get('fichier'), texte = fichier ? null : recu.get('texte');
+  if (!fichier && !texte) return;
+  const cache = await caches.open(CACHE_PARTAGE);
+  await cache.put(CLE_PARTAGE, new Response(fichier || texte, { headers: { 'x-recu-le': String(Date.now()), 'x-genre': fichier ? 'fichier' : 'texte' } }));
+}
+async function recevoirPartage(req, url) {
+  await Promise.race([rangerPartage(req).catch(() => null), new Promise((fin) => setTimeout(fin, DELAI_PARTAGE))]);
+  const enveloppe = /^\d{1,3}$/.exec(url.searchParams.get('enveloppe') || '');
+  return Response.redirect(new URL('/?lancer=partage' + (enveloppe ? '&enveloppe=' + enveloppe[0] : ''), self.location.origin).href, 303);
 }
 
 async function servirCoquille(req, event) {
@@ -622,6 +645,8 @@ async function servirRessource(req, event) {
 // Le pont (`functions/api/push.js`) envoie { titre, corps, tag, url } ; ce qui arrive est borné et jamais cru sur parole :
 // une adresse hors de l'app (`//autre.site`, `https://…`) ne s'ouvre pas, elle retombe sur l'accueil.
 function estUnRepos(n) { return !!n && (n.tag === 'repos' || n.tag === 'repos-muet'); }
+// La série à faire, sur l'écran verrouillé : son toucher ramène l'app devant, comme le repos ; l'effacer ne fait rien.
+function estUneSerie(n) { return !!n && n.tag === 'serie'; }
 function lireLaNotification(texte) {
   var d = {};
   try { d = JSON.parse(String(texte || '')) || {}; } catch (e) { d = {}; }
@@ -670,6 +695,7 @@ if (typeof self !== 'undefined' && typeof caches !== 'undefined' &&
   // Le toucher : une fenêtre déjà ouverte de l'app est ramenée devant et envoyée à l'écran ; sinon on en ouvre une.
   self.addEventListener('notificationclick', (event) => {
     if (estUnRepos(event.notification)) { event.waitUntil(direALaPage(event.action)); return; }
+    if (estUneSerie(event.notification)) { event.waitUntil(direALaPage(null)); return; }
     event.notification.close();
     const url = lireLaNotification(JSON.stringify({ url: event.notification.data && event.notification.data.url })).url;
     event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
@@ -699,7 +725,8 @@ if (typeof module !== 'undefined' && module.exports) {
     // du papier. C'est la seule façon de PROUVER qu'elle rend toujours la main,
     // y compris quand `deleteDatabase` reste bloquée pour toujours.
     seDesinstaller: seDesinstaller, supprimerBase: supprimerBase,
-    repondre: repondre, PAGES_PUBLIQUES: PAGES_PUBLIQUES, lireLaNotification: lireLaNotification, estUnRepos: estUnRepos,
+    repondre: repondre, PAGES_PUBLIQUES: PAGES_PUBLIQUES, lireLaNotification: lireLaNotification, estUnRepos: estUnRepos, estUneSerie: estUneSerie,
+    recevoirPartage: recevoirPartage, activer: activer, CACHE_PARTAGE: CACHE_PARTAGE, CLE_PARTAGE: CLE_PARTAGE,
     nomsDesBases: nomsDesBases, DELAI_IDB: DELAI_IDB, BASES_CONNUES: BASES_CONNUES
   };
 }

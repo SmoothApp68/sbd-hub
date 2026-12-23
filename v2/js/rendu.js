@@ -7090,6 +7090,33 @@
     return cible;
   }
 
+  // 23/12/2026 — « COMMENT TON COACH DÉCIDE » (Profil › À propos) : `vue` = `THDecide.page(…)`, des séances d'exemple jouées par le vrai coach. Ici, on pose.
+  function rendreFeuilleCommentDecide(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'paris-intro', vue.intro));
+    cible.appendChild(el('div', 'paris-titre', vue.exemple.titre));
+    cible.appendChild(el('p', 'paris-note', vue.exemple.note));
+    var liste = el('div', 'decide-liste');
+    vue.exemple.seances.forEach(function (s, i) {
+      var n = el('div', 'decide-seance'), haut = el('div', 'paris-haut'), series = el('div', 'decide-series');
+      haut.appendChild(el('span', 'decide-n', 'Séance ' + (i + 1)));
+      haut.appendChild(el('b', 'decide-verbe', s.verbe));
+      n.appendChild(haut);
+      s.series.forEach(function (x) { series.appendChild(el('span', x.neuve ? 'decide-serie neuve' : 'decide-serie', x.texte)); });
+      n.appendChild(series);
+      if (s.fait) n.appendChild(el('p', 'decide-fait', s.fait));
+      if (s.suite) n.appendChild(el('p', 'decide-suite', s.suite));
+      liste.appendChild(n);
+    });
+    cible.appendChild(liste);
+    [vue.regles, vue.sources].forEach(function (bloc) {
+      cible.appendChild(el('div', 'paris-titre', bloc.titre));
+      bloc.phrases.forEach(function (t) { cible.appendChild(el('p', 'paris-note', t)); });
+    });
+    return cible;
+  }
+
   // 29/11/2026 (« Les paris en coulisse ») — « À PROPOS DE TON COACH » (Profil › À propos) : le compte du coach, UN seul endroit, et la liste de ses derniers
   // paris. `vue = { titre, intro, ceQueJeCompte, aucun, paris }` ; `paris` : `faits.parisDuCoach` (ou `null`). Aucun calcul : un compte lu, des lignes lues.
   // « Pas tenu » en ambre, jamais en rouge ; une ligne « pas tenu » se déplie sur l'écart (« j'avais prévu… »). 10 lignes, « Voir plus anciens » ensuite.
@@ -7488,7 +7515,7 @@
   // La ligne grise d'une proposition : le fait d'habitude (« Tu l'as mis 3 fois à la place »), s'il y en a un, puis « Dernière fois… ».
   function sousLigneProposee(f) {
     var dit = (f.habitude ? f.habitude + ' \u00b7 ' : '') + texteFaitFrere(f.fait);
-    return f.ecarte ? 'écarté \u00b7 ' + dit : dit;
+    return (f.ecarte ? 'écarté \u00b7 ' : f.deja ? 'déjà prévu \u00b7 ' : '') + dit;
   }
 
   function choixMachinePrise(menu, titre, sous, surClic) {
@@ -7552,6 +7579,7 @@
     return cible;
   }
 
+  var REMPLACANTS_VISIBLES = 5;
   function rendreFeuilleMachinePrise(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', vue.titre || 'Machine prise');
@@ -7567,21 +7595,35 @@
     }
 
     var freres = el('div', 'feuille-menu machine-prise');
-    (vue.freres || []).forEach(function (f) {
+    var tous = vue.freres || [];
+    var poserFrere = function (f) {
       // 60-4 — un frère ÉCARTÉ reste proposé, tout à la fin, avec la mention « écarté » (MOTEUR §9.19).
-      choixMachinePrise(freres, 'Un frère : ' + f.nom,
-        sousLigneProposee(f), f.surChoisir)
-        .classList.add('frere');
-    });
-    var sansFrere = !(vue.freres || []).length;
-    if (sansFrere) cible.appendChild(el('p', 'feuille-aide sans-frere', 'Pas de frère au catalogue pour cet exercice.'));
+      var b = choixMachinePrise(freres, f.nom, sousLigneProposee(f), f.surChoisir);
+      b.classList.add('frere');
+      return b;
+    };
+    // 23/12/2026 — les premiers suffisent le plus souvent ; le reste est à un toucher, jamais retiré. Un exercice déjà prévu n'est pas parmi
+    // les premiers : on le ferait deux fois.
+    var visibles = tous.filter(function (f) { return !f.deja; }).slice(0, REMPLACANTS_VISIBLES);
+    var reste = tous.filter(function (f) { return visibles.indexOf(f) < 0; });
+    visibles.forEach(poserFrere);
+    if (reste.length) {
+      var plus = entreeMenu(freres, 'Voir tout (' + tous.length + ')', { classe: 'voir-tout', surClic: function () {
+        plus.remove();
+        var suite = reste.map(poserFrere);
+        suite[0].focus();
+      } });
+    }
+    var sansFrere = !tous.length;
+    cible.appendChild(sansFrere ? el('p', 'feuille-aide sans-frere', 'Aucun autre exercice du catalogue ne fait ce mouvement.')
+      : el('div', 'choix-groupe meme-mouvement-t', 'Le même mouvement'));
     // 67A (MOTEUR §13.6 bis) — la même famille, SOUS les frères : un intitulé, puis chaque exercice avec son nom seul et
     // la même sous-ligne que les frères. Les actions (le catalogue, « Annuler ») passent alors après elle, dans leur
-    // propre menu. Sans famille, la feuille est exactement celle d'avant.
+    // propre menu.
     var cousins = vue.cousins || [];
-    var actions = freres;
+    var actions = el('div', 'feuille-menu machine-prise');
+    if (!sansFrere) cible.appendChild(freres);
     if (cousins.length) {
-      if (!sansFrere) cible.appendChild(freres);
       cible.appendChild(el('div', 'choix-groupe meme-famille-t', 'Même famille'));
       var famille = el('div', 'feuille-menu machine-prise meme-famille');
       cousins.forEach(function (f) {
@@ -7589,7 +7631,6 @@
           f.surChoisir).classList.add('cousin');
       });
       cible.appendChild(famille);
-      actions = el('div', 'feuille-menu machine-prise');
     }
     // 60-3 — l'éditeur (« Remplacer ») dit « Chercher dans le catalogue », frères ou pas.
     if (sansFrere && !vue.chercher && vue.surCatalogue) entreeMenu(actions, 'Changer d’exercice', { surClic: vue.surCatalogue });
@@ -7598,7 +7639,7 @@
     // 60-4 — depuis l'aperçu du programme construit, « Annuler » revient à l'aperçu (sans lui, la seule sortie était de
     // tout fermer, et l'aperçu avec).
     if (vue.surAnnuler) entreeMenu(actions, 'Annuler', { classe: 'annuler-remplacer', surClic: vue.surAnnuler });
-    cible.appendChild(actions);
+    if (actions.children.length) cible.appendChild(actions);
     return cible;
   }
 
@@ -9519,6 +9560,7 @@
     entreeMenu(pied, v.enCours ? 'Création\u2026' : v.libelleCreer, {
       classe: 'principal apercu-creer', desactive: !!v.enCours, surClic: v.surCreer
     });
+    if (v.bascule) entreeMenu(pied, v.bascule.libelle, { surClic: v.bascule.surClic });
     entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant, refus: true });
     cible.appendChild(pied);
     return cible;
@@ -14101,7 +14143,7 @@
     carteDeVeille: carteDeVeille,
     ligneDeVeilleReprise: ligneDeVeilleReprise,
     rendreFeuilleMot: rendreFeuilleMot,
-    rendreFeuilleMots: rendreFeuilleMots, rendreFeuilleParisDuCoach: rendreFeuilleParisDuCoach, rendreFeuilleMentions: rendreFeuilleMentions, rendreFeuilleJalons: rendreFeuilleJalons,
+    rendreFeuilleMots: rendreFeuilleMots, rendreFeuilleParisDuCoach: rendreFeuilleParisDuCoach, rendreFeuilleCommentDecide: rendreFeuilleCommentDecide, rendreFeuilleMentions: rendreFeuilleMentions, rendreFeuilleJalons: rendreFeuilleJalons,
     rendreFeuilleSaisie: rendreFeuilleSaisie,
     rendreFeuillePesee: rendreFeuillePesee, rendreFeuilleWinterArc: rendreFeuilleWinterArc,
     rendreFeuilleObjectif: rendreFeuilleObjectif,

@@ -17,6 +17,6 @@ l'instant, prudent ou non ; `avecDebutant` (un autre profil) repart d'une mémoi
 | 300 séances finies à 0 | 20,5 s | 0,6 s |
 | 300 séances avec 2 en réserve | 0,8 s | 0,5 s |
 
-3 000 historiques tirés au hasard : consignes, phrases et compteurs identiques, caractère pour caractère.
+9 800 consignes de personnes simulées qui suivent le coach, et 3 000 historiques tirés au hasard : consignes, phrases et compteurs identiques, caractère pour caractère.
 
 Test : `tests/unit/v2-relecture-lineaire.test.js` (compte les séries lues, pas des millisecondes) ; mutations : `tests/banc/mutations-relecture.json`.

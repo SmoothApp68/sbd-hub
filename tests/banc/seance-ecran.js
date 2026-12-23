@@ -29640,8 +29640,8 @@ const SETS_IMPORTES = [
     await page.press('.parler-saisie input', 'Enter');
     await jusqua(() => page.evaluate(() => !!document.querySelector('.parler-compris')), 6000, 'carte compris');
     const envoye = corpsEnvoye ? JSON.parse(corpsEnvoye) : {};
-    ok('[PAC] la phrase part en mode `comprendre` avec les listes du Profil (jamais le nom ni l’id), « J’ai compris : Durée d’une séance : 45 min »',
-      envoye.mode === 'comprendre' && envoye.phrase === 'En ce moment j’ai plus que 45 min par séance' && envoye.listes && envoye.listes.durees.indexOf('45') >= 0 &&
+    ok('[PAC] la phrase part en mode `comprendre` avec les listes du Profil (jamais le nom ni l’id), faite des seuls mots connus (« moment » reste sur le téléphone), « J’ai compris : Durée d’une séance : 45 min »',
+      envoye.mode === 'comprendre' && /45 min par seance$/.test(envoye.phrase) && !/moment/.test(envoye.phrase) && envoye.listes && envoye.listes.durees.indexOf('45') >= 0 &&
         Object.keys(envoye).sort().join() === 'listes,mode,phrase' &&
         (await page.evaluate(() => document.querySelector('.parler-compris b').textContent)) === 'Durée d’une séance : 45 min', corpsEnvoye && corpsEnvoye.slice(0, 200));
     const avantDuree = profil171().duree_seance_min;

@@ -124,6 +124,12 @@ describe('l’envoi d’un média est rejouable', () => {
     expect(w.lignes).toEqual([{ session_id: 's', user_id: 'moi', chemin: 'moi/s/m1.webp', ordre: 2, selfie: false }]);
     expect(sorti).toBe(1);
   });
+  test('une vidéo suit le même chemin : un .mp4, sa ligne dit son genre et sa durée', async () => {
+    const w = monde2();
+    await w.D.envoyerPhotosSeance('s', 'moi', [{ id: 'v1', genre: 'video', duree_s: 12.3, blob: { type: 'video/mp4' }, ordre: 4 }]);
+    expect(w.envois[0].chemin).toBe('moi/s/v1.mp4');
+    expect(w.lignes).toEqual([{ session_id: 's', user_id: 'moi', chemin: 'moi/s/v1.mp4', ordre: 4, selfie: false, genre: 'video', duree_s: 12.3 }]);
+  });
   test('un renvoi après une coupure n’écrit pas la ligne deux fois', async () => {
     const w = monde2({ existe: ['moi/s/m1.webp'], fichiers: ['moi/s/m1.webp'] });
     let sorti = 0;
@@ -137,6 +143,28 @@ describe('l’envoi d’un média est rejouable', () => {
     await w.D.envoyerPhotosSeance('s', 'moi', [photo(async () => { sorti++; })]);
     expect(w.lignes).toHaveLength(1);
     expect(sorti).toBe(1);
+  });
+  // La réponse de l'insertion se perd : la ligne est peut-être posée. On relit avant de conclure (coordinateur, 23/12).
+  describe('l’insertion rend une erreur', () => {
+    async function essai(lectures) {
+      const retires = []; let sorti = 0, n = 0;
+      const w = monde2();
+      const c = global.THClient.obtenir();
+      c.storage.from = () => ({ upload: async () => ({ error: null }), remove: async (l) => { retires.push(l[0]); return { error: null }; } });
+      c.from = () => ({ select: () => ({ eq: () => ({ limit: async () => lectures[n++] }) }), insert: async () => ({ error: { message: 'video_plafond' } }) });
+      const fin = await w.D.envoyerPhotosSeance('s', 'moi', [photo(async () => { sorti++; })]).then(() => 'ok', (e) => e.message);
+      return { fin, retires, sorti };
+    }
+    const absente = { data: [], error: null }, posee = { data: [{ chemin: 'moi/s/m1.webp' }], error: null };
+    test('la ligne est là : le média est en ligne, son fichier reste', async () => {
+      expect(await essai([absente, posee])).toEqual({ fin: 'ok', retires: [], sorti: 1 });
+    });
+    test('la ligne n’y est pas : le fichier est retiré, le média attend', async () => {
+      expect(await essai([absente, absente])).toEqual({ fin: 'video_plafond', retires: ['moi/s/m1.webp'], sorti: 0 });
+    });
+    test('on ne peut pas le savoir : rien n’est retiré, le média attend', async () => {
+      expect(await essai([absente, { data: null, error: { message: 'reseau' } }])).toEqual({ fin: 'reseau', retires: [], sorti: 0 });
+    });
   });
   test('un refus du stockage (403) n’est pas pris pour « déjà envoyé »', async () => {
     const w = monde2();

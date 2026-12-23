@@ -143,6 +143,6 @@ describe('271 — le module de l’app (js/mouvement.js) : le catalogue et les m
     expect(csp).toContain("img-src 'self' data: blob: " + origine + ';');
     // `blob:` aussi en `connect-src` : le GLTFLoader (Chrome) décode une texture par `fetch(blob:)` (ImageBitmapLoader) ; rien d'autre n'y change.
     expect(csp).toMatch(/connect-src 'self' blob: https:\/\/swwygywahfdenyzotrce\.supabase\.co;/);
-    expect(csp.replace(/img-src[^;]*;/, '').replace(/connect-src[^;]*;/, '')).not.toMatch(/blob:/);   // jamais pour un script, un cadre ou un style ; l'image figée de la vue est un toDataURL
+    expect(csp.replace(/img-src[^;]*;/, '').replace(/media-src[^;]*;/, '').replace(/connect-src[^;]*;/, '')).not.toMatch(/blob:/);   // jamais pour un script, un cadre ou un style ; l'image figée de la vue est un toDataURL
   });
 });

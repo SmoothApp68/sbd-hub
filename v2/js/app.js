@@ -115,9 +115,13 @@
   //   `garder` (« quitter » seulement, déc. 113) : « Garder sur ce téléphone et quitter » — la file du compte et ce qui
   //   attend hors d'elle restent sous son identifiant, par la MÊME transaction que le changement de compte
   //   (`Cache.changerDeCompte`, sans compte qui entre) ; tout le reste est vidé. Aucun second chemin.
+  //   `effacer` (« quitter » seulement, 23/12/2026) : ce que la personne a DEMANDÉ d'effacer, jamais déduit. Vide : elle
+  //   quitte, rien n'attendait ; ses photos du corps, qui ne sont nulle part ailleurs, restent sur le téléphone.
+  //   'telephone' (« Tout effacer ») : le disque entier et ses photos. 'compte' (« Supprimer mon compte ») : son cache et
+  //   ses photos ; les séances d'un AUTRE compte, gardées ici, restent (la fenêtre n'en dit rien, elles ne sont pas à lui).
   //   `portee` (« quitter » seulement, 23/12/2026) : la portée de la révocation côté serveur, rendue à `Auth.deconnecter`
   //   (voir là). Vide : « local », cet appareil seulement.
-  async function viderEtatDuCompte(pour, ancien, nouveau, garder, portee) {
+  async function viderEtatDuCompte(pour, ancien, nouveau, garder, portee, effacer) {
     var surLeDisque = pour === 'changement' || pour === 'quitter';
     // 59-5 — ce qui était en vol pour le compte qui part n'écrira plus. 23/12/2026 — À CHAQUE FOIS QUE LA MÉMOIRE SE VIDE, pas
     // seulement quand le disque se vide : une vidange en vol à la fin de la session réécrivait la file, vidée en mémoire,
@@ -147,9 +151,14 @@
         // Un échec REMONTE : on ne quitte pas en croyant avoir gardé ce qui n'a pas été gardé.
         await Cache.changerDeCompte(ancien, null, gardesDuCompte(), preparerGardesDuCompte);
       } else {
-        try { await Cache.viderTout(); } catch (e) { /* rien à garder de toute façon */ }
-        // « Tout effacer » : les photos aussi (elles ne sont nulle part ailleurs : c'est la promesse de l'écran).
-        if (ancien) { try { await Photos().toutEffacer(racine.indexedDB, ancien); } catch (e) { /* la base se supprime au prochain essai */ } }
+        try {
+          if (effacer === 'compte') await Cache.changerDeCompte(null, null, gardesDuCompte(), preparerGardesDuCompte);
+          else await Cache.viderTout();
+        } catch (e) { /* rien à garder de toute façon */ }
+        if (effacer && ancien) {
+          try { await Photos().toutEffacer(racine.indexedDB, ancien); }
+          catch (e) { console.warn('Photos non effacées :', texteErreur(e)); }
+        }
       }
       // 59-2 — le jeton part même hors ligne (`Auth.deconnecter` l'efface localement quand le serveur ne répond pas).
       try { await Auth.deconnecter({ portee: portee }); } catch (e) { /* le jeton part quand même */ }
@@ -164,6 +173,8 @@
   // stockage de l'appareil. UNE liste. Une variable d'état ajoutée demain s'ajoute ICI, et nulle part ailleurs.
   function oublierLaMemoireDuCompte() {
     compteEnMemoire = null;
+    viderPhotosFin();   // les photos et la vidéo de la page de fin, pas encore enregistrées
+    videoAttendUnePlace = false;
     oublierLesPhotos();   // les aperçus du compte qui part (ses photos restent sur le téléphone, dans SA base)
     local = localVide();
     faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
@@ -176,7 +187,7 @@
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
     // La séance en cours, la file, et leurs réveils (le repos, la durée, la tenue).
     seance = null; attente = []; chrono = null; arreterMinuteur(); arreterDuree(); tenue = null; arreterMinuteurTenue();
-    seanceLue = false; fileLue = false; brouillonRetenu = false;   // cette mémoire vide ne dit rien du disque : il se relit avant toute écriture
+    seanceLue = false; fileLue = false; brouillonRetenu = false; profilEnvoiLu = false; grpFileLue = false;   // cette mémoire vide ne dit rien du disque : il se relit avant toute écriture
     suivreLEcran();   // #762 — plus de séance : l'écran n'est plus tenu allumé
     oublierSuppressionDifferee();
     // Un « Annuler » prêt à réécrire les routines du compte qui part.
@@ -193,6 +204,19 @@
     fermerQuestionnaire(); envoiProfil = null; versionProfil = 0; ligneACreer = false;
     // 272 — le niveau d'entraînement.
     niveauSeancesCompletes = false; niveauProfilLu = false; niveauEvalue = false; niveauImportPropose = null; niveauAnnonceEnMemoire = null;
+    // 23/12/2026 — LES ÉCRANS EN COURS : ce que la personne avait ouvert, tapé, choisi ou photographié. L'aperçu d'un import
+    // Hevy survivait : le compte suivant le voyait, et pouvait l'importer chez lui. La feuille ouverte se ferme SANS sa suite
+    // (`apresVoile` redessinerait un écran dont les données viennent de partir).
+    apresVoile = null; fermerVoile(); feuille = null; feuilleProfil = null;
+    importHevy = null; importDuQuestionnaire = null; chargesDeDepartDuQuestionnaire = []; memoMinutesIsolations = null;
+    construit = null; retrouver = null; enRoutine = null; duplication = null; renommage = null; brouillonLocal = null;
+    programmeEnCours = null; relecture = null; profilDuParcours = null; semaineDecalee = null; heureDeFin = null;
+    intentionCatalogue = intentionNeuve(); faitsDuCatalogue = null; contexteDuCatalogue = null; exoAffiche = null; origineMontree = null;
+    manque = manqueNeuf(); manqueFin = null; salleFin = { proposee: null, effacee: false }; majRoutineVoulue = false;
+    viderPhotosFin(); cacherToastRecap(); oublierRecap();
+    brouillonDeNote = null; correctionsRetenues = {}; questionsDeSaisie = { seance: null, liste: {} }; effortPasse = {};
+    comm = null; etatWidget = widgetInconnu(); etatExport = ''; noteProfil = null; bandeauMotDePasse = false; seriesRevenues = false;
+    chauffesPrevuesMemo = { cle: '', val: [] }; memoPeriodesRendu = null; mesureCarnet = null; gestesEnVol = {};
     // Les réglages retenus sur l'appareil, relus de ce qui y reste (`lireModeRPE`, `lireSourdine` à l'entrée).
     sourdine = false; modeRPE = false; refusChauffes = null;
     dossiersReplies = lireDossiersReplies(); avisVus = lireAvisVus();
@@ -234,6 +258,7 @@
   var mesureCarnet = null;
   function Corps() { return racine.THCorps; }
   function Photos() { return racine.THPhotos; }
+  function Video() { return racine.THVideo; }
   var etatsExercices = {};   // §5.2 : « monte » / « ne monte pas », par exercice
 
   // ── Routines ─────────────────────────────────────────────────────────────
@@ -3242,6 +3267,36 @@
     return social.medailles[sessionId];
   }
 
+  // Signaler la photo ou la vidéo d'un autre : elle quitte mon fil dès que c'est parti (la base ne me la rendra plus).
+  function signalerMediaDuFil(l, media, genre) {
+    ouvrirFeuilleSignalement({ pseudo: l.pseudo }, { autre: l.user_id, pseudo: l.pseudo }, { media: { id: media.id, genre: genre,
+      retirer: function () {
+        if (genre === 'video') l.video = null; else l.photos = l.photos.filter(function (ph) { return ph.id !== media.id; });
+        dessinerFil();
+      } } });
+  }
+  // La vidéo ne se télécharge qu'ici, au toucher : le fil ne porte que sa durée. Son adresse vaut une heure.
+  async function ouvrirVideoDuFil(l) {
+    var v = l.video;
+    var vue = { titre: (l.mienne ? 'Ta vidéo' : 'Vidéo de ' + l.pseudo), url: null, message: 'Chargement…', surFermer: fermerVoile,
+      surIllisible: function () { vue.url = null; vue.message = 'La vidéo ne se lit pas pour l’instant. Réessaie quand le réseau revient.'; dessiner(); },
+      surSignaler: l.mienne ? null : function () { fermerVoile(); signalerMediaDuFil(l, v, 'video'); },
+      surSupprimer: !l.mienne ? null : async function () {
+        try { await Donnees.retirerPhotoSeance(v.chemin); } catch (e) { console.warn('Vidéo non supprimée :', texteErreur(e)); return false; }
+        l.video = null; fermerVoile(); dessinerFil(); envoyerLesMedias(false);
+        return true;
+      } };
+    function dessiner() { Rendu.rendreFeuilleVideo($('feuille-contenu'), vue); }
+    dessiner();
+    ouvrirVoile($('feuille-seance'), function () { $('feuille-contenu').textContent = ''; vue = null; });   // fermer arrête la lecture
+    try {
+      var url = (await Donnees.urlsPhotos([v.chemin]))[v.chemin];
+      if (!vue) return;
+      if (!url) return vue.surIllisible();
+      vue.url = url; dessiner();
+    } catch (e) { console.warn('Vidéo illisible :', texteErreur(e)); if (vue) vue.surIllisible(); }
+  }
+
   // « Supprimer » sur sa propre photo : le fichier et la ligne partent ensemble ; en cas d'échec la photo reste affichée.
   async function supprimerPhotoDuFil(l, chemin) {
     try {
@@ -3270,6 +3325,7 @@
     }
     var maintenant = new Date();
     return { etat: 'ok', demandes: demandes, refus: refus, attente: enAttente,
+      videoAttend: videoAttendUnePlace ? { texte: 'Ta vidéo attend sur ton téléphone : tu en as déjà ' + Video().LIMITES.parPersonne + ' en ligne.', sur: ouvrirFeuilleMesVideos } : null,
       cartes: Social.filAvecGestes(social.fil, gestesDepuis(social.filN)).map(function (l) {
         return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
           quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, tonnes: tonnesSociales(l.tonnage_kg),
@@ -3278,8 +3334,10 @@
           photos: (l.photos || []).filter(function (ph) { return social.urlsPhotos && social.urlsPhotos[ph.chemin]; })
             .map(function (ph) {
               return { url: social.urlsPhotos[ph.chemin], selfie: !!ph.selfie,
-                surSupprimer: l.mienne ? function () { return supprimerPhotoDuFil(l, ph.chemin); } : null };
+                surSupprimer: l.mienne ? function () { return supprimerPhotoDuFil(l, ph.chemin); } : null,
+                surSignaler: l.mienne || !ph.id ? null : function () { signalerMediaDuFil(l, ph, 'photo'); } };
             }),
+          video: l.video ? { duree: Video().duree(l.video.duree_s), sur: function () { ouvrirVideoDuFil(l); } } : null,
           reactionsNoms: l.reactions || [], nbCommentaires: l.nb_commentaires || 0,
           surCommentaires: function () { ouvrirCommentaires(l); },
           surProfil: function () { if (!l.mienne) allerAmi(l.pseudo); },
@@ -3355,6 +3413,12 @@
       var j = racine.localStorage.getItem(CLE_INVITATION_EN_ATTENTE);
       return j && /^[0-9a-f]{32}$/.test(j) ? j : null;
     } catch (e) { return null; }
+  }
+  // Un lien d'invitation ouvert sans session ne se perd pas : le jeton attend la connexion, puis `entrerVraiment` ouvre la page.
+  // Appelée aux deux portes qui mènent à la connexion : le démarrage sans session, et `rendreRoute`.
+  function garderLInvitation(route) {
+    if (route.vue !== Routeur.INVITATION || !route.params.jeton) return;
+    try { racine.localStorage.setItem(CLE_INVITATION_EN_ATTENTE, route.params.jeton); } catch (e) { /* stockage fermé : on rouvrira l’invitation à la main */ }
   }
   function oublierInvitationEnAttente() { try { racine.localStorage.removeItem(CLE_INVITATION_EN_ATTENTE); } catch (e) { /* rien */ } }
 
@@ -4892,14 +4956,15 @@
 
   // ── Signaler un compte : la feuille (maquette validée le 13/12/2026) ──
   // Une écriture directe, pas la file : elle demande le réseau et le dit. Le signalé n'est jamais prévenu.
-  // `contexte` (facultatif) : un commentaire signalé (`commentaire`) et la suite à donner en fermant (`retour`). La base ne garde que le compte et
+  // `contexte` (facultatif) : un commentaire signalé (`commentaire`), une photo ou une vidéo (`media`), et la suite à donner en fermant (`retour`). La base ne garde que le compte et
   // le motif : le commentaire part dans le mot (son identifiant et un extrait), pour que la lecture retrouve de quoi il s'agit.
   function ouvrirFeuilleSignalement(p, lui, contexte) {
     var etat = { choisi: null, mot: '', etat: 'choix', message: null };
-    var com = contexte && contexte.commentaire;
+    var com = contexte && contexte.commentaire, media = contexte && contexte.media;
     function dessiner() {
       Rendu.rendreFeuilleSignalement($('feuille-contenu'), {
-        titre: com ? 'Signaler ce commentaire de ' + p.pseudo : 'Signaler ' + p.pseudo, motifs: Social.MOTIFS_SIGNALEMENT, choisi: etat.choisi, etat: etat.etat, message: etat.message,
+        titre: com ? 'Signaler ce commentaire de ' + p.pseudo
+          : media ? 'Signaler cette ' + (media.genre === 'video' ? 'vidéo' : 'photo') + ' de ' + p.pseudo : 'Signaler ' + p.pseudo, motifs: Social.MOTIFS_SIGNALEMENT, choisi: etat.choisi, etat: etat.etat, message: etat.message,
         texteBloquer: 'Bloquer ' + p.pseudo,
         surChoisir: function (cle) { etat.choisi = cle; etat.message = null; dessiner(); },
         surMot: function (t) { etat.mot = t; },
@@ -4908,8 +4973,10 @@
           etat.etat = 'envoi'; dessiner();
           try {
             if (com) await Donnees.socialSignalerCommentaire(com.id, etat.choisi, etat.mot);
+            else if (media) await Donnees.socialSignalerMedia(media.id, etat.choisi, etat.mot);
             else await Donnees.socialSignaler(p.pseudo, etat.choisi, etat.mot);
-            etat.etat = 'envoye'; etat.message = Social.PHRASES_SIGNALEMENT.envoye;
+            etat.etat = 'envoye'; etat.message = media ? Social.PHRASES_SIGNALEMENT.envoyeMedia : Social.PHRASES_SIGNALEMENT.envoye;
+            if (media) media.retirer();
           } catch (e) {
             console.warn('Signalement :', texteErreur(e));
             etat.etat = 'erreur'; etat.message = Social.phraseDeRefusDeSignalement(e);
@@ -13977,14 +14044,18 @@
     if (!p || !q || p.enCours) return;
     p.saisie = '';
     p.bulles.push({ genre: 'moi', texte: q });
-    // 1. Le tri local : une phrase sensible ne part JAMAIS.
+    // 1. Le tri local : une phrase sensible ne part JAMAIS. Ce qui part est RECOMPOSÉ avec les seuls mots d'entraînement connus (`Parler.epurer`) :
+    //    un mot inconnu, une remarque sur soi restent sur le téléphone.
+    var index = catalogueIndexe();
     var tri = Parler.trier(q);
-    if (tri) {
+    var epuree = Parler.epurer(q, index);
+    if (!epuree) {
+      if (!tri) tri = Parler.repliLocal();
       p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte, puces: tri.puces, local: Parler.TEXTES.local });
       return rendreParlerEcran();
     }
+    q = epuree.phrase;
     if (!enLigneAssistant()) return rendreParlerEcran();
-    var index = catalogueIndexe();
     var listes = Parler.listesPourLeModele(faits.seancesParExercice(corpus()), index);
     var attente = { genre: 'attente', texte: Parler.TEXTES.attente };
     p.bulles.push(attente);
@@ -14014,6 +14085,7 @@
       }
       else action = Parler.repliSansIA();
       poserActionDansLeChat(action);
+      if (epuree.ecarte) p.bulles.push({ genre: 'coach', n: ++p.n, texte: Parler.TEXTES.gabaritEcarte, puces: [] });
       rendreParlerEcran();
     };
     var cfg = racine.THConfig;
@@ -14580,7 +14652,99 @@
   // fermer l'app ou perdre le réseau ne les perd plus ; elles repartent à la vidange suivante.
   var PHOTOS_MAX = 4;
   var photosFin = [];   // [{ blob, url, selfie }]
+  // La vidéo de la page de fin (une au plus) : { etape: 'choix' | 'prepare' | 'prete' | 'erreur' | 'plafond', fichier, url, duree, debut, fin,
+  // avance (0 à 100), blob, secondes, message, liste, session }. `session` posée = « Enregistrer » a été touché : dès qu'elle est prête, elle part.
+  var videoFin = null;
+  function oublierVideoFin() {
+    var v = videoFin; videoFin = null;
+    if (!v || v.session) return;   // déjà confiée à l'envoi
+    if (v.suivi && v.suivi.annuler) v.suivi.annuler();
+    if (v.url) URL.revokeObjectURL(v.url);
+  }
+  function redessinerVideoFin(v) { if (videoFin === v && feuille && feuille.quoi === 'fin') rendreFeuille(); }
+  async function choisirVideoFin(fichier) {
+    oublierVideoFin();
+    var v = videoFin = { etape: 'choix', fichier: fichier, url: URL.createObjectURL(fichier), duree: null, debut: 0, fin: 0 };
+    redessinerVideoFin(v);
+    // Reste-t-il de la place ? Hors ligne on ne sait pas : la vidéo attend sur le téléphone et la question revient à l'envoi.
+    try { await relireMesVideos(v); } catch (e) { console.warn('Nombre de vidéos inconnu :', texteErreur(e)); }
+  }
+  async function relireMesVideos(v) {
+    var liste = await Donnees.mesVideos(userId());
+    var plein = liste.length >= Video().LIMITES.parPersonne;
+    if (v.etape !== 'choix' && v.etape !== 'plafond') return;
+    if (plein) { v.etape = 'plafond'; v.liste = liste; } else if (v.etape === 'plafond') { v.etape = 'choix'; v.liste = null; } else return;
+    redessinerVideoFin(v);
+  }
+  async function preparerVideoFin(v) {
+    v.etape = 'prepare'; v.avance = 0; v.message = null;
+    v.suivi = { surAvancement: function (p) {
+      var n = Math.floor(p * 100);
+      if (n === v.avance) return;
+      v.avance = n;
+      if (videoFin === v && v.surAvance) v.surAvance(n);   // la jauge bouge sans redessiner la page (ce qu'on tape reste)
+    } };
+    redessinerVideoFin(v);
+    try {
+      var r = await Video().preparer(v.fichier, { debut: v.debut, fin: v.fin }, v.suivi);
+      if (!r) { v.etape = 'choix'; return redessinerVideoFin(v); }
+      URL.revokeObjectURL(v.url);
+      v.blob = r.blob; v.secondes = r.secondes; v.fichier = null; v.url = URL.createObjectURL(r.blob); v.etape = 'prete';
+      if (v.session) return garderLaVideo(v);
+    } catch (e) { v.etape = 'erreur'; v.message = Video().phraseDe(e); }
+    redessinerVideoFin(v);
+  }
+  // La vidéo prête entre dans la file locale, comme les photos ; elle part avec elles.
+  async function garderLaVideo(v) {
+    URL.revokeObjectURL(v.url);
+    if (userId() !== v.compte) return;   // le compte a changé pendant la réduction : sa vidéo ne reste pas chez un autre
+    try {
+      await Cache.ecrireLot('medias', [{ id: uuid(), session_id: v.session, user_id: v.compte, genre: 'video', selfie: false,
+        ordre: Video().LIMITES.ordre, duree_s: v.secondes, blob: v.blob, cree: Date.now() }]);
+    } catch (e) { console.warn('Vidéo non gardée sur le téléphone :', texteErreur(e)); }
+    envoyerLesMedias(true);
+  }
+  // « Enregistrer » : prête, elle part ; en préparation, elle partira ensuite ; extrait pas encore gardé, on prend celui qui est montré.
+  function envoyerVideoFin(sessionId) {
+    var v = videoFin; videoFin = null;
+    if (!v || !userId() || v.etape === 'erreur' || v.etape === 'plafond') return;
+    v.session = sessionId; v.compte = userId();
+    if (v.etape === 'prete') garderLaVideo(v);
+    else if (v.etape === 'choix' && v.duree) preparerVideoFin(v);
+  }
+  // Une vidéo en ligne, dite en une ligne : le jour, la séance, la durée. « Supprimer » l'efface du stockage.
+  function ligneDeVideo(l, apres) {
+    var s = l.sessions || {};
+    return { texte: [Modele.quand(s.debut || l.cree_le, new Date()), s.titre, Video().duree(l.duree_s)].filter(Boolean).join(' \u00b7 '),
+      surSupprimer: async function () {
+        try { await Donnees.retirerPhotoSeance(l.chemin); } catch (e) { console.warn('Vidéo non supprimée :', texteErreur(e)); return false; }
+        await apres();
+        return true;
+      } };
+  }
+  function vueVideoFin() {
+    if (!Video().possible()) return null;
+    var v = videoFin, V = Video();
+    if (!v) return { etape: 'vide', surChoisir: choisirVideoFin };
+    return { etape: v.etape, url: v.url, duree: v.duree, debut: v.debut, fin: v.fin, avance: v.avance, message: v.message, max: V.LIMITES.secondes,
+      resume: v.etape === 'prete' ? 'Vidéo \u00b7 ' + V.duree(v.secondes) : null,
+      phraseExtrait: function () { return 'Extrait de ' + V.duree(v.fin - v.debut) + ' sur ' + V.duree(v.duree); },
+      plafond: 'Tu as déjà ' + V.LIMITES.parPersonne + ' vidéos en ligne. Supprimes-en une pour ajouter celle-ci.',
+      videos: (v.liste || []).map(function (l) { return ligneDeVideo(l, function () { return relireMesVideos(v); }); }),
+      surDuree: function (d) {
+        if (v.duree) return;
+        if (!isFinite(d) || d <= 0) { v.etape = 'erreur'; v.message = V.PHRASES.illisible; return redessinerVideoFin(v); }
+        v.duree = d; Object.assign(v, V.borner(d, 0, d)); redessinerVideoFin(v);
+      },
+      surIllisible: function () { if (v.etape !== 'choix') return; v.etape = 'erreur'; v.message = V.PHRASES.illisible; redessinerVideoFin(v); },
+      surExtrait: function (debut, fin, tenue) { return Object.assign(v, V.borner(v.duree, debut, fin, tenue)); },
+      surGarder: function () { preparerVideoFin(v); },
+      surAnnuler: function () { v.suivi.annuler(); },
+      lierAvance: function (f) { v.surAvance = f; },
+      surRetirer: function () { oublierVideoFin(); rendreFeuille(); } };
+  }
   function viderPhotosFin() {
+    oublierVideoFin();
     photosFin.forEach(function (p) { try { URL.revokeObjectURL(p.url); } catch (e) { /* rien */ } });
     photosFin = [];
   }
@@ -14595,6 +14759,7 @@
   // Après « Enregistrer » : les photos entrent d'abord dans la file locale (le téléphone les garde), puis on tente l'envoi. La séance doit
   // être en base avant ses photos : tant qu'elle n'y est pas, les photos attendent et repartent à la vidange suivante.
   async function envoyerPhotosFin(sessionId) {
+    envoyerVideoFin(sessionId);
     var aEnvoyer = photosFin.slice();
     photosFin = [];
     if (!aEnvoyer.length || !userId()) return;
@@ -14607,28 +14772,59 @@
     envoyerLesMedias(true);
   }
   var mediasEnCours = false;
+  var videoAttendUnePlace = false;   // la base a répondu « déjà 20 vidéos » : le fil le dit, et propose d'en retirer une
   // Les médias en attente de CE compte, séance par séance : la séance en ligne d'abord (quelques essais seulement juste après
   // « Enregistrer », un seul ensuite), puis chaque fichier ; un média n'est retiré de la file qu'une fois en ligne.
   async function envoyerLesMedias(apresEnregistrer) {
     if (mediasEnCours || !sessionActive || !userId()) return;
     mediasEnCours = true;
+    var plein = false;
     try {
       var moi = userId();
       var tous = (await Cache.lireTout('medias')).filter(function (m) { return m && m.user_id === moi; });
       var parSeance = {};
+      // Plus de place : on le sait AVANT d'envoyer 4 Mo pour rien ; la vidéo attend sur le téléphone, les photos partent.
+      // Une vidéo déjà en ligne (la réponse de la base s'est perdue) ne prend pas une place de plus : elle passe, et sort de la file.
+      if (tous.some(function (m) { return m.genre === 'video'; })) {
+        var enLigne = await Donnees.mesVideos(moi);
+        if (enLigne.length >= Video().LIMITES.parPersonne) {
+          tous = tous.filter(function (m) {
+            var passe = m.genre !== 'video' || enLigne.some(function (l) { return l.chemin.indexOf('/' + m.id + '.') >= 0; });
+            if (!passe) plein = true;
+            return passe;
+          });
+        }
+      }
       tous.forEach(function (m) { (parSeance[m.session_id] = parSeance[m.session_id] || []).push(m); });
       var ids = Object.keys(parSeance);
       for (var i = 0; i < ids.length; i++) {
         try {
           if (!(await Donnees.seanceEnLigne(ids[i], apresEnregistrer ? 20 : 1))) continue;
           var lot = parSeance[ids[i]].sort(function (a, b) { return a.ordre - b.ordre; }).map(function (m) {
-            return { id: m.id, blob: m.blob, selfie: m.selfie, ordre: m.ordre, apres: function () { return Cache.supprimer('medias', [m.id]); } };
+            return { id: m.id, genre: m.genre, duree_s: m.duree_s, blob: m.blob, selfie: m.selfie, ordre: m.ordre, apres: function () { return Cache.supprimer('medias', [m.id]); } };
           });
           await Donnees.envoyerPhotosSeance(ids[i], moi, lot);
-        } catch (e) { console.warn('Médias non envoyés (ils attendent) :', texteErreur(e)); }
+        } catch (e) { if (Donnees.plafondDeVideos(e)) plein = true; console.warn('Médias non envoyés (ils attendent) :', texteErreur(e)); }
       }
     } catch (e) { console.warn('File des médias illisible :', texteErreur(e)); }
     mediasEnCours = false;
+    if (plein !== videoAttendUnePlace) { videoAttendUnePlace = plein; dessinerFil(); }
+  }
+  // Depuis le fil : « choisir laquelle retirer ». Une place rendue, la vidéo qui attendait part aussitôt.
+  async function ouvrirFeuilleMesVideos() {
+    var vue = { titre: 'Tes vidéos', aide: 'Lecture…', videos: [], surFermer: fermerVoile };
+    function dessiner() { Rendu.rendreFeuilleMesVideos($('feuille-contenu'), vue); }
+    async function listerMesVideos() {
+      try {
+        var liste = await Donnees.mesVideos(userId());
+        vue.aide = liste.length + ' sur ' + Video().LIMITES.parPersonne + ', de la plus ancienne à la plus récente. Une vidéo supprimée ne revient pas.';
+        vue.videos = liste.map(function (l) { return ligneDeVideo(l, async function () { await listerMesVideos(); envoyerLesMedias(false); }); });
+      } catch (e) { vue.aide = 'Tes vidéos ne se lisent pas pour l’instant. Réessaie quand le réseau revient.'; }
+      dessiner();
+    }
+    dessiner();
+    ouvrirVoile($('feuille-seance'));
+    await listerMesVideos();
   }
 
   function confirmerFin() {
@@ -14720,6 +14916,7 @@
       surLegende: function (v) { seance = Seance.decrire(seance, { legende: v }); sauverSeance(); },
       photos: photosFin,
       photosMax: PHOTOS_MAX,
+      video: vueVideoFin(),
       surPhoto: ajouterPhotoFin,
       surRetirerPhoto: function (i) {
         var p = photosFin.splice(i, 1)[0];
@@ -16937,7 +17134,8 @@
   // Le catalogue sert trois intentions, et c'est lui qui les distingue :
   // ajouter en fin de séance (rien), insérer APRÈS un bloc (`apres`), ou
   // REMPLACER un exercice (`remplace`).
-  var intentionCatalogue = { apres: null, remplace: null, apercu: null, rattacher: null };
+  function intentionNeuve() { return { apres: null, remplace: null, apercu: null, rattacher: null }; }
+  var intentionCatalogue = intentionNeuve();
 
   // ⚠️ DEUX INDICES, ET RIEN D'AUTRE (chantier 33). Les deux boutons généraux
   // étaient câblés `addEventListener('click', ouvrirCatalogue)` : le gestionnaire
@@ -18808,7 +19006,7 @@
   }
   // 12/12/2026 (option B, décision d'Aurélien) — UNE ligne de routine sans zone écrite par le générateur (un accessoire, une place
   // déduite de tes séances) reçoit la zone que `Moteur.zoneDe` (le rangement, §9.1.2) donne à ses reps : sans elle, la séance ne lit pas
-  // la sous-histoire de la zone et un test lourd nourrit la charge de travail d'un accessoire (cas du couché d'Alexis). Les zones de
+  // la sous-histoire de la zone et un test lourd nourrit la charge de travail d'un accessoire (cas réel d'un couché). Les zones de
   // force (Lourd, Mix) ne sont jamais déduites (elles changent le comportement de la place : MOTEUR §9.29) ; une tenue (sans reps),
   // jamais. `null` = Automatique, comme avant.
   function zoneEcriteDeLaLigne(l) {
@@ -19344,7 +19542,8 @@
   //     (`seance`) n'est jamais touchée, rien ne navigue ;
   //   · « Je ne sais plus » ferme un groupe pour de bon : `completer_refus` au profil, par `poserProfil` ;
   //   · « Plus tard » replie la carte jusqu'à la prochaine ouverture de l'app (en mémoire seulement).
-  var manque = { saisies: {}, ouverts: {}, plusTard: false, message: null, enCours: false };
+  function manqueNeuf() { return { saisies: {}, ouverts: {}, plusTard: false, message: null, enCours: false }; }
+  var manque = manqueNeuf();
   var LIGNES_MANQUE = 2;
 
   function refusDuProfil() {
@@ -19853,11 +20052,12 @@
     departs++;
     var garder = !!(options && options.garder);
     var portee = options && options.portee;   // 'global' : la suppression du compte seulement (Auth.deconnecter)
-    // Le compte dont on garde la file : lu AVANT que la mémoire soit vidée.
-    var uid = garder ? (idUtilisateur() || compteEnMemoire || null) : null;
+    var effacer = (options && options.effacer) || null;   // 'telephone' ou 'compte' : demandé par la personne (`viderEtatDuCompte`)
+    // Le compte qui part (sa file à garder, ses photos à effacer) : lu AVANT que la mémoire soit vidée.
+    var uid = idUtilisateur() || compteEnMemoire || null;
     // P0 — UNE fonction (`viderEtatDuCompte`) : la mémoire et la session d'abord (59-5 : une nouvelle génération avant
     // de vider quoi que ce soit), puis tout le disque, le jeton, et toutes les clés `th-v2…` de l'appareil.
-    await viderEtatDuCompte('quitter', uid, null, garder, portee);
+    await viderEtatDuCompte('quitter', uid, null, garder, portee, effacer);
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion');
   }
@@ -22375,7 +22575,7 @@
   // d'envoi sans prévenir : une séance saisie hors ligne et pas encore montée
   // était perdue. L'enchaînement vit dans `THQuitter.quitter` (testé) : envoyer
   // d'abord si le réseau est là, puis quitter si la file s'est vidée, sinon la
-  // fenêtre. Seul « Tout effacer » vide la file (`deconnecter()`), « Garder… et quitter » la garde.
+  // fenêtre. Seul « Tout effacer » vide la file (`effacer: 'telephone'`), « Garder… et quitter » la garde.
   async function quitterSansRienPerdre() {
     // 117 (audit du 16/10, 06 #6) — les files GARDÉES pour un autre compte de cet appareil partent aussi avec
     // « Quitter » : la fenêtre les compte, rien ne se perd sans qu'elle le dise.
@@ -22500,7 +22700,8 @@
   // d'aujourd'hui (`laSeanceDAujourdhui`, la MÊME que la carte « Prochaine séance »), jamais un second calcul. Le calcul passe par
   // l'état isolé du rejeu (`avecEtatDeRejeu` : rien ne s'écrit, la séance vivante et ses consignes figées ne bougent pas).
   // Sans lien créé, RIEN n'est écrit : la ligne n'existe pas. Le lien, lui, n'est jamais gardé : on ne l'affiche qu'une fois.
-  var etatWidget = { connu: false, existe: false, maj: null, lien: null, etat: '', occupe: false };
+  function widgetInconnu() { return { connu: false, existe: false, maj: null, lien: null, etat: '', occupe: false }; }
+  var etatWidget = widgetInconnu();
 
   function semaineDuWidget() {
     var maintenant = new Date();
@@ -22654,7 +22855,7 @@
     // Le local part avec le distant. `deconnecter` vide déjà tout le cache,
     // magasin `meta` compris — donc le profil, la file et le brouillon.
     profil = null; profilAEnvoyer = false; refusProfil = null;
-    await deconnecter({ portee: 'global' });   // le compte n'existe plus : toutes ses sessions partent
+    await deconnecter({ portee: 'global', effacer: 'compte' });   // le compte n'existe plus : toutes ses sessions partent
   }
 
   // ══ IMPORTER DEPUIS HEVY (69, ECRAN-PROFIL §2.4 quater) ═════════════════
@@ -23615,11 +23816,7 @@
     var cible = Routeur.routeAffichable(route, { session: sessionActive });
     // Sans session, l'URL est corrigée en même temps que l'écran : laisser
     // /semaine/… dans la barre d'adresse rejouerait le défaut au rechargement.
-    // Un lien d'invitation ouvert sans session ne se perd pas : le jeton attend la connexion (clé d'appareil), puis la page s'ouvre.
-    if (cible.redirigeDepuis === Routeur.INVITATION && route.params && route.params.jeton) {
-      try { racine.localStorage.setItem(CLE_INVITATION_EN_ATTENTE, route.params.jeton); } catch (e) { /* stockage fermé : on rouvrira l’invitation à la main */ }
-    }
-    if (cible.redirigeDepuis) allerA(Routeur.CONNEXION, {}, true);
+    if (cible.redirigeDepuis) { garderLInvitation(route); allerA(Routeur.CONNEXION, {}, true); }
     if (cible.vue === Routeur.CONNEXION) return rendreEntree('connexion');
     if (cible.vue === Routeur.INSCRIPTION) return rendreEntree('inscription');
     if (cible.vue === Routeur.PROFIL) { demanderLesRoutinesDuProfil(); return rendreProfilEcran(true); }
@@ -24069,6 +24266,7 @@
       await entrer(persistee);
     } else {
       var entree = Routeur.analyser(racine.location.pathname);
+      garderLInvitation(entree);
       var mode = entree.vue === Routeur.INSCRIPTION ? 'inscription' : 'connexion';
       allerA(mode === 'inscription' ? Routeur.INSCRIPTION : Routeur.CONNEXION, {}, true);
       rendreEntree(mode, { reprendre: true });

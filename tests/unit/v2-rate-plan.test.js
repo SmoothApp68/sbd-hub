@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // 236 (MOTEUR §9.39) — LE COACH EN TEMPS RÉEL APRÈS UN RATÉ, dans le plan : le vrai chemin (`seance.js`, `planDeSeance`, `verifierPlan`,
-// `verifierPhrases`). La séance d'Alexis du 03/11 rejouée en synthétique (mêmes chiffres, aucune donnée personnelle) :
+// `verifierPhrases`). La séance du profil D du 03/11 rejouée en synthétique (mêmes chiffres, aucune donnée personnelle) :
 //   tractions visé 8 : 7-7-6-6 ; incliné visé 11 : 11-9-9 ; rowing, la charge baissée en cours d'exercice (93 → 86) ; élévations (9 → 7).
 // Elle doit déclencher le niveau 1 aux tractions (après la 1re série), le niveau 2 (après la 2e), la carte au rowing.
 

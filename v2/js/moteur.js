@@ -11442,7 +11442,7 @@
   }
   // « Je te propose d'en faire 2 séries avant » : les séries de travail de la marche ajoutée (maquette du 17/10).
   var SERIES_MARCHE = 2;
-  // La marche proposée déjà pratiquée dans les 28 derniers jours : pas de carte (Léa faisait déjà ses strictes).
+  // La marche proposée déjà pratiquée dans les 28 derniers jours : pas de carte (cas réel : les strictes étaient déjà faites).
   var JOURS_MARCHE_FAITE = 28;
   var NON_MARCHE = 'Pas maintenant';
   // 16/11/2026 (« Essayer la marche », §9.17 bis delta) — en reps, la carte REMPLACE les séries restantes : « Essayer … ».

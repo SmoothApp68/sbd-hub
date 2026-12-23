@@ -478,7 +478,7 @@
 
   // UNE SÉANCE DE MUSCULATION (119, audit du 16/10/2026, BILANS-V1 « à la salle ») : au moins une série de
   // musculation (`estSerieDeMusculation`). Une randonnée, un vélo, un tapis seul n'en sont pas ; une séance mixte
-  // (« Rando avec Léa + Pull ») en est une (CADRAGE §2 ter). Une séance sans série en cache n'en est pas une : on ne
+  // (« Rando entre amis + Pull ») en est une (CADRAGE §2 ter). Une séance sans série en cache n'en est pas une : on ne
   // dit pas ce qu'on ne sait pas. `index` : le catalogue indexé par slug (`THModele.indexerExercices`).
   function estSeanceDeMusculation(series, index) {
     var cat = index || {};

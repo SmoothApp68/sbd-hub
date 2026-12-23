@@ -101,7 +101,9 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
     }
     // Chaque objet de l'échelle a SA scène : une scène qui tombe écrit « 3D indisponible » à la place (les totaux de 60 à 137 t, le 23/12/2026).
     // En mouvement réduit : la scène entière, dessinée une fois à sa dernière image, sans jouer l'animation : aucune course avec le message « jouer » de l'hôte, et moins long sur GitHub.
+    // L'hôte charge aussi les deux écrans d'après : ici, seulement l'ouverture et les tonnes (trois scènes montées par objet, sinon).
     await b.page.emulateMedia({ reducedMotion: 'reduce' });
+    await b.page.evaluate(() => { const o = window.THBilan3D.ouvrir; window.THBilan3D.ouvrir = (h, x) => o(h, Object.assign({}, x, { sequence: x.sequence.filter((e) => e.cle === 'ouverture' || e.cle === 'tonnes') })); });
     for (const [cle, n] of OBJETS) {
       b.erreurs.length = 0;
       const v = vue({}), kg = n * 10000, objet = { cle: cle, n: n, masse: 10, singulier: cle, pluriel: cle + 's', legende: cle, phrase: '≈ ' + n + ' ' + cle + 's' };

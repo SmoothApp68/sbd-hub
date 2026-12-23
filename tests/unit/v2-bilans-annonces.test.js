@@ -216,7 +216,7 @@ function appareil(base, o) {
     bilanPeriode: () => ({ vide: false, sousPlancher: !!opt.sousPlancher }), bilanDeLAnnee: () => ({ vide: false }),
     ouvrirBilan: () => {}, ouvrirAnnee: () => {}, anneeDemandee: () => null, periodeDemandee: () => null,
     generation: 1, generationValide: (g) => g === ctx.generation,
-    userId: () => 'u1', identifiantDuProfil: async () => 'u1', metadonneesDuCompte: async () => null,
+    Cache: { peutEnvoyer: () => true }, userId: () => 'u1', identifiantDuProfil: async () => 'u1', metadonneesDuCompte: async () => null,
     profil: opt.profil === undefined ? null : opt.profil, profilAEnvoyer: false, envoiProfil: null, versionProfil: 0, ligneACreer: false,
     pseudoAInscrire: null,
     sauverProfilLocal: async () => {}, effacerPseudoPris: () => {}, retenirPseudoPris: () => {},

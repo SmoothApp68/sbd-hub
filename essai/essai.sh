@@ -58,5 +58,18 @@ partager() { adb shell am start -a android.intent.action.SEND -t text/csv --gran
 L=$(wc -l < /tmp/page.log); dis "app ouverte : $(partager | tr '\n' ' ')"
 adb shell am force-stop com.android.chrome; adb shell am force-stop $P; sleep 2; L=$(wc -l < /tmp/page.log); dis "app fermée : $(partager | tr '\n' ' ')"
 L=$(wc -l < /tmp/page.log); adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Push Squat' -n $P/.LauncherActivity" >/dev/null; sleep 12; dis "texte partagé : $(tail -n +$((L+1)) /tmp/page.log | grep -E "RECU|VIDE" | cut -c1-200)"
+dis "F. LA VRAIE APP"
+pkill -f essai/serveur.js; sleep 1; APP=1 nohup node essai/serveur.js > /tmp/serveur-app.log 2>&1 & sleep 3
+adb shell am force-stop $P; adb shell pm clear com.android.chrome >/dev/null; adb shell am set-debug-app --persistent com.android.chrome; adb reverse tcp:8443 tcp:8443 >/dev/null; sleep 2
+app() { grep " APP " /tmp/page.log | tail -n +$((LA+1)) | cut -d' ' -f3- | tr '\n' '|' | cut -c1-900; LA=$(grep -c " APP " /tmp/page.log); }; LA=0
+adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; for i in $(seq 40); do grep -q "APP prete" /tmp/page.log && break; sleep 3; done; dis "ouverte : $(app)"
+ordre demarrer 0; sleep 6; dis "démarrée : $(app)"
+ordre valider 0; sleep 5; dis "série validée : $(app) ; $(cartes)"
+eteindre; sleep 1; dis "écran éteint : $(cartes)"; relever; dis "écran verrouillé : $(grep -oE 'text="[^"]+"' /tmp/u.xml | sort -u | tr '\n' '|' | cut -c1-500)"
+P2=$(place "Passer"); adb shell "input keyevent 224; sleep 1; input tap $P2"; sleep 3; dis "après Passer : $(cartes)"; adb shell input keyevent 224; sleep 1; dis "écran verrouillé : $(textes)"
+rallumer; sleep 3; ordre lire 0; sleep 3; dis "de retour : $(cartes) ; $(app)"
+printf 'title,start_time,end_time,description,exercise_title,superset_id,exercise_notes,set_index,set_type,weight_kg,reps,distance_km,duration_seconds,rpe\n"Seance A","3 mars 2024, 18:00","3 mars 2024, 19:00","","Squat (Barre)",,"",0,"normal",80,8,,,\n' > /tmp/workouts2.csv; adb push /tmp/workouts2.csv /sdcard/Download/workouts2.csv >/dev/null; adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null; sleep 3
+ID=$(adb shell "content query --uri content://media/external/file --projection _id --where \"_display_name='workouts2.csv'\"" | grep -oE "_id=[0-9]+" | head -1 | cut -d= -f2)
+adb shell am start -a android.intent.action.SEND -t text/csv --grant-read-uri-permission -d content://media/external/file/$ID --eu android.intent.extra.STREAM content://media/external/file/$ID -n $P/.LauncherActivity >/dev/null 2>&1; for i in $(seq 20); do sleep 2; grep -q "trouvée" /tmp/page.log && break; done; dis "fichier partagé pendant la séance : $(app)"
 adb logcat -d > $S/logcat.txt; dis "plantages : $(grep -c "FATAL EXCEPTION" $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -30; grep -iE "TWALauncher|share|ungranted|rejected" $S/logcat.txt | grep -iE "$P|TWA|Dropping" | tail -8
 echo; echo "===== RÉSUMÉ"; cat $S/resume.txt

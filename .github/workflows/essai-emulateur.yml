@@ -24,6 +24,7 @@ jobs:
           echo "$(curl -fsSL "https://services.gradle.org/distributions/gradle-$V-bin.zip.sha256")  gradle-$V-bin.zip" | sha256sum -c -
           unzip -q "gradle-$V-bin.zip"; echo "$RUNNER_TEMP/gradle-$V/bin" >> "$GITHUB_PATH"
       - run: cd android && gradle --no-daemon -q assembleDebug
+      - run: npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tail -2
       - name: Emulateur
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

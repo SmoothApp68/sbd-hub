@@ -29712,8 +29712,9 @@ const SETS_IMPORTES = [
     const envoyePq = corpsPourquoi ? JSON.parse(corpsPourquoi) : {};
     ok('[PAC] « pourquoi 82,5 kg au squat ? » : la carte dit « Voilà ce que je te proposerais si tu t’entraînais maintenant. » puis les paragraphes de la feuille « Pourquoi » (dernière séance, réglage)',
       pq.entete === 'Voilà ce que je te proposerais si tu t’entraînais maintenant.' && /Ta dernière séance/.test(pq.texte) && /Ton réglage/.test(pq.texte) && pq.paragraphes >= 2, JSON.stringify(pq));
-    ok('[PAC] la phrase part avec la clé de l’exercice FAIT dans les listes (le nombre dit n’en sort pas)',
+    ok('[PAC] la phrase part avec la clé de l’exercice FAIT dans les listes (liste des exercices)',
       envoyePq.mode === 'comprendre' && envoyePq.listes && envoyePq.listes.exercices_faits.indexOf('squat_pac') >= 0, corpsPourquoi && corpsPourquoi.slice(0, 200));
+    ok('[PAC] AUCUN POIDS NE PART : « 82,5 kg » reste sur le téléphone, la phrase dit « charge »', envoyePq.phrase === 'pourquoi charge au squat', String(envoyePq.phrase));
     ok('[PAC] le chat n’ouvre ni séance ni feuille, ne porte aucune puce ni « J’ai compris », et RIEN n’est écrit (profil, séances, séries)',
       pq.chat && !pq.feuille && pq.puces === 0 && pq.compris === 0 && JSON.stringify(profil171()) === profilAvantPq &&
         base.sets.length === nbSetsAvantPq && base.sessions.length === nbSessionsAvantPq && await page.evaluate(() => document.getElementById('vue-seance').hidden));

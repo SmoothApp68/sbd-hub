@@ -713,9 +713,9 @@ duplication : que du câblage.** Le code : `v2/js/parler.js` (`THParler`, pur), 
 - **Les intentions** (enum fermé) : `priorites` (clé ∈ exercices et muscles prioritaires), `duree` (clé ∈ `Profil.DUREES`), `seances` (jours 2 à 6,
   feuille « Séances par semaine »), `objectif` (clé ∈ `OBJECTIFS`), `materiel` (clé ∈ `MATERIELS`), `raides` (clé ∈ `ZONES_RAIDES`), `programme`
   (jours facultatifs : `ouvrirQuestionnaire({ refaire: true, jours })`), `ecarter` (clé ∈ exercices faits : la ligne « Écarter » des exercices écartés),
-  `objectif_charge` (clé ∈ exercices faits, `nombre` = la charge dite : la feuille d'objectif, charge pré-remplie), `competence` (« Pas encore : je sais le
+  `objectif_charge` (clé ∈ exercices faits, la feuille d'objectif ; la charge s'y tape, elle ne passe pas par l'IA depuis le 23/12/2026), `competence` (« Pas encore : je sais le
   noter, pas encore le construire. », aucune puce), `hors_liste` (« Je ne sais pas encore faire ça. » + puce vers le Profil, aussi pour une réponse bloquée
-  ou en erreur). Une clé hors de la liste de SON intention, un `jours` hors 2 à 6, un nombre absent de la phrase (`nombresDe`) : `hors_liste`.
+  ou en erreur). Une clé hors de la liste de SON intention, un `jours` hors 2 à 6, un nombre de séances absent de la phrase (`nombresDe`) : `hors_liste`.
 - **`pourquoi`** (11/12/2026, décision d'Aurélien, aucune duplication) : « pourquoi 82,5 kg au squat ? ». Clé ∈ exercices faits (la liste déjà construite
   pour `ecarter` et `objectif_charge`, `LISTES_DE_L_INTENTION.pourquoi = ['exercices_faits']`, copie prouvée identique). Le chat NE lance pas de séance et ne
   renvoie pas vers la séance : il AFFICHE ce que la feuille « Pourquoi » répondrait. **Source** : hors séance il n'y a pas de plan (`planDuSlug` exige une
@@ -4123,7 +4123,7 @@ Aucune décision du coach ne change, aucun invariant.
 
 **Delta du 23/12/2026 — « Parler au coach » : le poids, le corps et l'image de soi ne partent jamais (décision du chef de projet, sur le constat d'Aurélien).**
 
-Aucune décision du coach ne change, aucun invariant. `Assistant.sujetSensible` rend `'gabarit'` pour ce que la personne dit de son poids, de son corps ou de l'image qu'elle en a (se décrire, le poids pris, « mon poids », le surpoids, l'image du corps) ; « poids du corps », « poids de travail », « gros dos », « développé trop lourd » n'en sont pas. Même liste dans `controle.js` (la fonction refuse aussi). « Pourquoi » et la fonction répondent `REFUS.gabarit`. Une liste de mots interdits ne suffit pas (contradicteur : 58 remarques sur 127 passaient) : dans « Parler au coach », `Parler.epurer(phrase, index)` RECOMPOSE ce qui part avec un vocabulaire FERMÉ (mots d'entraînement d'`assistant.js`, libellés du Profil et des figures, noms du catalogue, `MOTS_DE_DEMANDE`) ; un mot inconnu reste sur le téléphone, une faute d'une lettre rend le mot du vocabulaire, les mots du poids et du corps n'y sont jamais (`JAMAIS`, sauf « au poids du corps »). Quand la personne a parlé de son gabarit, la carte dit « J'ai gardé ta demande d'entraînement. Le reste, ça reste sur ton téléphone. » Échec fermé : rien ne part si la phrase est sensible autrement ou s'il ne reste aucun mot d'entraînement. Limite connue : un nombre seul (« 95 kilos ») ne se distingue pas d'une charge ; « Demander au coach » (question libre du « Pourquoi ») garde la seule liste de motifs. Aucune réponse sur le poids ni l'alimentation. Test : `tests/unit/v2-parler-gabarit.test.js`.
+Aucune décision du coach ne change, aucun invariant. `Assistant.sujetSensible` rend `'gabarit'` pour ce que la personne dit de son poids, de son corps ou de l'image qu'elle en a (se décrire, le poids pris, « mon poids », le surpoids, l'image du corps) ; « poids du corps », « poids de travail », « gros dos », « développé trop lourd » n'en sont pas. Même liste dans `controle.js` (la fonction refuse aussi). « Pourquoi » et la fonction répondent `REFUS.gabarit`. Une liste de mots interdits ne suffit pas (contradicteur : 58 remarques sur 127 passaient) : dans « Parler au coach », `Parler.epurer(phrase, index)` RECOMPOSE ce qui part avec un vocabulaire FERMÉ (mots d'entraînement d'`assistant.js`, libellés du Profil et des figures, noms du catalogue, `MOTS_DE_DEMANDE`) ; un mot inconnu reste sur le téléphone, une faute d'une lettre rend le mot du vocabulaire, les mots du poids et du corps n'y sont jamais (`JAMAIS`, sauf « au poids du corps »). Quand la personne a parlé de son gabarit, la carte dit « J'ai gardé ta demande d'entraînement. Le reste, ça reste sur ton téléphone. » Échec fermé : rien ne part si la phrase est sensible autrement ou s'il ne reste aucun mot d'entraînement. AUCUN POIDS NE PART : `Parler.nombresQuiPartent` ne laisse sortir qu'une durée de séance et un entier de 1 à 7 (nombres en lettres compris, `Modele.nombresEnChiffres`) ; un autre nombre disparaît, ou devient « charge » si la phrase cite un exercice ; la charge d'un objectif se tape dans la feuille, l'IA n'en rend aucune. Limite connue : « Demander au coach » (question libre du « Pourquoi ») garde la seule liste de motifs. Aucune réponse sur le poids ni l'alimentation. Test : `tests/unit/v2-parler-gabarit.test.js`.
 
 ### Delta du 23/12/2026 — « Parler au coach » : les défauts de la relecture
 
@@ -4141,6 +4141,18 @@ Aucune décision du coach ne change, aucun invariant.
 - **Une garde d'accès** (IA-3) : `accesOuvert` (`tier` premium) est lue par `demander-coach` et `lire-notes`, et par l'écran (`notesIAPossibles`).
 
 Tests : `v2-parler`, `v2-assistant-controle`, `v2-acces-ia`, `v2-cablage-parite`, banc `[PAC]` et `[DC160]`.
+
+### Delta du 23/12/2026 — « Parler au coach » : aucun poids ne part à l'IA
+
+« 95 kilos » se lit comme une charge ou comme le poids de la personne ; rien ne les distingue, donc aucun des deux ne part. Conception relue par un contradicteur (137 phrases).
+
+- **Ce qui part** : une durée de séance (20 à 300 min par pas de 5, tout en minutes : « 1h15 » → « 75 min ») et un entier de 1 à 7 (séances, jours). Ni kg, ni ans, ni taille, ni reps, ni %.
+- **Les nombres en lettres** passent d'abord en chiffres (« quatre-vingt-quinze » → 95) ; « quatre séances » est donc compris, ce qu'il n'était pas.
+- **Un autre nombre** disparaît ; il devient le mot « charge » si la phrase cite un exercice (« passer de charge a charge au squat »).
+- **L'objectif de charge** : l'IA rend l'exercice seul. L'app ne devine pas la charge dans la phrase (« tractions à 95 kilos ») : la carte dit « Tape la charge dans la feuille : elle ne part pas chez l'IA. »
+- `nombre` sort du schéma de `demander-coach` ; une ancienne fonction qui en rend un est ignorée par l'app.
+
+Test : `tests/unit/v2-parler-gabarit.test.js`, `tests/unit/v2-parler.test.js`, banc `[PAC]`.
 
 ## Delta du 23/12/2026 — ne jamais perdre une séance
 

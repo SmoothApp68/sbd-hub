@@ -14195,7 +14195,7 @@
       case 'materiel': return ouvrirChoixProfil('materiel', pre);
       case 'raides': return ouvrirRaidesProfil(pre);
       case 'ecartes': return ouvrirEcartesProfil(pre);
-      case 'objectif_charge': return ouvrirFeuilleObjectif(pre.slug, null, { charge: pre.charge });
+      case 'objectif_charge': return ouvrirFeuilleObjectif(pre.slug);
       case 'programme': return questionnaire ? undefined : ouvrirQuestionnaire({ refaire: true, jours: pre && pre.jours, pre: true });
       default:
         oublierParler();
@@ -21423,16 +21423,14 @@
     };
   }
 
-  // `pre` (Parler au coach) : `{ charge }` — la charge dite, dans le champ ; rien ne s'écrit avant « Poser l'objectif ».
-  function ouvrirFeuilleObjectif(slug, apres, pre) {
+  function ouvrirFeuilleObjectif(slug, apres) {
     var index = Modele.indexerExercices(local.exercices), exo = index[slug];
     var o = objectifDe(slug);
     var seances = seancesPourObjectif(faits.seancesDeLExercice(corpus(), slug));
     var options = Modele.optionsDeRecord(exo), carnet = coachSeTaitIci();
     Rendu.rendreFeuilleObjectif($('feuille-contenu'), {
       nom: Modele.nommer(index, slug), existe: !!o,
-      pre: pre ? Parler.PHRASE_PRE : null,
-      charge: pre && pre.charge ? Modele.nombreTexte(pre.charge) : o ? Modele.nombreTexte(o.charge_kg) : '', reps: o ? o.reps : 1,
+      charge: o ? Modele.nombreTexte(o.charge_kg) : '', reps: o ? o.reps : 1,
       phrasePour: function (reps) { return Objectif.phraseDeSaisie(seances, reps, new Date(), options, carnet); },
       surValider: async function (c, r) {
         var refus = await poserObjectif(slug, c, r);

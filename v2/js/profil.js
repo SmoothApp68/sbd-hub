@@ -1007,7 +1007,9 @@
                        // 15/12/2026 — le matériel dit exercice par exercice (jsonb NULL, v2_164) : `{ slug: { cables, halteres, pas, appoints } }`. FACULTATIVE.
                        'reglages_exercices',
                        // 23/12/2026 — ce qu'un inconnu voit de mes séances dans Découvrir (text NULL, v2_167, CHECK resume · exercices · charge). FACULTATIVE.
-                       'apercu_inconnus'];
+                       'apercu_inconnus',
+                       // 23/12/2026 — « Des exercices en plus ? » : la LISTE choisie (jsonb NULL, v2_172 ; NULL = pas répondu, [] = aucun). FACULTATIVE.
+                       'isolations_en_plus'];
   // 136 (audit du 16/10, 03 #18) — `onboarding_completed` n'est plus écrite (ni lue) : plus rien ne la décide depuis
   // 60-2a (`questionnaire_fait_le`). La colonne reste en base.
 
@@ -1133,6 +1135,12 @@
       // 23/12/2026 — l'aperçu pour les inconnus : une des trois clés du CHECK ou `null`, jamais autre chose.
       if (c === 'apercu_inconnus') {
         if (src[c] === null || dansLaListe(APERCUS_INCONNUS, src[c])) sortie[c] = src[c];
+        return;
+      }
+      // 23/12/2026 — « Des exercices en plus ? » : une liste de clés connues (jsonb) ou `null`, jamais autre chose.
+      if (c === 'isolations_en_plus') {
+        if (src[c] === null) sortie[c] = null;
+        else if (isolationsValides(src[c]) !== null) sortie[c] = isolationsValides(src[c]);
         return;
       }
       // 14/12/2026 — la figure visée : un slug (lettres, chiffres, tiret bas) ou `null` (retirée) ; jamais autre chose.
@@ -1275,7 +1283,7 @@
     duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Priorités', temps_reponse: 'Ton temps',
     historique_declare: 'Historique', programme_choix: 'Ton programme', zones_raides: 'Zones raides',
     exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle', reglages_exercices: 'Ton matériel par exercice',
-    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', bilan_corps: 'Ton corps dans le bilan', volume_programme: 'Ta façon de travailler', apercu_inconnus: 'Ce que voient les inconnus', figure_visee: 'Ta figure visée'
+    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', bilan_corps: 'Ton corps dans le bilan', volume_programme: 'Ta façon de travailler', apercu_inconnus: 'Ce que voient les inconnus', isolations_en_plus: 'Des exercices en plus', figure_visee: 'Ta figure visée'
   };
   // « Pas enregistré : Bio. La base a refusé cette valeur ; celle d'avant est gardée. » — `null` sans colonne.
   function phraseRefusProfil(colonnes) {
@@ -1409,6 +1417,35 @@
   function apercuInconnusDe(profil) {
     var v = profil && profil.apercu_inconnus;
     return dansLaListe(APERCUS_INCONNUS, v) ? v : 'resume';
+  }
+
+
+  // 23/12/2026 — « Des exercices en plus ? » (facultatif, Muscle et Les deux) : `profiles.isolations_en_plus` (jsonb, v2_172) est la SEULE source :
+  // `null` = pas répondu, `[]` = aucun, sinon les clés choisies (de `Modele.ISOLATIONS_EN_PLUS`). Le questionnaire, le programme et le récapitulatif passent ici.
+  // Une liste valide : des clés connues, sans doublon, ou `null` (ce n'est pas une liste).
+  function isolationsValides(v) {
+    if (!Array.isArray(v)) return null;
+    var connues = racine.THModele.ISOLATIONS_EN_PLUS.map(function (d) { return d.cle; });
+    return v.filter(function (k, i) { return connues.indexOf(k) >= 0 && v.indexOf(k) === i; });
+  }
+  function isolationsDe(profil) { return isolationsValides(profil && profil.isolations_en_plus); }
+  // Les clés choisies, ramenées à celles que la règle propose (`proposees`, de `THReco.isolationsProposees`) ; rien : aucune.
+  function isolationsAAjouter(profil, proposees) {
+    return (isolationsDe(profil) || []).filter(function (k) { return (proposees || []).indexOf(k) >= 0; });
+  }
+    // Ce que la construction du programme ajoute pour CE profil : la liste choisie, ramenée à ce que la règle (`THReco`) propose pour lui.
+  function isolationsPourConstruire(profil) {
+    var R = racine.THReco, p = profil || {};
+    if (!R) return [];
+    return isolationsAAjouter(p, R.isolationsProposees({ objectif: objectifPourConstruire(p), anciennete: p.anciennete, priorites: prioritesDe(p), jours: p.seances_par_semaine }, { aujourdhui: new Date() }));
+  }
+  // Une clé de plus ou de moins dans la liste en cours (une COPIE) ; une clé inconnue de `proposees` est sans effet.
+  function basculerIsolation(liste, cle, proposees) {
+    var l = Array.isArray(liste) ? liste.slice() : [];
+    if ((proposees || []).indexOf(cle) < 0) return l;
+    var i = l.indexOf(cle);
+    if (i >= 0) l.splice(i, 1); else l.push(cle);
+    return l;
   }
 
   // ── LE PROGRAMME CONSTRUIT : exercices écartés, dossier (60-4) ──
@@ -1634,6 +1671,9 @@
     fermee('programme_choix', PROGRAMMES);
     fermee('volume_programme', VOLUMES);
     fermee('apercu_inconnus', APERCUS_INCONNUS);
+    // 23/12/2026 — la liste des exercices en plus : une liste de clés connues (le CHECK de la base refuserait la ligne ENTIÈRE sinon).
+    var iso = isolationsValides(e.isolations_en_plus);
+    if (iso !== null && JSON.stringify(iso) !== JSON.stringify(p.isolations_en_plus)) sortie.isolations_en_plus = iso;
 
     var seances = entierDans(e.seances_par_semaine, SEANCES_MIN, SEANCES_MAX);
     if (seances !== null && differe('seances_par_semaine', seances)) sortie.seances_par_semaine = seances;
@@ -2249,6 +2289,82 @@
                : '« Jusqu’à » vide ou illisible : je remets ' + racine.THModele.enumerer(repris) + '.' };
   }
 
+  // 23/12/2026 (décision d'Aurélien, maquette « Les haltères de ta salle » v1, MOTEUR « Delta du 23/12/2026 — les haltères de ta salle ») — LES HALTÈRES
+  // DE LA SALLE SE LISENT DE NOUVEAU, par la colonne qui existe déjà (`ma_salle.halteres`, les tranches de 123 : aucune colonne de plus). UNE lecture :
+  // `chargesDHalteres` rend les charges NOTÉES de l'exercice (la paire × 2, l'haltère tenu × 1 : `Modele.chargeEstLaPaire`, le réglage de l'exercice compris),
+  // croissantes, ou `[]` sans déclaration. `salleDeLExercice` en fait la salle du moteur ; le rack des scènes (`faits.js`) lit la même liste.
+  function chargesDHalteres(profil, exo, reglage) {
+    var s = salleDe(profil), t = s ? tranchesDe(s.halteres) : [];
+    if (!t.length || !exo || exo.equipement !== 'haltere') return [];
+    var f = racine.THModele.chargeEstLaPaire(exo, reglage) ? 2 : 1;
+    return chargesDesTranches(t).map(function (v) { return Math.round(v * f * 100) / 100; });
+  }
+  // Des valeurs de DÉPART, jamais la vérité d'une salle : aucune source fiable n'en donne (l'écran le dit, `PHRASE_MODELES_DE_SALLE`). Une table de données ;
+  // « Je ne sais pas » n'en fait pas partie : il retire la déclaration et le coach relit l'historique, comme avant.
+  var MODELES_DE_SALLE = [
+    { cle: 'quartier', nom: 'Salle de quartier', tranches: [{ jusqua: 30, pas: 2 }] },
+    { cle: 'grande', nom: 'Grande salle', tranches: [{ jusqua: 10, pas: 1 }, { jusqua: 40, pas: 2 }] },
+    { cle: 'maison', nom: 'Chez moi', tranches: [{ jusqua: 20, pas: 2 }] }
+  ];
+  var PHRASE_MODELES_DE_SALLE = 'Ce sont des valeurs de départ, pas celles de ta salle : corrige-les.';
+  var PHRASE_HALTERES_DE_SALLE = 'Facultatif. Sans ça, je pars de ce que tu as déjà soulevé. Tes charges se notent comme dans l’appli : le poids de la paire.';
+  function modeleDeSalleDe(brouillon) {
+    var l = lignesHalteres(brouillon);
+    if (!l || !l.length) return null;
+    var m = MODELES_DE_SALLE.filter(function (x) {
+      return x.tranches.length === l.length && x.tranches.every(function (t, i) { return t.jusqua === l[i].jusqua && t.pas === l[i].pas; });
+    })[0];
+    return m ? m.cle : null;
+  }
+  // Les gestes du brouillon, purs. `cle` d'un modèle ; `null` (« Je ne sais pas ») retire les haltères.
+  function poserModeleDeSalle(brouillon, cle) {
+    var m = MODELES_DE_SALLE.filter(function (x) { return x.cle === cle; })[0];
+    return Object.assign({}, brouillon, { halteres: m ? m.tranches.map(function (t) { return { jusqua: t.jusqua, pas: t.pas, pasChoisi: true }; }) : null });
+  }
+  // Un cran de « jusqu'à » (de son pas) ou de « de … en … » (au demi-kilo) ; un cran qui ferait sortir la liste des bornes ne change rien.
+  function bougerTranche(brouillon, i, champ, sens) {
+    var l = lignesHalteres(brouillon);
+    if (!l || !l[i] || (champ !== 'jusqua' && champ !== 'pas')) return brouillon;
+    var x = l[i];
+    if (x.jusqua === null || x.jusqua === undefined || x.pas === null || x.pas === undefined) return brouillon;
+    var cran = champ === 'jusqua' ? x.pas : SALLE_PAS_MIN;
+    var v = Math.round((x[champ] + (sens < 0 ? -cran : cran)) * 100) / 100;
+    var essai = l.map(function (y, k) {
+      if (k !== i) return y;
+      var z = Object.assign({}, y, { pasChoisi: true });
+      z[champ] = v;
+      return z;
+    });
+    if (tranchesValides(essai.map(function (y) { return { jusqua: y.jusqua, pas: y.pas }; })) === undefined) return brouillon;
+    return Object.assign({}, brouillon, { halteres: essai });
+  }
+  // Une plage de plus, au-delà de la dernière : de 2 en 2, sur dix kilos de plus (borné à 100). Au plus 3 plages (`SALLE_TRANCHES_MAX`).
+  function ajouterTranche(brouillon) {
+    var l = lignesHalteres(brouillon) || [];
+    if (l.length >= SALLE_TRANCHES_MAX) return brouillon;
+    var fin = l.length && l[l.length - 1].jusqua ? l[l.length - 1].jusqua : 0;
+    var pas = 2, jusqua = Math.min(SALLE_HALTERES_MAX, fin + 10);
+    if (jusqua <= fin || tranchesValides(l.concat([{ jusqua: jusqua, pas: pas }]).map(function (y) { return { jusqua: y.jusqua, pas: y.pas }; })) === undefined) return brouillon;
+    return Object.assign({}, brouillon, { halteres: l.concat([{ jusqua: jusqua, pas: pas, pasChoisi: true }]) });
+  }
+  function retirerTranche(brouillon, i) {
+    var l = lignesHalteres(brouillon);
+    if (!l || !l[i]) return brouillon;
+    l.splice(i, 1);
+    return Object.assign({}, brouillon, { halteres: l.length ? l : null });
+  }
+  // Ce que le brouillon ferait : les charges PAR HALTÈRE et leur paire, ou `[]` (rien de valide).
+  function apercuDesHalteres(brouillon) {
+    var l = (lignesHalteres(brouillon) || []).filter(function (x) { return x.jusqua !== null && x.jusqua !== undefined && x.pas !== null && x.pas !== undefined; });
+    var t = l.length ? tranchesValides(l.map(function (x) { return { jusqua: x.jusqua, pas: x.pas }; })) : undefined;
+    return t === undefined ? [] : chargesDesTranches(t).map(function (v) { return { haltere: v, paire: Math.round(v * 200) / 100 }; });
+  }
+  // Le début de chaque plage (pour « de … à … ») : le pas de la première, puis la fin de la précédente + son pas.
+  function debutsDesTranches(brouillon) {
+    var l = lignesHalteres(brouillon) || [];
+    return l.map(function (x, i) { return i ? (l[i - 1].jusqua + x.pas) : x.pas; });
+  }
+
   // 132 (ECRAN-PROFIL §2.4 sexies, maquette `maquette-elastiques-v2.html`, écran 1) — LES GESTES DES DEUX LISTES, purs.
   // `liste` : `elastiques` (les grands, un kg facultatif) ou `mini_bandes` (un nom seul). Chaque geste rend
   // `{ brouillon, erreur }` : `erreur` est la phrase qui dit pourquoi rien n'a changé (la feuille reste ouverte), ou
@@ -2585,11 +2701,14 @@
                              aide: fiche.charge === 'assistance', liste: listeDe(fiche, s),
                              fiche: { charge: fiche.charge, type_elastique: fiche.type_elastique }, ma: s }, fiche);
     }
-    // 163 (24/10/2026, décision d'Aurélien) — « MA SALLE » NE GARDE QUE LES ÉLASTIQUES. Les barres fixes (EZ, droites),
-    // les haltères et les deux bascules « barre chargée » (159) ne sont plus lus : pour tout autre exercice, `null` —
-    // le pas vient de l'historique, sinon du repli du matériel, et la charge jamais faite se dit « ≈ » (MOTEUR §10.2
-    // bis). Les clés `barres_*`, `halteres`, `barre_*_chargee` restent permises en base (aucune migration) ; l'app ne
-    // les lit plus, et `barre_charge_fixe` (catalogue) n'a plus d'effet.
+    // 163 (24/10/2026, décision d'Aurélien) — « MA SALLE » NE GARDE QUE LES ÉLASTIQUES. Les barres fixes (EZ, droites)
+    // et les deux bascules « barre chargée » (159) ne sont plus lues : `null` — le pas vient de l'historique, sinon du
+    // repli du matériel, et la charge jamais faite se dit « ≈ » (MOTEUR §10.2 bis). Les clés `barres_*` et
+    // `barre_*_chargee` restent permises en base (aucune migration) ; l'app ne les lit plus.
+    // 23/12/2026 (décision d'Aurélien, MOTEUR « Delta du 23/12/2026 — les haltères de ta salle ») — LES HALTÈRES SE LISENT DE
+    // NOUVEAU, et eux seuls : des paliers fixes (12, 14, 16 kg…), jamais un poids qu'on charge. Seulement pour qui les a déclarés.
+    var charges = fiche.equipement === 'haltere' ? chargesDHalteres(profil, Object.assign({ slug: slug }, fiche), reglageDeLExercice(profil, slug)) : [];
+    if (charges.length) return avecIsolation({ materiel: 'halteres', charges: charges }, fiche);
     return null;
   }
 
@@ -2807,7 +2926,7 @@
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, ENTRETIEN_SERIES_MAX: ENTRETIEN_SERIES_MAX, aideEntretien: aideEntretien,
-    departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe,
+    departCalisthenieValide: departCalisthenieValide, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
     ZONES_RAIDES: ZONES_RAIDES, zonesRaidesValides: zonesRaidesValides, basculerZoneRaide: basculerZoneRaide,
     libelleDesZonesRaides: libelleDesZonesRaides, phraseRaides: phraseRaides,
     ECARTES_MAX: ECARTES_MAX, ecartesValides: ecartesValides, ecartesDe: ecartesDe, ecartesALaFin: ecartesALaFin,
@@ -2854,6 +2973,10 @@
     SALLE_TRANCHES_MAX: SALLE_TRANCHES_MAX, tranchesDe: tranchesDe, chargesDesTranches: chargesDesTranches,
     phraseHalteresHorsBornes: phraseHalteresHorsBornes, resumeSalle: resumeSalle, ligneSalle: ligneSalle,
     estBarreEZ: estBarreEZ, salleDeLExercice: salleDeLExercice,
+    chargesDHalteres: chargesDHalteres, MODELES_DE_SALLE: MODELES_DE_SALLE, PHRASE_MODELES_DE_SALLE: PHRASE_MODELES_DE_SALLE,
+    PHRASE_HALTERES_DE_SALLE: PHRASE_HALTERES_DE_SALLE, modeleDeSalleDe: modeleDeSalleDe, poserModeleDeSalle: poserModeleDeSalle,
+    bougerTranche: bougerTranche, ajouterTranche: ajouterTranche, retirerTranche: retirerTranche, apercuDesHalteres: apercuDesHalteres,
+    debutsDesTranches: debutsDesTranches,
     elastiqueAAjouter: elastiqueAAjouter, elastiquesAjoutes: elastiquesAjoutes, ajoutDElastique: ajoutDElastique, ELASTIQUES_CLASSIQUES: ELASTIQUES_CLASSIQUES,
     // 132 (MOTEUR §10 ter) — les élastiques par leur nom (la référence `elastiques132.py`).
     listeDe: listeDe, parNom: parNom, chargesVirtuelles: chargesVirtuelles, rattacherElastique: rattacherElastique,

@@ -6937,6 +6937,7 @@
   // `o.sansDonc` : le plan pose son propre « Donc » (les lignes de la séance
   // en cours) ; celui-ci ne se rédige alors pas — un « Donc » rédigé puis
   // remplacé déclarerait des chiffres que la feuille ne dit pas (§20 bis).
+  var PHRASE_DE_REPRISE = 'En général, la force revient vite.';
   function pourquoiConsigne(consigne, reglage, reference, options) {
     if (!consigne) return null;
     var o = options || {};
@@ -6946,6 +6947,8 @@
     // 186 — la série hors palier ne compte pas dans la charge de travail, et le « Pourquoi » le dit.
     if (!muet && etat && consigne.fondement && consigne.fondement.horsPalier) etat += ' ' + phraseHorsPalier(consigne.fondement.horsPalier);
     if (!muet && etat && consigne.fondement && consigne.fondement.rateDePeu) etat += ' ' + phraseDuRateDePeu(consigne.fondement.rateDePeu);
+    // T02 Q3 A (16/12/2026) — un fait général, jamais la durée de l'absence (CADRAGE §3.1 bis) ; pas sous une semaine allégée, qui a sa phrase.
+    if (!muet && etat && !consigne.allegee && !consigne.repli && !consigne.alleger && (consigne.etat === 'reprise_courte' || consigne.etat === 'reprise_longue')) etat += ' ' + PHRASE_DE_REPRISE;
     return {
       seance: seanceDuPourquoi(consigne, reference),
       zone: muet ? null : zoneDuPourquoi(consigne, reference),
@@ -14422,7 +14425,7 @@
   var MOBILITE_SERIES_MAX = 3;
   var MOBILITE_AVANT_MIN = 2;           // la préparation d'avant : 2 minutes, en mouvement
   var MOBILITE_AVANT_S = 30;
-  var MOBILITE_CONSIGNE = 'Sans douleur : une tension nette, pas plus.';
+  var MOBILITE_CONSIGNE = 'Jusqu\u2019à une tension nette, pas plus loin.';
   var MOBILITE_REFUS_CLE = '__mobilite';   // la clé de la mémoire des « Non merci » (celle des chauffes, `Plan.refuserChauffes`)
   var MOBILITE_ZONES = {
     chevilles: { libelle: 'Chevilles', accord: 'Ta cheville', muscles: ['mollets'],
@@ -15126,6 +15129,15 @@
       texte: 'Mesure de l’app (banc M11) : 79 à 81 montées tenues sur 100, quel que soit le réglage. Ce n’est pas une étude : dire qu’un réglage est meilleur serait un choix de l’app que rien ne soutient.' },
     'reco.decharge.niveau': { type: 'etude', auteur: 'Bell et coll.', annee: 2025, effectif: 'recommandations pratiques d’experts',
       texte: 'Bell et coll. 2025 (recommandations pratiques d’experts) : une décharge structurée est moins utile à un niveau faible à modéré.' },
+    // 23/12/2026 — « Des exercices en plus ? » : des conseils de coachs, jamais une règle scientifique ; les maximums de séries par profil sont des conventions de l'app.
+    'reco.isolations.abdos': { type: 'coachs', auteur: 'Renaissance Periodization',
+      texte: 'Renaissance Periodization : un travail direct des abdominaux est facultatif, le squat et le soulevé les sollicitent déjà. Le plafond de séries par profil est une convention de l’app.' },
+    'reco.isolations.avant_bras': { type: 'coachs', auteur: 'Renaissance Periodization',
+      texte: 'Renaissance Periodization : les avant-bras travaillent déjà dans les tirages et la prise ; un travail direct est facultatif. Le plafond de séries par profil est une convention de l’app.' },
+    'reco.isolations.trapezes': { type: 'coachs', auteur: 'Renaissance Periodization',
+      texte: 'Renaissance Periodization : les trapèzes sont déjà chargés par les rowings, les tirages et le soulevé ; un travail direct est facultatif. Le plafond de séries par profil est une convention de l’app.' },
+    'reco.isolations.arriere': { type: 'coachs', auteur: 'Renaissance Periodization, Barbell Medicine',
+      texte: 'Renaissance Periodization et Barbell Medicine : l’arrière de l’épaule est souvent le plus en retard quand on fait beaucoup de développés. Le plafond de séries par profil est une convention de l’app.' },
     'reco.bloc.semaines': { type: 'coachs', auteur: 'Renaissance Periodization',
       texte: 'Renaissance Periodization : des blocs jusqu’à 8 à 12 semaines pour un débutant, 4 à 8 pour l’intermédiaire, 3 à 6 pour l’avancé. Aucune étude ne compare des longueurs de bloc ; l’app garde le bas de la plage du débutant (6) pour rester dans ses 3 à 6 semaines.' },
     // La semaine allégée, la phase.

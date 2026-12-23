@@ -29,7 +29,7 @@ function bac(ecrireAttente) {
   const journal = { messages: [], avertis: [], vidanges: 0, etats: 0 };
   const noeud = { id: 'erreur-seance' };
   const ctx = {
-    attente: [], gestesEnVol: {}, fileLue: true, seanceLue: true,   // D1 — lues au démarrage
+    attente: [], gestesEnVol: {}, fileLue: true, seanceLue: true, brouillonRetenu: false,   // D1 — lues au démarrage
       // 148 — la garde commune que `poser` renseigne
     Attente: { poser: (f, op) => f.concat([op]) },
     Cache: { ecrireAttente, ecrireBrouillon: () => Promise.reject(new Error('quota')) },

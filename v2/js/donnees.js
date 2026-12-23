@@ -1190,7 +1190,8 @@
     // 15/12/2026 — le matériel exercice par exercice (jsonb NULL, v2_164). FACULTATIVE : absente, le profil se lit sans elle.
     'reglages_exercices, ' +
     // 23/12/2026 — ce qu'un inconnu voit dans Découvrir (text NULL, v2_167). FACULTATIVE : absente, le profil se lit sans elle.
-    'apercu_inconnus';
+    'apercu_inconnus, ' +
+    'isolations_en_plus';
 
   // ⚠️ 104 — UNE COLONNE FACULTATIVE NE CASSE JAMAIS LE PROFIL (le défaut de #418). Nommer une colonne que la base
   // n'a pas encore (migration pas lancée) fait échouer la lecture ENTIÈRE (`42703`, « column … does not exist ») et
@@ -1198,7 +1199,7 @@
   // Une colonne de cette liste n'est qu'un confort (l'appareil garde sa propre mémoire) : si la base dit qu'elle
   // n'existe pas, elle quitte la lecture et l'écriture POUR LA SESSION, et la même requête repart une fois sans elle.
   // La migration lancée, le prochain démarrage la reprend. Une colonne obligatoire n'entre JAMAIS ici.
-  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus'];
+  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus'];
   var PROFIL = facultatives(COLONNES_FACULTATIVES);
   function colonnesProfil() {
     return COLONNES_PROFIL.split(', ').filter(function (c) { return !PROFIL.absentes[c]; }).join(', ');
@@ -1405,20 +1406,29 @@
     }
     return false;
   }
+  // Le stockage refuse un nom déjà pris (409). Le nom venant de l'identifiant du média, ce fichier est le bon : un essai d'avant l'a
+  // envoyé, il ne manque que sa ligne. (Écraser, `upsert`, est refusé : aucune règle ne permet de modifier un fichier.)
+  function fichierDejaEnvoye(erreur) { return String(erreur.statusCode || erreur.status) === '409'; }
   async function envoyerPhotosSeance(sessionId, moi, photos) {
     var faites = 0;
     for (var i = 0; i < photos.length; i++) {
       var p = photos[i];
       var ext = p.blob.type === 'image/webp' ? 'webp' : 'jpg';
-      var chemin = moi + '/' + sessionId + '/' + i + '-' + Date.now() + '.' + ext;
-      var up = await client().storage.from('seances').upload(chemin, p.blob, { contentType: p.blob.type, upsert: false });
-      if (up.error) throw up.error;
-      var ins = await client().from('seance_photos')
-        .insert({ session_id: sessionId, user_id: moi, chemin: chemin, ordre: i, selfie: !!p.selfie });
-      if (ins.error) {
-        await client().storage.from('seances').remove([chemin]);   // ne laisse pas un fichier sans ligne
-        throw ins.error;
+      // Le nom vient de l'identifiant du média (`p.id`) : un renvoi après une coupure retombe sur le MÊME fichier et la MÊME ligne.
+      var chemin = moi + '/' + sessionId + '/' + (p.id || (i + '-' + Date.now())) + '.' + ext;
+      var up = await client().storage.from('seances').upload(chemin, p.blob, { contentType: p.blob.type });
+      if (up.error && !fichierDejaEnvoye(up.error)) throw up.error;
+      var deja = await client().from('seance_photos').select('chemin').eq('chemin', chemin).limit(1);
+      if (deja.error) throw deja.error;
+      if (!deja.data || !deja.data.length) {
+        var ins = await client().from('seance_photos')
+          .insert({ session_id: sessionId, user_id: moi, chemin: chemin, ordre: p.ordre != null ? p.ordre : i, selfie: !!p.selfie });
+        if (ins.error) {
+          await client().storage.from('seances').remove([chemin]);   // ne laisse pas un fichier sans ligne
+          throw ins.error;
+        }
       }
+      if (p.apres) await p.apres();   // le média est en ligne : l'appelant le sort de sa file
       faites++;
     }
     return faites;

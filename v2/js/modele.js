@@ -157,6 +157,7 @@
   //   reculs  `conseille` (le coach le propose, jamais préécrit : Force et Les deux, pratiquants confirmés sur les barres principales) · null (jamais proposé : Muscle, Calisthénie, Forme, sans objectif, même avec Force gardée en entretien : séries égales) ; 18/12/2026, la carte « séries plus légères » (MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent »)
   //   effortAuFilDuBloc  vrai pour Muscle et Les deux : la carte « Monter l'effort au fil du bloc » peut leur être proposée (18/12/2026, MOTEUR « Delta du 18/12/2026 — monter l'effort au fil du bloc ») ; jamais Force, Forme, Calisthénie, sans objectif
   //   remplacerParLeMateriel  `{ mouvements, ordre }` ou null : dans « Remplacer » d'un de ces mouvements, les exercices JAMAIS faits se rangent par matériel dans cet ordre (20/12/2026, Force : la barre d'abord, puis l'haltère, puis le reste ; la spécificité du geste, Haugen 2023 ; l'historique de la personne garde la priorité, X08)
+  //   isolationsEnPlus vrai pour Muscle et Les deux : l'écran facultatif « Des exercices en plus ? » (23/12/2026 ; table `ISOLATIONS_EN_PLUS`, reco `THReco`)
   //   pistesDeBlocage  vrai pour Force, Muscle et Les deux : à un exercice qui stagne, une question facultative « où ça lâche ? » puis une PISTE à tester (20/12/2026, décision d'Aurélien ; table `PISTES_DE_BLOCAGE`, `pisteDeBlocage`) ; jamais pour le débutant, Forme, Calisthénie
   //   testParDefaut  la façon proposée d'abord en semaine de mesure : `max` (« Viser mon max ») · `serie` (« Série de mesure ») ; le choix de la personne prime (27/11/2026, Forme seule)
   // ── 18/12/2026 — LA RECO DU COACH PAR SPÉCIALITÉ (`reco.js`, décision d'Aurélien : « sur chaque choix, la reco du coach selon le profil ») ──────────
@@ -197,9 +198,9 @@
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
-  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false };
+  var NEUTRE = { mots: { deForce: false }, chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false };
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
       pistesDeBlocage: true,
@@ -216,6 +217,7 @@
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'charge' }), prudente: false, protegee: false } })),
     muscle: fiche(Object.assign({}, NEUTRE, {
       pistesDeBlocage: true,
+      isolationsEnPlus: true,
       reco: { seances: SEANCES_CONSEILLEES.muscle },
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       blocs: { menu: 'complet', premier: 'mix', suivant: 'alterner', grosseParDefaut: false, grosseSurHypProposee: false },
@@ -228,6 +230,7 @@
       seance: { proteger: Object.freeze({ barre: 'volume', autre: 'volume' }), prudente: false, protegee: false } })),
     les_deux: fiche(Object.assign({}, NEUTRE, {
       pistesDeBlocage: true,
+      isolationsEnPlus: true,
       reco: { seances: SEANCES_CONSEILLEES.les_deux },
       // 19/12/2026 — les barres principales de « Les deux » suivent la charge comme en Force (powerbuilding : force sur les barres, reps sur le reste).
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
@@ -279,6 +282,29 @@
   // Quand un barre principale stagne, UNE question facultative (« où ça lâche d'habitude ? », avec « Je ne sais pas ») puis une PISTE à
   // tester 4 à 6 semaines : jamais un diagnostic. SEULS les liens qu'une source nomme figurent ici ; un mouvement sans lien sourcé n'a
   // aucune question. Les sources sont des avis de coachs (Layne Norton, Greg Nuckols/SBS) : l'app le dit. Les muscles sont ceux du catalogue.
+  // 23/12/2026 — « DES EXERCICES EN PLUS ? » (maquette validée par Aurélien le 20/12, règle d'utilité « renforce la logique ») : les petits muscles
+  // qu'un programme construit ne travaille pas directement. UNE table de DONNÉES : jamais un nom de but ni de muscle dans la logique (`THReco`).
+  //   cle       — la clé du choix ; famille — la PLACE du générateur (`generateur.js`, `MOTIFS`) ; zone — la zone de `Semaine.ZONES` dont une
+  //               priorité rend l'exercice utile (`null` : aucune) ; facultatif — proposé même sans priorité, jamais « utile » ;
+  //               utileSiAvance — utile à qui n'est pas débutant et s'entraîne `joursMin` fois par semaine ou plus ;
+  //   series    — le plafond de séries par semaine : { debutant, autres } ; source — la clé du registre `Moteur.SOURCES`.
+  // L'avant-bras, les trapèzes et les lombaires sont couverts par les tirages et le soulevé (Renaissance Periodization, Henselmans, Fisher 2013) :
+  // ils ne deviennent « utiles » que si la personne les a mis en priorité ; les lombaires ne se proposent jamais (le soulevé les sollicite déjà).
+  var ISOLATIONS_EN_PLUS = Object.freeze([
+    Object.freeze({ cle: 'abdos', libelle: 'Abdominaux', famille: 'abdos', zone: 'abdos', facultatif: true, utileSiAvance: false, joursMin: 4,
+      series: Object.freeze({ debutant: 4, autres: 8 }), source: 'reco.isolations.abdos',
+      textes: Object.freeze({ utile: 'Tu as mis les abdos en priorité : un travail direct en plus de ton tronc habituel.', facultatif: 'Squat et soulevé travaillent déjà le tronc. À ajouter si tu veux plus de volume ou des abdos plus marqués.' }) }),
+    Object.freeze({ cle: 'avant_bras', libelle: 'Avant-bras', famille: 'avant_bras', zone: 'bras', facultatif: false, utileSiAvance: false, joursMin: 4,
+      series: Object.freeze({ debutant: 4, autres: 6 }), source: 'reco.isolations.avant_bras',
+      textes: Object.freeze({ utile: 'Tu as mis les bras en priorité : les avant-bras en font partie.', pasUtile: 'Tes tirages les font déjà travailler.' }) }),
+    Object.freeze({ cle: 'trapezes', libelle: 'Trapèzes', famille: 'trapezes', zone: 'dos', facultatif: false, utileSiAvance: false, joursMin: 4,
+      series: Object.freeze({ debutant: 4, autres: 6 }), source: 'reco.isolations.trapezes',
+      textes: Object.freeze({ utile: 'Tu as mis le dos en priorité : un travail direct des trapèzes en plus des tirages.', pasUtile: 'Rowings, tirages et soulevé les chargent déjà.' }) }),
+    Object.freeze({ cle: 'arriere', libelle: 'Arrière d’épaule', famille: 'arriere', zone: 'epaules', facultatif: false, utileSiAvance: true, joursMin: 4,
+      series: Object.freeze({ debutant: 4, autres: 8 }), source: 'reco.isolations.arriere',
+      textes: Object.freeze({ utile: 'Les développés font beaucoup travailler l’avant de l’épaule : l’arrière l’équilibre.', pasUtile: 'Le rowing travaille déjà l’arrière d’épaule.' }) })
+  ]);
+
   var PISTES_DE_BLOCAGE = Object.freeze({
     souleve_de_terre: Object.freeze({
       question: 'Où ça lâche d’habitude ?',
@@ -2123,7 +2149,7 @@
     // 15/12/2026 — LE GRAND ÉCART : une figure, DEUX échelles propres (v2_162), aucun lien, aucun « Viser » (le programme ne la construit pas).
     // La note vient de recherche/mobilite/R-ECHELLES-DE-MOBILITE-2.md (K) : aucun délai, une marche se tient ou non.
     grand_ecart: { nom: 'Grand écart', liens: [], propres: ['ecart_facial', 'ecart_lateral'], titres: { ecart_facial: 'Facial', ecart_lateral: 'Latéral' }, sansViser: true,
-                   note: 'Aucun délai : une marche se tient ou non. Ta limite peut aussi venir de la forme de tes os : ne pas arriver à une marche ne te retire rien.' }
+                   note: 'Aucun délai : une marche se tient ou non. Tout le monde ne descend pas aussi bas, même avec du travail : ne pas arriver à une marche ne te retire rien.' }
   });
   // Les échelles PROPRES d'une figure (celle qu'elle se montre à elle-même) : la clé de la figure, sauf mention `propres`. Une échelle absente du catalogue est écartée.
   function propresDeLaFigure(index, figure) {
@@ -4500,7 +4526,7 @@
     QUI_VOTE: QUI_VOTE,
     SPECIALITES: SPECIALITES,
     specialiteDe: specialiteDe,
-    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, pisteDeBlocage: pisteDeBlocage,
+    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
     CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,

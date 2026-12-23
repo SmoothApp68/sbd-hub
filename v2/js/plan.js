@@ -776,7 +776,7 @@
   // 20/11/2026 (MOTEUR §9.15 delta) — LES REPS VISÉES DE LA 1RE LIGNE DE TRAVAIL (la zone de la dernière marche, les reps du mouvement au poids
   // du corps) : la visée de la ligne ; à défaut les reps tapées ; à défaut celles que le calage propose (`duCalage`, la recherche de charge : elles sont sur
   // la ligne) ; à défaut celles de la routine ; sinon rien. `sansRoutine` : la dernière séance n'a pas donné une rep, la routine ne dit plus ce que la personne
-  // réussit (`aZeroLaDerniereFois`).
+  // réussit (`zeroAuCorpsDe`).
   function repsDeLaPremiereLigne(lignes, liste, duCalage, sansRoutine) {
     for (var i = 0; i < lignes.length; i++) {
       var l = lignes[i], s = liste[l.iSerie];
@@ -791,11 +791,8 @@
   }
 
   // 23/12/2026 — AU POIDS DU CORPS, LA DERNIÈRE SÉANCE N'A PAS DONNÉ UNE REP : le moteur se tait (`pas_de_palier`), et une chauffe avec le mouvement lui-même
-  // demanderait plus que la personne ne réussit. « Toute à zéro » est UNE notion (`THModele.seanceAZero`), lue sur la séance que la consigne raconte.
-  function aZeroLaDerniereFois(consigne) {
-    var f = consigne && consigne.etat === 'silence' && consigne.raison === 'pas_de_palier' ? consigne.fondement : null;
-    return !!f && racine.THModele.seanceAZero(f.seance) !== null;
-  }
+  // demanderait plus que la personne ne réussit. C'est la consigne qui le dit (`fondement.zeroAuCorps`), une seule lecture.
+  function zeroAuCorpsDe(k) { return !!(k && k.fondement && k.fondement.zeroAuCorps); }
 
   // Pose ce que `chauffesDe` a rendu sur les lignes de chauffe (charge, fantôme, phrase) — une fonction pour la barre, le lest et le poids du corps.
   function poserLesChauffes(sortie, deChauffe, capR, reference, liste) {
@@ -847,7 +844,7 @@
     if (montee.length && !deChauffe.length) return sortie;
     var rienDeFait = !lignes.some(function (l) { return l.validee; });
     var duCalage = materiel.calage || null;   // `departDuCalage` : la recherche de charge, quand la consigne se tait
-    var repsVisees = repsDeLaPremiereLigne(lignes, liste, duCalage && duCalage.reps, materiel.corps === true && aZeroLaDerniereFois(consigne));
+    var repsVisees = repsDeLaPremiereLigne(lignes, liste, duCalage && duCalage.reps, materiel.corps === true && zeroAuCorpsDe(consigne));
     // 20/11/2026 — les lignes ajoutées par « + Chauffe » (le geste `chauffe_plus` nomme la série) : hors de la montée, au milieu du dernier saut.
     var plusIds = Array.isArray(materiel.plusIds) ? materiel.plusIds : [];
     var routineDe = function () {
@@ -2376,7 +2373,6 @@
     return Ch;
   }
 
-  function zeroAuCorpsDe(k) { return !!(k && k.fondement && k.fondement.zeroAuCorps); }
   function preremplir(exo, lignes, consigne, r, precedent) {
     var S = Seance();
     var series = (exo && exo.series) || [];
@@ -8875,6 +8871,7 @@
             var bornee = nivAv !== null && vise < nivAv;
             var attenduR = cibleAv !== null && vise < cibleAv ? 'borne' : bornee && cibleAv === vise ? 'garde_cible' : plus > 0 ? 'monte_reps' : plus === 0 ? 'garde_cible' : 'borne';   // visée sous la cible d’avant : la baisse se dit (25/11/2026)
             if (dit !== attenduR) erreurs.push('I162' + nom + 'la ligne ' + ch + ' kg × ' + vise + ' contre un niveau de ' + niv + ' : le verbe devrait être « ' + attenduR + ' », il est « ' + dit + ' »');
+            if (v.partout !== (dit === 'monte_reps' && (fond.reps || []).some(function (q) { return nombre(q) >= vise; }))) erreurs.push('I162' + nom + '« à toutes tes séries » se dit quand une série a déjà fait ' + vise + ' reps, et seulement là');
             if (dit === 'monte_reps' && v.plus !== plus) erreurs.push('I162' + nom + 'le verbe dit ' + v.plus + ' rep(s) de plus, la ligne en demande ' + plus);
           }
         } else if (k.etat === 'bord_garde' || k.etat === 'tenue_apres_zero') {
@@ -8907,7 +8904,7 @@
           var neg = !!q[1] || /(?:sans|pas de|jamais)(?:\s+\w+){0,2}\s*$/i.test(t.slice(Math.max(0, q.index - 24), q.index + 1));
           if (neg) { if (v.verbe === 'monte_reps') erreurs.push('I162' + nom + lieu + ' nie « une rep de plus » devant une ligne qui monte : ' + t); }
           else if (q[2] && (v.famille === 'progression' || v.famille === 'reprise')) {
-            if (v.verbe !== 'monte_reps') erreurs.push('I162' + nom + lieu + ' dit « ' + q[0].trim() + ' » alors que le verbe est « ' + v.verbe + ' » : ' + t);
+            if (v.verbe !== 'monte_reps' || v.partout) erreurs.push('I162' + nom + lieu + ' dit « ' + q[0].trim() + ' » alors que le verbe est « ' + v.verbe + ' » : ' + t);
           }
         }
         var reste = /[Tt]u restes à ([^.]*?)\./.exec(t);
@@ -9311,6 +9308,7 @@
         var egaleA = borneeA && typeof sl.cibleAvant === 'number' && vi === sl.cibleAvant;
         var baisseA = vi !== null && (typeof sl.cibleAvant === 'number' ? vi < sl.cibleAvant : borneeA);   // la cible d’avant baisse : « ta cible passe à », jamais « tu restes »
         var mDe = new RegExp('^(' + racine.THModele.motsDeNombresPourRegex() + '|\\d+) reps? de plus, (.*)$').exec(corps);
+        var mPartout = /^à toutes tes séries, (.*)$/.exec(corps);
         var mReste = /^tu restes à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
         var mCible = /^ta cible, (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
         var mBaisse = /^ta cible passe à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
@@ -9322,6 +9320,10 @@
           else if (n !== plus) erreurs.push('I164' + nom + 'l’annonce dit ' + n + ' rep(s) de plus, la ligne en demande ' + plus + ' : ' + t);
           if (ligne !== null && mDe[2].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mDe[2] + ' », la ligne suivante est ' + ligne + ' : ' + t);
           if (CAUSE_SANS_MARGE.test(corps)) erreurs.push('I164' + nom + 'la cause « sans marge » devant une rep de plus : ' + t);
+          if (vi !== null && sl.repsMax >= vi) erreurs.push('I164' + nom + '« de plus » alors qu’une série a déjà fait ' + vi + ' reps : ' + t);
+        } else if (mPartout) {
+          if (plus === null || plus <= 0 || !(sl.repsMax >= vi)) erreurs.push('I164' + nom + '« à toutes tes séries » alors qu’aucune série n’a fait ' + vi + ' reps, ou que la ligne ne monte pas : ' + t);
+          if (ligne !== null && mPartout[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mPartout[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
         } else if (mReste) {
           if ((plus !== 0 && !egaleA) || baisseA) erreurs.push('I164' + nom + '« tu restes à » alors que la ligne vise ' + vi + ' pour un niveau de ' + (sl.niveau === undefined ? '?' : sl.niveau) + ' : ' + t);
           if (ligne !== null && mReste[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mReste[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
@@ -9984,8 +9986,7 @@
       var p = x.proposition, fiche = cat[x.slug] || null;
       // I125 (23/12/2026) — aucune chauffe avec le mouvement quand la dernière séance n'a pas donné une rep, sauf reps tapées aujourd'hui.
       var cz = e.consignes && e.consignes[x.slug] && e.consignes[x.slug].consigne;
-      if ((p || x.surDemande) && fiche && fiche.mesure === 'reps' && fiche.charge !== 'ajoutee' && cz && cz.raison === 'pas_de_palier' && cz.fondement &&
-          (cz.fondement.seance || []).length && cz.fondement.seance.every(function (q) { return q.reps === 0; }) &&
+      if ((p || x.surDemande) && fiche && fiche.mesure === 'reps' && fiche.charge !== 'ajoutee' && zeroAuCorpsDe(cz) &&
           !((exos[i] && exos[i].series) || []).some(function (q) { return racine.THModele.estTravail(q) && nombre(q.reps) > 0; })) {
         erreurs.push('I125' + nom + ' : une chauffe au poids du corps alors que la dernière séance n\u2019a pas donné une rep');
       }

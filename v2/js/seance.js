@@ -717,6 +717,30 @@
     return avecExercices(seance, exos);
   }
 
+  // 23/12/2026 — LES LIGNES QUE LA SEMAINE ALLÉGÉE RETIRE (`Plan.lignesARetirer`) se gardent sur l'exercice (`allegees`, dans le brouillon seulement, avec leur
+  // place) : si la personne répond « Continuer » à la carte de la décharge, elles reviennent telles quelles. Une série ajoutée ou faite entre-temps ne bouge pas.
+  function allegerSeries(seance, aRetirer) {
+    return (aRetirer || []).reduce(function (s, r) {
+      var serie = s.exercices[r.iExo].series[r.iSerie];
+      var apres = retirerSerie(s, r.iExo, r.iSerie);
+      var exo = apres.exercices[r.iExo];
+      exo.allegees = [{ place: r.iSerie, serie: serie }].concat(exo.allegees || []);
+      return apres;
+    }, seance);
+  }
+  function rendreSeriesAllegees(seance) {
+    var exos = ((seance && seance.exercices) || []).map(function (e) {
+      if (!e || !(e.allegees || []).length) return e;
+      var exo = copie(e);
+      exo.series = exo.series.slice();
+      // La dernière retirée était la plus haute de la liste (de bas en haut) : remises dans l'ordre inverse, chacune retrouve sa place.
+      e.allegees.forEach(function (a) { exo.series.splice(Math.min(a.place, exo.series.length), 0, a.serie); });
+      delete exo.allegees;
+      return exo;
+    });
+    return avecExercices(seance, exos);
+  }
+
   // 122 (le défaut trouvé au 115 ; MOTEUR §9.13 bis, I8 : « un rang figé n'est jamais repris ») — LE RANG QU'UNE
   // SÉRIE FAITE QUITTE. Supprimée, ou passée de travail à un autre type, une série validée laisse son pari, non
   // observé (§9.11) ; son rang, lui, n'appartient plus à aucune série — et la couverture le redonnait à la suivante :
@@ -2379,6 +2403,7 @@
       var reste_ = x ? x.series : [];                              // retiré : aucune série à faire ne reste
       var exo = copie(e);
       exo.series = (e.series || []).filter(function (q) { return r.series.indexOf(q) < 0 || reste_.indexOf(q) >= 0; });
+      delete exo.allegees;   // le temps manque : les séries retirées par la décharge ne reviennent plus
       if (x) {
         if (x.groupe_superset !== undefined) exo.groupe_superset = x.groupe_superset;
         if (x.repos_cible_s !== undefined) exo.repos_cible_s = x.repos_cible_s;
@@ -4097,6 +4122,7 @@
     appliquerLeRaccourci: appliquerLeRaccourci,
     nombreDeSeriesAFaire: nombreDeSeriesAFaire,
     remettreSerie: remettreSerie,
+    allegerSeries: allegerSeries, rendreSeriesAllegees: rendreSeriesAllegees,
     quitterRang: quitterRang,
     rendreRang: rendreRang,
     minutesEcoulees: minutesEcoulees,

@@ -6451,7 +6451,7 @@
     if (!seance || enEdition()) return;
     var aRetirer = Plan.lignesARetirer(planActuel());
     if (!aRetirer.length) return;
-    aRetirer.forEach(function (r) { seance = Seance.retirerSerie(seance, r.iExo, r.iSerie); });
+    seance = Seance.allegerSeries(seance, aRetirer);
     await apresGeste();
   }
 
@@ -11825,10 +11825,17 @@
     var inv = (planActuel() || {}).invitationDecharge;
     var cle = inv ? Moteur.cleDeDecharge({ id: inv.bloc }) : null;
     if (!cle) return;
-    var toutes = Object.assign({}, reponsesDesCartes());
+    var toutes = Object.assign({}, reponsesDesCartes()), allegeeAvant = !!planActuel().allegee;
     toutes[cle] = { r: choix, le: jourDuJour() };
     await poserProfil({ cartes_semaine: toutes });
-    if (seance) rendreSeance();
+    if (!seance) return;
+    rendreSeance();
+    // 23/12/2026 — la séance ouverte suit la réponse : « Décharge » retire les lignes en trop, « Continuer » rend celles que la création avait retirées. Une série faite ne bouge jamais.
+    var allegee = !!(planActuel() || {}).allegee;
+    if (allegee === allegeeAvant) return;
+    if (allegee) return appliquerAllegee();
+    seance = Seance.rendreSeriesAllegees(seance);
+    await apresGeste();
   }
 
   // 18/12/2026 — « MONTER L'EFFORT AU FIL DU BLOC » : le choix s'écrit dans `cartes_semaine` (`effort_<bloc>`, par la file), jamais ailleurs ; « Revenir » réécrit

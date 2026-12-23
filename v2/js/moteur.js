@@ -3057,8 +3057,8 @@
     //   · `habitude` — celle qui CHOISIT la zone, arrêtée au premier test raté
     //     tant que l'épisode court, sans quoi les reps étirées feraient glisser
     //     l'exercice vers une zone plus haute et le retest ne viendrait jamais ;
-    //   · `habitudeVraie` — celle que la feuille « Pourquoi » ÉNONCE, sur la
-    //     fenêtre entière. Au retest (N9), la zone reste Volume pendant que la
+    //   · `habitudeVraie` — la fenêtre entière, bornée elle aussi par la consigne suivie. La feuille « Pourquoi » ÉNONCE les reps faites
+    //     de cette fenêtre, sans borne (23/12/2026 : « tu fais 7 reps » après 10, 10, 10). Au retest (N9), la zone reste Volume pendant que la
     //     personne fait 13 reps d'habitude : dire 12 serait lui raconter ses
     //     propres séances de travers.
     //
@@ -3261,7 +3261,8 @@
       // « Pourquoi » sans jamais rejouer une règle du moteur.
       f.seance = seanceDuFondement(L);
       if (habitudeVraie !== null) {
-        f.habitude = { valeur: habitudeVraie,
+        var faites = Modele().mediane([].concat.apply([], duCouple.slice(-FENETRE_HABITUDE).map(function (x) { return repsDe(x.auPalier || []); })));
+        f.habitude = { valeur: faites === null ? habitudeVraie : Math.ceil(faites),
                        seances: Math.min(FENETRE_HABITUDE, duCouple.length) };
       }
       // ⚠️ LE GEL S'EFFACE DEVANT UNE CORRECTION (C3). Il protège la zone
@@ -6320,7 +6321,7 @@
   // `sansMarge` : `{ derniere, protegee }` quand une série faite à la charge de la ligne était à fond ; `cause` : la phrase le DIT (le verbe garde ou
   // borne la ligne, jamais une population protégée) ; `causeTue` : la cause existe et la ligne monte — le cas compté par I162 (sens 3).
   function verbeDeLaConsigne(c) {
-    var r = { verbe: VERBES.NEUTRE, famille: 'neutre', plus: null, de: null, vers: null, sansMarge: null, cause: false, causeTue: false, baisse: false, tombee: null };
+    var r = { verbe: VERBES.NEUTRE, famille: 'neutre', plus: null, de: null, vers: null, sansMarge: null, cause: false, causeTue: false, baisse: false, tombee: null, partout: false };
     if (!c || !c.etat || corpsDe(c)) return r;   // au poids du corps, des bornes : aucun verbe de rep ni de charge
     var f = c.fondement || {};
     var fam = FAMILLE_DES_ETATS[c.etat] || 'neutre';
@@ -6361,6 +6362,8 @@
         var ref = cibleAvant !== null && cibleAvant > fait && vise > fait ? cibleAvant : fait;
         r.plus = vise - ref;
         r.verbe = r.plus > 0 ? VERBES.MONTE_REPS : r.plus === 0 ? VERBES.GARDE_CIBLE : VERBES.BORNE;
+        // 23/12/2026 — UNE SÉRIE A DÉJÀ FAIT CETTE CIBLE (9, 8 puis « × 9 ») : ce n'est pas une rep de plus, c'est la même à toutes les séries. Le niveau validé n'est pas un nombre fait.
+        r.partout = r.verbe === VERBES.MONTE_REPS && (f.reps || []).some(function (q) { return nombre(q) !== null && nombre(q) >= vise; });
         // Décision du 25/11/2026 : dès que la visée est SOUS la cible d'avant, la phrase dit la BAISSE (« ta cible passe à »), quelle que soit la place de la visée par rapport à ce
         // qui a été fait ; « tu restes à » ne se dit que si la visée est ÉGALE à la cible d'avant. Une cible qui baisse ne se tait jamais.
         if (cibleAvant !== null && vise < cibleAvant) { r.verbe = VERBES.BORNE; r.plus = vise - ref; }
@@ -6396,6 +6399,9 @@
     t = t + (n === 1 ? ' rep de plus' : ' reps de plus');
     return majuscule ? t.charAt(0).toUpperCase() + t.slice(1) : t;
   }
+  // Ce que la ligne demande de plus : des reps, ou la cible déjà faite une fois, tenue à toutes les séries.
+  var PARTOUT = 'à toutes tes séries';
+  function dePlusDuVerbe(v, majuscule) { return v.partout ? (majuscule ? 'À' + PARTOUT.slice(1) : PARTOUT) : dePlus(v.plus, majuscule); }
   // « tu restes à 80 kg × 10 » : le verbe de la cible gardée (une seule écriture, dans cette région).
   function tuRestes(c, nature) { return 'tu restes à ' + ligneDeLaConsigne(c, nature); }
   function ligneDeLaConsigne(c, nature) { return chargeFois(c.ligne.charge, c.ligne.vise, cite(nature || CIBLE, { role: 'ligne' }), nature !== undefined && c.ligne.approchee === true); }
@@ -6404,7 +6410,7 @@
   function verbeDeLaSuite(c, v) {
     var nat = 'cible_suivante';
     var cause = v.cause ? (v.sansMarge.derniere ? ', la dernière sans marge' : ', une série sans marge') : '';
-    if (v.verbe === VERBES.MONTE_REPS) return dePlus(v.plus) + ', ' + ligneDeLaConsigne(c, nat);
+    if (v.verbe === VERBES.MONTE_REPS) return dePlusDuVerbe(v) + ', ' + ligneDeLaConsigne(c, nat);
     if (v.verbe === VERBES.GARDE_CIBLE) return tuRestes(c, nat) + cause;
     if (v.verbe === VERBES.BORNE) return (v.baisse ? 'ta cible passe à ' : 'ta cible, ') + ligneDeLaConsigne(c, nat) + cause;
     if (v.verbe === VERBES.GARDE_CHARGE) return 'je garde ' + enKg(c.ligne.charge, cite(nat, { role: 'ligne' }));
@@ -6443,9 +6449,9 @@
     var debut = function (sep) { return seul ? '' : (typeof tete === 'function' ? tete() : tete) + sep; };
     if (v.verbe === VERBES.MONTE_REPS) {
       if (zoneBas !== null && v.vers.reps < zoneBas) {
-        return debut('. ') + dePlus(v.plus, true) + ' : ' + ligneDeLaConsigne(c) + ', vers tes ' + nombreFr(zoneBas, regle('zone.bas')) + '-' + nombreFr(zoneHaut, regle('zone.haut')) + '.';
+        return debut('. ') + dePlusDuVerbe(v, true) + ' : ' + ligneDeLaConsigne(c) + ', vers tes ' + nombreFr(zoneBas, regle('zone.bas')) + '-' + nombreFr(zoneHaut, regle('zone.haut')) + '.';
       }
-      return debut('. ') + dePlus(v.plus, true) + ' : ' + ligneDeLaConsigne(c) + '.';
+      return debut('. ') + dePlusDuVerbe(v, true) + ' : ' + ligneDeLaConsigne(c) + '.';
     }
     // §9.2 ter — la dernière série tombée est le FAIT que le verbe annonce (« Dernière série à 9 : tu restes à 81,3 kg × 12. ») ; une cause « sans marge » la remplace
     // (une seule cause par phrase), et la forme courte la garde (c'est un fait que le verbe annonce).
@@ -6465,7 +6471,7 @@
   // Le Pourquoi (`tete` : la phrase qui précède, ses deux-points compris).
   function pourquoiDuVerbe(c, v) {
     var ligne = ligneDeLaConsigne(c);
-    if (v.verbe === VERBES.MONTE_REPS) return 'je te demande ' + dePlus(v.plus) + ', ' + ligne + '.';
+    if (v.verbe === VERBES.MONTE_REPS) return v.partout ? 'je te demande ' + ligne + ' ' + PARTOUT + '.' : 'je te demande ' + dePlus(v.plus) + ', ' + ligne + '.';
     if (v.verbe === VERBES.GARDE_CIBLE) {
       // « sans marge » est DÉFINI ici, une fois : il ne t'en restait aucune (ce que la personne a noté).
       return (v.cause ? (v.sansMarge.derniere ? 'ta dernière série était sans marge, il ne t\'en restait aucune' : 'une de tes séries était sans marge, il ne t\'en restait aucune') + DEUX_POINTS : '') +
@@ -7210,6 +7216,12 @@
   // sur trois, c'est laisser croire que la zone n'est pas toujours corrigible.
   var TOUCHE_ETIQUETTE = ' Touche l\'étiquette pour la changer.';
 
+  // 23/12/2026 — L'HABITUDE DITE EST CE QUE LA PERSONNE FAIT (la médiane des reps faites) ; celle qui choisit la zone est bornée par la consigne suivie (`reposPlafonne`).
+  // Quand les deux ne sont pas dans la même zone, la phrase dit pourquoi la zone ne suit pas : c'est la charge qui bouge.
+  function horsDeLaZoneSuivie(faites, z) {
+    if (faites > z.haut) return DEUX_POINTS + 'au-dessus, c\'est la charge qui monte, pas la zone';
+    return faites < z.bas ? DEUX_POINTS + 'en dessous, c\'est la charge qui baisse, pas la zone' : '';
+  }
   function zoneDuPourquoi(c, reference) {
     var z = zoneParCle(c.zone);
     if (z === null || corpsDe(c)) return null;
@@ -7236,8 +7248,7 @@
         return tete + ', choisie par toi.' + TOUCHE_ETIQUETTE;
       }
       return tete + ', choisie par toi. D\'après ' + hSeances() +
-             ', ce serait ' + d.libelle + DEUX_POINTS +
-             'tu fais ' + hV() + ' d\'habitude.' + TOUCHE_ETIQUETTE;
+             ', ce serait ' + d.libelle + (horsDeLaZoneSuivie(f.habitude.valeur, d) !== '' ? '' : DEUX_POINTS + 'tu fais ' + hV() + ' d\'habitude') + '.' + TOUCHE_ETIQUETTE;
     }
     if (f.zoneFigee) {
       return tete + ', celle de ton test ' + quand(f.zoneFigee.date, reference, false, cite(FAIT, { quoi: 'zone_figee' })) + DEUX_POINTS +
@@ -7245,7 +7256,7 @@
     }
     if (!f.habitude) return tete + '.' + TOUCHE_ETIQUETTE;
     return tete + '. Sur ' + hSeances() + ', tu fais ' +
-           hV() + ' d\'habitude.' + TOUCHE_ETIQUETTE;
+           hV() + ' d\'habitude' + horsDeLaZoneSuivie(f.habitude.valeur, z) + '.' + TOUCHE_ETIQUETTE;
   }
 
   // §20.2 (49-U9) — « ta charge de travail », plus « palier ». La série à fond

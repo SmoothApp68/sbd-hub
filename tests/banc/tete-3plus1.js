@@ -383,7 +383,7 @@ async function jouer(code, sc, port) {
           await fermerFeuille(page);
         }
         // 26/11/2026 (lot 5 n° 6) — la carte du calage n'a plus de case, de « kg » ni de « Partir de là » quand la ligne 1 est une série de travail : la case de charge de la ligne 1,
-        // cernée d'ambre, sert de réponse. La question et « Je ne sais pas » ne changent pas d'un mot.
+        // cernée d'ambre, sert de réponse. La carte dit où taper la réponse (23/12/2026).
         if (code === 'c' || code === 'g') {
           const carte = await page.evaluate((iBloc) => {
             const b = document.querySelectorAll('#vue-seance .bloc-seance')[iBloc], k = b.querySelector('.habituelle');
@@ -391,7 +391,7 @@ async function jouer(code, sc, port) {
             return { texte: k ? k.innerText.replace(/\s+/g, ' ').trim() : null, champ: !!(k && k.querySelector('input')), unite: !!(k && k.querySelector('.habituelle-unite')), ok: !!(k && k.querySelector('.habituelle-ok')),
                      anneau: cases.length, anneauChamp: cases.length === 1 && !!cases[0].querySelector('input'), anneauAilleurs: b.querySelectorAll('.reponse-calage').length };
           }, sc.exo);
-          verifier(carte.texte === 'Ta charge habituelle, les deux haltères ensemble ? Pour 12 reps environ Je ne sais pas', 'la carte : la question et « Je ne sais pas » ne changent pas d’un mot', carte.texte);
+          verifier(carte.texte === 'Ta charge habituelle, les deux haltères ensemble ? Pour 12 reps environ. Tape-la dans la case KG. Je ne sais pas', 'la carte : la question, où taper la réponse, et « Je ne sais pas »', carte.texte);
           verifier(!carte.champ && !carte.unite && !carte.ok, 'la carte n’a plus ni case, ni « kg », ni « Partir de là »', JSON.stringify(carte));
           verifier(carte.anneau === 1 && carte.anneauChamp && carte.anneauAilleurs === 1, 'la case de charge de la ligne 1 est cernée d’ambre, et elle seule', JSON.stringify(carte));
           const anneau = await page.evaluate((iBloc) => { const c = document.querySelectorAll('#vue-seance .bloc-seance')[iBloc].querySelector('.reponse-calage'); const st = getComputedStyle(c); return { w: st.outlineWidth, s: st.outlineStyle }; }, sc.exo);

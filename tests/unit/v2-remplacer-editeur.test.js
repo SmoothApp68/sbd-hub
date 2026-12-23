@@ -142,7 +142,7 @@ function extraire(nom) {
   return m[0];
 }
 const FONCTIONS = ['ouvrirFeuilleExoRoutine', 'propositionDeRecul', 'ouvrirReculsDansLEditeur', 'ouvrirRemplacerDansLEditeur', 'remplacerDansLEditeur', 'renumeroterBrouillon',
-  'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'annoncerDansLEditeur', 'faitsDesFreres', 'horsDuMateriel', 'nomExoBrouillon', 'rendreCatalogue', 'ouvrirCatalogue', 'indiceOuNul',
+  'ecartesALEcran', 'freresDe', 'cousinsDe', 'neVeutPasDansLEditeur', 'annoncerDansLEditeur', 'faitsDesFreres', 'horsDuMateriel', 'nomExoBrouillon', 'rendreCatalogue', 'ouvrirCatalogue', 'indiceOuNul',
   // 126 (ES §7 quindecies.11) — le contexte d'ouverture, les options de la recherche, les mentions.
   'contexteCatalogue', 'optionsDuCatalogue', 'slugsDesLignes', 'mentionsExo', 'mesuresDuRemplacement'];
 
@@ -199,7 +199,7 @@ function bac(options) {
     ouvrirReorganisation: () => {},
     intentionCatalogue: { apres: null, remplace: null },
     faitsDuCatalogue: null, contexteDuCatalogue: null, construit: null,
-    seance: null, vues: { seance: { hidden: true } },
+    seance: null, vues: { seance: { hidden: true }, routine: { hidden: false } },
     faits: { seancesParExercice: () => ({}), remplacementsDe: () => ({}) }, corpus: () => ({})
   };
   vm.createContext(ctx);

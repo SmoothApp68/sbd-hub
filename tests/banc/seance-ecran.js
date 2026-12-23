@@ -1945,6 +1945,11 @@ const SETS_IMPORTES = [
   const erreurs = [];
   const brancher = (p) => {
     p.on('pageerror', (e) => erreurs.push(String(e).slice(0, 140)));
+    // Un fichier de l'app qui n'arrive pas se NOMME : la page plante alors plus loin, sur un module absent (« reading 'PERIODE_DEFAUT' »), et
+    // rien ne disait lequel ni pourquoi. Dit dans le journal, jamais compté : une page qu'on quitte pendant son chargement annule les siens.
+    const local = (u) => /^https?:\/\/(localhost|127\.0\.0\.1)/.test(u) && /\.(js|css)(\?|$)/.test(u);
+    p.on('requestfailed', (q) => { if (local(q.url())) logBanc('   · fichier non reçu : ' + q.url().replace(/^https?:\/\/[^/]+/, '') + ' — ' + ((q.failure() || {}).errorText || '?') + ' · ' + sectionCourante); });
+    p.on('response', (q) => { if (q.status() >= 400 && local(q.url())) logBanc('   · fichier refusé : ' + q.url().replace(/^https?:\/\/[^/]+/, '') + ' — ' + q.status() + ' · ' + sectionCourante); });
   };
   brancher(page);
   // 204 — « Modifier » vit dans le « ⋯ » de la séance ; une fois le mode ouvert, « Terminé » reprend la place du « ⋯ ». Le geste de
@@ -2056,7 +2061,12 @@ const SETS_IMPORTES = [
 
   // Lot 3 (changement 6) — « Rafraîchir » n'est plus un bouton : le banc TIRE la liste vers le bas, comme le pouce (touchstart, touchmove, touchend
   // sur Séances, en haut de page). C'est le même appel `rafraichir` que l'ancien bouton ; le geste est ainsi couvert par tout ce qui rafraîchit.
-  const tirerPourRafraichir = () => page.evaluate(() => {
+  // L'app ne prend pas un second tirage pendant le premier (`lectureManuelle`, « Mise à jour… » à l'écran). « À jour » s'affiche avant la fin de cette
+  // lecture (le profil se relit après) : tirer sur cette seule foi perdait le geste, une fois de temps en temps. On attend, comme une personne, que
+  // « Mise à jour… » ait disparu.
+  const tirerPourRafraichir = async () => {
+    await jusqua(() => page.evaluate(() => document.getElementById('tirage').hidden).catch(() => false), 60000, 'tirage: la lecture d’avant');
+    return page.evaluate(() => {
     const vue = document.getElementById('vue-liste');
     window.scrollTo(0, 0);
     // L'ancien bouton se cliquait même caché (la page sur un autre onglet) : le geste, lui, ne se pose que sur la liste visible.
@@ -2070,7 +2080,8 @@ const SETS_IMPORTES = [
     ev('touchmove', 240, true);
     ev('touchend', 240, false);
     vue.hidden = etaitCachee;
-  });
+    });
+  };
   // 71 — garder le récap ouvert (les sections qui le testent), ou le laisser se refermer (les autres).
   const garderRecap = (oui) => page.evaluate((o) => {
     if (o) sessionStorage.setItem('banc-garder-recap', '1'); else sessionStorage.removeItem('banc-garder-recap');
@@ -13705,6 +13716,13 @@ const SETS_IMPORTES = [
     await attendre(1200);
     const parisAvantC = parisBase(sid).length;
     const violC = gardeBanc.violations;
+    // 23/12/2026 (PLA2-2) — la dernière fois, l'exercice n'y était qu'une fois : la seconde occurrence n'a pas de charge d'avant, la personne tape la sienne.
+    const ligneC = page.locator('.bloc-seance').nth(3).locator('.ligne-serie').nth(0);
+    const videC = [await ligneC.locator('input').nth(0).inputValue(), await ligneC.locator('input').nth(0).getAttribute('placeholder')];
+    ok('[A51] la seconde occurrence, absente la dernière fois, ne recopie pas la charge de la première',
+      videC[0] === '' && !/\d/.test(videC[1] || ''), JSON.stringify(videC));
+    await ligneC.locator('input').nth(0).fill('40');
+    await ligneC.locator('input').nth(1).fill('8');
     await validerDansBloc(3, 0);
     await attendre(1500);
     const c1 = await etatA();
@@ -18101,10 +18119,10 @@ const SETS_IMPORTES = [
     ok('[R60] G — « Je n’en veux pas » : la place touchée ET sa place liée changent (le même remplaçant), la phrase du coach le dit, les autres lignes restent',
       neuvNom !== premierNom && ap.cartes[0].exos[0].neuf === true && ap.cartes[0].exos.slice(1).every((x) => !x.neuf) &&
         ap.cartes[3].exos[0].nom === neuvNom && ap.cartes[3].exos[0].neuf === true && ap.cartes[3].exos.slice(1).every((x) => !x.neuf) &&
-        ap.voix[ap.voix.length - 1] === premierNom + ' est remplacé par ' + neuvNom + '. Je ne te le proposerai plus.' &&
+        ap.voix[ap.voix.length - 1] === premierNom + ' est remplacé par ' + neuvNom + '. Une fois ton programme créé, je ne te le proposerai plus.' &&
         JSON.stringify(ap.cartes[2]) === autresHautB, JSON.stringify([premierNom, neuvNom, ap.voix[ap.voix.length - 1], ap.cartes.map((k) => k.exos.map((x) => [x.nom, x.neuf]))]));
-    ok('[R60] G — l’écarté est écrit AU GESTE (le profil, `exercices_ecartes`), rien d’autre n’est écrit',
-      JSON.stringify(profilBase().exercices_ecartes) === '["squat_barre"]' && ROUTINES.length === 0,
+    ok('[R60] G — ⚠️ le refus n’écrit RIEN au geste (ni écarté, ni routine) : il attend « Créer »',
+      !profilBase().exercices_ecartes && ROUTINES.length === 0,
       JSON.stringify([profilBase().exercices_ecartes, ROUTINES.length]));
 
     // « Remplacer » → « Chercher dans le catalogue » : le catalogue est un autre voile ; l'aperçu y reste en mémoire.
@@ -18144,8 +18162,8 @@ const SETS_IMPORTES = [
         ap.cartes[0].exos[1].nom === 'Hip thrust machine' && ap.cartes[0].exos[1].neuf === true &&
         /^\d+ × \d+$/.test(ap.cartes[1].exos[0].series) && ap.cartes[1].exos[0].series.split(' × ')[0] === avantRemp.series.split(' × ')[0],
       JSON.stringify([avantRemp, ap.cartes[1].exos[0]]));
-    ok('[R60] G — « Remplacer » n’écarte rien : la liste des écartés est toujours celle du seul refus',
-      JSON.stringify(profilBase().exercices_ecartes) === '["squat_barre"]', JSON.stringify(profilBase().exercices_ecartes));
+    ok('[R60] G — « Remplacer » n’écarte rien, et rien n’est encore écrit au profil',
+      !profilBase().exercices_ecartes, JSON.stringify(profilBase().exercices_ecartes));
 
     // « Créer ces 4 routines » : le chemin de la feuille de 8a. Deux taps dans le même instant.
     const nomsApercu = ap.cartes.map((k) => [k.nom, k.exos.map((x) => x.nom)]);
@@ -18166,7 +18184,7 @@ const SETS_IMPORTES = [
         .map((x) => (CATALOGUE.filter((c) => c.slug === x.exercise_slug)[0] || {}).nom)) === JSON.stringify(nomsApercu[i][1])) &&
         !rg.some((r) => r.routine_exercises.some((x) => x.exercise_slug === 'squat_barre')),
       JSON.stringify([nomsApercu, rg.map((r) => r.routine_exercises.map((x) => x.exercise_slug))]));
-    ok('[R60] G — le profil porte le dossier réel et la date de création ; les écartés sont intacts',
+    ok('[R60] G — le profil porte le dossier réel et la date de création ; le refus s’écrit avec eux',
       profilBase().programme_construit_dossier === 'Mon programme' && !!profilBase().programme_construit_le &&
         Math.abs(Date.now() - new Date(profilBase().programme_construit_le).getTime()) < 300000 &&
         JSON.stringify(profilBase().exercices_ecartes) === '["squat_barre"]',
@@ -18507,8 +18525,8 @@ const SETS_IMPORTES = [
       ap.ouverte && ap.cartes[iD].exos[kD].nom !== tirageD && ap.cartes[iD].exos[kD].neuf === true &&
         nomsJ.indexOf(nomDe('tractions')) < 0, JSON.stringify([ap.cartes[iD].exos[kD], nomsJ]));
     await fermerApercu();
-    ok('[R60] J — rien n’a été créé (aucune routine de plus) ; seul le refus est écrit (l’écarté)',
-      ROUTINES.length === routinesAvantJ && JSON.stringify(profilBase().exercices_ecartes) === '["tirage_poitrine_poulie"]',
+    ok('[R60] J — rien n’a été créé (aucune routine de plus), et quitter l’aperçu n’écarte rien',
+      ROUTINES.length === routinesAvantJ && !profilBase().exercices_ecartes,
       JSON.stringify([ROUTINES.length - routinesAvantJ, profilBase().exercices_ecartes]));
 
     base.sessions = sessionsAvantE; base.sets = setsAvantE;
@@ -18656,11 +18674,11 @@ const SETS_IMPORTES = [
                dansEcran: r.top >= 0 && r.bottom <= window.innerHeight }; });
     ok('[RP60] D — « Je n’en veux pas » : le PREMIER FRÈRE prend la place, la phrase du coach le dit, DANS l’écran',
       /Remp A U603/.test(nomsD[0]) && nomsD.length === 3 && voixD.cache === false && voixD.dansEcran === true &&
-        voixD.texte === 'Remp Frère U603 (Haltères) est remplacé par Remp A U603 (Barre). Je ne te le proposerai plus.',
+        voixD.texte === 'Remp Frère U603 (Haltères) est remplacé par Remp A U603 (Barre). Une fois ta routine enregistrée, je ne te le proposerai plus.',
       JSON.stringify([nomsD, voixD]));
     await attendre(900);
-    ok('[RP60] D — l’exercice est écarté AU GESTE (le profil) ; le remplacement, lui, n’est pas écrit avant « Enregistrer »',
-      JSON.stringify(base.profiles[0].exercices_ecartes) === '["remp-frere-u603"]' && JSON.stringify(formeR()) === avantD,
+    ok('[RP60] D — ⚠️ rien n’est écrit avant « Enregistrer » : ni l’écarté (le profil), ni le remplacement',
+      JSON.stringify(base.profiles[0].exercices_ecartes) === JSON.stringify(ecartesAvantD) && JSON.stringify(formeR()) === avantD,
       JSON.stringify([base.profiles[0].exercices_ecartes, JSON.stringify(formeR()) === avantD]));
     await menuExo(0);
     await entreeE('Changer d’exercice');
@@ -18675,9 +18693,8 @@ const SETS_IMPORTES = [
     await entreeE('Je n’en veux pas');
     f = await feuilleE();
     const nomsD2 = await nomsEditeur();
-    ok('[RP60] D — aucun frère possible : la feuille de « Changer d’exercice » s’ouvre, l’exercice reste, et il est écarté quand même',
-      f.ouverte && f.titre === 'Changer d’exercice' && /Remp A U603/.test(nomsD2[0]) &&
-        JSON.stringify(base.profiles[0].exercices_ecartes) === '["remp-frere-u603","remp-a-u603"]',
+    ok('[RP60] D — aucun frère possible : la feuille de « Changer d’exercice » s’ouvre, l’exercice reste',
+      f.ouverte && f.titre === 'Changer d’exercice' && /Remp A U603/.test(nomsD2[0]),
       JSON.stringify([f.titre, nomsD2, base.profiles[0].exercices_ecartes]));
     await entreeE('Chercher dans le catalogue');
     await page.fill('#champ-recherche-exo', 'Remp');
@@ -18698,6 +18715,8 @@ const SETS_IMPORTES = [
     await attendre(2400);
     ok('[RP60] D — « Enregistrer » écrit le remplacement (à sa place, sa charge retirée)',
       formeR()[0][0] === 'remp-a-u603' && formeR()[0][1] === 1, JSON.stringify(formeR()));
+    ok('[RP60] D — « Enregistrer » écarte le frère refusé et remplacé ; pas l’exercice refusé que la routine garde',
+      JSON.stringify(base.profiles[0].exercices_ecartes) === '["remp-frere-u603"]', JSON.stringify(base.profiles[0].exercices_ecartes));
     // La phrase ne fuit pas d'une routine à l'autre.
     await aller('/routine/nouvelle');
     const voixFuite = await page.evaluate(() => { const n = document.getElementById('voix-routine');
@@ -20137,19 +20156,19 @@ const SETS_IMPORTES = [
     // Joseph (89,5 kg, homme) et alizee — leurs scores publiés depuis LEUR téléphone (le poids n'en sort pas).
     S.profils.push({ id: 'u-joseph', username: 'joseph', compte_prive: true, jeu_actif: true, jeu_niveau: 14, jeu_titre: null, deleted_at: null },
       { id: 'u-alizee', username: 'alizee', compte_prive: true, jeu_actif: true, jeu_niveau: 8, jeu_titre: null, deleted_at: null });
-    const J1 = 'a0000000-0000-4000-8892-000000000001', J2 = 'a0000000-0000-4000-8892-000000000002', J3 = 'a0000000-0000-4000-8892-000000000003';
+    const J1 = 'a0000000-0000-4000-8892-000000000001', J2 = 'a0000000-0000-4000-8892-000000000002', J3 = 'a0000000-0000-4000-8892-000000000003', J4 = 'a0000000-0000-4000-8892-000000000004';
     const seanceJ = (id, quand, titre) => {
       const d = iso(quand);
       return { id, user_id: 'u-joseph', titre, debut: d, fin: iso(finDe(d, tS)), statut: 'terminee', visibilite: 'mutuels',
         note: 'note privée', poids_corps_kg: 89.5, source: 'app' };
     };
     S.sessions.push(seanceJ(J1, ilYaAujourdhui(10 * 60000, tS), 'Jambes'), seanceJ(J2, ilYaAujourdhui(20 * 60000, tS), 'Pecs'),
-      seanceJ(J3, ilYa(62 * 86400000, tS), 'Jambes'));
+      seanceJ(J3, ilYa(62 * 86400000, tS), 'Jambes'), seanceJ(J4, ilYa(300 * 86400000, tS), 'Jambes'));   // J4 : avant mon niveau, pour « Sur ses traces »
     const serieJ = (id, sid, slug, rang, kg, reps, type) => ({ id, session_id: sid, exercise_slug: slug, rang, charge_kg: kg, reps,
       duree_s: null, distance_m: null, type_serie: type || 'travail', rpe: 9, ressenti: 'dur', note: 'genou', douleur: 'genou', poids_corps_kg: 89.5 });
     S.sets.push(serieJ('sj-1', J1, 'squat-barre', 1, 60, 5, 'echauffement'), serieJ('sj-2', J1, 'squat-barre', 2, 210, 1),
       serieJ('sj-3', J1, 'squat-barre', 3, 180, 5), serieJ('sj-4', J2, 'dc-barre', 1, monCouche, 3), serieJ('sj-5', J2, 'curl', 2, 20, 10),
-      serieJ('sj-6', J3, 'squat-barre', 1, 170, 5));
+      serieJ('sj-6', J3, 'squat-barre', 1, 170, 5), serieJ('sj-7', J4, 'squat-barre', 1, 60, 3));
     // Leurs scores, publiés par l'app de 114 : sur le poids flouté (décalage 0 : 89,5 → 90, 70 → 70), sans la charge.
     S.scores.push({ user_id: 'u-joseph', exercise_slug: 'squat-barre', score: SocialJs.scoreDots(210, 90, 'homme'), charge_kg: null },
       { user_id: 'u-joseph', exercise_slug: 'dc-barre', score: SocialJs.scoreDots(monCouche, 90, 'homme'), charge_kg: null },
@@ -20175,8 +20194,7 @@ const SETS_IMPORTES = [
         cache: t('.s-cache'), sous: t('.s-sous-exo'), charge: t('.s-exo-charge'), serie: t('.s-exo-serie'),
         lui: document.querySelectorAll('#social-ami .s-courbe-lui').length, moiCourbe: document.querySelectorAll('#social-ami .s-courbe-moi').length,
         duoMoi: tous('.s-duo-moi'), duoLui: tous('.s-duo-lui'), btnExo: !!document.querySelector('#social-comparer-exo'),
-        communs: Array.from(document.querySelectorAll('#social-ami .s-commun')).map((c) => ({ slug: c.getAttribute('data-slug'),
-          qui: Array.from(c.querySelectorAll('.s-commun-qui')).map((x) => x.textContent), barre: /poids de corps égal/.test(c.textContent) })),
+        trace: t('.s-trace-titre'), pistes: tous('[data-piste]'), bulle: t('.s-trace-bulle'), semaines: (document.querySelector('#traces-semaine') || {}).max || null,
         retour: document.getElementById('btn-retour-ami').textContent, texte: document.getElementById('social-ami').textContent };
     }); };
     const entre = () => page.evaluate(() => ({
@@ -20186,7 +20204,7 @@ const SETS_IMPORTES = [
       infoCache: !!document.querySelector('#exercice-entre-amis .s-entre-info') && document.querySelector('#exercice-entre-amis .s-entre-info').hidden,
       texte: (document.getElementById('exercice-entre-amis') || {}).textContent || '' }));
     const appelsDepuis = (n) => S.appels.slice(n);
-    const ETAGE2 = ['social_exercices_ami', 'social_series_exercice', 'social_periode'];
+    const ETAGE2 = ['social_exercices_ami', 'social_series_exercice', 'social_series_communes'];
 
     // ── A. À SENS UNIQUE (je suis joseph, il ne me suit pas) : rien de l'étage 2, ni à l'écran, ni demandé.
     S.abonnements.push({ suiveur: 'u-banc', suivi: 'u-joseph', statut: 'accepte', cree_le: iso(new Date(tS)), accepte_le: iso(new Date(tS)) });
@@ -20213,7 +20231,7 @@ const SETS_IMPORTES = [
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const b0 = await lire();
     const sq = b0.exos.filter((x) => x.slug === 'squat-barre')[0];
-    ok('[social-2] mutuel : son mois en deux chiffres (2 séances, ses tonnes), « Ses exercices » (squat 210 kg · 2 séances, en tête), « Se comparer sur la période »',
+    ok('[social-2] mutuel : son mois en deux chiffres (2 séances, ses tonnes), « Ses exercices » (squat 210 kg · 2 séances, en tête), « Sur ses traces »',
       b0.mois === '2' && /^\d/.test(b0.tonnes || '') && b0.exos[0].slug === 'squat-barre' && !!sq && /210\skg · 2 séances/.test(sq.texte) &&
         b0.exos.some((x) => x.slug === 'dc-barre') && b0.comparer, JSON.stringify(b0));
     await mesurer('profil mutuel');
@@ -20265,21 +20283,22 @@ const SETS_IMPORTES = [
     await attendreQue(async () => (await lire()).exos.length > 0);
     await reseauCalme();
 
-    // ── D. SE COMPARER SUR LA PÉRIODE.
+    // ── D. « SUR SES TRACES » (delta 2026-12-23-sur-ses-traces) : son carnet et le mien calés sur le même niveau.
     await page.click('#social-comparer');
-    await attendreQue(async () => (await lire()).communs.length > 0);
+    await attendreQue(async () => !!(await lire()).trace);
     await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
     const d0 = await lire();
-    const dc = d0.communs.filter((x) => x.slug === 'dc-barre')[0];
-    ok('[social-2] DISCRIMINANT — « Se comparer » (ce mois) : séances, tonnage, séries, reps côte à côte ; au couché (à la barre, en tête), à kilos égaux, joseph devant — sans chiffre DOTS',
-      (await chemin()) === '/a/joseph/comparer' && d0.duoLui.length === 4 && d0.duoLui[0] === '2' && d0.duoMoi.length === 4 &&
-        d0.communs[0].barre && !!dc && dc.barre && /^joseph · /.test(dc.qui[0]) && /^toi · /.test(dc.qui[1]) &&
-        dc.qui[0].replace('joseph', '') === dc.qui[1].replace('toi', '') && !/dots|score/i.test(d0.texte), JSON.stringify(d0));
-    await mesurer('se comparer');
-    await page.click('#social-ami .s-periode[data-periode="3mois"]');
-    await attendreQue(async () => (await lire()).duoLui[0] === '3');
-    await reseauCalme();   // 135 — l'état complet : toutes les réponses reçues, l'écran redessiné
-    ok('[social-2] « 3 mois » : sa séance d’il y a deux mois entre dans la période', (await lire()).duoLui[0] === '3', JSON.stringify(await lire()));
+    ok('[social-2] DISCRIMINANT — « Sur ses traces » : mon niveau au squat, le mois où joseph y était, sa suite ; ni score, ni tonnage, ni poids, ni qui est devant',
+      (await chemin()) === '/a/joseph/comparer' && /^Tu es à .+ kg × \d+\. joseph y était /.test(SPB(d0.trace)) && d0.pistes.some((x) => /^Squat/.test(x)) &&
+        !/dots|score|tonnage|devant|89[.,]5|genou|dur\b/i.test(d0.texte), JSON.stringify(d0));
+    await page.evaluate(() => { const r = document.getElementById('traces-semaine'); r.value = r.max; r.dispatchEvent(new Event('input')); });
+    ok('[social-2] glisser jusqu’au bout : 9 semaines après, 210 kg × 1 au squat', /^9 semaines après210 kg × 1/.test(SPB((await lire()).bulle)), JSON.stringify(await lire()));
+    await mesurer('sur ses traces');
+    await page.click('#traces-voir');
+    await attendreQue(async () => (await chemin()) === '/a/joseph');
+    await attendreQue(async () => /210/.test(await page.evaluate(() => (document.querySelector('#social-ami .s-detail') || {}).textContent || '')));
+    ok('[social-2] « Voir sa séance de ce jour-là » ouvre CETTE séance dans son calendrier', (await chemin()) === '/a/joseph', await chemin());
+    await reseauCalme();
 
     // ── E. « ENTRE AMIS », en bas de MA page d'exercice — après v2_091 (le faux serveur par défaut).
     const refusAvantE = S.journal.filter((j) => j.op === 'refus').length;
@@ -21744,16 +21763,16 @@ const SETS_IMPORTES = [
     ok('[R66D] « Remettre » : la paire revient, la ligne aussi',
       ap.cartes[0].paires.length === 2 && ap.bloc === 'Ce que j’ai changé · 4', JSON.stringify([ap.bloc, ap.cartes[0].paires]));
 
-    // « Je n'en veux pas » sur le curl : le curl marteau prend sa place ; l'écarté est écrit AU GESTE.
+    // « Je n'en veux pas » sur le curl : le curl marteau prend sa place ; rien n'est écrit avant « Créer ».
     const k = ap.cartes[0].exos.findIndex((x) => x[0] === nomDe('curl_biceps_haltere'));
     await page.evaluate((kk) => document.querySelectorAll('#feuille-contenu .ap-routine')[0].querySelectorAll('.ap-ex')[kk].click(), k);
     await attendre(400);
     await page.click('#feuille-contenu button[data-cle="refuser"]');
     await attendre(900);
     ap = await apercu();
-    ok('[R66D] « Je n’en veux pas » : le curl marteau prend la place du curl, marqué ; l’écarté écrit au geste',
+    ok('[R66D] « Je n’en veux pas » : le curl marteau prend la place du curl, marqué ; rien n’est écrit',
       k >= 0 && ap.cartes[0].exos[k][0] === nomDe('curl_marteau_haltere') && ap.cartes[0].exos[k][2] === true &&
-        JSON.stringify(profilBase().exercices_ecartes) === '["curl_biceps_haltere"]',
+        !profilBase().exercices_ecartes,
       JSON.stringify([k, ap.cartes[0].exos, profilBase().exercices_ecartes]));
     // Puis « Retirer » la reprise : tout se recalcule — la retouche survit.
     await geste('Bas U66D revient.');
@@ -21766,10 +21785,10 @@ const SETS_IMPORTES = [
       JSON.stringify([ap.titre, ap.cartes.map((c) => c.exos.map((x) => x[0])), ap.changements]));
     await geste('Bas U66D ne revient pas.');
     ap = await apercu();
-    ok('[R66D] « Remettre » la reprise : deux séances, la retouche toujours là ; rien n’est écrit avant « Créer » (seul l’écarté)',
+    ok('[R66D] « Remettre » la reprise : deux séances, la retouche toujours là ; rien n’est écrit avant « Créer »',
       ap.cartes.map((c) => c.nom).join('|') === 'Haut U66D|Bas U66D' &&
         ap.cartes[0].exos.some((x) => x[0] === nomDe('curl_marteau_haltere')) && ROUTINES.length === 0 &&
-        JSON.stringify(profilBase().exercices_ecartes) === '["curl_biceps_haltere"]',
+        !profilBase().exercices_ecartes,
       JSON.stringify([ap.cartes.map((c) => c.nom), ROUTINES.length]));
 
     // « Créer ces 2 routines » : le superset écrit (le premier membre au repos du superset), les chauffes gardées.
@@ -21788,6 +21807,8 @@ const SETS_IMPORTES = [
           ['curl_marteau_haltere', 'g2', null], ['extension_triceps_poulie_haute', 'g2', 'repos'],
           ['elevation_laterale_haltere', null, 'repos']]),
       JSON.stringify([ROUTINES.map((r) => [r.nom, r.dossier]), exos.map((e) => [e.exercise_slug, e.groupe_superset, e.repos_cible_s])]));
+    ok('[R66D] « Créer » écrit le refus au profil', JSON.stringify(profilBase().exercices_ecartes) === '["curl_biceps_haltere"]',
+      JSON.stringify(profilBase().exercices_ecartes));
     ok('[R66D] « Créer » : les chauffes de la personne restent (deux au couché à la barre), jamais de charge',
       !!couche && couche.routine_sets.filter((s) => s.type_serie === 'echauffement').length === 2 &&
         ROUTINES.every((r) => r.routine_exercises.every((e) => e.routine_sets.every((s) => s.charge_cible_kg === null))),
@@ -22942,7 +22963,7 @@ const SETS_IMPORTES = [
       points: document.querySelectorAll('.lien-pourquoi.pourquoi-neuf').length }));
     const pv = await premierVu();
     ok('[R71] (a) 211 — « Mon premier pari : … kg × … » une fois sous la consigne, aux chiffres du plan ; le « Pourquoi ? » porte son point',
-      pv.lignes.length === 1 && /^Mon premier pari\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Je te dirai après la série si j’avais vu juste\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
+      pv.lignes.length === 1 && /^Mon premier pari\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Tu verras si j’avais vu juste dans Profil › À propos de ton coach\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
     await saisirSerie(0, 80, 12);
     await jusqua(async () => (await premierVu()).lignes.length === 0, 8000);
     ok('[R71] (a) 211 — la première série validée a écrit le pari : la ligne « Mon premier pari » ne revient plus',
@@ -26088,7 +26109,7 @@ const SETS_IMPORTES = [
     const exos127 = () => page.evaluate(() => Array.from(document.querySelectorAll('#vue-seance .nom-exo, #vue-seance .bloc-nom'))
       .map((n) => n.textContent));
     const seance127 = () => page.evaluate(() => (document.querySelector('#vue-seance') || {}).textContent || '');
-    const TITRE_127 = 'Aide 25 kg × 12 sur toutes tes séries, deux séances de suite.';
+    const TITRE_127 = 'Aide 25 kg × 12, deux séances de suite.';
     // 16/11/2026 (« Essayer la marche ») — la carte en reps propose d'ESSAYER la marche à la place des séries restantes.
     const DETAIL_127 = 'Une variante plus dure : Tractions U127. Je la mets à la place de tes séries restantes de Tractions U127 (Élastique), pour essayer aujourd’hui. Ta routine ne change pas.';
     const ESSAI_127 = 'C’est fait : Tractions U127, 3 séries, autant de reps que tu peux, avec 2 en réserve. La prochaine fois, je pars de ce que tu auras noté.';

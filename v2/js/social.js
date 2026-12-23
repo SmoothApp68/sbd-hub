@@ -355,67 +355,6 @@
     return { meilleureCharge: charge, meilleureSerie: serie, seances: Object.keys(seances).length, mois: mois };
   }
 
-  // ── « SE COMPARER SUR LA PÉRIODE » : ce mois, 3 mois, l'année ──
-  var PERIODES = [
-    { cle: 'mois', libelle: 'Ce mois' },
-    { cle: '3mois', libelle: '3 mois' },
-    { cle: 'annee', libelle: 'L’année' }
-  ];
-  // Les bornes (jours civils, inclus) : du 1er du mois, d'il y a 3 mois, du 1er janvier — à aujourd'hui.
-  function bornesDePeriode(cle, maintenant) {
-    var m = maintenant || new Date(), de;
-    if (cle === 'annee') de = new Date(m.getFullYear(), 0, 1);
-    else if (cle === '3mois') return { de: racine.THPeriode.debutDeFenetreDeMois(jourIso(m), 3), a: jourIso(m) };   // MOTEUR §9.51 ter
-    else de = new Date(m.getFullYear(), m.getMonth(), 1);
-    return { de: jourIso(de), a: jourIso(m) };
-  }
-  // Mes séries comptées → la forme de `social_periode` (total : séances avec au moins une série comptée, séries,
-  // reps, tonnage au centième ; par exercice, plus la meilleure charge).
-  function periodeDesLignes(lignes) {
-    var total = { s: {}, series: 0, reps: 0, t: 0 }, ex = {};
-    (lignes || []).forEach(function (x) {
-      var c = Number(x.charge_kg), r = Number(x.reps);
-      if (!(c > 0) || !(r > 0)) return;
-      var e = ex[x.exercise_slug] = ex[x.exercise_slug] || { s: {}, series: 0, reps: 0, t: 0, charge_max: 0 };
-      [total, e].forEach(function (o) { o.s[x.session_id] = true; o.series++; o.reps += r; o.t += c * r; });
-      if (c > e.charge_max) e.charge_max = c;
-    });
-    function fin(o) {
-      var r = { seances: Object.keys(o.s).length, series: o.series, reps: o.reps, tonnage_kg: Math.round(o.t * 100) / 100 };
-      if (o.charge_max !== undefined) r.charge_max = o.charge_max;
-      return r;
-    }
-    var exercices = {};
-    Object.keys(ex).forEach(function (k) { exercices[k] = fin(ex[k]); });
-    return { total: fin(total), exercices: exercices };
-  }
-  // Les lignes de `social_periode` → la même forme (la ligne sans exercice est le total).
-  function periodeDeLaBase(rows) {
-    var out = { total: { seances: 0, series: 0, reps: 0, tonnage_kg: 0 }, exercices: {} };
-    (rows || []).forEach(function (r) {
-      var v = { seances: Number(r.seances) || 0, series: Number(r.series) || 0, reps: Number(r.reps) || 0,
-                tonnage_kg: Number(r.tonnage_kg) || 0 };
-      if (r.exercise_slug === null || r.exercise_slug === undefined) out.total = v;
-      else { v.charge_max = Number(r.charge_max) || 0; out.exercices[r.exercise_slug] = v; }
-    });
-    return out;
-  }
-  // La comparaison : les quatre totaux côte à côte, puis les exercices en commun avec la meilleure charge de chacun.
-  // Les exercices à la barre d'abord, et dans chacun les deux personnes « à poids de corps égal » (les scores publiés,
-  // `scores[slug] = { moi, lui }`) — le score n'est jamais affiché ; sans les deux scores, toi d'abord.
-  function comparaisonPeriode(moi, lui, options) {
-    var o = options || {}, estALaBarre = o.estALaBarre || function () { return false; }, scores = o.scores || {};
-    var communs = Object.keys(moi.exercices).filter(function (k) { return lui.exercices[k]; }).map(function (slug) {
-      var barre = !!estALaBarre(slug), s = scores[slug] || {};
-      var luiDevant = barre && Number(s.moi) > 0 && Number(s.lui) > 0 && Number(s.lui) > Number(s.moi);
-      return { slug: slug, barre: barre, moi: moi.exercices[slug].charge_max, lui: lui.exercices[slug].charge_max,
-               ordre: luiDevant ? ['lui', 'moi'] : ['moi', 'lui'] };
-    });
-    var nom = o.nomDe || function (s) { return s; };
-    communs.sort(function (a, b) { return (b.barre - a.barre) || String(nom(a.slug)).localeCompare(String(nom(b.slug))); });
-    return { totaux: { moi: moi.total, lui: lui.total }, communs: communs };
-  }
-
   // ══ LA GUILDE (90, SOCIAL-V1 « Guilde », décisions du 14/10/2026) ═══════════════════════════════════════════
   //
   // Une guilde permanente, jusqu'à 30 membres, une par personne ; on n'invite qu'un de SES abonnés mutuels. Pas de chef
@@ -1272,7 +1211,6 @@
     lienInvitation: lienInvitation,
     champsInterditsDans: champsInterditsDans,
     // 89 — étage 2
-    PERIODES: PERIODES,
     scoreDots: scoreDots,
     PAS_DU_FLOU: PAS_DU_FLOU,
     decalageValide: decalageValide,
@@ -1287,10 +1225,6 @@
     classementEntreAmis: classementEntreAmis,
     debutSixMois: debutSixMois,
     resumeExercice: resumeExercice,
-    bornesDePeriode: bornesDePeriode,
-    periodeDesLignes: periodeDesLignes,
-    periodeDeLaBase: periodeDeLaBase,
-    comparaisonPeriode: comparaisonPeriode,
     // 90 — la guilde
     MEMBRES_MAX: MEMBRES_MAX,
     RANGS: RANGS,

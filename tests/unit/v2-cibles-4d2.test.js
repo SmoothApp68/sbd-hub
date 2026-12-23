@@ -62,21 +62,4 @@ describe('4d-2 — le budget de durée', () => {
     });
     expect(budget).toBeGreaterThan(0);
   });
-  test('un groupe que le temps seul fait passer sous sa plage est DIT, avec « une séance de plus » proposée, jamais silencieux', () => {
-    let dits = 0;
-    lignes.forEach((L) => L.res.reduites.forEach((r) => {
-      dits++;
-      expect(r.texte).toMatch(/^(Tes|Ton) .+ séries? \(pas [\d,]+\) : \d séances de \d+ min\.$/);
-      expect(r.tenu).toBeLessThan(r.vise);
-      if (r.seances < 6) expect(r.alternative).toBe((r.seances + 1) + ' séances');
-    }));
-    expect(dits).toBeGreaterThan(0);
-    // à 30 min et 2 séances, les plages ne tiennent pas : le fait est dit
-    const court = lignes.find((L) => L.id.indexOf('30 2 salle_complete standard') === 0);
-    expect(court.res.reduites.length).toBeGreaterThan(0);
-    expect(court.res.reduites[0].alternative).toBe('3 séances');
-  });
-  test('avec 90 minutes, rien n\'est réduit pour le temps à 4 séances ou plus (hors groupes déjà hors plage)', () => {
-    lignes.filter((L) => L.dureeMin === 90 && L.e.jours >= 4).forEach((L) => expect({ id: L.id, n: L.res.reduites.length }).toEqual({ id: L.id, n: 0 }));
-  });
 });

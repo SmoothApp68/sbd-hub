@@ -30,6 +30,7 @@
   var Import = racine.THImportHevy;
   var Export = racine.THExport;
   var Widget = racine.THWidget;   // 17/12/2026 — le widget d'écran d'accueil
+  var Push = racine.THPush;   // 23/12/2026 — les notifications web du social
   var Mentions = racine.THMentions;   // 212
   var Retours = racine.THRetours;     // 18/12/2026 — « Écrire à l'équipe »
   var Silhouettes = racine.THSilhouettes;   // 218
@@ -19728,6 +19729,7 @@
     var uid = garder ? (idUtilisateur() || compteEnMemoire || null) : null;
     // P0 — UNE fonction (`viderEtatDuCompte`) : la mémoire et la session d'abord (59-5 : une nouvelle génération avant
     // de vider quoi que ce soit), puis tout le disque, le jeton, et toutes les clés `th-v2…` de l'appareil.
+    await quitterLesNotifications();
     await viderEtatDuCompte('quitter', uid, null, garder, portee);
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion');
@@ -22069,6 +22071,8 @@
               sous: resultatTestAlerte || 'Sonne et vibre une fois, comme à la fin d’un repos. Sur cet appareil.',
               surChoix: testerLAlerte }
           ] },
+          // 23/12/2026 — les notifications web du social (fermées tant que la clé VAPID publique n'est pas posée).
+          groupeDesNotifications(),
           // 69 (ECRAN-PROFIL §2.4 quater) — « MES DONNÉES ». Le jeu, quitter et supprimer suivent, dans le rendu (213 : au bas de ce groupe).
           { titre: 'MES DONNÉES', lignes: [
             { libelle: 'Importer depuis Hevy ou Strong', sansValeur: true,
@@ -22154,6 +22158,7 @@
   // « Réglages » (la roue ⚙ du Profil, /profil/reglages) : « Moi », « Mon compte » et « À propos », le jeu, Quitter, Supprimer.
   function rendreReglagesEcran() {
     montrer('reglages', Routeur.REGLAGES);
+    chargerLesNotifications();   // une lecture, une fois par compte (rien ne s'écrit au rendu)
     var vue = construireVueDuProfil();
     Rendu.rendreProfil($('reglages-corps'), {
       sections: vue.sections.filter(function (sec) { return sec && GROUPES_DU_PROFIL.indexOf(sec.groupe) < 0; }),
@@ -22346,6 +22351,106 @@
       });
     };
     ouvrirFeuilleProfil();
+  }
+
+  // ══ Notifications web du social (23/12/2026, migration v2_174, `push.js`, le pont `functions/api/push.js`) ═════════════════════
+  // La base décide (types, défauts, phrases : `notifs_types`), le navigateur s'abonne, l'écran lit. VIDE (`THConfig.PUSH_VAPID_PUBLIQUE`) :
+  // fermées, aucune ligne. L'autorisation du téléphone se demande SUR LE TOUCHER de l'interrupteur, jamais à l'ouverture.
+  var etatNotifs = { charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false };
+  function notifsOuvertes() { return !!(Push && racine.THConfig && racine.THConfig.PUSH_VAPID_PUBLIQUE); }
+  function envPush() { return { Notification: racine.Notification, serviceWorker: racine.navigator.serviceWorker, PushManager: racine.PushManager }; }
+  function repeindreLesNotifs() { if (ecranCourant === 'reglages') rendreReglagesEcran(); }
+  async function chargerLesNotifications() {
+    if (!notifsOuvertes() || etatNotifs.occupe || etatNotifs.tente || !userId()) return;
+    etatNotifs.occupe = true; etatNotifs.tente = true;   // une seule tentative par ouverture : hors ligne, on ne boucle pas
+    try {
+      var sub = await Push.abonnementActuel(envPush());
+      etatNotifs.abonne = !!(sub && await Donnees.appareilPushConnu(sub.endpoint));
+      if (etatNotifs.abonne) {
+        etatNotifs.reglages = await Donnees.lireReglagesNotifs();
+        // Le fuseau de l'appareil se remet à jour (un voyage) : les heures calmes sont celles d'ici.
+        sub.fuseau = Push.fuseauDeLAppareil(racine.Intl);
+        Donnees.poserAppareilPush(sub).catch(function () {});
+      }
+      etatNotifs.charge = true; etatNotifs.message = '';
+    } catch (e) { etatNotifs.message = Push.MOTS.hors_ligne; }
+    etatNotifs.occupe = false;
+    repeindreLesNotifs();
+  }
+  async function basculerLesNotifications() {
+    if (etatNotifs.occupe) return;
+    etatNotifs.occupe = true; etatNotifs.message = '';
+    try {
+      if (etatNotifs.abonne) {
+        var actuel = await Push.abonnementActuel(envPush());
+        if (actuel) await Donnees.quitterAppareilPush(actuel.endpoint);
+        await Push.desabonner(envPush());
+        etatNotifs.abonne = false; etatNotifs.reglages = null;
+      } else {
+        // PREMIER appel, avant tout `await` : c'est lui qui demande l'autorisation, et il doit rester dans le geste.
+        var a = await Push.abonner(envPush(), racine.THConfig.PUSH_VAPID_PUBLIQUE, Push.fuseauDeLAppareil(racine.Intl));
+        await Donnees.poserAppareilPush(a);
+        etatNotifs.abonne = true; etatNotifs.reglages = await Donnees.lireReglagesNotifs();
+      }
+    } catch (e) {
+      etatNotifs.message = e && e.message === 'autorisation_refusee' ? Push.MOTS.refuse : Push.MOTS.echec;
+    }
+    etatNotifs.occupe = false;
+    repeindreLesNotifs();
+  }
+  async function poserUnReglageDeNotifs(patch) {
+    try {
+      await Donnees.poserReglagesNotifs(patch);
+      etatNotifs.reglages = await Donnees.lireReglagesNotifs(); etatNotifs.message = '';
+    } catch (e) { etatNotifs.message = Push.MOTS.echec; }
+    repeindreLesNotifs();
+  }
+  function ouvrirUneHeureCalme(cle, titre) {
+    var r = etatNotifs.reglages || {};
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleSaisie(cible, {
+        titre: titre, etiquette: titre, type: 'time', aide: Push.MOTS.calmeAide, valeur: String(r[cle] || '').slice(0, 5),
+        surValider: function (v) {
+          if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return 'Une heure, comme 22:00.';
+          var patch = {}; patch[cle] = v;
+          fermerVoile(); poserUnReglageDeNotifs(patch);
+          return null;
+        },
+        surAnnuler: fermerVoile
+      });
+    };
+    ouvrirFeuilleProfil();
+  }
+  // Le groupe de Réglages. `null` quand la fonction est fermée.
+  function groupeDesNotifications() {
+    if (!notifsOuvertes()) return null;
+    var M = Push.MOTS, e = Push.etat(envPush(), true, etatNotifs.abonne), r = etatNotifs.reglages;
+    var lignes = [];
+    if (e === 'non_supporte') lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: M.non_supporte });
+    else lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: etatNotifs.message || M[e],
+      interrupteur: { actif: e === 'actif', surBascule: basculerLesNotifications } });
+    if (e === 'actif' && r) {
+      (r.types || []).forEach(function (t) {
+        lignes.push({ libelle: t.libelle, sansValeur: true,
+          interrupteur: { actif: !!t.actif, surBascule: function () { var p = { types: {} }; p.types[t.type] = !t.actif; poserUnReglageDeNotifs(p); } } });
+      });
+      lignes.push({ libelle: M.calmeDe, valeur: String(r.calmes_de || '').slice(0, 5), surChoix: function () { ouvrirUneHeureCalme('calmes_de', M.calmeDe); } });
+      lignes.push({ libelle: M.calmeA, valeur: String(r.calmes_a || '').slice(0, 5), surChoix: function () { ouvrirUneHeureCalme('calmes_a', M.calmeA); } });
+      lignes.push({ libelle: M.montrer, sansValeur: true, sous: M.montrerAide,
+        interrupteur: { actif: !!r.montrer_debut, surBascule: function () { poserUnReglageDeNotifs({ montrer_debut: !r.montrer_debut }); } } });
+    }
+    return { titre: M.titre, lignes: lignes };
+  }
+  // À la déconnexion : cet appareil quitte CE compte (jamais plus de 2,5 s d'attente : se déconnecter ne dépend pas du réseau).
+  async function quitterLesNotifications() {
+    if (!notifsOuvertes()) return;
+    etatNotifs = { charge: false, tente: false, abonne: false, reglages: null, message: '', occupe: false };
+    try {
+      await Promise.race([
+        Push.abonnementActuel(envPush()).then(function (a) { return a ? Donnees.quitterAppareilPush(a.endpoint) : null; }),
+        new Promise(function (ok) { setTimeout(ok, 2500); })
+      ]);
+    } catch (e) { /* l'appareil sera repris par le prochain compte qui l'allume (`push_abonnement_poser`) */ }
   }
 
   // ── Widget d'écran d'accueil (17/12/2026, ECRAN-PROFIL delta « widget d'accueil ») ───────────────────────────────────

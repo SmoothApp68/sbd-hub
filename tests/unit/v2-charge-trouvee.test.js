@@ -116,4 +116,31 @@ describe('le plan lit la recherche rouverte', () => {
     const se = seance(), c = rouvert('trop_legere', 60, 10, 3, 3);
     expect(T.verifierPlan(T.planDeSeance(entree(se, c)), entree(se, c)).erreurs).toEqual([]);
   });
+  test('trop lourd : le plan passe aussi ses invariants (I73 accepte la descente d’une recherche rouverte)', () => {
+    const se = seance(), c = rouvert('trop_lourde', 70, 4, 0, 0);
+    expect(T.verifierPlan(T.planDeSeance(entree(se, c)), entree(se, c)).erreurs).toEqual([]);
+  });
+  test('DISCRIMINANT — la direction est celle du verdict : « trop lourd » ne monte jamais, même si la visée de la routine rendrait les reps « dans »', () => {
+    const se = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: id }), 'presse', id, { series: 3, reps_visees: 4 });
+    const x = T.planDeSeance(entree(se, rouvert('trop_lourde', 70, 4, 0, 0))).exercices[0];
+    expect(x.lignes.find((q) => q.calage).prerempli.charge_kg).toBeLessThan(70);
+  });
+});
+
+describe('les gardes de la recherche rouverte', () => {
+  test('DISCRIMINANT — un équipement sans plus petit cran (élastique) garde sa consigne ordinaire', () => {
+    const presse = [['2026-12-04', ['30x12', '40x12', '50x10']], ['2026-12-16', ['50x12:reste_3_plus', '50x12:reste_3_plus', '60x7:reste_3_plus']], ['2026-12-20', ['50x12', '50x12', '60x10:reste_3_plus']]];
+    const c = consigne(presse, { equipement: 'elastique' });
+    expect(c.fondement && c.fondement.rouvert).toBeUndefined();
+  });
+  test('DISCRIMINANT — une série « test » ne décide jamais de la charge de travail', () => {
+    const g = groupes([['2026-12-04', ['40x10:reste_1']], ['2026-12-10', ['40x10:reste_1', '80x1:reste_0']]]);
+    g[1].series[1].type_serie = 'test';
+    const c = M.consigneDExercice(g, {}, '2026-12-13T09:00:00+00:00', OPT()).consigne;
+    expect(c.fondement && c.fondement.rouvert).toBeUndefined();
+  });
+  test('DISCRIMINANT — une dernière série ratée plus lourde ne fait pas oublier la charge qui a tenu', () => {
+    const c = consigne([['2026-12-04', ['50x10:reste_1', '50x10:reste_1', '60x3:reste_0', '60x4:reste_0']], ['2026-12-10', ['50x10:reste_1', '50x10:reste_1', '60x3:reste_0', '60x4:reste_0']]], {}, '2026-12-13T09:00:00+00:00');
+    expect(c.fondement && c.fondement.rouvert).toBeUndefined();
+  });
 });

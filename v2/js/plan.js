@@ -7419,7 +7419,7 @@
         if (s.role !== 'approche' && s.reps !== k.n) erreurs.push('I73' + nom + 'des reps proposées différentes des ' + k.n + ' de la routine');
         if (s.depuis !== undefined && s.depuis !== null) {
           // PR 3 (B5-03) — sauf la proposition BORNÉE : une charge restée à 0 rep ne se reprend pas, la suivante peut être plus légère que la série d'avant (I153 prime).
-          if (!(s.charge >= s.depuis - 1e-9) && s.bornee !== true && s.pourquoi !== 'trop_lourd') erreurs.push('I73' + nom + 'une proposition plus légère que la série d’avant');
+          if (!(s.charge >= s.depuis - 1e-9) && s.bornee !== true && s.pourquoi !== 'trop_lourd' && s.pourquoi !== 'rouvert') erreurs.push('I73' + nom + 'une proposition plus légère que la série d’avant');
           if (s.bornee === true && !(nombre(s.borne) !== null && s.charge < s.borne - 1e-9)) erreurs.push('I73' + nom + 'une proposition bornée qui n’est pas sous sa borne');
           var surLePlancher = s.depuis <= k.plancher + 1e-9;
           if (!large && !surLePlancher && s.crans > 1 && s.charge > s.depuis * (1 + k.plafond) + 1e-9) {

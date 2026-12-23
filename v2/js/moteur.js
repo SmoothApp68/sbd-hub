@@ -11886,19 +11886,22 @@
   function chargeARechercher(consigne, groupes, avant, o) {
     if (!o || o.debutant !== true || o.mesure !== 'charge_reps' || !consigne || ETATS_ORDINAIRES[consigne.etat] !== true) return null;
     var z = zoneParCle(consigne.zone);
-    if (!z) return null;
+    if (!z || plancherDuCalage(o.equipement, o.salle || null) === null) return null;   // sans plus petit cran (élastique, poids du corps…), le calage ne propose rien : la consigne ordinaire reste
     var t = instant(avant), T = Modele(), vues = [];
     (groupes || []).forEach(function (g) {
       var d = instant(g && g.seance ? g.seance.debut : null);
       if (d === null || (t !== null && d >= t) || (g.seance && (g.seance.neutre === true || g.seance.decharge === true))) return;
-      var lourde = null;
+      // La série de travail la plus lourde QUI A TENU (reps au bas de la zone au moins) ; si aucune n'a tenu, la plus lourde. Une série « test » ne décide jamais de la charge de travail.
+      var tenue = null, lourde = null;
       ((g && g.series) || []).forEach(function (x) {
-        if (!x || !T.estTravailHorsRecul(x) || T.estHorsCalcul(x) || !x.validee_a) return;
+        if (!x || !T.estTravailHorsRecul(x) || T.estTest(x) || T.estHorsCalcul(x) || !x.validee_a) return;
         var kg = nombre(x.charge_kg), r = nombre(x.reps);
         if (kg === null || kg <= 0 || r === null || r <= 0 || x.sans_coach === true) return;
-        if (lourde === null || kg > lourde.kg + 1e-9) lourde = { kg: kg, reps: r, reserve: Palier().reserveDeSerie(x), fine: Palier().resteFinDeSerie(x) };
+        var v = { kg: kg, reps: r, reserve: Palier().reserveDeSerie(x), fine: Palier().resteFinDeSerie(x) };
+        if (lourde === null || kg > lourde.kg + 1e-9) lourde = v;
+        if (r >= z.bas && (tenue === null || kg > tenue.kg + 1e-9)) tenue = v;
       });
-      if (lourde !== null) vues.push({ d: d, v: lourde });
+      if (tenue !== null || lourde !== null) vues.push({ d: d, v: tenue !== null ? tenue : lourde });
     });
     vues.sort(function (a, b) { return a.d - b.d; });
     var deux = vues.slice(-2).map(function (e) { return e.v; });
@@ -11970,8 +11973,9 @@
       else if (o.depart && nombre(o.depart.charge) > 0 && nombre(o.depart.reps) > 0 && !chauffeProchaine) {
         // 23/12/2026 — LA RECHERCHE ROUVERTE : l'exercice a déjà une charge connue, trop légère ou trop lourde. La première série part de LÀ (jamais du plus petit cran),
         // lue comme n'importe quelle série du calage : les reps d'abord, la réserve fine affine (`lectureDesRepsDuCalage`, `partDuSaut`, `descenteDuCalage`).
+        // La DIRECTION est celle du verdict (lu sur la zone de la consigne) : la visée de la routine peut en différer, elle ne la renverse jamais.
         var dp = o.depart, lec = lectureDesRepsDuCalage(nombre(dp.reps), n, dp.reserve === undefined ? null : dp.reserve), md;
-        if (lec.quoi === 'trop_lourd') md = descenteDuCalage(o, nombre(dp.charge), lec.crans);
+        if (dp.verdict === 'trop_lourde') md = descenteDuCalage(o, nombre(dp.charge), Math.max(1, lec.crans));
         else md = sautDeRecherche(o, nombre(dp.charge), partDuSaut(nombre(dp.reps) + (nombre(dp.fine) !== null ? nombre(dp.fine) : 0), cibleDuSaut(lec.bande)));
         r.suivante = { charge: md.charge, reps: reps, role: CALAGE_ROLE_DEPART, pourquoi: 'rouvert', crans: md.crans, depuis: nombre(dp.charge), precedente: md.precedente !== undefined ? md.precedente : nombre(dp.charge) };
       }

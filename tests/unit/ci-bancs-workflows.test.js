@@ -241,10 +241,17 @@ describe('un banc qui date ses séances passe par horloge.js', () => {
     expect(s).toMatch(/tests\/banc\/horloge\.js/);
     expect(s).toMatch(/Horloge\.scriptNavigateur\(Horloge\.DECALAGE\)/);
   });
+  // Le banc des cartes de reprise part de la même heure, et l'AVANCE dans le navigateur seulement (l'historique du décor a alors plus de quatre semaines).
+  test('reprise-ecran.js : l’heure du banc, avancée', () => {
+    const s = lire('tests/banc/reprise-ecran.js');
+    expect(s).toMatch(/tests\/banc\/horloge\.js/);
+    expect(s).toMatch(/Horloge\.scriptNavigateur\(Horloge\.DECALAGE \+ jours \* JOUR\)/);
+    expect(s).not.toMatch(/Date\.now = |page\.clock/);
+  });
 });
 
 describe('un banc écrit est joué par tout.js', () => {
-  test.each(['feuilles-215.js', 'activites-225.js', 'pouls.js', 'partage.js', 'bilan-annee.js'])('%s', (f) => {
+  test.each(['feuilles-215.js', 'activites-225.js', 'pouls.js', 'partage.js', 'bilan-annee.js', 'reprise-ecran.js'])('%s', (f) => {
     expect(lire('tests/banc/tout.js')).toContain("'" + f + "'");
   });
 });

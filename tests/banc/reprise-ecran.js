@@ -53,7 +53,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
     const errs = [], garde = [];
     const ctx = await nav.newContext({ viewport: { width: 380, height: 820 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
     try {
-      // tests/banc/horloge.js : l'heure du banc (Horloge.scriptNavigateur(Horloge.DECALAGE) partout ailleurs), ici avancée de `jours` dans le navigateur seulement.
+      // L'heure du banc (tests/banc/horloge.js), avancée de `jours` dans le navigateur seulement : l'historique du décor, daté par Node, a alors l'âge voulu.
       await ctx.addInitScript(Horloge.scriptNavigateur(Horloge.DECALAGE + jours * JOUR));
       await ctx.addInitScript((u) => {
         const J = JSON.stringify({ access_token: 'faux', refresh_token: 'faux', expires_at: 4102444800, token_type: 'bearer', user: { id: u, email: 'reprise@test' } });
@@ -120,6 +120,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(/^Noté : on repart en douceur\./.test(await b.repondre(/^Oui$/) || ''), '« Oui » se dit, avec « Annuler »');
       c = await b.carte();
       verifier(c.cle === 'reprise_figures' && /^Noté : on repart en douceur\./.test(c.pose || ''), '⚠️ la carte des figures vient tout de suite, sous « Noté… », sans rouvrir l’app', JSON.stringify(c));
+      await b.photo('A1b-figures-sous-la-note');
       // L'app rouverte aussitôt : la réponse attend peut-être encore son envoi. La carte se repose quand même (`chargerProfil`, le chemin de l'envoi en attente).
       await b.accueil();
       c = await b.carte();

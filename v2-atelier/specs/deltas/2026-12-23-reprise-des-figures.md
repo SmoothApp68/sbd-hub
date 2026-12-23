@@ -59,6 +59,16 @@ sa place).
 - **UNE carte pour toutes les figures** du programme, une réponse pour toutes.
 - **L'ordre des cartes** : celle des charges d'abord. Après « Oui », celle des figures. Après « Non, comme d'habitude » aux charges, pas de carte des figures. Sans aucune
   charge à reprendre, la carte des figures vient directement.
+- **La carte des figures vient TOUT DE SUITE après le « Oui » aux charges**, sous la ligne « Noté : on repart en douceur. Annuler », sans attendre la prochaine ouverture
+  de l'app (`rendreCoachDeLAccueil` : une question de la reprise se pose sous la note, parce qu'elle décide de la séance qui vient ; la piste et les équilibres attendent
+  toujours que la note parte). Sans cela, « Démarrer » touché juste après le « Oui » créait la séance sans que la question ait été vue, et la figure se cherchait au
+  max. La réponse aux figures remplace la note ; son « Annuler » repose la carte des figures, le « Oui » aux charges reste.
+- **Une figure déjà tenue depuis l'arrêt n'est plus à reprendre** (`faits.figuresAReprendre(c, slugs, depuis)`, `depuis` = `coupureDuRetour().avant`) : la personne qui a
+  commencé sa séance sans répondre ne se voit pas proposer « ta première séance » pour une figure qu'elle a déjà refaite. Les autres figures restent sur la carte.
+- **À l'ouverture de l'app, une réponse qui attend encore son envoi** (la carte répondue, l'app fermée aussitôt, ou sans réseau à ce moment-là) : `chargerProfil` envoie
+  d'abord ce geste ; une fois parti, la ligne adoptée EST celle du serveur et la suite joue comme sur l'autre chemin (`leProfilDuServeurEstLu` : le niveau, l'accueil).
+  Avant, ce chemin s'arrêtait là : aucune carte de reprise (ni l'évaluation du niveau) de toute l'ouverture. Un envoi qui ne passe pas ne pose rien, comme avant.
+- **Le niveau n'en parle pas en même temps** : `niveauBloque` attend aussi la réponse à la carte des figures (elle dit « Ton niveau ne change pas »).
 - **La vérité d'une séance est son geste**, jamais le profil du moment : `sessions.gestes`, `reprise_figure`, `{ slug }` (la figure gardée) ou `{ slug, de }` (cet
   exercice tient la place de la figure `de`). Une seule lecture, `Seance.repriseDeFigure`. Le plan propose (`x.figureAReprendre`, `Plan.figuresAReprendre`), l'app pose le
   geste à la CRÉATION de la séance (`poserLaRepriseDesFigures`, `Seance.poserLaRepriseDeFigure`), jamais au rendu, jamais sur un exercice commencé. Une réponse changée
@@ -108,4 +118,9 @@ sa place).
 - **Une figure ajoutée au programme après la réponse** n'était pas sur la carte : un jour ordinaire.
 - Les trois séances au plus, « une séance », le seuil comme plafond du jour : des conventions, sans source.
 
-Tests : `tests/unit/v2-reprise-des-figures.test.js`, `tests/unit/v2-figures.test.js`, `tests/unit/v2-reprise-en-douceur.test.js`.
+- **L'aperçu** (la carte « Prochaine séance », le widget) montre la figure comme un jour ordinaire : le geste ne se pose qu'à la création de la séance. Le nombre de
+  lignes et la durée dite sont les mêmes.
+- **Sans réseau à l'ouverture**, aucune carte de reprise : le profil du serveur n'est pas lu, une réponse donnée sur un autre appareil serait ignorée.
+
+Tests : `tests/unit/v2-reprise-des-figures.test.js`, `tests/unit/v2-figures.test.js`, `tests/unit/v2-reprise-en-douceur.test.js`, `tests/unit/v2-niveau-entrainement.test.js` ;
+banc d'écran `tests/banc/reprise-ecran.js` (les deux cartes à l'ouverture, l'app rouverte aussitôt, les trois séances ; joué par `tout.js`).

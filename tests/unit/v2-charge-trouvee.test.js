@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // 23/12/2026 — la recherche de charge se ROUVRE tant que la charge d'un débutant n'est pas trouvée (MOTEUR « Delta du 23/12/2026 — la charge trouvée »).
-// Séances REJOUÉES des vrais cas (oiseau 32 × 16, presse « 3 ou + », tirage à 0) ; chaque garde a sa séance qui doit la franchir.
+// Séances SYNTHÉTIQUES, une par cas de figure (série très au-dessus de la visée, « 3 ou + », effort à 0) ; chaque garde a sa séance qui doit la franchir.
 require('../../v2/js/palier.js');
 require('../../v2/js/modele.js');
 require('../../v2/js/profil.js');
@@ -39,16 +39,16 @@ describe('chargeTrouvee — une seule lecture, celle du calage', () => {
 });
 
 describe('la recherche se rouvre pour le débutant (consigneDExercice)', () => {
-  const presse = [['2026-12-04', ['32x12', '39x12', '45x10']], ['2026-12-16', ['45x12:reste_3_plus', '45x12:reste_3_plus', '52x7:reste_3_plus']], ['2026-12-20', ['45x12', '45x12', '52x10:reste_3_plus']]];
-  const oiseau = [['2026-12-06', ['5x12', '5x12']], ['2026-12-10', ['18x12', '18x12']], ['2026-12-18', ['18x13', '25x13:reste_2', '32x16']]];
+  const presse = [['2026-12-04', ['30x12', '40x12', '50x10']], ['2026-12-16', ['50x12:reste_3_plus', '50x12:reste_3_plus', '60x7:reste_3_plus']], ['2026-12-20', ['50x12', '50x12', '60x10:reste_3_plus']]];
+  const oiseau = [['2026-12-06', ['10x12', '10x12']], ['2026-12-10', ['20x12', '20x12']], ['2026-12-18', ['20x13', '30x13:reste_2', '40x16']]];
 
-  test('presse : « 3 ou + » à 52 kg → la recherche se rouvre, la phrase dit trop léger', () => {
+  test('presse : « 3 ou + » à 60 kg → la recherche se rouvre, la phrase dit trop léger', () => {
     const c = consigne(presse, { equipement: 'machine' });
     expect(c.etat).toBe('silence'); expect(c.raison).toBe('premiere_fois');
     expect(c.fondement.rouvert.verdict).toBe('trop_legere');
-    expect(c.fondement.rouvert.charge).toBe(52);
+    expect(c.fondement.rouvert.charge).toBe(60);
   });
-  test('oiseau : 32 × 16 sans effort noté → le moteur suit déjà la personne (test à 32 kg), rien ne se rouvre', () => {
+  test('oiseau : 40 × 16 sans effort noté → le moteur suit déjà la personne (test à 40 kg), rien ne se rouvre', () => {
     const c = consigne(oiseau, { equipement: 'machine' });
     expect(c.etat).toBe('test_propose');
     expect(c.fondement && c.fondement.rouvert).toBeUndefined();
@@ -96,24 +96,24 @@ describe('le plan lit la recherche rouverte', () => {
   const entree = (se, c) => ({ seance: { id: 'S', debut: DEBUT, edition: false, exercices: se.exercices }, consignes: { presse: { consigne: c, pas: 5 } }, catalogue: CAT, paris: [], suites: {}, debutant: true });
   const plan = (c) => T.planDeSeance(entree(seance(), c)).exercices[0];
 
-  test('trop léger à 52 kg « 3 ou + » : la première proposition est AU-DESSUS de 52 kg, au cran, avec ses mots', () => {
-    const x = plan(rouvert('trop_legere', 52, 10, 3, 3));
+  test('trop léger à 60 kg « 3 ou + » : la première proposition est AU-DESSUS de 60 kg, au cran, avec ses mots', () => {
+    const x = plan(rouvert('trop_legere', 60, 10, 3, 3));
     const l = x.lignes.find((q) => q.calage);
     expect(l).toBeTruthy();
-    expect(l.prerempli.charge_kg).toBeGreaterThan(52);
-    expect((l.prerempli.charge_kg - 52) % 5).toBe(0);   // au cran du matériel, depuis la charge connue
+    expect(l.prerempli.charge_kg).toBeGreaterThan(60);
+    expect((l.prerempli.charge_kg - 60) % 5).toBe(0);   // au cran du matériel, depuis la charge connue
     expect(JSON.stringify(x.calage.libelles)).toMatch(/la dernière fois/);
   });
   test('trop lourd : la première proposition est SOUS la charge connue', () => {
-    const x = plan(rouvert('trop_lourde', 60, 4, 0, 0));
-    expect(x.lignes.find((q) => q.calage).prerempli.charge_kg).toBeLessThan(60);
+    const x = plan(rouvert('trop_lourde', 70, 4, 0, 0));
+    expect(x.lignes.find((q) => q.calage).prerempli.charge_kg).toBeLessThan(70);
   });
   test('sans recherche rouverte, la première fois part du plus petit cran, comme avant', () => {
     const x = plan({ etat: 'silence', raison: 'premiere_fois', fondement: {} });
     expect(x.lignes.find((q) => q.calage).prerempli.charge_kg).toBeLessThanOrEqual(20);
   });
   test('le plan passe ses invariants', () => {
-    const se = seance(), c = rouvert('trop_legere', 52, 10, 3, 3);
+    const se = seance(), c = rouvert('trop_legere', 60, 10, 3, 3);
     expect(T.verifierPlan(T.planDeSeance(entree(se, c)), entree(se, c)).erreurs).toEqual([]);
   });
 });

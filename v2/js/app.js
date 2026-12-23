@@ -7812,7 +7812,7 @@
   function texteDuReposNatif() {
     var p = Seance.serieOuReprendre(seance);
     var exo = p && seance.exercices[p.iExo];
-    return exo ? 'Ensuite : ' + Modele.nomCourt(nomComplet(exo.exercise_slug)) : '';
+    return exo ? 'Ensuite : ' + Modele.nomCourt(nomDuCatalogue(exo.exercise_slug)) : '';
   }
   function gesteSurLeReposNatif(geste) {
     if (!chrono) return;

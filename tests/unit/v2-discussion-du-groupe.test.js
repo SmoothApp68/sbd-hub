@@ -82,3 +82,13 @@ test('la carte : un seul bouton, le compte des non lus lisible par un lecteur d�
   expect([b.querySelector('.g-apercu').textContent, b.querySelector('.g-non-lus').getAttribute('aria-label')]).toEqual(['Discussion · lea : ok', '2 messages non lus']);
   expect(cible.querySelectorAll('input')).toHaveLength(0);
 });
+
+test('⚠️ « Ensuite : … » se lit sur la séance : la notification de repos d’Android et la discussion en dépendent (un nom absent les cassait)', () => {
+  const app = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const de = (n) => { const i = app.indexOf('  function ' + n + '('); return app.slice(i, app.indexOf('\n  }\n', i) + 5); };
+  const Modele = window.THModele, seance = { exercices: [{ exercise_slug: 'a' }, { exercise_slug: 'b' }] };
+  const texte = new Function('seance', 'Seance', 'Modele', 'local', de('nomDuCatalogue') + de('texteDuReposNatif') + 'return texteDuReposNatif();');
+  const local = { exercices: [{ slug: 'b', nom: 'Développé Couché (Barre)' }] };
+  expect(texte(seance, { serieOuReprendre: () => ({ iExo: 1, iSerie: 0 }) }, Modele, local)).toMatch(/^Ensuite : Développé Couché/);
+  expect(texte(seance, { serieOuReprendre: () => null }, Modele, local)).toBe('');
+});

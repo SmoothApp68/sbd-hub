@@ -1,0 +1,11 @@
+[
+  { "nom": "relecture-jamais-gardee", "fichier": "v2/js/moteur.js",
+    "ancien": "if (relue !== true || relectures === null) return consigneDeLaSeanceDeCalcul", "nouveau": "if (true) return consigneDeLaSeanceDeCalcul",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-relecture-lineaire.test.js"] },
+  { "nom": "memoire-refaite-a-chaque-niveau", "fichier": "v2/js/moteur.js",
+    "ancien": "if (relectures !== null) return consignePourDeCalcul(seances, avant, options);", "nouveau": "var relAvant = relectures;",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-relecture-lineaire.test.js"] },
+  { "nom": "relecture-rendue-vide", "fichier": "v2/js/moteur.js",
+    "ancien": "return relectures.cles.get(cle);", "nouveau": "return null;",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-relecture-lineaire.test.js"] }
+]

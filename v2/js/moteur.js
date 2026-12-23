@@ -127,6 +127,8 @@
     var aAnc = !!options && options.anciennete !== undefined;
     var aCor = !!options && options.corps !== undefined;
     if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc && !aMon && !aGro && !aCor) return calcul();
+    var avantRel = relectures;
+    relectures = null;   // un autre profil : ce qui a été relu pour le précédent ne vaut plus
     var avantAnc = ancienneteEnCours, avantMon = monteeEnCours, avantGro = grosseEnCours, avantCor = corpsEnCours;
     if (aCor) corpsEnCours = corpsDuCalcul(options);
     if (aGro) grosseEnCours = options.reserveGrosse === -1 ? -1 : 0;
@@ -138,7 +140,7 @@
     if (aPru) prudenceEnCours = options.prudence;
     if (aProt) protegeeEnCours = options.protegee;
     if (aFam) familleEnCours = typeof options.famille === 'string' && options.famille ? options.famille : null;
-    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; monteeEnCours = avantMon; grosseEnCours = avantGro; ancienneteEnCours = avantAnc; corpsEnCours = avantCor; }
+    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; monteeEnCours = avantMon; grosseEnCours = avantGro; ancienneteEnCours = avantAnc; corpsEnCours = avantCor; relectures = avantRel; }
   }
 
   // §9.1.2 — 8 séances avant de conclure. Mesuré (banc M12) : sur tout
@@ -2905,7 +2907,21 @@
     });
     return sortie;
   }
+  // 23/12/2026 — UNE RELECTURE NE SE CALCULE QU'UNE FOIS. Juger la dernière séance, c'est recalculer la consigne qu'elle avait reçue, qui juge la séance d'avant… (`BORD_PROFONDEUR` niveaux), et chaque
+  // niveau la demande jusqu'à deux fois (prudente ou non) : sans mémoire, le travail double à chaque séance remontée (2 049 calculs pour une consigne, vie simulée 1048, qui note souvent « 0 »).
+  // La mémoire vit le temps d'UN calcul (la `consignePour` la plus haute) ; elle change la durée, jamais le résultat.
+  var relectures = null;
   function consignePour(seances, avant, options) {
+    if (relectures !== null) return consignePourDeCalcul(seances, avant, options);
+    relectures = { cles: new Map(), noms: new Map() };
+    try { return consignePourDeCalcul(seances, avant, options); } finally { relectures = null; }
+  }
+  // Ce dont une relecture dépend : les séances d'avant (les objets eux-mêmes, dans l'ordre), les options, l'instant et le calcul prudent.
+  function cleDeRelecture(liste, i, avant, o) {
+    var noms = relectures.noms;
+    return [prudent, instant(avant), i, JSON.stringify(o), liste.map(function (se) { if (!noms.has(se)) noms.set(se, noms.size); return noms.get(se); }).join(',')].join('|');
+  }
+  function consignePourDeCalcul(seances, avant, options) {
     var opt = options || {};
     var liste = seances;
     if (opt.ratesFaits !== true && ratesDePeuPermis(opt)) liste = marquerLesRatesDePeu(seances, avant, Object.assign({}, opt, { ratesFaits: true }));
@@ -8778,6 +8794,12 @@
   }
 
   function consigneDeLaSeance(liste, i, avant, o, relue) {
+    if (relue !== true || relectures === null) return consigneDeLaSeanceDeCalcul(liste, i, avant, o, relue);
+    var cle = cleDeRelecture(liste, i, avant, o);
+    if (!relectures.cles.has(cle)) relectures.cles.set(cle, consigneDeLaSeanceDeCalcul(liste, i, avant, o, relue));
+    return relectures.cles.get(cle);
+  }
+  function consigneDeLaSeanceDeCalcul(liste, i, avant, o, relue) {
     var se = liste[i];
     var tL = instant(se.debut);
     var suivante = null;

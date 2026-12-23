@@ -65,7 +65,7 @@ describe('165 — la reprise après la décharge', () => {
 
 // ── 09/12/2026 — LA DÉCHARGE RESTE UNE PRÉSENCE, AUSSI AVEC UNE ZONE DE PLAN (MOTEUR §9.22, §9.9) ────────────────
 // Une séance neutre n'a aucune rep retenue : rangée par elles, elle sortait de la sous-histoire de la zone et la 1re séance
-// d'après la décharge passait pour une « reprise après une pause » (cas d'Alexis : squat hebdomadaire, zone « lourd »).
+// d'après la décharge passait pour une « reprise après une pause » (cas du profil D : squat hebdomadaire, zone « lourd »).
 describe('la décharge est une présence pour la reprise, avec une zone de plan', () => {
   const g = (id, debut, sets) => ({
     seance: { id: id, debut: debut, routine_id: 'R' },

@@ -237,7 +237,7 @@ Règle : e1RM (`maxRM`, `.e1rm`, `currentE1RM`) = coulisse uniquement. Affichabl
 
 Aucune requête indispensable pour cet audit (tout est côté rendu client). Deux confirmations utiles si un doute subsiste :
 
-1. **Sur données réelles (aurel_br, `6e2936e7-…`)** : dans `sbd_profiles.data`, comparer `bestPR` (squat 145 / bench 140 / deadlift 170) au max `data.exercises[].maxRM` — pour **chiffrer l'écart** que `renderPerfCard` afficherait (ex. squat e1RM ~157 vs barre 145 = +12 kg trompeurs). Requête : lire `data.bestPR` et `MAX(maxRM)` par lift.
+1. **Sur données réelles (aurel_br, `<id>`)** : dans `sbd_profiles.data`, comparer `bestPR` (squat 145 / bench 140 / deadlift 170) au max `data.exercises[].maxRM` — pour **chiffrer l'écart** que `renderPerfCard` afficherait (ex. squat e1RM ~157 vs barre 145 = +12 kg trompeurs). Requête : lire `data.bestPR` et `MAX(maxRM)` par lift.
 2. **`data.readiness`/`readinessHistory`** : confirmer la distribution des scores <40 (fréquence du rouge « Surcharge/À améliorer ») pour prioriser le dé-rougissement des jauges (findings P3).
 
 ---

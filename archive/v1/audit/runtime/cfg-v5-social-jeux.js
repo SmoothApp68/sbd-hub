@@ -7,7 +7,7 @@ const xpHaut = (db) => { db.gamification = db.gamification || {};
   db.gamification.xpHighWaterMark = 45000; db.earnedBadges = db.earnedBadges || {};
   ['first_session', 'volume_1000', 'streak_7'].forEach((b) => { db.earnedBadges[b] = { earnedAt: Date.now(), xp: 100 }; });
   return db; };
-const avecAmis = (db) => { db.friends = [{ id: 'f1', username: 'jordan', friend_code: 'ABC123' }];
+const avecAmis = (db) => { db.friends = [{ id: 'f1', username: 'profil_a', friend_code: 'ABC123' }];
   db.friendCode = 'XYZ789';
   db.social = Object.assign({}, db.social, { profileId: 'p1', username: 'aurel_br', onboardingCompleted: true });
   return db; };

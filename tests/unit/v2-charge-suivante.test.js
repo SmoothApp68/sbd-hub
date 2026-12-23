@@ -203,9 +203,14 @@ describe('163 — « Ma salle » ne garde que les élastiques', () => {
     curl_haltere: { slug: 'curl_haltere', nom: 'Curl Haltère', equipement: 'haltere', muscles_primaires: ['biceps'] },
     tractions_elastique: { slug: 'tractions_elastique', nom: 'Tractions', equipement: 'elastique', charge: 'assistance', type_elastique: 'grand' }
   };
-  test('⚠️ DISCRIMINANT — barres fixes et haltères déclarés : plus de salle (l’historique et le pas du matériel décident)', () => {
+  test('⚠️ DISCRIMINANT — barres fixes déclarées : plus de salle (l’historique et le pas du matériel décident)', () => {
     expect(Profil.salleDeLExercice({ ma_salle: SALLE }, 'curl_biceps_barre_ez', INDEX)).toBeNull();
-    expect(Profil.salleDeLExercice({ ma_salle: SALLE }, 'curl_haltere', INDEX)).toBeNull();
+  });
+  test('23/12/2026 — les haltères déclarés SE LISENT de nouveau (la paire), et eux seuls ; sans déclaration, rien', () => {
+    const s = Profil.salleDeLExercice({ ma_salle: SALLE }, 'curl_haltere', INDEX);
+    expect(s).toMatchObject({ materiel: 'halteres' });
+    expect(s.charges.slice(0, 3)).toEqual([4, 8, 12]);
+    expect(Profil.salleDeLExercice({ ma_salle: { barres_ez: [10] } }, 'curl_haltere', INDEX)).toBeNull();
   });
   test('les élastiques, eux, sont toujours une salle (salle_max au bout de la liste)', () => {
     const s = Profil.salleDeLExercice({ ma_salle: { elastiques: [{ nom: 'Noir' }, { nom: 'Rouge' }], elastiques_par_nom: true } }, 'tractions_elastique', INDEX);

@@ -64,7 +64,7 @@
     ]
    }
   ],
-  "alexis_5j_muscle": [
+  "profil_d_5j_muscle": [
    {
     "nom": "Haut A",
     "pourquoi": "Pectoraux 9 · Dos 6 · Épaules 3 · Bras 3 séries",
@@ -128,7 +128,7 @@
     ]
    }
   ],
-  "jordan_3j_force_prio_souleve": [
+  "profil_a_3j_force_prio_souleve": [
    {
     "nom": "Corps entier A",
     "pourquoi": "Quadriceps 4 · Pectoraux 4 · Fessiers et ischios 3 · Dos 3 · Épaules 3 · Abdos 2 séries",
@@ -166,7 +166,7 @@
     ]
    }
   ],
-  "lea_4j_muscle_prio_jambes": [
+  "profil_b_4j_muscle_prio_jambes": [
    {
     "nom": "Haut A",
     "pourquoi": "Pectoraux 9 · Dos 6 · Épaules 3 · Bras 3 séries",
@@ -2103,7 +2103,7 @@
     ]
    }
   ],
-  "jordan_3j_force_prio_souleve": [
+  "profil_a_3j_force_prio_souleve": [
    {
     "nom": "Jour A",
     "pourquoi": "Quadriceps 4 · Pectoraux 4 · Dos 3 · Épaules 2 séries",
@@ -3052,7 +3052,7 @@
     "pompes_diamant"
    ]
   },
-  "lea_4j_muscle_prio_jambes/0-0": {
+  "profil_b_4j_muscle_prio_jambes/0-0": {
    "routine": {
     "nom": "Haut A",
     "pourquoi": "Pectoraux 9 · Dos 6 · Épaules 3 · Bras 3 séries",
@@ -3070,7 +3070,7 @@
     "developpe_couche_haltere"
    ]
   },
-  "lea_4j_muscle_prio_jambes/0-1": {
+  "profil_b_4j_muscle_prio_jambes/0-1": {
    "routine": {
     "nom": "Haut A",
     "pourquoi": "Pectoraux 9 · Dos 6 · Épaules 3 · Bras 3 séries",
@@ -3088,7 +3088,7 @@
     "tractions"
    ]
   },
-  "lea_4j_muscle_prio_jambes/0-2": {
+  "profil_b_4j_muscle_prio_jambes/0-2": {
    "routine": {
     "nom": "Haut A",
     "pourquoi": "Pectoraux 9 · Dos 6 · Épaules 3 · Bras 3 séries",
@@ -3106,7 +3106,7 @@
     "developpe_couche_incline_haltere"
    ]
   },
-  "lea_4j_muscle_prio_jambes/0-3": {
+  "profil_b_4j_muscle_prio_jambes/0-3": {
    "routine": {
     "nom": "Haut A",
     "pourquoi": "Pectoraux 9 · Dos 6 · Épaules 3 · Bras 3 séries",
@@ -3124,7 +3124,7 @@
     "rowing_poulie_assis"
    ]
   },
-  "lea_4j_muscle_prio_jambes/0-4": {
+  "profil_b_4j_muscle_prio_jambes/0-4": {
    "routine": {
     "nom": "Haut A",
     "pourquoi": "Pectoraux 9 · Dos 6 · Épaules 3 · Bras 3 séries",
@@ -3142,7 +3142,7 @@
     "elevation_laterale_haltere"
    ]
   },
-  "lea_4j_muscle_prio_jambes/0-5": {
+  "profil_b_4j_muscle_prio_jambes/0-5": {
    "routine": {
     "nom": "Haut A",
     "pourquoi": "Pectoraux 9 · Dos 6 · Épaules 3 · Bras 3 séries",
@@ -3160,7 +3160,7 @@
     "extension_triceps_poulie_haute"
    ]
   },
-  "lea_4j_muscle_prio_jambes/0-6": {
+  "profil_b_4j_muscle_prio_jambes/0-6": {
    "routine": {
     "nom": "Haut A",
     "pourquoi": "Pectoraux 9 · Dos 6 · Épaules 3 · Bras 3 séries",
@@ -3178,7 +3178,7 @@
     "ecartes_poulie"
    ]
   },
-  "lea_4j_muscle_prio_jambes/1-0": {
+  "profil_b_4j_muscle_prio_jambes/1-0": {
    "routine": {
     "nom": "Bas A",
     "pourquoi": "Quadriceps 6 · Fessiers et ischios 6 · Mollets 3 · Abdos 2 séries",
@@ -3195,7 +3195,7 @@
     "squat_barre"
    ]
   },
-  "lea_4j_muscle_prio_jambes/1-1": {
+  "profil_b_4j_muscle_prio_jambes/1-1": {
    "routine": {
     "nom": "Bas A",
     "pourquoi": "Quadriceps 6 · Fessiers et ischios 6 · Mollets 3 · Abdos 2 séries",
@@ -3212,7 +3212,7 @@
     "souleve_de_terre_roumain_barre"
    ]
   },
-  "lea_4j_muscle_prio_jambes/1-2": {
+  "profil_b_4j_muscle_prio_jambes/1-2": {
    "routine": {
     "nom": "Bas A",
     "pourquoi": "Quadriceps 6 · Fessiers et ischios 6 · Mollets 3 · Abdos 2 séries",
@@ -3229,7 +3229,7 @@
     "extension_jambes"
    ]
   },
-  "lea_4j_muscle_prio_jambes/1-3": {
+  "profil_b_4j_muscle_prio_jambes/1-3": {
    "routine": {
     "nom": "Bas A",
     "pourquoi": "Quadriceps 6 · Fessiers et ischios 6 · Mollets 3 · Abdos 2 séries",
@@ -3246,7 +3246,7 @@
     "leg_curl_assis"
    ]
   },
-  "lea_4j_muscle_prio_jambes/1-4": {
+  "profil_b_4j_muscle_prio_jambes/1-4": {
    "routine": {
     "nom": "Bas A",
     "pourquoi": "Quadriceps 6 · Fessiers et ischios 6 · Mollets 3 · Abdos 2 séries",
@@ -3263,7 +3263,7 @@
     "extension_mollets_debout_machine"
    ]
   },
-  "lea_4j_muscle_prio_jambes/1-5": {
+  "profil_b_4j_muscle_prio_jambes/1-5": {
    "routine": {
     "nom": "Bas A",
     "pourquoi": "Quadriceps 6 · Fessiers et ischios 6 · Mollets 3 · Abdos 2 séries",
@@ -3280,7 +3280,7 @@
     "releve_de_genoux_suspendu"
    ]
   },
-  "lea_4j_muscle_prio_jambes/2-0": {
+  "profil_b_4j_muscle_prio_jambes/2-0": {
    "routine": {
     "nom": "Haut B",
     "pourquoi": "Épaules 9 · Dos 6 · Pectoraux 3 · Bras 3 séries",
@@ -3298,7 +3298,7 @@
     "developpe_militaire_barre"
    ]
   },
-  "lea_4j_muscle_prio_jambes/2-1": {
+  "profil_b_4j_muscle_prio_jambes/2-1": {
    "routine": {
     "nom": "Haut B",
     "pourquoi": "Épaules 9 · Dos 6 · Pectoraux 3 · Bras 3 séries",
@@ -3316,7 +3316,7 @@
     "rowing_penche_barre"
    ]
   },
-  "lea_4j_muscle_prio_jambes/2-2": {
+  "profil_b_4j_muscle_prio_jambes/2-2": {
    "routine": {
     "nom": "Haut B",
     "pourquoi": "Épaules 9 · Dos 6 · Pectoraux 3 · Bras 3 séries",
@@ -3334,7 +3334,7 @@
     "developpe_couche_barre"
    ]
   },
-  "lea_4j_muscle_prio_jambes/2-3": {
+  "profil_b_4j_muscle_prio_jambes/2-3": {
    "routine": {
     "nom": "Haut B",
     "pourquoi": "Épaules 9 · Dos 6 · Pectoraux 3 · Bras 3 séries",
@@ -3352,7 +3352,7 @@
     "tirage_poitrine_machine"
    ]
   },
-  "lea_4j_muscle_prio_jambes/2-4": {
+  "profil_b_4j_muscle_prio_jambes/2-4": {
    "routine": {
     "nom": "Haut B",
     "pourquoi": "Épaules 9 · Dos 6 · Pectoraux 3 · Bras 3 séries",
@@ -3370,7 +3370,7 @@
     "tirage_vers_visage"
    ]
   },
-  "lea_4j_muscle_prio_jambes/2-5": {
+  "profil_b_4j_muscle_prio_jambes/2-5": {
    "routine": {
     "nom": "Haut B",
     "pourquoi": "Épaules 9 · Dos 6 · Pectoraux 3 · Bras 3 séries",
@@ -3388,7 +3388,7 @@
     "elevation_laterale_poulie"
    ]
   },
-  "lea_4j_muscle_prio_jambes/2-6": {
+  "profil_b_4j_muscle_prio_jambes/2-6": {
    "routine": {
     "nom": "Haut B",
     "pourquoi": "Épaules 9 · Dos 6 · Pectoraux 3 · Bras 3 séries",
@@ -3406,7 +3406,7 @@
     "curl_biceps_barre_ez"
    ]
   },
-  "lea_4j_muscle_prio_jambes/3-0": {
+  "profil_b_4j_muscle_prio_jambes/3-0": {
    "routine": {
     "nom": "Bas B",
     "pourquoi": "Quadriceps 6 · Fessiers et ischios 6 · Mollets 3 · Abdos 2 séries",
@@ -3423,7 +3423,7 @@
     "souleve_de_terre_barre"
    ]
   },
-  "lea_4j_muscle_prio_jambes/3-1": {
+  "profil_b_4j_muscle_prio_jambes/3-1": {
    "routine": {
     "nom": "Bas B",
     "pourquoi": "Fessiers et ischios 9 · Quadriceps 3 · Mollets 3 · Abdos 2 séries",
@@ -3440,7 +3440,7 @@
     "presse_a_cuisses"
    ]
   },
-  "lea_4j_muscle_prio_jambes/3-2": {
+  "profil_b_4j_muscle_prio_jambes/3-2": {
    "routine": {
     "nom": "Bas B",
     "pourquoi": "Fessiers et ischios 9 · Quadriceps 3 · Mollets 3 · Abdos 2 séries",
@@ -3457,7 +3457,7 @@
     "hip_thrust_machine"
    ]
   },
-  "lea_4j_muscle_prio_jambes/3-3": {
+  "profil_b_4j_muscle_prio_jambes/3-3": {
    "routine": {
     "nom": "Bas B",
     "pourquoi": "Fessiers et ischios 9 · Quadriceps 3 · Mollets 3 · Abdos 2 séries",
@@ -3474,7 +3474,7 @@
     "leg_curl_allonge_machine"
    ]
   },
-  "lea_4j_muscle_prio_jambes/3-4": {
+  "profil_b_4j_muscle_prio_jambes/3-4": {
    "routine": {
     "nom": "Bas B",
     "pourquoi": "Fessiers et ischios 9 · Quadriceps 3 · Mollets 3 · Abdos 2 séries",
@@ -3491,7 +3491,7 @@
     "extension_mollets_assis"
    ]
   },
-  "lea_4j_muscle_prio_jambes/3-5": {
+  "profil_b_4j_muscle_prio_jambes/3-5": {
    "routine": {
     "nom": "Bas B",
     "pourquoi": "Fessiers et ischios 9 · Quadriceps 3 · Mollets 3 · Abdos 2 séries",

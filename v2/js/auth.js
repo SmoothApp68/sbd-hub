@@ -56,7 +56,7 @@
   // un lien expiré). Le SDK lit ce fragment DE FAÇON ASYNCHRONE, à son
   // initialisation ; or, sans session enregistrée, le démarrage routait aussitôt
   // vers /connexion et `replaceState` EFFAÇAIT le fragment avant que le SDK l'ait
-  // lu : session perdue, écran de connexion (constat du 11/10, Mélodie).
+  // lu : session perdue, écran de connexion (constat du 11/10).
   //
   // Sonde SYNCHRONE et pure, sur l'adresse seule : elle ne dit que s'il faut
   // ATTENDRE le SDK avant de choisir un écran. Sans retour de lien, `null`, et le

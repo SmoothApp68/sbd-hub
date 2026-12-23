@@ -7872,7 +7872,7 @@
       v.appendChild(x);
       ligne.appendChild(v);
     });
-    if ((vue.photos || []).length < (vue.photosMax || 4)) {
+    if ((vue.photos || []).length < vue.photosMax) {
       [['Selfie', true], ['Photo', false]].forEach(function (b) {
         var lab = el('label', 'photo-fin-ajout', '\uff0b ' + b[0]);
         var inp = el('input');
@@ -7889,7 +7889,140 @@
         ligne.appendChild(lab);
       });
     }
+    if (vue.video && vue.video.etape === 'vide') {
+      var labV = el('label', 'photo-fin-ajout', '\uff0b Vidéo');
+      var inpV = el('input');
+      inpV.type = 'file';
+      inpV.accept = 'video/*';
+      inpV.hidden = true;
+      inpV.addEventListener('change', function () {
+        var f = inpV.files && inpV.files[0];
+        inpV.value = '';
+        if (f) vue.video.surChoisir(f);
+      });
+      labV.appendChild(inpV);
+      ligne.appendChild(labV);
+    }
     return ligne;
+  }
+
+  function boutonFeuille(texte, classe, sur) {
+    var b = el('button', 's-btn ' + classe, texte);
+    b.type = 'button';
+    b.addEventListener('click', sur);
+    return b;
+  }
+  // « Supprimer » qui demande un second toucher : le fichier est effacé du stockage, rien ne le remet. `sur` rend `false` en cas d'échec.
+  function armerSuppression(b, sur) {
+    var armee = false;
+    b.addEventListener('click', async function () {
+      if (!armee) { armee = true; b.textContent = 'Toucher encore pour supprimer'; return; }
+      b.disabled = true;
+      if ((await sur()) === false) { b.disabled = false; armee = false; b.textContent = 'Pas supprimée, réessaie'; }
+    });
+    return b;
+  }
+  function lecteurVideo(url, nom) {
+    var v = el('video');
+    v.muted = true;
+    v.setAttribute('muted', '');
+    v.setAttribute('playsinline', '');   // iPhone : rester dans la page au lieu de passer en plein écran
+    v.setAttribute('aria-label', nom);
+    v.src = url;
+    return v;
+  }
+  function lignesDeVideos(cible, videos) {
+    (videos || []).forEach(function (l) {
+      var r = el('div', 'video-ligne');
+      r.appendChild(el('span', null, l.texte));
+      r.appendChild(armerSuppression(boutonFeuille('Supprimer', 's-b3', function () {}), l.surSupprimer));
+      cible.appendChild(r);
+    });
+  }
+
+  // 23/12/2026 — LA VIDÉO DE LA PAGE DE FIN, sous les photos : l'extrait (deux curseurs), la réduction sur le téléphone, puis une ligne.
+  // `vue` vient de `vueVideoFin` (app.js). Rien n'est lu tout seul : l'image suit le curseur qu'on bouge.
+  function rendreVideoFin(vue) {
+    var bloc = el('div', 'video-fin');
+    bloc.setAttribute('data-etape', vue.etape);
+    if (vue.etape === 'erreur') bloc.appendChild(el('p', 'feuille-aide s-erreur', vue.message));
+    if (vue.etape === 'plafond') {
+      bloc.appendChild(el('p', 'feuille-aide', vue.plafond));
+      lignesDeVideos(bloc, vue.videos);
+    }
+    if (vue.etape === 'prete') {
+      var r = el('div', 'video-ligne');
+      r.appendChild(lecteurVideo(vue.url + '#t=0.1', 'Aperçu de ta vidéo'));
+      r.appendChild(el('span', null, vue.resume));
+      r.appendChild(boutonFeuille('Retirer', 's-b3', vue.surRetirer));
+      bloc.appendChild(r);
+      return bloc;
+    }
+    if (vue.etape === 'prepare') {
+      bloc.appendChild(el('p', 'feuille-aide', 'Je la réduis sur ton téléphone. Garde l’app ouverte.'));
+      var jauge = el('progress');
+      jauge.max = 100;
+      jauge.value = vue.avance || 0;
+      jauge.setAttribute('aria-label', 'Réduction de la vidéo');
+      vue.lierAvance(function (n) { jauge.value = n; });
+      bloc.appendChild(jauge);
+      bloc.appendChild(boutonFeuille('Annuler', 's-b3', vue.surAnnuler));
+      return bloc;
+    }
+    if (vue.etape === 'choix') {
+      var film = lecteurVideo(vue.url, 'Ta vidéo, à la position du curseur');
+      film.preload = 'auto';
+      film.addEventListener('loadedmetadata', function () { if (vue.duree) film.currentTime = vue.debut; else vue.surDuree(film.duration); });
+      film.addEventListener('error', vue.surIllisible);
+      bloc.appendChild(film);
+      if (vue.duree) {
+        var phrase = el('p', 'feuille-aide', vue.phraseExtrait());
+        var curseurs = {};
+        [['debut', 'Début'], ['fin', 'Fin']].forEach(function (c) {
+          var lab = el('label', 'video-curseur', c[1]);
+          var inp = curseurs[c[0]] = el('input');
+          inp.type = 'range'; inp.min = 0; inp.max = vue.duree; inp.step = 0.1; inp.value = vue[c[0]];
+          inp.addEventListener('input', function () {
+            var e = vue.surExtrait(Number(curseurs.debut.value), Number(curseurs.fin.value), c[0]);
+            curseurs.debut.value = e.debut; curseurs.fin.value = e.fin;
+            film.currentTime = e[c[0]];
+            phrase.textContent = vue.phraseExtrait();
+          });
+          lab.appendChild(inp);
+          bloc.appendChild(lab);
+        });
+        bloc.appendChild(phrase);
+        bloc.appendChild(el('p', 'feuille-aide', vue.max + ' secondes au plus, sans le son. Tes abonnés pourront la voir dans le fil.'));
+        bloc.appendChild(boutonFeuille('Garder cet extrait', 's-b2', vue.surGarder));
+      }
+    }
+    bloc.appendChild(boutonFeuille('Retirer la vidéo', 's-b3', vue.surRetirer));
+    return bloc;
+  }
+
+  // La vidéo d'une séance, ouverte depuis le fil : en grand, sans le son. `vue` : { titre, url, message, surFermer, surSignaler, surSupprimer }.
+  function rendreFeuilleVideo(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    if (vue.url) {
+      var v = lecteurVideo(vue.url, vue.titre);
+      v.className = 'video-grande';
+      v.controls = true;
+      v.autoplay = true;   // la personne vient de toucher « Vidéo » : c'est elle qui la lance
+      v.addEventListener('error', vue.surIllisible);
+      cible.appendChild(v);
+    } else cible.appendChild(el('p', 'feuille-aide', vue.message));
+    if (vue.surSignaler) cible.appendChild(boutonFeuille('Signaler', 's-b3', vue.surSignaler));
+    if (vue.surSupprimer) cible.appendChild(armerSuppression(boutonFeuille('Supprimer', 's-b3', function () {}), vue.surSupprimer));
+    return cible;
+  }
+  // « Tes vidéos » : celles qui sont en ligne, chacune avec son « Supprimer ».
+  function rendreFeuilleMesVideos(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'feuille-aide', vue.aide));
+    lignesDeVideos(cible, vue.videos);
+    return cible;
   }
 
   function rendreFeuilleFin(cible, vue) {
@@ -8001,6 +8134,7 @@
     champs.appendChild(champTexte('Légende \u00b7 visible de tes abonnés', vue.legende,
       { lignes: 2, max: vue.legendeMax, placeholder: 'Un mot sur la séance' }, vue.surLegende));
     champs.appendChild(rendrePhotosFin(vue));
+    if (vue.video && vue.video.etape !== 'vide') champs.appendChild(rendreVideoFin(vue.video));
     champs.appendChild(champTexte('Salle', vue.salle,
       { max: vue.salleMax, placeholder: 'Où t’es-tu entraîné ?' }, vue.surSalle));
     champs.appendChild(champTexte('Note \u00b7 privée, toi seul', vue.note,
@@ -10653,6 +10787,7 @@
     // 190 (MOTEUR §10.2) — LES DEUX LIGNES DU MATÉRIEL, les mêmes que celles du questionnaire (« Ajuster Ma salle »,
     // `THProfil.lignesMateriel`) : le plus petit disque, une barre de traction. Elles se montrent à tout le monde ;
     // les élastiques, seulement quand un exercice à l'élastique existe (`vue.avecElastiques`).
+    if (vue.surHalteres) halteresDeLaSalle(cible, b, vue);
     if (vue.surReglage) lignesDuMateriel(cible, b, vue);
     if (vue.surAjouterElastique && vue.avecElastiques !== false) elastiquesDeLaSalle(cible, b, vue);
     cible.appendChild(el('p', 'feuille-err', vue.erreur || ''));
@@ -10663,6 +10798,81 @@
       { classe: 'pri', texte: 'Valider', surClic: vue.surValider }
     ]);
     return cible;
+  }
+
+  // 23/12/2026 (maquette « Les haltères de ta salle » v1, validée par Aurélien) — LES HALTÈRES DE LA SALLE : des modèles de départ (des valeurs à
+  // corriger, la phrase le dit), une carte par plage (« de … à … de … en … », deux compteurs), « Ajouter une plage », puis l'aperçu : chaque
+  // haltère et, dessous, la paire (la charge qu'on note). La feuille ne décide rien : `vue.surHalteres` porte les gestes (`modele`, `bouger`,
+  // `ajouter`, `retirer`), les nombres et les phrases viennent de `THProfil`.
+  function halteresDeLaSalle(cible, b, vue) {
+    var P = racine.THProfil, M = racine.THModele;
+    var carte = el('div', 'el-carte ha-carte');
+    carte.dataset.reglage = 'halteres';
+    carte.appendChild(el('div', 'choix-groupe salle-titre', 'Les haltères de ta salle'));
+    carte.appendChild(el('p', 'feuille-aide', P.PHRASE_HALTERES_DE_SALLE));
+    var modeles = el('div', 'q-puces');
+    var courant = P.modeleDeSalleDe(b);
+    P.MODELES_DE_SALLE.concat([{ cle: 'inconnu', nom: 'Je ne sais pas' }]).forEach(function (m) {
+      var on = m.cle === 'inconnu' ? !(b.halteres && b.halteres.length) : courant === m.cle;
+      var n = el('button', 'q-puce' + (on ? ' on' : ''), m.nom);
+      n.type = 'button';
+      n.dataset.cle = m.cle;
+      n.setAttribute('aria-pressed', on ? 'true' : 'false');
+      n.addEventListener('click', function () { vue.surHalteres.modele(m.cle === 'inconnu' ? null : m.cle); });
+      modeles.appendChild(n);
+    });
+    carte.appendChild(modeles);
+    var lignes = b.halteres || [], debuts = P.debutsDesTranches(b);
+    if (lignes.length) carte.appendChild(el('p', 'feuille-aide', P.PHRASE_MODELES_DE_SALLE));
+    var compteur = function (i, champ, valeur) {
+      var c = el('span', 'ha-compteur');
+      var moins = el('button', 'ha-cran', '-'), plus = el('button', 'ha-cran', '\uff0b');
+      [moins, plus].forEach(function (x, k) {
+        x.type = 'button';
+        x.setAttribute('aria-label', (k ? 'Augmenter ' : 'Diminuer ') + (champ === 'jusqua' ? 'le plus lourd' : 'l’écart'));
+        x.addEventListener('click', function () { vue.surHalteres.bouger(i, champ, k ? 1 : -1); });
+      });
+      c.appendChild(moins);
+      var v = el('span', 'ha-valeur', valeur === null || valeur === undefined ? '…' : M.nombreSigne(valeur));
+      v.dataset.champ = champ;
+      c.appendChild(v);
+      c.appendChild(plus);
+      return c;
+    };
+    lignes.forEach(function (l, i) {
+      var r = el('div', 'ha-plage');
+      r.dataset.i = String(i);
+      r.appendChild(el('span', 'ha-mot', 'de ' + M.nombreSigne(debuts[i]) + ' à'));
+      r.appendChild(compteur(i, 'jusqua', l.jusqua));
+      r.appendChild(el('span', 'ha-mot', 'kg, de'));
+      r.appendChild(compteur(i, 'pas', l.pas));
+      r.appendChild(el('span', 'ha-mot', 'en ' + M.nombreSigne(l.pas)));
+      var x = el('button', 'el-retirer', '\u00d7');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Retirer cette plage');
+      x.addEventListener('click', function () { vue.surHalteres.retirer(i); });
+      r.appendChild(x);
+      carte.appendChild(r);
+    });
+    if (lignes.length < P.SALLE_TRANCHES_MAX) {
+      var ajout = el('button', 'discret el-ajout', '\uff0b Ajouter une plage');
+      ajout.type = 'button';
+      ajout.addEventListener('click', function () { vue.surHalteres.ajouter(); });
+      carte.appendChild(ajout);
+    }
+    var apercu = P.apercuDesHalteres(b);
+    if (apercu.length) {
+      carte.appendChild(el('div', 'choix-groupe salle-titre ha-titre', 'Ce que je te proposerai'));
+      var rack = el('div', 'ha-apercu');
+      apercu.forEach(function (a) {
+        var p = el('span', 'ha-pastille', M.nombreSigne(a.haltere));
+        p.appendChild(el('small', null, ' ' + M.nombreSigne(a.paire)));
+        rack.appendChild(p);
+      });
+      carte.appendChild(rack);
+      carte.appendChild(el('p', 'feuille-aide', 'Le premier nombre est un haltère, le petit la paire : c’est elle que tu notes. Je ne te propose que des charges de cette liste.'));
+    }
+    cible.appendChild(carte);
   }
 
   // 190 — « Le plus petit disque » et « Une barre de traction » : un titre, sa phrase, des puces (`blocPuces`, celles du
@@ -11969,6 +12179,12 @@
     vider(cible);
     if (vue.refus) cible.appendChild(el('p', 's-gris s-note s-erreur s-refus', vue.refus));
     ligneEnAttente(cible, vue.attente);
+    if (vue.videoAttend) {
+      var va = el('div', 'video-ligne');
+      va.appendChild(el('span', null, vue.videoAttend.texte));
+      va.appendChild(boutonFeuille('Choisir laquelle retirer', 's-b3', vue.videoAttend.sur));
+      cible.appendChild(va);
+    }
     (vue.demandes || []).forEach(function (d) {
       var r = el('div', 's-demande');
       r.setAttribute('data-pseudo', d.pseudo);
@@ -12006,23 +12222,20 @@
           im.src = ph.url;
           im.loading = 'lazy';
           im.alt = ph.selfie ? 'Selfie de séance' : 'Photo de séance';
-          if (!ph.surSupprimer) { bande.appendChild(im); return; }
-          // Sa propre photo : « Supprimer » demande un second toucher (le fichier est effacé du stockage, rien ne le remet).
+          if (!ph.surSupprimer && !ph.surSignaler) { bande.appendChild(im); return; }
           var cadre = el('div', 's-photo-cadre');
           cadre.appendChild(im);
-          var sup = el('button', 's-photo-sup', 'Supprimer');
+          var sup = el('button', 's-photo-sup', ph.surSupprimer ? 'Supprimer' : '\u22ef');
           sup.type = 'button';
-          var armee = false;
-          sup.addEventListener('click', async function () {
-            if (!armee) { armee = true; sup.textContent = 'Toucher encore pour supprimer'; return; }
-            sup.disabled = true;
-            if (!(await ph.surSupprimer())) { sup.disabled = false; armee = false; sup.textContent = 'Pas supprimée, réessaie'; }
-          });
+          if (ph.surSupprimer) armerSuppression(sup, ph.surSupprimer);
+          else { sup.setAttribute('aria-label', 'Signaler cette photo'); sup.addEventListener('click', ph.surSignaler); }
           cadre.appendChild(sup);
           bande.appendChild(cadre);
         });
         carte.appendChild(bande);
       }
+      // La vidéo : une ligne, rien n'est téléchargé avant le toucher.
+      if (c.video) carte.appendChild(boutonFeuille('\u25b6 Vidéo \u00b7 ' + c.video.duree, 's-b3 s-video', c.video.sur));
       var chiffres = el('div', 's-chiffres');
       var a = el('div'); a.appendChild(el('strong', 's-tonnes', c.tonnes)); a.appendChild(el('span', null, 'soulevées'));
       chiffres.appendChild(a);
@@ -13231,6 +13444,8 @@
     rendreFeuilleSupprimer: rendreFeuilleSupprimer,
     phraseEffacement: phraseEffacement,
     rendreFeuilleFin: rendreFeuilleFin,
+    rendreFeuilleVideo: rendreFeuilleVideo,
+    rendreFeuilleMesVideos: rendreFeuilleMesVideos,
     rendreFeuilleDuree: rendreFeuilleDuree,
     rendreFeuilleHeureDeFin: rendreFeuilleHeureDeFin,
     rendreRecap: rendreRecap,

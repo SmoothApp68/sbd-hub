@@ -79,12 +79,12 @@ describe('163 et 23/12/2026 — une priorité ajoute 1 à 2 séries directes par
   });
 
   test('l’exercice prioritaire passe toujours en tête de sa séance et garde sa série de plus dans chaque routine', () => {
-    const rs = G.generer(cat, entree('jordan_3j_force_prio_souleve'));
+    const rs = G.generer(cat, entree('profil_a_3j_force_prio_souleve'));
     const avec = rs.filter((rt) => rt.exercices.some((x) => x.exercise_slug === 'souleve_de_terre_barre'));
     expect(avec.length).toBeGreaterThan(0);
     avec.forEach((rt) => expect(rt.exercices[0].exercise_slug).toBe('souleve_de_terre_barre'));
     const total = (x) => x.reduce((n, rt) => n + rt.exercices.reduce((m, l) => m + l.series, 0), 0);
-    const e = entree('jordan_3j_force_prio_souleve', { priorites: ['squat_barre'] });
+    const e = entree('profil_a_3j_force_prio_souleve', { priorites: ['squat_barre'] });
     expect(total(G.generer(cat, e))).toBeGreaterThan(total(semaine(cat, e)));
   });
 });

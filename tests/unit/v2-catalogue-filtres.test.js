@@ -171,7 +171,7 @@ function bac() {
   const vues = [];
   const ctx = {
     Routines, Profil, Semaine, Modele: global.THModele, profil: {}, local: { exercices: CAT, alias: [] }, seance: null,
-    vues: { seance: { hidden: true } }, brouillon: null, construit: null,
+    vues: { seance: { hidden: true }, routine: { hidden: true } }, brouillon: null, construit: null,
     // 126 — les faits de la recherche (le nombre de séances, l'historique d'une routine, les récents).
     faits: { seancesParExercice: () => ({}), exercicesDeLaRoutine: () => [], exercicesRecents: () => ({ recents: [], plusFaits: [] }) },
     corpus: () => ({}), $, freresDe: () => [],
@@ -190,7 +190,7 @@ function bac() {
   vm.createContext(ctx);
   vm.runInContext(varDe('FILTRES_CATALOGUE'), ctx);
   vm.runInContext('var filtresCatalogue = { equipement: null, muscle: null };', ctx);
-  ['optionsDuCatalogue', 'contexteCatalogue', 'slugsDesLignes', 'mentionsExo', 'rendreCatalogue', 'ouvrirCatalogue',
+  ['ecartesALEcran', 'optionsDuCatalogue', 'contexteCatalogue', 'slugsDesLignes', 'mentionsExo', 'rendreCatalogue', 'ouvrirCatalogue',
     'ouvrirChoixFiltre', 'retirerFiltre', 'descriptionExo']
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   brancherRegroupements(ctx, vm, extraire);

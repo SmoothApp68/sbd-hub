@@ -1809,7 +1809,9 @@
   // séance après plus d'un an (`repriseDouceEnCours`, Q64). Ni la durée ni l'existence de l'absence (CADRAGE §3.1 bis), aucun pourcentage. `null` sans coupure.
   var MOTS_DE_LA_REPRISE = { tete: 'On repart en douceur ?', oui: 'Oui', non: 'Non, comme d’habitude',
     depart: 'Aux exercices avec une charge, je pars plus léger qu’avant.',
-    marche: 'Quand tes reps passent, la charge remonte à la séance suivante, jusqu’à ta charge d’avant.',
+    // Jusqu'où : la carte ne le promet pas (sous la zone, le but est la charge du bas de la zone, pas « ta charge d'avant ») ; le « Pourquoi » de
+    // chaque exercice le dit, là où il se calcule (`pourquoiDuRetour`, `fondement.retrouve.depuis`).
+    marche: 'Quand tes reps passent, la charge remonte à la séance suivante. Chaque exercice dit jusqu’où.',
     niveau: 'Ton niveau ne change pas.', noteOui: 'Noté : on repart en douceur.', noteNon: 'Noté : on repart comme d’habitude.' };
   function invitationDeReprise(coupure) {
     if (!coupure) return null;
@@ -5818,6 +5820,13 @@
     });
     var tient = !!(resultat && resultat.tient);
     var court = resultat ? resultat.duree_s : 0;
+    // 23/12/2026 (SEQ-4) — RIEN NE PART (tout ce qui reste est protégé : une priorité, la semaine d'un muscle, une série de test) : la carte le
+    // dit, sans liste vide ni bouton « Raccourcir ». `rien` est lu par les deux portes (« J'ai peu de temps », le temps restant en séance).
+    if (!lignes.length) {
+      return { tient: tient, rien: true, titre: 'Je n’ai rien à retirer', lignes: [],
+               phrase: 'Au plus court : ' + minutesFr(court) + ' (estimation).',
+               semaine: semaine || null, oui: null, non: 'Garder la séance' };
+    }
     return {
       tient: tient,
       titre: tient ? 'Pour tenir en ' + Modele().dureeEnMinutes(cibleMin, regle('cible')) + ' (estimation)'

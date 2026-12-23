@@ -19005,8 +19005,19 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .imprevu-temps');
     await page.waitForSelector('#feuille-contenu .champ-temps-restant', { timeout: 5000 });
     ok('[salle] 23/12 — « Je manque de temps » demande les minutes restantes', true);
-    await page.click(FERMER_LA_FEUILLE);
+    // 23/12/2026 (SEQ-4) — une minute : la carte dit ce qui part, ou qu'il n'y a rien à retirer ; jamais une liste vide avec « Raccourcir », et « Garder la séance » n'écrit rien.
+    const ecritsTemps = base.journal.length;
+    await page.fill('#feuille-contenu .champ-temps-restant', '1');
+    await page.click('#feuille-contenu .voir-temps-restant');
+    await page.waitForSelector('#feuille-contenu .carte-raccourci', { timeout: 5000 });
+    const carteTemps = await page.evaluate(() => ({ lignes: document.querySelectorAll('#feuille-contenu .cr-lignes li').length,
+      oui: !!document.querySelector('#feuille-seance .cr-oui'), non: (document.querySelector('#feuille-seance .cr-non') || {}).textContent || null,
+      titre: document.querySelector('#feuille-contenu .cr-titre').textContent }));
+    await page.click('#feuille-seance .cr-non');
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
+    ok('[salle] 23/12 — le temps restant : des lignes et « Raccourcir », ou « Je n’ai rien à retirer » et un seul bouton ; « Garder la séance » n’écrit rien',
+      carteTemps.non === 'Garder la séance' && (carteTemps.lignes > 0 ? carteTemps.oui : !carteTemps.oui && carteTemps.titre === 'Je n’ai rien à retirer') &&
+        base.journal.length === ecritsTemps, JSON.stringify(carteTemps));
     await ouvrirMenuSeance();
     await page.click(FERMER_LA_FEUILLE);
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });

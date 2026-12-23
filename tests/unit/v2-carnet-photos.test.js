@@ -90,10 +90,7 @@ describe('photos — rien ne part du téléphone', () => {
     expect(bloc).not.toMatch(/Attente\.|Donnees\.|poser[A-Z]\w*\(|supabase|fetch\(/);
   });
 
-  test('« Tout effacer » en quittant supprime aussi la base de photos du compte', () => {
-    const app = lire('js/app.js');
-    expect(app).toMatch(/Photos\(\)\.toutEffacer\(racine\.indexedDB, ancien\)/);
-  });
+  // « Tout effacer » et « Supprimer mon compte » effacent la base de photos : joué dans `v2-rien-du-compte-qui-part.test.js`.
 
   test('la mémoire du compte libère les aperçus', () => {
     const app = lire('js/app.js');

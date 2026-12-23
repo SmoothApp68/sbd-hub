@@ -148,7 +148,7 @@ describe('59-2 — l’enchaînement de « Quitter »', () => {
     const { etat, d } = scenario({ file: file(seance('A')), enLigne: false, choix: 'effacer' });
     expect(await Quitter.quitter(d)).toBe('quitte');
     expect([etat.fenetres.length, etat.deconnexions, etat.file.length]).toEqual([1, 1, 0]);
-    expect(etat.options).toEqual([undefined]);          // sans `garder` : le chemin d'avant
+    expect(etat.options).toEqual([{ effacer: 'telephone' }]);   // la demande est dite, jamais déduite (photos comprises)
   });
 
   test('« Garder sur ce téléphone et quitter » : on quitte en demandant de GARDER (la file n’est pas vidée par le quitter)', async () => {

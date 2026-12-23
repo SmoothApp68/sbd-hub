@@ -4,7 +4,7 @@
 // (clés : le programme, puis la routine → les motifs qui passent d'une série de moins), la ligne « pourquoi » du volume de la zone en suit le compte.
 // Le fichier ne change pas ; l'écart s'écrit ici, avec sa date. Les autres programmes du fichier, dont les priorités tiennent dans le plafond, sont intacts.
 const ECART = {
-  lea_4j_muscle_prio_jambes: { zone: 'Jambes', 'Bas A': ['quad_iso', 'leg_curl', 'mollets'], 'Bas B': ['hip_thrust', 'leg_curl', 'mollets'] },
+  profil_b_4j_muscle_prio_jambes: { zone: 'Jambes', 'Bas A': ['quad_iso', 'leg_curl', 'mollets'], 'Bas B': ['hip_thrust', 'leg_curl', 'mollets'] },
   hanche_3j_masse_prio_poitrine: { zone: 'Poitrine', 'Corps entier C': ['ecarte'] },
   trois_jours_force_prio_jambes: { zone: 'Jambes', 'Corps entier B': ['mollets'], 'Corps entier C': ['hip_thrust', 'quad_iso'] }
 };

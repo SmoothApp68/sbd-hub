@@ -21,9 +21,9 @@ node -c js/import.js   ✅ OK
 
 ### A.2 — Données hardcodées
 ```
-grep -rn "Aurélien|Jordan|Léa|smoothapp68" js/
+grep -rn "Aurélien|Profil A|Profil B|smoothapp68" js/
 ```
-- `js/app.js:15628` + `17169` → "Jordan" dans **commentaires** uniquement (Correction 7 RPE cap reprise). Acceptable.
+- `js/app.js:15628` + `17169` → "Profil A" dans **commentaires** uniquement (Correction 7 RPE cap reprise). Acceptable.
 - `js/supabase.js:255` + `435` → `emailRedirectTo: 'https://smoothapp68.github.io/sbd-hub/'` — URL GitHub Pages correcte pour le projet.
 
 **✅ Aucune donnée utilisateur hardcodée dans la logique.**

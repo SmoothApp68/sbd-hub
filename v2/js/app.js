@@ -2634,6 +2634,7 @@
   function bilanPeriode(periode) {
     return faits.bilanDePeriode(corpus(), periode, new Date(), autresDuBilan());
   }
+  var bilanOuvert = null;   // `{ fermer(ailleurs) }` du bilan affiché
   function ouvrirBilan(periode, options) {
     var o = options || {};
     var jeu = null;
@@ -2674,7 +2675,12 @@
       vue.medailles = faits.medaillesParNiveau(vue.records);
       vue.surRecords = function () { afficherRecordsDuMois(mois); };
     }
-    Annee.ouvrir($('annee'), vue);
+    // Le retour d'Android ferme le bilan, comme « × » (une garde, comme une feuille) ; elle part avec lui, par quelque chemin qu'il se ferme.
+    if (bilanOuvert) bilanOuvert.fermer(true);
+    var gardeDuBilan = function () { return { raison: 'bilan', afficher: function () { if (bilanOuvert) bilanOuvert.fermer(); } }; };
+    vue.surSortie = function () { retirerGarde(gardeDuBilan); bilanOuvert = null; };
+    ajouterGarde(gardeDuBilan);
+    bilanOuvert = Annee.ouvrir($('annee'), vue);
   }
   // L'adresse lue AU CHARGEMENT (comme `?rejouer=`) : la navigation la réécrit avant la fin de la synchronisation.
   var rechercheAuChargement = (function () {

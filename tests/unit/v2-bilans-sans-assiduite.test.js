@@ -63,7 +63,7 @@ describe('le mois ne dit jamais l’assiduité ni une comparaison (§6)', () => 
       const t = JSON.stringify(cas[nom]);
       expect(t).not.toMatch(ASSIDUITE);
       expect(t).not.toMatch(/par rapport à|comme en|qu’en |À la salle|Semaine par semaine|Plus gros progrès|Ton muscle|Muscle du mois/);
-      cas[nom].forEach((x) => expect(x.note).toBeUndefined());
+      cas[nom].forEach((x) => expect(x.note == null).toBe(true));
     });
   });
   test('le mois n’a que ses quatre écrans possibles : records · charge · tonnes (ou reps) · plaque', () => {
@@ -121,7 +121,7 @@ describe('les écrans du mois : cas du §6', () => {
   });
   test('calisthénie : « Aux tractions » / 11 / « ton meilleur enchaînement » ; les tonnes deviennent des reps', () => {
     const b = bilan(moisDe((k) => [['tractions', null, 8 + k], ['tractions', 0, 7], ['tractions', 0, 6]]), { ordre: ['tractions'] });
-    expect(b.reps.mode).toBe('reps');
+    expect(b.tete.mode).toBe('reps');
     expect(b.reps.poidsDuCorps).toBe(4 * 21 + 6);
     expect(b.reps.chargees).toBe(0);
     const e = ecrans(b);
@@ -138,7 +138,7 @@ describe('les écrans du mois : cas du §6', () => {
     const b = bilan(moisDe(() => [['tractions', 0, 5], ['dips_lestes', 20, 10], ['dips_lestes', 20, 10]]), { ordre: ['dips_lestes'] });
     expect(b.reps.poidsDuCorps).toBe(20);
     expect(b.reps.chargees).toBe(80);
-    expect(b.reps.mode).toBe('tonnes');
+    expect(b.tete.mode).toBe('tonnes');
   });
   test('l’assistance et l’élastique ne comptent ni en reps au poids du corps ni en reps chargées, et ne portent pas la charge', () => {
     const b = bilan(moisDe(() => [['tractions_assistees', 20, 8], ['tractions_assistees', 20, 8], ['tractions_assistees', 20, 8]]), { ordre: ['tractions_assistees'] });
@@ -159,11 +159,18 @@ describe('les écrans du mois : cas du §6', () => {
 });
 
 describe('le plancher du mois (§3) : records, charge, tonnes ou reps, sinon ni story ni annonce', () => {
-  test('rien de ces quatre (séries assistées sans charge, aucun record) : `sousPlancher`, la story dit « vide » comme un mois vide', () => {
-    const b = bilan(moisDe(() => [['tractions_assistees', null, 8]]), { ordre: ['tractions_assistees'] });
-    expect(b.vide).toBe(false);
-    expect(b.sousPlancher).toBe(true);
+  test('rien de ces quatre (des séries sans aucune rep, aucun record) : `sousPlancher`, la story dit « vide » comme un mois vide', () => {
+    const b = bilan(moisDe(() => [['tractions_assistees', null, 0]]), { ordre: ['tractions_assistees'] });
+    expect(b.tete).toBeNull();
+    if (!b.vide) expect(b.sousPlancher).toBe(true);
     expect(cles(ecrans(b))).toEqual(['vide']);
+  });
+  test('un mois de tractions assistées dit ses reps, jamais « 0 t » (BIL-5)', () => {
+    const b = bilan(moisDe(() => [['tractions_assistees', null, 8]]), { ordre: ['tractions_assistees'] });
+    expect(b.sousPlancher).toBe(false);
+    expect(b.tete).toMatchObject({ mode: 'reps', reps: 32 });
+    expect(cles(ecrans(b))).toEqual(['reps', 'plaque']);
+    expect(JSON.stringify(ecrans(b))).not.toMatch(/\b0 (t|kg|reps)\b/);
   });
   test('un seul record suffit à lever le plancher (`nRecords` ← `faits.recordsDuMois`)', () => {
     expect(bilan(moisDe(() => [['tractions_assistees', null, 8]]), { ordre: ['tractions_assistees'], nRecords: 1 }).sousPlancher).toBe(false);

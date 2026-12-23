@@ -29,7 +29,7 @@
     { cle: 'hanches',    libelle: 'Hanches',        deuxCotes: false },
     { cle: 'bras',       libelle: 'Bras',           deuxCotes: true },
     { cle: 'avant_bras', libelle: 'Avant-bras',     deuxCotes: true },
-    { cle: 'cuisse',     libelle: 'Cuisse',         deuxCotes: true },
+    { cle: 'cuisse',     libelle: 'Cuisse',         deuxCotes: true, feminin: true },
     { cle: 'mollet',     libelle: 'Mollet',         deuxCotes: true }
   ];
   var COTES = ['gauche', 'droit'];
@@ -43,7 +43,7 @@
     ZONES.forEach(function (z) {
       var cotes = z.deuxCotes ? COTES : ['aucun'];
       cotes.forEach(function (c) {
-        out.push({ cle: cleDeChamp({ zone: z.cle, cote: c }), zone: z.cle, cote: c, libelle: c === 'aucun' ? z.libelle : z.libelle + ' ' + c });
+        out.push({ cle: cleDeChamp({ zone: z.cle, cote: c }), zone: z.cle, cote: c, libelle: c === 'aucun' ? z.libelle : z.libelle + ' ' + (c === 'droit' && z.feminin ? 'droite' : c) });   // « Cuisse droite » ; la clé en base reste `droit`
       });
     });
     return out;

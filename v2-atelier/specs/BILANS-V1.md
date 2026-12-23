@@ -254,3 +254,20 @@ la période en cours dit son dernier jour compté. Le mois garde la rangée or /
 - **Non vérifié** : le rendu sur vrai GPU et téléphone (essais en SwiftShader seulement) ; les scènes de tonnes autres que l'avion (piste) ne sont pas celles de la maquette validée ; l'orientation des 7 autres GLB ; le texte de la photo recouvre le haut de la scène du muscle.
 - Tests : `tests/unit/v2-bilan-annee-3d.test.js`, `v2-bilan-annee-medailles.test.js`, `v2-publication.test.js`.
 - Mutations (à la main, fichier restauré, témoin vert) : ordre argent · or · bronze retiré (`annee.js`), contrôle du pas régulier des haltères retiré (`annee.js`), exclusion de l'exercice de `charge` retirée (`faits.js`) : trois mutations tuées par `v2-bilan-annee-3d` et `v2-bilan-annee-medailles`.
+
+### Delta du 23/12/2026 — le vrai chiffre, à l'écran et au partage (relecture BIL-1 à BIL-12)
+
+- **La fin d'une scène.** À la dernière image, le chiffre est celui du bilan, dans toutes les variantes (barre, machine, haltères, lest, poids du corps).
+  La durée d'une scène est la fin de ses gestes plus une tenue ; beaucoup de gestes resserrent la cadence, jamais la vérité du chiffre. Une charge que les
+  disques de la salle ne composent pas montre la barre la plus proche et écrit la vraie charge. Une scène en panne laisse son texte final.
+- **Le fait de tête** (`bilan.tete`) : les reps enchaînées pour qui fait plus de reps sans charge que chargées, le tonnage sinon ; un tonnage qui s'écrirait
+  « 0 t » laisse la place aux reps ; sans rien, aucun fait. Le mois, l'année 2D, l'année 3D et leurs plaques lisent ce champ. Les séries au poids du corps
+  non comptées faute de poids connu se disent sous le tonnage, comme un fait.
+- **La référence** se dit « Avant 2026 : 120 kg » (tout l'historique), « En 2025 : … » seulement pour une machine dont la fenêtre de 12 mois cache mieux.
+- **Les médailles** : la légende ne dit que les niveaux gagnés ; l'or sans charge se dit « ton meilleur résultat sur l'exercice » et compte dans « encore en
+  titre » ; « 0 encore en titre » ne se dit jamais.
+- **Le partage.** Une feuille de partage ne s'ouvre que dans un toucher : la vidéo, enregistrée pendant plusieurs secondes, attend le toucher suivant
+  (« Vidéo prête : envoyer »). Une annulation n'est qu'un `AbortError` ; un autre refus garde le fichier, et un second refus le télécharge. Fermer ou changer
+  d'écran pendant l'enregistrement l'abandonne.
+- **Les mesures du corps** : quand la hauteur manque (14 mesures à 320 px), la valeur et l'écart tiennent sur une ligne, sans le mois ; jamais deux étiquettes
+  l'une sur l'autre.

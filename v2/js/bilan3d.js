@@ -37,18 +37,20 @@
     avance: [BIBLIOTHEQUES, '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-avance.js'],
     medailles: [BIBLIOTHEQUES, '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-medailles.js'],
     charge: [BIBLIOTHEQUES, '/js/modele.js', '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-charge.js'],
-    // Winter Arc (12/12/2026) : un écran de texte, sans three ni WebGL (il dit `pret` avec `sans3d`).
-    winter: ['/js/bilan-socle.js', '/js/bilan-winter.js'],
+    // Les écrans de texte, sans three ni WebGL (ils disent `pret` avec `sans3d`) : Winter Arc (12/12/2026), les reps enchaînées (23/12/2026).
+    winter: ['/js/bilan-socle.js', '/js/bilan-texte.js'],
+    reps: ['/js/bilan-socle.js', '/js/bilan-texte.js'],
     // « Ton corps » (17/12/2026) : le poids = la courbe en 3D ; les mensurations = la silhouette de l'appli (`THSilhouettes`), sans WebGL.
     poids: [BIBLIOTHEQUES, '/js/bilan-socle.js', '/js/bilan-rendu.js', '/js/bilan-poids.js'],
     mensurations: ['/js/bilan-socle.js', '/js/silhouettes.js', '/js/bilan-mensurations.js'],
     plaque: [BIBLIOTHEQUES, '/js/bilan-socle.js', '/js/bilan-plaque.js']
   };
+  var FEUILLES = { winter: 'texte', reps: 'texte' };   // les autres : la feuille du nom de l'écran
   // Le document d'un écran : `lang`, `emb` (le cadre plein écran), sa feuille de style, ses scripts. Le corps est bâti par le script de l'écran.
   function documentDe(cle) {
     var h = '<!DOCTYPE html><html lang="fr" class="emb"><head><meta charset="utf-8">' +
       '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
-      '<link rel="stylesheet" href="/bilan/' + cle + '.css"></head><body>';
+      '<link rel="stylesheet" href="/bilan/' + (FEUILLES[cle] || cle) + '.css"></head><body>';
     (SCRIPTS[cle] || []).forEach(function (src) { h += '<script src="' + src + '"><\/script>'; });
     return h + '</body></html>';
   }
@@ -107,6 +109,7 @@
         });
       }
     });
+    var porteur = opts.porteur(bPartage, 'Partager');
     var cur = -1, prog = 0, paused = false, attend = false, horloge = false, tEcran = 0, dernierT = 0, fini = false, ferme = false, raf = null, partageEnCours = false;
     function dire(n, m, plus) { var f = frames[n]; if (f && f.contentWindow) { var o = { bilan: m }; if (plus) for (var k in plus) o[k] = plus[k]; try { f.contentWindow.postMessage(o, '*'); } catch (x) { /* l'écran est parti */ } } }
     function charger(n) { if (n >= 0 && n < N && frames[n] && !frames[n].getAttribute('srcdoc')) frames[n].setAttribute('srcdoc', documentDe(sequence[n].cle)); }
@@ -115,6 +118,8 @@
       if (f && f.getAttribute('srcdoc') && Math.abs(n - cur) > 2) { f.removeAttribute('srcdoc'); f.src = 'about:blank'; pret[n] = false; sans3d[n] = false; }
     }
     function aller(n) {
+      if (arreterLeClip) arreterLeClip(true);   // on quitte l'écran qu'on filme : le clip s'abandonne, il ne se partage pas
+      porteur.oublier();
       n = Math.max(0, Math.min(N - 1, n));
       if (cur >= 0 && frames[cur]) { dire(cur, 'arret'); frames[cur].classList.remove('on'); }
       cur = n; prog = 0; tEcran = 0; paused = false; fini = false;
@@ -246,12 +251,12 @@
     zone.addEventListener('pointermove', function (e) { if (Math.abs(e.clientX - sx) > 12) bouge = true; });
     zone.addEventListener('pointerup', function (e) {
       clearTimeout(minut);
-      if (long) { long = false; paused = false; tel.classList.remove('hold'); if (frames[cur]) dire(cur, 'reprendre'); dernierT = racine.performance.now(); return; }
+      if (long) { long = false; paused = partageEnCours || porteur.enAttente(); tel.classList.remove('hold'); if (frames[cur]) dire(cur, 'reprendre'); dernierT = racine.performance.now(); return; }
       if (bouge) return;
       var r = tel.getBoundingClientRect();
       if (e.clientX - r.left < r.width * 0.35) precedent(); else suivant();
     });
-    zone.addEventListener('pointercancel', function () { clearTimeout(minut); if (long) { long = false; paused = false; tel.classList.remove('hold'); if (frames[cur]) dire(cur, 'reprendre'); } });
+    zone.addEventListener('pointercancel', function () { clearTimeout(minut); if (long) { long = false; paused = partageEnCours || porteur.enAttente(); tel.classList.remove('hold'); if (frames[cur]) dire(cur, 'reprendre'); } });
     zone.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     function clavier(e) {
       if (e.key === 'ArrowRight') suivant();
@@ -279,14 +284,20 @@
       menu.hidden = true;
       if (partageEnCours) return;
       partageEnCours = true; paused = true;
-      var n = cur, libelle = 'Partager';
-      bPartage.textContent = 'Image…';
-      photoDe(n).then(function (fond) { return opts.partager(sequence[n].image, fond); }).then(function (r) {
-        bPartage.textContent = r === 'annule' ? libelle : 'Image prête';
-        setTimeout(function () { bPartage.textContent = libelle; }, 1400);
-      }, function () { bPartage.textContent = libelle; }).then(function () {
-        partageEnCours = false; paused = false;
-        if (frames[n]) { aller(n); }   // l'écran repart de son image 0 (la photo l'a posé sur son dernier plan)
+      var n = cur;
+      conduire(n, function () {
+        return photoDe(n).then(function (fond) { return ferme ? null : opts.partager(sequence[n].image, fond); });   // fermé entre-temps : rien ne part
+      });
+    }
+    // Un partage, du premier toucher à la suite : tant que le fichier attend un toucher, l'écran reste sur son dernier plan ; ensuite il repart de son
+    // image 0 (la photo et le clip l'ont posé sur son dernier plan), sauf si la personne est déjà ailleurs.
+    function conduire(n, faire, mots) {
+      return porteur.lancer(faire, mots).then(function () {
+        partageEnCours = false;
+        if (ferme) return;
+        if (cur !== n) { porteur.oublier(); return; }
+        paused = porteur.enAttente();
+        if (!paused && frames[n]) aller(n);
       });
     }
     // Le clip : l'écran rejoue depuis son image 0 ; à chaque image de l'hôte, UN cadre 3D est demandé à l'écran (`cadre`, transféré), posé sous le
@@ -297,21 +308,18 @@
     function clipPartage() {
       menu.hidden = true;
       if (partageEnCours) return;
-      var n = cur, e = sequence[n], mime = formatVideo(), libelle = 'Partager';
+      var n = cur, e = sequence[n], mime = formatVideo();
       var dureeClip = Math.min(DUREE_CLIP_MAX, (duree[n] > 0 ? duree[n] : DUREE_CLIP) + ARRET_SUR_IMAGE);
       partageEnCours = true;
-      bPartage.textContent = 'Vidéo…';
-      var fin = function (blob) {
-        arreterLeClip = null; cadreAttendu = null; texteAttendu = null;
-        var suite = blob ? opts.partagerVideo(e.image, blob) : Promise.resolve('rien');
-        return suite.then(function (r) {
-          bPartage.textContent = r === 'annule' ? libelle : r === 'rien' ? 'Vidéo impossible' : 'Vidéo prête';
-          setTimeout(function () { bPartage.textContent = libelle; }, 1600);
-        }, function () { bPartage.textContent = libelle; }).then(function () {
-          partageEnCours = false; paused = false;
-          if (!ferme && frames[n]) aller(n);
-        });
-      };
+      conduire(n, function () {
+        return filmer(n, mime, dureeClip).then(function (blob) { return blob === ABANDON ? { issue: 'annule' } : blob ? opts.partagerVideo(e.image, blob) : { issue: 'rien' }; });
+      }, opts.motsVideo);
+    }
+    var ABANDON = {};
+    // Filmer l'écran `n` : une promesse du `Blob`, de `null` (l'appareil n'y arrive pas), ou d'`ABANDON` (la personne a quitté l'écran ou le bilan).
+    function filmer(n, mime, dureeClip) { return new Promise(function (rendre) {
+      var abandon = false;
+      var fin = function (blob) { arreterLeClip = null; cadreAttendu = null; texteAttendu = null; rendre(abandon ? ABANDON : blob); };
       var c = doc.createElement('canvas'); c.width = LARGEUR_CLIP; c.height = HAUTEUR_CLIP;
       var ctx = c.getContext('2d'), rec, morceaux = [], dernier = null, texte = null, t0 = null, enAttente = false, fini = false, rafClip = null, garde = null;
       try { rec = new racine.MediaRecorder(c.captureStream(FPS_CLIP), { mimeType: mime, videoBitsPerSecond: DEBIT_CLIP }); } catch (x) { return fin(null); }
@@ -319,18 +327,17 @@
       var liberer = function () { fermerBmp(dernier); dernier = null; fermerBmp(texte); texte = null; };
       rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) morceaux.push(ev.data); };
       rec.onstop = function () { clearTimeout(garde); liberer(); fin(morceaux.length ? new Blob(morceaux, { type: mime.split(';')[0] }) : null); };
-      var arreter = function () { if (fini) return; fini = true; racine.cancelAnimationFrame(rafClip); dire(n, 'texteFin'); try { rec.stop(); } catch (x) { liberer(); fin(null); } };
-      arreterLeClip = arreter;
+      var arreter = function (quitte) { if (fini) return; fini = true; abandon = quitte === true; racine.cancelAnimationFrame(rafClip); dire(n, 'texteFin'); try { rec.stop(); } catch (x) { liberer(); fin(null); } };
       cadreAttendu = { n: n, recu: function (d) { enAttente = false; fermerBmp(dernier); dernier = d; } };
       texteAttendu = { n: n, recu: function (d) { fermerBmp(texte); texte = d.bmp ? d : null; } };
-      aller(n); paused = true;   // l'écran repart de son image 0 et joue ; l'hôte ne passe pas au suivant pendant le clip
+      aller(n); paused = true; arreterLeClip = arreter;   // l'écran repart de son image 0 et joue ; l'hôte ne passe pas au suivant pendant le clip
       // l'échelle du texte : celle de l'image posée (l'écran entier tient dans la hauteur), pour qu'il reste net
       var f = frames[n], lg = f ? f.getBoundingClientRect() : null;
       dire(n, 'texteDebut', { echelle: lg && lg.width && lg.height ? Math.min(3, Math.min(LARGEUR_CLIP / lg.width, HAUTEUR_CLIP / lg.height)) : 1.5 });
-      garde = setTimeout(arreter, (dureeClip + 6) * 1000);
+      garde = setTimeout(function () { arreter(); }, (dureeClip + 6) * 1000);
       var image = function (now) {
         if (fini) return;
-        if (ferme) { arreter(); return; }
+        if (ferme) { arreter(true); return; }
         if (t0 === null) { t0 = now; try { rec.start(); } catch (x) { arreter(); return; } }
         var t = (now - t0) / 1000;
         if (!enAttente) { enAttente = true; dire(n, 'cadre'); }
@@ -339,10 +346,11 @@
         rafClip = racine.requestAnimationFrame(image);
       };
       rafClip = racine.requestAnimationFrame(image);
-    }
+    }); }
     bPartage.addEventListener('pointerup', function (ev) {
       ev.stopPropagation();
       if (partageEnCours) return;
+      if (porteur.enAttente()) { partageEnCours = true; conduire(cur); return; }   // « Vidéo prête : envoyer » : la feuille s'ouvre dans CE toucher
       if (peutFilmer(cur)) { menu.hidden = !menu.hidden; return; }   // le choix Image / Vidéo ; sans vidéo possible, la photo d'avant, directement
       photoPartagee();
     });
@@ -357,7 +365,7 @@
     function sortir(ailleurs) {
       if (ferme) return;
       ferme = true;
-      if (arreterLeClip) arreterLeClip();
+      if (arreterLeClip) arreterLeClip(true);
       if (raf) racine.cancelAnimationFrame(raf);
       racine.removeEventListener('message', surMessage);
       doc.removeEventListener('keydown', clavier);

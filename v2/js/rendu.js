@@ -8110,14 +8110,12 @@
       choix.forEach(function (c) {
         var b = el('button', 'discret recap-partage-choix', c.libelle);
         b.type = 'button';
-        b.addEventListener('click', function () {
+        if (c.texte) b.addEventListener('click', function () {
           if (b.disabled) return;
           b.disabled = true;
-          Promise.resolve(c.surClic()).then(function (res) {
-            if (res === 'copie') b.textContent = 'Copié';
-            else if (res === 'telechargement') b.textContent = 'Image enregistrée';
-          }, function () {}).then(function () { b.disabled = false; });
+          Promise.resolve(c.surClic()).then(function (res) { if (res === 'copie') b.textContent = 'Copié'; }, function () {}).then(function () { b.disabled = false; });
         });
+        else brancherLePartage(b, c.libelle, c.surClic);
         liste.appendChild(b);
       });
       cible.appendChild(pa);
@@ -8269,14 +8267,13 @@
   function boutonDePartage(libelle, surClic, classe) {
     var b = el('button', classe, libelle);
     b.type = 'button';
-    b.addEventListener('click', function () {
-      if (b.disabled) return;
-      b.disabled = true;
-      Promise.resolve(surClic()).then(function (res) {
-        if (res === 'telechargement') b.textContent = 'Image enregistrée';
-      }, function () {}).then(function () { b.disabled = false; });
-    });
+    brancherLePartage(b, libelle, surClic);
     return b;
+  }
+  // Le bouton d'un partage en image : conduit par `annee.js` (`porteurDePartage`), le même que dans les bilans.
+  function brancherLePartage(b, libelle, surClic) {
+    var porteur = racine.THAnnee.porteurDePartage(b, libelle);
+    b.addEventListener('click', function () { porteur.lancer(surClic); });
   }
 
   // 250 — L'ACCORD « LIRE MES NOTES » (maquette notes-ia v4, écran A) : le même bloc sur le récap et dans la feuille du Profil.

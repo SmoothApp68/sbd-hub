@@ -35,6 +35,10 @@
 
 const CACHE_V2 = 'trainhub-v2-310';
 
+// 23/12/2026 — L'EMPREINTE DE CHAQUE FICHIER DE CODE, estampée au déploiement par le même outil que `CACHE_V2` (ne pas la remplir à la main :
+// `null` ici = rien à vérifier, en local et aux bancs). Voir `concorde`.
+const EMPREINTES = null;
+
 // Le chemin de la trappe de sortie. Tapé à la main dans la barre d'adresse
 // quand tout le reste est cassé : il doit rester court et mémorisable.
 const CHEMIN_SORTIE = '/__sw-off';
@@ -165,6 +169,30 @@ function typeCoherent(url, r) {
   if (!url || estUnePage(url)) return true;
   const types = r && r.headers && typeof r.headers.get === 'function' ? r.headers.get('content-type') : null;
   return !(types && /^\s*text\/html/i.test(types));
+}
+
+// ── UNE COQUILLE, UNE SEULE VERSION (23/12/2026) ────────────────────────────
+//
+// Pendant qu'une version se publie, l'hébergeur sert quelques secondes un MÉLANGE : le nouveau service worker et d'anciens fichiers. Une
+// installation tombée là rangeait 7 anciens fichiers avec 70 nouveaux sous le nom de la nouvelle version, et l'app ne démarrait plus jusqu'à
+// la publication suivante (constaté en ligne le 23/12 ; le journal d'erreurs en montre une autre, 12 h de suite, le 21/12).
+//
+// Chaque fichier de code publié finit donc par sa propre marque (`coquille:<empreinte>`), et le service worker connaît celle de chacun : un
+// fichier qui ne la porte pas vient d'une autre version (ou est coupé). Une MARQUE dans le texte, pas une empreinte des octets reçus : un
+// hébergeur qui ajoute un script de mesure à la page ou recompresse un fichier ne doit pas faire croire à une autre version.
+// Les scripts de `vendor/` n'ont pas de marque (la page les vérifie par `integrity`) : pour eux, l'empreinte des octets, `sha256:…`.
+// Rend 'oui', 'autre' (une autre version, prouvée) ou 'sans' (aucune marque : un fichier coupé, ou réécrit en chemin).
+async function concorde(url, reponse) {
+  const attendu = EMPREINTES && EMPREINTES[url];
+  if (!attendu) return 'oui';
+  if (attendu.indexOf('sha256:') === 0) {
+    if (typeof crypto === 'undefined' || !crypto.subtle) return 'oui';
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await reponse.clone().arrayBuffer()));
+    return 'sha256:' + Array.from(h, (o) => o.toString(16).padStart(2, '0')).join('') === attendu ? 'oui' : 'autre';
+  }
+  const texte = await reponse.clone().text();
+  if (texte.indexOf('coquille:' + attendu) !== -1) return 'oui';
+  return /coquille:[0-9a-f]{10}/.test(texte) ? 'autre' : 'sans';
 }
 
 // ── LE DÉSEMPOISONNEMENT ────────────────────────────────────────────────────
@@ -375,21 +403,59 @@ async function seDesinstaller() {
 const CACHE_ESTAMPE = /^trainhub-v2-[0-9a-f]{10}$/;
 function peutReprendre(nom) { return CACHE_ESTAMPE.test(String(nom)); }
 
-async function mettreEnCache(cache, url, reprendre) {
+// Un fichier d'une autre version se redemande un peu plus tard : la publication dure quelques secondes.
+const ATTENTES_MS = [1000, 4000, 10000];
+// ⚠️ LA GARDE NE DOIT JAMAIS BLOQUER LES MISES À JOUR POUR TOUJOURS. Si des fichiers n'ont AUCUNE marque depuis plus d'une heure, ce n'est
+// plus une publication en cours : quelque chose les réécrit en chemin, et la version s'installe comme avant. Une marque DIFFÉRENTE prouve une
+// autre version : elle n'est jamais tolérée. Le premier refus se note dans un
+// cache à part, qui ne dépend pas du numéro de version (plusieurs versions par jour) et que la première installation réussie efface.
+const CACHE_REFUS = 'coquille-refus';
+const REFUS_MAX_MS = 60 * 60 * 1000;
+async function refusTropAncien(maintenant) {
+  try {
+    const c = await caches.open(CACHE_REFUS);
+    const vu = await c.match('/premier-refus');
+    const depuis = vu ? Number(await vu.clone().text()) : NaN;
+    if (depuis > 0 && depuis <= maintenant) return maintenant - depuis > REFUS_MAX_MS;
+    await c.put('/premier-refus', new Response(String(maintenant), { status: 200 }));
+  } catch (e) { /* sans mémoire, on refuse : l'essai suivant reposera la question */ }
+  return false;
+}
+
+async function telecharger(url) {
+  const reponse = await fetch(url, { cache: 'no-cache' });
+  if (!reponse || !reponse.ok) throw new Error('réponse ' + (reponse && reponse.status));
+  if (!typeCoherent(url, reponse)) throw new Error('type inattendu pour ' + url);
+  return reponse;
+}
+
+async function mettreEnCache(cache, url, reprendre, o) {
   if (reprendre) {
     const deja = await cache.match(url);
     if (utilisable(deja, url)) return;
   }
-  const reponse = await fetch(url, { cache: 'no-cache' });
-  if (!reponse || !reponse.ok) throw new Error('réponse ' + (reponse && reponse.status));
-  if (!typeCoherent(url, reponse)) throw new Error('type inattendu pour ' + url);
+  let reponse = await telecharger(url);
+  for (let i = 0, avis; (avis = await concorde(url, reponse)) !== 'oui'; i++) {
+    if (i >= o.attentes.length) {
+      if (avis === 'sans' && await o.tolerer()) break;
+      throw new Error('fichier d’une autre version : ' + url);
+    }
+    await new Promise((r) => setTimeout(r, o.attentes[i]));
+    reponse = await telecharger(url);
+  }
   await cache.put(url, await desempoisonner(reponse));
 }
 
-async function installer(reprendre) {
+async function installer(reprendre, essai) {
+  const o = Object.assign({ attentes: ATTENTES_MS, maintenant: Date.now() }, essai);
+  let tolere = null;   // une seule question pour toute la coquille
+  o.tolerer = () => (tolere = tolere || refusTropAncien(o.maintenant));
   const cache = await caches.open(CACHE_V2);
   const reprise = reprendre === undefined ? peutReprendre(CACHE_V2) : !!reprendre;
-  await Promise.all(SHELL.map((url) => mettreEnCache(cache, url, reprise).catch(() => null)));
+  const ranger = (urls) => Promise.all(urls.map((url) => mettreEnCache(cache, url, reprise, o).catch(() => null)));
+  // LA PAGE EN DERNIER : tant qu'elle n'est pas là, tout vient du réseau ; elle ne se sert jamais avec des scripts encore absents.
+  await ranger(SHELL.filter((u) => !estUnePage(u)));
+  await ranger(SHELL.filter(estUnePage));
   // ÉCHEC FERMÉ : une coquille complète, ou rien. Chaque entrée de SHELL doit
   // être là ET utilisable (200, non redirigée, du bon type) : un cache qui en
   // manque une vaut un cache vide, en pire — il se croirait complet, et l'app
@@ -398,20 +464,46 @@ async function installer(reprendre) {
   // un, reste en place avec son cache (scénario 9 du banc) : le seul coût d'un
   // réseau capricieux est de réessayer au prochain lancement — et, depuis le
   // 17/12, de ne reprendre que ce qui manque.
-  const presents = await Promise.all(SHELL.map((u) => cache.match(u)));
+  // Relue par son NOM : « Réessayer » a pu effacer ce cache entre-temps, et la poignée d'un cache effacé se relit complète.
+  const range = await caches.open(CACHE_V2);
+  const presents = await Promise.all(SHELL.map((u) => range.match(u)));
   const manquantes = SHELL.filter((u, i) => !utilisable(presents[i], u));
   if (manquantes.length) {
     throw new Error('coquille incomplète ou invalide : ' + manquantes.slice(0, 3).join(', ') +
       (manquantes.length > 3 ? ' (+' + (manquantes.length - 3) + ')' : ''));
   }
+  // La version est là, entière : le refus d'une publication en cours est oublié (sinon la prochaine croirait la garde en panne depuis longtemps).
+  try { await caches.delete(CACHE_REFUS); } catch (e) { /* rien à oublier */ }
 }
 
 async function activer() {
   // Suppression des caches v2 périmés. Rien à purger côté v1 : il n'est plus
   // servi, donc son service worker ne peut plus rien intercepter.
+  const quand = Date.now();
   const noms = await caches.keys();
   await Promise.all(noms.map((nom) => (nom === CACHE_V2 ? null : caches.delete(nom))));
   await self.clients.claim();
+  // Une page qui s'OUVRAIT à cet instant a pu recevoir ses premiers fichiers de l'ancienne version et les suivants de celle-ci : on lui dit
+  // l'heure du passage, elle seule sait si ses scripts étaient tous arrivés (`secours.js`). Une page déjà ouverte ne bouge pas.
+  if (!noms.some((nom) => nom !== CACHE_V2 && nom.startsWith('trainhub-v2-'))) return;
+  const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  pages.forEach((p) => p.postMessage({ type: 'version', quand: quand }));
+}
+
+// Une coquille absente ou abîmée se REFAIT, en entier et vérifiée, derrière une réponse déjà servie par le réseau : « Réessayer » de l'écran de
+// secours vide le cache des fichiers (`secours.js`), et l'app doit retrouver son hors-ligne sans attendre une publication. Une seule à la fois ;
+// `waitUntil` la garde en vie sans retenir la page.
+let refection = null;
+// Une réfection refusée ne laisse pas une page devant une coquille à trous : sans page en cache, tout vient du réseau.
+async function retirerLaPage() {
+  const cache = await caches.open(CACHE_V2);
+  await Promise.all(SHELL.filter(estUnePage).map((u) => cache.delete(u)));
+}
+function refaireLaCoquille(event) {
+  if (refection) return refection;
+  refection = installer().catch(retirerLaPage).catch(() => null).then(() => { refection = null; });
+  try { if (event && event.waitUntil) event.waitUntil(refection); } catch (e) { /* l'événement est fini : la réfection vit sans lui */ }
+  return refection;
 }
 
 const PAGES_PUBLIQUES = new Set(['/confidentialite', '/mentions-legales', '/sante', '/suppression-compte', '/confidentialite.html', '/mentions-legales.html', '/sante.html', '/suppression-compte.html']);
@@ -454,14 +546,14 @@ function repondre(event) {
   // réseau lui-même (aucune attente de notre part, donc rien qui puisse pendre). Sans ça, une app installée y verrait la coquille.
   if (req.mode === 'navigate' && PAGES_PUBLIQUES.has(url.pathname)) return;
   if (req.mode === 'navigate') {
-    event.respondWith(servirCoquille(req));
+    event.respondWith(servirCoquille(req, event));
     return;
   }
 
-  event.respondWith(servirRessource(req));
+  event.respondWith(servirRessource(req, event));
 }
 
-async function servirCoquille(req) {
+async function servirCoquille(req, event) {
   const cache = await caches.open(CACHE_V2);
   const coquille = await cache.match('./index.html');
   if (utilisable(coquille)) return coquille;
@@ -472,6 +564,7 @@ async function servirCoquille(req) {
   // regarder, et ne tentait le réseau que si elle était absente.
   try {
     const reponse = await fetch(req);
+    refaireLaCoquille(event);
     if (reponse) return reponse;
   } catch (e) { /* réseau muet : on tombe sur l'erreur explicite ci-dessous */ }
   return Response.error();
@@ -490,7 +583,13 @@ function estDeLaCoquille(url) {
   try { return CHEMINS_COQUILLE.has(new URL(url).pathname); } catch (e) { return false; }
 }
 
-async function servirRessource(req) {
+// Hors de la coquille aussi (bilans, 3D), un script ou un style d'une AUTRE version n'est jamais gardé : ni celui d'avant pendant une
+// publication, ni celui d'après pendant que cette version sert encore. La page le reçoit, le prochain appel le redemande.
+async function garder(cache, req, reponse) {
+  if (await concorde('.' + new URL(req.url).pathname, reponse) === 'autre') return;
+  await cache.put(req, await desempoisonner(reponse));
+}
+async function servirRessource(req, event) {
   const cache = await caches.open(CACHE_V2);
   const enCache = await cache.match(req);
   if (utilisable(enCache, req.url)) {
@@ -499,7 +598,7 @@ async function servirRessource(req) {
     // le cache ne se repollue pas par la bande. Jamais pour la coquille (117).
     if (!estDeLaCoquille(req.url)) {
       fetch(req)
-        .then((r) => (r && r.status === 200 ? desempoisonner(r).then((n) => cache.put(req, n)) : null))
+        .then((r) => (r && r.status === 200 ? garder(cache, req, r) : null))
         .catch(() => {});
     }
     return enCache;
@@ -507,9 +606,11 @@ async function servirRessource(req) {
   // Absent ou invalide : réseau. On garde une copie propre, on rend l'originale
   // — une réponse redirigée est parfaitement valide pour une sous-ressource,
   // dont le mode de redirection est `follow`.
+  // Un fichier de la coquille n'entre dans le cache que par l'installation, vérifié (117, puis 23/12) : ici on le sert, sans le garder.
   const reponse = await fetch(req);
+  if (estDeLaCoquille(req.url)) { refaireLaCoquille(event); return reponse; }
   if (reponse && reponse.status === 200) {
-    desempoisonner(reponse.clone()).then((n) => cache.put(req, n)).catch(() => {});
+    garder(cache, req, reponse.clone()).catch(() => {});
   }
   return reponse;
 }
@@ -591,7 +692,7 @@ if (typeof module !== 'undefined' && module.exports) {
     CACHE_V2: CACHE_V2, CHEMIN_SORTIE: CHEMIN_SORTIE, SHELL: SHELL,
     INDISPENSABLES: INDISPENSABLES, typeCoherent: typeCoherent,
     utilisable: utilisable, desempoisonner: desempoisonner, PAGE_SORTIE: PAGE_SORTIE, estDeLaCoquille: estDeLaCoquille,
-    installer: installer, peutReprendre: peutReprendre, servirCoquille: servirCoquille, servirRessource: servirRessource,
+    installer: installer, concorde: concorde, refaireLaCoquille: refaireLaCoquille, activer: activer, CACHE_REFUS: CACHE_REFUS, REFUS_MAX_MS: REFUS_MAX_MS, peutReprendre: peutReprendre, servirCoquille: servirCoquille, servirRessource: servirRessource,
     // La trappe est testable en CI : elle ne lit que `caches`, `indexedDB` et
     // `self.registration` dans la portée globale — tous trois remplaçables par
     // du papier. C'est la seule façon de PROUVER qu'elle rend toujours la main,

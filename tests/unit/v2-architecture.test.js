@@ -4027,6 +4027,7 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
   const FETCH_LOCAL = { 'mouvement.js': 'lit /mouvements/*.json, fichiers statiques du site (271)',
     'bilan-tonnes.js': 'lit /bilan/<objet>.glb, un fichier statique du site, en GET (bilan de l’année en 3D)',
     'bilan-socle.js': 'lit /fonts/archivo-variable.woff2, un fichier statique du site, en GET : la police embarquée dans le texte de la photo et de la vidéo (17/12/2026)',
+    'secours.js': 'demande /service-worker.js?reparer=…, un fichier statique du site, en GET : le réseau répond-il avant de vider le cache des fichiers (23/12/2026)',
     'client.js': 'n’écrit AUCUNE adresse : `fetchBorne` enveloppe le fetch du SDK Supabase (global.fetch) pour couper une LECTURE qui pend au bout de 20 s ; elle rend la requête du SDK telle quelle (17/12/2026)' };
   test('17/12 — l’exception `fetch` de client.js ne fait que transmettre la requête du SDK, sans adresse écrite', () => {
     const src = parNom['client.js'].code;
@@ -4034,6 +4035,12 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
     expect(src).toMatch(/racine\.fetch\(entree, init\)/);
     expect(src).toMatch(/racine\.fetch\(entree, suite\)/);
     expect(parNom['client.js'].codeChaines).not.toMatch(/https?:\/\//);
+  });
+  test('23/12 — l’exception `fetch` de secours.js ne demande que le service worker du site', () => {
+    const src = parNom['secours.js'].code;
+    expect((src.match(/\bfetch\s*\(/g) || []).length).toBe(1);
+    expect(parNom['secours.js'].codeChaines).toMatch(/fetch\('\/service-worker\.js\?reparer=' \+ Date\.now\(\), \{ cache: 'no-store' \}\)/);
+    expect(parNom['secours.js'].codeChaines).not.toMatch(/https?:\/\//);
   });
   test('271 — l’exception `fetch` de mouvement.js ne lit que des chemins du site, en GET', () => {
     const src = parNom['mouvement.js'].code;

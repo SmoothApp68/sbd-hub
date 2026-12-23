@@ -29083,10 +29083,10 @@ const SETS_IMPORTES = [
     await jusqua(() => page.evaluate(() => document.querySelectorAll('.bloc-seance .ligne-serie').length >= 3), 8000);
     await ouvrirPourquoi160();
 
-    // A. LE BOUTON : en bas de la feuille, « 10 questions par jour » dessous.
-    ok('[DC160] le bouton « Demander au coach » est en bas de la feuille « Pourquoi », « 10 questions par jour » dessous',
+    // A. LE BOUTON : en bas de la feuille, « 20 messages au coach par jour » dessous.
+    ok('[DC160] le bouton « Demander au coach » est en bas de la feuille « Pourquoi », « 20 messages au coach par jour » dessous',
       sp160(await texte160('.assistant-demander')) === 'Demander au coach' &&
-        sp160(await texte160('.assistant-reste')) === '10 questions par jour' &&
+        sp160(await texte160('.assistant-reste')) === '20 messages au coach par jour' &&
         await page.evaluate(() => !document.querySelector('#feuille-contenu .assistant-demander').disabled),
       JSON.stringify([await texte160('.assistant-demander'), await texte160('.assistant-reste')]));
 
@@ -29167,8 +29167,8 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .assistant-puce >> nth=1');
     await jusqua(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .assistant-r') &&
       !document.querySelector('#feuille-contenu .assistant-attente')), 8000);
-    ok('[DC160] le quota atteint : la bulle locale « Tu as posé tes 10 questions d’aujourd’hui. Le compteur repart demain. »',
-      appels160() === avantQuota + 1 && /Tu as posé tes 10 questions d’aujourd’hui\. Le compteur repart demain\./.test(sp160((await textes160('.assistant-r')).slice(-1)[0])),
+    ok('[DC160] le quota atteint : la bulle locale « Tu as envoyé tes 20 messages au coach pour aujourd’hui. Le compteur repart demain. »',
+      appels160() === avantQuota + 1 && /Tu as envoyé tes 20 messages au coach pour aujourd’hui\. Le compteur repart demain\./.test(sp160((await textes160('.assistant-r')).slice(-1)[0])),
       JSON.stringify([appels160(), await textes160('.assistant-r')]));
     await page.fill('#feuille-contenu .assistant-champ input', 'Et pour demain ?');
     await page.press('#feuille-contenu .assistant-champ input', 'Enter');
@@ -29673,7 +29673,41 @@ const SETS_IMPORTES = [
     ok('[PAC] le chat n’ouvre ni séance ni feuille, ne porte aucune puce ni « J’ai compris », et RIEN n’est écrit (profil, séances, séries)',
       pq.chat && !pq.feuille && pq.puces === 0 && pq.compris === 0 && JSON.stringify(profil171()) === profilAvantPq &&
         base.sets.length === nbSetsAvantPq && base.sessions.length === nbSessionsAvantPq && await page.evaluate(() => document.getElementById('vue-seance').hidden));
+    ok('[PAC] seul l’exercice CITÉ part, jamais l’historique entier (IA-2)',
+      !!envoyePq.listes && envoyePq.listes.exercices_faits.join() === 'squat_pac', JSON.stringify(envoyePq.listes && envoyePq.listes.exercices_faits));
     await page.unroute('**/functions/v1/demander-coach');
+
+    // LA RÉPONSE EN RETARD (23/12/2026, APP3-3) : on quitte le chat avant qu'elle arrive ; elle ne ramène pas l'écran, elle attend dans le fil.
+    let lacher = null, partie = false;
+    await page.route('**/functions/v1/demander-coach', async (route) => {
+      partie = true;
+      await new Promise((r) => { lacher = r; });
+      await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+        body: JSON.stringify({ intention: 'duree', cle: '60', reste: 17 }) });
+    });
+    await page.fill('.parler-saisie input', 'plus que 60 min par séance');
+    await page.press('.parler-saisie input', 'Enter');
+    await jusqua(() => Promise.resolve(partie), 6000, 'question partie');
+    await page.goBack();
+    await jusqua(() => page.evaluate(() => document.getElementById('vue-parler').hidden), 5000, 'chat quitté');
+    const recue = page.waitForResponse('**/functions/v1/demander-coach');
+    lacher();
+    await recue;
+    const revenu = await page.waitForSelector('#vue-parler:not([hidden])', { timeout: 1000 }).then(() => true, () => false);
+    ok('[PAC] une réponse qui arrive après avoir quitté le chat ne le ramène pas par-dessus l’écran affiché', revenu === false);
+    await page.unroute('**/functions/v1/demander-coach');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler 3');
+    await ouvrirParler171();
+    ok('[PAC] la réponse attendait dans le fil', await page.evaluate(() => /Durée d’une séance : 60 min/.test(document.getElementById('parler-corps').textContent)));
+
+    // LE RÉSEAU (23/12/2026, REN1-8) : le champ s'éteint et se rallume sans ressortir de l'écran ; ce qui était tapé reste.
+    await page.fill('.parler-saisie input', 'je veux 4 séances');
+    await page.context().setOffline(true);
+    const eteint = await jusqua(() => page.evaluate(() => document.querySelector('.parler-saisie input').disabled), 4000, 'champ éteint').then(() => true, () => false);
+    await page.context().setOffline(false);
+    const rallume = await jusqua(() => page.evaluate(() => !document.querySelector('.parler-saisie input').disabled), 4000, 'champ rallumé').then(() => true, () => false);
+    ok('[PAC] le réseau tombe puis revient : le champ s’éteint puis se rallume, la phrase tapée est toujours là',
+      eteint && rallume && (await page.inputValue('.parler-saisie input')) === 'je veux 4 séances', JSON.stringify([eteint, rallume]));
     base.sessions = []; base.sets = [];
     await aller('/saisie');
     await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler');

@@ -29,7 +29,6 @@ const K = (globalThis as any).THControleNotes;
 // À RELIRE AU DÉPLOIEMENT (Claude.ai) : identifiant de version, jamais un alias — page « Models » d'Anthropic.
 // Le modèle des notes est évalué à part de celui de demander-coach.
 const MODELE_NOTES = 'claude-haiku-5-5';
-const MAX_PAR_JOUR = 10;
 const DELAI_MODELE_MS = 20_000;   // 252 : la réflexion allonge la réponse
 const VIDE = { propositions: [] };
 
@@ -140,6 +139,11 @@ Deno.serve(async (req: Request) => {
   if (eu || !u || !u.user) return rendre({ erreur: 'jeton' }, 401);
   const userId: string = u.user.id;
 
+  // 1 bis. L'accès à l'IA : la même garde que `demander-coach` (`C.accesOuvert`), avant de lire le corps.
+  const { data: acces, error: ea } = await service.from('profiles').select('tier').eq('id', userId).maybeSingle();
+  if (ea) return rendre({ erreur: 'indisponible' }, 503);
+  if (!C.accesOuvert(acces)) return rendre({ erreur: 'acces' }, 403);
+
   // 2. Le corps : borné AVANT d'être lu, puis liste blanche.
   if (C.corpsTropGros(req.headers.get('content-length'), C.MAX_CORPS)) return rendre({ erreur: 'corps' }, 413);
   let corps: Record<string, unknown>;
@@ -160,7 +164,7 @@ Deno.serve(async (req: Request) => {
   if (!purge.corps.notes.length) return rendre(VIDE);
 
   // 5. Le quota du jour (partagé avec demander-coach) : le reste, ou −1.
-  const { data: reste, error: eq } = await service.rpc('assistant_prendre_question', { p_user: userId, p_max: MAX_PAR_JOUR });
+  const { data: reste, error: eq } = await service.rpc('assistant_prendre_question', { p_user: userId, p_max: C.MAX_PAR_JOUR });
   if (eq) { console.warn('lire-notes', 'quota_indisponible'); return rendre(VIDE, 503); }
   if (reste === -1) return rendre({ propositions: [], quota: 'epuise' });   // non sensible : le runner des 60 cas s'arrête au lieu de fausser son verdict
 

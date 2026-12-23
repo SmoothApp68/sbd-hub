@@ -27,7 +27,7 @@ local peuplé → reconcileLogsFromCloud (ajouter les manquantes)
 
 1. **Suppressions cross-device (tombstones)** : **aucun mécanisme de tombstone** dans le code (grep `deletedLogs`/`tombstone` = 0). La réconciliation est **purement additive** → une séance supprimée sur A **reste** sur B, et peut même **ressusciter** (B re-pousse la séance dans `workout_sessions` via le dual-write → A la re-télécharge). **Gap connu, à traiter séparément** (le prompt demande explicitement de ne PAS l'inventer ici).
 2. **Édition d'une séance EXISTANTE, propagation cross-device** : la réconciliation `workout_sessions` est additive (manquantes seulement) ; elle ne ré-télécharge pas le `data` des séances partagées (ce serait re-pull tout l'historique = lourd, ce qu'on évite). Détecter une édition distante sans tout télécharger exigerait une **colonne `editedAt` sur `workout_sessions`** (schéma = Claude.ai, futur). Piste #2 garantit au moins qu'une édition **n'est pas écrasée** au merge du blob.
-3. Sécurité données (résiduels Jordan/Léa/`430d`, `workout_sessions=0`) : le code **ne perd rien** — sur un nouvel appareil leurs logs viennent encore du **blob** (merge), et leur prochain sync **backfille** `workout_sessions` via le dual-write (`syncLogsToSupabase` insère les manquantes). La réconciliation additive est sûre (n'efface jamais le local).
+3. Sécurité données (résiduels Profil A/Profil B/`430d`, `workout_sessions=0`) : le code **ne perd rien** — sur un nouvel appareil leurs logs viennent encore du **blob** (merge), et leur prochain sync **backfille** `workout_sessions` via le dual-write (`syncLogsToSupabase` insère les manquantes). La réconciliation additive est sûre (n'efface jamais le local).
 
 ---
 
@@ -60,7 +60,7 @@ backfill **sûr** et un **générateur de doublons** :
 à condition que les deux utilisent la **même clé** `session_id = log.id` (a).
 
 ### Ordre STRICT (ne jamais purger avant couverture confirmée)
-1. **Backfill `workout_sessions`** des comptes à logs uniquement-dans-le-blob (Jordan `0f1a…` 144 / Léa `9ed8…` 126 / `430d…` 64 = 334 séances) — mapping : `log.id→session_id`, `log.timestamp(ms)→timestamp(tstz)`, `volume`, `duration`, `exercises.length→exercise_count`, log entier→`data`. **`session_id = log.id` impératif.**
+1. **Backfill `workout_sessions`** des comptes à logs uniquement-dans-le-blob (Profil A `0f1a…` 144 / Profil B `9ed8…` 126 / `430d…` 64 = 334 séances) — mapping : `log.id→session_id`, `log.timestamp(ms)→timestamp(tstz)`, `volume`, `duration`, `exercises.length→exercise_count`, log entier→`data`. **`session_id = log.id` impératif.**
 2. **Vérif couverture 1:1** : `count(data->'logs')` du blob == `count(workout_sessions)` pour chaque compte (avant/après, sous les yeux d'Aurélien).
 3. **Purge** `UPDATE sbd_profiles SET data = data - 'logs'` — **uniquement après couverture 100 % confirmée** par compte.
 4. **Revert `statement_timeout` 30s → 8s** (rôle `authenticated`) — après confirmation des blobs allégés.

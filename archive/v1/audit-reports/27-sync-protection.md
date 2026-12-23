@@ -10,7 +10,7 @@
 
 ```
 1. User fait 2 séances en offline (localStorage = S1+S2, updatedAt=18h00)
-2. Léa sur autre appareil push vers cloud → cloudTs=18h30
+2. Profil B sur autre appareil push vers cloud → cloudTs=18h30
 3. User remonte en Wi-Fi → syncFromCloud() : cloudTs(18h30) > lastPush(17h00)
 4. Avant fix : db = cloudData → S1+S2 PERDUS
 ```

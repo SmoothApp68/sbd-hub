@@ -18762,7 +18762,7 @@
   }
   // 12/12/2026 (option B, décision d'Aurélien) — UNE ligne de routine sans zone écrite par le générateur (un accessoire, une place
   // déduite de tes séances) reçoit la zone que `Moteur.zoneDe` (le rangement, §9.1.2) donne à ses reps : sans elle, la séance ne lit pas
-  // la sous-histoire de la zone et un test lourd nourrit la charge de travail d'un accessoire (cas du couché d'Alexis). Les zones de
+  // la sous-histoire de la zone et un test lourd nourrit la charge de travail d'un accessoire (cas réel d'un couché). Les zones de
   // force (Lourd, Mix) ne sont jamais déduites (elles changent le comportement de la place : MOTEUR §9.29) ; une tenue (sans reps),
   // jamais. `null` = Automatique, comme avant.
   function zoneEcriteDeLaLigne(l) {

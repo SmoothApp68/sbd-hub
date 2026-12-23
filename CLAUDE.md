@@ -35,7 +35,7 @@ numéro dans l'archive.
 
 ## 1. IDENTITÉ
 
-**Trainbase** = nom **produit** (depuis le 18/12/2026 ; l'app s'appelait TrainHub : le nom ne subsiste que dans des identifiants internes gardés exprès — caches `trainhub-v2…`, base locale `trainhub-photos-…`, format `trainhub-mouvement/8` —, jamais dans un texte lu ; garde `tests/unit/v2-nom-de-l-app.test.js`). **SBD Hub** = nom du **repo** (`SmoothApp68/sbd-hub`, **public** — constaté le 16/11/2026 par `gh api` ; la visibilité est une décision d'Aurélien, jamais la tienne ; aucune clé secrète n'y est écrite, mais des identifiants d'utilisateurs y figurent encore : ne jamais y ajouter de donnée personnelle). Ne pas les opposer.
+**Trainbase** = nom **produit** (depuis le 18/12/2026 ; l'app s'appelait TrainHub : le nom ne subsiste que dans des identifiants internes gardés exprès — caches `trainhub-v2…`, base locale `trainhub-photos-…`, format `trainhub-mouvement/8` —, jamais dans un texte lu ; garde `tests/unit/v2-nom-de-l-app.test.js`). **SBD Hub** = nom du **repo** (`SmoothApp68/sbd-hub`, **public** — constaté le 16/11/2026 par `gh api` ; la visibilité est une décision d'Aurélien, jamais la tienne ; aucune clé secrète n'y est écrite, les prénoms, identifiants et séances datées des testeurs en ont été retirés le 23/12/2026, l'historique git les garde : ne jamais y ajouter de donnée personnelle). Ne pas les opposer.
 
 PWA fitness de powerlifting/powerbuilding (français), pour Aurélien et un petit groupe d'utilisateurs réels.
 - Hébergement : **Cloudflare Pages**, à la racine du domaine, avec **`v2/` comme dossier publié**.
@@ -260,6 +260,7 @@ trappe `/__sw-off` pendrait avec lui.
 - **Le superset par tours** (261, ECRAN-SAISIE §7 quinvicies ter) : en séance, un superset s'affiche en blocs CHAUFFE / SEUL / TOUR n ; l'ordre se calcule dans `v2/js/tours.js` (`THTours.ordonner`, pur, aucune décision du coach), `rendu.js` le pose. Une série garde sa place (le tour = son rang dans SON exercice) ; le bloc SEUL ne naît que de séries d'un même exercice faites d'affilée en tête de `validee_a`. Aucune mise en avant de la série qui arrive, aucun rail vert. Le mode programme (éditeur) garde `{ entrelacer: true }`.
 - **L'état du compte ne se vide qu'à un endroit** (P0, 28/11/2026, synthèse vague 3 §1.1) : `viderEtatDuCompte(pour)` dans `app.js` (`'memoire'`, `'session'`, `'changement'`, `'quitter'`), appelée par `garantirProprietaire`, `deconnecter`, `sessionTerminee` (le SDK) et `arreterLEntree` ; la mémoire par UNE liste (`oublierLaMemoireDuCompte`, `localVide`), avant toute attente du disque ; les clés d'appareil du compte par `Quitter.effacerReglagesDuCompte` (effacement par défaut, sauf `CLES_DE_L_APPAREIL` et `PREFIXES_PAR_COMPTE`) ; les magasins du cache PARCOURUS (`Cache.nomsDesMagasins`), jamais listés. Un propriétaire du cache illisible ARRÊTE l'entrée (sauf base tenue par un autre onglet, 117). Une variable d'état ou une clé `th-v2…` nouvelle s'inscrit là. Tests : `tests/unit/v2-comptes-etanches.test.js`.
 - **La file du téléphone décide, jamais la mémoire vidée ni le serveur** (23/12/2026, ECRAN-SAISIE « Delta du 23/12/2026 — ne jamais perdre une séance ») : toute vidange de la mémoire (`viderEtatDuCompte`) invalide ce qui est en vol et remet `fileLue` / `seanceLue` à faux : le disque se relit et se FOND (`adopterLaLecture`) avant la moindre écriture. Une séance `en_cours` en base dont la fin ou la suppression attend dans la file (`Attente.seancesTranchees`) n'est jamais reprise ni refermée ; une séance reprise garde ses séries en attente (`Attente.seriesAvecLaFile`). Le brouillon d'une séance finie ou abandonnée ne s'efface que par `retirerLeBrouillonFini`, une fois la file sur le disque. Test : `tests/unit/v2-perte-de-seance-locale.test.js`.
+- **Ce qu'un compte laisse en partant** (23/12/2026) : `viderEtatDuCompte(…, effacer)` ne déduit pas ce qu'il efface, la personne l'a demandé : « Tout effacer » (`'telephone'`) et « Supprimer mon compte » (`'compte'`, qui garde les séances en attente d'un AUTRE compte) effacent aussi ses photos ; « Quitter » les laisse (elles ne sont nulle part ailleurs). Toute variable d'état d'`app.js` est remise à zéro par `oublierLaMemoireDuCompte` ou inscrite avec sa raison dans la garde. Test : `tests/unit/v2-rien-du-compte-qui-part.test.js`.
 - **`app.js` ne se découpe pas** (diagnostic H1, 04/11/2026) ; toute nouvelle grosse fonctionnalité naît dans son propre module pur (`faits.js`, `equilibres.js`), `app.js` câble.
 - **Le module des faits** (58-1) : l'assemblage des faits (séances et séries, records d'une séance,
   d'un mois, du jour, le dernier record, la semaine affichée, les exercices faits) vit dans
@@ -351,8 +352,9 @@ trappe `/__sw-off` pendrait avec lui.
 
 ## 5. AURÉLIEN, LES COMPTES ET CE QU'IL ATTEND (résumé de l'ancien §15-§16)
 
-- **Aurélien = `aurel_br`, `user_id 6e2936e7…`.** Autres comptes réels : Léa (`9ed88c34…`),
-  Jordan (`0f1a1bf5…`), Alexis (`430d35d6…`), Mélodie (`ea326c88…`). Toute action sur leurs données passe par
+- **Aurélien = `aurel_br`.** D'autres personnes réelles utilisent l'app : leurs noms, identifiants et séances ne s'écrivent
+  jamais ici (dépôt public) ; ils se lisent dans la base. Un cas tiré d'une vraie séance devient un cas de test avec un profil
+  neutre (« profil A ») et des dates inventées. Toute action sur leurs données passe par
   **Claude.ai** (§2) ; ses données de référence se lisent dans la base, pas ici.
 - Il délègue l'architecture et le coaching (« c'est toi le coach ») **mais** attend une **recommandation claire, avec
   son raisonnement**, pas des questions ouvertes. Il valide maquettes et specs avant l'implémentation.

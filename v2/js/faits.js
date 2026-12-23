@@ -1808,6 +1808,33 @@
       return compte;
     }
 
+    // 23/12/2026 — CE QUE LES SÉANCES DISENT DE CHAQUE MARCHE, sur TOUT l'historique (« tes dips du 2 juin » restent un fait) : par exercice d'une échelle,
+    // `{ date, reps, duree, tenue, meilleure: { charge, reps, date } }` — la date de la séance la plus récente, la plus longue série en reps et en secondes, si
+    // une séance l'a TENU (`Moteur.marcheTenue`), et sa série la plus lourde. Seulement des séries de travail. Lu par `Modele.ouEnEstPourFigure`, pour le
+    // chat et pour le programme : les deux lisent les mêmes faits.
+    function faitsDesMarches(c) {
+      var index = Modele.indexerExercices(c.exercices || []), out = {};
+      seancesDatees(c).forEach(function (s) {
+        var parSlug = {};
+        (s.series || []).forEach(function (x) {
+          if (x && x.exercise_slug && Modele.echelleDe(index[x.exercise_slug]) !== null && Modele.estTravail(x)) (parSlug[x.exercise_slug] = parSlug[x.exercise_slug] || []).push(x);
+        });
+        Object.keys(parSlug).forEach(function (slug) {
+          var f = out[slug] || (out[slug] = { date: null, reps: null, duree: null, tenue: false, meilleure: null });
+          if (f.date === null || new Date(s.debut) > new Date(f.date)) f.date = s.debut;
+          parSlug[slug].forEach(function (x) {
+            if (typeof x.reps === 'number') f.reps = Math.max(f.reps || 0, x.reps);
+            if (typeof x.duree_s === 'number') f.duree = Math.max(f.duree || 0, x.duree_s);
+          });
+          var lourde = Modele.serieLaPlusLourde(parSlug[slug].map(function (x) { return { charge: x.charge_kg, reps: x.reps, jour: s.debut }; })
+            .concat(f.meilleure ? [{ charge: f.meilleure.charge, reps: f.meilleure.reps, jour: f.meilleure.date }] : []));
+          if (lourde) f.meilleure = { charge: lourde.charge, reps: lourde.reps, date: lourde.jour };
+          if (!f.tenue && Moteur.marcheTenue({ series: parSlug[slug], bas: null })) f.tenue = true;
+        });
+      });
+      return out;
+    }
+
     // 188-2 (MOTEUR §9.27 bis) — LES CHUTES DE REPS d'un exercice : pour chacune de ses `n` dernières séances qui ont au moins trois
     // séries de travail à la MÊME charge pour la 1re et la 3e (sinon la baisse n'est pas celle de la fatigue), la part de reps
     // perdue de la série 1 à la série 3, `(reps1 − reps3) / reps1`. Les plus récentes d'abord. Une série « ne compte pas » est
@@ -3220,6 +3247,7 @@
       historiqueDesExercices: historiqueDesExercices,
       recentsDesExercices: recentsDesExercices,
       marchesTenues: marchesTenues,
+      faitsDesMarches: faitsDesMarches,
       chutesDeReps: chutesDeReps,
       reposReelsDe: reposReelsDe,
       habitudes: habitudes,

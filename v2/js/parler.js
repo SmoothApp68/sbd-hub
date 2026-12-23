@@ -45,19 +45,19 @@
     corps: 'Tu veux le travailler davantage ?',
     competence: 'Pas encore : je sais le noter, pas encore le construire.',
     ouEnEst: 'Où tu en es',
-    cheminVers: 'Ton chemin : ',
-    luDans: 'lu dans tes séances',
-    pasDeDonnee: 'pas de donnée : je te demande',
-    viser: 'Viser cette figure',
+    cote: { tirer: 'Tirer', pousser: 'Pousser' },
+    prochaine: 'ta prochaine étape',
+    enCours: 'tu y travailles',
+    combien: 'combien d’affilée ?',
+    noter: 'Noter',
+    coachsDisent: 'Ce que disent les coachs',
     visee: 'Tu la vises : retirer',
-    viseeDite: 'C’est noté : tu vises cette figure. Ton programme ne change pas encore.',
+    viseeDite: 'C’est noté : tu vises cette figure. Un programme de calisthénie la travaille dès que je le construis ; tes routines d’aujourd’hui ne changent pas.',
     retireeDite: 'C’est retiré.',
-    derniereFois: 'dernière fois ',
     figureSeulement: 'Je ne la construis pas encore dans ton programme : je te montre seulement où tu en es.',
-    sansBlocage: 'Ce sont des repères, pas des conditions : rien ne t’empêche de commencer.',
+    sansBlocage: 'C’est un repère, tu peux essayer avant.',
     sansPrerequis: 'Les sources que j’ai lues ne citent aucun prérequis de force dans un autre mouvement.',
-    conseille: 'conseillé',
-    repereCourant: 'repère courant',
+    repereCourant: 'Repère courant',
     horsListe: 'Je ne sais pas encore faire ça.',
     pourquoiEntete: 'Voilà ce que je te proposerais si tu t’entraînais maintenant.',
     pourquoiSansHistorique: 'Pas encore d’historique sur cet exercice.',
@@ -318,37 +318,101 @@
         return { compris: { titre: 'Un programme' + (r.jours ? ', ' + r.jours + ' jours' : ''), sous: null },
                  texte: TEXTES.programme, puce: puce('programme', { jours: r.jours === undefined ? null : r.jours }) };
       case 'competence': {
-        // 14/12/2026 — « je veux faire un muscle-up » : la carte DIT où en est la personne, échelle par échelle, lu dans ses séances
-        // (`c.ouEnEst(figure)` : `Modele.ouEnEstPourFigure`). Une échelle sans donnée se demande, elle ne compte jamais comme une faiblesse.
-        // Un lien muet (`c.muet` : 65 ans et plus, « Me ménager ») ne montre aucun repère ni conseil. Rien n'est écrit, aucune puce.
+        // 14/12/2026, refait le 23/12/2026 (maquette en deux colonnes) — « je veux faire un muscle-up » : le chemin jusqu'à la figure, lu dans les séances
+        // (`c.ouEnEst(figure)` : `Modele.ouEnEstPourFigure`, la lecture du programme). Une base sans donnée se demande, elle ne compte jamais comme une faiblesse.
+        // `c.muet` (65 ans et plus, « Me ménager ») : les faits seuls, ni étape, ni repère, ni conseil. Rien n'est écrit sans un geste.
         var oe = typeof c.ouEnEst === 'function' && r.cle ? c.ouEnEst(r.cle) : null;
         if (!oe) return { compris: null, texte: TEXTES.competence, puce: null };
-        var jour = typeof c.jourEnTexte === 'function' ? c.jourEnTexte : function (d) { return String(d); };
-        // 15/12/2026 (maquette « Où tu en es », validée) — UNE échelle par figure : la sienne, ses marches en pastilles (`marches` : fait, dernière, rien), le SOCLE en tête
-        // (la marche utile des échelles voisines, jamais leur sommet). Les faits du socle et les conseils viennent des liens ; rien n'est écrit.
-        var faitsDuSocle = oe.lignes.map(function (l) {
-          return l.titre + ' : ' + (l.fait ? l.fait.nom + ' · ' + TEXTES.derniereFois + jour(l.fait.date) : TEXTES.pasDeDonnee);
-        });
-        var lignes = oe.echelles.map(function (e, i) {
-          return { titre: e.titre || TEXTES.cheminVers + oe.nom,
-                   valeur: e.fait ? e.fait.nom + ' · ' + TEXTES.derniereFois + jour(e.fait.date) : TEXTES.pasDeDonnee,
-                   marches: e.marches.map(function (m) { return { nom: m.nom, etat: m.etat, socle: m.socle }; }),
-                   faits: i === 0 ? faitsDuSocle : [] };
-        });
-        var conseils = c.muet ? [] : oe.lignes.map(function (l) {
-          var q = l.repere ? TEXTES.repereCourant + ' : ' + l.repere.n + ' ' + l.repere.unite : TEXTES.conseille;
-          return l.titre + ' : ' + q + ' (' + l.note + ')';
-        });
-        var notes = c.muet ? [] : (oe.lignes.length ? [TEXTES.sansBlocage] : [TEXTES.sansPrerequis]);
-        if (oe.note) notes = [oe.note].concat(notes.filter(function (n) { return n !== TEXTES.sansPrerequis; }));
-        if (oe.sansViser) notes = notes.concat([TEXTES.figureSeulement]);
-        return { compris: null, texte: null, puce: null,
-                 echelles: { titre: oe.nom + ' : ' + TEXTES.ouEnEst.toLowerCase(), sous: TEXTES.luDans, lignes: lignes, conseils: conseils, notes: notes,
-                            viser: oe.sansViser ? null : { cle: r.cle, vise: c.figureVisee === r.cle } } };
+        return { compris: null, texte: null, puce: null, echelles: cheminEnMots(oe, c, r.cle) };
       }
       default:
         return { compris: null, texte: TEXTES.horsListe, puce: puce('profil') };
     }
+  }
+
+  // ── Le chemin d'une figure, en mots ─────────────────────────────────────
+  // `oe` : `Modele.ouEnEstPourFigure`. Rend ce que `Rendu.rendreCheminDeFigure` dessine : `{ cle, conclusion, force, chemins, demande, viser, coachs, notes }`.
+  function enBas(t) { return t.toLowerCase(); }
+  function finir(t) { return t.replace(/\.*$/, '.'); }   // « le 11 déc. » finit déjà par un point
+  function liste(l) { return racine.THModele.enumerer(l); }
+  function cheminEnMots(oe, c, cle) {
+    var jour = typeof c.jourEnTexte === 'function' ? c.jourEnTexte : function (d) { return String(d); };
+    var Mo = racine.THModele, def = oe.def, premier = oe.chemins[0];
+    var fait = function (m) { return m.fait && m.fait.date ? 'fait ' + jour(m.fait.date) : null; };
+    var chemins = oe.chemins.map(function (ch) {
+      var estEtape = function (slug) { return !c.muet && ch.etapes.some(function (e) { return e.slug === slug && e.connu; }); };   // une base sans donnée se demande : ce n'est pas encore une étape
+      var tuile = function (m, socle) {
+        var vise = estEtape(m.slug) || (socle && !!socle.dessous && estEtape(socle.dessous.slug));
+        var quand = fait(m) || (socle && socle.lestee ? 'fait ' + jour(socle.lestee.meilleure.date) : null);
+        return { nom: m.nom, etat: vise ? 'etape' : quand || (socle && socle.acquise) ? 'fait' : null,
+                 sous: vise ? (quand ? TEXTES.enCours : TEXTES.prochaine) : quand || m.precision || null };
+      };
+      var tronc = ch.tronc.slice().reverse().map(function (r) { return r.marches.map(function (m) { return tuile(m); }); });
+      var sommet = ch.sommet ? Object.assign(tuile(ch.sommet), { nom: ch.titre ? ch.sommet.nom : oe.nom }) : null;
+      return { titre: ch.titre, sommet: sommet, tronc: tronc.slice(1),
+               colonnes: ch.colonnes.map(function (k) {
+                 return { titre: ch.colonnes.length > 1 ? TEXTES.cote[k.voie] : null,
+                          marches: k.marches.slice().reverse().map(function (m) { return tuile(m); }).concat([tuile(k.socle, k.socle)]) };
+               }) };
+    });
+    var inconnues = premier.colonnes.filter(function (k) { return !k.socle.connu && k.socle.depart; });
+    var coachs = c.muet ? [] : def.coachs ? [def.coachs]
+      : premier.colonnes.length ? [TEXTES.repereCourant + ' : ' + premier.colonnes.map(function (k) { return k.repere.n + ' ' + k.repere.unite; }).join(', ') +
+          ' (' + premier.colonnes[0].note + '). ' + TEXTES.sansBlocage]
+      : oe.sansViser ? [] : [TEXTES.sansPrerequis];
+    return {
+      cle: cle, conclusion: conclusionDuChemin(oe, c, jour), force: c.muet ? null : phraseDeForce(oe, jour, Mo), chemins: chemins,
+      demande: inconnues.length && !c.muet ? { combien: TEXTES.combien, bouton: TEXTES.noter,
+        champs: inconnues.map(function (k) { return { cle: k.socle.depart, titre: k.titre, max: racine.THProfil.DEPART_BORNES[k.socle.depart] }; }) } : null,
+      coachs: coachs, notes: [oe.note, oe.sansViser ? TEXTES.figureSeulement : null].filter(Boolean),
+      viser: oe.sansViser ? null : { cle: cle, vise: c.figureVisee === cle, libelle: 'Viser ' + def.le }
+    };
+  }
+  // LA CONCLUSION : où tu en es, ce qui vient. Des faits et une suite, jamais un jugement.
+  function conclusionDuChemin(oe, c, jour) {
+    var def = oe.def, ch = oe.chemins[0], maj = racine.THModele.majuscule;
+    if (c.muet || oe.chemins.length > 1) return oe.nom + ' : ' + enBas(TEXTES.ouEnEst) + '.';
+    if (ch.sommet && ch.sommet.fait) return finir('Tu as déjà fait ' + def.le + (ch.sommet.fait.date ? ', ' + jour(ch.sommet.fait.date) : ''));
+    var cols = ch.colonnes;
+    if (cols.length && !cols.some(function (k) { return k.socle.connu; })) {
+      return def.chemin + ' ' + (cols.length > 1 ? 'Dis-moi où tu en es sur les deux.' : 'Dis-moi où tu en es.');
+    }
+    var bases = cols.filter(function (k) { return !k.socle.acquise; });
+    var suites = ch.etapes.filter(function (e) { return !e.socle; });
+    var noms = suites.map(function (e) { return enBas(e.nom); });
+    if (bases.length) {
+      var phrases = bases.map(function (k) {
+        var s = k.socle;
+        if (!s.connu) return 'Dis-moi où tu en es sur les ' + enBas(k.titre) + '.';
+        if (s.dessous) return 'Pas encore de ' + s.un + ' : je te propose les ' + enBas(s.dessous.nom) + '.';
+        if (s.reps === null) return maj(enBas(k.titre)) + ' : la base, c\u2019est ' + s.seuil + ' d\u2019affilée.';
+        return maj(enBas(k.titre)) + ' : ' + s.reps + ' d\u2019affilée, la base en demande ' + s.seuil + '.';
+      });
+      var connues = bases.filter(function (k) { return k.socle.connu; });
+      var tete = suites.length ? 'Côté ' + cols[suites[0].colonne].voie + ', la suite : ' + noms[0] + '.'
+        : connues.length ? 'On commence par les ' + connues.map(function (k) { return enBas(k.titre); }).join(' et les ') + '.' : null;
+      return [tete].concat(phrases).filter(Boolean).join(' ');
+    }
+    if (!suites.length) return oe.nom + ' : ' + enBas(TEXTES.ouEnEst) + '.';
+    if (suites[0].colonne !== null) {
+      if (suites.length > 1) return 'Tu as les bases des deux côtés. La suite : ' + liste(noms) + '.';
+      var autre = cols.filter(function (k, i) { return i !== suites[0].colonne; })[0];
+      return (autre ? 'Côté ' + autre.voie + ', c\u2019est bon. ' : '') + 'La suite se joue côté ' + cols[suites[0].colonne].voie + ' : ' + noms[0] + '.';
+    }
+    var debut = cols.length > 1 ? 'Tu as ce qu\u2019il faut pour tirer et pour pousser. ' : cols.length ? 'Tu as la base. ' : '';
+    return debut + (suites[0].enCours ? 'Tu travailles ' : 'La suite : ') + noms.join(' ou ') + '.';
+  }
+  // LA FORCE RAPPORTÉE AU POIDS : ce que les séances en montrent (une série lestée, sinon les reps au poids du corps). Un fait sur la figure, rien sur la personne.
+  function phraseDeForce(oe, jour, Mo) {
+    var cols = oe.chemins[0].colonnes, def = oe.def;
+    var lestee = cols.map(function (k) { return k.socle.lestee; }).filter(function (l) { return l && l.meilleure && l.meilleure.charge > 0; })[0];
+    if (lestee) return finir(def.a + ', c\u2019est ta force par rapport à ton poids qui compte. Tes ' + enBas(lestee.nom) + ' le montrent : +' +
+      Mo.formatMesure({ charge_kg: lestee.meilleure.charge, reps: lestee.meilleure.reps }) + (lestee.meilleure.date ? ' ' + jour(lestee.meilleure.date) : ''));
+    if (cols.length > 1 && cols.every(function (k) { return k.socle.reps >= 1; })) {
+      return def.a + ', tu soulèves tout ton poids. Tes ' + cols.map(function (k) { return enBas(k.titre); }).join(' et tes ') + ' montrent où tu en es : ' +
+        liste(cols.map(function (k) { return String(k.socle.reps); })) + ' reps.';
+    }
+    return null;
   }
 
   // La réponse fixe quand la fonction refuse, répond trop tard ou rend une clé hors liste.

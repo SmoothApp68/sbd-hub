@@ -226,6 +226,7 @@ Clés étrangères : `id` → `auth.users(id)`.
 | `champs_series` | text[] | NOT NULL | '{}'[] | champs_series <@ ARRAY['denivele_m', 'etages', 'pente_pct'] | Colonnes de sets en plus de la mesure, au cas par cas (v2_101, 21/10/2026) : denivele_m, etages. Facultatives. |
 | `type_elastique` | text | oui |  |  | La liste de Ma salle qui va avec l'exercice (v2_102) : grand (ma_salle.elastiques) ou mini (ma_salle.mini_bandes). NULL hors élastique. |
 | `echelle_seuil_s` | int2 | oui |  |  | Chantier C (v2_108) : la tenue de travail, en secondes, qui ouvre la marche suivante de l'échelle ; vide au sommet et pour les échelles en reps. |
+| `echelle_voie` | text | oui |  | NULL ou `tirer`, `pousser` ; seulement avec `echelle` | v2_183 (23/12/2026) : la colonne d'une marche dans une échelle à deux colonnes ; vide sur le tronc commun et partout ailleurs. |
 | `accent_allonge` | bool | NOT NULL | false |  | 196 : l'exercice charge le muscle en position étirée (Maeo 2021, Pedrosa 2022, Kassiano 2023, Wolf 2023-2025). Préféré à égalité par le générateur et l'échange ; jamais imposé. |
 
 Clé primaire : `slug`.

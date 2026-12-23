@@ -3151,6 +3151,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .te-exo .te-etiq{align-self:flex-start;margin-top:2px}
 .te-etiq.ici{background:var(--accent);color:var(--sur-accent);font-weight:600}
 .te-etiq.next{border:1px solid var(--trait);color:var(--texte-2)}
+.te-etiq.voie{border:1px solid var(--trait);color:var(--texte-2)}
 .te-etiq.hab{border:1px dashed var(--trait);color:var(--texte-3)}
 .te-phrase{margin:10px 0 0;padding:9px 10px;border:1px dashed var(--trait);border-radius:var(--r-petit);font-size:13px;
   line-height:1.45;color:var(--texte-2)}
@@ -3765,11 +3766,26 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .parler-compris{border-left:3px solid var(--donnees)}
 .parler-carte h2{font-size:13px;font-weight:600;color:var(--texte-2);margin:0 0 6px}
 .parler-sous{font-size:13px;color:var(--texte-2);margin-top:6px}
-.parler-echelle{margin-top:8px}
-.parler-marches{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.parler-marche{font-size:12px;padding:3px 8px;border-radius:99px;border:1px solid var(--trait-case);color:var(--texte-2)}
-.parler-marche-fait{border-color:var(--reussi);color:var(--reussi)}
-.parler-marche-derniere{background:var(--fond-serie-faite);border-color:var(--reussi);color:var(--texte);font-weight:700}
+.pf-conclusion{font-size:18px;font-weight:700;line-height:1.35;margin:0}
+.pf-chemin{margin-top:14px}
+.pf-chemin small{display:block;font-size:13px;font-weight:400;color:var(--texte-2)}
+.pf-but{border:2px solid var(--accent-45);border-radius:12px;padding:10px;text-align:center;font-weight:700;font-size:16px}
+.pf-marche{border:1px solid var(--trait-case);border-radius:12px;padding:8px 6px;text-align:center;font-size:14px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+.pf-marche.pf-fait{border-color:var(--reussi)}
+.pf-chemin .pf-fait small{color:var(--reussi)}
+.pf-marche.pf-etape{border:2px solid var(--accent-45);background:var(--panneau-2)}
+.pf-chemin .pf-etape small{color:var(--texte);font-weight:600}
+.pf-lien{width:2px;height:12px;margin:0 auto;background:var(--trait-case)}
+.pf-fourche{height:12px;margin:0 25%;border:2px solid var(--trait-case);border-bottom:0}
+.pf-deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pf-colonne{min-width:0}
+.pf-titre{text-align:center;font-size:14px;color:var(--texte-2);margin-bottom:6px}
+.pf-demande{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pf-demande label{font-size:14px;min-width:0}
+.pf-demande input{display:block;width:100%;height:48px;box-sizing:border-box;margin-top:4px;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau);color:var(--texte);padding:0 12px;font:inherit}
+.pf-demande button{grid-column:1/-1;min-height:48px}
+.pf-coachs{margin-top:12px}
+.pf-coachs summary{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--texte-2);text-decoration:underline;cursor:pointer}
 .parler-lien{background:none;border:0;padding:8px 0;min-height:44px;color:var(--texte-2);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
 .parler-puce{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:10px;min-height:48px;padding:0 14px;border-radius:var(--r-bouton);border:1px solid var(--accent-45);background:var(--accent-fond);color:var(--texte);font:inherit;font-weight:600;text-align:left;cursor:pointer}
 .parler-puce small{display:block;color:var(--texte-2);font-weight:400;font-size:13px}

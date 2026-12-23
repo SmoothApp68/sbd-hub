@@ -218,8 +218,9 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     expect(corps('oublierLaMemoireDuCompte')).toMatch(/parler = null/);
     const bloc = app.slice(app.indexOf('« PARLER AU COACH » (11/12/2026'), app.indexOf('// ── 160 — « DEMANDER AU COACH »'));
     expect(bloc).not.toMatch(/localStorage|sessionStorage|Cache\.|ecrireBrouillon|poser\(\{/);
-    // 14/12/2026 : deux écritures, toutes deux à UN toucher : l'accord, et « Viser cette figure » (`viserLaFigure`, retirable par null).
-    expect((bloc.match(/poserProfil\(/g) || []).length).toBe(2);
+    // 14/12/2026 : trois écritures (23/12/2026), chacune à UN toucher : l'accord, « Viser » (`viserLaFigure`, retirable par null) et « Combien d'affilée ? » (`direOuJenSuis`).
+    expect((bloc.match(/poserProfil\(/g) || []).length).toBe(3);
+    expect(bloc).toMatch(/poserProfil\(\{ depart_calisthenie: d \}\)/);
     expect(bloc).toMatch(/poserProfil\(\{ figure_visee: vise \}\)/);
     expect(bloc).toMatch(/poserProfil\(\{ coach_parler_accord_a: new Date\(\)\.toISOString\(\) \}\)/);
     // aucune écriture sans accord : l'écran ne s'ouvre qu'avec lui ; le bouton n'existe que connecté

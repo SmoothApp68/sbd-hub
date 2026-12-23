@@ -4141,3 +4141,9 @@ Aucune décision du coach ne change, aucun invariant.
 - **Une garde d'accès** (IA-3) : `accesOuvert` (`tier` premium) est lue par `demander-coach` et `lire-notes`, et par l'écran (`notesIAPossibles`).
 
 Tests : `v2-parler`, `v2-assistant-controle`, `v2-acces-ia`, `v2-cablage-parite`, banc `[PAC]` et `[DC160]`.
+
+### Delta du 23/12/2026 — « Parler au coach » : le chemin d'une figure
+
+Maquette validée par Aurélien. La carte dit d'abord la conclusion (« La suite : … »), puis montre le chemin : la figure tout en haut, les marches communes, puis les colonnes « Tirer » et « Pousser ».
+Une marche faite porte sa date, la prochaine étape son étiquette ; une figure à une seule colonne (front lever, poirier) est une seule pile. Sans donnée, la carte demande combien de tractions et de
+dips d'affilée et l'enregistre au Profil. « Ce que disent les coachs » se déplie. Règle : MOTEUR, « Delta du 23/12/2026 — le muscle-up en deux colonnes ».

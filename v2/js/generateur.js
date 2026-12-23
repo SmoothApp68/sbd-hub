@@ -2298,7 +2298,7 @@
     [['cal_rowing', 'rowing_inverse'], ['cal_pompes', 'pompes']]
   ];
   var CAL_SERIES = 3, CAL_REPS = 8, CAL_REPS_DEPART = 5, CAL_FIGURE_JOURS = 3, CAL_SEANCES_MAX = 6, CAL_SEANCES_SANS_ACCES = 4, CAL_FIGURE_SECONDES = 10, CAL_REPS_FIGURE = 3;
-  var CAL_FIGURE_PAR_DEFAUT = 'front_lever';
+  var CAL_FIGURE_PAR_DEFAUT = 'front_lever', CAL_FIGURE_SANS_BASE = 'l_sit';
   var PHRASE_SANS_BARRE = 'Pour progresser en tirage, il te faut une barre ou des anneaux.';
   function marchesDeLEchelle(catalogue, echelle) {
     return racine.THModele.marchesTriees(catalogue || {}, echelle);
@@ -2321,37 +2321,68 @@
     var r = rungs.filter(function (f) { return libre(f.slug); })[0];
     return r ? { slug: r.slug, depart: true } : null;
   }
-  // 14/12/2026 — la marche de l'échelle visée où la personne en est : la fiche du catalogue, ou `null` (rien de visé, échelle inconnue, rien de faisable).
-  function marcheViseeDe(catalogue, slug, faits, ecartes, ok, tenues) {
-    if (typeof slug !== 'string' || !slug) return null;
-    var Mo = racine.THModele;
-    var f = possede(catalogue, slug) ? catalogue[slug] : null;
-    var echelle = f ? Mo.echelleDe(f) : null;
-    // 16/12/2026 — `figure_visee` porte la CLÉ de `LIENS_DE_FIGURES`, qui est le nom de l'ÉCHELLE (`planche_street`, `drapeau`), pas toujours un exercice du catalogue
-    // (`muscle_up` et `front_lever` sont les deux) : à défaut d'exercice de ce nom, l'échelle de ce nom ; avant, la planche et le drapeau retombaient en silence sur le front lever.
-    if ((echelle === null || echelle === undefined) && marchesDeLEchelle(catalogue, slug).length) echelle = slug;
-    if (echelle === null || echelle === undefined) return null;
-    // Le DÉPART sans donnée (14/12/2026) : parmi les marches les plus faciles, celle qui se compte en reps, sans matériel (muscle-up : « Tractions
-    // explosives », l'entrée des deux programmes lus), avant l'élastique, la machine ou une tenue ; sinon l'ordre du catalogue. Une marche tenue gagne toujours.
-    var depart = marchesDeLEchelle(catalogue, echelle).filter(function (r) { return ok(r.slug) && !contient(ecartes, r.slug); });
-    var plusBas = depart.length ? depart[0] : null;
-    var entree = plusBas ? depart.filter(function (r) { return Mo.rangDeLEchelle(r) === Mo.rangDeLEchelle(plusBas) && r.mesure === 'reps' && (!r.equipement || r.equipement === 'aucun'); })[0] : null;
-    // Aucune marche en reps sans matériel (planche, drapeau : des tenues) : la plus basse qui a un SEUIL, sinon la carte « marche suivante » ne pourrait jamais apparaître
-    // (la grenouille d'équilibre n'en a pas ; la planche penchée, 20 s) ; sinon l'ordre du catalogue.
-    if (plusBas && !entree) entree = depart.filter(function (r) { return Mo.rangDeLEchelle(r) === Mo.rangDeLEchelle(plusBas) && typeof r.echelle_seuil_s === 'number' && r.echelle_seuil_s > 0; })[0] || null;
-    var mc = marcheDeLaPersonne(catalogue, echelle, faits, entree ? [entree.slug] : [], ecartes, ok, tenues);
-    return mc && possede(catalogue, mc.slug) ? catalogue[mc.slug] : null;
+  // 23/12/2026 — OÙ EN EST LA PERSONNE POUR UNE FIGURE, vu du programme : `Modele.ouEnEstPourFigure`, LA lecture du chat, avec les faits de tout l'historique
+  // (`marches_faites`, `faits.faitsDesMarches`) et les chiffres du questionnaire. Sans `marches_faites` (un appelant d'avant), les séances de la fenêtre.
+  function cheminDeLaFigure(catalogue, figure, p, libre) {
+    var faits = p.faits || {}, tenues = p.marches_tenues && typeof p.marches_tenues === 'object' ? p.marches_tenues : faits;
+    var lire = p.marches_faites ? function (s) { return possede(p.marches_faites, s) ? p.marches_faites[s] : null; }
+      : function (s) { return faitsDe(faits, s) > 0 ? { date: null, reps: null, duree: null, tenue: faitsDe(tenues, s) > 0, meilleure: null } : null; };
+    var vue = racine.THModele.ouEnEstPourFigure(catalogue, figure, lire, { depart: p.depart_calisthenie, libre: libre });
+    return vue ? vue.chemins[0] : null;
+  }
+  function baseManquante(chemin) { return chemin ? chemin.colonnes.filter(function (c) { return !c.socle.acquise; }) : []; }
+  // 14/12/2026 — les marches de la figure visée où la personne en est : `[fiches]`, une par jour de figure à tour de rôle, ou `[]` (rien de visé, figure
+  // inconnue, rien de faisable, ou la base n'est pas encore là). 23/12/2026 (T02 Q38 B, décision d'Aurélien ; coachs : la Recommended Routine, Low) : LE SOCLE
+  // D'ABORD. Une colonne sans sa base ne donne pas de marche : ses tractions, ses dips sont déjà dans chaque séance ; le programme le DIT (`phraseDeLaBase`).
+  //   · une échelle à deux colonnes (le muscle-up) : l'étape de chaque colonne prête, puis le tronc ; au sommet, le sommet ;
+  //   · une échelle à une colonne : la base là, la marche TENUE la plus haute, sinon la plus facile.
+  function marchesViseesDe(catalogue, p, ecartes, ok) {
+    var figure = p.figure_visee, Mo = racine.THModele;
+    if (typeof figure !== 'string' || !figure) return [];
+    var libre = function (s) { return ok(s) && !contient(ecartes, s); };
+    var chemin = cheminDeLaFigure(catalogue, figure, p, libre);
+    if (!chemin) return [];
+    if (chemin.colonnes.some(function (c) { return c.marches.length > 0; })) {
+      var etapes = chemin.etapes.filter(function (e) { return !e.socle; });
+      if (!chemin.etapes.length && chemin.sommet) etapes = [chemin.sommet];
+      // au choix (le négatif ou la transition) : la première ; à deux colonnes : les deux, à tour de rôle
+      if (etapes.length && etapes[0].colonne === null) etapes = etapes.slice(0, 1);
+      return etapes.map(function (e) { return catalogue[e.slug]; });
+    }
+    if (baseManquante(chemin).length) return [];
+    // Le DÉPART sans donnée (14/12/2026) : `etapes` nomme les marches les plus faciles, en reps sans matériel d'abord ; pour des tenues, celles qui ont un SEUIL (la grenouille n'en a pas : la carte
+    // « marche suivante » ne viendrait jamais ; la planche penchée, 20 s). Une marche tenue gagne toujours.
+    var depart = chemin.etapes.filter(function (e) { return libre(e.slug); }).sort(function (a, b) {
+      var ordre = function (e) { var x = catalogue[e.slug]; return (x.mesure === 'temps' ? 2 : 0) + (!x.equipement || x.equipement === 'aucun' ? 0 : 1); };
+      return ordre(a) - ordre(b);
+    }).map(function (e) { return e.slug; });
+    var mc = marcheDeLaPersonne(catalogue, Mo.echelleDe(catalogue[(chemin.etapes[0] || chemin.sommet || {}).slug]), p.faits || {}, depart, ecartes, ok, p.marches_tenues);
+    return mc && possede(catalogue, mc.slug) ? [catalogue[mc.slug]] : [];
+  }
+  // La phrase du programme quand la figure visée attend sa base ; `null` sinon.
+  function phraseDeLaBase(catalogue, p) {
+    if (!p.figure_visee || p.plus65 === true || p.menager_prudent === true) return null;
+    var chemin = cheminDeLaFigure(catalogue || {}, p.figure_visee, p), manque = baseManquante(chemin);
+    if (!manque.length) return null;
+    var def = racine.THModele.LIENS_DE_FIGURES[p.figure_visee];
+    return 'Tu vises ' + def.le + ' : on construit d\u2019abord la base, ' + racine.THModele.enumerer(manque.map(function (c) { return c.titre.toLowerCase(); })) + '.';
   }
   // 15/12/2026 — une échelle de SOUPLESSE (grand écart, `nature = 'mobilite'`, v2_162) a des marches en secondes comme une figure, mais ce n'est jamais la
   // figure du programme : une personne qui a fait « Grand Écart Facial » ne le voit pas prendre la place du front lever. Lu sur la fiche, aucun slug.
-  function figureDeLaPersonne(catalogue, faits, ecartes, ok) {
+  // 23/12/2026 (T02 Q38, tranché) — LA FIGURE PAR DÉFAUT demande sa base elle aussi : sans les tractions du front lever (`LIENS_DE_FIGURES`), le L-sit.
+  function figureDeLaPersonne(catalogue, p, ecartes, ok) {
+    var faits = p.faits || {};
     var Mo = racine.THModele;
     var figs = Object.keys(catalogue || {}).map(function (s) { return catalogue[s]; })
       .filter(function (f) { return f && f.mesure === 'temps' && f.nature !== 'mobilite' && Mo.echelleDe(f) !== null && ok(f.slug) && !contient(ecartes, f.slug); });
     var faite = figs.filter(function (f) { return faitsDe(faits, f.slug) > 0; })
       .sort(function (a, b) { return faitsDe(faits, b.slug) - faitsDe(faits, a.slug) || Mo.rangDeLEchelle(b) - Mo.rangDeLEchelle(a); })[0];
     if (faite) return faite;
-    return Mo.marchesTriees(catalogue, CAL_FIGURE_PAR_DEFAUT).filter(function (f) { return f.mesure === 'temps' && ok(f.slug) && !contient(ecartes, f.slug); })[0] || null;
+    var premiere = function (echelle) {
+      return Mo.marchesTriees(catalogue, echelle).filter(function (f) { return f.mesure === 'temps' && ok(f.slug) && !contient(ecartes, f.slug); })[0] || null;
+    };
+    var sansBase = baseManquante(cheminDeLaFigure(catalogue, CAL_FIGURE_PAR_DEFAUT, p)).length > 0;
+    return (sansBase && premiere(CAL_FIGURE_SANS_BASE)) || premiere(CAL_FIGURE_PAR_DEFAUT);
   }
   function ligneCalisthenie(catalogue, slug, motif, role, series, reps) {
     return { exercise_slug: slug, motif: motif, role: role, series: series, reps: reps, prioritaire: false,
@@ -2389,12 +2420,13 @@
     var ok = faisable(catalogue, p.materiel, faits, p.barre_traction);
     var departs = departDeCalisthenie(p.depart_calisthenie);
     var n = seancesDeCalisthenie(p);
-    var figure = figureDeLaPersonne(catalogue, faits, ecartes, ok);
     // 14/12/2026 — LA FIGURE VISÉE (`profiles.figure_visee`, décision d'Aurélien, MOTEUR « Delta du 14/12/2026 ») : la marche où la personne en est sur
     // l'échelle visée prend la place de la figure STATIQUE d'habitude (UNE figure à la fois ; les tractions, dips et le reste du programme ne changent pas : le bloc s'AJOUTE à eux), aux MÊMES jours (une séance sur deux, 3 au plus, jamais de suite, donc au
     // plus 2 par semaine avec 4 séances) ; en tête de séance, 3 séries. Muette pour 65 ans et plus et « Me ménager ». Aucune marche n'est inventée : `marcheDeLaPersonne` (la marche tenue, sinon la plus facile libre).
-    var visee = p.plus65 === true || p.menager_prudent === true ? null : marcheViseeDe(catalogue, p.figure_visee, faits, ecartes, ok, p.marches_tenues);
-    if (visee) figure = visee;
+    // 23/12/2026 : deux colonnes à travailler (tirer, pousser) = deux marches, à tour de rôle sur les jours de figure ; la base manque = la figure par défaut.
+    var visees = p.plus65 === true || p.menager_prudent === true ? [] : marchesViseesDe(catalogue, p, ecartes, ok);
+    var figures = visees.length ? visees : [figureDeLaPersonne(catalogue, p, ecartes, ok)].filter(Boolean);
+    var joursDeFigure = 0;
     var marches = {}, complements = [];
     CAL_PAIRES.forEach(function (paire) {
       paire.forEach(function (m) {
@@ -2415,7 +2447,8 @@
       var ex = [], longue = n >= 5 ? CAL_SEMAINE_LONGUE[k] : null;
       // Jamais deux séances de suite (dans l'ordre de la semaine) : une séance sur deux, et au plus 3 par semaine. Avec 3 ou 4 séances,
       // deux figures ; avec 2, une. Les jours exacts de la personne ne sont pas connus : l'ordre des séances est ce qui se lit.
-      if (figure && (longue ? longue.figure : (k % 2 === 0 && k < CAL_FIGURE_JOURS * 2))) {
+      if (figures.length && (longue ? longue.figure : (k % 2 === 0 && k < CAL_FIGURE_JOURS * 2))) {
+        var figure = figures[joursDeFigure++ % figures.length];
         // une tenue en secondes : `duree_cible_s`, jamais `reps` ; une marche en répétitions (la figure visée, muscle-up) : 3 reps explosives
         var enTemps = figure.mesure === 'temps';
         var lf = ligneCalisthenie(catalogue, figure.slug, 'cal_figure', 'T', CAL_SERIES, enTemps ? null : CAL_REPS_FIGURE);
@@ -2446,9 +2479,11 @@
   }
   // Ce que le coach dit en tête de l'aperçu du programme de calisthénie : sans barre de traction, il le dit (la promesse d'honnêteté de
   // la maquette). `[]` ailleurs. Lue par l'aperçu, jamais recalculée.
-  function avertissementsCalisthenie(entree) {
+  // 23/12/2026 : et, quand la figure visée attend sa base, il dit laquelle.
+  function avertissementsCalisthenie(entree, catalogue) {
     var p = entree || {};
-    return specialite(p.objectif).programme.gabarit === 'calisthenie' && p.barre_traction === false ? [PHRASE_SANS_BARRE] : [];
+    if (specialite(p.objectif).programme.gabarit !== 'calisthenie') return [];
+    return [p.barre_traction === false ? PHRASE_SANS_BARRE : null, phraseDeLaBase(catalogue, p)].filter(Boolean);
   }
   // I101 et I103 (195-3 ; I102 retiré le 18/12/2026 avec la zone à ménager) — le programme de calisthénie : au plus 3 séances avec une figure
   // (bras tendus) ; aucun exercice qui demande une barre de traction quand la personne dit qu'elle n'en a pas.

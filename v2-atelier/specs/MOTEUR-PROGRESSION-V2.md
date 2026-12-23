@@ -5135,3 +5135,7 @@ Décision d'Aurélien (21-22/12 : « trouver son poids en 1 ou 2 séances pour c
 - Trouvé et NON corrigé ici : la correction ENTRE séances. Sans routine, la consigne d'après DÉDUIT la zone des reps de la séance de calage (35 kg × 17 → zone Séries longues ; 60 kg × 4 → Lourd ; `consigneDExercice`, §9.1.1) : une recherche de charge est prise pour une habitude et la charge est gardée. Racine à traiter à part : une séance de calage ne fixe pas la zone (§9.1, invariants de zone).
 - Pas de geste `calage_propose` (le nombre de séries de calage se relit dans les séries). Non fait ici (suite) : les chauffes « très au-dessus de la visée », la question d'effort en un toucher, la marche de l'échelle en calisthénie, « Me ménager » et les 65 ans et plus (le calage ne les distingue pas : `prudence.raison` ne vaut que pour le débutant).
 - Tests : `tests/unit/v2-calage-reps-d-abord.test.js` (lecture, départ, matrice niveau × matériel) ; anciens tests du calage migrés.
+
+## Delta du 23/12/2026 — trois restes du cursus
+
+Q50 B : une phrase du bruit d'un jour à l'autre (4 %, soit N kg sur le max cité) au « Pourquoi » de la mesure ; Q59 B : la phrase de l'export ; Q26 B : `direct: 2` pour le biceps et l'arrière d'épaule dans `PLAGES`. Aucun invariant de plus.

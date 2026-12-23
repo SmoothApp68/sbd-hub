@@ -14730,9 +14730,19 @@
     // de plus, I269), avec une issue pour qui n'a pas de sécurités (jamais « sur les sécurités » sans issue). Un nombre, donc cité (I26).
     return t + (s.surLesSecurites ? ' Sur les sécurités ou avec un pareur ; sinon, vise ' + nombreFr(TEST_SERIE_RESERVE_SANS_SECURITES, regle('test.reserve_sans')) + ' en réserve.' : '');
   }
+  // 23/12/2026 (X02, Q50 B, décision d'Aurélien) — LE BRUIT D'UN JOUR À L'AUTRE, dit une fois, au « Pourquoi » seulement (jamais sur l'écran
+  // principal ni sur une médaille) : le max varie d'environ 4 % d'un jour à l'autre (CV médian 4,2 % : Grgic 2020, 1 595 personnes ; 0,5 à 12,1 % selon
+  // les études), soit quelques kg. Le nombre se lit sur `BRUIT_D_UN_JOUR_PCT` ; la phrase est un fait, jamais un avertissement.
+  var BRUIT_D_UN_JOUR_PCT = 4;
+  function bruitDUnJourKg(max) { return nombre(max) === null ? null : Math.round(max * BRUIT_D_UN_JOUR_PCT / 100); }
+  function phraseDuBruit(max) {
+    var kg = bruitDUnJourKg(max);
+    return 'D’un jour à l’autre, ta force varie d’environ ' + nombreFr(BRUIT_D_UN_JOUR_PCT, regle('test.bruit')) + INSECABLE + '%' +
+      (kg !== null ? ', soit ' + enKg(kg, regle('test.bruit.kg')) + ' sur ' + enKg(max, regle('test.max')) : '') + '. ';
+  }
   // Le « Pourquoi ». `f` : { mode, max, pariCharge, serie }. Aucun chiffre écrit à la main (I26) : les rangs se disent en mots.
   function pourquoiTest(f) {
-    var t = 'Ton max estimé est d’environ ' + enKg(f.max, regle('test.max')) + '. ';
+    var t = 'Ton max estimé est d’environ ' + enKg(f.max, regle('test.max')) + '. ' + phraseDuBruit(f.max);
     if (f.mode === TEST_MODE_MAX) {
       t += 'Le premier essai à ' + nombreFr(TEST_ESSAI_1, regle('test.pct1')) + INSECABLE + '% te met en confiance, le deuxième à ' +
         nombreFr(TEST_ESSAI_2, regle('test.pct2')) + INSECABLE + '% confirme, le troisième va chercher le record.';
@@ -14967,6 +14977,9 @@
     // La semaine de mesure.
     test: { type: 'coachs', auteur: 'Juggernaut, 5/3/1, SBS, Candito',
       texte: 'Juggernaut, 5/3/1, SBS et Candito recalent sur une série lourde ou une série de mesure plutôt que sur un vrai max.' },
+    // Le bruit d'un jour à l'autre (Q50 B, 23/12/2026) : résumé du PubMed lu.
+    'test.bruit': { type: 'etude', auteur: 'Grgic', annee: 2020, effectif: '32 études, 1 595 personnes',
+      texte: 'Grgic 2020 (32 études, 1 595 personnes) : d’un jour à l’autre, un max répété varie de 0,5 à 12,1 %, 4,2 % au milieu. Le « environ 4 % » est cette médiane, arrondie.' },
     // Le défaut de la semaine de mesure : « Série de mesure » quand le max vient d'une série de plus de 5 reps, ou à partir de 65 ans.
     'test.defaut.reps': { type: 'etude', auteur: 'Reynolds', annee: 2006, effectif: '70 adultes',
       texte: 'Reynolds 2006 (70 adultes) : le max se calcule le mieux à partir d’une série de 5 reps ou moins.' },
@@ -15558,6 +15571,7 @@
     TEST_MODE_MAX: TEST_MODE_MAX, TEST_MODE_SERIE: TEST_MODE_SERIE, TEST_MONTEE: TEST_MONTEE, TEST_ESSAIS_MAX: TEST_ESSAIS_MAX,
     TEST_ACCESSOIRES_MAX: TEST_ACCESSOIRES_MAX, TEST_SEMAINES_MIN: TEST_SEMAINES_MIN, TEST_VALIDITE_JOURS: TEST_VALIDITE_JOURS,
     TEST_PHASES_AVANT: TEST_PHASES_AVANT, TEST_SERIE_PLAFOND: TEST_SERIE_PLAFOND, TEST_SERIE_PLAFOND_SOULEVE: TEST_SERIE_PLAFOND_SOULEVE,
+    BRUIT_D_UN_JOUR_PCT: BRUIT_D_UN_JOUR_PCT, bruitDUnJourKg: bruitDUnJourKg,
     TEST_ESSAI_1: TEST_ESSAI_1, TEST_ESSAI_2: TEST_ESSAI_2, TEST_SERIE_PCT: TEST_SERIE_PCT, TEST_SERIE_PCT_DEBUTANT: TEST_SERIE_PCT_DEBUTANT, TEST_SERIE_RESERVE_SANS_SECURITES: TEST_SERIE_RESERVE_SANS_SECURITES,
     testModeParDefaut: testModeParDefaut, testRaisonDuDefaut: testRaisonDuDefaut, testPhraseDuDefaut: testPhraseDuDefaut, TEST_REPS_FIABLES_MAX: TEST_REPS_FIABLES_MAX, testModeValide: testModeValide, testMontee: testMontee, testEssai: testEssai,
     testSerieAuMax: testSerieAuMax, testMesure: testMesure, testBarreDuJour: testBarreDuJour, testBarresEnConflit: testBarresEnConflit, testBarreTestable: testBarreTestable, phraseSansEssai: phraseSansEssai,

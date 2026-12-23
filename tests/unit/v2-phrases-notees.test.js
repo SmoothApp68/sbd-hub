@@ -123,7 +123,7 @@ describe('3 et 4. la semaine de mesure : les chauffes et le repos disent ce qui 
       montee.forEach((l) => { expect(l.chauffe).toBeUndefined(); expect(l.fantome).toBeUndefined(); });
       expect(x.chauffes).toBeNull();
       expect(x.proposition).toBeNull();
-      expect(x.phrases.map((q) => sp(q.texte)).join(' ')).not.toMatch(/Chauffes calées/);
+      expect(x.phrases.map((q) => sp(q.texte)).join(' ')).not.toMatch(/Chauffes? calées?/);
       expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     });
   });

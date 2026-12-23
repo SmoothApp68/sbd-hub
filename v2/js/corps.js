@@ -111,8 +111,13 @@
     return (distantes || []).filter(function (d) { return d && !cles[cleDe(d)]; }).concat(gardees);
   }
 
+  // 23/12/2026 — la prise, dite dans la feuille ; la marge, dite sous la liste dès qu'un écart s'y lit. Barrios 2016 (41 femmes, deux mesures coup sur
+  // coup) : 0,4 à 0,7 cm avec un vrai ruban, jusqu'à 2 cm à la taille avec un ruban en papier. Un fait sur le ruban, jamais un avis sur le corps.
+  var CONSEIL_DE_PRISE = 'Même heure, même endroit, ruban posé sans serrer.';
+  var MARGE_DU_RUBAN = 'Un écart de moins de 1\u00a0cm peut venir du ruban.';
+
   var api = {
-    ZONES: ZONES, VALEUR_MIN: VALEUR_MIN, VALEUR_MAX: VALEUR_MAX,
+    ZONES: ZONES, CONSEIL_DE_PRISE: CONSEIL_DE_PRISE, MARGE_DU_RUBAN: MARGE_DU_RUBAN, VALEUR_MIN: VALEUR_MIN, VALEUR_MAX: VALEUR_MAX,
     champs: champs, cleDeChamp: cleDeChamp, cleDe: cleDe, valeurValide: valeurValide, saisie: saisie,
     serieEnPesees: serieEnPesees, resumeDe: resumeDe, choixMesures: choixMesures,
     fondreEnAttente: fondreEnAttente

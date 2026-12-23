@@ -70,6 +70,18 @@ describe('I322 — un seul avis', () => {
     expect(baisses).toBeGreaterThan(0);
   });
 
+  test.each(cas)('⚠️ DISCRIMINANT — %s, %s, %s kg : plus la série était dure, plus le coach allège ; jamais une suite visée sous la zone', (z, m, P) => {
+    const [bas, haut] = ZONES[z];
+    for (const faites of [1, 2]) for (let reps = haut - 1; reps >= Math.max(1, bas - 5); reps--) {
+      const suite = ['reste_0', 'reste_1'].map((effort) => {
+        const { x } = seanceDuJour(m, P, haut, reps, faites, [], effort, 0);
+        if (x.message && x.message.type === 'a_fond_suite') expect(x.lignes[x.message.iSerie].vise).toBeGreaterThanOrEqual(bas);
+        return x.rate && x.rate.charge && x.rate.charge.action === 'baisse' ? x.rate.charge.kg : P;
+      });
+      if (reps < bas) expect([faites, reps, suite[0] <= suite[1]]).toEqual([faites, reps, true]);
+    }
+  });
+
   test('⚠️ DISCRIMINANT — le cas vu en ligne : 32,5 kg × 6 en 9 à 12, effort non noté : « On finit à 30 kg » (avant : « On passe à 25 kg »), la fois d’après garde 32,5', () => {
     const { x } = seanceDuJour('barre', 32.5, 12, 6, 2);
     expect([x.rate.charge.kg, x.rate.pourFinir]).toEqual([30, true]);

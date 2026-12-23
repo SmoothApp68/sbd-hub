@@ -65,6 +65,22 @@ describe('la réserve supposée des reculs', () => {
   });
 });
 
+// 23/12/2026 (PLA1-3) — une grosse série à 0 rep : les reculs ne sont jamais plus lourds qu'après 1 rep.
+describe('la grosse série restée à 0 rep', () => {
+  const faite = (reps) => { let se = S.modifierSerie(seance(2), 0, 0, { charge_kg: 135, reps }); return S.valider(se, 0, 0, new Date('2026-12-14T10:30:00Z')); };
+  test('moins de reps à la même charge ne donne jamais un recul plus lourd', () => {
+    const charges = [0, 1, 2, 3, 4].map((r) => premierRecul(T.planDeSeance(entrees(faite(r)))).fantome.charge);
+    charges.slice(1).forEach((c, i) => expect(charges[i]).toBeLessThanOrEqual(c));
+    expect(charges[0]).toBeLessThan(120);
+  });
+  test('plan vérifié ; le « Pourquoi » dit le fait, sans inventer un max', () => {
+    const e = entrees(faite(0)), p = T.planDeSeance(e);
+    expect(p.exercices[0].reculs.pourquoi.replace(/\s/g, ' ')).toMatch(/^135 kg est resté à 0 rep : ton max aujourd.hui est en dessous\./);
+    expect(T.verifierPlan(p, e).erreurs).toEqual([]);
+    expect(T.verifierPhrases(p)).toEqual([]);
+  });
+});
+
 describe('la question après la grosse série', () => {
   test('des reculs restent : motif « recul » sur la grosse série, même quand la cadence se tait', () => {
     // 4 séances depuis le lancement sans réponse : pas encore le silence (5), et la cadence (rang 4, hors calage de 42 jours dépassé) ne parle pas.

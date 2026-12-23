@@ -161,6 +161,7 @@ describe('221 — le plan du bloc Hypertrophie (planDeSeance)', () => {
   global.self = global;
   const S = require('../../v2/js/seance.js');
   const T = Plan;
+  require('../../v2/js/reserve.js');
   const seance = (slug, n) => {
     let k = 0; const id = () => 'x-s' + (++k);
     let se = S.creer({ id: 'S', userId: 'u', idSerie: id });
@@ -189,6 +190,17 @@ describe('221 — le plan du bloc Hypertrophie (planDeSeance)', () => {
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     // les séries de la séance, elles, ne sont pas modifiées
     expect(e.seance.exercices[0].series.every((s) => s.type_serie !== 'recul')).toBe(true);
+  });
+  // 23/12/2026 (PLA1-4) — la question d'effort suit la grosse série du bloc, écrite « travail » dans la séance.
+  test('grosse série faite sans effort noté : la question se pose sous elle, pas sous le dernier recul', () => {
+    let se = seance(SQUAT, 4);
+    se = S.modifierSerie(se, 0, 0, { charge_kg: 150, reps: 4 });
+    se = S.valider(se, 0, 0, new Date('2026-10-31T10:05:00Z'));
+    const e = Object.assign(entrees(se, SQUAT, 'lourd', B({ grosse_serie: true })), { reserve: { lancement: '2026-10-01', passes: {} } });
+    const p = T.planDeSeance(e);
+    expect(p.exercices[0].questionReserve).toBeTruthy();
+    expect(p.exercices[0].serieReserve).toBe(0);
+    expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   test('squat sans grosse série : tout en 8-10, aucun recul', () => {
     const e = entrees(seance(SQUAT, 3), SQUAT, 'hypertrophie', B());

@@ -178,7 +178,29 @@ describe('le service worker', () => {
   });
 });
 
+describe('le toucher d’une notification', () => {
+  function touchee(repond) {
+    const journal = [], ecouteurs = {}, src = lire('v2/service-worker.js');
+    const f = { url: 'https://x.test/seance', focus: async () => f, navigate: async (u) => { journal.push('recharge ' + u); },
+      postMessage: (m, ports) => { journal.push(m.type + ' ' + m.url); if (repond) ports[0].postMessage('fait'); } };
+    const self = { location: { origin: 'https://x.test' }, addEventListener: (t, g) => { ecouteurs[t] = g; }, clients: { matchAll: async () => [f], openWindow: async (u) => { journal.push('fenetre ' + u); } } };
+    const Canal = function () { const c = this; c.port1 = {}; c.port2 = { postMessage: () => c.port1.onmessage() }; };
+    new Function('self', 'caches', 'MessageChannel', 'setTimeout', 'clearTimeout', src)(self, {}, Canal, (g) => { if (!repond) g(); return 1; }, () => {});
+    let fin; ecouteurs.notificationclick({ notification: { tag: 'reaction', data: { url: '/jeu/fil' }, close: () => {} }, waitUntil: (p) => { fin = p; } });
+    return fin.then(() => journal);
+  }
+  test('⚠️ l’app ouverte change d’écran sans se recharger ; muette, elle se recharge à la bonne adresse', async () => {
+    expect(await touchee(true)).toEqual(['ouvrir /jeu/fil']);
+    expect(await touchee(false)).toEqual(['ouvrir /jeu/fil', 'recharge /jeu/fil']);
+  });
+});
+
 describe('le câblage', () => {
+  test('« Montrer quand je m’entraîne » reste réglable, notifications éteintes ; un nouveau mot de passe éteint les autres appareils', () => {
+    const app = lire('v2/js/app.js');
+    expect(app).toMatch(/\}\n    if \(r\) \{\n      lignes\.push\(\{ libelle: M\.montrer,/);
+    expect(app).toMatch(/changerMotDePasse\(v\)\.then\(function \(\) \{\s*finRecuperation\(\);\s*quitterMesAutresAppareils\(\)/);
+  });
   test('la clé publique est un point P-256 (jamais la privée, 32 octets) ; le module est chargé et mis en cache', () => {
     const cle = Buffer.from(require('../../v2/js/config.js').PUSH_VAPID_PUBLIQUE, 'base64url');
     expect([cle.length, cle[0]]).toEqual([65, 4]);

@@ -427,7 +427,7 @@ describe('127 — la réponse à la carte : « Ajouter » insère avant et garde
       poserProfil: async function (c) { ctx.ecrits.push(c); },
       apresStructure: async function () { ctx.gestes.push('apresStructure'); },
       allegeePourAjout: async function (a, s) { ctx.gestes.push('allegee ' + s); },
-      ligneDePlusPourAjout: async function (a, s) { ctx.gestes.push('ligneDePlus ' + s); },
+      apresLEntreeDUnExercice: async function (a, s) { ctx.gestes.push('ligneDePlus ' + s); },
       rendreSeance: function () { ctx.gestes.push('rendre'); }
     };
     vm.createContext(ctx);

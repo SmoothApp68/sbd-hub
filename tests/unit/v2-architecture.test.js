@@ -1325,9 +1325,13 @@ const NOTIONS = [
       'suite le lisent par `groupesDuMoteur` (en charges virtuelles pour un exercice noté par nom, MOTEUR §10 ter).' },
   { notion: 'le premier essai d’un exercice raté à 0 rep (245, F3 : la marche d’en dessous tout de suite)', pr: '245-U6',
     module: 'faits.js', fonction: 'essaiAZero', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['escalierDesEntrees'] },
+    parAilleurs: { 'app.js': ['escalierDesEntrees', 'versionPlusFacileDe', 'plusFacileDe', 'entreesDuPlan'] },
     raison: 'MOTEUR §9.35 : un fait (une seule séance, toutes ses séries à 0 rep) ; la décision, la carte « marche d’en dessous », est celle ' +
       'de `planDeSeance` (`marcheDuDessous`) ; l’écran ne fait que donner le fait au plan.' },
+  { notion: 'l’exercice quitté à 0 rep pour une version plus facile, et sa dernière séance', pr: 'correctif 23/12/2026',
+    module: 'faits.js', fonction: 'departAZero', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['entreesDuPlan'] },
+    raison: 'MOTEUR §9.35 : un fait lu sur les gestes « marche_routine » ; la décision (« Essayer une rep ») est celle du plan (`Moteur.retourAUneRep`).' },
   { notion: 'les semaines de suite d’un exercice (la série courante, un trou de 2 semaines toléré) — le fait de la variation d’un bloc', pr: '266-U6',
     module: 'faits.js', fonction: 'semainesDeSuite', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['variationsDuDossier'] },
@@ -2691,6 +2695,9 @@ const NOTIONS = [
   { notion: 'le contexte d’une consigne relue du disque, rendu sans la recalculer', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'ranimerContexte', lecteurs: ['app.js'],
     raison: 'la consigne reste figée (I14) : seul le moteur sait quelles fonctions lui rendre.' },
+  { notion: 'pourquoi la zone ne suit pas les reps faites (« au-dessus, c’est la charge qui monte, pas la zone »)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'horsDeLaZoneSuivie', lecteurs: ['app.js'],
+    raison: 'le menu des zones et la feuille « Pourquoi » disent la même habitude avec la même suite de phrase.' },
 ];
 
 // ── 58-1 — UN FAIT NE SE DÉCLARE QUE DANS `faits.js` ─────────────────────────
@@ -3300,7 +3307,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(65);   // 23/12/2026 « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ;   // 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
+    expect(FAITS.length).toBe(66);   // 23/12/2026 « 0 rep, la suite » : + departAZero ; « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ; 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 

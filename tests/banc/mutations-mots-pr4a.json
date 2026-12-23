@@ -11,8 +11,8 @@
  {
   "nom": "mots-4a-plus-sans-charge",
   "fichier": "v2/js/moteur.js",
-  "ancien": "dePlus(v.plus, true) + ' : ' + ligneDeLaConsigne(c) + '.';",
-  "nouveau": "dePlus(v.plus, true) + '.';",
+  "ancien": "dePlusDuVerbe(v, true) + ' : ' + ligneDeLaConsigne(c) + '.';",
+  "nouveau": "dePlusDuVerbe(v, true) + '.';",
   "banc": "seance",
   "sections": ["sans-marge"],
   "unitaires": ["tests/unit/v2-verbe-unique-4a.test.js", "tests/unit/v2-mots-campagne.test.js"]
@@ -20,8 +20,8 @@
  {
   "nom": "mots-4a-sans-marge-devant-une-ligne-qui-monte",
   "fichier": "v2/js/moteur.js",
-  "ancien": "dePlus(v.plus, true) + ' : ' + ligneDeLaConsigne(c) + '.';",
-  "nouveau": "dePlus(v.plus, true) + ', sans marge : ' + ligneDeLaConsigne(c) + '.';",
+  "ancien": "dePlusDuVerbe(v, true) + ' : ' + ligneDeLaConsigne(c) + '.';",
+  "nouveau": "dePlusDuVerbe(v, true) + ', sans marge : ' + ligneDeLaConsigne(c) + '.';",
   "banc": "seance",
   "sections": ["sans-marge"],
   "unitaires": ["tests/unit/v2-verbe-unique-4a.test.js"]

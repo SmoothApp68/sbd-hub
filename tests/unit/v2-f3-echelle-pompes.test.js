@@ -142,7 +142,16 @@ describe('F3 (b) — 0 rep au poids du corps : la marche d’en dessous tout de 
   const serie = (slug, reps, type) => ({ exercise_slug: slug, reps, charge_kg: 0, type_serie: type || 'travail' });
 
   test('DISCRIMINANT — la dernière séance à 0 rep, sans jamais être passée par une aide : le fait est vrai', () => {
-    expect(Faits.essaiAZero(corpus({ B: [serie('tractions', 0), serie('tractions', 0)] }), 'tractions', IDX)).toEqual({ zeros: ['2026-10-10'] });
+    expect(Faits.essaiAZero(corpus({ B: [serie('tractions', 0), serie('tractions', 0)] }), 'tractions', IDX)).toEqual({ zeros: ['2026-10-10'], encore: 1, jamais: true });
+  });
+  test('23/12/2026 — l’exercice quitté à 0 rep : sur un « Oui » de fin de séance, tant qu’aucune rep n’est passée depuis', () => {
+    const c = corpus({ A: [serie('tractions', 0)], B: [serie('tractions_assistees', 8)] });
+    expect(Faits.departAZero(c, 'tractions_assistees', IDX)).toBeNull();
+    c.seances.find((s) => s.id === 'B').gestes = [{ geste: 'marche_routine', slug: 'tractions', vers: 'tractions_assistees' }];
+    expect(Faits.departAZero(c, 'tractions_assistees', IDX)).toEqual({ depart: 'tractions', le: '2026-10-10' });
+    const passe = corpus({ A: [serie('tractions', 2)], B: [] });
+    passe.seances.forEach((s) => { s.gestes = [{ geste: 'marche_routine', slug: 'tractions', vers: 'tractions_assistees' }]; });
+    expect(Faits.departAZero(passe, 'tractions_assistees', IDX)).toBeNull();
   });
   test('toutes les séances à 0 sont rendues ; une séance avec une rep après éteint le fait ; une chauffe ne compte pas', () => {
     const z = [serie('tractions', 0)];

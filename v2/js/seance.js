@@ -717,6 +717,30 @@
     return avecExercices(seance, exos);
   }
 
+  // 23/12/2026 — LES LIGNES QUE LA SEMAINE ALLÉGÉE RETIRE (`Plan.lignesARetirer`) se gardent sur l'exercice (`allegees`, dans le brouillon seulement, avec leur
+  // place) : si la personne répond « Continuer » à la carte de la décharge, elles reviennent telles quelles. Une série ajoutée ou faite entre-temps ne bouge pas.
+  function allegerSeries(seance, aRetirer) {
+    return (aRetirer || []).reduce(function (s, r) {
+      var serie = s.exercices[r.iExo].series[r.iSerie];
+      var apres = retirerSerie(s, r.iExo, r.iSerie);
+      var exo = apres.exercices[r.iExo];
+      exo.allegees = [{ place: r.iSerie, serie: serie }].concat(exo.allegees || []);
+      return apres;
+    }, seance);
+  }
+  function rendreSeriesAllegees(seance) {
+    var exos = ((seance && seance.exercices) || []).map(function (e) {
+      if (!e || !(e.allegees || []).length) return e;
+      var exo = copie(e);
+      exo.series = exo.series.slice();
+      // La dernière retirée était la plus haute de la liste (de bas en haut) : remises dans l'ordre inverse, chacune retrouve sa place.
+      e.allegees.forEach(function (a) { exo.series.splice(Math.min(a.place, exo.series.length), 0, a.serie); });
+      delete exo.allegees;
+      return exo;
+    });
+    return avecExercices(seance, exos);
+  }
+
   // 122 (le défaut trouvé au 115 ; MOTEUR §9.13 bis, I8 : « un rang figé n'est jamais repris ») — LE RANG QU'UNE
   // SÉRIE FAITE QUITTE. Supprimée, ou passée de travail à un autre type, une série validée laisse son pari, non
   // observé (§9.11) ; son rang, lui, n'appartient plus à aucune série — et la couverture le redonnait à la suivante :
@@ -1215,6 +1239,8 @@
     exos[iM] = Object.assign({}, exos[iM], { essai_marche: {
       depart: ancien.exercise_slug, nomDepart: typeof o.nomDepart === 'string' && o.nomDepart ? o.nomDepart : null,
       origine: origine, bas: typeof o.bas === 'number' ? o.bas : null, repli: null } });
+    // 23/12/2026 — vers une version PLUS FACILE (le départ est à 0 rep) ; `durable` : la fin de séance peut la proposer pour la routine.
+    if (o.dessous === true) Object.assign(exos[iM].essai_marche, { dessous: true, durable: o.durable === true });
     return avecExercices(apres, exos);
   }
   // ── 23/12/2026 — FINIR EN VERSION PLUS FACILE (au poids du corps, specs/deltas/2026-12-23-poids-du-corps.md) ─────────
@@ -1326,6 +1352,8 @@
     var sortie = [];
     exos.forEach(function (exo) {
       if (!exo || exo.ajout) return;
+      // 23/12/2026 — « Essayer une rep » : l'essai n'est un écart avec la routine que si une rep est passée.
+      if (exo.essai_rep === true && !(exo.series || []).some(function (q) { return partEnBase(q) && Number(q.reps) >= 1; })) return;
       if (!exo.essai_marche) { sortie.push(exo); return; }
       var dep = exo.essai_marche.depart;
       var present = exos.some(function (e) { return e && e !== exo && !e.essai_marche && e.exercise_slug === dep; });
@@ -1348,6 +1376,17 @@
       series: seriesInitiales(idSerie, o)
     });
     return normaliserGroupes(avecExercices(seance, exos));
+  }
+
+  // 23/12/2026 — « Essayer une rep » : une seule série de l'exercice quitté à 0 rep, juste avant la version plus facile (avant son superset),
+  // qui garde toutes ses séries.
+  function essayerUneRep(seance, iExo, slug, idSerie) {
+    var avant = seance.exercices, i = iExo, g = avant[iExo] && avant[iExo].groupe_superset;
+    while (g && i > 0 && avant[i - 1].groupe_superset === g) i--;
+    var apres = insererExercice(seance, i, slug, idSerie, { series: 1 });
+    var exos = apres.exercices.slice();
+    exos[i] = Object.assign({}, exos[i], { essai_rep: true });
+    return avecExercices(apres, exos);
   }
 
   // Supprimer un bloc entier, ou une seule de ses branches. Les deux passent
@@ -2398,6 +2437,7 @@
       var exo = copie(e);
       exo.series = (e.series || []).filter(function (q) { return r.lignes.indexOf(q) < 0 || gardees.indexOf(q) >= 0; });
       if (exo.series.length !== (e.series || []).length) touche = true;
+      delete exo.allegees;   // le temps manque : les séries retirées par la décharge ne reviennent plus
       if (x) {
         if (x.groupe_superset !== undefined && x.groupe_superset !== r.groupe_superset) { exo.groupe_superset = x.groupe_superset; touche = true; }
         if (x.repos_cible_s !== undefined && x.repos_cible_s !== r.repos_cible_s) { exo.repos_cible_s = x.repos_cible_s; touche = true; }
@@ -4078,6 +4118,7 @@
     remettreDepartApresMarche: remettreDepartApresMarche,
     continuerMarche: continuerMarche,
     exercicesPourLaRoutine: exercicesPourLaRoutine,
+    essayerUneRep: essayerUneRep,
     retirerExercices: retirerExercices, remettreExercices: remettreExercices,
     compterAEffacer: compterAEffacer,
     valider: valider,
@@ -4120,6 +4161,7 @@
     appliquerLeRaccourci: appliquerLeRaccourci,
     nombreDeSeriesAFaire: nombreDeSeriesAFaire,
     remettreSerie: remettreSerie,
+    allegerSeries: allegerSeries, rendreSeriesAllegees: rendreSeriesAllegees,
     quitterRang: quitterRang,
     rendreRang: rendreRang,
     minutesEcoulees: minutesEcoulees,

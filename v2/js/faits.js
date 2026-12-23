@@ -539,7 +539,22 @@
       // « toutes ses séries à 0 rep » est UNE notion, `THModele.seanceAZero` (une rep vide n'est pas un zéro).
       var zero = function (s) { return Modele.seanceAZero(s.series) !== null; };
       if (!g.length || !zero(g[g.length - 1])) return null;
-      return { zeros: g.filter(zero).map(function (s) { return Moteur.jourCivil(s.seance.debut); }) };
+      // `encore` : les séances à 0 d'affilée jusqu'à la dernière ; `jamais` : pas une rep dans tout l'historique.
+      var encore = 0;
+      for (var i = g.length - 1; i >= 0 && zero(g[i]); i--) encore++;
+      return { zeros: g.filter(zero).map(function (s) { return Moteur.jourCivil(s.seance.debut); }), encore: encore, jamais: encore === g.length };
+    }
+    // 23/12/2026 — LE DÉPART QUITTÉ POUR UNE VERSION PLUS FACILE : `slug` a pris, sur un « Oui » de fin de séance (`marche_routine`), la place d'un exercice qui est
+    // toujours à 0 rep. Rend `{ depart, le }` (sa dernière séance) ou `null` : une rep passée depuis, ou un remplacement vers plus dur, ne dit rien.
+    function departAZero(c, slug, index) {
+      var g = null, quand = '';
+      (c.seances || []).forEach(function (se) {
+        (Array.isArray(se && se.gestes) ? se.gestes : []).forEach(function (x) {
+          if (x && x.geste === 'marche_routine' && x.vers === slug && x.slug && String(se.debut) >= quand) { g = x.slug; quand = String(se.debut); }
+        });
+      });
+      var z = g ? essaiAZero(c, g, index) : null;
+      return z ? { depart: g, le: z.zeros.sort().pop() } : null;
     }
 
     // 206 — LES POINTS D'UN EXERCICE, pour sa courbe : un point par séance, du plus ancien au plus récent.
@@ -3332,6 +3347,7 @@
       estUneNote: estUneNote,
       noteDeLExercice: noteDeLExercice,
       pointsDeLExercice: pointsDeLExercice,
+      departAZero: departAZero,
       essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,

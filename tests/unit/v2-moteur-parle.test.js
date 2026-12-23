@@ -1382,8 +1382,8 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
       [auPalier(125, 4), auPalier(125, 3), auPalier(125, 3)]);
     expect(constatDe(c).constat).toEqual({
       verdict: 'Pas encore' + NB + ': 125' + NB + 'kg' + NB + '×' + NB + '4, 3, 3 pour une cible de 4.',
-      // PR 5a (A1) — « Même cible » n'existe plus : la fois suivante dira « Une rep de plus : 125 kg × 4 » (même ligne, même verbe).
-      suite: 'La prochaine fois' + NB + ': une rep de plus, 125' + NB + 'kg' + NB + '×' + NB + '4.'
+      // PR 5a (A1) — « Même cible » n'existe plus : la fois suivante dira « À toutes tes séries : 125 kg × 4 » : la première en a déjà fait 4.
+      suite: 'La prochaine fois' + NB + ': à toutes tes séries, 125' + NB + 'kg' + NB + '×' + NB + '4.'
     });
     // La jumelle, à la même séance : le réglage seul change le constat.
     expect(constatDe(Object.assign(c, { reglage: 'franc', testConfirme: true })).constat).toEqual({

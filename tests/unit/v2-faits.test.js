@@ -200,6 +200,7 @@ const sansSerie = (r) => {
   if (!r) return r;
   const c = Object.assign({}, r);
   delete c.serieId;
+  delete c.serie;   // 23/12/2026 — la série elle-même (la meilleure du mois se choisit dessus), vérifiée à part comme `serieId`
   // 11/12/2026 — les médailles ont un NIVEAU (or, argent, bronze), dérivé du type ; l'oracle d'avant n'en a pas.
   delete c.niveau;
   if (Array.isArray(c.records)) c.records = c.records.map((x) => { const y = Object.assign({}, x); delete y.niveau; return y; });
@@ -231,7 +232,7 @@ describe('58-1 — le module des faits rend exactement ce que rendait app.js', (
       expect([i, sansSerie(r)]).toEqual([i, avant.recordsDeLaSeance(avant.seancesAvecSeries()[i])]);
       r.forEach((m) => {
         const x = serieDuRecord(m);
-        expect([m.serieId, !!x && x.exercise_slug === m.slug]).toEqual([m.serieId, true]);
+        expect([m.serieId, !!x && x.exercise_slug === m.slug, m.serie === x]).toEqual([m.serieId, true, true]);
         designees++;
       });
     });

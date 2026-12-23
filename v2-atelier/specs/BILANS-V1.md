@@ -234,7 +234,7 @@ mot déictique est donc FAUX tant qu'on ne sait pas si la période contient aujo
 
 Le bilan du mois (« Tes records d'… », « Tous les records du mois ») dit le **total** de médailles puis **les trois niveaux en une rangée** (or, argent, bronze) ; un toucher ouvre
 la liste du niveau (exercice, date, chacun mène à sa séance), le **bronze est replié**. Une seule source : `faits.recordsDuMois` → `faits.medaillesParNiveau` (rien n'est recompté
-dans `annee.js` ni `rendu.js`). La carte de la story dit « N médailles : a or, b argent, c bronze » et ses trois lignes prennent l'or d'abord. Le récap de fin de séance range ses
+dans `annee.js` ni `rendu.js`). La carte de la story dit « N médailles : a or, b argent, c bronze » et ses trois lignes prennent l'or d'abord, une par exercice. Le récap de fin de séance range ses
 médailles par niveau, un disque or/argent/bronze devant chacune. Le bilan de la saison (« Nouvelles charges max ») ne change pas.
 
 > **Delta du 23/12/2026 (revue des écrans).** Une pastille dit son état : ouverte (fond plein, contour clair), fermée, ou **éteinte à zéro** (`disabled`, `aria-expanded=false`) : un niveau sans

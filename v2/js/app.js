@@ -8933,6 +8933,8 @@
       equipement: Moteur.equipementEffectif(exo, reglageDe(slug)),
       // 245 (A12) — le type de charge du catalogue : sur une aide (`assistance`), la règle des 75 % ne classe aucune série.
       charge: exo ? exo.charge || null : null,
+      // 23/12/2026 — un exercice LESTÉ soulève aussi le corps : la part portée ce jour-là (`Modele.corpsPorte`, la pesée d'au plus 14 jours), `null` sans elle.
+      corps: Modele.natureDeCharge(exo) === 'lest' ? Modele.corpsPorte(exo, faits.contexteDeCharge(corpus(), instant).poids) : 0,
       // §9.17 — l'intention de l'EXERCICE : celle du profil, puis son mode
       // (`modes_exercice`). Une seule valeur ; le moteur ne sait pas d'où elle vient.
       intention: intentionDeLExercice(slug),

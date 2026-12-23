@@ -1522,6 +1522,13 @@
     return kg > 0 ? { kg: kg, raison: null } : { kg: null, raison: 'aide' };
   }
 
+  // LA PART DU CORPS QU'UN EXERCICE LESTÉ SOULÈVE AVEC SON LEST (23/12/2026) : la charge effective d'une série sans lest, donc la même formule. `0` : la
+  // charge notée est toute la charge ; `null` : un lest dont on ne sait rien du corps (pas de pesée récente, ou pas de `coef_pdc`). Lue par les options
+  // de la consigne (`optionsDeConsigne`), jamais recalculée par le moteur.
+  function corpsPorte(fiche, poidsKg) {
+    return natureDeCharge(fiche) === 'lest' ? chargeEffective({ charge_kg: 0 }, fiche, poidsKg).kg : 0;
+  }
+
   // La phrase qui dit les séries laissées hors du tonnage faute de poids du corps (jamais un « 0 t » silencieux).
   function phraseNonComptees(n) {
     return n + (n > 1 ? ' séries au poids du corps ne sont pas comptées' : ' série au poids du corps n\u2019est pas comptée') +
@@ -4448,7 +4455,7 @@
     AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
     EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,
     natureDeCharge: natureDeCharge, estALElastique: estALElastique,
-    chargeEffective: chargeEffective,
+    chargeEffective: chargeEffective, corpsPorte: corpsPorte,
     phraseNonComptees: phraseNonComptees,
     PDC_JOURS: PDC_JOURS,
     PHRASE_POIDS_DU_CORPS: PHRASE_POIDS_DU_CORPS,

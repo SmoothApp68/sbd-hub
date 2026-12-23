@@ -99,6 +99,23 @@
     var g = opt && opt.reserveGrosse !== undefined ? opt.reserveGrosse : grosseEnCours;
     return g === -1 ? -1 : 0;
   }
+  // 23/12/2026 — LA PART DU CORPS QU'UN EXERCICE LESTÉ SOULÈVE AVEC SON LEST (`options.corps`, kg : `Modele.corpsPorte`, le poids du jour × `coef_pdc`), un drapeau du
+  // module comme `monteeEnCours`, pour la même raison. `0` : la charge notée est toute la charge (barre, machine, haltères) ; un nombre : elle s'ajoute au lest ;
+  // `null` : un lest dont on ne connaît pas le corps (aucune pesée récente, ou pas de `coef_pdc`). Lue par `partDuCran` et `chargePortee`, jamais ailleurs.
+  var corpsEnCours = 0;
+  function corpsDuCalcul(opt) {
+    var c = opt && opt.corps !== undefined ? opt.corps : corpsEnCours;
+    return c === null ? null : nombre(c) !== null && nombre(c) > 0 ? nombre(c) : 0;
+  }
+  // La charge RÉELLE : le lest et la part du corps. Sans corps connu, le lest seul : le plafond d'un saut reste alors le plus prudent.
+  function chargePortee(P, corps) { return nombre(P) + (nombre(corps) || 0); }
+  // UNE SEULE FONCTION DIT DE COMBIEN UN CRAN MONTE LA CHARGE (en part : 0,1 = 10 %) : de 10 à 12,5 kg de lest à 80 kg de poids du corps, c'est +3 %, pas +25 %.
+  // `null` : un lest sans corps connu — aucun pourcentage ne se lit, ni ne se dit.
+  function partDuCran(P, T, corps) {
+    var p = nombre(P), t = nombre(T);
+    if (corps === null || p === null || t === null || !(chargePortee(p, corps) > 0)) return null;
+    return (t - p) / chargePortee(p, corps);
+  }
   function avecDebutant(options, calcul) {
     var aGro = !!options && options.reserveGrosse !== undefined;
     var aMon = !!options && options.montee !== undefined;
@@ -108,8 +125,10 @@
     var aFam = !!options && options.famille !== undefined;
     var aP65 = !!options && typeof options.plus65 === 'boolean';
     var aAnc = !!options && options.anciennete !== undefined;
-    if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc && !aMon && !aGro) return calcul();
-    var avantAnc = ancienneteEnCours, avantMon = monteeEnCours, avantGro = grosseEnCours;
+    var aCor = !!options && options.corps !== undefined;
+    if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc && !aMon && !aGro && !aCor) return calcul();
+    var avantAnc = ancienneteEnCours, avantMon = monteeEnCours, avantGro = grosseEnCours, avantCor = corpsEnCours;
+    if (aCor) corpsEnCours = corpsDuCalcul(options);
     if (aGro) grosseEnCours = options.reserveGrosse === -1 ? -1 : 0;
     if (aMon) monteeEnCours = options.montee && typeof options.montee === 'object' ? options.montee : null;
     var avant = debutantEnCours, avantPru = prudenceEnCours, avantProt = protegeeEnCours, avantFam = familleEnCours, avantP65 = plus65EnCours;
@@ -119,7 +138,7 @@
     if (aPru) prudenceEnCours = options.prudence;
     if (aProt) protegeeEnCours = options.protegee;
     if (aFam) familleEnCours = typeof options.famille === 'string' && options.famille ? options.famille : null;
-    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; monteeEnCours = avantMon; grosseEnCours = avantGro; ancienneteEnCours = avantAnc; }
+    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; monteeEnCours = avantMon; grosseEnCours = avantGro; ancienneteEnCours = avantAnc; corpsEnCours = avantCor; }
   }
 
   // §9.1.2 — 8 séances avant de conclure. Mesuré (banc M12) : sur tout
@@ -980,7 +999,8 @@
   // machine (machine, poulie, Smith, kettlebell, disque...). Il se lit sur le matériel de l'exercice, que le moteur
   // connaît déjà (`opt.equipement`, porté par le fondement de l'étirement) : la condition de la phrase ne change pas.
   function motDuMateriel(equipement, majuscule) {
-    var m = equipement === 'barre' ? 'ta barre' : equipement === 'haltere' ? 'tes haltères' : equipement === EQUIPEMENT_HALTERE_SEUL ? 'ton haltère' : 'ta machine';
+    var m = equipement === 'barre' ? 'ta barre' : equipement === 'haltere' ? 'tes haltères' : equipement === EQUIPEMENT_HALTERE_SEUL ? 'ton haltère'
+      : equipement === EQUIPEMENT_LEST ? 'ton lest' : 'ta machine';
     return majuscule ? m.charAt(0).toUpperCase() + m.slice(1) : m;
   }
   // « Ta barre ne permet pas un plus petit cran » — « Tes haltères ne permettent pas… » (le verbe suit le mot).
@@ -2091,14 +2111,24 @@
   }
   // `{ de, vers, pct, reps, plancher }` quand le cran P → T est gros pour cette zone, sinon `null`. Le pourcentage et les reps
   // d'écart sont ARRONDIS (la phrase les dit tels quels, le test les relit).
-  function grosCran(P, T, zone, isolation) {
+  // 23/12/2026 — avec un LEST, l'écart se lit sur la charge réelle (`partDuCran`) : `corps` (la part du corps) est alors portée par le gros cran ; un lest
+  // dont on ne connaît pas le corps n'a pas de gros cran. Une AIDE (P < 0) n'en a pas non plus (inchangé).
+  function grosCran(P, T, zone, isolation, corps) {
     if (isolation === null) return null;   // une liste d'élastiques n'a pas de pourcentage de charge
-    var p = nombre(P), t = nombre(T);
-    if (!zone || p === null || t === null || !(p > 0) || !(t > p)) return null;
-    var delta = (t - p) / p * 100;
+    var p = nombre(P), t = nombre(T), part = partDuCran(p, t, corps);
+    if (!zone || part === null || !(p > 0) || !(t > p)) return null;
+    var delta = part * 100;
     if (!(delta > (nombre(zone.haut) - nombre(zone.bas)) * GROS_CRAN_PAR_REP + 1e-9)) return null;
-    return { de: p, vers: t, pct: Math.round(delta), reps: Math.round(delta / GROS_CRAN_PAR_REP),
-             plancher: plancherDuGros(zone, isolation), isolation: isolation === true };
+    var g = { de: p, vers: t, pct: Math.round(delta), reps: Math.round(delta / GROS_CRAN_PAR_REP),
+              plancher: plancherDuGros(zone, isolation), isolation: isolation === true };
+    if (corps > 0) g.corps = corps;
+    return g;
+  }
+  // Le début commun des phrases d'un gros cran : « De 9 à 11,5 kg, c'est +28 % : environ 11 reps d'écart. » Avec un lest, le pourcentage est celui de la charge
+  // réelle, et la phrase le dit : « De 20 à 30 kg de lest, ton poids de corps compris, c'est +14 % ».
+  function ecartDuGrosCran(g, reps) {
+    return 'De ' + nombreFr(g.de, regle('cran.de')) + ' à ' + enKg(g.vers, regle('cran.vers')) + (g.corps ? ' de lest, ton poids de corps compris' : '') +
+      ', c\'est +' + Modele().pourcent(g.pct, 2, regle('cran.pct')) + DEUX_POINTS + 'environ ' + nombreFr(reps, regle('cran.reps')) + ' reps d\'écart.';
   }
   // « De 9 à 11,5 kg, c'est +28 % : environ 11 reps d'écart. À 11,5 kg, 10 reps suffisent pour t'y installer. » — le test d'un
   // gros cran, avant. Le pourcentage arrondi, les reps d'écart (écart ÷ 2,5 %) et le plancher sont des règles du moteur ;
@@ -2106,28 +2136,20 @@
   function phraseGrosCran(g) {
     // Les deux charges et les reps sont des FAITS DE LA RÈGLE (le fondement `cranGros`), pas des lignes de la consigne : la
     // ligne haute peut ne pas être posée (séries allégées), et la phrase dit l'écart quand même.
-    var cV = regle('cran.vers');
-    return 'De ' + nombreFr(g.de, regle('cran.de')) + ' à ' + enKg(g.vers, cV) +
-      ', c\'est +' + Modele().pourcent(g.pct, 2, regle('cran.pct')) + DEUX_POINTS + 'environ ' +
-      nombreFr(g.reps, regle('cran.reps')) + ' reps d\'écart. À ' + enKg(g.vers, cV) + ', ' +
+    return ecartDuGrosCran(g, g.reps) + ' À ' + enKg(g.vers, regle('cran.vers')) + ', ' +
       nombreFr(g.plancher, regle('cran.plancher')) + ' reps suffisent pour t\'y installer.';
   }
   // C6 — « De 14 à 19 kg, c'est +36 % : environ 14 reps d'écart. Je ne propose pas de test à ce cran : les reps montent d'abord. » — le cran qu'aucun test ne tiendrait.
   function phraseGrosCranIntenable(g) {
-    return 'De ' + nombreFr(g.de, regle('cran.de')) + ' à ' + enKg(g.vers, regle('cran.vers')) +
-      ', c\'est +' + Modele().pourcent(g.pct, 2, regle('cran.pct')) + DEUX_POINTS + 'environ ' +
-      nombreFr(repsDEcartTenable(g), regle('cran.reps')) + ' reps d\'écart. Je ne propose pas de test à ce cran' + DEUX_POINTS + 'les reps montent d\'abord.';
+    return ecartDuGrosCran(g, repsDEcartTenable(g)) + ' Je ne propose pas de test à ce cran' + DEUX_POINTS + 'les reps montent d\'abord.';
   }
   // Le N de la phrase est CELUI qui décide (la même constante que `grosCranTenable`), jamais le N du seuil du « gros » (2,5 %).
   function repsDEcartTenable(g) {
-    var delta = (nombre(g.vers) - nombre(g.de)) / nombre(g.de) * 100;
-    return Math.round(delta / GROS_CRAN_PAR_REP_HAUT);
+    return Math.round(partDuCran(g.de, g.vers, g.corps) * 100 / GROS_CRAN_PAR_REP_HAUT);
   }
   // Q4 (I293) — « De 4 à 6 kg, c'est +50 % : environ 20 reps d'écart. Je ne le reteste pas de moi-même. » — le cran d'une personne qui ne le teste qu'une fois : l'écart, puis ce que le coach ne fait plus.
   function phraseGrosCranUnEssai(g) {
-    return 'De ' + nombreFr(g.de, regle('cran.de')) + ' à ' + enKg(g.vers, regle('cran.vers')) +
-      ', c\'est +' + Modele().pourcent(g.pct, 2, regle('cran.pct')) + DEUX_POINTS + 'environ ' +
-      nombreFr(g.reps, regle('cran.reps')) + ' reps d\'écart. Je ne le reteste pas de moi-même.';
+    return ecartDuGrosCran(g, g.reps) + ' Je ne le reteste pas de moi-même.';
   }
     // Le plafond de la cible d'étirement d'un gros cran : le haut de la zone + 6, au plus 30.
   function cibleMaxDuGros(zone) { return Math.min(PLAFOND_CIBLE, nombre(zone.haut) + GROS_CIBLE_MAX); }
@@ -2138,8 +2160,7 @@
   var GROS_CRAN_PAR_REP_HAUT = 2.7;     // % de charge par rep, borne haute de la fourchette lue (convention)
   function grosCranTenable(g, zone, niveau) {
     if (!g || !zone || !(nombre(g.de) > 0) || nombre(niveau) === null) return true;
-    var delta = (nombre(g.vers) - nombre(g.de)) / nombre(g.de) * 100;
-    return nombre(niveau) - Math.round(delta / GROS_CRAN_PAR_REP_HAUT) >= nombre(g.plancher);
+    return nombre(niveau) - repsDEcartTenable(g) >= nombre(g.plancher);
   }
   // La cible d'étirement après `ratees` essais ratés : le haut + 2 par essai, plafonnée.
   function cibleDuGros(zone, ratees) {
@@ -2147,16 +2168,16 @@
   }
   // 02/12/2026 (Q4, décisions 105 et 125, MOTEUR §9.7 delta, I293) — UN GROS CRAN NE SE TESTE QU'UNE FOIS pour une personne de 65 ans et plus, en « Me ménager » (`prudence({ reglage }).menager`). Gros = un saut de plus de 10 % (`PRUDENCE.plafondDeSautPrudent`), la borne écrite ICI pour la
   // liste nommée : `prudence(o).plafond` vaut 10 % pour tous, et « Me ménager » n'a pas de plafond à part. UNE fonction : 1 essai pour cette population, `GROS_ESSAIS_AVANT_LEVIERS`
-  // (2) pour tous les autres, le débutant et Forme compris (F5 B). `o` : `{ de, vers, plus65, reglage }`.
+  // (2) pour tous les autres, le débutant et Forme compris (F5 B). `o` : `{ de, vers, corps, plus65, reglage }` (`corps` : la part du corps d'un lest, `partDuCran`).
   function essaisDuGrosCran(o) {
     var x = o || {};
-    var p = nombre(x.de), t = nombre(x.vers);
-    if (p === null || t === null || !(p > 0)) return GROS_ESSAIS_AVANT_LEVIERS;
+    var part = nombre(x.de) > 0 ? partDuCran(x.de, x.vers, x.corps) : null;
+    if (part === null) return GROS_ESSAIS_AVANT_LEVIERS;
     var population = x.plus65 === true || prudence({ reglage: x.reglage }).menager === true;
-    return population && (t - p) / p > PRUDENCE.plafondDeSaut + 1e-9 ? 1 : GROS_ESSAIS_AVANT_LEVIERS;
+    return population && part > PRUDENCE.plafondDeSaut + 1e-9 ? 1 : GROS_ESSAIS_AVANT_LEVIERS;
   }
 
-  function episodeEtirement(duCouple, P, vues, avant, equipement, correction, salle, isolation) {
+  function episodeEtirement(duCouple, P, vues, avant, equipement, correction, salle, isolation, corps) {
     var rates = [];
     for (var i = duCouple.length - 1; i >= 0; i--) {
       var x = duCouple[i];
@@ -2168,7 +2189,7 @@
       var z = zoneRetenue(correction, habitudeSur(duCouple.slice(0, i + 1)));
       if (z === null || t.niveau === null) break;
       // 175 — un gros cran se valide au plancher : un test à `plancher` reps ou plus a passé.
-      var gg = grosCran(P, t.charge, z, isolation);
+      var gg = grosCran(P, t.charge, z, isolation, corps);
       if (t.niveau >= (gg ? gg.plancher : z.bas)) break;
       // 186 — « faute de cran » : sur une barre ou des haltères au pas connu, `c1` est le pas réel du matériel (jamais une charge
       // déjà notée) : le test d'un single à +27 % n'est plus « sans cran plus petit » (c1 < 190), et l'étirement ne s'ouvre que
@@ -2727,6 +2748,8 @@
     // Une liste d'élastiques (132) n'a pas de pourcentage de charge : `null`, jamais de gros cran.
     var isolation = opt.salle && opt.salle.materiel === 'elastique' ? null
       : opt.isolation === true || !!(opt.salle && opt.salle.isolation === true);
+    // 23/12/2026 — la part du corps d'un exercice lesté : l'écart d'un cran et le plafond d'un saut se lisent sur la charge réelle (`partDuCran`, `chargePortee`).
+    var corps = corpsDuCalcul(opt);
     // §9.17 bis (127) — l'exercice est sur une ÉCHELLE (l'app le dit, le moteur ne lit pas le catalogue) : le
     // fondement porte alors les deux dernières séances, niveau et charge (`deuxSeances`), que la carte « marche
     // suivante » du plan lit sans rien recalculer. Absent ailleurs : une clé n'y figure que si elle a un sens.
@@ -2776,7 +2799,7 @@
     // — gelée au premier test raté si un épisode d'étirement court.
     var lecture = lectureDuCouple(vues, avant);
     var duCouple = lecture === null ? [] : lecture.duCouple;
-    var rates = episodeEtirement(duCouple, P, vues, avant, equipement, correction, salle, isolation);
+    var rates = episodeEtirement(duCouple, P, vues, avant, equipement, correction, salle, isolation, corps);
     // ⚠️ DEUX HABITUDES, ET CE N'EST PAS UNE DUPLICATION (§9.7, précisé
     // 48b-6a). Le gel porte sur LA ZONE, pas sur ce que la personne fait :
     //
@@ -3432,7 +3455,7 @@
 
     // Q4 (02/12/2026, I293) — le gros cran d'une personne qui ne le teste qu'UNE fois (`essaisDuGrosCran`).
     var essaisDuGros = function (g) {
-      return essaisDuGrosCran({ de: g.de, vers: g.vers, plus65: plus65DuCalcul(opt), reglage: reglage });
+      return essaisDuGrosCran({ de: g.de, vers: g.vers, corps: g.corps, plus65: plus65DuCalcul(opt), reglage: reglage });
     };
     // Après l'essai unique raté : les reps montent d'une par séance jusqu'au haut + 6 (`cibleMaxDuGros`), puis la consigne TIENT (« Tu restes à 4 kg × 18 ») : aucun retest d'office, aucune ligne
     // haute (T1, pour cette population seulement). La carte des leviers vient (`carte`). « Retenter » (`opt.retenter`, un geste de cette séance) pose UNE série au cran, une seule fois par épisode
@@ -3470,7 +3493,7 @@
       var lvl = t.niveau;
       // 175 — LE GROS CRAN : le test du cran irréductible (T est le plus petit cran au-dessus de P) se valide au plancher.
       var c1Gros = voisine(P, 1);
-      var gros = c1Gros !== null && !memeCharge(c1Gros, T) && c1Gros < T ? null : grosCran(P, T, zone, isolation);
+      var gros = c1Gros !== null && !memeCharge(c1Gros, T) && c1Gros < T ? null : grosCran(P, T, zone, isolation, corps);
       var seuilTest = gros ? gros.plancher : lo;
 
       if (lvl >= seuilTest) {
@@ -3568,7 +3591,7 @@
         var cibleEnCours = cible(hi + nivAlors - episode.test.niveau);
         var faitEpisode = { test: faitDuTest(episode.test, episode.debut, zone), cible: cibleEnCours };
         // 175 — un gros cran : la cible suit le nombre d'essais ratés, pas les reps perdues.
-        var grosEnCours = grosCran(P, episode.test.charge, zone, isolation);
+        var grosEnCours = grosCran(P, episode.test.charge, zone, isolation, corps);
         if (grosEnCours) {
           var rateesEnCours = Math.max(1, rates.length);
           if (essaisDuGros(grosEnCours) === 1) return apresUnEssai(grosEnCours, rateesEnCours, episode.test.charge, faitEpisode.test);   // Q4 (I293)
@@ -3723,7 +3746,7 @@
         if (sv === null) break;
         ch.push(sv);
       }
-      for (var k1 = ch.length; k1 >= 2; k1--) if (auCentieme(ch[k1 - 1] - P) <= auCentieme(P * PLAFOND_SAUT)) return k1;
+      for (var k1 = ch.length; k1 >= 2; k1--) if (auCentieme(ch[k1 - 1] - P) <= auCentieme(chargePortee(P, corps) * PLAFOND_SAUT)) return k1;
       return 1;
     };
     if (cransVoulus > 1 && (prudence.unCran || douce)) {
@@ -3739,15 +3762,16 @@
         chaine.push(suiv);
       }
       for (var kp = chaine.length; kp >= 2; kp--) {
-        if (auCentieme(chaine[kp - 1] - P) <= auCentieme(P * plafondSaut)) { saut = chaine[kp - 1]; cransPris = kp; preuveRetenue = preuveDe; break; }
+        if (auCentieme(chaine[kp - 1] - P) <= auCentieme(chargePortee(P, corps) * plafondSaut)) { saut = chaine[kp - 1]; cransPris = kp; preuveRetenue = preuveDe; break; }
       }
     }
     var plusTest = preuveRetenue === null ? {} : { preuve: preuveRetenue, crans: cransPris, depasse: depasse, plafond: plafondSaut, materiel: equipement };
+    if (preuveRetenue !== null && corps > 0) plusTest.corps = corps;   // la phrase dit le pourcentage de la charge réelle
     if (prudenceDit !== null) plusTest.prudence = { quoi: prudenceDit, raison: prudence.raison };
     if (effortVise !== null && effortVise.effet === 'test') plusTest.effortVise = effortVise;
     if (capacite !== null) plusTest.capacite = capacite;
     // 175 — LE GROS CRAN : le test du plus petit cran (une seule marche, jamais un double saut) se joue au plancher.
-    var grosPropose = saut !== null && saut === c1 && preuveRetenue === null ? grosCran(P, saut, zone, isolation) : null;
+    var grosPropose = saut !== null && saut === c1 && preuveRetenue === null ? grosCran(P, saut, zone, isolation, corps) : null;
     // C6 (13/12/2026, I68 amendé) — UN TEST N'EST PROPOSÉ QUE S'IL EST TENABLE d'après la constante de l'app : un test qui ne se valide
     // qu'au plancher, à P × r, doit pouvoir y arriver avec au plus haut + 6 reps (`cibleMaxDuGros`). Sinon le coach ne propose AUCUN
     // test : les reps montent d'une par séance jusqu'au haut + 6, puis la consigne tient et la carte des leviers vient.
@@ -4380,7 +4404,7 @@
       }
       if (retenue === null) {
         var suivant = nombre(e.cranSuivant);
-        if (suivant !== null && auCentieme(suivant) <= auCentieme(palier * (1 + PLAFOND_SAUT))) {
+        if (suivant !== null && auCentieme(suivant) <= auCentieme(palier + chargePortee(palier, e.corps) * PLAFOND_SAUT)) {
           retenue = { charge: suivant, source: 'preconisation' };
         }
       }
@@ -4479,7 +4503,7 @@
       // (I30). Le cran seul reste proposé : moins d'aide, c'est monter.
       // 132 — ni sur un élastique noté par nom (§10 ter) : la seconde charge se lit en proportion de la charge.
       haut: base < 0 || el ? null : secondeCharge({ palier: base, cran: cran, cranSuivant: cranSuivant,
-        sauts: sautsDeMontee(ant), charges: charges,
+        corps: corpsDuCalcul(null), sauts: sautsDeMontee(ant), charges: charges,
         programme: programme === undefined ? null : programme })
     };
   }
@@ -6719,7 +6743,7 @@
         }
         if (f.preuve) {
           var ecart = c.haut.charge === null ? null : c.haut.charge - c.ligne.charge;
-          var pourcent = ecart === null ? null : Math.round(ecart / c.ligne.charge * 1000) / 10;
+          var pourcent = ecart === null ? null : Math.round(partDuCran(c.ligne.charge, c.haut.charge, f.corps) * 1000) / 10;
           // « dans la limite de 10 % » (pour tous, 12/12/2026) : l'égalité est permise (§9.8), « sous » disait le contraire.
           // 186 — « ta barre / tes haltères / ta machine » : le mot du matériel, pas « un cran » dans l'abstrait.
           dit += ' ' + (f.preuve === 'haut'
@@ -6727,7 +6751,7 @@
                                                               : nombreFr(PREUVE_DEPASSEMENT, regle('constante'))) + ' reps'
               : 'Tu avais de la marge') +
             DEUX_POINTS + motCrans(f.crans) + ' sur ' + motDuMateriel(f.materiel) + ', ' + enKg(ecart, regle('ecart')) + ', soit ' +
-            nombreFr(pourcent, regle('ecart.pourcent')) + INSECABLE + '% de plus, ' +
+            nombreFr(pourcent, regle('ecart.pourcent')) + INSECABLE + '% de plus' + (f.corps ? ', ton poids de corps compris' : '') + ', ' +
             'dans la limite de ' + nombreFr(Math.round((f.plafond || PLAFOND_SAUT) * 100), regle('constante')) + INSECABLE + '%.';
         }
         // 191 — la prudence de montée a ralenti ce saut : une phrase, un fait.
@@ -7596,7 +7620,7 @@
   function cleDuContrat(groupes, etat, mesure, options) {
     var o = options || {};
     try {
-      return JSON.stringify([mesure, o.reglage, o.equipement, o.charge, o.correction, o.salle, etat, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, o.protegee === true, plus65DuCalcul(o), prudenceEffective(debutantEnCours, prudenceEnCours), groupes],
+      return JSON.stringify([mesure, o.reglage, o.equipement, o.charge, o.correction, o.salle, etat, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, o.protegee === true, plus65DuCalcul(o), prudenceEffective(debutantEnCours, prudenceEnCours), corpsDuCalcul(o), groupes],
         function (k, v) { return v === undefined ? '\u0000u' : v; });
     } catch (e) { return null; }
   }
@@ -11139,7 +11163,7 @@
       type: MARCHE_LEVIERS, non: NON_LEVIERS, plafond: false, gros: true,
       phrase: Modele().charge(meilleur.palier, undefined, cite(FAIT, { quoi: 'meilleur' })) + ' × ' +
         nombreFr(meilleur.niveau, cite(FAIT, { quoi: 'meilleur', champ: 'reps' })) +
-        ', et le cran suivant est de +' + nombreFr(g.pct, regle('cran.pct')) + INSECABLE + '%. Pour continuer à monter' + INSECABLE + ':'
+        ', et le cran suivant est de +' + nombreFr(g.pct, regle('cran.pct')) + INSECABLE + '%' + (g.corps ? ', ton poids de corps compris' : '') + '. Pour continuer à monter' + INSECABLE + ':'
     };
   }
   // Q4 (I293) — la ligne d'une séance où « Retenter » est posé, et son « Annuler » : sans chiffre (la ligne haute porte le cran).
@@ -15854,7 +15878,7 @@
     GROS_RECUL_REPS: GROS_RECUL_REPS,
     GROS_CIBLE_MAX: GROS_CIBLE_MAX,
     GROS_ESSAIS_AVANT_LEVIERS: GROS_ESSAIS_AVANT_LEVIERS,
-    grosCran: grosCran,
+    grosCran: grosCran, partDuCran: partDuCran,
     carteLeviersGros: carteLeviersGros,
     leviersDuGros: leviersDuGros,
     plancherDuGros: plancherDuGros,

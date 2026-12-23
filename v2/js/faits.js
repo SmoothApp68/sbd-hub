@@ -3173,6 +3173,7 @@
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,
       detailDeLaSeance: detailDeLaSeance,
+      contexteDeCharge: contexteDeCharge,
       recordsDuMois: recordsDuMois,
       meilleureSerieDeTravail: meilleureSerieDeTravail,
       departDeWinterArc: departDeWinterArc,

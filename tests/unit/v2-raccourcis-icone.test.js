@@ -60,12 +60,14 @@ describe('l’app fait le geste du raccourci', () => {
     const ctx = Object.assign({
       Routeur: R, lancementADonner: geste, seance: null, routines: [], etatRoutines: { code: 'jamais' },
       racine: { history: { state: null, replaceState: (a, b, u) => faits.push('url ' + u) }, location: { pathname: '/', search: '?lancer=' + geste } },
+      fichierRecu: async () => null, questionnaire: null, vues: { questionnaire: { hidden: true } }, importHevy: { etape: 'choix' },
+      Import: { MESSAGES: { partageVide: 'vide' } }, rafraichirImport: () => {}, ouvrirImport: () => faits.push('import'), ouvrirImportDepuisLeQuestionnaire: () => faits.push('import du questionnaire'),
       ecranTenu: () => false, ouvrirPeseeProfil: () => faits.push('pesee'),
       chargerRoutines: async () => { faits.push('lit'); ctx.routines = [{ id: 'r1' }]; ctx.etatRoutines = { code: 'ok' }; },
       laSeanceDAujourdhui: () => ({ routine: ctx.routines[0] }), demarrerRoutineParId: (id) => faits.push('demarre ' + id),
       allerA: () => faits.push('bibliotheque'), rendreSaisie: () => {}
     }, o || {});
-    ctx.faits = faits; vm.createContext(ctx); vm.runInContext(extraire('appliquerLeLancement'), ctx);
+    ctx.faits = faits; vm.createContext(ctx); vm.runInContext(extraire('retirerLeLancement') + '\n' + extraire('appliquerLeLancement'), ctx);
     return { faits, ctx, faire: () => vm.runInContext('appliquerLeLancement()', ctx) };
   };
   test('⚠️ à froid, il attend les routines puis démarre ; une seule fois', async () => {
@@ -89,6 +91,16 @@ describe('l’app fait le geste du raccourci', () => {
     await b.faire();
     expect(b.faits).toEqual(['url /']);
     expect(b.ctx.lancementADonner).toBeNull();
+  });
+  test('⚠️ un fichier partagé ouvre l’import, même une séance en cours, même si l’adresse ne le dit plus', async () => {
+    const recu = { fichierRecu: async () => ({}), ecranTenu: () => true };
+    for (const geste of ['partage', null]) { const b = bac(geste, recu); await b.faire(); expect(b.faits.pop()).toBe('import'); }
+    const q = bac(null, Object.assign({}, recu, { questionnaire: {}, vues: { questionnaire: { hidden: false } } })); await q.faire();
+    expect(q.faits.pop()).toBe('import du questionnaire');
+  });
+  test('un partage dont le fichier n’est pas arrivé : l’import le dit', async () => {
+    const b = bac('partage'); await b.faire();
+    expect([b.faits.pop(), b.ctx.importHevy.erreur]).toEqual(['import', 'vide']);
   });
   test('la pesée ouvre sa feuille', async () => {
     const b = bac('pesee'); await b.faire();

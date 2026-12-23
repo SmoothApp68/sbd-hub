@@ -59,6 +59,7 @@
     conseille: 'conseillé',
     repereCourant: 'repère courant',
     horsListe: 'Je ne sais pas encore faire ça.',
+    chargeATaper: 'Tape la charge dans la feuille : elle ne part pas chez l’IA.',
     pourquoiEntete: 'Voilà ce que je te proposerais si tu t’entraînais maintenant.',
     pourquoiSansHistorique: 'Pas encore d’historique sur cet exercice.',
     programme: 'Je te construis ça avec le questionnaire, déjà rempli avec ce que tu m’as dit.',
@@ -114,12 +115,15 @@
   // ── 1 bis. Ce qui PART (23/12/2026) : seulement des mots d'entraînement connus ─────────
   // Une liste de mots interdits ne tient pas : le contradicteur a fait passer 58 remarques sur soi sur 127 (« jsuis une baleine », « 52 kilos tout
   // mouillé »). La règle est donc à l'envers : `epurer` RECOMPOSE la demande avec les seuls mots d'un vocabulaire FERMÉ. Un mot inconnu reste sur
-  // le téléphone, quel qu'il soit. L'IA n'a besoin que de l'intention, d'un exercice et d'un nombre.
+  // le téléphone, quel qu'il soit. L'IA n'a besoin que de l'intention, d'un exercice, d'une durée ou d'un nombre de séances.
   //   · le vocabulaire : les mots d'entraînement de `THAssistant` (`MOTS_ENTRAINEMENT`, `MOTS_DE_SEANCE`, `NOMS_EXERCICES`), les libellés du
   //     Profil et des figures, les noms du catalogue, et les mots de liaison d'une demande (`MOTS_DE_DEMANDE`) ;
   //   · une faute d'une lettre (« trations ») rend le mot DU VOCABULAIRE, jamais celui de la personne ;
   //   · les mots du poids et du corps n'y sont jamais (`JAMAIS`), sauf « au poids du corps », un matériel ;
-  //   · une phrase de gabarit perd d'abord les morceaux qui en parlent ; si elle ne se coupe pas, elle perd aussi ses nombres.
+  //   · une phrase de gabarit perd d'abord les morceaux qui en parlent ; si elle ne se coupe pas, elle perd aussi ses nombres ;
+  //   · AUCUN POIDS NE PART (23/12/2026) : « 95 kilos » se lit comme une charge ou comme le poids de la personne, rien ne les distingue. Seuls
+  //     partent une durée de séance et un entier de 1 à 7 (des séances, des jours) : `nombresQuiPartent`. La charge d'un objectif se tape
+  //     dans la feuille, elle n'est ni lue ni devinée ici.
   var MOTS_DE_DEMANDE = ('je j veux voudrais aimerais veut peux pouvoir faire fais refaire passer passe reussir apprendre arriver atteindre viser vise avoir ai n a ' +
     'le la les l un une des du de d au aux en pour par avec sans plus moins pas ne mais et ou sur dans mon ma mes que qu quoi est ce c cette moi me ' +
     'combien pourquoi comment quand fois mettre mets met ajoute ajouter enleve enlever supprime supprimer retire change remplace ecarte vire virer aime deteste ' +
@@ -127,7 +131,36 @@
     'assouplir maison chez dispo soulever tirer pousser descendre monter nouveau nouvelle premier premiere deux trois quatre cinq six demi quart debutant ' +
     'lundi mardi mercredi jeudi vendredi samedi dimanche haut bas grand travailler renforcer priorite focus full body split reprendre progresser garder').split(' ');
   var JAMAIS = /^(?:poids|corps|corporel\w*|gros\w*|gras\w*|maigre\w*|mince\w*|lourde?s?|legere?s?|obes\w*|ventre|tete)$/;
-  var RE_NOMBRE = /^\d{1,3}(?:[.,]\d{1,2})?(?:kg|min|h|x|reps?|j)?$|^\d{1,2}(?:h|x)\d{1,2}$/;
+  var ENTIER_MAX = 7;                                      // un nombre de séances ou de jours ; ni un poids, ni une taille, ni un âge d'adulte
+  var DUREE_MIN = 20, DUREE_MAX = 300, DUREE_PAS = 5;      // une durée de séance plausible, en minutes
+  // L'unité qui interdit à un petit entier de partir, et celle qui s'en va avec son nombre.
+  var UNITE_REFUSEE = /^(?:kgs?|kilos?|kilogrammes?|ans?|mois|semaines?|%|cm|m|metres?|s|sec|secondes?|reps?|repetitions?|series?|h|heures?|min|mn|minutes?|crans?)$/;
+  var UNITE_RETIREE = /^(?:kgs?|kilos?|kilogrammes?|ans?|mois|semaines?|%|cm|m|metres?|s|sec|secondes?|h|heures?|min|mn|minutes?)$/;
+  var UNITE_DE_CHARGE = /^(?:kgs?|kilos?|kilogrammes?)$/;
+  // `texte` normalisé → le même, sans aucun nombre qui puisse dire un poids, une taille ou un âge. `cite` : la phrase nomme un exercice ; un
+  // nombre retiré y laisse le mot « charge », sinon « passer de 80 à 100 au squat » ne voudrait plus rien dire.
+  function nombresQuiPartent(texte, cite) {
+    var enMinutes = function (n) { return n >= DUREE_MIN && n <= DUREE_MAX && n % DUREE_PAS === 0 ? ' ' + n + ' min ' : ' '; };
+    var t = racine.THModele.nombresEnChiffres(texte)
+      .replace(/\b(\d{1,3}) (?=\d{3}\b)/g, '$1')
+      .replace(/\b\d+ ?m ?\d{2}\b|\b\d+(?:[.,]\d+)? ?(?:cm|m|metres?)\b/g, ' ')
+      // Les durées, toutes en minutes : « 1h15 », « une heure et demie », « trois quarts d'heure », « entre 45 et 60 min ».
+      .replace(/\b3 quarts? d'? ?heure\b/g, '45 min').replace(/\b(?:une )?demie?[ -]heure\b/g, '30 min').replace(/\b(?:un )?quart d'heure\b/g, ' ')
+      .replace(/\b(?:une|un|1) ?h(?:eure)?\b/g, '1 h')
+      .replace(/\b(\d+) ?(?=(?:et|a|ou|-) ?\d+ ?(?:min|mn|minutes?)\b)/g, '$1 min ')
+      .replace(/\b(\d+) ?(?:h|heures?)(?: et (demie?|quart)\b| ?(\d{2})\b(?: ?(?:min|mn|minutes?)\b)?|\b)/g, function (tout, h, part, m) {
+        return enMinutes(Number(h) * 60 + (part ? (part === 'quart' ? 15 : 30) : Number(m || 0)));
+      })
+      .replace(/\b(\d+) ?(?:min|mn|minutes?)\b/g, function (tout, m) { return enMinutes(Number(m)); })
+      .replace(/\b\d+ ?x ?\d+\b/g, ' ').replace(/\b(\d+) ?x\b/g, '$1 fois').replace(/\b(\d+) ?j\b/g, '$1 jours');
+    return t.replace(/(\d+(?:[.,]\d+)?)( ?)([a-z]+|%)?/g, function (tout, n, espace, unite) {
+      var u = unite || '', v = /^\d+$/.test(n) ? Number(n) : 0;   // un nombre à virgule ne part jamais
+      if (u === 'min') return tout;   // une durée déjà vérifiée
+      if (v >= 1 && v <= ENTIER_MAX && !UNITE_REFUSEE.test(u)) return n + ' ' + u;
+      var charge = cite && (!u || UNITE_DE_CHARGE.test(u) || !UNITE_REFUSEE.test(u) && !/^(?:seances?|fois|jours?)$/.test(u));
+      return (charge ? 'charge ' : ' ') + (UNITE_RETIREE.test(u) ? '' : u);
+    });
+  }
   // Un mot suffit s'il est, seul, un mot d'entraînement ; la liste tapée de `assistant.js` fait foi, rien n'est recopié.
   var reEntrainement = null;
   function estMotDEntrainement(m) {
@@ -184,10 +217,10 @@
       sansNombres = !gardes.length;
     }
     var v = vocabulaire(index, alias), sortie = [];
-    var q = A.normaliser(texte).replace(RE_AU_POIDS_DU_CORPS, 'aupoidsducorps').replace(/\d+(?:[.,]\d+)? ?(?:cm|m)\b|\b1 ?m ?\d{2}\b/g, ' ');
+    var q = nombresQuiPartent(A.normaliser(texte).replace(RE_AU_POIDS_DU_CORPS, 'aupoidsducorps'), citeUnExercice(texte, index, alias));
     motsDe(q).forEach(function (m) {
       if (m === 'aupoidsducorps') { sortie.push('au poids du corps'); return; }
-      if (/^\d/.test(m)) { if (!sansNombres && RE_NOMBRE.test(m)) sortie.push(m); return; }
+      if (/^\d/.test(m)) { if (!sansNombres) sortie.push(m); return; }
       var c = motConnu(m, v);
       if (c) sortie.push(c);
     });
@@ -218,6 +251,12 @@
     return ix.ordre.filter(function (s) { return ix.mots[s].some(function (l) { return formes.some(function (m) { return R.motTrouve(m, l); }); }); })
       .sort(function (a, b) { return (compte[b] - compte[a]) || (a < b ? -1 : a > b ? 1 : 0); }).slice(0, MAX_LISTE);
   }
+  // La phrase nomme-t-elle un exercice du catalogue ? La même recherche, sur tout le catalogue.
+  function citeUnExercice(phrase, index, alias) {
+    var tous = {};
+    Object.keys(index || {}).forEach(function (s) { tous[s] = 1; });
+    return exercicesCites(phrase, tous, index, alias).length > 0;
+  }
   // `phrase` : ce qui part (déjà épuré) ; `alias` : les noms alternatifs communs (`exercise_alias`).
   function listesPourLeModele(phrase, parExercice, index, alias) {
     var P = Profil();
@@ -239,7 +278,7 @@
     var m = String(texte || '').match(/\d+(?:[.,]\d+)?/g) || [];
     return m.map(function (x) { return racine.THModele.lireNombre(x); });
   }
-  // valider(reponse, listes, phrase) → { intention, cle?, jours?, nombre? } ou { intention: 'hors_liste' }.
+  // valider(reponse, listes, phrase) → { intention, cle?, jours? } ou { intention: 'hors_liste' }.
   function valider(reponse, listes, phrase) {
     var HORS = { intention: 'hors_liste' };
     if (!reponse || typeof reponse !== 'object' || INTENTIONS.indexOf(reponse.intention) < 0) return HORS;
@@ -259,11 +298,6 @@
       rendu.jours = j;
     }
     if (intention === 'seances' && rendu.jours === undefined) return HORS;
-    if (intention === 'objectif_charge' && reponse.nombre !== undefined && reponse.nombre !== null) {
-      var n = reponse.nombre;
-      if (typeof n !== 'number' || !isFinite(n) || n <= 0 || !dit(n)) return HORS;
-      rendu.nombre = n;
-    }
     return rendu;
   }
 
@@ -304,8 +338,8 @@
       case 'ecarter':
         return { compris: { titre: 'Écarter : ' + nomDe(index, r.cle), sous: null }, texte: null, puce: puce('ecartes', { slug: r.cle }) };
       case 'objectif_charge':
-        return { compris: { titre: 'Objectif : ' + nomDe(index, r.cle) + (r.nombre ? ', ' + racine.THModele.kgTexte(r.nombre) : ''), sous: null },
-                 texte: null, puce: puce('objectif_charge', { slug: r.cle, charge: r.nombre === undefined ? null : r.nombre }) };
+        return { compris: { titre: 'Objectif : ' + nomDe(index, r.cle), sous: TEXTES.chargeATaper },
+                 texte: null, puce: puce('objectif_charge', { slug: r.cle }) };
       case 'pourquoi': {
         // 11/12/2026 — « pourquoi 82,5 kg au squat ? » : la carte AFFICHE ce que la feuille « Pourquoi » dirait (`c.pourquoiDe(slug)` : la consigne
         // hors séance, lue par l'app) ; le nombre dit n'est jamais lu. Aucune écriture, aucune puce.

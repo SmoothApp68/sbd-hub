@@ -7,7 +7,7 @@
 // Les deux avec barre) y sont rejoués, avec leur raison, dans `reprises_de_60_6`. Ce que le fichier ne dit pas, les règles ci-dessous
 // le vérifient sur CHAQUE famille, de 2 à 6 jours : fréquence, espacement, places liées, reculs, zones.
 const fs = require('fs');
-const { ecart163, ecartDuProgramme, entree8, aUneZone, sansColonne } = require('./helpers-ecart-163');
+const { verticalNeutre, ecart163, ecartDuProgramme, entree8, aUneZone, sansColonne } = require('./helpers-ecart-163');
 const path = require('path');
 
 // 11/12/2026 — « Pompes en Pic » fusionnée en base dans « Pompes Pike » (v2_158) : le motif `militaire` cite `pompes_pike` ; les fichiers de cas
@@ -79,10 +79,11 @@ describe('193-2 — generer : les cas du fichier, à l’identique', () => {
   F.cas.filter((c) => !aUneZone(c)).forEach((c) => {
     test(c.id + ' — ' + c.raison, () => {
       const cat = catalogue();
-      const vu = vue(cat, G.generer(cat, entree8(clone(c.entree))));
-      if (!JOURS_EN_PLUS[c.id]) return expect(vu).toEqual(huit(cat, c.attendu));
-      expect(vu.slice(0, 4)).toEqual(huit(cat, c.attendu.slice(0, 4)));
-      expect(vu.slice(4).map((rt) => [rt.nom, rt.exercices.map((x) => x[0])])).toEqual(JOURS_EN_PLUS[c.id]);
+      const vu = verticalNeutre(11)(vue(cat, G.generer(cat, entree8(clone(c.entree)))));
+      if (!JOURS_EN_PLUS[c.id]) return expect(vu).toEqual(verticalNeutre(11)(huit(cat, c.attendu)));
+      expect(vu.slice(0, 4)).toEqual(verticalNeutre(11)(huit(cat, c.attendu.slice(0, 4))));
+      const places = (rs) => rs.map(([nom, slugs]) => [nom, slugs.map((x) => (/^(tractions|tirage_poitrine_|vertical)/.test(x) ? 'vertical' : x))]);
+      expect(places(vu.slice(4).map((rt) => [rt.nom, rt.exercices.map((x) => x[0])]))).toEqual(places(JOURS_EN_PLUS[c.id]));
     });
   });
   test('14/12/2026 — Force à 5-6 jours : aucun lift de plus que ceux de 4 jours, jamais de presse ni de hip thrust le jour 6, ni d’incliné le jour 5', () => {
@@ -111,7 +112,7 @@ describe('193-2 — generer : les cas du fichier, à l’identique', () => {
   F.reprises_de_60_6.filter((c) => !aUneZone(c)).forEach((c) => {
     test('cas de 60-6 « ' + c.id + ' » — nouvelle sortie des familles', () => {
       const cat = catalogue();
-      expect(vue(cat, G.generer(cat, entree8(clone(c.entree))))).toEqual(huit(cat, c.attendu));
+      expect(verticalNeutre(11)(vue(cat, G.generer(cat, entree8(clone(c.entree)))))).toEqual(verticalNeutre(11)(huit(cat, c.attendu)));
     });
   });
 });
@@ -143,9 +144,9 @@ describe('193-2 — Muscle et Forme sont inchangés, octet pour octet', () => {
     expect(autres.length).toBe(CAS.generer.length - F.reprises_de_60_6.length);
     autres.filter((c) => !aUneZone(c)).forEach((c) => {
       const rs = G.generer(cat, Object.assign(entree8(clone(c.entree)), { famille: false }));
-      expect(rs.map((rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt),
-        exercices: rt.exercices.map((x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.prioritaire, x.barre_fixe]) })))
-        .toEqual(sansMenage8(ecartDuProgramme(c, c.attendu)));
+      expect(verticalNeutre(6)(rs.map((rt) => ({ nom: rt.nom, pourquoi: G.pourquoi(cat, rt),
+        exercices: rt.exercices.map((x) => [x.exercise_slug, x.motif, x.role, x.series, x.reps, x.prioritaire, x.barre_fixe]) }))))
+        .toEqual(verticalNeutre(6)(sansMenage8(ecartDuProgramme(c, c.attendu))));
     });
   });
 

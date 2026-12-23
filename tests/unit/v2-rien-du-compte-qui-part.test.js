@@ -26,7 +26,7 @@ function extraire(nom) {
 
 // Le bac : les vraies fonctions de départ, un cache et des photos de papier ; tout nom inconnu est un bouchon.
 function bac(etat) {
-  const journal = { photos: [], viderTout: 0, changements: [], effacement: [] };
+  const journal = { photos: [], pouls: [], viderTout: 0, changements: [], effacement: [] };
   const vide = { length: 0, key: () => null, getItem: () => null, setItem() {}, removeItem() {} };
   const base = Object.assign({
     console: { warn() {}, log() {} }, JSON, Object, Array, Promise, Date, Math, String, Number, Error, Quitter,
@@ -36,6 +36,7 @@ function bac(etat) {
       changerDeCompte: (ancien, nouveau) => { journal.changements.push([ancien, nouveau]); return Promise.resolve({}); }
     },
     Photos: () => ({ toutEffacer: (idb, id) => { journal.photos.push([idb, id]); return Promise.resolve(); } }),
+    Pouls: () => ({ toutEffacer: (idb, id) => { journal.pouls.push([idb, id]); return Promise.resolve(); } }),
     Auth: { deconnecter: () => Promise.resolve() },
     Donnees: { supprimerCompte: (id) => { journal.effacement.push(id); return Promise.resolve(); } },
     Routeur: { CONNEXION: 'connexion' },
@@ -66,6 +67,7 @@ describe('D — les photos du corps partent quand on demande d’effacer, et seu
     const b = bac();
     expect(await quitterAvec(b, 'effacer', ENVOI)).toBe('quitte');
     expect(b.journal.photos).toEqual([['idb', 'A']]);
+    expect(b.journal.pouls).toEqual([['idb', 'A']]);
     expect(b.journal.viderTout).toBe(1);
   });
 
@@ -74,6 +76,7 @@ describe('D — les photos du corps partent quand on demande d’effacer, et seu
     await vm.runInContext('supprimerCompte()', b.ctx);
     expect(b.journal.effacement).toEqual(['A']);
     expect(b.journal.photos).toEqual([['idb', 'A']]);
+    expect(b.journal.pouls).toEqual([['idb', 'A']]);
     expect(b.journal.viderTout).toBe(0);                    // viderTout jetait aussi les files gardées des autres
     expect(b.journal.changements).toEqual([[null, null]]);  // rien du compte supprimé n'est gardé
   });
@@ -143,6 +146,7 @@ const RESTENT = {
   'le geste demandé par le raccourci de l’icône : lu avec l’adresse, avant tout compte, pris une fois à la première entrée': 'lancementADonner',
   'les outils de développement (rejeu, démonstrations)': `rejeuEnCours rejeuDemande rejeuSortie rejeuBranche demoMarche demoReponse demoMarches demoSerieDePlus
     demoDegressive demoPlafond demoLestSlug demoLest`,
+  'le pouls en direct : vidé par `oublierLePouls`, que la liste appelle': 'pouls erreurPouls perimePouls',
   'vidée champ par champ par `oublierGroupe`': 'grp'
 };
 const inscrites = new Set(Object.values(RESTENT).join(' ').split(/\s+/).filter(Boolean));

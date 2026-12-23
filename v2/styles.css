@@ -54,6 +54,7 @@
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
 :root{
+  --pouls:#FF6B6B;   /* le tracé et le cœur du pouls (23/12/2026) */
   /* La largeur de la colonne de l'app : .tel et la barre d'onglets la lisent. */
   --largeur-app:480px;
   /* 134 (I-07, audit iPhone) — LA TAILLE D'UN CHAMP DE SAISIE. Safari iOS zoome sur tout champ en dessous de
@@ -1698,6 +1699,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   max-width:var(--largeur-app);margin:0 auto;z-index:50}
 .repos[hidden]{display:none}
 .repos-h{display:flex;align-items:center;gap:var(--e2);margin-bottom:var(--e2)}
+@media (max-width:370px){.repos-h{gap:calc(var(--e2) / 2)}}
 .repos-g{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1;font-family:var(--pile-c);color:var(--accent)}
 /* Arrêté à l'échéance, pas planté (§7 septies.3). */
 .repos-c{font-size:12px;color:var(--texte-3);white-space:nowrap}
@@ -3959,3 +3961,23 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .s-apercu{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .s-apercu-carte{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--panneau);border:1px solid transparent;border-radius:14px;padding:12px;color:inherit;font:inherit}
 .s-apercu-carte.s-on{border-color:var(--texte)}
+
+/* ── Le pouls (23/12/2026, `pouls.js`) : un fait, une seule teinte, aucune couleur de zone. ───────── */
+.pouls-carte{display:flex;gap:var(--e3);align-items:center;margin:var(--e2) var(--e4);padding:var(--e3);background:var(--panneau);
+  border:1px solid var(--trait);border-radius:12px}
+.pouls-carte[hidden]{display:none}
+.pouls-coeur{width:28px;height:28px;flex:0 0 auto;fill:var(--pouls)}
+.pouls-corps{min-width:0}
+.pouls-bpm{display:block;font:700 28px/1.1 var(--pile-c);color:var(--texte)}
+.pouls-bpm[hidden]{display:none}
+.pouls-dit{margin:2px 0 0;font-size:13px;color:var(--texte-2);line-height:1.4}
+.repos-pouls{margin:var(--e2) 0 0;font-size:14px;color:var(--texte-2)}
+.menu-aide{margin:0 var(--e2) var(--e2);font-size:13px;color:var(--texte-2);line-height:1.4}
+.pouls-tuiles{grid-template-columns:repeat(3,1fr);margin-top:var(--e3)}
+.pouls-courbe{display:block;width:100%;height:auto}
+.pouls-trace{fill:none;stroke:var(--pouls);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.pouls-moyenne{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 4}
+.pouls-barre{stroke:var(--trait);stroke-width:1}
+.pouls-nom{fill:var(--texte-2);font-size:12px}
+.pouls-aide{margin:var(--e2) 0 0;font-size:13px;color:var(--texte-2)}
+.pouls-fin button{margin:var(--e2) 0 var(--e4)}

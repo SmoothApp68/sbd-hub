@@ -289,6 +289,8 @@ describe('les gestes : « Refaire mon programme »', () => {
     b.ctx.questionnaire.rep.seances = 5;
     b.ctx.questionnaire.rep.objectif = 'force';                            // un but sans cibles par muscle : pas de question sur le volume
     b.ctx.continuerQuestionnaire();
+    expect(b.ctx.questionnaire.ecran).toBe('tractions');                     // « Combien de tractions ? », facultative
+    b.ctx.continuerQuestionnaire();
     expect(b.ctx.questionnaire.ecran).toBe('supersets');
     expect(b.ctx.__q.bouton).toEqual({ libelle: 'Voir mon programme', actif: true });
     b.ctx.continuerQuestionnaire();                                          // sans réponse : rien ne s'écrit
@@ -306,6 +308,8 @@ describe('les gestes : « Refaire mon programme »', () => {
     const q = b.ctx.questionnaire;
     q.rep.objectif = 'muscle';
     b.ctx.continuerQuestionnaire();                                          // les jours : écrits (inchangés ici), puis la question
+    expect(q.ecran).toBe('tractions');
+    b.ctx.continuerQuestionnaire();
     expect(q.ecran).toBe('volume');
     expect(b.journal.apercus).toBe(0);
     expect(b.ctx.__q.bouton).toEqual({ libelle: 'Continuer', actif: true });
@@ -335,6 +339,7 @@ describe('les gestes : « Refaire mon programme »', () => {
     const b = bac({ profil: { seances_par_semaine: 4, objectif: 'force' } });   // Force : aucune question de volume (sans objectif = Muscle depuis le 13/12)
     b.appel('refaireMonProgramme()');
     b.ctx.continuerQuestionnaire();
+    b.ctx.continuerQuestionnaire();                                          // « Combien de tractions ? », sans réponse
     b.ctx.continuerQuestionnaire();                                          // « Enchaîner des exercices ? », sans réponse
     await new Promise((r) => setTimeout(r, 0));
     expect(b.journal.poses).toEqual([]);

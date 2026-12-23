@@ -7,16 +7,14 @@ const extraire = (nom) => { const i = app.search(new RegExp('  (async )?function
   return /\}$/.test(ligne) ? ligne : app.slice(i, app.indexOf('\n  }\n', i) + 5); };
 const Social = require('../../v2/js/social.js');
 
-test('« Se comparer » : la réponse d’une période quittée ne remplace pas celle qui est cochée, échec compris', async () => {
-  const a = { profil: { id: 'lui' }, periode: 'annee' }, attente = [];
-  const f = new Function('social', 'Social', 'Donnees', 'faits', 'corpus', 'aLaBarreSocial', 'nomSocial', 'publierScoresForce', 'erreurSociale', 'dessinerAmi',
-    extraire('chargerComparaison') + 'return chargerComparaison;')(
-    { ami: a }, { bornesDePeriode: (p) => ({ de: p, a: p }), periodeDeLaBase: (x) => ({ nom: x, exercices: {} }), periodeDesLignes: () => ({ exercices: {} }), comparaisonPeriode: (moi, lui) => lui.nom },
-    { socialPeriode: (id, de) => new Promise((oui, non) => attente.push({ de, oui, non })) }, { seriesComptees: () => [] }, () => {}, () => false, String, async () => {}, () => 'raté', () => {});
-  const p1 = f(a); a.periode = 'semaine'; const p2 = f(a); a.periode = 'mois'; const p3 = f(a);
-  attente[2].oui('mois'); await p3;
-  attente[0].oui('annee'); attente[1].non(new Error('x')); await p1; await p2;
-  expect([a.comparatif, a.message]).toEqual(['mois', undefined]);
+test('« Sur ses traces » : la réponse d’un ami quitté n’écrit pas sur l’écran suivant, échec compris', async () => {
+  const a = { profil: { id: 'lui' } }, social = { ami: a }, attente = []; let dessins = 0;
+  const f = new Function('social', 'Traces', 'Donnees', 'faits', 'corpus', 'erreurSociale', 'dessinerAmi', extraire('chargerComparaison') + 'return chargerComparaison;')(
+    social, { exercicesADemander: () => [], lire: () => ({ lui: [], moi: [], communs: 1 }) },
+    { socialSeriesCommunes: () => new Promise((oui, non) => attente.push({ oui, non })) }, { carnetPartage: () => ({}) }, () => ({ catalogue: () => ({}) }), () => 'raté', () => { dessins++; });
+  const p1 = f(a), p2 = f(a); social.ami = {};
+  attente[0].oui({}); attente[1].non(new Error('x')); await p1; await p2;
+  expect([a.traces, a.message, dessins]).toEqual([undefined, undefined, 0]);
 });
 
 test('un commentaire pas supprimé : la raison reste, rien n’est relu', async () => {

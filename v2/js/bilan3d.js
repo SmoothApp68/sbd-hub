@@ -244,6 +244,13 @@
 
     // ── toucher : droite = suivant, gauche = précédent, appui long = pause ──
     var minut = null, long = false, sx = 0, bouge = false;
+    // L'écran repart, sauf si un partage ou le menu « Image / Vidéo » le retient encore : UNE fonction pour l'appui long et pour le menu.
+    function relacher() {
+      long = false; tel.classList.remove('hold');
+      paused = partageEnCours || porteur.enAttente() || !menu.hidden;
+      if (menu.hidden && frames[cur]) dire(cur, 'reprendre');
+      dernierT = racine.performance.now();
+    }
     zone.addEventListener('pointerdown', function (e) {
       long = false; bouge = false; sx = e.clientX;
       minut = setTimeout(function () { long = true; paused = true; tel.classList.add('hold'); if (frames[cur]) dire(cur, 'pause'); }, 260);
@@ -251,12 +258,12 @@
     zone.addEventListener('pointermove', function (e) { if (Math.abs(e.clientX - sx) > 12) bouge = true; });
     zone.addEventListener('pointerup', function (e) {
       clearTimeout(minut);
-      if (long) { long = false; paused = partageEnCours || porteur.enAttente(); tel.classList.remove('hold'); if (frames[cur]) dire(cur, 'reprendre'); dernierT = racine.performance.now(); return; }
+      if (long) { relacher(); return; }
       if (bouge) return;
       var r = tel.getBoundingClientRect();
       if (e.clientX - r.left < r.width * 0.35) precedent(); else suivant();
     });
-    zone.addEventListener('pointercancel', function () { clearTimeout(minut); if (long) { long = false; paused = partageEnCours || porteur.enAttente(); tel.classList.remove('hold'); if (frames[cur]) dire(cur, 'reprendre'); } });
+    zone.addEventListener('pointercancel', function () { clearTimeout(minut); if (long) relacher(); });
     zone.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     function clavier(e) {
       if (e.key === 'ArrowRight') suivant();
@@ -351,8 +358,11 @@
     bPartage.addEventListener('click', function () {
       if (partageEnCours) return;
       if (porteur.enAttente()) { partageEnCours = true; conduire(cur); return; }   // « Vidéo prête : envoyer » : la feuille s'ouvre dans CE toucher
-      if (peutFilmer(cur)) { menu.hidden = !menu.hidden; return; }   // le choix Image / Vidéo ; sans vidéo possible, la photo d'avant, directement
-      photoPartagee();
+      if (!peutFilmer(cur)) { photoPartagee(); return; }   // sans vidéo possible, la photo d'avant, directement
+      // Le choix Image / Vidéo. L'écran ATTEND la réponse : il passait au suivant en refermant le menu, parfois sous le doigt.
+      menu.hidden = !menu.hidden;
+      if (menu.hidden) { relacher(); return; }
+      paused = true; dire(cur, 'pause');
     });
     bImage.addEventListener('click', photoPartagee);
     bVideo.addEventListener('click', clipPartage);

@@ -116,7 +116,7 @@
   // LA chaîne du gabarit : générer la semaine, régler son volume (`THCibles`, selon `programme.volume` de la spécialité), servir les priorités, fondre, raccourcir, fondre.
   // 23/12/2026 — les priorités de zone se servent UNE fois, sur la semaine réglée, pour tous les buts : ni le générateur ni les cibles ne les lisent plus.
   // Le temps à remplir : la cible du raccourci ; sans elle (« J'ai de la marge »), la durée déclarée ; sans durée, le défaut du remplissage.
-  // `construireAvecFaits` rend aussi les faits de la construction (`reduites`, `ecarts` : les cibles que le temps ou les séances n'ont pas tenues ; `priorites` : ce que
+  // `construireAvecFaits` rend aussi les faits de la construction (`ecarts` : les cibles pas tenues ; `repere` : les muscles sous le repère bas ; `priorites` : ce que
   // chaque priorité a reçu), jamais une alerte ; `construireLeProgramme` rend les seules routines.
   function construireAvecFaits(catalogue, entree, ctx) {
     var Generateur = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles, e = entree || {};
@@ -128,7 +128,7 @@
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) {
       var r = Cibles.remplir(routines, cibles, { catalogue: catalogue, entree: e, dureeMin: aRemplir, structureDe: ctx.structureDe });
       routines = r.routines;
-      if (cibles.mode === 'cibles') faits = { reduites: r.reduites, ecarts: r.ecarts, journal: r.journal };
+      if (cibles.mode === 'cibles') faits = { ecarts: r.ecarts, journal: r.journal };
     }
     var s = Cibles.servirLesPriorites(routines, { catalogue: catalogue, entree: e });
     if (Object.keys(s.servies).length || s.manques.length) faits = Object.assign({}, faits, { priorites: { servies: s.servies, manques: s.manques } });
@@ -142,10 +142,13 @@
       journalDesSupersets = assoc.journal;
     }
     var finie = fondreLesVoisins(raccourcirLeProgramme(routines, ctx)), Moteur = ctx.Moteur || racine.THMoteur;
-    finie = Cibles.equilibrerLaSemaine(finie, { catalogue: catalogue, entree: e, budgetS: aRemplir === null ? null : aRemplir * 60,
+    var regard = { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60,
       dureeDe: function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt)); },
-      exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) });
+      exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
+    finie = Cibles.equilibrerLaSemaine(finie, regard);
+    if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
     if (faits && faits.ecarts) faits.ecarts = Cibles.ecartsDe(finie, cibles, catalogue);
+    if (cibles) faits = Object.assign({}, faits, { repere: repereBas(finie, cibles, aRemplir, catalogue, entree, ctx) });
     return { routines: finie, faits: faits, supersets: journalDesSupersets };
   }
   // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
@@ -169,25 +172,43 @@
     });
     return sortie;
   }
+  // 23/12/2026 — LES MUSCLES SOUS LE REPÈRE BAS de la semaine finie (`Modele.PLANCHER_DE_SERIES`), et ce qui les y amène TOUS, vérifié en reconstruisant : une séance de plus, sinon
+  // un quart d'heure de plus par séance. Pas de minutes à qui a dit « C'est mon maximum » (`ctx.cible`). Aucun remède ne suffit : `remede` vaut `null`, l'écran n'en dit pas.
+  // Rend `{ minutes, debutant, sous: [groupes], sansExercice: [groupes], remede: 'seance' | 'minutes' | null }`.
+  var MINUTES_DE_PLUS = 15;
+  function repereBas(routines, cibles, minutes, catalogue, entree, ctx) {
+    var Cibles = racine.THCibles, G = racine.THGenerateur;
+    var peut = G.faisable(catalogue, entree.materiel, entree.faits || {}, entree.barre_traction);
+    var bas = Cibles.ecartsDe(routines, cibles, catalogue).filter(function (x) { return x.valeur < racine.THModele.PLANCHER_DE_SERIES - EPS; }).map(function (x) { return x.groupe; });
+    // Sans exercice : ni dans la semaine, ni dans les motifs du groupe avec ce matériel. Une semaine trop courte n'est pas un manque de matériel.
+    var possible = function (g) { return Cibles.motifsDuGroupe(g).some(function (m) { return liste(G.MOTIFS[m]).some(function (slug) { return peut(slug) && !contient(entree.ecartes, slug); }); }); };
+    var r = { minutes: minutes, debutant: racine.THProfil.estDebutant(entree), sous: bas.filter(possible), sansExercice: bas.filter(function (g) { return !possible(g); }), remede: null };
+    if (!r.sous.length || ctx.sansRemede) return r;
+    var suffit = function (e, c) {
+      var autre = construireAvecFaits(catalogue, Object.assign({}, entree, e), Object.assign({}, ctx, c, { sansRemede: true }));
+      var encore = autre.faits.repere.sous.concat(autre.faits.repere.sansExercice);
+      return !encore.some(function (g) { return r.sous.indexOf(g) >= 0; });
+    };
+    if (routines.length < 6 && suffit({ jours: routines.length + 1 }, {})) r.remede = 'seance';
+    else if (typeof ctx.cible !== 'number' && minutes !== null && suffit({}, { declaree: minutes + MINUTES_DE_PLUS })) r.remede = 'minutes';
+    return r;
+  }
   function construireLeProgramme(catalogue, entree, ctx) { return construireAvecFaits(catalogue, entree, ctx).routines; }
 
-  // UNE phrase (voix du coach : un fait, jamais une alerte) pour l'aperçu : les groupes restés SOUS leur plage faute de séances, les trois plus
-  // éloignés nommés avec leur compte et leur plage, et l'alternative d'une séance de plus. `null` : rien à dire. Aucun autre texte ne se compose ici :
-  // les noms et les nombres viennent des écarts de `THCibles.remplir`.
-  // Le nom d'un groupe de cible : `THCibles.nomDuGroupe` (UNE table, dans `construction-par-cibles.js`), jamais recopié ici.
+  // UNE phrase (voix du coach : un fait, jamais une alerte) pour l'aperçu : les muscles sous le repère bas, et le remède seulement s'il est vérifié. Entre le repère et la plage
+  // visée, rien ne se dit. `null` : rien à dire. Les noms viennent de `THCibles`, les faits de `repereBas`.
   function phraseDesEcarts(faits, seances) {
-    var tous = faits && Array.isArray(faits.ecarts) ? faits.ecarts.filter(function (x) { return x.texte; }) : [];
-    // Un groupe qu'aucun exercice ne porte ne se répare pas avec une séance de plus : la phrase dit le matériel (23/12/2026).
-    var sansExercice = tous.filter(function (x) { return x.faute === 'materiel'; }), sous = tous.filter(function (x) { return x.faute !== 'materiel'; });
-    var materiel = sansExercice.length ? 'Avec ton matériel, je n\u2019ai pas d\u2019exercice pour : ' + racine.THModele.enumerer(sansExercice.map(function (x) { return racine.THCibles.nomDuGroupe(x.groupe); })) + '.' : null;
-    if (!sous.length) return materiel;
-    var n = racine.THModele.nombre;
-    var pires = sous.slice().sort(function (a, b) { return (b.min - b.valeur) - (a.min - a.valeur); }).slice(0, 3).map(function (x) {
-      return racine.THCibles.nomDuGroupe(x.groupe) + ' ' + n(x.valeur, 1) + ' sur ' + n(x.min, 1) + ' à ' + n(x.max, 1);
-    });
-    var alt = sous[0].alternative;
-    return (materiel ? materiel + ' ' : '') + 'Avec ' + seances + ' séances, ' + (sous.length === 1 ? 'un muscle reste sous sa plage (' : sous.length + ' muscles restent sous leur plage (') + pires.join(', ') +
-      ' séries par semaine).' + (alt ? ' Avec ' + alt + ', l\u2019écart se resserre.' : '');
+    var r = faits && faits.repere;
+    if (!r) return null;
+    var M = racine.THModele, Cibles = racine.THCibles, phrases = [], min = M.PLANCHER_DE_SERIES;
+    if (r.sansExercice.length) phrases.push('Avec ton matériel, je n\u2019ai pas d\u2019exercice pour : ' + M.enumerer(r.sansExercice.map(Cibles.nomDuGroupe)) + '.');
+    if (r.sous.length) {
+      var noms = Cibles.avecArticle(r.sous), un = r.sous.length === 1 && noms.indexOf('le ') === 0;
+      phrases.push(r.debutant ? 'Tu commences : je garde peu d\u2019exercices, d\u2019abord ceux qui font travailler plusieurs muscles.' : 'En ' + seances + (r.minutes !== null ? ' \u00d7 ' + r.minutes + '\u00a0min' : ' séances') + ', je sers d\u2019abord les exercices qui font travailler plusieurs muscles.');
+      phrases.push(noms.charAt(0).toUpperCase() + noms.slice(1) + (un ? ' a' : ' ont') + ' moins de ' + min + ' séries par semaine.');
+      if (r.remede) phrases.push('Avec ' + (r.remede === 'seance' ? 'une séance de plus' : MINUTES_DE_PLUS + '\u00a0min de plus par séance') + ', ' + (un ? 'il en a' : 'ils en ont') + ' au moins ' + min + '.');
+    }
+    return phrases.length ? phrases.join(' ') : null;
   }
 
   // Un des écarts laisse-t-il un muscle sous le repère bas de la semaine (`Modele.PLANCHER_DE_SERIES`) ? L'aperçu le dit alors sans rien déplier.

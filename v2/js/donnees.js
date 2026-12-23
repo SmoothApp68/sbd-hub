@@ -1538,8 +1538,9 @@
   async function socialSeriesExercice(userIdCible, slug) {
     return (await rpc('social_series_exercice', { p_user: userIdCible, p_slug: slug })) || [];
   }
-  async function socialPeriode(userIdCible, de, a) {
-    return (await rpc('social_periode', { p_user: userIdCible, p_de: de, p_a: a })) || [];
+  // 23/12/2026 (v2_190) — les séries datées d'un ami sur ces exercices : un seul objet, la forme de `faits.carnetPartage`.
+  async function socialSeriesCommunes(userIdCible, slugs) {
+    return (await rpc('social_series_communes', { p_user: userIdCible, p_slugs: slugs })) || { seances: [], exercices: {} };
   }
   async function socialScoresForce(slug) { return (await rpc('social_scores_force', { p_slug: slug })) || []; }
   // 114 (v2_091) — la meilleure charge de mes mutuels sur 12 mois, lue dans leurs séances visibles (ceux qui ont un
@@ -1757,7 +1758,7 @@
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,
     bloquer: bloquer, debloquer: debloquer, reagir: reagir, retirerReaction: retirerReaction,
-    socialExercicesAmi: socialExercicesAmi, socialSeriesExercice: socialSeriesExercice, socialPeriode: socialPeriode,
+    socialExercicesAmi: socialExercicesAmi, socialSeriesExercice: socialSeriesExercice, socialSeriesCommunes: socialSeriesCommunes,
     socialScoresForce: socialScoresForce, socialMeilleuresCharges: socialMeilleuresCharges, publierScores: publierScores, retirerScores: retirerScores,
     guildeMoi: guildeMoi, guildeMembres: guildeMembres, guildeInvitationsRecues: guildeInvitationsRecues,
     guildeSemaine: guildeSemaine, guildeProgression: guildeProgression, guildeFil: guildeFil,

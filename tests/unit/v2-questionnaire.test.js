@@ -289,7 +289,7 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
       ['anciennete', 'toi', 'but', 'salle', 'raides', 'recente', 'priorites', 'temps', 'coach', 'recap']);
   });
   test('60-3 — l’écran 8 (« Ton programme ») seulement quand on SAIT qu’il n’y a aucune routine', () => {
-    expect(Q.ECRANS.join(',')).toMatch(/temps,programme,construit,volume,isolations,supersets,coach/);
+    expect(Q.ECRANS.join(',')).toMatch(/temps,programme,construit,tractions,volume,isolations,supersets,coach/);
     // Les routines pas encore lues (hors ligne) : l'écran n'existe pas.
     expect(ids({ aDesSeances: true, historique: 'import' })).toHaveLength(10);
     expect(ids({ aDesSeances: true, historique: 'import', aDesRoutines: null })).not.toContain('programme');

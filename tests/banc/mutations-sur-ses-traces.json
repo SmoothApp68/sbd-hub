@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "M-A-une-date-inventee-a-la-premiere-seance",
+  "fichier": "v2/js/traces.js",
+  "ancien": "if (k < 1) return null;",
+  "nouveau": "if (k < 0) return null;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-sur-ses-traces.test.js"
+  ]
+ },
+ {
+  "nom": "M-B-deux-exercices-de-la-meme-marche-se-comparent",
+  "fichier": "v2/js/traces.js",
+  "ancien": "if (s.slug !== n.slug) return rang(index, s) > rang(index, n);",
+  "nouveau": "if (s.slug !== n.slug) return rang(index, s) >= rang(index, n);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-sur-ses-traces.test.js"
+  ]
+ },
+ {
+  "nom": "M-C-le-signe-de-l-aide-compte",
+  "fichier": "v2/js/traces.js",
+  "ancien": "s.c = s.c === null ? null : Math.abs(s.c);",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-sur-ses-traces.test.js"
+  ]
+ }
+]

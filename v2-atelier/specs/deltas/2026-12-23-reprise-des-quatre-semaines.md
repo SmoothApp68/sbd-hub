@@ -45,18 +45,29 @@ Aucune phrase ne dit un pourcentage, une durée ni l'existence de l'absence (CAD
 
 - **Quand** : la coupure (`coupureDuRetour`), pas de réponse pour cette coupure (`Profil.repriseAProposer`), et **une charge à reprendre** (`faits.aUneChargeAReprendre` : au moins une série de travail avec une charge ou un lest ; une personne qui ne fait que du poids du corps ne reçoit pas une carte qui ne lui changerait rien).
 - **Les mots** viennent du moteur (`Moteur.invitationDeReprise(coupure)`), l'app n'en écrit aucun. La suite dite est celle de la table pour CETTE coupure : « Quand tes reps passent, la charge remonte à la séance suivante, jusqu'à ta charge d'avant. » (marches) ou « Elle remonte quand il te reste 2 reps ou plus sur ta dernière série, jusqu'à ce que ça ralentisse. » (plus d'un an). La carte ne promet que ce que le moteur fait.
-- **La reco** : « Conseillé pour toi : Oui » (`THReco`, choix `reprise`), la même pour tous les profils (aucune source ne chiffre la baisse par niveau ni par âge), avec sa raison et « D'où ça vient ».
+- **La reco** : « Conseillé pour toi : Oui » (`THReco`, choix `reprise`), la même pour tous les profils (aucune source ne chiffre la baisse par niveau ni par âge), avec sa raison et « D'où ça vient ». La raison dit ce que « Oui » change pour CETTE coupure (`ctx.remontee`) : de quatre semaines à un an, partir plus léger (la force mesurée baisse un peu, les coachs lus repartent plus léger, la taille de la baisse est un repère) ; après plus d'un an, où les deux réponses partent plus léger (décision du 14/12), remonter à chaque séance tant qu'il reste de la marge, ce que fait un des coachs lus. La carte ne concerne que les exercices avec une charge : elle ne conseille rien pour une figure (aucune source ne tranche entre quatre semaines et trois mois).
 - **L'ordre des cartes de l'accueil** : le fait qu'on vient de noter, puis la reprise (elle décide des charges de la séance qui vient), puis la piste du blocage, puis les équilibres. Un test le tient.
 
 ## 5. Les invariants
 
 - **I15 réécrit.** Une reprise marquée `fondement.retrouve` : sa part est une ligne de la table (`partsDeReprise`), `depuis` est la charge de travail, la ligne est sous elle. Sans marque : le repli de 10 % au plus, inchangé.
 - **I280 amendé.** Une reprise en marches dit elle-même la séance qu'elle a lue (`retrouve.lue`, `retour.lue`) : aucune autre annonce de « séance non lue » n'est due pour elle.
+- **I166 amendé.** Une reprise qui n'a pas fini de remonter garde, en décharge, sa charge (plafonnée à la dernière charge tenue) et ses reps : seules les séries baissent (section 6).
 - Aucun numéro de plus.
 
-## 6. Ce qui n'est pas dans ce lot
+## 6. La reprise et la semaine allégée : une seule baisse à la fois
 
-- **En séance** (la question après la première série, la marche montée tout de suite) et **« une seule baisse à la fois » avec la semaine allégée** : fil « Coacher en temps réel », après cette fusion. La carte ne les promet donc pas encore.
+Une coupure de quatre semaines et plus retombe souvent sur une semaine de décharge du bloc (le calendrier du bloc ne s'arrête pas). Deux règles, vérifiées sur le moteur avant et après :
+
+- **La reprise est LA baisse de la semaine** (`repriseDejaPlusLegere`, lue par `consigneAllegee`). Une consigne de reprise déjà sous la charge de travail (la dose de la table, le repli d'une longue coupure) ou la reprise en douceur qui dure (plus d'un an, `fondement.repriseDouce`) ne reçoit de la décharge que ses séries en moins : ni les 10 % d'une barre, ni les 2 reps des autres. Avant : 100 kg d'avant la coupure, 90 kg à la reprise, 80 kg en décharge. Après : 90 kg × 8, 2 séries au lieu de 3. La dernière marche (la charge d'avant, `reprise_courte`) n'est pas une baisse : la décharge s'y applique entière. Le « Pourquoi » ajoute, quand aucune cible ne baisse : « Ta charge est déjà plus légère pour ta reprise : je ne la baisse pas une deuxième fois. »
+- **Une séance de retour qui ne vote pas ne referme pas la reprise.** Une séance faite en décharge (ou « Sans coach cette fois ») ne sert jamais de référence (165) : la consigne suivante repart d'avant elle. La séance de retour est donc la première qui VOTE (`premiereQuiVote`, dans `retourDeLExercice`), et l'absence se lit avant les séances neutres qui ferment la liste (`absenceAvantLesNeutres`, dans `absenceDe`). Avant : après 8 semaines, 80 kg × 8 sur 2 séries en décharge, puis 100 kg d'un coup à la séance suivante (et après plus d'un an : 80, puis 100, 102,5…). Après : la dose à chaque séance de la décharge, puis la dose encore à la première séance normale, puis les marches (80, 90, 100) ou le cran par séance.
+- Une décharge au milieu des marches : la marche se garde (les séances de décharge ne votent pas), sans baisse de plus, et la remontée reprend après.
+
+Tests : `tests/unit/v2-reprise-et-decharge.test.js` (la consigne, le plan et son sabotage, sept suites de séances).
+
+## 7. Ce qui n'est pas dans ce lot
+
+- **En séance** (la question après la première série, la marche montée tout de suite) : fil « Coacher en temps réel », après cette fusion. La carte ne les promet donc pas encore.
 - **Moins de séries après trois mois** et **les figures** (le choix « Garder ma figure » ou la marche d'en dessous, deux boutons de même poids) : un second lot. Une figure garde aujourd'hui sa ligne « max », qui se règle sur la tenue du jour.
 - Limite connue : la carte dit la remontée de la coupure de la PERSONNE ; un exercice absent depuis plus longtemps qu'elle (plus d'un an) suit sa propre ligne de la table, et son « Pourquoi » le dit.
 

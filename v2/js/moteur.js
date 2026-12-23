@@ -1744,11 +1744,24 @@
   }
   // L'ABSENCE D'UN EXERCICE : les jours civils entre son dernier passage (toute séance, neutre ou non : une présence) et `avant`, ou `null` sans passage. UNE lecture, pour la dose
   // (`doseDeReprise`) ; la durée ne se dit jamais (CADRAGE §3.1 bis).
+  // 23/12/2026 — UN RETOUR QUI NE VOTE PAS NE REFERME PAS L'ABSENCE : si les dernières séances de l'exercice ne votent pas pour la charge de travail (une décharge, « Sans coach
+  // cette fois »), la consigne repart toujours d'avant elles ; l'absence qui les précède compte donc encore (`absenceAvantLesNeutres`), sinon la dose disparaissait après une
+  // seule séance de retour faite en semaine allégée, et la suivante revenait d'un coup à la charge d'avant.
   function absenceDe(seances, avant) {
     var coupure = instant(avant);
-    var dates = anterieures(seances, avant).map(function (se) { return instant(se.debut); });
-    if (coupure === null || !dates.length) return null;
-    return joursCivilsEntre(dates[dates.length - 1], coupure);
+    var liste = anterieures(seances, avant);
+    if (coupure === null || !liste.length) return null;
+    var directe = joursCivilsEntre(instant(liste[liste.length - 1].debut), coupure);
+    var avantLesNeutres = absenceAvantLesNeutres(liste);
+    return avantLesNeutres !== null && avantLesNeutres > directe ? avantLesNeutres : directe;
+  }
+  // Les jours civils entre la dernière séance qui vote et la première des séances neutres qui ferment la liste ; `null` si la liste ne finit pas par une séance neutre, ou si
+  // aucune séance ne vote avant elles.
+  function absenceAvantLesNeutres(liste) {
+    var i = liste.length;
+    while (i > 0 && !Modele().vote(liste[i - 1], 'palier')) i--;
+    if (i === liste.length || i === 0) return null;
+    return joursCivilsEntre(instant(liste[i - 1].debut), instant(liste[i].debut));
   }
   // 23/12/2026 (Q64, étendue le même jour à quatre semaines) — LA COUPURE DE LA PERSONNE : ses dernières séances de musculation (`debuts`, tous exercices) laissent un trou de plus de
   // `SEUIL_DE_LA_COUPURE` jours (la première ligne « sur Oui » de la table des doses), encore ouvert, ou refermé depuis `JOURS_DU_RETOUR` jours au plus. Rend `{ avant, retour }` (jours civils ; `retour` nul avant la séance
@@ -1779,7 +1792,7 @@
     if (!coupure) return null;
     var M = MOTS_DE_LA_REPRISE;
     var suite = coupure.remontee === 'marche' ? M.marche : 'Elle remonte ' + quandCaRemonte() + '.';
-    return { tete: M.tete, fait: [M.depart, suite, M.niveau].join(' '), oui: M.oui, non: M.non, noteOui: M.noteOui, noteNon: M.noteNon };
+    return { tete: M.tete, fait: [M.depart, suite, M.niveau].join(' '), oui: M.oui, non: M.non, noteOui: M.noteOui, noteNon: M.noteNon, remontee: coupure.remontee };
   }
   // LE RETOUR D'UN EXERCICE, POUR LE « OUI » DONNÉ (`depuis`, `prudence.douceDepuis`) : sa dernière absence que la table des doses connaît, refermée (ou qui se referme à la séance
   // qui s'ouvre) dans les `JOURS_DU_RETOUR` jours AUTOUR du « Oui » : la carte se répond avant la séance de retour, ou jusqu'à quatre semaines après. Rend `{ premiere, dose }`
@@ -1793,8 +1806,14 @@
     for (var i = jours.length - 1; i > 0; i--) {
       if (jours[i] === null || jours[i - 1] === null || Math.abs(jours[i] - de) > JOURS_DU_RETOUR) continue;
       var dose = doseDeReprise(jours[i] - jours[i - 1], true);
-      if (dose !== null) return { premiere: i < liste.length ? liste[i] : null, dose: dose };
+      if (dose !== null) return { premiere: premiereQuiVote(liste, i), dose: dose };
     }
+    return null;
+  }
+  // La séance de retour est la première qui VOTE pour la charge de travail : une séance de retour faite en décharge ou « sans coach » ne sert pas de référence (165), la dose
+  // vaut donc encore à la suivante. `null` : aucune depuis le retour.
+  function premiereQuiVote(liste, depuis) {
+    for (var i = depuis; i < liste.length; i++) if (Modele().vote(liste[i], 'palier')) return liste[i];
     return null;
   }
   // Q64 — la personne n'a pas (encore) d'histoire dans l'app : aucune séance, ou la première il y a moins de `JOURS_DU_RETOUR` jours. Le coach ne peut pas savoir qu'elle
@@ -7037,7 +7056,8 @@
     if (c.allegee) {
       // « Les mots disent vrai » PR 1 — UN SEUL NOM, « Décharge » (la planifiée avec sa semaine, l'acceptée sans) ; la phrase ne dit que ce
       // qui change, avec les chiffres que la personne recompte (`detailAllegee`, `corpsDuPourquoiDeLaDecharge`).
-      return 'Décharge' + rangDeLaDecharge(c.allegee) + DEUX_POINTS + corpsDuPourquoiDeLaDecharge(c);
+      // 23/12/2026 — une reprise déjà plus légère : la charge affichée n'est pas celle d'avant la coupure, et la décharge ne l'a pas baissée (aucune cible ne baisse). Le « Pourquoi » dit les deux.
+      return 'Décharge' + rangDeLaDecharge(c.allegee) + DEUX_POINTS + corpsDuPourquoiDeLaDecharge(c) + (repriseDejaPlusLegere(c) && !cibleBaisse(c) ? ' ' + PHRASE_DE_LA_REPRISE_EN_DECHARGE : '');
     }
     if (c.repli) return phraseRepli(c.repli, reference);
     // 174 — la marche « alléger » en cours : la feuille dit ce que la ligne fait, pas « une rep de plus ».
@@ -9100,6 +9120,19 @@
     v = Math.max(0, Math.round(v * 1000) / 1000);
     return v;
   }
+  // 23/12/2026 (delta « la reprise dès quatre semaines », UNE SEULE BAISSE À LA FOIS) — la consigne est une reprise qui n'a pas fini de remonter : elle part DÉJÀ sous la charge
+  // de travail (la dose de la table, le repli d'une longue coupure), ou c'est la reprise en douceur qui dure (`repriseDouce`, plus d'un an : un cran par séance vers la charge
+  // d'avant). Cette baisse est celle de la semaine : la décharge n'y retire que des séries, ni −10 % à la barre, ni reps en moins (elle ne monte pas non plus : le plafond de la
+  // dernière charge tenue reste, I166). Au sens du moteur (une aide est codée négative). Une reprise à la charge de travail (`reprise_courte`, la dernière marche) n'est pas une
+  // baisse : la décharge s'y applique entière.
+  function repriseDejaPlusLegere(c) {
+    if (!c || !c.ligne) return false;
+    if (c.fondement && c.fondement.repriseDouce === true) return true;
+    if (c.etat !== 'reprise_longue') return false;
+    var ch = nombre(c.ligne.charge), p = nombre(c.palier);
+    return ch !== null && p !== null && ch < p && !memeCharge(ch, p);
+  }
+  var PHRASE_DE_LA_REPRISE_EN_DECHARGE = 'Ta charge est déjà plus légère pour ta reprise : je ne la baisse pas une deuxième fois.';
   function consigneAllegee(consigne, seriesRoutine, decharge, rang, barre, pas) {
     var c = consigne || null;
     if (!c || c.etat === 'silence') return c;
@@ -9116,10 +9149,11 @@
     var retenue = chargeDeLaDecharge(c, src);
     // Barre principale en semaine allégée, planifiée OU proposée par l'app (T02 Q9 A, décision d'Aurélien du 16/12, UNE règle pour les barres) : −10 % de charge, reps de la semaine normale
     // (jamais −10 % ET −2 reps). Une charge inconnue ne baisse pas.
-    var surBarre = barre === true && nombre(retenue.charge) !== null && nombre(retenue.charge) > 0;
+    var reprise = repriseDejaPlusLegere(c);
+    var surBarre = !reprise && barre === true && nombre(retenue.charge) !== null && nombre(retenue.charge) > 0;
     if (surBarre) retenue = { charge: chargeDeLaDechargeDeBarre(retenue.charge, pas), approchee: retenue.approchee };
     return Object.assign({}, c, {
-      ligne: Object.assign({ charge: retenue.charge, vise: vise === null ? null : (surBarre ? vise : Math.max(1, vise - REPS_EN_MOINS)) },
+      ligne: Object.assign({ charge: retenue.charge, vise: vise === null ? null : (surBarre || reprise ? vise : Math.max(1, vise - REPS_EN_MOINS)) },
         retenue.approchee ? { approchee: true } : {}),
       haut: null,
       fondement: fondementApproche(c, retenue.approchee),

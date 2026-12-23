@@ -8508,6 +8508,15 @@
         if (pq && /avec\s+de\s+la\s+marge/.test(pq) !== baisse) erreurs.push('I166 — ' + nom + ', le « Pourquoi » : « avec de la marge » ' + (baisse ? 'manque alors qu\u2019une cible baisse' : 'alors qu\u2019aucune cible ne baisse'));
         if (/avec\s+de\s+la\s+marge/.test(gris)) erreurs.push('I166 — ' + nom + ', le gris : « avec de la marge » n\u2019y a pas sa place');
         if (!(l.vise === null || l.vise === undefined) && v1 !== null && v0 !== null && v1 > v0) erreurs.push('I166 — ' + nom + ' : une décharge à plus de reps (' + v1 + ') que la consigne normale (' + v0 + ')');
+        // 23/12/2026 (I166 amendé, delta « la reprise dès quatre semaines ») — UNE SEULE BAISSE À LA FOIS : une reprise qui n'a pas fini de remonter (déjà sous la charge de
+        // travail, ou la reprise en douceur qui dure) garde, en décharge, les reps de sa consigne normale et sa charge, plafonnée à la dernière charge tenue ; seules les séries
+        // baissent. Arithmétique à part, jamais relue de `consigneAllegee`.
+        var douce = !!(k.fondement && k.fondement.repriseDouce === true);
+        if (douce || (k.etat === 'reprise_longue' && pal !== null && ac !== null && ac < pal && !memeC(ac, pal))) {
+          var attendue = pal !== null && ac !== null && ac > pal ? pal : ac;
+          if (lc !== null && attendue !== null && !memeC(lc, attendue)) erreurs.push('I166 — ' + nom + ' : une reprise déjà plus légère (' + ac + ' kg) baisse encore en décharge, à ' + lc + ' kg');
+          if (v1 !== null && v0 !== null && v1 !== v0) erreurs.push('I166 — ' + nom + ' : une reprise déjà plus légère perd aussi des reps en décharge (' + v1 + ' au lieu de ' + v0 + ')');
+        }
       }
     });
     // Le bandeau : « avec de la marge » seulement si une cible baisse quelque part (ou si rien n'est chiffré : phrase générale).

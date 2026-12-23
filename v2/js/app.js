@@ -2591,7 +2591,7 @@
   }
   function accueilDeLaReprise(mots) {
     return { tete: mots.tete, fait: mots.fait, detail: [], autres: 0,
-      reco: Reco ? Reco.vue(Reco.CHOIX.REPRISE, Profil.profilDuCoach(profil), null, { aujourdhui: new Date() }) : null,
+      reco: Reco ? Reco.vue(Reco.CHOIX.REPRISE, Profil.profilDuCoach(profil), null, { aujourdhui: new Date(), remontee: mots.remontee }) : null,
       carte: { cle: Profil.CLE_REPRISE_DOUCE, libelleRefus: mots.non, propositions: [{ type: 'reprise:oui', libelle: mots.oui }] } };
   }
   function repondreALaReprise(mots, oui) {

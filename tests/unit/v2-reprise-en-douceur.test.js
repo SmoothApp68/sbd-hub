@@ -398,12 +398,23 @@ describe('l’écran', () => {
     const { noeud } = accueil({ profil: { cartes_semaine: {} }, debuts });
     const note = noeud.querySelector('.coach-accueil .reco-note');
     expect(note.querySelector('.reco-t').textContent).toBe('Conseillé pour toi : Oui');
-    expect(note.querySelector('.reco-raison').textContent).toBe(window.THReco.pour('reprise', {}, {}).raison);
+    expect(note.querySelector('.reco-raison').textContent).toBe(window.THReco.pour('reprise', {}, { remontee: 'cran' }).raison);
     expect([...note.querySelectorAll('.src-type')].map((n) => n.textContent)).toEqual(['Étude', 'Pratique de coachs', 'Convention']);
     // Elle est entre la phrase et les deux gestes ; la raison ne dit ni l'absence de la personne ni un pourcentage.
     expect(note.previousElementSibling.className).toBe('coach-fait');
     expect(note.nextElementSibling.className).toBe('eq-actions');
     expect(note.querySelector('.reco-raison').textContent).not.toMatch(/%|tu n’es pas|ton absence|ta pause/i);
+  });
+  test('la raison dit ce que « Oui » change pour CETTE coupure : partir plus léger (dès quatre semaines), ou remonter à chaque séance (plus d’un an, où les deux réponses partent plus léger)', () => {
+    const il = (n) => [new Date(Date.now() - n * 864e5).toISOString()];
+    const raison = (n) => accueil({ profil: { cartes_semaine: {} }, debuts: il(n) }).noeud.querySelector('.reco-raison').textContent;
+    expect(raison(40)).toBe('Après plusieurs semaines sans s’entraîner, la force mesurée baisse un peu, et les coachs lus repartent plus léger. La taille de la baisse est un repère, pas une règle prouvée.');
+    expect(raison(400)).toBe('Les deux réponses partent plus léger. Avec « Oui », la charge remonte à chaque séance tant qu’il te reste de la marge, comme le fait un des coachs lus. Ce rythme est un repère, pas une règle prouvée.');
+    // Ce que la raison de plus d'un an affirme est vrai dans le moteur : sans « Oui », la dose vaut quand même ; et la source des coachs dit bien une remontée à chaque séance.
+    expect(M.doseDeReprise(400, false)).toEqual(M.doseDeReprise(400, true));
+    expect(M.doseDeReprise(40, false)).toBeNull();
+    expect(window.THReco.pour('reprise', {}, {}).sources.filter((x) => x.type === 'coachs')[0].texte).toMatch(/remonte ensuite par paliers, à chaque séance/);
+    expect(window.THReco.pour('reprise', {}, {}).raison).toBe(raison(40));
   });
   test('seulement à qui a une charge à reprendre : au poids du corps seul, aucune carte (elle ne changerait rien)', () => {
     expect(accueil({ profil: { cartes_semaine: {} }, debuts, sansCharge: true }).noeud.hidden).toBe(true);

@@ -175,11 +175,15 @@
 
   // ── ON REPART EN DOUCEUR ? (23/12/2026) ───────────────────────────────────────────────────────────────────────────────
   // La carte de l'accueil après une coupure (`Moteur.coupureDuRetour`, `Moteur.invitationDeReprise`). La même reco pour tous les profils : aucune source lue ne chiffre la
-  // baisse par niveau ni par âge. La raison dit ce qui est mesuré (la force baisse un peu), ce que font les coachs lus, et que la taille de la baisse est un repère.
-  function reprise() {
-    return { cles: ['oui'],
-             raison: 'Après plusieurs semaines sans s’entraîner, la force mesurée baisse un peu, et les coachs lus repartent plus léger. La taille de la baisse est un repère, pas une règle prouvée.',
-             sources: ['reprise.dose'] };
+  // baisse par niveau ni par âge. La raison dit ce que « Oui » change POUR CETTE COUPURE (`ctx.remontee`, celle que la carte dit) et rien de plus que les sources :
+  //   `marche` (de quatre semaines à un an)  « Oui » fait partir plus léger : ce qui est mesuré (la force baisse un peu), ce que font les coachs lus, et que la taille est un repère ;
+  //   `cran` (plus d'un an)                   les deux réponses partent plus léger (décision du 14/12) : « Oui » remonte un cran par séance, ce que fait un des coachs lus.
+  var RAISONS_DE_LA_REPRISE = {
+    marche: 'Après plusieurs semaines sans s’entraîner, la force mesurée baisse un peu, et les coachs lus repartent plus léger. La taille de la baisse est un repère, pas une règle prouvée.',
+    cran: 'Les deux réponses partent plus léger. Avec « Oui », la charge remonte à chaque séance tant qu’il te reste de la marge, comme le fait un des coachs lus. Ce rythme est un repère, pas une règle prouvée.'
+  };
+  function reprise(f, profil, ctx) {
+    return { cles: ['oui'], raison: RAISONS_DE_LA_REPRISE[ctx && ctx.remontee === 'cran' ? 'cran' : 'marche'], sources: ['reprise.dose'] };
   }
 
   var REGLES = {};

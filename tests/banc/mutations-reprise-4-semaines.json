@@ -22,5 +22,20 @@
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"] },
   { "nom": "carte-mauvaise-suite", "fichier": "v2/js/moteur.js",
     "ancien": "coupure.remontee === 'marche' ? M.marche", "nouveau": "coupure.remontee === 'cran' ? M.marche",
-    "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"] }
+    "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"] },
+  { "nom": "decharge-baisse-encore-la-barre", "fichier": "v2/js/moteur.js",
+    "ancien": "var surBarre = !reprise && barre === true", "nouveau": "var surBarre = barre === true",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-et-decharge.test.js"] },
+  { "nom": "decharge-retire-des-reps-a-la-reprise", "fichier": "v2/js/moteur.js",
+    "ancien": "(surBarre || reprise ? vise : Math.max(1, vise - REPS_EN_MOINS))", "nouveau": "(surBarre ? vise : Math.max(1, vise - REPS_EN_MOINS))",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-et-decharge.test.js"] },
+  { "nom": "retour-en-decharge-referme-la-reprise", "fichier": "v2/js/moteur.js",
+    "ancien": "return { premiere: premiereQuiVote(liste, i), dose: dose };", "nouveau": "return { premiere: i < liste.length ? liste[i] : null, dose: dose };",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-et-decharge.test.js"] },
+  { "nom": "absence-refermee-par-un-retour-neutre", "fichier": "v2/js/moteur.js",
+    "ancien": "return avantLesNeutres !== null && avantLesNeutres > directe ? avantLesNeutres : directe;", "nouveau": "return directe;",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-et-decharge.test.js"] },
+  { "nom": "i166-sans-la-reprise", "fichier": "v2/js/plan.js",
+    "ancien": "if (douce || (k.etat === 'reprise_longue' && pal !== null && ac !== null && ac < pal && !memeC(ac, pal))) {", "nouveau": "if (false) {",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-et-decharge.test.js"] }
 ]

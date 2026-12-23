@@ -1193,9 +1193,48 @@
   // FUSIONNÉES (deux gestes hors réseau partent ensemble, chacun avec ses colonnes ; le plus récent l'emporte sur une
   // même colonne) —, ou `true` : la forme d'avant 116, un simple drapeau gardé sur l'appareil, qui ne dit pas
   // quelles colonnes ont changé. Celle-là envoie la ligne entière, UNE fois (ne rien envoyer perdrait le geste).
-  function fusionnerEnAttente(attente, champs) {
+  //
+  // ⚠️ UNE COLONNE RANGÉE PAR CLÉ NE S'ENVOIE PAS TELLE QUELLE (23/12/2026, relecture, PRO-1). Une note d'exercice, un
+  // réglage de matériel, une réponse à une carte sont des ENTRÉES d'un même objet : envoyer l'objet du cache effaçait
+  // l'entrée posée entre-temps sur un autre appareil. L'attente retient donc aussi l'objet d'AVANT le premier geste
+  // (`_avant`) ; à l'envoi, seul ce que la personne a changé depuis se pose sur la ligne lue en base
+  // (`fusionnerParCle`). Sans `_avant` (attente gardée par une version d'avant) : ce qui est ici s'ajoute, rien ne s'efface.
+  var COLONNES_PAR_CLE = ['marche_reponses', 'reglages_exercices', 'cartes_semaine', 'notes_exercices'];
+  var AVANT = '_avant';
+  function possede(o, c) { return !!o && Object.prototype.hasOwnProperty.call(o, c); }
+  function estObjet(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
+  // Une réponse datée ou une note (`{ r, le }`, `{ ou, le }`, `{ texte, a }`) se prend ENTIÈRE : mélanger la réponse
+  // d'un appareil et la date de l'autre fabriquerait une réponse que personne n'a donnée.
+  function seParcourt(o) { return estObjet(o) && !possede(o, 'r') && !possede(o, 'le') && !possede(o, 'a'); }
+  function fusionnerObjets(base, avant, ici) {
+    var a = estObjet(avant) ? avant : {}, i = estObjet(ici) ? ici : {}, out = Object.assign({}, estObjet(base) ? base : {});
+    Object.keys(a).forEach(function (c) { if (!possede(i, c)) delete out[c]; });
+    Object.keys(i).forEach(function (c) {
+      if (possede(a, c) && memeValeur(a[c], i[c])) return;
+      out[c] = seParcourt(i[c]) && seParcourt(out[c]) ? fusionnerObjets(out[c], a[c], i[c]) : i[c];
+    });
+    return out;
+  }
+  function aFusionner(champs) { return COLONNES_PAR_CLE.some(function (c) { return possede(champs, c); }); }
+  // Ce qui s'écrit : `champs` (ce qui attend), ses colonnes par clé posées sur `ligne` (la ligne lue en base).
+  function fusionnerParCle(champs, ligne, attente) {
+    var avant = estObjet(attente) && estObjet(attente[AVANT]) ? attente[AVANT] : {}, out = Object.assign({}, champs);
+    COLONNES_PAR_CLE.forEach(function (c) {
+      if (possede(champs, c)) out[c] = fusionnerObjets(ligne && ligne[c], avant[c], champs[c]);
+    });
+    return champsEcrits(out);
+  }
+  // `profilAvant` : la ligne locale telle qu'elle était avant ce geste.
+  function fusionnerEnAttente(attente, champs, profilAvant) {
     if (attente === true) return true;
-    var out = Object.assign({}, attente && typeof attente === 'object' ? attente : {}, champsEcrits(champs));
+    // `avant` passe par le même filtre que ce qui s'écrit : la comparaison porte sur deux formes identiques.
+    var ecrits = champsEcrits(champs), avant = champsEcrits(profilAvant), deja = estObjet(attente) ? attente : {};
+    var out = Object.assign({}, deja, ecrits);
+    COLONNES_PAR_CLE.forEach(function (c) {
+      if (!possede(ecrits, c) || possede(deja, c) || !profilAvant) return;
+      out[AVANT] = Object.assign({}, out[AVANT]);
+      out[AVANT][c] = estObjet(avant[c]) ? avant[c] : {};
+    });
     return Object.keys(out).length ? out : false;
   }
   // Ce qui part : les colonnes en attente (filtrées par la liste blanche), ou la ligne entière pour `true`.
@@ -1211,8 +1250,13 @@
     if (!attente || typeof attente !== 'object') return false;
     var e = envoyes || {}, out = {};
     Object.keys(attente).forEach(function (c) {
-      if (Object.prototype.hasOwnProperty.call(e, c) && memeValeur(attente[c], e[c])) return;
+      if (c === AVANT) return;
+      if (possede(e, c) && memeValeur(attente[c], e[c])) return;
       out[c] = attente[c];
+      if (COLONNES_PAR_CLE.indexOf(c) < 0) return;
+      // Ce qui vient de partir est l'état d'avant du geste qui reste.
+      var avant = possede(e, c) ? (estObjet(e[c]) ? e[c] : {}) : attente[AVANT] && attente[AVANT][c];
+      if (avant) { out[AVANT] = out[AVANT] || {}; out[AVANT][c] = avant; }
     });
     return Object.keys(out).length ? out : false;
   }
@@ -2952,7 +2996,7 @@
     accesALIA: accesALIA, champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, reglagesExercicesValides: reglagesExercicesValides, reglageDeLExercice: reglageDeLExercice, winterArcValide: winterArcValide, winterArcDe: winterArcDe, bilanCorpsValide: bilanCorpsValide, bilanCorpsDe: bilanCorpsDe,
     WINTER_ARC_MOUVEMENTS_MAX: WINTER_ARC_MOUVEMENTS_MAX, WINTER_ARC_PHRASE_MAX: WINTER_ARC_PHRASE_MAX,
     // 116 — ce qui attend d'être envoyé : les colonnes des gestes, fusionnées (audit du 16/10/2026).
-    fusionnerEnAttente: fusionnerEnAttente, champsEnAttente: champsEnAttente, retirerEnvoyes: retirerEnvoyes,
+    fusionnerEnAttente: fusionnerEnAttente, fusionnerParCle: fusionnerParCle, aFusionner: aFusionner, champsEnAttente: champsEnAttente, retirerEnvoyes: retirerEnvoyes,
     lireEnAttente: lireEnAttente,
     estRefusDefinitif: estRefusDefinitif, phraseRefusProfil: phraseRefusProfil,
     jeuActif: jeuActif,

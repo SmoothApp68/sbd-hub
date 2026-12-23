@@ -1374,6 +1374,13 @@
     etages:     { min: 1, max: 2000 },         // les étages tels que la machine les affiche
     pente_pct:  { min: 0, max: 40 }            // 268 (B) : la pente moyenne du tapis, en % — 0 accepté (à plat), 40 % au plus
   };
+  // Ce que la BASE accepte (`sets_duree_borne`, `sets_distance_borne`) : plus large que la saisie. Une séance lue ailleurs
+  // (import) garde ses vraies valeurs — une randonnée de 12 h — ; seul ce que la base refuserait n'est pas écrit.
+  var FILET_DE_LA_BASE = { duree_s: { min: 1, max: 86399 }, distance_m: { min: 1, max: 1000000 } };
+  function refuseeParLaBase(cle, v) {
+    var b = Object.prototype.hasOwnProperty.call(FILET_DE_LA_BASE, cle) ? FILET_DE_LA_BASE[cle] : null;
+    return !!b && typeof v === 'number' && !(v >= b.min && v <= b.max);
+  }
   // La valeur bornée d'une colonne : la valeur, ou `null` (hors borne, ou pas un nombre).
   // Une colonne sans borne passe telle quelle.
   function borneDeColonne(cle, v) {
@@ -4532,7 +4539,7 @@
     MAX_DUREE_S: MAX_DUREE_S,
     MAX_DISTANCE_M: MAX_DISTANCE_M,
     BORNES_DES_COLONNES: BORNES_DES_COLONNES,
-    borneDeColonne: borneDeColonne,
+    borneDeColonne: borneDeColonne, refuseeParLaBase: refuseeParLaBase,
     maxDeSaisie: maxDeSaisie,
     poserChiffreDuree: poserChiffreDuree,
     retirerChiffreDuree: retirerChiffreDuree,

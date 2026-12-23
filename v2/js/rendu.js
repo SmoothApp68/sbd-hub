@@ -1235,7 +1235,17 @@
     entreeMenu(menu, vue.libelleCsv, { surClic: vue.surCsv });
     cible.appendChild(menu);
     if (vue.pourCoach) cible.appendChild(el('p', 'feuille-aide', vue.pourCoach));   // 23/12/2026 (Q59) : la phrase sous l'export, donnée par l'app
-    if (vue.etat) cible.appendChild(el('p', 'feuille-aide', vue.etat));
+    if (vue.etat) {
+      var etat = el('p', 'feuille-aide', vue.etat);
+      etat.setAttribute('role', 'status');
+      cible.appendChild(etat);
+    }
+    if (vue.pret) {
+      var b = el('button', 'btn-primaire', vue.libelleEnregistrer);
+      b.type = 'button';
+      b.addEventListener('click', vue.surEnregistrer);
+      cible.appendChild(b);
+    }
     return cible;
   }
 
@@ -10987,7 +10997,7 @@
         ajout.type = 'button';
         carte.appendChild(ajout);
         // « ＋ » : le nom (et le kg d'un grand élastique, facultatif), puis « Ajouter ». Rien ne s'ajoute avant.
-        ajout.addEventListener('click', function () {
+        var ouvrirSaisie = function (tape) {
           if (carte.querySelector('.el-saisie')) return;
           var saisie = el('div', 'salle-ajout el-saisie');
           var nom = doc.createElement('input');
@@ -10996,16 +11006,17 @@
           nom.placeholder = 'Nom';
           nom.setAttribute('aria-label', 'Nom de l’élastique');
           nom.className = 'el-champ-nom';
+          nom.value = (tape && tape.nom) || '';
           saisie.appendChild(nom);
           var kg = null;
           if (avecKg) {
             kg = doc.createElement('input');
-            kg.type = 'number';
+            kg.type = 'text';   // comme les autres poids : la virgule se lit par `Modele.lireNombre`
             kg.inputMode = 'decimal';
-            kg.step = '0.5';
             kg.placeholder = 'kg';
             kg.setAttribute('aria-label', 'Son aide en kg, facultative');
             kg.className = 'el-champ-kg';
+            kg.value = (tape && tape.kg) || '';
             saisie.appendChild(kg);
           }
           var ok = el('button', 'discret', 'Ajouter');
@@ -11014,7 +11025,10 @@
           saisie.appendChild(ok);
           carte.insertBefore(saisie, ajout);
           nom.focus();
-        });
+        };
+        ajout.addEventListener('click', function () { ouvrirSaisie(null); });
+        // Une saisie refusée revient telle qu'elle a été tapée : on corrige, on ne retape pas.
+        if (vue.elastiqueRefuse && vue.elastiqueRefuse.liste === liste) ouvrirSaisie(vue.elastiqueRefuse);
       }
       cible.appendChild(carte);
     });
@@ -11573,7 +11587,7 @@
     }
     if (vue.etape === 'fini') {
       cible.appendChild(el('h2', 'titre-vue', vue.fin.titre));
-      if (vue.fin.connexion) cible.appendChild(el('p', 'imp-ok imp-erreur', vue.fin.connexion));
+      (vue.fin.alertes || []).forEach(function (t) { cible.appendChild(el('p', 'imp-ok imp-erreur', t)); });
       var phrase = [vue.fin.detail, vue.fin.suite].filter(Boolean).join(' ');
       if (phrase) cible.appendChild(el('p', 'imp-ok', phrase));
       // 272 (C) — la carte « Ton niveau », avant le bouton de sortie.
@@ -11645,6 +11659,11 @@
       }
       cible.appendChild(bouton(vue.bouton.libelle, 'principal imp-bouton imp-importer', vue.surImporter, vue.bouton.actif));
       if (vue.attend) cible.appendChild(el('p', 'imp-aide imp-attend', vue.attend));
+      if (vue.erreur) {
+        var refus = el('p', 'imp-ok imp-erreur', vue.erreur);
+        refus.setAttribute('role', 'alert');
+        cible.appendChild(refus);
+      }
       return cible;
     }
     // Les deux choix.

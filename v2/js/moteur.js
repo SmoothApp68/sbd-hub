@@ -969,7 +969,7 @@
   // lit pour lui. Le départ de la version lestée (`departLeste`) et la carte du
   // lest (`carteLest`) disent la même valeur : ils la lisent ici, jamais en dur.
   var EQUIPEMENT_LEST = 'lest';
-  // 16/11/2026 — le matériel EFFECTIF d'un exercice aux haltères fait à un bras (`Modele.unSeulHaltere`) : la charge notée est UN haltère.
+  // 16/11/2026 — le matériel EFFECTIF d'un exercice où l'on ne tient qu'un haltère (`Modele.unSeulHaltere`) : la charge notée est UN haltère.
   var EQUIPEMENT_HALTERE_SEUL = 'haltere_seul';
   var SAUT_LEST = 2.5;
 

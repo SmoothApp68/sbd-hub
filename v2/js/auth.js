@@ -204,9 +204,14 @@
     } catch (e) { /* stockage fermé : rien à retirer */ }
   }
 
-  async function deconnecter() {
+  // 23/12/2026 — LA PORTÉE : « Quitter » ferme la session de CET appareil (`local`) ; sans la préciser, le SDK révoque
+  // TOUTES les sessions du compte (`global`) et quitter sur le téléphone déconnectait aussi l'autre appareil (constaté
+  // sur le compte du relecteur de Google : deux fenêtres, une déconnexion). Seule la suppression du compte demande
+  // `global` : le compte n'existe plus.
+  async function deconnecter(options) {
     var r;
-    try { r = await client().auth.signOut(); }
+    var portee = options && options.portee === 'global' ? 'global' : 'local';
+    try { r = await client().auth.signOut({ scope: portee }); }
     catch (e) { r = { error: e }; }
     if (r && r.error) {
       await oublierSessionLocale();

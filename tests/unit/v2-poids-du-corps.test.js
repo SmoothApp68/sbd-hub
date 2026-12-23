@@ -130,28 +130,21 @@ describe('le fichier de cas', () => {
 
 // ═══ 1. LES TREIZE CAS ═════════════════════════════════════════════════════
 describe('50-1 — les 13 cas : le poids du corps suit la consigne des charges, la charge valant 0', () => {
+  // 23/12/2026 — l'état et la ligne de ces cas étaient ceux de l'ancienne règle (une fourchette, la plus faible série décide) ; la zone, elle, ne change pas, et la
+  // consigne suit désormais les bornes du but (`v2-poids-du-corps-bornes.test.js`).
   F.cas.forEach((c) => {
-    test(c.id + ' — ' + c.titre + ' : ' + c.attendu.etat, () => {
-      const k = M.consignePour(c.seances, c.avant,
-        { reglage: 'normal', equipement: c.equipement, correction: null, lestReponse: c.lest_reponse });
-      const a = c.attendu;
-      expect(forme(k)).toEqual({ zone: a.zone, etat: a.etat, ligne: a.ligne, haut: a.haut });
-      // La carte du lest : présente quand le cas la dit, absente sinon.
-      expect(!!(k.fondement && k.fondement.carteLest)).toBe(a.carte === true);
-    });
-
-    test(c.id + ' — la même chose depuis les séries BRUTES de l\'app (charge NULL)', () => {
+    test(c.id + ' — ' + c.titre + ', depuis les séries BRUTES de l\'app (charge NULL)', () => {
       const r = consigneDeCas(c);
-      const a = c.attendu;
-      expect(forme(r.consigne)).toEqual({ zone: a.zone, etat: a.etat, ligne: a.ligne, haut: a.haut });
+      expect(forme(r.consigne).zone).toEqual(c.attendu.zone);
       expect(r.consigne.palier).toBe(0);
+      expect(r.consigne.haut).toBeNull();
+      expect(r.consigne.ligne.charge).toBe(0);
     });
   });
 
-  test('l\'en-tête dit « Poids du corps × N », par le formateur — jamais « 0 kg »', () => {
+  test('l\'en-tête dit des reps, jamais « 0 kg »', () => {
     const r = consigneDeCas(cas('B007'));
-    expect(r.consigne.etat).toBe('etirement_reps');
-    expect(r.libelles.jaune.map(norm)).toEqual(['Poids du corps × 9']);
+    expect(r.consigne.etat).toBe('corps_reps');
     expect(JSON.stringify(r.libelles)).not.toMatch(/0\s*kg/);
   });
 
@@ -161,14 +154,6 @@ describe('50-1 — les 13 cas : le poids du corps suit la consigne des charges, 
       expect(r.consigne.haut).toBeNull();
       expect(JSON.stringify(r.libelles)).not.toMatch(/cran/);
     });
-  });
-
-  test('l\'étirement monte AU-DELÀ de la zone : 21 reps sur une zone qui s\'arrête à 12', () => {
-    const r = consigneDeCas(cas('B004'));
-    expect(r.consigne.etat).toBe('etirement_reps');
-    expect(r.consigne.ligne.vise).toBeGreaterThan(r.consigne.niveau);
-    expect(r.consigne.ligne.vise).toBeGreaterThan(M.zoneParCle(r.consigne.zone).haut);
-    expect(norm(r.libelles.jaune.join(' '))).toMatch(/^Poids du corps × 21/);
   });
 
   test('la voix (§20.2) : ni « ? », ni « palier », ni « 0 kg » dans ce que le coach dit', () => {
@@ -248,14 +233,14 @@ describe('50-1 — la carte du lest', () => {
 
   test('pas de version lestée au catalogue : pas de carte, les reps continuent', () => {
     const c = consigneDeCas(cas('B003'), { lestPossible: false });
-    expect(c.consigne.etat).toBe('etirement_reps');
+    expect(c.consigne.etat).toBe('corps_reps');
     expect(c.consigne.fondement.carteLest).toBeUndefined();
   });
 
   test('« J’ai du lest » ou « Pas de lest » : la carte ne revient PLUS — ni la consigne, ni le plan', () => {
     ['oui', 'non'].forEach((rep) => {
       const c = consigneDeCas(cas('B003'), { lestReponse: rep });
-      expect(c.consigne.etat).toBe('etirement_reps');
+      expect(c.consigne.etat).toBe('corps_reps');
       const e = entreesDe([{ slug: 'pompes', consigne: c, mesure: 'reps', leste: 'pompes_lestees' }],
         { lestReponse: rep }, cas('B003').avant);
       const plan = T.planDeSeance(e);
@@ -273,15 +258,16 @@ describe('50-1 — la carte du lest', () => {
     const jour = (j) => new Date(Date.parse('2026-10-04T10:00:00Z') - j * 86400000).toISOString();
     const seance = (j, reps) => ({ debut: jour(j), palier: 0, neutre: false,
       series: reps.map((r) => ({ charge_kg: 0, reps: r, rpe: null, role: 'palier', origine: 'palier' })) });
-    const OPT = { reglage: 'normal', equipement: 'aucun', correction: 'mix', lestReponse: null };
+    const OPT = { reglage: 'normal', equipement: 'aucun', correction: 'mix', lestReponse: null, lestPossible: true, mesure: 'reps' };
     const AVANT = '2026-10-04T10:00:00Z';
-    const deux = M.consignePour([seance(28, [6, 6, 6]), seance(21, [7, 7, 7]), seance(14, [8, 8, 8]), seance(7, [8, 8, 8])], AVANT, OPT);
+    const brute = (l) => l.map((x, i) => ({ seance: { id: 'g' + i, debut: x.debut }, series: x.series.map((q, j) => ({ id: 'g' + i + j, rang: j + 1, charge_kg: null, reps: q.reps, rpe: null, ressenti: null, type_serie: 'travail' })) }));
+    const dire = (l) => M.consigneDExercice(brute(l), undefined, AVANT, OPT).consigne;
+    const deux = dire([seance(28, [6, 6, 6]), seance(21, [7, 7, 7]), seance(14, [8, 8, 8]), seance(7, [8, 8, 8])]);
     expect([deux.etat, deux.fondement.carteLest.niveaux]).toEqual(['carte_lest', [8, 8]]);
-    const une = M.consignePour([seance(28, [6, 6, 6]), seance(21, [6, 6, 6]), seance(14, [7, 7, 7]), seance(7, [8, 8, 8])], AVANT, OPT);
+    const une = dire([seance(28, [6, 6, 6]), seance(21, [6, 6, 6]), seance(14, [7, 7, 7]), seance(7, [8, 8, 8])]);
     expect(une.niveau).toBe(8);
-    expect(une.etat).toBe('etirement_reps');
+    expect(une.etat).toBe('corps_reps');
     expect(une.fondement.carteLest).toBeUndefined();
-    expect(une.ligne).toEqual({ charge: 0, vise: 9 });
   });
 });
 

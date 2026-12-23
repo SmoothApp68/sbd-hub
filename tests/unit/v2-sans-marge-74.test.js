@@ -164,11 +164,14 @@ describe('74 — la concordance sur les 79 séance-exercices réels', () => {
     // Avant, `tenue_apres_chute` (garde de la chute) ; le test n'est plus proposé : les reps montent d'abord (12), aucune ligne haute. Attendu inversé.
     'franc|developpe_couche_incline_haltere#9': { etat: 'progression', zone: 'hypertrophie', palier: 64, niveau: 11, ligne: { charge: 64, vise: 12 }, haut: null }
   };
+  // 23/12/2026 — AU POIDS DU CORPS, la première série décide et les bornes sont celles du but : la consigne de ces cas est tenue par
+  // `v2-poids-du-corps-bornes.test.js`, plus par cette table (le fichier de référence ne se retouche pas).
+  const auCorps = (r) => !!r && r.palier === 0;
   test('0 écart avec `aujourdhui_74` (état, zone, palier, niveau, ligne, haut)', () => {
     const attendu = (c) => TENABLE_C6[c.cle + '#' + c.jusqua] || RESERVE_14_12[c.cle + '#' + c.jusqua] || ZONES_13_12[c.cle + '#' + c.jusqua] || CHUTES_2511[c.cle + '#' + c.jusqua] || HORS_PALIER_186[c.cle + '#' + c.jusqua] || FRONTIERE_180[c.cle + '#' + c.jusqua] || GROS_175[c.cle + '#' + c.jusqua] || EFFORT_154[c.cle + '#' + c.jusqua] || ECHEC_152[c.cle + '#' + c.jusqua] || FRANC_149[c.cle + '#' + c.jusqua] || c.aujourdhui_74;
     const ecarts = D.cas
       .map((c) => ({ c, r: consigneDuCas(c) }))
-      .filter(({ c, r }) => JSON.stringify(r) !== JSON.stringify(attendu(c)))
+      .filter(({ c, r }) => !auCorps(r) && JSON.stringify(r) !== JSON.stringify(attendu(c)))
       .map(({ c, r }) => c.cle + '#' + c.jusqua + ' : ' + JSON.stringify(r));
     expect(ecarts).toEqual([]);
   });

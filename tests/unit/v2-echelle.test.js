@@ -137,9 +137,10 @@ describe('127 — la carte du lest attend 8 reps (MOTEUR §9.17, D1-D2)', () => 
   test('au poids du corps, en zone Lourd, 5 reps deux séances : l’étirement, pas la carte', () => {
     const k = M.consigneDExercice(seancesDe('tractions', [null, null, null, null], [5, 5, 5, 5], JOURS), undefined, AVANT, PDC).consigne;
     expect(k.zone).toBe('lourd');
-    expect(k.etat).toBe('etirement_reps');
-    // L'étirement continue AU-DELÀ de la zone : 6 reps, sans ligne haute.
-    expect(k.ligne).toEqual({ charge: 0, vise: 6 });
+    expect(k.etat).toBe('corps_reps');
+    expect(k.fondement.carteLest).toBeUndefined();
+    // Le repère du jour est la dernière fois, série par série ; sans ligne haute.
+    expect(k.ligne.vise).toBe(5);
     expect(k.haut).toBeNull();
     expect(k.fondement.carteLest).toBeUndefined();
   });
@@ -147,7 +148,8 @@ describe('127 — la carte du lest attend 8 reps (MOTEUR §9.17, D1-D2)', () => 
   test('la même zone choisie (Lourd) : toujours l’étirement — la correction ne baisse pas le seuil', () => {
     const k = M.consigneDExercice(seancesDe('tractions', [null, null, null, null], [5, 5, 5, 5], JOURS), undefined, AVANT,
       Object.assign({}, PDC, { correction: 'lourd' })).consigne;
-    expect(k.etat).toBe('etirement_reps');
+    expect(k.etat).toBe('corps_reps');
+    expect(k.fondement.auCorps.haut).toBe(8);
   });
 
   test('le contraste : en zone Mix (haut 8), 8 reps deux séances — la carte du lest', () => {

@@ -159,7 +159,7 @@ describe('49-U5 — règle 1 à la source : la consigne d’une reprise longue g
     // §20.2 (49-U9) — la reprise longue plafonnée se distingue enfin de la courte.
     expect(esp(M.libellesConsigne(k).gris)).toBe('Reprise après une pause : on reprend à ta charge de travail, sans rep de plus.');
     expect(esp(M.pourquoiConsigne(k, 'normal').etat))
-      .toBe('Reprise après une pause : on reprend à ta charge de travail, sans rep de plus. Le cran d\'en dessous descendait de plus de 10 %.');
+      .toBe('Reprise après une pause : on reprend à ta charge de travail, sans rep de plus. Le cran d\'en dessous descendait de plus de 10 %. En général, la force revient vite.');
   });
 
   test('témoin — un petit cran (125 → 122,5, −2 %) reste un cran sous le palier', () => {

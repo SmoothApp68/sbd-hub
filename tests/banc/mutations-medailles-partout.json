@@ -12,8 +12,8 @@
  {
   "nom": "medailles-une-par-exercice-et-seance-desactivee",
   "fichier": "v2/js/modele.js",
-  "ancien": "    if (niveau !== null) {\n      var slug = se.series[indice].exercise_slug;",
-  "nouveau": "    if (niveau !== null && false) {\n      var slug = se.series[indice].exercise_slug;",
+  "ancien": "    if (perdu) return { records: [] };",
+  "nouveau": "    if (perdu && false) return { records: [] };",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-medailles-or-argent-bronze.test.js"
@@ -22,11 +22,41 @@
  {
   "nom": "jeu-lit-la-regle-au-lieu-du-journal",
   "fichier": "v2/js/jeu.js",
-  "ancien": "xp += Modele.avantLaBasculeDuJeu(ls[0].battu_le) ? XP_RECORD :",
+  "ancien": "xp += Modele.avantLaBasculeDuJeu(m.battu_le) ? XP_RECORD :",
   "nouveau": "xp += false ? XP_RECORD :",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-medailles-or-argent-bronze.test.js"
+  ]
+ },
+ {
+  "nom": "journal-toutes-les-series-gagnent",
+  "fichier": "v2/js/modele.js",
+  "ancien": "      if (gagnantes[ou]) gagnantes[ou].gagne = false;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-medailles-et-dates.test.js"
+  ]
+ },
+ {
+  "nom": "record-du-jour-meme-exclu",
+  "fichier": "v2/js/faits.js",
+  "ancien": "seancesDuSlug(c, slug), Periode.finDeJournee(jour), Modele",
+  "nouveau": "seancesDuSlug(c, slug), jour, Modele",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-medailles-et-dates.test.js"
+  ]
+ },
+ {
+  "nom": "allure-la-plus-lente-gagne",
+  "fichier": "v2/js/modele.js",
+  "ancien": "valeur = r.type === 'allure' ? Number(r.valeur) : -Number(r.valeur);",
+  "nouveau": "valeur = -Number(r.valeur);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-medailles-et-dates.test.js"
   ]
  }
 ]

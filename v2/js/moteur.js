@@ -15696,6 +15696,7 @@
     PHRASE_REFUS: PHRASE_REFUS,
     estDeclenchement: estDeclenchement,
     jourCivil: jourCivil,
+    ajouterJours: ajouterJours,
     blocageGeneralise: blocageGeneralise,
     phraseCarte: phraseCarte,
     seriesAllegees: seriesAllegees,

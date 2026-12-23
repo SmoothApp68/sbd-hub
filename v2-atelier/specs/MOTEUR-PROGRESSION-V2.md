@@ -5139,6 +5139,18 @@ Décision d'Aurélien (21-22/12 : « trouver son poids en 1 ou 2 séances pour c
 - Pas de geste `calage_propose` (le nombre de séries de calage se relit dans les séries). Non fait ici (suite) : les chauffes « très au-dessus de la visée », la question d'effort en un toucher, la marche de l'échelle en calisthénie, « Me ménager » et les 65 ans et plus (le calage ne les distingue pas : `prudence.raison` ne vaut que pour le débutant).
 - Tests : `tests/unit/v2-calage-reps-d-abord.test.js` (lecture, départ, matrice niveau × matériel) ; anciens tests du calage migrés.
 
+## Delta du 23/12/2026 — médailles, niveaux et dates (relecture complète, PR 1)
+
+- **La gagnante d'une séance** (§9.23, MOD-3) : un ordre TOTAL, `cleDeMedaille` — niveau, charge, reps, puis, sans charge ni reps à comparer, la sorte de record (première fois sur une marche, distance, allure, durée, D+, étages) et sa valeur, enfin la première faite. Une séance qui bat un record porte toujours une médaille, et une seule. Remplace « une allure et une durée sont deux exploits, la première garde ».
+- **Le journal se lit par la même règle** (FAI-2) : `Modele.medaillesDuJournal`, lue par le jeu, `faits.recordsDuJournal` et `faits.medaillesDuSocial`. Depuis la bascule du jeu, une médaille par exercice et par séance ; les lignes d'une série qui ne gagne plus après une correction restent au journal (immuables) et ne se lisent plus. Avant la bascule, une par série : l'acquis reste.
+- **Zéro aide sur une machine à assistance** (MOD-4) : la première fois à 0 kg est un poids jamais soulevé (argent). Au poids du corps, rien ne change.
+- **La dernière hausse d'un record** (§2, §9.22 ter, DAT-1) se lit à la FIN du jour demandé : le record du soir même compte pour le niveau d'entraînement.
+- **« Écourtée » et « ce qui saute »** (§9.27 bis, FAI-3, FAI-4) se jugent sur ce que la routine prévoyait au démarrage, `sessions.prevu` (v2_180), en séries de musculation. Une séance sans cette donnée n'est pas jugée ; « J'ai peu de temps » reste un fait à lui seul.
+- **La carte « Jours »** (§9.27 bis, FAI-9) : à 5 jours et plus, quand c'est une séance rarement faite qui déclenche, la phrase dit dans combien de semaines elle est, jamais la médiane.
+- **Un jour nu « AAAA-MM-JJ »** (DAT-2, DAT-5, MOD-7) se lit par ses trois nombres (`Modele.jourLocal`), et « jour + n » par `Moteur.ajouterJours`, sans passer par un fuseau.
+- **Les mémoires d'écran** (FAI-5, FAI-6, FAI-10) prennent leur clé dans ce qu'elles lisent : `faits.cleDuJeu`, `signatureDesSeries`, l'entrée entière de « Ta semaine ».
+- **Tests** : `tests/unit/v2-medailles-et-dates.test.js`, `v2-equilibres-188-2`, `v2-jeu-feuille` ; mutations dans `tests/banc/mutations-medailles-partout.json`.
+
 ## Delta du 23/12/2026 — trois restes du cursus
 
 Q50 B : une phrase du bruit d'un jour à l'autre (4 %, soit N kg sur le max cité) au « Pourquoi » de la mesure ; Q59 B : la phrase de l'export ; Q26 B : `direct: 2` pour le biceps et l'arrière d'épaule dans `PLAGES`. Aucun invariant de plus.

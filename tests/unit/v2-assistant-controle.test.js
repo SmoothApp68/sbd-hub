@@ -192,6 +192,25 @@ describe('160 — assistant.js : les questions toutes prêtes, le quota, l’app
     expect(vu.o.headers.Authorization).toBe('Bearer jt');
     expect(Object.keys(JSON.parse(vu.o.body)).sort()).toEqual(['contexte', 'question', 'slug']);
   });
+  test('DISCRIMINANT (IA-6) — un réseau qui se tait : l’attente s’arrête au délai, l’appel est abandonné, « Demander » comme « Parler »', async () => {
+    jest.useFakeTimers();
+    try {
+      for (const f of ['demander', 'comprendre']) {
+        let signal = null, issue = null;
+        A[f]({ url: 'https://x.supabase.co', jeton: 'jt', cle: 'k', question: 'q', phrase: 'q', listes: {}, contexte: {}, fetch: (u, o) => { signal = o.signal; return new Promise(() => {}); } })
+          .then((r) => { issue = r; });
+        await jest.advanceTimersByTimeAsync(A.DELAI_MS - 1);
+        expect(issue).toBeNull();
+        await jest.advanceTimersByTimeAsync(2);
+        expect(issue).toEqual({ genre: 'reseau' });
+        expect(signal.aborted).toBe(true);
+      }
+    } finally { jest.useRealTimers(); }
+  });
+  test('« Parler » rend le reste du jour : le même compteur que « Demander »', async () => {
+    const r = await A.comprendre({ url: 'https://x.supabase.co', jeton: 'jt', phrase: 'q', listes: {}, fetch: reponse(200, { intention: 'seances', jours: 4, reste: 12 }) });
+    expect(r).toMatchObject({ genre: 'compris', reste: 12 });
+  });
   test('les issues : réponse, bloquée, quota, accord, indisponible, réseau', async () => {
     expect(await appel(reponse(200, { reponse: 'Je garde.', reste: 9 }))).toEqual({ genre: 'reponse', texte: 'Je garde.', reste: 9 });
     expect(await appel(reponse(200, { bloquee: true, reponse: 'x', reste: 8 }))).toMatchObject({ genre: 'bloquee', reste: 8 });

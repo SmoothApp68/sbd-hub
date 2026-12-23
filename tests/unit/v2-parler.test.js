@@ -7,13 +7,14 @@ global.THMoteur = require('../../v2/js/moteur.js');
 global.THSemaine = require('../../v2/js/semaine.js');
 global.THPeriode = require('../../v2/js/periode.js');
 global.THProfil = require('../../v2/js/profil.js');
+global.THRoutines = require('../../v2/js/routines.js');
 const A = global.THAssistant = require('../../v2/js/assistant.js');
 const C = require('../../supabase/functions/demander-coach/controle.js');
 const P = require('../../v2/js/parler.js');
 
 const src = (f) => fs.readFileSync(path.join(__dirname, '../../v2/js', f), 'utf8');
 const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-const index = { squat_barre: { slug: 'squat_barre', nom: 'Squat barre' }, curl_barre: { slug: 'curl_barre', nom: 'Curl barre' } };
+const index = { squat_barre: { slug: 'squat_barre', nom: 'Squat barre', equipement: 'barre' }, curl_barre: { slug: 'curl_barre', nom: 'Curl barre', equipement: 'barre' } };
 const parExercice = { squat_barre: 12, curl_barre: 3, inconnu_hors_catalogue: 9, 'Pas-Valide': 4 };
 
 describe('trier : le tri local, jamais l’IA pour le sensible', () => {
@@ -41,7 +42,7 @@ describe('trier : le tri local, jamais l’IA pour le sensible', () => {
 });
 
 describe('listesPourLeModele : construites depuis le Profil, rien de recopié', () => {
-  const L = P.listesPourLeModele(parExercice, index);
+  const L = P.listesPourLeModele('mon curl et mon squat', parExercice, index);
   const Pr = global.THProfil;
   test('chaque liste est celle du Profil', () => {
     expect(L.exercices_prioritaires).toEqual(Pr.EXERCICES_PRIORITAIRES.map((x) => x.cle));
@@ -61,8 +62,23 @@ describe('listesPourLeModele : construites depuis le Profil, rien de recopié', 
   });
   test('les exercices faits : ceux du catalogue, les plus faits d’abord, des clés valides, 80 au plus', () => {
     expect(L.exercices_faits).toEqual(['squat_barre', 'curl_barre']);
-    const beaucoup = {}; for (let i = 0; i < 120; i++) beaucoup['ex_' + i] = i;
-    expect(P.listesPourLeModele(beaucoup, null).exercices_faits).toHaveLength(80);
+    const beaucoup = {}, grand = {};
+    for (let i = 0; i < 120; i++) { beaucoup['ex_' + i] = i; grand['ex_' + i] = { slug: 'ex_' + i, nom: 'Rowing ' + i }; }
+    expect(P.listesPourLeModele('mon rowing', beaucoup, grand).exercices_faits).toHaveLength(80);
+  });
+  test('DISCRIMINANT (IA-2) — seuls les exercices CITÉS partent, jamais l’historique entier', () => {
+    const cites = (q, alias) => P.listesPourLeModele(q, parExercice, index, alias).exercices_faits;
+    expect(cites('pourquoi 82,5 kg au squat')).toEqual(['squat_barre']);
+    expect(cites('plus de squats')).toEqual(['squat_barre']);          // au pluriel
+    expect(cites('je veux 4 seances')).toEqual([]);
+    expect(cites('j ai pas de barre chez moi')).toEqual([]);           // un matériel ne cite rien
+    expect(cites('je veux un programme pour la semaine')).toEqual([]);
+    expect(cites('150 kg au bs')).toEqual([]);
+    expect(cites('150 kg au bs', [{ alias: 'BS', slug: 'squat_barre' }])).toEqual(['squat_barre']);   // un nom alternatif commun
+  });
+  test('un nom alternatif commun (« SDT ») est un mot du vocabulaire : il part', () => {
+    expect(P.epurer('je veux 150 kg au sdt', index).phrase).toBe('je veux 150 kg au');
+    expect(P.epurer('je veux 150 kg au sdt', index, [{ alias: 'SDT', slug: 'souleve' }]).phrase).toBe('je veux 150 kg au sdt');
   });
   test('la fonction accepte ces listes', () => {
     expect(C.verifierListes(L)).toMatchObject({ ok: true });
@@ -74,7 +90,7 @@ describe('listesPourLeModele : construites depuis le Profil, rien de recopié', 
 });
 
 describe('valider : la revérification côté app', () => {
-  const L = P.listesPourLeModele(parExercice, index);
+  const L = P.listesPourLeModele('mon curl et mon squat', parExercice, index);
   const HORS = { intention: 'hors_liste' };
   test('une clé de la liste passe', () => {
     expect(P.valider({ intention: 'duree', cle: '45' }, L, 'plus que 45 min')).toEqual({ intention: 'duree', cle: '45' });
@@ -120,7 +136,7 @@ describe('actionDe : « J’ai compris » et une puce qui ouvre la feuille exist
     expect(P.actionDe({ intention: 'programme', jours: 4 }, ctx).puce).toMatchObject({ feuille: 'programme', pre: { jours: 4 } });
   });
   test('pourquoi : la clé d’un exercice fait passe, le nombre dit n’est jamais gardé', () => {
-    const L = P.listesPourLeModele(parExercice, index);
+    const L = P.listesPourLeModele('mon curl et mon squat', parExercice, index);
     expect(P.valider({ intention: 'pourquoi', cle: 'squat_barre', nombre: 82.5 }, L, 'pourquoi 82,5 kg au squat ?')).toEqual({ intention: 'pourquoi', cle: 'squat_barre' });
   });
   test('pourquoi : la carte porte la phrase fixe et le Pourquoi lu hors séance ; aucune puce, aucune écriture', () => {
@@ -134,7 +150,7 @@ describe('actionDe : « J’ai compris » et une puce qui ouvre la feuille exist
     expect(P.actionDe({ intention: 'pourquoi', cle: 'squat_barre' }, { index, pourquoiDe: () => null }))
       .toEqual({ compris: null, texte: 'Pas encore d’historique sur cet exercice.', puce: null });
     expect(P.actionDe({ intention: 'pourquoi', cle: 'squat_barre' }, { index })).toEqual(P.repliSansIA());
-    expect(P.actionDe(P.valider({ intention: 'pourquoi', cle: 'hors_liste_x' }, P.listesPourLeModele(parExercice, index), ''), { index, pourquoiDe: () => ({}) })).toEqual(P.repliSansIA());
+    expect(P.actionDe(P.valider({ intention: 'pourquoi', cle: 'hors_liste_x' }, P.listesPourLeModele('mon squat', parExercice, index), ''), { index, pourquoiDe: () => ({}) })).toEqual(P.repliSansIA());
   });
   test('compétence : la phrase fixe, aucune puce. Hors liste : « Je ne sais pas encore faire ça. » et le Profil', () => {
     expect(P.actionDe({ intention: 'competence' }, ctx)).toEqual({ compris: null, texte: 'Pas encore : je sais le noter, pas encore le construire.', puce: null });
@@ -145,9 +161,10 @@ describe('actionDe : « J’ai compris » et une puce qui ouvre la feuille exist
   });
   test('les phrases fixes : mention, accord, quota, réseau', () => {
     expect(P.TEXTES.mention).toBe('Tu parles à une IA : elle comprend ta demande, le coach calcule. Rien ne change sans ton accord.');
-    expect(P.TEXTES.accord[0].join('')).toBe('Tes phrases partent chez un service d’IA (Anthropic) pour être comprises, sans ton nom ni ton compte. Rien n’est gardé. Je ne lis jamais ce qui touche à ta santé.');
+    expect(P.TEXTES.accord[0].join('')).toBe('Tes phrases partent chez un service d’IA (Anthropic) pour être comprises, avec les exercices que tu cites, sans ton nom ni ton compte. Rien n’est gardé dans Trainbase, Anthropic les efface sous 30 jours. Je ne lis jamais ce qui touche à ta santé.');
     expect(P.TEXTES.accordOk).toBe('J’ai compris, continuer');
-    expect(P.TEXTES.quota).toBe('Tu as posé tes 20 questions du jour.');
+    expect(P.TEXTES.quota).toBeUndefined();   // un seul compteur, un seul texte : `Assistant.TEXTES.quota`
+    expect(A.TEXTES.quota).toBe('Tu as envoyé tes 20 messages au coach pour aujourd’hui. Le compteur repart demain.');
     expect(P.TEXTES.horsLigne).toBe('Demande le réseau');
     expect(P.PHRASE_PRE).toBe('Pré-rempli d’après ta phrase.');
   });

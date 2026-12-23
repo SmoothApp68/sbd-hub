@@ -2,7 +2,7 @@
 //
 // 70 — L'ENTRÉE QUI MARCHE (ECRAN-PROFIL §5.6, précisé le 11/10/2026).
 //
-// Constat du 11/10 : le lien « mot de passe oublié » de Mélodie ouvrait bien une
+// Constat du 11/10 : le lien « mot de passe oublié » du profil C ouvrait bien une
 // session, mais l'app, sans session enregistrée, routait vers /connexion et
 // réécrivait l'adresse AVANT que le SDK ait lu le `#access_token=…` : session
 // perdue. Et une inscription avec une adresse déjà inscrite disait « Compte

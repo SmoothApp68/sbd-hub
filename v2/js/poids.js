@@ -262,11 +262,13 @@
   //
   // Semaines civiles LUNDI-DIMANCHE, jour local (le même jour que `normaliser`). On remonte depuis la semaine en
   // cours — qui ne compte que si elle a déjà ≥ 2 pesées, sinon on part de la dernière semaine complète — tant que
-  // chaque semaine a ≥ 2 pesées : au moins 4 semaines, au plus 12, sinon `null` (aucun point inventé). La pente est
+  // chaque semaine a ≥ 2 pesées : au moins 4 semaines, au plus 12, sinon `null` (aucun point inventé). UNE semaine à une seule
+  // pesée ne coupe plus la suite (T02 Q45 A, décision d'Aurélien du 16/12/2026) si une semaine pleine la précède ; une semaine
+  // sans pesée la coupe toujours. La pente est
   // celle des MOINDRES CARRÉS sur toutes les pesées de ces semaines (x = jours depuis la première, y = kg), en
   // kg par semaine ; `erreur` est l'erreur-type de cette pente (s / √Σ(x − x̄)², n − 2 degrés, × 7) : avec ±1 kg de
   // bruit d'un matin à l'autre, 8 pesées sur 4 semaines ne donnent la pente qu'à ±0,3 kg/semaine près.
-  var TENDANCE_MIN = 4, TENDANCE_MAX = 12, PESEES_PAR_SEMAINE = 2;
+  var TENDANCE_MIN = 4, TENDANCE_MAX = 12, PESEES_PAR_SEMAINE = 2, SEMAINES_A_UNE_PESEE = 1;
   function numeroDeLundi(d) {
     var jourSemaine = racine.THModele.rangDansLaSemaine(d);                   // lundi = 0
     return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() - jourSemaine) / 864e5);
@@ -283,8 +285,12 @@
       (parSemaine[w] = parSemaine[w] || []).push(p);
     });
     var depart = (parSemaine[0] || []).length >= PESEES_PAR_SEMAINE ? 0 : -1;
-    var n = 0;
-    while (n < TENDANCE_MAX && (parSemaine[depart - n] || []).length >= PESEES_PAR_SEMAINE) n++;
+    var n = 0, tolerees = 0;
+    for (var k = 0; k < TENDANCE_MAX; k++) {
+      var pesees = (parSemaine[depart - k] || []).length;
+      if (pesees >= PESEES_PAR_SEMAINE) n = k + 1;               // une semaine à une pesée n'est gardée que devant une semaine pleine
+      else if (pesees === 0 || ++tolerees > SEMAINES_A_UNE_PESEE) break;
+    }
     if (n < TENDANCE_MIN) return null;
     var pts = [];
     for (var i = n - 1; i >= 0; i--) pts = pts.concat(parSemaine[depart - i]);

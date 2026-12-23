@@ -115,9 +115,13 @@
   //   `garder` (« quitter » seulement, déc. 113) : « Garder sur ce téléphone et quitter » — la file du compte et ce qui
   //   attend hors d'elle restent sous son identifiant, par la MÊME transaction que le changement de compte
   //   (`Cache.changerDeCompte`, sans compte qui entre) ; tout le reste est vidé. Aucun second chemin.
+  //   `effacer` (« quitter » seulement, 23/12/2026) : ce que la personne a DEMANDÉ d'effacer, jamais déduit. Vide : elle
+  //   quitte, rien n'attendait ; ses photos du corps, qui ne sont nulle part ailleurs, restent sur le téléphone.
+  //   'telephone' (« Tout effacer ») : le disque entier et ses photos. 'compte' (« Supprimer mon compte ») : son cache et
+  //   ses photos ; les séances d'un AUTRE compte, gardées ici, restent (la fenêtre n'en dit rien, elles ne sont pas à lui).
   //   `portee` (« quitter » seulement, 23/12/2026) : la portée de la révocation côté serveur, rendue à `Auth.deconnecter`
   //   (voir là). Vide : « local », cet appareil seulement.
-  async function viderEtatDuCompte(pour, ancien, nouveau, garder, portee) {
+  async function viderEtatDuCompte(pour, ancien, nouveau, garder, portee, effacer) {
     var surLeDisque = pour === 'changement' || pour === 'quitter';
     // 59-5 — ce qui était en vol pour le compte qui part n'écrira plus. 23/12/2026 — À CHAQUE FOIS QUE LA MÉMOIRE SE VIDE, pas
     // seulement quand le disque se vide : une vidange en vol à la fin de la session réécrivait la file, vidée en mémoire,
@@ -147,9 +151,14 @@
         // Un échec REMONTE : on ne quitte pas en croyant avoir gardé ce qui n'a pas été gardé.
         await Cache.changerDeCompte(ancien, null, gardesDuCompte(), preparerGardesDuCompte);
       } else {
-        try { await Cache.viderTout(); } catch (e) { /* rien à garder de toute façon */ }
-        // « Tout effacer » : les photos aussi (elles ne sont nulle part ailleurs : c'est la promesse de l'écran).
-        if (ancien) { try { await Photos().toutEffacer(racine.indexedDB, ancien); } catch (e) { /* la base se supprime au prochain essai */ } }
+        try {
+          if (effacer === 'compte') await Cache.changerDeCompte(null, null, gardesDuCompte(), preparerGardesDuCompte);
+          else await Cache.viderTout();
+        } catch (e) { /* rien à garder de toute façon */ }
+        if (effacer && ancien) {
+          try { await Photos().toutEffacer(racine.indexedDB, ancien); }
+          catch (e) { console.warn('Photos non effacées :', texteErreur(e)); }
+        }
       }
       // 59-2 — le jeton part même hors ligne (`Auth.deconnecter` l'efface localement quand le serveur ne répond pas).
       try { await Auth.deconnecter({ portee: portee }); } catch (e) { /* le jeton part quand même */ }
@@ -176,7 +185,7 @@
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
     // La séance en cours, la file, et leurs réveils (le repos, la durée, la tenue).
     seance = null; attente = []; chrono = null; arreterMinuteur(); arreterDuree(); tenue = null; arreterMinuteurTenue();
-    seanceLue = false; fileLue = false; brouillonRetenu = false;   // cette mémoire vide ne dit rien du disque : il se relit avant toute écriture
+    seanceLue = false; fileLue = false; brouillonRetenu = false; profilEnvoiLu = false; grpFileLue = false;   // cette mémoire vide ne dit rien du disque : il se relit avant toute écriture
     suivreLEcran();   // #762 — plus de séance : l'écran n'est plus tenu allumé
     oublierSuppressionDifferee();
     // Un « Annuler » prêt à réécrire les routines du compte qui part.
@@ -193,6 +202,19 @@
     fermerQuestionnaire(); envoiProfil = null; versionProfil = 0; ligneACreer = false;
     // 272 — le niveau d'entraînement.
     niveauSeancesCompletes = false; niveauProfilLu = false; niveauEvalue = false; niveauImportPropose = null; niveauAnnonceEnMemoire = null;
+    // 23/12/2026 — LES ÉCRANS EN COURS : ce que la personne avait ouvert, tapé, choisi ou photographié. L'aperçu d'un import
+    // Hevy survivait : le compte suivant le voyait, et pouvait l'importer chez lui. La feuille ouverte se ferme SANS sa suite
+    // (`apresVoile` redessinerait un écran dont les données viennent de partir).
+    apresVoile = null; fermerVoile(); feuille = null; feuilleProfil = null;
+    importHevy = null; importDuQuestionnaire = null; chargesDeDepartDuQuestionnaire = []; memoMinutesIsolations = null;
+    construit = null; retrouver = null; enRoutine = null; duplication = null; renommage = null; brouillonLocal = null;
+    programmeEnCours = null; relecture = null; profilDuParcours = null; semaineDecalee = null; heureDeFin = null;
+    intentionCatalogue = intentionNeuve(); faitsDuCatalogue = null; contexteDuCatalogue = null; exoAffiche = null; origineMontree = null;
+    manque = manqueNeuf(); manqueFin = null; salleFin = { proposee: null, effacee: false }; majRoutineVoulue = false;
+    viderPhotosFin(); cacherToastRecap(); oublierRecap();
+    brouillonDeNote = null; correctionsRetenues = {}; questionsDeSaisie = { seance: null, liste: {} }; effortPasse = {};
+    comm = null; etatWidget = widgetInconnu(); etatExport = ''; noteProfil = null; bandeauMotDePasse = false; seriesRevenues = false;
+    chauffesPrevuesMemo = { cle: '', val: [] }; memoPeriodesRendu = null; mesureCarnet = null; gestesEnVol = {};
     // Les réglages retenus sur l'appareil, relus de ce qui y reste (`lireModeRPE`, `lireSourdine` à l'entrée).
     sourdine = false; modeRPE = false; refusChauffes = null;
     dossiersReplies = lireDossiersReplies(); avisVus = lireAvisVus();
@@ -745,7 +767,7 @@
       .map(function (r) { return { id: r.id, nom: r.nom, exercices: r.exercices || [] }; });
     var c = corpus(), fs = {}, dates = faits.datesDesExercices(c);
     var plancher = Periode.debutDeJournee(Periode.moisAvant(jour, 12)).toISOString();   // MOTEUR §9.51 ter : 12 mois civils, pas 365 jours
-    Object.keys(dates).forEach(function (slug) { if (dates[slug] && String(dates[slug]) >= plancher) fs[slug] = { faitDans12Mois: true }; });
+    Object.keys(dates).forEach(function (slug) { if (dates[slug] && String(dates[slug]) >= plancher) fs[slug] = { faitDans12Mois: true, derniere: dates[slug] }; });
     rts.forEach(function (rt) {
       rt.exercices.forEach(function (l) {
         var slug = l && l.exercise_slug;
@@ -6739,6 +6761,11 @@
       jeu: recap.jeu,
       sobre: modeSobre(),
       premiersGains: r && r.premiere ? Profil.phraseDesPremiersGains(profil) : null,
+      // T03 Q54 A (16/12/2026) — au tout premier récap, le jeu se présente : « Garder » ferme la ligne, « L'éteindre » écrit l'interrupteur du Profil.
+      jeuAllume: r && r.premiere && recap.jeu && jeuVisible() && !recap.jeuGarde ? {
+        surGarder: function () { recap.jeuGarde = true; rendreRecap(); },
+        surEteindre: function () { recap.jeu = null; ecrireProfil({ jeu_actif: false }); rendreRecap(); }
+      } : null,
       surFermer: fermerRecap,
       surVoir: voirLaSeanceDuRecap,
       surPartager: partagerLeRecap,
@@ -16898,7 +16925,8 @@
   // Le catalogue sert trois intentions, et c'est lui qui les distingue :
   // ajouter en fin de séance (rien), insérer APRÈS un bloc (`apres`), ou
   // REMPLACER un exercice (`remplace`).
-  var intentionCatalogue = { apres: null, remplace: null, apercu: null, rattacher: null };
+  function intentionNeuve() { return { apres: null, remplace: null, apercu: null, rattacher: null }; }
+  var intentionCatalogue = intentionNeuve();
 
   // ⚠️ DEUX INDICES, ET RIEN D'AUTRE (chantier 33). Les deux boutons généraux
   // étaient câblés `addEventListener('click', ouvrirCatalogue)` : le gestionnaire
@@ -18617,7 +18645,8 @@
       menager_prudent: Profil.rythmeDe(p) === 'prudent',   // « Me ménager » : la figure visée se tait
       // 199 (MOTEUR §9.37) — les jours de cardio réguliers (lundi = 0), lus dans les séances : rien n'est demandé.
       cardioJours: cardioReguliers().jours,
-      cardioSemaines: cardioReguliers().semaines
+      cardioSemaines: cardioReguliers().semaines,
+      dureeMin: p.duree_seance_min || null   // T02 Q35 : lue par la phrase des 65 ans et plus, jamais par la construction
     };
   }
   function cardioReguliers() { return faits.joursDeCardioReguliers(corpus(), new Date()); }
@@ -18768,7 +18797,7 @@
   }
   // 12/12/2026 (option B, décision d'Aurélien) — UNE ligne de routine sans zone écrite par le générateur (un accessoire, une place
   // déduite de tes séances) reçoit la zone que `Moteur.zoneDe` (le rangement, §9.1.2) donne à ses reps : sans elle, la séance ne lit pas
-  // la sous-histoire de la zone et un test lourd nourrit la charge de travail d'un accessoire (cas du couché d'Alexis). Les zones de
+  // la sous-histoire de la zone et un test lourd nourrit la charge de travail d'un accessoire (cas réel d'un couché). Les zones de
   // force (Lourd, Mix) ne sont jamais déduites (elles changent le comportement de la place : MOTEUR §9.29) ; une tenue (sans reps),
   // jamais. `null` = Automatique, comme avant.
   function zoneEcriteDeLaLigne(l) {
@@ -18903,7 +18932,8 @@
       var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
       // Un seul champ d'annonce : les écarts de volume (Muscle) ou, pour un débutant à 5-6 jours (Force, Les deux), le fait des 3 séances complètes.
-      annonceDesEcarts = Construction.phraseDesEcarts(batie.faits, rts.length) || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree);
+      annonceDesEcarts = Construction.phraseDesEcarts(batie.faits, rts.length) || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree) ||
+        Generateur.phraseDesLonguesSeances65(entree);
     }
     if (!rts.length) {
       construit = null;
@@ -19303,7 +19333,8 @@
   //     (`seance`) n'est jamais touchée, rien ne navigue ;
   //   · « Je ne sais plus » ferme un groupe pour de bon : `completer_refus` au profil, par `poserProfil` ;
   //   · « Plus tard » replie la carte jusqu'à la prochaine ouverture de l'app (en mémoire seulement).
-  var manque = { saisies: {}, ouverts: {}, plusTard: false, message: null, enCours: false };
+  function manqueNeuf() { return { saisies: {}, ouverts: {}, plusTard: false, message: null, enCours: false }; }
+  var manque = manqueNeuf();
   var LIGNES_MANQUE = 2;
 
   function refusDuProfil() {
@@ -19812,11 +19843,12 @@
     departs++;
     var garder = !!(options && options.garder);
     var portee = options && options.portee;   // 'global' : la suppression du compte seulement (Auth.deconnecter)
-    // Le compte dont on garde la file : lu AVANT que la mémoire soit vidée.
-    var uid = garder ? (idUtilisateur() || compteEnMemoire || null) : null;
+    var effacer = (options && options.effacer) || null;   // 'telephone' ou 'compte' : demandé par la personne (`viderEtatDuCompte`)
+    // Le compte qui part (sa file à garder, ses photos à effacer) : lu AVANT que la mémoire soit vidée.
+    var uid = idUtilisateur() || compteEnMemoire || null;
     // P0 — UNE fonction (`viderEtatDuCompte`) : la mémoire et la session d'abord (59-5 : une nouvelle génération avant
     // de vider quoi que ce soit), puis tout le disque, le jeton, et toutes les clés `th-v2…` de l'appareil.
-    await viderEtatDuCompte('quitter', uid, null, garder, portee);
+    await viderEtatDuCompte('quitter', uid, null, garder, portee, effacer);
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion');
   }
@@ -22336,7 +22368,7 @@
   // d'envoi sans prévenir : une séance saisie hors ligne et pas encore montée
   // était perdue. L'enchaînement vit dans `THQuitter.quitter` (testé) : envoyer
   // d'abord si le réseau est là, puis quitter si la file s'est vidée, sinon la
-  // fenêtre. Seul « Tout effacer » vide la file (`deconnecter()`), « Garder… et quitter » la garde.
+  // fenêtre. Seul « Tout effacer » vide la file (`effacer: 'telephone'`), « Garder… et quitter » la garde.
   async function quitterSansRienPerdre() {
     // 117 (audit du 16/10, 06 #6) — les files GARDÉES pour un autre compte de cet appareil partent aussi avec
     // « Quitter » : la fenêtre les compte, rien ne se perd sans qu'elle le dise.
@@ -22475,7 +22507,8 @@
   // d'aujourd'hui (`laSeanceDAujourdhui`, la MÊME que la carte « Prochaine séance »), jamais un second calcul. Le calcul passe par
   // l'état isolé du rejeu (`avecEtatDeRejeu` : rien ne s'écrit, la séance vivante et ses consignes figées ne bougent pas).
   // Sans lien créé, RIEN n'est écrit : la ligne n'existe pas. Le lien, lui, n'est jamais gardé : on ne l'affiche qu'une fois.
-  var etatWidget = { connu: false, existe: false, maj: null, lien: null, etat: '', occupe: false };
+  function widgetInconnu() { return { connu: false, existe: false, maj: null, lien: null, etat: '', occupe: false }; }
+  var etatWidget = widgetInconnu();
 
   function semaineDuWidget() {
     var maintenant = new Date();
@@ -22629,7 +22662,7 @@
     // Le local part avec le distant. `deconnecter` vide déjà tout le cache,
     // magasin `meta` compris — donc le profil, la file et le brouillon.
     profil = null; profilAEnvoyer = false; refusProfil = null;
-    await deconnecter({ portee: 'global' });   // le compte n'existe plus : toutes ses sessions partent
+    await deconnecter({ portee: 'global', effacer: 'compte' });   // le compte n'existe plus : toutes ses sessions partent
   }
 
   // ══ IMPORTER DEPUIS HEVY (69, ECRAN-PROFIL §2.4 quater) ═════════════════

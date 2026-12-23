@@ -4,7 +4,7 @@
 // quindecies.7).
 //
 //   · `Routines.seancesQuiReviennent` rejoue les trois cas de
-//     `cas-60-3-deduit.json` (Jordan, Léa, Mélodie) À L'ÉGALITÉ STRICTE : c'est
+//     `cas-60-3-deduit.json` (trois profils aux séances inventées) À L'ÉGALITÉ STRICTE : c'est
 //     le portage de `deduire()` (`deduit60b.py`) ;
 //   · la règle est pure : ni horloge, ni ordre d'arrivée des séances, ni
 //     mutation de ses entrées ;
@@ -34,25 +34,24 @@ const seancesDe = (c) => c.seances.map((s) => ({
 }));
 
 describe('le fichier de cas', () => {
-  test('son empreinte est celle du fichier reçu de Claude.ai', () => {
+  test('son empreinte : personne ne le change sans le dire', () => {
     const brut = fs.readFileSync(CHEMIN);
-    expect(brut.length).toBe(77495);
-    // 60-7c (09/10/2026) : l'ordre à égalité de séances est inversé (la plus récente d'abord) ; l'attendu de Jordan et de
-    // Léa est régénéré depuis `deduit60c.py` (le fichier de 60-3 disait `deduit60b.py`, qui est resté une trace).
+    expect(brut.length).toBe(77270);
+    // 23/12/2026 — le dépôt est public : dates, titres, reps et identifiants inventés, sur la même structure de semaines. Les groupes
+    // trouvés (leur nombre, leur taille, leur ordre, leurs cases) sont ceux d'avant, que la référence `deduit60c.py` avait donnés.
     expect(crypto.createHash('sha256').update(brut).digest('hex'))
-      .toBe('98f224b21baf93ad287672276e30368e8866da7c02bce49a063bf46f25ae9f49');
+      .toBe('229e57f20f8a02f8fa552f59cecb64fdab798a9303e90f40d9b9086a7913b92b');
     expect(F.reference).toBe('deduit60c.py');
-    expect(F.cas.map((c) => c.profil)).toEqual(['jordan', 'lea', 'melodie']);
+    expect(F.cas.map((c) => c.profil)).toEqual(['profil_a', 'profil_b', 'profil_c']);
   });
 
-  // 60-7c (09/10/2026) : à égalité de séances, la dernière séance la plus RÉCENTE d'abord. Sur les vraies données de
-  // Jordan et de Léa — là où l'ancien ordre (la plus ancienne d'abord) donnait l'inverse.
-  test('60-7c — à égalité de séances, la dernière séance la plus récente d’abord : Jordan et Léa', () => {
+  // 60-7c (09/10/2026) : à égalité de séances, la dernière séance la plus RÉCENTE d'abord. Sur les profils a et b — là où l'ancien ordre (la plus ancienne d'abord) donnait l'inverse.
+  test('60-7c — à égalité de séances, la dernière séance la plus récente d’abord : profils a et b', () => {
     const cas = (profil) => F.cas.filter((c) => c.profil === profil)[0];
-    expect(cas('lea').attendu.map((r) => [r.nom, r.fois, r.derniere])).toEqual([
-      ['BOOTY A', 15, '2026-08-30'], ['DOS A', 6, '2026-07-26'], ['DOS B', 5, '2026-08-18'], ['BOOTY B', 5, '2026-08-04']]);
-    expect(cas('jordan').attendu.map((r) => r.fois)).toEqual([5, 4, 4]);
-    expect(cas('jordan').attendu.map((r) => r.derniere)).toEqual(['2026-05-14', '2026-06-11', '2026-06-06']);
+    expect(cas('profil_b').attendu.map((r) => [r.nom, r.fois, r.derniere])).toEqual([
+      ['JAMBES A', 15, '2025-07-27'], ['DOS A', 6, '2025-06-22'], ['DOS B', 5, '2025-07-15'], ['JAMBES B', 5, '2025-07-01']]);
+    expect(cas('profil_a').attendu.map((r) => r.fois)).toEqual([5, 4, 4]);
+    expect(cas('profil_a').attendu.map((r) => r.derniere)).toEqual(['2025-03-20', '2025-04-17', '2025-04-12']);
     F.cas.forEach((c) => {
       for (let i = 1; i < c.attendu.length; i++) {
         const a = c.attendu[i - 1], b = c.attendu[i];
@@ -66,9 +65,9 @@ describe('le fichier de cas', () => {
   // empreinte est celle du fichier reçu de Claude.ai, comme celle du fichier de cas.
   test('la référence deduit60b.py est celle reçue de Claude.ai', () => {
     const brut = fs.readFileSync(path.join(__dirname, 'fixtures/deduit60b.py'));
-    expect(brut.length).toBe(6673);
+    expect(brut.length).toBe(6687);
     expect(crypto.createHash('sha256').update(brut).digest('hex'))
-      .toBe('e7a0da86c312b4c74b5b51f9e5e1f2aaaedab028ed004c6f2100d1a1b6040b7b');
+      .toBe('286d086b61951fd1d08ca53bc5afa48c5340af80de6f4495909def17e7b7088d');
   });
 });
 
@@ -81,13 +80,13 @@ describe('seancesQuiReviennent — les cas, à l’égalité stricte', () => {
 });
 
 describe('seancesQuiReviennent — une règle pure', () => {
-  const jordan = F.cas[0];
+  const profilA = F.cas[0];
 
   test('l’horloge n’y entre pas : la fenêtre finit à la dernière séance', () => {
-    const avant = R.seancesQuiReviennent(seancesDe(jordan), jordan.mesures);
+    const avant = R.seancesQuiReviennent(seancesDe(profilA), profilA.mesures);
     jest.useFakeTimers().setSystemTime(new Date('2030-01-01T12:00:00Z'));
     try {
-      expect(R.seancesQuiReviennent(seancesDe(jordan), jordan.mesures)).toStrictEqual(avant);
+      expect(R.seancesQuiReviennent(seancesDe(profilA), profilA.mesures)).toStrictEqual(avant);
     } finally { jest.useRealTimers(); }
   });
 
@@ -98,17 +97,17 @@ describe('seancesQuiReviennent — une règle pure', () => {
   });
 
   test('ses entrées ne sont pas modifiées', () => {
-    const entree = seancesDe(jordan);
+    const entree = seancesDe(profilA);
     const copie = JSON.parse(JSON.stringify(entree));
-    R.seancesQuiReviennent(entree, jordan.mesures);
+    R.seancesQuiReviennent(entree, profilA.mesures);
     expect(entree).toEqual(copie);
   });
 
   test('rien en base, ou rien qui revient : une liste vide', () => {
     expect(R.seancesQuiReviennent([], {})).toEqual([]);
     expect(R.seancesQuiReviennent(null, null)).toEqual([]);
-    const une = seancesDe(jordan).slice(0, 3);
-    expect(R.seancesQuiReviennent(une, jordan.mesures)).toEqual([]);
+    const une = seancesDe(profilA).slice(0, 3);
+    expect(R.seancesQuiReviennent(une, profilA.mesures)).toEqual([]);
   });
 
   test('une séance d’un seul exercice, ou de cardio, ne compte pas', () => {

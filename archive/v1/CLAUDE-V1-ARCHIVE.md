@@ -237,9 +237,9 @@ ONBOARDING_VERSION = 4 (engine.js:16) · BW_FALLBACK_KG = 80 (app.js:6472) · ge
 - Volume hebdo ~75k · ~20 séances/28j · ACWR ~1.26 · cible recompo **~2672 kcal** (P216/L88/G254).
 - Deadlift loggé dans des séances titrées « Ischios Fessiers » (exercice « Soulevé de Terre (Barre) »).
 
-### Identifiants Supabase (⚠️ corrigés — l'ancien doc attribuait l'ID de Léa à Aurélien)
-- **Aurélien = `user_id 6e2936e7…`** (aurel_br).
-- Autres users réels : Jordan (`0f1a1bf5…`) · **Léa (`9ed88c34…`)** · Alexis (`430d35d6…`) · Alex.
+### Identifiants Supabase (⚠️ corrigés — l'ancien doc attribuait l'ID du profil B à Aurélien)
+- **Aurélien = `user_id <id>`** (aurel_br).
+- Autres users réels : Profil A (`<id>`) · **Profil B (`<id>`)** · Profil D (`<id>`) · Alex.
 > Toute action sur ces lignes passe par **Claude.ai** (tu n'as pas accès à Supabase).
 
 ---
@@ -275,7 +275,7 @@ Délègue architecture/coaching (« c'est toi le coach ») **mais** attend une *
 | # | Fix | Où | Pourquoi bloquant | Effort |
 |---|---|---|---|---|
 | **1** | **RGPD — résurrection du profil supprimé** | `app.js:4388` (écrit `SBD_HUB`) + `app.js:113` (`FALLBACK_KEYS` le relit) + `app.js:1675` (suppression partielle) | **Légal.** App santé, France, consentement explicite. La suppression de compte ne supprime rien : la clé orpheline `SBD_HUB` contient un db complet (santé + logs, 962 KB) et est relue au boot. **Prouvé au runtime** (agent 10, A6 : le render de l'onglet Jeux la réécrit). | petit-moyen |
-| **2** | **Source calorique unique** | `engine.js:1355` (`calcCalorieCible`) → **supprimer** au profit de `calcTDEE` (`engine.js:1144`) | Conseil nutritionnel faux à de **vrais utilisateurs**. **Données Supabase confirmées** : `kcalBase=2300` pour TOUS (défaut jamais personnalisé), `bwBase=80` pour tous **sauf Aurélien (98)**. Léa (65 kg, recompo) → `2300 × 65/80` = **1868 kcal** sur l'anneau Corps, pendant que le Coach affiche son `calcTDEE` correct. Deux chiffres pour la même personne. ⚠️ Ce n'est PAS un fallback à corriger : c'est une chaîne **jamais personnalisée pour personne** (le 2300 d'Aurélien n'est pas non plus son besoin réel — le juste est **2672**). | moyen |
+| **2** | **Source calorique unique** | `engine.js:1355` (`calcCalorieCible`) → **supprimer** au profit de `calcTDEE` (`engine.js:1144`) | Conseil nutritionnel faux à de **vrais utilisateurs**. **Données Supabase confirmées** : `kcalBase=2300` pour TOUS (défaut jamais personnalisé), `bwBase=80` pour tous **sauf Aurélien (98)**. Profil B (65 kg, recompo) → `2300 × 65/80` = **1868 kcal** sur l'anneau Corps, pendant que le Coach affiche son `calcTDEE` correct. Deux chiffres pour la même personne. ⚠️ Ce n'est PAS un fallback à corriger : c'est une chaîne **jamais personnalisée pour personne** (le 2300 d'Aurélien n'est pas non plus son besoin réel — le juste est **2672**). | moyen |
 | **3** | **`calcIPFGL` cassé** | `app.js:15355` | `Math.pow(bw, 2.12345)` parasite dans l'exponentielle → le dénominateur devient constant dès 40 kg → **le score ignore le poids de corps**. Nuancé par l'exécution (agent 10, A2) : le score varie par total (aurel = Débutant, extreme_haut = Avancé), donc moins catastrophique qu'annoncé — mais **faux**, et Aurélien (total 455, avancé) est affiché « Débutant ». | trivial-petit |
 | **4** | **2 cartes rendues non-prescriptives** | `engine.js:2964` (« vise un PR ») + `app.js:20156` (Volume « planifie un deload ») | Contradiction **capturée à l'écran** (agent 10, A5) : « 🔋 Décharge cette semaine » (arbitre) **+** « ✅ vise un PR » (Diagnostic) **simultanément**. ⚠️ **PAS le chantier arbitre complet** (≥6 émetteurs, gros) — seulement ces 2 cartes rendues **factuelles** (elles constatent, elles ne prescrivent plus). | petit |
 | **5** | **Garde `renderFriendsTab`** | `supabase.js:3224` | `getElementById('socialFriendsBadge')` sur un id jamais créé → TypeError. **Localisation rectifiée par l'exécution** (agent 10, A3) : c'est **Social > Amis, comptes connectés** (l'offline est épargné) → casse pour **tout bêta-testeur connecté**. | trivial |

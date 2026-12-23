@@ -18,7 +18,7 @@ Aucun blocage bloquant. READ-ONLY strict respecté : **un seul fichier écrit** 
 2. Mais elle **ment par endroits** et **maltraite les utilisateurs non-Aurélien** — c'est ça le vrai sujet, pas la stabilité.
 3. **Confirmé À L'ÉCRAN** (pas déduit) : le Coach d'aurel affiche « décharge cette semaine » ET « vise un PR » en même temps ; l'anneau nutrition prescrit **939 kcal à une athlète de 40 kg** ; l'onglet Jeux **réécrit au render la clé qui ressuscite un compte supprimé** (P0 RGPD).
 4. Le fil rouge du projet tient toujours : les corrections (arbitre, PR-vs-e1RM, seuils Gemini) ont été faites sur **une** surface (le Coach principal) et **pas propagées** aux autres (Stats, Corps, Diagnostic, Forme Score).
-5. **Léa (60 kg) se voit prescrire ~1408 kcal** parce que `calcCalorieCible` est câblé en dur sur le profil d'Aurélien (2300/98). Ça touche de **vrais comptes**, pas du confort.
+5. **Profil B (60 kg) se voit prescrire ~1408 kcal** parce que `calcCalorieCible` est câblé en dur sur le profil d'Aurélien (2300/98). Ça touche de **vrais comptes**, pas du confort.
 6. Le **droit à l'oubli est défait localement** : suppression de compte + un render de l'onglet Jeux = le profil « supprimé » revient au reboot.
 7. La bonne nouvelle : les **cœurs de calcul** sont justes et bien testés (calcTDEE, wpComputeWorkWeight, computeIntensityVerdict, predictPR, recalcBestPR). Le mal est dans le **dernier kilomètre** (câblage UI, surfaces secondaires, seuils non propagés) et les **garde-fous absents** (données sales, cross-device).
 8. Les tests **n'ont pas pu** attraper ces bugs : ~10 % sont du grep de source (vérifient un littéral, pas un comportement) et les fixtures « étalent l'idéal ». La bibliothèque réaliste (agent 09) existe mais **n'est branchée à aucun test**.
@@ -110,7 +110,7 @@ Sur ~60 findings consolidés : **~40 entrent dans les 6 familles + demi-famille 
 
 | # | Finding consolidé | Où | Agents | Confirmé 10 ? |
 |---|---|---|---|---|
-| P1-a | **calcCalorieCible hardcodé aurel (2300/98)** → Léa 60 kg **1408 kcal**, extreme_bas 40 kg **939 kcal** (famine), aurel 2300 vs son propre TDEE 2672 | engine.js:1355, rendu app.js:16142 | 01, 06, 10 | **OUI (A4)** — 939 à côté de 1706 sur la même carte |
+| P1-a | **calcCalorieCible hardcodé aurel (2300/98)** → Profil B 60 kg **1408 kcal**, extreme_bas 40 kg **939 kcal** (famine), aurel 2300 vs son propre TDEE 2672 | engine.js:1355, rendu app.js:16142 | 01, 06, 10 | **OUI (A4)** — 939 à côté de 1706 sur la même carte |
 | P1-b | **Warm-ups `setType:'warmup'` comptés comme travail** (23,3 %) → fausses alertes « Push/Pull 2.61 », « Ischios/Quads 0.43 » | engine.js:2044, 2882, 4696 · app.js:14629, 18803 · computeWeeklyVolume:1705 · detectVolumeSpike:4696 | 05, 06, 09, 10 | **OUI (A9)** — 834/4418 chiffré |
 | P1-c | **2 systèmes de ratios + Stats non recalibré** : bench/squat 0.97 → « ⚠️ Trop haut » (Stats) alors que « rien d'alarmant » (Coach) ; bandes [0.60,0.70]/[0.80,0.85]/[0.60,0.65] absurdes | app.js:15618/15633-36 vs engine.js:43 | 01, 03, 04, 06 | partiel (Stats non ouvert par 10, mais Coach confirmé) |
 | P1-d | **0-traité-comme-faible** → fausses alertes 🚨 danger sur lifts jamais faits (« protège ton Squat lourd » à un mono-bencher) | computeStrengthRatiosDetailed engine.js:2589 (retourne 0, pas null) | 09-F2, 10-B1 | **OUI (B1/B2)** — mono_lift 🚨, donnees_sales S/B 3.93 « ✓ optimal » |
@@ -167,7 +167,7 @@ Code mort confirmé 0-appelant : `calibrateTDEE`, `detectMomentum`, `checkRecomp
 
 ### Chantier 2 — Une seule source calorique + macros *(P1, vrais utilisateurs, confirmé écran)*
 - **Contenu** : router l'anneau Corps (`nutriCible`) **et** l'adhérence du Forme Score sur `getDailyCaloricTarget`/`calcTDEE` ; supprimer/rebrancher `calcCalorieCible` (hardcode aurel) ; unifier `calcMacrosCibles` avec les ratios du Coach (trancher 2.2/0.9 canonique) ; corriger le commentaire « harmonisées » faux.
-- **Gain** : Léa/extreme_bas ne se voient plus prescrire la famine ; l'utilisateur ne voit plus 2 objectifs kcal + 2 jeux de macros ; le Forme Score cesse de contredire le Coach.
+- **Gain** : Profil B/extreme_bas ne se voient plus prescrire la famine ; l'utilisateur ne voit plus 2 objectifs kcal + 2 jeux de macros ; le Forme Score cesse de contredire le Coach.
 - **Effort** : moyen. **Risque** : faible-moyen. **Dépendance** : une **décision Gemini/Aurélien** (quelle cible est « vraie » pour aurel : 2300 ou 2672 ?) + question Supabase (kcalBase/bwBase renseignés ?).
 
 ### Chantier 3 — L'arbitre = seule voix *(P0, confirmé écran, GROS)*
@@ -254,12 +254,12 @@ Croisement des sections « Angles morts » des 11 rapports — **là où sont le
 
 ## QUESTIONS SUPABASE (dédupliquées + requêtes)
 
-> Fusion des sections « À VÉRIFIER CÔTÉ SUPABASE » des 11 rapports. Aurélien les passe via Claude.ai en un aller-retour. `aurel = 6e2936e7…`.
+> Fusion des sections « À VÉRIFIER CÔTÉ SUPABASE » des 11 rapports. Aurélien les passe via Claude.ai en un aller-retour. `aurel = <id>`.
 
 **Q1 — Inventaire tables + RPC suppression** *(00, 05)* : lister les tables réelles + vérifier que `delete_user_complete_data()` couvre **toutes** les tables du user (pendant du P0 RGPD côté serveur), et confirmer `ai_rate_limits` (référencée data, absente du repo JS).
 `select tablename from pg_tables where schemaname='public';`
 
-**Q2 — calcCalorieCible multi-user** *(01, 06, 10)* : `kcalBase`/`bwBase` sont-ils renseignés pour les users ≠ aurel ? Sinon l'anneau Corps prescrit une homothétie du profil d'Aurélien (Léa → 1408).
+**Q2 — calcCalorieCible multi-user** *(01, 06, 10)* : `kcalBase`/`bwBase` sont-ils renseignés pour les users ≠ aurel ? Sinon l'anneau Corps prescrit une homothétie du profil d'Aurélien (Profil B → 1408).
 `select id, data->'user'->>'kcalBase' kb, data->'user'->>'bwBase' bb, data->'user'->>'bw' bw from sbd_profiles;`
 
 **Q3 — Cible « vraie » pour aurel** *(06, 10)* : 2300 (calcCalorieCible) ou 2672 (calcTDEE/Coach) ? **Décision coaching Gemini/Aurélien** — prérequis du chantier 2.
@@ -268,10 +268,10 @@ Croisement des sections « Angles morts » des 11 rapports — **là où sont le
 `select id, data->'user'->>'fatPct' fp, jsonb_array_length(data->'activityLogs') na from sbd_profiles;`
 
 **Q5 — Warm-ups en base** *(05, 06, 10)* : les sets `workout_sessions.data.exercises[*].allSets[*]` portent-ils `setType:'warmup'` **sans** `isWarmup` (chemin GO) ? Quantifier la proportion chez aurel (calibre les 23 %).
-`select count(*) from workout_sessions, jsonb_path_query(data,'$.exercises[*].allSets[*]') s where user_id='6e2936e7-…' and s->>'setType'='warmup' and not (s ? 'isWarmup');`
+`select count(*) from workout_sessions, jsonb_path_query(data,'$.exercises[*].allSets[*]') s where user_id='<id>' and s->>'setType'='warmup' and not (s ? 'isWarmup');`
 
 **Q6 — e1RM vs bestPR par lift** *(03, 04, 08, 09)* : écart réel `data.exercises['Soulevé de Terre (Barre)'].e1rm` (~188 ?) vs `bestPR.deadlift` (170 ?) vs maxRM log récent (169 ?) — chiffre la fuite e1RM et calibre les tests. Confirmer bestPR réel (145/140/170 vs 148/140/186).
-`select data->'bestPR' bp, data->'exercises'->'Soulevé de Terre (Barre)'->>'e1rm' e1 from sbd_profiles where user_id='6e2936e7-…';`
+`select data->'bestPR' bp, data->'exercises'->'Soulevé de Terre (Barre)'->>'e1rm' e1 from sbd_profiles where user_id='<id>';`
 
 **Q7 — Ratios & alertes réelles aurel** *(03)* : recomputer les 5 ratios depuis `data.exercises`+`bestPR` → confirme « Bench/Squat ⚠️ Trop haut » (Stats) ; les sets portent-ils des flags `grind` (≥3/séance) + ACWR >1.3 (fréquence carte SNC) ; ratio Ischios/Quads <0.75 (fréquence « risque LCA »).
 
@@ -293,7 +293,7 @@ Croisement des sections « Angles morts » des 11 rapports — **là où sont le
 `select user_id, pg_column_size(data) bytes, jsonb_array_length(coalesce(data->'logs','[]'::jsonb)) n from sbd_profiles order by bytes desc limit 10;`
 
 **Q14 — Check-ins partiels** *(05, 07, 09)* : les `data.readinessHistory` ont-elles des champs manquants / `pain:null`, ou toujours 4 champs complets ? (calibre P2-g).
-`select jsonb_path_query(data,'$.readinessHistory[*]') from sbd_profiles where user_id='6e2936e7-…' limit 5;`
+`select jsonb_path_query(data,'$.readinessHistory[*]') from sbd_profiles where user_id='<id>' limit 5;`
 
 **Q15 — Orphelin tab-ai & rapports dupliqués** *(02, 10)* : combien d'users ont `lastTab.main='tab-ai'` (portée du coach orphelin) ; des `data.reports` weekly dupliqués (même weekKey, du generateWeeklyReport au render) ?
 `select count(*) from sbd_profiles where data->'gamification'->'lastTab'->>'main'='tab-ai';`

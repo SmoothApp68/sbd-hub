@@ -372,21 +372,21 @@ bloquante** pour la livraison des fixtures :
 1. **bestPR réel d'aurel_br** — CLAUDE.md §15 dit **145/140/170** (barres), mais
    `tests/unit/pr-real-records.test.js` utilise un « profil aurel-like » à
    **148/140/186**. Lequel reflète les vraies barres en base ?
-   > Requête suggérée : `select (data->'bestPR') from sbd_profiles where user_id='6e2936e7…';`
+   > Requête suggérée : `select (data->'bestPR') from sbd_profiles where user_id='<id>';`
 2. **Densité réelle 28j** — j'ai calé ~20 séances / fenêtre avec 1re à J-22. La
    distribution réelle (jours pleins, trous) ressemble-t-elle à ça ?
-   > `select short_date, title from workout_sessions where user_id='6e2936e7-…' and timestamp > now() - interval '28 days' order by timestamp;`
+   > `select short_date, title from workout_sessions where user_id='<id>' and timestamp > now() - interval '28 days' order by timestamp;`
 3. **Titres de séances deadlift** — confirmer que le deadlift est bien loggé sous
    des titres SANS « deadlift/soulevé » (« Ischios Fessiers ») et que l'exo est
    « Soulevé de Terre (Barre) ».
-   > `select title, jsonb_path_query(data,'$.exercises[*].name') from workout_sessions where user_id='6e2936e7-…' and (data::text ilike '%soulevé de terre%');`
+   > `select title, jsonb_path_query(data,'$.exercises[*].name') from workout_sessions where user_id='<id>' and (data::text ilike '%soulevé de terre%');`
 4. **Coexistence RDL + soulevé barre dans une même séance**, et l'**ordre** réel
    (RDL avant/après). Mon fixture met le RDL **en premier** (pire cas) — est-ce
    représentatif ?
 5. **Check-ins partiels** — les vraies entrées `data.readinessHistory` ont-elles
    des champs manquants / `pain:null`, ou sont-elles toujours complètes ? (calibre
    la sévérité de **F4**).
-   > `select jsonb_array_length(data->'readinessHistory') from sbd_profiles where user_id='6e2936e7-…';` + inspection d'une entrée.
+   > `select jsonb_array_length(data->'readinessHistory') from sbd_profiles where user_id='<id>';` + inspection d'une entrée.
 6. **Valeur du registre e1RM deadlift** (`data.exercises['Soulevé de Terre (Barre)'].e1rm`)
    vs bestPR : confirmer la divergence ~188 (capacité) vs 170 (barre) que je
    reproduis.

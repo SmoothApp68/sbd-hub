@@ -105,8 +105,8 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
       const v = vue({}), kg = n * 10000, objet = { cle: cle, n: n, masse: 10, singulier: cle, pluriel: cle + 's', legende: cle, phrase: '≈ ' + n + ' ' + cle + 's' };
       v.bilan.tonnes = { kg: kg, objet: objet }; v.bilan.tete = { mode: 'tonnes', kg: kg, objet: objet, nonComptees: 0 };
       const pret = await aller(b.page, v, 'tonnes');
-      if (pret) await fin(b.page);
-      const lu = await b.page.evaluate(() => { const d = document.querySelector('#annee iframe.on').contentDocument; return { cv: [...d.querySelectorAll('canvas')].some((c) => c.style.display !== 'none' && c.width > 0), ex: d.querySelector('.ex').textContent, dit: d.querySelector('#b0a').textContent.replace(/\s+/g, ' ').trim() }; });
+      // La dernière image et sa lecture dans le MÊME geste : le message « jouer » de l'hôte, encore en route sur une machine lente, relance la scène.
+      const lu = await b.page.evaluate(() => { const w = document.querySelector('#annee iframe.on').contentWindow, d = w.document; if (w.__play) w.__play(0, 0, w.__dur()); return { cv: [...d.querySelectorAll('canvas')].some((c) => c.style.display !== 'none' && c.width > 0), ex: d.querySelector('.ex').textContent, dit: d.querySelector('#b0a').textContent.replace(/\s+/g, ' ').trim() }; });
       verifier(pret && lu.cv && !/indisponible/i.test(lu.ex) && lu.dit === '≈ ' + n + ' ' + cle + 's' && !b.erreurs.length, 'tonnes · ' + n + ' × ' + cle + ' : la scène se dessine et dit « ≈ ' + n + ' »', JSON.stringify(lu) + ' ' + b.erreurs.join(' | '));
       if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, 'tonnes-' + cle + '.png') });
     }

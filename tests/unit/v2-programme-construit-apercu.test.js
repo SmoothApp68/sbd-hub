@@ -427,6 +427,7 @@ function bac(options) {
     },
     routines: o.nonLues ? [] : (o.routines || []).slice(),
     etatRoutines: o.nonLues ? { code: 'echec', message: 'Pas de réseau.' } : { code: 'ok' },
+    adopterLaRoutineEcrite: async () => {},
     chargerRoutines: async () => {
       journal.chargements++;
       if (o.chargementHS && o.chargementHS()) { ctx.etatRoutines = { code: 'echec', message: 'Pas de réseau.' }; return false; }

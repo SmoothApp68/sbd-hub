@@ -340,7 +340,7 @@ describe('« Enregistrer » écrit les refus, et lui seul', () => {
       Attente: { ROUTINE_EXOS: 'x', PLAN: 'p' }, Donnees: {}, Routeur: { SAISIE: 's' }, $: noeud, Date, Object, Promise,
       Routines: { nomPropre: (x) => x, dossierPropre: (x) => x || null, valider: () => ({ valide: true }), identifier: () => {},
                   enregistrer: async () => (o.panne ? { ok: false, erreur: 'reseau' } : { ok: true, routine: { id: 'r1' } }), messageErreur: () => 'Pas de réseau.' },
-      messageVerdict: () => '', sauverBrouillon: async () => {}, oublierBrouillon: async () => {}, chargerRoutines: async () => {}, allerA: () => {}, rendreSaisie: () => {},
+      messageVerdict: () => '', sauverBrouillon: async () => {}, oublierBrouillon: async () => {}, adopterLaRoutineEcrite: async () => {}, chargerRoutines: async () => {}, allerA: () => {}, rendreSaisie: () => {},
       poserProfil: async (c) => { ecrits.push(JSON.parse(JSON.stringify(c))); }
     };
     vm.createContext(ctx);

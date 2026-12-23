@@ -5926,7 +5926,7 @@
           // 117 (audit du 16/10, 06 #2) — un pari, ou le journal d'une séance, refusé parce que sa séance n'existe
           // plus (abandonnée, supprimée) : il sort de la file au lieu de rester « refusé » pour toujours.
           if (issue.suite === 'caduque') {
-            console.warn('Envoi retiré (' + op.cle + ') : sa séance n\u2019existe plus en base.');
+            console.warn('Envoi retiré (' + op.cle + ') : ce qu\u2019il visait n\u2019existe plus en base.');
             continue;
           }
           if (issue.suite === 'abandonnee') {
@@ -6362,14 +6362,15 @@
   // Même règle encore : une file écrite avant ce correctif porte peut-être une
   // séance marquée définitive sur `sessions_une_seule_en_cours`, et ses séries
   // et ses paris retenus derrière elle. On la débloque ; la vidange la renverra
-  // en refermant d'abord l'autre séance.
-  async function reparerFileConflitsEnCours() {
-    var r = Attente.reparerConflitsEnCours(attente);
+  // en refermant d'abord l'autre séance. Même sort pour une séance (ou un choix de la semaine) refusée parce que sa routine a été
+  // supprimée (23/12/2026, ROU-1) : `Attente.envoyer` sait maintenant la faire passer.
+  async function reparerFileRefusResolus() {
+    var r = Attente.reparerRefusResolus(attente);
     if (!r.entrees) return;
     attente = r.file;
     try { await ecrireLaFile(); }
     catch (e) { console.warn('File réparée non persistée :', texteErreur(e)); }
-    console.warn('File réparée : ' + r.entrees + ' séance(s) en conflit « une seule en cours » débloquée(s).');
+    console.warn('File réparée : ' + r.entrees + ' envoi(s) refusé(s) que la vidange sait résoudre, débloqué(s).');
   }
 
   // 117 (audit du 16/10, 06 #4) — les refus « la base n'a pas encore cette colonne, cette table » (ou « cette version
@@ -13943,6 +13944,7 @@
     rendrePiedReorg();
     try {
       await Donnees.rangerRoutines(voulus);
+      await adopterDesChamps(voulus.reduce(function (o, id, rang) { o[id] = { rang: rang }; return o; }, {}));
       fermerReorganisation();
       await chargerRoutines();
       rendreSaisie();
@@ -15953,15 +15955,34 @@
     var r = await Routines.ecrire({ id: routineId, etapes: d.etapes, voulues: d.voulues || [] }, Donnees);
     if (!generationValide(g)) return;
     // Supprimée entre-temps : il n'y a plus rien à mettre à jour, et l'intention a fait son temps. On ne la rejoue pas indéfiniment.
-    if (!r.absente) adopterLaRoutineEcrite(r.routine);
+    if (r.absente) await oublierLaRoutine(routineId);
+    else await adopterLaRoutineEcrite(r.routine);
   }
-  // Ce que la base vient d'écrire (fondu avec l'autre appareil) entre dans la mémoire et dans la copie du téléphone. Une lecture partie
-  // avant est périmée (`generationRoutines`).
+  // ⚠️ TOUTE ÉCRITURE D'UNE ROUTINE ENTRE AUSSITÔT DANS LA MÉMOIRE ET DANS LA COPIE DU TÉLÉPHONE (23/12/2026, ROU-3), avant toute relecture :
+  // un réseau qui faiblit juste après « Enregistrer » remontrait l'ancienne, et « Démarrer » en partait. Trois écritures, trois fonctions :
+  // la routine telle que la base l'a rendue, des champs seuls (rang, dossier), une suppression. Une lecture partie avant est périmée
+  // (`generationRoutines`). `routines` se remplace, jamais modifiée en place.
+  function garderLaCopie(ecriture) {
+    return ecriture.catch(function (e) { console.warn('Copie des routines non écrite :', texteErreur(e)); });
+  }
+  function poserLaListe(liste) { generationRoutines++; routines = liste; }
   function adopterLaRoutineEcrite(brute) {
-    generationRoutines++;
-    var i = routines.findIndex(function (x) { return x.id === brute.id; });
-    if (i >= 0) routines[i].exercices = routinesALEcran([brute])[0].exercices;
-    Cache.ecrireLot('routines', [brute]).catch(function (e) { console.warn('Copie de la routine non écrite :', texteErreur(e)); });
+    // Le compte a changé pendant l'écriture : cette routine n'est pas à celui qui est là.
+    if (brute.user_id && brute.user_id !== idUtilisateur()) return Promise.resolve();
+    var ecrite = routinesALEcran([brute])[0], connue = routines.some(function (x) { return x.id === brute.id; });
+    // Une bibliothèque jamais lue reste « jamais lue » : une seule routine en mémoire passerait pour toute la bibliothèque.
+    poserLaListe(connue ? routines.map(function (x) { return x.id === brute.id ? ecrite : x; })
+      : routinesPretes() ? routines.concat([ecrite]) : routines);
+    return garderLaCopie(Cache.ecrireLot('routines', [brute]));
+  }
+  function adopterDesChamps(parId) {
+    var avec = function (r) { return parId[r.id] ? Object.assign({}, r, parId[r.id]) : r; };
+    poserLaListe(routines.map(avec));
+    return garderLaCopie(Cache.lireTout('routines').then(function (brutes) { return Cache.ecrireLot('routines', brutes.map(avec)); }));
+  }
+  function oublierLaRoutine(id) {
+    poserLaListe(routines.filter(function (x) { return x.id !== id; }));
+    return garderLaCopie(Cache.supprimer('routines', [id]));
   }
 
   // ══ « LE COACH RELIT TA SEMAINE » (66B, QUESTIONNAIRE-COACH-V2 §5 ter.4 bis) ════════════════
@@ -16978,7 +16999,10 @@
     en.enCours = true;
     en.texte = texte;   // un échec rend la feuille avec ce qui était tapé
     try {
-      if (plan.routines.length) await Donnees.renommerDossier(ancien, plan.nouveau);
+      if (plan.routines.length) {
+        await Donnees.renommerDossier(ancien, plan.nouveau);
+        await adopterDesChamps(plan.routines.reduce(function (o, x) { o[x] = { dossier: plan.nouveau }; return o; }, {}));
+      }
     } catch (e) {
       en.enCours = false;
       if (en.fermee) { if (renommage === en) renommage = null; return; }
@@ -17871,6 +17895,7 @@
         erreur.textContent = Routines.messageErreur(r);
         return;
       }
+      await adopterLaRoutineEcrite(r.routine);
       var refus = Profil.preparerChamps(profil, champsDesRefus(b.refus, b.exercices.map(function (e) { return e.exercise_slug; })), new Date());
       if (Object.keys(refus).length) poserProfil(refus).catch(function () {});
       // ⚠️ LE BROUILLON EST CONSOMMÉ, PAS LAISSÉ DERRIÈRE. Il n'existait que
@@ -17943,6 +17968,7 @@
       // `routine_exercises_routine_id_fkey` est ON DELETE CASCADE : les
       // exercices partent avec la routine, sans second appel.
       await Donnees.supprimerRoutine(brouillon.id);
+      await oublierLaRoutine(brouillon.id);
       // La routine n'existe plus : son brouillon non plus. Le garder ferait
       // proposer la reprise d'une routine supprimée.
       await oublierBrouillon();
@@ -18024,6 +18050,7 @@
     try {
       var r = await Routines.enregistrer(copie, Donnees, { uuid: uuid });
       if (!r.ok) { dup.erreur = Routines.messageErreur(r); if (duplication === dup) rendreFeuilleDuplication(); return; }
+      await adopterLaRoutineEcrite(r.routine);
       if (duplication === dup) { duplication = null; fermerVoile(); }
       await chargerRoutines();
       // La copie s'ouvre À LA PLACE de l'originale (on remplace l'entrée
@@ -19613,6 +19640,7 @@
     try {
       var r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
       if (!r.ok) { enRoutine.erreur = Routines.messageErreur(r); return rendreApercuEnRoutine(); }
+      await adopterLaRoutineEcrite(r.routine);
       enRoutine = null;
       if (origine) poserOrigineDeRoutine(r.routine.id, origine);
       fermerVoile();
@@ -19745,7 +19773,7 @@
           if (!r.ok) {
             await chargerRoutines();
             if (!routineArrivee(x.idNeuf)) { echec = true; f.erreur = Routines.messageErreur(r); break; }
-          }
+          } else await adopterLaRoutineEcrite(r.routine);
           noms.push(b.nom);
           dejaLa.push({ nom: b.nom, archivee_a: null });
         }
@@ -21065,7 +21093,7 @@
     // resterait bloquée pour toujours (voir `reparerIdentifiantsManquants`).
     await reparerIdentifiantsManquants();
     await reparerFileHorsBornes();
-    await reparerFileConflitsEnCours();
+    await reparerFileRefusResolus();
     await reparerFileSchema();
     // La mémoire est chargée : désormais, pour ce compte, c'est elle qui fait
     // foi (`entrer`).

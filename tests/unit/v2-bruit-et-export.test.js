@@ -44,6 +44,7 @@ describe('Q26 B — un petit plancher de séries directes pour biceps et arrièr
 describe('Q43/44 — la phrase conditionnelle en sèche', () => {
   test('seulement quand la phase est la sèche, au conditionnel', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../v2/js/questionnaire.js'), 'utf8');
-    expect(src).toMatch(/voix: rep\.phase === 'seche' \? 'Si tu perds du gras, ta muscu aide à garder ton muscle\.' : null/);
+    expect(src).toMatch(/VOIX_PHASE = \{\s+seche: 'Si tu perds du gras, ta muscu aide à garder ton muscle\.'/);
+    expect(src).toMatch(/voix: VOIX_PHASE\[rep\.phase\] \|\| null/);
   });
 });

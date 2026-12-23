@@ -22,8 +22,8 @@ afterEach(() => { delete global.THClient; delete global.THAuth; });
 describe('59-4 — l’inscription et son adresse de retour', () => {
   test('⚠️ `signUp` reçoit `emailRedirectTo` : l’adresse donnée par l’appelant', async () => {
     const { Auth, appels } = charger();
-    const r = await Auth.inscrire('melodie@exemple.fr', 'motdepasse1', 'https://sbd-hub.pages.dev/');
-    expect(appels).toEqual([{ email: 'melodie@exemple.fr', password: 'motdepasse1',
+    const r = await Auth.inscrire('melanie@exemple.fr', 'motdepasse1', 'https://sbd-hub.pages.dev/');
+    expect(appels).toEqual([{ email: 'melanie@exemple.fr', password: 'motdepasse1',
       options: { emailRedirectTo: 'https://sbd-hub.pages.dev/' } }]);
     expect(r).toEqual({ session: null, user: { id: 'u' } });
   });
@@ -41,15 +41,15 @@ describe('59-4 — l’inscription et son adresse de retour', () => {
 describe('60-3b — l’inscription dépose le pseudo dans les données du compte', () => {
   test('⚠️ `signUp` reçoit le pseudo en `options.data`, avec `emailRedirectTo` inchangé', async () => {
     const { Auth, appels } = charger();
-    await Auth.inscrire('melodie@exemple.fr', 'motdepasse1', 'https://sbd-hub.pages.dev/', 'melodie_d');
-    expect(appels).toEqual([{ email: 'melodie@exemple.fr', password: 'motdepasse1',
-      options: { emailRedirectTo: 'https://sbd-hub.pages.dev/', data: { pseudo: 'melodie_d' } } }]);
+    await Auth.inscrire('melanie@exemple.fr', 'motdepasse1', 'https://sbd-hub.pages.dev/', 'melanie_d');
+    expect(appels).toEqual([{ email: 'melanie@exemple.fr', password: 'motdepasse1',
+      options: { emailRedirectTo: 'https://sbd-hub.pages.dev/', data: { pseudo: 'melanie_d' } } }]);
   });
 
   test('sans adresse de retour, le pseudo voyage quand même', async () => {
     const { Auth, appels } = charger();
-    await Auth.inscrire('a@b.fr', 'motdepasse1', undefined, 'melodie_d');
-    expect(appels[0].options).toEqual({ data: { pseudo: 'melodie_d' } });
+    await Auth.inscrire('a@b.fr', 'motdepasse1', undefined, 'melanie_d');
+    expect(appels[0].options).toEqual({ data: { pseudo: 'melanie_d' } });
   });
 
   test('sans pseudo (vide, absent, pas une chaîne), aucune donnée n’est déposée', async () => {

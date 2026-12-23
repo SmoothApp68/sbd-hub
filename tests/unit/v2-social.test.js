@@ -21,7 +21,7 @@ const Faits = require('../../v2/js/faits.js');
 const FauxSocial = require('../banc/faux-social.js');
 
 describe('social.js — les cercles et ce qu’ils montrent', () => {
-  const p = (je_suis, me_suit) => ({ id: 'x', pseudo: 'lea', je_suis, me_suit });
+  const p = (je_suis, me_suit) => ({ id: 'x', pseudo: 'leo', je_suis, me_suit });
   test('inconnu, demande, suivi (un sens), mutuel, moi', () => {
     expect(Social.cercleDe(p(null, false), 'moi')).toBe('inconnu');
     expect(Social.cercleDe(p(null, true), 'moi')).toBe('inconnu');
@@ -47,9 +47,9 @@ describe('social.js — les cercles et ce qu’ils montrent', () => {
     expect(Social.boutonDe(p('accepte', true), 'mutuel')).toBeNull();
   });
   test('l’état : des faits, jamais un « bravo »', () => {
-    expect(Social.etatDe({ pseudo: 'lea' }, 'mutuel')).toBe('Vous vous suivez');
-    expect(Social.etatDe({ pseudo: 'lea' }, 'suivi')).toBe('Tu suis lea');
-    expect(Social.etatDe({ pseudo: 'lea', me_suit: true }, 'inconnu')).toBe('lea te suit');
+    expect(Social.etatDe({ pseudo: 'leo' }, 'mutuel')).toBe('Vous vous suivez');
+    expect(Social.etatDe({ pseudo: 'leo' }, 'suivi')).toBe('Tu suis leo');
+    expect(Social.etatDe({ pseudo: 'leo', me_suit: true }, 'inconnu')).toBe('leo te suit');
   });
   test('le niveau publié : « Niveau 12 · Athlète », le niveau seul sans titre, rien sans niveau (jeu éteint)', () => {
     const T = { athlete: 'Athlète' };
@@ -58,17 +58,17 @@ describe('social.js — les cercles et ce qu’ils montrent', () => {
     expect(Social.ligneDuJeu(null, 'athlete', T)).toBeNull();
   });
   test('le blason : une couleur stable par pseudo, différente d’un pseudo à l’autre', () => {
-    expect(Social.couleurDuBlason('lea')).toBe(Social.couleurDuBlason('lea'));
-    expect(Social.couleurDuBlason('lea')).not.toBe(Social.couleurDuBlason('jordan'));
-    expect(Social.couleurDuBlason('lea')).toMatch(/^hsl\(\d+, 32%, 64%\)$/);
+    expect(Social.couleurDuBlason('leo')).toBe(Social.couleurDuBlason('leo'));
+    expect(Social.couleurDuBlason('leo')).not.toBe(Social.couleurDuBlason('joseph'));
+    expect(Social.couleurDuBlason('leo')).toMatch(/^hsl\(\d+, 32%, 64%\)$/);
   });
   test('les liens rangés, et « il te suit » = un abonné que je ne suis pas', () => {
     const r = Social.liensRanges([
-      { user_id: 'a', pseudo: 'alexis', lien: 'abonne' }, { user_id: 'j', pseudo: 'jordan', lien: 'abonne' },
-      { user_id: 'j', pseudo: 'jordan', lien: 'abonnement' }, { user_id: 'm', pseudo: 'melody', lien: 'demande_recue' },
+      { user_id: 'a', pseudo: 'alizee', lien: 'abonne' }, { user_id: 'j', pseudo: 'joseph', lien: 'abonne' },
+      { user_id: 'j', pseudo: 'joseph', lien: 'abonnement' }, { user_id: 'm', pseudo: 'melody', lien: 'demande_recue' },
       { user_id: 'b', pseudo: 'bob', lien: 'bloque' }]);
     expect(r.demandesRecues.map((x) => x.pseudo)).toEqual(['melody']);
-    expect(r.aSuivreEnRetour.map((x) => x.pseudo)).toEqual(['alexis']);
+    expect(r.aSuivreEnRetour.map((x) => x.pseudo)).toEqual(['alizee']);
     expect(r.bloques.map((x) => x.pseudo)).toEqual(['bob']);
   });
   test('le calendrier : les teintes par tiers du plus gros jour du mois, rien sur les jours vides', () => {
@@ -102,7 +102,7 @@ describe('les routes du social', () => {
     expect(Routeur.analyser('/a/aurel_br')).toEqual({ vue: 'ami', params: { pseudo: 'aurel_br' } });
     expect(Routeur.analyser('/a/%3Cscript%3E').repli).toBe('pseudo-invalide');
     ['fil', 'amis'].forEach((v) => expect(Routeur.construire(v, {})).toBe('/jeu/' + v));
-    expect(Routeur.construire('ami', { pseudo: 'lea' })).toBe('/a/lea');
+    expect(Routeur.construire('ami', { pseudo: 'leo' })).toBe('/a/leo');
     ['fil', 'amis', 'ami'].forEach((v) => {
       expect(Routeur.ongletDe(v)).toBe('jeu');
       expect(Routeur.estVueDuJeu(v)).toBe(false);
@@ -139,18 +139,18 @@ describe('faits.medaillesDuSocial — une médaille par série médaillée', () 
 function decor() {
   const base = { profiles: [{ id: 'u-moi', username: 'moi', compte_prive: true }], sessions: [], sets: [], records: [] };
   const f = FauxSocial.creer(base, { moi: 'u-moi' });
-  f.etat.profils.push({ id: 'u-lea', username: 'lea', compte_prive: true, jeu_actif: true, jeu_niveau: 12, jeu_titre: 'athlete' },
+  f.etat.profils.push({ id: 'u-leo', username: 'leo', compte_prive: true, jeu_actif: true, jeu_niveau: 12, jeu_titre: 'athlete' },
     { id: 'u-pub', username: 'public', compte_prive: false, jeu_actif: false, jeu_niveau: 30 });
   const hier = new Date(Date.now() - 86400000).toISOString();
-  const s = (id, extra) => Object.assign({ id, user_id: 'u-lea', titre: id, debut: hier, fin: hier, statut: 'terminee',
+  const s = (id, extra) => Object.assign({ id, user_id: 'u-leo', titre: id, debut: hier, fin: hier, statut: 'terminee',
     visibilite: 'mutuels', note: 'secret' }, extra);
-  f.etat.sessions.push(s('lea-1'), s('lea-privee', { visibilite: 'private' }), s('lea-en-cours', { statut: 'en_cours' }),
-    s('lea-vieille', { debut: new Date(Date.now() - 40 * 86400000).toISOString() }));
+  f.etat.sessions.push(s('leo-1'), s('leo-privee', { visibilite: 'private' }), s('leo-en-cours', { statut: 'en_cours' }),
+    s('leo-vieille', { debut: new Date(Date.now() - 40 * 86400000).toISOString() }));
   f.etat.sets.push(
-    { id: 't1', session_id: 'lea-1', exercise_slug: 'squat-barre', rang: 1, charge_kg: 80, reps: 5, type_serie: 'travail', rpe: 9, ressenti: 'dur' },
-    { id: 't2', session_id: 'lea-1', exercise_slug: 'squat-barre', rang: 2, charge_kg: 40, reps: 5, type_serie: 'echauffement' },
-    { id: 't3', session_id: 'lea-1', exercise_slug: 'squat-barre', rang: 3, charge_kg: 60, reps: 8, type_serie: 'degressive' },
-    { id: 't4', session_id: 'lea-1', exercise_slug: 'traction', rang: 4, charge_kg: -20, reps: 8, type_serie: 'travail' });
+    { id: 't1', session_id: 'leo-1', exercise_slug: 'squat-barre', rang: 1, charge_kg: 80, reps: 5, type_serie: 'travail', rpe: 9, ressenti: 'dur' },
+    { id: 't2', session_id: 'leo-1', exercise_slug: 'squat-barre', rang: 2, charge_kg: 40, reps: 5, type_serie: 'echauffement' },
+    { id: 't3', session_id: 'leo-1', exercise_slug: 'squat-barre', rang: 3, charge_kg: 60, reps: 8, type_serie: 'degressive' },
+    { id: 't4', session_id: 'leo-1', exercise_slug: 'traction', rang: 4, charge_kg: -20, reps: 8, type_serie: 'travail' });
   base.sessions.push({ id: 'moi-1', user_id: 'u-moi', debut: hier, statut: 'terminee' });
   return f;
 }
@@ -158,74 +158,74 @@ function decor() {
 describe('faux-social — les cercles, le compte privé, le blocage (v2_078)', () => {
   test('compte privé : la demande attend ; accepter = le suivi seulement ; le fil apparaît alors', () => {
     const f = decor();
-    expect(f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-moi', suivi: 'u-lea' }).status).toBe(201);
+    expect(f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-moi', suivi: 'u-leo' }).status).toBe(201);
     expect(f.etat.abonnements[0].statut).toBe('demande');
     expect(f.rpc('u-moi', 'social_fil')).toEqual([]);
-    expect(f.appeler('u-moi', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-moi&suivi=eq.u-lea').status).toBe(204);
+    expect(f.appeler('u-moi', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-moi&suivi=eq.u-leo').status).toBe(204);
     expect(f.etat.abonnements[0].statut).toBe('demande');                     // le suiveur ne s'accepte pas lui-même
-    f.appeler('u-lea', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-moi&suivi=eq.u-lea');
+    f.appeler('u-leo', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-moi&suivi=eq.u-leo');
     expect(f.etat.abonnements[0].statut).toBe('accepte');
     // Le fil : la séance terminée et visible des 30 jours — ni la privée, ni l'en cours, ni la vieille.
-    expect(f.rpc('u-moi', 'social_fil').map((l) => l.session_id)).toEqual(['lea-1']);
+    expect(f.rpc('u-moi', 'social_fil').map((l) => l.session_id)).toEqual(['leo-1']);
   });
   test('compte public : acceptation d’office ; on n’écrit que pour soi', () => {
     const f = decor();
     f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-moi', suivi: 'u-pub' });
     expect(f.etat.abonnements[0].statut).toBe('accepte');
-    expect(f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-lea', suivi: 'u-pub' }).status).toBe(403);
+    expect(f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-leo', suivi: 'u-pub' }).status).toBe(403);
   });
   test('le tonnage = Bilan.volumeKg : travail seul, charge > 0, reps > 0 (ni chauffe, ni dégressive, ni aide)', () => {
     const f = decor();
     const Bilan = global.THBilan;
-    expect(f.tonnage('lea-1')).toBe(400);
-    expect(f.tonnage('lea-1')).toBe(Bilan.volumeKg(f.etat.sets.filter((t) => t.session_id === 'lea-1')));
+    expect(f.tonnage('leo-1')).toBe(400);
+    expect(f.tonnage('leo-1')).toBe(Bilan.volumeKg(f.etat.sets.filter((t) => t.session_id === 'leo-1')));
   });
   test('à sens unique : calendrier oui, détail NON ; mutuel : détail, sans RPE ni ressenti', () => {
     const f = decor();
-    f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-moi', suivi: 'u-lea' });
-    f.appeler('u-lea', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-moi&suivi=eq.u-lea');
-    expect(f.rpc('u-moi', 'social_calendrier', { p_user: 'u-lea', p_de: '2000-01-01', p_a: '2000-02-01' })).toEqual([]);
+    f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-moi', suivi: 'u-leo' });
+    f.appeler('u-leo', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-moi&suivi=eq.u-leo');
+    expect(f.rpc('u-moi', 'social_calendrier', { p_user: 'u-leo', p_de: '2000-01-01', p_a: '2000-02-01' })).toEqual([]);
     const j = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    expect(f.rpc('u-moi', 'social_calendrier', { p_user: 'u-lea', p_de: j, p_a: j }).map((x) => x.session_id)).toEqual(['lea-1']);
-    expect(f.rpc('u-moi', 'social_calendrier', { p_user: 'u-lea', p_de: '2026-01-01', p_a: '2026-04-01' })).toEqual([]);   // > 62 jours
-    expect(f.rpc('u-moi', 'social_detail_seance', { p_session: 'lea-1' })).toEqual([]);
+    expect(f.rpc('u-moi', 'social_calendrier', { p_user: 'u-leo', p_de: j, p_a: j }).map((x) => x.session_id)).toEqual(['leo-1']);
+    expect(f.rpc('u-moi', 'social_calendrier', { p_user: 'u-leo', p_de: '2026-01-01', p_a: '2026-04-01' })).toEqual([]);   // > 62 jours
+    expect(f.rpc('u-moi', 'social_detail_seance', { p_session: 'leo-1' })).toEqual([]);
     f.etat.profils.push({ id: 'u-moi2' });
-    f.appeler('u-lea', 'POST', 'abonnements', { suiveur: 'u-lea', suivi: 'u-moi' });
-    f.appeler('u-moi', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-lea&suivi=eq.u-moi');
-    const d = f.rpc('u-moi', 'social_detail_seance', { p_session: 'lea-1' });
+    f.appeler('u-leo', 'POST', 'abonnements', { suiveur: 'u-leo', suivi: 'u-moi' });
+    f.appeler('u-moi', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-leo&suivi=eq.u-moi');
+    const d = f.rpc('u-moi', 'social_detail_seance', { p_session: 'leo-1' });
     expect(d).toHaveLength(4);
     expect(FauxSocial.champsInterdits(d)).toEqual([]);
     expect(f.etat.fuites).toEqual([]);
   });
   test('le blocage efface les DEUX sens et les réactions croisées ; plus rien des deux côtés', () => {
     const f = decor();
-    f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-moi', suivi: 'u-lea' });
-    f.appeler('u-lea', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-moi&suivi=eq.u-lea');
-    f.appeler('u-lea', 'POST', 'abonnements', { suiveur: 'u-lea', suivi: 'u-moi' });
-    f.appeler('u-moi', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-lea&suivi=eq.u-moi');
-    expect(f.appeler('u-moi', 'POST', 'reactions_seance', { session_id: 'lea-1', user_id: 'u-moi' }).status).toBe(201);
-    expect(f.appeler('u-lea', 'POST', 'reactions_seance', { session_id: 'moi-1', user_id: 'u-lea' }).status).toBe(201);
-    f.appeler('u-lea', 'POST', 'blocages', { bloqueur: 'u-lea', bloque: 'u-moi' });
+    f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-moi', suivi: 'u-leo' });
+    f.appeler('u-leo', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-moi&suivi=eq.u-leo');
+    f.appeler('u-leo', 'POST', 'abonnements', { suiveur: 'u-leo', suivi: 'u-moi' });
+    f.appeler('u-moi', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-leo&suivi=eq.u-moi');
+    expect(f.appeler('u-moi', 'POST', 'reactions_seance', { session_id: 'leo-1', user_id: 'u-moi' }).status).toBe(201);
+    expect(f.appeler('u-leo', 'POST', 'reactions_seance', { session_id: 'moi-1', user_id: 'u-leo' }).status).toBe(201);
+    f.appeler('u-leo', 'POST', 'blocages', { bloqueur: 'u-leo', bloque: 'u-moi' });
     expect(f.etat.abonnements).toEqual([]);
     expect(f.etat.reactions).toEqual([]);
-    expect(f.rpc('u-moi', 'social_profil', { p_pseudo: 'lea' })).toEqual([]);
-    expect(f.rpc('u-lea', 'social_profil', { p_pseudo: 'moi' })).toEqual([]);
+    expect(f.rpc('u-moi', 'social_profil', { p_pseudo: 'leo' })).toEqual([]);
+    expect(f.rpc('u-leo', 'social_profil', { p_pseudo: 'moi' })).toEqual([]);
     expect(f.rpc('u-moi', 'social_rechercher', { p_debut: 'le' })).toEqual([]);
-    expect(f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-moi', suivi: 'u-lea' }).status).toBe(400);
+    expect(f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-moi', suivi: 'u-leo' }).status).toBe(400);
   });
   test('réactions : seulement sur une séance suivie, visible, terminée ; le compte, à l’auteur seul', () => {
     const f = decor();
-    expect(f.appeler('u-moi', 'POST', 'reactions_seance', { session_id: 'lea-1', user_id: 'u-moi' }).status).toBe(403);
+    expect(f.appeler('u-moi', 'POST', 'reactions_seance', { session_id: 'leo-1', user_id: 'u-moi' }).status).toBe(403);
     f.etat.profils.push({ id: 'u-x', username: 'x' });
-    f.appeler('u-lea', 'POST', 'abonnements', { suiveur: 'u-lea', suivi: 'u-moi' });
-    f.appeler('u-moi', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-lea&suivi=eq.u-moi');
-    f.appeler('u-lea', 'POST', 'reactions_seance', { session_id: 'moi-1', user_id: 'u-lea' });
+    f.appeler('u-leo', 'POST', 'abonnements', { suiveur: 'u-leo', suivi: 'u-moi' });
+    f.appeler('u-moi', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-leo&suivi=eq.u-moi');
+    f.appeler('u-leo', 'POST', 'reactions_seance', { session_id: 'moi-1', user_id: 'u-leo' });
     expect(f.rpc('u-moi', 'social_mes_reactions', { p_session: 'moi-1' })).toBe(1);
-    expect(f.rpc('u-lea', 'social_mes_reactions', { p_session: 'moi-1' })).toBe(0);
+    expect(f.rpc('u-leo', 'social_mes_reactions', { p_session: 'moi-1' })).toBe(0);
   });
   test('le niveau : nul quand le jeu est éteint chez la personne', () => {
     const f = decor();
-    expect(f.rpc('u-moi', 'social_profil', { p_pseudo: 'lea' })[0]).toMatchObject({ niveau: 12, titre: 'athlete', je_suis: null, me_suit: false });
+    expect(f.rpc('u-moi', 'social_profil', { p_pseudo: 'leo' })[0]).toMatchObject({ niveau: 12, titre: 'athlete', je_suis: null, me_suit: false });
     expect(f.rpc('u-moi', 'social_rechercher', { p_debut: 'pu' })).toEqual([{ pseudo: 'public', niveau: null, compte_prive: false }]);
   });
 });
@@ -419,26 +419,26 @@ describe('89/114 — « Entre amis » : à poids de corps égal, les vrais kilos
   // les kilos des autres viennent de `social_meilleures_charges`, le mien de l'appareil.
   const ligne = (id, pseudo, charge, poids, moi) => ({ user_id: id, pseudo, score: Social.scoreDots(charge, Social.poidsFloute(poids, 0), 'homme'),
     charge_kg: null, moi: !!moi });
-  test('DISCRIMINANT — couché à 140 chacun : Jordan (90 contre 100 kg flouté) premier, les kilos affichés sont les vrais', () => {
-    const c = Social.classementEntreAmis([ligne('a', 'aurel', 140, 96.75, true), ligne('j', 'jordan', 140, 89.5)],
+  test('DISCRIMINANT — couché à 140 chacun : Joseph (90 contre 100 kg flouté) premier, les kilos affichés sont les vrais', () => {
+    const c = Social.classementEntreAmis([ligne('a', 'aurel', 140, 96.75, true), ligne('j', 'joseph', 140, 89.5)],
       [{ user_id: 'j', charge_max: 140 }], 140);
-    expect(c.map((x) => x.pseudo)).toEqual(['jordan', 'aurel']);
+    expect(c.map((x) => x.pseudo)).toEqual(['joseph', 'aurel']);
     expect(c.map((x) => x.charge_kg)).toEqual([140, 140]);
     expect(c[1].moi).toBe(true);
   });
-  test('squat : Jordan, alexis, moi — un plus léger qui soulève moins peut passer devant', () => {
-    const c = Social.classementEntreAmis([ligne('x', 'alexis', 130, 70), ligne('a', 'aurel', 145, 96.75, true), ligne('j', 'jordan', 210, 89.5)],
+  test('squat : Joseph, alizee, moi — un plus léger qui soulève moins peut passer devant', () => {
+    const c = Social.classementEntreAmis([ligne('x', 'alizee', 130, 70), ligne('a', 'aurel', 145, 96.75, true), ligne('j', 'joseph', 210, 89.5)],
       [{ user_id: 'x', charge_max: 130 }, { user_id: 'j', charge_max: 210 }], 145);
-    expect(c.map((x) => x.pseudo)).toEqual(['jordan', 'alexis', 'aurel']);
+    expect(c.map((x) => x.pseudo)).toEqual(['joseph', 'alizee', 'aurel']);
     expect(c.map((x) => x.charge_kg)).toEqual([210, 130, 145]);
   });
   test('114 — avant v2_091 (la fonction des kilos manque : null) : rien ; sans kilos à montrer, une personne n’entre pas', () => {
-    const l = [ligne('a', 'aurel', 145, 96.75, true), ligne('j', 'jordan', 210, 89.5)];
+    const l = [ligne('a', 'aurel', 145, 96.75, true), ligne('j', 'joseph', 210, 89.5)];
     expect(Social.classementEntreAmis(l, null, 145)).toBeNull();
-    expect(Social.classementEntreAmis(l, [], 145)).toBeNull();                       // jordan sans séance visible sur 12 mois
+    expect(Social.classementEntreAmis(l, [], 145)).toBeNull();                       // joseph sans séance visible sur 12 mois
     expect(Social.classementEntreAmis(l, [{ user_id: 'j', charge_max: 210 }], undefined)).toBeNull();   // moi sans charge sur 12 mois
     // La charge d'une ligne de la base (une vieille ligne) n'est jamais lue : seuls les kilos des séances comptent.
-    const vieille = Object.assign(ligne('j', 'jordan', 210, 89.5), { charge_kg: 999 });
+    const vieille = Object.assign(ligne('j', 'joseph', 210, 89.5), { charge_kg: 999 });
     expect(Social.classementEntreAmis([l[0], vieille], [{ user_id: 'j', charge_max: 210 }], 145)[0].charge_kg).toBe(210);
   });
   test('rien sous deux personnes avec un score', () => {
@@ -487,24 +487,24 @@ describe('89 — la page d’un exercice et « Se comparer sur la période »', 
 
 describe('89 — les routes de l’étage 2', () => {
   test('/a/<pseudo>/exercice/<slug>, /a/<pseudo>/comparer ; un reste illisible retombe sur le profil', () => {
-    expect(Routeur.analyser('/a/jordan/exercice/squat-barre')).toEqual({ vue: Routeur.AMI, params: { pseudo: 'jordan', slug: 'squat-barre' } });
-    expect(Routeur.analyser('/a/jordan/comparer')).toEqual({ vue: Routeur.AMI, params: { pseudo: 'jordan', comparer: true } });
-    expect(Routeur.analyser('/a/jordan/n-importe').params).toEqual({ pseudo: 'jordan' });
-    expect(Routeur.construire(Routeur.AMI, { pseudo: 'jordan', slug: 'squat-barre' })).toBe('/a/jordan/exercice/squat-barre');
-    expect(Routeur.construire(Routeur.AMI, { pseudo: 'jordan', comparer: true })).toBe('/a/jordan/comparer');
+    expect(Routeur.analyser('/a/joseph/exercice/squat-barre')).toEqual({ vue: Routeur.AMI, params: { pseudo: 'joseph', slug: 'squat-barre' } });
+    expect(Routeur.analyser('/a/joseph/comparer')).toEqual({ vue: Routeur.AMI, params: { pseudo: 'joseph', comparer: true } });
+    expect(Routeur.analyser('/a/joseph/n-importe').params).toEqual({ pseudo: 'joseph' });
+    expect(Routeur.construire(Routeur.AMI, { pseudo: 'joseph', slug: 'squat-barre' })).toBe('/a/joseph/exercice/squat-barre');
+    expect(Routeur.construire(Routeur.AMI, { pseudo: 'joseph', comparer: true })).toBe('/a/joseph/comparer');
   });
 });
 
 describe('89 — faux-social (v2_079) : mutuels seulement, aucune donnée interdite, jamais le poids', () => {
   function decor2() {
     const f = decor();
-    f.etat.profils.push({ id: 'u-jordan', username: 'jordan', compte_prive: true });
+    f.etat.profils.push({ id: 'u-joseph', username: 'joseph', compte_prive: true });
     const hier = new Date(Date.now() - 86400000).toISOString();
-    f.etat.sessions.push({ id: 'j-1', user_id: 'u-jordan', debut: hier, fin: hier, statut: 'terminee', visibilite: 'mutuels', poids_corps_kg: 89.5 });
+    f.etat.sessions.push({ id: 'j-1', user_id: 'u-joseph', debut: hier, fin: hier, statut: 'terminee', visibilite: 'mutuels', poids_corps_kg: 89.5 });
     f.etat.sets.push({ id: 'j1', session_id: 'j-1', exercise_slug: 'squat-barre', rang: 1, charge_kg: 210, reps: 1, type_serie: 'travail', rpe: 9, poids_corps_kg: 89.5 },
       { id: 'j2', session_id: 'j-1', exercise_slug: 'squat-barre', rang: 2, charge_kg: 180, reps: 5, type_serie: 'travail', note: 'genou' },
       { id: 'j3', session_id: 'j-1', exercise_slug: 'squat-barre', rang: 0, charge_kg: 60, reps: 5, type_serie: 'echauffement' });
-    f.etat.scores.push({ user_id: 'u-jordan', exercise_slug: 'squat-barre', score: 136.17, charge_kg: null });
+    f.etat.scores.push({ user_id: 'u-joseph', exercise_slug: 'squat-barre', score: 136.17, charge_kg: null });
     const suivre = (a, b) => {
       f.appeler(a, 'POST', 'abonnements', { suiveur: a, suivi: b });
       f.appeler(b, 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.' + a + '&suivi=eq.' + b);
@@ -514,39 +514,39 @@ describe('89 — faux-social (v2_079) : mutuels seulement, aucune donnée interd
   test('DISCRIMINANT — à sens unique : rien de l’étage 2 ; mutuel : ses exercices, ses séries, la période, son score', () => {
     const { f, suivre } = decor2();
     const j = new Date().toISOString().slice(0, 10), de = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
-    suivre('u-moi', 'u-jordan');
-    expect(f.rpc('u-moi', 'social_exercices_ami', { p_user: 'u-jordan' })).toEqual([]);
-    expect(f.rpc('u-moi', 'social_series_exercice', { p_user: 'u-jordan', p_slug: 'squat-barre' })).toEqual([]);
-    expect(f.rpc('u-moi', 'social_periode', { p_user: 'u-jordan', p_de: de, p_a: j })).toEqual([]);
+    suivre('u-moi', 'u-joseph');
+    expect(f.rpc('u-moi', 'social_exercices_ami', { p_user: 'u-joseph' })).toEqual([]);
+    expect(f.rpc('u-moi', 'social_series_exercice', { p_user: 'u-joseph', p_slug: 'squat-barre' })).toEqual([]);
+    expect(f.rpc('u-moi', 'social_periode', { p_user: 'u-joseph', p_de: de, p_a: j })).toEqual([]);
     expect(f.rpc('u-moi', 'social_scores_force', { p_slug: 'squat-barre' })).toEqual([]);
-    suivre('u-jordan', 'u-moi');
-    expect(f.rpc('u-moi', 'social_exercices_ami', { p_user: 'u-jordan' })).toEqual([{ exercise_slug: 'squat-barre', charge_max: 210, seances: 1 }]);
-    expect(f.rpc('u-moi', 'social_series_exercice', { p_user: 'u-jordan', p_slug: 'squat-barre' }).map((x) => x.charge_kg)).toEqual([210, 180]);
-    const p = Social.periodeDeLaBase(f.rpc('u-moi', 'social_periode', { p_user: 'u-jordan', p_de: de, p_a: j }));
+    suivre('u-joseph', 'u-moi');
+    expect(f.rpc('u-moi', 'social_exercices_ami', { p_user: 'u-joseph' })).toEqual([{ exercise_slug: 'squat-barre', charge_max: 210, seances: 1 }]);
+    expect(f.rpc('u-moi', 'social_series_exercice', { p_user: 'u-joseph', p_slug: 'squat-barre' }).map((x) => x.charge_kg)).toEqual([210, 180]);
+    const p = Social.periodeDeLaBase(f.rpc('u-moi', 'social_periode', { p_user: 'u-joseph', p_de: de, p_a: j }));
     expect(p.total).toEqual({ seances: 1, series: 2, reps: 6, tonnage_kg: 1110 });
-    expect(f.rpc('u-moi', 'social_scores_force', { p_slug: 'squat-barre' }).map((x) => x.pseudo)).toEqual(['jordan']);
+    expect(f.rpc('u-moi', 'social_scores_force', { p_slug: 'squat-barre' }).map((x) => x.pseudo)).toEqual(['joseph']);
     expect(f.etat.fuites).toEqual([]);
   });
   test('DISCRIMINANT — scores_force : on n’écrit que le sien, et un corps qui porte le poids de corps est refusé (une fuite)', () => {
     const { f } = decor2();
     expect(f.appeler('u-moi', 'POST', 'scores_force', [{ user_id: 'u-moi', exercise_slug: 'squat-barre', score: 90.57 }]).status).toBe(201);
-    expect(f.appeler('u-moi', 'POST', 'scores_force', [{ user_id: 'u-jordan', exercise_slug: 'squat-barre', score: 1 }]).status).toBe(403);
+    expect(f.appeler('u-moi', 'POST', 'scores_force', [{ user_id: 'u-joseph', exercise_slug: 'squat-barre', score: 1 }]).status).toBe(403);
     expect(f.etat.fuites).toEqual([]);
     expect(f.appeler('u-moi', 'POST', 'scores_force', [{ user_id: 'u-moi', exercise_slug: 'squat-barre', score: 90, poids_kg: 96.75 }]).status).toBe(400);
     expect(f.etat.fuites).toEqual([{ table: 'scores_force', champs: ['poids_kg'] }]);
     f.appeler('u-moi', 'DELETE', 'scores_force', null, 'user_id=eq.u-moi');
-    expect(f.etat.scores.map((s) => s.user_id)).toEqual(['u-jordan']);
+    expect(f.etat.scores.map((s) => s.user_id)).toEqual(['u-joseph']);
   });
   test('114 — DISCRIMINANT — v2_091 : la charge est refusée, et la fonction ne rend la charge de personne d’autre ; avant v2_091, elle est exigée', () => {
     const { f, suivre } = decor2();
-    suivre('u-moi', 'u-jordan'); suivre('u-jordan', 'u-moi');
+    suivre('u-moi', 'u-joseph'); suivre('u-joseph', 'u-moi');
     // Après v2_091 (le faux serveur par défaut).
     const avecCharge = f.appeler('u-moi', 'POST', 'scores_force', [{ user_id: 'u-moi', exercise_slug: 'squat-barre', score: 86.17, charge_kg: 145 }]);
     expect([avecCharge.status, avecCharge.data.code]).toEqual([400, '23514']);
     expect(f.appeler('u-moi', 'POST', 'scores_force', [{ user_id: 'u-moi', exercise_slug: 'squat-barre', score: 86.17 }]).status).toBe(201);
-    f.etat.scores.filter((x) => x.user_id === 'u-jordan')[0].charge_kg = 210;   // une vieille ligne : jamais rendue
+    f.etat.scores.filter((x) => x.user_id === 'u-joseph')[0].charge_kg = 210;   // une vieille ligne : jamais rendue
     const apres = f.rpc('u-moi', 'social_scores_force', { p_slug: 'squat-barre' });
-    expect(apres.filter((x) => !x.moi).map((x) => [x.pseudo, x.score, x.charge_kg])).toEqual([['jordan', 136.17, null]]);
+    expect(apres.filter((x) => !x.moi).map((x) => [x.pseudo, x.score, x.charge_kg])).toEqual([['joseph', 136.17, null]]);
     expect(apres.filter((x) => x.moi).map((x) => [x.score, x.charge_kg])).toEqual([[86.17, null]]);
     // Avant v2_091.
     f.etat.v2_091 = false;
@@ -559,17 +559,17 @@ describe('89 — faux-social (v2_079) : mutuels seulement, aucune donnée interd
     const { f, suivre } = decor2();
     const ilYa = (j) => new Date(Date.now() - j * 86400000).toISOString();
     // Une séance PRIVÉE plus lourde (250) et une séance d'il y a 400 jours (260) : ni l'une ni l'autre ne comptent.
-    f.etat.sessions.push({ id: 'j-p', user_id: 'u-jordan', debut: ilYa(2), fin: ilYa(2), statut: 'terminee', visibilite: 'private' },
-      { id: 'j-v', user_id: 'u-jordan', debut: ilYa(400), fin: ilYa(400), statut: 'terminee', visibilite: 'mutuels' });
+    f.etat.sessions.push({ id: 'j-p', user_id: 'u-joseph', debut: ilYa(2), fin: ilYa(2), statut: 'terminee', visibilite: 'private' },
+      { id: 'j-v', user_id: 'u-joseph', debut: ilYa(400), fin: ilYa(400), statut: 'terminee', visibilite: 'mutuels' });
     f.etat.sets.push({ id: 'jp', session_id: 'j-p', exercise_slug: 'squat-barre', rang: 1, charge_kg: 250, reps: 1, type_serie: 'travail' },
       { id: 'jv', session_id: 'j-v', exercise_slug: 'squat-barre', rang: 1, charge_kg: 260, reps: 1, type_serie: 'travail' });
-    suivre('u-moi', 'u-jordan');
+    suivre('u-moi', 'u-joseph');
     expect(f.rpc('u-moi', 'social_meilleures_charges', { p_slug: 'squat-barre' })).toEqual([]);   // à sens unique : rien
-    suivre('u-jordan', 'u-moi');
-    expect(f.rpc('u-moi', 'social_meilleures_charges', { p_slug: 'squat-barre' })).toEqual([{ user_id: 'u-jordan', charge_max: 210 }]);
+    suivre('u-joseph', 'u-moi');
+    expect(f.rpc('u-moi', 'social_meilleures_charges', { p_slug: 'squat-barre' })).toEqual([{ user_id: 'u-joseph', charge_max: 210 }]);
     // Ma ligne n'y est jamais ; sans score publié sur l'exercice, personne.
     f.appeler('u-moi', 'POST', 'scores_force', [{ user_id: 'u-moi', exercise_slug: 'squat-barre', score: 86.17 }]);
-    expect(f.rpc('u-moi', 'social_meilleures_charges', { p_slug: 'squat-barre' }).map((x) => x.user_id)).toEqual(['u-jordan']);
+    expect(f.rpc('u-moi', 'social_meilleures_charges', { p_slug: 'squat-barre' }).map((x) => x.user_id)).toEqual(['u-joseph']);
     expect(f.rpc('u-moi', 'social_meilleures_charges', { p_slug: 'dc-barre' })).toEqual([]);
     f.etat.v2_091 = false;
     const r = f.appeler('u-moi', 'POST', 'rpc/social_meilleures_charges', { p_slug: 'squat-barre' });
@@ -601,8 +601,8 @@ describe('121 — `champsInterditsDans` branchée sur les lectures d’un autre 
   test('⚠️ DISCRIMINANT — une lecture du social, de la guilde ou du groupe qui porterait un RPE ou un poids passe par l’inspecteur ; une autre lecture non', async () => {
     const { D } = donneesAvec({
       social_detail_seance: [{ exercise_slug: 'squat', charge_kg: 100, reps: 5, rpe: 9 }],
-      guilde_fil: [{ session_id: 's', pseudo: 'lea', poids_corps_kg: 61 }],
-      groupe_direct: [{ pseudo: 'jordan', charge_kg: 100 }],
+      guilde_fil: [{ session_id: 's', pseudo: 'leo', poids_corps_kg: 61 }],
+      groupe_direct: [{ pseudo: 'joseph', charge_kg: 100 }],
       pseudo_libre: true
     });
     const vus = [];

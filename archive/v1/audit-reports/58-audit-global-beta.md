@@ -59,7 +59,7 @@
 - Profil A : Floor Press si blessure épaule
 - Aurélien : Leg Extension `isCorrectivePriority` (ratio 1.06)
 
-Ces tags (`_addedByRule`, `isCorrectivePriority`) sont vérifiables via le test SETS-LEA-03 v218.
+Ces tags (`_addedByRule`, `isCorrectivePriority`) sont vérifiables via le test SETS-LEO-03 v218.
 
 ---
 

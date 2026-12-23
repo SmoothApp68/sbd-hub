@@ -55,7 +55,7 @@ describe('l’extrait', () => {
 });
 
 describe('les écrans', () => {
-  const carte = (extra) => Object.assign({ session_id: 's1', pseudo: 'lea', couleur: '#8fb98f', quand: 'hier', titre: 'Haut A', tonnes: '7,4 t', medailles: [], jaiReagi: false,
+  const carte = (extra) => Object.assign({ session_id: 's1', pseudo: 'leo', couleur: '#8fb98f', quand: 'hier', titre: 'Haut A', tonnes: '7,4 t', medailles: [], jaiReagi: false,
     surProfil() {}, surVoir() {}, surReagir() {}, surCommentaires() {}, legende: null, photos: [], reactionsNoms: [], nbCommentaires: 0, mienne: false }, extra);
   const fil = (c) => { const d = document.createElement('div'); Rendu().rendreFil(d, { etat: 'ok', cartes: [c] }); return d; };
   test('dans le fil : une ligne avec la durée, aucune balise vidéo, et un toucher l’ouvre', () => {
@@ -77,7 +77,7 @@ describe('les écrans', () => {
   });
   test('la vidéo ouverte : muette, dans la page, « Signaler » chez un autre, « Supprimer » en deux touchers chez soi', async () => {
     const d = document.createElement('div'), retirer = jest.fn(async () => false);
-    Rendu().rendreFeuilleVideo(d, { titre: 'Vidéo de lea', url: 'blob:x', surSignaler() {} });
+    Rendu().rendreFeuilleVideo(d, { titre: 'Vidéo de leo', url: 'blob:x', surSignaler() {} });
     const v = d.querySelector('video');
     expect(v.muted && v.hasAttribute('playsinline') && v.controls).toBe(true);
     expect(d.textContent).toContain('Signaler');

@@ -8848,6 +8848,20 @@
     var deux = function (x) { return (x < 10 ? '0' : '') + x; };
     return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate());
   }
+  // LE JOUR DE LA GUILDE (DAT-3, 23/12/2026) : la base compte la semaine et le mois d'une guilde à l'heure de Paris. Un nombre partagé se
+  // calcule donc sur ce jour-là, où que soit le téléphone (à La Réunion, lundi 0 h 30, la guilde est encore dimanche).
+  var horlogeDeParis = null, memoParis = new Map();
+  function jourDeParis(v) {
+    var t = typeof v === 'number' ? (isFinite(v) ? v : null) : instant(v);
+    if (t === null) return null;
+    if (memoParis.has(t)) return memoParis.get(t);
+    // « sv-SE » écrit une date « AAAA-MM-JJ ».
+    if (!horlogeDeParis) horlogeDeParis = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+    if (memoParis.size >= 20000) memoParis.clear();
+    var j = horlogeDeParis.format(new Date(t));
+    memoParis.set(t, j);
+    return j;
+  }
   // Le NUMÉRO d'un jour civil « AAAA-MM-JJ » : la différence de deux numéros compte les jours du calendrier.
   function numeroDuJour(jour) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(jour || ''));
@@ -16517,7 +16531,7 @@
     libelleAlleger: libelleAlleger,
     PHRASE_REFUS: PHRASE_REFUS,
     estDeclenchement: estDeclenchement,
-    jourCivil: jourCivil,
+    jourCivil: jourCivil, jourDeParis: jourDeParis,
     ajouterJours: ajouterJours,
     blocageGeneralise: blocageGeneralise,
     phraseCarte: phraseCarte,

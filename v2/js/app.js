@@ -9734,6 +9734,17 @@
     return faits.maxEstimesAvantLeTest(corpus(), slugsDesExercices(exos), Moteur.jourCivil(seance.debut));
   }
 
+  // 23/12/2026 (T02 Q42 C) — les exercices qui ont un rappel de sécurité (`Modele.consigneDeSecurite`) et la charge la plus lourde déjà faite sur ce
+  // mouvement, avant cette séance : deux faits, le plan décide (`x.securite`).
+  function securitesDesEntrees(exos) {
+    var index = catalogueIndexe(), sortie = {};
+    slugsDesExercices(exos).forEach(function (slug) {
+      var c = Modele.consigneDeSecurite(index, slug);
+      if (c && c.rappel) sortie[slug] = { rappel: c.rappel, source: c.source, meilleure: faits.chargeLaPlusLourde(corpus(), Modele.memeGesteQue(index, slug), seance.debut) };
+    });
+    return sortie;
+  }
+
   // Le plan de l'exercice `iExo`, avec ou sans consigne : les chauffes et la
   // dégressive existent aussi sans elle (§9.15).
   function planDeLExercice(iExo) {
@@ -9948,6 +9959,7 @@
       // 237 (MOTEUR §9.41) — le max estimé de chaque exercice de la séance et les séances d'affilée où la personne a ajouté ses chauffes :
       // deux faits de `faits.js`, le plan décide.
       e1rms: rejeuDeLHistoire() ? {} : e1rmsDesExercices(exos),
+      securites: securitesDesEntrees(exos),
       chauffesAjoutees: rejeuDeLHistoire() ? {} : faits.chauffesAjoutees(corpus(), slugsDesExercices(exos), seance.debut),
       // 20/11/2026 (MOTEUR §9.41 delta, I250) — les exercices dont le coach choisit les chauffes (un programme qu'il a construit).
       chauffesDuCoach: chauffesDuCoachDeLaSeance(exos),
@@ -12919,6 +12931,11 @@
       puissance: function (slug) {
         var p = seance && !enEdition() ? planActuel() : null;
         return p && p.puissance && p.puissance.slug === slug ? p.puissance : null;
+      },
+      // 23/12/2026 — le rappel des sécurités, posé par le plan sur l'exercice : `{ texte, source }`, sinon `null`.
+      securite: function (iExo) {
+        var x = seance && !enEdition() ? planDeLExercice(iExo) : null;
+        return x && x.securite ? x.securite : null;
       },
       nomMobilite: function (slug) { return Modele.nommer(catalogueIndexe(), slug); },
       surAjouterMobilite: async function (ou) {
@@ -18467,7 +18484,8 @@
       materiel: exo.equipement ? Profil.libelleEquipement(exo.equipement) : '',
       travaille: muscles(exo.muscles_primaires),
       aussi: muscles(exo.muscles_secondaires),
-      geste: Modele.consigneDeGeste(catalogueIndexe(), exo.slug)
+      geste: Modele.consigneDeGeste(catalogueIndexe(), exo.slug),
+      securite: Modele.consigneDeSecurite(catalogueIndexe(), exo.slug)
     };
   }
 

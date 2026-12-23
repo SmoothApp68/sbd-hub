@@ -3970,6 +3970,17 @@
     var c = x && x.consigne, en = (x && x.entete) || {};
     return !!(c && c.etat === 'test_propose' && (en.jaune || []).some(function (l) { return /^Si ça passe/.test(String(l)); }));
   }
+  // 23/12/2026 (T02 Q42 C, décision d'Aurélien) — LE RAPPEL DES SÉCURITÉS, au-dessus de la première série de travail d'un mouvement qui en a un
+  // (`entrees.securites[slug]` : `{ rappel, source, meilleure }`, la table de `Modele.consigneDeSecurite`) : seulement le jour où une charge
+  // prévue dépasse la plus lourde déjà faite. Jamais faite : la fiche d'ouverture le dit déjà. Semaine de mesure : sa consigne le dit déjà.
+  function securiteDeLExercice(x, e) {
+    var s = ((e && e.securites) || {})[x.slug], exo = (((e && e.seance) || {}).exercices || [])[x.iExo];
+    if (!s || nombre(s.meilleure) === null || !exo || e.seance.edition || (x.semaineDeTest && x.semaineDeTest.testee)) return null;
+    if ((exo.series || []).some(function (sr) { return sr && sr.validee_a && sr.type_serie !== 'echauffement'; })) return null;
+    var plusLourd = (x.lignes || []).some(function (l) { return l && nombre(l.charge) !== null && nombre(l.charge) > nombre(s.meilleure) + 1e-9; });
+    return plusLourd ? { texte: s.rappel, source: s.source } : null;
+  }
+
   function tetesDuPlan(plan, e) {
     if (!plan || !Array.isArray(plan.exercices)) return plan;
     plan.exercices.forEach(function (x) {
@@ -3985,7 +3996,9 @@
       // 25/11/2026 — la ligne de puissance des 65 ans et plus (`plan.puissance`, MOTEUR §9.36) est la consigne d'exécution de la personne : quand elle est sur cet exercice elle PREND la place du
       // troisième élément ; le compteur (ou le « Pendant ce temps ») n'est pas caché, il est dit au « Pourquoi ? » avec ses mots (`pourquoi.compteur`, `pourquoi.frere`). I270 la compte.
       var puiss = !!(plan.puissance && plan.puissance.slug === x.slug);
-      var tiers = puiss ? null : (en.compteur ? 'compteur' : (en.frere ? 'frere' : null));
+      // 23/12/2026 — le rappel des sécurités prend cette place de la même façon (la puissance n'est jamais sur une barre : jamais les deux).
+      x.securite = securiteDeLExercice(x, e);
+      var tiers = puiss || x.securite ? null : (en.compteur ? 'compteur' : (en.frere ? 'frere' : null));
       var peutLaFeuille = !!x.pourquoi;
       x.tete = {
         puissance: puiss,
@@ -8669,14 +8682,15 @@
       var t = x.tete;
       if (!t || typeof t !== 'object') { erreurs.push('I270' + nom + 'aucune tête calculée par le plan'); return; }
       var puissance = !!(plan.puissance && plan.puissance.slug === x.slug);
-      var tiers = puissance ? null : (en.compteur ? 'compteur' : (en.frere ? 'frere' : null));
+      var secu = !!x.securite, prise = puissance || secu;
+      var tiers = prise ? null : (en.compteur ? 'compteur' : (en.frere ? 'frere' : null));
       if (t.tiers !== tiers) erreurs.push('I270' + nom + 'le troisième élément de la tête est « ' + t.tiers + ' », il devrait être « ' + tiers + ' »');
       // 25/11/2026 — la ligne de puissance (65 ans et plus, `plan.puissance`) est dans la tête de son exercice : elle se compte, relue sur le plan et non sur `t.puissance`.
       if (t.puissance !== puissance) erreurs.push('I270' + nom + 'la ligne de puissance est ' + (t.puissance ? 'comptée' : 'non comptée') + ' dans la tête alors qu’elle ' + (puissance ? 'y est' : 'n’y est pas'));
-      var compte = ((en.jaune || []).length ? 1 : 0) + ((en.court || en.gris) ? 1 : 0) + (t.tiers ? 1 : 0) + (puissance ? 1 : 0);
+      var compte = ((en.jaune || []).length ? 1 : 0) + ((en.court || en.gris) ? 1 : 0) + (t.tiers ? 1 : 0) + (puissance ? 1 : 0) + (secu ? 1 : 0);
       if (compte > 3) erreurs.push('I270' + nom + 'la tête compte ' + compte + ' éléments');
-      if (puissance && en.compteur && !(x.pourquoi && x.pourquoi.compteur === en.compteur)) erreurs.push('I270' + nom + 'le compteur quitte la tête pour la ligne de puissance sans être au « Pourquoi ? » mot pour mot');
-      if (puissance && en.frere && !(x.pourquoi && x.pourquoi.frere)) erreurs.push('I270' + nom + 'le « Pendant ce temps » quitte la tête pour la ligne de puissance sans être au « Pourquoi ? »');
+      if (prise && en.compteur && !(x.pourquoi && x.pourquoi.compteur === en.compteur)) erreurs.push('I270' + nom + 'le compteur quitte la tête pour la ligne de puissance ou de sécurité sans être au « Pourquoi ? » mot pour mot');
+      if (prise && en.frere && !(x.pourquoi && x.pourquoi.frere)) erreurs.push('I270' + nom + 'le « Pendant ce temps » quitte la tête pour la ligne de puissance sans être au « Pourquoi ? »');
       if (en.compteur && en.frere && !(x.pourquoi && x.pourquoi.frere)) erreurs.push('I270' + nom + 'le « Pendant ce temps » quitte la tête sans être au « Pourquoi »');
       var phr = x.approchee && x.approchee.phrase ? x.approchee.phrase : null;
       if (phr) {

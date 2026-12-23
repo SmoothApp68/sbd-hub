@@ -4138,6 +4138,12 @@ Relecture du code avant les testeurs. La file du téléphone est la promesse d'e
 - **Une séance vraiment ouverte se reprend avec ses séries en attente**, pas seulement avec celles que la base connaît.
 - **La session qui se termine pendant un envoi** ne touche plus à la file ni au brouillon du disque : ils attendent le retour du compte.
 - **Stockage plein à « Terminer » ou « Abandonner »** : le brouillon reste tant que la file n'est pas écrite sur le disque, et aucun autre brouillon ne le remplace ; le message « Sauvegarde impossible sur cet appareil » est celui d'avant.
+- **Une lecture ancienne n'écrase jamais un geste plus récent.** Une séance terminée, corrigée ou supprimée pendant une synchronisation (ou partie de la file pendant qu'elle lisait) garde la version de l'appareil ; la synchronisation suivante prend celle du serveur (`seancesTouchees`, `Sync.remplacer`, `Sync.seriesARecevoir`).
+- **« Démarrer » touché deux fois** ne crée qu'une séance, et une séance ouverte pendant l'attente n'est pas remplacée (`unSeulDepart`).
+- **« Modifier » une séance passée : rien ne part avant « Enregistrer ».** Le menu ⋯ offre « Annuler les modifications » (la séance reste telle qu'avant) à la place d'« Abandonner la séance », qui la supprimait. Une séance passée se supprime depuis son détail.
+- **Une correction qui attend sa réponse** (« 125 kg ? ») reste retenue ; « Terminer » et « Enregistrer » montrent la question au lieu de partir avec l'ancienne valeur.
+- **Une seconde fenêtre en lecture seule n'envoie rien** (sa copie de la file est vieille) et ne lit pas le disque d'un autre compte.
+- **Des séries refusées par la base ne retiennent plus la fin de leur séance** ; refusées parce que la séance manquait, elles repartent quand elle est montée.
 - Limite connue : deux appareils. Un second téléphone peut encore reprendre une séance que le premier a terminée hors ligne, tant que le premier n'a pas retrouvé le réseau.
 
 **« Annuler » un essai de marche** : l'exercice de départ se retrouve par les identifiants de ses séries faites, jamais par sa place

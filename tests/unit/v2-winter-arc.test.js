@@ -167,7 +167,7 @@ describe('le contrat s’écrit par la file du profil, borné', () => {
   test('colonne facultative, lue et nommée au refus', () => {
     const d = fs.readFileSync(path.join(V2, 'js/donnees.js'), 'utf8');
     expect(d).toMatch(/COLONNES_FACULTATIVES = \[[^\]]*'winter_arc'/);
-    expect(d).toMatch(/'coach_parler_accord_a, ' \+[\s\S]*?'winter_arc, ' \+[\s\S]*?'volume_programme, ' \+[\s\S]*?'figure_visee, ' \+[\s\S]*?'reglages_exercices, ' \+[\s\S]*?'apercu_inconnus, ' \+[\s\S]*?'isolations_en_plus';/);
+    expect(d).toMatch(/'coach_parler_accord_a, ' \+[\s\S]*?'winter_arc, ' \+[\s\S]*?'volume_programme, ' \+[\s\S]*?'figure_visee, ' \+[\s\S]*?'reglages_exercices, ' \+[\s\S]*?'apercu_inconnus, ' \+[\s\S]*?'isolations_en_plus, ' \+[\s\S]*?'supersets';/);
     expect(Profil.phraseRefusProfil(['winter_arc'])).toMatch(/Winter Arc/);
   });
   test('seule la file écrit : `winter_arc:` n’apparaît que dans un `poserProfil({` (hors profil.js et donnees.js)', () => {

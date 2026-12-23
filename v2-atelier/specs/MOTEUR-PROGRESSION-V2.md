@@ -5194,6 +5194,30 @@ Décision d'Aurélien (23/12, maquette « Les haltères de ta salle » v1, carte
 
 **Reste** : l'écran « Où ça lâche d'habitude ? » (piste de blocage) existe déjà et n'est pas touché.
 
+## Delta du 23/12/2026 — enchaîner des exercices, et la note de la dégressive
+
+**Décision** (Aurélien, 23/12, maquette validée sur carte : « Oui, mais garder les raisons… facultative »). À la création du programme, une question facultative : « Tu veux enchaîner certains exercices sans te reposer entre les deux ? », Non / Oui, expliquée par un exemple (curl biceps, triceps à la poulie, repos) et par les mots : superset (2), triset (3), série géante (4 et plus) ; « circuit » et « biset » ne se disent pas. Elle n'est pas posée à qui débute (l'option reste au programme créé) ; la fiche de spécialité la porte (`supersetsAuProgramme` : Force, Muscle, Les deux), jamais un nom de but.
+
+**Écriture.** `profiles.supersets` (jsonb, v2_173), UNE source : `{ choix, refus: [[a, b, raison?]] }`. Une paire séparée se retient par ses deux slugs (le nom d'une séance se renomme, et se perdait à la reconstruction), avec une raison FACULTATIVE (`pas_envie`, `trop_loin`) ; un appui sépare tout de suite, la raison se dit après, ou jamais. `Profil.supersetsPourConstruire` est la seule lecture de la construction.
+
+**La règle** (`Generateur.associer`, une seule fonction pour les deux voies, avec historique et gabarit). « Oui » : les mêmes paires permises qu'avant (deux antagonistes de même classe, jamais une barre lourde, ni le premier exercice ni le premier polyarticulaire, V8 et V9), proposées SANS attendre que le temps manque ; « Non » : aucune paire de plus (le raccourci du temps non plus), les habituelles se gardent (décision 266) ; sans réponse : le manque de temps décide, comme avant. Seulement des PAIRES : triset et série géante se composent par le menu « Grouper en superset… », jamais proposés ; le maximum de 4 est une convention de l'app, aucune source n'en donne un. « Oui » sans paire valable : l'écran le dit, rien n'est forcé. **« Trop loin »** écarte la paire ET celles qui demandent les deux mêmes TYPES de matériel (`Generateur.separationsDesPaires`) : le catalogue ne connaît pas le poste dans la salle ; si cela vide les propositions, l'écran le dit. Le gain en minutes est celui du journal d'`associer` (`reposSuperset`, 15 s), jamais recalculé.
+
+**Deux postes voisins (Q41, Aurélien 16/12).** À économie de temps égale, `associer` prend d'abord deux exercices à la poulie (`POSTES_VOISINS`, souvent côte à côte en salle). C'est une convention de salle, jamais une règle d'entraînement : elle départage des paires déjà permises (muscles opposés) et n'en crée aucune ; « Les séparer » suffit si la salle est faite autrement.
+
+**« Refaire mon programme »** pose la question après les jours (et le volume) ; sans réponse, rien ne s'écrit et rien ne change ; « Retour » revient à l'écran d'avant.
+
+**Dans « Pourquoi »** : UNE fonction, `Moteur.pourquoiSuperset` (`x.superset = { avec }`, posé par le plan ; `x.pourquoi.superset`) : la séance plus courte, l'effort qui peut paraître plus dur, « un gain de temps, pas un gain de muscle » ; jamais « plus de reps » ni un chiffre. L'effort : Zhang et coll. 2025, effort perçu plus haut qu'en séries classiques (lu sur le texte).
+
+**Jamais un exercice qui charge le bas du dos (V12).** Une paire du coach ne contient aucun exercice dont la fiche porte `bas_du_dos` dans ses muscles (rowing penché, soulevé roumain, split squat, swing…), lu par `chargeLeBasDuDos`, jamais par un nom. Raison : le bas du dos y tient la position, et sans repos c'est lui qui lâche. Une prudence de l'app (convention, aucune étude lue ne la chiffre). Sur le catalogue du 23/12 : 2 859 paires possibles sur 7 987 écartées ; il reste surtout les machines, les poulies, les haltères sur banc et le poids du corps. Vaut aussi quand le manque de temps décide. La personne peut toujours les grouper elle-même.
+
+**Invariants.** V7 amendé : un superset sans manque de temps n'est une faute que si la personne n'a pas dit « Oui ». **V11** (nouveau, `verifierAssociation`) : aucune paire du coach après « Non », ni une paire que la personne a séparée ou jugée trop loin.
+
+**La reco du coach** (`THReco`, choix `supersets`) : « Oui, pour gagner du temps » seulement quand la personne dit que son temps est limité (« C'est mon maximum », « J'ai moins de temps ») ; sinon aucune reco (aucune source lue). Source `reco.supersets.temps` : Zhang, Weakley et coll. 2025, *Sports Medicine* (lue sur le texte : 19 études, 313 personnes ; la séance raccourcit ; force et muscle semblables, mais seules trois études l'ont comparé). Aucun pourcentage n'est affiché.
+
+**La dégressive** : sous la carte existante « Ajouter une dégressive » (`Moteur.degressivePossible` décide, inchangée), une note « Conseillé pour toi : une option si le temps te manque » (`THReco`, choix `degressive`, posée par le plan sur la copie de la carte) : méta-analyse de Sødal et coll. 2023, *Sports Medicine – Open* (lue sur le texte : 6 études, 142 personnes de 19 à 27 ans, pas de différence significative de gain de muscle, en moins de temps). Rien pour un débutant ni pour 65 ans et plus. Aucune charge, aucune décision du coach ne change.
+
+**Tests** : `tests/unit/v2-supersets-au-programme.test.js`.
+
 ## Delta du 23/12/2026 — les petits restes du cursus (réponses d'Aurélien du 16/12)
 
 Aucune charge, aucun invariant ne change ; I98 change de texte.

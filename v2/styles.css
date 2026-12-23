@@ -2347,6 +2347,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .ap-chg-texte{overflow-wrap:anywhere}
 .ap-chg-geste{min-height:44px;padding:0 12px;border:0;border-radius:var(--r-bouton);background:var(--panneau);
   color:var(--texte);font:600 13px var(--pile);cursor:pointer}
+.ap-chg-gestes{display:flex;gap:var(--e1);flex-wrap:wrap;justify-content:flex-end}
 .ap-chg.retire{color:var(--texte-3)}
 .ap-chg.retire .ap-chg-marque{background:var(--texte-3)}
 .ap-tete-nom{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--e2);min-width:0}

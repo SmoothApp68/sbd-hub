@@ -524,7 +524,9 @@ const AUTORISATIONS = {
   },
   associer: {
     'app.js': 'QUESTIONNAIRE-COACH-V2 §5 quater.5 (66D) : l’aperçu de Construis-le-moi assemble le programme ' +
-      '(`assemblerLeProgramme`, la seule fonction qui le calcule) ; l’écran ne décide rien lui-même.'
+      '(`assemblerLeProgramme`, la seule fonction qui le calcule) ; l’écran ne décide rien lui-même.',
+    'construction.js': 'MOTEUR « Delta du 23/12/2026 — enchaîner des exercices » : la chaîne de construction du gabarit (`construireAvecFaits`) pose les paires ' +
+      'demandées (« Oui ») par la MÊME fonction que la voie avec historique, avant le raccourci ; aucune règle n’est recopiée.'
   },
   habiller: {
     'app.js': 'QUESTIONNAIRE-COACH-V2 §5 quater.5 (66D) : l’aperçu de Construis-le-moi assemble le programme ' +
@@ -3758,9 +3760,9 @@ const REGISTRE_ECRITURES = [
     raison: 'le profil a son propre canal, local d’abord, avec un drapeau persistant (60-2c)' },
   // Deux appelants, deux raisons : une par appelant (`raisons`), la garde exige qu'elles se correspondent.
   { fn: 'refermerSeance', chemin: 'liste-blanche',
-    appelants: ['app.js:resoudreSeanceEnCoursDistante', 'app.js:refermerSeancesSauf', 'app.js:avantDeCommencer'],
+    appelants: ['app.js:resoudreSeanceEnCoursDistante', 'app.js:refermerSeancesSauf', 'app.js:demanderPuisCommencer'],
     raisons: {
-      'app.js:avantDeCommencer': 'la réponse de l’utilisateur (84) : « La terminer et commencer » referme la séance vivante '
+      'app.js:demanderPuisCommencer': 'la réponse de l’utilisateur (84) : « La terminer et commencer » referme la séance vivante '
         + 'd’un autre appareil avant d’en créer une ; si elle échoue, l’envoi de la nouvelle la refermera (`refermerSeancesSauf`)',
       'app.js:resoudreSeanceEnCoursDistante': 'ménage recalculé à chaque lancement : rien à perdre s’il échoue',
       'app.js:refermerSeancesSauf': 'réparation d’un conflit pendant l’envoi de la file : referme une séance restée ouverte en base, '

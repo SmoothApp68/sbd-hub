@@ -2496,7 +2496,7 @@ const NOTIONS = [
       'premier et au dernier exercice de volume (`estFinition`).' },
   { notion: 'la signature de ce qu’un geste a écrit dans une routine (« Annuler » ne touche qu’une routine inchangée)', pr: 'correctif 16/11/2026',
     module: 'routines.js', fonction: 'signatureDesExercices', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['repondreAuGesteUneFois'] },
+    parAilleurs: { 'app.js': ['ecrireDesRoutines'] },
     raison: 'I219 : « Annuler » réécrivait la routine d’avant même modifiée depuis ailleurs.' },
   // 16/11/2026 — « Le coach te dit » sur l'accueil (I214, I215) : UNE fonction choisit la carte ; l'écran lit.
   { notion: 'la carte du coach sur l’accueil (une, la même que dans « Ton parcours »)', pr: 'correctif 16/11/2026',
@@ -3776,14 +3776,13 @@ const REGISTRE_ECRITURES = [
   { fn: 'pseudoPris', chemin: 'liste-blanche', appelants: ['app.js:var SAISIES', 'app.js:sonderPseudo'],
     raison: 'une lecture (ce pseudo est-il pris ?) par une fonction du serveur : rien n’est écrit' },
   // La bibliothèque de routines : les écrivains, appelés par `routines.js` (l'écrivain injecté) ou par un geste.
-  { fn: 'creerRoutine', chemin: 'liste-blanche', appelants: ['routines.js:enregistrer'], raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'majRoutine', chemin: 'liste-blanche', appelants: ['routines.js:enregistrer', 'app.js:enregistrerOrdreBibliotheque', 'app.js:renommerDossier'],
-    raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'supprimerRoutine', chemin: 'liste-blanche',
-    appelants: ['routines.js:enregistrer', 'app.js:supprimerCourante', 'app.js:creerDansUnDossier'], raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'insererExercices', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan'], raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'supprimerExercices', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan'], raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'remplacerSeriesRoutine', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan'], raison: RAISON_BIBLIOTHEQUE },
+  // 23/12/2026 (v2_182) — une routine s'écrit en une transaction : `Routines.ecrire` lit l'état puis enregistre, et personne d'autre.
+  { fn: 'appelerRoutines', chemin: 'liste-blanche', appelants: [], raison: 'l’appel des trois fonctions de `v2_182`, relayé par celles ci-dessous' },
+  { fn: 'etatDeRoutine', chemin: 'liste-blanche', appelants: ['routines.js:ecrire'], raison: 'une lecture (la routine et sa version) par une fonction du serveur : rien n’est écrit' },
+  { fn: 'enregistrerRoutine', chemin: 'liste-blanche', appelants: ['routines.js:ecrire'], raison: RAISON_BIBLIOTHEQUE },
+  { fn: 'rangerRoutines', chemin: 'liste-blanche', appelants: ['app.js:enregistrerOrdreBibliotheque'], raison: RAISON_BIBLIOTHEQUE },
+  { fn: 'renommerDossier', chemin: 'liste-blanche', appelants: ['app.js:renommerDossier'], raison: RAISON_BIBLIOTHEQUE },
+  { fn: 'supprimerRoutine', chemin: 'liste-blanche', appelants: ['app.js:supprimerCourante'], raison: RAISON_BIBLIOTHEQUE },
   // ── 87 (SOCIAL-V1) — les lectures sociales passent par les fonctions de la base (`.rpc(`) : rien n'est écrit. Les
   // GESTES (107) sont plus haut, par la file ; ceux de la guilde par `gesteDeGuilde`, seul à appeler une fonction qui écrit.
   { fn: 'rpc', chemin: 'liste-blanche', appelants: [],
@@ -3845,12 +3844,12 @@ const REGISTRE_ECRITURES = [
   { fn: 'quitterAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:quitterLesNotifications'],
     raison: 'éteindre ou se déconnecter efface l’adresse d’envoi de l’appareil : un envoi qu’on croit coupé doit l’être' },
   // `executer` : une réponse du chantier 26 encore en file (une ligne, des champs) — par la file, elle aussi.
-  { fn: 'majExercice', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan', 'app.js:executer'], raison: RAISON_BIBLIOTHEQUE }
+  { fn: 'majExercice', chemin: 'liste-blanche', appelants: ['app.js:executer'], raison: RAISON_BIBLIOTHEQUE }
 ];
 // L'authentification : `auth.js`, qui ne touche que `.auth.*`.
 const AUTHENTIFICATION = { fichier: 'auth.js', raison: 'l’authentification exige le serveur' };
 // LES GESTES DE LA BIBLIOTHÈQUE (app.js) qui atteignent un écrivain de routine — directement, par l'écrivain injecté
-// (`Routines.enregistrer`, `Routines.appliquerPlan`), ou par un autre geste. `relais` : un geste qui n'est qu'un
+// (`Routines.enregistrer`, `Routines.ecrire`), ou par un autre geste. `relais` : un geste qui n'est qu'un
 // passage (tous ses appelants doivent être au registre).
 const GESTES_BIBLIOTHEQUE = [
   { geste: 'enregistrerBrouillon', quoi: 'l’éditeur : « Enregistrer »', raison: RAISON_BIBLIOTHEQUE },
@@ -3860,8 +3859,7 @@ const GESTES_BIBLIOTHEQUE = [
   { geste: 'renommerDossier', quoi: '« Renommer le dossier » (155)', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'creerDansUnDossier', quoi: '« Retrouver mes routines », le programme du questionnaire', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'creerRoutineDepuisSeance', quoi: '« En faire une routine »', raison: 'à passer par la file (noté le 11/10)' },
-  { geste: 'creerRoutineNeuve', quoi: 'relais de « En faire une routine » et de `creerDansUnDossier`', relais: true },
-  // Par la file : le report de fin de séance (`executer` → `appliquerReportRoutine` → `Routines.appliquerPlan`).
+  // Par la file : le report de fin de séance (`executer` → `appliquerReportRoutine` → `Routines.ecrire`).
   { geste: 'appliquerReportRoutine', quoi: 'le report sur la routine, par la file', file: true }
 ];
 
@@ -4088,12 +4086,11 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
 
   test('⚠️ les gestes de la bibliothèque : chacun atteint un écrivain de routine, et tout ce qui en atteint un est déclaré', () => {
     const fautes = [];
-    const ROUTINE = ['creerRoutine', 'majRoutine', 'supprimerRoutine', 'insererExercices', 'supprimerExercices',
-      'remplacerSeriesRoutine', 'majExercice'];
+    const ROUTINE = ['enregistrerRoutine', 'rangerRoutines', 'renommerDossier', 'supprimerRoutine', 'majExercice'];
     const declares = GESTES_BIBLIOTHEQUE.map((g) => g.geste);
     const app = parNom['app.js'];
     const corps = (nom) => { const g = FONCTIONS['app.js'].filter((x) => x.nom === nom)[0]; return g ? app.code.slice(g.debut, g.fin) : null; };
-    const atteint = (c) => new RegExp('\\b(?:Donnees\\s*\\.\\s*(?:' + ROUTINE.join('|') + ')|Routines\\s*\\.\\s*(?:enregistrer|appliquerPlan))\\s*\\(').test(c);
+    const atteint = (c) => new RegExp('\\b(?:Donnees\\s*\\.\\s*(?:' + ROUTINE.join('|') + ')|Routines\\s*\\.\\s*(?:enregistrer|ecrire))\\s*\\(').test(c);
     // 1. Ce qui, dans app.js, atteint directement un écrivain de routine est un geste déclaré (ou `executer`).
     FONCTIONS['app.js'].forEach((g) => {
       if (g.nom === 'executer') return;

@@ -22,6 +22,7 @@ require('../../v2/js/semaine.js');
 const Seance = require('../../v2/js/seance.js');
 const Modele = require('../../v2/js/modele.js');
 const Routines = require('../../v2/js/routines.js');
+const { reporter } = require('./aide-base-routines.js');
 const { progTravail } = require('./aide-routine-programmee.js');
 
 const USER = 'u-1';
@@ -426,16 +427,10 @@ describe('le groupement dans l’éditeur (§1.3 du chantier)', () => {
       .toEqual([null, null, null]);
   });
 
-  test('le plan d’écritures reporte le groupement, sans toucher aux charges', () => {
+  test('le groupement s’écrit, sans toucher au reste', async () => {
     const avant = liste([null, null]).map((e, i) => Object.assign({}, e, { rang: i }));
-    const voulues = Routines.appliquerLiens(avant, [true]);
-    const plan = Routines.planEcritures(avant, voulues, 'r-1');
-    expect(plan.suppressions).toEqual([]);
-    expect(plan.insertions).toEqual([]);
-    expect(plan.majs).toEqual([
-      { id: 'e0', champs: { groupe_superset: 1 } },
-      { id: 'e1', champs: { groupe_superset: 1 } }
-    ]);
+    const { apres } = await reporter(avant, Routines.appliquerLiens(avant, [true]));
+    expect(apres.map((e) => [e.id, e.groupe_superset, e.exercise_slug])).toEqual(avant.map((e) => [e.id, 1, e.exercise_slug]));
   });
 
   test('la note et le groupe partent en base ; aucune charge ne suit', () => {
@@ -469,50 +464,6 @@ describe('le groupement dans l’éditeur (§1.3 du chantier)', () => {
     expect(g('deux')).toBe(null);
     expect(g(0)).toBe(0);
     expect(g(3)).toBe(3);
-  });
-});
-
-// ══ 7 bis. APPLIQUER LE PLAN — L'ORDRE, ET CE QU'ON DIT QUAND ÇA CASSE ═════
-
-describe('appliquerPlan (chantier 28 : un seul chemin d’écriture)', () => {
-  const plan = {
-    suppressions: ['re9'],
-    majs: [{ id: 're0', champs: { rang: 1 } }],
-    insertions: [{ id: 'neuf', routine_id: 'r-1', exercise_slug: 'x', rang: 2 }]
-  };
-
-  test('suppressions, puis majs, puis insertions — l’ordre est imposé', async () => {
-    const trace = [];
-    await Routines.appliquerPlan(plan, {
-      supprimerExercices: async () => { trace.push('supprime'); },
-      majExercice: async () => { trace.push('maj'); },
-      insererExercices: async () => { trace.push('insere'); }
-    });
-    expect(trace).toEqual(['supprime', 'maj', 'insere']);
-  });
-
-  // ⚠️ CE QUE LE RETOUR SEUL PERDAIT. Une écriture qui casse au MILIEU a quand
-  // même touché la base : `appliquerPlan` jette, donc ne retourne rien, et
-  // l'appelant croirait que rien n'est parti. `onEcrit` le dit au fil de l'eau.
-  test('une casse au milieu a QUAND MÊME signalé ce qui est parti', async () => {
-    let dits = 0;
-    await expect(Routines.appliquerPlan(plan, {
-      supprimerExercices: async () => {},
-      majExercice: async () => { throw new Error('23505'); },
-      insererExercices: async () => {}
-    }, () => { dits++; })).rejects.toThrow('23505');
-    expect(dits).toBe(1);   // la suppression, elle, est bien partie
-  });
-
-  test('un plan vide n’écrit rien et ne signale rien', async () => {
-    let dits = 0;
-    const ecrit = await Routines.appliquerPlan(
-      { suppressions: [], majs: [], insertions: [] },
-      { supprimerExercices: async () => {}, majExercice: async () => {},
-        insererExercices: async () => {} },
-      () => { dits++; });
-    expect(ecrit).toBe(false);
-    expect(dits).toBe(0);
   });
 });
 
@@ -706,67 +657,26 @@ describe('les écarts de structure (§6.2)', () => {
       .toEqual([[null, 1], [90, 1]]);
   });
 
-  // Le report passe par `planEcritures`, exactement comme l'éditeur : une seule
-  // façon d'écrire une routine, donc une seule façon de se tromper.
-  test('le plan issu du report ajoute, retire et réordonne sans collision de rang', () => {
+  // Le report passe par `Routines.ecrire`, exactement comme l'éditeur : une seule façon d'écrire une routine.
+  test('le report ajoute, retire et réordonne', async () => {
     let { seance: s, routine } = seanceDe([['squat', 2, null], ['dc', 2, null], ['curl', 2, null]]);
     s = Seance.deplacerVers(s, [2], 0);                  // → curl, squat, dc
     s = Seance.retirerExercices(s, [2]);                 // dc s'en va → curl, squat
     s = Seance.insererExercice(s, 2, 'ec', uuid);        // ec en fin → curl, squat, ec
-
-    const v = Seance.ecartsRoutine(s, routine);
-    const voulues = v.voulues.map((x) => x.id ? x : Object.assign({}, x, { id: 'neuf-1' }));
-    const plan = Routines.planEcritures(routine.exercices, voulues, 'r-1');
-
-    expect(plan.suppressions).toEqual(['re1']);   // dc
-    expect(plan.insertions.map((i) => [i.id, i.exercise_slug, i.rang]))
-      .toEqual([['neuf-1', 'ec', 2]]);
-    // Les rangs visés ne se heurtent jamais : c'est tout l'objet du plan.
-    const finaux = plan.majs.filter((m) => 'rang' in m.champs).map((m) => m.champs.rang);
-    expect(new Set(finaux).size).toBe(finaux.length);
+    const voulues = Seance.ecartsRoutine(s, routine).voulues.map((x) => x.id ? x : Object.assign({}, x, { id: 'neuf-1' }));
+    const { apres } = await reporter(routine.exercices, voulues);
+    expect(apres.map((e) => [e.id, e.exercise_slug, e.rang])).toEqual([['re2', 'curl', 0], ['re0', 'squat', 1], ['neuf-1', 'ec', 2]]);
   });
 
-  // ⚠️ IDEMPOTENCE : rejoué contre une routine DÉJÀ à jour, le plan est vide.
-  // C'est ce qui autorise la file à réessayer sans compter ses tentatives.
-  test('rejoué sur une routine déjà à jour, le plan ne fait plus rien', () => {
+  // ⚠️ IDEMPOTENCE : rejoué contre une routine DÉJÀ à jour, rien ne part. C'est ce qui autorise la file à réessayer sans compter.
+  test('rejoué sur une routine déjà à jour, rien ne part ; des lignes réellement différentes, elles, partent', async () => {
     let { seance: s, routine } = seanceDe([['squat', 1, null], ['dc', 1, null]]);
     s = Seance.grouperBlocs(s, [0], [1]);
     const voulues = Seance.ecartsRoutine(s, routine).voulues;
-
-    const premier = Routines.planEcritures(routine.exercices, voulues, 'r-1');
-    expect(premier.majs.length).toBeGreaterThan(0);
-
-    // La routine telle qu'elle est après application.
-    const apres = voulues.map((v, rang) =>
-      Object.assign({}, v, { routine_id: 'r-1', rang: rang }));
-    const second = Routines.planEcritures(apres, voulues, 'r-1');
-    expect(second.suppressions).toEqual([]);
-    expect(second.majs).toEqual([]);
-    expect(second.insertions).toEqual([]);
-    // ⚠️ ET LES SÉRIES NON PLUS NE BOUGENT PAS. Elles le faisaient : le plan
-    // remplaçait les lignes de TOUS les exercices à chaque passage, changées ou
-    // non — six suppressions et six insertions pour n'avoir rien changé. Vu au
-    // banc de séance, pas ici : « Reporter écrit les écarts, et RIEN d'autre »
-    // n'était plus vrai. `majsChamps` ne porte que les colonnes modifiées ; les
-    // séries suivent maintenant la même règle.
-    expect(premier.series).toEqual([]);      // le groupement a changé, pas les lignes
-    expect(second.series).toEqual([]);
-  });
-
-  // ⚠️ L'ASYMÉTRIE : quand les lignes CHANGENT vraiment, elles partent. Sans ce
-  // second cas, « on n'écrit que ce qui change » et « on n'écrit jamais rien »
-  // donnent le même plan vide.
-  test('mais des lignes réellement différentes, elles, partent', () => {
-    const { routine } = seanceDe([['squat', 1, null]]);
-    const exo = routine.exercices[0];
-    const voulues = [Object.assign({}, exo, {
-      series: (exo.series || []).concat([{ type_serie: 'echauffement', reps: 12 }])
-    })];
-    const plan = Routines.planEcritures(routine.exercices, voulues, 'r-1', 'u1');
-    expect(plan.series.length).toBe(1);
-    expect(plan.series[0].lignes.map((l) => l.type_serie))
-      .toEqual(['travail', 'echauffement']);
-    expect(plan.series[0].lignes.map((l) => l.rang)).toEqual([1, 2]);
+    expect((await reporter(routine.exercices, voulues)).ecrit).not.toBeNull();
+    expect((await reporter(voulues, voulues)).ecrit).toBeNull();
+    const plus = [Object.assign({}, voulues[0], { series: voulues[0].series.concat([{ type_serie: 'echauffement', reps: 12 }]) }), voulues[1]];
+    expect((await reporter(voulues, plus)).apres[0].series.map((l) => l.type_serie)).toEqual(['travail', 'echauffement']);
   });
 });
 

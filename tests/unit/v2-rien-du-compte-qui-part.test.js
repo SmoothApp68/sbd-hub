@@ -139,7 +139,7 @@ const RESTENT = {
   'liée à l’identifiant d’UNE séance : une autre séance l’ignore': `conseilArrete notesIA consignesSauvees phaseGelee objectifGele prioritesGelees debutantGele
     prudenceGelee volumeGele reserveGelee routinesHeritees reculsHerites routinesFigees reculsFiges refusMontre finsDeMarcheVoulues
     replisEcrits escalierObserves`,
-  'l’écran de connexion, avant tout compte': 'modeEntree sondePseudo pseudoPris codeEtat minuteurCode lienTenu',
+  'l’écran de connexion, avant tout compte': 'modeEntree sondePseudo pseudoPris codeEtat minuteurCode',
   'les outils de développement (rejeu, démonstrations)': `rejeuEnCours rejeuDemande rejeuSortie rejeuBranche demoMarche demoReponse demoMarches demoSerieDePlus
     demoDegressive demoPlafond demoLestSlug demoLest`,
   'vidée champ par champ par `oublierGroupe`': 'grp'

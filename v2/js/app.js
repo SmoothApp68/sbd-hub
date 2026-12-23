@@ -208,6 +208,7 @@
     // Hevy survivait : le compte suivant le voyait, et pouvait l'importer chez lui. La feuille ouverte se ferme SANS sa suite
     // (`apresVoile` redessinerait un écran dont les données viennent de partir).
     apresVoile = null; fermerVoile(); feuille = null; feuilleProfil = null;
+    fichierPret = null; etatExport = '';   // l'export préparé contient tout le compte qui part
     importHevy = null; importDuQuestionnaire = null; chargesDeDepartDuQuestionnaire = []; memoMinutesIsolations = null;
     construit = null; retrouver = null; enRoutine = null; duplication = null; renommage = null; brouillonLocal = null;
     programmeEnCours = null; relecture = null; profilDuParcours = null; semaineDecalee = null; heureDeFin = null;
@@ -22855,7 +22856,7 @@
     etatExport = ''; fichierPret = null;
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleExport(cible, {
-        aide: 'Tout ce que l’app garde sur toi, dans un fichier, pour toi ou pour une autre app. Tes photos n’y sont pas : enregistre-les à part. Le fichier se prépare sur ton téléphone : rien n’est envoyé à un serveur de plus.',
+        aide: 'Tout ce que l’app garde sur toi, dans un fichier, pour toi ou pour une autre app. Tes photos et tes vidéos n’y sont pas : enregistre-les à part. Le fichier se prépare sur ton téléphone : rien n’est envoyé à un serveur de plus.',
         libelleJson: 'Tout (JSON)', libelleCsv: 'Mes séances (CSV, pour un tableur)',
         pourCoach: 'Tu peux donner ce fichier à ton coach.',   // Q59 B (16/12/2026, T03)
         surJson: function () { lancerExport('json'); }, surCsv: function () { lancerExport('csv'); },

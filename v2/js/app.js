@@ -140,6 +140,8 @@
     }
     // 60-2c — le pseudo à inscrire est celui du compte QUI ENTRE (posé avant `signUp`) : seul « Quitter » le jette.
     if (pour === 'quitter') pseudoAInscrire = null;
+    // 23/12/2026 — les vidéos de l'essai « Filmer » : celles de la personne qui part, jamais lues par la suivante.
+    if (surLeDisque && racine.indexedDB) { try { racine.indexedDB.deleteDatabase('trainbase-filmer'); } catch (e) { /* aucune vidéo */ } }
     if (pour === 'changement') {
       // 117 / 118 — tout est vidé SAUF la file du compte qui part et ce qui attend hors d'elle, gardés sous son
       // identifiant ; ceux du compte qui entre lui sont rendus (relus juste après : `chargerCache`, `chargerSeanceLocale`,
@@ -18875,6 +18877,7 @@
       vue3d: comment && Mouvement && Mouvement.existe(slug) ? { slug: slug } : null,
       sousTitre: sousTitreExercice(groupes),
       surOnglet: function (o) { afficherExercice(slug, o); },
+      surFilmer: essaiFilmer(slug, exo, index),
       // §7 quater.1 — la séance en cours reste visible, et « Reprendre » y
       // ramène : on consulte sans avoir l'impression d'avoir quitté.
       seanceEnCours: seance ? {
@@ -18928,6 +18931,22 @@
     // 89 — « Entre amis », en bas de la page, pour un exercice à la barre (mutuels, à poids de corps égal).
     entreAmis(slug, exo);
     if (vueOnglet === Routeur.EXO_COMMENT) monterMouvement(slug, exo);
+  }
+
+  // 23/12/2026 — L'ESSAI « FILMER » (`v2/filmer/`, spec 2026-12-23-onglet-filmer). `null` tant que l'essai n'est pas allumé SUR CE
+  // TÉLÉPHONE (la page `/filmer/` pose le réglage), et pour un exercice en superset dans la séance ouverte. La page est à part : elle
+  // seule a le droit d'ouvrir la caméra. Elle ne reçoit que l'exercice et où revenir ; rien n'en revient.
+  function essaiFilmer(slug, exo, index) {
+    var appareil = stockageSur('localStorage'), relais = stockageSur('sessionStorage');
+    if (!appareil || !relais || !exo || appareil.getItem('th-v2-essai-filmer') !== '1') return null;
+    if (seance && (seance.exercices || []).some(function (x) { return x && x.exercise_slug === slug && x.groupe_superset !== null && x.groupe_superset !== undefined; })) return null;
+    return function () {
+      relais.setItem('th-v2-filmer-exercice', JSON.stringify({
+        slug: slug, nom: exo.nom, mouvement: Modele.mouvementDe(index, slug) || null, equipement: exo.equipement || null,
+        retour: seance ? '/saisie' : Routeur.construire(Routeur.EXERCICE, { slug: slug })
+      }));
+      racine.location.assign('/filmer/');
+    };
   }
 
   // 271 — LA VUE 3D DU MOUVEMENT. Montée APRÈS la première peinture de la fiche (deux images d'animation) : la page

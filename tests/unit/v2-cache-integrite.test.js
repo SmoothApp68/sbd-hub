@@ -312,7 +312,7 @@ describe('le magasin `records` (58-2)', () => {
     const journal = [];
     // 126 — le magasin `alias` (version 8) existe déjà ici : seul `records` manque.
     global.indexedDB = fausseBase(journal, ['seances', 'series', 'exercices', 'pesees', 'meta', 'zones',
-      'modes', 'brouillon', 'attente', 'predictions', 'alias', 'routines']);
+      'modes', 'brouillon', 'attente', 'predictions', 'alias', 'routines', 'medias']);
     require('../../v2/js/cache.js');
     await global.THCache.lireTout('records').catch(() => {});
     const crees = journal.filter((j) => j.op === 'creer');
@@ -327,7 +327,7 @@ describe('le magasin `records` (58-2)', () => {
     jest.resetModules();
     const journal = [];
     const v7 = ['seances', 'series', 'exercices', 'pesees', 'meta', 'zones', 'modes', 'brouillon', 'attente',
-      'predictions', 'records', 'routines'];
+      'predictions', 'records', 'routines', 'medias'];
     global.indexedDB = fausseBase(journal, v7);
     require('../../v2/js/cache.js');
     await global.THCache.lireTout('alias').catch(() => {});
@@ -344,7 +344,7 @@ describe('le magasin `records` (58-2)', () => {
     jest.resetModules();
     const journal = [];
     const v8 = ['seances', 'series', 'exercices', 'pesees', 'meta', 'zones', 'modes', 'brouillon', 'attente',
-      'predictions', 'records', 'alias'];
+      'predictions', 'records', 'alias', 'medias'];
     global.indexedDB = fausseBase(journal, v8);
     require('../../v2/js/cache.js');
     await global.THCache.lireTout('routines').catch(() => {});
@@ -355,8 +355,25 @@ describe('le magasin `records` (58-2)', () => {
     expect(journal.filter((j) => j.op === 'clear').map((j) => j.magasin)).toContain('routines');
   });
 
-  test('28/11 — la version de la base locale est 9', () => {
+  // 23/12/2026 — la file des médias (version 10) : un cache de la version 9 s'ouvre sans perte, `medias` naît (clé `id`) sans toucher aux
+  // autres, et « Quitter » le vide avec le reste.
+  test('23/12 — la montée vers la version 10 crée `medias` (clé `id`) et rien d’autre ; « Quitter » le vide', async () => {
+    jest.resetModules();
+    const journal = [];
+    const v9 = ['seances', 'series', 'exercices', 'pesees', 'meta', 'zones', 'modes', 'brouillon', 'attente',
+      'predictions', 'records', 'alias', 'routines'];
+    global.indexedDB = fausseBase(journal, v9);
+    require('../../v2/js/cache.js');
+    await global.THCache.lireTout('medias').catch(() => {});
+    const crees = journal.filter((j) => j.op === 'creer');
+    expect(crees.map((c) => c.magasin)).toEqual(['medias']);
+    expect(crees[0].opts).toEqual({ keyPath: 'id' });
+    await global.THCache.viderTout();
+    expect(journal.filter((j) => j.op === 'clear').map((j) => j.magasin)).toContain('medias');
+  });
+
+  test('23/12 — la version de la base locale est 10', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/cache.js'), 'utf8');
-    expect(Number(/var VERSION = (\d+);/.exec(src)[1])).toBe(9);
+    expect(Number(/var VERSION = (\d+);/.exec(src)[1])).toBe(10);
   });
 });

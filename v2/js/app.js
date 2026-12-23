@@ -12265,8 +12265,16 @@
     }
     rendreSaisie();
   }
+  // ROU-6 — « la phase suivante commence le lendemain de la fin de la mesure, ou tout de suite s'il n'y en a pas » : la phase reculée par la mesure
+  // (`precedent` = le bloc d'où elle est partie) et pas encore commencée revient à aujourd'hui.
   async function annulerLaSemaineDeTest() {
+    var T = testDesCartes();
     await ecrireTest(null);
+    var jour = jourDuJour();
+    var suivante = T && T.bloc ? (local.blocs || []).filter(function (b) {
+      return b && b.statut === 'en_cours' && b.precedent === T.bloc && String(b.debut).slice(0, 10) > jour;
+    })[0] : null;
+    if (suivante) await poserBloc(Object.assign({}, suivante, { debut: jour, modifie_a: instantDuJour() }));
     rendreSaisie();
   }
   // Les gestes sur la barre testée : sa façon, « Pas aujourd'hui », « Arrêter ». Rien ne s'écrit dans une série.

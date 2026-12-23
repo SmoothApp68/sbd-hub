@@ -17,18 +17,34 @@ const R = path.join(__dirname, '../..');
 const lire = (p) => fs.readFileSync(path.join(R, p), 'utf8');
 const charger = (p) => yaml.load(lire(p));
 
+const { decider, unPlusRecent } = require('../../.github/bancs-decision.js');
+
 describe('bancs.yml', () => {
   const y = charger('.github/workflows/bancs.yml');
   test('le passage à « prête » joue les bancs, et chaque push d\'une PR prête aussi', () => {
     expect(y.on.pull_request.types).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review']);
   });
+  test('⚠️ un envoi et « prête » en même temps (PR 1166) : le passage le plus récent joue, quel que soit l\'ordre, et personne ne l\'annule', () => {
+    const pas = y.jobs.passages.steps.find((s) => s.id === 'bancs');
+    // L'état lu maintenant, pas celui de l'évènement ; les deux passages ont chacun leur file.
+    expect(JSON.stringify(pas.env)).not.toContain('draft');
+    expect(y.concurrency.group).toContain("github.event.pull_request.draft && '-brouillon' || ''");
+    expect(y.permissions).toEqual({ contents: 'read', 'pull-requests': 'read', actions: 'read' });
+    const app = { evenement: 'pull_request', fichiers: ['v2/js/app.js'] };
+    const passages = [{ run_number: 1831 }, { run_number: 1830 }];
+    const reponses = passages.map((p) => decider({ ...app, brouillon: false, plusRecent: unPlusRecent(passages, p.run_number) }));
+    expect(reponses).toEqual(['oui', 'remplace']);
+    expect(decider({ ...app, brouillon: true, plusRecent: false })).toBe('brouillon');
+    expect(decider({ evenement: 'pull_request', brouillon: false, plusRecent: false, fichiers: ['notes.md'] })).toBe('non');
+    expect(decider({ evenement: 'workflow_dispatch', brouillon: false, plusRecent: true, fichiers: [] })).toBe('oui');
+  });
   test('⚠️ un brouillon ne porte pas la coche « banc-seance » : ni verte, ni sautée (GitHub lit « sautée » comme verte)', () => {
     const pas = y.jobs.passages.steps.find((s) => s.id === 'bancs');
-    expect(pas.env.BROUILLON).toBe('${{ github.event.pull_request.draft }}');
-    // Le brouillon passe APRÈS la liste des fichiers : même une PR de texte en brouillon ne se dit pas vérifiée.
-    expect(pas.run.indexOf('reponse=brouillon')).toBeGreaterThan(pas.run.indexOf('bancs-necessaires.js'));
+    expect(pas.run).toContain('node .github/bancs-decision.js');
+    // Même une PR de texte en brouillon ne se dit pas vérifiée.
+    expect(decider({ evenement: 'pull_request', plusRecent: false, brouillon: true, fichiers: ['notes.md'] })).toBe('brouillon');
     const j = y.jobs['banc-seance'];
-    expect(j.name).toContain("needs.passages.outputs.bancs == 'brouillon' && 'bancs pas joués (brouillon)' || 'banc-seance'");
+    expect(j.name).toContain("needs.passages.outputs.bancs == 'brouillon' && 'bancs pas joués (brouillon)' || needs.passages.outputs.bancs == 'remplace' && 'bancs joués par un passage plus récent' || 'banc-seance'");
     expect(j.if).toBe('${{ !cancelled() }}');
   });
   test('⚠️ la coche « banc-seance » réunit la séance ET les bancs courts (le vrai script, joué)', () => {
@@ -123,7 +139,7 @@ describe('une PR de texte seul ne joue pas les bancs ; au moindre autre fichier,
   });
   test('le câblage : la réponse vide ou absente joue tout, le verdict répond toujours', () => {
     const y = charger('.github/workflows/bancs.yml');
-    for (const j of ['bancs-courts', 'seance']) expect(y.jobs[j].if).toBe("${{ needs.passages.outputs.bancs != 'non' && needs.passages.outputs.bancs != 'brouillon' }}");
+    for (const j of ['bancs-courts', 'seance']) expect(y.jobs[j].if).toBe("${{ needs.passages.outputs.bancs == 'oui' }}");
     expect(y.jobs['banc-seance'].if).toBe('${{ !cancelled() }}');
     expect(y.jobs.passages.outputs.bancs).toBe('${{ steps.bancs.outputs.bancs }}');
   });

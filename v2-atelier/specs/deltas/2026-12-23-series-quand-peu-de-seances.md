@@ -33,8 +33,13 @@ avant, une semaine trop courte passait pour un manque de matériel. Ni bilan, ni
 En 2 × 45 min, 3 ou 4 petits muscles restent sous 4 : le temps manque, l'aperçu le dit. À 2 séances avec une priorité choisie, un muscle non choisi peut finir à 3.
 « Les deux » en 4 × 45 min : l'arrière d'épaule finit à 3 séries (5 avant, dans un jour de jambes) ; les deux jours du haut sont pleins et le socle ne se touche pas.
 
+But Muscle, 4 séances de 60 min : garder les bras et les épaules hors des jours de jambes coûte 1 à 3 séries à l'épaule latérale, au biceps et au triceps, qui
+finissent un peu sous leur plage (10, 9 et 8,5 pour 12, 12 et 9), loin au-dessus du repère bas. Les jours du haut sont pleins ; un jour de jambes, dont les muscles
+sont déjà dans leur plage, finit plus tôt. Accepté : l'écart de gain attendu entre 9 et 12 séries est petit, et un jour de jambes sans curl se lit mieux (choix de l'app).
+
 Tests : `tests/unit/v2-series-peu-de-seances.test.js`.
 
 **Les séries directes gardées.** Le triceps, le biceps et l'arrière d'épaule ont un plancher de séries directes (`PLAGES[g].direct`) : celui qui n'en a aucune passe
-avant le repère bas au remplissage, puis reçoit une petite place à la dernière passe (`servirLeRepereBas`), prise à une isolation mieux servie du même jour. Reste connu :
-Les deux, 4 séances de 45 minutes, l'arrière d'épaule n'a aucune série directe (les jours du haut sont pleins de gros mouvements) ; ses tirages le travaillent.
+avant le repère bas au remplissage, puis reçoit une petite place à la dernière passe (`servirLeRepereBas`), prise à une isolation mieux servie du même jour. Restent sans
+série directe : des séances de 30 min, 2 × 60 min avec une priorité pectoraux (triceps), et
+Les deux en 4 × 45 min (arrière d'épaule : les jours du haut sont pleins de gros mouvements, ses tirages le travaillent).

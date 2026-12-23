@@ -310,7 +310,7 @@ describe('§9.18 — « Ça varie » : l’estimation en couleur du coach', () =
     const cible = document.createElement('div');
     Rendu().rendreListeRoutines(cible, [ROUTINE], {
       catalogue: [{ slug: 'a', nom: 'Couché', mesure: 'charge_reps', muscles_primaires: ['pectoraux'] }],
-      surChoix: () => {}, surDemarrer: () => {}, temps: () => temps, surPeuDeTemps: () => {}
+      surChoix: () => {}, surDemarrer: () => {}, temps: () => temps
     });
     return cible;
   };

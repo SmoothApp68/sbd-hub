@@ -2240,6 +2240,9 @@ jamais les charges. Même règle qu'une routine — le moteur décide des charge
 > (ci-dessous, toujours non tranché), calculer le sujet et l'ancienneté depuis `seance.debut`,
 > câbler « Reprendre » et « Terminer », et poser la pastille sur l'onglet S’entraîner.
 
+> **Mise à jour du 23/12/2026** (`deltas/2026-12-23-fiche-de-routine.md`) : la séance a son adresse, `/en-cours`. L'onglet Programme ne la rouvre plus : il montre les
+> routines, en lecture, avec une ligne « Reprendre › » en tête.
+
 Une séance en cours survit à tout (chantier 22) et se reprend au lancement. Mais **c'est
 l'utilisateur qui va la chercher** dans l'onglet S’entraîner.
 
@@ -3937,7 +3940,7 @@ Une saisie n'est pas forcément vraie : un doigt qui glisse (152 pour 125), des 
 
 But : saisir une série d'un pouce, la tête ailleurs, sans chercher. Rien de ce que dit le coach n'est retiré (grand chiffre, phrase datée, « Pourquoi »).
 
-- **La barre d'onglets est cachée pendant une séance en cours** (pas en correction d'une séance passée). « ⌄ » (en haut à gauche) réduit la séance : les onglets reviennent, la séance reste en cours (point sur Saisie, carte « Prochaine séance » → « Reprendre »). Le minuteur de repos prend la place libérée ; ses boutons ±15 s font 48 px. La réserve du bas (`--h-onglets`) vaut 0 tant que la séance est à l'écran.
+- **La barre d'onglets est cachée pendant une séance en cours** (pas en correction d'une séance passée). « ⌄ » (en haut à gauche) réduit la séance : les onglets reviennent, la séance reste en cours (point sur Programme, carte « Prochaine séance » → « Reprendre » ; Programme se consulte, `deltas/2026-12-23-fiche-de-routine.md`). Le minuteur de repos prend la place libérée ; ses boutons ±15 s font 48 px. La réserve du bas (`--h-onglets`) vaut 0 tant que la séance est à l'écran.
 - **Cibles au pouce** : « Terminer » est le bouton principal (ambre, 48 px) ; « ⌄ », « ⋯ » de la séance, « ⋯ » de l'exercice et le nom de l'exercice font 44 px de zone de toucher.
 - **Le « ⋯ » de la séance** porte « Modifier » (le mode réorganiser ; « Terminé » reprend la place du « ⋯ » tant qu'il est ouvert) et « S'entraîner ensemble » (tant qu'aucun groupe n'est ouvert, connecté, hors correction).
 - **Un exercice seul** : son « ⋯ » est sur la ligne du nom ; plus de « CHARGE × REPS » (sauf si l'en-tête se tait, mesures mélangées d'un superset) ; plus de rangée « repos · + Note ». Le repos est « ⏱ 3:00 » en tête de la colonne ✓, réglable au toucher (« ⏱ — » s'il n'y en a pas). Un superset garde un repos par branche.

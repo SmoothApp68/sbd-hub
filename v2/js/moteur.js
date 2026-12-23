@@ -12380,6 +12380,7 @@
     var k = corpsDe(c);
     if (k.petitMax) return k.protegee || (k.reprise && !k.retente && k.plusFacile) ? PLUS_FACILE : repsDites(c.ligne.vise, cle) + ' par série';
     if (k.reprise) return AUTANT + ', ' + repsDites(c.ligne.vise, cle) + ' au plus';
+    if (k.niveau > k.plafond) return repsDites(c.ligne.vise, cle) + ', pas plus';
     if (k.niveau >= k.haut) return AUTANT;
     return nombreFr(k.bas, regle('corps.bas')) + ' à ' + repsDites(k.haut, 'corps.haut');
   }
@@ -12397,6 +12398,8 @@
     }
     if (k.reprise) return court ? derniere() : 'Tu reprends' + DEUX_POINTS + 'autant que tu peux' + garde() + ', ' + repsDites(c.ligne.vise, 'corps.vise') + ' au plus. ' + derniere();
     if (court) return derniere();
+    // Au-delà du plafond, « autant que tu peux » et « avec 1 en réserve » seraient faux : la série s'arrête au plafond, la marge est ce qu'elle est.
+    if (k.niveau > k.plafond) return 'Première série' + DEUX_POINTS + repsDites(k.plafond, 'corps.plafond') + ' propres, et tu t\'arrêtes là, même s\'il t\'en reste. ' + derniere();
     return 'Première série' + DEUX_POINTS + (k.niveau >= k.haut
       ? 'autant que tu peux proprement' + (k.niveau >= k.plafond ? ', jusqu\'à ' + repsDites(k.plafond, 'corps.plafond') : '')
       : 'entre ' + nombreFr(k.bas, regle('corps.bas')) + ' et ' + repsDites(k.haut, 'corps.haut')) + garde() + '. Les suivantes peuvent baisser. ' + derniere();

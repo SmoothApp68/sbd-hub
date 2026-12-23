@@ -427,6 +427,7 @@ function bac(options) {
     },
     routines: o.nonLues ? [] : (o.routines || []).slice(),
     etatRoutines: o.nonLues ? { code: 'echec', message: 'Pas de réseau.' } : { code: 'ok' },
+    adopterLaRoutineEcrite: async () => {},
     chargerRoutines: async () => {
       journal.chargements++;
       if (o.chargementHS && o.chargementHS()) { ctx.etatRoutines = { code: 'echec', message: 'Pas de réseau.' }; return false; }
@@ -706,6 +707,21 @@ describe('les gestes : « Je n’en veux pas »', () => {
     expect(c.ctx.construit).toBeNull();
     expect(c.journal.profil).toEqual([]);
     expect(c.appel('ecartesALEcran()')).toEqual([]);
+  });
+
+  test('⚠️ DISCRIMINANT (PRO-N2) — une création coupée en route : les refus dits entre les deux essais s’écrivent à la reprise', async () => {
+    let coupe = true;
+    const b = await ouvrir({ panne: (n) => coupe && n === 2 });
+    await b.vue().surCreer();
+    expect(b.journal.profil.map((x) => [x.programme_construit_dossier, x.exercices_ecartes])).toEqual([['Mon programme', undefined]]);
+    const refuse = b.ctx.construit.routines[2].exercices[0].exercise_slug;
+    b.vue().surExercice(0, 0);
+    b.ctx.__choix.surChoix('refuser');
+    coupe = false;
+    await b.vue().surCreer();
+    expect(b.journal.profil.length).toBe(2);
+    expect(Object.keys(b.journal.profil[1])).toEqual(['exercices_ecartes']);
+    expect(b.journal.profil[1].exercices_ecartes).toContain(refuse);
   });
 
   test('un exercice refusé puis remis par « Remplacer » : il est dans le programme créé, il n’est pas écarté', async () => {

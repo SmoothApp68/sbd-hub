@@ -1,0 +1,26 @@
+[
+  {
+    "nom": "jour-sans-une-seule-fois-tenue",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (tenues.length < JOUR_SANS_LUES) return null;",
+    "nouveau": "if (tenues.length < 1) return null;",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-un-jour-sans.test.js"]
+  },
+  {
+    "nom": "deuxieme-rate-encore-un-jour-sans",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (!derniere || derniere.zero || !tenueRecente(derniere, zone.bas, t0)) return null;",
+    "nouveau": "if (!derniere) return null;",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-un-jour-sans.test.js"]
+  },
+  {
+    "nom": "zero-plus-lourd-qu-une-rep",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "parUneRep = uneRep < C - 1e-9; C = uneRep;",
+    "nouveau": "parUneRep = uneRep < C - 1e-9;",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-un-jour-sans.test.js"]
+  }
+]

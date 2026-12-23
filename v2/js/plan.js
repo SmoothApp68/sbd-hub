@@ -285,6 +285,8 @@
     // `planDeLaConsigne` reste ce que la consigne demandait (l'en-tête le dit) ; `planInitial` est ce que la réaction lit.
     var planDeLaConsigne = M.planDeCouverture(consigne, couvertes);
     var planInitial = lignesAvecLesPrises(planDeLaConsigne.slice(), indices, o.prises);
+    // `Object.create` : le contexte porte des lectures non énumérables (`jugement`), une copie les perdrait.
+    if (o.rateMuet === true) contexte = Object.create(contexte || {}, { rateMuet: { value: true } });
     // « Une seule voix après un zéro » (19/11/2026, I157) — sous une série à 0 rep, la réaction au zéro (`Moteur.reactionAuZero`) parle SEULE : la réaction §9.14 (le
     // message, l'élan, « plus léger ») ne se lit pas sur les séries d'avant ; les lignes qui restent sont celles de la consigne (`planInitial`).
     var reaction = M.reactionPour(consigne, faites, o.apresUnZero === true ? Object.assign({}, contexte || {}, { apresUnZero: true }) : (contexte || null), planInitial);
@@ -718,19 +720,22 @@
   // `chauffes_annulees`) fait foi. `null` sinon. Un fait de la séance, lu sur ses gestes ; la phrase se rédige sous capture (I26) et entre dans
   // `x.phrases`. `origine` : `auto` (compte comme un « Non merci » à l'annulation) ou `posee` (jamais).
   function chauffesPoseesDe(gestes, slug, x) {
-    var gs = Array.isArray(gestes) ? gestes : [], origine = null;
-    gs.forEach(function (g) {
-      if (!g || g.slug !== slug) return;
-      if (g.geste === 'chauffes_auto') origine = 'auto';
-      else if (g.geste === 'chauffes_ajoutees') origine = 'posee';
-      else if (g.geste === 'chauffes_annulees') origine = null;
-    });
+    var pose = Seance().gesteDesChauffes(gestes, slug), origine = pose ? (pose.geste === 'chauffes_auto' ? 'auto' : 'posee') : null;
     var chauffes = (x.lignes || []).filter(function (l) { return l.type === 'echauffement'; });
     if (!origine || !chauffes.some(function (l) { return !l.validee; })) return null;
     var ref = x.chauffesReference ? { charge: x.chauffesReference.charge, source: x.chauffesReference.source } : null;
     var cap = Voix().capturer(function () { return Moteur().phraseDesChauffesPosees(origine, ref, chauffes.length); });
     if (Array.isArray(x.phrases)) x.phrases.push({ ou: 'chauffes.posees', texte: cap.texte, citations: cap.citations });
     return { slug: slug, origine: origine, texte: cap.texte, annuler: 'Annuler' };
+  }
+
+  // 23/12/2026 — LES CHAUFFES DU REMPLAÇANT, quand le coach avait posé celles de l'ancien exercice (`pose` : `Seance.chauffesPoseesParLeCoach`) : ce qu'il
+  // propose pour le remplaçant, `x` son plan. Il ne propose rien (muscle déjà sollicité, charge légère…) : la montée sur demande, seulement si la personne
+  // l'avait demandée ou acceptée. Rend les lignes à poser, ou `null`.
+  function chauffesDuRemplacant(x, pose) {
+    if (!x || !pose) return null;
+    var montee = x.proposition || (pose.geste === 'chauffes_ajoutees' ? x.surDemande : null);
+    return montee && montee.lignes.length ? montee.lignes : null;
   }
 
   // 237-bis (§9.41, règle 6) — LE SILENCE ANNONCÉ : au 2e « Non merci » (ou « Annuler » des chauffes automatiques), le geste `chauffes_silence`
@@ -769,17 +774,27 @@
   }
 
   // 20/11/2026 (MOTEUR §9.15 delta) — LES REPS VISÉES DE LA 1RE LIGNE DE TRAVAIL (la zone de la dernière marche, les reps du mouvement au poids
-  // du corps) : la visée de la ligne ; à défaut les reps tapées ; à défaut celles de la routine ; sinon rien.
-  function repsDeLaPremiereLigne(lignes, liste) {
+  // du corps) : la visée de la ligne ; à défaut les reps tapées ; à défaut celles que le calage propose (`duCalage`, la recherche de charge : elles sont sur
+  // la ligne) ; à défaut celles de la routine ; sinon rien. `sansRoutine` : la dernière séance n'a pas donné une rep, la routine ne dit plus ce que la personne
+  // réussit (`aZeroLaDerniereFois`).
+  function repsDeLaPremiereLigne(lignes, liste, duCalage, sansRoutine) {
     for (var i = 0; i < lignes.length; i++) {
       var l = lignes[i], s = liste[l.iSerie];
       if (!s || !racine.THModele.estTravail(s) || s.test_pose === true || l.type === 'echauffement') continue;
       var v = nombre(l.vise);
       if (v === null) v = nombre(s.reps);
-      if (v === null) v = nombre(s.reps_visees);
+      if (v === null) v = nombre(duCalage);
+      if (v === null && sansRoutine !== true) v = nombre(s.reps_visees);
       return v;
     }
     return null;
+  }
+
+  // 23/12/2026 — AU POIDS DU CORPS, LA DERNIÈRE SÉANCE N'A PAS DONNÉ UNE REP : le moteur se tait (`pas_de_palier`), et une chauffe avec le mouvement lui-même
+  // demanderait plus que la personne ne réussit. « Toute à zéro » est UNE notion (`THModele.seanceAZero`), lue sur la séance que la consigne raconte.
+  function aZeroLaDerniereFois(consigne) {
+    var f = consigne && consigne.etat === 'silence' && consigne.raison === 'pas_de_palier' ? consigne.fondement : null;
+    return !!f && racine.THModele.seanceAZero(f.seance) !== null;
   }
 
   // Pose ce que `chauffesDe` a rendu sur les lignes de chauffe (charge, fantôme, phrase) — une fonction pour la barre, le lest et le poids du corps.
@@ -831,7 +846,8 @@
     var deChauffe = lignes.filter(function (l) { return l.type === 'echauffement' && !duTest(l); });
     if (montee.length && !deChauffe.length) return sortie;
     var rienDeFait = !lignes.some(function (l) { return l.validee; });
-    var repsVisees = repsDeLaPremiereLigne(lignes, liste);
+    var duCalage = materiel.calage || null;   // `departDuCalage` : la recherche de charge, quand la consigne se tait
+    var repsVisees = repsDeLaPremiereLigne(lignes, liste, duCalage && duCalage.reps, materiel.corps === true && aZeroLaDerniereFois(consigne));
     // 20/11/2026 — les lignes ajoutées par « + Chauffe » (le geste `chauffe_plus` nomme la série) : hors de la montée, au milieu du dernier saut.
     var plusIds = Array.isArray(materiel.plusIds) ? materiel.plusIds : [];
     var routineDe = function () {
@@ -879,7 +895,7 @@
       if (c !== null && c > 0) l.fantome = { charge: c, reps: null, source: 'rest_pause' };
     });
     // 23/12/2026 — consigne muette, départ connu (recherche de charge) : la montée va vers la charge de la première série de travail (`departDuCalage`).
-    var refPlan = consigne && consigne.etat !== 'silence' ? chargeDeTravail(consigne) : (nombre(materiel.depart) > 0 ? nombre(materiel.depart) : null);
+    var refPlan = consigne && consigne.etat !== 'silence' ? chargeDeTravail(consigne) : (duCalage && nombre(duCalage.charge) > 0 ? nombre(duCalage.charge) : null);
     // §9.17 — LE LEST N'A PAS DE DÉGRESSIVE : 2,5 kg de lest, 22,5 % de moins, c'est « 0 kg ». 20/11/2026 (§9.17 delta, décision d'Aurélien) :
     // il a des CHAUFFES — l'ancienne raison (« la montée se fait sur l'exercice libre, qui est une chauffe en soi ») ne tient plus depuis que
     // le lesté REMPLACE l'exercice libre (« J'ai du lest ») : une traction à +20 kg démarrait à froid. La série du mouvement au poids du corps
@@ -954,7 +970,7 @@
     if (reference === null && materiel.sansCharge === true && materiel.duCoach === true && rienDeFait && !deChauffe.length
         && (materiel.mesure === null || materiel.mesure === 'charge_reps') && MATERIELS_DE_CHAUFFE.indexOf(materiel.equipement) >= 0) {
       sortie.chauffesAttendues = M.chauffesSansCharge({ equipement: materiel.equipement, deja_sollicite: !!materiel.deja_sollicite, sol: !!materiel.sol,
-        isolation: materiel.isolation, premierExercice: materiel.premierExercice, premier: !materiel.deja_sollicite, dejaTravaille: materiel.deja_travaille === true,
+        isolation: materiel.isolation, premierExercice: materiel.premierExercice, premier: !materiel.deja_sollicite, dejaTravaille: materiel.dejaTravaille === true,
         forme: materiel.forme, reps: repsVisees, tempsMax: materiel.tempsMax === true, protegee: materiel.protegee === true, duCoach: true });
     }
 
@@ -1186,6 +1202,7 @@
     var entree = {
       debutant: e.debutant === true, prudence: prudenceDuPlan(e), equipement: cat.equipement, salle: c.salle || null, mesure: cat.mesure || 'charge_reps',
       reps: reps, habituelle: tapee !== null ? tapee : habituelle, prochain: prochain,
+      chauffes: series.filter(function (sr) { return S.typeDe(sr) === 'echauffement'; }).length,   // les lignes posées, faites ou non : la phrase les compte
       // 23/12/2026 — la recherche rouverte (`fondement.rouvert`) : la 1re série part de la dernière charge connue, jamais du plus petit cran.
       depart: cs.fondement && cs.fondement.rouvert ? cs.fondement.rouvert : null,
       // PR 3 (B5-03) — la charge restée à 0 rep à la séance d'avant : le calage ne la reprend ni ne la dépasse (I153).
@@ -1199,12 +1216,17 @@
              surLaTapee: tapee !== null && porteuse === travail[0] };
   }
 
-  // La charge vers laquelle les chauffes montent quand la consigne se tait mais que le départ est connu : celle de la première série de travail du calage. `null` sinon.
+  // Ce que les chauffes lisent quand la consigne se tait et que le coach cherche la charge : `{ charge, reps }` de la première série de travail du calage. `charge` :
+  // `null` quand le départ n'est pas connu, ou quand la personne l'a tapée (elle est déjà la référence, `premiereChargeSaisie`) ; `reps` : `repsDuCalage`.
+  // `null` : pas de calage.
+  // LES REPS DE LA LIGNE, vues de la recherche : celles de la routine ou de la zone cherchée ; à défaut les 10 que le coach propose avec sa charge. Une charge tapée
+  // sans aucune rep connue : `null`, on ne devine pas (la montée reste celle d'avant, plus prudente).
+  function repsDuCalage(lu, r) { return lu.reps !== null || lu.tapee === null ? r.n : null; }
   function departDuCalage(exo, c, e, slug) {
     var lu = lectureDuCalage(exo, c, e, slug);
-    if (!lu || lu.tapee !== null) return null;   // la charge tapée est déjà la référence (`premiereChargeSaisie`)
-    var r = Moteur().calagePremiereFois(Object.assign({}, lu.entree, { series: [], prochain: 'travail' }));
-    return r && r.departConnu && r.suivante ? r.suivante.charge : null;
+    var r = lu ? Moteur().calagePremiereFois(Object.assign({}, lu.entree, { series: [], prochain: 'travail' })) : null;
+    if (!r) return null;
+    return { charge: lu.tapee === null && r.departConnu && r.suivante ? r.suivante.charge : null, reps: repsDuCalage(lu, r) };
   }
 
   function calageDuPlan(x, exo, c, e, slug, seance) {
@@ -1213,6 +1235,7 @@
     var series = lu.series, faites = lu.faites, porteuse = lu.porteuse, prochain = lu.prochain, reps = lu.reps, cat = lu.cat, habs = lu.habs, habEcartee = lu.habEcartee;
     var r = M.calagePremiereFois(lu.entree);
     if (!r) return null;
+    r.repsDeLaLigne = repsDuCalage(lu, r);   // relu par les invariants des chauffes
     // La ligne porte déjà la charge que la personne a tapée : rien à proposer dessus.
     if (lu.surLaTapee) r.suivante = null;
     // Rien à proposer quand toutes les lignes sont validées : la personne a la main, le calage se tait.
@@ -1902,7 +1925,7 @@
     return n === null ? null : n + (r !== null && r > 0 ? r : 0);
   }
 
-  function planDExercice(exo, iExo, consigneDuSlug, paris, seanceId, reglage, suite, debut, materiel, phase, allegee, seriesRoutine, marche, routinePlus, fini, precedent, objectif, allege, moins, reculPrec, porteCtx, protegee, famille, decalage, grosse, prises) {
+  function planDExercice(exo, iExo, consigneDuSlug, paris, seanceId, reglage, suite, debut, materiel, phase, allegee, seriesRoutine, marche, routinePlus, fini, precedent, objectif, allege, moins, reculPrec, porteCtx, protegee, famille, decalage, grosse, prises, rateMuet) {
     var S = Seance(), M = Moteur();
     var series = (exo && exo.series) || [];
     var c = consigneDuSlug && consigneDuSlug.consigne ? consigneDuSlug : null;
@@ -1984,7 +2007,7 @@
       ? porteDeLExercice(series, consigne, Object.assign({}, porteCtx, { objectif: objectif, barre: !!(materiel && materiel.equipement === 'barre') })) : null;
     var dZ = derniereValideDeLExercice({ series: series });
     var r = planDesLignes(series, consigne, c.contexte || null, figees, {
-      prises: prises || null,
+      prises: prises || null, rateMuet: rateMuet === true,
       apresUnZero: !!porteCtx && dZ !== null && racine.THModele.estZeroDeTravail(series[dZ]) && !consigne.allegee && consigne.etat !== 'silence',
       sansTest: !!(porte && porte.fermee && !porte.tente),
       slug: base.slug, seance: seanceId === undefined ? null : seanceId,
@@ -2435,6 +2458,12 @@
   // les siens (catalogue, `muscles_primaires`). Les muscles secondaires ne
   // comptent pas. « SOULEVÉ AU SOL » : `Moteur.SOULEVES_AU_SOL` — le
   // conventionnel, le sumo, la barre hexagonale ; pas le roumain.
+  // 23/12/2026 — UN EXERCICE QUITTÉ PENDANT L'ÉCHAUFFEMENT (remplacé après une chauffe, il ne garde qu'elle) n'a fait travailler aucun muscle : il ne
+  // compte pas parmi les exercices d'avant, sinon son remplaçant partirait à froid à sa charge de travail.
+  function queDesChauffes(exo) {
+    var s = (exo && exo.series) || [];
+    return s.length > 0 && s.every(function (q) { return Seance().typeDe(q) === 'echauffement'; });
+  }
   function materielDe(exos, i, catalogue, consigneDuSlug, refus, ctx) {
     var slug = exos[i] && exos[i].exercise_slug;
     var cat = catalogue && slug && Object.prototype.hasOwnProperty.call(catalogue, slug) ? catalogue[slug] : null;
@@ -2443,7 +2472,7 @@
     var miens = cat.muscles_primaires || [];
     var deja = false;
     for (var k = 0; k < i && !deja; k++) {
-      var autre = exos[k] && catalogue[exos[k].exercise_slug];
+      var autre = exos[k] && !queDesChauffes(exos[k]) && catalogue[exos[k].exercise_slug];
       var siens = (autre && autre.muscles_primaires) || [];
       deja = siens.some(function (m) { return miens.indexOf(m) >= 0; });
     }
@@ -2453,7 +2482,7 @@
     // `deja_sollicite` (primaires seulement), qui garde la règle « premier sur ses muscles » des barres.
     var travailles = {};
     for (var kk = 0; kk < i; kk++) {
-      var avant = exos[kk] && catalogue[exos[kk].exercise_slug];
+      var avant = exos[kk] && !queDesChauffes(exos[kk]) && catalogue[exos[kk].exercise_slug];
       if (avant && Semaine()) Semaine().musclesPonderes(avant).forEach(function (x) { if (x.muscle) travailles[x.muscle] = true; });
     }
     var dejaTravaille = miens.some(function (m) { return travailles[m] === true; });
@@ -2997,7 +3026,7 @@
         var modeX = Object.prototype.hasOwnProperty.call(modes, slug) && modes[slug] ? modes[slug] : null;
         var intentionX = Moteur().intentionDe(intentionProfil, modeX);
         var matX = intentionX === 'entretien' || salleEl ? null : materielDe(exos, i, e.catalogue || null, c, e.refusChauffes || {}, ctxChauffes);
-        if (matX && coachee && !sansCoachX && !seance.edition) matX = Object.assign({}, matX, { depart: departDuCalage(exo, c, e, slug) });
+        if (matX && coachee && !sansCoachX && !seance.edition) matX = Object.assign({}, matX, { calage: departDuCalage(exo, c, e, slug) });
         var x = planDExercice(exo, i, c, Seance().parisDeLOccurrence(e.paris || [], seance, i), seance.id, e.reglage, suite, seance.debut,
           matX, phase,
           esc.allegee ? { decharge: esc.allegee.source === SOURCE_DECHARGE, semaine: esc.allegee.semaine, semaines: esc.allegee.semaines } : null, Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]) : null, m,
@@ -3011,7 +3040,7 @@
           coachee && c && !sansCoachX && intentionX !== 'entretien' && !seance.edition && !esc.allegee && !jourDeTest && !legereX
             ? { tente: cranTenteDe(seance.gestes, slug), formeAjustee: formeAjusteeAvant(seance, i), prise: priseDe(seance.gestes, slug) } : null,
           protegee, familleDeLExercice(e, slug), decalageX, grosseDesEntrees(e, slug),
-          coachee && !sansCoachX ? prisesDe(seance.gestes, slug) : null);
+          coachee && !sansCoachX ? prisesDe(seance.gestes, slug) : null, rateSeTait(intentionProfil, esc.allegee, seance.edition, debutant));
         // 253 (X2) — ce jour-là, sur cette barre : pas d'échec, pas de pari (donc ni pari perdu, ni compteur, ni escalier), pas de
         // réserve visée ni d'effort visé (la réserve affichée est celle de la variante), pas de réaction au raté (voir `reactionDExercice`).
         x.tenueZero = null;
@@ -3432,8 +3461,8 @@
   // R2 (jour sans) — TOUS les paris de la séance plus légère après un zéro (la couverture, les reculs, la dégressive) ne se comptent pas (`Bilan.compteLe`, drapeau
   // `jourSans` du fondement) : la charge est descendue exprès, le pari est tenu à peu de frais. Rien n'est supprimé : `faits.parisRatesALaSuite` le lit toujours.
   function pariDuJourSans(paris, consigne) {
-    var z = consigne && consigne.etat === 'zero_rep' && consigne.fondement ? consigne.fondement.zeroRep : null;
-    if (!z || !z.jourSans || !Array.isArray(paris)) return paris;
+    var f = consigne && consigne.fondement ? consigne.fondement : {}, z = consigne && consigne.etat === 'zero_rep' ? f.zeroRep : null;
+    if (!(z && z.jourSans) && !(f.recul && f.recul.jourSans) || !Array.isArray(paris)) return paris;   // un 0 rep, ou un raté de loin
     paris.forEach(function (q) { if (q && q.fondement) q.fondement.jourSans = true; });
     return paris;
   }
@@ -3806,7 +3835,7 @@
     if (memes.indexOf(l) < 0) memes = [l];
     // Une charge plus lourde tentée avant, au choix de la personne (une ligne « hors ») ou en test : la fois d'après ne juge pas celle-ci. Un recul suit toujours une série plus lourde : ça ne dit rien.
     var plusLourd = l.type !== 'recul' && series.some(function (q, i) { return i < l.iSerie && q && q.validee_a && nombre(q.charge_kg) > charge + 1e-9; });
-    return x.contexte.jugement(memes.map(function (q) { return series[q.iSerie]; }), l.type === 'recul', plusLourd);
+    return x.contexte.jugement(memes.map(function (q) { return series[q.iSerie]; }), l.type === 'recul', plusLourd, series.slice(0, l.iSerie + 1).filter(function (q) { return q && q.validee_a; }));
   }
 
   // 20/12/2026 — 1 si la série validée juste avant `l` (même exercice) était un raté à la même charge et au même rôle (0 en réserve ou effort non noté, sous sa visée), sinon 0.
@@ -3819,10 +3848,15 @@
     return (rs === 0 || rs === null) && r !== null && v !== null && r < v ? 1 : 0;
   }
 
+  // Où la réaction au raté n'a pas la parole (entretien, semaine allégée, correction d'une séance passée, débutant). UNE lecture : la réaction elle-même, et la phrase « à fond » (§9.14 ter), qui parle à sa place.
+  function rateSeTait(intention, allegee, edition, debutant) {
+    return intention === 'entretien' || !!allegee || !!edition || debutant === true;
+  }
+
   function reactionDExercice(plan, x, exo, e, seance, gs, resumes) {
     var M = Moteur(), V = Voix(), P = Palier();
     var k = x.consigne;
-    var silence = plan.intention === 'entretien' || !!plan.allegee || !!seance.edition || plan.debutant === true;
+    var silence = rateSeTait(plan.intention, plan.allegee, seance.edition, plan.debutant);
     var mesureOk = x.mesure === null || x.mesure === undefined || x.mesure === 'charge_reps' || x.mesure === 'reps';
     if (!exo) return;
     var series = exo.series || [];
@@ -3888,7 +3922,9 @@
       var reposReel = precedente ? M.reposReel([precedente, s]) : null;
       var ctx = Object.assign({}, cx, { niveau: 'serie', role: role, charge: ch, reps: reps, vise: nombre(l.vise), bas: zone.bas, haut: zone.haut,
         // 251 (D2 bis) : la grosse série n'est jamais la dernière — ses reculs (hors couverture) suivent ; sans cela le cas J la taisait avant le G.
-        rang: rang, derniere: rang === travail.length - 1 && role !== 'grosse', reserve: P.reserveDeSerie(s), reposReel: reposReel, reposCible: reposCible,
+        rang: rang, derniere: rang === travail.length - 1 && role !== 'grosse',
+        // Il ne reste que la ligne de test, qui garde sa charge (251, D2) : « On finit à 60 kg » et « Prendre 60 kg » ne changeraient aucune ligne.
+        resteQueLeTest: rang < travail.length - 1 && travail.slice(rang + 1).every(function (t) { return t.role === 'test'; }), reserve: P.reserveDeSerie(s), reposReel: reposReel, reposCible: reposCible,
         sousZoneAvant: sousAvant, ignorees: ignorees, apres: apres, chauffeValidee: chauffeValidee,
         // 20/12/2026 — le raté d'AVANT : la série validée juste avant, à la même charge, au même rôle, à 0 en réserve et sous sa visée ; `superset` : le repos y est « le tour », jamais fiable.
         echecsAvant: echecAvantCetteSerie(faites, n, series, l, ch, P), superset: superset,
@@ -4217,7 +4253,7 @@
   }
   // 23/12/2026 (T02 Q42 C, décision d'Aurélien) — LE RAPPEL DES SÉCURITÉS, au-dessus de la première série de travail d'un mouvement qui en a un
   // (`entrees.securites[slug]` : `{ rappel, source, meilleure }`, la table de `Modele.consigneDeSecurite`) : seulement le jour où une charge
-  // prévue dépasse la plus lourde déjà faite. Jamais faite : la fiche d'ouverture le dit déjà. Semaine de mesure : sa consigne le dit déjà.
+  // prévue dépasse la plus lourde déjà faite. Jamais faite : la fiche le dit déjà (au départ, ou à l'entrée du mouvement en séance). Semaine de mesure : sa consigne le dit déjà.
   function securiteDeLExercice(x, e) {
     var s = ((e && e.securites) || {})[x.slug], exo = (((e && e.seance) || {}).exercices || [])[x.iExo];
     if (!s || nombre(s.meilleure) === null || !exo || e.seance.edition || (x.semaineDeTest && x.semaineDeTest.testee)) return null;
@@ -7155,9 +7191,10 @@
     }
     // R2 (jour sans) — le zéro d'une séance d'avant et ce qui était tenu : des faits datés (jamais écrits autrement que cités, I26).
     var js = f.zeroRep && f.zeroRep.jourSans ? { zero: { charge: f.zeroRep.charge, date: f.zeroRep.jourSans.date, vers: f.zeroRep.vers, tenue: f.zeroRep.jourSans.tenue } }
-      : f.jourSans && f.jourSans.retour === true ? { zero: { charge: f.jourSans.charge, date: f.jourSans.date }, tenue: f.jourSans.tenue } : null;
+      : f.recul && f.recul.jourSans ? { zero: { charge: f.recul.depuis, reps: f.recul.jourSans.faites, date: f.recul.jourSans.date }, tenue: { charge: f.recul.depuis, reps: f.recul.jourSans.reps, date: f.recul.jourSans.tenue } }
+      : f.jourSans && f.jourSans.retour === true ? { zero: { charge: f.jourSans.charge, reps: f.jourSans.faites, date: f.jourSans.date }, tenue: f.jourSans.tenue } : null;
     if (js) {
-      fait['jour_sans.zero'] = { charge: js.zero.charge, reps: [0], date: js.zero.date || null };
+      fait['jour_sans.zero'] = { charge: js.zero.charge, reps: [js.zero.reps || 0], date: js.zero.date || null };
       var tn = js.zero.tenue || js.tenue || null;
       if (tn) fait['jour_sans.tenue'] = { charge: tn.charge, reps: [tn.reps], date: tn.date || null };
       if (js.zero.vers !== undefined) fait['jour_sans.vers'] = { charge: js.zero.vers };
@@ -7925,7 +7962,7 @@
         var exoM = entrees && entrees.seance && (entrees.seance.exercices || [])[x.iExo], serM = exoM && exoM.series ? exoM.series : null;
         var faitesM = (x.lignes || []).filter(laLigneAUnSens).filter(function (l) { return l.validee && l.type === 'travail'; }), derM = faitesM[faitesM.length - 1];
         var vm = serM && derM && serM[derM.iSerie] ? verdictSurLaCharge(x, faitesM, serM, nombre(serM[derM.iSerie].charge_kg)) : null;
-        if (vm && vm.manquee !== null) erreurs.push('I322' + nom + '« sans marge : la suite vise… » à ' + x.message.charge + ' kg alors que la fois d’après repart de ' + vm.vers + ' kg');
+        if (vm && vm.ratee === true) erreurs.push('I322' + nom + '« sans marge : la suite vise… » à ' + x.message.charge + ' kg alors que la fois d’après repart de ' + vm.vers + ' kg');
       }
       // I116 — une charge changée a son geste.
       (x.lignes || []).forEach(function (l) {
@@ -8558,6 +8595,10 @@
       var nom = 'I321 — exercice ' + i + ' (' + x.slug + ') : ', de = nombre(r.depuis), vers = nombre(r.vers);
       if (!(vers > 0) || !(vers < de)) erreurs.push(nom + 'un recul de ' + de + ' à ' + vers + ' kg ne redescend pas');
       if (nombre(k.ligne.charge) !== vers) erreurs.push(nom + 'la ligne dit ' + k.ligne.charge + ' kg, le recul ' + vers + ' kg');
+      // Un jour sans : une charge tenue avant, un raté d'une seule séance, et des paris qui ne se comptent pas.
+      if (r.jourSans && !(nombre(r.jourSans.reps) >= 1 && r.jourSans.tenue && r.seances === 1)) erreurs.push(nom + 'un jour sans sur une charge jamais tenue');
+      if (r.jourSans && r.jourSans.retour === true && plan.protegee === true) erreurs.push(nom + 'un retour promis à une population protégée');
+      if (r.jourSans && (x.paris || []).some(function (q) { return q && !(q.fondement && q.fondement.jourSans === true); })) erreurs.push(nom + 'le pari d’une séance plus légère ne dit pas « jourSans » (il serait compté)');
       if (f.rouvert) erreurs.push(nom + 'un recul sur une recherche de charge rouverte');
     });
   }
@@ -9754,7 +9795,7 @@
       var sol = (M.SOULEVES_AU_SOL || []).indexOf(x.slug) >= 0;
       var miens = fiche.muscles_primaires || [], deja = false;
       for (var k = 0; k < i && !deja; k++) {
-        var autre = cat[exos[k] && exos[k].exercise_slug];
+        var autre = queDesChauffes(exos[k]) ? null : cat[exos[k] && exos[k].exercise_slug];
         deja = !!autre && (autre.muscles_primaires || []).some(function (m) { return miens.indexOf(m) >= 0; });
       }
       var seriesX = (exos[i] && exos[i].series) || [];
@@ -9762,9 +9803,7 @@
         var sl = seriesX[l.iSerie];
         return l.type !== 'echauffement' && sl && racine.THModele.estTravail(sl) && sl.test_pose !== true;
       })[0] || null;
-      var visee = premiere ? nombre(premiere.vise) : null;
-      var serie = premiere ? seriesX[premiere.iSerie] : null;
-      if (visee === null && serie) visee = nombre(serie.reps) !== null ? nombre(serie.reps) : nombre(serie.reps_visees);
+      var visee = premiere ? repsDeLaPremiereLigne([premiere], seriesX, x.calage && x.calage.repsDeLaLigne) : null;
       // La part de la dernière marche selon la bande (la bande est LA notion, `Modele.bandeDeReps` ; la part est recopiée ici, à part du moteur).
       var PARTS = { lourdes: 0.88, moyennes: 0.80, hautes: 0.75, longues: 0.75 };
       var partDe = function (v) { var b = v === null ? null : racine.THModele.bandeDeReps(v); return b && PARTS[b] ? PARTS[b] : 0.88; };
@@ -9890,6 +9929,13 @@
       if (!x) return;
       var nom = ' — exercice ' + i + ' (' + x.slug + ')';
       var p = x.proposition, fiche = cat[x.slug] || null;
+      // I125 (23/12/2026) — aucune chauffe avec le mouvement quand la dernière séance n'a pas donné une rep, sauf reps tapées aujourd'hui.
+      var cz = e.consignes && e.consignes[x.slug] && e.consignes[x.slug].consigne;
+      if ((p || x.surDemande) && fiche && fiche.mesure === 'reps' && fiche.charge !== 'ajoutee' && cz && cz.raison === 'pas_de_palier' && cz.fondement &&
+          (cz.fondement.seance || []).length && cz.fondement.seance.every(function (q) { return q.reps === 0; }) &&
+          !((exos[i] && exos[i].series) || []).some(function (q) { return racine.THModele.estTravail(q) && nombre(q.reps) > 0; })) {
+        erreurs.push('I125' + nom + ' : une chauffe au poids du corps alors que la dernière séance n\u2019a pas donné une rep');
+      }
       if (p) {
         var ref = nombre(p.reference);
         // I125
@@ -9898,7 +9944,7 @@
         if (p.raison === 'muscle') {
           var miens = (fiche && fiche.muscles_primaires) || [];
           for (var k = 0; k < i; k++) {
-            var autre = cat[exos[k] && exos[k].exercise_slug];
+            var autre = queDesChauffes(exos[k]) ? null : cat[exos[k] && exos[k].exercise_slug];
             if (autre && (autre.muscles_primaires || []).some(function (m) { return miens.indexOf(m) >= 0; })) {
               erreurs.push('I125' + nom + ' : chauffes « premier exercice du muscle » alors que l\u2019exercice ' + k + ' le sollicite déjà');
               break;
@@ -9928,7 +9974,7 @@
         if (fiche && M.estIsolation({ prim: fiche.muscles_primaires || [], sec: fiche.muscles_secondaires || [], stab: fiche.muscles_stabilisateurs || [] })) {
           var propres = fiche.muscles_primaires || [];
           for (var j = 0; j < i; j++) {
-            var prec = cat[exos[j] && exos[j].exercise_slug];
+            var prec = queDesChauffes(exos[j]) ? null : cat[exos[j] && exos[j].exercise_slug];
             if (prec && Semaine() && Semaine().musclesPonderes(prec).some(function (q) { return propres.indexOf(q.muscle) >= 0; })) {
               erreurs.push('I141' + nom + ' : chauffes proposées sur une isolation dont les muscles sont déjà travaillés par l\u2019exercice ' + j);
               break;
@@ -11195,7 +11241,7 @@
     reposEstConseille: reposEstConseille,
     get REPOS_ENTRE_CHAUFFES() { return Moteur().REPOS_ENTRE_CHAUFFES; },
     get REPOS_APRES_CHAUFFES() { return Moteur().REPOS_APRES_CHAUFFES; },
-    refuserChauffes: refuserChauffes,
+    refuserChauffes: refuserChauffes, chauffesDuRemplacant: chauffesDuRemplacant,
     accepterChauffes: accepterChauffes,
     gestesDuCoach: gestesDuCoach, PREFIXES_DE_REACTION: PREFIXES_DE_REACTION, GESTES_LUS_A_PART: GESTES_LUS_A_PART,
     veilleDuJour: veilleDuJour, noterVeilleDuJour: noterVeilleDuJour, veilleLegereDesGestes: veilleLegereDesGestes, retenteDe: retenteDe, causesTues: causesTues,

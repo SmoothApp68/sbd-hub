@@ -42,7 +42,7 @@ describe('le fait : `detailDeLaSeance`', () => {
     expect(d.series).toBe(2);
     expect(d.volume_kg).toBe(85 * 8 + 85 * 9);
     expect(d.records).toBe(1);
-    expect(d.seriesRecord).toEqual({ b: true });
+    expect(d.seriesRecord).toEqual({ b: 'Plus de reps · Force estimée · Meilleure série' });
   });
 });
 

@@ -24,7 +24,7 @@
 // L'entrée : `{ jour: 'AAAA-MM-JJ', reglage: 'prudent'|'normal'|'franc', intention, catalogue: {slug: fiche},
 //   seances: [{ id, debut, fin, routine_id, gestes }], series: [{ session_id, exercise_slug, type_serie, douleur, rang, … }],
 //   routines: [{ id, nom, jours, exercices: [{ exercise_slug, series: [{ type_serie }] }] }], programmeDuCoach: bool,
-//   seancesParSemaine, dureeSeanceMin, periodesAllegees: [{ debut, fin }]  (188-2 : les jours, le temps, la fréquence, l'ordre),
+//   seancesParSemaine, dureeSeanceMin, sansSuperset (« Non » aux exercices enchaînés), periodesAllegees: [{ debut, fin }]  (188-2 : les jours, le temps, la fréquence, l'ordre),
 //   priorites: [clé], volume: { muscle: placeDeVolume }, ecartes: [slug], cartes: { cle: { r, le, refus } } }`.
 
 (function (racine) {
@@ -1063,7 +1063,8 @@
     c.propositions = [{ type: 'duree', cle: 'duree|' + propose, libelle: 'Régler mes séances sur ' + propose + ' min', minutes: propose }];
     c.libelleRefus = declare ? 'Garder ' + declare + ' min' : 'Garder comme ça';
     c.reperes = [
-      propose + ' min : la durée réelle de tes séances écourtées. Pour tenir dedans, je groupe d’abord des exercices en supersets, puis je raccourcis ' +
+      propose + ' min : la durée réelle de tes séances écourtées. Pour tenir dedans, je ' +
+        (e.sansSuperset ? 'raccourcis d’abord ' : 'groupe d’abord des exercices en supersets, puis je raccourcis ') +
         'les repos des isolations, puis je retire une série aux exercices secondaires (jamais sous 2), et seulement ensuite une isolation en double. ' +
         'Jamais une priorité ni un grand mouvement (squat, soulevé, poussée, tirage).',
       'Une séance longue ne déclenche rien ; seule une séance écourtée compte. Les décharges ne comptent pas.'

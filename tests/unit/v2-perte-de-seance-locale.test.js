@@ -72,7 +72,8 @@ function bacFile(options) {
       changerDeCompte: () => Promise.resolve({ rendue: [] })
     },
     Quitter: { effacerReglagesDuCompte: () => {} },
-    enEdition: () => false, modificationAnnulable: () => false,
+    enEdition: () => false, modificationAnnulable: () => false, demanderLaMain: () => false, correctionsRetenues: {},
+    Seance: { partEnBase: () => true, modifierSerie: (s) => s },
     attente: ENTREE(), seance: { id: 's1' }, generation: 0, generationRoutines: 0, vidangeEnCours: false, vidangeARelancer: false, syncEnCours: false,
     fileLue: true, seanceLue: true, brouillonRetenu: false, journalDecide: true, profilAEnvoyer: false, envoisDeSeries: 0,
     sessionActive: { user: { id: 'A' }, expires_at: 9999999999 }, compteEnMemoire: 'A', entreeFaitePour: 'A',
@@ -83,7 +84,7 @@ function bacFile(options) {
   };
   const ctx = contexte(base, ['nouvelleGeneration', 'viderEtatDuCompte', 'oublierLaMemoireDuCompte', 'localVide',
     'vidanger', 'ecrireLaFile', 'reprendreLaLectureLocale', 'adopterLaLecture', 'chargerSeanceLocale', 'poser',
-    'retirerLeBrouillonFini', 'abandonnerSeance', 'idsSeriesDe', 'sauverSeance'].filter((n) => extraire(n)));
+    'retirerLeBrouillonFini', 'abandonnerSeance', 'idsSeriesDe', 'sauverSeance', 'avecLesCorrections'].filter((n) => extraire(n)));
   // les fonctions d'une ligne, que `extraire` ne sait pas lire
   vm.runInContext('function generationValide(g) { return g === generation; }', ctx);
   return { base, ctx, disque, finirEnvoi };

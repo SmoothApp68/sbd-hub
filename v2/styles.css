@@ -195,7 +195,7 @@
   --t-petit:12px;        /* la petite taille de texte (.etq) */
   --bordure:currentColor; /* le contour d'un geste de menu : la couleur du texte */
   /* L'or de la médaille (déplacé ici depuis un second :root, plus bas). */
-  --medaille:#ffd46b;--medaille-fond:#2e2410;--medaille-trait:#6b5420;
+  --medaille:#ffd46b;
 }
 
 /* Les chiffres s'alignent d'une ligne à l'autre, partout. */
@@ -1346,31 +1346,11 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   position:relative;flex:none;box-shadow:inset 0 0 0 1px var(--medaille-bord)}
 .medaille::after{content:"";position:absolute;left:5px;top:15px;border-left:4px solid transparent;
   border-right:4px solid transparent;border-top:6px solid var(--medaille)}
-.medaille.argent{background:radial-gradient(circle at 35% 30%,#f4f6f8 0,#b8c0c8 45%,#6f7882 100%)}
-.medaille.argent::after{border-top-color:#b8c0c8}
-.medaille.bronze{background:radial-gradient(circle at 35% 30%,#f0c9a0 0,#c98a4b 45%,#7a4a22 100%)}
-.medaille.bronze::after{border-top-color:#c98a4b}
 .recap-rec .l1{display:flex;gap:8px;align-items:center}
+.medaille-types{display:block;font-size:12px;line-height:1.4;font-weight:500;color:var(--record)}
 .recap-rec .l1 .medaille{width:14px;height:14px}
 .recap-rec .l1 .medaille::after{display:none}
 .medailles-total{font-weight:600;margin:6px 0}
-.medailles-niveaux{display:flex;gap:8px;margin:6px 0 10px}
-.medailles-niveau{flex:1;display:flex;gap:6px;align-items:center;justify-content:center;min-height:44px;background:transparent;
-  border:1px solid var(--trait);border-radius:var(--r-grand);color:var(--texte);font:inherit}
-.medailles-niveau[aria-expanded=true]{background:var(--panneau-2);border-color:var(--texte-2)}
-.medailles-niveau:disabled{color:var(--texte-3);border-color:var(--filet);cursor:default}
-.medailles-niveau:disabled .medaille{opacity:.4}
-.medailles-niveau .medaille{width:14px;height:14px}
-.medailles-niveau .medaille::after{display:none}
-.medailles-liste[hidden]{display:none}
-.record-serie{display:flex;gap:10px;align-items:flex-start;background:var(--medaille-fond);
-  border:1px solid var(--medaille-trait);border-radius:var(--r-grand);padding:10px 12px;margin:2px 0 6px 35px;
-  font-size:14px;line-height:1.35}
-.record-serie b{color:var(--texte);font-weight:620}
-.record-serie .record-avant{color:var(--texte-2);font-size:13px;margin-top:2px}
-@media (prefers-reduced-motion: no-preference){
-  .record-serie{animation:pose-medaille .35s ease-out}
-  @keyframes pose-medaille{from{transform:translateY(-4px);opacity:.6}to{transform:none;opacity:1}}}
 /* 185 — LA QUESTION DE VRAISEMBLANCE (maquette-saisie-vraisemblance-v1) : une ligne sous la série et ses boutons, jamais une
    fenêtre. Les cibles font 44 px au moins ; l'ambre est la voix du coach ; le record garde le violet des records. */
 .question-saisie{margin:4px 0 8px 35px;padding:9px 10px;background:var(--accent-fond);border-left:3px solid var(--accent);
@@ -1917,7 +1897,7 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .exo-li-v .au{font:500 12px/1 var(--pile);color:var(--texte-2)}
 /* La phrase qui dit pourquoi il n'y a pas de palier, et celle qui explique les
    lignes grisées : du texte, pas un code de moteur. */
-.exo-note,.exo-ancien-or{font-size:12px;line-height:1.5;color:var(--texte-3);padding:var(--e2) var(--e1) 0}
+.exo-note,.exo-ancien-record{font-size:12px;line-height:1.5;color:var(--texte-3);padding:var(--e2) var(--e1) 0}
 
 /* ── §7 quater.5 (125) — « Comment faire » : la fiche, puis les étapes ──────
    Transcription de maquette-comment-faire-v1.html. La fiche lit du texte (des
@@ -2777,12 +2757,13 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .recap-groupe{font:600 12px var(--pile-c);text-transform:uppercase;letter-spacing:1.2px;color:var(--texte-3);
   margin:16px 0 6px;display:flex;gap:6px;align-items:center}
 .recap-point{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor}
-.recap-groupe.or{color:var(--medaille)}
+.recap-groupe.record{color:var(--medaille)}
 .recap-groupe.coach{color:var(--texte-2)}
 .recap-mu{display:grid;grid-template-columns:120px 1fr 40px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
 .recap-mu i{display:block;height:8px;border-radius:4px;background:var(--texte-3)}
 .recap-mu b{font-weight:600;text-align:right}
 .recap-rec{border-left:3px solid var(--record);padding:6px 0 6px 10px;margin:6px 0}
+.recap-rec.recap-mieux{border-left-color:var(--trait)}
 .recap-rec .l1{font-weight:600}
 .recap-rec .l2{color:var(--texte-3);font-size:13px}
 .recap-voix{color:var(--accent);font-weight:600;margin:4px 0 8px}
@@ -4094,24 +4075,43 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .s-apercu-carte.s-on{border-color:var(--texte)}
 
 /* ── Le pouls (23/12/2026, `pouls.js`) : un fait, une seule teinte, aucune couleur de zone. ───────── */
-.pouls-carte{display:flex;gap:var(--e3);align-items:center;margin:var(--e2) var(--e4);padding:var(--e3);background:var(--panneau);
-  border:1px solid var(--trait);border-radius:12px}
+.bandeau-montre{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--texte-2);margin-top:1px}
+.bandeau-montre[hidden]{display:none}
+.bandeau-montre svg{width:14px;height:14px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:2}
+.bandeau-montre[data-etat=direct] svg{fill:var(--pouls);stroke:var(--pouls)}
+.bandeau-montre[data-etat=coupe]{color:var(--accent)}
+.pouls-carte{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center;margin:var(--e2) var(--e4);padding:var(--e3);background:var(--panneau);
+  border:1px solid var(--trait);border-radius:var(--r-grand)}
 .pouls-carte[hidden]{display:none}
-.pouls-coeur{width:28px;height:28px;flex:0 0 auto;fill:var(--pouls)}
-.pouls-corps{min-width:0}
-.pouls-bpm{display:block;font:700 28px/1.1 var(--pile-c);color:var(--texte)}
-.pouls-bpm[hidden]{display:none}
-.pouls-dit{margin:2px 0 0;font-size:13px;color:var(--texte-2);line-height:1.4}
-.repos-pouls{margin:var(--e2) 0 0;font-size:14px;color:var(--texte-2)}
+.pouls-dit{flex:1 0 100%;margin:0;font-size:14px;color:var(--texte-2);line-height:1.4}
 .menu-aide{margin:0 var(--e2) var(--e2);font-size:13px;color:var(--texte-2);line-height:1.4}
-.pouls-tuiles{grid-template-columns:repeat(3,1fr);margin-top:var(--e3)}
-.pouls-courbe{display:block;width:100%;height:auto}
+.pouls-tuiles{grid-template-columns:repeat(2,1fr);margin-top:var(--e3)}
+.pouls-tete{display:flex;justify-content:space-between;align-items:center;gap:var(--e2);min-height:48px;margin-top:var(--e3)}
+.pouls-tete button[hidden]{display:none}
+.pouls-courbe{display:block;width:100%;height:auto;touch-action:pan-y}
+.pouls-bande{fill:var(--panneau)}
+.pouls-bande.sel{fill:var(--panneau-2)}
 .pouls-trace{fill:none;stroke:var(--pouls);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.pouls-moyenne{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 4}
 .pouls-barre{stroke:var(--trait);stroke-width:1}
-.pouls-nom{fill:var(--texte-2);font-size:12px}
-.pouls-aide{margin:var(--e2) 0 0;font-size:13px;color:var(--texte-2)}
-.pouls-fin button{margin:var(--e2) 0 var(--e4)}
+.pouls-trou{opacity:.6}
+.pouls-rayure{stroke:var(--texte-3);stroke-width:1.5}
+.pouls-pic{fill:var(--texte);stroke:var(--fond);stroke-width:2}
+.pouls-pic.vide{fill:var(--fond);stroke:var(--texte)}
+.pouls-mot{fill:var(--texte-2);font-size:13px}
+.pouls-mot.milieu{text-anchor:middle}
+.pouls-mot.fort{fill:var(--texte);font:700 15px var(--pile-c)}
+.pouls-lu{min-height:46px;margin:var(--e2) 0;font-size:15px;line-height:1.5;color:var(--texte-2)}
+.pouls-lu b{display:block;color:var(--texte)}
+.pouls-exo{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:var(--e3);align-items:center;width:100%;min-height:56px;margin-bottom:var(--e2);
+  padding:var(--e2) var(--e3);text-align:left;color:var(--texte);background:var(--panneau);border:1px solid transparent;border-radius:var(--r-grand)}
+.pouls-exo.sel{border-color:var(--pouls)}
+.pouls-exo i{width:26px;height:26px;border-radius:13px;background:var(--panneau-2);font:700 15px/26px var(--pile-c);text-align:center}
+.pouls-exo small{display:block;font-size:13px;color:var(--texte-2)}
+.pouls-exo b{font:700 18px/1 var(--pile-c);white-space:nowrap}
+.pouls-serie{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:var(--e2);padding:var(--e3) var(--e1);border-bottom:1px solid var(--trait);font-size:15px}
+.pouls-serie span,.pouls-doute{color:var(--texte-2)}
+.pouls-aide{margin:var(--e2) 0 0;font-size:14px;color:var(--texte-2)}
+.pouls-fin > button{margin:var(--e3) 0 var(--e4)}
 
 /* ── La première lecture du compte (23/12/2026) : à la place du contenu, le titre de l'écran reste. ────────────────────────────── */
 main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-lecture] :is(.p-sous,#profil-rond,#etat-sync,#aide-tirage){display:none}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// tests/banc/pouls.js — LE POULS EN DIRECT (23/12/2026), dans la vraie app, navigateur réel, faux Supabase, une montre de papier (Web Bluetooth
-// simulé). Et le repos DANS L'APP ANDROID (`?enveloppe=4`, notifications permises) : ce chemin n'était joué nulle part, il plantait à la première série.
+// tests/banc/pouls.js — LE POULS D'UNE SÉANCE (23/12/2026), dans la vraie app, navigateur réel, faux Supabase, une montre de papier : d'abord par
+// le navigateur (Web Bluetooth simulé), puis tenue par l'app Android (`?enveloppe=5`, l'enveloppe parle à la page). Et le repos DANS L'APP ANDROID (`?enveloppe=4`, notifications permises) : ce chemin n'était joué nulle part, il plantait à la première série.
 //
 //   node tests/banc/pouls.js
 //   CAPTURES=<dossier> node tests/banc/pouls.js      # + captures
@@ -23,6 +23,55 @@ const verifier = (c, m, d) => { console.log((c ? '   ✅ ' : '   ❌ ') + m + (c
 const texte = (page, sel) => page.evaluate((s) => { const n = document.querySelector(s); return n && !n.hidden && n.getBoundingClientRect().height > 0 ? n.innerText.replace(/\s+/g, ' ').trim() : ''; }, sel);
 const attendre = (page, sel, motif) => page.waitForFunction((a) => { const n = document.querySelector(a[0]); return !!n && !n.hidden && new RegExp(a[1]).test(n.innerText.replace(/\s+/g, ' ')); }, [sel, motif], { timeout: 15000 })
   .then(() => true, () => false);
+
+// L'app Android tient la montre : l'enveloppe de papier parle la première, garde les mesures, rend ce que la page n'a pas rangé.
+async function androidTient(ctx, base) {
+  const photo = (n) => (CAPTURES ? page.screenshot({ path: path.join(CAPTURES, n + '.png') }) : null);
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    const E = window.__enveloppe = { ordres: [], m: { possible: true, etat: 'eteint', raison: '', nom: '', connue: true, liste: [] }, points: [] };
+    const c = new MessageChannel();
+    E.dire = (avec) => c.port1.postMessage(JSON.stringify({ montre: Object.assign({}, E.m, avec ? { points: E.points } : {}) }));
+    c.port1.onmessage = (e) => {
+      const o = JSON.parse(e.data); E.ordres.push(o);
+      E.points = E.points.filter((p) => p[0] > o.depuis);
+      if (o.montre === 'demarrer') { E.m = Object.assign(E.m, { etat: 'recherche', seance: o.seance }); E.dire(); }
+      if (o.montre === 'lire') E.dire(true);
+      if (o.montre === 'arreter') { E.dire(true); E.m = Object.assign(E.m, { etat: 'eteint', nom: '' }); delete E.m.seance; E.points = []; E.dire(); }
+    };
+    // Le plus tôt possible : l'enveloppe parle souvent avant que la page ait relu la séance en cours.
+    window.addEventListener('DOMContentLoaded', () => window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ montre: E.m }), ports: [c.port2] })));
+  });
+  const ordres = () => page.evaluate(() => window.__enveloppe.ordres);
+  await page.goto(base + '/saisie?enveloppe=5', { waitUntil: 'load' });
+  await page.waitForSelector('button.demarrer', { timeout: 60000 });
+  await page.waitForTimeout(500);
+  verifier((await ordres()).length === 0, 'app Android : sans séance, la montre n’est pas cherchée', JSON.stringify(await ordres()));
+  await page.evaluate(() => document.querySelector('button.demarrer').click());
+  verifier(await attendre(page, '.bandeau-montre', 'Je cherche ta montre') && await texte(page, '#pouls-seance') === '', 'app Android : la séance démarre, la montre se cherche seule, sans liste ni bouton', JSON.stringify(await ordres()));
+  await page.evaluate(() => { const E = window.__enveloppe, t = Math.floor(Date.now() / 1000); E.points = Array.from({ length: 90 }, (_, i) => [t + 1 + i, 100 + (i < 45 ? i : 90 - i)]); Object.assign(E.m, { etat: 'direct', nom: 'Montre A' }); E.dire(); });
+  verifier(await attendre(page, '.bandeau-montre', '^Montre$'), 'app Android : la montre est là');
+  await photo('6-android');
+  await page.waitForFunction(() => window.__enveloppe.ordres.filter((o) => o.montre === 'lire').length >= 2, null, { timeout: 20000 });
+  verifier((await ordres()).filter((o) => o.montre === 'lire').pop().depuis > 0, 'app Android : ce que la page a rangé n’est plus redemandé', JSON.stringify(await ordres()));
+  // L'app balayée puis rouverte par son icône : l'accueil, pas l'écran de séance. La montre revient quand même.
+  await page.goto(base + '/?enveloppe=5', { waitUntil: 'load' });
+  const reprise = await page.waitForFunction(() => window.__enveloppe.ordres.some((o) => o.montre === 'demarrer'), null, { timeout: 20000 }).then(() => true, () => false);
+  verifier(reprise && await page.locator('#vue-seance').isHidden(), 'app Android rouverte sur l’accueil en pleine séance : la montre se cherche seule', JSON.stringify(await ordres()));
+  await page.goto(base + '/saisie?enveloppe=5', { waitUntil: 'load' });
+  await page.waitForSelector('#vue-seance .bloc-seance');
+  await page.waitForFunction(() => window.__enveloppe.ordres.some((o) => o.montre === 'demarrer'));
+  await page.evaluate(() => { const E = window.__enveloppe; Object.assign(E.m, { etat: 'direct', nom: 'Montre A' }); E.dire(); });
+  const l = page.locator('#vue-seance .bloc-seance').nth(0).locator('.ligne-serie').nth(0), c = l.locator('input');
+  await c.nth(0).fill('80'); await c.nth((await c.count()) - 1).fill('8'); await l.locator('.ok-serie').click();
+  await page.evaluate(() => { const E = window.__enveloppe, t = E.dernier = Math.floor(Date.now() / 1000) + 200; E.points.push([t, 171]); });
+  await page.locator('#btn-terminer-bas').click();
+  await page.locator('button', { hasText: 'Enregistrer la séance' }).click();
+  await page.waitForSelector('#toast-recap:not([hidden])', { timeout: 30000 });
+  const range = await page.evaluate((u) => new Promise((ok) => { const r = indexedDB.open('trainhub-pouls-' + u); r.onsuccess = () => { const q = r.result.transaction('pouls').objectStore('pouls').getAll(); q.onsuccess = () => ok(q.result.map((x) => [x.points.length, x.points[x.points.length - 1].bpm])); }; }), U);
+  verifier(JSON.stringify(range) === '[[91,171]]', 'app Android : la dernière mesure, encore dans l’enveloppe, est rangée avec la séance', JSON.stringify(range));
+  verifier((await ordres()).some((o) => o.montre === 'arreter'), 'app Android : la montre est lâchée à la fin');
+}
 
 (async () => {
   const rendre = await Verrou.prendre('pouls');
@@ -81,9 +130,9 @@ const attendre = (page, sel, motif) => page.waitForFunction((a) => { const n = d
     await menu();
     await photo('1-menu');
     await page.locator('.menu-montre').click();
-    verifier(await attendre(page, '#pouls-seance', 'Montre A, en direct'), 'la montre est connectée depuis le ⋯ de la séance', await texte(page, '#pouls-seance'));
+    verifier(await attendre(page, '.bandeau-montre', '^Montre$'), 'la montre est connectée depuis le ⋯ de la séance : un signe en haut', await texte(page, '.bandeau-montre'));
     await battre(Array.from({ length: 40 }, (_, i) => 100 + i));
-    verifier(await attendre(page, '#pouls-seance', '139 bpm'), 'le pouls s’affiche en direct', await texte(page, '#pouls-seance'));
+    verifier(await texte(page, '#pouls-seance') === '' && !/139/.test(await texte(page, '#vue-seance')), 'aucun chiffre en direct pendant la séance', await texte(page, '#pouls-seance'));
 
     // Une série validée : le repos part, dans l'app Android comme ailleurs.
     const valider = async (bloc, k, kg) => {
@@ -102,13 +151,17 @@ const attendre = (page, sel, motif) => page.waitForFunction((a) => { const n = d
     await cacher('visible');
     verifier(await page.evaluate(() => window.__retirees.indexOf('serie') >= 0), 'au retour dans l’app, la carte se retire');
     await battre(Array.from({ length: 30 }, (_, i) => 139 - i));
-    verifier(await attendre(page, '#repos', 'Pouls : 139 → 110 pendant ce repos'), 'sous le repos, le pouls du début et celui d’à présent', await texte(page, '#repos'));
     const passer = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#repos button')).find((x) => x.textContent === 'Passer'); return b.getBoundingClientRect().right; });
     verifier(passer <= 360, 'à 360 px, « Passer » tient dans l’écran', passer);
     await photo('2-repos');
-    await page.evaluate(() => { window.__saut += 20000; });
+    // La liaison tombe deux minutes : l'écran le dit, puis la montre revient seule.
+    await page.evaluate(() => { const g = window.__montre.a.gatt; g.vrai = g.connect; g.connect = async () => { throw new Error('partie'); }; window.__montre.a.ongattserverdisconnected(); window.__saut += 125000; document.dispatchEvent(new Event('visibilitychange')); });
+    verifier(await attendre(page, '.bandeau-montre', 'Montre perdue') && await attendre(page, '#pouls-seance', 'Liaison perdue depuis 2 min. Je cherche ta montre, tu peux continuer ta séance.'), 'montre perdue : dite, avec sa durée', await texte(page, '#pouls-seance'));
+    await photo('3-perdue');
+    await page.evaluate(() => { const g = window.__montre.a.gatt; g.connect = g.vrai; });
+    verifier(await attendre(page, '.bandeau-montre', '^Montre$') && await texte(page, '#pouls-seance') === '', 'elle revient seule, la ligne s’en va');
+    await battre(Array.from({ length: 60 }, (_, i) => (i < 30 ? 100 + i * 2 : 158 - (i - 30))));
     await valider(1, 0, 40);
-    verifier(!/Pouls/.test(await texte(page, '#repos')), 'une mesure qui a vieilli ne se dit plus', await texte(page, '#repos'));
     await battre(Array.from({ length: 200 }, (_, i) => 110 + Math.round(20 * Math.sin(i / 15))));
 
     // La fin : le récap, la courbe, la suppression.
@@ -117,15 +170,40 @@ const attendre = (page, sel, motif) => page.waitForFunction((a) => { const n = d
     await page.waitForSelector('#toast-recap:not([hidden])', { timeout: 30000 });
     verifier(await page.evaluate(() => window.__montre.a.gatt.connected) === false, 'la montre est déconnectée à la fin de la séance');
     await page.locator('#toast-recap button').first().click();
-    verifier(await attendre(page, '.pouls-fin', 'pouls moyen.*139 pouls le plus haut.*90 pouls le plus bas.*sur ce téléphone seulement'), 'le récap dit la moyenne, le plus haut, le plus bas', await texte(page, '.pouls-fin'));
-    const trace = await page.evaluate(() => ({ t: document.querySelectorAll('.pouls-trace').length, b: document.querySelectorAll('.pouls-barre').length, l: document.documentElement.scrollWidth }));
-    verifier(trace.t >= 1 && trace.b === 2 && trace.l <= 360, 'la courbe, une barre par exercice, rien ne déborde à 360 px', JSON.stringify(trace));
-    await photo('3-recap');
-    await page.locator('.pouls-fin button').click();
+    verifier(await attendre(page, '.pouls-fin', 'pouls moyen.*158 au plus haut.*Zone rayée : pas de mesure pendant 2 min.*sur ce téléphone seulement'), 'le récap dit la moyenne, le plus haut et son exercice, le trou', await texte(page, '.pouls-fin'));
+    const trace = () => page.evaluate(() => ({ t: document.querySelectorAll('.pouls-trace').length, p: document.querySelectorAll('.pouls-pic').length, r: document.querySelectorAll('.pouls-trou').length, e: document.querySelectorAll('.pouls-exo').length, l: document.documentElement.scrollWidth }));
+    const t1 = await trace();
+    verifier(t1.t === 2 && t1.p === 2 && t1.r === 1 && t1.e === 2 && t1.l <= 360, 'la courbe coupée par le trou, un pic par série, un bouton par exercice, rien ne déborde à 360 px', JSON.stringify(t1));
+    await page.locator('.pouls-courbe').scrollIntoViewIfNeeded();
+    await photo('4-recap');
+    await page.locator('.pouls-courbe').click({ position: { x: 5, y: 60 } });
+    verifier(await attendre(page, '.pouls-lu', 'série 1.*80\\s*kg\\s*×\\s*8, pic à 139, \\d+ min après le début'), 'un pic touché dit sa série', await texte(page, '.pouls-lu'));
+    await page.locator('.pouls-exo').nth(1).click();
+    const t2 = await trace();
+    verifier(t2.p === 1 && t2.e === 0 && /Série 1.*158/.test(await texte(page, '.pouls-liste')), 'un exercice touché s’agrandit, ses séries en dessous', JSON.stringify(t2) + await texte(page, '.pouls-liste'));
+    await photo('5-exercice');
+    // La dernière série finit la séance : son pic touche le bord droit du dessin, son nombre doit rester entier (vu rogné en ligne, 23/12/2026).
+    const auBord = await page.evaluate(() => {
+      const points = Array.from({ length: 61 }, (_, t) => ({ t, bpm: 100 + t })), place = document.createElement('div');
+      const recit = THPoulsFin.raconter(points, [{ nom: 'Squat', series: [{ t: 60, fin: 60, rang: '1', valeur: '100 kg × 5' }] }], 15);
+      document.querySelector('.pouls-fin').parentNode.appendChild(place);
+      THRendu.rendrePoulsFin(place, { resume: { bas: 100, haut: 160, moyenne: 130 }, recit, tracer: () => [points], surSupprimer() {} });
+      place.querySelector('.pouls-exo').click();
+      const mots = [...place.querySelectorAll('.pouls-mot')].map((n) => { const b = n.getBBox(); return [n.textContent, Math.round(b.x), Math.round(b.x + b.width)]; });
+      const large = place.querySelector('.pouls-courbe').viewBox.baseVal.width;
+      place.remove();
+      return { vu: mots.some((m) => m[0] === '160'), dehors: mots.filter((m) => m[1] < 0 || m[2] > large) };
+    });
+    verifier(auBord.vu && !auBord.dehors.length, 'un pic au tout dernier instant : son nombre se lit en entier', JSON.stringify(auBord));
+    await page.locator('.pouls-tete button').click();
+    verifier((await trace()).e === 2, '« Toute la séance » revient');
+    await page.locator('.pouls-fin > button').click();
     await page.locator('#feuille-contenu button', { hasText: 'Supprimer' }).click();
     await page.waitForFunction(() => { const z = document.querySelector('.pouls-fin'); return z && !z.children.length; }, null, { timeout: 15000 }).catch(() => {});
     const reste = await page.evaluate((u) => new Promise((ok) => { const r = indexedDB.open('trainhub-pouls-' + u); r.onsuccess = () => { const q = r.result.transaction('pouls').objectStore('pouls').count(); q.onsuccess = () => ok(q.result); }; }), U);
     verifier(reste === 0, '« Supprimer le pouls de cette séance » le retire du téléphone', reste);
+    await page.close();   // un seul onglet a la main
+    await androidTient(ctx, base);
     verifier(!corps.some((c) => /bpm|pouls|heart/i.test(c)), 'aucune requête ne porte le pouls', corps.filter((c) => /bpm|pouls|heart/i.test(c)).join(' ').slice(0, 300));
   } finally { await nav.close(); await new Promise((r) => serveur.close(r)); rendre(); }
   verifier(!errs.length, 'aucune erreur de page', errs.join(' | '));

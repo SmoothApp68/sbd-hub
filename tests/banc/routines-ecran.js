@@ -135,6 +135,22 @@ const ALIAS_COMMUNS = [
   { alias: 'Deadlift (Barbell)', slug: 'souleve-terre', source: 'hevy' }
 ];
 
+// 23/12/2026 — UNE EXCEPTION DIT CE QUE L'ÉCRAN MONTRAIT (comme `direLEcran` du banc de séance) : « Timeout 30000ms » ne dit ni si la page a fini de charger, ni
+// quelle vue est affichée, ni quelles attentes ont touché leur plafond avant. Une seule ligne, la dernière : `tout.js` ne montre que la fin du journal.
+let pagePrincipale = null;
+const direLException = async (e) => {
+  console.log(String((e && e.stack) || e));
+  const lecture = pagePrincipale ? pagePrincipale.evaluate(() => ({
+    adresse: location.pathname, chargee: document.readyState, cachee: document.visibilityState,
+    vues: Array.from(document.querySelectorAll('main > section')).filter((x) => !x.hidden).map((x) => x.id),
+    liste: ((document.getElementById('liste-routines') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+    sync: (document.getElementById('etat-sync') || {}).textContent
+  })).catch((x) => ({ illisible: String(x).slice(0, 120) })) : null;
+  const vu = await Promise.race([lecture, new Promise((r) => setTimeout(() => r({ illisible: 'la page ne répond pas en 5 s' }), 5000))]);   // plafond : une page figée ne rend jamais la main
+  console.log('à l’écran au moment de l’exception : ' + JSON.stringify(Object.assign({}, vu, { enVol: reseau.enVol, requetes: reseau.total, plafonds: statAttente.plafonds })));
+  process.exit(1);
+};
+
 (async () => {
   await require('./verrou.js').prendre();   // 168
   // ── Le Supabase de papier, avec les DEUX index uniques de la vraie base ──
@@ -270,7 +286,7 @@ const ALIAS_COMMUNS = [
   };
   await ctx.addInitScript(SCRIPT_JETON);
 
-  const page = await ctx.newPage();
+  const page = pagePrincipale = await ctx.newPage();
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 140)));
 
@@ -373,6 +389,8 @@ const ALIAS_COMMUNS = [
       // `routines → routine_exercises → routine_sets`. `projeterUne` descend
       // déjà récursivement ; il fallait seulement que la donnée soit là.
       if (table === 'routines') reseau.lecturesRoutines++;
+      // ROU-3 — l'écriture passe, la relecture juste après échoue (le réseau de la salle).
+      if (table === 'routines' && reseau.lectureEnPanne) return json({ code: '57014', message: 'délai dépassé' }, 500);
       // 164 — VOULU : la réponse est CONSTRUITE à la requête (l'état d'alors) et rendue plus tard, comme une 4G lente.
       // La requête retenue ne compte pas « en vol » : le banc doit pouvoir enregistrer pendant qu'elle attend.
       let attente = null;
@@ -1352,6 +1370,7 @@ const ALIAS_COMMUNS = [
 
   await page.click('#btn-supprimer-routine');
   await jusqua('confirmation de suppression', menuOuvert);
+  reseau.lectureEnPanne = true;   // ROU-3 : la suppression passe, la relecture échoue
   await entree('^Supprimer$');
   // 135 — la suppression a fini quand la bibliothèque est revenue, et le réseau s'est tu.
   await jusqua('suppression faite', () => vueVisible(page, 'vue-saisie'));
@@ -1376,9 +1395,11 @@ const ALIAS_COMMUNS = [
     base.sets.filter((x) => x.session_id === 'sess-issue').length === 1,
     JSON.stringify({ seance: !!seance, routine_id: seance && seance.routine_id,
                      series: base.sets.filter((x) => x.session_id === 'sess-issue').length }));
-  ok('[41] et elle quitte la liste tout de suite',
+  ok('[41] et elle quitte la liste tout de suite, même quand la relecture échoue',
     !new RegExp(routineQuiAServi.nom).test(await texte('#liste-routines')),
     (await texte('#liste-routines')).replace(/\n+/g, ' | ').slice(0, 80));
+  reseau.lectureEnPanne = false;
+  await aller('/saisie');
 
   console.log('\n══ 7. LE NOM REDEVIENT LIBRE ══');
   await nouvelleRoutine('#liste-routines .principal');
@@ -2787,4 +2808,4 @@ const ALIAS_COMMUNS = [
   await nav.close();
   await new Promise((r) => serveur.close(r));
   process.exit(echecs ? 1 : 0);
-})();
+})().catch(direLException);

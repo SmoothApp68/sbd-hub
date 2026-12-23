@@ -1700,9 +1700,12 @@
 
   // 173 (refonte « Vivant », accueil) — LA PROCHAINE SÉANCE : la routine qui SUIT, dans l'ordre de la bibliothèque, la dernière
   // routine faite. Le dossier en cours est celui de cette dernière routine (un dossier est une étiquette, sans ordre ni cycle :
-  // l'ordre est celui de `visibles`, que la personne range) ; après la dernière du dossier, on reprend la première. Rien ne se
-  // déduit sans séance faite d'une routine encore là : pas de carte. `seances` : `[{ routine_id, debut }]`, dans n'importe quel ordre.
-  function routineSuivante(routines, seances) {
+  // l'ordre est celui de `visibles`, que la personne range) ; après la dernière du dossier, on reprend la première.
+  // 23/12/2026 (revue des écrans, F10) — SANS SÉANCE FAITE d'une routine encore là, un PROGRAMME a un début : la première routine de son
+  // dossier. `dossiersOrdonnes` : le programme construit par le coach, puis celui dont un bloc est en cours (l'app les donne, le premier qui
+  // a une routine gagne). Sans programme, rien ne se déduit (des routines faites à la main n'ont pas d'ordre voulu) : `null`.
+  // `seances` : `[{ routine_id, debut }]`, dans n'importe quel ordre.
+  function routineSuivante(routines, seances, dossiersOrdonnes) {
     var vis = visibles(routines).filter(function (r) { return !r.archivee_a && r.id; });
     var parId = {};
     vis.forEach(function (r) { parId[r.id] = r; });
@@ -1714,9 +1717,12 @@
       quand = t;
       derniere = parId[s.routine_id];
     });
-    if (!derniere) return null;
-    var d = dossierPropre(derniere.dossier);
-    var groupe = vis.filter(function (r) { return dossierPropre(r.dossier) === d; });
+    var duDossier = function (d) { return vis.filter(function (r) { return dossierPropre(r.dossier) === d; }); };
+    if (!derniere) {
+      var premier = (dossiersOrdonnes || []).filter(function (d) { return !!d && duDossier(d).length > 0; })[0];
+      return premier ? { routine: duDossier(premier)[0], derniere: null } : null;
+    }
+    var groupe = duDossier(dossierPropre(derniere.dossier));
     var i = groupe.indexOf(derniere);
     if (i < 0 || !groupe.length) return null;
     return { routine: groupe[(i + 1) % groupe.length], derniere: derniere };

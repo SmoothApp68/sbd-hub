@@ -532,7 +532,7 @@
     // 23514, que la file classe DÉFINITIVE : la séance serait perdue pour une
     // salle trop longue. Perdre trois caractères vaut mieux que perdre la
     // séance — et le champ porte déjà un `maxlength` qui rend le cas théorique.
-    return (max && t.length > max) ? t.slice(0, max) : t;
+    return max ? racine.THModele.couperTexte(t, max) : t;
   }
 
   // ── Structure ───────────────────────────────────────────────────────────
@@ -2174,6 +2174,64 @@
         return v !== null && v !== undefined && v !== '';
       });
     }).map(function (p) { return { iExo: p.iExo, iSerie: p.iSerie }; });
+  }
+
+  // ══ CE QU'IL RESTE À FAIRE, ET LE RACCOURCI EN COURS DE SÉANCE (23/12/2026, MOTEUR « Delta du 23/12/2026 — le temps restant ») ═════════
+  //
+  // « Il me reste 20 minutes » : la MÊME compression que « J'ai peu de temps » (`Moteur.raccourcirRoutine`, `Moteur.appliquerRaccourci`, jamais une
+  // seconde règle), appliquée à ce qui reste. Une série est « à faire » quand elle n'est ni validée, ni venue de la base, ni déjà remplie
+  // (`rempliesNonValidees` : ce que la personne a tapé reste). `resteAFaire` rend une pseudo-routine au vocabulaire des routines (chaque exercice de
+  // la séance, à sa place, ne portant que ses séries à faire ; `id` = son rang dans la séance) : `Moteur.structureDeRoutine` la lit telle quelle,
+  // et les exercices finis y valent zéro, mais gardent leur place (les paires de voisins d'un superset restent des voisins de la séance).
+  function estAFaire(serie, tapes) {
+    if (!serie || partEnBase(serie)) return false;
+    return !tapes.some(function (c) { var v = serie[c]; return v !== null && v !== undefined && v !== ''; });
+  }
+  function resteAFaire(seance) {
+    var tapes = colonnesDeMesure();
+    return {
+      exercices: ((seance && seance.exercices) || []).map(function (e, i) {
+        return { id: i, exercise_slug: e.exercise_slug, repos_cible_s: e.repos_cible_s === undefined ? null : e.repos_cible_s,
+                 groupe_superset: e.groupe_superset === undefined ? null : e.groupe_superset,
+                 series: (e.series || []).filter(function (q) { return estAFaire(q, tapes); }) };
+      })
+    };
+  }
+  // Applique le résultat d'un raccourci (`applique` = `Moteur.appliquerRaccourci(resteAFaire(seance), resultat)`) à la SÉANCE : seules des séries « à
+  // faire » partent (jamais une série faite, validée ou remplie), un exercice sans plus aucune série s'en va, un superset ou un repos raccourci
+  // s'écrit sur la ligne. La séance reçue n'est jamais modifiée.
+  function appliquerLeRaccourci(seance, reste, applique) {
+    var gardes = {};
+    ((applique && applique.routine && applique.routine.exercices) || []).forEach(function (x) { gardes[x.id] = x; });
+    var exos = (seance.exercices || []).map(function (e, i) {
+      var r = reste.exercices[i];
+      if (!r || !r.series.length) return e;                       // rien à faire ici : l'exercice reste tel quel
+      var x = gardes[i];
+      var reste_ = x ? x.series : [];                              // retiré : aucune série à faire ne reste
+      var exo = copie(e);
+      exo.series = (e.series || []).filter(function (q) { return r.series.indexOf(q) < 0 || reste_.indexOf(q) >= 0; });
+      if (x) {
+        if (x.groupe_superset !== undefined) exo.groupe_superset = x.groupe_superset;
+        if (x.repos_cible_s !== undefined) exo.repos_cible_s = x.repos_cible_s;
+      }
+      return exo;
+    });
+    // Un exercice qui n'a plus aucune série s'en va. Comme au démarrage (`creerSeance`), sa ligne de routine est notée dans `raccourcie.retires` :
+    // la question de fin ne propose jamais de la retirer de la routine, et le geste `raccourci` s'écrit avec la séance (le coach de la semaine
+    // le lit comme « J'ai peu de temps »). Une séance déjà raccourcie au départ garde son souvenir ; on y ajoute seulement les lignes retirées.
+    var partis = exos.filter(function (e) { return (e.series || []).length === 0; });
+    var suivants = exos.filter(function (e) { return (e.series || []).length > 0; });
+    var sortie = normaliserGroupes(avecExercices(seance, suivants));
+    var ids = partis.map(function (e) { return e.routine_exercise_id; }).filter(function (x) { return x !== null && x !== undefined; });
+    if (ids.length) {
+      var avant = seance.raccourcie || {};
+      sortie = Object.assign({}, sortie, { raccourcie: Object.assign({}, avant, { retires: (avant.retires || []).concat(ids) }) });
+    }
+    return noterGeste(sortie, { geste: 'raccourci', retires: partis.map(function (e) { return e.exercise_slug; }) });
+  }
+  // Ce que le raccourci retire, dit en séries : le nombre de séries à faire avant et après (pour la phrase de l'écran).
+  function nombreDeSeriesAFaire(seance) {
+    return resteAFaire(seance).exercices.reduce(function (n, e) { return n + e.series.length; }, 0);
   }
 
   // ══ LA DURÉE DE LA BARRE DE SÉANCE (62, ECRAN-SAISIE §7 octies bis) ══════
@@ -3841,6 +3899,9 @@
     sansPeriodesAllegees: sansPeriodesAllegees,
     compter: compter,
     rempliesNonValidees: rempliesNonValidees,
+    resteAFaire: resteAFaire,
+    appliquerLeRaccourci: appliquerLeRaccourci,
+    nombreDeSeriesAFaire: nombreDeSeriesAFaire,
     remettreSerie: remettreSerie,
     quitterRang: quitterRang,
     rendreRang: rendreRang,

@@ -51,7 +51,8 @@ const CONSIGNE = 'Tu es le coach de Trainbase. Tu réponds à une question sur l
 const CONSIGNE_COMPRENDRE = 'Tu ranges la demande d\'un pratiquant de musculation dans UNE intention de l\'outil, avec la clé de la liste qui ' +
   'correspond. `pourquoi` : la personne demande pourquoi le coach propose une charge sur un exercice (la clé est l\'exercice) ; tu ignores le nombre. ' +
   '`competence` : la personne dit vouloir réussir une figure (muscle-up, planche, front lever…) ; la clé est la figure. ' +
-  'Tu ne réponds rien d\'autre. Dans le doute, `hors_liste`. Tu ne choisis jamais une clé absente des listes.';
+  'Tu ne réponds rien d\'autre. Le mot « charge » remplace un poids resté sur le téléphone : une charge à atteindre sur un exercice est `objectif_charge`. ' +
+  'Dans le doute, `hors_liste`. Tu ne choisis jamais une clé absente des listes.';
 
 function entetes(origine: string | null) {
   const h: Record<string, string> = {

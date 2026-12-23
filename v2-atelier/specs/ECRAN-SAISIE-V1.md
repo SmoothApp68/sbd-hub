@@ -715,9 +715,9 @@ duplication : que du câblage.** Le code : `v2/js/parler.js` (`THParler`, pur), 
 - **Les intentions** (enum fermé) : `priorites` (clé ∈ exercices et muscles prioritaires), `duree` (clé ∈ `Profil.DUREES`), `seances` (jours 2 à 6,
   feuille « Séances par semaine »), `objectif` (clé ∈ `OBJECTIFS`), `materiel` (clé ∈ `MATERIELS`), `raides` (clé ∈ `ZONES_RAIDES`), `programme`
   (jours facultatifs : `ouvrirQuestionnaire({ refaire: true, jours })`), `ecarter` (clé ∈ exercices faits : la ligne « Écarter » des exercices écartés),
-  `objectif_charge` (clé ∈ exercices faits, `nombre` = la charge dite : la feuille d'objectif, charge pré-remplie), `competence` (« Pas encore : je sais le
+  `objectif_charge` (clé ∈ exercices faits, la feuille d'objectif ; la charge s'y tape, elle ne passe pas par l'IA depuis le 23/12/2026), `competence` (« Pas encore : je sais le
   noter, pas encore le construire. », aucune puce), `hors_liste` (« Je ne sais pas encore faire ça. » + puce vers le Profil, aussi pour une réponse bloquée
-  ou en erreur). Une clé hors de la liste de SON intention, un `jours` hors 2 à 6, un nombre absent de la phrase (`nombresDe`) : `hors_liste`.
+  ou en erreur). Une clé hors de la liste de SON intention, un `jours` hors 2 à 6, un nombre de séances absent de la phrase (`nombresDe`) : `hors_liste`.
 - **`pourquoi`** (11/12/2026, décision d'Aurélien, aucune duplication) : « pourquoi 82,5 kg au squat ? ». Clé ∈ exercices faits (la liste déjà construite
   pour `ecarter` et `objectif_charge`, `LISTES_DE_L_INTENTION.pourquoi = ['exercices_faits']`, copie prouvée identique). Le chat NE lance pas de séance et ne
   renvoie pas vers la séance : il AFFICHE ce que la feuille « Pourquoi » répondrait. **Source** : hors séance il n'y a pas de plan (`planDuSlug` exige une
@@ -1759,7 +1759,7 @@ met-elle à jour la routine ?
 > remplie (charge, reps, durée ou distance tapées) mais pas validée n'entre pas dans la séance
 > enregistrée (§5.2) ; « Terminer » le dit d'abord, dans la même feuille (le modèle de « Supprimer
 > cette séance ? ») : « 2 séries remplies ne sont pas validées : elles ne seront pas gardées. »,
-> **Terminer quand même** (rouge : il jette ce qui a été tapé) / **Les valider** (ferme la feuille
+> **Terminer quand même** (rouge : il jette ce qui a été tapé) / **Voir les séries** (« Les valider » jusqu'au 23/12/2026 ; ferme la feuille
 > et amène la première de ces lignes en vue ; la valider reste le geste de l'utilisateur). Une
 > intention de routine ou un chiffre gris du coach n'est pas une valeur tapée. Sans série remplie,
 > rien ne change.
@@ -1770,7 +1770,7 @@ met-elle à jour la routine ?
 > fin dit alors « Aucune série validée : rien à enregistrer. », sans titre, salle, note, question de routine ni case
 > facultative, et propose **Abandonner** (le geste principal, immédiat : rien n'est perdu) et **Continuer la séance**
 > (ferme la feuille). Avec des séries remplies mais pas validées, elle le dit d'abord (« 2 séries remplies ne sont pas
-> validées. ») et propose **Les valider** (le geste du §7 septies.4 E4) ou **Abandonner** (rouge : il jette ce qui a
+> validées. ») et propose **Voir les séries** (« Les valider » jusqu'au 23/12/2026 ; le geste du §7 septies.4 E4) ou **Abandonner** (rouge : il jette ce qui a
 > été tapé). L'Édition d'une séance terminée ne change pas.
 
 > **Une séance trop longue : l'app le dit et demande — 23/10/2026, décision d'Aurélien (prompt 147).** À « Terminer »
@@ -3898,7 +3898,7 @@ Aucune donnée, aucune règle, aucun texte retiré : la forme change. (1) **La c
 Mêmes données, mêmes textes : (1) un chiffre héros par carte qui en a un (le mois : « 13 t » 38 px puis « 14 » 26 px en Condensed ; le poids de corps 42 px, sa variation en `--donnees`) ; (2) les liserés dorés retirés (les cartes ressortent par leur surface) ; (3) le volume par muscle en barres horizontales `--donnees` (largeur proportionnelle au plus grand, le nombre à droite) ; (4) le dernier record : étoile et pastille « RECORD » `--record`, la charge × reps en gras ; (5) les courbes lisent les jetons (`--donnees` pour la série principale, `--record` pour la ligne du meilleur atteint) — il n'y a pas de Chart.js dans l'app : ce sont des SVG, colorés par classes CSS ; (6) « Peser » sur la carte du poids de corps (la même feuille que la ligne « Poids » du Profil) et « Tous mes exercices » sous les trois derniers exercices de « Par exercice » (la même destination que la porte du Profil, qui reste).
 
 ## Refonte « Vivant » — l'accueil, « Prochaine séance » (173, 25/10/2026, décision d'Aurélien : « l'app plus directe »)
-En tête de Mes séances (`#prochaine-seance`) : la routine qui SUIT la dernière routine faite (`Routines.routineSuivante` : l'ordre de la bibliothèque, dans le dossier de la dernière routine faite ; après la dernière du dossier, la première). Sans séance faite d'une routine encore présente (ou archivée), pas de carte. La carte : « PROCHAINE SÉANCE », le nom, « n exercices · n séries · durée estimée » (comme la carte de routine de Saisie), [Démarrer] — le MÊME démarrage que Saisie (`demarrerRoutineParId`, carte « peu de temps » comprise) — et « Autre routine › » vers Saisie. Pendant une séance en cours, [Reprendre] rouvre la séance. L'historique de la semaine reste dessous, inchangé ; les cartes suivent le lot 1 (chiffres en Condensed).
+En tête de Mes séances (`#prochaine-seance`) : la routine qui SUIT la dernière routine faite (`Routines.routineSuivante` : l'ordre de la bibliothèque, dans le dossier de la dernière routine faite ; après la dernière du dossier, la première). Sans séance faite d'une routine encore présente (ou archivée), pas de carte *(changé le 23/12/2026 : la première routine d'un programme, voir le delta de ce jour)*. La carte : « PROCHAINE SÉANCE », le nom, « n exercices · n séries · durée estimée » (comme la carte de routine de Saisie), [Démarrer] — le MÊME démarrage que Saisie (`demarrerRoutineParId`, carte « peu de temps » comprise) — et « Autre routine › » vers Saisie. Pendant une séance en cours, [Reprendre] rouvre la séance. L'historique de la semaine reste dessous, inchangé ; les cartes suivent le lot 1 (chiffres en Condensed).
 
 **Delta du 21/11/2026 — pendant une séance en cours, la carte décrit CETTE séance.** Défaut constaté en prod : une séance « Haut B » en cours, la carte disait « PROCHAINE SÉANCE · Bas A · … » avec « Continuer la séance », qui rouvrait Haut B. Désormais, séance en cours : étiquette « SÉANCE EN COURS », nom = le titre de la séance, méta « N exercices · F/T séries » (T = `Routines.apercu` sur les exercices de la séance, F = `Seance.compter(…).travail`, la règle unique `compteSeriesTravail`), bouton « Continuer la séance » ; « Autre routine › » est masqué (lancer une autre routine depuis là n'a pas de sens) ; plus de durée estimée. L'app ne calcule plus `routineSuivante` pendant une séance. Hors séance, rien ne change. Aucune décision du coach. Tests : `tests/unit/v2-vivant-accueil.test.js`, banc `accueil-en-cours`.
 
@@ -4131,9 +4131,14 @@ Aucune décision du coach ne change, aucun invariant.
 - **Une seule carte « À faire » à la fois** : UNE liste, `cartesAFaire` (app.js), dans l'ordre où Programme posait déjà ses cartes (bilan de la semaine de mesure, fins de bloc et accessoires par dossier, semaine qui déraille, routine pas finie d'enregistrer) : aucun second classement. Programme montre la première (`cartesAFaireVisibles`) ; « N autres à faire › » (`#a-faire-autres`) ouvre les autres, « Replier » les range ; quitter Programme referme. Le point de l'onglet et la ligne « N choses à faire dans Programme » de S'entraîner lisent le NOMBRE de la même liste (`aFaireDeProgramme`). Les lignes « Fait : … » (annulation) et les choix déjà faits de la semaine restent lisibles. Test : `tests/unit/v2-allegements-entrainer-programme.test.js`.
 - **La semaine sur une ligne chacune** : `Rendu.rendreJours` rend, par séance, « nom · date courte · durée · records en pastille », puis en sous-texte la ligne « N exercices · N séries de travail » (le nombre de la carte résumé) et DEUX exercices au plus (`APERCU_MAX` = 2, « et N autres exercices »). L'en-tête de jour disparaît (la date est sur la ligne) ; une sortie garde sa carte évidée ; le toucher ouvre le détail, le « ⋯ » reste à côté. Tests : `v2-ta-semaine`, `v2-lisibilite-tours`.
 
+## Delta du 23/12/2026 — « Un imprévu » dans le « ⋯ » de la séance
+
+- Le « ⋯ » de la séance gagne « Un imprévu » (sous « S'entraîner ensemble », avant « Abandonner la séance »), seulement s'il reste des séries à faire. La feuille propose « La machine est prise » (la feuille « Machine prise » de l'exercice qui attend) et « Je manque de temps » (« Il te reste combien de temps ? » : un champ en minutes, puis la carte de « J'ai peu de temps » sur ce qui reste à faire).
+- Une feuille « Squat à la barre : avant ta première série » s'ouvre une fois à la création de la séance quand la personne n'a jamais fait ce geste à la barre ; un seul bouton, « Compris ». Détail et sources : MOTEUR, delta du 23/12/2026.
+
 **Delta du 23/12/2026 — « Parler au coach » : le poids, le corps et l'image de soi ne partent jamais (décision du chef de projet, sur le constat d'Aurélien).**
 
-Aucune décision du coach ne change, aucun invariant. `Assistant.sujetSensible` rend `'gabarit'` pour ce que la personne dit de son poids, de son corps ou de l'image qu'elle en a (se décrire, le poids pris, « mon poids », le surpoids, l'image du corps) ; « poids du corps », « poids de travail », « gros dos », « développé trop lourd » n'en sont pas. Même liste dans `controle.js` (la fonction refuse aussi). « Pourquoi » et la fonction répondent `REFUS.gabarit`. Une liste de mots interdits ne suffit pas (contradicteur : 58 remarques sur 127 passaient) : dans « Parler au coach », `Parler.epurer(phrase, index)` RECOMPOSE ce qui part avec un vocabulaire FERMÉ (mots d'entraînement d'`assistant.js`, libellés du Profil et des figures, noms du catalogue, `MOTS_DE_DEMANDE`) ; un mot inconnu reste sur le téléphone, une faute d'une lettre rend le mot du vocabulaire, les mots du poids et du corps n'y sont jamais (`JAMAIS`, sauf « au poids du corps »). Quand la personne a parlé de son gabarit, la carte dit « J'ai gardé ta demande d'entraînement. Le reste, ça reste sur ton téléphone. » Échec fermé : rien ne part si la phrase est sensible autrement ou s'il ne reste aucun mot d'entraînement. Limite connue : un nombre seul (« 95 kilos ») ne se distingue pas d'une charge ; « Demander au coach » (question libre du « Pourquoi ») garde la seule liste de motifs. Aucune réponse sur le poids ni l'alimentation. Test : `tests/unit/v2-parler-gabarit.test.js`.
+Aucune décision du coach ne change, aucun invariant. `Assistant.sujetSensible` rend `'gabarit'` pour ce que la personne dit de son poids, de son corps ou de l'image qu'elle en a (se décrire, le poids pris, « mon poids », le surpoids, l'image du corps) ; « poids du corps », « poids de travail », « gros dos », « développé trop lourd » n'en sont pas. Même liste dans `controle.js` (la fonction refuse aussi). « Pourquoi » et la fonction répondent `REFUS.gabarit`. Une liste de mots interdits ne suffit pas (contradicteur : 58 remarques sur 127 passaient) : dans « Parler au coach », `Parler.epurer(phrase, index)` RECOMPOSE ce qui part avec un vocabulaire FERMÉ (mots d'entraînement d'`assistant.js`, libellés du Profil et des figures, noms du catalogue, `MOTS_DE_DEMANDE`) ; un mot inconnu reste sur le téléphone, une faute d'une lettre rend le mot du vocabulaire, les mots du poids et du corps n'y sont jamais (`JAMAIS`, sauf « au poids du corps »). Quand la personne a parlé de son gabarit, la carte dit « J'ai gardé ta demande d'entraînement. Le reste, ça reste sur ton téléphone. » Échec fermé : rien ne part si la phrase est sensible autrement ou s'il ne reste aucun mot d'entraînement. AUCUN POIDS NE PART : `Parler.nombresQuiPartent` ne laisse sortir qu'une durée de séance et un entier de 1 à 7 (nombres en lettres compris, `Modele.nombresEnChiffres`) ; un autre nombre disparaît, ou devient « charge » si la phrase cite un exercice ; la charge d'un objectif se tape dans la feuille, l'IA n'en rend aucune. Limite connue : « Demander au coach » (question libre du « Pourquoi ») garde la seule liste de motifs. Aucune réponse sur le poids ni l'alimentation. Test : `tests/unit/v2-parler-gabarit.test.js`.
 
 ### Delta du 23/12/2026 — « Parler au coach » : les défauts de la relecture
 
@@ -4171,6 +4176,36 @@ Relecture du code avant les testeurs. La file du téléphone est la promesse d'e
 **« Annuler » un essai de marche** : l'exercice de départ se retrouve par les identifiants de ses séries faites, jamais par sa place
 (« Ajouter après » et « Plus tard » glissent un bloc entre les deux). Il reprend ses lignes vides là où il est, la marche s'en va ;
 s'il a été supprimé entre-temps, ses séries faites ne reviennent pas. Test : `v2-marche-annuler-place.test.js`.
+
+### Delta du 23/12/2026 — revue des écrans : les règles de style communes
+
+Aucune décision du coach ne change, aucun invariant, aucun écran redessiné. Garde : `tests/unit/v2-revue-styles.test.js`.
+
+- **Une action principale reste un bouton partout** : `.principal` posé dans une feuille de menu garde l'ambre, le centre et les capitales (`.feuille-menu button:where(:not(.principal))` ne vise que les lignes de menu). Il n'y a plus de variante `accent-menu`, `btn-primaire` ou `btn-secondaire`. Sa hauteur est un **minimum** (44 px) : une phrase longue passe à la ligne dedans.
+- **Tout bouton créé par le code porte une classe connue de `styles.css`** : sans elle, le téléphone montre son bouton blanc par défaut.
+- **La recherche d'exercice est ancrée en haut** : le champ ne bouge pas quand la liste change de longueur.
+- **« Fermer » reste collé en bas d'une longue feuille.** Une page (`.voile-page`, dont « Terminer la séance ») a déjà sa barre collée : « Fermer » y reste à sa place.
+- **La zone du geste d'accueil (§3 bis.9)** : les barres fixes du bas (repos, réorganiser, message, nouvelle version) suivent UNE règle ; chacune dit ce qui est sous elle (`--sous-moi`) et prend la part de la zone que rien d'autre ne couvre (`--bas-libre`). Sur appareil seulement : la valeur est nulle dans un navigateur de bureau.
+- **Le retrait se dit par la couleur** (`--texte-3`, 4,5:1 au moins), jamais par une transparence posée sur du texte à lire.
+- **« Zone de travail » d'un exercice dont la zone vient de la routine** : deux gestes, sans rond, sur une seule colonne.
+
+## Delta du 23/12/2026 — revue des écrans, lot 7 : l'accueil et les petits mots
+
+Aucune décision du coach ne change ici (la décharge et les haltères : MOTEUR, deltas du même jour).
+
+- **La routine à suivre, le premier jour** (F10 ; remplace « Sans séance faite, pas de carte » du 25/10/2026) : sans séance faite d'une routine encore là, `Routines.routineSuivante` rend la PREMIÈRE routine du dossier d'un **programme** : celui que le coach a construit (`profiles.programme_construit_dossier`), sinon celui d'un bloc en cours. Un programme a un ordre voulu, donc un début. Sans programme, des routines faites à la main n'ont pas d'ordre voulu : la carte « Démarrer une séance / Séance vide » du 19/12 reste. Dès qu'une séance est faite, rien ne change. L'accueil se repeint quand la ligne de profil arrive (`accueilSuitLeProfil`) : sur un compte neuf ou un nouvel appareil, il est peint avant elle, et la carte restait sur « Démarrer une séance ».
+- **« AUJOURD'HUI » ou « PROCHAINE SÉANCE »** (M28) : quand une séance a commencé aujourd'hui (`Deraille.seanceFaiteLe`, la même lecture que le planning décalé), la carte montre la suite et le dit avec le mot de Programme, « PROCHAINE SÉANCE ». Elle ne dit pas quel jour : l'app ne connaît pas les jours de la personne.
+- **Le compte de séries pendant une décharge** (M29) : la carte de l'accueil et celle d'une routine ôtent les séries que la décharge retire (`Moteur.seriesEnMoins`, lu sur la même structure allégée que la durée). « 20 séries · Décharge : environ 31 min » devient « 13 séries · … ».
+- **« Voir la série » / « Voir les séries »** (L22) remplace « La valider » / « Les valider » (feuille de fin, séance vide, question avant de terminer) : le bouton amène la ligne en vue, il ne valide rien. Le geste ne change pas. Un seul libellé, `Rendu.libelleVoirRemplies`.
+- **La question d'effort de la barre de repos** (L24) : « Passer » devient « Sans réponse ». La barre a déjà « Passer », juste au-dessus, pour le repos. Rien d'autre ne change (rien n'est écrit, plus de question pour cette série).
+- **Les noms dits par un lecteur d'écran** (L24) : « Charge, série 2 », « Répétitions, série A1 », « Valider la série 2 » / « Dévalider la série 2 ». Le mot du champ vient de `Modele.motDeChamp` (« Aide » et « Lest » comme l'en-tête), la série de l'étiquette affichée.
+- **Accords et durées** (L23 à L28) : un compteur s'accorde (`Modele.pluriel` : « 1 série », « 1 exercice », « 0 déjà fait ») ; la courbe d'un exercice tenu écrit ses durées par `Modele.formatDuree` (« 1 min 7 », plus « 67 s ») ; un record garde la casse du catalogue (`Modele.nomParle`) ; la carte « Tes échelles » dit « Cette semaine-là » (elle montre la semaine passée) et ne répète plus le nom quand la marche porte celui de l'échelle ; au récap, « Pèse-toi pour les compter » a son bouton « Me peser », et le récap se relit après la pesée ; « Tes exercices » vide dit « Se remplit après ta première séance. ».
+- **Tests** : `v2-vivant-accueil`, `v2-textes-accordes`, `v2-137-feuille-fin-vide`, `v2-259-une-question-d-effort`, `v2-carnet-ecrans`.
+
+## Delta du 23/12/2026 — l'ouverture et l'accueil ne sautent plus
+
+- **Première ouverture** : les scripts d'`index.html` portent tous `defer`. La politique de sécurité dans la page coupe le chargement en avance de Chromium, qui les demandait un par un. La politique ne bouge pas. Garde : `v2-scripts-defer.test.js`.
+- **L'état de synchronisation** (`#etat-sync`) tient sur la ligne du titre : il paraît et s'efface sans déplacer « Démarrer ». Pendant une lecture du serveur il dit « Synchronisation… » (`etatDeLecture`), jamais « Données locales » ni « Tire la liste vers le bas » ; déjà « À jour », une lecture de fond reste muette.
 
 ---
 

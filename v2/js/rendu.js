@@ -208,10 +208,10 @@
       // Passe visuelle (11/12/2026) — les chauffes à côté, en petit : le gros chiffre reste le travail.
       var ch = det.chauffes || { n: 0 };
       tuile(det.duree_min === null || det.duree_min === undefined ? '\u2014' : M().dureeEnMinutes(det.duree_min), 'durée');
-      tuile(String(det.series || 0), 'séries', ch.n ? '+ ' + ch.n + (ch.n > 1 ? ' chauffes' : ' chauffe') : null);
+      tuile(String(det.series || 0), M().pluriel(det.series, 'série'), ch.n ? '+ ' + ch.n + (ch.n > 1 ? ' chauffes' : ' chauffe') : null);
       tuile(det.volume_texte, 'volume', ch.volume_texte ? '+ ' + ch.volume_texte + ' en chauffe' : null);
-      if (det.records) tuile(String(det.records), det.records > 1 ? 'records' : 'record');
-      else tuile(String(det.exercices || 0), 'exercices');
+      if (det.records) tuile(String(det.records), M().pluriel(det.records, 'record'));
+      else tuile(String(det.exercices || 0), M().pluriel(det.exercices, 'exercice'));
       cible.appendChild(tuiles);
       // « 4,6 t soulevées : à peu près un cheval de trait » — la comparaison que les gens aiment, la même que le récap.
       if (det.phraseVolume) cible.appendChild(el('p', 'recap-comp detail-comp', det.phraseVolume));
@@ -615,7 +615,6 @@
   function rendreFeuilleObjectif(cible, vue) {
     vider(cible);
     teteFeuille(cible, vue.existe ? 'Changer l\u2019objectif' : 'Poser un objectif', vue.nom, null);
-    if (vue.pre) cible.appendChild(el('p', 'feuille-aide feuille-pre', vue.pre));   // « Pré-rempli d'après ta phrase. » (Parler au coach)
     var champ = function (etiquette, valeur, mode, cle) {
       var env = el('label', 'champ-texte');
       env.appendChild(el('span', '', etiquette));
@@ -742,8 +741,10 @@
       var bloc = el('span', 'ce-ech');
       var tete = el('span', 'ce-tete');
       tete.appendChild(el('span', 'ce-nom', e.nom));
-      var marche = el('span', 'ce-marche', 'ta marche : ');
-      marche.appendChild(el('b', null, e.marche.nom));
+      // L'échelle porte le nom de son plus haut exercice connu : quand c'est ta marche, il ne se redit pas (« Dips Torse | ta marche : Dips Torse »).
+      var memeNom = e.marche.nom === e.nom;
+      var marche = el('span', 'ce-marche', memeNom ? 'ta marche' : 'ta marche : ');
+      if (!memeNom) marche.appendChild(el('b', null, e.marche.nom));
       if (e.nouvelle) marche.appendChild(el('span', 'ce-nouvelle', 'nouvelle'));
       tete.appendChild(marche);
       bloc.appendChild(tete);
@@ -764,7 +765,7 @@
           e.suite.ronds.forEach(function (plein) { pas.appendChild(el('i', plein ? 'ok' : null)); });
           s.appendChild(pas);
         }
-        if (e.suite.serie) { s.appendChild(el('br')); s.appendChild(doc.createTextNode('Cette semaine : ' + e.suite.serie + '.')); }
+        if (e.suite.serie) { s.appendChild(el('br')); s.appendChild(doc.createTextNode('Cette semaine-là : ' + e.suite.serie + '.')); }
         bloc.appendChild(s);
       }
       carte.appendChild(bloc);
@@ -829,11 +830,12 @@
   // 206 — LA COURBE D'UN EXERCICE, en tête du Résumé. L'app envoie la géométrie faite (THCourbe.geometrie) ; l'écran la dessine :
   // points pâles (chaque séance), trait (moyenne glissante sur 3 séances), records en ambre. Toucher un point : la bulle dit
   // sa date, sa meilleure série et sa force estimée. Rien ne prolonge la courbe.
-  var UNITES_COURBE = { charge: 'kg', reps: 'reps', temps: 's' };
+  var UNITES_COURBE = { charge: 'kg', reps: 'reps' };   // une durée s'écrit par `M().formatDuree`, la seule de l'app (« 1 min 7 », jamais « 67 s »)
   // « Un seul chiffre de force » (§9.51 bis) : la charge × reps ne s'étiquette plus ici — son mot, son arrondi et sa série sortent de
   // `Modele.libelleDeForce` ; seuls les reps et les secondes gardent leur étiquette (hors périmètre de ce chantier).
   var ETIQUETTES_COURBE = { reps: 'meilleures reps', temps: 'meilleur temps' };
-  function valeurCourbe(genre, v) { return nombreFr(Math.round(v)) + '\u00a0' + UNITES_COURBE[genre]; }
+  function valeurCourbe(genre, v) { return genre === 'temps' ? M().formatDuree(v) : nombreFr(Math.round(v)) + '\u00a0' + UNITES_COURBE[genre]; }
+  function ecartCourbe(genre, e) { return genre === 'temps' ? M().ecartDeDuree(e) : signe(e) + ' ' + UNITES_COURBE[genre]; }
   function texteDuPoint(genre, p) {
     var d = p.debut ? new Date(p.debut) : null;
     var bouts = [(d && !isNaN(d.getTime()) ? 'Le ' + jour(d) : 'Séance')];
@@ -883,7 +885,7 @@
       };
       var ecartAffiche = c.resume.n > 1 ? Math.round(Math.round(c.resume.fin) - Math.round(c.resume.debut)) : null;
       var dates = quand(c.resume);
-      if (ecartAffiche) sous += ' \u00b7 ' + signe(ecartAffiche) + (c.genre === 'reps' ? ' reps' : ' s') + (dates ? ' ' + dates : '');
+      if (ecartAffiche) sous += ' \u00b7 ' + ecartCourbe(c.genre, ecartAffiche) + (dates ? ' ' + dates : '');
       else if (ecartAffiche === 0) sous += ' \u00b7 inchangé' + (dates ? ' ' + dates : '');
       else if (dates) sous += ' \u00b7 ' + dates;
       tete.appendChild(el('span', 'courbe-sous', sous));
@@ -928,7 +930,7 @@
       geo.graduations.forEach(function (g) {
         dessin.appendChild(svg('line', 'courbe-grille', { x1: geo.gauche, y1: g.y, x2: geo.droite, y2: g.y }));
         var t = svg('text', 'courbe-lib', { x: 0, y: g.y + 4 });
-        t.textContent = nombreFr(g.valeur);
+        t.textContent = c.genre === 'temps' ? mmss(g.valeur) : nombreFr(g.valeur);
         dessin.appendChild(t);
       });
       geo.mois.forEach(function (m) {
@@ -1241,7 +1243,7 @@
       cible.appendChild(etat);
     }
     if (vue.pret) {
-      var b = el('button', 'btn-primaire', vue.libelleEnregistrer);
+      var b = el('button', 'principal', vue.libelleEnregistrer);
       b.type = 'button';
       b.addEventListener('click', vue.surEnregistrer);
       cible.appendChild(b);
@@ -1871,6 +1873,7 @@
     var bloc = coquilleBloc('Tes exercices', '', true);
     bloc.classList.add('bloc-courbes');
     if (v.legende && (v.lignes || []).length) bloc.appendChild(el('div', 'bloc-legende', v.legende));
+    if (v.vide && !(v.lignes || []).length) bloc.appendChild(el('div', 'bloc-rien', v.vide));   // 23/12/2026 (L27) : une carte sans ligne le dit
     (v.lignes || []).forEach(function (l) {
       var cliquable = !!(v.surExercice && l.slug);
       var ligne = el(cliquable ? 'button' : 'div', 'bloc-exo');
@@ -1933,20 +1936,25 @@
   // 13/12/2026 (« Blocs terminés », MOTEUR §9.55) — « Blocs terminés — Hypertrophie, du 2 nov. au 6 déc. » : une ligne qui déplie les cartes, du plus récent
   // au plus ancien. LECTURE SEULE : aucun geste (ni Commencer, ni Ajuster, ni Arrêter), rien n'est écrit ; chaque carte dit ce que le moteur a écrit.
   var RECORDS_MONTRES_DU_BLOC = 3;
+  // Le bilan d'un bloc, écrit une fois pour la carte de fin de bloc et pour « Blocs terminés » : l'en-tête, une rangée par exercice (le nom, puis
+  // sa première et sa dernière charge de travail), et « Charges tenues sur 3 semaines. » quand rien n'a changé (Q66, 23/12/2026).
+  function poserLeBilanDuBloc(c, k) {
+    if (!k.lignes.length) return;
+    c.appendChild(el('p', 'cfb-entete', k.entete));
+    var l = el('div', 'cfb-bilan');
+    k.lignes.forEach(function (x) {
+      var rg = el('div', 'cfb-ligne');
+      rg.appendChild(el('span', 'cfb-nom', x.nom));
+      rg.appendChild(el('span', 'cfb-valeur num', x.valeur));
+      l.appendChild(rg);
+    });
+    c.appendChild(l);
+    if (k.tenues) c.appendChild(el('p', 'cfb-paris cfb-tenues', k.tenues));
+  }
   function carteDeBlocTermine(k) {
     var c = el('div', 'carte-fin-bloc carte-bloc-lu');
     c.appendChild(el('p', 'cfb-titre', k.titre));
-    if (k.lignes.length) {
-      c.appendChild(el('p', 'cfb-entete', k.entete));
-      var l = el('div', 'cfb-bilan');
-      k.lignes.forEach(function (x) {
-        var rg = el('div', 'cfb-ligne');
-        rg.appendChild(el('span', 'cfb-nom', x.nom));
-        rg.appendChild(el('span', 'cfb-valeur num', x.valeur));
-        l.appendChild(rg);
-      });
-      c.appendChild(l);
-    }
+    poserLeBilanDuBloc(c, k);
     c.appendChild(el('p', 'cfb-paris', k.paris));
     if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));
     var m = k.medailles;
@@ -2080,7 +2088,7 @@
     var bloc = coquilleBloc('Winter Arc', '', true);
     bloc.classList.add('neuf', 'bloc-winter');
     if (v.etat === 'proposer') {
-      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; Trainbase note ta plus lourde série du mois d’avant, et ton année se termine par un écran « départ → arrivée ».'));
+      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; Trainbase note ta plus lourde série du mois d’avant, et ton année se termine par un écran «\u00a0départ → arrivée\u00a0».'));
       bloc.appendChild(el('div', 'bloc-ligne bloc-gris', 'Rien ne change si tu ne l’actives pas.'));
       var act = el('button', 'principal bloc-winter-activer', 'Activer le Winter Arc');
       act.type = 'button';
@@ -2856,13 +2864,14 @@
     var listes = el('div', 'medailles-listes');
     ['or', 'argent', 'bronze'].forEach(function (n) {
       var liste = par[n];
-      var ouvert = n !== 'bronze';
+      var ouvert = n !== 'bronze' && liste.length > 0;   // rien à montrer : ni ouvert, ni touchable
       var b = el('button', 'medailles-niveau ' + n);
       b.type = 'button';
       b.appendChild(pastilleMedaille(n));
       b.appendChild(el('b', null, String(liste.length)));
       b.appendChild(el('span', null, NOMS[n]));
       b.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+      b.disabled = !liste.length;
       rangee.appendChild(b);
       var c = carteMois(null);
       c.classList.add('medailles-liste', n);
@@ -2872,10 +2881,10 @@
         l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
         c.appendChild(l);
       });
-      c.hidden = !ouvert || !liste.length;
+      c.hidden = !ouvert;
       b.addEventListener('click', function () {
         var ouvre = c.hidden;
-        c.hidden = !ouvre || !liste.length;
+        c.hidden = !ouvre;
         b.setAttribute('aria-expanded', ouvre ? 'true' : 'false');
       });
       listes.appendChild(c);
@@ -2921,6 +2930,16 @@
     { x: -72, y: -66, ancre: 'end' }         // haut-gauche
   ];
 
+  // Coupe un nom à l'espace qui laisse les deux lignes les plus courtes ; un seul mot reste entier.
+  function enDeuxLignes(nom) {
+    var mots = String(nom).split(' '), mieux = [String(nom)], long = Infinity;
+    for (var i = 1; i < mots.length; i++) {
+      var a = mots.slice(0, i).join(' '), b = mots.slice(i).join(' ');
+      if (Math.max(a.length, b.length) < long) { long = Math.max(a.length, b.length); mieux = [a, b]; }
+    }
+    return mieux;
+  }
+
   function rendreRadar(cible, comparaison, periode, geometrie) {
     if (!cible) return;
     vider(cible);
@@ -2958,7 +2977,14 @@
     comparaison.zones.forEach(function (z, i) {
       var a = ANCRES[i] || ANCRES[0];
       var t = svg('text', 'radar-et', { x: a.x, y: a.y, 'text-anchor': a.ancre });
-      t.textContent = z.libelle;
+      // Un nom de plusieurs mots (« Fessiers et ischios ») tient sur deux lignes : sur une seule, il sortait du dessin.
+      var lignes = enDeuxLignes(z.libelle);
+      if (lignes.length < 2) t.textContent = z.libelle;
+      else lignes.forEach(function (mots, k) {
+        var ts = svg('tspan', null, { x: a.x, dy: k ? '1.15em' : '-0.55em' });
+        ts.textContent = mots;
+        t.appendChild(ts);
+      });
       g.appendChild(t);
     });
 
@@ -3252,6 +3278,9 @@
   // ⚠️ `options.max` ET `options.libelle` SONT FACULTATIFS. Sans eux, le pavé
   // est exactement celui du chantier 25 — c'est ce qui permet à l'éditeur de
   // routine de l'appeler au lieu d'en écrire un second (§7 quaterdecies.2).
+  // 23/12/2026 (revue des écrans, L24) — LE NOM D'UNE CASE POUR UN LECTEUR D'ÉCRAN : ce qu'on y tape, et la série, par l'étiquette que l'œil voit à
+  // gauche de la ligne (« Charge, série 2 », « Répétitions, série A1 »). Le mot vient de la table des champs (`Modele.motDeChamp`).
+  function nomDeCase(champ, nature, etiquette) { return M().motDeChamp(champ, nature) + ', série ' + etiquette; }
   function champChrono(classe, secondes, fantomeVal, surSaisie, options) {
     var o = options || {};
     var vide = secondes === null || secondes === undefined;
@@ -3385,12 +3414,14 @@
     input.type = 'text';
     input.inputMode = 'decimal';
     input.value = vide ? '' : nombreFr(valeur);
+    var nomDit = o.nom || null;   // le nom de la case, pour un lecteur d'écran
     if (vide && fantomeVal !== null && fantomeVal !== undefined) {
       input.placeholder = nombreFr(fantomeVal) + (o.plus ? '+' : '');   // « 5+ » : la série de la semaine de test en mode « série » (MOTEUR §9.32)
-      if (o.plus) input.setAttribute('aria-label', 'Reps\u00a0: ' + nombreFr(fantomeVal) + ' ou plus');   // 200-4 : « 5+ » se lit « 5 ou plus »
+      if (o.plus) nomDit = (nomDit ? nomDit + '\u00a0: ' : 'Reps\u00a0: ') + nombreFr(fantomeVal) + ' ou plus';   // 200-4 : « 5+ » se lit « 5 ou plus »
     } else if (indication) {
       input.placeholder = indication;
     }
+    if (nomDit) input.setAttribute('aria-label', nomDit);
     // Prompt 131 (audit 130 n°8) — `options.max`, la borne du champ en unité de saisie
     // (`THModele.maxDeSaisie`) : au-delà, le chiffre tapé n'entre pas — comme au pavé de
     // la durée (§3 ter.2 ter). Le champ revient au dernier texte accepté, et rien n'est
@@ -4016,7 +4047,8 @@
         var tour = el('div', 'tour tour-' + bt.genre);
         tour.setAttribute('data-genre', bt.genre);
         if (bt.genre === 'tour') tour.setAttribute('data-tour', String(bt.n));
-        var rail = el('div', 'rail', bt.genre === 'chauffe' ? 'CHAUFFE' : bt.genre === 'seul' ? 'SEUL' : 'TOUR ' + bt.n);
+        var rail = el('div', 'rail');
+        rail.appendChild(el('span', '', bt.genre === 'chauffe' ? 'CHAUFFE' : bt.genre === 'seul' ? 'SEUL' : 'TOUR ' + bt.n));
         rail.setAttribute('aria-hidden', 'true');
         tour.appendChild(rail);
         var lignes = el('div', 'tour-lignes');
@@ -4656,6 +4688,7 @@
     var b = el('div', 'habituelle');
     b.appendChild(el('div', 'habituelle-q', hab.question));
     if (hab.pour) b.appendChild(el('div', 'consigne-dit habituelle-pour', hab.pour));
+    if (hab.reprise) b.appendChild(el('div', 'consigne-dit habituelle-pour habituelle-reprise', hab.reprise));   // 23/12/2026 (Q64)
     // 26/11/2026 (lot 5 n° 6) — quand la ligne 1 est une série de travail (`hab.enLigne`, dit par le plan), la réponse se tape DANS sa case de charge (cernée d'ambre) et se valide par sa ✓ :
     // la carte ne porte plus ni case, ni « kg », ni « Partir de là ». Sinon (la ligne 1 est une chauffe) elle garde son champ et son bouton.
     if (!hab.enLigne) {
@@ -4863,7 +4896,7 @@
     n.appendChild(k);
     var caseSerie = champSerie('rp-serie num', s[c.cle], null, c.unite,
       function (v) { vue.surChamp(iExo, iSerie, nom, v); },
-      { max: M().maxDeSaisie(nom),
+      { nom: M().motDeChamp(c), max: M().maxDeSaisie(nom),
         surQuitte: typeof vue.surChampQuitte === 'function'
           ? function () { vue.surChampQuitte(iExo, iSerie); } : null });
     caseSerie.setAttribute('data-champ', nom);
@@ -4872,7 +4905,7 @@
   }
 
   // 154 — les puces de l'effort visé (0 · 1 · 2 · 3 et + · Passer) ou la phrase d'après. `ef` : `{ cle, demande, phrase,
-  // surChoix, surPasser }`. « Passer » n'écrit rien.
+  // surChoix, surPasser }`. « Sans réponse » n'écrit rien.
   // 236 (MOTEUR §9.39) — LA RÉACTION APRÈS UN RATÉ, sous la série : la phrase du plan (jamais composée ici), puis les gestes d'un toucher
   // (44 px au moins). Tout s'ignore : sans toucher, rien ne change. Annoncée poliment aux lecteurs d'écran (`role="status"`).
   function reactionDeRate(rt, iExo, iSerie, vue) {
@@ -4951,7 +4984,7 @@
     return n;
   }
 
-  // 259 — LA QUESTION D'EFFORT N'A QU'UN POSTE : la barre de repos (`questionDuRepos`, avec « Passer »). Ici, sous la série, seule la phrase
+  // 259 — LA QUESTION D'EFFORT N'A QU'UN POSTE : la barre de repos (`questionDuRepos`, avec « Sans réponse »). Ici, sous la série, seule la phrase
   // du coach qui suit la réponse ; on répond quand on veut par la case « Effort » de la ligne (la feuille d'effort).
   function effortViseDeSerie(ef) {
     var n = el('div', 'effort-vise');
@@ -5741,7 +5774,7 @@
       // `data-champ` : la case se retrouve par son nom (§3 bis.3 bis, `demanderCases`).
       if (c.saisie === 'chrono') {
         var chrono = champChrono(classe, s[c.cle], f[c.cle],
-          function (v) { vue.surChamp(iExo, iSerie, nom, v); });
+          function (v) { vue.surChamp(iExo, iSerie, nom, v); }, { libelle: nomDeCase(c, g.nature, eti.texte) + ', en heures, minutes et secondes' });
         chrono.setAttribute('data-champ', nom);
         rangee.appendChild(chrono);
         return;
@@ -5765,7 +5798,7 @@
         versChamp(enUniteDeSaisie(f[c.cle], c.facteur)),
         c.unite,
         function (v) { vue.surChamp(iExo, iSerie, nom, aide && !vue.programme ? M().rangerAide(v) : v); },
-        { indication: fourchette, max: M().maxDeSaisie(nom), plus: M().estSerieDeMesure(s) && c.cle === 'reps',
+        { nom: nomDeCase(c, g.nature, eti.texte), indication: fourchette, max: M().maxDeSaisie(nom), plus: M().estSerieDeMesure(s) && c.cle === 'reps',
           ferme: c.cle === 'reps' && !vue.programme,
           selectionne: !!s.faite && !vue.programme,   // carnet (D2) : corriger une série validée remplace son chiffre
           surQuitte: typeof vue.surChampQuitte === 'function'
@@ -5788,7 +5821,7 @@
     if (!vue.programme) {
       var ok = el('button', 'ok-serie' + (s.faite ? ' cochee' : ''));
       ok.type = 'button';
-      ok.setAttribute('aria-label', s.faite ? 'Dévalider' : 'Valider');
+      ok.setAttribute('aria-label', (s.faite ? 'Dévalider' : 'Valider') + ' la série ' + eti.texte);
       var v = svg('svg', null, { viewBox: '0 0 24 24' });
       v.appendChild(svg('path', null, { d: 'M5 13l4 4L19 7' }));
       ok.appendChild(v);
@@ -6028,8 +6061,9 @@
       b.addEventListener('click', function () { vue.surChoix(r[0]); });
       rang.appendChild(b);
     });
-    // 259 — « Passer » : la barre ne redemande pas cette série ; rien n'est écrit (jamais une réserve présumée).
-    var passer = el('button', 'passer', 'Passer');
+    // 259 — la barre ne redemande pas cette série ; rien n'est écrit (jamais une réserve présumée).
+    // 23/12/2026 (revue des écrans, L24) — « Sans réponse », jamais « Passer » : la barre a déjà ce mot, juste au-dessus, pour le repos.
+    var passer = el('button', 'passer', 'Sans réponse');
     passer.type = 'button';
     passer.setAttribute('data-passer', '1');
     passer.addEventListener('click', function () { if (typeof vue.surPasser === 'function') vue.surPasser(); });
@@ -6755,10 +6789,10 @@
     var choisieR = vue.pastilles ? vue.pastilles.choisie : 2;
     if (vue.pastilles) cible.appendChild(pastillesDeLaGrosse(vue.pastilles, function (c) { choisieR = c; if (vue.etat !== 'propose' && vue.surReserve) vue.surReserve(c); }));
     if (vue.etat === 'propose') {
-      var oui = el('button', 'btn-primaire reculs-oui', vue.oui); oui.type = 'button'; oui.addEventListener('click', function () { vue.surOui(choisieR); }); cible.appendChild(oui);
-      var non = el('button', 'btn-secondaire reculs-non', vue.non); non.type = 'button'; non.addEventListener('click', vue.surNon); cible.appendChild(non);
+      var oui = el('button', 'principal reculs-oui', vue.oui); oui.type = 'button'; oui.addEventListener('click', function () { vue.surOui(choisieR); }); cible.appendChild(oui);
+      var non = el('button', 'discret reculs-non', vue.non); non.type = 'button'; non.addEventListener('click', vue.surNon); cible.appendChild(non);
     } else {
-      var retour = el('button', 'btn-secondaire reculs-retour', vue.retour); retour.type = 'button'; retour.addEventListener('click', vue.surRetour); cible.appendChild(retour);
+      var retour = el('button', 'discret reculs-retour', vue.retour); retour.type = 'button'; retour.addEventListener('click', vue.surRetour); cible.appendChild(retour);
     }
     return cible;
   }
@@ -6772,7 +6806,7 @@
     cible.appendChild(el('p', 'feuille-aide', f.phrase));
     var etat = {};
     var liste = el('ul', 'reculs-choix-liste');
-    var bEnr = el('button', 'btn-primaire reculs-enregistrer', f.enregistrer);
+    var bEnr = el('button', 'principal reculs-enregistrer', f.enregistrer);
     bEnr.type = 'button';
     var avert = el('p', 'feuille-aide reculs-aucune', f.aucune);
     var majEnr = function () {
@@ -6855,7 +6889,7 @@
     cible.appendChild(el('p', 'feuille-aide', 'Ta zone d\u2019ici vient de ta routine\u00a0: ' + vue.libelle + (vue.bornes ? ' (' + vue.bornes + ' reps)' : '') + '.'));
     [['routine', 'Changer la zone de cette routine', 'Elle change pour les prochaines fois, dans la routine.', vue.surRoutine],
      ['aujourdhui', 'Juste pour aujourd\u2019hui', 'Ta routine ne change pas.', vue.surAujourdhui]].forEach(function (c) {
-      var b = el('button', 'option-zone');
+      var b = el('button', 'option-zone sans-rond');
       b.type = 'button';
       b.dataset.choix = c[0];
       b.appendChild(el('span', 'oz-nom', c[1]));
@@ -7064,6 +7098,8 @@
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Modifier', { classe: 'menu-modifier', surClic: vue.surModifier });
     if (vue.surEnsemble) entreeMenu(menu, 'S’entraîner ensemble', { classe: 'menu-ensemble', surClic: vue.surEnsemble });
+    // 23/12/2026 — UN SEUL point d'entrée pour un imprévu (machine prise, temps qui manque) : discret, jamais une fenêtre qui surgit.
+    if (vue.surImprevu) entreeMenu(menu, 'Un imprévu', { classe: 'menu-imprevu', surClic: vue.surImprevu });
     cible.appendChild(menu);
     // SEA-6 (23/12/2026) — en Modification d'une séance passée : sortir sans enregistrer, jamais « Abandonner » (qui supprime).
     if (vue.surAnnulerModifications) {
@@ -7262,6 +7298,57 @@
     b.addEventListener('click', surClic);
     menu.appendChild(b);
     return b;
+  }
+
+  // 23/12/2026 — « UN IMPRÉVU » (maquette validée par Aurélien) : deux entrées, chacune vers un geste qui existe déjà (la feuille « Machine prise »
+  // de l'exercice qui attend, et le temps restant). `vue` : { titre, machine: { sous, surClic } | null, temps: { sous, surClic } | null, surFermer }.
+  function rendreFeuilleImprevu(cible, vue) {
+    vider(cible);
+    var t = el('div', 'feuille-t', vue.titre || 'Un imprévu');
+    cible.appendChild(t);
+    var menu = el('div', 'feuille-menu machine-prise imprevu');
+    if (vue.machine) choixMachinePrise(menu, 'La machine est prise', vue.machine.sous, vue.machine.surClic).classList.add('imprevu-machine');
+    if (vue.temps) choixMachinePrise(menu, 'Je manque de temps', vue.temps.sous, vue.temps.surClic).classList.add('imprevu-temps');
+    cible.appendChild(menu);
+    var bas = el('div', 'feuille-menu');
+    entreeMenu(bas, 'Fermer', { classe: 'annuler-imprevu', surClic: vue.surFermer });
+    cible.appendChild(bas);
+    return cible;
+  }
+
+  // 23/12/2026 — « IL TE RESTE COMBIEN DE TEMPS ? » : un champ en minutes, le reste estimé dit à côté, puis la MÊME carte que « J'ai peu de temps »
+  // (`rendreCarteRaccourci`). `vue` : { aide, minutes, surVoir(min), surFermer }.
+  function rendreFeuilleTempsRestant(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Il te reste combien de temps ?'));
+    if (vue.aide) cible.appendChild(el('p', 'feuille-aide', vue.aide));
+    var champ = el('input', 'champ-temps-restant');
+    champ.type = 'number';
+    champ.setAttribute('inputmode', 'numeric');
+    champ.setAttribute('aria-label', 'Minutes qu’il te reste');
+    champ.min = '1'; champ.max = '300';
+    if (vue.minutes) champ.value = String(vue.minutes);
+    var ligne = el('div', 'ligne-temps-restant');
+    ligne.appendChild(champ);
+    ligne.appendChild(el('span', 'unite-temps-restant', 'min'));
+    cible.appendChild(ligne);
+    piedFeuille(cible, [
+      { classe: 'sec', texte: 'Fermer', surClic: vue.surFermer },
+      { classe: 'pri voir-temps-restant', texte: 'Voir', surClic: function () { vue.surVoir(Number(champ.value)); } }
+    ]);
+    return cible;
+  }
+
+  // 23/12/2026 — LA FICHE DE SÉANCE DE SÉCURITÉ, avant la première série d'un mouvement à la barre (jamais fait). `vue` : { titre, lignes, source, surCompris }.
+  function rendreFeuilleSecurite(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    var liste = el('ul', 'cr-lignes securite-lignes');
+    (vue.lignes || []).forEach(function (l) { liste.appendChild(el('li', '', l)); });
+    cible.appendChild(liste);
+    if (vue.source) cible.appendChild(el('p', 'feuille-aide securite-source', vue.source));
+    piedFeuille(cible, [{ classe: 'pri securite-compris', texte: 'Compris', surClic: vue.surCompris }]);
+    return cible;
   }
 
   function rendreFeuilleMachinePrise(cible, vue) {
@@ -7677,7 +7764,7 @@
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
-    entreeMenu(menu, vue.libelleCreer || 'Créer la routine', { classe: 'accent-menu', surClic: vue.surCreer });
+    entreeMenu(menu, vue.libelleCreer || 'Créer la routine', { classe: 'principal', surClic: vue.surCreer });
     entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
     cible.appendChild(menu);
     return cible;
@@ -7728,7 +7815,7 @@
     cible.appendChild(el('p', 'feuille-aide',
       'Tes repos et tes notes restent ceux de ta routine. Aucune charge n\u2019est écrite.'));
     var menu = el('div', 'feuille-menu');
-    entreeMenu(menu, 'Mettre à jour la routine', { classe: 'accent-menu', surClic: vue.surMettreAJour });
+    entreeMenu(menu, 'Mettre à jour la routine', { classe: 'principal', surClic: vue.surMettreAJour });
     entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
     cible.appendChild(menu);
     return cible;
@@ -7793,7 +7880,7 @@
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
-    var bouton = el('button', 'accent-menu renommer-valider', 'Renommer');
+    var bouton = el('button', 'principal renommer-valider', 'Renommer');
     bouton.type = 'button';
     bouton.addEventListener('click', function () { if (!bouton.disabled) vue.surRenommer(saisi); });
     menu.appendChild(bouton);
@@ -7826,7 +7913,7 @@
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
-    entreeMenu(menu, 'Dupliquer', { classe: 'accent-menu', surClic: vue.surDupliquer });
+    entreeMenu(menu, 'Dupliquer', { classe: 'principal', surClic: vue.surDupliquer });
     entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler });
     cible.appendChild(menu);
     return cible;
@@ -8059,6 +8146,9 @@
     return cible;
   }
 
+  // 23/12/2026 (revue des écrans, L22) — le bouton qui ramène à une série remplie et pas validée dit ce qu'il fait : il la MONTRE. Un seul mot
+  // pour les trois feuilles (la fin, la séance vide, la question avant de terminer).
+  function libelleVoirRemplies(n) { return n > 1 ? 'Voir les séries' : 'Voir la série'; }
   function rendreFeuilleFin(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', 'Terminer la séance');
@@ -8087,7 +8177,7 @@
         cible.appendChild(el('p', 'feuille-aide', nR > 1
           ? nR + ' séries remplies ne sont pas validées.'
           : '1 série remplie n\u2019est pas validée.'));
-        var bv = el('button', 'principal', 'Les valider');
+        var bv = el('button', 'principal', libelleVoirRemplies(nR));
         bv.type = 'button';
         bv.addEventListener('click', vue.surValider);
         cible.appendChild(bv);
@@ -8109,7 +8199,7 @@
     }
     cible.appendChild(t);
     // Carnet (10/12/2026, relevé D7, maquette PR B validée) — UNE SÉRIE REMPLIE PAS VALIDÉE SE DIT EN PREMIER, dans la feuille, avant
-    // le récap : « La valider » (la feuille se ferme, la ligne vient en vue) ou « Ne pas la garder » (TERMINER ne redemande plus).
+    // le récap : « Voir la série » (la feuille se ferme, la ligne vient en vue) ou « Ne pas la garder » (TERMINER ne redemande plus).
     // Avant, elle n'arrivait qu'après TERMINER, dans une seconde feuille.
     if (vue.remplies && typeof vue.surIgnorerRemplies === 'function') {
       var fr = el('div', 'fin-remplies');
@@ -8118,7 +8208,7 @@
         : '1 série remplie n\u2019est pas validée.'));
       if (vue.rempliesOu) fr.appendChild(el('p', 'feuille-aide', vue.rempliesOu));
       var frb = el('div', 'fin-remplies-boutons');
-      var fv = el('button', 'discret', vue.remplies > 1 ? 'Les valider' : 'La valider');
+      var fv = el('button', 'discret', libelleVoirRemplies(vue.remplies));
       fv.type = 'button';
       fv.addEventListener('click', vue.surValider);
       var fi = el('button', 'discret', vue.remplies > 1 ? 'Ne pas les garder' : 'Ne pas la garder');
@@ -8142,7 +8232,7 @@
       var rang = el('div', 'manque-fin-l');
       rang.appendChild(el('span', 'manque-fin-s', vue.manque.serie));
       var caseFin = champSerie('rp-serie num', vue.manque.valeur, null, vue.manque.unite, vue.manque.surSaisie,
-        { max: vue.manque.max });
+        { nom: M().motDeChamp(M().champDeMesure(vue.manque.champ)) + ', ' + vue.manque.serie, max: vue.manque.max });
       caseFin.setAttribute('data-champ', vue.manque.champ);
       rang.appendChild(caseFin);
       mq.appendChild(rang);
@@ -8313,11 +8403,20 @@
     // La durée en minutes (« 45 min »), en heures au-delà (« 1 h 03 ») — jamais en secondes.
     var dm = r.duree_min;
     tuile(dm === null || dm === undefined ? '—' : M().dureeEnMinutes(dm), 'durée');
-    tuile(String(r.series || 0), 'séries');
+    tuile(String(r.series || 0), M().pluriel(r.series, 'série'));
     tuile(r.volume_texte, 'volume');
-    tuile(String(r.exercices || 0), 'exercices');
+    tuile(String(r.exercices || 0), M().pluriel(r.exercices, 'exercice'));
     cible.appendChild(tuiles);
-    if (r.non_comptees) cible.appendChild(el('p', 'recap-comp', M().phraseNonComptees(r.non_comptees)));
+    if (r.non_comptees) {
+      cible.appendChild(el('p', 'recap-comp', M().phraseNonComptees(r.non_comptees)));
+      // 23/12/2026 (revue des écrans, L23) — la phrase dit « Pèse-toi » : la pesée est à un toucher, et le récap se relit après.
+      if (o && o.accord && typeof vue.surPeser === 'function') {
+        var peser = el('button', 'discret bloc-large recap-peser', 'Me peser');
+        peser.type = 'button';
+        peser.addEventListener('click', vue.surPeser);
+        cible.appendChild(peser);
+      }
+    }
     // La phrase des premiers gains (Profil.phraseDesPremiersGains) : le récap d'une première séance de débutant seulement, jamais sur un partage.
     if (o && o.accord && vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
 
@@ -8749,7 +8848,7 @@
         r.setAttribute('data-serie', l.serieId);
         r.appendChild(el('span', 'manque-quoi', l.texte));
         var caseM = champSerie('rp-serie num', l.valeur, null, l.unite,
-          function (v) { vue.surSaisie(l.serieId, l.seanceId, g.champ, v); }, { max: l.max });
+          function (v) { vue.surSaisie(l.serieId, l.seanceId, g.champ, v); }, { nom: M().motDeChamp(M().champDeMesure(g.champ)) + ', ' + l.texte, max: l.max });
         caseM.setAttribute('data-champ', g.champ);
         r.appendChild(caseM);
         bloc.appendChild(r);
@@ -8859,8 +8958,10 @@
   // d'illustration, pas de « oups ».
   // Carnet (11/12/2026, relevé D11) — une routine sans série de travail (le cardio, les étirements) ne dit pas « 0 série » : ses
   // exercices et sa durée suffisent.
-  function seriesDeLApercu(a) {
-    return a.nbSeries ? ' \u00b7 ' + a.nbSeries + ' série' + (a.nbSeries > 1 ? 's' : '') : '';
+  // `temps` (facultatif, `tempsDeLaRoutine`) : pendant une décharge, `seriesEnMoins` ôte du compte ce que la séance n'aura pas.
+  function seriesDeLApercu(a, temps) {
+    var n = Math.max(0, a.nbSeries - ((temps && temps.seriesEnMoins) || 0));
+    return n ? ' \u00b7 ' + n + ' série' + (n > 1 ? 's' : '') : '';
   }
   function rendreListeRoutines(cible, routines, vue) {
     vider(cible);
@@ -9363,17 +9464,7 @@
     var c = el('div', 'carte-fin-bloc');
     c.setAttribute('data-dossier', dossier);
     c.appendChild(el('p', 'cfb-titre', k.titre));
-    if (k.lignes.length) {
-      c.appendChild(el('p', 'cfb-entete', k.entete));
-      var l = el('div', 'cfb-bilan');
-      k.lignes.forEach(function (x) {
-        var rg = el('div', 'cfb-ligne');
-        rg.appendChild(el('span', 'cfb-nom', x.nom));
-        rg.appendChild(el('span', 'cfb-valeur num', x.valeur));
-        l.appendChild(rg);
-      });
-      c.appendChild(l);
-    }
+    poserLeBilanDuBloc(c, k);
     if (k.pourquoi) c.appendChild(el('p', 'cfb-paris cfb-pourquoi', k.pourquoi));
     c.appendChild(el('p', 'cfb-paris', k.paris));
     if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));
@@ -9543,7 +9634,7 @@
     return cible;
   }
 
-  // Le bloc en cours d'un dossier : son badge, ses exercices, et l'arrêt.
+  // Le bloc en cours d'un dossier : son badge, ses exercices, et l'arrêt (que l'app demande avant de le faire, et qui dit alors ce qu'il change).
   function rendreFeuilleBlocEnCours(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', vue.badge);
@@ -9558,13 +9649,14 @@
       entreeMenu(pa, 'Ajuster le bloc', { classe: 'ajuster-bloc', surClic: vue.surAjuster });
       cible.appendChild(pa);
     }
-    cible.appendChild(el('p', 'feuille-aide', 'Arrêter le programme rend à ces exercices la zone d’après tes séances.'));
     var pied = el('div', 'feuille-menu');
     entreeMenu(pied, 'Arrêter le programme', { classe: 'danger arreter-programme', surClic: vue.surArreter });
     cible.appendChild(pied);
     return cible;
   }
 
+  // Le mot de la routine qui vient : sur sa carte dans Programme, et à l'accueil quand la séance du jour est faite (« AUJOURD’HUI » sinon).
+  var ETIQUETTE_PROCHAINE = 'PROCHAINE SÉANCE';
   // 173 (refonte « Vivant ») — « PROCHAINE SÉANCE », en tête de l'accueil : la routine qui suit la dernière faite, son résumé (comme la
   // carte de routine de Saisie) et [Démarrer] — le même démarrage. `vue` : `{ routine, catalogue, temps, enCours, surDemarrer, surReprendre,
   // surAutre }`. Sans routine, le conteneur se cache. Rien n'est calculé ici : l'app a choisi la routine.
@@ -9643,7 +9735,7 @@
     // Navigation PR 2 (maquette J) — « AUJOURD'HUI », et UN « ⋯ » en haut à droite : « J'ai peu de temps », « Autre routine », la séance vide
     // (les mêmes gestes qu'avant, rangés dans un menu ; « Démarrer » reste seul en bas). Le menu est la feuille `rendreFeuilleAujourdhui`.
     var tete = el('div', 'prochaine-tete');
-    tete.appendChild(el('div', 'prochaine-eti', 'AUJOURD’HUI'));
+    tete.appendChild(el('div', 'prochaine-eti', vue.faiteAujourdhui ? ETIQUETTE_PROCHAINE : 'AUJOURD’HUI'));
     var plus = el('button', 'discret prochaine-menu', '\u22ef');
     plus.type = 'button';
     plus.setAttribute('aria-label', 'Autres façons de s’entraîner');
@@ -9654,7 +9746,7 @@
     var a = R().apercu(r.exercices, vue.catalogue);
     var temps = vue.temps ? vue.temps(r) : null;
     carte.appendChild(el('div', 'prochaine-meta',
-      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + seriesDeLApercu(a) +
+      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + seriesDeLApercu(a, temps) +
       (temps && temps.texte ? ' \u00b7 ' + temps.texte : '')));
     var pied = el('div', 'prochaine-pied');
     var go = el('button', 'principal prochaine-go', vue.enCours ? 'Continuer la séance' : 'Démarrer');
@@ -9710,6 +9802,7 @@
     carte.appendChild(el('div', 'prochaine-eti niveau-surtitre', a.surtitre));
     carte.appendChild(el('div', 'niveau-titre', a.titre));
     if (a.fait) carte.appendChild(el('p', 'niveau-fait', a.fait));
+    if (a.suite) carte.appendChild(el('p', 'niveau-fait niveau-suite', a.suite));
     if (a.gris) carte.appendChild(el('p', 'niveau-gris', a.gris));
     var pied = el('div', 'niveau-pied');
     var ok = el('button', 'principal niveau-compris', 'Compris');
@@ -9800,7 +9893,7 @@
     carte.type = 'button';
     // Maquette du 16/12 : un seul « Démarrer » ambre, sur la prochaine routine (`vue.idProchaine`, la même que la carte de l'accueil).
     var estProchaine = !v.reorganiser && v.idProchaine && v.idProchaine === r.id;
-    if (estProchaine) carte.appendChild(el('div', 'routine-eti', 'PROCHAINE SÉANCE'));
+    if (estProchaine) carte.appendChild(el('div', 'routine-eti', ETIQUETTE_PROCHAINE));
     carte.appendChild(el('div', 'routine-nom', r.nom));
     // ⚠️ « 3 × 8 » A DISPARU AU CHANTIER 43, LES CHAUFFES AU 44
     // (§7 septendecies.1). Depuis `v2_042_routine_sets` les lignes d'un
@@ -9813,12 +9906,12 @@
     // TRAVAIL, comme partout ailleurs (`compteSeriesTravail`, règle du
     // volume comprise).
     var a = R().apercu(r.exercices, v.catalogue);
+    var temps = v.temps ? v.temps(r) : null;
     carte.appendChild(el('div', 'routine-meta',
-      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + seriesDeLApercu(a)));
+      a.nbExercices + ' exercice' + (a.nbExercices > 1 ? 's' : '') + seriesDeLApercu(a, temps)));
     // §9.18 (51-1) — LA DURÉE ESTIMÉE, toujours « (estimation) » ; pendant
     // une semaine allégée, sa durée allégée. Lue sur `vue.temps`, jamais
     // calculée ici.
-    var temps = v.temps ? v.temps(r) : null;
     // 60-2b — « Ça varie » : l'estimation qui dépasse la durée visée s'écrit en couleur du coach.
     if (temps && temps.texte) carte.appendChild(el('div', 'routine-duree' + (temps.ambre ? ' depasse' : ''), temps.texte));
     carte.disabled = !!v.reorganiser;
@@ -10442,6 +10535,12 @@
           note.appendChild(el('b', '', sec.note.fort));
           note.appendChild(doc.createTextNode(' ' + sec.note.reste));
           g.appendChild(note);
+        }
+        if (sec.pourquoi) {
+          var pq = el('details', 'src-replie p-pourquoi');
+          pq.appendChild(el('summary', '', sec.pourquoi.resume));
+          pq.appendChild(el('p', 'src-ligne', sec.pourquoi.texte));
+          g.appendChild(pq);
         }
         corps.appendChild(g);
       });
@@ -11406,7 +11505,7 @@
   function rendrePhotos(cible, vue) {
     if (!cible) return;
     vider(cible);
-    cible.appendChild(el('p', 'photos-note', 'Tes photos restent sur ce téléphone. Elles ne sont jamais envoyées.'));
+    cible.appendChild(el('p', 'photos-note', 'Tes photos restent sur ce téléphone, elles ne sont jamais envoyées. Si tu changes de téléphone ou si tu supprimes l’app, elles sont perdues.'));
     var choisir = doc.createElement('input');
     choisir.type = 'file';
     choisir.accept = 'image/*';
@@ -12151,8 +12250,8 @@
     b.appendChild(curseur);
     b.addEventListener('click', jeu.surBascule);
     g.appendChild(b);
-    g.appendChild(el('div', 'j-pied', 'Éteint, le jeu disparaît : plus d\u2019onglet, plus de bloc en fin de séance, ' +
-      'plus de niveau ici. Rien n\u2019est perdu : tout se recalcule en le rallumant.'));
+    g.appendChild(el('div', 'j-pied', 'Éteint, le jeu disparaît : plus de «\u00a0Niveau\u00a0» sur ton profil, plus de bloc en fin de séance, ' +
+      'plus de niveau sous ton nom. Rien n\u2019est perdu : tout se recalcule en le rallumant.'));
     return g;
   }
 
@@ -13523,6 +13622,7 @@
     rendreFeuilleZonePlan: rendreFeuilleZonePlan,
     VALEURS_REPOS: VALEURS_REPOS,
     rendreFeuilleConfirmer: rendreFeuilleConfirmer,
+    libelleVoirRemplies: libelleVoirRemplies,
     rendreFeuilleExport: rendreFeuilleExport,
     rendreFeuilleWidget: rendreFeuilleWidget,
     rendreFeuilleSortie: rendreFeuilleSortie,
@@ -13563,6 +13663,9 @@
     rendreFeuilleExercice: rendreFeuilleExercice,
     rendreFeuilleDisques: rendreFeuilleDisques,
     rendreFeuilleMachinePrise: rendreFeuilleMachinePrise,
+    rendreFeuilleImprevu: rendreFeuilleImprevu,
+    rendreFeuilleTempsRestant: rendreFeuilleTempsRestant,
+    rendreFeuilleSecurite: rendreFeuilleSecurite,
     texteFaitFrere: texteFaitFrere,
     rendreFeuilleSupprimer: rendreFeuilleSupprimer,
     phraseEffacement: phraseEffacement,

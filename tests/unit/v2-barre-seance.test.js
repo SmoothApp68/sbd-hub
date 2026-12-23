@@ -556,7 +556,7 @@ describe('le bandeau « Une nouvelle version est prête. » compte parmi les bar
   test('il se pose au-dessus de chaque autre barre du bas, et la réserve de la page le compte', () => {
     ['--h-onglets', '--h-repos', '--h-pied', '--h-toast'].forEach((v) => expect(regle('.bandeau-maj')).toContain(v));
     const reserves = CSS.match(/\.tel\{padding-bottom:calc\([^}]*--h-toast[^}]*\}/g);
-    expect(reserves).toHaveLength(2);
+    expect(reserves).toHaveLength(1);
     reserves.forEach((r) => expect(r).toContain('--h-maj'));
   });
 });

@@ -46,7 +46,8 @@ describe('rythme de progression', () => {
   test('65 ans et plus connus : Me ménager', () => {
     const r = Reco.pour('rythme', p({ date_naissance: '1955-05-05' }), CTX);
     expect(r.cles).toEqual(['prudent']);
-    expect(r.sources.map((x) => x.type)).toEqual(['etude', 'etude']);
+    expect(r.sources.map((x) => x.type)).toEqual(['etude', 'convention']);   // l'âge : l'ACSM, puis notre seuil ; plus de source sur les tendons (relue le 23/12/2026)
+    expect(r.raison).not.toMatch(/tendon/);
   });
   test('sinon Normal, dit comme un fait sur l’app, jamais « meilleur »', () => {
     const r = Reco.pour('rythme', p(), CTX);

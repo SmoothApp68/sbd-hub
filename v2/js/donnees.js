@@ -979,6 +979,33 @@
     if (r.error) throw r.error;
   }
 
+  // ══ 23/12/2026 — LES NOTIFICATIONS WEB DU SOCIAL (migration v2_174) ══════════════════════════════════════════════
+  // Aucune table lue ni écrite directement, sauf la lecture de MES appareils (RLS propriétaire) : tout passe par les fonctions de la base,
+  // qui valident (hôte du service d'envoi, fuseau, type) et reprennent un appareil d'un autre compte (`push_abonnement_poser`).
+  //   · `lireReglagesNotifs` : { types: [{ type, libelle, actif }], calmes_de, calmes_a, montrer_debut } (libellés et défauts : `notifs_types`) ;
+  //   · `poserReglagesNotifs(patch)` : { types: { reaction: false }, calmes_de: '22:00', calmes_a: '08:00', montrer_debut: true } ;
+  //   · `appareilPushConnu(endpoint)` ; `poserAppareilPush({ endpoint, p256dh, auth, fuseau })` ; `quitterAppareilPush(endpoint)`.
+  async function lireReglagesNotifs() {
+    return rpc('notifs_reglages_lire');
+  }
+  async function poserReglagesNotifs(patch) {
+    var r = await client().rpc('notifs_reglages_poser', { p_patch: patch });
+    if (r.error) throw r.error;
+  }
+  async function appareilPushConnu(endpoint) {
+    var r = await client().from('push_abonnements').select('id').eq('endpoint', endpoint).limit(1);
+    if (r.error) throw r.error;
+    return (r.data || []).length > 0;
+  }
+  async function poserAppareilPush(a) {
+    var r = await client().rpc('push_abonnement_poser', { p_endpoint: a.endpoint, p_p256dh: a.p256dh, p_auth: a.auth, p_fuseau: a.fuseau });
+    if (r.error) throw r.error;
+  }
+  async function quitterAppareilPush(endpoint) {
+    var r = await client().rpc('push_abonnement_quitter', { p_endpoint: endpoint });
+    if (r.error) throw r.error;
+  }
+
   // ══ 18/12/2026 — LE JOURNAL D'ERREURS DE LA BÊTA (table `erreurs_client`, migration `erreurs-client`) ════════════════════
   // Insertion SEULE (aucune politique de lecture pour l'utilisateur), `user_id` posé par la base (`auth.uid()`), plafond par jour
   // et par personne côté serveur (au-delà, la ligne est ignorée sans erreur). Les lignes viennent de `THErreurs`, déjà nettoyées.
@@ -1692,7 +1719,9 @@
     mesChoixDeSemaine: mesChoixDeSemaine,
     mesMensurations: mesMensurations,
     enregistrerMensuration: enregistrerMensuration,
-    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget, ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
+    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
+    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush,
+    ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,
     retirerObjectif: retirerObjectif,

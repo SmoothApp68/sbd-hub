@@ -1850,6 +1850,10 @@ const NOTIONS = [
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
+  { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js'],
+    raison: 'la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
+      'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },
   { notion: 'le numéro d’un jour civil (la différence de deux numéros compte les jours du calendrier)', pr: '124-U2',
     module: 'moteur.js', fonction: 'numeroDuJour', lecteurs: ['objectif.js', 'deraille.js', 'plan.js'],
     parAilleurs: { 'objectif.js': ['numeroDuJour'], 'deraille.js': ['numero'], 'plan.js': ['verifierRegimes', 'regimesRecalcules'] },
@@ -3833,6 +3837,13 @@ const REGISTRE_ECRITURES = [
     raison: 'créer ou remplacer le lien secret exige le serveur et sa réponse : le lien ne s’affiche qu’une fois posé ; seule l’empreinte part en base' },
   { fn: 'retirerLeWidget', chemin: 'liste-blanche', appelants: ['app.js:retirerLeLienDuWidget'],
     raison: 'retirer le lien est le geste de la personne et exige le serveur : un lien qu’on croit coupé doit l’être' },
+  // ── 23/12/2026 — LES NOTIFICATIONS WEB DU SOCIAL (v2_174) : des gestes de la personne (interrupteur, heures calmes, déconnexion) qui exigent le serveur.
+  { fn: 'poserReglagesNotifs', chemin: 'liste-blanche', appelants: ['app.js:poserUnReglageDeNotifs'],
+    raison: 'un réglage de notifications est le geste de la personne et exige le serveur : un échec se dit à l’écran et l’interrupteur garde l’état enregistré' },
+  { fn: 'poserAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:chargerLesNotifications'],
+    raison: 'l’adresse d’envoi de CET appareil se pose sur le toucher de l’interrupteur (et rafraîchit le fuseau) ; sans réseau, rien n’est dit allumé' },
+  { fn: 'quitterAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:quitterLesNotifications'],
+    raison: 'éteindre ou se déconnecter efface l’adresse d’envoi de l’appareil : un envoi qu’on croit coupé doit l’être' },
   // `executer` : une réponse du chantier 26 encore en file (une ligne, des champs) — par la file, elle aussi.
   { fn: 'majExercice', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan', 'app.js:executer'], raison: RAISON_BIBLIOTHEQUE }
 ];

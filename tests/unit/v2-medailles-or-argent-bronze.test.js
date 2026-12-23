@@ -216,7 +216,7 @@ describe('la lecture unique du journal (faits.recordsDuJournal)', () => {
   const l = (id, type, jour, extra) => Object.assign({ set_id: id, session_id: 's', exercise_slug: 'sq', type, valeur: 1, battu_le: J(jour) }, extra || {});
   test('un volume_seance écrit à la bascule ou après (vieux client) n’est plus lu ; avant, il reste ; le niveau se dérive par série', () => {
     const journal = [l('a', 'volume_seance', AVANT_LA_BASCULE), l('b', 'volume_seance', APRES), l('c', 'charge_a_reps', APRES),
-      l('c', 'charge_max', APRES), l('d', 'reps_a_charge', APRES, { charge: 100, valeur: 9, ancien: 8 })];
+      l('c', 'charge_max', APRES), l('d', 'reps_a_charge', APRES, { exercise_slug: 'couche', charge: 100, valeur: 9, ancien: 8 })];
     const lues = faits.recordsDuJournal({ journal });
     expect(lues.map((x) => x.set_id + ':' + x.type).sort()).toEqual(['a:volume_seance', 'c:charge_a_reps', 'c:charge_max', 'd:reps_a_charge']);
     const niveau = (id) => lues.filter((x) => x.set_id === id)[0].niveau;
@@ -297,11 +297,11 @@ describe('égalité de médaille sans charge ni reps : le meilleur intervalle la
     expect(types(Modele.recordsBattus(histo, se, 0, {}))).toEqual(['duree_s']);
     expect(Modele.recordsBattus(histo, se, 1, {}).records).toEqual([]);
   });
-  test('une allure et une durée sont deux exploits : la première série du jour garde la médaille', () => {
+  test('MOD-3 : deux exploits de sortes différentes ont un ordre (une distance jamais faite passe avant une allure), jamais deux médailles ni aucune', () => {
     const h = [seanceDe('2026-11-02', [D('rameur', 600, 2000)])];
     const se = seanceDe('2026-11-09', [D('rameur', 70, 500), D('rameur', 900, 3000)]);
-    expect(types(Modele.recordsBattus(h, se, 0, {}))).toEqual(['allure']);
-    expect(Modele.recordsBattus(h, se, 1, {}).records).toEqual([]);
+    expect(Modele.recordsBattus(h, se, 0, {}).records).toEqual([]);
+    expect(types(Modele.recordsBattus(h, se, 1, {}))).toEqual(['duree_s', 'distance_m']);
   });
   test('rameur : à durée égale, la plus longue distance gagne', () => {
     const h = [seanceDe('2026-11-02', [D('rameur', 300, 1000)])];

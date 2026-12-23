@@ -380,7 +380,23 @@
     return null;
   }
 
+  // 23/12/2026 — LES RACCOURCIS DE L'ICÔNE ANDROID (appui long sur l'icône). Une URL de lancement porte `?lancer=<geste>` ;
+  // l'app le lit UNE fois à l'ouverture, fait le geste, puis le retire de l'adresse. `demarrer` = « Démarrer ma séance » (la séance
+  // d'aujourd'hui, le même geste que le bouton de l'accueil), `pesee` = la feuille de pesée. « Choisir une séance » n'a pas besoin
+  // de paramètre : c'est `/saisie`. La liste des gestes vit ICI ; android/…/shortcuts.xml n'est que l'adresse de chacun.
+  var LANCEMENTS = ['demarrer', 'pesee'];
+  function lancementDemande(recherche) {
+    var m = /[?&]lancer=([a-z]+)(?:&|$)/.exec(String(recherche || ''));
+    return m && LANCEMENTS.indexOf(m[1]) >= 0 ? m[1] : null;
+  }
+  // L'adresse SANS le paramètre (les autres paramètres restent) : rejouer ou recharger ne refait pas le geste.
+  function sansLancement(chemin, recherche) {
+    var reste = String(recherche || '').replace(/^\?/, '').split('&').filter(function (x) { return x && !/^lancer=/.test(x); }).join('&');
+    return String(chemin || '/') + (reste ? '?' + reste : '');
+  }
+
   var api = {
+    LANCEMENTS: LANCEMENTS, lancementDemande: lancementDemande, sansLancement: sansLancement,
     RACINE: RACINE, SEMAINE: SEMAINE, SEANCE: SEANCE, CONNEXION: CONNEXION,
     SAISIE: SAISIE, PROGRESSION: PROGRESSION, PROFIL: PROFIL,
     INSCRIPTION: INSCRIPTION, EXERCICES: EXERCICES, IMPORT: IMPORT, REGLAGES: REGLAGES,

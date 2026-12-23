@@ -5,6 +5,8 @@
 // 23/12/2026 (Q64, MOTEUR « Delta du 23/12/2026 ») — « ON REPART EN DOUCEUR ? » : après une coupure de plus d'un an, le coach PROPOSE. « Oui » : 80 % au retour
 // (l'exercice retrouvé, inchangé), puis un cran à chaque séance réussie avec au moins 2 reps gardées, exercice par exercice, jusqu'au premier ralentissement (deux séances
 // de suite sans monter), relu dans l'historique. « Non » : rien ne change, et la question ne revient pas pour cette coupure. Le niveau n'est jamais touché.
+// Le même jour (delta `2026-12-23-reprise-des-quatre-semaines.md`) : la carte dès QUATRE semaines, une TABLE de doses lue à un seul endroit (−10 % après 4 semaines,
+// −20 % après 6, 80 % après un an), le cran le plus proche, et une MARCHE par séance jusqu'à la charge d'avant, par des séances d'épisode qui ne votent pas.
 
 process.env.TZ = 'Europe/Paris';
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -15,6 +17,7 @@ require('../../v2/js/periode.js');
 const M = require('../../v2/js/moteur.js');
 const S = require('../../v2/js/seance.js');
 const T = require('../../v2/js/plan.js');
+require('../../v2/js/reco.js');
 require('../../v2/js/rendu.js');
 const Rendu = window.THRendu;
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
@@ -23,22 +26,27 @@ const esp = (t) => String(t || '').replace(/[\u00a0\u202f]/g, ' ');
 const midi = (j) => new Date(j + 'T17:00:00Z').toISOString();
 const plusJours = (j, n) => new Date(Date.parse(j + 'T17:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 
-describe('la coupure de la personne (`Moteur.coupureDuRetour`) : plus d’un an, avant la séance de retour et 4 semaines après', () => {
+describe('la coupure de la personne (`Moteur.coupureDuRetour`) : plus de quatre semaines, avant la séance de retour et 4 semaines après', () => {
   const c = (debuts, jour) => M.coupureDuRetour(debuts.map(midi), midi(jour));
-  test('avant le retour : 366 jours oui, 365 non', () => {
-    expect(c(['2025-11-30', '2025-12-01'], '2026-12-02')).toEqual({ avant: '2025-12-01', retour: null });
-    expect(c(['2025-12-01'], '2026-12-01')).toBeNull();
+  test('avant le retour : 29 jours oui, 28 non ; le seuil est la première ligne « sur Oui » de la table des doses', () => {
+    expect(M.SEUIL_DE_LA_COUPURE).toBe(M.DOSES_DE_REPRISE.filter((d) => d.surOui)[0].apres);
+    expect(c(['2026-11-02', '2026-11-03'], '2026-12-02')).toEqual({ avant: '2026-11-03', retour: null, remontee: 'marche' });
+    expect(c(['2026-11-03'], '2026-12-01')).toBeNull();
+    expect(c(['2025-11-30', '2025-12-01'], '2026-12-02')).toEqual({ avant: '2025-12-01', retour: null, remontee: 'cran' });
+    // La remontée que la carte dira : celle de la table pour CETTE coupure (un an tout juste : encore des marches).
+    expect(c(['2025-12-02'], '2026-12-02').remontee).toBe('marche');
   });
   test('après le retour : encore 28 jours, plus au 29e ; les séances du retour ne la referment pas', () => {
     const h = ['2025-09-01', '2026-12-01', '2026-12-04', '2026-12-08'];
-    expect(c(h, '2026-12-01')).toEqual({ avant: '2025-09-01', retour: '2026-12-01' });
-    expect(c(h, '2026-12-29')).toEqual({ avant: '2025-09-01', retour: '2026-12-01' });
+    expect(c(h, '2026-12-01')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran' });
+    expect(c(h, '2026-12-29')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran' });
     expect(c(h, '2026-12-30')).toBeNull();
   });
   test('sans séance, ou sans trou : rien ; une séance à venir ne compte pas', () => {
     expect(c([], '2026-12-01')).toBeNull();
-    expect(c(['2026-06-01', '2026-11-20'], '2026-12-01')).toBeNull();
-    expect(c(['2025-09-01', '2027-01-01'], '2026-12-01')).toEqual({ avant: '2025-09-01', retour: null });
+    expect(c(['2026-11-05', '2026-11-20'], '2026-12-01')).toBeNull();
+    expect(c(['2026-06-01', '2026-11-20'], '2026-12-01')).toEqual({ avant: '2026-06-01', retour: '2026-11-20', remontee: 'marche' });
+    expect(c(['2025-09-01', '2027-01-01'], '2026-12-01')).toEqual({ avant: '2025-09-01', retour: null, remontee: 'cran' });
   });
 });
 
@@ -159,11 +167,12 @@ describe('« Oui » : 80 % au retour, puis un cran à chaque séance réussie', 
     expect([oui.etat, oui.ligne, oui.haut]).toEqual([non.etat, non.ligne, non.haut]);
     expect(oui.fondement.parSeance).toBeUndefined();
   });
-  test('un exercice commencé des mois après le « Oui » n’est pas une reprise ; repris dans les 28 jours, si', () => {
-    const neuf = (jour) => calcul([groupe('n', jour, trois(40, 8, 'reste_2'))], plusJours(jour, 3)).consigne.fondement.repriseDouce;
-    expect([neuf('2026-12-28'), neuf('2026-12-29'), neuf('2027-10-20')]).toEqual([true, undefined, undefined]);
+  test('un exercice repris des mois après le « Oui » n’est pas une reprise ; repris dans les 28 jours, si ; un exercice tout neuf n’a rien à reprendre', () => {
+    const repris = (jour) => calcul(AVANT_COUPURE(8, 40).concat([groupe('n', jour, trois(32, 8, 'reste_2'))]), plusJours(jour, 3)).consigne.fondement.repriseDouce;
+    expect([repris('2026-12-28'), repris('2026-12-29'), repris('2027-10-20')]).toEqual([true, undefined, undefined]);
+    expect(calcul([groupe('n', '2026-12-10', trois(40, 8, 'reste_2'))], '2026-12-13').consigne.fondement.repriseDouce).toBeUndefined();
   });
-  test('DISCRIMINANT — un lest se lit sur la charge réelle : 20 kg à 80 kg de corps repart au plus petit lest, 40 kg à 15 ; sans aucune pesée, 80 % du lest seul', () => {
+  test('DISCRIMINANT — un lest se lit sur la charge réelle : 20 kg à 80 kg de corps repart au plus petit lest, 40 kg à 15 ; sans aucune pesée, la part du lest seul', () => {
     const retour = (kg, corps) => suivre(8, [], { kg, plus: { equipement: 'lest', corps } })[0].consigne;
     const k = retour(20, 80);
     expect(k.ligne.charge).toBeGreaterThan(0);
@@ -171,6 +180,7 @@ describe('« Oui » : 80 % au retour, puis un cran à chaque séance réussie', 
     expect(retour(40, 80).ligne.charge).toBeLessThanOrEqual(16);      // 0,8 × 120 − 80
     expect(retour(40, 80).ligne.charge).toBeGreaterThan(10);
     expect(retour(20, null).ligne.charge).toBe(15);
+    expect(retour(20, null).fondement.corps).toBeNull();
     expect(esp(M.pourquoiConsigne(k, 'normal', midi('2026-12-01')).etat)).toMatch(/^Exercice retrouvé : je pars plus léger, /);
     expect(M.consigneFigee(k).ligne).toEqual(k.ligne);
     expect(charges(suivre(8, [reussie(), reussie()], { kg: 20, plus: { equipement: 'lest', corps: 80 } }))).toEqual([2.5, 5, 7.5]);   // un lest monte de 2,5 kg, jamais d'un coup vers une charge notée un jour
@@ -189,11 +199,11 @@ describe('« Oui » : 80 % au retour, puis un cran à chaque séance réussie', 
     const l = suivre(8, [reussie()]);
     expect(esp(l[1].libelles.gris)).toBe('Mardi : 80 kg × 8, 8, 8. Un cran de plus : 82,5 kg × 8.');
     const retour = esp(M.pourquoiConsigne(l[0].consigne, 'normal', midi('2026-12-01')).etat);
-    expect(retour).toBe('Exercice retrouvé : je pars à 80 % de ta charge de travail, 80 kg × 8, sans rep de plus. Je prends plus bas que ta dernière séance : ' +
+    expect(retour).toBe('Exercice retrouvé : je pars plus léger, 80 kg × 8, sans rep de plus. Je prends plus bas que ta dernière séance : ' +
       'ta charge remonte ensuite quand il te reste 2 reps ou plus sur ta dernière série, jusqu’à ce que ça ralentisse. En général, la force revient vite.');
     const suite = esp(M.pourquoiConsigne(l[1].consigne, 'normal', midi('2026-12-04')).etat);
     expect(suite).toBe('Il t’en restait 2 sur ta dernière série : un cran de plus, 82,5 kg × 8. Ta charge remonte comme ça quand il te reste 2 reps ou plus sur ta dernière série, jusqu’à ce que ça ralentisse.');
-    expect([retour, suite].join(' ')).not.toMatch(/absen|coupure|pause|depuis un an|mois/i);
+    expect([retour, suite].join(' ')).not.toMatch(/absen|coupure|pause|depuis un an|mois|%/i);
   });
   test('le débutant en Force profite de la même phrase : « pas encore au haut de ta zone » était faux', () => {
     const h = [groupe('a', '2026-11-28', trois(60, 5, 'reste_2'))];
@@ -203,12 +213,112 @@ describe('« Oui » : 80 % au retour, puis un cran à chaque séance réussie', 
   });
 });
 
+// ══ DÈS QUATRE SEMAINES : LA TABLE DES DOSES, UNE MARCHE PAR SÉANCE ══════════════════════════════════════════════════════════════════════
+// Un exercice à 100 kg × 8, trois séances à 7 jours ; la dernière `fin` jours avant le retour du 01/12/2026 ; le « Oui » la veille ; une séance tous les 3 jours.
+const histoireAvant = (fin, kg, reps) => [14, 7, 0].map((d, i) => groupe('a' + i, plusJours('2026-12-01', -fin - d), trois(kg || 100, reps || 8, null)));
+function marches(fin, seances, o) {
+  let h = histoireAvant(fin, o && o.kg, o && o.reps), jour = '2026-12-01';
+  const sortie = [];
+  for (let i = 0; i <= seances.length; i++) {
+    const r = calcul(h, jour, o);
+    sortie.push(Object.assign(r, { derniere: h[h.length - 1] }));   // la dernière séance de l'exercice : le « PRÉC. » du plan (I280)
+    if (i === seances.length) break;
+    h = h.concat([groupe('n' + i, jour, seances[i](r.consigne))]);
+    jour = plusJours(jour, 3);
+  }
+  return sortie;
+}
+const lu = (l) => l.map((r) => [r.consigne.etat, r.consigne.ligne.charge, r.consigne.ligne.vise, r.consigne.palier]);
+const faite = (reste) => (k) => trois(k.ligne.charge, k.ligne.vise, reste || null);
+
+describe('la table des doses (`Moteur.doseDeReprise`) : une seule source', () => {
+  const d = (j, oui) => { const l = M.doseDeReprise(j, oui); return l ? [l.part, l.remontee] : null; };
+  test('sur « Oui » : rien jusqu’à 28 jours, −10 % de 29 à 42, −20 % au-delà ; après un an, 80 % et le cran par séance', () => {
+    expect([d(28, true), d(29, true), d(42, true), d(43, true), d(365, true), d(366, true)])
+      .toEqual([null, [0.9, 'marche'], [0.9, 'marche'], [0.8, 'marche'], [0.8, 'marche'], [0.8, 'cran']]);
+  });
+  test('sans « Oui » : rien avant un an, 80 % après (la décision du 14/12, pour tous)', () => {
+    expect([d(43, false), d(365, false), d(366, false), d(null, true)]).toEqual([null, null, [0.8, 'cran'], null]);
+  });
+  test('les parts que I15 accepte sont celles de la table, rien d’autre', () => {
+    expect(M.partsDeReprise()).toEqual([0.8, 0.9]);
+  });
+});
+
+describe('« Oui » après quatre semaines et plus : la dose, puis une marche par séance jusqu’à la charge d’avant', () => {
+  test('DISCRIMINANT — 5 semaines : 90 kg, puis 100 kg sans rep de plus, puis la progression ordinaire ; la charge de travail reste 100 kg tout du long', () => {
+    expect(lu(marches(35, [faite(), faite(), faite()]))).toEqual([
+      ['reprise_longue', 90, 8, 100], ['reprise_courte', 100, 8, 100], ['test_propose', 100, 8, 100], ['test_propose', 100, 8, 100]]);
+  });
+  test('DISCRIMINANT — 8 semaines : 80, 90, puis 100 kg : trois séances, pas huit', () => {
+    const l = marches(56, [faite(), faite(), faite()]);
+    expect(lu(l)).toEqual([['reprise_longue', 80, 8, 100], ['reprise_longue', 90, 8, 100], ['reprise_courte', 100, 8, 100], ['test_propose', 100, 8, 100]]);
+    expect(l[0].consigne.fondement.retrouve).toEqual({ depuis: 100, part: 0.8, remontee: 'marche' });
+    expect(l[1].consigne.fondement.retrouve).toEqual({ depuis: 100, part: 0.9, remontee: 'marche', faite: 80, lue: midi('2026-12-01') });
+    expect(l[2].consigne.fondement.retour).toEqual({ faite: 90, lue: midi('2026-12-04') });
+    expect(l.map((r) => r.consigne.haut)).toEqual([null, null, null, l[3].consigne.haut]);
+  });
+  test('« Non » ou sans réponse : la règle d’avant, la charge de travail sans rep de plus', () => {
+    expect(lu(marches(56, [faite()], { depuis: null }))).toEqual([['reprise_courte', 100, 8, 100], ['test_propose', 100, 8, 100]]);
+  });
+  test('jusqu’à 28 jours : aucune dose, même avec un « Oui »', () => {
+    expect(marches(28, [])[0].consigne.fondement.retrouve).toBeUndefined();
+    expect(marches(29, [])[0].consigne.ligne.charge).toBe(90);
+  });
+  test('« ça force » (2 reps ou moins notées) garde la marche une séance ; « 3 ou + » la fait monter', () => {
+    const l = marches(56, [faite('reste_2'), faite('reste_3_plus'), faite()]);
+    expect(lu(l)).toEqual([['reprise_longue', 80, 8, 100], ['reprise_longue', 80, 8, 100], ['reprise_longue', 90, 8, 100], ['reprise_courte', 100, 8, 100]]);
+    expect(l[1].consigne.fondement.retrouve).toEqual({ depuis: 100, part: 0.8, remontee: 'marche', faite: 80, lue: midi('2026-12-01'), reserve: 2 });
+  });
+  test('DISCRIMINANT — deux séances de suite où ça force : l’épisode se ferme, la charge tenue devient la charge de travail', () => {
+    const l = marches(56, [faite('reste_1'), faite('reste_2'), faite()]);
+    expect(lu(l).slice(0, 3)).toEqual([['reprise_longue', 80, 8, 100], ['reprise_longue', 80, 8, 100], ['test_propose', 80, 8, 80]]);
+    expect(l[2].consigne.fondement.retrouve).toBeUndefined();
+  });
+  test('DISCRIMINANT — des reps sous la visée ferment l’épisode : la séance vote, la progression ordinaire reprend à sa charge', () => {
+    const l = marches(56, [faite(), manquee, faite()]);
+    expect(lu(l).slice(0, 2)).toEqual([['reprise_longue', 80, 8, 100], ['reprise_longue', 90, 8, 100]]);
+    expect([l[2].consigne.etat, l[2].consigne.ligne.charge, l[2].consigne.palier]).toEqual(['progression', 90, 90]);
+  });
+  test('qui reprend tout de suite sa charge d’avant n’ouvre aucun épisode', () => {
+    const l = marches(56, [() => trois(100, 8, null), faite()]);
+    expect([l[1].consigne.etat, l[1].consigne.palier]).toEqual(['test_propose', 100]);
+  });
+  test('qui prend moins que la marche proposée remonte à la première marche au-dessus de ce qu’il a fait', () => {
+    expect(marches(56, [() => trois(70, 8, null)])[1].consigne.ligne.charge).toBe(80);
+    expect(marches(56, [() => trois(85, 8, null)])[1].consigne.ligne.charge).toBe(90);
+  });
+  test('DISCRIMINANT — le cran le plus proche, un cran au moins dessous : une machine à 42 kg repart à 32 puis 37 kg ; des haltères de 14 kg à 12 kg, pas à 10', () => {
+    expect(lu(marches(56, [faite(), faite()], { kg: 42, plus: { equipement: 'machine' } })).map((x) => x[1])).toEqual([32, 37, 42]);
+    expect(lu(marches(56, [faite()], { kg: 14, plus: { equipement: 'haltere' } })).map((x) => x[1])).toEqual([12, 14]);
+  });
+  test('un lest : la dose sur le corps et le lest (80 kg + 20 kg : 10 kg de lest à −10 %, le plus petit lest à −20 %), puis les marches', () => {
+    const o = { kg: 20, plus: { equipement: 'lest', corps: 80 } };
+    expect(marches(35, [], o)[0].consigne.ligne.charge).toBe(10);
+    const l = marches(56, [faite(), faite()], o);
+    expect(lu(l).map((x) => x[1])).toEqual([2.5, 10, 20]);
+    expect(l[0].consigne.fondement.corps).toBe(80);
+  });
+  test('ni aide ni poids du corps ni élastique : aucune dose, la règle d’avant', () => {
+    expect(marches(56, [], { kg: -30, plus: { equipement: 'machine' } })[0].consigne.fondement.retrouve).toBeUndefined();
+  });
+  test('le « Pourquoi » dit la marche et la charge d’avant, jamais un pourcentage, une durée ni l’absence', () => {
+    const l = marches(56, [faite('reste_2'), faite(), faite()]);
+    const dit = l.map((r, i) => esp(M.pourquoiConsigne(r.consigne, 'normal', midi(plusJours('2026-12-01', 3 * i))).etat));
+    expect(dit[0]).toBe('Reprise après une pause : je pars plus léger, 80 kg × 8, sans rep de plus. Si tes reps passent, la charge remonte à la séance suivante, jusqu’à ta charge d’avant, 100 kg. En général, la force revient vite.');
+    expect(dit[1]).toBe('Reprise : il t’en restait 2 à 80 kg, je garde 80 kg × 8. Ta charge d’avant : 100 kg. En général, la force revient vite.');
+    expect(dit[2]).toBe('Reprise : tes reps sont passées à 80 kg, la charge remonte, 90 kg × 8, sans rep de plus. Ta charge d’avant : 100 kg. En général, la force revient vite.');
+    expect(dit[3]).toBe('Reprise : tes reps sont passées à 90 kg, tu reprends ta charge d’avant, 100 kg × 8, sans rep de plus. La progression repart à la séance suivante. En général, la force revient vite.');
+    expect(dit.join(' ')).not.toMatch(/absen|coupure|semaine|mois|%|jours/i);
+  });
+});
+
 describe('le plan : la réserve affichée ne descend pas sous 2, et les invariants tiennent', () => {
   const CAT = { x: { slug: 'x', nom: 'X', equipement: 'machine', charge: 'machine', mesure: 'charge_reps', prim: ['quadriceps'], sec: ['fessiers'], muscles_primaires: ['quadriceps'], muscles_secondaires: ['fessiers'], muscles_stabilisateurs: [] } };
   const plan = (r, jour, prudence) => {
     let n = 0;
     const se = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: () => 's' + (++n) }), 'x', () => 's' + (++n), { series: 3 });
-    const e = { seance: { id: 'S', debut: midi(jour), edition: false, exercices: se.exercices }, consignes: { x: r }, catalogue: CAT, paris: [], suites: {}, reglage: 'normal', objectif: 'muscle', debutant: false, prudence };
+    const e = { seance: { id: 'S', debut: midi(jour), edition: false, exercices: se.exercices }, consignes: { x: r }, precedents: r.derniere ? { x: r.derniere } : {}, catalogue: CAT, paris: [], suites: {}, reglage: 'normal', objectif: 'muscle', debutant: false, prudence };
     const p = T.planDeSeance(e);
     return { x: p.exercices[0], erreurs: T.verifierPlan(p, e).erreurs };
   };
@@ -225,23 +335,44 @@ describe('le plan : la réserve affichée ne descend pas sous 2, et les invarian
     expect(v.erreurs).toEqual([]);
     expect(v.x.reserveAffichee).toBe(1);
   });
+  test('la reprise en marches : aucun invariant ne casse (I15 lit la table), la réserve affichée est 2 tant que la charge est sous celle d’avant', () => {
+    const o = { reps: 10, plus: { equipement: 'machine', zone: 'hypertrophie' } };
+    const l = marches(56, [faite(), faite(), faite()], o), pru = options(o).prudence;
+    const vus = l.map((r, i) => plan(r, plusJours('2026-12-01', 3 * i), pru));
+    expect(vus.map((v) => v.erreurs)).toEqual([[], [], [], []]);
+    expect(vus.map((v) => v.x.reserveAffichee)).toEqual([2, 2, 1, 1]);
+    // I280 : la séance d'avant (une marche de l'épisode) est plus récente que celle du fondement (la charge de travail) ; la reprise dit elle-même l'avoir lue, rien d'autre n'est dû.
+    expect(l[1].derniere.seance.debut > l[1].consigne.fondement.date).toBe(true);
+    expect(vus[1].x.nonLues || []).toEqual([]);
+  });
+  test('I15 — une part hors de la table, une dose qui ne part pas de la charge de travail ou qui ne descend pas : refusées', () => {
+    const r = marches(56, [])[0], pru = options().prudence;
+    const avec = (retrouve, charge) => plan(Object.assign({}, r, { consigne: Object.assign({}, r.consigne, { ligne: Object.assign({}, r.consigne.ligne, charge === undefined ? {} : { charge }),
+      fondement: Object.assign({}, r.consigne.fondement, { retrouve: Object.assign({}, r.consigne.fondement.retrouve, retrouve) }) }) }), '2026-12-01', pru).erreurs.filter((e) => /I15/.test(e));
+    expect(avec({})).toEqual([]);
+    expect(avec({ part: 0.7 }).length).toBe(1);
+    expect(avec({ depuis: 90 }).length).toBe(1);
+    expect(avec({}, 100).length).toBe(1);
+  });
 });
 
 describe('l’écran', () => {
-  const PHRASE = 'Aux exercices avec une charge, je pars plus léger qu’avant. Elle remonte quand il te reste 2 reps ou plus, jusqu’à ce que ça ralentisse. Ton niveau ne change pas.';
+  const DEPART = 'Aux exercices avec une charge, je pars plus léger qu’avant. ', NIVEAU = ' Ton niveau ne change pas.';
+  const PHRASE = DEPART + 'Elle remonte quand il te reste 2 reps ou plus sur ta dernière série, jusqu’à ce que ça ralentisse.' + NIVEAU;
+  const PHRASE_MARCHES = DEPART + 'Quand tes reps passent, la charge remonte à la séance suivante, jusqu’à ta charge d’avant.' + NIVEAU;
   const f = (nom) => APP.match(new RegExp('^  (?:async )?function ' + nom + '\\b[\\s\\S]*?^  }', 'm'))[0];
   // La carte de l'accueil, sa réponse et « Annuler », sur le vrai code de l'app ; `ecrits` : ce qui part par la file du profil.
   function accueil(o) {
     const noeud = document.createElement('div'), ecrits = [];
-    const ctx = { Profil, Moteur: M, Modele: window.THModele, Rendu, console, Equilibres: { carteDeLAccueil: () => null }, Date,
-      seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: o.complet !== false, niveauProfilLu: true, faitEquilibre: null, garde: { active: false },
-      faits: { debutsDesSeances: () => o.debuts }, corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
-      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, pisteDuJour: () => null, equilibres: () => null, contexteDeLAccueil: () => ({}),
+    const ctx = { Profil, Moteur: M, Modele: window.THModele, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => o.equilibre || null }, Date,
+      seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: o.complet !== false, niveauProfilLu: true, faitEquilibre: o.fait || null, garde: { active: false },
+      faits: { debutsDesSeances: () => o.debuts, aUneChargeAReprendre: () => o.sansCharge !== true }, corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
+      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
       afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();
     vm.createContext(ctx);
-    vm.runInContext(APP.match(/^  var ACCUEIL_DE_LA_REPRISE = [\s\S]*?^  };/m)[0] + ['noterLaReponse', 'repriseDuJour', 'repondreALaReprise', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
+    vm.runInContext(['noterLaReponse', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
     ctx.rendreCoachDeLAccueil();
     return { noeud, ecrits, ctx };
   }
@@ -251,7 +382,63 @@ describe('l’écran', () => {
     expect(noeud.querySelector('.avis-nom').textContent).toBe('On repart en douceur ?');
     expect(noeud.querySelector('.coach-fait').textContent).toBe(PHRASE);
     expect([...noeud.querySelectorAll('.eq-actions button')].map((b) => b.textContent)).toEqual(['Oui', 'Non, comme d’habitude']);
-    expect(noeud.textContent).not.toMatch(/absen|coupure|pause|longtemps|\bans?\b|mois/i);
+    expect(noeud.querySelector('.coach-accueil').textContent.replace(noeud.querySelector('.src-replie').textContent, '')).not.toMatch(/absen|coupure|pause|longtemps|\bans?\b|mois|%/i);
+  });
+  test('la suite dite est celle de la coupure : une marche par séance dès quatre semaines, un cran par séance après plus d’un an', () => {
+    const il = (n) => [new Date(Date.now() - n * 864e5).toISOString()];
+    const dit = (n) => accueil({ profil: { cartes_semaine: {} }, debuts: il(n) }).noeud.querySelector('.coach-fait');
+    expect(dit(27)).toBeNull();
+    expect(dit(30).textContent).toBe(PHRASE_MARCHES);
+    expect(dit(300).textContent).toBe(PHRASE_MARCHES);
+    expect(dit(366).textContent).toBe(PHRASE);
+    // Les mots viennent du moteur, la carte n'en écrit aucun.
+    expect(APP).not.toMatch(/On repart en douceur \?'|Non, comme d’habitude/);
+  });
+  test('la reco du coach sous la phrase : « Conseillé pour toi : Oui », sa raison, et d’où ça vient (étude, coachs, convention)', () => {
+    const { noeud } = accueil({ profil: { cartes_semaine: {} }, debuts });
+    const note = noeud.querySelector('.coach-accueil .reco-note');
+    expect(note.querySelector('.reco-t').textContent).toBe('Conseillé pour toi : Oui');
+    expect(note.querySelector('.reco-raison').textContent).toBe(window.THReco.pour('reprise', {}, { remontee: 'cran' }).raison);
+    expect([...note.querySelectorAll('.src-type')].map((n) => n.textContent)).toEqual(['Étude', 'Pratique de coachs', 'Convention']);
+    // Elle est entre la phrase et les deux gestes ; la raison ne dit ni l'absence de la personne ni un pourcentage.
+    expect(note.previousElementSibling.className).toBe('coach-fait');
+    expect(note.nextElementSibling.className).toBe('eq-actions');
+    expect(note.querySelector('.reco-raison').textContent).not.toMatch(/%|tu n’es pas|ton absence|ta pause/i);
+  });
+  test('la raison dit ce que « Oui » change pour CETTE coupure : partir plus léger (dès quatre semaines), ou remonter à chaque séance (plus d’un an, où les deux réponses partent plus léger)', () => {
+    const il = (n) => [new Date(Date.now() - n * 864e5).toISOString()];
+    const raison = (n) => accueil({ profil: { cartes_semaine: {} }, debuts: il(n) }).noeud.querySelector('.reco-raison').textContent;
+    expect(raison(40)).toBe('Après plusieurs semaines sans s’entraîner, la force mesurée baisse un peu, et les coachs lus repartent plus léger. La taille de la baisse est un repère, pas une règle prouvée.');
+    expect(raison(400)).toBe('Les deux réponses partent plus léger. Avec « Oui », la charge remonte à chaque séance tant qu’il te reste de la marge, comme le fait un des coachs lus. Ce rythme est un repère, pas une règle prouvée.');
+    // Ce que la raison de plus d'un an affirme est vrai dans le moteur : sans « Oui », la dose vaut quand même ; et la source des coachs dit bien une remontée à chaque séance.
+    expect(M.doseDeReprise(400, false)).toEqual(M.doseDeReprise(400, true));
+    expect(M.doseDeReprise(40, false)).toBeNull();
+    expect(window.THReco.pour('reprise', {}, {}).sources.filter((x) => x.type === 'coachs')[0].texte).toMatch(/remonte ensuite par paliers, à chaque séance/);
+    expect(window.THReco.pour('reprise', {}, {}).raison).toBe(raison(40));
+  });
+  test('seulement à qui a une charge à reprendre : au poids du corps seul, aucune carte (elle ne changerait rien)', () => {
+    expect(accueil({ profil: { cartes_semaine: {} }, debuts, sansCharge: true }).noeud.hidden).toBe(true);
+    // Le fait, sur de vraies séries : une charge ou un lest comptent ; une aide, un élastique, le corps seul ou une chauffe, non.
+    const Faits = require('../../v2/js/faits.js');
+    const corpusDe = (charge_kg, exo, type) => ({ seances: [{ id: 's', debut: '2026-01-05T17:00:00.000Z', statut: 'terminee' }], catalogue: () => ({ x: exo }),
+      seriesDe: () => [{ exercise_slug: 'x', charge_kg, reps: 8, type_serie: type || 'travail', validee_a: '2026-01-05T17:05:00.000Z' }] });
+    const a = (kg, exo, type) => Faits.creer().aUneChargeAReprendre(corpusDe(kg, exo, type));
+    expect(a(60, { equipement: 'barre', charge: 'externe' })).toBe(true);
+    expect(a(10, { equipement: 'poids_du_corps', charge: 'ajoutee' })).toBe(true);
+    expect(a(20, { equipement: 'machine', charge: 'assistance' })).toBe(false);
+    expect(a(15, { equipement: 'elastique', charge: 'elastique' })).toBe(false);
+    expect(a(null, { equipement: 'poids_du_corps', charge: 'corps' })).toBe(false);
+    expect(a(60, { equipement: 'barre', charge: 'externe' }, 'echauffement')).toBe(false);
+  });
+  test('l’ordre des cartes de l’accueil : le fait qu’on vient de noter, puis la reprise, puis la piste du blocage, puis les équilibres', () => {
+    const piste = { accueil: { tete: 'Où ça lâche d’habitude ?', fait: 'x', detail: [], autres: 0, carte: { cle: 'pistes', propositions: [] } } };
+    const equilibre = { tete: 'Le coach te dit', fait: 'y', detail: [], autres: 0, carte: { cle: 'eq', propositions: [] } };
+    const tete = (o) => { const n = accueil(Object.assign({ profil: { cartes_semaine: {} } }, o)).noeud; return (n.querySelector('.avis-nom') || n.querySelector('.coach-pose span')).textContent; };
+    const recent = [new Date(Date.now() - 5 * 864e5).toISOString()];
+    expect(tete({ debuts, piste, equilibre, fait: { texte: 'Noté.' } })).toBe('Noté.');
+    expect(tete({ debuts, piste, equilibre })).toBe('On repart en douceur ?');
+    expect(tete({ debuts: recent, piste, equilibre })).toBe('Où ça lâche d’habitude ?');
+    expect(tete({ debuts: recent, equilibre })).toBe('Le coach te dit');
   });
   test('« Oui » et « Non » s’écrivent datés dans `cartes_semaine`, à côté des autres réponses ; « Annuler » les retire', async () => {
     const jour = M.jourCivil(new Date());

@@ -28,7 +28,7 @@
  {
   "nom": "5abis-date-de-la-suite-non-lue",
   "fichier": "v2/js/plan.js",
-  "ancien": "c.suiteDate = k.fondement && k.fondement.date ? M167.jourCivil(k.fondement.date) : null;",
+  "ancien": "c.suiteDate = lue167 ? M167.jourCivil(lue167) : null;",
   "nouveau": "c.suiteDate = null;",
   "banc": "aucun",
   "unitaires": ["tests/unit/v2-suite-aujourdhui.test.js"]

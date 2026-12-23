@@ -227,7 +227,7 @@
     viderPhotosFin(); cacherToastRecap(); oublierRecap();
     brouillonDeNote = null; correctionsRetenues = {}; questionsDeSaisie = { seance: null, liste: {} }; effortPasse = {};
     comm = null; etatWidget = widgetInconnu(); etatExport = ''; noteProfil = null; bandeauMotDePasse = false; seriesRevenues = false;
-    chauffesPrevuesMemo = { cle: '', val: [] }; memoPeriodesRendu = null; mesureCarnet = null; gestesEnVol = {};
+    chauffesPrevuesMemo = new Map(); memoPeriodesRendu = null; mesureCarnet = null; gestesEnVol = {};
     // Les réglages retenus sur l'appareil, relus de ce qui y reste (`lireModeRPE`, `lireSourdine` à l'entrée).
     sourdine = false; modeRPE = false; refusChauffes = null;
     dossiersReplies = lireDossiersReplies(); avisVus = lireAvisVus();
@@ -17092,7 +17092,9 @@
   // 20/12/2026 — LES CHAUFFES QUE LE COACH POSERA, pour la durée d'une routine : le plan d'une séance d'aperçu (la même `planDeSeance`, donc la même
   // `propositionDeChauffes`) dit combien de marches il posera sur chaque ligne d'un programme qu'il a construit ; un nombre par rang de ligne.
   // Aucune règle de plus : la durée lit ce que la séance fera. Mémoïsé sur la routine et sur ce que le plan lit (les séances, les paris).
-  var chauffesPrevuesMemo = { cle: '', val: [] };
+  // 23/12/2026 (soir) — LA MÊME LECTURE SERT À CONSTRUIRE le programme quand la personne a une limite de temps (`structureDuProgramme`) : la mémoire garde une
+  // entrée par composition (la construction en essaie des dizaines), sans le nombre de séries, qui ne change aucune chauffe.
+  var chauffesPrevuesMemo = new Map();
   function chauffesPrevuesDeLaRoutine(routine) {
     var exos = (routine && routine.exercices) || [];
     if (!routine || !exos.some(function (e) { return e && e.chauffes_du_coach === true; })) return [];
@@ -17101,20 +17103,26 @@
       routine = Object.assign({}, routine, { id: routine.id || 'apercu-du-programme', exercices: exos.map(function (e, i) { return Object.assign({}, e, { id: e.id || 'apercu-' + i }); }) });
       exos = routine.exercices;
     }
-    var cle = [routine.id, JSON.stringify(exos.map(function (e) { return [e.id, e.exercise_slug, (e.series || []).length, e.chauffes_du_coach === true]; })),
-      (local.seances || []).length, (local.predictions || []).length, (profil && profil.temps_reponse) || ''].join('|');
-    if (chauffesPrevuesMemo.cle === cle) return chauffesPrevuesMemo.val;
+    // Sans charge connue (un compte neuf), la personne qui a une limite de temps compte quand même les chauffes que la règle posera (`Moteur.chauffesSansCharge`).
+    var limite = cibleDuProgrammeConstruit() !== null;
+    var cle = [routine.id, JSON.stringify(exos.map(function (e) {
+      var sr = e.series || [];
+      return [e.id, e.exercise_slug, sr.map(function (s) { return [s.type_serie || s.type || '', s.reps_visees, s.reps]; }).filter(function (v, i, t) {
+        return t.map(String).indexOf(String(v)) === i; }), e.zone || '', e.groupe_superset, e.chauffes_du_coach === true]; })),
+      (local.seances || []).length, (local.predictions || []).length, (profil && profil.temps_reponse) || '', limite].join('|');
+    if (chauffesPrevuesMemo.has(cle)) return chauffesPrevuesMemo.get(cle);
     var virtuelle = Seance.creer({ id: 'apercu-de-la-duree', userId: userId(), routine: routine, idSerie: uuid });
     var val = avecEtatDeRejeu({ apercu: true, routine: routine, seance: virtuelle, local: local, etats: etatsExercices, instant: new Date().toISOString(),
       memo: { consignes: null, version: 0, phaseGelee: null, objectifGele: null, prioritesGelees: null, volumeGele: null, reserveGelee: null } },
     function () {
-      var plan = Plan.planDeSeance(entreesDuPlan());
+      var plan = Plan.planDeSeance(Object.assign(entreesDuPlan(), { chauffesSansCharge: limite }));
       var xs = (plan && plan.exercices) || [];
       return xs.length === exos.length ? xs.map(function (x) {
-        return x && x.proposition && x.proposition.programme === true ? x.proposition.lignes.length : 0;
+        return x && x.proposition && x.proposition.programme === true ? x.proposition.lignes.length : ((x && x.chauffesAttendues) || 0);
       }) : [];
     });
-    chauffesPrevuesMemo = { cle: cle, val: val };
+    if (chauffesPrevuesMemo.size > 500) chauffesPrevuesMemo.clear();
+    chauffesPrevuesMemo.set(cle, val);
     return val;
   }
   // La structure d'une routine ENREGISTRÉE, avec les chauffes que le coach posera : UNE lecture pour la durée dite (accueil, « peu de temps »,
@@ -19873,10 +19881,13 @@
   function structureDuProgramme(rt) {
     var st = Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: local.exercices, routines: routines,
                                                                existants: nomsReserves() });
-    // Sans les chauffes du coach : cette structure sert à CONSTRUIRE (le raccourci coupe des séries pour tenir la durée visée) ; les chauffes se
-    // posent à la séance et baissent d'elles-mêmes en « peu de temps », elles ne font pas couper une série de travail (`lectureDuProgramme` les dit).
+    // 23/12/2026 (décision d'Aurélien : « 60 minutes maximum, c'est avec l'échauffement ») — avec une limite de temps, on CONSTRUIT avec les chauffes que le coach
+    // posera, la même lecture que la durée dite. Avec « J'ai de la marge » ou sans réponse, rien à tenir : la structure écrite, comme avant.
+    if (cibleDuProgrammeConstruit() !== null) return structureDuBrouillon(st, catalogueIndexe());
     return Moteur.structureDeRoutine(brouillonDeStructure(st, st.nom, null).exercices, catalogueIndexe());
   }
+  // Le temps par série qui sert à construire : mesuré sur la personne, seulement quand elle a une limite de temps à tenir ; lu au moment de construire.
+  function parSerieDeConstruction() { return cibleDuProgrammeConstruit() !== null ? parSerieDeLaPersonne() : null; }
   // La structure d'une séance du programme AVEC les chauffes que le coach y posera : les lignes d'une place qu'il a posée (`chauffes_du_coach`,
   // portée par `routineDeduite`) sont lues par le plan d'un aperçu, comme pour une routine créée (une seule règle d'échauffement).
   function structureDuBrouillon(st, index) {
@@ -19924,7 +19935,7 @@
       }) });
     });
     var assoc = Generateur.associer({ routines: habillees, structures: habillees.map(structureDuProgramme),
-      cible_min: cibleDuProgrammeConstruit(), catalogue: index, refus_paires: h.refusPaires,
+      cible_min: cibleDuProgrammeConstruit(), parSerie: parSerieDeConstruction(), catalogue: index, refus_paires: h.refusPaires,
       supersets: c.entree.supersets, refus_stables: c.entree.refus_stables });
     var faitesNoms = c.routines.filter(function (rt, i) { return c.faites[i]; }).map(function (rt) { return rt.nom; });
     c.supersetsJournal = assoc.journal;   // 23/12/2026 : le bloc « Enchaîner des exercices » le lit (`Generateur.lignesDesSupersets`)
@@ -20079,7 +20090,7 @@
              refusPaires: (construit && construit.historique && construit.historique.refusPaires) || [],
              supersets: (construit && construit.entree ? construit.entree.supersets : (Profil.supersetsPourConstruire(profil) || {}).choix) || null,
              refusStables: (construit && construit.entree ? construit.entree.refus_stables : (Profil.supersetsPourConstruire(profil) || { refus: [] }).refus),
-             structureDe: structureDuProgramme, Generateur: Generateur, Moteur: Moteur };
+             structureDe: structureDuProgramme, parSerie: parSerieDeConstruction(), Generateur: Generateur, Moteur: Moteur };
   }
 
   // Ce que l'aperçu dit de chaque séance qui reste à créer : le nom qui sera ÉCRIT (rendu unique), la durée de la
@@ -20091,7 +20102,7 @@
       var st = Routines.routineDeduite(deduiteDuProgramme(rt, c.routines), { exercices: local.exercices, routines: routines, existants: noms });
       noms.push(st.nom);
       var S = structureDuBrouillon(st, index);
-      return { nom: st.nom, duree: Moteur.texteDureeCourte(Moteur.dureeEstimee(S)), pourquoi: Generateur.pourquoi(index, rt) };
+      return { nom: st.nom, duree: Moteur.texteDureeCourte(Moteur.dureeEstimee(S, parSerieDeConstruction())), pourquoi: Generateur.pourquoi(index, rt) };
     });
   }
 
@@ -20128,6 +20139,11 @@
     if (tractions) voix.push(tractions);
     (phrases.hybride || []).forEach(function (t) { voix.push(t); });
     if (c.annonce) voix.push(c.annonce);
+    // 23/12/2026 — la limite de temps dépassée : la durée vraie, pourquoi, et ce qu'on peut changer.
+    var psD = parSerieDeConstruction(), depassement = Construction.phraseDuDepassement(restantes.map(function (i) {
+      return { nom: lecture[i].nom, sec: Moteur.dureeEstimee(structureDuProgramme(c.routines[i]), psD) };
+    }), cibleDuProgrammeConstruit(), { priorites: Profil.prioritesDe(profil), supersets: c.entree.supersets, debutant: Profil.estDebutant(c.entree), jours: c.routines.length });
+    if (depassement) voix.push(depassement);
     var changements = h ? (c.changements || []) : [];
     Rendu.rendreApercuProgramme($('feuille-contenu'), {
       titre: h || c.nombre ? phrases.titre : 'Ton programme de départ : ' + phrases.titre,
@@ -20147,7 +20163,8 @@
           if (!rt) return 0;
           var sans = Object.assign({}, rt, { exercices: rt.exercices.map(function (l) {
             return l.exercise_slug === a || l.exercise_slug === b ? Object.assign({}, l, { groupe_superset: null }) : l; }) });
-          return Moteur.dureeEstimee(structureDuProgramme(sans)) - Moteur.dureeEstimee(structureDuProgramme(rt));
+          var ps = parSerieDeConstruction();
+          return Moteur.dureeEstimee(structureDuProgramme(sans), ps) - Moteur.dureeEstimee(structureDuProgramme(rt), ps);
         } }),
       surSupersets: gererLesSupersets,
       surChangement: function (n) { if (changements[n]) basculerChangement(changements[n].cle); },

@@ -129,7 +129,7 @@ describe('66D — verifierAssociation : les invariants V6 à V9', () => {
   test('le repos du superset est celui du moteur (`DUREE_PAR_DEFAUT.reposSuperset`), jamais recopié', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../v2/js/generateur.js'), 'utf8');
     expect(src).toMatch(/Moteur\.DUREE_PAR_DEFAUT\.reposSuperset/);
-    expect(src).toMatch(/Moteur\.dureeEstimee\(S\)/);
+    expect(src).toMatch(/Moteur\.dureeEstimee\(S, e\.parSerie\)/);
     // Profil B : 3 séries × (120 − 15) s de gain, la durée relue par l'estimation du moteur.
     const s = G.associer(entreeDe(cas('associer-profil_b')));
     const sup = s.journal.filter((j) => j.type === 'superset')[0];

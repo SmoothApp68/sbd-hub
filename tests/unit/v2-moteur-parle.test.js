@@ -1331,7 +1331,7 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
       [auPalier(90, 11), auPalier(90, 11), auPalier(90, 11)]);
     gagne.testConfirme = true;   // PR 5a — le moteur a rejoué la condition (A7)
     expect(constatDe(gagne).constat).toEqual({
-      verdict: '90' + NB + 'kg' + NB + ': 10 reps le 13' + NB + 'sept., 11 aujourd\'hui.',
+      verdict: '90' + NB + 'kg' + NB + ': 10, 10 le 13' + NB + 'sept., puis 11, 11, 11 aujourd\'hui.',
       suite: 'Il te manque une rep pour tester 92,5' + NB + 'kg.'
     });
 
@@ -1387,7 +1387,7 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
     });
     // La jumelle, à la même séance : le réglage seul change le constat.
     expect(constatDe(Object.assign(c, { reglage: 'franc', testConfirme: true })).constat).toEqual({
-      verdict: '125' + NB + 'kg' + NB + ': 3 reps le 13' + NB + 'sept., 4 aujourd\'hui.',
+      verdict: '125' + NB + 'kg' + NB + ': 3, 3, 3 le 13' + NB + 'sept., puis 4, 3, 3 aujourd\'hui.',
       suite: 'Il te manque une rep pour tester 127,5' + NB + 'kg.'
     });
   });
@@ -1408,7 +1408,7 @@ describe('le constat de fin de bloc (ECRAN-SAISIE §3.9)', () => {
     // cran suivant est 45, et jamais fait : « ≈ » devant lui dès que l'app le dit approché.
     expect(r.cran).toBe(45);
     expect(r.constat).toEqual({
-      verdict: '40' + NB + 'kg' + NB + ': 10 reps le 13' + NB + 'sept., 11 aujourd\'hui.',
+      verdict: '40' + NB + 'kg' + NB + ': 10, 10, 10 le 13' + NB + 'sept., puis 11, 11, 11 aujourd\'hui.',
       suite: 'Il te manque une rep pour tester 45' + NB + 'kg.'
     });
   });

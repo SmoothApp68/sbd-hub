@@ -7820,8 +7820,9 @@
 
   // 23/12/2026 (M51) — LE REPOS SÉPARE DEUX SÉRIES : après la toute dernière de la séance, il n'y a rien à attendre. Une question d'effort encore due le garde (elle
   // vit dans sa barre), et le laisse partir avec sa réponse.
+  // La fin ne se lit que sur une séance prévue d'avance : sans routine, la séance se construit au fur et à mesure et l'exercice suivant n'est pas encore ajouté, le repos court toujours.
   function reposUtile(question) {
-    return !!question || ((seance && seance.exercices) || []).some(function (e) { return ((e && e.series) || []).some(function (s) { return !Seance.partEnBase(s); }); });
+    return !!question || !(seance && seance.routine_id) || ((seance && seance.exercices) || []).some(function (e) { return ((e && e.series) || []).some(function (s) { return !Seance.partEnBase(s); }); });
   }
 
   function demarrerChrono(cible, iExo, slug, iSerie, conseille) {
@@ -11803,13 +11804,13 @@
     });
     return noms;
   }
-  // « Annuler » : les routines touchées par ce « Oui » reprennent leurs séries égales, et la réponse s'efface (la question revient).
+  // « Annuler » : les routines touchées par ce « Oui » reprennent leurs séries d'avant (`avant`, leurs reps), et la réponse s'efface (la question revient).
   async function annulerReculs(cle) {
-    var toutes = Object.assign({}, reponsesDesCartes()), dans = (toutes[cle] || {}).dans || {};
+    var toutes = Object.assign({}, reponsesDesCartes()), dans = (toutes[cle] || {}).dans || {}, avant = (toutes[cle] || {}).avant || {};
     var slugs = Object.keys(dans);
     for (var i = 0; i < slugs.length; i++) {
       var rt = routines.filter(function (r) { return r.id === dans[slugs[i]]; })[0];
-      var v = rt ? Routines.seriesEgalesDansLaRoutine(rt, slugs[i]) : null;
+      var v = rt ? Routines.seriesEgalesDansLaRoutine(rt, slugs[i], avant[slugs[i]]) : null;
       if (v) await poserRoutineVoulue(rt, v);
     }
     delete toutes[cle];
@@ -11825,8 +11826,10 @@
     try {
       if (choix === 'annuler') { await annulerReculs(cle); return; }
       var voulus = choix === 'oui' ? (inv.candidats || []).filter(function (c) { return !slugs || slugs.indexOf(c.slug) >= 0; }) : [];
+      var avant = {};
       for (var i = 0; i < voulus.length; i++) {
         var rt = routines.filter(function (r) { return r.id === voulus[i].routine_id; })[0];
+        avant[voulus[i].slug] = Routines.repsDeTravail(rt, voulus[i].slug);
         var v = rt ? Routines.reculsDansLaRoutine(rt, voulus[i].slug, voulus[i].repsReculs) : null;
         if (v) await poserRoutineVoulue(rt, v);
       }
@@ -11836,6 +11839,7 @@
       if (choix === 'oui') toutes[cle].reserve = reserve === 1 ? 1 : 2;
       // La routine que ce « Oui » a changée, par barre : « Annuler » ne défait que celles-là.
       if (choix === 'oui') toutes[cle].dans = voulus.reduce(function (o, c) { o[c.slug] = c.routine_id; return o; }, {});
+      if (choix === 'oui') toutes[cle].avant = avant;
       await poserProfil({ cartes_semaine: toutes });
     } finally {
       reculsEnCours = false;

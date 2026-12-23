@@ -305,7 +305,7 @@ describe('68B — les phrases sur les reps faites : « sans marge », jamais « 
     // Le niveau = les reps faites (68B : 4).
     expect(apres.niveau).toBe(5);
     expect(esp(M.constatDuJour(avant, apres, 'normal', null, {}, '2026-09-20T10:00:00+00:00').verdict))
-      .toBe('125 kg : 4 reps le 13 sept., 5 aujourd\'hui, le haut de ta zone.');
+      .toBe('125 kg : 4, 4, 4 le 13 sept., puis 5, 5, 5 aujourd\'hui, le haut de ta zone.');
     // … mais pas de test plus lourd (plafond 2) : la note « sans marge » de 68B.
     expect([apres.etat, apres.haut, apres.ligne]).toEqual(['progression', null, { charge: 125, vise: 5 }]);
     expect(esp(M.libellesConsigne(apres, '2026-09-27T10:00:00+00:00').gris))
@@ -314,6 +314,6 @@ describe('68B — les phrases sur les reps faites : « sans marge », jamais « 
     const sans = pour(c.seances.concat([jour(null)]), '2026-09-27T10:00:00+00:00');
     expect([sans.etat, sans.haut]).toEqual(['test_propose', { charge: 127.5, vise: 3, k: 1 }]);
     expect(esp(M.constatDuJour(avant, sans, 'normal', null, {}, '2026-09-20T10:00:00+00:00').verdict))
-      .toBe('125 kg : 4 reps le 13 sept., 5 aujourd\'hui, le haut de ta zone.');
+      .toBe('125 kg : 4, 4, 4 le 13 sept., puis 5, 5, 5 aujourd\'hui, le haut de ta zone.');
   });
 });

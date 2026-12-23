@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "bord-de-la-derniere",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "sous !== null ? sous : kg;",
+    "nouveau": "null;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-recherche-et-retour.test.js"
+    ]
+  },
+  {
+    "nom": "montee-avant-le-rate",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "return i < 0 ? [] : series.slice(i + 1);",
+    "nouveau": "return i < 0 ? [] : series;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-recherche-et-retour.test.js"
+    ]
+  },
+  {
+    "nom": "a-fond-debutant-muet",
+    "fichier": "v2/js/plan.js",
+    "ancien": "return intention === 'entretien' || !!allegee || !!edition || debutant === true;",
+    "nouveau": "return intention === 'entretien' || !!allegee || !!edition;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-recherche-et-retour.test.js"
+    ]
+  }
+]

@@ -31364,9 +31364,10 @@ const SETS_IMPORTES = [
     });
     // 13/12/2026 (C6, « reps d'abord ») : 20 kg × 12 six fois, le cran au-dessus (haltère +2 kg, ≈ +10 %) n'est plus tenable à 12 reps : l'état est « progression », la visée
     // monte à 13 reps (haut de zone + 1) ; la phrase de baisse dit donc « 5 au lieu de 13 ». Même chemin (cas D), même baisse au max du jour.
+    // 23/12/2026 (un jour sans) : 20 kg est tenu depuis six séances, un premier raté de loin ne change pas la charge de travail : « On finit à », jamais « On passe à ».
     ok('[RT236] DISCRIMINANT — 5 au lieu de 13, sous la zone : une phrase sous la série, qui propose la baisse au max du jour',
       !!apres236.rate && apres236.rate.charge && apres236.rate.charge.action === 'baisse' && apres236.rate.charge.kg < 20 &&
-      /^5 au lieu de 13\. On passe à [\d,]+ kg, vise 1 en réserve, entre 9 et 11\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
+      /^5 au lieu de 13\. On finit à [\d,]+ kg, vise 1 en réserve, entre 9 et 11\.$/.test(sp236(apres236.rate.phrase)), nb236(apres236));
     ok('[RT236] l’écran dit la phrase du plan, UNE fois, annoncée poliment (role status, aria-live polite)',
       !!dom236 && dom236.nb === 1 && dom236.role === 'status' && dom236.live === 'polite' && sp236(dom236.texte) === sp236(apres236.rate.phrase), nb236(dom236));
     ok('[RT236] les gestes tiennent au doigt (44 px), « Prendre X kg » en fait partie',

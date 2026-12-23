@@ -943,24 +943,33 @@
     return renumeroter(exercices);
   }
   // Le même retour sur une ROUTINE enregistrée (le bouton de la carte « Pourquoi ces charges ? » en séance) : les exercices voulus, ou `null` (exercice absent, ou sans recul).
-  function seriesEgalesDansLaRoutine(routine, slug) {
+  // `avant` (facultatif) : les reps d'avant le « Oui » (`repsDeTravail`), que « Annuler » remet telles quelles.
+  function seriesEgalesDansLaRoutine(routine, slug, avant) {
     var exercices = ((routine && routine.exercices) || []).map(copieExercice);
     var i = indexDuSlug(exercices, slug);
     if (i < 0) return null;
-    var neuf = revenirAuxSeriesEgales(exercices[i]);
+    var neuf = revenirAuxSeriesEgales(exercices[i], avant);
     if (!neuf) return null;
     exercices[i] = neuf;
     return renumeroter(exercices);
   }
+  // Les reps des séries de travail d'un exercice de la routine, dans l'ordre ; `null` : exercice absent.
+  function repsDeTravail(routine, slug) {
+    var exos = (routine && routine.exercices) || [], i = indexDuSlug(exos, slug);
+    return i < 0 ? null : (exos[i].series || []).filter(function (s) { return racine.THModele.estTravailHorsRecul(s); }).map(function (s) { return s.reps; });
+  }
   // L'inverse (« Revenir à des séries égales ») : chaque recul redevient une série de travail aux reps de la grosse série. `null` : aucun recul.
-  function revenirAuxSeriesEgales(exo) {
+  // Avec `avant`, les reps de chaque série de travail avant le passage en reculs (5 / 8 / 10 ne revient pas en 5 / 5 / 5) ; une série ajoutée depuis : les reps de la grosse série.
+  function revenirAuxSeriesEgales(exo, avant) {
     var M = racine.THModele;
     if (!exo) return null;
     var copie = copieExercice(exo);
     var grosse = copie.series.filter(function (s) { return M.estTravailHorsRecul(s); })[0];
     if (!grosse || !copie.series.some(function (s) { return M.estRecul(s); })) return null;
+    var rang = -1;
     copie.series = copie.series.map(function (s) {
-      return M.estRecul(s) ? Object.assign({}, s, { type_serie: 'travail', reps: grosse.reps }) : s;
+      if (M.estTravailHorsRecul(s) || M.estRecul(s)) rang++;
+      return M.estRecul(s) ? Object.assign({}, s, { type_serie: 'travail', reps: Array.isArray(avant) && avant[rang] >= 1 ? avant[rang] : grosse.reps }) : s;
     });
     return copie;
   }
@@ -2280,6 +2289,7 @@
     reculsDansLaRoutine: reculsDansLaRoutine,
     revenirAuxSeriesEgales: revenirAuxSeriesEgales,
     seriesEgalesDansLaRoutine: seriesEgalesDansLaRoutine,
+    repsDeTravail: repsDeTravail,
     retraitDExercice: retraitDExercice,
     roleDansLaRoutine: roleDansLaRoutine,
     signatureDesExercices: signatureDesExercices,

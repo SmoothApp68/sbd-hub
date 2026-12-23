@@ -73,10 +73,10 @@ describe('B — une séance entière à zéro rep : plus léger, jamais la même
     expect(k.ligne).toMatchObject({ charge: 100, vise: 10 });
     expect(k.fondement.zeroRep).toMatchObject({ charge: 105, series: 1, vers: 100, bornee: false });
   });
-  test('b4 — deux zéros de suite : chacun neutre, le plus récent descend (100 → 95)', () => {
+  test('b4 — deux zéros de suite : chacun neutre, le plus récent descend à la charge d’une seule rep (100 → 77,5 ; 23/12/2026)', () => {
     const k = K([BONNE, [102.5, 0], [100, 0]]);
     expect(k.etat).toBe('zero_rep');
-    expect(k.ligne).toMatchObject({ charge: 95, vise: 10 });
+    expect(k.ligne).toMatchObject({ charge: 77.5, vise: 9 });
   });
   test('b5 — un zéro puis une bonne séance : le zéro ne pèse plus (progression 100 × 10)', () => {
     const k = K([BONNE, [102.5, 0], [100, [9, 9, 9]]]);

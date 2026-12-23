@@ -6,8 +6,8 @@ Complète : MOTEUR-PROGRESSION-V2.md
 
 ## Le programme
 
-- **L'aperçu dit toutes ses phrases** : `Construction.annonces` rend une liste (le nombre de séances d'abord, puis les priorités, les exercices en plus,
-  le volume). Avant, une chaîne de « ou » : la première phrase cachait « Ta semaine compte 4 séances ».
+- **L'aperçu dit toutes ses phrases** : `Construction.annonces` rend deux listes. `devant` : un choix de la personne qui n'a pas pu être suivi (le nombre
+  de séances, une priorité, un exercice en plus, « À fond ») ou un muscle sous le repère bas. `explique` : le reste, sous « Comment il est construit ». Avant, une chaîne de « ou » : la première phrase cachait « Ta semaine compte 4 séances ».
 - **Un exercice en plus absent se dit** : `faits.isolations`, avec sa cause (`temps` : le générateur l'avait posé ; `materiel` : jamais trouvé). L'écran du
   questionnaire annonce des séries DE PLUS (« jusqu'à 8 séries de plus par semaine »), ce que la case ajoute : avec une priorité, le total du muscle est plus haut.
 - **L'accent d'une séance** (`nomAvecAccent`) demande aussi qu'aucun autre grand groupe n'ait plus de séries dans cette séance (mollets et abdos ne comptent pas).

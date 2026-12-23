@@ -73,9 +73,15 @@ describe('ce que l’aperçu dit', () => {
   const batir = (e, min) => C.construireAvecFaits(cat, e, { cible: min, declaree: min, priorites: e.priorites, catalogue: cat, refusPaires: [], structureDe });
   test('6 séances demandées, 4 reçues : c’est dit d’abord, la priorité ensuite', () => {
     const e = cal({ jours: 6, anciennete: 'moins_1_an', phase: 'seche', priorites: ['dos'], depart_calisthenie: { pompes: 20 } }), b = batir(e, 60);
-    const t = C.annonces(cat, e, b.faits, b.routines.length);
+    const t = C.annonces(cat, e, b.faits, b.routines.length).devant;
     expect(t[0]).toMatch(/^Ta semaine compte 4 séances/);
     expect(t[1]).toMatch(/^Priorité dos/);
+  });
+  test('le nombre choisi est tenu : la phrase explique, rangée sous « Comment il est construit », jamais perdue', () => {
+    const e = entree({ objectif: 'forme', jours: 5, dureeMin: 60 }), b = batir(e, 60), t = C.annonces(cat, e, b.faits, b.routines.length);
+    expect(b.routines).toHaveLength(5);
+    expect(t.explique).toContain(G.phraseDeLaSemaineDeForme(e));
+    expect(t.devant).not.toContain(G.phraseDeLaSemaineDeForme(e));
   });
   test('un exercice en plus qui n’a pas tenu se dit ; quand il est là, rien', () => {
     let absents = 0;
@@ -83,7 +89,7 @@ describe('ce que l’aperçu dit', () => {
       const e = entree({ jours, dureeMin: min, isolations: [cle] }), b = batir(e, min);
       const d = global.THModele.ISOLATIONS_EN_PLUS.filter((x) => x.cle === cle)[0];
       const la = b.routines.some((rt) => rt.exercices.some((l) => G.MOTIFS[d.famille].includes(l.exercise_slug)));
-      const dit = C.annonces(cat, e, b.faits, b.routines.length).some((t) => t.includes(d.libelle.toLowerCase()) && /Pas mis dans ton programme|d’exercice en plus pour/.test(t));
+      const dit = C.annonces(cat, e, b.faits, b.routines.length).devant.some((t) => t.includes(d.libelle.toLowerCase()) && /Pas mis dans ton programme|d’exercice en plus pour/.test(t));
       expect([jours, min, cle, dit]).toEqual([jours, min, cle, !la]);
       if (!la) absents++;
     })));

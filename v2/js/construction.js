@@ -276,6 +276,11 @@
     return phrases.length ? phrases.join(' ') : null;
   }
 
+  // Un des écarts laisse-t-il un muscle sous le repère bas de la semaine (`Modele.PLANCHER_DE_SERIES`) ? L'aperçu le dit alors sans rien déplier.
+  function unMuscleSousLePlancher(faits) {
+    return !!faits && Array.isArray(faits.ecarts) && faits.ecarts.some(function (x) { return !!x.texte && x.valeur < racine.THModele.PLANCHER_DE_SERIES - 1e-9; });
+  }
+
   // Le réglage « À fond » que le temps choisi ne laisse pas passer : le fait et le remède vérifié (jamais la cause : le temps, ou le repère par muscle et par séance). `null` : rien à dire.
   function phraseDuReglage(faits, seances) {
     var r = faits && faits.reglage;
@@ -306,15 +311,17 @@
       materiel ? 'Avec ton matériel, je n\u2019ai pas d\u2019exercice en plus pour : ' + materiel + '.' : null].filter(Boolean).join(' ');
   }
 
-  // CE QUE L'APERÇU DIT DU PROGRAMME, une seule liste (23/12/2026 ; avant, une seule phrase : la première cachait les autres, dont « 4 séances au lieu de 6 ») :
-  //   1. le nombre ou la forme des séances ; 2. les priorités ; 3. les exercices en plus ; 4. le volume (un muscle peu servi, sinon le réglage, sinon la longue séance à 65 ans et plus).
+  // CE QUE L'APERÇU DIT DU PROGRAMME (23/12/2026), deux listes, jamais une phrase qui en cache une autre :
+  //   devant   : un choix de la personne qui n'a pas pu être suivi (le nombre de séances, une priorité, un exercice en plus, « À fond ») ou un muscle sous le repère bas ;
+  //   explique : pourquoi la semaine est faite ainsi, rangé sous « Comment il est construit ».
   function annonces(catalogue, entree, faits, seances) {
-    var G = racine.THGenerateur;
-    return [
-      G.phraseDuPlus65(catalogue, entree) || G.phraseDeLaSemaineDeCalisthenie(entree, seances) || G.phraseDeLaSemaineDeForme(entree) || G.phraseDuDebutantAccessoires(catalogue, entree) || G.phraseDuDebutantSeances(catalogue, entree),
-      phraseDesPriorites(faits), phraseDesIsolations(faits),
-      phraseDesEcarts(faits, seances) || phraseDuReglage(faits, seances) || G.phraseDesLonguesSeances65(entree)
-    ].filter(Boolean);
+    var G = racine.THGenerateur, ecarts = phraseDesEcarts(faits, seances), sous = unMuscleSousLePlancher(faits);
+    var semaine = G.phraseDuPlus65(catalogue, entree) || G.phraseDeLaSemaineDeCalisthenie(entree, seances) || G.phraseDeLaSemaineDeForme(entree) || G.phraseDuDebutantAccessoires(catalogue, entree) || G.phraseDuDebutantSeances(catalogue, entree);
+    var moins = seances < entree.jours;   // moins de séances que demandé
+    return {
+      devant: [moins ? semaine : null, phraseDesPriorites(faits), phraseDesIsolations(faits), sous ? ecarts : phraseDuReglage(faits, seances)].filter(Boolean),
+      explique: [moins ? null : semaine, sous ? null : ecarts, G.phraseDesLonguesSeances65(entree)].filter(Boolean)
+    };
   }
 
   // Une priorité de zone qui n'a reçu AUCUNE série de plus se dit (23/12/2026) : un fait et sa cause, jamais un silence. `null` : rien à dire.
@@ -506,7 +513,7 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites, annonces: annonces, phraseDuReglage: phraseDuReglage,
+    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
     volumeDe: volumeDe,
     valider: valider
   };

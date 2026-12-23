@@ -3730,6 +3730,8 @@ const REGISTRE_ECRITURES = [
     raison: 'la suppression de compte exige le serveur ; rien n’est effacé localement avant sa réponse' },
   { fn: 'socialSignaler', chemin: 'liste-blanche', appelants: ['app.js:ouvrirFeuilleSignalement'],
     raison: 'un signalement exige le serveur et sa réponse (plafond du jour) ; rien n’est gardé localement, le signalé n’est jamais prévenu (v2_160)' },
+  { fn: 'socialSignalerCommentaire', chemin: 'liste-blanche', appelants: ['app.js:ouvrirFeuilleSignalement'],
+    raison: 'signaler un commentaire exige le serveur : il retrouve l’auteur, copie le texte et borne à 10 par jour avec les signalements de compte ; rien n’est gardé localement (v2_169)' },
   { fn: 'commenter', chemin: 'liste-blanche', appelants: ['app.js:envoyerCommentaire'],
     raison: 'un commentaire exige le serveur et sa réponse (280 caractères, sans lien, plafonds par minute, jour et séance, blocage) ; rien n’est gardé localement (v2_162)' },
   { fn: 'supprimerCommentaire', chemin: 'liste-blanche', appelants: ['app.js:supprimerCommentaire'],

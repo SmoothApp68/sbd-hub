@@ -344,6 +344,16 @@ describe('59-2 — après « Quitter », rien ne reste sur l’appareil', () => 
       expect(ls.cles()).toEqual([]);
     });
 
+    test('la portée : « Quitter » est LOCAL (cet appareil), seule la suppression du compte demande GLOBAL', async () => {
+      charger(() => ({ error: null }));
+      await Auth.deconnecter();
+      await Auth.deconnecter({ garder: true });
+      await Auth.deconnecter({ portee: 'global' });
+      await Auth.deconnecter({ portee: 'n’importe quoi' });
+      expect(appels.filter((a) => a[0] === 'signOut').map((a) => a[1])).toEqual([
+        { scope: 'local' }, { scope: 'local' }, { scope: 'global' }, { scope: 'local' }]);
+    });
+
     test('en ligne : le SDK révoque et efface lui-même ; on ne touche à rien', async () => {
       charger(() => ({ error: null }));
       const r = await Auth.deconnecter();

@@ -555,6 +555,8 @@ const ROUTINE_TERRE_LIBRE = {
 // pour ses scénarios), et il vaut `null` à la création d'un profil neuf.
 const PROFIL_BANC = {
   id: 'u-banc', username: 'banc', bio: null, sexe: null, taille_cm: null,
+  // 23/12/2026 — l'IA est fermée aux comptes `member` (`Profil.accesALIA`) : le compte du banc y a accès, comme Aurélien.
+  tier: 'premium',
   date_naissance: null, anciennete: null,
   intention: 'progresser', rythme_progression: 'normal', materiel: null,
   seances_par_semaine: null,
@@ -19919,7 +19921,7 @@ const SETS_IMPORTES = [
     const texteReglage = () => texte('.s-reglage small');
     const dit184 = await texteReglage();
     ok('[184] « Compte privé » (activé) dit : accord à donner, ce que voient l’inconnu, l’abonné, le mutuel, et la guilde',
-      /attend ton accord/.test(dit184) && /inconnu voit ton pseudo et ton niveau/.test(dit184) && /abonné ton fil/.test(dit184) &&
+      /attend ton accord/.test(dit184) && /inconnu voit ton pseudo et ton blason/.test(dit184) && /abonné ton niveau et ton fil/.test(dit184) &&
         /mutuel tes séries et tes charges/.test(dit184) && /guilde ne voit tes séances qu’une fois son abonnement accepté/.test(dit184), dit184);
     await page.click('#social-compte-prive');
     await attendreQue(async () => base.profiles[0].compte_prive === false);

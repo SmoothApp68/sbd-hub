@@ -9142,10 +9142,12 @@
         var corps = vers[1];
         // 23/12/2026 — au poids du corps, l'annonce est la ligne de la prochaine fois (des bornes, jamais une cible) : relue sur les bornes portées, sans repasser par le moteur.
         var auCorps = sl ? sl.auCorps || null : null;
-        if (auCorps !== null && /^(?:autant de reps propres que tu peux|une version plus facile|\d+ à \d+ reps|\d+ reps? par série)/.test(corps)) {
+        if (auCorps !== null && /^(?:autant de reps propres que tu peux|une version plus facile|\d+ à \d+ reps|\d+ reps? par série|\d+ reps, pas plus)/.test(corps)) {
           var bornes = /^(\d+) à (\d+) reps$/.exec(corps), parSerie = /^(\d+) reps? par série$/.exec(corps);
           if (bornes && (Number(bornes[1]) !== auCorps.bas || Number(bornes[2]) !== auCorps.haut || auCorps.niveau >= auCorps.haut)) erreurs.push('I164' + nom + 'l’annonce dit d’autres bornes que ' + auCorps.bas + ' à ' + auCorps.haut + ' : ' + t);
           if (parSerie && (!auCorps.petitMax || Number(parSerie[1]) !== nombre(sl.ligne && sl.ligne.vise))) erreurs.push('I164' + nom + 'l’annonce dit ' + parSerie[1] + ' par série, la ligne suivante en vise ' + (sl.ligne && sl.ligne.vise) + ' : ' + t);
+          var auPlafond = /^(\d+) reps, pas plus$/.exec(corps);
+          if (auPlafond && (!(auCorps.niveau > auCorps.plafond) || Number(auPlafond[1]) !== auCorps.plafond)) erreurs.push('I164' + nom + 'l’annonce dit ' + auPlafond[1] + ' reps, le plafond est à ' + auCorps.plafond + ' : ' + t);
           return;
         }
         // 5b-2 — le repli : les lignes de la consigne suivante dites telles quelles (« La prochaine fois : 70 kg × 10, … »), aucun verbe à relire (comme « Prochaine séance » avant : jamais vérifié ici).

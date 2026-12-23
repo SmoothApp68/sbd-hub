@@ -791,13 +791,17 @@
     }
     // LES FIGURES QUE LA PERSONNE A À REPRENDRE : parmi `slugs` (les exercices de son programme), celles d'une échelle de figures qui se reprend (`Modele.figureQuiSeReprend` :
     // jamais la souplesse) et qu'elle a déjà tenues. `[{ slug, nom, dernier, dessous: { slug, nom, seuil } | null }]`, dans l'ordre de `slugs`. La carte de l'accueil les nomme.
-    function figuresAReprendre(c, slugs) {
+    // `depuis` (jour civil : le dernier jour d'avant la coupure, `coupureDuRetour().avant`) : une figure DÉJÀ TENUE depuis n'est plus à reprendre (la personne a commencé
+    // sa séance sans répondre à la carte : la carte ne lui propose pas « ta première séance » pour une figure qu'elle a déjà refaite).
+    function figuresAReprendre(c, slugs, depuis) {
       var cat = (typeof c.catalogue === 'function' ? c.catalogue() : null) || {}, vus = {}, out = [];
+      var de = typeof depuis === 'string' ? depuis : null;
       (slugs || []).forEach(function (slug) {
         if (!slug || vus[slug] || !cat[slug] || !Modele.figureQuiSeReprend(cat, slug)) return;
         vus[slug] = true;
         var tenues = tenuesDeLExercice(c, slug);
         if (!tenues.length) return;
+        if (de !== null && seancesDeLExercice(c, slug).some(function (g) { var j = Moteur.jourCivil(g.seance.debut); return !!j && j > de && tenueLaPlusLongue(g) !== null; })) return;
         var d = Modele.marcheDEnDessous(cat, slug);
         out.push({ slug: slug, nom: Modele.nomParle(cat[slug].nom || slug), dernier: tenues[tenues.length - 1].max,
                    dessous: d ? { slug: d.slug, nom: Modele.nomParle(d.nom || d.slug), seuil: Modele.seuilDeLaMarche(d) } : null });

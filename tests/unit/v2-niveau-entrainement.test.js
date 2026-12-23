@@ -302,8 +302,8 @@ describe('272 — niveauBloque (app.js) : rien tant que l’écran du questionna
   const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
   const m = APP.match(/^  function niveauBloque\b[\s\S]*?^  }/m);
   // Tout le reste est calme : ni décharge, ni test, ni douleur, aucune séance ouverte. Seul le questionnaire varie.
-  const bloque = (profil, questionnaire, reprise) => {
-    const ctx = { profil, questionnaire, seance: null, repriseDuJour: () => reprise === true, jourDuJour: () => '2026-11-08', semaineAllegeeEnCours: () => false,
+  const bloque = (profil, questionnaire, reprise, figures) => {
+    const ctx = { profil, questionnaire, seance: null, repriseDuJour: () => reprise === true, figuresDuJour: () => (figures === true ? {} : null), jourDuJour: () => '2026-11-08', semaineAllegeeEnCours: () => false,
       testDesCartes: () => null, faits: { douleursParExercice: () => ({}) }, corpus: () => ({}), seriesDe: () => [] };
     vm.createContext(ctx);
     vm.runInContext(m[0], ctx);
@@ -312,6 +312,10 @@ describe('272 — niveauBloque (app.js) : rien tant que l’écran du questionna
   test('l’écran du questionnaire ouvert : bloqué (terminé ou non)', () => {
     expect(bloque({ questionnaire_fait_le: null }, { ecran: 'toi' })).toBe(true);
     expect(bloque({ questionnaire_fait_le: '2026-10-01T09:00:00Z' }, { ecran: 'toi' })).toBe(true);
+  });
+  test('une carte de reprise attend sa réponse (les charges, ou les figures) : bloqué, elle dit « Ton niveau ne change pas »', () => {
+    expect(bloque({ questionnaire_fait_le: '2026-10-01T09:00:00Z' }, null, true)).toBe(true);
+    expect(bloque({ questionnaire_fait_le: '2026-10-01T09:00:00Z' }, null, false, true)).toBe(true);
   });
   test('questionnaire_fait_le vide mais l’écran fermé (un compte d’avant le questionnaire) : l’évaluation passe', () => {
     expect(bloque({ questionnaire_fait_le: null }, null)).toBe(false);
@@ -325,7 +329,9 @@ describe('272 — niveauBloque (app.js) : rien tant que l’écran du questionna
 describe('272 — l’ordre dans chargerProfil : le questionnaire décide de s’ouvrir AVANT que le niveau s’évalue', () => {
   test('niveauSuitLeProfil() vient après ouvrirQuestionnaireSiDu() (sinon l’ancienneté s’écrit avant la réponse)', () => {
     const APP = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
-    const f = APP.match(/^  async function chargerProfil\b[\s\S]*?^  }/m)[0];
+    // 23/12/2026 — ce qui suit la ligne du serveur vit dans `leProfilDuServeurEstLu` (les deux chemins de `chargerProfil` l'appellent).
+    expect(APP.match(/^  async function chargerProfil\b[\s\S]*?^  }/m)[0].match(/leProfilDuServeurEstLu\(\);/g).length).toBe(2);
+    const f = APP.match(/^  function leProfilDuServeurEstLu\b[\s\S]*?^  }/m)[0];
     expect(f.indexOf('ouvrirQuestionnaireSiDu();')).toBeGreaterThan(0);
     expect(f.indexOf('niveauSuitLeProfil();')).toBeGreaterThan(f.indexOf('ouvrirQuestionnaireSiDu();'));
   });

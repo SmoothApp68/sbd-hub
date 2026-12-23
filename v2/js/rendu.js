@@ -2675,7 +2675,8 @@
         f.appendChild(an);
       }
       cible.appendChild(f);
-      return cible;
+      // 23/12/2026 — une question de la reprise se pose SOUS la note (`app.js` ne passe alors que celle-là) : sans carte, la note seule, comme avant.
+      if (!(v.accueil && v.accueil.carte)) return cible;
     }
     var a = v.accueil;
     if (!a || !a.carte) { cible.hidden = true; return cible; }

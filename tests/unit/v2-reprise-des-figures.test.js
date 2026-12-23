@@ -469,6 +469,20 @@ describe('F — les faits', () => {
     expect(Mo.figureQuiSeReprend(INDEX, 'squat')).toBe(false);
     expect(F.figuresAReprendre(c, [])).toEqual([]);
   });
+  test('DISCRIMINANT — une figure déjà tenue depuis l’arrêt n’est plus à reprendre (séance commencée sans répondre à la carte)', () => {
+    // L'arrêt : dernière séance le 01/09. La personne revient le 10/10 et tient sa figure comme un jour ordinaire ; le L-sit, lui, n'a pas encore été refait.
+    const c = corpus([{ id: 'b', jour: '2026-10-10', series: [['fl_jambe', 8]] }, { id: 'a', jour: '2026-09-01', series: [['fl_jambe', 10], ['l_sit_groupe', 20]] }]);
+    expect(F.figuresAReprendre(c, ['fl_jambe', 'l_sit_groupe'], '2026-09-01').map((f) => f.slug)).toEqual(['l_sit_groupe']);
+    // Sans le jour de l'arrêt, ou le jour même de la dernière séance d'avant : les deux.
+    expect(F.figuresAReprendre(c, ['fl_jambe', 'l_sit_groupe']).map((f) => f.slug)).toEqual(['fl_jambe', 'l_sit_groupe']);
+    expect(F.figuresAReprendre(c, ['fl_jambe', 'l_sit_groupe'], '2026-10-10').map((f) => f.slug)).toEqual(['fl_jambe', 'l_sit_groupe']);
+    // Une séance de reprise (la figure gardée, sans max) compte aussi : elle a été tenue.
+    const g = corpus([{ id: 'b', jour: '2026-10-10', gestes: [{ geste: 'reprise_figure', slug: 'fl_jambe' }], series: [['fl_jambe', 6]] }, { id: 'a', jour: '2026-09-01', series: [['fl_jambe', 10]] }]);
+    expect(F.figuresAReprendre(g, ['fl_jambe'], '2026-09-01')).toEqual([]);
+    // La marche d'en dessous tenue à sa place : la figure elle-même reste à reprendre (la réponse donnée dit la suite).
+    const d = corpus([{ id: 'b', jour: '2026-10-10', gestes: [{ geste: 'reprise_figure', slug: 'fl_avance', de: 'fl_jambe' }], series: [['fl_avance', 12]] }, { id: 'a', jour: '2026-09-01', series: [['fl_jambe', 10]] }]);
+    expect(F.figuresAReprendre(d, ['fl_jambe'], '2026-09-01').map((f) => f.slug)).toEqual(['fl_jambe']);
+  });
 });
 
 // ── L'app ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -482,7 +496,7 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
       etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' }, routines: [{ exercices: [{ exercise_slug: 'squat' }, { exercise_slug: 'fl_jambe' }] }],
       Routines: { visibles: (r) => r },
       faits: { debutsDesSeances: () => [new Date(Date.now() - (o.jours || 40) * 864e5).toISOString()], aUneChargeAReprendre: () => o.charge === true,
-               figuresAReprendre: (c, slugs) => { ctx.slugsLus = slugs; return o.figures === undefined ? FIGURES : o.figures; } },
+               figuresAReprendre: (c, slugs, depuis) => { ctx.slugsLus = slugs; ctx.depuisLu = depuis; return o.figures === undefined ? FIGURES : o.figures; } },
       corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
       reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, pisteDuJour: () => null, equilibres: () => null, contexteDeLAccueil: () => ({}),
       afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
@@ -504,8 +518,9 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
     expect(noeud.querySelector('[data-note-sans-reco] .reco-raison').textContent).toBe(M.MOTS_DE_LA_FIGURE.noteChoix);
     expect(noeud.textContent).not.toMatch(/Conseillé/);
     expect(noeud.querySelector('.coach-accueil').getAttribute('data-equilibre')).toBe('reprise_figures');
-    // Les figures lues sont celles du programme.
+    // Les figures lues sont celles du programme, pas encore tenues depuis le dernier jour d'avant la coupure.
     expect(ctx.slugsLus).toEqual(['squat', 'fl_jambe']);
+    expect(ctx.depuisLu).toBe(M.jourCivil(new Date(Date.now() - 40 * 864e5)));
     // Les mots viennent du moteur, l'app n'en écrit aucun.
     expect(APP).not.toMatch(/Garder ma figure|Les deux façons se pratiquent|marche d’en dessous à la place/);
   });
@@ -516,6 +531,56 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
     expect(oui.noeud.querySelector('.coach-accueil').getAttribute('data-equilibre')).toBe('reprise_figures');
     const non = accueil({ profil: { cartes_semaine: { reprise_douce: { r: 'non', le: aujourdhui() } } }, charge: true });
     expect(non.noeud.hidden).toBe(true);
+  });
+  const tour = () => new Promise((ok) => setTimeout(ok, 0));
+  test('DISCRIMINANT — « Oui » aux charges : la carte des figures vient TOUT DE SUITE, sous « Noté… » ; « Non » : la note seule', async () => {
+    const a = accueil({ profil: { cartes_semaine: {} }, charge: true });
+    boutons(a.noeud)[0].click();
+    await tour();
+    // La note d'abord, la carte des figures dessous : « Démarrer » touché aussitôt, la personne a vu la question.
+    expect(a.noeud.firstElementChild.getAttribute('data-coach-pose')).toBe('fait');
+    expect(a.noeud.firstElementChild.textContent).toMatch(/^Noté : on repart en douceur\./);
+    expect(a.noeud.querySelectorAll('.coach-accueil').length).toBe(1);
+    expect(a.noeud.querySelector('.coach-accueil').getAttribute('data-equilibre')).toBe('reprise_figures');
+    // La carte des charges ne s'est jamais redessinée sous sa propre note (le profil porte la réponse avant le repeint).
+    expect(a.noeud.textContent).not.toMatch(/Aux exercices avec une charge/);
+    // Répondre aux figures : leur note seule, plus aucune question.
+    boutons(a.noeud)[0].click();
+    await tour();
+    expect(a.noeud.querySelector('[data-coach-pose]').textContent).toMatch(M.MOTS_DE_LA_FIGURE.noteGarder);
+    expect(a.noeud.querySelector('.coach-accueil')).toBeNull();
+    // « Annuler » : la carte des figures revient, le « Oui » aux charges reste.
+    a.noeud.querySelector('[data-annuler-equilibre]').click();
+    await tour();
+    expect(a.ctx.profil.cartes_semaine.reprise_douce.r).toBe('oui');
+    expect(a.noeud.querySelector('[data-coach-pose]')).toBeNull();
+    expect(a.noeud.querySelector('.coach-accueil').getAttribute('data-equilibre')).toBe('reprise_figures');
+    // « Annuler » sous la carte des figures, sur la note des charges : la carte des charges revient.
+    const b = accueil({ profil: { cartes_semaine: {} }, charge: true });
+    boutons(b.noeud)[0].click();
+    await tour();
+    b.noeud.querySelector('[data-annuler-equilibre]').click();
+    await tour();
+    expect(b.noeud.querySelector('[data-coach-pose]')).toBeNull();
+    expect(b.noeud.querySelector('.coach-accueil').getAttribute('data-equilibre')).toBe('reprise_douce');
+    const non = accueil({ profil: { cartes_semaine: {} }, charge: true });
+    boutons(non.noeud)[1].click();
+    await tour();
+    expect(non.noeud.querySelector('[data-coach-pose]').textContent).toMatch(/^Noté : on repart comme d’habitude\./);
+    expect(non.noeud.querySelector('.coach-accueil')).toBeNull();
+  });
+  test('la note tient toujours la place des cartes qui peuvent attendre : la piste n’est même pas lue sous elle', () => {
+    const a = accueil({ profil: { cartes_semaine: { reprise_figures: { r: 'garder', le: aujourdhui(), figures: ['fl_jambe'] } } } });
+    let lues = 0;
+    a.ctx.pisteDuJour = () => { lues++; return null; };
+    a.ctx.faitEquilibre = { texte: 'Noté.', calme: true };
+    a.ctx.rendreCoachDeLAccueil();
+    expect(a.noeud.querySelector('[data-coach-pose]').textContent).toBe('Noté.');
+    expect(a.noeud.querySelector('.coach-accueil')).toBeNull();
+    expect(lues).toBe(0);
+    a.ctx.faitEquilibre = null;
+    a.ctx.rendreCoachDeLAccueil();
+    expect(lues).toBe(1);
   });
   test('au-delà de douze semaines : la marche d’en dessous proposée, « Oui » et « Non, comme d’habitude », sans « Conseillé »', () => {
     const { noeud } = accueil({ profil: { cartes_semaine: {} }, jours: 120 });

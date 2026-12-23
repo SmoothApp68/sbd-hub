@@ -483,7 +483,7 @@
   // réponse que l'écran connaît, et rien d'autre — un geste qui vise une clé
   // inconnue est sans effet.
   var CHOIX = ['depuis', 'notees', 'seances', 'duree', 'dureeMoins', 'sexe', 'objectif', 'phase',
-               'temps', 'materiel', 'programme', 'volume', 'coach', 'salleOuverte', 'dep_pistol'];
+               'temps', 'materiel', 'programme', 'volume', 'coach', 'salleOuverte', 'dep_pistol', 'supersets'];
 
   function appliquerChoix(rep, cle, valeur) {
     var r = Object.assign({}, rep);

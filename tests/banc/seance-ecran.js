@@ -18249,6 +18249,10 @@ const SETS_IMPORTES = [
     hb = await huit();
     ok('[R60] H — puis « Enchaîner des exercices ? », la dernière question : son bouton est « Voir mon programme », actif sans réponse',
       hb.ecran === 'supersets' && hb.bouton === 'Voir mon programme' && hb.actif, JSON.stringify(hb));
+    // 23/12/2026 (vu en prod) — la réponse TOUCHÉE se garde : sans elle à l'écran, « Oui » n'arrivait ni en base ni à l'aperçu.
+    await cliquerR('.q-opt[data-cle="non"]');
+    const coche = await page.evaluate(() => Array.from(document.querySelectorAll('#questionnaire-corps .q-opt[aria-pressed="true"]')).map((b) => b.dataset.cle));
+    ok('[R60] H — DISCRIMINANT : « Non » touché est coché', coche.join() === 'non', JSON.stringify(coche));
     await continuerR();
     await attendre(2000);
     ap = await apercuR();
@@ -18256,6 +18260,7 @@ const SETS_IMPORTES = [
       profilBase().seances_par_semaine === 3 && !profilBase().zones_a_menager &&
         ap.ouverte && ap.titre === 'Ton programme de départ : 3 séances par semaine.' && ap.cartes.length === 3 && !ap.voix.some((v) => /^Tu ménages/.test(v)),
       JSON.stringify([profilBase().seances_par_semaine, ap.titre, ap.cartes.length]));
+    ok('[R60] H — et la réponse est en base (`profiles.supersets`)', !!profilBase().supersets && profilBase().supersets.choix === 'non', JSON.stringify(profilBase().supersets));
     await page.evaluate(() => document.querySelector('#feuille-contenu .apercu-creer').click());
     for (let n = 0; n < 60 && (await apercuR()).ouverte; n++) await attendre(250);
     await attendre(1800);

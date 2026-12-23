@@ -42,6 +42,15 @@ describe('les bornes viennent du but', () => {
     expect(r.libelles.jaune.map(esp)).toEqual(['4 à 12 reps']);
     expect(esp(r.libelles.gris)).toMatch(/^Première série : entre 4 et 12 reps, avec \d en réserve\. Les suivantes peuvent baisser\. La dernière fois : 7, 6 et 5\.$/);
   });
+  test('au-delà du plafond : le coach dit d’arrêter là, sans promettre une réserve que la personne n’aura pas', () => {
+    const r = consigne([[[12, 3], 12, 12]], { objectif: 'calisthenie' });
+    expect(r.consigne.ligne.vise).toBe(12);
+    expect(r.libelles.jaune.map(esp)).toEqual(['12 reps, pas plus']);
+    expect(esp(r.libelles.gris)).toBe('Première série : 12 reps propres, et tu t\'arrêtes là, même s\'il t\'en reste. La dernière fois : 12, 12 et 12.');
+    // au plafond juste : la réserve tient encore
+    const pile = consigne([[12, 12, 12]], { objectif: 'calisthenie' });
+    expect(esp(pile.libelles.gris)).toMatch(/autant que tu peux proprement, jusqu'à 12 reps, avec \d en réserve/);
+  });
   test('la première fois : autant que possible, jusqu’au haut, avec sa réserve', () => {
     expect(gris([])).toBe('Première fois ici : autant que tu peux proprement, jusqu\'à 12 reps, avec 2 en réserve.');
   });

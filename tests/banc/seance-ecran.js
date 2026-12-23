@@ -11543,8 +11543,7 @@ const SETS_IMPORTES = [
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('But d’entraînement') === 0)[0].click());
       await attendre(500);
       await page.click('#feuille-contenu .feuille-menu button[data-cle="' + cle + '"]');
-      // 23/12/2026 — un but dont la fiche change quelque chose ouvre « Tu passes de … à … » : ce banc garde ses séances.
-      await attendre(300);
+      // 23/12/2026 — un but dont la fiche change quelque chose ouvre « Tu passes de … à … » (redessin immédiat, aucune attente) : ce banc garde ses séances.
       await page.evaluate(() => { const g = document.querySelector('#feuille-contenu .feuille-menu button[data-cle="garder"]'); if (g) g.click(); });
       await attendre(1200);
     };

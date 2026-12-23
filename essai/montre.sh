@@ -8,10 +8,11 @@ ms() { date +%s%3N; }
 textes() { adb shell uiautomator dump --windows /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -oE '(text|content-desc)="[^"]+"' | sort -u | tr '\n' '|' | cut -c1-900; }
 toucher() { adb shell uiautomator dump --windows /sdcard/u.xml >/dev/null 2>&1; local b; b=$(adb shell cat /sdcard/u.xml | tr '>' '\n' | grep -E "text=\"($1)\"" | head -1 | grep -oE 'bounds="[^"]*"' | grep -oE '[0-9]+' | tr '\n' ' '); [ -z "$b" ] && return 1; adb shell input tap $(echo $b | awk '{print int(($1+$3)/2), int(($2+$4)/2)}'); }
 # attendre MOTIF SECONDES DEPUIS(ms) : le temps qu'il a fallu, lu dans l'horloge de la page
-attendre() { local i l; for i in $(seq $(( $2 * 2 ))); do l=$(awk -v d="$3" '$1 >= d' /tmp/page.log | grep -E "$1" | head -1); [ -n "$l" ] && { echo "$(( $(echo $l | cut -d' ' -f1) - $3 )) ms : $(echo $l | cut -d' ' -f3- | cut -c1-200)"; return 0; }; sleep .5; done; echo "PAS VU en $2 s ; dernier : $(grep MONTRE /tmp/page.log | tail -1 | cut -c1-250)"; return 1; }
+attendre() { local i l; for i in $(seq $(( $2 * 2 ))); do l=$(awk -v d="$(( $3 - 1500 ))" '$1 >= d' /tmp/page.log | grep -E "$1" | head -1); [ -n "$l" ] && { echo "$(( $(echo $l | cut -d' ' -f1) - $3 )) ms : $(echo $l | cut -d' ' -f3- | cut -c1-200)"; return 0; }; sleep .5; done; echo "PAS VU en $2 s ; dernier : $(grep MONTRE /tmp/page.log | tail -1 | cut -c1-250)"; return 1; }
 points() { local d; d=$(ms); ordre points; attendre "POINTS" 10 $d; }
 demarrer() { D=$(ms); ordre demarrer; }
-terminer() { local d; d=$(ms); ordre terminer; attendre "TERMINEE" 25 $d; }
+valider() { curl -sk "https://localhost:8443/donner?quoi=valider&s=$1" >/dev/null; sleep "$2"; }
+terminer() { local d; valider 0 12; valider 1 3; d=$(ms); ordre terminer; attendre "TERMINEE" 25 $d; }
 service() { adb shell dumpsys activity services $P | grep -E "MontreService|isForeground=true" | tr '\n' ' ' | cut -c1-250; }
 
 adb shell settings put global window_animation_scale 0; adb shell settings put global stay_on_while_plugged_in 0; adb shell settings put system screen_off_timeout 1800000
@@ -45,7 +46,7 @@ dis "5. SEANCE SUIVANTE, la montre se signale"; sleep 4; D=$(ms); ordre accueil;
 dis "6. MONTRE DEJA RELIEE AU TELEPHONE par une autre app : elle ne se signale plus"
 adb logcat -d > $S/logcat-avant.txt; adb logcat -c; adb shell am start -n app.essai.expediteur/.Tenir >/dev/null; sleep 12; dis "tenue : $(adb logcat -d -s TENIR | tail -1) ; $(tail -1 /tmp/montre.log)"; adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; sleep 5
 D=$(ms); ordre accueil; attendre "APP prete" 40 $D >/dev/null; demarrer; dis "$(attendre 'MONTRE direct' 45 $D)"; sleep 15; dis "$(points)"
-dis "7. APP BALAYEE puis rouverte"; adb shell input keyevent 187; sleep 3; adb shell input swipe 540 1200 540 100 150; sleep 4; dis "service : $(service)"; adb shell input keyevent 3; sleep 6; D=$(ms); adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; dis "revenue seule : $(attendre 'MONTRE direct' 70 $D)"; sleep 8; dis "$(points)"; dis "$(terminer)"
+dis "7. APP BALAYEE puis rouverte"; adb shell am stack list | grep -E 'taskId=[0-9]+: (app.trainbase|com.android.chrome)/' | grep -oE 'taskId=[0-9]+' | cut -d= -f2 | while read t; do adb shell am stack remove $t </dev/null; done; sleep 4; dis "service : $(service)"; adb shell input keyevent 3; sleep 6; D=$(ms); adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; dis "revenue seule : $(attendre 'MONTRE direct' 70 $D)"; sleep 8; dis "$(points)"; dis "$(terminer)"
 adb logcat -d > $S/logcat.txt; dis "plantages : $(cat $S/logcat-avant.txt $S/logcat.txt | grep -c 'FATAL EXCEPTION')"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -40; grep -E " (Montre|Canal) *:" $S/logcat.txt | tail -15; grep ERREUR /tmp/page.log | sort -u | head
 cp /tmp/page.log /tmp/montre.log /tmp/montre-py.log $S/
 echo; echo "===== RÉSUMÉ"; cat $S/resume.txt; echo "--- montre"; tail -30 /tmp/montre.log; android

@@ -2341,6 +2341,10 @@ const NOTIONS = [
     raison: '246 : un seul « poids à une date » — le rapport au poids (14 j) et le score publié (90 j) le lisent ; ' +
       'plus aucune lecture ad hoc de « la dernière pesée » pour un calcul. 12/12/2026 : le tonnage au poids du corps (`chargeEffective`, ' +
       '14 j) le lit aussi, dans le récap et le détail (`faits.js`) et dans les bilans (`bilans.js`).' },
+  { notion: 'l’exercice à l’élastique (il résiste ou il aide) : une tension sans kilos fiables', pr: 'correctif 23/12/2026',
+    module: 'modele.js', fonction: 'estALElastique', lecteurs: ['faits.js'],
+    par: ['chargeEffective'],
+    raison: 'une seule définition : le tonnage (`chargeEffective`), le niveau (`faits.faitsDuNiveau`) et les fronts de la baisse n’en font jamais des kilos.' },
   { notion: 'la charge effective d’une série (coef du corps × poids du jour + lest − aide) : la seule formule du tonnage au poids du corps', pr: 'correctif 12/12/2026',
     module: 'modele.js', fonction: 'chargeEffective', lecteurs: ['bilan.js'],
     raison: 'Règle d’Aurélien (12/12/2026) : UNE formule, lue par `Bilan.volumeDetail` (récap, détail, bilans). Aucun autre fichier ne multiplie une charge par des reps pour un tonnage.' },

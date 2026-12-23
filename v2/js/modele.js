@@ -1498,24 +1498,27 @@
   // UNE fonction dit la charge soulevée PAR REP d'une série : `coef_pdc` de la fiche × le poids du jour + le lest − l'aide.
   // Tractions et dips à la barre 1,00 ; pompes ≈ 0,64 (convention : la part du poids du corps portée) ; `coef_pdc` vide ou 0 =
   // l'exercice se charge de l'extérieur (barre, machine) : la charge saisie, comme avant. Une aide (machine assistée) n'est
-  // JAMAIS un poids soulevé : sans poids du corps pour la retrancher, la série n'est pas comptée. Sans poids du corps connu
+  // JAMAIS un poids soulevé : sans poids du corps pour la retrancher, la série n'est pas comptée. 23/12/2026 — l'aide est rangée en
+  // NÉGATIF (`rangerAide`) : c'est sa valeur absolue qui se retranche (avant, un −30 valait 0 et la série comptait tout le corps).
+  // Un élastique, qu'il résiste ou qu'il aide, n'a pas de kilos fiables (`estALElastique`) : pas comptée. Sans poids du corps connu
   // (aucune pesée d'au plus `PDC_JOURS` (14) jours), une série au poids du corps N'EST PAS COMPTÉE et `raison` vaut `'poids'` : l'écran
   // le DIT (jamais un « 0 t » silencieux). Rend `{ kg, raison }` : `kg` = null quand la série n'entre pas dans le tonnage.
   // Un coefficient est une CONVENTION, pas une mesure : il se lit dans le catalogue (`exercises.coef_pdc`), jamais recopié ici.
   var PDC_JOURS = 14;
   function chargeEffective(serie, fiche, poidsKg) {
-    var ch = Number(serie && serie.charge_kg);
-    ch = isFinite(ch) && ch > 0 ? ch : 0;
+    var saisie = Number(serie && serie.charge_kg);
+    saisie = isFinite(saisie) ? saisie : 0;
+    var ch = saisie > 0 ? saisie : 0;
     var coef = Number(fiche && fiche.coef_pdc);
     var nature = natureDeCharge(fiche);
     if (!(coef > 0)) {
       if (nature === 'aide') return { kg: null, raison: 'aide' };
       return ch > 0 ? { kg: ch, raison: null } : { kg: null, raison: null };
     }
-    if (fiche.charge === 'elastique') return { kg: null, raison: 'elastique' };
+    if (estALElastique(fiche)) return { kg: null, raison: 'elastique' };
     var p = Number(poidsKg);
     if (!(p > 0)) return { kg: null, raison: 'poids' };
-    var kg = coef * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? ch : 0);
+    var kg = coef * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? Math.abs(saisie) : 0);
     return kg > 0 ? { kg: kg, raison: null } : { kg: null, raison: 'aide' };
   }
 

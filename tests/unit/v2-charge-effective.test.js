@@ -28,9 +28,22 @@ describe('chargeEffective — la formule', () => {
   test('pompes : 64 % du poids du corps', () => {
     expect(M.chargeEffective({ charge_kg: null }, POMPES, 100).kg).toBeCloseTo(64, 5);
   });
-  test('assistée : poids du corps − assistance ; une aide qui dépasse le corps ne compte pas', () => {
+  // 23/12/2026 — ces cas donnaient une aide POSITIVE, que l'app n'écrit jamais : `rangerAide` range −30, et −30 comptait tout le corps.
+  test('⚠️ DISCRIMINANT — assistée : poids du corps − l’aide RANGÉE EN NÉGATIF (30 kg d’aide à 80 kg : 50, jamais 80)', () => {
+    expect(M.chargeEffective({ charge_kg: M.rangerAide(30) }, ASSISTEE, 80)).toEqual({ kg: 50, raison: null });
+    expect(M.chargeEffective({ charge_kg: -22.5 }, ASSISTEE, 80).kg).toBe(57.5);
+    expect(M.chargeEffective({ charge_kg: 0 }, ASSISTEE, 80).kg).toBe(80);   // plus d'aide du tout
+  });
+  test('assistée : une ancienne aide positive se lit pareil ; une aide qui dépasse le corps ne compte pas', () => {
     expect(M.chargeEffective({ charge_kg: 30 }, ASSISTEE, 80).kg).toBe(50);
     expect(M.chargeEffective({ charge_kg: 90 }, ASSISTEE, 80).kg).toBeNull();
+    expect(M.chargeEffective({ charge_kg: -90 }, ASSISTEE, 80)).toEqual({ kg: null, raison: 'aide' });
+  });
+  test('⚠️ DISCRIMINANT — un élastique qui aide n’a pas de kilos fiables : pas comptée (avant : tout le poids du corps)', () => {
+    // La fiche du catalogue (V2-102) : `tractions_elastique` se note en charge × reps, aide, à l'élastique.
+    const fiche = { slug: 'tractions_elastique', mesure: 'charge_reps', charge: 'assistance', equipement: 'elastique', type_elastique: 'grand', coef_pdc: 1 };
+    [null, -23, 0].forEach((kg) => expect(M.chargeEffective({ charge_kg: kg }, fiche, 80)).toEqual({ kg: null, raison: 'elastique' }));
+    expect(M.chargeEffective({ charge_kg: null }, Object.assign({}, POMPES, { charge: 'elastique', equipement: 'elastique' }), 80).raison).toBe('elastique');
   });
   test('sans poids du corps : non comptée, et la raison le dit', () => {
     expect(M.chargeEffective({ charge_kg: 0 }, TRACTION, null)).toEqual({ kg: null, raison: 'poids' });
@@ -42,7 +55,26 @@ describe('chargeEffective — la formule', () => {
     expect(M.chargeEffective({ charge_kg: 100 }, null, null).kg).toBe(100);
   });
   test('une aide sans coef n’est jamais un poids soulevé', () => {
-    expect(M.chargeEffective({ charge_kg: 30 }, Object.assign({}, ASSISTEE, { coef_pdc: null }), 80).kg).toBeNull();
+    [30, -30].forEach((kg) => expect(M.chargeEffective({ charge_kg: kg }, Object.assign({}, ASSISTEE, { coef_pdc: null }), 80).kg).toBeNull());
+  });
+});
+
+describe('la base compte comme l’app (v2_174, la copie de `chargeEffective` en SQL)', () => {
+  const SQL = require('fs').readFileSync(require('path').join(__dirname, '../../v2-atelier/migrations-proposees/v2_174_poids_du_corps.sql'), 'utf8');
+  test('l’aide se retranche en valeur absolue, l’élastique qui aide sort du tonnage, le search_path est fixé', () => {
+    expect(SQL).toContain("CASE WHEN p_nature = 'assistance' THEN abs(coalesce(p_charge, 0)) ELSE 0 END");
+    expect(SQL).toContain("CASE WHEN e.equipement = 'elastique' AND e.coef_pdc > 0 THEN 'elastique' ELSE e.charge END");
+    expect(SQL).toMatch(/charge_effective\([^)]*\) RETURNS numeric\nLANGUAGE sql IMMUTABLE SET search_path TO ''/);
+  });
+  test('ses contrôles d’arrivée disent les mêmes nombres que `chargeEffective`', () => {
+    // `charge_effective(charge, coef, nature, poids) IS DISTINCT FROM attendu` : chaque ligne du contrôle, rejouée par l'app.
+    const lus = [...SQL.split('Contrôle d’arrivée').join('Contrôle d\'arrivée').split("Contrôle d'arrivée")[1]
+      .matchAll(/charge_effective\(([^)]*)\) (?:IS DISTINCT FROM ([\d.]+)|IS NOT NULL)/g)];
+    expect(lus.length).toBeGreaterThanOrEqual(11);
+    lus.forEach((l) => {
+      const [charge, coef, nature, poids] = l[1].split(',').map((x) => x.trim()).map((x) => (x === 'NULL' ? null : x.charAt(0) === "'" ? x.slice(1, -1) : Number(x)));
+      expect([l[1], M.chargeEffective({ charge_kg: charge }, { coef_pdc: coef, charge: nature }, poids).kg]).toEqual([l[1], l[2] === undefined ? null : Number(l[2])]);
+    });
   });
 });
 
@@ -58,6 +90,10 @@ describe('Bilan.volumeDetail — le tonnage et ce qu’il ne compte pas', () => 
     expect(v).toEqual({ kg: 500, nonComptees: 2 });
     expect(M.phraseNonComptees(2)).toMatch(/2 séries au poids du corps ne sont pas comptées/);
     expect(M.phraseNonComptees(1)).toMatch(/1 série au poids du corps n.est pas comptée/);
+  });
+  test('une séance de tractions assistées : 3 × 8 à −30 kg, 80 kg de poids du corps, font 1 200 kg (1 920 avant)', () => {
+    const aide = [1, 2, 3].map(() => serie('tractions_assistees', -30, 8));
+    expect(B.volumeDetail(aide, ctx(80))).toEqual({ kg: 1200, nonComptees: 0 });
   });
   test('sans contexte : la charge saisie, comme avant', () => {
     expect(B.volumeKg([serie('squat', 100, 5), serie('tractions', 10, 5)])).toBe(550);

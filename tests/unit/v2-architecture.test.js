@@ -149,6 +149,7 @@ const GARDEES = [
   { fn: 'phraseProposeTest', module: 'moteur.js' },
   { fn: 'phraseTestPropose', module: 'moteur.js' },
   { fn: 'phraseTestEnCours', module: 'moteur.js' },
+  { fn: 'phraseDuRegime', module: 'moteur.js' },
   { fn: 'phraseBilanTest', module: 'moteur.js' },
   { fn: 'phraseObjectifTest', module: 'moteur.js' },
   // moteur.js — les reculs à plus de reps, calés sur le max du jour (193-5, §9.28, I82)
@@ -344,6 +345,7 @@ const AUTORISATIONS = {
   phraseProposeTest: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la carte de fin de phase, rendue par le moteur sur la proposition.' },
   phraseTestPropose: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la feuille « Semaine de mesure » du Profil (la proposition ou pourquoi pas).' },
   phraseTestEnCours: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la feuille « Semaine de mesure » du Profil quand la semaine est posée.' },
+  phraseDuRegime: { 'app.js': 'MOTEUR §9.32 (23/12/2026) : la feuille « Semaine de mesure » du Profil, quand la semaine est prévue un lundi à venir, lit la phrase « Ta semaine de mesure commence le … » du moteur.' },
   phraseBilanTest: { 'app.js': 'MOTEUR §9.32 (193-4) : le bilan de fin de semaine en tête de Saisie, hors séance (« avant → mesuré »).' },
   phraseObjectifTest: { 'app.js': 'MOTEUR §9.32 (193-4) : la ligne de l\u2019objectif dans le bilan de fin de semaine (« Pas encore »), hors séance.' },
   testModeParDefaut: { 'app.js': 'MOTEUR §9.32 (193-4) : la feuille « Semaine de mesure » du Profil montre la façon par défaut de chaque barre (le débutant : la série au max).' },
@@ -3794,9 +3796,9 @@ const REGISTRE_ECRITURES = [
     raison: 'le profil a son propre canal, local d’abord, avec un drapeau persistant (60-2c)' },
   // Deux appelants, deux raisons : une par appelant (`raisons`), la garde exige qu'elles se correspondent.
   { fn: 'refermerSeance', chemin: 'liste-blanche',
-    appelants: ['app.js:resoudreSeanceEnCoursDistante', 'app.js:refermerSeancesSauf', 'app.js:avantDeCommencer'],
+    appelants: ['app.js:resoudreSeanceEnCoursDistante', 'app.js:refermerSeancesSauf', 'app.js:demanderPuisCommencer'],
     raisons: {
-      'app.js:avantDeCommencer': 'la réponse de l’utilisateur (84) : « La terminer et commencer » referme la séance vivante '
+      'app.js:demanderPuisCommencer': 'la réponse de l’utilisateur (84) : « La terminer et commencer » referme la séance vivante '
         + 'd’un autre appareil avant d’en créer une ; si elle échoue, l’envoi de la nouvelle la refermera (`refermerSeancesSauf`)',
       'app.js:resoudreSeanceEnCoursDistante': 'ménage recalculé à chaque lancement : rien à perdre s’il échoue',
       'app.js:refermerSeancesSauf': 'réparation d’un conflit pendant l’envoi de la file : referme une séance restée ouverte en base, '

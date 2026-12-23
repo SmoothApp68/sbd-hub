@@ -56,7 +56,7 @@ function bac(o) {
     rendreBandeauQuestionnaire: () => {}, ouvrirQuestionnaireSiDu: () => false,
     generation: 1, generationValide: (g) => g === ctx.generation,
     ecranCourant: 'saisie', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
-    userId: () => 'u1',
+    Cache: { peutEnvoyer: () => true }, userId: () => 'u1',
     identifiantDuProfil: async () => 'u1',
     sauverProfilLocal: async () => {},
     vidanger: async () => { etat.vidanges = (etat.vidanges || 0) + 1; },

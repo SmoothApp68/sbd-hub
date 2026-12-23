@@ -5195,6 +5195,13 @@ Aucune charge, aucun invariant ne change ; I98 change de texte.
 - **La phase** (T02 Q6 B) : au questionnaire, « Maintien ou recomposition » porte « Je ne change rien à ton programme » et, choisie, une phrase qui explique la recomposition (`VOIX_PHASE`) : aucun kilo promis, aucune alimentation.
 - Test : `tests/unit/v2-petits-restes-du-cursus.test.js`.
 
+## Delta du 23/12/2026 — la semaine de mesure, aujourd'hui ou lundi prochain (§9.32)
+
+La feuille « Semaine de mesure » propose de commencer aujourd'hui ou « lundi » (le lundi qui suit). La carte de fin de phase ouvre la même feuille.
+Une semaine prévue : sept jours à partir du lundi, le bloc suivant le lendemain de sa fin ; la feuille dit « Ta semaine de mesure commence le … » et la
+ligne du Profil « Le … ». Les paris se posent à sa première séance (avant toute série, sur ce qui précède le début), jamais avant. « Annuler la semaine
+de mesure » reste le moyen de la repousser. Aucun invariant.
+
 ## Delta du 23/12/2026 — sortir de « débutant », repartir, et le poids du corps
 
 Décisions Q62 à Q66 et la racine du poids du corps. Remplace : la sortie précoce sur les trois barres (§ du débutant, 272), la phrase « Sur les mêmes semaines, ton poids est passé de X à Y kg » (delta du 19/12/2026), et les pourcentages lus sur le lest seul (§9.7 bis, §9.1.2, §14.11).

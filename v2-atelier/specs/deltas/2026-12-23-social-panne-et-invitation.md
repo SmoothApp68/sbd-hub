@@ -1,6 +1,6 @@
-Complète : SOCIAL-V1.md
-
 # Le social quand il ne répond pas, et le lien d'invitation avant connexion (23/12/2026)
+
+Complète : SOCIAL-V1.md
 
 Maquette validée par Aurélien le 23/12 (écrans 2 et 3).
 

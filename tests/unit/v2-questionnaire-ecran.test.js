@@ -808,7 +808,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     expect(b.vueCourante().progression.total).toBe(11);
     choix('seances', 4); cont();                                     // sans séance : le programme reste après le temps
     expect(b.ecran()).toBe('programme');
-    expect(b.vueCourante().blocs[0].options.map((o) => o.cle)).toEqual(['moi', 'construis']);
+    expect(b.vueCourante().blocs[0].options.map((o) => o.cle).sort()).toEqual(['construis', 'moi']);   // leur ordre est jugé avec la reco du coach
     choix('programme', 'moi'); cont();
     expect(b.journal.profil.pop()).toEqual({ programme_choix: 'moi' });
     choix('coach', 'normal'); cont();

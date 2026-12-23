@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.trainbase",
+      "sha256_cert_fingerprints": [
+        "D5:B4:61:AA:2B:0C:C8:09:93:EC:9D:06:F9:23:EE:50:E1:19:6E:E6:D6:D6:AD:50:B0:DA:E5:28:FA:ED:8D:BA"
+      ]
+    }
+  }
+]

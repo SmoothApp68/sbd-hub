@@ -222,7 +222,7 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     expect(global.THProfil.champsEcrits({ coach_parler_accord_a: 12 })).toEqual({});
   });
   test('index.html et le service worker portent parler.js', () => {
-    expect(fs.readFileSync(path.join(__dirname, '../../v2/index.html'), 'utf8')).toContain('<script src="/js/parler.js"></script>');
+    expect(fs.readFileSync(path.join(__dirname, '../../v2/index.html'), 'utf8')).toContain('<script defer src="/js/parler.js"></script>');
     expect(fs.readFileSync(path.join(__dirname, '../../v2/service-worker.js'), 'utf8')).toContain("'./js/parler.js'");
   });
   test('le chat : jamais en séance (« Pourquoi » y reste seul), deux portes hors séance (S\'entraîner et Profil › Mon coach)', () => {

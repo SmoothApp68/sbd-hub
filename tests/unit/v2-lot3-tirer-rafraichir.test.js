@@ -20,7 +20,8 @@ test('⚠️ l\'ancien gestionnaire est devenu `rafraichir`, mot pour mot, et le
   const i = APP.indexOf('async function rafraichir()');
   expect(i).toBeGreaterThan(0);
   const corps = APP.slice(i, APP.indexOf('\n  }\n', i));
-  expect(corps).toMatch(/libelle: 'Synchronisation…'/);
+  expect(corps).toMatch(/Rendu\.rendreEtat\(\$\('etat-sync'\), ETAT_SYNC\);/);
+  expect(APP).toMatch(/var ETAT_SYNC = \{ code: 'sync', libelle: 'Synchronisation…', local: false \};/);
   expect(corps).toMatch(/await synchroniser\(\);\s*await chargerProfil\(\);/);
   expect(corps).toMatch(/if \(vues\.questionnaire\.hidden\) afficherSemaine\(\);/);
   expect(APP.split('await synchroniser();').length - 1).toBeGreaterThanOrEqual(1);
@@ -36,7 +37,12 @@ test('le geste : en haut de page, un doigt, vers le bas, seuil de 70 px ; le ret
   expect(APP).toMatch(/lectureManuelle/);
 });
 test('⚠️ l\'état de synchronisation dit toujours vrai : `Attente.deciderEtat` prime, la ligne d\'aide ne le remplace pas', () => {
-  expect(APP).toMatch(/var decide = Attente\.deciderEtat\(etat, attente\);\s*Rendu\.rendreEtat\(noeud, decide\);/);
+  expect(APP).toMatch(/var decide = Attente\.deciderEtat\(etatDeLecture\(\), attente\);\s*Rendu\.rendreEtat\(noeud, decide\);/);
+  // 23/12/2026 — pendant la lecture, « Synchronisation… » et pas de « Tire la liste » ; déjà « À jour », rien ne bouge. La synchronisation redit
+  // l'état à son début et à sa fin.
+  expect(APP).toMatch(/function etatDeLecture\(\) \{ return syncEnCours && etat\.code !== 'a-jour' \? ETAT_SYNC : etat; \}/);
+  expect(APP).toMatch(/syncEnCours = true;\s*rendreEtatSync\(\);/);
+  expect(APP).toMatch(/syncEnCours = false; rendreEtatSync\(\); \}/);
   expect(APP).toMatch(/aide\.hidden = !decide \|\| decide\.code === 'a-jour' \|\| decide\.code === 'sync'/);
   const sync = fs.readFileSync(path.join(__dirname, '../../v2/js/sync.js'), 'utf8');
   expect(sync).toMatch(/libelle: 'Données locales'/);     // le mot de l'état ne change pas (le changement 4 est annulé)

@@ -4163,3 +4163,8 @@ Aucune décision du coach ne change ici (la décharge et les haltères : MOTEUR,
 - **Les noms dits par un lecteur d'écran** (L24) : « Charge, série 2 », « Répétitions, série A1 », « Valider la série 2 » / « Dévalider la série 2 ». Le mot du champ vient de `Modele.motDeChamp` (« Aide » et « Lest » comme l'en-tête), la série de l'étiquette affichée.
 - **Accords et durées** (L23 à L28) : un compteur s'accorde (`Modele.pluriel` : « 1 série », « 1 exercice », « 0 déjà fait ») ; la courbe d'un exercice tenu écrit ses durées par `Modele.formatDuree` (« 1 min 7 », plus « 67 s ») ; un record garde la casse du catalogue (`Modele.nomParle`) ; la carte « Tes échelles » dit « Cette semaine-là » (elle montre la semaine passée) et ne répète plus le nom quand la marche porte celui de l'échelle ; au récap, « Pèse-toi pour les compter » a son bouton « Me peser », et le récap se relit après la pesée ; « Tes exercices » vide dit « Se remplit après ta première séance. ».
 - **Tests** : `v2-vivant-accueil`, `v2-textes-accordes`, `v2-137-feuille-fin-vide`, `v2-259-une-question-d-effort`, `v2-carnet-ecrans`.
+
+## Delta du 23/12/2026 — l'ouverture et l'accueil ne sautent plus
+
+- **Première ouverture** : les scripts d'`index.html` portent tous `defer`. La politique de sécurité dans la page coupe le chargement en avance de Chromium, qui les demandait un par un. La politique ne bouge pas. Garde : `v2-scripts-defer.test.js`.
+- **L'état de synchronisation** (`#etat-sync`) tient sur la ligne du titre : il paraît et s'efface sans déplacer « Démarrer ». Pendant une lecture du serveur il dit « Synchronisation… » (`etatDeLecture`), jamais « Données locales » ni « Tire la liste vers le bas » ; déjà « À jour », une lecture de fond reste muette.

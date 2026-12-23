@@ -1871,14 +1871,25 @@
     if (!c || !e || e.equipement !== c.equipement) return null;
     return { texte: c.texte, source: c.source };
   }
+  // 23/12/2026 — les frères se rangent UNE fois par catalogue (`WeakMap` sur l'index), par mouvement : la fonction est lue pour chaque série
+  // de l'historique (`THEquilibres`), et parcourir puis trier 866 fiches à chaque appel figeait S'entraîner une à trois secondes.
+  // Un index se remplace, il ne se modifie pas en place ; chaque appel rend une liste neuve, que l'appelant peut trier.
+  var FRERES_PAR_INDEX = new WeakMap();
+  function mouvementDeLaFiche(e) { return e && typeof e.mouvement === 'string' && e.mouvement ? e.mouvement : null; }
   function freresDe(index, slug) {
-    var e = index && index[slug];
-    var m = e && typeof e.mouvement === 'string' && e.mouvement ? e.mouvement : null;
+    var m = mouvementDeLaFiche(index && index[slug]);
     if (m === null) return [];
-    return Object.keys(index).filter(function (s) {
-      var x = index[s];
-      return s !== slug && x && x.mouvement === m;
-    }).sort();
+    var parMouvement = FRERES_PAR_INDEX.get(index);
+    if (!parMouvement) {
+      parMouvement = new Map();
+      Object.keys(index).sort().forEach(function (s) {
+        var x = mouvementDeLaFiche(index[s]);
+        if (x === null) return;
+        if (parMouvement.has(x)) parMouvement.get(x).push(s); else parMouvement.set(x, [s]);
+      });
+      FRERES_PAR_INDEX.set(index, parMouvement);
+    }
+    return (parMouvement.get(m) || []).filter(function (s) { return s !== slug; });
   }
 
   // MOTEUR §13.6 bis (67A) — LA MÊME FAMILLE d'un exercice : les exercices de même `schema_mouvement` (pousser à

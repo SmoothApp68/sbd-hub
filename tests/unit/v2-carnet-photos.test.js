@@ -107,7 +107,7 @@ describe('photos — rien ne part du téléphone', () => {
   });
 
   test('câblage : le script est chargé, mis en cache, et l\u2019onglet existe', () => {
-    expect(lire('index.html')).toMatch(/<script src="\/js\/photos\.js"><\/script>/);
+    expect(lire('index.html')).toMatch(/<script defer src="\/js\/photos\.js"><\/script>/);
     expect(lire('service-worker.js')).toMatch(/'\.\/js\/photos\.js'/);
     expect(lire('index.html')).toMatch(/id="carnet-photos"/);
     expect(lire('js/rendu.js')).toMatch(/cle: 'photos', libelle: 'Photos'/);

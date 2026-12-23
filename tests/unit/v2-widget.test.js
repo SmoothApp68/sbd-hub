@@ -165,7 +165,7 @@ describe('le câblage', () => {
     expect(don).toMatch(/\.update\(\{ payload: payload \|\| \{\}, maj: new Date\(\)\.toISOString\(\) \}\)\.eq\('user_id', userId\)/);   // un update : sans ligne, aucune ligne n'est créée
   });
   test('le module est chargé et mis en cache comme les autres', () => {
-    expect(lire('v2/index.html')).toContain('<script src="/js/widget.js"></script>');
+    expect(lire('v2/index.html')).toContain('<script defer src="/js/widget.js"></script>');
     expect(lire('v2/service-worker.js')).toContain("'./js/widget.js'");
   });
   test('aucun nombre, aucun mot de séance écrit à la main dans le module', () => {

@@ -35,11 +35,11 @@
     quadriceps:        { muscles: ['quadriceps'],                     lo: 8,  hi: 18, gros: true },
     ischio_jambiers:   { muscles: ['ischio_jambiers'],                lo: 6,  hi: 14 },      // 13/12/2026 : haut 16 → 14 (RP, séries directes)
     fessiers:          { muscles: ['fessiers'],                       lo: 6,  hi: 14 },      // 13/12/2026 : plancher 4 → 6 (RP, séries directes) ; le haut reste une HYPOTHÈSE (voir l'en-tête)
-    biceps:            { muscles: ['biceps'],                         lo: 8,  hi: 20 },
+    biceps:            { muscles: ['biceps'],                         lo: 8,  hi: 20, direct: 2 },  // 23/12/2026 (Q26 B) : un petit plancher de séries directes, une isolation de 2 séries [K]
     // `direct` : un plancher de séries DIRECTES (le muscle est le principal de la ligne) : la partie biarticulaire oubliée par les développés (le chef long du triceps, Brandão 2020, Maeo 2023) ne grossit que par une isolation ; 4 = deux isolations de 2 séries [K, M01b].
     triceps:           { muscles: ['triceps'],                        lo: 6,  hi: 14, direct: 4 },
     deltoide_lateral:  { muscles: ['deltoide_lateral'],               lo: 8,  hi: 20 },      // 13/12/2026 : haut 12 → 20 (RP : 16 à 20 en haut de plage, séries directes) ; 2 à 3 fois par semaine
-    deltoide_posterieur: { muscles: ['deltoide_posterieur'],          lo: 4,  hi: 12 },      // 0 possible si le dos est travaillé en prises serrées
+    deltoide_posterieur: { muscles: ['deltoide_posterieur'],          lo: 4,  hi: 12, direct: 2 },      // 0 possible si le dos est travaillé en prises serrées
     mollets:           { muscles: ['mollets'],                        lo: 8,  hi: 16 },
     abdominaux:        { muscles: ['abdominaux'],                     lo: 0,  hi: 12 }       // HYPOTHÈSE (voir l'en-tête)
   };

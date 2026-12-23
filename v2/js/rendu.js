@@ -1234,6 +1234,7 @@
     entreeMenu(menu, vue.libelleJson, { surClic: vue.surJson });
     entreeMenu(menu, vue.libelleCsv, { surClic: vue.surCsv });
     cible.appendChild(menu);
+    if (vue.pourCoach) cible.appendChild(el('p', 'feuille-aide', vue.pourCoach));   // 23/12/2026 (Q59) : la phrase sous l'export, donnée par l'app
     if (vue.etat) cible.appendChild(el('p', 'feuille-aide', vue.etat));
     return cible;
   }
@@ -12068,6 +12069,7 @@
         pied.appendChild(el('small', 's-gris', c.quand));
         pied.appendChild(boutonSocial('Répondre', 's-comm-lien', c.surRepondre));
         if (c.surSupprimer) pied.appendChild(boutonSocial('Supprimer', 's-comm-lien', c.surSupprimer));
+        if (c.surSignaler) pied.appendChild(boutonSocial('Signaler', 's-comm-lien s-comm-signaler', c.surSignaler));
         corps.appendChild(pied);
       }
       l.appendChild(corps);
@@ -12680,7 +12682,7 @@
     // 184 (V-reglage-incomplet) — le texte dit ce que la base fait (`social_profil`, `social_rechercher`, SOCIAL-V1 §1) :
     // le seul réglage lu est `compte_prive` (les colonnes `visibility_*` du v1 ne sont lues nulle part).
     txt.appendChild(el('small', 's-gris', vue.prive
-      ? 'Chaque abonnement attend ton accord. Un inconnu voit ton pseudo et ton niveau, un abonné ton fil, un mutuel tes séries ' +
+      ? 'Chaque abonnement attend ton accord. Un inconnu voit ton pseudo et ton blason, un abonné ton niveau et ton fil, un mutuel tes séries ' +
         'et tes charges ; ta guilde ne voit tes séances qu’une fois son abonnement accepté.'
       : 'Coupé : n’importe qui peut te suivre, sans demande, et voit ton fil ; ta guilde voit tes séances. Un mutuel voit aussi ' +
         'tes séries et tes charges.'));

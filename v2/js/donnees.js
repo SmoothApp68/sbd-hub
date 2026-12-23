@@ -1131,6 +1131,8 @@
   // le 18/12/2026 (SCHEMA-REEL, delta du 18/12/2026).
   var COLONNES_PROFIL =
     'id, username, bio, sexe, taille_cm, date_naissance, ' +
+    // 23/12/2026 — `tier` (member | premium) : LU seulement, jamais écrit (un trigger le remet à sa valeur pour un non-admin ; `CHAMPS_ECRITS` ne le contient pas). C'est la SEULE source de l'accès à l'IA (`Profil.accesALIA`, et `demander-coach` le revérifie).
+    'tier, ' +
     'anciennete, debutant_fin, anciennete_choisie_le, intention, rythme_progression, phase, phase_depuis, materiel, ' +
     'lest_reponse, lest_reponse_le, ' +
     // 127 (`v2_099`, MOTEUR §9.17 bis) — la réponse à la carte « marche suivante ». FACULTATIVE : ci-dessous.
@@ -1310,6 +1312,12 @@
   // Signaler un compte (v2_160) : une écriture, hors de `rpc` qui ne lit que ; la base borne à 10 par jour (`signalement_plafond`).
   async function socialSignaler(pseudo, motif, mot) {
     var r = await client().rpc('social_signaler', { p_pseudo: pseudo, p_motif: motif, p_mot: mot || null });
+    if (r.error) throw r.error;
+    return true;
+  }
+  // Signaler UN commentaire (v2_169) : le serveur retrouve l'auteur et copie le texte ; je n'envoie que l'identifiant. Même plafond du jour.
+  async function socialSignalerCommentaire(id, motif, mot) {
+    var r = await client().rpc('social_signaler_commentaire', { p_commentaire: id, p_motif: motif, p_mot: mot || null });
     if (r.error) throw r.error;
     return true;
   }
@@ -1653,7 +1661,7 @@
     enregistrerProfil: enregistrerProfil,
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
-    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
+    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
     invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
     envoyerPhotosSeance: envoyerPhotosSeance, urlsPhotos: urlsPhotos,

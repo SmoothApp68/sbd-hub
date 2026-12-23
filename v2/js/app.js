@@ -115,7 +115,9 @@
   //   `garder` (« quitter » seulement, déc. 113) : « Garder sur ce téléphone et quitter » — la file du compte et ce qui
   //   attend hors d'elle restent sous son identifiant, par la MÊME transaction que le changement de compte
   //   (`Cache.changerDeCompte`, sans compte qui entre) ; tout le reste est vidé. Aucun second chemin.
-  async function viderEtatDuCompte(pour, ancien, nouveau, garder) {
+  //   `portee` (« quitter » seulement, 23/12/2026) : la portée de la révocation côté serveur, rendue à `Auth.deconnecter`
+  //   (voir là). Vide : « local », cet appareil seulement.
+  async function viderEtatDuCompte(pour, ancien, nouveau, garder, portee) {
     var surLeDisque = pour === 'changement' || pour === 'quitter';
     // 59-5 — avant de vider le disque : ce qui était en vol pour le compte qui part n'écrira plus.
     if (surLeDisque) nouvelleGeneration();
@@ -148,7 +150,7 @@
         if (ancien) { try { await Photos().toutEffacer(racine.indexedDB, ancien); } catch (e) { /* la base se supprime au prochain essai */ } }
       }
       // 59-2 — le jeton part même hors ligne (`Auth.deconnecter` l'efface localement quand le serveur ne répond pas).
-      try { await Auth.deconnecter(); } catch (e) { /* le jeton part quand même */ }
+      try { await Auth.deconnecter({ portee: portee }); } catch (e) { /* le jeton part quand même */ }
       // 59-2 — PUIS toutes les clés `th-v2…` de l'appareil (et le sexe du dessin des muscles). Après le jeton, jamais
       // avant : effacé d'abord, `signOut` ne trouverait plus de session à révoquer côté serveur.
       Quitter.effacerStockages([stockageSur('localStorage'), stockageSur('sessionStorage')]);
@@ -3249,7 +3251,12 @@
       return { id: x.id, pseudo: x.pseudo, couleur: Social.couleurDuBlason(x.pseudo), repondA: x.repond_a_pseudo || null,
         texte: x.texte, supprime: !!x.supprime, quand: Modele.quand(x.cree_le, maintenant),
         surRepondre: function () { comm.reponseA = { id: x.id, pseudo: x.pseudo }; dessinerCommentaires(); },
-        surSupprimer: (x.mien || c.l.mienne) ? function () { supprimerCommentaire(x.id); } : null };
+        surSupprimer: (x.mien || c.l.mienne) ? function () { supprimerCommentaire(x.id); } : null,
+        // Signaler le commentaire d'un autre : la même feuille que « Signaler » un compte, avec le commentaire en contexte (v2 social E).
+        surSignaler: x.mien ? null : function () {
+          var l = c.l;
+          ouvrirFeuilleSignalement({ pseudo: x.pseudo }, { autre: x.auteur, pseudo: x.pseudo }, { commentaire: x, retour: function () { ouvrirCommentaires(l); } });
+        } };
     };
     return Object.assign(base, { etat: 'ok', erreur: c.erreur || null,
       commentaires: tete.map(function (x) { return Object.assign(ligne(x), { reponses: (reps[x.id] || []).map(ligne) }); }),
@@ -4835,11 +4842,14 @@
 
   // ── Signaler un compte : la feuille (maquette validée le 13/12/2026) ──
   // Une écriture directe, pas la file : elle demande le réseau et le dit. Le signalé n'est jamais prévenu.
-  function ouvrirFeuilleSignalement(p, lui) {
+  // `contexte` (facultatif) : un commentaire signalé (`commentaire`) et la suite à donner en fermant (`retour`). La base ne garde que le compte et
+  // le motif : le commentaire part dans le mot (son identifiant et un extrait), pour que la lecture retrouve de quoi il s'agit.
+  function ouvrirFeuilleSignalement(p, lui, contexte) {
     var etat = { choisi: null, mot: '', etat: 'choix', message: null };
+    var com = contexte && contexte.commentaire;
     function dessiner() {
       Rendu.rendreFeuilleSignalement($('feuille-contenu'), {
-        titre: 'Signaler ' + p.pseudo, motifs: Social.MOTIFS_SIGNALEMENT, choisi: etat.choisi, etat: etat.etat, message: etat.message,
+        titre: com ? 'Signaler ce commentaire de ' + p.pseudo : 'Signaler ' + p.pseudo, motifs: Social.MOTIFS_SIGNALEMENT, choisi: etat.choisi, etat: etat.etat, message: etat.message,
         texteBloquer: 'Bloquer ' + p.pseudo,
         surChoisir: function (cle) { etat.choisi = cle; etat.message = null; dessiner(); },
         surMot: function (t) { etat.mot = t; },
@@ -4847,7 +4857,8 @@
           if (!etat.choisi || etat.etat === 'envoi') return;
           etat.etat = 'envoi'; dessiner();
           try {
-            await Donnees.socialSignaler(p.pseudo, etat.choisi, etat.mot);
+            if (com) await Donnees.socialSignalerCommentaire(com.id, etat.choisi, etat.mot);
+            else await Donnees.socialSignaler(p.pseudo, etat.choisi, etat.mot);
             etat.etat = 'envoye'; etat.message = Social.PHRASES_SIGNALEMENT.envoye;
           } catch (e) {
             console.warn('Signalement :', texteErreur(e));
@@ -4859,7 +4870,7 @@
           fermerVoile();
           poserGesteSocial(Object.assign({ geste: Social.GESTES.BLOQUER }, lui)).then(function () { allerA(Routeur.FIL, {}, true); rendreFil(); });
         },
-        surFermer: fermerVoile
+        surFermer: function () { fermerVoile(); if (contexte && contexte.retour) contexte.retour(); }
       });
     }
     dessiner();
@@ -13731,7 +13742,7 @@
       var cible = $(x[0]);
       if (!cible) return;
       cible.textContent = '';
-      cible.hidden = !userId() || !!seance;   // jamais pendant une séance : en séance, « Pourquoi » (un seul coach, pas de doublon)
+      cible.hidden = !userId() || !!seance || !Profil.accesALIA(profil);   // jamais pendant une séance ; fermé sans accès à l'IA (23/12/2026) : en séance, « Pourquoi » (un seul coach, pas de doublon)
       if (cible.hidden) return;
       var b = Rendu.el('button', x[1], Parler.TEXTES.bouton);
       b.type = 'button';
@@ -13742,14 +13753,14 @@
 
   // 11/12/2026 — la deuxième porte de « Parler au coach » : Profil › Mon coach (jamais en séance, connecté seulement).
   function sectionParlerAuCoach() {
-    if (!userId() || seance) return null;
+    if (!userId() || seance || !Profil.accesALIA(profil)) return null;
     return { titre: 'PARLER AU COACH', lignes: [{ libelle: Parler.TEXTES.bouton, sansValeur: true, surChoix: ouvrirParler }] };
   }
 
   // L'écran d'où l'on a ouvert « Parler au coach » : fermer le chat y ramène (S'entraîner), sinon Programme comme avant.
   var parlerDepuis = null;
   function ouvrirParler() {
-    if (!userId() || seance) return;
+    if (!userId() || seance || !Profil.accesALIA(profil)) return;
     if (ecranCourant !== 'parler') parlerDepuis = ecranCourant;
     if (!(profil && profil.coach_parler_accord_a)) return ouvrirAccordParler();
     if (!parler) parler = { bulles: [], saisie: '', enCours: false, n: 0 };
@@ -14231,7 +14242,7 @@
         pourquoi: pourquoiDe(feuille.slug),
         section: feuille.section || null,
         // 160 — le bouton « Demander au coach », en bas de la feuille (connecté seulement).
-        assistant: userId() ? {
+        assistant: userId() && Profil.accesALIA(profil) ? {
           bouton: Assistant.TEXTES.bouton,
           horsLigne: enLigneAssistant() ? null : Assistant.TEXTES.horsLigne,
           reste: texteResteAssistant(),
@@ -19701,11 +19712,12 @@
   async function deconnecter(options) {
     departs++;
     var garder = !!(options && options.garder);
+    var portee = options && options.portee;   // 'global' : la suppression du compte seulement (Auth.deconnecter)
     // Le compte dont on garde la file : lu AVANT que la mémoire soit vidée.
     var uid = garder ? (idUtilisateur() || compteEnMemoire || null) : null;
     // P0 — UNE fonction (`viderEtatDuCompte`) : la mémoire et la session d'abord (59-5 : une nouvelle génération avant
     // de vider quoi que ce soit), puis tout le disque, le jeton, et toutes les clés `th-v2…` de l'appareil.
-    await viderEtatDuCompte('quitter', uid, null, garder);
+    await viderEtatDuCompte('quitter', uid, null, garder, portee);
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion');
   }
@@ -22300,6 +22312,7 @@
       Rendu.rendreFeuilleExport(cible, {
         aide: 'Tout ce que l’app garde sur toi, dans un fichier, pour toi ou pour une autre app. Le fichier se prépare sur ton téléphone : rien n’est envoyé à un serveur de plus.',
         libelleJson: 'Tout (JSON)', libelleCsv: 'Mes séances (CSV, pour un tableur)',
+        pourCoach: 'Tu peux donner ce fichier à ton coach.',   // Q59 B (16/12/2026, T03)
         surJson: function () { lancerExport('json'); }, surCsv: function () { lancerExport('csv'); },
         surFermer: fermerVoile, etat: etatExport
       });
@@ -22467,7 +22480,7 @@
     // Le local part avec le distant. `deconnecter` vide déjà tout le cache,
     // magasin `meta` compris — donc le profil, la file et le brouillon.
     profil = null; profilAEnvoyer = false; refusProfil = null;
-    await deconnecter();
+    await deconnecter({ portee: 'global' });   // le compte n'existe plus : toutes ses sessions partent
   }
 
   // ══ IMPORTER DEPUIS HEVY (69, ECRAN-PROFIL §2.4 quater) ═════════════════

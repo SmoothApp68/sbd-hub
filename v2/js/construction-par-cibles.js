@@ -249,6 +249,12 @@
   //   · jamais un tirage qui passe sous la marche de la poussée : une série de poussée appelle sa série de tirage (I303).
   // En sèche, une priorité PROTÈGE ses séries (`exemptsDesPriorites`), elle n'en ajoute pas (P04). Rend { routines, servies: { zone: séries ajoutées }, manques: [{ zone, cause }] }.
   var PRIORITE_PAR_SEMAINE = 2;
+  var PRIORITE_PAR_LIGNE = 1;   // K : ce qu'un exercice d'une zone choisie peut porter en plus de `SERIES_MAX`
+  // Les groupes de `PLAGES` que la personne a mis en priorité. En sèche, une priorité protège, elle n'ajoute rien : aucun.
+  function choisisPar(e) {
+    var zones = e.phase === 'seche' ? [] : racine.THSemaine.ZONES.filter(function (z) { return liste(e.priorites).indexOf(z.cle) >= 0; });
+    return function (g) { return zones.some(function (z) { return PLAGES[g].muscles.some(function (m) { return z.muscles.indexOf(m) >= 0; }); }); };
+  }
   var GARANTIS = { fessiers_ischios: 'hip_thrust' };
   function servirLesPriorites(routines, ctx) {
     var G = racine.THGenerateur, S = racine.THSemaine, E = racine.THEquilibres, M = racine.THModele, cat = ctx.catalogue, e = ctx.entree || {};
@@ -574,9 +580,24 @@
     var repere = function (g) { return Math.min(racine.THModele.PLANCHER_DE_SERIES, cibles[g].max); };
     var apport = function (w, g) { return cibles[g].muscles.reduce(function (a, m) { return Math.max(a, w[m] || 0); }, 0); };
     var totaux = function () { var v = volumeDeLaSemaine(rts, cat), t = {}; noms.forEach(function (g) { t[g] = totalDuGroupe(v, cibles[g]); }); return t; };
-    var manqueA = function (t, g) { return Math.max(0, repere(g) - t[g]); };
+    // Un muscle d'une zone prioritaire garde son supplément au-dessus de sa plage, quand la semaine est finie : les coupes et les jours pleins ne le lui reprennent pas.
+    var choisi = choisisPar(e);
+    var but = function (g) { return choisi(g) ? Math.min(cibles[g].plafond, Math.max(repere(g), cibles[g].min + PRIORITE_PAR_SEMAINE)) : repere(g); };
+    var manqueA = function (t, g) { return Math.max(0, but(g) - t[g]); };
+    // Deux muscles choisis se partagent la place (biceps et triceps) : l'un peut rendre une demi-série à l'autre quand, ensemble, il leur en manque moins.
+    var manqueDesChoisis = function (t) { return noms.filter(choisi).reduce(function (a, g) { return a + manqueA(t, g); }, 0); };
     var direct = function (g) { return rts.reduce(function (a, rt) { return liste(rt.exercices).reduce(function (b, l) { return b + (apport(poidsDe(l, cat), g) >= 1 ? Number(l.series) || 0 : 0); }, a); }, 0); };
-    var cede = function (l) { return reglable(l) && !l.prioritaire && liste(ctx.exemptes).indexOf(l.exercise_slug) < 0 && !(ctx.cibles.mode === 'socle' && l.role !== 'I') && (Number(l.series) > SERIES_MIN || (l.role === 'I' && l.groupe_superset == null)); };
+    // Le socle ne donne rien, sauf à une priorité : ses exercices secondaires, jamais une barre.
+    var cede = function (l, g) {
+      if (!reglable(l) || l.prioritaire || liste(ctx.exemptes).indexOf(l.exercise_slug) >= 0) return false;
+      if (ctx.cibles.mode === 'socle' && l.role !== 'I' && !(choisi(g) && (cat[l.exercise_slug] || {}).equipement !== 'barre')) return false;
+      return Number(l.series) > SERIES_MIN || l.role === 'I' || (choisi(g) && (cat[l.exercise_slug] || {}).equipement !== 'barre');
+    };
+    // Jusqu'où un muscle `h` peut descendre pour servir `g`. Une priorité sous sa plage : jusqu'au repère bas. Son supplément : près de sa plage. Sinon, près de sa plage, ou mieux servi (par rapport à elle) que `g` au repère.
+    var plancherDuDon = function (h, g, valeur) {
+      if (choisi(g)) return valeur < cibles[g].min - 1e-9 ? repere(h) : Math.max(repere(h), cibles[h].min - ECHANGE);
+      return Math.min(cibles[h].min - ECHANGE, Math.max(repere(h), cibles[h].min * repere(g) / cibles[g].min));
+    };
     // Une série ; une ligne déjà au minimum ne se coupe pas en deux : elle rend sa place.
     var rend = function (l) { return Number(l.series) > SERIES_MIN ? 1 : Number(l.series); };
     // Un échange dans la séance `r` pour le groupe `g` : jusqu'à quatre séries rendues, puis une série de plus (ou une place). Rend `true` si la semaine y gagne.
@@ -584,7 +605,8 @@
       var rt = rts[r], duree = ctx.budgetS === null ? null : Math.max(ctx.budgetS, ctx.dureeDe(rt)), rapports = manqueDesRapports(rts, cat);
       var tient = function () {
         var t = totaux(), vs = volumeDeLaSeance(rt, cat);
-        return t[g] > avant[g] + 1e-9 && noms.every(function (h) { return manqueA(t, h) <= manqueA(avant, h) + 1e-9 && t[h] <= cibles[h].plafond + 1e-9; }) &&
+        return t[g] > avant[g] + 1e-9 && noms.every(function (h) { return t[h] <= cibles[h].plafond + 1e-9 && (manqueA(t, h) <= manqueA(avant, h) + 1e-9 || (choisi(g) && choisi(h) && t[h] >= (avant[h] < cibles[h].min ? repere(h) : cibles[h].min) - 1e-9)); }) &&
+          (!choisi(g) || manqueDesChoisis(t) < manqueDesChoisis(avant) - 1e-9) &&
           Object.keys(vs).every(function (m) { return vs[m] <= G.PAR_SEANCE + 1e-9; }) && manqueDesRapports(rts, cat) <= rapports + 1e-9 && (duree === null || ctx.dureeDe(rt) <= duree + 1e-9);
       };
       // L'échange tient : chaque série donnée pour rien revient à son exercice.
@@ -597,40 +619,60 @@
         });
         return true;
       };
+      var monter = function (max) {
+        return liste(rt.exercices).filter(function (l) { return reglable(l) && Number(l.series) < max && apport(poidsDe(l, cat), g) >= 1; }).some(function (l) {
+          l.series = Number(l.series) + 1;
+          if (tient()) return true;
+          l.series = Number(l.series) - 1;
+          return false;
+        });
+      };
       for (var k = 0; k <= 4; k++) {
-        var recevoir = liste(rt.exercices).filter(function (l) { return reglable(l) && Number(l.series) < serieMax && apport(poidsDe(l, cat), g) >= 1; })[0];
-        if (recevoir) { recevoir.series = Number(recevoir.series) + 1; if (tient()) return garder(); recevoir.series = Number(recevoir.series) - 1; }
-        else {
+        if (monter(serieMax)) return garder();
+        if (!liste(rt.exercices).some(function (l) { return reglable(l) && Number(l.series) < serieMax && apport(poidsDe(l, cat), g) >= 1; })) {
           var posee = poserUnePlace(rts, MOTIFS_DU_GROUPE[g] || [], { catalogue: cat, entree: e }, function (q, l, w) {
             if (q !== r || apport(w, g) < 1) return false;
             rt.exercices.push(l); var bon = tient(); rt.exercices.pop();
             return bon;
           });
           if (posee) return garder();
+          // Un muscle choisi dont les exercices sont au plus haut, et sans autre exercice possible ce jour-là : une série de plus (`PRIORITE_PAR_LIGNE`), pas un autre jour.
+          if (choisi(g) && monter(serieMax + PRIORITE_PAR_LIGNE)) return garder();
         }
         var t = totaux(), donneur = null;
-        liste(rt.exercices).forEach(function (l) {
+        rt.exercices.slice().forEach(function (l) {
           var w = poidsDe(l, cat);
-          if (!cede(l) || apport(w, g) > 0) return;
+          if (!cede(l, g) || apport(w, g) >= (choisi(g) ? 1 : 1e-9)) return;   // pour un muscle choisi, une demi-série se rend contre une série directe
           var n = rend(l);
           var marge = Math.min.apply(null, noms.map(function (h) {
             var a = apport(w, h);
             if (a >= 1 && cibles[h].direct > 0 && direct(h) - n < cibles[h].direct) return -1;
-            if (!(a > 0)) return Infinity;
-            // Un muscle déjà plus bas que cela donne encore tant qu'il reste, par rapport à sa plage, mieux servi que celui qu'il aide à atteindre le repère.
-            var reste = t[h] - a * n;
-            return Math.max(reste - (cibles[h].min - ECHANGE), Math.min(reste - repere(h), reste - cibles[h].min * repere(g) / cibles[g].min));
+            return a > 0 ? t[h] - a * n - plancherDuDon(h, g, avant[g]) : Infinity;
           }));
-          if (marge >= -1e-9 && (!donneur || n < donneur.n || (n === donneur.n && marge > donneur.marge))) donneur = { l: l, marge: marge, n: n };
+          if (marge < -1e-9) return;
+          // D'abord un don qui ne dérègle pas tirage et poussée, puis le plus petit, puis celui du muscle le mieux servi.
+          var place = rt.exercices.indexOf(l), series = l.series, avantDon = manqueDesRapports(rts, cat);
+          if (n > 1) rt.exercices.splice(place, 1); else l.series = Number(series) - 1;
+          var d = { l: l, marge: marge, n: n, trop: manqueDesRapports(rts, cat) > avantDon + 1e-9 ? 1 : 0 };
+          if (n > 1) rt.exercices.splice(place, 0, l);
+          l.series = series;
+          if (!donneur || (d.trop - donneur.trop || d.n - donneur.n || donneur.marge - d.marge) < 0) donneur = d;
         });
         if (!donneur) return false;
-        if (donneur.n > 1) rt.exercices.splice(rt.exercices.indexOf(donneur.l), 1); else { donneur.l.series = Number(donneur.l.series) - 1; dons.push(donneur.l); }
+        if (donneur.n > 1) {
+          rt.exercices.splice(rt.exercices.indexOf(donneur.l), 1);
+          // Le partenaire d'un exercice parti ne s'enchaîne plus avec personne.
+          var reste = donneur.l.groupe_superset == null ? [] : rt.exercices.filter(function (x) { return x.groupe_superset === donneur.l.groupe_superset; });
+          if (reste.length === 1) { reste[0].groupe_superset = null; delete reste[0].superset_habituel; }
+        } else { donneur.l.series = Number(donneur.l.series) - 1; dons.push(donneur.l); }
       }
       return false;
     };
-    for (var tour = 0; tour < 12; tour++) {
+    // Dans l'ordre : chaque muscle au repère bas (les choisis d'abord), puis le supplément des choisis.
+    var rangDuService = function (t, g) { return t[g] >= repere(g) - 1e-9 ? 2 : choisi(g) ? 0 : 1; };
+    for (var tour = 0; tour < 24; tour++) {
       var avant = totaux();
-      var fait = noms.filter(function (g) { return manqueA(avant, g) > 1e-9; }).sort(function (x, y) { return avant[x] - avant[y]; }).some(function (g) {
+      var fait = noms.filter(function (g) { return manqueA(avant, g) > 1e-9; }).sort(function (x, y) { return rangDuService(avant, x) - rangDuService(avant, y) || avant[x] - avant[y]; }).some(function (g) {
         return rts.some(function (rt, r) {
           var photo = racine.THModele.copieProfonde(rt.exercices);
           if (essayer(g, r, avant)) return true;

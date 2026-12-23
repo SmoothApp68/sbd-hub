@@ -67,6 +67,27 @@ describe('le repère bas d’abord', () => {
   });
 });
 
+describe('un muscle choisi en priorité', () => {
+  const ZONES = { epaules: ['deltoide_lateral', 'deltoide_posterieur'], fessiers_ischios: ['fessiers', 'ischio_jambiers'], bras: ['biceps', 'triceps'] };
+  const TOUS = [];
+  ['muscle', 'les_deux'].forEach((objectif) => ['moins_1_an', '3_a_5_ans'].forEach((anciennete) => [2, 3, 4, 5, 6].forEach((jours) => [45, 60, 75, 90].forEach((min) => Object.keys(ZONES).forEach((zone) => TOUS.push([objectif, anciennete, jours, min, zone]))))));
+  test('n’a jamais moins de séries que sans la priorité, quels que soient le but, le niveau, les séances et le temps', () => {
+    const fautes = [];
+    TOUS.forEach(([objectif, anciennete, jours, min, zone]) => {
+      const e = { objectif, anciennete, jours }, c = { declaree: min, cible: min, sansRemede: true };
+      const sans = volume(batir(e, c).routines), avec = volume(batir(Object.assign({ priorites: [zone] }, e), c).routines);
+      ZONES[zone].forEach((g) => { if (avec[g] < sans[g] - 1e-9) fautes.push([objectif, anciennete, jours, min, g, sans[g], avec[g]].join(' ')); });
+    });
+    expect(fautes).toEqual([]);
+  });
+  test.each([['les_deux', 4, 'bras', 'triceps'], ['les_deux', 4, 'epaules', 'deltoide_posterieur'], ['les_deux', 3, 'bras', 'triceps']])('%s, %i × 45 min, priorité %s : %s reste dans sa plage, la place vient d’un autre muscle, qui garde au moins 4 séries', (objectif, jours, zone, g) => {
+    const p = batir({ objectif, jours, priorites: [zone] }, { declaree: 45, cible: 45 }), v = volume(p.routines), base = volume(batir({ objectif, jours }, { declaree: 45, cible: 45 }).routines);
+    expect(v[g]).toBeGreaterThanOrEqual(Cibles.ciblesPour(p.e).groupes[g].min);
+    Object.keys(v).forEach((h) => { if (v[h] < base[h]) expect(v[h]).toBeGreaterThanOrEqual(Math.min(base[h], MIN)); });
+    p.routines.forEach((rt) => rt.exercices.forEach((l) => expect(l.series).toBeLessThanOrEqual(5)));
+  });
+});
+
 describe('ce que l’aperçu dit', () => {
   test('entre le repère bas et la plage visée : rien', () => {
     const p = batir({ jours: 4 }, { declaree: 45, cible: 45 });

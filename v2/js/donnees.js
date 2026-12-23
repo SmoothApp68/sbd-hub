@@ -986,9 +986,7 @@
   //   · `poserReglagesNotifs(patch)` : { types: { reaction: false }, calmes_de: '22:00', calmes_a: '08:00', montrer_debut: true } ;
   //   · `appareilPushConnu(endpoint)` ; `poserAppareilPush({ endpoint, p256dh, auth, fuseau })` ; `quitterAppareilPush(endpoint)`.
   async function lireReglagesNotifs() {
-    var r = await client().rpc('notifs_reglages_lire');
-    if (r.error) throw r.error;
-    return r.data;
+    return rpc('notifs_reglages_lire');
   }
   async function poserReglagesNotifs(patch) {
     var r = await client().rpc('notifs_reglages_poser', { p_patch: patch });

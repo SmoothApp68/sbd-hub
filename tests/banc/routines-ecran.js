@@ -1890,9 +1890,11 @@ const direLException = async (e) => {
   // navigation INTERNE qui compte — c'est elle qui, jusqu'au chantier 46,
   // laissait le mode ouvert d'un écran à l'autre.
   const ordreAvantOnglet = rangsEnBase();
-  await page.evaluate(() => {
-    document.getElementById("onglet-seances").click();
-  });
+  // Un ordre déplacé se dit d'abord (23/12/2026) : le premier toucher prévient, le second part.
+  await page.evaluate(() => { document.getElementById("onglet-seances").click(); });
+  await rendu(page);
+  ok('[46] le premier toucher d’un onglet retient l’écran', (await modeOuvert()) === true && await vueVisible(page, 'vue-saisie'));
+  await page.evaluate(() => { document.getElementById("onglet-seances").click(); });
   await jusqua('onglet Séances', () => vueVisible(page, 'vue-liste'));
   await page.evaluate(() => {
     document.getElementById("onglet-saisie").click();

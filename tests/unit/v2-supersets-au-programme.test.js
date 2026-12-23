@@ -240,3 +240,26 @@ describe('V12 — jamais un exercice qui charge le bas du dos dans une paire du 
     expect(G.verifierAssociation(e, s)).toEqual(['V12 un exercice qui charge le bas du dos en superset']);
   });
 });
+
+describe('la question se pose à qui construit un programme, avec ou sans historique', () => {
+  require('../../v2/js/construction-par-cibles.js');
+  const Q = require('../../v2/js/questionnaire.js');
+  const vus = (c) => Q.ecransVisibles(Object.assign({ objectif: 'muscle', refaire: true, anciennete: '3_a_5_ans' }, c));
+  test('« Refaire mon programme » : posée aussi à qui a déjà des séances (le volume et les exercices en plus, non)', () => {
+    const avec = vus({ aDesSeances: true });
+    expect(avec).toContain(Q.SUPERSETS);
+    expect(avec).not.toContain(Q.VOLUME);
+    expect(avec).not.toContain(Q.ISOLATIONS);
+    expect(vus({ aDesSeances: false })).toEqual(expect.arrayContaining([Q.VOLUME, Q.ISOLATIONS, Q.SUPERSETS]));
+  });
+  test('au questionnaire : seulement sous « Construis-le-moi », jamais sous « Garder ce que je fais » ni avec des routines', () => {
+    const c = { refaire: false, aDesSeances: true, historique: 'non_note' };
+    expect(vus(Object.assign({}, c, { aDesRoutines: false, programme: 'construis' }))).toContain(Q.SUPERSETS);
+    expect(vus(Object.assign({}, c, { aDesRoutines: false, programme: 'deduit' }))).not.toContain(Q.SUPERSETS);
+    expect(vus(Object.assign({}, c, { aDesRoutines: true, programme: 'construis' }))).not.toContain(Q.SUPERSETS);
+  });
+  test('jamais au débutant, ni pour un but qui n\'a pas la question', () => {
+    expect(vus({ aDesSeances: true, anciennete: Profil.ANCIENNETE_DEBUTANT })).not.toContain(Q.SUPERSETS);
+    expect(vus({ aDesSeances: true, objectif: 'forme' })).not.toContain(Q.SUPERSETS);
+  });
+});

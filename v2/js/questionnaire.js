@@ -89,25 +89,26 @@
   // 13/12/2026 — le volume ne se demande que là où la construction par cibles le lit : le but Muscle, un programme à construire
   // (« Construis-le-moi », ou « Refaire mon programme »), sans historique (avec lui, `completer` part des habitudes, pas du volume).
   // Le parcours qui CONSTRUIT un programme : sans historique, « Construis-le-moi » ou « Refaire mon programme ».
-  function construisVisible(c) { return !aUnHistorique(c) && (c.refaire === true || (c.aDesRoutines === false && c.programme === 'construis')); }
+  function programmeAConstruire(c) { return c.refaire === true || (c.aDesRoutines === false && c.programme === 'construis'); }
+  function construisVisible(c) { return !aUnHistorique(c) && programmeAConstruire(c); }
   // « Des exercices en plus ? » : un but dont la fiche porte l'écran (`isolationsEnPlus`), jamais un nom de but comparé ici.
   function isolationsVisibles(contexte) {
     var c = contexte || {};
     return !!c.objectif && !!Modele().specialiteDe(c.objectif).isolationsEnPlus && construisVisible(c);
   }
-  // « Enchaîner des exercices ? » : un but dont la fiche porte la question (`supersetsAuProgramme`), un programme à construire, jamais pour une
+  // « Enchaîner des exercices ? » : un but dont la fiche porte la question (`supersetsAuProgramme`), un programme à construire, AVEC ou SANS
+  // historique (`Generateur.associer` lit le choix sur les deux voies ; l'exclure privait de la question qui a déjà des séances), jamais pour une
   // personne qui débute (la question lui est inutile : l'option reste dans Programme, au programme créé).
   function supersetsVisibles(contexte) {
     var c = contexte || {};
     var debute = c.depuis === COMMENCE || c.historique === 'debutant' || c.anciennete === Profil().ANCIENNETE_DEBUTANT;
-    return !!c.objectif && !!Modele().specialiteDe(c.objectif).supersetsAuProgramme && construisVisible(c) && !debute;
+    return !!c.objectif && !!Modele().specialiteDe(c.objectif).supersetsAuProgramme && programmeAConstruire(c) && !debute;
   }
   function volumeVisible(contexte) {
     var c = contexte || {};
     // « Muscle seulement » est une décision de la construction (`THCibles.ciblesPour` rend `null` ailleurs), jamais un but comparé ici.
     var Cibles = racine.THCibles;
-    if (!Cibles || Cibles.ciblesPour({ objectif: c.objectif }) === null || aUnHistorique(c)) return false;
-    return c.refaire === true || (c.aDesRoutines === false && c.programme === 'construis');
+    return !!Cibles && Cibles.ciblesPour({ objectif: c.objectif }) !== null && construisVisible(c);
   }
 
   function ecransVisibles(contexte) {

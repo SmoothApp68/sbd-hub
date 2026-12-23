@@ -5191,7 +5191,7 @@ Décision d'Aurélien (23/12, maquette « Les haltères de ta salle » v1, carte
 
 **Deux postes voisins (Q41, Aurélien 16/12).** À économie de temps égale, `associer` prend d'abord deux exercices à la poulie (`POSTES_VOISINS`, souvent côte à côte en salle). C'est une convention de salle, jamais une règle d'entraînement : elle départage des paires déjà permises (muscles opposés) et n'en crée aucune ; « Les séparer » suffit si la salle est faite autrement.
 
-**« Refaire mon programme »** pose la question après les jours (et le volume) ; sans réponse, rien ne s'écrit et rien ne change ; « Retour » revient à l'écran d'avant.
+**« Refaire mon programme »** pose la question après les jours (et le volume), avec ou sans historique (corrigé le jour même : elle ne se posait pas à qui avait déjà des séances) ; sans réponse, rien ne s'écrit et rien ne change ; « Retour » revient à l'écran d'avant.
 
 **Dans « Pourquoi »** : UNE fonction, `Moteur.pourquoiSuperset` (`x.superset = { avec }`, posé par le plan ; `x.pourquoi.superset`) : la séance plus courte, l'effort qui peut paraître plus dur, « un gain de temps, pas un gain de muscle » ; jamais « plus de reps » ni un chiffre. L'effort : Zhang et coll. 2025, effort perçu plus haut qu'en séries classiques (lu sur le texte).
 

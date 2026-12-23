@@ -101,6 +101,22 @@
       return out;
     }
 
+    // 23/12/2026 (« Sur ses traces ») — MON CARNET, LA FORME DE `social_series_communes` (v2_190) : mes séries de travail datées, sans mes séances privées
+    // (un ami ne les voit pas : l'écran ne les raconte pas non plus). `{ seances: [[id, debut]], exercices: { slug: [[n°, charge, reps, durée, élastique, 1]] } }`.
+    function carnetPartage(c) {
+      var privees = {}, out = { seances: [], exercices: {} };
+      (c.seances || []).forEach(function (s) { if (s && (s.visibilite === 'private' || (s.statut && s.statut !== 'terminee'))) privees[s.id] = true; });
+      seancesAvecSeries(c).filter(function (s) { return s.debut && !privees[s.id]; })
+        .sort(function (a, b) { return Date.parse(a.debut) - Date.parse(b.debut); }).forEach(function (s) {
+          var i = out.seances.push([s.id, s.debut]) - 1;
+          s.series.forEach(function (x) {
+            if (!x || !x.exercise_slug || !Modele.estTravail(x) || !(Number(x.reps) > 0 || Number(x.duree_s) > 0)) return;
+            (out.exercices[x.exercise_slug] = out.exercices[x.exercise_slug] || []).push([i, x.charge_kg, x.reps, x.duree_s, x.elastique, 1]);
+          });
+        });
+      return out;
+    }
+
     // ── 12/12/2026 — LA MEILLEURE SÉRIE DE TRAVAIL SUR UNE FENÊTRE (Winter Arc, BILANS-V2 delta) ─────────────────────────────────
     //
     // UNE SEULE FONCTION, lue par le départ ET par l'arrivée du contrat Winter Arc : `de`, `a` : des jours civils `AAAA-MM-JJ` inclus (ou
@@ -3277,7 +3293,7 @@
       entreeDuParcours: entreeDuParcours,
       parcoursDe: parcoursDe,
       seancesAvecSeries: seancesAvecSeries,
-      seriesComptees: seriesComptees,
+      seriesComptees: seriesComptees, carnetPartage: carnetPartage,
       recordsSansDepasser: recordsSansDepasser,
       scoresDeGuilde: scoresDeGuilde,
       TYPES_DE_LA_GUILDE: TYPES_DE_LA_GUILDE,

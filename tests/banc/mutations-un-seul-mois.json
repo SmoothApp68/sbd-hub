@@ -21,17 +21,6 @@
   ]
  },
  {
-  "nom": "M-C-social-3-mois-retombe-sur-le-debordement",
-  "fichier": "v2/js/social.js",
-  "ancien": "else if (cle === '3mois') return { de: racine.THPeriode.debutDeFenetreDeMois(jourIso(m), 3), a: jourIso(m) };   // MOTEUR §9.51 ter",
-  "nouveau": "else if (cle === '3mois') return { de: jourIso(new Date(m.getFullYear(), m.getMonth() - 3, m.getDate() + 1)), a: jourIso(m) };",
-  "banc": "aucun",
-  "unitaires": [
-   "tests/unit/v2-mois-calendaires.test.js",
-   "tests/unit/v2-architecture.test.js"
-  ]
- },
- {
   "nom": "T-temoin-arrondi-du-nombre-de-mois",
   "fichier": "v2/js/periode.js",
   "ancien": "function moisApres(jour, n) { return moisAvant(jour, -Math.round(Number(n) || 0)); }",

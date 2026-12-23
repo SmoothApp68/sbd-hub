@@ -405,20 +405,20 @@ function creer(base, options) {
       return comptees(a.p_user).filter((x) => x.slug === a.p_slug && x.debut >= depuis)
         .map((x) => ({ session_id: x.session_id, debut: x.debut, charge_kg: x.charge, reps: x.reps }));
     },
-    social_periode(a) {
-      const ecart = (Date.parse(a.p_a) - Date.parse(a.p_de)) / 86400000;
-      if (!(ecart <= 366) || !mutuel(etat.moi, a.p_user)) return [];
-      const l = comptees(a.p_user).filter((x) => jour(x.debut) >= a.p_de && jour(x.debut) <= a.p_a);
-      if (!l.length) return [];
-      const agreger = (xs, slug) => {
-        const s = {};
-        xs.forEach((x) => { s[x.session_id] = true; });
-        return { exercise_slug: slug, seances: Object.keys(s).length, series: xs.length, reps: xs.reduce((t, x) => t + x.reps, 0),
-          tonnage_kg: Math.round(xs.reduce((t, x) => t + x.charge * x.reps, 0) * 100) / 100,
-          charge_max: xs.reduce((m, x) => Math.max(m, x.charge), 0) };
-      };
-      const slugs = Array.from(new Set(l.map((x) => x.slug)));
-      return slugs.map((k) => agreger(l.filter((x) => x.slug === k), k)).concat([agreger(l, null)]);
+    // 23/12/2026 (v2_190) — ses séries de travail datées sur ces exercices, un seul objet ; MUTUELS SEULEMENT.
+    social_series_communes(a) {
+      const out = { seances: [], exercices: {} };
+      if (!mutuel(etat.moi, a.p_user)) return out;
+      etat.sessions.filter((s) => s.user_id === a.p_user && s.statut === 'terminee' && s.visibilite !== 'private')
+        .sort((x, y) => String(x.debut).localeCompare(String(y.debut))).forEach((s) => {
+          const l = etat.sets.filter((t) => t.session_id === s.id && a.p_slugs.indexOf(t.exercise_slug) >= 0 && t.hors_calcul !== true &&
+            (t.type_serie || 'travail') !== 'echauffement' && (t.reps > 0 || t.duree_s > 0));
+          if (!l.length) return;
+          const i = out.seances.push([s.id, s.debut]) - 1;
+          l.forEach((t) => { (out.exercices[t.exercise_slug] = out.exercices[t.exercise_slug] || []).push([i, t.charge_kg === undefined ? null : t.charge_kg,
+            t.reps === undefined ? null : t.reps, t.duree_s === undefined ? null : t.duree_s, t.elastique === undefined ? null : t.elastique, 1]); });
+        });
+      return out;
     },
     social_scores_force(a) {
       const moi = etat.moi;

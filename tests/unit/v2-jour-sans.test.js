@@ -130,9 +130,10 @@ describe('R2b — ce qui garde la règle B', () => {
     expect(k.etat).not.toBe('zero_rep');
     expect(k.etat).not.toBe('retour_jour_sans');
   });
-  test('la reprise prime (§9.9) : un zéro suivi d\'un long silence rend la reprise, jamais un jour sans', () => {
+  test('un zéro suivi d\'un long silence : la charge ratée n\'est pas redemandée (23/12/2026), et jamais un jour sans', () => {
     const k = K([...h, zero()], null, 70);
-    expect(['reprise_courte', 'reprise_longue']).toContain(k.etat);
+    expect(k.etat).toBe('zero_rep');
+    expect(k.ligne.charge).toBeLessThan(k.fondement.zeroRep.charge);
     expect(JSON.stringify(k)).not.toMatch(/jourSans/);
   });
   test('« plus léger aujourd\'hui » puis un 0 : la séance est sans coach, aucun drapeau zéro, aucune 2e baisse cumulée (objection O10)', () => {

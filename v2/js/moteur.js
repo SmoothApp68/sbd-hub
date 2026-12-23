@@ -2594,7 +2594,6 @@
       if (base.raison !== 'premiere_fois') return base;
       return { etat: 'silence', raison: 'premiere_fois', fondement: { zeroRep: { charge: Ch, series: Z.zero.n } } };
     }
-    if (base.etat === 'reprise_courte' || base.etat === 'reprise_longue') return base;
     var salleDeclaree = opt.salle ? avecRallonge(opt.salle, opt.rallonge) : null;
     if (salleDElastiques(salleDeclaree)) return base;
     var P = nombre(base.palier);
@@ -2607,12 +2606,16 @@
     if (dessous === null) {
       return { etat: 'silence', raison: 'zero_plancher', fondement: { date: Z.debut, zeroRep: { charge: Ch, series: Z.zero.n } } };
     }
+    // 23/12/2026 — UNE PAUSE N'EFFACE PAS UNE CHARGE RATÉE (delta « retour de pause après un 0 rep ») : la reprise parle seule tant qu'elle demande MOINS que la charge restée
+    // à 0 rep ; à cette charge ou au-dessus, c'est la baisse du zéro qui parle, comme sans pause. Une seule des deux, jamais l'une sur l'autre.
+    var reprise = base.etat === 'reprise_courte' || base.etat === 'reprise_longue';
+    if (reprise && charge0 < Ch - 1e-9) return base;
     var C = Math.min(dessous, charge0, P);
     var ligne = { charge: C, vise: vise0 };
     var fondement = { date: Z.debut, zeroRep: { charge: Ch, series: Z.zero.n, vers: C, visees: vise0, bornee: !memeCharge(C, dessous) } };
     // R2 — le jour sans ouvert par CE zéro : le fait que dit le « Pourquoi » (la date du zéro, ce qui était tenu, la grosse série, les reculs) et la zone de `base`.
     var ouvert = js.ouverts[instant(Z.debut)];
-    if (ouvert !== undefined && !(base.etat === 'tenue_apres_zero')) {
+    if (ouvert !== undefined && !reprise && !(base.etat === 'tenue_apres_zero')) {   // un mauvais jour ne se lit que sur le moment : après une pause, une baisse ordinaire, sans retour promis
       fondement.zeroRep.jourSans = { date: Z.debut, grosse: ouvert.grosse === true, reculs: ouvert.reculs === true, zoneBas: ouvert.zoneBas,
         tenue: { charge: ouvert.palier, reps: ouvert.niveau, date: ouvert.tenue } };
     }

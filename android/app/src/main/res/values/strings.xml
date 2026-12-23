@@ -5,4 +5,20 @@
     <string name="launch_url" translatable="false">https://trainbase.dev/</string>
     <!-- L'app dit quel site elle ouvre ; le site répond par /.well-known/assetlinks.json. Les deux sens sont nécessaires. -->
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://trainbase.dev\"}}]</string>
+    <!-- Les raccourcis de l'icône (xml/shortcuts.xml). -->
+    <string name="raccourci_demarrer_court">Démarrer</string>
+    <string name="raccourci_demarrer_long">Démarrer ma séance</string>
+    <string name="raccourci_choisir_court">Choisir</string>
+    <string name="raccourci_choisir_long">Choisir une séance</string>
+    <string name="raccourci_pesee_court">Pesée</string>
+    <string name="raccourci_pesee_long">Ma pesée</string>
+    <!-- Le repos sur l'écran verrouillé (Repos.java). -->
+    <string name="repos_en_cours">Repos</string>
+    <string name="repos_fini">Repos terminé</string>
+    <string name="repos_moins">−15 s</string>
+    <string name="repos_plus">+15 s</string>
+    <string name="repos_passer">Passer</string>
+    <string name="canal_decompte">Repos en cours</string>
+    <string name="canal_fin">Fin de repos</string>
+    <string name="canal_fin_muet">Fin de repos, sans son</string>
 </resources>

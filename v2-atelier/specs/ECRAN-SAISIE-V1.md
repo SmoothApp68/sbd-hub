@@ -4144,3 +4144,16 @@ Relecture du code avant les testeurs. La file du téléphone est la promesse d'e
 **« Annuler » un essai de marche** : l'exercice de départ se retrouve par les identifiants de ses séries faites, jamais par sa place
 (« Ajouter après » et « Plus tard » glissent un bloc entre les deux). Il reprend ses lignes vides là où il est, la marche s'en va ;
 s'il a été supprimé entre-temps, ses séries faites ne reviennent pas. Test : `v2-marche-annuler-place.test.js`.
+
+---
+
+## Delta du 23/12/2026 — le repos sur l'écran verrouillé
+
+Décision d'Aurélien (23/12). Dans l'app Android, le repos en cours s'affiche sur l'écran verrouillé avec son compte à rebours, « Ensuite : <exercice> » et trois boutons (−15 s, +15 s, Passer) ; à la fin, « Repos terminé » sonne et vibre, écran éteint compris.
+
+- **Le repos reste celui de la page** : même durée, même pas, mêmes gestes. « Passer » sur la notification fait exactement « Passer » de la barre (`passerLeRepos`), le conseil arrêté compris.
+- **Une seule sonnerie** : page visible, la page sonne et la notification s'est retirée 2 s avant ; page cachée ou figée, Android sonne et la page se tait. La sourdine coupe le son des deux, jamais la vibration.
+- **La charge de la série suivante n'est pas affichée** : elle peut changer pendant le repos (l'effort noté), et une notification figée dirait un chiffre faux.
+- **L'autorisation** se demande une fois, au premier repos, dans le geste qui valide la série. Un refus ne se redemande pas ; le minuteur de la page reste.
+- **La veille profonde d'Android ne retarde pas la fin** : le processeur reste éveillé le temps du repos seulement (essai sur émulateur du 23/12 : une alarme seule n'y sonnait pas).
+- Navigateur, iPhone, ancienne version de l'app : rien ne change.

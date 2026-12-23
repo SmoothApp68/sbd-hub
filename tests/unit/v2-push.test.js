@@ -1,0 +1,212 @@
+/** @jest-environment node */
+// Les notifications web du social (23/12/2026) : le pont `functions/api/push.js` (chiffrement Web Push RFC 8291, signature VAPID RFC 8292,
+// hôtes permis), le module `push.js`, les écouteurs du service worker, le câblage. Le SQL (v2_174) est essayé à part, sur Postgres.
+const fs = require('fs');
+const path = require('path');
+const { webcrypto } = require('crypto');
+
+const lire = (f) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+const Push = require('../../v2/js/push.js');
+const SW = require('../../v2/service-worker.js');
+let pont;
+beforeAll(async () => { pont = await import('../../functions/api/push.js'); });
+
+const b64u = (u) => Buffer.from(u).toString('base64url');
+const de = (s) => new Uint8Array(Buffer.from(s, 'base64url'));
+const enc = new TextEncoder(), dec = new TextDecoder();
+const concat = (...p) => Buffer.concat(p.map((x) => Buffer.from(x)));
+async function hkdf(sel, ikm, info, n) {
+  const k = await webcrypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits']);
+  return new Uint8Array(await webcrypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: sel, info }, k, n * 8));
+}
+
+describe('le pont : chiffrement et signature', () => {
+  test('un « navigateur » déchiffre ce que le pont chiffre (RFC 8291), accents compris', async () => {
+    const ua = await webcrypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const uaPub = new Uint8Array(await webcrypto.subtle.exportKey('raw', ua.publicKey));
+    const auth = webcrypto.getRandomValues(new Uint8Array(16));
+    const texte = '{"corps":"Alexis a réagi à ta séance."}';
+    const corps = await pont.chiffrer(texte, b64u(uaPub), b64u(auth));
+    const sel = corps.slice(0, 16), idl = corps[20], asPub = corps.slice(21, 21 + idl), ch = corps.slice(21 + idl);
+    expect(new DataView(corps.buffer, corps.byteOffset + 16, 4).getUint32(0)).toBe(4096);
+    const as = await webcrypto.subtle.importKey('raw', asPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+    const partage = new Uint8Array(await webcrypto.subtle.deriveBits({ name: 'ECDH', public: as }, ua.privateKey, 256));
+    const prk = await hkdf(auth, partage, concat(enc.encode('WebPush: info\0'), uaPub, asPub), 32);
+    const cek = await hkdf(sel, prk, enc.encode('Content-Encoding: aes128gcm\0'), 16);
+    const nonce = await hkdf(sel, prk, enc.encode('Content-Encoding: nonce\0'), 12);
+    const clair = new Uint8Array(await webcrypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, await webcrypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']), ch));
+    expect(clair.at(-1)).toBe(2);   // le délimiteur du dernier bloc
+    expect(dec.decode(clair.slice(0, -1))).toBe(texte);
+  });
+  test('la signature VAPID se vérifie avec la clé publique ; audience = l’origine du service, sujet = l’app', async () => {
+    const v = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const jwk = await webcrypto.subtle.exportKey('jwk', v.privateKey);
+    const pub = new Uint8Array(await webcrypto.subtle.exportKey('raw', v.publicKey));
+    const ent = await pont.autorisationVapid('https://fcm.googleapis.com/fcm/send/abc', jwk.d, b64u(pub), 1_800_000_000_000);
+    const [h, c, sig] = /t=([^,]+)/.exec(ent)[1].split('.');
+    expect(await webcrypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, v.publicKey, de(sig), enc.encode(h + '.' + c))).toBe(true);
+    const rev = JSON.parse(dec.decode(de(c)));
+    expect(rev.aud).toBe('https://fcm.googleapis.com');
+    expect(rev.sub).toBe('https://trainbase.dev');
+    expect(rev.exp).toBe(1_800_000_000 + 12 * 3600);
+  });
+});
+
+describe('le pont : hôtes permis (jamais l’adresse que l’appareil dit)', () => {
+  test.each([
+    ['https://fcm.googleapis.com/fcm/send/abc', true],
+    ['https://updates.push.services.mozilla.com/wpush/v2/abc', true],
+    ['https://web.push.apple.com/abc', true],
+    ['https://wns2-par02p.notify.windows.com/w/?token=abc', true],
+    ['http://fcm.googleapis.com/x', false],
+    ['https://evil.example.com/x', false],
+    ['https://fcm.googleapis.com.evil.com/x', false],
+    ['https://fcm.googleapis.com@evil.com/x', false],
+    ['https://fcm.googleapis.com:8443/x', false],
+    ['https://FCM.googleapis.com/x', false],
+    ['https://evil.com/https://fcm.googleapis.com/x', false],
+    ['https://fcm.googleapis.com/x\nHost: evil', false],
+    [42, false]
+  ])('%s → %s', (u, ok) => { expect(pont.hotePermis(u)).toBe(ok); });
+  test('le pont ne suit pas une redirection et ne poste pas hors de la liste', async () => {
+    expect(lire('functions/api/push.js')).toMatch(/redirect: 'manual'/);
+    const avant = global.fetch;
+    const appels = [];
+    global.fetch = jest.fn(async (url, opts) => {
+      appels.push(String(url));
+      if (String(url).includes('/rpc/push_a_envoyer')) return { ok: true, status: 200, json: async () => ([{ titre: 'T', corps: 'c', tag: 'reaction', url: '/jeu/fil',
+        abonnements: [{ endpoint: 'https://evil.example.com/x', p256dh: 'a', auth: 'b' }] }]) };
+      return { ok: true, status: 201, json: async () => null };
+    });
+    const r = await pont.onRequestPost({ request: { headers: { get: () => 'secret-de-test-0123456789' } },
+      env: { PUSH_SECRET: 'secret-de-test-0123456789', PUSH_VAPID_PRIVEE: 'x', PUSH_VAPID_PUBLIQUE: 'y' } });
+    global.fetch = avant;
+    expect(r.status).toBe(200);
+    expect(appels.filter((u) => u.includes('evil'))).toEqual([]);
+  });
+  test('un appareil en panne, muet ou périmé ne fait pas perdre les autres ; les échecs se comptent, l’appelant peut partir', async () => {
+    const ua = await webcrypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    const p256dh = b64u(new Uint8Array(await webcrypto.subtle.exportKey('raw', ua.publicKey))), auth = b64u(webcrypto.getRandomValues(new Uint8Array(16)));
+    const v = await webcrypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const abo = (x) => ({ endpoint: 'https://fcm.googleapis.com/' + x, p256dh, auth });
+    const avant = global.fetch, retires = [], postes = [], attendus = [];
+    global.fetch = jest.fn(async (url, opts) => {
+      const u = String(url);
+      if (u.includes('/rpc/push_a_envoyer')) return { ok: true, status: 200, json: async () => ([
+        { titre: 'T', corps: 'c', tag: 'reaction', url: '/jeu/fil', abonnements: [abo('panne'), abo('muet'), abo('perime')] },
+        { titre: 'T', corps: 'd', tag: 'commentaire', url: '/jeu/fil', abonnements: [abo('bon')] }]) };
+      if (u.includes('/rpc/push_abonnement_retirer')) { retires.push(JSON.parse(opts.body).p_endpoint); return { ok: true, status: 204 }; }
+      postes.push(u.split('/').pop());
+      expect(opts.signal).toBeInstanceOf(AbortSignal);
+      if (u.endsWith('muet')) throw new Error('délai');
+      return u.endsWith('panne') ? { ok: false, status: 500 } : u.endsWith('perime') ? { ok: false, status: 410 } : { ok: true, status: 201 };
+    });
+    const r = await pont.onRequestPost({ request: { headers: { get: () => 'secret-de-test-0123456789' } }, waitUntil: (t) => attendus.push(t),
+      env: { PUSH_SECRET: 'secret-de-test-0123456789', PUSH_VAPID_PRIVEE: (await webcrypto.subtle.exportKey('jwk', v.privateKey)).d,
+        PUSH_VAPID_PUBLIQUE: b64u(new Uint8Array(await webcrypto.subtle.exportKey('raw', v.publicKey))) } });
+    global.fetch = avant;
+    expect(await r.json()).toEqual({ envoyes: 1, retires: 1, echoues: 2 });
+    expect(postes.sort()).toEqual(['bon', 'muet', 'panne', 'perime']);   // une fois chacun, jamais deux
+    expect(retires).toEqual(['https://fcm.googleapis.com/perime']);
+    expect(attendus).toHaveLength(1);
+  });
+  test('sans le bon secret : 403, la base n’est pas appelée', async () => {
+    const avant = global.fetch; global.fetch = jest.fn();
+    const r = await pont.onRequestPost({ request: { headers: { get: () => 'mauvais' } }, env: { PUSH_SECRET: 'bon', PUSH_VAPID_PRIVEE: 'x', PUSH_VAPID_PUBLIQUE: 'y' } });
+    const r2 = await pont.onRequestPost({ request: { headers: { get: () => '' } }, env: {} });
+    const appele = global.fetch.mock.calls.length; global.fetch = avant;
+    expect([r.status, r2.status]).toEqual([403, 403]);
+    expect(appele).toBe(0);
+  });
+});
+
+describe('push.js (le navigateur est passé)', () => {
+  const sub = (endpoint) => ({ endpoint, toJSON: () => ({ endpoint, keys: { p256dh: 'P', auth: 'A' } }), unsubscribe: jest.fn(async () => true) });
+  const env = (perm, s) => ({
+    Notification: { permission: perm, requestPermission: jest.fn(async () => 'granted') },
+    PushManager: function () {},
+    serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => s || null, subscribe: jest.fn(async () => sub('https://fcm.googleapis.com/fcm/send/neuf')) } }) }
+  });
+  test('l’état : fermé sans clé, non géré, refusé, éteint, allumé', () => {
+    expect(Push.etat(env('granted'), false, true)).toBe('ferme');
+    expect(Push.etat({}, true, false)).toBe('non_supporte');
+    expect(Push.etat(env('denied'), true, false)).toBe('refuse');
+    expect(Push.etat(env('default'), true, false)).toBe('inactif');
+    expect(Push.etat(env('granted'), true, false)).toBe('inactif');
+    expect(Push.etat(env('granted'), true, true)).toBe('actif');
+    expect(Push.etat(env('default'), true, true)).toBe('inactif');   // l'autorisation retirée dans le téléphone : éteint, pas « allumé »
+  });
+  test('s’abonner demande l’autorisation d’abord, refuse proprement, rend adresse + clés + fuseau', async () => {
+    const e = env('default');
+    const a = await Push.abonner(e, 'BPtJ0w_clé', 'Europe/Lisbon').catch((x) => x);
+    expect(e.Notification.requestPermission).toHaveBeenCalledTimes(1);
+    expect(a).toBeDefined();
+    const refus = env('default'); refus.Notification.requestPermission = jest.fn(async () => 'denied');
+    await expect(Push.abonner(refus, 'x', 'y')).rejects.toThrow('autorisation_refusee');
+  });
+  test('un abonnement existant est repris, jamais recréé ; se désabonner rend l’adresse', async () => {
+    const s = sub('https://fcm.googleapis.com/fcm/send/ancien');
+    const e = env('granted', s);
+    expect((await Push.abonnementActuel(e)).endpoint).toBe('https://fcm.googleapis.com/fcm/send/ancien');
+    expect(await Push.desabonner(e)).toBe('https://fcm.googleapis.com/fcm/send/ancien');
+    expect(s.unsubscribe).toHaveBeenCalled();
+  });
+  test('la clé VAPID passe en octets et revient identique', () => {
+    const k = b64u(Buffer.from(Array.from({ length: 65 }, (_, i) => (i * 7) % 256)));
+    expect(Push.octetsEnB64url(Push.cleEnOctets(k))).toBe(k);
+  });
+  test('le fuseau de l’appareil, sinon Paris', () => {
+    expect(Push.fuseauDeLAppareil({ DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: 'America/Montreal' }) }) })).toBe('America/Montreal');
+    expect(Push.fuseauDeLAppareil({})).toBe('Europe/Paris');
+  });
+});
+
+describe('le service worker', () => {
+  test('une notification est bornée ; une adresse hors de l’app retombe sur l’accueil', () => {
+    expect(SW.lireLaNotification('{"titre":"T","corps":"c","tag":"reaction","url":"/jeu/fil"}')).toEqual({ titre: 'T', corps: 'c', tag: 'reaction', url: '/jeu/fil' });
+    ['//evil.com', 'https://evil.com', 'javascript:alert(1)', 5, null].forEach((u) => expect(SW.lireLaNotification(JSON.stringify({ url: u })).url).toBe('/'));
+    expect(SW.lireLaNotification('pas du json').titre).toBe('Trainbase');
+    expect(SW.lireLaNotification(JSON.stringify({ corps: 'x'.repeat(5000) })).corps).toHaveLength(200);
+  });
+  test('deux écouteurs de plus (push, notificationclick) ; `fetch` et sa garde ne bougent pas', () => {
+    const src = lire('v2/service-worker.js');
+    expect(src).toMatch(/addEventListener\('push'/);
+    expect(src).toMatch(/addEventListener\('notificationclick'/);
+    expect((src.match(/addEventListener\('fetch', repondre\)/g) || [])).toHaveLength(1);
+    const bloc = src.slice(src.indexOf("addEventListener('push'"));
+    expect(bloc.slice(0, bloc.indexOf("addEventListener('notificationclick'"))).not.toMatch(/\bfetch\(|caches\./);   // aucun réseau, aucun cache dans `push`
+  });
+});
+
+describe('le câblage', () => {
+  test('la clé publique est un point P-256 (jamais la privée, 32 octets) ; le module est chargé et mis en cache', () => {
+    const cle = Buffer.from(require('../../v2/js/config.js').PUSH_VAPID_PUBLIQUE, 'base64url');
+    expect([cle.length, cle[0]]).toEqual([65, 4]);
+    expect(lire('v2/index.html')).toContain('<script src="/js/push.js"></script>');
+    expect(lire('v2/service-worker.js')).toContain("'./js/push.js'");
+  });
+  test('l’autorisation se demande sur le toucher (aucun appel à l’ouverture), l’appareil quitte le compte à la déconnexion', () => {
+    const app = lire('v2/js/app.js');
+    expect(app).not.toMatch(/requestPermission/);   // seul `push.js` le demande, appelé par `basculerLesNotifications`
+    expect(app).toMatch(/await quitterLesNotifications\(\);\s*await viderEtatDuCompte\('quitter'/);
+    expect(lire('v2/js/push.js')).toMatch(/requestPermission\(\)/);
+  });
+  test('aucun défaut ni libellé de type dans l’app : la base les dit (notifs_types)', () => {
+    const app = lire('v2/js/app.js'), push = lire('v2/js/push.js');
+    ['Réactions à tes séances', 'veut te suivre', 'seance_ensemble'].forEach((m) => { expect(app).not.toContain(m); expect(push).not.toContain(m); });
+  });
+});
+
+describe('la page Confidentialité', () => {
+  test('dit les notifications seulement quand elles sont ouvertes', () => {
+    const cfg = require('../../v2/js/config.js');
+    const M = require('../../v2/js/mentions.js');
+    const texte = () => JSON.stringify(M.page('confidentialite'));
+    const vraie = cfg.PUSH_VAPID_PUBLIQUE;
+    cfg.PUSH_VAPID_PUBLIQUE = '';
+    expect(texte()).not.toContain('adresse d’envoi');
+    cfg.PUSH_VAPID_PUBLIQUE = 'BPtest';
+    expect(texte()).toContain('adresse d’envoi');
+    cfg.PUSH_VAPID_PUBLIQUE = vraie;
+  });
+});

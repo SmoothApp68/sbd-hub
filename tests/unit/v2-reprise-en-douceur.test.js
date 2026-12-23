@@ -185,14 +185,12 @@ describe('« Oui » : 80 % au retour, puis un cran à chaque séance réussie', 
     expect(retour(20, null).ligne.charge).toBe(15);
     expect(retour(20, null).fondement.corps).toBeNull();
     expect(esp(M.pourquoiConsigne(k, 'normal', midi('2026-12-01')).etat)).toMatch(/^Exercice retrouvé : je pars plus léger, /);
-    expect(M.consigneFigee(k).ligne).toEqual(k.ligne);
     expect(charges(suivre(8, [reussie(), reussie()], { kg: 20, plus: { equipement: 'lest', corps: 80 } }))).toEqual([2.5, 5, 7.5]);   // un lest monte de 2,5 kg, jamais d'un coup vers une charge notée un jour
   });
-  test('la reprise de plus de 12 semaines, lestée : un cran dessous (−2,5 % de la charge réelle), et le plan ne la remonte pas', () => {
+  test('la reprise de plus de 12 semaines, lestée : un cran dessous (−2,5 % de la charge réelle)', () => {
     const h = ['2026-06-14', '2026-06-21', '2026-06-28'].map((j, i) => groupe('a' + i, j, trois(20, 8, null)));
     const k = M.consigneDExercice(h, null, midi('2026-12-01'), options({ depuis: null, plus: { equipement: 'lest', corps: 80 } })).consigne;
     expect([k.etat, k.ligne.charge < 20]).toEqual(['reprise_longue', true]);
-    expect(M.consigneFigee(k).ligne).toEqual(k.ligne);
   });
   test('ni aide ni poids du corps : la règle d’avant', () => {
     const aide = suivre(8, [reussie()], { kg: -30, plus: { equipement: 'machine' } });

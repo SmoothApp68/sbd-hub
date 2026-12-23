@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "le-repli-de-la-reprise-se-repose-sur-le-choix-du-jour",
+  "fichier": "v2/js/plan.js",
+  "ancien": "    var consigne = c.consigne;\n",
+  "nouveau": "    var consigne = c.consigne && c.consigne.etat === 'reprise_longue' && c.consigne.ligne ? Object.assign({}, c.consigne, { ligne: Object.assign({}, c.consigne.ligne, { charge: M.repliDeReprise(c.consigne.palier, c.consigne.ligne.charge) }) }) : c.consigne;\n",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-charge-du-jour.test.js"]
+ },
+ {
+  "nom": "I32-ne-defait-plus-la-semaine-allegee",
+  "fichier": "v2/js/plan.js",
+  "ancien": "    if (k.allegee && k.allegee.avant) charge = k.allegee.avant.charge;",
+  "nouveau": "    if (false) charge = null;",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-charge-du-jour.test.js"]
+ },
+ {
+  "nom": "I32-croit-le-geste-sans-verifier-la-ligne",
+  "fichier": "v2/js/plan.js",
+  "ancien": "      if (ecart === null && !memeChargeOuVides(charge, posee)) ecart = { dite: charge, posee: posee };\n",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-charge-du-jour.test.js"]
+ },
+ {
+  "nom": "le-fondement-garde-la-marque-de-la-charge-approchee",
+  "fichier": "v2/js/plan.js",
+  "ancien": "fondement: Moteur().fondementApproche(c.consigne, false) }, trace)",
+  "nouveau": "fondement: c.consigne.fondement }, trace)",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-charge-du-jour.test.js"]
+ },
+ {
+  "nom": "I321-relit-la-ligne-du-geste",
+  "fichier": "v2/js/plan.js",
+  "ancien": "      var redescendue = chargeAvantLesGestes(k).charge;\n",
+  "nouveau": "      var redescendue = k.ligne.charge;\n",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-charge-du-jour.test.js"]
+ }
+]

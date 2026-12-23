@@ -260,8 +260,14 @@ describe('tendance — des semaines lundi-dimanche, chacune à ≥ 2 pesées, 4 
   test('P1 — 3 semaines × 2, puis une à 1 : null', () => {
     expect(Poids.tendanceDuPoids(serie([1, 2, 3], 2, lin(-0.5)).concat(semaine(4, 1, lin(-0.5))), AUJ)).toBeNull();
   });
-  test('P1 — 7 pesées sur 4 semaines dont une semaine à 1 : null', () => {
-    expect(Poids.tendanceDuPoids(serie([1, 2, 4], 2, lin(-0.5)).concat(semaine(3, 1, lin(-0.5))), AUJ)).toBeNull();
+  test('Q45 (23/12/2026) — UNE semaine à une seule pesée ne coupe pas la tendance ; deux, ou une semaine vide, si', () => {
+    const t = Poids.tendanceDuPoids(serie([1, 2, 4], 2, lin(-0.5)).concat(semaine(3, 1, lin(-0.5))), AUJ);
+    expect([t.semaines, t.pesees]).toEqual([4, 7]);
+    expect(t.kgParSemaine).toBeCloseTo(-0.5, 6);
+    expect(Poids.tendanceDuPoids(serie([1, 4, 5], 2, lin(-0.5)).concat(semaine(2, 1, lin(-0.5)), semaine(3, 1, lin(-0.5))), AUJ)).toBeNull();
+    expect(Poids.tendanceDuPoids(serie([1, 2, 4, 5], 2, lin(-0.5)), AUJ)).toBeNull();
+    // La semaine à une pesée au bout de la liste ne fait pas la 4e semaine.
+    expect(Poids.tendanceDuPoids(serie([1, 2, 3], 2, lin(-0.5)).concat(semaine(4, 1, lin(-0.5))), AUJ)).toBeNull();
   });
   test('P1 — la semaine en cours à 1 pesée est ignorée ; à 2 pesées elle compte', () => {
     const base = serie([1, 2, 3, 4], 2, lin(-0.5));

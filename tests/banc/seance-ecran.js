@@ -29889,6 +29889,52 @@ const SETS_IMPORTES = [
     ROUTINES.splice(routinesAvant, ROUTINES.length - routinesAvant);
     CATALOGUE.splice(catalogueAvant, CATALOGUE.length - catalogueAvant);
 
+    // (c ter) Q29 (23/12/2026) — « CHANGER DES PETITS EXERCICES » : le lien de la carte de fin de bloc, la feuille, l'écriture, « Annuler ».
+    // DISCRIMINANT : la fin de bloc jouée ci-dessus (une seule barre) n'a pas le lien.
+    const q29 = [
+      ['barre-q29', 'Barre Q29 (Barre)', 'barre', ['pectoraux'], ['triceps', 'deltoides_anterieurs'], 'q29_couche', 'q29_pousser'],
+      ['elevation_laterale_poulie', 'Élévation Latérale (Poulie)', 'poulie', ['deltoide_lateral'], [], 'q29_elevation', 'q29_epaules'],
+      ['elevation_laterale_haltere', 'Élévation Latérale (Haltère)', 'haltere', ['deltoide_lateral'], [], 'q29_elevation', 'q29_epaules']];
+    const dejaQ29 = q29.map((x) => x[0]).filter((s) => CATALOGUE.some((c) => c.slug === s));
+    q29.filter((x) => dejaQ29.indexOf(x[0]) < 0).forEach(([slug, nom, equipement, prim, sec, mouvement, schema]) => CATALOGUE.push({ slug, nom, mesure: 'charge_reps',
+      charge: 'externe', equipement, muscles_primaires: prim, muscles_secondaires: sec, muscles_stabilisateurs: [], mouvement, schema_mouvement: schema }));
+    ROUTINES.push({ id: 'r-q29', nom: 'Fin de cycle Q29', note: null, archivee_a: null, rang: null, dossier: 'Q29',
+      created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
+      routine_exercises: ['barre-q29', 'elevation_laterale_poulie'].map((slug, i) => ({ id: 'r-q29-' + i, routine_id: 'r-q29', exercise_slug: slug, rang: i,
+        routine_sets: progr(3, 10), repos_cible_s: 90, groupe_superset: null, note: null })) });
+    base.blocs.push({ id: 'b-q29', user_id: 'u-banc', dossier: 'Q29', zone: 'mix', semaines: 4, decharge: true, statut: 'en_cours',
+      precedent: null, exercices: ['barre-q29'], debut: jourDe(Date.now() - 70 * JOUR),
+      created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z' });
+    await aller('/saisie');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#carte-fin-saisie .cfb-petits')), 9000);
+    const lienQ29 = await page.evaluate(() => (document.querySelector('#carte-fin-saisie .cfb-petits') || {}).textContent || null);
+    ok('[Q29] la fin de bloc porte « Changer des petits exercices › » ; sans petit exercice à changer (la carte d’avant), elle ne l’avait pas',
+      lienQ29 === 'Changer des petits exercices ›' && !fin171.gestesA.some((x) => /petits/.test(x)), JSON.stringify([lienQ29, fin171.gestesA]));
+    await page.click('#carte-fin-saisie .cfb-petits');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .petits-ligne')), 6000);
+    if (process.env.BANC_CAPTURES) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES, 'q29-feuille.png') });
+    const vueQ29 = await page.evaluate(() => ({ lignes: Array.from(document.querySelectorAll('.petits-ligne')).map((l) => l.querySelector('.petits-nom').textContent + l.querySelector('.petits-vers').textContent),
+      choisis: document.querySelectorAll('.petits-choix button:last-child[aria-pressed="true"]').length, ferme: document.querySelector('.petits-valider').disabled }));
+    ok('[Q29] la feuille : l’élévation latérale seulement (jamais la barre), rien de choisi, « Changer » éteint',
+      JSON.stringify(vueQ29) === JSON.stringify({ lignes: ['Élévation Latérale (Poulie)→ Élévation Latérale (Haltère)'], choisis: 0, ferme: true }), JSON.stringify(vueQ29));
+    const exosQ29 = () => page.evaluate(() => (document.querySelector('.nb-fait-texte') || {}).textContent || null);
+    const slugsQ29 = () => (ROUTINES.find((r) => r.id === 'r-q29') || { routine_exercises: [] }).routine_exercises.map((x) => x.exercise_slug).join();
+    await page.click('.petits-choix button:last-child');
+    await page.click('.petits-valider');
+    await jusqua(async () => slugsQ29() === 'barre-q29,elevation_laterale_haltere', 9000);
+    await jusqua(() => page.evaluate(() => !document.querySelector(".cfb-petits")), 9000);
+    ok('[Q29] « Changer » : la routine porte l’haltère, « Fait » le dit, le lien a disparu pour ce bloc',
+      slugsQ29() === 'barre-q29,elevation_laterale_haltere' && /remplace/.test(await exosQ29() || '') && (await page.evaluate(() => !document.querySelector('.cfb-petits'))),
+      JSON.stringify([slugsQ29(), await exosQ29(), base.profiles[0].cartes_semaine]));
+    await page.click('#carte-fin-saisie .nb-annuler');
+    await jusqua(async () => slugsQ29() === 'barre-q29,elevation_laterale_poulie', 9000);
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#carte-fin-saisie .cfb-petits')), 9000);
+    ok('[Q29] « Annuler » rend la routine et le lien', slugsQ29() === 'barre-q29,elevation_laterale_poulie' &&
+      (await page.evaluate(() => !!document.querySelector('#carte-fin-saisie .cfb-petits'))), slugsQ29());
+    base.blocs = base.blocs.filter((x) => x.id !== 'b-q29');
+    ROUTINES.splice(routinesAvant, ROUTINES.length - routinesAvant);
+    CATALOGUE.splice(catalogueAvant, CATALOGUE.length - catalogueAvant);
+
     // (c bis) 223 — UN DOSSIER MIXTE (3 barres lourdes + tapis, poulie, machine, planche), bloc Lourd fini, objectif « les deux » :
     // « Ajuster le bloc » ne propose QUE les mouvements à la barre, et coche ceux du bloc précédent.
     const mixte223 = [

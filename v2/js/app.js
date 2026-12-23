@@ -780,19 +780,61 @@
       var prop = proposerSemaineDeTestDuProgramme(b);
       if (prop.propose) fin.test = { phrase: Moteur.phraseProposeTest(prop), faire: 'Faire la semaine de mesure' };
     }
+    // 23/12/2026 (Q29) — « Changer des petits exercices » : le lien n'existe que s'il y a quelque chose à changer.
+    if (fin) { var petits = petitsDuDossier(dossier, b, jour); if (petits) fin.petits = petits; }
     return { badge: badge, fin: fin };
   }
   // 266 (MOTEUR §9.22 ter, décision d'Aurélien du 07/11/2026) — UN ACCESSOIRE QUI CHANGE AU DÉBUT D'UN BLOC. Les FAITS (les semaines de
   // suite, la dernière hausse du record, le matériel déjà fait dans les 12 mois) viennent de `faits.js`, la DÉCISION de
   // `Generateur.variationsDuBloc` ; ici on ne fait que les donner. Seulement la 1re semaine du bloc (le calcul coûte un balayage).
+  function routinesPourChanger(dossier) {
+    return Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; })
+      .map(function (r) { return { id: r.id, nom: r.nom, exercices: r.exercices || [] }; });
+  }
+  function faitsDans12Mois(c, jour) {
+    var fs = {}, dates = faits.datesDesExercices(c);
+    var plancher = Periode.debutDeJournee(Periode.moisAvant(jour, 12)).toISOString();   // MOTEUR §9.51 ter : 12 mois civils, pas 365 jours
+    Object.keys(dates).forEach(function (slug) { if (dates[slug] && String(dates[slug]) >= plancher) fs[slug] = { faitDans12Mois: true, derniere: dates[slug] }; });
+    return fs;
+  }
+  // 23/12/2026 (Q29) — la décision est à `Generateur.petitsExercicesAChanger` ; ici les faits, et ce que ce bloc a déjà changé
+  // (`cartes_semaine.petits_exercices[bloc]` : la liste des exercices échangés).
+  function petitsChanges() {
+    var v = reponsesDesCartes().petits_exercices;
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  }
+  function petitsDuDossier(dossier, bloc, jour) {
+    return Generateur.petitsExercicesAChanger({ bloc: bloc, routines: routinesPourChanger(dossier), catalogue: catalogueIndexe(), profil: profil || {},
+      faits: faitsDans12Mois(corpus(), jour), refus: Profil.refusDesSupersets(profil), deja: !!petitsChanges()[bloc.id] });
+  }
+  function ouvrirPetitsExercices(dossier) {
+    var pr = programmeDuDossier(dossier), petits = pr && pr.fin && pr.fin.petits;
+    if (!petits) return rendreSaisie();
+    Rendu.rendreFeuillePetitsExercices($('feuille-contenu'), {
+      dossier: dossier, petits: petits, compte: Generateur.compteDesPetits, surGarder: fermerVoile,
+      surChanger: function (slugs) {
+        fermerVoile();
+        changerDesPetits(dossier, petits.exercices.filter(function (x) { return slugs.indexOf(x.slug) >= 0; }))
+          .catch(function (e) { console.warn('Petits exercices non changés :', texteErreur(e)); });
+      }
+    });
+    ouvrirVoile($('feuille-seance'));
+  }
+  async function changerDesPetits(dossier, choisis) {
+    var b = Moteur.blocEnCours(local.blocs, dossier);
+    if (!b || !choisis.length) return;
+    await unSeulChangement(function () {
+      return changerDesExercices(dossier, b, choisis, 'EXERCICES CHANGÉS', function () {
+        var petits = Object.assign({}, petitsChanges());
+        petits[b.id] = choisis.map(function (x) { return x.slug; });
+        return poserProfil({ cartes_semaine: Object.assign({}, reponsesDesCartes(), { petits_exercices: petits }) });
+      });
+    });
+  }
   function variationsDuDossier(dossier, bloc, jour) {
     var vide = { variations: [], entree: null };
     if (!Profil.estDebutant(profil) && Moteur.semaineDuBloc(bloc, jour) !== 1) return vide;
-    var rts = Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; })
-      .map(function (r) { return { id: r.id, nom: r.nom, exercices: r.exercices || [] }; });
-    var c = corpus(), fs = {}, dates = faits.datesDesExercices(c);
-    var plancher = Periode.debutDeJournee(Periode.moisAvant(jour, 12)).toISOString();   // MOTEUR §9.51 ter : 12 mois civils, pas 365 jours
-    Object.keys(dates).forEach(function (slug) { if (dates[slug] && String(dates[slug]) >= plancher) fs[slug] = { faitDans12Mois: true, derniere: dates[slug] }; });
+    var rts = routinesPourChanger(dossier), c = corpus(), fs = faitsDans12Mois(c, jour);
     rts.forEach(function (rt) {
       rt.exercices.forEach(function (l) {
         var slug = l && l.exercise_slug;
@@ -822,50 +864,57 @@
   // « Changer » : chaque routine du dossier qui porte l'exercice le remplace par sa variante (le chemin des routines, la file),
   // la réponse se range dans le profil, et le geste se voit et s'annule — comme « Ajouter » d'une carte de la semaine.
   var changementEnCours = false;   // relecture 266 : un double toucher sur « Changer » ne rejoue pas le geste (l'« Annuler » du premier resterait perdu)
-  async function changerUnAccessoire(dossier, v) {
+  async function unSeulChangement(geste) {
     if (changementEnCours) return;
     changementEnCours = true;
-    try { return await changerUnAccessoireUneFois(dossier, v); } finally { changementEnCours = false; }
+    try { return await geste(); } finally { changementEnCours = false; }
   }
-  async function changerUnAccessoireUneFois(dossier, v) {
+  function changerUnAccessoire(dossier, v) {
     var b = fenetreDeVariation(dossier);
-    if (!b) return;
-    var mesures = mesuresDuRemplacement(v.slug, v.vers);
-    var ecrites = [];
-    Routines.visibles(routines).filter(function (r) {
-      return Routines.dossierPropre(r.dossier) === dossier && (v.routines || []).indexOf(r.id) >= 0;
-    }).forEach(function (rt) {
-      if (!(rt.exercices || []).some(function (x) { return x.exercise_slug === v.slug; })) return;
-      ecrites.push({ rt: rt, voulues: rt.exercices.map(function (x) {
-        return x.exercise_slug === v.slug ? Routines.exerciceRemplace(x, v.vers, mesures) : x;
-      }) });
+    if (!b) return Promise.resolve();
+    return unSeulChangement(function () {
+      return changerDesExercices(dossier, b, [v], null, function () { return ecrireVariation(b, v.slug, 'changer'); });
     });
-    if (!ecrites.length) {
-      faitVariation = { dossier: dossier, bloc: b.id, texte: PHRASE_ROUTINE_CHANGEE, surAnnuler: function () { faitVariation = null; rendreSaisie(); } };
-      return rendreSaisie();
-    }
+  }
+  // LE CHANGEMENT, UNE SEULE ÉCRITURE pour un accessoire comme pour plusieurs petits exercices. `changements` : `[{ slug, vers, routines }]` ;
+  // `repondre()` range la réponse dans le profil ; `etiquette` : celle de la ligne « Fait » (sans elle, celle du nouveau bloc).
+  async function changerDesExercices(dossier, b, changements, etiquette, repondre) {
+    var dire = function (texte, surAnnuler) { faitVariation = { dossier: dossier, bloc: b.id, etiquette: etiquette, texte: texte, surAnnuler: surAnnuler }; };
+    var effacer = function () { faitVariation = null; rendreSaisie(); };
+    var ecrites = [], echanges = [];
+    Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; }).forEach(function (rt) {
+      var touchee = false;
+      var voulues = (rt.exercices || []).map(function (x) {
+        var c = changements.filter(function (v) { return v.slug === x.exercise_slug && (v.routines || []).indexOf(rt.id) >= 0; })[0];
+        if (!c) return x;
+        touchee = true;
+        if (echanges.indexOf(c) < 0) echanges.push(c);
+        return Routines.exerciceRemplace(x, c.vers, mesuresDuRemplacement(c.slug, c.vers));
+      });
+      if (touchee) ecrites.push({ rt: rt, voulues: voulues });
+    });
+    if (!ecrites.length) { dire(PHRASE_ROUTINE_CHANGEE, effacer); return rendreSaisie(); }
     var avantReponses = Modele.copieProfonde(reponsesDesCartes());
     var noms = ecrites.map(function (x) { return '\u00ab\u00a0' + x.rt.nom + '\u00a0\u00bb'; });
     var geste = ecrireDesRoutines(ecrites);
-    var ecriture = geste.ecriture.then(function () { return ecrireVariation(b, v.slug, 'changer'); });
-    faitVariation = {
-      dossier: dossier, bloc: b.id,
-      texte: 'Fait\u00a0: ' + Modele.nommer(catalogueIndexe(), v.vers) + ' remplace ' + Modele.nommer(catalogueIndexe(), v.slug) + ' dans ' + noms.join(', ') + '.',
-      surAnnuler: async function () {
-        try { await ecriture; } catch (e) { return; }
-        faitVariation = null;
-        var laissees = await geste.annuler();
-        await poserProfil({ cartes_semaine: avantReponses });
-        if (laissees) faitVariation = { dossier: dossier, bloc: b.id, texte: laissees, surAnnuler: null };
-        rendreSaisie();
-      }
-    };
+    var ecriture = geste.ecriture.then(repondre);
+    dire('Fait\u00a0: ' + Modele.enumerer(echanges.map(function (c) {
+      return Modele.nommer(catalogueIndexe(), c.vers) + ' remplace ' + Modele.nommer(catalogueIndexe(), c.slug);
+    })) + ' dans ' + noms.join(', ') + '.', async function () {
+      try { await ecriture; } catch (e) { return; }
+      faitVariation = null;
+      var laissees = await geste.annuler();
+      await poserProfil({ cartes_semaine: avantReponses });
+      if (laissees) dire(laissees, null);
+      rendreSaisie();
+    });
     rendreSaisie();
-    try { await ecriture; } catch (e) {
+    // L'écriture finie, l'écran se redessine sur la routine et la réponse écrites : la proposition acceptée disparaît tout de suite.
+    try { await ecriture; if (faitVariation) rendreSaisie(); } catch (e) {
       console.warn('Changement non écrit :', texteErreur(e));
       await geste.annuler();
       try { await poserProfil({ cartes_semaine: avantReponses }); } catch (e2) { console.warn('Réponses non rendues :', texteErreur(e2)); }
-      faitVariation = { dossier: dossier, bloc: b.id, texte: 'Je n\u2019ai pas pu modifier ' + noms.join(', ') + '.', surAnnuler: function () { faitVariation = null; rendreSaisie(); } };
+      dire('Je n\u2019ai pas pu modifier ' + noms.join(', ') + '.', effacer);
       rendreSaisie();
     }
   }
@@ -16265,7 +16314,8 @@
       var b = Moteur.blocEnCours(local.blocs, d);
       if (b) ouvrirProgramme(d, b);
     },
-    surArreterProgramme: function (d) { demanderLArret(d); }
+    surArreterProgramme: function (d) { demanderLArret(d); },
+    surPetitsExercices: function (d) { ouvrirPetitsExercices(d); }
   };
 
   // 193-4 — le bilan : lignes « Couché : 154 kg → 157,5 kg. » et l'objectif de la barre (1 rep) « Pas encore ». Les phrases sont du moteur.
@@ -16309,7 +16359,7 @@
         // 266 — « NOUVEAU BLOC » : les accessoires à changer, et le « Fait : … » qui reste jusqu'à « Annuler » (tant que le bloc est le même).
         var bd = (pr && pr.badge) || Profil.estDebutant(profil) ? fenetreDeVariation(d) : null;
         var fait = faitVariation && bd && faitVariation.dossier === d && faitVariation.bloc === bd.id
-          ? { texte: faitVariation.texte, surAnnuler: faitVariation.surAnnuler } : null;
+          ? { etiquette: faitVariation.etiquette, texte: faitVariation.texte, surAnnuler: faitVariation.surAnnuler } : null;
         if ((pr && pr.variations && pr.variations.length) || fait) items.push({ dossier: d, variations: (pr && pr.variations) || [], fait: fait });
       });
     }

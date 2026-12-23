@@ -6686,8 +6686,10 @@
       if (cm) {
         var e49 = function (t) { err('I49', t); };
         marches[x.slug] = (marches[x.slug] || 0) + 1;
-        if (cm.cibleHabilete || cm.type === 'habilete' || cm.proposable !== true || cm.type === 'lest') {
-          e49('une marche qui ne se propose pas (' + cm.type + (cm.cibleHabilete ? ', une habileté' : '') + ')');
+        // 195 — un but qui travaille les habiletés en propose (`specialiteDe(…).habiletes`, comme `marcheSuivante`) ; partout ailleurs, jamais.
+        var habileteInterdite = cm.cibleHabilete === true && !racine.THModele.specialiteDe(plan.objectif).habiletes;
+        if (habileteInterdite || cm.type === 'habilete' || cm.proposable !== true || cm.type === 'lest') {
+          e49('une marche qui ne se propose pas (' + cm.type + (habileteInterdite ? ', une habileté' : '') + ')');
         }
         if (plan.intention === 'entretien' || x.intention === 'entretien' || x.mode === 'entretien') e49('une carte en Entretenir');
         if (x.carteLest) e49('avec la carte du lest');
@@ -10453,7 +10455,7 @@
       if (!x) return;
       var nom = ' — exercice ' + i + ' (' + x.slug + ') : ';
       var c = x.carteMarche;
-      if (c && c.cibleHabilete === true && c.proposable === true && plan.objectif !== 'calisthenie') {
+      if (c && c.cibleHabilete === true && c.proposable === true && !racine.THModele.specialiteDe(plan.objectif).habiletes) {
         erreurs.push('I100' + nom + 'une marche d’habileté proposée hors objectif calisthénie (' + c.cible + ')');
       }
     });

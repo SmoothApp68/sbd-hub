@@ -301,6 +301,9 @@ describe('127 — I49 et I50, cassés exprès', () => {
     const f = clone(plan);
     f.exercices[0].carteMarche.cibleHabilete = true;
     expect(dit(erreurs(f, e), 'I49')).toBe(true);
+    // 195, relu le 23/12/2026 : en calisthénie, une habileté se propose (I49 la refusait encore, trois vies simulées sur sept).
+    f.objectif = 'calisthenie';
+    expect(dit(erreurs(f, e), 'I49')).toBe(false);
   });
   test('I49 — une marche qui ne se propose pas (le lest, ou `proposable` faux)', () => {
     const { e, plan } = sain();

@@ -49,4 +49,6 @@ variante plus dure : Tractions ». La carte ne s'ouvre plus qu'en dessous du hau
 
 0 rep sur un exercice aidé ou à l'élastique ; les abdominaux et les autres mouvements sans liste relue ; changer d'un coup les autres routines du programme.
 
+I49 refusait encore toute habileté proposée ; depuis 195, un but qui les travaille (`specialiteDe(…).habiletes`) en propose, comme `Modele.marcheSuivante`.
+
 Tests : `tests/unit/v2-zero-rep-la-suite.test.js` ; mutations : `tests/banc/mutations-zero-rep-la-suite.json`.

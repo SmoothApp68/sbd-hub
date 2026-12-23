@@ -17,9 +17,8 @@
 // série y est un tableau `[slug, equip, type, kg, reps, duree_s, distance_m]`,
 // `kg` à `null` = poids du corps sans lest, négatif = aide.
 
-// 12/12/2026 — LE FICHIER DE CAS EST RÉGÉNÉRÉ SOUS LA RÈGLE VALIDÉE (or / argent / bronze, une médaille par exercice et par séance, plus de
-// `volume_seance`), qui se lit sur TOUT l'historique : les deux séries qui n'ont plus de médaille (un volume de séance ; un 125 kg égalé
-// dans la même séance) et les phrases (« Une rep de plus à … », « Nouveau poids : … ») sont ceux de la règle d'aujourd'hui.
+// 23/12/2026 — LE FICHIER DE CAS EST RÉGÉNÉRÉ SOUS LA RÈGLE D'UNE SEULE MÉDAILLE (des types nommés, toute la vie) : `types` y est attendu, et les deux
+// séries sans type (11,5 kg × 12, plus léger que 13,6 kg ; 130 kg × 3, sous 122,5 kg × 6) n'ont plus de médaille.
 
 // ⚠️ LE FUSEAU AVANT TOUTE DATE : les débuts du fichier sont des heures
 // locales sans décalage, et « le 1er sept. » se lit au calendrier local.
@@ -47,7 +46,9 @@ const serieDe = (t) => {
 const seanceDe = (se) => ({ debut: se.debut, fin: se.fin, series: se.series.map(serieDe) });
 // Au poids du corps (lesté ou non) : `equip` « aucun » dans le fichier — dans
 // l'app, la mesure `reps` ou une charge ajoutée (§9.17).
-const optionsDe = (s) => ({ equipement: s._equip, corps: s._equip === 'aucun' });
+// L'exercice de chaque série : au poids du corps, il est lesté et sans pesée (le total d'une série lestée ne se compare pas).
+const optionsDe = (s) => ({ equipement: s._equip, corps: s._equip === 'aucun', poids: null,
+  exo: { equipement: s._equip, mesure: 'charge_reps', charge: s._equip === 'aucun' ? 'ajoutee' : null, coef_pdc: 1 } });
 // Le nom court qui suit « au » dans le cap rond : dans l'app, `Modele.nomCourt`
 // sur le catalogue ; ici, le seul exercice du fichier qui en a un.
 const NOM_COURT = { squat_barre: 'squat' };
@@ -83,9 +84,9 @@ describe('§9.23 — le rejeu sur l\'historique réel (chaque série de travail 
   const parDebut = {};
   seances.forEach((s) => { parDebut[s.debut] = s; });
 
-  test('le fichier est bien lu : 109 séries attendues, 5 médailles', () => {
+  test('le fichier est bien lu : 109 séries attendues, 3 médailles', () => {
     expect(F.rejeu.attendus.length).toBe(109);
-    expect(F.rejeu.attendus.filter((a) => a.records.length).length).toBe(5);
+    expect(F.rejeu.attendus.filter((a) => a.records.length).length).toBe(3);
   });
 
   test('chaque série : ses records, l\'ancien record et sa date', () => {
@@ -93,7 +94,8 @@ describe('§9.23 — le rejeu sur l\'historique réel (chaque série de travail 
     F.rejeu.attendus.forEach((a) => {
       const se = parDebut[a.seance];
       const s = se.series[a.indice];
-      const r = Mo.recordsBattus(seances, se, a.indice, optionsDe(s)).records;
+      const lu = Mo.recordsBattus(seances, se, a.indice, optionsDe(s)), r = lu.records;
+      if (lu.types.map((t) => t.cle).join() !== a.types.join()) fautes.push(a.seance + ' #' + a.indice + ' types ' + lu.types.map((t) => t.cle));
       comparer(r, a.records).forEach((f) => fautes.push(a.seance + ' #' + a.indice + ' ' + f));
     });
     expect(fautes).toEqual([]);
@@ -104,8 +106,8 @@ describe('§9.23 — le rejeu sur l\'historique réel (chaque série de travail 
     F.rejeu.attendus.forEach((a) => {
       const se = parDebut[a.seance];
       const s = se.series[a.indice];
-      const r = Mo.recordsBattus(seances, se, a.indice, optionsDe(s)).records;
-      const p = Mo.phraseDeRecord(r, NOM_COURT[s.exercise_slug], se.debut);
+      const r = Mo.recordsBattus(seances, se, a.indice, optionsDe(s));
+      const p = Mo.phraseDeRecord(r.records, NOM_COURT[s.exercise_slug], se.debut, null, r.types);
       if (JSON.stringify(p) !== JSON.stringify(a.phrase)) {
         fautes.push(a.seance + ' #' + a.indice + ' : ' + JSON.stringify(p) + ' ≠ ' + JSON.stringify(a.phrase));
       }
@@ -121,9 +123,10 @@ describe('§9.23 — les cas d\'une règle chacun', () => {
     test(c.titre, () => {
       const se = seanceDe(c.seance);
       const s = se.series[c.indice];
-      const r = Mo.recordsBattus(c.historique.map(seanceDe), se, c.indice, optionsDe(s)).records;
-      expect(comparer(r, c.records)).toEqual([]);
-      expect(Mo.phraseDeRecord(r, NOM_COURT[s.exercise_slug], se.debut)).toEqual(c.phrase);
+      const r = Mo.recordsBattus(c.historique.map(seanceDe), se, c.indice, optionsDe(s));
+      expect(comparer(r.records, c.records)).toEqual([]);
+      expect(r.types.map((t) => t.cle)).toEqual(c.types);
+      expect(Mo.phraseDeRecord(r.records, NOM_COURT[s.exercise_slug], se.debut, null, r.types)).toEqual(c.phrase);
     });
   });
 });
@@ -235,7 +238,7 @@ describe('§9.23 — le tableau des records de la page (aujourd\'hui, il y a 6 m
     expect([Math.round(r.unRM.valeur), r.unRM.charge, r.unRM.reps, r.unRM.date]).toEqual([147, 122.5, 6, '2026-09-08T17:03']);
     expect([r.lourde.charge, r.lourde.reps, r.lourde.date]).toEqual([140, 1, '2025-11-28T15:45']);
   });
-  test('le même périmètre que la médaille : une machine sur ses 12 derniers mois', () => {
+  test('le périmètre du tableau : une machine sur ses 12 derniers mois (la médaille, elle, lit toute la vie)', () => {
     const se = [{ debut: '2024-01-10T18:00', series: [{ charge_kg: 300, reps: 10, type_serie: 'travail' }] },
                 { debut: '2026-08-01T18:00', series: [{ charge_kg: 200, reps: 10, type_serie: 'travail' }] }];
     expect(Mo.recordsDeLExercice(se, '2026-09-08T18:00', { equipement: 'machine' }).lourde.charge).toBe(200);
@@ -294,7 +297,7 @@ describe('ECRAN §7 quater.3 (H3, #371) — la table par reps suit le périmètr
 // 120 (D1, audit du 16/10/2026 : 04 F6, 05 #2, 06 #10) — LA FORCE ESTIMÉE EST UNE PROGRESSION, PAS UN RECORD.
 // « La force estimée reste, comme progression (page de l'exercice : « Force estimée ≈ 157 kg, d'après 140 × 5 », sa
 // courbe) ; elle sort des records, des médailles, du fil et de l'XP ; les records sont les vraies barres. »
-describe('120 (D1) — la force estimée n’est plus un record', () => {
+describe('120 (D1) — la force estimée n’est pas une ligne du journal', () => {
   const t = (charge_kg, reps) => ({ exercise_slug: 'presse', charge_kg, reps, type_serie: 'travail' });
   test('⚠️ DISCRIMINANT — le faux record de l’audit (05 #2) : 100 × 10 après 100 × 12 ne bat rien', () => {
     const hist = [{ debut: '2026-09-01T18:00', series: [t(90, 10)] }, { debut: '2026-09-08T18:00', series: [t(100, 12)] }];

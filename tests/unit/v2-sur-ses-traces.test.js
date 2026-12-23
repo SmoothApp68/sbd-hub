@@ -49,6 +49,9 @@ describe('le croisement', () => {
   });
   test('DISCRIMINANT — déjà plus loin à sa première séance notée : aucune date inventée, l’exercice n’est pas proposé', () => {
     expect(lire(moi, [[30, 'squat', 110, 5], [10, 'squat', 120, 5]]).lui).toEqual([]);
+    expect(lire(moi, [[30, 'squat', 100, 5], [10, 'squat', 120, 5]]).lui).toEqual([]);   // tout juste à mon niveau dès le premier jour
+    // SOIR-2 : des séries lourdes et courtes d'abord, puis longues et légères : la série légère n'est pas le jour où il est arrivé à mon niveau
+    expect(lire([[1, 'squat', 100, 8]], [[30, 'squat', 140, 3], [10, 'squat', 110, 8], [5, 'squat', 150, 5]]).lui).toEqual([]);
   });
   test('l’autre sens, la même fonction : où en est l’ami, quand j’y étais', () => {
     const l = lire([[60, 'squat', 60, 5], [50, 'squat', 70, 5], [40, 'squat', 80, 5], [1, 'squat', 100, 5]], [[6, 'squat', 60, 5], [1, 'squat', 70, 5]]);
@@ -116,15 +119,24 @@ test('les dates : ce mois-ci, cette année, avant', () => {
 });
 
 describe('mon carnet (faits.js)', () => {
-  test('sans mes séances privées, sans échauffement, dans l’ordre des dates', () => {
+  test('sans échauffement ni séance en cours, dans l’ordre des dates', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../v2/js/faits.js'), 'utf8');
     const i = src.indexOf('    function carnetPartage(c)'), f = src.slice(i, src.indexOf('\n    }\n', i) + 6);
-    const s = [{ id: 'b', debut: '2026-12-02T10:00:00Z', visibilite: 'mutuels', statut: 'terminee' }, { id: 'p', debut: '2026-12-03T10:00:00Z', visibilite: 'private', statut: 'terminee' }, { id: 'a', debut: '2026-12-01T10:00:00Z', statut: 'terminee' }];
+    const s = [{ id: 'b', debut: '2026-12-02T10:00:00Z', visibilite: 'mutuels', statut: 'terminee' }, { id: 'p', debut: '2026-12-03T10:00:00Z', statut: 'en_cours' }, { id: 'a', debut: '2026-12-01T10:00:00Z', statut: 'terminee' }];
     const series = { a: [{ exercise_slug: 'squat', charge_kg: 90, reps: 5, type_serie: 'travail' }, { exercise_slug: 'squat', charge_kg: 40, reps: 5, type_serie: 'echauffement' }],
       b: [{ exercise_slug: 'squat', charge_kg: 100, reps: 5, type_serie: 'travail' }], p: [{ exercise_slug: 'squat', charge_kg: 200, reps: 5, type_serie: 'travail' }] };
     const c = new Function('Modele', 'seancesAvecSeries', f + 'return carnetPartage;')(window.THModele, () => s.map((x) => ({ id: x.id, debut: x.debut, series: series[x.id] })))({ seances: s });
     expect(c.seances.map((x) => x[0])).toEqual(['a', 'b']);
     expect(c.exercices.squat.map((l) => l.slice(0, 3))).toEqual([[0, 90, 5], [1, 100, 5]]);
+  });
+});
+
+describe('aucune piste', () => {
+  test('la raison dite est la vraie', () => {
+    const p = (moi, lui) => T.pourquoiRien(index, carnet(moi), lui);
+    expect(p([[1, 'squat', 100, 5]], ['presse'])).toBe('Pas encore d’exercice en commun.');
+    expect(p([[1, 'presse', 100, 5]], ['presse'])).toBe('Rien qui se compare pour l’instant : d’une machine à l’autre, le même poids ne veut pas dire la même charge.');
+    expect(p([[1, 'pigeon', null, null, 30]], ['pigeon'])).toBe('Rien qui se compare pour l’instant.');
   });
 });
 
@@ -165,6 +177,16 @@ describe('l’écran', () => {
     expect(e.t()).toMatch(/alizee est à 70 kg × 5\. Tu y étais/);
     e.cible.querySelector('#traces-voir').click();
     expect(e.vu.allees).toEqual(['moi']);
+  });
+  test('deux exercices du même nom court gardent leur nom entier ; les autres restent courts (SOIR-3)', async () => {
+    index.couche_b = ex('couche_b', { nom: 'Développé Couché (Barre)', equipement: 'barre', charge: 'absolue', mesure: 'charge_reps' });
+    index.couche_h = ex('couche_h', { nom: 'Développé Couché (Haltères)', equipement: 'haltere', charge: 'absolue', mesure: 'charge_reps' });
+    const lui = ['couche_b', 'couche_h', 'squat'].reduce((l, s) => l.concat([[30, s, 40, 5], [20, s, 60, 5], [5, s, 70, 5]]), []);
+    const e = ouvrir(['couche_b', 'couche_h', 'squat'].map((s) => [1, s, 60, 5]), lui);
+    await e.charger();
+    const noms = [...e.cible.querySelectorAll('[data-piste]')].map((b) => b.textContent);
+    delete index.couche_b; delete index.couche_h;
+    expect(noms.sort()).toEqual(['Développé Couché (Barre)', 'Développé Couché (Haltères)', 'Squat']);
   });
   test('au même niveau, sans croisement, sans exercice en commun, en panne', async () => {
     const egal = ouvrir([[passe(1), 'tractions', null, 9]], [[passe(1), 'tractions', null, 9]]); await egal.charger();

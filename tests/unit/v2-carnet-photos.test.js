@@ -103,7 +103,7 @@ describe('photos — rien ne part du téléphone', () => {
   test('la mémoire du compte libère les aperçus', () => {
     const app = lire('js/app.js');
     const f = app.slice(app.indexOf('function oublierLaMemoireDuCompte'));
-    expect(f.slice(0, 400)).toMatch(/oublierLesPhotos\(\)/);
+    expect(f.slice(0, f.indexOf('\n  }'))).toMatch(/oublierLesPhotos\(\)/);
   });
 
   test('câblage : le script est chargé, mis en cache, et l\u2019onglet existe', () => {

@@ -170,6 +170,20 @@ describe('256 D9 — la carte « Pour tenir en 45 min » a de vrais boutons', ()
     expect(regle('.feuille-pied button')).toMatch(/height:46px/);
     expect(cible.querySelector('.carte-raccourci ~ .feuille-pied')).not.toBeNull();   // le repli du banc (`entree`) le trouve
   });
+  // 23/12/2026 (SEQ-4) — rien ne part (`carte.rien`, écrit par le moteur) : un seul bouton, jamais « Raccourcir ».
+  test('rien à retirer : un seul bouton, « Garder la séance »', () => {
+    const cible = document.createElement('div');
+    const faits = [];
+    window.THRendu.rendreCarteRaccourci(cible, { carte: { rien: true, titre: 'Je n’ai rien à retirer', lignes: [], phrase: 'Au plus court : 29 min (estimation).', oui: null, non: 'Garder la séance', tient: false },
+      surRaccourcir: () => faits.push('oui'), surGarder: () => faits.push('non') });
+    expect(cible.querySelector('.cr-oui')).toBeNull();
+    const boutons = cible.querySelectorAll('.feuille-pied button');
+    expect(boutons.length).toBe(1);
+    expect(boutons[0].textContent).toBe('Garder la séance');
+    boutons[0].click();
+    expect(faits).toEqual(['non']);
+    expect(cible.querySelector('.cr-titre').textContent).toBe('Je n’ai rien à retirer');
+  });
 });
 
 describe('256 D11 — la durée d’une série non validée ne déplace pas la visée de la suivante', () => {

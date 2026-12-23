@@ -67,9 +67,11 @@
     return !!c && c.NOTES_IA_OUVERTE === true;
   }
   // 23/12/2026 — ce que Trainbase garde : la même phrase que l'accord (`THAssistant.CONSERVATION`), publiée que « Lire mes notes » soit ouverte ou non.
+  // 23/12/2026 (IAP-6) — les deux accords ont chacun leur interrupteur (`app.js`, `sectionParlerAuCoach`).
+  var RETRAIT_DU_COACH = 'Ton accord se retire quand tu veux : Profil › Mon coach › Parler au coach.';
   function dureesIA(rienDePlus) {
     var c = (racine.THAssistant || require('./assistant.js')).CONSERVATION;
-    return 'Demander au coach. ' + c.questions + '. ' + rienDePlus + ' : rien n’est gardé chez Trainbase. ' + c.compteur;
+    return 'Demander au coach. ' + c.questions + '. ' + rienDePlus + ' : rien n’est gardé chez Trainbase. ' + c.compteur + ' ' + RETRAIT_DU_COACH;
   }
   function blocsIA() {
     return [
@@ -79,7 +81,7 @@
       { titre: 'L’IA : combien de temps',
         texte: dureesIA('Parler au coach et Lire mes notes') + ' Anthropic efface les textes sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité les signale.' },
       { titre: 'L’IA : jamais pour entraîner', texte: 'Anthropic ne s’en sert pas pour entraîner ses modèles.' },
-      { titre: 'L’IA : sur quelle base', texte: 'Ton accord, que tu donnes d’un toucher et que tu retires dans Profil › Mon coach › Lire mes notes.' }
+      { titre: 'L’IA : sur quelle base', texte: 'Ton accord, un par fonction, que tu donnes d’un toucher et que tu retires de même dans Profil › Mon coach (Parler au coach, Lire mes notes).' }
     ];
   }
   // Les blocs de la page Confidentialité : le bloc de l'IA vient après « Où » quand « Lire mes notes » est ouverte.
@@ -95,7 +97,7 @@
     blocs.forEach(function (b) {
       if (b.titre === 'Revente et publicité' && pushOuvert()) {
         out.push({ titre: 'Notifications',
-          texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla ou Apple) voit l’adresse, pas le texte. Tu les éteins dans Profil › Réglages › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
+          texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla, Apple ou Microsoft) voit l’adresse, pas le texte. Tu les éteins dans Profil › Réglages › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
       }
       if (b.titre === 'Où' && ouvert) b = { titre: b.titre, texte: 'Dans l’Union européenne (Irlande), sauf les textes envoyés à l’IA (ci-dessous).' };
       if (b.garmin) { blocsGarmin().forEach(function (x) { out.push(x); }); return; }
@@ -137,15 +139,15 @@
       { cle: 'mentions', titre: 'Mentions légales', blocs: mentions },
       { cle: 'confidentialite', titre: 'Confidentialité', blocs: blocsConfidentialite([
         { titre: 'Ce qui est enregistré',
-          texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées si tu en notes, tes notes d’exercice et de séance, tes relations dans le jeu et la guilde, et ce que tu choisis de publier : légendes, photos, selfies et vidéos de séance, commentaires, réactions, messages au groupe de séance, signalements et blocages.' },
+          texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes objectifs, tes records et ce que le coach a prévu pour toi, tes pesées et tes mesures du corps si tu en notes, tes notes d’exercice et de séance, tes relations dans le jeu, la guilde et le groupe de séance, les réglages de tes notifications, l’aperçu de la séance qui t’attend si tu poses le widget, les retours que tu nous envoies, les erreurs techniques que l’app rencontre (l’écran, le message d’erreur, la version : pour la corriger), et ce que tu choisis de publier : légendes, photos, selfies et vidéos de séance, commentaires, réactions, messages au groupe de séance, signalements et blocages.' },
         { titre: 'Pourquoi', texte: 'Pour faire fonctionner le coach : sans ton historique, il ne peut rien t’expliquer.' },
         { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf ce que tu écris à « Demander au coach » et à « Parler au coach », avec ce qu’il faut pour te répondre (la consigne et tes 3 dernières séances de l’exercice, ou les exercices que tu cites) : cela part à Anthropic, aux États-Unis, avec ton accord et sans lien avec ton compte. Anthropic l’efface sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité le signale.' },
         // 250 — l'IA : ajoutée plus bas (`blocsIA`), seulement quand « Lire mes notes » est ouverte (THConfig.NOTES_IA_OUVERTE).
-        { titre: 'Qui le voit', texte: 'Toi. Tes amis et ta guilde voient seulement ce que tu partages. Un lien d’invitation que tu crées montre ton pseudo à qui l’ouvre, même sans compte, tant qu’il est valable (7 jours au plus). Tes photos et tes vidéos sont dans un espace privé : seules les personnes autorisées à voir la séance les voient, et tu peux les supprimer toi-même. Avant l’envoi, elles sont réduites sur ton téléphone, qui en retire le lieu et la date de prise de vue ; une vidéo part sans le son. Chacun peut signaler une photo ou une vidéo : nous la regardons et nous pouvons la retirer.' },
+        { titre: 'Qui le voit', texte: 'Toi. Tes amis et ta guilde voient seulement ce que tu partages. L’éditeur lit les retours, les signalements et les erreurs techniques, pour y répondre. Le lien du widget montre la séance qui t’attend à qui l’a : garde-le pour toi, tu peux le retirer. Un lien d’invitation que tu crées montre ton pseudo à qui l’ouvre, même sans compte, tant qu’il est valable (7 jours au plus). Tes photos et tes vidéos sont dans un espace privé : seules les personnes autorisées à voir la séance les voient, et tu peux les supprimer toi-même. Avant l’envoi, elles sont réduites sur ton téléphone, qui en retire le lieu et la date de prise de vue ; une vidéo part sans le son. Chacun peut signaler une photo ou une vidéo : nous la regardons et nous pouvons la retirer.' },
         // 23/12/2026 — la discussion du groupe (v2_187) : les durées sont celles des deux tâches programmées de la base.
         { titre: 'Les messages du groupe de séance', texte: 'Seules les personnes du groupe les lisent. Ils sont effacés 24 heures après la fin de la dernière séance du groupe, à une heure près, et tu peux supprimer les tiens avant. Si quelqu’un signale un message ou un commentaire, une copie de son texte est gardée avec le signalement, même si l’original est effacé, pendant un an au plus.' },
         // 23/12/2026 — le pouls en direct (`pouls.js`) : jamais envoyé, donc absent de « Ce qui est enregistré » et de l'export.
-        { titre: 'Pouls', texte: 'Si tu connectes une montre ou une ceinture pendant une séance, ton pouls est lu en Bluetooth, affiché, et gardé sur ce téléphone seulement. Il n’est jamais envoyé, ni à nos serveurs ni à une IA. Tu peux le supprimer séance par séance ; « Tout effacer » et « Supprimer mon compte » l’effacent aussi de ce téléphone.' },
+        { titre: 'Pouls', texte: 'Si tu connectes une montre ou une ceinture pendant une séance, ton pouls est lu en Bluetooth, montré à la fin de la séance, et gardé sur ce téléphone seulement. Il n’est jamais envoyé, ni à nos serveurs ni à une IA. Tu peux le supprimer séance par séance ; « Tout effacer » et « Supprimer mon compte » l’effacent aussi de ce téléphone.' },
         { titre: 'Revente et publicité', texte: 'Aucune revente de tes données, aucune publicité.' },
         // 19/11/2026 — la montre Garmin : voir `blocsGarmin` (fonction à venir tant que GARMIN_OUVERT est faux).
         { titre: 'Montre Garmin', garmin: true },

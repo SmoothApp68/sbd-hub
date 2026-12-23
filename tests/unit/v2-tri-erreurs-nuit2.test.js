@@ -34,9 +34,10 @@ describe('I252 — la consigne reçue peut viser au-dessus du haut de la zone (v
     expect(r.k.fondement.effortVise.vise).toBeGreaterThan(5);
     expect(r.erreurs.filter((s) => /^I252/.test(s))).toEqual([]);
   });
-  test('h79 (zero_rep 7 reçu, zone Lourd haut 5) : plus aucune erreur I252, la visée n’est PAS bornée', () => {
+  // 23/12/2026 (« un jour sans ») — le 2e 0 rep de suite baisse pour de bon, aux reps du bas de la zone : la consigne reçue ne vise plus 7. Le cas « au-dessus de la zone » reste joué par h82.
+  test('h79 (deux 0 rep de suite, zone Lourd haut 5) : aucune erreur, la visée reste dans la zone', () => {
     const r = rejouer('tri-h79-garde-cible-baisse.json');
-    expect(r.k.fondement.effortVise.vise).toBe(7);
+    expect(r.k.fondement.effortVise.vise).toBe(5);
     expect(r.erreurs.filter((s) => /^I252/.test(s))).toEqual([]);
   });
 });
@@ -44,10 +45,11 @@ describe('I252 — la consigne reçue peut viser au-dessus du haut de la zone (v
 describe('I272 — une garde sous la cible d’avant dit la baisse', () => {
   test('h79 : verbe « borne », la phrase de garde finit par « Ta cible passe à 90 kg × 5. », aucune erreur', () => {
     const r = rejouer('tri-h79-garde-cible-baisse.json');
-    expect(r.k.fondement.cibleAvant).toBe(7);
-    expect(r.x.verbe.verbe).toBe('borne');
-    expect(r.x.verbe.baisse).toBe(true);
-    expect(sp(r.x.entete.gris)).toBe('90 kg × 6, sans marge. Je garde 90 kg : encore une fois au haut de ta zone et je teste plus lourd. Ta cible passe à 90 kg × 5.');
+    const c = JSON.parse(JSON.stringify(r.k));
+    c.fondement.cibleAvant = 7;   // 23/12/2026 : posée à la main, la consigne reçue ce jour-là ne vise plus 7
+    expect(M.verbeDeLaConsigne(c).verbe).toBe('borne');
+    expect(M.verbeDeLaConsigne(c).baisse).toBe(true);
+    expect(sp(M.libellesConsigne(c).gris)).toBe('90 kg × 6, sans marge. Je garde 90 kg : encore une fois au haut de ta zone et je teste plus lourd. Ta cible passe à 90 kg × 5.');
     expect(r.erreurs).toEqual([]);
   });
   test('h82 (protégé) : même phrase, « Ta cible passe à 100 kg × 5. »', () => {

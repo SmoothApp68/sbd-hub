@@ -155,8 +155,13 @@ describe('« Voir comme les autres me voient »', () => {
   });
   test('jeu éteint : le niveau n\'est plus cité ; compte ouvert : la phrase change', () => {
     const a = Profil.apercuDeMonProfil({ comptePrive: false, jeu: false }, Social);
-    expect(a.cercles[0].voit).toEqual(['Ton pseudo et ton blason']);
+    expect(a.cercles[0].voit).toEqual(['Ton pseudo et ton blason',
+      'Tes séances partagées, dans Découvrir : le titre, la légende, la date, la durée et le nombre d’exercices']);
     expect(a.phraseCompte).toContain('Compte ouvert');
+    // Le réglage que lit Découvrir, en entier ; un compte privé n'y est pas.
+    const inconnu = (o) => Profil.apercuDeMonProfil(Object.assign({ comptePrive: false, jeu: false }, o), Social).cercles[0].voit;
+    expect(inconnu({ apercuInconnus: 'charge' })[1]).toMatch(/nombre d’exercices ; la liste de tes exercices, dans l’ordre ; ta charge la plus lourde/);
+    expect(inconnu({ comptePrive: true, apercuInconnus: 'charge' })).toEqual(['Ton pseudo et ton blason']);
   });
   test('la feuille : des blocs « Visible par » puis « Privé », en lecture seule (aucun bouton)', () => {
     const cible = document.createElement('div');

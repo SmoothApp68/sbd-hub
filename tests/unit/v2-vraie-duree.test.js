@@ -145,10 +145,10 @@ describe('la coupe se juge sur la semaine : le repère de 4 séries par muscle',
 describe('l’écran : ce qui lit la mesure, et ce qui garde l’estimation générale (app.js)', () => {
   const corps = (nom) => { const i = APP.indexOf('  function ' + nom + '('); return APP.slice(i, APP.indexOf('\n  }\n', i)); };
   const bac = (ps, profil, allegee) => {
-    const ctx = { Moteur: M, profil: profil || null, catalogueIndexe: () => CAT, avecLesAjoutsDeLaSemaine: (r) => ({ routine: r }), chauffesPrevuesDeLaRoutine: () => [],
+    const ctx = { Moteur: M, profil: profil || null, catalogueIndexe: () => CAT, avecLesAjoutsDeLaSemaine: (r) => ({ routine: r }), chauffesPrevuesDeLaRoutine: () => [], seriesGardeesAuRetour: () => [],
       semaineAllegeeEnCours: () => !!allegee, parSerieDeLaPersonne: () => ps, r: ROUTINE };
     vm.createContext(ctx);
-    ['ciblesPlusCourtes', 'structureDeLaRoutine', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(corps(n) + '\n  }', ctx));
+    ['ciblesPlusCourtes', 'structureDeLaRoutine', 'structureDuJour', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(corps(n) + '\n  }', ctx));
     return vm.runInContext('tempsDeLaRoutine(r)', ctx);
   };
   test('l’accueil et la feuille disent la durée mesurée ; les choix proposés aussi', () => {
@@ -168,7 +168,7 @@ describe('l’écran : ce qui lit la mesure, et ce qui garde l’estimation gén
   test('la phrase et le gardien : une routine du programme ; la phrase, un but dont la fiche porte `programme.volume`', () => {
     const jour = { id: 'r1', exercices: [ligne('mollets', 4, 60)] }, S = M.structureDeRoutine(jour.exercices, CAT);
     const bacS = (objectif) => {
-      const ctx = { racine: { THCibles: T }, Modele: Mo, Profil: global.THProfil, profil: { objectif }, routinesDuProgramme: () => ({ routines: [jour] }), parSerieDeLaPersonne: () => 95,
+      const ctx = { racine: { THCibles: T }, Modele: Mo, Profil: global.THProfil, Generateur: require('../../v2/js/generateur.js'), profil: { objectif }, routinesDuProgramme: () => ({ routines: [jour] }), parSerieDeLaPersonne: () => 95,
         Moteur: M, S, coupe: S.map((e) => Object.assign({}, e, { tr: 2 })), CAT };
       vm.createContext(ctx);
       ['semaineDeLaCoupe', 'optionsDeLaCoupe', 'phraseDeLaSemaineCoupee'].forEach((n) => vm.runInContext(corps(n) + '\n  }', ctx));
@@ -179,10 +179,10 @@ describe('l’écran : ce qui lit la mesure, et ce qui garde l’estimation gén
       expect([o, dire(o, 'r1') !== null]).toEqual([o, !!Mo.specialiteDe(o).programme.volume]);
     });
     expect(dire('muscle', 'ailleurs')).toBeNull();
-    expect(Object.keys(bacS('force')("optionsDeLaCoupe(semaineDeLaCoupe('r1', S, CAT), [], [], CAT)")).sort()).toEqual(['degat', 'noter', 'parSerie']);
+    expect(Object.keys(bacS('force')("optionsDeLaCoupe(semaineDeLaCoupe('r1', S, CAT), [], [], CAT)")).sort()).toEqual(['degat', 'noter', 'parSerie', 'sansSuperset', 'separation']);
     const enRoute = (f) => bacS('force')("optionsDeLaCoupe(semaineDeLaCoupe('r1', S, CAT), " + f + ", [], CAT).degat(0, 3)");
     expect([enRoute('null'), enRoute("[{ slug: 'mollets', n: 1 }]")]).toEqual([1, 0]);
-    expect(bacS('force')("JSON.stringify(optionsDeLaCoupe(semaineDeLaCoupe('ailleurs', S, CAT), [], [], CAT))")).toBe('{"parSerie":95}');
+    expect(bacS('force')("JSON.stringify(optionsDeLaCoupe(semaineDeLaCoupe('ailleurs', S, CAT), [], [], CAT))")).toBe('{"parSerie":95,"sansSuperset":false}');
   });
   test('le temps restant ne dit rien de la semaine : une séance écourtée en route n’est pas « trop bas »', () => {
     expect(corps('rendreFeuilleTempsRestantApp')).not.toMatch(/phraseDeLaSemaineCoupee/);

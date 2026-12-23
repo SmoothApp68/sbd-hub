@@ -75,3 +75,24 @@ test('« Les mots du coach », puis cette page, puis « À propos de ton coach �
   expect(lire('index.html')).toContain('/js/comment-decide.js');
   expect(lire('service-worker.js')).toContain("'./js/comment-decide.js'");
 });
+
+test('l’exemple suit le matériel de la personne ; sans rien à charger, des reps', () => {
+  const titre = (n, materiel) => Decide.page(Object.assign(entree('muscle', NIVEAUX[n]), { materiel })).exemple.titre;
+  expect(titre('confirme', 'salle_complete')).toMatch(/^Développé couché, /);
+  expect(titre('confirme', 'maison_minimal')).toMatch(/aux haltères/);
+  expect(titre('debutant', 'maison_equipee')).toMatch(/aux haltères/);
+  expect(titre('confirme', 'poids_du_corps')).toMatch(/^Tractions/);
+});
+
+test('« Juste un carnet » : la page dit que le coach se tait', () => {
+  const e = entree('muscle', NIVEAUX.confirme);
+  expect(Decide.page(Object.assign({}, e, { intention: 'entretien' })).intro).toMatch(/^Tu as choisi « Juste un carnet » : je ne te propose rien/);
+  expect(Decide.page(e).intro).toMatch(/^Je pars de/);
+});
+
+test('le jour sans du débutant : une vraie séance, dite comme un autre exemple', () => {
+  const s = page('muscle', 'debutant').exemple.seances;
+  expect(s[3].titre).toBe('Un autre exemple, un jour sans');
+  expect(s[3].series.every((x) => !/× 1$/.test(x.texte))).toBe(true);
+  s.slice(0, 3).forEach((x) => expect(x.titre).toBeNull());
+});

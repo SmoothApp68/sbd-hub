@@ -147,7 +147,7 @@ describe('l\'écran : la barre dit « conseillé », un toucher l\'arrête pour 
       questionDuRepos: () => null, vueDeLaQuestion: () => null, reposUtile: () => true,   // M51 : il reste des séries à faire
       arreterMinuteur: () => {}, assurerMinuteur: () => {}, reveillerAudio: () => {}, mesurerBarres: () => {},
       // 23/12/2026 — hors de l'app Android : le vrai module, sans enveloppe (rien ne part).
-      reposNatif: require('../../v2/js/repos-natif.js').creer({ version: 0 }), pageVisible: () => true, texteDuReposNatif: () => '', poulsDuRepos: () => null, discussionOuverte: () => false, passerLeRepos: () => {},
+      reposNatif: require('../../v2/js/repos-natif.js').creer({ version: 0 }), pageVisible: () => true, texteDuReposNatif: () => '', discussionOuverte: () => false, passerLeRepos: () => {},
       signalerEcheance: () => {}, secondesDeRepos: () => 0, basculerSourdine: () => {},
       $: () => ({ hidden: false }), Rendu: { rendreRepos: (nd, v) => { dessins.push(v); } },
       ajusterRepos: () => {}, eteindreChrono: null };
@@ -185,7 +185,7 @@ describe('l\'écran : la barre dit « conseillé », un toucher l\'arrête pour 
   });
   test('la rangée du rendu écrit « conseillé » (et seulement alors)', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
-    expect(src).toMatch(/vue\.conseille \? ' · conseillé' : ''/);
+    expect(src).toMatch(/vue\.conseille \? 'conseillé ' : 'cible '/);
   });
   test('« Passer » sur un repos conseillé arrête le conseil pour l\'exercice (pas pour un autre)', () => {
     const src = extraire('passerLeRepos');

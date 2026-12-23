@@ -67,7 +67,7 @@ function bac(options) {
     ouvrirSeancesQuiReviennent: () => { journal.retrouver = (journal.retrouver || 0) + 1; return Promise.resolve(); },
     ouvrirApercuProgramme: () => { journal.apercu = (journal.apercu || 0) + 1; return Promise.resolve(); },
     local: { seances: o.seances === undefined ? [{ id: 's1', debut: '2026-10-01T10:00:00Z' }] : o.seances, pesees: o.pesees || [] },
-    Generateur, catalogueIndexe: () => ({}),
+    Generateur, Reco: require('../../v2/js/reco.js'), catalogueIndexe: () => ({}),
     faits: { historiqueDesExercices: () => o.historique || {}, ceQueJeSais: () => o.faits || { seances: 1, depuis: new Date(2026, 9, 1), rythme: null, dureeMin: null, maximums: [], autres: [] } },
     corpus: () => ({}),
     questionnaire: null, gardeQuestionnaire: null,
@@ -170,14 +170,11 @@ describe('60-2a — QUAND il s’ouvre de lui-même', () => {
     expect(b.ctx.questionnaire.rep.depuis).toBe('1_a_3_ans');
   });
 
-  test('le retour d’Android : une garde, qui se tait sous une feuille', () => {
+  test('le retour d’Android : une garde (une feuille posée par-dessus répond avant elle, `premiereGardeBloquante`)', () => {
     const b = bac();
     b.appel('ouvrirQuestionnaireSiDu()');
     const garde = b.ctx.gardeQuestionnaire;
     expect(garde()).toMatchObject({ raison: 'questionnaire' });
-    b.ctx.voileOuvert = { hidden: false };
-    expect(garde()).toBeNull();
-    b.ctx.voileOuvert = null;
     b.appel('fermerQuestionnaire()');
     expect(b.ctx.gardes).toEqual([]);
     expect(garde()).toBeNull();
@@ -684,7 +681,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
         Routeur: { ongletDe: () => null, PROFIL: 'profil', SAISIE: 'saisie' }, appliquerJeu: () => {},
         vues: { liste: { hidden: true }, questionnaire: { hidden: false } },
         $: () => null, Rendu: { rendreOnglets: () => {} }, doc: { querySelector: () => null },
-        seance: null, mesurerBarres: () => {}, marquerProfilVu: () => {}, toastRecap: null, cacherToastRecap: () => {}, arreterDuree: () => {}, arreterMouvement: () => {}, montrerBandeauMaj: () => {}
+        seance: null, poserLaPremiereLecture: () => {}, mesurerBarres: () => {}, marquerProfilVu: () => {}, toastRecap: null, cacherToastRecap: () => {}, arreterDuree: () => {}, arreterMouvement: () => {}, montrerBandeauMaj: () => {}
       };
       vm.createContext(ctx);
       vm.runInContext(extraire('montrer'), ctx);
@@ -716,7 +713,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
   });
 
   test('la déconnexion ferme le questionnaire et oublie l’envoi en vol', () => {
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee(?:, effacer)?)?)?\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, portee, effacer\)/);
     expect(extraire('oublierLaMemoireDuCompte')).toMatch(/fermerQuestionnaire\(\);\s*envoiProfil = null/);
   });
 });
@@ -808,7 +805,7 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
     expect(b.vueCourante().progression.total).toBe(11);
     choix('seances', 4); cont();                                     // sans séance : le programme reste après le temps
     expect(b.ecran()).toBe('programme');
-    expect(b.vueCourante().blocs[0].options.map((o) => o.cle)).toEqual(['moi', 'construis']);
+    expect(b.vueCourante().blocs[0].options.map((o) => o.cle).sort()).toEqual(['construis', 'moi']);   // leur ordre est jugé avec la reco du coach
     choix('programme', 'moi'); cont();
     expect(b.journal.profil.pop()).toEqual({ programme_choix: 'moi' });
     choix('coach', 'normal'); cont();

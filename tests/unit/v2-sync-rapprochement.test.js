@@ -211,7 +211,7 @@ describe('une séance montée PENDANT la synchronisation (21/11/2026, « 32 sér
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
     const debut = src.indexOf('async function synchroniser()');
     const corps = src.slice(debut, debut + 12000);
-    const iSeries = corps.indexOf('await Donnees.seriesDepuis(curseur)');
+    const iSeries = corps.indexOf('await Donnees.seriesDepuis(curseur, ');
     const iSeances = corps.indexOf('await Donnees.toutesLesSeances()');
     expect(iSeries).toBeGreaterThan(0);
     expect(iSeances).toBeGreaterThan(iSeries);

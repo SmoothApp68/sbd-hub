@@ -25,6 +25,21 @@ describe('119 — F10 : l’accord de « rep », une fois', () => {
   });
 });
 
+describe('CHA-10 — les phrases du moteur : « 1 rep », jamais « 1 reps »', () => {
+  const Moteur = require('../../v2/js/moteur.js');
+  const lisse = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
+  const chauffes = (visee) => lisse(Moteur.pourquoiDesChauffes({ pourquoiSur: { raison: 'demande', situation: 'paliers', nombre: 3, visee, derniere: 125, reference: 140 } }));
+  test('« Tes séries visent 1 rep », « 4 reps »', () => {
+    expect(chauffes(1)).toMatch(/Tes séries visent 1 rep : /);
+    expect(chauffes(4)).toMatch(/Tes séries visent 4 reps : /);
+  });
+  test('un nombre variable suivi de « reps » passe par `repsCitees` : aucun « + ’ reps » à la main', () => {
+    const source = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/moteur.js'), 'utf8');
+    const aLaMain = source.split('\n').filter((l) => /nombreFr\((?![A-Z_]{4,})[^']*(regle|cite)\([^)]*\)\) \+ ' reps/.test(l) && !/plancher/.test(l));
+    expect(aLaMain).toEqual([]);
+  });
+});
+
 describe('119 — une fonction d’affichage par mesure', () => {
   test('les six mesures ont leur en-tête ; aucune n’écrit « Charge » au-dessus d’une durée', () => {
     const e = (m) => Modele.affichageDeMesure(m).entete;

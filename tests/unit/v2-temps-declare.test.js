@@ -99,8 +99,8 @@ describe('60-1 — le branchement dans app.js', () => {
       feuilles, cartes
     };
     vm.createContext(ctx);
-    ctx.chauffesPrevuesDeLaRoutine = () => [];
-    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'structureDeLaRoutine', 'tempsDeLaRoutine', 'ouvrirPeuDeTemps']
+    ctx.chauffesPrevuesDeLaRoutine = () => []; ctx.seriesGardeesAuRetour = () => [];
+    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'structureDeLaRoutine', 'structureDuJour', 'tempsDeLaRoutine', 'ouvrirPeuDeTemps']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     return ctx;
   }

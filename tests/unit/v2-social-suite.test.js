@@ -19,9 +19,9 @@ test('« Sur ses traces » : la réponse d’un ami quitté n’écrit pas sur l
 
 test('un commentaire pas supprimé : la raison reste, rien n’est relu', async () => {
   const comm = { liste: [] }, lues = [];
-  await new Function('comm', 'Donnees', 'phraseDuReseau', 'console', 'texteErreur', 'dessinerCommentaires', 'chargerCommentaires',
+  await new Function('comm', 'Donnees', 'phraseDEchec', 'console', 'texteErreur', 'dessinerCommentaires', 'chargerCommentaires',
     extraire('supprimerCommentaire') + 'return supprimerCommentaire(1);')(
-    comm, { supprimerCommentaire: async () => { throw new Error('réseau'); } }, (x) => 'Il faut le réseau pour ' + x + '.', { warn() {} }, String, () => {}, async () => { lues.push(1); });
+    comm, { supprimerCommentaire: async () => { throw new Error('réseau'); } }, (e, x) => 'Il faut le réseau pour ' + x + '.', { warn() {} }, String, () => {}, async () => { lues.push(1); });
   expect(comm.erreur).toBe('Il faut le réseau pour supprimer ce commentaire.');
   expect(lues).toEqual([]);
 });
@@ -54,7 +54,7 @@ describe('le fil quand la lecture échoue', () => {
   const lire = async (ecran, lecture, { garde = null, horsLigne = false } = {}) => {
     const social = { fil: [{ session_id: 'ancien' }], urlsPhotos: {}, jeton: 0, horloge: 1 }, vus = [], ecrits = [];
     const f = new Function('social', 'ecranCourant', 'montrer', 'Routeur', 'ouvrirEcranSocial', 'dessinerFil', 'chargerLiens', 'publierScoresForce', 'lireLePointDActivite', 'Donnees', 'Social', 'medaillesDe', 'texteErreur', 'Cache', 'userId', 'horsLigne', 'Modele', 'console',
-      ['rendreFil', 'garderLeFil', 'filGarde', 'erreurSociale', 'sansReseau', 'phraseDuReseau'].map(extraire).join('\n') + 'var CLE_FIL = "social-fil"; return rendreFil;')(
+      ['rendreFil', 'garderLeFil', 'filGarde', 'erreurSociale', 'phraseDEchec', 'sansReseau', 'phraseDuReseau'].map(extraire).join('\n') + 'var CLE_FIL = "social-fil"; return rendreFil;')(
       social, ecran, () => {}, {}, () => {}, () => vus.push(social.fil && social.fil.map((l) => l.session_id)), async () => {}, async () => {}, () => {},
       { socialFilComplet: lecture }, { filRange: (x) => x, phraseNeRepondPas: Social.phraseNeRepondPas }, async () => [], String,
       { ecrireBrouillon: async (cle, v) => { ecrits.push(v); }, lireBrouillon: async () => garde }, () => 'moi', () => horsLigne,
@@ -92,14 +92,15 @@ describe('le fil quand la lecture échoue', () => {
 test('au retour du réseau, seul un écran social en panne se relit', () => {
   const jouer = (ecran, etats, voile) => {
     let n = 0;
-    new Function('ecranCourant', 'social', 'decouvrir', 'activite', 'voileOuvert', 'reessayerLEcran', extraire('relireLeSocialEnPanne') + 'relireLeSocialEnPanne();')(
-      ecran, { erreurFil: null, ami: null, guilde: null, ...etats }, etats.decouvrir || null, null, !!voile, () => { n++; });
+    new Function('ecranCourant', 'social', 'decouvrir', 'activite', 'invitation', 'voileOuvert', 'reessayerLEcran', extraire('relireLeSocialEnPanne') + 'relireLeSocialEnPanne();')(
+      ecran, { erreurFil: null, ami: null, guilde: null, ...etats }, etats.decouvrir || null, null, etats.invitation || null, !!voile, () => { n++; });
     return n;
   };
   expect(jouer('fil', { erreurFil: 'x' })).toBe(1);
   expect(jouer('fil', {})).toBe(0);
   expect(jouer('fil', { erreurFil: 'x' }, true)).toBe(0);
   expect(jouer('decouvrir', { decouvrir: { etat: 'erreur' } })).toBe(1);
+  expect(jouer('invitation', { invitation: { etat: 'erreur' } })).toBe(1);
   expect(jouer('guilde', { guilde: { etat: 'ok' } })).toBe(0);
   expect(jouer('liste', { erreurFil: 'x' })).toBe(0);
 });

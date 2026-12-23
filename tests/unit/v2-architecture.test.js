@@ -988,7 +988,7 @@ const NOTIONS = [
       'même définition que la salle »). 175 (MOTEUR §9.7 bis) : le gros cran — le plancher de son test ne descend pas sous 8 reps ' +
       'sur une isolation — la lit pour la donner au moteur (`optionsDeConsigne`, l\'option `isolation`). (« Au max » disparaît, 20/11/2026 : le générateur ne la donne plus à `auMaxDe`.)' },
   { notion: 'l’ancienneté telle que le coach la lit (la tranche du profil, sauf la sortie avant un an, `debutant_fin`)', pr: 'correctif 23/12/2026',
-    module: 'profil.js', fonction: 'ancienneteDuCoach', lecteurs: ['app.js', 'questionnaire.js'],
+    module: 'profil.js', fonction: 'ancienneteDuCoach', lecteurs: ['app.js', 'questionnaire.js', 'reco.js'],
     par: ['estDebutant', 'profilDuCoach', 'isolationsPourConstruire'],
     parAilleurs: { 'app.js': ['entreesDuPlan', 'planActuel', 'entreeDuProgramme'], 'questionnaire.js': ['profilPourReco'] },
     raison: 'La DURÉE (`profiles.anciennete`) et le NIVEAU (`debutant_fin`) sont deux faits ; une seule fonction les réunit pour le moteur, le ' +
@@ -998,6 +998,16 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['repriseDuJour'] },
     raison: 'Q64 : la question « On repart en douceur ? » et la réponse qui lui appartient (`Profil.repriseAProposer`) lisent la même coupure ; l’écran ne ' +
       'compte aucun jour, et la phrase ne dit jamais la durée (CADRAGE §3.1 bis).' },
+  { notion: 'l’arrêt auquel répond le « Oui » à « On repart en douceur ? » (dernière séance d’avant, première séance d’après)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'arretDuOui', lecteurs: ['profil.js'],
+    parAilleurs: { 'profil.js': ['prudenceDuProfil'] },
+    raison: 'La dose d’une reprise se lit sur l’arrêt de la PERSONNE (un exercice hebdomadaire est absent une semaine de plus que l’arrêt). Le profil le donne à la ' +
+      'prudence avec le jour du « Oui » ; il se déduit des séances par `coupureDuRetour`, rien n’est stocké ni compté ailleurs.' },
+  { notion: 'les mots de la carte « On repart en douceur ? » (titre, phrase selon la coupure, boutons, mots dits après la réponse)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'invitationDeReprise', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['repriseDuJour'] },
+    raison: 'La carte ne promet que ce que le moteur fait : la suite dite (une marche ou un cran par séance) est celle de la table des doses pour CETTE coupure. ' +
+      'L’app pose la carte, elle n’en écrit aucun mot.' },
   { notion: 'plus aucune séance dans la fenêtre du moteur (90 jours) : le carnet repart d’une charge, sans historique lu', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'sansHistorique', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['habituelleDe'] },
@@ -1246,7 +1256,7 @@ const NOTIONS = [
       '`SPORTS`, le même registre que l’allure.' },
   { notion: 'la phrase de la médaille ([gras, gris])', pr: '55-U1',
     module: 'modele.js', fonction: 'phraseDeRecord', lecteurs: ['app.js', 'faits.js'],
-    parAilleurs: { 'app.js': ['medailleSurLigne'], 'faits.js': ['recordsDuJour'] },
+    parAilleurs: { 'faits.js': ['recordsDuJour'] },
     raison: 'MOTEUR §9.23 : les mots de la médaille, une fois — le cap rond, la charge pour N reps, le volume, ' +
       'la durée, et le record d’avant avec sa date (120, D1 : plus le 1RM estimé).' },
   { notion: 'la ligne « mieux un jour » (une durée ou une distance qui bat la meilleure : un fait sur la ligne du coach)', pr: '268-U1',
@@ -1275,8 +1285,8 @@ const NOTIONS = [
   { notion: 'la fenêtre des 12 mois d’un matériel (machines, poulies, haltères, Smith)', pr: '55-U1',
     module: 'moteur.js', fonction: 'plancherDuMateriel', lecteurs: ['modele.js', 'faits.js'],
     par: ['chargeVoisine'],
-    parAilleurs: { 'modele.js': ['recordsBattus', 'seancesDuPerimetre'], 'faits.js': ['pointsDeLExercice'] },
-    raison: 'MOTEUR §10.2 et §9.23 : la charge voisine du coach et les records comparent sur la même ' +
+    parAilleurs: { 'modele.js': ['seancesDuPerimetre'], 'faits.js': ['pointsDeLExercice'] },
+    raison: 'MOTEUR §10.2 et §9.23 : la charge voisine du coach et le tableau des records comparent sur la même ' +
       'liste de matériels et la même fenêtre — un seul câblage.' },
   { notion: 'la plus petite charge du matériel ou de la salle (rien de plus léger n’existe)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'rienDePlusLeger', lecteurs: ['plan.js'],
@@ -1371,7 +1381,7 @@ const NOTIONS = [
   { notion: 'les records d’une série de la séance en cours (la médaille)', pr: '58-U1',
     module: 'faits.js', fonction: 'recordsDeLaSerie', lecteurs: ['app.js'],
     par: ['recordsDuJour', 'journalDuJour'],
-    parAilleurs: { 'app.js': ['medailleSurLigne', 'mieuxSurLigne'] },
+    parAilleurs: { 'app.js': ['mieuxSurLigne'] },
     raison: 'MOTEUR §9.23 : la médaille sous une rangée et la feuille « Terminer » lisent le même ' +
       'calcul.' },
   { notion: 'les records du jour (la feuille « Terminer »)', pr: '58-U1',
@@ -1514,9 +1524,13 @@ const NOTIONS = [
     raison: 'QUESTIONNAIRE-COACH-V2 §1.2 : rien de ce que les séries savent n’est demandé, c’est montré — ' +
       'l’écran « Ce que je sais » et la durée habituelle de l’écran « Temps » lisent ce fait, aucun ne recompte.' },
   // ── 60-2a — « JUSTE UN CARNET » SE TAIT PARTOUT, D'UNE SEULE VOIX ─────────
+  { notion: 'la fourchette de reps d’une consigne (23/12/2026 : l’étiquette et la puce d’intention disaient deux fourchettes au poids du corps)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'fourchetteDeReps', lecteurs: ['app.js'],
+    raison: 'les bornes du poids du corps quand la consigne en porte, sinon celles de sa zone : `etiquetteZone` et la puce de la tête lisent la même.' },
   { notion: 'le silence du coach au profil (« Juste un carnet », MOTEUR I13 : le plan, la semaine allégée annoncée, le badge et la carte de fin de bloc)', pr: '60-U2',
-    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js', 'profil.js'],
+    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js', 'profil.js', 'comment-decide.js'],
     parAilleurs: { 'plan.js': ['planDeSeance', 'verifierSilenceDuProgramme'],
+                   'comment-decide.js': ['page'],   // « Comment ton coach décide » dit que le coach se tait
                    'profil.js': ['repriseAProposer'],   // Q64 : « On repart en douceur ? » ne se demande jamais en « Juste un carnet »
                    'app.js': ['semaineAllegeeEnCours', 'programmeDuDossierCalcule', 'rendreBandeauPhase'] },
     // La forme écrite à la main, hors du moteur : l'intention du PROFIL comparée à
@@ -1747,10 +1761,10 @@ const NOTIONS = [
     raison: 'BILANS-V2 §1.1 : UN ordre, celui de « Tes exercices » (`exercicesFrequents`, le même tri) lu sur [début, fin] de la période ; le moteur du bilan ' +
       'le reçoit dans l’entrée (`e.ordre`) pour choisir l’exercice de `avance` (le premier gain dans l’ordre) et de `charge` (le premier qui a progressé) : ' +
       'aucun écran ne trie les exercices.' },
-  { notion: 'les médailles de l’année (le choix des trois du premier plan, une par niveau, sur les entrées de `medaillesParNiveau`)', pr: 'correctif 11/12/2026',
+  { notion: 'les médailles de l’année (le choix des trois du premier plan, sur les entrées de `medaillesDeLaListe`)', pr: 'correctif 11/12/2026',
     module: 'faits.js', fonction: 'medaillesDeLAnnee', lecteurs: ['app.js'],
-    raison: 'BILANS-V2 §8 : AUCUN second calcul de médaille. L’écran `medailles` lit UN objet, mémorisé avec le bilan : le total et les niveaux de `medaillesParNiveau` (sur ' +
-      '`recordsDeLaSeance`, la règle finale de #849 : or, argent, bronze), les ors de `orsDeLaPeriode`, et le seul CHOIX des trois du premier plan (une par niveau, le plus gros écart) ; ' +
+    raison: 'BILANS-V2 §8 : AUCUN second calcul de médaille. L’écran `medailles` lit UN objet, mémorisé avec le bilan : le total de `medaillesDeLaListe` (sur ' +
+      '`recordsDeLaSeance`) et le seul CHOIX des trois du premier plan (les plus gros gains relatifs, un par exercice) ; ' +
       'l’écran ne boucle pas sur les séances et ne choisit rien.' },
   { notion: 'la salle d’une scène de l’année (barre et disques présents, pas de la pile, crans d’haltères)', pr: 'correctif 11/12/2026',
     module: 'faits.js', fonction: 'salleDeLaScene', lecteurs: ['app.js'],
@@ -1877,6 +1891,10 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'structureAllegee', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.18 (51-1 ter) : la durée allégée de la routine se lit par la même part allégée que la séance ' +
       '(`seriesAllegees`, §14.4) ; l’écran n’enlève aucune série lui-même.' },
+  { notion: 'la structure d’une séance de reprise (les séries que chaque exercice gardera ce jour-là)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'structureDuRetour', lecteurs: ['app.js'],
+    raison: 'Delta « la durée d’une séance de reprise » : le compte vient de la consigne du plan (`retourSeries`) ; la fonction ne fait que ' +
+      'le poser sur la structure, par la même découpe que la semaine allégée (`garderLesSeries`).' },
   { notion: 'les séries de travail qu’une semaine légère retire d’une routine', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'seriesEnMoins', lecteurs: ['app.js'],
     motif: /\.\s*seriesEnMoins\s*\(/,   // un appel : la carte lit le champ du même nom, déjà compté
@@ -1913,8 +1931,8 @@ const NOTIONS = [
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
   { notion: 'le jour d’un instant à l’heure de Paris (la semaine et le mois d’une guilde)', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'jourDeParis', lecteurs: ['faits.js'],
-    raison: 'DAT-3 : la base compte la semaine et le mois d’une guilde à Paris ; mes nombres publiés suivent le même calendrier.' },
+    module: 'moteur.js', fonction: 'jourDeParis', lecteurs: ['faits.js', 'social.js'],
+    raison: 'DAT-3 : la base compte la semaine et le mois d’une guilde à Paris ; mes nombres publiés et les jours restants du défi suivent le même calendrier.' },
   { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js'],
     raison: 'la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
@@ -2480,7 +2498,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js'],
+    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +
@@ -2649,25 +2667,20 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['viderEtatDuCompte'] },
     raison: 'l’effacement est le défaut (`cleDuCompte`) : seules les clés de l’appareil et celles qui portent l’identifiant du ' +
       'compte restent ; une clé ajoutée demain sans y penser ne peut pas passer d’un compte au suivant.' },
-  // ── 11/12/2026 — LES MÉDAILLES : UNE RÈGLE, UN NIVEAU, partout (consigne d'Aurélien : « une seule et même logique de médaille, aucun doublon »)
-  { notion: 'le niveau d’une médaille (or, argent, bronze), dérivé des colonnes du journal', pr: 'correctif 11/12/2026',
-    module: 'modele.js', fonction: 'niveauDesRecords', lecteurs: ['faits.js', 'jeu.js'],
-    par: ['recordsBattusAvecNiveau'],
-    interditAilleurs: { motif: /\bniveau\w*\s*[:=]\s*(['"])(?:or|argent|bronze)\1|\bTYPES_OR\b|\bGAIN_ARGENT\b|\bPLAFOND_REPS_MEDAILLE\b/,
+  // ── 23/12/2026 — UNE SEULE MÉDAILLE, DES TYPES NOMMÉS (« une seule et même logique de médaille, aucun doublon »)
+  { notion: 'le nom des types d’une médaille (« Force estimée · Meilleure série »)', pr: 'correctif 23/12/2026',
+    module: 'modele.js', fonction: 'nomsDesTypes', lecteurs: ['faits.js', 'annee.js', 'app.js'],
+    interditAilleurs: { motif: /\bniveau\w*\s*[:=]\s*(['"])(?:or|argent|bronze)\1|\bPLAFOND_REPS_MEDAILLE\b|\bPART_D_UNE_VRAIE_SERIE\b/,
       sauf: {},
-      raison: 'un niveau de médaille posé à la main, ou un seuil de la règle (gain d’argent, plafond des reps) recopié : passer par `Modele.niveauDesRecords` / `Modele.recordsBattus`' },
-    raison: 'le récap, le détail d’une séance, la fiche, les bilans (mois, saison, année), le jeu (XP), la guilde et le fil lisent le MÊME niveau : celui de ' +
-      '`niveauDesRecords` — sur les records de la série du jour (`recordsBattus`, qui le pose) ou sur les lignes du journal (`recordsDuJournal`, qui le dérive par série). ' +
-      'Aucune colonne `niveau` : le type et le gain (`valeur` − `ancien`) le disent.' },
-  { notion: 'les médailles d’une liste, par niveau (le total et les trois listes)', pr: 'correctif 11/12/2026',
-    module: 'faits.js', fonction: 'medaillesParNiveau', lecteurs: ['app.js'],
-    raison: 'le bilan du mois (« 12 médailles : 6 or, 1 argent, 5 bronze ») et la liste « Tous les records du mois » lisent UNE fonction ; `annee.js` et `rendu.js` ne recomptent rien.' },
-  { notion: 'les ors d’une période (« N ors gagnés, M encore en titre au 31/12 »)', pr: 'correctif 11/12/2026',
-    module: 'faits.js', fonction: 'orsDeLaPeriode', lecteurs: ['app.js'],
-    par: [],
-    raison: 'calculé à l’affichage sur la règle de la médaille (`recordsDeLaSeance`) et la plus lourde de la fiche (`recordsDeLExercice`), jamais écrit ; l’écran lit.' },
-  { notion: 'l’ancien or d’un exercice (« détrôné par 170 kg le 12 oct. »)', pr: 'correctif 11/12/2026',
-    module: 'faits.js', fonction: 'ancienOrDeLExercice', lecteurs: ['app.js'],
+      raison: 'un métal ou un seuil de la règle recopié : passer par `Modele.recordsBattus` / `Modele.nomsDesTypes`' },
+    raison: 'le récap, le détail d’une séance, le mois, le bloc, l’année et le fil disent le MÊME type à côté de la médaille. Une médaille n’a aucun ' +
+      'niveau ; ses types se calculent (`recordsBattus`), ils ne s’écrivent jamais au journal.' },
+  { notion: 'les médailles d’une liste (le total, une ligne par exercice)', pr: 'correctif 23/12/2026',
+    module: 'faits.js', fonction: 'medaillesDeLaListe', lecteurs: ['app.js'],
+    par: ['medaillesDeLAnnee'],
+    raison: 'le bilan du mois, celui de l’année et « Tous les records du mois » lisent UNE fonction ; `annee.js` et `rendu.js` ne recomptent rien.' },
+  { notion: 'l’ancien record d’un exercice (« Ancien record : 165 kg, battu par 170 kg le 12 oct. »)', pr: 'correctif 23/12/2026',
+    module: 'faits.js', fonction: 'ancienRecordDeLExercice', lecteurs: ['app.js'],
     raison: 'la fiche dit la dernière fois que la charge la plus lourde a été battue, lue sur `recordsCalcules` (la règle de la médaille) ; aucun second calcul.' },
   { notion: 'le seuil de stagnation d’un exercice (le pas du compteur)', pr: 'correctif 20/12/2026',
     module: 'moteur.js', fonction: 'pasDuCompteur', lecteurs: ['plan.js', 'app.js'],
@@ -3287,7 +3300,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(66);   // 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
+    expect(FAITS.length).toBe(65);   // 23/12/2026 « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ;   // 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 
@@ -3887,7 +3900,7 @@ const REGISTRE_ECRITURES = [
     raison: 'annuler un lien exige le serveur : il doit cesser de servir tout de suite (v2_165)' },
   { fn: 'invitationUtiliser', chemin: 'liste-blanche', appelants: ['app.js:vueInvitation'],
     raison: 'suivre par un lien brûle le jeton côté serveur, qui décide du statut (accepté ou demande) ; rien n’est gardé localement (v2_165)' },
-  { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerLesMedias'],
+  { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerLaFileDesMedias'],
     raison: 'les photos et la vidéo de séance sont gardées dans le magasin `medias` puis partent quand la séance existe en base : téléversement privé puis ligne `seance_photos`, rejouables (le nom vient de l’identifiant du média), retirés ensemble si l’un échoue (v2_162, file des médias du 23/12)' },
   { fn: 'socialSignalerMedia', chemin: 'liste-blanche', appelants: ['app.js:ouvrirFeuilleSignalement'],
     raison: 'signaler une photo ou une vidéo exige le serveur, qui retrouve l’auteur et le fichier (10 par jour, v2_177) ; un échec se dit sur la feuille' },
@@ -3980,6 +3993,8 @@ const REGISTRE_ECRITURES = [
     raison: 'l’adresse d’envoi de CET appareil se pose sur le toucher de l’interrupteur (et rafraîchit le fuseau) ; sans réseau, rien n’est dit allumé' },
   { fn: 'quitterAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:quitterLesNotifications'],
     raison: 'éteindre ou se déconnecter efface l’adresse d’envoi de l’appareil : un envoi qu’on croit coupé doit l’être' },
+  { fn: 'quitterMesAutresAppareilsPush', chemin: 'liste-blanche', appelants: ['app.js:quitterMesAutresAppareils'],
+    raison: 'changer son mot de passe exige le serveur et coupe les envois vers les autres appareils (un téléphone perdu) ; celui-ci garde les siens' },
   // `executer` : une réponse du chantier 26 encore en file (une ligne, des champs) — par la file, elle aussi.
   { fn: 'majExercice', chemin: 'liste-blanche', appelants: ['app.js:executer'], raison: RAISON_BIBLIOTHEQUE }
 ];

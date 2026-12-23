@@ -41,7 +41,8 @@
 
   // Enchaîne les tranches jusqu'à ce que le serveur en rende moins qu'une page.
   // `tranche(derniereCle, taille)` rend une promesse { data, error }.
-  async function paginerParCle(tranche, cle) {
+  // `surPage(n)` (facultatif) : le nombre de lignes déjà arrivées, à chaque page (la barre de la première lecture).
+  async function paginerParCle(tranche, cle, surPage) {
     var tout = [];
     var dernier = null;
     for (var tours = 0; tours < MAX_TRANCHES; tours++) {
@@ -49,6 +50,7 @@
       if (r.error) throw r.error;
       var lot = r.data || [];
       tout = tout.concat(lot);
+      if (surPage) surPage(tout.length);
       if (lot.length < PAGE) return tout;
 
       var suivant = lot[lot.length - 1][cle];
@@ -208,7 +210,7 @@
 
   // INCRÉMENTAL : 15 Mo, qu'on ne retélécharge pas. Une ligne neuve porte
   // `created_at`, une ligne retouchée porte `modifie_a` — il faut les deux.
-  function seriesDepuis(curseur) {
+  function seriesDepuis(curseur, surPage) {
     return SERIES.avec(function () {
       return paginerParCle(trancheur(function () {
         var q = client().from('sets').select(colonnesSerie());
@@ -216,7 +218,7 @@
         // conjugue les filtres de premier niveau — (neuve OU retouchée) ET id > x.
         if (curseur) q = q.or('created_at.gt.' + curseur + ',modifie_a.gt.' + curseur);
         return q;
-      }, 'id'), 'id');
+      }, 'id'), 'id', surPage);
     });
   }
 
@@ -976,6 +978,13 @@
     if (r.error) throw r.error;
   }
 
+  // Le mot de passe change : mes AUTRES appareils ne reçoivent plus rien (un téléphone perdu). `endpoint` : celui-ci, gardé, ou `null`.
+  async function quitterMesAutresAppareilsPush(userId, endpoint) {
+    var q = client().from('push_abonnements').delete().eq('user_id', userId);
+    var r = await (endpoint ? q.neq('endpoint', endpoint) : q);
+    if (r.error) throw r.error;
+  }
+
   // ══ 18/12/2026 — LE JOURNAL D'ERREURS DE LA BÊTA (table `erreurs_client`, migration `erreurs-client`) ════════════════════
   // Insertion SEULE (aucune politique de lecture pour l'utilisateur), `user_id` posé par la base (`auth.uid()`), plafond par jour
   // et par personne côté serveur (au-delà, la ligne est ignorée sans erreur). Les lignes viennent de `THErreurs`, déjà nettoyées.
@@ -1194,6 +1203,7 @@
     'reglages_exercices, ' +
     // 23/12/2026 — ce qu'un inconnu voit dans Découvrir (text NULL, v2_167). FACULTATIVE : absente, le profil se lit sans elle.
     'apercu_inconnus, ' +
+    'format_semaine, ' +
     'isolations_en_plus, ' +
     // 23/12/2026 — le choix des supersets et les paires séparées (jsonb NULL, v2_173). FACULTATIVE : absente, le profil se lit sans elle.
     'supersets';
@@ -1204,7 +1214,7 @@
   // Une colonne de cette liste n'est qu'un confort (l'appareil garde sa propre mémoire) : si la base dit qu'elle
   // n'existe pas, elle quitte la lecture et l'écriture POUR LA SESSION, et la même requête repart une fois sans elle.
   // La migration lancée, le prochain démarrage la reprend. Une colonne obligatoire n'entre JAMAIS ici.
-  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus', 'supersets'];
+  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus', 'supersets', 'format_semaine'];
   var PROFIL = facultatives(COLONNES_FACULTATIVES);
   function colonnesProfil() {
     return COLONNES_PROFIL.split(', ').filter(function (c) { return !PROFIL.absentes[c]; }).join(', ');
@@ -1458,11 +1468,17 @@
     }
     return faites;
   }
-  // Mes vidéos en ligne, la plus ancienne d'abord : pour savoir s'il reste de la place, et choisir laquelle retirer.
-  async function mesVideos(moi) {
-    var r = await client().from('seance_photos').select('chemin, duree_s, cree_le, sessions(titre, debut)').eq('user_id', moi).eq('genre', 'video').order('cree_le');
+  // Mes photos et vidéos en ligne (`genre` : un seul des deux), les vidéos d'abord, puis la plus ancienne : pour choisir quoi retirer.
+  async function mesMedias(moi, genre) {
+    var q = client().from('seance_photos').select('chemin, genre, duree_s, cree_le, sessions(titre, debut)').eq('user_id', moi);
+    var r = await (genre ? q.eq('genre', genre) : q).order('genre', { ascending: false }).order('cree_le');
     if (r.error) throw r.error;
     return r.data || [];
+  }
+  function mesVideos(moi) { return mesMedias(moi, 'video'); }
+  // v2_192 — la place prise par mes fichiers : { octets, max, tout_plein }. Illisible, `null` : on tente l'envoi, la base tranche.
+  async function maPlaceMedias() {
+    try { return await rpc('ma_place_medias'); } catch (e) { return null; }
   }
   // La base refuse la 21e vidéo (`media_controle`, v2_177).
   function plafondDeVideos(erreur) { return !!erreur && String(erreur.message || '').indexOf('video_plafond') >= 0; }
@@ -1533,9 +1549,6 @@
   }
   // 89 (SOCIAL-V1 « Étage 2 », v2_079) — réservé aux mutuels, gardé par la base (`social_mutuel`).
   async function socialExercicesAmi(userIdCible) { return (await rpc('social_exercices_ami', { p_user: userIdCible })) || []; }
-  async function socialSeriesExercice(userIdCible, slug) {
-    return (await rpc('social_series_exercice', { p_user: userIdCible, p_slug: slug })) || [];
-  }
   // 23/12/2026 (v2_190) — les séries datées d'un ami sur ces exercices : un seul objet, la forme de `faits.carnetPartage`.
   async function socialSeriesCommunes(userIdCible, slugs) {
     return (await rpc('social_series_communes', { p_user: userIdCible, p_slugs: slugs })) || { seances: [], exercices: {} };
@@ -1700,7 +1713,7 @@
     mesMensurations: mesMensurations,
     enregistrerMensuration: enregistrerMensuration,
     etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
-    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush,
+    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush, quitterMesAutresAppareilsPush: quitterMesAutresAppareilsPush,
     ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,
@@ -1751,12 +1764,12 @@
     socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialSignalerMedia: socialSignalerMedia, socialSignalerMessage: socialSignalerMessage, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
     invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
-    envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
+    envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, mesMedias: mesMedias, maPlaceMedias: maPlaceMedias, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
     socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,
     bloquer: bloquer, debloquer: debloquer, reagir: reagir, retirerReaction: retirerReaction,
-    socialExercicesAmi: socialExercicesAmi, socialSeriesExercice: socialSeriesExercice, socialSeriesCommunes: socialSeriesCommunes,
+    socialExercicesAmi: socialExercicesAmi, socialSeriesCommunes: socialSeriesCommunes,
     socialScoresForce: socialScoresForce, socialMeilleuresCharges: socialMeilleuresCharges, publierScores: publierScores, retirerScores: retirerScores,
     guildeMoi: guildeMoi, guildeMembres: guildeMembres, guildeInvitationsRecues: guildeInvitationsRecues,
     guildeSemaine: guildeSemaine, guildeProgression: guildeProgression, guildeFil: guildeFil,

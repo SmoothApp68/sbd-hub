@@ -121,7 +121,7 @@
   // chaque priorité a reçu), jamais une alerte ; `construireLeProgramme` rend les seules routines.
   function construireAvecFaits(catalogue, entree, ctx) {
     var Generateur = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles, e = entree || {};
-    var routines = Generateur.generer(catalogue, entree), faits = null;
+    var routines = Generateur.generer(catalogue, entree), faits = null, tableDepart = routines;
     var cible = typeof ctx.cible === 'number' ? ctx.cible : null, declaree = Number(ctx.declaree) > 0 ? Number(ctx.declaree) : null;
     var cibles = Cibles.ciblesPour(e);
     var aRemplir = cible !== null ? cible : declaree;
@@ -153,6 +153,8 @@
     if (cibles) faits = Object.assign({}, faits, { repere: repereBas(finie, cibles, aRemplir, catalogue, entree, ctx) });
     // 23/12/2026 — sans table de volume (Force, Forme), un muscle que la limite de temps fait passer sous le repère bas se dit aussi.
     else if (cible !== null) faits = Object.assign({}, faits, { coupe: perdusSousLeRepere(avantCoupe, finie, catalogue), cible: cible });
+    var absentes = isolationsAbsentes(tableDepart, finie, e);
+    if (absentes.length) faits = Object.assign({}, faits, { isolations: { absentes: absentes, minutes: aRemplir } });
     var plein = reglageSansEffet(finie, cibles, aRemplir, catalogue, entree, ctx);
     if (plein) faits = Object.assign({}, faits, { reglage: plein });
     return { routines: finie, faits: faits, supersets: journalDesSupersets };
@@ -199,6 +201,38 @@
     else if (typeof ctx.cible !== 'number' && minutes !== null && suffit({}, { declaree: minutes + MINUTES_DE_PLUS })) r.remede = 'minutes';
     return r;
   }
+  // 23/12/2026 — « Changer de format » (delta 2026-12-23-format-de-semaine) : chaque format ouvert, construit comme le programme lui-même, et ce qu'il donne.
+  // `lignes` : par muscle (but à cibles) les séries et les passages ; sans cibles (Forme), le haut et le bas du corps et leurs passages.
+  // `null` s'il n'y a pas de choix. Rien n'est écrit.
+  function comparerLesFormats(catalogue, entree, ctx) {
+    var G = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles;
+    var ouverts = G.formatsDe(entree);
+    if (!ouverts) return null;
+    return ouverts.map(function (f) {
+      var e = Object.assign({}, entree, { format: f.cle });
+      var routines = construireAvecFaits(catalogue, e, Object.assign({}, ctx, { sansRemede: true })).routines.filter(function (rt) { return rt.exercices.length; });
+      var cibles = Cibles.ciblesPour(e);
+      var lignes = cibles ? Cibles.tableauDeLaSemaine(routines, cibles, catalogue) : partiesDuCorps(routines, catalogue);
+      var bas = cibles ? racine.THModele.PLANCHER_DE_SERIES : null;
+      return { cle: f.cle, nom: f.nom, desc: f.desc, conseille: f.conseille, pourquoi: f.pourquoi, lignes: lignes,
+        sous: bas === null ? [] : lignes.filter(function (x) { return x.series < bas - EPS; }),
+        uneFois: lignes.filter(function (x) { return x.fois < 2; }),
+        seances: routines.map(function (rt) { return { nom: rt.nom, exercices: rt.exercices.map(function (l) { return l.exercise_slug; }) }; }) };
+    });
+  }
+  function partiesDuCorps(routines, catalogue) {
+    var S = racine.THSemaine;
+    return [['haut', 'Haut du corps'], ['bas', 'Bas du corps']].map(function (p) {
+      var fois = routines.filter(function (rt) {
+        return rt.exercices.some(function (l) {
+          var f = catalogue[l.exercise_slug], g = f && S.zoneDuMuscle((f.muscles_primaires || [])[0]);
+          return !!g && g.etage === p[0];
+        });
+      }).length;
+      return { cle: p[0], nom: p[1], series: null, fois: fois };
+    });
+  }
+
   // 23/12/2026 — LE RÉGLAGE « À FOND » QUI NE TIENT PAS DANS LE TEMPS CHOISI : au moins la moitié des muscles restent sous la plage demandée SANS une série de plus que le réglage
   // du milieu. Le remède est vérifié en reconstruisant, comme `repereBas` : un quart d'heure de plus par séance (jamais à qui a dit « C'est mon maximum »), sinon une séance de plus.
   // Rend `{ minutes, enPlus: séries de plus que le réglage du milieu, remede, avecRemede: séries de plus qu'aujourd'hui }`, ou `null` : rien à dire.
@@ -274,6 +308,11 @@
     return phrases.length ? phrases.join(' ') : null;
   }
 
+  // Un des écarts laisse-t-il un muscle sous le repère bas de la semaine (`Modele.PLANCHER_DE_SERIES`) ? L'aperçu le dit alors sans rien déplier.
+  function unMuscleSousLePlancher(faits) {
+    return !!faits && Array.isArray(faits.ecarts) && faits.ecarts.some(function (x) { return !!x.texte && x.valeur < racine.THModele.PLANCHER_DE_SERIES - 1e-9; });
+  }
+
   // Le réglage « À fond » que le temps choisi ne laisse pas passer : le fait et le remède vérifié (jamais la cause : le temps, ou le repère par muscle et par séance). `null` : rien à dire.
   function phraseDuReglage(faits, seances) {
     var r = faits && faits.reglage;
@@ -282,6 +321,39 @@
     var deplus = function (n) { return n + ' série' + (n > 1 ? 's' : '') + ' de plus'; };
     return 'En ' + seances + ' \u00d7 ' + r.minutes + '\u00a0min, ' + nom('charge') + ' donne ' + (r.enPlus ? 'seulement ' + deplus(r.enPlus) : 'autant de séries') + ' par semaine que ' + nom('standard') +
       '.' + (r.remede ? ' Avec ' + (r.remede === 'seance' ? 'une séance de plus' : MINUTES_DE_PLUS + '\u00a0min de plus par séance') + ', tu en as ' + r.avecRemede + ' de plus.' : '');
+  }
+
+  // 23/12/2026 — « Des exercices en plus ? » : un exercice coché que la semaine finie n'a pas se dit. `cause` : 'temps' (le générateur l'avait posé, la durée l'a retiré) ou
+  // 'materiel' (il ne l'a jamais trouvé). Rend `[{ cle, cause }]`.
+  function isolationsAbsentes(avant, finie, entree) {
+    var G = racine.THGenerateur;
+    var a = function (rts, d) { return rts.some(function (rt) { return liste(rt.exercices).some(function (l) { return contient(G.MOTIFS[d.famille], l.exercise_slug); }); }); };
+    return racine.THModele.ISOLATIONS_EN_PLUS.filter(function (d) { return contient(liste(entree.isolations), d.cle) && !a(finie, d); })
+      .map(function (d) { return { cle: d.cle, cause: a(avant, d) ? 'temps' : 'materiel' }; });
+  }
+  function phraseDesIsolations(faits) {
+    var r = faits && faits.isolations;
+    if (!r) return null;
+    var M = racine.THModele, noms = function (cause) {
+      return M.enumerer(r.absentes.filter(function (x) { return x.cause === cause; }).map(function (x) {
+        return M.ISOLATIONS_EN_PLUS.filter(function (d) { return d.cle === x.cle; })[0].libelle.toLowerCase(); }));
+    };
+    var temps = noms('temps'), materiel = noms('materiel');
+    return [temps ? 'Pas mis dans ton programme : ' + temps + '. ' + (r.minutes !== null ? M.dureeEnMinutes(r.minutes) + ' par séance ne suffisent pas pour les ajouter.' : 'Tes séances sont déjà pleines.') : null,
+      materiel ? 'Avec ton matériel, je n\u2019ai pas d\u2019exercice en plus pour : ' + materiel + '.' : null].filter(Boolean).join(' ');
+  }
+
+  // CE QUE L'APERÇU DIT DU PROGRAMME (23/12/2026), deux listes, jamais une phrase qui en cache une autre :
+  //   devant   : un choix de la personne qui n'a pas pu être suivi (le nombre de séances, une priorité, un exercice en plus, « À fond ») ou un muscle sous le repère bas ;
+  //   explique : pourquoi la semaine est faite ainsi, rangé sous « Comment il est construit ».
+  function annonces(catalogue, entree, faits, seances) {
+    var G = racine.THGenerateur, ecarts = phraseDesEcarts(faits, seances), sous = unMuscleSousLePlancher(faits);
+    var semaine = G.phraseDuPlus65(catalogue, entree) || G.phraseDeLaSemaineDeCalisthenie(entree, seances) || G.phraseDeLaSemaineDeForme(entree) || G.phraseDuDebutantAccessoires(catalogue, entree) || G.phraseDuDebutantSeances(catalogue, entree);
+    var moins = seances < entree.jours;   // moins de séances que demandé
+    return {
+      devant: [moins ? semaine : null, phraseDesPriorites(faits), phraseDesIsolations(faits), sous ? ecarts : phraseDuReglage(faits, seances)].filter(Boolean),
+      explique: [moins ? null : semaine, sous ? null : ecarts, G.phraseDesLonguesSeances65(entree)].filter(Boolean)
+    };
   }
 
   // Une priorité de zone qui n'a reçu AUCUNE série de plus se dit (23/12/2026) : un fait et sa cause, jamais un silence. `null` : rien à dire.
@@ -473,7 +545,8 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites, phraseDuReglage: phraseDuReglage,
+    construireLeProgramme: construireLeProgramme,
+    comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
     volumeDe: volumeDe,
     valider: valider
   };

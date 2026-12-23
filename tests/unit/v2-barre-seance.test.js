@@ -155,7 +155,7 @@ function barre(sur) {
   Rendu().rendreBandeauSeance(cible, Object.assign({
     titre: 'Haut du corps', debut: new Date(Date.now() - 47 * MIN).toISOString(),
     compte: { series: 6, validees: 6, travail: 5 }, modifier: false, selection: null, edition: false,
-    surModifier: () => {}, surAnnulerSelection: () => {}, surTerminer: () => {}
+    surAnnulerSelection: () => {}, surTerminer: () => {}
   }, sur || {}));
   return cible;
 }
@@ -171,11 +171,11 @@ const lire = (n) => {
 };
 
 describe('ce que la barre montre', () => {
-  test('en séance : titre, durée, séries de travail, Modifier, Terminer — rien d’autre', () => {
+  test('en séance : titre, durée, séries de travail, Terminer — rien d’autre', () => {
     const b = barre();
-    expect(lire(b)).toBe('Haut du corps 47 min · 5 séries de travail Modifier Terminer');
+    expect(lire(b)).toBe('Haut du corps 47 min · 5 séries de travail Terminer');
     expect(b.querySelector('.bandeau-fin').textContent).toBe('Terminer');
-    expect(b.querySelectorAll('button')).toHaveLength(2);
+    expect(b.querySelectorAll('button')).toHaveLength(1);
   });
 
   test('« 72 min » jusqu’à 90 min, « 1 série » au singulier', () => {
@@ -225,18 +225,17 @@ describe('ce que la barre montre', () => {
   // ⚠️ MUTATION (g) : la durée affichée en édition d'une séance passée.
   test('en correction d’une séance passée : « Modification », « Enregistrer », AUCUNE durée', () => {
     const b = barre({ edition: true, debut: new Date(Date.now() - 3 * 86400000).toISOString() });
-    expect(lire(b)).toBe('Haut du corps Modification · 5 séries de travail Modifier Enregistrer');
+    expect(lire(b)).toBe('Haut du corps Modification · 5 séries de travail Enregistrer');
     expect(lire(b)).not.toMatch(/\bmin\b|\bh \d\d/);
     expect(b.querySelector('.bandeau-ch[data-suite]')).toBe(null);
   });
 
-  // Carnet (11/12/2026, relevé D10) — pendant « Réorganiser », « Terminé » ferme le mode et « TERMINER » (la séance) se retire : les
-  // deux mots presque identiques collés l'un à l'autre faisaient deux gestes opposés.
-  test('le mode Modifier : « Terminé » ferme le mode, et « Terminer » la séance n’est pas là', () => {
-    const b = barre({ modifier: true });
-    expect(b.querySelector('.bandeau-modifier').textContent).toBe('Terminé');
-    expect(b.querySelector('.bandeau-modifier').getAttribute('aria-pressed')).toBe('true');
-    expect(b.querySelector('.bandeau-fin')).toBe(null);
+  // 23/12/2026 (revue des écrans, L21) — pendant « Réorganiser », le bandeau ne garde que le titre : les sorties du mode sont « Annuler »
+  // et « Enregistrer », dans son pied, et « Terminer » (la séance) n'est pas là.
+  test('le mode Modifier : aucun bouton dans la barre', () => {
+    const b = barre({ modifier: true, surReduire: () => {}, surMenu: () => {}, surRoutine: () => {} });
+    expect(b.querySelectorAll('button').length).toBe(0);
+    expect(lire(b)).toBe('Haut du corps 47 min · 5 séries de travail');
   });
 
   test('une date de départ invalide : « 0 min », jamais « NaN min »', () => {
@@ -334,6 +333,7 @@ function bac(etat) {
     ecranCourant: etat && etat.ecran ? etat.ecran : 'seance',
     dureeTimer: null,
     $: () => noeud,
+    rendrePouls: () => {},
     Rendu: { majDureeBandeau: (cible, debut, t) => { journal.majs.push({ cible, debut, t }); return true; } },
     racine: {
       setTimeout: (f, d) => { n += 1; reveils.set(n, { f, d }); return n; },
@@ -460,7 +460,7 @@ describe('UN SEUL réveil de durée, jamais un second intervalle', () => {
       const ctx = {
         ecranCourant: 'seance', Moteur: { jourCivil: () => '2026-12-23' }, questionnaire: null, arrets: 0, refusProfil: null,
         fermerReorganisation: () => {}, fermerQuestionnaire: () => {}, marquerProfilVu: () => {}, toastRecap: null, cacherToastRecap: () => {},
-        arreterDuree: () => { ctx.arrets += 1; }, arreterMouvement: () => {}, mesurerBarres: () => {}, montrerBandeauMaj: () => {},
+        arreterDuree: () => { ctx.arrets += 1; }, arreterMouvement: () => {}, poserLaPremiereLecture: () => {}, mesurerBarres: () => {}, montrerBandeauMaj: () => {},
         Routeur: { ongletDe: () => null, PROFIL: 'profil', SAISIE: 'saisie' }, appliquerJeu: () => {},
         vues: { seance: { hidden: false }, saisie: { hidden: true }, progression: { hidden: true }, connexion: { hidden: true } },
         $: () => null, Rendu: { rendreOnglets: () => {} }, doc: { querySelector: () => null }, seance: null

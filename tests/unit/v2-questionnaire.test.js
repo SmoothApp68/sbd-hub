@@ -475,7 +475,7 @@ describe('60-2a — les réponses de départ sont ce qui est DÉJÀ en base', ()
     expect(rep.programme).toBeNull();
     delete rep.programme;
     expect(rep).toEqual({
-      entretien: [], historique: 'import', anciennete: '3_a_5_ans', depuis: '3_a_5_ans', notees: 'import', seances: 5, duree: 90, sexe: 'homme', naissance: '1997-10-28',
+      entretien: [], historique: 'import', anciennete: '3_a_5_ans', debutantFin: null, depuis: '3_a_5_ans', notees: 'import', seances: 5, duree: 90, sexe: 'homme', naissance: '1997-10-28',
       taille: 182, poids: 98, objectif: 'force', phase: 'seche', priorites: ['squat_barre'], temps: 'max', volume: null, isolations: null, supersets: null,
       materiel: 'salle_complete', plusPetitDisque: null, disquesAbsents: null, barreKg: null, barreTraction: null,
       dep_tractions: null, dep_pompes: null, dep_dips: null, dep_pistol: null,
@@ -657,8 +657,12 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
 
   test('ton but : objectif, puis la phase avec « Je compte comme maintien » ; il faut les DEUX', () => {
     const v = vue('but');
-    expect(blocs(v, 'puces')[0].options.map((o) => o.libelle)).toEqual(['Force', 'Muscle', 'Force et muscle', 'Forme et santé', 'Calisthénie']);
-    const phases = blocs(v, 'options')[0];
+    // 23/12/2026 (M63) — chaque but porte une ligne qui le dit, sur le chemin long comme sur le court.
+    const buts = blocs(v, 'options')[0];
+    expect(buts.cle).toBe('objectif');
+    expect(buts.options.map((o) => o.libelle)).toEqual(['Force', 'Muscle', 'Force et muscle', 'Forme et santé', 'Calisthénie']);
+    buts.options.forEach((o) => expect(o.sous.length).toBeGreaterThan(20));
+    const phases = blocs(v, 'options')[1];
     expect(phases.titre).toBe('Ta phase en ce moment ?');
     expect(phases.options.map((o) => [o.libelle, o.sous || null])).toEqual([
       ['Prise de masse', null], ['Maintien ou recomposition', 'Je ne change rien à ton programme'], ['Sèche', null],
@@ -845,15 +849,19 @@ describe('60-3 — l’écran 8 : « Ton programme », sans routine', () => {
     expect(v.blocs[0].options).toEqual([
       { cle: 'deduit', libelle: 'Garder ce que je fais', sous: 'Je retrouve tes séances qui reviennent et j’en fais tes routines' },
       { cle: 'moi', libelle: 'Je crée mes routines moi-même', sous: 'L’éditeur de routines, à ton rythme' },
-      { cle: 'construis', libelle: 'Construis-le-moi', sous: 'Quelques questions de plus, et je te propose un programme' }
+      { cle: 'construis', libelle: 'Construis-le-moi', sous: 'Quelques questions, et je te propose des séances toutes prêtes' }
     ]);
   });
 
   test('⚠️ 60-4 — « Garder ce que je fais » n’est proposé qu’avec au moins une séance : sans, deux choix, et jamais un seul', () => {
     expect(vue('programme').blocs[0].options.map((o) => o.cle)).toEqual(['deduit', 'moi', 'construis']);
-    const sans = vue('programme', { aDesSeances: false }).blocs[0].options;
-    expect(sans.map((o) => o.cle)).toEqual(['moi', 'construis']);
-    expect(sans.length).toBeGreaterThanOrEqual(2);
+    const avant = global.THReco;
+    global.THReco = require('../../v2/js/reco.js');
+    // 23/12/2026 (M63) — sans séance, « Construis-le-moi » passe en premier, et c'est le coach qui le conseille (`THReco`).
+    expect(vue('programme', { aDesSeances: false }).blocs[0].reco.cles).toEqual(['construis']);
+    expect(vue('programme', { aDesSeances: false }).blocs[0].options.map((o) => o.cle)).toEqual(['construis', 'moi']);
+    expect(vue('programme').blocs[0].reco).toBeNull();
+    global.THReco = avant;
   });
 
   test('« Continuer » attend un chemin : « tout est facultatif sauf le chemin du programme » (§1.3)', () => {

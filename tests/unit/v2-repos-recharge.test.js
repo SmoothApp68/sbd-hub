@@ -110,6 +110,7 @@ describe('136 — `app.js` : le repos se réarme à la reprise, avec sa question
   test('M51 — toutes les séries de la séance sont faites : aucun repos, sauf une question d’effort encore due', () => {
     const s = seanceAvec([[0, 0, Date.now() - T0 - 30000]]);
     s.exercices = [Object.assign({}, s.exercices[0], { series: [s.exercices[0].series[0]] })];
+    s.routine_id = 'r1';
     const c = bac(s);
     c.questionDuRepos = () => null;
     c.reprendreChrono();
@@ -117,6 +118,16 @@ describe('136 — `app.js` : le repos se réarme à la reprise, avec sa question
     c.questionDuRepos = (i, j) => ({ iExo: i, iSerie: j, id: 'q' });
     c.reprendreChrono();
     expect(c.chrono.question).toEqual({ iExo: 0, iSerie: 0, id: 'q' });
+  });
+
+  test('SOIR-6 — séance vide, sans routine : la liste sans série restante ne veut pas dire « fini », le repos court', () => {
+    const s = seanceAvec([[0, 0, Date.now() - T0 - 30000]]);
+    s.exercices = [Object.assign({}, s.exercices[0], { series: [s.exercices[0].series[0]] })];
+    s.routine_id = null;
+    const c = bac(s);
+    c.questionDuRepos = () => null;
+    c.reprendreChrono();
+    expect(c.chrono).not.toBeNull();
   });
 
   test('un repos échu : aucun chrono', () => {

@@ -497,9 +497,12 @@
   // 191 — LA PRUDENCE DE MONTÉE du profil : l'ancienneté (le débutant) et l'âge (`date_naissance`, l'année qu'on donne au
   // questionnaire), donnés au prédicat du moteur (`THMoteur.prudenceDeMontee`) — la seule définition ; le profil ne fait que lui
   // fournir les faits. Sans année de naissance, l'âge reste inconnu (`null`) : aucune règle d'âge, jamais un âge deviné.
-  function prudenceDuProfil(profil, aujourdhui) {
-    var p = profil || {};
-    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p), douceDepuis: douceDepuis(p) });
+  // 23/12/2026 — `debuts` : les débuts des séances de musculation de la personne (`faits.debutsDesSeances`). Avec eux, le « Oui » à « On repart en douceur ? » porte l'arrêt
+  // auquel il répond (`THMoteur.arretDuOui`) : la dose d'une reprise se lit sur l'arrêt de la personne. Sans eux, sur l'absence de chaque exercice.
+  function prudenceDuProfil(profil, aujourdhui, debuts) {
+    var p = profil || {}, oui = douceDepuis(p);
+    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p), douceDepuis: oui,
+      douceArret: oui && debuts ? racine.THMoteur.arretDuOui(debuts, oui) : null });
   }
 
   // 23/12/2026 (Q64) — « ON REPART EN DOUCEUR ? » : la réponse de la personne, datée, dans `cartes_semaine` (`{ r: 'oui' | 'non', le: 'AAAA-MM-JJ' }`, la forme des autres cartes).
@@ -795,9 +798,11 @@
   //
   // Ce que chaque cercle voit de MON profil, LU sur les règles du social (`Social.voitLeCalendrier`, `Social.voitLeDetail` : la même
   // source que le profil d'un ami ; SOCIAL-V1 §1) et jamais recopié ; plus la liste de ce qui ne part JAMAIS. Lecture seule, rien n'est écrit.
-  // `ctx` : `comptePrive` (la colonne, `comptePrive(profil)`), `jeu` (le jeu est visible : le niveau se montre). `S` : le module social.
+  // `ctx` : `comptePrive` (la colonne, `comptePrive(profil)`), `apercuInconnus` (`apercuInconnusDe(profil)`, le réglage que lit Découvrir), `jeu` (le jeu est visible : le niveau se montre). `S` : le module social.
   var FACETTES_DU_PROFIL = [
     { texte: 'Ton pseudo et ton blason', voit: function () { return true; } },
+    { texte: function (c) { return 'Tes séances partagées, dans Découvrir : ' + apercuInconnusEnMots(c.apercuInconnus); },
+      voit: function (S, c, ctx) { return !ctx.comptePrive && c === S.INCONNU; } },
     { texte: 'Ton niveau du jeu', jeu: true, voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Le fil de tes séances : titre, date, records, tonnage', voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Ton calendrier : les jours, un résumé au toucher', voit: function (S, c) { return S.voitLeCalendrier(c); } },
@@ -817,8 +822,8 @@
       { cle: 'mutuel', titre: 'Un abonné que tu suis aussi', cercle: S.MUTUEL }
     ].map(function (x) {
       return { cle: x.cle, titre: x.titre, voit: FACETTES_DU_PROFIL.filter(function (f) {
-        return (!f.jeu || c.jeu) && f.voit(S, x.cercle);
-      }).map(function (f) { return f.texte; }) };
+        return (!f.jeu || c.jeu) && f.voit(S, x.cercle, c);
+      }).map(function (f) { return typeof f.texte === 'function' ? f.texte(c) : f.texte; }) };
     });
     return {
       titre: 'Ce que voient les autres',
@@ -1019,6 +1024,8 @@
                        'apercu_inconnus',
                        // 23/12/2026 — « Des exercices en plus ? » : la LISTE choisie (jsonb NULL, v2_172 ; NULL = pas répondu, [] = aucun). FACULTATIVE.
                        'isolations_en_plus',
+                       // 23/12/2026 — « Choisir son format de semaine » : la clé du format (text NULL, v2_191 ; NULL = le conseillé). FACULTATIVE.
+                       'format_semaine',
                        // 23/12/2026 — « Enchaîner des exercices ? » : le choix et les paires séparées (jsonb NULL, v2_173 ; NULL = pas répondu). FACULTATIVE.
                        'supersets'];
   // 136 (audit du 16/10, 03 #18) — `onboarding_completed` n'est plus écrite (ni lue) : plus rien ne la décide depuis
@@ -1154,6 +1161,11 @@
         else if (isolationsValides(src[c]) !== null) sortie[c] = isolationsValides(src[c]);
         return;
       }
+      // 23/12/2026 — le format de semaine : une clé courte (le CHECK de la base) ou `null` (le conseillé).
+      if (c === 'format_semaine') {
+        if (src[c] === null || FORMAT_DE_CLE.test(src[c])) sortie[c] = src[c];
+        return;
+      }
       // 23/12/2026 — « Enchaîner des exercices ? » : `{ choix, refus }` valide ou `null`, jamais autre chose.
       if (c === 'supersets') {
         if (src[c] === null) sortie[c] = null;
@@ -1225,13 +1237,9 @@
         else { var wa = winterArcValide(src[c]); if (wa !== null) sortie[c] = wa; }
         return;
       }
-      // 160 — l'accord à l'assistant : un instant (texte) ou rien ; jamais un autre type.
-      if (c === 'assistant_accord_a' || c === 'coach_parler_accord_a') {
-        if (typeof src[c] === 'string' && !isNaN(Date.parse(src[c]))) sortie[c] = src[c];
-        return;
-      }
-      // 250 — L'accord et la question de « Lire mes notes » : un instant (texte) OU `null` (accord retiré) ; jamais un autre type.
-      if (c === 'notes_ia_accord_a' || c === 'notes_ia_question_a') {
+      // 160, 250 — Un accord à l'IA (« Demander au coach », « Parler au coach », « Lire mes notes » et sa question) : un instant (texte) OU `null`
+      // (accord retiré, 23/12/2026 pour les deux premiers) ; jamais un autre type.
+      if (c === 'assistant_accord_a' || c === 'coach_parler_accord_a' || c === 'notes_ia_accord_a' || c === 'notes_ia_question_a') {
         if (src[c] === null || (typeof src[c] === 'string' && !isNaN(Date.parse(src[c])))) sortie[c] = src[c];
         return;
       }
@@ -1344,7 +1352,7 @@
     duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Priorités', temps_reponse: 'Ton temps',
     historique_declare: 'Historique', programme_choix: 'Ton programme', zones_raides: 'Zones raides',
     exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle', reglages_exercices: 'Ton matériel par exercice',
-    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', bilan_corps: 'Ton corps dans le bilan', volume_programme: 'Ta façon de travailler', apercu_inconnus: 'Ce que voient les inconnus', isolations_en_plus: 'Des exercices en plus', supersets: 'Enchaîner des exercices', figure_visee: 'Ta figure visée'
+    marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', bilan_corps: 'Ton corps dans le bilan', volume_programme: 'Ta façon de travailler', apercu_inconnus: 'Ce que voient les inconnus', format_semaine: 'Ton format de semaine', isolations_en_plus: 'Des exercices en plus', supersets: 'Enchaîner des exercices', figure_visee: 'Ta figure visée'
   };
   // « Pas enregistré : Bio. La base a refusé cette valeur ; celle d'avant est gardée. » — `null` sans colonne.
   function phraseRefusProfil(colonnes) {
@@ -1471,10 +1479,17 @@
   // 23/12/2026 — « Confidentialité » : ce qu'un inconnu voit de mes séances dans Découvrir (`profiles.apercu_inconnus`, v2_167). UNE liste ;
   // la base lit la même clé (`social_decouvrir`). Le défaut est le résumé : rien ne s'ouvre sans un geste.
   var APERCUS_INCONNUS = [
-    { cle: 'resume', libelle: 'Résumé', sous: 'Le titre, la légende, la durée et le nombre d’exercices.' },
+    { cle: 'resume', libelle: 'Résumé', sous: 'Le titre, la légende, la date, la durée et le nombre d’exercices.' },
     { cle: 'exercices', libelle: 'Exercices', sous: 'En plus : la liste de tes exercices, dans l’ordre.' },
     { cle: 'charge', libelle: 'Exercices + charge', sous: 'En plus : ta charge la plus lourde par exercice, avec ses reps.' }
   ];
+  // Tout ce que ce choix montre, en une phrase : chaque ligne s'ajoute aux précédentes.
+  function apercuInconnusEnMots(cle) {
+    var n = APERCUS_INCONNUS.map(function (a) { return a.cle; }).indexOf(cle);
+    return APERCUS_INCONNUS.slice(0, Math.max(0, n) + 1).map(function (a) {
+      return a.sous.replace('En plus : ', '').replace(/\.$/, '').replace(/^Le /, 'le ');
+    }).join(' ; ');
+  }
   function apercuInconnusDe(profil) {
     var v = profil && profil.apercu_inconnus;
     return dansLaListe(APERCUS_INCONNUS, v) ? v : 'resume';
@@ -1535,6 +1550,9 @@
     if (!s || estDebutant(p)) return null;
     return racine.THModele.specialiteDe(objectifPourConstruire(p)).supersetsAuProgramme ? s : null;
   }
+  var FORMAT_DE_CLE = /^[a-z0-9_]{1,40}$/;
+  function formatDe(profil) { var v = profil && profil.format_semaine; return typeof v === 'string' && FORMAT_DE_CLE.test(v) ? v : null; }
+
   function isolationsDe(profil) { return isolationsValides(profil && profil.isolations_en_plus); }
   // Les clés choisies, ramenées à celles que la règle propose (`proposees`, de `THReco.isolationsProposees`) ; rien : aucune.
   function isolationsAAjouter(profil, proposees) {
@@ -1789,6 +1807,9 @@
     // 23/12/2026 — le choix des supersets et les paires séparées : un objet valide, sinon rien (le CHECK de la base refuserait la ligne ENTIÈRE).
     var sup = supersetsValides(e.supersets);
     if (sup !== null && JSON.stringify(sup) !== JSON.stringify(p.supersets)) sortie.supersets = sup;
+    // 23/12/2026 — le format de semaine : une clé courte, ou `null` (le conseillé).
+    var fmt = e.format_semaine;
+    if ((fmt === null || (typeof fmt === 'string' && FORMAT_DE_CLE.test(fmt))) && fmt !== (p.format_semaine || null)) sortie.format_semaine = fmt;
 
     var seances = entierDans(e.seances_par_semaine, SEANCES_MIN, SEANCES_MAX);
     if (seances !== null && differe('seances_par_semaine', seances)) sortie.seances_par_semaine = seances;
@@ -3054,7 +3075,7 @@
     rythmeDe: rythmeDe, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
-    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, repriseAProposer: repriseAProposer, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
+    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, repriseAProposer: repriseAProposer, douceDepuis: douceDepuis, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,
@@ -3075,7 +3096,7 @@
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, ENTRETIEN_SERIES_MAX: ENTRETIEN_SERIES_MAX, aideEntretien: aideEntretien,
-    departCalisthenieValide: departCalisthenieValide, DEPART_BORNES: DEPART_BORNES, supersetsPourConstruire: supersetsPourConstruire, clePaire: clePaire, supersetsValides: supersetsValides, supersetsDe: supersetsDe, choixDesSupersets: choixDesSupersets, refusDesSupersets: refusDesSupersets, avecPaireSeparee: avecPaireSeparee, sansPaireSeparee: sansPaireSeparee, RAISONS_DE_SEPARATION: RAISONS_DE_SEPARATION, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
+    departCalisthenieValide: departCalisthenieValide, DEPART_BORNES: DEPART_BORNES, supersetsPourConstruire: supersetsPourConstruire, clePaire: clePaire, supersetsValides: supersetsValides, supersetsDe: supersetsDe, choixDesSupersets: choixDesSupersets, refusDesSupersets: refusDesSupersets, avecPaireSeparee: avecPaireSeparee, sansPaireSeparee: sansPaireSeparee, RAISONS_DE_SEPARATION: RAISONS_DE_SEPARATION, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, formatDe: formatDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
     ZONES_RAIDES: ZONES_RAIDES, zonesRaidesValides: zonesRaidesValides, basculerZoneRaide: basculerZoneRaide,
     libelleDesZonesRaides: libelleDesZonesRaides, phraseRaides: phraseRaides,
     ECARTES_MAX: ECARTES_MAX, ecartesValides: ecartesValides, ecartesDe: ecartesDe, ecartesALaFin: ecartesALaFin,

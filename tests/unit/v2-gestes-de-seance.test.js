@@ -76,13 +76,19 @@ describe('REN1-1, REN1-5, REN1-6 — une saisie illisible se dit, elle ne se val
     ['reps', null, 'huit', null, '« huit » n’est pas un nombre.'],
     ['reps', -5, '-5', null, 'Les reps ne peuvent pas être négatives.'],
     ['reps', 8.5, '8,5', null, 'Les reps sont un nombre entier.'],
-    ['charge_kg', -20, '-20', { charge: 'barre' }, 'La charge ne peut pas être négative.']
+    ['charge_kg', -20, '-20', { charge: 'barre' }, 'La charge ne peut pas être négative.'],
+    ['distance_m', null, '5,,2', null, '« 5,,2 » n’est pas un nombre.'],
+    ['denivele_m', null, '12O', null, '« 12O » n’est pas un nombre.'],
+    ['distance_m', -5, '-5', null, 'Pas de valeur négative ici.']
   ])('%s « %s » « %s »', (champ, v, texte, fiche, dit) => { expect(refus(champ, v, texte, fiche).texte).toBe(dit); });
   test('une case vide, un nombre à virgule, une aide : aucun refus', () => {
     expect(refus('charge_kg', null, '', null)).toBeNull();
     expect(refus('charge_kg', 82.5, '82,5', null)).toBeNull();
     expect(refus('charge_kg', -20, '20', { charge: 'assistance' })).toBeNull();
-    expect(refus('duree_s', null, 'x', null)).toBeNull();
+    // Le pavé de la durée et la case de l'élastique ne se tapent pas au clavier : ils ne donnent pas de texte, rien à juger.
+    expect(refus('duree_s', null, undefined, null)).toBeNull();
+    expect(refus('elastique', 'Bande verte', undefined, null)).toBeNull();
+    expect(refus('distance_m', 5.2, '5,2', null)).toBeNull();
   });
 });
 
@@ -108,14 +114,35 @@ describe('M06, M08 — le retour du téléphone remonte d’un cran', () => {
     ctx.reculerDansLeVoile(); ctx.reculerDansLeVoile();
     expect(journal).toEqual(['cran', 'ferme']);
   });
-  const modes = (o) => bac(['gardeDesModes'], Object.assign({ voileOuvert: null, modeModifier: false, reorgEnCours: false, selectionGroupe: null,
-    ecranCourant: 'seance', annulerReorganisation: 'R', annulerLeGroupage: 'G' }, o)).gardeDesModes();
-  test('Réorganiser et Grouper se quittent par le retour ; une feuille ouverte répond d’abord ; sans mode, rien n’est retenu', () => {
+  const modes = (o) => bac(['gardeDesModes'], Object.assign({ modeModifier: false, reorgEnCours: false, selectionGroupe: null,
+    ecranCourant: 'seance', reculerDeLaReorganisation: 'R', annulerLeGroupage: 'G' }, o)).gardeDesModes();
+  test('Réorganiser et Grouper se quittent par le retour ; sans mode, rien n’est retenu', () => {
     expect(modes({})).toBeNull();
     expect(modes({ modeModifier: true }).afficher).toBe('R');
     expect(modes({ modeModifier: true, reorgEnCours: true })).toBeNull();
     expect(modes({ selectionGroupe: 0 }).afficher).toBe('G');
-    expect(modes({ selectionGroupe: 0, voileOuvert: {} })).toBeNull();
+  });
+});
+
+describe('SWK-3 — ce qui s’ouvre par-dessus se ferme en premier', () => {
+  test('« Me peser » sur le récap : le retour ferme la feuille, puis le récap', () => {
+    const R = require('../../v2/js/routeur.js') && window.THRouteur;
+    let gardes = [];
+    const ctx = bac(['ouvrirVoile', 'fermerVoile', 'reculerDansLeVoile'], {
+      ajouterGarde: (g) => { gardes.push(g); }, retirerGarde: (g) => { gardes = gardes.filter((x) => x !== g); }
+    }, 'var voileOuvert = null, apresVoile = null, cranDuVoile = null, gardeOverlay = null;');
+    ctx.ajouterGarde(() => ({ raison: 'recap' }));
+    ctx.ouvrirVoile({ hidden: true, querySelectorAll: () => [], classList: { remove: () => {} } }, null);
+    expect(R.premiereGardeBloquante(gardes).raison).toBe('voile');
+    R.premiereGardeBloquante(gardes).afficher();
+    expect(R.premiereGardeBloquante(gardes).raison).toBe('recap');
+  });
+  test('aucune garde ne regarde elle-même si une feuille est ouverte : l’ordre suffit', () => {
+    ['gardeDesModes', 'gardeParler', 'gardeQuestionnaire'].forEach((n) => {
+      const debut = Math.max(APP.indexOf('function ' + n + '()'), APP.indexOf(n + ' = function ()'));
+      expect(debut).toBeGreaterThan(0);
+      expect(APP.slice(debut, debut + 200)).not.toMatch(/voileOuvert/);
+    });
   });
 });
 

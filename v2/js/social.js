@@ -328,31 +328,43 @@
   }
   function cleMois(d) { return d.getFullYear() + '-' + deux(d.getMonth() + 1); }
 
-  // La page d'un exercice (d'un ami, ou la mienne pour « Se comparer ») : meilleure charge, meilleure série (le plus
-  // gros charge × reps, la plus lourde à égalité), séances, et la meilleure charge de chaque mois. `null` sans série.
-  function resumeExercice(lignes, maintenant) {
+  // Les séries d'un exercice dans un carnet partagé (`faits.carnetPartage` pour le mien, `social_series_communes` pour le sien : la même forme).
+  function seriesDuCarnet(carnet, slug, maintenant) {
     var m = maintenant || new Date(), depuis = debutSixMois(m);
-    var l = (lignes || []).filter(function (x) {
-      var d = new Date(x && x.debut);
-      return x && !isNaN(d.getTime()) && d >= depuis && d <= m && Number(x.charge_kg) > 0 && Number(x.reps) > 0;
-    });
-    if (!l.length) return null;
-    var seances = {}, parMois = {}, charge = 0, serie = null;
-    l.forEach(function (x) {
-      var c = Number(x.charge_kg), r = Number(x.reps), k = cleMois(new Date(x.debut));
+    return ((carnet.exercices || {})[slug] || []).map(function (l) {
+      return { session_id: l[0], debut: new Date((carnet.seances[l[0]] || [])[1]), charge_kg: l[1], reps: l[2], duree_s: l[3], elastique: l[4] };
+    }).filter(function (x) { return x.debut >= depuis && x.debut <= m; });
+  }
+  // Ce qui se compare d'un mois à l'autre : la charge ; sans charge, les reps ; sans reps, la durée. Deux personnes côte à côte (`listes`)
+  // se lisent dans la même mesure : l'une lestée et l'autre non, ce sont les reps.
+  var MESURES_EXERCICE = ['charge_kg', 'reps', 'duree_s'];
+  function mesureCommune(listes) {
+    var pleines = listes.filter(function (l) { return l.length; });
+    return MESURES_EXERCICE.filter(function (c) {
+      return pleines.every(function (l) { return l.some(function (x) { return Number(x[c]) > 0; }); });
+    })[0] || null;
+  }
+  // La page d'un exercice (d'un ami, ou la mienne pour « Se comparer ») : le meilleur dans cette mesure, la meilleure série (le plus gros
+  // charge × reps, la plus lourde à égalité ; sans charge, la plus longue), séances, et le meilleur de chaque mois. `null` sans série.
+  function resumeExercice(series, mesure, maintenant) {
+    if (!series.length || !mesure) return null;
+    var depuis = debutSixMois(maintenant), seances = {}, parMois = {}, meilleur = 0, serie = null, rang = null;
+    series.forEach(function (x) {
       seances[x.session_id] = true;
-      if (c > charge) charge = c;
-      if (!parMois[k] || c > parMois[k]) parMois[k] = c;
-      if (!serie || c * r > serie.charge * serie.reps || (c * r === serie.charge * serie.reps && c > serie.charge)) {
-        serie = { charge: c, reps: r };
-      }
+      var v = Number(x[mesure]), k = cleMois(x.debut), r = [(Number(x.charge_kg) || 0) * (Number(x.reps) || 0), Number(x.charge_kg) || 0, Number(x.reps) || 0, Number(x.duree_s) || 0];
+      if (mesure !== 'charge_kg') r = [v || 0].concat(r);
+      if (v > meilleur) meilleur = v;
+      if (v > 0 && !(parMois[k] >= v)) parMois[k] = v;
+      var e = rang ? r.map(function (n, i) { return n - rang[i]; }).filter(Boolean)[0] : 1;
+      if (e > 0) { rang = r; serie = x; }
     });
+    if (!meilleur) return null;   // rien dans cette mesure
     var mois = [];
     for (var i = 0; i < 6; i++) {
-      var d = new Date(depuis.getFullYear(), depuis.getMonth() + i, 1), k2 = cleMois(d);
-      mois.push({ cle: k2, charge: parMois[k2] || null });
+      var k2 = cleMois(new Date(depuis.getFullYear(), depuis.getMonth() + i, 1));
+      mois.push({ cle: k2, valeur: parMois[k2] || null });
     }
-    return { meilleureCharge: charge, meilleureSerie: serie, seances: Object.keys(seances).length, mois: mois };
+    return { mesure: mesure, meilleur: meilleur, meilleureSerie: serie, seances: Object.keys(seances).length, mois: mois };
   }
 
   // ══ LA GUILDE (90, SOCIAL-V1 « Guilde », décisions du 14/10/2026) ═══════════════════════════════════════════
@@ -468,8 +480,10 @@
     return { cle: d.cle, titre: titre, fait: fait, cible: cible, part: cible > 0 ? Math.min(1, fait / cible) : 0, phrase: phrase };
   }
   // « encore 4 jours » jusqu'au dimanche ; le dimanche, « dernier jour ».
+  // Le jour de Paris, comme la semaine du défi (`Moteur.jourDeParis`) : ailleurs, le téléphone peut en être à un autre jour.
   function joursRestants(maintenant) {
-    var j = (7 - (maintenant || new Date()).getDay()) % 7;
+    var jour = racine.THMoteur.jourDeParis((maintenant || new Date()).getTime());
+    var j = (7 - new Date(jour + 'T12:00:00Z').getUTCDay()) % 7;
     return j === 0 ? 'dernier jour' : 'encore ' + j + ' jour' + (j > 1 ? 's' : '');
   }
 
@@ -544,15 +558,18 @@
 
   // 23/12/2026 — LA DISCUSSION DU GROUPE. Les messages lus, puis les miens qui attendent encore dans la file du téléphone
   // (jamais deux fois : l'identifiant est le même des deux côtés). `suite` : le même auteur que juste avant, son nom ne se répète pas.
-  function discussionDuGroupe(messages, file, groupeId) {
+  // `partis` : confirmés par la base, pas encore dans une lecture ; ils se montrent comme envoyés.
+  function discussionDuGroupe(messages, file, groupeId, partis) {
     var lus = (messages || []).map(function (m) {
       return { id: m.id || null, pseudo: m.pseudo, moi: !!m.moi, texte: m.texte, le: m.cree_le, attente: false };
     });
     var connus = lus.map(function (m) { return m.id; });
-    var enFile = (file || []).filter(function (m) {
-      return m && m.groupe_id === groupeId && m.geste === undefined && connus.indexOf(m.id) < 0;
-    }).map(function (m) { return { id: m.id, pseudo: null, moi: true, texte: m.texte, le: m.le, attente: true }; });
-    return lus.concat(enFile).map(function (m, i, l) {
+    var aMoi = function (liste, attente) {
+      return (liste || []).filter(function (m) {
+        return m && m.groupe_id === groupeId && m.geste === undefined && connus.indexOf(m.id) < 0;
+      }).map(function (m) { return { id: m.id, pseudo: null, moi: true, texte: m.texte, le: m.le, attente: attente }; });
+    };
+    return lus.concat(aMoi(partis, false), aMoi(file, true)).map(function (m, i, l) {
       var avant = l[i - 1];
       return Object.assign(m, { emoji: EMOJI_SEUL.test(m.texte),
                                 suite: !!avant && avant.moi === m.moi && (m.moi || avant.pseudo === m.pseudo) });
@@ -1226,7 +1243,7 @@
     bornesDouzeMois: bornesDouzeMois,
     classementEntreAmis: classementEntreAmis,
     debutSixMois: debutSixMois,
-    resumeExercice: resumeExercice,
+    seriesDuCarnet: seriesDuCarnet, mesureCommune: mesureCommune, resumeExercice: resumeExercice,
     // 90 — la guilde
     MEMBRES_MAX: MEMBRES_MAX,
     RANGS: RANGS,

@@ -187,11 +187,11 @@ function bac(options) {
   const journal = { ecrits: [], poses: [], voile: 0, ferme: 0, feuilles: [], vuesQ: [], apercus: 0, saisie: 0, profilRendu: 0,
                     ordre: [], gardes: 0, vus: 0 };
   const ctx = {
-    Profil, Modele, Questionnaire,
+    Profil, Modele, Questionnaire, Generateur, catalogueIndexe: () => Modele.indexerExercices(CATALOGUE),
     profil: Object.assign({ id: 'u1', seances_par_semaine: null, exercices_ecartes: null }, o.profil || {}),
     local: { exercices: CATALOGUE, pesees: [], seances: o.seances || [{ id: 's1' }] },
     Poids: { resume: () => null },
-    faits: { ceQueJeSais: () => (o.faits || { seances: 12, depuis: new Date(2026, 4, 1), rythme: 3.4, dureeMin: null, maximums: [], autres: [] }) },
+    faits: { historiqueDesExercices: () => ({}), ceQueJeSais: () => (o.faits || { seances: 12, depuis: new Date(2026, 4, 1), rythme: 3.4, dureeMin: null, maximums: [], autres: [] }) },
     corpus: () => ({}),
     jourDuJour: () => '2026-10-08',
     questionnaire: null,
@@ -261,7 +261,7 @@ describe('les gestes : « Exercices écartés »', () => {
 
 describe('les gestes : « Refaire mon programme »', () => {
   test('ouvre l’écran 8b SEUL : les jours déjà dits, rien d’écrit, le questionnaire n’est pas « vu ici »', () => {
-    const b = bac({ profil: { seances_par_semaine: 5 } });
+    const b = bac({ profil: { seances_par_semaine: 5, objectif: 'force' } });
     b.appel('ouvrirProgrammeProfil("refaire")');
     const q = b.ctx.questionnaire;
     expect(q.refaire).toBe(true);
@@ -284,9 +284,10 @@ describe('les gestes : « Refaire mon programme »', () => {
   });
 
   test('« Voir mon programme » : écrit les jours (chemin du profil), ferme, Saisie, puis l’aperçu — dans cet ordre', async () => {
-    const b = bac({ profil: { seances_par_semaine: 3 } });
+    const b = bac({ profil: { seances_par_semaine: 3, objectif: 'force' } });
     b.appel('refaireMonProgramme()');
     b.ctx.questionnaire.rep.seances = 5;
+    b.ctx.questionnaire.rep.objectif = 'force';                            // un but sans cibles par muscle : pas de question sur le volume
     b.ctx.continuerQuestionnaire();
     expect(b.ctx.questionnaire.ecran).toBe('supersets');
     expect(b.ctx.__q.bouton).toEqual({ libelle: 'Voir mon programme', actif: true });

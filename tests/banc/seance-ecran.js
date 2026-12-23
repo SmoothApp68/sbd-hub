@@ -15955,8 +15955,7 @@ const SETS_IMPORTES = [
     // ── G. LES RECORDS DU MOIS : « Tous les records du mois », dans la story, ouvre la liste ; chacun mène à sa séance.
     await page.evaluate(() => {
       const b = document.querySelector('#annee .s[data-cle="records"] [data-action="records"]');
-      const o = { bubbles: true, clientX: 10, clientY: 10 };
-      if (b) { b.dispatchEvent(new PointerEvent('pointerdown', o)); b.dispatchEvent(new PointerEvent('pointerup', o)); }
+      if (b) b.click();
     });
     await attendre(900);
     const rec = await page.evaluate(() => Array.from(document.querySelectorAll('#records-mois .ligne-mois')).map((x) => x.textContent));
@@ -18263,6 +18262,10 @@ const SETS_IMPORTES = [
     hb = await huit();
     ok('[R60] H — puis « Enchaîner des exercices ? », la dernière question : son bouton est « Voir mon programme », actif sans réponse',
       hb.ecran === 'supersets' && hb.bouton === 'Voir mon programme' && hb.actif, JSON.stringify(hb));
+    // 23/12/2026 (vu en prod) — la réponse TOUCHÉE se garde : sans elle à l'écran, « Oui » n'arrivait ni en base ni à l'aperçu.
+    await cliquerR('.q-opt[data-cle="non"]');
+    const coche = await page.evaluate(() => Array.from(document.querySelectorAll('#questionnaire-corps .q-opt[aria-pressed="true"]')).map((b) => b.dataset.cle));
+    ok('[R60] H — DISCRIMINANT : « Non » touché est coché', coche.join() === 'non', JSON.stringify(coche));
     await continuerR();
     await attendre(2000);
     ap = await apercuR();
@@ -18270,6 +18273,7 @@ const SETS_IMPORTES = [
       profilBase().seances_par_semaine === 3 && !profilBase().zones_a_menager &&
         ap.ouverte && ap.titre === 'Ton programme de départ : 3 séances par semaine.' && ap.cartes.length === 3 && !ap.voix.some((v) => /^Tu ménages/.test(v)),
       JSON.stringify([profilBase().seances_par_semaine, ap.titre, ap.cartes.length]));
+    ok('[R60] H — et la réponse est en base (`profiles.supersets`)', !!profilBase().supersets && profilBase().supersets.choix === 'non', JSON.stringify(profilBase().supersets));
     await page.evaluate(() => document.querySelector('#feuille-contenu .apercu-creer').click());
     for (let n = 0; n < 60 && (await apercuR()).ouverte; n++) await attendre(250);
     await attendre(1800);
@@ -18469,21 +18473,17 @@ const SETS_IMPORTES = [
       JSON.stringify(tousLesNoms(ap)));
     await fermerApercu();
 
-    const abdosDuBas = (a) => { const k = a.cartes[1]; const x = k && k.exos.filter((y) => y.nom === nomDe('releve_de_genoux_suspendu') || y.nom === nomDe('crunch_poulie'))[0];
-      return x ? x.series : null; };
+    const abdosDeLaSemaine = (a) => [].concat.apply([], a.cartes.map((k) => k.exos)).filter((y) => y.nom === nomDe('releve_de_genoux_suspendu') || y.nom === nomDe('crunch_poulie'))
+      .reduce((n, x) => n + parseInt(x.series, 10), 0);
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle' }, 4);
-    const sansTronc = abdosDuBas(ap);
+    const sansTronc = abdosDeLaSemaine(ap);
     await fermerApercu();
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle', priorites: ['tronc'] }, 4);
-    const avecTronc = abdosDuBas(ap);
-    // 12/12/2026 (PR « branchement ») : Muscle passe par les cibles de volume ; l'abdominal vise 3 séries ici sans priorité, 4 avec (le haut de sa plage,
-    // plafond de ligne de 4) ; 13/12/2026 : le stabilisateur ne compte plus au volume, donc 2 sans priorité et 3 avec — la priorité ajoute UNE série, comme avant, et le compte vient d'UNE seule source.
-    // 16/12/2026 (le muscle principal décide) : avec la priorité, la boucle du remplissage tournait en rond (dos, 400 tours) et s'arrêtait au hasard sur 3 séries ;
-    // elle s'arrête maintenant sur la cible de l'abdominal prioritaire (8, le haut de sa plage) : 4 séries sur la ligne du bas (plafond de ligne), comme le disait la ligne de 12/12.
-    // 20/12/2026 (M01b) : les lignes directes de triceps ajoutées changent QUELLE ligne d'abdos le remplissage rogne à 45 min (la même cible, un autre
-    // relevé : 3 sans la priorité) ; la règle est inchangée : la priorité ajoute au moins UNE série, plafond de ligne 4.
-    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte des séries d’abdos de plus (3 sans la priorité, 4 avec)',
-      ap.ouverte && sansTronc === '3 × 15' && avecTronc === '4 × 15', JSON.stringify([sansTronc, avecTronc]));
+    const avecTronc = abdosDeLaSemaine(ap);
+    // 23/12/2026 (la création de programme juge la semaine entière) : la priorité se lit sur les deux séances du bas, pas sur une seule carte : le remplissage choisit
+    // laquelle des deux porte ses séries (relevé : 4 + 2 sans la priorité, 4 + 4 avec, le plafond de ligne étant 4).
+    ok('[R60] J — ⚠️ priorité « Tronc » : la semaine porte des séries d’abdos de plus (6 sans la priorité, 8 avec)',
+      ap.ouverte && sansTronc === 6 && avecTronc === 8, JSON.stringify([sansTronc, avecTronc]));
     await fermerApercu();
 
     // « Je n'en veux pas » sur le tirage d'un débutant : jamais des tractions.
@@ -21669,10 +21669,11 @@ const SETS_IMPORTES = [
       JSON.stringify(ap.cartes.map((k) => [k.reprise, k.paires, k.exos.map((x) => x[0])])));
     // Puis le raccourci (MOTEUR §9.18, 188-2 : supersets, repos, une série de moins — jamais sous 2 —, puis une isolation) : les deux
     // paires ne suffisent pas à tenir 45 min, il coupe les séries des isolations, au plus bas 2 — jamais un exercice ni une paire.
+    // 23/12/2026 : le curl garde 3 séries (le tirage du haut et le biceps en ont besoin), la séance tient toujours dans les 45 min.
     ok('[R66D] l’ajout est marqué ◆ (`.neuf`) et rangé à son rang — une isolation, à la fin ; aucun autre exercice n’est marqué ; le raccourci joue APRÈS',
       JSON.stringify(ap.cartes[0].exos.map((x) => [x[0], x[1], x[2]])) === JSON.stringify([
         ['Développé Couché (Barre)', '4 × 6', false], ['Rowing Poulie Assis', '3 × 10', false],
-        ['Développé Couché (Haltère)', '2 × 10', false], ['Curl Biceps (Haltère)', '2 × 12', false],
+        ['Développé Couché (Haltère)', '2 × 10', false], ['Curl Biceps (Haltère)', '3 × 12', false],
         ['Extension Triceps (Poulie Haute)', '2 × 12', false], ['Élévation Latérale (Haltère)', '2 × 15', true]]) &&
         ap.cartes[1].exos.every((x) => x[2] === false), JSON.stringify(ap.cartes.map((k) => k.exos)));
     ok('[R66D] rien n’est écrit à l’ouverture (aucune routine, aucun écarté)',

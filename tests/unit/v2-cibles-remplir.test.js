@@ -5,8 +5,8 @@
 // `remplir` règle les séries de chaque ligne (et ajoute des places) pour que chaque groupe de muscles tombe dans sa plage.
 //
 // Ce que le test garde : (1) aucun muscle au-delà de PAR_SEANCE dans une séance, (2) `remplir` n'ajoute AUCUN bloquant que `generer` n'avait
-// pas (I301, I303, I310, I311), (3) le tirage/poussée s'améliore, (4) une priorité ne change que le groupe visé, jamais compté deux
-// fois, (5) chaque écart de plage est RAPPORTÉ avec sa cause, (6) les plafonds tiennent (sauf liste). Les écarts restants sont l'objet de la
+// pas (I301, I303, I310, I311), (3) le tirage/poussée s'améliore, (4) une priorité ne change rien au remplissage, elle se sert
+// après, (5) chaque écart de plage est RAPPORTÉ avec sa cause, (6) les plafonds tiennent (sauf liste). Les écarts restants sont l'objet de la
 // PR 4c (mesure) : ils ne sont jamais cachés ici.
 const fs = require('fs');
 const path = require('path');
@@ -31,6 +31,8 @@ const cle = (f) => f.id + '|' + f.texte;
 const bloquants = (prog, e) => C.valider(prog, { catalogue: cat, entree: e, structureDe }, { avecTests: false })
   .filter((f) => f.statut === 'bloquant' && BLOQUANTS.indexOf(f.id) >= 0);
 const groupeVol = (vol, g) => Math.max(...g.muscles.map((m) => vol[m] || 0));
+
+const PLANCHER_RELEVES = 23;   // au moins la moitié des 45 semaines
 
 describe('4b — la grille : Muscle × 2-6 j × 3 matériels × 3 réglages × 2 priorités', () => {
   const lignes = [];
@@ -108,24 +110,23 @@ describe('4b — la grille : Muscle × 2-6 j × 3 matériels × 3 réglages × 2
     expect(hors.filter((x) => /leger|standard/.test(x) && /pectoraux|quadriceps/.test(x))).toEqual([]);
   });
 
-  test('une priorité de zone relève le groupe visé, sans jamais le compter deux fois', () => {
+  // 23/12/2026 — une priorité ne passe plus par les cibles : elle se sert UNE fois, sur la semaine réglée (`servirLesPriorites`).
+  test('une priorité de zone : la semaine réglée est la même, puis le groupe visé monte ou le manque se dit', () => {
     const par = {};
     lignes.forEach((L) => { par[L.id] = L; });
-    let relevés = 0, comparés = 0, tenus = 0;
+    let comparés = 0, relevés = 0;
     lignes.forEach((L) => {
       if (L.e.priorites[0] !== 'dos') return;
       const sans = par[L.id.replace(/ dos$/, ' -')];
-      if (!sans) return;
       comparés++;
-      const a = groupeVol(L.res.volume, L.cibles.groupes.dos), b = groupeVol(sans.res.volume, sans.cibles.groupes.dos);
-      if (a >= b - T.TOLERANCE - 1e-9) tenus++;
-      if (a > b + 1e-9) relevés++;
-      // le groupe prioritaire est compté UNE fois : la cible porte sur le muscle le plus travaillé, pas sur la somme des deux
-      expect(a).toBeLessThanOrEqual(L.cibles.groupes.dos.plafond + T.TOLERANCE + 12);
+      expect(L.res.routines).toEqual(sans.res.routines);
+      const s = T.servirLesPriorites(L.res.routines, { catalogue: cat, entree: L.e });
+      const dos = (rts) => rts.reduce((t, rt) => t + rt.exercices.reduce((a, l) => a + ((cat[l.exercise_slug].muscles_primaires || []).some((m) => ['grand_dorsal', 'haut_du_dos'].includes(m)) ? l.series : 0), 0), 0);
+      if (dos(s.routines) > dos(L.res.routines)) relevés++;
+      else expect({ id: L.id, manques: s.manques.map((x) => x.zone) }).toEqual({ id: L.id, manques: ['dos'] });
     });
     expect(comparés).toBe(45);
-    expect(relevés).toBeGreaterThanOrEqual(8);   // mesuré 8 sur 45 (PR 4d : les ancres ne bougent plus)
-    expect(tenus / comparés).toBeGreaterThan(0.6);   // mesuré ; la priorité qui ne relève pas son groupe est un écart de la PR 4c
+    expect(relevés).toBeGreaterThanOrEqual(PLANCHER_RELEVES);
   });
 
   test('remplir ne touche ni l\'entrée ni les lignes de famille ; les séances gardent leur nombre', () => {

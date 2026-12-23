@@ -96,15 +96,15 @@ describe('195-3 — sans barre de traction, kiné', () => {
 
 describe('195-3 — une figure se tient en secondes : duree_cible_s, jamais reps', () => {
   const ligne = G.generer(CAT, entree())[0].exercices[0];
-  test('le générateur écrit `duree_s` (le seuil du catalogue) et pas de reps', () => {
-    expect(ligne).toMatchObject({ exercise_slug: 'front_lever_groupe', duree_s: 15, reps: null });
+  test('le générateur écrit `duree_s` (la première tenue, bien sous le seuil du catalogue) et pas de reps', () => {
+    expect(ligne).toMatchObject({ exercise_slug: 'front_lever_groupe', duree_s: 5, reps: null });
   });
   test('la routine créée porte `duree_cible_s` et aucune reps visée', () => {
     const rt = R.routineDeduite({ nom: 'Corps entier A', exercices: [{ exercise_slug: ligne.exercise_slug, series: ligne.series, reps: ligne.reps,
       duree_s: ligne.duree_s, groupe_superset: null }] }, { exercices: Object.keys(CAT).map((x) => CAT[x]), routines: [], existants: [] });
     const series = rt.exercices[0].series;
     expect(series).toHaveLength(3);
-    series.forEach((sr) => { expect(sr.duree_cible_s).toBe(15); expect(sr.reps_visees).toBeNull(); });
+    series.forEach((sr) => { expect(sr.duree_cible_s).toBe(5); expect(sr.reps_visees).toBeNull(); });
   });
   test('la séance qui démarre de la routine descend la durée en cible, et aucune reps visée', () => {
     const rt = R.routineDeduite({ nom: 'A', exercices: [{ exercise_slug: ligne.exercise_slug, series: 3, reps: null, duree_s: 15 }] },

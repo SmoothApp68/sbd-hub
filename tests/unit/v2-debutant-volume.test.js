@@ -31,8 +31,9 @@ describe('le débutant : un volume qui ne double pas avec les séances', () => {
   [4, 5, 6].forEach((jours) => test(`${jours} séances : jamais plus de 3 séries sur une ligne`, () => {
     lignes(construire('moins_1_an', jours)).forEach((l) => expect(l.series).toBeLessThanOrEqual(3));
   }));
-  test('des séances de plus en plus courtes : 6 exercices jusqu\'à 3 séances, 5 à 4, 5-4-5-4-5 à 5, 4 à 6', () => {
-    const attendu = { 2: [6, 6], 3: [6, 6, 6], 4: [5, 5, 5, 5], 5: [5, 4, 5, 4, 5], 6: [4, 4, 4, 4, 4, 4] };
+  test('des séances de plus en plus courtes : 6 exercices jusqu\'à 3 séances, 4-5-5-5 à 4, 4-4-5-4-5 à 5, 4 à 6', () => {
+    const attendu = { 2: [6, 6], 3: [6, 6, 6], 4: [4, 5, 5, 5], 5: [4, 4, 5, 4, 5], 6: [4, 4, 4, 4, 4, 4] };
+    // 23/12/2026 : à 4 et 5 séances, le développé d'épaules de 2 séries de Haut A sort (il revient dans Haut B) : la semaine poussait plus qu'elle ne tirait (`equilibrerLaSemaine`).
     Object.keys(attendu).forEach((j) => expect(construire('moins_1_an', Number(j)).routines.map((rt) => rt.exercices.length)).toEqual(attendu[j]));
   });
   test('le total de la semaine ne baisse jamais quand les séances montent', () => {

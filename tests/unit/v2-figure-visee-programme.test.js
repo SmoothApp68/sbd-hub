@@ -20,7 +20,9 @@ const CAT = {};
   f('muscle_up_transition', 'muscle_up', 2, { nature: 'habilete' }), f('muscle_up', 'muscle_up', 3, { nature: 'habilete' })
 ].forEach((x) => { CAT[x.slug] = x; });
 const entree = (o) => Object.assign({ jours: 4, objectif: 'calisthenie', phase: 'maintien', materiel: 'poids_du_corps', barre_traction: true,
-  anciennete: '1_a_3_ans', priorites: [], ecartes: [], faits: {}, depart_calisthenie: null }, o || {});
+  anciennete: '1_a_3_ans', priorites: [], ecartes: [], faits: {}, 
+  // 23/12/2026 (T02 Q38 B) : la base d'abord ; ces cas parlent d'une personne qui l'a, dite au questionnaire
+  depart_calisthenie: { tractions: 12, pompes: 25, dips: 12 } }, o || {});
 const slugs = (rt) => rt.exercices.map((l) => l.exercise_slug);
 
 describe('figure visée : placement', () => {
@@ -77,7 +79,7 @@ describe('figure visée : la planche et le drapeau (clés d\u2019échelle)', () 
   const T = (slug, echelle, rang, seuil) => f(slug, echelle, rang, { mesure: 'temps', echelle_seuil_s: seuil });
   const CAT2 = Object.assign({}, CAT);
   [T('grenouille_equilibre', 'planche_street', 1, undefined), T('planche_penchee_street', 'planche_street', 1, 20), T('planche_groupee_street', 'planche_street', 2, 15),
-   T('drapeau_groupe', 'drapeau', 1, 10), T('drapeau_human_flag', 'drapeau', 2, undefined)].forEach((x) => { CAT2[x.slug] = x; });
+   f('pompes_pike', 'pompes_pike', 1), T('drapeau_groupe', 'drapeau', 1, 10), T('drapeau_human_flag', 'drapeau', 2, undefined)].forEach((x) => { CAT2[x.slug] = x; });
   test('planche visée, sans donnée : la planche penchée (un seuil), jamais la grenouille ni le front lever', () => {
     const r = G.generer(CAT2, entree({ figure_visee: 'planche_street' }));
     expect(slugs(r[0])[0]).toBe('planche_penchee_street');
@@ -88,7 +90,7 @@ describe('figure visée : la planche et le drapeau (clés d\u2019échelle)', () 
     expect(slugs(r[0])[0]).toBe('planche_groupee_street');
   });
   test('drapeau visé : la marche du drapeau, pas le front lever', () => {
-    const r = G.generer(CAT2, entree({ figure_visee: 'drapeau' }));
+    const r = G.generer(CAT2, entree({ figure_visee: 'drapeau', faits: { pompes_pike: 3 }, marches_tenues: { pompes_pike: 3 } }));
     expect(slugs(r[0])[0]).toBe('drapeau_groupe');
   });
   test('une échelle absente du catalogue ne change rien (front lever d\u2019habitude)', () => {

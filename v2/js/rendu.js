@@ -13143,18 +13143,18 @@
     if (vue.chargement) { if (!vue.message) cible.appendChild(el('p', 's-gris s-note', 'Chargement…')); return true; }
     return false;
   }
-  // La courbe de la meilleure charge par mois (6 mois) : la sienne en trait plein, la mienne en pointillés or.
-  function courbeSociale(lui, moi, pseudo) {
+  // La courbe du meilleur de chaque mois (6 mois ; `libelle` : la charge, les reps ou la durée) : la sienne en trait plein, la mienne en pointillés or.
+  function courbeSociale(lui, moi, pseudo, libelle) {
     var vals = [];
-    [lui, moi].forEach(function (m) { (m || []).forEach(function (x) { if (x.charge) vals.push(x.charge); }); });
+    [lui, moi].forEach(function (m) { (m || []).forEach(function (x) { if (x.valeur) vals.push(x.valeur); }); });
     var s = svg('svg', 's-courbe', { viewBox: '0 0 300 110', width: '100%', role: 'img',
-      'aria-label': 'Meilleure charge de chaque mois, sur 6 mois' });
+      'aria-label': libelle + ', chaque mois, sur 6 mois' });
     if (!vals.length) return s;
     var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals), ecart = max - min || 1;
     function ligne(m, classe, nom) {
       var pts = [];
       (m || []).forEach(function (x, i) {
-        if (x.charge) pts.push((i * 60) + ',' + Math.round(100 - (x.charge - min) / ecart * 80));
+        if (x.valeur) pts.push((i * 60) + ',' + Math.round(100 - (x.valeur - min) / ecart * 80));
       });
       if (!pts.length) return;
       var dernier = pts[pts.length - 1].split(',');
@@ -13179,16 +13179,16 @@
     if (!lui) { cible.appendChild(el('p', 's-gris s-note s-vide', 'Aucune série de cet exercice ces 6 derniers mois.')); return; }
     var carte = el('div', 's-carte s-exo-carte');
     var ch = el('div', 's-chiffres');
-    var a = el('div'); a.appendChild(el('strong', 's-exo-charge', lui.charge)); a.appendChild(el('span', null, 'meilleure charge'));
+    var a = el('div'); a.appendChild(el('strong', 's-exo-charge', lui.charge)); a.appendChild(el('span', null, vue.libelle.toLowerCase()));
     var b = el('div'); b.appendChild(el('strong', 's-exo-serie', lui.serie)); b.appendChild(el('span', null, 'meilleure série'));
     ch.appendChild(a); ch.appendChild(b); carte.appendChild(ch);
-    carte.appendChild(courbeSociale(lui.mois, vue.moi ? vue.moi.mois : null, vue.pseudo));
-    carte.appendChild(el('p', 's-gris s-cache', 'Meilleure charge de chaque mois, sur 6 mois.'));
+    carte.appendChild(courbeSociale(lui.mois, vue.moi ? vue.moi.mois : null, vue.pseudo, vue.libelle));
+    carte.appendChild(el('p', 's-gris s-cache', vue.libelle + ', chaque mois, sur 6 mois.'));
     cible.appendChild(carte);
     if (vue.moi) {
       var duo = el('div', 's-carte s-duo');
       ['', 'toi', vue.pseudo].forEach(function (h) { duo.appendChild(el('span', 's-duo-h', h)); });
-      [['Meilleure charge', 'charge'], ['Meilleure série', 'serie'], ['Séances (6 mois)', 'seances']].forEach(function (r) {
+      [[vue.libelle, 'charge'], ['Meilleure série', 'serie'], ['Séances (6 mois)', 'seances']].forEach(function (r) {
         duo.appendChild(el('span', null, r[0]));
         duo.appendChild(el('span', 's-duo-v s-duo-moi', vue.moi[r[1]]));
         duo.appendChild(el('span', 's-duo-v s-duo-lui', lui[r[1]]));

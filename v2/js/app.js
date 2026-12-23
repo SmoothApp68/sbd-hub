@@ -3850,7 +3850,7 @@
         libelle: Modele.MOIS_LONGS[a.mois] };
       vue.exercices = (a.exercices || []).map(function (x) {
         return { slug: x.exercise_slug, nom: nomSocial(x.exercise_slug),
-          sous: kgSocial(x.charge_max) + ' · ' + x.seances + ' séance' + (x.seances > 1 ? 's' : ''),
+          sous: (Number(x.charge_max) > 0 ? kgSocial(x.charge_max) + ' · ' : '') + x.seances + ' séance' + (x.seances > 1 ? 's' : ''),
           sur: function () { allerA(Routeur.AMI, { pseudo: p.pseudo, slug: x.exercise_slug }); rendreAmi(p.pseudo, { slug: x.exercise_slug }); } };
       });
       vue.surComparer = function () { allerA(Routeur.AMI, { pseudo: p.pseudo, comparer: true }); rendreAmi(p.pseudo, { comparer: true }); };
@@ -4001,20 +4001,22 @@
   // ══ LE SOCIAL, ÉTAGE 2 (89, SOCIAL-V1 « Étage 2 », maquette `maquette-social-etage2-guilde-v2.html`, écrans 1 à 3) ══
   //
   // Mutuels seulement ; jamais de vainqueur, de couronne ni de rouge ; le coach et les bilans n'en lisent rien. Les
-  // chiffres d'un ami viennent de la base (`social_series_exercice`, `social_series_communes`), les miens de
-  // `faits.seriesComptees` et `faits.carnetPartage` — et les deux passent par les MÊMES fonctions (`social.js`, `traces.js`).
+  // chiffres d'un ami viennent de la base (`social_series_communes`), les miens de `faits.carnetPartage` — et les deux passent par les MÊMES fonctions (`social.js`, `traces.js`).
   // 179 (B-B11) — l'unité sur la charge (VOIX-V1 principe 1) : « 62,5 kg × 8 », « 8 reps » sans charge.
-  function serieTexte(s) { return s ? Modele.serieFaite(s.charge, s.reps) : '—'; }
+  // Le meilleur se lit dans la mesure de l'exercice (`Social.mesureCommune`) : la charge, sinon les reps, sinon la durée.
   function resumeAffiche(r) {
-    return r ? { charge: kgSocial(r.meilleureCharge), serie: serieTexte(r.meilleureSerie), seances: String(r.seances),
-      mois: r.mois } : null;
+    if (!r) return null;
+    var seule = {}; seule[r.mesure] = r.meilleur;
+    return { charge: r.mesure === 'charge_kg' ? kgSocial(r.meilleur) : Modele.formatMesure(seule), serie: Modele.formatMesure(r.meilleureSerie),
+      seances: String(r.seances), mois: r.mois };
   }
+  var LIBELLES_MESURE = { charge_kg: 'Meilleure charge', reps: 'Le plus de reps', duree_s: 'Le plus longtemps' };
 
   async function chargerExerciceAmi(a) {
     try {
-      var series = await Donnees.socialSeriesExercice(a.profil.id, a.slug);
+      var carnet = await Donnees.socialSeriesCommunes(a.profil.id, [a.slug]);
       if (social.ami !== a) return;
-      a.resume = Social.resumeExercice(series, new Date());
+      a.series = Social.seriesDuCarnet(carnet, a.slug, new Date());
       a.charge = true;
     } catch (e) {
       a.message = erreurSociale(e, 'cet exercice');
@@ -4032,10 +4034,12 @@
       return v;
     }
     if (!a.charge) { v.chargement = true; return v; }
-    v.lui = resumeAffiche(a.resume);
+    var maintenant = new Date(), miennes = a.compare ? Social.seriesDuCarnet(faits.carnetPartage(corpus()), a.slug, maintenant) : [];
+    var mesure = Social.mesureCommune([a.series, miennes]) || Social.mesureCommune([a.series]);
+    v.lui = resumeAffiche(Social.resumeExercice(a.series, mesure, maintenant));
+    v.libelle = LIBELLES_MESURE[mesure];
     if (a.compare) {
-      var maintenant = new Date();
-      v.moi = resumeAffiche(Social.resumeExercice(faits.seriesComptees(corpus(), null, null, a.slug), maintenant)) ||
+      v.moi = resumeAffiche(Social.resumeExercice(miennes, mesure, maintenant)) ||
         { charge: '—', serie: '—', seances: '0', mois: null };
     }
     v.surComparer = a.compare ? null : function () { a.compare = true; dessinerAmi(); };
@@ -4520,6 +4524,7 @@
     if (/groupe_sans_invitation/.test(m)) return 'Cette invitation n’est plus valable.';
     if (/groupe_eteint/.test(m)) return 'Ce groupe est terminé.';
     if (/groupe_messages_texte/.test(m)) return Social.PHRASE_MESSAGE_GROUPE;
+    if (/groupe_trop_de_messages/.test(m)) return 'Beaucoup de messages d’un coup : la suite part dans une minute.';
     console.warn('Groupe :', texteErreur(e));
     return phraseDEchec(e, action || 's’entraîner ensemble', 'le groupe');
   }
@@ -4743,7 +4748,8 @@
       await envoyerFileGroupe();
       await lireLaDiscussion();
     } catch (e) {
-      // Le réseau absent : le message attend (gardé), et partira au retour du réseau.
+      // Le réseau absent, ou trop de messages dans la minute (v2_192) : le message attend (gardé) ; la boucle du groupe le renvoie.
+      if (/groupe_trop_de_messages/.test(texteErreur(e))) grp.message = messageGroupe(e);
     }
     redessinerGroupe();
   }

@@ -168,9 +168,14 @@ describe('60-2a — la préparation des champs (une fois, pour le questionnaire 
   });
 
   describe('les priorités', () => {
-    test('trois au plus, connues, sans doublon, dans l’ordre choisi', () => {
+    test('deux au plus, connues, sans doublon, dans l’ordre choisi', () => {
       expect(prep({}, { priorites: ['squat_barre', 'dos', 'squat_barre', 'quadriceps', 'bras', 'inconnu'] }))
-        .toEqual({ priorites: ['squat_barre', 'dos', 'quadriceps'] });
+        .toEqual({ priorites: ['squat_barre', 'dos'] });
+    });
+    test('trois déjà enregistrées, rien de changé : rien ne s’écrit (on ne coupe pas la troisième)', () => {
+      const trois = ['squat_barre', 'dos', 'quadriceps'];
+      expect(prep({ priorites: trois }, { priorites: trois.slice() })).toEqual({});
+      expect(prep({ priorites: trois }, { priorites: ['squat_barre', 'dos'] })).toEqual({ priorites: ['squat_barre', 'dos'] });
     });
     test('« Pas de priorité » est `[]` — une RÉPONSE, qui s’écrit ; null n’est pas une réponse', () => {
       expect(prep({}, { priorites: [] })).toEqual({ priorites: [] });
@@ -505,14 +510,14 @@ describe('60-2a — les réponses de départ sont ce qui est DÉJÀ en base', ()
   });
 });
 
-describe('60-2a — les priorités : trois au plus, « Pas de priorité » vide la liste', () => {
+describe('60-2a — les priorités : deux au plus, « Pas de priorité » vide la liste', () => {
   test('toucher ajoute, retoucher retire', () => {
     expect(Q.basculerPriorite(null, 'dos')).toEqual(['dos']);
     expect(Q.basculerPriorite(['dos'], 'jambes')).toEqual(['dos', 'jambes']);
     expect(Q.basculerPriorite(['dos', 'jambes'], 'dos')).toEqual(['jambes']);
   });
-  test('la quatrième est sans effet', () => {
-    expect(Q.basculerPriorite(['dos', 'jambes', 'bras'], 'tronc')).toEqual(['dos', 'jambes', 'bras']);
+  test('la troisième est sans effet ; trois déjà là se retirent une à une', () => {
+    expect(Q.basculerPriorite(['dos', 'jambes'], 'tronc')).toEqual(['dos', 'jambes']);
     expect(Q.basculerPriorite(['dos', 'jambes', 'bras'], 'bras')).toEqual(['dos', 'jambes']);
   });
 });
@@ -661,10 +666,10 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     expect(v.bouton.actif).toBe(false);
   });
 
-  test('priorités : « 1 ou 2 marchent le mieux, 3 au plus. » (163) — et EN SÈCHE, la phrase du coach', () => {
+  test('priorités : « 2 au plus. » — et EN SÈCHE, la phrase du coach', () => {
     const rep = (phase) => Object.assign(Q.reponsesInitiales({}, {}), { phase });
-    expect(vue('priorites', { rep: rep('maintien') }).voix).toBe('1 ou 2 marchent le mieux, 3 au plus.');
-    expect(vue('priorites', { rep: rep(null) }).voix).toBe('1 ou 2 marchent le mieux, 3 au plus.');
+    expect(vue('priorites', { rep: rep('maintien') }).voix).toBe('2 au plus.');
+    expect(vue('priorites', { rep: rep(null) }).voix).toBe('2 au plus.');
     expect(vue('priorites', { rep: rep('seche') }).voix).toBe(
       'En sèche, je garde surtout tes charges : une priorité musculaire attendra ta prochaine prise de masse. Un exercice prioritaire, oui.');
     expect(JSON.stringify(vue('priorites'))).not.toMatch(/fin de chaque bloc/);

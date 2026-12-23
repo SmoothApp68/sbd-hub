@@ -2,20 +2,20 @@
  "gabarit": {
   "aurel_5j_les_deux_seche": [
    {
-    "nom": "Haut A",
-    "pourquoi": "Pectoraux 10 · Dos 6 · Épaules 3 · Bras 3 séries",
+    "nom": "Haut",
+    "pourquoi": "Pectoraux 7 · Dos 6 · Bras 6 · Épaules 3 séries",
     "exercices": [
      { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "P", "series": 4, "reps": 5 },
      { "exercise_slug": "tractions", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 9, "barre_fixe": true },
      { "exercise_slug": "developpe_couche_incline_haltere", "motif": "incline", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "rowing_poulie_assis", "motif": "rowing", "role": "S", "series": 3, "reps": 9 },
+     { "exercise_slug": "rowing_assis_machine", "motif": "rowing", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "elevation_laterale_poulie", "motif": "elev_lat", "role": "I", "series": 3, "reps": 15 },
      { "exercise_slug": "extension_triceps_poulie_haute", "motif": "triceps", "role": "I", "series": 3, "reps": 12 },
-     { "exercise_slug": "ecarte_machine", "motif": "ecarte", "role": "I", "series": 3, "reps": 12 }
+     { "exercise_slug": "curl_biceps_barre_ez", "motif": "curl", "role": "I", "series": 3, "reps": 12 }
     ]
    },
    {
-    "nom": "Bas A",
+    "nom": "Bas",
     "pourquoi": "Quadriceps 8 · Fessiers et ischios 6 · Mollets 3 · Abdos 2 séries",
     "exercices": [
      { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 5, "reps": 5, "prioritaire": true },
@@ -27,59 +27,55 @@
     ]
    },
    {
-    "nom": "Haut B",
-    "pourquoi": "Épaules 10 · Dos 6 · Pectoraux 3 · Bras 3 séries",
+    "nom": "Poussée",
+    "pourquoi": "Épaules 7 · Pectoraux 6 · Bras 3 séries",
     "exercices": [
      { "exercise_slug": "developpe_militaire_barre", "motif": "militaire", "role": "P", "series": 4, "reps": 5 },
-     { "exercise_slug": "rowing_assis_machine", "motif": "rowing", "role": "S", "series": 3, "reps": 9 },
+     { "exercise_slug": "developpe_couche_incline_barre", "motif": "incline", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "developpe_couche_haltere", "motif": "couche", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "tirage_poitrine_poulie", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "tirage_vers_visage", "motif": "arriere", "role": "I", "series": 3, "reps": 15 },
      { "exercise_slug": "elevation_laterale_haltere", "motif": "elev_lat", "role": "I", "series": 3, "reps": 15 },
-     { "exercise_slug": "curl_biceps_barre_ez", "motif": "curl", "role": "I", "series": 3, "reps": 12 }
+     { "exercise_slug": "extension_des_triceps_au_dessus_de_la_tete_cable", "motif": "triceps", "role": "I", "series": 3, "reps": 12 }
     ]
    },
    {
-    "nom": "Bas B",
-    "pourquoi": "Fessiers et ischios 10 · Quadriceps 3 · Mollets 3 · Abdos 2 séries",
+    "nom": "Tirage",
+    "pourquoi": "Dos 7 · Épaules 3 · Bras 3 · Abdos 2 séries",
+    "exercices": [
+     { "exercise_slug": "rowing_poulie_assis", "motif": "rowing", "role": "P", "series": 4, "reps": 9 },
+     { "exercise_slug": "tirage_poitrine_poulie", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 9 },
+     { "exercise_slug": "tirage_vers_visage", "motif": "arriere", "role": "I", "series": 3, "reps": 15 },
+     { "exercise_slug": "curl_marteau_haltere", "motif": "curl", "role": "I", "series": 3, "reps": 12 },
+     { "exercise_slug": "crunch_poulie", "motif": "abdos", "role": "T", "series": 2, "reps": 15 }
+    ]
+   },
+   {
+    "nom": "Jambes",
+    "pourquoi": "Fessiers et ischios 10 · Quadriceps 3 · Mollets 3 séries",
     "exercices": [
      { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 4, "reps": 5 },
      { "exercise_slug": "presse_a_cuisses", "motif": "presse", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "hip_thrust_machine", "motif": "hip_thrust", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "leg_curl_allonge_machine", "motif": "leg_curl", "role": "I", "series": 3, "reps": 12 },
-     { "exercise_slug": "extension_mollets_assis", "motif": "mollets", "role": "I", "series": 3, "reps": 15 },
-     { "exercise_slug": "crunch_poulie", "motif": "abdos", "role": "T", "series": 2, "reps": 15 }
-    ]
-   },
-   {
-    "nom": "Haut du corps",
-    "pourquoi": "Pectoraux 6 · Bras 6 · Dos 3 · Épaules 3 séries",
-    "exercices": [
-     { "exercise_slug": "developpe_couche_incline_barre", "motif": "incline", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "rowing_penche_barre", "motif": "rowing", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "elevation_laterale_poulie", "motif": "elev_lat", "role": "I", "series": 3, "reps": 15 },
-     { "exercise_slug": "ecartes_poulie", "motif": "ecarte", "role": "I", "series": 3, "reps": 12 },
-     { "exercise_slug": "curl_marteau_haltere", "motif": "curl", "role": "I", "series": 3, "reps": 12 },
-     { "exercise_slug": "extension_des_triceps_au_dessus_de_la_tete_cable", "motif": "triceps", "role": "I", "series": 3, "reps": 12 }
+     { "exercise_slug": "extension_mollets_assis", "motif": "mollets", "role": "I", "series": 3, "reps": 15 }
     ]
    }
   ],
   "profil_d_5j_muscle": [
    {
-    "nom": "Haut A",
-    "pourquoi": "Pectoraux 9 · Dos 6 · Épaules 3 · Bras 3 séries",
+    "nom": "Haut",
+    "pourquoi": "Dos 6 · Pectoraux 6 · Bras 6 · Épaules 3 séries",
     "exercices": [
      { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "P", "series": 3, "reps": 8 },
      { "exercise_slug": "tirage_poitrine_poulie", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "developpe_couche_incline_haltere", "motif": "incline", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "rowing_poulie_assis", "motif": "rowing", "role": "S", "series": 3, "reps": 9 },
+     { "exercise_slug": "rowing_assis_machine", "motif": "rowing", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "elevation_laterale_poulie", "motif": "elev_lat", "role": "I", "series": 3, "reps": 15 },
      { "exercise_slug": "extension_triceps_poulie_haute", "motif": "triceps", "role": "I", "series": 3, "reps": 12 },
-     { "exercise_slug": "ecarte_machine", "motif": "ecarte", "role": "I", "series": 3, "reps": 12 }
+     { "exercise_slug": "curl_marteau_haltere", "motif": "curl", "role": "I", "series": 3, "reps": 12 }
     ]
    },
    {
-    "nom": "Bas A",
+    "nom": "Bas",
     "pourquoi": "Quadriceps 6 · Fessiers et ischios 6 · Mollets 3 · Abdos 2 séries",
     "exercices": [
      { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 3, "reps": 8 },
@@ -91,40 +87,36 @@
     ]
    },
    {
-    "nom": "Haut B",
-    "pourquoi": "Épaules 9 · Dos 6 · Pectoraux 3 · Bras 3 séries",
+    "nom": "Poussée",
+    "pourquoi": "Pectoraux 6 · Épaules 6 · Bras 3 séries",
     "exercices": [
      { "exercise_slug": "developpe_militaire_barre", "motif": "militaire", "role": "P", "series": 3, "reps": 8 },
-     { "exercise_slug": "rowing_assis_machine", "motif": "rowing", "role": "S", "series": 3, "reps": 9 },
+     { "exercise_slug": "developpe_couche_incline_barre", "motif": "incline", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "developpe_couche_haltere", "motif": "couche", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "tractions", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 9, "barre_fixe": true },
-     { "exercise_slug": "tirage_vers_visage", "motif": "arriere", "role": "I", "series": 3, "reps": 15 },
      { "exercise_slug": "elevation_laterale_haltere", "motif": "elev_lat", "role": "I", "series": 3, "reps": 15 },
-     { "exercise_slug": "curl_marteau_haltere", "motif": "curl", "role": "I", "series": 3, "reps": 12 }
+     { "exercise_slug": "extension_des_triceps_au_dessus_de_la_tete_cable", "motif": "triceps", "role": "I", "series": 3, "reps": 12 }
     ]
    },
    {
-    "nom": "Bas B",
-    "pourquoi": "Fessiers et ischios 9 · Quadriceps 3 · Mollets 3 · Abdos 2 séries",
+    "nom": "Tirage",
+    "pourquoi": "Dos 6 · Épaules 3 · Bras 3 · Abdos 2 séries",
+    "exercices": [
+     { "exercise_slug": "rowing_poulie_assis", "motif": "rowing", "role": "P", "series": 3, "reps": 9 },
+     { "exercise_slug": "tractions", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 9, "barre_fixe": true },
+     { "exercise_slug": "tirage_vers_visage", "motif": "arriere", "role": "I", "series": 3, "reps": 15 },
+     { "exercise_slug": "curl_biceps_barre_ez", "motif": "curl", "role": "I", "series": 3, "reps": 12 },
+     { "exercise_slug": "crunch_poulie", "motif": "abdos", "role": "T", "series": 2, "reps": 15 }
+    ]
+   },
+   {
+    "nom": "Jambes",
+    "pourquoi": "Fessiers et ischios 9 · Quadriceps 3 · Mollets 3 séries",
     "exercices": [
      { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 3, "reps": 8 },
      { "exercise_slug": "presse_a_cuisses", "motif": "presse", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "hip_thrust_machine", "motif": "hip_thrust", "role": "S", "series": 3, "reps": 9 },
      { "exercise_slug": "leg_curl_assis", "motif": "leg_curl", "role": "I", "series": 3, "reps": 12 },
-     { "exercise_slug": "extension_mollets_assis", "motif": "mollets", "role": "I", "series": 3, "reps": 15 },
-     { "exercise_slug": "crunch_poulie", "motif": "abdos", "role": "T", "series": 2, "reps": 15 }
-    ]
-   },
-   {
-    "nom": "Haut du corps",
-    "pourquoi": "Pectoraux 6 · Bras 6 · Dos 3 · Épaules 3 séries",
-    "exercices": [
-     { "exercise_slug": "developpe_couche_incline_barre", "motif": "incline", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "rowing_penche_barre", "motif": "rowing", "role": "S", "series": 3, "reps": 9 },
-     { "exercise_slug": "elevation_laterale_poulie", "motif": "elev_lat", "role": "I", "series": 3, "reps": 15 },
-     { "exercise_slug": "ecartes_poulie", "motif": "ecarte", "role": "I", "series": 3, "reps": 12 },
-     { "exercise_slug": "curl_biceps_barre_ez", "motif": "curl", "role": "I", "series": 3, "reps": 12 },
-     { "exercise_slug": "extension_des_triceps_au_dessus_de_la_tete_cable", "motif": "triceps", "role": "I", "series": 3, "reps": 12 }
+     { "exercise_slug": "extension_mollets_assis", "motif": "mollets", "role": "I", "series": 3, "reps": 15 }
     ]
    }
   ],

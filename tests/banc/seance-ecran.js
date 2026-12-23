@@ -17813,6 +17813,8 @@ const SETS_IMPORTES = [
     const cliquerR = (sel, pause) => cliquer(SEL + sel, '#questionnaire-corps', pause);
     const continuerR = () => cliquerR('.q-continuer', 550);
     // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours en Force, Muscle et Les deux, hors débutant : sans réponse, rien ne change.
+    // 23/12/2026 — « Combien de tractions ? » (facultative) la précède, pour tous les buts sauf Calisthénie.
+    const passerTractionsR = async () => { if (await page.$('#questionnaire-corps .q-corps[data-ecran="tractions"]')) await continuerR(); };
     const passerSupersetsR = async () => { if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await continuerR(); };
     const ouvrirLeQuestionnaire = async () => {
       // Joué seul, le banc n'a pas encore de page : le stockage local n'existe qu'une fois l'app ouverte.
@@ -17998,10 +18000,14 @@ const SETS_IMPORTES = [
       JSON.stringify(profilBase().seances_par_semaine));
     await cliquerR('.q-opt[data-cle="construis"]');
     e = await ecranR();
-    ok('[R60] F — choisir « Construis-le-moi » : la barre ne compte plus d’écran 8b, et compte « Enchaîner des exercices ? » (12 écrans)', e.total === '12', JSON.stringify(e.total));
+    ok('[R60] F — choisir « Construis-le-moi » : la barre ne compte plus d’écran 8b, et compte « Combien de tractions ? » et « Enchaîner des exercices ? » (13 écrans)', e.total === '13', JSON.stringify(e.total));
     await continuerR();
     await attendre(500);
     e = await ecranR();
+    ok('[R60] F — « Combien de tractions ? » suit le choix du programme, facultative', e.ecran === 'tractions' && e.actif, JSON.stringify(e));
+    await passerTractionsR();
+    e = await ecranR();
+    ok('[R60] F — sans réponse, rien ne s’écrit sur les tractions', !profilBase().depart_calisthenie, JSON.stringify(profilBase().depart_calisthenie));
     ok('[R60] F — « Continuer » : `programme_choix` = construis, aucune zone écrite ; puis « Enchaîner des exercices ? » (aucun écran 8b)',
       !profilBase().zones_a_menager && profilBase().programme_choix === 'construis' && e.ecran === 'supersets',
       JSON.stringify([profilBase().zones_a_menager, profilBase().programme_choix, e.ecran]));
@@ -18287,6 +18293,7 @@ const SETS_IMPORTES = [
     ok('[R60] H — rien n’est écrit avant « Voir mon programme » (les jours restent à 4)',
       profilBase().seances_par_semaine === 4, JSON.stringify([profilBase().seances_par_semaine]));
     await continuerR();
+    await passerTractionsR();
     hb = await huit();
     ok('[R60] H — puis « Enchaîner des exercices ? », la dernière question : son bouton est « Voir mon programme », actif sans réponse',
       hb.ecran === 'supersets' && hb.bouton === 'Voir mon programme' && hb.actif, JSON.stringify(hb));
@@ -18401,13 +18408,17 @@ const SETS_IMPORTES = [
     const nomDe = (slug) => (CATALOGUE.filter((c) => c.slug === slug)[0] || {}).nom;
     const profilDeBase = { objectif: 'forme', materiel: 'salle_complete', anciennete: 'moins_1_an', priorites: null,
       zones_a_menager: null, exercices_ecartes: null, temps_reponse: null, duree_seance_min: null };
-    const apercuDe = async (champs, jours) => {
+    const apercuDe = async (champs, jours, tractionsDites = null) => {
       Object.assign(profilBase(), profilDeBase, champs);
       await aller('/profil');
       await toucherH('Refaire mon programme');
       const pressee = await page.evaluate((j) => !!document.querySelector('#questionnaire-corps .q-puce[data-cle="' + j + '"][aria-pressed="true"]'), String(jours));
       if (!pressee) await cliquerR('.q-puce[data-cle="' + jours + '"]');
       await continuerR();
+      if (await page.$('#questionnaire-corps .q-corps[data-ecran="tractions"]')) {
+        if (tractionsDites !== null) await page.fill('#q-champ-dep_tractions', String(tractionsDites));
+        await continuerR();
+      }
       // 13/12/2026 — en Muscle sans historique, la question du volume suit les jours (facultative : « Voir mon programme » sans réponse).
       if (await page.evaluate(() => /travailler tes muscles/.test((document.querySelector('#questionnaire-corps') || {}).textContent || ''))) await continuerR();
       await passerSupersetsR();
@@ -18449,6 +18460,15 @@ const SETS_IMPORTES = [
       ap.ouverte && nomsJ.indexOf(nomDe('tractions')) < 0 && nomsJ.indexOf(nomDe('tirage_poitrine_poulie')) >= 0
         && nomsJ.indexOf(nomDe('releve_de_genoux_suspendu')) >= 0, JSON.stringify(nomsJ));
     await fermerApercu();
+    // 23/12/2026 — la réponse tapée à l'écran s'écrit et change le programme.
+    ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle' }, 3, 8);
+    nomsJ = tousLesNoms(ap);
+    ok('[R60] J — ⚠️ 8 tractions tapées : écrites au profil, des tractions au programme, et le coach le dit',
+      ap.ouverte && (profilBase().depart_calisthenie || {}).tractions === 8 && nomsJ.indexOf(nomDe('tractions')) >= 0
+        && await page.evaluate(() => /Tu fais 8 tractions/.test(document.querySelector('#feuille-contenu').textContent)),
+      JSON.stringify([profilBase().depart_calisthenie, nomsJ]));
+    await fermerApercu();
+    profilDeBase.depart_calisthenie = null;
     ap = await apercuDe({ anciennete: 'moins_1_an', objectif: 'muscle' }, 3);
     nomsJ = tousLesNoms(ap);
     ok('[R60] J — ⚠️ « Moins d’un an », Muscle : ni tractions ni relevé de genoux suspendu',
@@ -21674,7 +21694,11 @@ const SETS_IMPORTES = [
     // L'appareil se synchronise d'abord sur cette base (un cache qui garderait les séances d'avant les compterait).
     await aller('/saisie');
     // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours : sans réponse, rien ne change. On attend l'écran, ou la fermeture.
+    // « Combien de tractions ? » d'abord, facultative elle aussi (jamais si des tractions sont dans l'historique).
     const passerSupersets66D = async () => {
+      await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
+        !!document.querySelector('#questionnaire-corps .q-corps:not([data-ecran="construit"])'), null, { timeout: 10000 });
+      if (await page.$('#questionnaire-corps .q-corps[data-ecran="tractions"]')) await page.click('#questionnaire-corps .q-continuer');
       await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
         !!document.querySelector('#questionnaire-corps .q-corps[data-ecran="supersets"]'), null, { timeout: 10000 });
       if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await page.click('#questionnaire-corps .q-continuer');

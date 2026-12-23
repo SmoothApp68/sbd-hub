@@ -19909,8 +19909,9 @@
     var z = Moteur.zoneDe(l.reps);
     return z && !Moteur.estZoneForce(z.cle) ? z.cle : undefined;
   }
-  function deduiteDuProgramme(rt) {
-    return { nom: rt.nom, exercices: rt.exercices.map(function (l) {
+  // `programme` : ses routines, toutes, donné quand le nom s'ÉCRIT (l'aperçu, la création) : il y prend son accent (`Generateur.nomAvecAccent`).
+  function deduiteDuProgramme(rt, programme) {
+    return { nom: programme ? Generateur.nomAvecAccent(catalogueIndexe(), programme, rt) : rt.nom, exercices: rt.exercices.map(function (l) {
       var depart = departRecentDe(l.exercise_slug, l.reps);
       var x = { exercise_slug: l.exercise_slug, series: l.series, reps: l.reps, chauffes: l.chauffes || 0,
                 groupe_superset: l.groupe_superset === undefined ? null : l.groupe_superset };
@@ -19945,7 +19946,7 @@
     var index = catalogueIndexe(), noms = nomsReserves();
     return c.routines.map(function (rt, i) {
       if (c.faites[i]) return null;
-      var st = Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: local.exercices, routines: routines, existants: noms });
+      var st = Routines.routineDeduite(deduiteDuProgramme(rt, c.routines), { exercices: local.exercices, routines: routines, existants: noms });
       noms.push(st.nom);
       var S = structureDuBrouillon(st, index);
       return { nom: st.nom, duree: Moteur.texteDureeCourte(Moteur.dureeEstimee(S)), pourquoi: Generateur.pourquoi(index, rt) };
@@ -19981,6 +19982,8 @@
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
     Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe()).forEach(function (t) { voix.push(t); });
+    var tractions = Generateur.phraseDesTractions(c.entree, c.routines);
+    if (tractions) voix.push(tractions);
     (phrases.hybride || []).forEach(function (t) { voix.push(t); });
     if (c.annonce) voix.push(c.annonce);
     var changements = h ? (c.changements || []) : [];
@@ -20254,7 +20257,7 @@
     c.routines.forEach(function (rt, i) {
       if (c.faites[i]) return;
       var x = c.aCreer[i] = c.aCreer[i] || {};
-      choisies.push(Object.assign(x, { deduite: deduiteDuProgramme(rt), faite: false, surFaite: function () {
+      choisies.push(Object.assign(x, { deduite: deduiteDuProgramme(rt, c.routines), faite: false, surFaite: function () {
         c.faites[i] = true;
         if (c.profilEcrit) return;
         c.profilEcrit = true;
@@ -21735,13 +21738,15 @@
   }
 
   function ecransDuQuestionnaire() {
+    var dejaDesTractions = Generateur.faitDesTractions(catalogueIndexe(), faits.historiqueDesExercices(corpus()));   // ses séances le disent : on ne demande pas
     if (questionnaire.refaire) {
       // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
       // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
       var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true,
+        materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
         anciennete: Profil.ancienneteDuCoach(profil) });
       // 23/12/2026 : « Enchaîner des exercices ? » se rejoue aussi ici (le choix reste réversible).
-      return [Questionnaire.CONSTRUIT, Questionnaire.VOLUME, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; });
+      return [Questionnaire.CONSTRUIT, Questionnaire.TRACTIONS, Questionnaire.VOLUME, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; });
     }
     return Questionnaire.ecransVisibles({ aDesSeances: questionnaire.aDesSeances,
                                           historique: questionnaire.rep.historique,
@@ -21750,6 +21755,7 @@
                                           objectif: questionnaire.rep.objectif,
                                           anciennete: questionnaire.rep.anciennete,
                                           court: !!questionnaire.court,
+                                          materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
                                           aDesRoutines: aDesRoutinesConnu() });
   }
 

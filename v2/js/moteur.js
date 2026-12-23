@@ -12272,6 +12272,7 @@
 
   // Les bornes d'un exercice : la fiche du but ; une zone choisie par la personne déplace le haut (jamais sous 8 reps, `seuilDeMarche`).
   function bornesDuBut(o) {
+    if (Modele().estUneNegative(o.slug)) return Object.assign({}, Modele().REPS_D_UNE_NEGATIVE);
     var b = Modele().specialiteDe(o.objectif).repsDuCorps, z = zoneParCle(o.correction);
     var haut = z === null ? b.haut : seuilDeMarche(z.haut);
     return { bas: b.bas, haut: haut, plafond: Math.max(haut, b.plafond) };

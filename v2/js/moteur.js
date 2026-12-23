@@ -8848,6 +8848,20 @@
     var deux = function (x) { return (x < 10 ? '0' : '') + x; };
     return d.getFullYear() + '-' + deux(d.getMonth() + 1) + '-' + deux(d.getDate());
   }
+  // LE JOUR DE LA GUILDE (DAT-3, 23/12/2026) : la base compte la semaine et le mois d'une guilde à l'heure de Paris. Un nombre partagé se
+  // calcule donc sur ce jour-là, où que soit le téléphone (à La Réunion, lundi 0 h 30, la guilde est encore dimanche).
+  var horlogeDeParis = null, memoParis = new Map();
+  function jourDeParis(v) {
+    var t = typeof v === 'number' ? (isFinite(v) ? v : null) : instant(v);
+    if (t === null) return null;
+    if (memoParis.has(t)) return memoParis.get(t);
+    // « sv-SE » écrit une date « AAAA-MM-JJ ».
+    if (!horlogeDeParis) horlogeDeParis = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' });
+    if (memoParis.size >= 20000) memoParis.clear();
+    var j = horlogeDeParis.format(new Date(t));
+    memoParis.set(t, j);
+    return j;
+  }
   // Le NUMÉRO d'un jour civil « AAAA-MM-JJ » : la différence de deux numéros compte les jours du calendrier.
   function numeroDuJour(jour) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(jour || ''));
@@ -13814,7 +13828,8 @@
   //      exercice du muscle, R au moins un pas au-dessus d'elle, D au-dessus d'elle, jamais en « peu de temps ». Nombre fixé : seulement à
   //      4 lignes et plus (2 sous 70 kg), la barre vide tombant la première quand la routine en a moins.
   //   4. LE NOMBRE k DE MARCHES CHARGÉES. Fixé : les lignes, moins la barre vide. Coach : ⌈(D − barre) / 40 kg⌉, au moins 1 (hors barre la
-  //      barre vaut 0) ; sans barre vide, une marche seule au-dessus de 70 % de R en devient deux (I248). Muscle déjà sollicité : deux marches
+  //      barre vaut 0) ; sans barre vide, une marche seule au-dessus de 70 % de R en devient deux (I248). HORS BARRE À 9 REPS ET PLUS : une
+  //      seule, à froid (23/12/2026, I323 ; `CHAUFFE_UNE_SEULE_HORS_BARRE`). Muscle déjà sollicité : deux marches
   //      sur une barre de 70 kg et plus, rien ailleurs. Six lignes au plus (barre vide comprise). PRÉSÉANCE : le nombre fixé l'emporte sur « déjà sollicité » ; seul « peu de temps »
   //      le réduit (les lignes en trop, les premières, restent vides avec leur phrase).
   //   5. LES MARCHES. k = 1 : D après la barre vide ; sans elle, une marche à froid à 70 % de R au plus (arrondie vers le bas). k = 2 : 50 %
@@ -13836,6 +13851,11 @@
   var CHAUFFE_PLAFOND = 0.90;
   var CHAUFFE_KG_PAR_MARCHE = 40;
   var CHAUFFE_LIGNES_MAX = 6;
+  // 23/12/2026 (décision d'Aurélien, remplace pour ce cas la marche par tranche de 40 kg) — hors barre, à ces bandes de reps, UNE chauffe au plus quand
+  // le coach choisit. Enes 2025 (29 pratiquants entraînés, presse et couché guidé, 10 reps) : 0, 1 ou 2 chauffes, aucune différence nette ; haltères et
+  // débutants : convention [K]. Le nombre de lignes que la personne fixe n'est jamais retiré, et « + Chauffe » en ajoute.
+  var CHAUFFE_UNE_SEULE_HORS_BARRE = { hautes: true, longues: true };
+  function repsHautes(reps) { return CHAUFFE_UNE_SEULE_HORS_BARRE[Modele().bandeDeReps(reps)] === true; }
   var CHAUFFE_FROID_MAX = 0.70;
   var CHAUFFE_PREMIERE = 0.50, CHAUFFE_PREMIERE_DEJA = 0.60, CHAUFFE_MILIEU = 0.70, CHAUFFE_MILIEU_ECART = 0.10, CHAUFFE_DEPART_LONGUE = 0.33;
   var CHAUFFE_PAS_DU_COACH = 5;
@@ -14022,6 +14042,7 @@
       else k = D === null ? 0 : Math.max(1, Math.ceil((D - B) / CHAUFFE_KG_PAR_MARCHE - 1e-9));
       if (deja && D === null) k = 0;
       if (!bv && k === 1 && D !== null && D > CHAUFFE_FROID_MAX * R + 1e-9) k = 2;
+      if (!barre && repsHautes(e.reps)) k = Math.min(k, 1);
       // Six lignes au plus, barre vide comprise (TT5 et CONTRA-TT5 : 220 kg en fait six ; au-delà, une charge absurde).
       k = Math.min(k, CHAUFFE_LIGNES_MAX - (bv ? 1 : 0));
     }
@@ -14255,7 +14276,7 @@
   //   1. QUAND — le premier exercice de la séance qui sollicite ce muscle principal ET une charge de travail au-dessus de
   //      ~60 % du max estimé connu ; OU l'objectif Forme. Sinon : rien.
   //   2. LA MONTÉE — celle de `monteeDeChauffe` (20/11/2026, « le coach choisit » : la barre vide, une marche par tranche de 40 kg, la
-  //      dernière selon la bande des reps visées). Une seule montée pour toutes les sources (I244).
+  //      dernière selon la bande des reps visées ; hors barre à 9 reps et plus, une seule, 23/12/2026). Une seule montée pour toutes les sources (I244).
   //   3. POIDS DU CORPS ET LESTÉ — la série du mouvement à ⌈visée / 3⌉ reps (2 à 5) ; au lesté, puis la moitié du lest × 2 dès 20 kg.
   //   0. (20/11/2026) PROGRAMME DU COACH — un exercice dont le coach choisit les chauffes (`routine_exercises.chauffes_du_coach`) les reçoit
   //      d'office, avec « Annuler » (aucune carte) ; deux « Annuler » d'affilée : le silence de la règle 6.
@@ -14347,13 +14368,15 @@
     var seule = e.peuDeTemps === true;
     // 18/12/2026 (Q40, M13 §7) — « C'est mon maximum » : les chauffes d'UN programme du coach se resserrent. Le 1er exercice du muscle garde sa
     // montée complète (une seule marche à ≥ 9 reps) ; ensuite 2 marches (règle 7) à ≤ 8 reps, rien à ≥ 9 reps et rien au poids du corps ni au lest.
+    // 23/12/2026 — hors barre, « une seule marche à ≥ 9 reps » vaut pour tout le monde (`monteeDeChauffe`) : le temps n'en est plus la raison, le
+    // « Pourquoi » ne la donne plus. Restent ici la barre, et l'isolation (rien quand le temps est compté, sauf demande).
     var tempsMax = false, unique = false;
     if (e.tempsMax === true && e.duCoach === true && !sousLeSeuil) {
       // La demande (« + Chauffe ») suit la MÊME table que la proposition quand il y en a une (I185) ; là où la proposition se tait, elle garde sa montée.
-      var reps9 = nombre(e.reps);
-      if (e.premier === true) { if (nature === 'charge' && reps9 !== null && reps9 >= 9) { seule = true; unique = true; tempsMax = true; } }
+      var hautes = repsHautes(e.reps);
+      if (e.premier === true) { if (nature === 'charge' && hautes && (estBarre(e.equipement) || e.isolation === true)) { seule = true; unique = true; tempsMax = true; } }
       else if (nature !== 'charge') { if (!demande) return rien; }
-      else if (reps9 !== null) { if (reps9 >= 9) { if (!demande) return rien; } else { seule = true; tempsMax = true; } }
+      else if (nombre(e.reps) !== null) { if (hautes) { if (!demande) return rien; } else { seule = true; tempsMax = true; } }
     }
     if (!demande && seule && (nature === 'corps' || e.isolation === true)) return rien;
     var lignes = [], situation, m = null;
@@ -14408,9 +14431,12 @@
     if (q.situation === 'isolation') pourquoi += ' Une série légère de ' + nombreFr(CHAUFFE_ISOLATION.reps, regle('constante')) + '.';
     if (q.situation === 'paliers' && q.derniere !== null && q.reference > 0 && !q.peuDeTemps) {
       // La visée elle-même (la part suit sa bande, `Modele.bandeDeReps`) : « Tes séries visent 4 reps : … ».
-      pourquoi += ' ' + (q.visee !== null && q.visee !== undefined ? 'Tes séries visent ' + nombreFr(q.visee, regle('constante')) + ' reps : l' : 'L') + 'a dernière chauffe est à ' +
+      // 23/12/2026 — une chauffe seule se dit telle quelle (jamais « la dernière »), avec le geste qui en ajoute une.
+      var vise = q.visee !== null && q.visee !== undefined ? 'Tes séries visent ' + nombreFr(q.visee, regle('constante')) + ' reps : ' : '';
+      var tete = q.nombre === 1 ? 'une seule chauffe, à ' : 'la dernière chauffe est à ';
+      pourquoi += ' ' + (vise ? vise + tete : tete.charAt(0).toUpperCase() + tete.slice(1)) +
         Modele().charge(q.derniere, undefined, regle('chauffe')) + ', ' + nombreFr(Math.round(100 * q.derniere / q.reference), regle('chauffe.part')) +
-        ' % de ' + enKg(q.reference, regle('reference')) + '. Ces pourcentages sont un repère de coach, pas une règle prouvée.';   // 14/12/2026 : Ribeiro 2020 soutient seulement « inclure environ 80 % » ; les pourcentages sont un choix de l'app
+        ' % de ' + enKg(q.reference, regle('reference')) + '.' + (q.nombre === 1 ? ' « + Chauffe » en ajoute une.' : '') + ' Ces pourcentages sont un repère de coach, pas une règle prouvée.';   // 14/12/2026 : Ribeiro 2020 soutient seulement « inclure environ 80 % » ; les pourcentages sont un choix de l'app
     }
     if (q.nature === 'corps') pourquoi += ' Le mouvement lui-même, avec de la marge.';
     if (q.nature === 'lest') pourquoi += ' Avec un lest, tu passes d’abord au poids du corps.';
@@ -16517,7 +16543,7 @@
     libelleAlleger: libelleAlleger,
     PHRASE_REFUS: PHRASE_REFUS,
     estDeclenchement: estDeclenchement,
-    jourCivil: jourCivil,
+    jourCivil: jourCivil, jourDeParis: jourDeParis,
     ajouterJours: ajouterJours,
     blocageGeneralise: blocageGeneralise,
     phraseCarte: phraseCarte,
@@ -16995,7 +17021,7 @@
     consigneDepartLeste: consigneDepartLeste,
     seanceDuContrat: seanceDuContrat,
     consigneDExercice: consigneDExercice,
-    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
+    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
     INSECABLE: INSECABLE,
     // 201 — D'où ça vient, et les mots du coach.
     TYPES_DE_SOURCE: TYPES_DE_SOURCE,

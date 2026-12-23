@@ -7223,6 +7223,7 @@
       cle: q.id,
       serie: Modele.serieFaite(s.charge_kg, s.reps),
       explication: kq && kq.explique && kq.libelles ? { dit: kq.libelles.explication, zero: kq.libelles.zero } : null,
+      fine: !!(kq && kq.fine),
       choisi: s.ressenti || null,
       surChoix: function (ressenti) { noterEffort(q.iExo, q.iSerie, { ressenti: ressenti }); },
       // 259 — « Passer » : plus de question pour cette série (session), rien d'écrit.

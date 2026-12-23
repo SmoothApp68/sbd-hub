@@ -16,7 +16,7 @@
 //   sets_rang_positif        rang >= 1        (et non 0)
 //   sets_rang_unique         UNIQUE (session_id, rang) DEFERRABLE INITIALLY DEFERRED
 //   sets_type_serie_ok       echauffement | travail | degressive | echec | test (v2_117, 186) | recul (v2_120, 193-1)
-//   sets_ressenti_ok         reste_3_plus | reste_2 | reste_1 | reste_0
+//   sets_ressenti_ok         reste_3_plus | reste_2 | reste_1 | reste_0 | reste_3_5 | reste_6_9 | reste_10_plus (v2_168)
 //   sets_rpe_ok              rpe > 0 AND rpe <= 10
 //   sets_repos_borne         repos_s BETWEEN 0 AND 3600
 //   sets_source_ok           app | hevy | import | collage
@@ -30,7 +30,7 @@
   'use strict';
 
   var TYPES = ['travail', 'echauffement', 'degressive', 'echec', 'test', 'recul'];   // `test` : v2_117 (186) ; `recul` : v2_120 (193-1)
-  var RESSENTIS = ['reste_3_plus', 'reste_2', 'reste_1', 'reste_0'];
+  var RESSENTIS = ['reste_3_plus', 'reste_2', 'reste_1', 'reste_0', 'reste_3_5', 'reste_6_9', 'reste_10_plus'];   // les trois dernières : v2_168 (la recherche de charge)
   var EN_COURS = 'en_cours', TERMINEE = 'terminee';
   // 12/12/2026 : les bornes d'un repos sont lues dans `Modele.BORNES_DE_REPOS`, jamais recopiées (lecture tardive : `THModele` se charge avant, mais pas dans tous les bancs).
   function bornesDeRepos() { return racine.THModele.BORNES_DE_REPOS; }

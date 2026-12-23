@@ -3464,7 +3464,7 @@
 
   function texteEffort(serie) {
     if (serie.rpe !== null && serie.rpe !== undefined) return nombreFr(serie.rpe);
-    if (serie.ressenti) return '−' + serie.ressenti.replace('reste_', '').replace('3_plus', '3+');
+    if (serie.ressenti) return '−' + serie.ressenti.replace('reste_', '').replace('3_plus', '3+').replace('3_5', '3-5').replace('6_9', '6-9').replace('10_plus', '10+');
     return '';
   }
 
@@ -5976,9 +5976,11 @@
   // `sets.ressenti`. `vue` : `{ cle, serie, choisi, surChoix }` (l'app), ou `null` : pas de question. Rend le nœud
   // (gardé s'il n'a pas changé), à poser en dernier dans la carte.
   var BOUTONS_RESERVE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_plus', '3 ou +']];
+  // 23/12/2026 (v2_168) — PENDANT la recherche de charge (`vue.fine`, tout profil), six réponses : les reps de plus que la personne aurait faites, pour que le saut suive.
+  var BOUTONS_RESERVE_RECHERCHE = [['reste_0', '0'], ['reste_1', '1'], ['reste_2', '2'], ['reste_3_5', '3-5'], ['reste_6_9', '6-9'], ['reste_10_plus', '10 ou +']];
   function questionDuRepos(cible, vue) {
     var ancien = cible.querySelector('.repos-q');
-    var cle = vue ? vue.cle + '|' + vue.serie + '|' + (vue.choisi || '') + '|' + (vue.explication ? 'e' : '') : null;
+    var cle = vue ? vue.cle + '|' + vue.serie + '|' + (vue.choisi || '') + '|' + (vue.explication ? 'e' : '') + (vue.fine ? 'f' : '') : null;
     if (ancien && ancien.getAttribute('data-cle') === cle) return ancien;
     if (!vue) return null;
     var q = el('div', 'repos-q');
@@ -5991,7 +5993,7 @@
     // 18/12/2026 — les 3 premières séries d'un débutant qui cherche sa charge : pourquoi on demande, et ce que veut dire « 0 » (le plan le dit, les mots viennent du moteur).
     if (vue.explication) q.appendChild(el('p', 'repos-q-why', vue.explication.dit));
     var rang = el('div', 'repos-q-b');
-    BOUTONS_RESERVE.forEach(function (r) {
+    (vue.fine ? BOUTONS_RESERVE_RECHERCHE : BOUTONS_RESERVE).forEach(function (r) {
       var b = el('button', vue.choisi === r[0] ? 'sel' : '', r[1]);
       b.type = 'button';
       b.setAttribute('data-ressenti', r[0]);

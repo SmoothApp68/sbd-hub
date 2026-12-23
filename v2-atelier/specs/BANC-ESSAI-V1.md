@@ -1,5 +1,7 @@
 # BANC D'ESSAI DU MOTEUR — V1
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l BANC-ESSAI-V1.md v2-atelier/specs/deltas/*.md`.
+
 Statut : spec validée ; **banc du chantier 48 implémenté et joué** (`banc_moteur48.py`, voir §14). *(Mis à jour le 04/11/2026, 243 : l'ancienne mention « non implémentée » était périmée.)*
 Prime sur : rien. Subordonné à `CADRAGE-V2.md` et `MOTEUR-PROGRESSION-V2.md`.
 

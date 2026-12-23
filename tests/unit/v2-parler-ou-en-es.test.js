@@ -8,6 +8,7 @@ global.THSemaine = require('../../v2/js/semaine.js');
 global.THPeriode = require('../../v2/js/periode.js');
 global.THProfil = require('../../v2/js/profil.js');
 global.THAssistant = require('../../v2/js/assistant.js');
+global.THRoutines = require('../../v2/js/routines.js');
 const M = global.THModele;
 const P = require('../../v2/js/parler.js');
 
@@ -61,7 +62,7 @@ describe('les liens entre échelles', () => {
 });
 
 describe('la carte « Où tu en es » du chat', () => {
-  const L = P.listesPourLeModele({}, index);
+  const L = P.listesPourLeModele('je veux un muscle up', {}, index);
   const ctx = (tabl, extra) => Object.assign({ index, ouEnEst: (f) => M.ouEnEstPourFigure(index, f, fait(tabl)), jourEnTexte: (d) => 'le 4 déc.' }, extra || {});
   test('la clé vient de la liste `figures` ; une figure absente est refusée', () => {
     expect(L.figures.sort()).toEqual(['front_lever', 'grand_ecart', 'muscle_up', 'poirier']);

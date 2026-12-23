@@ -38,6 +38,8 @@
   //   routine_exos_repos_borne   repos_cible_s NULL ou 5 à 1800
   //   sessions_salle_non_vide    salle NULL ou 1 à 60 caractères
   var SALLE_MAX = 60;
+  // 23/12/2026 (SEC-7) — le titre se lit chez les autres (fil, Découvrir) : 120 signes (le plus long déjà écrit en fait 92).
+  var TITRE_MAX = 120;
   // v2_162 — la légende d'une séance, visible dans le fil : 280 signes (la base le vérifie aussi).
   var LEGENDE_MAX = 280;
 
@@ -122,7 +124,10 @@
     'legende',
     // 188-1 (v2_118) — les gestes de la séance (« J'ai peu de temps », « Machine prise », remplacement à la main, série
     // ajoutée, exercice retiré) : `[{ geste, slug, vers?, n?, retires? }]`, NOT NULL DEFAULT '[]'. Lue ET écrite, toujours envoyée.
-    'gestes'
+    'gestes',
+    // 23/12/2026 (FAI-3) — ce que la routine prévoyait au démarrage, `[{ slug, n }]` (`THEquilibres.prevuDeLaRoutine`), ou `null` (séance vide,
+    // importée, ou d'avant cette colonne). Écrit une fois : une routine changée ensuite ne rejuge pas une séance passée.
+    'prevu'
   ];
   // `salle_norme` est GÉNÉRÉE : lue pour l'affichage, jamais envoyée.
   var COLONNES_SESSION_EN_PLUS = ['created_at', 'salle_norme'];
@@ -206,6 +211,7 @@
       routine_id: (o.routine && o.routine.id) || null,
       statut: EN_COURS,
       gestes: [],
+      prevu: Array.isArray(o.prevu) && o.prevu.length ? o.prevu : null,
       // La structure vient de la routine, JAMAIS les charges (ECRAN-SAISIE §1.1).
       exercices: ((o.routine && o.routine.exercices) || []).map(function (e) {
         return exerciceDepuisRoutine(e, o.idSerie);
@@ -382,6 +388,7 @@
       note: session.note || null,
       statut: session.statut || TERMINEE,
       gestes: gestesPropres(session.gestes),
+      prevu: Array.isArray(session.prevu) ? session.prevu : null,
       exercices: exercicesDepuisBlocs(blocs)
     }), session);
   }
@@ -1623,7 +1630,7 @@
   function decrire(seance, champs) {
     var c = champs || {};
     var maj = {};
-    if ('titre' in c) maj.titre = texteOuNul(c.titre);
+    if ('titre' in c) maj.titre = texteOuNul(c.titre, TITRE_MAX);
     if ('note' in c) maj.note = texteOuNul(c.note);
     if ('salle' in c) maj.salle = texteOuNul(c.salle, SALLE_MAX);
     if ('legende' in c) maj.legende = texteOuNul(c.legende, LEGENDE_MAX);
@@ -2538,7 +2545,7 @@
       user_id: seance.user_id,
       debut: seance.debut,
       fin: seance.fin,
-      titre: texteOuNul(seance.titre),
+      titre: texteOuNul(seance.titre, TITRE_MAX),
       // §7 septies.4 — déclarées à l'écran de fin. `salle_norme` est GÉNÉRÉE et
       // n'apparaît PAS ici : l'envoyer ferait échouer la requête.
       note: texteOuNul(seance.note),
@@ -2561,7 +2568,8 @@
       // Toujours explicite : le défaut de la colonne est 'terminee'.
       statut: seance.statut || EN_COURS,
       // 188-1 — les gestes, toujours envoyés (NOT NULL) : une séance sans geste part avec `[]`.
-      gestes: gestesPropres(seance.gestes)
+      gestes: gestesPropres(seance.gestes),
+      prevu: Array.isArray(seance.prevu) ? seance.prevu : null
     };
   }
 
@@ -3796,6 +3804,7 @@
     EN_COURS: EN_COURS, TERMINEE: TERMINEE, get REPOS_MAX() { return bornesDeRepos().mesureMax; },
     get REPOS_CIBLE_MIN() { return bornesDeRepos().cibleMin; }, get REPOS_CIBLE_MAX() { return bornesDeRepos().cibleMax; },
     SALLE_MAX: SALLE_MAX,
+    TITRE_MAX: TITRE_MAX,
     LEGENDE_MAX: LEGENDE_MAX,
     creer: creer,
     serieVide: serieVide,

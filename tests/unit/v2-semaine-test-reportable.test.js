@@ -9,24 +9,24 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable : ' + nom);
   return m[0];
 }
-const jourPlus = (j, n) => new Date(Date.parse(j + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+const { ajouterJours } = (require('../../v2/js/modele.js'), require('../../v2/js/semaine.js'), require('../../v2/js/moteur.js'));
 
 function monter(aujourdhui, dejaPose) {
   const journal = { ecrits: [], paris: [], blocs: [], rendus: 0 };
-  const lancer = new Function('J', 'jourPlus', 'journal', 'dejaPose', `
+  const lancer = new Function('J', 'ajouterJours', 'journal', 'dejaPose', `
     var local = { blocs: [] }, routines = [], profil = {};
     var testDesCartes = function () { return dejaPose; };
     var jourDuJour = function () { return J; };
     var ecrireTest = async function (t) { journal.ecrits.push(t); };
     var poserLesParisDeTest = async function (t) { journal.paris.push(t.debut); };
     var rendreSaisie = function () { journal.rendus++; };
-    var Moteur = { blocEnCours: function () { return { id: 'b1' }; }, blocAPhases: function () { return false; }, blocSuivant: function () { return { zone: 'mix' }; } };
+    var Moteur = { ajouterJours: ajouterJours, blocEnCours: function () { return { id: 'b1' }; }, blocAPhases: function () { return false; }, blocSuivant: function () { return { zone: 'mix' }; } };
     var creerBloc = async function (b) { journal.blocs.push(b.debut); };
     var idUtilisateur = function () { return 'u'; };
     var uuid = function () { return 'x'; };
     ${extraire('lancerLaSemaineDeTest')}
     return lancerLaSemaineDeTest;
-  `)(aujourdhui, jourPlus, journal, dejaPose || null);
+  `)(aujourdhui, ajouterJours, journal, dejaPose || null);
   return { lancer, journal };
 }
 

@@ -19,6 +19,7 @@
 // par `this`, que Babel remplace par `undefined` sous l'environnement node.
 
 const Routines = require('../../v2/js/routines.js');
+const { reporter } = require('./aide-base-routines.js');
 const Seance = require('../../v2/js/seance.js');
 const Attente = require('../../v2/js/attente.js');
 const { progTravail } = require('./aide-routine-programmee.js');
@@ -65,14 +66,13 @@ describe('D5 — le report de fin de séance', () => {
     expect(curl.series.length).toBe(0);
   });
 
-  test('et ce qui PART ne viole plus aucune borne — `series` n’est plus écrite', () => {
+  test('et ce qui PART ne viole plus aucune borne : zéro ligne, jamais `series: 0`', async () => {
     const v = Seance.ecartsRoutine(seanceAvecExoVide(), ROUTINE);
     const voulues = v.voulues.map((x) => (x.id ? x : Object.assign({}, x, { id: uuid() })));
-    const plan = Routines.planEcritures(ROUTINE.exercices, voulues, 'r1', 'u1');
-    const lignes = [].concat(plan.insertions || [], (plan.majs || []).map((m) => m.champs || m));
-    expect(lignes.length).toBeGreaterThan(0);
-    // La colonne a disparu de tout ce qui part.
-    lignes.forEach((l) => { expect(l.series).toBeUndefined(); });
+    const { ecrit, apres } = await reporter(ROUTINE.exercices, voulues);
+    expect(ecrit.length).toBeGreaterThan(0);
+    ecrit.forEach((l) => { expect(l.series === undefined || Array.isArray(l.series)).toBe(true); });
+    expect(apres.find((e) => e.exercise_slug === 'curl').series).toEqual([]);
     expect(Routines.CHAMPS_EXERCICE).not.toContain('series');
     expect(Routines.CHAMPS_EXERCICE).not.toContain('reps_visees');
   });
@@ -114,12 +114,12 @@ describe('D5 — le report de fin de séance', () => {
   // ⚠️ UNE ENTRÉE DE FILE POSÉE AVANT LE CHANTIER 43 PORTE UN ENTIER, et elle
   // peut dormir des jours sur le disque. Ni l'effacer, ni bloquer la file : on
   // ne touche pas aux séries programmées de cet exercice.
-  test('une intention ANCIENNE (`series: 3`) ne vide pas la structure et ne l’écrit pas', () => {
+  test('une intention ANCIENNE (`series: 3`) ne vide pas la structure et ne l’écrit pas', async () => {
     expect(Routines.seriesEcrites({ series: 3 }, 're1', 'u1')).toBeNull();
-    const plan = Routines.planEcritures(
-      [{ id: 're1', exercise_slug: 'x', rang: 0 }],
-      [{ id: 're1', exercise_slug: 'x', series: 3 }], 'r1', 'u1');
-    expect(plan.series).toEqual([]);          // aucune écriture sur `routine_sets`
+    const { ecrit, apres } = await reporter([{ id: 're1', exercise_slug: 'x', series: [{ type_serie: 'travail', reps: 5 }] }],
+      [{ id: 're1', exercise_slug: 'x', series: 3 }]);
+    expect(ecrit).toBeNull();
+    expect(apres[0].series.map((l) => l.reps)).toEqual([5]);
   });
 });
 

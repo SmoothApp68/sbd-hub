@@ -1,5 +1,7 @@
 # Schéma réel — état au 7 décembre 2026
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l SCHEMA-REEL.md v2-atelier/specs/deltas/*.md`.
+
 **Régénéré le 07/12/2026 depuis la base, dernière migration `v2_blocs_arrete_a` ; prochaine : `v2_152`.**
 Projet Supabase `swwygywahfdenyzotrce` (eu-west-1). Le relevé est celui de Claude.ai (`list_tables` détaillé, schéma
 `public` : tables, colonnes, types, défauts, nullabilité, clés, contraintes CHECK, clés étrangères, commentaires) ;
@@ -270,6 +272,7 @@ Clés étrangères : `slug` → `exercises(slug)`.
 | `salle` | text | oui |  | salle IS NULL OR length(salle) >= 1 AND length(salle) <= 60 |  |
 | `salle_norme` | text | oui | **GÉNÉRÉE** : `NULLIF(translate(lower(btrim(regexp_replace(translate(salle, '-''’', '   '), '\s+', ' ', 'g'))), 'àâäéèêëîïôöùûüç', 'aaaeeeeiioouuuc'), '')` — jamais écrite |  |  |
 | `gestes` | jsonb | NOT NULL | '[]' | jsonb_typeof(gestes) = 'array' | v2_118 (188) : gestes de la séance qui expliquent un écart, [{geste: raccourci\|machine_prise\|remplacement\|ajout_serie\|retrait, slug, vers?, n?}]. Faits seulement, jamais un compteur d'assiduité. |
+| `prevu` | jsonb | oui |  | prevu IS NULL OR jsonb_typeof(prevu) = 'array' | v2_180 : ce que la routine prévoyait au démarrage, [{slug, n}] séries de musculation. NULL : séance vide, importée ou d'avant le 23/12/2026. |
 
 Clé primaire : `id`.
 Clés étrangères : `user_id` → `auth.users(id)` · `routine_id` → `routines(id)`.
@@ -1466,3 +1469,9 @@ Appliqué le 18/12/2026 sur accord d'Aurélien (carte, puis exécution dans l'é
 - **Gardées exprès** : `modes_exercice` (vide, mais lue et écrite par `donnees.js`, `attente.js`, le moteur et le plan : le plan du 12/12 la disait « jamais écrite », c'est faux), `profiles.friend_code` et `visibility_*` (lues par la vue `public_profiles`), `sessions.fc_moyenne/fc_max/calories`, `activites_habituelles`, `titre_actif`, `ornement_actif`, `last_login`, `entrainement_depuis`.
 - **Retour arrière** : `sauvegarde_20261218` (données), structure relevée dans `migrations/menage-base-v2_166/3-retour-arriere-ddl.md` du dossier du projet, texte de l'ancienne fonction dans `sauvegarde_20261218.fonction_delete_user`.
 - Les tests et bancs qui citent encore `mode_entrainement`, `niveau_declare`, `jours_vises` ou `unites` dans leurs DONNÉES de test ne lisent pas la base : ils ne cassent pas, et se nettoient avec la passe « code mort » d'avant la sortie.
+
+## Delta du 23/12/2026 — une routine s'écrit en une fois (v2_182, accord d'Aurélien)
+
+- **`routine_etat`** rend la routine et sa VERSION, l'empreinte de ses exercices et de leurs séries (calculée, aucune colonne en plus). L'app la renvoie en écrivant : si la routine a changé entre-temps, rien n'est écrit et l'état courant revient.
+- **`routine_enregistrer`** : champs, exercices, supersets et séries dans UNE transaction. **`routines_ranger`** range la bibliothèque. Les trois s'exécutent avec les droits de l'appelant (les règles d'accès des tables s'appliquent).
+- L'app n'écrit plus `routine_sets` directement, ni `routine_exercises` (sauf une réponse du chantier 26 encore dans la file d'un téléphone, `majExercice`). Restent en écriture directe sur `routines` : le nom du dossier et la suppression.

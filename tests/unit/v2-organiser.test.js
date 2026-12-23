@@ -26,6 +26,7 @@ require('../../v2/js/profil.js');
 require('../../v2/js/periode.js');   // MOTEUR §9.51 ter : le moteur lit `THPeriode` (comme index.html, qui le charge avant lui)
 const M = require('../../v2/js/moteur.js');
 const R = require('../../v2/js/routines.js');
+const { baseDeRoutines, reporter } = require('./aide-base-routines.js');
 const S = require('../../v2/js/seance.js');
 const T = require('../../v2/js/plan.js');
 
@@ -219,24 +220,16 @@ describe('52-1 — Dupliquer (une copie complète, par le chemin de création)',
   });
 
   test('⚠️ DISCRIMINANT (d) — `enregistrer` CRÉE une routine, au rang suivant ; l’originale n’est jamais écrite', async () => {
-    const appels = [];
     let n = 0;
-    const ecrivain = {
-      creerRoutine: async (champs) => { appels.push(['creer', champs]); return Object.assign({ id: 'neuve' }, champs); },
-      majRoutine: async (id, champs) => { appels.push(['maj', id, champs]); return { id }; },
-      insererExercices: async (l) => { appels.push(['inserer', l.map((x) => x.routine_id)]); return l; },
-      majExercice: async (id) => { appels.push(['majExo', id]); },
-      supprimerExercices: async (ids) => { appels.push(['suppr', ids]); },
-      remplacerSeriesRoutine: async (id, l) => { appels.push(['series', id, l.map((x) => x.charge_cible_kg)]); return l; },
-      supprimerRoutine: async (id) => { appels.push(['supprRoutine', id]); }
-    };
+    const base = baseDeRoutines({ liste: [{ id: 'r1', nom: ORIGINALE.nom, rang: 6 }] });
     const c = R.copieDeRoutine(ORIGINALE, 'Vendredi — Bas B (copie)');
-    const r = await R.enregistrer(c, ecrivain, { userId: 'u', uuid: () => 'x' + (++n), rangSuivant: 7 });
+    const r = await R.enregistrer(c, base.ecrivain, { uuid: () => 'x' + (++n) });
     expect(r.ok).toBe(true);
-    expect(appels[0]).toEqual(['creer', { user_id: 'u', nom: 'Vendredi — Bas B (copie)', rang: 7, dossier: 'Semaine actuelle' }]);
-    expect(appels.filter((a) => a[0] === 'maj' || a[0] === 'majExo' || a[0] === 'suppr' || a[0] === 'supprRoutine')).toEqual([]);
-    expect(JSON.stringify(appels)).not.toMatch(/"r1"|"e1"|"e2"|"e3"/);
-    expect(appels.filter((a) => a[0] === 'series').map((a) => a[2])).toEqual([[null, 120], [14], [null]]);
+    expect(base.ecritures.length).toBe(1);
+    expect(base.ecritures[0]).toMatchObject({ creer: true, champs: { nom: 'Vendredi — Bas B (copie)', dossier: 'Semaine actuelle' } });
+    expect(JSON.stringify(base.ecritures)).not.toMatch(/"r1"|"e1"|"e2"|"e3"/);
+    expect(r.routine.rang).toBe(7);
+    expect(R.exercicesDeLaBase(r.routine).map((e) => e.series.map((l) => l.charge_kg))).toEqual([[null, 120], [14], [null]]);
   });
 });
 
@@ -268,26 +261,18 @@ describe('52-1 — les dossiers (ECRAN-SAISIE §7 duodecies.3)', () => {
     expect(R.parDossier(lib.map((r) => Object.assign({}, r, { dossier: null })))).toBeNull();
   });
 
-  test('la liste blanche de `routines` : nom, rang, dossier, user_id, jours (99, v2_084) — rien d’autre', () => {
-    expect(R.CHAMPS_ROUTINE).toEqual(['user_id', 'nom', 'rang', 'dossier', 'jours']);
-    expect(R.ligneRoutine({ nom: 'A', dossier: 'B', note: 'x', archivee_a: 'y', id: 'z' })).toEqual({ nom: 'A', dossier: 'B' });
+  test('la liste blanche de `routines` : nom, dossier, jours (99, v2_084) ; le rang et le propriétaire viennent de la base', () => {
+    expect(R.CHAMPS_ROUTINE).toEqual(['nom', 'dossier', 'jours']);
   });
 
-  test('l’enregistrement : le dossier change seul → une écriture, le dossier seulement', async () => {
-    const appels = [];
-    const ecrivain = { majRoutine: async (id, champs) => { appels.push([id, champs]); return { id }; },
-      supprimerExercices: async () => {}, majExercice: async () => {}, insererExercices: async () => [],
-      remplacerSeriesRoutine: async () => [] };
-    await R.enregistrer({ id: 'r1', nom: 'Lundi', dossierChange: true, dossier: ' Force SBD ', exercices: [], existantes: [] },
-      ecrivain, { userId: 'u' });
-    expect(appels).toEqual([['r1', { dossier: 'Force SBD' }]]);
-    appels.length = 0;
-    await R.enregistrer({ id: 'r1', nom: 'Lundi', dossierChange: true, dossier: null, exercices: [], existantes: [] },
-      ecrivain, { userId: 'u' });
-    expect(appels).toEqual([['r1', { dossier: null }]]);
-    appels.length = 0;
-    await R.enregistrer({ id: 'r1', nom: 'Lundi', exercices: [], existantes: [] }, ecrivain, { userId: 'u' });
-    expect(appels).toEqual([]);
+  test('l’enregistrement : le dossier change seul → une écriture, le dossier seulement ; rien ne change → aucune', async () => {
+    const base = baseDeRoutines({ liste: [{ id: 'r1', nom: 'Lundi' }] });
+    const poser = (x) => R.enregistrer(Object.assign({ id: 'r1', nom: 'Lundi', exercices: [], existantes: [] }, x), base.ecrivain, {});
+    await poser({ dossierChange: true, dossier: ' Force SBD ' });
+    await poser({ dossierChange: true, dossier: null });
+    expect(base.ecritures.map((e) => e.champs)).toEqual([{ dossier: 'Force SBD' }, { dossier: null }]);
+    await poser({});
+    expect(base.ecritures.length).toBe(2);
   });
 });
 
@@ -318,7 +303,7 @@ describe('52-1 — « Mettre à jour une routine » passe par `ecartsRoutine` (�
     vue.exercices.forEach((e) => e.series.forEach((l) => expect(l.charge_kg).toBeNull()));
   });
 
-  test('⚠️ DISCRIMINANT (f) — les écarts sont ceux de `ecartsRoutine` : ajout, retrait, séries ; aucun écart de repos ni de note', () => {
+  test('⚠️ DISCRIMINANT (f) — les écarts sont ceux de `ecartsRoutine` : ajout, retrait, séries ; aucun écart de repos ni de note', async () => {
     const v = S.ecartsRoutine(R.seanceSurRoutine(structure, ROUTINE), ROUTINE, { series: true });
     expect(v.ecarts).toEqual([
       { type: 'retire', exercise_slug: 'curl_biceps_haltere' },
@@ -331,11 +316,10 @@ describe('52-1 — « Mettre à jour une routine » passe par `ecartsRoutine` (�
     expect(v.voulues[1].series.map((l) => [l.type_serie, l.reps, l.charge_kg])).toEqual([
       ['travail', 8, null], ['travail', 8, null], ['degressive', 10, null]]);
     expect(v.voulues[2]).toEqual(expect.objectContaining({ id: null, exercise_slug: 'extension_triceps_corde', repos_cible_s: 90 }));
-    // Ce qui partira par la file passe par `planEcritures`, comme la fin de séance.
-    const plan = R.planEcritures(ROUTINE.exercices, v.voulues.map((x) => Object.assign({}, x, { id: x.id || 'neuf' })), 'R', 'u');
-    expect(plan.suppressions).toEqual(['l3']);
-    expect(plan.series.map((x) => x.id)).toEqual(['l2', 'neuf']);
-    plan.series.forEach((x) => x.lignes.forEach((l) => expect(l.charge_cible_kg).toBeNull()));
+    // Ce qui partira par la file.
+    const { ecrit } = await reporter(ROUTINE.exercices, v.voulues.map((x) => Object.assign({}, x, { id: x.id || 'neuf' })));
+    expect(ecrit.map((x) => x.id)).toEqual(['l1', 'l2', 'neuf']);
+    ecrit.forEach((x) => x.series.forEach((l) => expect(l.charge_cible_kg).toBeNull()));
   });
 
   test('la question de fin de séance est INCHANGÉE : sans l’option, ni écart de séries, ni indice', () => {

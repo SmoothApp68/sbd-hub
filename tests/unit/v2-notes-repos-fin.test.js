@@ -485,16 +485,18 @@ describe('le report sur la routine passe par la file d’attente', () => {
   test('une intention `maj` se pose, se compresse, et ne touche que les champs déviés', () => {
     let f = [];
     f = Attente.poser(f, {
-      table: Attente.ROUTINE_EXOS, op: Attente.PLAN, id: 're1', donnees: { voulues: [{ id: 're1', repos_cible_s: 120 }] }
+      table: Attente.ROUTINE_EXOS, op: Attente.PLAN, id: 're1', donnees: { etapes: [[{ id: 're1', repos_cible_s: 60 }]], voulues: [{ id: 're1', repos_cible_s: 120 }] }
     });
     expect(f).toHaveLength(1);
     expect(f[0]).toMatchObject({ table: 'routine_exercises', op: 'plan', id: 're1', version: 1 });
 
     f = Attente.poser(f, {
-      table: Attente.ROUTINE_EXOS, op: Attente.PLAN, id: 're1', donnees: { voulues: [{ id: 're1', repos_cible_s: 90 }] }
+      table: Attente.ROUTINE_EXOS, op: Attente.PLAN, id: 're1', donnees: { etapes: [[{ id: 're1', repos_cible_s: 120 }]], voulues: [{ id: 're1', repos_cible_s: 90 }] }
     });
     expect(f).toHaveLength(1);
-    expect(f[0].donnees).toEqual({ voulues: [{ id: 're1', repos_cible_s: 90 }] });
+    // Le premier départ reste ; ce que voulait l'intention remplacée est une étape (peut-être déjà arrivée).
+    expect(f[0].donnees).toEqual({ etapes: [[{ id: 're1', repos_cible_s: 60 }], [{ id: 're1', repos_cible_s: 120 }]],
+      voulues: [{ id: 're1', repos_cible_s: 90 }] });
     // La garde du chantier 25 vaut ici aussi : la version monte, donc un retrait
     // qui porte l'ancienne ne jette pas l'intention plus récente.
     expect(f[0].version).toBe(2);

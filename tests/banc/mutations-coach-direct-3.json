@@ -2,8 +2,8 @@
  {
   "nom": "cd3-reserve-fine-ignoree-par-le-saut",
   "fichier": "v2/js/moteur.js",
-  "ancien": "partDuSaut(repsFaites + (resteFin !== null ? resteFin : 0), cibleDuSaut(lecture.bande))",
-  "nouveau": "partDuSaut(repsFaites, cibleDuSaut(lecture.bande))",
+  "ancien": "sautApres(o, charge, repsFaites, resteFin, lecture.bande)",
+  "nouveau": "sautApres(o, charge, repsFaites, null, lecture.bande)",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-calage-reserve-fine.test.js"
@@ -32,8 +32,8 @@
  {
   "nom": "cd3-six-boutons-pour-tous",
   "fichier": "v2/js/rendu.js",
-  "ancien": "(vue.fine ? BOUTONS_RESERVE_RECHERCHE : BOUTONS_RESERVE)",
-  "nouveau": "BOUTONS_RESERVE_RECHERCHE",
+  "ancien": "return six ? BOUTONS_RESERVE_RECHERCHE : BOUTONS_RESERVE;",
+  "nouveau": "return BOUTONS_RESERVE_RECHERCHE;",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-calage-reserve-fine.test.js",

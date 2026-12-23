@@ -388,7 +388,8 @@
     // d'une séance se lit par sa routine, sinon par la médiane de ses reps (`Moteur.zonesDeLaSeanceDePlan`) — sans lui, 5, 5, 5, 5 sous une routine en
     // Hypertrophie tombait dans Lourd et la suite redonnait la consigne d'HIER. Pas de `neutre` : « J'ai mal » se lit sur les séries (`sets.douleur`).
     function groupeDuJour(seance, series) {
-      return { seance: { debut: seance.debut, routine_id: seance.routine_id || null }, series: series };
+      // 23/12/2026 — son identifiant et ses gestes aussi : sans l'identifiant, la séance du jour n'était jamais « sous consigne » pour la suite (l'annonce disait autre chose que la consigne d'après).
+      return { seance: { id: seance.id, debut: seance.debut, routine_id: seance.routine_id || null, gestes: seance.gestes }, series: series };
     }
 
     // 266 (MOTEUR §9.22 ter) — LES SEMAINES DE SUITE d'un exercice : les semaines civiles (le lundi) où il a une série de travail ; la

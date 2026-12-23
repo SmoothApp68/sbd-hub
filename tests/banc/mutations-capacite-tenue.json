@@ -62,7 +62,7 @@
  {
   "nom": "cap-c1-haut-de-zone",
   "fichier": "v2/js/moteur.js",
-  "ancien": "      return l && v !== null && memeCharge(nombre(l.charge), charge) ? v : repli;",
+  "ancien": "      return v !== null ? v : repli;",
   "nouveau": "      return repli;",
   "banc": "aucun",
   "unitaires": [

@@ -171,3 +171,13 @@ describe('le plan : tout historique, tout but, tout réglage, aucun invariant ne
     expect(planDe(c, o, refus('2026-12-06')).x.escalier).toBeFalsy();
   });
 });
+
+describe('une négative (23/12/2026, specs/deltas/2026-12-23-combien-de-tractions.md)', () => {
+  test('3 à 5 reps pour tous les buts, une zone choisie n’y change rien', () => {
+    ['muscle', 'force', 'forme', 'calisthenie'].forEach((objectif) => ['traction_negative', 'dips_negatif'].forEach((slug) => {
+      const c = corps([[5, 4, 4]], { objectif, slug, correction: 'series_longues' }).fondement.auCorps;
+      expect([c.bas, c.haut, c.plafond]).toEqual([3, 5, 5]);
+    }));
+    expect(gris([], { slug: 'traction_negative' })).toMatch(/jusqu'à 5 reps/);
+  });
+});

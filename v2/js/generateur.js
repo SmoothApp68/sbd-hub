@@ -444,44 +444,89 @@
   // `session` : les exercices DÉJÀ DANS cette séance (60-6, S2/S6). Le repli « un exercice déjà pris » les exclut : le
   // même exercice deux fois dans une séance n'a pas de sens, la place saute plutôt. `debutant` (S3) : on cherche
   // d'abord SANS les trois exercices de poids du corps lourd qui ne sont pas dans l'historique, puis, si rien, avec.
-  function choisir(motif, ok, ecartes, pris, faits, materiel, debutant, session, allonge, equipementDe, recents, echelle) {
+  function choisir(motif, ok, ecartes, pris, faits, materiel, debutant, session, allonge, equipementDe, recents, echelle, tirage) {
+    // La personne a dit combien de tractions elle fait : sa liste décide, avant l'échelle du matériel et le dernier recours du débutant.
+    if (tirage && contient(TIRAGES_VERTICAUX, motif)) return choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, null, tirage);
     // 16/12/2026 (décision d'Aurélien, maquette « départ du débutant » v6) — `echelle` : le départ d'un débutant va des machines aux haltères, la barre après ;
     // une première passe SANS barre (un exercice déjà fait n'est jamais écarté, 60-1), la barre seulement si rien d'autre ne convient.
     var sans = function (s) { return !(contient(PDC_LOURD, s) && !(possede(faits, s) ? Number(faits[s]) || 0 : 0)); };
     if (typeof echelle === 'function') {
-      var sansBarre = choisirBrut(motif, function (s) { return ok(s) && sans(s) && (echelle(s) < ECHELLE_BARRE || possede(faits, s)); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle);
+      var sansBarre = choisirBrut(motif, function (s) { return ok(s) && sans(s) && (echelle(s) < ECHELLE_BARRE || possede(faits, s)); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle, tirage);
       if (sansBarre) return sansBarre;
     }
     if (debutant) {
-      var r = choisirBrut(motif, function (s) { return ok(s) && sans(s); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents);
+      var r = choisirBrut(motif, function (s) { return ok(s) && sans(s); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, null, tirage);
       if (r) return r;
     }
-    return choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents);
+    return choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, null, tirage);
   }
 
-  function candidatsDe(motif) { return liste(possede(MOTIFS, motif) ? MOTIFS[motif] : VARIANTES[motif]); }
+  // `tirage` : la liste de tirage vertical de CETTE personne (`tirageDeLaPersonne`), ou `null` : celle de la table.
+  function candidatsDe(motif, tirage) {
+    if (tirage && contient(TIRAGES_VERTICAUX, motif)) return tirage;
+    return liste(possede(MOTIFS, motif) ? MOTIFS[motif] : VARIANTES[motif]);
+  }
 
-  function choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle) {
+  // ── COMBIEN DE TRACTIONS (23/12/2026, « Oui, on demande », specs/deltas/2026-12-23-combien-de-tractions.md) ────────────────────────
+  // La réponse (`profiles.depart_calisthenie.tractions`, la même que celle de la calisthénie) choisit le tirage vertical, pour tous les buts :
+  //   · assez de tractions pour en faire une avec la réserve du coach : les tractions d'abord ;
+  //   · pas encore : le tirage à la poulie, puis (à la séance suivante) les tractions assistées, jamais des tractions seules ;
+  //     qui a mis les tractions en priorité commence par les assistées ; à la maison, l'élastique, sinon les négatives ;
+  //   · 65 ans et plus, pas encore : la poulie et la machine d'abord.
+  // Sans réponse : `null`, la liste de la table. L'historique passe toujours devant (le tri de `choisirBrut`).
+  var TIRAGES_VERTICAUX = ['tirage_vertical', 'forme_tirage_vertical'];
+  var TIRAGES_AIDES = ['traction_assistee', 'tractions_elastique'];
+  function tractionsDites(p) {
+    var d = racine.THProfil.departCalisthenieValide(p && p.depart_calisthenie);
+    return d ? d.tractions : null;
+  }
+  // Une traction faite avec la réserve d'une série lourde (`PRUDENCE.reserve`) : le nombre d'affilée doit la dépasser.
+  function tientUneTraction(n) { return n > racine.THMoteur.PRUDENCE.reserve.zones.lourd; }
+  function tirageDeLaPersonne(p) {
+    var n = tractionsDites(p);
+    if (n === null) return null;
+    var table = MOTIFS.tirage_vertical.filter(function (s) { return s !== 'tractions'; });
+    if (tientUneTraction(n)) return ['tractions'].concat(table);
+    var ordre = p.plus65 === true ? table.concat(TIRAGES_AIDES)
+      : contient(p.priorites, 'tractions') ? TIRAGES_AIDES.concat(table)
+      : table.slice(0, 1).concat(TIRAGES_AIDES, table.slice(1));
+    return ordre.concat('traction_negative');
+  }
+  // La phrase de l'aperçu : ce que la réponse a changé dans CE programme ; `null` quand elle n'y a rien mis.
+  function phraseDesTractions(entree, routines) {
+    var n = tractionsDites(entree);
+    if (n === null || specialite((entree || {}).objectif).programme.gabarit === 'calisthenie') return null;
+    var dedans = function (slugs) {
+      return liste(routines).some(function (rt) { return liste(rt.exercices).some(function (l) { return contient(slugs, l.exercise_slug); }); });
+    };
+    var fait = 'Tu fais ' + (n === 0 ? 'zéro traction' : n + (n > 1 ? ' tractions' : ' traction')) + ' d’affilée';
+    if (tientUneTraction(n)) return dedans(['tractions']) ? fait + ' : je les mets dans ton programme.' : null;
+    if (dedans(TIRAGES_AIDES)) return fait + ' : je pars de tractions avec une aide, que tu baisses peu à peu.';
+    if (dedans(['traction_negative'])) return fait + ' : je pars de négatives, tu descends en 3 à 5 secondes depuis le haut.';
+    return dedans(MOTIFS.tirage_vertical) ? fait + ' : je pars d’un tirage vertical, dont la charge se règle.' : null;
+  }
+
+  function choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle, tirage) {
     function candidats(src, sansPris) {
       return src.filter(function (s) {
         return !contient(ecartes, s) && ok(s) && !(sansPris && possede(pris, s)) && !possede(session, s);
       });
     }
     // Un exercice hors de tout motif (une ligne déduite habillée, 66D : `motif` nul) n'a pas de candidat : la place disparaît.
-    var src = candidatsDe(motif);
+    var src = candidatsDe(motif, tirage);
     var cand = candidats(src, true);
     if (!cand.length && possede(VOISIN, motif)) {
-      src = MOTIFS[VOISIN[motif]];
+      src = candidatsDe(VOISIN[motif], tirage);
       cand = candidats(src, true);
     }
     if (!cand.length) {
-      src = candidatsDe(motif);
+      src = candidatsDe(motif, tirage);
       cand = candidats(src, false);
     }
     // 197 : le tirage de Forme alterne ; sans tirage vertical au catalogue, la séance verticale reprend l'horizontal (et inversement)
     // plutôt que de perdre sa place. Les autres motifs gardent leur comportement (pas de reprise par le voisin).
     if (!cand.length && /^forme_tirage/.test(motif) && possede(VOISIN, motif)) {
-      src = MOTIFS[VOISIN[motif]];
+      src = candidatsDe(VOISIN[motif], tirage);
       cand = candidats(src, false);
     }
     if (!cand.length) return null;
@@ -518,8 +563,9 @@
   // CE QU'UNE PLACE DOIT À LA CHARNIÈRE — une définition, lue par `ligne()` (le gabarit) et par `habiller` (le programme
   // déduit, 66D) : la charnière est bornée. Des reps inconnues (une ligne déduite sans habitude) restent inconnues.
   function repsDeObjectif(objectif) { return specialite(objectif).programme.reps; }
-  function repsDeLaPlace(reps, motif) {
+  function repsDeLaPlace(reps, motif, slug) {
     if (typeof reps !== 'number') return reps;
+    if (racine.THModele.estUneNegative(slug)) reps = Math.min(reps, racine.THModele.REPS_D_UNE_NEGATIVE.haut);
     if (motif === 'charniere') reps = Math.min(reps, CHARNIERE_MAX);
     return reps;
   }
@@ -536,10 +582,10 @@
     var reps = (role === 'P' ? (barre ? r[0] : r[1]) : role === 'S' ? r[1] : r[2]) +
       (contient(PETITS, motif) && (role === 'I' || role === 'T') ? 3 : 0);
     var n = seriesDe(role, objectif);
-    var prioEx = contient(priorites, slug) || (barreDeLaPause(slug) !== null && contient(priorites, barreDeLaPause(slug)));   // 266 : la pause suit la priorité de sa barre
+    var prioEx = contient(priorites, slug) || (contient(priorites, 'tractions') && contient(TIRAGES_AIDES, slug)) || (barreDeLaPause(slug) !== null && contient(priorites, barreDeLaPause(slug)));   // 266 : la pause suit la priorité de sa barre
     if (prioEx) n += 1;
     if (spec) return ligneDeFamille(fiche, slug, motif, role, spec, prioEx);
-    reps = repsDeLaPlace(reps, motif);
+    reps = repsDeLaPlace(reps, motif, slug);
     return { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps,
              prioritaire: prioEx, barre_fixe: demandeUneBarreFixe(slug, fiche) };
   }
@@ -547,7 +593,7 @@
   // 193-2 — une place de FAMILLE : séries, reps et zone viennent de la table. La priorité (un exercice prioritaire) ajoute UNE série.
   function ligneDeFamille(fiche, slug, motif, role, spec, prioEx) {
     var n = spec.n + (prioEx ? 1 : 0), reps = spec.reps, zone = spec.zone || null;
-    if (motif === 'charniere') reps = Math.min(reps, CHARNIERE_MAX);
+    reps = repsDeLaPlace(reps, motif, slug);
     var l = { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps, prioritaire: prioEx,
               barre_fixe: demandeUneBarreFixe(slug, fiche), spec: spec };
     if (zone) l.zone = zone;
@@ -844,7 +890,7 @@
       var repris = cleTronc && tronc[cleTronc] && ok(tronc[cleTronc]) && !contient(ecartes, tronc[cleTronc]) && !session[tronc[cleTronc]] ? tronc[cleTronc] : null;
       var s = repris ? repris : specLourde && specLourde.lourd && !echelle
         ? choisir(pl.motif, function (x) { return ok(x) && familleDeBarre(x, catalogue) !== null; }, ecartes, pris, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents) : null;
-      if (!s) s = choisir(pl.motif, ok, ecartes, pris, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents, echelle);
+      if (!s) s = choisir(pl.motif, ok, ecartes, pris, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents, echelle, tirageDeLaPersonne(p));
       if (s) { choix[pl.r + '-' + pl.j] = s; pris[s] = true; if (cleTronc && !tronc[cleTronc]) tronc[cleTronc] = s; }
     });
     var gardees = {};     // 225 — les barres déjà gardées lourdes cette semaine (une grosse série par barre)
@@ -1003,7 +1049,7 @@
     var marche = marcheDeRemplacement(catalogue, vieux.motif, p, ecartes, pris);
     var s = marche !== null ? marche : choisir(vieux.motif, faisable(catalogue, p.materiel, faits, p.barre_traction), ecartes, pris, faits, p.materiel,
                     racine.THProfil.estDebutant(p), pris, function (x) { return racine.THModele.estAccentAllonge(catalogue[x]); }, function (x) { return catalogue[x] ? catalogue[x].equipement : null; }, p.recents,
-                    echelleDuDebutant(catalogue, p));
+                    echelleDuDebutant(catalogue, p), tirageDeLaPersonne(p));
     if (s === null) {
       // rien au catalogue : la place disparaît (ses places liées avec elle, de la dernière à la première pour garder les rangs)
       liees.slice().sort(function (a, b) { return b[1] - a[1]; }).forEach(function (c) { nouveau[c[0]].exercices.splice(c[1], 1); });
@@ -1022,6 +1068,7 @@
   // (un exercice hors de tout motif ne charge aucune zone et n'a pas de reps de tronc ou de petit muscle).
   function motifDe(slug, prefere) {
     if (prefere && possede(MOTIFS, prefere) && contient(MOTIFS[prefere], slug)) return prefere;
+    if (contient(TIRAGES_VERTICAUX, prefere) && (slug === 'traction_negative' || contient(TIRAGES_AIDES, slug))) return prefere;
     var trouve = null;
     Object.keys(MOTIFS).some(function (m) { if (contient(MOTIFS[m], slug)) { trouve = m; return true; } return false; });
     return trouve;
@@ -2778,7 +2825,7 @@
     CARTE_SEANCES: CARTE_SEANCES,
     bornerJours: bornerJours,
     phraseDuDebutantAccessoires: phraseDuDebutantAccessoires,
-    phraseDuDebutantSeances: phraseDuDebutantSeances,
+    phraseDuDebutantSeances: phraseDuDebutantSeances, tirageDeLaPersonne: tirageDeLaPersonne, phraseDesTractions: phraseDesTractions, barreDeTractionAbsente: barreDeTractionAbsente,
     phraseDuPlus65: phraseDuPlus65,
     phraseDesLonguesSeances65: phraseDesLonguesSeances65,
     choisir: choisir, ligne: ligne,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)

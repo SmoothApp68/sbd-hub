@@ -44,7 +44,7 @@ const bilan = (seances, o) => Bilans.bilanDeLaPeriode(Object.assign({ periode: O
 const ecrans = (b, vue) => Annee.ecrans(Object.assign({ bilan: b, qui: 'aurel_br', jeu: null, records: [], aujourdhui: '2026-11-03' }, vue || {}));
 const cles = (e) => e.map((x) => x.cle);
 const RECORDS = [1, 2, 3, 4].map((k) => ({ nom: 'Squat (Barre)', mesure: (125 + k) + ' kg × 5', seanceId: 's' + k, debut: '2026-10-0' + k }));
-const MEDAILLES = { total: 4, or: RECORDS.slice(0, 1), argent: RECORDS.slice(1, 3), bronze: RECORDS.slice(3) };
+const MEDAILLES = { total: 4, or: RECORDS.slice(0, 1), argent: RECORDS.slice(1, 3), bronze: RECORDS.slice(3), parExercice: RECORDS.slice(3) };   // quatre médailles du même squat : une ligne
 const ASSIDUITE = /\d[\d\s ]*\s*(jours?|heures?|h\b|séances?|séries?)/i;
 
 const BARRE = ['squat_barre', 'developpe_couche_barre'];
@@ -73,7 +73,7 @@ describe('le mois ne dit jamais l’assiduité ni une comparaison (§6)', () => 
 });
 
 describe('les écrans du mois : cas du §6', () => {
-  test('la plaque et l’écran des records lisent UNE liste : mêmes trois lignes, médailles d’abord (jamais un record sans médaille en tête)', () => {
+  test('la plaque et l’écran des records lisent UNE liste : mêmes lignes, médailles d’abord (jamais un record sans médaille en tête)', () => {
     const sansMedaille = { nom: 'Développé Couché (Barre)', mesure: '80 kg × 8', seanceId: 's9', debut: '2026-10-09' };
     const recs = [sansMedaille].concat(RECORDS);
     const e = ecrans(bilan(moisDe(lourd), { ordre: BARRE, nRecords: 5 }), { records: recs, medailles: MEDAILLES });

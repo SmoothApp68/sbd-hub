@@ -302,6 +302,13 @@ describe('17/12/2026 — la marche de plus du débutant (8 semaines, stagnation 
   test('une marche à la fois : la barre n’est jamais proposée à un débutant', () => {
     expect(avec({ routines: [routine(['row_machine'])] })).toEqual([]);
   });
+  test('DISCRIMINANT — la carte s’arrête à la charge libre : jamais la Smith, ni depuis la machine, ni depuis les haltères ; jamais la barre depuis la Smith', () => {
+    const cat = clone(CAT);
+    cat.dev_smith = fiche('Développé Couché (Machine Smith)', 'machine_smith', 'developpe_couche', ['pectoraux'], ['triceps', 'deltoide_anterieur']);
+    cat.dev_barre = fiche('Développé Couché (Barre)', 'barre', 'developpe_couche', ['pectoraux'], ['triceps', 'deltoide_anterieur']);
+    ['dev_machine', 'dev_haltere', 'dev_smith'].forEach((s) =>
+      expect(avec({ catalogue: cat, routines: [routine([s])], faits: { [s]: fait(9) } })).toEqual([]));
+  });
   test('une isolation : jamais', () => {
     expect(avec({ routines: [routine(['curl_poulie'])] })).toEqual([]);
   });

@@ -18101,10 +18101,10 @@ const SETS_IMPORTES = [
     ok('[R60] G — « Je n’en veux pas » : la place touchée ET sa place liée changent (le même remplaçant), la phrase du coach le dit, les autres lignes restent',
       neuvNom !== premierNom && ap.cartes[0].exos[0].neuf === true && ap.cartes[0].exos.slice(1).every((x) => !x.neuf) &&
         ap.cartes[3].exos[0].nom === neuvNom && ap.cartes[3].exos[0].neuf === true && ap.cartes[3].exos.slice(1).every((x) => !x.neuf) &&
-        ap.voix[ap.voix.length - 1] === premierNom + ' est remplacé par ' + neuvNom + '. Je ne te le proposerai plus.' &&
+        ap.voix[ap.voix.length - 1] === premierNom + ' est remplacé par ' + neuvNom + '. Une fois ton programme créé, je ne te le proposerai plus.' &&
         JSON.stringify(ap.cartes[2]) === autresHautB, JSON.stringify([premierNom, neuvNom, ap.voix[ap.voix.length - 1], ap.cartes.map((k) => k.exos.map((x) => [x.nom, x.neuf]))]));
-    ok('[R60] G — l’écarté est écrit AU GESTE (le profil, `exercices_ecartes`), rien d’autre n’est écrit',
-      JSON.stringify(profilBase().exercices_ecartes) === '["squat_barre"]' && ROUTINES.length === 0,
+    ok('[R60] G — ⚠️ le refus n’écrit RIEN au geste (ni écarté, ni routine) : il attend « Créer »',
+      !profilBase().exercices_ecartes && ROUTINES.length === 0,
       JSON.stringify([profilBase().exercices_ecartes, ROUTINES.length]));
 
     // « Remplacer » → « Chercher dans le catalogue » : le catalogue est un autre voile ; l'aperçu y reste en mémoire.
@@ -18144,8 +18144,8 @@ const SETS_IMPORTES = [
         ap.cartes[0].exos[1].nom === 'Hip thrust machine' && ap.cartes[0].exos[1].neuf === true &&
         /^\d+ × \d+$/.test(ap.cartes[1].exos[0].series) && ap.cartes[1].exos[0].series.split(' × ')[0] === avantRemp.series.split(' × ')[0],
       JSON.stringify([avantRemp, ap.cartes[1].exos[0]]));
-    ok('[R60] G — « Remplacer » n’écarte rien : la liste des écartés est toujours celle du seul refus',
-      JSON.stringify(profilBase().exercices_ecartes) === '["squat_barre"]', JSON.stringify(profilBase().exercices_ecartes));
+    ok('[R60] G — « Remplacer » n’écarte rien, et rien n’est encore écrit au profil',
+      !profilBase().exercices_ecartes, JSON.stringify(profilBase().exercices_ecartes));
 
     // « Créer ces 4 routines » : le chemin de la feuille de 8a. Deux taps dans le même instant.
     const nomsApercu = ap.cartes.map((k) => [k.nom, k.exos.map((x) => x.nom)]);
@@ -18166,7 +18166,7 @@ const SETS_IMPORTES = [
         .map((x) => (CATALOGUE.filter((c) => c.slug === x.exercise_slug)[0] || {}).nom)) === JSON.stringify(nomsApercu[i][1])) &&
         !rg.some((r) => r.routine_exercises.some((x) => x.exercise_slug === 'squat_barre')),
       JSON.stringify([nomsApercu, rg.map((r) => r.routine_exercises.map((x) => x.exercise_slug))]));
-    ok('[R60] G — le profil porte le dossier réel et la date de création ; les écartés sont intacts',
+    ok('[R60] G — le profil porte le dossier réel et la date de création ; le refus s’écrit avec eux',
       profilBase().programme_construit_dossier === 'Mon programme' && !!profilBase().programme_construit_le &&
         Math.abs(Date.now() - new Date(profilBase().programme_construit_le).getTime()) < 300000 &&
         JSON.stringify(profilBase().exercices_ecartes) === '["squat_barre"]',
@@ -18507,8 +18507,8 @@ const SETS_IMPORTES = [
       ap.ouverte && ap.cartes[iD].exos[kD].nom !== tirageD && ap.cartes[iD].exos[kD].neuf === true &&
         nomsJ.indexOf(nomDe('tractions')) < 0, JSON.stringify([ap.cartes[iD].exos[kD], nomsJ]));
     await fermerApercu();
-    ok('[R60] J — rien n’a été créé (aucune routine de plus) ; seul le refus est écrit (l’écarté)',
-      ROUTINES.length === routinesAvantJ && JSON.stringify(profilBase().exercices_ecartes) === '["tirage_poitrine_poulie"]',
+    ok('[R60] J — rien n’a été créé (aucune routine de plus), et quitter l’aperçu n’écarte rien',
+      ROUTINES.length === routinesAvantJ && !profilBase().exercices_ecartes,
       JSON.stringify([ROUTINES.length - routinesAvantJ, profilBase().exercices_ecartes]));
 
     base.sessions = sessionsAvantE; base.sets = setsAvantE;
@@ -18656,11 +18656,11 @@ const SETS_IMPORTES = [
                dansEcran: r.top >= 0 && r.bottom <= window.innerHeight }; });
     ok('[RP60] D — « Je n’en veux pas » : le PREMIER FRÈRE prend la place, la phrase du coach le dit, DANS l’écran',
       /Remp A U603/.test(nomsD[0]) && nomsD.length === 3 && voixD.cache === false && voixD.dansEcran === true &&
-        voixD.texte === 'Remp Frère U603 (Haltères) est remplacé par Remp A U603 (Barre). Je ne te le proposerai plus.',
+        voixD.texte === 'Remp Frère U603 (Haltères) est remplacé par Remp A U603 (Barre). Une fois ta routine enregistrée, je ne te le proposerai plus.',
       JSON.stringify([nomsD, voixD]));
     await attendre(900);
-    ok('[RP60] D — l’exercice est écarté AU GESTE (le profil) ; le remplacement, lui, n’est pas écrit avant « Enregistrer »',
-      JSON.stringify(base.profiles[0].exercices_ecartes) === '["remp-frere-u603"]' && JSON.stringify(formeR()) === avantD,
+    ok('[RP60] D — ⚠️ rien n’est écrit avant « Enregistrer » : ni l’écarté (le profil), ni le remplacement',
+      JSON.stringify(base.profiles[0].exercices_ecartes) === JSON.stringify(ecartesAvantD) && JSON.stringify(formeR()) === avantD,
       JSON.stringify([base.profiles[0].exercices_ecartes, JSON.stringify(formeR()) === avantD]));
     await menuExo(0);
     await entreeE('Changer d’exercice');
@@ -18675,9 +18675,8 @@ const SETS_IMPORTES = [
     await entreeE('Je n’en veux pas');
     f = await feuilleE();
     const nomsD2 = await nomsEditeur();
-    ok('[RP60] D — aucun frère possible : la feuille de « Changer d’exercice » s’ouvre, l’exercice reste, et il est écarté quand même',
-      f.ouverte && f.titre === 'Changer d’exercice' && /Remp A U603/.test(nomsD2[0]) &&
-        JSON.stringify(base.profiles[0].exercices_ecartes) === '["remp-frere-u603","remp-a-u603"]',
+    ok('[RP60] D — aucun frère possible : la feuille de « Changer d’exercice » s’ouvre, l’exercice reste',
+      f.ouverte && f.titre === 'Changer d’exercice' && /Remp A U603/.test(nomsD2[0]),
       JSON.stringify([f.titre, nomsD2, base.profiles[0].exercices_ecartes]));
     await entreeE('Chercher dans le catalogue');
     await page.fill('#champ-recherche-exo', 'Remp');
@@ -18698,6 +18697,8 @@ const SETS_IMPORTES = [
     await attendre(2400);
     ok('[RP60] D — « Enregistrer » écrit le remplacement (à sa place, sa charge retirée)',
       formeR()[0][0] === 'remp-a-u603' && formeR()[0][1] === 1, JSON.stringify(formeR()));
+    ok('[RP60] D — « Enregistrer » écarte le frère refusé et remplacé ; pas l’exercice refusé que la routine garde',
+      JSON.stringify(base.profiles[0].exercices_ecartes) === '["remp-frere-u603"]', JSON.stringify(base.profiles[0].exercices_ecartes));
     // La phrase ne fuit pas d'une routine à l'autre.
     await aller('/routine/nouvelle');
     const voixFuite = await page.evaluate(() => { const n = document.getElementById('voix-routine');
@@ -21744,16 +21745,16 @@ const SETS_IMPORTES = [
     ok('[R66D] « Remettre » : la paire revient, la ligne aussi',
       ap.cartes[0].paires.length === 2 && ap.bloc === 'Ce que j’ai changé · 4', JSON.stringify([ap.bloc, ap.cartes[0].paires]));
 
-    // « Je n'en veux pas » sur le curl : le curl marteau prend sa place ; l'écarté est écrit AU GESTE.
+    // « Je n'en veux pas » sur le curl : le curl marteau prend sa place ; rien n'est écrit avant « Créer ».
     const k = ap.cartes[0].exos.findIndex((x) => x[0] === nomDe('curl_biceps_haltere'));
     await page.evaluate((kk) => document.querySelectorAll('#feuille-contenu .ap-routine')[0].querySelectorAll('.ap-ex')[kk].click(), k);
     await attendre(400);
     await page.click('#feuille-contenu button[data-cle="refuser"]');
     await attendre(900);
     ap = await apercu();
-    ok('[R66D] « Je n’en veux pas » : le curl marteau prend la place du curl, marqué ; l’écarté écrit au geste',
+    ok('[R66D] « Je n’en veux pas » : le curl marteau prend la place du curl, marqué ; rien n’est écrit',
       k >= 0 && ap.cartes[0].exos[k][0] === nomDe('curl_marteau_haltere') && ap.cartes[0].exos[k][2] === true &&
-        JSON.stringify(profilBase().exercices_ecartes) === '["curl_biceps_haltere"]',
+        !profilBase().exercices_ecartes,
       JSON.stringify([k, ap.cartes[0].exos, profilBase().exercices_ecartes]));
     // Puis « Retirer » la reprise : tout se recalcule — la retouche survit.
     await geste('Bas U66D revient.');
@@ -21766,10 +21767,10 @@ const SETS_IMPORTES = [
       JSON.stringify([ap.titre, ap.cartes.map((c) => c.exos.map((x) => x[0])), ap.changements]));
     await geste('Bas U66D ne revient pas.');
     ap = await apercu();
-    ok('[R66D] « Remettre » la reprise : deux séances, la retouche toujours là ; rien n’est écrit avant « Créer » (seul l’écarté)',
+    ok('[R66D] « Remettre » la reprise : deux séances, la retouche toujours là ; rien n’est écrit avant « Créer »',
       ap.cartes.map((c) => c.nom).join('|') === 'Haut U66D|Bas U66D' &&
         ap.cartes[0].exos.some((x) => x[0] === nomDe('curl_marteau_haltere')) && ROUTINES.length === 0 &&
-        JSON.stringify(profilBase().exercices_ecartes) === '["curl_biceps_haltere"]',
+        !profilBase().exercices_ecartes,
       JSON.stringify([ap.cartes.map((c) => c.nom), ROUTINES.length]));
 
     // « Créer ces 2 routines » : le superset écrit (le premier membre au repos du superset), les chauffes gardées.
@@ -21788,6 +21789,8 @@ const SETS_IMPORTES = [
           ['curl_marteau_haltere', 'g2', null], ['extension_triceps_poulie_haute', 'g2', 'repos'],
           ['elevation_laterale_haltere', null, 'repos']]),
       JSON.stringify([ROUTINES.map((r) => [r.nom, r.dossier]), exos.map((e) => [e.exercise_slug, e.groupe_superset, e.repos_cible_s])]));
+    ok('[R66D] « Créer » écrit le refus au profil', JSON.stringify(profilBase().exercices_ecartes) === '["curl_biceps_haltere"]',
+      JSON.stringify(profilBase().exercices_ecartes));
     ok('[R66D] « Créer » : les chauffes de la personne restent (deux au couché à la barre), jamais de charge',
       !!couche && couche.routine_sets.filter((s) => s.type_serie === 'echauffement').length === 2 &&
         ROUTINES.every((r) => r.routine_exercises.every((e) => e.routine_sets.every((s) => s.charge_cible_kg === null))),
@@ -29114,9 +29117,9 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .assistant-demander');
     await feuilleOuverte('.assistant-accord-ok', 6000);
     const accord160 = sp160(await texte160('.assistant-accord'));
-    ok('[DC160] DISCRIMINANT — l’accord dit ce qui part (Anthropic, États-Unis), ce qui ne part pas, et « gardées 30 jours, sans ton nom »',
+    ok('[DC160] DISCRIMINANT — l’accord dit ce qui part (Anthropic, États-Unis), ce qui ne part pas, et « gardées 30 jours, sans lien avec ton compte »',
       /Anthropic, aux États-Unis/.test(accord160) && /Rien qui t’identifie/.test(accord160) && /Une question de santé ne part jamais/.test(accord160) &&
-        /Tes questions sont gardées 30 jours, sans ton nom, pour améliorer les réponses\./.test(accord160) && appels160() === 0, accord160);
+        /Tes questions sont gardées 30 jours chez Trainbase, sans lien avec ton compte, pour améliorer les réponses\./.test(accord160) && appels160() === 0, accord160);
     await page.click('#feuille-contenu .assistant-accord-non');
     await feuilleOuverte('.assistant-demander', 6000);
     ok('[DC160] « Pas maintenant » ne fait rien : retour à la feuille, l’accord n’est pas écrit, aucun appel',

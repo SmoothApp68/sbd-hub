@@ -144,7 +144,7 @@ describe('l\'écran : la barre dit « conseillé », un toucher l\'arrête pour 
     const ctx = { Seance: S, Date, conseilArrete: {}, chrono: null, sourdine: false,
       seance: { id: 'S1', exercices: [exo] },
       Plan: T, planDeLExercice: () => plan,
-      questionDuRepos: () => null, vueDeLaQuestion: () => null,
+      questionDuRepos: () => null, vueDeLaQuestion: () => null, reposUtile: () => true,   // M51 : il reste des séries à faire
       arreterMinuteur: () => {}, assurerMinuteur: () => {}, reveillerAudio: () => {}, mesurerBarres: () => {},
       // 23/12/2026 — hors de l'app Android : le vrai module, sans enveloppe (rien ne part).
       reposNatif: require('../../v2/js/repos-natif.js').creer({ version: 0 }), pageVisible: () => true, texteDuReposNatif: () => '', discussionOuverte: () => false, passerLeRepos: () => {},

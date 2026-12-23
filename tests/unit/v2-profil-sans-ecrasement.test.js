@@ -84,7 +84,7 @@ function appareil(base, o) {
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   return {
     ctx,
-    poser: (champs) => { ctx.__c = champs; return vm.runInContext('poserProfil(__c)', ctx); },
+    poser: (champs) => { ctx.__c = champs; return vm.runInContext('poserProfil(__c).then(() => envoiProfil)', ctx); },
     envoyer: () => vm.runInContext('envoyerProfil()', ctx),
     charger: () => vm.runInContext('chargerProfil()', ctx)
   };

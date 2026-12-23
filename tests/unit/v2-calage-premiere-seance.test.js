@@ -169,6 +169,24 @@ describe('187 — le nombre de séries vient de la séance : routines à 1, 2, 4
     });
   });
 
+  // 23/12/2026 — vu en ligne : 20 kg × 8 pour 13 à 20 visées. La descente de deux crans est la règle ; I73 ne surveille plusieurs crans qu'à la montée.
+  test('très en dessous de la fourchette : deux crans PLUS BAS, sans alerte I73', () => {
+    let se = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: id }), 'rowing', id, { series: 3, reps_visees: 15 });
+    se = fait(se, 0, 40, 8);
+    const p = planDe(se), s = p.exercices[0].calage.suivante;
+    expect([s.pourquoi, s.crans, s.charge < 40]).toEqual(['trop_lourd', 2, true]);
+    expect(verifier(p, se)).toEqual([]);
+  });
+
+  test('M51 — toutes les séries faites : le titre donne le résultat, plus aucune consigne', () => {
+    let se = seanceDe(1);
+    se = fait(se, 0, 40, 8, 'reste_1');
+    expect(planDe(se).exercices[0].calage.libelles).toMatchObject({ titre: expect.stringMatching(/^Ta charge de départ : 40.kg × 8\.$/), consigne: null });
+    let dur = seanceDe(1);
+    dur = fait(dur, 0, 40, 3, 'reste_0');
+    expect(planDe(dur).exercices[0].calage.libelles.titre).toMatch(/^Ta dernière série : 40.kg × 3\.$/);
+  });
+
   test('⚠️ une série AJOUTÉE en cours de route : elle reçoit la proposition de la règle, la série validée reste figée', () => {
     let se = seanceDe(2);
     se = fait(se, 0, 20, 8, 'reste_3_plus');

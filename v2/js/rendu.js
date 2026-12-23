@@ -4091,7 +4091,7 @@
     if (vue.programme || bloc.superset || !bloc.exercices || bloc.exercices.length !== 1) return null;
     if (g.mesure !== 'charge_reps' || g.elastique || typeof vue.precedent !== 'function') return null;
     // 09/12/2026 (décision 183) — « (décharge) » : la séance de PRÉC. tombe dans une période allégée, que l'app donne (`vue.periodesAllegees`) ; l'écran ne la calcule pas.
-    return S().bandeDePrecedent(vue.precedent(bloc.exercices[0].slug), undefined, typeof vue.periodesAllegees === 'function' ? vue.periodesAllegees() : null);
+    return S().bandeDePrecedent(vue.precedent(bloc.exercices[0].slug, bloc.exercices[0]._iExo), undefined, typeof vue.periodesAllegees === 'function' ? vue.periodesAllegees() : null);
   }
 
   function classeDeGrille(g) {
@@ -5245,17 +5245,30 @@
     }
     // 18/12/2026 — la carte des séries plus légères à l'ouverture du bloc : deux gestes (et, s'il y a plusieurs barres, « Choisir les exercices »), la reco du coach
     // selon le profil, le silence jusqu'au prochain bloc. Rien ne s'écrit avant le geste ; la routine change, la séance en cours garde ses lignes.
-    if (v.invitationReculs && !v.carte) {
+    if (v.invitationReculs && !v.carte && v.invitationReculs.etat === 'choisi') {
+      var cc = el('div', 'carte-escalier carte-reculs');
+      cc.appendChild(el('p', 'ce-phrase', v.invitationReculs.phrase));
+      var gC = el('div', 'ce-gestes');
+      var bA = el('button', 'ce-refuser', v.invitationReculs.annuler);
+      bA.type = 'button';
+      bA.addEventListener('click', function () { v.surReculs('annuler', []); });
+      gC.appendChild(bA);
+      cc.appendChild(gC);
+      cible.appendChild(cc);
+    } else if (v.invitationReculs && !v.carte) {
+      // 23/12/2026 (M49, maquette « Carte des séries plus légères ») — la question et les deux réponses d'abord ; le reste sous « En savoir plus ».
       var ir = v.invitationReculs;
       var cr = el('div', 'carte-escalier carte-reculs');
       cr.appendChild(el('p', 'ce-titre', ir.titre));
       cr.appendChild(el('p', 'ce-phrase', ir.phrase));
-      cr.appendChild(el('p', 'ce-detail', ir.detail));
-      cr.appendChild(el('p', 'ce-detail', ir.aucunGain));
-      if (ir.reco) cr.appendChild(el('p', 'ce-detail', 'Ce que je te conseille : ' + ir.reco));
+      cr.appendChild(el('p', 'ce-detail', ir.recoCourte));
+      var plusR = el('details', 'ce-pourquoi');
+      plusR.appendChild(el('summary', null, ir.plus));
+      plusR.appendChild(el('p', 'ce-detail', ir.detail));
+      plusR.appendChild(el('p', 'ce-detail', ir.aucunGain));
+      if (ir.reco) plusR.appendChild(el('p', 'ce-detail', 'Ce que je te conseille : ' + ir.reco));
       // 19/12/2026 — les pastilles de réserve de la grosse série (le moteur écrit les mots) ; « Oui » emporte la valeur cochée, « Non » n'en écrit aucune.
       var reserveR = ir.pastilles ? ir.pastilles.choisie : 2;   // 2 = la visée d'ordinaire : aucun écart
-      if (ir.pastilles) cr.appendChild(pastillesDeLaGrosse(ir.pastilles, function (c) { reserveR = c; }));
       var grR = el('div', 'ce-gestes');
       var tous = (ir.candidats || []).map(function (cd) { return cd.slug; });
       var bOui = el('button', 'ce-alleger', ir.oui);
@@ -5271,14 +5284,16 @@
               surEnregistrer: function (slugs) { v.surReculs('oui', slugs, reserveR); fermer(); } });
           });
         });
-        grR.appendChild(bCh);
+        plusR.appendChild(bCh);
       }
       var bNon = el('button', 'ce-refuser', ir.non);
       bNon.type = 'button';
       bNon.addEventListener('click', function () { v.surReculs('non', []); });
       grR.appendChild(bNon);
       cr.appendChild(grR);
-      cr.appendChild(el('p', 'ce-detail', ir.silence));
+      if (ir.pastilles) plusR.appendChild(pastillesDeLaGrosse(ir.pastilles, function (c) { reserveR = c; }));
+      plusR.appendChild(el('p', 'ce-detail', ir.silence));
+      cr.appendChild(plusR);
       cible.appendChild(cr);
     }
     if (v.carte) {
@@ -5841,7 +5856,7 @@
     // sert aussi depuis le chantier 44, donc il n'y a pas de seconde lecture
     // d'historique à écrire, ni à faire diverger.
     var ligneP = S().correspondant(seriesDeSonExercice(bloc, s), iSerie,
-      vue.precedent(s.exercise_slug));
+      vue.precedent(s.exercise_slug, s._iExo));
     if (!vue.programme && !enBande) {
       rangee.appendChild(el('div', 'prec num', M().formatPrecedent(ligneP, g.mesure, g.nature)));
     }
@@ -12983,7 +12998,7 @@
     cible.appendChild(lg);
     var r = vue.resume;
     if (r) cible.appendChild(detailDuJour(r));
-    // 89 — « Ses exercices » (6 mois), chacun ouvrant sa page ; en bas, « Se comparer sur la période ».
+    // 89 — « Ses exercices » (6 mois), chacun ouvrant sa page ; en bas, « Sur ses traces ».
     if (vue.exercices && vue.exercices.length) {
       cible.appendChild(el('p', 's-titre-s', 'Ses exercices'));
       var liste = el('div', 's-ses-exercices');
@@ -13000,7 +13015,7 @@
     }
     if (vue.surComparer) {
       var pc = el('p', 's-centre');
-      pc.appendChild(boutonSocial('Se comparer sur la période', 's-b3 s-comparer-periode', vue.surComparer, 'social-comparer'));
+      pc.appendChild(boutonSocial('Sur ses traces', 's-b2 s-comparer-periode', vue.surComparer, 'social-comparer'));
       cible.appendChild(pc);
     }
   }
@@ -13108,44 +13123,133 @@
       cible.appendChild(bt);
     }
   }
-  // Se comparer sur la période.
+  // « SUR SES TRACES » (delta du 23/12/2026, maquette validée) : deux carnets calés sur le même niveau, puis la suite de celui qui y est passé le premier.
+  // Jamais qui est devant, jamais de score. `vue.trace` : `{ versLui, niveau, quand, repere, suit, avant, suite, entre, surVoir }`, tout vient de `traces.js`.
+  var derniereTrace = null;
   function rendreComparaison(cible, vue) {
     if (!cible) return;
     vider(cible);
-    if (vue.etat === 'ok' && vue.profil) {
-      cible.appendChild(el('p', 's-gris s-sous-exo', 'toi et ' + vue.pseudo));
-      var choix = el('div', 's-choix');
-      (vue.periodes || []).forEach(function (p) {
-        var b = boutonSocial(p.libelle, 's-periode' + (p.actif ? ' s-on' : ''), p.sur);
-        b.setAttribute('data-periode', p.cle);
-        b.setAttribute('aria-pressed', p.actif ? 'true' : 'false');
-        choix.appendChild(b);
+    if (vue.etat === 'ok' && vue.profil) cible.appendChild(el('h2', 's-traces-titre', 'Toi et ' + vue.pseudo));
+    if (etatSousPage(cible, vue)) { derniereTrace = null; return; }
+    var pied = function () { cible.appendChild(el('p', 's-gris s-traces-pied', 'Calculé sur les séances que vous partagez. Une séance privée n’y entre jamais, ton poids non plus.')); };
+    if (vue.plusFaits) {
+      cible.appendChild(el('p', 's-gris s-note', 'Pas encore d’exercice en commun. Voici ce que chacun fait le plus.'));
+      var duo = el('div', 's-plus-faits');
+      [['Toi', 's-trace-moi', vue.plusFaits.moi], [vue.pseudo, 's-trace-lui', vue.plusFaits.lui]].forEach(function (q) {
+        var col = el('div', 's-carte');
+        col.appendChild(el('b', q[1], q[0]));
+        if (!q[2].length) col.appendChild(el('p', 's-gris s-note', 'Rien ces derniers mois.'));
+        q[2].forEach(function (x) { var l = el('div', 's-plus-fait', x.nom); l.appendChild(el('small', 's-gris', x.seances)); col.appendChild(l); });
+        duo.appendChild(col);
       });
-      cible.appendChild(choix);
+      cible.appendChild(duo);
+      return pied();
     }
-    if (etatSousPage(cible, vue)) return;
-    var duo = el('div', 's-carte s-duo s-totaux');
-    ['', 'toi', vue.pseudo].forEach(function (h) { duo.appendChild(el('span', 's-duo-h', h)); });
-    vue.totaux.forEach(function (r) {
-      duo.appendChild(el('span', null, r.libelle));
-      duo.appendChild(el('span', 's-duo-v s-duo-moi', r.moi));
-      duo.appendChild(el('span', 's-duo-v s-duo-lui', r.lui));
+    var sens = el('div', 's-sens');
+    sens.setAttribute('role', 'group'); sens.setAttribute('aria-label', 'Sens');
+    vue.sens.forEach(function (s) {
+      var b = boutonSocial(s.texte, 's-sens-b' + (s.actif ? ' s-on' : ''), s.sur);
+      b.setAttribute('data-sens', s.cle); b.setAttribute('aria-pressed', s.actif ? 'true' : 'false');
+      sens.appendChild(b);
     });
-    cible.appendChild(duo);
-    cible.appendChild(el('p', 's-titre-s', 'Exercices en commun · meilleure charge'));
-    if (!vue.communs.length) { cible.appendChild(el('p', 's-gris s-note s-vide', 'Aucun exercice en commun sur la période.')); return; }
-    vue.communs.forEach(function (x) {
-      var l = el('div', 's-commun');
-      l.setAttribute('data-slug', x.slug);
-      l.appendChild(el('b', null, x.nom));
-      var ps = el('div', 's-commun-p');
-      x.personnes.forEach(function (p) {
-        ps.appendChild(el('span', 's-commun-qui' + (p.moi ? ' s-moi' : ''), p.qui + ' · ' + p.kg));
+    if (vue.trace) {
+      cible.appendChild(sens);
+      var choix = el('div', 's-choix');
+      choix.setAttribute('role', 'group'); choix.setAttribute('aria-label', 'Exercice');
+      vue.pistes.forEach(function (p) { choix.appendChild(puceSocial(p.nom, p.actif, p.sur, { 'data-piste': p.cle, 'aria-pressed': 'false' })); });
+      cible.appendChild(choix);
+      cible.appendChild(carteDeTrace(vue.trace, vue.pseudo));
+    } else cible.appendChild(el('p', 's-carte s-traces-attente', vue.attente));
+    if (vue.echelles.length) {
+      cible.appendChild(el('p', 's-titre-s', vue.echelles.length > 1 ? 'Vos échelles en commun' : 'Votre échelle en commun'));
+      var ech = el('div', 's-carte s-lignes');
+      vue.echelles.forEach(function (e) {
+        var l = el('div', 's-ligne-trace'), t = el('span', 's-t', e.nom), pas = el('span', 's-pas');
+        if (e.exercices) t.appendChild(el('small', 's-gris', e.exercices));
+        pas.setAttribute('role', 'img');
+        pas.setAttribute('aria-label', 'toi marche ' + e.moi + ', ' + vue.pseudo + ' marche ' + e.lui + ', sur ' + e.sur);
+        for (var i = 1; i <= e.sur; i++) {
+          var c = el('i');
+          if (i === e.moi) c.appendChild(el('u'));
+          if (i === e.lui) c.appendChild(el('u', 's-ami'));
+          pas.appendChild(c);
+        }
+        l.appendChild(t); l.appendChild(pas); ech.appendChild(l);
       });
-      l.appendChild(ps);
-      if (x.barre) l.appendChild(el('small', 's-gris', 'à poids de corps égal'));
-      cible.appendChild(l);
-    });
+      cible.appendChild(ech);
+      var lg = el('p', 's-gris s-legende-pas'), pm = el('i', 's-pt'), pl = el('i', 's-pt s-ami');
+      lg.appendChild(pm); lg.appendChild(doc.createTextNode('toi')); lg.appendChild(pl); lg.appendChild(doc.createTextNode(vue.pseudo));
+      cible.appendChild(lg);
+    }
+    if (vue.departs.length) {
+      cible.appendChild(el('p', 's-titre-s', 'Depuis 3 mois, chacun face à son départ'));
+      var dep = el('div', 's-carte s-lignes');
+      vue.departs.forEach(function (d) {
+        [['toi', 's-trace-moi', d.moi], [vue.pseudo, 's-trace-lui', d.lui]].forEach(function (q) {
+          var l = el('div', 's-ligne-trace'), t = el('span', 's-t', d.nom);
+          t.appendChild(el('small', q[1], q[0]));
+          l.appendChild(t); l.appendChild(el('b', null, q[2])); dep.appendChild(l);
+        });
+      });
+      cible.appendChild(dep);
+    }
+    pied();
+  }
+  function carteDeTrace(t, pseudo) {
+    var carte = el('div', 's-carte s-trace' + (t.versLui ? '' : ' s-les-tiennes'));
+    var finDePhrase = function (x) { return /\.$/.test(x) ? '' : '.'; };   // « le 3 déc. » porte déjà son point
+    var titre = el('p', 's-trace-titre'), ami = function () { return el('span', 's-trace-lui', pseudo); };
+    if (t.versLui) { titre.appendChild(doc.createTextNode('Tu ' + t.verbe + t.niveau + '. ')); titre.appendChild(ami()); titre.appendChild(doc.createTextNode(' y était ' + t.quand + finDePhrase(t.quand))); }
+    else { titre.appendChild(ami()); titre.appendChild(doc.createTextNode(' ' + t.verbe + t.niveau + '. Tu y étais ' + t.quand + finDePhrase(t.quand))); }
+    carte.appendChild(titre);
+    carte.appendChild(el('p', 's-gris', t.versLui ? 'Voici la suite de son carnet.' : 'Voici la suite du tien.'));
+
+    var y0 = t.avant[t.avant.length - 1].y, apres = [{ x: 0, y: y0 }].concat(t.suite.map(function (j) { return { x: j.semaine, y: j.y }; }));
+    var tous = t.suit.concat(t.avant, apres), bout = apres[apres.length - 1].x;
+    var borne = function (cle, f) { return f.apply(null, tous.map(function (p) { return p[cle]; })); };
+    var xMin = borne('x', Math.min), yMin = borne('y', Math.min), yMax = borne('y', Math.max);
+    var X = function (x) { return 18 + (x - xMin) / ((bout - xMin) || 1) * 322; }, Y = function (y) { return 186 - (y - yMin) / ((yMax - yMin) || 1) * 150; };
+    var chemin = function (l) { return l.map(function (p, i) { return (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1); }).join(''); };
+    var g = svg('svg', 's-trace-svg', { viewBox: '0 0 360 222', role: 'img', 'aria-label': titre.textContent });
+    var texte = function (x, y, ancre, dit) { var n = svg('text', null, { x: x, y: y, 'text-anchor': ancre }); n.textContent = dit; g.appendChild(n); };
+    var x0 = X(0), xt = Math.min(292, Math.max(66, x0));
+    g.appendChild(svg('line', 's-trace-repere', { x1: x0, x2: x0, y1: 20, y2: 196 }));
+    texte(xt, 13, 'middle', t.repere);
+    g.appendChild(svg('path', 's-trace-avant', { d: chemin(t.avant) }));
+    // Le tracé se dessine une fois par comparaison, pas à chaque redessin de l'écran.
+    var trace = svg('path', 's-trace-apres' + (derniereTrace === t.cle ? '' : ' s-trace-anime'), { d: chemin(apres), pathLength: 1 });
+    derniereTrace = t.cle;
+    g.appendChild(trace);
+    g.appendChild(svg('path', 's-trace-suit', { d: chemin(t.suit) }));
+    apres.slice(1).forEach(function (p) { g.appendChild(svg('circle', 's-trace-jalon', { cx: X(p.x), cy: Y(p.y), r: apres.length > 14 ? 3 : 5 })); });
+    g.appendChild(svg('circle', 's-trace-ici', { cx: x0, cy: Y(y0), r: 9 }));
+    var point = svg('circle', 's-trace-point', { r: 9 });
+    g.appendChild(point);
+    texte(xt, 214, 'middle', (t.versLui ? 'toi' : pseudo.length > 12 ? 'ami' : pseudo) + ', aujourd’hui');
+    if (340 - xt > 120) texte(342, 214, 'end', '+' + bout + ' sem.');
+    carte.appendChild(g);
+
+    var r = el('input', 's-trace-curseur');
+    r.type = 'range'; r.min = 0; r.max = bout; r.step = 1; r.value = apres[1].x; r.id = 'traces-semaine';
+    r.setAttribute('aria-label', 'Semaines après le même niveau');
+    var bulle = el('div', 's-trace-bulle'), voir = null, ici = null;
+    bulle.setAttribute('aria-live', 'polite');
+    voir = boutonSocial(t.versLui ? 'Voir sa séance de ce jour-là' : 'Voir ma séance de ce jour-là', 's-b2 s-large', function () { t.surVoir(ici || t.depart); }, 'traces-voir');
+    function glisser() {
+      var s = Number(r.value);
+      point.setAttribute('cx', X(s)); point.setAttribute('cy', Y(racine.THTraces.hauteurA(apres, s)));
+      ici = t.suite.filter(function (j) { return j.semaine <= s; }).pop() || null;
+      vider(bulle);
+      var dernier = ici === t.suite[t.suite.length - 1];
+      bulle.appendChild(el('small', null, ici ? ici.semaine + (ici.semaine > 1 ? ' semaines' : ' semaine') + ' après' : 'Le point commun de vos deux carnets'));
+      bulle.appendChild(el('b', ici ? 's-trace-mene' : null, ici ? ici.texte : t.niveau));
+      bulle.appendChild(el('small', null, !ici ? 'Fais glisser pour voir la suite.' : dernier ? t.entre : 'Première fois à ce niveau dans ' + (t.versLui ? 'son' : 'ton') + ' carnet.'));
+      r.setAttribute('aria-valuetext', Array.prototype.map.call(bulle.children, function (n) { return n.textContent; }).join(', '));
+    }
+    r.addEventListener('input', glisser);
+    glisser();
+    carte.appendChild(r); carte.appendChild(bulle); carte.appendChild(voir);
+    return carte;
   }
   // « Entre amis », en bas de ma page d'exercice.   vue = null (rien) | { info, lignes: [{ rang, pseudo, moi, couleur, kg }] }
   function rendreEntreAmis(cible, vue) {

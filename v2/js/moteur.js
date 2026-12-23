@@ -11760,6 +11760,8 @@
   var CALAGE_SAUT_RECHERCHE = 0.25, CALAGE_GARDE_DE_CRANS = 60, CALAGE_SAUT_CRANS_MIN = 2, CALAGE_EPLEY_REPS_MAX = 30;   // 22/12/2026 : au-delà de 30 reps la formule d'Epley (déjà celle du §9.10) n'est plus lue
   // 22/12/2026 — LA PART DU SAUT SUIT L'ÉCART : la charge qui ferait `haut` reps d'après les reps faites (Epley, `(1 + reps/30) / (1 + haut/30)`, reps lues jusqu'à 30), jamais moins que le +25 % de base.
   // Le plafond est celui du calcul (17 reps pour 12 : +12 % donc 25 % ; 25 reps pour 12 : +31 % ; 30 reps : +43 %), pas un chiffre en dur.
+  // 23/12/2026 : la cible du saut est le MILIEU de la fourchette de la ligne (sur 9-12 : 10,5), pas son haut : la capacité estimée (reps faites + réserve fine) est ramenée au centre de la zone.
+  function cibleDuSaut(bande) { return (bande.bas + bande.haut) / 2; }
   function partDuSaut(reps, haut) {
     var r = nombre(reps);
     if (r === null || !(haut >= 1)) return CALAGE_SAUT_RECHERCHE;
@@ -11914,6 +11916,8 @@
     var charge = nombre(derniere.charge);
     // la réserve d'une réponse « il m'en restait N » : la lecture de partout (`Palier.reserveDeSerie`), jamais une table de plus.
     var reserve = derniere.ressenti ? Palier().reserveDeSerie({ ressenti: derniere.ressenti }) : null;
+    // 23/12/2026 (coach en direct PR 3) — la réserve FINE (3-5, 6-9, 10 ou +) ne sert qu'ICI : à la taille du saut. Tout autre lecteur garde la grille (« 3 ou + »).
+    var resteFin = derniere.ressenti ? Palier().resteFinDeSerie({ ressenti: derniere.ressenti }) : null;
     r.question = !derniere.chauffe && reserve === null;
     // 22/12/2026 (décision d'Aurélien, MOTEUR « Delta du 22/12/2026 — le calage lit les reps d'abord ») : ni le débutant ni personne ne cherche sa charge par la seule réserve notée (rarement donnée,
     // et juste à 1-2 reps près chez l'entraîné, de 4 à 5 reps chez le novice). Les REPS FAITES contre la fourchette de la ligne décident, la réserve ne fait qu'affiner.
@@ -11928,7 +11932,7 @@
     var lecture = lectureDesRepsDuCalage(repsFaites, n, reserve);
     var m, pq = lecture.quoi;
     // Décision d'Aurélien (22/12) : le saut de recherche (+25 %, deux crans au moins) vaut pour tous les profils.
-    if (pq === 'tres_haut') { m = sautDeRecherche(o, charge, partDuSaut(repsFaites, lecture.bande.haut)); pq = 'facile'; }
+    if (pq === 'tres_haut') { m = sautDeRecherche(o, charge, partDuSaut(repsFaites + (resteFin !== null ? resteFin : 0), cibleDuSaut(lecture.bande))); pq = 'facile'; }
     else if (pq === 'haut') { m = unCranDuCalage(o, charge); pq = 'un_cran'; }
     else if (pq === 'trop_lourd') { m = descenteDuCalage(o, charge, lecture.crans); if (m.crans === 0) pq = 'tenue'; }
     else { m = { charge: charge, crans: 0, precedente: charge }; pq = reserve === null && repsFaites === null ? 'sans_reponse' : 'tenue'; }

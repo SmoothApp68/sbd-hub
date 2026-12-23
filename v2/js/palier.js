@@ -671,6 +671,9 @@
   // valeur de `THSeance.RESSENTIS` doit trouver un cran ici, sinon il tombe.
   var CRAN_DU_RESSENTI = {
     reste_3_plus: 'facile',
+    reste_3_5: 'facile',     // 23/12/2026 (v2_168) : les trois réponses FINES de la recherche de charge sont de la réserve « 3 ou + » pour tout le reste
+    reste_6_9: 'facile',
+    reste_10_plus: 'facile',
     reste_2: 'dur',
     reste_1: 'dur',
     reste_0: 'max'
@@ -714,8 +717,20 @@
   // `cranDeSerie` ; ce n'est qu'une autre lecture du même effort, au même endroit.
   // La GRILLE DE SAISIE : son haut (`reste_3_plus`) est le haut de la grille de réserve ; `PRUDENCE.reserve.grilleMax` (moteur.js) vaut ce haut, relié par
   // `tests/unit/v2-reserve-une-source.test.js` (ce module est pur et ne dépend pas du moteur).
-  var RESERVE_DU_RESSENTI = { reste_0: 0, reste_1: 1, reste_2: 2, reste_3_plus: 3 };
+  // 23/12/2026 (v2_168, coach en direct PR 3) : trois réponses de plus, posées PENDANT la recherche de charge seulement (`reste_3_5`, `reste_6_9`, `reste_10_plus`) ;
+  // pour tout lecteur de la grille elles valent « 3 ou + » (le haut de la grille), comme `reste_3_plus` : rien d'autre ne change. `reste_3_plus` garde son sens (3 ou
+  // plus, peut-être 10) pour l'historique et les séries hors recherche. Seul le calage lit la valeur fine (`resteFinDeSerie`).
+  var RESERVE_DU_RESSENTI = { reste_0: 0, reste_1: 1, reste_2: 2, reste_3_plus: 3, reste_3_5: 3, reste_6_9: 3, reste_10_plus: 3 };
   var RESERVE_HAUT_DE_GRILLE = RESERVE_DU_RESSENTI.reste_3_plus;
+  // La réserve FINE (en reps, milieu de la case ; « 10 ou + » est un plancher) : lue par le calage seulement. Un RPE reste borné à la grille ; `null` : rien de noté.
+  var RESTE_FIN_DU_RESSENTI = { reste_0: 0, reste_1: 1, reste_2: 2, reste_3_plus: 3, reste_3_5: 4, reste_6_9: 7.5, reste_10_plus: 12 };
+  function resteFinDeSerie(serie) {
+    if (!serie) return null;
+    if (aEchec(serie)) return 0;
+    var rpe = nombre(serie.rpe);
+    if (rpe !== null) return Math.min(RESERVE_HAUT_DE_GRILLE, Math.max(0, 10 - rpe));
+    return Object.prototype.hasOwnProperty.call(RESTE_FIN_DU_RESSENTI, serie.ressenti) ? RESTE_FIN_DU_RESSENTI[serie.ressenti] : null;
+  }
   function reserveDeSerie(serie) {
     if (!serie) return null;
     if (aEchec(serie)) return 0;
@@ -814,6 +829,8 @@
     CRAN_DU_RESSENTI: CRAN_DU_RESSENTI,
     cranDeSerie: cranDeSerie,
     reserveDeSerie: reserveDeSerie,
+    resteFinDeSerie: resteFinDeSerie,
+    RESTE_FIN_DU_RESSENTI: RESTE_FIN_DU_RESSENTI,
     repsComptees: repsComptees,
     repsPrudentes: repsPrudentes,
     palierTenu: palierTenu

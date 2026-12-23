@@ -1494,6 +1494,9 @@
   // L'EXERCICE À L'ÉLASTIQUE, qu'il résiste (`charge` : `elastique`) ou qu'il aide (`equipement`) : sa tension n'a pas de kilos fiables.
   function estALElastique(exo) { return !!exo && (exo.charge === 'elastique' || exo.equipement === 'elastique'); }
 
+  // LE CORPS ENTRE DANS LA CHARGE de cet exercice : sa fiche en dit la part (`coef_pdc`).
+  function corpsCompte(fiche) { return Number(fiche && fiche.coef_pdc) > 0; }
+
   // ══ LA CHARGE EFFECTIVE (12/12/2026, règle d'Aurélien : une seule formule du tonnage au poids du corps) ═══════════════
   // UNE fonction dit la charge soulevée PAR REP d'une série : `coef_pdc` de la fiche × le poids du jour + le lest − l'aide.
   // Tractions et dips à la barre 1,00 ; pompes ≈ 0,64 (convention : la part du poids du corps portée) ; `coef_pdc` vide ou 0 =
@@ -1509,16 +1512,15 @@
     var saisie = Number(serie && serie.charge_kg);
     saisie = isFinite(saisie) ? saisie : 0;
     var ch = saisie > 0 ? saisie : 0;
-    var coef = Number(fiche && fiche.coef_pdc);
     var nature = natureDeCharge(fiche);
-    if (!(coef > 0)) {
+    if (!corpsCompte(fiche)) {
       if (nature === 'aide') return { kg: null, raison: 'aide' };
       return ch > 0 ? { kg: ch, raison: null } : { kg: null, raison: null };
     }
     if (estALElastique(fiche)) return { kg: null, raison: 'elastique' };
     var p = Number(poidsKg);
     if (!(p > 0)) return { kg: null, raison: 'poids' };
-    var kg = coef * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? Math.abs(saisie) : 0);
+    var kg = Number(fiche.coef_pdc) * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? Math.abs(saisie) : 0);
     return kg > 0 ? { kg: kg, raison: null } : { kg: null, raison: 'aide' };
   }
 
@@ -4455,7 +4457,7 @@
     AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
     EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,
     natureDeCharge: natureDeCharge, estALElastique: estALElastique,
-    chargeEffective: chargeEffective, corpsPorte: corpsPorte,
+    chargeEffective: chargeEffective, corpsCompte: corpsCompte, corpsPorte: corpsPorte,
     phraseNonComptees: phraseNonComptees,
     PDC_JOURS: PDC_JOURS,
     PHRASE_POIDS_DU_CORPS: PHRASE_POIDS_DU_CORPS,

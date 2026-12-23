@@ -10700,9 +10700,7 @@
     var index = catalogueIndexe();
     var entree = faits.entreeFatigue(corpus(), {
       jour: jour, periodesAllegees: allegees, zones: zonesLues(),
-      nom: function (slug) { return Modele.nommer(index, slug); },
-      // 245 (D-W1) — la pesée se lit par `Poids.normaliser` (la seule lecture : une ligne sans date ni poids fini est écartée)
-      pesees: Poids.normaliser(local.pesees || []).map(function (x) { return { date: Moteur.jourCivil(x.date), poids: x.poids }; })
+      nom: function (slug) { return Modele.nommer(index, slug); }
     });
     memoFatigue = { cle: cle, seances: local.seances, series: local.series, zones: local.zones, pesees: local.pesees,
                     catalogue: local.exercices, entree: entree };
@@ -10764,6 +10762,7 @@
       if (carte.source === Moteur.SOURCE_BAISSE) {
         pari.fondement.source = Moteur.SOURCE_BAISSE;
         pari.fondement.avant = Object.assign({}, carte.avant || {});
+        if (carte.avantPoids) pari.fondement.avant_poids = Object.assign({}, carte.avantPoids);
         pari.fondement.baisse_moyenne = carte.moyenne === undefined ? null : carte.moyenne;
       }
       local.predictions = (local.predictions || []).concat([pari]);

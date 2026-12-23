@@ -2897,17 +2897,24 @@
 
     // ── 189 (MOTEUR §14.11) — LA MATIÈRE DE « TES SÉRIES BAISSENT » ──────────────────────────────────────────────────
     //
-    // L'entrée de `Moteur.baisseGenerale` : les séances (leur début), et, par exercice chargé, ses séances du dernier an avec
-    // leurs séries, les jours « J'ai mal » (`sets.douleur`), les jours où sa zone a changé et ceux où un bloc a posé la sienne
-    // (les lignes de zone en vigueur, `o.zones`), et les pesées. Un fait : rien n'est jugé ici, la règle est au moteur.
-    // `o` : `{ jour, nom(slug), zones: lignes de zones_exercice, periodesAllegees, pesees }`.
+    // L'entrée de `Moteur.baisseGenerale` : les séances (leur début), et, par exercice, sa fiche et ses séances du dernier an avec
+    // leurs séries, les jours où sa zone a changé et ceux où un bloc a posé la sienne (les lignes de zone en vigueur, `o.zones`).
+    // `poidsLe(jour)` : le poids de corps de ce jour (`contexteDeCharge` : une pesée d'au plus 14 jours, `null` sinon), lu seulement pour les
+    // séances de la fenêtre où le corps compte. Un fait : rien n'est jugé ici, la règle est au moteur.
+    // `o` : `{ jour, nom(slug), zones: lignes de zones_exercice, periodesAllegees }`.
     var JOURS_DE_LA_FATIGUE = 366;
     function entreeFatigue(c, o) {
       var opt = o || {};
       var J = Moteur.jourCivil(opt.jour);
       var debuts = (c.seances || []).filter(function (s) { return s && s.debut; }).map(function (s) { return s.debut; });
-      var sortie = { jour: J, seances: debuts, periodesAllegees: opt.periodesAllegees || [], exercices: [], pesees: opt.pesees || [] };
+      var sortie = { jour: J, seances: debuts, periodesAllegees: opt.periodesAllegees || [], exercices: [] };
       if (!J) return sortie;
+      var pesesLe = {};
+      sortie.poidsLe = function (jour) {
+        if (!Object.prototype.hasOwnProperty.call(pesesLe, jour)) pesesLe[jour] = contexteDeCharge(c, jour).poids;
+        return pesesLe[jour];
+      };
+      var fiche = contexteDeCharge(c, null).fiche;
       var plancher = Moteur.jourCivil(new Date(Date.parse(J + 'T12:00:00') - JOURS_DE_LA_FATIGUE * 86400000));
       var parSlug = {};
       (c.seances || []).forEach(function (s) {
@@ -2939,6 +2946,7 @@
       // « Au max » disparaît (20/11/2026, I251) : I87 (l'arrivée ou le retrait de la marque comptait comme un changement de bloc) est retiré avec l'objet.
       Object.keys(parSlug).forEach(function (slug) {
         var e = parSlug[slug];
+        e.fiche = fiche(slug);
         e.nom = typeof opt.nom === 'function' ? opt.nom(slug) : slug;
         e.zones = e.zones || [];
         e.blocs = e.blocs || [];

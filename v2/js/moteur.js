@@ -8848,6 +8848,8 @@
                // de chaque exercice cité, figée dans le pari (le pari se juge dessus).
                source: f.source === SOURCE_BAISSE ? SOURCE_BAISSE : (f.source === SOURCE_MANUELLE ? SOURCE_MANUELLE : 'blocage'),
                avant: f.avant && typeof f.avant === 'object' && !Array.isArray(f.avant) ? Object.assign({}, f.avant) : null };
+      // 23/12/2026 — le poids de corps auquel la valeur d'avant a été lue, pour les seuls exercices où il compte.
+      if (f.avant_poids && typeof f.avant_poids === 'object' && !Array.isArray(f.avant_poids)) carte.avantPoids = Object.assign({}, f.avant_poids);
       // 09/12/2026 (déc. 162) — le seuil écrit avec la carte ; une carte d'avant n'en a pas (4).
       if (nombre(f.pas) !== null) carte.pas = pasDeLExercice({ x: f.pas }, 'x');
       return carte;
@@ -9002,25 +9004,41 @@
   }
 
   // La valeur d'UNE série : son maximum estimé, avec la réserve quand elle est notée. `null` : pas une série de la mesure
-  // (échauffement, dégressive, test, hors calcul, hors de 1 à 12 reps, sans charge).
-  function valeurDeFatigue(serie) {
+  // (échauffement, dégressive, test, hors calcul, hors de 1 à 12 reps, sans charge). 23/12/2026 — la charge est la charge EFFECTIVE
+  // (`Modele.chargeEffective` : la part du corps + le lest − l'aide), pas le lest seul ; un élastique n'a pas de kilos fiables, il n'est pas mesuré.
+  function valeurDeFatigue(serie, fiche, poids) {
     var M = Modele();
     // 193-1 — ni une série de recul : la baisse générale ne lit que les grosses séries (un recul plus léger n'est jamais une baisse).
     if (!serie || !M.estTravail(serie) || M.estTest(serie) || M.estRecul(serie)) return null;
-    var charge = nombre(serie.charge_kg), reps = nombre(serie.reps);
-    if (charge === null || charge <= 0 || reps === null || reps < 1 || reps > FATIGUE_REPS_MAX) return null;
+    var charge = M.estALElastique(fiche) ? null : M.chargeEffective(serie, fiche, poids).kg, reps = nombre(serie.reps);
+    if (charge === null || reps === null || reps < 1 || reps > FATIGUE_REPS_MAX) return null;
     var reserve = Palier().reserveDeSerie(serie);
     return { valeur: unRMEpley(charge, reps + (reserve === null ? 0 : reserve)), reserve: reserve !== null };
   }
 
-  // La meilleure série de CHAQUE séance d'un exercice, dans une liste de jours : `[{ jour, valeur, reserve }]`.
-  function meilleuresDeFatigue(exercice, retenue) {
-    var sortie = [];
+  // 23/12/2026 — À POIDS DE CORPS ÉGAL. Le poids qui compte pour TOUTES les séances d'un exercice : celui de sa première séance pesée de la
+  // fenêtre. Les mêmes séries donnent alors la même valeur quel que soit le poids du jour : perdre du poids, seul, ne fait jamais une baisse.
+  // `null` : le corps n'entre pas dans la charge (barre, machine), ou aucune pesée récente à aucune séance.
+  function poidsDeFatigue(exercice, retenue, poidsLe) {
+    var fiche = exercice && exercice.fiche;
+    if (!Modele().corpsCompte(fiche) || typeof poidsLe !== 'function') return null;
+    var jours = (exercice.seances || []).map(function (s) { return s && s.jour; }).filter(function (j) { return j && retenue(j); }).sort();
+    for (var i = 0; i < jours.length; i++) {
+      var p = nombre(poidsLe(jours[i]));
+      if (p !== null && p > 0) return p;
+    }
+    return null;
+  }
+
+  // La meilleure série de CHAQUE séance d'un exercice, dans une liste de jours : `[{ jour, valeur, reserve }]`. `poids` : le poids de corps commun
+  // (`poidsDeFatigue`) ; une séance sans pesée récente à SA date n'est pas mesurée, même quand les autres le sont.
+  function meilleuresDeFatigue(exercice, retenue, poids, poidsLe) {
+    var sortie = [], fiche = (exercice && exercice.fiche) || null, corps = poids !== null && poids !== undefined;
     ((exercice && exercice.seances) || []).forEach(function (s) {
-      if (!s || !retenue(s.jour)) return;
+      if (!s || !retenue(s.jour) || (corps && !(nombre(poidsLe(s.jour)) > 0))) return;
       var best = null;
       (s.series || []).forEach(function (x) {
-        var v = valeurDeFatigue(x);
+        var v = valeurDeFatigue(x, fiche, poids);
         if (v !== null && (best === null || v.valeur > best.valeur)) best = v;
       });
       if (best !== null) sortie.push({ jour: s.jour, valeur: best.valeur, reserve: best.reserve });
@@ -9081,7 +9099,7 @@
   function medianeDeFatigue(valeurs) { return Modele().mediane(valeurs.map(function (v) { return v.valeur; })); }
 
   // LA DÉTECTION. `d` : `{ jour, seances: [début ISO de toutes les séances], periodesAllegees: [{ debut, fin }],
-  // exercices: [{ slug, nom, seances: [{ jour, series }], douleurs: [jour], zones: [jour], blocs: [jour] }], pesees }`.
+  // exercices: [{ slug, nom, fiche, seances: [{ jour, series }], zones: [jour], blocs: [jour] }], poidsLe: jour → kg ou null }`.
   // Rend toujours un objet : `declenche` dit si la carte se pose ; le reste est la matière du « Pourquoi ».
   function baisseGenerale(d) {
     var e = d || {};
@@ -9107,7 +9125,8 @@
     var baisses = [];
     (e.exercices || []).forEach(function (x) {
       if (!x || !x.slug) return;
-      var avant = meilleuresDeFatigue(x, dans(f.ancien)), apres = meilleuresDeFatigue(x, dans(f.recent));
+      var poids = poidsDeFatigue(x, function (jr) { return dans(f.ancien)(jr) || dans(f.recent)(jr); }, e.poidsLe);
+      var avant = meilleuresDeFatigue(x, dans(f.ancien), poids, e.poidsLe), apres = meilleuresDeFatigue(x, dans(f.recent), poids, e.poidsLe);
       if (avant.length < FATIGUE_SEANCES_MIN || apres.length < FATIGUE_SEANCES_MIN) return;
       var nom = x.nom || x.slug;
       var raison = dedans(x.zones) ? 'zone' : (dedans(x.blocs) ? 'bloc' : null);
@@ -9117,6 +9136,7 @@
       sortie.suivis++;
       if (avant.concat(apres).some(function (v) { return v.reserve; })) sortie.reserve = true;
       var ligne = { slug: x.slug, nom: nom, avant: a, apres: b, baisse: baisse };
+      if (poids !== null) ligne.poids = poids;
       sortie.lignes.push(ligne);
       if (baisse > FATIGUE_BAISSE_MIN + 1e-9) baisses.push(ligne); else sortie.stables++;
     });
@@ -9164,7 +9184,8 @@
   // milieu de la fenêtre suivante (3 semaines après la référence : la fin de la semaine allégée, ou le jour de la réponse « une
   // série de moins ») est au moins à 98 % de celle d'avant la baisse (figée dans le pari), sur les exercices cités ; le milieu
   // des rapports tranche. 1 ou 0 ; `null` tant qu'aucune séance n'a refermé la fenêtre, ou qu'aucun exercice cité n'a ses 2 séances.
-  // Une carte refusée n'est jamais observée.
+  // Une carte refusée n'est jamais observée. 23/12/2026 — un exercice où le corps compte se relit au poids figé avec la carte (`avantPoids`) ; une
+  // carte d'avant ce jour n'en a pas : elle se juge comme elle a été mesurée, sur la charge notée seule.
   function observationBaisse(carte, d) {
     var c = carte || {}, e = d || {};
     if (c.source !== SOURCE_BAISSE || (c.reponse !== 'acceptee' && c.reponse !== REPONSE_SERIE_DE_MOINS) || !c.avant) return null;
@@ -9184,7 +9205,8 @@
     (e.exercices || []).forEach(function (x) {
       var a = x && Object.prototype.hasOwnProperty.call(c.avant, x.slug) ? nombre(c.avant[x.slug]) : null;
       if (a === null || a <= 0) return;
-      var apres = meilleuresDeFatigue(x, dedans);
+      var poids = nombre((c.avantPoids || {})[x.slug]);
+      var apres = poids === null ? meilleuresDeFatigue(Object.assign({}, x, { fiche: null }), dedans) : meilleuresDeFatigue(x, dedans, poids, e.poidsLe);
       if (apres.length >= FATIGUE_SEANCES_MIN) rapports.push(medianeDeFatigue(apres) / a * 100);
     });
     if (!rapports.length) return null;
@@ -9256,7 +9278,8 @@
   var RAISONS_NON_COMPTE = { zone: 'zone changée', bloc: 'bloc changé' };
   function pourquoiBaisse(b) {
     var cles = RAISONS_NON_COMPTE;
-    var lignes = (b.lignes || []).filter(function (l) { return b.baissent.indexOf(l.slug) >= 0; }).map(function (l) {
+    var citees = (b.lignes || []).filter(function (l) { return b.baissent.indexOf(l.slug) >= 0; });
+    var lignes = citees.map(function (l) {
       return { nom: l.nom, avant: enKg(Math.round(l.avant), regle('fatigue.charge')), apres: enKg(Math.round(l.apres), regle('fatigue.charge')) };
     });
     var stables = (b.stables || 0) > 0
@@ -9266,7 +9289,9 @@
     var methode = 'Pour chaque exercice, je prends la meilleure série de chaque séance (de ' + nombreFr(1, regle('constante')) + ' à ' +
       nombreFr(FATIGUE_REPS_MAX, regle('constante')) + ' reps), puis la valeur du milieu sur ' + n + ' semaines : une séance de moins ne fait pas baisser le chiffre. ' +
       'Ta réserve compte quand tu l’as notée : ' + chargeFois(100, 7, regle('fatigue.exemple')) + ' avec ' + nombreFr(3, regle('fatigue.exemple')) +
-      ' en réserve vaut ' + nombreFr(10, regle('fatigue.exemple')) + ' reps. Il faut au moins ' + nombreFr(FATIGUE_SEANCES_MIN, regle('constante')) +
+      ' en réserve vaut ' + nombreFr(10, regle('fatigue.exemple')) + ' reps. ' +
+      (citees.some(function (l) { return l.poids !== undefined; })
+        ? 'Aux exercices où tu te soulèves, ton poids de corps est compris, le même pour toutes les séances. ' : '') + 'Il faut au moins ' + nombreFr(FATIGUE_SEANCES_MIN, regle('constante')) +
       ' séances de l’exercice de chaque côté. Une semaine sans séance ne compte pas. Je ne repropose pas avant ' +
       nombreFr(Math.round(FATIGUE_REFRACTAIRE_JOURS / 7), regle('constante')) + ' semaines.';
     return { titre: 'Pourquoi cette carte', entete: ['Ta série type, estimée', n + ' sem. d’avant', n + ' dernières'],

@@ -4931,9 +4931,14 @@
     var nomsBaisse = baisse.lignes.filter(function (l) { return baisse.baissent.indexOf(l.slug) >= 0; }).map(function (l) { return l.nom; });
     var cites = baisse.baissent.slice();
     (b ? b.cites : []).forEach(function (s) { if (cites.indexOf(s) < 0) cites.push(s); });
-    var avant = {};
-    baisse.lignes.forEach(function (l) { if (baisse.baissent.indexOf(l.slug) >= 0) avant[l.slug] = l.avant; });
-    return {
+    // La valeur d'avant de chaque exercice cité, et le poids de corps auquel elle a été lue quand il compte : le pari se juge dessus.
+    var avant = {}, avantPoids = null;
+    baisse.lignes.forEach(function (l) {
+      if (baisse.baissent.indexOf(l.slug) < 0) return;
+      avant[l.slug] = l.avant;
+      if (l.poids !== undefined) (avantPoids = avantPoids || {})[l.slug] = l.poids;
+    });
+    var posee = {
       allegee: null,
       carte: { jour: jour, declencheur: b ? b.declencheur : baisse.baissent[0], compteur: b ? b.compteur : null, cites: cites,
                source: M.SOURCE_BAISSE, titre: M.titreBaisse(),
@@ -4945,6 +4950,8 @@
                // De quoi refaire la phrase (I26 la relit) : les noms, la moyenne et la réserve dits.
                fait: { noms: nomsBaisse, moyenne: baisse.moyenne, reserve: baisse.reserve, seche: seche } }
     };
+    if (avantPoids) posee.carte.avantPoids = avantPoids;
+    return posee;
   }
 
 

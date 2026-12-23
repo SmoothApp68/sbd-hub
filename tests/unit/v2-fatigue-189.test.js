@@ -33,7 +33,7 @@ function exo(slug, avant, apres, plus) {
   const seances = JOURS.map((j, i) => ({ jour: j, series: [serie(i < 6 ? avant : apres, o.reps || 5, o.serie)] }));
   return Object.assign({ slug: slug, nom: o.nom || slug, seances: seances, douleurs: [], zones: [], blocs: [] }, o.champs || {});
 }
-const donnees = (exercices, plus) => Object.assign({ jour: J, seances: debuts(JOURS), periodesAllegees: [], exercices: exercices, pesees: [] }, plus || {});
+const donnees = (exercices, plus) => Object.assign({ jour: J, seances: debuts(JOURS), periodesAllegees: [], exercices: exercices }, plus || {});
 // n exercices qui baissent de 10 %, m stables.
 const lot = (n, m, pas) => {
   const l = [];
@@ -187,7 +187,7 @@ describe('§14.11 — la baisse générale', () => {
 
   // 23/12/2026 (Q65) : la baisse ne raconte plus le poids de corps (« ton poids est passé de X à Y kg » est retiré, avec ce qui le calculait).
   test('la baisse ne porte plus de poids, même avec une pesée dans chaque fenêtre', () => {
-    const b = M.baisseGenerale(donnees(lot(4, 0), { pesees: [{ date: jourN(2), poids: 84.2 }, { date: jourN(30), poids: 82.6 }] }));
+    const b = M.baisseGenerale(donnees(lot(4, 0), { poidsLe: (j) => (j < jourN(21) ? 84.2 : 82.6) }));
     expect('poids' in b).toBe(false);
   });
 });
@@ -228,7 +228,7 @@ function decor(o) {
     consignes: consignes, reglage: 'normal', paris: [], suites: {}, phase: opt.phase || 'recomposition',
     intention: opt.intention || null, priorites: opt.priorites || [],
     escalier: Object.assign({ cartes: opt.cartes || [], compteurs: [], noms: NOMS, seriesRoutine: rout,
-      baisse: opt.baisse === undefined ? donnees(lot(5, 4), { pesees: [{ date: jourN(2), poids: 84.2 }, { date: jourN(30), poids: 82.6 }] }) : opt.baisse,
+      baisse: opt.baisse === undefined ? donnees(lot(5, 4), { poidsLe: (j) => (j < jourN(21) ? 84.2 : 82.6) }) : opt.baisse,
       serieDeMoins: { active: opt.moins === true }, prioritaires: opt.prioritaires || [] }, opt.escalier || {}) };
   return { e: e, p: T.planDeSeance(e) };
 }

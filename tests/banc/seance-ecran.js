@@ -18059,7 +18059,7 @@ const SETS_IMPORTES = [
     const vues = await visible();
     ok('[R60] B — « Commencer » : le questionnaire se termine, Saisie s’ouvre, et la feuille arrive PAR-DESSUS (le titre dit les dates de la fenêtre : mots PR 6)',
       vues.indexOf('vue-saisie') >= 0 && vues.indexOf('vue-questionnaire') < 0 && f.ouverte &&
-        /^Tes séances qui reviennent, du \d{1,2}\s\S+?\.?(?:\s\d{4})? au \d{1,2}\s\S+?\.?(?:\s\d{4})?\.$/.test(f.titre || ''), JSON.stringify([vues, f.ouverte, f.titre]));
+        /^Tes séances qui reviennent, du \d{1,2}(?:er)?\s\S+?\.?(?:\s\d{4})? au \d{1,2}(?:er)?\s\S+?\.?(?:\s\d{4})?\.$/.test(f.titre || ''), JSON.stringify([vues, f.ouverte, f.titre]));
     const haut = f.cartes.filter((c) => c.nom === 'Haut U603')[0], bas = f.cartes.filter((c) => c.nom === 'Bas U603')[0];
     ok('[R60] B — les deux séances qui reviennent, cochées, avec leur compte et leurs exercices (séries × reps)',
       !!haut && !!bas && haut.cochee && bas.cochee && /^4 fois · dernière fois /.test(haut.ligne) &&
@@ -18109,7 +18109,7 @@ const SETS_IMPORTES = [
     await attendre(900);
     f = await feuilleR();
     ok('[R60] D — elle ouvre la MÊME feuille, sur les mêmes séances qui reviennent (rien n’est écrit à l’ouverture)',
-      f.ouverte && /^Tes séances qui reviennent, du \d{1,2}\s\S+?\.?(?:\s\d{4})? au \d{1,2}\s\S+?\.?(?:\s\d{4})?\.$/.test(f.titre || '') &&
+      f.ouverte && /^Tes séances qui reviennent, du \d{1,2}(?:er)?\s\S+?\.?(?:\s\d{4})? au \d{1,2}(?:er)?\s\S+?\.?(?:\s\d{4})?\.$/.test(f.titre || '') &&
         f.cartes.some((c) => c.nom === 'Haut U603') && f.cartes.some((c) => c.nom === 'Bas U603') && ROUTINES.length === 2,
       JSON.stringify([f.titre, f.cartes.map((c) => c.nom), ROUTINES.length]));
     await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button'))
@@ -21769,7 +21769,7 @@ const SETS_IMPORTES = [
       ap.ouverte && ROUTINES.length === 0 && ap.titre === '2 séances par semaine.' &&
         ap.cartes.map((k) => k.nom).join('|') === 'Haut U66D|Bas U66D', JSON.stringify([ap.ouverte, ap.titre, ap.cartes.map((k) => k.nom)]));
     ok('[R66D] la voix (maquette v2) : « Ce sont tes séances du … au …. » (les dates de la fenêtre : mots PR 6), puis celle d’aujourd’hui',
-      /^Ce sont tes séances du \d{1,2}\s\S+?\.?(?:\s\d{4})? au \d{1,2}\s\S+?\.?(?:\s\d{4})?\.$/.test(ap.voix[0] || '') &&
+      /^Ce sont tes séances du \d{1,2}(?:er)?\s\S+?\.?(?:\s\d{4})? au \d{1,2}(?:er)?\s\S+?\.?(?:\s\d{4})?\.$/.test(ap.voix[0] || '') &&
         ap.voix[1] === 'Je te propose tes charges à chaque séance. Touche un exercice pour le changer.', JSON.stringify(ap.voix));
     // À 45 min, une paire ne suffit pas : la plus grosse économie d'abord (le rowing, 3 × (120 − 15) s), puis le curl
     // et l'extension (3 × (90 − 15) s) ; jamais le couché à la barre (premier, barre lourde).

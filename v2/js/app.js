@@ -3630,10 +3630,13 @@
 
   // `relecture` (107) : relu après un geste refusé — la phrase du refus reste.
   async function rendreFil(relecture) {
+    // Le fil déjà à l'écran y reste pendant qu'on le relit (la fin d'une synchronisation) : le vider ferait remonter la page tout en haut.
+    var dejaLu = ecranCourant === 'fil' && !!social.fil;
     montrer('fil', Routeur.FIL);
     ouvrirEcranSocial(relecture === true);
     var jeton = ++social.jeton;
-    social.fil = null; social.erreurFil = null;
+    if (!dejaLu) social.fil = null;
+    social.erreurFil = null;
     dessinerFil();
     try {
       await chargerLiens();
@@ -3646,13 +3649,14 @@
       var fil = Social.filRange(brut !== null ? brut : await Donnees.socialFil());
       var chemins = [];
       fil.forEach(function (l) { (l.photos || []).forEach(function (ph) { chemins.push(ph.chemin); }); });
-      social.urlsPhotos = {};
-      if (chemins.length) { try { social.urlsPhotos = await Donnees.urlsPhotos(chemins); } catch (e) { console.warn('Photos du fil illisibles :', texteErreur(e)); } }
+      var urls = {};
+      if (chemins.length) { try { urls = await Donnees.urlsPhotos(chemins); } catch (e) { console.warn('Photos du fil illisibles :', texteErreur(e)); } }
       await Promise.all(fil.map(function (l) { return medaillesDe(l.session_id).catch(function () { return []; }); }));
       if (jeton !== social.jeton) return;
-      social.fil = fil; social.filN = n0;
+      social.fil = fil; social.filN = n0; social.urlsPhotos = urls;
     } catch (e) {
       if (jeton !== social.jeton) return;
+      social.fil = null;
       social.erreurFil = erreurSociale(e, 'le fil');
     }
     dessinerFil();

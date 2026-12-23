@@ -681,6 +681,11 @@
   // claviers produisent), la virgule d\u00e9cimale, les espaces (fine ins\u00e9cable
   // des milliers, ins\u00e9cable, ordinaire). Rien d'autre n'est devin\u00e9 : ce qui
   // ne fait pas un nombre rend `null`, et une cha\u00eene vide n'est pas z\u00e9ro.
+  // Couper un texte à `max` signes sans couper un emoji en deux : la moitié restante n'est pas du texte valable, la base la refuse (22P02,
+  // définitif dans la file) et toute la ligne avec elle, séance comprise.
+  function couperTexte(t, max) {
+    return t.length > max ? t.slice(0, max).replace(/[\uD800-\uDBFF]$/, '') : t;
+  }
   function lireNombre(v) {
     if (v === null || v === undefined) return null;
     if (typeof v === 'number') return isFinite(v) ? v : null;
@@ -4614,6 +4619,7 @@
     grilleElastique: grilleElastique,
     avecNoms: avecNoms,
     nomDeLaCharge: nomDeLaCharge,
+    couperTexte: couperTexte,
     lireNombre: lireNombre,
     // §9.17 — l'aide : tapée en positif, rangée en négatif, lue sans signe.
     rangerAide: rangerAide,

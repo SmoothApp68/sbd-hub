@@ -452,6 +452,15 @@
     return !!serie && !estHorsCalcul(serie) && (typeDe(serie) === 'travail' || typeDe(serie) === 'test' || typeDe(serie) === 'recul' || estAEchec(serie));
   }
   function estTravail(serie) { return estTravailOuEssai(serie) && !estEssaiRate(serie); }
+  // 23/12/2026 — LE RANG D'UNE SÉRIE EN MOTS, pour l'écran verrouillé : « série 3 sur 5 » (les séries de travail, comme le numéro de la
+  // grille), « échauffement 1 sur 2 », « dégressive ».
+  function rangEnMots(series, i) {
+    var s = series[i], type = typeDe(s);
+    if (type === 'degressive') return 'dégressive';
+    var memes = type === 'echauffement' ? function (x) { return typeDe(x) === 'echauffement'; } : estTravail;
+    if (!memes(s)) return 'série';
+    return (type === 'echauffement' ? 'échauffement ' : 'série ') + series.slice(0, i + 1).filter(memes).length + ' sur ' + series.filter(memes).length;
+  }
   // La série de travail DE LA ROUTINE : du travail qui n'est pas un recul (câblage P2, 12/12/2026 : l'expression `estTravail(s) && !estRecul(s)` s'écrivait
   // 17 fois). Les reculs se comptent à part (`reculsRoutine`) ; la décharge, la consigne et le volume de la ligne lisent celle-ci.
   function estTravailHorsRecul(serie) { return estTravail(serie) && !estRecul(serie); }
@@ -4651,7 +4660,7 @@
     champDeMesure: champDeMesure,
     champsEnPlusDe: champsEnPlusDe,
     champsDeSerie: champsDeSerie,
-    colonnesDeSerie: colonnesDeSerie,
+    colonnesDeSerie: colonnesDeSerie, rangEnMots: rangEnMots,
     grilleDe: grilleDe,
     MAX_CHIFFRES_DUREE: MAX_CHIFFRES_DUREE,
     MAX_DUREE_S: MAX_DUREE_S,

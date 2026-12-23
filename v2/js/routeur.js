@@ -384,7 +384,8 @@
   // l'app le lit UNE fois à l'ouverture, fait le geste, puis le retire de l'adresse. `demarrer` = « Démarrer ma séance » (la séance
   // d'aujourd'hui, le même geste que le bouton de l'accueil), `pesee` = la feuille de pesée. « Choisir une séance » n'a pas besoin
   // de paramètre : c'est `/saisie`. La liste des gestes vit ICI ; android/…/shortcuts.xml n'est que l'adresse de chacun.
-  var LANCEMENTS = ['demarrer', 'pesee'];
+  // `partage` : un fichier reçu du menu « Partager » d'Android (`fichier-recu.js`), jamais un raccourci.
+  var LANCEMENTS = ['demarrer', 'pesee', 'partage'];
   function lancementDemande(recherche) {
     var m = /[?&]lancer=([a-z]+)(?:&|$)/.exec(String(recherche || ''));
     return m && LANCEMENTS.indexOf(m[1]) >= 0 ? m[1] : null;

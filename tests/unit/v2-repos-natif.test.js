@@ -13,7 +13,7 @@ const repos = (cible) => ({ depuis: T0, cible: cible });
 function bac(o) {
   const vivantes = {}, journal = [];
   const reg = {
-    showNotification: async (titre, opt) => { journal.push('pose ' + opt.tag + ' ' + (opt.timestamp - T0) / 1000); vivantes[opt.tag] = { close: () => { journal.push('retire ' + opt.tag); delete vivantes[opt.tag]; } }; },
+    showNotification: async (titre, opt) => { journal.push('pose ' + opt.tag + ' ' + (opt.timestamp ? (opt.timestamp - T0) / 1000 : titre + ' | ' + opt.body)); vivantes[opt.tag] = { close: () => { journal.push('retire ' + opt.tag); delete vivantes[opt.tag]; } }; },
     getNotifications: async ({ tag }) => (vivantes[tag] ? [vivantes[tag]] : [])
   };
   const env = Object.assign({ version: 2, Notification: { permission: 'granted', requestPermission: async () => 'granted' }, serviceWorker: { ready: Promise.resolve(reg) } }, o);
@@ -81,6 +81,25 @@ describe('un repos', () => {
   });
 });
 
+describe('la série à faire', () => {
+  const dire = async (b, visible, s) => { b.n.suivreSerie(visible, () => s); for (let i = 0; i < 20; i++) await null; };
+  const S1 = { titre: 'Squat · série 3 sur 5', texte: '100 kg × 5' };
+  test('part page cachée, une fois ; se retire au retour, ou quand tout est fait', async () => {
+    const b = bac({ version: 4 });
+    await dire(b, true, S1); expect(b.journal).toEqual([]);
+    await dire(b, false, S1); await dire(b, false, S1); await dire(b, true, S1);
+    expect(b.journal).toEqual(['pose serie Squat · série 3 sur 5 | 100 kg × 5', 'retire serie']);
+    await dire(b, false, null); expect(b.journal).toHaveLength(2);
+  });
+  test('⚠️ une enveloppe qui ne sait pas la montrer ne reçoit rien', async () => {
+    const b = bac({ version: 3 }); await dire(b, false, S1); expect(b.journal).toEqual([]);
+  });
+  test('les mots : série de travail, échauffement, dégressive', () => {
+    const M = require('../../v2/js/modele.js'), l = ['echauffement', 'echauffement', 'travail', 'travail', 'degressive'].map((t) => ({ type_serie: t }));
+    expect(l.map((_, i) => M.rangEnMots(l, i))).toEqual(['échauffement 1 sur 2', 'échauffement 2 sur 2', 'série 1 sur 2', 'série 2 sur 2', 'dégressive']);
+  });
+});
+
 describe('le service worker', () => {
   const app = lire('v2/service-worker.js');
   test('reconnaît les deux étiquettes, et elles seules', () => {
@@ -103,6 +122,13 @@ describe('le contrat avec l’enveloppe Android', () => {
     const page = JSON.parse(lire('v2/js/app.js').match(/VIBRATION_ECHEANCE = (\[[^\]]*\])/)[1]);
     expect(JSON.parse('[' + repos.match(/VIBRATION = \{([^}]*)\}/)[1] + ']')).toEqual([0].concat(page));
     expect(Number(lire(JAVA + 'LauncherActivity.java').match(/ENVELOPPE = "(\d+)"/)[1])).toBeGreaterThanOrEqual(N.ENVELOPPE_MIN);
+  });
+  test('la série : même étiquette, même version que l’enveloppe et que le partage', () => {
+    expect(repos).toContain('endsWith("#1' + N.ETIQUETTE_SERIE + '")');
+    expect(SW.estUneSerie({ tag: N.ETIQUETTE_SERIE })).toBe(true);
+    const version = lire(JAVA + 'LauncherActivity.java').match(/ENVELOPPE = "(\d+)"/)[1];
+    expect(Number(version)).toBeGreaterThanOrEqual(N.ENVELOPPE_SERIE);
+    expect(lire('android/app/src/main/res/values/strings.xml')).toContain('/partage?enveloppe=' + version + '\\"');
   });
   test('−15 d’abord, +15 ensuite : l’ordre que lit Repos.java', () => {
     expect(N.options({ fin: 1, muet: false }, 'x', 15).actions.map((a) => a.action)).toEqual(['moins', 'plus']);

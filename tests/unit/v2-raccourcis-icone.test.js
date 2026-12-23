@@ -39,7 +39,7 @@ describe('shortcuts.xml', () => {
       if (geste) expect(R.LANCEMENTS).toContain(geste);
       else expect(R.analyser(u.pathname).vue).toBe(R.SAISIE);   // « Choisir une séance » = la bibliothèque, sans paramètre
     });
-    expect(adresses.map((a) => R.lancementDemande(new URL(a).search)).filter(Boolean).sort()).toEqual([...R.LANCEMENTS].sort());
+    expect(adresses.map((a) => R.lancementDemande(new URL(a).search)).filter(Boolean).sort()).toEqual(R.LANCEMENTS.filter((g) => g !== 'partage').sort());   // `partage` vient du menu « Partager », pas de l’icône
   });
   test('libellés et icônes existent, le manifeste branche le fichier', () => {
     ['demarrer', 'choisir', 'pesee'].forEach((k) => {

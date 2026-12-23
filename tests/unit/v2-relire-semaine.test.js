@@ -83,25 +83,25 @@ describe('66A — relireSemaine : les onze cas de la référence, à l’identiq
     expect(s.historique.ratio.phrase).toMatch(/^Ton squat vaut 1,04 × ton couché ; repère de pratiquants 1,21\.$/);
     // Ses trois priorités (dos, jambes, épaules) sont prises (66B) : pas de bouton de priorité, le gris le dit.
     expect(s.historique.ratio.proposition).toBeNull();
-    expect(s.historique.ratio.gris).toMatch(/ Tes trois priorités sont déjà prises : tu peux en changer dans ton profil\.$/);
+    expect(s.historique.ratio.gris).toMatch(/ Tes priorités sont déjà prises : tu peux en changer dans ton profil\.$/);
     // Après son geste : plus de proposition.
     expect(relu('aurel-seche-apres').s.semaine.propositions).toEqual([]);
   });
 
-  // 66B (E1) — LA RÈGLE DES TROIS PRIORITÉS, lue dans `Profil.PRIORITES_MAX` (jamais un 3 en dur).
+  // 66B (E1) — LA PLACE DES PRIORITÉS, lue dans `Profil.PRIORITES_MAX` (jamais un 3 en dur).
   test('trois priorités : deux sans le squat → proposition ; trois → aucune, et le gris renvoie au profil ; trois dont le squat → « C’est déjà ta priorité. »', () => {
     const avec = (priorites) => { const e = entreeDe(cas('priorite-deplacements')); e.priorites = priorites; return G.relireSemaine(e).historique.ratio; };
-    const deux = avec(['dos', 'epaules']);
+    const deux = avec(['dos']);
     expect(deux.proposition && deux.proposition.type).toBe('priorite');
     expect(deux.gris).not.toMatch(/priorit/);
     const trois = avec(['dos', 'epaules', 'jambes']);
     expect(trois.proposition).toBeNull();
-    expect(trois.gris).toMatch(/\. Tes trois priorités sont déjà prises : tu peux en changer dans ton profil\.$/);
+    expect(trois.gris).toMatch(/\. Tes priorités sont déjà prises : tu peux en changer dans ton profil\.$/);
     const dont = avec(['dos', 'squat_barre', 'jambes']);
     expect(dont.proposition).toBeNull();
     expect(dont.gris).toMatch(/\. C'est déjà ta priorité\.$/);
     // La limite est celle du profil, lue à l'appel.
-    expect(globalThis.THProfil.PRIORITES_MAX).toBe(3);
+    expect(globalThis.THProfil.PRIORITES_MAX).toBe(2);
     expect(SOURCE).toMatch(/Profil\.PRIORITES_MAX/);
   });
 

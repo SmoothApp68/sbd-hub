@@ -224,8 +224,8 @@ describe('l’exercice en salle', () => {
   });
 
   test('les cibles au pouce : ⋯ et nom 44 px, ±15 s du repos 48 px', () => {
-    expect(CSS).toMatch(/#vue-seance \.legende-haut \.menu-pts\{width:44px;height:44px/);
-    expect(CSS).toMatch(/#vue-seance \.legende-haut \.nom-exo\.lien\{min-height:44px/);
+    expect(CSS).toMatch(/\(#vue-seance,#vue-routine\) \.legende-haut \.menu-pts\{width:44px;height:44px/);
+    expect(CSS).toMatch(/\(#vue-seance,#vue-routine\) \.legende-haut \.nom-exo\.lien\{min-height:44px/);
     expect(CSS).toMatch(/\.repos-b\{min-width:48px;height:48px/);
   });
 });

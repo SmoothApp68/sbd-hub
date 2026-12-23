@@ -436,7 +436,7 @@ describe('51-1 ter — « J’ai peu de temps » se tait pendant une semaine all
       Moteur: Object.assign({}, M, { periodeAllegee: () => (allegee ? { debut: '2026-10-01', fin: '2026-10-07' } : null) }),
       // 60-1 — le profil que lit `semaineAllegeeEnCours` (Entretenir) et les cibles de temps.
       profil: profil || null,
-      parisEscalierConnus: () => [], catalogueIndexe: () => CATALOGUE,
+      parSerieDeLaPersonne: () => null, semaineDeLaCoupe: () => null, optionsDeLaCoupe: () => ({}), phraseDeLaSemaineCoupee: () => null, parisEscalierConnus: () => [], catalogueIndexe: () => CATALOGUE,
       // 53-2 (§9.22) — la décharge planifiée est une semaine allégée : sans bloc, aucune.
       local: { blocs: [] }, finsAllegeesConnues: () => [],
       avecLesAjoutsDeLaSemaine: (r) => ({ routine: r, mentions: [] })
@@ -543,6 +543,7 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
       demarre: null
     };
     ctx.demarrerSeance = (r, rac) => { ctx.demarre = { r, rac }; };
+    ctx.parSerieDeLaPersonne = () => null; ctx.semaineDeLaCoupe = () => null; ctx.optionsDeLaCoupe = () => ({}); ctx.phraseDeLaSemaineCoupee = () => null;
     vm.createContext(ctx);
     ctx.chauffesPrevuesDeLaRoutine = () => [];
     ['structureDeLaRoutine', 'montrerCarteRaccourci'].forEach((nom) => vm.runInContext(extraire(APP, nom), ctx));
@@ -591,7 +592,7 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
 
   test('la durée dite sur la routine et sur la feuille « peu de temps » est celle de la séance servie', () => {
     const ctx = {
-      Moteur: Object.assign({}, M, { periodeAllegee: () => null }), profil: null, parisEscalierConnus: () => [], catalogueIndexe: () => CATALOGUE,
+      Moteur: Object.assign({}, M, { periodeAllegee: () => null }), profil: null, parSerieDeLaPersonne: () => null, semaineDeLaCoupe: () => null, optionsDeLaCoupe: () => ({}), phraseDeLaSemaineCoupee: () => null, parisEscalierConnus: () => [], catalogueIndexe: () => CATALOGUE,
       local: { blocs: [] }, finsAllegeesConnues: () => [],
       avecLesAjoutsDeLaSemaine: (r) => (r && r.id === 'r-1' ? servie() : { routine: r, mentions: [] })
     };

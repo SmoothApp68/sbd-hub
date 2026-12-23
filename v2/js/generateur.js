@@ -107,7 +107,7 @@
   // Un nom n'est qu'une ÉTIQUETTE posée sur la routine à sa création : la personne la renomme, et tout écran lit le nom ENREGISTRÉ,
   // jamais celui d'ici ; aucune règle ne lit un nom (les jambes lourdes se reconnaissent à leurs exercices, `aDesJambesLourdes`).
   var NOMS_DE_SEANCE = {
-    haut: 'Haut', bas: 'Bas', jambes: 'Jambes', corps: 'Corps entier', seance: 'Séance',
+    haut: 'Haut', bas: 'Bas', poussee: 'Poussée', tirage: 'Tirage', jambes: 'Jambes', corps: 'Corps entier', seance: 'Séance',
     hautDuCorps: 'Haut du corps', basDuCorps: 'Bas du corps', volumeHaut: 'Volume haut', basLeger: 'Bas léger (facultatif)'
   };
   function nomDeSeance(base, lettre) { return NOMS_DE_SEANCE[base] + ' ' + lettre; }
@@ -122,6 +122,11 @@
                         ['elev_lat', 'I'], ['curl', 'I']]];
   var B_B = [nomDeSeance('bas', 'B'), [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I'],
                        ['abdos', 'T']]];
+  // Le haut de la semaine de 5 jours : celui de 4 jours, un curl à la place de l'écarté (les pectoraux reviennent en poussée, les biceps seulement au tirage).
+  var HAUT_DE_CINQ = H_A[1].map(function (pl) { return pl[0] === 'ecarte' ? ['curl', 'I'] : pl; });
+  var POUSSEE_B = [['militaire', 'P'], ['incline', 'S'], ['couche', 'S'], ['elev_lat', 'I'], ['triceps', 'I']];
+  var TIRAGE_B = [['rowing', 'P'], ['tirage_vertical', 'S'], ['arriere', 'I'], ['curl', 'I'], ['abdos', 'T']];
+  var JAMBES_B = [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I']];
   var GABARITS = {
     // 2 jours (60-6, S1) : le couché dans les DEUX séances (deux principaux « poussée » et un secondaire), les mollets
     // à la place des élévations latérales, plus de triceps en direct.
@@ -136,14 +141,15 @@
         [nomDeSeance('corps', 'C'), [['hip_thrust', 'S'], ['incline', 'S'], ['rowing', 'S'], ['quad_iso', 'I'], ['triceps', 'I'],
                             ['ecarte', 'I']]]],
     4: [H_A, B_A, H_B, B_B],
-    5: [H_A, B_A, H_B, B_B, [NOMS_DE_SEANCE.hautDuCorps, [['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['ecarte', 'I'],
-                                               ['curl', 'I'], ['triceps', 'I']]]],
-    6: [['Poussée A', [['couche', 'P'], ['militaire', 'S'], ['incline', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
-        ['Tirage A', [['tirage_vertical', 'P'], ['rowing', 'S'], ['arriere', 'I'], ['curl', 'I'], ['abdos', 'T']]],
+    // 23/12/2026 (ce que font les coachs tranche) — 5 jours : haut, bas, puis poussée, tirage, jambes. Les trois derniers sont les séances « B » du 6 jours :
+    // le développé militaire, le rowing et la charnière y mènent, après le couché et le squat des deux premières. Le débutant garde `GABARITS_DEBUTANT[5]`.
+    5: [[NOMS_DE_SEANCE.haut, HAUT_DE_CINQ], [NOMS_DE_SEANCE.bas, B_A[1]], [NOMS_DE_SEANCE.poussee, POUSSEE_B], [NOMS_DE_SEANCE.tirage, TIRAGE_B], [NOMS_DE_SEANCE.jambes, JAMBES_B]],
+    6: [[nomDeSeance('poussee', 'A'), [['couche', 'P'], ['militaire', 'S'], ['incline', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
+        [nomDeSeance('tirage', 'A'), [['tirage_vertical', 'P'], ['rowing', 'S'], ['arriere', 'I'], ['curl', 'I'], ['abdos', 'T']]],
         [nomDeSeance('jambes', 'A'), [['squat', 'P'], ['jambes_tendues', 'S'], ['quad_iso', 'I'], ['leg_curl', 'I'], ['mollets', 'I']]],
-        ['Poussée B', [['militaire', 'P'], ['incline', 'S'], ['couche', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
-        ['Tirage B', [['rowing', 'P'], ['tirage_vertical', 'S'], ['arriere', 'I'], ['curl', 'I'], ['abdos', 'T']]],
-        [nomDeSeance('jambes', 'B'), [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I']]]]
+        [nomDeSeance('poussee', 'B'), POUSSEE_B],
+        [nomDeSeance('tirage', 'B'), TIRAGE_B],
+        [nomDeSeance('jambes', 'B'), JAMBES_B]]
   };
 
   var JOURS_MIN = 2, JOURS_MAX = 6, JOURS_DEFAUT = 3;
@@ -1358,7 +1364,7 @@
         var rp = racine.THParcours.repereSquatCouche(ratio, sexe);
         if (rp.lecture === 'en dessous') {
           var deja = contient(liste(e.priorites), SQUAT);
-          // Trois priorités déjà prises (66B, E1) : la base en refuse une quatrième et `Profil.basculerPriorite` rendrait
+          // Plus de place (66B, E1) : on en refuse une de plus et `Profil.basculerPriorite` rendrait
           // la liste inchangée — un « oui » qui ne ferait rien. Pas de proposition ; le gris renvoie au profil.
           var pleines = !deja && liste(e.priorites).length >= Profil.PRIORITES_MAX;
           var gris = 'Ces repères viennent de carnets d\'entraînement, et ta morphologie peut jouer. Ce qu\'on voit chez toi : ' +
@@ -1367,7 +1373,7 @@
             phrase: 'Ton squat vaut ' + Modele.nombre(ratio, 2) + ' × ton couché ; repère de pratiquants ' +
               Modele.nombre(rp.repere, 2) + '.',
             gris: gris + (deja ? ' C\'est déjà ta priorité.'
-              : (pleines ? ' Tes trois priorités sont déjà prises : tu peux en changer dans ton profil.' : '')),
+              : (pleines ? ' Tes priorités sont déjà prises : tu peux en changer dans ton profil.' : '')),
             proposition: (deja || pleines) ? null : propositionPriorite(e)
           };
         }

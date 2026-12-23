@@ -1158,7 +1158,7 @@
   // groupe_superset, repos_s }]`, jamais une charge. Le chemin est CELUI de ma séance (`routineDepuisSeance` : les blocs, les
   // supersets, le repos par défaut, le nom libre) ; ici, seulement la porte : les séries de TRAVAIL (une chauffe, un recul ne
   // sont pas une intention), RIEN d'autre que les champs de la structure (aucune charge ne passe, même si on en donne une).
-  // `options` : celles de `routineDepuisSeance`, plus `auteur` (« Léa ») : le nom devient « Haut du corps (Léa) ».
+  // `options` : celles de `routineDepuisSeance`, plus `auteur` (« Léo ») : le nom devient « Haut du corps (Léo) ».
   // Rend la structure, ou `null` sans série de travail : pas de routine.
   var TYPES_HORS_STRUCTURE = ['echauffement', 'recul'];
   function structureDepuisLignesSociales(lignes, options) {

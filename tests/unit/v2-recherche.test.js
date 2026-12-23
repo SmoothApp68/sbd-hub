@@ -295,7 +295,7 @@ function bac(o) {
       },
       message: () => {}
     },
-    ouvrirVoile: () => {}, fermerVoile: () => {},
+    ouvrirVoile: () => {}, poserCran: () => {}, fermerVoile: () => {},
     intentionCatalogue: null, faitsDuCatalogue: null, contexteDuCatalogue: null,
     filtresCatalogue: { equipement: null, muscle: null },
     FILTRES_CATALOGUE: { equipement: { tous: 'Tout le matériel', libelle: (c) => c }, muscle: { tous: 'Tous les muscles', libelle: (c) => c } },

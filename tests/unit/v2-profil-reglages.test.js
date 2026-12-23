@@ -84,7 +84,7 @@ describe('deux écrans, une seule construction', () => {
 
   test('app.js : la roue, le retour et la route sont câblés ; un rafraîchissement ne tire pas de Réglages vers le Profil', () => {
     expect(APP).toContain("$('btn-reglages').addEventListener('click'");
-    expect(APP).toContain("$('btn-retour-reglages').addEventListener('click'");
+    expect(APP).toContain("['reglages', Routeur.PROFIL, function () { rendreProfilEcran(true); }]");
     expect(APP).toContain('if (cible.vue === Routeur.REGLAGES)');
     expect(APP).toContain("if (ecranCourant === 'reglages' && !retour) return rendreReglagesEcran();");
     expect(APP).toContain("reglages: $('vue-reglages')");

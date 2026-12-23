@@ -26,7 +26,7 @@ function extraire(nom) {
 
 // Le bac : les vraies fonctions de départ, un cache et des photos de papier ; tout nom inconnu est un bouchon.
 function bac(etat) {
-  const journal = { photos: [], viderTout: 0, changements: [], effacement: [] };
+  const journal = { photos: [], pouls: [], viderTout: 0, changements: [], effacement: [] };
   const vide = { length: 0, key: () => null, getItem: () => null, setItem() {}, removeItem() {} };
   const base = Object.assign({
     console: { warn() {}, log() {} }, JSON, Object, Array, Promise, Date, Math, String, Number, Error, Quitter,
@@ -36,6 +36,7 @@ function bac(etat) {
       changerDeCompte: (ancien, nouveau) => { journal.changements.push([ancien, nouveau]); return Promise.resolve({}); }
     },
     Photos: () => ({ toutEffacer: (idb, id) => { journal.photos.push([idb, id]); return Promise.resolve(); } }),
+    Pouls: () => ({ toutEffacer: (idb, id) => { journal.pouls.push([idb, id]); return Promise.resolve(); } }),
     Auth: { deconnecter: () => Promise.resolve() },
     Donnees: { supprimerCompte: (id) => { journal.effacement.push(id); return Promise.resolve(); } },
     Routeur: { CONNEXION: 'connexion' },
@@ -66,6 +67,7 @@ describe('D — les photos du corps partent quand on demande d’effacer, et seu
     const b = bac();
     expect(await quitterAvec(b, 'effacer', ENVOI)).toBe('quitte');
     expect(b.journal.photos).toEqual([['idb', 'A']]);
+    expect(b.journal.pouls).toEqual([['idb', 'A']]);
     expect(b.journal.viderTout).toBe(1);
   });
 
@@ -74,6 +76,7 @@ describe('D — les photos du corps partent quand on demande d’effacer, et seu
     await vm.runInContext('supprimerCompte()', b.ctx);
     expect(b.journal.effacement).toEqual(['A']);
     expect(b.journal.photos).toEqual([['idb', 'A']]);
+    expect(b.journal.pouls).toEqual([['idb', 'A']]);
     expect(b.journal.viderTout).toBe(0);                    // viderTout jetait aussi les files gardées des autres
     expect(b.journal.changements).toEqual([[null, null]]);  // rien du compte supprimé n'est gardé
   });
@@ -126,9 +129,9 @@ describe('E — les écrans en cours du compte qui part', () => {
 // `oublierLaMemoireDuCompte` / `viderEtatDuCompte` (ou une fonction `oublier…` qu'elles appellent), soit inscrite ici.
 const RESTENT = {
   'l’écran, la navigation, un réglage de vue : rien du compte': `vues etat lundiAffiche gardes sortie zoneOuverte moisCalendrier
-    periodeRadar periodePoids ongletCarnet ecranCourant ecranAvant ongletDeLaFiche ongletAffiche retourDesStats barresMesurees ligneTenue
+    periodeRadar periodePoids ongletCarnet ecranCourant ecranAvant ongletDeLaFiche ongletAffiche barresMesurees ligneTenue
     aFaireTout avisOuvert filtresCatalogue ongletCatalogue regroupementOuvert ficheEnEntier periodeCourbe groupeProfilOuvert modeDuGraphique
-    filtreMesExos gardeGroupe gardeParler parlerDepuis dernierToucherOk VUES_ONGLET`,
+    filtreMesExos gardeGroupe gardeParler parlerDepuis dernierToucherOk appuiEnCours cranDuVoile VUES_ONGLET`,
   'refermée par `montrer` dès qu’on quitte l’écran': 'modeModifier selectionGroupe reorgOrdre reorgDepart reorgEnCours mouvementEnCours jetonMouvement',
   'l’appareil et la page : la mise à jour, le son, les écouteurs, le stockage': `audio persistanceDemandee resultatTestAlerte ecouteSortie appuiBranches
     reorgBranches avisBranches majEnregistrement majAvaitControleur majPrete majDerniere erreursEnvoyeesA`,
@@ -138,11 +141,12 @@ const RESTENT = {
     versionConsignes versionObjectifs retourEnCours pariEnCours exportEnCours verificationSeance`,
   'liée à l’identifiant d’UNE séance : une autre séance l’ignore': `conseilArrete notesIA consignesSauvees phaseGelee objectifGele prioritesGelees debutantGele
     prudenceGelee volumeGele reserveGelee routinesHeritees reculsHerites routinesFigees reculsFiges refusMontre finsDeMarcheVoulues
-    replisEcrits escalierObserves`,
+    replisEcrits escalierObserves habituelleTapee`,
   'l’écran de connexion, avant tout compte': 'modeEntree sondePseudo pseudoPris codeEtat minuteurCode',
   'le geste demandé par le raccourci de l’icône : lu avec l’adresse, avant tout compte, pris une fois à la première entrée': 'lancementADonner',
   'les outils de développement (rejeu, démonstrations)': `rejeuEnCours rejeuDemande rejeuSortie rejeuBranche demoMarche demoReponse demoMarches demoSerieDePlus
     demoDegressive demoPlafond demoLestSlug demoLest`,
+  'le pouls en direct : vidé par `oublierLePouls`, que la liste appelle': 'pouls erreurPouls perimePouls',
   'vidée champ par champ par `oublierGroupe`': 'grp'
 };
 const inscrites = new Set(Object.values(RESTENT).join(' ').split(/\s+/).filter(Boolean));

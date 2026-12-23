@@ -1644,7 +1644,7 @@
       ' : il me manque une pesée. Pèse-toi pour les compter.';
   }
   // 23/12/2026 — la pesée lue est loin de la séance (`Poids.poidsDeLaSeance().loin`) : l'écran dit laquelle, sans rien demander.
-  function phraseDeLaPesee(date) { return 'Tes séries au poids du corps comptent avec ta pesée du ' + jourCourtDeNote(date) + '.'; }
+  function phraseDeLaPesee(date) { return 'Tes séries au poids du corps comptent avec ta pesée du ' + jourCourtDeNote(date).replace(/\.$/, '') + '.'; }
 
   function gabaritDe(exo) {
     var m = exo && exo.mesure;

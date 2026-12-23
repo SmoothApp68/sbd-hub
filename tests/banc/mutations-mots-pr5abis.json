@@ -2,8 +2,8 @@
  {
   "nom": "5abis-routine-id-retire-de-la-fabrique",
   "fichier": "v2/js/faits.js",
-  "ancien": "return { seance: { debut: seance.debut, routine_id: seance.routine_id || null }, series: series };",
-  "nouveau": "return { seance: { debut: seance.debut, routine_id: null }, series: series };",
+  "ancien": "return { seance: { id: seance.id, debut: seance.debut, routine_id: seance.routine_id || null, gestes: seance.gestes }, series: series };",
+  "nouveau": "return { seance: { id: seance.id, debut: seance.debut, routine_id: null, gestes: seance.gestes }, series: series };",
   "banc": "seance",
   "sections": ["5a-bis"],
   "unitaires": ["tests/unit/v2-suite-aujourdhui.test.js", "tests/unit/v2-annonces-campagne.test.js"]
@@ -45,8 +45,8 @@
  {
   "nom": "5abis-temoin-routine-id-equivalent",
   "fichier": "v2/js/faits.js",
-  "ancien": "routine_id: seance.routine_id || null }, series: series };",
-  "nouveau": "routine_id: seance.routine_id === undefined ? null : seance.routine_id }, series: series };",
+  "ancien": "routine_id: seance.routine_id || null, gestes: seance.gestes }, series: series };",
+  "nouveau": "routine_id: seance.routine_id === undefined ? null : seance.routine_id, gestes: seance.gestes }, series: series };",
   "banc": "aucun",
   "unitaires": ["tests/unit/v2-suite-aujourdhui.test.js"],
   "attendu": "survit"

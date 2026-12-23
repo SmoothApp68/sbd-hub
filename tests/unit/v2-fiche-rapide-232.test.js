@@ -186,6 +186,12 @@ describe('232 — la fiche d’un exercice : le même résultat, plus vite', () 
           expect(['progression', 'test_propose']).toContain(b.consigne.etat);
           expect(b.consigne.palier).toBe(r.charge);
           expect(r.reps).toBeLessThan(r.visees);
+        } else if (b && b.consigne && b.consigne.fondement && b.consigne.fondement.rouvert) {
+          // 23/12/2026 (MOTEUR « la charge trouvée ») — la recherche de charge d'un DÉBUTANT se rouvre : règle VOULUE, hors du périmètre de 232 ; jamais un autre profil, toujours `silence/premiere_fois`.
+          expect(options.debutant).toBe(true);
+          expect(b.consigne.etat).toBe('silence');
+          expect(b.consigne.raison).toBe('premiere_fois');
+          expect(['trop_legere', 'trop_lourde', 'inconnue']).toContain(b.consigne.fondement.rouvert.verdict);
         } else {
           // 17/12/2026 (I273) — une séance ratée de peu, plus ANCIENNE que la dernière, est relue elle aussi : l'habitude de reps (la médiane des reps au palier) la compte pour ce
           // qu'elle a tenu. Seule cette clé peut différer, et elle ne se lit que d'une consigne dont le reste est celui d'avant.

@@ -66,7 +66,7 @@ describe('60-6 — generer : les programmes du fichier de cas, à l’identique 
     });
   });
   test('les 4 cas à zone du fichier (genou, dos, épaule et coude, hanche) ne sont plus rejoués ; 28 le sont', () => {
-    expect(CAS.generer.filter(aUneZone).map((c) => c.id).sort()).toEqual(['hanche_3j_masse_prio_poitrine', 'melodie_3j_forme_genou', 'neuf_4j_les_deux_dos', 'neuf_4j_muscle_epaule_coude']);
+    expect(CAS.generer.filter(aUneZone).map((c) => c.id).sort()).toEqual(['hanche_3j_masse_prio_poitrine', 'neuf_4j_les_deux_dos', 'neuf_4j_muscle_epaule_coude', 'profil_c_3j_forme_genou']);
     expect(CAS.generer.filter((c) => !aUneZone(c))).toHaveLength(28);
   });
   test('une zone dans l’entrée n’est plus lue : le programme est celui de la même entrée sans zone (le champ est ignoré)', () => {
@@ -204,7 +204,7 @@ describe('60-4 — chaque chemin de la règle est joué par un cas du fichier', 
   });
 
   test('LA CHARNIÈRE À 8 au plus, même quand l’objectif la voudrait à 9 ou plus', () => {
-    const forme = exercices(programme('melodie_3j_forme_genou')).filter((x) => x.motif === 'charniere')[0];
+    const forme = exercices(programme('profil_c_3j_forme_genou')).filter((x) => x.motif === 'charniere')[0];
     expect(forme.reps).toBe(8);                                             // forme : un principal à 9, plafonné
     const minimal = exercices(programme('neuf_3j_forme_maison_minimal')).filter((x) => x.motif === 'charniere')[0];
     expect(minimal.reps).toBe(8);                                           // hors barre : 12 → 8
@@ -237,9 +237,9 @@ describe('60-4 — chaque chemin de la règle est joué par un cas du fichier', 
   });
 
   test('L’HISTORIQUE ordonne les candidats : le plus fait d’abord', () => {
-    // Léa a fait 8 développés couchés aux haltères et 1 à la barre : l’haltère passe devant.
-    const lea = exercices(programme('lea_4j_muscle_prio_jambes')).filter((x) => x.motif === 'couche' && x.role === 'P')[0];
-    expect(lea.exercise_slug).toBe('developpe_couche_haltere');
+    // Profil B a fait 8 développés couchés aux haltères et 1 à la barre : l’haltère passe devant.
+    const profil_b = exercices(programme('profil_b_4j_muscle_prio_jambes')).filter((x) => x.motif === 'couche' && x.role === 'P')[0];
+    expect(profil_b.exercise_slug).toBe('developpe_couche_haltere');
   });
 
   test('LES PRIORITÉS : un exercice prioritaire passe en tête et gagne une série, même en sèche', () => {
@@ -597,7 +597,7 @@ describe('26/11 — Muscle et « sans réponse » : le principal à la barre fai
 
   ['muscle', undefined].forEach((objectif) => {
     test('objectif ' + objectif + ' : les principaux à la barre sont à 8, jamais à 7 ; le soulevé reste sous CHARNIERE_MAX', () => {
-      const e = Object.assign(clone(CAS.generer.filter((x) => x.id === 'alexis_5j_muscle')[0].entree), { famille: false, objectif });
+      const e = Object.assign(clone(CAS.generer.filter((x) => x.id === 'profil_d_5j_muscle')[0].entree), { famille: false, objectif });
       const pb = principauxBarre(G.generer(cat, e));
       expect(pb.length).toBeGreaterThan(0);
       pb.forEach((x) => expect(x.reps).toBe(Math.min(8, x.motif === 'charniere' ? G.CHARNIERE_MAX : 8)));
@@ -607,7 +607,7 @@ describe('26/11 — Muscle et « sans réponse » : le principal à la barre fai
   });
 
   test('« Je n’en veux pas » lit la table même avec un historique : le remplaçant d’un principal à la barre fait 8', () => {
-    const c = CAS.generer.filter((x) => x.id === 'alexis_5j_muscle')[0];
+    const c = CAS.generer.filter((x) => x.id === 'profil_d_5j_muscle')[0];
     const entree = entreeDe(c);                                              // le cas porte un historique (`faits`)
     expect(Object.keys(entree.faits).length).toBeGreaterThan(0);
     const rs = G.generer(cat, entree);

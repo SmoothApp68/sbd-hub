@@ -59,7 +59,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
     const ctx = {
       console: { warn: () => {} },
       racine: { location: { pathname: '/' } },
-      Cache: { lireTout: () => Promise.resolve([]), lireBrouillon: () => Promise.resolve(null),
+      Cache: { ignorerLeDisque: () => {}, peutEnvoyer: () => true, lireTout: () => Promise.resolve([]), lireBrouillon: () => Promise.resolve(null),
                lireAttente: () => Promise.resolve([]), lireMeta: () => Promise.resolve(null),
                lireLeLocal: () => Promise.resolve({ seance: null, attente: [], seanceLue: true, fileLue: true }),
                devenirEcrivain: () => Promise.resolve(true) },
@@ -208,7 +208,7 @@ describe('l’identifiant d’une écriture de profil est celui de la session du
       console: { warn: (...a) => { ctx.avertissements.push(a.join(' ')); } },
       avertissements: [],
       generation: 1, generationValide: (g) => g === ctx.generation,
-      userId: () => etat.memoire,
+      Cache: { peutEnvoyer: () => true }, userId: () => etat.memoire,
       Auth: { sessionCourante: () => (etat.client ? Promise.resolve(session(etat.client, undefined, opt.metadonnees)) : Promise.resolve(null)) },
       racine: { localStorage: stockageFactice() }, CLE_PSEUDO_PRIS,
       entrer: (s) => { etat.entrees.push(s.user.id); },
@@ -387,12 +387,13 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       avertissements: [],
       generation: 1, generationValide: (g) => g === ctx.generation,
       nouvelleGeneration: () => { ctx.generation++; journal.generations++; },
-      userId: () => etat.memoire,
+      Cache: { peutEnvoyer: () => true }, userId: () => etat.memoire,
       Auth: { sessionCourante: () => Promise.resolve(session(etat.client, undefined, opt.metadonnees)) },
       racine: { localStorage: stockageFactice(), THFaits: { creer: () => ({ oublierDates: () => {} }) } }, CLE_PSEUDO_PRIS,
       entrer: () => {},
       Sync,
       Cache: {
+        ignorerLeDisque: () => {}, peutEnvoyer: () => true,
         lireMeta: () => Promise.resolve(opt.meta === undefined ? null : opt.meta),
         viderTout: () => { journal.vide++; return Promise.resolve(); },
         // 117 (06 #6) — le changement de compte vide le cache (la file du compte qui part, gardée à part).
@@ -406,6 +407,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       oublierGroupe: () => { journal.groupeOublie++; },
       // 121 (05 #13) — le social aussi (liens, badge, guilde, ce qu'il a publié).
       oublierSocial: () => { journal.socialOublie++; },
+      viderPhotosFin: () => {},
       // Carnet corporel (étape 3) — les aperçus de photos du compte précédent (les photos elles-mêmes restent dans SA base).
       oublierLesPhotos: () => {},
       // 115 (E2) — une suppression de série en attente d'« Annuler » appartient aussi au compte précédent.
@@ -417,6 +419,9 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       compteEnMemoire: 'B', Quitter: { effacerReglagesDuCompte: () => [] }, stockageSur: () => null,
       arreterMinuteur: () => {}, arreterDuree: () => {}, arreterMinuteurTenue: () => {},
       lireDossiersReplies: () => ({}), lireAvisVus: () => ({}), Assistant: null,
+      // 23/12/2026 — les écrans en cours du compte qui part (`v2-rien-du-compte-qui-part.test.js`) : hors du sujet ici.
+      fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {},
+      cacherToastRecap: () => {}, oublierRecap: () => {},
       Donnees: {
         monProfil: (id) => Promise.resolve(id === etat.client ? (base.lignes[id] || null) : null),
         enregistrerProfil: (id, champs) => {
@@ -541,7 +546,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
     expect(extraire('garantirProprietaire')).not.toMatch(/pseudoAInscrire\s*=/);
     // P0 (28/11/2026) — « Quitter » vide l'état du compte par `viderEtatDuCompte('quitter')`, qui jette le pseudo ; le
     // changement de compte (`'changement'`) le garde.
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee)?)?\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee(?:, effacer)?)?)?\)/);
     expect(extraire('viderEtatDuCompte')).toMatch(/if \(pour === 'quitter'\) pseudoAInscrire = null;/);
     expect(extraire('oublierLaMemoireDuCompte')).not.toMatch(/pseudoAInscrire\s*=/);
     // L'échec d'une inscription, et la lecture qui le pose dans la ligne, le remettent aussi à zéro.
@@ -648,7 +653,7 @@ describe('60-3b — le pseudo des données du compte, repris à la création de 
       console: { warn: (...a) => { ctx.avertissements.push(a.join(' ')); } },
       avertissements: [],
       generation: 1, generationValide: (g) => g === ctx.generation,
-      userId: () => etat.memoire,
+      Cache: { peutEnvoyer: () => true }, userId: () => etat.memoire,
       Auth: { sessionCourante: () => Promise.resolve(session(etat.client, undefined, opt.metadonnees)) },
       racine: { localStorage: stockageFactice() }, CLE_PSEUDO_PRIS,
       entrer: () => {},

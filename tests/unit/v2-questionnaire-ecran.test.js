@@ -50,7 +50,7 @@ function bac(options) {
       : { getItem: (k) => (k in stockage ? stockage[k] : null), setItem: (k, v) => { stockage[k] = String(v); } } },
     Profil, Questionnaire, Poids, Modele,
     CLE_QUESTIONNAIRE_VU: /var CLE_QUESTIONNAIRE_VU = '([^']+)'/.exec(APP)[1],
-    userId: () => (o.sansCompte ? null : 'u1'),
+    Cache: { peutEnvoyer: () => true }, userId: () => (o.sansCompte ? null : 'u1'),
     profil: o.profil === undefined ? { id: 'u1', questionnaire_fait_le: null } : o.profil,
     seance: o.seance || null,
     voileOuvert: o.voile || null,
@@ -538,7 +538,7 @@ describe('60-2a — la décision se reprend quand la ligne de profil ARRIVE', ()
   function bacChargement(ligneDistante, avant) {
     const ouvertures = [];
     const ctx = {
-      userId: () => 'u1', generation: 1, generationValide: () => true,
+      Cache: { peutEnvoyer: () => true }, userId: () => 'u1', generation: 1, generationValide: () => true,
       // 60-2b — l'identifiant d'une écriture de profil est celui de la session du CLIENT.
       Auth: { sessionCourante: () => Promise.resolve({ user: { id: 'u1' } }) }, entrer: () => {},
       Donnees: { monProfil: () => Promise.resolve(ligneDistante), enregistrerProfil: (id, c) => Promise.resolve(Object.assign({ id }, c, { questionnaire_fait_le: null })) },
@@ -597,7 +597,7 @@ describe('60-2a — l’envoi du profil : UN SEUL À LA FOIS, et une réponse n�
   function bacEnvoi() {
     const departs = [], attentes = [];
     const ctx = {
-      userId: () => 'u1', generation: 1, generationValide: () => true,
+      Cache: { peutEnvoyer: () => true }, userId: () => 'u1', generation: 1, generationValide: () => true,
       Auth: { sessionCourante: () => Promise.resolve({ user: { id: 'u1' } }) }, entrer: () => {},
       Profil, profil: { id: 'u1', objectif: null }, profilAEnvoyer: false, ecranCourant: 'saisie',
       Donnees: { enregistrerProfil: (id, champs) => new Promise((ok) => {
@@ -715,7 +715,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
   });
 
   test('la déconnexion ferme le questionnaire et oublie l’envoi en vol', () => {
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee)?)?\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee(?:, effacer)?)?)?\)/);
     expect(extraire('oublierLaMemoireDuCompte')).toMatch(/fermerQuestionnaire\(\);\s*envoiProfil = null/);
   });
 });

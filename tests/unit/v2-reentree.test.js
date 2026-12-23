@@ -44,7 +44,7 @@ function bac() {
   const ctx = {
     console: { warn: () => {} },
     racine: { location: { pathname: '/' } },
-    Cache: cache,
+    Cache: Object.assign(cache, { ignorerLeDisque: () => {}, peutEnvoyer: () => true }),
     seanceLue: false, fileLue: false, generation: 0, generationValide: () => true, Attente: require('../../v2/js/attente.js'), brouillonRetenu: false,
     local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
     sessionActive: null, profil: null, etat: null, verificationSeance: null,
@@ -211,7 +211,7 @@ describe('ce qui reste une entrée complète', () => {
 
   // P0 (28/11/2026) — par la seule fonction qui vide l'état du compte (« Quitter » et la session finie seule).
   test('`deconnecter` et le rappel sans session remettent bien la marque à zéro', () => {
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee)?)?\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee(?:, effacer)?)?)?\)/);
     expect(extraire('sessionTerminee')).toMatch(/viderEtatDuCompte\('session'\)/);
     expect(extraire('viderEtatDuCompte')).toMatch(/if \(pour === 'session' \|\| pour === 'quitter'\) \{[\s\S]*?entreeFaitePour = null/);
     // 70 — le rappel reçoit aussi l'événement (`PASSWORD_RECOVERY`).

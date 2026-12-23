@@ -59,7 +59,7 @@ signé en %.
 - `unitLabel = '%'`
 - Format d'affichage : `+25 %`, `-10 %`, `0 %`
 
-Permet aux profils légers (Léa, Alexis) d'égaler les profils lourds
+Permet aux profils légers (Profil B, Profil D) d'égaler les profils lourds
 proportionnellement.
 
 ---
@@ -70,8 +70,8 @@ proportionnellement.
 - Max 1× par jour (`db._lastDailyHighlight === todayStr`)
 - Charge le feed (`loadFeedItems(0)`) filtré sur `type='pr'` et timestamp d'aujourd'hui
 - 1 ami → `"Aurélien a battu un record aujourd'hui ! 🏆"`
-- 2 amis → `"Aurélien et Léa ont battu des records aujourd'hui ! 🏆"`
-- 3+ → `"Aurélien, Léa et 2 autres ont battu des records aujourd'hui ! 🏆"`
+- 2 amis → `"Aurélien et Profil B ont battu des records aujourd'hui ! 🏆"`
+- 3+ → `"Aurélien, Profil B et 2 autres ont battu des records aujourd'hui ! 🏆"`
 - Toast 6s + `sendLocalNotification()`
 
 **`setGhostMode(enabled)`** :

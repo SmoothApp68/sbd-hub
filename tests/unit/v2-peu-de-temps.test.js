@@ -500,6 +500,8 @@ describe('51-1 ter — la séance raccourcie : la semaine allégée et la série
       avecLesAjoutsDeLaSemaine: (r) => ({ routine: r, mentions: [] }),
       // 272 — la carte « Nouveau niveau » se ferme au début de la séance : rien ici.
       fermerLAnnonceDeNiveau: () => {},
+      // Q14 — aucune semaine de mesure posée : pas de pari à poser au démarrage.
+      testDesCartes: () => null, jourDuJour: () => '2026-12-23',
       Routeur: { SAISIE: 'saisie' },
       // 84 — la question de l'autre appareil : aucune séance ailleurs, on commence.
       avantDeCommencer: (commencer) => commencer()
@@ -535,7 +537,7 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
       sauverSeance: async () => {}, poserSeance: async () => {}, allerA: () => {}, rendreSeance: () => {},
       appliquerAllegee: async () => {}, appliquerSerieDeMoins: async () => {}, ecrireReplis: async () => {}, appliquerSerieDePlus: async () => {},
       appliquerDegressive: async () => {}, appliquerChauffesAuto: async () => {}, reprendreLaVeilleDuJour: async () => {},
-      apresCreationPourLeGroupe: async () => {}, fermerLAnnonceDeNiveau: () => {}, Routeur: { SAISIE: 'saisie' },
+      apresCreationPourLeGroupe: async () => {}, fermerLAnnonceDeNiveau: () => {}, testDesCartes: () => null, jourDuJour: () => '2026-12-23', Routeur: { SAISIE: 'saisie' },
       avantDeCommencer: (commencer) => commencer(),
       avecLesAjoutsDeLaSemaine: (r) => (r && r.id === 'r-1' ? servie() : { routine: r, mentions: [] }),
       demarre: null

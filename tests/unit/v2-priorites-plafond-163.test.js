@@ -73,13 +73,13 @@ describe('163 — +1 par séance, +2 par semaine au plus', () => {
   });
 
   test('le plafond se joue ZONE PAR ZONE : deux zones prioritaires prennent chacune leurs deux séries', () => {
-    const e = entree('lea_4j_muscle_prio_jambes', { priorites: ['quadriceps', 'poitrine'] });
+    const e = entree('profil_b_4j_muscle_prio_jambes', { priorites: ['quadriceps', 'poitrine'] });
     const d = deplus(cat, e);
     expect(d.reduce((a, b) => a + b, 0)).toBe(4);
   });
 
   test('l’exercice prioritaire passe toujours en tête de sa séance et garde sa série de plus dans chaque routine', () => {
-    const rs = G.generer(cat, entree('jordan_3j_force_prio_souleve'));
+    const rs = G.generer(cat, entree('profil_a_3j_force_prio_souleve'));
     const avec = rs.filter((rt) => rt.exercices.some((x) => x.exercise_slug === 'souleve_de_terre_barre'));
     expect(avec.length).toBeGreaterThan(0);
     avec.forEach((rt) => expect(rt.exercices[0].exercise_slug).toBe('souleve_de_terre_barre'));
@@ -89,7 +89,7 @@ describe('163 — +1 par séance, +2 par semaine au plus', () => {
 describe('163 — une priorité reçoit ses séries ; une zone dans l’entrée n’y change rien (18/12/2026 : la zone à ménager n’existe plus)', () => {
   const cat = catalogue();
   test('« jambes » prioritaire, « genou » dans l’entrée : le programme est celui de la même entrée sans zone, la priorité garde ses séries de plus', () => {
-    const e = entree('lea_4j_muscle_prio_jambes', { priorites: JAMBES });
+    const e = entree('profil_b_4j_muscle_prio_jambes', { priorites: JAMBES });
     const avec = G.generer(cat, Object.assign({}, e, { menager: ['genou'] }));
     expect(avec).toEqual(G.generer(cat, e));
     const sans = G.generer(cat, Object.assign({}, e, { priorites: [] }));
@@ -97,7 +97,7 @@ describe('163 — une priorité reçoit ses séries ; une zone dans l’entrée 
     expect(total(avec)).toBeGreaterThan(total(sans));
   });
   test('un EXERCICE prioritaire qui chargeait le genou (squat) : sa série de plus, il reste en tête', () => {
-    const e = entree('jordan_3j_force_prio_souleve', { priorites: ['squat_barre'] });
+    const e = entree('profil_a_3j_force_prio_souleve', { priorites: ['squat_barre'] });
     const avec = G.generer(cat, e);
     const sans = G.generer(cat, Object.assign({}, e, { priorites: [] }));
     expect(total(avec)).toBeGreaterThan(total(sans));

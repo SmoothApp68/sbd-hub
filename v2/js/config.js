@@ -28,7 +28,7 @@
     BETA_OUVERTE: true,
     // 23/12/2026 — la clé VAPID PUBLIQUE des notifications web (comme CLE_PUBLISHABLE, elle n'est pas un secret ; la clé PRIVÉE ne vit que dans
     // les secrets de Cloudflare Pages, posée par Aurélien). VIDE = les notifications sont fermées : aucune ligne dans les réglages.
-    PUSH_VAPID_PUBLIQUE: ''
+    PUSH_VAPID_PUBLIQUE: 'BH4Gydets6fx81d1Xm3LcLo0ye9FF0yNDtpc-ix8qn9xZNEe7HI6yPLLKEK15ty-pZsMLX-_Dq-U0smFOJEv-sE'
   };
   racine.THConfig = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

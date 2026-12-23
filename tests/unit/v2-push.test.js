@@ -153,8 +153,9 @@ describe('le service worker', () => {
 });
 
 describe('le câblage', () => {
-  test('fermé tant que la clé publique est vide ; le module est chargé et mis en cache', () => {
-    expect(require('../../v2/js/config.js').PUSH_VAPID_PUBLIQUE).toBe('');
+  test('la clé publique est un point P-256 (jamais la privée, 32 octets) ; le module est chargé et mis en cache', () => {
+    const cle = Buffer.from(require('../../v2/js/config.js').PUSH_VAPID_PUBLIQUE, 'base64url');
+    expect([cle.length, cle[0]]).toEqual([65, 4]);
     expect(lire('v2/index.html')).toContain('<script src="/js/push.js"></script>');
     expect(lire('v2/service-worker.js')).toContain("'./js/push.js'");
   });
@@ -175,10 +176,11 @@ describe('la page Confidentialité', () => {
     const cfg = require('../../v2/js/config.js');
     const M = require('../../v2/js/mentions.js');
     const texte = () => JSON.stringify(M.page('confidentialite'));
+    const vraie = cfg.PUSH_VAPID_PUBLIQUE;
     cfg.PUSH_VAPID_PUBLIQUE = '';
     expect(texte()).not.toContain('adresse d’envoi');
     cfg.PUSH_VAPID_PUBLIQUE = 'BPtest';
     expect(texte()).toContain('adresse d’envoi');
-    cfg.PUSH_VAPID_PUBLIQUE = '';
+    cfg.PUSH_VAPID_PUBLIQUE = vraie;
   });
 });

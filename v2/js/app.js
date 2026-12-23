@@ -20453,6 +20453,22 @@
     if (gardeQuestionnaire) { retirerGarde(gardeQuestionnaire); gardeQuestionnaire = null; }
   }
 
+  // 23/12/2026 — « Des exercices en plus ? » : les minutes que chaque exercice proposé ajoute (`Construction.dureesDesIsolations`, la durée estimée de partout).
+  // Le programme est bâti sur le profil déjà écrit par les écrans d'avant ; mémorisé tant que ni les réponses ni le profil ne changent.
+  var memoMinutesIsolations = null;
+  function minutesDesIsolations(rep) {
+    var proposees = Reco.isolationsProposees(Reco.profilDesReponses(rep), { aujourdhui: new Date() });
+    if (!proposees.length || !catalogueIndexe()) return null;
+    var entree = Object.assign(entreeDuProgramme(), { isolations: [] });
+    var cle = JSON.stringify([entree.jours, entree.objectif, entree.priorites, entree.reglage, entree.materiel, entree.anciennete, proposees]);
+    if (memoMinutesIsolations && memoMinutesIsolations.cle === cle) return memoMinutesIsolations.minutes;
+    var minutes = null;
+    try { minutes = Construction.dureesDesIsolations(catalogueIndexe(), entree, ctxDeConstruction(), proposees); }
+    catch (e) { console.warn('Durée des exercices en plus non estimée :', texteErreur(e)); }
+    memoMinutesIsolations = { cle: cle, minutes: minutes };
+    return minutes;
+  }
+
   function rendreQuestionnaire() {
     var q = questionnaire;
     if (!q) return;
@@ -20460,7 +20476,8 @@
     var vue = Questionnaire.vueDe(q.ecran, { rep: q.rep, faits: q.faits, aDesSeances: q.aDesSeances, profil: profil,
       textes: q.textes, erreurs: q.erreurs, visibles: ecransDuQuestionnaire(), refaire: !!q.refaire, court: !!q.court,
       pre: q.pre ? Parler.PHRASE_PRE : null,
-      catalogue: q.ecran === Questionnaire.DEPART ? catalogueIndexe() : null });
+      catalogue: q.ecran === Questionnaire.DEPART ? catalogueIndexe() : null,
+      minutes: q.ecran === Questionnaire.ISOLATIONS ? minutesDesIsolations(q.rep) : null });
     Rendu.rendreQuestionnaire($('questionnaire-corps'), vue, {
       surChoix: choisirDansQuestionnaire,
       surSaisie: saisirDansQuestionnaire,

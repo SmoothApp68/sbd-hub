@@ -125,3 +125,33 @@ describe('le questionnaire', () => {
     expect(Q.ecransVisibles(ctx({ programme: 'deduit' }))).not.toContain(Q.ISOLATIONS);
   });
 });
+
+describe('la durée que chaque exercice ajoute', () => {
+  let Construction, Q;
+  beforeAll(() => { require('../../v2/js/construction-par-cibles.js'); Construction = require('../../v2/js/construction.js'); Q = require('../../v2/js/questionnaire.js'); });
+  const catalogue = () => {
+    const c = {};
+    Object.keys(CAS.catalogue).forEach((slug) => {
+      const [equipement, primaires, secondaires] = CAS.catalogue[slug];
+      c[slug] = { equipement, muscles_primaires: primaires.slice(), muscles_secondaires: secondaires.slice() };
+    });
+    c.curl_poignets_haltere = { equipement: 'haltere', muscles_primaires: ['avant_bras'], muscles_secondaires: [] };
+    return c;
+  };
+  const entree = () => Object.assign(JSON.parse(JSON.stringify(CAS.generer.filter((x) => x.id === 'alexis_5j_muscle')[0].entree)), { objectif: 'muscle', jours: 4 });
+  // Une durée de substitution : 2 min par série. Ce qui compte ici : la différence se lit sur la séance qui a reçu l'exercice, jamais un nombre écrit à la main.
+  const ctx = { structureDe: (rt) => rt.exercices, Moteur: { dureeEstimee: (ex) => ex.reduce((t, l) => t + (Number(l.series) || 0) * 120, 0) } };
+  test('les minutes sont la différence des durées estimées, arrondie, jamais un nombre fixe', () => {
+    const m = Construction.dureesDesIsolations(catalogue(), entree(), ctx, ['avant_bras', 'lombaires']);
+    expect(m.avant_bras).toBeGreaterThanOrEqual(1);
+    expect(m.lombaires).toBeNull();   // une clé que le générateur ne pose pas : pas d'estimation, jamais « +N min » inventé
+    const triple = { structureDe: ctx.structureDe, Moteur: { dureeEstimee: (ex) => ex.reduce((t, l) => t + (Number(l.series) || 0) * 360, 0) } };
+    expect(Construction.dureesDesIsolations(catalogue(), entree(), triple, ['avant_bras']).avant_bras).toBe(m.avant_bras * 3);
+  });
+  test('l’écran dit les minutes quand elles sont connues, et se tait sinon', () => {
+    const rep = { objectif: 'muscle', anciennete: '3_a_5_ans', seances: 5, priorites: [] };
+    const textes = (minutes) => Q.vueDe(Q.ISOLATIONS, { rep, minutes, visibles: [Q.ISOLATIONS] }).blocs.filter((b) => b.type === 'voix').map((b) => b.texte).join(' | ');
+    expect(textes({ arriere: 4 })).toMatch(/4 min de plus dans la séance qui le reçoit/);
+    expect(textes(null)).not.toMatch(/ min de plus/);
+  });
+});

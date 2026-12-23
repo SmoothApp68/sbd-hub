@@ -5154,5 +5154,6 @@ Décision d'Aurélien (20/12 : « même sans source ferme, regarde la recherche 
 
 **Écriture** : `profiles.isolations_en_plus` ('oui' · 'non', NULL = pas répondu, v2_171) et `cartes_semaine.isolations_choisies` (liste de clés de la table). Le programme construit les lit par `Profil.isolationsAAjouter(profil, proposees)` (`entree.isolations`) ; `Generateur.avecIsolations` pose une place d'isolation par choix dans la séance la plus courte qui n'a pas cette famille (jamais une place de plus dans une séance qui la porte déjà). Aucun invariant de plus. Le Remplaçant, les séries et les reps passent par les chemins ordinaires.
 
-**Reste** : la durée de la séance qui reçoit l'exercice n'est pas dite sur l'écran (la maquette disait « +3 min ») ; l'écran « Où ça lâche d'habitude ? » (piste de blocage) existe déjà et n'est pas touché.
+**La durée dite** (maquette : « +3 min ») : `Construction.dureesDesIsolations`, la MÊME estimation que partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit avec l'exercice moins celui d'avant, en minutes entières ; `null` (rien n'est dit) quand l'estimation n'est pas fiable. Jamais un nombre écrit à la main. Estimation sur le programme avant le réglage des séries par cibles : un ordre de grandeur.
 
+**Reste** : l'écran « Où ça lâche d'habitude ? » (piste de blocage) existe déjà et n'est pas touché.

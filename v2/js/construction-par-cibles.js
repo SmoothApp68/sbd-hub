@@ -221,7 +221,7 @@
     var ordre = rts.map(function (rt, r) { return r; }).sort(function (x, y) { return rts[x].exercices.length - rts[y].exercices.length || x - y; });
     for (var m = 0; m < motifs.length; m++) for (var passe = 0; passe < 3; passe++) for (var k = 0; k < ordre.length; k++) {
       var r = ordre[k], session = {};
-      if (debutant && rts[r].exercices.length >= G.placesMaxDuDebutant(e.jours, r)) continue;   // 16/12 : le débutant garde des séances courtes
+      if (debutant && rts[r].exercices.length >= G.placesMaxDuDebutant(e.jours, r, e.objectif)) continue;   // 16/12 : le débutant garde des séances courtes
       liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
       var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, e.faits || {}, e.materiel, debutant, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e), G.tirageDeLaPersonne(cat, e));
       if (!slug || session[slug] || !cat[slug] || rangDe(rts[r], slug) !== passe) continue;
@@ -237,6 +237,34 @@
       return l;
     }
     return null;
+  }
+
+  // Un de ces motifs a-t-il un exercice que cette personne peut faire (matériel, exercices écartés) ? Dit seulement s'il existe, jamais s'il tient dans la semaine.
+  function unExerciceExiste(motifs, cat, e) {
+    var G = racine.THGenerateur, peut = G.faisable(cat, e.materiel, e.faits || {}, e.barre_traction);
+    return motifs.some(function (m) { return liste(G.MOTIFS[m]).some(function (slug) { return peut(slug) && !contientSlug(e.ecartes, slug); }); });
+  }
+
+  // 24/12/2026 — une zone déjà à son plafond ne reçoit pas de série : elle passe EN TÊTE de ses séances (l'exercice placé en premier progresse le plus en force, Nunes 2021),
+  // après la figure et les ancres (rôle P). Un superset bouge entier, l'exercice de la zone devant. Modifie `rts` en place.
+  function mettreEnTete(rts, z, cat) {
+    var direct = function (l) { return liste((cat[l.exercise_slug] || {}).muscles_primaires).some(function (m) { return z.muscles.indexOf(m) >= 0; }); };
+    rts.forEach(function (rt) {
+      var ex = liste(rt.exercices), debut = 0;
+      while (debut < ex.length && (ex[debut].role === 'P' || ex[debut].duree_s)) debut++;
+      var premier = ex.slice(debut).filter(direct)[0];
+      if (!premier) return;
+      var bloc = ex.filter(function (l) { return l === premier || (premier.groupe_superset != null && l.groupe_superset === premier.groupe_superset && l.role !== 'P'); })
+        .sort(function (x, y) { return (y === premier ? 1 : 0) - (x === premier ? 1 : 0); });
+      rt.exercices = ex.slice(0, debut).concat(bloc, ex.slice(debut).filter(function (l) { return bloc.indexOf(l) < 0; }));
+    });
+  }
+  // Les séries directes d'un groupe affiché, telles que la personne les compte dans sa semaine.
+  function seriesDirectes(rts, cle, cat) {
+    var z = racine.THSemaine.ZONES.filter(function (x) { return x.cle === cle; })[0];
+    return rts.reduce(function (a, rt) { return liste(rt.exercices).reduce(function (b, l) {
+      return b + (liste((cat[l.exercise_slug] || {}).muscles_primaires).some(function (m) { return z.muscles.indexOf(m) >= 0; }) ? Number(l.series) || 0 : 0);
+    }, a); }, 0);
   }
 
   // ── LES PRIORITÉS (23/12/2026, T02 Q25/Q31, simulation des 13 500 programmes) ─────────────────────────────────────────────
@@ -264,8 +292,11 @@
     if (e.phase === 'seche') { sortie.manques = zones.map(function (z) { return { zone: z.cle, cause: 'seche' }; }); return sortie; }
     var rts = sortie.routines = M.copieProfonde(routines);
     var debutant = racine.THProfil.estDebutant(e), fiche = M.specialiteDe(e.objectif).programme;
-    var P = M.PLAFONDS_DE_SERIES, plafond = debutant ? P.debutant + PRIORITE_PAR_SEMAINE : fiche.volume === 'cibles' && e.reglage === 'charge' ? P.charge : P.priorite;   // « chargé » : jamais plus de 18, priorité comprise (11/12)
-    var serieMax = SERIES_MAX;
+    var P = M.PLAFONDS_DE_SERIES, plafond = debutant && !fiche.debutantSansPlafond ? P.debutant + PRIORITE_PAR_SEMAINE : fiche.volume === 'cibles' && e.reglage === 'charge' ? P.charge : P.priorite;   // « chargé » : jamais plus de 18, priorité comprise (11/12)
+    // Une ligne que la table pose déjà au-delà de `SERIES_MAX` (les cinq séries de la calisthénie en haut et bas) peut encore porter le supplément d'une priorité.
+    var posees = new Map();
+    rts.forEach(function (rt) { liste(rt.exercices).forEach(function (l) { posees.set(l.exercise_slug, Math.max(posees.get(l.exercise_slug) || 0, Number(l.series) || 0)); }); });
+    var serieMaxDe = function (l) { var n = posees.get(l.exercise_slug) || 0; return n > SERIES_MAX ? n + PRIORITE_PAR_LIGNE : SERIES_MAX; };
     // Une spécialité sans matériel de salle (la calisthénie) n'ajoute que ce qui se fait au poids du corps ; la barre de traction reste celle du matériel déclaré.
     var ctxPlace = { catalogue: cat, entree: fiche.gabarit === 'calisthenie' ? Object.assign({}, e, { materiel: 'poids_du_corps', barre_traction: G.barreDeTractionAbsente(e.materiel, e.barre_traction) ? false : e.barre_traction }) : e };
     var direct = function (l, z) { return liste((cat[l.exercise_slug] || {}).muscles_primaires).filter(function (m) { return z.muscles.indexOf(m) >= 0; }); };
@@ -286,7 +317,7 @@
         if (manqueDesRapports(rts, cat) <= manqueAvant + 1e-9) return true;
         var cle = sous.slice().sort(function (x, y) { return (y.seuil * y.b - y.a) - (x.seuil * x.b - x.a); })[0].cle, classe = CLASSE_DU_RAPPORT[cle], fait = false;
         rts.forEach(function (rt, r) { liste(rt.exercices).forEach(function (l) {
-          if (fait || !reglable(l) || Number(l.series) >= serieMax || !E.classesDe(l.exercise_slug, cat)[classe]) return;
+          if (fait || !reglable(l) || Number(l.series) >= serieMaxDe(l) || !E.classesDe(l.exercise_slug, cat)[classe]) return;
           l.series = Number(l.series) + 1;
           if (tient(r, l)) fait = true; else l.series = Number(l.series) - 1;
         }); });
@@ -322,7 +353,7 @@
         var v = volumeDeLaSemaine(rts, cat), cands = [];
         rts.forEach(function (rt, r) { liste(rt.exercices).forEach(function (l, i) {
           var ms = direct(l, z);
-          if (!ms.length || !reglable(l) || Number(l.series) >= serieMax || (parmi && !ms.some(function (m) { return parmi.indexOf(m) >= 0; }))) return;
+          if (!ms.length || !reglable(l) || Number(l.series) >= serieMaxDe(l) || (parmi && !ms.some(function (m) { return parmi.indexOf(m) >= 0; }))) return;
           var iso = estIsolee(l.exercise_slug);
           cands.push({ r: r, i: i, cle: [touchees[r] ? 1 : 0, iso ? 0 : 1, Math.min.apply(null, ms.map(function (m) { return v[m] || 0; })), Number(l.series), r, i] });
         }); });
@@ -353,7 +384,11 @@
       if (ajoutees > 0) sortie.servies[z.cle] = ajoutees;
       else {
         var v = volumeDeLaSemaine(rts, cat), plein = z.muscles.some(function (m) { return v[m] > 0 && v[m] + 1 > plafond; });
-        sortie.manques.push({ zone: z.cle, cause: !seances ? 'materiel' : plein ? 'plein' : 'equilibre' });
+        // Aucune séance ne travaille la zone : ou bien aucun exercice n'est faisable, ou bien il y en a un et c'est la place qui manque (les séances courtes du débutant).
+        var existe = unExerciceExiste(motifs, cat, ctxPlace.entree);
+        var complet = debutant && rts.every(function (rt, r) { return rt.exercices.length >= G.placesMaxDuDebutant(e.jours, r, e.objectif); });
+        if (plein) mettreEnTete(rts, z, cat);
+        sortie.manques.push({ zone: z.cle, cause: !seances && !existe ? 'materiel' : !seances && complet ? 'complet' : plein ? 'plein' : 'equilibre' });
       }
     });
     return sortie;
@@ -792,6 +827,7 @@
     servirLeRepereBas: servirLeRepereBas,
     remplir: remplir,
     servirLesPriorites: servirLesPriorites,
+    unExerciceExiste: unExerciceExiste, seriesDirectes: seriesDirectes,
     degatDeLaCoupe: degatDeLaCoupe,
     ecartsDe: ecartsDe, seriesParGroupe: seriesParGroupe,
     tableauDeLaSemaine: tableauDeLaSemaine,

@@ -58,7 +58,9 @@ describe('une priorité ajoute toujours du travail à son groupe', () => {
     const faits = (cause) => ({ priorites: { manques: [{ zone: 'dos', cause }] } });
     expect(C.phraseDesPriorites(faits('seche'))).toBe('Priorité dos : en sèche, je garde toutes tes séries, je n’en ajoute pas.');
     expect(C.phraseDesPriorites(faits('materiel'))).toMatch(/pas trouvé d’exercice à ajouter/);
-    expect(C.phraseDesPriorites(faits('plein'))).toMatch(/en a déjà son maximum/);
+    expect(C.phraseDesPriorites(faits('complet'))).toBe('Priorité dos : je n’ai rien ajouté, tes séances sont déjà pleines.');
+    expect(C.phraseDesPriorites({ priorites: { manques: [{ zone: 'dos', cause: 'plein', series: 24 }] } }))
+      .toBe('Priorité dos : ta semaine compte déjà 24 séries, je n’en ajoute pas. Je les place en début de séance.');
     expect(C.phraseDesPriorites({ priorites: { manques: [] } })).toBeNull();
     expect(C.phraseDesPriorites(null)).toBeNull();
   });

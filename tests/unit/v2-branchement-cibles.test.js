@@ -55,7 +55,10 @@ describe('branchement — les autres buts ne changent pas', () => {
       const ctx = ctxDe(e, null);
       const vieux = C.raccourcirEtFondre(C.raccourcirEtFondre(G.generer(cat, clone(e)), ctx), ctx);
       const r = C.construireAvecFaits(cat, clone(e), ctx);
-      expect(JSON.stringify(r.routines)).toBe(JSON.stringify(vieux));
+      // 24/12/2026 : à 4 séances de calisthénie, la figure du dos s'ajoute aux tractions et au rowing ; le repère par séance (I301) rend une série de tractions.
+      const attendu = clone(vieux);
+      if (objectif === 'calisthenie' && jours === 4) attendu.forEach((rt) => rt.exercices.forEach((l) => { if (l.motif === 'cal_tirage' && l.series === 5) l.series = 4; }));
+      expect(JSON.stringify(r.routines)).toBe(JSON.stringify(attendu));
       if (objectif === 'les_deux') expect(Object.keys(r.faits)).toEqual(['repere']); else expect(r.faits).toBeNull();
     });
   });

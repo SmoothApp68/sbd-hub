@@ -2814,6 +2814,10 @@
     //               confirmations : { genre : n }      — les « Oui » déjà donnés sur CET exercice (apprentissage)
     //             }
     var SEUIL_SEANCES_VRAISEMBLANCE = 3;     // avant 3 séances de l'exercice : seulement l'absurde
+    // 23/12/2026 — L'ABSURDE D'UNE CHARGE, avant ses habitudes : plus de trois fois la plus lourde déjà faite (160 tapé pour 16), ou moins du
+    // tiers de la consigne ou de la série d'avant. Sous ce facteur, rien : une première recherche de charge fait des sauts francs (20 → 60 kg).
+    // Convention, vérifiée sur les vraies premières séances (delta `2026-12-23-faute-de-frappe-des-premieres-seances.md`).
+    var FACTEUR_ABSURDE = 3;
     var HAUSSE_RELATIVE = 0.15, HAUSSE_ABSOLUE_KG = 10, HAUSSE_ABSOLUE_HALTERE_KG = 4, HAUSSE_ABSOLUE_UN_HALTERE_KG = 2;   // 16/11/2026 : à un bras, l'haltère tenu = la moitié de la paire   // 245 : 4 kg sur la PAIRE (réglé sur les vraies saisies, qui sont des paires)
     var BAISSE_RELATIVE = 0.35, BAISSE_ABSOLUE_KG = 10;
     var REPS_PLAFOND_CIBLE = 2.5, REPS_MOITIE = 0.5;
@@ -2935,11 +2939,12 @@
         bsA.push(bouton('Corriger', 'corriger'));
         return question('reps_haut', Modele.nombreTexte(reps) + ' reps ? Avant : ' + Modele.nombreTexte(avantC) + '.', bsA);
       }
-      if (!aSesHabitudes) return null;
+      // Les écarts d'une charge : ceux de ses habitudes, ou, avant elles, l'absurde seulement.
+      var hausseMax = aSesHabitudes ? 1 + HAUSSE_RELATIVE : FACTEUR_ABSURDE;
+      var baisseMax = aSesHabitudes ? 1 - BAISSE_RELATIVE : 1 / FACTEUR_ABSURDE;
 
       var seuilHaltere = seuilAbsoluDesHalteres(s.equipement);
       var meilleur = meilleurDeLExercice(historique, c.seance, c.recordLourd);
-      var habitude = habitudeDeLExercice(historique);
 
       if (charge !== null && charge > 0) {
         // 245 — AUX HALTÈRES, LA CHARGE EST LA PAIRE (les deux ensemble) : c'est ce que tout le monde tape. Plus de question « par
@@ -2947,7 +2952,7 @@
         // Une charge très au-dessus du meilleur : plus de 15 % ET plus de 10 kg (4 kg sur la paire pour les haltères).
         if (meilleur !== null && type !== 'echauffement' && type !== 'test') {   // 186 — un test déclaré se sait au-dessus du meilleur
           var seuilAbsolu = seuilHaltere !== null ? seuilHaltere : HAUSSE_ABSOLUE_KG;
-          if (charge > meilleur * (1 + HAUSSE_RELATIVE) + EPSILON && charge - meilleur > seuilAbsolu + EPSILON) {
+          if (charge > meilleur * hausseMax + EPSILON && charge - meilleur > seuilAbsolu + EPSILON) {
             return question('hausse', Modele.charge(charge) + ' ? Ton meilleur ici : ' + Modele.charge(meilleur) + '.', [
               bouton('Oui, ' + Modele.nombreTexte(charge), 'garder', true),
               bouton('Corriger', 'corriger')
@@ -2964,14 +2969,14 @@
             ref = derniere ? Number(derniere.charge_kg) : null;
             origine = 'avant';
           }
-          if (ref !== null && ref > 0 && charge < ref * (1 - BAISSE_RELATIVE) - EPSILON && ref - charge > (seuilHaltere !== null ? seuilHaltere : BAISSE_ABSOLUE_KG) + EPSILON) {
+          if (ref !== null && ref > 0 && charge < ref * baisseMax - EPSILON && ref - charge > (seuilHaltere !== null ? seuilHaltere : BAISSE_ABSOLUE_KG) + EPSILON) {
             return question('baisse', Modele.charge(charge) + ' ? ' + (origine === 'consigne' ? 'Ta consigne : ' : 'Ta série d’avant : ') +
               Modele.charge(ref) + '.', [bouton('Oui, ' + Modele.nombreTexte(charge), 'garder', true), bouton('Corriger', 'corriger')]);
           }
         }
       }
 
-      if (reps !== null) {
+      if (aSesHabitudes && reps !== null) {
         // 0 rep : une tentative manquée, jamais « ton niveau est 0 ».
         if (reps === 0 && Modele.estTravailOuEssai({ type_serie: type, reps: 0 })) {   // un 0 déjà tagué « échec » est déjà une tentative manquée
           return question('zero', '0 rep : tu l’as manquée ?', [

@@ -40,6 +40,7 @@ final class Canal extends QualityEnforcer {
     private final Handler fil = new Handler(Looper.getMainLooper());
     private CustomTabsServiceConnection liaison;
     private CustomTabsSession session;
+    private boolean chargee;
     private boolean ouvert;
 
     private Canal(Context contexte) {
@@ -57,7 +58,11 @@ final class Canal extends QualityEnforcer {
         liaison = new CustomTabsServiceConnection() {
             @Override
             public void onCustomTabsServiceConnected(@NonNull ComponentName nom, @NonNull CustomTabsClient client) {
-                // Rien à ouvrir : la session est déjà là.
+                if (liaison != this) return;
+                // La session est déjà là, mais Chrome refuse toute conversation tant qu'on ne l'a pas préchauffé (`warmup`), et le
+                // lanceur ne le fait que pour les très vieux Chrome. La page a pu se charger avant : on redemande.
+                client.warmup(0);
+                demander();
             }
 
             @Override
@@ -80,6 +85,7 @@ final class Canal extends QualityEnforcer {
         }
         liaison = null;
         session = null;
+        chargee = false;
         ouvert = false;
     }
 
@@ -90,15 +96,22 @@ final class Canal extends QualityEnforcer {
         super.onNavigationEvent(evenement, extras);
         // À chaque page chargée : un rechargement a emporté l'ancienne conversation.
         if (evenement == NAVIGATION_FINISHED) fil.post(() -> {
+            chargee = true;
             ouvert = false;
-            if (session != null) session.requestPostMessageChannel(origine, origine, Bundle.EMPTY);
+            demander();
         });
+    }
+
+    private void demander() {
+        if (session == null || !chargee || ouvert) return;
+        Log.i(TAG, "Conversation demandée : " + session.requestPostMessageChannel(origine, origine, Bundle.EMPTY));
     }
 
     @Override
     public void onMessageChannelReady(@Nullable Bundle extras) {
         fil.post(() -> {
             ouvert = true;
+            Log.i(TAG, "Conversation ouverte");
             Montre.de(contexte).pagePrete();
         });
     }

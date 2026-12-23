@@ -6,7 +6,7 @@ const BASE = 'http://localhost:8080';
 function baseDb() {
   return {
     user: {
-      name: 'Léa', age: 28, bw: 60, height: 165, gender: 'female',
+      name: 'Profil B', age: 28, bw: 60, height: 165, gender: 'female',
       level: 'intermediaire', trainingMode: 'musculation',
       onboarded: true, onboardingVersion: 5, consentHealth: true, medicalConsent: true,
       units: 'kg', barWeight: 20, tier: 'free', trainingDuration: 45, vocabLevel: 2,
@@ -66,7 +66,7 @@ test('NORM-02 renderWpExercise ne crash plus avec exo.sets:number', async ({ pag
   expect(result.hasHtml).toBe(true);
 });
 
-test('LEA-03 Léa (musculation freq=4 dur=45 recompo) → generateWeeklyPlan complet', async ({ page }) => {
+test('LEA-03 Profil B (musculation freq=4 dur=45 recompo) → generateWeeklyPlan complet', async ({ page }) => {
   await setDB(page, baseDb());
   const result = await page.evaluate(() => {
     var error = null;

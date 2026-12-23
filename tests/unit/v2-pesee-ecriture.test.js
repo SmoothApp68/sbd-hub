@@ -179,7 +179,7 @@ describe('148 — la garde commune des gestes en vol (diagnostic 146)', () => {
 
   function bac() {
     const vus = [];
-    const ctx = { Attente, attente: [], gestesEnVol: {}, vus, fileLue: true,
+    const ctx = { Attente, attente: [], gestesEnVol: {}, vus, fileLue: true, brouillonRetenu: false,
       Cache: { ecrireAttente: () => { vus.push(JSON.stringify(ctx.gestesEnVol)); return Promise.resolve(); } },
       rendreEtatSync: () => {}, vidanger: () => {}, direSauvegardeImpossible: () => {}, texteErreur: String };
     vm.createContext(ctx);

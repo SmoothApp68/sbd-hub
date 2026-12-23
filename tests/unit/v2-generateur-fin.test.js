@@ -6,7 +6,7 @@
 // Un écart se rapporte : il ne se corrige pas dans le cas.
 //
 // Puis les invariants des supersets (`verifierAssociation`, V6 à V9) : vides sur les huit sorties d'`associer`, et
-// chacun MORD SEUL sur une sortie trafiquée. Puis la pureté, `habiller`, « Ce que j'ai changé » sur Léa, et la
+// chacun MORD SEUL sur une sortie trafiquée. Puis la pureté, `habiller`, « Ce que j'ai changé » sur Profil B, et la
 // création : une paire s'écrit en superset (`Routines.routineDeduite`).
 
 const fs = require('fs');
@@ -35,9 +35,9 @@ const ligne = (s, nom, slug) => routine(s, nom).exercices.filter((x) => x.exerci
 describe('66D — les seize cas de la référence, à l’identique', () => {
   test('le fichier a seize cas : quatre `completer` avec refus, quatre `ranger`, huit `associer`', () => {
     expect(DONNEES.reference).toMatch(/^gen66d\.py /);
-    expect(DONNEES.cas.map((c) => c.nom)).toEqual(['refus-muscle-lea', 'refus-reprise-lea',
-      'refus-reprise-sans-remplacement', 'refus-tirage', 'ranger-lea', 'ranger-isolation-avant-les-isolations',
-      'ranger-tronc-a-la-fin', 'ranger-jamais-avant-le-premier', 'associer-sans-manque-de-temps', 'associer-lea',
+    expect(DONNEES.cas.map((c) => c.nom)).toEqual(['refus-muscle-profil_b', 'refus-reprise-profil_b',
+      'refus-reprise-sans-remplacement', 'refus-tirage', 'ranger-profil_b', 'ranger-isolation-avant-les-isolations',
+      'ranger-tronc-a-la-fin', 'ranger-jamais-avant-le-premier', 'associer-sans-manque-de-temps', 'associer-profil_b',
       'associer-haut', 'associer-tient-deja', 'associer-jamais-une-barre', 'associer-jambes', 'associer-refus',
       'associer-meme-classe']);
     expect([DE('completer').length, DE('ranger').length, DE('associer').length]).toEqual([4, 4, 8]);
@@ -60,18 +60,18 @@ describe('66D — les seize cas de la référence, à l’identique', () => {
     });
   });
 
-  test('sans refus, le complément de Léa est celui de 66C ; refuser un muscle ne le comble plus', () => {
-    const c = cas('refus-muscle-lea');
+  test('sans refus, le complément du profil B est celui de 66C ; refuser un muscle ne le comble plus', () => {
+    const c = cas('refus-muscle-profil_b');
     const sans = Object.assign(entreeDe(c), { refus: undefined });
-    const lea66 = DONNEES_66C.cas.filter((x) => x.nom === 'reel-lea')[0].attendu;
-    expect(G.completer(sans).journal).toEqual(lea66.journal);
+    const profil_b66 = DONNEES_66C.cas.filter((x) => x.nom === 'reel-profil_b')[0].attendu;
+    expect(G.completer(sans).journal).toEqual(profil_b66.journal);
     const avec = G.completer(entreeDe(c));
     expect(c.entree.refus).toEqual({ muscles: ['pectoraux'] });
     expect(avec.journal.some((j) => j.muscle === 'pectoraux')).toBe(false);
   });
 
-  test('`ecartes` : un exercice écarté n’est jamais ajouté — le couché haltère de Léa, et rien ne le remplace pour lui', () => {
-    const e = Object.assign(entreeDe(cas('refus-muscle-lea')), { refus: undefined, ecartes: ['developpe_couche_haltere'] });
+  test('`ecartes` : un exercice écarté n’est jamais ajouté — le couché haltère du profil B, et rien ne le remplace pour lui', () => {
+    const e = Object.assign(entreeDe(cas('refus-muscle-profil_b')), { refus: undefined, ecartes: ['developpe_couche_haltere'] });
     const s = G.completer(e);
     expect(s.routines.some((r) => r.exercices.some((x) => x.exercise_slug === 'developpe_couche_haltere'))).toBe(false);
     expect(G.verifierComplement(e, s)).toEqual([]);
@@ -86,8 +86,8 @@ describe('66D — verifierAssociation : les invariants V6 à V9', () => {
     });
   });
 
-  test('V6 — une ligne changée se voit (une série de moins au rowing de Léa)', () => {
-    const e = entreeDe(cas('associer-lea'));
+  test('V6 — une ligne changée se voit (une série de moins au rowing du profil B)', () => {
+    const e = entreeDe(cas('associer-profil_b'));
     const t = copie(G.associer(e));
     ligne(t, 'DOS B', 'rowing_poulie_assis').series -= 1;
     expect(G.verifierAssociation(e, t)).toEqual(['V6 une ligne changée']);
@@ -130,8 +130,8 @@ describe('66D — verifierAssociation : les invariants V6 à V9', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../v2/js/generateur.js'), 'utf8');
     expect(src).toMatch(/Moteur\.DUREE_PAR_DEFAUT\.reposSuperset/);
     expect(src).toMatch(/Moteur\.dureeEstimee\(S\)/);
-    // Léa : 3 séries × (120 − 15) s de gain, la durée relue par l'estimation du moteur.
-    const s = G.associer(entreeDe(cas('associer-lea')));
+    // Profil B : 3 séries × (120 − 15) s de gain, la durée relue par l'estimation du moteur.
+    const s = G.associer(entreeDe(cas('associer-profil_b')));
     const sup = s.journal.filter((j) => j.type === 'superset')[0];
     expect(sup.gain_s).toBe(3 * (120 - Moteur.DUREE_PAR_DEFAUT.reposSuperset));
   });
@@ -150,7 +150,7 @@ describe('66D — ranger, associer, habiller et changementsDeLApercu sont pures'
     const [l0, p0] = [copie(l), copie(p)];
     G.habiller(DONNEES.catalogue, l, p);
     expect([l, p]).toEqual([l0, p0]);
-    const jc = copie(cas('ranger-lea').entree.journal), ja = copie(cas('associer-lea').attendu.journal);
+    const jc = copie(cas('ranger-profil_b').entree.journal), ja = copie(cas('associer-profil_b').attendu.journal);
     const refus = { muscles: ['pectoraux'], reprises: [], tirage: false, paires: [] };
     const avant = copie([jc, ja, refus]);
     G.changementsDeLApercu(jc, ja, refus, identite);
@@ -185,11 +185,11 @@ describe('66D — habiller : une ligne déduite devient une place, par les règl
 });
 
 describe('66D — « Ce que j’ai changé » (changementsDeLApercu), au mot près', () => {
-  const lea = () => DONNEES_66C.cas.filter((x) => x.nom === 'reel-lea')[0];
-  const complLea = () => G.completer(Object.assign(copie(lea().entree), { catalogue: DONNEES_66C.catalogue }));
-  const assocLea = () => G.associer(entreeDe(cas('associer-lea'))).journal;
+  const profil_b = () => DONNEES_66C.cas.filter((x) => x.nom === 'reel-profil_b')[0];
+  const complLea = () => G.completer(Object.assign(copie(profil_b().entree), { catalogue: DONNEES_66C.catalogue }));
+  const assocLea = () => G.associer(entreeDe(cas('associer-profil_b'))).journal;
 
-  test('Léa (son complément, puis `associer-lea`) : quatre lignes, dans l’ordre des journaux', () => {
+  test('Profil B (son complément, puis `associer-profil_b`) : quatre lignes, dans l’ordre des journaux', () => {
     const l = G.changementsDeLApercu(complLea().journal, assocLea(), {}, identite);
     expect(l.map((x) => x.texte)).toEqual(['DOS A revient.', 'developpe_couche_haltere 3 × 10 dans DOS B.',
       'extension_triceps_poulie_haute 2 × 10 dans DOS B.',
@@ -199,8 +199,8 @@ describe('66D — « Ce que j’ai changé » (changementsDeLApercu), au mot pr�
     expect(l.every((x) => x.retire === false)).toBe(true);
   });
 
-  test('le refus `muscle:pectoraux` (cas `refus-muscle-lea`) : la dernière ligne « Pectoraux : rien d’ajouté. », retirée', () => {
-    const c = cas('refus-muscle-lea');
+  test('le refus `muscle:pectoraux` (cas `refus-muscle-profil_b`) : la dernière ligne « Pectoraux : rien d’ajouté. », retirée', () => {
+    const c = cas('refus-muscle-profil_b');
     const compl = G.completer(entreeDe(c));
     const l = G.changementsDeLApercu(compl.journal, assocLea(), c.entree.refus, identite);
     expect(l[l.length - 1]).toEqual({ cle: 'muscle:pectoraux', texte: 'Pectoraux : rien d’ajouté.', retire: true });
@@ -304,10 +304,10 @@ describe('66D bis — « Ce que j’ai changé » lit la carte, pas le journal',
       ['muscle:biceps', 'Biceps : rien d’ajouté.', true]]);
   });
 
-  test('Léa (`associer-lea` puis le raccourci de l’app) : chaque nombre dit est celui de la carte', () => {
-    const lea = DONNEES_66C.cas.filter((x) => x.nom === 'reel-lea')[0];
-    const compl = G.completer(Object.assign(copie(lea.entree), { catalogue: DONNEES_66C.catalogue }));
-    const assoc = G.associer(entreeDe(cas('associer-lea')));
+  test('Profil B (`associer-profil_b` puis le raccourci de l’app) : chaque nombre dit est celui de la carte', () => {
+    const profil_b = DONNEES_66C.cas.filter((x) => x.nom === 'reel-profil_b')[0];
+    const compl = G.completer(Object.assign(copie(profil_b.entree), { catalogue: DONNEES_66C.catalogue }));
+    const assoc = G.associer(entreeDe(cas('associer-profil_b')));
     // La carte : la sortie d'`associer`, l'extension du triceps raccourcie à une série.
     const cartes = copie(assoc.routines);
     routine({ routines: cartes }, 'DOS B').exercices.filter((x) => x.exercise_slug === 'extension_triceps_poulie_haute')[0].series = 1;

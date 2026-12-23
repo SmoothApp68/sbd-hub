@@ -66,6 +66,26 @@ describe('Invitation à l’entrée — une seule porte, avant le questionnaire'
   test('plus de seconde porte dans rendreRoute (pas de doublon)', () => {
     expect(corps('rendreRoute')).not.toMatch(/invitationEnAttente\(\)/);
   });
+  // 23/12/2026 (revue des écrans, F13) — app fermée et pas de compte connecté : le démarrage allait à la connexion sans garder le jeton,
+  // le lien reçu ne menait donc nulle part. `garderLInvitation` est jouée telle qu'elle est écrite dans app.js.
+  test('lien ouvert sans session : le jeton est gardé, et relu après la connexion', () => {
+    const range = {};
+    const racine = { localStorage: { setItem: (k, v) => { range[k] = v; }, getItem: (k) => range[k] || null } };
+    const fn = (nom) => 'function ' + nom + corps(nom).slice(('function ' + nom).length) + '\n}';
+    const cle = app.match(/var CLE_INVITATION_EN_ATTENTE = '[^']+';/)[0];
+    const f = new Function('racine', 'Routeur', cle + fn('invitationEnAttente') + fn('garderLInvitation') +
+      'return { garder: garderLInvitation, lire: invitationEnAttente };')(racine, R);
+    f.garder(R.analyser('/jeu/fil'));
+    expect(f.lire()).toBe(null);
+    f.garder(R.analyser('/i/' + JETON));
+    expect(f.lire()).toBe(JETON);
+  });
+  test('les deux portes vers la connexion gardent le jeton AVANT de corriger l’adresse', () => {
+    const d = corps('demarrerApp'), sansSession = d.slice(d.indexOf('Routeur.analyser(racine.location.pathname)'));
+    expect(sansSession.indexOf('garderLInvitation(entree)')).toBeGreaterThan(-1);
+    expect(sansSession.indexOf('garderLInvitation(entree)')).toBeLessThan(sansSession.indexOf('allerA('));
+    expect(corps('rendreRoute')).toMatch(/garderLInvitation\(route\); allerA\(Routeur\.CONNEXION/);
+  });
   test('le questionnaire ne prend pas l’écran tant que la page d’invitation est ouverte, et la sortie le rend', () => {
     expect(corps('ouvrirQuestionnaireSiDu')).toMatch(/ecranCourant === 'invitation' && invitation/);
     const s = corps('sortirDeLInvitation');

@@ -8206,6 +8206,19 @@
     // La phrase des premiers gains (Profil.phraseDesPremiersGains) : le récap d'une première séance de débutant seulement, jamais sur un partage.
     if (o && o.accord && vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
 
+    // T03 Q54 A — « Le jeu est allumé. » : une ligne et deux gestes, au premier récap seulement (`vue.jeuAllume`, posé par l'app).
+    if (o && o.accord && vue.jeuAllume) {
+      var bj0 = el('div', 'recap-jeu-allume');
+      bj0.appendChild(el('p', 'recap-comp', 'Le jeu est allumé : tes séances te font monter de niveau. Il se change dans le Profil.'));
+      [['Garder', vue.jeuAllume.surGarder], ['L’éteindre', vue.jeuAllume.surEteindre]].forEach(function (x) {
+        var bt = el('button', 'discret', x[0]);
+        bt.type = 'button';
+        bt.addEventListener('click', x[1]);
+        bj0.appendChild(bt);
+      });
+      cible.appendChild(bj0);
+    }
+
     // 250 (L9) — « LIRE MES NOTES » : l'accord (une seule fois), puis le bloc « Dans tes notes ». Ce rendu ne calcule rien et n'écrit rien :
     // `vue.accord` et `vue.notes` viennent de `app.js`, les phrases de `notes-ia.js`. Absents, il n'y a RIEN (ni titre, ni bloc vide).
     if (o && o.accord) {
@@ -10693,6 +10706,7 @@
     // 190 (MOTEUR §10.2) — LES DEUX LIGNES DU MATÉRIEL, les mêmes que celles du questionnaire (« Ajuster Ma salle »,
     // `THProfil.lignesMateriel`) : le plus petit disque, une barre de traction. Elles se montrent à tout le monde ;
     // les élastiques, seulement quand un exercice à l'élastique existe (`vue.avecElastiques`).
+    if (vue.surHalteres) halteresDeLaSalle(cible, b, vue);
     if (vue.surReglage) lignesDuMateriel(cible, b, vue);
     if (vue.surAjouterElastique && vue.avecElastiques !== false) elastiquesDeLaSalle(cible, b, vue);
     cible.appendChild(el('p', 'feuille-err', vue.erreur || ''));
@@ -10703,6 +10717,81 @@
       { classe: 'pri', texte: 'Valider', surClic: vue.surValider }
     ]);
     return cible;
+  }
+
+  // 23/12/2026 (maquette « Les haltères de ta salle » v1, validée par Aurélien) — LES HALTÈRES DE LA SALLE : des modèles de départ (des valeurs à
+  // corriger, la phrase le dit), une carte par plage (« de … à … de … en … », deux compteurs), « Ajouter une plage », puis l'aperçu : chaque
+  // haltère et, dessous, la paire (la charge qu'on note). La feuille ne décide rien : `vue.surHalteres` porte les gestes (`modele`, `bouger`,
+  // `ajouter`, `retirer`), les nombres et les phrases viennent de `THProfil`.
+  function halteresDeLaSalle(cible, b, vue) {
+    var P = racine.THProfil, M = racine.THModele;
+    var carte = el('div', 'el-carte ha-carte');
+    carte.dataset.reglage = 'halteres';
+    carte.appendChild(el('div', 'choix-groupe salle-titre', 'Les haltères de ta salle'));
+    carte.appendChild(el('p', 'feuille-aide', P.PHRASE_HALTERES_DE_SALLE));
+    var modeles = el('div', 'q-puces');
+    var courant = P.modeleDeSalleDe(b);
+    P.MODELES_DE_SALLE.concat([{ cle: 'inconnu', nom: 'Je ne sais pas' }]).forEach(function (m) {
+      var on = m.cle === 'inconnu' ? !(b.halteres && b.halteres.length) : courant === m.cle;
+      var n = el('button', 'q-puce' + (on ? ' on' : ''), m.nom);
+      n.type = 'button';
+      n.dataset.cle = m.cle;
+      n.setAttribute('aria-pressed', on ? 'true' : 'false');
+      n.addEventListener('click', function () { vue.surHalteres.modele(m.cle === 'inconnu' ? null : m.cle); });
+      modeles.appendChild(n);
+    });
+    carte.appendChild(modeles);
+    var lignes = b.halteres || [], debuts = P.debutsDesTranches(b);
+    if (lignes.length) carte.appendChild(el('p', 'feuille-aide', P.PHRASE_MODELES_DE_SALLE));
+    var compteur = function (i, champ, valeur) {
+      var c = el('span', 'ha-compteur');
+      var moins = el('button', 'ha-cran', '-'), plus = el('button', 'ha-cran', '\uff0b');
+      [moins, plus].forEach(function (x, k) {
+        x.type = 'button';
+        x.setAttribute('aria-label', (k ? 'Augmenter ' : 'Diminuer ') + (champ === 'jusqua' ? 'le plus lourd' : 'l’écart'));
+        x.addEventListener('click', function () { vue.surHalteres.bouger(i, champ, k ? 1 : -1); });
+      });
+      c.appendChild(moins);
+      var v = el('span', 'ha-valeur', valeur === null || valeur === undefined ? '…' : M.nombreSigne(valeur));
+      v.dataset.champ = champ;
+      c.appendChild(v);
+      c.appendChild(plus);
+      return c;
+    };
+    lignes.forEach(function (l, i) {
+      var r = el('div', 'ha-plage');
+      r.dataset.i = String(i);
+      r.appendChild(el('span', 'ha-mot', 'de ' + M.nombreSigne(debuts[i]) + ' à'));
+      r.appendChild(compteur(i, 'jusqua', l.jusqua));
+      r.appendChild(el('span', 'ha-mot', 'kg, de'));
+      r.appendChild(compteur(i, 'pas', l.pas));
+      r.appendChild(el('span', 'ha-mot', 'en ' + M.nombreSigne(l.pas)));
+      var x = el('button', 'el-retirer', '\u00d7');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Retirer cette plage');
+      x.addEventListener('click', function () { vue.surHalteres.retirer(i); });
+      r.appendChild(x);
+      carte.appendChild(r);
+    });
+    if (lignes.length < P.SALLE_TRANCHES_MAX) {
+      var ajout = el('button', 'discret el-ajout', '\uff0b Ajouter une plage');
+      ajout.type = 'button';
+      ajout.addEventListener('click', function () { vue.surHalteres.ajouter(); });
+      carte.appendChild(ajout);
+    }
+    var apercu = P.apercuDesHalteres(b);
+    if (apercu.length) {
+      carte.appendChild(el('div', 'choix-groupe salle-titre ha-titre', 'Ce que je te proposerai'));
+      var rack = el('div', 'ha-apercu');
+      apercu.forEach(function (a) {
+        var p = el('span', 'ha-pastille', M.nombreSigne(a.haltere));
+        p.appendChild(el('small', null, ' ' + M.nombreSigne(a.paire)));
+        rack.appendChild(p);
+      });
+      carte.appendChild(rack);
+      carte.appendChild(el('p', 'feuille-aide', 'Le premier nombre est un haltère, le petit la paire : c’est elle que tu notes. Je ne te propose que des charges de cette liste.'));
+    }
+    cible.appendChild(carte);
   }
 
   // 190 — « Le plus petit disque » et « Une barre de traction » : un titre, sa phrase, des puces (`blocPuces`, celles du

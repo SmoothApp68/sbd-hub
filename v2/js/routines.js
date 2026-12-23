@@ -1224,7 +1224,7 @@
   // ══ LES SÉANCES QUI REVIENNENT (QUESTIONNAIRE §5, ES §7 quindecies.7, 60-3) ══
   //
   // ⚠️ LE PORTAGE DE `deduire()` (`deduit60b.py`), PROUVÉ PAR LES CAS
-  // `cas-60-3-deduit.json` (Jordan, Léa, Mélodie) rejoués à l'égalité stricte.
+  // `cas-60-3-deduit.json` (trois profils inventés) rejoués à l'égalité stricte.
   // Un cas qui semble faux se rapporte, il ne se corrige pas ici.
   //
   //   · LA FENÊTRE : les 84 jours qui finissent à la DERNIÈRE SÉANCE de la

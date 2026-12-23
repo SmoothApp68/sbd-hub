@@ -4125,3 +4125,17 @@ Aucune décision du coach ne change, aucun invariant.
 
 - Le « ⋯ » de la séance gagne « Un imprévu » (sous « S'entraîner ensemble », avant « Abandonner la séance »), seulement s'il reste des séries à faire. La feuille propose « La machine est prise » (la feuille « Machine prise » de l'exercice qui attend) et « Je manque de temps » (« Il te reste combien de temps ? » : un champ en minutes, puis la carte de « J'ai peu de temps » sur ce qui reste à faire).
 - Une feuille « Squat à la barre : avant ta première série » s'ouvre une fois à la création de la séance quand la personne n'a jamais fait ce geste à la barre ; un seul bouton, « Compris ». Détail et sources : MOTEUR, delta du 23/12/2026.
+
+## Delta du 23/12/2026 — ne jamais perdre une séance
+
+Relecture du code avant les testeurs. La file du téléphone est la promesse d'envoi ; ni la mémoire vidée, ni une lecture du serveur ne la remplacent.
+
+- **Terminée ou abandonnée hors ligne, elle ne revient pas « en cours »** : tant que sa fin ou sa suppression attend dans la file, la base qui la dit encore ouverte n'est pas crue (à l'ouverture, et avant de commencer une autre séance). Une réponse du serveur partie avant la fin de la séance ne la rouvre pas non plus. File illisible : on ne reprend rien, on ne referme rien.
+- **Une séance vraiment ouverte se reprend avec ses séries en attente**, pas seulement avec celles que la base connaît.
+- **La session qui se termine pendant un envoi** ne touche plus à la file ni au brouillon du disque : ils attendent le retour du compte.
+- **Stockage plein à « Terminer » ou « Abandonner »** : le brouillon reste tant que la file n'est pas écrite sur le disque, et aucun autre brouillon ne le remplace ; le message « Sauvegarde impossible sur cet appareil » est celui d'avant.
+- Limite connue : deux appareils. Un second téléphone peut encore reprendre une séance que le premier a terminée hors ligne, tant que le premier n'a pas retrouvé le réseau.
+
+**« Annuler » un essai de marche** : l'exercice de départ se retrouve par les identifiants de ses séries faites, jamais par sa place
+(« Ajouter après » et « Plus tard » glissent un bloc entre les deux). Il reprend ses lignes vides là où il est, la marche s'en va ;
+s'il a été supprimé entre-temps, ses séries faites ne reviennent pas. Test : `v2-marche-annuler-place.test.js`.

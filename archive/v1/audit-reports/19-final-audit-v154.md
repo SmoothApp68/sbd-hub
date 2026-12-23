@@ -18,7 +18,7 @@
 
 | Test | Statut | Note |
 |---|---|---|
-| T1 — Refeed Day Jordan (cut 12j) | ✅ | SRS cold-start=75>50 → refeed ne se déclenche pas (comportement attendu sans logs). Aucun crash avec weight cut actif. |
+| T1 — Refeed Day Profil A (cut 12j) | ✅ | SRS cold-start=75>50 → refeed ne se déclenche pas (comportement attendu sans logs). Aucun crash avec weight cut actif. |
 | T2 — Ratios antagonistes Quads/Ischios | ✅ | `antagonistAlerts` présent. Alerte "⚖️ Quads / Ischios 0% (min 60%)" + corrections "Leg Curl Allongé / Romanian Deadlift" affichées. |
 | T3 — Tendon Tracker joints.js | ✅ | `jointHealthContent` rendu. "✅ Aucun stress anormal" (baseline < 3 fenêtres, guard correct). |
 | T4 — Coach Today J1 normal | ✅ | Pas de Refeed (pas de weight cut), pas de crash, pas de undefined. |

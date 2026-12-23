@@ -2463,13 +2463,15 @@
     var visee = p.plus65 === true || p.menager_prudent === true ? null : marcheViseeDe(catalogue, p.figure_visee, faits, ecartes, ok, p.marches_tenues);
     if (visee) figure = visee;
     var marches = {}, complements = [], prises = {};
+    // Le remplaçant d'une place n'est jamais une marche d'échelle : seule `marcheDeLaPersonne` en choisit une (sinon, des tractions strictes à qui n'en tient aucune).
+    var horsEchelle = function (slug) { return ok(slug) && !(catalogue[slug] || {}).echelle; };
     CAL_PAIRES.forEach(function (paire) {
       paire.forEach(function (m) {
         var echelle = m[1];
         var dep = departsDeLEchelle(echelle, departs);
         var mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues, prises);
         if (!mc && possede(CAL_SANS_BARRE, m[0])) {
-          var autre = choisir(CAL_SANS_BARRE[m[0]], ok, ecartes, prises, faits, p.materiel, racine.THProfil.estDebutant(p), prises, null, null, p.recents);
+          var autre = choisir(CAL_SANS_BARRE[m[0]], horsEchelle, ecartes, prises, faits, p.materiel, racine.THProfil.estDebutant(p), prises, null, null, p.recents);
           if (autre) mc = { slug: autre, depart: false };
         }
         if (mc) { marches[m[0]] = mc; prises[mc.slug] = true; }

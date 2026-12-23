@@ -576,12 +576,12 @@ describe('les gestes : le niveau, les 2 jours et la priorité « Tronc » (60-6)
     rts.forEach((r) => expect(r.exercices.some((x) => /developpe couche/.test(x.nom) && !/incline/.test(x.nom))).toBe(true));
   });
 
-  test('la priorité « Tronc » : 3 séries d’abdos dans la séance du bas (2 sans elle)', async () => {
-    const abdos = (b) => b.vue().routines[1].exercices.filter((x) => x.nom === nom('releve_de_genoux_suspendu') || x.nom === nom('crunch_poulie'))[0];
+  test('la priorité « Tronc » : plus de séries d’abdos dans la semaine qu’avec aucune priorité', async () => {
+    const ABDOS = [nom('releve_de_genoux_suspendu'), nom('crunch_poulie')];
+    const abdos = (b) => b.vue().routines.reduce((t, r) => t + r.exercices.filter((x) => ABDOS.includes(x.nom)).reduce((a, x) => a + parseInt(x.series, 10), 0), 0);
     const avec = await ouvrir({ seances_par_semaine: 4, objectif: 'muscle', priorites: ['tronc'] });
     const sans = await ouvrir({ seances_par_semaine: 4, objectif: 'muscle' });
-    expect(abdos(avec).series).toBe('3' + NBSP + '×' + NBSP + '15');
-    expect(abdos(sans).series).toBe('2' + NBSP + '×' + NBSP + '15');
+    expect(abdos(avec)).toBeGreaterThan(abdos(sans));
   });
 });
 

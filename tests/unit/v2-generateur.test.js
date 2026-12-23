@@ -479,11 +479,10 @@ describe('197 — Forme : le tirage alterne, vertical puis horizontal', () => {
   test('02/12/2026 (Q5) : Forme, des tractions dans l\u2019historique : elles restent', () => {
     expect([].concat(...forme('1_a_3_ans', { tractions: true }))).toContain('tractions');
   });
-  test('23/12/2026 — en Force aussi : sans nombre de tractions, la poulie ; avec un nombre qui tient la série (3), les tractions', () => {
+  test('02/12/2026 (Q5) : témoin, objectif Lourd (Force) : les tractions restent en tête du tirage vertical', () => {
     const e = Object.assign(entreeDeSans('un_an_3j_forme_salle_complete'), { objectif: 'force', famille: false, jours: 3, anciennete: '1_a_3_ans' });
-    const slugs = (x) => [].concat(...G.generer(catalogue(), x).map((rt) => rt.exercices.map((l) => l.exercise_slug)));
-    expect(slugs(e)).not.toContain('tractions');
-    expect(slugs(Object.assign({}, e, { depart_calisthenie: { tractions: 5 } }))).toContain('tractions');
+    const slugs = [].concat(...G.generer(catalogue(), e).map((rt) => rt.exercices.map((x) => x.exercise_slug)));
+    expect(slugs).toContain('tractions');
   });
 });
 

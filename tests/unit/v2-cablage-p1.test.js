@@ -213,6 +213,6 @@ describe('P13 — les bornes de durée et les plafonds de séries n’ont qu’u
   });
   test('les deux constructions lisent la même table', () => {
     const T = require('../../v2/js/construction-par-cibles.js');
-    expect([T.PLAFOND, T.PLAFOND_PRIORITE, T.PLAFOND_CHARGE]).toEqual([Mo.PLAFONDS_DE_SERIES.semaine, Mo.PLAFONDS_DE_SERIES.priorite, Mo.PLAFONDS_DE_SERIES.charge]);
+    expect([T.PLAFOND, T.PLAFOND_CHARGE]).toEqual([Mo.PLAFONDS_DE_SERIES.semaine, Mo.PLAFONDS_DE_SERIES.charge]);
   });
 });

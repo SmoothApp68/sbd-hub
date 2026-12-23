@@ -261,7 +261,7 @@ describe('les gestes : « Exercices écartés »', () => {
 
 describe('les gestes : « Refaire mon programme »', () => {
   test('ouvre l’écran 8b SEUL : les jours déjà dits, rien d’écrit, le questionnaire n’est pas « vu ici »', () => {
-    const b = bac({ profil: { seances_par_semaine: 5 } });
+    const b = bac({ profil: { seances_par_semaine: 5, objectif: 'force' } });
     b.appel('ouvrirProgrammeProfil("refaire")');
     const q = b.ctx.questionnaire;
     expect(q.refaire).toBe(true);
@@ -284,9 +284,10 @@ describe('les gestes : « Refaire mon programme »', () => {
   });
 
   test('« Voir mon programme » : écrit les jours (chemin du profil), ferme, Saisie, puis l’aperçu — dans cet ordre', async () => {
-    const b = bac({ profil: { seances_par_semaine: 3 } });
+    const b = bac({ profil: { seances_par_semaine: 3, objectif: 'force' } });
     b.appel('refaireMonProgramme()');
     b.ctx.questionnaire.rep.seances = 5;
+    b.ctx.questionnaire.rep.objectif = 'force';                            // un but sans cibles par muscle : pas de question sur le volume
     b.ctx.continuerQuestionnaire();
     await new Promise((r) => setTimeout(r, 0));
     expect(b.journal.poses).toEqual([{ seances_par_semaine: 5 }]);

@@ -4848,6 +4848,8 @@
   var MUSCLES_POLYARTICULAIRE = 3;
   // 188-2 (notre choix) — JAMAIS SOUS 2 SÉRIES : une isolation ne descend plus à 1 (le raccourci d'avant l'y réduisait).
   var PLANCHER_ISOLATION = 2, PLANCHER_COMPOSE = 2;
+  // Ce qu'une coupe abîme dans la semaine (`THCibles.degatDeLaCoupe`) : rien, le détail, l'équilibre ou une priorité.
+  var DEGATS_DE_COUPE = [0, 1, 2], DEGAT_MAX = DEGATS_DE_COUPE[DEGATS_DE_COUPE.length - 1];
   // 188-2 — LES REPOS DES ISOLATIONS, étape 2 de l'ordre de compression : d'abord à 90 s, puis à 60 s.
   var REPOS_ISOLATION_HAUT = 90, REPOS_ISOLATION_BAS = 60;
   var EQUIPEMENTS_DES_GRANDS = ['barre'];
@@ -5048,8 +5050,8 @@
     // Plancher : 2 séries. Un exercice sans muscle n'est jamais coupé, ni un grand mouvement.
     // `degat(i, n)` (facultatif, le programme construit, `THCibles.degatDeLaCoupe`) : ce que la coupe abîme dans la semaine, de 0 (rien) à 2 (l'équilibre ou une
     // priorité). Les étapes 6 et 7 se jouent d'abord avec les coupes sans dégât, puis avec les suivantes : le détail part avant l'équilibre de la semaine.
-    (typeof degat === 'function' ? [0, 1, 2] : [2]).forEach(function (niveau) {
-    var permise = function (i, n) { return niveau === 2 || degat(i, n) <= niveau; };
+    (typeof degat === 'function' ? DEGATS_DE_COUPE : DEGATS_DE_COUPE.slice(-1)).forEach(function (niveau) {
+    var permise = function (i, n) { return niveau === DEGAT_MAX || degat(i, n) <= niveau; };
     var coupee = function (i, n) { if (typeof noter === 'function') noter(i, n); };
     for (;;) {
       if (tient()) return;

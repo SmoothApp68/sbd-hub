@@ -9,6 +9,7 @@
 //     priorites   — `Profil.prioritesDe(profil)`
 //     catalogue   — le catalogue indexé { slug : fiche }
 //     refusPaires — les paires que la personne a séparées ([séance, slug, slug])
+//     supersets, refusStables — le choix (« oui », « non », `null`) et les paires séparées de `profiles.supersets` ([slug, slug, raison?])
 //     structureDe — rt → la structure de la séance TELLE QU'ELLE SERA CRÉÉE (les repos de `routineDeduite`)
 //   `ctx.Generateur` et `ctx.Moteur` (facultatifs) : les modules que l'app tient ; à défaut, les globaux `THGenerateur` / `THMoteur`.
 (function (racine) {
@@ -49,7 +50,8 @@
       // 188-2 — jamais une priorité (la personne l'a choisie) : exemptée.
       var exemptes = Generateur.exemptsDesPriorites(
         rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue);
-      var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes);
+      // 23/12/2026 — une réponse à « Enchaîner des exercices ? » : le raccourci ne groupe rien (Oui : les seules paires d'`associer` ; Non : aucune).
+      var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes, { sansSuperset: ctx.supersets === 'oui' || ctx.supersets === 'non' });
       var lignes = [];
       rt.exercices.forEach(function (l, j) {
         var tr = r.exercices[j] ? r.exercices[j].tr : l.series;
@@ -106,7 +108,16 @@
       routines = r.routines;
       faits = { reduites: r.reduites, ecarts: r.ecarts, journal: r.journal };
     }
-    return { routines: fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(routines), ctx)), faits: faits };
+    routines = fondreLesVoisins(routines);
+    // 23/12/2026 — « Enchaîner des exercices ? » = Oui : le coach propose des paires sur les séances bâties, AVANT le raccourci (comme la voie historique).
+    var journalDesSupersets = [];
+    if (entree && entree.supersets === 'oui') {
+      var assoc = Generateur.associer({ routines: routines, structures: routines.map(ctx.structureDe), cible_min: null, catalogue: catalogue,
+        supersets: 'oui', refus_stables: ctx.refusStables || [] });
+      routines = fondreLesVoisins(assoc.routines);
+      journalDesSupersets = assoc.journal;
+    }
+    return { routines: fondreLesVoisins(raccourcirLeProgramme(routines, ctx)), faits: faits, supersets: journalDesSupersets };
   }
   // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
   // partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit AVEC l'exercice, moins celui d'avant :

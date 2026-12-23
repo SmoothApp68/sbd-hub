@@ -575,7 +575,7 @@ Seulement quand le temps manque : `Moteur.cibleDuProgramme` n'est pas nulle (« 
 moment », « Ça varie » ; jamais en « Juste un carnet »). Zhang, Weakley et al. 2025 (méta-analyse, S) : même force,
 même masse, séance plus courte. Pour chaque séance, tant que son estimation (`Moteur.dureeEstimee` de la structure
 qui sera créée) dépasse la cible : la paire permise qui fait gagner le plus — le premier membre perd son repos,
-`séries × (repos − 15 s)` —, à égalité la plus proche, puis la plus haute ; le second membre remonte juste après le
+`séries × (repos − 15 s)` —, à égalité deux exercices à la poulie (Q41, 23/12), puis la plus proche, puis la plus haute ; le second membre remonte juste après le
 premier ; aucune : la séance reste telle quelle. **Permise** : deux exercices **antagonistes** (tirage et poussée — les
 définitions de la relecture, §5 ter.4 —, biceps et triceps, quadriceps et ischio-jambiers, au premier principal ;
 S : les paires du même muscle font baisser le volume) **de même classe** (deux polyarticulaires ou deux isolations) ;
@@ -644,6 +644,7 @@ séparer » (la clé de refus `paire:…` ; refusée, la ligne « {A} et {b} en 
 cible ») et V9 (antagonistes) ne s'appliquent pas à une paire habituelle. Rejoué sur le compte A (84 jours) : curl barre EZ +
 extension triceps poulie haute (4/7) passe ; élévation latérale + face pull (4/9), abduction + adduction (3/4) et couché
 haltères + pull-over (polyarticulaire) ne passent pas.
+**V12** (23/12/2026) : jamais, dans une paire du coach, un exercice qui charge le bas du dos (`bas_du_dos` dans les muscles de sa fiche ; MOTEUR, même delta). **V7 amendé et V11** (23/12/2026, MOTEUR « Delta du 23/12/2026 — enchaîner des exercices ») : après un « Oui » à « Enchaîner des exercices ? », une paire sans manque de temps n'est plus une faute ; V11 : aucune paire du coach après « Non », ni une paire que la personne a séparée (ou « trop loin », par types de matériel).
 
 ## 6. Retiré de l'écran du profil
 

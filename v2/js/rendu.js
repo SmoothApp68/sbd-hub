@@ -5250,6 +5250,8 @@
       raison.appendChild(el('div', 'pc-detail', p.detail));
     } else if (p.detail) n.appendChild(el('div', 'pc-detail', p.detail));
     var gestes = el('div', 'pc-gestes');
+    // 23/12/2026 — la reco du coach sur la carte (`THReco`) : sa note, dite comme partout.
+    if (p.reco) n.appendChild(noteDeReco(p.reco));
     // §9.20 — la carte de reprise a TROIS choix : la même carte, une liste de
     // gestes au lieu de la paire oui / non.
     if (p.gestes) {
@@ -5478,7 +5480,7 @@
     }
     if (carte.type === 'degressive') {
       return propositionDExercice({
-        classe: 'proposition-degressive-proposee', texte: carte.phrase, detail: carte.detail,
+        classe: 'proposition-degressive-proposee', texte: carte.phrase, detail: carte.detail, reco: carte.reco,
         oui: carte.oui, non: carte.non, classeOui: 'pdp-oui', classeNon: 'pdp-non',
         surOui: function () { vue.surSchema(iExo, 'acceptee'); },
         surNon: function () { vue.surSchema(iExo, 'refusee'); }
@@ -6341,6 +6343,8 @@
     if (p.plan) cible.appendChild(el('p', 'pq-p', p.plan));
     // 19/12/2026 — d'où vient le nombre de séries (la routine, une série de plus ou de moins, des séries ajoutées) : du plan, aucun texte composé ici.
     if (p.series) cible.appendChild(el('p', 'pq-p pq-series', p.series));
+    // 23/12/2026 — en superset : ce que ça change, du plan.
+    if (p.superset) cible.appendChild(el('p', 'pq-p pq-superset', p.superset));
     // 253 (X2) — la veille d'une activité dure : « Plan : 152,5 kg × 5. Aujourd'hui : 145 kg × 5, 2 en réserve : tu as noté football hier. »
     if (p.veille) cible.appendChild(el('p', 'pq-p pq-veille', p.veille));
     ['zone', 'palier', 'etat'].forEach(function (k) {
@@ -9150,6 +9154,28 @@
         bloc.appendChild(ligne);
       });
       cible.appendChild(bloc);
+    }
+    // 23/12/2026 — « Enchaîner des exercices ? » : les paires du coach (« Les séparer »), la raison facultative juste après, les paires séparées
+    // (« Remettre »). Mêmes classes que « Ce que j'ai changé » ; les phrases viennent de `Generateur.lignesDesSupersets`.
+    var sup = v.supersets;
+    if (sup && (sup.lignes || []).length) {
+      var blocS = el('section', 'ap-changements ap-supersets');
+      blocS.appendChild(el('h2', 'ap-chg-titre', sup.titre));
+      sup.lignes.forEach(function (l) {
+        var ligne = el('div', 'ap-chg' + (l.retire ? ' retire' : ''));
+        ligne.appendChild(el('i', 'ap-chg-marque'));
+        ligne.appendChild(el('span', 'ap-chg-texte', l.texte));
+        var gestes = el('span', 'ap-chg-gestes');
+        (l.boutons || []).forEach(function (bt) {
+          var g = el('button', 'ap-chg-geste', bt.libelle);
+          g.type = 'button';
+          g.addEventListener('click', function () { if (v.surSupersets) v.surSupersets(bt.cle); });
+          gestes.appendChild(g);
+        });
+        ligne.appendChild(gestes);
+        blocS.appendChild(ligne);
+      });
+      cible.appendChild(blocS);
     }
     var liste = el('div', 'apercu-programme');
     (v.routines || []).forEach(function (r, i) {

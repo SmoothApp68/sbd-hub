@@ -2594,7 +2594,6 @@
       if (base.raison !== 'premiere_fois') return base;
       return { etat: 'silence', raison: 'premiere_fois', fondement: { zeroRep: { charge: Ch, series: Z.zero.n } } };
     }
-    if (base.etat === 'reprise_courte' || base.etat === 'reprise_longue') return base;
     var salleDeclaree = opt.salle ? avecRallonge(opt.salle, opt.rallonge) : null;
     if (salleDElastiques(salleDeclaree)) return base;
     var P = nombre(base.palier);
@@ -2607,12 +2606,16 @@
     if (dessous === null) {
       return { etat: 'silence', raison: 'zero_plancher', fondement: { date: Z.debut, zeroRep: { charge: Ch, series: Z.zero.n } } };
     }
+    // 23/12/2026 — UNE PAUSE N'EFFACE PAS UNE CHARGE RATÉE (delta « retour de pause après un 0 rep ») : la reprise parle seule tant qu'elle demande MOINS que la charge restée
+    // à 0 rep ; à cette charge ou au-dessus, c'est la baisse du zéro qui parle, comme sans pause. Une seule des deux, jamais l'une sur l'autre.
+    var reprise = base.etat === 'reprise_courte' || base.etat === 'reprise_longue';
+    if (reprise && charge0 < Ch - 1e-9) return base;
     var C = Math.min(dessous, charge0, P);
     var ligne = { charge: C, vise: vise0 };
     var fondement = { date: Z.debut, zeroRep: { charge: Ch, series: Z.zero.n, vers: C, visees: vise0, bornee: !memeCharge(C, dessous) } };
     // R2 — le jour sans ouvert par CE zéro : le fait que dit le « Pourquoi » (la date du zéro, ce qui était tenu, la grosse série, les reculs) et la zone de `base`.
     var ouvert = js.ouverts[instant(Z.debut)];
-    if (ouvert !== undefined && !(base.etat === 'tenue_apres_zero')) {
+    if (ouvert !== undefined && !reprise && !(base.etat === 'tenue_apres_zero')) {   // un mauvais jour ne se lit que sur le moment : après une pause, une baisse ordinaire, sans retour promis
       fondement.zeroRep.jourSans = { date: Z.debut, grosse: ouvert.grosse === true, reculs: ouvert.reculs === true, zoneBas: ouvert.zoneBas,
         tenue: { charge: ouvert.palier, reps: ouvert.niveau, date: ouvert.tenue } };
     }
@@ -5748,6 +5751,7 @@
   function lignesJaunes(c, nature) {
     if (c.etat === 'silence') return [];
     if (corpsDe(c)) return [nature === SUIVANTE ? sansMajuscule(bornesDuCorps(c, 'suite.corps.vise')) : bornesDuCorps(c, 'corps.vise')];
+    if (sansNombreDeReps(c)) return [nature === SUIVANTE ? sansMajuscule(PLUS_FACILE) : PLUS_FACILE];
     var nat = nature || CIBLE;
     var dessous = c.etat === 'reprise_longue' || c.etat === 'nouvelle_zone';
     var ligne = c.ligne, haut = c.haut;
@@ -5803,6 +5807,7 @@
     });
     if (!segments.length) return { jaune: [], segments: [] };
     if (corpsDe(c)) return { jaune: [bornesDuCorps(c, 'corps.vise')], segments: segments };
+    if (sansNombreDeReps(c)) return { jaune: [PLUS_FACILE], segments: segments };
     // Et quand TOUS les segments disent les mêmes chiffres (la ligne à la
     // charge du haut), la ligne jaune les dit une fois : « 92 kg × 11 ». Les
     // segments, eux, gardent leurs rôles (I6).
@@ -9068,6 +9073,7 @@
   // « kg ». Et, en gris, « 2 séries au lieu de 4, cette semaine ».
   function phraseAllegee(c) {
     var l = c && c.ligne;
+    if (sansNombreDeReps(c)) return PLUS_FACILE;
     return l ? Modele().chargeFois(nombre(l.charge), nombre(l.vise), undefined, cite(CIBLE, { role: 'ligne' })) : null;
   }
   // La clause des séries : « 2 séries au lieu de 3 » — seulement si la routine est CONNUE et que les deux nombres diffèrent (I165) ; hors
@@ -12355,6 +12361,11 @@
   // Le fondement du poids du corps d'une consigne, ou `null` : une décharge ou un repli ont leurs propres phrases.
   function corpsDe(c) {
     return c && c.fondement && c.fondement.auCorps && !c.allegee && !c.repli && !c.alleger ? c.fondement.auCorps : null;
+  }
+  // 23/12/2026 — AUCUN NOMBRE N'EST DEMANDÉ : la ligne au poids du corps d'une personne protégée qui tient 1 ou 2 reps (`vises` nul, une rep de moins romprait sa réserve).
+  // La décharge et le repli gardent cette ligne : l'écran la dit comme les autres jours, jamais « Poids du corps × » sans nombre.
+  function sansNombreDeReps(c) {
+    return !!(c && c.fondement && c.fondement.auCorps && c.ligne && !c.haut && nombre(c.ligne.vise) === null);
   }
   // Le haut qui ouvre une version plus dure : celui du poids du corps, sinon le haut de la zone. Lu par les cartes, la page de l'exercice et les invariants.
   function hautDeLaMarche(consigne) {

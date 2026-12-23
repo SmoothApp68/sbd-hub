@@ -13705,6 +13705,13 @@ const SETS_IMPORTES = [
     await attendre(1200);
     const parisAvantC = parisBase(sid).length;
     const violC = gardeBanc.violations;
+    // 23/12/2026 (PLA2-2) — la dernière fois, l'exercice n'y était qu'une fois : la seconde occurrence n'a pas de charge d'avant, la personne tape la sienne.
+    const ligneC = page.locator('.bloc-seance').nth(3).locator('.ligne-serie').nth(0);
+    const videC = [await ligneC.locator('input').nth(0).inputValue(), await ligneC.locator('input').nth(0).getAttribute('placeholder')];
+    ok('[A51] la seconde occurrence, absente la dernière fois, ne recopie pas la charge de la première',
+      videC[0] === '' && !/\d/.test(videC[1] || ''), JSON.stringify(videC));
+    await ligneC.locator('input').nth(0).fill('40');
+    await ligneC.locator('input').nth(1).fill('8');
     await validerDansBloc(3, 0);
     await attendre(1500);
     const c1 = await etatA();
@@ -22945,7 +22952,7 @@ const SETS_IMPORTES = [
       points: document.querySelectorAll('.lien-pourquoi.pourquoi-neuf').length }));
     const pv = await premierVu();
     ok('[R71] (a) 211 — « Mon premier pari : … kg × … » une fois sous la consigne, aux chiffres du plan ; le « Pourquoi ? » porte son point',
-      pv.lignes.length === 1 && /^Mon premier pari\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Je te dirai après la série si j’avais vu juste\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
+      pv.lignes.length === 1 && /^Mon premier pari\u00a0: .+\u00a0kg\u00a0×\u00a0\d+\. Tu verras si j’avais vu juste dans Profil › À propos de ton coach\.$/.test(pv.lignes[0]) && pv.points >= 1, nbR(pv));
     await saisirSerie(0, 80, 12);
     await jusqua(async () => (await premierVu()).lignes.length === 0, 8000);
     ok('[R71] (a) 211 — la première série validée a écrit le pari : la ligne « Mon premier pari » ne revient plus',
@@ -26091,7 +26098,7 @@ const SETS_IMPORTES = [
     const exos127 = () => page.evaluate(() => Array.from(document.querySelectorAll('#vue-seance .nom-exo, #vue-seance .bloc-nom'))
       .map((n) => n.textContent));
     const seance127 = () => page.evaluate(() => (document.querySelector('#vue-seance') || {}).textContent || '');
-    const TITRE_127 = 'Aide 25 kg × 12 sur toutes tes séries, deux séances de suite.';
+    const TITRE_127 = 'Aide 25 kg × 12, deux séances de suite.';
     // 16/11/2026 (« Essayer la marche ») — la carte en reps propose d'ESSAYER la marche à la place des séries restantes.
     const DETAIL_127 = 'Une variante plus dure : Tractions U127. Je la mets à la place de tes séries restantes de Tractions U127 (Élastique), pour essayer aujourd’hui. Ta routine ne change pas.';
     const ESSAI_127 = 'C’est fait : Tractions U127, 3 séries, autant de reps que tu peux, avec 2 en réserve. La prochaine fois, je pars de ce que tu auras noté.';

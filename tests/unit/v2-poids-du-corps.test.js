@@ -116,9 +116,9 @@ const AVANT_AIDE = '2026-10-04T10:00:00Z';
 
 // ═══ 0. LE FICHIER DE CAS N'EST PAS RETOUCHÉ ════════════════════════════════
 describe('le fichier de cas', () => {
-  test('son empreinte est celle du fichier reçu de Claude.ai (zones du 13/12/2026 : B007 et depart_leste rejoués)', () => {
+  test('son empreinte est celle du fichier reçu de Claude.ai (zones du 13/12/2026 : B007 et depart_leste rejoués ; titre de la carte du lest : 23/12/2026, M52)', () => {
     const h = crypto.createHash('sha256').update(fs.readFileSync(CHEMIN)).digest('hex');
-    expect(h).toBe('6d27567a7fd675e8ee5151c33cc397ae67484cac933d351eab036b5942e2e287');
+    expect(h).toBe('c156c80216b41f256e1bcd0b7207c6b17525588361228d7923971e5fa21973ac');
   });
   test('treize cas, les quatre listes', () => {
     expect(F.cas).toHaveLength(13);

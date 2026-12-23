@@ -16,6 +16,8 @@ const EXCEPTIONS = [
   { re: /Le coach en tiendra compte la prochaine fois/, raison: 'notes-ia.js : le texte de consentement de la lecture des notes, une promesse d’interface, pas une annonce de l’exercice (hors périmètre, listée au rapport)' },
   { re: /la prochaine séance propose/, raison: 'plan.js, I10 : le message d’une erreur d’invariant (jamais affiché à la personne)' },
   { re: /La prochaine fois, je pars de ce que tu auras noté/, raison: 'moteur.js, « Essayer la marche » (16/11/2026, MOTEUR §9.17 bis delta) : la phrase fixe de l’essai, dictée par la règle validée, sans chiffre ni consigne — ce n’est pas l’annonce de l’exercice (la consigne suivante se dit par `annonceDe`)' },
+  { re: /La prochaine fois que tu feras /, raison: 'bilan.js, « Point de départ » (23/12/2026) : la première séance de la personne, une phrase fixe sans exercice, charge ni consigne' },
+  { re: /, dès la prochaine séance\./, raison: 'moteur.js, la carte des séries plus légères repliée après « Oui » (M49, 23/12/2026) : elle dit quand la routine choisie prend effet, sans charge ni consigne' },
   { re: /PROCHAINE SÉANCE/, raison: 'rendu.js : le libellé de la carte d’accueil (« Prochaine séance » = la routine qui suit), pas une annonce du coach (173)' }
 ];
 

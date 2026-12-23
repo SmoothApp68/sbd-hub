@@ -21,6 +21,8 @@ const S = require('../../v2/js/seance.js');
 const T = require('../../v2/js/plan.js');
 require('../../v2/js/generateur.js');
 
+// une barre faite avant le bloc, dans sa zone : sa charge est connue (M49)
+const CONNUE = { groupes: [{ seance: { debut: '2026-12-10T10:00:00Z' }, series: [{ type_serie: 'travail', charge_kg: 100, reps: 4, ressenti: null, validee_a: '2026-12-10T10:10:00Z' }] }], reps: 4 };
 describe('A — reserveVisee et reserveAffichee', () => {
   test('sans `grosse`, ou à 0, rien ne change (toutes zones, tous rôles)', () => {
     ['lourd', 'mix', 'hypertrophie', 'series_longues'].forEach((z) => ['ligne', 'haut', 'test'].forEach((r) => {
@@ -149,15 +151,15 @@ describe('D — les pastilles', () => {
     expect(enPlace.etat).toBe('en_place');
     expect(enPlace.pastilles.choisie).toBe(1);
     const bloc = { id: 'b1', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
-    const inv = M.invitationDeReculs([bloc], '2026-12-18', {}, [{ slug: 'couche', nom: 'Le couché', routine_id: 'r', proposition: prop }]);
+    const inv = M.invitationDeReculs([bloc], '2026-12-18', {}, [{ slug: 'couche', nom: 'Le couché', routine_id: 'r', ...CONNUE, proposition: prop }]);
     expect(inv.pastilles).toEqual(prop.pastilles);
     const aucune = Object.assign({}, prop, { pastilles: undefined });
-    expect(M.invitationDeReculs([bloc], '2026-12-18', {}, [{ slug: 'couche', nom: 'Le couché', routine_id: 'r', proposition: aucune }]).pastilles).toBeNull();
+    expect(M.invitationDeReculs([bloc], '2026-12-18', {}, [{ slug: 'couche', nom: 'Le couché', routine_id: 'r', ...CONNUE, proposition: aucune }]).pastilles).toBeNull();
     // soulevé d'abord (aucune pastille), couché ensuite : la carte offre celles du couché
     const souleve = M.propositionDeReculs({ famille: 'souleve_de_terre_barre', series: [s('travail', 4), s('travail', 4), s('travail', 4)], nom: 'Le soulevé', objectif: 'force', debutant: false, plus65: false });
     expect(souleve.pastilles).toBeNull();
     const deux = M.invitationDeReculs([bloc], '2026-12-18', {}, [
-      { slug: 'souleve', nom: 'Le soulevé', routine_id: 'r', proposition: souleve }, { slug: 'couche', nom: 'Le couché', routine_id: 'r', proposition: prop }]);
+      { slug: 'souleve', nom: 'Le soulevé', routine_id: 'r', ...CONNUE, proposition: souleve }, { slug: 'couche', nom: 'Le couché', routine_id: 'r', ...CONNUE, proposition: prop }]);
     expect(deux.pastilles).toEqual(prop.pastilles);
   });
   test('population protégée : la proposition elle-même n’existe pas, donc aucune pastille', () => {

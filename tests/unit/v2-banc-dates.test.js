@@ -228,6 +228,18 @@ describe('le décor du banc ne dépend plus du jour de la semaine', () => {
     expect(source).toMatch(/const jourExo = \(rang\) => jourIsole\(L_EXO, rang\)/);
   });
 
+  test('un contrôle qui lit une date accepte « 1er » : le premier du mois, `Modele.quantieme` ne dit pas « 1 »', () => {
+    // [R60] et [R71] (23/12/2026) : « du 1er oct. au 23 déc. » était juste, le motif `\\d{1,2}` du banc ne l'admettait pas.
+    const fs = require('fs'), dossier = require('path').join(__dirname, '../banc');
+    const oubli = /(?:(?:du|au|[Ll]e) |\/\^\\S\+ )\\d(?:\{1,2\}|\+)(?:\\s| |\()/;
+    expect(oubli.test('/^du \\d{1,2}\\s\\S+/')).toBe(true);
+    expect(oubli.test('/^du (?:1er|\\d{1,2})\\s\\S+/')).toBe(false);
+    const fautes = [];
+    fs.readdirSync(dossier).filter((n) => /\.js$/.test(n)).forEach((n) =>
+      fs.readFileSync(require('path').join(dossier, n), 'utf8').split('\n').forEach((l, i) => { if (oubli.test(l)) fautes.push(n + ':' + (i + 1)); }));
+    expect(fautes).toEqual([]);
+  });
+
   test('le banc lit bien CETTE fonction, et aucune autre ancre', () => {
     // Un garde-fou de couplage : si le banc recalculait ses dates lui-même,
     // ce fichier ne prouverait plus rien de ce que le banc fait.

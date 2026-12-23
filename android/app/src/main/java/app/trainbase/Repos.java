@@ -15,6 +15,7 @@ import android.media.RingtoneManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.util.Log;
 
 /**
@@ -56,6 +57,8 @@ final class Repos {
     private final AlarmManager alarmes;
     private final Handler fil = new Handler(Looper.getMainLooper());
     private final AlarmManager.OnAlarmListener echeance = this::finir;
+    private final Runnable minuteur = this::finir;
+    private final PowerManager.WakeLock eveil;
 
     private String etiquette;   // null : aucun repos
     private long fin;
@@ -70,6 +73,8 @@ final class Repos {
         this.contexte = contexte;
         notifications = contexte.getSystemService(NotificationManager.class);
         alarmes = contexte.getSystemService(AlarmManager.class);
+        eveil = contexte.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "trainbase:repos");
+        eveil.setReferenceCounted(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) creerLesCanaux();
     }
 
@@ -131,11 +136,23 @@ final class Repos {
     // ── La fin ──
 
     private void armer() {
-        alarmes.cancel(echeance);
-        // Une alarme « à l'écoute » ne demande aucune permission ; elle tient parce que ReposService garde l'app en vie.
+        desarmer();
+        // Téléphone posé et écran éteint, Android peut entrer en veille profonde et retarder les alarmes (essai du 23/12/2026 : aucune
+        // alerte). Le processeur reste donc éveillé le temps du repos, jamais au-delà : c'est permis à une app qui a un service au premier plan.
+        long reste = Math.max(0, fin - System.currentTimeMillis());
+        eveil.acquire(reste + 5_000L);
+        fil.postDelayed(minuteur, reste);
+        // Le filet, si le service a été refusé. Une alarme « à l'écoute » ne demande aucune permission ; elle tient tant que l'app vit.
         alarmes.setExact(AlarmManager.RTC_WAKEUP, fin, TAG, echeance, fil);
     }
 
+    private void desarmer() {
+        alarmes.cancel(echeance);
+        fil.removeCallbacks(minuteur);
+        if (eveil.isHeld()) eveil.release();
+    }
+
+    /** Appelée par le minuteur ou par l'alarme : la première arrivée finit le repos, l'autre ne trouve plus rien. */
     private void finir() {
         if (etiquette == null) return;
         boolean muet = etiquette.endsWith("-muet");
@@ -162,7 +179,7 @@ final class Repos {
 
     private void arreter() {
         etiquette = null;
-        alarmes.cancel(echeance);
+        desarmer();
         if (service != null) {
             service.stopForeground(Service.STOP_FOREGROUND_REMOVE);
             service.stopSelf();

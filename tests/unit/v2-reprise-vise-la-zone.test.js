@@ -27,7 +27,7 @@ const REEL = [grp('2026-03-23T17:00:00Z', 60, [6, 6, 6]), grp('2026-03-30T17:00:
 // La même zone d'avant et de maintenant : Hypertrophie (9 reps d'habitude), puis 70 × 9, 3, 3 (niveau 4).
 const MEME_ZONE = [grp('2026-03-23T17:00:00Z', 60, [9, 9, 9]), grp('2026-03-30T17:00:00Z', 65, [9, 9, 9]), grp('2026-04-06T17:00:00Z', 70, [9, 9, 9]), grp('2026-04-13T17:00:00Z', 70, [9, 3, 3])];
 
-describe('le cas réel de Mélody : 70 × 5, 8, 2, sept mois plus tard', () => {
+describe('le cas réel : 70 × 5, 8, 2, sept mois plus tard', () => {
   test('zone d’avant DIFFÉRENTE : Hypertrophie choisie, la visée est le bas de la zone, la charge l’estimation au bas de zone, la marque est posée', () => {
     const c = calc(REEL, { correction: 'hypertrophie' });
     expect(c.etat).toBe('reprise_longue');
@@ -63,6 +63,30 @@ describe('le cas réel de Mélody : 70 × 5, 8, 2, sept mois plus tard', () => {
 });
 
 describe('ce que la règle ne touche pas', () => {
+  test('23/12/2026 — le matériel n’a rien de plus léger (barre vide, 5 reps à fond) : on reprend à cette charge, jamais « au bas de ta zone » à 5 reps', () => {
+    const h = (kg, r) => [grp('2026-08-03T17:00:00Z', kg, r), grp('2026-08-10T17:00:00Z', kg, r)];
+    const vide = calc(h(20, [5, 3, 2]), { correction: 'hypertrophie' });
+    expect(vide.etat).toBe('reprise_longue');
+    expect(marque(vide)).toBeFalsy();
+    expect(vide.ligne.charge).toBe(20);
+    expect(vide.ligne.vise).toBeLessThanOrEqual(5);
+    expect(String(M.libellesConsigne(vide, AVANT).gris).replace(/\s/g, ' ')).toMatch(/on reprend à ta charge de travail, sans rep de plus\./);
+    // Un cran au-dessus, il reste du plus léger : la règle du bas de la zone s'applique.
+    expect(marque(calc(h(30, [5, 3, 2]), { correction: 'hypertrophie' }))).toBeTruthy();
+    // L'invariant ne réclame pas la marque ici, et la réclame toujours à 30 kg.
+    const erreursDe = (kg) => {
+      const c = M.consigneDExercice(h(kg, [5, 3, 2]), undefined, AVANT, Object.assign({}, OPT, { correction: 'hypertrophie' }));
+      delete c.consigne.fondement.reprisePlancher;
+      c.consigne.ligne = { charge: kg, vise: 5 };
+      let q = 0; const id = () => 'z' + (++q);
+      const se = S.ajouterExercice(S.creer({ id: 'S1', userId: 'u', idSerie: id }), 'squat_barre', id, { series: 3 });
+      const e = { seance: { id: 'S1', debut: AVANT, edition: false, exercices: se.exercices }, consignes: { squat_barre: c }, reglage: 'franc', paris: [], suites: {}, phase: 'maintien', debutant: false,
+        catalogue: { squat_barre: { equipement: 'barre', nom: 'Squat', mesure: 'charge_reps', muscles_primaires: ['quadriceps'], muscles_secondaires: [], muscles_stabilisateurs: [] } } };
+      return T.verifierPlan(T.planDeSeance(e), e).erreurs.filter((t) => /^I204/.test(t));
+    };
+    expect(erreursDe(20)).toEqual([]);
+    expect(erreursDe(30)).toHaveLength(1);
+  });
   test('zone Lourd (3-5), niveau 3 : 3 n’est pas sous le bas — la consigne d’avant, sans marque', () => {
     const h = [grp('2026-03-23T17:00:00Z', 175, [3, 3, 3]), grp('2026-04-13T17:00:00Z', 180, [3, 3, 3])];
     const c = calc(h, { correction: 'lourd' });

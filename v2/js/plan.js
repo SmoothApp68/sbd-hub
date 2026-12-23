@@ -8088,7 +8088,8 @@
       if (!marque) {
         var cat = (entrees && entrees.catalogue && entrees.catalogue[x.slug]) || {};
         var exempt = P === null || !(P > 0) || ch <= 0 || !cat.equipement || cat.equipement === M.EQUIPEMENT_LEST || cat.equipement === 'elastique' ||
-          !!(c.fondement && (c.fondement.salle || c.fondement.elastique)) || racine.THModele.modeDeReps(c.niveau) !== 'projection';
+          !!(c.fondement && (c.fondement.salle || c.fondement.elastique)) || racine.THModele.modeDeReps(c.niveau) !== 'projection' ||
+          auPlusLegerDuMateriel(entrees, x.slug, P);   // rien de plus léger que la charge de travail (23/12/2026)
         if (vise < z.bas && !exempt) erreurs.push('I204' + nom + 'la reprise longue vise ' + vise + ' reps, sous le bas de la zone (' + z.bas + '), sans la marque du plancher');
         return;
       }

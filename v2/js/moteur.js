@@ -3381,11 +3381,12 @@
       var est = estimationAuBasDeZone({ palier: P, niveau: niv, reserve: rs, bas: zone.bas, reserveCible: rv, cran: function (c, sens) { return voisine(c, sens); }, auPlusLeger: auPlusLeger });
       var base = est.charge;
       if (base === null || !(base > 0)) return null;
-      return { base: base > P ? P : base, memeEffort: Math.min(est.memeEffort, P), source: { palier: P, niveau: niv, reserve: rs }, reserve: rv, bas: zone.bas };
+      return { base: base > P ? P : base, memeEffort: Math.min(est.memeEffort, P), source: { palier: P, niveau: niv, reserve: rs }, reserve: rv, bas: zone.bas, auPlancher: est.estimee < P && auPlusLeger(P) };
     }
     function repriseAuBasDeZone() {
       var r = referenceAuBasDeZone();
-      if (r === null) return null;
+      // 23/12/2026 — le matériel n'a rien de plus léger que la charge de travail et le bas de la zone en demanderait : rien à descendre, on reprend à la charge de travail.
+      if (r === null || r.auPlancher) return null;
       var dessous = voisine(r.base, -1);
       var charge = dessous === null ? r.base : repliDeReprise(r.base, dessous);
       return { charge: charge, marque: { depuis: r.source, reserve: r.reserve, base: r.base, bas: r.bas } };

@@ -1097,6 +1097,30 @@
     });
   }
 
+  // QUI A POSÉ LES CHAUFFES D'UN EXERCICE : le dernier geste fait foi. Rend le geste du coach (`chauffes_auto` : d'office ; `chauffes_ajoutees` : sur
+  // « Ajouter » ou « + Chauffe »), ou `null` (la personne, sa routine, ou « Annuler »). UNE lecture, pour le plan et pour « Remplacer ».
+  function gesteDesChauffes(gestes, slug) {
+    var pose = null;
+    (Array.isArray(gestes) ? gestes : []).forEach(function (g) {
+      if (!g || g.slug !== slug) return;
+      if (g.geste === 'chauffes_auto' || g.geste === 'chauffes_ajoutees') pose = g;
+      else if (g.geste === 'chauffes_annulees') pose = null;
+    });
+    return pose;
+  }
+  // 23/12/2026 — les chauffes du coach qui restent à faire sur cet exercice, et dont le nombre est toujours le sien : `{ geste, programme }`, ou `null`. Une ligne ajoutée par « + Chauffe » rend le nombre à la personne : rien n'est recalculé.
+  function chauffesPoseesParLeCoach(seance, iExo) {
+    var exo = ((seance && seance.exercices) || [])[iExo];
+    var pose = exo && seance.statut !== TERMINEE ? gesteDesChauffes(seance.gestes, exo.exercise_slug) : null;
+    if (!pose) return null;
+    var restantes = (exo.series || []).filter(function (s) { return s && typeDe(s) === 'echauffement' && s.test_pose !== true && !partEnBase(s); });
+    var enPlus = (seance.gestes || []).some(function (g) {
+      return g && g.geste === 'chauffe_plus' && g.slug === exo.exercise_slug && restantes.some(function (s) { return s.id === g.serie; });
+    });
+    if (!restantes.length || enPlus) return null;
+    return { geste: pose.geste, programme: pose.programme === true };
+  }
+
   // ── Remplacer (§5.2) ────────────────────────────────────────────────────
   //
   // « Remplacer est un ajouter suivi d'un sauter, en gardant la position. »
@@ -1121,11 +1145,14 @@
   // sur une presse), pas les reps visées (la routine les prescrivait pour
   // l'ancien mouvement), pas `routine_exercise_id` : ce n'est plus cette ligne
   // de routine.
+  // 23/12/2026 — et pas les chauffes que le COACH a posées (`chauffesPoseesParLeCoach`) : elles étaient calculées pour l'ancien mouvement (trois
+  // à la barre, une à la machine). L'app pose celles du remplaçant (`chauffesDuRemplacant`). Celles de la personne ou de sa routine passent.
   function remplacerExercice(seance, iExo, slug, idSerie, zonePlan, repsVisees) {
     var ancien = (seance.exercices || [])[iExo];
     if (!ancien || !slug) return seance;
     var faites = (ancien.series || []).filter(function (s) { return partEnBase(s); });
-    var restantes = (ancien.series || []).filter(function (s) { return !partEnBase(s); });
+    var duCoach = chauffesPoseesParLeCoach(seance, iExo) !== null;
+    var restantes = (ancien.series || []).filter(function (s) { return !partEnBase(s) && !(duCoach && typeDe(s) === 'echauffement'); });
     var neuf = {
       exercise_slug: slug,
       routine_exercise_id: null,
@@ -4005,7 +4032,7 @@
     freresProposes: freresProposes, CHOISI_AU_MOINS: CHOISI_AU_MOINS, foisChoisi: foisChoisi, phraseDeLHabitude: phraseDeLHabitude,
     exercicesProposes: exercicesProposes,
     COUSINS_PROPOSES: COUSINS_PROPOSES,
-    remplacerExercice: remplacerExercice,
+    remplacerExercice: remplacerExercice, gesteDesChauffes: gesteDesChauffes, chauffesPoseesParLeCoach: chauffesPoseesParLeCoach,
     insererExercice: insererExercice,
     essayerMarche: essayerMarche, finirEnPlusFacile: finirEnPlusFacile,
     annulerEssaiMarche: annulerEssaiMarche,

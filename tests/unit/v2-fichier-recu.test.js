@@ -9,12 +9,12 @@ const lire = (f) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
 function cachesDePapier() {
   const magasins = {};
   return { magasins, has: async (n) => n in magasins, delete: async (n) => { const la = n in magasins; delete magasins[n]; return la; }, keys: async () => Object.keys(magasins),
-    open: async (n) => { const m = (magasins[n] = magasins[n] || {}); return { put: async (k, r) => { m[k] = r; }, match: async (k) => (m[k] ? m[k].clone() : undefined) }; } };
+    open: async (n) => { const m = (magasins[n] = magasins[n] || {}); return { put: async (k, r) => { m[k] = r; }, match: async (k) => (m[k] ? m[k].clone() : undefined), keys: async () => Object.keys(m), delete: async (k) => { const la = k in m; delete m[k]; return la; } }; } };
 }
-const poster = (f, recherche, texte) => {
+const poster = (f, recherche, texte, origine) => {
   const corps = new FormData(); if (f) corps.append('fichier', f); if (texte) corps.append('texte', texte);
   const url = new URL('https://exemple.test/partage' + (recherche || ''));
-  return SW.recevoirPartage(new Request(url, { method: 'POST', body: corps }), url);
+  return SW.recevoirPartage(new Request(url, { method: 'POST', body: corps, headers: origine ? { origin: origine } : {} }), url);
 };
 beforeEach(() => { global.caches = cachesDePapier(); global.self = Object.assign(global.self || {}, { location: { origin: 'https://exemple.test' } }); });
 
@@ -26,7 +26,7 @@ test('un fichier partagé : rangé, l’app s’ouvre, il se lit, puis s’oubli
   expect([r.status, r.headers.get('location')]).toEqual([303, 'https://exemple.test/?lancer=partage&enveloppe=4']);
   const recu = await F.lire(caches, Date.now());
   expect([await recu.fichier.text(), recu.texte]).toEqual(['title,start_time\n', false]);
-  await F.oublier(caches);
+  await F.oublier(caches, recu.cle);
   expect(await F.lire(caches, Date.now())).toBeNull();
 });
 test('un texte partagé (une séance copiée) arrive dans SON champ, et se dit texte', async () => {
@@ -50,10 +50,21 @@ test('rien reçu, ou une adresse trafiquée : l’app s’ouvre quand même, sur
   expect(r.headers.get('location')).toBe('https://exemple.test/?lancer=partage');
   expect(await F.lire(caches, Date.now())).toBeNull();
 });
+test('⚠️ une page d’un autre site ne dépose rien ; un second fichier n’écrase pas le premier, le plus récent d’abord', async () => {
+  await poster(new File(['pub'], 'a.csv'), '', null, 'https://autre.test');
+  expect(await F.lire(caches, Date.now())).toBeNull();
+  const horloge = jest.spyOn(Date, 'now');
+  horloge.mockReturnValue(1000); await poster(new File(['un'], 'a.csv'));
+  horloge.mockReturnValue(2000); await poster(new File(['deux'], 'b.csv'), '', null, 'https://exemple.test');
+  horloge.mockRestore();
+  const deux = await F.lire(caches, 3000); expect(await deux.fichier.text()).toBe('deux');
+  await F.oublier(caches, deux.cle);
+  expect(await (await F.lire(caches, 3000)).fichier.text()).toBe('un');
+});
 test('un fichier oublié depuis plus d’un jour ne rouvre pas l’import', async () => {
   await poster(new File(['x'], 'a.csv'));
   expect(await F.lire(caches, Date.now() + F.GARDE_MS + 1)).toBeNull();
-  expect(await caches.has(F.NOM_DU_CACHE)).toBe(false);
+  expect(await (await caches.open(F.NOM_DU_CACHE)).keys()).toEqual([]);
 });
 test('⚠️ une mise à jour de l’app garde le fichier en attente', () => {
   expect(lire('v2/service-worker.js')).toMatch(/nom === CACHE_V2 \|\| nom === CACHE_PARTAGE \? null/);

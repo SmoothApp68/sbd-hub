@@ -12,9 +12,10 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 D=$(adb shell date +%F); dis "date du téléphone $D"
 [ "$(adb shell getprop ro.build.version.sdk)" -ge 33 ] && adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 cp essai/a.json /tmp/apercu.json
-adb shell am start -n $P/.LauncherActivity; for i in $(seq 45); do grep -q pret /tmp/page.log && break; sleep 2; done; dis "page : $(tail -1 /tmp/page.log)"; sleep 2; photo 10-page; toucher "Poser le widget"; sleep 4; photo 11-demande; dis "demande : $(textes)"
+adb shell am start -n $P/.LauncherActivity; for i in $(seq 45); do grep -q pret /tmp/page.log && break; sleep 2; done; dis "page : $(tail -1 /tmp/page.log)"; sleep 2; photo 10-page; for i in 1 2 3 4 5; do toucher "Poser le widget" && break; sleep 3; done; sleep 4; photo 11-demande; dis "demande : $(textes)"
 grep -oE 'text="[^"]+"' $S/dernier.xml | head -20 > $S/textes-page.txt
-toucher "Add to home screen|Add automatically|Ajouter" ; sleep 4; adb shell input keyevent 3; sleep 6; photo 12-accueil; dis "accueil : $(textes)"
+if adb shell dumpsys activity activities | grep -q "mResumedActivity.*chrome\|topResumedActivity.*chrome"; then dis "Chrome n'a pas passé la main : lien ouvert directement"; adb shell "am start -a android.intent.action.VIEW -d 'trainbase://widget?j=$(printf 'a%.0s' $(seq 43))' $P" | tail -1; sleep 5; dis "demande (direct) : $(textes)"; fi
+for i in 1 2 3; do toucher "Add to home screen|Add automatically|Add widget|Ajouter" && break; sleep 3; done; sleep 4; adb shell input keyevent 3; sleep 6; photo 12-accueil; dis "accueil : $(textes)"
 dis "lectures du pont : $(cat /tmp/widget.log 2>/dev/null | wc -l)"; adb shell dumpsys appwidget | grep -A6 "app.trainbase" | head -30 > $S/appwidget.txt
 adb shell dumpsys jobscheduler $P | grep -E "JOB #|PERIODIC|Minimum latency" | head > $S/travaux.txt
 for x in a b c; do for g in false true; do adb shell am start -S -n $P/.EssaiWidget --ez grand $g --es json "$(base64 -w0 essai/$x.json)" >/dev/null; sleep 4; photo 20-$x-$g; dis "$x $g : $(textes)"; done; done

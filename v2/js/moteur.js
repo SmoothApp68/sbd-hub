@@ -6825,6 +6825,7 @@
         if (c.raison === 'premiere_fois') {
           return 'Première fois ici' + DEUX_POINTS + 'ce que tu notes aujourd\'hui servira de départ.';
         }
+        if (c.raison === 'zero_au_corps') return phraseDuZeroAuCorps(f.zeroAuCorps, reference, court);
         // 132 (ECRAN-SAISIE §3 ter.6, écran 4).
         if (c.raison === 'elastique_retire') {
           return 'Ton élastique ' + f.elastique + ' n\'est plus dans Ma salle' + DEUX_POINTS + 'je note sans proposer.';
@@ -7314,6 +7315,7 @@
       // la chaîne complète ne le rend plus depuis le §7.6.
       case 'silence':
         if (c.raison === 'premiere_fois' && f.rouvert) return null;
+        if (c.raison === 'zero_au_corps') return POURQUOI_ZERO_AU_CORPS;
         return c.raison === 'premiere_fois'
           ? 'Rien avant aujourd\'hui' + DEUX_POINTS + 'ce que tu notes servira de départ.'
           : null;
@@ -8038,6 +8040,7 @@
     if (reference && ap && ap.date && jourCivil(ap.date) !== jourCivil(reference) && Array.isArray(seriesDuJour) && seriesDuJour.length) {
       return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour(true) + '.';
     }
+    if (cAvant.raison === 'zero_au_corps') return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour() + '.';
     if (cAvant.etat === 'silence') return 'Premier repère' + DEUX_POINTS + faitDuJour() + '.';
     if (cAvant.etat === 'reprise_courte' || cAvant.etat === 'reprise_longue') {
       return 'Reprise faite' + DEUX_POINTS + faitDuJour() + '.';
@@ -11772,6 +11775,14 @@
   }
   // MOTEUR §9.35 — LA MÊME CARTE, après une séance à 0 rep : un fait (aucun nombre à sourcer), la marche d'en dessous,
   // « Ajouter <nom> » / « Pas maintenant ». Aucun compte de séances : une seule suffit.
+  // Les séances à 0 d'affilée à partir desquelles le changement peut durer (la routine) : une seule, chez qui faisait des reps, est peut-être un jour sans.
+  var ZEROS_POUR_CHANGER = 2;
+  function changementDurable(z) { return !!z && (z.jamais === true || z.encore >= ZEROS_POUR_CHANGER); }
+  // Le détail : la version prend la place des séries restantes, aujourd'hui (la règle du 16/11). `origine` : `Modele.versionPlusFacile`.
+  var ORIGINE_DITE = { echelle: 'Une version plus facile : ', facile: 'Un exercice plus facile : ', reglable: 'Un exercice où tu règles la charge : ', tenu: 'Un exercice du même mouvement que tu tiens déjà : ' };
+  function detailDessousAZero(nom, nomDepart, origine) {
+    return (ORIGINE_DITE[origine] || ORIGINE_DITE.echelle) + nom + '. ' + phraseDeLEssaiALaPlace(nomDepart, true);
+  }
   function carteDessousAZero(nom) {
     if (!nom) return null;
     return {
@@ -12286,9 +12297,11 @@
   // La carte de fin : la marche tenue, une routine MANUELLE (jamais un programme du coach ni un exercice d'un bloc : I145,
   // I146). Les lignes vides ne comptent pas (« Terminer » ne garde que les séries validées). `e` : `{ faites, bas, manuelle,
   // enBloc }`. Rend `{ reps }` (les reps de chaque série de travail faite) ou `null`.
+  // 23/12/2026 — vers une version PLUS FACILE (`dessous`) : dans un programme du coach aussi, rien d'autre n'y corrige un exercice à 0 ; mais seulement si le
+  // changement est `durable` (jamais une rep, ou deux séances à 0 de suite) et dans une routine.
   function finDeLaMarche(e) {
     var x = e || {};
-    if (x.manuelle !== true || x.enBloc === true) return null;
+    if (x.dessous === true ? !(x.durable === true && x.routine) : (x.manuelle !== true || x.enBloc === true)) return null;
     if (!marcheTenue({ series: x.faites, bas: x.bas })) return null;
     return { reps: repsDeTravailDeLaMarche(x.faites) };
   }
@@ -12298,6 +12311,7 @@
     var t = 'C\'est fait : ' + x.nom + ', ' + nombreFr(x.n) + ' séries, autant de reps que tu peux, avec ' +
             nombreFr(RESERVE_ESSAI_MARCHE) + ' en réserve.';
     var f = nombre(x.faites);
+    if (x.charge === true) t = 'C\'est fait : ' + x.nom + ', ' + nombreFr(x.n) + ' séries. La charge se règle série par série.';
     if (f === 1) t += ' Ta série de ' + x.nomDepart + ' déjà faite reste notée.';
     else if (f > 1) t += ' Tes ' + nombreFr(f) + ' séries de ' + x.nomDepart + ' déjà faites restent notées.';
     return t + ' La prochaine fois, je pars de ce que tu auras noté.';
@@ -12396,6 +12410,22 @@
     return { titre: carteMarcheTitre(d), detail: carteMarcheDetail(d), oui: ouiMarche(d.nom), non: NON_MARCHE,
              cible: d.cible };
   }
+
+  // 23/12/2026 — LE RETOUR VERS LA VERSION QUITTÉE À 0 REP : une rep, à frais, facultative, au bout de quatre semaines sans l'avoir essayée ; la même attente après
+  // « Pas maintenant ». La version plus facile garde ses séries. `e` : `{ depart, nom, le, refuseLe, aujourdHui, dejaLa, commence }`. Rend la décision ou `null`.
+  function retourAUneRep(e) {
+    var x = e || {};
+    if (!x.depart || !x.nom || x.dejaLa === true || x.commence === true) return null;
+    var j = numeroDuJour(jourCivil(x.aujourdHui)), dernier = null;
+    [x.le, x.refuseLe].forEach(function (d) { var n = d ? numeroDuJour(jourCivil(d)) : null; if (n !== null && (dernier === null || n > dernier)) dernier = n; });
+    if (j === null || dernier === null || j - dernier <= JOURS_MARCHE_FAITE) return null;
+    return { cible: x.depart, nom: x.nom };
+  }
+  function retourTitre(d) { return d.nom + DEUX_POINTS + 'on retente une rep.'; }
+  function retourDetail(nomVersion) {
+    return 'Une seule série, avant ' + nomVersion + '. Si elle ne passe pas, rien ne change.';
+  }
+  var OUI_RETOUR = 'Essayer une rep';
 
   // LA PHRASE DE « LA SUIVANTE » sur la page d'exercice (ECRAN-SAISIE §7 quater.6) : la condition de la carte, sans
   // calcul nouveau. `e` : `{ type, nomCible, nomDepart, haut, meilleur }` (`THModele.vueEchelle` la compose).
@@ -12649,7 +12679,24 @@
   }
   // La consigne au poids du corps, à partir de celle du moteur (son état de reprise, sa zone pour la réserve, sa séance lue). Hors de sa portée : la consigne rendue telle quelle.
   // `o.plusFacile` : la marche du dessous existe, `{ le }` = la dernière fois qu'elle a été faite (ou `null`).
+  // 23/12/2026 (specs/deltas/2026-12-23-zero-rep-la-suite.md) — LA DERNIÈRE SÉANCE EST TOUTE À 0 REP au poids du corps : le coach ne se tait pas et ne redemande pas les
+  // reps de la routine. Aucun nombre ; `fondement.zeroAuCorps` : `{ jamais, encore, avant: { date, reps } | null, version, reserve }`, la dernière séance où des reps sont passées.
+  function zeroAuCorps(consigne, seances, avant, o) {
+    var lues = anterieures((seances || []).map(vueDeSeance), avant).filter(function (v) { return !v.neutre; });
+    var zero = function (v) { return Modele().seanceAZero(v.series) !== null; };
+    if (!lues.length || !zero(lues[lues.length - 1])) return consigne;
+    var encore = 0;
+    for (var i = lues.length - 1; i >= 0 && zero(lues[i]); i--) encore++;
+    var ok = null;
+    lues.forEach(function (v) {
+      var reps = seriesAuPalier(v).map(function (s) { return nombre(s.reps); }).filter(function (r) { return r !== null && r > 0; });
+      if (nombre(v.palier) === 0 && reps.length) ok = { date: v.debut, reps: reps };
+    });
+    return { etat: 'silence', raison: 'zero_au_corps',
+             fondement: { zeroAuCorps: { jamais: ok === null, encore: encore, avant: ok, version: !!o.plusFacile, reserve: reserveDuCorps(null, o, false) } } };
+  }
   function consigneDuCorps(consigne, seances, avant, o) {
+    if (o.mesure === 'reps' && consigne && consigne.etat === 'silence' && consigne.raison === 'pas_de_palier') return zeroAuCorps(consigne, seances, avant, o);
     if (o.mesure === 'reps' && consigne && consigne.etat === 'silence' && consigne.raison === 'premiere_fois' && !(seances || []).length) return premiereAuCorps(consigne, o);
     if (o.mesure !== 'reps' || !consigne || ETATS_SANS_LE_CORPS[consigne.etat] === true || nombre(consigne.palier) !== 0 || !consigne.ligne) return consigne;
     var vues = anterieures((seances || []).map(vueDeSeance), avant);
@@ -12702,6 +12749,8 @@
   function corpsDe(c) {
     return c && c.fondement && c.fondement.auCorps && !c.allegee && !c.repli && !c.alleger ? c.fondement.auCorps : null;
   }
+  // En haut de ses bornes : le coach n'y demande plus de reps, il ouvre une version plus dure ou du lest. Lu par la ligne, la marche d'en dessous et I231.
+  function enHautAuCorps(k) { return !!k && k.niveau >= k.haut; }
   // 23/12/2026 — AUCUN NOMBRE N'EST DEMANDÉ : la ligne au poids du corps d'une personne protégée qui tient 1 ou 2 reps (`vises` nul, une rep de moins romprait sa réserve).
   // La décharge et le repli gardent cette ligne : l'écran la dit comme les autres jours, jamais « Poids du corps × » sans nombre.
   function sansNombreDeReps(c) {
@@ -12723,7 +12772,7 @@
     if (k.petitMax) return k.protegee || (k.reprise && !k.retente && k.plusFacile) ? PLUS_FACILE : repsDites(c.ligne.vise, cle) + ' par série';
     if (k.reprise) return AUTANT + ', ' + repsDites(c.ligne.vise, cle) + ' au plus';
     if (k.niveau > k.plafond) return repsDites(c.ligne.vise, cle) + ', pas plus';
-    if (k.niveau >= k.haut) return AUTANT;
+    if (enHautAuCorps(k)) return AUTANT;
     return nombreFr(k.bas, regle('corps.bas')) + ' à ' + repsDites(k.haut, 'corps.haut');
   }
   function phraseDuCorps(c, court) {
@@ -12742,11 +12791,29 @@
     if (court) return derniere();
     // Au-delà du plafond, « autant que tu peux » et « avec 1 en réserve » seraient faux : la série s'arrête au plafond, la marge est ce qu'elle est.
     if (k.niveau > k.plafond) return 'Première série' + DEUX_POINTS + repsDites(k.plafond, 'corps.plafond') + ' propres, et tu t\'arrêtes là, même s\'il t\'en reste. ' + derniere();
-    return 'Première série' + DEUX_POINTS + (k.niveau >= k.haut
+    return 'Première série' + DEUX_POINTS + (enHautAuCorps(k)
       ? 'autant que tu peux proprement' + (k.niveau >= k.plafond ? ', jusqu\'à ' + repsDites(k.plafond, 'corps.plafond') : '')
       : 'entre ' + nombreFr(k.bas, regle('corps.bas')) + ' et ' + repsDites(k.haut, 'corps.haut')) + garde() + '. Les suivantes peuvent baisser. ' + derniere();
   }
   var REPERE_DE_COACHS = ' C\'est un repère de coachs, pas une règle prouvée.';
+  // 0 rep à la dernière séance : le fait, puis quoi faire. Une seule séance à 0 chez qui en faisait : un jour sans, on réessaie. Sinon la version plus facile, ou son absence.
+  function phraseDuZeroAuCorps(z, reference, court) {
+    var tete = z.jamais ? 'Pas encore une rep à cet exercice.' : 'Pas une rep à ta dernière séance.';
+    if (court) return tete;
+    var avant = function () {
+      return ' ' + quand(z.avant.date, reference, true, cite(FAIT, { quoi: 'zero_corps' })) + DEUX_POINTS +
+        Modele().enumerer(z.avant.reps.map(function (r) { return nombreFr(r, cite(FAIT, { quoi: 'zero_corps', champ: 'reps' })); })) + '.';
+    };
+    var suite = function () {
+      if (z.encore < ZEROS_POUR_CHANGER && !z.jamais) {
+        return ' Autant que tu peux proprement' + (z.reserve > 0 ? ', avec ' + nombreFr(z.reserve, regle('corps.reserve')) + ' en réserve.' : '.');
+      }
+      return z.version ? ' Une version plus facile te donne du travail en attendant.' : ' Je n\'ai pas de version plus facile à te proposer.';
+    };
+    return tete + (z.avant ? avant() : '') + suite();
+  }
+  var POURQUOI_ZERO_AU_CORPS = 'Sans une seule rep, la série ne donne pas de travail à tes muscles. Je ne te donne donc pas de nombre à viser' + DEUX_POINTS +
+    'une rep propre, d\'abord. Une version plus facile, dont tu fais plusieurs reps, sert à la préparer.' + REPERE_DE_COACHS;
   function pourquoiDuCorps(c) {
     var k = corpsDe(c);
     if (k.petitMax) {
@@ -17593,10 +17660,11 @@
     ajouterMarche: ajouterMarche,
     NON_MARCHE: NON_MARCHE,
     // 16/11/2026 — essayer la marche (§9.17 bis delta, I49, I220 à I223).
-    SERIES_ESSAI_MIN: SERIES_ESSAI_MIN,
+    SERIES_ESSAI_MIN: SERIES_ESSAI_MIN, JOURS_MARCHE_FAITE: JOURS_MARCHE_FAITE,
     RESERVE_ESSAI_MARCHE: RESERVE_ESSAI_MARCHE,
     seuilDeTenueDeMarche: seuilDeTenueDeMarche,
-    marcheTenue: marcheTenue,
+    marcheTenue: marcheTenue, changementDurable: changementDurable, detailDessousAZero: detailDessousAZero, bornesDuBut: bornesDuBut,
+    retourAUneRep: retourAUneRep, retourTitre: retourTitre, retourDetail: retourDetail, OUI_RETOUR: OUI_RETOUR,
     repliDeLaMarche: repliDeLaMarche,
     finDeLaMarche: finDeLaMarche,
     phraseEssaiDeMarche: phraseEssaiDeMarche,
@@ -17620,7 +17688,7 @@
     consigneDepartLeste: consigneDepartLeste,
     seanceDuContrat: seanceDuContrat,
     consigneDExercice: consigneDExercice,
-    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
+    viseDeLaSerie: viseDeLaSerie, hautDeLaMarche: hautDeLaMarche, corpsDe: corpsDe, enHautAuCorps: enHautAuCorps, pourquoiDuCorps: pourquoiDuCorps, sansMajuscule: sansMajuscule, CORPS_SERIES_DURES: CORPS_SERIES_DURES,
     INSECABLE: INSECABLE,
     // 201 — D'où ça vient, et les mots du coach.
     TYPES_DE_SOURCE: TYPES_DE_SOURCE,

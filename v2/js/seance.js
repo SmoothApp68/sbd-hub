@@ -1178,6 +1178,8 @@
     exos[iM] = Object.assign({}, exos[iM], { essai_marche: {
       depart: ancien.exercise_slug, nomDepart: typeof o.nomDepart === 'string' && o.nomDepart ? o.nomDepart : null,
       origine: origine, bas: typeof o.bas === 'number' ? o.bas : null, repli: null } });
+    // 23/12/2026 — vers une version PLUS FACILE (le départ est à 0 rep) ; `durable` : la fin de séance peut la proposer pour la routine.
+    if (o.dessous === true) Object.assign(exos[iM].essai_marche, { dessous: true, durable: o.durable === true });
     return avecExercices(apres, exos);
   }
   // ── 23/12/2026 — FINIR EN VERSION PLUS FACILE (au poids du corps, specs/deltas/2026-12-23-poids-du-corps.md) ─────────
@@ -1286,6 +1288,8 @@
     var sortie = [];
     exos.forEach(function (exo) {
       if (!exo || exo.ajout) return;
+      // 23/12/2026 — « Essayer une rep » : l'essai n'est un écart avec la routine que si une rep est passée.
+      if (exo.essai_rep === true && !(exo.series || []).some(function (q) { return partEnBase(q) && Number(q.reps) >= 1; })) return;
       if (!exo.essai_marche) { sortie.push(exo); return; }
       var dep = exo.essai_marche.depart;
       var present = exos.some(function (e) { return e && e !== exo && !e.essai_marche && e.exercise_slug === dep; });
@@ -1308,6 +1312,17 @@
       series: seriesInitiales(idSerie, o)
     });
     return normaliserGroupes(avecExercices(seance, exos));
+  }
+
+  // 23/12/2026 — « Essayer une rep » : une seule série de l'exercice quitté à 0 rep, juste avant la version plus facile (avant son superset),
+  // qui garde toutes ses séries.
+  function essayerUneRep(seance, iExo, slug, idSerie) {
+    var avant = seance.exercices, i = iExo, g = avant[iExo] && avant[iExo].groupe_superset;
+    while (g && i > 0 && avant[i - 1].groupe_superset === g) i--;
+    var apres = insererExercice(seance, i, slug, idSerie, { series: 1 });
+    var exos = apres.exercices.slice();
+    exos[i] = Object.assign({}, exos[i], { essai_rep: true });
+    return avecExercices(apres, exos);
   }
 
   // Supprimer un bloc entier, ou une seule de ses branches. Les deux passent
@@ -4009,6 +4024,7 @@
     remettreDepartApresMarche: remettreDepartApresMarche,
     continuerMarche: continuerMarche,
     exercicesPourLaRoutine: exercicesPourLaRoutine,
+    essayerUneRep: essayerUneRep,
     retirerExercices: retirerExercices, remettreExercices: remettreExercices,
     compterAEffacer: compterAEffacer,
     valider: valider,

@@ -3212,7 +3212,8 @@
             !seance.edition && !exo.essai_marche) {
           var M4 = Moteur(), V4 = Voix();
           var ds = kl.fondement && Array.isArray(kl.fondement.deuxSeances) ? kl.fondement.deuxSeances : [];
-          var reponseM = Object.prototype.hasOwnProperty.call(marcheReponses, slug) ? marcheReponses[slug] : null;
+          // Une réponse donnée AVANT que la marche visée ne retombe à 0 rep ne ferme plus le chemin (`reponsePerimee`, un fait de l'app).
+          var reponseM = ech.reponsePerimee !== true && Object.prototype.hasOwnProperty.call(marcheReponses, slug) ? marcheReponses[slug] : null;
           // 16/11/2026 (« Essayer la marche ») — les faits des gardes : les séries de travail restantes du départ, la marche déjà dans la
           // séance ou dans la routine.
           var faitsEssai = faitsDeLEssai(e, seance, exo, slug, ech);
@@ -3233,6 +3234,23 @@
                               essai: true, restantes: faitsEssai.restantes, bas: zm.bas, nomDepart: dM.nomDepart };
             x.phrases.push({ ou: 'marche.titre', texte: capMT.texte, citations: capMT.citations });
             x.phrases.push({ ou: 'marche.detail', texte: capMD.texte, citations: capMD.citations });
+          }
+        }
+        // 23/12/2026 — LE RETOUR VERS L'EXERCICE QUITTÉ À 0 REP (`Moteur.retourAUneRep`) : la place de la carte « marche suivante », jamais en plus d'elle.
+        var ret = slug && e.retours && Object.prototype.hasOwnProperty.call(e.retours, slug) ? e.retours[slug] : null;
+        if (ret && coachee && !sansCoachX && !x.carteMarche && !x.carteLest && !marchesPosees[slug] && !(kl && kl.allegee) && intentionX !== 'entretien' &&
+            !seance.edition && !exo.essai_marche) {
+          var M6 = Moteur(), V6 = Voix();
+          var dR = M6.retourAUneRep({ depart: ret.depart, nom: ret.nom, le: ret.le, refuseLe: ret.refuseLe || null, aujourdHui: seance.debut,
+            dejaLa: ret.dansLaRoutine === true || (seance.exercices || []).some(function (q) { return !!q && q.exercise_slug === ret.depart; }),
+            commence: (exo.series || []).some(function (q) { return !!q && Seance().partEnBase(q); }) });
+          if (dR) {
+            marchesPosees[slug] = true;
+            var capRT = V6.capturer(function () { return M6.retourTitre(dR); });
+            var capRD = V6.capturer(function () { return M6.retourDetail(cat && cat.nom ? cat.nom : slug); });
+            x.carteMarche = { titre: capRT.texte, detail: capRD.texte, oui: M6.OUI_RETOUR, non: M6.NON_MARCHE, cible: dR.cible, nom: dR.nom, retour: true, type: 'marche', proposable: true };
+            x.phrases.push({ ou: 'marche.titre', texte: capRT.texte, citations: capRT.citations });
+            x.phrases.push({ ou: 'marche.detail', texte: capRD.texte, citations: capRD.citations });
           }
         }
         // 149 (MOTEUR §9.17 ter) — LES FIGURES EN SECONDES : la tenue max, les tenues, la carte. Une règle par discipline,
@@ -3306,10 +3324,12 @@
     var out = { depart: em.depart, nomDepart: nomDepart, nom: nom, n: n, faitesDepart: faitesDepart, bas: nombre(em.bas),
                 texte: null, annuler: null, repli: null, fin: null };
     if (!faites.length) {
-      out.texte = M.phraseEssaiDeMarche({ nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart });
+      var cE = cat[exo.exercise_slug];
+      out.texte = M.phraseEssaiDeMarche({ nom: nom, n: n, faites: faitesDepart, nomDepart: nomDepart, charge: em.dessous === true && !!cE && cE.mesure === 'charge_reps' });
       out.annuler = M.ANNULER_ESSAI_MARCHE;
     }
-    var r = M.repliDeLaMarche({ series: faites, bas: em.bas, repondu: !!em.repli });
+    // Vers une version plus facile, aucun repli : le départ est à 0 rep, y revenir ne donnerait rien.
+    var r = em.dessous === true ? null : M.repliDeLaMarche({ series: faites, bas: em.bas, repondu: !!em.repli });
     if (r) {
       out.repli = { reps: r.reps, texte: M.phraseRepliDeMarche({ nom: nom, reps: r.reps, nomDepart: nomDepart }),
                     remettre: M.remettreDepart(nomDepart), continuer: M.CONTINUER_MARCHE };
@@ -3318,12 +3338,14 @@
     var jourE = M.jourCivil(seance.debut);
     var blocs = jourE ? M.exercicesEnBloc((e.programme && e.programme.blocs) || [], jourE) : {};
     var enBloc = !!(blocs[em.depart] || blocs[exo.exercise_slug]);
-    var f = M.finDeLaMarche({ faites: faites, bas: em.bas, manuelle: fm.manuelle === true, enBloc: enBloc });
+    var f = M.finDeLaMarche({ faites: faites, bas: em.bas, manuelle: fm.manuelle === true, enBloc: enBloc,
+      dessous: em.dessous === true, durable: em.durable === true, routine: fm.routine || '' });
     if (f && em.repli !== 'remis') {
       out.fin = { reps: f.reps, routine: fm.routine || '', oui: M.ouiFinDeMarche(fm.routine || ''), non: M.JUSTE_AUJOURDHUI_MARCHE,
                   texte: M.phraseFinDeMarche({ nom: nom, reps: f.reps, nomDepart: nomDepart, routine: fm.routine || '' }) };
     }
     out.enBloc = enBloc;
+    out.dessous = em.dessous === true;
     out.manuelle = fm.manuelle === true;
     return out;
   }
@@ -4462,7 +4484,8 @@
       }
       // 180 (A-F-02, D4, 28/10/2026) — AU POIDS DU CORPS, LA MARCHE D'EN DESSOUS : quatre séances sans progrès en reps, la carte de la
       // marche du rang juste en dessous de l'échelle de l'exercice. Là où l'escalier de la charge n'a rien à proposer (ni cran, ni repli).
-      var mDessous = marcheDuDessous(e, seance, slug, c, jour, marches, compteurs);
+      var exoD = (seance.exercices || []).filter(function (q) { return !!q && q.exercise_slug === slug && !q.ajout; })[0] || null;
+      var mDessous = marcheDuDessous(e, seance, slug, c, jour, marches, compteurs, exoD ? faitsDeLEssai(e, seance, exoD, slug, null).restantes : null);
       if (mDessous) { sortie[slug] = mDessous; return; }
       // §10 bis (113, 16/10/2026) — AU PLAFOND DE SA SALLE : l'escalier du plafond (la série de plus, la dégressive,
       // un frère plus chargeable, puis le maintien) ; jamais le schéma ni le repli — c'est la salle qui bloque.
@@ -4640,7 +4663,7 @@
   // le niveau en reps ne monte pas) ; le plan décide : la consigne est celle d'un corps (`Moteur.corpsDe`), le
   // compteur est à un déclenchement (4, 8, …), l'app a lu au catalogue une marche du rang juste en dessous (`escalier.dessous[slug]`).
   // Une marche proposée ne revient pas avant le prochain progrès (`marcheProposee`) ; même réponse que les autres marches (un pari).
-  function marcheDuDessous(e, seance, slug, c, jour, marches, compteurs) {
+  function marcheDuDessous(e, seance, slug, c, jour, marches, compteurs, restantes) {
     var M = Moteur();
     var k = c.consigne;
     var E = e.escalier;
@@ -4651,10 +4674,11 @@
     if (d0 && d0.slug && d0.nom && z) {
       var vue = marches.filter(function (x) { return x && x.exercice === slug && x.marche === M.MARCHE_DESSOUS; });
       var ici = vue.filter(function (x) { return x.seance === seance.id; })[0];
-      if (vue.length && !ici) {
-        var derniere = vue.map(function (x) { return x.jour; }).sort().pop();
-        if (z.zeros.filter(function (j) { return j > derniere; }).length < M.PAS_ESCALIER) return null;
-      }
+      // Seul « Pas maintenant » fait attendre : un essai accepté pour un jour laisse l'exercice à 0, la carte revient à la séance suivante.
+      var dite = vue.slice().sort(function (x, y) { return x.jour < y.jour ? 1 : x.jour > y.jour ? -1 : 0; })[0];
+      if (dite && !ici && dite.reponse === 'refusee' && z.zeros.filter(function (j) { return j > dite.jour; }).length < M.PAS_ESCALIER) return null;
+      // La version prend la place des séries restantes : la même garde que toute marche essayée.
+      if (!ici && restantes !== null && restantes < M.SERIES_ESSAI_MIN) return null;
       var p = { marche: M.MARCHE_DESSOUS, n: 1, compteur: 0, declenchement: true, zone: null, aZero: true,
                 dessous: { slug: d0.slug, nom: d0.nom } };
       if (ici) { p.reponse = ici.reponse; return p; }
@@ -4663,7 +4687,12 @@
       p.carte = capP.texte;
       retenirCitationsDeCarte(p.carte, capP.citations);
       p.carte.cible = d0.slug;
-      p.carte.detail = M.detailDessous(d0.nom);
+      p.carte.essai = true;
+      p.carte.durable = M.changementDurable(z);
+      p.carte.bas = M.bornesDuBut({ slug: d0.slug, objectif: e.objectif }).bas;
+      var catZ = e.catalogue && e.catalogue[slug];
+      p.carte.nomDepart = catZ && catZ.nom ? catZ.nom : slug;
+      p.carte.detail = M.detailDessousAZero(d0.nom, p.carte.nomDepart, d0.origine);
       return p;
     }
     // 23/12/2026 — ON TIENT PEU DE REPS (`fondement.auCorps.cote`) : finir en version plus facile, tout de suite. Après une proposition, elle ne revient qu'au bout
@@ -4689,6 +4718,8 @@
       return q;
     }
     if (!k || !corps || Number(k.palier) !== 0 || !c.compteur || !c.compteur.meilleur) return null;
+    // 23/12/2026 — ARRIVÉE EN HAUT (`Moteur.enHautAuCorps`) : le coach ne demande plus de reps en plus. Ne pas en faire plus n'y dit pas « c'est trop dur ».
+    if (M.enHautAuCorps(corps)) return null;
     var d = d0;
     if (!d || !d.slug || !d.nom) return null;
     var cpt = c.compteur.compteur;
@@ -6661,6 +6692,15 @@
         if (plan.intention === 'entretien' || x.intention === 'entretien' || x.mode === 'entretien') e49('une carte en Entretenir');
         if (x.carteLest) e49('avec la carte du lest');
         if (k && k.allegee) e49('pendant une semaine allégée');
+        if (cm.retour) {
+          // 23/12/2026 — « Essayer une rep » : l'exercice quitté à 0, plus essayé depuis quatre semaines, absent de la séance et de la routine.
+          var rt49 = entrees && entrees.retours && entrees.retours[x.slug];
+          var j49 = function (d) { return d ? Date.parse(M.jourCivil(d) + 'T00:00:00Z') / 86400000 : -Infinity; };
+          if (!rt49 || rt49.depart !== cm.cible) e49('un retour vers un exercice qui n’a pas été quitté à 0 rep');
+          else if (j49(entrees.seance.debut) - Math.max(j49(rt49.le), j49(rt49.refuseLe)) <= M.JOURS_MARCHE_FAITE) e49('un retour avant quatre semaines');
+          if (entrees && ((rt49 && rt49.dansLaRoutine) || (entrees.seance.exercices || []).some(function (q) { return !!q && q.exercise_slug === cm.cible; }))) e49('un retour vers un exercice déjà là');
+          return;
+        }
         if (cm.secondes) {
           // 149 (MOTEUR §9.17 ter) — la carte EN SECONDES : la tenue max de chaque séance lue (Franc : la dernière)
           // atteint le seuil du catalogue ; la dernière est celle du jour, validée (la carte lit la tenue max du jour).
@@ -6705,7 +6745,8 @@
         if (une49 ? /deux séances/.test(String(cm.titre)) : !/deux séances de suite/.test(String(cm.titre))) {
           e49('la carte ne dit pas la règle du réglage « ' + plan.reglage + ' » (' + cm.titre + ')');
         }
-        var rep = plan.marcheReponses && Object.prototype.hasOwnProperty.call(plan.marcheReponses, x.slug)
+        var perimee49 = !!(entrees && entrees.echelles && entrees.echelles[x.slug] && entrees.echelles[x.slug].reponsePerimee === true);
+        var rep = !perimee49 && plan.marcheReponses && Object.prototype.hasOwnProperty.call(plan.marcheReponses, x.slug)
           ? plan.marcheReponses[x.slug] : null;
         if (rep && rep.r === 'oui') e49('la carte revient après « Ajouter »');
         if (rep && rep.r === 'non') {
@@ -7108,6 +7149,7 @@
     if (f.test) fait.test = { charge: f.test.charge, reps: [f.test.reps], date: f.test.date || null, niveau: f.test.niveau };
     // 23/12/2026 (I26) — le raté de peu (I273) : la charge tenue à une rep de la visée, sa date ; la phrase le citait sans source.
     if (f.rateDePeu) fait.rate_de_peu = { charge: f.rateDePeu.charge, reps: [f.rateDePeu.reps], date: f.rateDePeu.date };
+    if (f.zeroAuCorps && f.zeroAuCorps.avant) fait.zero_corps = { charge: 0, reps: f.zeroAuCorps.avant.reps.slice(), date: f.zeroAuCorps.avant.date };   // la dernière séance où des reps sont passées
     if (f.rouvert) fait.rouvert = { charge: f.rouvert.charge, reps: [f.rouvert.reps] };   // la dernière charge connue, d'où la recherche repart
     if (f.zoneFigee) fait.zone_figee = { date: f.zoneFigee.date || null };
     // MOTEUR §9.54 — les séances que le coach n'a pas lues : un fait daté chacune (`non_lue.<rang>`), jamais une date écrite autrement que citée (I26).
@@ -7243,7 +7285,7 @@
     // tient sur 2 séries »).
     jour.forEach(function (g) { nbSeries.push(g.reps.length); });
     var niveauxDuJour = suite ? [suite.niveau, suite.repsMax].filter(function (v) { return typeof v === 'number'; }) : [];
-    var lesCorps = [f.auCorps, f.premiereAuCorps, suite && suite.auCorps].filter(Boolean);
+    var lesCorps = [f.auCorps, f.premiereAuCorps, f.zeroAuCorps, suite && suite.auCorps].filter(Boolean);
     function corpsDit(champ) {
       var v = lesCorps.map(function (c) { return c[champ]; }).filter(function (n) { return typeof n === 'number'; });
       return v.length ? { valeurs: v } : null;
@@ -10372,7 +10414,8 @@
     var reps = travail.map(function (q) { return nombre(q.reps); });
     if (faites.length && (ex.texte || ex.annuler)) err('I220', '« C’est fait » ou « Annuler » avec une série de la marche faite');
     if (!faites.length && (!ex.texte || !ex.annuler)) err('I220', 'la marche essayée sans « C’est fait » ni « Annuler »');
-    if (ex.texte && !/avec 2 en réserve\./.test(ex.texte)) err('I220', 'l’essai ne dit pas « avec 2 en réserve » (' + ex.texte + ')');
+    var d221 = em.dessous === true;
+    if (ex.texte && !/avec 2 en réserve\./.test(ex.texte) && !(d221 && /série par série\./.test(ex.texte))) err('I220', 'l’essai ne dit pas « avec 2 en réserve » (' + ex.texte + ')');
     var tous = [ex.texte, ex.repli && ex.repli.texte, ex.fin && ex.fin.texte].filter(Boolean).join(' ');
     if (/échec/i.test(tous)) err('I220', 'l’échec sur la marche (' + tous + ')');
     var b = nombre(em.bas);
@@ -10381,18 +10424,20 @@
     var fm = (entrees && entrees.essaisDeMarche) || {};
     if (ex.fin) {
       if (!tenue) err('I221', 'la carte de fin sans marche tenue (' + JSON.stringify(reps) + ', seuil ' + seuil + ')');
-      if (fm.manuelle !== true) err('I221', 'la carte de fin sur une routine du programme du coach');
-      if (ex.enBloc) err('I221', 'la carte de fin pour un exercice d’un bloc du programme');
+      if (d221 && em.durable !== true) err('I221', 'la routine changée après une seule séance à 0 rep');
+      if (!d221 && fm.manuelle !== true) err('I221', 'la carte de fin sur une routine du programme du coach');
+      if (!d221 && ex.enBloc) err('I221', 'la carte de fin pour un exercice d’un bloc du programme');
       if (JSON.stringify(ex.fin.reps) !== JSON.stringify(reps)) err('I221', 'la carte de fin ne dit pas les reps faites (' + JSON.stringify([ex.fin.reps, reps]) + ')');
-    } else if (tenue && fm.manuelle === true && !ex.enBloc && em.repli !== 'remis') {
+    } else if (tenue && em.repli !== 'remis' && (d221 ? em.durable === true && !!fm.routine : fm.manuelle === true && !ex.enBloc)) {
       err('I221', 'la marche tenue sur une routine manuelle, sans carte de fin');
     }
     var r0 = reps.length ? reps[0] : null;
     if (ex.repli) {
+      if (d221) err('I222', 'un repli vers un exercice à 0 rep');
       if (em.repli) err('I222', 'le repli proposé une seconde fois');
       if (r0 === null || r0 < 1 || r0 >= seuil) err('I222', 'le repli hors de 1 rep à sous ' + seuil + ' (' + r0 + ')');
       if (r0 === 0) err('I222', 'deux voix après un 0 rep');
-    } else if (!em.repli && r0 !== null && r0 >= 1 && r0 < seuil) {
+    } else if (!d221 && !em.repli && r0 !== null && r0 >= 1 && r0 < seuil) {
       err('I222', 'la 1re série sous le seuil sans repli (' + r0 + ' < ' + seuil + ')');
     }
   }
@@ -10774,6 +10819,7 @@
       if (m.aZero !== true && (!M.corpsDe(k) || Number(k.palier) !== 0)) erreurs.push(nom + 'la marche d’en dessous hors d’un exercice au poids du corps');
       // MOTEUR §9.35 — 0 rep au poids du corps est l'autre porte : compteur à 0, déclenchée d'emblée (la carte le dit).
       if (m.petit === true && !(M.corpsDe(k) && M.corpsDe(k).cote === 'facile')) erreurs.push(nom + 'une version plus facile à qui tient ses reps');
+      if (m.aZero !== true && m.petit !== true && M.enHautAuCorps(M.corpsDe(k))) erreurs.push(nom + 'une version plus facile à qui est en haut de ses reps');
       if (m.aZero === true || m.petit === true) {
         if (m.compteur !== 0 || m.declenchement !== true) erreurs.push(nom + 'la marche après un 0 rep ou un petit max déclenche à compteur 0');
       } else {

@@ -9617,8 +9617,18 @@
     toutes[cle] = { r: valeur, le: jourDuJour() };
     await poserProfil({ cartes_semaine: toutes });
   }
+  // 23/12/2026 — LA VERSION PLUS FACILE que la personne peut faire (`Modele.versionPlusFacile`) : les faits, une fois pour la consigne et la carte.
+  // `presents` : les exercices déjà dans la séance ; `aZero` : l'exercice est à 0 rep, un exercice hors de son échelle peut le remplacer.
+  function versionPlusFacileDe(index, slug, presents, aZero) {
+    var ecartes = Profil.ecartesDe(profil);
+    return Modele.versionPlusFacile(index, slug, {
+      hors: horsDuMateriel(index), sansNegative: Profil.plus65DuProfil(profil, new Date()) === true, sansEchelle: aZero === true,
+      tenus: faits.marchesTenues(corpus()),
+      exclus: function (s) { return ecartes.indexOf(s) >= 0 || (presents || []).indexOf(s) >= 0 || faits.essaiAZero(corpus(), s, index) !== null; }
+    });
+  }
   function plusFacileDe(index, slug) {
-    var d = Modele.marcheDEnDessous(index, slug);
+    var d = versionPlusFacileDe(index, slug, null, faits.essaiAZero(corpus(), slug, index) !== null);
     if (!d) return null;
     return { le: faits.seancesDeLExercice(corpus(), d.slug).map(function (g) { return String(g.seance.debut); }).sort().pop() || null };
   }
@@ -10511,6 +10521,7 @@
       echelles[slug] = { marche: m, nomCible: c.nom || m.cible[0], aide: index[slug].charge === 'assistance',
                          cibleHabilete: c.nature ? c.nature === 'habilete' : c.habilete === true,
                          cibleFaiteLe: datesFaites[m.cible[0]] || null,
+                         reponsePerimee: faits.essaiAZero(corpus(), m.cible[0], index) !== null,
                          dansLaRoutine: (m.cible || []).some(function (t) { return slugsRoutineE.indexOf(t) >= 0; }) };
     });
     // 149 (MOTEUR §9.17 ter) — LES FIGURES : pour chaque exercice d'une échelle de figures (marches en secondes, lues
@@ -10523,6 +10534,14 @@
       var dessous = Modele.marcheDEnDessous(index, slug);
       figures[slug] = { tenues: faits.tenuesDeLExercice(corpus(), slug).map(function (t) { return t.max; }),
                         dessous: dessous ? (dessous.nom || dessous.slug) : null, seuil: Modele.seuilDeLaMarche(index[slug]) };
+    });
+    // 23/12/2026 — LES RETOURS : l'exercice quitté à 0 rep pour celui-ci (`faits.departAZero`), et le dernier « Pas maintenant ». Le plan décide.
+    var retours = {};
+    exos.forEach(function (x) {
+      var slug = x && x.exercise_slug, d = slug && index[slug] ? faits.departAZero(corpus(), slug, index) : null;
+      if (!d) return;
+      var r = reponsesDesCartes()[cleDuRetour(d.depart)];
+      retours[slug] = { depart: d.depart, nom: Modele.nommer(index, d.depart), le: d.le, refuseLe: r && r.le ? r.le : null, dansLaRoutine: slugsRoutineE.indexOf(d.depart) >= 0 };
     });
     var lestPlan = lestReponseDe();
     if (demoModeEscalier() === 'lest') {
@@ -10586,6 +10605,7 @@
       // MOTEUR §9.17 bis (127) — l'échelle : les marches à proposer et les réponses du profil.
       echelles: echelles,
       figures: figures,
+      retours: retours,
       marcheReponses: marcheReponsesDe(),
       // 16/11/2026 (« Essayer la marche ») — la routine de la séance est-elle MANUELLE (hors du dossier du programme construit
       // par le coach) ? Son nom. Le plan décide de la carte de fin (I221) ; l'app ne fait que lire.
@@ -10909,9 +10929,9 @@
       // MOTEUR §9.35 — 0 REP AU POIDS DU CORPS : la marche d'en dessous tout de suite. Le fait : `faits.essaiAZero`. Le plan décide.
       var rate = faits.essaiAZero(corpus(), s, index);
       if (!rate && (!k || !Moteur.corpsDe(k) || Number(k.palier) !== 0)) return;
-      var mD = Modele.marcheDEnDessous(index, s);
-      if (mD && presentsD.indexOf(mD.slug) < 0) {
-        dessous[s] = { slug: mD.slug, nom: Modele.nommer(index, mD.slug) };
+      var mD = versionPlusFacileDe(index, s, presentsD, !!rate);
+      if (mD) {
+        dessous[s] = { slug: mD.slug, nom: Modele.nommer(index, mD.slug), origine: mD.origine };
         if (rate) aZero[s] = rate;
       }
     });
@@ -11742,6 +11762,8 @@
       reponseEnCours = false;
     }
     if (seance && acceptee && rempl) return remplacerAuPlafond(iExo, x.slug, m.carte.vers);
+    // À 0 rep : la version plus facile PREND LA PLACE des séries restantes (le geste d'« Essayer », avec « Annuler » et la question de fin).
+    if (seance && acceptee && dessous && m.aZero === true && !demoEscalier()) return essayerLaMarche(iExo, x, m.carte);
     if (seance && acceptee && dessous && !demoEscalier()) {
       var avantAjoutD = seance.exercices;
       seance = m.petit === true ? Seance.finirEnPlusFacile(seance, iExo, m.carte.cible, uuid, m.garde)
@@ -11919,12 +11941,27 @@
   //   · « Pas maintenant » : `{ r: 'non', le, aide }` — `aide`, la charge de la dernière séance quand l'exercice est
   //     une aide (la carte revient à une aide plus légère). La séance ne change pas.
   // La démonstration (`demoEscalier`) garde la réponse EN MÉMOIRE (`demoMarche`) : rien ne s'écrit.
+  // 23/12/2026 — « Essayer une rep » : une série de l'exercice quitté à 0 rep, avant la version plus facile. « Pas maintenant » : la même attente (`Moteur.retourAUneRep`).
+  function cleDuRetour(slug) { return 'une_rep:' + slug; }
+  async function repondreRetour(iExo, carte, oui) {
+    if (demoEscalier()) { rendreSeance(); return; }
+    if (oui) {
+      seance = Seance.essayerUneRep(seance, iExo, carte.cible, uuid);
+      await apresStructure();
+      return;
+    }
+    var toutes = Object.assign({}, reponsesDesCartes());
+    toutes[cleDuRetour(carte.cible)] = { r: 'non', le: jourDuJour() };
+    await poserProfil({ cartes_semaine: toutes });
+    if (seance) rendreSeance();
+  }
   async function repondreMarche(iExo, reponse, carteLest) {
     if (!seance || enEdition() || reponseEnCours) return;
     var x = planDeLExercice(iExo);
     // 175 — `carteLest` : la réponse vient de la carte du lest (la variante sans matériel), pas de la carte « marche suivante ».
     var carte = carteLest || (x && x.carteMarche);
     if (!carte) return;
+    if (carte.retour === true) return repondreRetour(iExo, carte, reponse === 'oui');
     // 16/11/2026 (« Essayer la marche ») — la carte en reps : « Essayer » REMPLACE les séries restantes (`essayerLaMarche`),
     // sans rien écrire au profil. Le chemin du lest (la variante, 175) et les figures en secondes gardent l'ajout d'avant.
     if (!carteLest && carte.essai === true && reponse === 'oui') return essayerLaMarche(iExo, x, carte);
@@ -11975,7 +12012,7 @@
     var cible = carte.cible;
     heriterRoutine(iExo, cible);
     seance = Seance.essayerMarche(seance, iExo, cible, uuid, { bas: typeof carte.bas === 'number' ? carte.bas : null,
-      nomDepart: carte.nomDepart || null });
+      nomDepart: carte.nomDepart || null, dessous: carte.aZero === true, durable: carte.durable === true });
     seance = Seance.noterGeste(seance, { geste: 'marche_essayee', slug: depart, vers: cible });
     await apresStructure();
   }
@@ -12021,7 +12058,7 @@
   function finsDeMarcheDuPlan() {
     var p = planActuel();
     return ((p && p.exercices) || []).filter(function (x) { return x && x.essaiMarche && x.essaiMarche.fin; }).map(function (x) {
-      return { iExo: x.iExo, depart: x.essaiMarche.depart, vers: x.slug, texte: x.essaiMarche.fin.texte,
+      return { iExo: x.iExo, depart: x.essaiMarche.depart, vers: x.slug, dessous: x.essaiMarche.dessous === true, texte: x.essaiMarche.fin.texte,
                oui: x.essaiMarche.fin.oui, non: x.essaiMarche.fin.non };
     });
   }
@@ -12045,6 +12082,9 @@
     });
     if (!faites.length) return;
     await poserRoutineVoulue(routine, voulues);
+    // Vers plus facile, rien au profil : « oui » y dirait « la marche au-dessus est ajoutée », et fermerait le lest puis le retour.
+    faites = faites.filter(function (f) { return f.dessous !== true; });
+    if (!faites.length) return;
     var toutes = Object.assign({}, (profil && profil.marche_reponses && typeof profil.marche_reponses === 'object' &&
       !Array.isArray(profil.marche_reponses)) ? profil.marche_reponses : {});
     faites.forEach(function (f) { toutes[f.depart] = { r: 'oui', le: new Date().toISOString() }; });

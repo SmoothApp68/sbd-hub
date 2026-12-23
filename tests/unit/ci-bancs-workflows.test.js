@@ -3,7 +3,7 @@
 // CI sans gaspillage (27/11/2026) — ce que les workflows des bancs promettent, vérifié.
 //
 // Règle : on change la façon de lancer, jamais ce qui est vérifié. Ce test tient les promesses :
-//   · le passage à « prête » ne relance plus les bancs ;
+//   · un brouillon ne joue pas les bancs et ne porte JAMAIS la coche « banc-seance » ; le passage à « prête » les joue ;
 //   · `npm test` n'est écarté du banc complet QUE par bancs.yml (le job `unit` le joue, lui, sans condition) ;
 //   · les « trois verts » ont leur bouton ;
 //   · les bancs de PR jouent sur une horloge fixe ET la nuit joue l'heure réelle et chaque frontière de date
@@ -19,8 +19,37 @@ const charger = (p) => yaml.load(lire(p));
 
 describe('bancs.yml', () => {
   const y = charger('.github/workflows/bancs.yml');
-  test('un passage à « prête » ne relance rien', () => {
-    expect(y.on.pull_request.types).toEqual(['opened', 'synchronize', 'reopened']);
+  test('le passage à « prête » joue les bancs, et chaque push d\'une PR prête aussi', () => {
+    expect(y.on.pull_request.types).toEqual(['opened', 'synchronize', 'reopened', 'ready_for_review']);
+  });
+  test('⚠️ un brouillon ne porte pas la coche « banc-seance » : ni verte, ni sautée (GitHub lit « sautée » comme verte)', () => {
+    const pas = y.jobs.passages.steps.find((s) => s.id === 'bancs');
+    expect(pas.env.BROUILLON).toBe('${{ github.event.pull_request.draft }}');
+    // Le brouillon passe APRÈS la liste des fichiers : même une PR de texte en brouillon ne se dit pas vérifiée.
+    expect(pas.run.indexOf('reponse=brouillon')).toBeGreaterThan(pas.run.indexOf('bancs-necessaires.js'));
+    const j = y.jobs['banc-seance'];
+    expect(j.name).toContain("needs.passages.outputs.bancs == 'brouillon' && 'bancs pas joués (brouillon)' || 'banc-seance'");
+    expect(j.if).toBe('${{ !cancelled() }}');
+  });
+  test('⚠️ la coche « banc-seance » réunit la séance ET les bancs courts (le vrai script, joué)', () => {
+    const j = y.jobs['banc-seance'];
+    expect(j.needs).toEqual(['passages', 'seance', 'bancs-courts']);
+    const pas = j.steps.find((s) => /--assembler/.test(s.run || ''));
+    expect(pas.env.COURTS).toBe('${{ needs.bancs-courts.result }}');
+    const { spawnSync } = require('child_process');
+    const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'verdict-'));
+    const jouer = (BANCS, COURTS, code) => {
+      fs.writeFileSync(path.join(d, 'node'), '#!/bin/bash\nexit ' + code + '\n', { mode: 0o755 });
+      return spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', pas.run],
+        { cwd: d, env: { ...process.env, PATH: d + ':' + process.env.PATH, BANCS, COURTS } }).status;
+    };
+    try {
+      expect(jouer('oui', 'success', 0)).toBe(0);
+      for (const c of ['failure', 'skipped', 'cancelled', '']) expect(jouer('oui', c, 0)).not.toBe(0);
+      expect(jouer('oui', 'success', 1)).not.toBe(0);
+      expect(jouer('', 'skipped', 1)).not.toBe(0);   // réponse vide : jamais vert par défaut
+      expect(jouer('non', 'skipped', 1)).toBe(0);    // texte seul
+    } finally { fs.rmSync(d, { recursive: true, force: true }); }
   });
   test('le bouton des trois verts : workflow_dispatch avec le nombre de passages', () => {
     const entree = y.on.workflow_dispatch.inputs.passages;
@@ -94,7 +123,7 @@ describe('une PR de texte seul ne joue pas les bancs ; au moindre autre fichier,
   });
   test('le câblage : la réponse vide ou absente joue tout, le verdict répond toujours', () => {
     const y = charger('.github/workflows/bancs.yml');
-    for (const j of ['bancs-courts', 'seance']) expect(y.jobs[j].if).toBe("${{ needs.passages.outputs.bancs != 'non' }}");
+    for (const j of ['bancs-courts', 'seance']) expect(y.jobs[j].if).toBe("${{ needs.passages.outputs.bancs != 'non' && needs.passages.outputs.bancs != 'brouillon' }}");
     expect(y.jobs['banc-seance'].if).toBe('${{ !cancelled() }}');
     expect(y.jobs.passages.outputs.bancs).toBe('${{ steps.bancs.outputs.bancs }}');
   });
@@ -127,11 +156,15 @@ describe('test.yml : le job unit joue toujours npm test, sans condition', () => 
 
 describe('bancs-nuit.yml : ce que l\'horloge fixe retire des PR, la nuit le rejoue', () => {
   const y = charger('.github/workflows/bancs-nuit.yml');
-  const m = y.jobs.nuit.strategy.matrix.include;
-  test('planifié chaque nuit, et lançable à la main', () => {
-    expect(y.on.schedule.length).toBe(1);
-    expect(y.on.schedule[0].cron).toMatch(/^\d+ \d+ \* \* \*$/);
+  const chaqueNuit = y.jobs.nuit.strategy.matrix.include, chaqueLundi = y.jobs.semaine.strategy.matrix.include;
+  const m = chaqueNuit.concat(chaqueLundi);
+  test('une nuit sur sept joue tout, les autres l\'heure réelle ; aucun jour oublié, et lançable à la main', () => {
+    expect(y.on.schedule.map((s) => s.cron)).toEqual(['23 1 * * 0,2-6', '23 1 * * 1']);
     expect('workflow_dispatch' in y.on).toBe(true);
+    expect(y.jobs.nuit.if).toBeUndefined();
+    // Seule la nuit ordinaire est dispensée : le lundi, le bouton et un déclencheur inconnu jouent tout.
+    expect(y.jobs.semaine.if).toBe("${{ github.event.schedule != '" + y.on.schedule[0].cron + "' }}");
+    expect(chaqueNuit.map((e) => [e.commande, e.horloge])).toEqual([['node tests/banc/tout.js --sans-npm-test', 'reelle']]);
   });
   test('l\'heure réelle : le séquentiel ET le complet', () => {
     const reelles = m.filter((e) => e.horloge === 'reelle');
@@ -165,7 +198,10 @@ describe('bancs-nuit.yml : ce que l\'horloge fixe retire des PR, la nuit le rejo
   });
   test('chaque frontière joue le banc complet, et la nuit lit l\'heure réelle sans décalage de décor', () => {
     frontieres.forEach((e) => expect(e.commande).toBe('node tests/banc/tout.js --sans-npm-test'));
-    expect(JSON.stringify(y.jobs.nuit.steps)).toContain("date +'%Y-%m-%dT%H:%M:%S'");
+    for (const j of ['nuit', 'semaine']) expect(y.jobs[j].steps.some((s) => s.uses === './.github/actions/jouer-la-nuit')).toBe(true);
+    const a = JSON.stringify(charger('.github/actions/jouer-la-nuit/action.yml').runs.steps);
+    expect(a).toContain("date +'%Y-%m-%dT%H:%M:%S'");
+    expect(a).toContain('PIPESTATUS[0]');   // sans lui, `tee` avalerait le code de sortie
   });
 });
 
@@ -174,7 +210,7 @@ describe('une seule préparation des bancs', () => {
     const a = charger('.github/actions/preparer-banc/action.yml');
     expect(JSON.stringify(a.runs.steps)).toMatch(/SUPABASE/);
     const usages = [y => y.jobs['bancs-courts'], y => y.jobs.seance].map((f) => f(charger('.github/workflows/bancs.yml')))
-      .concat(charger('.github/workflows/bancs-nuit.yml').jobs.nuit);
+      .concat(Object.values(charger('.github/workflows/bancs-nuit.yml').jobs));
     usages.forEach((j) => expect(j.steps.some((s) => s.uses === './.github/actions/preparer-banc')).toBe(true));
   });
 });

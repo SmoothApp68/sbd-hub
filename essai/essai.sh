@@ -69,7 +69,7 @@ adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; for i in $(seq 40); 
 ordre demarrer 0; sleep 6; dis "démarrée : $(app)"
 ordre valider 0; sleep 5; dis "série validée : $(app) ; $(cartes)"
 eteindre; sleep 1; dis "écran éteint : $(cartes)"; relever; dis "écran verrouillé, lu sur l'image : $(cut -c1-400 /tmp/ecran.txt)"
-P2=$(place "Passer"); adb shell "input keyevent 224; sleep 1; input tap $P2"; sleep 3; dis "après Passer : $(cartes)"; adb shell input keyevent 224; sleep 1; dis "écran verrouillé : $(textes)"
+deplier; adb shell input keyevent 224; sleep 1; adb exec-out screencap -p > /tmp/ecran.png; tesseract /tmp/ecran.png /tmp/ecran --psm 11 tsv 2>/dev/null; dis "carte dépliée : $(cut -f12 /tmp/ecran.tsv | grep -v '^ *$' | tr '\n' ' ' | cut -c1-400)"; P2=$(place "+15"); adb shell "input keyevent 224; sleep 1; input tap $P2"; sleep 2; dis "après +15 : $(quand)"; P2=$(place "Passer"); adb shell "input keyevent 224; sleep 1; input tap $P2"; sleep 3; dis "après Passer : $(cartes)"; adb shell input keyevent 224; sleep 1; dis "écran verrouillé : $(textes)"
 rallumer; sleep 3; ordre lire 0; sleep 3; dis "de retour : $(cartes) ; $(app)"
 adb shell am force-stop app.essai.expediteur; adb shell am start -n app.essai.expediteur/.Envoi --es type text/csv --es fichier hevy >/dev/null 2>&1; for i in $(seq 20); do sleep 2; grep -q "trouvée" /tmp/page.log && break; done; dis "fichier partagé pendant la séance : $(app)"
 adb logcat -d > $S/logcat.txt; dis "plantages : $(grep -c "FATAL EXCEPTION" $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -30; grep -iE "TWALauncher|share|ungranted|rejected" $S/logcat.txt | grep -iE "$P|TWA|Dropping" | tail -8

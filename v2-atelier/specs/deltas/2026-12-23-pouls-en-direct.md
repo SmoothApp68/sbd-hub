@@ -2,6 +2,8 @@
 
 Complète : ECRAN-SAISIE-V1.md §7 · ECRAN-PROFIL-V1.md
 
+> La connexion, l'écran de séance et le graphique de fin sont remplacés par `2026-12-23-montre-retrouvee-seule.md`.
+
 Décision d'Aurélien du 23/12/2026 (maquette « Pouls » validée le même jour) : le pouls d'une montre pendant la séance, avec sa moyenne et
 son graphique à la fin. **Gardé sur le téléphone seulement, jamais envoyé.**
 

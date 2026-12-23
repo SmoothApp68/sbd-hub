@@ -3985,6 +3985,8 @@ const REGISTRE_ECRITURES = [
     raison: 'l’adresse d’envoi de CET appareil se pose sur le toucher de l’interrupteur (et rafraîchit le fuseau) ; sans réseau, rien n’est dit allumé' },
   { fn: 'quitterAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:quitterLesNotifications'],
     raison: 'éteindre ou se déconnecter efface l’adresse d’envoi de l’appareil : un envoi qu’on croit coupé doit l’être' },
+  { fn: 'quitterMesAutresAppareilsPush', chemin: 'liste-blanche', appelants: ['app.js:quitterMesAutresAppareils'],
+    raison: 'changer son mot de passe exige le serveur et coupe les envois vers les autres appareils (un téléphone perdu) ; celui-ci garde les siens' },
   // `executer` : une réponse du chantier 26 encore en file (une ligne, des champs) — par la file, elle aussi.
   { fn: 'majExercice', chemin: 'liste-blanche', appelants: ['app.js:executer'], raison: RAISON_BIBLIOTHEQUE }
 ];

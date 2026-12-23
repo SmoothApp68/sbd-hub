@@ -194,7 +194,8 @@
   function oublierLaMemoireDuCompte() {
     compteEnMemoire = null;
     viderPhotosFin();   // les photos et la vidéo de la page de fin, pas encore enregistrées
-    videoAttendUnePlace = false;
+    videoAttendUnePlace = false; partageLisible = false;
+    reposNatif.toutRetirer();   // ni sa charge, ni son repos ne restent sur l'écran verrouillé
     oublierLePouls();   // la montre se déconnecte ; le pouls déjà rangé reste dans SA base
     oublierLesPhotos();   // les aperçus du compte qui part (ses photos restent sur le téléphone, dans SA base)
     local = localVide(); lectureDuCompte = { faite: false, manquee: null, part: 0 };
@@ -2908,27 +2909,43 @@
   })();
   // 23/12/2026 — le raccourci de l'icône Android, lu AVEC l'adresse du chargement (`Routeur.lancementDemande`) et fait une seule fois.
   var lancementADonner = Routeur.lancementDemande(rechercheAuChargement);
+  var partageLisible = false;   // vrai une fois les séances synchronisées (ou le réseau absent, constaté)
   function retirerLeLancement() {
     try { racine.history.replaceState(racine.history.state, '', Routeur.sansLancement(racine.location.pathname, racine.location.search)); } catch (e) { /* adresse inchangée : le geste est déjà pris */ }
   }
-  async function appliquerLeLancement() {
+  // Un fichier partagé attend sur le téléphone, même si l'adresse ne le dit plus (connexion passée entre-temps) : l'import s'ouvre et le lit,
+  // une fois les séances à jour (son aperçu dit lesquelles sont déjà là).
+  async function ouvrirLePartage() {
     var geste = lancementADonner;
     lancementADonner = null;
-    // Un fichier partagé attend sur le téléphone, même si l'adresse ne le dit plus (connexion passée entre-temps) : l'import s'ouvre et le lit.
+    partageLisible = true;
+    if (importHevy && importHevy.attente) { importHevy.attente = null; importHevy.occupe = false; }
     var recu = await fichierRecu();
     if (recu || geste === 'partage') {
       retirerLeLancement();
       if (questionnaire && !vues.questionnaire.hidden) ouvrirImportDepuisLeQuestionnaire(); else ouvrirImport();
       if (!recu && importHevy.etape === 'choix') { importHevy.erreur = Import.MESSAGES.partageVide; rafraichirImport(); }
+    }
+  }
+  // Le raccourci de l'icône, dès que l'app est affichée : rien n'y attend le réseau (ce que chaque geste attend, il l'attend lui-même).
+  async function appliquerLeLancement() {
+    var geste = lancementADonner;
+    if (!geste) return;
+    if (geste === 'partage') {   // le fichier se lira dans `ouvrirLePartage` ; l'écran, lui, s'ouvre et le dit
+      if (ecranTenu()) return;
+      retirerLeLancement();
+      ouvrirImport();
+      if (importHevy.etape === 'choix') { importHevy.attente = Import.MESSAGES.recuAttend; importHevy.occupe = true; rafraichirImport(); }
       return;
     }
-    if (!geste) return;
+    lancementADonner = null;
     retirerLeLancement();
     if (ecranTenu()) return;   // une séance ouverte, le questionnaire : ce qui est à l'écran reste
     if (geste === 'pesee') { ouvrirPeseeProfil(); return; }
     // « Démarrer ma séance » : la séance d'aujourd'hui, le MÊME geste que le bouton de l'accueil. À froid, les routines ne sont pas encore lues.
+    var parti = racine.location.pathname;
     if (etatRoutines.code !== 'ok') await chargerRoutines();
-    if (seance || ecranTenu()) return;   // la personne a agi pendant la lecture
+    if (seance || ecranTenu() || racine.location.pathname !== parti) return;   // la personne a agi pendant la lecture
     var cible = routines.length ? laSeanceDAujourdhui() : null;
     if (cible && cible.routine) demarrerRoutineParId(cible.routine.id);
     else { allerA(Routeur.SAISIE, {}); rendreSaisie(); }   // pas de programme : la bibliothèque, pour en choisir ou en créer un
@@ -5672,6 +5689,7 @@
   }
 
   async function sauverSeance() {
+    reposNatif.relire();   // la carte de l'écran verrouillé dit la séance telle qu'elle est maintenant
     // 115 (E2) — ce qui s'enregistre est la séance qu'on voit : une suppression en attente part d'abord.
     if (suppressionDifferee) await solderSuppression();
     semerSeance();
@@ -5779,6 +5797,7 @@
       if (!r.seance) seanceLue = true;
       else if (!seance) { seance = avecLesCorrections(r.seance, r.seance.corrections); delete seance.corrections; seanceLue = true; }
       else if (seance.id === r.seance.id) seanceLue = true;
+      suivreLaMontre();   // l'enveloppe Android a pu parler avant : on ne savait pas encore quelle séance était en cours
     }
     return fileLue && seanceLue;
   }
@@ -6653,6 +6672,7 @@
       seance = Seance.avancerTours(seance,
         Modele.toursFaitsParGroupe(Modele.blocsDeSeance(seance, local.exercices)));
       chrono = null;
+      suivreLaMontre();
       await sauverSeance();
       // 136 (E13) — la même reprise du repos que celle de la page rechargée : depuis la dernière série validée.
       reprendreChrono();
@@ -7930,6 +7950,7 @@
   function rafraichirDuree() {
     if (!seance || enEdition()) return;
     Rendu.majDureeBandeau($('bandeau-seance'), seance.debut, Date.now());
+    rendrePouls();
   }
 
   function armerDuree() {
@@ -8047,61 +8068,106 @@
   });
   function pageVisible() { return doc.visibilityState !== 'hidden'; }
 
-  // ══ LE POULS EN DIRECT (23/12/2026, `pouls.js`, delta du même nom) ═══════════════════════════════════════════════
-  // Une montre connectée sur un toucher (« ⋯ » de la séance), son pouls en haut de l'écran et sous le repos, rangé sur CE téléphone.
-  // Rien ne part au serveur, le coach ne le lit pas. `pouls` : la séance mesurée, { compte, id, debut, points, ecrit } ; `null` sinon.
+  // ══ LE POULS D'UNE SÉANCE (23/12/2026, `pouls.js`, `montre-native.js`, `pouls-fin.js`, delta « la montre retrouvée seule ») ══════════
+  // Une montre choisie UNE fois (« ⋯ » de la séance), retrouvée seule aux séances suivantes. En séance, un signe, pas un chiffre ; à la fin, la
+  // courbe et le pic de chaque série. Rangé sur CE téléphone : rien ne part au serveur, le coach ne le lit pas.
+  // `pouls` : la séance mesurée, { compte, id, debut, points, ecrit, relu, range } (`range` : la dernière seconde écrite) ; `null` sinon.
   var ECRITURE_DU_POULS_MS = 15000;   // l'app tuée ne perd pas plus que ceci
-  var pouls = null, erreurPouls = '', perimePouls = null;
-  var montre = Pouls().creer({
-    bluetooth: racine.navigator && racine.navigator.bluetooth,
-    minuteur: function (f, ms) { return racine.setTimeout(f, ms); },
-    arreter: function (id) { racine.clearTimeout(id); },
-    maintenant: function () { return Date.now(); },
-    surMesure: noterLePouls,
-    surEtat: function () { rendrePouls(); }
+  var RECHERCHE_LONGUE_MS = 20000;    // au-delà, la personne peut aider : on lui dit comment
+  var pouls = null, erreurPouls = '';
+  var montreSuivie = null;            // la séance où la montre a déjà été cherchée : « Continuer sans » ne se fait pas redemander
+  var chercheDepuis = null, reveilDeLaMontre = null;
+  function poserReveil(f, ms) { return racine.setTimeout(f, ms); }
+  function oterReveil(id) { racine.clearTimeout(id); }
+  var montreDuNavigateur = Pouls().creer({
+    bluetooth: racine.navigator && racine.navigator.bluetooth, minuteur: poserReveil, arreter: oterReveil,
+    maintenant: function () { return Date.now(); }, surMesures: noterLePouls, surEtat: laMontreChange
   });
+  var montreAndroid = racine.THMontreNative.creer({
+    fenetre: racine, version: ReposNatif.enveloppe((racine.location && racine.location.search) || '', stockageSur('sessionStorage')),
+    minuteur: poserReveil, arreter: oterReveil, ouvrir: function (adresse) { racine.location.href = adresse; }, depuis: function () { return (pouls && pouls.range) || 0; },
+    surMesures: noterLePouls, surEtat: laMontreChange
+  });
+  // L'app Android d'abord : elle seule voit une montre déjà reliée au téléphone, et l'écoute écran éteint.
+  function montre() { return montreDuNavigateur.etat() === 'eteint' && montreAndroid.possible() ? montreAndroid : montreDuNavigateur; }
+  function seanceAMesurer() { return seance && seance.statut === Seance.EN_COURS && !enEdition() ? seance : null; }
+
+  function laMontreChange() {
+    erreurPouls = montre().etat() === 'eteint' && seanceAMesurer() ? montre().raison() : '';
+    suivreLaMontre();
+  }
+  // Tout ce qui peut changer la montre passe ici : la séance en cours est relue, son écran s'ouvre, l'enveloppe Android parle, la liaison change.
+  function suivreLaMontre() {
+    if (!seanceLue) return;   // on ne sait pas encore quelle séance est en cours : ni lancer, ni couper
+    var s = seanceAMesurer(), m = montre();
+    if (m.etat() !== 'eteint' && (!s || m.seance() !== s.id)) {
+      if (!pouls || pouls.id !== m.seance()) { m.arreter(); return; }   // l'app s'est rouverte sur autre chose : plus personne à mesurer
+    } else if (s && m.etat() === 'eteint' && montreSuivie !== s.id && m.possible() && m.connue()) {
+      montreSuivie = s.id;
+      ouvrirLePouls(s);
+      m.reprendre(s.id);
+    } else if (s && m.etat() !== 'eteint') { montreSuivie = s.id; ouvrirLePouls(s); }
+    var cherche = m.etat() === 'connexion';
+    if (cherche && chercheDepuis === null) {
+      chercheDepuis = Date.now();
+      reveilDeLaMontre = poserReveil(function () { reveilDeLaMontre = null; rendrePouls(); }, RECHERCHE_LONGUE_MS);
+    } else if (!cherche) oublierLaRecherche();
+    rendrePouls();
+  }
+  function oublierLaRecherche() { chercheDepuis = null; if (reveilDeLaMontre !== null) { oterReveil(reveilDeLaMontre); reveilDeLaMontre = null; } }
+  // Ce que ce téléphone a déjà de cette séance se relit d'abord ; les mesures arrivées pendant la lecture s'y ajoutent.
+  function ouvrirLePouls(s) {
+    var compte = userId();
+    if (!compte || (pouls && pouls.id === s.id)) return;
+    var neuf = pouls = { compte: compte, id: s.id, debut: new Date(s.debut).getTime(), points: [], ecrit: 0, relu: false, range: 0 };
+    Pouls().lire(racine.indexedDB, compte, s.id).then(function (l) {
+      if (l && l.points.length) {
+        var dernier = l.points[l.points.length - 1].t;
+        neuf.debut = l.debut; neuf.points = l.points.concat(neuf.points.filter(function (p) { return p.t > dernier; }));
+        neuf.range = secondeDe(neuf, dernier);
+      }
+      neuf.relu = true;
+    }, function (e) { console.warn('Pouls illisible :', texteErreur(e)); });
+  }
+  function secondeDe(p, t) { return Math.ceil(t + p.debut / 1000); }
   function connecterLaMontre() {
-    var s = seance, compte = userId();
-    if (!s || !compte) return;
-    erreurPouls = '';
-    // Le toucher ouvre la liste d'appareils TOUT DE SUITE (le navigateur l'exige) ; ce que ce téléphone a déjà de cette séance se relit pendant ce temps.
-    var connexion = montre.connecter();
-    if (!pouls || pouls.id !== s.id) {
-      var neuf = pouls = { compte: compte, id: s.id, debut: new Date(s.debut).getTime(), points: [], ecrit: 0, relu: false };
-      Pouls().lire(racine.indexedDB, compte, s.id).then(function (l) {
-        if (l) { neuf.debut = l.debut; neuf.points = l.points.concat(neuf.points.filter(function (p) { return !l.points.length || p.t > l.points[l.points.length - 1].t; })); }
-        neuf.relu = true;
-      }, function (e) { console.warn('Pouls illisible :', texteErreur(e)); });
-    }
+    var s = seanceAMesurer();
+    if (!s || !userId()) return;
+    erreurPouls = ''; montreSuivie = s.id;
+    // Le toucher ouvre la liste d'appareils TOUT DE SUITE : le navigateur l'exige.
+    var connexion = montre().connecter(s.id);
+    ouvrirLePouls(s);
     connexion.then(function (dit) { erreurPouls = dit; rendrePouls(); });
   }
-  function noterLePouls(bpm, quand) {
-    if (!pouls || !seance || seance.id !== pouls.id) { oublierLePouls(); return; }   // la séance a changé ailleurs : on ne mesure plus personne
-    Pouls().ajouterMesure(pouls.points, pouls.debut, quand, bpm);
-    if (quand - pouls.ecrit >= ECRITURE_DU_POULS_MS) garderLePouls();
-    if (perimePouls !== null) racine.clearTimeout(perimePouls);
-    perimePouls = racine.setTimeout(function () { perimePouls = null; rendrePouls(); }, Pouls().FRAICHEUR_MS + 500);
-    rendrePouls();
+  function noterLePouls(mesures) {
+    if (!pouls || !seance || seance.id !== pouls.id) { suivreLaMontre(); if (!pouls || !seance || seance.id !== pouls.id) return; }
+    mesures.forEach(function (m) { Pouls().ajouterMesure(pouls.points, pouls.debut, m.quand, m.bpm); });
+    if (Date.now() - pouls.ecrit >= ECRITURE_DU_POULS_MS) garderLePouls();
   }
   // Jamais avant la relecture : on n'écrit pas par-dessus ce qui n'a pas été lu.
   function garderLePouls() {
     if (!pouls || !pouls.relu || !pouls.points.length) return Promise.resolve();
-    pouls.ecrit = Date.now();
-    return Pouls().garder(racine.indexedDB, pouls.compte, { id: pouls.id, debut: pouls.debut, points: pouls.points })
-      .catch(function (e) { console.warn('Pouls non rangé :', texteErreur(e)); });
+    var p = pouls, jusqua = secondeDe(p, p.points[p.points.length - 1].t);
+    p.ecrit = Date.now();
+    return Pouls().garder(racine.indexedDB, p.compte, { id: p.id, debut: p.debut, points: p.points })
+      .then(function () { p.range = jusqua; }, function (e) { console.warn('Pouls non rangé :', texteErreur(e)); });
   }
-  function arreterLePouls() { montre.arreter(); erreurPouls = ''; var p = garderLePouls(); rendrePouls(); return p; }
+  // « Continuer sans » : pour cette séance. « Déconnecter ma montre » : elle ne reviendra plus seule.
+  function continuerSansMontre() { erreurPouls = ''; return montre().finir().then(garderLePouls).then(rendrePouls); }
+  function deconnecterLaMontre() { return continuerSansMontre().then(function () { montre().oublier(); rendrePouls(); }); }
   function oublierLePouls() {
-    pouls = null; erreurPouls = '';
-    if (perimePouls !== null) { racine.clearTimeout(perimePouls); perimePouls = null; }
-    montre.arreter();
+    pouls = null; erreurPouls = ''; montreSuivie = null;
+    oublierLaRecherche();
+    montreDuNavigateur.arreter(); montreAndroid.arreter();
   }
-  // Fin de séance : on range, sauf trop peu de mesures pour rien montrer — garder ce qu'aucun écran ne montre serait garder en cachette.
-  function finirLePouls() {
-    if (!pouls) return Promise.resolve();
-    var p = pouls, fini = Pouls().resume(p.points) ? arreterLePouls() : supprimerLePouls(p.id);
+  // Fin de séance : les dernières mesures, puis on range, sauf trop peu pour rien montrer — garder ce qu'aucun écran ne montre serait garder en cachette.
+  async function finirLePouls() {
+    if (!pouls) return;
+    var p = pouls;
+    await montre().finir();
+    if (pouls !== p) return;
+    await (Pouls().resume(p.points) ? garderLePouls() : supprimerLePouls(p.id));
     oublierLePouls();
-    return fini;
   }
   function supprimerLePouls(id) {
     var compte = userId();
@@ -8109,23 +8175,32 @@
     if (!compte || !racine.indexedDB) return Promise.resolve();
     return Pouls().supprimer(racine.indexedDB, compte, id).catch(function (e) { console.warn('Pouls non supprimé :', texteErreur(e)); });
   }
-  var DIT_LE_POULS = { connexion: 'Montre : connexion en cours…', coupe: 'Montre : liaison perdue, je la cherche.' };
-  function rendrePouls() {
-    var noeud = $('pouls-seance');
-    if (!noeud) return;
-    var etat = montre.etat(), vue = null;
-    if (seance && !enEdition() && etat !== 'eteint') {
-      vue = { bpm: montre.bpm(), texte: DIT_LE_POULS[etat] || 'Montre : ' + [montre.nom(), 'en direct'].filter(Boolean).join(', ') + '. Affichage seul, rien n’est envoyé à Trainbase.' };
-    } else if (seance && !enEdition() && erreurPouls) {
-      vue = { bpm: null, texte: erreurPouls, gestes: [{ libelle: 'Réessayer', surClic: connecterLaMontre }, { libelle: 'Fermer', surClic: function () { erreurPouls = ''; rendrePouls(); } }] };
+  // Ce que la séance dit de la montre : `signe` (sous la durée, en haut), `ligne` (seulement s'il y a quelque chose à faire ou à savoir).
+  function vueDeLaMontre() {
+    var m = montre(), etat = m.etat(), sans = { libelle: 'Continuer sans', surClic: continuerSansMontre };
+    if (!seanceAMesurer()) return { signe: null, ligne: null };
+    if (etat === 'direct') return { signe: { etat: etat, texte: 'Montre' }, ligne: null };
+    if (etat === 'coupe') {
+      var p = pouls && pouls.points, depuis = p && p.length ? Math.floor((Date.now() - pouls.debut) / 60000 - p[p.length - 1].t / 60) : 0;
+      return { signe: { etat: etat, texte: 'Montre perdue' },
+        ligne: { texte: 'Liaison perdue' + (depuis >= 1 ? ' depuis ' + depuis + ' min' : '') + '. Je cherche ta montre, tu peux continuer ta séance.' } };
     }
-    Rendu.rendrePoulsSeance(noeud, vue);
+    if (etat === 'connexion') {
+      var longue = chercheDepuis !== null && Date.now() - chercheDepuis >= RECHERCHE_LONGUE_MS;
+      // Une montre déjà choisie se cherche sans un mot ; en salle, celles des autres ne se proposent que si la sienne ne vient pas.
+      var choix = m.connue() && !longue ? [] : m.liste();
+      var ligne = choix.length
+        ? { texte: 'Quelle est ta montre ?', gestes: choix.map(function (x) { return { libelle: x.nom || 'Montre sans nom', surClic: function () { m.choisir(x.adresse); } }; }).concat(sans) }
+        : longue ? { texte: 'Je ne trouve pas ta montre. ' + Pouls().RELANCER, gestes: [sans] } : null;
+      return { signe: { etat: etat, texte: 'Je cherche ta montre' }, ligne: ligne };
+    }
+    return { signe: null, ligne: erreurPouls ? { texte: erreurPouls, gestes: [{ libelle: 'Réessayer', surClic: connecterLaMontre },
+      { libelle: 'Fermer', surClic: function () { erreurPouls = ''; rendrePouls(); } }] } : null };
   }
-  // « Pouls : 132 → 104 pendant ce repos » : seulement si les deux bouts sont mesurés.
-  function poulsDuRepos() {
-    var apres = pouls && chrono ? montre.bpm() : null;
-    var avant = apres === null ? null : Pouls().auMoment(pouls.points, (chrono.depuis - pouls.debut) / 1000);
-    return avant === null ? null : { avant: avant, apres: apres };
+  function rendrePouls() {
+    var noeud = $('pouls-seance'), bandeau = $('bandeau-seance'), vue = vueDeLaMontre();
+    if (noeud) Rendu.rendreLigneMontre(noeud, vue.ligne);
+    if (bandeau) Rendu.rendreSigneMontre(bandeau.querySelector('.bandeau-montre'), vue.signe);
   }
   // Le pouls d'une séance finie (récap et détail) : lu sur ce téléphone, sinon la place reste vide.
   function poserLePouls(noeud, id) {
@@ -8134,8 +8209,10 @@
     Pouls().lire(racine.indexedDB, compte, id).then(function (l) {
       var r = l && Pouls().resume(l.points);
       if (!r || !noeud.isConnected || userId() !== compte) return;
-      Rendu.rendrePoulsFin(noeud, { resume: r, troncons: Pouls().troncons(l.points),
-        changements: Pouls().changements(seriesDe(id), l.debut).map(function (c) { return { t: c.t, nom: Modele.nomCourt(Modele.nommer(catalogueIndexe(), c.slug)) }; }),
+      var blocs = racine.THPoulsFin.depuisLesBlocs(Modele.construireBlocs(seriesDe(id), local.exercices), l.debut,
+        { nom: function (e) { return Modele.nomParle(e.nom); }, valeur: Modele.formatMesure, aPart: Modele.estTravailOuEssai });
+      Rendu.rendrePoulsFin(noeud, { resume: r, recit: racine.THPoulsFin.raconter(l.points, blocs, Pouls().TROU_S),
+        tracer: function (a, b) { return Pouls().troncons(l.points.filter(function (p) { return p.t >= a && p.t <= b; })); },
         surSupprimer: function () {
           Rendu.rendreFeuilleConfirmer($('feuille-contenu'), { titre: 'Supprimer le pouls ?', sujet: 'Cette séance', danger: true, libelle: 'Supprimer',
             aide: 'La séance reste. Le pouls n’est que sur ce téléphone : rien ne le remet en place.',
@@ -8187,6 +8264,7 @@
   }
   function ecouterLeReposNatif() {
     if (!reposNatif.gere()) return;
+    reposNatif.toutRetirer();   // Android a pu fermer la page d'avant sans qu'elle retire sa carte ; le repos repris la repose
     racine.navigator.serviceWorker.addEventListener('message', function (e) {
       if (e.data && e.data.type === 'repos') gesteSurLeReposNatif(e.data.geste);
     });
@@ -8251,7 +8329,6 @@
       surAjuster: function (delta) { ajusterRepos(delta); },
       surSourdine: function () { basculerSourdine(); },
       surPasser: passerLeRepos,
-      pouls: poulsDuRepos(),
       question: vueDeLaQuestion(chrono.question)
     });
     // APRÈS le rendu : la barre vient de prendre sa hauteur définitive.
@@ -13371,6 +13448,7 @@
       surRoutine: gesteVoirLaRoutine(),
       surMenu: function () { ouvrirFeuilleMenuSeance(); }
     });
+    suivreLaMontre();
     // Lot 3 (changement 5) — « Terminer » aussi en bas de la liste ; absent là où le bandeau n'a pas le sien (« Terminé » du mode
     // Modifier, « Grouper avec… »), et « Enregistrer » en correction.
     var bas = $('btn-terminer-bas');
@@ -15269,8 +15347,8 @@
         // Le mode s'ouvre APRÈS la fermeture de la feuille : `fermerVoile` redessine la séance, l'ordre inverse la ferait revenir.
         surModifier: function () { fermerVoile(); ouvrirReorganisation(); },
         surEnsemble: ensemblePossible() ? function () { fermerVoile(); ouvrirInviter(); } : null,
-        montre: montre.possible() && !enEdition() ? { connectee: montre.etat() !== 'eteint',
-          surClic: function () { if (montre.etat() === 'eteint') connecterLaMontre(); else arreterLePouls(); fermerVoile(); } } : null,
+        montre: montre().possible() && !enEdition() ? { connectee: montre().etat() !== 'eteint',
+          surClic: function () { if (montre().etat() === 'eteint') connecterLaMontre(); else deconnecterLaMontre(); fermerVoile(); } } : null,
         // 23/12/2026 — « Un imprévu » : seulement s'il reste quelque chose à faire (jamais en correction d'une séance passée).
         surImprevu: !enEdition() && Seance.nombreDeSeriesAFaire(seance) > 0 ? function () { feuille.quoi = 'imprevu'; rendreFeuille(); } : null,
         // Revue de l'app (P1-3) — le MÊME geste que « Abandonner et tout effacer » de la feuille de fin : la confirmation
@@ -21406,6 +21484,9 @@
     renduPour = userId || null;
     ouvrirRecuperationSiDue();
 
+    // 23/12/2026 — le raccourci de l'icône : à l'OUVERTURE seulement, jamais à une ré-entrée. Pas attendu : il lit les routines.
+    appliquerLeLancement().catch(function (e) { console.warn('Raccourci non suivi :', texteErreur(e)); });
+
     await verificationSeance;
     await synchroniser();
     // ⚠️ VOLONTAIREMENT PAS ATTENDU, comme `vidanger()` plus bas. Une ligne de
@@ -21437,8 +21518,7 @@
     apresSynchroAnnee(userId, profilLu);
     // Une synchronisation de fond ne reprend jamais la main (`ecranTenu`).
     if (!ecranTenu()) rendreRoute(Routeur.analyser(racine.location.pathname));
-    // 23/12/2026 — le raccourci de l'icône : à l'OUVERTURE seulement, jamais à une ré-entrée. Pas attendu : il lit les routines.
-    appliquerLeLancement().catch(function (e) { console.warn('Raccourci non suivi :', texteErreur(e)); });
+    ouvrirLePartage().catch(function (e) { console.warn('Fichier partagé non ouvert :', texteErreur(e)); });
   }
 
   // Déconnexion EXPLICITE : le cache de ce compte part avec elle. Une session
@@ -23638,6 +23718,7 @@
           // changement émet `USER_UPDATED`, l'app ré-entre et re-rend le Profil, ce qui l'effaçait.
           Auth.changerMotDePasse(v).then(function () {
             finRecuperation();
+            quitterMesAutresAppareils().catch(function (e) { console.warn('Les autres appareils gardent leurs notifications :', texteErreur(e)); });
             // 138 (§3.5) — après une RÉCUPÉRATION, sur iPhone hors de l'app : la phrase qui dit où se connecter, à la place
             // de la seule note. Ailleurs (Android, ordinateur, app installée, ligne « Mot de passe »), la note d'avant.
             if (pourRecuperation && surIphone()) { noteProfil = null; bandeauMotDePasse = true; }
@@ -24213,8 +24294,9 @@
     try {
       var sub = await Push.abonnementActuel(envPush());
       etatNotifs.abonne = !!(sub && await Donnees.appareilPushConnu(sub.endpoint));
+      // Lus même quand cet appareil est éteint : « Montrer quand je m'entraîne » vaut pour le compte, et doit pouvoir s'éteindre d'ici.
+      etatNotifs.reglages = await Donnees.lireReglagesNotifs();
       if (etatNotifs.abonne) {
-        etatNotifs.reglages = await Donnees.lireReglagesNotifs();
         // Le fuseau de l'appareil se remet à jour (un voyage) : les heures calmes sont celles d'ici.
         sub.fuseau = Push.fuseauDeLAppareil(racine.Intl);
         Donnees.poserAppareilPush(sub).catch(function () {});
@@ -24232,7 +24314,7 @@
         var actuel = await Push.abonnementActuel(envPush());
         if (actuel) await Donnees.quitterAppareilPush(actuel.endpoint);
         await Push.desabonner(envPush());
-        etatNotifs.abonne = false; etatNotifs.reglages = null;
+        etatNotifs.abonne = false;
       } else {
         // PREMIER appel, avant tout `await` : c'est lui qui demande l'autorisation, et il doit rester dans le geste.
         var a = await Push.abonner(envPush(), racine.THConfig.PUSH_VAPID_PUBLIQUE, Push.fuseauDeLAppareil(racine.Intl));
@@ -24283,10 +24365,35 @@
       });
       lignes.push({ libelle: M.calmeDe, valeur: String(r.calmes_de || '').slice(0, 5), surChoix: function () { ouvrirUneHeureCalme('calmes_de', M.calmeDe); } });
       lignes.push({ libelle: M.calmeA, valeur: String(r.calmes_a || '').slice(0, 5), surChoix: function () { ouvrirUneHeureCalme('calmes_a', M.calmeA); } });
+    }
+    if (r) {
       lignes.push({ libelle: M.montrer, sansValeur: true, sous: M.montrerAide,
         interrupteur: { actif: !!r.montrer_debut, surBascule: function () { poserUnReglageDeNotifs({ montrer_debut: !r.montrer_debut }); } } });
     }
     return { titre: M.titre, lignes: lignes };
+  }
+  // Le mot de passe vient de changer : seul cet appareil garde ses notifications.
+  async function quitterMesAutresAppareils() {
+    if (!notifsOuvertes() || !userId()) return;
+    var ici = await Push.abonnementActuel(envPush());
+    await Donnees.quitterMesAutresAppareilsPush(userId(), ici && ici.endpoint);
+  }
+  // Une notification touchée, l'app déjà ouverte : elle change d'écran sans se recharger (la montre, le repos et la saisie restent).
+  function ouvrirDepuisUneNotification(adresse) {
+    if (!sessionActive || !vues.questionnaire.hidden) return;
+    var route = Routeur.analyser(adresse);
+    fermerVoile();
+    allerA(route.vue, route.params || {});
+    rendreRoute(route);
+  }
+  function ecouterLesNotifications() {
+    var sw = racine.navigator && racine.navigator.serviceWorker;
+    if (!sw || !sw.addEventListener) return;
+    sw.addEventListener('message', function (e) {
+      if (!e.data || e.data.type !== 'ouvrir') return;
+      if (e.ports && e.ports[0]) e.ports[0].postMessage('fait');
+      ouvrirDepuisUneNotification(e.data.url);
+    });
   }
   // Cet appareil quitte le compte qui part (`viderEtatDuCompte`, seul appelant). La base est prévenue si elle répond (`prevenir` : la
   // session est encore la sienne), jamais plus de 2,5 s ; et L'ABONNEMENT DU NAVIGATEUR TOMBE dans tous les cas (AND-3) : sans réseau, ou la
@@ -24532,18 +24639,22 @@
   }
 
   // 23/12/2026 — LE FICHIER REÇU DU MENU « PARTAGER » (`fichier-recu.js`) : lu par le MÊME import, dès que son écran s'ouvre. Un import en
-  // route ou un aperçu déjà ouvert : il attend le suivant. Oublié une fois lu ; le partager deux fois ne double rien (l'anti-doublon de l'import).
+  // route ou un aperçu déjà ouvert : il attend le suivant. Oublié une fois lu, ou reconnu mauvais, jamais parce que le réseau manquait ; le partager deux fois ne double rien (l'anti-doublon de l'import).
   function fichierRecu() {
     return racine.THFichierRecu.lire(racine.caches, Date.now()).catch(function (e) { console.warn('Fichier partagé illisible :', texteErreur(e)); return null; });
   }
   async function lireLeFichierRecu() {
     var imp = importHevy, recu = await fichierRecu();
-    if (!recu || importHevy !== imp || imp.etape !== 'choix' || imp.occupe) return;
-    await racine.THFichierRecu.oublier(racine.caches);
+    if (!recu || !partageLisible || importHevy !== imp || imp.etape !== 'choix' || imp.occupe) return;
+    var M = Import.MESSAGES;
     imp.erreur = null;
-    if (!recu.texte) return lireLeFichier(recu.fichier);
-    imp.texte = await recu.fichier.text();
-    return lireImport('texte', imp.texte);
+    imp.recu = true;
+    if (recu.texte) { imp.texte = await recu.fichier.text(); await lireImport('texte', imp.texte); }
+    else await lireLeFichier(recu.fichier);
+    // Pas de réseau, une fenêtre qui lit seulement, l'écran quitté avant la fin : le fichier attend la prochaine ouverture de l'import.
+    var empeche = imp.erreur === M.connexion || imp.erreur === M.fenetre;
+    if (empeche) { imp.erreur = M.recuGarde(imp.erreur); if (importHevy === imp) rafraichirImport(); }
+    if (!empeche && (imp.erreur || imp.etape !== 'choix')) await racine.THFichierRecu.oublier(racine.caches, recu.cle);
   }
 
   // 187 (A2) — L'IMPORT DEPUIS LE QUESTIONNAIRE. Le même écran, le même code ; seuls le retour et le bouton de fin
@@ -24686,6 +24797,7 @@
 
   async function lireFichierHevy() {
     var champ = $('fichier-hevy');
+    if (importHevy) importHevy.recu = false;
     return lireLeFichier(champ && champ.files && champ.files[0]);
   }
   async function lireLeFichier(f) {
@@ -24925,10 +25037,10 @@
   function vueImport() {
     var imp = importHevy, M = Import.MESSAGES;
     var v = {
-      etape: imp.etape, texte: imp.texte, erreur: imp.erreur, occupe: imp.occupe,
+      etape: imp.etape, texte: imp.texte, erreur: imp.erreur, occupe: imp.occupe, attente: imp.attente, provenance: imp.recu ? M.recu : null,
       questionUnite: M.strongUnite,
       surSaisie: function (t) { imp.texte = t; },
-      surLireTexte: function (t) { imp.texte = t; lireImport('texte', t); },
+      surLireTexte: function (t) { imp.texte = t; imp.recu = false; lireImport('texte', t); },
       // 269 — l'ancien format de Strong : « kg ou lb ? », puis la lecture reprend où elle en était.
       surChoisirUnite: function (u) { var t = imp.texteEnAttente; if (t) lireImport('csv', t, u); },
       surAnnulerUnite: function () { imp.etape = 'choix'; imp.texteEnAttente = null; rendreImportEcran(); },
@@ -25754,7 +25866,7 @@
     // 62 — app mise en veille puis rouverte : le réveil de la durée a pu être
     // suspendu ou retardé. On recalcule TOUT DE SUITE depuis `seance.debut` (jamais
     // un compteur qui aurait dérivé) et on repose le réveil sur la bonne minute.
-    doc.addEventListener('visibilitychange', function () { if (!pageVisible()) garderLePouls(); else rendrePouls(); });
+    doc.addEventListener('visibilitychange', function () { if (!pageVisible()) garderLePouls(); else { montreAndroid.lire(); rendrePouls(); } });
     doc.addEventListener('visibilitychange', function () {
       if (doc.visibilityState === 'hidden' || !seance || ecranCourant !== 'seance') return;
       rafraichirDuree();
@@ -25814,6 +25926,7 @@
     racine.addEventListener('popstate', function () { sortie.surRetour(); });
     brancherMaj();
     ecouterLeReposNatif();
+    ecouterLesNotifications();
 
     effacerRetourDeLien();
 

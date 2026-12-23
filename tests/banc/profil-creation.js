@@ -1930,8 +1930,23 @@ function ok(nom, cond, detail) {
       const sans = await page.evaluate(() => ({
         reglages: Array.from(document.querySelectorAll('#feuille-contenu [data-reglage]')).map((x) => x.dataset.reglage),
         listes: document.querySelectorAll('#feuille-contenu [data-liste]').length }));
-      ok('[190] la feuille ne porte que « Mes disques », « Ta barre » et « Une barre de traction » (pas d’élastique)',
-        JSON.stringify(sans.reglages) === JSON.stringify(['disques', 'barre_kg', 'barre_traction']) && sans.listes === 0, JSON.stringify(sans));
+      ok('[190] la feuille ne porte que « Les haltères », « Mes disques », « Ta barre » et « Une barre de traction » (pas d’élastique)',
+        JSON.stringify(sans.reglages) === JSON.stringify(['halteres', 'disques', 'barre_kg', 'barre_traction']) && sans.listes === 0, JSON.stringify(sans));
+      // 23/12/2026 — les haltères de la salle : un modèle de départ, l'aperçu (l'haltère et sa paire), une plage de plus, « Je ne sais pas ».
+      const toucherHa = (texte) => page.evaluate((t) => Array.from(document.querySelectorAll('#feuille-contenu [data-reglage="halteres"] .q-puce, #feuille-contenu [data-reglage="halteres"] .el-ajout'))
+        .filter((b) => b.textContent.replace(/\s+/g, ' ').trim().indexOf(t) >= 0)[0].click(), texte);
+      const apercuHa = () => page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .ha-pastille')).map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+      ok('[ha] sans déclaration : aucun aperçu, « Je ne sais pas » est allumé', (await apercuHa()).length === 0);
+      await toucherHa('Grande salle');
+      await rendu(page);
+      const grande = await apercuHa();
+      ok('[ha] « Grande salle » : l’aperçu donne chaque haltère et sa paire (12 → 24)', grande.indexOf('12 24') >= 0 && grande[0] === '1 2', JSON.stringify(grande.slice(0, 14)));
+      await toucherHa('Ajouter une plage');
+      await rendu(page);
+      ok('[ha] une plage de plus', (await page.evaluate(() => document.querySelectorAll('#feuille-contenu .ha-plage').length)) === 3);
+      await toucherHa('Je ne sais pas');
+      await rendu(page);
+      ok('[ha] « Je ne sais pas » retire la déclaration', (await apercuHa()).length === 0);
       ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
       await ctx.close();
     }

@@ -1544,6 +1544,8 @@
       return ch > 0 ? { kg: ch, raison: null } : { kg: null, raison: null };
     }
     if (estALElastique(fiche)) return { kg: null, raison: 'elastique' };
+    // Une aide VIDE n'est pas une aide de 0 kg : on ne sait pas combien la machine a porté, la série n'est pas comptée.
+    if (nature === 'aide' && (!serie || serie.charge_kg === null || serie.charge_kg === undefined || serie.charge_kg === '')) return { kg: null, raison: 'aide' };
     var p = Number(poidsKg);
     if (!(p > 0)) return { kg: null, raison: 'poids' };
     var kg = Number(fiche.coef_pdc) * p + (nature === 'lest' ? ch : 0) - (nature === 'aide' ? Math.abs(saisie) : 0);

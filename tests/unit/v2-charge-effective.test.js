@@ -34,6 +34,11 @@ describe('chargeEffective — la formule', () => {
     expect(M.chargeEffective({ charge_kg: -22.5 }, ASSISTEE, 80).kg).toBe(57.5);
     expect(M.chargeEffective({ charge_kg: 0 }, ASSISTEE, 80).kg).toBe(80);   // plus d'aide du tout
   });
+  test('⚠️ DISCRIMINANT — une aide VIDE n’est pas une aide de 0 kg : la série n’est pas comptée (avant : tout le poids du corps)', () => {
+    [null, undefined, ''].forEach((kg) => expect(M.chargeEffective({ charge_kg: kg }, ASSISTEE, 80)).toEqual({ kg: null, raison: 'aide' }));
+    expect(M.chargeEffective({ charge_kg: null }, TRACTION, 80).kg).toBe(80);   // un lest vide, lui, c'est zéro lest : la traction compte
+    expect(B.volumeDetail([serie('tractions_assistees', null, 8), serie('tractions_assistees', -30, 8)], ctx(80))).toEqual({ kg: 400, nonComptees: 0 });
+  });
   test('assistée : une ancienne aide positive se lit pareil ; une aide qui dépasse le corps ne compte pas', () => {
     expect(M.chargeEffective({ charge_kg: 30 }, ASSISTEE, 80).kg).toBe(50);
     expect(M.chargeEffective({ charge_kg: 90 }, ASSISTEE, 80).kg).toBeNull();
@@ -59,8 +64,8 @@ describe('chargeEffective — la formule', () => {
   });
 });
 
-describe('la base compte comme l’app (v2_174, la copie de `chargeEffective` en SQL)', () => {
-  const SQL = require('fs').readFileSync(require('path').join(__dirname, '../../v2-atelier/migrations-proposees/v2_174_poids_du_corps.sql'), 'utf8');
+describe('la base compte comme l’app (v2_184, la copie de `chargeEffective` en SQL)', () => {
+  const SQL = require('fs').readFileSync(require('path').join(__dirname, '../../v2-atelier/migrations-proposees/v2_184_poids_du_corps.sql'), 'utf8');
   test('l’aide se retranche en valeur absolue, l’élastique qui aide sort du tonnage, le search_path est fixé', () => {
     expect(SQL).toContain("CASE WHEN p_nature = 'assistance' THEN abs(coalesce(p_charge, 0)) ELSE 0 END");
     expect(SQL).toContain("CASE WHEN e.equipement = 'elastique' AND e.coef_pdc > 0 THEN 'elastique' ELSE e.charge END");

@@ -622,6 +622,16 @@ describe('48b-4 — le réglage de rythme, dans Profil', () => {
     expect(note(g)).toContain('La prochaine consigne en tient compte.');
   });
 
+  test('T02 Q2 — « À quoi t’attendre » est replié sous la note, dans « Ton rythme » seulement', () => {
+    const c = cible();
+    R().rendreProfil(c, vueProfil(avec({ rythme_progression: 'normal' })));
+    const d = groupeRythme(c).querySelector('details.p-pourquoi');
+    expect(d.open).toBe(false);
+    expect(d.querySelector('summary').textContent).toBe('À quoi t’attendre');
+    expect(d.querySelector('p').textContent).toContain('après quelques années, une rep de plus en un mois, c’est déjà un progrès');
+    expect(c.querySelectorAll('.p-pourquoi').length).toBe(1);
+  });
+
   test('DISCRIMINANT — Prudent : son bouton actif ET sa phrase', () => {
     const c = cible();
     R().rendreProfil(c, vueProfil(avec({ rythme_progression: 'prudent' })));

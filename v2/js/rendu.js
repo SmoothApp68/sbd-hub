@@ -10244,6 +10244,12 @@
           note.appendChild(doc.createTextNode(' ' + sec.note.reste));
           g.appendChild(note);
         }
+        if (sec.pourquoi) {
+          var pq = el('details', 'src-replie p-pourquoi');
+          pq.appendChild(el('summary', '', sec.pourquoi.resume));
+          pq.appendChild(el('p', 'src-ligne', sec.pourquoi.texte));
+          g.appendChild(pq);
+        }
         corps.appendChild(g);
       });
 

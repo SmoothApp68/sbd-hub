@@ -149,7 +149,7 @@ describe('« Oui » : 80 % au retour, puis un cran à chaque séance réussie', 
     expect(esp(l[1].libelles.gris)).toBe('Mardi : 80 kg × 8, 8, 8. Un cran de plus : 82,5 kg × 8.');
     const retour = esp(M.pourquoiConsigne(l[0].consigne, 'normal', midi('2026-12-01')).etat);
     expect(retour).toBe('Exercice retrouvé : je pars à 80 % de ta charge de travail, 80 kg × 8, sans rep de plus. Je prends plus bas que ta dernière séance : ' +
-      'ta charge remonte ensuite d’un cran à chaque séance réussie, jusqu’à ce que ça ralentisse.');
+      'ta charge remonte ensuite d’un cran à chaque séance réussie, jusqu’à ce que ça ralentisse. En général, la force revient vite.');
     const suite = esp(M.pourquoiConsigne(l[1].consigne, 'normal', midi('2026-12-04')).etat);
     expect(suite).toBe('Tes reps sont faites, et il t’en restait 2 : un cran de plus, 82,5 kg × 8. Ta charge monte comme ça à chaque séance réussie, jusqu’à ce que ça ralentisse.');
     expect([retour, suite].join(' ')).not.toMatch(/absen|coupure|pause|depuis un an|mois/i);

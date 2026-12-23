@@ -263,9 +263,14 @@
         surChoix: function (v) { ecrire({ rythme_progression: v }); }
       },
       note: { fort: phraseRythme(cle),
-              reste: 'La prochaine consigne en tient compte.' }
+              reste: 'La prochaine consigne en tient compte.' },
+      // 23/12/2026 (T02 Q2, décision d'Aurélien du 16/12) — ce qui attend toute personne qui progresse, replié ICI : jamais dans une carte que ses séries déclenchent
+      // (T02 Q1 : là, un texte général se lit comme un verdict sur elle).
+      pourquoi: { resume: 'À quoi t\u2019attendre', texte: PHRASE_RYTHME_DE_PROGRES }
     };
   }
+  var PHRASE_RYTHME_DE_PROGRES = 'Au début, ça progresse vite. Ensuite, ça ralentit, et c\u2019est normal : après quelques années, une rep de plus en un mois, ' +
+    'c\u2019est déjà un progrès. Quelques séances sans progrès ne veulent rien dire ; je juge sur plusieurs semaines.';
 
   // ── MOTEUR §9.16 — LA PHASE (49-U11, 30/09/2026) ─────────────────────────
   //
@@ -1437,7 +1442,7 @@
   function isolationsPourConstruire(profil) {
     var R = racine.THReco, p = profil || {};
     if (!R) return [];
-    return isolationsAAjouter(p, R.isolationsProposees({ objectif: objectifPourConstruire(p), anciennete: p.anciennete, priorites: prioritesDe(p), jours: p.seances_par_semaine }, { aujourdhui: new Date() }));
+    return isolationsAAjouter(p, R.isolationsProposees({ objectif: objectifPourConstruire(p), anciennete: ancienneteDuCoach(p), priorites: prioritesDe(p), jours: p.seances_par_semaine }, { aujourdhui: new Date() }));
   }
   // Une clé de plus ou de moins dans la liste en cours (une COPIE) ; une clé inconnue de `proposees` est sans effet.
   function basculerIsolation(liste, cle, proposees) {

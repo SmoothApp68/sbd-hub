@@ -227,9 +227,9 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
   });
   test('le chat : jamais en séance (« Pourquoi » y reste seul), deux portes hors séance (S\'entraîner et Profil › Mon coach)', () => {
     const app = src('app.js');
-    expect(app).toMatch(/cible\.hidden = !userId\(\) \|\| !!seance;/);
-    expect(app).toMatch(/function ouvrirParler\(\) \{\s*if \(!userId\(\) \|\| seance\) return;/);
-    expect(app).toMatch(/function sectionParlerAuCoach\(\) \{\s*if \(!userId\(\) \|\| seance\) return null;[\s\S]*?surChoix: ouvrirParler/);
+    expect(app).toMatch(/cible\.hidden = !userId\(\) \|\| !!seance \|\| !Profil\.accesALIA\(profil\);/);
+    expect(app).toMatch(/function ouvrirParler\(\) \{\s*if \(!userId\(\) \|\| seance \|\| !Profil\.accesALIA\(profil\)\) return;/);
+    expect(app).toMatch(/function sectionParlerAuCoach\(\) \{\s*if \(!userId\(\) \|\| seance \|\| !Profil\.accesALIA\(profil\)\) return null;[\s\S]*?surChoix: ouvrirParler/);
     expect(app).toMatch(/Profil\.ligneTemps\(p, ouvrirReponseProfil\)\s*\] \},[\s\S]{0,300}?\n\s*sectionParlerAuCoach\(\)\s*\]\),/);
   });
 });

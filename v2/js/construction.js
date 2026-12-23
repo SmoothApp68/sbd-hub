@@ -108,6 +108,27 @@
     }
     return { routines: fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(routines), ctx)), faits: faits };
   }
+  // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
+  // partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit AVEC l'exercice, moins celui d'avant :
+  // jamais « 3 min » écrit à la main. `null` quand l'estimation n'est pas fiable (aucune séance n'a reçu l'exercice, ou la durée ne grandit pas).
+  // `cles` : des clés de `Modele.ISOLATIONS_EN_PLUS`. Rend `{ cle: minutes | null }`.
+  function dureesDesIsolations(catalogue, entree, ctx, cles) {
+    var Generateur = ctx.Generateur || racine.THGenerateur, M = ctx.Moteur || racine.THMoteur, sortie = {};
+    var base = Generateur.generer(catalogue, Object.assign({}, entree, { isolations: [] }));
+    var duree = function (rt) { return M.dureeEstimee(ctx.structureDe(rt)); };
+    liste(cles).forEach(function (cle) {
+      sortie[cle] = null;
+      var avec = Generateur.generer(catalogue, Object.assign({}, entree, { isolations: [cle] }));
+      for (var i = 0; i < avec.length && i < base.length; i++) {
+        if (liste(avec[i].exercices).length > liste(base[i].exercices).length) {
+          var d = duree(avec[i]) - duree(base[i]);
+          sortie[cle] = d > 0 ? Math.max(1, Math.round(d / 60)) : null;
+          break;
+        }
+      }
+    });
+    return sortie;
+  }
   function construireLeProgramme(catalogue, entree, ctx) { return construireAvecFaits(catalogue, entree, ctx).routines; }
 
   // UNE phrase (voix du coach : un fait, jamais une alerte) pour l'aperçu : les groupes restés SOUS leur plage faute de séances, les trois plus
@@ -301,7 +322,7 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, phraseDesEcarts: phraseDesEcarts,
+    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts,
     volumeDe: volumeDe,
     valider: valider
   };

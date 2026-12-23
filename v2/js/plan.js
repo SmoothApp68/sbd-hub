@@ -5470,9 +5470,9 @@
     var retrouve = x.consigne.fondement && x.consigne.fondement.retrouve;
     if (x.consigne.etat === 'reprise_longue' && retrouve && x.consigne.ligne) {
       var palR = nombre(x.consigne.palier), chR = nombre(x.consigne.ligne.charge);
-      // Avec un lest, la part se lit sur la charge réelle (`fondement.corps`) ; sous le plus petit lest, il reste le plus petit, toujours sous le palier.
-      var corR = nombre(x.consigne.fondement.corps) || 0;
-      if (palR !== null && chR !== null && (corR > 0 ? !(chR < palR) : chR > palR * racine.THMoteur.PART_EXERCICE_RETROUVE + 1e-9)) {
+      // Avec un lest, la part se lit sur la charge réelle (`fondement.corps`, `null` sans pesée) ; sous le plus petit lest, il reste le plus petit, toujours sous le palier.
+      var lestR = x.consigne.fondement.corps !== undefined;
+      if (palR !== null && chR !== null && (lestR ? !(chR < palR) : chR > palR * racine.THMoteur.PART_EXERCICE_RETROUVE + 1e-9)) {
         err('I15', 'un exercice retrouvé repart à ' + chR + ' pour un palier de ' + palR + ' (au plus ' + Math.round(racine.THMoteur.PART_EXERCICE_RETROUVE * 100) + ' %)');
       }
     }

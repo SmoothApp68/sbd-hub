@@ -26,4 +26,7 @@ une pesée. Pèse-toi pour les compter. » Une série à l'élastique, ou à l'a
 
 Un verdict du coach garde ses 14 jours : une baisse ou un ratio lus avec un vieux poids diraient une chose fausse, un tonnage non.
 
-Tests : `v2-charge-effective`, `v2-poids`, `v2-baisse-poids-de-corps`.
+**Un exercice lesté retrouvé après plus d'un an** repart plus léger même sans pesée récente : la dernière pesée connue suffit à lire 80 % de la charge
+réelle. Sans aucune pesée, 80 % du lest seul : 20 kg deviennent 15 kg. Avant, il gardait ses 20 kg, le plus haut quand on en sait le moins.
+
+Tests : `v2-charge-effective`, `v2-poids`, `v2-baisse-poids-de-corps`, `v2-exercice-retrouve`.

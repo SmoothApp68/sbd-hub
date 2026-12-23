@@ -6034,7 +6034,7 @@
     if (c.allegee) { r.verbe = VERBES.ALLEGE; r.famille = 'variante'; return r; }
     if (c.repli) { r.verbe = VERBES.REPLI; r.famille = 'variante'; return r; }
     if (c.alleger) { r.verbe = VERBES.ALLEGER; r.famille = 'variante'; return r; }
-    if (c.veilleLegere || c.plusLegere) { r.famille = 'variante'; return r; }
+    if (c.veilleLegere || c.plusLegere || c.cranChoisi) { r.famille = 'variante'; return r; }
     if (!c.ligne) return r;
     var ch = nombre(c.ligne.charge), vise = nombre(c.ligne.vise), P = nombre(c.palier), niv = nombre(c.niveau);
     // Un zéro rep : « je baisse » se lit contre la charge ÉCHOUÉE (la ligne peut être le palier tenu, « Je reviens à 100 kg »).
@@ -16574,9 +16574,11 @@
     return t;
   }
   var RATE_BOUTONS_FORME = { ajuste: 'Ajuster la fin à ma forme du jour', garde: 'Comme prévu' };
+  var GRIS_CRAN_CHOISI = 'Un cran dessous, ton choix du jour.';
   var RATE_BOUTONS_PARIS = { cran: 'Un cran dessous', retente: 'Je retente' };
 
   var api = {
+    GRIS_CRAN_CHOISI: GRIS_CRAN_CHOISI,
     // 197 (§9.36) — forme et santé.
     FORME_RENFORCEMENT_CIBLE: FORME_RENFORCEMENT_CIBLE, FORME_CARDIO_CIBLE_MIN: FORME_CARDIO_CIBLE_MIN, FORME_INTENSE_FACTEUR: FORME_INTENSE_FACTEUR, CARDIO_RPE_INTENSE: CARDIO_RPE_INTENSE,
     // 225 (§9.40) — les activités notées et la veille des jambes lourdes.

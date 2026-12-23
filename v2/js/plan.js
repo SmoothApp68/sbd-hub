@@ -2027,6 +2027,8 @@
       gris = capR.texte;
       citesGris = capR.citations;
     }
+    // 23/12/2026 — « un cran dessous », choisi sur la carte : l'en-tête le dit, à la charge des lignes.
+    if (consigne.cranChoisi) { gris = M.GRIS_CRAN_CHOISI; citesGris = []; }
     // §14.7 — « une série de plus, jusqu'à ton prochain progrès », en gris.
     var grisPlus = consigne.serieDePlus ? M.GRIS_SERIE_DE_PLUS : null;
     // 189 — « 3 séries au lieu de 4, pendant ta sèche » ; « 2 séries, comme ta routine ».
@@ -2945,6 +2947,13 @@
         if (legereX) {
           c = Object.assign({}, c, { consigne: Object.assign({}, c.consigne, { ligne: { charge: legereX.charge, vise: legereX.reps }, haut: null,
             veilleLegere: { charge: legereX.charge, reps: legereX.reps, reserve: legereX.reserve, plan: legereX.plan } }) });
+        }
+        // 23/12/2026 — « UN CRAN DESSOUS » ACCEPTÉ (la carte des paris manqués) : une variante de la consigne du jour, posée AVANT les lignes, comme « plus léger
+        // aujourd'hui ». Les lignes, l'en-tête, le « Pourquoi », les chauffes et le pari lisent la même charge ; la zone et les reps ne changent pas, aucun test ce jour-là.
+        var cranX = coachee && !sansCoachX && !salleEl && !legereX && !esc.allegee && !seance.edition && intentionProfil !== 'entretien' ? cranDessousChoisi(e, seance, slug, c, matCatalogue(e, slug)) : null;
+        if (cranX) {
+          c = Object.assign({}, c, { consigne: Object.assign({}, c.consigne, { ligne: { charge: cranX.charge, vise: c.consigne.ligne.vise }, haut: null,
+            cranChoisi: { de: c.consigne.ligne.charge, vers: cranX.charge } }) });
         }
         var suites = e.suites || {};
         var suite = Object.prototype.hasOwnProperty.call(suites, slug) ? suites[slug] : null;
@@ -3965,6 +3974,30 @@
 
   // La carte « un cran dessous » : deux séances de suite où le pari n'a pas tenu (`entrees.parisRates[slug]` = `{ n, charge, reps }`, un
   // fait de `faits.js`). En tête de l'exercice, tant qu'aucune série n'est validée et qu'aucun choix n'est fait.
+  // La réponse donnée à cette carte dans la séance, pour un exercice : 'cran', 'retente' ou `null`. UNE lecture : la consigne du jour et la carte la lisent.
+  function reponseAuxParisRates(gs, slug) {
+    var reponse = null;
+    (gs || []).forEach(function (g) {
+      if (!g || g.slug !== slug) return;
+      if (g.geste === 'paris_cran') reponse = 'cran';
+      else if (g.geste === 'paris_retente') reponse = 'retente';
+    });
+    return reponse;
+  }
+  function matCatalogue(e, slug) {
+    return e && e.catalogue && Object.prototype.hasOwnProperty.call(e.catalogue, slug) ? e.catalogue[slug].equipement || null : null;
+  }
+  // La charge « un cran dessous » choisie, ou `null` : le geste, le fait des paris manqués, et une consigne qui n'est pas déjà aussi légère.
+  function cranDessousChoisi(e, seance, slug, c, materiel) {
+    var k = c && c.consigne;
+    if (!k || !k.ligne || k.etat === 'silence' || k.repli || k.allegee || k.plusLegere || nombre(k.ligne.charge) === null) return null;
+    if (reponseAuxParisRates(gestesDuCoach(seance), slug) !== 'cran') return null;
+    var fait = e.parisRates && Object.prototype.hasOwnProperty.call(e.parisRates, slug) ? e.parisRates[slug] : null;
+    if (!fait) return null;
+    var d = Moteur().reactionAuRate({ niveau: 'paris', n: fait.n, charge: fait.charge, reps: fait.reps, materiel: materiel, pas: nombre(c.pas), reponse: null });
+    return d.silence || !(d.cran.charge < nombre(k.ligne.charge) - 1e-9) ? null : d.cran;
+  }
+
   function parisRatesDeLExercice(plan, x, exo, e, seance, gs) {
     var M = Moteur(), V = Voix();
     // PR 4b (R-A) — muette pendant la tenue après un zéro : le « retente » est le geste « Tenter ».
@@ -3973,19 +4006,15 @@
     if (plan.intention === 'entretien' || !!plan.allegee || !!seance.edition || plan.debutant === true || x.veilleLegere) return;
     var fait = e.parisRates[x.slug] || {};
     var cx = contexteDuRate(plan, x, exo, e, seance, gs);
-    var reponse = null;
-    gs.forEach(function (g) {
-      if (g.slug !== x.slug) return;
-      if (g.geste === 'paris_cran') reponse = 'cran';
-      else if (g.geste === 'paris_retente') reponse = 'retente';
-    });
+    var reponse = reponseAuxParisRates(gs, x.slug);
     var d = M.reactionAuRate(Object.assign({}, cx, { niveau: 'paris', n: fait.n, charge: fait.charge, reps: fait.reps, reponse: reponse }));
     var travail = (x.lignes || []).filter(laLigneAUnSens);
     if (reponse === 'cran' || (reponse === null && !d.silence)) {
       var dec = reponse === 'cran' ? M.reactionAuRate(Object.assign({}, cx, { niveau: 'paris', n: fait.n, charge: fait.charge, reps: fait.reps, reponse: null })) : d;
       if (dec.silence) return;
+      // La consigne du jour est déjà aussi légère (la charge a baissé d'elle-même) : rien à proposer.
+      if (reponse !== 'cran' && x.consigne.ligne && nombre(x.consigne.ligne.charge) !== null && !(dec.cran.charge < nombre(x.consigne.ligne.charge) - 1e-9)) return;
       if (reponse === 'cran') {
-        travail.forEach(function (t) { if (!t.validee) poserSurLaLigne(x, t, { charge: dec.cran.charge }); });
         x.parisRates = { reponse: 'cran', cran: dec.cran, palier: dec.palier, carte: null };
         return;
       }
@@ -7943,7 +7972,7 @@
     var M = Moteur();
     ((plan && plan.exercices) || []).forEach(function (x, i) {
       var c = x && x.consigne;
-      if (!c || c.etat !== 'reprise_longue' || !c.ligne || c.allegee || c.repli || c.plusLegere || c.veilleLegere || c.alleger) return;
+      if (!c || c.etat !== 'reprise_longue' || !c.ligne || c.allegee || c.repli || c.plusLegere || c.veilleLegere || c.cranChoisi || c.alleger) return;
       var nom = ' — exercice ' + i + ' (' + x.slug + ') : ';
       var z = M.zoneParCle(c.zone), ch = nombre(c.ligne.charge), vise = nombre(c.ligne.vise), P = nombre(c.palier);
       var marque = c.fondement && c.fondement.reprisePlancher;
@@ -8661,7 +8690,7 @@
       if (k.allegee || k.repli || k.alleger) {
         var attendu = k.allegee ? 'allege' : k.repli ? 'repli' : 'alleger';
         if (v.verbe !== attendu) erreurs.push('I162' + nom + 'une consigne ' + attendu + ' dit « ' + v.verbe + ' »');
-      } else if (k.veilleLegere || k.plusLegere) {
+      } else if (k.veilleLegere || k.plusLegere || k.cranChoisi) {
         if (v.verbe !== 'neutre') erreurs.push('I162' + nom + 'une variante du jour dit « ' + v.verbe + ' »');
       } else if (!l || ch === null || P === null) {
         if (v.verbe !== 'neutre' && v.verbe !== 'garde_charge') erreurs.push('I162' + nom + 'sans ligne chiffrée, le verbe est « ' + v.verbe + ' »');
@@ -8874,7 +8903,7 @@
       var f = k.fondement || {};
       var v = x.verbe || null;
       var vise = nombre(k.ligne.vise), ch = nombre(k.ligne.charge), P = nombre(k.palier), niv = nombre(k.niveau);
-      var variante = !!(k.allegee || k.repli || k.alleger || k.veilleLegere || k.plusLegere);
+      var variante = !!(k.allegee || k.repli || k.alleger || k.veilleLegere || k.plusLegere || k.cranChoisi);
       [['le gris', x.entete && x.entete.gris], ['la tête courte', x.entete && x.entete.court], ['le « Pourquoi »', x.pourquoi && x.pourquoi.etat]].forEach(function (p) {
         if (/Je ne compte pas la dernière série/i.test(norm(p[1]))) erreurs.push(nom + p[0] + ' dit encore « Je ne compte pas la dernière série » : ' + norm(p[1]));
       });
@@ -9124,6 +9153,7 @@
         var mReste = /^tu restes à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
         var mCible = /^ta cible, (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
         var mBaisse = /^ta cible passe à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
+        var mRecul = /^je baisse à (.*?), après (?:une séance|deux séances de suite) sous (?:tes \d+-\d+|les reps demandées)$/.exec(corps);
         var mGarde = /^je garde (\d+(?:,\d+)?) kg$/.exec(corps);
         if (mDe) {
           var n = racine.THModele.depuisLettres(mDe[1]);
@@ -9142,6 +9172,11 @@
           if (ligne !== null && mBaisse[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mBaisse[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
         } else if (mGarde) {
           if (corps !== 'je garde ' + norm(Voix().charge(ch))) erreurs.push('I164' + nom + '« je garde ' + mGarde[1] + ' kg », la ligne suivante est à ' + ch + ' kg : ' + t);
+        } else if (mRecul) {
+          // 23/12/2026 (I322) — la charge baisse : la ligne dite est la suivante, et elle est plus légère que celle du jour.
+          if (norm(mRecul[1]) !== ligne && norm(mRecul[1]) !== '≈ ' + ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mRecul[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
+          var duJour = ((x.lignes || []).filter(function (q) { return q.validee && q.type === 'travail' && q.faite; }).map(function (q) { return nombre(q.faite.charge); })).filter(function (v) { return v !== null; });
+          if (duJour.length && !(ch < Math.max.apply(null, duJour))) erreurs.push('I164' + nom + '« je baisse à ' + ch + ' kg » alors que la charge du jour est ' + Math.max.apply(null, duJour) + ' kg : ' + t);
         } else {
           erreurs.push('I164' + nom + 'un verbe hors du lexique : ' + t);
         }

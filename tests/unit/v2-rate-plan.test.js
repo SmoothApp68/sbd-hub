@@ -250,6 +250,17 @@ describe('paris ratés à la suite', () => {
     const q = T.planDeSeance(entrees(monter({}, { gestes: [{ geste: 'paris_cran', slug: 'rowing' }] }), { parisRates: { rowing: { n: 2, charge: 93, reps: 10 } } }));
     expect(q.exercices[2].parisRates.reponse).toBe('cran');
     q.exercices[2].lignes.forEach((l) => expect(l.charge).toBe(90.5));
+    // 23/12/2026 — l'en-tête, le « Pourquoi » et le pari disent la charge des lignes, jamais celle d'avant le choix.
+    const x = q.exercices[2];
+    expect(sp(x.entete.jaune.join(' '))).toBe('90,5 kg × 10');
+    expect(x.entete.gris).toBe('Un cran dessous, ton choix du jour.');
+    expect(sp(JSON.stringify([x.entete, x.donc, x.pourquoi]))).not.toMatch(/93 kg × 10/);
+    x.paris.filter(Boolean).forEach((l) => expect(l.fondement.charge).toBe(90.5));
+    propre(q, entrees(monter({}, { gestes: [{ geste: 'paris_cran', slug: 'rowing' }] }), { parisRates: { rowing: { n: 2, charge: 93, reps: 10 } } }));
+  });
+  test('la consigne du jour est déjà aussi légère que « un cran dessous » : aucune carte', () => {
+    const p = T.planDeSeance(entrees(monter({}), { parisRates: { rowing: { n: 2, charge: 95.5, reps: 10 } } }));
+    expect(p.exercices[2].parisRates).toBeNull();
   });
 });
 

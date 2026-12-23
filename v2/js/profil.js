@@ -262,13 +262,18 @@
         options: RYTHMES,
         valeur: cle,
         // 18/12/2026 — la reco du coach selon ton profil (`THReco`) ; `null` quand aucune source lue ne tranche.
-        reco: racine.THReco ? racine.THReco.vue('rythme', profil, cle) : null,
+        reco: racine.THReco ? racine.THReco.vue('rythme', profilDuCoach(profil), cle) : null,
         surChoix: function (v) { ecrire({ rythme_progression: v }); }
       },
       note: { fort: phraseRythme(cle),
-              reste: 'La prochaine consigne en tient compte.' }
+              reste: 'La prochaine consigne en tient compte.' },
+      // 23/12/2026 (T02 Q2, décision d'Aurélien du 16/12) — ce qui attend toute personne qui progresse, replié ICI : jamais dans une carte que ses séries déclenchent
+      // (T02 Q1 : là, un texte général se lit comme un verdict sur elle).
+      pourquoi: { resume: 'À quoi t\u2019attendre', texte: PHRASE_RYTHME_DE_PROGRES }
     };
   }
+  var PHRASE_RYTHME_DE_PROGRES = 'Au début, ça progresse vite. Ensuite, ça ralentit, et c\u2019est normal : après quelques années, une rep de plus en un mois, ' +
+    'c\u2019est déjà un progrès. Quelques séances sans progrès ne veulent rien dire ; je juge sur plusieurs semaines.';
 
   // ── MOTEUR §9.16 — LA PHASE (49-U11, 30/09/2026) ─────────────────────────
   //
@@ -297,9 +302,22 @@
   // LE DÉBUTANT : « Moins d'un an » d'ancienneté régulière (la règle du
   // générateur, 60-6) ; absente ou inconnue : pas débutant. Lu par la semaine
   // qui déraille et par la dégressive proposée (MOTEUR §14, 111).
-  var ANCIENNETE_DEBUTANT = 'moins_1_an';
+  //
+  // 23/12/2026 (Q62) — LA DURÉE N'EST PAS LE NIVEAU. `anciennete` dit DEPUIS QUAND la personne s'entraîne (le Profil,
+  // le questionnaire, le plafond d'un objectif la lisent telle quelle) ; `debutant_fin` dit que le coach ne la traite plus en débutant
+  // AVANT un an (la sortie précoce). UNE fonction les réunit pour qui coache : `ancienneteDuCoach`, la tranche que le moteur, le générateur
+  // et la reco lisent. Sans sortie précoce, c'est `anciennete`.
+  var ANCIENNETE_DEBUTANT = 'moins_1_an', ANCIENNETE_APRES_DEBUTANT = '1_a_3_ans';
+  function sortiAvantUnAn(profil) {
+    return !!profil && profil.anciennete === ANCIENNETE_DEBUTANT && !!profil.debutant_fin;
+  }
+  function ancienneteDuCoach(profil) {
+    return sortiAvantUnAn(profil) ? ANCIENNETE_APRES_DEBUTANT : (profil && profil.anciennete) || null;
+  }
+  // Le profil tel que le coach le lit, pour qui en demande un entier (la reco sur un choix, `THReco`).
+  function profilDuCoach(profil) { return Object.assign({}, profil, { anciennete: ancienneteDuCoach(profil) }); }
   function estDebutant(profil) {
-    return !!profil && profil.anciennete === ANCIENNETE_DEBUTANT;
+    return ancienneteDuCoach(profil) === ANCIENNETE_DEBUTANT;
   }
   // 272 — LE NIVEAU D'ENTRAÎNEMENT MONTE SEUL (« le débutant qui ne vieillit jamais »). `estDebutant` lit `anciennete` ; ce bloc
   // décide quand `anciennete` change toute seule. UNE fonction pure par décision, aucune lecture de l'horloge ni de la base : l'app
@@ -309,13 +327,11 @@
   // Le nombre de séances n'est jamais montré : il ne sort pas d'ici (doctrine : jamais l'assiduité).
   var AN_MS = 365.25 * 86400000;
   var SEANCES_PAR_AN = 50;
-  // RÈGLE 3 — la sortie précoce du statut débutant : 6 mois (182 j, comme le choix), 24 séances, 6 semaines (42 j) sans nouveau record.
+  // RÈGLE 3 — la sortie précoce du statut débutant : 6 mois (182 j, comme le choix), 24 séances, 6 semaines (42 j) sans nouveau record
+  // sur les gros mouvements qu'elle travaille (`mouvementsDuPlateau`).
   var SORTIE_PRECOCE_JOURS = 182, SORTIE_PRECOCE_SEANCES = 24, PLATEAU_JOURS = 42;
   // RÈGLE 5 — un choix explicite de moins de 6 mois (182 j) prime.
   var CHOIX_PRIME_JOURS = 182;
-  // Les trois grandes barres du niveau et leurs noms : `Modele.BARRES_DU_NIVEAU` / `nomDeBarre`, lus à l'appel (jamais recopiés).
-  function clesDesBarresDuNiveau() { return Object.keys(racine.THModele.BARRES_DU_NIVEAU); }
-  function nomDeBarrePlateau(cle) { return racine.THModele.nomDeBarre(racine.THModele.BARRES_DU_NIVEAU[cle], 'court'); }
 
   function rangDeLAnciennete(cle) {
     for (var i = 0; i < ANCIENNETES.length; i++) if (ANCIENNETES[i].cle === cle) return i;
@@ -324,72 +340,82 @@
   function niveauDesAnnees(annees) {
     return annees >= 5 ? 'plus_5_ans' : annees >= 3 ? '3_a_5_ans' : annees >= 1 ? '1_a_3_ans' : 'moins_1_an';
   }
-  // `records` : `[{ barre: 'squat' | 'couche' | 'souleve', fait: bool (faite dans les 6 semaines), jourDuRecord: 'AAAA-MM-JJ' | null }]`
-  // (`faits.barresDuPlateau`). Le plateau : au moins une barre faite, et aucune des barres faites n'a un record des 6 dernières semaines.
-  function barresDuPlateau(records, aujourdhui) {
-    var faites = (records || []).filter(function (r) { return r && r.fait === true && clesDesBarresDuNiveau().indexOf(r.barre) >= 0; });
-    if (!faites.length) return null;
-    var ok = faites.every(function (r) {
-      var j = r.jourDuRecord ? joursDepuis(r.jourDuRecord, aujourdhui) : null;
-      return j === null || j >= PLATEAU_JOURS;
-    });
-    return ok ? clesDesBarresDuNiveau().filter(function (b) { return faites.some(function (r) { return r.barre === b; }); }) : null;
+  // LE PLATEAU DU DÉBUTANT (23/12/2026, Q62) : `mouvements` = les gros mouvements faits dans la fenêtre (`faits.faitsDuNiveau`), chacun avec
+  // ses séances et le jour de sa dernière hausse. Un mouvement ne compte que s'il a été VRAIMENT travaillé : le minimum du plateau du moteur
+  // (`Moteur.SEUIL_COMPTEUR` séances), lu, jamais recopié. Une absence n'en laisse aucun, un exercice tout neuf non plus : pas de plateau.
+  // Il en faut deux (un seul si la personne n'en fait qu'un), et aucun n'a monté dans la fenêtre : ni record, ni remontée (`remonte` : la
+  // dernière séance fait mieux que la première, comme après une pause). Rend leurs slugs, le plus travaillé d'abord, ou `null`.
+  var MOUVEMENTS_DU_PLATEAU = 2;
+  function mouvementsDuPlateau(mouvements, aujourdhui) {
+    var faits = (mouvements || []).filter(function (m) { return m && m.slug && m.seances > 0; });
+    var travailles = faits.filter(function (m) { return m.seances >= racine.THMoteur.SEUIL_COMPTEUR; });
+    if (!travailles.length || travailles.length < Math.min(MOUVEMENTS_DU_PLATEAU, faits.length)) return null;
+    if (travailles.some(function (m) { return m.remonte === true || (m.jourDuRecord && joursDepuis(m.jourDuRecord, aujourdhui) < PLATEAU_JOURS); })) return null;
+    return travailles.slice().sort(function (a, b) { return b.seances - a.seances || (a.slug < b.slug ? -1 : 1); })
+      .map(function (m) { return m.slug; });
   }
-  // `e` : { seances: [`debut` (ISO) ou `{ debut }`] — TOUTES les séances terminées, imports compris, records: [...], debutantFin:
-  // 'AAAA-MM-JJ' | null, aujourdhui }. Rend `{ cle, sortiePrecoce, premiere, barres }` : `cle` est un niveau de `ANCIENNETES` (`null`
-  // sans séance) ; `sortiePrecoce` est VRAI quand la sortie précoce vient d'être constatée (l'appelant pose `debutant_fin`, UNE fois) ;
-  // `barres` les barres du plateau (seulement avec `sortiePrecoce`) ; `premiere` : l'instant de la 1re séance.
+  // `e` : { seances: [`debut` (ISO) ou `{ debut }`] — TOUTES les séances terminées, imports compris, mouvements: [...], debutantFin:
+  // 'AAAA-MM-JJ' | null, aujourdhui }. Rend `{ cle, sortiePrecoce, premiere, mouvements }` : `cle` est la DURÉE, une tranche de
+  // `ANCIENNETES` (`null` sans séance ; la sortie précoce ne la change jamais) ; `sortiePrecoce` est VRAI quand la sortie précoce vient
+  // d'être constatée (l'appelant pose `debutant_fin`, UNE fois) ; `mouvements` ceux du plateau (seulement avec `sortiePrecoce`) ;
+  // `premiere` : l'instant de la 1re séance.
   function niveauCalcule(e) {
     var x = e || {};
     var maintenant = (x.aujourdhui instanceof Date ? x.aujourdhui : new Date(x.aujourdhui === undefined ? Date.now() : x.aujourdhui)).getTime();
     var instants = (x.seances || []).map(function (s) { return Date.parse(s && typeof s === 'object' ? s.debut : s); })
       .filter(function (t) { return !isNaN(t); });
-    if (!instants.length || isNaN(maintenant)) return { cle: null, sortiePrecoce: false, premiere: null, barres: [] };
+    if (!instants.length || isNaN(maintenant)) return { cle: null, sortiePrecoce: false, premiere: null, mouvements: [] };
     var premiere = Math.min.apply(null, instants);
     var depuis = Math.max(0, maintenant - premiere);
     var annees = Math.min(depuis / AN_MS, instants.length / SEANCES_PAR_AN);
-    var cle = niveauDesAnnees(annees), sortie = false, barres = [];
-    if (cle === ANCIENNETE_DEBUTANT) {
-      if (x.debutantFin) cle = '1_a_3_ans';                    // posée une fois : un nouveau record ne ramène jamais en débutant
-      else if (depuis >= SORTIE_PRECOCE_JOURS * 86400000 && instants.length >= SORTIE_PRECOCE_SEANCES) {
-        var plateau = barresDuPlateau(x.records, new Date(maintenant));
-        if (plateau) { cle = '1_a_3_ans'; sortie = true; barres = plateau; }
-      }
+    var cle = niveauDesAnnees(annees), plateau = null;
+    // `debutantFin` posée, plus rien à constater : un nouveau record ne ramène jamais en débutant.
+    if (cle === ANCIENNETE_DEBUTANT && !x.debutantFin && depuis >= SORTIE_PRECOCE_JOURS * 86400000 && instants.length >= SORTIE_PRECOCE_SEANCES) {
+      plateau = mouvementsDuPlateau(x.mouvements, new Date(maintenant));
     }
-    return { cle: cle, sortiePrecoce: sortie, premiere: new Date(premiere).toISOString(), barres: barres };
+    return { cle: cle, sortiePrecoce: plateau !== null, premiere: new Date(premiere).toISOString(), mouvements: plateau || [] };
   }
   // 273 — LE JALON DE NIVEAU du carnet : rien n'est stocké, le niveau passé ne se relit pas ; on date le niveau ACTUEL. `e` : comme
-  // `niveauCalcule` (`seances`, `records`, `debutantFin`, `aujourdhui`). Rend `{ cle, date }` (`date` : instant ISO, ou `null` si le
-  // franchissement ne se retrouve pas) ou `null` (sans séance, ou encore « moins d'un an » : aucun changement à dire). Date : `debutant_fin`
-  // quand elle existe (la sortie précoce, posée une fois) ; sinon le franchissement du seuil — le plus tard de (1re séance + N ans) et de
-  // la (50 × N)e séance —, CONFIRMÉ par `niveauCalcule` appelée à cette date (sinon `null`, jamais une date devinée).
+  // `niveauCalcule` (`seances`, `debutantFin`, `aujourdhui`). Rend `{ cle, precoce, date }` (`date` : instant ISO, ou `null` si le
+  // franchissement ne se retrouve pas) ou `null` (sans séance, ou « moins d'un an » encore coaché en débutant : aucun changement à dire).
+  // `precoce` : la sortie avant un an, datée par `debutant_fin` (posée une fois) ; la tranche, elle, reste « moins d'un an ». Sinon le
+  // franchissement du seuil — le plus tard de (1re séance + N ans) et de la (50 × N)e séance —, CONFIRMÉ par `niveauCalcule` appelée à
+  // cette date (sinon `null`, jamais une date devinée).
   function jalonDeNiveau(e) {
     var x = e || {};
     var maintenant = x.aujourdhui instanceof Date ? x.aujourdhui : new Date(x.aujourdhui === undefined ? Date.now() : x.aujourdhui);
     var actuel = niveauCalcule(x);
-    if (!actuel.cle || actuel.cle === ANCIENNETE_DEBUTANT) return null;
-    if (x.debutantFin && actuel.cle === '1_a_3_ans') {
-      var d = new Date(x.debutantFin + 'T12:00:00');
-      return { cle: actuel.cle, date: isNaN(d.getTime()) ? null : d.toISOString() };
+    if (!actuel.cle) return null;
+    if (actuel.cle === ANCIENNETE_DEBUTANT) {
+      var d = x.debutantFin ? new Date(x.debutantFin + 'T12:00:00') : null;
+      return d ? { cle: actuel.cle, precoce: true, date: isNaN(d.getTime()) ? null : d.toISOString() } : null;
     }
     var instants = (x.seances || []).map(function (s) { return Date.parse(s && typeof s === 'object' ? s.debut : s); })
       .filter(function (t) { return !isNaN(t); }).sort(function (a, b) { return a - b; });
     var n = actuel.cle === 'plus_5_ans' ? 5 : actuel.cle === '3_a_5_ans' ? 3 : 1;
     var t = Math.max(instants[0] + n * AN_MS, instants[n * SEANCES_PAR_AN - 1] || 0);
-    if (!(t > 0) || t > maintenant.getTime()) return { cle: actuel.cle, date: null };
+    if (!(t > 0) || t > maintenant.getTime()) return { cle: actuel.cle, precoce: false, date: null };
     var jusque = instants.filter(function (i) { return i <= t; }).map(function (i) { return new Date(i).toISOString(); });
-    var ce = niveauCalcule({ seances: jusque, records: [], debutantFin: null, aujourdhui: new Date(t) });
-    return { cle: actuel.cle, date: rangDeLAnciennete(ce.cle) >= rangDeLAnciennete(actuel.cle) ? new Date(t).toISOString() : null };
+    var ce = niveauCalcule({ seances: jusque, aujourdhui: new Date(t) });
+    return { cle: actuel.cle, precoce: false, date: rangDeLAnciennete(ce.cle) >= rangDeLAnciennete(actuel.cle) ? new Date(t).toISOString() : null };
   }
-  // RÈGLES 4 à 6 : `null`, ou `{ de, vers }` (`de` : l'ancienneté du profil, `null` si vide). Jamais vers le bas ; le choix de moins de
-  // 182 jours prime ; `bloque` (décharge, semaine de mesure, « J'ai mal » : l'app les lit dans leurs prédicats) : l'évaluation attend.
+  // Le nom du jalon : la durée, ou la fin du coaching de débutant (avant un an, jamais une durée).
+  var PHRASE_SORTI = 'Je ne te coache plus en débutant';
+  function libelleDuJalon(j) { return j && j.precoce === true ? PHRASE_SORTI : libelleDeNiveau(j && j.cle); }
+  function phraseSortiAvantUnAn(profil) { return sortiAvantUnAn(profil) ? PHRASE_SORTI + '.' : null; }
+  // RÈGLES 4 à 6 : `null`, ou `{ de, vers, precoce, sortDuDebutant }` (`de` : l'ancienneté du profil, `null` si vide). `precoce` : la durée
+  // ne change pas (`vers` = `de`), seul le coaching change ; `sortDuDebutant` : la personne était coachée en débutant. Jamais vers le bas ;
+  // le choix de moins de 182 jours prime ; `bloque` (décharge, semaine de mesure : l'app les lit dans leurs prédicats) : l'évaluation attend.
   function changementDeNiveau(profil, calcul, aujourdhui, bloque) {
     if (bloque === true || !calcul || !calcul.cle) return null;
     var p = profil || {};
     var j = p.anciennete_choisie_le ? joursDepuis(p.anciennete_choisie_le, aujourdhui) : null;
     if (j !== null && j < CHOIX_PRIME_JOURS) return null;
-    if (rangDeLAnciennete(calcul.cle) <= rangDeLAnciennete(p.anciennete)) return null;
-    return { de: p.anciennete || null, vers: calcul.cle };
+    var debutant = estDebutant(p);
+    if (rangDeLAnciennete(calcul.cle) > rangDeLAnciennete(p.anciennete)) {
+      return { de: p.anciennete || null, vers: calcul.cle, precoce: false, sortDuDebutant: debutant };
+    }
+    return calcul.sortiePrecoce === true && debutant ? { de: p.anciennete, vers: p.anciennete, precoce: true, sortDuDebutant: true } : null;
   }
   // Les niveaux AU-DESSUS d'un niveau (« J'ai commencé avant », fin d'un import).
   function niveauxAuDessus(cle) {
@@ -404,11 +430,15 @@
     var d = new Date(iso);
     return isNaN(d.getTime()) ? '' : racine.THModele.jourMois(d, 0);
   }
-  function phraseDesBarres(barres) {
-    var noms = (barres || []).map(function (b) { return nomDeBarrePlateau(b); }).filter(Boolean);
-    if (!noms.length) return '';
-    var liste = noms.length === 1 ? 'ton ' + noms[0] : 'ton ' + noms.slice(0, -1).join(', ton ') + ' et ton ' + noms[noms.length - 1];
-    return liste.charAt(0).toUpperCase() + liste.slice(1) + (noms.length === 1 ? ' n’a pas monté' : ' n’ont pas monté') + ' depuis ' + Math.round(PLATEAU_JOURS / 7) + ' semaines.';
+  // Le fait de la sortie précoce : les mouvements qui n'ont pas monté, par leur nom du catalogue (donné par l'app : `Modele.nomParle`). Au
+  // plus trois, les plus travaillés, puis leur nombre. Sans possessif ni accord : le catalogue ne dit pas le genre d'un nom.
+  var MOUVEMENTS_DITS = 3;
+  function phraseDuPlateau(noms) {
+    var l = (noms || []).filter(function (n, i, tous) { return n && tous.indexOf(n) === i; }), M = racine.THModele, reste = l.length - MOUVEMENTS_DITS;
+    if (!l.length) return '';
+    var dits = l.slice(0, MOUVEMENTS_DITS);
+    if (reste > 0) dits.push(M.enLettres(reste) + ' ' + M.pluriel(reste, 'autre'));
+    return M.enumerer(dits) + ' : aucune hausse depuis ' + Math.round(PLATEAU_JOURS / 7) + ' semaines.';
   }
   // 18/12/2026 (décision d'Aurélien du 17/12, T02 Q1, M07 §6) — la phrase des premiers gains, dite UNE fois : au récap de la PREMIÈRE séance
   // d'un débutant (« une fois » se lit dans les faits, jamais dans une colonne : la première séance ne se refait pas). Un fait et sa suite,
@@ -416,17 +446,23 @@
   var PHRASE_PREMIERS_GAINS = 'Au début, tes gains de force viennent en grande partie du système nerveux : tu apprends le geste.';
   function phraseDesPremiersGains(profil) { return estDebutant(profil) ? PHRASE_PREMIERS_GAINS : null; }
   var PHRASE_DEBUTANT_FIN = 'Le coach monte maintenant selon ta zone et ta réserve.';
-  // L'annonce de l'accueil (écran A). `a` : `{ de, vers, premiere, precoce, barres }`. Rien n'est calculé : des phrases.
+  // 23/12/2026 (Q63) — ce qui attend la personne à la sortie du statut débutant, avant un an ou à un an, dit UNE fois : sur cette carte, nulle
+  // part ailleurs. Un fait, puis où regarder ; aucun reproche.
+  var PHRASE_APRES_LES_PREMIERS_MOIS = 'Les montées s’espacent : c’est la suite normale des premiers mois. Une rep de plus est aussi un progrès.';
+  // L'annonce de l'accueil (écran A). `a` : `{ de, vers, premiere, precoce, sortDuDebutant, mouvements }` (`mouvements` : leurs noms). Rien n'est
+  // calculé : des phrases. 23/12/2026 (Q62) — avant un an, le titre ne dit QUE la façon de coacher : jamais une durée que la personne n'a pas.
   function annonceDeNiveau(a) {
-    var x = a || {}, lib = libelleDeNiveau(x.vers);
-    var fait = x.precoce === true ? phraseDesBarres(x.barres) : 'Ta première séance notée date du ' + datePourNiveau(x.premiere) + '.';
-    var gris = null, voir = false;
-    if (x.de === ANCIENNETE_DEBUTANT) { gris = PHRASE_DEBUTANT_FIN; voir = true; }
+    var x = a || {}, precoce = x.precoce === true;
+    var fait = precoce ? phraseDuPlateau(x.mouvements) : 'Ta première séance notée date du ' + datePourNiveau(x.premiere) + '.';
+    var suite = null, gris = null, voir = false;
+    if (x.sortDuDebutant === true) { suite = PHRASE_APRES_LES_PREMIERS_MOIS; gris = PHRASE_DEBUTANT_FIN; voir = true; }
     else if (x.de === '1_a_3_ans' && (x.vers === '3_a_5_ans' || x.vers === 'plus_5_ans')) {
       gris = 'Tes objectifs visent maintenant 15 % par an au lieu de 20 %.'; voir = true;
     }
-    return { surtitre: 'Nouveau niveau', titre: lib + ', depuis aujourd’hui.', fait: fait, gris: gris, voir: voir,
-             annule: 'Entraînement : ' + (x.de ? libelleDe(ANCIENNETES, x.de) : 'non renseigné') + ', gardé.' };
+    return { surtitre: 'Nouveau niveau', titre: precoce ? PHRASE_SORTI + '.' : libelleDeNiveau(x.vers) + ', depuis aujourd’hui.',
+             fait: fait, suite: suite, gris: gris, voir: voir,
+             annule: precoce ? 'Je continue à te coacher en débutant.'
+               : 'Entraînement : ' + (x.de ? libelleDe(ANCIENNETES, x.de) : 'non renseigné') + ', gardé.' };
   }
   // L'écran B : le tableau Avant / Maintenant (chaque ligne relue dans le moteur le 272), ou la ligne des objectifs.
   var LIGNES_DEBUTANT = [
@@ -438,8 +474,9 @@
   ];
   // La ligne « Programme » dit ce qui est vrai pour l'objectif : seules les spécialités à cycles (`programme.cycles`)
   // reçoivent la carte « Passer en cycles » ; pour les autres la ligne n'existe pas (17/12/2026, Q13 B).
-  function lignesDeCeQuiChange(de, vers, objectif) {
-    if (de === ANCIENNETE_DEBUTANT) {
+  function lignesDeCeQuiChange(a, objectif) {
+    var x = a || {}, de = x.de, vers = x.vers;
+    if (x.sortDuDebutant === true) {
       var cycles = !!racine.THModele.specialiteDe(objectif).programme.cycles;
       return LIGNES_DEBUTANT.filter(function (l) { return !l.cycles || cycles; })
         .map(function (l) { return { quoi: l.quoi, avant: l.avant, apres: l.apres }; });
@@ -462,7 +499,25 @@
   // fournir les faits. Sans année de naissance, l'âge reste inconnu (`null`) : aucune règle d'âge, jamais un âge deviné.
   function prudenceDuProfil(profil, aujourdhui) {
     var p = profil || {};
-    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p) });
+    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p), douceDepuis: douceDepuis(p) });
+  }
+
+  // 23/12/2026 (Q64) — « ON REPART EN DOUCEUR ? » : la réponse de la personne, datée, dans `cartes_semaine` (`{ r: 'oui' | 'non', le: 'AAAA-MM-JJ' }`, la forme des autres cartes).
+  // Elle vaut pour la coupure qu'elle suit (`Moteur.coupureDuRetour`) : une réponse donnée après la dernière séance d'avant ne se redemande pas ; une AUTRE coupure repose la question.
+  // Jamais en « Juste un carnet ». L'ancienneté n'est ni lue ni écrite ici : le niveau ne change pas.
+  var CLE_REPRISE_DOUCE = 'reprise_douce';
+  function reponseDeLaReprise(profil) {
+    var c = profil && profil.cartes_semaine, r = c && typeof c === 'object' ? c[CLE_REPRISE_DOUCE] : null;
+    return r && (r.r === 'oui' || r.r === 'non') && /^\d{4}-\d{2}-\d{2}$/.test(r.le) ? r : null;
+  }
+  function repriseAProposer(profil, coupure) {
+    if (!profil || !coupure || racine.THMoteur.coachSeTait(profil.intention)) return false;
+    var r = reponseDeLaReprise(profil);
+    return !(r && r.le > coupure.avant);
+  }
+  function douceDepuis(profil) {
+    var r = reponseDeLaReprise(profil);
+    return r && r.r === 'oui' ? r.le : null;
   }
 
   // 197 — 65 ans et plus, lu sur `date_naissance` : `true`, `false`, ou `null` (pas de date : rien de deviné). La borne est celle du moteur.
@@ -1016,7 +1071,7 @@
       mv.push(s);
     });
     if (!mv.length) return null;
-    var phrase = typeof w.phrase === 'string' ? w.phrase.replace(/\s+/g, ' ').trim().slice(0, WINTER_ARC_PHRASE_MAX) : '';
+    var phrase = typeof w.phrase === 'string' ? racine.THModele.couperTexte(w.phrase.replace(/\s+/g, ' ').trim(), WINTER_ARC_PHRASE_MAX) : '';
     return { debut: w.debut, mouvements: mv, phrase: phrase };
   }
   // Le contrat d'un profil, ou `null` (pas de défi, ou une valeur illisible).
@@ -1488,7 +1543,7 @@
   function isolationsPourConstruire(profil) {
     var R = racine.THReco, p = profil || {};
     if (!R) return [];
-    return isolationsAAjouter(p, R.isolationsProposees({ objectif: objectifPourConstruire(p), anciennete: p.anciennete, priorites: prioritesDe(p), jours: p.seances_par_semaine }, { aujourdhui: new Date() }));
+    return isolationsAAjouter(p, R.isolationsProposees({ objectif: objectifPourConstruire(p), anciennete: ancienneteDuCoach(p), priorites: prioritesDe(p), jours: p.seances_par_semaine }, { aujourdhui: new Date() }));
   }
   // Une clé de plus ou de moins dans la liste en cours (une COPIE) ; une clé inconnue de `proposees` est sans effet.
   function basculerIsolation(liste, cle, proposees) {
@@ -2964,7 +3019,7 @@
     rythmeDe: rythmeDe, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
-    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
+    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, repriseAProposer: repriseAProposer, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,

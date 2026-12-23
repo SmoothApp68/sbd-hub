@@ -28,5 +28,25 @@
   "unitaires": [
    "tests/unit/v2-blocs-termines-ligne.test.js"
   ]
+ },
+ {
+  "nom": "blocs-charges-tenues-malgre-un-changement",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (!x.length || x.some(function (e) { return e.change || e.seanceUnique; })) return null;",
+  "nouveau": "if (!x.length || x.every(function (e) { return e.change || e.seanceUnique; })) return null;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-blocs-termines.test.js"
+  ]
+ },
+ {
+  "nom": "blocs-charges-tenues-comptent-la-semaine-legere",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var n = nombre(bloc.semaines) - (bloc.decharge === true ? 1 : 0);",
+  "nouveau": "var n = nombre(bloc.semaines);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-blocs-termines.test.js"
+  ]
  }
 ]

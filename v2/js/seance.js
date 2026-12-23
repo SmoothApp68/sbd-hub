@@ -532,7 +532,7 @@
     // 23514, que la file classe DÉFINITIVE : la séance serait perdue pour une
     // salle trop longue. Perdre trois caractères vaut mieux que perdre la
     // séance — et le champ porte déjà un `maxlength` qui rend le cas théorique.
-    return (max && t.length > max) ? t.slice(0, max) : t;
+    return max ? racine.THModele.couperTexte(t, max) : t;
   }
 
   // ── Structure ───────────────────────────────────────────────────────────

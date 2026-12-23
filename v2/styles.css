@@ -1730,6 +1730,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
   padding-bottom:var(--e2)}
 /* 17/12/2026 — le lien du widget : se sélectionne d'un toucher, se coupe n'importe où. */
 .widget-lien{color:var(--texte);word-break:break-all;user-select:all}
+a.widget-poser{display:flex;align-items:center;justify-content:center;text-decoration:none;margin:var(--e2) 0}
 
 /* §9.19 — « Machine prise » : chaque choix porte sa raison sur une seconde
    ligne (« Ta consigne ne change pas », le dernier chiffre du frère). */
@@ -2919,7 +2920,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .s-rang .s-t{flex:1;min-width:0;overflow-wrap:anywhere}.s-rang .s-sc{font-weight:700}
 .s-rang.s-moi{background:var(--panneau-2);border-radius:12px}
 /* 90 — la guilde (maquette social étage 2 v2, écran 4). Pas de rouge, pas de couronne, pas de chef. */
-.s-onglets-guilde{flex-wrap:nowrap;overflow-x:auto}
+.s-onglets-guilde{flex-wrap:nowrap;overflow-x:auto;padding:4px 0;margin:-4px 0 8px}
 .s-guilde-nom{overflow-wrap:anywhere;text-align:center}
 .s-jauge{height:10px;border-radius:99px;background:var(--panneau-2);overflow:hidden;margin:4px 0}
 .s-jauge-plein{height:100%;border-radius:99px;background:var(--donnees)}
@@ -2975,7 +2976,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .g-msg{font-size:13px;color:var(--texte-2);margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-proposition{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;margin-top:6px}
 .g-proposition span{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
-.g-choix{display:flex;gap:6px;overflow-x:auto;margin-top:8px}
+.g-choix{display:flex;gap:6px;overflow-x:auto;margin:4px 0 -4px;padding:4px 0}
 .g-choix .s-btn{white-space:nowrap;flex:none}
 .g-ecrire-ligne{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .g-ecrire-ligne .g-champ{flex:1 1 160px;margin:0;min-width:0}

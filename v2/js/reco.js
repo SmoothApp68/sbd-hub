@@ -67,12 +67,12 @@
   // ── RYTHME DE PROGRESSION (« Me ménager » · « Normal » · « Me pousser ») ────────────────────────────────────────────
   // JAMAIS « meilleur » : mesuré au banc M11, les montées tiennent 79 à 81 fois sur 100 quel que soit le réglage ; le réglage change la
   // VITESSE, pas la qualité (CADRAGE §2 terdecies). La reco est donc un fait sur ce que le réglage fait pour CE profil.
-  //   · 65 ans et plus CONNUS : « Me ménager » (les tendons s'adaptent plus lentement, Magnusson et Kjaer 2019 ; ACSM 2009 : progression prudente) ;
+  //   · 65 ans et plus CONNUS : « Me ménager » (un choix de prudence ; ACSM 2009 : progression prudente) ;
   //   · sinon « Normal », le réglage du milieu.
   function rythme(f) {
     if (f.plus65 === true) {
       return { cles: ['prudent'],
-        raison: 'À ' + Moteur().PRUDENCE.agePlafondBas + ' ans et plus, tes tendons s’adaptent plus lentement que tes muscles : Me ménager monte plus lentement : c’est un choix de prudence, et l’ACSM conseille une progression prudente.',
+        raison: 'À ' + Moteur().PRUDENCE.agePlafondBas + ' ans et plus, je te conseille Me ménager, qui monte plus lentement. C’est un choix de prudence de l’app ; l’ACSM conseille aussi une progression prudente.',
         sources: ['reco.rythme.age'] };
     }
     return { cles: ['normal'],

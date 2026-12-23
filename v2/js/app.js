@@ -30,6 +30,7 @@
   var Import = racine.THImportHevy;
   var Export = racine.THExport;
   var Widget = racine.THWidget;   // 17/12/2026 — le widget d'écran d'accueil
+  var ReposNatif = racine.THReposNatif;   // 23/12/2026 — le repos sur l'écran verrouillé (enveloppe Android)
   var Push = racine.THPush;   // 23/12/2026 — les notifications web du social
   var Mentions = racine.THMentions;   // 212
   var Retours = racine.THRetours;     // 18/12/2026 — « Écrire à l'équipe »
@@ -7145,6 +7146,8 @@
     // `setInterval`. On le réveille donc à la validation, pas à l'échéance —
     // et seulement s'il y a une échéance à annoncer.
     if (chrono) reveillerAudio();
+    // La question d'Android, dans le geste qui lance le premier repos ; accordée, le repos en cours part aussitôt.
+    if (chrono) reposNatif.demander().then(function (oui) { if (oui) rendreChrono(); });
     rendreChrono();
   }
 
@@ -7411,7 +7414,44 @@
   // seconde. `appliquerCible` n'en sait plus rien : elle pose la cible et
   // redessine, et c'est ce passage-ci qui conclut. Un « −15 » n'est plus qu'un
   // moyen d'arriver à zéro plus vite.
+  // 23/12/2026 — LE REPOS SUR L'ÉCRAN VERROUILLÉ (app Android seulement, `repos-natif.js`). Un seul lecteur de l'état : `rendreChrono`, par
+  // où passe tout changement du repos (armé, ajusté, passé, fini, son coupé). Hors de l'app Android, rien ne part.
+  var reposNatif = ReposNatif.creer({
+    version: ReposNatif.enveloppe((racine.location && racine.location.search) || '', stockageSur('sessionStorage')),
+    Notification: racine.Notification, serviceWorker: racine.navigator && racine.navigator.serviceWorker
+  });
+  function pageVisible() { return doc.visibilityState !== 'hidden'; }
+  function texteDuReposNatif() {
+    var p = Seance.serieOuReprendre(seance);
+    var exo = p && seance.exercices[p.iExo];
+    return exo ? 'Ensuite : ' + Modele.nomCourt(nomComplet(exo.exercise_slug)) : '';
+  }
+  function gesteSurLeReposNatif(geste) {
+    if (!chrono) return;
+    if (geste === 'passer') { reposNatif.dejaDit(null); passerLeRepos(); return; }
+    if (geste !== 'moins' && geste !== 'plus') return;
+    var c = chrono, cible = Seance.ajusterCible(chrono.cible, geste === 'plus' ? Seance.PAS_REPOS : -Seance.PAS_REPOS);
+    reposNatif.dejaDit({ depuis: c.depuis, cible: cible }, sourdine, pageVisible(), Date.now());
+    appliquerCible(cible);
+  }
+  function ecouterLeReposNatif() {
+    if (!reposNatif.gere()) return;
+    racine.navigator.serviceWorker.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'repos') gesteSurLeReposNatif(e.data.geste);
+    });
+    doc.addEventListener('visibilitychange', function () { if (pageVisible()) rendreChrono(); });   // l'alerte d'Android se retire au retour
+  }
+
+  function passerLeRepos() {
+    // 02/12/2026 (Q41) — un toucher sur un repos CONSEILLÉ l'arrête pour cet exercice : les séries suivantes n'arment plus rien.
+    if (chrono && chrono.conseille && chrono.exo) conseilArrete[cleConseil(chrono.exo.slug)] = true;
+    noterReposPasse();
+    eteindreChrono();
+  }
+
   function rendreChrono() {
+    var androidSonne = reposNatif.androidSonne();   // AVANT de lui dire le nouvel état
+    reposNatif.suivre(chrono, sourdine, pageVisible(), texteDuReposNatif, Seance.PAS_REPOS, Date.now());
     var noeud = $('repos');
     if (!noeud) return;
     if (!chrono) { noeud.hidden = true; mesurerBarres(); return; }
@@ -7427,7 +7467,7 @@
     // besoin qu'on le lui annonce.
     if (Seance.echeanceAtteinte(chrono.cible, secondes, chrono.sonne)) {
       chrono.sonne = true;
-      signalerEcheance();
+      if (!androidSonne) signalerEcheance();
     }
     // ⚠️ LA RÈGLE, ET ELLE EST SEULE. `eteindreChrono` rappelle cette fonction :
     // la récursion est bornée à UN niveau, parce que `chrono` y devient nul et
@@ -7454,12 +7494,7 @@
       pas: Seance.PAS_REPOS,
       surAjuster: function (delta) { ajusterRepos(delta); },
       surSourdine: function () { basculerSourdine(); },
-      surPasser: function () {
-        // 02/12/2026 (Q41) — un toucher sur un repos CONSEILLÉ l'arrête pour cet exercice : les séries suivantes n'arment plus rien.
-        if (chrono && chrono.conseille && chrono.exo) conseilArrete[cleConseil(chrono.exo.slug)] = true;
-        noterReposPasse();
-        eteindreChrono();
-      },
+      surPasser: passerLeRepos,
       question: vueDeLaQuestion(chrono.question)
     });
     // APRÈS le rendu : la barre vient de prendre sa hauteur définitive.
@@ -23936,6 +23971,7 @@
 
     racine.addEventListener('popstate', function () { sortie.surRetour(); });
     brancherMaj();
+    ecouterLeReposNatif();
 
     // 70 — LU AVANT TOUT : l'adresse porte-t-elle un retour de lien ? (sonde
     // synchrone, sur l'adresse seule ; voir `Auth.retourDeLien`.)

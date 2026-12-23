@@ -90,6 +90,7 @@ const SHELL = [
   './js/corps.js',
   './js/widget.js',
   './js/push.js',
+  './js/repos-natif.js',
   './js/photos.js',
   './js/courbe.js',
   './js/bilan.js',
@@ -517,6 +518,7 @@ async function servirRessource(req) {
 // Deux fonctions PURES, testables sans navigateur, puis deux écouteurs (plus bas) qui ne touchent PAS à `fetch`.
 // Le pont (`functions/api/push.js`) envoie { titre, corps, tag, url } ; ce qui arrive est borné et jamais cru sur parole :
 // une adresse hors de l'app (`//autre.site`, `https://…`) ne s'ouvre pas, elle retombe sur l'accueil.
+function estUnRepos(n) { return !!n && (n.tag === 'repos' || n.tag === 'repos-muet'); }
 function lireLaNotification(texte) {
   var d = {};
   try { d = JSON.parse(String(texte || '')) || {}; } catch (e) { d = {}; }
@@ -544,6 +546,16 @@ if (typeof self !== 'undefined' && typeof caches !== 'undefined' &&
   });
   self.addEventListener('activate', (event) => { event.waitUntil(activer()); });
   self.addEventListener('fetch', repondre);
+  // Le repos sur l'écran verrouillé (`js/repos-natif.js`) : le geste fait sur la notification revient à la page, qui seule le comprend.
+  // Le toucher (sans action) ramène l'app devant, sans jamais changer d'écran.
+  const direALaPage = (geste) => self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
+    const miennes = fenetres.filter((f) => f.url && new URL(f.url).origin === self.location.origin);
+    if (geste) { miennes.forEach((f) => f.postMessage({ type: 'repos', geste: geste })); return null; }
+    return miennes.length && 'focus' in miennes[0] ? miennes[0].focus() : self.clients.openWindow('/');
+  });
+  self.addEventListener('notificationclose', (event) => {
+    if (estUnRepos(event.notification)) event.waitUntil(direALaPage('passer'));
+  });
   // Une notification du social : affichée telle que le serveur l'a dite (`tag` : une par type, la suivante remplace la précédente).
   // Aucun `await` hors de `waitUntil`, rien ne touche au cache ni à `fetch`.
   self.addEventListener('push', (event) => {
@@ -554,6 +566,7 @@ if (typeof self !== 'undefined' && typeof caches !== 'undefined' &&
   });
   // Le toucher : une fenêtre déjà ouverte de l'app est ramenée devant et envoyée à l'écran ; sinon on en ouvre une.
   self.addEventListener('notificationclick', (event) => {
+    if (estUnRepos(event.notification)) { event.waitUntil(direALaPage(event.action)); return; }
     event.notification.close();
     const url = lireLaNotification(JSON.stringify({ url: event.notification.data && event.notification.data.url })).url;
     event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((fenetres) => {
@@ -583,7 +596,7 @@ if (typeof module !== 'undefined' && module.exports) {
     // du papier. C'est la seule façon de PROUVER qu'elle rend toujours la main,
     // y compris quand `deleteDatabase` reste bloquée pour toujours.
     seDesinstaller: seDesinstaller, supprimerBase: supprimerBase,
-    repondre: repondre, PAGES_PUBLIQUES: PAGES_PUBLIQUES, lireLaNotification: lireLaNotification,
+    repondre: repondre, PAGES_PUBLIQUES: PAGES_PUBLIQUES, lireLaNotification: lireLaNotification, estUnRepos: estUnRepos,
     nomsDesBases: nomsDesBases, DELAI_IDB: DELAI_IDB, BASES_CONNUES: BASES_CONNUES
   };
 }

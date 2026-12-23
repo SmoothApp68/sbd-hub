@@ -12,4 +12,13 @@
     <string name="raccourci_choisir_long">Choisir une séance</string>
     <string name="raccourci_pesee_court">Pesée</string>
     <string name="raccourci_pesee_long">Ma pesée</string>
+    <!-- Le repos sur l'écran verrouillé (Repos.java). -->
+    <string name="repos_en_cours">Repos</string>
+    <string name="repos_fini">Repos terminé</string>
+    <string name="repos_moins">−15 s</string>
+    <string name="repos_plus">+15 s</string>
+    <string name="repos_passer">Passer</string>
+    <string name="canal_decompte">Repos en cours</string>
+    <string name="canal_fin">Fin de repos</string>
+    <string name="canal_fin_muet">Fin de repos, sans son</string>
 </resources>

@@ -4120,3 +4120,15 @@ Aucune décision du coach ne change, aucun invariant.
 
 - **Une seule carte « À faire » à la fois** : UNE liste, `cartesAFaire` (app.js), dans l'ordre où Programme posait déjà ses cartes (bilan de la semaine de mesure, fins de bloc et accessoires par dossier, semaine qui déraille, routine pas finie d'enregistrer) : aucun second classement. Programme montre la première (`cartesAFaireVisibles`) ; « N autres à faire › » (`#a-faire-autres`) ouvre les autres, « Replier » les range ; quitter Programme referme. Le point de l'onglet et la ligne « N choses à faire dans Programme » de S'entraîner lisent le NOMBRE de la même liste (`aFaireDeProgramme`). Les lignes « Fait : … » (annulation) et les choix déjà faits de la semaine restent lisibles. Test : `tests/unit/v2-allegements-entrainer-programme.test.js`.
 - **La semaine sur une ligne chacune** : `Rendu.rendreJours` rend, par séance, « nom · date courte · durée · records en pastille », puis en sous-texte la ligne « N exercices · N séries de travail » (le nombre de la carte résumé) et DEUX exercices au plus (`APERCU_MAX` = 2, « et N autres exercices »). L'en-tête de jour disparaît (la date est sur la ligne) ; une sortie garde sa carte évidée ; le toucher ouvre le détail, le « ⋯ » reste à côté. Tests : `v2-ta-semaine`, `v2-lisibilite-tours`.
+
+---
+
+## Delta du 23/12/2026 — le repos sur l'écran verrouillé
+
+Décision d'Aurélien (23/12). Dans l'app Android, le repos en cours s'affiche sur l'écran verrouillé avec son compte à rebours, « Ensuite : <exercice> » et trois boutons (−15 s, +15 s, Passer) ; à la fin, « Repos terminé » sonne et vibre, écran éteint compris.
+
+- **Le repos reste celui de la page** : même durée, même pas, mêmes gestes. « Passer » sur la notification fait exactement « Passer » de la barre (`passerLeRepos`), le conseil arrêté compris.
+- **Une seule sonnerie** : page visible, la page sonne et la notification s'est retirée 2 s avant ; page cachée ou figée, Android sonne et la page se tait. La sourdine coupe le son des deux, jamais la vibration.
+- **La charge de la série suivante n'est pas affichée** : elle peut changer pendant le repos (l'effort noté), et une notification figée dirait un chiffre faux.
+- **L'autorisation** se demande une fois, au premier repos, dans le geste qui valide la série. Un refus ne se redemande pas ; le minuteur de la page reste.
+- Navigateur, iPhone, ancienne version de l'app : rien ne change.

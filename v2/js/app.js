@@ -12698,8 +12698,16 @@
     }
     rendreSaisie();
   }
+  // ROU-6 — « la phase suivante commence le lendemain de la fin de la mesure, ou tout de suite s'il n'y en a pas » : la phase reculée par la mesure
+  // (`precedent` = le bloc d'où elle est partie) et pas encore commencée revient à aujourd'hui.
   async function annulerLaSemaineDeTest() {
+    var T = testDesCartes();
     await ecrireTest(null);
+    var jour = jourDuJour();
+    var suivante = T && T.bloc ? (local.blocs || []).filter(function (b) {
+      return b && b.statut === 'en_cours' && b.precedent === T.bloc && String(b.debut).slice(0, 10) > jour;
+    })[0] : null;
+    if (suivante) await poserBloc(Object.assign({}, suivante, { debut: jour, modifie_a: instantDuJour() }));
     rendreSaisie();
   }
   // Les gestes sur la barre testée : sa façon, « Pas aujourd'hui », « Arrêter ». Rien ne s'écrit dans une série.
@@ -20372,17 +20380,25 @@
       for (var i = 0; i < choisies.length; i++) {
         var x = choisies[i];
         // Un essai d'avant dont la réponse s'est perdue : elle est peut-être arrivée. `idNeuf`, gardé d'un essai à l'autre, le dit.
-        if (!routineArrivee(x.idNeuf)) {
-          var st = Routines.routineDeduite(x.deduite, { exercices: local.exercices, routines: routines, existants: noms });
+        // PRG-1 — mais une séance retouchée depuis (ou venue d'un autre essai) se RÉÉCRIT : on ne la tient pour faite que si tout ce qui
+        // est parti sous cet identifiant est ce que l'aperçu montre.
+        var voulu = JSON.stringify(x.deduite);
+        var ancienne = routineArrivee(x.idNeuf) ? routines.filter(function (r) { return r.id === x.idNeuf; })[0] : null;
+        if (!ancienne || (x.envois || []).some(function (e) { return e !== voulu; })) {
+          var st = Routines.routineDeduite(x.deduite, { exercices: local.exercices, routines: routines,
+                     existants: ancienne ? noms.filter(function (n) { return n !== ancienne.nom; }) : noms });
           var b = brouillonDeStructure(st, st.nom, f.dossier, avecJours ? Deraille.jourDuNom(st.nom) : null);
           b.idNeuf = x.idNeuf = x.idNeuf || uuid();
+          if (ancienne) Object.assign(b, { id: ancienne.id, existantes: Modele.copieProfonde(ancienne.exercices), nomChange: st.nom !== ancienne.nom });
           var verdict = Routines.valider(b, dejaLa);
           if (!verdict.valide) { f.erreur = messageVerdict(verdict); echec = true; break; }
+          x.envois = (x.envois || []).concat([voulu]);
           var r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
           if (!r.ok) {
             await chargerRoutines();
-            if (!routineArrivee(x.idNeuf)) { echec = true; f.erreur = Routines.messageErreur(r); break; }
-          } else await adopterLaRoutineEcrite(r.routine);
+            // Une réécriture sans réponse ne se devine pas : la séance est là de toute façon, seul un nouvel essai la confirme.
+            if (ancienne || !routineArrivee(x.idNeuf)) { echec = true; f.erreur = Routines.messageErreur(r); break; }
+          } else { x.envois = [voulu]; await adopterLaRoutineEcrite(r.routine); }
           noms.push(b.nom);
           dejaLa.push({ nom: b.nom, archivee_a: null });
         }
@@ -20507,6 +20523,14 @@
     if (!Object.keys(volume).some(function (m) { return !!volume[m]; })) return null;
     return { deduit: deduit, volume: volume, habitudes: habitudes, fois: faits.historiqueDesExercices(c) };
   }
+
+  // PRG-8 — LA VOIE DU PROGRAMME, une seule lecture pour l'aperçu et pour les écrans de « Refaire mon programme » : les habitudes qui
+  // l'assemblent (`null` en Calisthénie, qui a son gabarit, ou sans historique), et « on construit du neuf » quand elles ont moins de séances
+  // types que le nombre choisi, sauf si la personne garde les siennes (23/12/2026).
+  function habitudesDuProgramme(objectif) {
+    return local.exercices.length && Modele.specialiteDe(objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
+  }
+  function construitDuNeuf(h, choisi, garder) { return !h || (!garder && Questionnaire.joursValides(choisi) && h.deduit.length < choisi); }
 
   // La durée visée du programme (MOTEUR §9.18, G8) : `null`, rien à tenir.
   function cibleDuProgrammeConstruit() {
@@ -20896,12 +20920,20 @@
     var entree = entreeDuProgramme();
     if (deja) entree.ecartes = ecartesALEcran();   // les refus déjà faits sur cet aperçu restent vrais quand il se reconstruit
     // 195 — la calisthénie a son propre gabarit : l'historique de barre ne l'assemble pas.
-    var historique = local.exercices.length && Modele.specialiteDe(entree.objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
+    var historique = habitudesDuProgramme(entree.objectif);
     var rts = [], dits = { devant: [], explique: [] }, journalDesSupersets = [];
     // 23/12/2026 — moins de séances types que le nombre choisi : on construit le nombre choisi, sauf si la personne garde les siennes.
     var choisi = historique && Questionnaire.joursValides(profil && profil.seances_par_semaine) ? profil.seances_par_semaine : null;
     var nombre = choisi ? { choisi: choisi, deduites: historique.deduit.map(function (r) { return r.nom; }), garder: !!(bascule && bascule.garder) } : null;
-    if (nombre && historique.deduit.length < choisi && !nombre.garder) historique = null;
+    // PRG-6 — voir l'autre type de programme puis revenir ne défait pas les retouches : chaque côté garde son état, repris tel quel tant que
+    // rien de ce qui le construit n'a changé.
+    var essais = (deja && deja.essais) || {};
+    if (deja && deja.nombre && nombre && deja.nombre.garder !== nombre.garder) {
+      essais[deja.nombre.garder] = Object.assign({}, deja, { essais: null });
+      var retrouve = essais[nombre.garder];
+      if (retrouve && cleDeLEssai(retrouve.entree) === cleDeLEssai(entree)) return reprendreUnEssai(deja, retrouve);
+    }
+    if (nombre && construitDuNeuf(historique, choisi, nombre.garder)) historique = null;
     construit = null;
     if (historique) {
       construit = { entree: entree, routines: [], faites: [], dossier: null, erreur: '', enCours: false, annonce: null, explication: null,
@@ -20933,12 +20965,38 @@
                     supersetsJournal: journalDesSupersets, derniereSeparee: null };
     }
     construit.nombre = nombre;
+    construit.essais = essais;
+    if (deja) garderLaCreationEntamee(construit, deja);   // PRG-1
     if (deja) { Object.assign(deja, construit); construit = deja; return rendreApercuDuProgramme(); }
     rendreApercuDuProgramme();
     var ouvert = construit;
     ouvrirVoile($('feuille-seance'), function () {
       if (construit === ouvert && !ouvert.versCatalogue) construit = null;
     });
+  }
+
+  // PRG-1 — une création entamée (dossier, identifiants) suit l'aperçu d'un essai à l'autre : jamais un second dossier.
+  function garderLaCreationEntamee(neuf, avant) {
+    neuf.dossier = avant.dossier; neuf.aCreer = avant.aCreer; neuf.profilEcrit = avant.profilEcrit;
+  }
+  // PRG-6 — ce qui construit un essai (les refus faits à l'écran mis à part : ils suivent la personne d'un côté à l'autre).
+  function cleDeLEssai(e) {
+    return JSON.stringify([e.jours, e.objectif, e.phase, e.materiel, e.barre_traction, e.anciennete, e.priorites, e.reglage, e.isolations,
+                           e.supersets, e.refus_stables, e.format]);
+  }
+  // Le côté qu'on retrouve ; un exercice refusé entre-temps de l'autre côté y est écarté par le même geste que « Je n'en veux pas ».
+  function reprendreUnEssai(deja, essai) {
+    var essais = deja.essais || {};
+    garderLaCreationEntamee(essai, deja);
+    var depuis = (deja.refus || []).filter(function (s) { return (essai.refus || []).indexOf(s) < 0; });
+    construit = Object.assign(deja, essai, { essais: essais });
+    depuis.forEach(function (slug) {
+      for (var i = construit ? construit.routines.length - 1 : -1; i >= 0 && construit; i--) {
+        var k = construit.routines[i] ? construit.routines[i].exercices.map(function (x) { return x.exercise_slug; }).indexOf(slug) : -1;
+        if (k >= 0) ecarterDansLeProgramme(i, k);
+      }
+    });
+    if (construit) rendreApercuDuProgramme();
   }
 
   // Toucher un exercice : « Je n'en veux pas » (l'écarter et le remplacer, une phrase le dit), « Remplacer » (le
@@ -21104,7 +21162,7 @@
     c.aCreer = c.aCreer || {};   // l'identifiant de chaque routine, gardé d'un essai à l'autre
     c.routines.forEach(function (rt, i) {
       if (c.faites[i]) return;
-      var x = c.aCreer[i] = c.aCreer[i] || {};
+      var x = c.aCreer[rt.nom] = c.aCreer[rt.nom] || {};   // PRG-1 : par séance, jamais par rang (une séance enlevée décale les rangs)
       choisies.push(Object.assign(x, { deduite: deduiteDuProgramme(rt, c.routines), faite: false, surFaite: function () {
         c.faites[i] = true;
         // Le dossier et la date une fois, à la première routine ; les refus aussi, et de nouveau s'il s'en est dit d'autres depuis (création coupée, puis reprise).
@@ -22626,13 +22684,14 @@
   function ecransDuQuestionnaire() {
     var dejaDesTractions = Generateur.faitDesTractions(catalogueIndexe(), faits.historiqueDesExercices(corpus()));   // ses séances le disent : on ne demande pas
     if (questionnaire.refaire) {
-      // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
-      // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
-      var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true,
+      // 13/12/2026 — « Refaire mon programme » : les jours, puis, quand le programme se construit du neuf, le volume et les exercices en plus.
+      // La voie est celle de l'aperçu (`construitDuNeuf`), avec les jours qu'on vient de choisir, pas l'existence d'un historique (PRG-8).
+      var butRefaire = Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif });
+      var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !construitDuNeuf(habitudesDuProgramme(butRefaire), questionnaire.rep.seances, false), objectif: butRefaire, refaire: true,
         materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
         anciennete: Profil.ancienneteDuCoach(profil) });
       // 23/12/2026 : « Enchaîner des exercices ? » se rejoue aussi ici (le choix reste réversible).
-      return [Questionnaire.CONSTRUIT, Questionnaire.TRACTIONS, Questionnaire.VOLUME, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; });
+      return [Questionnaire.CONSTRUIT, Questionnaire.TRACTIONS, Questionnaire.VOLUME, Questionnaire.ISOLATIONS, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; });
     }
     return Questionnaire.ecransVisibles({ aDesSeances: questionnaire.aDesSeances,
                                           historique: questionnaire.rep.historique,

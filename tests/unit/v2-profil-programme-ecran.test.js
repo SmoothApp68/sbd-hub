@@ -219,13 +219,14 @@ function bac(options) {
     rendreProfilEcran: () => { journal.profilRendu++; journal.ordre.push('profil'); },
     afficherSaisie: () => { journal.saisie++; journal.ordre.push('saisie'); return Promise.resolve(); },
     ouvrirApercuProgramme: () => { journal.apercus++; journal.ordre.push('apercu'); return Promise.resolve(); },
-    aUnHistorique: () => null,
+    habitudesDuProgramme: () => o.habitudes || null,
+    minutesDesIsolations: () => null,
     plusTardQuestionnaire: () => {}, choisirDansQuestionnaire: () => {}, saisirDansQuestionnaire: () => {},
     ouvrirDureeDuQuestionnaire: () => {}, changerDepuisLeRecap: () => {}, terminerQuestionnaire: () => {},
     Date, Object, Array, Promise
   };
   vm.createContext(ctx);
-  FONCTIONS.forEach((f) => vm.runInContext(extraire(f), ctx));
+  FONCTIONS.concat('construitDuNeuf').forEach((f) => vm.runInContext(extraire(f), ctx));
   return { ctx, journal, appel: (code) => vm.runInContext(code, ctx) };
 }
 
@@ -315,6 +316,8 @@ describe('les gestes : « Refaire mon programme »', () => {
     expect(b.ctx.__q.bouton).toEqual({ libelle: 'Continuer', actif: true });
     q.rep.volume = 'charge';
     b.ctx.continuerQuestionnaire();
+    expect(q.ecran).toBe('isolations');                                      // « Des exercices en plus ? », facultative
+    b.ctx.continuerQuestionnaire();
     expect(q.ecran).toBe('supersets');
     q.rep.supersets = 'oui';
     b.ctx.continuerQuestionnaire();
@@ -322,6 +325,18 @@ describe('les gestes : « Refaire mon programme »', () => {
     expect(b.journal.poses).toEqual([{ volume_programme: 'charge' }, { supersets: { choix: 'oui', refus: [] } }]);
     expect(b.ctx.questionnaire).toBeNull();
     expect(b.journal.apercus).toBe(1);
+  });
+
+  test('PRG-8 — avec des séances, le volume et les exercices en plus se demandent quand on construit du neuf, pas sinon', () => {
+    require('../../v2/js/construction-par-cibles.js');
+    const ecransPour = (seances) => {
+      const b = bac({ profil: { seances_par_semaine: 3, objectif: 'muscle' }, habitudes: { deduit: [{}, {}] } });
+      b.appel('refaireMonProgramme()');
+      Object.assign(b.ctx.questionnaire.rep, { objectif: 'muscle', seances });
+      return b.appel('ecransDuQuestionnaire()');
+    };
+    expect(ecransPour(5)).toEqual(['construit', 'tractions', 'volume', 'isolations', 'supersets']);
+    expect(ecransPour(2)).toEqual(['construit', 'tractions', 'supersets']);
   });
 
   test('13/12/2026 — « Retour » depuis la question ramène aux jours, sans rien écrire', () => {

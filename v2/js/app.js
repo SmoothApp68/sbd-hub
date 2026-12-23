@@ -15729,8 +15729,10 @@
     var reste = Seance.resteAFaire(seance);
     var complet = Moteur.structureDeRoutine(reste.exercices, index);
     var ps = parSerieDeLaPersonne();
-    // Les séries déjà faites (la séance entière moins ce qui reste) : la semaine les compte, la coupe ne les touche pas.
-    var faites = Moteur.structureDeRoutine(seance.exercices, index).map(function (e, i) { return { slug: e.slug, n: e.tr + e.rec - complet[i].tr - complet[i].rec }; });
+    // Les séries déjà faites (la séance entière moins ce qui reste à faire) : la semaine les compte, la coupe ne les touche pas.
+    var faites = Moteur.structureDeRoutine(seance.exercices.map(function (e, i) {
+      return Object.assign({}, e, { series: (e.series || []).filter(function (q) { return reste.exercices[i].lignes.indexOf(q) < 0; }) });
+    }), index).map(function (e) { return { slug: e.slug, n: e.tr + e.rec }; });
     return { index: index, reste: reste, complet: complet, faites: faites, parSerie: ps, duree: Moteur.dureeEstimee(complet, ps) };
   }
   function rendreFeuilleTempsRestantApp(cible) {
@@ -15743,7 +15745,9 @@
       rendreFeuille();
     };
     if (minutes && t.duree > minutes * 60) {
-      var exemptes = Generateur.exemptsDesPriorites(t.reste.exercices.map(function (l) { return l.exercise_slug; }), Profil.prioritesDe(profil), t.index);
+      // Jamais une priorité, jamais un exercice dont une série de test reste à faire (`reste.exemptes`).
+      var exemptes = Generateur.exemptsDesPriorites(t.reste.exercices.map(function (l) { return l.exercise_slug; }), Profil.prioritesDe(profil), t.index)
+        .concat(t.reste.exemptes);
       var resultat = Moteur.raccourcirRoutine(t.complet, minutes, exemptes, Object.assign({ sansRepos: true },
         optionsDeLaCoupe(semaineDeLaCoupe(seance.routine_id, t.complet, t.index), t.faites, exemptes, t.index)));
       return Rendu.rendreCarteRaccourci(cible, {

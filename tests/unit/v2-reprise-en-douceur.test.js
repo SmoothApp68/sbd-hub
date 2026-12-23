@@ -359,7 +359,7 @@ describe('le plan : la réserve affichée ne descend pas sous 2, et les invarian
 describe('l’écran', () => {
   const DEPART = 'Aux exercices avec une charge, je pars plus léger qu’avant. ', NIVEAU = ' Ton niveau ne change pas.';
   const PHRASE = DEPART + 'Elle remonte quand il te reste 2 reps ou plus sur ta dernière série, jusqu’à ce que ça ralentisse.' + NIVEAU;
-  const PHRASE_MARCHES = DEPART + 'Quand tes reps passent, la charge remonte à la séance suivante, jusqu’à ta charge d’avant.' + NIVEAU;
+  const PHRASE_MARCHES = DEPART + 'Quand tes reps passent, la charge remonte à la séance suivante. Chaque exercice dit jusqu’où.' + NIVEAU;
   const f = (nom) => APP.match(new RegExp('^  (?:async )?function ' + nom + '\\b[\\s\\S]*?^  }', 'm'))[0];
   // La carte de l'accueil, sa réponse et « Annuler », sur le vrai code de l'app ; `ecrits` : ce qui part par la file du profil.
   function accueil(o) {

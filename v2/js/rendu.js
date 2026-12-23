@@ -1430,7 +1430,8 @@
     cible.appendChild(carte);
     // 256 (D9) — deux vrais boutons de 44 px et plus (le texte nu était à 43 px) : « Raccourcir » est l'action principale (ambre),
     // « Garder la séance » le secondaire ; les classes `cr-oui` / `cr-non` restent celles des lecteurs.
-    piedFeuille(cible, [
+    // 23/12/2026 (SEQ-4) — rien ne part (`c.rien`, écrit par le moteur) : un seul bouton, la séance telle quelle.
+    piedFeuille(cible, c.rien ? [{ classe: 'pri cr-non', texte: c.non || 'Garder la séance', surClic: vue.surGarder }] : [
       { classe: 'sec cr-non', texte: c.non || 'Garder la séance', surClic: vue.surGarder },
       { classe: 'pri cr-oui', texte: c.oui || 'Raccourcir', surClic: vue.surRaccourcir }
     ]);

@@ -21745,6 +21745,12 @@ const SETS_IMPORTES = [
     };
     // L'appareil se synchronise d'abord sur cette base (un cache qui garderait les séances d'avant les compterait).
     await aller('/saisie');
+    // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours : sans réponse, rien ne change. On attend l'écran, ou la fermeture.
+    const passerSupersets66D = async () => {
+      await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
+        !!document.querySelector('#questionnaire-corps .q-corps[data-ecran="supersets"]'), null, { timeout: 10000 });
+      if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await page.click('#questionnaire-corps .q-continuer');
+    };
     // Profil → « Refaire mon programme » → 2 jours → « Voir mon programme ».
     await aller('/profil');
     await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
@@ -21753,8 +21759,7 @@ const SETS_IMPORTES = [
     await page.click('#questionnaire-corps .q-puce[data-cle="2"]');
     await attendre(200);
     await page.click('#questionnaire-corps .q-continuer');
-    await attendre(600);
-    if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await page.click('#questionnaire-corps .q-continuer');   // facultative
+    await passerSupersets66D();
     await attendre(2500);
     let ap = await apercu();
     console.log('   [R66D] aperçu : ' + JSON.stringify(ap));
@@ -21897,8 +21902,7 @@ const SETS_IMPORTES = [
       await jusqua(async () => !!(await page.$('#questionnaire-corps .q-puce[data-cle="2"]')), 10000, 'questionnaire 266');
       await page.click('#questionnaire-corps .q-puce[data-cle="2"]');
       await page.click('#questionnaire-corps .q-continuer');
-      await attendre(600);
-      if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await page.click('#questionnaire-corps .q-continuer');   // facultative
+      await passerSupersets66D();
       await jusqua(async () => (await apercu()).cartes.length > 0, 15000, 'aperçu 266');
       const habituel = () => page.evaluate(() => {
         const t = (n) => n ? n.textContent.replace(/[\u00a0\u202f]/g, ' ') : null;

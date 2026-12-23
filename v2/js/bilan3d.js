@@ -75,6 +75,11 @@
     var cv = el('canvas');
     cv.setAttribute('aria-label', AN);
     ouv.appendChild(cv);
+    if (sequence[0] && sequence[0].cle === 'ouverture') {
+      var phrase = el('div', 'phrase');
+      phrase.textContent = sequence[0].donnees.phrase || '';
+      ouv.appendChild(phrase);
+    }
     tel.appendChild(ouv);
     var repos = el('div', 'repos', 'Chargement…');
     repos.hidden = true;

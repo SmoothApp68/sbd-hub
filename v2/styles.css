@@ -3086,6 +3086,8 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .annee .ouv{position:absolute;inset:0;display:none}
 .annee .ouv.on{display:block}
 .annee .ouv canvas{position:absolute;inset:0;width:100%;height:100%}
+/* sous la plaque (son centre à 47 %, sa demi-hauteur au quart de la LARGEUR : une marge en % se lit sur la largeur). */
+.annee .ouv .phrase{position:absolute;top:47%;left:6%;right:6%;margin-top:31%;text-align:center;font:600 20px/1.3 "Archivo",system-ui,sans-serif;color:var(--craie)}
 .annee .toucher{position:absolute;inset:0;z-index:4;cursor:pointer}
 .annee .repos{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:500 15px "Archivo",system-ui,sans-serif;color:var(--cendre);pointer-events:none;z-index:1}
 .annee .repos[hidden]{display:none}

@@ -1012,6 +1012,7 @@
   var MESSAGES = {
     texte: 'Je ne reconnais pas ce texte. Copie-le depuis Hevy : une séance → Partager → Copier.',
     fichier: 'Ce fichier n’est pas un export de séances Hevy ou Strong.',
+    partageVide: 'Je n’ai pas reçu ton fichier. Partage-le de nouveau, ou choisis-le ici.',
     // 269 — Strong : un type de série que rien ne dit n'est jamais deviné ; l'unité de l'ancien format se demande.
     strongType: function (v) { return 'Ce fichier Strong contient des séries de type « ' + v + ' » que je ne sais pas lire : rien n’est importé.'; },
     strongUnite: 'Ce fichier ne dit pas l’unité du poids. Kilos ou livres ?',

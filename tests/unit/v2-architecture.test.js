@@ -2201,8 +2201,11 @@ const NOTIONS = [
       'réserve par barre (squat, couché, soulevé, militaire et leurs variantes à la barre), jamais une liste à part.' },
   // ── 221 — LE BLOC HYPERTROPHIE (MOTEUR §19.2, amendement 221) ──
   { notion: 'les zones qu’un bloc propose selon l’objectif (Hypertrophie seulement en Muscle et Les deux)', pr: '221-U1',
-    module: 'moteur.js', fonction: 'zonesDeBloc', lecteurs: ['app.js', 'plan.js'], parAilleurs: { 'app.js': ['rendreFeuilleProgramme'] },
-    raison: 'MOTEUR §19.2 (221) : une seule liste, lue par l’écran « Ajuster le bloc » et par I37 ; l’écran ne la recopie pas.' },
+    module: 'moteur.js', fonction: 'zonesDeBloc', lecteurs: [],
+    raison: 'MOTEUR §19.2 (221) : une seule liste, lue par la création d’un bloc et par `zonesDuBlocEnCours` (la feuille du bloc) ; aucun écran ne la recopie.' },
+  { notion: 'les zones de la feuille du bloc : celles de l’objectif, plus la zone du bloc en cours', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'zonesDuBlocEnCours', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['rendreFeuilleProgramme'] },
+    raison: 'La feuille et `ajusterBlocEnCours` lisent la même liste : ce que l’écran propose est ce que le moteur accepte, même si le but a changé.' },
   { notion: 'la zone qu’un bloc donne à un exercice (grosse série gardée, soulevé en Mix, accessoires libres)', pr: '221-U2',
     module: 'moteur.js', fonction: 'structureDeBloc', lecteurs: ['app.js', 'plan.js'], parAilleurs: { 'app.js': ['rendreFeuilleProgramme'] },
     raison: 'MOTEUR §19.2 (221) : `zonesPosees`, l’écran de la feuille et I114 lisent la même structure.' },

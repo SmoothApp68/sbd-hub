@@ -4949,7 +4949,7 @@
   // se prend ailleurs). Sans lui (le défaut), rien n'est exempté : le comportement est celui de toujours. Quand
   // il ne reste que des exemptés à couper, la cible n'est pas atteinte : `tient = false`, la durée rendue est la
   // durée RÉELLE.
-  function raccourcirRoutine(structure, cibleMin, exemptes) {
+  function raccourcirRoutine(structure, cibleMin, exemptes, propre, noter) {
     var r = copieStructure(structure);
     var max = Number(cibleMin) * SECONDES_PAR_MINUTE;
     var journal = [];
@@ -5046,39 +5046,53 @@
 
     // 6. une série de travail en moins, à chaque tour : la plus basse priorité, puis le plus de séries, puis le plus loin.
     // Plancher : 2 séries. Un exercice sans muscle n'est jamais coupé, ni un grand mouvement.
+    // `propre(i, n)` (facultatif, le programme construit) : la coupe laisse la semaine en ordre. Les coupes propres d'abord (étapes 6 puis 7), les autres ensuite.
+    [true, false].forEach(function (soigneux) {
+    if (soigneux && typeof propre !== 'function') return;
+    var permise = function (i, n) { return !soigneux || propre(i, n); };
+    var coupee = function (i, n) { if (typeof noter === 'function') noter(i, n); };
     for (;;) {
-      if (tient()) return fin();
+      if (tient()) return;
       var choix = -1, cle = null;
       r.forEach(function (e, i) {
         if (!aDesMuscles(e) || !libre(e)) return;
         var p = priorite(e, i);
-        if (e.tr <= (p === PRIORITE_ISOLATION ? PLANCHER_ISOLATION : PLANCHER_COMPOSE)) return;
+        if (e.tr <= (p === PRIORITE_ISOLATION ? PLANCHER_ISOLATION : PLANCHER_COMPOSE) || !permise(i, e.tr - 1)) return;
         var c = [p, -e.tr, -i];
         if (avantDans(c, cle)) { choix = i; cle = c; }
       });
       if (choix < 0) break;
       r[choix].tr--;
+      coupee(choix, r[choix].tr);
       journal.push({ quoi: 'serie', i: choix, slug: r[choix].slug });
     }
 
     // 7. une ISOLATION redondante (avec ses chauffes), seulement si chacun de ses muscles principaux est muscle principal d'un
     // autre exercice gardé ; jamais le premier, jamais un exercice sans muscle principal, jamais un polyarticulaire.
     for (;;) {
-      if (tient()) return fin();
+      if (tient()) return;
       var retire = -1, cleR = null;
       r.forEach(function (e, i) {
         if (i === premier || !e.prim.length || e.ch + e.tr + e.deg + e.rec === 0 || !libre(e) || estPolyarticulaire(e)) return;
         var couvert = e.prim.every(function (m) {
           return r.some(function (f, j) { return j !== i && f.tr > 0 && f.prim.indexOf(m) >= 0; });
         });
-        if (!couvert) return;
+        if (!couvert || !permise(i, 0)) return;
         var c = [priorite(e, i), -i];
         if (avantDans(c, cleR)) { retire = i; cleR = c; }
       });
       if (retire < 0) break;
       r[retire].ch = 0; r[retire].tr = 0; r[retire].deg = 0; r[retire].rec = 0;
+      coupee(retire, 0);
       journal.push({ quoi: 'retire', i: retire, slug: r[retire].slug });
+      // 23/12/2026 (GEN-11) — l'exercice retiré faisait la paire d'un superset : l'autre redevient une série classique et reprend son repos.
+      var seul = r.filter(function (e, i) { return i !== retire && r[retire].groupe !== null && e.groupe === r[retire].groupe && e.ch + e.tr + e.deg + e.rec > 0; });
+      if (seul.length === 1) journal.forEach(function (t) {
+        if (t.quoi === 'superset' && t.groupe === seul[0].groupe && r[t.i] === seul[0]) { seul[0].repos = t.avant; }
+      });
+      if (seul.length === 1) seul[0].groupe = null;
     }
+    });
     return fin();
   }
 
@@ -5337,10 +5351,11 @@
   // varie » ; avec « J'ai de la marge » (ou sans réponse) il n'est pas raccourci, et « Juste un carnet » se tait.
   // Rend la durée visée en minutes, ou `null` : pas de raccourci. Les bornes sont celles de la durée déclarée.
   function cibleDuProgramme(tempsReponse, declareeMin, intentionProfil) {
-    if (coachSeTait(intentionProfil)) return null;
     if (tempsReponse !== 'max' && tempsReponse !== 'moins' && tempsReponse !== 'varie') return null;
-    return dureeDeclaree(declareeMin);
+    return dureeARemplir(declareeMin, intentionProfil);
   }
+  // 23/12/2026 — la durée déclarée que le programme construit peut OCCUPER, même avec « J'ai de la marge » (où rien ne se raccourcit) : `null` sans durée ou sans coach.
+  function dureeARemplir(declareeMin, intentionProfil) { return coachSeTait(intentionProfil) ? null : dureeDeclaree(declareeMin); }
 
   // Le libellé d'une cible, dans la feuille « J'ai peu de temps » : « 45 min »,
   // ou « Tenir en 60 min » quand c'est la durée de la personne.
@@ -15640,7 +15655,7 @@
     structureAllegee: structureAllegee,
     appliquerRaccourci: appliquerRaccourci,
     texteDureeEstimee: texteDureeEstimee, texteDureeCourte: texteDureeCourte,
-    ciblesDeTemps: ciblesDeTemps, reponseDeTemps: reponseDeTemps, disaitMoinsDeTemps: disaitMoinsDeTemps, disaitSonMaximumDeTemps: disaitSonMaximumDeTemps, cibleDuProgramme: cibleDuProgramme,
+    ciblesDeTemps: ciblesDeTemps, reponseDeTemps: reponseDeTemps, disaitMoinsDeTemps: disaitMoinsDeTemps, disaitSonMaximumDeTemps: disaitSonMaximumDeTemps, cibleDuProgramme: cibleDuProgramme, dureeARemplir: dureeARemplir,
     libelleCibleTemps: libelleCibleTemps,
     CIBLES_TEMPS_PAR_DEFAUT: CIBLES_TEMPS_PAR_DEFAUT,
     texteDureeAllegee: texteDureeAllegee,

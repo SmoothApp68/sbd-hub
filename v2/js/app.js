@@ -18212,8 +18212,9 @@
     return {
       id: null, nom: nom, nomChange: true, dossier: dossier, existantes: [], jours: jours || null,
       exercices: Routines.renumeroter(structure.exercices.map(function (e) {
-        return { id: null, exercise_slug: e.exercise_slug, series: e.series.map(Routines.enSaisie),
-                 repos_cible_s: e.repos_cible_s, groupe_superset: e.groupe_superset, note: null, zone: e.zone || null };
+        return Object.assign({ id: null, exercise_slug: e.exercise_slug, series: e.series.map(Routines.enSaisie),
+                 repos_cible_s: e.repos_cible_s, groupe_superset: e.groupe_superset, note: null, zone: e.zone || null },
+                 e.chauffes_du_coach === true ? { chauffes_du_coach: true } : {});      // 23/12/2026 (GEN-4) : la marque va jusqu'à la base
       }))
     };
   }
@@ -18580,7 +18581,6 @@
   // portée par `routineDeduite`) sont lues par le plan d'un aperçu, comme pour une routine créée (une seule règle d'échauffement).
   function structureDuBrouillon(st, index) {
     var b = brouillonDeStructure(st, st.nom, null);
-    b.exercices.forEach(function (e, i) { var d = st.exercices[i]; if (d && d.chauffes_du_coach === true) e.chauffes_du_coach = true; });
     return Moteur.structureDeRoutine(b.exercices, index, chauffesPrevuesDeLaRoutine(b));
   }
 
@@ -18597,7 +18597,7 @@
     if (Questionnaire.joursValides(profil && profil.seances_par_semaine)) habitudes.seances_par_semaine = profil.seances_par_semaine;
     var compl = Generateur.completer({ deduit: h.deduit, volume: h.volume, habitudes: habitudes, fois: h.fois,
       catalogue: index, profil: { phase: c.entree.phase }, priorites: c.entree.priorites, refus: h.refus,
-      ecartes: c.entree.ecartes });
+      ecartes: c.entree.ecartes, materiel: c.entree.materiel, barre_traction: c.entree.barre_traction });
     var habillees = Generateur.ranger({ routines: compl.routines, journal: compl.journal, catalogue: index })
       .map(function (rt) {
         return { nom: rt.nom, exercices: rt.exercices.map(function (l) { return Generateur.habiller(index, l, c.entree); }) };
@@ -18721,7 +18721,7 @@
   // Le contexte de la chaîne de construction (`THConstruction`, pur) : ce que l'IIFE d'app.js est seule à savoir.
   // `refusPaires` se lit sur le programme en cours à l'instant de l'appel (vide si aucun n'est ouvert).
   function ctxDeConstruction() {
-    return { cible: cibleDuProgrammeConstruit(), priorites: Profil.prioritesDe(profil), catalogue: catalogueIndexe(),
+    return { cible: cibleDuProgrammeConstruit(), declaree: Moteur.dureeARemplir(profil && profil.duree_seance_min, profil && profil.intention), priorites: Profil.prioritesDe(profil), catalogue: catalogueIndexe(),
              refusPaires: (construit && construit.historique && construit.historique.refusPaires) || [],
              structureDe: structureDuProgramme, Generateur: Generateur, Moteur: Moteur };
   }
@@ -18825,7 +18825,7 @@
       var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
       // Un seul champ d'annonce : les écarts de volume (Muscle) ou, pour un débutant à 5-6 jours (Force, Les deux), le fait des 3 séances complètes.
-      annonceDesEcarts = Construction.phraseDesEcarts(batie.faits, rts.length) || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree) ||
+      annonceDesEcarts = Construction.phraseDesPriorites(batie.faits) || Construction.phraseDesEcarts(batie.faits, rts.length) || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree, rts.length) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree) ||
         Generateur.phraseDesLonguesSeances65(entree);
     }
     if (!rts.length) {
@@ -18916,7 +18916,8 @@
     }
     if (!c.routines.length) { fermerVoile(); return; }
     c.annonce = neuve
-      ? ancien + ' est remplacé par ' + Modele.nommer(index, neuve.exercise_slug) + '. Je ne te le proposerai plus.'
+      ? ancien + ' est remplacé par ' + Modele.nommer(index, neuve.exercise_slug) + '. Je ne te le proposerai plus.' +
+        (res.paireDefaite && !c.historique ? ' ' + Modele.nommer(index, res.paireDefaite) + ' ne s\u2019enchaîne plus avec un autre exercice.' : '')
       : ancien + ' sort de ton programme. Je ne te le proposerai plus.';
     c.erreur = '';
     rendreApercuDuProgramme();
@@ -20420,17 +20421,23 @@
     if (questionnaire.refaire) {
       // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
       // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
-      var avecVolume = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true })
-        .indexOf(Questionnaire.VOLUME) >= 0;
-      return avecVolume ? [Questionnaire.CONSTRUIT, Questionnaire.VOLUME] : [Questionnaire.CONSTRUIT];
+      var visibles = Questionnaire.ecransVisibles(Object.assign(contexteDuTirage(questionnaire.rep), { aDesSeances: !!aUnHistorique(),
+        objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true }));
+      return [Questionnaire.CONSTRUIT].concat([Questionnaire.DEPART, Questionnaire.VOLUME].filter(function (id) { return visibles.indexOf(id) >= 0; }));
     }
-    return Questionnaire.ecransVisibles({ aDesSeances: questionnaire.aDesSeances,
+    return Questionnaire.ecransVisibles(Object.assign(contexteDuTirage(questionnaire.rep), {
+                                          aDesSeances: questionnaire.aDesSeances,
                                           historique: questionnaire.rep.historique,
                                           programme: questionnaire.rep.programme,
                                           depuis: questionnaire.rep.depuis,
                                           objectif: questionnaire.rep.objectif,
                                           court: !!questionnaire.court,
-                                          aDesRoutines: aDesRoutinesConnu() });
+                                          aDesRoutines: aDesRoutinesConnu() }));
+  }
+  // Ce que lit l'écran « Combien de tractions fais-tu ? » : la salle répondue et si l'historique répond déjà.
+  function contexteDuTirage(rep) {
+    return { materiel: rep.materiel, barreTraction: rep.barreTraction,
+             tractionsFaites: Generateur.tractionsDejaFaites(catalogueIndexe(), faits.historiqueDesExercices(corpus())) };
   }
 
   function ouvrirQuestionnaire(options) {

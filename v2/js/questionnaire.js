@@ -96,12 +96,20 @@
   }
   function volumeVisible(contexte) {
     var c = contexte || {};
-    // « Muscle seulement » est une décision de la construction (`THCibles.ciblesPour` rend `null` ailleurs), jamais un but comparé ici.
-    var Cibles = racine.THCibles;
-    if (!Cibles || Cibles.ciblesPour({ objectif: c.objectif }) === null || aUnHistorique(c)) return false;
+    // Le réglage du volume n'a de sens que pour une spécialité bâtie sur des cibles par muscle (`programme.volume`), jamais un but comparé ici.
+    if (racine.THModele.specialiteDe(c.objectif).programme.volume !== 'cibles' || aUnHistorique(c)) return false;
     return c.refaire === true || (c.aDesRoutines === false && c.programme === 'construis');
   }
 
+  // 23/12/2026 (décision d'Aurélien) — « Combien de tractions fais-tu ? » : le même écran que le départ de la calisthénie, réduit à son premier champ, quand un
+  // programme se construit, qu'une barre de traction est là et que l'historique ne répond pas déjà. Il vient alors APRÈS le choix du programme et la salle.
+  function gabaritCalisthenie(objectif) { return Modele().specialiteDe(objectif).programme.gabarit === 'calisthenie'; }
+  function departVisible(contexte) {
+    var c = contexte || {};
+    if (!contexte) return false;
+    if (gabaritCalisthenie(c.objectif)) return true;
+    return construisVisible(c) && !!c.objectif && c.tractionsFaites !== true && !Generateur().barreDeTractionAbsente(c.materiel, c.barreTraction);
+  }
   function ecransVisibles(contexte) {
     var avec = aUnHistorique(contexte);
     if (contexte && contexte.court) {
@@ -118,7 +126,7 @@
     var tot = voieTot(contexte);
     var liste = ECRANS.filter(function (id) {
       if (id === SAIT) return avec;
-      if (id === DEPART) return !!contexte && Modele().specialiteDe(contexte.objectif).programme.gabarit === 'calisthenie';
+      if (id === DEPART) return departVisible(contexte);
       if (id === RECENTE) return aUneAnnee(contexte) && !(contexte && contexte.aDesSeances);
       if (id === PROGRAMME) return !!contexte && contexte.aDesRoutines === false;
       if (id === CONSTRUIT) return false;   // les jours se répondent sur l'écran du temps ; l'écran 8b ne sert plus qu'à « Refaire mon programme »
@@ -127,6 +135,10 @@
       if (id === PRIORITES) return !(tot && contexte.programme === 'deduit');
       return true;
     });
+    if (liste.indexOf(DEPART) >= 0 && !gabaritCalisthenie(contexte.objectif)) {
+      liste.splice(liste.indexOf(DEPART), 1);
+      liste.splice(liste.indexOf(PROGRAMME) + 1, 0, DEPART);
+    }
     if (tot) {
       liste = liste.filter(function (id) { return id !== PROGRAMME; });
       liste.splice(liste.indexOf(SAIT) + 1, 0, PROGRAMME);
@@ -886,11 +898,27 @@
   // 195 — « Où tu en es » : quatre chiffres, pas une séance de test. Un champ laissé vide ou « Je ne sais pas » : le coach part d'une
   // marche prudente et ajuste en deux séances. Les marches de départ se lisent sur la table du générateur, jamais ici.
   var PISTOL = [{ cle: true, libelle: 'Oui' }, { cle: false, libelle: 'Non' }];
+  // Ce que la réponse change, dit avant de continuer : la règle est celle du générateur, jamais recopiée.
+  function phraseDuTirage(rep) {
+    var d = Generateur().departAuxTractions({}, { objectif: rep.objectif, depart_calisthenie: { tractions: rep.dep_tractions } });
+    if (!d) return 'Tirage à la poulie';
+    return d.mode === 'strictes' ? 'Tractions strictes' + (d.reps < Modele().specialiteDe(rep.objectif).programme.reps[1] ? ', séries de ' + d.reps : '')
+      : d.mode === 'melange' ? 'Tractions strictes courtes, puis assistées' : 'Tirage à la poulie et tractions assistées';
+  }
   function ecranDepart(etat) {
     var rep = etat.rep, erreurs = etat.erreurs || {};
     var champ = function (cle, libelle) {
       return { cle: cle, libelle: libelle, unite: 'reps', mode: 'numeric', valeur: texteDe(etat, cle, rep[cle]),
                erreur: erreurs[cle] || null, aide: null };
+    };
+    if (!gabaritCalisthenie(rep.objectif)) return {
+      id: DEPART, etape: 'Où tu en es · facultatif',
+      titre: 'Combien de tractions fais-tu ?',
+      voix: 'D’affilée, menton au-dessus de la barre, bras tendus en bas. Sans réponse, je pars de la poulie.',
+      blocs: [
+        { type: 'champs', champs: [champ('dep_tractions', 'Tractions strictes')] },
+        { type: 'faits', titre: 'Ton tirage de départ', lignes: [{ libelle: 'Première séance', valeur: phraseDuTirage(rep) }] }
+      ]
     };
     var marches = Generateur().departDeCalisthenie({ tractions: rep.dep_tractions, pompes: rep.dep_pompes, dips: rep.dep_dips, pistol: rep.dep_pistol });
     var nom = function (s) { return (etat.catalogue && etat.catalogue[s] && etat.catalogue[s].nom) || s; };

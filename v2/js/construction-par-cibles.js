@@ -1,7 +1,5 @@
-// v2/js/construction-par-cibles.js — la construction PILOTÉE PAR DES CIBLES DE VOLUME PAR MUSCLE (Muscle seulement), côté PUR.
-//
-// PR 4a « création de programme » (11/12/2026) : `ciblesPour(entree)`. NON APPELÉ par app.js ni par `generer` : une lecture,
-// mesurée, en attendant l'accord d'Aurélien (le branchement est une autre PR). Rien d'écrit, aucun DOM, aucun réseau.
+// v2/js/construction-par-cibles.js — le VOLUME PAR MUSCLE d'un programme construit, côté PUR : les cibles (`ciblesPour`), le remplissage de la semaine
+// (`remplir`) et les priorités (`servirLesPriorites`). Appelé par `construction.js`, jamais par un écran. Rien d'écrit, aucun DOM, aucun réseau.
 //
 // POURQUOI. `generer` choisit une table écrite à la main (`GABARITS`) sans compter les séries par muscle : chaque règle ajoutée
 // après coup redéplace un autre muscle (fessiers 16,5 contre quadriceps 10,5 en Muscle 4 j). Ici le volume par muscle est la
@@ -19,9 +17,11 @@
 // COMPTAGE : séries FRACTIONNAIRES (`Semaine.musclesPonderes` : 1, ½, ¼), jamais recopié ici ; une cible porte sur un GROUPE de
 // muscles comptés ensemble (le « dos » = grand dorsal + haut du dos).
 //
-// PÉRIMÈTRE : le but `muscle` SEULEMENT. Force, Les deux, Forme, calisthénie et `sans_reponse` (menu « force », pas une demande de
-// volume) rendent `null` : leur construction est intacte. Débutant et 65 ans et plus : le plafond de 20 s'applique ; AUCUN plafond
-// « plus bas » n'est inventé (les sources disent « plus bas » sans chiffre) — exclusion documentée, à décider.
+// PÉRIMÈTRE : la fiche de spécialité le dit (`programme.volume`, 23/12/2026), jamais un but nommé ici :
+//   · 'cibles' : chaque groupe est amené dans sa plage, à la hausse comme à la baisse ;
+//   · 'socle'  : la table du générateur est un plancher ; le temps DÉCLARÉ se remplit par-dessus, une ligne du socle ne descend jamais (T02 Q34 B) ;
+//   · absent   : aucune cible, la table du générateur telle quelle.
+// Débutant : jamais plus de 12 séries par muscle ('cibles'), son socle tel quel ('socle'). 65 ans et plus : les plafonds de tous (aucune source chiffrée lue).
 (function (racine) {
   'use strict';
 
@@ -49,7 +49,6 @@
   var REGLAGES = ['leger', 'standard', 'charge'];
   var REGLAGE_DES_GROS = { leger: [8, 10], standard: [11, 13], charge: [14, 18] };   // K, décision d'Aurélien (11/12)
   var PLAFOND = racine.THModele.PLAFONDS_DE_SERIES.semaine;        // K : séries fractionnaires par muscle et par semaine (`Modele.PLAFONDS_DE_SERIES`)
-  var PLAFOND_PRIORITE = racine.THModele.PLAFONDS_DE_SERIES.priorite;   // K : un muscle en priorité
   var PLAFOND_CHARGE = racine.THModele.PLAFONDS_DE_SERIES.charge;       // K : « chargé » ne dépasse jamais 18, priorité comprise (décision d'Aurélien, 11/12)
   // (Le plafond de 26 de la spécialisation est reporté à la PR 5 : il reste un fait AFFICHÉ, jamais bloquant.)
 
@@ -63,49 +62,38 @@
     return [a, Math.max(a, b)];
   }
 
-  // Les muscles que les priorités désignent : les muscles des ZONES prioritaires (`Semaine.ZONES`, comme `exemptsDesPriorites`).
-  // Une priorité qui n'est pas une zone (une barre, les tractions) ne change pas les cibles : elle choisit des exercices.
-  function musclesPrioritaires(priorites) {
-    var out = {};
-    racine.THSemaine.ZONES.forEach(function (z) {
-      if (liste(priorites).indexOf(z.cle) >= 0) z.muscles.forEach(function (m) { out[m] = true; });
-    });
-    return out;
-  }
-
-  // `entree` : { objectif, reglage ('leger'|'standard'|'charge', défaut 'standard'), priorites }.
-  // Rend `null` hors du but `muscle`, sinon :
-  //   { reglage, plafond, parSeance, groupes: { groupe: { muscles, min, max, cible, plafond, prioritaire } }, sansCible }
-  //   min..max : la plage du réglage ; cible : où la construction VISE (le milieu, le haut pour une priorité) ;
-  //   plafond : jamais au-delà (20 · 22 avec une priorité · 18 en « chargé »).
+  // `entree` : { objectif, reglage ('leger'|'standard'|'charge', défaut 'standard'), anciennete, jours }.
+  // Rend `null` quand la spécialité n'a pas de volume à régler, sinon :
+  //   { mode, reglage, plafond, parSeance, groupes: { groupe: { muscles, min, max, cible, plafond, direct } }, sansCible }
+  //   min..max : la plage du réglage ; cible : où la construction VISE (le milieu) ; plafond : jamais au-delà (20 · 18 en « chargé »).
+  // Une PRIORITÉ ne change pas les cibles (23/12/2026) : elle se sert après, sur la semaine bâtie (`servirLesPriorites`).
   function ciblesPour(entree) {
     var e = entree || {};
-    if (e.objectif !== 'muscle') return null;          // PÉRIMÈTRE : Muscle seulement (voir l'en-tête)
+    var mode = racine.THModele.specialiteDe(e.objectif).programme.volume;
+    if (!mode) return null;
     // 16/12/2026 (décision d'Aurélien) — le débutant ne choisit pas son volume : réglage « léger » et jamais plus de 12 séries par muscle et par semaine (convention [K]),
     // pour que le volume n'explose pas quand il choisit 6 séances.
     var debutant = racine.THProfil.estDebutant(e);
-    var reglage = debutant ? (racine.THGenerateur.bornerJours(e.jours) >= 4 ? 'standard' : 'leger') : REGLAGES.indexOf(e.reglage) >= 0 ? e.reglage : 'standard';
-    var prio = musclesPrioritaires(e.priorites);
+    if (mode === 'socle' && debutant) return null;
+    var reglage = mode === 'socle' ? 'standard' : debutant ? (racine.THGenerateur.bornerJours(e.jours) >= 4 ? 'standard' : 'leger') : REGLAGES.indexOf(e.reglage) >= 0 ? e.reglage : 'standard';
     var groupes = {};
     Object.keys(PLAGES).forEach(function (g) {
       var p = PLAGES[g];
       var bande = p.gros ? REGLAGE_DES_GROS[reglage].slice() : tiers(p.lo, p.hi, reglage);
-      var prioritaire = p.muscles.some(function (m) { return prio[m]; });
-      var plafond = debutant ? racine.THModele.PLAFONDS_DE_SERIES.debutant : reglage === 'charge' ? PLAFOND_CHARGE : prioritaire ? PLAFOND_PRIORITE : PLAFOND;
+      var plafond = debutant ? racine.THModele.PLAFONDS_DE_SERIES.debutant : reglage === 'charge' ? PLAFOND_CHARGE : PLAFOND;
       var max = Math.min(bande[1], plafond), min = Math.min(bande[0], max);
-      // Une priorité vise le HAUT de la plage ; sinon le milieu.
-      var cible = prioritaire ? max : demi((min + max) / 2);
-      groupes[g] = { muscles: p.muscles.slice(), min: min, max: max, cible: cible, plafond: plafond, prioritaire: prioritaire, direct: p.direct || 0 };
+      var cible = demi((min + max) / 2);
+      groupes[g] = { muscles: p.muscles.slice(), min: min, max: max, cible: cible, plafond: plafond, direct: p.direct || 0 };
     });
-    return { reglage: reglage, plafond: PLAFOND, parSeance: racine.THGenerateur.PAR_SEANCE, groupes: groupes, sansCible: SANS_CIBLE.slice() };
+    return { mode: mode, reglage: reglage, plafond: PLAFOND, parSeance: racine.THGenerateur.PAR_SEANCE, groupes: groupes, sansCible: SANS_CIBLE.slice() };
   }
 
-  // ── PR 4b — LES SQUELETTES ET LE REMPLISSAGE (lecture seule, non branché) ─────────────────────────────────────────────────
+  // ── LE REMPLISSAGE ─────────────────────────────────────────────────────────────────────────────────────────────────────
   // Le SQUELETTE d'une semaine = les PLACES de `GABARITS` (motif, rôle), sans compte de séries : la table ne dit plus combien, seulement
-  // où. `remplir` prend les routines que `Generateur.generer` bâtit sur ce squelette (le choix des exercices, le matériel, les zones à
-  // ménager, les priorités d'exercice restent ceux du générateur : rien n'est recopié) et RÈGLE LES SÉRIES de chaque ligne pour que
-  // chaque groupe de muscles tombe dans sa plage. Il n'AJOUTE PAS de place (limite de la PR 4b, notée) : un groupe sans place capable
-  // de le porter est rendu dans `ecarts` avec sa cause, jamais caché.
+  // où. `remplir` prend les routines que `Generateur.generer` bâtit sur ce squelette (le choix des exercices, le matériel,
+  // les priorités d'exercice restent ceux du générateur : rien n'est recopié) et RÈGLE LES SÉRIES de chaque ligne pour que
+  // chaque groupe de muscles tombe dans sa plage, puis ajoute une place quand aucune ligne ne peut le porter. Un groupe resté hors de sa plage est rendu dans
+  // `ecarts` avec sa cause, jamais caché.
   var DUREE_DEFAUT_MIN = 60, MARGE_DUREE = 0.10;   // K : l'écran TEMPS n'existe pas dans le module ; défaut 60 min, tolérance de 10 %
   var TOLERANCE_EXCES = 0.5;              // K : voir `remplir` (réduire un groupe en excès)
   var TOLERANCE = 0.5;                    // K : un groupe peut tomber d'une demi-série sous sa plage pour en rendre une autre
@@ -128,6 +116,25 @@
   function totalDuGroupe(vol, g) { return g.muscles.reduce(function (a, m) { return Math.max(a, vol[m] || 0); }, 0); }
   // Une ligne dont les séries se règlent : ni famille (reculs, zone lourde), ni durée (cardio, tenue), ni exercice sans reps, ni ANCRE (rôle P : ses séries restent celles du rôle).
   function reglable(l) { return l.role !== 'P' && !l.reculs && !l.zone && !l.duree_s && !l.entretien && Number(l.series) > 0; }
+
+  // 23/12/2026 — UNE COUPE PROPRE, la même règle pour les deux endroits qui coupent (le budget de `remplir`, le raccourci du programme) : mettre la ligne `l` à `n` séries
+  // (0 : retirée) ne laisse aucun groupe dont elle est le muscle principal sous le plancher, n'aggrave aucun rapport (tirage et poussée, chaîne et quadriceps) et ne touche
+  // pas une priorité. Une coupe qui ne l'est pas ne se fait que s'il n'en reste pas d'autre. Lit les routines vivantes.
+  function manqueDesRapports(rts, cat) {
+    return racine.THEquilibres.rapportsSousLaMarche(rts, cat).reduce(function (a, x) { return a + 1 + Math.max(0, x.seuil * x.b - x.a); }, 0);
+  }
+  function coupePropre(rts, cat, exemptes) {
+    return function (l, n) {
+      if (liste(exemptes).indexOf(l.exercise_slug) >= 0) return false;
+      var w = poidsDe(l, cat), avant = Number(l.series), manque = manqueDesRapports(rts, cat);
+      l.series = n;
+      var vol = volumeDeLaSemaine(rts, cat), pire = manqueDesRapports(rts, cat) > manque + 1e-9;
+      l.series = avant;
+      return !pire && Object.keys(PLAGES).every(function (g) {
+        return !PLAGES[g].muscles.some(function (m) { return w[m] >= 1; }) || totalDuGroupe(vol, PLAGES[g]) >= racine.THModele.PLANCHER_DE_SERIES - 1e-9;
+      });
+    };
+  }
 
   // Poids d'UNE série de la ligne sur chaque muscle (mesuré par la même somme : `Semaine.sommeDesSeries`).
   var POIDS = new WeakMap();   // par catalogue : slug → poids d'une série (la somme unique, mesurée une fois)
@@ -154,16 +161,170 @@
   var CLASSE_DU_RAPPORT = { 'tp-horizontal': 'tirH', 'tp-vertical': 'tirV', 'chaine': 'post' };
   var MOTIFS_DU_RAPPORT = { 'tp-horizontal': ['rowing'], 'tp-vertical': ['tirage_vertical'], 'chaine': ['leg_curl', 'jambes_tendues'] };
 
+  // UNE PLACE DE PLUS, pour le remplissage comme pour une priorité : le premier motif qui donne un exercice, dans la séance la moins remplie dont l'étage est le même
+  // (jamais des mollets dans une séance du haut tant qu'une séance du bas peut les recevoir), par le même `Generateur.choisir` que les places du gabarit.
+  // `accepte(r, ligne, poids)` : les règles de l'appelant (plafonds, durée). Pose la ligne (SERIES_MIN séries) et la rend, ou `null`.
+  function poserUnePlace(rts, motifs, ctx, accepte) {
+    var G = racine.THGenerateur, S = racine.THSemaine, M = racine.THModele, cat = ctx.catalogue, e = ctx.entree || {};
+    var debutant = racine.THProfil.estDebutant(e), ok = G.faisable(cat, e.materiel, e.faits || {}, e.barre_traction);
+    var allonge = function (x) { return M.estAccentAllonge(cat[x]); }, equipementDe = function (x) { return cat[x] ? cat[x].equipement : null; };
+    var etagesDe = function (slug) { return liste((cat[slug] || {}).muscles_primaires).map(function (m) { var z = S.zoneDuMuscle(m); return z ? z.etage : null; }); };
+    var semaine = {};
+    rts.forEach(function (rt) { liste(rt.exercices).forEach(function (l) { semaine[l.exercise_slug] = true; }); });
+    var memeEtage = function (rt, slug) {
+      var voulus = etagesDe(slug);
+      return voulus.indexOf(null) >= 0 || liste(rt.exercices).some(function (l) { return etagesDe(l.exercise_slug).some(function (x) { return voulus.indexOf(x) >= 0; }); });
+    };
+    var dejaServi = function (rt, slug) {
+      var ms = liste((cat[slug] || {}).muscles_primaires);
+      return liste(rt.exercices).some(function (l) { return liste((cat[l.exercise_slug] || {}).muscles_primaires).some(function (x) { return ms.indexOf(x) >= 0; }); });
+    };
+    // 0 : le bon étage, un muscle que la séance ne travaille pas encore ; 1 : le bon étage ; 2 : le reste.
+    var rangDe = function (rt, slug) { return !memeEtage(rt, slug) ? 2 : dejaServi(rt, slug) ? 1 : 0; };
+    var ordre = rts.map(function (rt, r) { return r; }).sort(function (x, y) { return rts[x].exercices.length - rts[y].exercices.length || x - y; });
+    for (var m = 0; m < motifs.length; m++) for (var passe = 0; passe < 3; passe++) for (var k = 0; k < ordre.length; k++) {
+      var r = ordre[k], session = {};
+      if (debutant && rts[r].exercices.length >= G.placesMaxDuDebutant(e.jours, r)) continue;   // 16/12 : le débutant garde des séances courtes
+      liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
+      var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, e.faits || {}, e.materiel, debutant, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e));
+      if (!slug || session[slug] || !cat[slug] || rangDe(rts[r], slug) !== passe) continue;
+      // I311 : jamais deux gestes du même mouvement dans une séance.
+      if (M.freresDe(cat, slug).some(function (f) { return session[f]; })) continue;
+      var l = G.ligne(cat, slug, motifs[m], 'I', e);
+      l.series = SERIES_MIN;
+      var w = poidsDe(l, cat), vs = volumeDeLaSeance(rts[r], cat);
+      if (Object.keys(w).some(function (mu) { return (vs[mu] || 0) + w[mu] * SERIES_MIN > G.PAR_SEANCE + 1e-9; })) continue;
+      if (!accepte(r, l, w)) continue;
+      rts[r].exercices.push(l);
+      return l;
+    }
+    return null;
+  }
+
+  // ── LES PRIORITÉS (23/12/2026, T02 Q25/Q31, simulation des 13 500 programmes) ─────────────────────────────────────────────
+  // UNE règle, pour tous les buts : le programme se bâtit SANS les priorités de zone, puis chacune est servie sur la semaine. Avant, le générateur ajoutait sa série place par
+  // place : elle se perdait au plafond de la ligne ou au réglage par cibles dans 43 programmes sur 100, et rien ne le disait.
+  //   · combien : une série de plus par séance qui travaille la zone, deux au plus par semaine, une au moins (décision 163, P01 C10) [K] ;
+  //   · où : une série DIRECTE (la zone est le muscle principal), sur une isolation avant un composé, sur le muscle le moins servi de la zone, jamais sur une barre
+  //     de la famille ni une ancre ; à défaut une place de plus ;
+  //   · un exercice garanti (`GARANTIS`) : fessiers et ischios gardent toujours leur hip thrust ;
+  //   · jamais un tirage qui passe sous la marche de la poussée : une série de poussée appelle sa série de tirage (I303).
+  // En sèche, une priorité PROTÈGE ses séries (`exemptsDesPriorites`), elle n'en ajoute pas (P04). Rend { routines, servies: { zone: séries ajoutées }, manques: [{ zone, cause }] }.
+  var PRIORITE_PAR_SEMAINE = 2;
+  var GARANTIS = { fessiers_ischios: 'hip_thrust' };
+  function servirLesPriorites(routines, ctx) {
+    var G = racine.THGenerateur, S = racine.THSemaine, E = racine.THEquilibres, M = racine.THModele, cat = ctx.catalogue, e = ctx.entree || {};
+    var zones = S.ZONES.filter(function (z) { return liste(e.priorites).indexOf(z.cle) >= 0; });
+    var sortie = { routines: routines, servies: {}, manques: [] };
+    if (!zones.length) return sortie;
+    if (e.phase === 'seche') { sortie.manques = zones.map(function (z) { return { zone: z.cle, cause: 'seche' }; }); return sortie; }
+    var rts = sortie.routines = M.copieProfonde(routines);
+    var debutant = racine.THProfil.estDebutant(e), fiche = M.specialiteDe(e.objectif).programme;
+    var P = M.PLAFONDS_DE_SERIES, plafond = debutant ? P.debutant + PRIORITE_PAR_SEMAINE : fiche.volume === 'cibles' && e.reglage === 'charge' ? P.charge : P.priorite;   // « chargé » : jamais plus de 18, priorité comprise (11/12)
+    var serieMax = SERIES_MAX;
+    // Une spécialité sans matériel de salle (la calisthénie) n'ajoute que ce qui se fait au poids du corps.
+    var ctxPlace = { catalogue: cat, entree: fiche.gabarit === 'calisthenie' ? Object.assign({}, e, { materiel: 'poids_du_corps' }) : e };
+    var direct = function (l, z) { return liste((cat[l.exercise_slug] || {}).muscles_primaires).filter(function (m) { return z.muscles.indexOf(m) >= 0; }); };
+    var estIsolee = function (slug) {
+      var f = cat[slug] || {};
+      return racine.THMoteur.estIsolation({ prim: liste(f.muscles_primaires), sec: liste(f.muscles_secondaires), stab: liste(f.muscles_stabilisateurs) });
+    };
+    var sousLaMarche = function () { return E.rapportsSousLaMarche(rts, cat); };
+    var tient = function (r, l) {
+      var vs = volumeDeLaSeance(rts[r], cat), v = volumeDeLaSemaine(rts, cat), w = poidsDe(l, cat);
+      return Object.keys(w).every(function (m) { return (vs[m] || 0) <= G.PAR_SEANCE + 1e-9 && (w[m] < 1 || (v[m] || 0) <= plafond + 1e-9); });
+    };
+    // Le tirage (ou la chaîne) qui manque après la série ajoutée : une série de plus à une ligne qui le porte, sinon une place.
+    // Ce qui manque au côté faible, rapport par rapport ; un rapport DÉJÀ sous la marche ne doit pas non plus s'aggraver (il ne bloque la série que s'il est neuf).
+    var reequilibrer = function (avant, manqueAvant) {
+      for (var tour = 0; tour < 2; tour++) {
+        var sous = sousLaMarche();
+        if (manqueDesRapports(rts, cat) <= manqueAvant + 1e-9) return true;
+        var cle = sous.slice().sort(function (x, y) { return (y.seuil * y.b - y.a) - (x.seuil * x.b - x.a); })[0].cle, classe = CLASSE_DU_RAPPORT[cle], fait = false;
+        rts.forEach(function (rt, r) { liste(rt.exercices).forEach(function (l) {
+          if (fait || !reglable(l) || Number(l.series) >= serieMax || !E.classesDe(l.exercise_slug, cat)[classe]) return;
+          l.series = Number(l.series) + 1;
+          if (tient(r, l)) fait = true; else l.series = Number(l.series) - 1;
+        }); });
+        if (!fait && !poserUnePlace(rts, MOTIFS_DU_RAPPORT[cle], ctxPlace, function (r, l) { return !!E.classesDe(l.exercise_slug, cat)[classe]; })) break;
+      }
+      return sousLaMarche().length <= avant;
+    };
+    zones.forEach(function (z) {
+      var touchees = {}, ajoutees = 0;
+      // Essaie un geste ; s'il casse un rapport que rien ne répare, la semaine d'avant revient.
+      var essayer = function (geste) {
+        var photo = JSON.stringify(rts), sousAvant = sousLaMarche().length, manqueAvant = manqueDesRapports(rts, cat);
+        var n = geste();
+        if (n > 0 && reequilibrer(sousAvant, manqueAvant)) { ajoutees += n; return true; }
+        var rendues = JSON.parse(photo);
+        rts.forEach(function (rt, i) { rt.exercices = rendues[i].exercices; });
+        return false;
+      };
+      var poser = function (motifs) {
+        return essayer(function () {
+          var l = poserUnePlace(rts, motifs, ctxPlace, function (r, ligne, w) {
+            if (!direct(ligne, z).length) return false;
+            var v = volumeDeLaSemaine(rts, cat);
+            return Object.keys(w).every(function (m) { return w[m] < 1 || (v[m] || 0) + SERIES_MIN <= plafond + 1e-9; });
+          });
+          if (!l) return 0;
+          l.prioritaire = true;
+          return SERIES_MIN;
+        });
+      };
+      // `parmi` : les seuls muscles qu'on renforce (au-delà du compte, seulement ceux restés sous le plancher).
+      var monter = function (parmi) {
+        var v = volumeDeLaSemaine(rts, cat), cands = [];
+        rts.forEach(function (rt, r) { liste(rt.exercices).forEach(function (l, i) {
+          var ms = direct(l, z);
+          if (!ms.length || !reglable(l) || Number(l.series) >= serieMax || (parmi && !ms.some(function (m) { return parmi.indexOf(m) >= 0; }))) return;
+          var iso = estIsolee(l.exercise_slug);
+          cands.push({ r: r, i: i, cle: [touchees[r] ? 1 : 0, iso ? 0 : 1, Math.min.apply(null, ms.map(function (m) { return v[m] || 0; })), Number(l.series), r, i] });
+        }); });
+        cands.sort(function (a, b) { for (var k = 0; k < a.cle.length; k++) if (a.cle[k] !== b.cle[k]) return a.cle[k] - b.cle[k]; return 0; });
+        return cands.some(function (c) {
+          return essayer(function () {
+            var l = rts[c.r].exercices[c.i];
+            l.series = Number(l.series) + 1;
+            if (!tient(c.r, l)) return 0;
+            l.prioritaire = true; touchees[c.r] = true;
+            return 1;
+          });
+        });
+      };
+      var motifs = [].concat.apply([], Object.keys(PLAGES).filter(function (g) { return PLAGES[g].muscles.some(function (m) { return z.muscles.indexOf(m) >= 0; }); })
+        .map(function (g) { return MOTIFS_DU_GROUPE[g]; }));
+      var garanti = GARANTIS[z.cle];
+      if (garanti && !rts.some(function (rt) { return liste(rt.exercices).some(function (l) { return l.motif === garanti || contientSlug(G.MOTIFS[garanti], l.exercise_slug); }); })) poser([garanti]);
+      var seances = rts.filter(function (rt) { return liste(rt.exercices).some(function (l) { return direct(l, z).length; }); }).length;
+      var but = Math.min(PRIORITE_PAR_SEMAINE, Math.max(1, seances));
+      // Un muscle de la zone que la semaine travaille reste au moins au plancher : deux séries d'élévation ne servent pas une priorité « épaules ».
+      var sousLePlancher = function () {
+        var v = volumeDeLaSemaine(rts, cat);
+        return z.muscles.filter(function (m) { return v[m] < M.PLANCHER_DE_SERIES - 1e-9 && rts.some(function (rt) { return liste(rt.exercices).some(function (l) { return direct(l, z).indexOf(m) >= 0; }); }); });
+      };
+      while (ajoutees < but && (monter() || (ajoutees === 0 && poser(motifs)))) { /* chaque tour ajoute au moins une série */ }
+      for (var bas = sousLePlancher(); ajoutees > 0 && bas.length && monter(bas); bas = sousLePlancher()) { /* le muscle de la zone resté sous le plancher, lui seul */ }
+      if (ajoutees > 0) sortie.servies[z.cle] = ajoutees;
+      else {
+        var v = volumeDeLaSemaine(rts, cat), plein = z.muscles.some(function (m) { return v[m] > 0 && v[m] + 1 > plafond; });
+        sortie.manques.push({ zone: z.cle, cause: !seances ? 'materiel' : plein ? 'plein' : 'equilibre' });
+      }
+    });
+    return sortie;
+  }
+  function contientSlug(l, s) { return liste(l).indexOf(s) >= 0; }
+
   // `routines` : la sortie de `Generateur.generer` ; `cibles` : `ciblesPour(...)` ; `ctx` : { catalogue, entree }.
   // Rend { routines, ecarts: [{ groupe, valeur, min, max, cause }], volume }.
   function remplir(routines, cibles, ctx) {
     var G = racine.THGenerateur, S = racine.THSemaine, cat = ctx.catalogue, e = ctx.entree || {}, PS = cibles.parSeance;
     var rts = racine.THModele.copieProfonde(routines), noms = Object.keys(cibles.groupes);
-    var zones = S.ZONES.map(function (z) { return z.cle; });
-    var pLigne = Object.assign({}, e, { priorites: liste(e.priorites).filter(function (x) { return zones.indexOf(x) < 0; }) });
-    var ok = G.faisable(cat, e.materiel, e.faits || {}, e.barre_traction);
-    var allonge = function (x) { return racine.THModele.estAccentAllonge(cat[x]); };
-    var equipementDe = function (x) { return cat[x] ? cat[x].equipement : null; };
+    // 'socle' : ce que la table a posé est un PLANCHER, ligne par ligne ; seul ce que le remplissage ajoute se retire.
+    var socle = cibles.mode === 'socle', plancher = new Map();
+    if (socle) rts.forEach(function (rt) { liste(rt.exercices).forEach(function (l) { plancher.set(l, Number(l.series) || 0); }); });
+    var plancherDe = function (l) { return Math.max(SERIES_MIN, plancher.get(l) || 0); };
     var apport = function (w, g) { return cibles.groupes[g].muscles.reduce(function (a, m) { return Math.max(a, w[m] || 0); }, 0); };
     var lignesDe = function () {
       var out = [];
@@ -178,7 +339,7 @@
     var ajouts = 0, journal = [];   // « pourquoi ce programme » : chaque ajout, retrait et réglage de séries, avec son groupe
     // 4d-2 — LE TEMPS EST UNE CONTRAINTE : budget = `ctx.dureeMin` (60 par défaut) + 10 % ; le repos de chaque ligne est le repos CONSEILLÉ de
     // base (la même source que les routines créées : `Moteur.reposConseilleDeBase`), jamais les 75 s par défaut de `dureeExercice`.
-    var Mo = racine.THMoteur, budget = (Number(ctx.dureeMin) > 0 ? Number(ctx.dureeMin) : DUREE_DEFAUT_MIN) * 60 * (1 + MARGE_DUREE);
+    var Mo = racine.THMoteur, budget = (Number(ctx.dureeMin) > 0 ? Number(ctx.dureeMin) : DUREE_DEFAUT_MIN) * 60 * (1 + (socle ? 0 : MARGE_DUREE));   // un socle ne remplit QUE le temps déclaré
     var reposDe = function (l) {
       var f = cat[l.exercise_slug] || {};
       var r = Mo.reposConseilleDeBase({ famille: Mo.familleDeRepos({ prim: f.muscles_primaires || [], sec: f.muscles_secondaires || [], stab: f.muscles_stabilisateurs || [], equipement: f.equipement }),
@@ -201,14 +362,13 @@
     // plafond (en montée) ni sous son minimum (en descente).
     // 16/12/2026 — le débutant : 4 séries au plus à 2-3 séances, 3 à 4-6 (décision d'Aurélien) ; les autres, SERIES_MAX.
     var serieMax = racine.THProfil.estDebutant(e) ? (G.bornerJours(e.jours) >= 4 ? 3 : 4) : SERIES_MAX;
-    var debutantLong = racine.THProfil.estDebutant(e);
     var memoR = null;
     function rapportsSous() { return racine.THEquilibres.rapportsSousLaMarche(rts, cat).length; }
     function rapportsSousMemo() { if (memoR === null) memoR = rapportsSous(); return memoR; }
     var excesDe = false;   // vrai quand le groupe qu'on réduit dépasse son maximum de plus d'une série : un autre groupe peut alors descendre d'une demi-série sous son minimum
     function permis(L, delta, vol) {
       var n = Number(L.l.series) + delta;
-      if (n < SERIES_MIN || n > serieMax) return false;
+      if (delta < 0 ? n < plancherDe(L.l) : n > serieMax) return false;
       if (delta < 0 && sousPlancher(L.w, 1)) return false;
       if (delta > 0) {
         var vs = volumeDeLaSeance(rts[L.r], cat);
@@ -244,36 +404,22 @@
     }
     // Une place de plus pour un groupe en manque : la séance la moins chargée où l'exercice choisi tient (≤ PAR_SEANCE, jamais deux fois le même).
     function ajouter(g, vol, motifsDe, accepte) {
-      var semaine = {};
-      rts.forEach(function (rt) { liste(rt.exercices).forEach(function (l) { semaine[l.exercise_slug] = true; }); });
-      var ordre = rts.map(function (rt, r) { return r; }).sort(function (x, y) { return rts[x].exercices.length - rts[y].exercices.length || x - y; });
-      var motifs = motifsDe || MOTIFS_DU_GROUPE[g] || [];
-      for (var m = 0; m < motifs.length; m++) for (var k = 0; k < ordre.length; k++) {
-        var r = ordre[k], session = {};
-        if (debutantLong && liste(rts[r].exercices).length >= G.placesMaxDuDebutant(e.jours, r)) continue;   // 16/12 : le débutant garde des séances courtes
-        liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
-        var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, e.faits || {}, e.materiel, debutantLong, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e));   // 20/12/2026 : un `[]` resté de l'ancien paramètre « zone à ménager » (retiré le 18/12) décalait tout le reste : l'historique, le muscle étiré et l'échelle n'étaient pas lus
-        if (!slug || session[slug] || !cat[slug]) continue;
-        // I311 : jamais deux gestes du même mouvement dans une séance (la zone à ménager n'existe plus : décision du 11/12).
-        if (racine.THModele.freresDe(cat, slug).some(function (f) { return session[f]; })) continue;
-        var l = G.ligne(cat, slug, motifs[m], 'I', pLigne, {}, null, { semaine: {}, seance: {} });
-        l.series = SERIES_MIN;
-        var w = poidsDe(l, cat), vs = volumeDeLaSeance(rts[r], cat);
-        if (accepte ? !accepte(w, slug) : apport(w, g) <= 0) continue;
-        if (Object.keys(w).some(function (mu) { return (vs[mu] || 0) + w[mu] * SERIES_MIN > PS + 1e-9; })) continue;
-        if (noms.some(function (h) { var a = apport(w, h) * SERIES_MIN; return a > 0 && totalDuGroupe(vol, cibles.groupes[h]) + a > cibles.groupes[h].plafond + 1e-9; })) continue;
+      return poserUnePlace(rts, motifsDe || MOTIFS_DU_GROUPE[g] || [], ctx, function (r, l, w) {
+        if (accepte ? !accepte(w, l.exercise_slug) : apport(w, g) <= 0) return false;
+        if (noms.some(function (h) { var a = apport(w, h) * SERIES_MIN; return a > 0 && totalDuGroupe(vol, cibles.groupes[h]) + a > cibles.groupes[h].plafond + 1e-9; })) return false;
         rts[r].exercices.push(l);
-        if (dureeDe(rts[r]) > budget) { rts[r].exercices.pop(); continue; }
-        ajouts++; note('ajoute', slug, g || (motifsDe ? 'rapport' : null), 0, SERIES_MIN);
+        var long = dureeDe(rts[r]) > budget;
+        rts[r].exercices.pop();
+        if (long) return false;
+        ajouts++; note('ajoute', l.exercise_slug, g || (motifsDe ? 'rapport' : null), 0, SERIES_MIN);
         return true;
-      }
-      return false;
+      }) !== null;
     }
     // Une place de moins pour un groupe en excès : une ligne non principale, déjà au minimum, dont le retrait ne vide aucun autre groupe.
     function retirer(g, vol) {
       var best = null;
       rts.forEach(function (rt, r) { liste(rt.exercices).forEach(function (l, i) {
-        if (!reglable(l) || l.prioritaire || Number(l.series) > SERIES_MIN) return;
+        if (!reglable(l) || l.prioritaire || plancher.has(l) || Number(l.series) > SERIES_MIN) return;
         var w = poidsDe(l, cat), a = apport(w, g);
         if (a <= 0) return;
         if (sousPlancher(w, Number(l.series))) return;
@@ -307,8 +453,8 @@
       }
       if (agi) continue;
       var sansDirect = function (g) { return cibles.groupes[g].direct > 0 && directs(g) === 0; };
-      var bas = noms.map(function (g) { return { g: g, manque: cibles.groupes[g].cible - totalDuGroupe(vol, cibles.groupes[g]) }; })
-        .filter(function (x) { return x.manque > 0.25; }).sort(function (x, y) { return (sansDirect(x.g) ? 0 : 1) - (sansDirect(y.g) ? 0 : 1) || y.manque - x.manque; });
+      var bas = noms.map(function (g) { return { g: g, manque: cibles.groupes[g].cible - totalDuGroupe(vol, cibles.groupes[g]), cible: cibles.groupes[g].cible }; })
+        .filter(function (x) { return x.manque > 0.25; }).sort(function (x, y) { return (sansDirect(x.g) ? 0 : 1) - (sansDirect(y.g) ? 0 : 1) || y.manque / y.cible - x.manque / x.cible; });   // le groupe le plus loin de SA cible : le dos à 6 sur 12 passe avant les mollets à 4 sur 10
       for (var b = 0; b < bas.length && !agi; b++) {
         if (sansDirect(bas[b].g) && totalDuGroupe(vol, cibles.groupes[bas[b].g]) < cibles.groupes[bas[b].g].min - 0.5 && ajouter(bas[b].g, vol)) { agi = true; break; }
         var Lh = meilleure(lignes, bas[b].g, 1, vol);
@@ -319,15 +465,24 @@
     }
     // 4d-2 — le budget de durée : une séance au-delà de durée + 10 % perd d'abord des séries de ses lignes S (jusqu'à 2), puis de ses isolations,
     // puis une isolation, puis une ligne S (il en reste toujours une, et toujours une ligne P) ; jamais une ancre P. Chaque pas est journalisé.
+    // Un socle n'est jamais coupé ici : ce que le remplissage lui ajoute tient déjà dans le temps, et le reste passe par le raccourci du programme.
     var avantBudget = volumeDeLaSemaine(rts, cat);
-    rts.forEach(function (rt) {
+    // Une coupe qui abîme la semaine passe en dernier (`coupePropre`) : jamais les mollets à zéro tant que le dos a dix séries.
+    var propre = coupePropre(rts, cat, G.exemptsDesPriorites(Object.keys(cat).filter(function (x) { return rts.some(function (rt) { return liste(rt.exercices).some(function (l) { return l.exercise_slug === x; }); }); }), e.priorites, cat));
+    if (!socle) rts.forEach(function (rt) {
       for (var k = 0; k < 60 && dureeDe(rt) > budget; k++) {
-        var ex = liste(rt.exercices), choix = null, i;
-        for (i = ex.length - 1; i >= 0 && !choix; i--) if (reglable(ex[i]) && ex[i].role === 'S' && Number(ex[i].series) > SERIES_MIN) choix = { i: i, retire: false };
-        for (i = ex.length - 1; i >= 0 && !choix; i--) if (reglable(ex[i]) && ex[i].role !== 'S' && Number(ex[i].series) > SERIES_MIN) choix = { i: i, retire: false };
-        for (i = ex.length - 1; i >= 0 && !choix; i--) if (reglable(ex[i]) && ex[i].role !== 'S') choix = { i: i, retire: true };
+        var ex = liste(rt.exercices), choix = null;
         var nbS = ex.filter(function (l) { return l.role === 'S'; }).length;
-        for (i = ex.length - 1; i >= 0 && !choix; i--) if (reglable(ex[i]) && ex[i].role === 'S' && nbS > 1) choix = { i: i, retire: true };
+        [true, false].forEach(function (soigneux) {
+          [[false, true], [false, false], [true, false], [true, true]].forEach(function (pas) {     // [retirer ?, une ligne S ?]
+            for (var i = ex.length - 1; i >= 0 && !choix; i--) {
+              var l = ex[i];
+              if (!reglable(l) || (l.role === 'S') !== pas[1] || (pas[0] ? pas[1] && nbS <= 1 : Number(l.series) <= SERIES_MIN)) continue;
+              if (soigneux && !propre(l, pas[0] ? 0 : Number(l.series) - 1)) continue;
+              choix = { i: i, retire: pas[0] };
+            }
+          });
+        });
         if (!choix) break;
         var cible = ex[choix.i];
         if (choix.retire) { note('retire', cible.exercise_slug, 'duree', cible.series, 0); ex.splice(choix.i, 1); }
@@ -344,6 +499,7 @@
         // Un FAIT à afficher (voix du coach), jamais une alerte : ce que la semaine porte, ce qui était visé, et la façon d'y arriver (une séance de plus).
         texte: sous ? (SINGULIERS.indexOf(g) >= 0 ? 'Ton ' : 'Tes ') + nomDuGroupe(g) + (SINGULIERS.indexOf(g) >= 0 ? ' est à ' : ' sont à ') + nombre1(v) + ' séries (visé ' + nombre1(Gr.min) + ' à ' + nombre1(Gr.max) + ') : ' + rts.length + ' séances ne le permettent pas.' : null,
         alternative: sous && rts.length < 6 ? (rts.length + 1) + ' séances' : null,
+        faute: porte ? 'seances' : 'materiel',
         cause: !porte ? 'aucun exercice faisable ne porte ce groupe (matériel ou exercices écartés)' :
           v < Gr.min ? 'séries au plafond de ligne, de séance ou d\'un autre groupe' : 'séries au minimum de ligne, ou nécessaires à un autre groupe' });
     });
@@ -362,15 +518,18 @@
   var api = {
     ciblesPour: ciblesPour,
     remplir: remplir,
+    servirLesPriorites: servirLesPriorites,
+    coupePropre: coupePropre,
+    PRIORITE_PAR_SEMAINE: PRIORITE_PAR_SEMAINE,
     nomDuGroupe: nomDuGroupe,
     TOLERANCE: TOLERANCE,
+    DUREE_DEFAUT_MIN: DUREE_DEFAUT_MIN,
     SERIES_MIN: SERIES_MIN,
     SERIES_MAX: SERIES_MAX,
     PLAGES: PLAGES,
     REGLAGES: REGLAGES,
     REGLAGE_DES_GROS: REGLAGE_DES_GROS,
     PLAFOND: PLAFOND,
-    PLAFOND_PRIORITE: PLAFOND_PRIORITE,
     PLAFOND_CHARGE: PLAFOND_CHARGE,
     SANS_CIBLE: SANS_CIBLE
   };

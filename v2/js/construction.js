@@ -4,8 +4,9 @@
 //   fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(Generateur.generer(catalogue, entree))))
 // était écrite trois fois. Elle l'est ici UNE fois (`construireLeProgramme`) ; app.js l'appelle.
 // Aucun DOM, aucun réseau, aucune écriture. Les dépendances qui vivaient dans l'IIFE d'app.js passent en paramètre :
-//   ctx = { cible, priorites, catalogue, refusPaires, structureDe }
+//   ctx = { cible, declaree, priorites, catalogue, refusPaires, structureDe }
 //     cible       — `Moteur.cibleDuProgramme(…)` (null : aucune durée déclarée, rien à raccourcir)
+//     declaree    — la durée de séance DÉCLARÉE en minutes, même avec « J'ai de la marge » (null : aucune) : ce que le remplissage peut occuper
 //     priorites   — `Profil.prioritesDe(profil)`
 //     catalogue   — le catalogue indexé { slug : fiche }
 //     refusPaires — les paires que la personne a séparées ([séance, slug, slug])
@@ -41,15 +42,39 @@
   //
   // 66D : une ligne garde son `groupe_superset` ; une paire dont le raccourci retire un membre redevient une série
   // classique (§5 quater.5).
+  function grouperLesPaires(rt, ctx) {
+    var ex = rt.exercices, groupes = ex.map(function (l) { return Number(l.groupe_superset) || 0; }), n = Math.max.apply(null, groupes.concat([0]));
+    var sortie = ex.map(function (l) { return Object.assign({}, l); });
+    for (var i = 0; i + 1 < sortie.length; i++) {
+      var a = sortie[i], b = sortie[i + 1];
+      if (!a.paire || a.paire !== b.paire || a.groupe_superset || b.groupe_superset) continue;
+      if (separee(ctx, rt.nom, a.exercise_slug, b.exercise_slug)) continue;
+      a.groupe_superset = b.groupe_superset = ++n;
+    }
+    return Object.assign({}, rt, { exercices: (ctx.Generateur || racine.THGenerateur).sansPaireInterdite(ctx.catalogue, sortie) });
+  }
+  // 266 — une paire que la personne a séparée (« Les séparer », `refusPaires`) ne se regroupe jamais en silence.
+  function separee(ctx, nom, x, y) {
+    return liste(ctx.refusPaires).some(function (p) { return p[0] === nom && ((p[1] === x && p[2] === y) || (p[1] === y && p[2] === x)); });
+  }
   function raccourcirLeProgramme(routinesDuProgramme, ctx) {
     var cible = ctx.cible;
     if (cible === null) return routinesDuProgramme;
     var Generateur = ctx.Generateur || racine.THGenerateur, Moteur = ctx.Moteur || racine.THMoteur;
-    return routinesDuProgramme.map(function (rt) {
+    // La semaine en cours de coupe : les séances déjà raccourcies, puis celles qui restent. Une coupe se juge sur elle (`THCibles.coupePropre`), jamais sur la séance seule.
+    var semaine = racine.THModele.copieProfonde(routinesDuProgramme);
+    return routinesDuProgramme.map(function (rt, rang) {
       // 188-2 — jamais une priorité (la personne l'a choisie) : exemptée.
       var exemptes = Generateur.exemptsDesPriorites(
         rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue);
-      var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes);
+      // 23/12/2026 — le temps manque : les deux places que la table a prévues pour s'enchaîner (`paire`, un seul banc) se groupent AVANT toute coupe.
+      if (Moteur.dureeEstimee(ctx.structureDe(rt)) > cible * 60) rt = grouperLesPaires(rt, ctx);
+      semaine[rang] = racine.THModele.copieProfonde(rt);
+      var propre = racine.THCibles.coupePropre(semaine, ctx.catalogue, exemptes);
+      var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes, function (i, n) {
+        var l = semaine[rang].exercices[i];
+        return !l || propre(l, n);
+      }, function (i, n) { if (semaine[rang].exercices[i]) semaine[rang].exercices[i].series = n; });
       var lignes = [];
       rt.exercices.forEach(function (l, j) {
         var tr = r.exercices[j] ? r.exercices[j].tr : l.series;
@@ -62,11 +87,7 @@
         }
         // 188-2 — les deux premiers pas de la compression : un superset de plus, un repos d'isolation raccourci.
         r.journal.forEach(function (t) {
-          // 266 — une paire que la personne a séparée (« Les séparer », `refusPaires`) ne se regroupe pas en silence par le raccourci.
-          var separee = (ctx.refusPaires || []).some(function (p) {
-            return p[0] === rt.nom && ((p[1] === t.slug && p[2] === t.avec) || (p[1] === t.avec && p[2] === t.slug));
-          });
-          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee) nl.groupe_superset = t.groupe;
+          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee(ctx, rt.nom, t.slug, t.avec)) nl.groupe_superset = t.groupe;
           if (t.quoi === 'repos' && t.i === j) nl.repos_raccourci_s = t.apres;
         });
         if (tr > 0) lignes.push(nl);
@@ -91,22 +112,26 @@
     return fondreLesVoisins(raccourcirLeProgramme(routines, ctx));
   }
 
-  // LA chaîne du gabarit : générer, (Muscle : régler les séries par cibles de volume), fondre, raccourcir, fondre.
-  // Branchement (PR « branchement », 12/12/2026, décision d'Aurélien) : pour le but Muscle seulement (`THCibles.ciblesPour` rend null
-  // pour tout autre but), `THCibles.remplir` règle les séries de chaque ligne que le générateur a bâtie, sous la contrainte de temps
-  // (`ctx.cible` si une durée est déclarée, 60 min sinon). Les autres buts passent par la chaîne d'avant, octet pour octet.
-  // `construireAvecFaits` rend aussi les faits de la construction (`reduites` : les cibles que le temps a fait baisser, avec leur
-  // alternative ; `ecarts`), jamais une alerte ; `construireLeProgramme` rend les seules routines.
+  // LA chaîne du gabarit : générer la semaine, régler son volume (`THCibles`, selon `programme.volume` de la spécialité), servir les priorités, fondre, raccourcir, fondre.
+  // 23/12/2026 — les priorités de zone se servent UNE fois, sur la semaine réglée, pour tous les buts : ni le générateur ni les cibles ne les lisent plus.
+  // Le temps à remplir : la cible du raccourci ; sans elle (« J'ai de la marge »), la durée déclarée ; sans durée, le défaut du remplissage.
+  // `construireAvecFaits` rend aussi les faits de la construction (`reduites`, `ecarts` : les cibles que le temps ou les séances n'ont pas tenues ; `priorites` : ce que
+  // chaque priorité a reçu), jamais une alerte ; `construireLeProgramme` rend les seules routines.
   function construireAvecFaits(catalogue, entree, ctx) {
-    var Generateur = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles;
+    var Generateur = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles, e = entree || {};
     var routines = Generateur.generer(catalogue, entree), faits = null;
-    var cibles = Cibles && Cibles.ciblesPour ? Cibles.ciblesPour({ objectif: entree && entree.objectif, priorites: entree && entree.priorites, reglage: entree && entree.reglage, anciennete: entree && entree.anciennete, jours: entree && entree.jours }) : null;
-    if (cibles) {
-      var r = Cibles.remplir(routines, cibles, { catalogue: catalogue, entree: entree, dureeMin: typeof ctx.cible === 'number' ? ctx.cible : null, structureDe: ctx.structureDe });
+    var cible = typeof ctx.cible === 'number' ? ctx.cible : null, declaree = Number(ctx.declaree) > 0 ? Number(ctx.declaree) : null;
+    var cibles = Cibles.ciblesPour(e);
+    var aRemplir = cible !== null ? cible : declaree;
+    // Un socle ne se remplit que d'un temps DÉCLARÉ : sans durée, la table telle quelle.
+    if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) {
+      var r = Cibles.remplir(routines, cibles, { catalogue: catalogue, entree: e, dureeMin: aRemplir, structureDe: ctx.structureDe });
       routines = r.routines;
-      faits = { reduites: r.reduites, ecarts: r.ecarts, journal: r.journal };
+      if (cibles.mode === 'cibles') faits = { reduites: r.reduites, ecarts: r.ecarts, journal: r.journal };
     }
-    return { routines: fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(routines), ctx)), faits: faits };
+    var s = Cibles.servirLesPriorites(routines, { catalogue: catalogue, entree: e });
+    if (Object.keys(s.servies).length || s.manques.length) faits = Object.assign({}, faits, { priorites: { servies: s.servies, manques: s.manques } });
+    return { routines: fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(s.routines), ctx)), faits: faits };
   }
   // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
   // partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit AVEC l'exercice, moins celui d'avant :
@@ -136,15 +161,32 @@
   // les noms et les nombres viennent des écarts de `THCibles.remplir`.
   // Le nom d'un groupe de cible : `THCibles.nomDuGroupe` (UNE table, dans `construction-par-cibles.js`), jamais recopié ici.
   function phraseDesEcarts(faits, seances) {
-    var sous = faits && Array.isArray(faits.ecarts) ? faits.ecarts.filter(function (x) { return x.texte; }) : [];
-    if (!sous.length) return null;
+    var tous = faits && Array.isArray(faits.ecarts) ? faits.ecarts.filter(function (x) { return x.texte; }) : [];
+    // Un groupe qu'aucun exercice ne porte ne se répare pas avec une séance de plus : la phrase dit le matériel (23/12/2026).
+    var sansExercice = tous.filter(function (x) { return x.faute === 'materiel'; }), sous = tous.filter(function (x) { return x.faute !== 'materiel'; });
+    var materiel = sansExercice.length ? 'Avec ton matériel, je n\u2019ai pas d\u2019exercice pour : ' + racine.THModele.enumerer(sansExercice.map(function (x) { return racine.THCibles.nomDuGroupe(x.groupe); })) + '.' : null;
+    if (!sous.length) return materiel;
     var n = racine.THModele.nombre;
     var pires = sous.slice().sort(function (a, b) { return (b.min - b.valeur) - (a.min - a.valeur); }).slice(0, 3).map(function (x) {
       return racine.THCibles.nomDuGroupe(x.groupe) + ' ' + n(x.valeur, 1) + ' sur ' + n(x.min, 1) + ' à ' + n(x.max, 1);
     });
     var alt = sous[0].alternative;
-    return 'Avec ' + seances + ' séances, ' + (sous.length === 1 ? 'un muscle reste sous sa plage (' : sous.length + ' muscles restent sous leur plage (') + pires.join(', ') +
+    return (materiel ? materiel + ' ' : '') + 'Avec ' + seances + ' séances, ' + (sous.length === 1 ? 'un muscle reste sous sa plage (' : sous.length + ' muscles restent sous leur plage (') + pires.join(', ') +
       ' séries par semaine).' + (alt ? ' Avec ' + alt + ', l\u2019écart se resserre.' : '');
+  }
+
+  // Une priorité de zone qui n'a reçu AUCUNE série de plus se dit (23/12/2026) : un fait et sa cause, jamais un silence. `null` : rien à dire.
+  function phraseDesPriorites(faits) {
+    var manques = faits && faits.priorites ? faits.priorites.manques : [];
+    if (!manques.length) return null;
+    var noms = racine.THModele.enumerer(manques.map(function (x) {
+      return racine.THSemaine.ZONES.filter(function (z) { return z.cle === x.zone; })[0].libelle.toLowerCase();
+    }));
+    var tete = 'Priorité ' + noms + ' : ';
+    if (manques[0].cause === 'seche') return tete + 'en sèche, je garde toutes tes séries, je n\u2019en ajoute pas.';
+    var toutes = function (c) { return manques.every(function (x) { return x.cause === c; }); };
+    return tete + (toutes('materiel') ? 'je n\u2019ai pas trouvé d\u2019exercice à ajouter.' : toutes('plein') ? 'je n\u2019ai pas ajouté de série, ta semaine en a déjà son maximum.'
+      : 'je n\u2019ai pas ajouté de série, le reste de ta semaine n\u2019aurait plus tenu.');
   }
 
   // ══ LE VALIDATEUR DE CONSTRUCTION (PR 2 « création de programme », LISTE-FINALE-CONTROLES) ═══════════════════════════════
@@ -159,7 +201,7 @@
   // Registre : I300 plancher · I301 plafond par séance · I302 plafond par semaine · I303 tirage/poussée ·
   // I306 durée · I308 fréquence · I309 variété · I310 matériel · I311 un exercice par mouvement · I312 ordre · I313 supersets ·
   // I314 séances = jours · I317 espacement · I318 couverture · I320 reps du rôle. (I305, I307, I315, I316, I319 : supprimés ou méthode ; I304 « zone ménagée » : RETIRÉ le 18/12/2026, la zone à ménager n'existe plus, numéro jamais réutilisé.)
-  var PLANCHER_SEMAINE = 4;          // K : le « maintien » (1 à 6 séries selon RP, BM, NSCA) ; jamais une exigence Force sur un muscle non servi
+  var PLANCHER_SEMAINE = racine.THModele.PLANCHER_DE_SERIES;   // K ; jamais une exigence Force sur un muscle non servi
   var PLAFOND_SEMAINE = racine.THModele.PLAFONDS_DE_SERIES.semaine;   // K : borne usuelle ; 22 avec une priorité, 26 en spécialisation (`Modele.PLAFONDS_DE_SERIES`, la même source que la construction par cibles)
   var PLAFOND_PRIORITE = racine.THModele.PLAFONDS_DE_SERIES.priorite, PLAFOND_SPECIALISATION = racine.THModele.PLAFONDS_DE_SERIES.specialisation;
   var DUREE_MIN_S = 30 * 60;         // K : décision d'Aurélien (aucune source) ; affichée, jamais une fusion de séances
@@ -222,9 +264,9 @@
     });
 
     // I303 — tirage/poussée (et chaîne/quadriceps) tenus AVEC la marge du coach : la fonction de « Je corrige » (`Equilibres.rapportsSousLaMarche`).
-    // Bloquant en Muscle et Les deux ; affiché ailleurs.
+    // Bloquant quand la spécialité tient cet équilibre (`programme.equilibre`) ; affiché ailleurs.
     E.rapportsSousLaMarche(routines, cat).forEach(function (r) {
-      pousse('I303', objectif === 'muscle' || objectif === 'les_deux' ? 'bloquant' : 'affiche', 'K',
+      pousse('I303', Mo.specialiteDe(objectif).programme.equilibre ? 'bloquant' : 'affiche', 'K',
         r.a + ' séries de ' + r.nomA + ' pour ' + r.b + ' de ' + r.nomB + '.', { rapport: r.cle });
     });
 
@@ -258,10 +300,11 @@
 
     // I311 — un exercice par mouvement et par séance : jamais deux frères (`Modele.freresDe`) dans la même séance.
     routines.forEach(function (rt) {
-      var slugs = liste(rt.exercices).map(function (l) { return l.exercise_slug; });
+      // Le duo voulu (tractions et leur forme aidée, `Generateur.poserLesTractions`) compte pour un seul.
+      var ex = liste(rt.exercices), slugs = ex.map(function (l) { return l.exercise_slug; });
       slugs.forEach(function (sl, i) {
         var freres = Mo.freresDe(cat, sl);
-        slugs.forEach(function (autre, j) { if (j > i && autre !== sl && contient(freres, autre)) pousse('I311', 'bloquant', 'C', sl + ' et ' + autre + ' sont le même mouvement.', { routine: rt.nom }); });
+        slugs.forEach(function (autre, j) { if (j > i && !(ex[i].duo && ex[j].duo) && autre !== sl && contient(freres, autre)) pousse('I311', 'bloquant', 'C', sl + ' et ' + autre + ' sont le même mouvement.', { routine: rt.nom }); });
       });
     });
 
@@ -322,7 +365,7 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts,
+    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDesPriorites: phraseDesPriorites,
     volumeDe: volumeDe,
     valider: valider
   };

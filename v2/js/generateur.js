@@ -34,9 +34,10 @@
     jambes_tronc: ['presse_a_cuisses', 'hack_squat_machine', 'belt_squat_machine', 'squat_barre', 'split_squat_bulgare'],
     presse: ['presse_a_cuisses', 'split_squat_bulgare', 'step_up_haltere', 'step_up'],
     charniere: ['souleve_de_terre_barre', 'souleve_de_terre_barre_hex', 'souleve_de_terre_haltere'],
-    jambes_tendues: ['souleve_de_terre_roumain_barre', 'souleve_de_terre_roumain_haltere'],
-    hip_thrust: ['hip_thrust_barre', 'hip_thrust_machine', 'hip_thrust_une_jambe_haltere'],
-    leg_curl: ['leg_curl_assis', 'leg_curl_allonge_machine', 'souleve_de_terre_roumain_haltere'],
+    jambes_tendues: ['souleve_de_terre_roumain_barre', 'souleve_de_terre_roumain_haltere', 'souleve_terre_roumain_elastique', 'souleve_de_terre_une_jambe'],
+    // 23/12/2026 — chaque motif de bas du corps finit par un candidat SANS matériel ou à l'élastique : au poids du corps, la charnière et les ischios restaient sans exercice.
+    hip_thrust: ['hip_thrust_barre', 'hip_thrust_machine', 'hip_thrust_une_jambe_haltere', 'hip_thrust_une_jambe_poids_corps', 'pont_fessier'],
+    leg_curl: ['leg_curl_assis', 'leg_curl_allonge_machine', 'souleve_de_terre_roumain_haltere', 'leg_curl_elastique', 'leg_curl_glisse'],
     quad_iso: ['extension_jambes', 'step_up_haltere', 'step_up'],
     goblet: ['squat_goblet_haltere', 'squat_goblet_kettlebell'],   // 16/12/2026 : le squat goblet du débutant (jamais squat_haltere), à côté de la presse
     // M01b (20/12/2026) : les mollets DEBOUT d'abord (genou tendu : les gastrocnémiens, la partie haute et bombée, ne grossissent presque pas assis, Kinoshita 2023), l'assis en dernier ;
@@ -49,15 +50,20 @@
     incline: ['developpe_couche_incline_haltere', 'developpe_couche_incline_barre', 'chest_press_incline_machine',
               'pompes_declinees'],
     militaire: ['developpe_militaire_barre', 'developpe_militaire_haltere', 'presse_epaules_assis_machine', 'pompes_pike'],
-    tirage_vertical: ['tractions', 'tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tirage_vertical_elastique'],
+    // 23/12/2026 — les tractions viennent APRÈS tout ce qui se règle (poulie, machine, élastique) : on ne sait pas si la personne en fait une ; déjà faites, le tri
+    // par historique les remet devant. La même règle qu'en Forme (02/12/2026, Q5).
+    tirage_vertical: ['tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tirage_vertical_elastique', 'tractions', 'traction_assistee', 'tractions_elastique'],
     rowing: ['rowing_poulie_assis', 'rowing_penche_barre', 'rowing_haltere', 'rowing_assis_machine',
              'rowing_incline_poitrine_haltere', 'rowing_elastique', 'rowing_inverse'],
-    elev_lat: ['elevation_laterale_poulie', 'elevation_laterale_haltere'],
-    arriere: ['tirage_vers_visage', 'oiseau_haltere'],
+    // 23/12/2026 — le rowing qui se fait sur le même banc que l'incliné ou l'écarté aux haltères : un seul poste, donc un superset possible en salle. Après `rowing` :
+    // `motifDe` garde `rowing` pour ces exercices.
+    rowing_banc: ['rowing_haltere', 'rowing_incline_poitrine_haltere', 'rowing_poulie_assis', 'rowing_assis_machine', 'rowing_elastique', 'rowing_inverse'],
+    elev_lat: ['elevation_laterale_poulie', 'elevation_laterale_haltere', 'elevation_laterale_elastique'],
+    arriere: ['tirage_vers_visage', 'oiseau_haltere', 'face_pull_elastique'],
     // 23/12/2026 — « Des exercices en plus ? » : deux motifs de plus, jamais dans un gabarit : seulement posées par `avecIsolations` quand la personne les a choisies.
     avant_bras: ['curl_poignets_haltere', 'curl_poignets_poulie'],
     trapezes: ['shrug_haltere', 'shrug_barre', 'shrug_barre_hex'],
-    curl: ['curl_biceps_barre_ez', 'curl_biceps_haltere', 'curl_marteau_haltere'],
+    curl: ['curl_biceps_barre_ez', 'curl_biceps_haltere', 'curl_marteau_haltere', 'curl_biceps_elastique'],
     triceps: ['extension_triceps_poulie_haute', 'extension_des_triceps_au_dessus_de_la_tete_cable',
               'extension_triceps_haltere', 'pompes_diamant', 'pompes_prise_serree'],
     ecarte: ['ecarte_machine', 'ecartes_poulie', 'ecarte_haltere'],
@@ -68,7 +74,7 @@
     // Le tirage ALTERNE d'une séance à l'autre (décision du 31/10/2026) : vertical (A, C), horizontal (B). La règle du débutant
     // s'applique au vertical, à toute ancienneté (02/12/2026, Q5) : la poulie d'abord ; les tractions seulement si elles sont déjà
     // dans l'historique (le tri par historique de `choisirBrut` les remet devant), jamais d'office (Flanagan et al. 2003).
-    forme_tirage_vertical: ['tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tractions', 'tirage_vertical_elastique'],
+    forme_tirage_vertical: ['tirage_poitrine_poulie', 'tirage_poitrine_machine', 'tirage_vertical_elastique', 'tractions'],
     forme_tirage: ['rowing_haltere', 'rowing_poulie_assis', 'rowing_elastique', 'rowing_inverse'],
     // Le porté : AUCUN exercice du catalogue (relevé du 31/10/2026) — la place saute tant qu'il n'y en a pas (rapport du 197).
     forme_porte: [],
@@ -91,7 +97,7 @@
   };
 
   // Rien de faisable dans un motif : son voisin (même muscle, autre angle).
-  var VOISIN = { tirage_vertical: 'rowing', rowing: 'tirage_vertical', quad_iso: 'presse', leg_curl: 'jambes_tendues',
+  var VOISIN = { rowing_banc: 'rowing', tirage_vertical: 'rowing', rowing: 'tirage_vertical', quad_iso: 'presse', leg_curl: 'jambes_tendues',
                  incline: 'couche', couche: 'incline', ecarte: 'incline',
                  forme_tirage_vertical: 'forme_tirage', forme_tirage: 'forme_tirage_vertical' };   // 197 : la place du tirage ne reste pas vide
 
@@ -262,7 +268,6 @@
   var SERREE = pl('couche_serre', 'S', { zone: 'hypertrophie', n: 3, reps: 8, variante: true });
   var ROUMAIN = function (n) { return acc('jambes_tendues', 'S', n, 8, 'mix'); };
 
-  var HAUT_DU_CORPS = [NOMS_DE_SEANCE.hautDuCorps, [['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['ecarte', 'I'], ['curl', 'I'], ['triceps', 'I']]];
   var BAS_DU_CORPS = [NOMS_DE_SEANCE.basDuCorps, [['presse', 'S'], ['presse', 'S'], ['leg_curl', 'I'], ['hip_thrust', 'S'], ['mollets', 'I']]];
 
   // 14/12/2026 — FORCE à 5 et 6 jours, entraîné (recherche + contradicteur : recherche/FORCE-5-6-JOURS-*). Aucune source ne demande une exposition de lift de
@@ -279,11 +284,30 @@
     ['Jour C', [lourde('charniere', 'd', 3, 3), SERREE, acc('arriere', 'I', 2, 15)]],
     ['Jour D', [reprise('s', 'mix', 4, 6), acc('militaire', 'S', 3, 6), acc('rowing', 'S', 3, 10), acc('abdos', 'T', 2, 10)]]
   ];
+  // 23/12/2026 (T02 Q34 B, décision d'Aurélien : « un socle, puis des séries jusqu'au temps déclaré » ; P03 C1, trois tours de contradicteur) — LE SOCLE DE « LES DEUX ».
+  // Avant, 6 séries de pectoraux et 6 de dos à 3 et 4 jours (moins qu'en Force), et le tirage sous la marche de la poussée (I303) de 3 à 6 jours. Le socle les met à 10 au moins
+  // à 3 et 4 jours, avec un accessoire de pectoraux ET un tirage par séance du haut. À 2 jours, un écarté seulement : un exercice de poussée de plus remettrait le tirage sous la marche.
+  //   `paire` : ces deux places se groupent en superset QUAND LE TEMPS MANQUE (`Construction.raccourcirLeProgramme`), jamais d'office ;
+  //   `debutant` : ses séries à moins d'un an (0 : pas de place). Il ne reçoit que l'équilibre (2 séries de tirage de plus par séance du haut), pas ce volume.
+  // Les chiffres sont des conventions [K] (SBS 10-20 séries, PHUL 12-16, Helms 5-20 ; Pelland 2026 : le gain ralentit).
+  function socle(motif, role, n, reps, debutant, paire) { return pl(motif, role, Object.assign({ n: n, reps: reps, debutant: debutant }, paire ? { paire: paire } : {})); }
+  var D_HAUT_A = [lourde('couche', 'c', 3, 4), reprise('m', 'hypertrophie', 3, 9), acc('tirage_vertical', 'S', 3, 9)];
+  var D_BAS_A = [nomDeSeance('bas', 'A'), [lourde('squat', 's', 3, 4), ROUMAIN(3), acc('leg_curl', 'I', 3, 12), acc('mollets', 'I', 3, 15)]];
+  var D_HAUT_B = [lourde('militaire', 'm', 3, 4, false), reprise('c', 'hypertrophie', 3, 9), acc('rowing', 'S', 3, 10)];
+  var D_BAS_B = [nomDeSeance('bas', 'B'), [lourde('charniere', 'd', 3, 4), reprise('s', 'hypertrophie', 3, 9), acc('presse', 'S', 3, 12), acc('abdos', 'T', 3, 15)]];
   var D_QUATRE = [
-    [nomDeSeance('haut', 'A'), [lourde('couche', 'c', 3, 4), reprise('m', 'hypertrophie', 3, 9), acc('tirage_vertical', 'S', 3, 9), acc('elev_lat', 'I', 3, 15)]],
-    [nomDeSeance('bas', 'A'), [lourde('squat', 's', 3, 4), ROUMAIN(3), acc('leg_curl', 'I', 3, 12), acc('mollets', 'I', 3, 15)]],
-    [nomDeSeance('haut', 'B'), [lourde('militaire', 'm', 3, 4, false), reprise('c', 'hypertrophie', 3, 9), acc('rowing', 'S', 3, 10), acc('curl', 'I', 3, 12)]],
-    [nomDeSeance('bas', 'B'), [lourde('charniere', 'd', 3, 4), reprise('s', 'hypertrophie', 3, 9), acc('presse', 'S', 3, 12), acc('abdos', 'T', 3, 15)]]
+    [nomDeSeance('haut', 'A'), D_HAUT_A.concat([socle('incline', 'S', 2, 10, 0, 1), socle('rowing_banc', 'S', 3, 10, 2, 1), socle('elev_lat', 'I', 2, 15, 3)])],
+    D_BAS_A,
+    [nomDeSeance('haut', 'B'), D_HAUT_B.concat([socle('ecarte', 'S', 2, 12, 0, 1), socle('tirage_vertical', 'S', 3, 10, 2, 1), socle('curl', 'I', 2, 12, 3)])],
+    D_BAS_B
+  ];
+  // À 5 et 6 jours, le jour 5 porte déjà les pectoraux : il ne manque que du tirage.
+  var D_CINQ = [
+    [nomDeSeance('haut', 'A'), D_HAUT_A.concat([acc('elev_lat', 'I', 3, 15)])],
+    D_BAS_A,
+    [nomDeSeance('haut', 'B'), D_HAUT_B.concat([acc('tirage_vertical', 'S', 3, 10), acc('curl', 'I', 3, 12)])],
+    D_BAS_B,
+    [NOMS_DE_SEANCE.hautDuCorps, [['incline', 'S'], acc('rowing', 'S', 4, 9), ['elev_lat', 'I'], ['ecarte', 'I'], ['curl', 'I'], ['triceps', 'I']]]
   ];
   var FAMILLES = {
     force: {
@@ -298,13 +322,14 @@
     },
     les_deux: {
       2: [['Jour A', [lourde('squat', 's', 3, 4), acc('tirage_vertical', 'S', 3, 9), acc('militaire', 'S', 3, 9), acc('leg_curl', 'I', 3, 12)]],
-          ['Jour B', [lourde('couche', 'c', 3, 4), lourde('charniere', 'd', 3, 4), acc('rowing', 'S', 3, 10), acc('curl', 'I', 3, 12)]]],
-      3: [['Jour A', [lourde('squat', 's', 3, 4), reprise('c', 'hypertrophie', 3, 9), acc('tirage_vertical', 'S', 3, 9), acc('elev_lat', 'I', 3, 15)]],
-          ['Jour B', [lourde('couche', 'c', 3, 4), reprise('s', 'hypertrophie', 3, 9), ROUMAIN(3), acc('rowing', 'S', 3, 10)]],
-          ['Jour C', [lourde('charniere', 'd', 3, 4), acc('militaire', 'S', 3, 9), acc('curl', 'I', 3, 12), acc('abdos', 'T', 3, 15)]]],
+          ['Jour B', [lourde('couche', 'c', 3, 4), lourde('charniere', 'd', 3, 4), acc('rowing', 'S', 3, 10), socle('ecarte', 'I', 3, 12, 0), acc('curl', 'I', 3, 12)]]],
+      3: [['Jour A', [lourde('squat', 's', 3, 4), reprise('c', 'hypertrophie', 3, 9), acc('tirage_vertical', 'S', 3, 9), socle('rowing_banc', 'S', 3, 10, 2), socle('elev_lat', 'I', 2, 15, 3)]],
+          ['Jour B', [lourde('couche', 'c', 3, 4), reprise('s', 'hypertrophie', 3, 9), ROUMAIN(3), acc('rowing', 'S', 3, 10), socle('incline', 'S', 2, 10, 0)]],
+          ['Jour C', [lourde('charniere', 'd', 3, 4), acc('militaire', 'S', 3, 9), socle('ecarte', 'S', 2, 12, 0, 1), socle('rowing_banc', 'S', 3, 10, 0, 1), socle('curl', 'I', 2, 12, 3),
+            acc('abdos', 'T', 3, 15)]]],
       4: D_QUATRE,
-      5: D_QUATRE.concat([HAUT_DU_CORPS]),
-      6: D_QUATRE.concat([HAUT_DU_CORPS, BAS_DU_CORPS])
+      5: D_CINQ,
+      6: D_CINQ.concat([BAS_DU_CORPS])
     }
   };
   // Les variantes qui n'ont pas de motif de remplacement dans `MOTIFS` (pour ne pas changer le programme déduit) : la prise serrée,
@@ -380,10 +405,12 @@
   // 190 — `barreTraction` : la réponse de Ma salle (`true`, `false`, ou inconnue). « Non » : ni tractions ni exercice suspendu,
   // PARTOUT et même fait avant (une déclaration passe avant l'historique) ; « Oui » : permis même à la maison ; inconnue : la
   // maison minimale n'en a pas, comme avant.
+  // La barre de traction manque : la personne l'a dit, ou « Maison, minimum » sans réponse. Lue par `faisable` et par la phrase de la calisthénie.
+  function barreDeTractionAbsente(materiel, barreTraction) { return barreTraction === false || (barreTraction !== true && materiel === 'maison_minimal'); }
   function faisable(catalogue, materiel, faits, barreTraction) {
     var autorises = racine.THProfil.equipementsDe(materiel);
     var sansBarre = barreTraction === false;
-    var maisonSansBarre = barreTraction !== true && materiel === 'maison_minimal';
+    var maisonSansBarre = barreDeTractionAbsente(materiel, barreTraction);
     return function (slug) {
       if (!possede(catalogue, slug)) return false;          // absent du catalogue de la personne : la place l'ignore
       var suspendu = demandeUneBarreFixe(slug, catalogue[slug]);
@@ -420,10 +447,11 @@
       var sansBarre = choisirBrut(motif, function (s) { return ok(s) && sans(s) && (echelle(s) < ECHELLE_BARRE || possede(faits, s)); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle);
       if (sansBarre) return sansBarre;
     }
-    if (debutant) {
-      var r = choisirBrut(motif, function (s) { return ok(s) && sans(s); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents);
-      if (r) return r;
-    }
+    // 23/12/2026 — les tractions strictes ne se donnent JAMAIS d'office, à personne (la décision du 02/12 pour Forme, étendue) : on ne sait pas si la personne en fait
+    // une. Mieux vaut le même tirage deux fois dans la semaine ; elles ne reviennent que faites avant, ou si rien d'autre n'est faisable.
+    var sur = debutant ? sans : function (s) { return s !== 'tractions' || sans(s); };
+    var r = choisirBrut(motif, function (s) { return ok(s) && sur(s); }, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents);
+    if (r) return r;
     return choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents);
   }
 
@@ -432,7 +460,7 @@
   function choisirBrut(motif, ok, ecartes, pris, faits, materiel, session, allonge, equipementDe, recents, echelle) {
     function candidats(src, sansPris) {
       return src.filter(function (s) {
-        return !contient(ecartes, s) && ok(s) && !(sansPris && possede(pris, s)) && !(!sansPris && possede(session, s));
+        return !contient(ecartes, s) && ok(s) && !(sansPris && possede(pris, s)) && !possede(session, s);
       });
     }
     // Un exercice hors de tout motif (une ligne déduite habillée, 66D : `motif` nul) n'a pas de candidat : la place disparaît.
@@ -483,12 +511,6 @@
   // ── Une ligne : séries et reps de la place ──────────────────────────────────
   function zoneDe(muscle) { return racine.THSemaine.zoneDuMuscle(muscle); }
 
-  // La zone d'un exercice = celle de son PREMIER muscle principal ; hors du radar, la zone à part (jamais rattachée au hasard).
-  function cleDeZone(fiche) {
-    var z = zoneDe(liste(fiche && fiche.muscles_primaires)[0]);
-    return z ? z.cle : ZONE_INCONNUE.cle;
-  }
-
   // CE QU'UNE PLACE DOIT À LA CHARNIÈRE — une définition, lue par `ligne()` (le gabarit) et par `habiller` (le programme
   // déduit, 66D) : la charnière est bornée. Des reps inconnues (une ligne déduite sans habitude) restent inconnues.
   function repsDeObjectif(objectif) { return specialite(objectif).programme.reps; }
@@ -498,32 +520,10 @@
     return reps;
   }
 
-  // `solo` : les zones dont TOUTES les places du programme sont des principaux (60-6, S4) — { cleDeZone : true }.
-  // Les zones prioritaires qu'un exercice travaille (ses muscles primaires, `zoneDe`).
-  function zonesDePriorite(fiche, priorites) {
-    var cles = [];
-    liste(fiche.muscles_primaires).forEach(function (m) {
-      var z = zoneDe(m);
-      if (z && contient(priorites, z.cle) && !contient(cles, z.cle)) cles.push(z.cle);
-    });
-    return cles;
-  }
-  // 163 — UNE fonction pour le plafond d'une priorité de zone : `bud` = { semaine : { zone : séries }, seance : { zone : true } }, la
-  // seconde remise à zéro à chaque séance. Rend vrai (et compte) si une des zones n'a pas encore sa série dans cette séance et en a
-  // moins de PRIORITE_PAR_SEMAINE dans la semaine. Sans `bud` (une place remplacée seule), la série est due, comme avant.
-  var PRIORITE_PAR_SEMAINE = 2;   // une convention de l’app (Scarpelli : un ordre de grandeur de +20 % de volume, pas « 2 séries »), pas une mesure
-  function prendreSaSerie(bud, zones) {
-    if (!bud) return true;
-    var prise = false;
-    zones.forEach(function (z) {
-      if (bud.seance[z] || (bud.semaine[z] || 0) >= PRIORITE_PAR_SEMAINE) return;
-      bud.seance[z] = true; bud.semaine[z] = (bud.semaine[z] || 0) + 1; prise = true;
-    });
-    return prise;
-  }
-
-  function ligne(catalogue, slug, motif, role, p, solo, spec, bud) {
-    var objectif = p.objectif, phase = p.phase;
+  // Une ligne : séries et reps du rôle. Une priorité d'EXERCICE (une barre, les tractions) ajoute une série ici ; une priorité de ZONE (les pectoraux, les bras…) se sert
+  // APRÈS, sur la semaine entière (`THCibles.servirLesPriorites`, 23/12/2026) : posée place par place, elle se perdait dans 43 programmes sur 100.
+  function ligne(catalogue, slug, motif, role, p, spec) {
+    var objectif = p.objectif;
     var priorites = liste(p.priorites);
     var r = repsDeObjectif(objectif);
     var fiche = catalogue[slug];
@@ -533,29 +533,16 @@
       (contient(PETITS, motif) && (role === 'I' || role === 'T') ? 3 : 0);
     var n = seriesDe(role, objectif);
     var prioEx = contient(priorites, slug) || (barreDeLaPause(slug) !== null && contient(priorites, barreDeLaPause(slug)));   // 266 : la pause suit la priorité de sa barre
-    // Un muscle prioritaire, hors sèche (un exercice prioritaire l'est toujours) : +1 série sur un secondaire, une isolation ou le
-    // tronc ; sur un principal seulement quand sa zone n'a aucune autre place dans le programme (`solo`) — sinon la priorité passe par
-    // les autres places de la zone (60-6, S4). Décision 163 (09/12/2026) : +1 PAR SÉANCE qui travaille la zone (la première place qui
-    // la porte), +2 PAR SEMAINE au plus et par zone (`zonesDePriorite`, `bud`).
-    var zonesPrio = phase !== 'seche' ? zonesDePriorite(fiche, priorites) : [];
-    var eligible = zonesPrio.length > 0 && (role === 'S' || role === 'I' || role === 'T' ||
-                              (role === 'P' && possede(solo, cleDeZone(fiche))));
-    var prioMu = eligible && prendreSaSerie(bud, zonesPrio);
-    if (prioEx || prioMu) n += 1;
-    if (spec) return ligneDeFamille(fiche, slug, motif, role, spec, n - seriesDe(role, objectif), prioEx);
+    if (prioEx) n += 1;
+    if (spec) return ligneDeFamille(fiche, slug, motif, role, spec, prioEx);
     reps = repsDeLaPlace(reps, motif);
     return { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps,
              prioritaire: prioEx, barre_fixe: demandeUneBarreFixe(slug, fiche) };
   }
 
-  // 193-2 — une place de FAMILLE : séries, reps et zone viennent de la table. La priorité (un exercice prioritaire) ajoute
-  // UNE série. Un muscle prioritaire (`bonus`) n'ajoute rien à une
-  // barre de la famille (la table fixe sa part), mais joue pour un accessoire comme avant.
-  function ligneDeFamille(fiche, slug, motif, role, spec, bonus, prioEx) {
-    var barreDeLaFamille = !!spec.zone;
-    var n = spec.n, reps = spec.reps, zone = spec.zone || null;
-    if (barreDeLaFamille) { if (prioEx) n += 1; }
-    else n += bonus;
+  // 193-2 — une place de FAMILLE : séries, reps et zone viennent de la table. La priorité (un exercice prioritaire) ajoute UNE série.
+  function ligneDeFamille(fiche, slug, motif, role, spec, prioEx) {
+    var n = spec.n + (prioEx ? 1 : 0), reps = spec.reps, zone = spec.zone || null;
     if (motif === 'charniere') reps = Math.min(reps, CHARNIERE_MAX);
     var l = { exercise_slug: slug, motif: motif, role: role, series: n, reps: reps, prioritaire: prioEx,
               barre_fixe: demandeUneBarreFixe(slug, fiche), spec: spec };
@@ -563,6 +550,7 @@
     // 197 — une place TENUE (gainage, équilibre) : une durée, pas de reps.
     if (spec.duree && fiche.mesure === 'temps') { l.reps = null; l.duree_s = spec.duree; }
     if (spec.lourd) l.lourd = true;
+    if (spec.paire) l.paire = spec.paire;
     if (spec.id || spec.lie) l.lien = spec.id || spec.lie;
     return l;
   }
@@ -656,6 +644,8 @@
       var places = [];
       rt[1].forEach(function (pl) {
         var sp = pl[2];
+        if (sp && sp.debutant === 0) return;                       // une place du socle réservée à plus d'un an de pratique
+        if (sp && sp.debutant > 0) { places.push([pl[0], pl[1], { n: sp.debutant, reps: sp.reps }]); return; }
         if (!sp || !sp.zone) { places.push(pl); return; }
         if (sp.variante) return;                                   // pas de prise serrée
         var barre = !!(sp.id || sp.lie);                           // une barre de la famille (liée), pas le roumain
@@ -791,6 +781,62 @@
     return copie;
   }
 
+  // ── 23/12/2026 — LES TRACTIONS SELON CE QUE LA PERSONNE EN FAIT (décision d'Aurélien, MOTEUR « Delta du 23/12/2026 — les tractions ») ──────────
+  // `profiles.depart_calisthenie.tractions` (LA source, la même qu'en calisthénie) : le maximum d'affilée. L'historique répond avant elle ; sans réponse, la
+  // semaine garde la poulie. La première visée est tenable (les deux tiers du maximum) ; ensuite le coach suit l'historique, une rep à la fois.
+  //   · les deux tiers valent une vraie série du but (`programme.serieCourteMin`) : tractions strictes, séries plus courtes, jamais au-dessus de la visée de la place ;
+  //   · moins, mais 2 reps au moins : 2 séries strictes courtes puis 2 assistées, dans la même séance ;
+  //   · aucune ou presque : la poulie ET les assistées. Deux tirages verticaux dans la semaine : un chacun. Un seul : les deux dans la même séance, 2 séries chacun.
+  // Les deux tiers et le mélange sont des CONVENTIONS [K] ; le minimum de 4 reps hors Force vient des séries de 3 reps ou moins (Stronger by Science).
+  var TRACTIONS_PART = 2 / 3, TRACTIONS_REPS_MIN = 2, TRACTIONS_SERIES_PARTAGEES = 2;
+  var TRACTIONS_ASSISTEES = ['traction_assistee', 'tractions_elastique'];
+  // 'strictes' | 'melange' | 'assistees' avec les reps d'une série stricte ; `null` : rien à en dire (pas de réponse, ou l'historique répond).
+  function departAuxTractions(catalogue, p) {
+    var d = racine.THProfil.departCalisthenieValide(p.depart_calisthenie), max = d ? d.tractions : null;
+    if (max === null || tractionsDejaFaites(catalogue, p.faits)) return null;
+    var reps = Math.floor(max * TRACTIONS_PART);
+    return { mode: reps >= specialite(p.objectif).programme.serieCourteMin ? 'strictes' : reps >= TRACTIONS_REPS_MIN ? 'melange' : 'assistees', reps: reps };
+  }
+  function tractionsDejaFaites(catalogue, faits) {
+    return marchesDeLEchelle(catalogue, 'tractions').some(function (m) { return possede(faits || {}, m.slug); });
+  }
+  function poserLesTractions(catalogue, routines, p, ok, ecartes) {
+    var depart = departAuxTractions(catalogue, p);
+    if (!depart) return routines;
+    var libre = function (s) { return ok(s) && !contient(ecartes, s); };
+    var stricte = libre('tractions') ? 'tractions' : null, assistee = TRACTIONS_ASSISTEES.filter(libre)[0] || null;
+    var places = [];
+    routines.forEach(function (rt, r) {
+      liste(rt.exercices).forEach(function (l, k) { if (contient(['tirage_vertical', 'forme_tirage_vertical'], l.motif)) places.push({ r: r, k: k, l: l }); });
+    });
+    if (!places.length) return routines;
+    var avec = function (l, slug, series, reps, duo) {
+      var n = Object.assign({}, l, { exercise_slug: slug, reps: reps, barre_fixe: demandeUneBarreFixe(slug, catalogue[slug]),
+        prioritaire: l.prioritaire || contient(liste(p.priorites), 'tractions') });
+      n.series = series === null ? l.series : series;
+      if (duo) n.duo = true;                     // le même geste sous deux formes, voulu : I311 le lit
+      return n;
+    };
+    var poser = function (place, lignes) {
+      return routines.map(function (rt, r) {
+        if (r !== place.r) return rt;
+        var ex = rt.exercices.slice();
+        ex.splice.apply(ex, [place.k, 1].concat(lignes));
+        return Object.assign({}, rt, { exercices: ex });
+      });
+    };
+    var premiere = places[0], deuxieme = places.filter(function (x) { return x.r !== premiere.r; })[0] || null;
+    if (depart.mode === 'strictes') return stricte ? poser(premiere, [avec(premiere.l, stricte, null, Math.min(depart.reps, premiere.l.reps))]) : routines;
+    var n = TRACTIONS_SERIES_PARTAGEES;
+    if (depart.mode === 'melange' && stricte) {
+      var appui = assistee || premiere.l.exercise_slug;
+      return poser(premiere, [avec(premiere.l, stricte, n, depart.reps, true), avec(premiere.l, appui, n, premiere.l.reps, true)]);
+    }
+    if (!assistee) return routines;
+    if (deuxieme) return poser(deuxieme, [avec(deuxieme.l, assistee, null, deuxieme.l.reps)]);
+    return poser(premiere, [Object.assign({}, premiere.l, { series: n, duo: true }), avec(premiere.l, assistee, n, premiere.l.reps, true)]);
+  }
+
   function generer(catalogue, entree) {
     var p = entree || {};
     if (specialite(p.objectif).programme.gabarit === 'calisthenie') return genererCalisthenie(catalogue, p);   // 195-3 : son propre gabarit, sans barre chargée
@@ -832,11 +878,13 @@
         }
         return;
       }
-      // Les exercices déjà choisis DANS cette séance (les places plus prioritaires) : jamais deux fois le même.
+      // Les exercices déjà choisis DANS cette séance (les places plus prioritaires) : jamais deux fois le même, ni deux fois le même MOUVEMENT (I311) : leurs frères comptent.
       var session = {};
       gabarit[pl.r][1].forEach(function (autre, jj) {
         var deja = choix[pl.r + '-' + jj];
-        if (deja) session[deja] = true;
+        if (!deja) return;
+        session[deja] = true;
+        racine.THModele.freresDe(catalogue, deja).forEach(function (f) { session[f] = true; });
       });
       var allonge = function (x) { return racine.THModele.estAccentAllonge(catalogue[x]); };
       var equipementDe = function (x) { return catalogue[x] ? catalogue[x].equipement : null; };
@@ -851,20 +899,9 @@
       if (!s) s = choisir(pl.motif, ok, ecartes, pris, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents, echelle);
       if (s) { choix[pl.r + '-' + pl.j] = s; pris[s] = true; if (cleTronc && !tronc[cleTronc]) tronc[cleTronc] = s; }
     });
-    // Les zones dont toutes les places du programme sont des principaux : la priorité de zone n'y aurait aucun effet.
-    var zonesP = {}, zonesAutres = {}, solo = {};
-    Object.keys(choix).forEach(function (cle) {
-      var parts = cle.split('-');
-      var fiche = catalogue[choix[cle]];
-      if (!fiche) return;
-      (gabarit[Number(parts[0])][1][Number(parts[1])][1] === 'P' ? zonesP : zonesAutres)[cleDeZone(fiche)] = true;
-    });
-    Object.keys(zonesP).forEach(function (cle) { if (!possede(zonesAutres, cle)) solo[cle] = true; });
-    var bud = { semaine: {}, seance: {} };   // 163 — le plafond des priorités de zone
     var gardees = {};     // 225 — les barres déjà gardées lourdes cette semaine (une grosse série par barre)
-    return placerLesJambesLourdes(gabarit.map(function (rt, r) {
+    var routines = placerLesJambesLourdes(gabarit.map(function (rt, r) {
       var ex = [];
-      bud.seance = {};
       rt[1].forEach(function (pl, j) {
         var s = choix[r + '-' + j];
         if (!s) return;
@@ -874,14 +911,15 @@
           motif = gabarit[Number(kp[0])][1][Number(kp[1])][0];
         }
         if (!spec) spec = specEntretienForce(catalogue, s, motif, pl[1], p, gardees, debutant);
-        ex.push(ligne(catalogue, s, motif, pl[1], p, solo, spec, bud));
+        ex.push(ligne(catalogue, s, motif, pl[1], p, spec));
       });
       // Stable : l'exercice prioritaire d'abord, puis par rôle.
       ex = trier(ex, function (x, y) {
         return (x.prioritaire ? 0 : 1) - (y.prioritaire ? 0 : 1) || ROLES.indexOf(x.role) - ROLES.indexOf(y.role);
       });
       return { nom: rt[0], exercices: liste(ex) };
-    }), p).map(function (rt, k, tout) { return avecEntretien(catalogue, rt, k, tout.length, p, ok, ecartes); });
+    }), p);
+    return poserLesTractions(catalogue, routines, p, ok, ecartes).map(function (rt, k, tout) { return avecEntretien(catalogue, rt, k, tout.length, p, ok, ecartes); });
   }
 
   // ── 225 (MOTEUR §9.38) — LES OBJECTIFS EN ENTRETIEN, au générateur ────────────────────────────────────────────────────────
@@ -916,7 +954,7 @@
       var figure = figureDeLaPersonne(catalogue, p.faits || {}, ecartes, ok);
       if (figure && !ex.some(function (l) { return l.exercise_slug === figure.slug; })) {
         var lf = ligneCalisthenie(catalogue, figure.slug, 'cal_figure', 'T', 2, null);
-        lf.duree_s = figure.echelle_seuil_s || CAL_FIGURE_SECONDES;
+        lf.duree_s = dureeDeLaFigure(figure, p.faits || {});
         lf.entretien = 'calisthenie';
         ex.unshift(lf);
       }
@@ -960,10 +998,32 @@
   // La ligne neuve d'une place : celle de la FAMILLE (sa table : zone, reps) quand la place en a une, sinon l'ancienne façon.
   // Les séries retouchées de la place restent.
   function ligneNeuve(catalogue, slug, motif, vieux, p) {
-    var neuve = ligne(catalogue, slug, motif, vieux.role, p, {}, vieux.spec || undefined);
+    var neuve = ligne(catalogue, slug, motif, vieux.role, p, vieux.spec);
     neuve.series = vieux.series;
     if (vieux.raccourcie) neuve.raccourcie = true;
+    if (vieux.groupe_superset !== undefined) neuve.groupe_superset = vieux.groupe_superset;
     return neuve;
+  }
+  // 23/12/2026 (GEN-5) — changer un exercice garde son SUPERSET tant que la paire tient : ni barre lourde, ni muscle principal en commun. Sinon (ou si la place
+  // disparaît), les deux redeviennent des séries classiques. Rend le slug du partenaire quand la paire est défaite, `null` sinon.
+  function sansPaireInterdite(catalogue, exercices) { accorderLesSupersets(catalogue, exercices); return exercices; }
+  function accorderLesSupersets(catalogue, exercices) {
+    var groupes = {}, defaite = null;
+    exercices.forEach(function (l) {
+      var g = l.groupe_superset;
+      if (g !== null && g !== undefined) (groupes[g] = groupes[g] || []).push(l);
+    });
+    Object.keys(groupes).forEach(function (g) {
+      var membres = groupes[g], vus = {};
+      var tient = membres.length > 1 && membres.every(function (l) {
+        if (estBarreLourde(l.exercise_slug, catalogue)) return false;
+        return liste((ficheDu(catalogue, l.exercise_slug) || {}).muscles_primaires).every(function (m) { if (vus[m]) return false; vus[m] = true; return true; });
+      });
+      if (tient) return;
+      membres.forEach(function (l) { l.groupe_superset = null; delete l.superset_habituel; });
+      defaite = membres[membres.length - 1].exercise_slug;
+    });
+    return defaite;
   }
 
   function neVeuxPas(catalogue, routines, entree, r, k) {
@@ -975,7 +1035,7 @@
     });
     var ecartes = liste(p.ecartes).slice();
     var vieux = nouveau[r] && nouveau[r].exercices[k];
-    if (!vieux) return { routines: nouveau, ecartes: ecartes };
+    if (!vieux) return { routines: nouveau, ecartes: ecartes, paireDefaite: null };
     if (!contient(ecartes, vieux.exercise_slug)) ecartes.push(vieux.exercise_slug);
     var faits = p.faits || {};
     // 266 — « Je n'en veux pas » sur une pause : la place reprend la barre (faisable, non écartée), la pause rejoint les écartées ; sinon le
@@ -983,14 +1043,17 @@
     var barreDePause = barreDeLaPause(vieux.exercise_slug);
     if (barreDePause !== null && faisable(catalogue, p.materiel, faits, p.barre_traction)(barreDePause) && !contient(ecartes, barreDePause)) {
       nouveau[r].exercices[k] = ligneNeuve(catalogue, barreDePause, vieux.motif, vieux, p);
-      return { routines: nouveau, ecartes: ecartes };
+      return { routines: nouveau, ecartes: ecartes, paireDefaite: accorderLesSupersets(catalogue, nouveau[r].exercices) };
     }
     var pris = {};
     var liees = lieesDe(nouveau, r, k);
     // Les séances des places liées : l'exercice choisi ne doit être dans AUCUNE d'elles.
     liees.forEach(function (c) { nouveau[c[0]].exercices.forEach(function (x) { pris[x.exercise_slug] = true; }); });
     // `pris` = les exercices de CETTE séance : le repli ne les reprend jamais (60-6, S6) ; le débutant reste débutant.
-    var s = choisir(vieux.motif, faisable(catalogue, p.materiel, faits, p.barre_traction), ecartes, pris, faits, p.materiel,
+    // 23/12/2026 (GEN-8) — en calisthénie, une place est la MARCHE d'une échelle : le remplaçant est la marche de la personne sans l'exercice refusé, jamais la suivante
+    // de la liste (des tractions complètes à qui n'en fait aucune).
+    var marche = marcheDeRemplacement(catalogue, vieux.motif, p, ecartes, pris);
+    var s = marche !== null ? marche : choisir(vieux.motif, faisable(catalogue, p.materiel, faits, p.barre_traction), ecartes, pris, faits, p.materiel,
                     racine.THProfil.estDebutant(p), pris, function (x) { return racine.THModele.estAccentAllonge(catalogue[x]); }, function (x) { return catalogue[x] ? catalogue[x].equipement : null; }, p.recents,
                     echelleDuDebutant(catalogue, p));
     if (s === null) {
@@ -1002,7 +1065,9 @@
         nouveau[c[0]].exercices[c[1]] = ligneNeuve(catalogue, s, place.motif, place, p);
       });
     }
-    return { routines: nouveau, ecartes: ecartes };
+    var paireDefaite = null;
+    liees.forEach(function (c) { paireDefaite = accorderLesSupersets(catalogue, nouveau[c[0]].exercices) || paireDefaite; });
+    return { routines: nouveau, ecartes: ecartes, paireDefaite: paireDefaite };
   }
 
   // Le motif d'un exercice : `prefere` s'il en est un candidat, sinon le premier de la table qui le contient, sinon `null`
@@ -1032,6 +1097,7 @@
     lieesDe(nouveau, r, k).forEach(function (c) {
       var place = nouveau[c[0]].exercices[c[1]];
       nouveau[c[0]].exercices[c[1]] = ligneNeuve(catalogue, slug, motif, place, p);
+      accorderLesSupersets(catalogue, nouveau[c[0]].exercices);
     });
     return nouveau;
   }
@@ -1655,11 +1721,13 @@
 
     // Son exercice le plus fait pour `m` (principal), absent du programme, dans une séance du même étage, la moins
     // longue puis la première ; ses séries habituelles (2 à 3 ; 2 s'il ne reste que la place) et ses reps habituelles.
+    // 23/12/2026 (GEN-10) — `faisable`, comme partout : un exercice suspendu ne s'ajoute pas à qui a dit « pas de barre », même s'il en a fait avant.
+    var okMateriel = faisable(cat, e.materiel, fois, e.barre_traction);
     var unExercice = function (m, v, motif) {
       var dedans = {};
       rs.forEach(function (r) { r.exercices.forEach(function (x) { dedans[x.exercise_slug] = true; }); });
       var cands = Object.keys(fois).filter(function (s) {
-        return !dedans[s] && !contient(ecartes, s) && possede(cat, s) && comblable(s, cat) && contient(primaires(s), m);
+        return !dedans[s] && !contient(ecartes, s) && okMateriel(s) && comblable(s, cat) && contient(primaires(s), m);
       }).sort(function (a, b) {
         // 196 — à égalité de pratique, l'exercice qui charge le muscle ÉTIRÉ (`accent_allonge`) passe devant.
         var ea = racine.THModele.estAccentAllonge(cat[a]), eb = racine.THModele.estAccentAllonge(cat[b]);
@@ -2186,6 +2254,7 @@
     var o = { exercise_slug: slug, motif: motif, role: rang === null ? null : ROLES.charAt(rang), series: x.series,
              reps: repsDeLaPlace(x.reps, motif), prioritaire: contient(liste(p.priorites), slug),
              barre_fixe: demandeUneBarreFixe(slug, (catalogue || {})[slug]), chauffes: x.chauffes || 0 };
+    if (x.chauffes_du_coach === true) o.chauffes_du_coach = true;      // 23/12/2026 (GEN-4) : un exercice que le coach ajoute garde sa marque
     // 266 — le superset que la personne fait déjà (`Routines.supersetsHabituels`) traverse l'habillage : son groupe et son compte.
     if (x.superset_habituel) {
       o.groupe_superset = x.groupe_superset === undefined ? null : x.groupe_superset;
@@ -2310,7 +2379,7 @@
     [['cal_poussee', 'dips_torse'], ['cal_charniere', 'pont_fessier']],
     [['cal_rowing', 'rowing_inverse'], ['cal_pompes', 'pompes']]
   ];
-  var CAL_SERIES = 3, CAL_REPS = 8, CAL_REPS_DEPART = 5, CAL_FIGURE_JOURS = 3, CAL_SEANCES_MAX = 6, CAL_SEANCES_SANS_ACCES = 4, CAL_FIGURE_SECONDES = 10, CAL_REPS_FIGURE = 3;
+  var CAL_SERIES = 3, CAL_REPS = 8, CAL_REPS_DEPART = 5, CAL_FIGURE_JOURS = 3, CAL_SEANCES_MAX = 6, CAL_SEANCES_SANS_ACCES = 4, CAL_FIGURE_SECONDES = 10, CAL_FIGURE_DEPART_S = 5, CAL_REPS_FIGURE = 3, CAL_EXERCICES_MIN = 2;
   var CAL_FIGURE_PAR_DEFAUT = 'front_lever';
   var PHRASE_SANS_BARRE = 'Pour progresser en tirage, il te faut une barre ou des anneaux.';
   function marchesDeLEchelle(catalogue, echelle) {
@@ -2320,10 +2389,10 @@
   // La marche d'une échelle : `{ slug, depart }` ou `null`. Un exercice écarté ou impossible (barre) descend d'un rang.
   // 16/11/2026 (« Essayer la marche ») — `tenues` (`faits.marchesTenues`, l'entrée `marches_tenues`) : une marche n'est ACQUISE
   // que tenue (`Moteur.marcheTenue`) ; un essai raté ne fait pas monter le programme. Sans l'entrée (un appelant d'avant) : les faits.
-  function marcheDeLaPersonne(catalogue, echelle, faits, departs, ecartes, ok, tenues) {
+  function marcheDeLaPersonne(catalogue, echelle, faits, departs, ecartes, ok, tenues, pris) {
     var Mo = racine.THModele;
     var rungs = marchesDeLEchelle(catalogue, echelle);
-    var libre = function (s) { return !contient(ecartes, s) && ok(s); };
+    var libre = function (s) { return !contient(ecartes, s) && !possede(pris, s) && ok(s); };
     var acquises = tenues && typeof tenues === 'object' ? tenues : faits;
     var tienne = rungs.filter(function (f) { return faitsDe(acquises, f.slug) > 0 && libre(f.slug); })
       .sort(function (a, b) { return Mo.rangDeLEchelle(b) - Mo.rangDeLEchelle(a) || faitsDe(faits, b.slug) - faitsDe(faits, a.slug); })[0];
@@ -2366,6 +2435,12 @@
     if (faite) return faite;
     return Mo.marchesTriees(catalogue, CAL_FIGURE_PAR_DEFAUT).filter(function (f) { return f.mesure === 'temps' && ok(f.slug) && !contient(ecartes, f.slug); })[0] || null;
   }
+  // 23/12/2026 — le seuil d'une marche est son ARRIVÉE (20 s de front lever groupé), pas son départ : une figure jamais tenue commence court (une tenue se travaille sous son
+  // maximum, Steven Low), puis le coach suit l'historique. Déjà faite : le seuil.
+  function dureeDeLaFigure(figure, faits) {
+    var seuil = figure.echelle_seuil_s || CAL_FIGURE_SECONDES;
+    return faitsDe(faits, figure.slug) > 0 ? seuil : Math.min(seuil, CAL_FIGURE_DEPART_S);
+  }
   function ligneCalisthenie(catalogue, slug, motif, role, series, reps) {
     return { exercise_slug: slug, motif: motif, role: role, series: series, reps: reps, prioritaire: false,
              barre_fixe: demandeUneBarreFixe(slug, catalogue[slug]), groupe_superset: null };
@@ -2391,31 +2466,72 @@
     return sansAcces ? Math.min(demande, CAL_SEANCES_SANS_ACCES) : demande;
   }
   // La phrase du coach (un fait) quand la semaine demandée est plus longue que celle construite ; `null` sinon.
-  function phraseDeLaSemaineDeCalisthenie(entree) {
+  // `baties` : le nombre de séances réellement construites (une semaine longue trop maigre redescend à 4).
+  function phraseDeLaSemaineDeCalisthenie(entree, baties) {
     var p = entree || {};
+    if (specialite(p.objectif).programme.gabarit === 'calisthenie' && baties > 0 && baties < seancesDeCalisthenie(p)) {
+      return 'Ta semaine compte ' + baties + ' séances : avec ton matériel, ' + seancesDeCalisthenie(p) + ' laisseraient des séances d\u2019un seul exercice.';
+    }
     if (specialite(p.objectif).programme.gabarit !== 'calisthenie' || bornerJours(p.jours) <= seancesDeCalisthenie(p)) return null;
     return 'Ta semaine compte ' + seancesDeCalisthenie(p) + ' séances : ' + (CAL_SEANCES_SANS_ACCES + 1) + ' ou ' + CAL_SEANCES_MAX + ' viennent avec plus d’un an de pratique, sans « Me ménager » et avant ' + racine.THMoteur.PRUDENCE.agePlafondBas + ' ans.';
   }
+  // Les marches de départ d'une échelle, d'après les quatre chiffres du questionnaire.
+  function departsDeLEchelle(echelle, departs) {
+    return echelle === 'tractions' ? departs.tractions : echelle === 'pompes' ? departs.pompes : echelle === 'dips_torse' ? departs.dips
+      : echelle === 'squat_poids_du_corps' ? departs.jambes : [];
+  }
+  function echelleDuMotif(motif) {
+    var m = [].concat.apply([], CAL_PAIRES).filter(function (x) { return x[0] === motif; })[0];
+    return m ? m[1] : null;
+  }
+  // 23/12/2026 — sans barre de traction, AUCUNE marche de tirage n'est faisable : la semaine n'avait aucun tirage. La place prend alors le tirage de salle ou de maison du même
+  // sens (élastique, haltère), jamais rien.
+  // Sans barres parallèles, la poussée passe par le motif des épaules (pompes pike).
+  var CAL_SANS_BARRE = { cal_tirage: 'tirage_vertical', cal_rowing: 'rowing', cal_poussee: 'militaire' };
+  // 23/12/2026 — ce que la calisthénie peut proposer : le matériel (`faisable`), et les dips seulement avec des barres parallèles. Une salle en a ; ailleurs, la personne
+  // l'a dit en donnant son nombre de dips (« Où tu en es »), ou elle en a déjà fait. Sinon rien n'est supposé.
+  function faisableEnCalisthenie(catalogue, p) {
+    var faits = p.faits || {}, ok = faisable(catalogue, p.materiel, faits, p.barre_traction), d = racine.THProfil.departCalisthenieValide(p.depart_calisthenie);
+    var barres = racine.THProfil.enSalle(p.materiel) || (!!d && d.dips !== null);
+    return function (slug) { return ok(slug) && (barres || possede(faits, slug) || !racine.THProfil.demandeDesBarresParalleles(catalogue[slug])); };
+  }
+  function marcheDeRemplacement(catalogue, motif, p, ecartes, pris) {
+    var echelle = echelleDuMotif(motif);
+    if (echelle === null) return null;
+    var faits = p.faits || {};
+    var mc = marcheDeLaPersonne(catalogue, echelle, faits, departsDeLEchelle(echelle, departDeCalisthenie(p.depart_calisthenie)), ecartes,
+      faisableEnCalisthenie(catalogue, p), p.marches_tenues, pris);
+    return mc ? mc.slug : null;
+  }
   function genererCalisthenie(catalogue, entree) {
+    var n = seancesDeCalisthenie(entree || {});
+    var rts = batirCalisthenie(catalogue, entree, n);
+    // 23/12/2026 (GEN-7) — la semaine longue répartit les paires : une place sans exercice faisable laisse une séance d'UN exercice. Alors le corps entier à 4 séances.
+    var maigre = rts.some(function (rt) { return rt.exercices.length < CAL_EXERCICES_MIN; });
+    return maigre && n > CAL_SEANCES_SANS_ACCES ? batirCalisthenie(catalogue, entree, CAL_SEANCES_SANS_ACCES) : rts;
+  }
+  function batirCalisthenie(catalogue, entree, n) {
     var p = entree || {};
     var faits = p.faits || {}, ecartes = liste(p.ecartes);
-    var ok = faisable(catalogue, p.materiel, faits, p.barre_traction);
+    var ok = faisableEnCalisthenie(catalogue, p);
     var departs = departDeCalisthenie(p.depart_calisthenie);
-    var n = seancesDeCalisthenie(p);
     var figure = figureDeLaPersonne(catalogue, faits, ecartes, ok);
     // 14/12/2026 — LA FIGURE VISÉE (`profiles.figure_visee`, décision d'Aurélien, MOTEUR « Delta du 14/12/2026 ») : la marche où la personne en est sur
     // l'échelle visée prend la place de la figure STATIQUE d'habitude (UNE figure à la fois ; les tractions, dips et le reste du programme ne changent pas : le bloc s'AJOUTE à eux), aux MÊMES jours (une séance sur deux, 3 au plus, jamais de suite, donc au
     // plus 2 par semaine avec 4 séances) ; en tête de séance, 3 séries. Muette pour 65 ans et plus et « Me ménager ». Aucune marche n'est inventée : `marcheDeLaPersonne` (la marche tenue, sinon la plus facile libre).
     var visee = p.plus65 === true || p.menager_prudent === true ? null : marcheViseeDe(catalogue, p.figure_visee, faits, ecartes, ok, p.marches_tenues);
     if (visee) figure = visee;
-    var marches = {}, complements = [];
+    var marches = {}, complements = [], prises = {};
     CAL_PAIRES.forEach(function (paire) {
       paire.forEach(function (m) {
         var echelle = m[1];
-        var dep = echelle === 'tractions' ? departs.tractions : echelle === 'pompes' ? departs.pompes : echelle === 'dips_torse' ? departs.dips
-          : echelle === 'squat_poids_du_corps' ? departs.jambes : [];
-        var mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues);
-        if (mc) marches[m[0]] = mc;
+        var dep = departsDeLEchelle(echelle, departs);
+        var mc = marcheDeLaPersonne(catalogue, echelle, faits, dep, ecartes, ok, p.marches_tenues, prises);
+        if (!mc && possede(CAL_SANS_BARRE, m[0])) {
+          var autre = choisir(CAL_SANS_BARRE[m[0]], ok, ecartes, prises, faits, p.materiel, racine.THProfil.estDebutant(p), prises, null, null, p.recents);
+          if (autre) mc = { slug: autre, depart: false };
+        }
+        if (mc) { marches[m[0]] = mc; prises[mc.slug] = true; }
         // « tractions 3 × 3-5 plus des négatives » : la marche de départ qui en porte deux, la seconde en complément
         if (mc && mc.depart && dep.length > 1 && dep[0] === mc.slug) {
           var b = dep[1];
@@ -2432,7 +2548,7 @@
         // une tenue en secondes : `duree_cible_s`, jamais `reps` ; une marche en répétitions (la figure visée, muscle-up) : 3 reps explosives
         var enTemps = figure.mesure === 'temps';
         var lf = ligneCalisthenie(catalogue, figure.slug, 'cal_figure', 'T', CAL_SERIES, enTemps ? null : CAL_REPS_FIGURE);
-        if (enTemps) lf.duree_s = figure.echelle_seuil_s || CAL_FIGURE_SECONDES;
+        if (enTemps) lf.duree_s = dureeDeLaFigure(figure, faits);
         ex.push(lf);
       }
       var groupe = 0;
@@ -2461,7 +2577,7 @@
   // la maquette). `[]` ailleurs. Lue par l'aperçu, jamais recalculée.
   function avertissementsCalisthenie(entree) {
     var p = entree || {};
-    return specialite(p.objectif).programme.gabarit === 'calisthenie' && p.barre_traction === false ? [PHRASE_SANS_BARRE] : [];
+    return specialite(p.objectif).programme.gabarit === 'calisthenie' && barreDeTractionAbsente(p.materiel, p.barre_traction) ? [PHRASE_SANS_BARRE] : [];
   }
   // I101 et I103 (195-3 ; I102 retiré le 18/12/2026 avec la zone à ménager) — le programme de calisthénie : au plus 3 séances avec une figure
   // (bras tendus) ; aucun exercice qui demande une barre de traction quand la personne dit qu'elle n'en a pas.
@@ -2494,6 +2610,7 @@
     PHRASE_SANS_BARRE: PHRASE_SANS_BARRE,
     avertissementsCalisthenie: avertissementsCalisthenie,
     departDeCalisthenie: departDeCalisthenie,
+    departAuxTractions: departAuxTractions, tractionsDejaFaites: tractionsDejaFaites, barreDeTractionAbsente: barreDeTractionAbsente,
     // 188-1 — tirage et poussée : UNE définition, lue par les cartes d'équilibre de la semaine (`equilibres.js`).
     estTirage: estTirage,
     estPoussee: estPoussee,
@@ -2527,6 +2644,7 @@
     placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS, NOMS_DE_SEANCE: NOMS_DE_SEANCE, nomDeSeance: nomDeSeance,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDesPriorites: exemptsDesPriorites,
+    sansPaireInterdite: sansPaireInterdite,
     carteCycles: carteCycles,
     // 66A — la relecture de la semaine (QUESTIONNAIRE-COACH-V2 §5 ter)
     BARRES: BARRES,

@@ -453,6 +453,18 @@
         });
       }).map(function (s) { return s.debut; });
     }
+    // 23/12/2026 (delta « la reprise dès quatre semaines ») — LA PERSONNE A-T-ELLE UNE CHARGE À REPRENDRE : au moins une série de travail faite avec des kilos qu'une dose de
+    // reprise sait baisser (une charge ou un lest ; ni une aide, ni un élastique, ni le seul poids du corps : le moteur n'y applique aucune part). La carte « On repart en
+    // douceur ? » ne se pose qu'à elle : elle ne promet rien à qui elle ne change rien.
+    function aUneChargeAReprendre(c) {
+      var cat = (typeof c.catalogue === 'function' ? c.catalogue() : null) || {};
+      return seancesTerminees(c).some(function (s) {
+        return (c.seriesDe(s.id) || []).some(function (x) {
+          var exo = x ? cat[x.exercise_slug] : null;
+          return !!exo && Modele.estTravail(x) && Number(x.charge_kg) > 0 && Modele.natureDeCharge(exo) !== 'aide' && !Modele.estALElastique(exo);
+        });
+      });
+    }
     function faitsDuNiveau(c, jour) {
       var J = Moteur.jourCivil(jour);
       var seances = seancesTerminees(c).map(function (s) { return s.debut; });
@@ -3234,7 +3246,7 @@
       essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,
-      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances,
+      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, aUneChargeAReprendre: aUneChargeAReprendre,
       exercicesDeProgression: exercicesDeProgression,
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,

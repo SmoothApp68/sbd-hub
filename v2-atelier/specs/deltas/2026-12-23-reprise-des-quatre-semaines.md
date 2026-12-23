@@ -1,0 +1,63 @@
+# La reprise dès quatre semaines : une table de doses et une marche par séance (23/12/2026)
+
+Complète : MOTEUR-PROGRESSION-V2.md §9.9 · REGISTRE-INVARIANTS.md
+
+Proposition du fil « Trouver ce qui rend un coach indispensable en séance », validée par le coordinateur (délégation d'Aurélien du 23/12 : rien ne contredit l'existant, des coachs sont derrière, la maquette est à lui montrer). Recherche, contradicteurs et rejeu : `recherche/coach-en-seance-facettes/reprise/` (dossier du projet). Ce que la recherche dit : la force mesurée baisse d'environ 9 % à 5 semaines d'arrêt (García-Pallarés 2010, 7 kayakistes d'élite) et d'environ 12 % à 8 semaines (Häkkinen, Komi et Tesch 1981, 14 hommes habitués à la musculation), deux textes lus en entier ; les coachs lus repartent 10 à 20 % plus léger ; **aucune étude ne compare des façons de reprendre**. Les seuils, la taille de la baisse et le rythme de la remontée sont donc des CONVENTIONS, dites comme telles à l'écran.
+
+## 1. Ce qui change
+
+Avant : « On repart en douceur ? » ne se posait qu'après plus d'un an (Q64) ; entre 12 semaines et un an, la reprise repartait un cran dessous, 10 % au plus, puis regagnait sa charge par la progression ordinaire (quatre séances ou plus par cran). Maintenant la carte se pose après plus de quatre semaines sans séance de musculation, et « Oui » ouvre une reprise à la dose.
+
+**La table** (`Moteur.DOSES_DE_REPRISE`, la seule source ; la dernière ligne dont l'absence dépasse le seuil s'applique) :
+
+| Absence de l'exercice | Part de la charge d'avant | Pour qui | Remontée |
+|---|---|---|---|
+| plus de 28 jours | 90 % | qui a dit « Oui » | une marche par séance |
+| plus de 42 jours | 80 % | qui a dit « Oui » | une marche par séance |
+| plus de 365 jours | 80 % | tous (décision du 14/12) | la progression ordinaire, ou un cran par séance sur « Oui » (Q64, inchangé) |
+
+- **La dose se lit sur l'absence de l'EXERCICE** (`doseDeReprise(absenceDe(…))`), comme toutes les règles de reprise. La coupure de la personne (`coupureDuRetour`, plus de `SEUIL_DE_LA_COUPURE` = 28 jours sans séance de musculation) ne sert qu'à POSER la carte. Un exercice revenu dans les `JOURS_DU_RETOUR` (28) jours autour du « Oui » est concerné (`retourDeLExercice`) ; un exercice tout neuf n'a rien à reprendre.
+- **Sans « Oui »** (« Non, comme d'habitude », ou pas de réponse) : rien ne change. La reprise courte et la reprise longue (un cran dessous, 10 % au plus, `repliDeReprise`) restent telles quelles, et l'exercice retrouvé après un an garde ses 80 %.
+- **L'arrondi** : le cran du matériel le plus PROCHE de la part, un cran au moins sous la charge d'avant (`auCranLePlusProche`). Le cran du dessous donnait −25 à −50 % sur les petites charges (rejeu : 22 kg aux haltères devenait 16). Vaut aussi pour l'exercice retrouvé.
+- **Le lest** : la part se lit sur la charge réelle (corps + lest, delta du 23/12, point 6). **Ni aide, ni élastique, ni poids du corps seul** : aucune dose.
+
+## 2. La reprise en marches (`episodeEnMarches`)
+
+De quatre semaines à un an, après le retour à la dose, la charge remonte d'UNE marche de la table par séance (80 %, 90 %, la charge d'avant), sans rep de plus.
+
+- **Les séances de l'épisode ne votent pas pour la charge de travail** : elles sont marquées `{ neutre, reprise }` à l'intérieur de `consignePour` (jamais `decharge`, que le retour de semaine allégée lit). La charge d'avant reste la référence : remonter vers elle n'est pas un saut, donc ni le plafond de +10 % ni un invariant n'a de cas à part. Le compteur de stagnation rejoue par la même fonction.
+- **L'épisode se déduit des séances**, rien n'est stocké : la consigne reçue par la séance de retour est rejouée (la charge d'avant, la dose et la visée viennent d'elle).
+- **Une séance de l'épisode** : à la charge d'avant ou au-dessus, elle ferme et vote ; des reps sous la visée, elle ferme et vote (la charge tenue devient la charge de travail, la progression ordinaire reprend) ; reps faites et réserve notée à `RESERVE_PLANCHER` (2) ou moins, « ça force » : la marche se garde une séance, une seconde de suite ferme (`SEANCES_DU_RALENTISSEMENT`) ; reps faites sans note ou avec plus de marge : la marche suivante.
+- **États et marques** : `reprise_longue` avec `fondement.retrouve = { depuis, part, remontee, faite?, lue?, reserve? }` tant que la charge est sous celle d'avant (réserve affichée 2 au moins, `enRepriseLongue`) ; la dernière marche est une `reprise_courte` à la charge d'avant avec `fondement.retour = { faite, lue }`. Le fondement reste celui de la séance à la charge de travail.
+
+## 3. Les mots
+
+Aucune phrase ne dit un pourcentage, une durée ni l'existence de l'absence (CADRAGE §3.1 bis) : avec un lest ou un arrondi, le pourcentage dit serait faux.
+
+- Le retour : « Reprise après une pause : je pars plus léger, 90 kg × 8, sans rep de plus. Si tes reps passent, la charge remonte à la séance suivante, jusqu'à ta charge d'avant, 100 kg. »
+- Une marche : « Reprise : tes reps sont passées à 80 kg, la charge remonte, 90 kg × 8, sans rep de plus. Ta charge d'avant : 100 kg. »
+- La marche gardée : « Reprise : il t'en restait 2 à 80 kg, je garde 80 kg × 8. Ta charge d'avant : 100 kg. »
+- La charge d'avant : « Reprise : tes reps sont passées à 90 kg, tu reprends ta charge d'avant, 100 kg × 8, sans rep de plus. La progression repart à la séance suivante. »
+- L'exercice retrouvé (plus d'un an) : « Exercice retrouvé : je pars plus léger, 80 kg × 8. » (le « 80 % de ta charge de travail » d'avant est retiré).
+- Sous chacune, « D'où ça vient » : l'étude, les coachs, et la convention (`SOURCES['reprise.dose']`).
+
+## 4. La carte de l'accueil
+
+- **Quand** : la coupure (`coupureDuRetour`), pas de réponse pour cette coupure (`Profil.repriseAProposer`), et **une charge à reprendre** (`faits.aUneChargeAReprendre` : au moins une série de travail avec une charge ou un lest ; une personne qui ne fait que du poids du corps ne reçoit pas une carte qui ne lui changerait rien).
+- **Les mots** viennent du moteur (`Moteur.invitationDeReprise(coupure)`), l'app n'en écrit aucun. La suite dite est celle de la table pour CETTE coupure : « Quand tes reps passent, la charge remonte à la séance suivante, jusqu'à ta charge d'avant. » (marches) ou « Elle remonte quand il te reste 2 reps ou plus sur ta dernière série, jusqu'à ce que ça ralentisse. » (plus d'un an). La carte ne promet que ce que le moteur fait.
+- **La reco** : « Conseillé pour toi : Oui » (`THReco`, choix `reprise`), la même pour tous les profils (aucune source ne chiffre la baisse par niveau ni par âge), avec sa raison et « D'où ça vient ».
+- **L'ordre des cartes de l'accueil** : le fait qu'on vient de noter, puis la reprise (elle décide des charges de la séance qui vient), puis la piste du blocage, puis les équilibres. Un test le tient.
+
+## 5. Les invariants
+
+- **I15 réécrit.** Une reprise marquée `fondement.retrouve` : sa part est une ligne de la table (`partsDeReprise`), `depuis` est la charge de travail, la ligne est sous elle. Sans marque : le repli de 10 % au plus, inchangé.
+- **I280 amendé.** Une reprise en marches dit elle-même la séance qu'elle a lue (`retrouve.lue`, `retour.lue`) : aucune autre annonce de « séance non lue » n'est due pour elle.
+- Aucun numéro de plus.
+
+## 6. Ce qui n'est pas dans ce lot
+
+- **En séance** (la question après la première série, la marche montée tout de suite) et **« une seule baisse à la fois » avec la semaine allégée** : fil « Coacher en temps réel », après cette fusion. La carte ne les promet donc pas encore.
+- **Moins de séries après trois mois** et **les figures** (le choix « Garder ma figure » ou la marche d'en dessous, deux boutons de même poids) : un second lot. Une figure garde aujourd'hui sa ligne « max », qui se règle sur la tenue du jour.
+- Limite connue : la carte dit la remontée de la coupure de la PERSONNE ; un exercice absent depuis plus longtemps qu'elle (plus d'un an) suit sa propre ligne de la table, et son « Pourquoi » le dit.
+
+Tests : `tests/unit/v2-reprise-en-douceur.test.js`, `tests/unit/v2-exercice-retrouve.test.js`.

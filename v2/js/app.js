@@ -2581,30 +2581,33 @@
   // `cartes_semaine` par la file, dite avec « Annuler ». QUAND : la coupure (`Moteur.coupureDuRetour`) et la réponse déjà donnée (`Profil.repriseAProposer`) ; ici, seulement que
   // les séances et le profil du serveur sont là (une liste incomplète inventerait une coupure). Elle passe avant les autres cartes : elle décide des charges de la séance
   // qui vient. La phrase ne dit ni la durée ni l'existence de l'absence (CADRAGE §3.1 bis).
+  // 23/12/2026 (delta « la reprise dès quatre semaines ») — les MOTS viennent du moteur (`Moteur.invitationDeReprise` : la suite dite est celle de CETTE coupure), la reco de
+  // `THReco` ; la carte ne se pose qu'à qui a une charge à reprendre (`faits.aUneChargeAReprendre`). Rend les mots de la carte, ou `null`.
   function repriseDuJour() {
-    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu) return false;
-    return Profil.repriseAProposer(profil, Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date()));
+    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu) return null;
+    var coupure = Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date());
+    if (!Profil.repriseAProposer(profil, coupure) || !faits.aUneChargeAReprendre(corpus())) return null;
+    return Moteur.invitationDeReprise(coupure);
   }
-  var ACCUEIL_DE_LA_REPRISE = {
-    tete: 'On repart en douceur ?',
-    fait: 'Aux exercices avec une charge, je pars plus léger qu’avant. Elle remonte quand il te reste 2 reps ou plus, jusqu’à ce que ça ralentisse. Ton niveau ne change pas.',
-    detail: [], autres: 0,
-    carte: { cle: Profil.CLE_REPRISE_DOUCE, libelleRefus: 'Non, comme d’habitude', propositions: [{ type: 'reprise:oui', libelle: 'Oui' }] }
-  };
-  function repondreALaReprise(oui) {
-    return noterLaReponse(Profil.CLE_REPRISE_DOUCE, { r: oui ? 'oui' : 'non', le: jourDuJour() }, !oui,
-      oui ? 'Noté : on repart en douceur.' : 'Noté : on repart comme d’habitude.');
+  function accueilDeLaReprise(mots) {
+    return { tete: mots.tete, fait: mots.fait, detail: [], autres: 0,
+      reco: Reco ? Reco.vue(Reco.CHOIX.REPRISE, Profil.profilDuCoach(profil), null, { aujourdhui: new Date() }) : null,
+      carte: { cle: Profil.CLE_REPRISE_DOUCE, libelleRefus: mots.non, propositions: [{ type: 'reprise:oui', libelle: mots.oui }] } };
+  }
+  function repondreALaReprise(mots, oui) {
+    return noterLaReponse(Profil.CLE_REPRISE_DOUCE, { r: oui ? 'oui' : 'non', le: jourDuJour() }, !oui, oui ? mots.noteOui : mots.noteNon);
   }
   function rendreCoachDeLAccueil() {
     var noeud = $('coach-accueil');
     if (!noeud) return;
     if (seance) return Rendu.rendreCoachDeLAccueil(noeud, null);
     if (faitEquilibre && faitEquilibre.texte) return Rendu.rendreCoachDeLAccueil(noeud, { fait: faitEquilibre });
-    if (repriseDuJour()) {
+    var reprise = repriseDuJour();
+    if (reprise) {
       return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: ACCUEIL_DE_LA_REPRISE,
-        surProposition: function () { repondreALaReprise(true); },
-        surPlusTard: function () { repondreALaReprise(false); }
+        accueil: accueilDeLaReprise(reprise),
+        surProposition: function () { repondreALaReprise(reprise, true); },
+        surPlusTard: function () { repondreALaReprise(reprise, false); }
       });
     }
     var piste = pisteDuJour();
@@ -21086,7 +21089,7 @@
     var T = testDesCartes();
     if (T && T.debut <= jour && T.fin >= jour) return true;
     // 23/12/2026 (Q64) — « On repart en douceur ? » attend sa réponse (« Ton niveau ne change pas ») : le niveau n'en parle pas en même temps.
-    return repriseDuJour();
+    return !!repriseDuJour();
   }
   function evaluerLeNiveau() {
     if (niveauEvalue || !niveauSeancesCompletes || !niveauProfilLu || !profil || !userId() || profilAEnvoyer) return;

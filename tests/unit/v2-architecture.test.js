@@ -988,6 +988,11 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['repriseDuJour'] },
     raison: 'Q64 : la question « On repart en douceur ? » et la réponse qui lui appartient (`Profil.repriseAProposer`) lisent la même coupure ; l’écran ne ' +
       'compte aucun jour, et la phrase ne dit jamais la durée (CADRAGE §3.1 bis).' },
+  { notion: 'les mots de la carte « On repart en douceur ? » (titre, phrase selon la coupure, boutons, mots dits après la réponse)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'invitationDeReprise', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['repriseDuJour'] },
+    raison: 'La carte ne promet que ce que le moteur fait : la suite dite (une marche ou un cran par séance) est celle de la table des doses pour CETTE coupure. ' +
+      'L’app pose la carte, elle n’en écrit aucun mot.' },
   { notion: 'plus aucune séance dans la fenêtre du moteur (90 jours) : le carnet repart d’une charge, sans historique lu', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'sansHistorique', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['habituelleDe'] },

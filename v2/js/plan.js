@@ -611,6 +611,8 @@
     if (x.escalier && x.escalier.carte) cles.push('marche.seuil');
     if (x.semaineDeTest) cles.push('test');
     if (x.superset) cles.push('reco.supersets.temps');
+    // 23/12/2026 — une reprise à la dose (le retour, une marche, la charge d'avant retrouvée) : ce qui a été lu et ce qui est un repère, comme sous la carte de l'accueil.
+    if (c.fondement && (c.fondement.retrouve || c.fondement.retour)) cles.push('reprise.dose');
     return cles;
   }
   // 23/12/2026 — les autres exercices du superset de l'exercice `i` : `{ avec: [noms] }`, ou `null` hors superset (un groupe à un n'en est pas un).
@@ -5576,16 +5578,15 @@
     // qui la reprend.
     // 16/11/2026 — la ligne posée au bas de la zone (`fondement.reprisePlancher`) est jugée contre son propre calcul par I205, pas contre le palier.
     var posee = x.consigne.fondement && x.consigne.fondement.reprisePlancher;
-    // 14/12/2026 — un exercice retrouvé (plus d'un an) est posé à 80 % de la charge de travail : le repli de 10 % ne le juge pas, sa propre part oui
-    // (jamais au-dessus de 80 % du palier, jamais sans la marque).
+    // 23/12/2026 (delta « la reprise dès quatre semaines ») — I15 LIT LA TABLE DES DOSES (`Moteur.partsDeReprise`), plus un nombre à lui. Une reprise posée à une dose porte sa marque
+    // (`fondement.retrouve` : `{ depuis, part }`) : la part est une ligne de la table, `depuis` est la charge de travail, et la ligne est SOUS elle, d'un cran au moins (l'arrondi
+    // au cran le plus proche ne rend pas la part au kilo : aucune borne basse ne se lit sans le matériel). Sans marque, le repli de 10 % au plus, dessous.
     var retrouve = x.consigne.fondement && x.consigne.fondement.retrouve;
     if (x.consigne.etat === 'reprise_longue' && retrouve && x.consigne.ligne) {
       var palR = nombre(x.consigne.palier), chR = nombre(x.consigne.ligne.charge);
-      // Avec un lest, la part se lit sur la charge réelle (`fondement.corps`) ; sous le plus petit lest, il reste le plus petit, toujours sous le palier.
-      var corR = nombre(x.consigne.fondement.corps) || 0;
-      if (palR !== null && chR !== null && (corR > 0 ? !(chR < palR) : chR > palR * racine.THMoteur.PART_EXERCICE_RETROUVE + 1e-9)) {
-        err('I15', 'un exercice retrouvé repart à ' + chR + ' pour un palier de ' + palR + ' (au plus ' + Math.round(racine.THMoteur.PART_EXERCICE_RETROUVE * 100) + ' %)');
-      }
+      if (racine.THMoteur.partsDeReprise().indexOf(nombre(retrouve.part)) < 0) err('I15', 'une reprise à la part ' + retrouve.part + ', que la table des doses ne connaît pas');
+      if (palR !== null && nombre(retrouve.depuis) !== palR) err('I15', 'une reprise dosée depuis ' + retrouve.depuis + ' pour une charge de travail de ' + palR);
+      if (palR !== null && chR !== null && !(chR < palR)) err('I15', 'une reprise à la dose repart à ' + chR + ' pour une charge de travail de ' + palR + ' (un cran au moins dessous)');
     }
     if (x.consigne.etat === 'reprise_longue' && !posee && !retrouve) {
       var Pal = nombre(x.consigne.palier);
@@ -6959,6 +6960,12 @@
     if (f.palierPrecedent !== undefined && f.palierPrecedent !== null) fait.reste = { charge: f.palierPrecedent };
     if (f.serieAFond) fait.a_fond = { charge: f.serieAFond.charge, reps: [f.serieAFond.reps] };
     if (f.parSeance) fait['par_seance.reserve'] = { valeur: f.parSeance.reserve };   // Q22 et Q64 : la réserve gardée qui fait monter d'un cran
+    // 23/12/2026 — la reprise en marches : la charge de la séance d'épisode que la consigne a lue, et la réserve notée qui garde la marche.
+    var marcheFaite = f.retrouve && f.retrouve.faite !== undefined ? f.retrouve : f.retour && f.retour.faite !== undefined ? f.retour : null;
+    if (marcheFaite) {
+      fait['retour.faite'] = { charge: marcheFaite.faite };
+      if (marcheFaite.reserve !== undefined) fait['retour.reserve'] = { valeur: marcheFaite.reserve };
+    }
     // 154 (§9.26) — l'effort visé : la série (charge × reps), la réserve notée, la visée, la charge gardée ou du test.
     if (f.effortVise) {
       fait.effort_vise = { charge: f.effortVise.charge, reps: [f.effortVise.reps] };
@@ -8936,6 +8943,10 @@
       // Une séance ARRIVÉE APRÈS le calcul figé (plus récente que la dernière que la consigne a vue, `vueJusqua`) n'est pas non lue : la séance en cours fait foi.
       var figee = entrees && entrees.consignes ? entrees.consignes[x.slug] : null;
       if (P !== null && figee && figee.vueJusqua && Date.parse(pr.seance.debut) > Date.parse(figee.vueJusqua)) P = null;
+      // 23/12/2026 — UNE REPRISE EN MARCHES dit elle-même la séance qu'elle a lue (`fondement.retrouve.lue`, `fondement.retour.lue` : « tes reps sont passées à 80 kg ») : la
+      // charge de travail reste celle d'avant, la dernière séance est lue pour la marche.
+      var marcheLue = k.fondement.retrouve && k.fondement.retrouve.lue ? k.fondement.retrouve.lue : k.fondement.retour && k.fondement.retour.lue ? k.fondement.retour.lue : null;
+      if (P !== null && marcheLue && M.jourCivil(marcheLue) >= P) P = null;
       if (P !== null && P > D && !cause[P]) {
         erreurs.push(nom + 'le gris cite la séance du ' + D + ' alors que la dernière séance est celle du ' + P + ', et le « Pourquoi ? » ne dit pas qu\u2019elle n\u2019est pas lue');
       }

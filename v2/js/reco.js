@@ -20,7 +20,7 @@
 (function (racine) {
   'use strict';
 
-  var CHOIX = { SEANCES: 'seances', RYTHME: 'rythme', DECHARGE: 'decharge', BLOC: 'bloc', ISOLATIONS: 'isolations', SUPERSETS: 'supersets', DEGRESSIVE: 'degressive' };
+  var CHOIX = { SEANCES: 'seances', RYTHME: 'rythme', DECHARGE: 'decharge', BLOC: 'bloc', ISOLATIONS: 'isolations', SUPERSETS: 'supersets', DEGRESSIVE: 'degressive', REPRISE: 'reprise' };
 
   function Moteur() { return racine.THMoteur; }
   function Profil() { return racine.THProfil; }
@@ -173,6 +173,15 @@
              sources: ['reco.degressive.temps'] };
   }
 
+  // ── ON REPART EN DOUCEUR ? (23/12/2026) ───────────────────────────────────────────────────────────────────────────────
+  // La carte de l'accueil après une coupure (`Moteur.coupureDuRetour`, `Moteur.invitationDeReprise`). La même reco pour tous les profils : aucune source lue ne chiffre la
+  // baisse par niveau ni par âge. La raison dit ce qui est mesuré (la force baisse un peu), ce que font les coachs lus, et que la taille de la baisse est un repère.
+  function reprise() {
+    return { cles: ['oui'],
+             raison: 'Après plusieurs semaines sans s’entraîner, la force mesurée baisse un peu, et les coachs lus repartent plus léger. La taille de la baisse est un repère, pas une règle prouvée.',
+             sources: ['reprise.dose'] };
+  }
+
   var REGLES = {};
   REGLES[CHOIX.BLOC] = bloc;
   REGLES[CHOIX.SEANCES] = seances;
@@ -181,6 +190,7 @@
   REGLES[CHOIX.ISOLATIONS] = isolations;
   REGLES[CHOIX.SUPERSETS] = supersets;
   REGLES[CHOIX.DEGRESSIVE] = degressive;
+  REGLES[CHOIX.REPRISE] = reprise;
 
   // La reco d'un choix pour un profil, ou `null` (choix inconnu, ou aucune source lue pour ce profil).
   function pour(choix, profil, ctx) {
@@ -235,6 +245,7 @@
     if (choix === CHOIX.SUPERSETS) return c[0] === 'oui' ? 'Oui, pour gagner du temps' : 'Non';
     if (choix === CHOIX.DEGRESSIVE) return 'une option si le temps te manque';
     if (choix === CHOIX.DECHARGE) return c[0] === 'continuer' ? 'Continuer' : 'Décharge';
+    if (choix === CHOIX.REPRISE) return Moteur().MOTS_DE_LA_REPRISE.oui;   // le libellé du bouton, jamais recopié
     return c.join(', ');
   }
 

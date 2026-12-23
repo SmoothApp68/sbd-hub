@@ -89,9 +89,9 @@ describe('160 — le contexte revérifié par la fonction', () => {
 
 describe('160 — CORS', () => {
   test('la production, les aperçus et localhost', () => {
-    ['https://sbd-hub.pages.dev', 'https://abc123.sbd-hub.pages.dev', 'http://localhost:8080', 'http://localhost', 'http://127.0.0.1:4173']
+    ['https://trainbase.dev', 'https://sbd-hub.pages.dev', 'https://abc123.sbd-hub.pages.dev', 'http://localhost:8080', 'http://localhost', 'http://127.0.0.1:4173']
       .forEach((o) => expect(C.origineAutorisee(o)).toBe(true));
-    ['https://evil.example', 'https://sbd-hub.pages.dev.evil.com', 'http://sbd-hub.pages.dev', 'https://x.y.sbd-hub.pages.dev', null, '']
+    ['https://evil.example', 'https://trainbase.dev.evil.com', 'http://trainbase.dev', 'https://www.trainbase.dev', 'https://sbd-hub.pages.dev.evil.com', 'http://sbd-hub.pages.dev', 'https://x.y.sbd-hub.pages.dev', null, '']
       .forEach((o) => expect(C.origineAutorisee(o)).toBe(false));
   });
 });

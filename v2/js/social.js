@@ -1177,12 +1177,6 @@
     { cle: 'spam', libelle: 'Spam ou faux compte' },
     { cle: 'autre', libelle: 'Autre' }
   ];
-  // Le commentaire signalé voyage dans le « mot » (300 signes au plus, la base coupe) : son identifiant d'abord (c'est ce qui le retrouve), puis un
-  // extrait, puis ce que la personne a écrit. Aucune colonne de plus : le signalement reste celui d'un compte et d'un motif.
-  function motDeSignalementDeCommentaire(c, mot) {
-    var extrait = String((c && c.texte) || '').replace(/\s+/g, ' ').trim().slice(0, 120);
-    return ('[commentaire ' + (c && c.id) + '] \u00ab ' + extrait + ' \u00bb ' + String(mot || '').trim()).slice(0, 300);
-  }
   var PHRASES_SIGNALEMENT = {
     envoye: 'C’est envoyé. Je lis chaque signalement. Tu peux aussi bloquer ce compte : il ne te verra plus.',
     plafond: 'Tu as déjà fait 10 signalements aujourd’hui. Réessaie demain.',
@@ -1198,7 +1192,7 @@
 
   var api = {
     MOTIFS_SIGNALEMENT: MOTIFS_SIGNALEMENT, PHRASES_SIGNALEMENT: PHRASES_SIGNALEMENT,
-    phraseDeRefusDeSignalement: phraseDeRefusDeSignalement, motDeSignalementDeCommentaire: motDeSignalementDeCommentaire, rechercheLimitee: rechercheLimitee,
+    phraseDeRefusDeSignalement: phraseDeRefusDeSignalement, rechercheLimitee: rechercheLimitee,
     MOI: MOI, INCONNU: INCONNU, DEMANDE: DEMANDE, SUIVI: SUIVI, MUTUEL: MUTUEL,
     CHAMPS_INTERDITS: CHAMPS_INTERDITS,
     cercleDe: cercleDe,

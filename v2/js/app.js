@@ -4855,7 +4855,8 @@
           if (!etat.choisi || etat.etat === 'envoi') return;
           etat.etat = 'envoi'; dessiner();
           try {
-            await Donnees.socialSignaler(p.pseudo, etat.choisi, com ? Social.motDeSignalementDeCommentaire(com, etat.mot) : etat.mot);
+            if (com) await Donnees.socialSignalerCommentaire(com.id, etat.choisi, etat.mot);
+            else await Donnees.socialSignaler(p.pseudo, etat.choisi, etat.mot);
             etat.etat = 'envoye'; etat.message = Social.PHRASES_SIGNALEMENT.envoye;
           } catch (e) {
             console.warn('Signalement :', texteErreur(e));

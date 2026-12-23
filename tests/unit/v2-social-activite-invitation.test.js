@@ -144,12 +144,11 @@ describe('Confidentialité — l’aperçu pour les inconnus', () => {
 describe('Signaler un commentaire', () => {
   const fs = require('fs'), path = require('path');
   const lire = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
-  test('le mot garde l’identifiant et un extrait, et tient en 300 signes', () => {
-    const m = Social.motDeSignalementDeCommentaire({ id: 'abc', texte: 'a  b\nc' }, ' insulte ');
-    expect(m).toBe('[commentaire abc] \u00ab a b c \u00bb insulte');
-    const long = Social.motDeSignalementDeCommentaire({ id: 'abc', texte: 'x'.repeat(500) }, 'y'.repeat(500));
-    expect(long.length).toBe(300);
-    expect(long.indexOf('[commentaire abc]')).toBe(0);
+  test('le client n’envoie que l’identifiant du commentaire : le texte est copié par le serveur', () => {
+    const app = lire('v2/js/app.js');
+    expect(app).toMatch(/Donnees\.socialSignalerCommentaire\(com\.id, etat\.choisi, etat\.mot\)/);
+    expect(lire('v2/js/donnees.js')).toMatch(/rpc\('social_signaler_commentaire', \{ p_commentaire: id, p_motif: motif, p_mot: mot \|\| null \}\)/);
+    expect(Social.motDeSignalementDeCommentaire).toBeUndefined();
   });
   test('seul le commentaire d’un autre se signale ; la feuille est celle du compte (une seule)', () => {
     const app = lire('v2/js/app.js');

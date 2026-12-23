@@ -150,6 +150,7 @@
       }
     }
     if (pour === 'quitter') {
+      try { await racine.THFichierRecu.oublier(racine.caches); } catch (e) { /* un fichier partagé pas encore lu : il s'oublie seul après un jour */ }
       if (garder && ancien) {
         // Un échec REMONTE : on ne quitte pas en croyant avoir gardé ce qui n'a pas été gardé.
         await Cache.changerDeCompte(ancien, null, gardesDuCompte(), preparerGardesDuCompte);
@@ -2753,11 +2754,22 @@
   })();
   // 23/12/2026 — le raccourci de l'icône Android, lu AVEC l'adresse du chargement (`Routeur.lancementDemande`) et fait une seule fois.
   var lancementADonner = Routeur.lancementDemande(rechercheAuChargement);
+  function retirerLeLancement() {
+    try { racine.history.replaceState(racine.history.state, '', Routeur.sansLancement(racine.location.pathname, racine.location.search)); } catch (e) { /* adresse inchangée : le geste est déjà pris */ }
+  }
   async function appliquerLeLancement() {
     var geste = lancementADonner;
-    if (!geste) return;
     lancementADonner = null;
-    try { racine.history.replaceState(racine.history.state, '', Routeur.sansLancement(racine.location.pathname, racine.location.search)); } catch (e) { /* adresse inchangée : le geste est déjà pris */ }
+    // Un fichier partagé attend sur le téléphone, même si l'adresse ne le dit plus (connexion passée entre-temps) : l'import s'ouvre et le lit.
+    var recu = await fichierRecu();
+    if (recu || geste === 'partage') {
+      retirerLeLancement();
+      if (questionnaire && !vues.questionnaire.hidden) ouvrirImportDepuisLeQuestionnaire(); else ouvrirImport();
+      if (!recu && importHevy.etape === 'choix') { importHevy.erreur = Import.MESSAGES.partageVide; rafraichirImport(); }
+      return;
+    }
+    if (!geste) return;
+    retirerLeLancement();
     if (ecranTenu()) return;   // une séance ouverte, le questionnaire : ce qui est à l'écran reste
     if (geste === 'pesee') { ouvrirPeseeProfil(); return; }
     // « Démarrer ma séance » : la séance d'aujourd'hui, le MÊME geste que le bouton de l'accueil. À froid, les routines ne sont pas encore lues.
@@ -4693,7 +4705,7 @@
   // Le repos reste en haut : le temps qui reste, puis l'exercice d'après. Toucher ramène à la séance ; la sonnerie est celle du repos, inchangée.
   function reposDeLaDiscussion() {
     if (!seance) return null;
-    var suite = texteDuReposNatif();
+    var s = serieEnMots(), suite = s ? 'Ensuite : ' + Modele.nomCourt(s.nom) : '';
     if (!chrono) return suite ? { texte: suite, reste: 'À toi', sur: fermerVueGroupe } : null;
     return { texte: vueDeLaQuestion(chrono.question) ? 'Ton coach te demande ta réserve' : 'Repos' + (suite ? ' · ' + suite : ''),
              reste: Modele.mmss(Seance.secondesRestantes(chrono.cible, secondesDeRepos())), sur: fermerVueGroupe };
@@ -7929,10 +7941,37 @@
         } });
     }, function (e) { console.warn('Pouls illisible :', texteErreur(e)); });
   }
+  // Les séries dans l'ordre de l'ÉCRAN : un superset se lit par tours (`THTours.ordonner`), le reste dans l'ordre des exercices.
+  function ordreDeLEcran() {
+    var ordre = [];
+    Modele.blocsDeSeance(seance, local.exercices).forEach(function (b) {
+      var series = b.superset ? [].concat.apply([], racine.THTours.ordonner(b).blocs.map(function (t) { return t.lignes; })) : b.series;
+      series.forEach(function (s) { ordre.push({ iExo: s._iExo, iSerie: s._iSerie }); });
+    });
+    return ordre;
+  }
+  // La série qui attend, mise en mots pour l'écran verrouillé : ce qui est tapé, sinon le gris du coach, exactement ce que la coche écrirait.
+  function serieEnMots() {
+    if (!seance || seance.statut !== Seance.EN_COURS || enEdition()) return null;
+    var p = Seance.prochaineSerie(seance, ordreDeLEcran());
+    if (!p) return null;
+    var exo = seance.exercices[p.iExo], serie = exo.series[p.iSerie], index = catalogueIndexe();
+    var g = Modele.gabaritDe(index[exo.exercise_slug]);
+    var gris = Seance.grisValide(g, serie, fantomeDe(p.iExo, p.iSerie)), dite = Object.assign({}, serie);
+    Modele.colonnesDeSerie().concat('elastique').forEach(function (c) {
+      var vide = c === 'elastique' ? !dite[c] : Seance.videDeSaisie(dite[c]);
+      if (vide && gris[c] !== undefined) dite[c] = gris[c];
+    });
+    var valeur = Modele.formatMesure(dite);
+    return { nom: Modele.nommer(index, exo.exercise_slug), rang: Modele.rangEnMots(exo.series, p.iSerie), valeur: valeur === '—' ? '' : valeur };
+  }
   function texteDuReposNatif() {
-    var p = Seance.serieOuReprendre(seance);
-    var exo = p && seance.exercices[p.iExo];
-    return exo ? 'Ensuite : ' + Modele.nomCourt(Modele.nommer(catalogueIndexe(), exo.exercise_slug)) : '';
+    var s = serieEnMots();
+    return s ? 'Ensuite : ' + [Modele.nomCourt(s.nom), s.rang, s.valeur].filter(Boolean).join(', ') : '';
+  }
+  function serieSurLEcranVerrouille() {
+    var s = serieEnMots();
+    return s ? { titre: Modele.nomParle(s.nom) + ' · ' + s.rang, texte: s.valeur } : null;
   }
   function gesteSurLeReposNatif(geste) {
     if (!chrono) return;
@@ -7947,7 +7986,11 @@
     racine.navigator.serviceWorker.addEventListener('message', function (e) {
       if (e.data && e.data.type === 'repos') gesteSurLeReposNatif(e.data.geste);
     });
-    doc.addEventListener('visibilitychange', function () { if (pageVisible()) rendreChrono(); });   // l'alerte d'Android se retire au retour
+    // Page cachée : la série à faire part vers l'écran verrouillé. Au retour, elle et l'alerte d'Android se retirent.
+    doc.addEventListener('visibilitychange', function () {
+      reposNatif.suivreSerie(pageVisible(), serieSurLEcranVerrouille);
+      if (pageVisible()) rendreChrono();
+    });
   }
 
   function passerLeRepos() {
@@ -15516,7 +15559,7 @@
   // est prise » ouvre la feuille « Machine prise » (Plus tard, un frère, le catalogue) de l'exercice qui attend ; « Je manque de temps » ouvre le
   // temps restant. Rien ne s'écrit ici, rien ne s'écrit dans une série, aucune alerte pendant l'effort : un geste de la personne, toujours.
   function exerciceQuiAttend() {
-    var p = seance ? Seance.serieOuReprendre(seance) : null;
+    var p = seance ? Seance.serieOuReprendre(seance, ordreDeLEcran()) : null;
     if (p) return p.iExo;
     var reste = Seance.resteAFaire(seance).exercices;
     for (var i = 0; i < reste.length; i++) if (reste[i].series.length) return i;
@@ -15671,7 +15714,7 @@
   // rien de validé ou tout fait : le haut de la séance. Démarrer une séance l'ouvre toujours en haut (`demarrerSeance`) : elle
   // héritait du défilement de la liste des routines.
   function amenerALaReprise() {
-    var p = seance ? Seance.serieOuReprendre(seance) : null;
+    var p = seance ? Seance.serieOuReprendre(seance, ordreDeLEcran()) : null;
     if (p) amenerEnVue(p);
     else if (racine.scrollTo) racine.scrollTo(0, 0);
   }
@@ -23918,6 +23961,22 @@
     importDuQuestionnaire = null;
     if (!importAGarder()) importHevy = importNeuf();
     rendreImportEcran();
+    lireLeFichierRecu();
+  }
+
+  // 23/12/2026 — LE FICHIER REÇU DU MENU « PARTAGER » (`fichier-recu.js`) : lu par le MÊME import, dès que son écran s'ouvre. Un import en
+  // route ou un aperçu déjà ouvert : il attend le suivant. Oublié une fois lu ; le partager deux fois ne double rien (l'anti-doublon de l'import).
+  function fichierRecu() {
+    return racine.THFichierRecu.lire(racine.caches, Date.now()).catch(function (e) { console.warn('Fichier partagé illisible :', texteErreur(e)); return null; });
+  }
+  async function lireLeFichierRecu() {
+    var imp = importHevy, recu = await fichierRecu();
+    if (!recu || importHevy !== imp || imp.etape !== 'choix' || imp.occupe) return;
+    await racine.THFichierRecu.oublier(racine.caches);
+    imp.erreur = null;
+    if (!recu.texte) return lireLeFichier(recu.fichier);
+    imp.texte = await recu.fichier.text();
+    return lireImport('texte', imp.texte);
   }
 
   // 187 (A2) — L'IMPORT DEPUIS LE QUESTIONNAIRE. Le même écran, le même code ; seuls le retour et le bouton de fin
@@ -23930,6 +23989,7 @@
     importDuQuestionnaire = { rep: q.rep, court: !!q.court };
     if (!importAGarder()) importHevy = importNeuf();
     rendreImportEcran();
+    lireLeFichierRecu();
   }
 
   function reprendreLeQuestionnaire() {
@@ -24059,7 +24119,9 @@
 
   async function lireFichierHevy() {
     var champ = $('fichier-hevy');
-    var f = champ && champ.files && champ.files[0];
+    return lireLeFichier(champ && champ.files && champ.files[0]);
+  }
+  async function lireLeFichier(f) {
     if (!f || !importHevy) return;
     // 246 — l'EN-TÊTE seul est lu d'abord (4 Ko) : il décide si c'est un CSV de mesures. La limite de 2 Mo ne vaut
     // que pour les mesures ; un CSV de séances n'a aucune limite de taille (comme avant).

@@ -6,12 +6,15 @@
 //
 // LE CONTRAT : étiquette « repos » (« repos-muet », sans son), heure de fin dans `timestamp`, deux actions dans l'ordre −15 s, +15 s.
 // UNE SEULE SONNERIE : page visible, c'est elle qui sonne et la notification se retire juste avant ; page cachée, c'est Android.
+// LA SÉRIE À FAIRE (enveloppe 4) : étiquette « serie », titre et texte écrits par la page. Elle part quand la page se cache, se retire à son
+// retour ; Android la montre seulement quand aucun repos ne court (`Repos.java`) : une seule carte à la fois. Elle ne sonne jamais.
 (function (racine) {
   'use strict';
   var ENVELOPPE_MIN = 2;          // la première enveloppe qui sait tenir le repos (`LauncherActivity.ENVELOPPE`)
   var CLE_ENVELOPPE = 'th-v2-enveloppe';
   var MARGE_MS = 2000;            // page visible : la notification se retire avant l'échéance, la page sonne
-  var ETIQUETTE = 'repos', ETIQUETTE_MUETTE = 'repos-muet';
+  var ENVELOPPE_SERIE = 4;        // la première qui sait montrer la série à faire
+  var ETIQUETTE = 'repos', ETIQUETTE_MUETTE = 'repos-muet', ETIQUETTE_SERIE = 'serie';
 
   // La version de l'enveloppe, annoncée une fois dans l'adresse d'ouverture puis retenue pour la session (un rechargement la garde).
   function enveloppe(recherche, memoire) {
@@ -40,13 +43,14 @@
 
   // `env` : { version, Notification, serviceWorker }. Un seul objet par page ; les envois se suivent (jamais un retrait qui double une pose).
   function creer(env) {
-    var posee = '', file = Promise.resolve();
+    var posee = '', serie = '', file = Promise.resolve();
     var gere = function () { return env.version >= ENVELOPPE_MIN && !!env.Notification && !!env.serviceWorker; };
     var permis = function () { return gere() && env.Notification.permission === 'granted'; };
     function enSuite(f) { file = file.then(f).catch(function (e) { posee = ''; if (racine.console) racine.console.warn('Repos sur l’écran verrouillé :', e && e.message); }); return file; }
-    function retirer(sauf) {
+    function retirer(sauf) { return retirerLes([ETIQUETTE, ETIQUETTE_MUETTE].filter(function (t) { return t !== sauf; })); }
+    function retirerLes(etiquettes) {
       return env.serviceWorker.ready.then(function (r) {
-        return Promise.all([ETIQUETTE, ETIQUETTE_MUETTE].filter(function (t) { return t !== sauf; }).map(function (t) {
+        return Promise.all(etiquettes.map(function (t) {
           return r.getNotifications({ tag: t }).then(function (l) { l.forEach(function (n) { n.close(); }); });
         }));
       });
@@ -71,6 +75,17 @@
         var o = options(v, texte(), pas);
         enSuite(function () { return env.serviceWorker.ready.then(function (r) { return r.showNotification('Repos', o); }).then(function () { return retirer(o.tag); }); });
       },
+      // La série à faire, `{ titre, texte }` ou `null`. `lire` n'est appelée que page cachée.
+      suivreSerie: function (visible, lire) {
+        if (env.version < ENVELOPPE_SERIE || !permis()) return;
+        var s = visible ? null : lire(), k = s ? s.titre + '\n' + s.texte : '';
+        if (k === serie) return;
+        serie = k;
+        enSuite(function () {
+          if (!s) return retirerLes([ETIQUETTE_SERIE]);
+          return env.serviceWorker.ready.then(function (r) { return r.showNotification(s.titre, { tag: ETIQUETTE_SERIE, body: s.texte, silent: true }); });
+        });
+      },
       // Un geste fait SUR la notification : Android a déjà la nouvelle heure, la page ne la renvoie pas.
       dejaDit: function (chrono, muet, visible, maintenant) { posee = cle(voulu(chrono, muet, visible, maintenant)); },
       // À l'échéance, lue AVANT `suivre` : le repos est encore confié à Android (page cachée, ou figée puis rouverte après la fin), donc il
@@ -79,7 +94,7 @@
     };
   }
 
-  var api = { ENVELOPPE_MIN: ENVELOPPE_MIN, CLE_ENVELOPPE: CLE_ENVELOPPE, ETIQUETTE: ETIQUETTE, ETIQUETTE_MUETTE: ETIQUETTE_MUETTE, MARGE_MS: MARGE_MS,
+  var api = { ENVELOPPE_MIN: ENVELOPPE_MIN, ENVELOPPE_SERIE: ENVELOPPE_SERIE, ETIQUETTE_SERIE: ETIQUETTE_SERIE, CLE_ENVELOPPE: CLE_ENVELOPPE, ETIQUETTE: ETIQUETTE, ETIQUETTE_MUETTE: ETIQUETTE_MUETTE, MARGE_MS: MARGE_MS,
     enveloppe: enveloppe, voulu: voulu, options: options, creer: creer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   racine.THReposNatif = api;

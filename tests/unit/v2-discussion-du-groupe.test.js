@@ -2,7 +2,7 @@
 'use strict';
 // 23/12/2026 — la discussion du groupe de séance (maquette validée) : ce qu'elle montre, ce qu'elle ne touche pas.
 const Social = require('../../v2/js/social.js');
-['modele', 'semaine', 'palier', 'moteur', 'routines', 'rendu'].forEach((m) => { try { require('../../v2/js/' + m + '.js'); } catch (e) { /* ordre des modules */ } });
+['modele', 'semaine', 'palier', 'moteur', 'routines', 'seance', 'rendu'].forEach((m) => { try { require('../../v2/js/' + m + '.js'); } catch (e) { /* ordre des modules */ } });
 const R = () => window.THRendu;
 let cible;
 beforeEach(() => { document.body.innerHTML = '<div id="c"></div>'; cible = document.getElementById('c'); });
@@ -86,9 +86,14 @@ test('la carte : un seul bouton, le compte des non lus lisible par un lecteur d�
 test('⚠️ « Ensuite : … » se lit sur la séance : la notification de repos d’Android et la discussion en dépendent (un nom absent les cassait)', () => {
   const app = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
   const de = (n) => { const i = app.indexOf('  function ' + n + '('); return app.slice(i, app.indexOf('\n  }\n', i) + 5); };
-  const Modele = window.THModele, seance = { exercices: [{ exercise_slug: 'a' }, { exercise_slug: 'b' }] };
-  const texte = new Function('seance', 'Seance', 'Modele', 'catalogueIndexe', de('texteDuReposNatif') + 'return texteDuReposNatif();');
-  const local = () => ({ b: { slug: 'b', nom: 'Développé Couché (Barre)' } });
-  expect(texte(seance, { serieOuReprendre: () => ({ iExo: 1, iSerie: 0 }) }, Modele, local)).toMatch(/^Ensuite : développé couché$/);
-  expect(texte(seance, { serieOuReprendre: () => null }, Modele, local)).toBe('');
+  const serie = (v) => ({ type: 'travail', charge_kg: null, reps: null, validee: v });
+  const seance = { statut: 'en_cours', exercices: [{ exercise_slug: 'a', series: [serie(true)] }, { exercise_slug: 'b', series: [serie(false), serie(false)] }] };
+  const index = { b: { slug: 'b', nom: 'Développé Couché (Barre)' } }, Seance = window.THSeance;
+  const lire = (chrono, corps) => new Function('seance', 'Seance', 'Modele', 'catalogueIndexe', 'chrono', 'enEdition', 'fantomeDe', 'ordreDeLEcran', 'vueDeLaQuestion', 'secondesDeRepos', 'fermerVueGroupe',
+    de('serieEnMots') + de('texteDuReposNatif') + de('reposDeLaDiscussion') + corps)(seance, Object.assign({}, Seance, { prochaineSerie: () => corps.includes('/*finie*/') ? null : { iExo: 1, iSerie: 0 } }),
+    window.THModele, () => index, chrono, () => false, () => ({ charge_kg: 80, reps: 8 }), () => [], () => null, () => 30, () => {});
+  expect(lire(null, 'return texteDuReposNatif();')).toMatch(/^Ensuite : développé couché, série 1 sur 2, 80\skg × 8$/);
+  expect(lire({ cible: 90 }, 'return reposDeLaDiscussion();')).toMatchObject({ texte: 'Repos · Ensuite : développé couché' });
+  expect(lire(null, 'return reposDeLaDiscussion();')).toMatchObject({ texte: 'Ensuite : développé couché', reste: 'À toi' });
+  expect(lire(null, '/*finie*/ return reposDeLaDiscussion();')).toBeNull();
 });

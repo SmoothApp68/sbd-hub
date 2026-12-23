@@ -34,6 +34,20 @@ function seanceAvec(validees) {
   return s;
 }
 
+describe('la série à faire suit l’ordre de l’écran', () => {
+  const S = (v) => ({ type_serie: 'travail', validee_a: v || null });
+  const ordre = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([iExo, iSerie]) => ({ iExo, iSerie }));   // un superset, par tours
+  const seance = (a) => ({ exercices: [{ series: [S(a), S()] }, { series: [S(), S()] }] });
+  test('⚠️ superset : après A1 vient B1, pas A2', () => {
+    expect(Seance.serieOuReprendre(seance('2026-12-23T10:00:00Z'), ordre)).toEqual({ iExo: 1, iSerie: 0 });
+    expect(Seance.serieOuReprendre(seance('2026-12-23T10:00:00Z'))).toEqual({ iExo: 0, iSerie: 1 });
+  });
+  test('rien de validé : `prochaineSerie` dit la première, `serieOuReprendre` rien', () => {
+    expect(Seance.prochaineSerie(seance(), ordre)).toEqual({ iExo: 0, iSerie: 0 });
+    expect(Seance.serieOuReprendre(seance(), ordre)).toBe(null);
+  });
+});
+
 describe('D8 — `Seance.serieOuReprendre` : la série qui attend après la dernière validée', () => {
   test('rien de validé : `null` (la séance s’ouvre en haut)', () => {
     expect(Seance.serieOuReprendre(seanceAvec([]))).toBe(null);

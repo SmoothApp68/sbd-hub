@@ -41,11 +41,12 @@
     };
   }
 
-  // Les réponses du questionnaire, au format du profil : une seule lecture des faits, au questionnaire comme au Profil.
+  // Les réponses du questionnaire, au format du profil : une seule lecture des faits, au questionnaire comme au Profil. Le niveau est celui que le coach lit
+  // (`Profil.ancienneteDuCoach`) : sorti du coaching de débutant avant un an (`debutantFin`), on ne conseille plus « tu commences ».
   function profilDesReponses(rep) {
     var r = rep || {};
     var anc = r.anciennete || (r.depuis === 'commence' ? Profil().ANCIENNETE_DEBUTANT : r.depuis) || null;
-    return { objectif: r.objectif || null, anciennete: anc, date_naissance: r.naissance || null, priorites: r.priorites, jours: r.seances, temps: r.temps };
+    return { objectif: r.objectif || null, anciennete: Profil().ancienneteDuCoach({ anciennete: anc, debutant_fin: r.debutantFin }), date_naissance: r.naissance || null, priorites: r.priorites, jours: r.seances, temps: r.temps };
   }
 
   function nombre(n) { return n + ''; }

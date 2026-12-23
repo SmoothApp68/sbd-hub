@@ -6278,11 +6278,26 @@
     p.exercices.forEach(function (x, i) {
       if (!x || !x.proposition || x.proposition.mode !== 'auto') return;
       // 20/11/2026 — posées par un programme du coach (`programme`) : le fait « la personne les ajoute » ne les compte pas (faits.chauffesAjoutees).
-      seance = Seance.noterGeste(seance, x.proposition.programme ? { geste: 'chauffes_auto', slug: x.slug, programme: true } : { geste: 'chauffes_auto', slug: x.slug });
-      seance = Seance.insererChauffes(seance, i, x.proposition.lignes, uuid);
+      noterEtInsererLesChauffes(i, x.proposition.lignes, x.proposition.programme ? { geste: 'chauffes_auto', programme: true } : { geste: 'chauffes_auto' });
       fait = true;
     });
     if (fait) await apresGeste();
+  }
+  // Le geste (qui a posé), puis les lignes : le même ordre pour l'ajout automatique, « Ajouter », « + Chauffe » et le remplaçant.
+  function noterEtInsererLesChauffes(i, lignes, geste) {
+    seance = Seance.noterGeste(seance, Object.assign({ slug: seance.exercices[i].exercise_slug }, geste));
+    seance = Seance.insererChauffes(seance, i, lignes, uuid);
+  }
+  // 23/12/2026 — LE REMPLAÇANT REÇOIT SES PROPRES CHAUFFES quand le coach avait posé celles de l'ancien (`pose`, lue AVANT le remplacement ; `avant` : la
+  // liste d'exercices d'alors). Jamais sur un exercice dont la personne ne veut plus qu'on lui en propose.
+  async function poserLesChauffesDuRemplacant(pose, avant, slug) {
+    if (!pose || !seance || enEdition()) return;
+    var i = exerciceAjoute(avant, slug);
+    if (i < 0 || refusChauffesDe(seance.id, seance.debut)[slug]) return;
+    var lignes = Plan.chauffesDuRemplacant(planDeLExercice(i), pose);
+    if (!lignes) return;
+    noterEtInsererLesChauffes(i, lignes, pose.programme ? { geste: pose.geste, programme: true } : { geste: pose.geste });
+    await apresGeste();
   }
 
   // §14.4 (49-U14) — RETIRER LES LIGNES EN TROP, une fois : à l'acceptation
@@ -10291,8 +10306,7 @@
     var carte = x ? (demande ? x.surDemande : x.proposition) : null;
     if (!carte) return false;
     if (!demande) accepterChauffes(x.slug);
-    seance = Seance.noterGeste(seance, { geste: 'chauffes_ajoutees', slug: x.slug });
-    seance = Seance.insererChauffes(seance, i, carte.lignes, uuid);
+    noterEtInsererLesChauffes(i, carte.lignes, { geste: 'chauffes_ajoutees' });
     await apresGeste({ structure: false });
     return true;
   }
@@ -11736,10 +11750,11 @@
     }
     if (seance && acceptee && rempl) return remplacerAuPlafond(iExo, x.slug, m.carte.vers);
     if (seance && acceptee && dessous && !demoEscalier()) {
-      var avantAjoutD = seance.exercices;
+      var avantAjoutD = seance.exercices, chauffesD = m.petit === true && !(m.garde > 0) ? Seance.chauffesPoseesParLeCoach(seance, iExo) : null;
       seance = m.petit === true ? Seance.finirEnPlusFacile(seance, iExo, m.carte.cible, uuid, m.garde)
         : Seance.insererExercice(seance, iExo, m.carte.cible, uuid, { series: Moteur.SERIES_MARCHE });
       await apresStructure();
+      await poserLesChauffesDuRemplacant(chauffesD, avantAjoutD, m.carte.cible);
       await allegeePourAjout(avantAjoutD, m.carte.cible);
       await ligneDePlusPourAjout(avantAjoutD, m.carte.cible);
       return;
@@ -11893,9 +11908,11 @@
     }
     iExo = rangDeLOccurrence(exo);   // l'ordre a pu changer pendant l'attente
     if (iExo >= 0 && oui && leste && !demoEscalier()) {
+      var avantLest = seance.exercices, chauffesLest = Seance.chauffesPoseesParLeCoach(seance, iExo);
       heriterRoutine(iExo, leste);
       seance = Seance.remplacerExercice(seance, iExo, leste, uuid);
       await apresStructure();
+      await poserLesChauffesDuRemplacant(chauffesLest, avantLest, leste);
       return;
     }
     if (seance) rendreSeance();
@@ -11966,11 +11983,13 @@
     if (!seance || demoEscalier()) { if (seance) rendreSeance(); return; }
     var depart = x.slug;
     var cible = carte.cible;
+    var avant = seance.exercices, chauffesDuCoach = Seance.chauffesPoseesParLeCoach(seance, iExo);
     heriterRoutine(iExo, cible);
     seance = Seance.essayerMarche(seance, iExo, cible, uuid, { bas: typeof carte.bas === 'number' ? carte.bas : null,
       nomDepart: carte.nomDepart || null });
     seance = Seance.noterGeste(seance, { geste: 'marche_essayee', slug: depart, vers: cible });
     await apresStructure();
+    await poserLesChauffesDuRemplacant(chauffesDuCoach, avant, cible);
   }
   function indexDeLaMarche(iExo) {
     var exo = seance && (seance.exercices || [])[iExo];
@@ -14318,7 +14337,7 @@
   // 188-1 — `geste` : le geste noté avec la séance (`remplacement` par défaut ; « Machine prise » passe `machine_prise`).
   // X08 — `trace` : `{ rang, lignes }` quand le choix vient d'une liste montrée (rang du choix, nombre de lignes), rien depuis le catalogue.
   function remplacerDansLaSeance(iExo, slug, geste, trace) {
-    var avant = seance.exercices;
+    var avant = seance.exercices, chauffesDuCoach = Seance.chauffesPoseesParLeCoach(seance, iExo);
     var ancien = seance.exercices[iExo] && seance.exercices[iExo].exercise_slug;
     heriterRoutine(iExo, slug);
     seance = Seance.noterGeste(seance, { geste: geste || 'remplacement', slug: ancien, vers: slug,
@@ -14327,7 +14346,8 @@
     var zPosee = zoneDuRemplacantDe(avant[iExo], ancien, slug);
     var fZone = Moteur.zoneParCle(zPosee || zoneDe(slug));
     seance = Seance.remplacerExercice(seance, iExo, slug, uuid, zPosee, fZone ? fZone.bas : null);
-    return apresStructure().then(function () { return ligneDePlusPourAjout(avant, slug); });
+    return apresStructure().then(function () { return poserLesChauffesDuRemplacant(chauffesDuCoach, avant, slug); })
+      .then(function () { return ligneDePlusPourAjout(avant, slug); });
   }
 
   // ── « MACHINE PRISE » (MOTEUR §9.19, chantier 51) ───────────────────────
@@ -21913,7 +21933,7 @@
                                           programme: questionnaire.rep.programme,
                                           depuis: questionnaire.rep.depuis,
                                           objectif: questionnaire.rep.objectif,
-                                          anciennete: questionnaire.rep.anciennete,
+                                          anciennete: Reco.profilDesReponses(questionnaire.rep).anciennete,   // le niveau que le coach lit, comme « Refaire »
                                           court: !!questionnaire.court,
                                           materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
                                           aDesRoutines: aDesRoutinesConnu() });

@@ -491,7 +491,25 @@
   // fournir les faits. Sans année de naissance, l'âge reste inconnu (`null`) : aucune règle d'âge, jamais un âge deviné.
   function prudenceDuProfil(profil, aujourdhui) {
     var p = profil || {};
-    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p) });
+    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p), douceDepuis: douceDepuis(p) });
+  }
+
+  // 23/12/2026 (Q64) — « ON REPART EN DOUCEUR ? » : la réponse de la personne, datée, dans `cartes_semaine` (`{ r: 'oui' | 'non', le: 'AAAA-MM-JJ' }`, la forme des autres cartes).
+  // Elle vaut pour la coupure qu'elle suit (`Moteur.coupureDuRetour`) : une réponse donnée après la dernière séance d'avant ne se redemande pas ; une AUTRE coupure repose la question.
+  // Jamais en « Juste un carnet ». L'ancienneté n'est ni lue ni écrite ici : le niveau ne change pas.
+  var CLE_REPRISE_DOUCE = 'reprise_douce';
+  function reponseDeLaReprise(profil) {
+    var c = profil && profil.cartes_semaine, r = c && typeof c === 'object' ? c[CLE_REPRISE_DOUCE] : null;
+    return r && (r.r === 'oui' || r.r === 'non') && /^\d{4}-\d{2}-\d{2}$/.test(r.le) ? r : null;
+  }
+  function repriseAProposer(profil, coupure) {
+    if (!profil || !coupure || racine.THMoteur.coachSeTait(profil.intention)) return false;
+    var r = reponseDeLaReprise(profil);
+    return !(r && r.le > coupure.avant);
+  }
+  function douceDepuis(profil) {
+    var r = reponseDeLaReprise(profil);
+    return r && r.r === 'oui' ? r.le : null;
   }
 
   // 197 — 65 ans et plus, lu sur `date_naissance` : `true`, `false`, ou `null` (pas de date : rien de deviné). La borne est celle du moteur.
@@ -2768,7 +2786,7 @@
     rythmeDe: rythmeDe, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
-    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
+    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, repriseAProposer: repriseAProposer, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,

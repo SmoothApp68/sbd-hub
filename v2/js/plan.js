@@ -6809,6 +6809,7 @@
     if (f.depasse !== undefined && f.depasse !== null) fait.depasse = { valeur: f.depasse };
     if (f.palierPrecedent !== undefined && f.palierPrecedent !== null) fait.reste = { charge: f.palierPrecedent };
     if (f.serieAFond) fait.a_fond = { charge: f.serieAFond.charge, reps: [f.serieAFond.reps] };
+    if (f.parSeance) fait['par_seance.reserve'] = { valeur: f.parSeance.reserve };   // Q22 et Q64 : la réserve gardée qui fait monter d'un cran
     // 154 (§9.26) — l'effort visé : la série (charge × reps), la réserve notée, la visée, la charge gardée ou du test.
     if (f.effortVise) {
       fait.effort_vise = { charge: f.effortVise.charge, reps: [f.effortVise.reps] };

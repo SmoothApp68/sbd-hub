@@ -2506,17 +2506,14 @@
                propositions: piste.table.choix.map(function (c) { return { type: 'piste:' + c.cle, libelle: c.libelle }; }) }
     };
   }
-  async function repondreALaPiste(piste, cle) {
+  // Une réponse à une question de la carte du coach (la piste du blocage, « On repart en douceur ? ») : rangée sous `cle` dans `cartes_semaine`, dite tout de suite avec
+  // « Annuler » ; l'écriture suit, par la file du profil. Une seule écriture pour les deux questions.
+  async function noterLaReponse(cle, valeur, calme, texte) {
     var avant = Modele.copieProfonde(reponsesDesCartes());
-    var choix = piste.table.choix.filter(function (c) { return c.cle === cle; })[0] || null;
-    var toutes = Object.assign({}, avant), pistes = Object.assign({}, pistesRepondues());
-    pistes[piste.slug] = { ou: choix ? choix.cle : null, le: jourDuJour() };
-    toutes.pistes = pistes;
+    var toutes = Object.assign({}, avant);
+    toutes[cle] = valeur;
     faitEquilibre = {
-      calme: !choix,
-      texte: choix ? 'Noté : ça lâche ' + choix.libelle.charAt(0).toLowerCase() + choix.libelle.slice(1) + '. Piste à tester 4 à 6 semaines : un peu de travail direct pour ' +
-                     musclesDeLaPiste(choix) + '. Ce n’est pas un diagnostic.'
-                   : 'Noté. Je ne te repose pas la question sur cet exercice.',
+      calme: calme, texte: texte,
       surAnnuler: async function () {
         faitEquilibre = null;
         await poserProfil({ cartes_semaine: avant });
@@ -2527,15 +2524,49 @@
     try { await poserProfil({ cartes_semaine: toutes }); }
     catch (e) {
       faitEquilibre = null;
-      console.warn('Piste non notée :', texteErreur(e));
+      console.warn('Réponse « ' + cle + ' » non notée :', texteErreur(e));
       repeindreLesEquilibres();
     }
+  }
+  function repondreALaPiste(piste, cle) {
+    var choix = piste.table.choix.filter(function (c) { return c.cle === cle; })[0] || null;
+    var pistes = Object.assign({}, pistesRepondues());
+    pistes[piste.slug] = { ou: choix ? choix.cle : null, le: jourDuJour() };
+    return noterLaReponse('pistes', pistes, !choix,
+      choix ? 'Noté : ça lâche ' + choix.libelle.charAt(0).toLowerCase() + choix.libelle.slice(1) + '. Piste à tester 4 à 6 semaines : un peu de travail direct pour ' +
+              musclesDeLaPiste(choix) + '. Ce n’est pas un diagnostic.'
+            : 'Noté. Je ne te repose pas la question sur cet exercice.');
+  }
+  // 23/12/2026 (Q64) — « ON REPART EN DOUCEUR ? », le même mécanisme que la piste du blocage : UNE question facultative sur la carte du coach, sa réponse datée dans
+  // `cartes_semaine` par la file, dite avec « Annuler ». QUAND : la coupure (`Moteur.coupureDuRetour`) et la réponse déjà donnée (`Profil.repriseAProposer`) ; ici, seulement que
+  // les séances et le profil du serveur sont là (une liste incomplète inventerait une coupure). Elle passe avant les autres cartes : elle décide des charges de la séance
+  // qui vient. La phrase ne dit ni la durée ni l'existence de l'absence (CADRAGE §3.1 bis).
+  function repriseDuJour() {
+    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu) return false;
+    return Profil.repriseAProposer(profil, Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date()));
+  }
+  var ACCUEIL_DE_LA_REPRISE = {
+    tete: 'On repart en douceur ?',
+    fait: 'Je pars plus léger qu’avant, et ta charge monte d’un cran à chaque séance réussie, jusqu’à ce que ça ralentisse. Ton niveau ne change pas.',
+    detail: [], autres: 0,
+    carte: { cle: Profil.CLE_REPRISE_DOUCE, libelleRefus: 'Non, comme d’habitude', propositions: [{ type: 'reprise:oui', libelle: 'Oui' }] }
+  };
+  function repondreALaReprise(oui) {
+    return noterLaReponse(Profil.CLE_REPRISE_DOUCE, { r: oui ? 'oui' : 'non', le: jourDuJour() }, !oui,
+      oui ? 'Noté : on repart en douceur.' : 'Noté : on repart comme d’habitude.');
   }
   function rendreCoachDeLAccueil() {
     var noeud = $('coach-accueil');
     if (!noeud) return;
     if (seance) return Rendu.rendreCoachDeLAccueil(noeud, null);
     if (faitEquilibre && faitEquilibre.texte) return Rendu.rendreCoachDeLAccueil(noeud, { fait: faitEquilibre });
+    if (repriseDuJour()) {
+      return Rendu.rendreCoachDeLAccueil(noeud, {
+        accueil: ACCUEIL_DE_LA_REPRISE,
+        surProposition: function () { repondreALaReprise(true); },
+        surPlusTard: function () { repondreALaReprise(false); }
+      });
+    }
     var piste = pisteDuJour();
     if (piste) {
       return Rendu.rendreCoachDeLAccueil(noeud, {
@@ -7192,6 +7223,8 @@
     if (!k || !k.demandeHabituelle || !k.libelles || carteEnAttente(iExo, 'calage')) return null;
     return {
       question: k.libelles.question, pour: k.libelles.pour, passer: k.libelles.passer,
+      // 23/12/2026 (Q64) — les 4 premières semaines dans l'app seulement : le coach ne peut pas savoir que la personne reprend.
+      reprise: Moteur.sansHistorique(faits.debutsDesSeances(corpus()), new Date()) ? Moteur.PHRASE_LONGUE_PAUSE : null,
       enLigne: k.saisieEnLigne === true,
       surValider: async function (texte) {
         var v = Modele.lireNombre(texte);
@@ -20250,7 +20283,8 @@
     if (semaineAllegeeEnCours()) return true;
     var T = testDesCartes();
     if (T && T.debut <= jour && T.fin >= jour) return true;
-    return false;
+    // 23/12/2026 (Q64) — « On repart en douceur ? » attend sa réponse (« Ton niveau ne change pas ») : le niveau n'en parle pas en même temps.
+    return repriseDuJour();
   }
   function evaluerLeNiveau() {
     if (niveauEvalue || !niveauSeancesCompletes || !niveauProfilLu || !profil || !userId() || profilAEnvoyer) return;

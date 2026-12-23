@@ -299,8 +299,8 @@ describe('272 — niveauBloque (app.js) : rien tant que l’écran du questionna
   const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
   const m = APP.match(/^  function niveauBloque\b[\s\S]*?^  }/m);
   // Tout le reste est calme : ni décharge, ni test, ni douleur, aucune séance ouverte. Seul le questionnaire varie.
-  const bloque = (profil, questionnaire) => {
-    const ctx = { profil, questionnaire, seance: null, jourDuJour: () => '2026-11-08', semaineAllegeeEnCours: () => false,
+  const bloque = (profil, questionnaire, reprise) => {
+    const ctx = { profil, questionnaire, seance: null, repriseDuJour: () => reprise === true, jourDuJour: () => '2026-11-08', semaineAllegeeEnCours: () => false,
       testDesCartes: () => null, faits: { douleursParExercice: () => ({}) }, corpus: () => ({}), seriesDe: () => [] };
     vm.createContext(ctx);
     vm.runInContext(m[0], ctx);
@@ -313,6 +313,9 @@ describe('272 — niveauBloque (app.js) : rien tant que l’écran du questionna
   test('questionnaire_fait_le vide mais l’écran fermé (un compte d’avant le questionnaire) : l’évaluation passe', () => {
     expect(bloque({ questionnaire_fait_le: null }, null)).toBe(false);
     expect(bloque({ questionnaire_fait_le: '2026-10-01T09:00:00Z' }, null)).toBe(false);
+  });
+  test('Q64 — « On repart en douceur ? » attend sa réponse (« Ton niveau ne change pas ») : le niveau attend la prochaine ouverture', () => {
+    expect(bloque({ questionnaire_fait_le: null }, null, true)).toBe(true);
   });
 });
 

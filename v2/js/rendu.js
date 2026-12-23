@@ -4632,6 +4632,7 @@
     var b = el('div', 'habituelle');
     b.appendChild(el('div', 'habituelle-q', hab.question));
     if (hab.pour) b.appendChild(el('div', 'consigne-dit habituelle-pour', hab.pour));
+    if (hab.reprise) b.appendChild(el('div', 'consigne-dit habituelle-pour habituelle-reprise', hab.reprise));   // 23/12/2026 (Q64)
     // 26/11/2026 (lot 5 n° 6) — quand la ligne 1 est une série de travail (`hab.enLigne`, dit par le plan), la réponse se tape DANS sa case de charge (cernée d'ambre) et se valide par sa ✓ :
     // la carte ne porte plus ni case, ni « kg », ni « Partir de là ». Sinon (la ligne 1 est une chauffe) elle garde son champ et son bouton.
     if (!hab.enLigne) {

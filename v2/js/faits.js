@@ -421,16 +421,18 @@
     }
 
     // 272 (MOTEUR §2, « le niveau d'entraînement monte seul ») — LES FAITS DU NIVEAU : les débuts de TOUTES les séances terminées
-    // (imports compris ; seule la séance `en_cours` ne compte pas) et LES GROS MOUVEMENTS DE LA PERSONNE. 23/12/2026 (Q62, décision
-    // d'Aurélien) : plus les trois barres seules, mais tout polyarticulaire (`Moteur.estPolyarticulaire`, la définition du moteur), à la
+    // (imports compris ; seule la séance `en_cours` ne compte pas) et LES GROS MOUVEMENTS DE LA PERSONNE. 23/12/2026 (Q62) :
+    // plus les trois barres seules, mais tout polyarticulaire (`Moteur.estPolyarticulaire`, la définition du moteur), à la
     // barre, à la machine ou au poids du corps, fait dans la fenêtre du plateau (`THProfil.PLATEAU_JOURS`). Pour chacun : le nombre de
     // SÉANCES de la fenêtre où il a été travaillé et le jour de sa dernière hausse (`derniereHausseDuRecord` : la table des records,
     // câblée, jamais recopiée). Un exercice à l'élastique, sans aucun record (le cardio) ou qui n'en fait jamais (la mobilité) n'y est
     // pas : rien n'y dit s'il monte. Des faits ; la décision (`THProfil.niveauCalcule`) est au profil. Rien n'en sort pour l'écran.
+    function debutsDesSeances(c) {
+      return (c.seances || []).filter(function (s) { return s && s.id && s.debut && s.statut !== 'en_cours'; }).map(function (s) { return s.debut; });
+    }
     function faitsDuNiveau(c, jour) {
       var J = Moteur.jourCivil(jour);
-      var seances = (c.seances || []).filter(function (s) { return s && s.id && s.debut && s.statut !== 'en_cours'; })
-        .map(function (s) { return s.debut; });
+      var seances = debutsDesSeances(c);
       var cat = typeof c.catalogue === 'function' ? c.catalogue() : null;
       if (!J || !cat) return { seances: seances, mouvements: [] };
       var fenetre = racine.THProfil.PLATEAU_JOURS;
@@ -3166,7 +3168,7 @@
       premierEssaiRate: premierEssaiRate,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,
-      faitsDuNiveau: faitsDuNiveau,
+      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances,
       exercicesDeProgression: exercicesDeProgression,
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,

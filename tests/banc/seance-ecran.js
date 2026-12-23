@@ -29660,6 +29660,18 @@ const SETS_IMPORTES = [
     await ouvrirParler171();
     ok('[PAC] la réponse attendait dans le fil', await page.evaluate(() => /Durée d’une séance : 60 min/.test(document.getElementById('parler-corps').textContent)));
 
+    // LA PANNE (23/12/2026, M73) : la fonction répond 503 ; le coach dit qu'il ne peut pas répondre, jamais « Je ne sais pas encore faire ça. ».
+    await page.route('**/functions/v1/demander-coach', (route) => route.fulfill({ status: 503, contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ erreur: 'indisponible' }) }));
+    await page.fill('.parler-saisie input', 'je veux 4 séances par semaine');
+    await page.press('.parler-saisie input', 'Enter');
+    const enPanne = await jusqua(() => page.evaluate(() => { const d = document.querySelector('.parler-fil').lastElementChild;
+      return /pas répondre pour l’instant, réessaie plus tard/.test(d.textContent) && !d.querySelector('.parler-puce'); }), 6000, 'panne dite').then(() => true, () => false);
+    ok('[PAC] DISCRIMINANT — une panne se dit (« réessaie plus tard »), sans puce, jamais « Je ne sais pas encore faire ça. »',
+      enPanne && !(await page.evaluate(() => /Je ne sais pas encore faire ça/.test(document.querySelector('.parler-fil').textContent))),
+      await page.evaluate(() => document.querySelector('.parler-fil').lastElementChild.textContent));
+    await page.unroute('**/functions/v1/demander-coach');
+
     // LE RÉSEAU (23/12/2026, REN1-8) : le champ s'éteint et se rallume sans ressortir de l'écran ; ce qui était tapé reste.
     await page.fill('.parler-saisie input', 'je veux 4 séances');
     await page.context().setOffline(true);

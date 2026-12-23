@@ -15477,7 +15477,7 @@
   var TEST_SEMAINES_MIN = 4;                                                         // d'entraînement, avant « Faire une semaine de mesure »
   var TEST_ACCESSOIRES_MAX = 2;
   var TEST_VALIDITE_JOURS = 90;                                                      // un max mesuré prime sur l'estimation, 90 jours
-  var TEST_PHASES_AVANT = 2;                                                         // la proposition, à la fin de la 2ᵉ phase
+  var TEST_PHASES_AVANT = 2;                                                         // la proposition, toutes les 2 phases (2ᵉ, 4ᵉ, 6ᵉ…)
   var TEST_SANS_DECHARGE_JOURS = 14;                                                 // hors programme : pas de proposition juste avant une décharge
 
   function testClasse(famille) { return classeDeBarre(famille); }                      // squat · couche · souleve · militaire · accessoire
@@ -15701,7 +15701,7 @@
   // LA PROPOSITION. `e` : { programme: bool, phasesFaites, allegeeTerminee (la semaine allégée qui suit la 2ᵉ phase est finie), maillonManquant,
   // semainesEntrainement, semainePrecedenteAllegee, dechargeDansJours, deja (une semaine de mesure est posée ou refusée cette semaine) }.
   // `{ propose, voie: 'programme' | 'bibliotheque' | 'alleger' | null, raison }`.
-  //   · programme : 2 phases faites et la semaine allégée qui les suit terminée : allégée → test → phase suivante (le test SUIT l'allégée) ;
+  //   · programme : toutes les 2 phases (la 2ᵉ, la 4ᵉ…), la semaine allégée qui les suit terminée : allégée → test → phase suivante (le test SUIT l'allégée) ;
   //     un maillon manquant dans la chaîne des phases : rien ;
   //   · hors programme : 4 semaines d'entraînement au moins ; la semaine précédente allégée, sinon on propose d'alléger d'abord ; pas dans
   //     les 14 jours qui précèdent une décharge planifiée.
@@ -15714,7 +15714,8 @@
     if (x.barresTestables !== undefined && x.barresTestables !== null && !(nombre(x.barresTestables) >= 1)) return non('aucune_barre');
     if (x.programme === true) {
       if (x.maillonManquant === true) return non('maillon');
-      if (nombre(x.phasesFaites) !== TEST_PHASES_AVANT) return non('phases');
+      var faites = nombre(x.phasesFaites);
+      if (!(faites >= TEST_PHASES_AVANT) || faites % TEST_PHASES_AVANT !== 0) return non('phases');
       if (x.allegeeTerminee !== true) return non('allegee_a_venir');
       return { propose: true, voie: 'programme', raison: null };
     }

@@ -4387,9 +4387,14 @@ const SETS_IMPORTES = [
   const allumees = async (iBloc) => { const o = await ordreEntrelace(iBloc), b = await allumeesBrutes(iBloc); return o.map((i) => b[i]); };
   // Une rangée est adressée par son INDICE D'AFFICHAGE dans le bloc — c'est
   // l'ordre entrelacé, donc exactement ce qu'un pouce touche.
+  // L'app ignore un second ✓ sur la même case dans les 500 ms (anti-rebond, `validerSerieSansRebond`) : dévalider A1 puis la revalider aussitôt,
+  // plus vite qu'un doigt, ne validait rien sur une machine rapide. On attend que CETTE fenêtre soit passée, sur cette case seulement.
+  let dernierOkRangee = { cle: null, quand: 0 };
   const validerRangee = async (iBloc, iRangeeEntrelacee) => {
     const iRangee = (await ordreEntrelace(iBloc))[iRangeeEntrelacee];
     await casesSiVides(await ligneDuBloc(iBloc, iRangeeEntrelacee));
+    const cleOk = iBloc + ':' + iRangeeEntrelacee;
+    if (dernierOkRangee.cle === cleOk) await jusqua(() => Date.now() - dernierOkRangee.quand > 520 * RALENTI, 3000, 'anti-rebondRangee');
     const cocheeDe = () => page.evaluate(([k, r]) => {
       const l = document.querySelectorAll('.bloc-seance')[k].querySelectorAll('.ligne-serie')[r];
       return l ? !!l.querySelector('.ok-serie.cochee') : null;
@@ -4400,6 +4405,7 @@ const SETS_IMPORTES = [
       document.querySelectorAll('.bloc-seance')[k]
         .querySelectorAll('.ligne-serie')[r].querySelector('.ok-serie').click();
     }, [iBloc, iRangee]);
+    dernierOkRangee = { cle: cleOk, quand: Date.now() };
     const rang = await page.evaluate(([k, r]) => Array.from(document.querySelectorAll('.ligne-serie'))
       .indexOf(document.querySelectorAll('.bloc-seance')[k].querySelectorAll('.ligne-serie')[r]), [iBloc, iRangee]);
     await serieMontee(cocheeDe, depart, !etait, rang);

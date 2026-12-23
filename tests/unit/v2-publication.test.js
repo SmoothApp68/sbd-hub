@@ -44,6 +44,9 @@ const DOSSIERS = {
   // service worker. Un nom EXACT, à une adresse imposée. Contenu gardé par android-lien-site.test.js.
   // 23/12/2026 — l'image du widget Android par exercice (rendu de l'animation, donc CC BY-SA 4.0 comme elle) : lue par le widget seul, hors coquille.
   widget: /^[a-z0-9]+(_[a-z0-9]+)*\.webp$/,
+  // 23/12/2026 — l'essai « Filmer » : une page à part et le modèle qui lit le mouvement (MediaPipe, Apache 2.0). Des noms EXACTS, hors
+  // coquille, chargés seulement par cette page.
+  filmer: /^(index\.html|filmer\.(css|js)|placements\.js|lecture\.js|vision\.mjs|moteur\.(js|wasm)|modele\.task|LICENSE-mediapipe\.txt)$/,
   '.well-known': /^assetlinks\.json$/
 };
 
@@ -144,7 +147,16 @@ describe('59-1 — le dossier publié ne contient que l’app', () => {
 
 describe('59-1 — les en-têtes de sécurité (`v2/_headers`, Cloudflare Pages)', () => {
   const texte = fs.readFileSync(path.join(V2, '_headers'), 'utf8');
-  const lignes = texte.split('\n').filter((l) => l.trim() && !/^\s*#/.test(l));
+  const toutes = texte.split('\n').filter((l) => l.trim() && !/^\s*#/.test(l));
+  // 23/12/2026 — l'essai « Filmer » a SES règles, après celle de tous les chemins : la caméra pour cette page seule.
+  const coupe = toutes.indexOf('/filmer/*');
+  const lignes = toutes.slice(0, coupe);
+
+  test('la seule autre règle est celle de la page « Filmer » : la caméra, et rien d’autre', () => {
+    expect(toutes.slice(coupe).filter((l) => !/^\s/.test(l))).toEqual(['/filmer/*', '/filmer/moteur.wasm', '/filmer/modele.task']);
+    expect(toutes.slice(coupe).filter((l) => /^\s/.test(l) && !/Cache-Control/.test(l)).map((l) => l.trim())).toEqual([
+      '! Permissions-Policy', 'Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()']);
+  });
 
   test('une seule règle, sur tous les chemins, et les cinq en-têtes', () => {
     expect(lignes[0]).toBe('/*');

@@ -23,7 +23,8 @@ const octets = (s) => (s === null || s === undefined ? s : Buffer.from(s, 'utf8'
 
 // 20/11/2026 (MOTEUR §9.15 delta, « une seule montée ») — LES CAS QUE LA DÉCISION D'AURÉLIEN REMPLACE, comme REMPLACES_94 : le fichier vient
 // de la référence et ne se corrige pas ici (rapporté à Claude.ai pour régénération). Toutes les phrases disent l'unité et les reps de chaque
-// chauffe (« 20 kg × 10 · 60 kg × 6 · … ») ; les charges ne changent que pour les cas nommés.
+// chauffe (« 20 kg × 10 · 60 kg × 6 · … ») ; les charges ne changent que pour les cas nommés. 23/12/2026 : une seule chauffe se dit au singulier
+// (« Chauffe calée sur … », C006, C007, C016, C017).
 const REMPLACES_20_11 = {
   // C001 — la phrase seule (unité et reps sur chaque chauffe)
   C001: {"situation": "barre_lourde", "lignes": [{"reps": 10, "charge": 20, "reps_coach": false, "barre": true}, {"reps": 6, "charge": 60, "reps_coach": false}, {"reps": 3, "charge": 90, "reps_coach": false}, {"reps": 1, "charge": 110, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 125\u00a0kg : 20\u00a0kg × 10 · 60\u00a0kg × 6 · 90\u00a0kg × 3 · 110\u00a0kg × 1."},
@@ -36,9 +37,9 @@ const REMPLACES_20_11 = {
   // C005 — la phrase seule (unité et reps sur chaque chauffe)
   C005: {"situation": "deja_barre", "lignes": [{"reps": 5, "charge": 60, "reps_coach": false}, {"reps": 2, "charge": 90, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 100\u00a0kg : 60\u00a0kg × 5 · 90\u00a0kg × 2."},
   // C006 — une ligne à froid : 70 % au plus (était 60 %)
-  C006: {"situation": "premier_autre", "lignes": [{"reps": 8, "charge": 56, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 80\u00a0kg : 56\u00a0kg × 8."},
+  C006: {"situation": "premier_autre", "lignes": [{"reps": 8, "charge": 56, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffe calée sur 80\u00a0kg : 56\u00a0kg × 8."},
   // C007 — une ligne à froid : 70 % au plus
-  C007: {"situation": "barre_lourde", "lignes": [{"reps": 8, "charge": 90, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 140\u00a0kg : 90\u00a0kg × 8."},
+  C007: {"situation": "barre_lourde", "lignes": [{"reps": 8, "charge": 90, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffe calée sur 140\u00a0kg : 90\u00a0kg × 8."},
   // C008 — la phrase seule (unité et reps sur chaque chauffe)
   C008: {"situation": "barre_lourde", "lignes": [{"reps": 6, "charge": 60, "reps_coach": false}, {"reps": 3, "charge": 90, "reps_coach": false}, {"reps": 1, "charge": 110, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 125\u00a0kg : 60\u00a0kg × 6 · 90\u00a0kg × 3 · 110\u00a0kg × 1."},
   // C009 — la phrase seule (unité et reps sur chaque chauffe)
@@ -52,9 +53,9 @@ const REMPLACES_20_11 = {
   // C013 — la phrase seule (unité et reps sur chaque chauffe)
   C013: {"situation": "barre_lourde", "lignes": [{"reps": 10, "charge": 20, "reps_coach": false, "barre": true}, {"reps": 6, "charge": 50, "reps_coach": false}, {"reps": 3, "charge": 70, "reps_coach": false}, {"reps": 1, "charge": 90, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 105\u00a0kg : 20\u00a0kg × 10 · 50\u00a0kg × 6 · 70\u00a0kg × 3 · 90\u00a0kg × 1."},
   // C016 — une ligne à froid : 70 % au plus
-  C016: {"situation": "premier_autre", "lignes": [{"reps": 8, "charge": 70, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 100\u00a0kg : 70\u00a0kg × 8."},
+  C016: {"situation": "premier_autre", "lignes": [{"reps": 8, "charge": 70, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffe calée sur 100\u00a0kg : 70\u00a0kg × 8."},
   // C017 — une ligne à froid : 70 % au plus
-  C017: {"situation": "premier_autre", "lignes": [{"reps": 8, "charge": 30, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 45\u00a0kg : 30\u00a0kg × 8."},
+  C017: {"situation": "premier_autre", "lignes": [{"reps": 8, "charge": 30, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffe calée sur 45\u00a0kg : 30\u00a0kg × 8."},
   // C018 — une marche pour chaque ligne (k ≥ 4 : régulières de 33 % à 88 %), plus de ligne vide
   C018: {"situation": "barre_lourde", "lignes": [{"reps": 10, "charge": 20, "reps_coach": false, "barre": true}, {"reps": 6, "charge": 40, "reps_coach": false}, {"reps": 3, "charge": 60, "reps_coach": false}, {"reps": 1, "charge": 90, "reps_coach": false}, {"reps": 1, "charge": 110, "reps_coach": false}], "non_remplies": 0, "phrase": "Chauffes calées sur 125\u00a0kg : 20\u00a0kg × 10 · 40\u00a0kg × 6 · 60\u00a0kg × 3 · 90\u00a0kg × 1 · 110\u00a0kg × 1."},
   // C019 — deux lignes : 50 % puis 88 % (TT6, règle 2 ; était 60 %)

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Filmer une série · Trainbase</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0C10">
+<!-- Une page À PART : elle seule ouvre la caméra (`_headers`) et le calcul du mouvement (`wasm-unsafe-eval`). `connect-src` ne connaît
+     que ce site : aucune image, aucun point du corps ne peut partir. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob:; media-src 'self' blob:; img-src 'self' data: blob:; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="/filmer/filmer.css">
+</head><body>
+<main id="accueil">
+  <p class="haut"><button id="retour" class="lien" type="button">‹ Retour</button><span class="puce">À l’essai</span></p>
+  <h1 id="titre">Filmer mes séries</h1>
+  <section id="pose" hidden>
+    <div id="schema"></div>
+    <p id="ou" class="ou"></p>
+    <p id="pourquoi" class="petit"></p>
+    <button id="filmer" class="fort" type="button">Le téléphone est posé, filmer</button>
+    <label class="bouton">Choisir une vidéo déjà filmée<input type="file" id="fichier" accept="video/*"></label>
+    <label class="option"><input type="checkbox" id="voix" checked><span>Me parler (« Recule le téléphone », « C’est parti »)</span></label>
+  </section>
+  <section id="reglage" hidden>
+    <p id="etat-essai"></p>
+    <button id="allumer" class="fort" type="button">Allumer l’essai sur ce téléphone</button>
+  </section>
+  <p id="info" role="status"></p><progress id="avance" max="1" value="0" hidden></progress>
+  <section id="coupee" hidden><p>Une vidéo a été coupée avant la fin. Je l’ai gardée.</p><button id="reprendre" type="button">Regarder cette vidéo</button></section>
+  <section id="gardees" hidden><h2>Déjà filmées</h2><ul id="liste"></ul><button id="copier" type="button">Copier mes réponses</button></section>
+  <p class="petit">Tes vidéos restent sur ce téléphone. Rien n’est envoyé.</p>
+  <button id="eteindre" class="lien" type="button" hidden>Éteindre l’essai et supprimer mes vidéos</button>
+</main>
+<div id="scene" hidden>
+  <video id="camera" playsinline muted></video><canvas id="dessin"></canvas>
+  <p id="dire" role="status"></p><p id="compte" aria-hidden="true"></p>
+  <div class="bas"><button id="quandmeme" type="button">Filmer quand même</button><button id="fin" class="fort" type="button">Annuler</button></div>
+</div>
+<main id="bilan" hidden>
+  <h1 id="nom"></h1><p id="resume" class="ou"></p>
+  <div class="duo"><figure><div class="cadre"><video id="va" playsinline muted></video><canvas id="ca"></canvas></div><figcaption id="la"></figcaption></figure><figure><div class="cadre"><video id="vb" playsinline muted></video><canvas id="cb"></canvas></div><figcaption id="lb"></figcaption></figure></div>
+  <div class="ligne"><button id="pause" type="button">Pause</button><button id="lent" type="button" aria-pressed="false">Ralenti</button></div>
+  <div id="faits"></div>
+  <details id="regler"><summary>Régler les deux moments à la main</summary>
+    <label>Début à gauche<input type="range" id="ra" min="0" step="0.1"></label><label>Début à droite<input type="range" id="rb" min="0" step="0.1"></label></details>
+  <form id="avis"><label for="vrai">Combien de rép as-tu faites ?</label><input id="vrai" type="number" inputmode="numeric" min="0" max="100">
+    <p>Cette vidéo t’a servi ?</p><div class="ligne"><button type="button" data-avis="utile" aria-pressed="false">Utile</button><button type="button" data-avis="rien vu" aria-pressed="false">Rien vu</button></div></form>
+  <p id="note" role="status"></p>
+  <button id="seance" class="fort" type="button">Retour à ma séance</button>
+  <button id="autre" type="button">Filmer une autre série</button>
+  <a id="garder" class="bouton">Garder la vidéo dans mes fichiers</a>
+</main>
+<script src="/filmer/placements.js"></script><script src="/filmer/lecture.js"></script><script src="/filmer/filmer.js"></script>
+</body></html>

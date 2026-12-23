@@ -212,7 +212,7 @@
  {
   "nom": "programme-raison",
   "fichier": "v2/js/moteur.js",
-  "ancien": "else if (e.duCoach === true && !sousLeSeuil) raison = 'programme';",
+  "ancien": "else if (e.duCoach === true && (!sousLeSeuil || e.forme === true)) raison = 'programme';",
   "nouveau": "",
   "banc": "aucun",
   "unitaires": [

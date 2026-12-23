@@ -223,7 +223,7 @@
       var r = ordre[k], session = {};
       if (debutant && rts[r].exercices.length >= G.placesMaxDuDebutant(e.jours, r)) continue;   // 16/12 : le débutant garde des séances courtes
       liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
-      var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, e.faits || {}, e.materiel, debutant, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e));
+      var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, e.faits || {}, e.materiel, debutant, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e), G.tirageDeLaPersonne(e));
       if (!slug || session[slug] || !cat[slug] || rangDe(rts[r], slug) !== passe) continue;
       if (passe === 2 && rts.some(function (rt) { return rangDe(rt, slug) < 2; })) continue;
       // I311 : jamais deux gestes du même mouvement dans une séance.
@@ -393,7 +393,7 @@
     // La MÊME estimation que l'aperçu quand l'app la fournit (`ctx.structureDe` : la structure telle qu'elle sera CRÉÉE, chauffes et repos des routines
     // compris, celle que lit `lectureDuProgramme`) ; sans elle (tests, module seul), l'estimation de base ci-dessous.
     var dureeDe = function (rt) {
-      if (typeof ctx.structureDe === 'function') return Mo.dureeEstimee(ctx.structureDe(rt));
+      if (typeof ctx.structureDe === 'function') return Mo.dureeEstimee(ctx.structureDe(rt), ctx.parSerie);
       return Mo.dureeEstimee(liste(rt.exercices).map(function (l) {
         var f = cat[l.exercise_slug] || {};
         return { slug: l.exercise_slug, mesure: null, repos: reposDe(l), ch: 0, tr: Number(l.series) || 0, deg: 0, rec: Number(l.reculs) || 0, duree: null,

@@ -546,6 +546,10 @@ function repondre(event) {
     return;
   }
 
+  // La page de l'essai « Filmer » (23/12/2026) : de vrais fichiers, lourds (le modèle), que le cache du navigateur garde lui-même
+  // (`_headers`). On ne répond pas : la coquille ne la remplace pas, et ses 23 Mo n'entrent pas dans le cache de l'app.
+  if (url.pathname === '/filmer' || url.pathname.startsWith('/filmer/')) return;
+
   // Notre propre origine uniquement. Le scope étant devenu `/`, un filtre sur un
   // segment de chemin ne servirait plus à rien — il ne matcherait même plus.
   if (url.origin !== self.location.origin) return;

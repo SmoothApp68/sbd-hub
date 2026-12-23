@@ -212,6 +212,9 @@
       statut: EN_COURS,
       gestes: [],
       prevu: Array.isArray(o.prevu) && o.prevu.length ? o.prevu : null,
+      // 23/12/2026 — la routine telle qu'elle était au départ (une copie, avant tout raccourci), pour la revoir pendant la séance même si
+      // elle change ou disparaît. Dans le brouillon seulement : la base n'a pas de colonne pour elle (sur un autre appareil : la routine d'aujourd'hui).
+      routine_depart: o.routineDepart ? racine.THModele.copieProfonde(o.routineDepart) : null,
       // La structure vient de la routine, JAMAIS les charges (ECRAN-SAISIE §1.1).
       exercices: ((o.routine && o.routine.exercices) || []).map(function (e) {
         return exerciceDepuisRoutine(e, o.idSerie);
@@ -1732,14 +1735,81 @@
   // garde les lignes de la routine telles quelles, reps et charges de départ
   // comprises. Un exercice ajouté garde ses lignes au lieu de lignes vides.
   // Sans l'option — la question de fin de séance —, rien ne change.
+  function lignesDansLOrdre(routine) {
+    return (routine.exercices || []).slice().sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); });
+  }
+  // LA LIGNE DE ROUTINE DE CHAQUE EXERCICE (même ordre que `exos`, `null` sans ligne) : UNE lecture, pour la question de fin et pour la
+  // fiche de la routine. Par l'id de la ligne d'abord, puis par l'exercice (F3) ; une ligne retirée par le raccourci n'est jamais adoptée.
+  function lignesDesExercices(exos, lignes, retires) {
+    var parId = {}, prises = {};
+    lignes.forEach(function (l) { if (l && l.id) parId[l.id] = l; });
+    exos.forEach(function (exo) { if (parId[exo.routine_exercise_id]) prises[exo.routine_exercise_id] = true; });
+    return exos.map(function (exo) {
+      if (parId[exo.routine_exercise_id]) return parId[exo.routine_exercise_id];
+      for (var k = 0; k < lignes.length; k++) {
+        var l = lignes[k];
+        if (!l || !l.id || prises[l.id] || retires.indexOf(l.id) >= 0) continue;
+        if (l.exercise_slug && l.exercise_slug === exo.exercise_slug) { prises[l.id] = true; return l; }
+      }
+      return null;
+    });
+  }
+  // ── 23/12/2026 — LA ROUTINE FACE À LA SÉANCE (specs/deltas/2026-12-23-fiche-de-routine.md) ──────────────────────────
+  //
+  // Ce que la fiche de la routine montre pendant la séance : chaque ligne PRÉVUE, dans l'ordre de la routine, et ce qu'elle est devenue
+  // aujourd'hui. Des faits lus, rien n'est écrit. Rend `{ lignes: [{ ligne, prevues, series, faites, suite, retire }], enPlus: [{ slug, series, faites }] }` :
+  //   · `prevues` / `series` / `faites` : les séries de travail de la routine, de la séance (l'exercice et sa suite), et validées ;
+  //   · `suite` : le slug qui a pris la suite (« Remplacer », « Machine prise », « Essayer la marche »), lu sur les gestes notés ; sinon `null` ;
+  //   · `entier` : la suite a pris toute la place (plus une série de l'exercice prévu) ; `retire` : plus rien dans la séance.
+  function routineEtSeance(seance, routine) {
+    var M = racine.THModele, s0 = seance || {}, exos = s0.exercices || [], lignes = lignesDansLOrdre(routine || {});
+    var paires = lignesDesExercices(exos, lignes, (s0.raccourcie && s0.raccourcie.retires) || []);
+    var travail = function (e) { return ((e && e.series) || []).filter(function (s) { return M.estTravailOuEssai(s); }); };
+    var compte = function (liste) {
+      var s = [];
+      liste.forEach(function (e) { s = s.concat(travail(e)); });
+      return { series: s.length, faites: s.filter(partEnBase).length };
+    };
+    var suivants = {};
+    gestesPropres(s0.gestes).forEach(function (g) {
+      if (g.vers && g.vers !== g.slug) (suivants[g.slug] = suivants[g.slug] || []).push(g.vers);
+    });
+    var pris = paires.map(function (l) { return !!l; });
+    // L'exercice hors routine qui descend de `slug`, geste après geste (A remplacé par B, puis B par C).
+    function suiteDe(slug) {
+      var vus = {}, file = [slug];
+      vus[slug] = true;
+      while (file.length) {
+        var v = suivants[file.shift()] || [];
+        for (var k = v.length - 1; k >= 0; k--) {
+          if (vus[v[k]]) continue;
+          vus[v[k]] = true;
+          for (var i = 0; i < exos.length; i++) if (!pris[i] && exos[i].exercise_slug === v[k]) { pris[i] = true; return exos[i]; }
+          file.push(v[k]);
+        }
+      }
+      return null;
+    }
+    return {
+      lignes: lignes.map(function (l) {
+        var ici = exos.filter(function (e, i) { return paires[i] === l; }), suite = suiteDe(l.exercise_slug);
+        var c = compte(suite ? ici.concat([suite]) : ici);
+        return { ligne: l, prevues: travail(l).length, series: c.series, faites: c.faites, suite: suite ? suite.exercise_slug : null,
+                 entier: !!suite && !compte(ici).series, retire: !ici.length && !suite };
+      }),
+      enPlus: exos.filter(function (e, i) { return !pris[i]; }).map(function (e) {
+        return Object.assign({ slug: e.exercise_slug }, compte([e]));
+      })
+    };
+  }
+
   function ecartsRoutine(seance, routine, options) {
     var o = options || {};
     var vide = { ecarts: [], voulues: [] };
     if (!seance || !routine || !routine.id) return vide;
     if (seance.routine_id !== routine.id) return vide;
 
-    var lignes = (routine.exercices || []).slice()
-      .sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); });
+    var lignes = lignesDansLOrdre(routine);
     var parId = {};
     lignes.forEach(function (e) { if (e && e.id) parId[e.id] = e; });
 
@@ -1753,22 +1823,9 @@
     // par lui-même, il perd son `routine_exercise_id` et n'est ni « retiré » ni « ajouté ». Un exercice sans ligne valable
     // adopte la première ligne libre de la routine du même `exercise_slug` (dans l'ordre du rang) ; une ligne enlevée par
     // le raccourci reste hors d'atteinte. Reporter ne supprime donc jamais la ligne d'origine.
-    var prises = {};
-    exosDeSeance.forEach(function (exo) {
-      if (exo.routine_exercise_id && parId[exo.routine_exercise_id]) prises[exo.routine_exercise_id] = true;
-    });
-    var retiresRaccourci = (seance.raccourcie && seance.raccourcie.retires) || [];
-    var apparies = exosDeSeance.map(function (exo) {
-      if (exo.routine_exercise_id && parId[exo.routine_exercise_id]) return null;
-      for (var k = 0; k < lignes.length; k++) {
-        var l = lignes[k];
-        if (!l || !l.id || prises[l.id] || retiresRaccourci.indexOf(l.id) >= 0) continue;
-        if (l.exercise_slug && l.exercise_slug === exo.exercise_slug) { prises[l.id] = true; return l; }
-      }
-      return null;
-    });
+    var apparies = lignesDesExercices(exosDeSeance, lignes, (seance.raccourcie && seance.raccourcie.retires) || []);
     var voulues = exosDeSeance.map(function (exo, iVoulue) {
-      var ligne = (exo.routine_exercise_id && parId[exo.routine_exercise_id]) || apparies[iVoulue] || null;
+      var ligne = apparies[iVoulue];
       if (o.series) {
         var deSeance = (exo.series || []).map(structureDeLigne);
         var garder = ligne && formeDesSeries(ligne.series) === formeDesSeries(deSeance);
@@ -3897,6 +3954,7 @@
     salleDeFin: salleDeFin,
     avecSalleDeFin: avecSalleDeFin,
     ecartsRoutine: ecartsRoutine,
+    routineEtSeance: routineEtSeance,
     poserZoneDePlan: poserZoneDePlan,
     activite: activite,
     avancerTours: avancerTours,

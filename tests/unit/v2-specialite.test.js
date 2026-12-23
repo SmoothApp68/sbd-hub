@@ -29,6 +29,8 @@ const VERITE = {
   'blocs.grosseParDefaut': [false, false, false, false, false, false],
   'blocs.grosseSurHypProposee': [false, false, false, false, false, false],
   'mots.deForce': [true, false, true, false, false, false],
+  'annee.suite': [' sous la barre', ', série après série', ' sous la barre', ' en mouvement', ' au poids du corps', ', série après série'],
+  'annee.barre': [true, false, true, false, false, false],
   'seance.proteger': [{ barre: 'charge', autre: 'charge' }, { barre: 'volume', autre: 'volume' }, { barre: 'charge', autre: 'volume' },
     { barre: 'rien', autre: 'rien' }, { barre: 'rien', autre: 'rien' }, { barre: 'rien', autre: 'rien' }],
   'seance.prudente': [false, false, false, true, false, false],

@@ -22,6 +22,6 @@ Quatre vies simulées (50 à 87 séances) rejouées avec la garde du coach allum
 - I162 : au poids du corps, des bornes, aucun verbe.
 - I164 : « je baisse à… » (I322) est un verbe connu, et la baisse est vérifiée ; « ta cible passe à » se juge sur la cible d'avant seule.
 
-**Reste noté** : I167, un exercice mis en remplacement alors que sa routine le travaille dans une autre zone (la séance n'est pas lue, l'annonce répète la consigne d'avant) ; I141 et I250, chauffes.
+**Reste noté** : I167, un exercice mis en remplacement alors que sa routine le travaille dans une autre zone (la séance n'est pas lue, l'annonce répète la consigne d'avant) ; I141 et I250, chauffes (corrigés le même jour : delta « la chauffe d'une isolation »).
 
 Tests : `tests/unit/v2-vies-simulees-alertes.test.js`, `v2-rate-plan.test.js`.

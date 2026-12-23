@@ -70,6 +70,35 @@ describe('le plan — une séance « Haut force »', () => {
   test('une isolation de muscles encore frais garde sa proposition', () => {
     expect(plan(['developpe_couche', 'curl_halteres']).prop).toEqual([true, true]);
   });
+  // 23/12/2026 — au poids du corps et au lesté, le plan ne transmettait pas « déjà travaillé » : un crunch en fin de séance recevait une chauffe.
+  test('DISCRIMINANT — la règle vaut aussi au poids du corps et au lesté : squat puis crunch, rien sur le crunch, programme du coach ou non', () => {
+    const cat = Object.assign({}, CAT, {
+      squat: Object.assign(F('Squat', 'barre', ['quadriceps', 'fessiers', 'adducteurs']), { muscles_stabilisateurs: ['abdominaux'] }),
+      crunch: { nom: 'Crunch', equipement: 'aucun', mesure: 'reps', charge: 'aucune', muscles_primaires: ['abdominaux'], muscles_secondaires: [], muscles_stabilisateurs: [] },
+      crunch_leste: { nom: 'Crunch lesté', equipement: 'poids_du_corps_leste', mesure: 'charge_reps', charge: 'ajoutee', muscles_primaires: ['abdominaux'], muscles_secondaires: [], muscles_stabilisateurs: [] }
+    });
+    ['crunch', 'crunch_leste'].forEach((s) => {
+      CAT[s] = cat[s]; CAT.squat = cat.squat;
+      [{}, { chauffesDuCoach: { squat: true, [s]: true } }].forEach((extra) => {
+        const apres = plan(['squat', s], Object.assign({ catalogue: cat }, extra));
+        expect([s, apres.prop]).toEqual([s, [true, false]]);
+        expect(apres.erreurs.filter((x) => /I141/.test(x))).toEqual([]);
+        expect(apres.p.exercices[1].surDemande.lignes.length).toBe(1);              // « + Chauffe » la donne toujours
+        expect(plan([s, 'squat'], Object.assign({ catalogue: cat }, extra)).prop[0]).toBe(true);   // en tête : inchangé
+      });
+    });
+  });
+  // 23/12/2026 — I250 : en Forme, sous 60 % du max estimé, un exercice du programme du coach recevait une carte à accepter.
+  test('DISCRIMINANT — programme du coach en Forme : ses chauffes sont posées d’office à toute charge, jamais en carte', () => {
+    [80, 200].forEach((max) => {
+      const r = plan(['rowing_barre'], { chauffesDuCoach: { rowing_barre: true }, e1rms: { rowing_barre: max } });
+      expect([max, r.p.exercices[0].proposition.mode, r.p.exercices[0].proposition.raison]).toEqual([max, 'auto', 'programme']);
+      expect(r.erreurs).toEqual([]);
+    });
+    // Hors Forme, sous 60 % : toujours rien. Hors programme du coach, en Forme : toujours une carte.
+    expect(plan(['rowing_barre'], { objectif: 'force', chauffesDuCoach: { rowing_barre: true }, e1rms: { rowing_barre: 200 } }).prop).toEqual([false]);
+    expect(plan(['rowing_barre'], { e1rms: { rowing_barre: 200 } }).p.exercices[0].proposition.mode).toBe('proposer');
+  });
   test('I141 — l’invariant refuse une proposition forcée sur une isolation déjà travaillée', () => {
     const r = plan(['rowing_barre', 'curl_halteres']);
     const p = JSON.parse(JSON.stringify(r.p));

@@ -17,6 +17,9 @@ fourchette étroite (6 à 8, 9 à 12) n'y a pas de sens. Aucune étude trouvée 
 | Calisthénie | 4 | 8 | 12 |
 | Forme | 4 | 15 | 30 |
 
+Au-delà du plafond, la ligne dit « 12 reps, pas plus » et la phrase dit de s'arrêter là, sans annoncer de réserve : « autant que tu peux, jusqu'à 12,
+avec 1 en réserve » ne peut pas être vrai pour qui en tient 24.
+
 Une zone choisie par la personne déplace le haut (`seuilDeMarche`, jamais sous 8). Sous `bas`, une version plus facile ; à `haut`, une plus dure
 (la marche suivante, le lest). Entre les deux, le nombre d'une ligne vient de la dernière fois, série par série (7, 6, 5) : un repère, jamais
 une cible à atteindre.

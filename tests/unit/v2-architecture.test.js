@@ -2664,6 +2664,12 @@ const NOTIONS = [
   { notion: 'le seuil de stagnation d’un exercice (le pas du compteur)', pr: 'correctif 20/12/2026',
     module: 'moteur.js', fonction: 'pasDuCompteur', lecteurs: ['plan.js', 'app.js'],
     raison: 'le plan le lit pour chaque déclencheur ; la piste du blocage (accueil) pose sa question au MÊME seuil, jamais à un autre (app.js, `pisteDuJour`).' },
+  { notion: 'la consigne relue du disque, sans les fonctions de son contexte', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'contexteMuet', lecteurs: ['app.js'],
+    raison: 'la copie du téléphone ne garde que des données ; l’app demande au moteur si la consigne figée a perdu son contexte, elle ne regarde jamais ses champs.' },
+  { notion: 'le contexte d’une consigne relue du disque, rendu sans la recalculer', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'ranimerContexte', lecteurs: ['app.js'],
+    raison: 'la consigne reste figée (I14) : seul le moteur sait quelles fonctions lui rendre.' },
 ];
 
 // ── 58-1 — UN FAIT NE SE DÉCLARE QUE DANS `faits.js` ─────────────────────────

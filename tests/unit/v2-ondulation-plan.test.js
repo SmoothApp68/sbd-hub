@@ -59,7 +59,7 @@ describe('la ligne du « Pourquoi » et l\'étiquette', () => {
     const { e, p } = jeudi({ histoire: lourd, jour: J(9, 1) });
     const x = p.exercices[0];
     expect(x.consigne.etat).toBe('nouvelle_zone');
-    expect(x.pourquoi.plan).toMatch(/Pas encore de séance en Mix : je pars de ta dernière séance, avec le report de zone que tu connais, une seule fois/);
+    expect(x.pourquoi.plan).toMatch(/Pas encore de séance en Mix : je pars de ta dernière séance et j’adapte la charge, une seule fois/);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   test('périmée : la phrase dit l\'ancienneté sans durée', () => {

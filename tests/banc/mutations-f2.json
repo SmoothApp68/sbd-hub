@@ -53,7 +53,7 @@
  {
   "nom": "f2-consigne-figee-sans-routines",
   "fichier": "v2/js/app.js",
-  "ancien": "      if (options.zonePlan && !routinesPretes()) return null;\n      // MOTEUR §13.6",
+  "ancien": "      if (options.zonePlan && !routinesPretes()) return figeeMuette;\n      // MOTEUR §13.6",
   "nouveau": "      // MOTEUR §13.6",
   "banc": "seance",
   "sections": ["f2"],

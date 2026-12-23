@@ -19,6 +19,8 @@ const COUCHE = global.THModele.BARRES[1];
 
 const serie = (type, reps) => ({ id: null, type_serie: type, reps, note: null, rpe: null, ressenti: null, validee_a: null });
 const trois = (reps) => [serie('travail', reps), serie('travail', reps), serie('travail', reps)];
+// une barre faite avant le bloc, dans sa zone : sa charge est connue (M49)
+const CONNUE = { groupes: [{ seance: { debut: '2026-12-10T10:00:00Z' }, series: [{ type_serie: 'travail', charge_kg: 100, reps: 4, ressenti: null, validee_a: '2026-12-10T10:10:00Z' }] }], reps: 4 };
 const base = (o) => Object.assign({ famille: COUCHE, series: trois(4), nom: 'le couché', objectif: 'les_deux', debutant: false, plus65: false }, o || {});
 
 describe('la proposition : qui la reçoit, selon la fiche et la population', () => {
@@ -73,23 +75,48 @@ describe('les gestes du brouillon', () => {
 
 describe('la carte de l’ouverture du bloc', () => {
   const prop = () => M.propositionDeReculs(base());
-  const cand = (slug, nom) => ({ slug, nom, routine_id: 'r1', proposition: prop() });
+  const cand = (slug, nom) => ({ slug, nom, routine_id: 'r1', ...CONNUE, proposition: prop() });
   const bloc = { id: 'b1', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
-  test('semaine 1 du bloc, aucune réponse : la carte porte les mots, la reco, le silence ; une barre → « Oui, sur le couché »', () => {
+  test('semaine 1 du bloc, aucune réponse : la carte dit ce qui change et sur quelle barre, la reco, le silence', () => {
     const c = M.invitationDeReculs([bloc], '2026-12-18', {}, [cand('couche', 'Le couché')]);
-    expect(c).toMatchObject({ bloc: 'b1', oui: 'Oui, sur le couché', choisir: null, non: 'Garder 3 séries égales' });
+    expect(c).toMatchObject({ bloc: 'b1', etat: 'a_choisir', oui: 'Oui', choisir: null, non: 'Séries égales',
+      phrase: '1 série lourde de 4, puis 2 séries de 8 plus légères, sur le couché.', recoCourte: 'Un choix courant pour ton objectif, pas une obligation.' });
     expect(c.reco).toMatch(/choix courant/);
     expect(c.silence).toMatch(/prochain bloc/);
   });
   test('plusieurs barres : « Choisir les exercices » apparaît', () => {
     const c = M.invitationDeReculs([bloc], '2026-12-18', {}, [cand('couche', 'Le couché'), cand('squat', 'Le squat')]);
-    expect(c).toMatchObject({ oui: 'Oui, sur ces 2 exercices', choisir: 'Choisir les exercices' });
+    expect(c).toMatchObject({ oui: 'Oui', choisir: 'Choisir les exercices', phrase: '1 série lourde de 4, puis 2 séries de 8 plus légères, sur le couché et le squat.' });
   });
   test('rien après la 1re semaine, rien une fois répondu (oui ou non), rien hors bloc en cours, rien sans candidat', () => {
     expect(M.invitationDeReculs([bloc], '2026-12-21', {}, [cand('couche', 'Le couché')])).toBeNull();
     expect(M.invitationDeReculs([bloc], '2026-12-18', { reculs_b1: { r: 'non' } }, [cand('couche', 'Le couché')])).toBeNull();
     expect(M.invitationDeReculs([Object.assign({}, bloc, { statut: 'termine' })], '2026-12-18', {}, [cand('couche', 'Le couché')])).toBeNull();
     expect(M.invitationDeReculs([bloc], '2026-12-18', {}, [])).toBeNull();
+  });
+  test('des barres aux reps différentes : la phrase ne donne aucun nombre faux', () => {
+    const six = { ...cand('squat', 'Squat (Barre)'), proposition: M.propositionDeReculs(base({ series: trois(6) })) };
+    expect(M.invitationDeReculs([bloc], '2026-12-18', {}, [cand('couche', 'Développé couché (Barre)'), six]).phrase)
+      .toBe('1 série lourde, puis des séries plus légères, sur développé couché et squat.');
+  });
+  test('« Oui » aujourd’hui : la carte dit ce qui a changé et garde « Annuler » ; le lendemain, plus rien', () => {
+    const rep = { reculs_b1: { r: 'oui', le: '2026-12-18', exos: ['couche'], dans: { couche: 'r1' } } };
+    const c = M.invitationDeReculs([bloc], '2026-12-18', rep, [], { couche: 'Développé couché (Barre)' });
+    expect(c).toMatchObject({ etat: 'choisi', annuler: 'Annuler', phrase: 'Séries plus légères sur développé couché, dès la prochaine séance.' });
+    expect(M.invitationDeReculs([bloc], '2026-12-19', rep, [], {})).toBeNull();
+    const cible = document.createElement('div'), appels = [];
+    Rendu.rendreEscalier(cible, { invitationReculs: c, surReculs: (...a) => appels.push(a) });
+    cible.querySelector('.carte-reculs button').click();
+    expect(appels).toEqual([['annuler', []]]);
+  });
+  test('repliée : la question, la phrase, la reco et les deux réponses hors de « En savoir plus » ; « aucun gain » et la réserve dedans', () => {
+    const cible = document.createElement('div');
+    Rendu.rendreEscalier(cible, { invitationReculs: M.invitationDeReculs([bloc], '2026-12-18', {}, [cand('couche', 'Le couché')]), surReculs: () => {} });
+    const plus = cible.querySelector('.carte-reculs details');
+    expect(plus.open).toBe(false);
+    expect(plus.textContent).toMatch(/Rien ne montre/);
+    expect(plus.querySelectorAll('.reculs-pastille').length).toBe(2);
+    expect([...cible.querySelectorAll('.ce-gestes button')].filter((b) => plus.contains(b))).toEqual([]);
   });
   test('le bloc suivant redemande (la clé est celle du bloc)', () => {
     const b2 = { id: 'b2', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
@@ -109,7 +136,7 @@ describe('la carte de l’ouverture du bloc', () => {
 describe('les pastilles de réserve de la grosse série', () => {
   const prop = M.propositionDeReculs(base());
   const bloc = { id: 'b1', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
-  const inv = () => M.invitationDeReculs([bloc], '2026-12-18', {}, [{ slug: 'couche', nom: 'Le couché', routine_id: 'r1', proposition: prop }]);
+  const inv = () => M.invitationDeReculs([bloc], '2026-12-18', {}, [{ slug: 'couche', nom: 'Le couché', routine_id: 'r1', ...CONNUE, proposition: prop }]);
   test('la carte porte deux pastilles, « 2 » (la visée d’ordinaire) cochée d’office, la question et la reco venues du moteur', () => {
     const cible = document.createElement('div');
     Rendu.rendreEscalier(cible, { invitationReculs: inv(), surReculs: () => {} });
@@ -165,7 +192,7 @@ describe('les pastilles de réserve de la grosse série', () => {
 
 // 19/12/2026 — LA FEUILLE « CHOISIR LES EXERCICES » : plus de cases dans la carte ; une feuille avec une bascule Oui / Non par barre, les mots écrits par le moteur.
 describe('la feuille « Choisir les exercices »', () => {
-  const cand = (slug, nom) => ({ slug, nom, routine_id: 'r1', proposition: M.propositionDeReculs(base()) });
+  const cand = (slug, nom) => ({ slug, nom, routine_id: 'r1', ...CONNUE, proposition: M.propositionDeReculs(base()) });
   const bloc = { id: 'b1', statut: 'en_cours', debut: '2026-12-14', semaines: 4 };
   const deux = () => M.invitationDeReculs([bloc], '2026-12-18', {}, [cand('couche', 'Le couché'), cand('squat', 'Le squat')]);
   function ouvrir(appels) {
@@ -175,11 +202,11 @@ describe('la feuille « Choisir les exercices »', () => {
       surFeuille: (peindre) => peindre(feuille, () => fermes.push(1)) });
     return { cible, feuille, fermes };
   }
-  test('la carte n’a plus de cases : trois boutons ; « Oui, sur ces 2 exercices » prend tous les candidats du moteur', () => {
+  test('la carte n’a plus de cases : les deux réponses d’abord, « Choisir les exercices » sous « En savoir plus » ; « Oui » prend tous les candidats du moteur', () => {
     const appels = [];
     const { cible } = ouvrir(appels);
     expect(cible.querySelector('input[type=checkbox]')).toBeNull();
-    expect([...cible.querySelectorAll('.carte-reculs button:not(.reculs-pastille)')].map((b) => b.textContent)).toEqual(['Oui, sur ces 2 exercices', 'Choisir les exercices', 'Garder 3 séries égales']);
+    expect([...cible.querySelectorAll('.carte-reculs button:not(.reculs-pastille)')].map((b) => b.textContent)).toEqual(['Oui', 'Séries égales', 'Choisir les exercices']);
     cible.querySelector('.ce-alleger').click();
     expect(appels).toEqual([['oui', ['couche', 'squat'], 2]]);
   });

@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // 66A — « LE COACH RELIT TA SEMAINE » (QUESTIONNAIRE-COACH-V2 §5 ter) : `Generateur.relireSemaine` rejoue les onze cas
-// de la référence (`fixtures/relire66.py`, `fixtures/cas-66-relire.json`) À L'IDENTIQUE — Aurélien et Alexis au
+// de la référence (`fixtures/relire66.py`, `fixtures/cas-66-relire.json`) À L'IDENTIQUE — Aurélien et Profil D au
 // 10/10/2026, et huit synthétiques. Un écart se rapporte : il ne se corrige pas dans le cas.
 //
 // Puis ses invariants (`verifierRelecture`, R1 à R4) : vides sur les onze cas, et chacun MORD sur une sortie trafiquée.
@@ -35,7 +35,7 @@ const copie = (x) => JSON.parse(JSON.stringify(x));
 describe('184 (B6) — le militaire aux haltères est une poussée dans la relecture', () => {
   const pousseeDe = (e) => /(\d+) séries? de tirage pour (\d+) de poussée/.exec(G.relireSemaine(e).semaine.verifs.join(' | '));
   test('le même militaire, à la barre ou aux haltères : la même poussée comptée', () => {
-    const e = entreeDe(cas('alexis-maintien'));
+    const e = entreeDe(cas('profil_d-maintien'));
     const nb = (x) => e.routines.reduce((t, r) => t + r.exercices.filter((y) => y.exercise_slug === x).reduce((u, y) => u + y.series.length, 0), 0);
     // On pose un militaire à la barre dans une routine, puis on le remplace par son frère aux haltères.
     e.routines[0].exercices.push({ exercise_slug: 'developpe_militaire_barre', groupe_superset: null,
@@ -55,7 +55,7 @@ describe('184 (B6) — le militaire aux haltères est une poussée dans la relec
 describe('66A — relireSemaine : les onze cas de la référence, à l’identique', () => {
   test('le fichier a onze cas (le 11ᵉ, `trois-priorites`, depuis 66B), chacun avec son nom, son pourquoi, son entrée et son attendu', () => {
     expect(DONNEES.reference).toBe('relire66.py');
-    expect(DONNEES.cas.map((c) => c.nom)).toEqual(['aurel-seche-avant', 'aurel-seche-apres', 'alexis-maintien',
+    expect(DONNEES.cas.map((c) => c.nom)).toEqual(['aurel-seche-avant', 'aurel-seche-apres', 'profil_d-maintien',
       'femme-force-deja-priorite', 'muscle-retards-par-muscle', 'sexe-inconnu', 'constats', 'seche-deux-muscles',
       'sans-barre', 'priorite-deplacements', 'trois-priorites']);
     DONNEES.cas.forEach((c) => {
@@ -105,8 +105,8 @@ describe('66A — relireSemaine : les onze cas de la référence, à l’identiq
     expect(SOURCE).toMatch(/Profil\.PRIORITES_MAX/);
   });
 
-  test('Alexis : hors sèche, aucun retrait ; 1,32 → pas de retard ; le militaire de plus de 12 mois « pas encore dépassé »', () => {
-    const { s } = relu('alexis-maintien');
+  test('Profil D : hors sèche, aucun retrait ; 1,32 → pas de retard ; le militaire de plus de 12 mois « pas encore dépassé »', () => {
+    const { s } = relu('profil_d-maintien');
     expect(s.semaine.propositions).toEqual([]);
     expect(s.historique.ratio).toBeNull();
     const militaire = s.historique.barres.filter((b) => b.slug === 'developpe_militaire_barre')[0];
@@ -178,7 +178,7 @@ describe('66A — relireSemaine est pure', () => {
   });
 
   test('`aujourdhui` en date locale (l’instant de l’écran) ou en jour civil : la même relecture', () => {
-    ['priorite-deplacements', 'aurel-seche-avant', 'alexis-maintien'].forEach((nom) => {
+    ['priorite-deplacements', 'aurel-seche-avant', 'profil_d-maintien'].forEach((nom) => {
       const e = entreeDe(cas(nom));
       e.aujourdhui = new Date(2026, 9, 10, 20, 30);
       expect([nom, G.relireSemaine(e)]).toEqual([nom, cas(nom).attendu]);

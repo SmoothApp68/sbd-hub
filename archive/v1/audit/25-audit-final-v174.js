@@ -85,7 +85,7 @@ P2_DEBUTANT: {
   _magicStartDone:false,_activityMigrated:true
 },
 P3_FEMME_LUTEALE: {
-  user:{name:'P3_Lea',age:25,bw:62,height:165,gender:'female',
+  user:{name:'P3_Profil B',age:25,bw:62,height:165,gender:'female',
     onboarded:true,onboardingVersion:3,
     trainingMode:'powerbuilding',onboardingProfile:'intermediaire',
     programParams:{freq:4,duration:75,goal:'powerbuilding',level:'intermediate'},

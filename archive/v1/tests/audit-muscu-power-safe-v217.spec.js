@@ -29,10 +29,10 @@ async function setDB(page, db) {
   await page.reload();
 }
 
-test('MUSCU-04 Léa (musculation freq=4 dur=45) → days peuplés', async ({ page }) => {
+test('MUSCU-04 Profil B (musculation freq=4 dur=45) → days peuplés', async ({ page }) => {
   await setDB(page, baseDb({
     user: {
-      name: 'Léa', gender: 'female', bw: 60, height: 165, trainingDuration: 45,
+      name: 'Profil B', gender: 'female', bw: 60, height: 165, trainingDuration: 45,
       trainingMode: 'musculation',
       programParams: { freq: 4, goal: 'masse', goals: ['masse'], level: 'intermediaire',
         mat: 'salle', duration: 45, selectedDays: ['Mardi','Mercredi','Jeudi','Vendredi'] }
@@ -54,10 +54,10 @@ test('MUSCU-04 Léa (musculation freq=4 dur=45) → days peuplés', async ({ pag
   expect(result.emptyDayCount).toBe(0);
 });
 
-test('MUSCU-05 Alexis (musculation freq=5) → days peuplés', async ({ page }) => {
+test('MUSCU-05 Profil D (musculation freq=5) → days peuplés', async ({ page }) => {
   await setDB(page, baseDb({
     user: {
-      name: 'Alexis', gender: 'male', bw: 80, trainingMode: 'musculation', trainingDuration: 60,
+      name: 'Profil D', gender: 'male', bw: 80, trainingMode: 'musculation', trainingDuration: 60,
       programParams: { freq: 5, goal: 'masse', goals: ['masse'], level: 'intermediaire',
         mat: 'salle', duration: 60, selectedDays: ['Lundi','Mardi','Jeudi','Vendredi','Samedi'] }
     },

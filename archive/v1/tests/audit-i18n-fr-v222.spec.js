@@ -11,7 +11,7 @@ const ENGLISH_RX = /^(Romanian Deadlift|Face pull|Leg curl|Lat Pull|Bulgarian Sp
 function leaDb() {
   return {
     user: {
-      name: 'Léa', age: 28, bw: 60, height: 165, gender: 'female',
+      name: 'Profil B', age: 28, bw: 60, height: 165, gender: 'female',
       level: 'intermediaire', trainingMode: 'musculation',
       onboarded: true, onboardingVersion: 5, consentHealth: true, medicalConsent: true,
       units: 'kg', barWeight: 20, tier: 'free', trainingDuration: 45, vocabLevel: 2,
@@ -82,7 +82,7 @@ test('LANG-01 WP_PPL_TEMPLATES — aucun nom anglais ou minuscule incohérente',
   expect(result.bad).toEqual([]);
 });
 
-test('LANG-02 Léa generateWeeklyPlan : tous les noms d\'exercices en français', async ({ page }) => {
+test('LANG-02 Profil B generateWeeklyPlan : tous les noms d\'exercices en français', async ({ page }) => {
   await setDB(page, leaDb());
   const result = await page.evaluate(() => {
     generateWeeklyPlan();

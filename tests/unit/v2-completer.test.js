@@ -2,7 +2,7 @@
 //
 // 66C — LE GÉNÉRATEUR V2 : LE PROGRAMME DÉDUIT COMPLÉTÉ (QUESTIONNAIRE-COACH-V2 §5 quater.3). `Generateur.completer`
 // rejoue les quinze cas de la référence (`fixtures/gen66c.py`, `fixtures/cas-66c-generateur.json`) À L'IDENTIQUE —
-// Léa, Jordan, Mélodie, Aurélien au 10/10/2026, et onze synthétiques. Un écart se rapporte : il ne se corrige pas dans
+// Profil B, Profil A, Profil C, Aurélien au 10/10/2026, et onze synthétiques. Un écart se rapporte : il ne se corrige pas dans
 // le cas.
 //
 // Puis ses invariants (`verifierComplement`, V1 à V5) : vides sur les quinze cas, et chacun MORD SEUL sur une sortie
@@ -31,7 +31,7 @@ const ligne = (s, nom, slug) => routine(s, nom).exercices.filter((x) => x.exerci
 describe('66C — completer : les quinze cas de la référence, à l’identique', () => {
   test('le fichier a quinze cas, chacun avec son nom, son pourquoi, son entrée et son attendu', () => {
     expect(DONNEES.reference).toBe('gen66c.py');
-    expect(DONNEES.cas.map((c) => c.nom)).toEqual(['reel-lea', 'reel-jordan', 'reel-melodie', 'reel-aurel_br',
+    expect(DONNEES.cas.map((c) => c.nom)).toEqual(['reel-profil_b', 'reel-profil_a', 'reel-profil_c', 'reel-aurel_br',
       'reprise-la-plus-recente', 'serie-de-plus', 'jamais-une-habilete', 'jamais-une-barre-lourde', 'aucune-seance-de-sa-zone',
       'taille-de-seance', 'onze-par-seance', 'priorite-hors-seche', 'priorite-en-seche', 'jamais-au-dessus-du-max',
       'tirage-poussee']);
@@ -47,8 +47,8 @@ describe('66C — completer : les quinze cas de la référence, à l’identique
     });
   });
 
-  test('Léa : DOS A repris (4 séances) ; le muscle-up, son exercice le plus fait pour les triceps, jamais ajouté', () => {
-    const { s } = complete('reel-lea');
+  test('Profil B : DOS A repris (4 séances) ; le muscle-up, son exercice le plus fait pour les triceps, jamais ajouté', () => {
+    const { s } = complete('reel-profil_b');
     expect(s.journal[0]).toEqual({ type: 'reprise', routine: 'DOS A' });
     expect(s.routines.length).toBe(4);
     expect(s.routines.some((r) => r.exercices.some((x) => x.exercise_slug === 'muscle_up'))).toBe(false);

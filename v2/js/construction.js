@@ -224,7 +224,7 @@
     var choisir = racine.THModele.enumerer(remedes).replace(/ et ([^,]*)$/, ' ou $1');
     return 'Tu as dit ' + racine.THModele.dureeEnMinutes(cible) + ' au maximum, mais ' + pire.nom + ' prend environ ' + racine.THModele.dureeEnMinutes(pire.sec / 60) +
       ', échauffements compris. Je n\u2019ai pas coupé plus pour ne pas vider un muscle' + (liste(c.priorites).length ? ' ou tes priorités' : '') + '. ' +
-      choisir.charAt(0).toUpperCase() + choisir.slice(1) + ' : change-le dans « Refaire mon programme ».';
+      choisir.charAt(0).toUpperCase() + choisir.slice(1) + ' : règle-le dans Profil › Mon coach, puis refais ton programme.';
   }
 
   // UNE phrase (voix du coach : un fait, jamais une alerte) pour l'aperçu : les muscles sous le repère bas, et le remède seulement s'il est vérifié. Entre le repère et la plage

@@ -86,6 +86,7 @@ final class Montre {
     private final Map<String, BluetoothDevice> inconnues = new HashMap<>(); // celles que la personne doit choisir
     private final List<long[]> points = new ArrayList<>();                 // { seconde, pouls } que la page n'a pas encore rangés
     private String seance;      // null : éteinte
+    private String attente;     // la séance demandée, qui attend une réponse à la question d'Android (permission, Bluetooth éteint)
     private String etat = "eteint";
     private String raison = "";
     private String nom = "";
@@ -99,7 +100,6 @@ final class Montre {
         memoire = contexte.getSharedPreferences("montre", Context.MODE_PRIVATE);
         bluetooth = contexte.getSystemService(BluetoothManager.class);
     }
-
 
     private boolean possible() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && bluetooth != null
@@ -158,6 +158,7 @@ final class Montre {
             JSONObject m = new JSONObject().put("possible", possible()).put("etat", etat).put("raison", raison).put("nom", nom)
                     .put("connue", memoire.contains("adresse"));
             if (seance != null) m.put("seance", seance);
+            if (attente != null) m.put("question", true);
             JSONArray liste = new JSONArray();
             for (BluetoothDevice d : inconnues.values()) liste.put(new JSONObject().put("adresse", d.getAddress()).put("nom", nomDe(d)));
             m.put("liste", liste);
@@ -182,37 +183,40 @@ final class Montre {
 
     private void demarrer(String laquelle) {
         if (laquelle.equals(seance)) {
-            // La page rechargée redemande : ce qui tourne continue. Une permission refusée puis accordée repart d'ici.
-            if ("direct".equals(etat) || ecoute != null) dire(true);
-            else preparer();
+            dire(true);   // la page rechargée redemande : ce qui tourne continue
             return;
         }
         arreter("");
+        if (!permise() || !allume()) {
+            // L'app n'a plus d'écran à elle : Android (14 et plus) lui interdit d'en ouvrir un. C'est la page qui ouvre la question
+            // ({@link PermissionMontre}), et seulement si la personne vient de toucher.
+            attente = laquelle;
+            poser("eteint", permise() ? "bluetooth" : "");
+            return;
+        }
         seance = laquelle;
         vue = false;
         relireCeQuiReste();
         fil.postDelayed(tropLong, DUREE_MAX_MS);
-        preparer();
+        commencer();
     }
 
-    private void preparer() {
-        poser("recherche", "");
+    private boolean allume() {
         BluetoothAdapter a = bluetooth.getAdapter();
-        if (permise() && a != null && a.isEnabled()) commencer();
-        else demander();
+        return a != null && a.isEnabled();
     }
 
-    /** La question d'Android (permission, puis Bluetooth éteint) : un écran transparent, le temps de la réponse. */
-    private void demander() {
-        contexte.startActivity(new Intent(contexte, PermissionMontre.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    boolean attend() {
+        return attente != null;
     }
 
     void repondu() {
-        if (seance == null) return;
-        BluetoothAdapter a = bluetooth.getAdapter();
-        if (!permise()) arreter("permission");
-        else if (a == null || !a.isEnabled()) arreter("bluetooth");
-        else commencer();
+        String laquelle = attente;
+        attente = null;
+        if (laquelle == null) return;
+        if (!permise()) poser("eteint", "permission");
+        else if (!allume()) poser("eteint", "bluetooth");
+        else demarrer(laquelle);
     }
 
     private void commencer() {
@@ -248,7 +252,7 @@ final class Montre {
         inconnues.clear();
         points.clear();
         fichier().delete();
-        seance = null;
+        seance = attente = null;
         nom = "";
         if (service != null) service.finir();
         if (!"eteint".equals(etat) || !pourquoi.isEmpty()) poser("eteint", pourquoi);

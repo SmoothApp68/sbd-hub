@@ -104,7 +104,7 @@ final class Canal extends QualityEnforcer {
 
     private void demander() {
         if (session == null || !chargee || ouvert) return;
-        Log.i(TAG, "Conversation demandée : " + session.requestPostMessageChannel(origine, origine, Bundle.EMPTY));
+        Log.i(TAG, "Conversation demandée : " + session.requestPostMessageChannel(origine, origine, new Bundle()));
     }
 
     @Override

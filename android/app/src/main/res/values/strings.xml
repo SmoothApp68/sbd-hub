@@ -42,6 +42,8 @@
     <string name="widget_sans_reseau">Pas de réseau. Ta séance s’affichera dès qu’il revient.</string>
     <string name="widget_hors_ligne">Sans réseau, vu à %1$s</string>
     <string name="widget_jour_fait">%1$s, séance faite</string>
+    <string name="widget_remplacer">Ton widget est déjà relié. Le relier à ce nouveau lien ? Si tu ne viens pas de le demander dans Trainbase, annule.</string>
+    <string name="widget_remplacer_oui">Relier</string>
     <string name="widget_relie">Widget relié.</string>
     <string name="widget_a_poser">Relié. Pose le widget Trainbase depuis ton écran d’accueil : appui long, Widgets.</string>
     <plurals name="widget_seances">

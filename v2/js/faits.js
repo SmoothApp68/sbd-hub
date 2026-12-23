@@ -828,7 +828,7 @@
         var nom = Modele.nomParle(index[x.exercise_slug] ? index[x.exercise_slug].nom : x.exercise_slug);
         // 58-2 — `serieId` : le journal écrit une ligne par série et par type.
         out.push({ seanceId: se.id, serieId: x.id, debut: se.debut, slug: x.exercise_slug,
-                   nom: nom, mesure: Modele.formatMesure(x), records: r,
+                   nom: nom, mesure: Modele.formatMesure(x), records: r, serie: x,
                    niveau: Modele.niveauDesRecords(r) });
       });
       return out;
@@ -1001,12 +1001,27 @@
 
     // LES MÉDAILLES D'UNE LISTE DE SÉRIES MÉDAILLÉES (`recordsDuMois`, `recordsDuJour`) PAR NIVEAU : le total et les trois listes.
     // La seule fonction du bilan (l'année, le mois, le récap) : rien ne se recompte ailleurs.
+    // `parExercice` (23/12/2026) : UNE ligne par exercice, pour une liste courte (« Tes records » du mois). Un exercice prend la place de sa
+    // meilleure médaille (l'or d'abord) et montre sa meilleure série médaillée ; le total et les trois listes gardent toutes les médailles.
     function medaillesParNiveau(entrees) {
-      var out = { total: 0, or: [], argent: [], bronze: [] };
+      var out = { total: 0, or: [], argent: [], bronze: [], parExercice: [] }, rang = {};
       (entrees || []).forEach(function (m) {
         if (out[m.niveau]) { out[m.niveau].push(m); out.total += 1; }
       });
+      out.or.concat(out.argent, out.bronze).forEach(function (m) {
+        if (!Object.prototype.hasOwnProperty.call(rang, m.slug)) { rang[m.slug] = out.parExercice.push(m) - 1; return; }
+        if (serieMeilleureQue(m.serie, out.parExercice[rang[m.slug]].serie)) out.parExercice[rang[m.slug]] = m;
+      });
       return out;
+    }
+    // Deux séries d'un même exercice : la plus lourde (une aide est négative), puis le plus de reps, puis la plus longue, puis la plus loin.
+    function serieMeilleureQue(a, b) {
+      var cles = ['charge_kg', 'reps', 'duree_s', 'distance_m'];
+      for (var i = 0; i < cles.length; i++) {
+        var x = nombreOuNul(a && a[cles[i]]) || 0, y = nombreOuNul(b && b[cles[i]]) || 0;
+        if (x !== y) return x > y;
+      }
+      return false;
     }
 
     // ── social 2 — « PARTAGER EN IMAGE » : ce que l'image d'un record et d'une séance lit des faits ──────────

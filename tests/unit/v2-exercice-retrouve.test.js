@@ -2,6 +2,7 @@
 //
 // 14/12/2026 (décision d'Aurélien, MOTEUR §9.9 delta) — UN EXERCICE RETROUVÉ : absent plus d'un an, il repart à 80 % de la charge de
 // travail d'alors, sans rep de plus ; ni sous un corps, une aide ni un élastique.
+// 23/12/2026 : un lest aussi, sur la charge réelle ; sans aucune pesée, sur le lest seul.
 // Entre 84 jours et un an, sans « Oui » à la carte : la reprise longue d'avant (un cran en dessous, 10 % au plus), inchangée.
 // 23/12/2026 (delta « la reprise dès quatre semaines ») : la part se lit dans `Moteur.DOSES_DE_REPRISE`, l'arrondi est le cran le plus PROCHE
 // (un cran au moins sous la charge d'avant), la phrase ne dit plus de pourcentage. Les marches sur « Oui » : `v2-reprise-en-douceur.test.js`.
@@ -54,5 +55,26 @@ describe('14/12 — l’exercice retrouvé', () => {
   test('la phrase dit la ligne, jamais un pourcentage ni la durée de l’absence', () => {
     const r = M.consigneDExercice(HISTOIRE, null, jour(2026, 12, 14), Object.assign({}, BASE));
     expect(r.libelles.gris.replace(/[\u00a0\u202f]/g, ' ')).toBe('Exercice retrouvé : je pars plus léger, 80 kg × 8.');
+  });
+
+  describe('avec un lest', () => {
+    const lest = (kg) => ['a', 'b'].map((id, i) => g(id, jour(2025, 9, 14 + 7 * i), [[kg, 5], [kg, 5], [kg, 5]]));
+    const k = (kg, corps) => M.consigneDExercice(lest(kg), null, jour(2026, 12, 14), Object.assign({}, BASE, { equipement: 'lest', corps: corps }));
+    test('le corps connu : 80 % de la charge réelle (60 kg à 80 kg de corps : 112 kg, donc 30 kg de lest)', () => {
+      expect(k(60, 80).consigne.ligne.charge).toBe(30);
+      expect(k(20, 80).consigne.ligne.charge).toBe(2.5);
+    });
+    test('⚠️ DISCRIMINANT — sans aucune pesée : 80 % du lest seul, jamais le lest d’avant, et jamais sous le bon chiffre', () => {
+      [20, 60, 5].forEach((kg) => {
+        const sans = k(kg, null).consigne.ligne.charge;
+        expect(sans).toBeLessThanOrEqual(kg * 0.8 + 1e-9);
+        expect(sans).toBeGreaterThanOrEqual(k(kg, 80).consigne.ligne.charge);
+      });
+      expect(k(20, null).consigne.ligne.charge).toBe(15);
+      expect(k(20, null).libelles.gris.replace(/[\u00a0\u202f]/g, ' ')).toBe('Exercice retrouvé : je pars plus léger, 15 kg × 5.');
+    });
+    test('déjà au plus petit lest : il reste', () => {
+      expect(k(2.5, null).consigne.ligne.charge).toBe(2.5);
+    });
   });
 });

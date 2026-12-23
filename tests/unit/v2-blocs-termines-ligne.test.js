@@ -52,7 +52,7 @@ describe('la ligne « Blocs terminés » de Progression', () => {
     expect([...k.querySelectorAll('.cfb-nom')].map((n) => n.textContent.trim()).slice(0, 2)).toEqual(['Squat', 'Développé couché']);
     expect(k.textContent).toContain('Le coach avait fait 2 paris sur ce bloc : 1 a tenu.');
     expect(k.textContent).toContain('Records du bloc');
-    expect(k.textContent).toContain('5 médailles : 1 or, 1 argent, 3 bronze.');
+    expect(k.textContent).toContain('5 médailles.');
     expect(k.textContent).toContain('Et 2 autres.');
     expect(k.querySelectorAll('button')).toHaveLength(0);
     expect(k.textContent).not.toMatch(/Commencer|Ajuster|Arrêter/);

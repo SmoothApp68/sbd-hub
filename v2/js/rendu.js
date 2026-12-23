@@ -119,7 +119,7 @@
   // `rendreBloc` pour son historique sans s'y rappeler elle-même.
   // 131 (écran 4) — `ajout` (facultatif) : pour une série, `{ texte, sur }` (« Ajouter le D+ ») ou `null` ; l'app
   // le décide, le rendu le pose sous la valeur.
-  // Carnet (11/12/2026, écran 6) — `seriesRecord` : `{ id: true }`, les séries médaillées au journal (`faits.detailDeLaSeance`) ; leur ligne porte « RECORD ».
+  // Carnet (11/12/2026, écran 6) — `seriesRecord` : `{ id: types }`, les séries médaillées (`faits.detailDeLaSeance`) ; leur ligne porte le nom du record.
   function rendreBloc(bloc, surExercice, ajout, seriesRecord) {
     var section = el('section', 'bloc' + (bloc.superset ? ' superset' : ''));
 
@@ -177,7 +177,7 @@
       if (s.motEchec) mesure.appendChild(el('span', 'etq' + (s.estTravail ? ' fond' : ''), s.motEchec));
       // 196 — rest-pause : les reps de la série et de ses mini-séries, cumulées, dites à part.
       if (s.repsCumulees) mesure.appendChild(el('span', 'etq', s.repsCumulees + ' reps avec les mini-séries'));
-      if (seriesRecord && s.id && seriesRecord[s.id]) mesure.appendChild(el('span', 'etq etq-record', 'RECORD'));
+      if (seriesRecord && s.id && seriesRecord[s.id]) mesure.appendChild(el('span', 'etq etq-record', seriesRecord[s.id]));
       ligne.appendChild(mesure);
       section.appendChild(ligne);
     });
@@ -217,13 +217,6 @@
       if (det.phraseVolume) cible.appendChild(el('p', 'recap-comp detail-comp', det.phraseVolume));
       if (det.non_comptees) cible.appendChild(el('p', 'recap-comp detail-comp', M().phraseNonComptees(det.non_comptees)));
       if (det.pesee_loin) cible.appendChild(el('p', 'recap-comp detail-comp', M().phraseDeLaPesee(det.pesee_loin)));
-      // Passe visuelle (11/12/2026) — le bonhomme des muscles de CETTE séance : le même dessin et la même lecture que « Volume par muscle »
-      // (`rendreBonhomme`, `faits.detailDeLaSeance().muscles`) ; sans séries de muscle (cardio seul), pas de carte.
-      var bh = vue && vue.bonhomme;
-      if (bh && det.muscles && Object.keys(det.muscles).length) {
-        rendreBonhomme(cible, { volume: det.muscles, libelles: bh.libelles, sexe: bh.sexe, surSexe: bh.surSexe,
-          sous: 'Séries de travail de la séance', periode: 'sur la séance' });
-      }
     }
     // La note déclarée à la fin (§7 septies.4). Sans ce point de lecture, la
     // colonne serait une valeur écrite dont personne ne se sert — le piège n° 2
@@ -244,6 +237,14 @@
       blocs.forEach(function (b) {
         cible.appendChild(rendreBloc(b, vue && vue.surExercice, vue && !vue.incomplet ? vue.ajout : null, det ? det.seriesRecord : null));
       });
+    }
+    // Passe visuelle (11/12/2026) — le bonhomme des muscles de CETTE séance : le même dessin et la même lecture que « Volume par muscle »
+    // (`rendreBonhomme`, `faits.detailDeLaSeance().muscles`) ; sans séries de muscle (cardio seul), pas de carte. Après les exercices : on
+    // ouvre une séance passée pour ses charges.
+    var bh = vue && vue.bonhomme;
+    if (bh && det && det.muscles && Object.keys(det.muscles).length) {
+      rendreBonhomme(cible, { volume: det.muscles, libelles: bh.libelles, sexe: bh.sexe, travailles: true,
+        sous: 'Séries de travail de la séance', periode: 'sur la séance' });
     }
 
     // §7 octies — les gestes sur une séance. Aucun n'existait : deux séances
@@ -491,7 +492,7 @@
         M().chargeFois(t.lourde.charge, t.lourde.reps));
     }
     carte.appendChild(fiche);
-    if (t.ancienOr) carte.appendChild(el('p', 'exo-ancien-or', t.ancienOr));
+    if (t.ancienRecord) carte.appendChild(el('p', 'exo-ancien-record', t.ancienRecord));
 
     var lignes = (t.tableau || []).filter(function (l) { return l.valeurs[0]; });
     if (lignes.length) {
@@ -1380,6 +1381,7 @@
     vider(cible);
     cible.appendChild(el('div', 'feuille-t sortie-t', vue.titre));
     if (vue.aide) cible.appendChild(el('p', 'sortie-aide', vue.aide));
+    (vue.aussi || []).forEach(function (t) { cible.appendChild(el('p', 'sortie-aide', t)); });
     if (vue.autreCompte) cible.appendChild(el('p', 'sortie-aide', vue.autreCompte));
     var actions = el('div', 'sortie-actions');
     var garder = el('button', 'principal sortie-garder', vue.garder);
@@ -2058,15 +2060,14 @@
       c.appendChild(el('p', 'cfb-paris', 'Aucun record pendant ce bloc.'));
       return c;
     }
-    var bouts = [];
-    [['or', 'or'], ['argent', 'argent'], ['bronze', 'bronze']].forEach(function (n) { if (m[n[0]]) bouts.push(m[n[0]] + ' ' + n[1]); });
-    c.appendChild(el('p', 'cfb-paris', pluriel(m.total, 'médaille') + ' : ' + bouts.join(', ') + '.'));
+    c.appendChild(el('p', 'cfb-paris', pluriel(m.total, 'médaille') + '.'));
     var liste = el('div', 'cfb-bilan');
     m.liste.slice(0, RECORDS_MONTRES_DU_BLOC).forEach(function (r) {
       var rg = el('div', 'cfb-ligne');
       var gauche = el('span', 'cfb-nom');
-      gauche.appendChild(pastilleMedaille(r.niveau));
+      gauche.appendChild(pastilleMedaille());
       gauche.appendChild(doc.createTextNode(' ' + r.texte));
+      gauche.appendChild(typesDeMedaille(r.types));
       rg.appendChild(gauche);
       rg.appendChild(el('span', 'cfb-valeur num', r.date));
       liste.appendChild(rg);
@@ -2109,9 +2110,11 @@
     var bouts = [];
     // 98 (BILANS-V1) — jamais le nombre de séances : le mois dit ses tonnes ; il s'ouvre sur la story du mois.
     // 119 (F8), révisé le 12/12/2026 (BILANS-V2 delta §3) — UN MOIS SANS TONNES N'EST PAS UN MOIS SANS SÉRIE : au poids du corps (tractions,
-    // pompes, dips), le mois dit ses REPS (« 480 reps », jamais un nombre de séries) ; « Aucune série de travail » quand il n'en a aucune.
+    // pompes, dips), le mois dit ses REPS (« 480 reps », jamais un nombre de séries). Ni tonnes ni reps (gainage, marche du fermier) : le muscle le
+    // plus travaillé ; du cardio seul : sa durée. « Aucune série de travail » seulement quand il n'y a rien de tout cela.
     bouts.push(v.kg ? M().tonnesTexte(v.kg) + ' soulevées'
-      : (v.reps ? grand(v.reps) + ' ' + M().uniteReps(v.reps) : 'Aucune série de travail'));
+      : (v.reps ? grand(v.reps) + ' ' + M().uniteReps(v.reps)
+        : v.muscle ? 'Le plus travaillé : ' + v.muscle : v.cardio ? M().dureeEnMinutes(v.cardio) + ' de cardio' : 'Aucune série de travail'));
     if (v.records) bouts.push(pluriel(v.records, 'record'));
     // 173 (« Vivant ») — le chiffre en héros : « 13 t » (puis « soulevées »), « 14 » (puis « records ») ; le texte, lui, ne change pas.
     var ligneM = el('div', 'bloc-ligne bloc-heros');
@@ -2146,6 +2149,7 @@
         ligneR.appendChild(el('b', 'rec-mesure', v.dernier.mesure));
       } else ligneR.appendChild(doc.createTextNode(v.dernier.texte));
       ligneR.appendChild(doc.createTextNode(', le ' + v.dernier.date + (/\.$/.test(v.dernier.date) ? '' : '.')));
+      ligneR.appendChild(typesDeMedaille(v.dernier.types));
     } else ligneR.appendChild(doc.createTextNode('Aucun record pour l\u2019instant.'));
     bloc.appendChild(ligneR);
     if (v.surChoix) bloc.addEventListener('click', v.surChoix);
@@ -2499,11 +2503,11 @@
         sexe = x[0];
         carte.setAttribute('data-bonhomme', sexe);
         dessiner();
-        if (vue.surSexe) vue.surSexe(sexe);
+        vue.surSexe(sexe);
       });
       choix.appendChild(b);
     });
-    carte.appendChild(choix);
+    if (vue.surSexe) carte.appendChild(choix);   // le choix vit sur « Volume par muscle » ; ailleurs le dessin le suit
 
     var vues = el('div', 'bh-vues');
     vues.setAttribute('aria-hidden', 'true');
@@ -2596,11 +2600,14 @@
     var leg = el('div', 'bh-legende');
     leg.appendChild(el('span', null, '0'));
     leg.appendChild(el('i'));
-    leg.appendChild(el('span', null, nombreFr(lecture.max) + (lecture.max >= 2 ? ' séries' : ' série')));
+    // Le haut de l'échelle est une PARTIE dessinée (« Épaules » : les trois deltoïdes), pas une ligne de la liste : elle se nomme.
+    var haut = lecture.max > 0 ? lecture.parties.filter(function (p) { return p.series === lecture.max; })[0] : null;
+    leg.appendChild(el('span', null, (haut ? haut.libelle + ' : ' : '') + nombreFr(lecture.max) + (lecture.max >= 2 ? ' séries' : ' série')));
     carte.appendChild(leg);
 
     var liste = el('ul', 'bh-liste');
     lecture.lignes.forEach(function (l) {
+      if (vue.travailles && !(l.series > 0)) return;   // une séance : ses muscles, pas les zéros des autres
       var li = el('li');
       li.setAttribute('data-muscle', l.muscle);
       var sw = el('span', 'sw');
@@ -2950,43 +2957,18 @@
       cible.appendChild(el('p', 'vide', vue.vide || 'Aucun record.'));
       return;
     }
-    // Le total, puis les trois niveaux EN UNE RANGÉE (or, argent, bronze) ; un toucher ouvre la liste du niveau, le bronze est replié.
-    // Les listes viennent de `vue.records` (`faits.recordsDuMois`), rangées ici par `niveau` : rien n'est recompté.
-    var NOMS = { or: 'or', argent: 'argent', bronze: 'bronze' };
-    var par = { or: [], argent: [], bronze: [] };
-    vue.records.forEach(function (x) { (par[x.niveau] || par.or).push(x); });
+    // Le total, puis une seule liste, dans l'ordre reçu (`faits.recordsDuMois`) : rien n'est recompté.
     cible.appendChild(el('p', 'medailles-total', vue.records.length + (vue.records.length > 1 ? ' médailles' : ' médaille')));
-    var rangee = el('div', 'medailles-niveaux');
-    var listes = el('div', 'medailles-listes');
-    ['or', 'argent', 'bronze'].forEach(function (n) {
-      var liste = par[n];
-      var ouvert = n !== 'bronze' && liste.length > 0;   // rien à montrer : ni ouvert, ni touchable
-      var b = el('button', 'medailles-niveau ' + n);
-      b.type = 'button';
-      b.appendChild(pastilleMedaille(n));
-      b.appendChild(el('b', null, String(liste.length)));
-      b.appendChild(el('span', null, NOMS[n]));
-      b.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
-      b.disabled = !liste.length;
-      rangee.appendChild(b);
-      var c = carteMois(null);
-      c.classList.add('medailles-liste', n);
-      liste.forEach(function (x) {
-        var droite = el('span', 'gris', x.date);
-        var l = ligneMois(x.texte, droite, 'lien');
-        l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
-        c.appendChild(l);
-      });
-      c.hidden = !ouvert;
-      b.addEventListener('click', function () {
-        var ouvre = c.hidden;
-        c.hidden = !ouvre;
-        b.setAttribute('aria-expanded', ouvre ? 'true' : 'false');
-      });
-      listes.appendChild(c);
+    var c = carteMois(null);
+    c.classList.add('medailles-liste');
+    vue.records.forEach(function (x) {
+      var quoi = el('span', null, x.texte);
+      quoi.appendChild(typesDeMedaille(x.types));
+      var l = ligneMois(quoi, el('span', 'gris', x.date), 'lien');
+      l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
+      c.appendChild(l);
     });
-    cible.appendChild(rangee);
-    cible.appendChild(listes);
+    cible.appendChild(c);
   }
 
   // ── Sélecteur de période, en pastilles ──────────────────────────────────
@@ -3256,7 +3238,8 @@
     // 204 (maquette « Séance en salle ») — LA SÉANCE EN COURS PREND TOUT L'ÉCRAN : « ⌄ » en tête réduit la séance (les onglets
     // reviennent), puis le titre, le « ⋯ » de la séance (Modifier, S'entraîner ensemble) et « Terminer », bouton principal de 48 px.
     // En correction d'une séance passée (`edition`), il n'y a rien à réduire : les onglets restent.
-    if (typeof vue.surReduire === 'function' && !vue.edition) {
+    // Le mode Réorganiser n'a que deux sorties, dans son pied : « Annuler » et « Enregistrer ».
+    if (typeof vue.surReduire === 'function' && !vue.edition && !vue.modifier) {
       var red = el('button', 'bandeau-pt bandeau-reduire', '\u2304');
       red.type = 'button';
       red.setAttribute('aria-label', 'Réduire la séance');
@@ -3266,7 +3249,7 @@
     }
     var t = el('div', 'bandeau-t');
     // 23/12/2026 — le nom ouvre la fiche de la routine ; une séance sans routine garde un nom qui ne se touche pas.
-    if (vue.surRoutine) {
+    if (vue.surRoutine && !vue.modifier) {
       var nom = el('button', 'bandeau-nom bandeau-routine', vue.titre + ' \u203a');
       nom.type = 'button';
       nom.setAttribute('aria-label', vue.titre + ' : voir la routine');
@@ -3308,32 +3291,18 @@
 
     // §5.3 — Modifier replie la séance sur une ligne par bloc. Il ne remplace
     // pas les menus (§5 bis) : il sert au réordonnancement multiple et à la vue
-    // d'ensemble qui manque pendant qu'on s'entraîne. 204 — il vit dans le « ⋯ » de la séance ; une fois le mode
-    // ouvert, « Terminé » reprend la place du « ⋯ » (la sortie du mode doit se voir, pas se chercher).
-    if (vue.modifier) {
-      var m = el('button', 'discret bandeau-modifier sel', 'Terminé');
-      m.type = 'button';
-      m.setAttribute('aria-pressed', 'true');
-      m.addEventListener('click', vue.surModifier);
-      cible.appendChild(m);
-    } else if (typeof vue.surMenu === 'function') {
+    // d'ensemble qui manque pendant qu'on s'entraîne. 204 — il vit dans le « ⋯ » de la séance ; le mode ouvert, le bandeau ne garde que
+    // le titre : les sorties sont dans le pied, et « Terminer » (la séance) n'y est pas.
+    if (vue.modifier) return;
+    if (typeof vue.surMenu === 'function') {
       var pts = el('button', 'bandeau-pt bandeau-menu', '\u22ef');
       pts.type = 'button';
       pts.setAttribute('aria-label', 'Actions de la séance');
       pts.title = 'Actions de la séance';
       pts.addEventListener('click', vue.surMenu);
       cible.appendChild(pts);
-    } else {
-      var m2 = el('button', 'discret bandeau-modifier', 'Modifier');
-      m2.type = 'button';
-      m2.setAttribute('aria-pressed', 'false');
-      m2.addEventListener('click', vue.surModifier);
-      cible.appendChild(m2);
     }
 
-    // Carnet (11/12/2026, relevé D10) — PENDANT « RÉORGANISER », PAS DE « TERMINER » : il se lisait collé à « Terminé » (qui ferme le
-    // mode), deux mots presque identiques pour deux gestes opposés. Le mode a sa sortie (« Terminé », et « Annuler / Enregistrer » en bas).
-    if (vue.modifier) return;
     var b = el('button', 'bandeau-fin ' + (vue.edition ? 'discret' : 'principal'), vue.edition ? 'Enregistrer' : 'Terminer');
     b.type = 'button';
     b.addEventListener('click', vue.surTerminer);
@@ -3831,7 +3800,9 @@
     if (!vue) { cible.hidden = true; return cible; }
     cible.hidden = false;
     var pied = el('div', 'pied-reorg');
-    pied.appendChild(el('p', 'reorg-aide', vue.aide || 'Maintiens la poignée et fais glisser.'));
+    var aide = el('p', 'reorg-aide' + (vue.alerte ? ' alerte' : ''), vue.alerte || 'Maintiens la poignée et fais glisser.');
+    if (vue.alerte) aide.setAttribute('role', 'alert');
+    pied.appendChild(aide);
     if (vue.erreur) {
       var err = el('p', 'erreur', vue.erreur);
       err.setAttribute('role', 'alert');
@@ -3990,7 +3961,7 @@
     }
     if (b.titre) {
       var resumeM = b.titre + ' \u00b7 ' + (b.zones ? b.sousTitre : b.libelle + ' \u00b7 facultatif');
-      racineM.appendChild(ligneRepliee('lr-mobilite', resumeM + '\u00a0\u203a', n));
+      racineM.appendChild(ligneRepliee('lr-mobilite', resumeM, n));
       return racineM;
     }
     return n;
@@ -4352,14 +4323,6 @@
           hote.appendChild(ligneEnPlus(s, nom, vue));
         });
       }
-      // MOTEUR §9.23 (55-1) — LA MÉDAILLE, SOUS LA RANGÉE de la série qui bat
-      // un record. Une sœur de la ligne, comme la réaction (qui reste
-      // au-dessus de la ligne suivante : elle parle de la suite, la médaille
-      // de cette série). Lue sur l'app, jamais calculée ici.
-      var med = !vue.programme && typeof vue.medaille === 'function' ? vue.medaille(s._iExo, s._iSerie) : null;
-      // 200-8 — UNE SEULE CARTE à la fois sous la série : la question de réserve d'abord ; la médaille passe au récap de fin de séance
-      // (`rendreRecap`, « Les records du jour »), où elle reste dite. `med` n'est plus posé ici.
-      void med;
       // 154 (MOTEUR §9.26) — L'EFFORT VISÉ : sous la dernière série de travail, les puces « Il t'en restait combien ? » ;
       // une fois la réponse donnée, la phrase du coach. Lu sur le plan (`vue.effortVise`), jamais décidé ici.
       var ef = !vue.programme && typeof vue.effortVise === 'function' ? vue.effortVise(s._iExo, s._iSerie) : null;
@@ -5022,7 +4985,7 @@
     k.appendChild(el('small', null, '(facultatif)'));
     n.appendChild(k);
     var caseSerie = champSerie('rp-serie num', s[c.cle], null, c.unite,
-      function (v) { vue.surChamp(iExo, iSerie, nom, v); },
+      function (v) { vue.surChamp(iExo, iSerie, nom, v, v); },
       { nom: M().motDeChamp(c), max: M().maxDeSaisie(nom),
         surQuitte: typeof vue.surChampQuitte === 'function'
           ? function () { vue.surChampQuitte(iExo, iSerie); } : null });
@@ -5122,13 +5085,14 @@
 
   // MOTEUR §9.23 (55-1) — la médaille : le rond, le gras, le gris (maquette
   // « La médaille »). Le texte vient de `phraseDeRecord`.
-  // Le disque dit son niveau (`or` par défaut, `argent`, `bronze`) : la classe donne la couleur, jamais le texte seul (le disque est
-  // décoratif, `aria-hidden` ; le niveau se LIT dans la rangée de chiffres et dans la liste).
-  function pastilleMedaille(niveau) {
-    var m = el('span', 'medaille' + (niveau === 'argent' || niveau === 'bronze' ? ' ' + niveau : ''));
+  // Un seul disque (23/12/2026), décoratif (`aria-hidden`) : la phrase dit le record.
+  function pastilleMedaille() {
+    var m = el('span', 'medaille');
     m.setAttribute('aria-hidden', 'true');
     return m;
   }
+  // Le nom de ce qui a été battu, à côté de chaque médaille : « Force estimée · Meilleure série » (`Modele.nomsDesTypes`, reçu tout fait).
+  function typesDeMedaille(texte) { return el('span', 'medaille-types', texte); }
   // 185 — LA QUESTION SOUS LA SÉRIE (maquette-saisie-vraisemblance-v1) : le texte de la règle, ses boutons (44 px au moins, le
   // principal en ambre), jamais une fenêtre. `qs` : `{ texte, genre, mode, refus, boutons: [{ texte, principal }] }`.
   function questionDeSaisie(qs, iExo, iSerie, surBouton) {
@@ -5398,8 +5362,11 @@
   // `p` : `{ classe, texte, detail, oui, non, classeOui, classeNon, surOui, surNon }`.
   // 200-5/6 — UNE LIGNE REPLIÉE : le résumé tient sur une ligne (« Chauffe · 4 séries › »), le reste s'ouvre d'un toucher. Rien ne disparaît.
   // Le composant `details` : accessible au clavier, l'état ouvert se garde tant que l'écran ne se redessine pas.
-  function ligneRepliee(classe, resume, contenu) {
+  // `ouvert` : déjà ouverte avant le redessin (`resteOuvert`).
+  function resteOuvert(cible, selecteur) { var d = cible.querySelector(selecteur); return !!d && d.open; }
+  function ligneRepliee(classe, resume, contenu, ouvert) {
     var d = el('details', 'ligne-repliee ' + classe);
+    if (ouvert) d.open = true;
     var r = el('summary', 'lr-resume', resume);
     d.appendChild(r);
     var c = el('div', 'lr-contenu');
@@ -6143,20 +6110,20 @@
     // sa cible — un état qui n'existe plus : un décompte arrivé à zéro éteint la
     // barre au lieu de la figer (§7 quinvicies). Une barre affichée est une
     // barre qui compte, et il n'y a plus qu'un état à dessiner.
-    var g = el('span', 'repos-g num', '');
-    h.appendChild(g);
+    // 23/12/2026 (revue des écrans, F08) — la cible SOUS le chrono, pas entre les boutons : à 360 px, « Passer » sortait de l'écran.
+    var g = el('span', 'repos-g num', ''), c = el('span', 'repos-c num', ''), temps = el('div', 'repos-tps');
+    temps.appendChild(g);
+    temps.appendChild(c);
+    h.appendChild(temps);
 
     h.appendChild(boutonRepos('−' + pas, 'Réduire la cible de ' + pas + ' secondes',
       function () { var v = courante(); if (v.surAjuster) v.surAjuster(-pas); }));
     // Une cible absente se dit, elle ne se devine pas : le tiret cadratin
     // signale qu'il n'y en a pas, et +15 en pose une.
-    var c = el('span', 'repos-c num', '');
-    h.appendChild(c);
     h.appendChild(boutonRepos('+' + pas, 'Allonger la cible de ' + pas + ' secondes',
       function () { var v = courante(); if (v.surAjuster) v.surAjuster(pas); }));
 
     var son = boutonRepos('Son', '', function () { var v = courante(); if (v.surSourdine) v.surSourdine(); });
-    son.style.marginLeft = 'auto';
     h.appendChild(son);
 
     var p = el('button', 'discret', 'Passer');
@@ -6181,7 +6148,8 @@
   function majRepos(st, vue) {
     var t = mmss(vue.restant);
     if (st.g.textContent !== t) st.g.textContent = t;
-    var ct = 'cible ' + (vue.cible ? mmss(vue.cible) : '—') + (vue.conseille ? ' · conseillé' : '');
+    // « conseillé 2:00 » (le repos du coach) ou « cible 2:00 » (le tien) : un mot dit d'où vient le temps, jamais les deux.
+    var ct = (vue.conseille ? 'conseillé ' : 'cible ') + (vue.cible ? mmss(vue.cible) : '—');
     if (st.c.textContent !== ct) st.c.textContent = ct;
     var titre = vue.sourdine ? 'Rétablir le son du repos' : 'Couper le son du repos';
     var texte = vue.sourdine ? 'Son ✕' : 'Son';
@@ -8745,19 +8713,31 @@
       });
     }
 
-    // Les records du jour (or) : une ligne par série médaillée, la phrase de la médaille.
+    // Les records du jour : une ligne par série médaillée, la phrase de la médaille.
     if (r.records && r.records.length) {
-      groupe(r.records.length + (r.records.length > 1 ? ' records' : ' record'), 'or');
+      groupe(r.records.length + (r.records.length > 1 ? ' records' : ' record'), 'record');
       r.records.forEach(function (x) {
-        var rec = el('div', 'recap-rec ' + (x.niveau || 'or'));
+        var rec = el('div', 'recap-rec');
         var l1 = el('div', 'l1');
-        l1.appendChild(pastilleMedaille(x.niveau));
+        l1.appendChild(pastilleMedaille());
         l1.appendChild(doc.createTextNode(x.nom + ' : ' + x.mesure));
         rec.appendChild(l1);
+        rec.appendChild(typesDeMedaille(x.types));
         var p = x.phrase || [];
         var texte = [p[0], p[1]].filter(Boolean).join(' ');
         if (texte) rec.appendChild(el('div', 'l2', texte));
         cible.appendChild(rec);
+      });
+    }
+
+    // Ce qui a dépassé la fois d'avant sans être un record de toujours (`faits.mieuxDuJour`) : une phrase, sans médaille, jamais comptée.
+    if (r.mieux && r.mieux.length) {
+      groupe('Aussi aujourd\u2019hui');
+      r.mieux.forEach(function (x) {
+        var li = el('div', 'recap-rec recap-mieux');
+        li.appendChild(el('div', 'l1', x.nom + ' : ' + x.mesure));
+        li.appendChild(el('div', 'l2', x.phrase.filter(Boolean).join(' ')));
+        cible.appendChild(li);
       });
     }
 
@@ -8935,6 +8915,43 @@
   function message(cible, texte, genre) {
     vider(cible);
     cible.appendChild(el('p', genre === 'erreur' ? 'erreur' : 'vide', texte));
+  }
+
+  // ── LA PREMIÈRE LECTURE DU COMPTE (23/12/2026, revue des écrans, F07) ─────────────────────────────────
+  // `vue` : `{ etat: 'attente' | 'echec', part, panne, surReessayer, surSeanceVide }`. En attente, chaque page reçue ne bouge que la barre.
+  function rendrePremiereLecture(cible, vue) {
+    var barre = cible.querySelector('.pl-barre i');
+    if (vue.etat !== 'attente' || !barre) {
+      vider(cible);
+      var dit = el('div', '');
+      dit.setAttribute('role', 'status');
+      dit.appendChild(el('h2', 'pl-titre', vue.etat === 'attente' ? 'On récupère tes séances…' : 'Tes séances ne sont pas arrivées.'));
+      dit.appendChild(el('p', 'pl-phrase', vue.etat === 'attente' ? 'La première fois seulement. Tes chiffres arrivent.'
+        : (vue.panne ? 'Le serveur ne répond pas.' : 'Le réseau ne répond pas.') + ' Rien n’est perdu\u00a0: elles sont sur ton compte.'));
+      cible.appendChild(dit);
+      if (vue.etat === 'attente') {
+        var piste = el('div', 'piste pl-barre');
+        barre = el('i', '');
+        piste.appendChild(barre);
+        cible.appendChild(piste);
+      } else {
+        var bouton = function (classe, texte, geste) {
+          var b = el('button', classe, texte);
+          b.type = 'button';
+          b.addEventListener('click', geste);
+          cible.appendChild(b);
+        };
+        bouton('principal pl-reessayer', 'Réessayer', vue.surReessayer);
+        if (vue.surSeanceVide) bouton('discret bloc-large', 'Séance vide', vue.surSeanceVide);
+      }
+      ['', '', ' grand'].forEach(function (g) {
+        var place = el('div', 'pl-place' + g);
+        place.setAttribute('aria-hidden', 'true');
+        cible.appendChild(place);
+      });
+    }
+    if (barre) barre.style.width = Math.max(4, Math.round(100 * (vue.part || 0))) + '%';
+    return cible;
   }
 
   // ── La bibliothèque de routines (chantier 21) ───────────────────────────
@@ -9160,13 +9177,22 @@
     return cible;
   }
 
+  // 23/12/2026 (revue des écrans, M24) — LA BANDE DES SEPT JOURS : les noms se lisent en entier. Sept colonnes tant que chaque nom y tient (« Haut A »,
+  // « Bas B ») ; un nom long passe la bande en liste, un jour par ligne, les jours de repos retirés sauf aujourd'hui.
+  var MOT_DANS_UN_JOUR = 6, NOM_DANS_UN_JOUR = 14;
+  function tientDansUnJour(nom) {
+    return nom.length <= NOM_DANS_UN_JOUR && nom.split(/\s+/).every(function (m) { return m.length <= MOT_DANS_UN_JOUR; });
+  }
+
   function rendreCarteSemaine(cible, vue) {
     vider(cible);
     if (!vue) { cible.hidden = true; return cible; }
     cible.hidden = false;
     var c = el('div', 'carte-semaine');
-    var bande = el('div', 'semaine-bande');
+    var enListe = (vue.bande || []).some(function (j) { return j.routine && !tientDansUnJour(j.routine); });
+    var bande = el('div', 'semaine-bande' + (enListe ? ' en-liste' : ''));
     (vue.bande || []).forEach(function (j, i) {
+      if (enListe && !j.routine && i !== vue.aujourdhui) return;
       var b = el('div', 'semaine-jour' + (i === vue.aujourdhui ? ' aujourdhui' : '') + (j.routine ? '' : ' libre'));
       b.appendChild(el('span', 'semaine-j', j.jour));
       b.appendChild(el('span', 'semaine-r', j.routine || '—'));
@@ -9273,12 +9299,26 @@
       // importé : en faire une depuis une séance passée.
       vide.appendChild(el('p', 'vide-aide',
         'Une routine, c\u2019est une liste d\u2019exercices dans un ordre. Je décide des charges à chaque séance.'));
+      // Avant la première séance (`depart`), le programme construit passe devant : créer une routine soi-même est le geste le plus difficile.
+      var depart = v.depart || { premier: 'creer' };
+      var construire = function () {
+        if (!depart.surConstruire) return;
+        var premier = depart.premier === 'construire';
+        var co = el('button', premier ? 'principal' : 'discret bloc-large', 'Construis-moi un programme');
+        co.type = 'button';
+        co.addEventListener('click', depart.surConstruire);
+        vide.appendChild(co);
+        if (premier) vide.appendChild(el('p', 'vide-aide', 'Quelques questions, et je te propose des séances toutes prêtes.'));
+      };
+      if (depart.premier === 'construire') construire();
       if (v.surNouvelle) {
-        var b = el('button', 'principal', 'Créer une routine');
+        var b = el('button', depart.premier === 'creer' ? 'principal' : 'discret bloc-large',
+          depart.premier === 'creer' ? 'Créer une routine' : 'Créer une routine moi-même');
         b.type = 'button';
         b.addEventListener('click', function () { v.surNouvelle(); });
         vide.appendChild(b);
       }
+      if (depart.premier === 'creer') construire();
       // 60-3 (ES §7 quindecies.7) — à côté de la création : retrouver ses séances.
       if (v.surRetrouver) vide.appendChild(ligneRetrouver(v));
       // L'historique des séances, où vit « En faire une routine » (le ⋯ d'une
@@ -9480,7 +9520,7 @@
     var err = el('p', 'erreur', v.erreur || '');
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
-    var pied = el('div', 'feuille-menu');
+    var pied = el('div', 'feuille-menu pied-colle');
     entreeMenu(pied, v.enCours ? 'Création\u2026' : 'En faire mes routines (' + cochees + ')', {
       classe: 'principal retrouver-creer', desactive: v.enCours || cochees === 0, surClic: v.surCreer
     });
@@ -9499,10 +9539,17 @@
   // pourquoi, exercices: [{ nom, series, mentions: [texte], neuf }] }], erreur, enCours, libelleCreer,
   // surExercice(r, k), surCreer, surPasMaintenant }`.
   function rendreApercuProgramme(cible, vue) {
+    var construitOuvert = resteOuvert(cible, '.ap-construit');
     vider(cible);
     var v = vue || {};
     cible.appendChild(el('div', 'feuille-t', v.titre || ''));
     (v.voix || []).forEach(function (t) { cible.appendChild(el('p', 'q-voix apercu-voix', t)); });
+    // 23/12/2026 (M23) — les explications, repliées ; ouvertes, elles le restent quand l'aperçu se redessine (un exercice changé).
+    if ((v.construction || []).length) {
+      var explique = el('div', '');
+      v.construction.forEach(function (t) { explique.appendChild(el('p', 'q-voix', t)); });
+      cible.appendChild(ligneRepliee('ap-construit', 'Comment il est construit', explique, construitOuvert));
+    }
     // 66D (QUESTIONNAIRE §5 quater.5, maquette v2) — « Ce que j'ai changé · N » : une ligne par changement, chacune
     // avec « Retirer » (ou « Remettre », retirée). Aucune ligne : aucun bloc. Les textes viennent du générateur.
     var chg = v.changements;
@@ -9597,7 +9644,8 @@
     var err = el('p', 'erreur', v.erreur || '');
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
-    var pied = el('div', 'feuille-menu');
+    // M23 — le pied reste sous le pouce : accepter ne demande plus de défiler tout le programme.
+    var pied = el('div', 'feuille-menu pied-colle');
     entreeMenu(pied, v.enCours ? 'Création\u2026' : v.libelleCreer, {
       classe: 'principal apercu-creer', desactive: !!v.enCours, surClic: v.surCreer
     });
@@ -12098,6 +12146,7 @@
   // ce rendu ne décide rien, il pose ce que `vue` dit.
   function rendreImport(cible, vue) {
     if (!cible) return;
+    var listeOuverte = resteOuvert(cible, '.imp-liste');
     vider(cible);
     var bouton = function (libelle, classe, surClic, actif) {
       var b = el('button', classe, libelle);
@@ -12150,6 +12199,7 @@
     if (vue.etape === 'apercu') {
       cible.appendChild(el('h2', 'titre-vue', vue.titre));
       if (vue.periode) cible.appendChild(el('p', 'imp-aide imp-periode', vue.periode));
+      (vue.constats || []).forEach(function (t) { cible.appendChild(el('p', 'imp-aide imp-constat', t)); });
       var liste = el('div', 'imp-seances');
       vue.lignes.forEach(function (l, i) {
         var b = el('button', 'imp-seance' + (l.grise ? ' grise' : ''));
@@ -12182,7 +12232,7 @@
           liste.appendChild(d);
         }
       });
-      cible.appendChild(liste);
+      // 23/12/2026 (revue des écrans, F24) — ce qui bloque et le bouton d'abord ; la liste des séances (60 lignes, 5 000 px) se déplie en dessous.
       if (vue.noms.length) {
         cible.appendChild(el('div', 'imp-groupe', vue.titreNoms));
         var r = el('div', 'imp-rattacher');
@@ -12203,6 +12253,11 @@
         var refus = el('p', 'imp-ok imp-erreur', vue.erreur);
         refus.setAttribute('role', 'alert');
         cible.appendChild(refus);
+      }
+      var nSeances = vue.lignes.length, longues = vue.lignes.filter(function (l) { return l.duree && !l.grise; }).length;
+      if (nSeances) {
+        cible.appendChild(ligneRepliee('imp-liste', (nSeances > 1 ? 'Voir les ' + nSeances + ' séances, une par une' : 'Voir la séance') +
+          (longues ? ' · ' + longues + (longues > 1 ? ' durées' : ' durée') + ' à vérifier' : ''), liste, listeOuverte));
       }
       return cible;
     }
@@ -12899,7 +12954,7 @@
         c.medailles.forEach(function (m) {
           var l = el('div', 's-med');
           l.appendChild(el('i'));
-          l.appendChild(doc.createTextNode(m.nom + (m.mesure ? ' · ' + m.mesure : '')));
+          l.appendChild(medailleSociale(m));
           meds.appendChild(l);
         });
         carte.appendChild(meds);
@@ -13097,6 +13152,12 @@
       cible.appendChild(pc);
     }
   }
+  // Une médaille du fil : l'exercice, sa mesure, puis ce qui a été battu.
+  function medailleSociale(m) {
+    var t = el('span', null, m.nom + (m.mesure ? ' · ' + m.mesure : ''));
+    t.appendChild(typesDeMedaille(m.types));
+    return t;
+  }
   function detailDuJour(r) {
     var d = el('div', 's-detail');
     d.appendChild(el('h3', null, (r.titre ? r.titre + ' · ' : '') + r.quand + ' · ' + r.tonnes));
@@ -13104,7 +13165,7 @@
       var meds = el('div', 's-meds');
       r.medailles.forEach(function (m) {
         var l = el('div', 's-med'); l.appendChild(el('i'));
-        l.appendChild(doc.createTextNode(m.nom + (m.mesure ? ' · ' + m.mesure : '')));
+        l.appendChild(medailleSociale(m));
         meds.appendChild(l);
       });
       d.appendChild(meds);
@@ -13898,11 +13959,13 @@
   // L'écran de la discussion. LE CHAMP N'EST JAMAIS RECRÉÉ tant que l'écran reste ouvert : la discussion se relit toutes les quelques
   // secondes, et refaire le champ couperait le clavier et le mot en cours. Seuls le haut, le repos et les bulles se redessinent.
   // vue = { retour, surRetour, pastilles, muet, surMuet, repos, regle, messages, choisi, surChoisir, rapides, max, message, surEnvoyer }
+  // Le champ garde ce qu'on tape d'un dessin à l'autre, pour UNE personne dans UN groupe (`vue.pour`) : l'un des deux change, il se refait vide.
   function rendreDiscussion(cible, vue) {
     var d = cible.querySelector('.g-disc');
-    if (!d) {
+    if (!d || d.pour !== vue.pour) {
       vider(cible);
       d = el('div', 'g-disc');
+      d.pour = vue.pour;
       ['g-disc-tete', 'g-disc-repos', 'g-disc-fil', 'g-disc-message', 'g-disc-vite'].forEach(function (c) { d.appendChild(el('div', c)); });
       d.querySelector('.g-disc-fil').setAttribute('aria-live', 'polite');
       var f = el('form', 'g-disc-saisie');
@@ -14349,6 +14412,7 @@
     rendreFeuilleInstaller: rendreFeuilleInstaller,
     rendreFeuilleSignalement: rendreFeuilleSignalement, rendreFeuilleRetour: rendreFeuilleRetour,
     rendreCarteSemaine: rendreCarteSemaine,
+    rendrePremiereLecture: rendrePremiereLecture,
     rendreCoachDeLAccueil: rendreCoachDeLAccueil,
     rendreEquilibres: rendreEquilibres,
     rendreBonhomme: rendreBonhomme,

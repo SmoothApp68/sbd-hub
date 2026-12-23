@@ -237,6 +237,7 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
     const rien = () => {};
     const rs = [R('a', 'Corps entier A', 1, 'Mon programme'), R('b', 'Corps entier B', 2, 'Mon programme')];
     const peints = [];
+    let boutons = 0;
     const ctx = {
       Moteur: window.THMoteur, Profil: window.THProfil, Routines, Deraille: { routineDuJour: () => null, etatDepuisLignes: () => null },
       Donnees: { monProfil: async () => ({ id: 'u1', intention: 'progresser', programme_construit_dossier: 'Mon programme' }) },
@@ -245,7 +246,7 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
       userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
       parcoursSuitLeProfil: rien, niveauSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, objectifsSuiventLeProfil: rien,
-      rendreCoachDeLAccueil: rien, majAFaireDeProgramme: rien
+      rendreCoachDeLAccueil: rien, majAFaireDeProgramme: rien, rendreBoutonParler: () => { boutons += 1; }
     };
     vm.createContext(ctx);
     ['dossiersDeProgramme', 'dossiersOrdonnes', 'laSeanceDAujourdhui', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
@@ -256,6 +257,8 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
     ctx.ecranCourant = 'saisie';
     await ctx.chargerProfil();
     expect(peints.length).toBe(2);
+    // M21 — « Parler au coach » suit la ligne de profil sur les deux écrans où il vit.
+    expect(boutons).toBe(2);
   });
 
   test('un dossier construit sans routine n\'est pas un « programme en cours » de la bibliothèque : deux notions, deux noms', () => {

@@ -427,6 +427,7 @@ function bac(options) {
     },
     routines: o.nonLues ? [] : (o.routines || []).slice(),
     etatRoutines: o.nonLues ? { code: 'echec', message: 'Pas de réseau.' } : { code: 'ok' },
+    adopterLaRoutineEcrite: async () => {},
     chargerRoutines: async () => {
       journal.chargements++;
       if (o.chargementHS && o.chargementHS()) { ctx.etatRoutines = { code: 'echec', message: 'Pas de réseau.' }; return false; }
@@ -1385,7 +1386,7 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     expect(b.ctx.construit).toBeNull();
   });
 
-  test('l’aperçu : « 3 × 4 », la zone sous la ligne, les phrases de la famille dans la voix', async () => {
+  test('l’aperçu : « 3 × 4 », la zone sous la ligne, les phrases de la famille sous « Comment il est construit »', async () => {
     const b = famille();
     await b.appel('ouvrirApercuProgramme()');
     const v = b.vue();
@@ -1395,13 +1396,15 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     expect(v.routines[1].exercices[0].series).toBe('3\u00a0\u00d7\u00a04');
     const bas = v.routines[3].exercices[0];
     expect(bas.series).toBe('3\u00a0\u00d7\u00a04');
-    expect(v.voix.some((t) => /^Dans la semaine/.test(t))).toBe(true);
-    expect(v.voix.some((t) => /grosse série puis des reculs/.test(t))).toBe(false);
-    expect(v.voix.some((t) => /Chaque jour a sa zone/.test(t))).toBe(true);
+    // 23/12/2026 (M23) — ce qui explique la construction est replié ; devant, il ne reste que ce qu'il faut savoir ou faire.
+    expect(v.construction.some((t) => /^Dans la semaine/.test(t))).toBe(true);
+    expect(v.construction.some((t) => /grosse série puis des reculs/.test(t))).toBe(false);
+    expect(v.construction.some((t) => /Chaque jour a sa zone/.test(t))).toBe(true);
+    expect(v.voix.some((t) => /^Dans la semaine|Chaque jour a sa zone/.test(t))).toBe(false);
     // le haut de l'aperçu d'avant (Muscle, Forme) ne change pas
     const m = famille({ profil: { objectif: 'muscle' } });
     await m.appel('ouvrirApercuProgramme()');
-    expect(m.vue().voix.some((t) => /Dans la semaine/.test(t))).toBe(false);
+    expect(m.vue().voix.concat(m.vue().construction).some((t) => /Dans la semaine/.test(t))).toBe(false);
     m.vue().routines.forEach((r) => r.exercices.forEach((x) => expect(x.series).not.toMatch(/recul/)));
   });
 

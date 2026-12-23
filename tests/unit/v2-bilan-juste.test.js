@@ -65,12 +65,12 @@ describe('BIL-5 : le fait de tête n’est jamais à zéro, et le même partout'
     tete, tonnes: { kg: 0 }, reps: { reps: 0, series: 0 }, zones: [{ cle: 'dos', libelle: 'Dos', pct: 100 }], barres: null, avance: null,
     charge: { slug: 'pompes', nom: 'Pompes', variante: 'corps', kg: null, reps: 45, avant: 29, vie: true } },
     medaillesAnnee: { total: 2, niveaux: { or: 2, argent: 0, bronze: 0 }, orsDe: { charge: false, sansCharge: true }, medailles: [] }, ors: { gagnes: 2, enTitre: 1, jusqua: '2026-12-31' } });
-  test('l’année au poids du corps : ses reps en tête et sur la plaque, aucun « 0 t », et l’or dit avec ses mots', () => {
+  test('l’année au poids du corps : ses reps en tête et sur la plaque, aucun « 0 t »', () => {
     const s = Annee.sequence3D(vue({ mode: 'reps', reps: 6836, series: 292 }));
     expect(s.map((e) => e.cle)).toEqual(['ouverture', 'reps', 'muscle', 'medailles', 'charge', 'plaque']);
     expect(nb(JSON.stringify(s))).not.toMatch(/[^\d,]0 (t|kg|reps)\b/);
     expect(nb(s[5].donnees.faits.a)).toMatch(/6 836 reps/);
-    expect(s[3].donnees.legende).toEqual([['Or', 'ton meilleur résultat sur l’exercice', 'or']]);   // ni argent ni bronze gagnés : pas dans la légende
+    expect(s[3].donnees.legende).toBe('Une médaille : tu n’avais jamais fait ça sur l’exercice.');
     expect(nb(s[4].donnees.avant)).toBe('Avant 2026 : 29 reps');   // `avant` couvre tout l'historique, pas la seule année 2025
   });
 });
@@ -118,16 +118,16 @@ describe('BIL-4 : un partage refusé hors d’un toucher attend le toucher suiva
   });
 });
 
-describe('les ors encore en titre, et les mots', () => {
+describe('les médailles au poids du corps, et les mots', () => {
   const FICHES = { pompes: { slug: 'pompes', nom: 'Pompes', mesure: 'reps', charge: 'aucune', equipement: 'aucun' } };
   const reps = { a: 10, b: 15, c: 20 };
   const corpus = { journal: [], catalogue: () => FICHES,
     seances: [['c', '2026-06-01'], ['b', '2026-03-01'], ['a', '2025-12-01']].map(([id, j]) => ({ id, debut: j + 'T10:00:00Z', statut: 'terminee' })),
     series: Object.keys(reps).map((id) => ({ id: 's' + id, session_id: id, exercise_slug: 'pompes', rang: 1, type_serie: 'travail', charge_kg: null, reps: reps[id] })) };
   corpus.seriesDe = (id) => corpus.series.filter((x) => x.session_id === id);
-  test('au poids du corps, le dernier or gagné tient : « 2 ors gagnés, 1 encore en titre » (il disait 0)', () => {
-    const o = Faits.creer().orsDeLaPeriode(corpus, { type: 'annee', cle: '2026', debut: '2026-01-01', fin: '2026-12-31' }, new Date('2027-01-01T10:00:00Z'));
-    expect([o.gagnes, o.enTitre]).toEqual([2, 1]);
+  test('au poids du corps, une médaille à chaque fois que les reps montent, et son type', () => {
+    const m = Faits.creer().repartitionDesMedailles(corpus, '2026-01-01', '2026-12-31');
+    expect([m.total, m.types]).toEqual([2, [{ cle: 'corps', libelle: 'Reps au poids du corps', n: 2 }]]);
   });
   test('« Cuisse droite » ; la clé en base reste « droit »', () => {
     const c = global.THCorps.champs().filter((x) => x.zone === 'cuisse' && x.cote === 'droit')[0];

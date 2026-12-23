@@ -90,7 +90,7 @@ const avant = (function () {
     se.series.forEach(function (x, k) {
       if (!x || !Modele.estTravail(x)) return;
       var r = Modele.recordsBattus(seancesDuSlug(x.exercise_slug), se, k, Modele.optionsDeRecord(index[x.exercise_slug] || null)).records
-        .map(function (q) { var y = Object.assign({}, q); delete y.niveau; return y; });   // l'oracle d'avant n'a pas de niveau
+        ;
       if (!r.length) return;
       var nom = Modele.nomParle(index[x.exercise_slug] ? index[x.exercise_slug].nom : x.exercise_slug);   // 23/12/2026 (L23) : la casse du catalogue, voulue
       out.push({ seanceId: se.id, debut: se.debut, slug: x.exercise_slug,
@@ -201,9 +201,7 @@ const sansSerie = (r) => {
   const c = Object.assign({}, r);
   delete c.serieId;
   delete c.serie;   // 23/12/2026 — la série elle-même (la meilleure du mois se choisit dessus), vérifiée à part comme `serieId`
-  // 11/12/2026 — les médailles ont un NIVEAU (or, argent, bronze), dérivé du type ; l'oracle d'avant n'en a pas.
-  delete c.niveau;
-  if (Array.isArray(c.records)) c.records = c.records.map((x) => { const y = Object.assign({}, x); delete y.niveau; return y; });
+  delete c.types;   // 23/12/2026 — les types nommés de la médaille, vérifiés par `v2-une-seule-medaille.test.js`
   return c;
 };
 const serieDuRecord = (r) => seriesDe(r.seanceId).filter((x) => x.id === r.serieId)[0];
@@ -255,8 +253,9 @@ describe('58-1 — le module des faits rend exactement ce que rendait app.js', (
   });
 
   test('⚠️ la séance en cours : les records de chaque série (la médaille) et ceux du jour (« Terminer »)', () => {
-    // La séance la plus récente, rouverte « en cours » : ses séries validées.
-    const derniere = local.seances[0];
+    // La séance la plus récente qui porte une médaille, rouverte « en cours » : ses séries validées.
+    const medaillees = new Set(faits.seancesAvecSeries(corpus()).filter((se) => faits.recordsDeLaSeance(corpus(), se).length).map((se) => se.id));
+    const derniere = local.seances.filter((s) => medaillees.has(s.id))[0];
     const exercices = [];
     seriesDe(derniere.id).forEach((s) => {
       let e = exercices[exercices.length - 1];
@@ -268,7 +267,7 @@ describe('58-1 — le module des faits rend exactement ce que rendait app.js', (
       expect([i, j, faits.recordsDeLaSerie(corpus(), seance, i, j).records]).toEqual([i, j, avant.recordsDeLaSerie(i, j)]);
     }));
     const duJour = faits.recordsDuJour(corpus(), seance);
-    expect(duJour).toEqual(avant.recordsDuJour());
+    expect(sansSerie(duJour)).toEqual(avant.recordsDuJour());
     expect(duJour.length).toBeGreaterThan(0);   // sinon la comparaison ne prouverait rien
     slugs.forEach((slug) => {
       expect(faits.historiqueDesRecords(corpus(), seance, slug)).toEqual(avant.historiqueDesRecords(slug));
@@ -376,7 +375,7 @@ describe('58-2 — le journal des records : ce que la fonction des records a con
           if (r.type === 'charge_a_reps' && l.reps !== r.reps) fautes.push('reps');
           if (r.type === 'reps_a_charge' && l.charge !== r.charge) fautes.push('charge');
           if (r.type === 'volume_seance' && l.unite !== r.unite) fautes.push('unite');
-          if (l.sur_douze_mois !== r.douzeMois) fautes.push('douze mois');
+          if (l.sur_douze_mois !== false) fautes.push('douze mois');
           if (l.battu_le !== se.debut || l.exercise_slug !== m.slug) fautes.push('séance');
         });
       });
@@ -394,12 +393,8 @@ describe('58-2 — le journal des records : ce que la fonction des records a con
     expect(vus.has('volume_seance')).toBe(false);
     // 120 (D1) — et jamais `un_rm_estime` : le corpus en écrivait avant (le couché 122,5 × 5 puis × 6).
     expect(vus.has('un_rm_estime')).toBe(false);
-    // La fenêtre des 12 mois : vraie pour un matériel de salle, fausse à la barre.
-    expect(journal.some((l) => l.sur_douze_mois)).toBe(true);
-    expect(journal.some((l) => !l.sur_douze_mois)).toBe(true);
-    journal.forEach((l) => {
-      if (equipDe[l.exercise_slug] === 'barre') expect([l.set_id, l.sur_douze_mois]).toEqual([l.set_id, false]);
-    });
+    // 23/12/2026 — une médaille se compare à toute la vie, une machine aussi : plus aucune ligne neuve n'est « sur douze mois ».
+    expect(journal.some((l) => l.sur_douze_mois)).toBe(false);
   });
 
   test('⚠️ « Terminer » et le remplissage écrivent les MÊMES lignes pour la même séance', () => {
@@ -407,7 +402,7 @@ describe('58-2 — le journal des records : ce que la fonction des records a con
     // la feuille « Terminer » (et la médaille) passent par `recordsDeLaSerie`,
     // le remplissage par `recordsDeLaSeance`. Deux chemins, une seule vérité.
     let comparees = 0;
-    local.seances.slice(0, 40).forEach((s) => {
+    local.seances.slice(0, 80).forEach((s) => {
       const se = toutes.filter((x) => x.id === s.id)[0];
       const passe = f.journalDeLaSeance(corpus(), se, 'u1');
       if (!passe.length) return;
@@ -474,7 +469,7 @@ describe('58-2 — le journal des records : ce que la fonction des records a con
       { set_id: 's', session_id: 'S', exercise_slug: 'presse', type: 'cap', valeur: 150, battu_le: t }] }), [
       { set_id: 's', session_id: 'S', exercise_slug: 'presse', type: 'volume_seance', valeur: 603, unite: 'kg', battu_le: t },
       { set_id: 's', session_id: 'S', exercise_slug: 'presse', type: 'cap', valeur: 150, battu_le: t }]);
-    expect(m.map((x) => x.types)).toEqual([['cap', 'volume_seance']]);
+    expect(m.map((x) => x.types)).toEqual(['Charge la plus lourde']);
   });
 
 });

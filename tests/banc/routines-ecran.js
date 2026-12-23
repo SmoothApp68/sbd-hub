@@ -135,6 +135,22 @@ const ALIAS_COMMUNS = [
   { alias: 'Deadlift (Barbell)', slug: 'souleve-terre', source: 'hevy' }
 ];
 
+// 23/12/2026 — UNE EXCEPTION DIT CE QUE L'ÉCRAN MONTRAIT (comme `direLEcran` du banc de séance) : « Timeout 30000ms » ne dit ni si la page a fini de charger, ni
+// quelle vue est affichée, ni quelles attentes ont touché leur plafond avant. Une seule ligne, la dernière : `tout.js` ne montre que la fin du journal.
+let pagePrincipale = null;
+const direLException = async (e) => {
+  console.log(String((e && e.stack) || e));
+  const lecture = pagePrincipale ? pagePrincipale.evaluate(() => ({
+    adresse: location.pathname, chargee: document.readyState, cachee: document.visibilityState,
+    vues: Array.from(document.querySelectorAll('main > section')).filter((x) => !x.hidden).map((x) => x.id),
+    liste: ((document.getElementById('liste-routines') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+    sync: (document.getElementById('etat-sync') || {}).textContent
+  })).catch((x) => ({ illisible: String(x).slice(0, 120) })) : null;
+  const vu = await Promise.race([lecture, new Promise((r) => setTimeout(() => r({ illisible: 'la page ne répond pas en 5 s' }), 5000))]);
+  console.log('à l’écran au moment de l’exception : ' + JSON.stringify(Object.assign({}, vu, { enVol: reseau.enVol, requetes: reseau.total, plafonds: statAttente.plafonds })));
+  process.exit(1);
+};
+
 (async () => {
   await require('./verrou.js').prendre();   // 168
   // ── Le Supabase de papier, avec les DEUX index uniques de la vraie base ──
@@ -270,7 +286,7 @@ const ALIAS_COMMUNS = [
   };
   await ctx.addInitScript(SCRIPT_JETON);
 
-  const page = await ctx.newPage();
+  const page = pagePrincipale = await ctx.newPage();
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 140)));
 
@@ -2792,4 +2808,4 @@ const ALIAS_COMMUNS = [
   await nav.close();
   await new Promise((r) => serveur.close(r));
   process.exit(echecs ? 1 : 0);
-})();
+})().catch(direLException);

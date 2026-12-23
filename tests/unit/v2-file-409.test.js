@@ -160,7 +160,7 @@ describe('les files DÉJÀ bloquées sur le téléphone se débloquent au démar
 
   test('débloquée : la séance repart en tête, version montée, essais remis à zéro', () => {
     const avant = fileDu2609();
-    const r = Attente.reparerConflitsEnCours(avant);
+    const r = Attente.reparerRefusResolus(avant);
     expect(r.entrees).toBe(1);
     const b = r.file.find((e) => e.cle === 'sessions:B');
     expect(b.bloquee).toBeNull();
@@ -174,7 +174,7 @@ describe('les files DÉJÀ bloquées sur le téléphone se débloquent au démar
     f = Attente.marquerEchec(f, 'sets:X', RANG);
     let g = Attente.poser([], seance('Y', 'terminee'));
     g = g.map((e) => Object.assign({}, e, { bloquee: { code: '23505', message: 'sessions_pkey' } }));
-    const r = Attente.reparerConflitsEnCours(f.concat(g.map((e) => Object.assign({}, e, { seq: 9 }))));
+    const r = Attente.reparerRefusResolus(f.concat(g.map((e) => Object.assign({}, e, { seq: 9 }))));
     expect(r.entrees).toBe(0);
     expect(r.file.every((e) => !!e.bloquee)).toBe(true);
   });
@@ -182,12 +182,12 @@ describe('les files DÉJÀ bloquées sur le téléphone se débloquent au démar
   test('le nom de la contrainte sur une autre table ne débloque rien', () => {
     const f = [{ cle: 'sets:B', seq: 1, table: 'sets', op: 'remplacer', id: 'B', version: 1,
       bloquee: { code: CONFLIT.code, message: CONFLIT.message } }];
-    expect(Attente.reparerConflitsEnCours(f).entrees).toBe(0);
+    expect(Attente.reparerRefusResolus(f).entrees).toBe(0);
   });
 
   test('rien à réparer : la file rendue est équivalente, zéro entrée', () => {
     const f = Attente.poser([], seance('B', 'en_cours'));
-    const r = Attente.reparerConflitsEnCours(f);
+    const r = Attente.reparerRefusResolus(f);
     expect(r.entrees).toBe(0);
     expect(r.file).toEqual(f);
   });

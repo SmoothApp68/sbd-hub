@@ -274,6 +274,11 @@
     return phrases.length ? phrases.join(' ') : null;
   }
 
+  // Un des écarts laisse-t-il un muscle sous le repère bas de la semaine (`Modele.PLANCHER_DE_SERIES`) ? L'aperçu le dit alors sans rien déplier.
+  function unMuscleSousLePlancher(faits) {
+    return !!faits && Array.isArray(faits.ecarts) && faits.ecarts.some(function (x) { return !!x.texte && x.valeur < racine.THModele.PLANCHER_DE_SERIES - 1e-9; });
+  }
+
   // Le réglage « À fond » que le temps choisi ne laisse pas passer : le fait et le remède vérifié (jamais la cause : le temps, ou le repère par muscle et par séance). `null` : rien à dire.
   function phraseDuReglage(faits, seances) {
     var r = faits && faits.reglage;
@@ -473,7 +478,7 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites, phraseDuReglage: phraseDuReglage,
+    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
     volumeDe: volumeDe,
     valider: valider
   };

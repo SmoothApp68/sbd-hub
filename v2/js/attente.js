@@ -223,20 +223,36 @@
     return texte.indexOf(CONTRAINTE_EN_COURS) >= 0;
   }
 
-  // Un envoi, et sa résolution si la base répond « une seule en cours » :
-  // refermer les autres séances ouvertes, puis renvoyer AUSSITÔT. Rend l'erreur
-  // qui reste (null si l'entrée est passée) ; ne lève jamais. `executer` et
-  // `refermerSauf` sont fournis par l'appelant — ce module ne touche pas au
+  // 23/12/2026 (ROU-1) — LA ROUTINE N'EXISTE PLUS (supprimée ici ou sur un autre appareil). La base dit déjà ce que ça vaut : une séance
+  // devient « sans routine » (`sessions_routine_fk`, ON DELETE SET NULL), un choix de la semaine disparaît avec elle
+  // (`semaine_choix_routine_id_fkey`, ON DELETE CASCADE). Un envoi arrivé APRÈS la suppression reçoit le même sort, au lieu d'un refus à vie.
+  // Reconnue au NOM de la clé : tout autre 23503 reste un refus.
+  var CLES_VERS_LA_ROUTINE = {};
+  CLES_VERS_LA_ROUTINE[SESSIONS] = 'sessions_routine_fk';
+  CLES_VERS_LA_ROUTINE[SEMAINE_CHOIX] = 'semaine_choix_routine_id_fkey';
+  function routineDisparue(op, erreur) {
+    var cle = op && CLES_VERS_LA_ROUTINE[op.table];
+    if (!cle || !erreur || String(erreur.code || '') !== '23503') return false;
+    return (String(erreur.message || '') + ' ' + String(erreur.details || '')).indexOf(cle) >= 0;
+  }
+
+  // Un envoi, et ce qui se résout sans quitter la vidange : « une seule en cours » (refermer les autres séances ouvertes, puis renvoyer
+  // AUSSITÔT) et la routine disparue (la séance repart sans elle). Les deux peuvent se suivre, chacune une fois. Rend l'erreur qui reste
+  // (null si l'entrée est passée) ; ne lève jamais. `executer` et `refermerSauf` sont fournis par l'appelant — ce module ne touche pas au
   // réseau, et c'est ce qui rend la règle testable sans navigateur.
   async function envoyer(op, executer, refermerSauf) {
-    try { await executer(op); return null; }
-    catch (e) {
-      if (!op || op.table !== SESSIONS || !estConflitEnCours(e)) return e;
-      try {
-        await refermerSauf(op.id);
-        await executer(op);
-        return null;
-      } catch (e2) { return e2; }
+    var envoi = op, referme = false;
+    for (;;) {
+      try { await executer(envoi); return null; }
+      catch (e) {
+        if (!op || op.table !== SESSIONS) return e;
+        if (estConflitEnCours(e) && !referme) {
+          referme = true;
+          try { await refermerSauf(op.id); } catch (e2) { return e2; }
+        } else if (routineDisparue(op, e) && envoi.donnees && envoi.donnees.routine_id) {
+          envoi = Object.assign({}, envoi, { donnees: Object.assign({}, envoi.donnees, { routine_id: null }) });
+        } else return e;
+      }
     }
   }
 
@@ -700,6 +716,10 @@
       }
       return { file: sans, suite: 'caduque' };
     }
+    // Le choix de la semaine d'une routine supprimée : il part avec elle.
+    if (op && op.table === SEMAINE_CHOIX && routineDisparue(op, erreur)) {
+      return { file: retirer(file, op.cle, op.version || 1), suite: 'caduque' };
+    }
     if (orpheline(file, op, erreur)) {
       return { file: retirer(file, op.cle, op.version || 1), suite: 'abandonnee' };
     }
@@ -857,11 +877,11 @@
   // `sessions_une_seule_en_cours` ; `estConflitEnCours` ne la rouvre pas, elle
   // est déjà sur le disque. On lève le blocage — seulement celui-là, reconnu à
   // son nom : la vidange saura désormais le résoudre.
-  function reparerConflitsEnCours(file) {
+  function reparerRefusResolus(file) {
     var entrees = 0;
     var neuve = (file || []).map(function (e) {
-      if (!e || !e.bloquee || e.table !== SESSIONS) return e;
-      if (!estConflitEnCours(e.bloquee)) return e;
+      if (!e || !e.bloquee) return e;
+      if (!(e.table === SESSIONS && estConflitEnCours(e.bloquee)) && !routineDisparue(e, e.bloquee)) return e;
       entrees++;
       return Object.assign({}, e, {
         version: (e.version || 1) + 1, bloquee: null, essais: 0
@@ -1117,7 +1137,7 @@
     estConflitEnCours: estConflitEnCours,
     envoyer: envoyer,
     CONTRAINTE_EN_COURS: CONTRAINTE_EN_COURS,
-    reparerConflitsEnCours: reparerConflitsEnCours,
+    reparerRefusResolus: reparerRefusResolus,
     poser: poser,
     fusionnerLue: fusionnerLue,
     ordonnee: ordonnee,

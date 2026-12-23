@@ -13705,6 +13705,13 @@ const SETS_IMPORTES = [
     await attendre(1200);
     const parisAvantC = parisBase(sid).length;
     const violC = gardeBanc.violations;
+    // 23/12/2026 (PLA2-2) — la dernière fois, l'exercice n'y était qu'une fois : la seconde occurrence n'a pas de charge d'avant, la personne tape la sienne.
+    const ligneC = page.locator('.bloc-seance').nth(3).locator('.ligne-serie').nth(0);
+    const videC = [await ligneC.locator('input').nth(0).inputValue(), await ligneC.locator('input').nth(0).getAttribute('placeholder')];
+    ok('[A51] la seconde occurrence, absente la dernière fois, ne recopie pas la charge de la première',
+      videC[0] === '' && !/\d/.test(videC[1] || ''), JSON.stringify(videC));
+    await ligneC.locator('input').nth(0).fill('40');
+    await ligneC.locator('input').nth(1).fill('8');
     await validerDansBloc(3, 0);
     await attendre(1500);
     const c1 = await etatA();

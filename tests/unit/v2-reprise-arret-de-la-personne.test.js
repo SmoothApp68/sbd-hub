@@ -4,7 +4,9 @@
 // vies entières a montré trois défauts que les tests d'une seule reprise ne voyaient pas :
 //   1. LA DOSE SE LIT SUR L'ARRÊT DE LA PERSONNE. Un arrêt de 38 jours donnait la dose de six semaines à 20 exercices sur 26 : faits une fois par semaine, ils étaient absents
 //      depuis 39 à 45 jours. L'exercice qui se pratiquait encore au moment de l'arrêt lit l'arrêt ; celui qui était déjà laissé de côté depuis des mois lit sa propre absence.
-//   2. NIVEAU SOUS LA ZONE : la dose passait devant la décision du 16/11 (viser le bas de la zone). Elle s'applique maintenant à la charge estimée au bas de la zone.
+//   2. NIVEAU SOUS LA ZONE : la dose passait devant la décision du 16/11 (viser le bas de la zone). La visée est maintenant le bas de la zone, la charge ne dépasse jamais
+//      l'estimation du 16/11, et UNE SEULE BAISSE s'applique (second rejeu : 25 kg × 7 revenait à 15 kg × 9 après cinq semaines, l'estimation puis la dose se multipliaient) :
+//      la part se lit sur la charge qui donnait le bas de la zone au même effort qu'avant.
 //   3. I167 (« la suite lit aujourd'hui ») sonnait à chaque retour : les séances d'une reprise en marches ne votent pas, la date du fondement reste celle d'avant la pause.
 process.env.TZ = 'Europe/Paris';
 require('../../v2/js/modele.js');
@@ -124,36 +126,65 @@ const plan = (r, jour, derniere, mutation) => {
   return { x: p.exercices[0], erreurs: T.verifierPlan(p, e).erreurs };
 };
 
-describe('niveau sous la zone : la dose s’applique à la charge estimée au bas de la zone (décision du 16/11)', () => {
-  // 60 kg × 4 en zone 6-8 (Mix). L'estimation au bas de la zone, avec 2 reps en réserve : 52,5 kg × 6.
+describe('niveau sous la zone : la visée est le bas de la zone (décision du 16/11), et une seule baisse s’applique', () => {
+  // 60 kg × 4 en zone 6-8 (Mix), réserve non notée. Au même effort, le bas de la zone se fait à 56,7 kg (68 ÷ 1,2) ; l'estimation du 16/11, 2 reps gardées : 52,5 kg.
   const MIX = { correction: 'mix' };
   const histoire = () => hebdo(plusJours(AVANT, -6), 60, 4);
-  function suivre(n) {
-    let h = histoire(), jour = RETOUR;
+  function suivre(n, h0, plus) {
+    let h = h0 || histoire(), jour = RETOUR;
     const sortie = [];
     for (let i = 0; i < n; i++) {
-      const r = calcul(h, jour, undefined, MIX);
+      const r = calcul(h, jour, undefined, plus || MIX);
       sortie.push(Object.assign(r, { derniere: h[h.length - 1], jour }));
       h = h.concat([groupe('n' + i, jour, faite(r.consigne))]);
       jour = plusJours(jour, 7);
     }
     return sortie;
   }
-  test('DISCRIMINANT — le retour vise le bas de la zone, à la dose de la charge estimée : 47,5 kg × 6, pas 55 kg × 4', () => {
+  test('DISCRIMINANT — une seule baisse : 50 kg × 6 (la part de la charge au même effort), ni 47,5 kg (la part de l’estimation, deux marges), ni 55 kg × 4', () => {
     const k = suivre(1)[0].consigne;
-    expect([k.etat, k.ligne.charge, k.ligne.vise, k.palier, k.niveau]).toEqual(['reprise_longue', 47.5, 6, 60, 4]);
+    expect([k.etat, k.ligne.charge, k.ligne.vise, k.palier, k.niveau]).toEqual(['reprise_longue', 50, 6, 60, 4]);
     expect(k.fondement.retrouve).toEqual({ depuis: 52.5, part: 0.9, remontee: 'marche', bas: { palier: 60, niveau: 4, reserve: null } });
+    // La marge de la dose reste entière en force : 50 kg × 6 demande moins que la part du max estimé d'avant (68 kg), un cran d'arrondi près.
+    expect(M.unRMEpley(50, 6) <= 0.9 * M.unRMEpley(60, 4) + 2.5).toBe(true);
+    expect(M.unRMEpley(50, 6) >= 0.9 * M.unRMEpley(60, 4) - 2.5).toBe(true);
   });
   test('jamais une charge au-dessus de celle d’avant l’arrêt : la charge remonte jusqu’à 52,5 kg × 6, puis la progression ordinaire repart de là', () => {
     const l = suivre(4);
     expect(l.map((r) => lu(r).concat([r.consigne.palier]))).toEqual([
-      ['reprise_longue', 47.5, 6, 60], ['reprise_courte', 52.5, 6, 60], ['progression', 52.5, 7, 52.5], ['progression', 52.5, 8, 52.5]]);
-    expect(l[1].consigne.fondement.retour).toEqual({ faite: 47.5, lue: midi(RETOUR), bas: { palier: 60, niveau: 4, reserve: null } });
+      ['reprise_longue', 50, 6, 60], ['reprise_courte', 52.5, 6, 60], ['progression', 52.5, 7, 52.5], ['progression', 52.5, 8, 52.5]]);
+    expect(l[1].consigne.fondement.retour).toEqual({ faite: 50, lue: midi(RETOUR), bas: { palier: 60, niveau: 4, reserve: null } });
     l.forEach((r) => expect(r.consigne.ligne.charge <= 60).toBe(true));
-    // Même quand l'estimation au bas de la zone dépasse la charge de travail (une grosse réserve notée) : bornée à la charge de travail.
+    // Même quand l'estimation au bas de la zone dépasse la charge de travail (une grosse réserve notée) : bornée à la charge de travail, et la ligne un cran au moins dessous.
     const facile = hebdo(plusJours(AVANT, -6), 60, 5).map((g) => Object.assign({}, g, { series: g.series.map((s) => Object.assign({}, s, { ressenti: 'reste_3_plus' })) }));
     const k = calcul(facile, RETOUR, undefined, MIX).consigne;
-    expect([k.fondement.retrouve.depuis <= 60, k.ligne.charge < k.fondement.retrouve.depuis, k.ligne.vise]).toEqual([true, true, 6]);
+    expect([k.fondement.retrouve.depuis, k.ligne.charge, k.ligne.vise]).toEqual([60, 52.5, 6]);
+  });
+  // Une machine à pile, crans de 5 kg : 25 kg × 7 en zone 9-12. Au même effort, 9 reps se font à 23,7 kg ; l'estimation du 16/11 : 22,6 kg, donc 20 kg au cran du dessous.
+  const PILE = { correction: 'hypertrophie', equipement: 'machine' };
+  const pile = (fin) => hebdo(fin || plusJours(AVANT, -6), 25, 7);
+  test('DISCRIMINANT — gros crans, cinq semaines : 20 kg × 9, pas 15 kg × 9 ; le retour est déjà au bas de la zone, la progression ordinaire prend la suite', () => {
+    const l = suivre(3, pile(), PILE);
+    expect(l.map((r) => lu(r).concat([r.consigne.palier]))).toEqual([['reprise_longue', 20, 9, 25], ['progression', 20, 10, 20], ['progression', 20, 11, 20]]);
+    expect(l[0].consigne.fondement.retrouve).toEqual({ depuis: 20, part: 0.9, remontee: 'marche', bas: { palier: 25, niveau: 7, reserve: null } });
+    expect(l.map((r) => plan(r, r.jour, r.derniere).erreurs)).toEqual([[], [], []]);
+    expect(esp(M.pourquoiConsigne(l[0].consigne, 'normal', midi(RETOUR)).etat))
+      .toBe('Reprise après une pause : je pars plus léger, 20 kg × 9, au bas de ta zone. La progression repart à la séance suivante. En général, la force revient vite.');
+  });
+  // Le cran le plus proche se lit EN REDESCENDANT (`auCranLePlusProche`) : vers le haut, cette machine ne connaît que la charge déjà notée (25 kg), et le 20 kg était sauté.
+  test('DISCRIMINANT — gros crans, quatorze semaines : encore 20 kg × 9 (19 kg demandés, le cran le plus proche), pas 15 kg', () => {
+    const long = { avant: '2026-08-25', retour: RETOUR };
+    const k = calcul(pile('2026-08-19'), RETOUR, long, PILE).consigne;
+    expect([k.etat, k.ligne.charge, k.ligne.vise, k.fondement.retrouve.part]).toEqual(['reprise_longue', 20, 9, 0.8]);
+  });
+  test('« Oui » ne repart jamais plus lourd que sans réponse : après plus de douze semaines, la part reste sous le repli du 16/11', () => {
+    const long = { avant: '2026-08-25', retour: RETOUR };
+    const h = hebdo('2026-08-19', 100, 5);
+    const oui = calcul(h, RETOUR, long, MIX).consigne;
+    const sans = M.consigneDExercice(h, null, midi(RETOUR), Object.assign(options(null, MIX), { prudence: M.prudenceDeMontee({ debutant: false, objectif: 'muscle' }) })).consigne;
+    expect([sans.etat, !!sans.fondement.reprisePlancher, sans.ligne.vise]).toEqual(['reprise_longue', true, 6]);
+    expect([oui.ligne.charge, oui.ligne.vise, oui.fondement.retrouve.depuis]).toEqual([77.5, 6, 90]);
+    expect(oui.ligne.charge < sans.ligne.charge).toBe(true);
   });
   test('le plan : aucun invariant ne casse (I204, I15), ni au retour ni à la dernière marche', () => {
     const l = suivre(3);
@@ -167,13 +198,16 @@ describe('niveau sous la zone : la dose s’applique à la charge estimée au ba
     expect(i15({ depuis: 62.5 }).length).toBe(1);
     expect(i15({ bas: { palier: 55, niveau: 4, reserve: null } }).length).toBe(1);
     expect(i15({}, { vise: 4 }).length).toBe(1);
-    expect(i15({}, { charge: 52.5 }).length).toBe(1);
+    // La ligne peut VALOIR la charge du bas de la zone (gros crans), jamais la dépasser, jamais valoir la charge de travail.
+    expect(i15({}, { charge: 52.5 })).toEqual([]);
+    expect(i15({}, { charge: 55 }).length).toBe(1);
+    expect(i15({ depuis: 60 }, { charge: 60 }).length).toBe(1);
   });
   test('les mots : « au bas de ta zone », jamais « sans rep de plus » ni « ta charge d’avant » pour une charge qui n’est pas celle d’avant', () => {
     const l = suivre(2);
     const pourquoi = (r) => esp(M.pourquoiConsigne(r.consigne, 'normal', midi(r.jour)).etat);
-    expect(pourquoi(l[0])).toBe('Reprise après une pause : je pars plus léger, 47,5 kg × 6, au bas de ta zone. Si tes reps passent, la charge remonte à la séance suivante, jusqu’à 52,5 kg. En général, la force revient vite.');
-    expect(pourquoi(l[1])).toBe('Reprise : tes reps sont passées à 47,5 kg, la charge remonte, 52,5 kg × 6, au bas de ta zone. La progression repart à la séance suivante. En général, la force revient vite.');
+    expect(pourquoi(l[0])).toBe('Reprise après une pause : je pars plus léger, 50 kg × 6, au bas de ta zone. Si tes reps passent, la charge remonte à la séance suivante, jusqu’à 52,5 kg. En général, la force revient vite.');
+    expect(pourquoi(l[1])).toBe('Reprise : tes reps sont passées à 50 kg, la charge remonte, 52,5 kg × 6, au bas de ta zone. La progression repart à la séance suivante. En général, la force revient vite.');
     expect(esp(M.libellesConsigne(l[1].consigne, midi(l[1].jour)).gris)).toBe('Reprise : la charge remonte au bas de ta zone.');
   });
   test('niveau dans la zone : rien ne change (la charge d’avant, sans rep de plus)', () => {

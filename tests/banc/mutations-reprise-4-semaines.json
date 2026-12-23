@@ -55,5 +55,17 @@
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-arret-de-la-personne.test.js"] },
   { "nom": "i167-sans-la-seance-lue", "fichier": "v2/js/plan.js",
     "ancien": "return marcheLueParLaConsigne(k) || (k && k.fondement && k.fondement.date ? k.fondement.date : null);", "nouveau": "return k && k.fondement && k.fondement.date ? k.fondement.date : null;",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-arret-de-la-personne.test.js"] },
+  { "nom": "deux-baisses-sous-la-zone", "fichier": "v2/js/moteur.js",
+    "ancien": "auBas !== null ? auBas.memeEffort * part : chargePortee(P, corps) * part - (corps || 0)", "nouveau": "auBas !== null ? Ref * part : chargePortee(P, corps) * part - (corps || 0)",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-arret-de-la-personne.test.js"] },
+  { "nom": "part-de-la-charge-d-avant-a-plus-de-reps", "fichier": "v2/js/moteur.js",
+    "ancien": "auBas !== null ? auBas.memeEffort * part : chargePortee(P, corps) * part - (corps || 0)", "nouveau": "chargePortee(P, corps) * part - (corps || 0)",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-arret-de-la-personne.test.js"] },
+  { "nom": "cran-du-dessus-lu-vers-le-haut", "fichier": "v2/js/moteur.js",
+    "ancien": "if (d === null || !(d < c) || !(d > bas) || memeCharge(d, bas)) break;\n      haut = d; c = d;", "nouveau": "haut = nombre(cran(bas, 1)); if (haut !== null && !(haut < P)) haut = null; break;",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-arret-de-la-personne.test.js"] },
+  { "nom": "i15-ligne-au-dessus-du-bas-de-zone", "fichier": "v2/js/plan.js",
+    "ancien": "!(retrouve.bas ? chR <= depR + 1e-9 && (palR === null || chR < palR) : chR < depR)", "nouveau": "!(retrouve.bas ? true : chR < depR)",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-arret-de-la-personne.test.js"] }
 ]

@@ -3365,7 +3365,7 @@
       var est = estimationAuBasDeZone({ palier: P, niveau: niv, reserve: rs, bas: zone.bas, reserveCible: rv, cran: function (c, sens) { return voisine(c, sens); }, auPlusLeger: auPlusLeger });
       var base = est.charge;
       if (base === null || !(base > 0)) return null;
-      return { base: base > P ? P : base, source: { palier: P, niveau: niv, reserve: rs }, reserve: rv, bas: zone.bas };
+      return { base: base > P ? P : base, memeEffort: Math.min(est.memeEffort, P), source: { palier: P, niveau: niv, reserve: rs }, reserve: rv, bas: zone.bas };
     }
     function repriseAuBasDeZone() {
       var r = referenceAuBasDeZone();
@@ -3667,20 +3667,25 @@
     var borne = (reprise !== AUCUNE_REPRISE || dose !== null || enCours !== null) && zone !== null && niv > zone.haut
       ? { borneZone: { zone: zone.cle, haut: zone.haut, niveau: niv } } : null;
     var viseReprise = borne ? zone.haut : niv;
-    // 23/12/2026 — NIVEAU SOUS LE BAS DE LA ZONE (30 kg × 4 en zone 6-8), la décision du 16/11 vaut aussi pour une reprise à la dose : la charge d'avant est alors celle que
-    // l'estimation ramène au bas de la zone (`referenceAuBasDeZone`, jamais plus lourde que la charge de travail), la visée est le bas de la zone, et la dose est une part de
-    // CETTE charge. La marque le dit (`retrouve.bas` : la source de l'estimation) ; l'épisode en marches remonte jusqu'à elle, pas au-delà. `null` : la charge de travail.
+    // 23/12/2026 — NIVEAU SOUS LE BAS DE LA ZONE (30 kg × 4 en zone 6-8), la décision du 16/11 vaut aussi pour une reprise à la dose : la visée est le bas de la zone, et la charge
+    // ne dépasse jamais celle que l'estimation ramène au bas de la zone (`referenceAuBasDeZone`, jamais plus lourde que la charge de travail). La marque le dit (`retrouve.bas` : la
+    // source de l'estimation) ; l'épisode en marches remonte jusqu'à elle, pas au-delà. `null` : la charge de travail.
     var auBas = dose !== null || enCours !== null ? referenceAuBasDeZone() : null;
     var Ref = auBas !== null ? auBas.base : P, viseRef = auBas !== null ? auBas.bas : viseReprise;
     // La charge d'une part de la table : la part de la charge RÉELLE (corps compris avec un lest ; sans aucune pesée, `corps` nul, la part du lest seul : le bon chiffre est plus bas
     // encore, jamais plus haut), au cran LE PLUS PROCHE, un cran au moins sous la charge d'avant (`auCranLePlusProche`) ; sous le plus petit lest, le plus petit lest.
     // Ni aide, ni corps, ni élastique (aucune part d'une masse) : `null`.
+    // UNE SEULE BAISSE (23/12/2026, vu sur les suites simulées : 25 kg × 7 revenait à 15 kg × 9 après cinq semaines) — sous la zone, la part ne se prend PAS sur l'estimation du
+    // 16/11 (elle garde déjà 2 reps et s'arrondit dessous : les deux marges se multipliaient), ni sur la charge d'avant (à plus de reps, la marge de la dose disparaîtrait) : elle
+    // se prend sur la charge qui donnait le bas de la zone AU MÊME EFFORT qu'avant (`memeEffort`), la même part de force que pour un exercice dans sa zone, arrondie une fois ; et
+    // jamais au-dessus de l'estimation du 16/11 (`Ref`). Elle peut donc VALOIR `Ref` (gros crans) : le retour est alors déjà au bas de la zone, il n'y a pas de marche à remonter.
     var lestIci = equipement === EQUIPEMENT_LEST;
     var chargeALaDose = function (part) {
-      if (!(Ref > 0) || poidsDuCorps || aide || elastique) return null;
-      var c = auCranLePlusProche(Ref, chargePortee(Ref, corps) * part - (corps || 0), voisine, auPlusLeger);
-      if (!(c > 0) && lestIci) c = plusPetitCran(Ref, voisine);
-      return c !== null && c > 0 && c < Ref && !memeCharge(c, Ref) ? c : null;
+      if (!(P > 0) || poidsDuCorps || aide || elastique) return null;
+      var c = auCranLePlusProche(P, auBas !== null ? auBas.memeEffort * part : chargePortee(P, corps) * part - (corps || 0), voisine, auPlusLeger);
+      if (!(c > 0) && lestIci) c = plusPetitCran(P, voisine);
+      if (c === null || !(c > 0) || !(c < P) || memeCharge(c, P)) return null;
+      return c > Ref ? Ref : c;
     };
     var marqueDeDose = function (part, remontee, plus) {
       return Object.assign({ retrouve: Object.assign({ depuis: Ref, part: part, remontee: remontee }, auBas !== null ? { bas: auBas.source } : {}, plus || {}) },
@@ -3696,7 +3701,7 @@
       else {
         partsDeReprise().forEach(function (part) {
           var c = chargeALaDose(part);
-          if (suite === null && c !== null && c > faite && !memeCharge(c, faite)) { suite = c; partSuite = part; }
+          if (suite === null && c !== null && c > faite && !memeCharge(c, faite) && c < Ref && !memeCharge(c, Ref)) { suite = c; partSuite = part; }
         });
       }
       if (suite !== null) {
@@ -6404,6 +6409,10 @@
         (f.repriseDouce === true ? 'ta charge remonte ensuite ' + quandCaRemonte() + '.' : 'la charge remontera vite si elle est facile.');
     }
     if (nombre(r.faite) === null) {
+      // Le retour est déjà à la charge du bas de la zone (`chargeALaDose` peut valoir `depuis`) : rien à remonter, la progression ordinaire prend la suite.
+      if (r.bas && c.ligne && memeCharge(nombre(c.ligne.charge), nombre(r.depuis))) {
+        return 'Reprise après une pause' + DEUX_POINTS + 'je pars plus léger, ' + ligne + mode + '. La progression repart à la séance suivante.';
+      }
       return 'Reprise après une pause' + DEUX_POINTS + 'je pars plus léger, ' + ligne + mode + '. Si tes reps passent, la charge remonte à la séance suivante, jusqu’à ' +
         (r.bas ? '' : 'ta charge d’avant, ') + avant + '.';
     }
@@ -13230,7 +13239,9 @@
     var rs = nombre(p.reserve), rc = nombre(p.reserveCible);
     var maxSource = unRMEpley(p.palier, p.niveau + (rs === null ? 0 : rs));
     var estimee = maxSource / unRMEpley(1, p.bas + (rc === null ? 0 : rc));
-    return { estimee: estimee, charge: auCranInferieur(p.palier, estimee, p.cran, p.auPlusLeger), maxSource: maxSource };
+    // `memeEffort` (23/12/2026) : la charge qui donne `bas` reps au MÊME effort que la source (sa réserve, pas la réserve cible), sans arrondi : ce que lit la dose d'une reprise
+    // sous la zone (`chargeALaDose`). Elle reste ici, en coulisse, comme `estimee`.
+    return { estimee: estimee, memeEffort: maxSource / unRMEpley(1, p.bas + (rs === null ? 0 : rs)), charge: auCranInferieur(p.palier, estimee, p.cran, p.auPlusLeger), maxSource: maxSource };
   }
 
   // Q34 — ce que `reportDeZone` rend quand la série source est au-delà de `eligibilite1RM` : AUCUNE estimation, le calage s'ouvre (`consigneNouvelleZone` en fait
@@ -13329,8 +13340,15 @@
   function auCranLePlusProche(P, v, cran, auPlusLeger) {
     var bas = auCranInferieur(P, Math.min(v, P), cran, auPlusLeger);
     if (bas === null || !(bas < P) || memeCharge(bas, P) || !(bas < v) || memeCharge(bas, v)) return bas;
-    var haut = nombre(cran(bas, 1));
-    if (haut === null || !(haut > bas) || !(haut < P) || memeCharge(haut, P)) return bas;
+    // Le cran juste au-dessus de `bas` se lit EN REDESCENDANT depuis `P`, par le chemin qui a donné `bas` : vers le haut, une machine aux crans irréguliers rend la charge déjà
+    // notée la plus proche (`chargeVoisine`, rang 2), qui saute un cran quand rien n'a été noté entre les deux (15 kg → 25 kg : le 20 kg de la descente était oublié).
+    var haut = null, c = P;
+    for (var i = 0; i < REPORT_MARCHE_MAX; i++) {
+      var d = nombre(cran(c, -1));
+      if (d === null || !(d < c) || !(d > bas) || memeCharge(d, bas)) break;
+      haut = d; c = d;
+    }
+    if (haut === null) return bas;
     return haut - v < v - bas && !memeCharge(haut - v, v - bas) ? auCentieme(haut) : bas;
   }
   function plusPetitCran(P, cran) {

@@ -5724,7 +5724,10 @@
         if (nombre(retrouve.bas.palier) !== palR || nombre(retrouve.bas.niveau) !== nombre(x.consigne.niveau)) err('I15', 'la source de la reprise au bas de la zone n’est pas la charge de travail de la consigne');
         if (zR && nombre(x.consigne.ligne.vise) !== zR.bas) err('I15', 'une reprise au bas de la zone vise ' + x.consigne.ligne.vise + ' reps, le bas est ' + zR.bas);
       } else if (palR !== null && depR !== palR) err('I15', 'une reprise dosée depuis ' + retrouve.depuis + ' pour une charge de travail de ' + palR);
-      if (depR !== null && chR !== null && !(chR < depR)) err('I15', 'une reprise à la dose repart à ' + chR + ' pour une charge d’avant de ' + depR + ' (un cran au moins dessous)');
+      // Sous la zone, la part se lit sur la charge au même effort et ne dépasse jamais l'estimation (`depuis`) : la ligne peut la VALOIR (gros crans), jamais la charge de travail.
+      if (depR !== null && chR !== null && !(retrouve.bas ? chR <= depR + 1e-9 && (palR === null || chR < palR) : chR < depR)) {
+        err('I15', 'une reprise à la dose repart à ' + chR + ' pour une charge d’avant de ' + (retrouve.bas && palR !== null ? palR : depR) + ' (un cran au moins dessous)');
+      }
     }
     if (x.consigne.etat === 'reprise_longue' && !posee && !retrouve) {
       var Pal = nombre(x.consigne.palier);

@@ -373,9 +373,11 @@
   // Ce qui a disparu ici : `decisionRetour`. Le retour ne se décide plus par
   // la vue — il est absorbé au fond de la pile et navigue au-dessus — et cette
   // décision-là vit désormais avec l'historique, dans v2/js/sortie.js.
+  // 23/12/2026 (SWK-3) — LA DERNIÈRE POSÉE RÉPOND D'ABORD : ce qui s'ouvre par-dessus se ferme en premier. Le retour pendant « Me peser »
+  // fermait le récap derrière la feuille, et le poids tapé était perdu. Aucune garde n'a donc à demander si une feuille est ouverte.
   function premiereGardeBloquante(gardes) {
     var liste = gardes || [];
-    for (var i = 0; i < liste.length; i++) {
+    for (var i = liste.length - 1; i >= 0; i--) {
       if (typeof liste[i] !== 'function') continue;
       var verdict = liste[i]();
       if (verdict) return verdict;

@@ -331,7 +331,7 @@ describe('le câblage', () => {
   test('`rendreSaisie` dessine le rappel juste après le bandeau du questionnaire — avant tout retour anticipé', () => {
     // Depuis la fiche de routine (23/12/2026), les cartes de Programme ont leur fonction : absentes pendant une séance, avant la liste sinon.
     expect(extraire('rendreCartesDeProgramme')).toMatch(/rendreBandeauQuestionnaire\(\);\s*rendreBandeauPhase\(\);/);
-    expect(extraire('rendreSaisie')).toMatch(/if \(!seance\) rendreCartesDeProgramme\(\);[\s\S]*Chargement…/);
+    expect(extraire('rendreSaisie')).toMatch(/!seance && rendreCartesDeProgramme\(\);[\s\S]*Chargement…/);
   });
 
   test('`chargerProfil` le redessine quand la ligne de profil arrive', () => {

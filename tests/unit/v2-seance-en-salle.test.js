@@ -60,7 +60,7 @@ function barre(sur) {
   Rendu().rendreBandeauSeance(cible, Object.assign({
     titre: 'Push', debut: new Date(Date.now() - 12 * 60000).toISOString(),
     compte: { series: 1, validees: 1, travail: 1 }, modifier: false, selection: null, edition: false,
-    surModifier: () => {}, surAnnulerSelection: () => {}, surTerminer: () => {}, surReduire: () => {}, surMenu: () => {}
+    surAnnulerSelection: () => {}, surTerminer: () => {}, surReduire: () => {}, surMenu: () => {}
   }, sur || {}));
   return cible;
 }
@@ -73,7 +73,6 @@ describe('la barre de la séance en salle', () => {
     expect(boutons[0].getAttribute('aria-label')).toBe('Réduire la séance');
     expect(boutons[1].getAttribute('aria-label')).toBe('Actions de la séance');
     expect(b.querySelector('.bandeau-fin').classList.contains('principal')).toBe(true);
-    expect(b.querySelector('.bandeau-modifier')).toBeNull();
   });
 
   test('« ⌄ » et « ⋯ » appellent leurs gestes', () => {
@@ -88,12 +87,6 @@ describe('la barre de la séance en salle', () => {
     const b = barre({ edition: true });
     expect(b.querySelector('.bandeau-reduire')).toBeNull();
     expect(b.querySelector('.bandeau-fin').textContent).toBe('Enregistrer');
-  });
-
-  test('le mode Modifier ouvert : « Terminé » reprend la place du « ⋯ » (la sortie du mode se voit)', () => {
-    const b = barre({ modifier: true });
-    expect(b.querySelector('.bandeau-menu')).toBeNull();
-    expect(b.querySelector('.bandeau-modifier').textContent).toBe('Terminé');
   });
 
   test('app.js : la barre d’onglets se cache dans la séance en cours, pas en correction', () => {

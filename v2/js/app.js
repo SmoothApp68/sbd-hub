@@ -152,7 +152,7 @@
         await Cache.changerDeCompte(ancien, null, gardesDuCompte(), preparerGardesDuCompte);
       } else {
         try {
-          if (effacer === 'compte') await Cache.changerDeCompte(null, null, gardesDuCompte(), preparerGardesDuCompte);
+          if (effacer === 'compte') await Cache.changerDeCompte(null, null, gardesDuCompte(), preparerGardesDuCompte, ancien);
           else await Cache.viderTout();
         } catch (e) { /* rien à garder de toute façon */ }
         if (effacer && ancien) {
@@ -1400,7 +1400,10 @@
   async function synchroniser() {
     if (syncEnCours) return;
     syncEnCours = true;
-    gestesEnVol = {};   // 148 — avant toute lecture : seuls les gestes posés PENDANT cette synchronisation comptent
+    // 148 — avant toute lecture : les gestes posés PENDANT cette synchronisation comptent. 23/12/2026 — et ceux qui attendent déjà :
+    // partis de la file pendant la lecture, la liste lue avant leur envoi ne les a pas.
+    gestesEnVol = {};
+    attente.forEach(noterGesteEnVol);
     var g = generation;
     var envoisAuDepart = envoisDeSeries;
     var fileAuDepart = Attente.seancesEnAttente(attente);
@@ -1510,15 +1513,14 @@
       // ⚠️ La liste du serveur ne contient PAS ce qui n'y est pas encore monté.
       // Sans cette garde, la première synchronisation réussie effacerait une
       // séance saisie hors ligne — au moment précis où le réseau revient.
-      local.seances = Sync.remplacer(seances, {
-        conserver: Attente.seancesEnAttente(attente),
-        existants: local.seances
-      });
+      // ⚠️ 23/12/2026 — et elle est plus VIEILLE que ce qui a été touché depuis (`Sync.remplacer`) : la version de l'appareil fait foi.
+      var garde = { conserver: seancesTouchees(), existants: local.seances };
+      local.seances = Sync.remplacer(seances, garde);
       // Le compte de contrôle porte sur ce que le SERVEUR a envoyé, pas sur la
       // liste augmentée des séances locales : celles-ci ne sont pas encore
       // comptées côté serveur, et les inclure ferait croire à un surplus.
       var listeComplete = Sync.verifierCompletude(seances.length, compteSeances).complet;
-      var fusionnees = Sync.fusionner(local.series, nouvellesSeries);
+      var fusionnees = Sync.fusionner(local.series, Sync.seriesARecevoir(nouvellesSeries, garde));
       // ⚠️ LA PURGE PASSE AVANT LE RANGEMENT, ET L'ORDRE COMPTE.
       //
       // Elle répond à « cette séance existe-t-elle encore ? », pas à « est-elle
@@ -4456,7 +4458,7 @@
     if (grp.envoi) return grp.envoi;
     var g = generation;
     var envoi = (async function () {
-      while (grp.file.length && generationValide(g)) {
+      while (grp.file.length && generationValide(g) && Cache.peutEnvoyer()) {
         var m = grp.file[0];
         try {
           if (m.geste) await envoyerGesteDuGroupe(m);
@@ -5345,7 +5347,21 @@
   var gestesEnVol = {};
   function noterGesteEnVol(operation) {
     if (!operation || !operation.table || operation.id === undefined || operation.id === null) return;
-    (gestesEnVol[operation.table] = gestesEnVol[operation.table] || {})[operation.id] = true;
+    (gestesEnVol[operation.table] = gestesEnVol[operation.table] || {})[operation.id] = operation.op || true;
+  }
+  // 23/12/2026 — LES SÉANCES TOUCHÉES ICI, `{ id: op }` : leur ligne ou leurs séries attendent dans la file, ou ont été posées depuis le
+  // début de la synchronisation. Une suppression l'emporte sur ses séries.
+  function seancesTouchees() {
+    var res = {};
+    var noter = function (table, id, op) {
+      if (table !== Attente.SESSIONS && table !== Attente.SETS) return;
+      if (table === Attente.SESSIONS || !res[id]) res[id] = op;
+    };
+    [Attente.SETS, Attente.SESSIONS].forEach(function (t) {
+      Object.keys(gestesEnVol[t] || {}).forEach(function (id) { noter(t, id, gestesEnVol[t][id]); });
+      attente.forEach(function (e) { if (e && e.table === t) noter(t, e.id, e.op); });
+    });
+    return res;
   }
   function protegeesEtEnVol(table) {
     var res = Object.assign({}, Attente.protegees(attente, table));
@@ -5574,7 +5590,7 @@
     envoyerLesErreurs();
     envoyerLesMedias(false);
     if (vidangeEnCours) { vidangeARelancer = true; return; }
-    if (!sessionActive) return;
+    if (!sessionActive || !Cache.peutEnvoyer()) return;
     vidangeEnCours = true;
     vidangeARelancer = false;
     var g = generation;
@@ -5582,7 +5598,7 @@
       // Une file pas encore lue se relit d'abord : envoyée puis fondue après coup, l'ancienne version repartirait derrière la neuve.
       if (!fileLue) { await reprendreLaLectureLocale(); if (!generationValide(g)) return; }
       var garde = Attente.gardeDeVidange(attente.length);   // lue au départ : une file qui ne rétrécit pas ne tourne pas sans fin, une file saine part entière (144-3)
-      while (garde-- > 0) {
+      while (garde-- > 0 && Cache.peutEnvoyer()) {   // DON-6 — la main prise par une autre fenêtre arrête l'envoi
         var op = Attente.prochaine(fileEnvoyable(attente));
         if (!op) break;
         // ⚠️ LE CONFLIT « UNE SEULE EN COURS » SE RÉSOUT DANS L'ENVOI
@@ -5809,6 +5825,9 @@
   // rien ne change : la séance ouverte, ses identifiants semés, la suppression différée soldée d'abord.
   function poserSeries(s) {
     var x = s || null;
+    // SEA-6 (23/12/2026) — EN MODIFICATION, RIEN NE PART AVANT « ENREGISTRER » (`enregistrerCorrection` passe la séance) : chaque geste
+    // partait en base, « Annuler les modifications » n'aurait rien annulé. Le brouillon, lui, garde tout sur l'appareil.
+    if (!x && enEdition()) { semerSeance(); return Promise.resolve(); }
     if (!x) {
       // 115 (E2) — même règle que `sauverSeance` : une suppression en attente part d'abord.
       if (suppressionDifferee) return solderSuppression().then(function () { return poserSeries(); });
@@ -5872,6 +5891,9 @@
     return avantDeCommencer(function () { return creerSeance(routine, raccourci); });
   }
   async function creerSeance(routine, raccourci) {
+    // Semaine de mesure planifiée : ses paris se posent à sa première séance, avant toute série (une fois, dédoublonnés par `debut`).
+    var T = testDesCartes(), auj = jourDuJour();
+    if (T && T.debut <= auj && T.fin >= auj) await poserLesParisDeTest(T);
     var id = uuid();
     // 99 (MOTEUR §9.24) — les exercices ajoutés par la semaine qui déraille, à la fin, avec leur mention. Ils entrent AVANT
     // le raccourci : la carte « J'ai peu de temps » a compté la séance servie (routine + ajouts), et `resultat` est indexé
@@ -6245,7 +6267,21 @@
   // limite assumée : l'envoi refermera l'autre, `refermerSeancesSauf`). Les
   // abandonnées : comme avant, l'envoi les referme.
   var DELAI_AVANT_COMMENCER = 1500;
-  async function avantDeCommencer(commencer) {
+  // 23/12/2026 (APP1-2) — UN SEUL DÉPART À LA FOIS. La lecture ci-dessous prend jusqu'à 1,5 s sans rien montrer : un second appui créait
+  // une seconde séance. Et ce qui est vrai avant l'attente se relit après : une séance ouverte entre-temps n'est jamais remplacée.
+  var departEnCours = null;
+  function unSeulDepart(travail) {
+    if (departEnCours) return departEnCours;
+    var finir = function () { departEnCours = null; };
+    departEnCours = Promise.resolve().then(travail);
+    departEnCours.then(finir, finir);
+    return departEnCours;
+  }
+  function avantDeCommencer(commencer) {
+    var partir = function () { return seanceEnCoursBloque() ? undefined : commencer(); };
+    return unSeulDepart(function () { return demanderPuisCommencer(partir); });
+  }
+  async function demanderPuisCommencer(commencer) {
     if (!sessionActive || horsLigne()) return commencer();
     var lues, avant = seancesDeLAppareil();
     try {
@@ -6268,13 +6304,15 @@
     var mots = Seance.feuilleAutreAppareil(v.ligne, v.series, 'commencer');
     Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
       titre: mots.titre, aide: mots.aide, libelle: mots.libelle, libelleAnnuler: mots.libelleAnnuler,
-      surConfirmer: async function () {
+      surConfirmer: function () {
         fermerVoile();
-        for (var i = 0; i < vivantes.length; i++) {
-          try { await Donnees.refermerSeance(vivantes[i].ligne.id); }
-          catch (e) { console.warn('Séance de l\u2019autre appareil non refermée :', texteErreur(e)); }
-        }
-        await commencer();
+        return unSeulDepart(async function () {
+          for (var i = 0; i < vivantes.length; i++) {
+            try { await Donnees.refermerSeance(vivantes[i].ligne.id); }
+            catch (e) { console.warn('Séance de l\u2019autre appareil non refermée :', texteErreur(e)); }
+          }
+          await commencer();
+        });
       },
       surAnnuler: fermerVoile
     });
@@ -6564,6 +6602,7 @@
   }
 
   async function terminerSeance(verdict, fin, options) {
+    appliquerCorrectionsRetenues();   // tous les chemins de fin passent ici (la carte de l'accueil aussi)
     // 71 — LE BLOC « LE JEU » DU RÉCAP, calculé ICI, comme la feuille le calculait : l'état du jeu AVANT la
     // séance (elle n'est pas encore dans le cache) contre l'état avec elle. Après l'adoption, « avant »
     // la contiendrait déjà, et l'apport serait nul.
@@ -6578,7 +6617,8 @@
     salleFin = { proposee: null, effacee: false };
     seance = Seance.terminer(seance, fin || new Date());
     await sauverSeance();
-    await poserSeries();
+    semerSeance();
+    await poserSeries(seance);   // la séance, NOMMÉE : terminée, elle ressemble à une « Modification », où un geste n'envoie rien
     await poserSeance(false);
     envoyerPhotosFin(seance.id);   // volontairement PAS attendu : la fin de séance ne dépend ni du réseau ni des photos
     // 58-2 — les records de la séance, ceux que la feuille vient d'afficher :
@@ -7174,6 +7214,7 @@
   // la séance ; ici on met le CACHE à l'image de la même séance. Le périmètre
   // est la séance et rien qu'elle — on ne retire jamais une série d'une autre.
   function adopterLocalement(finie) {
+    noterGesteEnVol({ table: Attente.SESSIONS, op: Attente.UPSERT, id: finie.id });   // avant même la file : une synchronisation en vol la lit
     var ligne = Seance.ligneSession(finie);
     var restantes = Seance.lignes(finie);
     var retirees = Seance.idsRetires(local.series, finie);
@@ -7207,6 +7248,7 @@
   }
 
   async function abandonnerSeance() {
+    if (modificationAnnulable()) return annulerLesModifications();   // une séance passée ne se supprime que de son détail
     // 115 (E2) — une suppression en attente part d'abord, comme au glissement d'avant : son observation vidée
     // reste dans la file (la séance qui part l'emporte en base de toute façon).
     await solderSuppression();
@@ -8019,7 +8061,29 @@
   }
   // Carnet (10/12/2026, relevé D2) — LA CORRECTION D'UNE SÉRIE VALIDÉE : les champs tapés (`champs`, colonnes de `sets`) passés à la
   // même règle qu'à la validation ; `null` ou la question. Un refus sur place (reps négatives ou décimales) reste celui de la frappe.
+  // ⚠️ 23/12/2026 (APP2-2) — UNE CORRECTION VIT ICI, ET SEULEMENT ICI, JUSQU'À SA RÉPONSE. Elle passait dans la question et sortait d'ici :
+  // la séance partait avec l'ancienne valeur. `retirerLaCorrection` la rend et l'oublie.
   var correctionsRetenues = {};   // id de la série -> { colonne: valeur tapée } : une correction qui attend sa question
+  function retirerLaCorrection(id) {
+    var champs = id ? correctionsRetenues[id] || null : null;
+    if (id) delete correctionsRetenues[id];
+    return champs;
+  }
+  // « Terminer » ou « Enregistrer » touché alors qu'une correction attend sa réponse : la question se montre, la séance ne part pas.
+  // (Le même toucher quitte la case et pose la question : sans cela, personne ne la verrait.)
+  function montrerLaCorrectionEnAttente() {
+    var exos = (seance && seance.exercices) || [];
+    for (var i = 0; i < exos.length; i++) {
+      for (var j = 0; j < (exos[i].series || []).length; j++) {
+        var e = questionDe(i, j);
+        if (!e || e.mode !== 'correction') continue;
+        rendreSeance();
+        amenerEnVue({ iExo: i, iSerie: j });
+        return true;
+      }
+    }
+    return false;
+  }
   // Une correction retenue qui n'a pas eu sa sortie de case (un geste qui part sans quitter le champ : « Enregistrer », « Terminer ») :
   // elle s'écrit telle quelle avant que la séance parte. Rien ne se perd.
   function appliquerCorrectionsRetenues() {
@@ -8061,12 +8125,13 @@
     // Carnet (D2) — la question d'une CORRECTION : la série est déjà validée ; « Oui » ou la valeur proposée écrit la correction
     // retenue, « Corriger » la laisse comme avant et rend la case. Rien d'autre ne change : la série reste validée.
     if (e.mode === 'correction') {
+      var retenus = retirerLaCorrection(cleDeQuestion(iExo, iSerie));
       if (b.action === 'corriger') {
         await apresGeste({ structure: false });
         Rendu.focusChamp($('blocs-seance'), iExo, iSerie, e.champ || 'charge_kg');
         return;
       }
-      var champs = Object.assign({}, e.champs || {});
+      var champs = Object.assign({}, retenus || {});
       if (b.action === 'garder') await compterUnOui(slug, e.q.genre);
       if (b.action === 'reps') champs.reps = b.valeur;
       if (b.action === 'charge') champs.charge_kg = b.valeur;
@@ -8120,15 +8185,11 @@
       // faite dès l'appel. Avant, `apresGeste` dessinait un plan où la série
       // dévalidée portait encore l'observation de son pari (I7), et rien ne le
       // redessinait avant le geste suivant.
-      // 257 (D-P1) — SAUF dans l'Édition : elle est muette (pas de plan, donc rien à garder cohérent à l'écran) et le lien
-      // du pari à sa série (`set_observe`) est le seul moyen de le retrouver sans rang. La base, elle, vide l'observation à
-      // la suppression de la ligne (`sets_efface_observation`) : la copie locale n'est plus « confirmée », et la
-      // revalidation (ci-dessous) la renvoie ; sans revalidation, l'enregistrement tranche (`reobserverLesParisCorriges`).
-      var edit = enEdition();
-      var vidage = edit ? retenirLObservationEnEdition(iExo, iSerie) : oublierObservationDe(iExo, iSerie);
+      // (En Modification, aucun geste ne touche aux paris : l'enregistrement tranche, `reobserverLesParisCorriges`.)
+      var vidage = oublierObservationDe(iExo, iSerie);
       await apresGeste();
       await vidage;
-      return edit ? undefined : observerSerie(iExo, iSerie);
+      return observerSerie(iExo, iSerie);
     }
     // 236 — ce que la personne laisse sans réponse en passant à la suite (la réaction ignorée, la forme du jour gardée) : un geste de mesure.
     noterLesPropositionsPassees(iExo, iSerie);
@@ -8264,9 +8325,7 @@
     // exister pour être observé. C'est aussi lui qui la fige (§9.13). Déjà sur
     // l'appareil ; il entre dans la file ICI, derrière les séries.
     if (pariProvisoire) await poserPari(await finirPari(pariProvisoire));
-    // 257 (D-P1) — dans l'Édition, seule la REVALIDATION d'une série reliée renvoie l'observation vidée par la base (rang inconnu :
-    // `parisAObserver` retrouve les paris que cette série observait) ; une frappe, elle, attend l'enregistrement.
-    await (enEdition() ? observerSerieDe(seance, iExo, iSerie, true) : observerSerie(iExo, iSerie));
+    await observerSerie(iExo, iSerie);
     // 185 — le record qui dépasse le meilleur de plus de 20 % : un mot de plus, AVANT le journal des records (il ne s'écrit
     // qu'à « Terminer », par `ecrireJournalDeSeance` : « Non, ne compte pas » passe par là avant lui).
     var qr = questionDuRecordApres(iExo, iSerie);
@@ -11615,14 +11674,16 @@
     await poser({ table: Attente.OBSERVATIONS, op: Attente.OBSERVER, id: ligne.id, depend: seance ? seance.id : ligne.id, alaFin: true,
                   donnees: { valeur_observee: ligne.valeur_observee, observee_a: ligne.observee_a, set_observe: ligne.set_observe } });
   }
-  // « Faire la semaine de mesure » — depuis la carte de fin de phase (`dossier`) ou le Profil (sans dossier). Annulable (`annulerLaSemaineDeTest`).
-  async function lancerLaSemaineDeTest(dossier) {
+  // « Faire la semaine de mesure » — depuis la carte de fin de phase (`dossier`) ou le Profil (sans dossier), aujourd'hui ou le lundi qui suit (`debut`).
+  // Annulable (`annulerLaSemaineDeTest`). Les paris d'une semaine à venir se posent à sa première séance (`creerSeance`), avant toute série.
+  async function lancerLaSemaineDeTest(dossier, debut) {
     if (testDesCartes() && testDesCartes().fin >= jourDuJour()) return;
-    var jour = jourDuJour();
+    var aujourdhui = jourDuJour();
+    var jour = debut || aujourdhui;
     var b = dossier ? Moteur.blocEnCours(local.blocs, dossier) : null;
-    var test = { r: 'oui', debut: jour, fin: jourPlus(jour, 6), le: jour, bloc: b ? b.id : null, modes: {}, mesures: {}, refus: {}, arrets: {} };
+    var test = { r: 'oui', debut: jour, fin: jourPlus(jour, 6), le: aujourdhui, bloc: b ? b.id : null, modes: {}, mesures: {}, refus: {}, arrets: {} };
     await ecrireTest(test);
-    await poserLesParisDeTest(test);
+    if (test.debut <= aujourdhui) await poserLesParisDeTest(test);
     if (b) {
       // la phase suivante recule d'une semaine : allégée → test → phase suivante
       var s = Moteur.blocSuivant(b, Moteur.blocAPhases(b, routines), profil && profil.objectif);
@@ -11719,11 +11780,12 @@
     var T = testDesCartes();
     var jour = jourDuJour();
     if (T && T.fin >= jour) {
-      return { libelle: 'Semaine de mesure', valeur: 'Jusqu’au ' + Rendu.dateCourte(T.fin), surChoix: ouvrirSemaineDeTest };
+      return { libelle: 'Semaine de mesure', valeur: T.debut > jourDuJour() ? 'Le ' + Rendu.dateCourte(T.debut) : 'Jusqu’au ' + Rendu.dateCourte(T.fin),
+               surChoix: function () { ouvrirSemaineDeTest(); } };
     }
     // la ligne n'existe que s'il y a quelque chose à dire : une semaine en cours, ou une proposition possible (4 semaines, pas avant une décharge)
     var prop = proposerSemaineDeTestHorsProgramme();
-    return prop.propose ? { libelle: 'Semaine de mesure', valeur: null, surChoix: ouvrirSemaineDeTest } : null;
+    return prop.propose ? { libelle: 'Semaine de mesure', valeur: null, surChoix: function () { ouvrirSemaineDeTest(); } } : null;
   }
   function proposerSemaineDeTestHorsProgramme() {
     var jour = jourDuJour();
@@ -11742,11 +11804,14 @@
     return Moteur.testProposable({ programme: false, semainesEntrainement: semaines, semainePrecedenteAllegee: precedente, barresTestables: nombreDeBarresTestablesLe(jour),
                                    dechargeDansJours: jours, deja: !!T && T.fin >= jour });
   }
-  function ouvrirSemaineDeTest() {
+  // `dossier` : la feuille ouverte depuis la carte de fin de phase (la semaine est déjà proposée) ; sinon depuis le Profil.
+  function ouvrirSemaineDeTest(dossier) {
     var T = testDesCartes();
     var jour = jourDuJour();
     var actif = !!T && T.fin >= jour;
-    var prop = actif ? null : proposerSemaineDeTestHorsProgramme();
+    var duProgramme = typeof dossier === 'string' ? dossier : null;
+    var prop = actif ? null : duProgramme ? { propose: true, voie: 'programme' } : proposerSemaineDeTestHorsProgramme();
+    var lundi = lundiQuiSuit(jour);
     // 202 — le MÊME défaut que le plan (`Moteur.testModeParDefaut`, mêmes faits) : le débutant, 65 ans et plus, les reps de la série d'où
     // vient le max estimé. La raison du défaut se dit seulement quand la façon n'a pas été choisie.
     var maxs = actif ? faits.maxEstimesAvantLeTest(corpus(), Modele.BARRES, T.debut) : {};
@@ -11770,16 +11835,18 @@
     }) : [];
     Rendu.rendreFeuilleSemaineDeTest($('feuille-contenu'), {
       actif: actif,
-      phrase: actif ? Moteur.phraseTestEnCours() : Moteur.phraseTestPropose(prop),
+      phrase: actif ? (T.debut > jour ? Moteur.phraseDuRegime({ genre: 'test', debut: T.debut }) : Moteur.phraseTestEnCours()) : Moteur.phraseTestPropose(prop),
       peutLancer: !actif && !!prop && prop.propose,
       libelleLancer: prop && prop.voie === 'alleger' ? 'Faire quand même la semaine de mesure' : 'Faire une semaine de mesure',
       barres: barres,
       surMode: function (slug, mode) {
         var modes = Object.assign({}, T.modes || {}); modes[slug] = mode;
-        return ecrireTest(Object.assign({}, T, { modes: modes })).then(ouvrirSemaineDeTest);
+        return ecrireTest(Object.assign({}, T, { modes: modes })).then(function () { return ouvrirSemaineDeTest(); });
       },
       surFermer: fermerVoile,
-      surLancer: function () { fermerVoile(); return lancerLaSemaineDeTest(null); },
+      surLancer: function () { fermerVoile(); return lancerLaSemaineDeTest(duProgramme); },
+      libellePlusTard: 'Commencer lundi ' + Rendu.dateCourte(lundi),
+      surPlusTard: function () { fermerVoile(); return lancerLaSemaineDeTest(duProgramme, lundi); },
       surAnnuler: function () { fermerVoile(); return annulerLaSemaineDeTest(); }
     });
     ouvrirVoile($('feuille-seance'), function () {});
@@ -12030,7 +12097,7 @@
     if (!id) return;
     var ids = {};
     ids[id] = true;
-    return oublierObservationsDesSeries(ids);
+    return oublierObservationsDesSeries(videesParLeGeste(ids));
   }
 
   // UN SEUL CHEMIN POUR RETIRER UNE SÉRIE NON DIFFÉRÉE (19/12/2026, diagnostic « I4 figée avant, plus maintenant » au hasard en CI) :
@@ -12059,28 +12126,15 @@
       var exo = seance && (seance.exercices || [])[i];
       ((exo && exo.series) || []).forEach(function (s) { if (s && s.id) ids[s.id] = true; });
     });
-    return oublierObservationsDesSeries(ids);
+    return oublierObservationsDesSeries(videesParLeGeste(ids));
   }
 
-  // 257 (D-P1) — dans l'Édition, dévalider une série garde le lien de ses paris (`set_observe`, `valeur_observee`) sur
-  // l'appareil mais retire leur confirmation : la base vide l'observation avec la ligne. Rien n'est écrit ici.
-  async function retenirLObservationEnEdition(iExo, iSerie) {
-    var exo = seance && (seance.exercices || [])[iExo];
-    var serie = exo && (exo.series || [])[iSerie];
-    if (!serie || !serie.id) return;
-    var maj = [];
-    local.predictions = (local.predictions || []).map(function (l) {
-      if (!l || l.set_observe !== serie.id || !l.observation_confirmee) return l;
-      var m = Object.assign({}, l, { observation_confirmee: null });
-      maj.push(m);
-      return m;
-    });
-    if (maj.length) await Cache.ecrireLot('predictions', maj).catch(function () {});
+  async function oublierObservationsDesSeries(ids, idSeance) {
+    return ecrireObservationsVidees(viderObservationsEnMemoire(ids).maj, idSeance);
   }
-
-  async function oublierObservationsDesSeries(ids) {
-    return ecrireObservationsVidees(viderObservationsEnMemoire(ids).maj);
-  }
+  // SEA-6 (23/12/2026) — LES SÉRIES DONT UN GESTE VIDE L'OBSERVATION : aucune en Modification. Rien n'est encore écrit, « Annuler les
+  // modifications » rend la séance telle qu'elle était, ses paris avec ; l'enregistrement compare et vide (`reobserverLesParisCorriges`).
+  function videesParLeGeste(ids) { return enEdition() ? {} : ids; }
 
   // La partie SYNCHRONE : la mémoire seulement (ni le disque, ni la file). Rend les lignes d'avant (`avant`) et
   // les lignes vidées (`maj`), dans le même ordre. 115 (E2) — séparée de l'écriture pour qu'un glissement
@@ -12105,7 +12159,7 @@
     return { avant: avant, maj: maj };
   }
 
-  async function ecrireObservationsVidees(maj) {
+  async function ecrireObservationsVidees(maj, idSeance) {
     var objectif = {};
     (local.parisObjectif || []).forEach(function (l) { if (l && l.id) objectif[l.id] = true; });
     var deSeance = maj.filter(function (l) { return !objectif[l.id]; });
@@ -12114,7 +12168,7 @@
     // La base le fait déjà (le déclencheur) ; l'entrée qui partirait encore
     // avec l'ancienne observation est remplacée par la vraie, vide — sinon
     // elle attendrait pour toujours une série qui ne reviendra pas.
-    for (var k = 0; k < maj.length; k++) await poserObservation(maj[k]);
+    for (var k = 0; k < maj.length; k++) await poserObservation(maj[k], idSeance);
   }
 
   // ══ 115 — LE GLISSEMENT QUI EFFACE UNE SÉRIE FAITE SE RATTRAPE (audit du 16/10, E2 ; décision D10) ══
@@ -12155,7 +12209,7 @@
     var ids = {};
     if (s.id) ids[s.id] = true;
     var rangQuitte = rangDuPlanQuitte(iExo, iSerie);
-    var videes = viderObservationsEnMemoire(ids);
+    var videes = viderObservationsEnMemoire(videesParLeGeste(ids));
     seance = Seance.quitterRang(Seance.retirerSerie(seance, iExo, iSerie), iExo, rangQuitte);
     var p = { sessionId: seance.id, iExo: iExo, iSerie: iSerie, serie: s, slug: exo.exercise_slug, rang: rangQuitte,
               reste: idsDesSeries(seance.exercices[iExo]), avant: videes.avant, maj: videes.maj, minuteur: null };
@@ -12555,7 +12609,7 @@
   // ── L'écran ─────────────────────────────────────────────────────────────
   // Lot 3 (changement 5) — UNE action, deux boutons : celui de la barre du haut et celui du bas de la liste (`#btn-terminer-bas`)
   // appellent cette fonction, jamais une copie : « Enregistrer » en correction d'une séance passée, la feuille de fin sinon.
-  function terminerOuEnregistrer() { appliquerCorrectionsRetenues(); if (enEdition()) return enregistrerEdition(); confirmerFin(); }
+  function terminerOuEnregistrer() { if (montrerLaCorrectionEnAttente()) return; appliquerCorrectionsRetenues(); if (enEdition()) return enregistrerEdition(); confirmerFin(); }
 
   function rendreSeance() {
     montrer('seance', Routeur.SAISIE);
@@ -12798,16 +12852,13 @@
         var retenue = s0.id ? correctionsRetenues[s0.id] : null;
         var qc = retenue ? questionDeCorrection(i, j, retenue) : null;
         if (qc) {
-          poserQuestionDeSaisie(i, j, 'correction', qc);
-          var entree = questionDe(i, j);
-          if (entree) entree.champs = retenue;
+          poserQuestionDeSaisie(i, j, 'correction', qc);   // la correction reste retenue jusqu'à la réponse
         } else if (retenue) {
           // Rien à demander : la correction s'écrit, maintenant.
-          seance = Seance.modifierSerie(seance, i, j, retenue);
+          seance = Seance.modifierSerie(seance, i, j, retirerLaCorrection(s0.id));
           apresGeste({ rendre: false }).then(function () { return observerSerie(i, j); })
             .catch(function () { /* la file garde la séance */ });
         }
-        if (s0.id) delete correctionsRetenues[s0.id];
         reactionPerimee = true;
         setTimeout(redessinerSiSaisieFinie, 0);
       },
@@ -14036,14 +14087,18 @@
     if (!p || !q || p.enCours) return;
     p.saisie = '';
     p.bulles.push({ genre: 'moi', texte: q });
-    // 1. Le tri local : une phrase sensible ne part JAMAIS.
+    // 1. Le tri local : une phrase sensible ne part JAMAIS. Ce qui part est RECOMPOSÉ avec les seuls mots d'entraînement connus (`Parler.epurer`) :
+    //    un mot inconnu, une remarque sur soi restent sur le téléphone.
+    var index = catalogueIndexe();
     var tri = Parler.trier(q);
-    if (tri) {
+    var epuree = Parler.epurer(q, index);
+    if (!epuree) {
+      if (!tri) tri = Parler.repliLocal();
       p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte, puces: tri.puces, local: Parler.TEXTES.local });
       return rendreParlerEcran();
     }
+    q = epuree.phrase;
     if (!enLigneAssistant()) return rendreParlerEcran();
-    var index = catalogueIndexe();
     var listes = Parler.listesPourLeModele(faits.seancesParExercice(corpus()), index);
     var attente = { genre: 'attente', texte: Parler.TEXTES.attente };
     p.bulles.push(attente);
@@ -14073,6 +14128,7 @@
       }
       else action = Parler.repliSansIA();
       poserActionDansLeChat(action);
+      if (epuree.ecarte) p.bulles.push({ genre: 'coach', n: ++p.n, texte: Parler.TEXTES.gabaritEcarte, puces: [] });
       rendreParlerEcran();
     };
     var cfg = racine.THConfig;
@@ -14375,6 +14431,7 @@
     $('feuille-seance').classList.toggle('voile-page', feuille.quoi === 'fin');
     if (feuille.quoi === 'fin') return rendreFeuilleFin(cible, index);
     if (feuille.quoi === 'abandon') return rendreFeuilleAbandon(cible);
+    if (feuille.quoi === 'annuler-modifs') return rendreFeuilleAnnulerModifs(cible);
     if (feuille.quoi === 'heure-fin') return rendreFeuilleHeureDeFin(cible, index);
     if (feuille.quoi === 'mot') {
       return Rendu.rendreFeuilleMot(cible, { mot: Moteur.motDuLexique(feuille.cle), surFermer: fermerVoile });
@@ -14388,7 +14445,8 @@
         surEnsemble: ensemblePossible() ? function () { fermerVoile(); ouvrirInviter(); } : null,
         // Revue de l'app (P1-3) — le MÊME geste que « Abandonner et tout effacer » de la feuille de fin : la confirmation
         // dès qu'une série est faite, immédiat sinon ; « Annuler » revient à ce menu.
-        surAbandonner: async function () {
+        surAnnulerModifications: modificationAnnulable() ? function () { feuille.quoi = 'annuler-modifs'; rendreFeuille(); } : null,
+        surAbandonner: modificationAnnulable() ? null : async function () {
           if (aEffacerALAbandon().lignes) { feuille.quoi = 'abandon'; feuille.depuis = 'menu-seance'; rendreFeuille(); return; }
           fermerVoile();
           await abandonnerSeance();
@@ -14763,7 +14821,7 @@
   // Les médias en attente de CE compte, séance par séance : la séance en ligne d'abord (quelques essais seulement juste après
   // « Enregistrer », un seul ensuite), puis chaque fichier ; un média n'est retiré de la file qu'une fois en ligne.
   async function envoyerLesMedias(apresEnregistrer) {
-    if (mediasEnCours || !sessionActive || !userId()) return;
+    if (mediasEnCours || !sessionActive || !userId() || !Cache.peutEnvoyer()) return;
     mediasEnCours = true;
     var plein = false;
     try {
@@ -15031,6 +15089,17 @@
 
   // La même feuille que « Supprimer cette séance ? » (`demanderSuppressionSeance`) : le titre, le sujet, le compte
   // de ce qui part, le rouge sur l'action. « Annuler » revient à la feuille de fin, rien n'a bougé.
+  function rendreFeuilleAnnulerModifs(cible) {
+    Rendu.rendreFeuilleConfirmer(cible, {
+      titre: 'Annuler les modifications ?',
+      sujet: seance.titre || 'Séance',
+      aide: 'La séance reste telle qu\u2019elle était avant \u00ab\u00a0Modifier\u00a0\u00bb.',
+      libelle: 'Annuler les modifications',
+      libelleAnnuler: 'Continuer à modifier',
+      surConfirmer: async function () { fermerVoile(); await annulerLesModifications(); },
+      surAnnuler: fermerVoile
+    });
+  }
   function rendreFeuilleAbandon(cible) {
     var n = aEffacerALAbandon();
     Rendu.rendreFeuilleConfirmer(cible, {
@@ -15468,7 +15537,7 @@
   // 171 — les trois gestes de la carte de fin de cycle : les MÊMES dans la bibliothèque et en tête de Saisie.
   var gestesFinDeCycle = {
     surCommencerBloc: function (d) { return commencerBlocSuivant(d); },
-    surFaireTest: function (d) { return lancerLaSemaineDeTest(d); },
+    surFaireTest: function (d) { return ouvrirSemaineDeTest(d); },
     surAjusterBloc: function (d) {
       var b = Moteur.blocEnCours(local.blocs, d);
       if (b) ouvrirProgramme(d, b);
@@ -19452,6 +19521,7 @@
   }
 
   async function supprimerSeance(id) {
+    noterGesteEnVol({ table: Attente.SESSIONS, op: Attente.SUPPRIMER, id: id });   // avant toute attente : une synchronisation en vol la lit
     // L'ordre compte, comme à l'abandon : on retire d'abord l'intention
     // d'écrire ses séries, sinon la vidange écrirait les séries d'une séance
     // supprimée — et les recréerait par la clé étrangère.
@@ -19707,10 +19777,12 @@
   // reprise (`Seance.reprendre`) — la même file (`poserSeries` → `remplacerSeries`), le même journal des records, la
   // même adoption locale. Aucun second chemin d'écriture d'une série ; aucune navigation ici.
   async function enregistrerCorrection(s) {
+    // La séance ouverte : la suppression rattrapable part, les identifiants sont semés (ce que `poserSeries` fait en séance).
+    if (s === seance) { await solderSuppression(); semerSeance(); s = seance; }
     // 58-2 — les séries telles qu'elles étaient, AVANT que le cache n'adopte la
     // correction : celles qui changent perdent leurs records.
     var seriesAvant = seriesDe(s.id).slice();
-    await poserSeries(s === seance ? undefined : s);
+    await poserSeries(s);
     await poserSeance(false, s);
     await ecrireJournalDeSeance(s, seriesAvant);
     adopterLocalement(s);
@@ -19724,23 +19796,50 @@
   // les paris d'objectif suivent (observation vidée seulement si l'objectif n'est plus atteint ET que la série qui l'observait, `set_observe`, fait partie des séries changées). Ne tourne qu'à l'enregistrement d'une
   // Édition : la validation d'une série en séance ne passe pas ici. Une correction qui ne change que la note : rien.
   async function reobserverLesParisCorriges(s, avant) {
-    var changees = Sync.seriesQuiEffacent(avant, Seance.lignes(s));
-    if (!changees.length) return;
-    var ids = {};
-    changees.forEach(function (id) { ids[id] = true; });
+    var lignes = Seance.lignes(s);
+    // Retirée, dévalidée, ou d'un autre type : la série n'observe plus rien (la base le fait : `sets_efface_observation`, v2_050).
+    var perdues = Sync.seriesQuiNObserventPlus(avant, lignes, Modele.typeDe);
+    if (perdues.length) {
+      var videes = {};
+      perdues.forEach(function (id) { videes[id] = true; });
+      await oublierObservationsDesSeries(videes, s.id);
+    }
+    var changees = Sync.seriesQuiEffacent(avant, lignes).concat(Sync.seriesNouvelles(avant, lignes))
+      .filter(function (id) { return perdues.indexOf(id) < 0; });
+    if (!changees.length && !perdues.length) return;
+    var ids = {}, touchees = {};
+    changees.forEach(function (id) { ids[id] = true; touchees[id] = true; });
+    perdues.forEach(function (id) { touchees[id] = true; });
     for (var i = 0; i < (s.exercices || []).length; i++) {
       var series = (s.exercices[i] && s.exercices[i].series) || [];
       for (var j = 0; j < series.length; j++) {
         if (series[j] && series[j].id && ids[series[j].id]) await observerSerieDe(s, i, j, true);
       }
     }
-    await observerObjectifs({ retirer: ids, idSeance: s.id }).catch(function (err) { console.warn('Observation des objectifs :', texteErreur(err)); });
+    await observerObjectifs({ retirer: touchees, idSeance: s.id }).catch(function (err) { console.warn('Observation des objectifs :', texteErreur(err)); });
   }
 
   async function enregistrerEdition() {
     appliquerCorrectionsRetenues();
     var id = seance.id;
     await enregistrerCorrection(seance);
+    await quitterLaModification(id);
+  }
+  // SEA-6 (23/12/2026) — « ANNULER LES MODIFICATIONS » : la séance passée reste ce qu'elle était. Rien n'est parti en base ni dans
+  // l'historique de l'appareil depuis « Modifier » : il n'y a que le brouillon à oublier. Jamais une suppression.
+  // Seulement si l'historique de l'appareil la tient : l'app tuée pendant « Terminer » laisse un brouillon terminé qui n'est encore
+  // nulle part ailleurs, l'oublier le perdrait.
+  function modificationAnnulable() {
+    return enEdition() && (local.seances || []).some(function (x) { return x && x.id === seance.id; });
+  }
+  function annulerLesModifications() {
+    oublierSuppressionDifferee();
+    rendreToastAnnuler();
+    correctionsRetenues = {};
+    questionsDeSaisie = { seance: null, liste: {} };
+    return quitterLaModification(seance.id);
+  }
+  async function quitterLaModification(id) {
     seance = null; chrono = null;
     arreterMinuteur();
     rendreChrono();
@@ -19898,9 +19997,12 @@
     // D1 — UN SEUL ONGLET ÉCRIT : le verrou se prend ICI, avant toute lecture et toute écriture du cache, hors rendu.
     // Une page qui ne l'obtient pas lit, n'écrit rien, et le dit (`rendreEtatSync`).
     try { await Cache.devenirEcrivain(); } catch (e) { /* refus : la page reste lecteur */ }
+    Cache.ignorerLeDisque(false);
     try {
       await garantirProprietaire(userId);
     } catch (e) {
+      // CPT-2 — le refus vient de l'échange des magasins, donc le disque est celui d'un AUTRE compte : cette page n'en lit rien.
+      if (e && e.code === 'LECTEUR') Cache.ignorerLeDisque(true);
       // D1 + P0 — une page LECTEUR (un autre onglet écrit, `Cache.devenirEcrivain`) ne peut pas échanger les magasins :
       // la mémoire de l'autre compte est déjà vidée, rien n'est écrit, la page lit — ce n'est pas un stockage muet.
       if (!(Cache.estBloquee && Cache.estBloquee()) && !(e && e.code === 'LECTEUR')) return arreterLEntree(e);
@@ -20366,7 +20468,7 @@
 
   async function envoyerProfilMaintenant() {
     // 116 — rien n'attend : rien ne part (un envoi n'est jamais une ligne entière « au cas où »).
-    if (!userId() || !profil || !profilAEnvoyer) return;
+    if (!userId() || !profil || !profilAEnvoyer || !Cache.peutEnvoyer()) return;
     var g = generation;
     var version = versionProfil;
     var id = await identifiantDuProfil();

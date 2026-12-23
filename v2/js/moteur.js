@@ -4464,6 +4464,8 @@
     // cette série (la référence l'applique en dernier, B09). Les séries
     // d'avant gardent la leur par leurs lignes figées (relues dans les paris).
     // Le message seulement si aucun autre ne l'est.
+    // 23/12/2026 (I322) — r − 1 RESTE DANS LA ZONE : sous elle, la même charge vise des reps qu'on ne cherche pas, et une série plus dure allégeait moins
+    // qu'une série avec 1 en réserve (80 kg × 4 à fond gardait 80, avec 1 en réserve « On finit à 72,5 »). La réaction au raté parle seule.
     var k = liste.length - 1;
     if (k >= 0 && k + 1 < n && Palier().cranDeSerie(liste[k] || {}) === 'max') {
       var sk = liste[k];
@@ -4472,7 +4474,7 @@
       var vk = rk === null ? null : rk - 1;
       // 23/12/2026 (I322) — la charge est MANQUÉE (la fois d'après repartira plus bas) : cette phrase la garderait. Le coach ne dit pas les deux ; la réaction au raté parle (« On passe à X kg »).
       if (x && !x.figee && x.source !== 'coach' && x.source !== 'elan' && ck !== null && !chargeManqueeEnSeance(contexte, liste, ck) &&
-          memeCharge(nombre(x.charge), ck) && vk !== null && vk >= 1 &&
+          memeCharge(nombre(x.charge), ck) && vk !== null && vk >= Math.max(1, nombre(z.bas) || 1) &&
           nombre(x.vise) !== null && nombre(x.vise) > vk) {
         plan[k + 1] = Object.assign({}, x, { vise: vk, source: 'a_fond',
           sourceAvant: x.source === 'a_fond' ? x.sourceAvant : x.source });

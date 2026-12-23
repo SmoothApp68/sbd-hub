@@ -1,0 +1,12 @@
+[
+  {
+    "nom": "af-vise-sous-la-zone",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "vk >= Math.max(1, nombre(z.bas) || 1)",
+    "nouveau": "vk >= 1",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-un-seul-avis.test.js"
+    ]
+  }
+]

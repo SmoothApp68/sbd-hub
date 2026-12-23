@@ -119,7 +119,7 @@ function bacEnvoi(o) {
   ['retenirPseudoPris', 'effacerPseudoPris', 'pseudoPrisSignale', 'envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil',
     'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
   return { ctx, etat, stock, envoyer: () => vm.runInContext('envoyerProfil()', ctx),
-           poser: (champs) => { ctx.__c = champs; return vm.runInContext('poserProfil(__c)', ctx); },
+           poser: (champs) => { ctx.__c = champs; return vm.runInContext('poserProfil(__c).then(() => envoiProfil)', ctx); },
            charger: () => vm.runInContext('chargerProfil()', ctx),
            signal: () => vm.runInContext('pseudoPrisSignale()', ctx) };
 }

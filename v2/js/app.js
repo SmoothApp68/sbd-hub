@@ -7095,6 +7095,7 @@
     rendreRecap();
     var maintenant = new Date().toISOString();
     await poserProfil({ notes_ia_accord_a: maintenant, notes_ia_question_a: maintenant });
+    await finDeLEnvoiDuProfil();
     if (accordEnFile() || !recap || recap.seance.id !== id || recap.nia !== r.nia) return;
     lireNotesIA(finie, c);
   }
@@ -11613,6 +11614,13 @@
   // La démonstration (`?escalier=lest`) garde la réponse EN MÉMOIRE : rien ne
   // s'écrit, ni au profil ni ailleurs.
   var demoLest = null;
+  // La place d'AUJOURD'HUI d'un exercice lu avant une attente : par son occurrence, jamais par son rang ; -1 s'il est parti.
+  function rangDeLOccurrence(exo) {
+    var exos = (seance && seance.exercices) || [];
+    for (var i = 0; i < exos.length; i++) if (exo && exos[i] && (exos[i] === exo || (exo.occurrence && exos[i].occurrence === exo.occurrence))) return i;
+    return -1;
+  }
+
   async function repondreLest(iExo, reponse) {
     if (!seance || enEdition() || reponseEnCours) return;
     var x = planDeLExercice(iExo);
@@ -11626,6 +11634,7 @@
     }
     var oui = reponse === 'oui';
     var leste = carte.leste;
+    var exo = seance.exercices[iExo];
     reponseEnCours = true;
     try {
       if (demoEscalier()) {
@@ -11636,7 +11645,8 @@
     } finally {
       reponseEnCours = false;
     }
-    if (seance && oui && leste && !demoEscalier()) {
+    iExo = rangDeLOccurrence(exo);   // l'ordre a pu changer pendant l'attente
+    if (iExo >= 0 && oui && leste && !demoEscalier()) {
       heriterRoutine(iExo, leste);
       seance = Seance.remplacerExercice(seance, iExo, leste, uuid);
       await apresStructure();
@@ -11667,6 +11677,7 @@
     if (!carteLest && carte.essai === true && reponse === 'oui') return essayerLaMarche(iExo, x, carte);
     var oui = reponse === 'oui';
     var slug = x.slug;
+    var exo = seance.exercices[iExo];
     var r = oui ? { r: 'oui', le: new Date().toISOString() } : { r: 'non', le: new Date().toISOString() };
     // 132 (MOTEUR §10 ter) — sur un exercice noté par nom, la réponse garde le NOM de l'élastique, jamais sa charge
     // virtuelle (`marche_reponses.*.aide` accepte un nombre ou un texte, v2_099).
@@ -11686,7 +11697,8 @@
     } finally {
       reponseEnCours = false;
     }
-    if (seance && oui && !demoEscalier()) {
+    iExo = rangDeLOccurrence(exo);
+    if (iExo >= 0 && oui && !demoEscalier()) {
       var avantAjout = seance.exercices;
       seance = Seance.insererExercice(seance, iExo, carte.cible, uuid, { series: Moteur.SERIES_MARCHE });
       await apresStructure();
@@ -14355,7 +14367,7 @@
     Rendu.rendreFeuilleAccord($('feuille-contenu'), {
       textes: Parler.TEXTES,
       surAccord: function () {
-        poserProfil({ coach_parler_accord_a: new Date().toISOString() }).catch(function () {}).then(function () {
+        poserProfil({ coach_parler_accord_a: new Date().toISOString() }).then(finDeLEnvoiDuProfil).catch(function () {}).then(function () {
           fermerVoile();
           ouvrirParler();
         });
@@ -14563,7 +14575,7 @@
       textes: Assistant.TEXTES,
       // L'accord s'écrit AVANT la première question (la fonction le relit en base) ; refermer ne le retire pas.
       surAccord: function () {
-        poserProfil({ assistant_accord_a: new Date().toISOString() }).catch(function () {}).then(function () {
+        poserProfil({ assistant_accord_a: new Date().toISOString() }).then(finDeLEnvoiDuProfil).catch(function () {}).then(function () {
           if (feuille !== f) return;
           f.vue = 'conv';
           rendreFeuille();
@@ -21117,6 +21129,9 @@
     return envoiProfil;
   }
 
+  // L'envoi en cours, réussi ou non : attendre le serveur sans lancer un second envoi.
+  function finDeLEnvoiDuProfil() { return envoiProfil || Promise.resolve(); }
+
   async function envoyerProfilMaintenant() {
     // 116 — rien n'attend : rien ne part (un envoi n'est jamais une ligne entière « au cas où »).
     if (!userId() || !profil || !profilAEnvoyer || !Cache.peutEnvoyer()) return;
@@ -21248,6 +21263,10 @@
   // Le seul chemin d'écriture. Local d'abord — l'écran dit la vérité tout de
   // suite et hors ligne — puis le réseau.
   //
+  // 23/12/2026 (APP2-4) — LA PROMESSE EST CELLE DE L'APPAREIL, JAMAIS CELLE DU SERVEUR : l'envoi part en fond, et la file garde ce qui n'est pas passé
+  // (`profilAEnvoyer`). Avant, chaque carte attendait la réponse du serveur : sur un réseau lent, elle semblait morte. Un geste qui a besoin que le SERVEUR sache
+  // (les accords que la fonction relit en base) attend ensuite `finDeLEnvoiDuProfil`.
+  //
   // ⚠️ POSER ET RENDRE SONT SÉPARÉS, et ce n'est pas du zèle. Une écriture faite
   // depuis `montrer` (au moment où l'on quitte un écran) qui passerait par
   // `rendreProfilEcran` rappellerait `montrer('profil')` et ramènerait l'écran
@@ -21278,8 +21297,9 @@
     // 116 — les colonnes du geste rejoignent celles qui attendent déjà (deux gestes hors réseau partent ensemble,
     // chacun avec les siennes) : jamais la ligne entière.
     profilAEnvoyer = Profil.fusionnerEnAttente(profilAEnvoyer, ecrits, avant || {});
-    await sauverProfilLocal();
-    await envoyerProfil();
+    var garde = sauverProfilLocal();
+    garde.then(envoyerProfil, envoyerProfil).catch(function (e) { console.warn('Profil non envoyé :', texteErreur(e)); });
+    await garde;
   }
 
   function ecrireProfil(champs) {

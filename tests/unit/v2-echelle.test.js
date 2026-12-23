@@ -426,6 +426,7 @@ describe('127 — la réponse à la carte : « Ajouter » insère avant et garde
       rendreSeance: function () { ctx.gestes.push('rendre'); }
     };
     vm.createContext(ctx);
+    vm.runInContext(extraire('rangDeLOccurrence'), ctx);
     vm.runInContext(extraire('repondreMarche'), ctx);
     return ctx;
   };

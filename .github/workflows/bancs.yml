@@ -2,13 +2,16 @@ name: Bancs
 
 # 158 — les bancs tournent sur GitHub (machines en parallèle, dépôt public) :
 # la coche du job « banc-seance » se lit avant toute fusion (elle remplace « banc-sequentiel » depuis le 23/12/2026).
-# Pas sur `push` (tout tournerait deux fois). Pas non plus au passage à « prête » (CI sans gaspillage, 27/11/2026) :
-# le code ne change pas à ce moment-là, le banc du dernier push fait foi, et la relance annulait un banc en cours.
+# Pas sur `push` (tout tournerait deux fois).
+# UN BROUILLON NE JOUE PAS LES BANCS (23/12/2026) : ils se jouent au passage à « prête », puis à chaque push d'une PR prête, donc
+# toujours sur l'état qui sera fusionné. GitHub refuse de fusionner un brouillon ; sur un brouillon, la coche « banc-seance »
+# N'EXISTE PAS (le job s'appelle autrement) : la règle de `main` qui l'exige bloque la fusion tant qu'elle n'est pas verte.
+# Ne jamais la rendre « sautée » : pour GitHub, une coche sautée compte comme verte.
 # Aucun secret, aucune variable SUPABASE_* :
 # la garde réseau des bancs (tests/banc/garde-reseau.js) reste la seule porte vers le réseau.
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, ready_for_review]
   # Les « trois verts de suite » d'une PR de banc (CLAUDE.md §4 quater) : le bouton « Run workflow » sur la branche,
   # avec le nombre de passages. Les passages jouent en même temps, sur des machines séparées ; chacun rend sa coche.
   workflow_dispatch:
@@ -21,11 +24,15 @@ on:
         options: ['1', '2', '3', '4', '5']
 
 concurrency:
-  group: bancs-${{ github.head_ref || github.ref }}
+  # Le passage d'un brouillon et celui de « prête » n'ont pas la même file : lancés ensemble, l'un annulait l'autre, parfois le plus
+  # récent, et la PR restait bloquée. Celui des deux qui joue : .github/bancs-decision.js.
+  group: bancs-${{ github.head_ref || github.ref }}${{ github.event.pull_request.draft && '-brouillon' || '' }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  pull-requests: read   # l'état « brouillon » d'aujourd'hui (.github/bancs-decision.js)
+  actions: read         # un passage plus récent sur le même commit ?
 
 env:
   PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
@@ -53,14 +60,17 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2   # le commit de fusion et sa base : la liste des fichiers de la PR
-      # Une PR de texte seul ne joue pas les bancs (.github/bancs-necessaires.js, la liste) ; le bouton les joue toujours.
+      # Brouillon, passage remplacé, PR de texte seul : la décision et ses raisons sont dans ce fichier ; le bouton joue toujours.
       - id: bancs
         shell: bash
         env:
           EVENEMENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          TETE: ${{ github.event.pull_request.head.sha }}
+          NUMERO: ${{ github.run_number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          reponse=oui
-          if [ "$EVENEMENT" = pull_request ]; then reponse=$(node .github/bancs-necessaires.js); fi
+          reponse=$(node .github/bancs-decision.js)
           echo "bancs=$reponse" >> "$GITHUB_OUTPUT"
       - id: liste
         shell: bash
@@ -74,7 +84,7 @@ jobs:
 
   bancs-courts:
     needs: passages
-    if: ${{ needs.passages.outputs.bancs != 'non' }}
+    if: ${{ needs.passages.outputs.bancs == 'oui' }}
     name: bancs-courts${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
     strategy:
       fail-fast: false
@@ -119,7 +129,7 @@ jobs:
   # Le passage à la file reste joué chaque nuit sur main (bancs-nuit.yml).
   seance:
     needs: passages
-    if: ${{ needs.passages.outputs.bancs != 'non' }}
+    if: ${{ needs.passages.outputs.bancs == 'oui' }}
     name: séance ${{ matrix.partie }}${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
     strategy:
       fail-fast: false
@@ -159,11 +169,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # LA coche à lire avant une fusion. `!cancelled()` : une partie rouge ou morte n'empêche pas l'assemblage, il la nomme et échoue.
+  # LA coche à lire avant une fusion : elle réunit les parties de la séance ET les bancs courts. `!cancelled()` : une partie rouge ou
+  # morte n'empêche pas l'assemblage, il la nomme et échoue. Sur un brouillon, le job porte un AUTRE nom (voir l'en-tête).
   banc-seance:
-    needs: [passages, seance]
+    needs: [passages, seance, bancs-courts]
     if: ${{ !cancelled() }}
-    name: banc-seance${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
+    name: ${{ needs.passages.outputs.bancs == 'brouillon' && 'bancs pas joués (brouillon)' || needs.passages.outputs.bancs == 'remplace' && 'bancs joués par un passage plus récent' || 'banc-seance' }}${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -185,12 +196,25 @@ jobs:
         shell: bash
         env:
           BANCS: ${{ needs.passages.outputs.bancs }}
+          COURTS: ${{ needs.bancs-courts.result }}
         run: |
+          if [ "$BANCS" = brouillon ]; then
+            echo "PR en brouillon : les bancs ne sont PAS joués. Ils se jouent au passage à « prête »." | tee banc-seance.txt
+            exit 0
+          fi
+          if [ "$BANCS" = remplace ]; then
+            echo "Un passage plus récent joue les bancs sur ce même commit." | tee banc-seance.txt
+            exit 0
+          fi
           if [ "$BANCS" = non ]; then
             echo "Aucun fichier de l'app ni des bancs n'a changé : aucun banc à jouer (.github/bancs-necessaires.js)." | tee banc-seance.txt
             exit 0
           fi
           node tests/banc/seance-rapide.js --assembler parties --rapport seance.json 2>&1 | tee banc-seance.txt
+          if [ "$COURTS" != success ]; then
+            echo "❌ Les bancs courts ne sont pas verts ($COURTS) : lire le job « bancs-courts »." | tee -a banc-seance.txt
+            exit 1
+          fi
       - name: Résumé
         if: always()
         shell: bash

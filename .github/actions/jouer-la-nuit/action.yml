@@ -1,0 +1,41 @@
+name: Jouer un banc de nuit
+description: Un banc à l'heure réelle ou à une frontière de date (bancs-nuit.yml), son résumé et son journal.
+inputs:
+  nom: { description: 'Le titre du résumé', required: true }
+  commande: { description: 'La commande du banc', required: true }
+  horloge: { description: '« reelle », ou une date locale de Paris', required: true }
+  journal: { description: 'Le nom du journal gardé 7 jours', required: true }
+runs:
+  using: composite
+  steps:
+    - name: Le banc
+      shell: bash
+      env:
+        HORLOGE: ${{ inputs.horloge }}
+        COMMANDE: ${{ inputs.commande }}
+      run: |
+        if [ "$HORLOGE" = "reelle" ]; then
+          # L'heure réelle, sans le décalage de décor : on pose l'heure de Paris, maintenant.
+          export BANC_HORLOGE="$(date +'%Y-%m-%dT%H:%M:%S')"
+        else
+          export BANC_HORLOGE="$HORLOGE"
+        fi
+        echo "BANC_HORLOGE=$BANC_HORLOGE (TZ=$TZ)"
+        $COMMANDE 2>&1 | tee banc-nuit.txt
+        exit "${PIPESTATUS[0]}"
+    - name: Résumé
+      if: always()
+      shell: bash
+      env:
+        NOM: ${{ inputs.nom }}
+      run: |
+        { echo "### $NOM"; echo '```'; grep -E '══ TOUT|contrôles ·|en échec|\[exception\]|✅|❌' banc-nuit.txt | tail -30; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: ${{ inputs.journal }}
+        path: |
+          banc-nuit.txt
+          seq.json
+        if-no-files-found: ignore
+        retention-days: 7

@@ -1799,6 +1799,9 @@
     // 23/12/2026 — le choix des supersets et les paires séparées : un objet valide, sinon rien (le CHECK de la base refuserait la ligne ENTIÈRE).
     var sup = supersetsValides(e.supersets);
     if (sup !== null && JSON.stringify(sup) !== JSON.stringify(p.supersets)) sortie.supersets = sup;
+    // 23/12/2026 — le format de semaine : une clé courte, ou `null` (le conseillé).
+    var fmt = e.format_semaine;
+    if ((fmt === null || (typeof fmt === 'string' && FORMAT_DE_CLE.test(fmt))) && fmt !== (p.format_semaine || null)) sortie.format_semaine = fmt;
 
     var seances = entierDans(e.seances_par_semaine, SEANCES_MIN, SEANCES_MAX);
     if (seances !== null && differe('seances_par_semaine', seances)) sortie.seances_par_semaine = seances;
@@ -3085,7 +3088,7 @@
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, ENTRETIEN_SERIES_MAX: ENTRETIEN_SERIES_MAX, aideEntretien: aideEntretien,
-    departCalisthenieValide: departCalisthenieValide, DEPART_BORNES: DEPART_BORNES, supersetsPourConstruire: supersetsPourConstruire, clePaire: clePaire, supersetsValides: supersetsValides, supersetsDe: supersetsDe, choixDesSupersets: choixDesSupersets, refusDesSupersets: refusDesSupersets, avecPaireSeparee: avecPaireSeparee, sansPaireSeparee: sansPaireSeparee, RAISONS_DE_SEPARATION: RAISONS_DE_SEPARATION, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
+    departCalisthenieValide: departCalisthenieValide, DEPART_BORNES: DEPART_BORNES, supersetsPourConstruire: supersetsPourConstruire, clePaire: clePaire, supersetsValides: supersetsValides, supersetsDe: supersetsDe, choixDesSupersets: choixDesSupersets, refusDesSupersets: refusDesSupersets, avecPaireSeparee: avecPaireSeparee, sansPaireSeparee: sansPaireSeparee, RAISONS_DE_SEPARATION: RAISONS_DE_SEPARATION, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, formatDe: formatDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
     ZONES_RAIDES: ZONES_RAIDES, zonesRaidesValides: zonesRaidesValides, basculerZoneRaide: basculerZoneRaide,
     libelleDesZonesRaides: libelleDesZonesRaides, phraseRaides: phraseRaides,
     ECARTES_MAX: ECARTES_MAX, ecartesValides: ecartesValides, ecartesDe: ecartesDe, ecartesALaFin: ecartesALaFin,

@@ -20146,7 +20146,10 @@
     }), cibleDuProgrammeConstruit(), { priorites: Profil.prioritesDe(profil), supersets: c.entree.supersets, debutant: Profil.estDebutant(c.entree), jours: c.routines.length });
     if (depassement) voix.push(depassement);
     var changements = h ? (c.changements || []) : [];
+    // 23/12/2026 — « Changer de format » : seulement pour des séances construites (avec un historique, ce sont les tiennes), tant que rien n'est créé.
+    var fmt = !h && !c.enCours && !c.faites.some(Boolean) ? Generateur.formatChoisi(c.entree) : null;
     Rendu.rendreApercuProgramme($('feuille-contenu'), {
+      format: fmt ? { nom: fmt.nom, conseille: fmt.conseille, surChanger: function () { ouvrirChoixDuFormat(fmt.cle); } } : null,
       titre: h || c.nombre ? phrases.titre : 'Ton programme de départ : ' + phrases.titre,
       bascule: nombre && nombre.bouton && !c.enCours && !c.faites.some(Boolean)
         ? { libelle: nombre.bouton, surClic: function () { ouvrirApercuProgramme({ garder: !c.nombre.garder }).catch(function () {}); } } : null,
@@ -20193,6 +20196,52 @@
       surExercice: function (iAffichee, k) { if (!c.enCours) ouvrirExerciceDuProgramme(restantes[iAffichee], k); },
       surCreer: creerLeProgramme,
       surPasMaintenant: fermerVoile
+    });
+  }
+
+  // 23/12/2026 — « Changer de format » : la comparaison vient de `Construction.comparerLesFormats` ; « Prendre ce format » écrit la clé au profil
+  // (`null` pour le conseillé) et reconstruit l'aperçu. Rien d'autre n'est écrit.
+  function ouvrirChoixDuFormat(cle, deja) {
+    var c = construit;
+    if (!c || c.enCours) return;
+    var comparaison = deja || Construction.comparerLesFormats(catalogueIndexe(), c.entree, ctxDeConstruction());
+    if (!comparaison) return;
+    var choisi = comparaison.filter(function (f) { return f.cle === cle; })[0] || comparaison[0];
+    var conseille = comparaison[0];
+    var plein = 16;   // la barre pleine
+    var forme = choisi.lignes.length > 0 && choisi.lignes[0].series === null;
+    var largeur = function (v) { return Math.min(100, Math.round(v / (forme ? 3 : plein) * 100)); };
+    var lignes = choisi.lignes.map(function (l) {
+      var ref = conseille.lignes.filter(function (x) { return x.cle === l.cle; })[0];
+      if (forme) return { nom: l.nom, largeur: largeur(l.fois), largeurRef: null, alerte: l.fois < 2, texte: l.fois + ' fois' };
+      return { nom: l.nom, largeur: largeur(l.series), largeurRef: ref ? largeur(ref.series) : null,
+        alerte: l.series < Modele.PLANCHER_DE_SERIES,
+        texte: Modele.nombreTexte(l.series, 1) + (ref && ref.series !== l.series ? ' (' + Modele.nombreTexte(ref.series, 1) + ')' : '') + ' \u00b7 ' + l.fois + '\u00d7' };
+    });
+    var noms = function (liste) { return Modele.enumerer(liste.map(function (x) { return x.nom.toLowerCase(); })); };
+    var constats = [];
+    if (forme) { if (choisi.uneFois.length) constats.push('L\u2019OMS conseille au moins 2 fois par semaine pour chaque partie. Tu peux quand même le prendre.'); }
+    else {
+      if (choisi.sous.length) constats.push('Moins de ' + Modele.PLANCHER_DE_SERIES + ' séries par semaine : ' + noms(choisi.sous) + '.');
+      if (choisi.uneFois.length) constats.push('Une seule fois par semaine : ' + noms(choisi.uneFois) + '.');
+    }
+    Rendu.rendreChoixFormat($('feuille-contenu'), {
+      options: comparaison.map(function (f) {
+        var alerte = '';
+        if (forme) alerte = f.uneFois.length ? Modele.enumerer(f.uneFois.map(function (x) { return x.cle === 'haut' ? 'Le haut' : 'Le bas'; })) + ' une seule fois par semaine' : '';
+        else if (f.sous.length) alerte = f.sous.length + (f.sous.length > 1 ? ' muscles' : ' muscle') + ' sous ' + Modele.PLANCHER_DE_SERIES + ' séries';
+        return { cle: f.cle, nom: f.nom, desc: f.desc, conseille: f.conseille, choisi: f === choisi, alerte: alerte };
+      }),
+      legende: forme ? 'Combien de fois chaque partie du corps revient dans la semaine.'
+        : 'Séries par muscle et par semaine, comme l\u2019app les compte, et le nombre de séances où il est travaillé en premier. Entre parenthèses : le conseillé.',
+      lignes: lignes, constats: constats,
+      surChoix: function (autre) { ouvrirChoixDuFormat(autre, comparaison); },
+      surRetour: rendreApercuDuProgramme,
+      surPrendre: function () {
+        var champs = Profil.preparerChamps(profil, { format_semaine: choisi.conseille ? null : choisi.cle }, new Date());
+        if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
+        ouvrirApercuProgramme({ garder: !!(c.nombre && c.nombre.garder) }).catch(function () {});
+      }
     });
   }
 

@@ -197,6 +197,38 @@
     else if (typeof ctx.cible !== 'number' && minutes !== null && suffit({}, { declaree: minutes + MINUTES_DE_PLUS })) r.remede = 'minutes';
     return r;
   }
+  // 23/12/2026 — « Changer de format » (delta 2026-12-23-format-de-semaine) : chaque format ouvert, construit comme le programme lui-même, et ce qu'il donne.
+  // `lignes` : par muscle (but à cibles) les séries et les passages ; sans cibles (Forme), le haut et le bas du corps et leurs passages.
+  // `null` s'il n'y a pas de choix. Rien n'est écrit.
+  function comparerLesFormats(catalogue, entree, ctx) {
+    var G = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles;
+    var ouverts = G.formatsDe(entree);
+    if (!ouverts) return null;
+    return ouverts.map(function (f) {
+      var e = Object.assign({}, entree, { format: f.cle });
+      var routines = construireAvecFaits(catalogue, e, ctx).routines.filter(function (rt) { return rt.exercices.length; });
+      var cibles = Cibles.ciblesPour(e);
+      var lignes = cibles ? Cibles.tableauDeLaSemaine(routines, cibles, catalogue) : partiesDuCorps(routines, catalogue);
+      var bas = cibles ? racine.THModele.PLANCHER_DE_SERIES : null;
+      return { cle: f.cle, nom: f.nom, desc: f.desc, conseille: f.conseille, lignes: lignes,
+        sous: bas === null ? [] : lignes.filter(function (x) { return x.series < bas - EPS; }),
+        uneFois: lignes.filter(function (x) { return x.fois < 2; }),
+        seances: routines.map(function (rt) { return { nom: rt.nom, exercices: rt.exercices.map(function (l) { return l.exercise_slug; }) }; }) };
+    });
+  }
+  function partiesDuCorps(routines, catalogue) {
+    var S = racine.THSemaine;
+    return [['haut', 'Haut du corps'], ['bas', 'Bas du corps']].map(function (p) {
+      var fois = routines.filter(function (rt) {
+        return rt.exercices.some(function (l) {
+          var f = catalogue[l.exercise_slug], g = f && S.zoneDuMuscle((f.muscles_primaires || [])[0]);
+          return !!g && g.etage === p[0];
+        });
+      }).length;
+      return { cle: p[0], nom: p[1], series: null, fois: fois };
+    });
+  }
+
   function construireLeProgramme(catalogue, entree, ctx) { return construireAvecFaits(catalogue, entree, ctx).routines; }
 
   // Les groupes qui comptaient au moins `PLANCHER_DE_SERIES` avant la coupe et n'y sont plus après.
@@ -437,7 +469,8 @@
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
-    construireLeProgramme: construireLeProgramme, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites,
+    construireLeProgramme: construireLeProgramme,
+    comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites,
     volumeDe: volumeDe,
     valider: valider
   };

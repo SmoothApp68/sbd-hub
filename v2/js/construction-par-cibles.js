@@ -542,6 +542,18 @@
 
   // Les groupes hors de leur plage, lus sur la semaine TELLE QU'ELLE EST : `remplir` les rend sur la sienne, la chaîne de construction les relit sur la semaine finie
   // (après les priorités, le raccourci et l'équilibre) : l'aperçu ne cite jamais un compte d'avant.
+  // 23/12/2026 — « Changer de format » : par groupe de cible, les séries de la semaine (comptées comme partout) et le nombre de séances où il est principal.
+  function tableauDeLaSemaine(rts, cibles, cat) {
+    var fin = volumeDeLaSemaine(rts, cat);
+    return Object.keys(cibles.groupes).map(function (g) {
+      var Gr = cibles.groupes[g];
+      var fois = rts.filter(function (rt) {
+        return liste(rt.exercices).some(function (l) { var w = poidsDe(l, cat); return Gr.muscles.some(function (m) { return w[m] >= 1; }); });
+      }).length;
+      return { cle: g, nom: nomDuGroupe(g), series: totalDuGroupe(fin, Gr), fois: fois };
+    });
+  }
+
   function ecartsDe(rts, cibles, cat) {
     var ecarts = [], fin = volumeDeLaSemaine(rts, cat), lignes = rts.reduce(function (t, rt) { return t.concat(liste(rt.exercices)); }, []);
     Object.keys(cibles.groupes).forEach(function (g) {
@@ -776,6 +788,7 @@
     servirLesPriorites: servirLesPriorites,
     degatDeLaCoupe: degatDeLaCoupe,
     ecartsDe: ecartsDe,
+    tableauDeLaSemaine: tableauDeLaSemaine,
     PRIORITE_PAR_SEMAINE: PRIORITE_PAR_SEMAINE,
     nomDuGroupe: nomDuGroupe,
     gardienDeLaSemaine: gardienDeLaSemaine, lignesDeLaStructure: lignesDeLaStructure, groupesSousLePlancher: groupesSousLePlancher, phraseDeLaCoupe: phraseDeLaCoupe, avecArticle: avecArticle, motifsDuGroupe: function (g) { return liste(MOTIFS_DU_GROUPE[g]); },

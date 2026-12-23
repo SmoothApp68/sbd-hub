@@ -194,8 +194,8 @@
  {
   "nom": "f1a — fiche : muscle.programme.reps[0] 8 → 7",
   "fichier": "modele.js",
-  "ancien": "reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, volume: 'cibles', equilibre: true },\n      blocs: { menu: 'complet'",
-  "nouveau": "reps: [7, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, volume: 'cibles', equilibre: true },\n      blocs: { menu: 'complet'"
+  "ancien": "reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, formats: 'muscle', volume: 'cibles', equilibre: true },\n      blocs: { menu: 'complet'",
+  "nouveau": "reps: [7, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, formats: 'muscle', volume: 'cibles', equilibre: true },\n      blocs: { menu: 'complet'"
  },
  {
   "nom": "f1b — fiche : force.programme.pause → non",

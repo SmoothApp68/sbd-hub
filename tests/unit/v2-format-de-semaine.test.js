@@ -63,3 +63,27 @@ describe('le programme construit suit le format', () => {
     expect(rts).toHaveLength(2);
   });
 });
+
+describe('la comparaison des formats', () => {
+  require('../../v2/js/equilibres.js');
+  require('../../v2/js/routines.js');
+  require('../../v2/js/construction.js');
+  require('../../v2/js/construction-par-cibles.js');
+  const C = globalThis.THConstruction;
+  const structureDe = (rt) => globalThis.THMoteur.structureDeRoutine(rt.exercices.map((l) => ({ exercise_slug: l.exercise_slug, groupe_superset: l.groupe_superset === undefined ? null : l.groupe_superset,
+    repos_cible_s: null, series: Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' })) })), catalogue());
+  const ctx = { cible: null, declaree: null, priorites: [], catalogue: catalogue(), refusStables: [], supersets: null,
+    structureDe, parSerie: null };
+  test('Muscle : séries et passages par muscle pour chaque format', () => {
+    const l = C.comparerLesFormats(catalogue(), Object.assign({}, base), ctx);
+    expect(l.map((f) => f.cle)).toEqual(G.formatsDe(base).map((f) => f.cle));
+    l.forEach((f) => { expect(f.lignes.length).toBeGreaterThan(5); expect(f.seances).toHaveLength(3); });
+    expect(l[2].uneFois.length).toBeGreaterThan(l[0].uneFois.length);      // push · pull · legs sur 3 jours : une fois chacun
+  });
+  test('Forme : le haut et le bas du corps', () => {
+    const l = C.comparerLesFormats(catalogue(), Object.assign({}, base, { objectif: 'forme' }), ctx);
+    expect(l[0].lignes.map((x) => x.nom)).toEqual(['Haut du corps', 'Bas du corps']);
+    expect(l[0].uneFois).toEqual([]);
+  });
+  test('sans choix, rien', () => { expect(C.comparerLesFormats(catalogue(), Object.assign({}, base, { objectif: 'force' }), ctx)).toBeNull(); });
+});

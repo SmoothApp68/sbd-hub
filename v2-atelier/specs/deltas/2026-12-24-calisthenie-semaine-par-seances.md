@@ -25,7 +25,7 @@ simulés, 657 ne changeaient pas quand la personne choisissait une priorité, et
 - **Le débutant** n'a pas ici le plafond de 12 séries ni la limite de 4 à 6 exercices de Muscle (`debutantSansPlafond`, `CAL_PLACES_MAX` = 9).
 
 **Une priorité agit toujours autrement que par un silence.** Elle ajoute une ou deux séries. Zone déjà au plafond (souvent le dos : la figure compte dans ses séries) : ses exercices passent en
-tête de séance (`mettreEnTete`, tous les buts, après la figure et les ancres), et la phrase dit le compte. Prendre des séries à un autre muscle n'aiderait pas : c'est le dos lui-même qui est au plafond.
+tête de séance (`mettreEnTete`, après la figure ; seulement si la fiche du but le dit, `prioriteEnTete` : la calisthénie. En Force, Les deux et Forme, un tirage avancé fatiguerait le dos avant une barre : l'ordre ne change pas), et la phrase dit le compte. Prendre des séries à un autre muscle n'aiderait pas : c'est le dos lui-même qui est au plafond.
 Séances toutes pleines : « tes séances sont déjà pleines ». « Pas trouvé d'exercice » ne se dit que si aucun n'est faisable (`THCibles.unExerciceExiste`).
 
 **Preuve.** Aucune étude sur la calisthénie. Programmes de coachs lus : Recommended Routine (3 corps entier, 18 séries de tirage, 18 de poussée, neuf exercices), StrengthLog (débutant en corps entier ; 4 jours haut

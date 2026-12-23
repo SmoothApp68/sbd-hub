@@ -389,7 +389,7 @@
     if (manques[0].cause === 'seche') return tete + 'en sèche, je garde toutes tes séries, je n\u2019en ajoute pas.';
     var toutes = function (c) { return manques.every(function (x) { return x.cause === c; }); };
     return tete + (toutes('materiel') ? 'je n\u2019ai pas trouvé d\u2019exercice à ajouter.' : toutes('complet') ? 'je n\u2019ai rien ajouté, tes séances sont déjà pleines.'
-      : toutes('plein') ? 'ta semaine compte déjà ' + racine.THModele.enumerer(manques.map(function (x) { return String(x.series); })) + ' séries, je n\u2019en ajoute pas. Je les place en début de séance.'
+      : toutes('plein') ? 'ta semaine compte déjà ' + racine.THModele.enumerer(manques.map(function (x) { return String(x.series); })) + ' séries, je n\u2019en ajoute pas.' + (manques.every(function (x) { return x.enTete; }) ? ' Je les place en début de séance.' : '')
       : 'je n\u2019ai pas ajouté de série, le reste de ta semaine n\u2019aurait plus tenu.');
   }
 

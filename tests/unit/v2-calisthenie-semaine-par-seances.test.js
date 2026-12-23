@@ -92,13 +92,25 @@ describe('une priorité agit toujours', () => {
   });
   test('dos déjà à son plafond : aucune série de plus, le tirage passe en tête de chaque séance, et la phrase dit le compte', () => {
     const p = construire({ jours: 3, priorites: ['dos'] }), dos = S.ZONES.find((z) => z.cle === 'dos');
-    expect(p.faits.priorites.manques).toEqual([{ zone: 'dos', cause: 'plein', series: 24 }]);
+    expect(p.faits.priorites.manques).toEqual([{ zone: 'dos', cause: 'plein', enTete: true, series: 24 }]);
     p.routines.forEach((rt) => {
       const premier = rt.exercices.filter((l) => l.motif !== 'cal_figure')[0];
       expect(cat[premier.exercise_slug].muscles_primaires.some((m) => dos.muscles.includes(m))).toBe(true);
     });
     expect(C.phraseDesPriorites(p.faits)).toBe('Priorité dos : ta semaine compte déjà 24 séries, je n’en ajoute pas. Je les place en début de séance.');
   });
+});
+
+test('Force, Les deux, Forme, Muscle : une priorité au plafond ne change jamais l’ordre des exercices', () => {
+  let pleins = 0;
+  ['force', 'les_deux', 'forme', 'muscle'].forEach((objectif) => ['moins_1_an', '1_a_3_ans'].forEach((anciennete) => [2, 3, 4, 5, 6].forEach((jours) => S.ZONES.forEach((z) => {
+    const base = construire({ objectif, anciennete, jours, depart_calisthenie: null }).routines;
+    const p = construire({ objectif, anciennete, jours, depart_calisthenie: null, priorites: [z.cle] }), m = p.faits && p.faits.priorites && p.faits.priorites.manques[0];
+    if (!m || m.cause !== 'plein') return;
+    pleins++;
+    expect(p.routines.map((rt) => rt.exercices.map((l) => l.exercise_slug))).toEqual(base.map((rt) => rt.exercices.map((l) => l.exercise_slug)));
+  }))));
+  expect(pleins).toBeGreaterThan(0);
 });
 
 test('une séance pleine ne se dit plus « pas trouvé d’exercice » : la cause suit l’existence d’un exercice', () => {

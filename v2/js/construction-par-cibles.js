@@ -246,7 +246,8 @@
   }
 
   // 24/12/2026 — une zone déjà à son plafond ne reçoit pas de série : elle passe EN TÊTE de ses séances (l'exercice placé en premier progresse le plus en force, Nunes 2021),
-  // après la figure et les ancres (rôle P). Un superset bouge entier, l'exercice de la zone devant. Modifie `rts` en place.
+  // après la figure et les ancres (rôle P). Seulement quand la fiche du but le dit (`prioriteEnTete`, la calisthénie) : ailleurs, un tirage avancé fatiguerait le dos avant une barre.
+  // Un superset bouge entier, l'exercice de la zone devant. Modifie `rts` en place.
   function mettreEnTete(rts, z, cat) {
     var direct = function (l) { return liste((cat[l.exercise_slug] || {}).muscles_primaires).some(function (m) { return z.muscles.indexOf(m) >= 0; }); };
     rts.forEach(function (rt) {
@@ -387,8 +388,8 @@
         // Aucune séance ne travaille la zone : ou bien aucun exercice n'est faisable, ou bien il y en a un et c'est la place qui manque (les séances courtes du débutant).
         var existe = unExerciceExiste(motifs, cat, ctxPlace.entree);
         var complet = debutant && rts.every(function (rt, r) { return rt.exercices.length >= G.placesMaxDuDebutant(e.jours, r, e.objectif); });
-        if (plein) mettreEnTete(rts, z, cat);
-        sortie.manques.push({ zone: z.cle, cause: !seances && !existe ? 'materiel' : !seances && complet ? 'complet' : plein ? 'plein' : 'equilibre' });
+        if (plein && fiche.prioriteEnTete) mettreEnTete(rts, z, cat);
+        sortie.manques.push({ zone: z.cle, cause: !seances && !existe ? 'materiel' : !seances && complet ? 'complet' : plein ? 'plein' : 'equilibre', enTete: plein && !!fiche.prioriteEnTete });
       }
     });
     return sortie;

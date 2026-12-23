@@ -275,7 +275,7 @@
       reco: { seances: SEANCES_CONSEILLEES.calisthenie },
       // `reps` : un reste, lu nulle part (son gabarit ne les lit pas ; le test le prouve)
       // 24/12/2026 : le programme débutant le plus suivi (la Recommended Routine) donne 18 séries de tirage et de poussée ; le plafond de 12 vient de la musculation.
-      programme: { gabarit: 'calisthenie', debutantSansPlafond: true, reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
+      programme: { gabarit: 'calisthenie', debutantSansPlafond: true, prioriteEnTete: true, reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       blocs: { menu: 'force', premier: 'mix', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, habiletes: true,
       // 17/12/2026 — la calisthénie : la force ET les figures sont le programme.

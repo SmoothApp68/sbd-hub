@@ -118,7 +118,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
       window.VraiRec = window.MediaRecorder; const nn=(q)=>window.CARNET.push({quoi:q,a:Math.round(performance.now()-t0)});
       const R0=window.requestAnimationFrame.bind(window); window.NRAF=0; window.requestAnimationFrame=(f)=>R0((t)=>{window.NRAF++;f(t);});
       const S=MediaRecorder.prototype.start,P=MediaRecorder.prototype.stop; MediaRecorder.prototype.start=function(){window.NRAF=0;window.NC=0;window.TC=[];window.T0=performance.now();nn('start '+this.mimeType);this.addEventListener('error',e=>nn('ERREUR '+e.error));return S.apply(this,arguments)};
-      MediaRecorder.prototype.stop=function(){const g=[0].concat(TC,[performance.now()-T0]);nn('stop raf='+NRAF+' cadres='+window.NC+' premiere='+Math.round(TC[0])+' trou='+Math.round(Math.max(...g.slice(1).map((x,i)=>x-g[i])))+' '+new Error().stack.split('\n').slice(3,5).map(x=>x.trim().slice(0,22)).join('<'));return P.apply(this,arguments)};
+      MediaRecorder.prototype.stop=function(){const g=[0].concat(TC,[performance.now()-T0]);nn('stop raf='+NRAF+' cadres='+window.NC+' t='+TC.slice(0,8).map(x=>Math.round(x)).join(',')+' premiere='+Math.round(TC[0])+' trou='+Math.round(Math.max(...g.slice(1).map((x,i)=>x-g[i])))+' '+new Error().stack.split('\n').slice(3,5).map(x=>x.trim().slice(0,22)).join('<'));return P.apply(this,arguments)};
       window.NC=0; window.TC=[]; addEventListener('message',e=>{if(e.data&&e.data.bilan==='cadre'){window.NC++;window.TC.push(performance.now()-window.T0)}});
       const D=CanvasRenderingContext2D.prototype.drawImage;
       window.MediaRecorder = class extends window.VraiRec {

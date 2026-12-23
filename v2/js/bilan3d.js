@@ -349,11 +349,11 @@
       var fige = false, images = 0, veiller = function (ms) { clearTimeout(veille); veille = setTimeout(function () { fige = true; arreter(); }, ms); };
       cadreAttendu = { n: n, recu: function (d) { enAttente = false; fermerBmp(dernier); dernier = d; if (fini) return; veiller(GEL_CLIP); if (t0 === null) commencer(); else images++; } };
       texteAttendu = { n: n, recu: function (d) { fermerBmp(texte); texte = d.bmp ? d : null; } };
-      aller(n); paused = true; arreterLeClip = arreter;   // l'écran repart de son image 0 ; l'hôte ne passe pas au suivant pendant le clip
+      aller(n); dire(n, 'pause'); paused = true; arreterLeClip = arreter;   // l'écran repart de son image 0 et y attend ; l'hôte ne passe pas au suivant pendant le clip
       // La première image se demande AVANT d'enregistrer : l'écran qui repart reconstruit sa scène (1,5 s sur un ordinateur), et le clip commençait sans la 3D.
       veiller(ATTENTE_CLIP); enAttente = true; dire(n, 'cadre');
       var commencer = function () {
-        dire(n, 'jouer');   // de nouveau l'image 0 : l'écran a pu jouer pendant l'attente
+        dire(n, 'reprendre');   // jamais « jouer » : il reconstruirait la scène pendant l'enregistrement
         // l'échelle du texte : celle de l'image posée (l'écran entier tient dans la hauteur), pour qu'il reste net
         var f = frames[n], lg = f ? f.getBoundingClientRect() : null;
         dire(n, 'texteDebut', { echelle: lg && lg.width && lg.height ? Math.min(3, Math.min(LARGEUR_CLIP / lg.width, HAUTEUR_CLIP / lg.height)) : 1.5 });

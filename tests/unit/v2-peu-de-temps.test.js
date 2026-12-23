@@ -491,7 +491,7 @@ describe('51-1 ter — la séance raccourcie : la semaine allégée et la série
       Seance: S, Moteur: M, Equilibres: require('../../v2/js/equilibres.js'), catalogueIndexe: () => CATALOGUE, routinesHeritees: {}, routinesFigees: {}, reculsHerites: {}, reculsFiges: {}, seance: null, chrono: null,
       uuid: () => 'id-' + (++n), sessionActive: null,
       sauverSeance: async () => {}, poserSeance: async () => {}, ouvrirLaSeance: () => {},
-      appliquerAllegee: async () => {}, appliquerSerieDeMoins: async () => {}, ecrireReplis: async () => {}, appliquerSerieDePlus: async () => {},
+      appliquerAllegee: async () => {}, poserLaRepriseDesFigures: async () => {}, appliquerSerieDeMoins: async () => {}, ecrireReplis: async () => {}, appliquerSerieDePlus: async () => {},
       // 111 — la dégressive proposée en cours : rien ici.
       appliquerDegressive: async () => {}, appliquerChauffesAuto: async () => {}, reprendreLaVeilleDuJour: async () => {},
       // 91 — une séance commencée pour rejoindre un groupe : rien ici.
@@ -544,7 +544,7 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
       profil: null, $: () => ({}), fermerVoile: () => {}, catalogueIndexe: () => CATALOGUE,
       routinesHeritees: {}, routinesFigees: {}, reculsHerites: {}, reculsFiges: {}, seance: null, chrono: null, uuid: () => 'id-' + (++n), sessionActive: null,
       sauverSeance: async () => {}, poserSeance: async () => {}, ouvrirLaSeance: () => {},
-      appliquerAllegee: async () => {}, appliquerSerieDeMoins: async () => {}, ecrireReplis: async () => {}, appliquerSerieDePlus: async () => {},
+      appliquerAllegee: async () => {}, poserLaRepriseDesFigures: async () => {}, appliquerSerieDeMoins: async () => {}, ecrireReplis: async () => {}, appliquerSerieDePlus: async () => {},
       appliquerDegressive: async () => {}, appliquerChauffesAuto: async () => {}, reprendreLaVeilleDuJour: async () => {},
       apresCreationPourLeGroupe: async () => {}, ouvrirLaFicheDeSecurite: () => {}, fermerLAnnonceDeNiveau: () => {}, testDesCartes: () => null, jourDuJour: () => '2026-12-23', Routeur: { SAISIE: 'saisie' },
       avantDeCommencer: (commencer) => commencer(),

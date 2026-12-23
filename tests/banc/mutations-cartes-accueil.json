@@ -25,8 +25,8 @@
  {
   "nom": "ca-3-le-oui-en-ambre-plein",
   "fichier": "v2/js/rendu.js",
-  "ancien": "el('button', i === 0 ? 'oui' : 'discret', p.court || p.libelle)",
-  "nouveau": "el('button', i === 0 ? 'principal' : 'discret', p.court || p.libelle)",
+  "ancien": "el('button', i === 0 || c.egales === true ? 'oui' : 'discret', p.court || p.libelle)",
+  "nouveau": "el('button', i === 0 || c.egales === true ? 'principal' : 'discret', p.court || p.libelle)",
   "unitaires": [
    "tests/unit/v2-coach-accueil.test.js"
   ],

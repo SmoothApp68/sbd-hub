@@ -11,7 +11,7 @@ for (const f of fichiers) {
   if (!fs.existsSync(f)) continue;
   const l = fs.readFileSync(f, 'utf8').split('\n');
   const nom = f.split('/').pop();
-  const resume = l.filter((x) => /contrôles ·|tout passe|^Tests:|^Test Suites:|BANC RÉDUIT|s au total|══ TOUT|non vérifié, machine figée|^   [✅❌] (npm|banc)/.test(x));
+  const resume = l.filter((x) => /contrôles ·|tout passe|^Tests:|^Test Suites:|BANC RÉDUIT|s au total|══ TOUT|^   [✅❌] (npm|banc)/.test(x));
   const idx = []; l.forEach((x, i) => { if (/❌|\[exception\]/.test(x)) idx.push(i); });
   if (f === fichiers[0] || idx.length) dire(titre + ' · ' + nom + ' · résumé (' + idx.length + ' ❌)', ['[' + f + ']', ...resume.slice(-15)], 4000);
   if (idx.length) {

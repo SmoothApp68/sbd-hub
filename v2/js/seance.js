@@ -1347,11 +1347,21 @@
   }
   // Les exercices de la séance tels que la question de fin les compare à la routine : un essai de marche n'est JAMAIS un
   // écart — la marche n'y est pas, et le départ y est à sa place (d'après l'origine) s'il n'est plus dans la séance.
+  // 23/12/2026 — la marche d'en dessous qui tient la place d'une figure pour sa reprise (`reprise_figure`, `de`) n'est pas un écart non plus : la figure y
+  // est à sa place (elle se reconnaît à son exercice, F3), sauf si elle est aussi dans la séance.
   function exercicesPourLaRoutine(seance) {
     var exos = (seance && seance.exercices) || [];
     var sortie = [];
+    var places = {};
+    figuresRemplaceesPourLaReprise(seance).forEach(function (f) { places[f.slug] = f.de; });
     exos.forEach(function (exo) {
       if (!exo || exo.ajout) return;
+      var figure = Object.prototype.hasOwnProperty.call(places, exo.exercise_slug) ? places[exo.exercise_slug] : null;
+      if (figure) {
+        // La figure revenue dans la séance (« Reprendre ma figure » après une tenue) tient elle-même sa ligne : l'exercice du coach n'est pas un ajout de la personne.
+        if (!exos.some(function (e) { return e && e.exercise_slug === figure; })) sortie.push(Object.assign({}, exo, { exercise_slug: figure }));
+        return;
+      }
       // 23/12/2026 — « Essayer une rep » : l'essai n'est un écart avec la routine que si une rep est passée.
       if (exo.essai_rep === true && !(exo.series || []).some(function (q) { return partEnBase(q) && Number(q.reps) >= 1; })) return;
       if (!exo.essai_marche) { sortie.push(exo); return; }
@@ -2889,7 +2899,10 @@
   var GESTES_MARCHE = ['marche_essayee', 'marche_annulee', 'marche_remise', 'marche_continuee', 'marche_routine'];
   // 23/12/2026 (second lot de la reprise) — `reprise_series` (`{ slug }`) : le COACH a retiré des séries de cet exercice à la séance où il revient (`Plan.lignesARetirer`,
   // lignes marquées `reprise`). Écrit quand les lignes partent, jamais au rendu. `equilibres.js` le lit : une telle séance n'est pas jugée « écourtée ».
-  var GESTES_REPRISE = ['reprise_series'];
+  // `reprise_figure` (`{ slug }` ou `{ slug, de }`) : la séance de REPRISE d'une figure (`Moteur.repriseDeLaFigure`). Sans `de` : la figure `slug` est gardée, sans ligne de
+  // max ce jour-là ; avec `de` : la marche d'en dessous `slug` tient pour cette séance la place de la figure `de`. Écrit à la création de la séance, jamais au rendu.
+  // LE fait de la reprise : `repriseDeFigure` est sa seule lecture (le plan, les faits, la question de fin).
+  var GESTES_REPRISE = ['reprise_series', 'reprise_figure'];
   var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat(GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
@@ -2904,6 +2917,7 @@
     if ((g.geste === 'remplacement' || GESTES_MARCHE.indexOf(g.geste) >= 0) && !slug(g.vers)) return null;
     if (slug(g.vers)) o.vers = g.vers;
     if (g.geste === 'ajout_serie') o.n = g.n > 0 ? Math.floor(g.n) : 1;
+    if (g.geste === 'reprise_figure' && slug(g.de) && g.de !== g.slug) o.de = g.de;
     // X08 — « Machine prise » et « Remplacer » : le rang du choix dans la liste montrée et le nombre de lignes montrées (deux entiers, rien
     // d'autre) ; absents quand le choix vient du catalogue.
     if ((g.geste === 'remplacement' || g.geste === 'machine_prise') && typeof g.rang === 'number' && g.rang >= 0 && isFinite(g.rang) &&
@@ -2943,6 +2957,40 @@
     var g = gestePropre(geste);
     if (!g || !seance) return seance;
     return Object.assign({}, seance, { gestes: gestesPropres(seance.gestes).concat([g]) });
+  }
+
+  // 23/12/2026 — LA REPRISE D'UNE FIGURE, LUE SUR LES GESTES d'une séance (celle qui est ouverte, ou une séance de l'historique : `{ gestes }`) : `{ de }` quand `slug`
+  // y est en reprise (`de` : la figure dont il tient la place, `null` quand c'est la figure elle-même, gardée), sinon `null`. `revenue` : la figure `de` est revenue
+  // dans la séance (la personne l'a reprise après une tenue sur la marche d'en dessous) : il n'y a plus rien à reprendre.
+  function repriseDeFigure(seance, slug) {
+    var g = gestesPropres(seance && seance.gestes).filter(function (x) { return x.geste === 'reprise_figure' && x.slug === slug; })[0];
+    if (!g) return null;
+    return { de: g.de || null, revenue: !!g.de && ((seance && seance.exercices) || []).some(function (e) { return e && e.exercise_slug === g.de; }) };
+  }
+  // Les figures dont une marche d'en dessous tient la place dans cette séance : `[{ slug, de }]`.
+  function figuresRemplaceesPourLaReprise(seance) {
+    return gestesPropres(seance && seance.gestes).filter(function (x) { return x.geste === 'reprise_figure' && x.de; }).map(function (x) { return { slug: x.slug, de: x.de }; });
+  }
+  // LE COACH POSE LA REPRISE d'une figure sur l'exercice `iExo` (à la création de la séance). `par` nul : la figure est gardée, le geste seul ; `par` : la marche d'en
+  // dessous prend sa place (le geste de « Remplacer » : mêmes lignes, vides ; la routine ne change pas) et le geste dit de qui. Rien si une série est déjà faite.
+  function poserLaRepriseDeFigure(seance, iExo, par, idSerie) {
+    var exo = ((seance && seance.exercices) || [])[iExo];
+    if (!exo || repriseDeFigure(seance, exo.exercise_slug) || (exo.series || []).some(function (q) { return partEnBase(q); })) return seance;
+    if (!par) return noterGeste(seance, { geste: 'reprise_figure', slug: exo.exercise_slug });
+    if (par === exo.exercise_slug || (seance.exercices || []).some(function (e) { return e && e.exercise_slug === par; })) return seance;
+    return noterGeste(remplacerExercice(seance, iExo, par, idSerie), { geste: 'reprise_figure', slug: par, de: exo.exercise_slug });
+  }
+  // « REPRENDRE MA FIGURE » : la personne reprend d'elle-même la figure dont l'exercice `iExo` tient la place. La figure revient sur les lignes pas encore faites, et
+  // elle revient GARDÉE (le geste de la figure, sans `de`) : c'est l'autre façon de repartir en douceur, pas une tenue max le jour du retour. Une tenue déjà faite
+  // sur la marche d'en dessous reste un fait, et son geste aussi (elle a tenu la place ce jour-là) ; sans tenue faite, il s'efface avec l'exercice.
+  function reprendreSaFigure(seance, iExo, idSerie) {
+    var exo = ((seance && seance.exercices) || [])[iExo];
+    var r = exo ? repriseDeFigure(seance, exo.exercise_slug) : null;
+    if (!r || !r.de || r.revenue) return seance;
+    var entame = (exo.series || []).some(function (q) { return partEnBase(q); });
+    var apres = remplacerExercice(seance, iExo, r.de, idSerie);
+    var gestes = gestesPropres(apres.gestes).filter(function (x) { return entame || !(x.geste === 'reprise_figure' && x.slug === exo.exercise_slug); });
+    return noterGeste(Object.assign({}, apres, { gestes: gestes }), { geste: 'reprise_figure', slug: r.de });
   }
 
   // ── Le précédent, et les valeurs fantômes ───────────────────────────────
@@ -4169,6 +4217,7 @@
     lignes: lignes,
     ligneSession: ligneSession,
     noterGeste: noterGeste,
+    repriseDeFigure: repriseDeFigure, figuresRemplaceesPourLaReprise: figuresRemplaceesPourLaReprise, poserLaRepriseDeFigure: poserLaRepriseDeFigure, reprendreSaFigure: reprendreSaFigure,
     gestesPropres: gestesPropres,
     GESTES: GESTES,
     GESTES_DU_COACH: GESTES_DU_COACH,

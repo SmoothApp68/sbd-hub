@@ -30,23 +30,23 @@ describe('la coupure de la personne (`Moteur.coupureDuRetour`) : plus de quatre 
   const c = (debuts, jour) => M.coupureDuRetour(debuts.map(midi), midi(jour));
   test('avant le retour : 29 jours oui, 28 non ; le seuil est la première ligne « sur Oui » de la table des doses', () => {
     expect(M.SEUIL_DE_LA_COUPURE).toBe(M.DOSES_DE_REPRISE.filter((d) => d.surOui)[0].apres);
-    expect(c(['2026-11-02', '2026-11-03'], '2026-12-02')).toEqual({ avant: '2026-11-03', retour: null, remontee: 'marche' });
+    expect(c(['2026-11-02', '2026-11-03'], '2026-12-02')).toEqual({ avant: '2026-11-03', retour: null, remontee: 'marche', figure: 'choix' });
     expect(c(['2026-11-03'], '2026-12-01')).toBeNull();
-    expect(c(['2025-11-30', '2025-12-01'], '2026-12-02')).toEqual({ avant: '2025-12-01', retour: null, remontee: 'cran', moinsDeSeries: true });
+    expect(c(['2025-11-30', '2025-12-01'], '2026-12-02')).toEqual({ avant: '2025-12-01', retour: null, remontee: 'cran', figure: 'dessous', moinsDeSeries: true });
     // La remontée que la carte dira : celle de la table pour CETTE coupure (un an tout juste : encore des marches).
     expect(c(['2025-12-02'], '2026-12-02').remontee).toBe('marche');
   });
   test('après le retour : encore 28 jours, plus au 29e ; les séances du retour ne la referment pas', () => {
     const h = ['2025-09-01', '2026-12-01', '2026-12-04', '2026-12-08'];
-    expect(c(h, '2026-12-01')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran', moinsDeSeries: true });
-    expect(c(h, '2026-12-29')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran', moinsDeSeries: true });
+    expect(c(h, '2026-12-01')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran', figure: 'dessous', moinsDeSeries: true });
+    expect(c(h, '2026-12-29')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran', figure: 'dessous', moinsDeSeries: true });
     expect(c(h, '2026-12-30')).toBeNull();
   });
   test('sans séance, ou sans trou : rien ; une séance à venir ne compte pas', () => {
     expect(c([], '2026-12-01')).toBeNull();
     expect(c(['2026-11-05', '2026-11-20'], '2026-12-01')).toBeNull();
-    expect(c(['2026-06-01', '2026-11-20'], '2026-12-01')).toEqual({ avant: '2026-06-01', retour: '2026-11-20', remontee: 'marche', moinsDeSeries: true });
-    expect(c(['2025-09-01', '2027-01-01'], '2026-12-01')).toEqual({ avant: '2025-09-01', retour: null, remontee: 'cran', moinsDeSeries: true });
+    expect(c(['2026-06-01', '2026-11-20'], '2026-12-01')).toEqual({ avant: '2026-06-01', retour: '2026-11-20', remontee: 'marche', figure: 'dessous', moinsDeSeries: true });
+    expect(c(['2025-09-01', '2027-01-01'], '2026-12-01')).toEqual({ avant: '2025-09-01', retour: null, remontee: 'cran', figure: 'dessous', moinsDeSeries: true });
   });
 });
 
@@ -370,7 +370,7 @@ describe('l’écran', () => {
     const ctx = { Profil, Moteur: M, Modele: window.THModele, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => o.equilibre || null }, Date,
       seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: o.complet !== false, niveauProfilLu: true, faitEquilibre: o.fait || null, garde: { active: false },
       faits: { debutsDesSeances: () => o.debuts, aUneChargeAReprendre: () => o.sansCharge !== true }, corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
-      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
+      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, figuresDuJour: () => null, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
       afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();
@@ -435,12 +435,16 @@ describe('l’écran', () => {
     expect(a(null, { equipement: 'poids_du_corps', charge: 'corps' })).toBe(false);
     expect(a(60, { equipement: 'barre', charge: 'externe' }, 'echauffement')).toBe(false);
   });
-  test('l’ordre des cartes de l’accueil : le fait qu’on vient de noter, puis la reprise, puis la piste du blocage, puis les équilibres', () => {
+  test('l’ordre des cartes de l’accueil : le fait qu’on vient de noter (une question de la reprise se pose dessous), puis la reprise, puis la piste du blocage, puis les équilibres', () => {
     const piste = { accueil: { tete: 'Où ça lâche d’habitude ?', fait: 'x', detail: [], autres: 0, carte: { cle: 'pistes', propositions: [] } } };
     const equilibre = { tete: 'Le coach te dit', fait: 'y', detail: [], autres: 0, carte: { cle: 'eq', propositions: [] } };
     const tete = (o) => { const n = accueil(Object.assign({ profil: { cartes_semaine: {} } }, o)).noeud; return (n.querySelector('.avis-nom') || n.querySelector('.coach-pose span')).textContent; };
     const recent = [new Date(Date.now() - 5 * 864e5).toISOString()];
-    expect(tete({ debuts, piste, equilibre, fait: { texte: 'Noté.' } })).toBe('Noté.');
+    // Sous une note, seule une question de la reprise se pose (elle décide de la séance qui vient) ; la piste et les équilibres attendent.
+    const sousLaNote = (o) => { const n = accueil(Object.assign({ profil: { cartes_semaine: {} }, fait: { texte: 'Noté.' } }, o)).noeud;
+      return [n.firstElementChild.querySelector('span').textContent, (n.querySelector('.avis-nom') || { textContent: null }).textContent]; };
+    expect(sousLaNote({ debuts, piste, equilibre })).toEqual(['Noté.', 'On repart en douceur ?']);
+    expect(sousLaNote({ debuts: recent, piste, equilibre })).toEqual(['Noté.', null]);
     expect(tete({ debuts, piste, equilibre })).toBe('On repart en douceur ?');
     expect(tete({ debuts: recent, piste, equilibre })).toBe('Où ça lâche d’habitude ?');
     expect(tete({ debuts: recent, equilibre })).toBe('Le coach te dit');
@@ -492,23 +496,37 @@ describe('à l’ouverture de l’app : la carte du coach de l’accueil se repe
     if (!m) throw new Error('introuvable : ' + nom);
     return m[0];
   };
-  test('`chargerProfil` : quand `rendreCoachDeLAccueil` joue, `niveauProfilLu` est déjà vrai (`repriseDuJour` peut répondre)', async () => {
+  // `chargerProfil` joué sur le vrai code ; `enAttente` : un geste du profil attend encore son envoi à l'ouverture, `envoi` dit ce que l'envoi en fait.
+  const ouvrir = async (enAttente, envoi) => {
     const rien = () => {};
     const vus = [];
     const ctx = {
       Donnees: { monProfil: async () => ({ id: 'u1', intention: 'progresser' }) },
       profil: null, ecranCourant: 'liste', Date, console, Object, Promise,
-      generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: false, niveauProfilLu: false,
-      userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
+      generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: enAttente || false, niveauProfilLu: false,
+      userId: () => 'u1', generationValide: () => vm.runInContext('generation', ctx) === 1, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
       parcoursSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, evaluerLeNiveau: rien, rendreProchaineSeance: rien, majAFaireDeProgramme: rien,
-      rendreBoutonParler: rien
+      rendreBoutonParler: rien,
+      envoyerProfil: async () => { if (envoi) vm.runInContext(envoi, ctx); }
     };
     vm.createContext(ctx);
     ctx.rendreCoachDeLAccueil = () => { vus.push(vm.runInContext('niveauProfilLu', ctx)); };
     ['niveauSuitLeProfil', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
     await ctx.chargerProfil();
-    expect(vus).toEqual([true]);
+    return { vus, lu: vm.runInContext('niveauProfilLu', ctx) };
+  };
+  test('`chargerProfil` : quand `rendreCoachDeLAccueil` joue, `niveauProfilLu` est déjà vrai (`repriseDuJour` peut répondre)', async () => {
+    expect((await ouvrir(false)).vus).toEqual([true]);
+  });
+  // Vu au banc `reprise-ecran.js` : « Oui » à la carte des charges, l'app rouverte aussitôt, et plus aucune carte de reprise de toute l'ouverture.
+  test('DISCRIMINANT — une réponse attend encore son envoi à l’ouverture : une fois partie, le profil du serveur est lu et l’accueil se repeint', async () => {
+    const parti = await ouvrir({ cartes_semaine: {} }, 'profilAEnvoyer = false; profil = { id: "u1", cartes_semaine: {} };');
+    expect(parti).toEqual({ vus: [true], lu: true });
+  });
+  test('l’envoi n’est pas passé (le geste attend toujours) ou le compte a changé pendant l’envoi : rien n’est adopté, rien ne suit', async () => {
+    expect(await ouvrir({ cartes_semaine: {} }, null)).toEqual({ vus: [], lu: false });
+    expect(await ouvrir({ cartes_semaine: {} }, 'profilAEnvoyer = false; generation = 2;')).toEqual({ vus: [], lu: false });
   });
   test('et `repriseDuJour` attend bien ce fait (sinon le test du dessus ne garde rien)', () => {
     expect(extraire('repriseDuJour')).toMatch(/!niveauProfilLu\) return null;/);

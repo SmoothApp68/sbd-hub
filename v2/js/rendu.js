@@ -2675,7 +2675,8 @@
         f.appendChild(an);
       }
       cible.appendChild(f);
-      return cible;
+      // 23/12/2026 — une question de la reprise se pose SOUS la note (`app.js` ne passe alors que celle-là) : sans carte, la note seule, comme avant.
+      if (!(v.accueil && v.accueil.carte)) return cible;
     }
     var a = v.accueil;
     if (!a || !a.carte) { cible.hidden = true; return cible; }
@@ -2713,9 +2714,17 @@
     carte.appendChild(el('div', 'coach-fait', a.fait));
     if (replie) carte.appendChild(replie);
     if (a.reco) carte.appendChild(noteDeReco(a.reco));   // 23/12/2026 — la reco du coach sur le choix de la carte (`THReco`), quand elle en a une
+    // 23/12/2026 (la carte des figures) — une NOTE SANS RECO (`a.note`) : aucune source lue ne porte un « Conseillé », la carte dit ce qui a été lu. Et des
+    // propositions DE MÊME POIDS (`c.egales`) : aucune n'est mise en avant.
+    else if (a.note) {
+      var nt = el('div', 'reco-note');
+      nt.setAttribute('data-note-sans-reco', '1');
+      nt.appendChild(el('p', 'reco-raison', a.note));
+      carte.appendChild(nt);
+    }
     var actions = el('div', 'eq-actions');
     (c.propositions || []).forEach(function (p, i) {
-      var bt = el('button', i === 0 ? 'oui' : 'discret', p.court || p.libelle);
+      var bt = el('button', i === 0 || c.egales === true ? 'oui' : 'discret', p.court || p.libelle);
       bt.type = 'button';
       bt.setAttribute('data-proposition', p.type);
       bt.addEventListener('click', function () { v.surProposition(c, p); });
@@ -4288,7 +4297,18 @@
       // la phrase dit pourquoi, et deux gestes, lus sur le plan.
       if (info && info.message && info.message.gestes && typeof vue.surDegressiveVide === 'function') {
         hote.appendChild(propositionDeDegressiveVide(info.message, s._iExo, s._iSerie, vue));
-      } else if (info && info.message) hote.appendChild(phraseDeReaction(info.message, s.debutTour));
+      } else if (info && info.message) {
+        var pr = phraseDeReaction(info.message, s.debutTour);
+        // 23/12/2026 (reprise d'une figure) — « Reprendre ma figure », sur la phrase de la marche d'en dessous qui tient sa place : le mot vient du plan.
+        if (info.message.reprendre && typeof vue.surReprendreFigure === 'function') {
+          var br = el('button', 'discret', info.message.reprendre);
+          br.type = 'button';
+          br.setAttribute('data-reprendre-figure', String(s._iExo));
+          br.addEventListener('click', (function (iE) { return function () { vue.surReprendreFigure(iE); }; })(s._iExo));
+          pr.appendChild(br);
+        }
+        hote.appendChild(pr);
+      }
       // PR 4b (R-A) — « Tenter 102,5 kg » / « Annuler », au-dessus de la première ligne de travail à faire : le texte vient du plan.
       var tn = !vue.programme && typeof vue.tenue === 'function' ? vue.tenue(s._iExo, s._iSerie) : null;
       if (tn) hote.appendChild(dessinerLaTenue(tn, s._iExo, vue));

@@ -1,34 +1,34 @@
-# Une vidéo figée ne se partage pas (23/12/2026)
+# La vidéo part à la première image dessinée, et une vidéo figée ne se partage pas (23/12/2026)
 
 Complète : BILANS-V1.md
 
 ## Ce qui se passait
 
-Sur GitHub, le contrôle de la vidéo du bilan de l'année a échoué une fois sur dix-sept : l'enregistreur rendait 0 octet. Reproduit en figeant la
-machine pendant l'enregistrement. Le gel de la machine de GitHub est déduit de cette reproduction, il n'a pas été mesuré là-bas.
+Sur GitHub, le contrôle de la vidéo du bilan de l'année échouait parfois : l'enregistreur rendait 0 octet. Nous avons d'abord cru à une machine en
+panne. Une sonde sur six machines a montré l'inverse : le défaut était dans l'app.
 
-En le cherchant, un défaut de l'app : sur un appareil très lent, une vidéo de une à cinq images (quelques Ko) était annoncée « prête ». Et sur tous
-les appareils, le clip commençait par 1,5 à 2 secondes sans la 3D, parce que l'écran reconstruisait sa scène pendant l'enregistrement.
+L'écran 3D rend sa première image tout de suite, mais la carte graphique la dessine encore : 0,7 s sur un ordinateur, 6 à 9 s sur une machine sans
+carte graphique. L'enregistrement partait pendant ce temps, devant une page figée. Et le départ construisait la scène trois fois.
 
-| Processeur | Images dans le clip | Poids | Avant | Maintenant |
-|---|---|---|---|---|
-| normal | 33 à 37 | 200 à 240 Ko | prête | prête |
-| 4 à 8 fois plus lent | 12 à 20 | 110 à 180 Ko | prête | prête |
-| 10 fois plus lent (la limite) | 5 à 8 | 25 à 70 Ko | prête | prête, ou « Vidéo impossible » sous 6 images |
-| 12 fois plus lent et au-delà | 4 à 5 | 10 à 11 Ko | prête, presque vide | « Vidéo impossible » |
-| figé | 0 à 2 | 0 octet | « Vidéo impossible » au bout de 14 s | « Vidéo impossible » |
+| Sonde, six machines GitHub | Vidéos réussies |
+|---|---|
+| avant (l'enregistrement part à la première image reçue) | 1 sur 12 |
+| maintenant (il part à la première image dessinée) | 24 sur 24, 34 à 51 images chacune |
+
+Un défaut voisin, corrigé le même jour : sur un appareil très lent, une vidéo de une à cinq images (quelques Ko) était annoncée « prête ».
 
 ## La règle (`filmer`, dans `v2/js/bilan3d.js`)
 
-- L'écran se prépare d'abord : l'enregistrement part à sa première image, puis l'écran rejoue depuis le début.
-- Une seule garde, `veiller`, réarmée à chaque image reçue. Première image absente après 8 s (`ATTENTE_CLIP`), ou plus aucune pendant 4 s
+- L'écran repart de son début et y attend (`pause`). Sa première image arrive, l'hôte la pose et en lit un point : cette lecture attend qu'elle soit
+  vraiment dessinée. L'enregistrement part alors, et l'écran reprend (`reprendre`, jamais `jouer`, qui reconstruirait la scène).
+- Le même écran qui repart ne reçoit plus « arret » : « jouer » suffit.
+- Une seule garde, `veiller`, réarmée à chaque image reçue. Première image absente après 20 s (`ATTENTE_CLIP`), ou plus aucune pendant 4 s
   (`GEL_CLIP`) : le clip s'arrête. Moins de 0,75 image par seconde sur tout le clip (`IMAGES_PAR_SECONDE_MIN`) : il ne se partage pas.
 - Dans les trois cas le bouton dit « Vidéo impossible ». L'image reste proposée.
 
-Ces trois nombres sont des conventions, posées entre les mesures du tableau (un ordinateur ralenti, pas un vrai téléphone).
+Ces trois nombres sont des conventions, posées d'après des ordinateurs ralentis (6 images et plus par clip : regardable), pas d'après un vrai téléphone.
 
 ## Le banc (`tests/banc/bilan-annee.js`)
 
-Quand la vidéo échoue, la page dit si ELLE dessinait, avec un compteur qui ne lit rien de l'app. Elle dessinait : l'app a tort, échec. Elle était
-figée (moins de 3 dessins par seconde, ou 4 s sans aucun) : on rejoue une fois ; figée encore, « non vérifié, machine figée » se lit dans le résumé
-de la PR, et la nuit (`BANC_NUIT`) c'est un échec. Deux contrôles de plus coupent les images en route et dès le départ.
+Un échec de la vidéo est un échec, sans excuse de machine. Il écrit ce que la page a fait (images reçues, dessins par seconde, plus long trou). Deux
+contrôles de plus coupent les images en route et dès le départ.

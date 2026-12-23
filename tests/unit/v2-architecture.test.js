@@ -1008,6 +1008,11 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['repriseDuJour'] },
     raison: 'La carte ne promet que ce que le moteur fait : la suite dite (une marche ou un cran par séance) est celle de la table des doses pour CETTE coupure. ' +
       'L’app pose la carte, elle n’en écrit aucun mot.' },
+  { notion: 'les mots de la carte de reprise des figures (phrase par figure, boutons de même poids, note sans reco, mots dits après la réponse)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'invitationDeFigures', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['figuresDuJour'] },
+    raison: 'La carte ne promet que ce que le plan posera : la durée dite est `dureeVisee` du max de la dernière fois, la marche d’en dessous et son seuil viennent du ' +
+      'catalogue. Aucune source ne dit comment reprendre une figure : les mots (et la note qui le dit) vivent à un seul endroit, l’app n’en écrit aucun.' },
   { notion: 'plus aucune séance dans la fenêtre du moteur (90 jours) : le carnet repart d’une charge, sans historique lu', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'sansHistorique', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['habituelleDe'] },
@@ -2580,7 +2585,7 @@ const NOTIONS = [
     module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
-      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'ouvrirApercuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
+      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'habitudesDuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
     interditAilleurs: {
       motif: /\b(?:objectif|obj|objectifDe\([^()]*\))\s*[!=]==?\s*'(?:force|muscle|les_deux|forme|calisthenie)'|\[\s*'(?:force|muscle|les_deux|forme|calisthenie)'\s*,\s*'(?:force|muscle|les_deux|forme|calisthenie)'/,
       raison: 'un but comparé à la main : lire `Modele.specialiteDe(objectif)` (la fiche de spécialité)',

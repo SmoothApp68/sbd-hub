@@ -60,6 +60,13 @@
   function separee(ctx, nom, x, y) {
     return liste(ctx.refusPaires).some(function (p) { return p[0] === nom && ((p[1] === x && p[2] === y) || (p[1] === y && p[2] === x)); });
   }
+  // Les zones en priorité dont cet exercice porte un muscle principal.
+  function zonesPrioritaires(ctx, slug) {
+    var prim = liste((ctx.catalogue[slug] || {}).muscles_primaires);
+    return racine.THSemaine.ZONES.filter(function (z) {
+      return contient(liste(ctx.priorites), z.cle) && z.muscles.some(function (m) { return contient(prim, m); });
+    }).map(function (z) { return z.cle; });
+  }
   function raccourcirLeProgramme(routinesDuProgramme, ctx) {
     var cible = ctx.cible;
     if (cible === null) return routinesDuProgramme;
@@ -77,6 +84,17 @@
       semaine[rang] = racine.THModele.copieProfonde(rt);
       var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes,
         Object.assign({ sansSuperset: repondu, parSerie: ctx.parSerie }, racine.THCibles.gardienDeLaSemaine(semaine, rang, ctx.catalogue, exemptes)));
+      // 23/12/2026 — LA DURÉE MAXIMUM GAGNE : la coupe a tout pris ailleurs et la séance déborde encore. Elle reprend alors les séries des
+      // priorités (mêmes planchers), sur ce qui reste, et l'aperçu le dit (`phraseDesPriorites`).
+      if (!r.tient && exemptes.length) {
+        var encore = Moteur.raccourcirRoutine(r.exercices, cible, [],
+          Object.assign({ sansSuperset: repondu, parSerie: ctx.parSerie }, racine.THCibles.gardienDeLaSemaine(semaine, rang, ctx.catalogue, [])));
+        if (ctx.coupees) rt.exercices.forEach(function (l, j) {
+          if (exemptes.indexOf(l.exercise_slug) < 0 || !encore.exercices[j] || encore.exercices[j].tr >= r.exercices[j].tr) return;
+          zonesPrioritaires(ctx, l.exercise_slug).forEach(function (z) { ctx.coupees[z] = true; });
+        });
+        r = { exercices: encore.exercices, journal: r.journal.concat(encore.journal), tient: encore.tient };
+      }
       var lignes = [];
       rt.exercices.forEach(function (l, j) {
         var tr = r.exercices[j] ? r.exercices[j].tr : l.series;
@@ -143,7 +161,9 @@
       journalDesSupersets = assoc.journal;
     }
     var avantCoupe = routines;
-    var finie = fondreLesVoisins(raccourcirLeProgramme(routines, ctx)), Moteur = ctx.Moteur || racine.THMoteur;
+    var coupees = {};
+    var finie = fondreLesVoisins(raccourcirLeProgramme(routines, Object.assign({}, ctx, { coupees: coupees }))), Moteur = ctx.Moteur || racine.THMoteur;
+    if (Object.keys(coupees).length) faits = Object.assign({}, faits, { priorites: Object.assign({ servies: {}, manques: [] }, faits && faits.priorites, { coupees: Object.keys(coupees), minutes: cible }) });
     var regard = { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60,
       dureeDe: function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); },
       exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
@@ -358,12 +378,14 @@
 
   // Une priorité de zone qui n'a reçu AUCUNE série de plus se dit (23/12/2026) : un fait et sa cause, jamais un silence. `null` : rien à dire.
   function phraseDesPriorites(faits) {
-    var manques = faits && faits.priorites ? faits.priorites.manques : [];
-    if (!manques.length) return null;
-    var noms = racine.THModele.enumerer(manques.map(function (x) {
-      return racine.THSemaine.ZONES.filter(function (z) { return z.cle === x.zone; })[0].libelle.toLowerCase();
-    }));
-    var tete = 'Priorité ' + noms + ' : ';
+    var p = faits && faits.priorites, manques = p ? p.manques : [], coupees = (p && p.coupees) || [];
+    var nommer = function (cles) {
+      return racine.THModele.enumerer(cles.map(function (c) { return racine.THSemaine.ZONES.filter(function (z) { return z.cle === c; })[0].libelle.toLowerCase(); }));
+    };
+    var coupe = coupees.length ? 'Priorité ' + nommer(coupees) + ' : tout ne tient pas en ' + racine.THModele.dureeEnMinutes(p.minutes) + ', j\u2019ai gardé ta limite et retiré des séries.' : null;
+    if (!manques.length) return coupe;
+    var noms = nommer(manques.map(function (x) { return x.zone; }));
+    var tete = (coupe ? coupe + ' ' : '') + 'Priorité ' + noms + ' : ';
     if (manques[0].cause === 'seche') return tete + 'en sèche, je garde toutes tes séries, je n\u2019en ajoute pas.';
     var toutes = function (c) { return manques.every(function (x) { return x.cause === c; }); };
     return tete + (toutes('materiel') ? 'je n\u2019ai pas trouvé d\u2019exercice à ajouter.' : toutes('plein') ? 'je n\u2019ai pas ajouté de série, ta semaine en a déjà son maximum.'

@@ -57,3 +57,33 @@ describe('semaine de mesure : aujourd’hui ou lundi prochain', () => {
     expect(extraire('creerSeance')).toMatch(/T\.debut <= auj && T\.fin >= auj\) await poserLesParisDeTest\(T\)/);
   });
 });
+
+describe('annuler la semaine de mesure', () => {
+  async function annuler(test, blocs) {
+    const poses = [];
+    const faire = new Function('J', 'test', 'blocs', 'poses', `
+      var local = { blocs: blocs };
+      var testDesCartes = function () { return test; };
+      var jourDuJour = function () { return J; };
+      var instantDuJour = function () { return 't'; };
+      var ecrireTest = async function () {};
+      var poserBloc = async function (b) { poses.push(b); };
+      var rendreSaisie = function () {};
+      ${extraire('annulerLaSemaineDeTest')}
+      return annulerLaSemaineDeTest;
+    `)('2026-12-23', test, blocs, poses);
+    await faire();
+    return poses;
+  }
+  const phase = (o) => Object.assign({ id: 'b2', precedent: 'b1', statut: 'en_cours', debut: '2027-01-04' }, o);
+
+  test('la phase reculée et pas commencée revient à aujourd’hui', async () => {
+    const poses = await annuler({ bloc: 'b1' }, [phase()]);
+    expect(poses).toEqual([expect.objectContaining({ id: 'b2', debut: '2026-12-23' })]);
+  });
+  test('une phase déjà commencée, une autre lignée ou une mesure sans phase ne bougent pas', async () => {
+    expect(await annuler({ bloc: 'b1' }, [phase({ debut: '2026-12-23' })])).toEqual([]);
+    expect(await annuler({ bloc: 'b1' }, [phase({ precedent: 'autre' })])).toEqual([]);
+    expect(await annuler({ bloc: null }, [phase()])).toEqual([]);
+  });
+});

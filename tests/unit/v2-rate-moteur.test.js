@@ -24,7 +24,7 @@ describe('niveau 1 — la grille A à O', () => {
     ['A raté d’1 rep, repos court', { reps: 9, reposReel: 60 }, 'A', 'garde', 1, [8, 10], ['repos']],
     ['B raté d’1 rep, repos normal', { reps: 9, reposReel: 120 }, 'B', 'garde', 1, [8, 10], []],
     ['C raté de 2, dans la zone', { reps: 8, vise: 10, bas: 8 }, 'C', 'garde', 1, [7, 9], ['repos']],
-    ['D sous la zone, barre', { reps: 6, vise: 10, bas: 8 }, 'D', 'baisse', 1, [8, 10], ['prendre']],
+    ['D sous la zone, barre', { reps: 6, vise: 10, bas: 9 }, 'D', 'baisse', 1, [9, 11], ['prendre']],
     ['L échec franc avant la cible', { reps: 9, reserve: 0 }, 'L', 'baisse', 1, [8, 10], ['prendre']],
     ['M pile sur la cible, réserve 0', { reps: 10, reserve: 0 }, 'M', 'garde', 1, [9, 10], []]
   ];
@@ -39,14 +39,17 @@ describe('niveau 1 — la grille A à O', () => {
   });
 
   test('D : la baisse tient au max du jour, au cran du matériel, strictement sous la charge faite', () => {
-    const d = r({ reps: 6, vise: 10, bas: 8, charge: 100 });
+    // 100 × 8 pour 9 à 12 : la charge reste la bonne (I321), la baisse ne rend que la réserve, et la phrase dit « On finit à »
+    const d = r({ reps: 8, vise: 10, bas: 9, charge: 100 });
     expect(d.charge.action).toBe('baisse');
+    expect(d.pourFinir).toBe(true);
     expect(d.charge.kg).toBeLessThan(100);
     expect(d.charge.kg % 2.5).toBe(0);
-    // le max du jour de 100 × 6 sans réserve ≈ 100 / 0,811 ; 10 reps en gardant 1 → ≈ 78 % de ce max
-    const max = M.maxDuJour(100, 6, 0);
-    expect(d.charge.kg).toBeLessThanOrEqual(max * M.pctDuMax(10, 1) / 100 + 1e-9);
-    expect(d.charge.kg).toBeGreaterThan(max * M.pctDuMax(10, 1) / 100 - 2.5 - 1e-9);
+    // 9 reps avec 1 en réserve depuis 100 × 8 sans réserve : 95 kg (Epley, l'estimation de la charge du retour), au cran
+    expect(d.charge.kg).toBe(95);
+    expect(d.fourchette).toEqual([9, 11]);
+    // 100 × 6 : trois reps manquent, la charge est manquée ; on repart où la fois d'après repartira
+    expect(r({ reps: 6, vise: 10, bas: 9, charge: 100 }).pourFinir).toBeUndefined();
   });
 
   test('E : au poids du corps, rien à baisser — la marche d’en dessous ou l’élastique, garde 1', () => {
@@ -291,14 +294,15 @@ describe('paris ratés à la suite', () => {
 
 describe('les mots, la pureté', () => {
   test('une phrase de réaction : un fait, jamais un bravo, aucun point d’exclamation', () => {
-    const textes = [r({ reps: 9 }), r({ reps: 6 }), r({ reps: 9, reserve: 0 }), r({ reps: 10, reserve: 0 }), r({ reps: 9, seche: true })]
+    const textes = [r({ reps: 9 }), r({ reps: 6, bas: 9 }), r({ reps: 9, reserve: 0 }), r({ reps: 10, reserve: 0 }), r({ reps: 9, seche: true })]
       .map((d) => M.phraseDeRate(d));
     textes.forEach((t) => {
       expect(t).toMatch(/^\S/);
       expect(t).not.toMatch(/bravo|super|génial|!|null|undefined|NaN/i);
     });
     expect(textes[0]).toBe('9 au lieu de 10. Même charge, vise 1 en réserve, entre 8 et 10.');
-    expect(textes[1]).toMatch(/^6 au lieu de 10\. On passe à \d+(,\d+)? kg, vise 1 en réserve, entre 8 et 10\.$/);
+    expect(textes[1]).toMatch(/^6 au lieu de 10\. On passe à \d+(,\d+)? kg, vise 1 en réserve, entre 9 et 11\.$/);
+    expect(M.phraseDeRate(r({ reps: 8, bas: 9 })).replace(/\s/g, ' ')).toMatch(/^8 au lieu de 10\. On finit à \d+(,\d+)? kg, vise 1 en réserve, entre 9 et 11\.$/);
   });
   test('les boutons : « +1 min », « Prendre X kg », « Dégressive » ; plus de « Rest-pause »', () => {
     const d = r({ reps: 6, vise: 10, bas: 8, charge: 100 });

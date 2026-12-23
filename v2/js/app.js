@@ -2629,30 +2629,33 @@
   // `cartes_semaine` par la file, dite avec « Annuler ». QUAND : la coupure (`Moteur.coupureDuRetour`) et la réponse déjà donnée (`Profil.repriseAProposer`) ; ici, seulement que
   // les séances et le profil du serveur sont là (une liste incomplète inventerait une coupure). Elle passe avant les autres cartes : elle décide des charges de la séance
   // qui vient. La phrase ne dit ni la durée ni l'existence de l'absence (CADRAGE §3.1 bis).
+  // 23/12/2026 (delta « la reprise dès quatre semaines ») — les MOTS viennent du moteur (`Moteur.invitationDeReprise` : la suite dite est celle de CETTE coupure), la reco de
+  // `THReco` ; la carte ne se pose qu'à qui a une charge à reprendre (`faits.aUneChargeAReprendre`). Rend les mots de la carte, ou `null`.
   function repriseDuJour() {
-    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu) return false;
-    return Profil.repriseAProposer(profil, Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date()));
+    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu) return null;
+    var coupure = Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date());
+    if (!Profil.repriseAProposer(profil, coupure) || !faits.aUneChargeAReprendre(corpus())) return null;
+    return Moteur.invitationDeReprise(coupure);
   }
-  var ACCUEIL_DE_LA_REPRISE = {
-    tete: 'On repart en douceur ?',
-    fait: 'Aux exercices avec une charge, je pars plus léger qu’avant. Elle remonte quand il te reste 2 reps ou plus, jusqu’à ce que ça ralentisse. Ton niveau ne change pas.',
-    detail: [], autres: 0,
-    carte: { cle: Profil.CLE_REPRISE_DOUCE, libelleRefus: 'Non, comme d’habitude', propositions: [{ type: 'reprise:oui', libelle: 'Oui' }] }
-  };
-  function repondreALaReprise(oui) {
-    return noterLaReponse(Profil.CLE_REPRISE_DOUCE, { r: oui ? 'oui' : 'non', le: jourDuJour() }, !oui,
-      oui ? 'Noté : on repart en douceur.' : 'Noté : on repart comme d’habitude.');
+  function accueilDeLaReprise(mots) {
+    return { tete: mots.tete, fait: mots.fait, detail: [], autres: 0,
+      reco: Reco ? Reco.vue(Reco.CHOIX.REPRISE, Profil.profilDuCoach(profil), null, { aujourdhui: new Date(), remontee: mots.remontee }) : null,
+      carte: { cle: Profil.CLE_REPRISE_DOUCE, libelleRefus: mots.non, propositions: [{ type: 'reprise:oui', libelle: mots.oui }] } };
+  }
+  function repondreALaReprise(mots, oui) {
+    return noterLaReponse(Profil.CLE_REPRISE_DOUCE, { r: oui ? 'oui' : 'non', le: jourDuJour() }, !oui, oui ? mots.noteOui : mots.noteNon);
   }
   function rendreCoachDeLAccueil() {
     var noeud = $('coach-accueil');
     if (!noeud) return;
     if (seance) return Rendu.rendreCoachDeLAccueil(noeud, null);
     if (faitEquilibre && faitEquilibre.texte) return Rendu.rendreCoachDeLAccueil(noeud, { fait: faitEquilibre });
-    if (repriseDuJour()) {
+    var reprise = repriseDuJour();
+    if (reprise) {
       return Rendu.rendreCoachDeLAccueil(noeud, {
-        accueil: ACCUEIL_DE_LA_REPRISE,
-        surProposition: function () { repondreALaReprise(true); },
-        surPlusTard: function () { repondreALaReprise(false); }
+        accueil: accueilDeLaReprise(reprise),
+        surProposition: function () { repondreALaReprise(reprise, true); },
+        surPlusTard: function () { repondreALaReprise(reprise, false); }
       });
     }
     var piste = pisteDuJour();
@@ -9195,11 +9198,11 @@
 
   // `undefined` à la relecture (gelée avant 191) : le profil d'aujourd'hui, au jour de la séance.
   function prudenceDeLaSeance() {
-    if (!seance) return Profil.prudenceDuProfil(profil, new Date(instantDuCalcul()));
+    if (!seance) return Profil.prudenceDuProfil(profil, new Date(instantDuCalcul()), faits.debutsDesSeances(corpus()));
     if (prudenceGelee && prudenceGelee.seanceId === seance.id) return prudenceGelee.prudence;
     var sauve = consignesSauvees && consignesSauvees.seanceId === seance.id &&
       consignesSauvees.prudence && typeof consignesSauvees.prudence === 'object' ? consignesSauvees.prudence : null;
-    prudenceGelee = { seanceId: seance.id, prudence: sauve !== null ? sauve : Profil.prudenceDuProfil(profil, new Date(instantDuCalcul())) };
+    prudenceGelee = { seanceId: seance.id, prudence: sauve !== null ? sauve : Profil.prudenceDuProfil(profil, new Date(instantDuCalcul()), faits.debutsDesSeances(corpus())) };
     return prudenceGelee.prudence;
   }
 
@@ -9765,7 +9768,7 @@
       // pas sous le plancher de sa barre (`Moteur.plancherDeBarre`). Le plan la recalcule depuis le catalogue (`familleDeLExercice`).
       famille: Plan.cleDePlancherDe(index, slug),   // 27/11/2026 : la barre, ou le mouvement à plancher (le roumain) — `Moteur.cleDePlancher`
       // 191 — la prudence de montée (le plafond d'un saut ; « un cran à la fois »), au jour du calcul.
-      prudence: Profil.prudenceDuProfil(profil, new Date(instant)),
+      prudence: Profil.prudenceDuProfil(profil, new Date(instant), faits.debutsDesSeances(corpus())),
       // §9.1.1 — la zone choisie, ou `null`. Le mémo ne la porte pas dans
       // sa clé : `poserZone` le remet à zéro, et la synchronisation passe
       // par `recalculerEtats`, qui fait déjà de même.
@@ -14678,9 +14681,31 @@
   }
 
   // 11/12/2026 — la deuxième porte de « Parler au coach » : Profil › Mon coach (jamais en séance, connecté seulement).
+  // 23/12/2026 (IAP-6) — LES DEUX ACCORDS SE RETIRENT ICI, un interrupteur chacun, le même geste que « Lire mes notes » : couper = un toucher, `null` ;
+  // allumer = la feuille d'accord, seul « J'ai compris, continuer » l'écrit. Un accord donné garde son interrupteur même sans accès à l'IA.
   function sectionParlerAuCoach() {
-    if (!userId() || seance || !Profil.accesALIA(profil)) return null;
-    return { titre: 'PARLER AU COACH', lignes: [{ libelle: Parler.TEXTES.bouton, sansValeur: true, surChoix: ouvrirParler }] };
+    if (!userId()) return null;
+    var acces = Profil.accesALIA(profil);
+    var lignes = acces && !seance ? [{ libelle: Parler.TEXTES.bouton, sansValeur: true, surChoix: ouvrirParler }] : [];
+    [['coach_parler_accord_a', Parler.TEXTES], ['assistant_accord_a', Assistant.TEXTES]].forEach(function (x) {
+      var donne = !!(profil && profil[x[0]]);
+      if (acces || donne) lignes.push({ libelle: x[1].reglage, sous: x[1].reglageAide, sansValeur: true, interrupteur: { actif: donne, surBascule: function () { basculerAccordIA(x[0], x[1]); } } });
+    });
+    return lignes.length ? { titre: 'PARLER AU COACH', lignes: lignes } : null;
+  }
+  function basculerAccordIA(colonne, textes) {
+    var champs = {};
+    if (profil && profil[colonne]) {
+      champs[colonne] = null;
+      if (colonne === 'coach_parler_accord_a') oublierParler();   // une réponse en vol ne rouvre rien
+      return ecrireProfil(champs);
+    }
+    Rendu.rendreFeuilleAccord($('feuille-contenu'), {
+      textes: textes,
+      surAccord: function () { champs[colonne] = new Date().toISOString(); fermerVoile(); ecrireProfil(champs); },
+      surRefus: fermerVoile
+    });
+    ouvrirVoile($('feuille-seance'), null);
   }
 
   // L'écran d'où l'on a ouvert « Parler au coach » : fermer le chat y ramène (S'entraîner), sinon Programme comme avant.
@@ -14832,6 +14857,7 @@
       p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte, puces: tri.puces, local: Parler.TEXTES.local });
       return rendreParlerEcran();
     }
+    var tapee = q;
     q = epuree.phrase;
     var listes = Parler.listesPourLeModele(q, faits.seancesParExercice(corpus()), index, local.alias);
     var attente = { genre: 'attente', texte: Parler.TEXTES.attente };
@@ -14859,6 +14885,8 @@
       else action = Parler.panne();   // `indisponible`, `reseau` : une panne se dit, elle ne passe pas pour une demande hors liste
       poserActionDansLeChat(action);
       if (epuree.ecarte) p.bulles.push({ genre: 'coach', n: ++p.n, texte: Parler.TEXTES.gabaritEcarte, puces: [] });
+      // 23/12/2026 (IAP-11) — pas de réponse (panne, réseau, quota, accord qui voyage) : la phrase revient dans le champ, jamais par-dessus une autre.
+      if (res.genre !== 'compris' && res.genre !== 'local' && !p.saisie) p.saisie = tapee;
       // La réponse rejoint le fil dans tous les cas ; l'écran ne se dessine que si le chat est ENCORE affiché (il revenait par-dessus la séance).
       if (ecranCourant === 'parler') rendreParlerEcran();
     };
@@ -20303,7 +20331,7 @@
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
       journalDesSupersets = batie.supersets || [];
       // Un seul champ d'annonce : les écarts de volume (Muscle) ou, pour un débutant à 5-6 jours (Force, Les deux), le fait des 3 séances complètes.
-      annonceDesEcarts = Construction.phraseDesPriorites(batie.faits) || Construction.phraseDesEcarts(batie.faits, rts.length) || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree, rts.length) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree) ||
+      annonceDesEcarts = Construction.phraseDesPriorites(batie.faits) || Construction.phraseDesEcarts(batie.faits, rts.length) || Construction.phraseDuReglage(batie.faits, rts.length) || Generateur.phraseDuPlus65(catalogueIndexe(), entree) || Generateur.phraseDeLaSemaineDeCalisthenie(entree, rts.length) || Generateur.phraseDeLaSemaineDeForme(entree) || Generateur.phraseDuDebutantAccessoires(catalogueIndexe(), entree) || Generateur.phraseDuDebutantSeances(catalogueIndexe(), entree) ||
         Generateur.phraseDesLonguesSeances65(entree);
     }
     if (!rts.length) {
@@ -21817,7 +21845,7 @@
     var T = testDesCartes();
     if (T && T.debut <= jour && T.fin >= jour) return true;
     // 23/12/2026 (Q64) — « On repart en douceur ? » attend sa réponse (« Ton niveau ne change pas ») : le niveau n'en parle pas en même temps.
-    return repriseDuJour();
+    return !!repriseDuJour();
   }
   function evaluerLeNiveau() {
     if (niveauEvalue || !niveauSeancesCompletes || !niveauProfilLu || !profil || !userId() || profilAEnvoyer) return;

@@ -21503,7 +21503,6 @@
     rendreCarteCycles();                       // 60-4 : la carte « Passer en cycles » lit le même profil
     jeuSuitLeProfil();                         // 64B : l'interrupteur a pu changer sur un autre appareil
     parcoursSuitLeProfil();                    // 75 : « Ton parcours » lit le sexe et les priorités
-    accueilSuitLeProfil();                     // 23/12 (F10) : la « Prochaine séance » lit le programme construit
     // 60-2a — LA LIGNE DE PROFIL EST CONNUE : c'est ICI que la décision d'ouvrir le
     // questionnaire se reprend, au premier démarrage d'un compte neuf comme aux
     // suivants. Prise sur le seul cache, elle ne routait un compte neuf qu'au
@@ -21513,6 +21512,10 @@
     // APRÈS la décision d'ouvrir le questionnaire : un questionnaire qui vient de s'ouvrir bloque l'évaluation (`niveauBloque`),
     // sinon l'ancienneté serait écrite avant que la personne y réponde (banc Q60 K, en CI : l'historique des sections d'avant).
     niveauSuitLeProfil();
+    // 23/12 (F10) : la « Prochaine séance » lit le programme construit. APRÈS `niveauSuitLeProfil` : la carte du coach de l'accueil lit « le
+    // profil du serveur est lu » (`repriseDuJour`). Repeinte avant, « On repart en douceur ? » ne se posait pas quand les séances étaient
+    // arrivées avant le profil : plus rien ne redessinait l'accueil ensuite (vu en lançant l'app sur un historique arrêté depuis cinq semaines).
+    accueilSuitLeProfil();
   }
 
   // ⚠️ UN SEUL ENVOI À LA FOIS, ET UNE RÉPONSE NE REMPLACE JAMAIS UN GESTE PLUS

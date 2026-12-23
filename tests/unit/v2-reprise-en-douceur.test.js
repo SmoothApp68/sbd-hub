@@ -477,3 +477,34 @@ describe('l’écran', () => {
     expect(RENDU).toMatch(/if \(hab\.reprise\) b\.appendChild\(el\('div', 'consigne-dit habituelle-pour habituelle-reprise', hab\.reprise\)\);/);
   });
 });
+
+// 23/12/2026 — vu en lançant l'app sur un historique arrêté depuis cinq semaines : la carte ne se posait pas à l'ouverture. À l'entrée, les séances sont lues AVANT le
+// profil ; l'accueil était repeint par `chargerProfil` avant que « le profil du serveur est lu » (`niveauProfilLu`, lu par `repriseDuJour`) soit vrai, et plus rien ne le
+// redessinait ensuite. On joue `chargerProfil` lui-même : au moment où la carte du coach se repeint, le profil du serveur doit être lu.
+describe('à l’ouverture de l’app : la carte du coach de l’accueil se repeint une fois le profil du serveur lu', () => {
+  const extraire = (nom) => {
+    const m = APP.match(new RegExp('\\n  (?:async )?function ' + nom + '\\([\\s\\S]*?\\n  }\\n'));
+    if (!m) throw new Error('introuvable : ' + nom);
+    return m[0];
+  };
+  test('`chargerProfil` : quand `rendreCoachDeLAccueil` joue, `niveauProfilLu` est déjà vrai (`repriseDuJour` peut répondre)', async () => {
+    const rien = () => {};
+    const vus = [];
+    const ctx = {
+      Donnees: { monProfil: async () => ({ id: 'u1', intention: 'progresser' }) },
+      profil: null, ecranCourant: 'liste', Date, console, Object, Promise,
+      generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: false, niveauProfilLu: false,
+      userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
+      rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
+      parcoursSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, evaluerLeNiveau: rien, rendreProchaineSeance: rien, majAFaireDeProgramme: rien
+    };
+    vm.createContext(ctx);
+    ctx.rendreCoachDeLAccueil = () => { vus.push(vm.runInContext('niveauProfilLu', ctx)); };
+    ['niveauSuitLeProfil', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    await ctx.chargerProfil();
+    expect(vus).toEqual([true]);
+  });
+  test('et `repriseDuJour` attend bien ce fait (sinon le test du dessus ne garde rien)', () => {
+    expect(extraire('repriseDuJour')).toMatch(/!niveauProfilLu\) return null;/);
+  });
+});

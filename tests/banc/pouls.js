@@ -39,7 +39,8 @@ async function androidTient(ctx, base) {
       if (o.montre === 'lire') E.dire(true);
       if (o.montre === 'arreter') { E.dire(true); E.m = Object.assign(E.m, { etat: 'eteint', nom: '' }); delete E.m.seance; E.points = []; E.dire(); }
     };
-    window.addEventListener('load', () => setTimeout(() => window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ montre: E.m }), ports: [c.port2] })), 300));
+    // Le plus tôt possible : l'enveloppe parle souvent avant que la page ait relu la séance en cours.
+    window.addEventListener('DOMContentLoaded', () => window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ montre: E.m }), ports: [c.port2] })));
   });
   const ordres = () => page.evaluate(() => window.__enveloppe.ordres);
   await page.goto(base + '/saisie?enveloppe=5', { waitUntil: 'load' });
@@ -53,6 +54,14 @@ async function androidTient(ctx, base) {
   await photo('6-android');
   await page.waitForFunction(() => window.__enveloppe.ordres.filter((o) => o.montre === 'lire').length >= 2, null, { timeout: 20000 });
   verifier((await ordres()).filter((o) => o.montre === 'lire').pop().depuis > 0, 'app Android : ce que la page a rangé n’est plus redemandé', JSON.stringify(await ordres()));
+  // L'app balayée puis rouverte par son icône : l'accueil, pas l'écran de séance. La montre revient quand même.
+  await page.goto(base + '/?enveloppe=5', { waitUntil: 'load' });
+  const reprise = await page.waitForFunction(() => window.__enveloppe.ordres.some((o) => o.montre === 'demarrer'), null, { timeout: 20000 }).then(() => true, () => false);
+  verifier(reprise && await page.locator('#vue-seance').isHidden(), 'app Android rouverte sur l’accueil en pleine séance : la montre se cherche seule', JSON.stringify(await ordres()));
+  await page.goto(base + '/saisie?enveloppe=5', { waitUntil: 'load' });
+  await page.waitForSelector('#vue-seance .bloc-seance');
+  await page.waitForFunction(() => window.__enveloppe.ordres.some((o) => o.montre === 'demarrer'));
+  await page.evaluate(() => { const E = window.__enveloppe; Object.assign(E.m, { etat: 'direct', nom: 'Montre A' }); E.dire(); });
   const l = page.locator('#vue-seance .bloc-seance').nth(0).locator('.ligne-serie').nth(0), c = l.locator('input');
   await c.nth(0).fill('80'); await c.nth((await c.count()) - 1).fill('8'); await l.locator('.ok-serie').click();
   await page.evaluate(() => { const E = window.__enveloppe, t = E.dernier = Math.floor(Date.now() / 1000) + 200; E.points.push([t, 171]); });

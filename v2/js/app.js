@@ -5677,6 +5677,7 @@
       if (!r.seance) seanceLue = true;
       else if (!seance) { seance = r.seance; seanceLue = true; }
       else if (seance.id === r.seance.id) seanceLue = true;
+      suivreLaMontre();   // l'enveloppe Android a pu parler avant : on ne savait pas encore quelle séance était en cours
     }
     return fileLue && seanceLue;
   }
@@ -6546,6 +6547,7 @@
       seance = Seance.avancerTours(seance,
         Modele.toursFaitsParGroupe(Modele.blocsDeSeance(seance, local.exercices)));
       chrono = null;
+      suivreLaMontre();
       await sauverSeance();
       // 136 (E13) — la même reprise du repos que celle de la page rechargée : depuis la dernière série validée.
       reprendreChrono();
@@ -7965,7 +7967,7 @@
     erreurPouls = montre().etat() === 'eteint' && seanceAMesurer() ? montre().raison() : '';
     suivreLaMontre();
   }
-  // Tout ce qui peut changer la montre passe ici : l'écran de séance s'ouvre, l'enveloppe Android parle, la liaison change.
+  // Tout ce qui peut changer la montre passe ici : la séance en cours est relue, son écran s'ouvre, l'enveloppe Android parle, la liaison change.
   function suivreLaMontre() {
     if (!seanceLue) return;   // on ne sait pas encore quelle séance est en cours : ni lancer, ni couper
     var s = seanceAMesurer(), m = montre();

@@ -4,6 +4,7 @@
 // Une notion (`Modele.unSeulHaltere`, une liste NOMMÉE de slugs), un matériel effectif du moteur (`haltere_seul`), ses lecteurs :
 // l'aide sous le champ de charge, le cran (la moitié de la paire), les chauffes, la phrase « ton haltère », la saisie vérifiée.
 // Les exercices « Une Jambe » aux haltères et les exercices à deux bras gardent la paire.
+// 23/12/2026 (M30) : la même règle chaque fois qu'on ne tient qu'UN haltère (goblet, pull-over, hip thrust…), lue sur nos fiches de mouvement.
 
 process.env.TZ = 'Europe/Paris';
 global.self = global;
@@ -19,18 +20,49 @@ const Faits = require('../../v2/js/faits.js').creer();
 
 const UN_BRAS = ['developpe_couche_un_bras_haltere', 'developpe_militaire_un_bras_haltere',
   'elevation_laterale_un_bras_haltere', 'extension_triceps_dessus_tete_un_bras_haltere', 'rowing_kroc_haltere'];
+// 23/12/2026 (M30) — un seul haltère, sans être « à un bras » : à deux mains, posé sur le corps, ou d'un seul côté.
+const UN_HALTERE = ['squat_goblet_haltere', 'squat_talons_sureleves_haltere', 'sumo_squat_haltere', 'souleve_terre_sumo_haltere', 'extension_triceps_haltere',
+  'pull_over', 'hip_thrust_haltere', 'leg_curl_haltere', 'flexion_laterale_haltere', 'extension_mollets_debout_haltere'];
 const haltere = (slug, nom) => ({ slug, nom: nom || slug, equipement: 'haltere', mesure: 'charge_reps' });
 
 describe('la notion : un exercice aux haltères fait à un bras', () => {
-  test('les cinq variantes du catalogue, par leur slug', () => {
-    expect(M.EXERCICES_A_UN_SEUL_HALTERE).toEqual(UN_BRAS);
-    UN_BRAS.forEach((s) => expect(M.unSeulHaltere(haltere(s))).toBe(true));
+  test('les variantes à un bras et les exercices à un seul haltère, par leur slug', () => {
+    expect(M.EXERCICES_A_UN_SEUL_HALTERE).toEqual(UN_BRAS.concat(UN_HALTERE));
+    UN_BRAS.concat(UN_HALTERE).forEach((s) => expect(M.unSeulHaltere(haltere(s))).toBe(true));
   });
   test('« Une Jambe » aux haltères, les deux bras et l’absence d’exercice : non', () => {
     ['hip_thrust_une_jambe_haltere', 'souleve_de_terre_une_jambe_haltere', 'extension_mollets_une_jambe_haltere', 'curl_biceps_haltere',
       'developpe_couche_haltere', 'rowing_penche_haltere'].forEach((s) => expect(M.unSeulHaltere(haltere(s))).toBe(false));
     expect(M.unSeulHaltere(null)).toBe(false);
     expect(M.unSeulHaltere({ equipement: 'haltere' })).toBe(false);
+  });
+  // LA GARDE : la fiche de mouvement dit combien d'haltères on tient. Une fiche qui n'en montre qu'un (jamais « dans chaque main », jamais au
+  // pluriel) est dans la liste, ou ici avec sa raison.
+  const EN_PAIRE_QUAND_MEME = {
+    rowing_haltere: 'décision d’Aurélien du 14/12/2026 : son historique est en paire',
+    hip_thrust_une_jambe_haltere: 'décision du 16/11/2026 : une jambe, un ou deux haltères',
+    souleve_de_terre_une_jambe_haltere: 'décision du 16/11/2026 : une jambe, un ou deux haltères',
+    extension_mollets_une_jambe_haltere: 'décision du 16/11/2026 : une jambe, un ou deux haltères',
+    curl_pupitre_haltere: 'un bras puis l’autre, ou les deux : le réglage de l’exercice le dit',
+    curl_pupitre_marteau_haltere: 'un bras puis l’autre, ou les deux : le réglage de l’exercice le dit'
+  };
+  test('chaque fiche de mouvement qui montre UN haltère est dans la liste, ou parmi les exceptions', () => {
+    const fs = require('fs'), dossier = require('path').join(__dirname, '../../v2/mouvements');
+    const seuls = [];
+    fs.readdirSync(dossier).filter((f) => /\.json$/.test(f)).forEach((f) => {
+      const texte = fs.readFileSync(dossier + '/' + f, 'utf8');
+      if (!/haltère/.test(texte)) return;
+      const m = JSON.parse(texte), dit = (m.points || []).join(' ');
+      if (/\(Haltère\)/.test(m.nom) && /haltère/.test(dit) && !/haltères|dans chaque main|sur chaque/.test(dit)) seuls.push(m.cle);
+    });
+    expect(seuls.length).toBeGreaterThan(10);
+    const attendus = M.EXERCICES_A_UN_SEUL_HALTERE.concat(Object.keys(EN_PAIRE_QUAND_MEME));
+    expect(seuls.filter((s) => attendus.indexOf(s) < 0)).toEqual([]);
+    Object.keys(EN_PAIRE_QUAND_MEME).forEach((s) => expect(M.unSeulHaltere(haltere(s))).toBe(false));
+  });
+  test('ce que la personne a dit l’emporte : « les deux » sur un goblet', () => {
+    expect(M.unSeulHaltere(haltere('squat_goblet_haltere'), { halteres: 'paire' })).toBe(false);
+    expect(M.unSeulHaltere(haltere('curl_pupitre_haltere'), { halteres: 'un' })).toBe(true);
   });
   test('le nom ne décide rien : « Un Bras » dans un nom sans le slug ne suffit pas', () => {
     expect(M.unSeulHaltere(haltere('curl_x', 'Curl Un Bras (Haltère)'))).toBe(false);
@@ -48,7 +80,7 @@ describe('la notion : un exercice aux haltères fait à un bras', () => {
 describe('l’aide sous le champ de charge', () => {
   const aide = (e) => M.grilleDe(e, false).aide;
   test('à un bras : « kg, l’haltère »', () => {
-    UN_BRAS.forEach((s) => expect(aide(haltere(s))).toBe('kg, l’haltère'));
+    UN_BRAS.concat(UN_HALTERE).forEach((s) => expect(aide(haltere(s))).toBe('kg, l’haltère'));
     expect(M.AIDE_DE_L_HALTERE).toBe('kg, l’haltère');
   });
   test('une jambe, deux bras : « kg, les deux haltères » inchangé ; une barre : rien', () => {

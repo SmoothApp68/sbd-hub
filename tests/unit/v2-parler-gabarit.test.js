@@ -3,7 +3,7 @@
 global.THModele = require('../../v2/js/modele.js');
 const A = require('../../v2/js/assistant.js');
 global.THAssistant = A;
-for (const f of ['periode', 'moteur', 'semaine']) require('../../v2/js/' + f + '.js');
+for (const f of ['periode', 'moteur', 'semaine', 'routines']) require('../../v2/js/' + f + '.js');
 global.THProfil = require('../../v2/js/profil.js');
 const C = require('../../supabase/functions/demander-coach/controle.js');
 const P = require('../../v2/js/parler.js');
@@ -51,13 +51,37 @@ describe('Parler.epurer : seuls des mots d’entraînement connus quittent le t�
     ['Je veux passer des musclé up mais je suis trop gros', 'je veux passer des muscle up', true],
     ['je veux 4 séances, je suis gras', 'je veux 4 seances', true],
     ['je veux faire un muscle-up je suis trop gros', 'je veux faire un muscle up je trop', true],
-    ['je veux 82,5 kg au squat mais je suis trop gros', 'je veux 82,5 kg au squat', true],
+    ['je veux 82,5 kg au squat mais je suis trop gros', 'je veux charge au squat', true],
     ['je pèse 95 kg et je veux un muscle-up', 'je veux un muscle up', true],
     ['je veux 4 séances', 'je veux 4 seances', false],
     ['je veux faire des trations au poids du corps', 'je veux faire des tractions au poids du corps', false]
   ])('%s', (q, attendu, ecarte) => {
     expect(P.epurer(q, INDEX)).toEqual({ phrase: attendu, ecarte });
     expect(C.sujetSensible(attendu)).toBeNull();
+  });
+  // AUCUN POIDS NE PART (23/12/2026) : seuls une durée de séance et un entier de 1 à 7 quittent le téléphone.
+  test.each(['95 en 3 mois', 'quatre-vingt-quinze kilos', '95kg', '95 kilos', '1m80', '95 h', '95 fois', '12 %', '45 ans'])('rien ne part : %s', (q) => { expect(part(q)).toBeNull(); });
+  test.each([
+    ['95 séances', 'seances'], ['quatre-vingt-quinze kilos au hack squat', 'charge au hack squat'], ['quatre vingt quinze kilos programme', 'programme'],
+    ['j’ai quarante-cinq ans je veux quatre séances', 'j ai je veux 4 seances'], ['95 kilos, quatre séances', '4 seances'],
+    ['je pèse 95 et je veux 4 séances', 'je veux 4 seances'], ['tractions à 95 kilos', 'tractions a charge'],
+    ['passer de 80 à 100 au hack squat', 'passer de charge a charge au hack squat'], ['5 reps à 120 au hack squat', 'reps a charge au hack squat'],
+    ['pourquoi 82,5 au hack squat', 'pourquoi charge au hack squat'], ['3x10 au hack squat', 'au hack squat']
+  ])('ni un poids, ni un âge : %s → %s', (q, attendu) => { expect(part(q)).toBe(attendu); });
+  test.each([
+    ['3x par semaine', '3 fois par semaine'], ['trois ou quatre séances', '3 ou 4 seances'], ['entre trois et quatre séances', '3 et 4 seances'],
+    ['je fais 3 séances je veux passer à 5', 'je fais 3 seances je veux passer a 5'], ['3 séances de 45 min', '3 seances de 45 min'],
+    ['1h15', '75 min'], ['45 mn', '45 min'], ['trois quarts d’heure', '45 min'], ['une heure et demie de séance', '90 min de seance'],
+    ['entre 45 et 60 min', '45 min et 60 min'], ['une séance de plus', 'une seance de plus']
+  ])('une demande normale reste entière : %s → %s', (q, attendu) => { expect(part(q)).toBe(attendu); });
+  test('PROPRIÉTÉ — de 8 à 300, en chiffres ou en lettres, aucun nombre ne part, quelle que soit l’unité (sauf une durée)', () => {
+    for (let n = 8; n <= 300; n++) {
+      ['kg', 'kilos', '', 'ans', 'cm', 'seances', '%', 'reps'].forEach((u) => {
+        expect(part('hack squat ' + n + ' ' + u) || '').not.toMatch(/\d/);
+      });
+    }
+    ['quatre-vingt-quinze', 'soixante-dix', 'cent deux', 'quatre-vingts', 'soixante et onze', 'cent vingt-trois', 'nonante-cinq'].forEach((n) =>
+      expect(part('hack squat ' + n + ' kilos')).toBe('hack squat charge'));
   });
   // Les fuites du contradicteur (23/12/2026) : AUCUN motif ne les reconnaît toutes ; le vocabulaire fermé n'en laisse rien.
   test.each(['je veux des dips chui une baleine', 'séance bras j’ai l’air d’un squelette', 'ajoute du tirage jai un physique de merde',
@@ -66,7 +90,7 @@ describe('Parler.epurer : seuls des mots d’entraînement connus quittent le t�
   ])('aucun mot sur soi ne part : %s', (q) => {
     expect(part(q) || '').not.toMatch(/baleine|squelette|physique|merde|plates|75|gringalet|mince|kevin|affreux|grasse|gros/i);
   });
-  test('tout mot qui part est un nombre ou un mot du vocabulaire : un mot inventé ne part jamais', () => {
+  test('tout mot qui part est un petit nombre ou un mot du vocabulaire : un mot inventé ne part jamais', () => {
     expect(part('je veux 4 séances zorglub abracadabra')).toBe('je veux 4 seances');
   });
   test.each([['je suis trop gros'], ['mon genou me fait mal mais je veux un muscle-up'], ['je veux maigrir et faire du squat'], ['bof zut']])(

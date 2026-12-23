@@ -136,9 +136,9 @@ def historique(e):
         travaillee = (b.get('semaines') or 0) > 0
         plat = travaillee and (jour(auj) - jour(r['date'])).days >= JOURS_PLAT
         detail = []
-        detail.append(('%s, pas encore dépassé' if plat else '%s') % mois(r['date']))
+        detail.append(('record en %s, pas encore dépassé' if plat else 'record en %s') % mois(r['date']))
         if recent:
-            detail.append('%s %s' % (charge_fois(recent['charge'], recent['reps']), quand(recent['date'], auj)))
+            detail.append('récemment %s %s' % (charge_fois(recent['charge'], recent['reps']), quand(recent['date'], auj)))
         if travaillee:
             expo = '%d semaine%s sur 26' % (b['semaines'], pl(b['semaines']))
             if b.get('lourdes'):

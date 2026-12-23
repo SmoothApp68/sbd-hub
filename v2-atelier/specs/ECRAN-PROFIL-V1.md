@@ -551,7 +551,7 @@ maquette `maquette-questionnaire-v4.html`).
   (épaule · dos · genou · coude · hanche · aucune ; phrase : « Je ne te propose pas de série lourde dessus, ni dans ton
   programme ni en séance. ») ; « **Exercices écartés** » (la liste, « Reprendre » sur chacun ; vide : la ligne ne
   s'affiche pas ; phrase : « Un exercice écarté n'est plus proposé dans tes programmes. Il reste au catalogue, en fin
-  de liste. ») ; « **Refaire mon programme** » (« Je te pose deux questions et je te construis un nouveau dossier.
+  de liste. ») ; « **Refaire mon programme** » (« Je te pose quelques questions et je te construis un nouveau dossier.
   Le tien reste tel quel. »).
   **Delta 30/10/2026 (190, G10)** : (1) la section « Ce que je fais » compte maintenant « Ma salle » juste sous « Matériel » (la ligne est toujours visible, §2.4 quinquies) : l'ordre est *Matériel, Ma salle, Zone à ménager, Exercices écartés, Refaire mon programme* ; le banc lit ces lignes **par libellé**, jamais par position. (2) La phrase de « Zone à ménager » ne dit plus « Rien ne change en séance » : c'est faux depuis la 187 (I75, aucune série lourde proposée en séance sur la zone).
 

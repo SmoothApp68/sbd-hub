@@ -284,7 +284,7 @@ describe('60-2a — les ÉCRANS visibles, dans l’ordre', () => {
       ['anciennete', 'toi', 'but', 'salle', 'raides', 'recente', 'priorites', 'temps', 'coach', 'recap']);
   });
   test('60-3 — l’écran 8 (« Ton programme ») seulement quand on SAIT qu’il n’y a aucune routine', () => {
-    expect(Q.ECRANS.join(',')).toMatch(/temps,programme,construit,volume,coach/);
+    expect(Q.ECRANS.join(',')).toMatch(/temps,programme,construit,volume,isolations,coach/);
     // Les routines pas encore lues (hors ligne) : l'écran n'existe pas.
     expect(ids({ aDesSeances: true, historique: 'import' })).toHaveLength(10);
     expect(ids({ aDesSeances: true, historique: 'import', aDesRoutines: null })).not.toContain('programme');
@@ -471,7 +471,7 @@ describe('60-2a — les réponses de départ sont ce qui est DÉJÀ en base', ()
     delete rep.programme;
     expect(rep).toEqual({
       entretien: [], historique: 'import', anciennete: '3_a_5_ans', depuis: '3_a_5_ans', notees: 'import', seances: 5, duree: 90, sexe: 'homme', naissance: '1997-10-28',
-      taille: 182, poids: 98, objectif: 'force', phase: 'seche', priorites: ['squat_barre'], temps: 'max', volume: null,
+      taille: 182, poids: 98, objectif: 'force', phase: 'seche', priorites: ['squat_barre'], temps: 'max', volume: null, isolations: null,
       materiel: 'salle_complete', plusPetitDisque: null, disquesAbsents: null, barreKg: null, barreTraction: null,
       dep_tractions: null, dep_pompes: null, dep_dips: null, dep_pistol: null,
       raides: null, coach: 'franc' });

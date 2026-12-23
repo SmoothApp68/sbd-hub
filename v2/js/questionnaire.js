@@ -845,7 +845,8 @@
     return {
       id: BUT, etape: 'Ton but',
       titre: 'Ton objectif principal ?',
-      voix: null,
+      // 23/12/2026 (Q43/44, T02 du 16/12) : aucune nutrition, aucune promesse de kilos ; une phrase au conditionnel, seulement en sèche.
+      voix: rep.phase === 'seche' ? 'Si tu perds du gras, ta muscu aide à garder ton muscle.' : null,
       blocs: [
         { type: 'puces', cle: 'objectif', valeur: rep.objectif, options: Profil().OBJECTIFS },
         // 225 — « Et tu veux garder… ? » : jusqu'à trois objectifs en entretien (1 à 3 séries dures par semaine). Facultatif.

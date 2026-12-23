@@ -453,15 +453,33 @@ describe('89/114 — « Entre amis » : à poids de corps égal, les vrais kilos
 
 describe('89 — la page d’un exercice', () => {
   const M = new Date(2026, 9, 14, 12);
-  const l = (sid, j, ch, r, slug) => ({ session_id: sid, debut: new Date(2026, 9 - j, 5, 10).toISOString(), charge_kg: ch, reps: r,
-    exercise_slug: slug || 'squat-barre' });
+  // Un carnet partagé : [séance, il y a n mois, charge, reps, durée].
+  const series = (l) => {
+    const ids = [...new Set(l.map((x) => x[0]))];
+    return Social.seriesDuCarnet({ seances: ids.map((id) => [id, new Date(2026, 9 - l.find((x) => x[0] === id)[1], 5, 10).toISOString()]),
+      exercices: { e: l.map((x) => [ids.indexOf(x[0]), x[2], x[3], x[4] || null, null, 1]) } }, 'e', M);
+  };
+  const resume = (l, m) => Social.resumeExercice(series(l), m || Social.mesureCommune([series(l)]), M);
   test('meilleure charge, meilleure série (le plus gros charge × reps), séances, la meilleure charge de chaque mois (6 mois)', () => {
-    const r = Social.resumeExercice([l('a', 0, 210, 1), l('a', 0, 180, 5), l('b', 2, 170, 5), l('c', 7, 250, 1)], M);
-    expect(r.meilleureCharge).toBe(210);                         // 250 kg, il y a 7 mois : hors fenêtre
-    expect(r.meilleureSerie).toEqual({ charge: 180, reps: 5 });
+    const r = resume([['a', 0, 210, 1], ['a', 0, 180, 5], ['b', 2, 170, 5], ['c', 7, 250, 1]]);
+    expect([r.mesure, r.meilleur]).toEqual(['charge_kg', 210]);     // 250 kg, il y a 7 mois : hors fenêtre
+    expect(r.meilleureSerie).toMatchObject({ charge_kg: 180, reps: 5 });
     expect(r.seances).toBe(2);
-    expect(r.mois.map((m) => m.charge)).toEqual([null, null, null, 170, null, 210]);
-    expect(Social.resumeExercice([], M)).toBeNull();
+    expect(r.mois.map((m) => m.valeur)).toEqual([null, null, null, 170, null, 210]);
+    expect(resume([])).toBeNull();
+  });
+  test('sans charge : les reps ; sans reps : la durée ; une séance compte même si sa série n’a pas la mesure', () => {
+    const t = resume([['a', 0, null, 8], ['b', 1, null, 11]]);
+    expect([t.mesure, t.meilleur, t.seances, t.meilleureSerie.reps]).toEqual(['reps', 11, 2, 11]);
+    expect(resume([['a', 0, null, null, 60], ['a', 0, null, null, 75]])).toMatchObject({ mesure: 'duree_s', meilleur: 75 });
+    expect(resume([['a', 0, 10, 5], ['b', 1, null, 12]])).toMatchObject({ mesure: 'charge_kg', meilleur: 10, seances: 2 });
+  });
+  test('⚠️ côte à côte, l’un lesté et l’autre non : les reps des deux, jamais des kilos face à des reps', () => {
+    const moi = series([['a', 0, null, 12]]), lui = series([['b', 0, 20, 6], ['b', 0, null, 10]]);
+    expect(Social.mesureCommune([lui, []])).toBe('charge_kg');
+    expect(Social.mesureCommune([lui, moi])).toBe('reps');
+    expect(Social.resumeExercice(lui, 'reps', M)).toMatchObject({ meilleur: 10, meilleureSerie: { reps: 10 } });
+    expect(Social.mesureCommune([series([['a', 0, null, null, 60]]), series([['b', 0, null, 5]])])).toBeNull();
   });
 });
 
@@ -495,15 +513,15 @@ describe('89 — faux-social (v2_079) : mutuels seulement, aucune donnée interd
     const { f, suivre } = decor2();
     suivre('u-moi', 'u-joseph');
     expect(f.rpc('u-moi', 'social_exercices_ami', { p_user: 'u-joseph' })).toEqual([]);
-    expect(f.rpc('u-moi', 'social_series_exercice', { p_user: 'u-joseph', p_slug: 'squat-barre' })).toEqual([]);
     expect(f.rpc('u-moi', 'social_series_communes', { p_user: 'u-joseph', p_slugs: ['squat-barre'] })).toEqual({ seances: [], exercices: {} });
     expect(f.rpc('u-moi', 'social_scores_force', { p_slug: 'squat-barre' })).toEqual([]);
     suivre('u-joseph', 'u-moi');
     expect(f.rpc('u-moi', 'social_exercices_ami', { p_user: 'u-joseph' })).toEqual([{ exercise_slug: 'squat-barre', charge_max: 210, seances: 1 }]);
-    expect(f.rpc('u-moi', 'social_series_exercice', { p_user: 'u-joseph', p_slug: 'squat-barre' }).map((x) => x.charge_kg)).toEqual([210, 180]);
     expect(f.rpc('u-moi', 'social_series_communes', { p_user: 'u-joseph', p_slugs: ['squat-barre'] }))
       .toEqual({ seances: [['j-1', expect.any(String)]], exercices: { 'squat-barre': [[0, 210, 1, null, null, 1], [0, 180, 5, null, null, 1]] } });
     expect(f.rpc('u-moi', 'social_scores_force', { p_slug: 'squat-barre' }).map((x) => x.pseudo)).toEqual(['joseph']);
+    f.etat.sets.push({ id: 'j4', session_id: 'j-1', exercise_slug: 'tractions', rang: 3, charge_kg: null, reps: 9, type_serie: 'travail' });
+    expect(f.rpc('u-moi', 'social_exercices_ami', { p_user: 'u-joseph' })[1]).toEqual({ exercise_slug: 'tractions', charge_max: null, seances: 1 });   // v2_192
     expect(f.etat.fuites).toEqual([]);
   });
   test('DISCRIMINANT — scores_force : on n’écrit que le sien, et un corps qui porte le poids de corps est refusé (une fuite)', () => {

@@ -25,9 +25,9 @@ describe('un commentaire', () => {
     R().rendreCommentaires(cible, vue());
     document.getElementById('commentaire-texte').value = 'Belle séance';
     const c = { l: { session_id: 's' }, reponseA: null, erreur: null };
-    await new Function('comm', 'Donnees', '$', 'Social', 'phraseDuReseau', 'texteErreur', 'dessinerCommentaires', 'chargerCommentaires',
+    await new Function('comm', 'Donnees', '$', 'Social', 'phraseDEchec', 'texteErreur', 'dessinerCommentaires', 'chargerCommentaires',
       extraire('envoyerCommentaire') + ' return envoyerCommentaire("Belle séance");')(
-      c, { commenter }, (i) => document.getElementById(i), Social, (a) => 'Il faut le réseau pour ' + a + '.', String,
+      c, { commenter }, (i) => document.getElementById(i), Social, (e, a) => 'Il faut le réseau pour ' + a + '.', String,
       () => R().rendreCommentaires(cible, vue({ erreur: c.erreur })), async () => R().rendreCommentaires(cible, vue()));
     return [document.getElementById('commentaire-texte').value, c.erreur];
   }

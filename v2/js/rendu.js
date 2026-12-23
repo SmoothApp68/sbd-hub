@@ -1432,7 +1432,8 @@
     cible.appendChild(carte);
     // 256 (D9) — deux vrais boutons de 44 px et plus (le texte nu était à 43 px) : « Raccourcir » est l'action principale (ambre),
     // « Garder la séance » le secondaire ; les classes `cr-oui` / `cr-non` restent celles des lecteurs.
-    piedFeuille(cible, [
+    // 23/12/2026 (SEQ-4) — rien ne part (`c.rien`, écrit par le moteur) : un seul bouton, la séance telle quelle.
+    piedFeuille(cible, c.rien ? [{ classe: 'pri cr-non', texte: c.non || 'Garder la séance', surClic: vue.surGarder }] : [
       { classe: 'sec cr-non', texte: c.non || 'Garder la séance', surClic: vue.surGarder },
       { classe: 'pri cr-oui', texte: c.oui || 'Raccourcir', surClic: vue.surRaccourcir }
     ]);
@@ -7273,7 +7274,8 @@
     vider(cible);
     if (!vue) return;
     var recit = vue.recit, blocs = recit.blocs, zoom = null, choisie = null;
-    var L = 340, H = 210, GAUCHE = 30, DROITE = 334, HAUT = 26, BAS = 172;
+    // La marge de droite est la moitié d'un nombre à trois chiffres : la dernière série a souvent son pic au bord.
+    var L = 340, H = 210, GAUCHE = 30, DROITE = 326, HAUT = 26, BAS = 172;
     var min = Math.floor((vue.resume.bas - 5) / 10) * 10, max = Math.ceil((vue.resume.haut + 5) / 10) * 10;
     var Y = function (b) { return Math.round((BAS - ((b - min) / (max - min)) * (BAS - HAUT)) * 10) / 10; };
     var minutes = function (s) { return Math.floor(s / 60) + ' min'; };
@@ -8476,8 +8478,8 @@
     if (vue.surSupprimer) cible.appendChild(armerSuppression(boutonFeuille('Supprimer', 's-b3', function () {}), vue.surSupprimer));
     return cible;
   }
-  // « Tes vidéos » : celles qui sont en ligne, chacune avec son « Supprimer ».
-  function rendreFeuilleMesVideos(cible, vue) {
+  // « Tes vidéos », « Tes photos et vidéos » : ce qui est en ligne, chacune avec son « Supprimer ».
+  function rendreFeuilleMesMedias(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre));
     cible.appendChild(el('p', 'feuille-aide', vue.aide));
@@ -12975,12 +12977,13 @@
     vider(cible);
     if (vue.refus) cible.appendChild(el('p', 's-gris s-note s-erreur s-refus', vue.refus));
     ligneEnAttente(cible, vue.attente);
-    if (vue.videoAttend) {
+    // Les photos et vidéos qui ne partent pas : pourquoi, et le geste qui débloque.
+    (vue.medias || []).forEach(function (m) {
       var va = el('div', 'video-ligne');
-      va.appendChild(el('span', null, vue.videoAttend.texte));
-      va.appendChild(boutonFeuille('Choisir laquelle retirer', 's-b3', vue.videoAttend.sur));
+      va.appendChild(el('span', null, m.texte));
+      if (m.bouton) va.appendChild(boutonFeuille(m.bouton, 's-b3', m.sur));
       cible.appendChild(va);
-    }
+    });
     (vue.demandes || []).forEach(function (d) {
       var r = el('div', 's-demande');
       r.setAttribute('data-pseudo', d.pseudo);
@@ -13301,18 +13304,18 @@
     if (vue.chargement) { if (!vue.message) cible.appendChild(el('p', 's-gris s-note', 'Chargement…')); return true; }
     return false;
   }
-  // La courbe de la meilleure charge par mois (6 mois) : la sienne en trait plein, la mienne en pointillés or.
-  function courbeSociale(lui, moi, pseudo) {
+  // La courbe du meilleur de chaque mois (6 mois ; `libelle` : la charge, les reps ou la durée) : la sienne en trait plein, la mienne en pointillés or.
+  function courbeSociale(lui, moi, pseudo, libelle) {
     var vals = [];
-    [lui, moi].forEach(function (m) { (m || []).forEach(function (x) { if (x.charge) vals.push(x.charge); }); });
+    [lui, moi].forEach(function (m) { (m || []).forEach(function (x) { if (x.valeur) vals.push(x.valeur); }); });
     var s = svg('svg', 's-courbe', { viewBox: '0 0 300 110', width: '100%', role: 'img',
-      'aria-label': 'Meilleure charge de chaque mois, sur 6 mois' });
+      'aria-label': libelle + ', chaque mois, sur 6 mois' });
     if (!vals.length) return s;
     var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals), ecart = max - min || 1;
     function ligne(m, classe, nom) {
       var pts = [];
       (m || []).forEach(function (x, i) {
-        if (x.charge) pts.push((i * 60) + ',' + Math.round(100 - (x.charge - min) / ecart * 80));
+        if (x.valeur) pts.push((i * 60) + ',' + Math.round(100 - (x.valeur - min) / ecart * 80));
       });
       if (!pts.length) return;
       var dernier = pts[pts.length - 1].split(',');
@@ -13337,16 +13340,17 @@
     if (!lui) { cible.appendChild(el('p', 's-gris s-note s-vide', 'Aucune série de cet exercice ces 6 derniers mois.')); return; }
     var carte = el('div', 's-carte s-exo-carte');
     var ch = el('div', 's-chiffres');
-    var a = el('div'); a.appendChild(el('strong', 's-exo-charge', lui.charge)); a.appendChild(el('span', null, 'meilleure charge'));
-    var b = el('div'); b.appendChild(el('strong', 's-exo-serie', lui.serie)); b.appendChild(el('span', null, 'meilleure série'));
-    ch.appendChild(a); ch.appendChild(b); carte.appendChild(ch);
-    carte.appendChild(courbeSociale(lui.mois, vue.moi ? vue.moi.mois : null, vue.pseudo));
-    carte.appendChild(el('p', 's-gris s-cache', 'Meilleure charge de chaque mois, sur 6 mois.'));
+    var a = el('div'); a.appendChild(el('strong', 's-exo-charge', lui.charge)); a.appendChild(el('span', null, vue.libelle.toLowerCase()));
+    ch.appendChild(a);
+    if (lui.serie) { var b = el('div'); b.appendChild(el('strong', 's-exo-serie', lui.serie)); b.appendChild(el('span', null, 'meilleure série')); ch.appendChild(b); }
+    carte.appendChild(ch);
+    carte.appendChild(courbeSociale(lui.mois, vue.moi ? vue.moi.mois : null, vue.pseudo, vue.libelle));
+    carte.appendChild(el('p', 's-gris s-cache', vue.libelle + ', chaque mois, sur 6 mois.'));
     cible.appendChild(carte);
     if (vue.moi) {
       var duo = el('div', 's-carte s-duo');
       ['', 'toi', vue.pseudo].forEach(function (h) { duo.appendChild(el('span', 's-duo-h', h)); });
-      [['Meilleure charge', 'charge'], ['Meilleure série', 'serie'], ['Séances (6 mois)', 'seances']].forEach(function (r) {
+      [[vue.libelle, 'charge'], ['Meilleure série', 'serie'], ['Séances (6 mois)', 'seances']].filter(function (r) { return lui[r[1]]; }).forEach(function (r) {
         duo.appendChild(el('span', null, r[0]));
         duo.appendChild(el('span', 's-duo-v s-duo-moi', vue.moi[r[1]]));
         duo.appendChild(el('span', 's-duo-v s-duo-lui', lui[r[1]]));
@@ -13368,7 +13372,7 @@
     if (etatSousPage(cible, vue)) { derniereTrace = null; return; }
     var pied = function () { cible.appendChild(el('p', 's-gris s-traces-pied', 'Calculé sur les séances que vous partagez. Une séance privée n’y entre jamais, ton poids non plus.')); };
     if (vue.plusFaits) {
-      cible.appendChild(el('p', 's-gris s-note', 'Pas encore d’exercice en commun. Voici ce que chacun fait le plus.'));
+      cible.appendChild(el('p', 's-gris s-note', vue.plusFaits.phrase));
       var duo = el('div', 's-plus-faits');
       [['Toi', 's-trace-moi', vue.plusFaits.moi], [vue.pseudo, 's-trace-lui', vue.plusFaits.lui]].forEach(function (q) {
         var col = el('div', 's-carte');
@@ -14479,7 +14483,7 @@
     phraseEffacement: phraseEffacement,
     rendreFeuilleFin: rendreFeuilleFin,
     rendreFeuilleVideo: rendreFeuilleVideo,
-    rendreFeuilleMesVideos: rendreFeuilleMesVideos,
+    rendreFeuilleMesMedias: rendreFeuilleMesMedias,
     rendreFeuilleDuree: rendreFeuilleDuree,
     rendreFeuilleHeureDeFin: rendreFeuilleHeureDeFin,
     rendreRecap: rendreRecap,

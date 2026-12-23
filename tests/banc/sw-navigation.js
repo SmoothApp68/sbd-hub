@@ -306,7 +306,7 @@ const SCENARIOS = [
     }, { racine: dossier });
   }},
 
-{ n: 6, titre: 'trappe /__sw-off : TOUT est effacé, désinscription, réponse servie',
+{ n: 6, titre: 'trappe /__sw-off : elle demande, efface ce qui peut casser l’app, garde les photos, désinscription, réponse servie',
   run: () => session(async (page) => {
     await installerSW(page);
     const avant = await etatCache(page);
@@ -330,7 +330,12 @@ const SCENARIOS = [
     }));
     verifier('une base locale existe avant', bases === 'ouverte', String(bases));
 
+    // CPT-6 (23/12/2026) — ouvrir le lien n'efface rien ; ce qui n'est que sur le téléphone reste, même après le bouton.
+    await evaluer(page, () => new Promise((res) => { const r = indexedDB.open('trainhub-photos-banc', 1); r.onsuccess = () => { r.result.close(); res(); }; r.onerror = () => res(); }));
     const trappe = await ouvrir(page, '/__sw-off');
+    const intact = await evaluer(page, async () => ({ caches: (await caches.keys()).length, bases: (await indexedDB.databases()).map((d) => d.name).sort().join(','), bouton: !!document.querySelector('form button') }));
+    verifier('ouvrir la trappe n’efface rien, elle demande', intact.caches > 0 && /trainhub-v2/.test(intact.bases) && intact.bouton, JSON.stringify(intact));
+    await Promise.all([page.waitForNavigation(), page.click('form button')]);
     const texte = await evaluer(page, () => document.body ? document.body.innerText : '').catch(() => '');
     verifier('la trappe répond', !trappe.erreur, trappe.erreur || 'servie');
     verifier('elle dit ce qu’elle a fait', /service worker/i.test(texte), texte.split('\n')[0]);
@@ -350,7 +355,7 @@ const SCENARIOS = [
       if (typeof indexedDB.databases !== 'function') return 'indisponible';
       return (await indexedDB.databases()).map((d) => d.name).join(',') || 'aucune';
     }).catch((e) => String(e).slice(0, 60));
-    verifier('base locale effacée', restantes === 'aucune' || restantes === 'indisponible',
+    verifier('base locale effacée, les photos de progression gardées', restantes === 'trainhub-photos-banc' || restantes === 'indisponible',
       'bases restantes : ' + restantes);
     verifier('et la page dit ce qui est parti',
       /Données effacées/.test(texte) && /cache/.test(texte) && /trainhub-v2/.test(texte),

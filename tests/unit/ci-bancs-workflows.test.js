@@ -35,7 +35,11 @@ describe('bancs.yml', () => {
     const reponses = passages.map((p) => decider({ ...app, brouillon: false, plusRecent: unPlusRecent(passages, p.run_number) }));
     expect(reponses).toEqual(['oui', 'remplace']);
     expect(decider({ ...app, brouillon: true, plusRecent: false })).toBe('brouillon');
-    expect(decider({ evenement: 'pull_request', brouillon: false, plusRecent: false, fichiers: ['notes.md'] })).toBe('non');
+    expect(decider({ evenement: 'pull_request', brouillon: false, plusRecent: false, surMain: true, fichiers: ['notes.md'] })).toBe('non');
+    // du texte posé sur une branche de code : la rediriger vers main ne relance rien, les bancs jouent donc avant (base inconnue : aussi)
+    expect(decider({ evenement: 'pull_request', brouillon: false, plusRecent: false, surMain: false, fichiers: ['notes.md'] })).toBe('oui');
+    expect(decider({ evenement: 'pull_request', brouillon: false, plusRecent: false, fichiers: ['notes.md'] })).toBe('oui');
+    expect(pas.env).toMatchObject({ BASE: '${{ github.event.pull_request.base.ref }}', PRINCIPALE: '${{ github.event.repository.default_branch }}' });
     expect(decider({ evenement: 'workflow_dispatch', brouillon: false, plusRecent: true, fichiers: [] })).toBe('oui');
   });
   test('⚠️ un brouillon ne porte pas la coche « banc-seance » : ni verte, ni sautée (GitHub lit « sautée » comme verte)', () => {

@@ -26,4 +26,6 @@ Un aperçu (accueil, widget) se calcule sous un identifiant fixe, et deux valeur
 `avecEtatDeRejeu`. Le premier aperçu les gelait pour tous les suivants : un « Oui » répondu ensuite n'entrait dans aucun aperçu tant que l'app restait ouverte, et le
 widget écrivait la séance entière. Elles suivent maintenant le même chemin que la phase, l'objectif et les priorités.
 
-Tests : `tests/unit/v2-reprise-duree-dite.test.js`, `tests/unit/v2-peu-de-temps.test.js`. Mutations : `tests/banc/mutations-reprise-duree-dite.json`.
+Et la carte « Prochaine séance » se redessinait AVANT que la réponse soit posée au profil (`noterLaReponse`) : la réponse se pose d'abord, le dessin suit au même toucher.
+
+Tests : `tests/unit/v2-reprise-duree-dite.test.js`, `tests/unit/v2-peu-de-temps.test.js`, banc `reprise-accueil` (la question, « Oui », la carte, la séance créée). Mutations : `tests/banc/mutations-reprise-duree-dite.json`.

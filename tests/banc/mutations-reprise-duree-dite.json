@@ -78,5 +78,15 @@
   "unitaires": [
    "tests/unit/v2-reprise-duree-dite.test.js"
   ]
+ },
+ {
+  "nom": "dessin-avant-la-reponse",
+  "fichier": "v2/js/app.js",
+  "ancien": "    var ecriture = poserProfil({ cartes_semaine: toutes });\n    repeindreLesEquilibres();\n",
+  "nouveau": "    repeindreLesEquilibres();\n    var ecriture = poserProfil({ cartes_semaine: toutes });\n",
+  "banc": "seance",
+  "sections": [
+   "reprise-accueil"
+  ]
  }
 ]

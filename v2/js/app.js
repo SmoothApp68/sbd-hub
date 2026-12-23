@@ -2708,8 +2708,11 @@
         repeindreLesEquilibres();
       }
     };
+    // 23/12/2026 — la réponse d'abord (`poserProfil` met le profil à jour avant son premier `await`), le dessin ensuite : « Prochaine séance » se redessinait avec le
+    // profil d'avant et annonçait encore la routine entière après « Oui, on repart en douceur ».
+    var ecriture = poserProfil({ cartes_semaine: toutes });
     repeindreLesEquilibres();
-    try { await poserProfil({ cartes_semaine: toutes }); }
+    try { await ecriture; }
     catch (e) {
       faitEquilibre = null;
       console.warn('Réponse « ' + cle + ' » non notée :', texteErreur(e));

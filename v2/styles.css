@@ -3679,10 +3679,10 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 .annee .plaque .corps .bh-vues{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);width:100%;max-width:260px;margin:0 auto;gap:10px}
 .annee .plaque .corps .bh-fig{height:100%;min-height:0}
 .annee .plaque .corps .bh-legende{flex:none;width:100%}
-@media (max-height:785px){.annee .finale .plaque .tete:has(.long){flex-direction:row;align-items:baseline}.annee .finale .plaque .an.long{font-size:24px}
+@media (max-height:785px){.annee .finale .plaque .tete:has(.long){flex-direction:row;align-items:baseline}.annee .finale .plaque .an.long{font-size:22px}
   .annee .finale .plaque .tete{margin-bottom:8px}.annee .finale .plaque .ligne{padding:4px 0}.annee .finale .plaque .pied{display:none}.annee .finale .btn{padding:11px;margin-top:2px}}
 @media (max-height:655px){.annee .finale .plaque .corps{display:none}}
-@media (max-width:340px){.annee .finale .grille>div:not(.heros) .g{font-size:26px}}
+@media (max-width:340px){.annee .finale .grille>div:not(.heros) .g{font-size:22px}}
 .annee .plaque .corps .bh .bh-m{cursor:default}
 .annee .plaque .corps .bh-legende{max-width:260px;margin-left:auto;margin-right:auto}
 

@@ -31242,7 +31242,7 @@ const SETS_IMPORTES = [
     const barrePlus1 = () => page.evaluate(() => {
       const r = document.querySelector('#repos');
       const t = r ? r.textContent.replace(/\s+/g, ' ').trim() : '';
-      const m = /cible (\d+:\d\d)/.exec(t);
+      const m = /(?:cible|conseillé) (\d+:\d\d)/.exec(t);
       return { visible: !!r && !r.hidden && t !== '', cible: m ? m[1] : null, texte: t.slice(0, 60) };
     });
     const CONFIGS = [

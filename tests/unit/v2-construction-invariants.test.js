@@ -14,7 +14,7 @@ const ROWS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/catalogue
 
 let M, Mo, C, G, cat;
 beforeAll(() => {
-  ['modele', 'semaine', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction']
+  ['modele', 'semaine', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles']
     .forEach((f) => require('../../v2/js/' + f + '.js'));
   M = global.THModele; Mo = global.THMoteur; C = global.THConstruction; G = global.THGenerateur;
   cat = M.indexerExercices(ROWS);
@@ -36,14 +36,10 @@ const valide = (prog, e, tests) => C.valider(prog, { catalogue: cat, entree: e, 
 // ── LES ÉCARTS CONNUS (la construction actuelle) ───────────────────────────────────────────────────────────────────────────────
 // { id, quand(combinaison, fait), cause }. Un bloquant hors de cette liste fait échouer le test.
 const ECARTS_CONNUS = [
-  { id: 'I303', quand: (c) => c.objectif === 'muscle' || c.objectif === 'les_deux',
-    cause: 'tirage/poussée sous la marge (0,56 à 0,58) : défaut de table des gabarits Muscle et Les deux ; corrigé par la construction par cibles, pas ici' },
-  { id: 'I301', quand: (c, f) => c.materiel === 'maison_minimal' && f.muscle === 'fessiers',
-    cause: 'fessiers à 11,5 dans « Bas B » en maison minimale (le repli du matériel empile les fessiers) ; construction par cibles' },
-  { id: 'I301', quand: (c) => c.objectif === 'force' || c.objectif === 'les_deux',
-    cause: 'une séance de Force ou Les deux qui dépasse 11 sur un muscle : gabarit ; construction par cibles' },
-  { id: 'I311', quand: (c) => c.materiel !== 'salle_complete',
-    cause: 'avec un matériel réduit le repli prend deux frères dans la même séance (pompes et pompes déclinées, deux rowings, deux soulevés roumains) ; construction par cibles' }
+  // 23/12/2026 : les quatre écarts d'avant (tirage/poussée des tables, fessiers à 11,5, muscle au-dessus de 11 dans une séance, deux frères) sont corrigés à la source
+  // (`THCibles.equilibrerLaSemaine`, `tenirLeRepereParSeance`, les motifs sans matériel). Il en reste un, sans issue dans le temps demandé.
+  { id: 'I303', quand: (c, f) => c.jours === 2 && c.cible === 30 && c.materiel === 'poids_du_corps' && f.rapport === 'chaine',
+    cause: 'deux séances de 30 min sans matériel : squat et montée sur banc portent les fessiers ; un pont fessier à leur place ferait passer les quadriceps sous 4 séries' }
 ];
 const combinaisons = [];
 ['muscle', 'les_deux', 'force', 'forme', 'calisthenie'].forEach((objectif) => [2, 3, 4, 5, 6].forEach((jours) =>
@@ -75,10 +71,10 @@ describe('PR 2 — la grille : la sortie finale de la construction', () => {
     });
   });
 
-  test('les cas connus du diagnostic : fessiers plus au-dessus de 20 en Force à 6 séances depuis le 14/12 (affiché, K), tirage/poussée à 0,56-0,58 (bloquant)', () => {
+  test('les cas connus du diagnostic : fessiers plus au-dessus de 20 en Force à 6 séances depuis le 14/12 (affiché, K), aucun tirage sous le seuil depuis le 23/12', () => {
     // 14/12/2026 : le jour 6 de Force n'a plus ni presse ni hip thrust (FORCE-5-6-JOURS) : les fessiers ne dépassent plus 20 en Force à 6 séances.
     expect(toutes.some(({ c, f }) => c.objectif === 'force' && c.jours === 6 && f.id === 'I302' && f.muscle === 'fessiers')).toBe(false);
-    expect(toutes.some(({ c, f }) => c.objectif === 'muscle' && f.id === 'I303' && f.statut === 'bloquant')).toBe(true);
+    expect(toutes.filter(({ c, f }) => (c.objectif === 'muscle' || c.objectif === 'les_deux') && f.id === 'I303' && f.rapport !== 'chaine' && f.statut === 'bloquant')).toEqual([]);
   });
 
   test('les statuts et les étiquettes sont ceux de la liste finale', () => {

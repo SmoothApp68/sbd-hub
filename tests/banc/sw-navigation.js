@@ -72,6 +72,16 @@ const swPose = (page, ms) => page.waitForFunction(async () => {
   return !!r && !!r.active && r.active.state === 'activated' && !r.installing && !r.waiting && !!navigator.serviceWorker.controller;
 }, null, { timeout: ms || 20000, polling: 100 }).catch(() => {});
 
+// Attend qu'un état vienne, lu par le banc (un prédicat asynchrone de `waitForFunction` rend une promesse, donc « vrai » tout de suite).
+async function jusqua(lireEtat, plafondMs) {
+  const fin = Date.now() + plafondMs;
+  while (Date.now() < fin) {
+    if (await lireEtat()) return true;
+    await attendre(200);   // le pas d'une attente d'état
+  }
+  return false;
+}
+
 async function ouvrir(page, chemin) {
   let erreur = null;
   await page.goto(BASE + chemin, { waitUntil: 'domcontentloaded', timeout: 12000 })
@@ -585,6 +595,75 @@ const SCENARIOS = [
       juge('[config-perdu-hors-ligne] serveur coupé, config.js perdu : l’écran de secours, pas une page vide', await secours(page));
       await require('./verrou.js').ecouter(serveur, PORT);  // pour le `finally`
     });
+  }},
+
+{ n: 12, titre: 'une publication en cours (nouveau service worker, un ancien fichier) : jamais de mélange ; un appareil mélangé se répare par « Réessayer »',
+  run: async () => {
+    // Le défaut du 23/12/2026, vu en ligne : l'installation tombée pendant la publication rangeait d'anciens fichiers avec les nouveaux.
+    const Estampe = require(path.join(__dirname, '../../v2-atelier/outils/estamper-sw.js'));
+    const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-v2-publie-'));
+    const suivant = fs.mkdtempSync(path.join(os.tmpdir(), 'banc-v2-suivant-'));
+    try {
+      fs.cpSync(RACINE, dossier, { recursive: true });
+      const A = Estampe.estamper(dossier, { minifier: false });
+      fs.cpSync(RACINE, suivant, { recursive: true });
+      for (const f of ['deraille.js', 'config.js']) fs.appendFileSync(path.join(suivant, 'js', f), '\n// la version suivante\n');
+      const B = Estampe.estamper(suivant, { minifier: false });
+      const publier = (f) => fs.copyFileSync(path.join(suivant, f), path.join(dossier, f));
+      await session(async (page) => {
+        await installerSW(page);
+        await evaluer(page, () => new Promise((ok, non) => {
+          localStorage.setItem('banc-12', 'gardé');
+          const o = indexedDB.open('banc-12', 1);
+          o.onupgradeneeded = () => o.result.createObjectStore('x');
+          o.onsuccess = () => { const tx = o.result.transaction('x', 'readwrite'); tx.objectStore('x').put('gardé', 'k'); tx.oncomplete = () => { o.result.close(); ok(); }; };
+          o.onerror = non;
+        }));
+        const noms = () => evaluer(page, () => caches.keys()).catch(() => []);
+        const active = async () => { const n = await noms(); return n.filter((x) => x === A || x === B); };
+        verifier('la version A est installée', (await active()).join() === A, (await active()).join());
+
+        // L'écran d'entrée vide se recharge exprès (`rechargerSurEntree`) : une saisie commencée l'en empêche, comme partout ailleurs dans l'app.
+        await evaluer(page, () => { window.__dejaOuverte = true; document.getElementById('champ-email').value = 'a'; });
+        publier('js/config.js'); publier('service-worker.js');   // deraille.js est encore l'ancien
+        await evaluer(page, () => { navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => null); });
+        // VOULU (12) : on constate que RIEN ne s'est activé pendant le mélange ; aucun état ne dit « il ne s'activera pas ».
+        await attendre(3000);
+        const pendant = await evaluer(page, async (b) => {
+          const c = await caches.open(b), r = await navigator.serviceWorker.getRegistration();
+          return { deraille: !!(await c.match('/js/deraille.js')), installe: !!r.installing };
+        }, B);
+        verifier('[sw-melange] DISCRIMINANT : le fichier d’une autre version n’entre pas, l’installation l’attend', !pendant.deraille && pendant.installe && (await noms()).indexOf(A) >= 0, JSON.stringify(pendant));
+
+        publier('js/deraille.js');   // la publication se termine
+        await jusqua(async () => (await active()).join() === B, 30000);
+        await swPose(page);
+        verifier('une page déjà ouverte n’est jamais rechargée par la nouvelle version', await evaluer(page, () => window.__dejaOuverte === true).catch(() => false));
+        const vue = await ouvrir(page, '/');
+        verifier('la publication finie, la version B s’installe seule et l’app s’affiche', (await active()).join() === B && vue.sections > 0 && !(await page.$('#vue-secours')), (await active()).join());
+
+        // Un appareil mélangé par une version d'avant la garde.
+        await evaluer(page, async (b) => {
+          const c = await caches.open(b);
+          await c.put('/js/deraille.js', new Response('self.THDeraille = {};', { status: 200, headers: { 'content-type': 'application/javascript' } }));
+        }, B);
+        await page.goto(BASE + '/', { waitUntil: 'load' }).catch(() => {});
+        // Sans compte, l'accueil n'appelle pas deraille.js : l'écran de secours se provoque par sa propre porte.
+        await evaluer(page, () => { window.THSecours.montrer(new Error('mélange')); });
+        await Promise.all([page.waitForNavigation({ waitUntil: 'load', timeout: 15000 }).catch(() => {}), page.click('#btn-secours-reessayer')]);
+        const nb = Estampe.coquilleDe(lire(path.join(suivant, 'service-worker.js'))).length;
+        const entier = await jusqua(() => evaluer(page, async (o) => {
+          const c = await caches.open(o.b), r = await c.match('/js/deraille.js');
+          return !!r && (await r.text()).indexOf('la version suivante') > 0 && (await c.keys()).length >= o.n;
+        }, { b: B, n: nb }).catch(() => false), 20000);
+        verifier('« Réessayer » : l’app revient, la coquille se refait entière et de la bonne version', entier && !(await page.$('#vue-secours')));
+        const garde = await evaluer(page, () => new Promise((ok) => {
+          const o = indexedDB.open('banc-12', 1);
+          o.onsuccess = () => { const q = o.result.transaction('x').objectStore('x').get('k'); q.onsuccess = () => ok([localStorage.getItem('banc-12'), q.result].join()); };
+        }));
+        verifier('et rien d’autre n’est effacé sur l’appareil', garde === 'gardé,gardé', garde);
+      }, { racine: dossier });
+    } finally { for (const d of [dossier, suivant]) fs.rmSync(d, { recursive: true, force: true }); }
   }}
 ];
 

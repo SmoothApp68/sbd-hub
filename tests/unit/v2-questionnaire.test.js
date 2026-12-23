@@ -1180,3 +1180,33 @@ describe('lot 5 n° 3 — « Terminer mon questionnaire » reprend au premier é
       .toEqual({ ecran: 'recap', repondus: ['anciennete'] });
   });
 });
+
+// 23/12/2026 (vu en prod) — « Oui » aux supersets se touchait sans effet : la clé de l'écran manquait à la liste des réponses gardées (`CHOIX`), et
+// chaque test posait la réponse à la main. Ici, on TOUCHE chaque réponse de chaque écran, et l'écran redessiné doit la porter.
+describe('une réponse touchée est gardée, sur tous les écrans', () => {
+  const FAITS = { seances: 0 };
+  const etats = [];
+  ['force', 'muscle', 'les_deux', 'calisthenie', 'forme'].forEach((objectif) => ['commence', '1_a_3_ans', '5_ans_plus'].forEach((depuis) => {
+    let rep = Q.reponsesInitiales({ sexe: 'homme' }, {});
+    [['depuis', depuis], ['objectif', objectif], ['programme', 'construis']].forEach(([k, v]) => { rep = Q.appliquerChoix(rep, k, v); });
+    etats.push(rep);
+  }));
+  const blocsDe = (id, rep) => ((Q.vueDe(id, { rep, faits: FAITS, aDesSeances: false, profil: {}, textes: {}, erreurs: {} }) || {}).blocs || []);
+  test('chaque option et chaque puce change l’écran', () => {
+    const avant = global.THReco;
+    global.THReco = require('../../v2/js/reco.js');   // les puces des exercices en plus viennent de la reco
+    const touchees = {}, muettes = {};
+    etats.forEach((rep) => Q.ECRANS.forEach((id) => blocsDe(id, rep).forEach((b) => {
+      if (b.type !== 'options' && b.type !== 'puces') return;
+      (b.options || []).forEach((o) => {
+        if (o.cle === b.valeur || (b.valeurs || []).indexOf(o.cle) >= 0 || o.inactif || o.actif) return;
+        const apres = Q.appliquerChoix(rep, b.cle, o.cle);
+        touchees[b.cle] = true;
+        if (JSON.stringify(blocsDe(id, apres)) === JSON.stringify(blocsDe(id, rep))) muettes[id + ' · ' + b.cle + ' · ' + o.cle] = true;
+      });
+    })));
+    if (avant) global.THReco = avant; else delete global.THReco;
+    expect(Object.keys(muettes)).toEqual([]);
+    expect(touchees).toMatchObject({ supersets: true, volume: true, isolation: true, coach: true, seances: true, objectif: true });
+  });
+});

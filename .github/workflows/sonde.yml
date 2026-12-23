@@ -15,7 +15,7 @@ jobs:
         run: |
           echo "SONDE $(lscpu | grep 'Model name' | sed 's/  */ /g') $(nproc) coeurs"
           cp v2/js/bilan3d.js /tmp/neuf.js
-          for v in neuf ancien neuf ancien neuf neuf; do
+          for v in neuf neuf neuf neuf; do
             if [ $v = neuf ]; then cp /tmp/neuf.js v2/js/bilan3d.js; else cp tests/banc/bilan3d-ancien.txt v2/js/bilan3d.js; fi
             echo "SONDE [$v] $(BANC_SANS_VERROU=1 timeout 110 node tests/banc/sonde.js 2>&1 | grep -E 'Vidéo…|exception|Error' | head -1 | cut -c1-520)"
           done

@@ -264,7 +264,7 @@ const CAT_APP = [
 ];
 const ALIAS_APP = [{ alias: 'DC', slug: 'dc-barre' }, { alias: 'Lat Pulldown', slug: 'tirage' },
   { alias: 'Seated Cable Row', slug: 'rowing' }];
-const FONCTIONS = ['ouvrirCatalogue', 'rendreCatalogue', 'contexteCatalogue', 'optionsDuCatalogue', 'slugsDesLignes',
+const FONCTIONS = ['ecartesALEcran', 'ouvrirCatalogue', 'rendreCatalogue', 'contexteCatalogue', 'optionsDuCatalogue', 'slugsDesLignes',
   'mentionsExo', 'descriptionExo', 'indiceOuNul'];
 
 function bac(o) {
@@ -275,7 +275,7 @@ function bac(o) {
   const ctx = {
     Routines, Profil, Semaine, Modele, Import: { titreRattacher: (n) => '« ' + n + ' » chez Hevy, c’est…' },
     profil: opts.profil || {}, local: { exercices: CAT_APP, alias: ALIAS_APP },
-    seance: opts.seance || null, vues: { seance: { hidden: !opts.seance } },
+    seance: opts.seance || null, vues: { seance: { hidden: !opts.seance }, routine: { hidden: true } },
     brouillon: opts.brouillon || null, construit: opts.construit || null,
     faits: {
       seancesParExercice: () => opts.comptes || {},

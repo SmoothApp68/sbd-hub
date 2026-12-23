@@ -70,6 +70,8 @@ function bac(options) {
     mesurerBarres: () => {},
     // 78 — la question de réserve de la carte de repos : hors de ce test.
     vueDeLaQuestion: () => null, questionDuRepos: () => null,
+    // M51 — il reste des séries à faire : hors de ce test (v2-repos-recharge le joue).
+    reposUtile: () => true,
     basculerSourdine: () => {},
     sourdine: false,
     $: () => ({ hidden: false }),

@@ -3163,11 +3163,11 @@ mal ce jour-là), et « Machine prise » ou « J'ai mal » y répondent.
 **Ce qu'il fait.** Dans l'aperçu, le remplaçant est celui du générateur pour la place (le suivant du même motif,
 sinon le voisin, en évitant ce qui est déjà dans la séance). Dans l'éditeur, pour n'importe quelle routine (une routine
 ne garde pas le motif de sa place), c'est **le premier frère** de la feuille de « Remplacer » qui n'est ni écarté ni
-déjà dans la routine (la même fonction, le même ordre) ; aucun : la feuille de « Remplacer » s'ouvre, et l'exercice est
-écarté quand même. Le remplacement suit les règles de « Remplacer » (§7
-quindecies.8 : même place, mêmes séries, charge de départ retirée). L'exercice rejoint `profiles.exercices_ecartes` et
-une phrase le confirme en voix du coach : « {ancien} est remplacé par {nouveau}. Je ne te le proposerai plus. ».
-**L'écarté s'écrit au geste** (par la file, comme tout champ du profil) ; le remplacement, lui, s'écrit avec la routine.
+déjà dans la routine (la même fonction, le même ordre) ; aucun : la feuille de « Remplacer » s'ouvre. Le remplacement suit les règles de « Remplacer » (§7
+quindecies.8 : même place, mêmes séries, charge de départ retirée). Une phrase le confirme en
+voix du coach : « {ancien} est remplacé par {nouveau}. Une fois ta routine enregistrée, je ne te le proposerai plus. » (aperçu : « Une fois
+ton programme créé, … »). **L'écarté s'écrit avec l'enregistrement** (corrigé le 23/12/2026,
+[delta](deltas/2026-12-23-materiel-connu-et-refus.md)) : « Enregistrer » ou « Créer » ; abandonner n'écarte rien.
 
 **Un exercice écarté** n'est plus proposé par le générateur ni par « Je n'en veux pas ». Il n'est **jamais caché** :
 dans le catalogue, les frères et « Remplacer », il passe **en fin de liste**, avec la mention « écarté » (la règle du

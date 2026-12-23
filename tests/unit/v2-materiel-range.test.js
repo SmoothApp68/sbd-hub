@@ -226,7 +226,7 @@ describe('60-1 — le branchement dans app.js', () => {
   function bacCatalogue(profil, comptes) {
     const sorties = [];
     const ctx = {
-      Profil, Routines, Modele, profil, local: { exercices: CAT, alias: [] }, seance: null, vues: { seance: { hidden: true } },
+      Profil, Routines, Modele, profil, local: { exercices: CAT, alias: [] }, seance: null, vues: { seance: { hidden: true }, routine: { hidden: true } },
       brouillon: null, construit: null, intentionCatalogue: { apres: null, remplace: null, apercu: null, rattacher: null },
       // 126 — le nombre de séances de chaque exercice fait (`faits.seancesParExercice`), plus sa date.
       faits: { seancesParExercice: () => comptes || {} }, corpus: () => ({}),
@@ -237,7 +237,7 @@ describe('60-1 — le branchement dans app.js', () => {
       poserCran: () => {}, fermerVoile: () => {}, faitsDuCatalogue: null, contexteDuCatalogue: null, sorties
     };
     vm.createContext(ctx);
-    ['optionsDuCatalogue', 'contexteCatalogue', 'slugsDesLignes', 'mentionsExo', 'rendreCatalogue']
+    ['ecartesALEcran', 'optionsDuCatalogue', 'contexteCatalogue', 'slugsDesLignes', 'mentionsExo', 'rendreCatalogue']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     brancherRegroupements(ctx, vm, extraire);
     return ctx;
@@ -264,7 +264,6 @@ describe('60-1 — le branchement dans app.js', () => {
   });
 
   function bacFreres(profil) {
-    const vues = [];
     const ctx = {
       faits: { remplacementsDe: () => ({}) }, corpus: () => ({}), Profil, Modele, Generateur, Seance, profil,
       local: { exercices: [
@@ -273,10 +272,10 @@ describe('60-1 — le branchement dans app.js', () => {
         { slug: 'goblet', nom: 'Goblet squat', mouvement: 'presse', equipement: 'kettlebell' }] },
       seance: { exercices: [{ exercise_slug: 'base', series: [] }] },
       faitsDesFreres: () => ({}), poserCran: () => {}, fermerVoile: () => {}, remplacerDansLaSeance: () => {}, demanderRemplacement: () => {},
-      vues
+      construit: null, brouillon: null, vues: { routine: { hidden: true } }
     };
     vm.createContext(ctx);
-    ['horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['ecartesALEcran', 'horsDuMateriel', 'freresDe', 'cousinsDe', 'blocsPourPlusTard', 'vueMachinePrise'].forEach((n) => vm.runInContext(extraire(n), ctx));
     ctx.blocs = [{ exercices: [{ slug: 'base', nom: 'Presse à cuisses', series: [] }] }];
     return ctx;
   }

@@ -241,7 +241,7 @@ describe('l’identifiant d’une écriture de profil est celui de la session du
     vm.runInContext(extraire('envoyerProfil'), ctx);
     return { ctx, base, etat, charger: () => vm.runInContext('chargerProfil()', ctx),
       envoyer: () => vm.runInContext('envoyerProfilMaintenant()', ctx),
-      poser: (c) => { ctx.__c = c; return vm.runInContext('poserProfil(__c)', ctx); } };
+      poser: (c) => { ctx.__c = c; return vm.runInContext('poserProfil(__c).then(() => envoiProfil)', ctx); } };
   }
 
   test('témoin — l’app et le client sont sur le même compte : la ligne se crée du premier coup', async () => {

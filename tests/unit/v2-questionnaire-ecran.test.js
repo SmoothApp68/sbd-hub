@@ -617,9 +617,9 @@ describe('60-2a — l’envoi du profil : UN SEUL À LA FOIS, et une réponse n�
 
   test('⚠️ DISCRIMINANT — deux gestes rapprochés : le second attend la réponse du premier, puis part avec les DEUX', async () => {
     const b = bacEnvoi();
-    const un = vm.runInContext('poserProfil({ objectif: "force" })', b.ctx);
+    const un = vm.runInContext('poserProfil({ objectif: "force" }).then(() => envoiProfil)', b.ctx);
     await tour();
-    const deux = vm.runInContext('poserProfil({ objectif: "muscle", priorites: ["dos"] })', b.ctx);
+    const deux = vm.runInContext('poserProfil({ objectif: "muscle", priorites: ["dos"] }).then(() => envoiProfil)', b.ctx);
     await tour();
     expect(b.departs).toHaveLength(1);                                          // le second n'est PAS parti en parallèle
     b.attentes[0]();                                                            // la réponse du PREMIER arrive
@@ -640,7 +640,7 @@ describe('60-2a — l’envoi du profil : UN SEUL À LA FOIS, et une réponse n�
 
   test('un geste seul : la réponse du serveur est adoptée, le drapeau retombe', async () => {
     const b = bacEnvoi();
-    const un = vm.runInContext('poserProfil({ objectif: "force" })', b.ctx);
+    const un = vm.runInContext('poserProfil({ objectif: "force" }).then(() => envoiProfil)', b.ctx);
     await tour();
     b.attentes[0]();
     await un;
@@ -651,9 +651,9 @@ describe('60-2a — l’envoi du profil : UN SEUL À LA FOIS, et une réponse n�
   test('un envoi qui échoue ne bloque pas le suivant : il part, et le drapeau reste levé', async () => {
     const b = bacEnvoi();
     b.ctx.Donnees.enregistrerProfil = (id, champs) => { b.departs.push(champs); return Promise.reject(new Error('hors ligne')); };
-    await vm.runInContext('poserProfil({ objectif: "force" })', b.ctx);
+    await vm.runInContext('poserProfil({ objectif: "force" }).then(() => envoiProfil)', b.ctx);
     expect(b.ctx.profilAEnvoyer).toEqual({ objectif: 'force' });   // 116 : la colonne du geste attend
-    await vm.runInContext('poserProfil({ objectif: "muscle" })', b.ctx);
+    await vm.runInContext('poserProfil({ objectif: "muscle" }).then(() => envoiProfil)', b.ctx);
     expect(b.departs).toHaveLength(2);
     expect(b.ctx.profil.objectif).toBe('muscle');
   });

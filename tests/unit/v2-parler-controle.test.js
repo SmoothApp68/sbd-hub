@@ -190,14 +190,12 @@ describe('mode comprendre : la sortie du modèle est revérifiée', () => {
     expect(v({ intention: 'seances', jours: 3.5 }, '3.5 séances')).toEqual(HORS);
     expect(v({ intention: 'programme', jours: 5 }, 'un programme 4 jours')).toEqual(HORS);
   });
-  test('l’objectif de charge : le nombre est mot pour mot dans la phrase (« 142,5 » = « 142.5 »)', () => {
-    expect(v({ intention: 'objectif_charge', cle: 'squat', nombre: 150 }, '150 kg au squat')).toEqual({ intention: 'objectif_charge', cle: 'squat', nombre: 150 });
-    expect(v({ intention: 'objectif_charge', cle: 'squat', nombre: 142.5 }, 'je veux 142,5 au squat').nombre).toBe(142.5);
-    expect(v({ intention: 'objectif_charge', cle: 'squat', nombre: 160 }, '150 kg au squat')).toEqual(HORS);
-    expect(v({ intention: 'objectif_charge', cle: 'squat' }, 'un objectif au squat')).toEqual({ intention: 'objectif_charge', cle: 'squat' });
-    expect(v({ intention: 'objectif_charge', cle: 'soleve', nombre: 150 }, '150 kg')).toEqual(HORS);
+  test('l’objectif de charge : l’exercice seul ; une charge rendue par le modèle n’est jamais reprise (23/12/2026)', () => {
+    expect(v({ intention: 'objectif_charge', cle: 'squat', nombre: 150 }, 'charge au squat')).toEqual({ intention: 'objectif_charge', cle: 'squat' });
+    expect(v({ intention: 'objectif_charge', cle: 'soleve' }, 'charge')).toEqual(HORS);
+    expect(C.schemaComprendre(C.verifierListes({ exercices_faits: ['squat'] }).listes).properties.nombre).toBeUndefined();
   });
-  test('les jours et le nombre ne sont lus que par leurs intentions', () => {
+  test('les jours ne sont lus que par leurs intentions', () => {
     expect(v({ intention: 'duree', cle: '45', jours: 4, nombre: 9 }, '45 min 4 jours')).toEqual({ intention: 'duree', cle: '45' });
     expect(v({ intention: 'competence', cle: 'muscle_up', jours: 3 }, 'muscle-up')).toEqual({ intention: 'competence', cle: 'muscle_up' });
   });

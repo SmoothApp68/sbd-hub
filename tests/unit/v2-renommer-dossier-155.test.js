@@ -24,8 +24,7 @@ describe('planRenommageDossier', () => {
   test('toutes les routines du dossier, archivées comprises, et tous ses cycles, modifie_a à jour', () => {
     const p = plan('Recompo');
     expect(p.ok).toBe(true);
-    expect(p.routines.map((r) => r.id)).toEqual(['a', 'b', 'c']);
-    expect(p.routines.every((r) => r.champs.dossier === 'Recompo')).toBe(true);
+    expect(p.routines).toEqual(['a', 'b', 'c']);
     expect(p.actives).toBe(2);
     expect(p.blocs.map((b) => b.id)).toEqual(['b1', 'b2']);
     expect(p.blocs.every((b) => b.dossier === 'Recompo' && b.modifie_a === NOW)).toBe(true);
@@ -33,7 +32,7 @@ describe('planRenommageDossier', () => {
   });
   test('ne touche ni les autres dossiers, ni la casse voisine, ni l’entrée', () => {
     const p = plan('Recompo');
-    expect(p.routines.some((r) => ['d', 'e', 'f'].indexOf(r.id) >= 0)).toBe(false);
+    expect(p.routines.some((id) => ['d', 'e', 'f'].indexOf(id) >= 0)).toBe(false);
     expect(p.blocs.some((b) => b.id === 'b3')).toBe(false);
     expect(blocs[0].dossier).toBe('Sèche');
     expect(blocs[0].modifie_a).toBe('2026-09-01T00:00:00Z');
@@ -63,7 +62,7 @@ describe('planRenommageDossier', () => {
     expect(p.raison).toBe('pris');
     const q = Routines.planRenommageDossier(routines, blocs, 'sèche', 'SÈCHE', NOW);
     expect(q.ok).toBe(true);
-    expect(q.routines.map((r) => r.id)).toEqual(['e']);
+    expect(q.routines).toEqual(['e']);
   });
   test('un dossier sans routine mais avec un cycle (programme orphelin) se renomme', () => {
     const p = Routines.planRenommageDossier([], blocs, 'Sèche', 'Recompo', NOW);

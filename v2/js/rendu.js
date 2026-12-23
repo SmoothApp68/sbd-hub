@@ -3677,6 +3677,11 @@
     cible.hidden = false;
     var pied = el('div', 'pied-reorg');
     pied.appendChild(el('p', 'reorg-aide', vue.aide || 'Maintiens la poignée et fais glisser.'));
+    if (vue.erreur) {
+      var err = el('p', 'erreur', vue.erreur);
+      err.setAttribute('role', 'alert');
+      pied.appendChild(err);
+    }
     var rangee = el('div', 'reorg-actions');
     var annuler = el('button', 'discret', 'Annuler');
     annuler.type = 'button';
@@ -9435,10 +9440,12 @@
     if (x.fait) {
       var f = el('div', 'nb-fait');
       f.appendChild(el('p', 'nb-fait-texte', x.fait.texte));
-      var an = el('button', 'discret nb-annuler', 'Annuler');
-      an.type = 'button';
-      an.addEventListener('click', function () { if (x.fait.surAnnuler) x.fait.surAnnuler(); });
-      f.appendChild(an);
+      if (x.fait.surAnnuler) {
+        var an = el('button', 'discret nb-annuler', 'Annuler');
+        an.type = 'button';
+        an.addEventListener('click', function () { x.fait.surAnnuler(); });
+        f.appendChild(an);
+      }
       c.appendChild(f);
     }
     return c;

@@ -3022,6 +3022,14 @@ Hevy fait descendre l'écran sur l'exercice suivant du superset après chaque va
 
 ---
 
+## Delta du 23/12/2026 — une routine ne se perd pas en route (relecture complète, PR 2)
+
+- **Tout ou rien** (GEN-1, DON-7) : un enregistrement coupé ne laisse jamais un exercice sans ses séries. L'éditeur, le report de fin de séance, les cartes du coach, « Annuler » et la file d'attente passent par UNE fonction, `Routines.ecrire`.
+- **Deux appareils** (GEN-2, APP3-2) : ce qui a changé ailleurs depuis l'ouverture est fondu avec le geste, exercice par exercice puis champ par champ (`Routines.fusionner`). Le même champ changé des deux côtés : le dernier geste l'emporte. Un exercice retiré ailleurs ne revient que si ce geste-ci l'a changé.
+- **Une création rejouée ne fait pas deux routines** (GEN-3) : l'identifiant est donné par l'app avant le premier essai et gardé d'un essai à l'autre, pour l'éditeur, une routine posée dans un dossier et un programme entier.
+- **« Annuler »** (APP1-4) ne remet l'ancienne version que si la routine est encore celle que le geste a laissée : `Routines.signatureDesExercices` compare tout ce qui s'écrit (reps, charge, repos, note, zone, superset). Sinon l'app le dit et ne touche à rien.
+- **La file d'attente** garde le point de départ du premier geste : plusieurs gestes hors ligne sur la même routine partent en une écriture.
+
 ## 7 duodecies. Bibliothèque de routines — suppression, menu, dossiers
 
 Arrêté le 13/09/2026. **Livré au chantier 41 (16/09/2026), sauf .3.**

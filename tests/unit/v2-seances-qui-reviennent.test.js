@@ -24,6 +24,7 @@ require('../../v2/js/palier.js');
 require('../../v2/js/moteur.js');
 require('../../v2/js/periode.js');
 const Routines = require('../../v2/js/routines.js');
+const { baseDeRoutines } = require('./aide-base-routines.js');
 require('../../v2/js/rendu.js');
 const Rendu = () => window.THRendu;
 
@@ -147,8 +148,8 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['brouillonDeStructure', 'creerRoutineNeuve', 'creerDansUnDossier', 'ouvrirSeancesQuiReviennent', 'carteDeduite',
-  'rendreFeuilleRetrouver', 'creerRoutinesDeduites', 'ouvrirBibliothequeSur', 'rangSuivantBibliotheque',
+const FONCTIONS = ['brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirSeancesQuiReviennent', 'carteDeduite',
+  'rendreFeuilleRetrouver', 'creerRoutinesDeduites', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict'];
 
 const CATALOGUE = [
@@ -159,18 +160,19 @@ const CATALOGUE = [
 
 function bac(options) {
   const o = options || {};
-  const journal = { routines: [], exercices: [], series: [], feuilles: [], voile: 0, ferme: 0, saisie: 0, chargements: 0, ouvertes: [] };
-  let n = 0;
-  const Donnees = {
-    creerRoutine: async (ligne) => {
-      if (o.panne && o.panne(journal.routines.length)) throw new Error('Failed to fetch');
-      journal.routines.push(ligne);
-      return Object.assign({ id: 'r' + (++n) }, ligne);
-    },
-    insererExercices: async (lignes) => { journal.exercices.push(lignes); },
-    remplacerSeriesRoutine: async (id, lignes) => { journal.series.push(lignes); },
-    supprimerExercices: async () => {}, majExercice: async () => {}, supprimerRoutine: async () => {}
-  };
+  const journal = { feuilles: [], voile: 0, ferme: 0, saisie: 0, chargements: 0, ouvertes: [] };
+  // Les routines écrites, dans l'ordre où elles arrivent en base.
+  const base = baseDeRoutines({
+    liste: (o.routines || []).map((r) => ({ id: r.id, nom: r.nom, dossier: r.dossier, rang: r.rang })),
+    avant: () => !!(o.panne && o.panne(journal.routines.length)), apres: (n) => !!(o.reponsePerdue && o.reponsePerdue(n))
+  });
+  Object.defineProperties(journal, {
+    routines: { get: () => base.reussies },
+    exercices: { get: () => base.reussies.map((r) => r.routine_exercises) },
+    series: { get: () => [].concat.apply([], journal.exercices).map((e) => e.routine_sets) },
+    seriesDe: { get: () => { const m = {}; [].concat.apply([], journal.exercices).forEach((e) => { m[e.id] = e.routine_sets; }); return m; } }
+  });
+  const Donnees = base.ecrivain;
   const ctx = {
     Routines, Modele, Donnees,
     Rendu: { rendreFeuilleSeancesQuiReviennent: (c, v) => { journal.feuilles.push(v); ctx.__vue = v; } },
@@ -181,7 +183,7 @@ function bac(options) {
     routines: (o.routines || []).slice(),
     etatRoutines: { code: o.nonLues ? 'jamais' : 'ok' },
     chargerRoutines: async () => { journal.chargements++; ctx.etatRoutines = { code: 'ok' };
-      ctx.routines = (o.routines || []).concat(journal.routines.map((l, i) => Object.assign({ id: 'r' + (i + 1), exercices: [] }, l))); return true; },
+      ctx.routines = (o.routines || []).concat(journal.routines.map((l) => Object.assign({ exercices: [] }, l))); return true; },
     sessionActive: { user: { id: 'u1' } },
     uuid: () => 'id-' + Math.random().toString(16).slice(2),
     enregistrementEnCours: false,
@@ -276,7 +278,7 @@ describe('les gestes : « En faire mes routines (N) »', () => {
     await b.appel('ouvrirSeancesQuiReviennent()');
     await b.vue().surCreer();
     expect(b.journal.routines.map((l) => l.nom)).toEqual(['JAMBES A']);
-    expect(b.vue().erreur).toBe('Pas de réseau : rien n’a été enregistré.');
+    expect(b.vue().erreur).toBe(Routines.MESSAGES.reseau);
     expect(b.vue().routines.map((r) => r.nom)).toEqual(['DOS A', 'DOS B', 'JAMBES B']);
     expect(b.journal.ferme).toBe(0);
     // La bibliothèque derrière la feuille montre déjà la routine créée.
@@ -293,7 +295,7 @@ describe('les gestes : « En faire mes routines (N) »', () => {
     await b.appel('ouvrirSeancesQuiReviennent()');
     await b.vue().surCreer();
     expect(b.journal.routines).toEqual([]);
-    expect(b.vue().erreur).toBe('Pas de réseau : rien n’a été enregistré.');
+    expect(b.vue().erreur).toBe(Routines.MESSAGES.reseau);
     expect(b.vue().routines.length).toBe(4);
     expect(b.journal.rendreSaisie).toBeUndefined();   // rien de créé : rien à redessiner
   });

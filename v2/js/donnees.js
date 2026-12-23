@@ -443,33 +443,32 @@
     });
   }
 
-  // `select().single()` après l'insertion : on a besoin de l'`id` généré pour
-  // écrire les exercices dans la foulée.
-  async function creerRoutine(champs) {
-    var r = await client().from('routines').insert(champs).select(COLONNES_ROUTINE).single();
+  // ══ UNE ROUTINE S'ÉCRIT EN UNE FOIS (v2_182, 23/12/2026) ═══════════════
+  //
+  // Trois fonctions de la base, chacune une transaction : l'état d'une routine et sa version, l'écriture de la routine entière, l'ordre de la
+  // bibliothèque. Avant, une écriture faisait jusqu'à dix requêtes, et une coupure au milieu laissait des exercices sans série.
+  // Qui les appelle, et comment deux versions se fondent : `Routines.ecrire`.
+  async function appelerRoutines(fonction, args) {
+    var r = await client().rpc(fonction, args);
     if (r.error) throw r.error;
     return r.data;
   }
+  // `{ routine, version }`, ou `null` : cette routine n'existe pas (ou plus).
+  function etatDeRoutine(id) { return appelerRoutines('routine_etat', { p_id: id }); }
+  // `{ etat }`, `{ conflit, etat }` (la base a bougé depuis `version`, rien n'est écrit) ou `{ absente }`.
+  function enregistrerRoutine(id, champs, exercices, version, creer) {
+    return appelerRoutines('routine_enregistrer', { p_id: id, p_champs: champs, p_exercices: exercices, p_version: version, p_creer: creer });
+  }
+  function rangerRoutines(ids) { return appelerRoutines('routines_ranger', { p_ids: ids }); }
 
-  // ⚠️ `modifiee_a` est écrite À LA MAIN. Relevé en base : la colonne a
-  // `DEFAULT now()` mais AUCUN trigger ne la met à jour. Sans cette ligne, elle
-  // dirait la date de création et mentirait à la première modification.
-  async function majRoutine(id, champs) {
-    var avec = Object.assign({}, champs, { modifiee_a: new Date().toISOString() });
-    var r = await client().from('routines').update(avec).eq('id', id).select(COLONNES_ROUTINE).single();
+  // Renommer un dossier : UNE requête, pour toutes les routines qui le portent EN BASE (celles créées ailleurs depuis comprises). Tout passe,
+  // ou rien.
+  async function renommerDossier(ancien, nouveau) {
+    var r = await client().from('routines').update({ dossier: nouveau, modifiee_a: new Date().toISOString() }).eq('dossier', ancien);
     if (r.error) throw r.error;
-    return r.data;
   }
 
-  async function insererExercices(lignes) {
-    if (!lignes || !lignes.length) return [];
-    return ROUTINE_EXO.avec(async function () {
-      var r = await client().from('routine_exercises').insert(lignes.map(ROUTINE_EXO.sans)).select(colonnesRoutineExo());
-      if (r.error) throw r.error;
-      return r.data || [];
-    });
-  }
-
+  // Une réponse du chantier 26 encore en file (une ligne, des champs) : le seul appelant (`executer`, app.js).
   async function majExercice(id, champs) {
     await ROUTINE_EXO.avec(async function () {
       var propres = ROUTINE_EXO.sans(champs);
@@ -479,37 +478,7 @@
     });
   }
 
-  async function supprimerExercices(ids) {
-    if (!ids || !ids.length) return;
-    var r = await client().from('routine_exercises').delete().in('id', ids);
-    if (r.error) throw r.error;
-  }
-
-  // ══ LES SÉRIES PROGRAMMÉES (`v2_042_routine_sets`) ══════════════════
-  //
-  // ⚠️ ON REMPLACE LES LIGNES D'UN EXERCICE, ON NE LES PERMUTE PAS.
-  // `routine_exos_rang_uniq` est NON différable : c'est pour ça que
-  // `planEcritures` danse. `routine_sets_rang_unique` est DIFFÉRABLE, et rien
-  // ne référence l'identifiant d'une série programmée — une séance en copie la
-  // structure, jamais les identifiants. Supprimer puis réinsérer est donc
-  // exact, idempotent, et ne demande aucun plan.
-  //
-  // `user_id` est OBLIGATOIRE sur `routine_sets`, contrairement à
-  // `routine_exercises` dont la propriété s'hérite par un EXISTS. Sans lui, le
-  // WITH CHECK de la policy refuse la ligne.
-  async function remplacerSeriesRoutine(routineExerciceId, lignes) {
-    var r = await client().from('routine_sets').delete().eq('routine_exercise_id', routineExerciceId);
-    if (r.error) throw r.error;
-    if (!lignes || !lignes.length) return [];
-    var i = await client().from('routine_sets').insert(lignes).select(COLONNES_ROUTINE_SET);
-    if (i.error) throw i.error;
-    return i.data || [];
-  }
-
-  // Supprimer une routine entière. Deux appelants : défaire une création dont
-  // les exercices ont échoué — sans ça, un réseau qui lâche au mauvais moment
-  // laisserait une routine vide et un nom pris pour rien — et le geste
-  // « Supprimer » de l'éditeur (§7 duodecies.1), qui remplace l'archivage.
+  // Supprimer une routine entière : le geste « Supprimer » de l'éditeur (§7 duodecies.1), qui remplace l'archivage.
   //
   // ⚠️ CE QUI PART, ET CE QUI RESTE — relevé sur les contraintes, pas supposé :
   //   `routine_exercises_routine_id_fkey`  ON DELETE CASCADE  → les exercices
@@ -1745,13 +1714,12 @@
     ajouterRecords: ajouterRecords,
     observerPrediction: observerPrediction,
     mesRoutines: mesRoutines,
-    creerRoutine: creerRoutine,
-    majRoutine: majRoutine,
+    etatDeRoutine: etatDeRoutine,
+    enregistrerRoutine: enregistrerRoutine,
+    rangerRoutines: rangerRoutines,
+    renommerDossier: renommerDossier,
     supprimerRoutine: supprimerRoutine,
-    insererExercices: insererExercices,
     majExercice: majExercice,
-    supprimerExercices: supprimerExercices,
-    remplacerSeriesRoutine: remplacerSeriesRoutine,
     enregistrerSeance: enregistrerSeance,
     supprimerSeance: supprimerSeance,
     remplacerSeries: remplacerSeries,

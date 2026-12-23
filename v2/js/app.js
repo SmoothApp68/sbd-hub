@@ -823,12 +823,11 @@
     var b = fenetreDeVariation(dossier);
     if (!b) return;
     var mesures = mesuresDuRemplacement(v.slug, v.vers);
-    var avant = [], ecrites = [];
+    var ecrites = [];
     Routines.visibles(routines).filter(function (r) {
       return Routines.dossierPropre(r.dossier) === dossier && (v.routines || []).indexOf(r.id) >= 0;
     }).forEach(function (rt) {
       if (!(rt.exercices || []).some(function (x) { return x.exercise_slug === v.slug; })) return;
-      avant.push({ rt: rt, exercices: Modele.copieProfonde(rt.exercices) });
       ecrites.push({ rt: rt, voulues: rt.exercices.map(function (x) {
         return x.exercise_slug === v.slug ? Routines.exerciceRemplace(x, v.vers, mesures) : x;
       }) });
@@ -839,22 +838,28 @@
     }
     var avantReponses = Modele.copieProfonde(reponsesDesCartes());
     var noms = ecrites.map(function (x) { return '\u00ab\u00a0' + x.rt.nom + '\u00a0\u00bb'; });
-    for (var i = 0; i < ecrites.length; i++) await poserRoutineVoulue(ecrites[i].rt, ecrites[i].voulues);
-    await ecrireVariation(b, v.slug, 'changer');
+    var geste = ecrireDesRoutines(ecrites);
+    var ecriture = geste.ecriture.then(function () { return ecrireVariation(b, v.slug, 'changer'); });
     faitVariation = {
       dossier: dossier, bloc: b.id,
       texte: 'Fait\u00a0: ' + Modele.nommer(catalogueIndexe(), v.vers) + ' remplace ' + Modele.nommer(catalogueIndexe(), v.slug) + ' dans ' + noms.join(', ') + '.',
       surAnnuler: async function () {
+        try { await ecriture; } catch (e) { return; }
         faitVariation = null;
-        for (var k = 0; k < avant.length; k++) {
-          var r2 = routines.filter(function (r) { return r.id === avant[k].rt.id; })[0];
-          if (r2) await poserRoutineVoulue(r2, avant[k].exercices);
-        }
+        var laissees = await geste.annuler();
         await poserProfil({ cartes_semaine: avantReponses });
+        if (laissees) faitVariation = { dossier: dossier, bloc: b.id, texte: laissees, surAnnuler: null };
         rendreSaisie();
       }
     };
     rendreSaisie();
+    try { await ecriture; } catch (e) {
+      console.warn('Changement non écrit :', texteErreur(e));
+      await geste.annuler();
+      try { await poserProfil({ cartes_semaine: avantReponses }); } catch (e2) { console.warn('Réponses non rendues :', texteErreur(e2)); }
+      faitVariation = { dossier: dossier, bloc: b.id, texte: 'Je n\u2019ai pas pu modifier ' + noms.join(', ') + '.', surAnnuler: function () { faitVariation = null; rendreSaisie(); } };
+      rendreSaisie();
+    }
   }
 
   // « Garder la poulie » : la carte se tait jusqu'au bloc suivant (autre identifiant de bloc). Rien d'autre ne change.
@@ -2128,6 +2133,64 @@
     });
   }
 
+  // 23/12/2026 (APP1-4, APP1-5) — UN GESTE D'UNE CARTE QUI ÉCRIT DES ROUTINES, ET SON « ANNULER » : UNE fonction pour toutes les cartes.
+  // `liste` : [{ rt, voulues }], déjà calculées et vérifiées. Rend `{ ecriture, annuler }` : `ecriture` part tout de suite (la carte se
+  // dessine sans l'attendre) ; `annuler` attend qu'elle finisse, puis rend les routines d'avant.
+  // I219 — une routine modifiée depuis le geste (un autre appareil, l'éditeur) n'est jamais écrasée : on la laisse, et la phrase rendue le dit.
+  function ecrireDesRoutines(liste) {
+    var ecrites = liste.map(function (x) {
+      return { id: x.rt.id, avant: Modele.copieProfonde(x.rt.exercices), signature: Routines.signatureDesExercices(x.voulues), faite: false };
+    });
+    var ecriture = (async function () {
+      for (var i = 0; i < liste.length; i++) { await poserRoutineVoulue(liste[i].rt, liste[i].voulues); ecrites[i].faite = true; }
+    })();
+    return {
+      ecriture: ecriture,
+      annuler: async function () {
+        await ecriture.catch(function () {});
+        var changees = [];
+        for (var k = 0; k < ecrites.length; k++) {
+          if (!ecrites[k].faite) continue;
+          var r = routines.filter(function (x) { return x.id === ecrites[k].id; })[0];
+          if (!r) continue;
+          if (Routines.signatureDesExercices(r.exercices) !== ecrites[k].signature) { changees.push(r.nom); continue; }
+          await poserRoutineVoulue(r, ecrites[k].avant);
+        }
+        return changees.map(function (n) { return '\u00ab\u00a0' + n + '\u00a0\u00bb a changé depuis : je ne la touche pas.'; }).join(' ');
+      }
+    };
+  }
+  // La ligne « Fait » d'une carte d'équilibre qui a écrit des routines (`geste`) et sa réponse : posée et peinte AVANT toute attente ; un
+  // échec la remplace, « Annuler » rend les routines et les réponses d'avant. `noms` : les routines, pour dire l'échec.
+  async function direLeGesteDesRoutines(texte, geste, reponse, avantReponses, noms) {
+    var toutEcrit = Promise.all([geste.ecriture, reponse]);
+    faitEquilibre = {
+      texte: texte,
+      surAnnuler: async function () {
+        // « Annuler » attend la fin de l'écriture du geste (sinon il rendrait une routine pas encore écrite, puis elle s'écrirait).
+        try { await toutEcrit; } catch (e) { return; }
+        faitEquilibre = null;
+        var laissees = await geste.annuler();
+        await poserProfil({ cartes_semaine: avantReponses });
+        memoEquilibres = null;
+        if (laissees) faitEquilibre = { texte: laissees };
+        repeindreLesEquilibres();
+      }
+    };
+    memoEquilibres = null;
+    repeindreLesEquilibres();
+    try { await toutEcrit; } catch (e) {
+      var qui = Modele.enumerer(noms.filter(function (n, i, l) { return l.indexOf(n) === i; }).map(function (n) { return '\u00ab\u00a0' + n + '\u00a0\u00bb'; }));
+      return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu modifier ' + qui + '.', async function () {
+        await geste.annuler();
+        await poserProfil({ cartes_semaine: avantReponses });
+      });
+    }
+    // La routine est écrite en mémoire : « Prochaine séance » se redessine sur la nouvelle (la ligne « Fait » reste).
+    memoEquilibres = null;
+    repeindreLesEquilibres();
+  }
+
   function pasMaintenantEquilibre(carte) {
     faitEquilibre = null;
     // 16/11/2026 — « Pas maintenant » se dit : « Noté. Je ne t'en reparle pas avant le <date absolue>. » + « Annuler » (les réponses
@@ -2183,24 +2246,9 @@
       memoEquilibres = null;
       return repeindreLesEquilibres();
     }
-    var avantRoutine = Modele.copieProfonde(rt.exercices);
     var avantReponses = Modele.copieProfonde(reponsesDesCartes());
-    var idRoutine = rt.id;
-    await poserRoutineVoulue(rt, voulues);
-    await repondreALaCarte(carte.cle, 'oui');
-    faitEquilibre = {
-      texte: fait,
-      surAnnuler: async function () {
-        var r2 = routines.filter(function (r) { return r.id === idRoutine; })[0];
-        faitEquilibre = null;
-        if (r2) await poserRoutineVoulue(r2, avantRoutine);
-        await poserProfil({ cartes_semaine: avantReponses });
-        memoEquilibres = null;
-        repeindreLesEquilibres();
-      }
-    };
-    memoEquilibres = null;
-    repeindreLesEquilibres();
+    var geste = ecrireDesRoutines([{ rt: rt, voulues: voulues }]);
+    return direLeGesteDesRoutines(fait, geste, repondreALaCarte(carte.cle, 'oui'), avantReponses, [rt.nom]);
   }
 
   // 16/11/2026 (MOTEUR §9.27 quater, I210) — LA ROUTINE APPREND DE TES GESTES. La carte (pure, `Equilibres.analyser`) porte sa
@@ -2228,27 +2276,7 @@
     // 18/11/2026 — LA RÉPONSE SE VOIT AU TOUCHER. Avant, « C'est fait » attendait `await poserProfil`, qui attend la réponse du
     // SERVEUR (3 à 9 s) : la carte restait là, boutons touchables, et la personne retouchait. Maintenant, tout ce qui se décide se
     // calcule et se vérifie d'abord (ci-dessous, sans écriture) ; la ligne « C'est fait » se pose et se peint tout de suite ; les
-    // écritures (la file) partent derrière, et seulement leur ÉCHEC change la ligne (`echecDuGeste`) : jamais un « C'est fait » qui ment.
-    var echecDuGeste = function (e, noms, ecritesFaites) {
-      console.warn('Geste non écrit :', texteErreur(e));
-      var rendre = async function () {
-        // Best effort : ce qui a déjà été écrit est rendu, les réponses d'avant aussi, puis la ligne le dit.
-        for (var j = 0; j < ecritesFaites.length; j++) {
-          try {
-            var r2 = routines.filter(function (r) { return r.id === ecritesFaites[j].rt.id; })[0];
-            if (r2) await poserRoutineVoulue(r2, ecritesFaites[j].avant);
-          } catch (e2) { console.warn('Retour non écrit :', texteErreur(e2)); }
-        }
-        try { await poserProfil({ cartes_semaine: avantReponses }); } catch (e3) { console.warn('Réponses non rendues :', texteErreur(e3)); }
-      };
-      return rendre().then(function () {
-        var qui = noms.length ? Modele.enumerer(noms.map(function (n) { return '\u00ab\u00a0' + n + '\u00a0\u00bb'; })) : 'ta routine';
-        faitEquilibre = { texte: 'Je n\u2019ai pas pu modifier ' + qui + '.', libelleBouton: 'Revoir la carte',
-          surAnnuler: function () { faitEquilibre = null; memoEquilibres = null; repeindreLesEquilibres(); } };
-        memoEquilibres = null;
-        repeindreLesEquilibres();
-      });
-    };
+    // écritures (la file) partent derrière, et seulement leur ÉCHEC change la ligne : jamais un « C'est fait » qui ment.
     if (p.type === 'geste_garder') {
       var ecritureGarder = poserProfil({ cartes_semaine: Equilibres.reponseAuGesteDatee(reponsesDesCartes(), carte.cle, groupe, p.slug, 'garder', jour) });
       faitEquilibre = { texte: p.fait, surAnnuler: async function () {
@@ -2257,7 +2285,9 @@
       } };
       memoEquilibres = null;
       repeindreLesEquilibres();
-      try { await ecritureGarder; } catch (e) { return echecDuGeste(e, [], []); }
+      try { await ecritureGarder; } catch (e) {
+        return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu noter ta réponse.', function () { return poserProfil({ cartes_semaine: avantReponses }); });
+      }
       return;
     }
     // TOUT OU RIEN (I219) : chaque routine de la portée se calcule et se vérifie AVANT toute écriture ; une seule qui a changé, rien
@@ -2277,7 +2307,7 @@
         voulues = rt.exercices.map(function (x) { return x.exercise_slug === p.slug ? Routines.exerciceRemplace(x, p.vers, mesures) : x; });
       }
       if (!voulues) { ecrites = null; break; }
-      ecrites.push({ rt: rt, voulues: voulues, avant: Modele.copieProfonde(rt.exercices), nom: rt.nom });
+      ecrites.push({ rt: rt, voulues: voulues });
     }
     if (!ecrites || !ecrites.length) {
       // Une routine a changé depuis la carte : rien n'est écrit, la carte se recalcule.
@@ -2285,45 +2315,13 @@
       memoEquilibres = null;
       return repeindreLesEquilibres();
     }
-    var faites = [];   // les routines réellement écrites (pour les rendre si une suivante échoue)
-    var ecriture = (async function () {
-      for (var k = 0; k < ecrites.length; k++) {
-        await poserRoutineVoulue(ecrites[k].rt, ecrites[k].voulues);
-        faites.push(ecrites[k]);
-        // La signature de ce que le geste a écrit : « Annuler » ne touchera une routine que si elle la porte encore.
-        ecrites[k].signature = Routines.signatureDesExercices(ecrites[k].rt.exercices);
-      }
-      await poserProfil({ cartes_semaine: Equilibres.reponseAuGesteDatee(reponsesDesCartes(), carte.cle, groupe, p.slug,
+    var geste = ecrireDesRoutines(ecrites);
+    // La réponse ne s'écrit qu'une fois les routines posées.
+    var reponse = geste.ecriture.then(function () {
+      return poserProfil({ cartes_semaine: Equilibres.reponseAuGesteDatee(reponsesDesCartes(), carte.cle, groupe, p.slug,
         p.type === 'geste_remplacer' ? 'remplacer' : 'retirer', jour) });
-    })();
-    faitEquilibre = {
-      texte: p.fait,
-      surAnnuler: async function () {
-        // « Annuler » attend la fin de l'écriture du geste (sinon il rendrait une routine pas encore écrite, puis elle s'écrirait).
-        try { await ecriture; } catch (e) { return; }
-        faitEquilibre = null;
-        var changees = [];
-        for (var j = 0; j < ecrites.length; j++) {
-          var r2 = routines.filter(function (r) { return r.id === ecrites[j].rt.id; })[0];
-          if (!r2) continue;
-          // I219 — une routine modifiée depuis le geste (un autre appareil, l'éditeur) n'est jamais écrasée : on la laisse, on le dit.
-          if (Routines.signatureDesExercices(r2.exercices) !== ecrites[j].signature) { changees.push(r2.nom); continue; }
-          await poserRoutineVoulue(r2, ecrites[j].avant);
-        }
-        await poserProfil({ cartes_semaine: avantReponses });
-        memoEquilibres = null;
-        if (changees.length) {
-          faitEquilibre = { texte: changees.map(function (n) { return '\u00ab\u00a0' + n + '\u00a0\u00bb a changé depuis : je ne la touche pas.'; }).join(' ') };
-        }
-        repeindreLesEquilibres();
-      }
-    };
-    memoEquilibres = null;
-    repeindreLesEquilibres();
-    try { await ecriture; } catch (e) { return echecDuGeste(e, ecrites.map(function (x) { return x.nom; }), faites); }
-    // La routine est écrite en mémoire : « Prochaine séance » se redessine sur la nouvelle (la ligne « C'est fait » reste).
-    memoEquilibres = null;
-    repeindreLesEquilibres();
+    });
+    return direLeGesteDesRoutines(p.fait, geste, reponse, avantReponses, ecrites.map(function (x) { return x.rt.nom; }));
   }
 
   // 188-2 — « RÉGLER MES SÉANCES SUR N MIN » : la durée s'écrit par le chemin du Profil (`Profil.preparerChamps`, la même fonction
@@ -2365,7 +2363,6 @@
   // 188-2 — « RÉPARTIR MES PRIORITÉS SUR DEUX JOURS » : chaque priorité en retard gagne son exercice dans une routine qui ne le
   // porte pas encore (le chemin des routines, la file). Se voit, s'annule : chaque routine reprend son état d'avant.
   async function repartirLesPriorites(carte, p) {
-    var avant = [];
     var ajoutsFaits = [];
     // 224 — deux ajouts dans la MÊME routine se suivent sur la routine déjà augmentée du premier (sinon le second écrasait le premier).
     var enCours = {};
@@ -2377,7 +2374,6 @@
       var voulues = Routines.ajoutDExercice(base, a.slug, a.series || 1, { reps: a.reps, cat: cat224 });
       if (!voulues) return;
       var place224 = Routines.placeDAjout(base, a.slug, cat224);
-      if (!enCours[rt.id]) avant.push({ id: rt.id, exercices: Modele.copieProfonde(rt.exercices) });
       enCours[rt.id] = { rt: rt, base: { id: rt.id, nom: rt.nom, exercices: voulues }, voulues: voulues };
       ajoutsFaits.push({ rt: rt, texte: Equilibres.faitDAjout(cat224, { slug: a.slug, series: a.series || 1, reps: a.reps, nomRoutine: rt.nom, apres: place224.apres, avant: place224.avant }).replace(/^Fait : /, '').replace(/\.$/, '') });
     });
@@ -2387,45 +2383,9 @@
       return repeindreLesEquilibres();
     }
     var avantReponses = Modele.copieProfonde(reponsesDesCartes());
-    var ids224 = Object.keys(enCours);
-    var ecrites224 = [];   // les routines réellement écrites (pour les rendre si une suivante échoue)
-    var ecriture = (async function () {
-      for (var i = 0; i < ids224.length; i++) {
-        await poserRoutineVoulue(enCours[ids224[i]].rt, enCours[ids224[i]].voulues);
-        ecrites224.push(ids224[i]);
-      }
-    })();
-    // La réponse « oui » part tout de suite aussi (la carte se tait dès l'appel) ; la ligne se pose et se peint avant toute attente.
-    var reponse = repondreALaCarte(carte.cle, 'oui');
-    var toutEcrit = Promise.all([ecriture, reponse]);
-    var rendreLesRoutines = async function (ids) {
-      for (var k = 0; k < avant.length; k++) {
-        if (ids.indexOf(avant[k].id) < 0) continue;
-        var r2 = routines.filter(function (r) { return r.id === avant[k].id; })[0];
-        if (r2) await poserRoutineVoulue(r2, avant[k].exercices);
-      }
-    };
-    faitEquilibre = {
-      texte: 'Fait : ' + ajoutsFaits.map(function (f) { return f.texte; }).join(' · ') + '.',
-      surAnnuler: async function () {
-        try { await toutEcrit; } catch (e) { return; }
-        faitEquilibre = null;
-        await rendreLesRoutines(ids224);
-        await poserProfil({ cartes_semaine: avantReponses });
-        memoEquilibres = null;
-        repeindreLesEquilibres();
-      }
-    };
-    memoEquilibres = null;
-    repeindreLesEquilibres();
-    try { await toutEcrit; } catch (e) {
-      var noms = ajoutsFaits.map(function (f) { return f.rt.nom; }).filter(function (n, i, l) { return l.indexOf(n) === i; });
-      return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu modifier ' + Modele.enumerer(noms.map(function (n) { return '\u00ab\u00a0' + n + '\u00a0\u00bb'; })) + '.', async function () {
-        await ecriture.catch(function () {});   // une écriture en vol finit avant d'être rendue
-        await rendreLesRoutines(ecrites224);
-        await poserProfil({ cartes_semaine: avantReponses });
-      });
-    }
+    var geste = ecrireDesRoutines(Object.keys(enCours).map(function (id) { return enCours[id]; }));
+    return direLeGesteDesRoutines('Fait : ' + ajoutsFaits.map(function (f) { return f.texte; }).join(' · ') + '.', geste,
+      repondreALaCarte(carte.cle, 'oui'), avantReponses, ajoutsFaits.map(function (f) { return f.rt.nom; }));
   }
 
   // 218 — la silhouette du bonhomme (Homme / Femme) : une préférence PAR APPAREIL, jamais en base. Sans rien (ou sans stockage), Homme.
@@ -11116,13 +11076,13 @@
     var voulues = rt ? Routines.seriesEgalesDansLaRoutine(rt, exo.exercise_slug) : null;
     var carte = ((planDeLExercice(iExo) || {}).reculs || {}).estimees;   // les mots du toast viennent du moteur, par la carte même qu'on vient de toucher
     if (!carte) return;
-    var p = { iExo: iExo, slug: exo.exercise_slug, routine: rt, mots: { retabli: carte.retabli, annuler: carte.annuler }, avant: rt ? Modele.copieProfonde(rt.exercices) : null, minuteur: null,
+    var p = { iExo: iExo, slug: exo.exercise_slug, mots: { retabli: carte.retabli, annuler: carte.annuler }, geste: null, minuteur: null,
       series: exo.series.filter(function (q) { return q && !Seance.partEnBase(q) && !q.validee_a && Modele.typeDe(q) === 'recul'; })
         .map(function (q) { return { id: q.id, reps_visees: q.reps_visees }; }) };
     if (egalesRetablies) clearTimeout(egalesRetablies.minuteur);
     egalesRetablies = p;
     p.minuteur = setTimeout(function () { if (egalesRetablies === p) { egalesRetablies = null; rendreToastAnnuler(); } }, DELAI_ANNULER_MS);
-    if (voulues) await poserRoutineVoulue(rt, voulues);
+    if (voulues) { p.geste = ecrireDesRoutines([{ rt: rt, voulues: voulues }]); await p.geste.ecriture; }
     seance = Seance.reculsEnSeriesEgales(seance, iExo);
     await apresGeste();
     rendreToastAnnuler();
@@ -11133,7 +11093,7 @@
     if (!p) return;
     egalesRetablies = null;
     clearTimeout(p.minuteur);
-    if (p.routine && p.avant) await poserRoutineVoulue(p.routine, p.avant);
+    if (p.geste) await p.geste.annuler();
     var i = seance && seance.exercices ? seance.exercices.findIndex(function (e) { return e && e.exercise_slug === p.slug; }) : -1;
     if (i >= 0) seance = Seance.seriesEnReculsDeNouveau(seance, i, p.series);
     await apresGeste();
@@ -13385,38 +13345,29 @@
     return enregistrerOrdreBibliotheque();
   }
 
-  // ⚠️ `routines_user_rang_uniq` EST NON DIFFÉRABLE (§7 vicies.3). Les PATCH
-  // partent un par un, chacun dans sa transaction : écrire les rangs dans
-  // l'ordre naïf heurterait l'index à la première écriture. `planRangs` rend
-  // donc une suite ORDONNÉE, avec un rang tampon pour casser les cycles — c'est
-  // `ordonnerDeplacements` du chantier 28, réutilisé tel quel.
+  // L'ordre part en UNE fois (`routines_ranger`, v2_182) : tout, ou rien. Un échec se dit dans le pied du mode, la liste reste à l'écran dans
+  // l'ordre voulu, et « Enregistrer » réessaie.
   async function enregistrerOrdreBibliotheque() {
-    var voulus = reorgOrdre || [];
-    var plan = Routines.planRangs(routines, voulus);
-    var noeud = $('pied-reorg');
-    if (!plan.length) { fermerReorganisation(); return rendreSaisie(); }
-    reorgEnCours = true;
+    var actuels = Routines.reordonnables(routines).map(function (r) { return r.id; });
+    var voulus = reorgOrdre || actuels;
+    if (voulus.join() === actuels.join()) { fermerReorganisation(); return rendreSaisie(); }
+    reorgEnCours = true; reorgErreur = '';
     rendrePiedReorg();
     try {
-      for (var i = 0; i < plan.length; i++) {
-        await Donnees.majRoutine(plan[i].id, plan[i].champs);
-      }
+      await Donnees.rangerRoutines(voulus);
       fermerReorganisation();
       await chargerRoutines();
       rendreSaisie();
     } catch (e) {
-      // ⚠️ ON NE PERD PAS L'ORDRE À L'ÉCRAN. Une écriture refusée laisse la base
-      // à mi-chemin ; relire la remettrait dans un ordre que personne n'a voulu.
-      // On garde le mode ouvert, l'ordre affiché, et on dit quoi faire.
       console.error('Ordre de bibliothèque non enregistré :', texteErreur(e));
-      Rendu.message($('liste-routines'),
-        'Ordre non enregistré. Vérifie ta connexion et réessaie.', 'erreur');
+      reorgErreur = 'Ordre non enregistré. Vérifie ta connexion et réessaie.';
     } finally {
       reorgEnCours = false;
       rendrePiedReorg();
     }
   }
 
+  var reorgErreur = '';
   var reorgEnCours = false;
 
   function rendrePiedReorg() {
@@ -13428,6 +13379,7 @@
     }
     Rendu.rendrePiedReorganisation(noeud, {
       aide: 'Maintiens la poignée et fais glisser.',
+      erreur: reorgErreur,
       enCours: reorgEnCours,
       surAnnuler: annulerReorganisation,
       surEnregistrer: enregistrerReorganisation
@@ -13507,17 +13459,7 @@
     modeModifier = false;
     reorgOrdre = null;
     reorgDepart = null;
-  }
-
-  // Le rang libre suivant, sur TOUTES les routines de l'utilisateur :
-  // `routines_user_rang_uniq` porte sur (user_id, rang), pas sur une sous-liste.
-  function rangSuivantBibliotheque() {
-    var max = -1;
-    (routines || []).forEach(function (r) {
-      var rg = Routines.rangOuNul(r && r.rang);
-      if (rg !== null && rg > max) max = rg;
-    });
-    return max + 1;
+    reorgErreur = '';
   }
 
   function indicesDe(bloc) {
@@ -15219,41 +15161,49 @@
       return v.id ? v : Object.assign({}, v, { id: uuid() });
     });
 
+    // La bibliothèque en mémoire suit tout de suite, AVANT la file (dont l'envoi attend le serveur) : rouvrir la routine juste après ne doit
+    // pas montrer la structure d'avant.
+    var depart = Modele.copieProfonde(routine.exercices || []);
+    poserLesExercices(routine, voulues);
+    generationRoutines++;   // une lecture partie avant ce geste ne l'efface pas de l'écran
     await poser({
       table: Attente.ROUTINE_EXOS, op: Attente.PLAN,
-      id: routine.id, donnees: { voulues: voulues }
+      id: routine.id, donnees: { etapes: [depart], voulues: voulues }
     });
+  }
+  function poserLesExercices(routine, exercices) {
+    routine.exercices = exercices.map(function (v, rang) { return Object.assign({}, v, { routine_id: routine.id, rang: rang }); });
+  }
 
-    // La bibliothèque en mémoire suit tout de suite : rouvrir la routine juste
-    // après ne doit pas montrer la structure d'avant.
-    routine.exercices = voulues.map(function (v, rang) {
-      return Object.assign({}, v, { routine_id: routine.id, rang: rang });
+  // 23/12/2026 (GEN-1, GEN-6) — CE QUE LA PERSONNE VOIT : les routines lues (en base, ou la copie du téléphone) ET ce que la file porte
+  // encore pour elles. UNE fonction, à chaque endroit où `routines` est remplacée : lues telles quelles, un report posé hors ligne
+  // disparaissait de l'écran, et le geste suivant repartait de l'ancienne version.
+  function routinesALEcran(brutes) {
+    var enFile = {};
+    attente.forEach(function (e) { if (e && e.table === Attente.ROUTINE_EXOS && e.op === Attente.PLAN && e.donnees) enFile[e.id] = e.donnees; });
+    return (brutes || []).map(function (b) {
+      var r = normaliserRoutine(b), d = enFile[r.id];
+      if (d) poserLesExercices(r, Routines.fusionnerDepuis(d.etapes, r.exercices, d.voulues || []));
+      return r;
     });
   }
 
-  // ⚠️ LE PLAN SE CALCULE À LA VIDANGE, PAS À LA POSE. L'intention dit l'ÉTAT
-  // VOULU ; le chemin pour y arriver dépend de ce que la routine est devenue
-  // entre-temps — modifiée sur un autre appareil, ou déjà à jour parce que
-  // cette même vidange a déjà tourné. Recalculé sur place, il est vide au
-  // second passage : c'est là qu'est l'idempotence.
+  // ⚠️ LA FUSION SE FAIT À LA VIDANGE, PAS À LA POSE. L'intention dit d'où l'on est parti et l'ÉTAT VOULU ; ce qui s'écrit dépend de ce que
+  // la routine est devenue entre-temps : modifiée sur un autre appareil, ou déjà à jour parce que cette même vidange a déjà tourné.
   async function appliquerReportRoutine(routineId, donnees) {
-    var brutes = await Donnees.mesRoutines();
-    var r = brutes.filter(function (x) { return x.id === routineId; })[0];
-    // Routine archivée ou supprimée entre-temps : il n'y a plus rien à mettre à
-    // jour, et l'intention a fait son temps. On ne la rejoue pas indéfiniment.
-    if (!r) return;
-    // ⚠️ AU VOCABULAIRE DE LA SAISIE, comme partout ailleurs. `planEcritures`
-    // compare les séries d'avant à celles d'après pour n'écrire que ce qui
-    // change : lui passer des lignes brutes (`routine_sets`, noms de la cible)
-    // lui ferait conclure « différent » à chaque vidange, et réécrire pour rien.
-    var existantes = (r.routine_exercises || []).slice()
-      .sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); })
-      .map(function (e) { return Object.assign({}, e, { series: seriesProgrammees(e) }); });
-    // `routine_sets.user_id` est NOT NULL et sans défaut — contrairement à
-    // `routine_exercises`, qui n'a pas la colonne. Le plan en a donc besoin.
-    var plan = Routines.planEcritures(existantes, (donnees && donnees.voulues) || [], routineId,
-      sessionActive && sessionActive.user && sessionActive.user.id);
-    await Routines.appliquerPlan(plan, Donnees);
+    var d = donnees || {}, g = generation;
+    var r = await Routines.ecrire({ id: routineId, etapes: d.etapes, voulues: d.voulues || [] }, Donnees);
+    if (!generationValide(g)) return;
+    // Supprimée entre-temps : il n'y a plus rien à mettre à jour, et l'intention a fait son temps. On ne la rejoue pas indéfiniment.
+    if (!r.absente) adopterLaRoutineEcrite(r.routine);
+  }
+  // Ce que la base vient d'écrire (fondu avec l'autre appareil) entre dans la mémoire et dans la copie du téléphone. Une lecture partie
+  // avant est périmée (`generationRoutines`).
+  function adopterLaRoutineEcrite(brute) {
+    generationRoutines++;
+    var i = routines.findIndex(function (x) { return x.id === brute.id; });
+    if (i >= 0) routines[i].exercices = routinesALEcran([brute])[0].exercices;
+    Cache.ecrireLot('routines', [brute]).catch(function (e) { console.warn('Copie de la routine non écrite :', texteErreur(e)); });
   }
 
   // ══ « LE COACH RELIT TA SEMAINE » (66B, QUESTIONNAIRE-COACH-V2 §5 ter.4 bis) ════════════════
@@ -15400,14 +15350,7 @@
   // vocabulaire de la CIBLE. On la trie par rang et on la passe au vocabulaire
   // de la SAISIE ici, une fois : l'éditeur de routine est l'écran de séance et
   // rend ces lignes telles quelles, `Seance.creer` les lit pareil.
-  function seriesProgrammees(brut) {
-    return ((brut && brut.routine_sets) || []).slice()
-      .sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); })
-      .map(Routines.enSaisie);
-  }
-
   function normaliserRoutine(brute) {
-    var exos = (brute && brute.routine_exercises) || [];
     return {
       id: brute.id, nom: brute.nom, note: brute.note,
       archivee_a: brute.archivee_a,
@@ -15420,10 +15363,7 @@
       // §7 quindecies.4 (52-1) — « En faire une routine » prend le repos d'un
       // exercice dans la routine la plus récemment modifiée qui le contient.
       modifiee_a: brute.modifiee_a === undefined ? null : brute.modifiee_a,
-      exercices: exos.slice().sort(function (a, b) { return a.rang - b.rang; })
-        .map(function (e) {
-          return Object.assign({}, e, { series: seriesProgrammees(e) });
-        })
+      exercices: Routines.exercicesDeLaBase(brute)
     };
   }
 
@@ -15532,7 +15472,7 @@
   function appliquerRoutinesLues(brutes, generation) {
     if (!relectureRoutinesPermise()) return false;
     if (generation !== generationRoutines) return false;
-    var neuves = brutes.map(normaliserRoutine);
+    var neuves = routinesALEcran(brutes);
     memoriserLesRoutines(brutes);
     routinesDuTelephone = false;
     derniereLectureRoutines = Date.now();
@@ -15561,7 +15501,7 @@
       // Ça pend. La copie du téléphone (ou ce qu'on a déjà en mémoire) sert tout de suite ; la lecture continue en fond.
       var gardees = routines.length ? null : await routinesDeLAppareil();
       if (routines.length || (gardees && gardees.length)) {
-        if (gardees) { routines = gardees.map(normaliserRoutine); generationRoutines++; }
+        if (gardees) { routines = routinesALEcran(gardees); generationRoutines++; }
         routinesDuTelephone = true;
         etatRoutines = { code: 'ok', message: '' };
         derniereLectureRoutines = 0;
@@ -15577,7 +15517,9 @@
     }
     try {
       var brutes = await lecture;
-      routines = brutes.map(normaliserRoutine);
+      // Une routine écrite pendant la lecture (la file, un geste) : cette lecture est périmée, on relit.
+      if (generation !== generationRoutines) brutes = await Donnees.mesRoutines();
+      routines = routinesALEcran(brutes);
       generationRoutines++;
       routinesDuTelephone = false;
       etatRoutines = { code: 'ok', message: '' };
@@ -15591,7 +15533,7 @@
       if (!routines.length) {
         var gardees2 = await routinesDeLAppareil();
         if (gardees2.length) {
-          routines = gardees2.map(normaliserRoutine);
+          routines = routinesALEcran(gardees2);
           generationRoutines++;
           routinesDuTelephone = true;
           etatRoutines = { code: 'ok', message: '' };
@@ -16191,16 +16133,9 @@
     var en = renommage;   // 164 (D11) : l'état de CE renommage, que la fermeture de la feuille ne peut plus nous retirer
     en.enCours = true;
     en.texte = texte;   // un échec rend la feuille avec ce qui était tapé
-    var faites = [];
     try {
-      for (var i = 0; i < plan.routines.length; i++) {
-        await Donnees.majRoutine(plan.routines[i].id, plan.routines[i].champs);
-        faites.push(plan.routines[i].id);
-      }
+      if (plan.routines.length) await Donnees.renommerDossier(ancien, plan.nouveau);
     } catch (e) {
-      for (var j = 0; j < faites.length; j++) {
-        try { await Donnees.majRoutine(faites[j], { dossier: ancien }); } catch (e2) { /* rendu au mieux */ }
-      }
       en.enCours = false;
       if (en.fermee) { if (renommage === en) renommage = null; return; }
       en.erreur = Routines.messageErreur({ erreur: Routines.classerErreur(e) });
@@ -16471,6 +16406,10 @@
       id: routine.id,
       nom: routine.nom,
       nomChange: false,
+      // Le nom et le dossier tels qu'à l'ouverture : seul ce que la personne change ici s'écrit (un brouillon repris plus tard ne défait pas
+      // un renommage fait ailleurs).
+      nomDepart: routine.nom,
+      dossierDepart: Routines.dossierPropre(routine.dossier),
       // §7 duodecies.3 (52-1) — le dossier se choisit dans l'éditeur.
       dossier: Routines.dossierPropre(routine.dossier),
       // Copie : on édite le brouillon, jamais la routine chargée. Sans ça, un
@@ -16504,7 +16443,7 @@
           zone: Routines.zoneValide(e.zone)
         };
       })),
-      existantes: routine.exercices.slice()
+      existantes: Modele.copieProfonde(routine.exercices)
     };
   }
 
@@ -17007,12 +16946,14 @@
 
     var routineDOrigine = brouillon.id
       ? routines.filter(function (r) { return r.id === brouillon.id; })[0] : null;
-    brouillon.nomChange = !routineDOrigine ||
-      Routines.nomPropre(brouillon.nom) !== Routines.nomPropre(routineDOrigine.nom);
+    // Changé PAR RAPPORT À L'OUVERTURE (`nomDepart`, `dossierDepart` ; un brouillon d'avant ne les porte pas : la routine d'aujourd'hui).
+    var nomDepart = brouillon.nomDepart !== undefined ? brouillon.nomDepart : (routineDOrigine && routineDOrigine.nom);
+    var dossierDepart = brouillon.dossierDepart !== undefined ? brouillon.dossierDepart : (routineDOrigine && routineDOrigine.dossier);
+    brouillon.nomChange = Routines.nomPropre(brouillon.nom) !== Routines.nomPropre(nomDepart);
     // §7 duodecies.3 (52-1) — un brouillon d'avant le chantier ne porte pas de
     // dossier (`undefined`) : il ne touche pas à celui de la routine.
-    brouillon.dossierChange = !!routineDOrigine && brouillon.dossier !== undefined &&
-      Routines.dossierPropre(brouillon.dossier) !== Routines.dossierPropre(routineDOrigine.dossier);
+    brouillon.dossierChange = !!brouillon.id && brouillon.dossier !== undefined &&
+      Routines.dossierPropre(brouillon.dossier) !== Routines.dossierPropre(dossierDepart);
 
     var verdict = Routines.valider(brouillon, routines);
     if (!verdict.valide) { erreur.textContent = messageVerdict(verdict); return; }
@@ -17021,21 +16962,29 @@
     erreur.textContent = '';
     bouton.disabled = true; bouton.textContent = 'Enregistrement…';
     try {
-      var r = await Routines.enregistrer(brouillon, Donnees, {
-        userId: sessionActive && sessionActive.user && sessionActive.user.id,
-        // Les séries programmées visent leur exercice par clé étrangère : un
-        // exercice neuf doit donc porter son identifiant AVANT d'être écrit,
-        // sinon sa structure ne peut pas partir dans le même passage.
-        uuid: uuid,
-        // ⚠️ LE RANG D'UNE ROUTINE NEUVE SE CALCULE ICI, parce que c'est ici
-        // qu'on a la liste complète — `routines_user_rang_uniq` porte sur
-        // (user_id, rang), donc le prochain libre se lit sur TOUT l'utilisateur.
-        rangSuivant: rangSuivantBibliotheque()
-      });
+      // Les identifiants d'abord, sur le disque : l'app tuée pendant l'envoi, le brouillon repris retrouve la même routine.
+      Routines.identifier(brouillon, uuid);
+      await sauverBrouillon();
+      var b = brouillon;
+      // Un geste de carte ou un report de séance attend encore dans la file pour cette routine : il part d'abord, puis l'éditeur se fond
+      // avec ce que la base porte alors. Dans l'autre ordre, la file rejouerait un geste plus ancien par-dessus l'éditeur.
+      var enFile = attente.filter(function (e) { return e.table === Attente.ROUTINE_EXOS && e.op === Attente.PLAN && e.id === b.id; })[0];
+      var r = null;
+      if (enFile) {
+        try {
+          await appliquerReportRoutine(enFile.id, enFile.donnees);
+          attente = Attente.retirer(attente, enFile.cle, enFile.version || 1);
+          await ecrireLaFile().catch(function () {});
+        } catch (e) { r = { ok: false, erreur: Routines.classerErreur(e) }; }
+      }
+      if (!r) r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
       if (!r.ok) {
         // Le brouillon reste À L'ÉCRAN, intact. Rien n'est vidé, rien n'est
         // perdu — c'est la première question de quelqu'un dont l'enregistrement
         // vient d'échouer, et la réponse doit être visible.
+        // Supprimée ailleurs : le même brouillon redevient une routine à créer, sous le même identifiant.
+        if (r.erreur === 'absente') { b.idNeuf = b.id; b.id = null; }
+        await sauverBrouillon();
         erreur.textContent = Routines.messageErreur(r);
         return;
       }
@@ -17150,8 +17099,7 @@
   //
   // ⚠️ PAR LE CHEMIN DE CRÉATION, PAS UN SECOND. La copie est un brouillon de
   // routine NEUVE (`Routines.copieDeRoutine`) que `Routines.enregistrer` crée
-  // comme n'importe quelle autre : le rang suivant, et l'annulation si une
-  // écriture échoue en route. On copie la routine ENREGISTRÉE — celle de la
+  // comme n'importe quelle autre, entière ou pas du tout. On copie la routine ENREGISTRÉE — celle de la
   // bibliothèque —, jamais le brouillon : l'originale ne bouge pas, et la copie
   // s'ouvre aussitôt dans l'éditeur, pour la modifier.
   var duplication = null;   // { routine, nom, erreur }
@@ -17182,16 +17130,14 @@
   async function dupliquerRoutine() {
     if (!duplication || enregistrementEnCours) return;
     var dup = duplication;   // 164 (D11) : la fermeture de la feuille remet `duplication` à zéro pendant l'écriture
-    var copie = Routines.copieDeRoutine(dup.routine, dup.nom);
+    // La même copie à chaque essai (ses identifiants avec) : renvoyée après une réponse perdue, elle ne fait pas une deuxième routine.
+    var copie = dup.copie || (dup.copie = Routines.copieDeRoutine(dup.routine, dup.nom));
+    copie.nom = dup.nom;
     var verdict = Routines.valider(copie, routines);
     if (!verdict.valide) { dup.erreur = messageVerdict(verdict); return rendreFeuilleDuplication(); }
     enregistrementEnCours = true;
     try {
-      var r = await Routines.enregistrer(copie, Donnees, {
-        userId: sessionActive && sessionActive.user && sessionActive.user.id,
-        uuid: uuid,
-        rangSuivant: rangSuivantBibliotheque()
-      });
+      var r = await Routines.enregistrer(copie, Donnees, { uuid: uuid });
       if (!r.ok) { dup.erreur = Routines.messageErreur(r); if (duplication === dup) rendreFeuilleDuplication(); return; }
       if (duplication === dup) { duplication = null; fermerVoile(); }
       await chargerRoutines();
@@ -18651,8 +18597,7 @@
     });
   }
 
-  // ⚠️ LA CRÉATION EST CELLE DE L'ÉDITEUR (`Routines.enregistrer`) : le rang
-  // suivant, l'annulation en cas d'échec. Le brouillon porte la structure au
+  // ⚠️ LA CRÉATION EST CELLE DE L'ÉDITEUR (`Routines.enregistrer`). Le brouillon porte la structure au
   // vocabulaire de la saisie (`enSaisie`) — et aucune charge : la structure
   // n'en a pas. 60-3 — « En faire mes routines (N) » (la feuille « Tes séances
   // qui reviennent ») passe par ces deux mêmes fonctions : un seul chemin.
@@ -18670,7 +18615,7 @@
   //
   // La structure vient de `social_structure_seance` (sans aucune charge) ; elle passe par `Routines.structureDepuisLignesSociales` (la porte :
   // séries de travail seulement) puis par le chemin de ma séance : l'aperçu (`rendreApercuEnRoutine`), `brouillonDeStructure`,
-  // `Routines.valider`, `creerRoutineNeuve`, `ouvrirRoutine`. Les charges viennent du moteur (`planDeSeance`) ; un exercice jamais fait suit la
+  // `Routines.valider`, `Routines.enregistrer`, `ouvrirRoutine`. Les charges viennent du moteur (`planDeSeance`) ; un exercice jamais fait suit la
   // règle de la première fois. Rien n'est écrit chez l'auteur de la séance, et la routine ne garde aucun lien vivant avec elle.
   async function ouvrirApercuRoutineSociale(lignes, s, profilAmi) {
     if (etatRoutines.code !== 'ok') await chargerRoutines();
@@ -18730,24 +18675,18 @@
     noeud.hidden = !texte;
   }
 
-  function creerRoutineNeuve(b, rang) {
-    return Routines.enregistrer(b, Donnees, {
-      userId: sessionActive && sessionActive.user && sessionActive.user.id,
-      uuid: uuid,
-      rangSuivant: rang
-    });
-  }
-
   async function creerRoutineDepuisSeance() {
     if (!enRoutine || enregistrementEnCours) return;
     var b = brouillonDeStructure(enRoutine.structure, enRoutine.nom, enRoutine.dossier);
+    // Le même identifiant à chaque essai : renvoyée après une réponse perdue, elle ne fait pas une deuxième routine.
+    b.idNeuf = enRoutine.idNeuf || (enRoutine.idNeuf = uuid());
     var origine = enRoutine.social ? 'Routine créée depuis la séance de ' + (enRoutine.social.auteur || 'un ami') + ' du ' +
       Modele.jourMois(new Date(enRoutine.social.debut), new Date().getFullYear()) + '.' : null;
     var verdict = Routines.valider(b, routines);
     if (!verdict.valide) { enRoutine.erreur = messageVerdict(verdict); return rendreApercuEnRoutine(); }
     enregistrementEnCours = true;
     try {
-      var r = await creerRoutineNeuve(b, rangSuivantBibliotheque());
+      var r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
       if (!r.ok) { enRoutine.erreur = Routines.messageErreur(r); return rendreApercuEnRoutine(); }
       enRoutine = null;
       if (origine) poserOrigineDeRoutine(r.routine.id, origine);
@@ -18842,17 +18781,18 @@
   // ⚠️ LE CHEMIN COMMUN DE « CRÉER N ROUTINES DANS UN DOSSIER » (60-3, 60-4). « En faire mes routines (N) » (la
   // feuille « Tes séances qui reviennent ») et « Créer ces N routines » (l'aperçu du programme construit) passent
   // ICI : une structure (`routineDeduite`) → un brouillon (`brouillonDeStructure`) → la création de l'éditeur
-  // (`creerRoutineNeuve`), dans l'ordre, des noms rendus uniques, jamais de charge. `f` est l'état de la feuille
-  // (`dossier`, `erreur`, `enCours`, `orphelines`) ; `choisies` : `[{ deduite, faite, surFaite? }]` — `surFaite` court
+  // (`Routines.enregistrer`), dans l'ordre, des noms rendus uniques, jamais de charge. `f` est l'état de la feuille
+  // (`dossier`, `erreur`, `enCours`) ; `choisies` : `[{ deduite, faite, surFaite? }]` — `surFaite` court
   // dès qu'UNE routine est écrite ; `redessiner` montre « Création… ». Rend le nombre de routines créées.
   //
   // ⚠️ L'ÉTAT RESTE « EN COURS » JUSQU'À LA FIN DU RECHARGEMENT (revue adverse de 60-4) : tant que la bibliothèque n'est
   // pas relue, l'écran montrerait un bouton « Créer » actif sur des routines déjà écrites.
-  // ⚠️ UNE ROUTINE ORPHELINE (créée, mais ses exercices ou ses séries ne sont pas partis, et l'annulation non plus : le
-  // réseau était mort) est DÉFAITE avant toute reprise, puis la bibliothèque est relue — sinon la reprise bute sur son
-  // propre nom (« doublon ») sans fin.
+  // ⚠️ UNE REPRISE GARDE L'IDENTIFIANT DE CHAQUE ROUTINE (`x.idNeuf`) : la réponse perdue, la routine a pu être créée quand même ; elle est
+  // retrouvée, jamais faite deux fois. Une routine s'écrit entière ou pas du tout (v2_182) : il n'y a rien à défaire.
   // 99 (MOTEUR §9.24, v2_084) — `avecJours` : le programme construit écrit les jours prévus de chaque routine, lus
   // sur le préfixe de son nom (« Lundi — Haut A » → lundi), la règle même de la migration (`Deraille.jourDuNom`).
+  function routineArrivee(id) { return !!id && routines.some(function (r) { return r.id === id; }); }
+
   async function creerDansUnDossier(f, choisies, nomDuDossier, redessiner, avecJours) {
     f.enCours = true;
     f.erreur = '';
@@ -18860,41 +18800,33 @@
     redessiner();
     var creees = 0, echec = false;
     try {
-      var orphelines = f.orphelines || [];
-      f.orphelines = [];
-      for (var k = 0; k < orphelines.length; k++) {
-        try { await Donnees.supprimerRoutine(orphelines[k]); } catch (e) { f.orphelines.push(orphelines[k]); }
-      }
-      if (orphelines.length || etatRoutines.code !== 'ok') await chargerRoutines();
+      if (etatRoutines.code !== 'ok') await chargerRoutines();
       // Hors ligne dès le départ : ni noms, ni repos, ni rang ne se calculent sur une bibliothèque vide. Rien n'est
       // écrit, et le dossier n'est pas encore figé.
-      if (etatRoutines.code !== 'ok') { f.erreur = Routines.MESSAGES.reseau; return 0; }
+      if (etatRoutines.code !== 'ok') { f.erreur = Routines.MESSAGES['hors-ligne']; return 0; }
       // Le dossier, une fois : une reprise après une panne reste dans le même.
       if (!f.dossier) f.dossier = Routines.nomLibre(nomDuDossier, Routines.dossiersDe(routines));
-      var rang = rangSuivantBibliotheque(), noms = nomsReserves(), dejaLa = routines.slice();
+      var noms = nomsReserves(), dejaLa = routines.slice();
       for (var i = 0; i < choisies.length; i++) {
         var x = choisies[i];
-        var st = Routines.routineDeduite(x.deduite, { exercices: local.exercices, routines: routines, existants: noms });
-        var b = brouillonDeStructure(st, st.nom, f.dossier, avecJours ? Deraille.jourDuNom(st.nom) : null);
-        var verdict = Routines.valider(b, dejaLa);
-        if (!verdict.valide) { f.erreur = messageVerdict(verdict); echec = true; break; }
-        var r = await creerRoutineNeuve(b, rang);
-        if (!r.ok) {
-          echec = true;
-          if (r.orpheline) {
-            // L'écriture a coupé en route : la routine existe en base, incomplète. On la défera à la reprise ; le
-            // message ne ment pas (« rouvre la routine » n'a pas de sens depuis ici).
-            f.orphelines.push(r.orpheline);
-            f.erreur = Routines.MESSAGES[r.erreur] || Routines.MESSAGES.inconnue;
-          } else f.erreur = Routines.messageErreur(r);
-          break;
+        // Un essai d'avant dont la réponse s'est perdue : elle est peut-être arrivée. `idNeuf`, gardé d'un essai à l'autre, le dit.
+        if (!routineArrivee(x.idNeuf)) {
+          var st = Routines.routineDeduite(x.deduite, { exercices: local.exercices, routines: routines, existants: noms });
+          var b = brouillonDeStructure(st, st.nom, f.dossier, avecJours ? Deraille.jourDuNom(st.nom) : null);
+          b.idNeuf = x.idNeuf = x.idNeuf || uuid();
+          var verdict = Routines.valider(b, dejaLa);
+          if (!verdict.valide) { f.erreur = messageVerdict(verdict); echec = true; break; }
+          var r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
+          if (!r.ok) {
+            await chargerRoutines();
+            if (!routineArrivee(x.idNeuf)) { echec = true; f.erreur = Routines.messageErreur(r); break; }
+          }
+          noms.push(b.nom);
+          dejaLa.push({ nom: b.nom, archivee_a: null });
         }
         x.faite = true;
         if (typeof x.surFaite === 'function') x.surFaite();
         creees++;
-        rang++;
-        noms.push(st.nom);
-        dejaLa.push({ nom: st.nom, archivee_a: null });
       }
       if (creees || echec) await chargerRoutines();
     } finally {
@@ -19528,16 +19460,18 @@
     var c = construit;
     if (!c || c.enCours || enregistrementEnCours) return;
     var choisies = [];
+    c.aCreer = c.aCreer || {};   // l'identifiant de chaque routine, gardé d'un essai à l'autre
     c.routines.forEach(function (rt, i) {
       if (c.faites[i]) return;
-      choisies.push({ deduite: deduiteDuProgramme(rt), faite: false, i: i, surFaite: function () {
+      var x = c.aCreer[i] = c.aCreer[i] || {};
+      choisies.push(Object.assign(x, { deduite: deduiteDuProgramme(rt), faite: false, surFaite: function () {
         c.faites[i] = true;
         if (c.profilEcrit) return;
         c.profilEcrit = true;
         var champs = Profil.preparerChamps(profil, { programme_construit_dossier: c.dossier, programme_construit_le: new Date() },
           new Date());
         if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
-      } });
+      } }));
     });
     if (!choisies.length) return;
     var creees = await creerDansUnDossier(c, choisies, DOSSIER_DU_PROGRAMME, rendreApercuDuProgramme, true);

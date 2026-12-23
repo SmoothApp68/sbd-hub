@@ -591,6 +591,13 @@ const { datesDuDecor, ancreSemaineIsolee, seanceSansSeries, jourIsole, ilYa, ilY
 const JOURS = datesDuDecor();
 // 87 — le faux serveur du social (cercles, blocage, compte privé, colonnes autorisées).
 const FauxSocial = require(path.join(__dirname, 'faux-social.js'));
+const FauxRoutines = require(path.join(__dirname, 'faux-routines.js'));
+// Ce qu'une routine DIT, sans les colonnes que la base remplit seule (dates, propriétaire, identifiants des séries) : deux états se comparent là-dessus.
+const contenuDesExercices = (exos) => (exos || []).slice().sort((a, b) => a.rang - b.rang).map((e) => ({ id: e.id, exercise_slug: e.exercise_slug, rang: e.rang,
+  repos_cible_s: nul(e.repos_cible_s), groupe_superset: nul(e.groupe_superset), note: nul(e.note), zone: nul(e.zone),
+  routine_sets: (e.routine_sets || []).slice().sort((a, b) => a.rang - b.rang).map((x) => [x.type_serie, nul(x.reps_visees), nul(x.charge_cible_kg),
+    nul(x.duree_cible_s), nul(x.distance_cible_m)]) }));
+const nul = (v) => (v === undefined ? null : v);
 
 const PASSEE = {
   id: 'sess-passee', user_id: 'u-banc', titre: 'Séance de lundi',
@@ -687,10 +694,7 @@ const SETS_IMPORTES = [
     // 69 (v2_076) — les noms communs (`exercise_alias`, lecture seule) et les
     // rattachements de la personne (`alias_exercice`), avec ce que l'app y a écrit.
     aliasCommuns: [], aliasMiens: [], ecrituresAlias: [], graineAlias: 0,
-    journal: [], patchs: [], reseau: true,
-    // 52-1 — l'identifiant d'une routine créée par l'app (« En faire une
-    // routine », « Dupliquer »).
-    graineRoutines: 0
+    journal: [], patchs: [], reseau: true
   };
 
   // 87 — LE SOCIAL : ses tables et ses fonctions (v2_078), et les AUTRES personnes, à part de la base de papier.
@@ -713,33 +717,8 @@ const SETS_IMPORTES = [
     return { code: code, message: msg, details: msg };
   };
 
-  // Les routines du banc, et l'index unique (routine_id, rang) de la vraie
-  // base. Un instantané permet de REFUSER une écriture en la défaisant, comme
-  // le ferait Postgres — sans lui, le banc laisserait passer un plan qui
-  // collisionne et le device seul dirait non.
+  // Les routines du banc. Leurs contraintes (index uniques, CHECK, clés) sont celles de `faux-routines.js`.
   const ROUTINES = [ROUTINE, ROUTINE_MESURES, ROUTINE_SUPERSET, ROUTINE_TERRE, ROUTINE_TERRE_LIBRE];
-  // ⚠️ L'INSTANTANÉ COPIE AUSSI LES LIGNES PROGRAMMÉES. Sans ça, défaire une
-  // écriture refusée rendrait les rangs d'avant et les séries d'après — un
-  // état que la vraie base n'atteint jamais, et sur lequel la suite du banc
-  // mesurerait n'importe quoi.
-  const instantaneRoutines = () =>
-    ROUTINES.map((r) => r.routine_exercises.map((e) => Object.assign({}, e, {
-      routine_sets: (e.routine_sets || []).map((x) => Object.assign({}, x))
-    })));
-  const rendreRoutines = (instantane) => {
-    ROUTINES.forEach((r, i) => { r.routine_exercises = instantane[i]; });
-  };
-  const collisionRangRoutine = () => {
-    const vus = new Set();
-    for (const r of ROUTINES) {
-      for (const e of r.routine_exercises) {
-        const c = r.id + '#' + e.rang;
-        if (vus.has(c)) return true;
-        vus.add(c);
-      }
-    }
-    return false;
-  };
 
   // ⚠️ L'UTILISATEUR DE LA SESSION DU BANC. Le RLS réel est
   // `USING (user_id = auth.uid())` avec le même `WITH CHECK` : une écriture
@@ -1777,123 +1756,22 @@ const SETS_IMPORTES = [
       return json([]);
     }
 
-    // ⚠️ LA MISE À JOUR D'UNE LIGNE DE ROUTINE (chantier 26). Sans ce
-    // gestionnaire, un PATCH tombait dans le `json([])` final : la requête
-    // « réussissait » sans rien écrire, et « la routine n'est pas touchée »
-    // aurait été vrai de toute implémentation — y compris d'une qui écrit à
-    // chaque geste. C'est exactement le banc plus permissif que l'appareil.
-    // ⚠️ LES CHECK DE `routine_exercises` MANQUAIENT À CE BANC (chantier 36).
-    //
-    // Le banc des routines les applique depuis le chantier 34 ; celui-ci, non.
-    // Or c'est ICI que passe le REPORT DE FIN DE SÉANCE — le seul chemin qui
-    // n'appelle pas `Routines.valider()`. Le défaut D5 était donc structurellement
-    // invisible : le banc qui voit le geste ne vérifiait pas la contrainte, et le
-    // banc qui vérifie la contrainte ne voit pas le geste.
-    // ⚠️ ET CELLES DE `routine_sets` (chantier 43), qui ne sont PAS les mêmes :
-    // le rang y commence à 1, là où celui d'un exercice accepte 0. C'est ici
-    // que passe le report de fin de séance — le seul chemin qui n'appelle pas
-    // `Routines.valider()` — donc c'est ici qu'un 23514 définitif naîtrait.
-    const checkRoutineSet = (l) => {
-      if (!(l.rang >= 1)) return 'routine_sets_rang_positif';
-      if (['travail', 'echauffement', 'degressive', 'echec'].indexOf(l.type_serie) < 0) {
-        return 'routine_sets_type_serie';
+    // ⚠️ LES ROUTINES S'ÉCRIVENT EN UN APPEL (v2_182), par l'éditeur, la file (le report de fin de séance) et les créations. Chaque écriture
+    // garde ce que la routine portait avant (`avant`) : « rien d'autre n'a bougé » se lit par comparaison.
+    const posees = (r) => { FauxRoutines.poserSurPlace(ROUTINES, r.liste); return json(r.corps); };
+    if (/\/rpc\//.test(url.pathname) && FauxRoutines.FONCTIONS.indexOf(table) >= 0) {
+      const r = FauxRoutines.appeler(table, corps, ROUTINES, { moi: MOI, slugs: CATALOGUE.map((e) => e.slug) });
+      if (table !== 'routine_etat') {
+        const x = ROUTINES.filter((y) => y.id === corps.p_id)[0];
+        base.patchs.push({ op: table, id: corps.p_id || null, champs: corps.p_champs || {}, lignes: corps.p_exercices || [],
+          avant: x ? JSON.parse(JSON.stringify(x.routine_exercises)) : null });
       }
-      if (l.reps_visees !== null && l.reps_visees !== undefined &&
-          !(l.reps_visees >= 1 && l.reps_visees <= 100)) return 'routine_sets_reps_bornees';
-      if (l.duree_cible_s !== null && l.duree_cible_s !== undefined &&
-          !(l.duree_cible_s >= 1 && l.duree_cible_s <= 35999)) return 'routine_sets_duree_bornee';
-      if (l.distance_cible_m !== null && l.distance_cible_m !== undefined &&
-          !(l.distance_cible_m >= 0 && l.distance_cible_m <= 100000)) return 'routine_sets_distance_bornee';
-      if (!l.routine_exercise_id) return 'routine_sets.routine_exercise_id NOT NULL';
-      if (!l.user_id) return 'routine_sets.user_id NOT NULL';
-      return null;
-    };
-    const exoDeSerie = (id) => {
-      for (const r of ROUTINES) {
-        const e = r.routine_exercises.filter((x) => x.id === id)[0];
-        if (e) return e;
-      }
-      return null;
-    };
-
-    const checkRoutineExo = (l) => {
-      if (l.reps_visees !== null && l.reps_visees !== undefined &&
-          !(l.reps_visees >= 1 && l.reps_visees <= 100)) return 'routine_exos_reps_bornees';
-      if (l.repos_cible_s !== null && l.repos_cible_s !== undefined &&
-          !(l.repos_cible_s >= 5 && l.repos_cible_s <= 1800)) return 'routine_exos_repos_borne';
-      if (l.groupe_superset !== null && l.groupe_superset !== undefined &&
-          !(l.groupe_superset >= 0)) return 'routine_exos_superset_positif';
-      if (l.rang !== undefined && !(l.rang >= 0)) return 'routine_exos_rang_positif';
-      return null;
-    };
-
-    // ⚠️ 52-1 — LA BIBLIOTHÈQUE S'ÉCRIT AUSSI DEPUIS CE BANC : « En faire une
-    // routine » crée une routine depuis le détail d'une séance, « Dupliquer »
-    // en crée une depuis l'éditeur, et le dossier se met à jour. Le banc des
-    // routines connaît ces écritures ; celui-ci, non — sans ces gestionnaires,
-    // la création « réussissait » dans le `json([])` final sans rien écrire.
-    // Les contraintes sont celles de la base : `routines_nom_court`,
-    // `routines_dossier_ok` (v2_057), les deux index partiels d'unicité.
-    const checkRoutine = (l) => {
-      if (l.nom !== undefined) {
-        const n = String(l.nom === null ? '' : l.nom);
-        if (!(n.length >= 1 && n.length <= 60)) return 'routines_nom_court';
-        if (!n.trim()) return 'routines_nom_non_vide';
-      }
-      if (l.dossier !== undefined && l.dossier !== null) {
-        const d = String(l.dossier);
-        if (d !== d.trim() || d.length < 1 || d.length > 40) return 'routines_dossier_ok';
-      }
-      // 99 — `routines.jours` (v2_084) : NULL, ou 1 à 7 jours parmi 1..7 (le CHECK de la base).
-      if (l.jours !== undefined && l.jours !== null) {
-        const j = l.jours;
-        if (!Array.isArray(j) || j.length < 1 || j.length > 7 || !j.every((x) => Number.isInteger(x) && x >= 1 && x <= 7)) return 'routines_jours_check';
-      }
-      if (l.rang !== undefined && l.rang !== null && !(l.rang >= 0)) return 'routines_rang_positif';
-      return null;
-    };
-    const collisionRoutines = () => {
-      const noms = new Set(), rangs = new Set();
-      for (const r of ROUTINES) {
-        if (r.archivee_a) continue;
-        const n = String(r.nom || '').trim().toLowerCase();
-        if (noms.has(n)) return 'routines_user_nom_actif_uniq';
-        noms.add(n);
-        if (r.rang !== null && r.rang !== undefined) {
-          if (rangs.has(r.rang)) return 'routines_user_rang_uniq';
-          rangs.add(r.rang);
-        }
-      }
-      return null;
-    };
-    if (req.method() === 'POST' && table === 'routines') {
-      const l = Object.assign({}, Array.isArray(corps) ? corps[0] : corps);
-      base.patchs.push({ op: 'routine-insert', champs: Object.assign({}, l) });
-      const mal = checkRoutine(l);
-      if (mal) return json(refus('23514', mal), 400);
-      const maintenant = new Date().toISOString();
-      // Un UUID, comme la base : le routeur n'ouvre l'éditeur que sur lui.
-      const neuve = Object.assign({ id: '00000000-0000-4000-9052-' + String(++base.graineRoutines).padStart(12, '0'),
-        note: null, archivee_a: null,
-        rang: null, dossier: null, jours: null, created_at: maintenant, modifiee_a: maintenant }, l, { routine_exercises: [] });
-      ROUTINES.push(neuve);
-      const c = collisionRoutines();
-      if (c) { ROUTINES.pop(); return json(refus('23505', c), 409); }
-      return json(projeter([neuve], url), 201);
+      return r.statut === 200 ? posees(r) : json(refus(r.corps.code, r.corps.message), r.statut);
     }
     if (req.method() === 'PATCH' && table === 'routines') {
-      const id = (url.searchParams.get('id') || '').replace('eq.', '');
-      const champs = Object.assign({}, Array.isArray(corps) ? corps[0] : corps);
-      base.patchs.push({ op: 'routine-maj', id: id, champs: champs });
-      const mal = checkRoutine(champs);
-      if (mal) return json(refus('23514', mal), 400);
-      const r = ROUTINES.filter((x) => x.id === id)[0];
-      if (!r) return json([]);
-      const avant = Object.assign({}, r);
-      Object.assign(r, champs);
-      const c = collisionRoutines();
-      if (c) { Object.assign(r, avant); return json(refus('23505', c), 409); }
-      return json(projeter([r], url));
+      base.patchs.push({ op: 'routine-maj', filtre: url.search, champs: Object.assign({}, corps) });
+      const r = FauxRoutines.corriger(ROUTINES, url.searchParams, corps);
+      return r.statut === 200 ? posees(r) : json(refus(r.corps.code, r.corps.message), r.statut);
     }
     if (req.method() === 'DELETE' && table === 'routines') {
       const id = (url.searchParams.get('id') || '').replace('eq.', '');
@@ -1904,91 +1782,9 @@ const SETS_IMPORTES = [
       return json([]);
     }
 
-    if (req.method() === 'PATCH' && table === 'routine_exercises') {
-      const id = (url.searchParams.get('id') || '').replace('eq.', '');
-      const champs = Array.isArray(corps) ? corps[0] : corps;
-      base.patchs.push({ id: id, champs: Object.assign({}, champs) });
-      const malPatch = checkRoutineExo(champs);
-      if (malPatch) return json(refus('23514', malPatch), 400);
-      const avant = instantaneRoutines();
-      for (const r of ROUTINES) {
-        const i = r.routine_exercises.findIndex((e) => e.id === id);
-        if (i >= 0) r.routine_exercises[i] = Object.assign({}, r.routine_exercises[i], champs);
-      }
-      // ⚠️ `routine_exos_rang_uniq` N'EST PAS DIFFÉRÉE, elle. Contrairement à
-      // `sets_rang_unique`, elle se vérifie À CHAQUE ÉNONCÉ : un plan qui passe
-      // par un état intermédiaire en collision est refusé au milieu, la routine
-      // à moitié écrite. C'est la contrainte qui fait tout l'intérêt du plan.
-      if (collisionRangRoutine()) { rendreRoutines(avant);
-        return json(refus('23505', 'routine_exos_rang_uniq'), 409); }
-      return json([]);
-    }
-
-    if (req.method() === 'POST' && table === 'routine_exercises') {
-      const lignes = (Array.isArray(corps) ? corps : [corps]).map((l) => Object.assign({}, l));
-      base.patchs.push({ op: 'insert', lignes: lignes });
-      for (const l of lignes) {
-        const mal = checkRoutineExo(l);
-        if (mal) return json(refus('23514', mal), 400);
-      }
-      const avant = instantaneRoutines();
-      for (const l of lignes) {
-        const r = ROUTINES.filter((x) => x.id === l.routine_id)[0];
-        if (r) r.routine_exercises.push(l);
-      }
-      if (collisionRangRoutine()) { rendreRoutines(avant);
-        return json(refus('23505', 'routine_exos_rang_uniq'), 409); }
-      return json(lignes, 201);
-    }
-
-    // Le remplacement en bloc des lignes d'un exercice : DELETE par parent,
-    // puis INSERT. `routine_sets_rang_unique` est DIFFÉRABLE, donc l'état
-    // intermédiaire est légal et seule la fin compte.
-    if (req.method() === 'DELETE' && table === 'routine_sets') {
-      const parent = (url.searchParams.get('routine_exercise_id') || '').replace('eq.', '');
-      base.patchs.push({ op: 'delete-series', id: parent });
-      const e = exoDeSerie(parent);
-      if (e) e.routine_sets = [];
-      return json([]);
-    }
-
-    if (req.method() === 'POST' && table === 'routine_sets') {
-      const lignes = (Array.isArray(corps) ? corps : [corps]).map((l) => Object.assign({}, l));
-      base.patchs.push({ op: 'insert-series', lignes: lignes });
-      for (const l of lignes) {
-        const mal = checkRoutineSet(l);
-        if (mal) return json(refus('23514', mal), 400);
-      }
-      const avant = instantaneRoutines();
-      for (const l of lignes) {
-        const e = exoDeSerie(l.routine_exercise_id);
-        if (!e) { rendreRoutines(avant);
-          return json(refus('23503', 'routine_sets_routine_exercise_id_fkey'), 400); }
-        e.routine_sets = (e.routine_sets || []).concat([Object.assign({ id: 'pr' + (++grainePr) }, l)]);
-      }
-      for (const r of ROUTINES) {
-        for (const e of r.routine_exercises) {
-          const vus = new Set();
-          for (const x of (e.routine_sets || [])) {
-            if (vus.has(x.rang)) { rendreRoutines(avant);
-              return json(refus('23505', 'routine_sets_rang_unique'), 409); }
-            vus.add(x.rang);
-          }
-        }
-      }
-      return json(lignes, 201);
-    }
-
-    if (req.method() === 'DELETE' && table === 'routine_exercises') {
-      const brut = url.searchParams.get('id') || '';
-      const ids = brut.startsWith('in.')
-        ? brut.slice(4, -1).split(',').map((x) => x.replace(/"/g, ''))
-        : [brut.replace('eq.', '')];
-      base.patchs.push({ op: 'delete', ids: ids });
-      for (const r of ROUTINES) {
-        r.routine_exercises = r.routine_exercises.filter((e) => ids.indexOf(e.id) < 0);
-      }
-      return json([]);
+    // Aucune autre écriture : une routine ne s'écrit plus par morceaux (GEN-1). Un appel d'avant doit se voir, pas « réussir » dans le vide.
+    if (req.method() !== 'GET' && ['routines', 'routine_exercises', 'routine_sets'].indexOf(table) >= 0) {
+      return json(refus('0A000', 'écriture par morceaux : ' + req.method() + ' ' + table), 405);
     }
 
     if (req.method() === 'POST' && table === 'sessions') {
@@ -4454,30 +4250,17 @@ const SETS_IMPORTES = [
     finie.statut === 'terminee' && !/à envoyer|refusé/.test(await texte('#etat-sync')),
     (await texte('#etat-sync')).trim() || '(vide)');
 
-  // ⚠️ `p.champs` : `base.patchs` porte aussi les écritures de `routine_sets`
-  // depuis le chantier 43, et une entrée `delete-series` porte le MÊME `id` —
-  // celui de l'exercice parent. Sans ce filtre, `.pop()` rend la suppression
-  // des séries, qui n'a pas de `champs`.
-  const patch = patchsRoutine().filter((p) => p.id === 're1' && p.champs).pop();
-  ok('« Reporter » écrit les écarts sur la routine, et RIEN d’autre',
-    !!patch && JSON.stringify(Object.keys(patch.champs).sort()) === '["note","repos_cible_s"]' &&
-    patch.champs.repos_cible_s === 120 && /Ceinture/.test(patch.champs.note || ''),
-    JSON.stringify(patch && patch.champs));
-
-  // ⚠️ « RIEN D'AUTRE » VAUT AUSSI POUR LES SÉRIES (mutation M30, chantier 43).
-  //
-  // `planEcritures` REMPLACE les lignes d'un exercice — supprime puis réinsère.
-  // Appliqué sans condition, le report réécrivait donc la structure de TOUS les
-  // exercices à chaque passage, changés ou non : six suppressions et six
-  // insertions pour n'avoir rien changé. L'assertion d'au-dessus ne le voyait
-  // pas (aucune de ces colonnes ne ressemble à une charge), et c'est exactement
-  // ce qu'une mutation a montré. Ici la déviation ne touche que le repos et la
-  // note : AUCUNE ligne ne doit bouger.
-  const ecrituresSeries = patchsRoutine()
-    .filter((p) => p.op === 'insert-series' || p.op === 'delete-series');
-  ok('[43] …et aucune ligne programmée n’est réécrite quand elle n’a pas changé',
-    ecrituresSeries.length === 0,
-    ecrituresSeries.length + ' écriture(s) de `routine_sets`');
+  // Ce que l'écriture a changé, exercice par exercice, par comparaison avec ce que la routine portait.
+  const patch = patchsRoutine().filter((p) => p.op === 'routine_enregistrer' && p.id === 'r-banc').pop();
+  const changes = {}, avantReport = contenuDesExercices((patch && patch.avant) || []);
+  contenuDesExercices(ROUTINE.routine_exercises).forEach((e) => {
+    const a = avantReport.find((x) => x.id === e.id) || {};
+    Object.keys(e).filter((c) => JSON.stringify(e[c]) !== JSON.stringify(a[c])).forEach((c) => { changes[e.id + '.' + c] = e[c]; });
+  });
+  ok('« Reporter » écrit les écarts sur la routine, et RIEN d’autre (ni une ligne programmée, ni un autre exercice)',
+    JSON.stringify(Object.keys(changes).sort()) === '["re1.note","re1.repos_cible_s"]' &&
+    changes['re1.repos_cible_s'] === 120 && /Ceinture/.test(changes['re1.note'] || ''),
+    JSON.stringify(changes));
 
   await aller('/');
   await page.evaluate(() => {
@@ -5266,9 +5049,8 @@ const SETS_IMPORTES = [
     JSON.stringify(structureAvant().slice().sort()) ===
     JSON.stringify(seriesRoutineAvant.slice().sort()),
     JSON.stringify(structureAvant()) + ' vs ' + JSON.stringify(seriesRoutineAvant));
-  const champsRoutine = base.patchs.slice(patchsAvant)
-    .flatMap((p) => p.champs ? Object.keys(p.champs)
-      : (p.lignes || []).flatMap((l) => Object.keys(l)));
+  const champsRoutine = base.patchs.slice(patchsAvant).flatMap((p) => Object.keys(p.champs || {})
+    .concat((p.lignes || []).flatMap((l) => Object.keys(l).concat((l.series || []).flatMap((x) => Object.keys(x))))));
   // ⚠️ `charge_cible_kg` EST LA SEULE EXCEPTION, ET ELLE EST NOMMÉE (§7
   // quindecies.3) : une CIBLE facultative, qui ne prime jamais sur le moteur.
   // Ce qui reste interdit, c'est une charge OBSERVÉE.
@@ -5286,7 +5068,7 @@ const SETS_IMPORTES = [
   // le sien, et la ligne se retrouve au lieu de se dédoubler.
   await aller('/saisie');
   await demarrerRoutine('Push');
-  const insertsAvant = base.patchs.filter((p) => p.op === 'insert').length;
+  const patchsAvantAjout = base.patchs.length;
   await menuBloc(0);
   await entree('Ajouter un exercice après');
   await choisirCatalogue('planche');
@@ -5308,8 +5090,8 @@ const SETS_IMPORTES = [
   await terminerQuandMeme();
   await attendre(3000);
 
-  const inserts = base.patchs.filter((p) => p.op === 'insert').slice(insertsAvant);
-  const lignesInserees = inserts.flatMap((p) => p.lignes);
+  const lignesInserees = base.patchs.slice(patchsAvantAjout)
+    .flatMap((p) => p.lignes.filter((l) => !(p.avant || []).some((a) => a.id === l.id)));
   ok('la ligne neuve part avec un identifiant fabriqué par l’app',
     lignesInserees.length === 1 && typeof lignesInserees[0].id === 'string' &&
     lignesInserees[0].id.length >= 8 && lignesInserees[0].exercise_slug === 'planche',
@@ -14850,8 +14632,9 @@ const SETS_IMPORTES = [
     await enregistrerEditeur();
     const ecritsA = base.patchs.slice(patchsA);
     ok('[O52] DISCRIMINANT — « Enregistrer » écrit le dossier, et SEULEMENT le dossier (une écriture de la routine)',
-      routineEnBase('Rangée Un U52').dossier === 'Bloc U52' && ecritsA.length === 1 && ecritsA[0].op === 'routine-maj' &&
-        JSON.stringify(Object.keys(ecritsA[0].champs).sort()) === JSON.stringify(['dossier', 'modifiee_a']),
+      routineEnBase('Rangée Un U52').dossier === 'Bloc U52' && ecritsA.length === 1 && ecritsA[0].op === 'routine_enregistrer' &&
+        JSON.stringify(Object.keys(ecritsA[0].champs)) === '["dossier"]' &&
+        JSON.stringify(contenuDesExercices(routineEnBase('Rangée Un U52').routine_exercises)) === JSON.stringify(contenuDesExercices(ecritsA[0].avant)),
       JSON.stringify(ecritsA));
     await ouvrirEditeur(ID_DEUX);
     await page.click('#dossier-routine .champ-dossier');

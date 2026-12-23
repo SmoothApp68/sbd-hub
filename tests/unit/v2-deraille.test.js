@@ -257,23 +257,16 @@ describe('ce qui a été fait cette semaine : `faits.semaineDuProgramme`', () =>
 
 describe('les jours d’une routine s’écrivent à la création, et seulement là', () => {
   const R = require('../../v2/js/routines.js');
-  const ecrivain = () => {
-    const j = { creees: [], majs: [] };
-    return { j, creerRoutine: async (l) => { j.creees.push(l); return Object.assign({ id: 'n1' }, l); },
-      majRoutine: async (id, l) => { j.majs.push(l); return Object.assign({ id }, l); },
-      insererExercices: async () => [], majExercice: async () => {}, supprimerExercices: async () => {},
-      insererSeries: async () => [], supprimerSeries: async () => {}, remplacerSeries: async () => {} };
-  };
+  const { baseDeRoutines } = require('./aide-base-routines.js');
   test('création avec `jours` : la colonne part ; un renommage ne l’écrit pas (le jour reste attaché à la routine)', async () => {
-    const e = ecrivain();
-    await R.enregistrer({ id: null, nom: 'Lundi — Push', jours: [1], exercices: [], existantes: [] }, e, { userId: 'u' });
-    expect(e.j.creees[0].jours).toEqual([1]);
-    const e2 = ecrivain();
-    await R.enregistrer({ id: 'r1', nom: 'Push lourd', nomChange: true, exercices: [], existantes: [] }, e2, { userId: 'u' });
-    expect(e2.j.majs[0]).toEqual({ nom: 'Push lourd' });
-    const e3 = ecrivain();
-    await R.enregistrer({ id: null, nom: 'Haut A', exercices: [], existantes: [] }, e3, { userId: 'u' });
-    expect('jours' in e3.j.creees[0]).toBe(false);
+    const b = baseDeRoutines(), ctx = { uuid: () => 'n' + Math.random() };
+    const r = await R.enregistrer({ id: null, nom: 'Lundi — Push', jours: [1], exercices: [], existantes: [] }, b.ecrivain, ctx);
+    expect(r.routine.jours).toEqual([1]);
+    const r2 = await R.enregistrer({ id: r.routine.id, nom: 'Push lourd', nomChange: true, jours: [3], exercices: [], existantes: [] }, b.ecrivain, ctx);
+    expect(b.ecritures[1].champs).toEqual({ nom: 'Push lourd' });
+    expect(r2.routine.jours).toEqual([1]);
+    await R.enregistrer({ id: null, nom: 'Haut A', exercices: [], existantes: [] }, b.ecrivain, ctx);
+    expect('jours' in b.ecritures[2].champs).toBe(false);
   });
 });
 

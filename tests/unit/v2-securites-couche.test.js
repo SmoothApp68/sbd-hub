@@ -67,6 +67,9 @@ describe('la fiche d’un mouvement qui entre en cours de séance', () => {
     expect(await entrer(['machine'], ['plat'])).toEqual(['ligne', 'ferme', [cle('plat')], 'ouvre']);
     expect((await entrer([], ['squat']))[2]).toEqual([cle('squat')]);
   });
+  test('⚠️ DISCRIMINANT — un couché déjà connu dans la séance, un incliné jamais fait qui y entre : sa fiche s’ouvre, comme au départ d’une routine', async () => {
+    expect((await entrer(['plat'], ['plat', 'incline'], { faits: ['plat', 'prise_serree'] }))[2]).toEqual([cle('incline')]);
+  });
   test('rien si le mouvement a déjà été fait, s’il était déjà dans la séance, sans fiche, ni en correction', async () => {
     expect(await entrer(['machine'], ['plat'], { faits: ['prise_serree'] })).toEqual(['ligne']);
     expect(await entrer(['plat'], ['plat', 'prise_serree'])).toEqual(['ligne']);

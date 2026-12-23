@@ -15958,23 +15958,18 @@
   // LA FICHE DE SÉCURITÉ, avant la première série d'un mouvement à la barre que la personne n'a jamais fait (`Modele.consigneDeSecurite`, la source
   // dite en clair) : à l'ouverture de la séance, et au moment où le mouvement y entre (remplaçant, ajout) ; jamais pendant une série. Aucune donnée
   // n'est écrite : « jamais fait » se lit sur l'historique, la fiche revient donc tant qu'aucune série du mouvement n'existe, et plus après.
-  // `avant` : les exercices d'avant le choix ; un mouvement qui y était déjà a eu sa fiche. Rien sur la douleur ni la santé.
+  // `avant` : les exercices d'avant le choix ; une fiche qu'ils ont ouverte ne revient pas (un couché déjà connu n'en a ouvert aucune : l'incliné jamais fait a la sienne). Rien sur la douleur ni la santé.
   function fichesDeSecurite(avant) {
     if (!seance || enEdition()) return [];
-    var index = catalogueIndexe(), vus = {}, sortie = [];
-    (avant || []).forEach(function (e) {
+    var index = catalogueIndexe(), vus = {};
+    var aDire = function (e) {
       var c = Modele.consigneDeSecurite(index, e.exercise_slug);
-      if (c) vus[c.cle] = true;
-    });
-    (seance.exercices || []).forEach(function (e) {
-      var c = Modele.consigneDeSecurite(index, e.exercise_slug);
-      if (!c || vus[c.cle]) return;
-      var dejaFait = Modele.memeGesteQue(index, e.exercise_slug).some(function (sl) { return !jamaisFait(sl); });
-      if (dejaFait) return;
+      if (!c || vus[c.cle] || Modele.memeGesteQue(index, e.exercise_slug).some(function (sl) { return !jamaisFait(sl); })) return null;
       vus[c.cle] = true;
-      sortie.push(c);
-    });
-    return sortie;
+      return c;
+    };
+    (avant || []).forEach(aDire);
+    return (seance.exercices || []).map(aDire).filter(Boolean);
   }
   function ouvrirLaFicheDeSecurite(avant) {
     var fiches = fichesDeSecurite(avant);

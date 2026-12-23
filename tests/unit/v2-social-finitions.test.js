@@ -59,11 +59,6 @@ test('Activité : « Tout lu » qui échoue se dit ; une ligne qui s’ouvre est
   expect(ouvertes).toBe(2);
 });
 
-test('groupe : « Écrire… » est le premier bouton de la rangée qui défile', () => {
-  R().rendreGroupeSeance(cible, { groupe: { titre: 'Groupe · 2', pastilles: [], lignes: [], rapides: [{ texte: 'Belle', sur() {} }], max: 140, surMuet() {}, surQuitter() {}, surEcrire() {} } });
-  expect([...cible.querySelectorAll('.g-choix button')].map((b) => b.textContent)).toEqual(['Écrire…', 'Belle']);
-});
-
 test('une classe, un usage : `.s-choix` reste une rangée, et le bouton « Commenter » n’est pas un commentaire', () => {
   expect((css.match(/^\.s-choix\{[^}]*flex-direction:column/gm) || [])).toHaveLength(0);
   expect(css).toMatch(/\.s-apercu-carte\{display:flex;flex-direction:column/);

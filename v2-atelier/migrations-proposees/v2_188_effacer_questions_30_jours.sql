@@ -1,5 +1,4 @@
--- v2_188 — EFFACER CHAQUE NUIT LES QUESTIONS AU COACH IA DE PLUS DE 30 JOURS (23/12/2026). ⚠️ PROPOSÉE : pas lancée.
--- Elle attend DEUX accords : la réponse d'Aurélien à la carte (c'est un DELETE automatique, définitif) et la relecture du coordinateur.
+-- v2_188 — EFFACER CHAQUE NUIT LES QUESTIONS AU COACH IA DE PLUS DE 30 JOURS (23/12/2026). ✅ APPLIQUÉE le 23/12/2026 (accord sur carte, relue par le coordinateur).
 --
 -- POURQUOI. L'accord donné dans l'app dit : « Tes questions sont gardées 30 jours ». Aujourd'hui l'effacement n'a lieu que dans la
 -- fonction `demander-coach`, quand quelqu'un pose une NOUVELLE question. Si plus personne n'en pose, la dernière reste pour toujours.

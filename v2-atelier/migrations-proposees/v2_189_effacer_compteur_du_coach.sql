@@ -1,5 +1,4 @@
--- v2_189 — EFFACER CHAQUE NUIT LE COMPTEUR DE MESSAGES AU COACH IA (23/12/2026). ⚠️ PROPOSÉE : pas lancée.
--- Elle attend DEUX accords : la réponse d'Aurélien à une carte à part (c'est un DELETE automatique, définitif) et la relecture du coordinateur.
+-- v2_189 — EFFACER CHAQUE NUIT LE COMPTEUR DE MESSAGES AU COACH IA (23/12/2026). ✅ APPLIQUÉE le 23/12/2026 (accord sur carte, relue par le coordinateur).
 --
 -- POURQUOI. `assistant_quota` compte les messages au coach par personne et par jour, pour la limite du jour. Une fois le jour passé, il ne sert
 -- plus à rien, et il porte l'identifiant du compte. Comme pour les questions (v2_188), l'effacement n'a lieu qu'au message suivant.

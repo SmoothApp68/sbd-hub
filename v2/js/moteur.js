@@ -969,7 +969,7 @@
   // lit pour lui. Le départ de la version lestée (`departLeste`) et la carte du
   // lest (`carteLest`) disent la même valeur : ils la lisent ici, jamais en dur.
   var EQUIPEMENT_LEST = 'lest';
-  // 16/11/2026 — le matériel EFFECTIF d'un exercice aux haltères fait à un bras (`Modele.unSeulHaltere`) : la charge notée est UN haltère.
+  // 16/11/2026 — le matériel EFFECTIF d'un exercice où l'on ne tient qu'un haltère (`Modele.unSeulHaltere`) : la charge notée est UN haltère.
   var EQUIPEMENT_HALTERE_SEUL = 'haltere_seul';
   var SAUT_LEST = 2.5;
 
@@ -5162,6 +5162,12 @@
       return e;
     });
   }
+  // Les séries (travail et reculs) que la semaine allégée retire d'une structure : `apres` est `structureAllegee(avant)`. La carte d'une routine
+  // les ôte de son compte (`Routines.apercu`), pour dire la même séance que la durée (23/12/2026, revue des écrans, M29).
+  function seriesEnMoins(avant, apres) {
+    var n = function (st) { return (st || []).reduce(function (t, e) { return t + compteDe(e && e.tr) + compteDe(e && e.rec); }, 0); };
+    return Math.max(0, n(avant) - n(apres));
+  }
 
   // LA ROUTINE RACCOURCIE, pour démarrer la séance : les mêmes lignes, moins
   // celles que le raccourci retire — les DERNIÈRES séries de travail, les
@@ -8786,8 +8792,11 @@
   // `cartesDesParis` retire la période annulée pour tous ses lecteurs.
   // `dechargeAMain` : l'état du geste au jour `jour`, TOUT FAIT pour l'écran (il ne calcule ni n'écrit aucune phrase), ou `null` : le coach
   // se tait en « Juste un carnet » (`pop.intention`) ; une période allégée du coach ou une décharge planifiée est déjà là : rien à proposer.
+  // 23/12/2026 (revue des écrans, M29) — SANS SÉANCE RÉCENTE, IL N'Y A RIEN À ALLÉGER : `pop.derniereFaiteLe` (le début de la dernière séance datée)
+  // manque, ou date de plus de `DECHARGE_SEANCE_RECENTE_JOURS`. Une décharge déjà posée reste active, et s'annule.
   //   proposer : `{ etat, debut, fin, phrase, fondement }`  (la feuille de confirmation, et le pari que « Décharger » écrit) ;
   //   active   : `{ etat, id, debut, fin, bandeau, annulation }` (la ligne posée, et le pari que « Annuler » écrit).
+  var DECHARGE_SEANCE_RECENTE_JOURS = 28;   // [CONVENTION] les quatre semaines que l'app appelle déjà « récent » (`faits.JOURS_RECENTS`)
   function dechargeAMain(cartes, blocs, jour, finsAllegees, pop) {
     var j = jourCivil(jour), o = pop || {};
     if (!j || coachSeTait(o.intention)) return null;
@@ -8797,6 +8806,8 @@
         ? { etat: 'active', id: p.id, debut: p.debut, fin: p.fin, bandeau: bandeauAllegee(p.fin), annulation: fondementDAnnulation(p.id, j) } : null;
     }
     if (dechargeDuJour(blocs, j, finsAllegees)) return null;
+    var derniere = numeroDuJour(jourCivil(o.derniereFaiteLe));
+    if (derniere === null || numeroDuJour(j) - derniere > DECHARGE_SEANCE_RECENTE_JOURS) return null;
     var fin = finAllegee(j);
     return { etat: 'proposer', debut: j, fin: fin, phrase: phraseDechargeAMain(fin), fondement: fondementDeDechargeAMain(j, o.phase, o.objectif) };
   }
@@ -15638,6 +15649,7 @@
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,
     structureAllegee: structureAllegee,
+    seriesEnMoins: seriesEnMoins,
     appliquerRaccourci: appliquerRaccourci,
     texteDureeEstimee: texteDureeEstimee, texteDureeCourte: texteDureeCourte,
     ciblesDeTemps: ciblesDeTemps, reponseDeTemps: reponseDeTemps, disaitMoinsDeTemps: disaitMoinsDeTemps, disaitSonMaximumDeTemps: disaitSonMaximumDeTemps, cibleDuProgramme: cibleDuProgramme,

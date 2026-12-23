@@ -31,6 +31,21 @@ describe('la routine qui suit la dernière faite (173)', () => {
     expect(r.routine.id).toBe('y');
   });
 
+  test('sans séance faite, un programme a un début : la première routine de son dossier (F10) ; sans programme, rien', () => {
+    expect(Routines.routineSuivante(rs, [], ['Prise'])).toEqual({ routine: rs[0], derniere: null });
+    expect(Routines.routineSuivante(rs, [], ['Sèche', 'Prise']).routine.id).toBe('z');       // le construit d'abord
+    expect(Routines.routineSuivante(rs, [], ['Vide', 'Prise']).routine.id).toBe('a');        // un dossier sans routine est passé
+    expect(Routines.routineSuivante(rs, [], ['Vide'])).toBeNull();
+    expect(Routines.routineSuivante(rs, [], [null, ''])).toBeNull();
+    expect(Routines.routineSuivante(rs, [S(null, '2026-10-20T10:00:00Z')], ['Prise']).routine.id).toBe('a');   // une séance vide ne suit rien
+    const arch = [R('a', 'A', 1, 'Prise', { archivee_a: '2026-01-01' }), R('b', 'B', 2, 'Prise')];
+    expect(Routines.routineSuivante(arch, [], ['Prise']).routine.id).toBe('b');
+  });
+
+  test('une séance faite décide, le programme ne la double pas (F10)', () => {
+    expect(Routines.routineSuivante(rs, [S('z', '2026-10-23T10:00:00Z')], ['Prise']).routine.id).toBe('z');
+  });
+
   test('aucune séance de routine, ou une routine disparue ou archivée : pas de carte', () => {
     expect(Routines.routineSuivante(rs, [])).toBeNull();
     expect(Routines.routineSuivante(rs, [S(null, '2026-10-20T10:00:00Z'), S('fantome', '2026-10-21T10:00:00Z')])).toBeNull();
@@ -65,6 +80,24 @@ describe('la carte « Prochaine séance » (173)', () => {
     // Plus de lien « Autre routine » ni « J'ai peu de temps » sur la carte : ils sont dans le menu.
     expect(cible.querySelector('.prochaine-autre')).toBeNull();
     expect(cible.querySelector('.prochaine-peu-de-temps')).toBeNull();
+  });
+
+  test('une séance a commencé aujourd’hui : « PROCHAINE SÉANCE », le mot de Programme (M28)', () => {
+    expect(rendre({ faiteAujourdhui: true }).cible.querySelector('.prochaine-eti').textContent).toBe('PROCHAINE SÉANCE');
+    expect(rendre({ faiteAujourdhui: false }).cible.querySelector('.prochaine-eti').textContent).toBe('AUJOURD’HUI');
+    const D = require('../../v2/js/deraille.js');
+    expect(D.seanceFaiteLe([S('a', '2026-10-20T10:00:00Z')], '2026-10-20')).toBe(true);
+    expect(D.seanceFaiteLe([S('a', '2026-10-20T10:00:00Z')], '2026-10-21')).toBe(false);
+    expect(D.seanceFaiteLe([{ debut: null }, null], '2026-10-21')).toBe(false);
+  });
+
+  test('pendant une décharge, le compte de séries est celui de la séance allégée (M29)', () => {
+    const catalogue = [{ slug: 'x', nom: 'X', mesure: 'charge_reps', muscles_primaires: ['pectoraux'] }];
+    const exos = [{ exercise_slug: 'x', ordre: 1, series: [1, 2, 3, 4].map((o) => ({ ordre: o, type_serie: 'travail' })) }];
+    const meta = (temps) => rendre({ routine: R('b', 'Bas', 2, 'Prise', { exercices: exos }), catalogue, temps: () => temps }).cible.querySelector('.prochaine-meta').textContent;
+    expect(meta({ texte: '' })).toBe('1 exercice · 4 séries');
+    expect(meta({ texte: '', seriesEnMoins: 2 })).toBe('1 exercice · 2 séries');
+    expect(meta({ texte: '', seriesEnMoins: 3 })).toBe('1 exercice · 1 série');
   });
 
   test('pendant une séance en cours, le bouton devient « Continuer la séance »', () => {
@@ -188,5 +221,45 @@ describe('la carte pendant une séance en cours (21/11/2026)', () => {
     const { cible } = rendre({ routine: null });
     expect(cible.hidden).toBe(false);
     expect(cible.querySelector('.prochaine-nom').textContent).toBe('Haut B');
+  });
+});
+
+describe('l\'accueil suit la ligne de profil (F10)', () => {
+  const app = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const extraire = (nom) => {
+    const m = app.match(new RegExp('\\n  (?:async )?function ' + nom + '\\([\\s\\S]*?\\n  }\\n'));
+    if (!m) throw new Error('introuvable : ' + nom);
+    return m[0];
+  };
+
+  test('peint avant l\'arrivée du profil, l\'accueil montre la première routine du programme dès que la ligne arrive', async () => {
+    const vm = require('vm');
+    const rien = () => {};
+    const rs = [R('a', 'Corps entier A', 1, 'Mon programme'), R('b', 'Corps entier B', 2, 'Mon programme')];
+    const peints = [];
+    const ctx = {
+      Moteur: window.THMoteur, Profil: window.THProfil, Routines, Deraille: { routineDuJour: () => null }, lireLaSemaine: () => null,
+      Donnees: { monProfil: async () => ({ id: 'u1', intention: 'progresser', programme_construit_dossier: 'Mon programme' }) },
+      profil: null, routines: rs, local: { seances: [], blocs: [] }, ecranCourant: 'liste', Date, console, Object, Promise,
+      generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: false,
+      userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
+      rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
+      parcoursSuitLeProfil: rien, niveauSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, objectifsSuiventLeProfil: rien,
+      rendreCoachDeLAccueil: rien, majAFaireDeProgramme: rien
+    };
+    vm.createContext(ctx);
+    ['dossiersDeProgramme', 'dossiersOrdonnes', 'laSeanceDAujourdhui', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ctx.rendreProchaineSeance = () => { const s = ctx.laSeanceDAujourdhui(); peints.push(s ? s.routine.nom : null); };
+    ctx.rendreProchaineSeance();
+    await ctx.chargerProfil();
+    expect(peints).toEqual([null, 'Corps entier A']);
+    ctx.ecranCourant = 'saisie';
+    await ctx.chargerProfil();
+    expect(peints.length).toBe(2);
+  });
+
+  test('un dossier construit sans routine n\'est pas un « programme en cours » de la bibliothèque : deux notions, deux noms', () => {
+    expect(app.match(/function dossiersDeProgramme\(/g)).toHaveLength(1);
+    expect(extraire('dossiersDeProgramme')).not.toMatch(/programme_construit/);
   });
 });

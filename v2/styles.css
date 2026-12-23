@@ -905,7 +905,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
   font:600 15px var(--pile);cursor:pointer}
 .compte-exo{margin:var(--e1) 2px 0;font-size:12px;color:var(--texte-3)}
 .choix-filtre-exo{max-height:52vh;overflow-y:auto;margin-top:var(--e2)}
-.resultat .resultat-sous{display:block;font-size:12px;color:var(--texte-2);margin-top:2px}
+.resultat .resultat-sous,.resultat-regroupement .resultat-sous{display:block;font-size:12px;color:var(--texte-2);margin-top:2px}
 /* ECRAN-SAISIE §7 quindecies.13 (11/12/2026, maquette `maquette-choix-exercice-v2.html`) — choisir un exercice par son
    regroupement : la ligne du regroupement (son nom, « N variantes · matériels »), tes variantes en puces (44 px, elles
    passent à la ligne, jamais un défilement caché), les exercices dépliés en retrait, la fiche (« ‹ Retour », ses variantes). */
@@ -1312,7 +1312,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .borne-dite{position:absolute;top:100%;right:0;margin-top:2px;z-index:2;white-space:nowrap;font-size:12px;line-height:1.3;color:var(--manque);
   background:var(--fond);padding:0 2px}
 .borne-dite[hidden]{display:none}
-.ch-serie u{text-decoration:none;font-size:12px;color:var(--texte-3);flex:0 0 auto}
+.ch-serie u,.rp-serie u{text-decoration:none;font-size:12px;color:var(--texte-3);flex:0 0 auto}
 /* Un champ vide qui porte une valeur fantôme : bordure pointillée, gris. */
 .ch-serie.fantome,.rp-serie.fantome{border-style:dashed;background:transparent}
 .ch-serie.fantome input::placeholder,.rp-serie.fantome input::placeholder{
@@ -2764,8 +2764,8 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
   color:var(--texte-2);font-size:14px;text-align:left}
 .recap-plus-d{color:var(--texte-3);font-size:12px;font-weight:400}
 .recap-detail[hidden]{display:none}
-/* Lot 3 (changement 1) — « Terminer » collé au bas de l'écran de fin, qui défile : le fond de la feuille derrière lui. */
-.fin-pied{position:sticky;bottom:0;z-index:1;margin-top:var(--e3);padding:var(--e2) 0 0;background:var(--panneau)}
+/* Lot 3 (changement 1) — « Terminer » collé au bas de l'écran de fin, qui défile : le fond de la page (`.voile-page`) derrière lui. */
+.fin-pied{position:sticky;bottom:0;z-index:1;margin-top:var(--e3);padding:var(--e2) 0 0;background:var(--fond)}
 .fin-pied .principal{margin-top:0}
 /* Lot 3 (changement 5) — « Terminer » en bas de la liste : la réserve du bas (`--h-repos`) le garde au-dessus de la barre de repos. */
 #btn-terminer-bas[hidden]{display:none}

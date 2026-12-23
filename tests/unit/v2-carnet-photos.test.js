@@ -91,6 +91,14 @@ describe('photos — rien ne part du téléphone', () => {
   });
 
   // « Tout effacer » et « Supprimer mon compte » effacent la base de photos : joué dans `v2-rien-du-compte-qui-part.test.js`.
+  // 23/12/2026 (M32) — la perte se dit, et la protection du navigateur se demande à l'ajout (jamais présentée comme une garantie).
+  test('l\u2019écran dit que les photos se perdent avec le téléphone ou l\u2019app, et l\u2019ajout demande la protection du stockage', () => {
+    const rendu = lire('js/rendu.js');
+    expect(rendu).toMatch(/Si tu changes de téléphone ou si tu supprimes l’app, elles sont perdues\./);
+    const app = lire('js/app.js');
+    const ajout = app.slice(app.indexOf('async function ajouterUnePhoto'), app.indexOf('function ouvrirUnePhoto'));
+    expect(ajout).toMatch(/demanderPersistance\(\)/);
+  });
 
   test('la mémoire du compte libère les aperçus', () => {
     const app = lire('js/app.js');

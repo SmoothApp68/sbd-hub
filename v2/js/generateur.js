@@ -1294,8 +1294,9 @@
         var b = barres[bn[0]], r = b.record, recent = b.recent;
         var travaillee = (b.semaines || 0) > 0;
         var plat = travaillee && Moteur.jourCivil(r.date) <= Periode.moisAvant(auj, MOIS_PLAT);   // MOTEUR §9.51 ter : 12 mois civils
-        var detail = [Modele.moisAnnee(jourLocal(r.date)) + (plat ? ', pas encore dépassé' : '')];
-        if (recent) detail.push(Modele.chargeFois(recent.charge, recent.reps) + ' ' + Modele.quand(jourLocal(recent.date), jourLocal(auj)));
+        // Deux dates, deux mots (23/12/2026) : le mois du record, puis la série récente (« septembre 2026 · 100 kg × 6 le 30 nov. » ne disait pas laquelle).
+        var detail = ['record en ' + Modele.moisAnnee(jourLocal(r.date)) + (plat ? ', pas encore dépassé' : '')];
+        if (recent) detail.push('récemment ' + Modele.chargeFois(recent.charge, recent.reps) + ' ' + Modele.quand(jourLocal(recent.date), jourLocal(auj)));
         if (travaillee) {
           var expo = b.semaines + ' semaine' + pl(b.semaines) + ' sur 26';
           if (b.lourdes) expo += ', ' + b.lourdes + ' série' + pl(b.lourdes) + ' lourde' + pl(b.lourdes);

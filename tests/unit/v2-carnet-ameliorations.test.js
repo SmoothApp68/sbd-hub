@@ -20,7 +20,7 @@ describe('Carnet — améliorations', () => {
     expect(i).toBeLessThan(j);
   });
   test('une routine sans série de travail : pas de « 0 série »', () => {
-    const m = RENDU.match(/function seriesDeLApercu\(a\) \{[\s\S]*?\n  \}/)[0];
+    const m = RENDU.match(/function seriesDeLApercu\(a, temps\) \{[\s\S]*?\n  \}/)[0];
     const seriesDeLApercu = new Function(m + '; return seriesDeLApercu;')();
     expect(seriesDeLApercu({ nbSeries: 0 })).toBe('');
     expect(seriesDeLApercu({ nbSeries: 1 })).toBe(' · 1 série');

@@ -859,3 +859,8 @@ Aucune colonne, aucune écriture, aucune règle du coach, aucun nouvel écran.
 ## Delta du 23/12/2026 — « Ma salle » : les haltères reviennent
 
 Décision d'Aurélien (maquette « Les haltères de ta salle » v1). La feuille « Ma salle » (Profil › ⚙ › Moi) porte de nouveau une carte « Les haltères de ta salle », EN TÊTE de la feuille (avant « Mes disques ») : des modèles de départ (salle de quartier, grande salle, chez moi : « des valeurs de départ, pas celles de ta salle : corrige-les »), « Je ne sais pas », une carte par plage (« de … à … kg, de … en … », deux compteurs), « ＋ Ajouter une plage » (3 au plus), puis l'aperçu (l'haltère et sa paire en petit). Facultatif ; rien ne s'écrit avant « Valider » ; « Effacer » vide toute la salle comme avant. Les barres fixes ne reviennent pas (163 tient pour elles). Voir MOTEUR « Delta du 23/12/2026 — les haltères de ta salle ».
+
+## Delta du 23/12/2026 — revue des écrans, lot 7
+
+- **Les photos se perdent, et ça se dit** (M32) : l'onglet Photos écrit « Tes photos restent sur ce téléphone, elles ne sont jamais envoyées. Si tu changes de téléphone ou si tu supprimes l'app, elles sont perdues. » À l'ajout d'une photo, l'app demande au navigateur de protéger son stockage (`demanderPersistance`, comme à la première séance) ; la réponse ne se montre pas et n'est jamais présentée comme une garantie. La sauvegarde des photos reste à décider (delta du 17/12/2026, étape 3).
+- **Mots** : « Cuisse droite » (la clé `droit` ne change pas) ; « < 1 mois d'historique » le premier mois ; « Semaine de mesure : Proposée » (au lieu de « à renseigner ») ; le jeu éteint retire « Niveau » du Profil (il n'a plus d'onglet) ; « Voir comme les autres » ne parle plus de douleur.

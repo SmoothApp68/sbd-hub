@@ -378,13 +378,13 @@ Pour chacune des quatre barres (`squat_barre`, `developpe_couche_barre`, `soulev
 ### 5 ter.3 Ton historique
 
 - **Une ligne par barre présente**, dans l'ordre Squat, Couché, Soulevé, Militaire : le **record** (or, la médaille) ;
-  le détail « {mois} · {série récente} {quand} · {n} semaines sur 26, {k} séries lourdes (+ {v} en variante) » —
+  le détail « record en {mois} · récemment {série récente} {quand} · {n} semaines sur 26, {k} séries lourdes (+ {v} en variante) » —
   chaque morceau absent se tait (pas de série récente, pas de semaine, pas de série lourde, pas de variante) ;
   « {mois} » est `Modele.moisAnnee` (« avril 2026 »), la série récente `Modele.chargeFois` (« 130 kg × 4 »),
   « {quand} » `Modele.quand` (« aujourd'hui », « lundi » de 1 à 6 jours, sinon « le 14 sept. »). Une **jauge** : le
   record rapporté au plus lourd des records affichés (`Modele.arrondi(x, 2)`).
 - **« pas encore dépassé »** suit le mois quand le record a **au moins 12 mois** et que la barre a été travaillée sur
-  les 26 dernières semaines (« octobre 2025, pas encore dépassé »). Jamais « stagne », jamais de rouge.
+  les 26 dernières semaines (« record en octobre 2025, pas encore dépassé »). Jamais « stagne », jamais de rouge.
 - **La barre en retard — Force et Les deux seulement, sexe connu.** Squat ÷ couché (les deux records, les deux barres
   travaillées sur 26 semaines) **en dessous du repère de « Ton parcours »** — moins de 95 % de **1,21 (homme)** ou
   **1,52 (femme)**, carnets d'entraînement de pratiquants (ECRAN-SAISIE §7 bis.14 ter ; une seule table et une seule

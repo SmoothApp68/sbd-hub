@@ -860,8 +860,8 @@
     var ensemble = secondesEnsemble(l.map(function (m) { var d = detailDuMembre(m); return { debut: d.debut, fin: d.fin }; }));
     var tuiles = [
       { cle: 'volume', valeur: o.tonnes(base.tonnage_kg), libelle: 'volume' },
-      { cle: 'series', valeur: String(base.series), libelle: 'séries' },
-      { cle: 'exercices', valeur: String(exercices.length), libelle: 'exercices' }
+      { cle: 'series', valeur: String(base.series), libelle: racine.THModele.pluriel(base.series, 'série') },
+      { cle: 'exercices', valeur: String(exercices.length), libelle: racine.THModele.pluriel(exercices.length, 'exercice') }
     ];
     if (ensemble >= 60) tuiles.push({ cle: 'ensemble', valeur: o.duree(Math.round(ensemble / 60) * 60), libelle: 'ensemble' });
     var records = [];

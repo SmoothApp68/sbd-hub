@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "dm-repos-apres-la-fin",
+    "fichier": "v2/js/app.js",
+    "ancien": "    if (!reposUtile(q)) return;",
+    "nouveau": "",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-repos-recharge.test.js"
+    ]
+  },
+  {
+    "nom": "dm-source-rouverte",
+    "fichier": "v2/js/plan.js",
+    "ancien": "    if (f.rouvert) fait.rouvert = ",
+    "nouveau": "    if (f.jamaisRouvert) fait.rouvert = ",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-defauts-moyens-coach.test.js"
+    ]
+  },
+  {
+    "nom": "dm-descente-comptee-comme-montee",
+    "fichier": "v2/js/plan.js",
+    "ancien": "var monteDePlusieurs = !!s && s.crans > 1 && !(nombre(s.depuis) !== null && s.charge < s.depuis - 1e-9);",
+    "nouveau": "var monteDePlusieurs = !!s && s.crans > 1;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-calage-premiere-seance.test.js"
+    ]
+  }
+]

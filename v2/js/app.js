@@ -19042,7 +19042,7 @@
         surLevier: (function () {
           var iL = seance ? (seance.exercices || []).findIndex(function (z) { return z && z.exercise_slug === slug; }) : -1;
           return iL >= 0 && xPlan.escalier && xPlan.escalier.carte && xPlan.escalier.carte.type === Moteur.MARCHE_LEVIERS
-            ? function (cle) { afficherSaisie(); repondreLevier(iL, cle); } : null;
+            ? function (cle) { ouvrirLaSeance(); repondreLevier(iL, cle); } : null;
         })()
       } : null,
       surMarche: function (s) { afficherExercice(s); },

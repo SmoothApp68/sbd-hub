@@ -9900,6 +9900,8 @@
       return s && dans(s.date) && nombre(s.palier) !== null && nombre(s.niveau) !== null;
     }).slice().sort(function (a, b) { return avantAlpha(String(jourCivil(a.date)), String(jourCivil(b.date))); });
   }
+  // Un exercice ne se compare qu'avec au moins 2 séances de travail dans la fenêtre : avec une seule, première et dernière charge sont la même.
+  var SEANCES_MIN_BLOC_LU = 2;
   function bilanDuBloc(bloc, seances, paris) {
     var d = bloc ? numeroDuJour(jourCivil(bloc.debut)) : null;
     var n = bloc ? nombre(bloc.semaines) : null;
@@ -9918,6 +9920,8 @@
       var premiere = [nombre(a.palier), nombre(a.niveau)], derniere = [nombre(b.palier), nombre(b.niveau)];
       sortie.exercices[slug] = { premiere: premiere, derniere: derniere,
         change: !memeCharge(premiere[0], derniere[0]) || premiere[1] !== derniere[1] };
+      // Q66 (23/12/2026) : une seule séance n'a ni début ni fin de bloc à comparer — ni « inchangé », ni « charges tenues ».
+      if (l.length < SEANCES_MIN_BLOC_LU) sortie.exercices[slug].seanceUnique = true;
     });
     (paris || []).forEach(function (q) {
       if (!q || !racine.THBilan.compteLe(q) || exos.indexOf(q.exercice) < 0 || !dans(q.date)) return;
@@ -10088,6 +10092,15 @@
     return 'Décharge, semaine ' + nombreFr(semaine, regle('bloc.semaine')) + ' sur ' + nombreFr(semaines, regle('bloc.semaines')) +
       DEUX_POINTS + 'prévue par ton programme. ' + (marge === false ? FIN_DECHARGE_SANS_MARGE : FIN_DECHARGE);
   }
+  // Q66 (23/12/2026) — « Charges tenues sur 3 semaines. » : aucun exercice du bloc n'a changé (même charge, mêmes reps, première et dernière
+  // séance). Un FAIT, le même dans toutes les phases, sans adjectif ni jugement. N : les semaines du bloc hors semaine légère, la fenêtre que
+  // `bilanDuBloc` lit. Un exercice vu une seule fois ne prouve rien : la phrase se tait. `null` : rien à dire.
+  function phraseChargesTenues(bloc, exercices) {
+    var x = Object.keys(exercices || {}).map(function (slug) { return exercices[slug]; });
+    if (!x.length || x.some(function (e) { return e.change || e.seanceUnique; })) return null;
+    var n = nombre(bloc.semaines) - (bloc.decharge === true ? 1 : 0);
+    return n > 0 ? 'Charges tenues sur ' + nombreFr(n, regle('bloc.semaines')) + ' ' + Modele().pluriel(n, 'semaine') + '.' : null;
+  }
   // La carte de fin de bloc, en faits : le titre, une ligne par exercice
   // (`{ nom, valeur }` : deux colonnes, maquette cycles v1), les paris, le pari de programme s'il y en avait un, et le bloc suivant.
   // `noms` : `{ [slug]: nom }` ; `pari` : `{ predite, observee }` ou `null`.
@@ -10095,10 +10108,12 @@
     if (!bloc || !bilan) return null;
     var nom = function (s) { return noms && noms[s] ? noms[s] : s; };
     var cP = cite(FAIT, { quoi: 'bilan' });
+    // Rien n'a changé dans tout le bloc : « Charges tenues sur 3 semaines. » le dit une fois, les lignes ne répètent pas « inchangé ».
+    var tenues = phraseChargesTenues(bloc, bilan.exercices);
     var lignes = (bloc.exercices || []).filter(function (s) { return bilan.exercices[s]; }).map(function (s) {
       var x = bilan.exercices[s];
       return { nom: nom(s), valeur: chargeFois(x.premiere[0], x.premiere[1], cP) +
-        (x.change ? ' → ' + chargeFois(x.derniere[0], x.derniere[1], cP) : ', inchangé') };
+        (x.change ? ' → ' + chargeFois(x.derniere[0], x.derniere[1], cP) : tenues || x.seanceUnique ? '' : ', inchangé') };
     });
     var p = bilan.paris, t = bilan.tenus;
     var ce = phases ? 'cette phase' : 'ce bloc';
@@ -10121,7 +10136,7 @@
       return {
         titre: 'Ta phase est terminée.',
         entete: 'Pendant cette phase',
-        lignes: lignes, paris: phraseParis, pari: phrasePari,
+        lignes: lignes, tenues: tenues, paris: phraseParis, pari: phrasePari,
         suivant: suivant ? 'La suivante' + DEUX_POINTS + nS + ' semaines, la dernière de décharge. Tes zones restent celles de tes routines.' : null,
         suivantZone: null,
         commencer: suivant ? 'Commencer une phase de ' + nS + ' semaines' : null,
@@ -10139,7 +10154,7 @@
     return {
       titre: 'Ton bloc ' + libelleZoneDeBloc(bloc.zone) + ' est terminé.',
       entete: 'Pendant ce bloc',
-      lignes: lignes, paris: phraseParis, pari: phrasePari,
+      lignes: lignes, tenues: tenues, paris: phraseParis, pari: phrasePari,
       suivant: zS ? (objectifDeForce(objectif) ? 'Le suivant, comme le font les programmes de force' : 'Le suivant') + DEUX_POINTS + suivantZone +
         ' sur tes mouvements à la barre, ' + nombreFr(suivant.semaines, regle('bloc.semaines')) + ' semaines' +
         (suivant.decharge ? ', décharge la dernière semaine' : '') + '. Les autres exercices gardent leur zone.' : null,
@@ -10158,8 +10173,6 @@
     return (blocs || []).filter(function (b) { return b && b.statut === 'termine' && fenetreDuBloc(b) !== null; })
       .slice().sort(function (a, b) { return avantAlpha(String(jourCivil(b.debut)), String(jourCivil(a.debut))); });
   }
-  // Un exercice ne se lit qu'avec au moins 2 séances de travail dans la fenêtre : avec une seule, première et dernière charge sont la même.
-  var SEANCES_MIN_BLOC_LU = 2;
   // LA CARTE D'UN BLOC TERMINÉ, en lecture seule : les MÊMES lignes et les MÊMES paris que `carteFinDeBloc` (`bilanDuBloc`, aucun second calcul),
   // sans geste ; le titre dit les dates (jamais un nombre de séances ni de semaines tenues). `prediteDuPari` : le pari de programme, ou `null`.
   function carteDeBlocTermine(bloc, seances, paris, noms, prediteDuPari, phases, objectif) {
@@ -10168,7 +10181,7 @@
     var bilan = bilanDuBloc(bloc, seances, paris);
     var lu = { exercices: {}, paris: bilan.paris, tenus: bilan.tenus };
     Object.keys(bilan.exercices).forEach(function (slug) {
-      if (seancesDeTravailDuBloc(bloc, seances, slug).length >= SEANCES_MIN_BLOC_LU) lu.exercices[slug] = bilan.exercices[slug];
+      if (!bilan.exercices[slug].seanceUnique) lu.exercices[slug] = bilan.exercices[slug];
     });
     var pari = nombre(prediteDuPari) !== null ? { predite: nombre(prediteDuPari), observee: progresDuBilan(bilan) } : null;
     var k = carteFinDeBloc(bloc, lu, noms, pari, phases, objectif);
@@ -10178,7 +10191,7 @@
         ' au ' + Modele().jourCourt(finDuBloc(bloc), cP),
       quand: (phases ? 'Phase' : libelleZoneDeBloc(bloc.zone)) + ', du ' + Modele().jourCourt(jourCivil(bloc.debut), cP) +
         ' au ' + Modele().jourCourt(finDuBloc(bloc), cP),
-      entete: k.entete, lignes: k.lignes, paris: k.paris, pari: k.pari, fenetre: fen
+      entete: k.entete, lignes: k.lignes, tenues: k.tenues, paris: k.paris, pari: k.pari, fenetre: fen
     };
   }
 

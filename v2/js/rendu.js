@@ -1917,20 +1917,25 @@
   // 13/12/2026 (« Blocs terminés », MOTEUR §9.55) — « Blocs terminés — Hypertrophie, du 2 nov. au 6 déc. » : une ligne qui déplie les cartes, du plus récent
   // au plus ancien. LECTURE SEULE : aucun geste (ni Commencer, ni Ajuster, ni Arrêter), rien n'est écrit ; chaque carte dit ce que le moteur a écrit.
   var RECORDS_MONTRES_DU_BLOC = 3;
+  // Le bilan d'un bloc, écrit une fois pour la carte de fin de bloc et pour « Blocs terminés » : l'en-tête, une rangée par exercice (le nom, puis
+  // sa première et sa dernière charge de travail), et « Charges tenues sur 3 semaines. » quand rien n'a changé (Q66, 23/12/2026).
+  function poserLeBilanDuBloc(c, k) {
+    if (!k.lignes.length) return;
+    c.appendChild(el('p', 'cfb-entete', k.entete));
+    var l = el('div', 'cfb-bilan');
+    k.lignes.forEach(function (x) {
+      var rg = el('div', 'cfb-ligne');
+      rg.appendChild(el('span', 'cfb-nom', x.nom));
+      rg.appendChild(el('span', 'cfb-valeur num', x.valeur));
+      l.appendChild(rg);
+    });
+    c.appendChild(l);
+    if (k.tenues) c.appendChild(el('p', 'cfb-paris cfb-tenues', k.tenues));
+  }
   function carteDeBlocTermine(k) {
     var c = el('div', 'carte-fin-bloc carte-bloc-lu');
     c.appendChild(el('p', 'cfb-titre', k.titre));
-    if (k.lignes.length) {
-      c.appendChild(el('p', 'cfb-entete', k.entete));
-      var l = el('div', 'cfb-bilan');
-      k.lignes.forEach(function (x) {
-        var rg = el('div', 'cfb-ligne');
-        rg.appendChild(el('span', 'cfb-nom', x.nom));
-        rg.appendChild(el('span', 'cfb-valeur num', x.valeur));
-        l.appendChild(rg);
-      });
-      c.appendChild(l);
-    }
+    poserLeBilanDuBloc(c, k);
     c.appendChild(el('p', 'cfb-paris', k.paris));
     if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));
     var m = k.medailles;
@@ -9157,17 +9162,7 @@
     var c = el('div', 'carte-fin-bloc');
     c.setAttribute('data-dossier', dossier);
     c.appendChild(el('p', 'cfb-titre', k.titre));
-    if (k.lignes.length) {
-      c.appendChild(el('p', 'cfb-entete', k.entete));
-      var l = el('div', 'cfb-bilan');
-      k.lignes.forEach(function (x) {
-        var rg = el('div', 'cfb-ligne');
-        rg.appendChild(el('span', 'cfb-nom', x.nom));
-        rg.appendChild(el('span', 'cfb-valeur num', x.valeur));
-        l.appendChild(rg);
-      });
-      c.appendChild(l);
-    }
+    poserLeBilanDuBloc(c, k);
     if (k.pourquoi) c.appendChild(el('p', 'cfb-paris cfb-pourquoi', k.pourquoi));
     c.appendChild(el('p', 'cfb-paris', k.paris));
     if (k.pari) c.appendChild(el('p', 'cfb-paris', k.pari));

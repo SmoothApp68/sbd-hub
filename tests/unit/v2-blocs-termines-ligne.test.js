@@ -57,6 +57,11 @@ describe('la ligne « Blocs terminés » de Progression', () => {
     expect(k.querySelectorAll('button')).toHaveLength(0);
     expect(k.textContent).not.toMatch(/Commencer|Ajuster|Arrêter/);
   });
+  test('Q66 — « Charges tenues sur 3 semaines. » se lit sous les lignes, avant les paris ; absente, aucun paragraphe vide', () => {
+    const k = sommaire([Object.assign({}, CARTE, { tenues: 'Charges tenues sur 3 semaines.' })]).querySelector('.carte-bloc-lu');
+    expect([...k.querySelectorAll('.cfb-paris')].map((n) => n.textContent).slice(0, 2)).toEqual(['Charges tenues sur 3 semaines.', CARTE.paris]);
+    expect(sommaire([CARTE]).querySelector('.cfb-tenues')).toBeNull();
+  });
   test('plusieurs blocs : une carte chacun, dans l’ordre reçu ; la ligne dit le plus récent', () => {
     const a = Object.assign({}, CARTE, { titre: 'Ton bloc Mix du 5 oct. au 1er nov.', quand: 'Mix, du 5 oct. au 1er nov.' });
     const c = sommaire([CARTE, a]);

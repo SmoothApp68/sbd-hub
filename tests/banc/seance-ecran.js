@@ -15156,7 +15156,8 @@ const SETS_IMPORTES = [
                    entete: (k.querySelector('.cfb-entete') || {}).textContent || null,
                    lignes: Array.from(k.querySelectorAll('.cfb-ligne')).map((x) =>
                      [x.querySelector('.cfb-nom').textContent, x.querySelector('.cfb-valeur').textContent]),
-                   paris: Array.from(k.querySelectorAll('.cfb-paris')).map((x) => x.textContent),
+                   tenues: (k.querySelector('.cfb-tenues') || {}).textContent || null,
+                   paris: Array.from(k.querySelectorAll('.cfb-paris:not(.cfb-tenues)')).map((x) => x.textContent),
                    suivant: (k.querySelector('.cfb-suivant') || {}).textContent || null,
                    gras: (k.querySelector('.cfb-suivant b') || {}).textContent || null,
                    gestes: Array.from(k.querySelectorAll('.cfb-gestes button')).map((b) => b.textContent) } : null };
@@ -15485,8 +15486,10 @@ const SETS_IMPORTES = [
     const h0 = await dossier('Alpha U53');
     ok('[C53] DISCRIMINANT — la fin du bloc : la carte EN TÊTE de l’écran, « Pendant ce bloc », le bilan en deux colonnes (hors décharge), les paris tenus',
       h0 && h0.fin && h0.fin.enTete && sp(h0.fin.titre) === 'Ton bloc Mix est terminé.' && h0.fin.entete === 'Pendant ce bloc' &&
-        JSON.stringify(h0.fin.lignes.map((l) => l.map(sp))) === JSON.stringify([['Alpha Cycle U53 (Barre)', '90 kg × 6, inchangé'],
-          ['Bêta Cycle U53 (Barre)', '72,5 kg × 6, inchangé']]) &&
+        JSON.stringify(h0.fin.lignes.map((l) => l.map(sp))) === JSON.stringify([['Alpha Cycle U53 (Barre)', '90 kg × 6'],
+          ['Bêta Cycle U53 (Barre)', '72,5 kg × 6']]) &&
+        // Q66 (23/12/2026) — une seule séance de travail par exercice dans ce bloc : rien à comparer, ni « inchangé », ni « Charges tenues ».
+        h0.fin.tenues === null &&
         sp(h0.fin.paris[0]) === 'Le coach avait fait 6 paris sur ce bloc : 6 ont tenu.',
       JSON.stringify(h0));
     ok('[C53] le bloc suivant par la règle fixe, sans jargon (sa zone en gras), et ses trois gestes',

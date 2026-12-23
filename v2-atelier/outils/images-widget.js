@@ -10,7 +10,7 @@ const TROIS_QUARTS = /^(traction|suspension_barre)/;
 // Le sol est vidé, jamais retiré : les parties du matériel portent leur rang (« poulie1 »).
 // La vue est agrandie en hauteur : la caméra recule d'autant (le cadrage reste celui de la fiche), plus une marge pour les bouts de barre.
 const http=require('http'),fs=require('fs'),path=require('path');
-const {chromium}=require('playwright');
+const {chromium}=require('playwright'),Garde=require('../../tests/banc/garde-reseau.js');
 const ROOT=path.join(__dirname,'../../v2'),MU=JSON.parse(fs.readFileSync(process.argv[2]));const part=Number(process.argv[3]||0),sur=Number(process.argv[4]||1),motif=new RegExp(process.argv[5]||'');
 let L=fs.readdirSync(ROOT+'/mouvements').filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5)).filter(s=>{const j=JSON.parse(fs.readFileSync(ROOT+'/mouvements/'+s+'.json'));return !!j.images&&!s.includes('--')&&motif.test(s)}).filter((s,i)=>i%sur===part);
 const srv=http.createServer((q,r)=>{const p=decodeURIComponent(q.url.split('?')[0]);
@@ -21,7 +21,7 @@ function rogner(){const c=document.querySelector('canvas.thm-canevas');const g=d
 <\/script><script src="/js/mouvement.js"></script>`)}
  fs.readFile(path.join(ROOT,p),(e,d)=>{if(e){r.statusCode=404;return r.end()}
   if(p.startsWith('/mouvements/')&&p.endsWith('.json')){const j=JSON.parse(d);if(j.materiel)j.materiel=j.materiel.map(x=>x.type!=='sol'&&x.type!=='repere'?x:{type:'machine',pieces:[]});if(TROIS_QUARTS.test(j.cle))j.vueInitiale='troisQuarts';const h0=j.hauteurVue||320;j.hauteurVue=Math.max(460,h0);if(j.camera)j.camera.dist*=j.hauteurVue/h0*(Number(new URL(q.url,'http://x').searchParams.get('recul'))||1.18);d=JSON.stringify(j)}r.end(d)})}).listen(0,async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined,args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const pg=await b.newPage({viewport:{width:800,height:1200},deviceScaleFactor:1});pg.on('pageerror',e=>console.log('ERR',e.message));pg.on('console',m=>{if(m.type()==='error'&&/monter/.test(m.text()))console.log(m.text())});
+ const b=await Garde.lancer(chromium,{executablePath:process.env.CHROMIUM||undefined,args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const pg=await b.newPage({viewport:{width:800,height:1200},deviceScaleFactor:1});pg.on('pageerror',e=>console.log('ERR',e.message));pg.on('console',m=>{if(m.type()==='error'&&/monter/.test(m.text()))console.log(m.text())});
  await pg.goto('http://localhost:'+srv.address().port+'/r.html');
  for(const slug of L){const t=Date.now();try{const mu=MU[slug]||[[],[]];if(!MU[slug]){console.log('SANS CATALOGUE',slug);continue};
   let r;for(const recul of [1.18,1.5,2]){r=await pg.evaluate(async([slug,mu,p,recul])=>{const H=document.getElementById('h');H.innerHTML='';const h=THMouvement.monter(H,THMouvement.url(slug)+'?recul='+recul,{surErreur:e=>console.error('monter',e&&e.stack),commandes:false,legende:false,muscles:{primaires:mu[0],secondaires:mu[1],stabilisateurs:[]}});await h.pret;if(!h.carte)return null;const deux=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))));

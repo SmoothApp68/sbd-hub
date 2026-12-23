@@ -14699,7 +14699,7 @@
     };
     if (minutes && t.duree > minutes * 60) {
       var exemptes = Generateur.exemptsDesPriorites(t.reste.exercices.map(function (l) { return l.exercise_slug; }), Profil.prioritesDe(profil), t.index);
-      var resultat = Moteur.raccourcirRoutine(t.complet, minutes, exemptes);
+      var resultat = Moteur.raccourcirRoutine(t.complet, minutes, exemptes, { sansRepos: true });
       return Rendu.rendreCarteRaccourci(cible, {
         carte: Moteur.carteRaccourcir(t.complet, resultat, minutes, function (slug) { return Modele.nommer(t.index, slug); }, false),
         surRaccourcir: function () {

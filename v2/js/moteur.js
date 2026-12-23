@@ -4949,7 +4949,10 @@
   // se prend ailleurs). Sans lui (le défaut), rien n'est exempté : le comportement est celui de toujours. Quand
   // il ne reste que des exemptés à couper, la cible n'est pas atteinte : `tient = false`, la durée rendue est la
   // durée RÉELLE.
-  function raccourcirRoutine(structure, cibleMin, exemptes) {
+  // 23/12/2026 — `options.sansRepos` (le temps restant EN SÉANCE) : la séance est commencée, on ne regroupe pas d'exercices en superset et on ne
+  // raccourcit aucun repos (étapes 4 et 5) ; on ne retire que des séries, puis une isolation redondante. Même fonction, aucune seconde règle.
+  function raccourcirRoutine(structure, cibleMin, exemptes, options) {
+    var sansRepos = !!(options && options.sansRepos);
     var r = copieStructure(structure);
     var max = Number(cibleMin) * SECONDES_PAR_MINUTE;
     var journal = [];
@@ -5012,7 +5015,7 @@
     var isolationLibre = function (e) { return libre(e) && estIsolation(e) && !enDuree(e) && e.tr > 0; };
 
     // 4. les supersets : la paire de voisins qui économise le plus (le premier membre perd son repos).
-    for (;;) {
+    while (!sansRepos) {
       if (tient()) return fin();
       var paire = -1, gain = 0;
       for (var a = 0; a + 1 < r.length; a++) {
@@ -5033,7 +5036,7 @@
     }
 
     // 5. les repos des isolations : 90 s, puis 60 s (un repos porté par un superset ou sans réglage ne bouge pas).
-    [REPOS_ISOLATION_HAUT, REPOS_ISOLATION_BAS].forEach(function (plafond) {
+    (sansRepos ? [] : [REPOS_ISOLATION_HAUT, REPOS_ISOLATION_BAS]).forEach(function (plafond) {
       for (var k2 = 0; k2 < r.length; k2++) {
         if (tient()) return;
         var ex = r[k2];

@@ -123,11 +123,28 @@ describe('câblage de l’écran (app.js)', () => {
     expect(APP).toMatch(/feuille = \{ quoi: 'machine', iBloc: iBloc, cibleExo: iExo \}/);
   });
   test('le temps restant lit la même compression que « J’ai peu de temps » (aucune seconde règle)', () => {
-    expect(APP).toMatch(/Moteur\.raccourcirRoutine\(t\.complet, minutes, exemptes\)/);
+    expect(APP).toMatch(/Moteur\.raccourcirRoutine\(t\.complet, minutes, exemptes, \{ sansRepos: true \}\)/);
     expect(APP).toMatch(/Moteur\.carteRaccourcir\(t\.complet, resultat, minutes/);
     expect(APP).toMatch(/Seance\.appliquerLeRaccourci\(seance, t\.reste, applique\)/);
   });
   test('la fiche de sécurité s’ouvre à la création de la séance, pas pendant l’effort', () => {
     expect(APP).toMatch(/await apresCreationPourLeGroupe\(\);\n    \/\/ 23\/12\/2026[^\n]*\n    ouvrirLaFicheDeSecurite\(\);/);
+  });
+});
+
+describe('le temps restant ne retire que des séries (la carte acceptée) : ni superset, ni repos raccourci', () => {
+  const iso = (slug, muscle) => ({ slug, mesure: null, repos: 120, ch: 0, tr: 4, deg: 0, rec: 0, duree: null, prim: [muscle], sec: [], stab: [], equipement: 'haltere', groupe: null });
+  const structure = () => [iso('curl', 'biceps'), iso('extension_triceps', 'triceps'), iso('elevations', 'deltoides')];
+  test('avec « sansRepos » : aucun superset, aucun repos changé, des séries en moins', () => {
+    const total = M.dureeEstimee(structure());
+    const r = M.raccourcirRoutine(structure(), Math.floor(total / 60 * 0.7), [], { sansRepos: true });
+    expect(r.journal.filter((j) => j.quoi === 'superset' || j.quoi === 'repos')).toEqual([]);
+    expect(r.exercices.every((e) => e.repos === 120 && e.groupe === null)).toBe(true);
+    expect(r.exercices.reduce((n, e) => n + e.tr, 0)).toBeLessThan(12);
+  });
+  test('sans l’option, « J’ai peu de temps » garde ses supersets et ses repos (rien ne change au démarrage)', () => {
+    const total = M.dureeEstimee(structure());
+    const r = M.raccourcirRoutine(structure(), Math.floor(total / 60 * 0.7), []);
+    expect(r.journal.some((j) => j.quoi === 'superset' || j.quoi === 'repos')).toBe(true);
   });
 });

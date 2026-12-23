@@ -49,7 +49,7 @@
   // construction), sont TOUTES à 0 rep, et il y en a au moins une. Une rep vide n'est pas un zéro (152 : les reps vides sont ignorées) ;
   // une seule rep lisible différente de 0 suffit à ne pas l'être. Rend `{ n, charge }` — `n` : le nombre de séries lues, `charge` : la
   // plus légère charge tentée (`null` si une charge manque) — ou `null`. Lue par le moteur (`contratDe`, le drapeau `zero`) et par
-  // `faits.premierEssaiRate` ; aucune autre copie.
+  // `faits.essaiAZero` ; aucune autre copie.
   // R2a (20/11/2026, MOTEUR §9.42 bis) — la charge `Ch` IGNORE les reculs (« la plus légère charge tentée » d'une séance à zéro est celle de la grosse série, pas d'un recul
   // plus léger : le coach ne baisse pas sur la charge d'un recul), sauf si la séance n'a que des reculs. La DÉTECTION du zéro ne change pas : toutes les séries lues,
   // reculs compris, sont à 0 rep (un recul réussi après une grosse série à 0 : la séance n'est pas « toute à zéro »).

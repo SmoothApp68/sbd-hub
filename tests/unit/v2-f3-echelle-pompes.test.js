@@ -83,7 +83,7 @@ describe('245 F3 (c) — une tenue n’est jamais proposée à un exercice en re
   });
 });
 
-describe('245 F3 (b) — depuis une aide, 0 rep stricte au premier essai : la marche d’en dessous tout de suite', () => {
+describe('F3 (b) — 0 rep au poids du corps : la marche d’en dessous tout de suite', () => {
   const SLUG = 'tractions';
   const FIN = '2026-10-21T10:00:00+00:00';
   let n = 0;
@@ -104,28 +104,31 @@ describe('245 F3 (b) — depuis une aide, 0 rep stricte au premier essai : la ma
       reglage: 'franc', paris: [], suites: {}, phase: 'maintien', debutant: false,
       volume: { dos: { place: true, moyenne: 8, seuil: 10, fenetres: 12 } },
       escalier: { cartes: [], compteurs: [], noms: {}, seriesRoutine: { [SLUG]: 3 }, marches: marches || [], remplacants: {},
-        dessous: { [SLUG]: { slug: 'tractions_assistees', nom: 'Tractions assistées' } }, premierEssai: premier ? { [SLUG]: true } : {} }
+        dessous: { [SLUG]: { slug: 'tractions_assistees', nom: 'Tractions assistées' } }, aZero: premier ? { [SLUG]: (typeof premier === 'object' ? premier : { zeros: ['2026-10-14'] }) } : {} }
     };
     const p = T.planDeSeance(e);
     return { p, e, x: p.exercices[0] };
   }
   test('DISCRIMINANT — premier essai raté à 0 : la carte de la marche d’en dessous, d’emblée, et les invariants tiennent', () => {
     const { p, e, x } = planDe(true);
-    expect(x.escalier).toMatchObject({ marche: M.MARCHE_DESSOUS, compteur: 0, declenchement: true, premierEssai: true,
+    expect(x.escalier).toMatchObject({ marche: M.MARCHE_DESSOUS, compteur: 0, declenchement: true, aZero: true,
       dessous: { slug: 'tractions_assistees', nom: 'Tractions assistées' } });
-    expect(esp(x.escalier.carte.phrase)).toBe('Pas une rep sans aide, au premier essai.');
+    expect(esp(x.escalier.carte.phrase)).toBe('Pas une rep à ta dernière séance.');
     expect(x.escalier.carte.cible).toBe('tractions_assistees');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
-  test('sans le fait (plusieurs essais, ou pas venu d’une aide) : aucune carte', () => {
+  test('sans le fait (la dernière séance n’est pas à 0) : aucune carte', () => {
     expect(planDe(false).x.escalier).toBeFalsy();
   });
-  test('une marche déjà proposée à cet exercice ne revient pas', () => {
+  test('déjà proposée : pas de retour avant 4 séances de plus à 0, puis elle revient', () => {
     const deja = [{ exercice: SLUG, marche: M.MARCHE_DESSOUS, seance: 'AUTRE', reponse: 'refusee', jour: '2026-10-18' }];
     expect(planDe(true, deja).x.escalier).toBeFalsy();
+    const quatre = { zeros: ['2026-10-19', '2026-10-20', '2026-10-21', '2026-10-22'] };
+    expect(planDe(quatre, deja).x.escalier).toMatchObject({ aZero: true });
+    expect(planDe({ zeros: quatre.zeros.slice(1) }, deja).x.escalier).toBeFalsy();
   });
 
-  describe('le câblage : `faits.premierEssaiRate` lit le corpus et le catalogue, le plan en tire la carte', () => {
+  describe('le câblage : `faits.essaiAZero` lit le corpus et le catalogue, le plan en tire la carte', () => {
   const IDX = {
     tractions_assistees: ex('tractions_assistees', 1, { echelle: 'tractions', charge: 'assistance' }),
     tractions: ex('tractions', 2, { echelle: 'tractions' }),
@@ -138,37 +141,29 @@ describe('245 F3 (b) — depuis une aide, 0 rep stricte au premier essai : la ma
   };
   const serie = (slug, reps, type) => ({ exercise_slug: slug, reps, charge_kg: 0, type_serie: type || 'travail' });
 
-  test('DISCRIMINANT — une marche assistée faite, les tractions faites une fois à 0 rep : le fait est vrai', () => {
-    const c = corpus({ A: [serie('tractions_assistees', 8)], B: [serie('tractions', 0), serie('tractions', 0)] });
-    expect(Faits.premierEssaiRate(c, 'tractions', IDX)).toBe(true);
+  test('DISCRIMINANT — la dernière séance à 0 rep, sans jamais être passée par une aide : le fait est vrai', () => {
+    expect(Faits.essaiAZero(corpus({ B: [serie('tractions', 0), serie('tractions', 0)] }), 'tractions', IDX)).toEqual({ zeros: ['2026-10-10'] });
   });
-  test('DISCRIMINANT — jamais venu d’une aide (aucune marche assistée faite) : faux', () => {
-    expect(Faits.premierEssaiRate(corpus({ B: [serie('tractions', 0)] }), 'tractions', IDX)).toBe(false);
-  });
-  test('faits une deuxième fois, ou une rep : faux ; une chauffe ne compte pas', () => {
-    const aide = [serie('tractions_assistees', 8)];
-    expect(Faits.premierEssaiRate(corpus({ A: aide, B: [serie('tractions', 0)], C: [serie('tractions', 0)] }), 'tractions', IDX)).toBe(false);
-    expect(Faits.premierEssaiRate(corpus({ A: aide, B: [serie('tractions', 1)] }), 'tractions', IDX)).toBe(false);
-    expect(Faits.premierEssaiRate(corpus({ A: aide, B: [serie('tractions', 5, 'echauffement'), serie('tractions', 0)] }), 'tractions', IDX)).toBe(true);
+  test('toutes les séances à 0 sont rendues ; une séance avec une rep après éteint le fait ; une chauffe ne compte pas', () => {
+    const z = [serie('tractions', 0)];
+    expect(Faits.essaiAZero(corpus({ A: z, B: z, C: z }), 'tractions', IDX).zeros).toHaveLength(3);
+    expect(Faits.essaiAZero(corpus({ A: z, B: [serie('tractions', 1)] }), 'tractions', IDX)).toBeNull();
+    expect(Faits.essaiAZero(corpus({ B: [serie('tractions', 5, 'echauffement'), serie('tractions', 0)] }), 'tractions', IDX)).not.toBeNull();
   });
   test('PR 2 (MOTEUR §9.42) — une notion « toutes à 0 rep » (`THModele.seanceAZero`) : une rep vide n’est pas un zéro', () => {
-    const aide = [serie('tractions_assistees', 8)];
-    expect(Faits.premierEssaiRate(corpus({ A: aide, B: [serie('tractions', null), serie('tractions', null)] }), 'tractions', IDX)).toBe(false);
-    expect(Faits.premierEssaiRate(corpus({ A: aide, B: [serie('tractions', 0), serie('tractions', null)] }), 'tractions', IDX)).toBe(false);
-    expect(Faits.premierEssaiRate(corpus({ A: aide, B: [serie('tractions', 0), Object.assign(serie('tractions', 4), { hors_calcul: true })] }), 'tractions', IDX)).toBe(true);
+    expect(Faits.essaiAZero(corpus({ B: [serie('tractions', null), serie('tractions', null)] }), 'tractions', IDX)).toBeNull();
+    expect(Faits.essaiAZero(corpus({ B: [serie('tractions', 0), serie('tractions', null)] }), 'tractions', IDX)).toBeNull();
+    expect(Faits.essaiAZero(corpus({ B: [serie('tractions', 0), Object.assign(serie('tractions', 4), { hors_calcul: true })] }), 'tractions', IDX)).not.toBeNull();
   });
-  test('l’aide elle-même, un exercice sans échelle, ou sans catalogue : faux', () => {
-    const c = corpus({ A: [serie('tractions_assistees', 0)] });
-    expect(Faits.premierEssaiRate(c, 'tractions_assistees', IDX)).toBe(false);
-    expect(Faits.premierEssaiRate(corpus({ A: [serie('rowing', 0)] }), 'rowing', Object.assign({}, IDX, { rowing: { slug: 'rowing' } }))).toBe(false);
-    expect(Faits.premierEssaiRate(corpus({ A: [serie('tractions_assistees', 8)], B: [serie('tractions', 0)] }), 'tractions')).toBe(false);
+  test('une aide, une charge, ou sans catalogue : rien', () => {
+    expect(Faits.essaiAZero(corpus({ A: [serie('tractions_assistees', 0)] }), 'tractions_assistees', IDX)).toBeNull();
+    expect(Faits.essaiAZero(corpus({ A: [serie('tractions', 0)] }), 'tractions')).toBeNull();
   });
   test('DE BOUT EN BOUT — le fait des faits devient, dans le plan, la carte de la marche d’en dessous', () => {
-    const c = corpus({ A: [serie('tractions_assistees', 8)], B: [serie('tractions', 0)] });
-    const fait = Faits.premierEssaiRate(c, 'tractions', IDX);
-    expect(fait).toBe(true);
-    expect(esp(planDe(fait).x.escalier.carte.phrase)).toBe('Pas une rep sans aide, au premier essai.');
-    const rien = Faits.premierEssaiRate(corpus({ B: [serie('tractions', 0)] }), 'tractions', IDX);
+    const fait = Faits.essaiAZero(corpus({ B: [serie('tractions', 0)] }), 'tractions', IDX);
+    expect(esp(planDe(fait).x.escalier.carte.phrase)).toBe('Pas une rep à ta dernière séance.');
+    const rien = Faits.essaiAZero(corpus({ B: [serie('tractions', 3)] }), 'tractions', IDX);
+    expect(rien).toBeNull();
     expect(planDe(rien).x.escalier).toBeFalsy();
   });
 });

@@ -18386,8 +18386,10 @@ const SETS_IMPORTES = [
     await fermerApercu();
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle' }, 3);
     nomsJ = tousLesNoms(ap);
-    ok('[R60] J — ⚠️ « 1 à 3 ans », Muscle (qui a des abdos) : les tractions et le relevé de genoux suspendu reviennent',
-      ap.ouverte && nomsJ.indexOf(nomDe('tractions')) >= 0 && nomsJ.indexOf(nomDe('releve_de_genoux_suspendu')) >= 0, JSON.stringify(nomsJ));
+    // 23/12/2026 : sans traction dans l'historique, la poulie d'abord pour tous (comme en Forme) ; le relevé, lui, revient.
+    ok('[R60] J — ⚠️ « 1 à 3 ans », Muscle (qui a des abdos) : le relevé de genoux suspendu revient ; sans traction dans l’historique, la poulie',
+      ap.ouverte && nomsJ.indexOf(nomDe('tractions')) < 0 && nomsJ.indexOf(nomDe('tirage_poitrine_poulie')) >= 0
+        && nomsJ.indexOf(nomDe('releve_de_genoux_suspendu')) >= 0, JSON.stringify(nomsJ));
     await fermerApercu();
     ap = await apercuDe({ anciennete: 'moins_1_an', objectif: 'muscle' }, 3);
     nomsJ = tousLesNoms(ap);

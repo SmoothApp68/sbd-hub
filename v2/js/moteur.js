@@ -11028,13 +11028,13 @@
       oui: ouiMarche(nom), non: NON_MARCHE
     };
   }
-  // 245 (F3, MOTEUR §9.35) — LA MÊME CARTE, au premier essai sans aide raté à 0 : un fait (« Pas une rep sans aide, au premier essai. » : un fait, aucun nombre à sourcer), la
-  // marche d'en dessous, « Ajouter <nom> » / « Pas maintenant ». Aucun compte de séances : une seule suffit, c'est tout le sens.
-  function carteDessousPremierEssai(nom) {
+  // MOTEUR §9.35 — LA MÊME CARTE, après une séance à 0 rep : un fait (aucun nombre à sourcer), la marche d'en dessous,
+  // « Ajouter <nom> » / « Pas maintenant ». Aucun compte de séances : une seule suffit.
+  function carteDessousAZero(nom) {
     if (!nom) return null;
     return {
-      type: MARCHE_DESSOUS, nom: nom, premierEssai: true,
-      phrase: 'Pas une rep sans aide, au premier essai.',
+      type: MARCHE_DESSOUS, nom: nom, aZero: true,
+      phrase: 'Pas une rep à ta dernière séance.',
       oui: ouiMarche(nom), non: NON_MARCHE
     };
   }
@@ -15940,7 +15940,7 @@
     MARCHE_LEVIERS: MARCHE_LEVIERS,
     MARCHE_DESSOUS: MARCHE_DESSOUS,
     carteDessous: carteDessous,
-    carteDessousPremierEssai: carteDessousPremierEssai,
+    carteDessousAZero: carteDessousAZero,
     detailDessous: detailDessous,
     LEVIER_REMPLACEMENT: LEVIER_REMPLACEMENT,
     LEVIER_TEMPO: LEVIER_TEMPO, detailDuTempo: detailDuTempo,

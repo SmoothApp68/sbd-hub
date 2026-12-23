@@ -1664,14 +1664,14 @@ dernier max) ; I55 (ni pari, ni consigne, ni chauffe, ni dégressive, ni message
 **Les chauffes ne tombent jamais seules**, et **les charges ne changent pas** : les consignes des exercices gardés sont celles de la séance complète. **Une cible inatteignable** (les planchers atteints avant la cible) : la carte montre la version la plus courte possible, **sans prétendre tenir la cible** — « Au plus court : 35 min (estimation) » — et le bouton dit « Raccourcir à 35 min » ; la référence rend `tient = false`.
 
 **Avec le reste du coach** (précisé le 04/10/2026) :
-- **Une réduction s'applique une seule fois, sur la routine** (la règle du 02/10 pour le remplacement) : dans une séance raccourcie, la semaine allégée et la série de plus lisent **le nombre de séries de la routine complète**, jamais celui de la séance.
+- **Une réduction s'applique une seule fois, sur la routine** (la règle du 02/10 pour le remplacement) : dans une séance raccourcie, la semaine allégée, la série de plus et la reprise (23/12/2026) lisent **le nombre de séries de la routine complète**, jamais celui de la séance.
 - **Pendant une semaine allégée, « J'ai peu de temps » n'apparaît pas** : la séance est déjà plus courte, et la routine affiche à la place sa durée allégée — « Semaine allégée : environ 50 min (estimation) ». En « Juste un carnet » au profil, il n'y a jamais de semaine allégée : le geste apparaît (précisé le 07/10/2026, #382).
 - **La question de fin de séance** (ECRAN-SAISIE §6.3) ne propose jamais de retirer de la routine un exercice enlevé par le raccourcissement.
 - **Dans l'estimation, un exercice retiré ou un cardio mis à part ne compte pas**, pas même son changement d'exercice.
 - Une séance raccourcie, faite à la charge proposée, compte comme suivie pour le compteur de stagnation (§12.9) : sans progrès, il avance d'une séance.
 
 
-**Invariant I32** : une séance raccourcie garde, pour chaque muscle principal de la routine, au moins une série de travail ; le premier exercice garde au moins 2 séries de travail et toutes ses chauffes ; aucune charge ne diffère de la consigne de la séance complète.
+**Invariant I32** : une séance raccourcie garde, pour chaque muscle principal de la routine, au moins une série de travail ; le premier exercice garde au moins 2 séries de travail (ou toutes celles de la séance du jour quand une reprise lui en laisse une, 23/12/2026) et toutes ses chauffes ; aucune charge ne diffère de la consigne de la séance complète.
 
 **Référence** : `simu_raccourcir.py` (`duree`, `raccourcir`) ; cas `cas_raccourcir51.json`.
 

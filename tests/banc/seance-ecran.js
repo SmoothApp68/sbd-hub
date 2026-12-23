@@ -33334,6 +33334,85 @@ const SETS_IMPORTES = [
     await aller('/saisie');
   }
 
+  console.log('\n══ reprise-accueil. « OUI, ON REPART EN DOUCEUR » : LA CARTE DE L’ACCUEIL ANNONCE LA SÉANCE QUI SERA CRÉÉE (23/12/2026) ══');
+  //
+  // ⚠️ CONFIGURATION DISCRIMINANTE : 100 jours sans séance, une routine de 3 exercices × 3 séries. La carte dit d'abord la routine entière ; touché « Oui », SANS quitter
+  // l'accueil, elle passe à 6 séries et à une durée plus courte ; la séance démarrée depuis elle a exactement ces 6 séries. La routine, elle, garde ses 9 séries.
+  {
+    const erreursAvant = erreurs.length;
+    const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
+    const violationsAvant = gardeBanc.violations;
+    const nbCatAvant = CATALOGUE.length;
+    const sessionsAvant = base.sessions, setsAvant = base.sets, parisAvant = base.predictions;
+    const routinesAvant = ROUTINES.splice(0, ROUTINES.length);
+    const profilAvant = Object.assign({}, base.profiles[0]);
+    const rendreLesBlocs = await retirerBlocsDeLAppareil();
+    const nb = (x) => JSON.stringify(x === undefined ? null : x).replace(/[\u00a0\u202f]/g, ' ');
+    const EXOS_RA = [['ra-dev', 'Développé RA', 'pectoraux'], ['ra-tirage', 'Tirage RA', 'dos'], ['ra-presse', 'Presse RA', 'quadriceps']];
+    EXOS_RA.forEach(([slug, nom, muscle]) => CATALOGUE.push({ slug, nom: nom + ' (Machine)', mesure: 'charge_reps', charge: 'externe', equipement: 'machine',
+      muscles_primaires: [muscle], muscles_secondaires: [], muscles_stabilisateurs: [], schema_mouvement: null }));
+    base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null,
+      cartes_semaine: null, priorites: null });
+    ROUTINES.push({ id: 'r-ra', nom: 'Corps entier RA', note: null, archivee_a: null, created_at: '2026-01-05T10:00:00.000Z', updated_at: '2026-01-05T10:00:00.000Z',
+      routine_exercises: EXOS_RA.map(([slug], rang) => ({ id: 're-ra-' + rang, routine_id: 'r-ra', exercise_slug: slug, rang, zone: null, repos_cible_s: 120,
+        groupe_superset: null, note: null, routine_sets: progr(3, 8) })) });
+    const tRA = Date.now();
+    base.sessions = []; base.sets = []; base.predictions = [];
+    [114, 107, 100].forEach((jours) => {
+      const id = 'ra-' + jours, debut = ilYa(jours * 86400000, tRA).toISOString();
+      base.sessions.push({ id, user_id: 'u-banc', titre: 'Corps entier RA', debut, fin: finDe(debut, tRA).toISOString(), statut: 'terminee', note: null, salle: null,
+        salle_norme: null, routine_id: 'r-ra', source: 'app', created_at: debut, gestes: null });
+      EXOS_RA.forEach(([slug], e) => [1, 2, 3].forEach((k) => base.sets.push({ id: id + '-' + e + '-' + k, session_id: id, user_id: 'u-banc', exercise_slug: slug, charge_kg: 60,
+        reps: 8, duree_s: null, distance_m: null, denivele_m: null, etages: null, elastique: null, type_serie: 'travail', rang: e * 3 + k, groupe_superset: null, validee_a: debut,
+        rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null, douleur: false, occurrence: null, hors_calcul: false })));
+    });
+    const metaRA = () => page.evaluate(() => ((document.querySelector('#prochaine-seance .prochaine-meta') || {}).textContent || '').replace(/[\u00a0\u202f]/g, ' '));
+    const minutesRA = (t) => Number((/nviron (\d+) min/.exec(t) || [])[1]);
+    try {
+      await aller('/');
+      await attendreQue(() => page.evaluate(() => /On repart en douceur/.test((document.getElementById('coach-accueil') || {}).textContent || '')), 15000, 'laQuestionRA');
+      const avantRA = await metaRA();
+      ok('[RA] avant la réponse : la routine entière, « 3 exercices · 9 séries » et sa durée', /3 exercices · 9 séries/.test(avantRA) && minutesRA(avantRA) > 0, nb(avantRA));
+      await page.evaluate(() => { Array.from(document.querySelectorAll('#coach-accueil button')).filter((b) => /^Oui/.test(b.textContent.trim()))[0].click(); });
+      await attendreQue(async () => /6 séries/.test(await metaRA()), 10000, 'laCarteApresOuiRA');
+      const apresRA = await metaRA();
+      ok('[RA] DISCRIMINANT — « Oui » : la carte passe à « 3 exercices · 6 séries », et la durée baisse', /3 exercices · 6 séries/.test(apresRA) && minutesRA(apresRA) < minutesRA(avantRA), nb([avantRA, apresRA]));
+      // La fiche de la routine : l'en-tête et les lignes disent le même compte. On démarre depuis elle.
+      await aller('/saisie');
+      await attendreQue(() => page.evaluate(() => !!document.querySelector('#liste-routines .routine')), 10000, 'laRoutineRA');
+      await page.click('#liste-routines .routine');
+      await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .fiche-demarrer')), 10000, 'laFicheRA');
+      const ficheRA = await page.evaluate(() => ({ meta: document.querySelector('#feuille-contenu .fiche-meta').textContent, ecarts: Array.from(document.querySelectorAll('#feuille-contenu .fiche-ecart')).map((x) => x.textContent) }));
+      ok('[RA] la fiche : « 3 exercices · 6 séries », et « Aujourd’hui : 2 séries au lieu de 3 » sous chaque exercice',
+        /3 exercices · 6 séries/.test(nb(ficheRA)) && ficheRA.ecarts.length === 3 && ficheRA.ecarts.every((x) => x === 'Aujourd’hui : 2 séries au lieu de 3'), nb(ficheRA));
+      await page.click('#feuille-contenu .fiche-demarrer');
+      await attendreQue(() => page.evaluate(() => { const v = document.getElementById('vue-seance'); return !!v && !v.hidden && document.querySelectorAll('#vue-seance .ligne-serie').length > 0; }), 10000, 'laSeanceRA');
+      const lireRA = () => page.evaluate(() => { const d = window.THPlan && window.THPlan.dernier;
+        return d ? { series: d.plan.exercices.map((x) => x.lignes.filter((l) => l.type === 'travail').length), erreurs: window.THPlan.verifierPlan(d.plan, d.entrees).erreurs } : null; });
+      await attendreQue(async () => { const l = await lireRA(); return !!l && nb(l.series) === '[2,2,2]'; }, 10000, 'lesSeriesDeLaSeanceRA');
+      const creee = await lireRA();
+      ok('[RA] …et la séance créée a exactement ces séries : 2, 2 et 2, un plan propre', !!creee && nb(creee.series) === '[2,2,2]' && creee.erreurs.length === 0, nb(creee));
+      ok('[RA] la routine n’a pas changé : 3 séries par exercice', ROUTINES[0].routine_exercises.every((e) => e.routine_sets.length === 3), nb(ROUTINES[0].routine_exercises.map((e) => e.routine_sets.length)));
+      await abandonner();
+    } catch (e) {
+      ok('[RA] [exception] la section a pu se jouer jusqu’au bout', false, String(e && e.stack || e).slice(0, 600));
+      await remettreAPropre();
+    }
+    recapDesDefauts();
+    ok('[RA] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
+      base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,
+      nb([base.journal.filter((j) => j.op === 'refus').slice(refusAvant), gardeBanc.liste.slice(-2), erreurs.slice(erreursAvant)]));
+    base.sessions = sessionsAvant;
+    base.sets = setsAvant;
+    base.predictions = parisAvant;
+    CATALOGUE.length = nbCatAvant;
+    ROUTINES.length = 0;
+    routinesAvant.forEach((r) => ROUTINES.push(r));
+    base.profiles[0] = profilAvant;
+    rendreLesBlocs();
+    await aller('/saisie');
+  }
+
   console.log('\n══ ok-ferme. LA CASE DES REPS : LA TOUCHE DU CLAVIER DIT « OK », ENTRÉE FERME LE CLAVIER ET NE VALIDE RIEN (ECRAN-SAISIE §7 quinvicies quinquies, 25/11/2026) ══');
   {
     const erreursAvant = erreurs.length;

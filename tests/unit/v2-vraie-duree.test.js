@@ -145,10 +145,10 @@ describe('la coupe se juge sur la semaine : le repère de 4 séries par muscle',
 describe('l’écran : ce qui lit la mesure, et ce qui garde l’estimation générale (app.js)', () => {
   const corps = (nom) => { const i = APP.indexOf('  function ' + nom + '('); return APP.slice(i, APP.indexOf('\n  }\n', i)); };
   const bac = (ps, profil, allegee) => {
-    const ctx = { Moteur: M, profil: profil || null, catalogueIndexe: () => CAT, avecLesAjoutsDeLaSemaine: (r) => ({ routine: r }), chauffesPrevuesDeLaRoutine: () => [],
+    const ctx = { Moteur: M, profil: profil || null, catalogueIndexe: () => CAT, avecLesAjoutsDeLaSemaine: (r) => ({ routine: r }), chauffesPrevuesDeLaRoutine: () => [], seriesGardeesAuRetour: () => [],
       semaineAllegeeEnCours: () => !!allegee, parSerieDeLaPersonne: () => ps, r: ROUTINE };
     vm.createContext(ctx);
-    ['ciblesPlusCourtes', 'structureDeLaRoutine', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(corps(n) + '\n  }', ctx));
+    ['ciblesPlusCourtes', 'structureDeLaRoutine', 'structureDuJour', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(corps(n) + '\n  }', ctx));
     return vm.runInContext('tempsDeLaRoutine(r)', ctx);
   };
   test('l’accueil et la feuille disent la durée mesurée ; les choix proposés aussi', () => {

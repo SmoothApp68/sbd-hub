@@ -442,8 +442,8 @@ describe('51-1 ter — « J’ai peu de temps » se tait pendant une semaine all
       avecLesAjoutsDeLaSemaine: (r) => ({ routine: r, mentions: [] })
     };
     vm.createContext(ctx);
-    ctx.chauffesPrevuesDeLaRoutine = () => [];
-    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'structureDeLaRoutine', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(extraire(APP, n), ctx));
+    ctx.chauffesPrevuesDeLaRoutine = () => []; ctx.seriesGardeesAuRetour = () => [];
+    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'structureDeLaRoutine', 'structureDuJour', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(extraire(APP, n), ctx));
     return ctx;
   }
   const sp = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
@@ -507,7 +507,7 @@ describe('51-1 ter — la séance raccourcie : la semaine allégée et la série
       avantDeCommencer: (commencer) => commencer()
     };
     vm.createContext(ctx);
-    ctx.chauffesPrevuesDeLaRoutine = () => [];
+    ctx.chauffesPrevuesDeLaRoutine = () => []; ctx.seriesGardeesAuRetour = () => [];
     ['demarrerSeance', 'creerSeance', 'nombreDeSeriesDeTravail', 'routineAFiger'].forEach((nom) => vm.runInContext(extraire(APP, nom), ctx));
     vm.runInContext('var Modele = THModele;', Object.assign(ctx, { THModele: Modele }));
     const complet = M.structureDeRoutine(ROUTINE.exercices, CATALOGUE);
@@ -521,6 +521,15 @@ describe('51-1 ter — la séance raccourcie : la semaine allégée et la série
     // FAI-3 — la séance garde ce que la routine COMPLÈTE prévoyait, jamais la version raccourcie.
     expect(ctx.seance.prevu.filter((x) => x.slug === 'couche')[0].n).toBe(4);
     expect(ctx.seance.raccourcie).toMatchObject({ cible: 20, retires: ['re-incline', 're-tapis2'] });
+    expect([ctx.seance.raccourcie.duJour, ctx.seance.gestes.map((g) => g.geste)]).toEqual([undefined, ['raccourci']]);
+    // 23/12/2026 — le jour d'une reprise, la coupe part de la séance du jour (4 séries → 2) : la base reste la routine complète (jamais 60 % de 60 %), et le geste
+    // du coach est noté pour les exercices qu'il a réduits.
+    const duJour = M.structureDuRetour(complet, complet.map((e) => (e.slug === 'couche' ? 2 : null)));
+    Object.assign(ctx, { routinesHeritees: {}, reculsHerites: {}, raccourci: { cible: 20, complet, duJour, resultat: M.raccourcirRoutine(duJour, 20) } });
+    await vm.runInContext('demarrerSeance(routine, raccourci)', ctx);
+    expect([vm.runInContext('nombreDeSeriesDeTravail("couche")', ctx), vm.runInContext('routineAFiger("couche")', ctx)]).toEqual([2, 4]);
+    expect([ctx.seance.raccourcie.complet === complet, ctx.seance.raccourcie.duJour === duJour]).toEqual([true, true]);
+    expect(ctx.seance.gestes.filter((g) => g.geste === 'reprise_series')).toEqual([{ geste: 'reprise_series', slug: 'couche' }]);
   });
 });
 
@@ -545,8 +554,8 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
     ctx.demarrerSeance = (r, rac) => { ctx.demarre = { r, rac }; };
     ctx.parSerieDeLaPersonne = () => null; ctx.semaineDeLaCoupe = () => null; ctx.optionsDeLaCoupe = () => ({}); ctx.phraseDeLaSemaineCoupee = () => null;
     vm.createContext(ctx);
-    ctx.chauffesPrevuesDeLaRoutine = () => [];
-    ['structureDeLaRoutine', 'montrerCarteRaccourci'].forEach((nom) => vm.runInContext(extraire(APP, nom), ctx));
+    ctx.chauffesPrevuesDeLaRoutine = () => []; ctx.seriesGardeesAuRetour = () => [];
+    ['structureDeLaRoutine', 'structureDuJour', 'montrerCarteRaccourci'].forEach((nom) => vm.runInContext(extraire(APP, nom), ctx));
     return ctx;
   }
 
@@ -590,6 +599,19 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
     expect(rac.resultat.exercices[4].tr).toBe(3);   // l'oiseau de la routine, aussi, entier
   });
 
+  test('⚠️ DISCRIMINANT — le jour d’une reprise, la coupe part de la séance du jour et la base voyage à côté : la routine complète', () => {
+    const c = contexte(), n = ROUTINE.exercices.map((e) => (e.exercise_slug === 'couche' ? 2 : null));
+    c.seriesGardeesAuRetour = () => n;
+    c.routine = ROUTINE;
+    vm.runInContext('montrerCarteRaccourci(routine, 45)', c);
+    c.vue.surRaccourcir();
+    const { rac } = c.demarre, i = rac.complet.findIndex((e) => e.slug === 'couche');
+    expect([rac.complet[i].tr, rac.duJour[i].tr, rac.resultat.exercices[i].tr]).toEqual([4, 2, 2]);
+    expect(rac.resultat.duree_s).toBe(M.raccourcirRoutine(rac.duJour, 45).duree_s);
+    // La carte ne présente pas comme une coupe ce que la reprise retire : le couché n'y est pas (« 4 → 2 séries »).
+    expect(c.vue.carte.lignes.join()).not.toMatch(/ouché[^,]*→/);
+  });
+
   test('la durée dite sur la routine et sur la feuille « peu de temps » est celle de la séance servie', () => {
     const ctx = {
       Moteur: Object.assign({}, M, { periodeAllegee: () => null }), profil: null, parSerieDeLaPersonne: () => null, semaineDeLaCoupe: () => null, optionsDeLaCoupe: () => ({}), phraseDeLaSemaineCoupee: () => null, parisEscalierConnus: () => [], catalogueIndexe: () => CATALOGUE,
@@ -597,8 +619,8 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
       avecLesAjoutsDeLaSemaine: (r) => (r && r.id === 'r-1' ? servie() : { routine: r, mentions: [] })
     };
     vm.createContext(ctx);
-    ctx.chauffesPrevuesDeLaRoutine = () => [];
-    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'structureDeLaRoutine', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(extraire(APP, n), ctx));
+    ctx.chauffesPrevuesDeLaRoutine = () => []; ctx.seriesGardeesAuRetour = () => [];
+    ['semaineAllegeeEnCours', 'ciblesPlusCourtes', 'structureDeLaRoutine', 'structureDuJour', 'tempsDeLaRoutine'].forEach((n) => vm.runInContext(extraire(APP, n), ctx));
     ctx.r = ROUTINE;
     const t = vm.runInContext('tempsDeLaRoutine(r)', ctx);
     const attendu = M.texteDureeEstimee(M.dureeEstimee(M.structureDeRoutine(servie().routine.exercices, CATALOGUE)));

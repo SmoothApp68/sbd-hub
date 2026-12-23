@@ -1891,6 +1891,10 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'structureAllegee', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.18 (51-1 ter) : la durée allégée de la routine se lit par la même part allégée que la séance ' +
       '(`seriesAllegees`, §14.4) ; l’écran n’enlève aucune série lui-même.' },
+  { notion: 'la structure d’une séance de reprise (les séries que chaque exercice gardera ce jour-là)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'structureDuRetour', lecteurs: ['app.js'],
+    raison: 'Delta « la durée d’une séance de reprise » : le compte vient de la consigne du plan (`retourSeries`) ; la fonction ne fait que ' +
+      'le poser sur la structure, par la même découpe que la semaine allégée (`garderLesSeries`).' },
   { notion: 'les séries de travail qu’une semaine légère retire d’une routine', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'seriesEnMoins', lecteurs: ['app.js'],
     motif: /\.\s*seriesEnMoins\s*\(/,   // un appel : la carte lit le champ du même nom, déjà compté

@@ -61,9 +61,8 @@ le nombre de séries posé est le nombre annoncé. Une consigne marquée qui gar
 
 ## 6. Limites connues
 
-- **La durée dite sur l'accueil** lit la routine écrite : elle dit la durée entière ce jour-là (fil « Apprendre le métier de coach »).
-- **« J'ai peu de temps » le jour du retour** : la carte compte sur la routine entière ; la reprise retire ensuite ses lignes. La séance est plus courte que la carte ne le
-  dit, jamais plus longue.
+- **La durée et le nombre de séries dits sur la carte d'une routine, et « J'ai peu de temps » le jour du retour** : corrigés le même jour,
+  `deltas/2026-12-23-duree-d-une-reprise.md`.
 - **Les figures** (le choix « Garder ma figure » ou la marche d'en dessous) : le lot suivant.
 
 Tests : `tests/unit/v2-reprise-moins-de-series.test.js`, `tests/unit/v2-equilibres-188-2.test.js`, `tests/unit/v2-reprise-en-douceur.test.js`, `tests/unit/v2-allegee-ajout-et-place.test.js`.

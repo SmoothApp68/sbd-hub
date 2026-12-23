@@ -1,0 +1,102 @@
+[
+ {
+  "nom": "gels-de-la-seance-pas-rendus",
+  "fichier": "v2/js/app.js",
+  "ancien": "      debutantGele = avant.debutantGele; prudenceGelee = avant.prudenceGelee;\n",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-duree-dite.test.js"
+  ]
+ },
+ {
+  "nom": "duree-de-la-routine-entiere",
+  "fichier": "v2/js/app.js",
+  "ancien": "dite = Moteur.dureeEstimee(jour, ps);",
+  "nouveau": "dite = Moteur.dureeEstimee(structure, ps);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-duree-dite.test.js"
+  ]
+ },
+ {
+  "nom": "compte-de-la-routine-entiere",
+  "fichier": "v2/js/app.js",
+  "ancien": "seriesEnMoins: Moteur.seriesEnMoins(structure, jour),",
+  "nouveau": "seriesEnMoins: 0,",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-duree-dite.test.js"
+  ]
+ },
+ {
+  "nom": "sans-memoire",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (!retourMemo || !retourMemo.cle.every(function (x, i) { return x === cle[i]; })) retourMemo",
+  "nouveau": "if (true) retourMemo",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-duree-dite.test.js"
+  ]
+ },
+ {
+  "nom": "base-raccourcie",
+  "fichier": "v2/js/app.js",
+  "ancien": "cible: raccourci.cible, complet: raccourci.complet,\n",
+  "nouveau": "cible: raccourci.cible, complet: raccourci.duJour,\n",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-peu-de-temps.test.js"
+  ]
+ },
+ {
+  "nom": "geste-pas-note-avec-la-coupe",
+  "fichier": "v2/js/app.js",
+  "ancien": "reprises.forEach(function (e) { seance = Seance.noterGeste(seance, { geste: 'reprise_series', slug: e.slug }); });",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-peu-de-temps.test.js"
+  ]
+ },
+ {
+  "nom": "coupe-sur-la-routine-entiere",
+  "fichier": "v2/js/app.js",
+  "ancien": "Moteur.raccourcirRoutine(jour, cible, exemptes,",
+  "nouveau": "Moteur.raccourcirRoutine(complet, cible, exemptes,",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-peu-de-temps.test.js"
+  ]
+ },
+ {
+  "nom": "i32-sur-la-routine-entiere",
+  "fichier": "v2/js/plan.js",
+  "ancien": "duJour = rc.duJour || complet;",
+  "nouveau": "duJour = complet;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-reprise-duree-dite.test.js"
+  ]
+ },
+ {
+  "nom": "dessin-avant-la-reponse",
+  "fichier": "v2/js/app.js",
+  "ancien": "    var ecriture = poserProfil({ cartes_semaine: toutes });\n    repeindreLesEquilibres();\n",
+  "nouveau": "    repeindreLesEquilibres();\n    var ecriture = poserProfil({ cartes_semaine: toutes });\n",
+  "banc": "seance",
+  "sections": [
+   "reprise-accueil"
+  ]
+ },
+ {
+  "nom": "fiche-sans-les-series-du-jour",
+  "fichier": "v2/js/app.js",
+  "ancien": "prevision: (t && t.lignes && t.lignes[r.exercices.indexOf(x.ligne)]) || null };",
+  "nouveau": "prevision: null };",
+  "banc": "seance",
+  "sections": [
+   "reprise-accueil"
+  ]
+ }
+]

@@ -1,6 +1,6 @@
-Complète : MOTEUR-PROGRESSION-V2.md
+# Les sécurités au couché
 
-## Delta du 23/12/2026 — les sécurités au couché
+Complète : MOTEUR-PROGRESSION-V2.md
 
 Décision d'Aurélien (T02 Q42 C, module M14). Le danger grave en salle est la barre qui tombe sur soi, au couché, seul (Ban 2022 : un cas mortel, sécurités réglées trop bas ; données CPSC). Aucune charge ne change, aucun invariant de plus (I270 amendé).
 

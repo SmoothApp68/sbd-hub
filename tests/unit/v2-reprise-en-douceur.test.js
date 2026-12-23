@@ -25,6 +25,9 @@ const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
 const esp = (t) => String(t || '').replace(/[\u00a0\u202f]/g, ' ');
 const midi = (j) => new Date(j + 'T17:00:00Z').toISOString();
 const plusJours = (j, n) => new Date(Date.parse(j + 'T17:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+// « Il y a n jours », en jours CIVILS : midi d'aujourd'hui, n jours de calendrier plus tôt. `Date.now() - n × 24 h` tombait un jour à côté entre 23 h et minuit quand un
+// changement d'heure sépare les deux dates : « il y a 85 jours » valait 84, et la carte de plus de douze semaines devenait celle d'avant (test rouge chaque soir d'hiver).
+const ilYA = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d.toISOString(); };
 
 describe('la coupure de la personne (`Moteur.coupureDuRetour`) : plus de quatre semaines, avant la séance de retour et 4 semaines après', () => {
   const c = (debuts, jour) => M.coupureDuRetour(debuts.map(midi), midi(jour));
@@ -388,7 +391,7 @@ describe('l’écran', () => {
     expect(noeud.querySelector('.coach-accueil').textContent.replace(noeud.querySelector('.src-replie').textContent, '')).not.toMatch(/absen|coupure|pause|longtemps|\bans?\b|mois|%/i);
   });
   test('la suite dite est celle de la coupure : une marche par séance dès quatre semaines, un cran par séance après plus d’un an', () => {
-    const il = (n) => [new Date(Date.now() - n * 864e5).toISOString()];
+    const il = (n) => [ilYA(n)];
     const dit = (n) => accueil({ profil: { cartes_semaine: {} }, debuts: il(n) }).noeud.querySelector('.coach-fait');
     expect(dit(27)).toBeNull();
     expect(dit(30).textContent).toBe(PHRASE_MARCHES);
@@ -411,7 +414,7 @@ describe('l’écran', () => {
     expect(note.querySelector('.reco-raison').textContent).not.toMatch(/%|tu n’es pas|ton absence|ta pause/i);
   });
   test('la raison dit ce que « Oui » change pour CETTE coupure : partir plus léger (dès quatre semaines), ou remonter à chaque séance (plus d’un an, où les deux réponses partent plus léger)', () => {
-    const il = (n) => [new Date(Date.now() - n * 864e5).toISOString()];
+    const il = (n) => [ilYA(n)];
     const raison = (n) => accueil({ profil: { cartes_semaine: {} }, debuts: il(n) }).noeud.querySelector('.reco-raison').textContent;
     expect(raison(40)).toBe('Après plusieurs semaines sans s’entraîner, la force mesurée baisse un peu, et les coachs lus repartent plus léger. La taille de la baisse est un repère, pas une règle prouvée.');
     expect(raison(400)).toBe('Les deux réponses partent plus léger. Avec « Oui », la charge remonte à chaque séance tant qu’il te reste de la marge, comme le fait un des coachs lus. Ce rythme est un repère, pas une règle prouvée.');

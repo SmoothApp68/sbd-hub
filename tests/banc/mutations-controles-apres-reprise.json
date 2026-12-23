@@ -1,0 +1,6 @@
+[
+ {"nom": "charge-d-avant-declaree-d-avance", "fichier": "v2/js/moteur.js", "ancien": "var mode = r.bas ? ', au bas de ta zone' : ', sans rep de plus';", "nouveau": "var mode = r.bas ? ', au bas de ta zone' : ', sans rep de plus'; avant();", "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-arret-de-la-personne.test.js"]},
+ {"nom": "charge-du-but-jamais-declaree", "fichier": "v2/js/moteur.js", "ancien": "function avant() { return enKg(r.depuis, cite(FAIT, { quoi: r.bas ? 'retour.but' : 'palier' })); }", "nouveau": "function avant() { return enKg(r.depuis); }", "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-arret-de-la-personne.test.js"]},
+ {"nom": "decharge-un-premier-du-mois-refusee", "fichier": "v2/js/plan.js", "ancien": "Ta décharge commence le (\\d{1,2}(?:er)? [^\\s,.]+\\.?)", "nouveau": "Ta décharge commence le (\\d{1,2} [^\\s,.]+\\.?)", "banc": "aucun", "unitaires": ["tests/unit/v2-regimes-5b1.test.js"]},
+ {"nom": "mesure-un-premier-du-mois-refusee", "fichier": "v2/js/plan.js", "ancien": "Ta semaine de mesure commence le (\\d{1,2}(?:er)? [^\\s,.]+\\.?)", "nouveau": "Ta semaine de mesure commence le (\\d{1,2} [^\\s,.]+\\.?)", "banc": "aucun", "unitaires": ["tests/unit/v2-regimes-5b1.test.js"]}
+]

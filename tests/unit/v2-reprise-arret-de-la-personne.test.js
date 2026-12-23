@@ -9,7 +9,7 @@
 //      la part se lit sur la charge qui donnait le bas de la zone au même effort qu'avant.
 //   3. I167 (« la suite lit aujourd'hui ») sonnait à chaque retour : les séances d'une reprise en marches ne votent pas, la date du fondement reste celle d'avant la pause.
 process.env.TZ = 'Europe/Paris';
-require('../../v2/js/modele.js');
+const Modele = require('../../v2/js/modele.js');
 const Profil = require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/semaine.js');
@@ -209,6 +209,33 @@ describe('niveau sous la zone : la visée est le bas de la zone (décision du 16
     expect(pourquoi(l[0])).toBe('Reprise après une pause : je pars plus léger, 50 kg × 6, au bas de ta zone. Si tes reps passent, la charge remonte à la séance suivante, jusqu’à 52,5 kg. En général, la force revient vite.');
     expect(pourquoi(l[1])).toBe('Reprise : tes reps sont passées à 50 kg, la charge remonte, 52,5 kg × 6, au bas de ta zone. La progression repart à la séance suivante. En général, la force revient vite.');
     expect(esp(M.libellesConsigne(l[1].consigne, midi(l[1].jour)).gris)).toBe('Reprise : la charge remonte au bas de ta zone.');
+  });
+  // 23/12/2026 (au soir) — I26 sonnait « citation non écrite » sur 166 retours des longues vies simulées : `pourquoiDuRetour` mettait en mots la charge « jusqu'où ça
+  // remonte » avant de choisir sa variante, donc la DÉCLARAIT, alors que deux variantes ne l'écrivent pas (« Exercice retrouvé… » après plus d'un an, et « La progression
+  // repart à la séance suivante »). L'écran disait vrai ; c'est la déclaration qui était en trop.
+  const AN = plusJours(RETOUR, -400);
+  const declarees = (k, jour, quoi) => Modele.capturer(() => M.pourquoiConsigne(k, 'normal', midi(jour))).citations
+    .filter((q) => q.objet && q.objet.quoi === quoi && q.charge !== undefined).map((q) => q.charge);
+  test('DISCRIMINANT — plus d’un an, niveau sous la zone : « Exercice retrouvé… » n’écrit pas la charge du bas de la zone, donc ne la déclare pas ; I26 se tait', () => {
+    const h = hebdo(AN, 60, 4), r = calcul(h, RETOUR, null, MIX), k = r.consigne;
+    expect([k.etat, k.ligne.charge, k.ligne.vise, k.fondement.retrouve.depuis, k.fondement.retrouve.remontee, !!k.fondement.retrouve.bas]).toEqual(['reprise_longue', 45, 6, 52.5, 'cran', true]);
+    expect(esp(M.pourquoiConsigne(k, 'normal', midi(RETOUR)).etat))
+      .toBe('Exercice retrouvé : je pars plus léger, 45 kg × 6, au bas de ta zone. Je prends plus bas que ta dernière séance : ta charge remonte ensuite quand il te reste 2 reps ou plus sur ta dernière série, jusqu’à ce que ça ralentisse. En général, la force revient vite.');
+    expect(declarees(k, RETOUR, 'retour.but')).toEqual([]);
+    expect(plan(r, RETOUR, h[h.length - 1]).erreurs).toEqual([]);
+  });
+  test('DISCRIMINANT — plus d’un an, niveau dans la zone : la charge d’avant n’est déclarée qu’une fois, par « Ta charge de travail : 100 kg » (le hasard cachait la seconde à I26)', () => {
+    const h = hebdo(AN, 100, 8), r = calcul(h, RETOUR, null, MIX), k = r.consigne;
+    expect([k.ligne.charge, k.fondement.retrouve]).toEqual([80, { depuis: 100, part: 0.8, remontee: 'cran' }]);
+    expect(declarees(k, RETOUR, 'palier')).toEqual([100]);
+    expect(plan(r, RETOUR, h[h.length - 1]).erreurs).toEqual([]);
+  });
+  test('la charge reste déclarée là où la phrase l’écrit (« jusqu’à 52,5 kg »), et plus quand le retour est déjà au bas de la zone', () => {
+    const l = suivre(1)[0];
+    expect(declarees(l.consigne, l.jour, 'retour.but')).toEqual([52.5]);
+    const p = suivre(1, pile(), PILE)[0];
+    expect(esp(M.pourquoiConsigne(p.consigne, 'normal', midi(p.jour)).etat)).toMatch(/La progression repart à la séance suivante\./);
+    expect(declarees(p.consigne, p.jour, 'retour.but')).toEqual([]);
   });
   test('niveau dans la zone : rien ne change (la charge d’avant, sans rep de plus)', () => {
     const k = calcul(hebdo(plusJours(AVANT, -6), 60, 6), RETOUR, undefined, MIX).consigne;

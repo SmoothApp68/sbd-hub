@@ -7132,7 +7132,7 @@
     cible.appendChild(z);
     surPlace(z);
   }
-  // `vue` : { resume: { moyenne, haut, bas }, troncons: [[{ t, bpm }]], changements: [{ t, nom }], surSupprimer }
+  // `vue` : { resume (moyenne, haut, bas), troncons: [[{ t, bpm }]], changements: [{ t, nom }], surSupprimer }
   function rendrePoulsFin(cible, vue) {
     vider(cible);
     if (!vue) return;

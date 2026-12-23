@@ -117,6 +117,46 @@ describe('la recherche se rouvre pour le débutant (consigneDExercice)', () => {
 });
 
 // Le plan : la recherche rouverte part de la dernière charge connue (jamais du plus petit cran), et le plan passe ses invariants.
+describe('le gros cran : une charge faite comme demandé n’est pas trop lourde (une seule lecture, `repsAttendues`)', () => {
+  // 2 → 4 kg : le double. Le coach demande 4 kg × 8 (le plancher) sous une zone 9-12.
+  const petit = ['2026-12-04', ['2x12', '2x12']];
+  const HALTERE = { equipement: 'haltere', isolation: true, pas: 2, seancesSousConsigne: [0, 1, 2, 3] };
+  const verdict = (c) => (c.fondement && c.fondement.rouvert ? c.fondement.rouvert.verdict : null);
+  test('⚠️ simulation 1107 : 4 kg × 8 demandés et faits, effort pas noté : ni « trop lourd », ni retour à 2 kg', () => {
+    const c = consigne([petit, ['2026-12-08', ['4x8', '4x8']]], HALTERE, '2026-12-12T09:00:00+00:00');
+    expect(verdict(c)).toBeNull();
+    expect(c.ligne).toMatchObject({ charge: 4, vise: 9 });
+  });
+  test('la même charge deux séances de suite au plancher : toujours pas trop lourde', () => {
+    const c = consigne([petit, ['2026-12-08', ['4x8', '4x8']], ['2026-12-12', ['4x8', '4x8']]], HALTERE, '2026-12-16T09:00:00+00:00');
+    expect(verdict(c)).toBeNull();
+    expect(c.ligne.charge).toBe(4);
+  });
+  test('DISCRIMINANT — 4 kg × 8 que le coach n’a PAS demandés (une séance de recherche) : la recherche garde la main', () => {
+    expect(verdict(consigne([petit, ['2026-12-08', ['4x8', '4x8']]], Object.assign({}, HALTERE, { seancesSousConsigne: [] }), '2026-12-12T09:00:00+00:00'))).toBe('trop_lourde');
+  });
+  test('DISCRIMINANT — sous le plancher (4 kg × 5), elle l’est', () => {
+    expect(verdict(consigne([petit, ['2026-12-08', ['4x5', '4x5']]], HALTERE, '2026-12-12T09:00:00+00:00'))).toBe('trop_lourde');
+  });
+  test('DISCRIMINANT — un cran ordinaire (60 → 62 kg) garde le bas de la zone pour seuil', () => {
+    expect(verdict(consigne([['2026-12-04', ['60x12', '60x12']], ['2026-12-08', ['62x8', '62x8']]], HALTERE, '2026-12-12T09:00:00+00:00'))).toBe('trop_lourde');
+  });
+  test('⚠️ simulation 1107 : 10 kg × 6 puis × 7, demandés et faits : une rep gagnée, la charge n’est pas trop lourde', () => {
+    const tenue = ['2026-12-01', ['10x9', '10x9']], suite = (r) => [tenue, ['2026-12-05', ['10x6', '10x6']], ['2026-12-09', ['10x' + r, '10x' + r]]];
+    const lue = (r) => consigne(suite(r), { equipement: 'haltere', pas: 2, seancesSousConsigne: [0, 1, 2] }, '2026-12-13T09:00:00+00:00');
+    expect(verdict(lue(7))).toBeNull();
+    expect(lue(7).ligne).toMatchObject({ charge: 10, vise: 8 });
+    const partielle = consigne([tenue, ['2026-12-05', ['10x8', '10x6']], ['2026-12-09', ['10x7', '10x7']]], { equipement: 'haltere', pas: 2, seancesSousConsigne: [0, 1, 2] }, '2026-12-13T09:00:00+00:00');
+    expect(verdict(partielle)).toBeNull();   // 8 et 6, puis 7 et 7 (« ta cible passe à 10 kg × 7 ») : les deux premières séries tiennent plus
+    expect(verdict(lue(6)) === 'trop_lourde' || lue(6).ligne.charge < 10).toBe(true);   // aucune rep gagnée : elle baisse
+  });
+  test('DISCRIMINANT — une fois le bas de la zone tenu à 4 kg, la charge se juge comme les autres : deux séances à 8 la font baisser', () => {
+    const tenue = ['2026-12-08', ['4x10', '4x10']];
+    const c = consigne([petit, tenue, ['2026-12-12', ['4x8', '4x8']], ['2026-12-16', ['4x8', '4x8']]], HALTERE, '2026-12-20T09:00:00+00:00');
+    expect(verdict(c) === 'trop_lourde' || c.ligne.charge === 2).toBe(true);
+  });
+});
+
 describe('le plan lit la recherche rouverte', () => {
   const S = require('../../v2/js/seance.js');
   const T = require('../../v2/js/plan.js');

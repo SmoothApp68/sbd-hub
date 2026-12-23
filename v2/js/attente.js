@@ -944,6 +944,14 @@
     return ids;
   }
 
+  // 23/12/2026 — les séances dont la file porte un envoi, SUPPRESSION comprise (une séance abandonnée hors ligne est encore
+  // `en_cours` en base) : c'est cet appareil qui décide de leur sort.
+  function seancesDansLaFile(file) {
+    var ids = {};
+    (file || []).forEach(function (e) { if (e && (e.table === SESSIONS || e.table === SETS)) ids[e.id] = true; });
+    return ids;
+  }
+
   // 21/11/2026 (synchro-filet) — UNE SÉANCE ATTEND-ELLE, QUEL QUE SOIT LE GESTE ? Contrairement à `seancesEnAttente`, la
   // SUPPRESSION compte : une séance supprimée ici dont la suppression n'est pas encore partie existe toujours côté serveur,
   // avec ses séries. Le filet du déficit (`completerSeriesDuServeur`) ne joue pas tant que c'est vrai.
@@ -1087,6 +1095,7 @@
     CODES_BORNES: CODES_BORNES,
     protegees: protegees,
     seancesEnAttente: seancesEnAttente,
+    seancesDansLaFile: seancesDansLaFile,
     uneSeanceAttend: uneSeanceAttend,
     resume: resume,
     deciderEtat: deciderEtat

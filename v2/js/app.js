@@ -13416,16 +13416,16 @@
         // 185, 23/12/2026 (REN1-1, 5, 6) — CE QUI N'EST PAS UNE VALEUR POSSIBLE EST REFUSÉ SUR PLACE, sans question : la ligne le dit (sans
         // redessiner, le focus reste dans la case) et rien ne s'écrit, pas même le début du nombre (« 12 » de « 12,5 »).
         var s0 = seance.exercices[i] && seance.exercices[i].series[j];
-        var corrigee = !!(s0 && s0.id && Seance.partEnBase(s0) && (champ === 'charge_kg' || champ === 'reps'));
+        var enBase = !!(s0 && s0.id && Seance.partEnBase(s0)), corrigee = enBase && (champ === 'charge_kg' || champ === 'reps');
         var refus = faits.refusDeSaisie(champ, valeur, texte, seance.exercices[i] && catalogueIndexe()[seance.exercices[i].exercise_slug]);
         if (refus) {
-          if (corrigee) {
+          if (enBase) {
             if (correctionsRetenues[s0.id]) delete correctionsRetenues[s0.id][champ];
           } else {
             seance = Seance.modifierSerie(seance, i, j, defObjet(champ, null));
             await apresGeste({ rendre: false });
           }
-          poserQuestionDeSaisie(i, j, corrigee ? 'correction' : 'avant', refus);
+          poserQuestionDeSaisie(i, j, enBase ? 'correction' : 'avant', refus);
           Rendu.montrerQuestion($('blocs-seance'), i, j, questionSurLigne(i, j), function () {});
           return;
         }
@@ -13920,7 +13920,6 @@
   // M08 — le retour du téléphone SORT DU MODE, comme son « Annuler » : « Réorganiser » (rien n'est gardé) et « Grouper avec… ».
   function annulerLeGroupage() { selectionGroupe = null; rendreSeance(); }
   function gardeDesModes() {
-    if (voileOuvert) return null;   // une feuille ouverte répond d'abord
     if (modeModifier && !reorgEnCours) return { raison: 'reorganiser', afficher: reculerDeLaReorganisation };
     if (selectionGroupe !== null && ecranCourant === 'seance') return { raison: 'grouper', afficher: annulerLeGroupage };
     return null;
@@ -14689,7 +14688,7 @@
     if (!(profil && profil.coach_parler_accord_a)) return ouvrirAccordParler();
     if (!parler) parler = { bulles: [], saisie: '', enCours: false, n: 0 };
     if (!gardeParler) {
-      gardeParler = function () { return parler && ecranCourant === 'parler' && !voileOuvert ? { raison: 'parler', afficher: fermerParler } : null; };
+      gardeParler = function () { return parler && ecranCourant === 'parler' ? { raison: 'parler', afficher: fermerParler } : null; };
       ajouterGarde(gardeParler);
     }
     rendreParlerEcran();
@@ -22038,7 +22037,7 @@
     // Le retour d'Android recule d'un écran (au premier : « Plus tard »). Une
     // feuille ouverte par-dessus (la durée visée) garde SON retour.
     gardeQuestionnaire = function () {
-      if (!questionnaire || voileOuvert) return null;
+      if (!questionnaire) return null;
       return { raison: 'questionnaire', afficher: reculerQuestionnaire };
     };
     ajouterGarde(gardeQuestionnaire);

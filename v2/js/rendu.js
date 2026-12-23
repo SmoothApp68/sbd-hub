@@ -5014,7 +5014,7 @@
     k.appendChild(el('small', null, '(facultatif)'));
     n.appendChild(k);
     var caseSerie = champSerie('rp-serie num', s[c.cle], null, c.unite,
-      function (v) { vue.surChamp(iExo, iSerie, nom, v); },
+      function (v) { vue.surChamp(iExo, iSerie, nom, v, v); },
       { nom: M().motDeChamp(c), max: M().maxDeSaisie(nom),
         surQuitte: typeof vue.surChampQuitte === 'function'
           ? function () { vue.surChampQuitte(iExo, iSerie); } : null });

@@ -2905,16 +2905,16 @@
     }
 
     // 23/12/2026 (REN1-1, REN1-5) — CE QUI N'EST PAS UNE VALEUR POSSIBLE : refusé sur place, dans sa case (`champ`), sans question ni bouton.
-    // `texte` : ce qui est tapé, quand on le sait (« 82,,5 » n'est ni 82,5 ni une case vide, le gris du coach ne la remplace pas). Une charge
+    // `texte` : ce qui est tapé, quand on le sait (« 82,,5 » n'est ni 82,5 ni une case vide, le gris du coach ne la remplace pas), quelle que soit la case : charge, reps, distance, dénivelé. Une charge
     // négative n'existe que pour une aide (`charge: 'assistance'`, qui se tape en positif) ; `fiche` absente : on ne la juge pas.
     function refusDeSaisie(champ, valeur, texte, fiche) {
-      if (champ !== 'reps' && champ !== 'charge_kg') return null;
       var n = Modele.lireNombre(valeur), tape = String(texte === null || texte === undefined ? '' : texte).trim(), dit = null;
       if (n === null) dit = tape !== '' && Modele.lireNombre(tape) === null ? '« ' + tape + ' » n\u2019est pas un nombre.' : null;
       else if (champ === 'reps') dit = n < 0 ? 'Les reps ne peuvent pas être négatives.' : (Math.floor(n) !== n ? 'Les reps sont un nombre entier.' : null);
-      else if (n < 0 && fiche && fiche.charge !== 'assistance') dit = 'La charge ne peut pas être négative.';
+      else if (champ === 'charge_kg') dit = n < 0 && fiche && fiche.charge !== 'assistance' ? 'La charge ne peut pas être négative.' : null;
+      else if (n < 0) dit = 'Pas de valeur négative ici.';
       if (dit === null) return null;
-      return { genre: champ === 'reps' && n !== null ? 'reps_invalides' : (n === null ? 'illisible' : 'charge_negative'), champ: champ, refus: true, texte: dit, boutons: [] };
+      return { genre: champ === 'reps' && n !== null ? 'reps_invalides' : (n === null ? 'illisible' : (champ === 'charge_kg' ? 'charge_negative' : 'valeur_negative')), champ: champ, refus: true, texte: dit, boutons: [] };
     }
 
     function vraisemblanceDeLaSerie(saisie, contexte) {

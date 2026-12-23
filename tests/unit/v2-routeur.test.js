@@ -235,13 +235,13 @@ describe('gardes — une vue peut refuser la sortie', () => {
     expect(R.premiereGardeBloquante([() => null])).toBeNull();
   });
 
-  test('la première garde bloquante gagne, et les suivantes ne sont pas consultées', () => {
+  test('la dernière garde posée répond d’abord ; sous elle, les autres ne sont pas consultées', () => {
     const vues = [];
-    const g1 = () => { vues.push('g1'); return null; };
+    const g1 = () => { vues.push('g1'); return { raison: 'un' }; };
     const g2 = () => { vues.push('g2'); return { raison: 'deux' }; };
-    const g3 = () => { vues.push('g3'); return { raison: 'trois' }; };
+    const g3 = () => { vues.push('g3'); return null; };
     expect(R.premiereGardeBloquante([g1, g2, g3]).raison).toBe('deux');
-    expect(vues).toEqual(['g1', 'g2']);
+    expect(vues).toEqual(['g3', 'g2']);
   });
 
   test('aucune garde, garde absente ou non-fonction : rien ne casse', () => {

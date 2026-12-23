@@ -7736,7 +7736,7 @@
       var r = l && Pouls().resume(l.points);
       if (!r || !noeud.isConnected || userId() !== compte) return;
       Rendu.rendrePoulsFin(noeud, { resume: r, troncons: Pouls().troncons(l.points),
-        changements: Pouls().changements(seriesDe(id), l.debut).map(function (c) { return { t: c.t, nom: Modele.nomCourt(nomComplet(c.slug)) }; }),
+        changements: Pouls().changements(seriesDe(id), l.debut).map(function (c) { return { t: c.t, nom: Modele.nomCourt(Modele.nommer(catalogueIndexe(), c.slug)) }; }),
         surSupprimer: function () {
           Rendu.rendreFeuilleConfirmer($('feuille-contenu'), { titre: 'Supprimer le pouls ?', sujet: 'Cette séance', danger: true, libelle: 'Supprimer',
             aide: 'La séance reste. Le pouls n’est que sur ce téléphone : rien ne le remet en place.',
@@ -7749,7 +7749,7 @@
   function texteDuReposNatif() {
     var p = Seance.serieOuReprendre(seance);
     var exo = p && seance.exercices[p.iExo];
-    return exo ? 'Ensuite : ' + Modele.nomCourt(nomComplet(exo.exercise_slug)) : '';
+    return exo ? 'Ensuite : ' + Modele.nomCourt(Modele.nommer(catalogueIndexe(), exo.exercise_slug)) : '';
   }
   function gesteSurLeReposNatif(geste) {
     if (!chrono) return;

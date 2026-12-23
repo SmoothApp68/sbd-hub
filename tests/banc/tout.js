@@ -60,6 +60,8 @@ if (require.main === module) (async () => {
     lancer('banc de la tête 3+1 (360 px)', [path.join(__dirname, 'tete-3plus1.js')], { LARGEUR: '360' }),
     // ECR-08 (03/12/2026) : les cibles au pouce, mesurées à 360 px (44 px les gestes, 48 px les lignes qui ouvrent une fiche)
     lancer('banc des cibles 44-48 (360 px)', [path.join(__dirname, 'cibles-44-48.js')]),
+    // 23/12/2026 — le pouls d'une montre de papier, et le repos dans l'app Android (`enveloppe=3`)
+    lancer('banc du pouls', [path.join(__dirname, 'pouls.js')]),
     // 215 / 225 — deux bancs écrits puis jamais joués : feuilles (un seul « Fermer », la barre des disques) et activités ; les captures vont hors du dépôt
     lancer('banc des feuilles (215)', [path.join(__dirname, 'feuilles-215.js')]),
     lancer('banc des activités (225)', [path.join(__dirname, 'activites-225.js')], { CAPTURES_225: path.join(require('os').tmpdir(), 'captures-225') })

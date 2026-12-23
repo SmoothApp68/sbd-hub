@@ -19,3 +19,7 @@ son graphique à la fin. **Gardé sur le téléphone seulement, jamais envoyé.*
   appareil laisse son pouls dans la base de ce téléphone ; l'export ne le contient pas (il n'est pas sur le compte).
 
 Test : `tests/unit/v2-pouls.test.js`. À essayer sur un vrai téléphone avec une vraie montre : aucun essai automatique ne remplace la radio.
+
+Trouvés en jouant ce parcours dans l'app Android (`?enveloppe=3`), et corrigés dans la même PR : la barre de repos plantait à la première série
+(le texte « Ensuite : … » appelait une fonction absente) ; l'annonce de l'enveloppe (`th-v2-enveloppe`) s'effaçait à la première connexion, un
+rechargement perdait alors le repos sur l'écran verrouillé. Le banc `tests/banc/pouls.js` joue désormais ce parcours à chaque PR.

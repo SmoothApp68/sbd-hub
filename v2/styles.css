@@ -1677,7 +1677,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .repos-c{font-size:12px;color:var(--texte-3);white-space:nowrap}
 /* −15 / +15 / son : des commandes, pas des boutons d'action. Discrètes, mais
    204 : la cible de tap fait 48 px de haut — on les vise entre deux séries, en sueur. */
-.repos-b{min-width:48px;height:48px;padding:0 6px;border-radius:var(--r-petit);
+.repos-b{min-width:44px;height:48px;padding:0 6px;border-radius:var(--r-petit);
   border:1px solid var(--trait);background:transparent;color:var(--texte-2);
   font-size:13px;font-weight:400;line-height:normal;font-family:inherit;flex:0 0 auto}
 .repos-b.coupe{color:var(--texte-3);border-style:dashed}
@@ -3921,7 +3921,7 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .pouls-bpm[hidden]{display:none}
 .pouls-dit{margin:2px 0 0;font-size:13px;color:var(--texte-2);line-height:1.4}
 .repos-pouls{margin:var(--e2) 0 0;font-size:14px;color:var(--texte-2)}
-.menu-aide{margin:0 0 var(--e2);font-size:13px;color:var(--texte-2);line-height:1.4}
+.menu-aide{margin:0 var(--e2) var(--e2);font-size:13px;color:var(--texte-2);line-height:1.4}
 .pouls-tuiles{grid-template-columns:repeat(3,1fr);margin-top:var(--e3)}
 .pouls-courbe{display:block;width:100%;height:auto}
 .pouls-trace{fill:none;stroke:var(--pouls);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}

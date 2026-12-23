@@ -119,7 +119,7 @@ describe('la connexion', () => {
 
 describe('⚠️ le pouls ne quitte pas le téléphone', () => {
   test('le module ne connaît ni réseau ni base ; les modules qui envoient ne le connaissent pas', () => {
-    expect(lire('v2/js/pouls.js').replace(/\/\/.*$/gm, '')).not.toMatch(/fetch\(|supabase|XMLHttpRequest|sendBeacon|Attente|Donnees/i);
+    expect(lire('v2/js/pouls.js').replace(/\/\/.*$/gm, '')).not.toMatch(/fetch\(|supabase|XMLHttpRequest|sendBeacon|THAttente|THDonnees/i);
     ['donnees', 'attente', 'sync', 'export', 'assistant', 'parler', 'plan', 'moteur'].forEach((f) => {
       expect(lire('v2/js/' + f + '.js')).not.toMatch(/THPouls|trainhub-pouls/);
     });

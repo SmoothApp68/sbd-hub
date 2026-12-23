@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- La même couleur que theme_color et background_color de v2/manifest.webmanifest (testé). -->
+    <color name="theme">#0A0C10</color>
+    <!-- Le fond noir chaud de l'icône (logo A5). -->
+    <color name="ic_launcher_background">#14110D</color>
+</resources>

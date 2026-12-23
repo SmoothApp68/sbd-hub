@@ -1,0 +1,34 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.trainbase'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'app.trainbase'   // DÉFINITIF : Google Play ne permet pas de le changer.
+        minSdk 23
+        targetSdk 36                    // exigé par Google Play pour une nouvelle app depuis le 31/08/2026
+        versionCode 1                   // +1 à CHAQUE fichier déposé dans la Play Console
+        versionName '1.0.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            // Aucune signature ici, exprès : la clé d'importation reste chez Aurélien (android/LISEZ-MOI.md).
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

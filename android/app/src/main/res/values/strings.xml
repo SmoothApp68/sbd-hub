@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Trainbase</string>
+    <string name="host" translatable="false">trainbase.dev</string>
+    <string name="launch_url" translatable="false">https://trainbase.dev/</string>
+    <!-- L'app dit quel site elle ouvre ; le site répond par /.well-known/assetlinks.json. Les deux sens sont nécessaires. -->
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://trainbase.dev\"}}]</string>
+</resources>

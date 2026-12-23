@@ -1,5 +1,7 @@
 # Schéma réel — état au 7 décembre 2026
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l SCHEMA-REEL.md v2-atelier/specs/deltas/*.md`.
+
 **Régénéré le 07/12/2026 depuis la base, dernière migration `v2_blocs_arrete_a` ; prochaine : `v2_152`.**
 Projet Supabase `swwygywahfdenyzotrce` (eu-west-1). Le relevé est celui de Claude.ai (`list_tables` détaillé, schéma
 `public` : tables, colonnes, types, défauts, nullabilité, clés, contraintes CHECK, clés étrangères, commentaires) ;

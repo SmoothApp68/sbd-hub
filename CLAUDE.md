@@ -22,6 +22,12 @@ motif fait remonter du code mort, des surfaces non câblées et des gestionnaire
 pas ce fichier et pas le code v1. Quand le code et une spec divergent, c'est le code qui a
 tort. Lis [`v2-atelier/specs/README.md`](v2-atelier/specs/README.md) avant d'écrire dans `v2/`.
 
+> **Un ajout = un fichier neuf, jamais la fin d'un fichier commun** (24/12/2026 : deux PR qui écrivaient à la fin du même fichier se
+> mettaient en conflit à chaque fusion, et rejouaient tous les contrôles). Le delta de spec va dans
+> [`v2-atelier/specs/deltas/`](v2-atelier/specs/deltas/README.md) (`AAAA-MM-JJ-sujet.md`) ; la règle permanente que toute session doit
+> connaître (la puce qui allait ici) va dans [`.claude/rules/`](.claude/rules/README.md) (`sujet.md`), lu à chaque session comme ce
+> fichier. On ne modifie CLAUDE.md et les specs que pour CORRIGER ce qui y est écrit, sur place. Garde : `tests/unit/un-fichier-par-sujet.test.js`.
+
 > **`v2-atelier/specs/CADRAGE-V2.md` prime sur toutes les autres specs en cas de contradiction.**
 
 ⚠️ **La documentation du v1 (§5 à §18 d'avant le 21/10/2026 : stack, algorithmes, données, scope de lancement,
@@ -336,7 +342,10 @@ trappe `/__sw-off` pendrait avec lui.
   `.git` ni `.claude/`) ; le rapport dit, par mutation, tuée ou survivante, par
   quels contrôles, en combien de temps. **Ne plus muter à la main.**
 - **Le banc complet est superflu** pour un changement de texte seul (commentaire,
-  spec, description de PR) ou de tests unitaires seuls. Il reste obligatoire
+  spec, description de PR) ou de tests unitaires seuls. Sur GitHub, une PR qui
+  ne touche que des `.md` (hors `v2/`), des maquettes ou `android/` ne joue aucun banc : `bancs-courts` et les
+  `séance` sont sautés, `banc-seance` répond vert en le disant (`.github/bancs-necessaires.js`, la liste ; au
+  moindre autre fichier, tout tourne ; `unit` tourne toujours). Il reste obligatoire
   dès qu'un fichier servi (`v2/`) ou un banc change.
 - **Changer les groupes ou les chaînes** se prouve : `--sequentiel --rapport seq.json`
   une fois (~50 min), puis `node tests/banc/seance-rapide.js --contre seq.json` —

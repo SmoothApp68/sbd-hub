@@ -1,5 +1,7 @@
 # Règle de diagnostic de volume — v2
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l REGLE-VOLUME-V2.md v2-atelier/specs/deltas/*.md`.
+
 **Date :** 2 septembre 2026
 **Remplace :** `REGLE-VOLUME-V1.md` (23 août 2026)
 **Statut :** figée. Sections 1 à 6 inchangées depuis v1. Sections 7 à 9 amendées ou nouvelles.

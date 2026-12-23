@@ -1,5 +1,7 @@
 # ÉCRAN DE SAISIE — V1
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l ECRAN-SAISIE-V1.md v2-atelier/specs/deltas/*.md`.
+
 Spec de l'écran de séance de TrainHub v2. Consigne les décisions des sessions
 des 7 et 8 septembre 2026. En cas de contradiction, `CADRAGE-V2.md` prime.
 

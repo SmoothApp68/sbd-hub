@@ -4133,17 +4133,27 @@ Relecture du code avant les testeurs. La file du téléphone est la promesse d'e
 - **Une séance vraiment ouverte se reprend avec ses séries en attente**, pas seulement avec celles que la base connaît.
 - **La session qui se termine pendant un envoi** ne touche plus à la file ni au brouillon du disque : ils attendent le retour du compte.
 - **Stockage plein à « Terminer » ou « Abandonner »** : le brouillon reste tant que la file n'est pas écrite sur le disque, et aucun autre brouillon ne le remplace ; le message « Sauvegarde impossible sur cet appareil » est celui d'avant.
+- **Une lecture ancienne n'écrase jamais un geste plus récent.** Une séance terminée, corrigée ou supprimée pendant une synchronisation (ou partie de la file pendant qu'elle lisait) garde la version de l'appareil ; la synchronisation suivante prend celle du serveur (`seancesTouchees`, `Sync.remplacer`, `Sync.seriesARecevoir`).
+- **« Démarrer » touché deux fois** ne crée qu'une séance, et une séance ouverte pendant l'attente n'est pas remplacée (`unSeulDepart`).
+- **« Modifier » une séance passée : rien ne part avant « Enregistrer ».** Le menu ⋯ offre « Annuler les modifications » (la séance reste telle qu'avant) à la place d'« Abandonner la séance », qui la supprimait. Une séance passée se supprime depuis son détail.
+- **Une correction qui attend sa réponse** (« 125 kg ? ») reste retenue ; « Terminer » et « Enregistrer » montrent la question au lieu de partir avec l'ancienne valeur.
+- **Une seconde fenêtre en lecture seule n'envoie rien** (sa copie de la file est vieille) et ne lit pas le disque d'un autre compte.
+- **Des séries refusées par la base ne retiennent plus la fin de leur séance** ; refusées parce que la séance manquait, elles repartent quand elle est montée.
 - Limite connue : deux appareils. Un second téléphone peut encore reprendre une séance que le premier a terminée hors ligne, tant que le premier n'a pas retrouvé le réseau.
 
 **« Annuler » un essai de marche** : l'exercice de départ se retrouve par les identifiants de ses séries faites, jamais par sa place
 (« Ajouter après » et « Plus tard » glissent un bloc entre les deux). Il reprend ses lignes vides là où il est, la marche s'en va ;
 s'il a été supprimé entre-temps, ses séries faites ne reviennent pas. Test : `v2-marche-annuler-place.test.js`.
 
-## Delta du 23/12/2026 — l'app rouverte un autre jour
+---
 
-Une app installée reste en mémoire plusieurs jours. Rouverte le lendemain sans rechargement, elle montrait encore le jour où l'écran avait été dessiné : un lundi matin, l'accueil et « Volume par muscle » affichaient la semaine d'avant sous le nom de « cette semaine ».
+## Delta du 23/12/2026 — le repos sur l'écran verrouillé
 
-- **La semaine en cours ne se garde plus, elle se lit** : `lundiAffiche` ne retient qu'une semaine CHOISIE ; `null` vaut « la semaine en cours », lue par `lundiALEcran`, écrite par `poserLaSemaine` seulement.
-- **Au retour au premier plan**, si le jour civil a changé depuis le dernier dessin (`jourDessine`, posé par `montrer`), `suivreLeJour` redessine l'écran par sa route, comme un rechargement. Jamais une séance en cours, un éditeur, le questionnaire, une relecture, ni sous une feuille ouverte ou un champ touché (`ECRANS_A_REDESSINER`).
-- Une séance à cheval sur minuit reste UNE séance, datée de son début.
-- Tests : `tests/unit/v2-app-rouverte-un-autre-jour.test.js`, section `minuit` du banc de séance (`[MI]`).
+Décision d'Aurélien (23/12). Dans l'app Android, le repos en cours s'affiche sur l'écran verrouillé avec son compte à rebours, « Ensuite : <exercice> » et trois boutons (−15 s, +15 s, Passer) ; à la fin, « Repos terminé » sonne et vibre, écran éteint compris.
+
+- **Le repos reste celui de la page** : même durée, même pas, mêmes gestes. « Passer » sur la notification fait exactement « Passer » de la barre (`passerLeRepos`), le conseil arrêté compris.
+- **Une seule sonnerie** : page visible, la page sonne et la notification s'est retirée 2 s avant ; page cachée ou figée, Android sonne et la page se tait. La sourdine coupe le son des deux, jamais la vibration.
+- **La charge de la série suivante n'est pas affichée** : elle peut changer pendant le repos (l'effort noté), et une notification figée dirait un chiffre faux.
+- **L'autorisation** se demande une fois, au premier repos, dans le geste qui valide la série. Un refus ne se redemande pas ; le minuteur de la page reste.
+- **La veille profonde d'Android ne retarde pas la fin** : le processeur reste éveillé le temps du repos seulement (essai sur émulateur du 23/12 : une alarme seule n'y sonnait pas).
+- Navigateur, iPhone, ancienne version de l'app : rien ne change.

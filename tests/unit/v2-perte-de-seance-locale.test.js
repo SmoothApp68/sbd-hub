@@ -65,12 +65,14 @@ function bacFile(options) {
     racine: { localStorage: null, sessionStorage: null, THFaits: { creer: () => ({ oublierDates: () => {} }) } },
     Attente: A,
     Cache: {
+      peutEnvoyer: () => true,
       lireLeLocal: () => Promise.resolve({ seance: disque.seance, attente: disque.attente.slice(), seanceLue: true, fileLue: true }),
       ecrireAttente: (f) => { if (options && options.plein) return Promise.reject(new Error('QuotaExceededError')); disque.ecritures.push(f.length); disque.attente = f.slice(); return Promise.resolve(); },
       ecrireBrouillon: (c, v) => { if (c === 'seance') disque.seance = v; return Promise.resolve(); },
       changerDeCompte: () => Promise.resolve({ rendue: [] })
     },
     Quitter: { effacerReglagesDuCompte: () => {} },
+    enEdition: () => false, modificationAnnulable: () => false,
     attente: ENTREE(), seance: { id: 's1' }, generation: 0, generationRoutines: 0, vidangeEnCours: false, vidangeARelancer: false, syncEnCours: false,
     fileLue: true, seanceLue: true, brouillonRetenu: false, journalDecide: true, profilAEnvoyer: false, envoisDeSeries: 0,
     sessionActive: { user: { id: 'A' }, expires_at: 9999999999 }, compteEnMemoire: 'A', entreeFaitePour: 'A',
@@ -153,7 +155,7 @@ describe('stockage plein à « Terminer »', () => {
     b.base.seance = null;
     await vm.runInContext('retirerLeBrouillonFini()', b.ctx);
     expect(b.disque.seance).toBe(null);
-    ['terminerSeance', 'enregistrerEdition', 'abandonnerSeance'].forEach((n) => {
+    ['terminerSeance', 'quitterLaModification', 'abandonnerSeance'].forEach((n) => {
       expect(extraire(n)).toContain('retirerLeBrouillonFini()');
       expect(extraire(n)).not.toContain("ecrireBrouillon('seance', null)");
     });
@@ -172,6 +174,7 @@ function bacResurrection(fileDeLAppareil, vivantes) {
       seancesEnCours: () => Promise.resolve([{ id: 's1', debut: '2026-12-23T08:00:00Z', statut: 'en_cours' }]),
       refermerSeance: (id) => { j.refermees.push(id); return Promise.resolve(); }
     },
+    departEnCours: null, seanceEnCoursBloque: () => false,
     lireActivite: (lignes) => Promise.resolve(lignes.map((l) => ({ ligne: l, series: [], activite: l.debut, vivante: vivantes }))),
     reprendreDistante: () => { j.reprises++; return Promise.resolve(); },
     horsLigne: () => false,
@@ -179,7 +182,7 @@ function bacResurrection(fileDeLAppareil, vivantes) {
     Seance: { feuilleAutreAppareil: () => ({}) },
     $: () => ({}), ouvrirVoile: () => {}, fermerVoile: () => {}, texteErreur: (e) => String(e && e.message)
   };
-  const ctx = contexte(base, ['resoudreSeanceEnCoursDistante', 'avantDeCommencer', 'seancesEtrangeres', 'seancesDeLAppareil', 'reprendreLaLectureLocale'].filter((n) => extraire(n)));
+  const ctx = contexte(base, ['resoudreSeanceEnCoursDistante', 'avantDeCommencer', 'unSeulDepart', 'demanderPuisCommencer', 'seancesEtrangeres', 'seancesDeLAppareil', 'reprendreLaLectureLocale'].filter((n) => extraire(n)));
   vm.runInContext('function generationValide(g) { return g === generation; }', ctx);
   vm.runInContext('var DELAI_AVANT_COMMENCER = 1500;', ctx);
   return { base, ctx, j };
@@ -227,7 +230,7 @@ describe('A — la séance terminée hors ligne ne revient pas « en cours » à
   test('⚠️ DISCRIMINANT — la file du téléphone illisible : on ne sait pas à qui est la séance, on ne touche à rien', async () => {
     const b = bacResurrection([]);
     b.base.fileLue = false;
-    b.base.Cache = { lireLeLocal: () => Promise.reject(new Error('disque muet')) };
+    b.base.Cache = { peutEnvoyer: () => true, lireLeLocal: () => Promise.reject(new Error('disque muet')) };
     await vm.runInContext('resoudreSeanceEnCoursDistante()', b.ctx);
     expect(b.j.reprises).toBe(0);
     expect(b.j.refermees).toEqual([]);

@@ -48,8 +48,8 @@
  {
   "nom": "244-ami-garde-retiree",
   "fichier": "v2/js/app.js",
-  "ancien": " || (!vues.ami.hidden && !!social.ami && social.ami.etat === 'ok');",
-  "nouveau": ";",
+  "ancien": " || (!vues.ami.hidden && !!social.ami && social.ami.etat === 'ok') ||",
+  "nouveau": " ||",
   "banc": "seance",
   "sections": [
    "social-2"

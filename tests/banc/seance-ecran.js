@@ -2634,6 +2634,7 @@ const SETS_IMPORTES = [
     if (b) b.click();
     return !!b;
   }, i).catch(() => false);
+  const enModification = () => page.evaluate(() => /Modification/.test((document.querySelector('#vue-seance:not([hidden]) #bandeau-seance') || document.querySelector('#bandeau-seance') || {}).textContent || '')).catch(() => false);
   const serieMontee = async (i, depart, cochee) => {
     if (retenueEnCours()) { statAller.fixes++; await attendre(450); return true; }   // VOULU : une réponse retenue exprès
     const voulue = cochee !== false;
@@ -2654,6 +2655,8 @@ const SETS_IMPORTES = [
       const etat = await lireCochee().catch(() => null);
       vu = 'cochée=' + etat + ' voulue=' + voulue + ' requêtes=' + (reseauBanc.compte - d.c0) + ' en vol=' + reseauBanc.enVol + ' écran stable=' + ecran;
       if (etat !== voulue) return voulue && !!depart && typeof i === 'number' && !depart.refus0 && await refusVisible(i);
+      // SEA-6 (23/12/2026) — en Modification d'une séance passée, un geste n'envoie RIEN avant « Enregistrer » : l'écran posé suffit.
+      if (await enModification()) return ecran;
       if (await horsLigne()) return (await lireFile('sets')) > d.f0 || !depart;
       // Le faux serveur REFUSE tout (`base.reseau = false`) : l'envoi a été tenté, il a échoué, la ligne reste dans la file.
       if (!base.reseau) return reseauBanc.compte > d.c0 && reseauBanc.enVol === 0 && (await lireFile('sets')) > 0;
@@ -17970,6 +17973,8 @@ const SETS_IMPORTES = [
     });
     const cliquerR = (sel, pause) => cliquer(SEL + sel, '#questionnaire-corps', pause);
     const continuerR = () => cliquerR('.q-continuer', 550);
+    // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours en Force, Muscle et Les deux, hors débutant : sans réponse, rien ne change.
+    const passerSupersetsR = async () => { if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await continuerR(); };
     const ouvrirLeQuestionnaire = async () => {
       // Joué seul, le banc n'a pas encore de page : le stockage local n'existe qu'une fois l'app ouverte.
       if (!/^https?:/.test(page.url())) await aller('/saisie');
@@ -18154,13 +18159,17 @@ const SETS_IMPORTES = [
       JSON.stringify(profilBase().seances_par_semaine));
     await cliquerR('.q-opt[data-cle="construis"]');
     e = await ecranR();
-    ok('[R60] F — choisir « Construis-le-moi » : la barre ne compte plus d’écran 8b (11 écrans)', e.total === '11', JSON.stringify(e.total));
+    ok('[R60] F — choisir « Construis-le-moi » : la barre ne compte plus d’écran 8b, et compte « Enchaîner des exercices ? » (12 écrans)', e.total === '12', JSON.stringify(e.total));
     await continuerR();
     await attendre(500);
     e = await ecranR();
-    ok('[R60] F — « Continuer » : `programme_choix` = construis, aucune zone écrite ; puis « Ton coach » (aucun écran 8b)',
-      !profilBase().zones_a_menager && profilBase().programme_choix === 'construis' && e.ecran === 'coach',
+    ok('[R60] F — « Continuer » : `programme_choix` = construis, aucune zone écrite ; puis « Enchaîner des exercices ? » (aucun écran 8b)',
+      !profilBase().zones_a_menager && profilBase().programme_choix === 'construis' && e.ecran === 'supersets',
       JSON.stringify([profilBase().zones_a_menager, profilBase().programme_choix, e.ecran]));
+    await continuerR();
+    e = await ecranR();
+    ok('[R60] F — la question des supersets est facultative : « Continuer » sans réponse n’écrit rien et mène à « Ton coach »',
+      !profilBase().supersets && e.ecran === 'coach', JSON.stringify([profilBase().supersets, e.ecran]));
     await cliquerR('.q-opt[data-cle="normal"]');
     await continuerR();
     e = await ecranR();
@@ -18394,7 +18403,7 @@ const SETS_IMPORTES = [
         lh(sh, 'Exercices écartés').val === '1' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
     ok('[R60] H — les phrases de la spec (G10), au mot près',
       !!sh && lh(sh, 'Exercices écartés').sous === 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.' &&
-        lh(sh, 'Refaire mon programme').sous === 'Je te pose deux questions et je te construis un nouveau dossier. Le tien reste tel quel.', JSON.stringify(sh));
+        lh(sh, 'Refaire mon programme').sous === 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.', JSON.stringify(sh));
     // Exercices écartés : la liste, « Reprendre ».
     await toucherH('Exercices écartés');
     const liste = () => page.evaluate(() => ({ titre: ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''),
@@ -18420,11 +18429,11 @@ const SETS_IMPORTES = [
       retour: !!document.querySelector('#questionnaire-corps .q-retour:not(.vide)'),
       bouton: ((document.querySelector('#questionnaire-corps .q-continuer') || {}).textContent || null),
       actif: !!document.querySelector('#questionnaire-corps .q-continuer') && !document.querySelector('#questionnaire-corps .q-continuer').disabled,
-      jours: Array.from(document.querySelectorAll('#questionnaire-corps .q-puces')[0].querySelectorAll('.q-puce'))
+      jours: Array.from(document.querySelectorAll('#questionnaire-corps .q-puces:first-of-type .q-puce'))
         .filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.cle) }));
     let hb = await huit();
-    ok('[R60] H — « Refaire mon programme » rejoue l’écran 8b SEUL : pas de barre, pas de « Plus tard », un retour, « Voir mon programme », les 4 jours déjà dits cochés',
-      hb.ecran === 'construit' && !hb.barre && !hb.plusTard && hb.retour && hb.bouton === 'Voir mon programme' && hb.actif &&
+    ok('[R60] H — « Refaire mon programme » rejoue l’écran 8b : pas de barre, pas de « Plus tard », un retour, « Continuer » (la question des supersets suit), les 4 jours déjà dits cochés',
+      hb.ecran === 'construit' && !hb.barre && !hb.plusTard && hb.retour && hb.bouton === 'Continuer' && hb.actif &&
         hb.jours.join('|') === '4', JSON.stringify(hb));
     await page.click('#questionnaire-corps .q-retour');
     await attendre(700);
@@ -18438,6 +18447,10 @@ const SETS_IMPORTES = [
     await cliquerR('.q-puce[data-cle="3"]');
     ok('[R60] H — rien n’est écrit avant « Voir mon programme » (les jours restent à 4)',
       profilBase().seances_par_semaine === 4, JSON.stringify([profilBase().seances_par_semaine]));
+    await continuerR();
+    hb = await huit();
+    ok('[R60] H — puis « Enchaîner des exercices ? », la dernière question : son bouton est « Voir mon programme », actif sans réponse',
+      hb.ecran === 'supersets' && hb.bouton === 'Voir mon programme' && hb.actif, JSON.stringify(hb));
     await continuerR();
     await attendre(2000);
     ap = await apercuR();
@@ -18553,6 +18566,7 @@ const SETS_IMPORTES = [
       await continuerR();
       // 13/12/2026 — en Muscle sans historique, la question du volume suit les jours (facultative : « Voir mon programme » sans réponse).
       if (await page.evaluate(() => /travailler tes muscles/.test((document.querySelector('#questionnaire-corps') || {}).textContent || ''))) await continuerR();
+      await passerSupersetsR();
       await attendre(2200);
       return apercuR();
     };
@@ -21763,6 +21777,12 @@ const SETS_IMPORTES = [
     };
     // L'appareil se synchronise d'abord sur cette base (un cache qui garderait les séances d'avant les compterait).
     await aller('/saisie');
+    // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours : sans réponse, rien ne change. On attend l'écran, ou la fermeture.
+    const passerSupersets66D = async () => {
+      await page.waitForFunction(() => document.getElementById('vue-questionnaire').hidden ||
+        !!document.querySelector('#questionnaire-corps .q-corps[data-ecran="supersets"]'), null, { timeout: 10000 });
+      if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await page.click('#questionnaire-corps .q-continuer');
+    };
     // Profil → « Refaire mon programme » → 2 jours → « Voir mon programme ».
     await aller('/profil');
     await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
@@ -21771,6 +21791,7 @@ const SETS_IMPORTES = [
     await page.click('#questionnaire-corps .q-puce[data-cle="2"]');
     await attendre(200);
     await page.click('#questionnaire-corps .q-continuer');
+    await passerSupersets66D();
     await attendre(2500);
     let ap = await apercu();
     console.log('   [R66D] aperçu : ' + JSON.stringify(ap));
@@ -21913,6 +21934,7 @@ const SETS_IMPORTES = [
       await jusqua(async () => !!(await page.$('#questionnaire-corps .q-puce[data-cle="2"]')), 10000, 'questionnaire 266');
       await page.click('#questionnaire-corps .q-puce[data-cle="2"]');
       await page.click('#questionnaire-corps .q-continuer');
+      await passerSupersets66D();
       await jusqua(async () => (await apercu()).cartes.length > 0, 15000, 'aperçu 266');
       const habituel = () => page.evaluate(() => {
         const t = (n) => n ? n.textContent.replace(/[\u00a0\u202f]/g, ' ') : null;

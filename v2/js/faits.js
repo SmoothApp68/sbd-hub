@@ -2549,14 +2549,10 @@
     // repli du matériel (la paire : +2 jusqu'à 20 kg, +4 au-delà ; à un bras : +1 jusqu'à 10 kg, +2 au-delà), jusqu'à `max` ; les charges
     // notées (`notees`) s'y ajoutent toujours : le rack montre ce qui a été soulevé.
     function cransDHalteres(profil, exo, max, notees, reglage) {
-      var Profil = racine.THProfil, paire = !Modele.unSeulHaltere(exo, reglage), facteur = paire ? 2 : 1;
-      var declarees = profil && profil.ma_salle && profil.ma_salle.halteres ? Profil.tranchesDe(profil.ma_salle.halteres).filter(function (t) {
-        return t && isFinite(t.jusqua) && t.jusqua > 0 && isFinite(t.pas) && t.pas > 0;
-      }) : [];
-      var liste = [];
-      if (declarees.length) {
-        Profil.chargesDesTranches(declarees).forEach(function (v) { liste.push(Math.round(v * facteur * 100) / 100); });
-      } else {
+      var Profil = racine.THProfil, paire = !Modele.unSeulHaltere(exo, reglage);
+      // 23/12/2026 — les haltères déclarés (`ma_salle.halteres`) : UNE lecture, celle du coach (`Profil.chargesDHalteres`).
+      var liste = Profil.chargesDHalteres(profil, exo, reglage).slice();
+      if (!liste.length) {
         var r = Moteur.REPLI_MATERIEL[paire ? 'haltere' : 'haltere_seul'], v = 0;
         while (v < max - 1e-9 && liste.length < 400) {
           v = Math.round((v + (v >= r.bascule - 1e-9 ? r.pasLourd : r.pas)) * 100) / 100;

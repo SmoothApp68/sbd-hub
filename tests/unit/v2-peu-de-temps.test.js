@@ -488,7 +488,7 @@ describe('51-1 ter — la séance raccourcie : la semaine allégée et la série
   test('⚠️ DISCRIMINANT (i) — au démarrage, la consigne figera les séries de la routine COMPLÈTE, pas celles de la séance', async () => {
     let n = 0;
     const ctx = {
-      Seance: S, Moteur: M, routinesHeritees: {}, routinesFigees: {}, reculsHerites: {}, reculsFiges: {}, seance: null, chrono: null,
+      Seance: S, Moteur: M, Equilibres: require('../../v2/js/equilibres.js'), catalogueIndexe: () => CATALOGUE, routinesHeritees: {}, routinesFigees: {}, reculsHerites: {}, reculsFiges: {}, seance: null, chrono: null,
       uuid: () => 'id-' + (++n), sessionActive: null,
       sauverSeance: async () => {}, poserSeance: async () => {}, allerA: () => {}, rendreSeance: () => {},
       appliquerAllegee: async () => {}, appliquerSerieDeMoins: async () => {}, ecrireReplis: async () => {}, appliquerSerieDePlus: async () => {},
@@ -516,6 +516,8 @@ describe('51-1 ter — la séance raccourcie : la semaine allégée et la série
     // La séance a 2 séries de travail au couché ; la routine en a 4.
     expect(vm.runInContext('nombreDeSeriesDeTravail("couche")', ctx)).toBe(2);
     expect(vm.runInContext('routineAFiger("couche")', ctx)).toBe(4);
+    // FAI-3 — la séance garde ce que la routine COMPLÈTE prévoyait, jamais la version raccourcie.
+    expect(ctx.seance.prevu.filter((x) => x.slug === 'couche')[0].n).toBe(4);
     expect(ctx.seance.raccourcie).toMatchObject({ cible: 20, retires: ['re-incline', 're-tapis2'] });
   });
 });
@@ -527,7 +529,7 @@ describe('« J’ai peu de temps » promet la durée de la séance SERVIE (routi
   function contexte() {
     let n = 0;
     const ctx = {
-      Seance: S, Moteur: M, Generateur: { exemptsDesPriorites: () => [] }, Profil: { prioritesDe: () => [] }, Modele, Rendu: { rendreCarteRaccourci: (_n, v) => { ctx.vue = v; } },
+      Seance: S, Moteur: M, Equilibres: require('../../v2/js/equilibres.js'), Generateur: { exemptsDesPriorites: () => [] }, Profil: { prioritesDe: () => [] }, Modele, Rendu: { rendreCarteRaccourci: (_n, v) => { ctx.vue = v; } },
       profil: null, $: () => ({}), fermerVoile: () => {}, catalogueIndexe: () => CATALOGUE,
       routinesHeritees: {}, routinesFigees: {}, reculsHerites: {}, reculsFiges: {}, seance: null, chrono: null, uuid: () => 'id-' + (++n), sessionActive: null,
       sauverSeance: async () => {}, poserSeance: async () => {}, allerA: () => {}, rendreSeance: () => {},

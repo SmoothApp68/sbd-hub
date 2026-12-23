@@ -5180,3 +5180,15 @@ Décision d'Aurélien (23/12, maquette « Les haltères de ta salle » v1, carte
 **La durée dite** (maquette : « +3 min ») : `Construction.dureesDesIsolations`, la MÊME estimation que partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit avec l'exercice moins celui d'avant, en minutes entières ; `null` (rien n'est dit) quand l'estimation n'est pas fiable. Jamais un nombre écrit à la main. Estimation sur le programme avant le réglage des séries par cibles : un ordre de grandeur.
 
 **Reste** : l'écran « Où ça lâche d'habitude ? » (piste de blocage) existe déjà et n'est pas touché.
+
+## Delta du 23/12/2026 — médailles, niveaux et dates (relecture complète, PR 1)
+
+- **La gagnante d'une séance** (§9.23, MOD-3) : un ordre TOTAL, `cleDeMedaille` — niveau, charge, reps, puis, sans charge ni reps à comparer, la sorte de record (première fois sur une marche, distance, allure, durée, D+, étages) et sa valeur, enfin la première faite. Une séance qui bat un record porte toujours une médaille, et une seule. Remplace « une allure et une durée sont deux exploits, la première garde ».
+- **Le journal se lit par la même règle** (FAI-2) : `Modele.medaillesDuJournal`, lue par le jeu, `faits.recordsDuJournal` et `faits.medaillesDuSocial`. Depuis la bascule du jeu, une médaille par exercice et par séance ; les lignes d'une série qui ne gagne plus après une correction restent au journal (immuables) et ne se lisent plus. Avant la bascule, une par série : l'acquis reste.
+- **Zéro aide sur une machine à assistance** (MOD-4) : la première fois à 0 kg est un poids jamais soulevé (argent). Au poids du corps, rien ne change.
+- **La dernière hausse d'un record** (§2, §9.22 ter, DAT-1) se lit à la FIN du jour demandé : le record du soir même compte pour le niveau d'entraînement.
+- **« Écourtée » et « ce qui saute »** (§9.27 bis, FAI-3, FAI-4) se jugent sur ce que la routine prévoyait au démarrage, `sessions.prevu` (v2_180), en séries de musculation. Une séance sans cette donnée n'est pas jugée ; « J'ai peu de temps » reste un fait à lui seul.
+- **La carte « Jours »** (§9.27 bis, FAI-9) : à 5 jours et plus, quand c'est une séance rarement faite qui déclenche, la phrase dit dans combien de semaines elle est, jamais la médiane.
+- **Un jour nu « AAAA-MM-JJ »** (DAT-2, DAT-5, MOD-7) se lit par ses trois nombres (`Modele.jourLocal`), et « jour + n » par `Moteur.ajouterJours`, sans passer par un fuseau.
+- **Les mémoires d'écran** (FAI-5, FAI-6, FAI-10) prennent leur clé dans ce qu'elles lisent : `faits.cleDuJeu`, `signatureDesSeries`, l'entrée entière de « Ta semaine ».
+- **Tests** : `tests/unit/v2-medailles-et-dates.test.js`, `v2-equilibres-188-2`, `v2-jeu-feuille` ; mutations dans `tests/banc/mutations-medailles-partout.json`.

@@ -1,6 +1,6 @@
 /** @jest-environment node */
 //
-// 23/12/2026 — LA CRÉATION DE PROGRAMME, ce que la personne reçoit (MOTEUR « Delta du 23/12/2026 — la création de programme »). Tout est lu sur la SORTIE de la
+// 23/12/2026 — LA CRÉATION DE PROGRAMME, ce que la personne reçoit (v2-atelier/specs/deltas/2026-12-23-creation-de-programme.md). Tout est lu sur la SORTIE de la
 // chaîne (`Construction.construireLeProgramme`), sur l'extrait du vrai catalogue : une priorité ajoute toujours, « Les deux » suit le temps déclaré,
 // une coupe n'abîme pas la semaine, un exercice changé garde sa paire et sa marche, la calisthénie sans barre garde un tirage.
 const fs = require('fs');

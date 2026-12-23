@@ -92,6 +92,11 @@ describe('la question', () => {
     const d = Q.champsDeLEcran(Q.TRACTIONS, Object.assign({}, rep, { dep_tractions: 0 }), profil, { maintenant: new Date(2026, 11, 23) }).champs.depart_calisthenie;
     expect(d).toMatchObject({ tractions: 0, pompes: 20, dips: 4 });
   });
+  test('déjà faites dans ses séances : la traction, une plus dure ; jamais une aide ni une négative', () => {
+    const f = (s) => G.faitDesTractions(cat, { [s]: 3 });
+    expect(['tractions', 'tractions_leste', 'traction_assistee', 'traction_negative', 'tirage_poitrine_poulie'].map(f)).toEqual([true, true, false, false, false]);
+    expect(G.faitDesTractions(null, {})).toBe(false);
+  });
   test('l’écran et le récapitulatif', () => {
     const visibles = Q.ecransVisibles(ctx());
     const v = Q.vueDe(Q.TRACTIONS, { rep: { dep_tractions: 0 }, textes: {}, erreurs: {}, visibles, refaire: true });

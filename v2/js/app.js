@@ -21650,18 +21650,13 @@
     return etatRoutines.code === 'ok' ? routines.some(function (r) { return r && !r.archivee_a; }) : null;
   }
 
-  // 23/12/2026 — des tractions sans aide déjà faites (la marche « tractions » de l'échelle, ou au-dessus) : ses séances le disent, on ne demande pas.
-  function faitDesTractions() {
-    var cat = catalogueIndexe() || {}, faites = faits.historiqueDesExercices(corpus()), seuil = Modele.rangDeLEchelle(cat.tractions || {});
-    return seuil !== null && Object.keys(faites).some(function (s) { return !!cat[s] && Modele.echelleDe(cat[s]) === 'tractions' && Modele.rangDeLEchelle(cat[s]) >= seuil; });
-  }
-
   function ecransDuQuestionnaire() {
+    var dejaDesTractions = Generateur.faitDesTractions(catalogueIndexe(), faits.historiqueDesExercices(corpus()));   // ses séances le disent : on ne demande pas
     if (questionnaire.refaire) {
       // 13/12/2026 — « Refaire mon programme » : les jours, puis (but Muscle, sans historique) « Comment veux-tu travailler tes muscles ? ».
       // L'historique est celui que lit l'aperçu (`aUnHistorique`), pas celui des réponses du questionnaire.
       var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !!aUnHistorique(), objectif: Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif }), refaire: true,
-        materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: faitDesTractions(),
+        materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
         anciennete: Profil.ancienneteDuCoach(profil) });
       // 23/12/2026 : « Enchaîner des exercices ? » se rejoue aussi ici (le choix reste réversible).
       return [Questionnaire.CONSTRUIT, Questionnaire.TRACTIONS, Questionnaire.VOLUME, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; });
@@ -21673,7 +21668,7 @@
                                           objectif: questionnaire.rep.objectif,
                                           anciennete: questionnaire.rep.anciennete,
                                           court: !!questionnaire.court,
-                                          materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: faitDesTractions(),
+                                          materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
                                           aDesRoutines: aDesRoutinesConnu() });
   }
 

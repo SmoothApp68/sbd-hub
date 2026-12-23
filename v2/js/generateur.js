@@ -492,6 +492,11 @@
       : table.slice(0, 1).concat(TIRAGES_AIDES, table.slice(1));
     return ordre.concat('traction_negative');
   }
+  // A-t-elle déjà fait des tractions sans aide (la marche « tractions » de l'échelle, ou au-dessus) ? `faits` : `faits.historiqueDesExercices`.
+  function faitDesTractions(catalogue, faits) {
+    var M = racine.THModele, cat = catalogue || {}, seuil = M.rangDeLEchelle(cat.tractions);
+    return seuil !== null && Object.keys(faits || {}).some(function (s) { return M.echelleDe(cat[s]) === M.echelleDe(cat.tractions) && M.rangDeLEchelle(cat[s]) >= seuil; });
+  }
   // La phrase de l'aperçu : ce que la réponse a changé dans CE programme ; `null` quand elle n'y a rien mis.
   function phraseDesTractions(entree, routines) {
     var n = tractionsDites(entree);
@@ -2825,7 +2830,7 @@
     CARTE_SEANCES: CARTE_SEANCES,
     bornerJours: bornerJours,
     phraseDuDebutantAccessoires: phraseDuDebutantAccessoires,
-    phraseDuDebutantSeances: phraseDuDebutantSeances, tirageDeLaPersonne: tirageDeLaPersonne, phraseDesTractions: phraseDesTractions, barreDeTractionAbsente: barreDeTractionAbsente,
+    phraseDuDebutantSeances: phraseDuDebutantSeances, tirageDeLaPersonne: tirageDeLaPersonne, phraseDesTractions: phraseDesTractions, faitDesTractions: faitDesTractions, barreDeTractionAbsente: barreDeTractionAbsente,
     phraseDuPlus65: phraseDuPlus65,
     phraseDesLonguesSeances65: phraseDesLonguesSeances65,
     choisir: choisir, ligne: ligne,   // PR 4b : lus par construction-par-cibles.js (une place ajoutée se choisit comme les autres)

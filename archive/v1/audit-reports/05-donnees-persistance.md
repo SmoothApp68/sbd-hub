@@ -427,7 +427,7 @@ diagnostic filtrent `!s.isWarmup` seul → **warm-ups comptés comme séries de 
 2. **Check-ins partiels (P2 / F4)** — les entrées `data.readinessHistory` de vrais users ont-elles des
    champs manquants ou `pain:null`, ou sont-elles toujours complètes (4 champs) ?
    > `select user_id, jsonb_array_length(data->'readinessHistory') n from sbd_profiles;` + inspecter
-   > une entrée : `select jsonb_path_query(data,'$.readinessHistory[*]') from sbd_profiles where user_id='6e2936e7…' limit 5;` — chercher un `energy`/`soreness` null/absent.
+   > une entrée : `select jsonb_path_query(data,'$.readinessHistory[*]') from sbd_profiles where user_id='<id>' limit 5;` — chercher un `energy`/`soreness` null/absent.
 3. **XP/badges régressables (P1-2)** — comparer `data.gamification.xpHighWaterMark` et le nombre de
    `data.earnedBadges` entre les lignes des users multi-appareils ; un blob récent avec un
    `xpHighWaterMark` **inférieur** à une trace antérieure prouverait la régression cross-device.
@@ -438,7 +438,7 @@ diagnostic filtrent `!s.isWarmup` seul → **warm-ups comptés comme séries de 
 5. **Warm-ups en base (P1-3)** — dans `workout_sessions.data.exercises[*].allSets[*]`, les warm-ups
    portent-ils `setType:'warmup'` **sans** `isWarmup` (chemin GO) ? Quantifier la proportion de
    séries `setType='warmup'` chez aurel pour estimer le sur-comptage.
-   > `select count(*) from workout_sessions, jsonb_path_query(data,'$.exercises[*].allSets[*]') s where user_id='6e2936e7-…' and s->>'setType'='warmup' and not (s ? 'isWarmup');`
+   > `select count(*) from workout_sessions, jsonb_path_query(data,'$.exercises[*].allSets[*]') s where user_id='<id>' and s->>'setType'='warmup' and not (s ? 'isWarmup');`
 6. **Login/hydratation (P1-1)** — après une **connexion email** sur un appareil ayant un historique
    local, l'historique reste-t-il affiché ? (vérif device). En base : le blob `sbd_profiles.data`
    contient-il par erreur une clé `logs` non vide pour certains users (signe d'un vieux push pré-P3-c) ?

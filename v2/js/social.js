@@ -1170,7 +1170,8 @@
   }
 
   // ── Signaler un compte (13/12/2026, Google Play : signaler ET bloquer, dans l'app) ──
-  // Les motifs sont ceux que la base accepte (`signalements.motif`). Le signalé n'est jamais prévenu ; aucune séance n'est masquée.
+  // Les motifs sont ceux que la base accepte (`signalements.motif`). Le signalé n'est jamais prévenu ; aucune séance n'est masquée. Une photo ou une vidéo
+  // signalée n'est plus montrée à celui qui la signale (la base le tient) ; les autres la voient jusqu'à la décision.
   var MOTIFS_SIGNALEMENT = [
     { cle: 'contenu_choquant', libelle: 'Pseudo ou contenu choquant' },
     { cle: 'harcelement', libelle: 'Harcèlement ou menaces' },
@@ -1179,10 +1180,26 @@
   ];
   var PHRASES_SIGNALEMENT = {
     envoye: 'C’est envoyé. Je lis chaque signalement. Tu peux aussi bloquer ce compte : il ne te verra plus.',
+    envoyeMedia: 'C’est envoyé, et tu ne la verras plus. Je regarde chaque signalement ; d’ici là, les autres la voient encore.',
     plafond: 'Tu as déjà fait 10 signalements aujourd’hui. Réessaie demain.',
     echec: 'Le signalement n’est pas parti. Réessaie quand le réseau revient.',
     rechercheLimitee: 'Doucement : réessaie dans une minute.'
   };
+  // Ce que « Bloquer » fait, dit avant de confirmer, partout où l'on bloque (v2_179 : les commentaires aussi).
+  var EFFET_DU_BLOCAGE = 'Vous ne vous verrez plus. Vos abonnements, réactions et commentaires chez l’un et chez l’autre sont effacés, même si tu débloques ensuite.';
+  // Un commentaire refusé par la base (`commenter`) dit pourquoi ; `null` = une panne, pas un refus.
+  var REFUS_DE_COMMENTAIRE = [
+    ['lien refusé', 'Pas de lien dans un commentaire.'],
+    ['trop de commentaires', 'Trop de commentaires pour l’instant. Réessaie plus tard.'],
+    ['texte invalide', 'Un commentaire fait de 1 à 280 caractères.'],
+    ['séance inaccessible', 'Tu ne peux plus commenter cette séance.'],
+    ['commentaire inconnu', 'Le commentaire auquel tu réponds n’existe plus.']
+  ];
+  function phraseDeRefusDeCommentaire(e) {
+    var m = String((e && e.message) || '');
+    var r = REFUS_DE_COMMENTAIRE.filter(function (x) { return m.indexOf(x[0]) >= 0; })[0];
+    return r ? r[1] : null;
+  }
   // La base répond par un message court (`signalement_plafond`, `recherche_limitee`) ; tout le reste est une panne.
   function phraseDeRefusDeSignalement(e) {
     var m = e && (e.message || e.details) ? String(e.message || e.details) : '';
@@ -1191,6 +1208,7 @@
   function rechercheLimitee(e) { return !!e && String(e.message || '').indexOf('recherche_limitee') >= 0; }
 
   var api = {
+    EFFET_DU_BLOCAGE: EFFET_DU_BLOCAGE, phraseDeRefusDeCommentaire: phraseDeRefusDeCommentaire,
     MOTIFS_SIGNALEMENT: MOTIFS_SIGNALEMENT, PHRASES_SIGNALEMENT: PHRASES_SIGNALEMENT,
     phraseDeRefusDeSignalement: phraseDeRefusDeSignalement, rechercheLimitee: rechercheLimitee,
     MOI: MOI, INCONNU: INCONNU, DEMANDE: DEMANDE, SUIVI: SUIVI, MUTUEL: MUTUEL,

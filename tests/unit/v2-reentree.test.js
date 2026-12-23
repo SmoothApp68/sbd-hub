@@ -44,8 +44,8 @@ function bac() {
   const ctx = {
     console: { warn: () => {} },
     racine: { location: { pathname: '/' } },
-    Cache: cache,
-    seanceLue: true, fileLue: true,
+    Cache: Object.assign(cache, { ignorerLeDisque: () => {}, peutEnvoyer: () => true }),
+    seanceLue: false, fileLue: false, generation: 0, generationValide: () => true, Attente: require('../../v2/js/attente.js'), brouillonRetenu: false,
     local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
     sessionActive: null, profil: null, etat: null, verificationSeance: null,
     entreeEnCours: null, entreeFaitePour: null,
@@ -54,7 +54,7 @@ function bac() {
     CLE_CONSIGNES: 'consignes', CLE_BROUILLON: 'brouillon-routine',
     // 71 — le récap de fin de séance est protégé comme les écrans d'édition.
     // 244 — la vue du groupe aussi (`ecranTenu`, la garde unique de fin d'entrée).
-    vues: { detail: vue, routine: vue, seance: vue, questionnaire: vue, recap: vue, groupe: vue, ami: vue },
+    vues: { detail: vue, routine: vue, seance: vue, questionnaire: vue, recap: vue, groupe: vue, ami: vue, invitation: vue },
     // 244 — le profil d'une personne, une fois lu.
     social: { ami: null },
     Seance: { verifierColonnes: () => {} },
@@ -86,11 +86,11 @@ function bac() {
     // 155 — la relecture des routines au retour : hors du sujet ici (son banc est routines-ecran).
     relireRoutinesAuRetour: () => Promise.resolve(false),
     // L'outil de rejeu (développement) : rien demandé ici.
-    lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}
+    lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}, appliquerLeLancement: () => Promise.resolve()
   };
   vm.createContext(ctx);
   ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'ecranTenu', 'chargerCache',
-   'chargerSeanceLocale', 'chargerBrouillonLocal']
+   'adopterLaLecture', 'chargerSeanceLocale', 'chargerBrouillonLocal']
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   const session = (id, jeton) => ({ user: { id }, access_token: jeton || 'j' });
   const entrer = (s) => { ctx.__s = s; return vm.runInContext('entrer(__s)', ctx); };
@@ -211,7 +211,7 @@ describe('ce qui reste une entrée complète', () => {
 
   // P0 (28/11/2026) — par la seule fonction qui vide l'état du compte (« Quitter » et la session finie seule).
   test('`deconnecter` et le rappel sans session remettent bien la marque à zéro', () => {
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee)?)?\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee(?:, effacer)?)?)?\)/);
     expect(extraire('sessionTerminee')).toMatch(/viderEtatDuCompte\('session'\)/);
     expect(extraire('viderEtatDuCompte')).toMatch(/if \(pour === 'session' \|\| pour === 'quitter'\) \{[\s\S]*?entreeFaitePour = null/);
     // 70 — le rappel reçoit aussi l'événement (`PASSWORD_RECOVERY`).

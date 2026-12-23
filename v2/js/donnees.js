@@ -979,6 +979,33 @@
     if (r.error) throw r.error;
   }
 
+  // ══ 23/12/2026 — LES NOTIFICATIONS WEB DU SOCIAL (migration v2_174) ══════════════════════════════════════════════
+  // Aucune table lue ni écrite directement, sauf la lecture de MES appareils (RLS propriétaire) : tout passe par les fonctions de la base,
+  // qui valident (hôte du service d'envoi, fuseau, type) et reprennent un appareil d'un autre compte (`push_abonnement_poser`).
+  //   · `lireReglagesNotifs` : { types: [{ type, libelle, actif }], calmes_de, calmes_a, montrer_debut } (libellés et défauts : `notifs_types`) ;
+  //   · `poserReglagesNotifs(patch)` : { types: { reaction: false }, calmes_de: '22:00', calmes_a: '08:00', montrer_debut: true } ;
+  //   · `appareilPushConnu(endpoint)` ; `poserAppareilPush({ endpoint, p256dh, auth, fuseau })` ; `quitterAppareilPush(endpoint)`.
+  async function lireReglagesNotifs() {
+    return rpc('notifs_reglages_lire');
+  }
+  async function poserReglagesNotifs(patch) {
+    var r = await client().rpc('notifs_reglages_poser', { p_patch: patch });
+    if (r.error) throw r.error;
+  }
+  async function appareilPushConnu(endpoint) {
+    var r = await client().from('push_abonnements').select('id').eq('endpoint', endpoint).limit(1);
+    if (r.error) throw r.error;
+    return (r.data || []).length > 0;
+  }
+  async function poserAppareilPush(a) {
+    var r = await client().rpc('push_abonnement_poser', { p_endpoint: a.endpoint, p_p256dh: a.p256dh, p_auth: a.auth, p_fuseau: a.fuseau });
+    if (r.error) throw r.error;
+  }
+  async function quitterAppareilPush(endpoint) {
+    var r = await client().rpc('push_abonnement_quitter', { p_endpoint: endpoint });
+    if (r.error) throw r.error;
+  }
+
   // ══ 18/12/2026 — LE JOURNAL D'ERREURS DE LA BÊTA (table `erreurs_client`, migration `erreurs-client`) ════════════════════
   // Insertion SEULE (aucune politique de lecture pour l'utilisateur), `user_id` posé par la base (`auth.uid()`), plafond par jour
   // et par personne côté serveur (au-delà, la ligne est ignorée sans erreur). Les lignes viennent de `THErreurs`, déjà nettoyées.
@@ -1104,6 +1131,8 @@
     pose('zones_exercice', await parId(function () { return client().from('zones_exercice').select('*'); }));
     pose('modes_exercice', await parId(function () { return client().from('modes_exercice').select('*'); }));
     pose('blocs', await parId(function () { return client().from('blocs').select('*'); }));
+    // Les fichiers ne tiennent pas dans un JSON : la liste de ses photos et vidéos. Celles des autres sont lisibles aussi, d'où le filtre.
+    pose('seance_photos', await parId(function () { return client().from('seance_photos').select('*').eq('user_id', userId); }));
     pose('exercises', await paginerParCle(trancheur(function () {
       return client().from('exercises').select('*').eq('proprietaire', userId);
     }, 'slug'), 'slug'));
@@ -1191,7 +1220,9 @@
     'reglages_exercices, ' +
     // 23/12/2026 — ce qu'un inconnu voit dans Découvrir (text NULL, v2_167). FACULTATIVE : absente, le profil se lit sans elle.
     'apercu_inconnus, ' +
-    'isolations_en_plus';
+    'isolations_en_plus, ' +
+    // 23/12/2026 — le choix des supersets et les paires séparées (jsonb NULL, v2_173). FACULTATIVE : absente, le profil se lit sans elle.
+    'supersets';
 
   // ⚠️ 104 — UNE COLONNE FACULTATIVE NE CASSE JAMAIS LE PROFIL (le défaut de #418). Nommer une colonne que la base
   // n'a pas encore (migration pas lancée) fait échouer la lecture ENTIÈRE (`42703`, « column … does not exist ») et
@@ -1199,7 +1230,7 @@
   // Une colonne de cette liste n'est qu'un confort (l'appareil garde sa propre mémoire) : si la base dit qu'elle
   // n'existe pas, elle quitte la lecture et l'écriture POUR LA SESSION, et la même requête repart une fois sans elle.
   // La migration lancée, le prochain démarrage la reprend. Une colonne obligatoire n'entre JAMAIS ici.
-  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus'];
+  var COLONNES_FACULTATIVES = ['bilans_annonces', 'ma_salle', 'marche_reponses', 'assistant_accord_a', 'cartes_semaine', 'zones_raides', 'depart_calisthenie', 'objectifs_entretien', 'notes_exercices', 'notes_ia_accord_a', 'notes_ia_question_a', 'coach_parler_accord_a', 'winter_arc', 'bilan_corps', 'volume_programme', 'figure_visee', 'reglages_exercices', 'apercu_inconnus', 'isolations_en_plus', 'supersets'];
   var PROFIL = facultatives(COLONNES_FACULTATIVES);
   function colonnesProfil() {
     return COLONNES_PROFIL.split(', ').filter(function (c) { return !PROFIL.absentes[c]; }).join(', ');
@@ -1328,6 +1359,12 @@
     if (r.error) throw r.error;
     return true;
   }
+  // Signaler UNE photo ou UNE vidéo (v2_177) : le serveur retrouve l'auteur et le fichier ; le média ne me sera plus montré.
+  async function socialSignalerMedia(id, motif, mot) {
+    var r = await client().rpc('social_signaler_media', { p_media: id, p_motif: motif, p_mot: mot || null });
+    if (r.error) throw r.error;
+    return true;
+  }
   async function socialFil() { return (await rpc('social_fil')) || []; }
   // v2_162 (19/12/2026) — LE FIL COMPLET : mes séances et celles que je suis, avec légende, photos (chemins), noms de ceux qui ont réagi
   // (vus de moi : jamais un inconnu) et nombre de commentaires. `null` tant que la fonction n'existe pas : le fil retombe sur `social_fil`.
@@ -1380,7 +1417,8 @@
     if (r.error) throw r.error;
     return true;
   }
-  // ── Photos de séance (bucket privé « seances », dossier = id de l'auteur) ──────────────────────────────────────────────
+  // ── Photos et vidéo de séance (bucket privé « seances », dossier = id de l'auteur ; une ligne de `seance_photos` par fichier) ──
+  // La vidéo arrive déjà réduite (`THVideo.preparer`) ; ici elle suit le même chemin qu'une photo.
   // Réduite SUR L'APPAREIL : 1280 px au plus, WebP (JPEG à défaut), sans aucune métadonnée (le canvas redessine : EXIF, GPS et date
   // disparaissent). Supabase gratuit = 1 Go : ~200 Ko par photo.
   async function reduirePhoto(fichier, maxPx) {
@@ -1406,24 +1444,47 @@
     }
     return false;
   }
+  // Le stockage refuse un nom déjà pris (409). Le nom venant de l'identifiant du média, ce fichier est le bon : un essai d'avant l'a
+  // envoyé, il ne manque que sa ligne. (Écraser, `upsert`, est refusé : aucune règle ne permet de modifier un fichier.)
+  function fichierDejaEnvoye(erreur) { return String(erreur.statusCode || erreur.status) === '409'; }
+  async function mediaEnLigne(chemin) {
+    var r = await client().from('seance_photos').select('chemin').eq('chemin', chemin).limit(1);
+    if (r.error) throw r.error;
+    return !!(r.data && r.data.length);
+  }
   async function envoyerPhotosSeance(sessionId, moi, photos) {
     var faites = 0;
     for (var i = 0; i < photos.length; i++) {
       var p = photos[i];
-      var ext = p.blob.type === 'image/webp' ? 'webp' : 'jpg';
-      var chemin = moi + '/' + sessionId + '/' + i + '-' + Date.now() + '.' + ext;
-      var up = await client().storage.from('seances').upload(chemin, p.blob, { contentType: p.blob.type, upsert: false });
-      if (up.error) throw up.error;
-      var ins = await client().from('seance_photos')
-        .insert({ session_id: sessionId, user_id: moi, chemin: chemin, ordre: i, selfie: !!p.selfie });
-      if (ins.error) {
-        await client().storage.from('seances').remove([chemin]);   // ne laisse pas un fichier sans ligne
-        throw ins.error;
+      var ext = { 'image/webp': 'webp', 'video/mp4': 'mp4' }[p.blob.type] || 'jpg';
+      // Le nom vient de l'identifiant du média (`p.id`) : un renvoi après une coupure retombe sur le MÊME fichier et la MÊME ligne.
+      var chemin = moi + '/' + sessionId + '/' + (p.id || (i + '-' + Date.now())) + '.' + ext;
+      var up = await client().storage.from('seances').upload(chemin, p.blob, { contentType: p.blob.type });
+      if (up.error && !fichierDejaEnvoye(up.error)) throw up.error;
+      if (!(await mediaEnLigne(chemin))) {
+        var ligne = { session_id: sessionId, user_id: moi, chemin: chemin, ordre: p.ordre != null ? p.ordre : i, selfie: !!p.selfie };
+        if (p.genre === 'video') { ligne.genre = 'video'; ligne.duree_s = p.duree_s; }   // une photo est le défaut de la base
+        var ins = await client().from('seance_photos').insert(ligne);
+        // Une erreur ne dit pas que la ligne manque (la réponse a pu se perdre) : on relit. Absente = le fichier ne reste pas sans
+        // ligne ; illisible = on ne touche à rien, le prochain essai reprendra.
+        if (ins.error && !(await mediaEnLigne(chemin))) {
+          await client().storage.from('seances').remove([chemin]);
+          throw ins.error;
+        }
       }
+      if (p.apres) await p.apres();   // le média est en ligne : l'appelant le sort de sa file
       faites++;
     }
     return faites;
   }
+  // Mes vidéos en ligne, la plus ancienne d'abord : pour savoir s'il reste de la place, et choisir laquelle retirer.
+  async function mesVideos(moi) {
+    var r = await client().from('seance_photos').select('chemin, duree_s, cree_le, sessions(titre, debut)').eq('user_id', moi).eq('genre', 'video').order('cree_le');
+    if (r.error) throw r.error;
+    return r.data || [];
+  }
+  // La base refuse la 21e vidéo (`media_controle`, v2_177).
+  function plafondDeVideos(erreur) { return !!erreur && String(erreur.message || '').indexOf('video_plafond') >= 0; }
   // Retirer un fichier de séance : le fichier d'abord, la ligne ensuite. Une erreur remonte (rien n'est dit « supprimé » à moitié) ;
   // retirer un fichier déjà absent ne fait pas d'erreur, donc la personne peut recommencer.
   async function retirerPhotoSeance(chemin) {
@@ -1654,7 +1715,9 @@
     mesChoixDeSemaine: mesChoixDeSemaine,
     mesMensurations: mesMensurations,
     enregistrerMensuration: enregistrerMensuration,
-    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget, ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
+    etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
+    lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush,
+    ajouterErreursClient: ajouterErreursClient, ajouterRetourTesteur: ajouterRetourTesteur,
     mesObjectifs: mesObjectifs,
     enregistrerObjectif: enregistrerObjectif,
     retirerObjectif: retirerObjectif,
@@ -1702,10 +1765,10 @@
     enregistrerProfil: enregistrerProfil,
     pseudoPris: pseudoPris,
     supprimerCompte: supprimerCompte,
-    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
+    socialProfil: socialProfil, socialRechercher: socialRechercher, socialSignaler: socialSignaler, socialSignalerCommentaire: socialSignalerCommentaire, socialSignalerMedia: socialSignalerMedia, socialFil: socialFil, socialFilComplet: socialFilComplet, socialActivite: socialActivite, socialDecouvrir: socialDecouvrir, socialActiviteVue: socialActiviteVue,
     invitationCreer: invitationCreer, invitationRevoquer: invitationRevoquer, invitationLire: invitationLire, invitationUtiliser: invitationUtiliser, commentairesDe: commentairesDe, commenter: commenter,
     supprimerCommentaire: supprimerCommentaire, reduirePhoto: reduirePhoto, seanceEnLigne: seanceEnLigne,
-    envoyerPhotosSeance: envoyerPhotosSeance, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
+    envoyerPhotosSeance: envoyerPhotosSeance, mesVideos: mesVideos, plafondDeVideos: plafondDeVideos, retirerPhotoSeance: retirerPhotoSeance, urlsPhotos: urlsPhotos,
     socialLiens: socialLiens, socialRecordsSeance: socialRecordsSeance, socialCalendrier: socialCalendrier,
     socialDetailSeance: socialDetailSeance, socialStructureSeance: socialStructureSeance, socialMesReactions: socialMesReactions,
     sAbonner: sAbonner, retirerAbonnement: retirerAbonnement, accepterDemande: accepterDemande,

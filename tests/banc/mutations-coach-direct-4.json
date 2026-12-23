@@ -26,7 +26,7 @@
  {
   "nom": "cd4-sans-fin-quand-la-personne-ne-repond-jamais",
   "fichier": "v2/js/moteur.js",
-  "ancien": "if (vues.length >= 2 && vues[vues.length - 1].ignoree && vues[vues.length - 2].ignoree) return null;",
+  "ancien": "if (sansReponse >= CALAGE_QUESTIONS_IGNOREES && r.verdict !== VERDICTS_DE_CHARGE.trop_legere) return null;",
   "nouveau": "if (false) return null;",
   "banc": "aucun",
   "unitaires": ["tests/unit/v2-charge-trouvee.test.js"]

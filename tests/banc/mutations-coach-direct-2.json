@@ -2,8 +2,8 @@
  {
   "nom": "cd2-saut-pour-le-seul-debutant",
   "fichier": "v2/js/moteur.js",
-  "ancien": "if (pq === 'tres_haut') { m = sautDeRecherche(o, charge, ",
-  "nouveau": "if (pq === 'tres_haut') { m = !debutant ? monteeDuCalage(o, charge, 2) : sautDeRecherche(o, charge, ",
+  "ancien": "if (pq === 'tres_haut') { m = sautApres(o, charge, ",
+  "nouveau": "if (pq === 'tres_haut') { m = !debutant ? monteeDuCalage(o, charge, 2) : sautApres(o, charge, ",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-calage-reps-d-abord.test.js",

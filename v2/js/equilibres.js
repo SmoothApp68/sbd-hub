@@ -212,7 +212,7 @@
       });
       ordreDes = Object.keys(rangs).sort(function (a, b) { return rangs[a] - rangs[b] || (a < b ? -1 : 1); });
       var seance = { id: s.id, debut: s.debut, fin: s.fin || null, statut: s.statut || null, routine_id: s.routine_id || null, lundi: lundi, jour: jourCivil, slugs: slugs,
-                     gestes: liste(s.gestes).filter(function (g) { return g && /^(raccourci|machine_prise|remplacement|ajout_serie|retrait)$/.test(g.geste); }), series: series, nTravail: travail.length, ordre: ordreDes,
+                     gestes: liste(s.gestes).filter(function (g) { return g && /^(raccourci|machine_prise|remplacement|ajout_serie|retrait)$/.test(g.geste); }), series: series, nTravail: travail.length, prevu: liste(s.prevu), ordre: ordreDes,
                      allegee: s.decharge === true || dansUnePeriode(e.periodesAllegees, jourCivil) };
       w.seances.push(seance);
       seancesParId[s.id] = seance;
@@ -345,6 +345,22 @@
   // ── Le programme : ce que les routines prévoient ──────────────────────────────────────────────────────────────
   function seriesDeTravailDe(exo) {
     return liste(exo && exo.series).filter(function (s) { return Modele().estTravail(s); }).length;
+  }
+  // ⚠️ CE QUE LA ROUTINE PRÉVOYAIT CE JOUR-LÀ (FAI-3 et FAI-4, 23/12/2026) : `[{ slug, n }]`, les séries de MUSCULATION de chaque exercice,
+  // dans l'ordre de la routine — comptées comme celles de la séance (`Semaine.estSerieDeMusculation` : ni le tapis, ni le vélo). Écrit AVEC
+  // la séance au démarrage (`sessions.prevu`) : une routine changée après ne rejuge jamais une séance passée. `null` sans routine.
+  function prevuDeLaRoutine(routine, cat) {
+    if (!routine) return null;
+    var S = Semaine(), par = {}, ordre = [];
+    liste(routine.exercices).forEach(function (x) {
+      var slug = x && x.exercise_slug;
+      if (!slug) return;
+      var n = liste(x.series).filter(function (s) { return S.estSerieDeMusculation(s, (cat || {})[slug]); }).length;
+      if (!n) return;
+      if (!par[slug]) { par[slug] = { slug: slug, n: 0 }; ordre.push(par[slug]); }
+      par[slug].n += n;
+    });
+    return ordre;
   }
   // Séries de travail PAR SEMAINE que les routines prévoient pour une classe (`tirH`…) ou un muscle (poids 1, ½, ¼).
   function prevuPourClasse(prep, cle) {
@@ -885,7 +901,6 @@
     return apres;
   }
   function moyenne(v) { return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null; }
-  function routineDeSeance(prep, s) { return liste(prep.e.routines).filter(function (r) { return r.id === s.routine_id; })[0] || null; }
   function placeDe(r, slug) {
     var i = liste(r.exercices).map(function (x) { return x.exercise_slug; }).indexOf(slug);
     return i < 0 ? null : (i + 0.5) / r.exercices.length;
@@ -935,7 +950,7 @@
       var n = ws.filter(function (w) { return !w.seances.some(function (s) { return s.routine_id === r.id; }); }).length;
       return { r: r, n: n };
     }).filter(function (x) { return routines.length > 1 && x.n > 0; }).sort(function (a, b) { return b.n - a.n; });
-    var sens = null, tenu = 0;
+    var sens = null, tenu = 0, parLaSeance = null;
     if (prevu <= JOURS_COURTS_MAX) {
       if (med <= prevu - ECART_MEDIANE_COURT) sens = 'moins';
       else if (med >= prevu + ECART_MEDIANE_COURT) sens = 'plus';
@@ -945,6 +960,8 @@
       // 5 jours et plus : une rotation sans trou ne déclenche rien (une fenêtre à 85 % d'assiduité fait tomber la médiane).
       var mmax = sauts.length ? sauts[0].n : 0;
       if (mmax >= SAUTS_MIN || med <= prevu - ECART_MEDIANE_LONG) sens = 'moins';
+      // FAI-9 (23/12/2026) — quand la médiane tient le programme, c'est la séance rare qui parle : la phrase dit CE fait, jamais la médiane.
+      if (sens && med > prevu - ECART_MEDIANE_LONG) parLaSeance = sauts[0];
       tenu = sens ? SEMAINES_HABITUDE : 0;   // la règle porte son propre seuil : l'habitude est jugée
     }
     // Le sens « moins » ne parle qu'après 3 semaines finies de suite sous le programme (le sens « plus » ne change pas).
@@ -960,10 +977,13 @@
     c.vers = visee;
     if (visee === prevu) { c.ecart = false; return c; }
     // Le chiffre affiché est celui qui décide : la médiane (sans le mot). Le programme est le sujet ; jamais « tu » sujet d'un écart.
-    c.fait = 'Ton programme a ' + prevu + ' ' + Modele().pluriel(prevu, 'jour') + '. La plupart de tes ' + ws.length + ' dernières semaines d’entraînement en ont eu ' + nb(med) + '.';
+    c.fait = 'Ton programme a ' + prevu + ' ' + Modele().pluriel(prevu, 'jour') + '. ' + (parLaSeance
+      ? '« ' + parLaSeance.r.nom + ' » ' + (parLaSeance.n < ws.length ? 'est dans ' + (ws.length - parLaSeance.n) : 'n’est dans aucune') + ' de tes ' + ws.length + ' dernières semaines d’entraînement.'
+      : 'La plupart de tes ' + ws.length + ' dernières semaines d’entraînement en ont eu ' + nb(med) + '.');
     var causes = [];
     if (sens === 'moins') {
-      causes.push({ texte: 'Un programme en ' + visee + ' ' + Modele().pluriel(visee, 'jour') + ' tiendrait sur la semaine que tu fais.', proposition: null });
+      causes.push({ texte: 'Un programme en ' + visee + ' ' + Modele().pluriel(visee, 'jour') +
+        (parLaSeance ? ' répartirait son travail sur les autres séances.' : ' tiendrait sur la semaine que tu fais.'), proposition: null });
     } else {
       causes.push({ texte: 'Un programme en ' + visee + ' ' + Modele().pluriel(visee, 'jour') + ' donnerait une place aux jours que tu fais en plus.', proposition: null });
     }
@@ -978,15 +998,15 @@
   }
 
   // ── Le TEMPS : les séances écourtées ───────────────────────────────────────────────────────────────────────────
-  // Écourtée : moins de 75 % des séries de travail que sa routine prévoit, ou « J'ai peu de temps ». Une séance plus longue
+  // Écourtée : moins de 75 % des séries que sa routine prévoyait quand elle a commencé (`prevuDeLaRoutine`, gardé sur la séance ; une
+  // séance d'avant le 23/12/2026 ne le porte pas : elle n'est pas jugée), ou « J'ai peu de temps ». Une séance plus longue
   // que prévu ne compte jamais. Les séances d'une période allégée sont écartées (ni comptées ni jugées).
-  function ecourteeOuNon(prep, s) {
+  function ecourteeOuNon(s) {
     if (s.allegee) return null;
     var raccourci = s.gestes.some(function (g) { return g && g.geste === 'raccourci'; });
-    var r = routineDeSeance(prep, s);
-    var prevu = r ? liste(r.exercices).reduce(function (t, x) { return t + seriesDeTravailDe(x); }, 0) : 0;
     if (raccourci) return true;
-    if (!r || !(prevu > 0)) return null;      // pas de routine à comparer : ni écourtée, ni comptée
+    var prevu = s.prevu.reduce(function (t, x) { return t + x.n; }, 0);
+    if (!(prevu > 0)) return null;      // rien à comparer : ni écourtée, ni comptée
     return s.nTravail < PART_ECOURTEE * prevu;
   }
   function minutesDe(s) {
@@ -1000,7 +1020,7 @@
     var comptees = [], ecourtees = [];
     ws.forEach(function (w) {
       w.seances.forEach(function (s) {
-        var ec = ecourteeOuNon(prep, s);
+        var ec = ecourteeOuNon(s);
         if (ec === null) return;
         comptees.push(s);
         if (ec) ecourtees.push(s);
@@ -1025,16 +1045,14 @@
       (ws.length ? Modele().libelleDePeriode({ genre: 'jour', debut: plageDesSemaines(ws, e.jour).debut }, e.jour || null).replace(/^le /, 'Depuis le ') + ', ' : 'Parmi tes séances, ') +
       (comptees.length >= 2 ? ecourtees.length + ' de tes ' + comptees.length + ' séances ont été écourtées.'
         : (ecourtees.length ? 'Ta séance a été écourtée.' : 'Ta séance n’a pas été écourtée.'));
-    // Ce qui saute dans les séances écourtées : les exercices de la routine absents, ou ramenés à moins de séries.
+    // Ce qui saute dans les séances écourtées : les exercices prévus absents, ou ramenés à moins de séries.
     var manques = {};
     ecourtees.forEach(function (s) {
-      var r = routineDeSeance(prep, s);
-      if (!r) return;
-      liste(r.exercices).forEach(function (x, i) {
-        var fait = s.series.filter(function (y) { return y && y.exercise_slug === x.exercise_slug && Modele().estTravail(y); }).length;
-        if (fait < seriesDeTravailDe(x)) {
-          var m = manques[x.exercise_slug] || (manques[x.exercise_slug] = { n: 0, place: 0 });
-          m.n++; m.place += (i + 0.5) / r.exercices.length;
+      s.prevu.forEach(function (x, i) {
+        var fait = s.series.filter(function (y) { return y && y.exercise_slug === x.slug && Modele().estTravail(y); }).length;
+        if (fait < x.n) {
+          var m = manques[x.slug] || (manques[x.slug] = { n: 0, place: 0 });
+          m.n++; m.place += (i + 0.5) / s.prevu.length;
         }
       });
     });
@@ -2002,6 +2020,7 @@
     verifierLexique: verifierLexique,
     verifierRetrait: verifierRetrait,
     ORDRE_DES_FAMILLES: ORDRE_DES_FAMILLES,
+    prevuDeLaRoutine: prevuDeLaRoutine,
     SEUIL_TIRAGE: SEUIL_TIRAGE,
     SEUIL_CHAINE: SEUIL_CHAINE,
     MARGE_DU_COACH: MARGE_DU_COACH,

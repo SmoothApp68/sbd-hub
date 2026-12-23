@@ -62,6 +62,11 @@
       return idDe(c.seances) + ':' + (c.seances || []).length + '|' + idDe(c.series) + ':' + (c.series || []).length;
     }
 
+    // 23/12/2026 (FAI-6) — avec le journal des records et le catalogue, les deux autres choses que le jeu lit : la clé de son état.
+    function cleDuJeu(c) {
+      return cleDuCorpus(c) + '|' + idDe(c.journal) + ':' + (c.journal || []).length + '|' + idDe(c.catalogue());
+    }
+
     // ── Les séances et leurs séries (55-1, `app.js` `seancesAvecSeries`) ────
     //
     // Les séances avec leurs séries, une fois par état du cache : le bilan, ses
@@ -377,7 +382,8 @@
     // d'une séance se lit par sa routine, sinon par la médiane de ses reps (`Moteur.zonesDeLaSeanceDePlan`) — sans lui, 5, 5, 5, 5 sous une routine en
     // Hypertrophie tombait dans Lourd et la suite redonnait la consigne d'HIER. Pas de `neutre` : « J'ai mal » se lit sur les séries (`sets.douleur`).
     function groupeDuJour(seance, series) {
-      return { seance: { debut: seance.debut, routine_id: seance.routine_id || null }, series: series };
+      // 23/12/2026 — son identifiant et ses gestes aussi : sans l'identifiant, la séance du jour n'était jamais « sous consigne » pour la suite (l'annonce disait autre chose que la consigne d'après).
+      return { seance: { id: seance.id, debut: seance.debut, routine_id: seance.routine_id || null, gestes: seance.gestes }, series: series };
     }
 
     // 266 (MOTEUR §9.22 ter) — LES SEMAINES DE SUITE d'un exercice : les semaines civiles (le lundi) où il a une série de travail ; la
@@ -409,9 +415,10 @@
 
     // 266 (MOTEUR §9.22 ter) — LA DERNIÈRE HAUSSE du record d'un exercice : le jour civil le plus récent d'une ligne de SA table
     // des records (`Modele.recordsDeLExercice(...).table`, le périmètre de la médaille), ou `null`. Jamais un maximum estimé.
+    // `jour` : un jour civil, COMPRIS (DAT-1, 23/12/2026) : la table se lit à la FIN de ce jour, sinon le record du soir même n'y est pas.
     function derniereHausseDuRecord(c, slug, jour) {
       var index = c.catalogue() || {};
-      var table = Modele.recordsDeLExercice(seancesDuSlug(c, slug), jour, Modele.optionsDeRecord(index[slug] || null)).table || [];
+      var table = Modele.recordsDeLExercice(seancesDuSlug(c, slug), Periode.finDeJournee(jour), Modele.optionsDeRecord(index[slug] || null)).table || [];
       var dernier = null;
       table.forEach(function (ligne) {
         var j = ligne && ligne.date ? jourDeLaSeance(ligne.date) : null;
@@ -1372,16 +1379,12 @@
       var f = filtre || {};
       var instant = function (x) { var t = Date.parse(x); return isNaN(t) ? null : t; };
       var depuis = f.depuis ? instant(f.depuis) : null, jusqua = f.jusqua ? instant(f.jusqua) : null;
-      // Le niveau d'une ligne : celui de SA série (toutes les lignes de la série, quel que soit le filtre), dérivé du type.
-      var parSerie = {};
-      (c.journal || []).forEach(function (l) {
-        if (!estLueDuJournal(l) || !l.set_id) return;
-        (parSerie[l.set_id] = parSerie[l.set_id] || []).push(l);
-      });
-      var niveaux = {};
-      Object.keys(parSerie).forEach(function (id) { niveaux[id] = Modele.niveauDesRecords(parSerie[id]); });
-      return (c.journal || []).filter(function (l) {
-        if (!estLueDuJournal(l)) return false;
+      // Le niveau d'une ligne : celui de SA médaille (toutes ses lignes, quel que soit le filtre). La ligne d'une série qui ne porte plus
+      // la médaille de son exercice et de sa séance n'est pas lue (`Modele.medaillesDuJournal`).
+      var lues = (c.journal || []).filter(estLueDuJournal), niveaux = {};
+      Modele.medaillesDuJournal(lues).forEach(function (m) { niveaux[m.id] = m.niveau; });
+      return lues.filter(function (l) {
+        if (l.set_id && !niveaux[l.set_id]) return false;
         if (f.slug && l.exercise_slug !== f.slug) return false;
         if (f.seance && l.session_id !== f.seance) return false;
         if (f.type && l.type !== f.type) return false;
@@ -1401,7 +1404,7 @@
     // `lignes` : ce que rend `social_records_seance` (le journal des records de
     // cette séance, colonnes autorisées : `set_id`, `battu_le`, `exercise_slug`,
     // `type`, `valeur`, `charge`, `reps`, `unite`). LA RÈGLE DE LA MÉDAILLE, ICI
-    // AUSSI : une médaille par SÉRIE médaillée (comme `recordsDeLaSeance`), quel
+    // AUSSI : une médaille par EXERCICE (`Modele.medaillesDuJournal`), quel
     // que soit le nombre de ses records ; ses types dans l'ordre de la phrase
     // (`ORDRE_DES_TYPES`). Rien n'est recalculé : la mesure se relit sur la ligne
     // qui la porte (« 80 kg × 5 »), le nom sur le catalogue.
@@ -1419,26 +1422,20 @@
     }
     function medaillesDuSocial(c, lignes) {
       var index = (c && c.catalogue && c.catalogue()) || {};
-      var parSerie = {}, ordre = [];
-      (lignes || []).forEach(function (l) {
-        // 120 (D1) — une ligne `un_rm_estime` n'est pas un record : une série médaillée par elle seule n'a pas de
-        // médaille (audit 05 #2 : « 1 record » dans le fil).
-        if (!estLueDuJournal(l) || !l.set_id) return;
-        if (!parSerie[l.set_id]) { parSerie[l.set_id] = []; ordre.push(l.set_id); }
-        parSerie[l.set_id].push(l);
-      });
       var instant = function (x) { var t = Date.parse(x); return isNaN(t) ? 0 : t; };
-      return ordre.map(function (id, rang) {
-        var ls = parSerie[id].slice().sort(function (a, b) {
+      // 120 (D1) — une ligne `un_rm_estime` n'est pas un record : une série médaillée par elle seule n'a pas de
+      // médaille (audit 05 #2 : « 1 record » dans le fil).
+      return Modele.medaillesDuJournal((lignes || []).filter(estLueDuJournal)).map(function (m, rang) {
+        var ls = m.lignes.slice().sort(function (a, b) {
           return ORDRE_DES_TYPES.indexOf(a.type) - ORDRE_DES_TYPES.indexOf(b.type);
         });
         var slug = ls[0].exercise_slug;
         var nom = Modele.nomCourt(index[slug] ? index[slug].nom : slug);
         var serie = mesureDuRecord(ls);
-        return { serieId: id, slug: slug, battu_le: ls[0].battu_le || null, rang: rang,
+        return { serieId: m.id, slug: slug, battu_le: ls[0].battu_le || null, rang: rang,
                  nom: nom.charAt(0).toUpperCase() + nom.slice(1),
                  mesure: serie ? Modele.formatMesure(serie) : null,
-                 types: ls.map(function (l) { return l.type; }), niveau: Modele.niveauDesRecords(ls) };
+                 types: ls.map(function (l) { return l.type; }), niveau: m.niveau };
       }).sort(function (a, b) { return instant(a.battu_le) - instant(b.battu_le) || a.rang - b.rang; });
     }
 
@@ -2418,7 +2415,7 @@
       // BILANS-V2 §1.1 : les priorités du profil (celles du catalogue) et le compte entrent dans la clé : changer une priorité change l'ordre.
       var priorites = (o.priorites || []).filter(function (k) { return !!(catalogue && catalogue[k]); });
       var cle = cleDuCorpus(c) + '|' +
-        Moteur.jourCivil(aujourdhui) + '|' + (o.pesees || []).length + '|' + priorites.join(',') + '|' + (o.compte || '') + '|' + (o.categoriesPrincipales || []).join(',');
+        Moteur.jourCivil(aujourdhui) + '|' + JSON.stringify(o.pesees || []) + '|' + priorites.join(',') + '|' + (o.compte || '') + '|' + (o.categoriesPrincipales || []).join(',');
       var ici = periode.type + ':' + periode.cle, m = memoBilans[ici];
       if (!m || m.cle !== cle || m.catalogue !== catalogue) {
         m = memoBilans[ici] = { cle: cle, catalogue: catalogue,
@@ -2549,14 +2546,10 @@
     // repli du matériel (la paire : +2 jusqu'à 20 kg, +4 au-delà ; à un bras : +1 jusqu'à 10 kg, +2 au-delà), jusqu'à `max` ; les charges
     // notées (`notees`) s'y ajoutent toujours : le rack montre ce qui a été soulevé.
     function cransDHalteres(profil, exo, max, notees, reglage) {
-      var Profil = racine.THProfil, paire = !Modele.unSeulHaltere(exo, reglage), facteur = paire ? 2 : 1;
-      var declarees = profil && profil.ma_salle && profil.ma_salle.halteres ? Profil.tranchesDe(profil.ma_salle.halteres).filter(function (t) {
-        return t && isFinite(t.jusqua) && t.jusqua > 0 && isFinite(t.pas) && t.pas > 0;
-      }) : [];
-      var liste = [];
-      if (declarees.length) {
-        Profil.chargesDesTranches(declarees).forEach(function (v) { liste.push(Math.round(v * facteur * 100) / 100); });
-      } else {
+      var Profil = racine.THProfil, paire = !Modele.unSeulHaltere(exo, reglage);
+      // 23/12/2026 — les haltères déclarés (`ma_salle.halteres`) : UNE lecture, celle du coach (`Profil.chargesDHalteres`).
+      var liste = Profil.chargesDHalteres(profil, exo, reglage).slice();
+      if (!liste.length) {
         var r = Moteur.REPLI_MATERIEL[paire ? 'haltere' : 'haltere_seul'], v = 0;
         while (v < max - 1e-9 && liste.length < 400) {
           v = Math.round((v + (v >= r.bascule - 1e-9 ? r.pasLourd : r.pas)) * 100) / 100;
@@ -3054,8 +3047,8 @@
         var series = c.seriesDe(s.id) || [];
         if (Semaine.estSeanceDeMusculation(series, index)) jours[jr] = true;
         series.forEach(function (x) {
-          var f = x && index[x.exercise_slug], d = Number(x && x.duree_s);
-          if (!f || f.nature !== 'cardio' || !Modele.estTravail(x) || Modele.estHorsCalcul(x) || !(d > 0)) return;
+          var d = Semaine.secondesDeCardio(x, x && index[x.exercise_slug]);
+          if (!d) return;
           var intense = Number(x.rpe) >= Moteur.CARDIO_RPE_INTENSE;
           min += d / 60; eq += d / 60 * (intense ? Moteur.FORME_INTENSE_FACTEUR : 1);
           if (intense) intenses += d / 60;
@@ -3084,8 +3077,8 @@
         var jr = s && s.debut && s.statut !== 'en_cours' ? jourDeLaSeance(s.debut) : null;
         if (!jr || jr < debut || jr >= fin) return;
         (c.seriesDe(s.id) || []).forEach(function (x) {
-          var f = x && index[x.exercise_slug], d = Number(x && x.duree_s);
-          if (!f || f.nature !== 'cardio' || !Modele.estTravail(x) || Modele.estHorsCalcul(x) || !(d > 0)) return;
+          var d = Semaine.secondesDeCardio(x, x && index[x.exercise_slug]);
+          if (!d) return;
           var o = parJour[jr] || (parJour[jr] = { s: 0, intense: false });
           o.s += d;
           if (Number(x.rpe) >= Moteur.CARDIO_RPE_INTENSE) o.intense = true;
@@ -3151,6 +3144,8 @@
       recordsSansDepasser: recordsSansDepasser,
       scoresDeGuilde: scoresDeGuilde,
       TYPES_DE_LA_GUILDE: TYPES_DE_LA_GUILDE,
+      cleDuCorpus: cleDuCorpus,
+      cleDuJeu: cleDuJeu,
       seancesDuSlug: seancesDuSlug,
       seancesDeLExercice: seancesDeLExercice,
       groupeDuJour: groupeDuJour,

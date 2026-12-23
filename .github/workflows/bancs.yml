@@ -1,7 +1,7 @@
 name: Bancs
 
 # 158 — les bancs tournent sur GitHub (machines en parallèle, dépôt public) :
-# la coche du job « banc-sequentiel » tient lieu du séquentiel de fin de chantier.
+# la coche du job « banc-seance » se lit avant toute fusion (elle remplace « banc-sequentiel » depuis le 23/12/2026).
 # Pas sur `push` (tout tournerait deux fois). Pas non plus au passage à « prête » (CI sans gaspillage, 27/11/2026) :
 # le code ne change pas à ce moment-là, le banc du dernier push fait foi, et la relance annulait un banc en cours.
 # Aucun secret, aucune variable SUPABASE_* :
@@ -41,7 +41,7 @@ env:
 
 jobs:
   # La liste des passages : [1] pour une PR, [1, 2, 3] pour le bouton avec « 3 ». Les noms des jobs restent
-  # « banc-complet » et « banc-sequentiel » quand il n'y a qu'un passage (la coche de la PR ne change pas de nom).
+  # « bancs-courts » et « banc-seance » quand il n'y a qu'un passage (la coche de la PR ne change pas de nom).
   passages:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
@@ -59,119 +59,130 @@ jobs:
           echo "n=$n" >> "$GITHUB_OUTPUT"
           echo "liste=$(node -e "console.log(JSON.stringify(Array.from({length:$n},(_, i)=>i+1)))")" >> "$GITHUB_OUTPUT"
 
-  banc-complet:
+  bancs-courts:
     needs: passages
-    name: banc-complet${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
+    name: bancs-courts${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
     strategy:
       fail-fast: false
       matrix:
         essai: ${{ fromJSON(needs.passages.outputs.liste) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # 243 : v2-fiche-rapide-232 lit le commit d'avant (git show)
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci
-      - name: Aucun secret, aucune adresse de la base dans l'environnement
+      - uses: ./.github/actions/preparer-banc
+      # Le seul test unitaire qui demande un vrai Chrome : le job `unit` n'en a pas, il s'y saute (en le disant).
+      - run: npx jest tests/unit/v2-vivant-progression-mise-en-page.test.js
+      - name: Les bancs courts (vitesse + routines + service worker + création du profil + mouvement + tête 3+1 + cibles + feuilles + activités)
         shell: bash
         run: |
-          if env | grep -Ei 'supabase\.co|SUPABASE|eyJ[A-Za-z0-9_-]{20,}'; then
-            echo "::error::une variable d'environnement touche à Supabase ou ressemble à une clé"; exit 1
-          fi
-      - name: Version de Playwright
-        id: pw
-        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: ms-playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
-      - run: npx playwright install --with-deps chromium || npx playwright install chromium   # repli : miroir Ubuntu injoignable (11/11/2026)
-      - name: Banc complet (vitesse + routines + service worker + création du profil + mouvement + tête 3+1 + séance en parallèle)
-        shell: bash
-        run: |
-          export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
           # `npm test` n'est PAS rejoué ici : le job `unit` (test.yml) le joue, sur le même commit, avec les mêmes tests,
           # et il est une coche de la PR. Le jouer deux fois ralentissait ce job (il dispute les 4 cœurs aux navigateurs).
-          node tests/banc/tout.js --sans-npm-test 2>&1 | tee banc-complet.txt
+          # Le banc de séance non plus : les jobs « banc-seance » ci-dessous le jouent en entier, sur le même commit.
+          node tests/banc/tout.js --sans-npm-test --sans-seance 2>&1 | tee bancs-courts.txt
       - name: Résumé
         if: always()
         shell: bash
         run: |
-          { echo '### Banc complet'; echo '```'; sed -n '/══ TOUT/,$p' banc-complet.txt | head -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### Bancs courts'; echo '```'; sed -n '/══ TOUT/,$p' bancs-courts.txt | head -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Annotations (lisibles par l'API REST)
         if: always()
-        run: node .github/annoter.js "Banc complet" banc-complet.txt $(grep -oP "code [1-9] .*journal \K\S+" /tmp/tout-*/banc-d-cran*.txt | head -3)
+        run: node .github/annoter.js "Bancs courts" bancs-courts.txt $(grep -oP "code [1-9] .*journal \K\S+" bancs-courts.txt | head -3)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: banc-complet-${{ matrix.essai }}
+          name: bancs-courts-${{ matrix.essai }}
           path: |
-            banc-complet.txt
+            bancs-courts.txt
             /tmp/tout-*
           if-no-files-found: ignore
           retention-days: 7
 
-  banc-sequentiel:
+  # Le banc de séance (23/12/2026). Il était joué DEUX fois par PR : en parallèle dans « banc-complet » (~13 min, 6 groupes
+  # disputant 4 cœurs aux autres bancs) et à la file dans « banc-sequentiel » (~57 min). Les mêmes sections, les mêmes contrôles.
+  # Il se joue maintenant UNE fois, réparti sur PARTIES machines ; « banc-seance » assemble les rapports et rend LE verdict : il
+  # refait la répartition depuis le banc et échoue si une seule section n'a pas été jouée (tests/banc/seance-rapide.js, `assembler`).
+  # Le passage à la file reste joué chaque nuit sur main (bancs-nuit.yml).
+  seance:
     needs: passages
-    name: banc-sequentiel${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
+    name: séance ${{ matrix.partie }}${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        essai: ${{ fromJSON(needs.passages.outputs.liste) }}
+        partie: ['1/3', '2/3', '3/3']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/preparer-banc
+      - name: La partie du banc de séance
+        shell: bash
+        env:
+          PARTIE: ${{ matrix.partie }}
+        run: |
+          echo "NUMERO=${PARTIE%/*}" >> "$GITHUB_ENV"
+          node tests/banc/seance-rapide.js --partie "$PARTIE" --rapport "partie-${PARTIE%/*}.json" 2>&1 | tee seance.txt
+      - name: Annotations (lisibles par l'API REST)
+        if: always()
+        run: node .github/annoter.js "Séance $NUMERO" seance.txt $(grep -oP "code [1-9] .*journal \K\S+" seance.txt | head -3)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seance-${{ matrix.essai }}-partie-${{ env.NUMERO }}
+          path: partie-*.json
+          overwrite: true   # « relancer les jobs en échec » : le nouveau rapport remplace l'ancien
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: seance-${{ matrix.essai }}-journaux-${{ env.NUMERO }}
+          path: |
+            seance.txt
+            /tmp/banc-groupe-*/journal.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # LA coche à lire avant une fusion. `!cancelled()` : une partie rouge ou morte n'empêche pas l'assemblage, il la nomme et échoue.
+  banc-seance:
+    needs: [passages, seance]
+    if: ${{ !cancelled() }}
+    name: banc-seance${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
     strategy:
       fail-fast: false
       matrix:
         essai: ${{ fromJSON(needs.passages.outputs.liste) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 130
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # 243 : v2-fiche-rapide-232 lit le commit d'avant (git show)
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Aucun secret, aucune adresse de la base dans l'environnement
-        shell: bash
-        run: |
-          if env | grep -Ei 'supabase\.co|SUPABASE|eyJ[A-Za-z0-9_-]{20,}'; then
-            echo "::error::une variable d'environnement touche à Supabase ou ressemble à une clé"; exit 1
-          fi
-      - name: Version de Playwright
-        id: pw
-        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/download-artifact@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: ms-playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
-      - run: npx playwright install --with-deps chromium || npx playwright install chromium   # repli : miroir Ubuntu injoignable (11/11/2026)
-      - name: Machine
+          pattern: seance-${{ matrix.essai }}-partie-*
+          path: parties
+      - name: Le verdict du banc de séance
         shell: bash
-        run: |
-          echo "nproc=$(nproc)"; free -m; df -h /dev/shm /tmp
-      - name: Banc de séance séquentiel (la référence)
-        shell: bash
-        run: |
-          export CHROME_BIN="$(node -e "console.log(require('playwright').chromium.executablePath())")"
-          node tests/banc/seance-rapide.js --sequentiel --rapport seq.json 2>&1 | tee banc-sequentiel.txt
+        run: node tests/banc/seance-rapide.js --assembler parties --rapport seance.json 2>&1 | tee banc-seance.txt
       - name: Résumé
         if: always()
         shell: bash
         run: |
-          { echo '### Banc séquentiel'; echo '```'; grep -E 'contrôles ·|en échec|\[exception\]' banc-sequentiel.txt | tail -20; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### Banc de séance'; echo '```'; tail -40 banc-seance.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Annotations (lisibles par l'API REST)
         if: always()
-        run: node .github/annoter.js "Banc séquentiel" banc-sequentiel.txt $(grep -oP "code [1-9] .*journal \K\S+" banc-sequentiel.txt | head -1)
+        run: node .github/annoter.js "Banc de séance" banc-seance.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: banc-sequentiel-${{ matrix.essai }}
+          name: banc-seance-${{ matrix.essai }}
           path: |
-            banc-sequentiel.txt
-            seq.json
-            /tmp/banc-groupe-*/journal.txt
+            banc-seance.txt
+            seance.json
           if-no-files-found: ignore
           retention-days: 7

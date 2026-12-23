@@ -29,7 +29,7 @@ const DOSSIERS = {
   // injectés à la demande par `THMouvement` (jamais par index.html). Des noms EXACTS : pas de joker.
   // 11/12/2026 — three r160 et son GLTFLoader à côté (« Ton année » en 3D : chargés SEULEMENT dans les documents d'écran du bilan, jamais
   // dans l'app ; `mouvement.js` reste en r128).
-  vendor: /^(supabase\.js|three\.min\.js|GLTFLoader\.js|three-r160\.min\.js|GLTFLoader-r160\.js|LICENSE-three\.txt)$/,
+  vendor: /^(supabase\.js|three\.min\.js|GLTFLoader\.js|three-r160\.min\.js|GLTFLoader-r160\.js|LICENSE-three\.txt|mediabunny\.js|LICENSE-mediabunny\.txt)$/,
   // 11/12/2026 — « Ton année » en 3D : les huit objets 3D des tonnes (CC0, 1024 px) et la feuille de style de chacun des six documents-écrans
   // Winter Arc (12/12/2026) : un septième document-écran, `winter`, sans WebGL.
   // (`iframe.srcdoc` bâti par `bilan3d.js` ; aucun style en ligne, la CSP les refuse). Des noms EXACTS, chargés à la demande à l'ouverture

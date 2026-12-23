@@ -67,9 +67,11 @@ describe('la recherche se rouvre pour le débutant (consigneDExercice)', () => {
     expect(c.fondement.rouvert).toBeUndefined();
   });
   test('« inconnue » : reps dans la zone sans effort noté → la recherche se rouvre à la MÊME charge, la question est reposée', () => {
-    const c = consigne([['2026-12-04', ['40x10:reste_1', '40x10:reste_1']], ['2026-12-10', ['40x10', '40x10']]], {}, '2026-12-13T09:00:00+00:00');
+    const c = consigne([['2026-12-10', ['40x10', '40x10']]], {}, '2026-12-13T09:00:00+00:00');
     expect(c.raison).toBe('premiere_fois');
     expect(c.fondement.rouvert).toMatchObject({ verdict: 'inconnue', charge: 40 });
+    // Déjà trouvée le 4 (dans la zone, effort noté) : l'effort oublié le 10 ne remet pas la charge en doute.
+    expect(consigne([['2026-12-04', ['40x10:reste_1', '40x10:reste_1']], ['2026-12-10', ['40x10', '40x10']]], {}, '2026-12-13T09:00:00+00:00').raison).not.toBe('premiere_fois');
     expect(JSON.stringify(M.consigneDExercice(groupes([['2026-12-10', ['40x10', '40x10']]]), {}, '2026-12-13T09:00:00+00:00', OPT()).libelles)).toMatch(/je ne sais pas encore/);
   });
   test('DISCRIMINANT — deux séances où la question a été POSÉE et ignorée : la recherche s’arrête, la progression ordinaire reprend', () => {

@@ -43,9 +43,9 @@ describe('la réserve fine : une lecture, plusieurs lecteurs', () => {
 });
 
 describe('le saut suit la réponse', () => {
-  test('barre, 40 kg × 10 : « 10 ou + » monte plus que « 3 ou + » (52,5 contre 50) ; 3-5 et 6-9 montent au moins de 25 %', () => {
+  test('barre, 40 kg × 10 : « 10 ou + » monte plus que « 3 ou + » (52,5 contre 50) ; 6-9 monte au moins de 25 % ; 3-5, une réponse bornée, suit l’estimation (45)', () => {
     expect(cal('barre', 40, 10, 'reste_3_plus').charge).toBe(50);
-    expect(cal('barre', 40, 10, 'reste_3_5').charge).toBeGreaterThanOrEqual(50);
+    expect(cal('barre', 40, 10, 'reste_3_5').charge).toBe(45);
     expect(cal('barre', 40, 10, 'reste_6_9').charge).toBeGreaterThanOrEqual(50);
     expect(cal('barre', 40, 10, 'reste_10_plus').charge).toBeGreaterThan(cal('barre', 40, 10, 'reste_3_plus').charge);
   });

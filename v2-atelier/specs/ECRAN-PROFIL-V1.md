@@ -557,7 +557,7 @@ maquette `maquette-questionnaire-v4.html`).
   (épaule · dos · genou · coude · hanche · aucune ; phrase : « Je ne te propose pas de série lourde dessus, ni dans ton
   programme ni en séance. ») ; « **Exercices écartés** » (la liste, « Reprendre » sur chacun ; vide : la ligne ne
   s'affiche pas ; phrase : « Un exercice écarté n'est plus proposé dans tes programmes. Il reste au catalogue, en fin
-  de liste. ») ; « **Refaire mon programme** » (« Je te pose deux questions et je te construis un nouveau dossier.
+  de liste. ») ; « **Refaire mon programme** » (« Je te pose quelques questions et je te construis un nouveau dossier.
   Le tien reste tel quel. »).
   **Delta 30/10/2026 (190, G10)** : (1) la section « Ce que je fais » compte maintenant « Ma salle » juste sous « Matériel » (la ligne est toujours visible, §2.4 quinquies) : l'ordre est *Matériel, Ma salle, Zone à ménager, Exercices écartés, Refaire mon programme* ; le banc lit ces lignes **par libellé**, jamais par position. (2) La phrase de « Zone à ménager » ne dit plus « Rien ne change en séance » : c'est faux depuis la 187 (I75, aucune série lourde proposée en séance sur la zone).
 
@@ -855,3 +855,7 @@ Aucune colonne, aucune écriture, aucune règle du coach, aucun nouvel écran.
 - **« Bilans »** : aucun écran ne porte seulement les bilans (le mois, « Ton parcours », « Ton année », les blocs terminés et Winter Arc vivent dans le sommaire des statistiques). La tuile ouvre CE sommaire, posé sur le bloc du mois (`data-bloc="mois"`) ; son « ← Retour » ramène au Profil. Elle partage donc la destination de « Statistiques » : seule l'arrivée diffère.
 - **« Calendrier »** : la tuile ouvre le calendrier de la barre de semaine (`ouvrirCalendrier`, le geste du toucher de la semaine dans S'entraîner) ; choisir une semaine y ramène (`afficherSemaine`).
 - Test : `tests/unit/v2-onglets-quatre.test.js`.
+
+## Delta du 23/12/2026 — « Ma salle » : les haltères reviennent
+
+Décision d'Aurélien (maquette « Les haltères de ta salle » v1). La feuille « Ma salle » (Profil › ⚙ › Moi) porte de nouveau une carte « Les haltères de ta salle », EN TÊTE de la feuille (avant « Mes disques ») : des modèles de départ (salle de quartier, grande salle, chez moi : « des valeurs de départ, pas celles de ta salle : corrige-les »), « Je ne sais pas », une carte par plage (« de … à … kg, de … en … », deux compteurs), « ＋ Ajouter une plage » (3 au plus), puis l'aperçu (l'haltère et sa paire en petit). Facultatif ; rien ne s'écrit avant « Valider » ; « Effacer » vide toute la salle comme avant. Les barres fixes ne reviennent pas (163 tient pour elles). Voir MOTEUR « Delta du 23/12/2026 — les haltères de ta salle ».

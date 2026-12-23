@@ -122,7 +122,10 @@
     'legende',
     // 188-1 (v2_118) — les gestes de la séance (« J'ai peu de temps », « Machine prise », remplacement à la main, série
     // ajoutée, exercice retiré) : `[{ geste, slug, vers?, n?, retires? }]`, NOT NULL DEFAULT '[]'. Lue ET écrite, toujours envoyée.
-    'gestes'
+    'gestes',
+    // 23/12/2026 (FAI-3) — ce que la routine prévoyait au démarrage, `[{ slug, n }]` (`THEquilibres.prevuDeLaRoutine`), ou `null` (séance vide,
+    // importée, ou d'avant cette colonne). Écrit une fois : une routine changée ensuite ne rejuge pas une séance passée.
+    'prevu'
   ];
   // `salle_norme` est GÉNÉRÉE : lue pour l'affichage, jamais envoyée.
   var COLONNES_SESSION_EN_PLUS = ['created_at', 'salle_norme'];
@@ -206,6 +209,7 @@
       routine_id: (o.routine && o.routine.id) || null,
       statut: EN_COURS,
       gestes: [],
+      prevu: Array.isArray(o.prevu) && o.prevu.length ? o.prevu : null,
       // La structure vient de la routine, JAMAIS les charges (ECRAN-SAISIE §1.1).
       exercices: ((o.routine && o.routine.exercices) || []).map(function (e) {
         return exerciceDepuisRoutine(e, o.idSerie);
@@ -382,6 +386,7 @@
       note: session.note || null,
       statut: session.statut || TERMINEE,
       gestes: gestesPropres(session.gestes),
+      prevu: Array.isArray(session.prevu) ? session.prevu : null,
       exercices: exercicesDepuisBlocs(blocs)
     }), session);
   }
@@ -1170,12 +1175,26 @@
       origine: origine, bas: typeof o.bas === 'number' ? o.bas : null, repli: null } });
     return avecExercices(apres, exos);
   }
-  // L'index du départ resté dans la séance (ses séries faites), juste avant la marche ; -1 sinon.
+  // L'index du départ resté dans la séance ; -1 s'il n'y est plus (aucune série faite : la marche a pris toute sa place).
+  // 23/12/2026 — le départ se reconnaît à ses séries FAITES (leurs identifiants sont ceux de `origine`, copiée à l'essai),
+  // jamais à sa position : « Ajouter après » ou « Plus tard » peuvent glisser un bloc entre lui et la marche, et un autre
+  // exercice du même slug juste avant n'est pas le départ.
   function departResteDe(seance, iM) {
     var exos = (seance && seance.exercices) || [];
     var m = exos[iM];
-    var p = exos[iM - 1];
-    return m && m.essai_marche && p && !p.essai_marche && p.exercise_slug === m.essai_marche.depart ? iM - 1 : -1;
+    if (!m || !m.essai_marche) return -1;
+    var origine = m.essai_marche.origine;
+    var faites = {}, nb = 0;
+    ((origine && origine.series) || []).forEach(function (q) {
+      if (q && q.id && partEnBase(q)) { faites[q.id] = true; nb++; }
+    });
+    if (!nb) return -1;
+    for (var i = 0; i < exos.length; i++) {
+      var e = exos[i];
+      if (i === iM || !e || e.essai_marche) continue;
+      if ((e.series || []).some(function (q) { return q && faites[q.id]; })) return i;
+    }
+    return -1;
   }
   // « Annuler » : tant qu'aucune série de la marche n'est faite, le départ revient TEL QUEL (sa ligne de routine, sa note,
   // ses zones, ses lignes vides avec leurs identifiants) ; ses séries faites entre-temps restent les siennes.
@@ -1188,9 +1207,14 @@
     var iD = departResteDe(seance, iM);
     var vides = (origine.series || []).filter(function (q) { return !partEnBase(q); });
     if (iD >= 0) {
-      exos.splice(iD, 2, Object.assign({}, origine, { series: (exos[iD].series || []).concat(vides) }));
+      // Le départ reprend ses lignes vides à SA place ; la marche s'en va, où qu'elle soit.
+      exos[iD] = Object.assign({}, origine, { series: (exos[iD].series || []).concat(vides) });
+      exos.splice(iM, 1);
     } else {
-      exos[iM] = Object.assign({}, origine, { series: (origine.series || []).filter(function (q) { return partEnBase(q); }).concat(vides) });
+      // Le départ n'est plus là : aucune série n'y était faite, ou la personne l'a supprimé depuis avec les siennes. Seules
+      // ses lignes vides reviennent : une série faite puis supprimée ne ressuscite jamais.
+      if (vides.length) exos[iM] = Object.assign({}, origine, { series: vides });
+      else exos.splice(iM, 1);
     }
     return normaliserGroupes(avecExercices(seance, exos));
   }
@@ -2484,7 +2508,8 @@
       // Toujours explicite : le défaut de la colonne est 'terminee'.
       statut: seance.statut || EN_COURS,
       // 188-1 — les gestes, toujours envoyés (NOT NULL) : une séance sans geste part avec `[]`.
-      gestes: gestesPropres(seance.gestes)
+      gestes: gestesPropres(seance.gestes),
+      prevu: Array.isArray(seance.prevu) ? seance.prevu : null
     };
   }
 
@@ -2609,6 +2634,7 @@
       // MOTEUR §9.39 — `rate_ignoree` : le cas de la réaction et les clés de ses boutons (vide = une phrase seule).
       // 19/11/2026 — « Prendre X kg » sous une réaction au zéro : le cas (`Z1`) suit le geste (la décision reste appliquée si le zéro est corrigé).
       if (g.geste === 'rate_prise' && g.cas === 'Z1') o.cas = g.cas;
+      if (g.geste === 'rate_prise' && typeof g.serie === 'string' && g.serie) o.serie = g.serie;   // 23/12/2026 — la série sous laquelle il est posé (son rang bouge)
       if (g.geste === 'rate_ignoree') {
         if (typeof g.cas === 'string' && g.cas) o.cas = g.cas;
         if (Array.isArray(g.boutons)) o.boutons = g.boutons.filter(function (b) { return typeof b === 'string' && b; });

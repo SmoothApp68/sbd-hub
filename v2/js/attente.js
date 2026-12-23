@@ -428,17 +428,22 @@
   function prochaine(file) {
     var liste = ordonnee(file);
     var retenues = {};
+    // DON-5 (23/12/2026) — LA RETENUE SUIT LE SENS DE LA DÉPENDANCE : les séries ont besoin de leur séance, jamais l'inverse. Des
+    // séries refusées retiennent ce qui les lit (records, observations), pas la ligne de la séance, qui restait « en cours ».
+    var sansSeries = {};
+    var retenir = function (x) { (x.table === SETS ? sansSeries : retenues)[x.id] = true; };
     for (var i = 0; i < liste.length; i++) {
       var e = liste[i];
-      if (e.bloquee) { retenues[e.id] = true; continue; }
+      if (e.bloquee) { retenir(e); continue; }
       // Une observation qui attend sa série ne part pas, et n'arrête rien.
       // 167 — sauf un objectif qui attend un pari sorti de la file sans monter : il est réévalué (`attendSonPari`).
       if (e.attend && !(e.attend === 'pari' && e.table === OBJECTIFS && e.depend && !pariEnFile(file, e))) continue;
       // ⚠️ RETENUE PAR DÉPENDANCE DÉCLARÉE (48c), et elle se propage : une
       // entrée retenue retient à son tour ce qui dépend d'elle, sinon la
       // chaîne se romprait au deuxième maillon.
-      if (retenues[e.id] || (e.depend && retenues[e.depend])) {
-        retenues[e.id] = true;
+      if (retenues[e.id] || (sansSeries[e.id] && e.table !== SESSIONS) ||
+          (e.depend && (retenues[e.depend] || sansSeries[e.depend]))) {
+        retenir(e);
         continue;
       }
       return e;
@@ -715,9 +720,17 @@
   // séance ; TOUT envoi réussi de la séance libère celles qui attendent leur
   // pari — c'est peut-être lui qui vient de monter, ou la dernière entrée de
   // la séance, qui fait d'elle une orpheline à abandonner.
+  function libererSeries(file, seanceId) {
+    return (file || []).map(function (e) {
+      if (e.table !== SETS || e.id !== seanceId || !e.bloquee || String(e.bloquee.code || e.bloquee) !== '23503') return e;
+      return Object.assign({}, e, { bloquee: null });
+    });
+  }
   function apresSucces(file, op) {
     var f = retirer(file, op.cle, op.version || 1);
     if (op.table === SETS) f = libererObservations(f, op.id);
+    // DON-5 — la séance vient de monter : ses séries refusées parce qu'elle manquait repartent, une fois.
+    if (op.table === SESSIONS && op.op !== SUPPRIMER) f = libererSeries(f, op.id);
     var seance = seanceDe(op);
     if (seance) f = libererObservations(f, seance, 'pari');
     return f;
@@ -944,6 +957,29 @@
     return ids;
   }
 
+  // 23/12/2026 — les séances dont la file a déjà TRANCHÉ le sort : leur fin, ou leur suppression, attend de partir. La base les dit
+  // encore `en_cours` ; elle a tort. Des séries en attente, ou une création, ne tranchent rien : la séance est vraiment ouverte.
+  function seancesTranchees(file) {
+    var ids = {};
+    (file || []).forEach(function (e) {
+      if (!e || e.table !== SESSIONS) return;
+      if (e.op === SUPPRIMER || (e.donnees && e.donnees.statut && e.donnees.statut !== 'en_cours')) ids[e.id] = true;
+    });
+    return ids;
+  }
+
+  // Les séries d'une séance telles que CET APPAREIL les a laissées : celles de la base, plus celles qui attendent dans la file, moins
+  // celles qu'il connaît et qu'il a retirées. Sans ça, reprendre la séance depuis la base remplaçait son envoi en attente
+  // (`sets:<séance>`) par un relevé plus ancien.
+  function seriesAvecLaFile(file, seanceId, duServeur) {
+    var e = (file || []).filter(function (x) { return x && x.table === SETS && x.id === seanceId && Array.isArray(x.donnees); })[0];
+    if (!e) return duServeur;
+    var miennes = {};
+    e.donnees.forEach(function (l) { if (l && l.id) miennes[l.id] = true; });
+    (e.connues || []).forEach(function (id) { miennes[id] = true; });
+    return (duServeur || []).filter(function (l) { return l && !miennes[l.id]; }).concat(e.donnees);
+  }
+
   // 21/11/2026 (synchro-filet) — UNE SÉANCE ATTEND-ELLE, QUEL QUE SOIT LE GESTE ? Contrairement à `seancesEnAttente`, la
   // SUPPRESSION compte : une séance supprimée ici dont la suppression n'est pas encore partie existe toujours côté serveur,
   // avec ses séries. Le filet du déficit (`completerSeriesDuServeur`) ne joue pas tant que c'est vrai.
@@ -1087,6 +1123,8 @@
     CODES_BORNES: CODES_BORNES,
     protegees: protegees,
     seancesEnAttente: seancesEnAttente,
+    seancesTranchees: seancesTranchees,
+    seriesAvecLaFile: seriesAvecLaFile,
     uneSeanceAttend: uneSeanceAttend,
     resume: resume,
     deciderEtat: deciderEtat

@@ -124,13 +124,13 @@ describe('mode comprendre : l’outil forcé', () => {
     ['seances', 'programme', 'hors_liste'].forEach((i) => expect(s.properties.intention.enum).toContain(i));
     expect(C.schemaComprendre(C.verifierListes({}).listes).properties.cle).toBeUndefined();
   });
-  test('index.ts : l’outil `comprendre` forcé, la consigne, le quota de 20, l’accord, aucune écriture dans ce mode', () => {
+  test('index.ts : l’outil `comprendre` forcé, la consigne, le quota commun, l’accord, aucune écriture dans ce mode', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../supabase/functions/demander-coach/index.ts'), 'utf8');
     expect(src).toMatch(/tool_choice: \{ type: 'tool', name: 'comprendre' \}/);
     expect(src).toMatch(/const CONSIGNE_COMPRENDRE = 'Tu ranges la demande d\\'un pratiquant de musculation dans UNE intention de l\\'outil/);
     expect(src).toMatch(/Dans le doute, `hors_liste`\. Tu ne choisis jamais une clé absente des listes\./);
     expect(src).toMatch(/`competence` : la personne dit vouloir réussir une figure/);
-    expect(src).toMatch(/MAX_PAR_JOUR_COMPRENDRE = 20/);
+    expect((src.match(/p_max: C\.MAX_PAR_JOUR \}/g) || []).length).toBe(2);   // les deux modes, le même plafond
     expect(src).toMatch(/coach_parler_accord_a/);
     const mode = src.slice(src.indexOf('async function comprendre('), src.indexOf('Deno.serve('));
     expect(mode).not.toMatch(/\.insert\(|\.update\(|\.upsert\(|\.delete\(|garder\(/);

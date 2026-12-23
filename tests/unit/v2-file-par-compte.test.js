@@ -112,6 +112,16 @@ describe('le cache : une transaction qui vide tout, sauf la file du compte qui p
   });
   afterEach(() => { delete global.indexedDB; delete global.THAttente; delete global.THCache; });
 
+  test('⚠️ 23/12/2026 — les photos de séance pas encore envoyées restent au changement de compte ; un compte supprimé emporte les siennes', async () => {
+    const C = global.THCache;
+    await C.ecrireLot('medias', [{ id: 'a1', user_id: 'A' }, { id: 'c1', user_id: 'C' }]);
+    await C.changerDeCompte('A', 'B');
+    expect((await C.lireTout('medias')).map((x) => x.id)).toEqual(['a1', 'c1']);
+    await C.changerDeCompte(null, null, [], null, 'A');
+    expect((await C.lireTout('medias')).map((x) => x.id)).toEqual(['c1']);
+    await C.viderTout();
+    expect(await C.lireTout('medias')).toEqual([]);
+  });
   test('⚠️ DISCRIMINANT — A → B → A : la séance que A n’avait pas envoyée lui revient, rien n’est perdu', async () => {
     const C = global.THCache;
     await C.ecrireAttente([entree('sessions:s1', 1), entree('sets:s1', 2)]);
@@ -246,7 +256,7 @@ describe('le branchement dans app.js', () => {
   test('déc. 113 — « Garder… et quitter » passe par `changerDeCompte` (aucun second chemin), « Tout effacer » par `viderTout`', () => {
     const v = corps('viderEtatDuCompte');
     expect(v).toMatch(/if \(garder && ancien\) \{[\s\S]*?Cache\.changerDeCompte\(ancien, null, gardesDuCompte\(\), preparerGardesDuCompte\)[\s\S]*?\} else \{[\s\S]*?Cache\.viderTout\(\)/);
-    expect(corps('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, garder, portee\)/);
+    expect(corps('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, garder, portee, effacer\)/);
     expect(corps('montrerFenetreDeSortie')).toMatch(/choisir\('garder'\)[\s\S]*choisir\('effacer'\)[\s\S]*choisir\('rester'\)/);
   });
 });

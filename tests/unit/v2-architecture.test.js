@@ -149,6 +149,7 @@ const GARDEES = [
   { fn: 'phraseProposeTest', module: 'moteur.js' },
   { fn: 'phraseTestPropose', module: 'moteur.js' },
   { fn: 'phraseTestEnCours', module: 'moteur.js' },
+  { fn: 'phraseDuRegime', module: 'moteur.js' },
   { fn: 'phraseBilanTest', module: 'moteur.js' },
   { fn: 'phraseObjectifTest', module: 'moteur.js' },
   // moteur.js — les reculs à plus de reps, calés sur le max du jour (193-5, §9.28, I82)
@@ -344,6 +345,7 @@ const AUTORISATIONS = {
   phraseProposeTest: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la carte de fin de phase, rendue par le moteur sur la proposition.' },
   phraseTestPropose: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la feuille « Semaine de mesure » du Profil (la proposition ou pourquoi pas).' },
   phraseTestEnCours: { 'app.js': 'MOTEUR §9.32 (193-4) : la phrase de la feuille « Semaine de mesure » du Profil quand la semaine est posée.' },
+  phraseDuRegime: { 'app.js': 'MOTEUR §9.32 (23/12/2026) : la feuille « Semaine de mesure » du Profil, quand la semaine est prévue un lundi à venir, lit la phrase « Ta semaine de mesure commence le … » du moteur.' },
   phraseBilanTest: { 'app.js': 'MOTEUR §9.32 (193-4) : le bilan de fin de semaine en tête de Saisie, hors séance (« avant → mesuré »).' },
   phraseObjectifTest: { 'app.js': 'MOTEUR §9.32 (193-4) : la ligne de l\u2019objectif dans le bilan de fin de semaine (« Pas encore »), hors séance.' },
   testModeParDefaut: { 'app.js': 'MOTEUR §9.32 (193-4) : la feuille « Semaine de mesure » du Profil montre la façon par défaut de chaque barre (le débutant : la série au max).' },
@@ -522,7 +524,9 @@ const AUTORISATIONS = {
   },
   associer: {
     'app.js': 'QUESTIONNAIRE-COACH-V2 §5 quater.5 (66D) : l’aperçu de Construis-le-moi assemble le programme ' +
-      '(`assemblerLeProgramme`, la seule fonction qui le calcule) ; l’écran ne décide rien lui-même.'
+      '(`assemblerLeProgramme`, la seule fonction qui le calcule) ; l’écran ne décide rien lui-même.',
+    'construction.js': 'MOTEUR « Delta du 23/12/2026 — enchaîner des exercices » : la chaîne de construction du gabarit (`construireAvecFaits`) pose les paires ' +
+      'demandées (« Oui ») par la MÊME fonction que la voie avec historique, avant le raccourci ; aucune règle n’est recopiée.'
   },
   habiller: {
     'app.js': 'QUESTIONNAIRE-COACH-V2 §5 quater.5 (66D) : l’aperçu de Construis-le-moi assemble le programme ' +
@@ -632,8 +636,8 @@ const NOTIONS = [
     raison: 'décision du 02/10/2026 : l’allègement s’applique une fois, sur la routine de ' +
       'l’exercice remplacé ; figer la routine aux lignes déjà allégées allégeait deux fois.' },
   { notion: 'la charge d’un exercice aux haltères (la paire, les deux ensemble)', pr: 'correctif 05/11/2026',
-    module: 'modele.js', fonction: 'chargeEstLaPaire', lecteurs: ['plan.js'],
-    par: ['avecAideDeLUnite'], parAilleurs: { 'plan.js': ['calageDuPlan'] },   // 256 : la question du calage dit « les deux haltères »
+    module: 'modele.js', fonction: 'chargeEstLaPaire', lecteurs: ['plan.js', 'profil.js'],
+    par: ['avecAideDeLUnite'], parAilleurs: { 'plan.js': ['calageDuPlan'], 'profil.js': ['chargesDHalteres'] },   // 23/12/2026 : la liste des haltères de la salle   // 256 : la question du calage dit « les deux haltères »
     raison: 'décision d’Aurélien du 05/11/2026 : tous les comptes tapent le total des deux haltères ; bilans et image de l’année ' +
       'écrivent la charge notée (« 40 kg », 06/11/2026, plus de « 2 × moitié »), aide sous le champ de charge et questions de vraisemblance lisent la même unité, jamais « par haltère ».' },
   { notion: 'la dernière séance d’un exercice (la meilleure série du jour)', pr: 'PR 5',
@@ -744,7 +748,8 @@ const NOTIONS = [
         'moteur.js': 'ARRONDIS DE CALCUL (`auDixieme` : le pas d’une série d’approche ; `arrondiMin` : les minutes d’un plan ; la valeur d’un record) et UNE phrase du coach (« ton poids est passé de … à … kg », `fatigue.poids`) dont les fixtures du simulateur écrivent l’espace ordinaire : à unifier avec elles, décision d’Aurélien (dette notée au §9.51 quater.7)',
         'faits.js': 'ARRONDI DE CALCUL : la valeur d’un record au dixième (`Math.round(u.valeur * 10) / 10`) est écrite dans le journal, pas affichée',
         'importhevy.js': 'ARRONDI DE CALCUL : `dixieme` arrondit ce que le fichier de Hevy dit, avant qu’il ne devienne une série ; ce n’est pas un affichage',
-        'seance.js': 'ARRONDI DE CALCUL : la borne d’une colonne de pente (`borneDeColonne`) lit la saisie, elle n’affiche rien'
+        'seance.js': 'ARRONDI DE CALCUL : la borne d’une colonne de pente (`borneDeColonne`) lit la saisie, elle n’affiche rien',
+        'video.js': 'ARRONDI DE CALCUL : les bornes de l’extrait d’une vidéo, en SECONDES, au pas du curseur (`borner`) ; aucun kilo'
       },
       raison: 'un suffixe « kg » écrit à la main (ou un `Math.round(x * 10) / 10` d’affichage) hors du formateur : `Modele.kgTexte` (I201, §9.51 quater)' },
     raison: 'MOTEUR §9.51 quater (I197) : six helpers `kg()` écrivaient une charge à 0, 1 ou 2 décimales, avec l’espace sécable ou insécable (127,25 kg : « 127,25 » au journal, ' +
@@ -1247,6 +1252,10 @@ const NOTIONS = [
     parAilleurs: { 'modele.js': ['recordsBattus', 'seancesDuPerimetre'], 'faits.js': ['pointsDeLExercice'] },
     raison: 'MOTEUR §10.2 et §9.23 : la charge voisine du coach et les records comparent sur la même ' +
       'liste de matériels et la même fenêtre — un seul câblage.' },
+  { notion: 'la plus petite charge du matériel ou de la salle (rien de plus léger n’existe)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'rienDePlusLeger', lecteurs: ['plan.js'],
+    parAilleurs: { 'plan.js': ['auPlusLegerDuMateriel'] },
+    raison: 'I143 et I205 : l’estimation peut demander moins que la barre vide ; les vérificateurs lisent la borne du moteur, ils ne décident rien.' },
   { notion: 'l’occurrence coachée d’un exercice (la première, ou celle qui porte ses paris)', pr: 'correctif 04/10/2026',
     module: 'seance.js', fonction: 'occurrenceCoachee', lecteurs: ['plan.js', 'app.js'],
     parAilleurs: { 'plan.js': ['planDeSeance'], 'app.js': ['occurrenceLibre'] },
@@ -1845,6 +1854,10 @@ const NOTIONS = [
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
+  { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js'],
+    raison: 'la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
+      'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },
   { notion: 'le numéro d’un jour civil (la différence de deux numéros compte les jours du calendrier)', pr: '124-U2',
     module: 'moteur.js', fonction: 'numeroDuJour', lecteurs: ['objectif.js', 'deraille.js', 'plan.js'],
     parAilleurs: { 'objectif.js': ['numeroDuJour'], 'deraille.js': ['numero'], 'plan.js': ['verifierRegimes', 'regimesRecalcules'] },
@@ -3745,17 +3758,19 @@ const REGISTRE_ECRITURES = [
     raison: 'annuler un lien exige le serveur : il doit cesser de servir tout de suite (v2_165)' },
   { fn: 'invitationUtiliser', chemin: 'liste-blanche', appelants: ['app.js:vueInvitation'],
     raison: 'suivre par un lien brûle le jeton côté serveur, qui décide du statut (accepté ou demande) ; rien n’est gardé localement (v2_165)' },
-  { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerPhotosFin'],
-    raison: 'les photos de séance partent après « Enregistrer », quand la séance existe en base : téléversement privé puis ligne `seance_photos`, retirés ensemble si l’un échoue (v2_162)' },
-  { fn: 'retirerPhotoSeance', chemin: 'liste-blanche', appelants: ['app.js:supprimerPhotoDuFil'],
-    raison: 'supprimer sa photo exige le serveur : le fichier du stockage part d’abord, puis la ligne ; un échec laisse la photo affichée (v2_162)' },
+  { fn: 'envoyerPhotosSeance', chemin: 'liste-blanche', appelants: ['app.js:envoyerLesMedias'],
+    raison: 'les photos et la vidéo de séance sont gardées dans le magasin `medias` puis partent quand la séance existe en base : téléversement privé puis ligne `seance_photos`, rejouables (le nom vient de l’identifiant du média), retirés ensemble si l’un échoue (v2_162, file des médias du 23/12)' },
+  { fn: 'socialSignalerMedia', chemin: 'liste-blanche', appelants: ['app.js:ouvrirFeuilleSignalement'],
+    raison: 'signaler une photo ou une vidéo exige le serveur, qui retrouve l’auteur et le fichier (10 par jour, v2_177) ; un échec se dit sur la feuille' },
+  { fn: 'retirerPhotoSeance', chemin: 'liste-blanche', appelants: ['app.js:ligneDeVideo', 'app.js:ouvrirVideoDuFil', 'app.js:supprimerPhotoDuFil'],
+    raison: 'supprimer sa photo ou sa vidéo exige le serveur : le fichier du stockage part d’abord, puis la ligne ; un échec laisse la photo affichée (v2_162)' },
   { fn: 'enregistrerProfil', chemin: 'liste-blanche', appelants: ['app.js:chargerProfil', 'app.js:envoyerProfilMaintenant'],
     raison: 'le profil a son propre canal, local d’abord, avec un drapeau persistant (60-2c)' },
   // Deux appelants, deux raisons : une par appelant (`raisons`), la garde exige qu'elles se correspondent.
   { fn: 'refermerSeance', chemin: 'liste-blanche',
-    appelants: ['app.js:resoudreSeanceEnCoursDistante', 'app.js:refermerSeancesSauf', 'app.js:avantDeCommencer'],
+    appelants: ['app.js:resoudreSeanceEnCoursDistante', 'app.js:refermerSeancesSauf', 'app.js:demanderPuisCommencer'],
     raisons: {
-      'app.js:avantDeCommencer': 'la réponse de l’utilisateur (84) : « La terminer et commencer » referme la séance vivante '
+      'app.js:demanderPuisCommencer': 'la réponse de l’utilisateur (84) : « La terminer et commencer » referme la séance vivante '
         + 'd’un autre appareil avant d’en créer une ; si elle échoue, l’envoi de la nouvelle la refermera (`refermerSeancesSauf`)',
       'app.js:resoudreSeanceEnCoursDistante': 'ménage recalculé à chaque lancement : rien à perdre s’il échoue',
       'app.js:refermerSeancesSauf': 'réparation d’un conflit pendant l’envoi de la file : referme une séance restée ouverte en base, '
@@ -3826,6 +3841,13 @@ const REGISTRE_ECRITURES = [
     raison: 'créer ou remplacer le lien secret exige le serveur et sa réponse : le lien ne s’affiche qu’une fois posé ; seule l’empreinte part en base' },
   { fn: 'retirerLeWidget', chemin: 'liste-blanche', appelants: ['app.js:retirerLeLienDuWidget'],
     raison: 'retirer le lien est le geste de la personne et exige le serveur : un lien qu’on croit coupé doit l’être' },
+  // ── 23/12/2026 — LES NOTIFICATIONS WEB DU SOCIAL (v2_174) : des gestes de la personne (interrupteur, heures calmes, déconnexion) qui exigent le serveur.
+  { fn: 'poserReglagesNotifs', chemin: 'liste-blanche', appelants: ['app.js:poserUnReglageDeNotifs'],
+    raison: 'un réglage de notifications est le geste de la personne et exige le serveur : un échec se dit à l’écran et l’interrupteur garde l’état enregistré' },
+  { fn: 'poserAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:chargerLesNotifications'],
+    raison: 'l’adresse d’envoi de CET appareil se pose sur le toucher de l’interrupteur (et rafraîchit le fuseau) ; sans réseau, rien n’est dit allumé' },
+  { fn: 'quitterAppareilPush', chemin: 'liste-blanche', appelants: ['app.js:basculerLesNotifications', 'app.js:quitterLesNotifications'],
+    raison: 'éteindre ou se déconnecter efface l’adresse d’envoi de l’appareil : un envoi qu’on croit coupé doit l’être' },
   // `executer` : une réponse du chantier 26 encore en file (une ligne, des champs) — par la file, elle aussi.
   { fn: 'majExercice', chemin: 'liste-blanche', appelants: ['routines.js:appliquerPlan', 'app.js:executer'], raison: RAISON_BIBLIOTHEQUE }
 ];

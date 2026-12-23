@@ -25,7 +25,7 @@ const octets = (s) => (s === null || s === undefined ? s : Buffer.from(s, 'utf8'
 // 09/12/2026 (I283) : le simulateur `coach49.py` ne connaît que le seuil de 4 ; ces cas le DONNENT (`pasImpose`), le rythme réel est jugé par v2-escalier-21-jours.test.js.
 const options = (c, plus) => Object.assign({ reglage: c.reglage, equipement: c.equipement, correction: null, pasImpose: 4 }, plus || {});
 
-describe('§12.9 — les cas du simulateur (14 ; K014 remplacé au 49-30 : le soulevé roumain de Léa)', () => {
+describe('§12.9 — les cas du simulateur (14 ; K014 remplacé au 49-30 : le soulevé roumain du profil B)', () => {
   test('le fichier a 14 cas, dont 5 avec une phrase', () => {
     expect(FICHIER.cas).toHaveLength(14);
     expect(FICHIER.cas.filter((c) => c.attendu.phrase !== null)).toHaveLength(5);

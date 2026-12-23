@@ -114,6 +114,7 @@ describe('60-2a — `poserPesee` : sur l’appareil d’abord, puis par la file'
       local: { pesees: pesees || [] },
       idUtilisateur: () => 'u-1',
       Cache: {
+        peutEnvoyer: () => true,
         ecrireLot: (m, l) => { lot.push({ m, l }); return Promise.resolve(); },
         supprimer: (m, ids) => { retirees.push({ m, ids }); return Promise.resolve(); }
       },
@@ -179,7 +180,7 @@ describe('148 — la garde commune des gestes en vol (diagnostic 146)', () => {
 
   function bac() {
     const vus = [];
-    const ctx = { Attente, attente: [], gestesEnVol: {}, vus, fileLue: true,
+    const ctx = { Attente, attente: [], gestesEnVol: {}, vus, fileLue: true, brouillonRetenu: false,
       Cache: { ecrireAttente: () => { vus.push(JSON.stringify(ctx.gestesEnVol)); return Promise.resolve(); } },
       rendreEtatSync: () => {}, vidanger: () => {}, direSauvegardeImpossible: () => {}, texteErreur: String };
     vm.createContext(ctx);
@@ -191,7 +192,7 @@ describe('148 — la garde commune des gestes en vol (diagnostic 146)', () => {
     const ctx = bac();
     ctx.op = { table: Attente.PESEES, op: Attente.UPSERT, id: 'pesee-2026-10-16', donnees: {} };
     await vm.runInContext('poser(op)', ctx);
-    expect(ctx.vus).toEqual(['{"body_weight_log":{"pesee-2026-10-16":true}}']);   // déjà noté quand la file s'écrit
+    expect(ctx.vus).toEqual(['{"body_weight_log":{"pesee-2026-10-16":"upsert"}}']);   // déjà noté quand la file s'écrit
   });
 
   test('la protection est l’UNION de la file et des gestes en vol', async () => {

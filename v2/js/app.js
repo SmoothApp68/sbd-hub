@@ -6014,6 +6014,8 @@
     await appliquerChauffesAuto();
     // 91 — une séance commencée pour rejoindre un groupe : « Suivre la séance de X », puis on rejoint.
     await apresCreationPourLeGroupe();
+    // 23/12/2026 — la fiche de sécurité d'un mouvement à la barre jamais fait, avant la première série.
+    ouvrirLaFicheDeSecurite();
   }
 
   // 237 (MOTEUR §9.41, règle 6) — L'AJOUT AUTOMATIQUE : à la création de la séance seulement (jamais au rendu), pour chaque exercice dont
@@ -14500,6 +14502,8 @@
         // Le mode s'ouvre APRÈS la fermeture de la feuille : `fermerVoile` redessine la séance, l'ordre inverse la ferait revenir.
         surModifier: function () { fermerVoile(); ouvrirReorganisation(); },
         surEnsemble: ensemblePossible() ? function () { fermerVoile(); ouvrirInviter(); } : null,
+        // 23/12/2026 — « Un imprévu » : seulement s'il reste quelque chose à faire (jamais en correction d'une séance passée).
+        surImprevu: !enEdition() && Seance.nombreDeSeriesAFaire(seance) > 0 ? function () { feuille.quoi = 'imprevu'; rendreFeuille(); } : null,
         // Revue de l'app (P1-3) — le MÊME geste que « Abandonner et tout effacer » de la feuille de fin : la confirmation
         // dès qu'une série est faite, immédiat sinon ; « Annuler » revient à ce menu.
         surAnnulerModifications: modificationAnnulable() ? function () { feuille.quoi = 'annuler-modifs'; rendreFeuille(); } : null,
@@ -14510,6 +14514,9 @@
         }
       });
     }
+    if (feuille.quoi === 'imprevu') return rendreFeuilleImprevuApp(cible, index);
+    if (feuille.quoi === 'temps-restant') return rendreFeuilleTempsRestantApp(cible);
+    if (feuille.quoi === 'securite') return rendreFeuilleSecuriteApp(cible);
     if (feuille.quoi === 'non-validees') return rendreFeuilleNonValidees(cible);
     if (feuille.quoi === 'duree') return rendreFeuilleDuree(cible, index);
     if (feuille.quoi === 'pourquoi' && feuille.vue === 'accord') return rendreAccordAssistant(cible);
@@ -15077,6 +15084,110 @@
     feuille.quoi = 'duree';
     feuille.instant = maintenant;
     rendreFeuille();
+  }
+
+  // ══ UN IMPRÉVU EN SÉANCE (23/12/2026, maquette validée par Aurélien, MOTEUR « Delta du 23/12/2026 — un imprévu en séance ») ═══════════════
+  //
+  // UN point d'entrée discret (le « ⋯ » de la séance), deux gestes qui existent déjà et que cette feuille rend faciles à trouver : « La machine
+  // est prise » ouvre la feuille « Machine prise » (Plus tard, un frère, le catalogue) de l'exercice qui attend ; « Je manque de temps » ouvre le
+  // temps restant. Rien ne s'écrit ici, rien ne s'écrit dans une série, aucune alerte pendant l'effort : un geste de la personne, toujours.
+  function exerciceQuiAttend() {
+    var p = seance ? Seance.serieOuReprendre(seance) : null;
+    if (p) return p.iExo;
+    var reste = Seance.resteAFaire(seance).exercices;
+    for (var i = 0; i < reste.length; i++) if (reste[i].series.length) return i;
+    return -1;
+  }
+  function rendreFeuilleImprevuApp(cible, index) {
+    var iExo = exerciceQuiAttend();
+    var blocs = Modele.blocsDeSeance(seance, local.exercices);
+    var iBloc = iExo >= 0 ? blocDeLExercice(blocs, iExo) : -1;
+    var reste = Seance.nombreDeSeriesAFaire(seance);
+    Rendu.rendreFeuilleImprevu(cible, {
+      titre: 'Un imprévu',
+      machine: iBloc >= 0 ? {
+        sous: 'Pour ' + Modele.nommer(index, seance.exercices[iExo].exercise_slug) + ' : plus tard, un frère ou un autre exercice',
+        surClic: function () { feuille = { quoi: 'machine', iBloc: iBloc, cibleExo: iExo }; rendreFeuille(); }
+      } : null,
+      temps: reste > 0 ? {
+        sous: 'Ce qui reste à faire, et ce que le coach peut garder',
+        surClic: function () { feuille = { quoi: 'temps-restant', minutes: null }; rendreFeuille(); }
+      } : null,
+      surFermer: fermerVoile
+    });
+  }
+
+  // LE TEMPS RESTANT : la MÊME compression que « J'ai peu de temps » (`Moteur.raccourcirRoutine`), lue sur ce qui reste à faire
+  // (`Seance.resteAFaire`) ; le coach propose la carte, la personne décide. Jamais une série faite, validée ou remplie ne part.
+  function tempsRestantDeLaSeance() {
+    var index = catalogueIndexe();
+    var reste = Seance.resteAFaire(seance);
+    var complet = Moteur.structureDeRoutine(reste.exercices, index);
+    return { index: index, reste: reste, complet: complet, duree: Moteur.dureeEstimee(complet) };
+  }
+  function rendreFeuilleTempsRestantApp(cible) {
+    var t = tempsRestantDeLaSeance();
+    var minutes = feuille.minutes;
+    var voir = function (m) {
+      var n = Math.floor(Number(m));
+      if (!(n >= 1 && n <= 300)) return;
+      feuille.minutes = n;
+      rendreFeuille();
+    };
+    if (minutes && t.duree > minutes * 60) {
+      var exemptes = Generateur.exemptsDesPriorites(t.reste.exercices.map(function (l) { return l.exercise_slug; }), Profil.prioritesDe(profil), t.index);
+      var resultat = Moteur.raccourcirRoutine(t.complet, minutes, exemptes, { sansRepos: true });
+      return Rendu.rendreCarteRaccourci(cible, {
+        carte: Moteur.carteRaccourcir(t.complet, resultat, minutes, function (slug) { return Modele.nommer(t.index, slug); }, false),
+        surRaccourcir: function () {
+          var applique = Moteur.appliquerRaccourci(t.reste, resultat);
+          fermerVoile();
+          seance = Seance.appliquerLeRaccourci(seance, t.reste, applique);
+          apresStructure();
+        },
+        surGarder: fermerVoile
+      });
+    }
+    Rendu.rendreFeuilleTempsRestant(cible, {
+      aide: (minutes ? 'Ça tient : ' : 'Au rythme estimé : ') + Moteur.texteDureeEstimee(t.duree).replace(/^Environ/, 'environ') + '.',
+      minutes: minutes,
+      surVoir: voir,
+      surFermer: fermerVoile
+    });
+  }
+
+  // LA FICHE DE SÉCURITÉ, avant la première série d'un mouvement à la barre que la personne n'a jamais fait (`Modele.consigneDeSecurite`, la source
+  // dite en clair) : à l'ouverture de la séance, jamais pendant l'effort. Aucune donnée n'est écrite : « jamais fait » se lit sur l'historique, la
+  // fiche revient donc tant qu'aucune série du mouvement n'existe, et plus après. Rien sur la douleur ni la santé.
+  function fichesDeSecurite() {
+    if (!seance || enEdition()) return [];
+    var index = catalogueIndexe(), vus = {}, sortie = [];
+    (seance.exercices || []).forEach(function (e) {
+      var c = Modele.consigneDeSecurite(index, e.exercise_slug);
+      if (!c || vus[c.cle]) return;
+      var dejaFait = Modele.memeGesteQue(index, e.exercise_slug).some(function (sl) { return !jamaisFait(sl); });
+      if (dejaFait) return;
+      vus[c.cle] = true;
+      sortie.push(c);
+    });
+    return sortie;
+  }
+  function ouvrirLaFicheDeSecurite() {
+    var fiches = fichesDeSecurite();
+    if (!fiches.length) return;
+    feuille = { quoi: 'securite', fiches: fiches };
+    rendreFeuille();
+    ouvrirVoile($('feuille-seance'), function () { feuille = null; if (seance) rendreSeance(); });
+  }
+  function rendreFeuilleSecuriteApp(cible) {
+    var c = feuille.fiches[0];
+    Rendu.rendreFeuilleSecurite(cible, {
+      titre: c.titre, lignes: c.lignes, source: c.source,
+      surCompris: function () {
+        var reste = feuille.fiches.slice(1);
+        if (reste.length) { feuille.fiches = reste; rendreFeuille(); } else fermerVoile();
+      }
+    });
   }
 
   function rendreFeuilleDuree(cible, index) {

@@ -7067,6 +7067,8 @@
     var menu = el('div', 'feuille-menu');
     entreeMenu(menu, 'Modifier', { classe: 'menu-modifier', surClic: vue.surModifier });
     if (vue.surEnsemble) entreeMenu(menu, 'S’entraîner ensemble', { classe: 'menu-ensemble', surClic: vue.surEnsemble });
+    // 23/12/2026 — UN SEUL point d'entrée pour un imprévu (machine prise, temps qui manque) : discret, jamais une fenêtre qui surgit.
+    if (vue.surImprevu) entreeMenu(menu, 'Un imprévu', { classe: 'menu-imprevu', surClic: vue.surImprevu });
     cible.appendChild(menu);
     // SEA-6 (23/12/2026) — en Modification d'une séance passée : sortir sans enregistrer, jamais « Abandonner » (qui supprime).
     if (vue.surAnnulerModifications) {
@@ -7265,6 +7267,57 @@
     b.addEventListener('click', surClic);
     menu.appendChild(b);
     return b;
+  }
+
+  // 23/12/2026 — « UN IMPRÉVU » (maquette validée par Aurélien) : deux entrées, chacune vers un geste qui existe déjà (la feuille « Machine prise »
+  // de l'exercice qui attend, et le temps restant). `vue` : { titre, machine: { sous, surClic } | null, temps: { sous, surClic } | null, surFermer }.
+  function rendreFeuilleImprevu(cible, vue) {
+    vider(cible);
+    var t = el('div', 'feuille-t', vue.titre || 'Un imprévu');
+    cible.appendChild(t);
+    var menu = el('div', 'feuille-menu machine-prise imprevu');
+    if (vue.machine) choixMachinePrise(menu, 'La machine est prise', vue.machine.sous, vue.machine.surClic).classList.add('imprevu-machine');
+    if (vue.temps) choixMachinePrise(menu, 'Je manque de temps', vue.temps.sous, vue.temps.surClic).classList.add('imprevu-temps');
+    cible.appendChild(menu);
+    var bas = el('div', 'feuille-menu');
+    entreeMenu(bas, 'Fermer', { classe: 'annuler-imprevu', surClic: vue.surFermer });
+    cible.appendChild(bas);
+    return cible;
+  }
+
+  // 23/12/2026 — « IL TE RESTE COMBIEN DE TEMPS ? » : un champ en minutes, le reste estimé dit à côté, puis la MÊME carte que « J'ai peu de temps »
+  // (`rendreCarteRaccourci`). `vue` : { aide, minutes, surVoir(min), surFermer }.
+  function rendreFeuilleTempsRestant(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Il te reste combien de temps ?'));
+    if (vue.aide) cible.appendChild(el('p', 'feuille-aide', vue.aide));
+    var champ = el('input', 'champ-temps-restant');
+    champ.type = 'number';
+    champ.setAttribute('inputmode', 'numeric');
+    champ.setAttribute('aria-label', 'Minutes qu’il te reste');
+    champ.min = '1'; champ.max = '300';
+    if (vue.minutes) champ.value = String(vue.minutes);
+    var ligne = el('div', 'ligne-temps-restant');
+    ligne.appendChild(champ);
+    ligne.appendChild(el('span', 'unite-temps-restant', 'min'));
+    cible.appendChild(ligne);
+    piedFeuille(cible, [
+      { classe: 'sec', texte: 'Fermer', surClic: vue.surFermer },
+      { classe: 'pri voir-temps-restant', texte: 'Voir', surClic: function () { vue.surVoir(Number(champ.value)); } }
+    ]);
+    return cible;
+  }
+
+  // 23/12/2026 — LA FICHE DE SÉANCE DE SÉCURITÉ, avant la première série d'un mouvement à la barre (jamais fait). `vue` : { titre, lignes, source, surCompris }.
+  function rendreFeuilleSecurite(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    var liste = el('ul', 'cr-lignes securite-lignes');
+    (vue.lignes || []).forEach(function (l) { liste.appendChild(el('li', '', l)); });
+    cible.appendChild(liste);
+    if (vue.source) cible.appendChild(el('p', 'feuille-aide securite-source', vue.source));
+    piedFeuille(cible, [{ classe: 'pri securite-compris', texte: 'Compris', surClic: vue.surCompris }]);
+    return cible;
   }
 
   function rendreFeuilleMachinePrise(cible, vue) {
@@ -13563,6 +13616,9 @@
     rendreFeuilleExercice: rendreFeuilleExercice,
     rendreFeuilleDisques: rendreFeuilleDisques,
     rendreFeuilleMachinePrise: rendreFeuilleMachinePrise,
+    rendreFeuilleImprevu: rendreFeuilleImprevu,
+    rendreFeuilleTempsRestant: rendreFeuilleTempsRestant,
+    rendreFeuilleSecurite: rendreFeuilleSecurite,
     texteFaitFrere: texteFaitFrere,
     rendreFeuilleSupprimer: rendreFeuilleSupprimer,
     phraseEffacement: phraseEffacement,

@@ -1880,6 +1880,32 @@
     if (!c || !e || e.equipement !== c.equipement) return null;
     return { texte: c.texte, source: c.source };
   }
+  // 23/12/2026 (décision d'Aurélien, carte « Je code repos, imprévu et temps restant ») — LA FICHE DE SÉCURITÉ d'un mouvement à la barre sur
+  // le corps, ou `null`. Même forme que `consigneDeGeste` : une table de DONNÉES lue par `mouvement` et `equipement` (jamais par slug), chaque
+  // entrée avec sa SOURCE dite en clair. Seulement ce que deux pages de coachs LUES disent mot pour mot (REP Fitness, Aimee Heckel, 2024 ; CrossFit,
+  // Eric O'Connor, 2026) ; AUCUNE étude lue n'a testé qu'un rappel protège, et la fiche le dit. Rien pour le développé couché (aucune
+  // source lue), le soulevé de terre ni la douleur : un mouvement sans source n'entre pas. Jamais une partie du corps, jamais un kilo.
+  var SOURCE_DE_LA_SECURITE = 'Conseil de coachs (REP Fitness 2024, CrossFit 2026), pas une étude : aucune étude lue ne montre qu’un tel rappel protège.';
+  var CONSIGNES_DE_SECURITE = {
+    squat: { equipement: 'barre', titre: 'Squat à la barre : avant ta première série',
+             lignes: ['Règle les sécurités juste sous ta position la plus basse.',
+                      'Entraîne-toi à lâcher la barre avec une charge légère, pendant l’échauffement.'],
+             source: SOURCE_DE_LA_SECURITE }
+  };
+  function consigneDeSecurite(index, slug) {
+    var m = mouvementDe(index, slug);
+    var c = m === null ? null : CONSIGNES_DE_SECURITE[m];
+    var e = index && index[slug];
+    if (!c || !e || e.equipement !== c.equipement) return null;
+    return { cle: m + '|' + c.equipement, titre: c.titre, lignes: c.lignes.slice(), source: c.source };
+  }
+  // Les exercices du MÊME geste que `slug` : lui-même, ses frères (`freresDe`, la seule lecture de `mouvement`) et le même matériel. Lue par la fiche
+  // de sécurité (« jamais fait » = aucun d'eux dans l'historique).
+  function memeGesteQue(index, slug) {
+    var e = index && index[slug];
+    if (!e) return [];
+    return [slug].concat(freresDe(index, slug)).filter(function (s) { var x = index[s]; return x && x.equipement === e.equipement; });
+  }
   function freresDe(index, slug) {
     var e = index && index[slug];
     var m = e && typeof e.mouvement === 'string' && e.mouvement ? e.mouvement : null;
@@ -4681,6 +4707,8 @@
     freresDe: freresDe,
     mouvementDe: mouvementDe,
     consigneDeGeste: consigneDeGeste,
+    consigneDeSecurite: consigneDeSecurite,
+    memeGesteQue: memeGesteQue,
     cousinsDe: cousinsDe,
     sensDuMouvement: sensDuMouvement,
     // ECRAN-SAISIE §7 quindecies.13 (11/12/2026) — choisir un exercice par son regroupement, puis sa variante.

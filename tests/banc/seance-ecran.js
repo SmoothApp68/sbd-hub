@@ -18843,8 +18843,19 @@ const SETS_IMPORTES = [
         /^⏱\s/.test(cibles0.texteRepos), JSON.stringify(cibles0));
     await ouvrirMenuSeance();
     const menuS = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent));
-    ok('[salle] 204 — le « ⋯ » de la séance propose Modifier, S’entraîner ensemble et Abandonner la séance (revue P1-3)', JSON.stringify(menuS) === '["Modifier","S’entraîner ensemble","Abandonner la séance"]', JSON.stringify(menuS));
+    ok('[salle] 204 — le « ⋯ » de la séance propose Modifier, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Modifier","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
     await capture204('menu-de-la-seance');
+    // 23/12/2026 — « Un imprévu » : deux gestes qui existent déjà (la feuille « Machine prise », le temps restant) ; rien ne s'écrit.
+    await page.click('#feuille-contenu .menu-imprevu');
+    await page.waitForSelector('#feuille-contenu .imprevu', { timeout: 5000 });
+    const imprevu = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .imprevu .mp-titre')).map((b) => b.textContent));
+    ok('[salle] 23/12 — « Un imprévu » propose « La machine est prise » et « Je manque de temps »', JSON.stringify(imprevu) === '["La machine est prise","Je manque de temps"]', JSON.stringify(imprevu));
+    await page.click('#feuille-contenu .imprevu-temps');
+    await page.waitForSelector('#feuille-contenu .champ-temps-restant', { timeout: 5000 });
+    ok('[salle] 23/12 — « Je manque de temps » demande les minutes restantes', true);
+    await page.click('#btn-fermer-feuille');
+    await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
+    await ouvrirMenuSeance();
     await page.click('#btn-fermer-feuille');
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
     await page.click('#bandeau-seance .bandeau-reduire');

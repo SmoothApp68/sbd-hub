@@ -18248,6 +18248,10 @@ const SETS_IMPORTES = [
     hb = await huit();
     ok('[R60] H — puis « Enchaîner des exercices ? », la dernière question : son bouton est « Voir mon programme », actif sans réponse',
       hb.ecran === 'supersets' && hb.bouton === 'Voir mon programme' && hb.actif, JSON.stringify(hb));
+    // 23/12/2026 (vu en prod) — la réponse TOUCHÉE se garde : sans elle à l'écran, « Oui » n'arrivait ni en base ni à l'aperçu.
+    await cliquerR('.q-opt[data-cle="non"]');
+    const coche = await page.evaluate(() => Array.from(document.querySelectorAll('#questionnaire-corps .q-opt[aria-pressed="true"]')).map((b) => b.dataset.cle));
+    ok('[R60] H — DISCRIMINANT : « Non » touché est coché', coche.join() === 'non', JSON.stringify(coche));
     await continuerR();
     await attendre(2000);
     ap = await apercuR();
@@ -18255,6 +18259,7 @@ const SETS_IMPORTES = [
       profilBase().seances_par_semaine === 3 && !profilBase().zones_a_menager &&
         ap.ouverte && ap.titre === 'Ton programme de départ : 3 séances par semaine.' && ap.cartes.length === 3 && !ap.voix.some((v) => /^Tu ménages/.test(v)),
       JSON.stringify([profilBase().seances_par_semaine, ap.titre, ap.cartes.length]));
+    ok('[R60] H — et la réponse est en base (`profiles.supersets`)', !!profilBase().supersets && profilBase().supersets.choix === 'non', JSON.stringify(profilBase().supersets));
     await page.evaluate(() => document.querySelector('#feuille-contenu .apercu-creer').click());
     for (let n = 0; n < 60 && (await apercuR()).ouverte; n++) await attendre(250);
     await attendre(1800);
@@ -18454,21 +18459,17 @@ const SETS_IMPORTES = [
       JSON.stringify(tousLesNoms(ap)));
     await fermerApercu();
 
-    const abdosDuBas = (a) => { const k = a.cartes[1]; const x = k && k.exos.filter((y) => y.nom === nomDe('releve_de_genoux_suspendu') || y.nom === nomDe('crunch_poulie'))[0];
-      return x ? x.series : null; };
+    const abdosDeLaSemaine = (a) => [].concat.apply([], a.cartes.map((k) => k.exos)).filter((y) => y.nom === nomDe('releve_de_genoux_suspendu') || y.nom === nomDe('crunch_poulie'))
+      .reduce((n, x) => n + parseInt(x.series, 10), 0);
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle' }, 4);
-    const sansTronc = abdosDuBas(ap);
+    const sansTronc = abdosDeLaSemaine(ap);
     await fermerApercu();
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle', priorites: ['tronc'] }, 4);
-    const avecTronc = abdosDuBas(ap);
-    // 12/12/2026 (PR « branchement ») : Muscle passe par les cibles de volume ; l'abdominal vise 3 séries ici sans priorité, 4 avec (le haut de sa plage,
-    // plafond de ligne de 4) ; 13/12/2026 : le stabilisateur ne compte plus au volume, donc 2 sans priorité et 3 avec — la priorité ajoute UNE série, comme avant, et le compte vient d'UNE seule source.
-    // 16/12/2026 (le muscle principal décide) : avec la priorité, la boucle du remplissage tournait en rond (dos, 400 tours) et s'arrêtait au hasard sur 3 séries ;
-    // elle s'arrête maintenant sur la cible de l'abdominal prioritaire (8, le haut de sa plage) : 4 séries sur la ligne du bas (plafond de ligne), comme le disait la ligne de 12/12.
-    // 20/12/2026 (M01b) : les lignes directes de triceps ajoutées changent QUELLE ligne d'abdos le remplissage rogne à 45 min (la même cible, un autre
-    // relevé : 3 sans la priorité) ; la règle est inchangée : la priorité ajoute au moins UNE série, plafond de ligne 4.
-    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte des séries d’abdos de plus (3 sans la priorité, 4 avec)',
-      ap.ouverte && sansTronc === '3 × 15' && avecTronc === '4 × 15', JSON.stringify([sansTronc, avecTronc]));
+    const avecTronc = abdosDeLaSemaine(ap);
+    // 23/12/2026 (la création de programme juge la semaine entière) : la priorité se lit sur les deux séances du bas, pas sur une seule carte : le remplissage choisit
+    // laquelle des deux porte ses séries (relevé : 4 + 2 sans la priorité, 4 + 4 avec, le plafond de ligne étant 4).
+    ok('[R60] J — ⚠️ priorité « Tronc » : la semaine porte des séries d’abdos de plus (6 sans la priorité, 8 avec)',
+      ap.ouverte && sansTronc === 6 && avecTronc === 8, JSON.stringify([sansTronc, avecTronc]));
     await fermerApercu();
 
     // « Je n'en veux pas » sur le tirage d'un débutant : jamais des tractions.
@@ -21654,10 +21655,11 @@ const SETS_IMPORTES = [
       JSON.stringify(ap.cartes.map((k) => [k.reprise, k.paires, k.exos.map((x) => x[0])])));
     // Puis le raccourci (MOTEUR §9.18, 188-2 : supersets, repos, une série de moins — jamais sous 2 —, puis une isolation) : les deux
     // paires ne suffisent pas à tenir 45 min, il coupe les séries des isolations, au plus bas 2 — jamais un exercice ni une paire.
+    // 23/12/2026 : le curl garde 3 séries (le tirage du haut et le biceps en ont besoin), la séance tient toujours dans les 45 min.
     ok('[R66D] l’ajout est marqué ◆ (`.neuf`) et rangé à son rang — une isolation, à la fin ; aucun autre exercice n’est marqué ; le raccourci joue APRÈS',
       JSON.stringify(ap.cartes[0].exos.map((x) => [x[0], x[1], x[2]])) === JSON.stringify([
         ['Développé Couché (Barre)', '4 × 6', false], ['Rowing Poulie Assis', '3 × 10', false],
-        ['Développé Couché (Haltère)', '2 × 10', false], ['Curl Biceps (Haltère)', '2 × 12', false],
+        ['Développé Couché (Haltère)', '2 × 10', false], ['Curl Biceps (Haltère)', '3 × 12', false],
         ['Extension Triceps (Poulie Haute)', '2 × 12', false], ['Élévation Latérale (Haltère)', '2 × 15', true]]) &&
         ap.cartes[1].exos.every((x) => x[2] === false), JSON.stringify(ap.cartes.map((k) => k.exos)));
     ok('[R66D] rien n’est écrit à l’ouverture (aucune routine, aucun écarté)',
@@ -31231,7 +31233,7 @@ const SETS_IMPORTES = [
   // ⚠️ CONFIGURATION DISCRIMINANTE : un couché à la barre, six séances à 107,5 × 5 × 3 (le cran de test est 110 × 3, en 3e ligne), une routine
   // « 3 × 5 » en zone Lourd (3-5), objectif Muscle (le niveau 1 propose sa baisse dès la 1re série). La 1re série est validée à 107,5 × 2 (SOUS la
   // zone) : la 3e ligne redescend à 107,5, la phrase de la porte et son bouton sortent, l'en-tête ne promet plus « Si ça passe ». « Tenter 110 kg quand
-  // même » rend la ligne de test ; « Annuler » la reprend. En Franc, la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 92,5 kg »). TÉMOIN : un 2e
+  // même » rend la ligne de test ; « Annuler » la reprend. En Franc, la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 97,5 kg »). TÉMOIN : un 2e
   // exercice fait à 107,5 × 4 (dans la zone) garde sa ligne de test à 110. Sans la règle, la 3e ligne reste à 110 et aucune phrase ne sort.
   {
     const erreursAvant = erreurs.length;
@@ -31327,7 +31329,7 @@ const SETS_IMPORTES = [
       !base.predictions.some((q) => q.fondement && q.fondement.role === 'haut' && q.exercise_slug === SLUGS251[0]), nb251(base.predictions.map((q) => q.fondement && q.fondement.role)));
     ok('[PT251] la garde de l’app (I134 à I139, I26) n’a rien vu', gardeBanc.violations === violationsAvant, nb251(gardeBanc.liste.slice(-2)));
     await abandonner();
-    // ── 4. Franc : la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 92,5 kg »).
+    // ── 4. Franc : la 2e série à 107,5 × 2 garde le niveau 1 (« Prendre 97,5 kg »).
     base.profiles[0] = profil251('franc');
     await aller('/saisie');
     await demarrerRoutine('Couché PT251');
@@ -31336,10 +31338,10 @@ const SETS_IMPORTES = [
     await saisirSerie(1, 107.5, 2);
     await attendreQue(() => lire251(0).then((p) => !!p.rate), 15000, 'francPT251');
     const franc251 = await lire251(0);
-    ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 90 kg » est proposé (14/12/2026 : réserve unique, 2 en réserve en Lourd)',
-      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /90 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
-    const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 90[\s\u00a0\u202f]kg/.test(b.textContent)));
-    ok('[PT251] le bouton « Prendre 90 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
+    ok('[PT251] Franc, 107,5 × 2 puis 107,5 × 2 : le niveau 1 garde la parole — « Prendre 97,5 kg » est proposé (I322 : la charge reste, on finit un peu plus léger)',
+      !!franc251.rate && franc251.rate.boutons.indexOf('prendre') >= 0 && /On finit à 97,5 kg/.test(sp251(franc251.rate.phrase)), nb251(franc251));
+    const prendre251 = await page.evaluate(() => Array.from(document.querySelectorAll('.rate-reaction button')).some((b) => /Prendre 97,5[\s\u00a0\u202f]kg/.test(b.textContent)));
+    ok('[PT251] le bouton « Prendre 97,5 kg » est visible à l’écran', prendre251 === true, nb251(prendre251));
     // ── TÉMOIN : le 2e exercice, dans la zone (107,5 × 4), garde sa ligne de test à 110.
     await saisirSerie(3, 107.5, 4);
     await attendreQue(() => lire251(1).then((p) => p.charges.length > 0), 15000, 'temoinPT251');

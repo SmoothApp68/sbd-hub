@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 require('../../v2/js/modele.js');
+require('../../v2/js/palier.js');   // la réaction au raté lit la réserve notée (`Palier.reserveDeSerie`)
 const Modele = global.THModele || require('../../v2/js/modele.js');
 const Profil = require('../../v2/js/profil.js');
 

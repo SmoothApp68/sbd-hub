@@ -11851,6 +11851,28 @@
     if (reps > n && reps >= haut) return { quoi: 'haut', crans: 0, bande: bande };
     return { quoi: 'dans', crans: 0, bande: bande };
   }
+  // 23/12/2026 (décision d'Aurélien : « on voit s'ils sont déjà à leur vrai poids, sinon on les fait chercher ») — LA CHARGE EST-ELLE TROUVÉE ?
+  // UNE lecture, la MÊME que le calage (`lectureDesRepsDuCalage` : les reps d'abord, la réserve affine), appliquée à la série de travail la plus lourde de
+  // chacune des dernières séances de l'exercice. `seances` : de la plus ancienne à la plus récente, `{ reps, reserve }` (`reserve` nulle quand aucun effort n'est noté ;
+  // « 3 ou + » vaut 3, jamais plus). `n` : la visée de la ligne ; la zone vient de `zoneDe(n)`, jamais d'un nombre ici. Rend `{ verdict, lecture }` :
+  //   · `trop_legere`  UNE séance suffit (un mauvais jour fait faire MOINS de reps, jamais plus) ;
+  //   · `trop_lourde`  deux séances de suite dans le même sens (un mauvais jour ne rouvre rien) ;
+  //   · `trouvee`      reps dans la zone ET effort noté (0 à 2 en réserve) ;
+  //   · `inconnue`     reps dans la zone sans effort noté : on ne sait pas, on le dit, on ne conclut pas.
+  var VERDICTS_DE_CHARGE = { trouvee: 'trouvee', trop_legere: 'trop_legere', trop_lourde: 'trop_lourde', inconnue: 'inconnue' };
+  function chargeTrouvee(seances, n) {
+    var liste = (Array.isArray(seances) ? seances : []).filter(function (x) { return x && nombre(x.reps) !== null && nombre(x.reps) > 0; });
+    if (!liste.length || nombre(n) === null) return { verdict: VERDICTS_DE_CHARGE.inconnue, lecture: null };
+    var lectures = liste.map(function (x) { return lectureDesRepsDuCalage(nombre(x.reps), n, x.reserve === undefined ? null : x.reserve); });
+    var der = lectures[lectures.length - 1], dx = liste[liste.length - 1];
+    if (der.quoi === 'tres_haut') return { verdict: VERDICTS_DE_CHARGE.trop_legere, lecture: der };
+    if (der.quoi === 'trop_lourd') {
+      var avant = lectures.length > 1 ? lectures[lectures.length - 2] : null;
+      return { verdict: avant && avant.quoi === 'trop_lourd' ? VERDICTS_DE_CHARGE.trop_lourde : VERDICTS_DE_CHARGE.inconnue, lecture: der };
+    }
+    var effort = dx.reserve !== undefined && dx.reserve !== null;
+    return { verdict: effort ? VERDICTS_DE_CHARGE.trouvee : VERDICTS_DE_CHARGE.inconnue, lecture: der };
+  }
   // Descendre de `crans` crans du matériel (jamais sous le plus petit), la même primitive que la borne.
   function descenteDuCalage(o, charge, crans) {
     var c = charge, pris = 0;
@@ -15605,7 +15627,7 @@
     reposReel: reposReel, reposReelHabituel: reposReelHabituel,
     CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, reposCourt: reposCourt, REPOS_COURT_SANS_CIBLE_S: REPOS_COURT_SANS_CIBLE_S, REPOS_COURT_PART: REPOS_COURT_PART,
     consigneDepartRoutine: consigneDepartRoutine,
-    calagePremiereFois: calagePremiereFois, chauffesDuCalage: chauffesDuCalage, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
+    calagePremiereFois: calagePremiereFois, chargeTrouvee: chargeTrouvee, chauffesDuCalage: chauffesDuCalage, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
     plafondDuCalage: plafondDuCalage, sautDeRecherche: sautDeRecherche, CALAGE_SAUT_RECHERCHE: CALAGE_SAUT_RECHERCHE, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,

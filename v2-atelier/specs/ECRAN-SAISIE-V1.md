@@ -826,7 +826,8 @@ ne sait même pas qu'il y a eu déviation.
   enregistrée. Rien à construire.
 - **Ajouter** est le bouton qui remplit une séance vide, réutilisé en cours de route.
 - **Remplacer** est un ajouter suivi d'un sauter, en gardant la position. Un
-  raccourci, pas une mécanique.
+  raccourci, pas une mécanique. Les chauffes que le coach avait posées se recalculent
+  pour le remplaçant (`deltas/2026-12-23-chauffes-du-remplacant.md`).
 - **Réordonner** est le seul à avoir une conséquence réelle : il change les tours.
 - **Transformer une série** (dégressive, rest-pause) relève des modificateurs, pas
   de cet écran.

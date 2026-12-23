@@ -988,7 +988,7 @@ const NOTIONS = [
       'même définition que la salle »). 175 (MOTEUR §9.7 bis) : le gros cran — le plancher de son test ne descend pas sous 8 reps ' +
       'sur une isolation — la lit pour la donner au moteur (`optionsDeConsigne`, l\'option `isolation`). (« Au max » disparaît, 20/11/2026 : le générateur ne la donne plus à `auMaxDe`.)' },
   { notion: 'l’ancienneté telle que le coach la lit (la tranche du profil, sauf la sortie avant un an, `debutant_fin`)', pr: 'correctif 23/12/2026',
-    module: 'profil.js', fonction: 'ancienneteDuCoach', lecteurs: ['app.js', 'questionnaire.js'],
+    module: 'profil.js', fonction: 'ancienneteDuCoach', lecteurs: ['app.js', 'questionnaire.js', 'reco.js'],
     par: ['estDebutant', 'profilDuCoach', 'isolationsPourConstruire'],
     parAilleurs: { 'app.js': ['entreesDuPlan', 'planActuel', 'entreeDuProgramme'], 'questionnaire.js': ['profilPourReco'] },
     raison: 'La DURÉE (`profiles.anciennete`) et le NIVEAU (`debutant_fin`) sont deux faits ; une seule fonction les réunit pour le moteur, le ' +

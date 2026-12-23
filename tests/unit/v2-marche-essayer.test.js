@@ -355,7 +355,7 @@ describe('inchangés : les figures en secondes, la variante du lest', () => {
     const m = APP.match(/^  async function essayerLaMarche\b[\s\S]*?^  }/m);
     const ctx = { seance: seanceDe(['tractions_elastique']), Seance: S, uuid: id, ecrits: [],
       demoEscalier: () => false, heriterRoutine: () => {}, rendreSeance: () => {},
-      poserProfil: async (c) => { ctx.ecrits.push(c); }, apresStructure: async () => {} };
+      poserProfil: async (c) => { ctx.ecrits.push(c); }, apresStructure: async () => {}, poserLesChauffesDuRemplacant: async (pose) => { ctx.pose = pose; } };
     vm.createContext(ctx);
     vm.runInContext(m[0], ctx);
     await vm.runInContext('essayerLaMarche(0, { slug: "tractions_elastique" }, { cible: "tractions", bas: 8, nomDepart: "Tractions (Élastique)" })', ctx);
@@ -363,5 +363,6 @@ describe('inchangés : les figures en secondes, la variante du lest', () => {
     expect(ctx.seance.exercices.map((x) => x.exercise_slug)).toEqual(['tractions']);
     expect(ctx.seance.gestes).toEqual([{ geste: 'marche_essayee', slug: 'tractions_elastique', vers: 'tractions' }]);
     expect(ctx.ecrits).toEqual([]);
+    expect(ctx.pose).toBeNull();   // 23/12/2026 : aucune chauffe du coach à recalculer ici
   });
 });

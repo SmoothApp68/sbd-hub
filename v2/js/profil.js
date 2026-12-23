@@ -1638,7 +1638,7 @@
       return { cle: b, libelle: n.charAt(0).toUpperCase() + n.slice(1) };
     }).concat([{ cle: 'tractions', libelle: 'Tractions' }]);
   }
-  var PRIORITES_MAX = 3;
+  var PRIORITES_MAX = 2;   // 23/12/2026 (décision d'Aurélien) : deux au plus. Trois déjà enregistrées restent tant qu'on n'y touche pas.
 
   function musclesPrioritaires() {
     var zones = (racine.THSemaine && racine.THSemaine.ZONES) || [];
@@ -1652,7 +1652,7 @@
   }
 
   // Une liste de priorités telle que la base la veut : connues, sans doublon,
-  // trois au plus (dans l'ordre où on les a choisies). `[]` est une RÉPONSE
+  // `PRIORITES_MAX` au plus (dans l'ordre où on les a choisies). `[]` est une RÉPONSE
   // (« Pas de priorité »), pas un trou ; ce qui n'est pas une liste n'en est pas
   // une (`null`).
   function prioritesValides(liste) {
@@ -1694,8 +1694,8 @@
     return { seanceId: seanceId, priorites: Array.isArray(sauvee) ? prioritesDe({ priorites: sauvee }) : prioritesDe(profil) };
   }
 
-  // Une priorité qu'on touche : on l'ajoute, ou on la retire ; trois au plus (la
-  // quatrième est sans effet). Le questionnaire et la feuille du Profil la
+  // Une priorité qu'on touche : on l'ajoute, ou on la retire ; `PRIORITES_MAX` au plus (une
+  // de plus est sans effet). Le questionnaire et la feuille du Profil la
   // partagent : un seul geste, une seule règle.
   function basculerPriorite(liste, cle) {
     var l = Array.isArray(liste) ? liste.slice() : [];
@@ -1835,7 +1835,8 @@
 
     if (e.priorites !== undefined && e.priorites !== null) {
       var liste = prioritesValides(e.priorites);
-      if (liste !== null && !memeListe(liste, p.priorites)) sortie.priorites = liste;
+      // Une liste inchangée ne s'écrit pas : sinon valider la feuille couperait une troisième priorité gardée.
+      if (liste !== null && !memeListe(e.priorites, p.priorites) && !memeListe(liste, p.priorites)) sortie.priorites = liste;
     }
 
     // 60-4 — le programme construit. Les listes vides s'écrivent `NULL` (vide = NULL) et se comparent

@@ -91,8 +91,8 @@ describe('163 et 23/12/2026 — une priorité ajoute 1 à 2 séries directes par
 
 describe('163 — l’aide de la question des priorités', () => {
   const voix = (phase) => Q.vueDe('priorites', { rep: Object.assign(Q.reponsesInitiales({}, {}), { phase }), aDesSeances: true, faits: null }).voix;
-  test('« 1 ou 2 marchent le mieux, 3 au plus. » hors sèche ; la phrase de la sèche ne change pas', () => {
-    expect(voix('maintien')).toBe('1 ou 2 marchent le mieux, 3 au plus.');
+  test('« 2 au plus. » hors sèche ; la phrase de la sèche ne change pas', () => {
+    expect(voix('maintien')).toBe('2 au plus.');
     expect(voix('seche')).toMatch(/^En sèche, je garde surtout tes charges/);
   });
 });

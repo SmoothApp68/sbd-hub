@@ -278,7 +278,7 @@ describe('l’écran', () => {
     expect(M.sansHistorique([jour(27), jour(3)], new Date())).toBe(true);
     expect(M.sansHistorique([jour(28), jour(3)], new Date())).toBe(false);
     const carte = (debutsCarte) => {
-      const ctx = { Modele: window.THModele, Moteur: M, Date, faits: { debutsDesSeances: () => debutsCarte }, corpus: () => ({}), carteEnAttente: () => false,
+      const ctx = { habituelleTapee: null, Modele: window.THModele, Moteur: M, Date, faits: { debutsDesSeances: () => debutsCarte }, corpus: () => ({}), carteEnAttente: () => false,
         planDeLExercice: () => ({ slug: 'x', calage: { demandeHabituelle: true, saisieEnLigne: true, libelles: { question: 'Ta charge habituelle ?', pour: 'Pour 8 reps environ', passer: 'Je ne sais pas' } } }) };
       vm.createContext(ctx);
       vm.runInContext(f('habituelleDe'), ctx);

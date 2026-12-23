@@ -5823,7 +5823,7 @@
     if (!lignes.length) {
       return { tient: tient, rien: true, titre: 'Je n’ai rien à retirer', lignes: [],
                phrase: 'Au plus court : ' + minutesFr(court) + ' (estimation).',
-               semaine: null, oui: null, non: 'Garder la séance' };
+               semaine: semaine || null, oui: null, non: 'Garder la séance' };
     }
     return {
       tient: tient,

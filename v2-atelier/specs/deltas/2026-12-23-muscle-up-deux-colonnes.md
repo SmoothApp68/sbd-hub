@@ -22,6 +22,7 @@ Complète : MOTEUR-PROGRESSION-V2.md · ECRAN-SAISIE-V1.md
 - **Où en est la personne** : `Modele.ouEnEstPourFigure(index, figure, lire, …)` rend une prochaine étape PAR colonne, puis celle du tronc quand les deux colonnes sont faites. Les faits viennent de
   `faits.faitsDesMarches` (tout l'historique, séries de travail) et des réponses du questionnaire ; une base sans donnée se demande, elle n'est jamais comptée comme manquante.
 - **La marche suivante** (§9.17 bis) monte dans sa colonne ; à son sommet, le tronc si l'autre colonne est faite, sinon la marche qui manque dans l'autre. Jamais une aide après une marche sans aide.
+  La marche d'en dessous (§9.35, après 0 rep) descend elle aussi dans sa colonne : sous une traction, jamais un dip.
 - **La base d'abord** (décision d'Aurélien du 16/12, Q38 B) : sans la base de la figure visée, le programme travaille la base et le dit (`phraseDeLaBase`). Sans figure visée, le front lever garde sa
   condition de 8 tractions, sinon le L-sit. Avec la base, les étapes des deux colonnes prennent à tour de rôle les jours de figure ; ni le nombre de jours, ni les séries ne changent.
 - **Les repères** : les coachs lus demandent de 5 à 15 reps de tractions et de dips. La carte dit la fourchette ; la base est tenue au bas (5, [K]) ; rien n'est bloqué.

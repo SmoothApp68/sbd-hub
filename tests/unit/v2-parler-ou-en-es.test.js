@@ -106,6 +106,18 @@ describe('la marche suivante sur une échelle à deux colonnes', () => {
   });
 });
 
+describe('la marche d’en dessous sur une échelle à deux colonnes (0 rep, #1128)', () => {
+  const dessous = (slug) => { const d = M.marcheDEnDessous(index, slug); return d && d.slug; };
+  test('elle reste dans sa colonne : sous une traction, jamais un dip', () => {
+    expect(dessous('tractions_poitrine_barre')).toBe('tractions_explosives');
+    expect(dessous('dips_barre_droite')).toBeNull();
+    expect(dessous('tractions_explosives')).toBeNull();
+  });
+  test('sous le tronc commun, la marche la plus haute des colonnes', () => {
+    expect(dessous('muscle_up_negatif')).toBe('tractions_poitrine_barre');
+  });
+});
+
 describe('la carte du chat', () => {
   const carte = (faits, cle, extra) => P.actionDe({ intention: 'competence', cle: cle || 'muscle_up' }, Object.assign({ index, jourEnTexte: () => 'le 11 déc.',
     ouEnEst: (k) => M.ouEnEstPourFigure(index, k, (s) => faits[s] || null, (extra || {}).o) }, extra || {})).echelles;

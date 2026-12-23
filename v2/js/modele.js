@@ -2371,7 +2371,11 @@
     var e = index && slug ? index[slug] : null;
     var E = echelleDe(e);
     if (E === null) return null;
-    var moins = marchesDe(index, E).filter(function (x) { return x.echelle_rang < e.echelle_rang && memeMesure(x, e); });
+    // Une échelle à deux colonnes : on descend dans SA colonne, jamais dans l'autre (sous une traction, pas un dip).
+    var voie = voieDe(e);
+    var moins = marchesDe(index, E).filter(function (x) {
+      return x.echelle_rang < e.echelle_rang && memeMesure(x, e) && (voie === null || voieDe(x) === null || voieDe(x) === voie);
+    });
     if (!moins.length) return null;
     var r = Math.max.apply(null, moins.map(function (x) { return x.echelle_rang; }));
     return moins.filter(function (x) { return x.echelle_rang === r; }).sort(parSlug)[0] || null;

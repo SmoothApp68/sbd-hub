@@ -34,3 +34,7 @@ En 2 × 45 min, 3 ou 4 petits muscles restent sous 4 : le temps manque, l'aperç
 « Les deux » en 4 × 45 min : l'arrière d'épaule finit à 3 séries (5 avant, dans un jour de jambes) ; les deux jours du haut sont pleins et le socle ne se touche pas.
 
 Tests : `tests/unit/v2-series-peu-de-seances.test.js`.
+
+**Les séries directes gardées.** Le triceps, le biceps et l'arrière d'épaule ont un plancher de séries directes (`PLAGES[g].direct`) : celui qui n'en a aucune passe
+avant le repère bas au remplissage, puis reçoit une petite place à la dernière passe (`servirLeRepereBas`), prise à une isolation mieux servie du même jour. Reste connu :
+Les deux, 4 séances de 45 minutes, l'arrière d'épaule n'a aucune série directe (les jours du haut sont pleins de gros mouvements) ; ses tirages le travaillent.

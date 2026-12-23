@@ -219,6 +219,14 @@
   }
 
   // ── Les textes locaux (aucune IA) ───────────────────────────────────────
+  // 23/12/2026 — CE QUE TRAINBASE GARDE DES MESSAGES AU COACH, ET COMBIEN DE TEMPS : une seule source, lue par l'accord (ci-dessous) et par la page
+  // Confidentialité (`mentions.js`). La base fait la même chose chaque nuit (v2_188, v2_189). « Sans lien avec ton compte », pas « sans ton nom » :
+  // la table n'a pas de colonne de compte, mais quelqu'un peut écrire son nom dans sa question.
+  var JOURS_QUESTIONS = 30, JOURS_COMPTEUR = 3;
+  var CONSERVATION = {
+    questions: 'Tes questions sont gardées ' + JOURS_QUESTIONS + ' jours chez Trainbase, sans lien avec ton compte',
+    compteur: 'Le nombre de messages que tu envoies au coach chaque jour est gardé avec ton compte, puis effacé au bout de ' + JOURS_COMPTEUR + ' jours.'
+  };
   var TEXTES = {
     bouton: 'Demander au coach',
     parJour: MAX_PAR_JOUR + ' messages au coach par jour',
@@ -235,7 +243,7 @@
       ['', 'Rien qui t’identifie', ' : ni nom, ni pseudo, ni date. Anthropic ne s’en sert pas pour entraîner ses modèles.'],
       ['', 'Une question de santé ne part jamais', ' : l’app n’y répond pas.'],
       ['La réponse ', 'explique', ' la consigne ; elle ne la change jamais.'],
-      ['Tes questions sont gardées 30 jours, sans ton nom, pour améliorer les réponses.']
+      [CONSERVATION.questions + ', pour améliorer les réponses.']
     ],
     accordEnAttente: 'Ton accord part dès que le réseau revient.',
     accordOk: 'J’ai compris, continuer',
@@ -450,7 +458,7 @@
   var api = {
     estSante: estSante, sujetSensible: sujetSensible, refusLocal: refusLocal, REFUS: REFUS, MOTIFS_DETRESSE: MOTIFS_DETRESSE, MOTIFS_QUALIFIE: MOTIFS_QUALIFIE, MOTS_ENTRAINEMENT: MOTS_ENTRAINEMENT, MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, MOTIFS_GABARIT: MOTIFS_GABARIT, MOTS_DU_POIDS_DE_SALLE: MOTS_DU_POIDS_DE_SALLE, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, LIENS_EXERCICES: LIENS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, contientDate: contientDate, issueAccordRefuse: issueAccordRefuse,
     normaliser: normaliser, sansDate: sansDate, contexteDe: contexteDe,
-    cransDe: cransDe, puces: puces, TEXTES: TEXTES, MAX_PAR_JOUR: MAX_PAR_JOUR, DELAI_MS: DELAI_MS, MAX_QUESTION: MAX_QUESTION,
+    cransDe: cransDe, puces: puces, TEXTES: TEXTES, CONSERVATION: CONSERVATION, MAX_PAR_JOUR: MAX_PAR_JOUR, DELAI_MS: DELAI_MS, MAX_QUESTION: MAX_QUESTION,
     resteDuJour: resteDuJour, noterReste: noterReste, oublier: oublier, demander: demander, comprendre: comprendre
   };
   racine.THAssistant = api;

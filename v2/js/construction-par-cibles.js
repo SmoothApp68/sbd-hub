@@ -503,7 +503,7 @@
       if (agi) continue;
       var sansDirect = function (g) { return cibles.groupes[g].direct > 0 && directs(g) === 0; };
       var bas = noms.map(function (g) { return { g: g, manque: cibles.groupes[g].cible - totalDuGroupe(vol, cibles.groupes[g]), cible: cibles.groupes[g].cible }; })
-        .filter(function (x) { return x.manque > 0.25; }).sort(function (x, y) { return (sousLeRepere(x.g, vol) ? 0 : 1) - (sousLeRepere(y.g, vol) ? 0 : 1) || (sansDirect(x.g) ? 0 : 1) - (sansDirect(y.g) ? 0 : 1) || y.manque / y.cible - x.manque / x.cible; });   // le groupe le plus loin de SA cible : le dos à 6 sur 12 passe avant les mollets à 4 sur 10
+        .filter(function (x) { return x.manque > 0.25; }).sort(function (x, y) { return (sansDirect(x.g) ? 0 : 1) - (sansDirect(y.g) ? 0 : 1) || (sousLeRepere(x.g, vol) ? 0 : 1) - (sousLeRepere(y.g, vol) ? 0 : 1) || y.manque / y.cible - x.manque / x.cible; });   // le groupe le plus loin de SA cible : le dos à 6 sur 12 passe avant les mollets à 4 sur 10
       for (var b = 0; b < bas.length && !agi; b++) {
         if (sansDirect(bas[b].g) && totalDuGroupe(vol, cibles.groupes[bas[b].g]) < cibles.groupes[bas[b].g].min - 0.5 && ajouter(bas[b].g, vol)) { agi = true; break; }
         var Lh = meilleure(lignes, bas[b].g, 1, vol);
@@ -587,6 +587,9 @@
     // Deux muscles choisis se partagent la place (biceps et triceps) : l'un peut rendre une demi-série à l'autre quand, ensemble, il leur en manque moins.
     var manqueDesChoisis = function (t) { return noms.filter(choisi).reduce(function (a, g) { return a + manqueA(t, g); }, 0); };
     var direct = function (g) { return rts.reduce(function (a, rt) { return liste(rt.exercices).reduce(function (b, l) { return b + (apport(poidsDe(l, cat), g) >= 1 ? Number(l.series) || 0 : 0); }, a); }, 0); };
+    // Un groupe qui porte un plancher de séries directes (`PLAGES[g].direct` : triceps, biceps, arrière d'épaule) et n'en a AUCUNE : les séries des gros mouvements ne le
+    // remplacent pas. Il prend une petite place dans un jour qui travaille cette partie du corps.
+    var nu = function (g) { return cibles[g].direct > 0 && direct(g) === 0; };
     // Le socle ne donne rien, sauf à une priorité : ses exercices secondaires, jamais une barre.
     var cede = function (l, g) {
       if (!reglable(l) || l.prioritaire || liste(ctx.exemptes).indexOf(l.exercise_slug) >= 0) return false;
@@ -668,11 +671,11 @@
       }
       return false;
     };
-    // Dans l'ordre : chaque muscle au repère bas (les choisis d'abord), puis le supplément des choisis.
-    var rangDuService = function (t, g) { return t[g] >= repere(g) - 1e-9 ? 2 : choisi(g) ? 0 : 1; };
+    // Dans l'ordre : chaque muscle au repère bas (les choisis d'abord), une série directe à qui n'en a aucune, puis le supplément des choisis.
+    var rangDuService = function (t, g) { return t[g] < repere(g) - 1e-9 ? (choisi(g) ? 0 : 1) : nu(g) ? 2 : 3; };
     for (var tour = 0; tour < 24; tour++) {
       var avant = totaux();
-      var fait = noms.filter(function (g) { return manqueA(avant, g) > 1e-9; }).sort(function (x, y) { return rangDuService(avant, x) - rangDuService(avant, y) || avant[x] - avant[y]; }).some(function (g) {
+      var fait = noms.filter(function (g) { return manqueA(avant, g) > 1e-9 || nu(g); }).sort(function (x, y) { return rangDuService(avant, x) - rangDuService(avant, y) || avant[x] - avant[y]; }).some(function (g) {
         return rts.some(function (rt, r) {
           var photo = racine.THModele.copieProfonde(rt.exercices);
           if (essayer(g, r, avant)) return true;

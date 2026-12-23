@@ -2311,6 +2311,16 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .carte-fin-bloc button{width:100%;min-height:44px;padding:0 14px;border-radius:var(--r-bouton);font:inherit;font-size:15px;font-weight:620}
 .carte-fin-bloc .cfb-commencer{background:var(--accent);color:var(--sur-accent);border:0}
 .carte-fin-bloc .cfb-ajuster,.carte-fin-bloc .cfb-arreter{background:transparent;color:var(--texte);border:1px solid var(--trait)}
+.carte-fin-bloc .cfb-petits{background:transparent;color:var(--texte-2);border:0;text-align:left;padding:0 2px}
+.petits-liste{list-style:none;margin:var(--e2) 0 0;padding:0}
+.petits-ligne{padding:12px 0;border-top:1px solid var(--trait)}
+.petits-nom{margin:0;font-weight:600;overflow-wrap:anywhere}
+.petits-vers{margin:2px 0 8px;color:var(--texte-2);font-size:14px;overflow-wrap:anywhere}
+.petits-choix{display:flex;gap:var(--e2)}
+.petits-bouton{flex:1;min-height:44px;border-radius:var(--r-bouton);font:inherit;font-size:15px;font-weight:600;background:transparent;color:var(--texte-2);border:1px solid var(--trait)}
+.petits-bouton[aria-pressed="true"]{background:var(--accent-fond);border-color:var(--texte);color:var(--texte)}
+.petits-bouton:disabled{opacity:.45}
+.petits-valider,.petits-garder-tout{width:100%;margin-top:var(--e2)}
 .nouveau-bloc{margin:0 0 var(--e3)}
 .nouveau-bloc .nb-etiquette{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--texte-2)}
 .nouveau-bloc .nb-carte{padding:10px 12px;border:1px dashed var(--trait);border-radius:var(--r-grand);margin:0 0 var(--e2)}

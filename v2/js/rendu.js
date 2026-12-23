@@ -9757,8 +9757,76 @@
     if (k.commencer) bouton('cfb-commencer', k.commencer, v.surCommencerBloc);
     if (k.ajuster) bouton('cfb-ajuster', k.ajuster, v.surAjusterBloc);       // 193-2 : une phase ne s'ajuste pas (pas de zone de bloc)
     bouton('cfb-arreter', k.arreter, v.surArreterProgramme);
+    // 23/12/2026 (Q29) — une option discrète, présente seulement s'il y a quelque chose à changer (`Generateur.petitsExercicesAChanger`).
+    if (k.petits) {
+      var pe = el('button', 'cfb-petits', k.petits.lien + ' ›');
+      pe.type = 'button';
+      pe.addEventListener('click', function () { if (v.surPetitsExercices) v.surPetitsExercices(dossier); });
+      gestes.appendChild(pe);
+    }
     c.appendChild(gestes);
     return c;
+  }
+
+  // LA FEUILLE « CHANGER DES PETITS EXERCICES » : une ligne par exercice, « Garder » choisi partout au départ, « Changer » jusqu'au plafond.
+  // Les mots et la liste viennent du générateur ; rien n'est écrit avant le bouton.
+  function rendreFeuillePetitsExercices(cible, vue) {
+    vider(cible);
+    var p = vue.petits, choisis = [];
+    var t = el('div', 'feuille-t', p.titre);
+    if (vue.dossier) t.appendChild(el('em', '', vue.dossier));
+    cible.appendChild(t);
+    cible.appendChild(el('p', 'feuille-aide', p.aide));
+    var ul = el('ul', 'petits-liste'), compte = el('p', 'feuille-aide petits-compte'), boutons = [];
+    compte.setAttribute('aria-live', 'polite');
+    var valider = el('button', 'principal petits-valider', p.valider);
+    valider.type = 'button';
+    var maj = function () {
+      boutons.forEach(function (b) {
+        var change = choisis.indexOf(b.slug) >= 0;
+        b.garder.setAttribute('aria-pressed', change ? 'false' : 'true');
+        b.changer.setAttribute('aria-pressed', change ? 'true' : 'false');
+        b.changer.disabled = !change && choisis.length >= p.max;
+      });
+      compte.textContent = vue.compte(choisis.length, p.max);
+      valider.disabled = !choisis.length;
+    };
+    p.exercices.forEach(function (x) {
+      var li = el('li', 'petits-ligne');
+      li.appendChild(el('p', 'petits-nom', x.nom));
+      li.appendChild(el('p', 'petits-vers', '→ ' + x.versNom));
+      var g = el('div', 'petits-choix');
+      g.setAttribute('role', 'group');
+      g.setAttribute('aria-label', x.nom);
+      var bouton = function (texte, change) {
+        var b = el('button', 'petits-bouton', texte);
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          choisis = choisis.filter(function (s) { return s !== x.slug; });
+          if (change) choisis.push(x.slug);
+          maj();
+        });
+        g.appendChild(b);
+        return b;
+      };
+      boutons.push({ slug: x.slug, garder: bouton(p.garder, false), changer: bouton(p.changer, true) });
+      li.appendChild(g);
+      ul.appendChild(li);
+    });
+    cible.appendChild(ul);
+    cible.appendChild(compte);
+    valider.addEventListener('click', function () { if (choisis.length) vue.surChanger(choisis.slice()); });
+    cible.appendChild(valider);
+    var non = el('button', 'discret petits-garder-tout', p.toutGarder);
+    non.type = 'button';
+    non.addEventListener('click', function () { vue.surGarder(); });
+    cible.appendChild(non);
+    var pq = el('details', 'ce-pourquoi');
+    pq.appendChild(el('summary', null, 'Pourquoi\u00a0?'));
+    pq.appendChild(el('p', 'ce-detail', p.pourquoi));
+    cible.appendChild(pq);
+    maj();
+    return cible;
   }
 
   // 171 (ECRAN-SAISIE, décision du 25/10/2026) — la fin de cycle EN TÊTE de Saisie (famille A, « à faire »). La MÊME carte
@@ -9782,7 +9850,7 @@
     var c = el('section', 'nouveau-bloc');
     c.setAttribute('data-dossier', x.dossier);
     // L'étiquette vient de la carte (le coach l'écrit : « NOUVEAU BLOC », ou « UNE MARCHE DE PLUS » pour un débutant) ; sans carte, le « Fait : … » seul.
-    c.appendChild(el('p', 'nb-etiquette', ((x.variations || [])[0] || {}).etiquette || 'NOUVEAU BLOC'));
+    c.appendChild(el('p', 'nb-etiquette', ((x.variations || [])[0] || {}).etiquette || (x.fait && x.fait.etiquette) || 'NOUVEAU BLOC'));
     (x.variations || []).forEach(function (va) {
       var carte = el('div', 'nb-carte');
       carte.setAttribute('data-slug', va.slug);
@@ -14199,7 +14267,7 @@
     rendreRelecture: rendreRelecture,
     rendreFeuilleExoRoutine: rendreFeuilleExoRoutine,
     rendreFeuilleReculs: rendreFeuilleReculs,
-    rendreFeuilleChoixReculs: rendreFeuilleChoixReculs,
+    rendreFeuilleChoixReculs: rendreFeuilleChoixReculs, rendreFeuillePetitsExercices: rendreFeuillePetitsExercices,
     champChrono: champChrono,
     rendreResultatsExo: rendreResultatsExo,
     rendreSuggestionsExo: rendreSuggestionsExo,

@@ -17955,6 +17955,8 @@ const SETS_IMPORTES = [
     });
     const cliquerR = (sel, pause) => cliquer(SEL + sel, '#questionnaire-corps', pause);
     const continuerR = () => cliquerR('.q-continuer', 550);
+    // 23/12/2026 — « Enchaîner des exercices ? » (facultative) suit les jours en Force, Muscle et Les deux, hors débutant : sans réponse, rien ne change.
+    const passerSupersetsR = async () => { if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await continuerR(); };
     const ouvrirLeQuestionnaire = async () => {
       // Joué seul, le banc n'a pas encore de page : le stockage local n'existe qu'une fois l'app ouverte.
       if (!/^https?:/.test(page.url())) await aller('/saisie');
@@ -18379,7 +18381,7 @@ const SETS_IMPORTES = [
         lh(sh, 'Exercices écartés').val === '1' && lh(sh, 'Refaire mon programme').val === null, JSON.stringify(sh));
     ok('[R60] H — les phrases de la spec (G10), au mot près',
       !!sh && lh(sh, 'Exercices écartés').sous === 'Un exercice écarté n’est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.' &&
-        lh(sh, 'Refaire mon programme').sous === 'Je te pose deux questions et je te construis un nouveau dossier. Le tien reste tel quel.', JSON.stringify(sh));
+        lh(sh, 'Refaire mon programme').sous === 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.', JSON.stringify(sh));
     // Exercices écartés : la liste, « Reprendre ».
     await toucherH('Exercices écartés');
     const liste = () => page.evaluate(() => ({ titre: ((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''),
@@ -18538,6 +18540,7 @@ const SETS_IMPORTES = [
       await continuerR();
       // 13/12/2026 — en Muscle sans historique, la question du volume suit les jours (facultative : « Voir mon programme » sans réponse).
       if (await page.evaluate(() => /travailler tes muscles/.test((document.querySelector('#questionnaire-corps') || {}).textContent || ''))) await continuerR();
+      await passerSupersetsR();
       await attendre(2200);
       return apercuR();
     };
@@ -21750,6 +21753,8 @@ const SETS_IMPORTES = [
     await page.click('#questionnaire-corps .q-puce[data-cle="2"]');
     await attendre(200);
     await page.click('#questionnaire-corps .q-continuer');
+    await attendre(600);
+    if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await page.click('#questionnaire-corps .q-continuer');   // facultative
     await attendre(2500);
     let ap = await apercu();
     console.log('   [R66D] aperçu : ' + JSON.stringify(ap));
@@ -21892,6 +21897,8 @@ const SETS_IMPORTES = [
       await jusqua(async () => !!(await page.$('#questionnaire-corps .q-puce[data-cle="2"]')), 10000, 'questionnaire 266');
       await page.click('#questionnaire-corps .q-puce[data-cle="2"]');
       await page.click('#questionnaire-corps .q-continuer');
+      await attendre(600);
+      if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await page.click('#questionnaire-corps .q-continuer');   // facultative
       await jusqua(async () => (await apercu()).cartes.length > 0, 15000, 'aperçu 266');
       const habituel = () => page.evaluate(() => {
         const t = (n) => n ? n.textContent.replace(/[\u00a0\u202f]/g, ' ') : null;

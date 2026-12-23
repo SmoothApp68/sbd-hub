@@ -1874,7 +1874,7 @@
   // questions de l'écran 8b, puis l'aperçu ; un NOUVEAU dossier, l'ancien reste). Chaque phrase dit ce qui est
   // branché : le programme construit lit les écartés, rien d'autre.
   var PHRASE_ECARTES = 'Un exercice écarté n\u2019est plus proposé dans tes programmes. Il reste au catalogue, en fin de liste.';
-  var PHRASE_REFAIRE = 'Je te pose deux questions et je te construis un nouveau dossier. Le tien reste tel quel.';
+  var PHRASE_REFAIRE = 'Je te pose quelques questions et je te construis un nouveau dossier. Le tien reste tel quel.';
 
   // `ouvrir(quoi)` : 'zones', 'ecartes' ou 'refaire'. Les lignes sont rendues par `rendreProfil` comme les autres.
   function lignesProgramme(profil, ouvrir) {

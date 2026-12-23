@@ -1847,6 +1847,14 @@
     return PAIRES.some(function (p) { return (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a); });
   }
 
+  // Q41 (Aurélien, 16/12) — deux postes souvent côte à côte en salle : les poulies. Une convention de salle, jamais une règle d'entraînement : elle
+  // départage seulement des paires d'antagonistes d'économie égale, et la personne sépare la paire si sa salle est faite autrement.
+  var POSTES_VOISINS = ['poulie'];
+  function coteACote(a, b, cat) {
+    var ea = (ficheDu(cat, a) || {}).equipement;
+    return contient(POSTES_VOISINS, ea) && ea === (ficheDu(cat, b) || {}).equipement;
+  }
+
   // 23/12/2026 — LES PAIRES SÉPARÉES (`profiles.supersets.refus`, `[[a, b, raison?]]`) : UNE lecture, pour `associer` et pour l'aperçu du programme.
   // Rend `(a, b) => 'separee' | 'loin' | null` : 'separee' = la personne a séparé CETTE paire (par ses deux slugs, jamais le nom de la séance) ;
   // 'loin' = elle a dit « trop loin » pour une paire qui demande les deux MÊMES types de matériel que celle-ci (le catalogue connaît le type, pas
@@ -1938,10 +1946,11 @@
             if (sep === 'loin') { ecarteesDeLoin += 1; continue; }
             var gain = (S[i].tr || 0) * (S[i].repos - REPOS_SUPERSET);
             if (gain <= 0) continue;
-            // La plus grosse économie, à égalité la plus proche, puis la plus haute.
-            if (!meilleur || gain > meilleur.gain || (gain === meilleur.gain &&
-                (j - i < meilleur.j - meilleur.i || (j - i === meilleur.j - meilleur.i && i < meilleur.i)))) {
-              meilleur = { i: i, j: j, gain: gain };
+            // La plus grosse économie, à égalité deux postes souvent côte à côte (Q41), puis la plus proche, puis la plus haute.
+            var cote = coteACote(lignes[i].exercise_slug, lignes[j].exercise_slug, cat) ? 1 : 0;
+            if (!meilleur || gain > meilleur.gain || (gain === meilleur.gain && (cote > meilleur.cote || (cote === meilleur.cote &&
+                (j - i < meilleur.j - meilleur.i || (j - i === meilleur.j - meilleur.i && i < meilleur.i)))))) {
+              meilleur = { i: i, j: j, gain: gain, cote: cote };
             }
           }
         }

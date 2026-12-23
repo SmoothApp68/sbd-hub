@@ -14225,6 +14225,15 @@
     var m = r - n;
     return tete + '\u00a0; tu en as retiré ' + (m === 1 ? 'une' : nombreFr(m, regle('series'))) + ' dans la séance.';
   }
+  // 23/12/2026 — LA LIGNE « SUPERSET » du « Pourquoi » (`f` = `{ avec: [noms] }`, lu par le plan) : le temps gagné et l'effort ressenti, rien d'autre.
+  // Zhang, Weakley et coll. 2025 (texte lu) : séance plus courte, effort perçu plus haut, force et muscle semblables à la longue ; aucun chiffre ici.
+  function pourquoiSuperset(f) {
+    var avec = f && f.avec ? f.avec : [];
+    if (!avec.length) return null;
+    var noms = avec.length === 1 ? avec[0] : avec.slice(0, -1).join(', ') + ' et ' + avec[avec.length - 1];
+    return 'Tu l\u2019enchaînes avec ' + noms + '\u00a0: tu te reposes après le tour, donc ta séance est plus courte. ' +
+      'L\u2019effort peut te paraître plus dur qu\u2019en séries classiques. C\u2019est un gain de temps, pas un gain de muscle.';
+  }
   // ── MOTEUR §9.54 — CE QUE LE COACH N'A PAS LU (27/11/2026, décision n° 49 du fondateur) ───────────────────────────────────
   // « Quand le coach ne lit pas la dernière séance d'un exercice, il le dit dans « Pourquoi ? ». » UNE SEULE FONCTION (`seancesNonLues`)
   // rend les séances plus récentes que celle que la consigne lit (`fondement.date`) et avant `avant`, avec LA raison de chacune ; UNE SEULE
@@ -15027,7 +15036,7 @@
     'reco.isolations.arriere': { type: 'coachs', auteur: 'Renaissance Periodization, Barbell Medicine',
       texte: 'Renaissance Periodization et Barbell Medicine : l’arrière de l’épaule est souvent le plus en retard quand on fait beaucoup de développés. Le plafond de séries par profil est une convention de l’app.' },
     'reco.supersets.temps': { type: 'etude', auteur: 'Zhang, Weakley et coll.', annee: 2025, effectif: 'méta-analyse, 19 études, 313 personnes',
-      texte: 'Zhang, Weakley et coll. 2025 (méta-analyse, 19 études, 313 personnes) : les supersets raccourcissent la séance ; sur la durée, force et muscle ressortent semblables aux séries classiques, mais seules trois études l’ont comparé.' },
+      texte: 'Zhang, Weakley et coll. 2025 (méta-analyse, 19 études, 313 personnes) : les supersets raccourcissent la séance et l’effort y est ressenti plus dur ; sur la durée, force et muscle ressortent semblables aux séries classiques, mais seules trois études l’ont comparé.' },
     'reco.degressive.temps': { type: 'etude', auteur: 'Sødal et coll.', annee: 2023, effectif: 'méta-analyse, 6 études, 142 personnes',
       texte: 'Sødal et coll. 2023 (méta-analyse, 6 études, 142 personnes de 19 à 27 ans) : pas de différence significative de gain de muscle entre dégressives et séries classiques, en moins de temps.' },
     'reco.bloc.semaines': { type: 'coachs', auteur: 'Renaissance Periodization',
@@ -15928,7 +15937,7 @@
     zoneRetenue: zoneRetenue,
     sousHistoireDeZone: sousHistoireDeZone,
     pourquoiPlan: pourquoiPlan,
-    pourquoiSeries: pourquoiSeries,
+    pourquoiSeries: pourquoiSeries, pourquoiSuperset: pourquoiSuperset,
     pourquoiNonLues: pourquoiNonLues,
     zonesDeLaSeanceDePlan: zonesDeLaSeanceDePlan,
     ZONE_PERIMEE_JOURS: ZONE_PERIMEE_JOURS,

@@ -562,7 +562,16 @@
     if (x.reposLong) cles.push('repos_long');
     if (x.escalier && x.escalier.carte) cles.push('marche.seuil');
     if (x.semaineDeTest) cles.push('test');
+    if (x.superset) cles.push('reco.supersets.temps');
     return cles;
+  }
+  // 23/12/2026 — les autres exercices du superset de l'exercice `i` : `{ avec: [noms] }`, ou `null` hors superset (un groupe à un n'en est pas un).
+  function supersetDeLExercice(exos, i, noms) {
+    var g = exos[i] ? exos[i].groupe_superset : null;
+    if (g === null || g === undefined || g === '') return null;
+    var avec = exos.filter(function (q, k) { return k !== i && q && q.groupe_superset === g; })
+      .map(function (q) { return (noms || {})[q.exercise_slug] || q.exercise_slug; });
+    return avec.length ? { avec: avec } : null;
   }
   function poserLesSources(x) {
     if (!x.pourquoi) return;
@@ -2996,6 +3005,14 @@
             x.series = { fait: fSeries, phrase: capSe.texte };
             x.phrases.push({ ou: 'pourquoi.series', texte: capSe.texte, citations: capSe.citations });
           }
+        }
+        // 23/12/2026 — UN SUPERSET, dit à la demande : ce qu'il change (une séance plus courte, un effort ressenti plus dur), jamais « plus de reps ».
+        // Le groupe est celui de la séance (posé par la personne ou gardé de la routine) ; la phrase vient du moteur, sous capture (I26).
+        x.superset = supersetDeLExercice(seance.exercices, i, e.escalier && e.escalier.noms);
+        if (x.superset && x.pourquoi) {
+          var capSu = Voix().capturer(function () { return Moteur().pourquoiSuperset(x.superset); });
+          x.pourquoi.superset = capSu.texte;
+          x.phrases.push({ ou: 'pourquoi.superset', texte: capSu.texte, citations: capSu.citations });
         }
         poserLesSources(x);
         // §9.17 — LA CARTE DU LEST : UNE SEULE, en tête de l'exercice (le composant

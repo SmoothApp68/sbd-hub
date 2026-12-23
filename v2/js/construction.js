@@ -9,6 +9,7 @@
 //     priorites   — `Profil.prioritesDe(profil)`
 //     catalogue   — le catalogue indexé { slug : fiche }
 //     refusPaires — les paires que la personne a séparées ([séance, slug, slug])
+//     supersets, refusStables — le choix (« oui », « non », `null`) et les paires séparées de `profiles.supersets` ([slug, slug, raison?])
 //     structureDe — rt → la structure de la séance TELLE QU'ELLE SERA CRÉÉE (les repos de `routineDeduite`)
 //   `ctx.Generateur` et `ctx.Moteur` (facultatifs) : les modules que l'app tient ; à défaut, les globaux `THGenerateur` / `THMoteur`.
 (function (racine) {
@@ -41,11 +42,6 @@
   //
   // 66D : une ligne garde son `groupe_superset` ; une paire dont le raccourci retire un membre redevient une série
   // classique (§5 quater.5).
-  // 23/12/2026 — les paires séparées (`ctx.refusStables`, de `profiles.supersets`) : la lecture du générateur, jamais recopiée.
-  function separationDe(ctx) {
-    var G = ctx.Generateur || racine.THGenerateur;
-    return G.separationsDesPaires(ctx.catalogue, ctx.refusStables || []);
-  }
   function raccourcirLeProgramme(routinesDuProgramme, ctx) {
     var cible = ctx.cible;
     if (cible === null) return routinesDuProgramme;
@@ -54,6 +50,7 @@
       // 188-2 — jamais une priorité (la personne l'a choisie) : exemptée.
       var exemptes = Generateur.exemptsDesPriorites(
         rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue);
+      // 23/12/2026 — une réponse à « Enchaîner des exercices ? » : le raccourci ne groupe rien (Oui : les seules paires d'`associer` ; Non : aucune).
       var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes, { sansSuperset: ctx.supersets === 'oui' || ctx.supersets === 'non' });
       var lignes = [];
       rt.exercices.forEach(function (l, j) {
@@ -70,9 +67,8 @@
           // 266 — une paire que la personne a séparée (« Les séparer », `refusPaires`) ne se regroupe pas en silence par le raccourci.
           var separee = (ctx.refusPaires || []).some(function (p) {
             return p[0] === rt.nom && ((p[1] === t.slug && p[2] === t.avec) || (p[1] === t.avec && p[2] === t.slug));
-          }) || (t.quoi === 'superset' && !!separationDe(ctx)(t.slug, t.avec));   // 23/12/2026 : une paire séparée (ou « trop loin ») ne se regroupe pas non plus
-          // « Non » aux supersets (`profiles.supersets`) : le raccourci ne regroupe aucune paire de plus.
-          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee && ctx.supersets !== 'non') nl.groupe_superset = t.groupe;
+          });
+          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee) nl.groupe_superset = t.groupe;
           if (t.quoi === 'repos' && t.i === j) nl.repos_raccourci_s = t.apres;
         });
         if (tr > 0) lignes.push(nl);

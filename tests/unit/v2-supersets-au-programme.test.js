@@ -190,3 +190,32 @@ describe('le raccourci de temps après une réponse', () => {
     expect(Moteur.dureeEstimee(sans.exercices)).toBeLessThanOrEqual(Moteur.dureeEstimee(structure));
   });
 });
+
+describe('« Pourquoi » du superset (MOTEUR, delta du 23/12/2026)', () => {
+  test('un exercice, puis deux : les noms, le temps gagné, l\'effort ressenti ; jamais « plus de reps », aucun chiffre', () => {
+    const un = Moteur.pourquoiSuperset({ avec: ['Triceps (Poulie)'] });
+    expect(un).toContain('avec Triceps (Poulie)\u00a0: tu te reposes après le tour, donc ta séance est plus courte.');
+    expect(un).toContain('C\u2019est un gain de temps, pas un gain de muscle.');
+    expect(un).not.toMatch(/reps|\d/);
+    expect(Moteur.pourquoiSuperset({ avec: ['A', 'B', 'C'] })).toContain('avec A, B et C');
+    expect(Moteur.pourquoiSuperset({ avec: [] })).toBeNull();
+    expect(Moteur.pourquoiSuperset(null)).toBeNull();
+  });
+});
+
+describe('Q41 — deux poulies d\'abord, à économie égale', () => {
+  test('le curl à la poulie part avec le triceps à la poulie, pas avec celui aux haltères, pourtant plus proche', () => {
+    const cat = { dev: { slug: 'dev', muscles_primaires: ['pectoraux'], equipement: 'machine', mesure: 'charge_reps' },
+      curl: { slug: 'curl', muscles_primaires: ['biceps'], equipement: 'poulie', mesure: 'charge_reps' },
+      th: { slug: 'th', muscles_primaires: ['triceps'], equipement: 'haltere', mesure: 'charge_reps' },
+      tp: { slug: 'tp', muscles_primaires: ['triceps'], equipement: 'poulie', mesure: 'charge_reps' } };
+    const l = ['dev', 'curl', 'th', 'tp'];
+    const e = (c) => ({ catalogue: c, cible_min: null, supersets: 'oui',
+      routines: [{ nom: 'A', exercices: l.map((s) => ({ exercise_slug: s, groupe_superset: null })) }],
+      structures: [l.map((s) => ({ slug: s, mesure: 'charge_reps', tr: 3, ch: 0, deg: 0, duree: null, repos: 90, prim: c[s].muscles_primaires, sec: [], stab: [] }))] });
+    const paire = (c) => G.associer(e(c)).journal.filter((j) => j.type === 'superset').map((j) => j.a + '+' + j.b);
+    expect(paire(cat)).toEqual(['curl+tp']);
+    const sansPoulie = JSON.parse(JSON.stringify(cat)); sansPoulie.tp.equipement = 'machine';
+    expect(paire(sansPoulie)).toEqual(['curl+th']);
+  });
+});

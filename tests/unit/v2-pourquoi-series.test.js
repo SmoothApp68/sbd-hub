@@ -59,6 +59,26 @@ describe('la ligne « Séries » du « Pourquoi »', () => {
   });
 });
 
+describe('la ligne « Superset » du « Pourquoi » (23/12/2026)', () => {
+  const avecGroupe = (g) => {
+    const r = seance({ lignes: 4, routine: 4, deRoutine: true });
+    const autre = Object.assign({}, r.e.seance.exercices[0], { exercise_slug: 'leg_curl', groupe_superset: g, series: [] });
+    const e = Object.assign({}, r.e, { seance: Object.assign({}, r.e.seance, {
+      exercices: [Object.assign({}, r.e.seance.exercices[0], { groupe_superset: 1 }), autre] }) });
+    e.escalier = Object.assign({}, e.escalier, { noms: { squat_barre: 'Squat (Barre)', leg_curl: 'Leg Curl' } });
+    return { e, p: T.planDeSeance(e) };
+  };
+  test('dans un groupe : l\'autre exercice est nommé, la source est citée, le plan reste vérifié', () => {
+    const { e, p } = avecGroupe(1), x = p.exercices[0];
+    expect(x.pourquoi.superset).toContain('avec Leg Curl');
+    expect(x.pourquoi.sources.some((s) => /Zhang/.test(s.texte || s))).toBe(true);
+    expect(T.verifierPlan(p, e).erreurs).toEqual([]);
+  });
+  test('un groupe à un seul exercice : rien', () => {
+    expect(avecGroupe(2).p.exercices[0].pourquoi.superset).toBeUndefined();
+  });
+});
+
 describe('Moteur.pourquoiSeries : les causes de l\'écart', () => {
   const base = { deRoutine: true, routine: 2, seance: 3 };
   test('la série de plus acceptée', () => {

@@ -18668,7 +18668,7 @@
   // « Remettre » la retire. Seulement avec un « Oui » déjà écrit : sans réponse, rien n'est écrit (le manque de temps décide, comme avant).
   function gererLesSupersets(cle) {
     var c = construit;
-    if (!c || c.enCours || typeof cle !== 'string') return;
+    if (!c || c.enCours || typeof cle !== 'string' || c.entree.supersets !== 'oui') return;
     var i = cle.indexOf(':'), type = i < 0 ? cle : cle.slice(0, i), reste = i < 0 ? '' : cle.slice(i + 1);
     var index = catalogueIndexe();
     var ecrire = function (valeur) {
@@ -18693,8 +18693,8 @@
     var refaire = function () { if (c.historique) assemblerLeProgramme(); else defaire(); };
     if (type === 'separer') {
       var parts = reste.split(':'), b = parts.pop(), a = parts.pop();
-      if (c.entree.supersets === 'oui') { ecrire(Profil.avecPaireSeparee(profil, a, b)); c.derniereSeparee = [a, b]; }
-      else { c.entree.refus_stables = (c.entree.refus_stables || []).concat([[a, b]]); }
+      ecrire(Profil.avecPaireSeparee(profil, a, b));
+      c.derniereSeparee = [a, b];
       refaire();
     } else if (type === 'raison' && c.derniereSeparee) {
       ecrire(Profil.avecPaireSeparee(profil, c.derniereSeparee[0], c.derniereSeparee[1], reste));
@@ -20703,9 +20703,10 @@
   function reculerQuestionnaire() {
     var q = questionnaire;
     if (!q) return;
-    // 60-4 — « Refaire mon programme » : le retour ramène au Profil, sans rien écrire.
+    // 60-4 — « Refaire mon programme » : l'écran d'avant de la liste ; du premier, le retour ramène au Profil. Rien ne s'écrit.
     if (q.refaire) {
-      if (q.ecran === Questionnaire.VOLUME) { q.ecran = Questionnaire.CONSTRUIT; return rendreQuestionnaire(); }
+      var precedent = Questionnaire.ecranPrecedent(ecransDuQuestionnaire(), q.ecran);
+      if (precedent) { q.ecran = precedent; return rendreQuestionnaire(); }
       fermerQuestionnaire(); return rendreProfilEcran();
     }
     if (q.retourRecap) {
@@ -20759,9 +20760,9 @@
     var ecrit = Questionnaire.champsDeLEcran(q.ecran, q.rep, profil, {
       pesees: local.pesees, jour: jourDuJour(), maintenant: new Date() });
     if (Object.keys(ecrit.champs).length) poserProfil(ecrit.champs).catch(function () {});
-    // 13/12/2026 — les jours écrits, la question du volume suit (si elle a lieu) ; l'aperçu s'ouvre après elle.
-    var apresLesJours = q.ecran === Questionnaire.CONSTRUIT ? Questionnaire.ecranSuivant(ecransDuQuestionnaire(), q.ecran) : null;
-    if (apresLesJours) { q.ecran = apresLesJours; return rendreQuestionnaire(); }
+    // Chaque écran écrit, le suivant de la liste (`ecransDuQuestionnaire` : le volume, les supersets, si elles ont lieu) ; l'aperçu après le dernier.
+    var suivant = Questionnaire.ecranSuivant(ecransDuQuestionnaire(), q.ecran);
+    if (suivant) { q.ecran = suivant; return rendreQuestionnaire(); }
     fermerQuestionnaire();
     await afficherSaisie();
     if (!seance && !vues.saisie.hidden && !voileOuvert) await ouvrirApercuProgramme();

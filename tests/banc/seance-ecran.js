@@ -19894,7 +19894,12 @@ const SETS_IMPORTES = [
     await aller('/a/jordan');
     await attendreQue(async () => (await compter('#social-ami .s-erreur')) > 0);
     ok('[social 107] H1 — hors réseau, les LECTURES restent en ligne : le profil dit qu’il faut le réseau pour le voir',
-      (await texte('#social-ami')) === 'Il faut le réseau pour voir ce profil.', await texte('#social-ami'));
+      (await texte('#social-ami .s-erreur')) === 'Il faut le réseau pour voir ce profil.' && (await compter('#social-ami .s-reessayer')) === 1, await texte('#social-ami'));
+    await aller('/jeu/fil');
+    await attendreQue(async () => (await compter('#social-fil .s-dernier-lu')) > 0);
+    ok('[social] 23/12 — DISCRIMINANT — hors réseau, le dernier fil lu reste à l’écran, avec la raison',
+      /^Pas de réseau : voici le dernier fil lu/.test(await texte('#social-fil .s-dernier-lu')) &&
+        (await compter('#social-fil .s-carte[data-session="' + LEA + '"]')) === 1, await texte('#social-fil'));
 
     // Les écritures coupées, les lectures rétablies : d'autres écrans s'ouvrent, les gestes attendent toujours.
     base.reseau = true; base.ecrituresSocialesCoupees = true;

@@ -3096,13 +3096,21 @@
     majBadgeSocial();
   }
 
-  // Une lecture qui échoue (hors ligne, le plus souvent) : l'écran dit qu'il faut le réseau pour voir ceci.
+  // Une lecture qui échoue. Sans réseau : l'écran dit qu'il faut le réseau pour voir ceci. Le serveur a répondu une erreur : ce n'est pas
+  // le réseau de la personne, l'écran le dit (`Social.phraseNeRepondPas`). « Réessayer » relit l'écran par sa route.
   // 121 (05 #4, #12) — une seule phrase, « Il faut le réseau pour … » : pour voir (une lecture), ou pour faire (un geste
   // du groupe, `phraseDuReseau`).
   function phraseDuReseau(action) { return 'Il faut le réseau pour ' + action + '.'; }
+  function sansReseau(e) { return horsLigne() || Modele.estErreurReseau((e && e.message) || e); }
   function erreurSociale(e, quoi) {
     console.warn('Social :', texteErreur(e));
-    return phraseDuReseau('voir ' + (quoi || 'le social'));
+    return sansReseau(e) ? phraseDuReseau('voir ' + (quoi || 'le social')) : Social.phraseNeRepondPas(quoi || 'le social');
+  }
+  function reessayerLEcran() { rendreRoute(Routeur.analyser(racine.location.pathname)); }
+  // L'écran social ouvert n'a pas pu se lire : au retour du réseau (ou de l'app au premier plan), il se relit seul.
+  function relireLeSocialEnPanne() {
+    var lu = { fil: social.erreurFil && { etat: 'erreur' }, decouvrir: decouvrir, activite: activite, ami: social.ami, guilde: social.guilde }[ecranCourant];
+    if (lu && lu.etat === 'erreur' && !voileOuvert) reessayerLEcran();
   }
   // Le volume d'un ami, d'un groupe : le formateur unique des tonnes (MOTEUR §9.51 quater).
   var tonnesSociales = Modele.tonnesTexte;
@@ -3338,10 +3346,12 @@
     });
     var refus = phraseDeRefus(), enAttente = ligneEnAttente(horsGuilde);
     if (!social.fil) {
-      return { etat: social.erreurFil ? 'erreur' : 'charge', message: social.erreurFil, demandes: demandes, refus: refus, attente: enAttente };
+      return { etat: social.erreurFil ? 'erreur' : 'charge', message: social.erreurFil, surReessayer: reessayerLEcran, demandes: demandes, refus: refus, attente: enAttente };
     }
     var maintenant = new Date();
     return { etat: 'ok', demandes: demandes, refus: refus, attente: enAttente,
+      // Le dernier fil lu reste à l'écran quand la relecture échoue, avec la raison.
+      dernierLu: !social.erreurFil ? null : social.filSansReseau ? { texte: Social.PHRASE_FIL_SANS_RESEAU } : { texte: social.erreurFil, sur: reessayerLEcran },
       videoAttend: videoAttendUnePlace ? { texte: 'Ta vidéo attend sur ton téléphone : tu en as déjà ' + Video().LIMITES.parPersonne + ' en ligne.', sur: ouvrirFeuilleMesVideos } : null,
       cartes: Social.filAvecGestes(social.fil, gestesDepuis(social.filN)).map(function (l) {
         return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
@@ -3471,7 +3481,7 @@
     catch (e) { /* hors ligne ou base d'avant v2_165 : le point reste éteint */ }
   }
   function vueActivite() {
-    if (!activite || activite.etat !== 'ok') return { etat: activite ? activite.etat : 'charge', message: activite && activite.message };
+    if (!activite || activite.etat !== 'ok') return { etat: activite ? activite.etat : 'charge', message: activite && activite.message, surReessayer: reessayerLEcran };
     var G = Social.GESTES, maintenant = new Date(), repondu = activite.repondu;
     var lignes = [];
     activite.lignes.forEach(function (x) {
@@ -3555,7 +3565,7 @@
   // Découvrir : un résumé par séance publique, rien d'autre ; « Suivre » passe par le même geste que la recherche.
   var decouvrir = null;
   function vueDecouvrir() {
-    if (!decouvrir || decouvrir.etat !== 'ok') return { etat: decouvrir ? decouvrir.etat : 'charge', message: decouvrir && decouvrir.message };
+    if (!decouvrir || decouvrir.etat !== 'ok') return { etat: decouvrir ? decouvrir.etat : 'charge', message: decouvrir && decouvrir.message, surReessayer: reessayerLEcran };
     var maintenant = new Date();
     return { etat: 'ok', cartes: decouvrir.lignes.map(function (x) {
       var n = x.nb_exercices, d = x.duree_min;
@@ -3644,7 +3654,7 @@
       if (!invitation.valide) oublierInvitationEnAttente();
     } catch (e) {
       if (invitation !== inv) return;
-      invitation = { etat: 'erreur', jeton: jeton, message: erreurSociale(e, 'l’invitation') };
+      invitation = { etat: 'erreur', jeton: jeton, message: erreurSociale(e, 'l’invitation'), surReessayer: reessayerLEcran };
     }
     dessinerInvitation();
   }
@@ -3653,6 +3663,14 @@
     if (ecranCourant !== 'fil') return;
     Rendu.rendreFil($('social-fil'), vueDuFil());
     refusVu();
+  }
+
+  // Le dernier fil lu, gardé sur l'appareil : sans réseau, il se relit au lieu d'un écran vide. Vidé avec le compte (« Quitter », un autre
+  // compte) ; `pour` empêche de montrer celui d'un autre. Les photos n'y sont pas : leurs adresses expirent.
+  var CLE_FIL = 'social-fil';
+  function garderLeFil(fil) { Cache.ecrireBrouillon(CLE_FIL, { pour: userId(), fil: fil }).catch(function () { /* il se relira en ligne */ }); }
+  function filGarde() {
+    return Cache.lireBrouillon(CLE_FIL).then(function (g) { return g && g.pour === userId() ? g.fil : null; }).catch(function () { return null; });
   }
 
   // `relecture` (107) : relu après un geste refusé — la phrase du refus reste.
@@ -3681,9 +3699,12 @@
       await Promise.all(fil.map(function (l) { return medaillesDe(l.session_id).catch(function () { return []; }); }));
       if (jeton !== social.jeton) return;
       social.fil = fil; social.filN = n0; social.urlsPhotos = urls;
+      garderLeFil(fil);
     } catch (e) {
+      var garde = social.fil ? null : await filGarde();
       if (jeton !== social.jeton) return;
-      social.fil = null;
+      if (garde) { social.fil = garde; social.filN = 0; social.urlsPhotos = {}; }
+      social.filSansReseau = sansReseau(e);
       social.erreurFil = erreurSociale(e, 'le fil');
     }
     dessinerFil();
@@ -3811,7 +3832,7 @@
       }
     } catch (e) {
       if (jeton !== social.jeton) return;
-      social.ami = { etat: 'erreur', pseudo: pseudo, message: erreurSociale(e, 'ce profil') };
+      social.ami = { etat: 'erreur', pseudo: pseudo, message: erreurSociale(e, 'ce profil'), surReessayer: reessayerLEcran };
       dessinerAmi();
     }
   }
@@ -4218,7 +4239,7 @@
       g.etat = 'ok'; g.n = n0;
     } catch (e) {
       if (social.guilde !== g) return;
-      g.etat = 'erreur'; g.message = erreurSociale(e, 'la guilde');
+      g.etat = 'erreur'; g.message = erreurSociale(e, 'la guilde'); g.surReessayer = reessayerLEcran;
     }
     dessinerGuilde();
   }
@@ -24072,6 +24093,19 @@
   // défaut relevé à l'état des lieux du 18/09.
   // 27/11/2026 — `opts.reprendre` (le démarrage seul) rouvre l'écran du code gardé ; `opts.garderCode` laisse ouvert celui qui l'est
   // déjà (l'annonce « pas de session » du SDK, qui arrive après la reprise). Toute autre ouverture ferme le code, comme avant.
+  // Un lien d'invitation ouvert sans session : l'écran d'entrée dit qui invite. La base ne rend un pseudo sans session que pour un lien
+  // encore bon ; hors ligne ou lien mort, rien ne se dit, et la page de l'invitation le dira après la connexion.
+  async function direQuiInvite() {
+    var cible = $('entree-invitation'), jeton = invitationEnAttente();
+    Rendu.rendreQuiInvite(cible, null);
+    if (!jeton) return;
+    try {
+      var l = await Donnees.invitationLire(jeton);
+      if (ecranCourant !== 'connexion' || invitationEnAttente() !== jeton || !l || !l.valide) return;
+      Rendu.rendreQuiInvite(cible, { pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo) });
+    } catch (e) { console.warn('Invitation illisible :', texteErreur(e)); }
+  }
+
   function rendreEntree(mode, opts) {
     modeEntree = mode || 'connexion';
     var reprise = opts && opts.reprendre ? lireCodeEnAttente() : null;
@@ -24092,6 +24126,7 @@
     rendreEncartInstaller();   // 138 : iPhone, hors de l'app
     majBoutonEntree();
     montrerCaptcha();   // 247
+    direQuiInvite();
     // 27/11/2026 — l'écran du code SURVIT au rechargement : l'adresse en attente se rouvre, avec « Renvoyer le code » et
     // « Changer d'e-mail ». « Changer d'e-mail », une session ouverte et « Quitter » l'ont effacée avant.
     if (reprise) ouvrirCode(reprise.genre, reprise.email, 'Un code a été envoyé à cette adresse. Entre-le ici, ou demande-en un autre.', reprise.envoyeA);
@@ -24655,6 +24690,7 @@
     // chaque retour du réseau écraserait, avec un cache périmé, ce qu'un autre appareil
     // a répondu entre-temps (`questionnaire_fait_le`, objectif, priorités).
     racine.addEventListener('online', renvoyerCeQuiAttend);
+    racine.addEventListener('online', relireLeSocialEnPanne);
     // F2 — les routines qui n'ont pas pu se lire hors ligne : le réseau revient, la séance en cours les relit (et se redessine, sans écrire).
     racine.addEventListener('online', function () {
       retenterLesRoutines(true);
@@ -24669,6 +24705,7 @@
       suivreLeJour();
       if (horsLigne()) return;
       renvoyerCeQuiAttend();
+      relireLeSocialEnPanne();
     });
     // « Parler au coach » : le champ s'éteint et se rallume avec le réseau, sans ressortir de l'écran.
     ['online', 'offline'].forEach(function (e) { racine.addEventListener(e, function () { if (ecranCourant === 'parler') rendreParlerEcran(); }); });

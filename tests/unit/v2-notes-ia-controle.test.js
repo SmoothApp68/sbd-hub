@@ -280,8 +280,9 @@ describe('250 · demander-coach ne bouge pas', () => {
     // 14/12/2026, intention `competence` (« je veux faire un muscle-up ») : sa liste `figures` et son enum entrent dans `controle.js`.
     // 16/12/2026, la liste blanche (`refusLocal`, `REFUS`, détresse, troubles alimentaires) entre dans `controle.js`.
     // 23/12/2026, le domaine trainbase.dev entre dans `origineAutorisee` (CORS) ; l'ancienne adresse reste autorisée.
+    // 23/12/2026, le gabarit (poids, corps, image de soi : `MOTIFS_GABARIT`) entre dans `sujetSensible` et `REFUS`.
     // Un changement de `controle.js` reste un geste conscient : il met la somme à jour dans le même commit, avec sa raison ici.
-    expect({ c: h('controle.js') }).toEqual({ c: '7c2479d64e9938d0' });
+    expect({ c: h('controle.js') }).toEqual({ c: '38c855b9cfb892f9' });
   });
 });
 

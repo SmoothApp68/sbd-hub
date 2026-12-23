@@ -13882,14 +13882,18 @@
     if (!p || !q || p.enCours) return;
     p.saisie = '';
     p.bulles.push({ genre: 'moi', texte: q });
-    // 1. Le tri local : une phrase sensible ne part JAMAIS.
+    // 1. Le tri local : une phrase sensible ne part JAMAIS. Ce qui part est RECOMPOSÉ avec les seuls mots d'entraînement connus (`Parler.epurer`) :
+    //    un mot inconnu, une remarque sur soi restent sur le téléphone.
+    var index = catalogueIndexe();
     var tri = Parler.trier(q);
-    if (tri) {
+    var epuree = Parler.epurer(q, index);
+    if (!epuree) {
+      if (!tri) tri = Parler.repliLocal();
       p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte, puces: tri.puces, local: Parler.TEXTES.local });
       return rendreParlerEcran();
     }
+    q = epuree.phrase;
     if (!enLigneAssistant()) return rendreParlerEcran();
-    var index = catalogueIndexe();
     var listes = Parler.listesPourLeModele(faits.seancesParExercice(corpus()), index);
     var attente = { genre: 'attente', texte: Parler.TEXTES.attente };
     p.bulles.push(attente);
@@ -13919,6 +13923,7 @@
       }
       else action = Parler.repliSansIA();
       poserActionDansLeChat(action);
+      if (epuree.ecarte) p.bulles.push({ genre: 'coach', n: ++p.n, texte: Parler.TEXTES.gabaritEcarte, puces: [] });
       rendreParlerEcran();
     };
     var cfg = racine.THConfig;

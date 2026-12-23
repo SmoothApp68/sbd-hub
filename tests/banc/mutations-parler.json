@@ -24,8 +24,8 @@
  {
   "nom": "parler-2-sante-envoyee",
   "fichier": "v2/js/app.js",
-  "ancien": "    if (tri) {\n      p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte",
-  "nouveau": "    if (tri && tri.sujet !== 'sante') {\n      p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte",
+  "ancien": "    if (!epuree) {\n      if (!tri) tri = Parler.repliLocal();",
+  "nouveau": "    if (!epuree) epuree = { phrase: q, ecarte: false };\n    if (false) {\n      if (!tri) tri = Parler.repliLocal();",
   "banc": "seance",
   "sections": [
    "saisie-avis"

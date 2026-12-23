@@ -198,6 +198,9 @@
   // 23/12/2026 — LES REPS AU POIDS DU CORPS (specs/deltas/2026-12-23-poids-du-corps.md) : une fourchette large qui sert de BORNES, jamais de cible. `bas` : en
   // dessous, une version plus facile ; `haut` : une version plus dure ; `plafond` : quand il n'y a rien de plus dur. Des conventions de coachs, jamais une étude.
   function repsDuCorps(bas, haut, plafond) { return Object.freeze({ bas: bas, haut: haut, plafond: plafond }); }
+  // Une NÉGATIVE (la seule descente, 3 à 5 secondes) : 3 à 5 reps pour tous les buts, une pratique de coachs (specs/deltas/2026-12-23-combien-de-tractions.md).
+  var REPS_D_UNE_NEGATIVE = repsDuCorps(3, 5, 5);
+  function estUneNegative(slug) { return /(^|_)negati(f|ve)(_|$)/.test(String(slug || '')); }
   function fiche(f) {
     return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
@@ -4809,7 +4812,7 @@
     QUI_VOTE: QUI_VOTE,
     SPECIALITES: SPECIALITES,
     specialiteDe: specialiteDe,
-    rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
+    REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
     CATEGORIES_D_ACTIVITE: CATEGORIES_D_ACTIVITE, categorieDActivite: categorieDActivite, categoriesPrincipalesDe: categoriesPrincipalesDe,
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,

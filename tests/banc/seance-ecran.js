@@ -27203,6 +27203,98 @@ const SETS_IMPORTES = [
       JSON.stringify([gardeBanc.liste.slice(-2), base.journal.filter((j) => j.op === 'refus').slice(refus147), erreurs.slice(erreurs147)]));
   }
 
+  console.log('\n══ minuit. MINUIT PASSE, L’APP OUVERTE : UNE SÉANCE À CHEVAL SUR DIMANCHE ET LUNDI, FIN DE MOIS, ET LA SEMAINE QUI SUIT ══');
+  //
+  // ⚠️ CONFIGURATION DISCRIMINANTE : un appareil neuf, dimanche 28 février 2027 à 23 h 50 ; l'horloge de la page avance de 20 min
+  // (`Horloge.scriptNavigateur`, sans délai fixe) : le jour, la semaine ET le mois changent sous une app qui n'a pas été rechargée.
+  // C'est le seul endroit où le banc franchit minuit EXPRÈS. Les passages « 1er du mois » et « dimanche → lundi » de la nuit
+  // partent juste APRÈS la frontière : le décor d'une section est daté d'un jour, il ne peut pas en changer pendant qu'on le lit.
+  {
+    const erreursMi = erreurs.length;
+    const refusMi = base.journal.filter((j) => j.op === 'refus').length;
+    const violationsMi = gardeBanc.violations;
+    const sessionsMi = base.sessions, setsMi = base.sets, catalogueMi = CATALOGUE.length, routinesMi = ROUTINES.length;
+    const pageMi = page;
+    base.sessions = []; base.sets = [];
+    CATALOGUE.push({ slug: 'squat-mi', nom: 'Squat MI (Barre)', mesure: 'charge_reps', charge: 'externe',
+      equipement: 'barre', muscles_primaires: ['quadriceps'], muscles_secondaires: [], actif: true });
+    ROUTINES.push({ id: 'r-mi', nom: 'Squat MI ×2', note: null, archivee_a: null,
+      created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
+      routine_exercises: [{ id: 'r-mi-e', routine_id: 'r-mi', exercise_slug: 'squat-mi', rang: 0,
+        routine_sets: progr(2, 10), repos_cible_s: 90, groupe_superset: null, note: null }] });
+    const nbMi = (x) => JSON.stringify(x).replace(/[\u00a0\u202f]/g, ' ');
+    const vraiMi = Date.now() - (Horloge.DECALAGE || 0);
+    const soir = new Date(2027, 1, 28, 23, 50, 0).getTime(), minuitMi = new Date(2027, 2, 1, 0, 0, 0).getTime();
+    const cMi = await nav.newContext({ viewport: { width: 360, height: 760 } });
+    await cMi.addInitScript(SCRIPT_JETON);
+    await cMi.addInitScript(Horloge.scriptNavigateur(soir - vraiMi));
+    await cMi.route(/supabase\.co/, gestionnaireSuivi);
+    page = await cMi.newPage();
+    page.on('pageerror', (e) => erreurs.push('[minuit] ' + String(e).slice(0, 140)));
+    const semaineVue = () => page.evaluate(() => {
+      const q = document.querySelector('#vue-volume .bonhomme .bh-liste li[data-muscle="quadriceps"] b'), s = document.querySelector('#vue-volume .bh-sous');
+      const d = document.querySelector('#barre-progression .barre-date');
+      return { quadriceps: q && q.textContent, sous: s && s.textContent, barre: d && d.firstChild.textContent };
+    });
+    const passerMinuit = async () => {
+      await page.evaluate(Horloge.scriptNavigateur(20 * 60000));
+      // Le téléphone rouvre l'app restée en mémoire : le même événement que le navigateur envoie.
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    };
+
+    await aller('/saisie');
+    await demarrerRoutine('Squat MI ×2');
+    await saisirSerie(0, 100, 10);
+    await jusqua(() => base.sets.length >= 1, 8000);
+    await passerMinuit();
+    await saisirSerie(1, 100, 10);
+    await jusqua(() => base.sets.filter((x) => x.validee_a).length >= 2, 8000);
+    const validees = base.sets.map((x) => Date.parse(x.validee_a)).sort((a, b) => a - b);
+    ok('[MI] prémisse — une série est validée avant minuit, l’autre après, dans la même séance',
+      base.sessions.length === 1 && validees.length === 2 && validees[0] < minuitMi && validees[1] >= minuitMi,
+      nbMi([base.sessions.map((x) => [x.debut, x.statut]), base.sets.map((x) => x.validee_a)]));
+    await page.click('#bandeau-seance .bandeau-fin');
+    await feuilleOuverte('.principal');
+    await page.click('#feuille-contenu .principal');
+    await jusqua(() => base.sessions.some((x) => x.statut === 'terminee'), 10000);
+    const finie = base.sessions[0] || {};
+    ok('[MI] la séance se termine une seule fois : commencée le dimanche, finie le lundi, ses deux séries avec elle',
+      base.sessions.length === 1 && finie.statut === 'terminee' && Date.parse(finie.debut) < minuitMi && Date.parse(finie.fin) >= minuitMi &&
+        base.sets.length === 2 && base.sets.every((x) => x.session_id === finie.id), nbMi([finie.debut, finie.fin, finie.statut, base.sets.length]));
+    await cMi.close();
+
+    // L'écran de la semaine, resté ouvert pendant que minuit passe.
+    const cSem = await nav.newContext({ viewport: { width: 360, height: 760 } });
+    await cSem.addInitScript(SCRIPT_JETON);
+    await cSem.addInitScript(Horloge.scriptNavigateur(soir - vraiMi));
+    await cSem.route(/supabase\.co/, gestionnaireSuivi);
+    page = await cSem.newPage();
+    page.on('pageerror', (e) => erreurs.push('[minuit] ' + String(e).slice(0, 140)));
+    // Vue du dimanche à 23 h 50, la séance est celle du matin même.
+    finie.debut = new Date(2027, 1, 28, 10, 0, 0).toISOString(); finie.fin = new Date(2027, 1, 28, 11, 0, 0).toISOString();
+    base.sets.forEach((x) => { x.validee_a = finie.debut; });
+    await aller('/progression/volume');
+    await jusqua(async () => (await semaineVue()).quadriceps === '2', 10000);
+    const dimanche = await semaineVue();
+    ok('[MI] prémisse — dimanche soir, « Volume par muscle » montre la semaine et ses deux séries', dimanche.quadriceps === '2', nbMi(dimanche));
+    await passerMinuit();
+    await jusqua(async () => (await semaineVue()).barre !== dimanche.barre, 6000);
+    const lundi = await semaineVue();
+    ok('[MI] DISCRIMINANT — rouverte le lundi sans être rechargée, l’app montre la semaine neuve, à zéro (jamais celle d’hier sous le nom de cette semaine)',
+      lundi.barre !== dimanche.barre && lundi.quadriceps === '0', nbMi([dimanche, lundi]));
+    await cSem.close();
+
+    // LA REMISE EN ÉTAT, pour les sections suivantes.
+    page = pageMi;
+    ROUTINES.splice(routinesMi, ROUTINES.length - routinesMi);
+    CATALOGUE.splice(catalogueMi, CATALOGUE.length - catalogueMi);
+    base.sessions = sessionsMi; base.sets = setsMi;
+    await aller('/saisie');
+    ok('[MI] la garde (C6) n’a rien signalé, aucun refus du faux serveur, aucune erreur de page',
+      gardeBanc.violations === violationsMi && base.journal.filter((j) => j.op === 'refus').length === refusMi && erreurs.length === erreursMi,
+      nbMi([gardeBanc.liste.slice(-2), base.journal.filter((j) => j.op === 'refus').slice(refusMi), erreurs.slice(erreursMi)]));
+  }
+
   console.log('\n══ pesee-gardee. UNE PESÉE POSÉE PENDANT UNE SYNCHRONISATION NE REVIENT PAS EN ARRIÈRE (148, diagnostic 146) ══');
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : la lecture GET de `body_weight_log` est retenue (réponse construite à l'arrivée, donc

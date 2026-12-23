@@ -218,7 +218,16 @@
     allerA(Routeur.CONNEXION, {}, true);
     rendreEntree('connexion', { garderCode: true });
   }
-  var lundiAffiche = null;   // le lundi de la semaine à l'écran
+  // La semaine CHOISIE à l'écran, ou `null` = « la semaine en cours », qui se lit au moment où on la demande. Garder le lundi du
+  // jour où l'écran s'est ouvert la figeait : minuit passé un dimanche, l'app rouverte montrait la semaine d'hier (23/12/2026).
+  // UN écrivain (`poserLaSemaine`), UN lecteur (`lundiALEcran`).
+  var lundiAffiche = null;
+  function poserLaSemaine(lundi) {
+    lundiAffiche = Semaine.memeSemaine(lundi, new Date()) ? null : lundi;
+  }
+  function lundiALEcran() {
+    return lundiAffiche || Semaine.bornesSemaine(new Date()).lundi;
+  }
   var gardes = [];           // vues qui peuvent refuser la sortie (§ écran de saisie)
   var sortie = null;         // mécanisme du bouton retour (v2/js/sortie.js)
   var sessionActive = null;  // sans elle, aucune vue authentifiée n'est rendue
@@ -327,6 +336,8 @@
   function $(id) { return doc.getElementById(id); }
 
   var ecranCourant = null;
+  // Le jour civil où l'écran a été dessiné (`montrer`, la seule porte), lu par `suivreLeJour`.
+  var jourDessine = null;
   var ecranAvant = null;   // l'écran d'où l'on vient : « Écrire à l'équipe » le joint au retour (le Profil n'est jamais le lieu du souci)
   // 258-1 (b) — L'ONGLET DU BAS QUE LA FICHE D'EXERCICE ALLUME : celui d'où l'on vient (Progression, Profil, Séances…).
   // Posé par `afficherExercice` (la porte commune) à l'arrivée depuis un autre écran ; remis à zéro dès qu'un autre écran
@@ -366,6 +377,7 @@
     // bandeau de bienvenue n'existe plus depuis 60-2a, et plus rien ne lisait la colonne).
     if (ecranCourant !== nom) ecranAvant = ecranCourant;
     ecranCourant = nom;
+    jourDessine = Moteur.jourCivil(Date.now());
     // Lot 3 — « Séance enregistrée · Voir le récap » ne vaut que sur la semaine : changer d'écran l'efface.
     if (nom !== 'liste' && toastRecap) cacherToastRecap();
     // ⚠️ LA DURÉE DE LA BARRE N'A DE SENS QUE SOUS LES YEUX (62). Une seule porte,
@@ -1757,8 +1769,7 @@
   // 58-1 — l'écran retient la semaine affichée ; ce qu'on en lit est un fait
   // (`faits.semaineDe`).
   function semaineCourante() {
-    if (!lundiAffiche) lundiAffiche = Semaine.bornesSemaine(new Date()).lundi;
-    return faits.semaineDe(corpus(), lundiAffiche);
+    return faits.semaineDe(corpus(), lundiALEcran());
   }
 
   // PR 6 des mots — « Aucune séance cette semaine. » seulement si la semaine affichée contient aujourd'hui (`Modele.phraseDeSemaineVide`).
@@ -1775,7 +1786,7 @@
     return {
       surCetteSemaine: courante ? null : function () {
         var lundi = Semaine.bornesSemaine(new Date()).lundi;
-        if (!vues.volume.hidden) { lundiAffiche = lundi; return rendreVolume(); }
+        if (!vues.volume.hidden) { poserLaSemaine(lundi); return rendreVolume(); }
         afficherSemaine(lundi);
       },
       libelle: Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche),
@@ -1790,7 +1801,7 @@
   }
 
   function rendreSemaine(lundi) {
-    if (lundi) lundiAffiche = lundi;
+    if (lundi) poserLaSemaine(lundi);
     montrer('liste', Routeur.RACINE);
     // ⚠️ L'ÉTAT COMBINÉ, JAMAIS L'ÉTAT DE LECTURE SEUL (chantier 33). Peindre
     // `etat` ici court-circuitait `Attente.deciderEtat` : l'écran Séances —
@@ -17306,7 +17317,7 @@
 
   // ── Vue Volume : la semaine, le relevé, puis le radar ────────────────────
   function rendreVolume(lundi) {
-    if (lundi) lundiAffiche = lundi;
+    if (lundi) poserLaSemaine(lundi);
     montrer('volume', Routeur.VOLUME);
 
     var sem = semaineCourante();
@@ -17536,7 +17547,7 @@
 
   // ── Calendrier ───────────────────────────────────────────────────────────
   function ouvrirCalendrier() {
-    var l = lundiAffiche || Semaine.bornesSemaine(new Date()).lundi;
+    var l = lundiALEcran();
     moisCalendrier = { annee: l.getFullYear(), mois: l.getMonth() };
     rendreCalendrier();
     ouvrirVoile($('calendrier'));
@@ -17545,7 +17556,7 @@
   function rendreCalendrier() {
     var grille = Calendrier.grilleMois(moisCalendrier.annee, moisCalendrier.mois, local.seances);
     $('cal-mois-nom').textContent = grille.libelle;
-    Rendu.rendreCalendrier($('cal-grille'), grille, lundiAffiche, function (lundi) {
+    Rendu.rendreCalendrier($('cal-grille'), grille, lundiALEcran(), function (lundi) {
       fermerVoile();
       afficherSemaine(lundi);
     });
@@ -17590,7 +17601,7 @@
   // reprochait à la navigation explicite tient donc à l'empilement, pas à
   // l'explicite.
   function afficherSemaine(lundi, remplacer) {
-    var l = lundi || lundiAffiche || Semaine.bornesSemaine(new Date()).lundi;
+    var l = lundi || lundiALEcran();
     allerA(Semaine.memeSemaine(l, new Date()) ? Routeur.RACINE : Routeur.SEMAINE, { lundi: l }, remplacer === true);
     rendreSemaine(l);
   }
@@ -17601,8 +17612,8 @@
   }
 
   function naviguer(n) {
-    var l = Semaine.decalerSemaine(lundiAffiche, n).lundi;
-    if (!vues.volume.hidden) { lundiAffiche = l; return rendreVolume(); }
+    var l = Semaine.decalerSemaine(lundiALEcran(), n).lundi;
+    if (!vues.volume.hidden) { poserLaSemaine(l); return rendreVolume(); }
     afficherSemaine(l);
   }
 
@@ -19265,7 +19276,7 @@
     attente = Attente.retirer(attente, Attente.cleDe(Attente.RECORDS, id));
     await poser({ table: Attente.SESSIONS, op: Attente.SUPPRIMER, id: id });
     apresEcritureDeSeance();
-    afficherSemaine(lundiAffiche);
+    afficherSemaine();
   }
 
   // §7 octies.2 — rouvrir pour corriger. Voir `THSeance.reprendre` : la séance
@@ -23614,6 +23625,21 @@
     return rendreSemaine(Semaine.bornesSemaine(new Date()).lundi);
   }
 
+  // ── L'app rouverte un autre jour (23/12/2026) ───────────────────────────────────────────────────────────────────────
+  // Une app installée reste en mémoire plusieurs jours : rouverte le lendemain, elle montrait « cette semaine », « aujourd'hui » et le
+  // mois du jour où l'écran avait été dessiné. Au retour au premier plan, si le jour civil a changé, l'écran se redessine par SA route,
+  // le chemin d'un rechargement. Seuls les écrans qui se LISENT et que leur adresse suffit à refaire : une séance, un éditeur, un
+  // questionnaire, une relecture portent un travail en cours. Une feuille ouverte ou un champ sous le doigt attend le retour suivant.
+  var ECRANS_A_REDESSINER = ['liste', 'detail', 'saisie', 'progression', 'volume', 'poids', 'records', 'parcours', 'exercice', 'profil',
+    'jeu', 'muscles', 'succes', 'deblocages', 'fil', 'activite', 'guilde', 'ami'];
+  function suivreLeJour() {
+    if (!sessionActive || !jourDessine || jourDessine === Moteur.jourCivil(Date.now())) return;
+    if (ECRANS_A_REDESSINER.indexOf(ecranCourant) < 0 || feuille || voileOuvert) return;
+    var a = doc.activeElement;
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT')) return;
+    rendreRoute(Routeur.analyser(racine.location.pathname));
+  }
+
   // Une seule requête par session, sauf échec : revenir sur l'onglet ne
   // redemande rien tant que la liste est bonne.
   async function chargerSiBesoin() {
@@ -23835,6 +23861,7 @@
     // réseau, n'attendait plus que le prochain geste. Hors ligne, rien : `online` s'en chargera.
     doc.addEventListener('visibilitychange', function () {
       if (doc.visibilityState !== 'visible') return;
+      suivreLeJour();
       if (horsLigne()) return;
       renvoyerCeQuiAttend();
     });

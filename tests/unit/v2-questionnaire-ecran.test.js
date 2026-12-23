@@ -678,7 +678,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
     function bacMontrer(ouvert) {
       const fermes = [];
       const ctx = {
-        ecranCourant: 'questionnaire', questionnaire: ouvert ? { ecran: 'toi' } : null, refusProfil: null,
+        ecranCourant: 'questionnaire', Moteur: { jourCivil: () => '2026-12-23' }, questionnaire: ouvert ? { ecran: 'toi' } : null, refusProfil: null,
         fermerReorganisation: () => {}, fermerQuestionnaire: () => { fermes.push(true); ctx.questionnaire = null; },
         Routeur: { ongletDe: () => null, PROFIL: 'profil', SAISIE: 'saisie' }, appliquerJeu: () => {},
         vues: { liste: { hidden: true }, questionnaire: { hidden: false } },

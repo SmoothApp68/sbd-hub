@@ -198,7 +198,7 @@ function bacSemaine() {
     rendreSemaine: () => {}
   };
   vm.createContext(ctx);
-  vm.runInContext(extraire('afficherSemaine'), ctx);
+  vm.runInContext(extraire('lundiALEcran') + '\n' + extraire('afficherSemaine'), ctx);
   return { journal, ctx };
 }
 

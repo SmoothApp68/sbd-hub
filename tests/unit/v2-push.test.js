@@ -182,7 +182,7 @@ describe('le câblage', () => {
   test('la clé publique est un point P-256 (jamais la privée, 32 octets) ; le module est chargé et mis en cache', () => {
     const cle = Buffer.from(require('../../v2/js/config.js').PUSH_VAPID_PUBLIQUE, 'base64url');
     expect([cle.length, cle[0]]).toEqual([65, 4]);
-    expect(lire('v2/index.html')).toContain('<script src="/js/push.js"></script>');
+    expect(lire('v2/index.html')).toContain('<script defer src="/js/push.js"></script>');
     expect(lire('v2/service-worker.js')).toContain("'./js/push.js'");
   });
   test('l’autorisation se demande sur le toucher (aucun appel à l’ouverture), l’appareil quitte le compte à la déconnexion', () => {

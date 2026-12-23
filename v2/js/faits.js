@@ -808,10 +808,10 @@
         if (slugSeul !== null && x.exercise_slug !== slugSeul) return;
         var r = Modele.recordsBattus(seancesDuSlug(c, x.exercise_slug), se, k, Object.assign({ partage: partage }, optionsDesRecords(c, x.exercise_slug))).records;
         if (!r.length) return;
-        var nom = Modele.nomCourt(index[x.exercise_slug] ? index[x.exercise_slug].nom : x.exercise_slug);
+        var nom = Modele.nomParle(index[x.exercise_slug] ? index[x.exercise_slug].nom : x.exercise_slug);
         // 58-2 — `serieId` : le journal écrit une ligne par série et par type.
         out.push({ seanceId: se.id, serieId: x.id, debut: se.debut, slug: x.exercise_slug,
-                   nom: nom.charAt(0).toUpperCase() + nom.slice(1), mesure: Modele.formatMesure(x), records: r,
+                   nom: nom, mesure: Modele.formatMesure(x), records: r,
                    niveau: Modele.niveauDesRecords(r) });
       });
       return out;
@@ -926,9 +926,9 @@
         (exo.series || []).forEach(function (s, j) {
           var r = recordsDeLaSerie(c, seance, i, j, v).records;
           if (!r.length) return;
-          var nom = Modele.nomCourt(index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug);
-          var ligne = { nom: nom.charAt(0).toUpperCase() + nom.slice(1), mesure: Modele.formatMesure(s) };
-          if (avecPhrase) ligne.phrase = Modele.phraseDeRecord(r, nom, seance.debut, nomCompletDuCatalogue(c));
+          var complet = index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug;
+          var ligne = { nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s) };
+          if (avecPhrase) ligne.phrase = Modele.phraseDeRecord(r, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c));
           // social 2 — « Partager en image » : la série médaillée et ses records bruts (l'écart, la courbe), jamais recalculés ailleurs.
           // Le niveau (or, argent, bronze) ne se pose qu'avec la phrase ou le détail : la forme sans option reste celle d'avant.
           if (avecPhrase || avecDetail) ligne.niveau = Modele.niveauDesRecords(r);
@@ -1082,8 +1082,7 @@
       var debut = Date.parse(seance.debut), fin = Date.parse(seance.fin);
       var index = c.catalogue();
       var nomDe = function (slug) {
-        var n = Modele.nomCourt(index[slug] ? index[slug].nom : slug);
-        return n.charAt(0).toUpperCase() + n.slice(1);
+        return Modele.nomParle(index[slug] ? index[slug].nom : slug);
       };
       return {
         id: seance.id,
@@ -1215,8 +1214,7 @@
       if (!comptes.verifies) return null;
       var index = c && c.catalogue ? c.catalogue() : {};
       var nomDe = function (slug) {
-        var n = Modele.nomCourt(index[slug] ? index[slug].nom : slug);
-        return n.charAt(0).toUpperCase() + n.slice(1);
+        return Modele.nomParle(index[slug] ? index[slug].nom : slug);
       };
       var mesure = function (charge, reps) {
         return Modele.formatMesure(charge === null || !isFinite(charge) ? { reps: reps } : { charge_kg: charge, reps: reps });
@@ -1456,10 +1454,10 @@
           return ORDRE_DES_TYPES.indexOf(a.type) - ORDRE_DES_TYPES.indexOf(b.type);
         });
         var slug = ls[0].exercise_slug;
-        var nom = Modele.nomCourt(index[slug] ? index[slug].nom : slug);
+        var nom = Modele.nomParle(index[slug] ? index[slug].nom : slug);
         var serie = mesureDuRecord(ls);
         return { serieId: m.id, slug: slug, battu_le: ls[0].battu_le || null, rang: rang,
-                 nom: nom.charAt(0).toUpperCase() + nom.slice(1),
+                 nom: nom,
                  mesure: serie ? Modele.formatMesure(serie) : null,
                  types: ls.map(function (l) { return l.type; }), niveau: m.niveau };
       }).sort(function (a, b) { return instant(a.battu_le) - instant(b.battu_le) || a.rang - b.rang; });

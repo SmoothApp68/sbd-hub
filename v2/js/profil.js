@@ -497,9 +497,12 @@
   // 191 — LA PRUDENCE DE MONTÉE du profil : l'ancienneté (le débutant) et l'âge (`date_naissance`, l'année qu'on donne au
   // questionnaire), donnés au prédicat du moteur (`THMoteur.prudenceDeMontee`) — la seule définition ; le profil ne fait que lui
   // fournir les faits. Sans année de naissance, l'âge reste inconnu (`null`) : aucune règle d'âge, jamais un âge deviné.
-  function prudenceDuProfil(profil, aujourdhui) {
-    var p = profil || {};
-    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p), douceDepuis: douceDepuis(p) });
+  // 23/12/2026 — `debuts` : les débuts des séances de musculation de la personne (`faits.debutsDesSeances`). Avec eux, le « Oui » à « On repart en douceur ? » porte l'arrêt
+  // auquel il répond (`THMoteur.arretDuOui`) : la dose d'une reprise se lit sur l'arrêt de la personne. Sans eux, sur l'absence de chaque exercice.
+  function prudenceDuProfil(profil, aujourdhui, debuts) {
+    var p = profil || {}, oui = douceDepuis(p);
+    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p), douceDepuis: oui,
+      douceArret: oui && debuts ? racine.THMoteur.arretDuOui(debuts, oui) : null });
   }
 
   // 23/12/2026 (Q64) — « ON REPART EN DOUCEUR ? » : la réponse de la personne, datée, dans `cartes_semaine` (`{ r: 'oui' | 'non', le: 'AAAA-MM-JJ' }`, la forme des autres cartes).

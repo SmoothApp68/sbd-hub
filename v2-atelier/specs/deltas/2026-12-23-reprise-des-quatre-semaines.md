@@ -10,13 +10,18 @@ Avant : « On repart en douceur ? » ne se posait qu'après plus d'un an (Q64) ;
 
 **La table** (`Moteur.DOSES_DE_REPRISE`, la seule source ; la dernière ligne dont l'absence dépasse le seuil s'applique) :
 
-| Absence de l'exercice | Part de la charge d'avant | Pour qui | Remontée |
+| Arrêt de la personne (ou absence de l'exercice, voir dessous) | Part de la charge d'avant | Pour qui | Remontée |
 |---|---|---|---|
 | plus de 28 jours | 90 % | qui a dit « Oui » | une marche par séance |
 | plus de 42 jours | 80 % | qui a dit « Oui » | une marche par séance |
 | plus de 365 jours | 80 % | tous (décision du 14/12) | la progression ordinaire, ou un cran par séance sur « Oui » (Q64, inchangé) |
 
-- **La dose se lit sur l'absence de l'EXERCICE** (`doseDeReprise(absenceDe(…))`), comme toutes les règles de reprise. La coupure de la personne (`coupureDuRetour`, plus de `SEUIL_DE_LA_COUPURE` = 28 jours sans séance de musculation) ne sert qu'à POSER la carte. Un exercice revenu dans les `JOURS_DU_RETOUR` (28) jours autour du « Oui » est concerné (`retourDeLExercice`) ; un exercice tout neuf n'a rien à reprendre.
+- **Les lignes « sur Oui » se lisent sur l'arrêt de la PERSONNE** (corrigé le 23/12 au soir, avant la fusion). Un rejeu de vies entières a montré qu'un arrêt de 38 jours donnait la dose de six semaines à 20 exercices sur 26 : faits une fois par semaine, ils étaient absents depuis 39 à 45 jours, sans que la personne ait perdu davantage. La règle :
+  - l'arrêt auquel le « Oui » répond se déduit des séances (`Moteur.arretDuOui(debuts, jour du « Oui »)` : la coupure que la carte voyait ce jour-là, `coupureDuRetour`, et la première séance d'après) ; le profil le donne à la prudence (`prudence.douceArret = { avant, retour }`, `Profil.prudenceDuProfil(profil, jour, debuts)`), rien n'est stocké ;
+  - un exercice est concerné si son absence COUVRE cet arrêt et s'il revient dans les `JOURS_DU_RETOUR` (28) jours autour du « Oui » (`retourDeLExercice`) : un trou de l'exercice pendant que l'entraînement continuait n'est pas une reprise ; un exercice tout neuf n'a rien à reprendre ;
+  - s'il **se pratiquait encore** quand la personne s'est arrêtée (son dernier passage date d'au plus `FACTEUR_COUPURE` = 3 fois son écart habituel avant l'arrêt, la borne de la coupure d'un exercice ; sans rythme connu, seulement s'il était dans la dernière séance), la dose se lit sur la durée de l'ARRÊT (`arretPourLExercice`) ; s'il était déjà laissé de côté (arrêt de 5 semaines, exercice plus fait depuis 4 mois), sur son absence entière ;
+  - la ligne pour tous (plus d'un an) se lit toujours sur l'absence de l'exercice ;
+  - sans arrêt connu (une prudence figée avant ce correctif, un appelant qui ne connaît pas les séances de la personne), l'absence de l'exercice : la lecture la plus prudente.
 - **Sans « Oui »** (« Non, comme d'habitude », ou pas de réponse) : rien ne change. La reprise courte et la reprise longue (un cran dessous, 10 % au plus, `repliDeReprise`) restent telles quelles, et l'exercice retrouvé après un an garde ses 80 %.
 - **L'arrondi** : le cran du matériel le plus PROCHE de la part, un cran au moins sous la charge d'avant (`auCranLePlusProche`). Le cran du dessous donnait −25 à −50 % sur les petites charges (rejeu : 22 kg aux haltères devenait 16). Vaut aussi pour l'exercice retrouvé.
 - **Le lest** : la part se lit sur la charge réelle (corps + lest, delta du 23/12, point 6). **Ni aide, ni élastique, ni poids du corps seul** : aucune dose.
@@ -28,6 +33,7 @@ De quatre semaines à un an, après le retour à la dose, la charge remonte d'UN
 - **Les séances de l'épisode ne votent pas pour la charge de travail** : elles sont marquées `{ neutre, reprise }` à l'intérieur de `consignePour` (jamais `decharge`, que le retour de semaine allégée lit). La charge d'avant reste la référence : remonter vers elle n'est pas un saut, donc ni le plafond de +10 % ni un invariant n'a de cas à part. Le compteur de stagnation rejoue par la même fonction.
 - **L'épisode se déduit des séances**, rien n'est stocké : la consigne reçue par la séance de retour est rejouée (la charge d'avant, la dose et la visée viennent d'elle).
 - **Une séance de l'épisode** : à la charge d'avant ou au-dessus, elle ferme et vote ; des reps sous la visée, elle ferme et vote (la charge tenue devient la charge de travail, la progression ordinaire reprend) ; reps faites et réserve notée à `RESERVE_PLANCHER` (2) ou moins, « ça force » : la marche se garde une séance, une seconde de suite ferme (`SEANCES_DU_RALENTISSEMENT`) ; reps faites sans note ou avec plus de marge : la marche suivante.
+- **Niveau d'avant sous la zone** (60 kg × 4 en zone 6-8 ; corrigé le 23/12 au soir) : la décision du 16/11 (une reprise vise le bas de la zone) tient sous une dose. La charge d'avant est alors celle que l'estimation ramène au bas de la zone (`referenceAuBasDeZone`, la même estimation que la reprise longue sans « Oui », jamais plus lourde que la charge de travail), la visée est le bas de la zone, et la dose est une part de CETTE charge : 52,5 kg estimés, retour à 47,5 kg × 6, puis 52,5 kg × 6, puis la progression ordinaire. La marque le dit (`retrouve.bas`, `retour.bas` : la source de l'estimation). Là où l'estimation ne se fait pas (1 ou 2 reps, plus de 10, lest), la dose reste une part de la charge de travail, comme avant.
 - **États et marques** : `reprise_longue` avec `fondement.retrouve = { depuis, part, remontee, faite?, lue?, reserve? }` tant que la charge est sous celle d'avant (réserve affichée 2 au moins, `enRepriseLongue`) ; la dernière marche est une `reprise_courte` à la charge d'avant avec `fondement.retour = { faite, lue }`. Le fondement reste celui de la séance à la charge de travail.
 
 ## 3. Les mots
@@ -38,6 +44,7 @@ Aucune phrase ne dit un pourcentage, une durée ni l'existence de l'absence (CAD
 - Une marche : « Reprise : tes reps sont passées à 80 kg, la charge remonte, 90 kg × 8, sans rep de plus. Ta charge d'avant : 100 kg. »
 - La marche gardée : « Reprise : il t'en restait 2 à 80 kg, je garde 80 kg × 8. Ta charge d'avant : 100 kg. »
 - La charge d'avant : « Reprise : tes reps sont passées à 90 kg, tu reprends ta charge d'avant, 100 kg × 8, sans rep de plus. La progression repart à la séance suivante. »
+- Niveau d'avant sous la zone : « Reprise après une pause : je pars plus léger, 47,5 kg × 6, au bas de ta zone. Si tes reps passent, la charge remonte à la séance suivante, jusqu'à 52,5 kg. » puis « Reprise : tes reps sont passées à 47,5 kg, la charge remonte, 52,5 kg × 6, au bas de ta zone. La progression repart à la séance suivante. » Jamais « sans rep de plus » ni « ta charge d'avant » : la visée monte et la charge n'est pas celle d'avant.
 - L'exercice retrouvé (plus d'un an) : « Exercice retrouvé : je pars plus léger, 80 kg × 8. » (le « 80 % de ta charge de travail » d'avant est retiré).
 - Sous chacune, « D'où ça vient » : l'étude, les coachs, et la convention (`SOURCES['reprise.dose']`).
 
@@ -51,6 +58,8 @@ Aucune phrase ne dit un pourcentage, une durée ni l'existence de l'absence (CAD
 ## 5. Les invariants
 
 - **I15 réécrit.** Une reprise marquée `fondement.retrouve` : sa part est une ligne de la table (`partsDeReprise`), `depuis` est la charge de travail, la ligne est sous elle. Sans marque : le repli de 10 % au plus, inchangé.
+- **I15, au bas de la zone** (`retrouve.bas`) : `depuis` n'est jamais au-dessus de la charge de travail, la source est la charge de travail et le niveau de la consigne, la visée est le bas de la zone, la ligne est sous `depuis`. I204 n'a plus de cas à part.
+- **I167 amendé.** « La suite lit aujourd'hui » lit la séance que la consigne de la suite a LUE (`Plan.seanceLueParLaConsigne` : `retrouve.lue`, `retour.lue`, sinon `fondement.date`), la même lecture que I280. Avant, la garde sonnait à chaque séance d'une reprise en marches (ses séances ne votent pas, `fondement.date` reste celle d'avant la pause).
 - **I280 amendé.** Une reprise en marches dit elle-même la séance qu'elle a lue (`retrouve.lue`, `retour.lue`) : aucune autre annonce de « séance non lue » n'est due pour elle.
 - **I166 amendé.** Une reprise qui n'a pas fini de remonter garde, en décharge, sa charge (plafonnée à la dernière charge tenue) et ses reps : seules les séries baissent (section 6).
 - Aucun numéro de plus.

@@ -71,7 +71,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I164 | Les annonces : une source ; « Même cible » supprimé ; « Il te manque N reps » confirmée ou silence | `Moteur.annonceDe`, `verifierAnnonce` | §9.48 | PR 5a |
 | I165 | La Décharge dit ce qu'elle fait | `verifierDecharge`, `Moteur.textesFixesDeLaDecharge` | §9.43 | PR 1 |
 | I166 | La charge de la Décharge ne dépasse jamais le palier ni la consigne normale ; amendé le 23/12/2026 : une reprise qui n'a pas fini de remonter n'y perd que des séries (`specs/deltas/2026-12-23-reprise-des-quatre-semaines.md` §6) | `verifierDecharge`, `Moteur.ciblesDifferent`, `Moteur.cibleBaisse` | §9.45 | PR 3 |
-| I167 | La suite annoncée est datée du jour de la séance | `Plan.verifierSuiteAujourdhui` | §9.48 bis | PR 5a-bis |
+| I167 | La suite annoncée est datée du jour de la séance (amendé le 23/12/2026 : la date est celle de la séance que la consigne a LUE, `Plan.seanceLueParLaConsigne` ; une reprise en marches lit la dernière séance de son épisode) | `Plan.verifierSuiteAujourdhui` | §9.48 bis ; delta `2026-12-23-reprise-des-quatre-semaines.md` | PR 5a-bis |
 | I168 | La reprise d'une séance relit les routines | `Plan.verifierRoutinesPretes` | §9.49 | F2 |
 | I169 | Les régimes à venir : date absolue ou silence | `Plan.verifierRegimes`, `Moteur.regimeAVenir` | §9.50 | PR 5b-1 |
 | I170-I177 | « Un seul max » : éligibilité, `force`, `unRM`, matériel exclu, parité, plein/gris, « Pic ancien », max mesuré. Hors `verifierPlan` | `Modele.eligibilite1RM`, `recordsDeLExercice`, `faits.pointsDeLExercice`, `v2-un-seul-max.test.js` | §9.51 | PR A |

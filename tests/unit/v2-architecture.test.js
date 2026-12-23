@@ -993,6 +993,11 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['repriseDuJour'] },
     raison: 'Q64 : la question « On repart en douceur ? » et la réponse qui lui appartient (`Profil.repriseAProposer`) lisent la même coupure ; l’écran ne ' +
       'compte aucun jour, et la phrase ne dit jamais la durée (CADRAGE §3.1 bis).' },
+  { notion: 'l’arrêt auquel répond le « Oui » à « On repart en douceur ? » (dernière séance d’avant, première séance d’après)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'arretDuOui', lecteurs: ['profil.js'],
+    parAilleurs: { 'profil.js': ['prudenceDuProfil'] },
+    raison: 'La dose d’une reprise se lit sur l’arrêt de la PERSONNE (un exercice hebdomadaire est absent une semaine de plus que l’arrêt). Le profil le donne à la ' +
+      'prudence avec le jour du « Oui » ; il se déduit des séances par `coupureDuRetour`, rien n’est stocké ni compté ailleurs.' },
   { notion: 'les mots de la carte « On repart en douceur ? » (titre, phrase selon la coupure, boutons, mots dits après la réponse)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'invitationDeReprise', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['repriseDuJour'] },

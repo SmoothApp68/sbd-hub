@@ -228,6 +228,15 @@
   // 221 (MOTEUR §19.2) — squat et couché y gardent une grosse série (Lourd) puis des reculs aux reps du bloc ; le soulevé reste en Mix. Les séries de la séance ne sont pas
   // modifiées : le plan lit une COPIE. 23/12/2026 (PLA1-4) : la copie ne servait qu'aux lignes ; la question de réserve et la réaction lisaient la séance brute, et la question
   // de la grosse série n'était jamais posée.
+  // LA SÉANCE QU'UNE CONSIGNE A LUE. Une reprise en marches lit la dernière séance de son épisode (`fondement.retrouve.lue`, `fondement.retour.lue`) alors que sa charge de
+  // travail, et donc `fondement.date`, restent celles d'avant la pause : I280 (ce que le coach n'a pas lu) et I167 (la suite lit aujourd'hui) lisent cette même réponse.
+  function marcheLueParLaConsigne(k) {
+    var f = k && k.fondement;
+    return f && f.retrouve && f.retrouve.lue ? f.retrouve.lue : f && f.retour && f.retour.lue ? f.retour.lue : null;
+  }
+  function seanceLueParLaConsigne(k) {
+    return marcheLueParLaConsigne(k) || (k && k.fondement && k.fondement.date ? k.fondement.date : null);
+  }
   function seanceLueParLePlan(e) {
     var seance = seanceAuxRangsDuJour((e && e.seance) || {}), change = false;
     var exos = (seance.exercices || []).map(function (exo) {
@@ -478,7 +487,9 @@
       charges167[cle] = (charges167[cle] || 0) + 1;
       if (charges167[cle] >= 2) repetee167 = true;
     });
-    c.suiteDate = k.fondement && k.fondement.date ? M167.jourCivil(k.fondement.date) : null;
+    // 23/12/2026 — une reprise en marches dit elle-même la séance qu'elle a lue (`seanceLueParLaConsigne`) : ses séances ne votent pas, `fondement.date` reste celle d'avant la pause.
+    var lue167 = seanceLueParLaConsigne(k);
+    c.suiteDate = lue167 ? M167.jourCivil(lue167) : null;
     c.jourDuConstat = reference ? M167.jourCivil(reference) : null;
     c.chargeRepetee = repetee167;
     // §20 bis (49-U19) — les lignes de la prochaine séance, telles que la
@@ -5705,8 +5716,15 @@
     if (x.consigne.etat === 'reprise_longue' && retrouve && x.consigne.ligne) {
       var palR = nombre(x.consigne.palier), chR = nombre(x.consigne.ligne.charge);
       if (racine.THMoteur.partsDeReprise().indexOf(nombre(retrouve.part)) < 0) err('I15', 'une reprise à la part ' + retrouve.part + ', que la table des doses ne connaît pas');
-      if (palR !== null && nombre(retrouve.depuis) !== palR) err('I15', 'une reprise dosée depuis ' + retrouve.depuis + ' pour une charge de travail de ' + palR);
-      if (palR !== null && chR !== null && !(chR < palR)) err('I15', 'une reprise à la dose repart à ' + chR + ' pour une charge de travail de ' + palR + ' (un cran au moins dessous)');
+      // 23/12/2026 — niveau d'avant sous la zone (`retrouve.bas`, la source de l'estimation) : `depuis` est la charge estimée au bas de la zone, JAMAIS au-dessus de la charge de
+      // travail, la source est bien cette charge de travail et son niveau, et la visée est le bas de la zone (la décision du 16/11 tient sous une dose, I204).
+      var depR = nombre(retrouve.depuis), zR = racine.THMoteur.zoneParCle(x.consigne.zone);
+      if (retrouve.bas) {
+        if (palR !== null && (depR === null || depR > palR)) err('I15', 'une reprise au bas de la zone dosée depuis ' + retrouve.depuis + ', au-dessus de la charge de travail ' + palR);
+        if (nombre(retrouve.bas.palier) !== palR || nombre(retrouve.bas.niveau) !== nombre(x.consigne.niveau)) err('I15', 'la source de la reprise au bas de la zone n’est pas la charge de travail de la consigne');
+        if (zR && nombre(x.consigne.ligne.vise) !== zR.bas) err('I15', 'une reprise au bas de la zone vise ' + x.consigne.ligne.vise + ' reps, le bas est ' + zR.bas);
+      } else if (palR !== null && depR !== palR) err('I15', 'une reprise dosée depuis ' + retrouve.depuis + ' pour une charge de travail de ' + palR);
+      if (depR !== null && chR !== null && !(chR < depR)) err('I15', 'une reprise à la dose repart à ' + chR + ' pour une charge d’avant de ' + depR + ' (un cran au moins dessous)');
     }
     if (x.consigne.etat === 'reprise_longue' && !posee && !retrouve) {
       var Pal = nombre(x.consigne.palier);
@@ -7088,6 +7106,8 @@
     if (f.parSeance) fait['par_seance.reserve'] = { valeur: f.parSeance.reserve };   // Q22 et Q64 : la réserve gardée qui fait monter d'un cran
     // 23/12/2026 — la reprise en marches : la charge de la séance d'épisode que la consigne a lue, et la réserve notée qui garde la marche.
     var marcheFaite = f.retrouve && f.retrouve.faite !== undefined ? f.retrouve : f.retour && f.retour.faite !== undefined ? f.retour : null;
+    // La charge jusqu'où la reprise remonte quand le niveau d'avant était sous la zone (`retrouve.bas`) : l'estimation au bas de la zone, pas la charge de travail.
+    if (f.retrouve && f.retrouve.bas) fait['retour.but'] = { charge: f.retrouve.depuis };
     if (marcheFaite) {
       fait['retour.faite'] = { charge: marcheFaite.faite };
       if (marcheFaite.reserve !== undefined) fait['retour.reserve'] = { valeur: marcheFaite.reserve };
@@ -9114,7 +9134,7 @@
       if (P !== null && figee && figee.vueJusqua && Date.parse(pr.seance.debut) > Date.parse(figee.vueJusqua)) P = null;
       // 23/12/2026 — UNE REPRISE EN MARCHES dit elle-même la séance qu'elle a lue (`fondement.retrouve.lue`, `fondement.retour.lue` : « tes reps sont passées à 80 kg ») : la
       // charge de travail reste celle d'avant, la dernière séance est lue pour la marche.
-      var marcheLue = k.fondement.retrouve && k.fondement.retrouve.lue ? k.fondement.retrouve.lue : k.fondement.retour && k.fondement.retour.lue ? k.fondement.retour.lue : null;
+      var marcheLue = marcheLueParLaConsigne(k);
       if (P !== null && marcheLue && M.jourCivil(marcheLue) >= P) P = null;
       if (P !== null && P > D && !cause[P]) {
         erreurs.push(nom + 'le gris cite la séance du ' + D + ' alors que la dernière séance est celle du ' + P + ', et le « Pourquoi ? » ne dit pas qu\u2019elle n\u2019est pas lue');

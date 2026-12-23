@@ -9056,11 +9056,11 @@
 
   // `undefined` à la relecture (gelée avant 191) : le profil d'aujourd'hui, au jour de la séance.
   function prudenceDeLaSeance() {
-    if (!seance) return Profil.prudenceDuProfil(profil, new Date(instantDuCalcul()));
+    if (!seance) return Profil.prudenceDuProfil(profil, new Date(instantDuCalcul()), faits.debutsDesSeances(corpus()));
     if (prudenceGelee && prudenceGelee.seanceId === seance.id) return prudenceGelee.prudence;
     var sauve = consignesSauvees && consignesSauvees.seanceId === seance.id &&
       consignesSauvees.prudence && typeof consignesSauvees.prudence === 'object' ? consignesSauvees.prudence : null;
-    prudenceGelee = { seanceId: seance.id, prudence: sauve !== null ? sauve : Profil.prudenceDuProfil(profil, new Date(instantDuCalcul())) };
+    prudenceGelee = { seanceId: seance.id, prudence: sauve !== null ? sauve : Profil.prudenceDuProfil(profil, new Date(instantDuCalcul()), faits.debutsDesSeances(corpus())) };
     return prudenceGelee.prudence;
   }
 
@@ -9626,7 +9626,7 @@
       // pas sous le plancher de sa barre (`Moteur.plancherDeBarre`). Le plan la recalcule depuis le catalogue (`familleDeLExercice`).
       famille: Plan.cleDePlancherDe(index, slug),   // 27/11/2026 : la barre, ou le mouvement à plancher (le roumain) — `Moteur.cleDePlancher`
       // 191 — la prudence de montée (le plafond d'un saut ; « un cran à la fois »), au jour du calcul.
-      prudence: Profil.prudenceDuProfil(profil, new Date(instant)),
+      prudence: Profil.prudenceDuProfil(profil, new Date(instant), faits.debutsDesSeances(corpus())),
       // §9.1.1 — la zone choisie, ou `null`. Le mémo ne la porte pas dans
       // sa clé : `poserZone` le remet à zéro, et la synchronisation passe
       // par `recalculerEtats`, qui fait déjà de même.

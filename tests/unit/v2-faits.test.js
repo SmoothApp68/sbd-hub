@@ -92,9 +92,9 @@ const avant = (function () {
       var r = Modele.recordsBattus(seancesDuSlug(x.exercise_slug), se, k, Modele.optionsDeRecord(index[x.exercise_slug] || null)).records
         .map(function (q) { var y = Object.assign({}, q); delete y.niveau; return y; });   // l'oracle d'avant n'a pas de niveau
       if (!r.length) return;
-      var nom = Modele.nomCourt(index[x.exercise_slug] ? index[x.exercise_slug].nom : x.exercise_slug);
+      var nom = Modele.nomParle(index[x.exercise_slug] ? index[x.exercise_slug].nom : x.exercise_slug);   // 23/12/2026 (L23) : la casse du catalogue, voulue
       out.push({ seanceId: se.id, debut: se.debut, slug: x.exercise_slug,
-                 nom: nom.charAt(0).toUpperCase() + nom.slice(1), mesure: Modele.formatMesure(x), records: r });
+                 nom: nom, mesure: Modele.formatMesure(x), records: r });
     });
     memoRecordsSeance.parId[se.id] = out;
     return out;
@@ -152,8 +152,8 @@ const avant = (function () {
     seance.exercices.forEach(function (exo, i) {
       (exo.series || []).forEach(function (s, j) {
         if (!recordsDeLaSerie(i, j, v).length) return;
-        var nom = Modele.nomCourt(index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug);
-        out.push({ nom: nom.charAt(0).toUpperCase() + nom.slice(1), mesure: Modele.formatMesure(s) });
+        var nom = Modele.nomParle(index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug);
+        out.push({ nom: nom, mesure: Modele.formatMesure(s) });
       });
     });
     return out;

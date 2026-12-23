@@ -1176,6 +1176,12 @@
     var min = minutes % 60;
     return min ? heureDite(heures, min) : heures + ' h';
   }
+  // Un écart entre deux durées, avec son signe : « +17 s », « −1 min 5 ».
+  function ecartDeDuree(secondes) {
+    var n = nombreFini(secondes);
+    if (n === null) return '';
+    return (n > 0 ? '+' : n < 0 ? MOINS_FORMAT : '') + formatDuree(Math.abs(n));
+  }
   // Une durée donnée EN MINUTES (le chrono d'une séance, la durée d'un récap, une durée ESTIMÉE) : « 0 min », « 75 min », « 90 min »,
   // puis « 1 h 45 », « 2 h » — jamais en secondes. UNE fonction pour les durées vécues et les durées estimées (12/12/2026,
   // décision d'Aurélien : « 75 min » jusqu'à 90 min, les heures au-delà). `cite` : la citation du registre des phrases du coach.
@@ -1357,8 +1363,8 @@
   // `saisie` dit au rendu quel champ construire ; `facteur` ne sépare plus que
   // les kilomètres des mètres.
   var CHAMPS_MESURE = {
-    charge_kg:   { cle: 'charge_kg',  entete: 'KG',       unite: 'kg',  facteur: 1,    saisie: 'nombre' },
-    reps:        { cle: 'reps',       entete: 'REPS',     unite: null,  facteur: 1,    saisie: 'nombre' },
+    charge_kg:   { cle: 'charge_kg',  entete: 'KG',       unite: 'kg',  facteur: 1,    saisie: 'nombre', texte: 'Charge' },
+    reps:        { cle: 'reps',       entete: 'REPS',     unite: null,  facteur: 1,    saisie: 'nombre', texte: 'Répétitions' },
     duree:       { cle: 'duree_s',    entete: 'DURÉE',    unite: null,  facteur: 1,    saisie: 'chrono' },
     // La DISTANCE ne change pas : une seule base de dix, une seule unité utile.
     // Taper `8,76` en kilomètres est aussi rapide que `8760` en mètres et plus
@@ -1387,6 +1393,15 @@
                    facultatif: true, place: 'dessous', libelle: 'PENTE', texte: 'Pente moyenne', manque: 'la pente',
                    sansRelance: true }
   };
+
+  // Le mot d'un champ, en toutes lettres (« Charge », « Répétitions », « Distance », « Dénivelé + ») : ce qu'un lecteur d'écran dit de la case.
+  // `nature` : une charge qui aide se dit « Aide », un poids ajouté « Lest », comme sur l'en-tête de la colonne.
+  function motDeChamp(champ, nature) {
+    if (!champ) return '';
+    if (champ.cle === 'charge_kg' && nature === 'aide') return 'Aide';
+    if (champ.cle === 'charge_kg' && nature === 'lest') return 'Lest';
+    return champ.texte || champ.entete.charAt(0) + champ.entete.slice(1).toLowerCase();
+  }
 
   // ── Le pavé de chronométrage, en fonctions pures ────────────────────────
   //
@@ -1675,22 +1690,29 @@
   // n'a pas de colonne pour eux.
   // 245 — AUX HALTÈRES, la charge est la PAIRE (MOTEUR §10.1) : une ligne d'aide sous le champ de charge le dit (jamais sur une barre).
   var AIDE_DES_HALTERES = 'kg, les deux haltères';
-  // 16/11/2026 — À UN BRAS, la charge notée est L'HALTÈRE TENU (un seul), jamais la paire (MOTEUR §10.1, décision d'Aurélien).
+  // 16/11/2026 — À UN BRAS (et, depuis le 23/12/2026, chaque fois qu'on n'en tient qu'un), la charge notée est L'HALTÈRE TENU (un seul), jamais la paire (MOTEUR §10.1, décision d'Aurélien).
   var AIDE_DE_L_HALTERE = 'kg, l\u2019haltère';
-  // 16/11/2026 — UNE SEULE NOTION pour « un exercice aux haltères fait à un bras » : une liste NOMMÉE de slugs. Aucune colonne du
+  // 16/11/2026 — UNE SEULE NOTION pour « un exercice où l'on ne tient qu'UN haltère » (à un bras, ou à deux mains) : une liste NOMMÉE de slugs. Aucune colonne du
   // catalogue ne le porte (MOTEUR l. 782 : le côté est une variante du catalogue, jamais une case) ; le nom (« … Un Bras ») est du
-  // texte libre, jamais lu. Les cinq variantes aux haltères du catalogue (vérifiées le 16/11/2026) : le « Rowing Un Bras (Haltère) »
+  // texte libre, jamais lu. Les cinq variantes à un bras (vérifiées le 16/11/2026) : le « Rowing Un Bras (Haltère) »
   // a le slug `rowing_haltere`, RETIRÉ de la liste le 14/12/2026 (décision d'Aurélien : il note les DEUX haltères, comme partout ; son historique est en paire). Les « Une Jambe » aux haltères ne sont PAS ici : on y tient un ou deux haltères, la paire reste notée.
-  // Un exercice ajouté au catalogue à un bras s'inscrit ICI, une fois ; `Moteur.equipementEffectif` en tire le matériel `haltere_seul`.
+  // 23/12/2026 (revue des écrans, M30) — et ceux où UN SEUL haltère se tient à deux mains, se pose sur le corps ou pend d'un côté : le squat goblet
+  // demandait « les deux haltères » à un débutant qui n'en tient qu'un. Lus sur NOS fiches de mouvement (`v2/mouvements`), jamais devinés : le test
+  // `v2-un-bras-un-haltere` relit chaque fiche et refuse celle qui montre un seul haltère sans être ici ou parmi ses exceptions, avec leur raison.
+  // Un exercice ajouté au catalogue avec un seul haltère s'inscrit ICI, une fois ; `Moteur.equipementEffectif` en tire le matériel `haltere_seul`.
   var EXERCICES_A_UN_SEUL_HALTERE = ['developpe_couche_un_bras_haltere', 'developpe_militaire_un_bras_haltere',
-    'elevation_laterale_un_bras_haltere', 'extension_triceps_dessus_tete_un_bras_haltere', 'rowing_kroc_haltere'];   // le Kroc : un bras par définition
+    'elevation_laterale_un_bras_haltere', 'extension_triceps_dessus_tete_un_bras_haltere', 'rowing_kroc_haltere',   // le Kroc : un bras par définition
+    'squat_goblet_haltere', 'squat_talons_sureleves_haltere', 'sumo_squat_haltere', 'souleve_terre_sumo_haltere',   // tenu à deux mains
+    'extension_triceps_haltere', 'pull_over',
+    'hip_thrust_haltere', 'leg_curl_haltere',                                                                        // posé sur le bassin, serré entre les pieds
+    'flexion_laterale_haltere', 'extension_mollets_debout_haltere'];                                                 // dans une main, d'un seul côté
   // 15/12/2026 (v2_164) — `reglage` : ce que la personne a DIT de cet exercice (`Profil.reglageDeLExercice`) ; il l'emporte sur la liste du catalogue, jamais l'inverse.
   function unSeulHaltere(exo, reglage) {
     if (reglage && exo && exo.equipement === 'haltere' && (reglage.halteres === 'un' || reglage.halteres === 'paire')) return reglage.halteres === 'un';
     return !!exo && typeof exo.slug === 'string' && EXERCICES_A_UN_SEUL_HALTERE.indexOf(exo.slug) >= 0;
   }
   // 245 — UNE SEULE NOTION : la charge d'un exercice aux haltères (`equipement = haltere`) est la PAIRE, les deux ensemble —
-  // sauf à un bras (`unSeulHaltere`) : l'haltère tenu. (Le matériel EFFECTIF `haltere_seul` du moteur n'est plus `haltere` : faux aussi.)
+  // sauf quand on n'en tient qu'un (`unSeulHaltere`) : l'haltère tenu. (Le matériel EFFECTIF `haltere_seul` du moteur n'est plus `haltere` : faux aussi.)
   function chargeEstLaPaire(exo, reglage) { return !!exo && exo.equipement === 'haltere' && !unSeulHaltere(exo, reglage); }
   // 14/12/2026 (décision d'Aurélien, maquette « poulie à deux câbles » v5, MOTEUR §10.1 delta) — À LA POULIE, la charge notée est le TOTAL des deux piles quand l'exercice
   // se fait à deux câbles (un écarté, une élévation latérale, un oiseau : 9 = 4,5 × 2), une seule pile sinon (un pushdown, un tirage). UNE liste NOMMÉE de slugs (aucune
@@ -1948,14 +1970,25 @@
     if (!e) return [];
     return [slug].concat(freresDe(index, slug)).filter(function (s) { var x = index[s]; return x && x.equipement === e.equipement; });
   }
+  // 23/12/2026 — les frères se rangent UNE fois par catalogue (`WeakMap` sur l'index), par mouvement : la fonction est lue pour chaque série
+  // de l'historique (`THEquilibres`), et parcourir puis trier 866 fiches à chaque appel figeait S'entraîner une à trois secondes.
+  // Un index se remplace, il ne se modifie pas en place ; chaque appel rend une liste neuve, que l'appelant peut trier.
+  var FRERES_PAR_INDEX = new WeakMap();
+  function mouvementDeLaFiche(e) { return e && typeof e.mouvement === 'string' && e.mouvement ? e.mouvement : null; }
   function freresDe(index, slug) {
-    var e = index && index[slug];
-    var m = e && typeof e.mouvement === 'string' && e.mouvement ? e.mouvement : null;
+    var m = mouvementDeLaFiche(index && index[slug]);
     if (m === null) return [];
-    return Object.keys(index).filter(function (s) {
-      var x = index[s];
-      return s !== slug && x && x.mouvement === m;
-    }).sort();
+    var parMouvement = FRERES_PAR_INDEX.get(index);
+    if (!parMouvement) {
+      parMouvement = new Map();
+      Object.keys(index).sort().forEach(function (s) {
+        var x = mouvementDeLaFiche(index[s]);
+        if (x === null) return;
+        if (parMouvement.has(x)) parMouvement.get(x).push(s); else parMouvement.set(x, [s]);
+      });
+      FRERES_PAR_INDEX.set(index, parMouvement);
+    }
+    return (parMouvement.get(m) || []).filter(function (s) { return s !== slug; });
   }
 
   // MOTEUR §13.6 bis (67A) — LA MÊME FAMILLE d'un exercice : les exercices de même `schema_mouvement` (pousser à
@@ -4605,6 +4638,7 @@
     AIDE_DES_HALTERES: AIDE_DES_HALTERES,
     AIDE_DE_L_HALTERE: AIDE_DE_L_HALTERE,
     EXERCICES_A_UN_SEUL_HALTERE: EXERCICES_A_UN_SEUL_HALTERE,
+    motDeChamp: motDeChamp,
     unSeulHaltere: unSeulHaltere,
     chargeEstLaPaire: chargeEstLaPaire,
     deuxCables: deuxCables,
@@ -4716,6 +4750,7 @@
     JOURS_NOMMES: JOURS_NOMMES,
     anciennete: anciennete,
     formatDuree: formatDuree,
+    ecartDeDuree: ecartDeDuree,
     dureeEnMinutes: dureeEnMinutes,
     DUREE_EN_MINUTES_MAX: DUREE_EN_MINUTES_MAX,
     heureDite: heureDite,

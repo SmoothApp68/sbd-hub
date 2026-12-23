@@ -1846,6 +1846,11 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'structureAllegee', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.18 (51-1 ter) : la durée allégée de la routine se lit par la même part allégée que la séance ' +
       '(`seriesAllegees`, §14.4) ; l’écran n’enlève aucune série lui-même.' },
+  { notion: 'les séries de travail qu’une semaine légère retire d’une routine', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'seriesEnMoins', lecteurs: ['app.js'],
+    motif: /\.\s*seriesEnMoins\s*\(/,   // un appel : la carte lit le champ du même nom, déjà compté
+    raison: 'MOTEUR §9.18 : la carte de l’accueil annonce les séries que la séance allégée comptera, lues sur la même structure ' +
+      'que sa durée ; l’écran ne recompte rien.' },
   { notion: 'la routine raccourcie (le résultat accepté de « J’ai peu de temps » appliqué à ses lignes)', pr: '124-U1',
     module: 'moteur.js', fonction: 'appliquerRaccourci', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.18 : la séance démarre sur une COPIE de la routine, moins les lignes que `raccourcirRoutine` a ' +
@@ -2498,7 +2503,7 @@ const NOTIONS = [
       'La table de vérité de `v2-specialite.test.js` fixe chaque case une fois.' },
   // 19/11/2026 — les pluriels : « 1 série », « 2 séries » ; « ta dernière séance » / « tes 8 dernières séances ». Une copie locale (equilibres.js) est retirée.
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js', 'profil.js', 'moteur.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',

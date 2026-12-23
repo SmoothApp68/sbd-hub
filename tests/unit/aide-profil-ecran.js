@@ -45,7 +45,7 @@ function profilEcran(profil, options) {
     sessionActive: null,
     Routeur: { PROFIL: 'profil', EXERCICES: 'exercices', POIDS: 'poids' },
     Poids: { resume: () => null },
-    Modele: { nombreSigne: (n) => String(n), nombreGroupe: (n) => String(n), quand: (d) => String(d) },
+    Modele: { nombreSigne: (n) => String(n), nombreGroupe: (n) => String(n), quand: (d) => String(d), pluriel: require('../../v2/js/modele.js').pluriel },
     Rendu: { rendreProfil: (cible, v) => { partielle = v; }, dateCourte: (d) => String(d),
              el: (balise, classe, texte) => ({ balise, classe, texte }),
              // 64B — le bandeau du jeu : ce que l'écran lui passe (l'état, ou `null` jeu éteint).

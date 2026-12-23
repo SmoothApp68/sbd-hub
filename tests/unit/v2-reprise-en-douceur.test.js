@@ -221,7 +221,7 @@ function marches(fin, seances, o) {
   const sortie = [];
   for (let i = 0; i <= seances.length; i++) {
     const r = calcul(h, jour, o);
-    sortie.push(r);
+    sortie.push(Object.assign(r, { derniere: h[h.length - 1] }));   // la dernière séance de l'exercice : le « PRÉC. » du plan (I280)
     if (i === seances.length) break;
     h = h.concat([groupe('n' + i, jour, seances[i](r.consigne))]);
     jour = plusJours(jour, 3);
@@ -318,7 +318,7 @@ describe('le plan : la réserve affichée ne descend pas sous 2, et les invarian
   const plan = (r, jour, prudence) => {
     let n = 0;
     const se = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: () => 's' + (++n) }), 'x', () => 's' + (++n), { series: 3 });
-    const e = { seance: { id: 'S', debut: midi(jour), edition: false, exercices: se.exercices }, consignes: { x: r }, catalogue: CAT, paris: [], suites: {}, reglage: 'normal', objectif: 'muscle', debutant: false, prudence };
+    const e = { seance: { id: 'S', debut: midi(jour), edition: false, exercices: se.exercices }, consignes: { x: r }, precedents: r.derniere ? { x: r.derniere } : {}, catalogue: CAT, paris: [], suites: {}, reglage: 'normal', objectif: 'muscle', debutant: false, prudence };
     const p = T.planDeSeance(e);
     return { x: p.exercices[0], erreurs: T.verifierPlan(p, e).erreurs };
   };
@@ -341,6 +341,9 @@ describe('le plan : la réserve affichée ne descend pas sous 2, et les invarian
     const vus = l.map((r, i) => plan(r, plusJours('2026-12-01', 3 * i), pru));
     expect(vus.map((v) => v.erreurs)).toEqual([[], [], [], []]);
     expect(vus.map((v) => v.x.reserveAffichee)).toEqual([2, 2, 1, 1]);
+    // I280 : la séance d'avant (une marche de l'épisode) est plus récente que celle du fondement (la charge de travail) ; la reprise dit elle-même l'avoir lue, rien d'autre n'est dû.
+    expect(l[1].derniere.seance.debut > l[1].consigne.fondement.date).toBe(true);
+    expect(vus[1].x.nonLues || []).toEqual([]);
   });
   test('I15 — une part hors de la table, une dose qui ne part pas de la charge de travail ou qui ne descend pas : refusées', () => {
     const r = marches(56, [])[0], pru = options().prudence;

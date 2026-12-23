@@ -5180,3 +5180,10 @@ Décision d'Aurélien (23/12, maquette « Les haltères de ta salle » v1, carte
 **La durée dite** (maquette : « +3 min ») : `Construction.dureesDesIsolations`, la MÊME estimation que partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit avec l'exercice moins celui d'avant, en minutes entières ; `null` (rien n'est dit) quand l'estimation n'est pas fiable. Jamais un nombre écrit à la main. Estimation sur le programme avant le réglage des séries par cibles : un ordre de grandeur.
 
 **Reste** : l'écran « Où ça lâche d'habitude ? » (piste de blocage) existe déjà et n'est pas touché.
+
+## Delta du 23/12/2026 — la semaine de mesure, aujourd'hui ou lundi prochain (§9.32)
+
+La feuille « Semaine de mesure » propose de commencer aujourd'hui ou « lundi » (le lundi qui suit). La carte de fin de phase ouvre la même feuille.
+Une semaine prévue : sept jours à partir du lundi, le bloc suivant le lendemain de sa fin ; la feuille dit « Ta semaine de mesure commence le … » et la
+ligne du Profil « Le … ». Les paris se posent à sa première séance (avant toute série, sur ce qui précède le début), jamais avant. « Annuler la semaine
+de mesure » reste le moyen de la repousser. Aucun invariant.

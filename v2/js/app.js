@@ -22727,7 +22727,34 @@
     var moinsOuvert = false, dureeChoisie = null, habituelle = null;
     var brouillonObjectif = pre && objectif ? pre.valeur : null;   // Parler au coach : un BROUILLON, rien ne s'écrit avant « Valider »
     var redessiner = function () { feuilleProfil($('feuille-contenu')); };
+    // 23/12/2026 — changer de but ne passe plus en silence : quand la fiche du nouveau but change ce que la personne voit (`Profil.changementDeBut`),
+    // la feuille le DIT et laisse choisir pour les séances ; rien n'est écrit avant ce choix. « Refaire mon programme » est celui du Profil
+    // (`refaireMonProgramme`, dont l'aperçu porte déjà « Garder mes séances » / « Construire N séances ») : un seul chemin, aucun second choix.
+    var changement = null;   // { vers, vue } : la feuille « Tu passes de … à … » est ouverte
+    var choisirLeBut = function (v) {
+      var vue = Profil.changementDeBut(Profil.objectifDe(profil), v, {
+        duCoach: routinesDuProgramme().coach === true, sansCoach: Moteur.coachSeTait(profil && profil.intention),
+        blocOuvert: (local.blocs || []).some(function (b) { return !!b && !!b.dossier && Moteur.blocEnCours(local.blocs, b.dossier) === b; }),
+        // Une séance ouverte : `refaireMonProgramme` ne s'ouvre pas, la feuille ne propose donc pas un bouton sans effet.
+        sansRefaire: !!seance });
+      if (!vue) { fermerVoile(); ecrireReponse(defObjet(cle, v)); return; }
+      changement = { vers: v, vue: vue };
+      redessiner();
+    };
     feuilleProfil = function (cible) {
+      if (changement) {
+        return Rendu.rendreFeuilleChoix(cible, {
+          titre: changement.vue.titre, aide: changement.vue.lignes.join(' '), options: changement.vue.options, valeur: null,
+          surChoix: function (c) {
+            var vers = changement.vers;
+            fermerVoile();
+            ecrireReponse(defObjet(cle, vers));
+            if (c === 'refaire') refaireMonProgramme();
+          },
+          surValider: null, surEffacer: null,
+          surAnnuler: function () { changement = null; redessiner(); }
+        });
+      }
       var options = objectif ? Profil.OBJECTIFS : Profil.optionsTemps();
       if (moinsOuvert) {
         options = options.map(function (o) {
@@ -22752,11 +22779,12 @@
             redessiner();
             return;
           }
+          if (objectif) return choisirLeBut(v);
           fermerVoile();
           ecrireReponse(defObjet(cle, v));
         },
         surPuce: function (n) { dureeChoisie = n; redessiner(); },
-        surValider: brouillonObjectif ? function () { fermerVoile(); ecrireReponse(defObjet(cle, brouillonObjectif)); } : moinsOuvert ? function () {
+        surValider: brouillonObjectif ? function () { choisirLeBut(brouillonObjectif); } : moinsOuvert ? function () {
           fermerVoile();
           ecrireReponse(dureeChoisie ? { temps_reponse: 'moins', duree_seance_min: dureeChoisie }
                                      : { temps_reponse: 'moins' });

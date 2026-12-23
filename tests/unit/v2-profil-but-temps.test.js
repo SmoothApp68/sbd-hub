@@ -154,8 +154,9 @@ describe('60-2a — l’écran Profil : où sont les sections, ce qu’elles ouv
 });
 
 describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle du questionnaire', () => {
-  function bac(profil) {
+  function bac(profil, decor) {
     const ecrits = [];
+    const refaits = [];
     const vues = { choix: null, multiple: null };
     let rendus = 0;
     const ctx = {
@@ -166,6 +167,10 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       valeurProfil: (cle) => (ctx.profil ? ctx.profil[cle] : null),
       defObjet: (cle, v) => { const o = {}; o[cle] = v; return o; },
       ecrireProfil: (champs) => { ecrits.push(champs); },
+      // 23/12/2026 — changer de but : ce que la feuille lit de l'app (le programme vient-il du coach, un bloc est-il en cours) et « Refaire mon programme »
+      Moteur: require('../../v2/js/moteur.js'), local: { blocs: (decor && decor.blocs) || [] },
+      routinesDuProgramme: () => ({ routines: [], coach: !!(decor && decor.duCoach) }),
+      refaireMonProgramme: () => { refaits.push(ecrits.length); }, seance: (decor && decor.seance) || null,
       fermerVoile: () => { ctx.ferme = (ctx.ferme || 0) + 1; },
       ouvrirFeuilleProfil: () => { ctx.feuilleProfil({}); },
       Rendu: {
@@ -175,7 +180,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     };
     vm.createContext(ctx);
     ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil'].forEach((f) => vm.runInContext(extraire(f), ctx));
-    return { ctx, ecrits, vues, ouvrir: (cle) => vm.runInContext('ouvrirReponseProfil(' + JSON.stringify(cle) + ')', ctx),
+    return { ctx, ecrits, refaits, vues, ouvrir: (cle) => vm.runInContext('ouvrirReponseProfil(' + JSON.stringify(cle) + ')', ctx),
              ecrire: (e) => { ctx.e = e; vm.runInContext('ecrireReponse(e)', ctx); }, rendus: () => rendus };
   }
 
@@ -184,7 +189,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     b.ouvrir('objectif');
     const v = b.vues.choix;
     expect(v.titre).toBe('But d’entraînement');
-    expect(v.aide).toBe('Il choisit la zone de ton premier bloc de programme : Lourd pour la force, Mix pour le muscle.');
+    expect(v.aide).toBe('Ton but règle tes reps, la façon de monter ta charge et la construction de ton programme.');
     expect(v.surEffacer).toBe(null);
     expect(v.options.map((o) => o.libelle)).toEqual(['Force', 'Muscle', 'Force et muscle', 'Forme et santé', 'Calisthénie']);
     v.surChoix('muscle');
@@ -200,8 +205,56 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     b.vues.choix.surChoix('muscle');
     expect(b.ecrits).toEqual([]);
     b.vues.choix.surChoix('force');
+    // 23/12/2026 — Muscle → Force change la façon de monter : la feuille le dit d'abord, rien n'est écrit avant le choix.
+    expect(b.ecrits).toEqual([]);
+    b.vues.choix.surChoix('garder');
     expect(b.ecrits).toHaveLength(1);
     expect(b.ecrits[0].objectif).toBe('force');
+  });
+
+  test('⚠️ 23/12 — changer de but ne passe plus en silence : la feuille dit ce qui change, « Garder » écrit le but seul, « Refaire » écrit puis ouvre « Refaire mon programme »', () => {
+    const b = bac({ id: 'u1', objectif: 'force', objectif_depuis: '2026-09-01T10:00:00.000Z' }, { duCoach: true });
+    b.ouvrir('objectif');
+    b.vues.choix.surChoix('muscle');
+    expect(b.ecrits).toEqual([]);                                    // rien avant le choix
+    const f = b.vues.choix;
+    expect(f.titre).toBe('Tu passes de Force à Muscle.');
+    expect(f.aide).toBe('Je fais monter tes reps avant ta charge. Ton programme a été construit pour ton ancien but.');
+    expect(f.options.map((o) => o.cle)).toEqual(['refaire', 'garder']);   // un programme du coach : « Refaire » d'abord
+    expect(f.reco).toBeUndefined();                                  // aucune source lue : aucune reco
+    f.surAnnuler();                                                  // « Annuler » revient à la liste des buts, sans rien écrire
+    expect(b.vues.choix.titre).toBe('But d’entraînement');
+    expect(b.ecrits).toEqual([]);
+    b.vues.choix.surChoix('muscle');
+    b.vues.choix.surChoix('refaire');
+    expect(b.ecrits).toHaveLength(1);
+    expect(b.ecrits[0].objectif).toBe('muscle');
+    expect(b.refaits).toEqual([1]);                                  // le but est écrit AVANT d'ouvrir « Refaire mon programme »
+    const g = bac({ id: 'u1', objectif: 'force' });
+    g.ouvrir('objectif');
+    g.vues.choix.surChoix('muscle');
+    expect(g.vues.choix.options.map((o) => o.cle)).toEqual(['garder', 'refaire']);   // ses propres séances : « Garder » d'abord
+    g.vues.choix.surChoix('garder');
+    expect(g.ecrits).toHaveLength(1);
+    expect(g.refaits).toEqual([]);
+  });
+
+  test('⚠️ 23/12 — `Profil.changementDeBut` se LIT sur l’écart des deux fiches : même fiche ou rien de visible → null ; « Juste un carnet » ne promet aucune charge', () => {
+    expect(Profil.changementDeBut('force', 'force', { duCoach: true, blocOuvert: true })).toBe(null);
+    expect(Profil.changementDeBut(null, 'muscle', {})).toBe(null);                       // sans réponse → Muscle : mêmes reps, même montée
+    expect(Profil.changementDeBut('force', 'les_deux', {})).toBe(null);                  // la charge d'abord sur les barres des deux côtés, pas de programme du coach
+    const v = Profil.changementDeBut('muscle', 'force', { duCoach: true, blocOuvert: true });
+    expect(v.titre).toBe('Tu passes de Muscle à Force.');
+    expect(v.lignes).toEqual(['Ton bloc en cours va à son terme. Le suivant suit ton nouveau but.',
+      'Sur tes barres principales, je monte la charge et je garde les reps.', 'Ton programme a été construit pour ton ancien but.']);
+    expect(Profil.changementDeBut('muscle', 'force', { blocOuvert: false }).lignes).toEqual(['Sur tes barres principales, je monte la charge et je garde les reps.']);
+    const carnet = Profil.changementDeBut('muscle', 'force', { duCoach: true, blocOuvert: true, sansCoach: true });
+    expect(carnet.lignes).toEqual(['Ton programme a été construit pour ton ancien but.']);
+    expect(carnet.options[1].sous).toBe('Tes séances restent telles quelles.');
+    expect(Profil.changementDeBut('muscle', 'force', { sansCoach: true })).toBe(null);
+    expect(Profil.changementDeBut(null, 'forme', { duCoach: true }).titre).toBe('Ton but devient Forme et santé.');
+    // Une séance ouverte : « Refaire mon programme » ne s'ouvrirait pas, il n'est donc pas proposé.
+    expect(Profil.changementDeBut('muscle', 'force', { duCoach: true, sansRefaire: true }).options.map((o) => o.cle)).toEqual(['garder']);
   });
 
   test('« Ton temps » : les quatre réponses, une phrase pour « moins » et « varie » seulement ; le choix écrit `temps_reponse` seul', () => {
@@ -293,7 +346,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
 
 describe('60-2b — les phrases d\'aide, écrites une fois dans profil.js', () => {
   test('⚠️ DISCRIMINANT — les trois phrases sont celles d’ECRAN-PROFIL §4 bis, au mot près', () => {
-    expect(Profil.aideObjectif()).toBe('Il choisit la zone de ton premier bloc de programme : Lourd pour la force, Mix pour le muscle.');
+    expect(Profil.aideObjectif()).toBe('Ton but règle tes reps, la façon de monter ta charge et la construction de ton programme.');
     expect(Profil.AIDE_PRIORITES).toBe('Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut ' +
       'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche.');
     const o = {};

@@ -41,7 +41,10 @@ const attendre = (page, sel, motif) => page.waitForFunction((a) => { const n = d
       // Le temps qui passe entre deux battements, sans l'attendre.
       window.__saut = 0;
       const D = Date;
-      window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + window.__saut); } static now() { return D.now() + window.__saut; } };
+      // Le même prototype que la vraie `Date`, comme `horloge.js` : une classe dérivée n'est plus une `Date` pour l'app une fois l'horloge fixée.
+      const S = function (...a) { return a.length ? new D(...a) : new D(D.now() + window.__saut); };
+      S.prototype = D.prototype; S.now = () => D.now() + window.__saut; S.parse = D.parse; S.UTC = D.UTC;
+      window.Date = S;
       // La montre de papier.
       const m = window.__montre = { f: null, a: null };
       const mesure = { addEventListener: (n, f) => { m.f = f; }, startNotifications: async () => mesure };

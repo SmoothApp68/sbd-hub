@@ -67,7 +67,8 @@ describe('le croisement', () => {
     const l = lire([['presse', 100, 5], ['tirage', 50, 5], ['pigeon', null, null, 60], ['planche', null, null, 60]].map((x) => [1].concat(x)),
       [].concat(...['presse', 'tirage'].map((s) => [[9, s, 40, 5], [6, s, 100, 5], [3, s, 120, 5]]), ...['pigeon', 'planche'].map((s) => [[9, s, null, null, 30], [6, s, null, null, 60], [3, s, null, null, 90]])));
     expect(l.lui.map((c) => c.slug)).toEqual(['planche']);
-    expect(T.texteEntre(l.lui[0].entre)).toMatch(/^1 séance entre-temps, le plus souvent des tenues de 1 min 30\.$/);
+    expect(T.texteEntre(l.lui[0].entre)).toBe('1 séance entre-temps.');
+    expect(T.texteEntre({ seances: 6, habituel: { de: 60, a: 90, secondes: true } }).replace(/\u00a0/g, ' ')).toBe('6 séances entre-temps, le plus souvent des tenues de 1 min à 1 min 30.');
   });
 });
 

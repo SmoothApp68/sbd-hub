@@ -280,7 +280,7 @@
   }
   function texteEntre(e) {
     var n = e.seances, t = n + (n > 1 ? ' séances' : ' séance') + ' entre-temps', h = e.habituel;
-    if (!h) return t + '.';
+    if (!h || n < 4) return t + '.';   // « le plus souvent » ne se dit pas de deux ou trois séances
     var f = function (v) { return h.secondes ? M().formatDuree(v) : String(v); };
     return t + ', le plus souvent des ' + (h.secondes ? 'tenues' : 'séries') + ' de ' + (h.de === h.a ? f(h.de) : f(h.de) + ' à ' + f(h.a)) + (h.secondes ? '.' : h.a > 1 ? ' reps.' : ' rep.');
   }

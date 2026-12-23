@@ -58,7 +58,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
     let liberer = null;
     const ctx = {
       console: { warn: () => {} },
-      racine: { location: { pathname: '/' } },
+      racine: { location: { pathname: '/' } }, doc: { activeElement: null },
       Cache: { lireTout: () => Promise.resolve([]), lireBrouillon: () => Promise.resolve(null),
                lireAttente: () => Promise.resolve([]), lireMeta: () => Promise.resolve(null),
                lireLeLocal: () => Promise.resolve({ seance: null, attente: [], seanceLue: true, fileLue: true }),
@@ -93,7 +93,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       vidanger: () => {}, lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}
     };
     vm.createContext(ctx);
-    ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'ecranTenu', 'chargerCache', 'chargerSeanceLocale', 'chargerBrouillonLocal']
+    ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'onEcrit', 'ecranTenu', 'chargerCache', 'chargerSeanceLocale', 'chargerBrouillonLocal']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     return { ctx, journal,
       // La synchronisation en vol se libère quand elle a commencé (l'entrée enchaîne plusieurs `await`).
@@ -799,6 +799,7 @@ describe('121 — `oublierSocial` : « Quitter » et un autre compte qui entre r
     const onglet = { attrs: { 'data-demandes': '2' }, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } };
     const ctx = {
       $: (id) => (id === 'onglet-jeu' ? onglet : null),
+      doc: { querySelectorAll: () => [] },
       // L'état de A : ses liens (deux demandes reçues, le badge), son fil, sa guilde, un geste confirmé, un refus, ce
       // qu'il a publié.
       social: { liens: { demandesRecues: [{ pseudo: 'x' }, { pseudo: 'y' }] }, liensBruts: [{ lien: 'demande_recue' }], liensN: 3,

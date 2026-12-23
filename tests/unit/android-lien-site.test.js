@@ -13,9 +13,9 @@ const V2 = path.join(__dirname, '../../v2');
 const liens = JSON.parse(fs.readFileSync(path.join(V2, '.well-known/assetlinks.json'), 'utf8'));
 
 describe('le site reconnaît l’app Android', () => {
-  test('une seule déclaration : ouvrir toutes les adresses du site, pour app.trainbase', () => {
+  test('une seule déclaration : ouvrir toutes les adresses du site et parler avec la page, pour app.trainbase', () => {
     expect(liens).toHaveLength(1);
-    expect(liens[0].relation).toEqual(['delegate_permission/common.handle_all_urls']);
+    expect(liens[0].relation).toEqual(['delegate_permission/common.handle_all_urls', 'delegate_permission/common.use_as_origin']);
     expect([liens[0].target.namespace, liens[0].target.package_name]).toEqual(['android_app', 'app.trainbase']);
   });
 

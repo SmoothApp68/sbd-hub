@@ -106,9 +106,8 @@
   }
   function volumeVisible(contexte) {
     var c = contexte || {};
-    // « Muscle seulement » est une décision de la construction (`THCibles.ciblesPour` rend `null` ailleurs), jamais un but comparé ici.
-    var Cibles = racine.THCibles;
-    return !!Cibles && Cibles.ciblesPour({ objectif: c.objectif }) !== null && construisVisible(c);
+    // Le réglage du volume n'a de sens que pour une spécialité bâtie sur des cibles par muscle (`programme.volume`), jamais un but comparé ici.
+    return racine.THModele.specialiteDe(c.objectif).programme.volume === 'cibles' && construisVisible(c);
   }
 
   function ecransVisibles(contexte) {

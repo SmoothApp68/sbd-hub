@@ -971,8 +971,8 @@ const NOTIONS = [
       'ligne du repos long au « Pourquoi » la lisent. La carte de l’ordre NE la lit PAS : elle lit « polyarticulaire » (MOTEUR §9.27 bis, ' +
       'delta 191 : deux notions, deux lecteurs).' },
   { notion: 'l’isolation (des muscles au catalogue, moins de trois ; sans muscle connu : ni l’un ni l’autre)', pr: '124-U3',
-    module: 'moteur.js', fonction: 'estIsolation', lecteurs: ['profil.js', 'plan.js', 'app.js', 'generateur.js', 'routines.js'],
-    parAilleurs: { 'profil.js': ['avecIsolation'], 'plan.js': ['polyarticulaireDe'], 'app.js': ['optionsDeConsigne'], 'generateur.js': ['verifierAssociation'], 'routines.js': ['supersetsHabituels'] },
+    module: 'moteur.js', fonction: 'estIsolation', lecteurs: ['profil.js', 'plan.js', 'app.js', 'generateur.js', 'routines.js', 'construction-par-cibles.js'],
+    parAilleurs: { 'profil.js': ['avecIsolation'], 'plan.js': ['polyarticulaireDe'], 'app.js': ['optionsDeConsigne'], 'generateur.js': ['verifierAssociation'], 'routines.js': ['supersetsHabituels'], 'construction-par-cibles.js': ['servirLesPriorites'] },
     raison: 'audit du 16/10/2026 (01 #15) : pour un exercice sans muscle connu, la salle (`avecIsolation`) n’en faisait pas ' +
       'une isolation, la dégressive du plan si ; une définition, lue aux deux endroits (MOTEUR §10 bis et §14 : « la ' +
       'même définition que la salle »). 175 (MOTEUR §9.7 bis) : le gros cran — le plancher de son test ne descend pas sous 8 reps ' +
@@ -1621,6 +1621,11 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'disaitMoinsDeTemps', lecteurs: ['deraille.js'],
     raison: 'MOTEUR §9.18 et §9.24 (27/11/2026, décision 77) : une seule lecture de la réponse. `reponseDeTemps` ouvre la carte de ' +
       '« J’ai peu de temps » ; la semaine qui déraille n’ajoute rien (ni « Répartir » ni « Ajouter »). Aucun littéral « moins » ailleurs.' },
+  { notion: 'le temps déclaré qu’un programme peut remplir (« J’ai de la marge » compris ; muet quand le coach se tait)', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'dureeARemplir', lecteurs: ['app.js'],
+    par: ['cibleDuProgramme'],
+    parAilleurs: { 'app.js': ['ctxDeConstruction'] },
+    raison: '« J’ai de la marge » ne donne aucune cible au raccourci, mais la durée déclarée reste le temps à remplir : une fonction, lue par la chaîne de construction.' },
   { notion: 'la durée que le programme construit doit tenir (la durée déclarée, avec « C’est mon maximum », « Moins en ce moment » ou « Ça varie »)', pr: '60-U13',
     module: 'moteur.js', fonction: 'cibleDuProgramme', lecteurs: ['app.js'],
     // 66D : lue une fois (`cibleDuProgrammeConstruit`) par le raccourci et par les supersets (`assemblerLeProgramme`).
@@ -2413,7 +2418,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'parler.js'],
+    lecteurs: ['moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'parler.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +
@@ -2488,18 +2493,17 @@ const NOTIONS = [
   // `Modele.specialiteDe(objectif)`. Un fait (une table), pas une décision : ce sont les fonctions du coach qui décident. Les invariants (R4, I148, I125, I100, I40) gardent
   // leur littéral : un invariant qui lirait la table vérifierait la table avec elle-même. `profil.js` est la liste de la base (`OBJECTIFS`, `ENTRETIEN_CLES`).
   { notion: 'la spécialité du but d’entraînement (ce que le but change)', pr: 'correctif 26/11/2026',
-    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js'],
+    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
-      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'ouvrirApercuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['ecransVisibles'], 'profil.js': ['lignesDeCeQuiChange'] },
+      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'ouvrirApercuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['ecransVisibles'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
     interditAilleurs: {
       motif: /\b(?:objectif|obj|objectifDe\([^()]*\))\s*[!=]==?\s*'(?:force|muscle|les_deux|forme|calisthenie)'|\[\s*'(?:force|muscle|les_deux|forme|calisthenie)'\s*,\s*'(?:force|muscle|les_deux|forme|calisthenie)'/,
       raison: 'un but comparé à la main : lire `Modele.specialiteDe(objectif)` (la fiche de spécialité)',
       sauf: {
         'profil.js': 'la liste des buts de la base (`OBJECTIFS`, `ENTRETIEN_CLES`, la validité d’une donnée en base) : un métier de la base, pas du coach',
         'generateur.js': 'les invariants du générateur (`verifierProgramme` : R4 « un repère de ratio hors Force / Les deux », I148 « une pause hors Force ») gardent leur littéral : un invariant qui lirait la table la vérifierait avec elle-même',
-        'construction-par-cibles.js': 'le module des cibles de volume est PAR NATURE celui du but « Muscle » (PR 4a, 11/12/2026) : `ciblesPour` rend null pour tout autre but ; `sans_reponse` (même gabarit « standard ») est exclu exprès, la fiche de spécialité ne les distingue pas',
-        'construction.js': 'les contrôles du validateur de construction (I303 bloquant en Muscle et Les deux, I317 en Force et Les deux) gardent leur littéral : un contrôle qui lirait la table de la fiche la vérifierait avec elle-même',
+        'construction.js': 'les contrôles du validateur de construction (I317 en Force et Les deux) gardent leur littéral : un contrôle qui lirait la table de la fiche la vérifierait avec elle-même',
         'plan.js': 'la liste des buts du plan (`OBJECTIFS_DU_PLAN`, I40 : le fondement porte la clé de la personne) et les invariants I100 et I125 gardent leur littéral'
       } },
     raison: 'fiche de spécialité (26/11/2026) : ce que le but change se lit à UN endroit, `Modele.SPECIALITES` ; un `=== \'force\'` écrit à la main dans le coach ou un écran redonnerait deux vérités. ' +

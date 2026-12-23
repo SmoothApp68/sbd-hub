@@ -18459,21 +18459,17 @@ const SETS_IMPORTES = [
       JSON.stringify(tousLesNoms(ap)));
     await fermerApercu();
 
-    const abdosDuBas = (a) => { const k = a.cartes[1]; const x = k && k.exos.filter((y) => y.nom === nomDe('releve_de_genoux_suspendu') || y.nom === nomDe('crunch_poulie'))[0];
-      return x ? x.series : null; };
+    const abdosDeLaSemaine = (a) => [].concat.apply([], a.cartes.map((k) => k.exos)).filter((y) => y.nom === nomDe('releve_de_genoux_suspendu') || y.nom === nomDe('crunch_poulie'))
+      .reduce((n, x) => n + parseInt(x.series, 10), 0);
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle' }, 4);
-    const sansTronc = abdosDuBas(ap);
+    const sansTronc = abdosDeLaSemaine(ap);
     await fermerApercu();
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle', priorites: ['tronc'] }, 4);
-    const avecTronc = abdosDuBas(ap);
-    // 12/12/2026 (PR « branchement ») : Muscle passe par les cibles de volume ; l'abdominal vise 3 séries ici sans priorité, 4 avec (le haut de sa plage,
-    // plafond de ligne de 4) ; 13/12/2026 : le stabilisateur ne compte plus au volume, donc 2 sans priorité et 3 avec — la priorité ajoute UNE série, comme avant, et le compte vient d'UNE seule source.
-    // 16/12/2026 (le muscle principal décide) : avec la priorité, la boucle du remplissage tournait en rond (dos, 400 tours) et s'arrêtait au hasard sur 3 séries ;
-    // elle s'arrête maintenant sur la cible de l'abdominal prioritaire (8, le haut de sa plage) : 4 séries sur la ligne du bas (plafond de ligne), comme le disait la ligne de 12/12.
-    // 20/12/2026 (M01b) : les lignes directes de triceps ajoutées changent QUELLE ligne d'abdos le remplissage rogne à 45 min (la même cible, un autre
-    // relevé : 3 sans la priorité) ; la règle est inchangée : la priorité ajoute au moins UNE série, plafond de ligne 4.
-    ok('[R60] J — ⚠️ priorité « Tronc » : la séance du bas porte des séries d’abdos de plus (3 sans la priorité, 4 avec)',
-      ap.ouverte && sansTronc === '3 × 15' && avecTronc === '4 × 15', JSON.stringify([sansTronc, avecTronc]));
+    const avecTronc = abdosDeLaSemaine(ap);
+    // 23/12/2026 (la création de programme juge la semaine entière) : la priorité se lit sur les deux séances du bas, pas sur une seule carte : le remplissage choisit
+    // laquelle des deux porte ses séries (relevé : 4 + 2 sans la priorité, 4 + 4 avec, le plafond de ligne étant 4).
+    ok('[R60] J — ⚠️ priorité « Tronc » : la semaine porte des séries d’abdos de plus (6 sans la priorité, 8 avec)',
+      ap.ouverte && sansTronc === 6 && avecTronc === 8, JSON.stringify([sansTronc, avecTronc]));
     await fermerApercu();
 
     // « Je n'en veux pas » sur le tirage d'un débutant : jamais des tractions.
@@ -21659,10 +21655,11 @@ const SETS_IMPORTES = [
       JSON.stringify(ap.cartes.map((k) => [k.reprise, k.paires, k.exos.map((x) => x[0])])));
     // Puis le raccourci (MOTEUR §9.18, 188-2 : supersets, repos, une série de moins — jamais sous 2 —, puis une isolation) : les deux
     // paires ne suffisent pas à tenir 45 min, il coupe les séries des isolations, au plus bas 2 — jamais un exercice ni une paire.
+    // 23/12/2026 : le curl garde 3 séries (le tirage du haut et le biceps en ont besoin), la séance tient toujours dans les 45 min.
     ok('[R66D] l’ajout est marqué ◆ (`.neuf`) et rangé à son rang — une isolation, à la fin ; aucun autre exercice n’est marqué ; le raccourci joue APRÈS',
       JSON.stringify(ap.cartes[0].exos.map((x) => [x[0], x[1], x[2]])) === JSON.stringify([
         ['Développé Couché (Barre)', '4 × 6', false], ['Rowing Poulie Assis', '3 × 10', false],
-        ['Développé Couché (Haltère)', '2 × 10', false], ['Curl Biceps (Haltère)', '2 × 12', false],
+        ['Développé Couché (Haltère)', '2 × 10', false], ['Curl Biceps (Haltère)', '3 × 12', false],
         ['Extension Triceps (Poulie Haute)', '2 × 12', false], ['Élévation Latérale (Haltère)', '2 × 15', true]]) &&
         ap.cartes[1].exos.every((x) => x[2] === false), JSON.stringify(ap.cartes.map((k) => k.exos)));
     ok('[R66D] rien n’est écrit à l’ouverture (aucune routine, aucun écarté)',

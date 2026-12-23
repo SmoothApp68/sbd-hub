@@ -3396,7 +3396,14 @@
     try {
       await Donnees.commenter(c.l.session_id, texte, c.reponseA ? c.reponseA.id : null);
       c.reponseA = null; c.erreur = null;
-    } catch (e) { c.erreur = erreurSociale(e, 'le commentaire'); dessinerCommentaires(); return; }
+      var champ = comm === c ? $('commentaire-texte') : null;
+      if (champ) champ.value = '';   // parti : le champ se vide ici, un simple redessin garde ce qui est tapé
+    } catch (e) {
+      c.erreur = Social.phraseDeRefusDeCommentaire(e) || phraseDuReseau('envoyer ton commentaire');
+      console.warn('Commentaire :', texteErreur(e));
+      if (comm === c) dessinerCommentaires();
+      return;
+    }
     await chargerCommentaires();
   }
   async function supprimerCommentaire(id) {
@@ -3567,21 +3574,26 @@
       return { etat: invitation ? invitation.etat : 'charge', message: invitation && invitation.message };
     }
     var ouvrir = sortirDeLInvitation;
-    var base = { etat: 'ok', pseudo: invitation.pseudo, valide: invitation.valide, fait: invitation.fait || null, erreur: invitation.erreur || null,
+    var base = { etat: 'ok', pseudo: invitation.pseudo, valide: invitation.valide, envoi: !!invitation.envoi, fait: invitation.fait || null, erreur: invitation.erreur || null,
       surOuvrirLeFil: ouvrir, surPlusTard: ouvrir,
       surMutuel: function () { return utiliserLInvitation('mutuel'); },
       surSuivre: function () { return utiliserLInvitation('suivre'); } };
     async function utiliserLInvitation(choix) {
-        try {
-          var st = await Donnees.invitationUtiliser(invitation.jeton, choix);
-          oublierInvitationEnAttente();
-          invitation.fait = st === 'accepte'
-            ? { titre: 'Tu suis ' + invitation.pseudo, texte: 'Ses séances apparaissent dans ton fil.' }
-            : st === 'demande'
-              ? { titre: 'Demande envoyée', texte: invitation.pseudo + ' confirme d’un tap' + (choix === 'mutuel' ? ' ; vous vous suivrez alors tous les deux.' : ' : tu le verras dans ton fil.') }
-              : { titre: 'Ce lien ne marche plus', texte: 'Il a déjà servi ou il a expiré. Demande-en un autre.' };
-        } catch (e) { invitation.erreur = erreurSociale(e, 'l’invitation'); }
-        dessinerInvitation();
+      var inv = invitation;
+      if (inv.envoi) return;
+      inv.envoi = true; inv.erreur = null;
+      dessinerInvitation();
+      try {
+        var st = await Donnees.invitationUtiliser(inv.jeton, choix);
+        oublierInvitationEnAttente();
+        inv.fait = st === 'accepte'
+          ? { titre: 'Tu suis ' + inv.pseudo, texte: 'Ses séances apparaissent dans ton fil.' }
+          : st === 'demande'
+            ? { titre: 'Demande envoyée', texte: inv.pseudo + ' confirme d’un tap' + (choix === 'mutuel' ? ' ; vous vous suivrez alors tous les deux.' : ' : tu le verras dans ton fil.') }
+            : { titre: 'Ce lien ne marche plus', texte: 'Il a déjà servi ou il a expiré. Demande-en un autre.' };
+      } catch (e) { inv.erreur = erreurSociale(e, 'l’invitation'); }
+      inv.envoi = false;
+      if (invitation === inv) dessinerInvitation();
     }
     return base;
   }
@@ -3592,14 +3604,18 @@
   async function rendreInvitation(jeton) {
     montrer('invitation', Routeur.INVITATION);
     ouvrirEcranSocial(false);
-    invitation = { etat: 'charge', jeton: jeton };
+    // Le même lien, déjà utilisé (ou en train de l'être) ici : ce que la personne a fait reste à l'écran.
+    if (invitation && invitation.jeton === jeton && (invitation.fait || invitation.envoi)) { dessinerInvitation(); return; }
+    var inv = invitation = { etat: 'charge', jeton: jeton };
     dessinerInvitation();
     try {
       var l = await Donnees.invitationLire(jeton);
+      if (invitation !== inv) return;
       invitation = { etat: 'ok', jeton: jeton, pseudo: l ? l.pseudo : '', valide: !!(l && l.valide) };
       // Un lien qui ne marche plus n'a plus à attendre : il ne reviendra pas à la prochaine connexion.
       if (!invitation.valide) oublierInvitationEnAttente();
     } catch (e) {
+      if (invitation !== inv) return;
       invitation = { etat: 'erreur', jeton: jeton, message: erreurSociale(e, 'l’invitation') };
     }
     dessinerInvitation();
@@ -3660,7 +3676,7 @@
         sur: function () { poserGesteSocial(Object.assign({ geste: G.RETIRER_ABONNE }, lui)); } });
     }
     if (cercle !== Social.MOI) {
-      menu.push({ geste: 'bloquer', texte: 'Bloquer', confirmer: 'Bloquer ' + p.pseudo + ' : confirmer',
+      menu.push({ geste: 'bloquer', texte: 'Bloquer', confirmer: 'Bloquer ' + p.pseudo + ' : confirmer', effet: Social.EFFET_DU_BLOCAGE,
         sur: function () {
           poserGesteSocial(Object.assign({ geste: G.BLOQUER }, lui)).then(function () { allerA(Routeur.FIL, {}, true); rendreFil(); });
         } });
@@ -4967,7 +4983,7 @@
       Rendu.rendreFeuilleSignalement($('feuille-contenu'), {
         titre: com ? 'Signaler ce commentaire de ' + p.pseudo
           : media ? 'Signaler cette ' + (media.genre === 'video' ? 'vidéo' : 'photo') + ' de ' + p.pseudo : 'Signaler ' + p.pseudo, motifs: Social.MOTIFS_SIGNALEMENT, choisi: etat.choisi, etat: etat.etat, message: etat.message,
-        texteBloquer: 'Bloquer ' + p.pseudo,
+        texteBloquer: 'Bloquer ' + p.pseudo, confirmerBloquer: 'Bloquer ' + p.pseudo + ' : confirmer', effetBloquer: Social.EFFET_DU_BLOCAGE, mot: etat.mot,
         surChoisir: function (cle) { etat.choisi = cle; etat.message = null; dessiner(); },
         surMot: function (t) { etat.mot = t; },
         surEnvoyer: async function () {
@@ -19981,9 +19997,11 @@
   // 244 — le profil d'une personne, une fois LU (`social.ami.etat === 'ok'`) : il se lit au réseau, pas dans ce que la
   // synchronisation vient d'écrire ; le re-rendre le recréait — « Se comparer » ouvert se refermait, la phrase d'un
   // refus déjà vue s'oubliait. Pas encore lu (en chargement, en erreur) : la fin de l'entrée le relit, comme avant.
+  // 23/12/2026 — la page d'invitation, une fois lue : relire un lien qu'on vient d'utiliser disait « Ce lien ne marche plus ».
   function ecranTenu() {
     return !vues.detail.hidden || !vues.routine.hidden || !vues.seance.hidden || !vues.questionnaire.hidden ||
-      !vues.recap.hidden || !vues.groupe.hidden || (!vues.ami.hidden && !!social.ami && social.ami.etat === 'ok');
+      !vues.recap.hidden || !vues.groupe.hidden || (!vues.ami.hidden && !!social.ami && social.ami.etat === 'ok') ||
+      (!vues.invitation.hidden && !!invitation && invitation.etat === 'ok');
   }
 
   async function entrerVraiment(session) {

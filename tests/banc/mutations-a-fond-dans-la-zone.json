@@ -2,7 +2,7 @@
   {
     "nom": "af-vise-sous-la-zone",
     "fichier": "v2/js/moteur.js",
-    "ancien": "vk >= Math.max(1, nombre(z.bas) || 1)",
+    "ancien": "vk >= (contexte && contexte.rateMuet === true ? 1 : Math.max(1, nombre(z.bas) || 1))",
     "nouveau": "vk >= 1",
     "banc": "aucun",
     "unitaires": [

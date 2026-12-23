@@ -28,11 +28,18 @@ if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
 let ko = 0;
 const verifier = (c, m, d) => { console.log((c ? '   ✅ ' : '   ❌ ') + m + (c || d === undefined ? '' : '  → ' + d)); if (!c) ko++; };
 
+// UNE MACHINE FIGÉE NE PROUVE RIEN (23/12/2026, specs/deltas/2026-12-23-video-qui-se-fige.md). Quand la vidéo échoue, la page dit si ELLE dessinait :
+// un compteur à elle, qui ne lit rien de l'app. Page normale : l'app a tort, échec. Page figée : on rejoue une fois ; figée encore, « non vérifié » sur
+// une PR, échec la nuit (`BANC_NUIT`), pour que le contrôle ne disparaisse jamais sans que personne le voie.
+const FIGEE = { parSeconde: 3, trou: 4000 };   // relevé : 6 à 9 dessins par seconde, trou de 2,2 s au plus quand l'app a tort ; 0,7 à 1,3 et 8 s au moins, machine figée
+const estFigee = (r) => r.parSeconde < FIGEE.parSeconde || r.trou > FIGEE.trou;
+const nonVerifie = (m, d) => { if (process.env.BANC_NUIT) return verifier(false, m + ' : non vérifié, machine figée, deux fois', d); console.log('   ⚠️ ' + m + ' : non vérifié, machine figée, deux fois  → ' + d); };
+
 const DISQUES = [20, 10, 5, 2.5, 1.25];
 const OBJET = { cle: 'locomotive', n: 4, masse: 70, singulier: 'locomotive', pluriel: 'locomotives', legende: 'une locomotive diesel ≈ 70 t', phrase: '≈ 4 locomotives' };
 function vue(o) {
   return { trois_d: true, aujourdhui: '2027-01-01', qui: 'banc', salleCharge: o.salle || null, salleAvance: o.salle || null,
-    medaillesAnnee: { total: 3, niveaux: { or: 3, argent: 0, bronze: 0 }, medailles: [] }, ors: { gagnes: 3, enTitre: 1, jusqua: '2026-12-31' },
+    medaillesAnnee: { total: 3, exercices: 2, medailles: [{ types: [{ cle: 'force' }], exercice: 'Développé Couché (Barre)', charge: 135, reps: 5, jour: '2026-11-17' }] },
     bilan: { vide: false, periode: { type: 'annee', cle: '2026', libelle: '2026', debut: '2026-01-01', fin: '2026-12-31' }, reps: { reps: 0, series: 0 }, barres: null,
       tonnes: { kg: 300000, objet: OBJET }, tete: { mode: 'tonnes', kg: 300000, objet: OBJET, nonComptees: 0 },
       zones: [{ cle: 'dos', libelle: 'Dos', pct: 60 }, { cle: 'bras', libelle: 'Bras', pct: 40 }],
@@ -50,8 +57,10 @@ const CAS = [
   ['avance', 'machine, 20 → 300', { avance: { de: 20, a: 300 }, salle: { kind: 'machine', pas: 2.5, nb: 30 } }, '300'],
   ['avance', 'lest, 1 → 2 (aucun disque aussi petit)', { avance: { de: 1, a: 2 }, salle: { kind: 'lest', disques: DISQUES } }, '2']
 ];
+// Tous les objets de l'échelle (`THBilans`), et un total au-delà des seize objets dessinés.
+const OBJETS = require(path.join(R, 'v2/js/bilans.js')).ECHELLE.map((o) => [o.cle, 8]).concat([['avion', 21]]);
 // Un mois complet : la plaque la plus haute (un objet, un dessin, trois records, des noms longs).
-const MOIS = { records: [{ nom: 'Presse à cuisses', mesure: '200 kg × 12' }, { nom: 'Soulevé de Terre (Barre)', mesure: '180 kg × 4' }, { nom: 'Développé Incliné (Haltères)', mesure: '80 kg × 13' }],
+const MOIS = { records: [{ nom: 'Presse à cuisses', mesure: '200 kg × 12', types: [{ cle: 'serie' }] }, { nom: 'Soulevé de Terre (Barre)', mesure: '180 kg × 4', types: [{ cle: 'lourde' }, { cle: 'force' }] }, { nom: 'Développé Incliné (Haltères)', mesure: '80 kg × 13', types: [{ cle: 'reps' }] }],
   qui: 'testeur', sexe: 'homme', bilan: { vide: false, periode: { type: 'mois', cle: '2026-11', nom: 'novembre', libelle: 'novembre 2026', debut: '2026-11-01', fin: '2026-11-30' },
     tete: { mode: 'tonnes', kg: 173500, objet: { phrase: '≈ 4 tramways' }, nonComptees: 0 }, tonnes: { kg: 173500 }, exercices: [],
     chargeMois: { slug: 'x', nom: 'Développé Couché (Barre)', variante: 'barre', kg: 100, reps: null }, muscles: [{ muscle: 'pectoraux', libelle: 'Pectoraux', series: 40 }, { muscle: 'quadriceps', libelle: 'Quadriceps', series: 52.5 }] } };
@@ -96,6 +105,20 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
       const lu = pret ? await fin(b.page) : 'jamais prêt';
       verifier(juste(lu, veut) && !b.erreurs.length, cle + ' · ' + nom + ' : « ' + veut + ' »', lu + ' ' + b.erreurs.join(' | '));
       if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, cle + '-' + veut + '.png') });
+    }
+    // Chaque objet de l'échelle a SA scène : une scène qui tombe écrit « 3D indisponible » à la place (les totaux de 60 à 137 t, le 23/12/2026).
+    // En mouvement réduit : la scène entière, dessinée une fois à sa dernière image, sans jouer l'animation : aucune course avec le message « jouer » de l'hôte, et moins long sur GitHub.
+    // L'hôte charge aussi les deux écrans d'après : ici, seulement l'ouverture et les tonnes (trois scènes montées par objet, sinon).
+    await b.page.emulateMedia({ reducedMotion: 'reduce' });
+    await b.page.evaluate(() => { const o = window.THBilan3D.ouvrir; window.THBilan3D.ouvrir = (h, x) => o(h, Object.assign({}, x, { sequence: x.sequence.filter((e) => e.cle === 'ouverture' || e.cle === 'tonnes') })); });
+    for (const [cle, n] of OBJETS) {
+      b.erreurs.length = 0;
+      const v = vue({}), kg = n * 10000, objet = { cle: cle, n: n, masse: 10, singulier: cle, pluriel: cle + 's', legende: cle, phrase: '≈ ' + n + ' ' + cle + 's' };
+      v.bilan.tonnes = { kg: kg, objet: objet }; v.bilan.tete = { mode: 'tonnes', kg: kg, objet: objet, nonComptees: 0 };
+      const pret = await aller(b.page, v, 'tonnes');
+      const lu = await b.page.evaluate(() => { const d = document.querySelector('#annee iframe.on').contentDocument; return { cv: [...d.querySelectorAll('canvas')].some((c) => c.style.display !== 'none' && c.width > 0), ex: d.querySelector('.ex').textContent, dit: d.querySelector('#b0a').textContent.replace(/\s+/g, ' ').trim() }; });
+      verifier(pret && lu.cv && !/indisponible/i.test(lu.ex) && lu.dit === '≈ ' + n + ' ' + cle + 's' && !b.erreurs.length, 'tonnes · ' + n + ' × ' + cle + ' : la scène se dessine et dit « ≈ ' + n + ' »', JSON.stringify(lu) + ' ' + b.erreurs.join(' | '));
+      if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, 'tonnes-' + cle + '.png') });
     }
     await b.nav.close();
 
@@ -169,6 +192,9 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
     b = await ouvrir(GL, { width: 240, height: 440 });
     await b.page.evaluate(() => {
       window.LOG = [];
+      // Posé AVANT le lecteur : il compte les images de l'écran 3D, et les coupe après `COUPE` d'entre elles.
+      window.addEventListener('message', (e) => { if (!e.data || e.data.bilan !== 'cadre') return;
+        if (window.COUPE !== null && window.COUPE !== undefined && window.IMAGES >= window.COUPE) e.stopImmediatePropagation(); else window.IMAGES++; });
       Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true });
       // la règle du navigateur, avec l'état RÉEL d'activation de Chromium
       Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => { const a = navigator.userActivation.isActive;
@@ -194,26 +220,55 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
       const b0 = document.querySelector('#annee .partage'), t0 = performance.now(); window.CARNET = [];
       const noter = (quoi) => window.CARNET.push({ a: Math.round(performance.now() - t0), quoi });
       new MutationObserver(() => noter(b0.textContent)).observe(b0, { childList: true });
+      // Les images de l'écran 3D, et les dessins de la page (indépendants de l'app).
+      window.IMAGES = 0; window.DESSINS = [];
       if (window.VraiRec) return;
+      const dessin = (t) => { window.DESSINS.push(t); requestAnimationFrame(dessin); }; requestAnimationFrame(dessin);
       window.VraiRec = window.MediaRecorder;
       window.MediaRecorder = class extends window.VraiRec {
         constructor(...a) { super(...a); this.addEventListener('dataavailable', (e) => { if (window.RATE) e.stopImmediatePropagation(); window.CARNET.push({ quoi: '(' + e.data.size + ' octets)' }); }); }
       };
     });
     const dits = (l) => l.map((x) => x.quoi + (x.a === undefined ? '' : ' à ' + x.a + ' ms')).join(' → ');
-    await aller(b.page, vue(CAS[0][2]), 'muscle');
-    await carnet();
-    await clic(b.page.locator('#annee .partage'));
-    await clic(b.page.locator('#annee .menu-partage button').nth(1));
-    // AUCUN `evaluate` pendant l'enregistrement : Playwright y pose une activation, et le banc ne prouverait plus rien.
     const libelle = b.page.locator('#annee .partage');
-    let dit = '';
-    for (let i = 0; i < 300 && !/envoyer/.test(dit); i++) { await new Promise((ok) => setTimeout(ok, 100)); dit = await libelle.textContent(); }
-    verifier(/prête : envoyer/.test(dit), 'l’enregistrement fini, le bouton propose d’envoyer', dits(await b.page.evaluate(() => window.CARNET)));
-    await clic(libelle);
-    await new Promise((ok) => setTimeout(ok, 400));
-    const log = await b.page.evaluate(() => window.LOG);
-    verifier(log.length === 1 && log[0].actif && /\.(mp4|webm)$/.test(log[0].fichier), 'la feuille de partage s’ouvre UNE fois, dans le toucher, avec la vidéo', JSON.stringify(log));
+    const filmer = async () => {
+      await aller(b.page, vue(CAS[0][2]), 'muscle');
+      await carnet();
+      await clic(b.page.locator('#annee .partage'));
+      await clic(b.page.locator('#annee .menu-partage button').nth(1));
+      // AUCUN `evaluate` pendant l'enregistrement : Playwright y pose une activation, et le banc ne prouverait plus rien.
+      let dit = '';
+      for (let i = 0; i < 300 && !/envoyer|impossible/.test(dit); i++) { await new Promise((ok) => setTimeout(ok, 100)); dit = await libelle.textContent(); }
+      return { dit, lire: () => b.page.evaluate(() => { const d = window.DESSINS, s = (d[d.length - 1] - d[0]) / 1000;
+        return { carnet: window.CARNET, images: window.IMAGES, parSeconde: Math.round(d.length / s * 10) / 10, trou: Math.round(d.reduce((m, t, i) => Math.max(m, i ? t - d[i - 1] : 0), 0)) }; }) };
+    };
+    const mesure = (r) => dits(r.carnet) + ' · ' + r.images + ' images, ' + r.parSeconde + ' dessins par seconde, trou ' + r.trou + ' ms';
+    const DIRE = 'l’enregistrement fini, le bouton propose d’envoyer';
+    let clip = await filmer(), releve = null;
+    if (!/prête/.test(clip.dit)) {
+      releve = await clip.lire();
+      if (estFigee(releve)) { console.log('   … machine figée, on rejoue : ' + mesure(releve)); clip = await filmer(); releve = /prête/.test(clip.dit) ? null : await clip.lire(); }
+    }
+    if (releve && estFigee(releve)) nonVerifie(DIRE, mesure(releve));
+    else {
+      verifier(!releve, DIRE, releve && mesure(releve));
+      if (!releve) {
+        await clic(libelle);
+        await new Promise((ok) => setTimeout(ok, 400));
+        const log = await b.page.evaluate(() => window.LOG);
+        verifier(log.length === 1 && log[0].actif && /\.(mp4|webm)$/.test(log[0].fichier), 'la feuille de partage s’ouvre UNE fois, dans le toucher, avec la vidéo', JSON.stringify(log));
+      }
+    }
+
+    // L'écran 3D cesse de donner ses images : la vidéo serait une photo. Elle n'est jamais annoncée « prête », et la personne n'attend pas sans fin.
+    for (const [apres, nom] of [[3, 'les images s’arrêtent en route'], [0, 'aucune image n’arrive']]) {
+      await b.page.evaluate((n) => { window.COUPE = n; }, apres);
+      await filmer();
+      await b.page.waitForFunction(() => window.CARNET.some((x) => x.quoi === 'Vidéo impossible'), null, { timeout: 30000 }).catch(() => {});
+      const g = await b.page.evaluate(() => window.CARNET);
+      verifier(g.some((x) => x.quoi === 'Vidéo impossible') && !g.some((x) => /prête/.test(x.quoi)), nom + ' : « Vidéo impossible », jamais une vidéo figée', dits(g));
+    }
+    await b.page.evaluate(() => { window.COUPE = null; });
 
     // L'appareil n'arrive pas à filmer : la personne le LIT. L'écran qui repart effaçait le mot dans l'instant.
     await b.page.evaluate(() => { window.RATE = true; });

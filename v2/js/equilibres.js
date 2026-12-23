@@ -24,7 +24,7 @@
 // L'entrée : `{ jour: 'AAAA-MM-JJ', reglage: 'prudent'|'normal'|'franc', intention, catalogue: {slug: fiche},
 //   seances: [{ id, debut, fin, routine_id, gestes }], series: [{ session_id, exercise_slug, type_serie, douleur, rang, … }],
 //   routines: [{ id, nom, jours, exercices: [{ exercise_slug, series: [{ type_serie }] }] }], programmeDuCoach: bool,
-//   seancesParSemaine, dureeSeanceMin, periodesAllegees: [{ debut, fin }]  (188-2 : les jours, le temps, la fréquence, l'ordre),
+//   seancesParSemaine, dureeSeanceMin, sansSuperset (« Non » aux exercices enchaînés), periodesAllegees: [{ debut, fin }]  (188-2 : les jours, le temps, la fréquence, l'ordre),
 //   priorites: [clé], volume: { muscle: placeDeVolume }, ecartes: [slug], cartes: { cle: { r, le, refus } } }`.
 
 (function (racine) {
@@ -204,7 +204,9 @@
       ordreDes = Object.keys(rangs).sort(function (a, b) { return rangs[a] - rangs[b] || (a < b ? -1 : 1); });
       var seance = { id: s.id, debut: s.debut, fin: s.fin || null, statut: s.statut || null, routine_id: s.routine_id || null, lundi: lundi, jour: jourCivil, slugs: slugs,
                      gestes: liste(s.gestes).filter(function (g) { return g && /^(raccourci|machine_prise|remplacement|ajout_serie|retrait)$/.test(g.geste); }), series: series, nTravail: travail.length, prevu: liste(s.prevu), ordre: ordreDes,
-                     allegee: s.decharge === true || Moteur().dansPeriodes(e.periodesAllegees, jourCivil) };
+                     allegee: s.decharge === true || Moteur().dansPeriodes(e.periodesAllegees, jourCivil),
+                     // Second lot de la reprise (23/12/2026) : le coach a retiré des séries à cette séance (`reprise_series`).
+                     reprise: liste(s.gestes).some(function (g) { return g && g.geste === 'reprise_series'; }) };
       w.seances.push(seance);
       seancesParId[s.id] = seance;
     });
@@ -992,9 +994,10 @@
   // ── Le TEMPS : les séances écourtées ───────────────────────────────────────────────────────────────────────────
   // Écourtée : moins de 75 % des séries que sa routine prévoyait quand elle a commencé (`prevuDeLaRoutine`, gardé sur la séance ; une
   // séance d'avant le 23/12/2026 ne le porte pas : elle n'est pas jugée), ou « J'ai peu de temps ». Une séance plus longue
-  // que prévu ne compte jamais. Les séances d'une période allégée sont écartées (ni comptées ni jugées).
+  // que prévu ne compte jamais. Les séances d'une période allégée sont écartées (ni comptées ni jugées), et celles où le coach a lui-même retiré
+  // des séries pour une reprise aussi (`reprise`) : faire ce que le coach demandait n'est pas écourter.
   function ecourteeOuNon(s) {
-    if (s.allegee) return null;
+    if (s.allegee || s.reprise) return null;
     var raccourci = s.gestes.some(function (g) { return g && g.geste === 'raccourci'; });
     if (raccourci) return true;
     var prevu = s.prevu.reduce(function (t, x) { return t + x.n; }, 0);
@@ -1063,7 +1066,8 @@
     c.propositions = [{ type: 'duree', cle: 'duree|' + propose, libelle: 'Régler mes séances sur ' + propose + ' min', minutes: propose }];
     c.libelleRefus = declare ? 'Garder ' + declare + ' min' : 'Garder comme ça';
     c.reperes = [
-      propose + ' min : la durée réelle de tes séances écourtées. Pour tenir dedans, je groupe d’abord des exercices en supersets, puis je raccourcis ' +
+      propose + ' min : la durée réelle de tes séances écourtées. Pour tenir dedans, je ' +
+        (e.sansSuperset ? 'raccourcis d’abord ' : 'groupe d’abord des exercices en supersets, puis je raccourcis ') +
         'les repos des isolations, puis je retire une série aux exercices secondaires (jamais sous 2), et seulement ensuite une isolation en double. ' +
         'Jamais une priorité ni un grand mouvement (squat, soulevé, poussée, tirage).',
       'Une séance longue ne déclenche rien ; seule une séance écourtée compte. Les décharges ne comptent pas.'

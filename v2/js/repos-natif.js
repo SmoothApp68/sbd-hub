@@ -43,7 +43,8 @@
 
   // `env` : { version, Notification, serviceWorker }. Un seul objet par page ; les envois se suivent (jamais un retrait qui double une pose).
   function creer(env) {
-    var posee = '', serie = '', file = Promise.resolve();
+    // `mots` : le texte de la carte, gardé tant que la séance ne change pas (`relire`) ; il fait partie de ce qui est posé.
+    var posee = '', serie = '', mots = null, file = Promise.resolve();
     var gere = function () { return env.version >= ENVELOPPE_MIN && !!env.Notification && !!env.serviceWorker; };
     var permis = function () { return gere() && env.Notification.permission === 'granted'; };
     function enSuite(f) { file = file.then(f).catch(function (e) { posee = ''; if (racine.console) racine.console.warn('Repos sur l’écran verrouillé :', e && e.message); }); return file; }
@@ -63,16 +64,18 @@
         try { return Promise.resolve(env.Notification.requestPermission()).then(function (p) { return p === 'granted'; }, function () { return false; }); }
         catch (e) { return Promise.resolve(false); }
       },
-      // Appelée à chaque rendu du minuteur : n'envoie que ce qui change. `texte` est une fonction, lue seulement à l'envoi.
+      // Appelée à chaque rendu du minuteur : n'envoie que ce qui change. `texte` est une fonction, relue après `relire`.
       suivre: function (chrono, muet, visible, texte, pas, maintenant) {
         if (!permis()) return;
-        var v = voulu(chrono, muet, visible, maintenant), k = cle(v);
+        var v = voulu(chrono, muet, visible, maintenant);
+        if (!v) mots = null; else if (mots === null) mots = texte() || '';
+        var k = v ? cle(v) + mots : '';
         if (k === posee) return;
         // Page cachée, repos fini : c'est Android qui sonne ; la page ne retire l'alerte qu'à son retour.
         if (!v && !visible) return;
         posee = k;
         if (!v) { enSuite(function () { return retirer(null); }); return; }
-        var o = options(v, texte(), pas);
+        var o = options(v, mots, pas);
         enSuite(function () { return env.serviceWorker.ready.then(function (r) { return r.showNotification('Repos', o); }).then(function () { return retirer(o.tag); }); });
       },
       // La série à faire, `{ titre, texte }` ou `null`. `lire` n'est appelée que page cachée.
@@ -86,8 +89,15 @@
           return env.serviceWorker.ready.then(function (r) { return r.showNotification(s.titre, { tag: ETIQUETTE_SERIE, body: s.texte, silent: true }); });
         });
       },
+      // La séance a changé (charge corrigée, série ajoutée, exercice remplacé) : la carte se redit au prochain rendu, si ses mots changent.
+      relire: function () { mots = null; },
+      // Rien de cette page n'est sur l'écran verrouillé : l'app s'ouvre (la page d'avant a pu mourir en laissant sa carte), ou change de compte.
+      toutRetirer: function () {
+        posee = serie = ''; mots = null;
+        if (permis()) enSuite(function () { return retirerLes([ETIQUETTE, ETIQUETTE_MUETTE, ETIQUETTE_SERIE]); });
+      },
       // Un geste fait SUR la notification : Android a déjà la nouvelle heure, la page ne la renvoie pas.
-      dejaDit: function (chrono, muet, visible, maintenant) { posee = cle(voulu(chrono, muet, visible, maintenant)); },
+      dejaDit: function (chrono, muet, visible, maintenant) { var v = voulu(chrono, muet, visible, maintenant); posee = v ? cle(v) + (mots || '') : ''; },
       // À l'échéance, lue AVANT `suivre` : le repos est encore confié à Android (page cachée, ou figée puis rouverte après la fin), donc il
       // sonne ou a déjà sonné. Page visible, la notification s'est retirée `MARGE_MS` plus tôt : c'est la page qui sonne.
       androidSonne: function () { return permis() && posee !== ''; }

@@ -83,7 +83,7 @@ describe('Défaut 3 — le jeton du jour sans ne se lève que sur une séance or
     const k = K([b3(), b3(), z3(), l3(), r3(2), z3()]);
     expect(k.etat).toBe('zero_rep');
     expect(jourSans(k)).toBe(false);
-    expect(gris(k)).toBe('140 kg × 0 : pas encore. Je baisse à 132,5 kg.');
+    expect(gris(k)).toBe('140 kg × 0 : pas encore. Je baisse à 125 kg.');   // 23/12/2026 : pour de bon, la même charge qu'après une seule rep
   });
   test('0, légère, retour 140 × 2 / 1 / 1, 0 : la règle B aussi', () => {
     const r = [g(140, 2, 'travail', 10), g(140, 1, 'travail', 10), g(140, 1, 'travail', 10)];

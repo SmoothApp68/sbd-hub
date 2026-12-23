@@ -102,7 +102,8 @@
   // personne qui débute (la question lui est inutile : l'option reste dans Programme, au programme créé).
   function supersetsVisibles(contexte) {
     var c = contexte || {};
-    var debute = c.depuis === COMMENCE || c.historique === 'debutant' || c.anciennete === Profil().ANCIENNETE_DEBUTANT;
+    // Le niveau que le coach lit, quand il est connu (« Je commence » dit il y a des mois peut être dépassé) ; à défaut, la réponse.
+    var debute = c.anciennete ? c.anciennete === Profil().ANCIENNETE_DEBUTANT : c.depuis === COMMENCE || c.historique === 'debutant';
     return !!c.objectif && !!Modele().specialiteDe(c.objectif).supersetsAuProgramme && programmeAConstruire(c) && !debute;
   }
   // « Combien de tractions fais-tu ? » : un programme à construire, quand la réponse peut y changer quelque chose : jamais en Calisthénie (`DEPART` la
@@ -242,6 +243,7 @@
     return {
       historique: nul(p.historique_declare),
       anciennete: nul(p.anciennete),
+      debutantFin: nul(p.debutant_fin),       // lu avec `anciennete` (`Reco.profilDesReponses`), jamais écrit par un écran
       depuis: depuisDe(p),
       notees: noteesDe(p),
       seances: nul(p.seances_par_semaine),
@@ -1090,7 +1092,7 @@
     var lignes = (Reco() && Reco().lignesDesIsolations(Reco().profilDesReponses(etat.rep), { aujourdhui: new Date() })) || [];
     var proposees = lignes.filter(function (l) { return l.etat !== 'pas_utile'; });
     var blocs = proposees.map(function (l) {
-      return { type: 'voix', texte: l.libelle + ' · ' + (l.etat === 'utile' ? 'utile' : 'facultatif') + ', ' + Modele().nombre(l.seriesMax, 0) + ' séries par semaine au plus' +
+      return { type: 'voix', texte: l.libelle + ' · ' + (l.etat === 'utile' ? 'utile' : 'facultatif') + ', jusqu\u2019à ' + Modele().nombre(l.seriesMax, 0) + ' séries de plus par semaine' +
         (etat.minutes && etat.minutes[l.cle] ? ', ' + Modele().dureeEnMinutes(etat.minutes[l.cle]) + ' de plus dans la séance qui le reçoit' : '') + '. ' + l.texte };
     });
     blocs.push({ type: 'puces', cle: 'isolation', multiple: true, valeurs: Array.isArray(etat.rep.isolations) ? etat.rep.isolations : [],

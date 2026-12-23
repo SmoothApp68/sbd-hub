@@ -1,0 +1,47 @@
+package app.trainbase;
+
+import android.app.Activity;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.browser.customtabs.CustomTabsCallback;
+import androidx.browser.customtabs.CustomTabsSession;
+import androidx.browser.trusted.TrustedWebActivityIntentBuilder;
+
+import com.google.androidbrowserhelper.trusted.LauncherActivityMetadata;
+import com.google.androidbrowserhelper.trusted.SessionStore;
+import com.google.androidbrowserhelper.trusted.SharedPreferencesTokenStore;
+import com.google.androidbrowserhelper.trusted.TwaLauncher;
+import com.google.androidbrowserhelper.trusted.splashscreens.SplashScreenStrategy;
+
+/**
+ * Le lanceur de la bibliothèque, tel quel, qui confie en plus sa session à {@link Canal}. La bibliothèque ne la donne qu'à l'écran de
+ * démarrage (« la page est prête à s'ouvrir ») : c'est là qu'on la prend, sans rien refaire du lancement.
+ */
+final class Lanceur extends TwaLauncher {
+    private final Activity ecran;
+
+    Lanceur(Activity ecran, LauncherActivityMetadata reglages) {
+        super(ecran, reglages.launchingBrowser, SessionStore.makeSessionId(ecran.getTaskId()),
+                new SharedPreferencesTokenStore(ecran), reglages.launchingBrowserToken);
+        this.ecran = ecran;
+    }
+
+    @Override
+    public void launch(TrustedWebActivityIntentBuilder page, CustomTabsCallback ecoute, @Nullable SplashScreenStrategy accueil,
+                       @Nullable Runnable suite, @Nullable FallbackStrategy secours) {
+        super.launch(page, ecoute, new SplashScreenStrategy() {
+            @Override
+            public void onTwaLaunchInitiated(String paquet, TrustedWebActivityIntentBuilder p) {
+                if (accueil != null) accueil.onTwaLaunchInitiated(paquet, p);
+            }
+
+            @Override
+            public void configureTwaBuilder(TrustedWebActivityIntentBuilder p, @NonNull CustomTabsSession session, Runnable prete) {
+                Canal.de(ecran).adopter(session, getProviderPackage());
+                if (accueil != null) accueil.configureTwaBuilder(p, session, prete);
+                else prete.run();
+            }
+        }, suite, secours);
+    }
+}

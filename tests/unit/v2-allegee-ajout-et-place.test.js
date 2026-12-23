@@ -159,7 +159,7 @@ describe('PR 4 — l’app allège l’exercice qu’on vient d’ajouter', () =
       planActuel: () => T.planDeSeance(entree()),
       apresGeste: async () => { ctx.gestes++; } };
     vm.createContext(ctx);
-    ['exerciceAjoute', 'allegeePourAjout'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['exerciceAjoute', 'retirerLesLignesDuCoach', 'allegeePourAjout'].forEach((n) => vm.runInContext(extraire(n), ctx));
     return ctx;
   }
 
@@ -202,7 +202,7 @@ describe('PR 4 — l’app allège l’exercice qu’on vient d’ajouter', () =
     expect(corps.slice(0, corps.indexOf('Seance.insererExercice')))
       .toMatch(/return remplacerDansLaSeance\(intentionCatalogue\.remplace, exo\.slug\)/);
     const rempl = extraire('remplacerDansLaSeance');
-    expect(rempl).toMatch(/Seance\.remplacerExercice\([\s\S]*ligneDePlusPourAjout\(avant, slug\)/);
+    expect(rempl).toMatch(/Seance\.remplacerExercice\([\s\S]*apresLEntreeDUnExercice\(avant, slug\)/);
     expect(rempl).not.toMatch(/Allegee/);
     const suite = corps.slice(corps.indexOf('Seance.insererExercice'));
     expect((suite.match(/\.then\(puisAllegeeEtLigneDePlus\)/g) || [])).toHaveLength(2);

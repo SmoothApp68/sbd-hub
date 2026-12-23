@@ -68,6 +68,25 @@ describe('un repos', () => {
     const b = bac(); await b.suivre(repos(90), true, 0); await b.suivre(repos(105), true, 1); await b.suivre(repos(105), true, 2, true);
     expect(b.journal).toEqual(['pose repos 90', 'pose repos 105', 'pose repos-muet 105', 'retire repos']);
   });
+  test('⚠️ la charge corrigée pendant le repos : la carte se redit, une fois ; les mêmes mots ne repartent pas', async () => {
+    const b = bac(); let mots = 'Squat, 95 kg', lus = 0;
+    const tic = async (s) => { b.n.suivre(repos(90), false, true, () => { lus++; return mots; }, 15, T0 + s * 1000); for (let i = 0; i < 20; i++) await null; };
+    await tic(0); await tic(1); mots = 'Squat, 100 kg'; b.n.relire(); await tic(2); await tic(3); b.n.relire(); await tic(4);
+    expect([b.journal.length, lus]).toEqual([2, 3]);
+    b.n.dejaDit(repos(105), false, true, T0 + 5000);
+    b.n.suivre(repos(105), false, true, () => mots, 15, T0 + 5000); for (let i = 0; i < 20; i++) await null;
+    expect(b.journal).toHaveLength(2);
+  });
+  test('⚠️ une carte laissée par une page morte, ou par le compte qui part, se retire', async () => {
+    const b = bac({ version: 4 }); ['repos', 'repos-muet', 'serie'].forEach((t) => { b.vivantes[t] = { close: () => { delete b.vivantes[t]; } }; });
+    b.n.toutRetirer(); for (let i = 0; i < 40; i++) await null;
+    expect(Object.keys(b.vivantes)).toEqual([]);
+    await b.suivre(repos(90), true, 0); expect(b.journal).toEqual(['pose repos 90']);
+    const app = lire('v2/js/app.js');
+    expect(app).toMatch(/function oublierLaMemoireDuCompte\(\) \{[\s\S]{0,500}reposNatif\.toutRetirer\(\)/);
+    expect(app).toMatch(/function ecouterLeReposNatif\(\) \{[\s\S]{0,120}reposNatif\.toutRetirer\(\)/);
+    expect(app).toMatch(/async function sauverSeance\(\) \{\s*reposNatif\.relire\(\)/);
+  });
   test('un geste fait sur la notification n’est pas renvoyé', async () => {
     const b = bac(); await b.suivre(repos(90), false, 0);
     b.n.dejaDit(repos(105), false, false, T0 + 1000); await b.suivre(repos(105), false, 1);

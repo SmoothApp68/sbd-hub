@@ -32,21 +32,21 @@ describe('la coupure de la personne (`Moteur.coupureDuRetour`) : plus de quatre 
     expect(M.SEUIL_DE_LA_COUPURE).toBe(M.DOSES_DE_REPRISE.filter((d) => d.surOui)[0].apres);
     expect(c(['2026-11-02', '2026-11-03'], '2026-12-02')).toEqual({ avant: '2026-11-03', retour: null, remontee: 'marche' });
     expect(c(['2026-11-03'], '2026-12-01')).toBeNull();
-    expect(c(['2025-11-30', '2025-12-01'], '2026-12-02')).toEqual({ avant: '2025-12-01', retour: null, remontee: 'cran' });
+    expect(c(['2025-11-30', '2025-12-01'], '2026-12-02')).toEqual({ avant: '2025-12-01', retour: null, remontee: 'cran', moinsDeSeries: true });
     // La remontée que la carte dira : celle de la table pour CETTE coupure (un an tout juste : encore des marches).
     expect(c(['2025-12-02'], '2026-12-02').remontee).toBe('marche');
   });
   test('après le retour : encore 28 jours, plus au 29e ; les séances du retour ne la referment pas', () => {
     const h = ['2025-09-01', '2026-12-01', '2026-12-04', '2026-12-08'];
-    expect(c(h, '2026-12-01')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran' });
-    expect(c(h, '2026-12-29')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran' });
+    expect(c(h, '2026-12-01')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran', moinsDeSeries: true });
+    expect(c(h, '2026-12-29')).toEqual({ avant: '2025-09-01', retour: '2026-12-01', remontee: 'cran', moinsDeSeries: true });
     expect(c(h, '2026-12-30')).toBeNull();
   });
   test('sans séance, ou sans trou : rien ; une séance à venir ne compte pas', () => {
     expect(c([], '2026-12-01')).toBeNull();
     expect(c(['2026-11-05', '2026-11-20'], '2026-12-01')).toBeNull();
-    expect(c(['2026-06-01', '2026-11-20'], '2026-12-01')).toEqual({ avant: '2026-06-01', retour: '2026-11-20', remontee: 'marche' });
-    expect(c(['2025-09-01', '2027-01-01'], '2026-12-01')).toEqual({ avant: '2025-09-01', retour: null, remontee: 'cran' });
+    expect(c(['2026-06-01', '2026-11-20'], '2026-12-01')).toEqual({ avant: '2026-06-01', retour: '2026-11-20', remontee: 'marche', moinsDeSeries: true });
+    expect(c(['2025-09-01', '2027-01-01'], '2026-12-01')).toEqual({ avant: '2025-09-01', retour: null, remontee: 'cran', moinsDeSeries: true });
   });
 });
 
@@ -358,8 +358,11 @@ describe('le plan : la réserve affichée ne descend pas sous 2, et les invarian
 
 describe('l’écran', () => {
   const DEPART = 'Aux exercices avec une charge, je pars plus léger qu’avant. ', NIVEAU = ' Ton niveau ne change pas.';
-  const PHRASE = DEPART + 'Elle remonte quand il te reste 2 reps ou plus sur ta dernière série, jusqu’à ce que ça ralentisse.' + NIVEAU;
-  const PHRASE_MARCHES = DEPART + 'Quand tes reps passent, la charge remonte à la séance suivante, jusqu’à ta charge d’avant.' + NIVEAU;
+  // Second lot : après plus de douze semaines, la carte dit aussi « moins de séries » (la colonne `moinsDeSeries` de la table).
+  const SERIES = 'Ta première séance compte aussi moins de séries. ';
+  const MARCHES = 'Quand tes reps passent, la charge remonte à la séance suivante. Chaque exercice dit jusqu’où.';
+  const PHRASE = DEPART + SERIES + 'Elle remonte quand il te reste 2 reps ou plus sur ta dernière série, jusqu’à ce que ça ralentisse.' + NIVEAU;
+  const PHRASE_MARCHES = DEPART + MARCHES + NIVEAU;
   const f = (nom) => APP.match(new RegExp('^  (?:async )?function ' + nom + '\\b[\\s\\S]*?^  }', 'm'))[0];
   // La carte de l'accueil, sa réponse et « Annuler », sur le vrai code de l'app ; `ecrits` : ce qui part par la file du profil.
   function accueil(o) {
@@ -389,7 +392,9 @@ describe('l’écran', () => {
     const dit = (n) => accueil({ profil: { cartes_semaine: {} }, debuts: il(n) }).noeud.querySelector('.coach-fait');
     expect(dit(27)).toBeNull();
     expect(dit(30).textContent).toBe(PHRASE_MARCHES);
-    expect(dit(300).textContent).toBe(PHRASE_MARCHES);
+    expect(dit(84).textContent).toBe(PHRASE_MARCHES);
+    expect(dit(85).textContent).toBe(DEPART + SERIES + MARCHES + NIVEAU);
+    expect(dit(300).textContent).toBe(DEPART + SERIES + MARCHES + NIVEAU);
     expect(dit(366).textContent).toBe(PHRASE);
     // Les mots viennent du moteur, la carte n'en écrit aucun.
     expect(APP).not.toMatch(/On repart en douceur \?'|Non, comme d’habitude/);
@@ -475,5 +480,37 @@ describe('l’écran', () => {
     expect(carte([jour(40)]).reprise).toBeNull();
     const RENDU = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
     expect(RENDU).toMatch(/if \(hab\.reprise\) b\.appendChild\(el\('div', 'consigne-dit habituelle-pour habituelle-reprise', hab\.reprise\)\);/);
+  });
+});
+
+// 23/12/2026 — vu en lançant l'app sur un historique arrêté depuis cinq semaines : la carte ne se posait pas à l'ouverture. À l'entrée, les séances sont lues AVANT le
+// profil ; l'accueil était repeint par `chargerProfil` avant que « le profil du serveur est lu » (`niveauProfilLu`, lu par `repriseDuJour`) soit vrai, et plus rien ne le
+// redessinait ensuite. On joue `chargerProfil` lui-même : au moment où la carte du coach se repeint, le profil du serveur doit être lu.
+describe('à l’ouverture de l’app : la carte du coach de l’accueil se repeint une fois le profil du serveur lu', () => {
+  const extraire = (nom) => {
+    const m = APP.match(new RegExp('\\n  (?:async )?function ' + nom + '\\([\\s\\S]*?\\n  }\\n'));
+    if (!m) throw new Error('introuvable : ' + nom);
+    return m[0];
+  };
+  test('`chargerProfil` : quand `rendreCoachDeLAccueil` joue, `niveauProfilLu` est déjà vrai (`repriseDuJour` peut répondre)', async () => {
+    const rien = () => {};
+    const vus = [];
+    const ctx = {
+      Donnees: { monProfil: async () => ({ id: 'u1', intention: 'progresser' }) },
+      profil: null, ecranCourant: 'liste', Date, console, Object, Promise,
+      generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: false, niveauProfilLu: false,
+      userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
+      rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
+      parcoursSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, evaluerLeNiveau: rien, rendreProchaineSeance: rien, majAFaireDeProgramme: rien,
+      rendreBoutonParler: rien
+    };
+    vm.createContext(ctx);
+    ctx.rendreCoachDeLAccueil = () => { vus.push(vm.runInContext('niveauProfilLu', ctx)); };
+    ['niveauSuitLeProfil', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    await ctx.chargerProfil();
+    expect(vus).toEqual([true]);
+  });
+  test('et `repriseDuJour` attend bien ce fait (sinon le test du dessus ne garde rien)', () => {
+    expect(extraire('repriseDuJour')).toMatch(/!niveauProfilLu\) return null;/);
   });
 });

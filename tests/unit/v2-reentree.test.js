@@ -73,7 +73,7 @@ function bac() {
     lireModeRPE: () => {}, lireSourdine: () => {},
     reparerIdentifiantsManquants: () => Promise.resolve(),
     reparerFileHorsBornes: () => Promise.resolve(),
-    reparerFileConflitsEnCours: () => Promise.resolve(),
+    reparerFileRefusResolus: () => Promise.resolve(),
     reparerFileSchema: () => Promise.resolve(),
     chargerProfilLocal: () => Promise.resolve(),
     chargerProfil: () => Promise.resolve(),
@@ -86,7 +86,7 @@ function bac() {
     // 155 — la relecture des routines au retour : hors du sujet ici (son banc est routines-ecran).
     relireRoutinesAuRetour: () => Promise.resolve(false),
     // L'outil de rejeu (développement) : rien demandé ici.
-    lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}, appliquerLeLancement: () => Promise.resolve()
+    lireLiensALOuverture: () => {}, rejeuDemande: null, ouvrirRejeu: () => {}, apresSynchroAnnee: () => {}, appliquerLeLancement: () => Promise.resolve(), ouvrirLePartage: () => Promise.resolve(), suivreLaMontre: () => {}
   };
   vm.createContext(ctx);
   ['idDeSession', 'entrer', 'reentrer', 'entrerVraiment', 'onEcrit', 'ecranTenu', 'chargerCache',
@@ -227,7 +227,7 @@ describe('ce qui reste une entrée complète', () => {
 
   // P0 (28/11/2026) — par la seule fonction qui vide l'état du compte (« Quitter » et la session finie seule).
   test('`deconnecter` et le rappel sans session remettent bien la marque à zéro', () => {
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee(?:, effacer)?)?)?\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter', uid, null, portee, effacer\)/);
     expect(extraire('sessionTerminee')).toMatch(/viderEtatDuCompte\('session'\)/);
     expect(extraire('viderEtatDuCompte')).toMatch(/if \(pour === 'session' \|\| pour === 'quitter'\) \{[\s\S]*?entreeFaitePour = null/);
     // 70 — le rappel reçoit aussi l'événement (`PASSWORD_RECOVERY`).

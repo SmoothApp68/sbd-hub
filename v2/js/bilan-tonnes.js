@@ -54,7 +54,8 @@ var variant=0;
 /* L'objet de l'échelle (`bilans.js`, BILANS-V2 §1.2) : sa clé dit la scène (la piste, le parking, le dépôt, la marche) ; les nombres et les noms arrivent faits. */
 var SCENE_DE={avion:{lay:'piste'},voiture:{lay:'parking'},autocar:{lay:'parking'},tram:{lay:'depot'},loco:{lay:'depot'},cheval:{lay:'marche',pas:'trot'},elephant:{lay:'marche'},hippo:{lay:'marche'}};
 var CLE3D={locomotive:'loco',hippopotame:'hippo'}, CLE=CLE3D[O.cle]||O.cle;   /* 13/12/2026 : l'échelle des bilans nomme `locomotive` et `hippopotame`, la scène `loco` et `hippo` */
-var VAR=[{T:D.tonnes,m:O.masse,N:Math.min(O.n,16),obj:CLE,nom:O.pluriel.replace(/ /g,'\u00a0'),nom1:O.singulier.replace(/ /g,'\u00a0'),un:O.legende,lay:SCENE_DE[CLE].lay,pas:SCENE_DE[CLE].pas}];
+/* `N` : les objets DESSINÉS (seize au plus) ; `vrai` : le nombre du bilan, celui que dit la légende (le même que sur la plaque) */
+var VAR=[{T:D.tonnes,m:O.masse,N:Math.min(O.n,16),vrai:O.n,obj:CLE,nom:O.pluriel.replace(/ /g,'\u00a0'),nom1:O.singulier.replace(/ /g,'\u00a0'),un:O.legende,lay:SCENE_DE[CLE].lay,pas:SCENE_DE[CLE].pas}];
 var FILES={};FILES[CLE]=1;
 var MODELS={};
 function mt(c){return new THREE.MeshStandardMaterial({color:c,roughness:0.55,metalness:0.1,flatShading:true});}
@@ -212,7 +213,7 @@ function infraTex(mode,area,slots,lanes,rows,w,sp,R){
     for(var r3=0;r3<rows;r3++)for(var l3=0;l3<=lanes;l3++){var zb=(l3-lanes/2)*bw;rect(-r3*1.3-0.6,zb-0.012,-r3*1.3+0.6,zb+0.012,paint);}
     for(r3=0;r3<rows;r3++)rect(-r3*1.3-0.6-0.012,-lanes/2*bw,-r3*1.3-0.6+0.012,lanes/2*bw,paint);
     /* allée : axe en tirets, flèches */
-    for(x=area.x0+0.5;x<area.x1-0.5;x+=0.7)rect(x,laneZ-0.012,x+0.4,laneZ+0.012,paint);
+    for(var xa=area.x0+0.5;xa<area.x1-0.5;xa+=0.7)rect(xa,laneZ-0.012,xa+0.4,laneZ+0.012,paint);
     [area.x0+2,0.4].forEach(function(ax){g.fillStyle=paint;g.beginPath();g.moveTo(X(ax+0.45),Z(laneZ+0.3));g.lineTo(X(ax+0.15),Z(laneZ+0.15));g.lineTo(X(ax+0.15),Z(laneZ+0.24));g.lineTo(X(ax-0.3),Z(laneZ+0.24));g.lineTo(X(ax-0.3),Z(laneZ+0.36));g.lineTo(X(ax+0.15),Z(laneZ+0.36));g.lineTo(X(ax+0.15),Z(laneZ+0.45));g.closePath();g.fill();});
     usure(0.6);
   } else if(mode==='depot'){
@@ -426,7 +427,7 @@ function build1(){
     /* la légende compte les arrivées : « 3 éléphants d'Afrique », puis « ≈ 8 éléphants d'Afrique » et ce que vaut un objet */
     var done=whole>=N;
     b0a.style.opacity=whole>0||reduce?1:0;
-    b0a.textContent='';if(!(whole===0&&!reduce)){b0a.appendChild(document.createTextNode('≈ '));var em=document.createElement('em');if(!(done||reduce))em.className='dim';em.textContent=(reduce?N:whole)+' '+(whole===1&&!reduce?V.nom1:V.nom);b0a.appendChild(em);}
+    b0a.textContent='';if(!(whole===0&&!reduce)){b0a.appendChild(document.createTextNode('≈ '));var em=document.createElement('em');if(!(done||reduce))em.className='dim';var dits=done||reduce?V.vrai:Math.round(whole/N*V.vrai);em.textContent=dits+' '+(dits===1?V.nom1:V.nom);b0a.appendChild(em);}
     b0b.style.opacity=(done&&t>tEnd-0.3)||reduce?0.7:0;
     if(lightsPts)lightsPts.material.opacity=0.75+0.2*Math.sin(t*2.1);
     /* caméra : lent travelling circulaire + légère avancée (≈ grue de cinéma), cadrée pour tout contenir à la fin */

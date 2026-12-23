@@ -196,6 +196,27 @@ describe('le raccourci de temps après une réponse', () => {
   });
 });
 
+describe('« J’ai peu de temps » lit la réponse (CTD-2, 23/12/2026)', () => {
+  const vm = require('vm');
+  const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const corps = APP.match(/^  function optionsDeLaCoupe\b[\s\S]*?^  }/m)[0];
+  const paires = (supersets) => {
+    const e = base('associer-haut');
+    const ctx = { racine: {}, Profil, Generateur: G, profil: { supersets }, parSerieDeLaPersonne: () => null, INDEX: e.catalogue };
+    vm.createContext(ctx);
+    vm.runInContext(corps, ctx);
+    return Moteur.raccourcirRoutine(e.structures[0], 40, [], vm.runInContext('optionsDeLaCoupe(null, null, [], INDEX)', ctx))
+      .journal.filter((j) => j.quoi === 'superset').map((j) => [j.slug, j.avec]);
+  };
+  test('⚠️ DISCRIMINANT — « Non » : aucune paire ; sans réponse ou « Oui » : comme avant ; une paire séparée ne revient pas', () => {
+    const avant = paires(null);
+    expect(avant.length).toBeGreaterThan(0);
+    expect(paires({ choix: 'non', refus: [] })).toEqual([]);
+    expect(paires({ choix: 'oui', refus: [] })).toEqual(avant);
+    expect(paires({ choix: 'oui', refus: [[avant[0][1], avant[0][0]]] })).not.toContainEqual(avant[0]);
+  });
+});
+
 describe('« Pourquoi » du superset (MOTEUR, delta du 23/12/2026)', () => {
   test('un exercice, puis deux : les noms, le temps gagné, l\'effort ressenti ; jamais « plus de reps », aucun chiffre', () => {
     const un = Moteur.pourquoiSuperset({ avec: ['Triceps (Poulie)'] });

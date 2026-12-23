@@ -21,7 +21,7 @@ barre (machine, Smith, poulie, haltères) visé à 9 reps ou plus reçoit UNE ch
 - **En vouloir plus** : « + Chauffe » en ajoute une à mi-chemin de la charge de travail (200 kg : 140, puis 170). Des lignes écrites dans la routine gardent leur nombre.
 - **Une charge jamais faite, ou bien plus lourde que d'habitude** : la chauffe suit la charge du jour (250 kg tapés au lieu de 200 : 175). Pas de marche de plus : aucun essai
   ne teste ce saut, et ici la chauffe reste sous la charge habituelle. Pendant la recherche de charge, elle suit la charge de départ.
-- **Un muscle déjà échauffé** : toujours rien hors barre. **Reps inconnues** : la montée d'avant, on ne devine pas.
+- **Un muscle déjà échauffé** : toujours rien hors barre. **Reps inconnues** : la montée d'avant, on ne devine pas (pendant la recherche de charge, celles que le coach propose comptent).
 - **« C'est mon maximum » (Q40)** : même chauffe. Le « Pourquoi » ne dit plus « Ton temps est compté » d'une chauffe que tout le monde a ; il le dit encore à la barre.
 - **Le « Pourquoi »** d'une chauffe seule : « Tes séries visent 10 reps : une seule chauffe, à 140 kg, 70 % de 200 kg. « + Chauffe » en ajoute une. »
 

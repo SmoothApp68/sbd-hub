@@ -182,6 +182,7 @@ function bac(options) {
     local: { exercices: CATALOGUE },
     routines: (o.routines || []).slice(),
     etatRoutines: { code: o.nonLues ? 'jamais' : 'ok' },
+    adopterLaRoutineEcrite: async () => {},
     chargerRoutines: async () => { journal.chargements++; ctx.etatRoutines = { code: 'ok' };
       ctx.routines = (o.routines || []).concat(journal.routines.map((l) => Object.assign({ exercices: [] }, l))); return true; },
     sessionActive: { user: { id: 'u1' } },

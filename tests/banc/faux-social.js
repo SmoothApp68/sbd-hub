@@ -387,23 +387,20 @@ function creer(base, options) {
       return etat.reactions.filter((r) => r.session_id === s.id).length;
     },
     // ── 89 (v2_079) — l'étage 2, MUTUELS SEULEMENT. « Série comptée » : travail, charge > 0, reps > 0. ──
+    // v2_192 : aussi ceux sans charge (`charge_max` vide).
     social_exercices_ami(a) {
       if (!mutuel(etat.moi, a.p_user)) return [];
       const depuis = debutSixMois(), par = {};
-      comptees(a.p_user).filter((x) => x.debut >= depuis).forEach((x) => {
-        const e = par[x.slug] = par[x.slug] || { exercise_slug: x.slug, charge_max: 0, s: {} };
-        e.s[x.session_id] = true;
-        if (x.charge > e.charge_max) e.charge_max = x.charge;
+      etat.sessions.filter((s) => s.user_id === a.p_user && s.statut === 'terminee' && s.visibilite !== 'private' && s.debut >= depuis).forEach((s) => {
+        etat.sets.filter((t) => t.session_id === s.id && t.hors_calcul !== true && (t.type_serie || 'travail') !== 'echauffement' && (t.reps > 0 || t.duree_s > 0)).forEach((t) => {
+          const e = par[t.exercise_slug] = par[t.exercise_slug] || { exercise_slug: t.exercise_slug, charge_max: null, s: {} };
+          e.s[s.id] = true;
+          if (t.reps > 0 && t.charge_kg > 0 && t.charge_kg > e.charge_max) e.charge_max = t.charge_kg;
+        });
       });
       return Object.keys(par).map((k) => ({ exercise_slug: k, charge_max: par[k].charge_max, seances: Object.keys(par[k].s).length }))
         .sort((x, y) => (y.seances - x.seances) || (y.charge_max - x.charge_max) || x.exercise_slug.localeCompare(y.exercise_slug))
         .slice(0, 12);
-    },
-    social_series_exercice(a) {
-      if (!mutuel(etat.moi, a.p_user)) return [];
-      const depuis = debutSixMois();
-      return comptees(a.p_user).filter((x) => x.slug === a.p_slug && x.debut >= depuis)
-        .map((x) => ({ session_id: x.session_id, debut: x.debut, charge_kg: x.charge, reps: x.reps }));
     },
     // 23/12/2026 (v2_190) — ses séries de travail datées sur ces exercices, un seul objet ; MUTUELS SEULEMENT.
     social_series_communes(a) {

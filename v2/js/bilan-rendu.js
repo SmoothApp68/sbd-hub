@@ -222,7 +222,10 @@ R.DISQUES = {
   10:{R:0.225, th:0.036, c:0x2f6b47, type:'bumper'},
   5:{R:0.114, th:0.027, c:0xe6e3da, type:'change'},
   2.5:{R:0.095, th:0.020, c:0xb8423a, type:'change'},
-  1.25:{R:0.08, th:0.016, c:0xc9ccd0, type:'change', chrome:true}
+  1.25:{R:0.08, th:0.016, c:0xc9ccd0, type:'change', chrome:true},
+  1:{R:0.076, th:0.015, c:0x2f6b47, type:'change'},
+  0.5:{R:0.067, th:0.013, c:0xe6e3da, type:'change'},
+  0.25:{R:0.056, th:0.011, c:0xc9ccd0, type:'change', chrome:true}
 };
 /* profil d'un bumper (rayon, hauteur) : moyeu 25,5 mm, jante arrondie, face légèrement en creux */
 R.geoBumper = function(Rr, th, r0){
@@ -376,25 +379,63 @@ R.viserLumieres = function(L, cible, taille){
   if (taille){ var sc = L.cle.shadow.camera; sc.left = sc.bottom = -taille; sc.right = sc.top = taille; sc.updateProjectionMatrix(); }
 };
 
+/* LA CADENCE d'un geste répété `n` fois : `pas` secondes chacun, plus serré quand il y en a beaucoup, pour que tous tiennent en `max` secondes.
+   Une scène ne se coupe jamais avant son dernier geste : c'est la cadence qui s'adapte, pas la durée. */
+R.cadence = function(n, pas, max){ return n > 0 ? Math.min(pas, max/n) : pas; };
+/* tenue de la chronologie après le dernier geste (la dernière mention apparaît en 0,5 s) : `dur` = fin des gestes + R.FIN, jamais un nombre fixe */
+R.FIN = 0.6;
+
+/* la charge écrite → la pile de plaques d'une machine, de `a` à `b` (kg) au pas `pas`, `nb` plaques connues.
+   UNE lecture pour les deux écrans : `i0` et `i1` sont des rangs ENTIERS, toujours dans la pile, et le chiffre peint sur ces deux plaques est la
+   charge notée (une pile commence souvent à 10 kg puis monte de 7 en 7 : 45 kg n'est pas un multiple de 7).
+   → {i0, i1, kg:[le chiffre de chaque plaque, de la plus légère à la plus lourde]} */
+R.pile = function(a, b, pas, nb){
+  if (!(pas > 0)) pas = b > a ? b - a : 5;
+  var i0 = Math.max(0, Math.floor(a/pas + 1e-9) - 1), i1 = i0 + (b > a ? Math.max(1, Math.round((b - a)/pas)) : 0), kg = [], k;
+  for (k = 0; k < Math.max(nb || 0, i1 + 1); k++) kg.push(Math.round((k < i1 ? a + (k - i0)*pas : b + (k - i1)*pas)*100)/100);
+  return {i0:i0, i1:i1, kg:kg};
+};
+
+/* des charges (kg) → les disques, du plus lourd au plus léger, au plus près de ce que `disques` permet (gros d'abord) */
+function centiemes(disques){ return (disques || Object.keys(R.DISQUES)).map(function(x){ return Math.round(Number(x)*100); })
+  .filter(function(x){ return x > 0 && R.DISQUES[x/100]; }).sort(function(x, y){ return y - x; }); }
+/* m[t] = le plus petit nombre de disques qui font EXACTEMENT t centièmes de kg (Infinity : impossible), pour tout t jusqu'à `max` */
+function comptes(D, max){
+  var m = [0], i, j;
+  for (i = 1; i <= max; i++){ m[i] = Infinity; for (j = 0; j < D.length; j++) if (D[j] <= i && m[i-D[j]] + 1 < m[i]) m[i] = m[i-D[j]] + 1; }
+  return m;
+}
+/* le total composable le plus proche de t (à égalité, le plus léger) : une charge convertie de livres ne se compose pas, son dessin s'en approche */
+function composable(m, t){ for (var e = 0; e < m.length; e++){ if (t-e >= 0 && m[t-e] < Infinity) return t-e; if (m[t+e] < Infinity) return t+e; } return 0; }
+/* les disques d'une charge portée d'un seul tenant (ceinture lestée) : `t` kg → la liste, gros d'abord ; vide si aucun disque ne s'en approche */
+R.disquesPour = function(kg, disques){
+  var D = centiemes(disques), t = Math.max(0, Math.round(kg*100)), m = comptes(D, t + (D[0] || 0)), out = [];
+  t = composable(m, t);
+  while (t > 0){ for (var j = 0; j < D.length; j++) if (D[j] <= t && m[t-D[j]] === m[t] - 1){ out.push(D[j]/100); t -= D[j]; break; } }
+  return out;
+};
+
 /* plan de chargement « à la salle » : de la charge a (kg, barre comprise) à la charge b, par côté.
-   1. priorité : la barre FINALE la plus propre = le minimum de disques (parmi `disques` = ceux de la salle ; défaut : jeu standard 25 … 0,25) ; les gestes ne servent qu'à départager ;
+   0. chaque charge est ramenée au total composable le plus proche avec les disques de la salle (le chiffre écrit, lui, reste la vraie charge) ;
+   1. priorité : la barre FINALE la plus propre = le minimum de disques (parmi `disques` = ceux de la salle ; défaut : tout `R.DISQUES`) ; les gestes ne servent qu'à départager ;
    2. parmi ces états finaux : garder les disques de l'intérieur (ceux de a), retirer ceux qui gênent en commençant par l'extérieur,
       puis enfiler les autres du plus gros (intérieur) au plus petit ; jamais un disque plus lourd que le dernier gardé ; moins de gestes d'abord ;
    → {a:[disques de a, intérieur → extérieur], b:[état final], keep:[…], off:[…, intérieur → extérieur], add:[…]} (par côté).
    Exemples (barre 20) : 140 → 145 : keep 25,25,10 + add 2,5 ; 47,5 → 57,5 : off 10,2,5,1,25 (extérieur d'abord), add 15,2,5,1,25 ; 47,5 → 80 : off tout, add 25,5 ; 140 → 160 : keep 25,25, off 10, add 20. */
 R.planCharge = function(a, b, barre, disques){
-  var D = (disques || [25,20,15,10,5,2.5,1.25,1]).map(function(x){return Math.round(x*100);}).sort(function(x,y){return y-x;});
+  var D = centiemes(disques);
   barre = barre == null ? 20 : barre;
-  var tA = Math.round((a-barre)/2*100), tB = Math.round((b-barre)/2*100);
-  function minCount(t){var m=[0],i,j;for(i=1;i<=t;i++){m[i]=1e9;for(j=0;j<D.length;j++)if(D[j]<=i&&m[i-D[j]]+1<m[i])m[i]=m[i-D[j]]+1;}return m[t];}
-  function enumer(t, maxN){var out=[];(function rec(i,rest,cur){
-    if(rest===0){out.push(cur.slice());return;} if(i>=D.length||cur.length>=maxN)return;
-    var n=Math.floor(rest/D[i]);for(var c=n;c>=0;c--){if(cur.length+c>maxN)continue;var nx=cur.concat(new Array(c).fill(D[i]));rec(i+1,rest-c*D[i],nx);}
-  })(0,t,[]);return out;}
-  var cnt = function(x){return x.map(function(v){return v/100;});};
-  var mA = minCount(tA), mB = minCount(tB);
-  var A = enumer(tA, mA)[0] || [], best = null;
-  enumer(tB, mB).forEach(function(B){
+  var tA = Math.max(0, Math.round((a-barre)/2*100)), tB = Math.max(0, Math.round((b-barre)/2*100));
+  var m = comptes(D, Math.max(tA, tB) + (D[0] || 0));
+  tA = composable(m, tA); tB = composable(m, tB);
+  /* toutes les façons de faire t avec m[t] disques, gros d'abord ; `m` coupe une branche dès qu'elle ne peut plus finir dans le compte */
+  function enumer(t){ var out = [], N = m[t]; (function rec(i, rest, cur){
+    if (rest === 0){ out.push(cur); return; } if (i >= D.length || m[rest] > N - cur.length) return;
+    for (var c = Math.min(Math.floor(rest/D[i]), N - cur.length); c >= 0; c--) rec(i+1, rest - c*D[i], cur.concat(new Array(c).fill(D[i])));
+  })(0, t, []); return out; }
+  var cnt = function(x){ return x.map(function(v){ return v/100; }); };
+  var A = enumer(tA)[0] || [], best = null;
+  enumer(tB).forEach(function(B){
     for(var k=0;k<=A.length;k++){
       var rest=B.slice(),ok=true,i;
       for(i=0;i<k;i++){var p=rest.indexOf(A[i]);if(p<0){ok=false;break;}rest.splice(p,1);}
@@ -406,7 +447,6 @@ R.planCharge = function(a, b, barre, disques){
       if(!best||cost<best.cost-1e-9||(Math.abs(cost-best.cost)<1e-9&&k>best.k))best={cost:cost,k:k,B:B,off:off,add:add};
     }
   });
-  if(!best)return {a:cnt(A),b:cnt(A),keep:cnt(A),off:[],add:[]};
   return {a:cnt(A),b:cnt(best.B),keep:cnt(A.slice(0,best.k)),off:cnt(best.off),add:cnt(best.add)};
 };
 R.version = '1.0';

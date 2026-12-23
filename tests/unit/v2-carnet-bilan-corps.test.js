@@ -77,6 +77,7 @@ describe('faits.corpsDeLAnnee : des faits, sans jugement', () => {
 function vue(corps, choix) {
   const bilan = { vide: false, periode: { type: 'annee', cle: '2026', libelle: '2026', debut: '2026-01-01', fin: '2026-12-31' },
     tonnes: { kg: 2595000, objet: { cle: 'avion', n: 14, masse: 170, singulier: 'Boeing 747', pluriel: 'Boeing 747', legende: 'x', phrase: '≈ 14 Boeing 747' } },
+    tete: { mode: 'tonnes', kg: 2595000, objet: { cle: 'avion', n: 14, masse: 170, singulier: 'Boeing 747', pluriel: 'Boeing 747', legende: 'x', phrase: '≈ 14 Boeing 747' }, nonComptees: 0 },
     zones: [{ cle: 'jambes', libelle: 'Jambes', pct: 60 }, { cle: 'dos', libelle: 'Dos', pct: 40 }],
     avance: { choisi: { slug: 'squat_barre', nom: 'Squat (Barre)', de: 100, a: 110, reps: 5, jourDe: '2025-09-07', jourA: '2026-10-15' } },
     charge: null };

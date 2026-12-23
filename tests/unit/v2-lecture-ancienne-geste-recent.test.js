@@ -58,7 +58,7 @@ describe('la synchronisation : la liste lue avant le geste', () => {
 describe('« Démarrer » : ce qui était vrai avant l’attente', () => {
   const monter = (plus) => {
     const j = { departs: 0, bloque: 0 };
-    const ctx = bac(Object.assign({ departEnCours: null, DELAI_AVANT_COMMENCER: 1500, sessionActive: {}, horsLigne: () => false, seance: null,
+    const ctx = bac(Object.assign({ demanderLaMain: () => false, departEnCours: null, DELAI_AVANT_COMMENCER: 1500, sessionActive: {}, horsLigne: () => false, seance: null,
       seancesDeLAppareil: () => ({}), seancesEtrangeres: () => [], texteErreur: String,
       seanceEnCoursBloque: () => { if (!ctx.seance) return false; j.bloque++; return true; },
       Donnees: { seancesEnCours: () => tick(20).then(() => []) }, lireActivite: async () => [],

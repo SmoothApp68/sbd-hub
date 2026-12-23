@@ -63,7 +63,7 @@ describe('l’écran', () => {
   test('sans record : la 4e tuile dit les exercices, jamais « 0 record »', () => {
     const c = rendre([], true);   // la première séance de l'exercice : rien à battre, aucune médaille (même avec un journal d'avant)
     const tuiles = [...c.querySelectorAll('.detail-tuiles .recap-tuile span')].map((n) => n.textContent);
-    expect(tuiles[3]).toBe('exercices');
+    expect(tuiles[3]).toBe('exercice');   // un seul exercice : accordé (L24)
     expect(c.querySelectorAll('.etq-record')).toHaveLength(0);
   });
 });

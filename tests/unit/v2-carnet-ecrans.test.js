@@ -59,10 +59,11 @@ describe('D3 — la note de l’exercice', () => {
 });
 
 describe('D7 — Terminer : la série remplie d’abord', () => {
-  test('rendu.js : le bloc des séries remplies vient juste après le titre, avec « La valider » et « Ne pas la garder »', () => {
+  test('rendu.js : le bloc des séries remplies vient juste après le titre, avec « Voir la série » et « Ne pas la garder »', () => {
     const i = RENDU.indexOf("var fr = el('div', 'fin-remplies');");
     expect(i).toBeGreaterThan(0);
     expect(RENDU.slice(i, i + 1400)).toMatch(/Ne pas la garder/);
+    expect(RENDU.slice(i, i + 1400)).toMatch(/libelleVoirRemplies\(vue\.remplies\)/);
   });
   test('app.js : « Ne pas la garder » est retenu pour la feuille, et TERMINER ne redemande plus', () => {
     expect(APP).toMatch(/surIgnorerRemplies: function \(\) \{ if \(feuille\) feuille\.rempliesIgnorees = true; rendreFeuille\(\); \}/);

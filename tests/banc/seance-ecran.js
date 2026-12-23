@@ -15573,6 +15573,13 @@ const SETS_IMPORTES = [
     await cliquerDossier('Delta U53', '.dossier-badge');
     await attendre(800);
     await page.click('#feuille-contenu .arreter-programme');
+    await page.waitForFunction(() => /^Arrêter le programme/.test((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''));
+    const questionL = await page.evaluate(() => ({ titre: (document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || '',
+      boutons: Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent) }));
+    ok('[C53] DISCRIMINANT (23/12/2026) — « Arrêter le programme » demande d’abord : la question, et rien n’est arrêté tant qu’on n’a pas répondu',
+      /^Arrêter le programme \?/.test(sp(questionL.titre)) && JSON.stringify(questionL.boutons) === '["Arrêter le programme","Annuler"]' &&
+        base.blocs.filter((b) => b.id === ajuste.id)[0].statut === 'en_cours', JSON.stringify(questionL));
+    await page.click('#feuille-contenu .feuille-menu .danger');
     await attendre(2000);
     const arretL = base.zones.slice(zonesAvantL);
     ok('[C53] DISCRIMINANT (53-2 ter) — l’arrêt pendant le deuxième bloc rend la zone d’avant le PROGRAMME (Lourd, la correction d’avant), origine « bloc », datée de l’arrêt',
@@ -15624,6 +15631,8 @@ const SETS_IMPORTES = [
     await cliquerDossier('Alpha U53', '.dossier-badge');
     await attendre(800);
     await page.click('#feuille-contenu .arreter-programme');
+    await page.waitForFunction(() => /^Arrêter le programme/.test((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''));
+    await page.click('#feuille-contenu .feuille-menu .danger');   // la question : « Arrêter le programme ? »
     await attendre(2000);
     const arretM = base.zones.slice(zonesAvantM);
     const dernCouche = base.zones.filter((l) => l.exercise_slug === 'cyc-couche-u53').slice(-1)[0];
@@ -15662,6 +15671,8 @@ const SETS_IMPORTES = [
     await cliquerDossier('Delta U53', '.dossier-badge');
     await attendre(800);
     await page.click('#feuille-contenu .arreter-programme');
+    await page.waitForFunction(() => /^Arrêter le programme/.test((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''));
+    await page.click('#feuille-contenu .feuille-menu .danger');   // la question : « Arrêter le programme ? »
     await attendre(2000);
     ok('[C53] l’arrêt avant le début : le bloc arrêté, aucune ligne de zone écrite',
       base.blocs.filter((b) => b.id === avantN.id)[0].statut === 'arrete' && base.zones.length === zonesAvantN,

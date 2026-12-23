@@ -1037,13 +1037,31 @@
     await poserLignesDeZone(lignes, b.id);
     rendreSaisie();
   }
+  // 23/12/2026 (revue des écrans, M31) — L'ARRÊT SE DEMANDE : un toucher arrêtait un programme de plusieurs semaines, sans question. La même
+  // feuille que « Supprimer cette routine ? », pour les deux portes (la feuille du bloc en cours et la carte de fin de cycle). L'aide dit ce que
+  // l'arrêt fait (`Moteur.lignesDArret`) : une phase (193-2) n'a pas de zone à rendre. `surRetour` : la feuille d'où l'on vient (absente : on ferme).
+  function demanderLArret(dossier, surRetour) {
+    var b = Moteur.blocEnCours(local.blocs, dossier);
+    if (!b) return;
+    Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
+      titre: 'Arrêter le programme ?',
+      sujet: dossier,
+      danger: true,
+      libelle: 'Arrêter le programme',
+      aide: 'Tes routines et tes séances restent.' + (Moteur.blocAPhases(b, routines) ? ''
+        : ' Les exercices du bloc reprennent leur zone d\u2019avant le programme, sauf ceux que tu as réglés toi-même.'),
+      surConfirmer: function () { fermerVoile(); return arreterProgramme(dossier); },
+      surAnnuler: surRetour || fermerVoile
+    });
+    ouvrirVoile($('feuille-seance'));
+  }
   function ouvrirBlocEnCours(dossier) {
     var b = Moteur.blocEnCours(local.blocs, dossier);
     if (!b) return;
     Rendu.rendreFeuilleBlocEnCours($('feuille-contenu'), {
       dossier: dossier, badge: Moteur.badgeDuBloc(b, jourDuJour(), Moteur.blocAPhases(b, routines)),
       exercices: (b.exercices || []).map(function (s) { return nomsDuCatalogue()[s] || s; }),
-      surArreter: function () { fermerVoile(); arreterProgramme(dossier); },
+      surArreter: function () { demanderLArret(dossier, function () { ouvrirBlocEnCours(dossier); }); },
       surAjuster: function () { fermerVoile(); ajusterBlocEnCours(dossier); },
       surFermer: fermerVoile
     });
@@ -15202,7 +15220,7 @@
       var b = Moteur.blocEnCours(local.blocs, d);
       if (b) ouvrirProgramme(d, b);
     },
-    surArreterProgramme: function (d) { return arreterProgramme(d); }
+    surArreterProgramme: function (d) { demanderLArret(d); }
   };
 
   // 193-4 — le bilan : lignes « Couché : 154 kg → 157,5 kg. » et l'objectif de la barre (1 rep) « Pas encore ». Les phrases sont du moteur.

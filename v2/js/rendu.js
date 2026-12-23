@@ -9336,7 +9336,7 @@
     return cible;
   }
 
-  // Le bloc en cours d'un dossier : son badge, ses exercices, et l'arrêt.
+  // Le bloc en cours d'un dossier : son badge, ses exercices, et l'arrêt (que l'app demande avant de le faire, et qui dit alors ce qu'il change).
   function rendreFeuilleBlocEnCours(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', vue.badge);
@@ -9351,7 +9351,6 @@
       entreeMenu(pa, 'Ajuster le bloc', { classe: 'ajuster-bloc', surClic: vue.surAjuster });
       cible.appendChild(pa);
     }
-    cible.appendChild(el('p', 'feuille-aide', 'Arrêter le programme rend à ces exercices la zone d’après tes séances.'));
     var pied = el('div', 'feuille-menu');
     entreeMenu(pied, 'Arrêter le programme', { classe: 'danger arreter-programme', surClic: vue.surArreter });
     cible.appendChild(pied);

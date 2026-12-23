@@ -708,7 +708,7 @@
       var par = faits.medaillesParNiveau(records);
       carte.medailles = { total: par.total, or: par.or.length, argent: par.argent.length, bronze: par.bronze.length,
         liste: par.or.concat(par.argent, par.bronze).map(function (r) {
-          return { texte: r.nom + ' ' + r.mesure, niveau: r.niveau, date: Modele.jourMois(new Date(r.debut), new Date().getFullYear()) };
+          return { texte: (noms[r.slug] || r.nom) + ' ' + r.mesure, niveau: r.niveau, date: Modele.jourMois(new Date(r.debut), new Date().getFullYear()) };
         }) };
       return carte;
     }).filter(Boolean);
@@ -1085,13 +1085,31 @@
     await poserLignesDeZone(lignes, b.id);
     rendreSaisie();
   }
+  // 23/12/2026 (revue des écrans, M31) — L'ARRÊT SE DEMANDE : un toucher arrêtait un programme de plusieurs semaines, sans question. La même
+  // feuille que « Supprimer cette routine ? », pour les deux portes (la feuille du bloc en cours et la carte de fin de cycle). L'aide dit ce que
+  // l'arrêt fait (`Moteur.lignesDArret`) : une phase (193-2) n'a pas de zone à rendre. `surRetour` : la feuille d'où l'on vient (absente : on ferme).
+  function demanderLArret(dossier, surRetour) {
+    var b = Moteur.blocEnCours(local.blocs, dossier);
+    if (!b) return;
+    Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
+      titre: 'Arrêter le programme ?',
+      sujet: dossier,
+      danger: true,
+      libelle: 'Arrêter le programme',
+      aide: 'Tes routines et tes séances restent.' + (Moteur.blocAPhases(b, routines) ? ''
+        : ' Les exercices du bloc reprennent leur zone d\u2019avant le programme, sauf ceux que tu as réglés toi-même.'),
+      surConfirmer: function () { fermerVoile(); return arreterProgramme(dossier); },
+      surAnnuler: surRetour || fermerVoile
+    });
+    ouvrirVoile($('feuille-seance'));
+  }
   function ouvrirBlocEnCours(dossier) {
     var b = Moteur.blocEnCours(local.blocs, dossier);
     if (!b) return;
     Rendu.rendreFeuilleBlocEnCours($('feuille-contenu'), {
       dossier: dossier, badge: Moteur.badgeDuBloc(b, jourDuJour(), Moteur.blocAPhases(b, routines)),
       exercices: (b.exercices || []).map(function (s) { return nomsDuCatalogue()[s] || s; }),
-      surArreter: function () { fermerVoile(); arreterProgramme(dossier); },
+      surArreter: function () { demanderLArret(dossier, function () { ouvrirBlocEnCours(dossier); }); },
       surAjuster: function () { fermerVoile(); ajusterBlocEnCours(dossier); },
       surFermer: fermerVoile
     });
@@ -1420,6 +1438,7 @@
   async function synchroniser() {
     if (syncEnCours) return;
     syncEnCours = true;
+    rendreEtatSync();
     // 148 — avant toute lecture : les gestes posés PENDANT cette synchronisation comptent. 23/12/2026 — et ceux qui attendent déjà :
     // partis de la file pendant la lecture, la liste lue avant leur envoi ne les a pas.
     gestesEnVol = {};
@@ -1685,7 +1704,7 @@
     } finally {
       // Une synchro d'une génération passée ne libère pas le verrou d'une
       // synchro d'aujourd'hui (`deconnecter` l'a déjà libéré).
-      if (generationValide(g)) syncEnCours = false;
+      if (generationValide(g)) { syncEnCours = false; rendreEtatSync(); }
     }
   }
 
@@ -2009,6 +2028,14 @@
     if (cleDuParcoursDuProfil(profil) === profilDuParcours) return;
     if (ecranCourant === 'progression') rendreProgression();
     else rendreParcours();
+  }
+  // 23/12/2026 (revue des écrans, F10) — l'accueil peint AVANT la ligne de profil (compte neuf, nouvel appareil) se repeint quand elle
+  // arrive : sans elle, le programme construit était inconnu et la carte restait sur « Démarrer une séance » jusqu'au prochain passage.
+  function accueilSuitLeProfil() {
+    if (ecranCourant !== 'liste') return;
+    rendreProchaineSeance();
+    rendreCoachDeLAccueil();
+    majAFaireDeProgramme();
   }
   // ══ 188-1 — « TA SEMAINE ET TES ÉQUILIBRES » (MOTEUR §9.27) ═══════════════════════════════════════════════════
   //
@@ -2905,11 +2932,11 @@
   }
 
   // 273 — le nom d'un jalon : les trois grandes barres par leur nom court (« Squat », « Couché », « Soulevé »), les autres
-  // par le nom court du catalogue.
+  // par le nom parlé du catalogue.
   function jalonNomme(l) {
     if (l.sorte === 'niveau') return l;
     var index = corpus().catalogue(), court = Modele.NOM_DE_BARRE[l.slug];
-    var nom = court ? court.charAt(0).toUpperCase() + court.slice(1) : Modele.nomCourt(Modele.nommer(index, l.slug));
+    var nom = court ? court.charAt(0).toUpperCase() + court.slice(1) : Modele.nomParle(Modele.nommer(index, l.slug));
     return Object.assign({}, l, { nom: nom });
   }
   // Profil › Jalons : le carnet, en lecture seule (rien n'est écrit, tout se recalcule). Les caps, les records des grandes
@@ -3848,8 +3875,7 @@
       if (mutuel && detail.length) {
         var index = corpus().catalogue() || {};
         a.resume.detail = Social.detailParExercice(detail).map(function (x) {
-          var nom = Modele.nomCourt(index[x.slug] ? index[x.slug].nom : x.slug);
-          var ligne = { nom: nom.charAt(0).toUpperCase() + nom.slice(1), fait: faits.faitDeLExercice(x.series) };
+          var ligne = { nom: Modele.nomParle(index[x.slug] ? index[x.slug].nom : x.slug), fait: faits.faitDeLExercice(x.series) };
           // 144-6 — « Comment faire » seulement quand l'exercice a une description (comme l'onglet de la page d'exercice).
           var fiche = index[x.slug];
           if (fiche && fiche.description && String(fiche.description).trim()) {
@@ -4718,9 +4744,8 @@
       nomDe: nomComplet,
       mesure: function (s) { return Modele.formatMesure(s); },
       record: function (r) {
-        var nom = Modele.nomCourt(nomComplet(r.slug));
-        var phrase = Modele.phraseDeRecord([r], nom, null, nomComplet);
-        return { nom: nom.charAt(0).toUpperCase() + nom.slice(1), phrase: phrase ? phrase[0] : null };
+        var phrase = Modele.phraseDeRecord([r], Modele.nomCourt(nomComplet(r.slug)), null, nomComplet);
+        return { nom: Modele.nomParle(nomComplet(r.slug)), phrase: phrase ? phrase[0] : null };
       },
       tonnes: tonnesSociales, duree: Modele.formatDuree, nombre: function (n) { return Modele.nombreTexte(n, 0); },
       jour: function (iso) { return Modele.jourNomme(Routeur.versDate(new Date(iso))); }, heure: Modele.heureMinute
@@ -5291,7 +5316,8 @@
     var f6 = Periode.fenetres(Periode.JOURS_DE['6m'], maintenant).courante;
     return { legende: Modele.MOTS_DE_FORCE.parSeance + ' \u00b7 6 derniers mois (' + Modele.libelleDePeriode({ genre: 'fenetre', debut: Periode.jourISO(f6.debut),
                fin: Periode.jourISO(f6.fin) }, maintenant) + ')',
-             lignes: lignes, surExercice: surExercice, surTous: surTous };
+             lignes: lignes, vide: (local.seances || []).length ? 'Aucune séance avec une charge et des reps sur 6 mois.' : 'Se remplit après ta première séance.',
+             surExercice: surExercice, surTous: surTous };
   }
 
   // ══ LA SÉANCE EN COURS ═══════════════════════════════════════════════════
@@ -5488,8 +5514,9 @@
   // retour est visible (« Tire… », « Relâche… », puis « Mise à jour… » pendant la lecture). ⚠️ C'est le seul remède manuel à l'état
   // « Données locales » : tant qu'il n'est pas « À jour », une ligne le dit (`#aide-tirage`) ; l'état lui-même ne change pas.
   var lectureManuelle = false;
+  var ETAT_SYNC = { code: 'sync', libelle: 'Synchronisation…', local: false };
   async function rafraichir() {
-    Rendu.rendreEtat($('etat-sync'), { code: 'sync', libelle: 'Synchronisation…', local: false });
+    Rendu.rendreEtat($('etat-sync'), ETAT_SYNC);
     await synchroniser();
     await chargerProfil();
     // La ligne de profil a pu ouvrir le questionnaire : on ne le recouvre pas.
@@ -5563,6 +5590,11 @@
   if (Cache.surRefusDEcriture) Cache.surRefusDEcriture(signalerLecture);
   // L'autre fenêtre demande la main : la séance en mémoire s'enregistre AVANT que le verrou soit rendu.
   if (Cache.avantDeRendre) Cache.avantDeRendre(function () { return seance ? sauverSeance() : null; });
+  // 23/12/2026 — pendant une lecture du serveur, l'état dit « Synchronisation… » et non le résultat d'avant : au lancement, l'accueil
+  // affichait « Données locales » et « Tire la liste vers le bas pour mettre à jour » pendant que la mise à jour se faisait déjà, puis les
+  // retirait sous le doigt. Déjà « À jour », la lecture de fond reste muette ; celle que la personne demande en tirant la liste se dit toujours.
+  function etatDeLecture() { return syncEnCours && (lectureManuelle || etat.code !== 'a-jour') ? ETAT_SYNC : etat; }
+
   function rendreEtatSync() {
     // 219 — la barre change de hauteur quand le texte paraît ou disparaît : re-mesurée par la même fonction que les autres.
     if (Rendu.majEnvoiBandeau($('bandeau-seance'), texteEnvoiSeance())) mesurerBarres();
@@ -5587,7 +5619,7 @@
       return;
     }
     if (carte) Rendu.rendreCarteLecture(carte, null);
-    var decide = Attente.deciderEtat(etat, attente);
+    var decide = Attente.deciderEtat(etatDeLecture(), attente);
     Rendu.rendreEtat(noeud, decide);
     // Lot 3 (changement 6) — la ligne qui dit le geste tant que l'état n'est pas « À jour » ; elle ne décide rien, elle lit la décision.
     var aide = $('aide-tirage');
@@ -6020,6 +6052,8 @@
     await appliquerChauffesAuto();
     // 91 — une séance commencée pour rejoindre un groupe : « Suivre la séance de X », puis on rejoint.
     await apresCreationPourLeGroupe();
+    // 23/12/2026 — la fiche de sécurité d'un mouvement à la barre jamais fait, avant la première série.
+    ouvrirLaFicheDeSecurite();
   }
 
   // 237 (MOTEUR §9.41, règle 6) — L'AJOUT AUTOMATIQUE : à la création de la séance seulement (jamais au rendu), pour chaque exercice dont
@@ -6861,8 +6895,7 @@
   // dans `partage-image.js` (pur). Ici, un CÂBLAGE : les séries validées, les records de `faits.recordsDuJour`, le journal des records,
   // les paris connus, les pesées. Rien n'est écrit, rien ne part sans le geste.
   function nomDePartage(slug) {
-    var n = Modele.nomCourt(catalogueIndexe()[slug] ? catalogueIndexe()[slug].nom : slug);
-    return n.charAt(0).toUpperCase() + n.slice(1);
+    return Modele.nomParle(catalogueIndexe()[slug] ? catalogueIndexe()[slug].nom : slug);
   }
   // `lignes` : des séries validées `{ exercise_slug, … }`, dans l'ordre de la séance → `[{ nom, series }]`, un par exercice.
   function exercicesDePartage(lignes) {
@@ -6922,6 +6955,7 @@
       } : null,
       surFermer: fermerRecap,
       surVoir: voirLaSeanceDuRecap,
+      surPeser: ouvrirPeseeProfil,
       surPartager: partagerLeRecap,
       surPartagerRecord: partagerUnRecordDuRecap,
       surPartagerSeance: partagerLaSeanceDuRecap,
@@ -7455,7 +7489,7 @@
   }
 
   // 154 (MOTEUR §9.26) — LA PHRASE DE L'EFFORT VISÉ sous la dernière série de travail, une fois la réponse donnée. Le plan dit sur
-  // quelle série (`x.effortVise.serie`) et la phrase. 259 : « Passer » de la barre de repos ne se retient que pour la session
+  // quelle série (`x.effortVise.serie`) et la phrase. 259 : « Sans réponse » de la barre de repos ne se retient que pour la session
   // (`effortPasse`) et n'écrit RIEN (jamais une réserve présumée).
   var effortPasse = {};
   function effortViseSurLigne(iExo, iSerie) {
@@ -7485,7 +7519,7 @@
       fine: !!(kq && kq.fine),
       choisi: s.ressenti || null,
       surChoix: function (ressenti) { noterEffort(q.iExo, q.iSerie, { ressenti: ressenti }); },
-      // 259 — « Passer » : plus de question pour cette série (session), rien d'écrit.
+      // 259 — « Sans réponse » : plus de question pour cette série (session), rien d'écrit.
       surPasser: function () { effortPasse[q.id] = true; if (chrono) chrono.question = null; rendreChrono(); }
     };
   }
@@ -10443,22 +10477,21 @@
     // 180 (A-F-02, D4) — LA MARCHE D'EN DESSOUS d'un exercice au poids du corps qui continue en reps : le catalogue la lit
     // (`Modele.marcheDEnDessous`, le rang juste en dessous de l'échelle), jamais une marche déjà dans la séance. Le plan décide.
     var dessous = {};
-    var premierEssai = {};
+    var aZero = {};
     var presentsD = seance ? (seance.exercices || []).map(function (x) { return x && x.exercise_slug; }) : [];
     Object.keys(cs).forEach(function (s) {
       var k = cs[s] && cs[s].consigne;
-      // 245 (F3, MOTEUR §9.35) — DEPUIS UNE AIDE, 0 REP STRICTE AU PREMIER ESSAI : la marche d'en dessous tout de suite. Les faits :
-      // `faits.premierEssaiRate` (le fait entier : une marche sans aide, venue d'une aide, faite une fois à 0 rep). Le plan décide.
-      var rate = faits.premierEssaiRate(corpus(), s, index);
+      // MOTEUR §9.35 — 0 REP AU POIDS DU CORPS : la marche d'en dessous tout de suite. Le fait : `faits.essaiAZero`. Le plan décide.
+      var rate = faits.essaiAZero(corpus(), s, index);
       if (!rate && (!k || k.etat !== 'etirement_reps' || Number(k.palier) !== 0)) return;
       var mD = Modele.marcheDEnDessous(index, s);
       if (mD && presentsD.indexOf(mD.slug) < 0) {
         dessous[s] = { slug: mD.slug, nom: Modele.nommer(index, mD.slug) };
-        if (rate) premierEssai[s] = true;
+        if (rate) aZero[s] = rate;
       }
     });
     return { cartes: cartes, compteurs: compteurs, noms: noms, seriesRoutine: seriesRoutine, reculsRoutine: reculsRoutine, marches: marches,
-             degressivesRoutine: degressivesRoutine, remplacants: remplacantsDesEntrees(cs, index), dessous: dessous, premierEssai: premierEssai,
+             degressivesRoutine: degressivesRoutine, remplacants: remplacantsDesEntrees(cs, index), dessous: dessous, aZero: aZero,
              // 189 (MOTEUR §14.11) — la baisse générale (lue À LA DEMANDE : le plan la demande si une carte est possible), la
              // « série de moins » en cours et les priorités de la séance, que cette réponse ne touche jamais.
              baisse: function (jourDemande) { return entreeDeLaFatigue(jourDemande || Moteur.jourCivil(seance && seance.debut)); },
@@ -11864,7 +11897,7 @@
     }
     // la ligne n'existe que s'il y a quelque chose à dire : une semaine en cours, ou une proposition possible (4 semaines, pas avant une décharge)
     var prop = proposerSemaineDeTestHorsProgramme();
-    return prop.propose ? { libelle: 'Semaine de mesure', valeur: null, surChoix: function () { ouvrirSemaineDeTest(); } } : null;
+    return prop.propose ? { libelle: 'Semaine de mesure', valeur: 'Proposée', surChoix: function () { ouvrirSemaineDeTest(); } } : null;
   }
   function proposerSemaineDeTestHorsProgramme() {
     var jour = jourDuJour();
@@ -14214,7 +14247,7 @@
       case 'materiel': return ouvrirChoixProfil('materiel', pre);
       case 'raides': return ouvrirRaidesProfil(pre);
       case 'ecartes': return ouvrirEcartesProfil(pre);
-      case 'objectif_charge': return ouvrirFeuilleObjectif(pre.slug, null, { charge: pre.charge });
+      case 'objectif_charge': return ouvrirFeuilleObjectif(pre.slug);
       case 'programme': return questionnaire ? undefined : ouvrirQuestionnaire({ refaire: true, jours: pre && pre.jours, pre: true });
       default:
         oublierParler();
@@ -14507,6 +14540,8 @@
         // Le mode s'ouvre APRÈS la fermeture de la feuille : `fermerVoile` redessine la séance, l'ordre inverse la ferait revenir.
         surModifier: function () { fermerVoile(); ouvrirReorganisation(); },
         surEnsemble: ensemblePossible() ? function () { fermerVoile(); ouvrirInviter(); } : null,
+        // 23/12/2026 — « Un imprévu » : seulement s'il reste quelque chose à faire (jamais en correction d'une séance passée).
+        surImprevu: !enEdition() && Seance.nombreDeSeriesAFaire(seance) > 0 ? function () { feuille.quoi = 'imprevu'; rendreFeuille(); } : null,
         // Revue de l'app (P1-3) — le MÊME geste que « Abandonner et tout effacer » de la feuille de fin : la confirmation
         // dès qu'une série est faite, immédiat sinon ; « Annuler » revient à ce menu.
         surAnnulerModifications: modificationAnnulable() ? function () { feuille.quoi = 'annuler-modifs'; rendreFeuille(); } : null,
@@ -14517,6 +14552,9 @@
         }
       });
     }
+    if (feuille.quoi === 'imprevu') return rendreFeuilleImprevuApp(cible, index);
+    if (feuille.quoi === 'temps-restant') return rendreFeuilleTempsRestantApp(cible);
+    if (feuille.quoi === 'securite') return rendreFeuilleSecuriteApp(cible);
     if (feuille.quoi === 'non-validees') return rendreFeuilleNonValidees(cible);
     if (feuille.quoi === 'duree') return rendreFeuilleDuree(cible, index);
     if (feuille.quoi === 'pourquoi' && feuille.vue === 'accord') return rendreAccordAssistant(cible);
@@ -15058,7 +15096,7 @@
       },
       surNoteSeance: function (v) { seance = Seance.decrire(seance, { note: v }); sauverSeance(); },
       // 115 (audit du 16/10, E4 ; décision D10) — des séries remplies mais pas validées ne partent pas en
-      // silence : une phrase d'abord, « Les valider » ou « Terminer quand même ».
+      // silence : une phrase d'abord, « Voir les séries » ou « Terminer quand même ».
       surTerminer: async function () {
         if (Seance.rempliesNonValidees(seance).length && !(feuille && feuille.rempliesIgnorees)) { feuille.quoi = 'non-validees'; rendreFeuille(); return; }
         await terminerOuDemander(verdict);
@@ -15086,6 +15124,110 @@
     rendreFeuille();
   }
 
+  // ══ UN IMPRÉVU EN SÉANCE (23/12/2026, maquette validée par Aurélien, MOTEUR « Delta du 23/12/2026 — un imprévu en séance ») ═══════════════
+  //
+  // UN point d'entrée discret (le « ⋯ » de la séance), deux gestes qui existent déjà et que cette feuille rend faciles à trouver : « La machine
+  // est prise » ouvre la feuille « Machine prise » (Plus tard, un frère, le catalogue) de l'exercice qui attend ; « Je manque de temps » ouvre le
+  // temps restant. Rien ne s'écrit ici, rien ne s'écrit dans une série, aucune alerte pendant l'effort : un geste de la personne, toujours.
+  function exerciceQuiAttend() {
+    var p = seance ? Seance.serieOuReprendre(seance) : null;
+    if (p) return p.iExo;
+    var reste = Seance.resteAFaire(seance).exercices;
+    for (var i = 0; i < reste.length; i++) if (reste[i].series.length) return i;
+    return -1;
+  }
+  function rendreFeuilleImprevuApp(cible, index) {
+    var iExo = exerciceQuiAttend();
+    var blocs = Modele.blocsDeSeance(seance, local.exercices);
+    var iBloc = iExo >= 0 ? blocDeLExercice(blocs, iExo) : -1;
+    var reste = Seance.nombreDeSeriesAFaire(seance);
+    Rendu.rendreFeuilleImprevu(cible, {
+      titre: 'Un imprévu',
+      machine: iBloc >= 0 ? {
+        sous: 'Pour ' + Modele.nommer(index, seance.exercices[iExo].exercise_slug) + ' : plus tard, un frère ou un autre exercice',
+        surClic: function () { feuille = { quoi: 'machine', iBloc: iBloc, cibleExo: iExo }; rendreFeuille(); }
+      } : null,
+      temps: reste > 0 ? {
+        sous: 'Ce qui reste à faire, et ce que le coach peut garder',
+        surClic: function () { feuille = { quoi: 'temps-restant', minutes: null }; rendreFeuille(); }
+      } : null,
+      surFermer: fermerVoile
+    });
+  }
+
+  // LE TEMPS RESTANT : la MÊME compression que « J'ai peu de temps » (`Moteur.raccourcirRoutine`), lue sur ce qui reste à faire
+  // (`Seance.resteAFaire`) ; le coach propose la carte, la personne décide. Jamais une série faite, validée ou remplie ne part.
+  function tempsRestantDeLaSeance() {
+    var index = catalogueIndexe();
+    var reste = Seance.resteAFaire(seance);
+    var complet = Moteur.structureDeRoutine(reste.exercices, index);
+    return { index: index, reste: reste, complet: complet, duree: Moteur.dureeEstimee(complet) };
+  }
+  function rendreFeuilleTempsRestantApp(cible) {
+    var t = tempsRestantDeLaSeance();
+    var minutes = feuille.minutes;
+    var voir = function (m) {
+      var n = Math.floor(Number(m));
+      if (!(n >= 1 && n <= 300)) return;
+      feuille.minutes = n;
+      rendreFeuille();
+    };
+    if (minutes && t.duree > minutes * 60) {
+      var exemptes = Generateur.exemptsDesPriorites(t.reste.exercices.map(function (l) { return l.exercise_slug; }), Profil.prioritesDe(profil), t.index);
+      var resultat = Moteur.raccourcirRoutine(t.complet, minutes, exemptes, { sansRepos: true });
+      return Rendu.rendreCarteRaccourci(cible, {
+        carte: Moteur.carteRaccourcir(t.complet, resultat, minutes, function (slug) { return Modele.nommer(t.index, slug); }, false),
+        surRaccourcir: function () {
+          var applique = Moteur.appliquerRaccourci(t.reste, resultat);
+          fermerVoile();
+          seance = Seance.appliquerLeRaccourci(seance, t.reste, applique);
+          apresStructure();
+        },
+        surGarder: fermerVoile
+      });
+    }
+    Rendu.rendreFeuilleTempsRestant(cible, {
+      aide: (minutes ? 'Ça tient : ' : 'Au rythme estimé : ') + Moteur.texteDureeEstimee(t.duree).replace(/^Environ/, 'environ') + '.',
+      minutes: minutes,
+      surVoir: voir,
+      surFermer: fermerVoile
+    });
+  }
+
+  // LA FICHE DE SÉCURITÉ, avant la première série d'un mouvement à la barre que la personne n'a jamais fait (`Modele.consigneDeSecurite`, la source
+  // dite en clair) : à l'ouverture de la séance, jamais pendant l'effort. Aucune donnée n'est écrite : « jamais fait » se lit sur l'historique, la
+  // fiche revient donc tant qu'aucune série du mouvement n'existe, et plus après. Rien sur la douleur ni la santé.
+  function fichesDeSecurite() {
+    if (!seance || enEdition()) return [];
+    var index = catalogueIndexe(), vus = {}, sortie = [];
+    (seance.exercices || []).forEach(function (e) {
+      var c = Modele.consigneDeSecurite(index, e.exercise_slug);
+      if (!c || vus[c.cle]) return;
+      var dejaFait = Modele.memeGesteQue(index, e.exercise_slug).some(function (sl) { return !jamaisFait(sl); });
+      if (dejaFait) return;
+      vus[c.cle] = true;
+      sortie.push(c);
+    });
+    return sortie;
+  }
+  function ouvrirLaFicheDeSecurite() {
+    var fiches = fichesDeSecurite();
+    if (!fiches.length) return;
+    feuille = { quoi: 'securite', fiches: fiches };
+    rendreFeuille();
+    ouvrirVoile($('feuille-seance'), function () { feuille = null; if (seance) rendreSeance(); });
+  }
+  function rendreFeuilleSecuriteApp(cible) {
+    var c = feuille.fiches[0];
+    Rendu.rendreFeuilleSecurite(cible, {
+      titre: c.titre, lignes: c.lignes, source: c.source,
+      surCompris: function () {
+        var reste = feuille.fiches.slice(1);
+        if (reste.length) { feuille.fiches = reste; rendreFeuille(); } else fermerVoile();
+      }
+    });
+  }
+
   function rendreFeuilleDuree(cible, index) {
     var instant = feuille.instant || new Date();
     var alerte = Seance.alerteDeDuree(seance, index, instant, 'terminer');
@@ -15105,8 +15247,8 @@
 
   // 115 (audit du 16/10, E4 ; décision D10) — LA PHRASE AVANT DE TERMINER. Le modèle est la confirmation de
   // « Supprimer cette séance ? » (`rendreFeuilleConfirmer`), dans la même feuille : « Terminer quand même » porte
-  // le rouge (il jette ce qui a été tapé), « Les valider » ferme la feuille et amène la première ligne en vue —
-  // la valider reste le geste de l'utilisateur, rien n'est validé à sa place.
+  // le rouge (il jette ce qui a été tapé), « Voir la série » ferme la feuille et amène la première ligne en vue —
+  // la valider reste le geste de l'utilisateur, rien n'est validé à sa place (le bouton disait « La valider » : il ne valide rien, 23/12/2026).
   function phraseNonValidees(n) {
     return n > 1
       ? n + ' séries remplies ne sont pas validées : elles ne seront pas gardées.'
@@ -15119,7 +15261,7 @@
       titre: phraseNonValidees(remplies.length),
       danger: true,
       libelle: 'Terminer quand même',
-      libelleAnnuler: 'Les valider',
+      libelleAnnuler: Rendu.libelleVoirRemplies(remplies.length),
       surConfirmer: async function () {
         await terminerOuDemander(Seance.ecartsRoutine(seance, routineDeLaSeance()));
       },
@@ -15127,7 +15269,7 @@
     });
   }
 
-  // « Les valider » : la feuille se ferme, la première série remplie vient en vue ; la valider reste le geste de
+  // « Voir la série » : la feuille se ferme, la première série remplie vient en vue ; la valider reste le geste de
   // l'utilisateur (115 E4). Partagé entre la feuille « non-validees » et la feuille de fin d'une séance vide (137).
   function amenerEnVue(p) {
     var l = p && doc.querySelector('#blocs-seance [data-iexo="' + p.iExo + '"][data-iserie="' + p.iSerie + '"]');
@@ -15604,7 +15746,7 @@
       var b = Moteur.blocEnCours(local.blocs, d);
       if (b) ouvrirProgramme(d, b);
     },
-    surArreterProgramme: function (d) { return arreterProgramme(d); }
+    surArreterProgramme: function (d) { demanderLArret(d); }
   };
 
   // 193-4 — le bilan : lignes « Couché : 154 kg → 157,5 kg. » et l'objectif de la barre (1 rep) « Pas encore ». Les phrases sont du moteur.
@@ -15829,7 +15971,7 @@
 
   // 27/11/2026 (MOTEUR §9.24, §9.18) — UNE SEULE NOTION, « LA SÉANCE D'AUJOURD'HUI » : la routine que le planning décalé place aujourd'hui
   // (« Jambes aujourd'hui · la suite se décale », `Deraille.routineDuJour`), sinon la routine qui suit la dernière faite
-  // (`Routines.routineSuivante`). Rend `{ routine, derniere }` ou null. Lue par « Prochaine séance » ; « Démarrer » et « J'ai peu de temps »
+  // (`Routines.routineSuivante` ; sans séance faite, la première du programme, `dossiersOrdonnes`). Rend `{ routine, derniere }` ou null. Lue par « Prochaine séance » ; « Démarrer » et « J'ai peu de temps »
   // reçoivent son identifiant. Le coach se tait en « Juste un carnet » : aucun planning n'est lu.
   // Le widget la lit aussi pour les jours qui viennent : `laSeanceDuJour(date)` est la même règle, `laSeanceDAujourdhui` l'applique à maintenant.
   function laSeanceDAujourdhui() { return laSeanceDuJour(new Date()); }
@@ -15840,7 +15982,12 @@
       var r = id ? routines.filter(function (x) { return x.id === id; })[0] : null;
       if (r) return { routine: r, derniere: null };
     }
-    return Routines.routineSuivante(routines, local.seances);
+    return Routines.routineSuivante(routines, local.seances, dossiersOrdonnes());
+  }
+  // Les dossiers dont l'ordre est voulu : celui que le coach a construit, puis ceux d'un bloc en cours (`dossiersDeProgramme`).
+  function dossiersOrdonnes() {
+    var construit = Profil.dossierDuProgrammeValide((profil || {}).programme_construit_dossier);
+    return (construit ? [construit] : []).concat(dossiersDeProgramme());
   }
 
   // 16/12/2026 — UNE SÉANCE RESTÉE OUVERTE (maquette « Fin d'une séance oubliée »). `Seance.finOubliee` décide (pure) ; ici on écrit les
@@ -15914,7 +16061,8 @@
   function etatDechargeAMain() {
     if (seance) return null;
     return Moteur.dechargeAMain(Moteur.cartesDesParis(parisEscalierConnus()), Moteur.blocsLusPourLaDecharge(local.blocs, profil),
-      jourDuJour(), finsAllegeesConnues(), { intention: profil && profil.intention, phase: Profil.phaseDe(profil), objectif: profil && profil.objectif });
+      jourDuJour(), finsAllegeesConnues(), { intention: profil && profil.intention, phase: Profil.phaseDe(profil), objectif: profil && profil.objectif,
+        derniereFaiteLe: faits.derniereSeance(corpus()) });
   }
   async function ecrireUnPariDeDecharge(fondement) {
     var pari = {
@@ -15977,6 +16125,8 @@
       surAutreHeure: function () { heureDeFin = null; ouvrirFeuilleDeLAccueil('heure-fin'); },
       surAbandonner: function () { ouvrirFeuilleDeLAccueil('abandon'); },
       routine: suivante ? suivante.routine : null,
+      // 23/12/2026 — une séance a déjà commencé aujourd'hui : la carte montre la SUITE, elle ne dit plus « Aujourd'hui ».
+      faiteAujourdhui: Deraille.seanceFaiteLe(local.seances, jourDuJour()),
       // Revue de l'app (P1-4) — les routines sont LUES (« ok ») et aucune n'est à suivre : « Séance vide » sur l'accueil.
       sansRoutine: !seance && etatRoutines.code === 'ok' && !suivante,
       surSeanceVide: function () { demarrerSeance(null); },
@@ -16333,7 +16483,10 @@
     // La durée dite est celle de la séance servie : la routine et les exercices que la semaine y ajoute aujourd'hui.
     var structure = structureDeLaRoutine(routine);
     if (semaineAllegeeEnCours()) {
-      return { texte: Moteur.texteDureeAllegee(Moteur.dureeEstimee(Moteur.structureAllegee(structure))),
+      // Les séries que la décharge retire se lisent sur la MÊME structure allégée que la durée (23/12/2026) : la carte disait le compte de la
+      // routine entière à côté de la durée allégée.
+      var legere = Moteur.structureAllegee(structure);
+      return { texte: Moteur.texteDureeAllegee(Moteur.dureeEstimee(legere)), seriesEnMoins: Moteur.seriesEnMoins(structure, legere),
                peuDeTemps: false };
     }
     var d = Moteur.dureeEstimee(structure);
@@ -17853,6 +18006,7 @@
           var photo = { id: P.identifiant(r.jour, Date.now(), Math.floor(Math.random() * 1e6)), jour: r.jour, pose: r.pose,
             blob: reduite.blob, largeur: reduite.largeur, hauteur: reduite.hauteur, ajoutee_a: maintenant };
           fermerVoile();
+          demanderPersistance();   // 23/12/2026 (M32) : une photo n'est que sur l'appareil, comme une séance pas encore envoyée
           surLaBasePhotos(function (db) { return P.ajouter(db, photo); }).then(function () {
             etatPhotos.liste = P.trier((etatPhotos.liste || []).concat([photo]));
           }, function () { etatPhotos.erreur = 'La photo n’a pas pu être gardée (place insuffisante sur le téléphone ?).'; })
@@ -20562,6 +20716,7 @@
     rendreCarteCycles();                       // 60-4 : la carte « Passer en cycles » lit le même profil
     jeuSuitLeProfil();                         // 64B : l'interrupteur a pu changer sur un autre appareil
     parcoursSuitLeProfil();                    // 75 : « Ton parcours » lit le sexe et les priorités
+    accueilSuitLeProfil();                     // 23/12 (F10) : la « Prochaine séance » lit le programme construit
     // 60-2a — LA LIGNE DE PROFIL EST CONNUE : c'est ICI que la décision d'ouvrir le
     // questionnaire se reprend, au premier démarrage d'un compte neuf comme aux
     // suivants. Prise sur le seul cache, elle ne routait un compte neuf qu'au
@@ -21456,16 +21611,14 @@
     };
   }
 
-  // `pre` (Parler au coach) : `{ charge }` — la charge dite, dans le champ ; rien ne s'écrit avant « Poser l'objectif ».
-  function ouvrirFeuilleObjectif(slug, apres, pre) {
+  function ouvrirFeuilleObjectif(slug, apres) {
     var index = Modele.indexerExercices(local.exercices), exo = index[slug];
     var o = objectifDe(slug);
     var seances = seancesPourObjectif(faits.seancesDeLExercice(corpus(), slug));
     var options = Modele.optionsDeRecord(exo), carnet = coachSeTaitIci();
     Rendu.rendreFeuilleObjectif($('feuille-contenu'), {
       nom: Modele.nommer(index, slug), existe: !!o,
-      pre: pre ? Parler.PHRASE_PRE : null,
-      charge: pre && pre.charge ? Modele.nombreTexte(pre.charge) : o ? Modele.nombreTexte(o.charge_kg) : '', reps: o ? o.reps : 1,
+      charge: o ? Modele.nombreTexte(o.charge_kg) : '', reps: o ? o.reps : 1,
       phrasePour: function (reps) { return Objectif.phraseDeSaisie(seances, reps, new Date(), options, carnet); },
       surValider: async function (c, r) {
         var refus = await poserObjectif(slug, c, r);
@@ -22377,6 +22530,7 @@
           poserPesee(r.pesee).catch(function () {}).then(function () {
             if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
             else if (ecranCourant === 'progression') rendreProgression();
+            else if (ecranCourant === 'recap') rendreRecap();
           });
           return null;
         },
@@ -22542,7 +22696,7 @@
           } },
         { cle: 'mesures', libelle: 'Mesures', sous: 'Poids, mensurations, photos',
           surChoix: function () { ouvrirStatsDepuis('profil', Routeur.POIDS, rendrePoids); } },
-        { cle: 'exercices', libelle: 'Exercices', sous: exos.faits + ' déjà faits',
+        { cle: 'exercices', libelle: 'Exercices', sous: exos.faits + ' ' + Modele.pluriel(exos.faits, 'déjà fait', 'déjà faits'),
           surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } },
         jeuVisible() ? { cle: 'niveau', libelle: 'Niveau', sous: 'Ton niveau, tes succès',
           surChoix: function () { allerA(Routeur.JEU, {}); rendreJeu(); } } : null
@@ -22552,8 +22706,8 @@
       // 18/12/2026 — la bêta : « Écrire à l'équipe » en tête du Profil (`THConfig.BETA_OUVERTE`) ; la même feuille que Profil › À propos.
       ecrire: ligneEcrireALEquipeEnTete(),
       kpis: [
-        { valeur: nombreGroupe(stats.seances), libelle: 'séances' },
-        { valeur: nombreGroupe(stats.series), libelle: 'séries' },
+        { valeur: nombreGroupe(stats.seances), libelle: Modele.pluriel(stats.seances, 'séance') },
+        { valeur: nombreGroupe(stats.series), libelle: Modele.pluriel(stats.series, 'série') },
         { valeur: Profil.libelleAnciennete(stats.annees), libelle: 'd’historique' }
       ],
       // 173 (refonte « Vivant », 25/10/2026) — LE PROFIL RANGÉ PAR FRÉQUENCE : « Mon coach », « Mon programme », « Moi », « Mon compte »,

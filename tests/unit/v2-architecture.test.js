@@ -1300,7 +1300,7 @@ const NOTIONS = [
       'd’un exercice ; un second assemblage dans l’écran pourrait en oublier une séance. 132 : la consigne et la ' +
       'suite le lisent par `groupesDuMoteur` (en charges virtuelles pour un exercice noté par nom, MOTEUR §10 ter).' },
   { notion: 'le premier essai d’un exercice raté à 0 rep (245, F3 : la marche d’en dessous tout de suite)', pr: '245-U6',
-    module: 'faits.js', fonction: 'premierEssaiRate', lecteurs: ['app.js'],
+    module: 'faits.js', fonction: 'essaiAZero', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['escalierDesEntrees'] },
     raison: 'MOTEUR §9.35 : un fait (une seule séance, toutes ses séries à 0 rep) ; la décision, la carte « marche d’en dessous », est celle ' +
       'de `planDeSeance` (`marcheDuDessous`) ; l’écran ne fait que donner le fait au plan.' },
@@ -1841,6 +1841,11 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'structureAllegee', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.18 (51-1 ter) : la durée allégée de la routine se lit par la même part allégée que la séance ' +
       '(`seriesAllegees`, §14.4) ; l’écran n’enlève aucune série lui-même.' },
+  { notion: 'les séries de travail qu’une semaine légère retire d’une routine', pr: 'correctif 23/12/2026',
+    module: 'moteur.js', fonction: 'seriesEnMoins', lecteurs: ['app.js'],
+    motif: /\.\s*seriesEnMoins\s*\(/,   // un appel : la carte lit le champ du même nom, déjà compté
+    raison: 'MOTEUR §9.18 : la carte de l’accueil annonce les séries que la séance allégée comptera, lues sur la même structure ' +
+      'que sa durée ; l’écran ne recompte rien.' },
   { notion: 'la routine raccourcie (le résultat accepté de « J’ai peu de temps » appliqué à ses lignes)', pr: '124-U1',
     module: 'moteur.js', fonction: 'appliquerRaccourci', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.18 : la séance démarre sur une COPIE de la routine, moins les lignes que `raccourcirRoutine` a ' +
@@ -2494,7 +2499,7 @@ const NOTIONS = [
       'La table de vérité de `v2-specialite.test.js` fixe chaque case une fois.' },
   // 19/11/2026 — les pluriels : « 1 série », « 2 séries » ; « ta dernière séance » / « tes 8 dernières séances ». Une copie locale (equilibres.js) est retirée.
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js', 'profil.js', 'moteur.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',
@@ -3203,7 +3208,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(65);   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + premierEssaiRate
+    expect(FAITS.length).toBe(65);   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 

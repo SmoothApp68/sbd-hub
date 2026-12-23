@@ -6223,7 +6223,7 @@ const SETS_IMPORTES = [
   // importée, dévalider doit la faire VRAIMENT sortir de la base.
   ok('[D3] la case annonce « Dévalider », pas « Valider »',
     (await page.evaluate(() =>
-      document.querySelector('.ligne-serie .ok-serie').getAttribute('aria-label'))) === 'Dévalider',
+      document.querySelector('.ligne-serie .ok-serie').getAttribute('aria-label'))).startsWith('Dévalider la série '),
     await page.evaluate(() =>
       document.querySelector('.ligne-serie .ok-serie').getAttribute('aria-label')));
   await page.evaluate(() => document.querySelectorAll('.ligne-serie .ok-serie')[0].click());
@@ -15374,6 +15374,13 @@ const SETS_IMPORTES = [
     await cliquerDossier('Delta U53', '.dossier-badge');
     await attendre(800);
     await page.click('#feuille-contenu .arreter-programme');
+    await page.waitForFunction(() => /^Arrêter le programme/.test((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''));
+    const questionL = await page.evaluate(() => ({ titre: (document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || '',
+      boutons: Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent) }));
+    ok('[C53] DISCRIMINANT (23/12/2026) — « Arrêter le programme » demande d’abord : la question, et rien n’est arrêté tant qu’on n’a pas répondu',
+      /^Arrêter le programme \?/.test(sp(questionL.titre)) && JSON.stringify(questionL.boutons) === '["Arrêter le programme","Annuler"]' &&
+        base.blocs.filter((b) => b.id === ajuste.id)[0].statut === 'en_cours', JSON.stringify(questionL));
+    await page.click('#feuille-contenu .feuille-menu .danger');
     await attendre(2000);
     const arretL = base.zones.slice(zonesAvantL);
     ok('[C53] DISCRIMINANT (53-2 ter) — l’arrêt pendant le deuxième bloc rend la zone d’avant le PROGRAMME (Lourd, la correction d’avant), origine « bloc », datée de l’arrêt',
@@ -15425,6 +15432,8 @@ const SETS_IMPORTES = [
     await cliquerDossier('Alpha U53', '.dossier-badge');
     await attendre(800);
     await page.click('#feuille-contenu .arreter-programme');
+    await page.waitForFunction(() => /^Arrêter le programme/.test((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''));
+    await page.click('#feuille-contenu .feuille-menu .danger');   // la question : « Arrêter le programme ? »
     await attendre(2000);
     const arretM = base.zones.slice(zonesAvantM);
     const dernCouche = base.zones.filter((l) => l.exercise_slug === 'cyc-couche-u53').slice(-1)[0];
@@ -15463,6 +15472,8 @@ const SETS_IMPORTES = [
     await cliquerDossier('Delta U53', '.dossier-badge');
     await attendre(800);
     await page.click('#feuille-contenu .arreter-programme');
+    await page.waitForFunction(() => /^Arrêter le programme/.test((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || ''));
+    await page.click('#feuille-contenu .feuille-menu .danger');   // la question : « Arrêter le programme ? »
     await attendre(2000);
     ok('[C53] l’arrêt avant le début : le bloc arrêté, aucune ligne de zone écrite',
       base.blocs.filter((b) => b.id === avantN.id)[0].statut === 'arrete' && base.zones.length === zonesAvantN,
@@ -15822,7 +15833,7 @@ const SETS_IMPORTES = [
     ok('[P55] DISCRIMINANT — les records du jour : plus dans la feuille « Terminer », dans le récap (71)',
       // 11/12/2026 — les médailles : le volume de la séance n'est plus un record ; 125 × 5 (la plus lourde : or) reste seule.
       feuille55 === 0 && sp(fin.tete) === '1 record' &&
-        JSON.stringify(fin.lignes.map(sp)) === JSON.stringify(['Médaillé u55 : 125 kg × 5']),
+        JSON.stringify(fin.lignes.map(sp)) === JSON.stringify(['Médaillé U55 : 125 kg × 5']),
       JSON.stringify([feuille55, fin]));
     await fermerRecapBanc();
     await garderRecap(false);
@@ -15850,8 +15861,8 @@ const SETS_IMPORTES = [
       som.length === 6 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && som[1].quoi === MOIS_L[ecoule.getMonth()] && som[2].neuf &&
         /Records$/.test(som[2].quoi) && som[3].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[4].quoi) &&
         /^Poids de corps/.test(som[5].quoi), JSON.stringify(som));
-    ok('[P55] le bloc Records dit le dernier, « Médaillé u55 125 kg × 5 », daté d’aujourd’hui',
-      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé u55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
+    ok('[P55] le bloc Records dit le dernier, « Médaillé U55 125 kg × 5 », daté d’aujourd’hui',
+      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.')),
       JSON.stringify(som[2]));
 
@@ -15934,10 +15945,10 @@ const SETS_IMPORTES = [
     await attendre(900);
     const rec = await page.evaluate(() => Array.from(document.querySelectorAll('#records-mois .ligne-mois')).map((x) => x.textContent));
     ok('[P55] la liste des records du mois porte le record de la séance (le volume n\u2019en est plus un)',
-      rec.filter((x) => /Médaillé u55 125\s*kg\s*×\s*5/.test(sp(x))).length === 1 &&
-        rec.filter((x) => /Médaillé u55 100\s*kg\s*×\s*5/.test(sp(x))).length === 0, JSON.stringify(rec));
+      rec.filter((x) => /Médaillé U55 125\s*kg\s*×\s*5/.test(sp(x))).length === 1 &&
+        rec.filter((x) => /Médaillé U55 100\s*kg\s*×\s*5/.test(sp(x))).length === 0, JSON.stringify(rec));
     await page.evaluate(() => Array.from(document.querySelectorAll('#records-mois .ligne-mois'))
-      .filter((x) => /Médaillé u55 125/.test(x.textContent.replace(/\u00a0/g, ' ')))[0].click());
+      .filter((x) => /Médaillé U55 125/.test(x.textContent.replace(/\u00a0/g, ' ')))[0].click());
     await attendre(1200);
     ok('[P55] un record mène à sa séance (le détail)', JSON.stringify(await visible()) === '["vue-detail"]',
       JSON.stringify(await visible()));
@@ -16224,7 +16235,7 @@ const SETS_IMPORTES = [
       JSON.stringify(base.records.filter((x) => x.session_id === enCoursJ)));
     ok('[J58] le récap (71) montre la série médaillée, la feuille plus aucune — le journal garde ce qu’il affiche',
       feuilleJ === 0 &&
-      JSON.stringify(finJ) === JSON.stringify(['Journal u58 : 150 kg × 2']),
+      JSON.stringify(finJ) === JSON.stringify(['Journal U58 : 150 kg × 2']),
       JSON.stringify([feuilleJ, finJ]));
     await fermerRecapBanc();
     await garderRecap(false);
@@ -18385,8 +18396,10 @@ const SETS_IMPORTES = [
     await fermerApercu();
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'muscle' }, 3);
     nomsJ = tousLesNoms(ap);
-    ok('[R60] J — ⚠️ « 1 à 3 ans », Muscle (qui a des abdos) : les tractions et le relevé de genoux suspendu reviennent',
-      ap.ouverte && nomsJ.indexOf(nomDe('tractions')) >= 0 && nomsJ.indexOf(nomDe('releve_de_genoux_suspendu')) >= 0, JSON.stringify(nomsJ));
+    // 23/12/2026 : sans traction dans l'historique, la poulie d'abord pour tous (comme en Forme) ; le relevé, lui, revient.
+    ok('[R60] J — ⚠️ « 1 à 3 ans », Muscle (qui a des abdos) : le relevé de genoux suspendu revient ; sans traction dans l’historique, la poulie',
+      ap.ouverte && nomsJ.indexOf(nomDe('tractions')) < 0 && nomsJ.indexOf(nomDe('tirage_poitrine_poulie')) >= 0
+        && nomsJ.indexOf(nomDe('releve_de_genoux_suspendu')) >= 0, JSON.stringify(nomsJ));
     await fermerApercu();
     ap = await apercuDe({ anciennete: 'moins_1_an', objectif: 'muscle' }, 3);
     nomsJ = tousLesNoms(ap);
@@ -18840,8 +18853,19 @@ const SETS_IMPORTES = [
         /^⏱\s/.test(cibles0.texteRepos), JSON.stringify(cibles0));
     await ouvrirMenuSeance();
     const menuS = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .feuille-menu button')).map((b) => b.textContent));
-    ok('[salle] 204 — le « ⋯ » de la séance propose Modifier, S’entraîner ensemble et Abandonner la séance (revue P1-3)', JSON.stringify(menuS) === '["Modifier","S’entraîner ensemble","Abandonner la séance"]', JSON.stringify(menuS));
+    ok('[salle] 204 — le « ⋯ » de la séance propose Modifier, S’entraîner ensemble, Un imprévu et Abandonner la séance (revue P1-3, 23/12)', JSON.stringify(menuS) === '["Modifier","S’entraîner ensemble","Un imprévu","Abandonner la séance"]', JSON.stringify(menuS));
     await capture204('menu-de-la-seance');
+    // 23/12/2026 — « Un imprévu » : deux gestes qui existent déjà (la feuille « Machine prise », le temps restant) ; rien ne s'écrit.
+    await page.click('#feuille-contenu .menu-imprevu');
+    await page.waitForSelector('#feuille-contenu .imprevu', { timeout: 5000 });
+    const imprevu = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .imprevu .mp-titre')).map((b) => b.textContent));
+    ok('[salle] 23/12 — « Un imprévu » propose « La machine est prise » et « Je manque de temps »', JSON.stringify(imprevu) === '["La machine est prise","Je manque de temps"]', JSON.stringify(imprevu));
+    await page.click('#feuille-contenu .imprevu-temps');
+    await page.waitForSelector('#feuille-contenu .champ-temps-restant', { timeout: 5000 });
+    ok('[salle] 23/12 — « Je manque de temps » demande les minutes restantes', true);
+    await page.click('#btn-fermer-feuille');
+    await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
+    await ouvrirMenuSeance();
     await page.click('#btn-fermer-feuille');
     await page.waitForFunction(() => document.getElementById('feuille-seance').hidden, null, { timeout: 5000 });
     await page.click('#bandeau-seance .bandeau-reduire');
@@ -22874,7 +22898,7 @@ const SETS_IMPORTES = [
     ok('[R71] (a) l’en-tête : le titre, le jour et les heures « … · H h MM → H h MM »',
       a.titre.length > 0 && /^\S+ (?:1er|\d{1,2}) \S+ · \d{1,2} h \d{2} → \d{1,2} h \d{2}$/.test(a.quand.replace(/[\u00a0\u202f]/g, ' ')), nbR([a.titre, a.quand]));
     ok('[R71] (a) quatre chiffres : durée (en minutes), 4 séries, 3,8 t, 1 exercice',
-      nbR(a.tuiles.map((t) => t[1])) === nbR(['durée', 'séries', 'volume', 'exercices']) &&
+      nbR(a.tuiles.map((t) => t[1])) === nbR(['durée', 'séries', 'volume', 'exercice']) &&
       /^\d+ min$/.test(a.tuiles[0][0]) && a.tuiles[1][0] === '4' && nbR(a.tuiles[2][0]) === nbR('3,8 t') && a.tuiles[3][0] === '1',
       nbR(a.tuiles));
     ok('[R71] (a) la comparaison : « 3,8 t soulevées : à peu près … » (sous « Détail » depuis le lot 3)',
@@ -22883,7 +22907,7 @@ const SETS_IMPORTES = [
     // 29/11/2026 (« Les paris en coulisse ») — plus aucun bloc des paris au récap : ni « Ce que le coach avait visé », ni « Paris tenus ».
     ok('[R71] (a) les records (or), puis sous « Détail » les séries par muscle (la fonction du bloc Volume) ; plus de bloc des paris',
       a.groupes.map((g) => g.trim()).slice(0, 4).join(' | ') === '1 record | Séries par muscle' &&
-      nbR(a.muscles) === nbR(['Grand dorsal', 'Biceps']) && nbR(a.records) === nbR(['Rowing r71 : 80 kg × 12']),
+      nbR(a.muscles) === nbR(['Grand dorsal', 'Biceps']) && nbR(a.records) === nbR(['Rowing R71 : 80 kg × 12']),
       nbR([a.groupes, a.muscles, a.records]));
     // 211 — cette séance n'est pas la première (quatre avant elle) : pas de « Point de départ ». 29/11/2026 : ni phrase des paris, ni « Mon premier pari »,
     // ni ligne de pari au récap (le compte vit à Profil › À propos de ton coach).
@@ -22924,7 +22948,7 @@ const SETS_IMPORTES = [
     const choixListe = await page.evaluate(() => Array.from(document.querySelectorAll('#recap-corps .recap-partage-choix')).map((b) => b.textContent.replace(/[\u00a0\u202f]/g, ' ')));
     ok('[R214] 19/11 — un seul « Partager » : fermé au départ, aucun bouton sur les lignes de records ; ouvert, ses choix (texte, image de la séance, un par record)',
       choixAvant.ferme === true && choixAvant.boutonsParRecord === 0 &&
-      nbR(choixListe) === nbR(['Résumé en texte', 'Image de la séance', 'Image du record : Rowing r71']), nbR([choixAvant, choixListe]));
+      nbR(choixListe) === nbR(['Résumé en texte', 'Image de la séance', 'Image du record : Rowing R71']), nbR([choixAvant, choixListe]));
     await page.evaluate(() => Array.from(document.querySelectorAll('#recap-corps .recap-partage-choix')).filter((b) => b.textContent === 'Résumé en texte')[0].click());
     await attendreQue(() => page.evaluate(() => !!window.__p214.recu));
     await page.evaluate(() => {
@@ -22940,7 +22964,7 @@ const SETS_IMPORTES = [
         texte: window.__p214.recu && window.__p214.recu.text, copie: window.__p214.copie, libelle: c ? c.textContent : b.textContent };
     });
     ok('[R214] « Partager » : bouton secondaire ; le texte court (titre, séries de travail, tonnage, records) part à la feuille de partage',
-      partage.present && partage.secondaire && /^.+\n4 séries de travail · 3,8.t\n1 record :\n• Rowing r71 : 80\skg × 12$/.test(partage.texte || '') &&
+      partage.present && partage.secondaire && /^.+\n4 séries de travail · 3,8.t\n1 record :\n• Rowing R71 : 80\skg × 12$/.test(partage.texte || '') &&
       !/coach|http/i.test(partage.texte || ''), nbR(partage));
     ok('[R214] sans feuille de partage : copié dans le presse-papiers, le bouton dit « Copié »', partage.copie === partage.texte && partage.libelle === 'Copié', nbR(partage));
     // (g) — attendre que tout soit monté, puis l'espion : rien n'a été écrit PAR le récap.
@@ -24269,7 +24293,7 @@ const SETS_IMPORTES = [
     ok('[Q78] après la dernière série de A : « Dernière série : ' + fA + '. Il t’en restait combien ? », 0 · 1 · 2 · 3 ou +',
       /^60 kg × \d+$/.test(fA.replace(/\s/g, ' ')) &&
       nb78(q2) === nb78({ texte: 'Dernière série : ' + fA + '. Il t’en restait combien ?',
-        boutons: ['0', '1', '2', '3 ou +', 'Passer'], choisi: [] }), nb78([fA, q2]));
+        boutons: ['0', '1', '2', '3 ou +', 'Sans réponse'], choisi: [] }), nb78([fA, q2]));
 
     const idA2 = p0[0].ids[1], idA1 = p0[0].ids[0];
     // 136 (audit du 16/10, E13 ; audit iPhone I-06) — LA PAGE RECHARGÉE PENDANT LE REPOS : le décompte reprend où il en
@@ -25375,7 +25399,7 @@ const SETS_IMPORTES = [
   console.log('\n══ 115. RIEN NE SE PERD À LA SAISIE (audit du 16/10, E2 et E4 ; décision D10) ══');
   //
   // Deux pertes silencieuses de la saisie, chacune par l'écran réel. E4 : « Terminer » jetait sans un mot une
-  // série remplie mais pas validée ; une phrase d'abord, « Les valider » ou « Terminer quand même ». E2 : le
+  // série remplie mais pas validée ; une phrase d'abord, « Voir la série » ou « Terminer quand même ». E2 : le
   // glissement effaçait une série FAITE (en base, avec son observation) sur l'instant ; « Série supprimée ·
   // Annuler » d'abord, la suppression réelle à la fin du délai (ou au geste suivant qui enregistre).
   {
@@ -25556,17 +25580,17 @@ const SETS_IMPORTES = [
     await page.click('#feuille-contenu .principal');
     await attendre(1200);
     const qE4 = await feuille115();
-    ok('[115-E4] DISCRIMINANT — « Terminer » avec une série remplie non validée : une phrase d’abord, [Terminer quand même] (rouge) [Les valider]',
+    ok('[115-E4] DISCRIMINANT — « Terminer » avec une série remplie non validée : une phrase d’abord, [Terminer quand même] (rouge) [Voir la série]',
       qE4.ouverte && qE4.titre === '1 série remplie n’est pas validée : elle ne sera pas gardée.' &&
-        JSON.stringify(qE4.menu) === JSON.stringify([['Terminer quand même', true], ['Les valider', false]]),
+        JSON.stringify(qE4.menu) === JSON.stringify([['Terminer quand même', true], ['Voir la série', false]]),
       JSON.stringify(qE4));
     ok('[115-E4] DISCRIMINANT — la séance n’est pas terminée tant qu’on n’a pas répondu',
       !!idE4 && base.sessions.some((x) => x.id === idE4 && x.statut === 'en_cours'), JSON.stringify(idE4));
-    await entree115('Les valider');
+    await entree115('Voir la série');
     await attendre(700);
     const valeursE4 = await page.evaluate(() => Array.from(document.querySelectorAll('.ligne-serie')).slice(1, 2)
       .map((l) => Array.from(l.querySelectorAll('input')).map((i) => i.value).join('×')));
-    ok('[115-E4] « Les valider » : la feuille se ferme, la séance continue, la ligne garde 62,5 × 6',
+    ok('[115-E4] « Voir la série » : la feuille se ferme, la séance continue, la ligne garde 62,5 × 6',
       !(await feuille115()).ouverte && JSON.stringify(await visible()) === '["vue-seance"]' &&
         valeursE4[0] === '62,5×6' && base.sessions.some((x) => x.id === idE4 && x.statut === 'en_cours'),
       JSON.stringify([valeursE4, await visible()]));
@@ -25597,7 +25621,7 @@ const SETS_IMPORTES = [
       textes: Array.from(document.querySelectorAll('#feuille-contenu .feuille-aide')).map((n) => n.textContent),
       boutons: Array.from(document.querySelectorAll('#feuille-contenu button')).map((b) => [b.textContent, b.className]),
       champs: document.querySelectorAll('#feuille-contenu .champs-fin, #feuille-contenu .question-routine, #feuille-contenu .manque-fin').length }));
-    // Avec une série remplie mais pas validée : la phrase, « Les valider » (principal) et « Abandonner » (rouge).
+    // Avec une série remplie mais pas validée : la phrase, « Voir la série » (principal) et « Abandonner » (rouge).
     await sansSeance115();
     await demarrerRoutine(ROUTINE_115.nom);
     await seanceMontee115();
@@ -25609,15 +25633,15 @@ const SETS_IMPORTES = [
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleAvec115('^Terminer la séance');
     const fE12a = await lireFeuille115();
-    ok('[137-E12] DISCRIMINANT — séance sans série validée mais avec une série remplie : « Aucune série validée », la phrase, [Les valider] puis [Abandonner] (rouge), ni titre ni salle ni note',
+    ok('[137-E12] DISCRIMINANT — séance sans série validée mais avec une série remplie : « Aucune série validée », la phrase, [Voir la série] puis [Abandonner] (rouge), ni titre ni salle ni note',
       JSON.stringify(fE12a.textes) === JSON.stringify(['Aucune série validée : rien à enregistrer.', '1 série remplie n’est pas validée.']) &&
-        fE12a.boutons.length === 2 && fE12a.boutons[0][0] === 'Les valider' && /principal/.test(fE12a.boutons[0][1]) &&
+        fE12a.boutons.length === 2 && fE12a.boutons[0][0] === 'Voir la série' && /principal/.test(fE12a.boutons[0][1]) &&
         fE12a.boutons[1][0] === 'Abandonner' && /danger/.test(fE12a.boutons[1][1]) && fE12a.champs === 0,
       JSON.stringify(fE12a));
-    await bouton115('Les valider');
+    await bouton115('Voir la série');
     await feuilleFermee115();
     const valeursE12a = await valeurs115();
-    ok('[137-E12] « Les valider » : la feuille se ferme, la séance continue, la ligne garde 62,5 × 6',
+    ok('[137-E12] « Voir la série » : la feuille se ferme, la séance continue, la ligne garde 62,5 × 6',
       !(await feuille115()).ouverte && valeursE12a[0] === '62,5×6' && base.sessions.some((x) => x.id === idE12a && x.statut === 'en_cours'),
       JSON.stringify([await feuille115(), valeursE12a]));
     // Séance neuve, rien tapé : « Aucune série validée », [Abandonner] (principal), [Continuer la séance].
@@ -26644,12 +26668,12 @@ const SETS_IMPORTES = [
     const a145 = await carte145();
     ok('[145] A — DISCRIMINANT : la carte est en tête de Saisie, l\'étiquette dit « Tes échelles · semaine du … » et la marche est la stricte',
       !!a145 && /^Tes échelles · semaine du (?:1er|\d{1,2})( \p{L}+\.?)? au (?:1er|\d{1,2}) \p{L}+\.?$/u.test(sp145(a145.etiquette)) &&
-        sp145(a145.nom) === 'Tractions U145' && /ta marche : Tractions U145/.test(sp145(a145.marche)), JSON.stringify(a145));
+        sp145(a145.nom) === 'Tractions U145' && /^ta marche(?!\s*:)/.test(sp145(a145.marche)), JSON.stringify(a145));
     ok('[145] A — la meilleure série de la semaine ÉCOULÉE (× 9) et, en gris, celle de la semaine d\'avant (« la semaine d\'avant : … × 9 ») ; pas de « nouvelle »',
       !!a145 && /^9 · la semaine d.avant : 9$/.test(sp145(a145.fait)) && !/nouvelle/.test(a145.marche), JSON.stringify(a145));
-    ok('[145] A — la suivante en phrase courte (sans « Je te la propose »), deux ronds, et les reps de la semaine « Cette semaine : 9, 9, 9, 6. »',
+    ok('[145] A — la suivante en phrase courte (sans « Je te la propose »), deux ronds, et les reps de la semaine « Cette semaine-là : 9, 9, 9, 6. »',
       !!a145 && /^La suivante : Tractions U145 Lestées, quand tu tiens/.test(sp145(a145.suite)) &&
-        !/Je te la propose|Ton meilleur/.test(a145.suite) && a145.ronds === 2 && /Cette semaine : 9, 9, 9, 6\./.test(sp145(a145.suite)),
+        !/Je te la propose|Ton meilleur/.test(a145.suite) && a145.ronds === 2 && /Cette semaine-là : 9, 9, 9, 6\./.test(sp145(a145.suite)),
       JSON.stringify(a145));
     ok('[145] A — ni nombre de séances, ni heure, ni flèche, ni date prévue dans la carte',
       !!a145 && !/séance|\d ?h\b|[↑↓→]|prévu/i.test(sp145(a145.fait + ' ' + a145.marche)), JSON.stringify(a145));
@@ -27452,7 +27476,7 @@ const SETS_IMPORTES = [
   // ⚠️ CONFIGURATION DISCRIMINANTE : un exercice à la barre, 40 kg × 9 trois séances de suite (zone Hypertrophie, Normal : « garde-en 1 »).
   // Séance du jour : trois séries validées — les puces « Il t’en restait combien ? » n’apparaissent qu’après la DERNIÈRE ; « 3 et + » écrit
   // `reste_3_plus` sur elle seule et la phrase du coach suit (« …Au-dessus de ce que je visais : la prochaine fois, on essaie 42,5 kg. »).
-  // Séance suivante (la réponse est dans l’historique) : le test à 42,5 kg et son pourquoi. « Passer » : rien n’est écrit. Aucun délai fixe.
+  // Séance suivante (la réponse est dans l’historique) : le test à 42,5 kg et son pourquoi. « Sans réponse » : rien n’est écrit. Aucun délai fixe.
   {
     const erreursAvant = erreurs.length;
     const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
@@ -27520,7 +27544,7 @@ const SETS_IMPORTES = [
     await valider154(1);
     ok('[EV154] DISCRIMINANT — jamais de puces avant la DERNIÈRE série de travail', (await puces154()) === null, JSON.stringify(await puces154()));
     await valider154(2);
-    // 259 — UNE SEULE QUESTION : la barre de repos (« Passer » visible) ; la carte ne la pose plus d'office.
+    // 259 — UNE SEULE QUESTION : la barre de repos (« Sans réponse » visible) ; la carte ne la pose plus d'office.
     const barre259 = () => page.evaluate(() => {
       const r = document.querySelector('#repos');
       const q = r && !r.hidden ? r.querySelector('.repos-q') : null;
@@ -27528,10 +27552,10 @@ const SETS_IMPORTES = [
     });
     await jusqua(async () => (await barre259()) !== null, 6000);
     const b259 = await barre259();
-    ok('[EV154] DISCRIMINANT (259) — après la dernière série : « Il t’en restait combien ? » UNE SEULE FOIS, dans la barre de repos : 0 · 1 · 2 · 3 ou + · Passer',
-      !!b259 && /Il t’en restait combien \?$/.test(sp154(b259.texte)) && sp154(b259.boutons.join('|')) === '0|1|2|3 ou +|Passer', JSON.stringify(b259));
+    ok('[EV154] DISCRIMINANT (259) — après la dernière série : « Il t’en restait combien ? » UNE SEULE FOIS, dans la barre de repos : 0 · 1 · 2 · 3 ou + · Sans réponse',
+      !!b259 && /Il t’en restait combien \?$/.test(sp154(b259.texte)) && sp154(b259.boutons.join('|')) === '0|1|2|3 ou +|Sans réponse', JSON.stringify(b259));
     const p1 = await puces154();
-    ok('[EV154] DISCRIMINANT (259) — la carte de l’exercice ne pose plus la question d’office (ni puces ni « Passer » sous la troisième ligne)',
+    ok('[EV154] DISCRIMINANT (259) — la carte de l’exercice ne pose plus la question d’office (ni puces ni « Sans réponse » sous la troisième ligne)',
       p1 === null || (p1.question === null && p1.boutons.length === 0 && p1.phrase === null), JSON.stringify(p1));
     ok('[EV154] DISCRIMINANT (259) — « Il t’en restait combien ? » n’apparaît qu’une fois dans la page entière',
       (await page.evaluate(() => (document.body.innerText.match(/restait combien/g) || []).length)) === 1);
@@ -27572,7 +27596,7 @@ const SETS_IMPORTES = [
     await feuilleFermee();
     await abandonner();
 
-    // C. « PASSER » : rien n’est écrit, plus de puces.
+    // C. « SANS RÉPONSE » : rien n’est écrit, plus de puces.
     derniere.ressenti = null;
     await aller('/saisie');
     await demarrerRoutine('Effort visé U154');
@@ -27581,7 +27605,7 @@ const SETS_IMPORTES = [
     await jusqua(async () => (await barre259()) !== null, 6000);
     await page.click('#repos .repos-q button[data-passer="1"]');
     await jusqua(async () => (await barre259()) === null, 6000);
-    ok('[EV154] DISCRIMINANT — « Passer » (barre de repos) : plus de question, et RIEN d’écrit (aucune réserve présumée)',
+    ok('[EV154] DISCRIMINANT — « Sans réponse » (barre de repos) : plus de question, et RIEN d’écrit (aucune réserve présumée)',
       (await barre259()) === null && (await puces154()) === null && ressentiDuJour().every((r) => r === null || r === undefined), nb154(ressentiDuJour()));
     await abandonner();
 
@@ -29288,7 +29312,7 @@ const SETS_IMPORTES = [
     const l250 = await lignes250();
     ok('[NI250] le bloc : UNE ligne, l’effort, les phrases fixes ; la note « coude » ne propose AUCUNE marque douleur (retirée le 12/12/2026)',
       l250.length === 1 && l250[0].cle === 'effort:0' && !l250.some((x) => /^douleur:/.test(x.cle)) &&
-        /Ta note dit « rpe 9 »/.test(sp250(l250[0].texte)) && /Squat ni250, dernière série, 1 en réserve\./.test(sp250(l250[0].texte)) &&
+        /Ta note dit « rpe 9 »/.test(sp250(l250[0].texte)) && /Squat NI250, dernière série, 1 en réserve\./.test(sp250(l250[0].texte)) &&
         !/douleur/i.test(sp250(l250[0].texte)), JSON.stringify(l250));
 
     // E. N4 : rien n'est écrit sans ✓ ; ✓ écrit l'effort de la seule dernière série ; Annuler le défait ; ✕ n'écrit rien.
@@ -29595,8 +29619,9 @@ const SETS_IMPORTES = [
     const envoyePq = corpsPourquoi ? JSON.parse(corpsPourquoi) : {};
     ok('[PAC] « pourquoi 82,5 kg au squat ? » : la carte dit « Voilà ce que je te proposerais si tu t’entraînais maintenant. » puis les paragraphes de la feuille « Pourquoi » (dernière séance, réglage)',
       pq.entete === 'Voilà ce que je te proposerais si tu t’entraînais maintenant.' && /Ta dernière séance/.test(pq.texte) && /Ton réglage/.test(pq.texte) && pq.paragraphes >= 2, JSON.stringify(pq));
-    ok('[PAC] la phrase part avec la clé de l’exercice FAIT dans les listes (le nombre dit n’en sort pas)',
+    ok('[PAC] la phrase part avec la clé de l’exercice FAIT dans les listes (liste des exercices)',
       envoyePq.mode === 'comprendre' && envoyePq.listes && envoyePq.listes.exercices_faits.indexOf('squat_pac') >= 0, corpsPourquoi && corpsPourquoi.slice(0, 200));
+    ok('[PAC] AUCUN POIDS NE PART : « 82,5 kg » reste sur le téléphone, la phrase dit « charge »', envoyePq.phrase === 'pourquoi charge au squat', String(envoyePq.phrase));
     ok('[PAC] le chat n’ouvre ni séance ni feuille, ne porte aucune puce ni « J’ai compris », et RIEN n’est écrit (profil, séances, séries)',
       pq.chat && !pq.feuille && pq.puces === 0 && pq.compris === 0 && JSON.stringify(profil171()) === profilAvantPq &&
         base.sets.length === nbSetsAvantPq && base.sessions.length === nbSessionsAvantPq && await page.evaluate(() => document.getElementById('vue-seance').hidden));

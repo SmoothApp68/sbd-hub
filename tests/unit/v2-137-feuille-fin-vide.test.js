@@ -34,13 +34,13 @@ describe('137 — E12 : la feuille de fin d’une séance sans série validée',
     f.clic('Abandonner'); f.clic('Continuer la séance');
     expect(f.appels).toEqual(['abandonner', 'continuer']);
   });
-  test('vide avec des séries remplies : la phrase (pluriel, singulier), [Les valider] puis [Abandonner] en rouge', () => {
+  test('vide avec des séries remplies : la phrase (pluriel, singulier), [Voir les séries] puis [Abandonner] en rouge', () => {
     const f2 = feuille({ vide: true, remplies: 2 });
     expect(f2.phrases).toEqual(['Aucune série validée : rien à enregistrer.', '2 séries remplies ne sont pas validées.']);
-    expect(f2.boutons.map((b) => b[0])).toEqual(['Les valider', 'Abandonner']);
+    expect(f2.boutons.map((b) => b[0])).toEqual(['Voir les séries', 'Abandonner']);
     expect(f2.boutons[0][1]).toMatch(/principal/);
     expect(f2.boutons[1][1]).toMatch(/danger/);
-    f2.clic('Les valider'); f2.clic('Abandonner');
+    f2.clic('Voir les séries'); f2.clic('Abandonner');
     expect(f2.appels).toEqual(['valider', 'abandonner']);
     expect(feuille({ vide: true, remplies: 1 }).phrases[1]).toBe('1 série remplie n’est pas validée.');
   });

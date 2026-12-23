@@ -991,7 +991,7 @@
   // lit pour lui. Le départ de la version lestée (`departLeste`) et la carte du
   // lest (`carteLest`) disent la même valeur : ils la lisent ici, jamais en dur.
   var EQUIPEMENT_LEST = 'lest';
-  // 16/11/2026 — le matériel EFFECTIF d'un exercice aux haltères fait à un bras (`Modele.unSeulHaltere`) : la charge notée est UN haltère.
+  // 16/11/2026 — le matériel EFFECTIF d'un exercice où l'on ne tient qu'un haltère (`Modele.unSeulHaltere`) : la charge notée est UN haltère.
   var EQUIPEMENT_HALTERE_SEUL = 'haltere_seul';
   var SAUT_LEST = 2.5;
 
@@ -5044,9 +5044,12 @@
   // se prend ailleurs). Sans lui (le défaut), rien n'est exempté : le comportement est celui de toujours. Quand
   // il ne reste que des exemptés à couper, la cible n'est pas atteinte : `tient = false`, la durée rendue est la
   // durée RÉELLE.
+  // 23/12/2026 — `options.sansRepos` (le temps restant EN SÉANCE) : la séance est commencée, on ne regroupe pas d'exercices en superset et on ne
+  // raccourcit aucun repos (étapes 4 et 5) ; on ne retire que des séries, puis une isolation redondante. Même fonction, aucune seconde règle.
   // `options.sansSuperset` (23/12/2026) : l'étape 4 ne groupe rien — la personne a répondu à « Enchaîner des exercices ? » (Oui : seules les paires du générateur ; Non :
   // aucune), les étapes 5 à 7 compensent alors le temps que le superset aurait gagné.
   function raccourcirRoutine(structure, cibleMin, exemptes, options) {
+    var sansRepos = !!(options && options.sansRepos);
     var r = copieStructure(structure);
     var max = Number(cibleMin) * SECONDES_PAR_MINUTE;
     var journal = [];
@@ -5109,7 +5112,7 @@
     var isolationLibre = function (e) { return libre(e) && estIsolation(e) && !enDuree(e) && e.tr > 0; };
 
     // 4. les supersets : la paire de voisins qui économise le plus (le premier membre perd son repos).
-    for (;;) {
+    while (!sansRepos) {
       if (tient()) return fin();
       if (options && options.sansSuperset === true) break;
       var paire = -1, gain = 0;
@@ -5131,7 +5134,7 @@
     }
 
     // 5. les repos des isolations : 90 s, puis 60 s (un repos porté par un superset ou sans réglage ne bouge pas).
-    [REPOS_ISOLATION_HAUT, REPOS_ISOLATION_BAS].forEach(function (plafond) {
+    (sansRepos ? [] : [REPOS_ISOLATION_HAUT, REPOS_ISOLATION_BAS]).forEach(function (plafond) {
       for (var k2 = 0; k2 < r.length; k2++) {
         if (tient()) return;
         var ex = r[k2];
@@ -5259,6 +5262,12 @@
       }
       return e;
     });
+  }
+  // Les séries (travail et reculs) que la semaine allégée retire d'une structure : `apres` est `structureAllegee(avant)`. La carte d'une routine
+  // les ôte de son compte (`Routines.apercu`), pour dire la même séance que la durée (23/12/2026, revue des écrans, M29).
+  function seriesEnMoins(avant, apres) {
+    var n = function (st) { return (st || []).reduce(function (t, e) { return t + compteDe(e && e.tr) + compteDe(e && e.rec); }, 0); };
+    return Math.max(0, n(avant) - n(apres));
   }
 
   // LA ROUTINE RACCOURCIE, pour démarrer la séance : les mêmes lignes, moins
@@ -8903,8 +8912,11 @@
   // `cartesDesParis` retire la période annulée pour tous ses lecteurs.
   // `dechargeAMain` : l'état du geste au jour `jour`, TOUT FAIT pour l'écran (il ne calcule ni n'écrit aucune phrase), ou `null` : le coach
   // se tait en « Juste un carnet » (`pop.intention`) ; une période allégée du coach ou une décharge planifiée est déjà là : rien à proposer.
+  // 23/12/2026 (revue des écrans, M29) — SANS SÉANCE RÉCENTE, IL N'Y A RIEN À ALLÉGER : `pop.derniereFaiteLe` (le début de la dernière séance datée)
+  // manque, ou date de plus de `DECHARGE_SEANCE_RECENTE_JOURS`. Une décharge déjà posée reste active, et s'annule.
   //   proposer : `{ etat, debut, fin, phrase, fondement }`  (la feuille de confirmation, et le pari que « Décharger » écrit) ;
   //   active   : `{ etat, id, debut, fin, bandeau, annulation }` (la ligne posée, et le pari que « Annuler » écrit).
+  var DECHARGE_SEANCE_RECENTE_JOURS = 28;   // [CONVENTION] les quatre semaines que l'app appelle déjà « récent » (`faits.JOURS_RECENTS`)
   function dechargeAMain(cartes, blocs, jour, finsAllegees, pop) {
     var j = jourCivil(jour), o = pop || {};
     if (!j || coachSeTait(o.intention)) return null;
@@ -8914,6 +8926,8 @@
         ? { etat: 'active', id: p.id, debut: p.debut, fin: p.fin, bandeau: bandeauAllegee(p.fin), annulation: fondementDAnnulation(p.id, j) } : null;
     }
     if (dechargeDuJour(blocs, j, finsAllegees)) return null;
+    var derniere = numeroDuJour(jourCivil(o.derniereFaiteLe));
+    if (derniere === null || numeroDuJour(j) - derniere > DECHARGE_SEANCE_RECENTE_JOURS) return null;
     var fin = finAllegee(j);
     return { etat: 'proposer', debut: j, fin: fin, phrase: phraseDechargeAMain(fin), fondement: fondementDeDechargeAMain(j, o.phase, o.objectif) };
   }
@@ -11028,13 +11042,13 @@
       oui: ouiMarche(nom), non: NON_MARCHE
     };
   }
-  // 245 (F3, MOTEUR §9.35) — LA MÊME CARTE, au premier essai sans aide raté à 0 : un fait (« Pas une rep sans aide, au premier essai. » : un fait, aucun nombre à sourcer), la
-  // marche d'en dessous, « Ajouter <nom> » / « Pas maintenant ». Aucun compte de séances : une seule suffit, c'est tout le sens.
-  function carteDessousPremierEssai(nom) {
+  // MOTEUR §9.35 — LA MÊME CARTE, après une séance à 0 rep : un fait (aucun nombre à sourcer), la marche d'en dessous,
+  // « Ajouter <nom> » / « Pas maintenant ». Aucun compte de séances : une seule suffit.
+  function carteDessousAZero(nom) {
     if (!nom) return null;
     return {
-      type: MARCHE_DESSOUS, nom: nom, premierEssai: true,
-      phrase: 'Pas une rep sans aide, au premier essai.',
+      type: MARCHE_DESSOUS, nom: nom, aZero: true,
+      phrase: 'Pas une rep à ta dernière séance.',
       oui: ouiMarche(nom), non: NON_MARCHE
     };
   }
@@ -15800,6 +15814,7 @@
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,
     structureAllegee: structureAllegee,
+    seriesEnMoins: seriesEnMoins,
     appliquerRaccourci: appliquerRaccourci,
     texteDureeEstimee: texteDureeEstimee, texteDureeCourte: texteDureeCourte,
     ciblesDeTemps: ciblesDeTemps, reponseDeTemps: reponseDeTemps, disaitMoinsDeTemps: disaitMoinsDeTemps, disaitSonMaximumDeTemps: disaitSonMaximumDeTemps, cibleDuProgramme: cibleDuProgramme,
@@ -15940,7 +15955,7 @@
     MARCHE_LEVIERS: MARCHE_LEVIERS,
     MARCHE_DESSOUS: MARCHE_DESSOUS,
     carteDessous: carteDessous,
-    carteDessousPremierEssai: carteDessousPremierEssai,
+    carteDessousAZero: carteDessousAZero,
     detailDessous: detailDessous,
     LEVIER_REMPLACEMENT: LEVIER_REMPLACEMENT,
     LEVIER_TEMPO: LEVIER_TEMPO, detailDuTempo: detailDuTempo,

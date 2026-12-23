@@ -283,8 +283,9 @@ describe('250 · demander-coach ne bouge pas', () => {
     // 23/12/2026, le domaine trainbase.dev entre dans `origineAutorisee` (CORS) ; l'ancienne adresse reste autorisée.
     // 23/12/2026, le gabarit (poids, corps, image de soi : `MOTIFS_GABARIT`) entre dans `sujetSensible` et `REFUS`.
     // 23/12/2026, le plafond du jour (`MAX_PAR_JOUR`, un pour les trois usages) et la garde d'accès (`accesOuvert`) y entrent : les deux fonctions les lisent.
+    // 23/12/2026, aucun poids ne part à l'IA : `nombre` sort du schéma et de la relecture.
     // Un changement de `controle.js` reste un geste conscient : il met la somme à jour dans le même commit, avec sa raison ici.
-    expect({ c: h('controle.js') }).toEqual({ c: '093406f6c31de7f1' });
+    expect({ c: h('controle.js') }).toEqual({ c: 'b276559ea446d203' });
   });
 });
 

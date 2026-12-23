@@ -32,7 +32,8 @@
     { cle: 'cuisse',     libelle: 'Cuisse',         deuxCotes: true, feminin: true },
     { cle: 'mollet',     libelle: 'Mollet',         deuxCotes: true }
   ];
-  var COTES = ['gauche', 'droit'];
+  var COTES = ['gauche', 'droit'];   // les clés de la base ; à l'écran, `coteDit` accorde (« Cuisse droite »)
+  function coteDit(zone, cote) { return cote === 'droit' && zone.feminin ? 'droite' : cote; }
 
   // La clé d'un champ de la feuille, et d'une mesure suivie : « taille », « bras:gauche »… — UNE seule écriture, pour la ligne et le champ.
   function cleDeChamp(l) { return l.cote && l.cote !== 'aucun' ? l.zone + ':' + l.cote : l.zone; }
@@ -43,7 +44,7 @@
     ZONES.forEach(function (z) {
       var cotes = z.deuxCotes ? COTES : ['aucun'];
       cotes.forEach(function (c) {
-        out.push({ cle: cleDeChamp({ zone: z.cle, cote: c }), zone: z.cle, cote: c, libelle: c === 'aucun' ? z.libelle : z.libelle + ' ' + (c === 'droit' && z.feminin ? 'droite' : c) });   // « Cuisse droite » ; la clé en base reste `droit`
+        out.push({ cle: cleDeChamp({ zone: z.cle, cote: c }), zone: z.cle, cote: c, libelle: c === 'aucun' ? z.libelle : z.libelle + ' ' + coteDit(z, c) });
       });
     });
     return out;

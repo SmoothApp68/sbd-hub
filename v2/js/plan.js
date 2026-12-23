@@ -9555,7 +9555,8 @@
   //   Sens 6 (le silence ne crée rien) : tenu par construction (`annonceDeLaSuite` rend `null` avant de lire le régime) et par le test unitaire.
   // Aveu : le contrôle indépendant de la fois suivante RÉELLE est la campagne (`v2-mots-campagne.test.js`) ; le bloc (zone posée) n'est recontrôlé ici que par sa date.
   var LEXIQUE_DES_DATES = /demain|semaine prochaine|bientôt|plus tard|dans \d+ (?:jours?|séances?)|jusqu.au|séances? plus légères|semaine allégée|repos/i;
-  var PHRASE_DE_REGIME = /^(?:Ta décharge commence le (\d{1,2} [^\s,.]+\.?), prévue par ton programme\.|Ta semaine de mesure commence le (\d{1,2} [^\s,.]+\.?)|Ton bloc commence le (\d{1,2} [^\s,.]+\.?))$/;
+  // Le jour se dit « 1er » le 1er du mois (`Modele.quantieme`) : le motif l'accepte, la date dite reste comparée à `Modele.jourCourt` plus bas.
+  var PHRASE_DE_REGIME = /^(?:Ta décharge commence le (\d{1,2}(?:er)? [^\s,.]+\.?), prévue par ton programme\.|Ta semaine de mesure commence le (\d{1,2}(?:er)? [^\s,.]+\.?)|Ton bloc commence le (\d{1,2}(?:er)? [^\s,.]+\.?))$/;
   function verifierRegimes(plan, entrees, erreurs) {
     var M = Moteur(), e = entrees || {};
     var norm = racine.THModele.espacesNormaux;

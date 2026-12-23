@@ -7104,6 +7104,33 @@
     return cible;
   }
 
+  // 23/12/2026 — « COMMENT TON COACH DÉCIDE » (Profil › À propos) : `vue` = `THDecide.page(…)`, des séances d'exemple jouées par le vrai coach. Ici, on pose.
+  function rendreFeuilleCommentDecide(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'paris-intro', vue.intro));
+    cible.appendChild(el('div', 'paris-titre', vue.exemple.titre));
+    cible.appendChild(el('p', 'paris-note', vue.exemple.note));
+    var liste = el('div', 'decide-liste');
+    vue.exemple.seances.forEach(function (s, i) {
+      var n = el('div', 'decide-seance'), haut = el('div', 'paris-haut'), series = el('div', 'decide-series');
+      haut.appendChild(el('span', 'decide-n', 'Séance ' + (i + 1)));
+      haut.appendChild(el('b', 'decide-verbe', s.verbe));
+      n.appendChild(haut);
+      s.series.forEach(function (x) { series.appendChild(el('span', x.neuve ? 'decide-serie neuve' : 'decide-serie', x.texte)); });
+      n.appendChild(series);
+      if (s.fait) n.appendChild(el('p', 'decide-fait', s.fait));
+      if (s.suite) n.appendChild(el('p', 'decide-suite', s.suite));
+      liste.appendChild(n);
+    });
+    cible.appendChild(liste);
+    [vue.regles, vue.sources].forEach(function (bloc) {
+      cible.appendChild(el('div', 'paris-titre', bloc.titre));
+      bloc.phrases.forEach(function (t) { cible.appendChild(el('p', 'paris-note', t)); });
+    });
+    return cible;
+  }
+
   // 29/11/2026 (« Les paris en coulisse ») — « À PROPOS DE TON COACH » (Profil › À propos) : le compte du coach, UN seul endroit, et la liste de ses derniers
   // paris. `vue = { titre, intro, ceQueJeCompte, aucun, paris }` ; `paris` : `faits.parisDuCoach` (ou `null`). Aucun calcul : un compte lu, des lignes lues.
   // « Pas tenu » en ambre, jamais en rouge ; une ligne « pas tenu » se déplie sur l'écart (« j'avais prévu… »). 10 lignes, « Voir plus anciens » ensuite.
@@ -7502,7 +7529,7 @@
   // La ligne grise d'une proposition : le fait d'habitude (« Tu l'as mis 3 fois à la place »), s'il y en a un, puis « Dernière fois… ».
   function sousLigneProposee(f) {
     var dit = (f.habitude ? f.habitude + ' \u00b7 ' : '') + texteFaitFrere(f.fait);
-    return f.ecarte ? 'écarté \u00b7 ' + dit : dit;
+    return (f.ecarte ? 'écarté \u00b7 ' : f.deja ? 'déjà prévu \u00b7 ' : '') + dit;
   }
 
   function choixMachinePrise(menu, titre, sous, surClic) {
@@ -7566,6 +7593,7 @@
     return cible;
   }
 
+  var REMPLACANTS_VISIBLES = 5;
   function rendreFeuilleMachinePrise(cible, vue) {
     vider(cible);
     var t = el('div', 'feuille-t', vue.titre || 'Machine prise');
@@ -7581,21 +7609,35 @@
     }
 
     var freres = el('div', 'feuille-menu machine-prise');
-    (vue.freres || []).forEach(function (f) {
+    var tous = vue.freres || [];
+    var poserFrere = function (f) {
       // 60-4 — un frère ÉCARTÉ reste proposé, tout à la fin, avec la mention « écarté » (MOTEUR §9.19).
-      choixMachinePrise(freres, 'Un frère : ' + f.nom,
-        sousLigneProposee(f), f.surChoisir)
-        .classList.add('frere');
-    });
-    var sansFrere = !(vue.freres || []).length;
-    if (sansFrere) cible.appendChild(el('p', 'feuille-aide sans-frere', 'Pas de frère au catalogue pour cet exercice.'));
+      var b = choixMachinePrise(freres, f.nom, sousLigneProposee(f), f.surChoisir);
+      b.classList.add('frere');
+      return b;
+    };
+    // 23/12/2026 — les premiers suffisent le plus souvent ; le reste est à un toucher, jamais retiré. Un exercice déjà prévu n'est pas parmi
+    // les premiers : on le ferait deux fois.
+    var visibles = tous.filter(function (f) { return !f.deja; }).slice(0, REMPLACANTS_VISIBLES);
+    var reste = tous.filter(function (f) { return visibles.indexOf(f) < 0; });
+    visibles.forEach(poserFrere);
+    if (reste.length) {
+      var plus = entreeMenu(freres, 'Voir tout (' + tous.length + ')', { classe: 'voir-tout', surClic: function () {
+        plus.remove();
+        var suite = reste.map(poserFrere);
+        suite[0].focus();
+      } });
+    }
+    var sansFrere = !tous.length;
+    cible.appendChild(sansFrere ? el('p', 'feuille-aide sans-frere', 'Aucun autre exercice du catalogue ne fait ce mouvement.')
+      : el('div', 'choix-groupe meme-mouvement-t', 'Le même mouvement'));
     // 67A (MOTEUR §13.6 bis) — la même famille, SOUS les frères : un intitulé, puis chaque exercice avec son nom seul et
     // la même sous-ligne que les frères. Les actions (le catalogue, « Annuler ») passent alors après elle, dans leur
-    // propre menu. Sans famille, la feuille est exactement celle d'avant.
+    // propre menu.
     var cousins = vue.cousins || [];
-    var actions = freres;
+    var actions = el('div', 'feuille-menu machine-prise');
+    if (!sansFrere) cible.appendChild(freres);
     if (cousins.length) {
-      if (!sansFrere) cible.appendChild(freres);
       cible.appendChild(el('div', 'choix-groupe meme-famille-t', 'Même famille'));
       var famille = el('div', 'feuille-menu machine-prise meme-famille');
       cousins.forEach(function (f) {
@@ -7603,7 +7645,6 @@
           f.surChoisir).classList.add('cousin');
       });
       cible.appendChild(famille);
-      actions = el('div', 'feuille-menu machine-prise');
     }
     // 60-3 — l'éditeur (« Remplacer ») dit « Chercher dans le catalogue », frères ou pas.
     if (sansFrere && !vue.chercher && vue.surCatalogue) entreeMenu(actions, 'Changer d’exercice', { surClic: vue.surCatalogue });
@@ -7612,7 +7653,7 @@
     // 60-4 — depuis l'aperçu du programme construit, « Annuler » revient à l'aperçu (sans lui, la seule sortie était de
     // tout fermer, et l'aperçu avec).
     if (vue.surAnnuler) entreeMenu(actions, 'Annuler', { classe: 'annuler-remplacer', surClic: vue.surAnnuler });
-    cible.appendChild(actions);
+    if (actions.children.length) cible.appendChild(actions);
     return cible;
   }
 
@@ -9533,6 +9574,7 @@
     entreeMenu(pied, v.enCours ? 'Création\u2026' : v.libelleCreer, {
       classe: 'principal apercu-creer', desactive: !!v.enCours, surClic: v.surCreer
     });
+    if (v.bascule) entreeMenu(pied, v.bascule.libelle, { surClic: v.bascule.surClic });
     entreeMenu(pied, 'Pas maintenant', { surClic: v.surPasMaintenant, refus: true });
     cible.appendChild(pied);
     return cible;
@@ -13520,9 +13562,6 @@
   // à la séance : la vue reçoit ses gestes, l'app les fait.
   function rendreGroupeSeance(cible, vue) {
     if (!cible) return;
-    enGardantLaSaisie(cible, function () { dessinerGroupeSeance(cible, vue); });
-  }
-  function dessinerGroupeSeance(cible, vue) {
     vider(cible);
     cible.hidden = !vue;
     if (!vue) return;
@@ -13538,7 +13577,6 @@
     tete.appendChild(el('b', 'g-titre', g.titre));
     var droite = el('div', 'g-tete-actions');
     if (g.surInviter) droite.appendChild(boutonSocial('Inviter', 's-b3 g-inviter', g.surInviter, 'groupe-inviter'));
-    droite.appendChild(boutonSocial(g.muet ? 'Son' : 'Muet', 's-b3 g-muet', g.surMuet, 'groupe-muet'));
     // 177 — quitter le groupe en pleine séance : la séance continue, seule.
     if (g.surQuitter) droite.appendChild(boutonSocial('Quitter', 's-b3 g-quitter', g.surQuitter, 'groupe-quitter'));
     tete.appendChild(droite);
@@ -13568,10 +13606,7 @@
     if (!g.lignes.length) lignes.appendChild(el('div', 'g-l s-gris', 'Aucune série validée pour l’instant.'));
     c.appendChild(lignes);
     if (g.toutVoir) c.appendChild(boutonSocial(g.toutVoir.texte, 's-b3 g-tout', g.toutVoir.sur, 'groupe-tout-voir'));
-    // La ligne des messages est TOUJOURS là (vide, ou cachée par « Muet ») : la carte ne change pas de hauteur.
-    var ligneMsg = el('p', 'g-msg' + (g.muet ? ' g-muette' : ''), g.enAttente || (!g.muet && g.messages) || '\u00a0');
-    if (g.enAttente) ligneMsg.className += ' g-attente';
-    c.appendChild(ligneMsg);
+    if (g.discussion) c.appendChild(boutonDiscussion(g.discussion));
     if (g.proposition) {
       var p = el('div', 'g-proposition');
       p.appendChild(el('span', null, g.proposition.texte));
@@ -13579,28 +13614,137 @@
       p.appendChild(boutonSocial('Non', 's-b3 g-non', g.proposition.surNon, 'groupe-non'));
       c.appendChild(p);
     }
-    // « Écrire… » d'abord : la rangée défile, en dernier il restait hors de l'écran.
-    var choix = el('div', 'g-choix');
-    if (!g.ecrire) choix.appendChild(boutonSocial('Écrire…', 's-periode g-ecrire', g.surEcrire, 'groupe-ecrire'));
-    g.rapides.forEach(function (r) {
-      var b = boutonSocial(r.texte, 's-periode g-rapide', r.sur);
-      b.setAttribute('data-texte', r.texte);
-      choix.appendChild(b);
-    });
-    c.appendChild(choix);
-    if (g.ecrire) {
-      var f = el('div', 'g-ecrire-ligne');
-      var champ = el('input', 's-champ g-champ');
-      champ.id = 'groupe-texte';
-      champ.maxLength = g.max;
-      champ.placeholder = 'Ton message (' + g.max + ' caractères au plus)';
-      champ.setAttribute('aria-label', 'Message au groupe');
-      f.appendChild(champ);
-      f.appendChild(boutonSocial('Envoyer', 's-b1 g-envoyer', function () { g.ecrire.surEnvoyer(champ.value); }, 'groupe-envoyer'));
-      f.appendChild(boutonSocial('Annuler', 's-b3', g.ecrire.surAnnuler));
-      c.appendChild(f);
-    }
     cible.appendChild(c);
+  }
+  // 23/12/2026 — LA DISCUSSION DU GROUPE. Un seul bouton sur la carte (hauteur fixe) : le dernier message et combien n'ont pas été lus.
+  function boutonDiscussion(d) {
+    var b = boutonSocial('', 's-b2 g-discussion' + (d.attente ? ' g-attente' : ''), d.sur, 'groupe-discussion');
+    var bulle = svg('svg', 'g-bulle', { width: 20, height: 20, viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    bulle.appendChild(svg('path', null, { d: 'M4 5h16v11H9l-5 4z' }));
+    b.appendChild(bulle);
+    b.appendChild(el('span', 'g-apercu', d.attente || 'Discussion' + (d.apercu ? ' · ' + d.apercu : '')));
+    if (d.nonLus) {
+      var n = el('b', 'g-non-lus', String(d.nonLus));
+      n.setAttribute('aria-label', d.nonLus + (d.nonLus > 1 ? ' messages non lus' : ' message non lu'));
+      b.appendChild(n);
+    }
+    return b;
+  }
+  // L'écran de la discussion. LE CHAMP N'EST JAMAIS RECRÉÉ tant que l'écran reste ouvert : la discussion se relit toutes les quelques
+  // secondes, et refaire le champ couperait le clavier et le mot en cours. Seuls le haut, le repos et les bulles se redessinent.
+  // vue = { retour, surRetour, pastilles, muet, surMuet, repos, regle, messages, choisi, surChoisir, rapides, max, message, surEnvoyer }
+  function rendreDiscussion(cible, vue) {
+    var d = cible.querySelector('.g-disc');
+    if (!d) {
+      vider(cible);
+      d = el('div', 'g-disc');
+      ['g-disc-tete', 'g-disc-repos', 'g-disc-fil', 'g-disc-message', 'g-disc-vite'].forEach(function (c) { d.appendChild(el('div', c)); });
+      d.querySelector('.g-disc-fil').setAttribute('aria-live', 'polite');
+      var f = el('form', 'g-disc-saisie');
+      var champ = el('input', 's-champ');
+      champ.id = 'groupe-texte';
+      champ.type = 'text';
+      champ.maxLength = vue.max;
+      champ.placeholder = 'Écrire au groupe';
+      champ.autocomplete = 'off';
+      champ.setAttribute('aria-label', 'Message au groupe');
+      champ.setAttribute('enterkeyhint', 'send');
+      f.appendChild(champ);
+      var envoyer = boutonSocial('Envoyer', 's-b1', function () {}, 'groupe-envoyer');
+      envoyer.type = 'submit';
+      // Le bouton ne prend pas le focus : le clavier reste ouvert entre deux messages.
+      envoyer.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      f.appendChild(envoyer);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!champ.value.trim()) return;
+        var texte = champ.value;
+        champ.value = '';
+        d.vue.surEnvoyer(texte);
+      });
+      d.appendChild(f);
+      cible.appendChild(d);
+    }
+    d.vue = vue;
+    var tete = d.querySelector('.g-disc-tete');
+    vider(tete);
+    tete.appendChild(boutonSocial('← ' + vue.retour, 's-b3 g-disc-retour', vue.surRetour, 'groupe-disc-retour'));
+    var past = el('div', 'g-disc-qui');
+    vue.pastilles.forEach(function (p) {
+      var x = el('span', 'g-p' + (p.actif ? ' g-actif' : ''), p.initiale);
+      x.style.background = p.couleur;
+      x.title = p.pseudo;
+      x.setAttribute('aria-label', p.pseudo);
+      past.appendChild(x);
+    });
+    tete.appendChild(past);
+    tete.appendChild(boutonSocial(vue.muet ? 'Son' : 'Muet', 's-b3', vue.surMuet, 'groupe-muet'));
+    rendreReposDiscussion(cible, vue.repos);
+    var msg = d.querySelector('.g-disc-message');
+    vider(msg);
+    if (vue.message) msg.appendChild(el('p', 's-gris s-note s-erreur g-message', vue.message));
+    var vite = d.querySelector('.g-disc-vite');
+    if (!vite.firstChild) {
+      vue.rapides.forEach(function (t) {
+        var b = boutonSocial(t, 's-periode g-rapide', function () { d.vue.surEnvoyer(t); });
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.setAttribute('data-texte', t);
+        vite.appendChild(b);
+      });
+    }
+    rendreBulles(d, vue);
+  }
+  function rendreBulles(d, vue) {
+    var fil = d.querySelector('.g-disc-fil');
+    var cle = JSON.stringify([vue.messages, vue.choisi]);
+    if (d.cle === cle) return;
+    // On ne descend tout en bas que si on y était déjà (ou si c'est moi qui viens d'écrire) : relire plus haut ne se fait pas couper.
+    var enBas = !d.cle || fil.scrollHeight - fil.scrollTop - fil.clientHeight < 60 || vue.messages.length > (d.combien || 0) && vue.messages[vue.messages.length - 1].moi;
+    var ou = fil.scrollTop;
+    d.cle = cle;
+    d.combien = vue.messages.length;
+    vider(fil);
+    fil.appendChild(el('p', 'g-regle', vue.regle));
+    if (!vue.messages.length) fil.appendChild(el('p', 'g-regle', 'Personne n’a encore écrit.'));
+    vue.messages.forEach(function (m) {
+      if (!m.moi && !m.suite) fil.appendChild(el('span', 'g-qui', m.pseudo));
+      var b = el('button', 'g-b' + (m.moi ? ' g-b-moi' : '') + (m.emoji ? ' g-b-emoji' : '') + (m.suite ? ' g-b-suite' : ''), m.texte);
+      b.type = 'button';
+      b.setAttribute('aria-label', (m.moi ? 'toi' : m.pseudo) + ' : ' + m.texte);
+      if (m.id) { b.setAttribute('aria-expanded', vue.choisi === m.id ? 'true' : 'false'); b.addEventListener('click', function () { vue.surChoisir(m.id); }); }
+      fil.appendChild(b);
+      if (m.attente) fil.appendChild(el('small', 'g-b-dessous g-b-dessous-moi', 'En attente du réseau'));
+      if (vue.choisi && vue.choisi === m.id) {
+        var a = el('div', 'g-b-dessous' + (m.moi ? ' g-b-dessous-moi' : ''));
+        a.appendChild(el('small', null, m.quand));
+        if (m.sur) a.appendChild(boutonSocial(m.moi ? 'Supprimer' : 'Signaler', 's-b3 g-b-geste', m.sur));
+        fil.appendChild(a);
+      }
+    });
+    fil.scrollTop = enBas ? fil.scrollHeight : ou;
+  }
+  // Le repos, en une ligne qu'on touche pour revenir à sa séance.   repos = { texte, reste, sur } | null
+  function rendreReposDiscussion(cible, repos) {
+    var n = cible && cible.querySelector('.g-disc-repos');
+    if (!n) return;
+    var cle = repos ? repos.texte + '|' + repos.reste : '';
+    if (n.getAttribute('data-cle') === cle) return;
+    n.setAttribute('data-cle', cle);
+    n.hidden = !repos;
+    if (!repos) return;
+    // Le bouton ne se refait pas chaque seconde : un toucher à cheval sur un tic serait perdu.
+    var b = n.firstChild;
+    if (!b) {
+      b = el('button', 'g-disc-repos-b');
+      b.type = 'button';
+      b.id = 'groupe-disc-repos';
+      b.appendChild(el('span'));
+      b.appendChild(el('b'));
+      b.addEventListener('click', repos.sur);
+      n.appendChild(b);
+    }
+    b.firstChild.textContent = repos.texte;
+    b.lastChild.textContent = repos.reste;
   }
   // 177 — la confirmation de « Quitter le groupe », dans la page (jamais confirm()).
   function confirmationQuitterGroupe(q) {
@@ -13641,6 +13785,7 @@
       if (vue.fin.sous) t.appendChild(el('small', null, vue.fin.sous));
       r.appendChild(t);
       if (vue.fin.surVoir) r.appendChild(boutonSocial('Voir', 's-b1 g-voir-recap', vue.fin.surVoir, 'groupe-voir-recap'));
+      if (vue.fin.surDiscuter) r.appendChild(boutonSocial('Discussion', 's-b2 g-discuter', vue.fin.surDiscuter, 'groupe-discuter'));
       if (vue.fin.surQuitter) r.appendChild(boutonSocial('Quitter', 's-b3 g-quitter', vue.fin.surQuitter, 'groupe-quitter'));
       cible.appendChild(r);
       if (vue.fin.confirmerQuitter) cible.appendChild(confirmationQuitterGroupe(vue.fin.confirmerQuitter));
@@ -13649,6 +13794,7 @@
   // La vue du groupe, plein écran : lancer (inviter), rejoindre, le récap du « combat ».
   function rendreGroupeVue(cible, vue) {
     if (!cible) return;
+    if (vue.mode === 'discussion') return rendreDiscussion(cible, vue);
     vider(cible);
     if (vue.message) cible.appendChild(el('p', 's-gris s-note s-erreur g-message', vue.message));
     if (vue.mode === 'charge') { cible.appendChild(el('p', 's-gris s-note', 'Chargement…')); return; }
@@ -13921,7 +14067,7 @@
     rendreEnteteSocial: rendreEnteteSocial, rendreFil: rendreFil, rendreCommentaires: rendreCommentaires, rendreAmi: rendreAmi, rendreAmis: rendreAmis, rendreActivite: rendreActivite, rendreDecouvrir: rendreDecouvrir, rendreInvitation: rendreInvitation, rendreQuiInvite: rendreQuiInvite,
     rendreGuilde: rendreGuilde,
     // 91 — le groupe de séance.
-    rendreGroupeSeance: rendreGroupeSeance, rendreGroupeAccueil: rendreGroupeAccueil, rendreGroupeVue: rendreGroupeVue,
+    rendreGroupeSeance: rendreGroupeSeance, rendreReposDiscussion: rendreReposDiscussion, rendreGroupeAccueil: rendreGroupeAccueil, rendreGroupeVue: rendreGroupeVue,
     rendreGroupeDuDetail: rendreGroupeDuDetail,
     rendreExerciceAmi: rendreExerciceAmi, rendreComparaison: rendreComparaison, rendreEntreAmis: rendreEntreAmis,
     rendreResultatsAmis: rendreResultatsAmis, rendreReactionsAuteur: rendreReactionsAuteur,
@@ -14011,7 +14157,7 @@
     carteDeVeille: carteDeVeille,
     ligneDeVeilleReprise: ligneDeVeilleReprise,
     rendreFeuilleMot: rendreFeuilleMot,
-    rendreFeuilleMots: rendreFeuilleMots, rendreFeuilleParisDuCoach: rendreFeuilleParisDuCoach, rendreFeuilleMentions: rendreFeuilleMentions, rendreFeuilleJalons: rendreFeuilleJalons,
+    rendreFeuilleMots: rendreFeuilleMots, rendreFeuilleParisDuCoach: rendreFeuilleParisDuCoach, rendreFeuilleCommentDecide: rendreFeuilleCommentDecide, rendreFeuilleMentions: rendreFeuilleMentions, rendreFeuilleJalons: rendreFeuilleJalons,
     rendreFeuilleSaisie: rendreFeuilleSaisie,
     rendreFeuillePesee: rendreFeuillePesee, rendreFeuilleWinterArc: rendreFeuilleWinterArc,
     rendreFeuilleObjectif: rendreFeuilleObjectif,

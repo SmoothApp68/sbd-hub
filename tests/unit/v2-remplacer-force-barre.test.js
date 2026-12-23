@@ -2,7 +2,7 @@
 //
 // 20/12/2026 — « Remplacer » en Force : pour le squat, le couché et le soulevé, les exercices JAMAIS faits se rangent barre, puis haltère, puis le reste
 // (la fiche du but, `remplacerParLeMateriel`, jamais un nom de but dans le tri) ; ce que la personne a déjà fait garde la priorité (X08) ; les autres
-// buts et les autres mouvements gardent l'ordre d'avant.
+// buts et les autres mouvements n'ont pas ce rang (l'ordre complet : `Generateur.rangDuRemplacant`, v2-remplacer-ordre-du-coach).
 const fs = require('fs');
 const path = require('path');
 const ROWS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/catalogue-reel-extrait.json'), 'utf8'));

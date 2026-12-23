@@ -22,6 +22,7 @@ const LIGNES_D_AVANT = [
   'Tester l’alerte de repos',   // 16/12/2026
   'Pseudo', 'Bio', 'E-mail de connexion', 'Mot de passe', 'Activer le jeu',
   'À propos de ton coach',   // 29/11/2026 (« Les paris en coulisse »)
+  'Comment ton coach décide',   // 23/12/2026 (Q7, maquette validée)
   'Les mots du coach',   // 201
   'Mentions légales', 'Confidentialité', 'Santé',   // 212
   'Crédits',   // 218 : le crédit et la licence des silhouettes

@@ -14213,7 +14213,7 @@ const SETS_IMPORTES = [
       sp(fa.titre) === 'Machine prisePrise U52 (Machine)' && fa.choix[0] === 'Plus tard' &&
         fa.sous[0] === 'Il passe après Voisin Prise U52. Ta consigne ne change pas.', JSON.stringify(fa));
     ok('[M52] DISCRIMINANT — les frères : celui qui a un historique d’abord (le nom seul mettrait « Neuf » devant), puis « Première fois ici »',
-      JSON.stringify(fa.choix.slice(1)) === JSON.stringify(['Un frère : Frère Récent U52 (Barre)', 'Un frère : Frère Neuf U52 (Haltères)']) &&
+      JSON.stringify(fa.choix.slice(1)) === JSON.stringify(['Frère Récent U52 (Barre)', 'Frère Neuf U52 (Haltères)']) &&
         /^Dernière fois : 80 kg × 10, le (?:1er|\d{1,2}) \S+(?: \d{4})?$/.test(sp(fa.sous[1])) && fa.sous[2] === 'Première fois ici',
       JSON.stringify(fa));
     const faitFrere = sp(fa.sous[1]);
@@ -14255,8 +14255,8 @@ const SETS_IMPORTES = [
     await menuBloc(0);
     await entree('^Machine prise$');
     const fd = await feuilleM();
-    ok('[M52] sans frère : « Pas de frère au catalogue pour cet exercice. », et le catalogue habituel',
-      fd.sansFrere === 'Pas de frère au catalogue pour cet exercice.' && fd.boutons.indexOf('Changer d’exercice') >= 0 &&
+    ok('[M52] sans frère : « Aucun autre exercice du catalogue ne fait ce mouvement. », et le catalogue habituel',
+      fd.sansFrere === 'Aucun autre exercice du catalogue ne fait ce mouvement.' && fd.boutons.indexOf('Changer d’exercice') >= 0 &&
         fd.choix[0] === 'Plus tard', JSON.stringify(fd));
     await fermerFeuille();
 
@@ -14267,7 +14267,7 @@ const SETS_IMPORTES = [
     const fe = await feuilleM();
     ok('[M52] DISCRIMINANT — une série de travail validée : pas de « Plus tard », les frères restent',
       fe.choix.indexOf('Plus tard') < 0 && fe.choix.length === 2, JSON.stringify(fe));
-    await entree('^Un frère : Frère Récent');
+    await entree('^Frère Récent');
     await attendre(1200);
     const e1 = await etatM();
     ok('[M52] DISCRIMINANT — le frère remplace : l’exercice garde sa série faite, le frère reçoit les 3 lignes restantes',
@@ -14278,10 +14278,13 @@ const SETS_IMPORTES = [
     // ── F. UN FRÈRE DÉJÀ DANS LA SÉANCE : proposé, à la fin.
     await menuBloc(2);
     await entree('^Machine prise$');
+    const ff0 = await feuilleM();
+    await entree('^Voir tout \\(2\\)$');
     const ff = await feuilleM();
-    ok('[M52] DISCRIMINANT — un frère déjà dans la séance reste proposé, à la fin (même avec un historique)',
-      JSON.stringify(ff.choix.filter((t) => /^Un frère/.test(t))) ===
-        JSON.stringify(['Un frère : Frère Neuf U52 (Haltères)', 'Un frère : Prise U52 (Machine)']), JSON.stringify(ff));
+    ok('[M52] DISCRIMINANT — un frère déjà dans la séance n’est pas parmi les premiers ; « Voir tout » le montre, à la fin (même avec un historique)',
+      JSON.stringify(ff0.choix.filter((t) => t !== 'Plus tard')) === JSON.stringify(['Frère Neuf U52 (Haltères)']) &&
+        JSON.stringify(ff.choix.filter((t) => t !== 'Plus tard')) === JSON.stringify(['Frère Neuf U52 (Haltères)', 'Prise U52 (Machine)']) &&
+        /^déjà prévu · /.test(ff.sous[ff.sous.length - 1]), JSON.stringify([ff0, ff]));
     await fermerFeuille();
 
     // ── G. DEUX OCCURRENCES VOISINES : deux blocs, chacun son menu.
@@ -18607,10 +18610,10 @@ const SETS_IMPORTES = [
     f = await feuilleE();
     ok('[RP60] A — la feuille de « Machine prise » SANS « Plus tard » : le frère et son « Première fois ici », puis « Chercher dans le catalogue »',
       f.ouverte && f.titre === 'Changer d’exercice' && f.sujet === 'Remp A U603 (Barre)' &&
-        JSON.stringify(f.boutons) === JSON.stringify(['Un frère : Remp Frère U603 (Haltères)', 'Chercher dans le catalogue']) &&
+        JSON.stringify(f.boutons) === JSON.stringify(['Remp Frère U603 (Haltères)', 'Chercher dans le catalogue']) &&
         JSON.stringify(f.sous) === '["Première fois ici"]', JSON.stringify(f));
     const ecritsAvant = ecritsR();
-    await entreeE('Un frère : Remp Frère U603 (Haltères)');
+    await entreeE('Remp Frère U603 (Haltères)');
     const noms = await nomsEditeur();
     ok('[RP60] B — le frère prend la PLACE (premier, toujours dans le superset) ; rien n’est écrit avant « Enregistrer »',
       noms.length === 3 && /Remp Frère U603/.test(noms[0]) && /Remp B U603/.test(noms[1]) && ecritsR() === ecritsAvant &&
@@ -18670,7 +18673,7 @@ const SETS_IMPORTES = [
     await entreeE('Changer d’exercice');
     f = await feuilleE();
     ok('[RP60] D — « Changer d’exercice » montre le frère écarté, avec la mention « écarté » (rangé, jamais caché)',
-      f.titre === 'Changer d’exercice' && JSON.stringify(f.boutons) === JSON.stringify(['Un frère : Remp Frère U603 (Haltères)', 'Chercher dans le catalogue']) &&
+      f.titre === 'Changer d’exercice' && JSON.stringify(f.boutons) === JSON.stringify(['Remp Frère U603 (Haltères)', 'Chercher dans le catalogue']) &&
         JSON.stringify(f.sous) === '["écarté · Première fois ici"]', JSON.stringify(f));
     await page.click(FERMER_LA_FEUILLE);
     await attendre(300);
@@ -20771,7 +20774,7 @@ const SETS_IMPORTES = [
       const c = r.querySelector('#groupe-direct');
       return { texte: r.textContent, titre: t('.g-titre'), hauteur: c ? Math.round(c.getBoundingClientRect().height) : null,
         pastilles: Array.from(r.querySelectorAll('.g-p')).map((p) => p.getAttribute('data-pseudo') + (p.classList.contains('g-actif') ? '+' : '')),
-        lignes: Array.from(r.querySelectorAll('.g-l')).map((x) => x.textContent), tout: t('#groupe-tout-voir'), msg: (r.querySelector('.g-msg') && r.querySelector('.g-msg').textContent.trim()) || null,
+        lignes: Array.from(r.querySelectorAll('.g-l')).map((x) => x.textContent), tout: t('#groupe-tout-voir'), msg: t('.g-apercu'), nonLus: t('.g-non-lus'),
         proposition: t('.g-proposition span'), inviter: !!r.querySelector('#groupe-inviter'),
         message: t('.g-message'), invitations: Array.from(r.querySelectorAll('.g-invitation')).map((x) => x.getAttribute('data-invitant')) };
     });
@@ -20853,32 +20856,68 @@ const SETS_IMPORTES = [
       JSON.stringify([c0.proposition, apres]));
     console.log('  durée C : ' + Math.round((Date.now() - ta) / 1000) + ' s');
 
-    // ── D. LES MESSAGES : rapides, émojis, texte libre ≤ 140, Muet ; HORS RÉSEAU, ils attendent.
+    // ── D. LA DISCUSSION (23/12/2026) : un bouton, des bulles, le non-lu, Muet, supprimer, signaler ; HORS RÉSEAU, le message attend.
     ta = Date.now();
-    await page.click('#groupe-seance .g-rapide[data-texte="Je commence"]');
-    await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je commence'));
+    const bulles = () => page.evaluate(() => Array.from(document.querySelectorAll('.g-disc-fil .g-b')).map((b) => (b.classList.contains('g-b-moi') ? 'moi:' : '') + b.textContent));
+    const ouvrirDisc = async () => { await page.click('#groupe-discussion'); await attendreQue(async () => (await compter('.g-disc')) === 1); };
+    const fermerDisc = async () => { await page.click('#groupe-disc-retour'); await attendreQue(async () => page.evaluate(() => !document.getElementById('vue-seance').hidden)); };
+    const direDansLaDiscussion = async (t) => { await ouvrirDisc(); await page.click('.g-disc-vite .g-rapide[data-texte="' + t + '"]'); };
     fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: 'Dernière série !' });
-    await relire(async () => /joseph : « Dernière série ! »/.test((await carte()).msg || ''));
+    await relire(async () => (await carte()).nonLus === '1');
     const d0 = await carte();
-    await page.click('#groupe-muet');
-    await attendreQue(async () => !(await carte()).msg);
-    const d1 = await carte();
-    await page.click('#groupe-muet');
-    await page.click('#groupe-ecrire');
+    await ouvrirDisc();
+    await mesurer('discussion');
+    await page.click('.g-disc-vite .g-rapide[data-texte="Je commence"]');
+    await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je commence'));
     await page.fill('#groupe-texte', 'x'.repeat(200));
     const longueur = await page.evaluate(() => document.getElementById('groupe-texte').value.length);
     await page.fill('#groupe-texte', 'Je finis le couché');
-    await page.click('#groupe-envoyer');
+    // La discussion se relit pendant que j'écris : le champ, le mot en cours et le clavier restent.
+    await page.evaluate(() => { window.__champ = document.getElementById('groupe-texte'); window.__champ.focus(); });
+    fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: '🔥' });
+    await attendreQue(async () => (await bulles()).indexOf('🔥') >= 0, 9000);
+    const pendant = await page.evaluate(() => { const n = document.getElementById('groupe-texte'); return n === window.__champ && document.activeElement === n && n.value === 'Je finis le couché'; });
+    await page.keyboard.press('Enter');
     await attendreQue(async () => S.gmessages.some((m) => m.texte === 'Je finis le couché'));
-    ok('[groupe] les messages : « Je commence » part ; celui de joseph s’affiche en une ligne discrète (« 💬 joseph : « Dernière série ! » ») ; ' +
-      '« Muet » la cache ; le texte libre est borné à 140 caractères et part',
-      S.gmessages.some((m) => m.texte === 'Je commence' && m.user_id === 'u-banc') && /💬 joseph : « Dernière série ! »/.test(d0.msg) &&
-        !d1.msg && longueur === 140 && S.gmessages.some((m) => m.texte === 'Je finis le couché'),
-      JSON.stringify([d0.msg, d1.msg, longueur, S.gmessages]));
+    await attendreQue(async () => (await bulles()).length === 4);
+    const d1 = await bulles();
+    const cadre = await page.evaluate(() => { const r = document.querySelector('.g-disc').getBoundingClientRect(), c = document.getElementById('groupe-texte').getBoundingClientRect(); return { haut: Math.round(r.top), bas: Math.round(r.bottom), champ: Math.round(c.bottom), fen: window.innerHeight }; });
+    ok('[groupe] LA DISCUSSION : le bouton dit le dernier message et « 1 » non lu ; ouverte, mes bulles et celles de joseph ; relue pendant que j’écris, ' +
+      'elle ne touche ni au champ ni au mot en cours ; le texte est borné à 140 et part avec Entrée ; tout tient dans l’écran',
+      /joseph : Dernière série !/.test(d0.msg) && d0.nonLus === '1' && longueur === 140 && pendant &&
+        JSON.stringify(d1) === JSON.stringify(['Dernière série !', 'moi:Je commence', '🔥', 'moi:Je finis le couché']) &&
+        cadre.haut >= 0 && cadre.bas <= cadre.fen && cadre.champ <= cadre.fen, JSON.stringify([d0, longueur, pendant, d1, cadre]));
+    // Supprimer le mien, signaler le sien.
+    await page.click('.g-disc-fil .g-b-moi');
+    await page.click('.g-b-geste');
+    await attendreQue(async () => !S.gmessages.some((m) => m.texte === 'Je commence'));
+    await page.click('.g-disc-fil .g-b:not(.g-b-moi)');
+    const geste = await texte('.g-b-geste');
+    await page.click('.g-b-geste');
+    await page.click('.signal-motif[data-motif="spam"]');
+    await page.click('#signal-envoyer');
+    await attendreQue(async () => S.journal.some((x) => x.op === 'signaler-message'));
+    const signale = S.journal.filter((x) => x.op === 'signaler-message')[0];
+    await page.click('#signal-fermer');
+    await page.click('#groupe-muet');
+    await fermerDisc();
+    fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: 'Je file' });
+    await relire(async () => (await carte()).msg === 'Discussion');
+    const muet = await carte();
+    await ouvrirDisc();
+    await page.click('#groupe-muet');
+    await fermerDisc();
+    const lu = await carte();
+    ok('[groupe] toucher ma bulle la supprime pour tous ; toucher celle de joseph propose « Signaler », le texte part avec ; « Muet » cache l’aperçu et le ' +
+      'compte ; tout lu, plus de compte',
+      geste === 'Signaler' && signale.texte === 'Dernière série !' && signale.motif === 'spam' && muet.msg === 'Discussion' && !muet.nonLus &&
+        /joseph : Je file/.test(lu.msg) && !lu.nonLus, JSON.stringify([geste, signale, muet, lu]));
     // HORS RÉSEAU : la séance continue, le message attend.
     base.reseau = false;
     const avantHL = await compter('.ligne-serie.faite, .serie.faite');
-    await page.click('#groupe-seance .g-rapide[data-texte="🔥"]');
+    await direDansLaDiscussion('🔥');
+    await attendreQue(async () => /En attente du réseau/.test(await texte('.g-disc-fil')));
+    await fermerDisc();
     await attendreQue(async () => /partira au retour du réseau/.test((await carte()).texte));
     const e0 = await carte();
     await page.evaluate(() => { const b = document.querySelector('.ligne-serie .ok-serie'); if (b) b.click(); });
@@ -20898,7 +20937,8 @@ const SETS_IMPORTES = [
     ta = Date.now();
     const garde = () => page.evaluate(() => self.THCache.lireBrouillon('groupe-messages'));
     base.reseau = false;
-    await page.click('#groupe-seance .g-rapide[data-texte="On y va ?"]');
+    await direDansLaDiscussion('On y va ?');
+    await fermerDisc();
     await attendreQue(async () => /1 message partira au retour du réseau/.test((await carte()).texte));
     const garde0 = await garde();
     await aller('/saisie');
@@ -21293,8 +21333,8 @@ const SETS_IMPORTES = [
 
     ok('[groupe] DISCRIMINANT — aucune réponse ne porte poids de corps, note, RPE, ressenti ou douleur',
       S.fuites.length === 0 && S.sets.some((t) => t.rpe && t.poids_corps_kg), JSON.stringify(S.fuites));
-    ok('[groupe] à 360 px, aucun défilement horizontal : rejoindre, séance en groupe, récap du groupe',
-      largeurs.length === 3 && largeurs.every((l) => l.fen === 360 && l.doc <= l.fen), JSON.stringify(largeurs));
+    ok('[groupe] à 360 px, aucun défilement horizontal : rejoindre, séance en groupe, discussion, récap du groupe',
+      largeurs.length === 4 && largeurs.every((l) => l.fen === 360 && l.doc <= l.fen), JSON.stringify(largeurs));
 
     // ── LA REMISE EN ÉTAT.
     ['profils', 'sessions', 'sets', 'records', 'abonnements', 'blocages', 'reactions', 'groupes', 'gmembres', 'ginvitations', 'gmessages',
@@ -21904,8 +21944,8 @@ const SETS_IMPORTES = [
     let f = await feuilleF();
     ok('[F67] A — les frères d’abord, puis « Même famille » : les mollets assis, nom seul, « Première fois ici » ; puis le catalogue',
       f.ouverte && f.sujet === 'Extension Mollets Debout U67 (Machine)' && JSON.stringify(f.lu) === JSON.stringify([
-        'Un frère : Extension Mollets Debout U67 (Haltère) | Première fois ici',
-        'Un frère : Presse Mollets U67 (Machine) | Première fois ici',
+        'Extension Mollets Debout U67 (Haltère) | Première fois ici',
+        'Presse Mollets U67 (Machine) | Première fois ici',
         'Même famille', 'Extension Mollets Assis U67 | Première fois ici', 'Chercher dans le catalogue']), JSON.stringify(f));
     // Un cousin choisi remplace l'exercice comme un frère : à sa place, rien n'est écrit avant « Enregistrer ».
     await entreeF('Extension Mollets Assis U67');
@@ -21918,8 +21958,8 @@ const SETS_IMPORTES = [
     await menuExo(1);
     await entreeF('Changer d’exercice');
     f = await feuilleF();
-    ok('[F67] B — sans frère : « Pas de frère au catalogue pour cet exercice. », puis « Même famille » et 5 exercices au plus (sur 7)',
-      f.sujet === 'Tirage vers Visage U67' && f.lu[0] === 'Pas de frère au catalogue pour cet exercice.' &&
+    ok('[F67] B — sans frère : « Aucun autre exercice du catalogue ne fait ce mouvement. », puis « Même famille » et 5 exercices au plus (sur 7)',
+      f.sujet === 'Tirage vers Visage U67' && f.lu[0] === 'Aucun autre exercice du catalogue ne fait ce mouvement.' &&
         f.lu[1] === 'Même famille' && f.cousins === 5 &&
         JSON.stringify(f.lu.slice(2, 7).map((x) => x.split(' | ')[0])) ===
           JSON.stringify(['Rowing 1 U67', 'Rowing 2 U67', 'Rowing 3 U67', 'Rowing 4 U67', 'Rowing 5 U67']) &&
@@ -21933,7 +21973,7 @@ const SETS_IMPORTES = [
     f = await feuilleF();
     ok('[F67] C — un muscle-up : aucune famille, la feuille d’avant (la phrase, puis le catalogue)',
       f.sujet === 'Muscle Up U67' && f.cousins === 0 && JSON.stringify(f.lu) ===
-        JSON.stringify(['Pas de frère au catalogue pour cet exercice.', 'Chercher dans le catalogue']), JSON.stringify(f));
+        JSON.stringify(['Aucun autre exercice du catalogue ne fait ce mouvement.', 'Chercher dans le catalogue']), JSON.stringify(f));
     await page.click(FERMER_LA_FEUILLE);
     await feuilleFermee();   // 192 — plus 500 ms fixes
 

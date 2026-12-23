@@ -223,7 +223,7 @@
       var r = ordre[k], session = {};
       if (debutant && rts[r].exercices.length >= G.placesMaxDuDebutant(e.jours, r)) continue;   // 16/12 : le débutant garde des séances courtes
       liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
-      var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, e.faits || {}, e.materiel, debutant, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e), G.tirageDeLaPersonne(e));
+      var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, e.faits || {}, e.materiel, debutant, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e), G.tirageDeLaPersonne(cat, e));
       if (!slug || session[slug] || !cat[slug] || rangDe(rts[r], slug) !== passe) continue;
       if (passe === 2 && rts.some(function (rt) { return rangDe(rt, slug) < 2; })) continue;
       // I311 : jamais deux gestes du même mouvement dans une séance.
@@ -266,8 +266,8 @@
     var debutant = racine.THProfil.estDebutant(e), fiche = M.specialiteDe(e.objectif).programme;
     var P = M.PLAFONDS_DE_SERIES, plafond = debutant ? P.debutant + PRIORITE_PAR_SEMAINE : fiche.volume === 'cibles' && e.reglage === 'charge' ? P.charge : P.priorite;   // « chargé » : jamais plus de 18, priorité comprise (11/12)
     var serieMax = SERIES_MAX;
-    // Une spécialité sans matériel de salle (la calisthénie) n'ajoute que ce qui se fait au poids du corps.
-    var ctxPlace = { catalogue: cat, entree: fiche.gabarit === 'calisthenie' ? Object.assign({}, e, { materiel: 'poids_du_corps' }) : e };
+    // Une spécialité sans matériel de salle (la calisthénie) n'ajoute que ce qui se fait au poids du corps ; la barre de traction reste celle du matériel déclaré.
+    var ctxPlace = { catalogue: cat, entree: fiche.gabarit === 'calisthenie' ? Object.assign({}, e, { materiel: 'poids_du_corps', barre_traction: G.barreDeTractionAbsente(e.materiel, e.barre_traction) ? false : e.barre_traction }) : e };
     var direct = function (l, z) { return liste((cat[l.exercise_slug] || {}).muscles_primaires).filter(function (m) { return z.muscles.indexOf(m) >= 0; }); };
     var estIsolee = function (slug) {
       var f = cat[slug] || {};

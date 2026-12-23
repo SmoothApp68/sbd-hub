@@ -7099,7 +7099,7 @@
     var liste = el('div', 'decide-liste');
     vue.exemple.seances.forEach(function (s, i) {
       var n = el('div', 'decide-seance'), haut = el('div', 'paris-haut'), series = el('div', 'decide-series');
-      haut.appendChild(el('span', 'decide-n', 'Séance ' + (i + 1)));
+      haut.appendChild(el('span', 'decide-n', s.titre || 'Séance ' + (i + 1)));
       haut.appendChild(el('b', 'decide-verbe', s.verbe));
       n.appendChild(haut);
       s.series.forEach(function (x) { series.appendChild(el('span', x.neuve ? 'decide-serie neuve' : 'decide-serie', x.texte)); });

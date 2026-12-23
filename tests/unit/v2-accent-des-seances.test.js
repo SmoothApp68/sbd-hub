@@ -16,11 +16,11 @@ const programme = (o) => noms(G.generer(cat, Object.assign({ jours: 4, objectif:
 const seance = (nom, ...lignes) => ({ nom, exercices: lignes.map(([exercise_slug, series]) => ({ exercise_slug, series, reps: 8 })) });
 
 test('Muscle, 4 séances : chaque séance dit son accent', () => {
-  expect(programme({})).toEqual(['Haut A, surtout pectoraux', 'Bas A, surtout quadriceps', 'Haut B, surtout épaules', 'Bas B, surtout fessiers et ischios']);
+  expect(programme({})).toEqual(['Haut A, surtout pectoraux', 'Bas A', 'Haut B, surtout épaules', 'Bas B, surtout fessiers et ischios']);
 });
 test('6 séances : Poussée A et B, aux séries égales, restent nues', () => {
   const n = programme({ jours: 6 });
-  expect(n).toEqual(expect.arrayContaining(['Poussée A', 'Poussée B', 'Jambes A, surtout quadriceps']));
+  expect(n).toEqual(expect.arrayContaining(['Poussée A', 'Poussée B', 'Jambes A', 'Jambes B, surtout fessiers et ischios']));
 });
 test('corps entier, « Jour A », ou une séance seule de son nom : jamais d’accent', () => {
   [{ jours: 3 }, { jours: 5 }, { objectif: 'force' }, { objectif: 'forme' }, { objectif: 'calisthenie' }].forEach((o) =>

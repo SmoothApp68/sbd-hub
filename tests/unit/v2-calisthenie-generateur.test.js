@@ -30,7 +30,7 @@ const entree = (o) => Object.assign({ jours: 3, objectif: 'calisthenie', phase: 
 const slugs = (rt) => rt.exercices.map((l) => l.exercise_slug);
 
 describe('195-3 — corps entier, supersets, figure en premier', () => {
-  const rts = G.generer(CAT, entree({ depart_calisthenie: { tractions: 3, pompes: 18, dips: 0, pistol: false } }));
+  const rts = G.generer(CAT, entree({ materiel: 'salle_complete', depart_calisthenie: { tractions: 3, pompes: 18, dips: 0, pistol: false } }));
   test('trois séances, trois supersets chacune (tirage+jambes, poussée+charnière, tirage+poussée)', () => {
     expect(rts).toHaveLength(3);
     rts.forEach((rt) => {

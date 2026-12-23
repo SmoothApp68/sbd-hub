@@ -7147,7 +7147,7 @@
   // un garde-fou mort, qui a l'air de protéger et ne protège rien.
   function niveauDansPhrase(niveau, z) {
     if (z === null || niveau === null) return null;
-    return niveau >= z.haut ? 'le haut de ta zone' : 'dans ta zone';
+    return niveau > z.haut ? 'au-dessus de ta zone' : niveau >= z.haut ? 'le haut de ta zone' : 'dans ta zone';
   }
 
   var ORIGINES_CHAUFFE = { chauffe: true, chauffe_probable: true };
@@ -8180,10 +8180,15 @@
   // §9.22 (53-2 bis, D3) — `ligne` : la ligne de zone en vigueur. Posée par
   // un bloc, et pour la zone affichée, l'étiquette porte l'origine :
   // « Mix 6-8 · bloc ».
+  // LA FOURCHETTE DE REPS d'une consigne, `{ bas, haut }` ou `null` : les bornes du poids du corps quand elle en porte, sinon celles de sa zone.
+  // L'étiquette et la puce d'intention la lisent : deux lignes d'un même exercice ne disent jamais deux fourchettes.
+  function fourchetteDeReps(consigne) {
+    var f = consigne ? corpsDe(consigne) || zoneParCle(consigne.zone) : null;
+    return f ? { bas: f.bas, haut: f.haut } : null;
+  }
   function etiquetteZone(consigne, ligne, plan) {
     if (!consigne) return null;
-    var corps = corpsDe(consigne);
-    if (corps) return corps.bas + '-' + corps.haut + ' reps';
+    if (corpsDe(consigne)) { var f = fourchetteDeReps(consigne); return f.bas + '-' + f.haut + ' reps'; }
     var z = zoneParCle(consigne.zone);
     if (z === null) return null;
     // 193-3 — la zone vient de la routine : « Mix · ta routine » (la maquette de l'ondulation).
@@ -12675,13 +12680,14 @@
   }
   // Ce qu'une séance dit : sa première série, sa réserve notée, le max qu'elle suppose, le niveau ramené à la réserve demandée.
   function lectureDuCorps(vue, reserve, bas) {
-    var A = seriesAuPalier(vue).filter(function (s) { return nombre(s.reps) !== null && nombre(s.reps) > 0; });
+    // Une série à 0 rep ne dit rien du niveau, mais la séance n'est plus propre.
+    var toutes = seriesAuPalier(vue).filter(function (s) { return nombre(s.reps) !== null; }), A = toutes.filter(function (s) { return nombre(s.reps) > 0; });
     if (!A.length) return null;
     var faites = nombre(A[0].reps), notee = Palier().reserveDeSerie(A[0]);
     var max = faites + (notee === null ? reserve : notee);
     return { debut: vue.debut, reps: A.map(function (s) { return nombre(s.reps); }), faites: faites, notee: notee, max: max, niveau: Math.max(1, max - reserve),
              petitMax: max <= bas + 1,
-             propre: A.every(function (s) { return nombre(s.reps) >= faites && Palier().reserveDeSerie(s) !== 0; }) };
+             propre: toutes.every(function (s) { return nombre(s.reps) >= faites && Palier().reserveDeSerie(s) !== 0; }) };
   }
   // La toute première séance : aucun nombre à viser, le haut à ne pas dépasser et la marge à garder (la question suit la première série).
   function premiereAuCorps(consigne, o) {
@@ -17624,7 +17630,7 @@
     sha256Pur: sha256Pur,
     utf8: utf8,
     observationDe: observationDe,
-    etiquetteZone: etiquetteZone,
+    etiquetteZone: etiquetteZone, fourchetteDeReps: fourchetteDeReps,
     // Le menu des zones les affiche toutes (§3.8) : il lit cette table, il ne
     // recopie ni les libellés ni les bornes.
     ZONES: ZONES,

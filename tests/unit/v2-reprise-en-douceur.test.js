@@ -163,14 +163,14 @@ describe('« Oui » : 80 % au retour, puis un cran à chaque séance réussie', 
     const neuf = (jour) => calcul([groupe('n', jour, trois(40, 8, 'reste_2'))], plusJours(jour, 3)).consigne.fondement.repriseDouce;
     expect([neuf('2026-12-28'), neuf('2026-12-29'), neuf('2027-10-20')]).toEqual([true, undefined, undefined]);
   });
-  test('DISCRIMINANT — un lest se lit sur la charge réelle : 20 kg à 80 kg de corps repart au plus petit lest, 40 kg à 15 ; sans pesée, la règle d’avant', () => {
+  test('DISCRIMINANT — un lest se lit sur la charge réelle : 20 kg à 80 kg de corps repart au plus petit lest, 40 kg à 15 ; sans aucune pesée, 80 % du lest seul', () => {
     const retour = (kg, corps) => suivre(8, [], { kg, plus: { equipement: 'lest', corps } })[0].consigne;
     const k = retour(20, 80);
     expect(k.ligne.charge).toBeGreaterThan(0);
     expect(k.ligne.charge).toBeLessThanOrEqual(5);
     expect(retour(40, 80).ligne.charge).toBeLessThanOrEqual(16);      // 0,8 × 120 − 80
     expect(retour(40, 80).ligne.charge).toBeGreaterThan(10);
-    expect(retour(20, null).ligne.charge).toBe(20);
+    expect(retour(20, null).ligne.charge).toBe(15);
     expect(esp(M.pourquoiConsigne(k, 'normal', midi('2026-12-01')).etat)).toMatch(/^Exercice retrouvé : je pars plus léger, /);
     expect(M.consigneFigee(k).ligne).toEqual(k.ligne);
     expect(charges(suivre(8, [reussie(), reussie()], { kg: 20, plus: { equipement: 'lest', corps: 80 } }))).toEqual([2.5, 5, 7.5]);   // un lest monte de 2,5 kg, jamais d'un coup vers une charge notée un jour

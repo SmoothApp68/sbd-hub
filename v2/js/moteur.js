@@ -101,7 +101,7 @@
   }
   // 23/12/2026 — LA PART DU CORPS QU'UN EXERCICE LESTÉ SOULÈVE AVEC SON LEST (`options.corps`, kg : `Modele.corpsPorte`, le poids du jour × `coef_pdc`), un drapeau du
   // module comme `monteeEnCours`, pour la même raison. `0` : la charge notée est toute la charge (barre, machine, haltères) ; un nombre : elle s'ajoute au lest ;
-  // `null` : un lest dont on ne connaît pas le corps (aucune pesée récente, ou pas de `coef_pdc`). Lue par `partDuCran` et `chargePortee`, jamais ailleurs.
+  // `null` : un lest dont on ne connaît pas le corps (aucune pesée, ou pas de `coef_pdc`). Lue par `partDuCran` et `chargePortee`, jamais ailleurs.
   var corpsEnCours = 0;
   function corpsDuCalcul(opt) {
     var c = opt && opt.corps !== undefined ? opt.corps : corpsEnCours;
@@ -3565,13 +3565,15 @@
       // 14/12/2026 (MOTEUR §9.9 delta) — UN EXERCICE RETROUVÉ (absent plus d'un an) : 80 % de la charge de travail d'alors, au cran en dessous ou égal, sans rep
       // de plus. Ni aide, ni corps, ni élastique (aucune part d'une masse). La marque `retrouve` dit que le repli de 10 % ne s'y applique pas.
       // 23/12/2026 — UN LEST AUSSI, quand la part du corps est connue : 80 % de la charge RÉELLE (20 kg de lest à 80 kg de corps : 80 kg), donc un lest bien plus
-      // petit que 80 % du lest ; sous le plus petit lest, le plus petit lest. Sans corps connu, rien ne se calcule : la règle d'avant.
-      if (exerciceRetrouve(vues, avant) && P > 0 && !poidsDuCorps && !aide && !elastique && (equipement !== EQUIPEMENT_LEST || corps > 0)) {
+      // petit que 80 % du lest ; sous le plus petit lest, le plus petit lest. Sans aucune pesée (`corps` = null), 80 % du lest seul : le bon chiffre est plus
+      // bas encore, jamais plus haut (avant : le lest d'avant, entier, juste quand on en sait le moins). `fondement.corps` marque un lest, connu ou non.
+      if (exerciceRetrouve(vues, avant) && P > 0 && !poidsDuCorps && !aide && !elastique) {
+        var lest = equipement === EQUIPEMENT_LEST;
         var chargeRetrouvee = auCranInferieur(P, chargePortee(P, corps) * PART_EXERCICE_RETROUVE - (corps || 0), voisine, auPlusLeger);
-        if (!(chargeRetrouvee > 0) && corps > 0) chargeRetrouvee = plusPetitCran(P, voisine);
+        if (!(chargeRetrouvee > 0) && lest) chargeRetrouvee = plusPetitCran(P, voisine);
         if (chargeRetrouvee !== null && chargeRetrouvee > 0) {
           return rendre('reprise_longue', ligneDe(chargeRetrouvee, viseReprise), null,
-            Object.assign({ retrouve: { depuis: P, part: PART_EXERCICE_RETROUVE } }, corps > 0 ? { corps: corps } : {}, borne || {}));
+            Object.assign({ retrouve: { depuis: P, part: PART_EXERCICE_RETROUVE } }, lest ? { corps: corps || null } : {}, borne || {}));
         }
       }
       // 16/11/2026 (MOTEUR §9.9, décision d'Aurélien) — NIVEAU SOUS LE BAS DE LA ZONE : la visée est le bas de la zone, la charge l'estimation au bas de
@@ -6111,9 +6113,9 @@
     return ' Ta zone ' + z.libelle + ' va jusqu\'à ' + nombreFr(z.haut, regle('zone.haut')) + ' reps' + DEUX_POINTS +
            (c && c.ligne ? ligneDeLaConsigne(c) : nombreFr(z.haut, regle('zone.haut')) + ' reps') + '.';
   }
-  // Le départ d'un exercice retrouvé : la part de la charge de travail ; avec un lest, la part est celle de la charge réelle (corps compris), que le lest écrit ne montre pas : « plus léger ».
+  // Le départ d'un exercice retrouvé : la part de la charge de travail ; avec un lest (`fondement.corps`, `null` sans pesée), la part est celle de la charge réelle (corps compris), que le lest écrit ne montre pas : « plus léger ».
   function departRetrouve(f) {
-    return f.corps > 0 ? 'je pars plus léger, ' : 'je pars à ' + nombreFr(Math.round(f.retrouve.part * 100), regle('constante')) + INSECABLE + '% de ta charge de travail, ';
+    return f.corps !== undefined ? 'je pars plus léger, ' : 'je pars à ' + nombreFr(Math.round(f.retrouve.part * 100), regle('constante')) + INSECABLE + '% de ta charge de travail, ';
   }
   // Q64 — ce que « Oui » à « On repart en douceur ? » a changé, dit au « Pourquoi » tant que ça dure : la CONDITION est dite (les reps gardées), pas « une séance réussie ».
   function quandCaRemonte() {

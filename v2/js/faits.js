@@ -1041,13 +1041,18 @@
     //   `seance` : la séance terminée (le modèle de l'app).
     //   Les paris n'y sont plus (« Les paris en coulisse », 29/11/2026) : `parisDuCoach`, Profil › À propos de ton coach.
     // LE CONTEXTE DE LA CHARGE EFFECTIVE d'un jour (12/12/2026, `Modele.chargeEffective`) : la fiche d'un exercice (catalogue) et le poids du corps
-    // de CE jour (`Poids.poidsALaDate`, la dernière pesée d'au plus `PDC_JOURS` jours, jamais postérieure) — `null` sans pesée : la série au
-    // poids du corps n'est pas comptée et le récap le dit.
+    // de CETTE séance (`Poids.poidsDeLaSeance`, 23/12/2026 : sa pesée la plus proche, sans limite d'âge) — `null` sans pesée : la série au
+    // poids du corps n'est pas comptée et le récap le dit. `loin` : la date de la pesée quand elle est loin de la séance.
     function contexteDeCharge(c, debut) {
       var index = (c.catalogue && c.catalogue()) || {};
       var P = racine.THPoids, jour = debut ? Moteur.jourCivil(debut) : null;
-      var p = P && jour ? P.poidsALaDate(c.pesees || [], jour, { jours: Modele.PDC_JOURS }) : null;
-      return { fiche: function (slug) { return index[slug] || null; }, poids: p ? p.poids : null };
+      var p = P && jour ? P.poidsDeLaSeance(c.pesees || [], jour) : null;
+      return { fiche: function (slug) { return index[slug] || null; }, poids: p ? p.poids : null, loin: p ? p.loin : null };
+    }
+    // Le tonnage d'une séance et ce que l'écran en dit : ce qui n'est pas compté, et la pesée lue quand elle est loin de la séance.
+    function tonnageDeLaSeance(c, series, debut) {
+      var ctx = contexteDeCharge(c, debut), vol = Bilan.volumeDetail(series, ctx);
+      return { kg: vol.kg, nonComptees: vol.nonComptees, peseeLoin: vol.corps ? ctx.loin : null };
     }
     var MUSCLES_DU_RECAP = 5;
     // X08 (18/12/2026) — CE QUE LA PERSONNE A DÉJÀ MIS À LA PLACE DE `ancien` : pour chaque remplaçant, combien de fois (« Remplacer » et
@@ -1078,7 +1083,7 @@
       });
       // 119 (F9) — la tuile « exercices » : les exercices de musculation (une définition par usage, au registre).
       var exosFaits = Semaine.exercicesDeMusculation(faites, exercices);
-      var vol = Bilan.volumeDetail(faites, contexteDeCharge(c, seance.debut)), volume = vol.kg;
+      var vol = tonnageDeLaSeance(c, faites, seance.debut), volume = vol.kg;
       var muscles = Semaine.volumeParMuscle(faites, exercices);
       var reste = muscles.slice(MUSCLES_DU_RECAP);
       var debut = Date.parse(seance.debut), fin = Date.parse(seance.fin);
@@ -1098,6 +1103,7 @@
         volume_kg: volume,
         volume_texte: Modele.tonnesTexte(volume),
         non_comptees: vol.nonComptees,
+        pesee_loin: vol.peseeLoin,
         exercices: exosFaits.length,
         phraseVolume: Bilan.phraseComparaison(volume, seance.id),
         muscles: {
@@ -1137,7 +1143,7 @@
       if (!ligne) return null;
       var exercices = c.exercices || [];
       var debut = Date.parse(ligne.debut), fin = Date.parse(ligne.fin);
-      var vol = Bilan.volumeDetail(series || [], contexteDeCharge(c, ligne.debut)), volume = vol.kg;
+      var vol = tonnageDeLaSeance(c, series || [], ligne.debut), volume = vol.kg;
       var medaillees = {};
       var seanceLue = seancesAvecSeries(c).filter(function (x) { return x.id === ligne.id; })[0];
       (seanceLue ? recordsDeLaSeance(c, seanceLue) : []).forEach(function (m) { if (m.serieId) medaillees[m.serieId] = true; });
@@ -1149,6 +1155,7 @@
         volume_kg: volume,
         volume_texte: Modele.tonnesTexte(volume),
         non_comptees: vol.nonComptees,
+        pesee_loin: vol.peseeLoin,
         // Passe visuelle (11/12/2026, décision d'Aurélien) — l'effort des CHAUFFES se voit, à côté, en petit ; le chiffre en gros reste le travail
         // (celui du coach, comparable d'une semaine à l'autre). Lu ici seulement (type `echauffement`).
         chauffes: chauffesDe(series || []),
@@ -2944,7 +2951,7 @@
     //
     // L'entrée de `Moteur.baisseGenerale` : les séances (leur début), et, par exercice, sa fiche et ses séances du dernier an avec
     // leurs séries, les jours où sa zone a changé et ceux où un bloc a posé la sienne (les lignes de zone en vigueur, `o.zones`).
-    // `poidsLe(jour)` : le poids de corps de ce jour (`contexteDeCharge` : une pesée d'au plus 14 jours, `null` sinon), lu seulement pour les
+    // `poidsLe(jour)` : le poids de corps de ce jour (`Poids.poidsALaDate` : une pesée d'au plus 14 jours, `null` sinon), lu seulement pour les
     // séances de la fenêtre où le corps compte. Un fait : rien n'est jugé ici, la règle est au moteur.
     // `o` : `{ jour, nom(slug), zones: lignes de zones_exercice, periodesAllegees }`.
     var JOURS_DE_LA_FATIGUE = 366;
@@ -2956,7 +2963,10 @@
       if (!J) return sortie;
       var pesesLe = {};
       sortie.poidsLe = function (jour) {
-        if (!Object.prototype.hasOwnProperty.call(pesesLe, jour)) pesesLe[jour] = contexteDeCharge(c, jour).poids;
+        if (!Object.prototype.hasOwnProperty.call(pesesLe, jour)) {
+          var p = racine.THPoids ? racine.THPoids.poidsALaDate(c.pesees || [], jour) : null;
+          pesesLe[jour] = p ? p.poids : null;
+        }
         return pesesLe[jour];
       };
       var fiche = contexteDeCharge(c, null).fiche;

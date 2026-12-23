@@ -4057,8 +4057,9 @@
     // 246 : la pesée d'au plus 90 jours (`Poids.poidsALaDate`) ; plus ancienne, aucun score n'est publié.
     var pesee = Poids.poidsALaDate(local.pesees || [], new Date(), { jours: 90 });
     var douze = Social.bornesDouzeMois(new Date());
-    // Mon poids rond, pour le tonnage à poids de corps vu par mes amis (v2_165) : seulement s'il a changé.
-    var rond = Social.poidsFloute(pesee ? pesee.poids : null, decalageDuPoids(moi));
+    // Mon poids rond, pour le tonnage à poids de corps vu par mes amis (v2_165) : seulement s'il a changé. Il lit la dernière pesée connue, comme
+    // mon propre tonnage (23/12/2026) : avec les 90 jours du score, mes amis verraient 0 là où je vois mes tractions.
+    var rond = Social.poidsFloute(Poids.dernierPoidsConnu(local.pesees, new Date()), decalageDuPoids(moi));
     if (poidsRondPublie !== rond) {
       try { await Donnees.publierPoidsFlou(moi, rond); poidsRondPublie = rond; }
       catch (ePoids) { console.warn('Poids rond en attente du réseau :', texteErreur(ePoids)); }
@@ -9293,8 +9294,8 @@
       equipement: Moteur.equipementEffectif(exo, reglageDe(slug)),
       // 245 (A12) — le type de charge du catalogue : sur une aide (`assistance`), la règle des 75 % ne classe aucune série.
       charge: exo ? exo.charge || null : null,
-      // 23/12/2026 — un exercice LESTÉ soulève aussi le corps : la part portée ce jour-là (`Modele.corpsPorte`, la pesée d'au plus 14 jours), `null` sans elle.
-      corps: Modele.natureDeCharge(exo) === 'lest' ? Modele.corpsPorte(exo, faits.contexteDeCharge(corpus(), instant).poids) : 0,
+      // 23/12/2026 — un exercice LESTÉ soulève aussi le corps : la part portée ce jour-là (`Modele.corpsPorte`, la dernière pesée connue), `null` sans pesée.
+      corps: Modele.natureDeCharge(exo) === 'lest' ? Modele.corpsPorte(exo, Poids.dernierPoidsConnu(corpus().pesees, Moteur.jourCivil(instant))) : 0,
       // §9.17 — l'intention de l'EXERCICE : celle du profil, puis son mode
       // (`modes_exercice`). Une seule valeur ; le moteur ne sait pas d'où elle vient.
       intention: intentionDeLExercice(slug),

@@ -4141,3 +4141,13 @@ Aucune décision du coach ne change, aucun invariant.
 - **Une garde d'accès** (IA-3) : `accesOuvert` (`tier` premium) est lue par `demander-coach` et `lire-notes`, et par l'écran (`notesIAPossibles`).
 
 Tests : `v2-parler`, `v2-assistant-controle`, `v2-acces-ia`, `v2-cablage-parite`, banc `[PAC]` et `[DC160]`.
+
+## Delta du 23/12/2026 — ne jamais perdre une séance
+
+Relecture du code avant les testeurs. La file du téléphone est la promesse d'envoi ; ni la mémoire vidée, ni une lecture du serveur ne la remplacent.
+
+- **Terminée ou abandonnée hors ligne, elle ne revient pas « en cours »** : tant que sa fin ou sa suppression attend dans la file, la base qui la dit encore ouverte n'est pas crue (à l'ouverture, et avant de commencer une autre séance). Une réponse du serveur partie avant la fin de la séance ne la rouvre pas non plus. File illisible : on ne reprend rien, on ne referme rien.
+- **Une séance vraiment ouverte se reprend avec ses séries en attente**, pas seulement avec celles que la base connaît.
+- **La session qui se termine pendant un envoi** ne touche plus à la file ni au brouillon du disque : ils attendent le retour du compte.
+- **Stockage plein à « Terminer » ou « Abandonner »** : le brouillon reste tant que la file n'est pas écrite sur le disque, et aucun autre brouillon ne le remplace ; le message « Sauvegarde impossible sur cet appareil » est celui d'avant.
+- Limite connue : deux appareils. Un second téléphone peut encore reprendre une séance que le premier a terminée hors ligne, tant que le premier n'a pas retrouvé le réseau.

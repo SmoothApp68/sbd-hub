@@ -52,8 +52,8 @@
   {
     "nom": "sj-cran-intenable",
     "fichier": "v2/js/moteur.js",
-    "ancien": "          !grosCranTenable({ de: P, vers: charges[0], plancher: z.bas }, z,",
-    "nouveau": "          false && !grosCranTenable({ de: P, vers: charges[0], plancher: z.bas }, z,",
+    "ancien": "          !grosCranTenable({ de: P, vers: charges[0], plancher: z.bas, corps: contexte ? contexte.corps : undefined }, z,",
+    "nouveau": "          false && !grosCranTenable({ de: P, vers: charges[0], plancher: z.bas, corps: contexte ? contexte.corps : undefined }, z,",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-seance-jugee.test.js"

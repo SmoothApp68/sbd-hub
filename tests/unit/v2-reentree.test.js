@@ -73,7 +73,7 @@ function bac() {
     lireModeRPE: () => {}, lireSourdine: () => {},
     reparerIdentifiantsManquants: () => Promise.resolve(),
     reparerFileHorsBornes: () => Promise.resolve(),
-    reparerFileConflitsEnCours: () => Promise.resolve(),
+    reparerFileRefusResolus: () => Promise.resolve(),
     reparerFileSchema: () => Promise.resolve(),
     chargerProfilLocal: () => Promise.resolve(),
     chargerProfil: () => Promise.resolve(),

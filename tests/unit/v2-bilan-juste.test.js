@@ -135,6 +135,6 @@ describe('les ors encore en titre, et les mots', () => {
   });
   test('les séries non comptées d’une période passée : la même phrase qu’une séance, une pesée d’aujourd’hui les compte (la plus proche en date)', () => {
     expect(nb(M.phraseNonComptees(3))).toBe('3 séries au poids du corps ne sont pas comptées : il me manque une pesée. Pèse-toi pour les compter.');
-    expect(global.THPoids.poidsDeLaSeance([{ date: '2027-01-02', poids: 80 }], '2026-06-01').poids).toBe(80);
+    expect(global.THPoids.poidsDeLaSeance([{ date: '2027-01-02', poids_kg: 80 }], '2026-06-01').poids).toBe(80);
   });
 });

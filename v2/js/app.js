@@ -889,8 +889,8 @@
     var maj = function (champ) { return function (v) { p[champ] = v; p.erreur = ''; rendreFeuilleProgramme(); }; };
     Rendu.rendreFeuilleProgramme($('feuille-contenu'), {
       dossier: p.dossier, suite: !!p.precedent, zone: p.zone, semaines: p.semaines, decharge: p.decharge, debut: p.debut,
-      recoSemaines: Reco && profil ? Reco.vue('bloc', profil, p.semaines, { aujourdhui: new Date() }) : null,
-      reco: Reco && profil ? Reco.vue('decharge', profil, p.decharge ? 'decharge' : 'continuer', { aujourdhui: new Date() }) : null,
+      recoSemaines: Reco && profil ? Reco.vue('bloc', Profil.profilDuCoach(profil), p.semaines, { aujourdhui: new Date() }) : null,
+      reco: Reco && profil ? Reco.vue('decharge', Profil.profilDuCoach(profil), p.decharge ? 'decharge' : 'continuer', { aujourdhui: new Date() }) : null,
       zones: Moteur.zonesDeBloc(profil && profil.objectif).map(function (z) { return { cle: z, texte: Moteur.libelleZoneDeBloc(z, true) }; }),
       zoneCourte: Moteur.libelleZoneDeBloc(p.zone),
       hypertrophie: p.zone === 'hypertrophie',
@@ -2863,8 +2863,8 @@
   function ligneDeNiveau() {
     if (!profil) return [];
     var maintenant = new Date(), f = faits.faitsDuNiveau(corpus(), maintenant.toISOString());
-    var j = Profil.jalonDeNiveau({ seances: f.seances, records: f.records, debutantFin: profil.debutant_fin, aujourdhui: maintenant });
-    return j && j.date ? [{ sorte: 'niveau', libelle: Profil.libelleDeNiveau(j.cle), date: j.date }] : [];
+    var j = Profil.jalonDeNiveau({ seances: f.seances, debutantFin: profil.debutant_fin, aujourdhui: maintenant });
+    return j && j.date ? [{ sorte: 'niveau', libelle: Profil.libelleDuJalon(j), date: j.date }] : [];
   }
   function ouvrirJalons() {
     var lignes = [];
@@ -8940,7 +8940,7 @@
       // 180 (C-F5, D3) — le débutant (`anciennete = moins_1_an`) : sa réserve basse (R < V) n'arrête pas la montée (le moteur).
       debutant: Profil.estDebutant(profil),
       // 15/12/2026 — l'ancienneté : la fenêtre de stagnation (21, 28 ou 42 jours) la lit (`Moteur.seuilDeStagnation`).
-      anciennete: (profil && profil.anciennete) || null,
+      anciennete: Profil.ancienneteDuCoach(profil),
       // PR 4a (MOTEUR §9.26 bis) — la population protégée (65 ans et plus CONNUS, débutant, objectif Forme) : la garde de la consigne lit la visée
       // relevée au plancher de 2. Le même prédicat que le plan (`Moteur.populationProtegee`), jamais deviné (`plus65` : `true` seulement).
       protegee: Moteur.populationProtegee({ plus65: Profil.plus65DuProfil(profil, new Date(instant)) === true, debutant: Profil.estDebutant(profil),
@@ -9801,7 +9801,7 @@
       // MOTEUR §14 (111) — le débutant GELÉ, avec la phase.
       debutant: debutantDeLaSeance(),
       // 15/12/2026 — l'ancienneté du profil (la fenêtre de stagnation) ; elle ne se gèle pas : elle ne baisse jamais un seuil déjà porté (garde monotone).
-      anciennete: (profil && profil.anciennete) || null,
+      anciennete: Profil.ancienneteDuCoach(profil),
       // 191 — la prudence de montée GELÉE, avec le débutant (I71, I73, le calage).
       prudence: prudenceDeLaSeance(),
       // 187 (MOTEUR §9.21 bis) — « Ta charge habituelle ? » : la réponse de la séance, par exercice (un nombre, ou 0).
@@ -10217,12 +10217,12 @@
         planMemo.marches === (profil && profil.marche_reponses) && planMemo.demoMarche === demoMarche &&
         planMemo.blocs === local.blocs && planMemo.disque === Profil.plusPetitDisqueDe(profil) &&
         planMemo.moins === serieDeMoinsActive() && planMemo.cartes === (profil && profil.cartes_semaine) &&
-        planMemo.raides === (profil && profil.zones_raides) && planMemo.anciennete === ((profil && profil.anciennete) || null) &&
+        planMemo.raides === (profil && profil.zones_raides) && planMemo.anciennete === Profil.ancienneteDuCoach(profil) &&
         // F2 (MOTEUR §9.49) — LES ROUTINES ARRIVENT APRÈS LE PREMIER PLAN : leur génération et leur état « prêtes » font la clé.
         planMemo.routinesGen === generationRoutines && planMemo.routinesPretes === routinesPretes()) return planMemo.plan;
     var entrees = entreesDuPlan();
     var plan = Plan.planDeSeance(entrees);
-    planMemo = { anciennete: (profil && profil.anciennete) || null, seance: seance, paris: local.predictions, version: versionConsignes,
+    planMemo = { anciennete: Profil.ancienneteDuCoach(profil), seance: seance, paris: local.predictions, version: versionConsignes,
                  edition: edition, constats: constats, catalogue: local.exercices,
                  refus: refusChauffes, escalier: local.escalier, legers: local.parisLegers,
                  seances: local.seances, demo: demoReponse, demoMarches: demoMarches,
@@ -18518,7 +18518,7 @@
       materiel: p.materiel,
       barre_traction: Profil.barreTractionDe(p),   // 190 — Ma salle : `true`, `false`, ou `null` (inconnue)
       plus65: Profil.plus65DuProfil(p, new Date()),   // 197 : `true` / `false` / `null` (pas de date de naissance : rien de deviné)
-      anciennete: p.anciennete,               // 60-6 : « moins d'un an » = débutant (le profil en cache, rien de lu en plus)
+      anciennete: Profil.ancienneteDuCoach(p),   // 60-6 : « moins d'un an » = débutant (le profil en cache, rien de lu en plus)
       priorites: Profil.prioritesDe(p),
       reglage: Profil.volumeDe(p),   // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (`null` : « Un bon rythme »)
       ecartes: Profil.ecartesValides(p.exercices_ecartes) || [],
@@ -20211,8 +20211,8 @@
 
   // ══ 272 — LE NIVEAU D'ENTRAÎNEMENT MONTE SEUL (« le débutant qui ne vieillit jamais ») ═════════════
   //
-  // La décision est pure et vit dans `profil.js` (`niveauCalcule`, `changementDeNiveau`) ; les faits (séances terminées, records des
-  // trois grandes barres) viennent de `faits.js` (`faitsDuNiveau`). Ici : QUAND on évalue, ce qui l'empêche, l'écriture par le chemin
+  // La décision est pure et vit dans `profil.js` (`niveauCalcule`, `changementDeNiveau`) ; les faits (séances terminées, gros mouvements
+  // travaillés) viennent de `faits.js` (`faitsDuNiveau`). Ici : QUAND on évalue, ce qui l'empêche, l'écriture par le chemin
   // du profil (`poserProfil`) et les trois cartes (accueil, « Voir ce qui change », fin d'un import).
   //
   // QUAND : UNE FOIS PAR OUVERTURE, quand les deux lectures ont eu lieu — la synchronisation (séances complètes) ET le profil du serveur
@@ -20258,15 +20258,17 @@
     niveauEvalue = true;
     var maintenant = new Date();
     var f = faits.faitsDuNiveau(corpus(), maintenant.toISOString());
-    var calcul = Profil.niveauCalcule({ seances: f.seances, records: f.records, debutantFin: profil.debutant_fin, aujourdhui: maintenant });
+    var calcul = Profil.niveauCalcule({ seances: f.seances, mouvements: f.mouvements, debutantFin: profil.debutant_fin, aujourdhui: maintenant });
     var ch = Profil.changementDeNiveau(profil, calcul, maintenant, false);
-    if (!ch || niveauImportPropose === ch.vers) return;
+    if (!ch || (!ch.precoce && niveauImportPropose === ch.vers)) return;
     var jour = jourDuJour();
-    var champs = { anciennete: ch.vers };
-    // LE VERROU : posée UNE fois, et seulement quand la sortie précoce change vraiment le niveau ; un nouveau record ne la défait jamais.
-    if (calcul.sortiePrecoce && !profil.debutant_fin) champs.debutant_fin = jour;
+    // 23/12/2026 (Q62) — la durée (`anciennete`) OU la fin du coaching de débutant (`debutant_fin`), jamais les deux : avant un an, la
+    // personne n'a pas « 1 à 3 ans ». `debutant_fin` est LE VERROU : posée UNE fois, un nouveau record ne la défait jamais.
+    var champs = ch.precoce ? { debutant_fin: jour } : { anciennete: ch.vers };
+    var index = catalogueIndexe();
     // jalon : niveau
-    poserAnnonceDeNiveau({ de: ch.de, vers: ch.vers, premiere: calcul.premiere, precoce: calcul.sortiePrecoce, barres: calcul.barres, le: jour });
+    poserAnnonceDeNiveau({ de: ch.de, vers: ch.vers, premiere: calcul.premiere, precoce: ch.precoce, sortDuDebutant: ch.sortDuDebutant,
+      mouvements: calcul.mouvements.map(function (slug) { return Modele.nomParle(Modele.nommer(index, slug)); }), le: jour });
     poserProfil(champs).catch(function (e) { console.warn('Niveau : l’écriture est restée en attente :', texteErreur(e)); });
     if (ecranCourant === 'liste') rendreNiveauAccueil();
   }
@@ -20287,14 +20289,15 @@
     });
   }
   function ouvrirCeQuiChangeDuNiveau(a) {
-    Rendu.rendreFeuilleNiveau($('feuille-contenu'), { lignes: Profil.lignesDeCeQuiChange(a.de, a.vers, Profil.objectifDe(profil || {})), surFermer: fermerVoile });
+    Rendu.rendreFeuilleNiveau($('feuille-contenu'), { lignes: Profil.lignesDeCeQuiChange(a, Profil.objectifDe(profil || {})), surFermer: fermerVoile });
     ouvrirVoile($('feuille-seance'));
   }
-  // « Annuler » : l'ancienne valeur revient, le choix est daté (il prime six mois), `debutant_fin` n'est pas touché ; un fait remplace la carte.
+  // « Annuler » : ce que la carte a écrit s'enlève (la durée d'avant, ou la fin du coaching de débutant), le choix est daté (il prime six
+  // mois) ; un fait remplace la carte.
   function annulerLeNiveau(a) {
-    poserAnnonceDeNiveau({ de: a.de, vers: a.vers, annulee: true });
+    poserAnnonceDeNiveau({ de: a.de, vers: a.vers, precoce: a.precoce, annulee: true });
     rendreNiveauAccueil();
-    poserProfil({ anciennete: a.de || null, anciennete_choisie_le: jourDuJour() })
+    poserProfil(Object.assign(a.precoce ? { debutant_fin: null } : { anciennete: a.de || null }, { anciennete_choisie_le: jourDuJour() }))
       .catch(function (e) { console.warn('Niveau : l’annulation est restée en attente :', texteErreur(e)); });
   }
   // L'ÉCRAN C — la fin d'un import : le niveau que dit l'historique, s'il dépasse la déclaration. Une proposition, jamais un geste fait seul.
@@ -20302,18 +20305,18 @@
     if (!profil) return null;
     var maintenant = new Date();
     var f = faits.faitsDuNiveau(corpus(), maintenant.toISOString());
-    var calcul = Profil.niveauCalcule({ seances: f.seances, records: f.records, debutantFin: profil.debutant_fin, aujourdhui: maintenant });
+    // La durée seule : la sortie précoce, elle, attend la prochaine ouverture (`evaluerLeNiveau`), une carte à la fois.
+    var calcul = Profil.niveauCalcule({ seances: f.seances, aujourdhui: maintenant });
     var carte = Profil.carteDeNiveauImport(profil, calcul);
     if (!carte) return null;
     niveauImportPropose = carte.cle;
-    return { carte: carte, sortiePrecoce: calcul.sortiePrecoce, choixOuvert: false, reponse: null };
+    return { carte: carte, choixOuvert: false, reponse: null };
   }
   function repondreAuNiveauDImport(imp, cle, choisi) {
     var n = imp.niveau;
     if (!n || n.reponse) return;
     var champs = { anciennete: cle };
     if (choisi) champs.anciennete_choisie_le = jourDuJour();     // « J'ai commencé avant » : un choix, il prime six mois
-    else if (n.sortiePrecoce && !profil.debutant_fin) champs.debutant_fin = jourDuJour();
     // jalon : niveau
     n.reponse = Profil.libelleDeNiveau(cle) + '.';
     niveauImportPropose = cle;
@@ -21297,9 +21300,13 @@
       aide: '« Non précisé » est une réponse, pas un trou.' }
   };
 
+  // « Moins d'un an » choisi de nouveau remet le coaching de débutant (`debutant_fin` s'efface) : un choix explicite prime (272, D).
   function champsDuChoixProfil(cle, v) {
     var champs = defObjet(cle, v);
-    if (cle === 'anciennete') champs.anciennete_choisie_le = jourDuJour();
+    if (cle === 'anciennete') {
+      champs.anciennete_choisie_le = jourDuJour();
+      if (v === Profil.ANCIENNETE_DEBUTANT) champs.debutant_fin = null;
+    }
     return champs;
   }
 
@@ -21357,7 +21364,7 @@
         options: optionsNombre(valeurs, seances ? '' : ' min'),
         valeur: pre ? brouillon : valeurProfil(cle),
         // 18/12/2026 — la reco du coach selon ton profil (`THReco`) : seulement pour les séances par semaine (la durée n'a pas de source lue).
-        reco: seances ? Reco.vue('seances', profil, pre ? brouillon : valeurProfil(cle)) : null,
+        reco: seances ? Reco.vue('seances', Profil.profilDuCoach(profil), pre ? brouillon : valeurProfil(cle)) : null,
         surChoix: pre ? function (v) { brouillon = v; redessiner(); } : function (v) { fermerVoile(); ecrireProfil(defObjet(cle, v)); },
         surValider: pre ? function () { fermerVoile(); ecrireProfil(defObjet(cle, brouillon)); } : null,
         surEffacer: function () { fermerVoile(); ecrireProfil(defObjet(cle, null)); },
@@ -22018,7 +22025,8 @@
             ligneChoix('sexe', 'Sexe')
           ] },
           { titre: 'DEPUIS QUAND', lignes: [
-            ligneChoix('anciennete', 'Entraînement régulier')
+            // Avant un an, la durée reste « Moins d'un an » : la ligne dit que le coach, lui, a changé.
+            ligneChoix('anciennete', 'Entraînement régulier', Profil.phraseSortiAvantUnAn(p))
           ] },
           // 273 — le carnet de jalons : les caps et les records, datés, du plus récent au plus ancien.
           { titre: 'JALONS', lignes: [

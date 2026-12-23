@@ -13,7 +13,7 @@ const boite = () => document.createElement('div');
 const clic = (n, sel) => n.querySelector(sel).click();
 
 describe('272 — l’annonce de l’accueil', () => {
-  const a = { de: 'moins_1_an', vers: '1_a_3_ans', premiere: '2025-11-12T09:00:00.000Z', precoce: false, barres: [] };
+  const a = { de: 'moins_1_an', vers: '1_a_3_ans', premiere: '2025-11-12T09:00:00.000Z', precoce: false, sortDuDebutant: true, mouvements: [] };
   test('surtitre, titre, fait, ligne grise, trois gestes', () => {
     const c = boite(), appels = [];
     Rendu.rendreAnnonceDeNiveau(c, { annonce: Profil.annonceDeNiveau(a), surCompris: () => appels.push('compris'),
@@ -46,7 +46,7 @@ describe('272 — l’annonce de l’accueil', () => {
 describe('272 — « Voir ce qui change » et « Ton niveau »', () => {
   test('le tableau Avant / Maintenant : une ligne par fait, « Tes records » sans « Avant »', () => {
     const c = boite();
-    Rendu.rendreFeuilleNiveau(c, { lignes: Profil.lignesDeCeQuiChange('moins_1_an', '1_a_3_ans', 'force'), surFermer() {} });
+    Rendu.rendreFeuilleNiveau(c, { lignes: Profil.lignesDeCeQuiChange({ de: 'moins_1_an', vers: '1_a_3_ans', sortDuDebutant: true }, 'force'), surFermer() {} });
     const lignes = c.querySelectorAll('.niveau-ligne:not(.niveau-tete)');
     expect(lignes.length).toBe(5);
     expect(lignes[0].textContent).toBe('Montée+10 % au plusSelon ta zone et ta réserve');

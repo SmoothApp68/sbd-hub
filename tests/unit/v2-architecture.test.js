@@ -933,10 +933,11 @@ const NOTIONS = [
     raison: 'une routine NEUVE que `enregistrer` crée comme les autres (rang suivant, annulation) ; ' +
       'aucun identifiant partagé : l’originale ne peut pas être touchée.' },
   { notion: 'un polyarticulaire (au moins 3 muscles) : le raccourci et les repos par défaut', pr: '52-U1',
-    module: 'moteur.js', fonction: 'estPolyarticulaire', lecteurs: ['generateur.js', 'plan.js', 'app.js', 'equilibres.js'],
+    module: 'moteur.js', fonction: 'estPolyarticulaire', lecteurs: ['generateur.js', 'plan.js', 'app.js', 'equilibres.js', 'faits.js'],
     par: ['raccourcirRoutine', 'estIsolation', 'familleDeRepos'],
     parAilleurs: { 'generateur.js': ['relecture'],
                    'plan.js': ['polyarticulaireDe'], 'app.js': ['degressiveDeDemo'],
+                   'faits.js': ['faitsDuNiveau'],   // 23/12/2026 (Q62) : les « gros mouvements » de la sortie avant un an, la même définition
                    'equilibres.js': ['estCharniereLegere', 'estGros'] },
     raison: 'les repos par défaut d’« En faire une routine » sont les classes de « J’ai peu de temps » : ' +
       'une définition, lue aux deux endroits (depuis le 20/11/2026, par `familleDeRepos`, qui la lit pour la famille du repos). 66A : la relecture de la semaine (§5 ter.4) la lit aussi — l’isolation ' +
@@ -971,6 +972,11 @@ const NOTIONS = [
       'une isolation, la dégressive du plan si ; une définition, lue aux deux endroits (MOTEUR §10 bis et §14 : « la ' +
       'même définition que la salle »). 175 (MOTEUR §9.7 bis) : le gros cran — le plancher de son test ne descend pas sous 8 reps ' +
       'sur une isolation — la lit pour la donner au moteur (`optionsDeConsigne`, l\'option `isolation`). (« Au max » disparaît, 20/11/2026 : le générateur ne la donne plus à `auMaxDe`.)' },
+  { notion: 'l’ancienneté telle que le coach la lit (la tranche du profil, sauf la sortie avant un an, `debutant_fin`)', pr: 'correctif 23/12/2026',
+    module: 'profil.js', fonction: 'ancienneteDuCoach', lecteurs: ['app.js'],
+    par: ['estDebutant', 'profilDuCoach'], parAilleurs: { 'app.js': ['entreesDuPlan', 'planActuel', 'entreeDuProgramme'] },
+    raison: 'La DURÉE (`profiles.anciennete`) et le NIVEAU (`debutant_fin`) sont deux faits ; une seule fonction les réunit pour le moteur, le ' +
+      'générateur et la reco. Le Profil, le questionnaire et le plafond d’un objectif lisent la durée nue.' },
   { notion: 'le débutant (« Moins d’un an » d’ancienneté)', pr: '111-U1',
     module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js'],
     parAilleurs: { 'app.js': ['entreeDeLaSemaine', 'debutantDeLaSeance'], 'generateur.js': ['generer', 'neVeuxPas'] },
@@ -1291,7 +1297,7 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'derniereHausseDuRecord', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['variationsDuDossier'] },
     raison: 'MOTEUR §9.22 ter : un fait ; lu par la variation d’un accessoire en début de bloc (`Generateur.variationsDuBloc`).' },
-  { notion: 'les faits du niveau d’entraînement (les séances terminées, imports compris, et le jour du dernier record des trois grandes barres faites dans les 6 semaines)', pr: '272-U1',
+  { notion: 'les faits du niveau d’entraînement (les séances terminées, imports compris, et les gros mouvements des 6 dernières semaines : leurs séances, le jour de leur dernière hausse)', pr: '272-U1',
     module: 'faits.js', fonction: 'faitsDuNiveau', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['evaluerLeNiveau', 'niveauDeFinDImport'] },
     raison: 'Le niveau d’entraînement monte seul : un fait lu par UNE décision pure (`Profil.niveauCalcule`) ; l’écran ne compte ni séance ni record, il les donne.' },
@@ -2443,7 +2449,7 @@ const NOTIONS = [
       'La table de vérité de `v2-specialite.test.js` fixe chaque case une fois.' },
   // 19/11/2026 — les pluriels : « 1 série », « 2 séries » ; « ta dernière séance » / « tes 8 dernières séances ». Une copie locale (equilibres.js) est retirée.
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js', 'profil.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',

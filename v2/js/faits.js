@@ -421,40 +421,44 @@
     }
 
     // 272 (MOTEUR §2, « le niveau d'entraînement monte seul ») — LES FAITS DU NIVEAU : les débuts de TOUTES les séances terminées
-    // (imports compris ; seule la séance `en_cours` ne compte pas) et, pour chacune des trois grandes barres (squat, couché, soulevé :
-    // `Generateur.familleDeBarre`, une variante à la barre compte) FAITE dans les 42 derniers jours, le jour de son dernier record
-    // (`derniereHausseDuRecord` sur ses exercices faits dans la fenêtre : la table des records, câblée, jamais recopiée). Des faits ;
-    // la décision (`THProfil.niveauCalcule`) est au profil. Aucun nombre n'en sort pour l'écran.
+    // (imports compris ; seule la séance `en_cours` ne compte pas) et LES GROS MOUVEMENTS DE LA PERSONNE. 23/12/2026 (Q62, décision
+    // d'Aurélien) : plus les trois barres seules, mais tout polyarticulaire (`Moteur.estPolyarticulaire`, la définition du moteur), à la
+    // barre, à la machine ou au poids du corps, fait dans la fenêtre du plateau (`THProfil.PLATEAU_JOURS`). Pour chacun : le nombre de
+    // SÉANCES de la fenêtre où il a été travaillé et le jour de sa dernière hausse (`derniereHausseDuRecord` : la table des records,
+    // câblée, jamais recopiée). Un exercice à l'élastique, sans aucun record (le cardio) ou qui n'en fait jamais (la mobilité) n'y est
+    // pas : rien n'y dit s'il monte. Des faits ; la décision (`THProfil.niveauCalcule`) est au profil. Rien n'en sort pour l'écran.
     function faitsDuNiveau(c, jour) {
       var J = Moteur.jourCivil(jour);
       var seances = (c.seances || []).filter(function (s) { return s && s.id && s.debut && s.statut !== 'en_cours'; })
         .map(function (s) { return s.debut; });
-      var G = racine.THGenerateur, cat = typeof c.catalogue === 'function' ? c.catalogue() : null;
-      var cles = Modele.BARRES_DU_NIVEAU;
-      var sortie = Object.keys(cles).map(function (k) { return { barre: k, fait: false, jourDuRecord: null }; });
-      if (!J || !G || !cat) return { seances: seances, records: sortie };
+      var cat = typeof c.catalogue === 'function' ? c.catalogue() : null;
+      if (!J || !cat) return { seances: seances, mouvements: [] };
+      var fenetre = racine.THProfil.PLATEAU_JOURS;
       var tJ = Date.parse(J + 'T12:00:00');
-      var plancher = Moteur.jourCivil(new Date(tJ - 42 * 86400000));
-      var slugs = {};
+      var plancher = Moteur.jourCivil(new Date(tJ - fenetre * 86400000));
+      var fois = {};
       (c.seances || []).forEach(function (s) {
         if (!s || !s.debut || s.statut === 'en_cours') return;
         var d = Date.parse(s.debut);
-        if (isNaN(d) || d < tJ - 44 * 86400000 || d > tJ + 2 * 86400000) return;
+        // Un premier tri à l'instant, large de 2 jours (le jour civil se lit ensuite) : `jourDeLaSeance` coûte plus cher.
+        if (isNaN(d) || d < tJ - (fenetre + 2) * 86400000 || d > tJ + 2 * 86400000) return;
         var jr = jourDeLaSeance(s.debut);
         if (!jr || jr < plancher || jr > J) return;
+        var ici = {};
         (c.seriesDe(s.id) || []).forEach(function (x) {
-          if (x && x.exercise_slug && Modele.estTravail(x)) slugs[x.exercise_slug] = true;
+          if (x && x.exercise_slug && Modele.estTravail(x)) ici[x.exercise_slug] = true;
         });
+        Object.keys(ici).forEach(function (slug) { fois[slug] = (fois[slug] || 0) + 1; });
       });
-      Object.keys(slugs).forEach(function (slug) {
-        var fam = G.familleDeBarre(slug, cat);
-        var ligne = sortie.filter(function (l) { return cles[l.barre] === fam; })[0];
-        if (!ligne) return;
-        ligne.fait = true;
+      var mouvements = [];
+      Object.keys(fois).forEach(function (slug) {
+        var f = cat[slug];
+        if (!f || Modele.estALElastique(f) || Modele.optionsDeRecord(f).sansRecord || !Moteur.estPolyarticulaire({ prim: f.muscles_primaires || [],
+          sec: f.muscles_secondaires || [], stab: f.muscles_stabilisateurs || [] })) return;
         var h = derniereHausseDuRecord(c, slug, J);
-        if (h && (ligne.jourDuRecord === null || h > ligne.jourDuRecord)) ligne.jourDuRecord = h;
+        if (h) mouvements.push({ slug: slug, seances: fois[slug], jourDuRecord: h });
       });
-      return { seances: seances, records: sortie };
+      return { seances: seances, mouvements: mouvements };
     }
 
     // 245 (F3, MOTEUR §9.35) — LE PREMIER ESSAI RATÉ À ZÉRO, DEPUIS UNE AIDE : l'exercice est une marche sans aide d'une échelle

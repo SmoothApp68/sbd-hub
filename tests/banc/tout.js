@@ -11,6 +11,8 @@
 //                                           sans l'option, `npm test` reste joué ici.
 //   node tests/banc/tout.js --sans-seance   ne joue pas le banc d'écran de séance : seul `bancs.yml` le pose, parce que ses jobs
 //                                           « banc-seance » le jouent en entier, sur le même commit, sur d'autres machines (23/12/2026).
+//   node tests/banc/tout.js --bilan bilan   le banc du bilan de l'année, seul ; `--bilan autres` : tout sauf lui. Seul `bancs.yml` le pose, pour
+//                                           les jouer sur deux machines (23/12/2026) ; sans l'option, tout est joué.
 //
 // Chacun sur son port, chacun dans son journal ; on attend les six, on dit
 // lequel a échoué et où lire pourquoi. À lancer sur l'état COMMITÉ.
@@ -46,14 +48,16 @@ if (require.main === module) (async () => {
   const seq = process.argv.indexOf('--sequentiel') >= 0;
   const sansJest = process.argv.indexOf('--sans-npm-test') >= 0;   // CI sans gaspillage : `unit` (test.yml) le joue déjà
   const sansSeance = process.argv.indexOf('--sans-seance') >= 0;   // bancs.yml : les jobs « banc-seance » le jouent déjà
+  const lot = process.argv.indexOf('--bilan') >= 0 ? process.argv[process.argv.indexOf('--bilan') + 1] : 'tout';
+  if (['tout', 'autres', 'bilan'].indexOf(lot) < 0) { console.error('❌ --bilan attend « autres » ou « bilan », reçu : ' + lot); process.exit(1); }
   const debut = Date.now();
   // 231 : le banc de vitesse MESURE du temps — il joue SEUL d'abord (cinq navigateurs à côté fausseraient la médiane), puis les autres en parallèle.
   // PR 4b (R-A, O12) : un 2e profil — un zéro rep toutes les 10 séances — joue seul lui aussi, juste après le premier.
-  lancer('banc de vitesse', [path.join(__dirname, 'vitesse.js')]).then((v1) => lancer('banc de vitesse (zéros)', [path.join(__dirname, 'vitesse.js'), '--zeros']).then((v2) => [v1, v2]))
+  (lot === 'bilan' ? Promise.resolve([]) : lancer('banc de vitesse', [path.join(__dirname, 'vitesse.js')]).then((v1) => lancer('banc de vitesse (zéros)', [path.join(__dirname, 'vitesse.js'), '--zeros']).then((v2) => [v1, v2])))
     // 23/12/2026 — « Ton année » en 3D : à la dernière image de chaque scène, le chiffre du bilan ; la vidéo s'envoie dans un toucher. SEUL aussi : il rend
     // de la 3D sans carte graphique et enregistre une vidéo en temps réel ; à côté de sept navigateurs, une scène dépassait son délai (PR 1133).
-    .then((v) => lancer('banc du bilan de l’année', [path.join(__dirname, 'bilan-annee.js')]).then((b) => v.concat([b])))
-    .then((v) => Promise.all((sansJest ? [] : [lancer('npm test', [path.join(RACINE, 'node_modules/jest/bin/jest.js')])]).concat([
+    .then((v) => lot === 'autres' ? v : lancer('banc du bilan de l’année', [path.join(__dirname, 'bilan-annee.js')]).then((b) => v.concat([b])))
+    .then((v) => lot === 'bilan' ? v : Promise.all((sansJest ? [] : [lancer('npm test', [path.join(RACINE, 'node_modules/jest/bin/jest.js')])]).concat([
     lancer('banc des routines', [path.join(__dirname, 'routines-ecran.js')]),
     lancer('banc du service worker', [path.join(__dirname, 'sw-navigation.js')]),
     lancer('banc de la création du profil', [path.join(__dirname, 'profil-creation.js')]),

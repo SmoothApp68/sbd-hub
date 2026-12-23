@@ -91,7 +91,10 @@ describe('bancs.yml', () => {
   // 23/12/2026 : le banc de séance se joue UNE fois par PR, réparti sur plusieurs machines, et rien n'est écarté sans être joué ailleurs.
   test('les bancs courts n\'écartent que npm test (job unit) et la séance (jobs « séance »)', () => {
     const courts = JSON.stringify(y.jobs['bancs-courts'].steps);
-    expect(courts).toContain('tout.js --sans-npm-test --sans-seance');
+    expect(courts).toContain('tout.js --sans-npm-test --sans-seance --bilan');
+    // Deux machines, rien de perdu : le bilan de l'année sur l'une, tous les autres sur l'autre.
+    expect(y.jobs['bancs-courts'].strategy.matrix.lot).toEqual(['autres', 'bilan']);
+    expect(y.jobs['bancs-courts'].env.LOT).toBe('${{ matrix.lot }}');
     expect(courts).toContain('npx jest tests/unit/v2-vivant-progression-mise-en-page.test.js');
   });
   test('⚠️ les parties de la séance sont TOUTES lancées : 1/n à n/n, sans trou ni double', () => {

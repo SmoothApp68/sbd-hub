@@ -87,37 +87,42 @@ jobs:
   bancs-courts:
     needs: passages
     if: ${{ needs.passages.outputs.bancs == 'oui' }}
-    name: bancs-courts${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
+    name: bancs-courts${{ matrix.lot == 'bilan' && ' (bilan de l’année)' || '' }}${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
     strategy:
       fail-fast: false
       matrix:
         essai: ${{ fromJSON(needs.passages.outputs.liste) }}
+        # Le bilan de l'année en 3D joue SEUL (tout.js) et dure plus que les autres réunis : à la file, il retenait toute la PR (840 s, 23/12/2026).
+        lot: [autres, bilan]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    env:
+      LOT: ${{ matrix.lot }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/preparer-banc
       # Le seul test unitaire qui demande un vrai Chrome : le job `unit` n'en a pas, il s'y saute (en le disant).
-      - run: npx jest tests/unit/v2-vivant-progression-mise-en-page.test.js
+      - if: ${{ matrix.lot == 'autres' }}
+        run: npx jest tests/unit/v2-vivant-progression-mise-en-page.test.js
       - name: Les bancs courts (vitesse + routines + service worker + création du profil + mouvement + tête 3+1 + cibles + feuilles + activités)
         shell: bash
         run: |
           # `npm test` n'est PAS rejoué ici : le job `unit` (test.yml) le joue, sur le même commit, avec les mêmes tests,
           # et il est une coche de la PR. Le jouer deux fois ralentissait ce job (il dispute les 4 cœurs aux navigateurs).
           # Le banc de séance non plus : les jobs « banc-seance » ci-dessous le jouent en entier, sur le même commit.
-          node tests/banc/tout.js --sans-npm-test --sans-seance 2>&1 | tee bancs-courts.txt
+          node tests/banc/tout.js --sans-npm-test --sans-seance --bilan "$LOT" 2>&1 | tee bancs-courts.txt
       - name: Résumé
         if: always()
         shell: bash
         run: |
-          { echo '### Bancs courts'; echo '```'; sed -n '/══ TOUT/,$p' bancs-courts.txt | head -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### Bancs courts ($LOT)"; echo '```'; sed -n '/══ TOUT/,$p' bancs-courts.txt | head -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Annotations (lisibles par l'API REST)
         if: always()
-        run: node .github/annoter.js "Bancs courts" bancs-courts.txt $(grep -oP "code [1-9] .*journal \K\S+" bancs-courts.txt | head -3)
+        run: node .github/annoter.js "Bancs courts ($LOT)" bancs-courts.txt $(grep -oP "code [1-9] .*journal \K\S+" bancs-courts.txt | head -3)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: bancs-courts-${{ matrix.essai }}
+          name: bancs-courts-${{ matrix.essai }}-${{ matrix.lot }}
           path: |
             bancs-courts.txt
             /tmp/tout-*

@@ -63,7 +63,7 @@ describe('95 — les écrans de l’année pleine', () => {
   test('les barres : la plus lourde de ta vie, l’écart à 2025', () => {
     const b = e.find((x) => x.cle === 'barres');
     expect(b.chiffre.v).toBe(170);
-    expect(b.txt[0]).toBe('au Soulevé de Terre (Barre). La plus lourde de ta vie.');
+    expect(b.txt[0]).toBe('ta charge la plus lourde, sur une série de travail. La plus lourde de ta vie.');
     expect(b.lignes).toEqual([{ n: 'Squat (Barre)', v: '120 → ', em: '130\u00a0kg' },
                               { n: 'Développé Couché (Barre)', v: '100\u00a0kg, comme en 2025' }]);
     expect(b.total.map((x) => (Array.isArray(x) ? x[0] : x)).join('')).toBe(
@@ -74,7 +74,7 @@ describe('95 — les écrans de l’année pleine', () => {
     expect(a.titre).toBe('Squat (Barre)');
     const p = e.find((x) => x.cle === 'plaque').plaque;
     expect(p.qui).toBe('aurel_br');
-    expect(p.cases.map((c) => c.k)).toEqual(['Soulevé', 'Barre la plus lourde', 'Exercices qui progressent',
+    expect(p.cases.map((c) => c.k)).toEqual(['Soulevé', 'Soulevé de Terre', 'Exercices qui progressent',
       'Squat, couché, soulevé', 'Plus gros progrès', 'Muscle de l’année']);
     expect(tout(p)).not.toMatch(/pari|coach/i);
   });

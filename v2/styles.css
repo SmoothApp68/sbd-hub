@@ -3092,7 +3092,7 @@ html:has(#onglets[hidden]):has(#vue-seance:not([hidden])) .tel{padding-bottom:ca
 .annee .btn.sec{background:transparent;color:var(--craie);border:1px solid var(--annee-blanc-38);margin-top:8px}
 @media (prefers-reduced-motion:reduce){.annee .s.on .a,.annee .s.on .pile i,.annee .s.on svg.courbe circle{animation:none;opacity:1;transform:none}.annee .s.on svg.courbe path{animation:none;stroke-dashoffset:0}.annee .mois b,.annee .barre4 b,.annee .jauge b{transition:none}}
 /* L'annonce du 1er janvier : un seul message dans l'app. */
-.annonce-annee{position:fixed;left:12px;right:12px;bottom:76px;z-index:65;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;
+.annonce-annee{position:fixed;left:12px;right:12px;bottom:calc(var(--h-onglets, 68px) + var(--h-repos, 0px) + 8px);z-index:65;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;
   background:var(--annee-fonte);color:var(--annee-craie);border:1px solid var(--annee-blanc-1f);box-shadow:0 8px 24px var(--ombre-lourde)}
 .annonce-annee[hidden]{display:none}
 .annonce-annee p{flex:1;font-size:15px;line-height:1.3}
@@ -3668,9 +3668,21 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 .cartes-exo.sous-legende .cartes-exo-nom{display:none}
 .en-tours .ok-serie:not(.cochee){border-color:#2B3442}
 /* 268 (F) — la silhouette du mois sur la plaque : les deux vues, une teinte, aucun seuil ; décorative. */
-.annee .plaque .corps{margin-top:12px}
-.annee .plaque .corps .bh-vues{max-width:260px;margin:0 auto;gap:10px}
-.annee .plaque .corps .bh-fig{aspect-ratio:1/2}
+/* F17 (23/12/2026) — la plaque tient dans la hauteur de l'écran, ses deux boutons toujours en bas : le bonhomme rétrécit d'abord (de 260 à 72 px de
+   haut), puis les marges ; sans la place de le dessiner, il s'efface (« Voir le détail par muscle » le montre) ; sur un écran très court, la carte
+   défile, jamais les boutons. */
+.annee .s.finale{padding:68px 18px max(16px,env(safe-area-inset-bottom));gap:8px}
+.annee .finale .plaque{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:16px 18px 12px}
+.annee .finale .plaque>*{flex:none}
+.annee .finale .btn{flex:none;margin-top:4px}
+.annee .finale .plaque .corps{flex:0 1 292px;min-height:104px;display:flex;flex-direction:column;margin-top:12px}
+.annee .plaque .corps .bh-vues{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr);width:100%;max-width:260px;margin:0 auto;gap:10px}
+.annee .plaque .corps .bh-fig{height:100%;min-height:0}
+.annee .plaque .corps .bh-legende{flex:none;width:100%}
+@media (max-height:785px){.annee .finale .plaque .tete:has(.long){flex-direction:row;align-items:baseline}.annee .finale .plaque .an.long{font-size:24px}
+  .annee .finale .plaque .tete{margin-bottom:8px}.annee .finale .plaque .ligne{padding:4px 0}.annee .finale .plaque .pied{display:none}.annee .finale .btn{padding:11px;margin-top:2px}}
+@media (max-height:655px){.annee .finale .plaque .corps{display:none}}
+@media (max-width:340px){.annee .finale .grille>div:not(.heros) .g{font-size:26px}}
 .annee .plaque .corps .bh .bh-m{cursor:default}
 .annee .plaque .corps .bh-legende{max-width:260px;margin-left:auto;margin-right:auto}
 

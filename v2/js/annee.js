@@ -109,6 +109,14 @@
     if (TETES_FEMININES.indexOf(mot) >= 0) return 'À la ' + n;
     return 'Au ' + n;
   }
+  // LES MOTS D'UNE CHARGE (M56, 23/12/2026), les mêmes au mois, à l'année et sur les plaques : c'est la plus lourde de CET exercice, pas de la
+  // période (une presse à 200 kg peut être juste dessous) ; l'exercice est donc toujours le titre. `ou` : le titre d'un écran ; `quoi` : ce que
+  // dit le chiffre ; `court` : le même, sous une case.
+  function motsDeLaCharge(c) {
+    var corps = c.variante === 'corps', court = corps ? 'ton meilleur enchaînement' : 'ta charge la plus lourde';
+    return { ou: auNom(c.nom) + (c.variante === 'machine' ? ' (machine)' : ''), court: court, quoi: corps ? court : court + ', sur une série de travail' };
+  }
+  function caseDeLaCharge(c, texte) { return { k: sansParentheses(c.nom), g: texte, p: motsDeLaCharge(c).court }; }
   // LE MOIS (BILANS-V2 delta §3, 12/12/2026) : trois écrans de contenu au plus — `records` (en tête), `charge` (2D), `tonnes` (ou `reps`, la variante
   // du poids du corps) — puis la plaque. Retirés : à la salle, semaine par semaine, muscle, exercice, avance. AUCUN nombre d'assiduité (jours,
   // heures, séances, séries) et AUCUNE comparaison à un autre mois. Un mois sous le plancher (`bilan.sousPlancher`) n'a pas de story.
@@ -135,10 +143,10 @@
     var cm = b.chargeMois, corps = !!cm && cm.variante === 'corps';
     if (cm) {
       var lest = cm.variante === 'lest';
-      out.push({ cle: 'charge', d: 7699, lab: auNom(cm.nom) + (cm.variante === 'machine' ? ' (machine)' : '') + ', ' + nommee(vue),
+      out.push({ cle: 'charge', d: 7699, lab: motsDeLaCharge(cm).ou + ', ' + nommee(vue),
                  chiffre: corps ? { v: cm.reps, unite: M().uniteReps(cm.reps), moyen: true, espace: true }
                    : { v: cm.kg, dec: cm.kg % 1 === 0 ? 0 : 2, avant: lest ? '+' : undefined, unite: 'kg', moyen: true, espace: true },
-                 txt: [corps ? 'ton meilleur enchaînement' : 'ta charge la plus lourde, sur une série de travail'] });
+                 txt: [motsDeLaCharge(cm).quoi] });
     }
     // Les tonnes (et leur objet, §1.2), ou, au poids du corps, les reps : une seule phrase, sans note d'écart.
     if (tete && tete.mode === 'reps') {
@@ -150,8 +158,7 @@
     }
     // La plaque : tonnes + objet (ou reps), la charge, le nombre de records ; sous la grille, les 3 premiers records.
     var cases = caseDeTete(tete);
-    if (cm) cases.push(corps ? { k: 'Meilleur enchaînement', g: String(cm.reps), p: sansParentheses(cm.nom) }
-                             : { k: 'Charge la plus lourde', g: kg(cm.kg), p: sansParentheses(cm.nom) });
+    if (cm) cases.push(caseDeLaCharge(cm, corps ? M().repsTexte(cm.reps) : kg(cm.kg)));
     if (nRec) cases.push({ k: 'Records', g: String(nRec) });
     var lignes = { titre: null, l: null };
     if (nRec) lignes = { titre: 'Tes records', l: rangees.slice(0, 3).map(function (r) { return { n: sansParentheses(r.nom), v: r.mesure }; }) };
@@ -305,8 +312,8 @@
                    : (e < 0 ? ', ' + M().nombreTexte(-e, 1) + ' de moins ' + cmp.qu + '.' : ', ' + cmp.comme + '.'))];
       }
       var pdc = br.lignes.filter(function (l) { return l.pdc; }).sort(function (a, c) { return c.pdc.pct - a.pdc.pct; });
-      out.push({ cle: 'barres', d: 10500, lab: 'Ta barre la plus lourde', chiffre: { v: laBarre.charge, dec: laBarre.charge % 1 !== 0 ? 2 : 0, unite: 'kg' },
-                 txt: ['au ' + laBarre.nom + '.' + (laBarre.vie ? ' La plus lourde de ta vie.' : '')],
+      out.push({ cle: 'barres', d: 10500, lab: motsDeLaCharge(laBarre).ou, chiffre: { v: laBarre.charge, dec: laBarre.charge % 1 !== 0 ? 2 : 0, unite: 'kg' },
+                 txt: [motsDeLaCharge(laBarre).quoi + '.' + (laBarre.vie ? ' La plus lourde de ta vie.' : '')],
                  lignes: autres.map(ligneBarre), total: total,
                  pdc: pdc.length ? pdc.map(function (l) {
                    return { v: (l.pdc.approx ? '≈ ' : '') + M().pourcentTexte(l.pdc.pct), n: M().nomDeBarre(l.slug, 'court', true) || l.nom };
@@ -333,7 +340,7 @@
     ecransDuCorps(vue).forEach(function (x) { out.push(x); });
     // La plaque finale, sans le coach.
     var cases = caseDeTete(tete).map(function (c) { return { k: c.k, g: c.g }; });
-    if (b.barres) cases.push({ k: 'Barre la plus lourde', g: kg(b.barres.tete.charge), p: sansParentheses(b.barres.tete.nom) });
+    if (b.barres) cases.push(caseDeLaCharge(b.barres.tete, kg(b.barres.tete.charge)));
     if (b.avance) cases.push({ k: 'Exercices qui progressent', g: b.avance.progressent + ' / ' + b.avance.compares });
     if (b.barres && b.barres.total) {
       var ec = b.barres.total.ecart;
@@ -458,11 +465,11 @@
     // charge : le premier exercice de l'ordre de la période qui a progressé (barre, machine, poids du corps).
     var cg = b.charge;
     if (cg) {
-      var corps = cg.variante === 'corps', salle = vue.salleCharge || null, nm = M().nomParle(cg.nom);
+      var corps = cg.variante === 'corps', salle = vue.salleCharge || null;
       var d = { variante: cg.variante, kg0: cg.avant, kg1: cg.kg, r0: cg.avant, r1: cg.reps, vieVraie: !!cg.vie,
-        titre: corps ? 'Ton meilleur enchaînement' : 'Ta charge la plus lourde',
+        titre: motsDeLaCharge(cg).ou,
         unite: corps ? '\u00a0' + M().uniteReps(cg.reps) : M().kgTexte(0).replace(/^0/, ''),
-        def: nm + (corps ? ' d’affilée, ' : ', ') + 'sur une série de travail',
+        def: motsDeLaCharge(cg).quoi,
         // `cg.avant` est le record de TOUT ce qui précède l'année ; pour une machine dont la fenêtre de 12 mois cache mieux (`fenetre`), c'est celui de
         // l'année d'avant, et la phrase le dit.
         avant: (cg.fenetre ? 'En ' + (Number(an) - 1) : 'Avant ' + an) + ' : ' + (corps ? M().repsTexte(cg.avant) : M().kgTexte(cg.avant)),
@@ -471,8 +478,8 @@
         final: corps ? String(cg.reps) : M().nombreTexte(cg.kg) };
       if (!corps && salle) { d.salle = { barre: salle.barre, disques: salle.disques }; d.pas = salle.pas; d.nb = salle.nb; }
       out.contenu.push(de('charge', d,
-        { lab: d.titre, titre: nm, chiffre: { v: corps ? cg.reps : cg.kg, dec: corps || cg.kg % 1 === 0 ? 0 : 2, unite: corps ? M().uniteReps(cg.reps) : 'kg', moyen: true, espace: true },
-          txt: [d.avant + '.' + (cg.vie ? ' ' + d.vie : '')] }));
+        { lab: d.titre, chiffre: { v: corps ? cg.reps : cg.kg, dec: corps || cg.kg % 1 === 0 ? 0 : 2, unite: corps ? M().uniteReps(cg.reps) : 'kg', moyen: true, espace: true },
+          txt: [d.def + '. ' + d.avant + '.' + (cg.vie ? ' ' + d.vie : '')] }));
     }
 
     // Winter Arc (12/12/2026) : l'écran du contrat, avant la plaque. Il ne compte PAS pour le plancher (il n'existe que pour qui a un contrat).
@@ -582,7 +589,7 @@
     return bloc;
   }
   function section(e) {
-    var s = el('section', 's');
+    var s = el('section', 's' + (e.plaque ? ' finale' : ''));
     s.dataset.d = String(e.d);
     s.dataset.cle = e.cle;
     if (e.plaque) {
@@ -1171,13 +1178,15 @@
     function clavier(e) {
       if (e.key === 'ArrowRight') { i = Math.min(S.length - 1, i + 1); voir(); }
       if (e.key === 'ArrowLeft') { i = Math.max(0, i - 1); voir(); }
-      if (e.key === ' ') { pause = !pause; hote.dataset.pause = pause ? '1' : '0'; }
+      if (e.key === ' ' && !(e.target && e.target.tagName === 'BUTTON')) { pause = !pause; hote.dataset.pause = pause ? '1' : '0'; }
       if (e.key === 'Escape') fermerTout();
     }
     tel.addEventListener('pointerdown', function (e) { pause = true; appui = e.timeStamp; hote.dataset.pause = '1'; });
     tel.addEventListener('pointercancel', function () { pause = false; hote.dataset.pause = '0'; });
-    tel.addEventListener('pointerup', function (e) {
-      pause = false; hote.dataset.pause = '0';
+    tel.addEventListener('pointerup', function () { pause = false; hote.dataset.pause = '0'; });
+    // F18 (23/12/2026) — tout ce qui AGIT attend le « click », le dernier événement d'un toucher : agir au relâchement du doigt retirait le bilan (ou
+    // changeait d'écran) avant le clic, qui tombait alors sur ce qui venait d'apparaître dessous. `pointerup` ne lève que la pause.
+    tel.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('button') : null;
       if (b) {
         if (b === fermer) fermerTout();

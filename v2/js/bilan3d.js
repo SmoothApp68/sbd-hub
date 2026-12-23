@@ -347,20 +347,16 @@
       };
       rafClip = racine.requestAnimationFrame(image);
     }); }
-    bPartage.addEventListener('pointerup', function (ev) {
-      ev.stopPropagation();
+    // F18 (23/12/2026) — un bouton agit sur « click », jamais au relâchement du doigt : le bilan fermé au `pointerup`, le clic qui suit tombait sur la page dessous.
+    bPartage.addEventListener('click', function () {
       if (partageEnCours) return;
       if (porteur.enAttente()) { partageEnCours = true; conduire(cur); return; }   // « Vidéo prête : envoyer » : la feuille s'ouvre dans CE toucher
       if (peutFilmer(cur)) { menu.hidden = !menu.hidden; return; }   // le choix Image / Vidéo ; sans vidéo possible, la photo d'avant, directement
       photoPartagee();
     });
-    bImage.addEventListener('pointerup', function (ev) { ev.stopPropagation(); photoPartagee(); });
-    bVideo.addEventListener('pointerup', function (ev) { ev.stopPropagation(); clipPartage(); });
-    bImage.addEventListener('click', function (ev) { ev.stopPropagation(); });
-    bVideo.addEventListener('click', function (ev) { ev.stopPropagation(); });
-    fermer.addEventListener('pointerup', function (ev) { ev.stopPropagation(); sortir(); });
-    fermer.addEventListener('click', function (ev) { ev.stopPropagation(); });
-    bPartage.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    bImage.addEventListener('click', photoPartagee);
+    bVideo.addEventListener('click', clipPartage);
+    fermer.addEventListener('click', function () { sortir(); });
 
     function sortir(ailleurs) {
       if (ferme) return;

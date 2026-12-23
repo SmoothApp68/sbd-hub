@@ -16126,8 +16126,7 @@ const SETS_IMPORTES = [
     // ── G. LES RECORDS DU MOIS : « Tous les records du mois », dans la story, ouvre la liste ; chacun mène à sa séance.
     await page.evaluate(() => {
       const b = document.querySelector('#annee .s[data-cle="records"] [data-action="records"]');
-      const o = { bubbles: true, clientX: 10, clientY: 10 };
-      if (b) { b.dispatchEvent(new PointerEvent('pointerdown', o)); b.dispatchEvent(new PointerEvent('pointerup', o)); }
+      if (b) b.click();
     });
     await attendre(900);
     const rec = await page.evaluate(() => Array.from(document.querySelectorAll('#records-mois .ligne-mois')).map((x) => x.textContent));

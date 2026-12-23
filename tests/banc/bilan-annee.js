@@ -5,6 +5,10 @@
 // navigateur (une feuille de partage ne s'ouvre que dans un toucher). Pour chaque variante de « charge » et de « ce qui a le plus avancé » :
 //   · à l'instant de la fin (`t = dur`), le chiffre à l'écran est celui du bilan, aucune erreur de page ;
 //   · sans 3D : le même chiffre, l'écran se dit prêt ;
+//   · le toucher (F18) : fermer, dans les deux lecteurs, ne touche JAMAIS la page dessous ; passer d'un écran à l'autre ne presse pas le bouton qui
+//     vient d'apparaître ;
+//   · la plaque du mois (F17) : ses deux boutons sont dans l'écran et se touchent, sur toutes les tailles de téléphone ;
+//   · l'annonce (M55) : posée au-dessus des onglets, quelle que soit leur hauteur ;
 //   · la vidéo : elle ne part jamais hors d'un toucher ; le bouton dit qu'elle est prête, et le toucher suivant l'envoie.
 // Des bilans SYNTHÉTIQUES (`THAnnee` lit une vue) : ni compte, ni base.
 //
@@ -46,8 +50,13 @@ const CAS = [
   ['avance', 'machine, 20 → 300', { avance: { de: 20, a: 300 }, salle: { kind: 'machine', pas: 2.5, nb: 30 } }, '300'],
   ['avance', 'lest, 1 → 2 (aucun disque aussi petit)', { avance: { de: 1, a: 2 }, salle: { kind: 'lest', disques: DISQUES } }, '2']
 ];
+// Un mois complet : la plaque la plus haute (un objet, un dessin, trois records, des noms longs).
+const MOIS = { records: [{ nom: 'Presse à cuisses', mesure: '200 kg × 12' }, { nom: 'Soulevé de Terre (Barre)', mesure: '180 kg × 4' }, { nom: 'Développé Incliné (Haltères)', mesure: '80 kg × 13' }],
+  qui: 'testeur', sexe: 'homme', bilan: { vide: false, periode: { type: 'mois', cle: '2026-11', nom: 'novembre', libelle: 'novembre 2026', debut: '2026-11-01', fin: '2026-11-30' },
+    tete: { mode: 'tonnes', kg: 173500, objet: { phrase: '≈ 4 tramways' }, nonComptees: 0 }, tonnes: { kg: 173500 }, exercices: [],
+    chargeMois: { slug: 'x', nom: 'Développé Couché (Barre)', variante: 'barre', kg: 100, reps: null }, muscles: [{ muscle: 'pectoraux', libelle: 'Pectoraux', series: 40 }, { muscle: 'quadriceps', libelle: 'Quadriceps', series: 52.5 }] } };
 const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/styles.css"></head><body>' +
-  '<div id="annee" class="annee" role="dialog" hidden></div>' + ['modele', 'periode', 'annee'].map((f) => '<script src="/js/' + f + '.js"></script>').join('') + '</body></html>';
+  '<button id="dessous" style="position:fixed;inset:0;width:100%;height:100%">la page dessous</button><div id="annonce" class="annonce-annee" hidden></div><div id="annee" class="annee" role="dialog" hidden></div>' + ['modele', 'periode', 'silhouettes', 'annee'].map((f) => '<script src="/js/' + f + '.js"></script>').join('') + '</body></html>';
 
 (async () => {
   await Verrou.prendre();
@@ -96,6 +105,62 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
       b.erreurs.length = 0;
       const pret = await aller(b.page, vue(o), cle), lu = await fin(b.page);
       verifier(pret && juste(lu, veut) && !b.erreurs.length, cle + ' · ' + nom + ' : « ' + veut + ' »', pret + ' ' + lu + ' ' + b.erreurs.join(' | '));
+    }
+    await b.nav.close();
+
+    console.log('\n══ LE TOUCHER : RIEN NE TOMBE SUR LA PAGE DESSOUS');
+    b = await ouvrir(['--disable-gpu', '--disable-3d-apis'], { width: 390, height: 844 });
+    await b.page.evaluate(() => { window.DESSOUS = 0; document.getElementById('dessous').addEventListener('click', () => { window.DESSOUS++; }); });
+    const taper = async (sel) => { const r = await b.page.locator(sel).first().boundingBox(); await b.page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); await b.page.waitForTimeout(400); };
+    const sortie = () => b.page.evaluate(() => ({ ferme: document.getElementById('annee').hidden, dessous: window.DESSOUS }));
+    await b.page.touchscreen.tap(200, 400); await b.page.waitForTimeout(200);
+    verifier((await sortie()).dessous === 1, 'témoin : bilan fermé, un toucher atteint bien la page', JSON.stringify(await sortie()));
+    for (const [nom, v] of [['le mois (2D)', MOIS], ['l’année (3D)', vue(CAS[0][2])]]) {
+      await b.page.evaluate((x) => { window.DESSOUS = 0; window.FERME = 0; window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), x); }, v);
+      await b.page.waitForFunction(() => document.getElementById('annee').dataset.ecran && document.querySelector('#annee .partage'), null, { timeout: 15000 });
+      await taper('#annee .fermer');
+      const s = await sortie();
+      verifier(s.ferme && s.dessous === 0, nom + ' : la croix ferme, et rien d’autre', JSON.stringify(s));
+      await b.page.evaluate(() => { delete document.getElementById('annee').dataset.ecran; });
+    }
+    // Avancer jusqu'à la plaque en touchant là où son bouton apparaîtra : l'écran change, le bouton n'est pas pressé.
+    await b.page.evaluate((x) => { window.PART = 0; x.surDetail = () => { window.PART++; }; window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), x); }, MOIS);
+    const cible = await b.page.evaluate(() => { const ss = [...document.querySelectorAll('#annee .s')]; const on = ss.findIndex((x) => x.classList.contains('on'));
+      ss[on].classList.remove('on'); ss[ss.length - 1].classList.add('on'); const r = ss[ss.length - 1].querySelector('[data-action="detail"]').getBoundingClientRect();
+      ss[ss.length - 1].classList.remove('on'); ss[on].classList.add('on'); return { x: r.x + r.width * 0.7, y: r.y + r.height / 2, n: ss.length }; });
+    for (let k = 0; k < 9 && (await b.page.evaluate(() => document.getElementById('annee').dataset.ecran)) !== 'plaque'; k++) { await b.page.touchscreen.tap(cible.x, cible.y); await b.page.waitForTimeout(250); }
+    const arrive = await b.page.evaluate(() => ({ ecran: document.getElementById('annee').dataset.ecran, ouvert: !document.getElementById('annee').hidden, part: window.PART }));
+    verifier(arrive.ecran === 'plaque' && arrive.ouvert && arrive.part === 0, 'arriver sur la plaque ne presse pas son bouton', JSON.stringify(arrive));
+    await b.page.waitForTimeout(400); await b.page.touchscreen.tap(cible.x, cible.y); await b.page.waitForTimeout(300);
+    verifier(await b.page.evaluate(() => window.PART === 1 && document.getElementById('annee').hidden), 'le toucher suivant, lui, ouvre « Voir le détail par muscle »');
+
+    console.log('\n══ LA PLAQUE DU MOIS : SES DEUX BOUTONS DANS L’ÉCRAN');
+    for (const [w, h] of [[430, 932], [390, 844], [390, 664], [360, 720], [360, 600], [320, 568]]) {
+      await b.page.setViewportSize({ width: w, height: h });
+      await b.page.evaluate((x) => { window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), x); }, MOIS);
+      const coupes = [];
+      for (let k = 0; k < 9; k++) {
+        const x = await b.page.evaluate(() => { const s = document.querySelector('#annee .s.on'); return s.classList.contains('finale') || (s.scrollHeight <= s.clientHeight + 1 && s.scrollWidth <= s.clientWidth + 1) ? null : s.dataset.cle; });
+        if (x) coupes.push(x);
+        await b.page.keyboard.press('ArrowRight');
+      }
+      verifier(!coupes.length, w + ' × ' + h + ' : aucun écran du mois ne dépasse', coupes.join(', '));
+      await b.page.waitForTimeout(1900);
+      const m = await b.page.evaluate(() => { const s = document.querySelector('#annee .s.on'), tel = document.querySelector('#annee .tel').getBoundingClientRect(), c = s.querySelector('.plaque'), r = c.getBoundingClientRect(),
+        croix = document.querySelector('#annee .fermer').getBoundingClientRect(), v = s.querySelector('.bh-vues').getBoundingClientRect(), corps = s.querySelector('.corps').getBoundingClientRect(), blocs = [...c.children].map((x) => x.getBoundingClientRect()).filter((x) => x.height);
+        return { cle: s.dataset.cle, sousLaCroix: r.top >= croix.bottom - 1, corps: Math.round(v.height), defile: c.scrollHeight - c.clientHeight, legende: !corps.height || s.querySelector('.bh-legende').getBoundingClientRect().bottom <= corps.bottom + 1,
+          empiles: blocs.every((x, i) => !i || x.top >= blocs[i - 1].bottom - 1),
+          boutons: [...s.querySelectorAll('.btn')].map((x) => { const q = x.getBoundingClientRect(), t = document.elementFromPoint(q.x + q.width / 2, q.bottom - 2); return q.bottom <= tel.bottom && q.top >= r.bottom && t === x; }) }; });
+      verifier(m.cle === 'plaque' && m.sousLaCroix && m.boutons.length === 2 && m.boutons.every(Boolean) && m.empiles && m.legende && (h > 655 ? m.corps >= 72 : m.corps === 0) && (h < 600 || m.defile <= 1), w + ' × ' + h + ' : la carte entière et les deux boutons', JSON.stringify(m));
+      if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, 'mois-' + w + 'x' + h + '.png') });
+      await b.page.evaluate(() => window.ET.fermer());
+    }
+
+    console.log('\n══ L’ANNONCE : AU-DESSUS DES ONGLETS');
+    for (const o of [68, 102]) {
+      const bas = await b.page.evaluate((x) => { document.documentElement.style.setProperty('--h-onglets', x + 'px'); window.THAnnee.annonce(document.getElementById('annonce'), { an: 2026 });
+        return window.innerHeight - document.getElementById('annonce').getBoundingClientRect().bottom; }, o);
+      verifier(bas >= o, 'onglets de ' + o + ' px : l’annonce s’arrête à ' + bas + ' px du bas', bas);
     }
     await b.nav.close();
 

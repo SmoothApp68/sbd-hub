@@ -87,7 +87,7 @@ describe('les écrans du mois : cas du §6', () => {
     const e = ecrans(bilan(moisDe(lourd), { ordre: BARRE }));
     expect(cles(e)).toEqual(['charge', 'tonnes', 'plaque']);
     const pl = e[e.length - 1].plaque;
-    expect(pl.cases.map((c) => c.k)).toEqual(['Soulevé', 'Charge la plus lourde']);
+    expect(pl.cases.map((c) => c.k)).toEqual(['Soulevé', 'Squat']);
     expect(pl.titreLignes).toBe('Tes exercices du mois');
   });
   test('la charge : « Au squat, en octobre » / 123 kg / « ta charge la plus lourde, sur une série de travail » (la plus lourde, pas la dernière)', () => {

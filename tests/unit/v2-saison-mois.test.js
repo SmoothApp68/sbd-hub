@@ -149,8 +149,8 @@ describe('98 — DISCRIMINANT : la story du mois reprend tout l’ancien bilan d
     expect(JSON.stringify(e)).not.toMatch(/\d+\s*séances?/);
     expect(JSON.stringify(pl)).not.toMatch(/pari|coach|séries? de travail|Plus gros progrès|[Mm]uscle/);
     expect(pl.an).toBe('Octobre 2026');
-    expect(pl.cases.map((c) => c.k)).toEqual(['Soulevé', 'Charge la plus lourde', 'Records']);
-    expect(pl.cases[1]).toMatchObject({ g: '129\u00a0kg', p: 'Squat' });
+    expect(pl.cases.map((c) => c.k)).toEqual(['Soulevé', 'Squat', 'Records']);
+    expect(pl.cases[1]).toMatchObject({ g: '129\u00a0kg', p: 'ta charge la plus lourde' });
     expect(pl.cases[2]).toEqual({ k: 'Records', g: '5' });
     // 226 — les records du mois en « charge × reps », sous la grille (3 au plus).
     expect(pl.lignes.length).toBe(3);

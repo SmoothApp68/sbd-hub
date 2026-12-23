@@ -8911,6 +8911,14 @@
       return a !== null && b !== null && a <= k && k <= b;
     });
   }
+  // Une semaine est « allégée » pour une moyenne quand les périodes en couvrent la plus grande part : une décharge de 7 jours
+  // commencée un jeudi ne compte ainsi que pour une seule semaine.
+  var JOURS_D_UNE_SEMAINE_COUVERTE = 4;
+  function semaineCouverte(periodes, lundi) {
+    var n = 0;
+    for (var j = 0; j < 7; j++) if (dansPeriodes(periodes, ajouterJours(lundi, j))) n++;
+    return n >= JOURS_D_UNE_SEMAINE_COUVERTE;
+  }
 
   // La valeur d'UNE série : son maximum estimé, avec la réserve quand elle est notée. `null` : pas une série de la mesure
   // (échauffement, dégressive, test, hors calcul, hors de 1 à 12 reps, sans charge).
@@ -16004,7 +16012,7 @@
     dechargePlanifiee: dechargePlanifiee,
     carteAllegeeAutorisee: carteAllegeeAutorisee,
     dechargeDuJour: dechargeDuJour,
-    periodesDecharge: periodesDecharge, dansPeriodes: dansPeriodes, ajouterJours: ajouterJours,
+    periodesDecharge: periodesDecharge, semaineCouverte: semaineCouverte,
     cleDeDecharge: cleDeDecharge,
     populationDeDecharge: populationDeDecharge,
     blocsLusPourLaDecharge: blocsLusPourLaDecharge,

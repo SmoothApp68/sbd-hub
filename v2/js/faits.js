@@ -297,7 +297,6 @@
     //     moteur tient déjà (`periodesAllegees`, app.js) ; la semaine l'est quand elles en couvrent la plus grande part (4 jours sur
     //     7 : une décharge de 7 jours commencée un jeudi ne compte que pour une seule semaine).
     var SEMAINES_DU_DEFI = 4;
-    var JOURS_D_UNE_SEMAINE_ALLEGEE = 4;
     function scoresDeGuilde(c, paris, declarees, maintenant, allegees) {
       var m = maintenant || new Date();
       var b = Semaine.bornesSemaine(m);
@@ -310,11 +309,7 @@
       for (var k = 1; k <= SEMAINES_DU_DEFI; k++) {
         avant.push(Moteur.jourCivil(new Date(b.lundi.getFullYear(), b.lundi.getMonth(), b.lundi.getDate() - 7 * k)));
       }
-      var allegee = function (l) {
-        var n = 0;
-        for (var j = 0; j < 7; j++) if (Moteur.dansPeriodes(allegees, Moteur.ajouterJours(l, j))) n++;
-        return n >= JOURS_D_UNE_SEMAINE_ALLEGEE;
-      };
+      var allegee = function (l) { return Moteur.semaineCouverte(allegees, l); };
       var seances = 0, parExo = {}, seriesParSemaine = {}, premierLundi = null;
       seancesAvecSeries(c).forEach(function (s) {
         var j = s.debut ? jourDeLaSeance(s.debut) : null;

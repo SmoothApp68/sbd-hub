@@ -54,6 +54,9 @@
              'rowing_incline_poitrine_haltere', 'rowing_elastique', 'rowing_inverse'],
     elev_lat: ['elevation_laterale_poulie', 'elevation_laterale_haltere'],
     arriere: ['tirage_vers_visage', 'oiseau_haltere'],
+    // 23/12/2026 — « Des exercices en plus ? » : deux motifs de plus, jamais dans un gabarit : seulement posées par `avecIsolations` quand la personne les a choisies.
+    avant_bras: ['curl_poignets_haltere', 'curl_poignets_poulie'],
+    trapezes: ['shrug_haltere', 'shrug_barre', 'shrug_barre_hex'],
     curl: ['curl_biceps_barre_ez', 'curl_biceps_haltere', 'curl_marteau_haltere'],
     triceps: ['extension_triceps_poulie_haute', 'extension_des_triceps_au_dessus_de_la_tete_cable',
               'extension_triceps_haltere', 'pompes_diamant', 'pompes_prise_serree'],
@@ -93,7 +96,7 @@
                  forme_tirage_vertical: 'forme_tirage', forme_tirage: 'forme_tirage_vertical' };   // 197 : la place du tirage ne reste pas vide
 
   // +3 reps en isolation : les petits muscles se travaillent long.
-  var PETITS = ['elev_lat', 'arriere', 'mollets', 'abdos'];
+  var PETITS = ['elev_lat', 'arriere', 'mollets', 'abdos', 'avant_bras'];
 
   // ── Les noms de séance par défaut : UNE table (« Brancher tout ce qui est écrit en dur », 20/12/2026) ─────────
   // Un nom n'est qu'une ÉTIQUETTE posée sur la routine à sa création : la personne la renomme, et tout écran lit le nom ENREGISTRÉ,
@@ -763,6 +766,23 @@
   // ── Le programme ────────────────────────────────────────────────────────────
   // `entree` : { jours, objectif, phase, materiel, anciennete, priorites, ecartes, faits }. Rend des routines
   // { nom, exercices: [{ exercise_slug, motif, role, series, reps, prioritaire, barre_fixe }] }.
+  // 23/12/2026 — « DES EXERCICES EN PLUS ? » : les exercices que la personne a choisis (`entree.isolations`, des clés de `Modele.ISOLATIONS_EN_PLUS`)
+  // prennent chacun UNE place d'isolation, dans la séance la plus COURTE qui n'a pas déjà cette famille (la même idée que `Equilibres.ajoutPropose` :
+  // jamais une séance qui porte déjà le mouvement). Le gabarit n'est jamais modifié sur place (les gabarits sont des constantes partagées).
+  function avecIsolations(gabarit, isolations) {
+    var table = racine.THModele.ISOLATIONS_EN_PLUS;
+    var copie = gabarit.map(function (rt) { return [rt[0], rt[1].slice()].concat(rt.slice(2)); });
+    liste(isolations).forEach(function (cle) {
+      var d = table.filter(function (x) { return x.cle === cle; })[0];
+      if (!d) return;
+      var candidates = copie.filter(function (rt) { return !rt[1].some(function (pl) { return pl[0] === d.famille; }); });
+      if (!candidates.length) return;
+      var courte = candidates.slice().sort(function (a, b) { return a[1].length - b[1].length; })[0];
+      courte[1].push([d.famille, 'I']);
+    });
+    return copie;
+  }
+
   function generer(catalogue, entree) {
     var p = entree || {};
     if (specialite(p.objectif).programme.gabarit === 'calisthenie') return genererCalisthenie(catalogue, p);   // 195-3 : son propre gabarit, sans barre chargée
@@ -772,6 +792,7 @@
     var debutant = racine.THProfil.estDebutant(p);
     var gabarit = gabaritDeForme(p) || gabaritDeForce(catalogue, p, ok, debutant) || GABARITS[bornerJours(p.jours)];
     if (echelleDuDebutant(catalogue, p) && gabarit === GABARITS[bornerJours(p.jours)]) gabarit = gabaritDuDebutant(p.jours, p.priorites);
+    if (liste(p.isolations).length) gabarit = avecIsolations(gabarit, p.isolations);   // 23/12/2026 : « Des exercices en plus ? »
     // 16/12/2026 — le débutant (Muscle, Forme, sans objectif) part des machines ; Force et « Force et muscle » nomment la barre : leur gabarit ne change pas.
     var echelle = echelleDuDebutant(catalogue, p);
     // 193-2 — les places liées (la même barre, deux zones) : `id` → clé de la place ; une liée prend l'exercice de sa principale.

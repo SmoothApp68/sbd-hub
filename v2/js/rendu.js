@@ -12069,7 +12069,20 @@
           im.src = ph.url;
           im.loading = 'lazy';
           im.alt = ph.selfie ? 'Selfie de séance' : 'Photo de séance';
-          bande.appendChild(im);
+          if (!ph.surSupprimer) { bande.appendChild(im); return; }
+          // Sa propre photo : « Supprimer » demande un second toucher (le fichier est effacé du stockage, rien ne le remet).
+          var cadre = el('div', 's-photo-cadre');
+          cadre.appendChild(im);
+          var sup = el('button', 's-photo-sup', 'Supprimer');
+          sup.type = 'button';
+          var armee = false;
+          sup.addEventListener('click', async function () {
+            if (!armee) { armee = true; sup.textContent = 'Toucher encore pour supprimer'; return; }
+            sup.disabled = true;
+            if (!(await ph.surSupprimer())) { sup.disabled = false; armee = false; sup.textContent = 'Pas supprimée, réessaie'; }
+          });
+          cadre.appendChild(sup);
+          bande.appendChild(cadre);
         });
         carte.appendChild(bande);
       }

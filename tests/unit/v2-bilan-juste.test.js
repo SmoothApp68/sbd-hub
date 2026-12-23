@@ -133,7 +133,8 @@ describe('les ors encore en titre, et les mots', () => {
     const c = global.THCorps.champs().filter((x) => x.zone === 'cuisse' && x.cote === 'droit')[0];
     expect([c.libelle, c.cle]).toEqual(['Cuisse droite', 'cuisse:droit']);
   });
-  test('les séries non comptées d’une période passée : un fait, pas un conseil', () => {
-    expect(nb(M.phraseNonComptees(3, true))).toBe('3 séries au poids du corps ne sont pas comptées : ton poids n’était pas connu ces jours-là.');
+  test('les séries non comptées d’une période passée : la même phrase qu’une séance, une pesée d’aujourd’hui les compte (la plus proche en date)', () => {
+    expect(nb(M.phraseNonComptees(3))).toBe('3 séries au poids du corps ne sont pas comptées : il me manque une pesée. Pèse-toi pour les compter.');
+    expect(global.THPoids.poidsDeLaSeance([{ date: '2027-01-02', poids_kg: 80 }], '2026-06-01').poids).toBe(80);
   });
 });

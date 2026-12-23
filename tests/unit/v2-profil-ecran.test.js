@@ -452,7 +452,7 @@ describe('la feuille de saisie', () => {
       surAnnuler: () => {}
     });
     const valider = c.querySelector('.feuille-pied .pri');
-    c.querySelector('.champ-texte input').value = 'melodie';
+    c.querySelector('.champ-texte input').value = 'melanie';
     valider.click();
     expect(valider.disabled).toBe(true);
     valider.click();                                   // un bouton grisé ne répond pas

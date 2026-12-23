@@ -3800,7 +3800,7 @@
   function dessinerAmi() {
     if (ecranCourant !== 'ami') return;
     var a = social.ami;
-    // 89 — le retour d'une sous-page ramène au profil (« ← jordan »), celui du profil au fil.
+    // 89 — le retour d'une sous-page ramène au profil (« ← joseph »), celui du profil au fil.
     var retour = $('btn-retour-ami');
     if (retour) retour.textContent = '← Retour';
     if (a && a.sous === 'exercice') return Rendu.rendreExerciceAmi($('social-ami'), vueExerciceAmi());
@@ -4057,8 +4057,9 @@
     // 246 : la pesée d'au plus 90 jours (`Poids.poidsALaDate`) ; plus ancienne, aucun score n'est publié.
     var pesee = Poids.poidsALaDate(local.pesees || [], new Date(), { jours: 90 });
     var douze = Social.bornesDouzeMois(new Date());
-    // Mon poids rond, pour le tonnage à poids de corps vu par mes amis (v2_165) : seulement s'il a changé.
-    var rond = Social.poidsFloute(pesee ? pesee.poids : null, decalageDuPoids(moi));
+    // Mon poids rond, pour le tonnage à poids de corps vu par mes amis (v2_165) : seulement s'il a changé. Il lit la dernière pesée connue, comme
+    // mon propre tonnage (23/12/2026) : avec les 90 jours du score, mes amis verraient 0 là où je vois mes tractions.
+    var rond = Social.poidsFloute(Poids.dernierPoidsConnu(local.pesees, new Date()), decalageDuPoids(moi));
     if (poidsRondPublie !== rond) {
       try { await Donnees.publierPoidsFlou(moi, rond); poidsRondPublie = rond; }
       catch (ePoids) { console.warn('Poids rond en attente du réseau :', texteErreur(ePoids)); }
@@ -4641,7 +4642,7 @@
     dessinerGroupeSeance();
   }
 
-  // « 💬 jordan : « Dernière série ! » · 🔥 lea » — les deux derniers messages.
+  // « 💬 joseph : « Dernière série ! » · 🔥 leo » — les deux derniers messages.
   function texteDesMessages() {
     var emoji = function (t) { return Social.EMOJIS_GROUPE.indexOf(t) >= 0; };
     var l = (grp.messages || []).slice(-2).map(function (m) {
@@ -5004,7 +5005,7 @@
     poserGesteDuGroupe({ geste: 'quitter' });
   }
 
-  // Le détail d'une séance faite en groupe : « Faite en groupe avec jordan, lea », et le récap figé.
+  // Le détail d'une séance faite en groupe : « Faite en groupe avec joseph, leo », et le récap figé.
   //
   // ⚠️ 121 (audit du 16/10/2026, 05 #12) — LA TRACE EST GARDÉE SUR L'APPAREIL (`grp.traces`, le brouillon
   // `CLE_TRACES_GROUPE`) : « La séance garde la trace « Faite en groupe avec … » » (SOCIAL §7) — hors ligne aussi. Elle
@@ -9293,8 +9294,8 @@
       equipement: Moteur.equipementEffectif(exo, reglageDe(slug)),
       // 245 (A12) — le type de charge du catalogue : sur une aide (`assistance`), la règle des 75 % ne classe aucune série.
       charge: exo ? exo.charge || null : null,
-      // 23/12/2026 — un exercice LESTÉ soulève aussi le corps : la part portée ce jour-là (`Modele.corpsPorte`, la pesée d'au plus 14 jours), `null` sans elle.
-      corps: Modele.natureDeCharge(exo) === 'lest' ? Modele.corpsPorte(exo, faits.contexteDeCharge(corpus(), instant).poids) : 0,
+      // 23/12/2026 — un exercice LESTÉ soulève aussi le corps : la part portée ce jour-là (`Modele.corpsPorte`, la dernière pesée connue), `null` sans pesée.
+      corps: Modele.natureDeCharge(exo) === 'lest' ? Modele.corpsPorte(exo, Poids.dernierPoidsConnu(corpus().pesees, Moteur.jourCivil(instant))) : 0,
       // §9.17 — l'intention de l'EXERCICE : celle du profil, puis son mode
       // (`modes_exercice`). Une seule valeur ; le moteur ne sait pas d'où elle vient.
       intention: intentionDeLExercice(slug),
@@ -14313,7 +14314,7 @@
       if (typeof res.reste === 'number') Assistant.noterReste(res.reste);   // le même compteur que « Demander au coach »
       if (res.genre === 'quota') { Assistant.noterReste(0); action = { compris: null, texte: Assistant.TEXTES.quota, puce: null }; }
       else if (res.genre === 'accord') {
-        action = { compris: null, texte: profil && profil.coach_parler_accord_a ? Parler.TEXTES.accordEnAttente : Parler.TEXTES.horsListe, puce: null };
+        action = profil && profil.coach_parler_accord_a ? { compris: null, texte: Parler.TEXTES.accordEnAttente, puce: null } : Parler.panne();
       }
       else if (res.genre === 'local') action = Parler.trier(q) || Parler.repliSansIA();
       else if (res.genre === 'compris') {
@@ -14323,7 +14324,7 @@
           // 65 ans et plus et en « Me ménager » (aucun repère, aucun conseil : les faits seuls).
           ouEnEst: ouEnEstPourLaFigure, jourEnTexte: jourDuChemin, figureVisee: Profil.figureViseeDe(profil), muet: figureMuette() });
       }
-      else action = Parler.repliSansIA();
+      else action = Parler.panne();   // `indisponible`, `reseau` : une panne se dit, elle ne passe pas pour une demande hors liste
       poserActionDansLeChat(action);
       if (epuree.ecarte) p.bulles.push({ genre: 'coach', n: ++p.n, texte: Parler.TEXTES.gabaritEcarte, puces: [] });
       // La réponse rejoint le fil dans tous les cas ; l'écran ne se dessine que si le chat est ENCORE affiché (il revenait par-dessus la séance).
@@ -18962,7 +18963,7 @@
       surAnnuler: rendreApercuEnRoutine
     });
   }
-  // Le fait de la première séance : « Routine créée depuis la séance de Léa du 3 nov. » — UNE fois, un drapeau local (aucune colonne).
+  // Le fait de la première séance : « Routine créée depuis la séance de Léo du 3 nov. » — UNE fois, un drapeau local (aucune colonne).
   var CLE_ORIGINE_ROUTINE = 'th-v2-origine-routine-';
   var origineMontree = null;   // { seance, texte } — la séance qui le montre, tant qu'elle dure
   function poserOrigineDeRoutine(routineId, texte) {

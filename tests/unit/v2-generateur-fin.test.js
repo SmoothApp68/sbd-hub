@@ -186,11 +186,11 @@ describe('66D — habiller : une ligne déduite devient une place, par les règl
 
 describe('66D — « Ce que j’ai changé » (changementsDeLApercu), au mot près', () => {
   const profil_b = () => DONNEES_66C.cas.filter((x) => x.nom === 'reel-profil_b')[0];
-  const complLea = () => G.completer(Object.assign(copie(profil_b().entree), { catalogue: DONNEES_66C.catalogue }));
-  const assocLea = () => G.associer(entreeDe(cas('associer-profil_b'))).journal;
+  const complLeo = () => G.completer(Object.assign(copie(profil_b().entree), { catalogue: DONNEES_66C.catalogue }));
+  const assocLeo = () => G.associer(entreeDe(cas('associer-profil_b'))).journal;
 
   test('Profil B (son complément, puis `associer-profil_b`) : quatre lignes, dans l’ordre des journaux', () => {
-    const l = G.changementsDeLApercu(complLea().journal, assocLea(), {}, identite);
+    const l = G.changementsDeLApercu(complLeo().journal, assocLeo(), {}, identite);
     expect(l.map((x) => x.texte)).toEqual(['DOS A revient.', 'developpe_couche_haltere 3 × 10 dans DOS B.',
       'extension_triceps_poulie_haute 2 × 10 dans DOS B.',
       'rowing_poulie_assis et developpe_couche_haltere en superset dans DOS B : ≈ 5 min de moins.']);
@@ -202,7 +202,7 @@ describe('66D — « Ce que j’ai changé » (changementsDeLApercu), au mot pr�
   test('le refus `muscle:pectoraux` (cas `refus-muscle-profil_b`) : la dernière ligne « Pectoraux : rien d’ajouté. », retirée', () => {
     const c = cas('refus-muscle-profil_b');
     const compl = G.completer(entreeDe(c));
-    const l = G.changementsDeLApercu(compl.journal, assocLea(), c.entree.refus, identite);
+    const l = G.changementsDeLApercu(compl.journal, assocLeo(), c.entree.refus, identite);
     expect(l[l.length - 1]).toEqual({ cle: 'muscle:pectoraux', texte: 'Pectoraux : rien d’ajouté.', retire: true });
     expect(Semaine.libelleMuscle('pectoraux')).toBe('Pectoraux');
     expect(l.slice(0, -1).map((x) => x.texte)).toEqual(['DOS A revient.',

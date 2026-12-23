@@ -8,9 +8,9 @@
 // Trois pièges, et chacun a son test bâti pour y tomber si la règle saute :
 //
 //  1. LES DEUX ALTERNATIVES. Neutres depuis la décision 121 (02/12/2026) : un mot de salle et un nombre.
-//     (Ancien énoncé : la maquette montrait « melodie » et « mel_d » pour
+//     (Ancien énoncé : la maquette montrait « melanie » et « mel_d » pour
 //     « mel » — deux propositions qu'un pseudo SEUL ne peut pas produire
-//     (« melodie » est une expansion). Elles se dérivent de l'ADRESSE E-MAIL.
+//     (« melanie » est une expansion). Elles se dérivent de l'ADRESSE E-MAIL.
 //     Un test sans e-mail à point ne distinguerait donc pas la vraie règle d'un
 //     simple « base + 2 » : il passerait dans les deux cas.
 //
@@ -91,7 +91,7 @@ describe('test 10 — pseudo déjà pris → deux alternatives NEUTRES (décisio
   });
 
   test('les propositions sont un mot et un nombre, au format accepté par la base', () => {
-    ['mel', 'jordan_d', 'x_x', 'a'.repeat(20), 'Léa'].forEach((brut) => {
+    ['mel', 'joseph_r', 'x_x', 'a'.repeat(20), 'Léo'].forEach((brut) => {
       const v = Profil.verdictPseudo(brut, true, { email: 'prenom.nom@exemple.fr' });
       expect(v.alternatives).toHaveLength(2);
       expect(v.alternatives[0]).not.toBe(v.alternatives[1]);
@@ -105,14 +105,14 @@ describe('test 10 — pseudo déjà pris → deux alternatives NEUTRES (décisio
   });
 
   test('l’e-mail n’est pas lu : avec ou sans adresse, les mêmes propositions', () => {
-    const avec = Profil.verdictPseudo('mel', true, { email: 'melodie.dupont@x.fr' }).alternatives;
+    const avec = Profil.verdictPseudo('mel', true, { email: 'melanie.dupont@x.fr' }).alternatives;
     const sans = Profil.verdictPseudo('mel', true, {}).alternatives;
     expect(avec).toEqual(sans);
   });
 
   test('le mot vient de la liste de salle, jamais du pseudo tapé', () => {
-    const v = Profil.verdictPseudo('melodie', true, {});
-    v.alternatives.forEach((a) => expect(a).not.toContain('melodie'));
+    const v = Profil.verdictPseudo('melanie', true, {});
+    v.alternatives.forEach((a) => expect(a).not.toContain('melanie'));
   });
 
   test('une alternative déjà connue prise est sautée, pas proposée', () => {
@@ -135,7 +135,7 @@ describe('test 10 — pseudo déjà pris → deux alternatives NEUTRES (décisio
 
   // ── LE TROISIÈME ÉTAT ────────────────────────────────────────────────────
   test('sans réponse de la base, l’écran se TAIT — il n’annonce pas « libre »', () => {
-    const v = Profil.verdictPseudo('melodie', null, {});
+    const v = Profil.verdictPseudo('melanie', null, {});
     expect(v.code).toBe('inconnu');
     expect(v.message).toBe(null);
     expect(v.alternatives).toEqual([]);
@@ -148,12 +148,12 @@ describe('test 10 — pseudo déjà pris → deux alternatives NEUTRES (décisio
   // `true` ni `false` est « on ne sait pas », et l'écran se tait.
   test('tout ce qui n’est ni vrai ni faux est « on ne sait pas »', () => {
     [1, 0, 'oui', '', {}, undefined].forEach((v) => {
-      expect(Profil.verdictPseudo('melodie', v, {}).code).toBe('inconnu');
+      expect(Profil.verdictPseudo('melanie', v, {}).code).toBe('inconnu');
     });
   });
 
   test('libre ne dit rien non plus : c’est l’état normal', () => {
-    const v = Profil.verdictPseudo('melodie', false, {});
+    const v = Profil.verdictPseudo('melanie', false, {});
     expect(v.code).toBe('libre');
     expect(v.message).toBe(null);
   });
@@ -168,7 +168,7 @@ describe('test 10 — pseudo déjà pris → deux alternatives NEUTRES (décisio
   });
 
   test('accents, espaces et majuscules se replient sans perdre le nom', () => {
-    expect(Profil.normaliserPseudo('  Mélodie Dupont  ')).toBe('melodie_dupont');
+    expect(Profil.normaliserPseudo('  Mélanie Dupont  ')).toBe('melanie_dupont');
     expect(Profil.normaliserPseudo('jean--luc!!')).toBe('jean_luc');
     expect(Profil.normaliserPseudo('___')).toBe('');
   });
@@ -181,7 +181,7 @@ describe('test 10 — pseudo déjà pris → deux alternatives NEUTRES (décisio
 });
 
 describe('le bouton d’inscription', () => {
-  const OK = { pseudo: 'melodie', email: 'm@x.fr', mdp: 'motdepasse1', pseudoPris: false, age18: true };
+  const OK = { pseudo: 'melanie', email: 'm@x.fr', mdp: 'motdepasse1', pseudoPris: false, age18: true };
 
   test('s’allume quand les trois champs tiennent', () => {
     expect(Profil.inscriptionPrete(OK)).toBe(true);
@@ -196,7 +196,7 @@ describe('le bouton d’inscription', () => {
 
   test('reste éteint sur un pseudo pris, un e-mail bancal, un mot de passe court', () => {
     expect(Profil.inscriptionPrete(Object.assign({}, OK, { pseudoPris: true }))).toBe(false);
-    expect(Profil.inscriptionPrete(Object.assign({}, OK, { email: 'melodie' }))).toBe(false);
+    expect(Profil.inscriptionPrete(Object.assign({}, OK, { email: 'melanie' }))).toBe(false);
     expect(Profil.inscriptionPrete(Object.assign({}, OK, { mdp: 'court' }))).toBe(false);
   });
 });

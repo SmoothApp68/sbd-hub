@@ -236,6 +236,13 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     expect(e.indexOf('Assistant.comprendre(')).toBeGreaterThan(e.indexOf('Parler.trier(q)'));
     expect(e).toMatch(/Parler\.valider\(res\.reponse, listes, q\)/);
   });
+  test('M73 : une panne se dit (« réessaie plus tard »), sans puce ; « Je ne sais pas encore faire ça. » reste pour une demande hors liste', () => {
+    expect(P.panne()).toEqual({ compris: null, texte: 'Je ne peux pas répondre pour l’instant, réessaie plus tard.', puce: null });
+    const e = corps('envoyerAuCoach'), apres = e.slice(e.indexOf("res.genre === 'compris'"));
+    expect(apres).toMatch(/else action = Parler\.panne\(\);/);          // `indisponible` et `reseau` : tout ce qui n'a pas de réponse à lire
+    expect(apres).not.toMatch(/repliSansIA|horsListe/);
+    expect(e).not.toMatch(/TEXTES\.horsListe/);
+  });
   test('la colonne `coach_parler_accord_a` : facultative, écrite par la file du profil, relue', () => {
     expect(src('donnees.js')).toMatch(/COLONNES_FACULTATIVES = \[[^\]]*'coach_parler_accord_a'/);
     expect(src('donnees.js')).toMatch(/notes_ia_accord_a, notes_ia_question_a, ' \+[\s\S]*?'coach_parler_accord_a'/);

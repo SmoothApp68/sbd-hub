@@ -25,7 +25,7 @@ describe('le pont : chiffrement et signature', () => {
     const ua = await webcrypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
     const uaPub = new Uint8Array(await webcrypto.subtle.exportKey('raw', ua.publicKey));
     const auth = webcrypto.getRandomValues(new Uint8Array(16));
-    const texte = '{"corps":"Alexis a réagi à ta séance."}';
+    const texte = '{"corps":"Alizee a réagi à ta séance."}';
     const corps = await pont.chiffrer(texte, b64u(uaPub), b64u(auth));
     const sel = corps.slice(0, 16), idl = corps[20], asPub = corps.slice(21, 21 + idl), ch = corps.slice(21 + idl);
     expect(new DataView(corps.buffer, corps.byteOffset + 16, 4).getUint32(0)).toBe(4096);

@@ -15,7 +15,7 @@ const Rendu = () => window.THRendu;
 
 const profilRendu = (profil) => {
   const cible = document.createElement('div');
-  Rendu().rendreAmi(cible, { etat: 'ok', profil: Object.assign({ pseudo: 'lea', couleur: '#c0392b', ligneJeu: null,
+  Rendu().rendreAmi(cible, { etat: 'ok', profil: Object.assign({ pseudo: 'leo', couleur: '#c0392b', ligneJeu: null,
     etatTexte: 'Abonné', bouton: null, menu: [] }, profil), cache: 'Abonne-toi pour voir ses séances.' });
   return cible;
 };

@@ -258,6 +258,16 @@ describe('90 — faits.scoresDeGuilde : mes nombres publiés', () => {
     neuf.catalogue = () => index;
     expect(Faits.creer().scoresDeGuilde(neuf, [], 4, MAINTENANT).series_moyenne).toBe(0);
   });
+  test('une semaine allégée sort du défi : ni dans la moyenne, ni dans l’objectif de la semaine en cours', () => {
+    const s = (periodes) => { const x = Faits.creer().scoresDeGuilde(c, paris, 4, MAINTENANT, periodes); return [x.series_semaine, x.series_moyenne]; };
+    expect(s([])).toEqual([2, 2.5]);
+    expect(s([{ debut: '2026-10-05', fin: '2026-10-11' }])).toEqual([2, 3]);        // la semaine du 5/10 (2 séries) ne compte plus
+    expect(s([{ debut: '2026-10-12', fin: '2026-10-18' }])).toEqual([0, 0]);        // celle en cours : rien ajouté, rien demandé
+    // Sept jours commencés un jeudi : une seule semaine (celle du 5/10, 4 jours), pas la suivante (3 jours).
+    expect(s([{ debut: '2026-10-08', fin: '2026-10-14' }])).toEqual([2, 3]);
+    // Une seule séance ajustée à la forme du jour n'allège pas la semaine.
+    expect(s([{ debut: '2026-10-12', fin: '2026-10-12' }])).toEqual([2, 2.5]);
+  });
   test('⚠️ DISCRIMINANT (121, suite du 119) — une sortie (tapis seul) n’est ni une séance de la guilde, ni un exercice de sa Progression', () => {
     const tapis = { slug: 'tapis', nom: 'Tapis', mesure: 'duree_distance', muscles_primaires: [] };
     const squat = { slug: 'squat', nom: 'Squat', mesure: 'charge_reps', muscles_primaires: ['quadriceps'] };
@@ -520,7 +530,7 @@ describe('121 — `poserScoresGuilde` / `publierScoresGuildeDeLaFile` : à la fi
     const ctx = {
       Social, Attente: { SOCIAL: 'social', GESTE: 'geste' }, console: { warn: () => {} },
       userId: () => 'u-moi', profil: { seances_par_semaine: 4 }, social: { refus: { phrase: 'garde-moi' } },
-      faits: { scoresDeGuilde: () => Object.assign({}, SCORES, o.calcul || {}) }, corpus: () => ({}), local: {},
+      faits: { scoresDeGuilde: () => Object.assign({}, SCORES, o.calcul || {}) }, corpus: () => ({}), local: {}, periodesAllegeesDuRendu: () => [],
       uuid: () => 'x', scoresGuildeConnus: o.connus === undefined ? null : o.connus, scoresGuildePublies: null,
       poser: (op) => { j.poses.push(op); return Promise.resolve(); }, redessinerSocial: () => { j.redessine = true; },
       Donnees: { guildeMoi: () => Promise.resolve(o.membre ? { id: 'g-1' } : null),

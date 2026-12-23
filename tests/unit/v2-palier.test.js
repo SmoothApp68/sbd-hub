@@ -351,12 +351,12 @@ describe('§5.2 — la rampe se juge contre le palier provisoire, pas contre la 
     expect(r.meilleure).toEqual({ charge: 46.1, reps: 10 });
   });
 
-  // ✱ Le profil de Jordan, qui pyramide beaucoup. Ici le palier provisoire est
+  // ✱ Le profil du profil A, qui pyramide beaucoup. Ici le palier provisoire est
   // nul ET la chauffe probable joue : quatre séries sous 75 % de 210 partent,
   // il reste 180×5, 200×1, 210×1, 200×1. L'ancienne règle écartait le 180 comme
   // rampe, ce qui laissait 200, 210, 200 — et la descente de fin y lisait un
   // choix, d'où « palier 210 » sur une charge tenue une fois.
-  test('✱ soulevé de terre de Jordan, 01/03/2026 : palier 200 × 1, et non 210 × 1', () => {
+  test('✱ soulevé de terre du profil A, 01/03/2026 : palier 200 × 1, et non 210 × 1', () => {
     const r = P.analyser(seance(
       s(20, 20), s(60, 10), s(100, 8), s(140, 6),
       s(180, 5), s(200, 1), s(210, 1), s(200, 1)), etat('monte'));

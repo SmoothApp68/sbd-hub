@@ -1,5 +1,5 @@
 //
-// Les routines ont un magasin local (`cache.js`, VERSION 9) : à froid sans réseau, on démarre depuis la copie du téléphone.
+// Les routines ont un magasin local (`cache.js`, créé à la version 9) : à froid sans réseau, on démarre depuis la copie du téléphone.
 // Voir `v2-seance-hors-reseau.test.js` pour le défaut. Environnement jsdom (rendu.js).
 const fs = require('fs');
 const path = require('path');
@@ -19,11 +19,11 @@ describe('à froid, sans réseau, AVEC la copie du téléphone', () => {
       routinesDuTelephone: false, verificationSeance: null,
       routinesPretes: () => true, relireLaSeanceAvecLesRoutines: () => {},
       normaliserRoutine: (r) => r, texteErreur: (e) => String(e.message || e), console: { warn: () => {} },
-      Promise, Date, racine: window, DELAI_ROUTINES_MS: 40, vues: { routine: { hidden: true } },
+      Promise, Date, attente: [], racine: window, DELAI_ROUTINES_MS: 40, vues: { routine: { hidden: true } },
       Donnees: { mesRoutines: reseau },
       Cache: { lireTout: async (m) => (m === 'routines' ? gardees.slice() : []), remplacerTout: async (m, l) => { gardees.length = 0; l.forEach((x) => gardees.push(x)); } }
     };
-    const f = bac(vrais, ['chargerRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil']);
+    const f = bac(vrais, ['chargerRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil', 'routinesALEcran']);
     return { f, vrais };
   }
   test('le réseau échoue : les routines viennent du téléphone, l’état est « ok », « Démarrer » existe', async () => {
@@ -56,13 +56,13 @@ describe('17/12 — le réseau PEND (ni réponse ni échec) : « Démarrer » ne
     const vrais = Object.assign({
       routines: [], etatRoutines: { code: 'jamais', message: '' }, generationRoutines: 0, derniereLectureRoutines: 0,
       routinesDuTelephone: false, verificationSeance: null, seance: null, duplication: null, renommage: null,
-      vues: { routine: { hidden: true } }, ecranCourant: 'saisie', Promise, Date, JSON, racine: window, DELAI_ROUTINES_MS: 40,
+      vues: { routine: { hidden: true } }, ecranCourant: 'saisie', Promise, Date, attente: [], JSON, racine: window, DELAI_ROUTINES_MS: 40,
       rendreSaisie: () => {}, routinesPretes: () => true, relireLaSeanceAvecLesRoutines: () => {},
       normaliserRoutine: (r) => r, texteErreur: (e) => String(e.message || e), console: { warn: () => {} },
       Donnees: { mesRoutines: reseau },
       Cache: { lireTout: async (m) => (m === 'routines' ? gardees.slice() : []), remplacerTout: async (m, l) => { gardees.length = 0; l.forEach((x) => gardees.push(x)); } }
     }, extra || {});
-    const f = bac(vrais, ['chargerRoutines', 'appliquerRoutinesLues', 'relectureRoutinesPermise', 'signatureDesRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil']);
+    const f = bac(vrais, ['chargerRoutines', 'appliquerRoutinesLues', 'relectureRoutinesPermise', 'signatureDesRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil', 'routinesALEcran']);
     return { f, vrais };
   }
   const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -113,8 +113,8 @@ describe('17/12 — le réseau PEND (ni réponse ni échec) : « Démarrer » ne
 
 describe('cache.js : le magasin `routines`', () => {
   const CACHE = fs.readFileSync(path.join(__dirname, '../../v2/js/cache.js'), 'utf8');
-  test('VERSION 9, créé à la migration, et listé dans MAGASINS (donc vidé par « Quitter » et par le changement de compte)', () => {
-    expect(CACHE).toMatch(/var VERSION = 9;/);
+  test('créé à la migration (version 9 ou plus), et listé dans MAGASINS (donc vidé par « Quitter » et par le changement de compte)', () => {
+    expect(Number(/var VERSION = (\d+);/.exec(CACHE)[1])).toBeGreaterThanOrEqual(9);
     expect(CACHE).toMatch(/createObjectStore\('routines', \{ keyPath: 'id' \}\)/);
     expect(/var MAGASINS = \[([^\]]*)\]/.exec(CACHE)[1]).toMatch(/'routines'/);
   });

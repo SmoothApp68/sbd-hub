@@ -4949,7 +4949,9 @@
   // se prend ailleurs). Sans lui (le défaut), rien n'est exempté : le comportement est celui de toujours. Quand
   // il ne reste que des exemptés à couper, la cible n'est pas atteinte : `tient = false`, la durée rendue est la
   // durée RÉELLE.
-  function raccourcirRoutine(structure, cibleMin, exemptes) {
+  // `options.sansSuperset` (23/12/2026) : l'étape 4 ne groupe rien — la personne a répondu à « Enchaîner des exercices ? » (Oui : seules les paires du générateur ; Non :
+  // aucune), les étapes 5 à 7 compensent alors le temps que le superset aurait gagné.
+  function raccourcirRoutine(structure, cibleMin, exemptes, options) {
     var r = copieStructure(structure);
     var max = Number(cibleMin) * SECONDES_PAR_MINUTE;
     var journal = [];
@@ -5014,6 +5016,7 @@
     // 4. les supersets : la paire de voisins qui économise le plus (le premier membre perd son repos).
     for (;;) {
       if (tient()) return fin();
+      if (options && options.sansSuperset === true) break;
       var paire = -1, gain = 0;
       for (var a = 0; a + 1 < r.length; a++) {
         var x = r[a], y = r[a + 1];
@@ -6845,6 +6848,7 @@
   // `o.sansDonc` : le plan pose son propre « Donc » (les lignes de la séance
   // en cours) ; celui-ci ne se rédige alors pas — un « Donc » rédigé puis
   // remplacé déclarerait des chiffres que la feuille ne dit pas (§20 bis).
+  var PHRASE_DE_REPRISE = 'En général, la force revient vite.';
   function pourquoiConsigne(consigne, reglage, reference, options) {
     if (!consigne) return null;
     var o = options || {};
@@ -6854,6 +6858,8 @@
     // 186 — la série hors palier ne compte pas dans la charge de travail, et le « Pourquoi » le dit.
     if (!muet && etat && consigne.fondement && consigne.fondement.horsPalier) etat += ' ' + phraseHorsPalier(consigne.fondement.horsPalier);
     if (!muet && etat && consigne.fondement && consigne.fondement.rateDePeu) etat += ' ' + phraseDuRateDePeu(consigne.fondement.rateDePeu);
+    // T02 Q3 A (16/12/2026) — un fait général, jamais la durée de l'absence (CADRAGE §3.1 bis) ; pas sous une semaine allégée, qui a sa phrase.
+    if (!muet && etat && !consigne.allegee && !consigne.repli && !consigne.alleger && (consigne.etat === 'reprise_courte' || consigne.etat === 'reprise_longue')) etat += ' ' + PHRASE_DE_REPRISE;
     return {
       seance: seanceDuPourquoi(consigne, reference),
       zone: muet ? null : zoneDuPourquoi(consigne, reference),
@@ -8907,6 +8913,14 @@
       var a = p ? numeroDuJour(p.debut) : null, b = p ? numeroDuJour(p.fin) : null;
       return a !== null && b !== null && a <= k && k <= b;
     });
+  }
+  // Une semaine est « allégée » pour une moyenne quand les périodes en couvrent la plus grande part : une décharge de 7 jours
+  // commencée un jeudi ne compte ainsi que pour une seule semaine.
+  var JOURS_D_UNE_SEMAINE_COUVERTE = 4;
+  function semaineCouverte(periodes, lundi) {
+    var n = 0;
+    for (var j = 0; j < 7; j++) if (dansPeriodes(periodes, ajouterJours(lundi, j))) n++;
+    return n >= JOURS_D_UNE_SEMAINE_COUVERTE;
   }
 
   // La valeur d'UNE série : son maximum estimé, avec la réserve quand elle est notée. `null` : pas une série de la mesure
@@ -11327,7 +11341,7 @@
   }
   // « Je te propose d'en faire 2 séries avant » : les séries de travail de la marche ajoutée (maquette du 17/10).
   var SERIES_MARCHE = 2;
-  // La marche proposée déjà pratiquée dans les 28 derniers jours : pas de carte (Léa faisait déjà ses strictes).
+  // La marche proposée déjà pratiquée dans les 28 derniers jours : pas de carte (cas réel : les strictes étaient déjà faites).
   var JOURS_MARCHE_FAITE = 28;
   var NON_MARCHE = 'Pas maintenant';
   // 16/11/2026 (« Essayer la marche », §9.17 bis delta) — en reps, la carte REMPLACE les séries restantes : « Essayer … ».
@@ -14222,6 +14236,14 @@
     var m = r - n;
     return tete + '\u00a0; tu en as retiré ' + (m === 1 ? 'une' : nombreFr(m, regle('series'))) + ' dans la séance.';
   }
+  // 23/12/2026 — LA LIGNE « SUPERSET » du « Pourquoi » (`f` = `{ avec: [noms] }`, lu par le plan) : le temps gagné et l'effort ressenti, rien d'autre.
+  // Zhang, Weakley et coll. 2025 (texte lu) : séance plus courte, effort perçu plus haut, force et muscle semblables à la longue ; aucun chiffre ici.
+  function pourquoiSuperset(f) {
+    var avec = f && f.avec ? f.avec : [];
+    if (!avec.length) return null;
+    return 'Tu l\u2019enchaînes avec ' + Modele().enumerer(avec) + '\u00a0: tu te reposes après le tour, donc ta séance est plus courte. ' +
+      'L\u2019effort peut te paraître plus dur qu\u2019en séries classiques. C\u2019est un gain de temps, pas un gain de muscle.';
+  }
   // ── MOTEUR §9.54 — CE QUE LE COACH N'A PAS LU (27/11/2026, décision n° 49 du fondateur) ───────────────────────────────────
   // « Quand le coach ne lit pas la dernière séance d'un exercice, il le dit dans « Pourquoi ? ». » UNE SEULE FONCTION (`seancesNonLues`)
   // rend les séances plus récentes que celle que la consigne lit (`fondement.date`) et avant `avant`, avec LA raison de chacune ; UNE SEULE
@@ -14310,7 +14332,7 @@
   var MOBILITE_SERIES_MAX = 3;
   var MOBILITE_AVANT_MIN = 2;           // la préparation d'avant : 2 minutes, en mouvement
   var MOBILITE_AVANT_S = 30;
-  var MOBILITE_CONSIGNE = 'Sans douleur : une tension nette, pas plus.';
+  var MOBILITE_CONSIGNE = 'Jusqu\u2019à une tension nette, pas plus loin.';
   var MOBILITE_REFUS_CLE = '__mobilite';   // la clé de la mémoire des « Non merci » (celle des chauffes, `Plan.refuserChauffes`)
   var MOBILITE_ZONES = {
     chevilles: { libelle: 'Chevilles', accord: 'Ta cheville', muscles: ['mollets'],
@@ -15023,6 +15045,10 @@
       texte: 'Renaissance Periodization : les trapèzes sont déjà chargés par les rowings, les tirages et le soulevé ; un travail direct est facultatif. Le plafond de séries par profil est une convention de l’app.' },
     'reco.isolations.arriere': { type: 'coachs', auteur: 'Renaissance Periodization, Barbell Medicine',
       texte: 'Renaissance Periodization et Barbell Medicine : l’arrière de l’épaule est souvent le plus en retard quand on fait beaucoup de développés. Le plafond de séries par profil est une convention de l’app.' },
+    'reco.supersets.temps': { type: 'etude', auteur: 'Zhang, Weakley et coll.', annee: 2025, effectif: 'méta-analyse, 19 études, 313 personnes',
+      texte: 'Zhang, Weakley et coll. 2025 (méta-analyse, 19 études, 313 personnes) : les supersets raccourcissent la séance et l’effort y est ressenti plus dur ; sur la durée, force et muscle ressortent semblables aux séries classiques, mais seules trois études l’ont comparé.' },
+    'reco.degressive.temps': { type: 'etude', auteur: 'Sødal et coll.', annee: 2023, effectif: 'méta-analyse, 6 études, 142 personnes',
+      texte: 'Sødal et coll. 2023 (méta-analyse, 6 études, 142 personnes de 19 à 27 ans) : pas de différence significative de gain de muscle entre dégressives et séries classiques, en moins de temps.' },
     'reco.bloc.semaines': { type: 'coachs', auteur: 'Renaissance Periodization',
       texte: 'Renaissance Periodization : des blocs jusqu’à 8 à 12 semaines pour un débutant, 4 à 8 pour l’intermédiaire, 3 à 6 pour l’avancé. Aucune étude ne compare des longueurs de bloc ; l’app garde le bas de la plage du débutant (6) pour rester dans ses 3 à 6 semaines.' },
     // La semaine allégée, la phase.
@@ -15666,6 +15692,7 @@
     PHRASE_REFUS: PHRASE_REFUS,
     estDeclenchement: estDeclenchement,
     jourCivil: jourCivil,
+    ajouterJours: ajouterJours,
     blocageGeneralise: blocageGeneralise,
     phraseCarte: phraseCarte,
     seriesAllegees: seriesAllegees,
@@ -15921,7 +15948,7 @@
     zoneRetenue: zoneRetenue,
     sousHistoireDeZone: sousHistoireDeZone,
     pourquoiPlan: pourquoiPlan,
-    pourquoiSeries: pourquoiSeries,
+    pourquoiSeries: pourquoiSeries, pourquoiSuperset: pourquoiSuperset,
     pourquoiNonLues: pourquoiNonLues,
     zonesDeLaSeanceDePlan: zonesDeLaSeanceDePlan,
     ZONE_PERIMEE_JOURS: ZONE_PERIMEE_JOURS,
@@ -16001,7 +16028,7 @@
     dechargePlanifiee: dechargePlanifiee,
     carteAllegeeAutorisee: carteAllegeeAutorisee,
     dechargeDuJour: dechargeDuJour,
-    periodesDecharge: periodesDecharge,
+    periodesDecharge: periodesDecharge, semaineCouverte: semaineCouverte,
     cleDeDecharge: cleDeDecharge,
     populationDeDecharge: populationDeDecharge,
     blocsLusPourLaDecharge: blocsLusPourLaDecharge,

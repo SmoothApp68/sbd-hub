@@ -1,5 +1,7 @@
 # Le jeu — spec V1
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l JEU-V1.md v2-atelier/specs/deltas/*.md`.
+
 **Date :** 09/10/2026 · **Statut :** décidé par Aurélien les 06, 09 et 10/10 ; maquette `maquette-jeu-v5.html` ; mesures
 `JEU-V1-MESURES-2026-10-09.md` (projet) ; référence `tests/unit/fixtures/jeu_ref.py` ; cas `tests/unit/fixtures/cas-jeu-v1.json`.
 Remplace, pour la construction, `GAMIFICATION-V3.md` et sa révision du 09/10 (projet), qui restent la trace des choix.
@@ -221,3 +223,7 @@ coach. Seule exception, la barre d'onglets : l'onglet Jeu s'allume comme les aut
 variables de la forge `--rarete-1` à `--rarete-3` (commun gris, rare bleu, exceptionnel violet) ; **majeur = l'or des
 records** (`--medaille`), jamais une teinte proche de l'ambre. Pas de rouge, pas de « dernier », pas de phrase sur
 l'assiduité, pas de « bravo ».
+
+## Delta du 23/12/2026 — le jeu se présente au premier récap (T03 Q54 A)
+
+Le jeu reste allumé par défaut. Au récap de la toute première séance du compte (`faits.recapDeLaSeance(...).premiere`), une ligne : « Le jeu est allumé : tes séances te font monter de niveau. Il se change dans le Profil. », avec « Garder » (la ligne se ferme, rien ne s'écrit) et « L’éteindre » (`profiles.jeu_actif = false`, le même interrupteur que le Profil ; la partie jeu du récap disparaît aussitôt). Jamais au détail d'une séance, jamais ensuite, jamais en mode sobre.

@@ -69,19 +69,29 @@
   function blocsIA() {
     return [
       { titre: 'L’IA : ce qui part',
-        texte: 'Demander au coach : ta question et la consigne dont tu parles. Lire mes notes : le texte des notes qui contiennent un mot d’entraînement, coupé à 500 signes, sans lien, sans @pseudo ni date, avec le nom de l’exercice et les chiffres de ses séries. Une douleur n’est jamais envoyée à l’IA : elle est enregistrée avec ta séance.' },
+        texte: 'Demander au coach : ta question et la consigne dont tu parles. Parler au coach : les mots d’entraînement de ta phrase et les exercices que tu cites. Lire mes notes : le texte des notes qui contiennent un mot d’entraînement, coupé à 500 signes, sans lien, sans @pseudo ni date, avec le nom de l’exercice et les chiffres de ses séries. Une douleur n’est jamais envoyée à l’IA : elle est enregistrée avec ta séance.' },
       { titre: 'L’IA : à qui', texte: 'À Anthropic (Claude), aux États-Unis, qui agit comme sous-traitant, avec les clauses contractuelles types de la Commission européenne.' },
       { titre: 'L’IA : combien de temps',
-        texte: 'Demander au coach : tes questions sont gardées 30 jours chez Trainbase, sans ton nom. Lire mes notes : rien n’est gardé chez Trainbase. Anthropic efface les textes sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité les signale.' },
+        texte: 'Demander au coach : tes questions sont gardées 30 jours chez Trainbase, sans ton nom. Parler au coach et Lire mes notes : rien n’est gardé chez Trainbase. Anthropic efface les textes sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité les signale.' },
       { titre: 'L’IA : jamais pour entraîner', texte: 'Anthropic ne s’en sert pas pour entraîner ses modèles.' },
       { titre: 'L’IA : sur quelle base', texte: 'Ton accord, que tu donnes d’un toucher et que tu retires dans Profil › Mon coach › Lire mes notes.' }
     ];
   }
   // Les blocs de la page Confidentialité : le bloc de l'IA vient après « Où » quand « Lire mes notes » est ouverte.
+  // 23/12/2026 — les notifications web du social : le bloc n'existe que quand la fonction est ouverte (`THConfig.PUSH_VAPID_PUBLIQUE`).
+  function pushOuvert() {
+    var c = racine.THConfig;
+    if (!c && typeof require === 'function') { try { c = require('./config.js'); } catch (e) { c = null; } }
+    return !!c && !!c.PUSH_VAPID_PUBLIQUE;
+  }
   function blocsConfidentialite(blocs) {
     var ouvert = notesIAOuvertes();
     var out = [];
     blocs.forEach(function (b) {
+      if (b.titre === 'Revente et publicité' && pushOuvert()) {
+        out.push({ titre: 'Notifications',
+          texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla ou Apple) voit l’adresse, pas le texte. Tu les éteins dans Profil › Réglages › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
+      }
       if (b.titre === 'Où' && ouvert) b = { titre: b.titre, texte: 'Dans l’Union européenne (Irlande), sauf les textes envoyés à l’IA (ci-dessous).' };
       if (b.garmin) { blocsGarmin().forEach(function (x) { out.push(x); }); return; }
       out.push(b);
@@ -97,7 +107,7 @@
     return [
       { titre: 'Dans l’app', texte: 'Profil, tout en bas : « Supprimer mon compte ». Tu confirmes, et ton compte est supprimé avec ce qu’il contient.' },
       { titre: 'Sans l’app', texte: voie2 },
-      { titre: 'Ce qui est supprimé', texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées et mesures, tes notes, tes photos et selfies de séance (les fichiers eux-mêmes), tes commentaires et réactions, les signalements que tu as faits, tes relations dans le jeu et la guilde, les retours que tu as envoyés à l’équipe et les erreurs techniques liées à ton compte.' },
+      { titre: 'Ce qui est supprimé', texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées et mesures, tes notes, tes photos, selfies et vidéos de séance (les fichiers eux-mêmes), tes commentaires et réactions, les signalements que tu as faits, tes relations dans le jeu et la guilde, les retours que tu as envoyés à l’équipe et les erreurs techniques liées à ton compte.' },
       { titre: 'Avant de supprimer', texte: 'Tu peux exporter tes données : Profil › Mon compte › Exporter mes données. Une fois le compte supprimé, rien ne peut être rendu.' }
     ];
   }
@@ -121,16 +131,16 @@
       { cle: 'mentions', titre: 'Mentions légales', blocs: mentions },
       { cle: 'confidentialite', titre: 'Confidentialité', blocs: blocsConfidentialite([
         { titre: 'Ce qui est enregistré',
-          texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées si tu en notes, tes notes d’exercice et de séance, tes relations dans le jeu et la guilde, et ce que tu choisis de publier : légendes, photos et selfies de séance, commentaires, réactions, signalements et blocages.' },
+          texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées si tu en notes, tes notes d’exercice et de séance, tes relations dans le jeu et la guilde, et ce que tu choisis de publier : légendes, photos, selfies et vidéos de séance, commentaires, réactions, signalements et blocages.' },
         { titre: 'Pourquoi', texte: 'Pour faire fonctionner le coach : sans ton historique, il ne peut rien t’expliquer.' },
-        { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf la question que tu poses à « Demander au coach » : elle part à Anthropic, aux États-Unis, avec ton accord.' },
+        { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf ce que tu écris à « Demander au coach » et à « Parler au coach », avec ce qu’il faut pour te répondre (la consigne et tes 3 dernières séances de l’exercice, ou les exercices que tu cites) : cela part à Anthropic, aux États-Unis, avec ton accord et sans ton nom. Anthropic l’efface sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité le signale.' },
         // 250 — l'IA : ajoutée plus bas (`blocsIA`), seulement quand « Lire mes notes » est ouverte (THConfig.NOTES_IA_OUVERTE).
-        { titre: 'Qui le voit', texte: 'Toi. Tes amis et ta guilde voient seulement ce que tu partages. Tes photos sont dans un espace privé : seules les personnes autorisées à voir la séance les voient, et tu peux les supprimer toi-même.' },
+        { titre: 'Qui le voit', texte: 'Toi. Tes amis et ta guilde voient seulement ce que tu partages. Tes photos et tes vidéos sont dans un espace privé : seules les personnes autorisées à voir la séance les voient, et tu peux les supprimer toi-même. Avant l’envoi, elles sont réduites sur ton téléphone, qui en retire le lieu et la date de prise de vue ; une vidéo part sans le son. Chacun peut signaler une photo ou une vidéo : nous la regardons et nous pouvons la retirer.' },
         { titre: 'Revente et publicité', texte: 'Aucune revente de tes données, aucune publicité.' },
         // 19/11/2026 — la montre Garmin : voir `blocsGarmin` (fonction à venir tant que GARMIN_OUVERT est faux).
         { titre: 'Montre Garmin', garmin: true },
         { titre: 'Tes droits',
-          texte: 'Tu peux exporter tes données (Profil › Mon compte › Exporter mes données), supprimer ton compte (Profil, tout en bas : tes photos sont effacées du stockage avant tes données) et rectifier ce qui est faux depuis ton profil. Tu peux aussi adresser une réclamation à la CNIL.' }
+          texte: 'Tu peux exporter tes données (Profil › Mon compte › Exporter mes données), supprimer ton compte (Profil, tout en bas : tes photos et tes vidéos sont effacées du stockage avant tes données) et rectifier ce qui est faux depuis ton profil. Tu peux aussi adresser une réclamation à la CNIL.' }
       ]) },
       { cle: 'sante', titre: 'Santé', blocs: [{ texte: SANTE }] },
       { cle: 'credits', titre: 'Crédits', blocs: [

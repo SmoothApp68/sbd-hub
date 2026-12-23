@@ -135,24 +135,45 @@
   // l'écran alors qu'elle attend sagement dans la file. L'utilisateur verrait
   // son travail s'effacer au moment précis où le réseau revient.
   //
-  // `conserver` est l'ensemble des identifiants encore en attente d'envoi. Ils
-  // sont réinjectés depuis `existants` quand le serveur ne les connaît pas
-  // encore. Un identifiant que le serveur RENVOIE n'est pas réinjecté : sa
-  // version serveur fait foi, elle vient d'être écrite par nous.
+  // `conserver` est l'ensemble des identifiants touchés ici (`{ id: op }`) : en
+  // attente d'envoi, ou posés depuis que la lecture est partie.
+  //
+  // ⚠️ 23/12/2026 — UNE LECTURE ANCIENNE N'ÉCRASE PAS UN GESTE PLUS RÉCENT. La
+  // version que le serveur renvoie pour une séance touchée est PLUS VIEILLE que
+  // la nôtre : terminée pendant la lecture, elle revenait `en_cours` et sortait de
+  // l'historique ; supprimée, elle réapparaissait. L'appareil fait foi : sa
+  // version, ou son absence si le geste est une suppression. La synchronisation
+  // suivante, partie après, prend celle du serveur.
   function remplacer(nouveautes, options) {
     var o = options || {};
     var liste = (nouveautes || []).slice();
     var conserver = o.conserver;
     if (!conserver) return liste;
 
-    var vus = new Set(liste.map(function (e) { return e && e.id; }));
-    (o.existants || []).forEach(function (e) {
-      if (!e || !e.id) return;
-      if (vus.has(e.id)) return;
-      if (!conserver[e.id]) return;
-      liste.push(e);
+    var ici = {};
+    (o.existants || []).forEach(function (e) { if (e && e.id && conserver[e.id]) ici[e.id] = e; });
+    var sortie = [];
+    liste.forEach(function (e) {
+      var id = e && e.id;
+      if (id && conserver[id] === SUPPRIMEE) return;
+      if (id && ici[id]) { sortie.push(ici[id]); delete ici[id]; return; }
+      sortie.push(e);
     });
-    return liste;
+    Object.keys(ici).forEach(function (id) { if (conserver[id] !== SUPPRIMEE) sortie.push(ici[id]); });
+    return sortie;
+  }
+  var SUPPRIMEE = 'supprimer';   // `Attente.SUPPRIMER`
+
+  // Les séries que le serveur envoie, moins celles des séances touchées ici que l'appareil tient déjà (ou a supprimées) : la même
+  // règle que `remplacer`. Une séance touchée mais absente d'`existants` (la séance ouverte) garde ses lignes du serveur : la purge
+  // et le compte de contrôle les attendent.
+  function seriesARecevoir(series, options) {
+    var o = options || {}, conserver = o.conserver || {}, ici = {};
+    (o.existants || []).forEach(function (e) { if (e && e.id) ici[e.id] = true; });
+    return (series || []).filter(function (s) {
+      var op = s && conserver[s.session_id];
+      return !op || (op !== SUPPRIMEE && !ici[s.session_id]);
+    });
   }
 
   // ══ UNE SÉANCE `en_cours` N'EST PAS UNE SÉANCE ═══════════════════════════
@@ -416,6 +437,21 @@
     return out;
   }
 
+  // Les séries que la correction AJOUTE, et celles qui n'observent plus leur pari : disparues (retirées, dévalidées) ou d'un
+  // autre type (`typeDe` : `Modele.typeDe`) — ce que fait la base (`sets_efface_observation`, v2_050).
+  function seriesNouvelles(avant, apres) {
+    var connus = {};
+    (avant || []).forEach(function (s) { if (s && s.id) connus[s.id] = true; });
+    return (apres || []).filter(function (s) { return s && s.id && !connus[s.id]; }).map(function (s) { return s.id; });
+  }
+  function seriesQuiNObserventPlus(avant, apres, typeDe) {
+    var parId = {};
+    (apres || []).forEach(function (s) { if (s && s.id) parId[s.id] = s; });
+    return (avant || []).filter(function (s) {
+      return s && s.id && (!parId[s.id] || typeDe(s) !== typeDe(parId[s.id]));
+    }).map(function (s) { return s.id; });
+  }
+
   // Retire du journal les lignes de ces séries.
   function retirerDuJournal(journal, idsSeries) {
     var partent = {};
@@ -440,6 +476,8 @@
     fondreJournal: fondreJournal,
     CHAMPS_DU_RECORD: CHAMPS_DU_RECORD,
     seriesQuiEffacent: seriesQuiEffacent,
+    seriesNouvelles: seriesNouvelles,
+    seriesQuiNObserventPlus: seriesQuiNObserventPlus,
     retirerDuJournal: retirerDuJournal,
     purgerJournal: purgerJournal,
     doitResynchroniser: doitResynchroniser,
@@ -450,6 +488,7 @@
     cacheAppartientA: cacheAppartientA,
     fusionner: fusionner,
     remplacer: remplacer,
+    seriesARecevoir: seriesARecevoir,
     terminees: terminees,
     ranger: ranger,
     curseurDe: curseurDe,

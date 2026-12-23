@@ -34,7 +34,7 @@
   // VERSION 9 : ajout de `routines` (la copie des routines AVEC leurs exercices et séries, telles que `Donnees.mesRoutines` les rend :
   //   à froid sans réseau, on démarre depuis elle). Sans perte : un cache d'avant s'ouvre, le magasin naît vide et se remplit à la
   //   première lecture réussie. Rafraîchi en entier (`remplacerTout`) ; l'ÉCRITURE d'une routine reste en ligne.
-  var VERSION = 9;
+  var VERSION = 10;
   // Les magasins que cette version CRÉE. Depuis P0 (28/11/2026), « Quitter » (`viderTout`) et le changement de
   // compte (`changerDeCompte`) ne vident plus cette liste : ils PARCOURENT les magasins de la base
   // (`nomsDesMagasins`), si bien qu'un magasin oublié ici serait vidé quand même. Elle reste la référence :
@@ -42,7 +42,7 @@
   // et y est depuis 59-2. Tout magasin créé plus bas doit y figurer — le test
   // `v2-cache-integrite` le vérifie, magasin par magasin.
   var MAGASINS = ['seances', 'series', 'exercices', 'pesees', 'meta', 'zones', 'modes',
-                  'brouillon', 'attente', 'records', 'predictions', 'alias', 'routines'];
+                  'brouillon', 'attente', 'records', 'predictions', 'alias', 'routines', 'medias'];
   var LOT = 500;
   var _db = null;
   // ⚠️ 117 (audit du 16/10, 06 #7) — UNE AUTRE PAGE QUI GARDE L'ANCIENNE VERSION OUVERTE.
@@ -146,6 +146,10 @@
         // 28/11/2026 — LA COPIE DES ROUTINES (compte-dépendante : elle est dans `MAGASINS`, donc vidée par « Quitter » et par le changement
         // de compte). Clé : l'identifiant de la routine ; exercices et séries restent imbriqués dans l'enregistrement.
         if (!db.objectStoreNames.contains('routines')) db.createObjectStore('routines', { keyPath: 'id' });
+        // 23/12/2026 — LA FILE DES MÉDIAS (photos, puis vidéos) : un fichier de séance part de l'app quand le réseau le permet, et il est
+        // GARDÉ ici d'ici là (avant : en mémoire seulement, perdu si l'app se fermait). Compte-dépendante (`MAGASINS`) : vidée par
+        // « Quitter » et le changement de compte. Clé : l'identifiant du média, qui fait aussi son nom dans le stockage (un renvoi est idempotent).
+        if (!db.objectStoreNames.contains('medias')) db.createObjectStore('medias', { keyPath: 'id' });
       };
       req.onsuccess = function () {
         if (minuteur) clearTimeout(minuteur);
@@ -307,6 +311,10 @@
     return !!(v && typeof v.request === 'function');
   }
   function estLecteur() { return _ecrivain === false; }
+  // DON-6 (23/12/2026) — UN SEUL ÉCRIVAIN, SUR LE SERVEUR AUSSI. Une page lecteur tient une copie VIEILLE de la file : l'envoyer
+  // défait ce que l'autre fenêtre a envoyé. Sans Web Locks, aucune page ne sait s'il y en a une autre : elle envoie, sinon rien ne
+  // partirait jamais.
+  function peutEnvoyer() { return !(estLecteur() && peutPrendreLaMain()); }
 
   // 134 (I-02, audit iPhone) — UNE CONNEXION PERDUE SE ROUVRE, UNE FOIS.
   //
@@ -335,7 +343,17 @@
     }
     return MAGASINS.slice();
   }
+  // CPT-2 (23/12/2026) — LE DISQUE D'UN AUTRE COMPTE. Une page LECTEUR (une autre fenêtre écrit) ne peut pas échanger les magasins :
+  // ils sont ceux du compte de l'autre fenêtre. Cette page ne lit ni n'écrit alors RIEN du disque et vit sur le réseau. Seul un
+  // geste explicite de la personne (`sansVerrou` : « Tout effacer ») passe outre.
+  var _disqueDUnAutre = false;
+  function ignorerLeDisque(oui) { _disqueDUnAutre = oui === true; }
   function operation(magasins, mode, travail, sansVerrou) {
+    if (_disqueDUnAutre && !sansVerrou) {
+      var autre = new Error('Le stockage de l\u2019appareil est celui d\u2019un autre compte');
+      autre.code = 'AUTRE_COMPTE';
+      return Promise.reject(autre);
+    }
     // D1 — une page qui n'est pas l'écrivain n'écrit rien (voir `devenirEcrivain`). Seul « Quitter » (`viderTout`),
     // un geste explicite de l'utilisateur, passe outre.
     if (mode === 'readwrite' && _ecrivain === false && !sansVerrou) {
@@ -488,7 +506,9 @@
   // choisit ce qui se garde, `{ 'magasin:cle': valeur }`. Rend aussi `rendues`.
   var CLE_FILES_GARDEES = 'files-gardees';
   var CLE_GARDES_AUTRES = 'gardes-du-compte';
-  function changerDeCompte(ancienUid, nouveauUid, autres, preparer) {
+  // 23/12/2026 — ET LES PHOTOS DE SÉANCE QUI ATTENDENT (`medias`) RESTENT, comme la file : elles ne sont nulle part ailleurs, chaque
+  // ligne porte son compte (`user_id`) et l'envoi ne lit que les siennes. Seul un compte SUPPRIMÉ (`supprimeUid`) emporte les siennes.
+  function changerDeCompte(ancienUid, nouveauUid, autres, preparer, supprimeUid) {
     var demandes = (autres || []).filter(function (x) { return x && x.magasin && x.cle; });
     // P0 (28/11/2026) — TOUS les magasins de la base, parcourus : un magasin qui manque à `MAGASINS` est vidé quand même.
     return operation(TOUS, 'readwrite', function (tx, noms) {
@@ -508,7 +528,13 @@
               var calc = racine.THAttente.changerDeCompte(gardees, ancienUid, file.result || [], nouveauUid);
               var aGarder = typeof preparer === 'function' ? preparer(valeurs) : valeurs;
               var calcAutres = racine.THAttente.changerDeCompteAutres(gardesAutres, ancienUid, aGarder, nouveauUid);
-              noms.forEach(function (m) { tx.objectStore(m).clear(); });
+              noms.forEach(function (m) { if (m !== 'medias') tx.objectStore(m).clear(); });
+              if (supprimeUid && noms.indexOf('medias') >= 0) {
+                var medias = tx.objectStore('medias'), lus = medias.getAll();
+                lus.onsuccess = function () {
+                  (lus.result || []).forEach(function (x) { if (x && x.user_id === supprimeUid) medias.delete(x.id); });
+                };
+              }
               if (Object.keys(calc.gardees).length) b.put({ cle: CLE_FILES_GARDEES, valeur: calc.gardees });
               if (Object.keys(calcAutres.gardes).length) b.put({ cle: CLE_GARDES_AUTRES, valeur: calcAutres.gardes });
               calc.rendue.forEach(function (e) { a.put(e); });
@@ -613,6 +639,8 @@
     lireFilesGardees: lireFilesGardees,
     lireGardesAutres: lireGardesAutres,
     estBloquee: estBloquee,
+    ignorerLeDisque: ignorerLeDisque,
+    peutEnvoyer: peutEnvoyer,
     nomsDesMagasins: nomsDesMagasins,
     DELAI_BLOQUE_MS: DELAI_BLOQUE_MS
   };

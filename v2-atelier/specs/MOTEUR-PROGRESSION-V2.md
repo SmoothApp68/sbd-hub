@@ -1,5 +1,7 @@
 # Moteur de progression — v2
 
+> **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l MOTEUR-PROGRESSION-V2.md v2-atelier/specs/deltas/*.md`.
+
 **Projet :** TrainHub v2
 **Date :** 24 août 2026
 **Statut :** validé en session vocale.
@@ -2319,7 +2321,7 @@ La 193-6b ne bornait que la réserve demandée de la dernière série « Au max 
 - **[RETIRÉ le 11/12/2026 : plus de zone à ménager ni de « J'ai mal » ; texte d'origine gardé pour l'historique]** **Zone à ménager** (revue des casquettes) : une zone raide qui est aussi à ménager (hanches/hanche, épaules/épaule, haut du dos/dos), ou qu'un « J'ai mal » récent touche, ne reçoit aucun étirement ; le plan dit « Ta hanche est à ménager : pour l'étirer, demande l'avis d'un kiné. » Le choix d'exercice évite une articulation à ménager (`MOBILITE_CHARGE` : genou à ménager → hanches 90/90 au lieu du pigeon) (I96).
 - **[RETIRÉ le 11/12/2026 : plus de zone à ménager ni de « J'ai mal » ; texte d'origine gardé pour l'historique]** **Ajouts du kiné** : genou à ménager → les quadriceps ne reçoivent aucun étirement (flexion complète du genou), phrase du kiné comme pour la hanche ; dos à ménager → les ischios s'étirent seulement couché, dos neutre (`etirement_ischios_allonge_elastique`), jamais penchés en avant.
 - **« J'ai peu de temps »** retire le bloc d'abord, avant toute série (I97) ; la carte de raccourci le dit en première ligne.
-- **Consigne** : « Sans douleur : une tension nette, pas plus. » (I98). Voix : « amplitude », « souplesse » ; jamais « récupération », « courbatures », « prévention ».
+- **Consigne** : « Jusqu’à une tension nette, pas plus loin. » (I98). Voix : « amplitude », « souplesse » ; jamais « récupération », « courbatures », « prévention ».
 - **Lecteurs** : une série de mobilité (aucun muscle primaire) est hors volume, équilibres, fatigue, palier, jeu (`porteDuVolume`) ; hors records (`optionsDeRecord.sansRecord`, `recordsBattus`) ; `serie_de_travail` (serveur) n'a aucun lecteur par muscle qui la voie — aucun SQL.
 - **[RETIRÉ le 11/12/2026 : plus de zone à ménager ni de « J'ai mal » ; texte d'origine gardé pour l'historique]** **Invariants** : I94 (rien de tenu avant, 2 min au plus) · I95 (2 zones, 10 minutes, tenues 30-60 s, 3 séries) · I96 (zone à ménager) · I97 (séance raccourcie) · I98 (consigne, voix, silences).
 
@@ -2445,7 +2447,7 @@ La 193-6b ne bornait que la réserve demandée de la dernière série « Au max 
 
 - **Le fait** (`faits.joursDeCardioReguliers`, `faits.js`) : un jour de la semaine (lundi = 0) est un jour de cardio régulier quand, sur les QUATRE semaines pleines (lundi au dimanche) qui précèdent la semaine du jour, il porte un jour de cardio au moins 3 fois. Un jour de cardio : les séries de travail des exercices de nature `cardio` de ce jour civil durent PLUS de 30 min en tout, ou l'une est intense (RPE de 8 ou plus, `Moteur.CARDIO_RPE_INTENSE`, convention de l'app). Rien n'est demandé à la personne. Rend `{ jours, semaines }`.
 - **Le générateur** (`Generateur.placerLesJambesLourdes`, appelée par `generer`) : une séance de jambes lourdes = un squat ou un soulevé (la place) en zone Lourd ou Mix. Elle est placée à DEUX JOURS AU MOINS d'un jour de cardio régulier (ni la veille, ni le lendemain, ni le jour même — le jour même est écarté aussi : moins de 3 h d'écart). Le programme ne connaît pas les jours de la semaine : ses séances tombent sur des jours types (2 : lun, jeu · 3 : lun, mer, ven · 4 : lun, mar, jeu, ven · 5 : lun, mar, mer, ven, sam · 6 : lun à sam) ou sur `entree.joursSeances` s'il est donné. Le générateur ne fait que RÉORDONNER les séances : choisir, parmi les ordres possibles, celui qui laisse le moins de jours de jambes lourdes trop près du cardio, puis déplace le moins de séances. Impossible de les écarter toutes : l'ordre le plus proche de l'ordre d'avant reste et le générateur le DIT (`hybride.impossible`). Sans cardio régulier, sans jambes lourdes (Muscle, Forme) ou au-delà de 6 séances : aucun changement.
-- **Les phrases** (`Generateur.phrasesHybrides`, ajoutées à la voix de l'aperçu du programme) : « Tu fais du cardio le mercredi (4 des 4 dernières semaines). Ton jour de jambes lourdes (Jour A) passe au lundi, pas au jeudi : la veille ou le lendemain d'un cardio dur, tes jambes sont moins fraîches. » Puis la science, sans dramatiser : « Courir ne te fait pas perdre de force : 43 études, ni force maximale ni muscle en moins quand on mélange les deux. Seule l'explosivité baisse un peu, surtout si les deux sont dans la même séance (Schumann 2022). » Puis la convention, dite comme telle : « Éviter les jambes lourdes la veille et le lendemain d'un cardio dur est une convention de coachs (plans Hyrox, Tactical Barbell), pas une règle prouvée. »
+- **Les phrases** (`Generateur.phrasesHybrides`, ajoutées à la voix de l'aperçu du programme) : « Tu fais du cardio le mercredi (4 des 4 dernières semaines). Ton jour de jambes lourdes (Jour A) passe au lundi, pas au jeudi : la veille ou le lendemain d'un cardio dur, tes jambes sont moins fraîches. » Puis la science, sans dramatiser : « En moyenne, courir ne fait perdre ni force maximale ni muscle (43 études, Schumann 2022). Chez les plus entraînés, la force des jambes peut monter un peu moins vite, surtout si les deux sont dans la même séance ; l'explosivité baisse un peu. » Puis la convention, dite comme telle : « Éviter les jambes lourdes la veille et le lendemain d'un cardio dur est une convention de coachs (plans Hyrox, Tactical Barbell), pas une règle prouvée. »
 - **Une routine existante** : aucun chemin simple (les routines n'ont pas de jour de la semaine ; `jours_vises` est retiré) — limité au générateur, la proposition annulable de réordonner reste à faire.
 - **Delta du 02/12/2026 (Q46, décidé par Aurélien, relu par le contradicteur)** : la phrase « passe au jeudi » promettait un jour calculé sur des jours TYPES (lundi, mercredi, vendredi…) que rien n'écrit sur les routines. Sans jour déclaré (`joursSeances`, `Generateur.joursDeclares`), `phrasesHybrides` le dit comme un conseil : « Tu fais du cardio le lundi. Mets plutôt tes jambes lourdes (Jour A) le jeudi que le lundi : la veille ou le lendemain d'un cardio dur, tes jambes sont moins fraîches. » Avec des jours déclarés, la phrase d'avant reste. Écrire les jours sur les routines va plus loin que nécessaire (déc. 132) : non fait. L'app ne passe aujourd'hui aucun `joursSeances` : tout programme généré dit le conseil. Le placement (`placerLesJambesLourdes`) ne change pas.
 
@@ -5136,6 +5138,18 @@ Décision d'Aurélien (21-22/12 : « trouver son poids en 1 ou 2 séances pour c
 - Pas de geste `calage_propose` (le nombre de séries de calage se relit dans les séries). Non fait ici (suite) : les chauffes « très au-dessus de la visée », la question d'effort en un toucher, la marche de l'échelle en calisthénie, « Me ménager » et les 65 ans et plus (le calage ne les distingue pas : `prudence.raison` ne vaut que pour le débutant).
 - Tests : `tests/unit/v2-calage-reps-d-abord.test.js` (lecture, départ, matrice niveau × matériel) ; anciens tests du calage migrés.
 
+## Delta du 23/12/2026 — médailles, niveaux et dates (relecture complète, PR 1)
+
+- **La gagnante d'une séance** (§9.23, MOD-3) : un ordre TOTAL, `cleDeMedaille` — niveau, charge, reps, puis, sans charge ni reps à comparer, la sorte de record (première fois sur une marche, distance, allure, durée, D+, étages) et sa valeur, enfin la première faite. Une séance qui bat un record porte toujours une médaille, et une seule. Remplace « une allure et une durée sont deux exploits, la première garde ».
+- **Le journal se lit par la même règle** (FAI-2) : `Modele.medaillesDuJournal`, lue par le jeu, `faits.recordsDuJournal` et `faits.medaillesDuSocial`. Depuis la bascule du jeu, une médaille par exercice et par séance ; les lignes d'une série qui ne gagne plus après une correction restent au journal (immuables) et ne se lisent plus. Avant la bascule, une par série : l'acquis reste.
+- **Zéro aide sur une machine à assistance** (MOD-4) : la première fois à 0 kg est un poids jamais soulevé (argent). Au poids du corps, rien ne change.
+- **La dernière hausse d'un record** (§2, §9.22 ter, DAT-1) se lit à la FIN du jour demandé : le record du soir même compte pour le niveau d'entraînement.
+- **« Écourtée » et « ce qui saute »** (§9.27 bis, FAI-3, FAI-4) se jugent sur ce que la routine prévoyait au démarrage, `sessions.prevu` (v2_180), en séries de musculation. Une séance sans cette donnée n'est pas jugée ; « J'ai peu de temps » reste un fait à lui seul.
+- **La carte « Jours »** (§9.27 bis, FAI-9) : à 5 jours et plus, quand c'est une séance rarement faite qui déclenche, la phrase dit dans combien de semaines elle est, jamais la médiane.
+- **Un jour nu « AAAA-MM-JJ »** (DAT-2, DAT-5, MOD-7) se lit par ses trois nombres (`Modele.jourLocal`), et « jour + n » par `Moteur.ajouterJours`, sans passer par un fuseau.
+- **Les mémoires d'écran** (FAI-5, FAI-6, FAI-10) prennent leur clé dans ce qu'elles lisent : `faits.cleDuJeu`, `signatureDesSeries`, l'entrée entière de « Ta semaine ».
+- **Tests** : `tests/unit/v2-medailles-et-dates.test.js`, `v2-equilibres-188-2`, `v2-jeu-feuille` ; mutations dans `tests/banc/mutations-medailles-partout.json`.
+
 ## Delta du 23/12/2026 — trois restes du cursus
 
 Q50 B : une phrase du bruit d'un jour à l'autre (4 %, soit N kg sur le max cité) au « Pourquoi » de la mesure ; Q59 B : la phrase de l'export ; Q26 B : `direct: 2` pour le biceps et l'arrière d'épaule dans `PLAGES`. Aucun invariant de plus.
@@ -5156,6 +5170,17 @@ Q50 B : une phrase du bruit d'un jour à l'autre (4 %, soit N kg sur le max cit�
 
 Décision d'Aurélien (20/12 : « même sans source ferme, regarde la recherche »). Recherche et tour de table : `reco-coach/RECHERCHE-CHOIX-SANS-SOURCE-20-12.md`. Un seul choix de plus a une reco honnête : la durée d'un bloc, par niveau (débutant 6, intermédiaire 4 à 5, avancé 4 semaines, bornée par `SEMAINES_BLOC_MIN` à `SEMAINES_BLOC_MAX`). Source : pratique de coachs (Renaissance Periodization), jamais une étude, et la raison le dit. Ancienneté inconnue : aucune reco. Le volume (seule la direction est étayée, les paliers sont une convention), le type de série, la dégressive, le superset et la durée de séance restent SANS reco : rien de lu pour les fonder, ou choix en séance tenu par le fil « coacher en temps réel ». Test : `tests/unit/v2-reco-du-coach.test.js`.
 
+## Delta du 23/12/2026 — les haltères de ta salle (rouvre la décision 163 pour les haltères, et eux seuls)
+
+Décision d'Aurélien (23/12, maquette « Les haltères de ta salle » v1, carte « Oui, comme la maquette »). **Le coach ne propose plus un haltère qui n'existe pas dans ta salle.** Facultatif : sans déclaration, rien ne change (l'historique décide, comme depuis 163).
+
+- **Aucune colonne de plus.** La donnée est `profiles.ma_salle.halteres` (les tranches de 123 : `[{ jusqua, pas }]`, 1 à 3 plages, validées par `Profil.salleValide`). Elle n'était plus ÉCRITE ni LUE depuis 163 et 245 (D-H3) ; elle l'est de nouveau, par la feuille « Ma salle » du Profil.
+- **UNE seule lecture** : `Profil.chargesDHalteres(profil, exo, reglage)` rend les charges NOTÉES de l'exercice (la paire = haltère × 2 ; l'haltère tenu × 1 quand l'exercice est à un bras ou que la personne l'a dit : `Modele.chargeEstLaPaire`, `reglages_exercices[slug].halteres`), croissantes ; `[]` sans déclaration. Deux lecteurs, aucun autre : `Profil.salleDeLExercice` (la salle `{ materiel: 'halteres', charges }` que reçoit le moteur, comme `o.salle`) et le rack des scènes (`faits.cransDHalteres`). **Tout ce que le coach lit d'une grille de charges passe par `salle`** (`salleEnVigueur`, `voisineSalleComprise`, `arrondieALaSalle`, `estALaPlusLourde`) ; le fil « Coacher en temps réel » y lit le même point (ses sauts proportionnels s'arrondissent au cran de la salle).
+- **Ce que ça change pour la personne** : le coach ne propose que des charges de la liste (arrondi vers le bas, §10 bis) ; si le saut jusqu'à la charge suivante dépasse le plafond de saut (+10 %, `PRUDENCE.plafondDeSaut`), il garde la charge et propose d'abord une rep de plus (`cranGros`, comportement existant, vérifié sur 20 → 24 kg : la ligne reste à 20, 13 reps visées). À la plus lourde de la liste : §10 bis (les reps montent jusqu'au haut de la zone).
+- **La feuille** (`Rendu.rendreFeuilleSalle`, carte `data-reglage="halteres"`) : des modèles de départ (`Profil.MODELES_DE_SALLE` : salle de quartier, grande salle, chez moi) — **des valeurs à corriger, sans source : l'écran le dit** — ; une carte par plage (« de … à … kg, de … en … », deux compteurs : le plus lourd au pas de la plage, l'écart au demi-kilo ; `Profil.bougerTranche`) ; « ＋ Ajouter une plage » (3 au plus) ; l'aperçu (l'haltère et, en petit, la paire) ; « Je ne sais pas » retire la déclaration (l'historique décide, jamais une liste type : décision d'Aurélien, reco gardée). Rien ne s'écrit avant « Valider ».
+- **Pas de reco du coach sur cet écran** : ce n'est pas un choix de coaching mais la description du matériel ; aucune source n'existe (la maquette l'a dit : les applis lues, Alpha Progression et Boostcamp, vont dans ce sens, la science n'en dit rien).
+- **Reste (suite du même chantier, pas dans cette PR)** : la question « de combien monte la pile ? » à la première séance d'une machine. Elle écrira `reglages_exercices[slug].pas` (champ déjà permis en base) ; son lecteur est `Moteur.cranDeLExercice` rang 0, mais le pas se lit par `chargeVoisine` / `pasDeSalle`, threadés dans sept fonctions de signatures différentes : à concevoir avec le fil « Coacher en temps réel » avant de coder.
+- **Tests** : `tests/unit/v2-halteres-de-la-salle.test.js` (lecture, paire/un, gestes, rack) ; `v2-charge-suivante` (163 amendé : barres fixes `null`, haltères lus) ; `aide-salle-forgee.js` délègue désormais les haltères à la vraie fonction ; banc `profil-creation` ([ha]).
 ## Delta du 23/12/2026 — des exercices en plus
 
 **Décision** (Aurélien, maquette « Des exercices en plus ? » validée le 20/12, règle d'utilité « renforce la logique »). Un écran facultatif propose, à qui construit son programme, les petits muscles qu'un programme ne travaille pas en direct : abdominaux, avant-bras, trapèzes, arrière d'épaule. Éteint par défaut ; le coach dit ce qu'il juge utile pour CE profil, avec sa source ; le choix reste à la personne.
@@ -5170,14 +5195,47 @@ Décision d'Aurélien (20/12 : « même sans source ferme, regarde la recherche 
 
 **Reste** : l'écran « Où ça lâche d'habitude ? » (piste de blocage) existe déjà et n'est pas touché.
 
-## Delta du 23/12/2026 — 0 rep au poids du corps : la marche d'en dessous tout de suite (§9.35)
+## Delta du 23/12/2026 — enchaîner des exercices, et la note de la dégressive
 
-**Défaut** (simulation, 21 profils sur 81, dont 18 femmes) : une personne qui fait 0 rep à un exercice au poids du corps (tractions, pompes) voyait le
-coach se taire, jusqu'à 26 séances. La marche d'en dessous n'était proposée que si elle venait d'une aide et avait essayé UNE seule fois.
+**Décision** (Aurélien, 23/12, maquette validée sur carte : « Oui, mais garder les raisons… facultative »). À la création du programme, une question facultative : « Tu veux enchaîner certains exercices sans te reposer entre les deux ? », Non / Oui, expliquée par un exemple (curl biceps, triceps à la poulie, repos) et par les mots : superset (2), triset (3), série géante (4 et plus) ; « circuit » et « biset » ne se disent pas. Elle n'est pas posée à qui débute (l'option reste au programme créé) ; la fiche de spécialité la porte (`supersetsAuProgramme` : Force, Muscle, Les deux), jamais un nom de but.
 
-**Règle** : dès que la DERNIÈRE séance d'un exercice en reps (sans aide) est toute à 0 rep, le plan propose la marche d'en dessous (`Modele.marcheDEnDessous`),
-« Pas une rep à ta dernière séance. », Ajouter / Pas maintenant. Après une proposition, elle ne revient qu'au bout de `PAS_ESCALIER` (4) séances de plus à 0.
-Fait : `faits.essaiAZero` ; décision : `plan.js` `marcheDuDessous` ; carte : `Moteur.carteDessousAZero`. Aucune règle de plus.
+**Écriture.** `profiles.supersets` (jsonb, v2_173), UNE source : `{ choix, refus: [[a, b, raison?]] }`. Une paire séparée se retient par ses deux slugs (le nom d'une séance se renomme, et se perdait à la reconstruction), avec une raison FACULTATIVE (`pas_envie`, `trop_loin`) ; un appui sépare tout de suite, la raison se dit après, ou jamais. `Profil.supersetsPourConstruire` est la seule lecture de la construction.
 
-**Générateur** : sans historique de tractions, le tirage vertical commence par la poulie, puis la machine (comme en Forme, 02/12) ; des tractions faites
-repassent devant (tri par historique). Aucune supposition selon le sexe.
+**La règle** (`Generateur.associer`, une seule fonction pour les deux voies, avec historique et gabarit). « Oui » : les mêmes paires permises qu'avant (deux antagonistes de même classe, jamais une barre lourde, ni le premier exercice ni le premier polyarticulaire, V8 et V9), proposées SANS attendre que le temps manque ; « Non » : aucune paire de plus (le raccourci du temps non plus), les habituelles se gardent (décision 266) ; sans réponse : le manque de temps décide, comme avant. Seulement des PAIRES : triset et série géante se composent par le menu « Grouper en superset… », jamais proposés ; le maximum de 4 est une convention de l'app, aucune source n'en donne un. « Oui » sans paire valable : l'écran le dit, rien n'est forcé. **« Trop loin »** écarte la paire ET celles qui demandent les deux mêmes TYPES de matériel (`Generateur.separationsDesPaires`) : le catalogue ne connaît pas le poste dans la salle ; si cela vide les propositions, l'écran le dit. Le gain en minutes est celui du journal d'`associer` (`reposSuperset`, 15 s), jamais recalculé.
+
+**Deux postes voisins (Q41, Aurélien 16/12).** À économie de temps égale, `associer` prend d'abord deux exercices à la poulie (`POSTES_VOISINS`, souvent côte à côte en salle). C'est une convention de salle, jamais une règle d'entraînement : elle départage des paires déjà permises (muscles opposés) et n'en crée aucune ; « Les séparer » suffit si la salle est faite autrement.
+
+**« Refaire mon programme »** pose la question après les jours (et le volume) ; sans réponse, rien ne s'écrit et rien ne change ; « Retour » revient à l'écran d'avant.
+
+**Dans « Pourquoi »** : UNE fonction, `Moteur.pourquoiSuperset` (`x.superset = { avec }`, posé par le plan ; `x.pourquoi.superset`) : la séance plus courte, l'effort qui peut paraître plus dur, « un gain de temps, pas un gain de muscle » ; jamais « plus de reps » ni un chiffre. L'effort : Zhang et coll. 2025, effort perçu plus haut qu'en séries classiques (lu sur le texte).
+
+**Jamais un exercice qui charge le bas du dos (V12).** Une paire du coach ne contient aucun exercice dont la fiche porte `bas_du_dos` dans ses muscles (rowing penché, soulevé roumain, split squat, swing…), lu par `chargeLeBasDuDos`, jamais par un nom. Raison : le bas du dos y tient la position, et sans repos c'est lui qui lâche. Une prudence de l'app (convention, aucune étude lue ne la chiffre). Sur le catalogue du 23/12 : 2 859 paires possibles sur 7 987 écartées ; il reste surtout les machines, les poulies, les haltères sur banc et le poids du corps. Vaut aussi quand le manque de temps décide. La personne peut toujours les grouper elle-même.
+
+**Invariants.** V7 amendé : un superset sans manque de temps n'est une faute que si la personne n'a pas dit « Oui ». **V11** (nouveau, `verifierAssociation`) : aucune paire du coach après « Non », ni une paire que la personne a séparée ou jugée trop loin.
+
+**La reco du coach** (`THReco`, choix `supersets`) : « Oui, pour gagner du temps » seulement quand la personne dit que son temps est limité (« C'est mon maximum », « J'ai moins de temps ») ; sinon aucune reco (aucune source lue). Source `reco.supersets.temps` : Zhang, Weakley et coll. 2025, *Sports Medicine* (lue sur le texte : 19 études, 313 personnes ; la séance raccourcit ; force et muscle semblables, mais seules trois études l'ont comparé). Aucun pourcentage n'est affiché.
+
+**La dégressive** : sous la carte existante « Ajouter une dégressive » (`Moteur.degressivePossible` décide, inchangée), une note « Conseillé pour toi : une option si le temps te manque » (`THReco`, choix `degressive`, posée par le plan sur la copie de la carte) : méta-analyse de Sødal et coll. 2023, *Sports Medicine – Open* (lue sur le texte : 6 études, 142 personnes de 19 à 27 ans, pas de différence significative de gain de muscle, en moins de temps). Rien pour un débutant ni pour 65 ans et plus. Aucune charge, aucune décision du coach ne change.
+
+**Tests** : `tests/unit/v2-supersets-au-programme.test.js`.
+
+## Delta du 23/12/2026 — les petits restes du cursus (réponses d'Aurélien du 16/12)
+
+Aucune charge, aucun invariant ne change ; I98 change de texte.
+
+- **La reprise se dit rassurante** (T02 Q3 A) : au « Pourquoi » d'une reprise courte ou longue, la phrase d'état se termine par « En général, la force revient vite. » (`PHRASE_DE_REPRISE`, `pourquoiConsigne`), un fait général, jamais la durée de l'absence ; rien sous une semaine allégée, un repli ou « Sans coach cette fois ».
+- **La mobilité** (I98) : « Jusqu’à une tension nette, pas plus loin. » (`MOBILITE_CONSIGNE`) ; le mot « douleur » n'est plus écrit.
+- **« Changer un accessoire »** (T02 Q28 A) : la variante proposée suit l'ordre de « Remplacer » (`Seance.exercicesProposes`, X08) : ce que la personne a fait le plus récemment, puis le muscle étiré, puis le nom ; le débutant, pour ce qu'il n'a jamais fait, suit l'échelle du matériel (`rangDeLEchelle`, machine d'abord). La carte ne promet plus « un autre angle » : « Changer d’accessoire ne fait pas perdre de muscle et redonne parfois de l’envie ; les barres ne changent pas. »
+- **Courir et la force** (M21, Schumann 2022) : `HYBRIDE_SCIENCE` dit la moyenne ET l'exception des plus entraînés (la force des jambes peut monter un peu moins vite).
+- **65 ans et plus, longue séance** (T02 Q35 B) : à partir de 75 min déclarées (`PLUS65_SEANCE_LONGUE_MIN`, convention [K]), l'aperçu du programme dit « Moins de séries suffisent souvent pour progresser : tu peux choisir une durée plus courte. » (`Generateur.phraseDesLonguesSeances65`). La séance ne change pas ; ni refus, ni plafond.
+- **Une définition du cardio** (T03 Q56 B) : `Semaine.secondesDeCardio(serie, exo)`, lue par `faits.semaineDeForme`, `faits.joursDeCardioReguliers` et les bilans.
+- **La tendance du poids** (T02 Q45) : UNE semaine à une seule pesée, entre deux semaines complètes, ne coupe plus la tendance (`SEMAINES_A_UNE_PESEE` = 1, `poids.js`) ; deux, ou une semaine vide, la coupent.
+- **La phase** (T02 Q6 B) : au questionnaire, « Maintien ou recomposition » porte « Je ne change rien à ton programme » et, choisie, une phrase qui explique la recomposition (`VOIX_PHASE`) : aucun kilo promis, aucune alimentation.
+- Test : `tests/unit/v2-petits-restes-du-cursus.test.js`.
+
+## Delta du 23/12/2026 — la semaine de mesure, aujourd'hui ou lundi prochain (§9.32)
+
+La feuille « Semaine de mesure » propose de commencer aujourd'hui ou « lundi » (le lundi qui suit). La carte de fin de phase ouvre la même feuille.
+Une semaine prévue : sept jours à partir du lundi, le bloc suivant le lendemain de sa fin ; la feuille dit « Ta semaine de mesure commence le … » et la
+ligne du Profil « Le … ». Les paris se posent à sa première séance (avant toute série, sur ce qui précède le début), jamais avant. « Annuler la semaine
+de mesure » reste le moyen de la repousser. Aucun invariant.

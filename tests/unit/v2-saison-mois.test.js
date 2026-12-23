@@ -152,6 +152,9 @@ describe('98 — DISCRIMINANT : la story du mois reprend tout l’ancien bilan d
     expect(pl.cases.map((c) => c.k)).toEqual(['Soulevé', 'Charge la plus lourde', 'Records']);
     expect(pl.cases[1]).toMatchObject({ g: '129\u00a0kg', p: 'Squat' });
     expect(pl.cases[2]).toEqual({ k: 'Records', g: '5' });
+    // Q56 B (23/12/2026) — des minutes de cardio : une case de plus ; sans cardio, aucune.
+    const avec = Annee.ecrans({ bilan: Object.assign({}, b, { cardio: 95 }), qui: '', jeu: null, records: RECORDS });
+    expect(avec.filter((x) => x.cle === 'plaque')[0].plaque.cases[3]).toEqual({ k: 'Cardio', g: '1 h 35' });
     // 226 — les records du mois en « charge × reps », sous la grille (3 au plus).
     expect(pl.lignes.length).toBe(3);
     expect(pl.lignes.every((l) => /×/.test(l.v) && !!l.n)).toBe(true);

@@ -50,7 +50,7 @@ function bac(options) {
       : { getItem: (k) => (k in stockage ? stockage[k] : null), setItem: (k, v) => { stockage[k] = String(v); } } },
     Profil, Questionnaire, Poids, Modele,
     CLE_QUESTIONNAIRE_VU: /var CLE_QUESTIONNAIRE_VU = '([^']+)'/.exec(APP)[1],
-    userId: () => (o.sansCompte ? null : 'u1'),
+    Cache: { peutEnvoyer: () => true }, userId: () => (o.sansCompte ? null : 'u1'),
     profil: o.profil === undefined ? { id: 'u1', questionnaire_fait_le: null } : o.profil,
     seance: o.seance || null,
     voileOuvert: o.voile || null,
@@ -538,7 +538,7 @@ describe('60-2a — la décision se reprend quand la ligne de profil ARRIVE', ()
   function bacChargement(ligneDistante, avant) {
     const ouvertures = [];
     const ctx = {
-      userId: () => 'u1', generation: 1, generationValide: () => true,
+      Cache: { peutEnvoyer: () => true }, userId: () => 'u1', generation: 1, generationValide: () => true,
       // 60-2b — l'identifiant d'une écriture de profil est celui de la session du CLIENT.
       Auth: { sessionCourante: () => Promise.resolve({ user: { id: 'u1' } }) }, entrer: () => {},
       Donnees: { monProfil: () => Promise.resolve(ligneDistante), enregistrerProfil: (id, c) => Promise.resolve(Object.assign({ id }, c, { questionnaire_fait_le: null })) },
@@ -597,7 +597,7 @@ describe('60-2a — l’envoi du profil : UN SEUL À LA FOIS, et une réponse n�
   function bacEnvoi() {
     const departs = [], attentes = [];
     const ctx = {
-      userId: () => 'u1', generation: 1, generationValide: () => true,
+      Cache: { peutEnvoyer: () => true }, userId: () => 'u1', generation: 1, generationValide: () => true,
       Auth: { sessionCourante: () => Promise.resolve({ user: { id: 'u1' } }) }, entrer: () => {},
       Profil, profil: { id: 'u1', objectif: null }, profilAEnvoyer: false, ecranCourant: 'saisie',
       Donnees: { enregistrerProfil: (id, champs) => new Promise((ok) => {
@@ -665,8 +665,8 @@ describe('60-2a — le routage d’entrée et la vue', () => {
     expect(entree).not.toMatch(/doitOuvrirProfil/);
     expect(entree.indexOf('ouvrirQuestionnaireSiDu()')).toBeLessThan(entree.indexOf('rendreRoute(routeInitiale)'));
     // 244 — une seule garde de fin d'entrée (`ecranTenu`), lue par les deux entrées.
-    expect(entree).toMatch(/if \(ecranTenu\(\)\) return;\s*rendreRoute/);
-    expect(extraire('reentrer')).toMatch(/if \(ecranTenu\(\)\) return;\s*rendreRoute/);
+    expect(entree).toMatch(/if \((ecranTenu\(\)\) return;\s*|!ecranTenu\(\)\) )rendreRoute/);
+    expect(extraire('reentrer')).toMatch(/if \((ecranTenu\(\)\) return;\s*|!ecranTenu\(\)\) )rendreRoute/);
     expect(extraire('ecranTenu')).toMatch(/!vues\.questionnaire\.hidden/);
   });
 
@@ -678,7 +678,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
     function bacMontrer(ouvert) {
       const fermes = [];
       const ctx = {
-        ecranCourant: 'questionnaire', questionnaire: ouvert ? { ecran: 'toi' } : null, refusProfil: null,
+        ecranCourant: 'questionnaire', Moteur: { jourCivil: () => '2026-12-23' }, questionnaire: ouvert ? { ecran: 'toi' } : null, refusProfil: null,
         fermerReorganisation: () => {}, fermerQuestionnaire: () => { fermes.push(true); ctx.questionnaire = null; },
         Routeur: { ongletDe: () => null, PROFIL: 'profil', SAISIE: 'saisie' }, appliquerJeu: () => {},
         vues: { liste: { hidden: true }, questionnaire: { hidden: false } },
@@ -715,7 +715,7 @@ describe('60-2a — le routage d’entrée et la vue', () => {
   });
 
   test('la déconnexion ferme le questionnaire et oublie l’envoi en vol', () => {
-    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee)?)?\)/);
+    expect(extraire('deconnecter')).toMatch(/viderEtatDuCompte\('quitter'(?:, uid, null, garder(?:, portee(?:, effacer)?)?)?\)/);
     expect(extraire('oublierLaMemoireDuCompte')).toMatch(/fermerQuestionnaire\(\);\s*envoiProfil = null/);
   });
 });

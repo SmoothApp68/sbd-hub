@@ -26,6 +26,14 @@
   'use strict';
 
   function Moteur() { return racine.THMoteur; }
+  // 23/12/2026 — la carte « Ajouter une dégressive » porte la reco du coach (`THReco`, choix `degressive`) : une note sous la carte, jamais une règle de plus
+  // (la carte vient de `Moteur.degressivePossible`, qui écarte déjà le débutant et la population protégée : aucun fait de profil à relire ici). Une COPIE de la marche : le plan du moteur n'est pas touché.
+  function avecRecoDeLaDegressive(marche) {
+    var R = racine.THReco;
+    if (!R || !marche || !marche.carte || marche.carte.type !== Moteur().MARCHE_DEGRESSIVE) return marche;
+    var vue = R.vue('degressive', {}, null, { aujourdhui: new Date() });
+    return vue ? Object.assign({}, marche, { carte: Object.assign({}, marche.carte, { reco: vue }) }) : marche;
+  }
   function Seance() { return racine.THSeance; }
   function Semaine() { return racine.THSemaine; }
   function Palier() { return racine.THPalier; }
@@ -554,7 +562,16 @@
     if (x.reposLong) cles.push('repos_long');
     if (x.escalier && x.escalier.carte) cles.push('marche.seuil');
     if (x.semaineDeTest) cles.push('test');
+    if (x.superset) cles.push('reco.supersets.temps');
     return cles;
+  }
+  // 23/12/2026 — les autres exercices du superset de l'exercice `i` : `{ avec: [noms] }`, ou `null` hors superset (un groupe à un n'en est pas un).
+  function supersetDeLExercice(exos, i, noms) {
+    var g = exos[i] ? exos[i].groupe_superset : null;
+    if (g === null || g === undefined || g === '') return null;
+    var avec = exos.filter(function (q, k) { return k !== i && q && q.groupe_superset === g; })
+      .map(function (q) { return (noms || {})[q.exercise_slug] || q.exercise_slug; });
+    return avec.length ? { avec: avec } : null;
   }
   function poserLesSources(x) {
     if (!x.pourquoi) return;
@@ -2127,7 +2144,7 @@
                             phraseDuFrere ? { frere: phraseDuFrere } : {}, enteteAlleger ? { alleger: enteteAlleger } : {}, grisCourt ? { court: grisCourt } : {}),
       // §14.5 (49-U15) — la marche de l'escalier de cet exercice, ou `null` :
       // `{ marche, n, compteur, declenchement, zone, carte?, repli?, reponse? }`.
-      escalier: marche || null,
+      escalier: avecRecoDeLaDegressive(marche) || null,
       compteur: compteur ? { compteur: compteur.compteur, meilleur: compteur.meilleur, pas: M.pasDuCompteur(compteur) } : null,
       // §13.6 (49-U20) — le frère dit dans l'en-tête, ou `null` : la source de
       // ses deux chiffres pour I26 (`frere.avant`, `frere.maintenant`).
@@ -2988,6 +3005,14 @@
             x.series = { fait: fSeries, phrase: capSe.texte };
             x.phrases.push({ ou: 'pourquoi.series', texte: capSe.texte, citations: capSe.citations });
           }
+        }
+        // 23/12/2026 — UN SUPERSET, dit à la demande : ce qu'il change (une séance plus courte, un effort ressenti plus dur), jamais « plus de reps ».
+        // Le groupe est celui de la séance (posé par la personne ou gardé de la routine) ; la phrase vient du moteur, sous capture (I26).
+        x.superset = supersetDeLExercice(seance.exercices, i, e.escalier && e.escalier.noms);
+        if (x.superset && x.pourquoi) {
+          var capSu = Voix().capturer(function () { return Moteur().pourquoiSuperset(x.superset); });
+          x.pourquoi.superset = capSu.texte;
+          x.phrases.push({ ou: 'pourquoi.superset', texte: capSu.texte, citations: capSu.citations });
         }
         poserLesSources(x);
         // §9.17 — LA CARTE DU LEST : UNE SEULE, en tête de l'exercice (le composant
@@ -9311,7 +9336,7 @@
   //   · I95 — le bloc de fin : deux zones au plus, des zones déclarées raides, aucune qui a déjà ses 10 minutes de la semaine ; des
   //     tenues de 30 à 60 s, 3 séries au plus par exercice ; le bloc ne dépasse pas ce qui manque à la zone (10 minutes) ;
   //   · I97 — « J'ai peu de temps » retire le bloc d'abord : aucun bloc, avant ni fin, dans une séance raccourcie ;
-  //   · I98 — la consigne du bloc est « Sans douleur : une tension nette, pas plus. » ; jamais « récupération », « courbatures » ni
+  //   · I98 — la consigne du bloc est « Jusqu’à une tension nette, pas plus loin. » ; jamais « récupération », « courbatures » ni
   //     « prévention » ; le plan se tait sans zones raides, en Édition, en « Juste un carnet » et après trois « Non merci » de suite.
   // 20/11/2026 (MOTEUR §9.15 et §9.41 delta, décision d'Aurélien) — LA MONTÉE UNIQUE, vérifiée par une arithmétique à part (jamais par
   // `monteeDeChauffe`) :

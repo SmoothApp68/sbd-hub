@@ -24,18 +24,19 @@ require('../../v2/js/palier.js');
 require('../../v2/js/moteur.js');
 require('../../v2/js/periode.js');
 const Routines = require('../../v2/js/routines.js');
+const { baseDeRoutines } = require('./aide-base-routines.js');
 require('../../v2/js/rendu.js');
 const Rendu = () => window.THRendu;
 
 const F = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/cas-60-3-deduit.json'), 'utf8'));
-const LEA = F.cas[1].attendu;   // BOOTY A (15), DOS A (6, ancienne), DOS B (5, dernière le 18/08), BOOTY B (5, dernière le 04/08) — 60-7c : à égalité, la plus récente d'abord
+const PROFIL_B = F.cas[1].attendu;   // JAMBES A (15), DOS A (6, ancienne), DOS B (5, dernière le 15/07), JAMBES B (5, dernière le 01/07) — 60-7c : à égalité, la plus récente d'abord
 
 const texte = (n) => n.textContent.replace(/\s+/g, ' ').trim();
 
 // ═══ LE RENDU ═══════════════════════════════════════════════════════════════
 describe('le rendu de la feuille', () => {
   const cartes = [
-    { nom: 'BOOTY A', ligne: '15 fois · dernière fois dimanche', exercices: 'Hip thrust 2 × 10 · RDL 3 × 10', ancienne: null, cochee: true },
+    { nom: 'JAMBES A', ligne: '15 fois · dernière fois dimanche', exercices: 'Hip thrust 2 × 10 · RDL 3 × 10', ancienne: null, cochee: true },
     { nom: 'DOS A', ligne: '6 fois · dernière fois le 26 juil.', exercices: 'Tractions 2 × 8', ancienne: 'Pas faite depuis le 26 juil.', cochee: false }
   ];
   const rendre = (vue) => {
@@ -54,7 +55,7 @@ describe('le rendu de la feuille', () => {
     expect(texte(cible.querySelector('.feuille-t'))).toBe('Tes séances qui reviennent, sur tes 12 dernières semaines.');
     const c = cible.querySelectorAll('.retrouver-carte');
     expect(c.length).toBe(2);
-    expect(texte(c[0].querySelector('.rc-nom'))).toBe('BOOTY A');
+    expect(texte(c[0].querySelector('.rc-nom'))).toBe('JAMBES A');
     expect(texte(c[0].querySelector('.rc-ligne'))).toBe('15 fois · dernière fois dimanche');
     expect(c[0].querySelector('.rc-case').textContent).toBe('☑');
     expect(c[0].getAttribute('aria-pressed')).toBe('true');
@@ -147,8 +148,8 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['brouillonDeStructure', 'creerRoutineNeuve', 'creerDansUnDossier', 'ouvrirSeancesQuiReviennent', 'carteDeduite',
-  'rendreFeuilleRetrouver', 'creerRoutinesDeduites', 'ouvrirBibliothequeSur', 'rangSuivantBibliotheque',
+const FONCTIONS = ['brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirSeancesQuiReviennent', 'carteDeduite',
+  'rendreFeuilleRetrouver', 'creerRoutinesDeduites', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict'];
 
 const CATALOGUE = [
@@ -159,29 +160,30 @@ const CATALOGUE = [
 
 function bac(options) {
   const o = options || {};
-  const journal = { routines: [], exercices: [], series: [], feuilles: [], voile: 0, ferme: 0, saisie: 0, chargements: 0, ouvertes: [] };
-  let n = 0;
-  const Donnees = {
-    creerRoutine: async (ligne) => {
-      if (o.panne && o.panne(journal.routines.length)) throw new Error('Failed to fetch');
-      journal.routines.push(ligne);
-      return Object.assign({ id: 'r' + (++n) }, ligne);
-    },
-    insererExercices: async (lignes) => { journal.exercices.push(lignes); },
-    remplacerSeriesRoutine: async (id, lignes) => { journal.series.push(lignes); },
-    supprimerExercices: async () => {}, majExercice: async () => {}, supprimerRoutine: async () => {}
-  };
+  const journal = { feuilles: [], voile: 0, ferme: 0, saisie: 0, chargements: 0, ouvertes: [] };
+  // Les routines écrites, dans l'ordre où elles arrivent en base.
+  const base = baseDeRoutines({
+    liste: (o.routines || []).map((r) => ({ id: r.id, nom: r.nom, dossier: r.dossier, rang: r.rang })),
+    avant: () => !!(o.panne && o.panne(journal.routines.length)), apres: (n) => !!(o.reponsePerdue && o.reponsePerdue(n))
+  });
+  Object.defineProperties(journal, {
+    routines: { get: () => base.reussies },
+    exercices: { get: () => base.reussies.map((r) => r.routine_exercises) },
+    series: { get: () => [].concat.apply([], journal.exercices).map((e) => e.routine_sets) },
+    seriesDe: { get: () => { const m = {}; [].concat.apply([], journal.exercices).forEach((e) => { m[e.id] = e.routine_sets; }); return m; } }
+  });
+  const Donnees = base.ecrivain;
   const ctx = {
     Routines, Modele, Donnees,
     Rendu: { rendreFeuilleSeancesQuiReviennent: (c, v) => { journal.feuilles.push(v); ctx.__vue = v; } },
-    faits: { programmeDeduit: () => (o.deduites || LEA).map((d) => JSON.parse(JSON.stringify(d))), datesDeLaFenetre: () => o.fenetre || null },
+    faits: { programmeDeduit: () => (o.deduites || PROFIL_B).map((d) => JSON.parse(JSON.stringify(d))), datesDeLaFenetre: () => o.fenetre || null },
     corpus: () => ({}),
     catalogueIndexe: () => Modele.indexerExercices(CATALOGUE),
     local: { exercices: CATALOGUE },
     routines: (o.routines || []).slice(),
     etatRoutines: { code: o.nonLues ? 'jamais' : 'ok' },
     chargerRoutines: async () => { journal.chargements++; ctx.etatRoutines = { code: 'ok' };
-      ctx.routines = (o.routines || []).concat(journal.routines.map((l, i) => Object.assign({ id: 'r' + (i + 1), exercices: [] }, l))); return true; },
+      ctx.routines = (o.routines || []).concat(journal.routines.map((l) => Object.assign({ exercices: [] }, l))); return true; },
     sessionActive: { user: { id: 'u1' } },
     uuid: () => 'id-' + Math.random().toString(16).slice(2),
     enregistrementEnCours: false,
@@ -211,8 +213,8 @@ describe('les gestes : ouvrir la feuille', () => {
     await b.appel('ouvrirSeancesQuiReviennent()');
     expect(b.journal.voile).toBe(1);
     expect(b.vue().routines.map((r) => [r.nom, r.cochee])).toEqual(
-      [['BOOTY A', true], ['DOS A', false], ['DOS B', true], ['BOOTY B', true]]);
-    expect(b.vue().routines[1].ancienne).toBe('Pas faite depuis le 26 juil.');
+      [['JAMBES A', true], ['DOS A', false], ['DOS B', true], ['JAMBES B', true]]);
+    expect(b.vue().routines[1].ancienne).toBe('Pas faite depuis le 22 juin.');
     expect(b.vue().routines[0].ancienne).toBeNull();
     expect(b.vue().routines[0].ligne).toMatch(/^15 fois · dernière fois /);
     expect(b.vue().routines[0].exercices).toMatch(/^Hip thrust machine 2 × 10 · Soulevé de terre roumain 3 × 10 · /);
@@ -242,7 +244,7 @@ describe('les gestes : « En faire mes routines (N) »', () => {
     await b.appel('ouvrirSeancesQuiReviennent()');
     await b.vue().surCreer();
     expect(b.journal.routines.map((l) => [l.nom, l.dossier, l.rang])).toEqual([
-      ['BOOTY A', 'Mon programme', 0], ['DOS B', 'Mon programme', 1], ['BOOTY B', 'Mon programme', 2]]);
+      ['JAMBES A', 'Mon programme', 0], ['DOS B', 'Mon programme', 1], ['JAMBES B', 'Mon programme', 2]]);
     // Jamais de charge ; chauffes puis séries de travail aux reps visées.
     const toutes = [].concat.apply([], b.journal.series);
     expect(toutes.every((l) => l.charge_cible_kg === null)).toBe(true);
@@ -255,11 +257,11 @@ describe('les gestes : « En faire mes routines (N) »', () => {
   });
 
   test('« Mon programme » existe déjà : « Mon programme (2) » ; un nom déjà pris : « (2) »', async () => {
-    const b = bac({ routines: [{ id: 'x', nom: 'BOOTY A', dossier: 'Mon programme', rang: 4, exercices: [] }] });
+    const b = bac({ routines: [{ id: 'x', nom: 'JAMBES A', dossier: 'Mon programme', rang: 4, exercices: [] }] });
     await b.appel('ouvrirSeancesQuiReviennent()');
-    b.vue().surCocher(2); b.vue().surCocher(3);       // DOS B et BOOTY B décochées : seulement BOOTY A
+    b.vue().surCocher(2); b.vue().surCocher(3);       // DOS B et JAMBES B décochées : seulement JAMBES A
     await b.vue().surCreer();
-    expect(b.journal.routines.map((l) => [l.nom, l.dossier, l.rang])).toEqual([['BOOTY A (2)', 'Mon programme (2)', 5]]);
+    expect(b.journal.routines.map((l) => [l.nom, l.dossier, l.rang])).toEqual([['JAMBES A (2)', 'Mon programme (2)', 5]]);
   });
 
   test('⚠️ DISCRIMINANT — deux taps rapides n’écrivent pas deux fois', async () => {
@@ -275,16 +277,16 @@ describe('les gestes : « En faire mes routines (N) »', () => {
     const b = bac({ panne: (deja) => coupe && deja === 1, routines: [{ id: 'x', nom: 'Push', dossier: 'Mon programme', rang: 0, exercices: [] }] });
     await b.appel('ouvrirSeancesQuiReviennent()');
     await b.vue().surCreer();
-    expect(b.journal.routines.map((l) => l.nom)).toEqual(['BOOTY A']);
-    expect(b.vue().erreur).toBe('Pas de réseau : rien n’a été enregistré.');
-    expect(b.vue().routines.map((r) => r.nom)).toEqual(['DOS A', 'DOS B', 'BOOTY B']);
+    expect(b.journal.routines.map((l) => l.nom)).toEqual(['JAMBES A']);
+    expect(b.vue().erreur).toBe(Routines.MESSAGES.reseau);
+    expect(b.vue().routines.map((r) => r.nom)).toEqual(['DOS A', 'DOS B', 'JAMBES B']);
     expect(b.journal.ferme).toBe(0);
     // La bibliothèque derrière la feuille montre déjà la routine créée.
     expect(b.journal.rendreSaisie).toBe(1);
     coupe = false;
     await b.vue().surCreer();
     expect(b.journal.routines.map((l) => [l.nom, l.dossier])).toEqual([
-      ['BOOTY A', 'Mon programme (2)'], ['DOS B', 'Mon programme (2)'], ['BOOTY B', 'Mon programme (2)']]);
+      ['JAMBES A', 'Mon programme (2)'], ['DOS B', 'Mon programme (2)'], ['JAMBES B', 'Mon programme (2)']]);
     expect(b.journal.ferme).toBe(1);
   });
 
@@ -293,7 +295,7 @@ describe('les gestes : « En faire mes routines (N) »', () => {
     await b.appel('ouvrirSeancesQuiReviennent()');
     await b.vue().surCreer();
     expect(b.journal.routines).toEqual([]);
-    expect(b.vue().erreur).toBe('Pas de réseau : rien n’a été enregistré.');
+    expect(b.vue().erreur).toBe(Routines.MESSAGES.reseau);
     expect(b.vue().routines.length).toBe(4);
     expect(b.journal.rendreSaisie).toBeUndefined();   // rien de créé : rien à redessiner
   });

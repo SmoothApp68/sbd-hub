@@ -13925,7 +13925,11 @@
     var auDessus = lo === null ? null : cranDuCalage(o.equipement, o.salle, lo), haute = borne === null ? hi : hi === null ? borne : Math.min(hi, borne);
     if (auDessus !== null && haute !== null && haute > lo && auDessus >= haute - 1e-9) r.encadree = lo;
     // Trop lourd, et rien de plus léger sur ce matériel : le plan en fait une carte à la barre (« La barre est trop lourde pour l'instant »).
-    if (pq === 'plus_bas' || (repsFaites === 0 && charge <= o.plancher + 1e-9)) r.auPlancher = { charge: charge, reps: repsFaites, bande: lecture.bande };
+    // Mais une série à cette charge (ou plus lourde) qui a déjà tenu dit que ce n'est pas la barre, c'est la fatigue des séries d'avant : la charge est la bonne.
+    if (pq === 'plus_bas' || (repsFaites === 0 && charge <= o.plancher + 1e-9)) {
+      if (lo !== null && lo >= charge - 1e-9) r.encadree = lo;
+      else r.auPlancher = { charge: charge, reps: repsFaites, bande: lecture.bande };
+    }
     r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, ressenti: derniere.ressenti || null, crans: m.crans, depuis: charge, precedente: m.precedente, cible: m.cible === undefined ? null : m.cible, repsFaites: repsFaites, bande: lecture.bande, ratee: hi };
     return bornerLeCalage(o, r, borne);
   }
@@ -14026,7 +14030,7 @@
     } else if (s) {
       if (s.role !== CALAGE_ROLE_APPROCHE) titre = (f && f.etat === 'trouvee' && memeCharge(s.charge, f.charge) ? 'Ta charge : ' : 'Essai ' + c.essai + ' : ') + chargeFois(s.charge, s.reps);
       pourquoi = raisonDuCalage(c, s);
-    }
+    } else if (f && f.etat === 'trouvee') titre = 'Ta charge : ' + chargeFois(f.charge, f.reps);   // après 0 rep, la réaction à l'échec a la parole : le titre garde la charge
     pourquoi = pourquoi && pourquoi.trim() || null;
     // « approches » ne se dit que s'il en reste une à faire (`approcheRestante`).
     if (c.mode === 'approches' && c.approcheRestante) consigne = phraseDesApproches(c.chauffes) + ' ; puis, après chaque série, dis-moi combien il t’en restait : je te propose la suivante.';

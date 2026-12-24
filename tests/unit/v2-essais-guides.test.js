@@ -155,6 +155,16 @@ describe('la barre vide est trop lourde', () => {
     expect(r.c.barrePropose).toBeNull();
     expect(r.erreurs).toEqual([]);
   });
+  test('⚠️ la barre a tenu, puis la fatigue : jamais « trop lourde », c’est la charge (R80-2)', () => {
+    [[[20, 10, '1'], [20, 7]], [[20, 10], [20, 10], [20, 8]], [[20, 10, '1'], [20, 0]]].forEach((faites) => {
+      [3, faites.length].forEach((n) => {
+        const r = jouer(faites, { n });
+        expect(r.c.barrePropose).toBeNull();
+        expect(titre(r)).toBe('Ta charge : 20 kg × 10');
+        expect(r.erreurs).toEqual([]);
+      });
+    });
+  });
   test('⚠️ à 0 rep aussi', () => {
     const r = jouer([[20, 0]], { n: 3 });
     expect(titre(r)).toBe('La barre est trop lourde pour l’instant');

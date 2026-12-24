@@ -22,6 +22,7 @@ disait pas. Les essais SONT les séries prévues ; tant que la charge n'est pas 
   (`barre_gardee`).
 - Une réponse dans « Ma salle », donnée pendant la séance, change le plan tout de suite : le mémo du plan suit toute la salle (il ne suivait
   que le plus petit disque) et l'écran de séance se redessine.
+- Une série tenue à la barre vide, puis une série ratée par fatigue : « Ta charge », jamais « trop lourde ».
 - Retiré : la proposition de ranger les premiers essais en échauffement après coup (delta du 15/12/2026).
 
 Tests : `tests/unit/v2-essais-guides.test.js`, `tests/banc/essais-guides.js` (360 et 390 px).

@@ -1,8 +1,6 @@
 // 188-1 — le RENDU de « Ta semaine et tes équilibres » (jsdom, le vrai rendu) : il lit l'analyse telle quelle, n'écrit rien,
 // ne calcule rien, et sa voix passe les règles du coach. Le test de l'analyse vit dans v2-equilibres.test.js.
 
-const fs = require('fs');
-const path = require('path');
 global.self = global;
 const H = require('./helpers-equilibres.js');
 require('../../v2/js/rendu.js');

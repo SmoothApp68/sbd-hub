@@ -285,7 +285,6 @@ describe('la lecture unique du journal (faits.recordsDuJournal)', () => {
 describe('la répartition des médailles et l’ancien record (une seule règle : celle de la médaille)', () => {
   const Faits = require('../../v2/js/faits.js');
   const faits = Faits.creer();
-  const Moteur = global.THMoteur;
   // Trois séances de squat : 100 (nov. 2025), 110 (mars 2026), 120 (oct. 2026) — le dernier bat 110.
   const seances = ['2025-11-03', '2026-03-02', '2026-10-12'].map((d, i) => ({ id: 's' + i, debut: J(d), fin: J(d), statut: 'terminee' }));
   const series = [S(100, 5, { id: 'a', session_id: 's0' }), S(110, 5, { id: 'b', session_id: 's1' }), S(120, 5, { id: 'c', session_id: 's2' })];

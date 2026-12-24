@@ -4,7 +4,7 @@
 // un bouton dit ce qu'il fait. Chaque test rend l'écran et lit son texte.
 process.env.TZ = 'Europe/Paris';
 ['modele', 'semaine', 'periode', 'palier', 'bilan', 'poids', 'corps', 'profil', 'courbe', 'moteur', 'routines', 'seance', 'tours', 'rendu', 'social'].forEach((f) => require('../../v2/js/' + f + '.js'));
-const M = window.THModele, Rendu = window.THRendu, Profil = window.THProfil, Corps = window.THCorps, Social = window.THSocial;
+const M = window.THModele, Rendu = window.THRendu, Profil = window.THProfil, Corps = window.THCorps;
 const lire = (f) => require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/' + f + '.js'), 'utf8');
 const sp = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
 

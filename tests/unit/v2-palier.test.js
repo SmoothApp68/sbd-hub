@@ -506,19 +506,9 @@ describe('RECETTE §6.1 — le squat du 2 février 2026', () => {
     expect(SQUAT.map((x) => P.repsComptees(x))).toEqual([4, 4, 4]);
   });
 
-  test('TROIS séries sur trois atteignent la cible, et le palier est TENU', () => {
+  test('TROIS séries sur trois atteignent la cible', () => {
     const comptees = SQUAT.filter((x) => P.repsComptees(x) >= CIBLE).length;
     expect(comptees).toBe(3);
-    expect(P.palierTenu(SQUAT, CIBLE).tenu).toBe(true);
-  });
-
-  test('CONTRE-ÉPREUVE — si 9,5 basculait en cran « max », le palier serait REFUSÉ', () => {
-    // C'est le bug du §812 de la v1 : 4-3-3, une seule série à la cible, et
-    // une prudence qui punit quelqu'un qui a fait le travail.
-    const penalise = SQUAT.map((x) => (x.rpe >= 9.5 ? x.reps - 1 : x.reps));
-    expect(penalise).toEqual([4, 3, 3]);
-    expect(penalise.filter((r) => r >= CIBLE).length).toBe(1);
-    expect(P.palierTenu(penalise.map((r) => ({ reps: r, rpe: null })), CIBLE).tenu).toBe(false);
   });
 
   test('la séance réelle en base rend bien un palier de 125', () => {
@@ -532,14 +522,6 @@ describe('RECETTE §6.1 — le squat du 2 février 2026', () => {
     expect(r.palier).toBe(125);
     expect(r.reps).toBe(4);
     expect(r.retenues).toHaveLength(3);
-  });
-
-  test('SANITY §9.2 — le tableau de la spec, cible 5', () => {
-    const cas = [[[5, 5, 5, 5], true], [[5, 5, 4, 4], true], [[5, 5, 4], true],
-                 [[5, 4, 4, 3], false], [[5, 3, 3, 3], false]];
-    cas.forEach(([profil, attendu]) => {
-      expect(P.palierTenu(profil.map((r) => ({ reps: r, rpe: null })), 5).tenu).toBe(attendu);
-    });
   });
 
   test('§17.3 — les bandes sont fermées : < 8 facile, 8 à 9,5 dur, 10 max', () => {
@@ -558,11 +540,6 @@ describe('RECETTE §6.1 — le squat du 2 février 2026', () => {
     expect(P.repsComptees({ reps: 4, rpe: 9.5 })).toBe(4);
     expect(P.repsComptees({ reps: 4, rpe: null })).toBe(4);
   });
-
-  test('moins de deux séries au palier : pas de verdict', () => {
-    expect(P.palierTenu([{ reps: 5, rpe: null }], 5).tenu).toBe(false);
-    expect(P.palierTenu([], 5).tenu).toBe(false);
-  });
 });
 
 // ── §17.3 — LE CRAN SE LIT AUSSI SUR UN RESSENTI (48b-1) ───────────────────
@@ -575,9 +552,7 @@ describe('RECETTE §6.1 — le squat du 2 février 2026', () => {
 // Ce que l'ancien code faisait, mesuré avant d'écrire la correction :
 //   cranEffort('reste_0')                  -> null   (et non 'max')
 //   repsComptees(5, 'reste_0')             -> 5      (et non 4)
-//   palierTenu([5 reste_1, 5 reste_0], 5)  -> TENU   (et non « pas encore »)
-// La dernière est la seule qui compte vraiment : l'app affirmait qu'un palier
-// était tenu le jour où la dernière série était allée à l'échec.
+// Le verdict « tenu » (§9.2), lui, se lit dans `Moteur.niveauValide` (v2-moteur.test.js).
 describe('§17.3 — le cran d’effort lit le ressenti autant que le RPE', () => {
   test('les quatre ressentis tombent sur leurs crans', () => {
     expect(P.cranDeSerie({ ressenti: 'reste_3_plus' })).toBe('facile');
@@ -631,26 +606,9 @@ describe('§17.3 — le cran d’effort lit le ressenti autant que le RPE', () =
     expect(P.repsComptees(null)).toBeNull();
   });
 
-  // INVERSÉ LE 11/10/2026 (74) — « on n'enlève pas des reps durement
-  // acquises » : une série à fond compte ses reps, le palier qu'elle atteint
-  // est tenu. Ce qui l'empêche de faire monter la suite est au moteur (les
-  // plafonds de `consigneDExercice`), pas ici.
-  test('DISCRIMINANT (74) — le palier EST tenu quand la dernière série va à fond : ses reps faites comptent', () => {
-    const r = P.palierTenu([{ reps: 5, ressenti: 'reste_1' },
-                            { reps: 5, ressenti: 'reste_0' }], 5);
-    expect(r.tenu).toBe(true);
-    // Contre-épreuve : une rep de moins faite n'est pas tenue. Sans elle, le
-    // test ci-dessus passerait aussi si `palierTenu` acceptait tout.
-    const k = P.palierTenu([{ reps: 5, ressenti: 'reste_1' },
-                            { reps: 4, ressenti: 'reste_0' }], 5);
-    expect(k.tenu).toBe(false);
-    expect(k.raison).toContain('série 2');
-  });
-
-  test('NON-RÉGRESSION — le squat du 2 février reste TENU (§17.3)', () => {
+  test('NON-RÉGRESSION — le squat du 2 février reste au cran « dur » (§17.3)', () => {
     const SQUAT = [{ reps: 4, rpe: 8.5 }, { reps: 4, rpe: 9.5 }, { reps: 4, rpe: 9.5 }];
     expect(SQUAT.map((x) => P.cranDeSerie(x))).toEqual(['dur', 'dur', 'dur']);
-    expect(P.palierTenu(SQUAT, 4).tenu).toBe(true);
   });
 
   // ⚠️ LE TEST QUI EMPÊCHE LES DEUX LISTES DE DÉRIVER (§2 undecies).

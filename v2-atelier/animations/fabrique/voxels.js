@@ -16,7 +16,6 @@ const C = require('./corps.js');
 const M = require('./maths.js');
 
 const H = 0.5;                     // taille d'un voxel (cm)
-const FERMETURE = 2;               // rayon de la fermeture, en voxels (1 cm)
 
 function composantes(m) {
   const N = m.sommets.length, par = Array.from({ length: N }, (_, i) => i);
@@ -135,16 +134,6 @@ function fermerParTranches(plein, n, fermetureCm) {
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) t[i * nz + k] = plein[(i * ny + j) * nz + k];
     const f = fermer(t, [nx, 1, nz], fermetureCm);
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) out[(i * ny + j) * nz + k] = f[i * nz + k];
-  }
-  return out;
-}
-
-function dilater(v, n, r) {
-  const [nx, ny, nz] = n, out = new Uint8Array(v.length), offs = [];
-  for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) if (a * a + b * b + c * c <= r * r) offs.push([a, b, c]);
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) {
-    if (!v[(i * ny + j) * nz + k]) continue;
-    for (const [a, b, c] of offs) { const x = i + a, y = j + b, z = k + c; if (x >= 0 && y >= 0 && z >= 0 && x < nx && y < ny && z < nz) out[(x * ny + y) * nz + z] = 1; }
   }
   return out;
 }

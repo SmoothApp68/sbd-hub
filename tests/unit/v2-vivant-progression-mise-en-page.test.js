@@ -9,7 +9,6 @@ const { chromium } = require('playwright');
 const Garde = require('../banc/garde-reseau.js');
 
 const V2 = path.join(__dirname, '../../v2');
-const NB = ' ';
 const SCRIPTS = ['modele', 'semaine', 'palier', 'profil', 'moteur', 'rendu'].map((n) => 'file://' + V2 + '/js/' + n + '.js');
 
 // Le même navigateur que les bancs (CHROME_BIN, sinon le chemin de la machine) ; absent, la mesure ne se joue pas ici (les bancs de GitHub l'ont).

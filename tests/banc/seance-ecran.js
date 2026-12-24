@@ -2332,7 +2332,7 @@ const SETS_IMPORTES = [
   //   · `jusqua`, `attendreQue` : l'attente d'une condition (plus haut, une seule fois) ;
   //   · `serieMontee`  : la ligne est cochée ET l'écriture est partie et revenue (ou, hors ligne, posée dans la file) ;
   //   · `enBase`, `fileVide` : la base de papier a la valeur ; la file de l'appareil n'a plus la ligne ;
-  //   · `feuilleOuverte`, `feuilleFermee`, `vueAffichee`, `texteVaut` : ce que l'écran montre.
+  //   · `feuilleOuverte`, `feuilleFermee`, `vueAffichee` : ce que l'écran montre.
   const lireFile = (table) => page.evaluate((t) => window.THCache.lireAttente()
     .then((f) => (f || []).filter((e) => !t || e.table === t).length), table || null).catch(() => 0);
   const horsLigne = () => page.evaluate(() => navigator.onLine === false).catch(() => false);
@@ -2389,10 +2389,6 @@ const SETS_IMPORTES = [
       .filter((x) => (x.querySelector('.routine-nom') || {}).textContent === n)[0].querySelector('.routine').click(), nom);
     await jusqua(async () => page.evaluate((n) => (document.querySelector('#feuille-contenu .fiche-nom') || {}).textContent === n, nom), 6000, 'fiche ' + nom);
   };
-  const texteVaut = (sel, attendu, ms, opts) => jusqua(async () => {
-    const t = (await texte(sel)).trim();
-    return attendu instanceof RegExp ? attendu.test(t) : t === attendu;
-  }, ms || 6000, opts || ('texteVaut ' + sel));
   // 161 — « Chargement… » N'EST PAS L'ÉTAT FINAL D'UN ÉCRAN SOCIAL. Au retour du réseau (`online`) ou après un geste, l'app
   // relit le profil / la guilde et repasse un instant par « Chargement… » (voir `rendreGuilde`, « l'écran clignotait ») : une
   // attente satisfaite AVANT ce clignotement, suivie d'une lecture, lit le placeholder. `sansChargement(sel)` attend que le
@@ -5254,9 +5250,6 @@ const SETS_IMPORTES = [
     const l = document.querySelector('.bloc-seance.superset .serie[data-iexo="' + i + '"][data-iserie="' + r + '"]').closest('.ligne-serie');
     return { v: (l.querySelector('[data-champ="duree"] input') || {}).value, cochee: !!l.querySelector('.ok-serie.cochee') };
   }, [iPlanche_233, k]);
-  // Le rang d'affichage absolu d'une série de l'exercice `iPlanche_233` (l'ordre du DOM : les tours), pour `validerRangee`.
-  const rangAbsolu_233 = (k) => page.evaluate(([i, r]) => Array.from(document.querySelectorAll('.bloc-seance.superset .ligne-serie'))
-    .findIndex((l) => l.querySelector('.serie[data-iexo="' + i + '"][data-iserie="' + r + '"]')), [iPlanche_233, k]);
   // Annuler n'écrit rien.
   const avantAnnuler_233 = (await champDuree_233(0)).v;
   await ligneP_233(0).locator('.tenue-go').click();
@@ -5598,7 +5591,6 @@ const SETS_IMPORTES = [
     /tour 1\/2/.test(await superT()), (await superT()).trim());
 
   // ── §7 octies — LE MENU SUR LA CARTE DE SÉANCE ──────────────────────────
-  const idCarte = seanceCourante();
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(600);
   await validerLaFin();
@@ -6345,20 +6337,6 @@ const SETS_IMPORTES = [
   // deux manques ont été comblés dans le serveur de papier, plus haut.
 
   const refusDepuis = (n) => base.journal.filter((j, i) => i >= n && j.op === 'refus');
-  const glisserPourSupprimer = async (i) => {
-    const l = await ligne(i);
-    await l.scrollIntoViewIfNeeded();
-    await attendre(200);
-    const b = await l.boundingBox();
-    await page.mouse.move(b.x + b.width - 40, b.y + b.height / 2);
-    await page.mouse.down();
-    for (let d = 0; d <= 110; d += 14) {
-      await page.mouse.move(b.x + b.width - 40 - d, b.y + b.height / 2);
-      await attendre(30);
-    }
-    await page.mouse.up();
-    await attendre(700);
-  };
 
   // ── D5 — LA CONFIGURATION DISCRIMINANTE ────────────────────────────────
   //
@@ -8956,7 +8934,7 @@ const SETS_IMPORTES = [
   console.log('\n══ 7 septvicies. UNE OBSERVATION NE CHANGE JAMAIS DE SÉRIE (§9.11, 49-8) ══');
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : une série AJOUTÉE ou SUPPRIMÉE après des
-  // séries déjà observées. `couvertureDe` aligne les rangs par la fin : la
+  // séries déjà observées. `couvertureSeance` aligne les rangs par la fin : la
   // série ajoutée prend le rang du test, et la validation qui suit écrasait
   // l'observation du test tenu (diagnostic du 26/09/2026, scénarios A, B2, C,
   // E2). Sans glissement, garde et absence de garde donnent le même résultat.
@@ -18796,6 +18774,11 @@ const SETS_IMPORTES = [
     perso.routine_exercises.forEach((x, i) => { x.id = 'perso-k-' + i; x.routine_id = 'perso-k';
       (x.routine_sets || []).forEach((t, j) => { t.id = x.id + '-' + j; t.routine_exercise_id = x.id; }); });
     ROUTINES.push(perso);
+    // Un autre dossier porte déjà le nom d'une séance à venir : « Après » montre le nom qui sera écrit.
+    const ailleurs = Object.assign(JSON.parse(JSON.stringify(perso)), { id: 'ailleurs-k', nom: 'Jambes A', dossier: 'Ailleurs K', rang: 91 });
+    ailleurs.routine_exercises.forEach((x, i) => { x.id = 'ailleurs-k-' + i; x.routine_id = 'ailleurs-k';
+      (x.routine_sets || []).forEach((t, j) => { t.id = x.id + '-' + j; t.routine_exercise_id = x.id; }); });
+    ROUTINES.push(ailleurs);
     const avantK = duProgramme().map((r) => [r.id, r.nom]);
     const notesK = () => Array.from(new Set([].concat(...duProgramme().map((r) => r.routine_exercises.map((x) => x.exercise_slug)))));
     const annotesK = notesK();
@@ -18853,6 +18836,9 @@ const SETS_IMPORTES = [
         horsK() === autresK &&
         apresK.every((r) => r.routine_exercises.length > 0 && r.routine_exercises.every((x) => (x.routine_sets || []).length > 0)),
       JSON.stringify([avantK, apresK.map((r) => [r.id, r.nom, r.routine_exercises.length]), prevuK]));
+    ok('[R60] K — un nom déjà pris ailleurs : « Après » annonce « Jambes A (2) », le nom qui est écrit',
+      prevuK.indexOf('Jambes A (2)') >= 0 && apresK.some((r) => r.nom === 'Jambes A (2)'), JSON.stringify([prevuK, apresK.map((r) => r.nom)]));
+    ROUTINES.splice(ROUTINES.indexOf(ailleurs), 1);
     await aller('/saisie');
 
     // ── Coupé au milieu, ou réponse perdue : « Fermer », puis on recommence. Rien ne se double, rien ne se perd.

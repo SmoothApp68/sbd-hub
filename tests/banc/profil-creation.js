@@ -488,7 +488,6 @@ const pageDuLien = async (nav, bd) => {
 
 // Navigation PR 2 — « Moi », « Mon compte » et « À propos » sont derrière la roue ⚙ (/profil/reglages). `versLaLigne` y va (comme l'utilisateur : un toucher
 // sur la roue) quand le Profil ne porte pas la ligne ; les lignes se lisent ensuite dans l'écran où elles sont (`#profil-corps` ou `#reglages-corps`).
-const LIGNES = '#profil-corps .p-ligne, #reglages-corps .p-ligne';
 const versLaLigne = async (page, libelle) => {
   const surLeProfil = await page.evaluate((l) => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
     .some((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf(l) === 0), libelle);

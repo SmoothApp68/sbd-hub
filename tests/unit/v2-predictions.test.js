@@ -216,7 +216,7 @@ describe('§9.13 — la couverture dit quelle ligne porte quel rang', () => {
   const rangs = (c) => c.map((x) => (x ? x.rang : null));
 
   test('trois séries, consigne sur trois : les rangs 1, 2, 3', () => {
-    expect(rangs(Seance.couvertureDe(series(3), consigne(3, L, H)))).toEqual([1, 2, 3]);
+    expect(rangs(Seance.couvertureSeance(series(3), consigne(3, L, H)))).toEqual([1, 2, 3]);
   });
 
   test('DISCRIMINANT — moins de séries que n : les rangs 1 et 2, le test reste le dernier (49-C)', () => {
@@ -225,19 +225,19 @@ describe('§9.13 — la couverture dit quelle ligne porte quel rang', () => {
     // le rang qu'elle porte : il n'y a plus de pari pour une série qui
     // n'existe pas, donc plus rien à aligner par la fin. Avant 49-C : les rangs
     // 2 et 3, et le pari du rang 1 restait orphelin.
-    expect(rangs(Seance.couvertureDe(series(2), consigne(3, L, H)))).toEqual([1, 2]);
-    expect(Seance.couvertureDe(series(2), consigne(3, L, H))[1].charge_kg).toBe(130);
+    expect(rangs(Seance.couvertureSeance(series(2), consigne(3, L, H)))).toEqual([1, 2]);
+    expect(Seance.couvertureSeance(series(2), consigne(3, L, H))[1].charge_kg).toBe(130);
   });
 
   test('les chauffes ne portent aucun rang, et ne décalent pas les autres', () => {
-    const c = Seance.couvertureDe(series(2, 'echauffement').concat(series(3)), consigne(3, L, H));
+    const c = Seance.couvertureSeance(series(2, 'echauffement').concat(series(3)), consigne(3, L, H));
     expect(rangs(c)).toEqual([null, null, 1, 2, 3]);
   });
 
   test('plus de séries que n : toutes portent un rang (49-C)', () => {
     // §9.13 (26/09/2026) — la séance en cours fait foi. Avant 49-C :
     // [null, 1, 2, 3], la première série hors consigne.
-    expect(rangs(Seance.couvertureDe(series(4), consigne(3, L, H)))).toEqual([1, 2, 3, 4]);
+    expect(rangs(Seance.couvertureSeance(series(4), consigne(3, L, H)))).toEqual([1, 2, 3, 4]);
   });
 
   test('le plan garde sa forme : la couverture ne la lui impose pas', () => {

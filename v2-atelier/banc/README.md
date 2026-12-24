@@ -30,8 +30,9 @@ Vérifié au chantier 17 sur un échantillon stratifié de 200 séance-exercices
 200/200 sur le palier et sur les meilleures reps.
 
 Ce que le portage ajoute et que le Python n'a pas : les fonctions de validation
-du §9.2 / §17.3 / §17.4 (`cranEffort`, `repsComptees`, `palierTenu`), portées
-depuis `recette_palier.py` parce que la recette les exige.
+du §17.3 / §17.4 (`cranEffort`, `repsComptees`), portées depuis `recette_palier.py`
+parce que la recette les exige. Le verdict « tenu » du §9.2 (`palier_tenu`) se lit dans
+`Moteur.niveauValide` (`v2/js/moteur.js`).
 
 ## Corrections apportées ici
 

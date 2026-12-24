@@ -12,7 +12,7 @@ const Modele = require('../../v2/js/modele.js');
 const Faits = require('../../v2/js/faits.js');
 const Eq = require('../../v2/js/equilibres.js');
 const F = (Faits.creer ? Faits : global.THFaits).creer();
-const { THMoteur: Moteur, THJeu: Jeu, THSeance: Seance } = global;
+const { THJeu: Jeu, THSeance: Seance } = global;
 
 const nb = (t) => String(t).replace(/[\u00a0\u202f]/g, ' ');
 const J = (jour, h) => jour + 'T' + (h || '10') + ':00:00.000Z';

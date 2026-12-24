@@ -942,8 +942,6 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
 
 // ═══ Lot 5 (26/11/2026) — le parcours court à l'ouverture automatique ; « Terminer » reprend au premier écran sans réponse ═══
 describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
-  const ecrits = (b) => b.journal.profil.map((c) => Object.keys(c).sort().join('+'));
-
   test('l’ouverture de lui-même est le parcours court : 5 écrans, sans « Bienvenue » ; la date de naissance, seule, est dedans', async () => {
     const b = bac({ routines: [], seances: [] });
     b.appel('ouvrirQuestionnaireSiDu()');

@@ -227,7 +227,6 @@ const GARDEES = [
   { fn: 'fantome', module: 'seance.js',
     motif: /(?:\bSeance|\bS|\bSeance\(\)|\bS\(\)|racine\.THSeance)\s*\.\s*fantome\b/g },
   { fn: 'planDe', module: 'seance.js' },
-  { fn: 'couvertureDe', module: 'seance.js' },
   { fn: 'couvertureSeance', module: 'seance.js' },
   { fn: 'figeesDe', module: 'seance.js' },
   { fn: 'observationTenue', module: 'seance.js' },
@@ -1676,11 +1675,10 @@ const NOTIONS = [
       'le plus ; le fait vit dans le module des faits (58-1) et le générateur le REÇOIT, il ne relit pas les séances.' },
   { notion: 'les exercices écartés en fin de liste (le catalogue, les frères de « Machine prise » et de « Remplacer »)', pr: '60-U14',
     module: 'profil.js', fonction: 'ecartesALaFin', lecteurs: ['app.js'],
-    par: ['rangerParMateriel'],
     parAilleurs: { 'app.js': ['freresDe'] },
     raison: 'ECRAN-SAISIE §7 quindecies.9 (60-4) : un exercice écarté passe en fin de liste, jamais caché, avec la mention ' +
       '« écarté » — la règle « range, ne cache jamais » du matériel, composée, pas un second tri : le catalogue passe par ' +
-      '`rangerParMateriel`, les frères par `freresDe`.' },
+      '`Routines.chercher`, les frères par `freresDe`.' },
   { notion: 'la carte « Passer en cycles » (Force ou Les deux, 21 jours, 6 séances du dossier, une seule fois)', pr: '60-U15',
     module: 'generateur.js', fonction: 'carteCycles', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['carteCyclesDuProfil'] },

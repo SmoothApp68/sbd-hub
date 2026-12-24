@@ -103,7 +103,6 @@ describe('PR 2 — la grille : la sortie finale de la construction', () => {
 
 // ── Le validateur n'est pas silencieux : un programme fabriqué pour chaque faute ─────────────────────────────────────────────────
 const l = (slug, motif, role, series, reps, extra) => Object.assign({ exercise_slug: slug, motif, role, series, reps }, extra || {});
-const ids = (faits) => faits.map((f) => f.id);
 
 describe('PR 2 — chaque contrôle détecte sa faute (mutations)', () => {
   const sain = () => fabrique(entreeDe({ objectif: 'muscle', jours: 4 }), null);

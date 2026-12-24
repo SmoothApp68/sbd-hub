@@ -91,58 +91,6 @@ describe('60-1 — la table du matériel, exacte', () => {
   });
 });
 
-describe('60-1 — rangerParMateriel : après, jamais retiré', () => {
-  const CAT = [
-    { slug: 'presse', equipement: 'machine' }, { slug: 'dc-barre', equipement: 'barre' },
-    { slug: 'curl-h', equipement: 'haltere' }, { slug: 'tractions', equipement: 'aucun' },
-    { slug: 'ecarte-poulie', equipement: 'poulie' }, { slug: 'smith', equipement: 'machine_smith' },
-    { slug: 'kb', equipement: 'kettlebell' }, { slug: 'inconnu', equipement: 'trx' }, { slug: 'sans', equipement: null }
-  ];
-  const slugs = (l) => l.map((x) => x.slug);
-
-  test('⚠️ DISCRIMINANT — Maison minimale : l’haltère, le poids du corps, le kettlebell en premier ; les machines APRÈS, toutes présentes', () => {
-    const r = Profil.rangerParMateriel(CAT, 'maison_minimal', null);
-    // Ce qui est dans le matériel (et ce qu'on ne sait pas classer), dans l'ordre d'origine ;
-    // puis ce qui n'y est pas, dans l'ordre d'origine.
-    expect(slugs(r)).toEqual(['curl-h', 'tractions', 'kb', 'inconnu', 'sans',
-      'presse', 'dc-barre', 'ecarte-poulie', 'smith']);
-  });
-
-  test('NE CACHE JAMAIS : la même longueur, les mêmes exercices, pour chaque matériel', () => {
-    ['salle_complete', 'salle_basique', 'maison_equipee', 'maison_minimal', 'poids_du_corps', null, 'inconnu'].forEach((m) => {
-      const r = Profil.rangerParMateriel(CAT, m, null);
-      expect(r).toHaveLength(CAT.length);
-      expect(tri(slugs(r))).toEqual(tri(slugs(CAT)));
-    });
-  });
-
-  test('Salle complète et « pas renseigné » : la liste reçue, dans l’ordre reçu', () => {
-    expect(slugs(Profil.rangerParMateriel(CAT, 'salle_complete', null))).toEqual(slugs(CAT));
-    expect(slugs(Profil.rangerParMateriel(CAT, null, null))).toEqual(slugs(CAT));
-    expect(slugs(Profil.rangerParMateriel(CAT, undefined, {}))).toEqual(slugs(CAT));
-  });
-
-  test('un exercice DÉJÀ FAIT n’est jamais rétrogradé, même hors matériel', () => {
-    const faits = { presse: '2026-09-30T10:00:00Z', smith: '2026-09-01T10:00:00Z' };
-    const r = slugs(Profil.rangerParMateriel(CAT, 'maison_minimal', faits));
-    // « presse » et « smith » restent à leur rang d'origine parmi le premier groupe.
-    expect(r.slice(0, 7)).toEqual(['presse', 'curl-h', 'tractions', 'smith', 'kb', 'inconnu', 'sans']);
-    expect(r.slice(7)).toEqual(['dc-barre', 'ecarte-poulie']);
-  });
-
-  test('témoin : sans historique, les mêmes exercices sortent bien du matériel (sinon le test d’au-dessus ne prouve rien)', () => {
-    const r = slugs(Profil.rangerParMateriel(CAT, 'maison_minimal', {}));
-    expect(r.indexOf('presse')).toBeGreaterThan(r.indexOf('kb'));
-    expect(r.indexOf('smith')).toBeGreaterThan(r.indexOf('kb'));
-  });
-
-  test('l’ordre relatif est conservé dans chaque groupe (rangement stable)', () => {
-    const r = slugs(Profil.rangerParMateriel(CAT, 'maison_minimal', null));
-    const apres = r.slice(r.indexOf('presse'));
-    expect(apres).toEqual(['presse', 'dc-barre', 'ecarte-poulie', 'smith']);
-  });
-});
-
 // 126 (ES §7 quindecies.11) — le rangement du matériel est un critère de `Routines.chercher` (`options.equipements`,
 // la règle `Profil.estHorsMateriel`), il remplace l'ancien 4ᵉ argument `ordre`. Il range toujours AVANT la limite.
 describe('60-1 — la recherche du catalogue : le rangement passe AVANT la limite', () => {

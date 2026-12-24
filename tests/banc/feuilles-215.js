@@ -60,8 +60,7 @@ const PAGE = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta n
 
       // 2. les disques
       const mesure = await page.evaluate(() => {
-        const R = window.THRendu, M = window.THMoteur, c = document.getElementById('feuille-contenu');
-        const present = [25, 20, 15, 10, 5, 2.5, 1.25, 1, 0.5, 0.25];
+        const R = window.THRendu, c = document.getElementById('feuille-contenu');
         const charge = 20 + 2 * (25 + 25 + 20 + 15 + 10 + 5 + 2.5 + 1.25);
         const dec = { ok: true, parCote: [25, 25, 20, 15, 10, 5, 2.5, 1.25] };   // le pire cas réaliste, posé tel quel
         R.rendreFeuilleDisques(c, { nom: 'Squat (Barre)', charge, barre: 20, decomposition: dec, charges: [], phraseIntrouvable: '', choixBarre: false, barresProposees: [], resumeDisques: '25 · 20', choixDisques: true, surChoixDisques() {}, surDisque() {}, ligneDisques: { cle: 'disques', multiple: true, absence: true, valeurs: [20], options: [{ cle: 25, libelle: '25 kg' }, { cle: 20, libelle: '20 kg' }] }, surChoixBarre() {}, surBarre() {}, surCharge() {} });

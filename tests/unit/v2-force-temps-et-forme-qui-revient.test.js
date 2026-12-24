@@ -135,8 +135,9 @@ describe('Un même exercice, aux mêmes reps, ne change pas de place d\'une séa
       const vus = {};
       batir({ objectif, anciennete, jours }, null).routines.forEach((rt) => rt.exercices.forEach((l, i) => {
         if (l.role !== 'P' && l.role !== 'S') return;
+        // La même machine d'une séance à l'autre pour le débutant (Q19, tableau validé par Aurélien le 24/12) : un rang de plus, l'apprentissage du geste d'abord.
         const cle = l.exercise_slug + ' × ' + l.reps + ' ' + (l.zone || '');
-        if (vus[cle] !== undefined && Math.abs(vus[cle] - i) > 2) ecarts.push([objectif, anciennete, jours, cle, vus[cle], i]);
+        if (vus[cle] !== undefined && Math.abs(vus[cle] - i) > (/^tronc:/.test(l.lien || '') ? 3 : 2)) ecarts.push([objectif, anciennete, jours, cle, vus[cle], i]);
         if (vus[cle] === undefined) vus[cle] = i;
       }));
     })));

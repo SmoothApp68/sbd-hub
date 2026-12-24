@@ -110,7 +110,6 @@ describe('250 · le corps envoyé (N3)', () => {
     expect(corps.exercices.map((e) => e.nom)).toEqual(['Écartés poulie']);
   });
   test('une note de plus de 500 signes est coupée ; au plus 8 notes', () => {
-    const c = cas[0];
     const longue = 'rpe 9 ' + 'mot '.repeat(200);
     expect(N.nettoyer(longue, []).length).toBeLessThanOrEqual(500);
     const f = { exercices: [], note: null };

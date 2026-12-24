@@ -219,7 +219,7 @@
   // La ligne de désaccord : rien ne bloque, aucun reproche. `null` quand le choix suit la reco (ou qu'il n'y a pas de reco).
   var DIVERGENCES = {};
   DIVERGENCES[CHOIX.SEANCES] = function (c, reco) {
-    var n = Number(c), min = reco.cles[0], max = reco.cles[reco.cles.length - 1];
+    var n = Number(c), max = reco.cles[reco.cles.length - 1];
     return n > max
       ? 'Tu en choisis ' + nombre(n) + ' : je répartis le même travail sur des séances plus courtes. Ton choix est gardé.'
       : 'Tu en choisis ' + nombre(n) + ' : chaque mouvement passe moins souvent dans ta semaine. Ton choix est gardé.';

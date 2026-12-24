@@ -8,6 +8,12 @@ const Moteur = require('../../v2/js/moteur.js');
 
 const CRAN_CHARGEE = 2.5, BARRE_MAX = 100;
 
+// Une barre EZ : le nom du catalogue (« Curl Biceps (Barre EZ) ») ou le slug ; `equipement` ne distingue pas l'EZ de la droite.
+function estBarreEZ(fiche) {
+  const nom = String(fiche.nom || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return /\bbarre ez\b/.test(nom) || /(^|_)ez(_|$)/.test(String(fiche.slug || ''));
+}
+
 function avecIsolation(salle, fiche) {
   const muscles = { prim: fiche.muscles_primaires || [], sec: fiche.muscles_secondaires || [], stab: fiche.muscles_stabilisateurs || [] };
   return Moteur.estIsolation(muscles) ? Object.assign(salle, { isolation: true }) : salle;
@@ -27,7 +33,7 @@ function salleForgee(profil, slug, index) {
     const G = require('../../v2/js/generateur.js');
     if (G && G.estBarreLourde(slug, index)) return null;
   }
-  const ez = Profil.estBarreEZ(Object.assign({ slug }, fiche));
+  const ez = estBarreEZ(Object.assign({ slug }, fiche));
   let liste = ez ? s.barres_ez : s.barres_droites;
   if (liste.length && (ez ? s.barre_ez_chargee : s.barre_droite_chargee) === true) {
     const etendue = liste.slice();

@@ -3137,28 +3137,6 @@
     return siennes.length ? Object.assign({}, prec, { series: siennes }) : null;
   }
 
-  // 193-1 (MOTEUR §9.28) — LA DERNIÈRE SÉANCE DE L'EXERCICE QUI AVAIT DES RECULS (l'écart des reculs se lit dessus) : même forme que
-  // `precedent`, plus le `routine_id` de la séance (les reps visées de la routine d'alors, quand l'app la retrouve). `null` sans elle.
-  function precedentAReculs(slug, seances, seriesDe, saufId) {
-    for (var i = 0; i < (seances || []).length; i++) {
-      var s = seances[i];
-      if (!s || s.id === saufId) continue;
-      var series = (seriesDe(s.id) || [])
-        .filter(function (x) { return x && x.exercise_slug === slug; })
-        .sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); });
-      if (series.some(function (x) { return racine.THModele.estRecul(x); })) {
-        return {
-          seance: s, routine_id: s.routine_id || null,
-          series: series.map(function (x) {
-            return { charge_kg: x.charge_kg, reps: x.reps, type_serie: x.type_serie, hors_calcul: x.hors_calcul === true,
-                     douleur: false };   // PR Z2 : `sets.douleur` n'est plus lu ; R1 : « J'ai eu mal » sur la série — un 0 de recul n'éloigne pas l'écart
-          })
-        };
-      }
-    }
-    return null;
-  }
-
   // 01/12/2026 (I60, MOTEUR §9.28) — UNE SÉANCE D'UNE PÉRIODE ALLÉGÉE NE SERT JAMAIS DE RÉFÉRENCE AUX RECULS : la liste des séances sans celles dont le
   // jour civil tombe dans une période allégée (`[{ debut, fin }]` en jours civils, `periodesAllegees()` de l'app). À passer à `seancesAReculs` AVANT
   // sa limite : les séances écartées ne mangent pas les 12 lues. Pure ; sans période, la liste rendue est la même.
@@ -3176,7 +3154,8 @@
   }
 
   // 193-5 (MOTEUR §9.28) — LES SÉANCES À RECULS de l'exercice, la plus récente d'abord (jusqu'à `max`) : la correction du max du jour se
-  // rejoue sur elles. Même forme que `precedentAReculs`, plus l'effort noté de chaque série (`rpe`, `ressenti`), que la marge lit.
+  // rejoue sur elles. Même forme que `precedent`, plus le `routine_id` de la séance (les reps visées de la routine d'alors, quand l'app la
+  // retrouve) et l'effort noté de chaque série (`rpe`, `ressenti`), que la marge lit.
   function seancesAReculs(slug, seances, seriesDe, saufId, max) {
     var sortie = [];
     for (var i = 0; i < (seances || []).length && sortie.length < (max || 6); i++) {
@@ -3558,14 +3537,6 @@
     return sortie;
   }
 
-  // La même couverture, réduite à ce que lisent le fantôme et les tests d'avant
-  // 49-C : le rang, la charge, les reps.
-  function couvertureDe(series, consigne, figees) {
-    return couvertureSeance(series, consigne, figees).map(function (c) {
-      return c ? { rang: c.rang, charge_kg: c.charge_kg, reps: c.reps } : null;
-    });
-  }
-
   // ⚠️ LES LIGNES FIGÉES SE RELISENT DANS LES PARIS (§9.11, 49-C). Chaque
   // série couverte écrit son pari à sa validation, avec ce que sa ligne
   // affichait : c'est la seule mémoire qui survit à un rechargement — elle est
@@ -3698,7 +3669,7 @@
 
   // ══ §9.11 (49-8) — UNE OBSERVATION NE CHANGE JAMAIS DE SÉRIE ═════════════
   //
-  // `couvertureDe` recalcule les rangs sur la liste ACTUELLE, alignée par la
+  // `couvertureSeance` recalcule les rangs sur la liste ACTUELLE, alignée par la
   // fin : une série ajoutée (« + Série ») ou supprimée plus haut les fait
   // glisser. Sans garde, la série qui prend un rang remplaçait l'observation
   // déjà faite par une autre — un test tenu devenait « autre chose tenté »,
@@ -4297,7 +4268,6 @@
     idsRetires: idsRetires,
     semerIdentifiants: semerIdentifiants,
     toutesLesSeries: toutesLesSeries,
-    precedentAReculs: precedentAReculs,
     seancesAReculs: seancesAReculs,
     sansPeriodesAllegees: sansPeriodesAllegees,
     compter: compter,
@@ -4331,7 +4301,6 @@
     grisValide: grisValide,
     donneeFacultativeVide: donneeFacultativeVide,
     planDe: planDe,
-    couvertureDe: couvertureDe,
     couvertureSeance: couvertureSeance,
     typeDe: typeDe,
     figeesDe: figeesDe,

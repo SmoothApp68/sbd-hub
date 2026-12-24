@@ -263,7 +263,6 @@ describe('Rendu.majDureeBandeau', () => {
     const b = barre({ debut: DEBUT });
     const avant = Array.from(b.querySelectorAll('*'));
     const ch = b.querySelector('.bandeau-ch');
-    const texte = ch.firstChild;
     Rendu().majDureeBandeau(b, DEBUT, T0 + 90 * MIN);
     expect(Array.from(b.querySelectorAll('*'))).toEqual(avant);
     avant.forEach((n, i) => expect(b.querySelectorAll('*')[i]).toBe(n));

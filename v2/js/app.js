@@ -3653,7 +3653,7 @@
   function vueCommentaires() {
     var c = comm, moi = userId(), maintenant = new Date();
     // Ouvert depuis l'Activité, on ne connaît que la séance : la mienne se dit « Ta séance ».
-    var base = { titre: [c.l.pseudo || (c.l.mienne ? 'Ta séance' : 'Séance'), c.l.titre].filter(Boolean).join(' · '), texteMax: 280, surFermer: fermerVoile };
+    var base = { titre: [c.l.pseudo || (c.l.mienne ? 'Ta séance' : 'Séance'), c.l.titre].filter(Boolean).join(' · '), texteMax: 280, surFermer: reculerDansLeVoile };
     if (!c.liste) return Object.assign(base, { etat: c.erreur ? 'erreur' : 'charge', message: c.erreur });
     var tete = c.liste.filter(function (x) { return !x.parent_id; }), reps = {};
     c.liste.filter(function (x) { return x.parent_id; }).forEach(function (x) { (reps[x.parent_id] = reps[x.parent_id] || []).push(x); });
@@ -17158,10 +17158,10 @@
 
   // Navigation PR 2 (maquette J) — « 1 chose à faire dans Programme » : le NOMBRE de cartes de décision que Programme montre en tête (« À faire » :
   // une fin de bloc ou ses accessoires, le bilan de la semaine de mesure, la semaine qui déraille, la routine pas finie d'enregistrer). Il LIT les
-  // mêmes sources que les cartes (`itemsDeFinDeCycle`, `Deraille.semaineQuiDeraille`, `Routines.brouillonASignaler`) ; il ne décide rien. Zéro
+  // mêmes sources que les cartes (`itemsDeFinDeCycle`, `Deraille.semaineQuiDeraille`, `Routines.brouillonsASignaler`) ; il ne décide rien. Zéro
   // pendant une séance (Programme est alors la séance) et en « Juste un carnet ».
-  // PR 3 (20/12/2026) — UNE SEULE LISTE de ce qui est « à faire » : `cartesAFaire`, dans l'ordre où Programme les posait déjà en tête (le bilan de la
-  // semaine de mesure, les fins de bloc et accessoires par dossier, la semaine qui déraille, la routine pas finie d'enregistrer) : aucun second
+  // PR 3 (20/12/2026) — UNE SEULE LISTE de ce qui est « à faire » : `cartesAFaire`, dans l'ordre où Programme les pose en tête (les routines pas enregistrées, le bilan de la
+  // semaine de mesure, les fins de bloc et accessoires par dossier, la semaine qui déraille) : aucun second
   // classement. Programme n'en montre qu'UNE (la première) ; « N autres à faire › » ouvre le reste ; le point de l'onglet et la ligne de S'entraîner
   // en lisent le NOMBRE. Chaque carte garde sa règle et son texte.
   var aFaireTout = false;   // « N autres à faire › ouvert (cette visite de Programme seulement)
@@ -17170,15 +17170,17 @@
     if (x.fin) return 'fin:' + x.dossier;
     return x.variations && x.variations.length ? 'var:' + x.dossier : null;
   }
+  function cleDeCarteDeBrouillon(b) { return 'brouillon:' + (b.id || ''); }
   function cartesAFaire() {
-    var l = [];
-    if (seance || etatRoutines.code !== 'ok') return l;
+    if (seance || etatRoutines.code !== 'ok') return [];
+    // 24/12/2026 — CE QUE LA PERSONNE VIENT D'ÉCRIRE PASSE DEVANT : rangé en dernier, le rappel d'une routine pas enregistrée se cachait derrière
+    // « N autres à faire › » et « Retour » semblait l'avoir jetée. Une carte par routine en attente.
+    var l = Routines.brouillonsASignaler(brouillonLocal).map(function (b) { return { cle: cleDeCarteDeBrouillon(b) }; });
     itemsDeFinDeCycle().forEach(function (x) { var k = cleDeCarteDeCycle(x); if (k) l.push({ cle: k }); });
     if (!Moteur.coachSeTait(profil && profil.intention)) {
       var jour = Moteur.jourCivil(new Date());
       if (Deraille.semaineQuiDeraille(entreeDeLaSemaine(jour))) l.push({ cle: 'semaine' });
     }
-    if (Routines.brouillonASignaler(brouillonLocal)) l.push({ cle: 'brouillon' });
     return l;
   }
   function cartesAFaireVisibles() { var l = cartesAFaire(); return aFaireTout ? l : l.slice(0, 1); }
@@ -17521,6 +17523,8 @@
   }
   // LA FICHE D'UNE ROUTINE, EN LECTURE. La routine de la séance se lit telle qu'elle était au départ, avec ce qu'elle est devenue
   // aujourd'hui ; une autre routine, séance en cours, se lit seulement. Hors séance : Démarrer, Modifier, J'ai peu de temps.
+  // Des modifications attendent sur ce téléphone : la routine montrée, et celle que « Démarrer » suit, est celle d'avant. On le dit.
+  function pasEnregistree(r) { return !!Routines.brouillonReprenable(brouillonLocal, r.id); }
   function ouvrirFicheRoutine(id) {
     var deLaSeance = routineAuDepart();
     var enSeance = !!deLaSeance && deLaSeance.id === id;
@@ -17545,7 +17549,8 @@
       enPlus: face ? face.enPlus.map(function (x) { return Object.assign({}, x, { nom: nomme(x.slug) }); }) : [],
       surDemarrer: libre ? function () { fermerVoile(); demarrerRoutineParId(id); } : null,
       surModifier: libre ? function () { fermerVoile(); ouvrirRoutine(id); } : null,
-      surPeuDeTemps: libre && t && t.peuDeTemps ? function () { ouvrirPeuDeTemps(r); } : null
+      surPeuDeTemps: libre && t && t.peuDeTemps ? function () { ouvrirPeuDeTemps(r); } : null,
+      pasEnregistree: libre && pasEnregistree(r)
     });
     ouvrirVoile($('feuille-seance'));
   }
@@ -17654,6 +17659,7 @@
       // §7 vicies — le mode Réorganiser, la bibliothèque étant la 3ᵉ surface.
       reorganiser: modeModifier && ecranCourant === 'saisie',
       ordre: reorgOrdre,
+      pasEnregistree: pasEnregistree,
       // MOTEUR §9.22 (53-2) — le programme d'un dossier : le badge, la carte de
       // fin de bloc, ou « Faire de ce dossier un programme ».
       programme: programmeDuDossier,
@@ -17801,17 +17807,18 @@
   function rendreBandeauBrouillon() {
     var noeud = $('bandeau-reprise');
     if (!noeud) return;
-    var b = Routines.brouillonASignaler(brouillonLocal);
-    if (!b || !carteAFaireVisible('brouillon')) { Rendu.rendreBandeauReprise(noeud, null); return; }
-    Rendu.rendreBandeauReprise(noeud, {
-      quoi: 'Routine en cours d\u2019édition',
-      sujet: b.nom || 'Sans nom',
-      depuis: Modele.anciennete(b.modifie_a, new Date()),
-      libelleQuitter: 'Abandonner',
-      libelleReprendre: 'Reprendre',
-      surReprendre: function () { ouvrirRoutine(b.id); },
-      surQuitter: function () { demanderAbandonBrouillon(b); }
-    });
+    var visibles = Routines.brouillonsASignaler(brouillonLocal).filter(function (b) { return carteAFaireVisible(cleDeCarteDeBrouillon(b)); });
+    Rendu.rendreBandeauxReprise(noeud, visibles.map(function (b) {
+      return {
+        quoi: 'Routine en cours d\u2019édition',
+        sujet: b.nom || 'Sans nom',
+        depuis: Modele.anciennete(b.modifie_a, new Date()),
+        libelleQuitter: 'Abandonner',
+        libelleReprendre: 'Reprendre',
+        surReprendre: function () { ouvrirRoutine(b.id); },
+        surQuitter: function () { demanderAbandonBrouillon(b); }
+      };
+    }));
   }
 
   function demanderAbandonBrouillon(b) {
@@ -17824,7 +17831,7 @@
             'Les routines déjà enregistrées ne bougent pas.',
       surConfirmer: async function () {
         fermerVoile();
-        await oublierBrouillon();
+        await oublierBrouillon(b.brouillon);
         rendreSaisie();
       },
       surAnnuler: fermerVoile
@@ -18151,19 +18158,15 @@
   // EXPLICITE : le brouillon protège du départ accidentel, la routine n'existe
   // que quand l'utilisateur le dit.
   var CLE_BROUILLON = 'routine';
-  var brouillonLocal = null;   // ce que le disque porte, relu au démarrage
+  var brouillonLocal = null;   // ce que le disque porte (un brouillon par routine, `Routines.garderLeBrouillon`), relu au démarrage
 
   // ⚠️ ON N'ÉCRIT QU'À LA MODIFICATION, JAMAIS À L'OUVERTURE. Sans cette règle,
   // ouvrir une routine pour la REGARDER effacerait le brouillon d'une autre —
   // et le bandeau qu'on vient d'ignorer aurait menti.
   async function sauverBrouillon() {
     if (!brouillon) return;
-    brouillonLocal = {
-      modifie_a: new Date().toISOString(),
-      nom: $('champ-nom-routine') ? $('champ-nom-routine').value : brouillon.nom,
-      brouillon: brouillon
-    };
-    brouillon.nom = brouillonLocal.nom;
+    if ($('champ-nom-routine')) brouillon.nom = $('champ-nom-routine').value;
+    brouillonLocal = Routines.garderLeBrouillon(brouillonLocal, { modifie_a: new Date().toISOString(), nom: brouillon.nom, brouillon: brouillon });
     try {
       await Cache.ecrireBrouillon(CLE_BROUILLON, brouillonLocal);
     } catch (e) {
@@ -18175,9 +18178,10 @@
     }
   }
 
-  async function oublierBrouillon() {
-    brouillonLocal = null;
-    try { await Cache.ecrireBrouillon(CLE_BROUILLON, null); }
+  // Celui-là seulement : ce qui attend sur une autre routine reste.
+  async function oublierBrouillon(b) {
+    brouillonLocal = Routines.retirerLeBrouillon(brouillonLocal, b);
+    try { await Cache.ecrireBrouillon(CLE_BROUILLON, brouillonLocal); }
     catch (e) { console.warn('Brouillon non effacé :', texteErreur(e)); }
   }
 
@@ -18203,7 +18207,9 @@
       if (vues.routine.hidden) return;
     }
     var routine = id ? routines.filter(function (r) { return r.id === id; })[0] : null;
-    if (id && !routine) {
+    // Son brouillon l'attend encore, même si elle a disparu de la liste (supprimée ailleurs, ou création dont l'envoi a échoué) : il s'ouvre.
+    var reprise = Routines.brouillonReprenable(brouillonLocal, id || null);
+    if (id && !routine && !reprise) {
       // Une routine qui n'existe plus, ou qu'on n'a pas pu charger. On ne
       // fabrique pas un éditeur vide qui créerait un doublon à l'enregistrement.
       allerA(Routeur.SAISIE, {}, true);
@@ -18213,7 +18219,6 @@
     // Un brouillon de la routine Y ne doit pas se déverser dans l'éditeur de X
     // — ni être effacé par le seul fait d'ouvrir X. Il attend son tour ;
     // c'est le bandeau qui y ramène (§7 octodecies.3).
-    var reprise = Routines.brouillonReprenable(brouillonLocal, id || null);
     brouillon = reprise || brouillonDe(routine);
     $('champ-nom-routine').value = brouillon.nom;
     $('btn-supprimer-routine').hidden = !brouillon.id;
@@ -18404,7 +18409,7 @@
     Rendu.rendreFeuilleNote($('feuille-contenu'), {
       exercice: nomExoBrouillon(i),
       note: e.note,
-      surNote: function (v) { e.note = v; },
+      surNote: function (v) { e.note = v; apresEditeur({ rendre: false }); },   // sur le disque à chaque lettre, comme une charge
       surFermer: fermerVoile
     });
     ouvrirVoile($('feuille-seance'), apresEditeur);   // M09 — « Terminé », « Fermer », le retour et le toucher dehors : le même après
@@ -18682,7 +18687,7 @@
       // pour protéger du départ accidentel ; la routine est en base, donc il
       // n'a plus rien à protéger — et un bandeau qui proposerait de « reprendre »
       // ce qui vient d'être enregistré ferait douter de l'enregistrement.
-      await oublierBrouillon();
+      await oublierBrouillon(b);
       await chargerRoutines();
       allerA(Routeur.SAISIE, {}, true);
       rendreSaisie();
@@ -18751,7 +18756,7 @@
       await oublierLaRoutine(brouillon.id);
       // La routine n'existe plus : son brouillon non plus. Le garder ferait
       // proposer la reprise d'une routine supprimée.
-      await oublierBrouillon();
+      await oublierBrouillon(brouillon);
       await chargerRoutines();
       allerA(Routeur.SAISIE, {}, true);
       rendreSaisie();
@@ -19576,10 +19581,33 @@
   var cranDuVoile = null;
   function poserCran(fn) { cranDuVoile = fn || null; }
   function reculerDansLeVoile() {
+    if (retenirLaSaisie()) return;
     var c = cranDuVoile;
     if (!c) return fermerVoile();
     cranDuVoile = null;
     c();
+  }
+
+  // 24/12/2026 — CE QU'ON A SAISI DANS UNE FEUILLE NE PART PAS EN SILENCE. « Fermer », le retour du téléphone et le toucher dehors passent tous ici :
+  // le premier le dit et garde la feuille, le second ferme (comme un ordre déplacé, `ordreADire`). « Annuler » et « Valider » sont des
+  // réponses : ils ferment tout de suite. Un champ gardé à chaque lettre porte `data-garde` et n'est pas compté.
+  var saisieDuVoile = { champ: false, choix: false, dite: false };
+  function oublierLaSaisieDuVoile() { saisieDuVoile = { champ: false, choix: false, dite: false }; }
+  function noterLaSaisieDuVoile(ev) {
+    if (ev && !Rendu.champAPerdre(ev.target)) return;
+    saisieDuVoile[ev ? 'champ' : 'choix'] = true;
+    saisieDuVoile.dite = false;
+    Rendu.direLaSaisieDuVoile(voileOuvert, false);
+  }
+  function retenirLaSaisie() {
+    if (!voileOuvert || saisieDuVoile.dite || !(saisieDuVoile.choix || (saisieDuVoile.champ && Rendu.saisieAPerdre(voileOuvert)))) {
+      Rendu.direLaSaisieDuVoile(voileOuvert, false);
+      oublierLaSaisieDuVoile();
+      return false;
+    }
+    saisieDuVoile.dite = true;
+    Rendu.direLaSaisieDuVoile(voileOuvert, true);
+    return true;
   }
   // `apres` court à la FERMETURE, quel qu'en soit le chemin : la croix, le
   // fond, le retour d'Android, ou un bouton de la feuille. Une feuille qui
@@ -19589,6 +19617,8 @@
     fermerVoile();
     voileOuvert = noeud;
     apresVoile = apres || null;
+    oublierLaSaisieDuVoile();
+    noeud.addEventListener('input', noterLaSaisieDuVoile);
     noeud.hidden = false;
     // M11 — une feuille s'ouvre en haut : la boîte garde le défilement de la précédente. (Une feuille redessinée sur place ne passe pas ici.)
     Array.prototype.forEach.call(noeud.querySelectorAll('.fen'), function (f) { f.scrollTop = 0; });
@@ -19603,7 +19633,7 @@
     apresVoile = null;
     cranDuVoile = null;
     if (gardeOverlay) { retirerGarde(gardeOverlay); gardeOverlay = null; }
-    if (voileOuvert) { voileOuvert.hidden = true; voileOuvert.classList.remove('voile-page'); voileOuvert = null; }
+    if (voileOuvert) { Rendu.direLaSaisieDuVoile(voileOuvert, false); voileOuvert.hidden = true; voileOuvert.classList.remove('voile-page'); voileOuvert = null; }
     if (apres) apres();
   }
 
@@ -24352,20 +24382,22 @@
   function ouvrirSalleProfil() {
     var brouillon = Profil.brouillonSalle(profil);
     var erreur = null, refuse = null;   // `refuse` : l'élastique tapé que la feuille n'a pas pris, rendu tel quel
+    // Un geste de la feuille : le brouillon change, rien n'est encore écrit (fermer sans « Valider » le dira).
+    var poser = function (neuf) { brouillon = neuf; erreur = null; noterLaSaisieDuVoile(); redessiner(); };
     var redessiner = function () { feuilleProfil($('feuille-contenu')); refuse = null; };
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleSalle(cible, {
         brouillon: brouillon, erreur: erreur, elastiqueRefuse: refuse, declaree: !!Profil.salleDe(profil),
         // 190 — le plus petit disque et la barre de traction (les lignes du questionnaire) ; les élastiques seulement s'il y en a.
         avecElastiques: unExerciceALElastique(),
-        surReglage: function (cle, valeur) { brouillon = Profil.poserReglageMateriel(brouillon, cle, valeur); erreur = null; redessiner(); },
+        surReglage: function (cle, valeur) { poser(Profil.poserReglageMateriel(brouillon, cle, valeur)); },
         // 23/12/2026 — les haltères de la salle (les gestes de `profil.js`, purs) : un modèle de départ ou « Je ne sais pas », un cran de plus ou de
         // moins sur le plus lourd ou l'écart, une plage de plus ou de moins. Rien ne s'écrit avant « Valider ».
         surHalteres: {
-          modele: function (cle) { brouillon = Profil.poserModeleDeSalle(brouillon, cle); erreur = null; redessiner(); },
-          bouger: function (i, champ, sens) { brouillon = Profil.bougerTranche(brouillon, i, champ, sens); erreur = null; redessiner(); },
-          ajouter: function () { brouillon = Profil.ajouterTranche(brouillon); erreur = null; redessiner(); },
-          retirer: function (i) { brouillon = Profil.retirerTranche(brouillon, i); erreur = null; redessiner(); }
+          modele: function (cle) { poser(Profil.poserModeleDeSalle(brouillon, cle)); },
+          bouger: function (i, champ, sens) { poser(Profil.bougerTranche(brouillon, i, champ, sens)); },
+          ajouter: function () { poser(Profil.ajouterTranche(brouillon)); },
+          retirer: function (i) { poser(Profil.retirerTranche(brouillon, i)); }
         },
         // 132 (ECRAN-PROFIL §2.4 sexies) — les deux listes d'élastiques et « en kg / par son nom » : les gestes de
         // `profil.js`, purs ; une saisie refusée laisse la feuille ouverte, sa phrase dit pourquoi.
@@ -24375,16 +24407,15 @@
           var r = Profil.ajouterElastique(brouillon, liste, nom, texteKg !== '' && lu === null ? NaN : lu);
           brouillon = r.brouillon;
           erreur = r.erreur;
+          noterLaSaisieDuVoile();
           if (r.erreur) refuse = { liste: liste, nom: nom, kg: texteKg };
           redessiner();
         },
-        surRetirerElastique: function (liste, i) { brouillon = Profil.retirerElastique(brouillon, liste, i); erreur = null; redessiner(); },
+        surRetirerElastique: function (liste, i) { poser(Profil.retirerElastique(brouillon, liste, i)); },
         surDeplacerElastique: function (liste, de, vers) {
-          brouillon = Profil.deplacerElastique(brouillon, liste, de, vers);
-          erreur = null;
-          redessiner();
+          poser(Profil.deplacerElastique(brouillon, liste, de, vers));
         },
-        surParNom: function (parNom) { brouillon = Profil.poserParNom(brouillon, parNom); erreur = null; redessiner(); },
+        surParNom: function (parNom) { poser(Profil.poserParNom(brouillon, parNom)); },
         surValider: function () {
           // 116 (03 #8) — un « jusqu'à » vidé ou illisible n'efface pas les haltères déclarés : la feuille reste
           // ouverte, le plus lourd déclaré revient dans le champ, une phrase dit pourquoi (123 : ligne par ligne).
@@ -26778,7 +26809,7 @@
     $('btn-ajouter-exo-seance').addEventListener('click', function () { ouvrirCatalogue(); });
     $('btn-terminer-bas').addEventListener('click', terminerOuEnregistrer);   // lot 3 (changement 5) : la même action que le haut
     $('btn-fermer-feuille').addEventListener('click', reculerDansLeVoile);
-    $('feuille-seance').addEventListener('click', function (e) { if (e.target === this) fermerVoile(); });
+    $('feuille-seance').addEventListener('click', function (e) { if (e.target === this && !retenirLaSaisie()) fermerVoile(); });
 
     // Le réseau revient : on vide la file sans rien demander à personne — et le
     // profil modifié hors ligne repart avec elle.

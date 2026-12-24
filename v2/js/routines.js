@@ -1722,27 +1722,45 @@
     return !!(local && local.brouillon && Array.isArray(local.brouillon.exercices));
   }
 
-  // Ce que la bibliothèque signale. `null` quand il n'y a rien à dire.
-  function brouillonASignaler(local) {
-    if (!brouillonValide(local)) return null;
-    return {
-      id: local.brouillon.id || null,
-      nom: nomPropre(local.nom) || nomPropre(local.brouillon.nom) || '',
-      modifie_a: local.modifie_a || null,
-      nbExercices: local.brouillon.exercices.length
-    };
+  // 24/12/2026 (deltas/2026-12-24-rien-d-ecrit-ne-disparait.md) — UN BROUILLON PAR ROUTINE. Le disque porte `{ brouillons: [entrée, …] }`, la plus
+  // récente d'abord. Il n'y avait qu'une case : modifier la routine Y effaçait en silence ce qui attendait sur X. Ce qu'une version d'avant a
+  // écrit (une entrée seule) se lit comme une liste d'une entrée.
+  function brouillonsGardes(local) {
+    var l = local && Array.isArray(local.brouillons) ? local.brouillons : [local];
+    return l.filter(brouillonValide);
+  }
+  // Ce qui distingue un brouillon d'un autre : sa routine, ou l'identifiant qu'une création a reçu à son premier envoi ; `null` avant.
+  function cleDuBrouillon(b) { return (b && (b.id || b.idNeuf)) || null; }
+  function sansLeBrouillon(local, brouillon) {
+    var cle = cleDuBrouillon(brouillon);
+    return brouillonsGardes(local).filter(function (x) { return x.brouillon !== brouillon && cleDuBrouillon(x.brouillon) !== cle; });
+  }
+  function garderLeBrouillon(local, entree) { return { brouillons: [entree].concat(sansLeBrouillon(local, entree.brouillon)) }; }
+  // `null` quand il n'en reste aucun : le disque s'efface.
+  function retirerLeBrouillon(local, brouillon) {
+    var reste = sansLeBrouillon(local, brouillon);
+    return reste.length ? { brouillons: reste } : null;
   }
 
-  // ⚠️ `id` DOIT CORRESPONDRE, `null` COMPRIS. Une routine neuve porte `null`,
-  // et deux routines neuves ne se distinguent pas — c'est voulu : il n'y a
-  // qu'un brouillon à la fois, et c'est celui d'une création si son `id` est
-  // nul. `undefined` et `null` sont ramenés l'un sur l'autre, sinon un appelant
-  // qui passe l'un ne retrouverait jamais ce que l'autre a écrit.
+  // Ce que la bibliothèque signale, le plus récent d'abord. Vide quand il n'y a rien à dire.
+  function brouillonsASignaler(local) {
+    return brouillonsGardes(local).map(function (x) {
+      return {
+        id: cleDuBrouillon(x.brouillon),
+        nom: nomPropre(x.nom) || nomPropre(x.brouillon.nom) || '',
+        modifie_a: x.modifie_a || null,
+        nbExercices: x.brouillon.exercices.length,
+        brouillon: x.brouillon
+      };
+    });
+  }
+
+  // ⚠️ `id` DOIT CORRESPONDRE, `null` COMPRIS. Une routine neuve porte `null` : « Nouvelle routine » retrouve la création laissée en route.
+  // `undefined` et `null` sont ramenés l'un sur l'autre, sinon un appelant qui passe l'un ne retrouverait jamais ce que l'autre a écrit.
   function brouillonReprenable(local, id) {
-    if (!brouillonValide(local)) return null;
-    var voulu = (id === undefined || id === '') ? null : id;
-    var sien = local.brouillon.id === undefined ? null : local.brouillon.id;
-    return sien === voulu ? local.brouillon : null;
+    var voulu = id || null;
+    var sien = brouillonsGardes(local).filter(function (x) { return voulu ? cleDuBrouillon(x.brouillon) === voulu : !x.brouillon.id; })[0];
+    return sien ? sien.brouillon : null;
   }
 
   // Les routines de la bibliothèque, dans un ordre stable. Le tri est par nom
@@ -2407,7 +2425,9 @@
     classerErreur: classerErreur,
     messageErreur: messageErreur,
     MESSAGES: MESSAGES,
-    brouillonASignaler: brouillonASignaler,
+    brouillonsASignaler: brouillonsASignaler,
+    garderLeBrouillon: garderLeBrouillon,
+    retirerLeBrouillon: retirerLeBrouillon,
     brouillonReprenable: brouillonReprenable,
     visibles: visibles,
     rangOuNul: rangOuNul,

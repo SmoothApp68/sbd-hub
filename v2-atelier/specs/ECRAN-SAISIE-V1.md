@@ -2510,12 +2510,10 @@ Même destination qu'en séance : la page d'exercice (§7 quater), avec retour l
 
 ### 7 octodecies.5 Ce que l'implémentation a précisé — 17/09/2026
 
-**Il n'y a qu'UN brouillon à la fois**, et il ne se déverse que dans sa propre routine : ouvrir
-la routine X pendant qu'un brouillon de Y attend ne le montre pas, et ne l'efface pas non plus —
-le brouillon ne s'écrit **qu'à la modification**, jamais à l'ouverture. ⚠️ **Mais modifier X
-remplace alors le brouillon de Y**, sans le dire — et **supprimer X efface aussi le brouillon
-de Y**, pour la même raison : il n'y a qu'une case. Le bandeau est le seul rappel ; c'est
-acceptable pour un brouillon à la fois, et à rouvrir le jour où il en faudra plusieurs.
+**Un brouillon par routine** (corrigé le 24/12/2026, `deltas/2026-12-24-rien-d-ecrit-ne-disparait.md` ; il n'y avait
+qu'une case, et modifier ou supprimer X effaçait en silence le brouillon de Y). Il ne se déverse que dans sa propre
+routine : ouvrir la routine X pendant qu'un brouillon de Y attend ne le montre pas, et ne l'efface pas non plus — le
+brouillon ne s'écrit **qu'à la modification**, jamais à l'ouverture.
 
 **« Abandonner » demande confirmation.** Un brouillon de trois jours ne s'efface pas au premier
 tap d'un bandeau — c'est le pire endroit pour un geste irréversible (§6.2).

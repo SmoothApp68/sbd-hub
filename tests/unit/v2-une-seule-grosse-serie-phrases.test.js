@@ -82,7 +82,7 @@ function annonce(seances, faite, deRoutine) {
   const se = S.ajouterExercice(S.creer({ id: 'S1', userId: 'u', idSerie: id }), 'x', id, { series: 1 }), exo = se.exercices[0];
   Object.assign(exo.series[0], { charge_kg: faite[0], reps: faite[1], ressenti: faite[2] || null, validee_a: '2026-12-23T10:05:00Z' });
   if (deRoutine) exo.routine_exercise_id = 'r1';
-  const u = M.suiteDExercice(contrat, { seance: { id: 'S1', debut }, series: [Object.assign({}, exo.series[0], { rang: 1 })] }, null, debut, opt);
+  const u = M.suiteDExercice(contrat, { seance: { id: 'S1', debut }, series: [Object.assign({}, exo.series[0], { rang: 1 })] }, null, '2026-12-23T11:00:00Z', opt);
   const e = { seance: { id: 'S1', debut, edition: false, exercices: se.exercices }, consignes: { x: c }, reglage: 'normal', paris: [],
     suites: { x: { consigne: u.apres.consigne, cranSuivant: u.cranSuivant } }, escalier: { seriesRoutine: deRoutine ? { x: deRoutine } : {} },
     catalogue: { x: { equipement: 'barre', mesure: 'charge_reps', pas: 2.5 } } };

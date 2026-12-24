@@ -41,9 +41,11 @@ describe('D1 — la chaîne des blocs suit le but', () => {
       expect(M.blocSuivant(bloc('lourd'), false, o).zone).toBe('mix');
     });
   });
-  test('sans réponse (et calisthénie) : le coach garde Lourd', () => {
-    [undefined, null, '', 'calisthenie'].forEach((o) => {
-      expect(chaine(o, 'mix', 4)).toEqual(['lourd', 'mix', 'lourd', 'mix']);
+  test('calisthénie : le coach garde Lourd ; sans réponse : Hypertrophie après tout bloc, comme le premier (24/12/2026, écart 1.18)', () => {
+    expect(chaine('calisthenie', 'mix', 4)).toEqual(['lourd', 'mix', 'lourd', 'mix']);
+    [undefined, null, ''].forEach((o) => {
+      ['mix', 'lourd', 'hypertrophie'].forEach((z) => expect(chaine(o, z, 3)).toEqual(['hypertrophie', 'hypertrophie', 'hypertrophie']));
+      expect(M.blocSuivant(bloc('mix'), false, o).zone).toBe(M.zoneDuPremierBloc(o));
     });
   });
   test('une phase ne change pas, quel que soit le but', () => {
@@ -99,11 +101,11 @@ describe('D1 — la carte de fin de bloc', () => {
       expect(k.commencer).toBe('Commencer le bloc Lourd');
     });
   });
-  test('sans réponse : Lourd, dit en un fait, sans comparaison ni but deviné', () => {
+  test('sans réponse : Hypertrophie, dite en un fait, sans comparaison ni but deviné', () => {
     [undefined, null].forEach((o) => {
       const k = carte(bloc('mix'), o);
-      expect(k.suivant).toBe('Le suivant\u00a0: Lourd (3-5) sur tes mouvements à la barre, 4 semaines, décharge la dernière semaine. Les autres exercices gardent leur zone.');
-      expect(k.commencer).toBe('Commencer le bloc Lourd');
+      expect(k.suivant).toBe('Le suivant\u00a0: Hypertrophie (9-12) sur tes mouvements à la barre, 4 semaines, décharge la dernière semaine. Les autres exercices gardent leur zone.');
+      expect(k.commencer).toBe('Commencer le bloc Hypertrophie');
       expect(JSON.stringify(k)).not.toMatch(/programmes de force|assidu|séances de suite|absence/);
     });
   });

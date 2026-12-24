@@ -3006,8 +3006,7 @@
   // 20/11/2026 (MOTEUR §9.15.5 delta) — `chauffe_plus` (`{ slug, serie }`) : « + Chauffe » sur un exercice qui a déjà ses chauffes ; la série
   // nommée est hors de la montée, chargée au milieu du dernier saut (I247). `chauffes_auto` peut porter `programme: true` (un programme du
   // coach, I250 : le fait « la personne les ajoute » ne le compte pas).
-  // 15/12/2026 — `chauffes_calage_refus` (`{ slug }`) : « Non, tout est du travail » à la fin du calage ; `plan.js` (`calageDuPlan`) le lit : la proposition ne revient pas pour l'exercice.
-  var GESTES_CHAUFFES = ['chauffes_ajoutees', 'chauffes_auto', 'chauffes_annulees', 'chauffes_silence', 'chauffes_silence_annule', 'chauffe_plus', 'chauffes_calage_refus', 'chauffes_calage_rangees'];
+  var GESTES_CHAUFFES = ['chauffes_ajoutees', 'chauffes_auto', 'chauffes_annulees', 'chauffes_silence', 'chauffes_silence_annule', 'chauffe_plus'];
   // 250 (L9, « Lire mes notes ») — les RÉPONSES de la personne aux propositions du coach sur ses notes : `note_prise` (✓), `note_refusee` (✕),
   // `note_annulee` (« Annuler »), `{ geste, slug, genre }`, `genre` ∈ `effort` · `type_serie` · `reglage` (sinon le geste ne s'écrit
   // pas). AUCUN TEXTE DE NOTE dans un geste. Écrits par `Seance.noterGeste` depuis `app.js`, jamais ailleurs ; `equilibres.js` ne les lit pas
@@ -3017,7 +3016,9 @@
   // PR 2 — « Sans coach cette fois » et « Remettre le coach » : `{ geste, slug }` (mesure ; la marque elle-même vit sur l'occurrence).
   var GESTES_SANS_COACH = ['sans_coach', 'coach_remis'];
   // 23/12/2026 — `calage_question` (`{ slug }`) : la recherche de charge a POSÉ la question « Il t'en restait combien ? » sur cet exercice, dans cette séance (écrit au geste de validation, jamais au rendu). Le moteur compte les séances où elle est restée sans réponse (`chargeARechercher` : deux de suite arrêtent la recherche). Aucune colonne : `sessions.gestes`.
-  var GESTES_CALAGE = ['calage_question'];
+  // 24/12/2026 (les essais guidés) — `essai_de_plus` (`{ slug, serie }`) : « Un essai de plus » a posé la série `serie` (jamais lu comme « + Série » : la routine ne change pas) ;
+  // `essai_refus` (`{ slug }`) : « M'arrêter là » ; `barre_gardee` (`{ slug }`) : « Garder cette barre ». `plan.js` (`calageDuPlan`) les lit.
+  var GESTES_CALAGE = ['calage_question', 'essai_de_plus', 'essai_refus', 'barre_gardee'];
   // 16/11/2026 (« Essayer la marche ») — `{ geste, slug: départ, vers: marche }` : « Essayer », « Annuler », « Remettre <départ> »,
   // « Continuer », et « Oui, dans <routine> » à la fin. Une mesure : `equilibres.js` ne les lit pas.
   var GESTES_MARCHE = ['marche_essayee', 'marche_annulee', 'marche_remise', 'marche_continuee', 'marche_routine'];
@@ -3057,13 +3058,8 @@
     // d'autre) ; absents quand le choix vient du catalogue.
     if ((g.geste === 'remplacement' || g.geste === 'machine_prise') && typeof g.rang === 'number' && g.rang >= 0 && isFinite(g.rang) &&
         typeof g.lignes === 'number' && g.lignes > g.rang && isFinite(g.lignes)) { o.rang = Math.floor(g.rang); o.lignes = Math.floor(g.lignes); }
-    if (g.geste === 'chauffe_plus') { if (typeof g.serie !== 'string' || !g.serie) return null; o.serie = g.serie; }
+    if (g.geste === 'chauffe_plus' || g.geste === 'essai_de_plus') { if (typeof g.serie !== 'string' || !g.serie) return null; o.serie = g.serie; }
     if (g.geste === 'chauffes_auto' && g.programme === true) o.programme = true;
-    if (g.geste === 'chauffes_calage_rangees') {
-      var ix = Array.isArray(g.indices) ? g.indices.filter(function (x) { return typeof x === 'number' && x >= 0 && isFinite(x); }).map(Math.floor) : [];
-      if (!ix.length) return null;
-      o.indices = ix;
-    }
     if (GESTES_NOTES.indexOf(g.geste) >= 0) {
       if (GENRES_NOTES.indexOf(g.genre) < 0) return null;
       o.genre = g.genre;

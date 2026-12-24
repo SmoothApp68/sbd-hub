@@ -121,12 +121,12 @@ describe('187 — le calage : intermédiaire et plus', () => {
   });
 });
 
-describe('187 — le libellé : « On trouve ta charge », sans nombre de séries figé', () => {
+describe('187 — le libellé : « Essai N », sans nombre de séries figé', () => {
   test('aucun « 3 séries » ni aucun nombre de séries', () => {
     [barre(), barre({ series: [faite(20, 8, 'reste_2')] }),
      M.calagePremiereFois({ equipement: 'barre', reps: 8, debutant: false, prochain: 'chauffe', series: [] })].forEach((c) => {
       const l = M.libellesCalage(c);
-      expect(l.titre).toBe('On trouve ta charge');
+      expect(l.titre).toMatch(c.approcheRestante ? /^On trouve ta charge$/ : /^Essai [12] : /);
       expect(JSON.stringify(l)).not.toMatch(/\d\s*séries?/);
     });
   });
@@ -157,7 +157,7 @@ describe('187 — le nombre de séries vient de la séance : routines à 1, 2, 4
       let se = seanceDe(N);
       let x = planDe(se).exercices[0];
       expect(x.lignes).toHaveLength(N);
-      expect(x.calage.libelles.titre).toBe('On trouve ta charge');
+      expect(x.calage.libelles.titre).toMatch(/^Essai 1 : 20.kg.×.8$/);
       expect(propositions(x)[0]).toBe(20);
       for (let j = 0; j < N - 1; j++) {
         se = fait(se, j, propositions(x)[j], 8, 'reste_3_plus');
@@ -181,10 +181,10 @@ describe('187 — le nombre de séries vient de la séance : routines à 1, 2, 4
   test('M51 — toutes les séries faites : le titre donne le résultat, plus aucune consigne', () => {
     let se = seanceDe(1);
     se = fait(se, 0, 40, 8, 'reste_1');
-    expect(planDe(se).exercices[0].calage.libelles).toMatchObject({ titre: expect.stringMatching(/^Ta charge de départ : 40.kg × 8\.$/), consigne: null });
+    expect(planDe(se).exercices[0].calage.libelles).toMatchObject({ titre: expect.stringMatching(/^Ta charge : 40.kg.×.8$/), consigne: null });
     let dur = seanceDe(1);
     dur = fait(dur, 0, 40, 3, 'reste_0');
-    expect(planDe(dur).exercices[0].calage.libelles.titre).toMatch(/^Ta dernière série : 40.kg × 3\.$/);
+    expect(planDe(dur).exercices[0].calage.libelles.titre).toMatch(/^Pas encore ta charge$/);
   });
 
   test('⚠️ une série AJOUTÉE en cours de route : elle reçoit la proposition de la règle, la série validée reste figée', () => {

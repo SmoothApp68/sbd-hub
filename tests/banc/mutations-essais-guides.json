@@ -1,0 +1,5 @@
+[
+ { "nom": "eg-encadree", "fichier": "v2/js/moteur.js", "ancien": "auDessus >= haute - 1e-9) r.encadree = lo;", "nouveau": "auDessus >= haute - 1e-9) r.encadree = null;", "banc": "aucun", "unitaires": ["tests/unit/v2-essais-guides.test.js"] },
+ { "nom": "eg-temps", "fichier": "v2/js/plan.js", "ancien": "&& !tempsCompte(e, gestes)\n", "nouveau": "\n", "banc": "aucun", "unitaires": ["tests/unit/v2-essais-guides.test.js"] },
+ { "nom": "eg-barre-finie", "fichier": "v2/js/plan.js", "ancien": "r.auPlancher && !r.finie &&", "nouveau": "r.auPlancher &&", "banc": "aucun", "unitaires": ["tests/unit/v2-essais-guides.test.js"] }
+]

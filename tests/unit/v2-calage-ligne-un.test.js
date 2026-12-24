@@ -47,7 +47,7 @@ describe('lot 5 n° 6 — la ✓ de la ligne 1 et « Partir de là » donnent le
     const x = planDe(valider(seanceDe(false), 0, 80, 8));
     expect(x.calage.mode).toBe('habituelle');
     expect(x.calage.habituelle).toBe(80);
-    expect(x.calage.libelles.consigne).toBe('Après chaque série, dis-moi combien il t’en restait : je te propose la suivante.');
+    expect(x.calage.libelles.consigne).toBeNull();
     expect(JSON.stringify(x.calage.libelles)).not.toMatch(/chauffe/);
   });
 
@@ -66,7 +66,7 @@ describe('lot 5 n° 6 — la ✓ de la ligne 1 et « Partir de là » donnent le
     expect(fait.mode).toBe('approches');
     expect(fait.habituelle).toBeNull();
     // les deux approches sont faites : il n'en reste aucune à faire, le coach n'en parle plus
-    expect(M.libellesCalage(fait).consigne).not.toMatch(/chauffe/);
+    expect(M.libellesCalage(fait).consigne).toBeNull();
   });
 
   test('un débutant garde son mode : la barre vide, aucune charge habituelle induite', () => {

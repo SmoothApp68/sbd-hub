@@ -1706,9 +1706,9 @@ const NOTIONS = [
       'le rappel de phase (`jourCalendaire`) — pas une soustraction de millisecondes à l’écran. 66A : « pas encore ' +
       'dépassé » (§5 ter.3, un record d’au moins 12 mois) se compte de même.' },
   { notion: 'la déclaration « J’ai moins de temps en ce moment » (`temps_reponse = moins`)', pr: 'correctif 27/11/2026',
-    module: 'moteur.js', fonction: 'disaitMoinsDeTemps', lecteurs: ['deraille.js'],
+    module: 'moteur.js', fonction: 'disaitMoinsDeTemps', lecteurs: ['deraille.js', 'plan.js'],
     raison: 'MOTEUR §9.18 et §9.24 (27/11/2026, décision 77) : une seule lecture de la réponse. `reponseDeTemps` ouvre la carte de ' +
-      '« J’ai peu de temps » ; la semaine qui déraille n’ajoute rien (ni « Répartir » ni « Ajouter »). Aucun littéral « moins » ailleurs.' },
+      '« J’ai peu de temps » ; la semaine qui déraille n’ajoute rien (ni « Répartir » ni « Ajouter ») ; la recherche de charge ne propose pas « Un essai de plus » (24/12/2026). Aucun littéral « moins » ailleurs.' },
   { notion: 'le temps déclaré qu’un programme peut remplir (« J’ai de la marge » compris ; muet quand le coach se tait)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'dureeARemplir', lecteurs: ['app.js'],
     par: ['cibleDuProgramme'],

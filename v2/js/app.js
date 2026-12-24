@@ -9291,7 +9291,7 @@
     // 23/12/2026 — la recherche de charge pose sa question sur cet exercice : le fait s'écrit UNE fois par séance et par exercice (un geste, `calage_question`), au geste, jamais au rendu.
     if (!enEdition() && planDeLExercice(iExo) && planDeLExercice(iExo).calage
         && !(Array.isArray(seance.gestes) && seance.gestes.some(function (g) { return g && g.geste === 'calage_question' && g.slug === exo.exercise_slug; }))) {
-      seance = Seance.noterGeste(seance, { geste: 'calage_question', slug: exo.exercise_slug });
+      seance = Seance.noterGeste(seance, { geste: 'calage_question', slug: exo.exercise_slug, vise: planDeLExercice(iExo).calage.n });
     }
     // 24/12/2026 — une figure un jour sans tenue max : le choix du coach s'écrit avec la première série validée (`Seance.choisirLaTenueMax`), jamais au rendu.
     if (!enEdition() && planDeLExercice(iExo) && planDeLExercice(iExo).figure && planDeLExercice(iExo).figure.sansMax) {

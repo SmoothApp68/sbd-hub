@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "ct-sans-lecture",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "se = seanceDeRecherche(se, chargeDeLaRecherche(g, series, options));",
+  "nouveau": "se = seanceDeRecherche(se, null);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-essais-guides.test.js"
+  ]
+ },
+ {
+  "nom": "ct-plus-legere-gagne",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "nombre(tenue.charge) > nombre(der.charge) + 1e-9) der = tenue;",
+  "nouveau": "nombre(tenue.charge) > nombre(der.charge) + 1e-9) der = der;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-essais-guides.test.js"
+  ]
+ },
+ {
+  "nom": "ct-rouvre-une-charge-trouvee",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (vues[vues.length - 1].trouvee) return null;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-essais-guides.test.js"
+  ]
+ }
+]

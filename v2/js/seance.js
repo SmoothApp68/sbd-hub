@@ -3016,6 +3016,7 @@
   // PR 2 — « Sans coach cette fois » et « Remettre le coach » : `{ geste, slug }` (mesure ; la marque elle-même vit sur l'occurrence).
   var GESTES_SANS_COACH = ['sans_coach', 'coach_remis'];
   // 23/12/2026 — `calage_question` (`{ slug }`) : la recherche de charge a POSÉ la question « Il t'en restait combien ? » sur cet exercice, dans cette séance (écrit au geste de validation, jamais au rendu). Le moteur compte les séances où elle est restée sans réponse (`chargeARechercher` : deux de suite arrêtent la recherche). Aucune colonne : `sessions.gestes`.
+  // 24/12/2026 — `vise` : les reps visées par la recherche (`x.calage.n`). La base ne garde pas la visée d'une série : sans elle, la séance d'après ne pourrait pas relire si la charge a été trouvée (`chargeDeLaRecherche`).
   // 24/12/2026 (les essais guidés) — `essai_de_plus` (`{ slug, serie }`) : « Un essai de plus » a posé la série `serie` (jamais lu comme « + Série » : la routine ne change pas) ;
   // `essai_refus` (`{ slug }`) : « M'arrêter là » ; `barre_gardee` (`{ slug }`) : « Garder cette barre ». `plan.js` (`calageDuPlan`) les lit.
   var GESTES_CALAGE = ['calage_question', 'essai_de_plus', 'essai_refus', 'barre_gardee'];
@@ -3053,6 +3054,7 @@
     if ((g.geste === 'remplacement' || GESTES_MARCHE.indexOf(g.geste) >= 0) && !slug(g.vers)) return null;
     if (slug(g.vers)) o.vers = g.vers;
     if (g.geste === 'ajout_serie') o.n = g.n > 0 ? Math.floor(g.n) : 1;
+    if (g.geste === 'calage_question' && typeof g.vise === 'number' && g.vise >= 1 && isFinite(g.vise)) o.vise = Math.round(g.vise);
     if (g.geste === 'reprise_figure' && slug(g.de) && g.de !== g.slug) o.de = g.de;
     // X08 — « Machine prise » et « Remplacer » : le rang du choix dans la liste montrée et le nombre de lignes montrées (deux entiers, rien
     // d'autre) ; absents quand le choix vient du catalogue.

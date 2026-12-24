@@ -9,7 +9,7 @@
   function dedans(x) { for (var i = 0; i < HEURES.length - 2 && x > HEURES[i + 1][0]; i++); var a = HEURES[i], b = HEURES[i + 1]; return a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0]); }
   function dehors(t) { for (var i = 0; i < HEURES.length - 2 && t > HEURES[i + 1][1]; i++); var a = HEURES[i], b = HEURES[i + 1]; return COUPE + a[0] + (t - a[1]) * (b[0] - a[0]) / (b[1] - a[1]); }
   function apres(t) { return t > COUPE ? t + DUREE : t; }
-  var toile, g, cA, cB, W = 2, H = 2, K = { R: null }, regard = { x: 0, y: 0 };
+  var toile, g, cA, cB, W = 2, H = 2, K = Object.create(A.K), regard = { x: 0, y: 0 };
 
   function poser(film, c, t, alpha) { film.regard.x = regard.x; film.regard.y = regard.y; film.dessiner(t); K.R = film.K.R; g.globalAlpha = alpha; g.drawImage(c, 0, 0, W, H); g.globalAlpha = 1; }
   function dessiner(t) {
@@ -30,8 +30,9 @@
   CHAPITRES.forEach(function (c, i) { if (i) CHAPITRES[i - 1].a = c.de; });
   var CHOCS = A.CHOCS.map(function (c) { return [apres(c[0])].concat(c.slice(1)); }).concat(B.CHOCS.filter(function (c) { return c[0] > HEURES[0][1] && (c[0] < 16.2 || c[0] > 38.5) && c[0] < 43.5; }).map(function (c) { return [dehors(c[0])].concat(c.slice(1)); })).sort(function (x, y) { return x[0] - y[0]; });
 
-  Film = { DUREE: A.DUREE + DUREE, CHAPITRES: CHAPITRES, CHOCS: CHOCS, PASSAGES: A.PASSAGES, ESSAI: A.ESSAI.map(apres).concat([COUPE + 3, COUPE + 8, COUPE + 14]), COUPE: COUPE, MONTEE: DUREE, creer: creer, dessiner: dessiner, taille: taille, regard: regard, K: K,
-    alleger: function () { A.alleger(); B.alleger(); }, infos: function () { return A.infos(); }, L: function () { return [W, H]; } };
+  // le reste (`F`, `K`…) est lu par les scènes du film autour, pendant qu'il se dessine
+  Film = Object.assign({}, A, { DUREE: A.DUREE + DUREE, CHAPITRES: CHAPITRES, CHOCS: CHOCS, ESSAI: A.ESSAI.map(apres).concat([COUPE + 3, COUPE + 8, COUPE + 14]), COUPE: COUPE, MONTEE: DUREE, creer: creer, dessiner: dessiner, taille: taille, regard: regard, K: K,
+    alleger: function () { A.alleger(); B.alleger(); }, L: function () { return [W, H]; } });
 
   // ── LE SON ──   les deux bandes, coupées aux mêmes heures que l'image, en fondu
   var piste = null;

@@ -5818,7 +5818,11 @@ const SETS_IMPORTES = [
       await page.evaluate(() => window.THCache.ecrireBrouillon('seance', null)).catch(() => {});
       base.sessions = base.sessions.filter((x) => x.statut !== 'en_cours');
     }
-    await aller('/saisie');
+    // 24/12/2026 — « cycles » joue 35 jours en arrière (`page.clock`) : plantée en route, elle laissait cette heure et ses blocs à toutes les
+    // suivantes. L'horloge de la page ne se remet que si elle s'est écartée de celle du banc (la toucher l'installerait).
+    const ecart = await page.evaluate((t) => Math.abs(Date.now() - t), Date.now()).catch(() => 0);
+    if (ecart > 60000) await page.clock.setSystemTime(new Date()).catch(() => {});
+    await retirerBlocsDeLAppareil();
   };
   // 143 — la vue que montre chaque onglet (racine : la liste des séances ; saisie : la saisie, ou la séance en cours).
   const VUES_DE_L_ONGLET = { racine: ['vue-liste'], saisie: ['vue-saisie', 'vue-seance'], progression: ['vue-progression'],
@@ -15793,16 +15797,9 @@ const SETS_IMPORTES = [
     base.blocs.length = nBlocsAvant; base.zones.length = nZonesAvant; base.sessions.length = nSessAvant; base.sets.length = nSetsAvant;
     ROUTINES.splice(ROUTINES.findIndex((r) => r.nom === 'Squat U221'), 1);
     base.profiles[0].objectif = null;
-    // L'APPAREIL AUSSI : la synchronisation ne retire jamais un bloc (`fondreBlocs`) ; sans ce geste le bloc Hypertrophie restait sur l'appareil
-    // pour toutes les sections suivantes (I37 les voyait sans objectif). Seuls le bloc et la ligne de zone de cette section partent.
-    await page.evaluate(async () => {
-      const ID = '00000000-0000-4000-8221-000000000001';
-      const blocs = await window.THCache.lireBrouillon('blocs');
-      if (Array.isArray(blocs)) await window.THCache.ecrireBrouillon('blocs', blocs.filter((b) => b && b.id !== ID));
-      const zones = await window.THCache.lireTout('zones');
-      await window.THCache.remplacerTout('zones', (zones || []).filter((z) => z.bloc_id !== ID));
-    }).catch(() => {});
-    await aller('/saisie');
+    // LES BLOCS DE LA SECTION PARTENT AVEC ELLE, du serveur ET de l'appareil (24/12/2026) : seul celui de 221 partait. Ceux de « Alpha U53 » et
+    // « Delta U53 » restaient, et leur semaine de décharge rendait neutre une des quatre séances que lit « gestes-routine » (carte absente).
+    await retirerBlocsDeLAppareil();
     base.profiles[0].anciennete = ancienneteAvantC53;
     ok('[C53] aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs.slice(0, 2)));
   }

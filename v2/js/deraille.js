@@ -512,7 +512,45 @@
     });
   }
 
+  // ── « COPIER LA SÉANCE » (24/12/2026, SOCIAL-V1 delta) : à la place de la prochaine séance, ou en plus ? ──
+  //
+  // `x = { copie: [exercices], suivante: { id, nom, exercices }, ensuite: { nom } | null, volume: { muscle: séries faites cette semaine }, catalogue: { slug: exo } }`.
+  // Rend `null` quand aucun muscle ne se croise : rien à demander. Sinon la phrase, les deux réponses, et celle que le coach conseille : « à la place » quand la
+  // moitié au moins des séries de la prochaine séance travaille des muscles que la copie travaille aussi ; en dessous, la remplacer laisserait la plus grande part de
+  // la séance de côté : « en plus ». La moitié est une convention à nous. Les muscles : ceux qui comptent pour 1 (`Semaine.musclesDeComptage`).
+  function musclesPleins(exo) {
+    return Semaine().musclesDeComptage(exo).filter(function (m) { return m.poids === 1; }).map(function (m) { return m.muscle; });
+  }
+  function questionDeLaCopie(x) {
+    var cat = x.catalogue || {}, S = Semaine(), M = Modele();
+    var de = structure({ exercices: x.copie }, cat), vers = structure(x.suivante, cat);
+    var enCopie = {}, communs = {}, total = 0, croisees = 0;
+    de.forEach(function (e) { if (e.tr > 0) musclesPleins(cat[e.slug]).forEach(function (m) { enCopie[m] = true; }); });
+    vers.forEach(function (e) {
+      var ici = musclesPleins(cat[e.slug]).filter(function (m) { return enCopie[m]; });
+      total += e.tr;
+      if (!(e.tr > 0) || !ici.length) return;
+      croisees += e.tr;
+      ici.forEach(function (m) { communs[m] = true; });
+    });
+    if (!croisees) return null;
+    var zones = S.ZONES.filter(function (z) { return z.muscles.some(function (m) { return communs[m]; }); })
+      .map(function (z) { return (z.cle === 'dos' ? 'le ' : 'les ') + z.libelle.toLowerCase(); });
+    // Le muscle commun que la copie charge le plus : ce qu'elle ajoute à la semaine.
+    var ajoute = volumeDeStructure(de, cat);
+    var m0 = Object.keys(communs).sort(function (a, b) { return (ajoute[b] || 0) - (ajoute[a] || 0) || (a < b ? -1 : 1); })[0];
+    var n = ajoute[m0] || 0, faites = (x.volume || {})[m0] || 0;
+    var dit = function (v) { return M.nombre(v, 1) + ' ' + M.pluriel(v, 'série'); };
+    var nom = nomCourt(x.suivante.nom);
+    return { routine: x.suivante.id, conseil: croisees * 2 >= total ? 'place' : 'plus',
+      texte: 'Ta prochaine séance, ' + nom + ', travaille aussi ' + M.enumerer(zones) + '. ' + S.libelleMuscle(m0) + ' : ' +
+        (faites > 0 ? dit(faites) + ' cette semaine, celle-ci en ajoute ' + M.nombre(n, 1) + '.' : 'celle-ci ajoute ' + dit(n) + ' à ta semaine.'),
+      place: { libelle: 'À la place de ' + nom, sous: x.ensuite ? 'Ensuite : ' + nomCourt(x.ensuite.nom) + '.' : '' },
+      plus: { libelle: 'En plus', sous: nom + ' reste ta prochaine séance.' } };
+  }
+
   var api = {
+    questionDeLaCopie: questionDeLaCopie,
     choixAReposer: choixAReposer,
     routineDuJour: routineDuJour, seanceFaiteLe: seanceFaiteLe, joursValides: joursValides,
     ECART: ECART, ECART_DEBUTANT: ECART_DEBUTANT,

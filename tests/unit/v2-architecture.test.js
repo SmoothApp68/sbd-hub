@@ -1194,9 +1194,9 @@ const NOTIONS = [
       '« d’où vient ce chiffre ») et par le jeu (les points des muscles) ; une seconde table finirait par dire autre chose. ' +
       '66A : la relecture de la semaine (§5 ter.1) compte les séries d’une routine par muscle avec ces poids.' },
   { notion: 'le compte d’une série par muscle (deux muscles principaux à 1 au plus, les autres à ½)', pr: '1250-U1',
-    module: 'semaine.js', fonction: 'musclesDeComptage', lecteurs: [],
+    module: 'semaine.js', fonction: 'musclesDeComptage', lecteurs: ['deraille.js'],
     par: ['sommeDesSeries', 'apportsParMuscle'],
-    raison: '24/12/2026 (Q27 A) : le constructeur comptait les adducteurs du squat pour ½ et l’écran pour 1 ; une seule règle, ' +
+    raison: '24/12/2026 : `Deraille.questionDeLaCopie` la lit pour « des muscles se croisent » (un soulevé ne croise pas le dos). 24/12/2026 (Q27 A) : le constructeur comptait les adducteurs du squat pour ½ et l’écran pour 1 ; une seule règle, ' +
       'lue par la somme et par la fenêtre « d’où vient ce chiffre ».' },
   { notion: 'la somme pondérée des séries par muscle (n séries × 1, ½, ¼, additionnées)', pr: '217-U1',
     module: 'semaine.js', fonction: 'sommeDesSeries', lecteurs: ['generateur.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js'],
@@ -2650,8 +2650,13 @@ const NOTIONS = [
     raison: 'fiche de spécialité (26/11/2026) : ce que le but change se lit à UN endroit, `Modele.SPECIALITES` ; un `=== \'force\'` écrit à la main dans le coach ou un écran redonnerait deux vérités. ' +
       'La table de vérité de `v2-specialite.test.js` fixe chaque case une fois.' },
   // 19/11/2026 — les pluriels : « 1 série », « 2 séries » ; « ta dernière séance » / « tes 8 dernières séances ». Une copie locale (equilibres.js) est retirée.
+  { notion: 'la séance du programme qu’une séance a tenue (sa routine, ou celle qu’une séance copiée remplace)', pr: 'correctif 24/12/2026',
+    module: 'modele.js', fonction: 'routineTenue', lecteurs: ['routines.js', 'faits.js', 'equilibres.js', 'app.js'],
+    interditAilleurs: { motif: /['"]a_la_place['"]/, sauf: { 'seance.js': 'le nom du geste, dans la liste de ceux qui s’écrivent' },
+      raison: 'le geste ne se lit que par `Modele.routineTenue`' },
+    raison: '« qu’est-ce qui suit ? », « a-t-elle eu lieu ? » et « combien de fois sautée ? » lisent le même fait ; les écarts et les statistiques d’une routine lisent `routine_id`.' },
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',

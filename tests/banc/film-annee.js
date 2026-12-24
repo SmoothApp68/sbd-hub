@@ -6,6 +6,7 @@
 //   · `1` (tout le monde) : cette machine est trop lente, donc l'app joue SEULE les écrans d'avant ;
 //   · une scène qui ne se charge pas : même secours ; un réseau qui pend : « Fermer » reste là ;
 //   · une année que le film ne sait pas dire (un tramway, une pile de médailles vide) : les écrans, sans charger une seule scène ;
+//   · le lien d'essai, dans la vraie app (faux Supabase) : il s'ouvre avant la synchronisation, qui attend sa fermeture ;
 //   · « Voir la suite » : les écrans choisis par la personne (Winter Arc) se jouent après le film ; « Fermer » ferme tout.
 //
 //   node tests/banc/film-annee.js            CAPTURES=<dossier> : une image par chapitre
@@ -13,6 +14,7 @@
 const path = require('path'), fs = require('fs'), R = path.join(__dirname, '../..');
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 const Garde = require('./garde-reseau.js'), Verrou = require('./verrou.js'), F = require('./fixtures/film-annee.js');
+const { U, fauxSupabase } = require('./cibles-44-48.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', CAPTURES = process.env.CAPTURES || null;
 if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
@@ -92,6 +94,27 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     b = await ouvrir(F.vue({ film: null }));
     verifier(await enEcrans(b.page, 20000) && !b.lus.length, 'le film fermé : les écrans, et pas un octet du film', b.lus.join(' '));
     await b.ctx.close();
+
+    console.log('\n══ LE LIEN D’ESSAI, DANS LA VRAIE APP');
+    const ctx = await nav.newContext({ viewport: { width: 360, height: 800 }, locale: 'fr-FR', timezoneId: 'Europe/Paris', serviceWorkers: 'block' });
+    await ctx.addInitScript((u) => localStorage.setItem('th-v2-auth', JSON.stringify({ access_token: 'faux', refresh_token: 'faux', expires_at: 4102444800, token_type: 'bearer', user: { id: u, email: 'film@test' } })), U);
+    const faux = fauxSupabase();
+    let synchros = 0;   // `HEAD sets` : la synchronisation compte les séries de la base avant de les lire
+    await ctx.route(/supabase\.co/, (r) => { if (r.request().method() === 'HEAD' && /\/sets(\?|$)/.test(r.request().url())) synchros++; return faux(r); });
+    const app = await ctx.newPage(), ouvert = () => app.evaluate(() => !document.getElementById('annee').hidden);
+    await app.goto('http://127.0.0.1:' + port + '/');
+    await app.waitForFunction(() => Promise.all([window.THCache.lireMeta('profil'), window.THCache.compterMagasin('series')]).then((x) => !!x[0] && x[1] > 0), null, { timeout: 60000 });
+    await app.waitForTimeout(1000);   // l'entrée finit d'écrire : le téléphone d'une personne qui a déjà ouvert l'app
+    synchros = 0;
+    await app.goto('http://127.0.0.1:' + port + '/?garde=0&bilan=2026&film=essai');
+    verifier(await app.waitForFunction(() => !document.getElementById('annee').hidden, null, { timeout: 20000 }).then(() => true, () => false), 'il ouvre « Ton année » sans la garde du coach');
+    await app.waitForTimeout(1500);
+    verifier(synchros === 0 && await ouvert(), 'la synchronisation attend sa fermeture', synchros);
+    await app.locator('#annee .fermer').first().click();
+    for (let i = 0; i < 50 && !synchros; i++) await app.waitForTimeout(200);
+    await app.waitForTimeout(2500);
+    verifier(synchros > 0 && !(await ouvert()), 'fermé, la synchronisation part, et il ne revient pas', synchros);
+    await ctx.close();
   } catch (e) { verifier(false, 'exception', e && e.stack); }
   await nav.close(); serveur.close();
   console.log('\n' + (ko ? '❌ ' + ko + ' contrôle(s) en échec' : '✅ le film de l’année : tout est vert') + '\n');

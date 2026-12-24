@@ -8189,7 +8189,7 @@
   // `[{ nom, series, repos, origine }]`, la structure telle qu'elle sera écrite.
   function rendreApercuRoutine(cible, vue) {
     vider(cible);
-    cible.appendChild(el('div', 'feuille-t', vue.titre || 'Nouvelle routine : aperçu'));
+    cible.appendChild(el('div', 'feuille-t', 'Nouvelle routine : aperçu'));
     var champs = el('div', 'champs-fin');
     champs.appendChild(champTexte('Nom', vue.nom, { max: R().NOM_MAX }, vue.surNom));
     cible.appendChild(champs);
@@ -8197,28 +8197,81 @@
     var liste = el('div', 'apercu-routine');
     (vue.lignes || []).forEach(function (l) {
       ligneDApercu(liste, l.nom, resumeStructure(l.series, l.repos, l.origine));
-      // social 3 — un exercice absent de MA salle est signalé sous son nom, avec « Changer » : jamais remplacé en silence.
-      if (l.manque) {
-        var mq = el('div', 'apercu-manque');
-        mq.appendChild(el('span', null, 'Pas dans ta salle : ' + l.manque));
-        var ch = el('button', 'discret apercu-changer', 'Changer');
-        ch.type = 'button';
-        ch.addEventListener('click', l.surChanger);
-        mq.appendChild(ch);
-        liste.appendChild(mq);
-      }
     });
     cible.appendChild(liste);
-    cible.appendChild(el('p', 'feuille-aide', vue.aide ||
+    cible.appendChild(el('p', 'feuille-aide',
       'Les reps sont des repères de départ ; les charges, c\u2019est moi qui te les propose à chaque séance.'));
     var err = el('p', 'erreur', vue.erreur || '');
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
-    entreeMenu(menu, vue.libelleCreer || 'Créer la routine', { classe: 'principal', surClic: vue.surCreer });
+    entreeMenu(menu, 'Créer la routine', { classe: 'principal', surClic: vue.surCreer });
     entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
+  }
+
+  // « COPIER LA SÉANCE » (24/12/2026, maquette `maquette-copier-24-12`) : ses exercices, mes charges, sa place dans ma semaine, puis commencer ou garder.
+  // vue = { titre, intro, inconnus, lignes: [{ nom, series, visee, manque, surChanger }], question: { texte, choix: [{ libelle, sous, choisi, surChoix }] } | null,
+  //         erreur, surCommencer, surGarder, surAnnuler }
+  function rendreApercuDeLaCopie(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'feuille-aide', vue.intro));
+    var liste = el('div', 'apercu-routine');
+    vue.lignes.forEach(function (l) {
+      var r = el('div', 'copie-ligne'), g = el('div', 'copie-g');
+      g.appendChild(el('b', null, l.nom));
+      // Un exercice absent de MA salle est signalé sous son nom, avec « Changer » : jamais remplacé en silence.
+      g.appendChild(el('small', null, l.manque ? 'Pas dans ta salle : ' + l.manque : l.series));
+      r.appendChild(g);
+      if (l.manque) {
+        var ch = el('button', 'discret copie-changer', 'Changer');
+        ch.type = 'button';
+        ch.setAttribute('aria-label', 'Changer ' + l.nom);
+        ch.addEventListener('click', l.surChanger);
+        r.appendChild(ch);
+      } else if (l.visee) r.appendChild(el('span', 'copie-visee', l.visee));
+      liste.appendChild(r);
+    });
+    cible.appendChild(liste);
+    if (vue.inconnus) cible.appendChild(el('p', 'feuille-aide', vue.inconnus));
+    if (vue.question) {
+      var q = el('div', 'copie-question');
+      q.setAttribute('role', 'radiogroup');
+      q.setAttribute('aria-label', 'Dans ta semaine');
+      q.appendChild(el('b', null, 'Dans ta semaine'));
+      q.appendChild(el('p', null, vue.question.texte));
+      vue.question.choix.forEach(function (c) {
+        var b = el('button', 'copie-choix');
+        b.type = 'button';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', c.choisi ? 'true' : 'false');
+        b.appendChild(el('i'));
+        var t = el('span', null, c.libelle);
+        if (c.sous) t.appendChild(el('small', null, c.sous));
+        b.appendChild(t);
+        b.addEventListener('click', c.surChoix);
+        q.appendChild(b);
+      });
+      cible.appendChild(q);
+    }
+    var err = el('p', 'erreur', vue.erreur || '');
+    err.setAttribute('role', 'alert');
+    cible.appendChild(err);
+    var menu = el('div', 'feuille-menu');
+    entreeMenu(menu, 'Commencer', { classe: 'principal', surClic: vue.surCommencer });
+    entreeMenu(menu, 'Garder en routine', { surClic: vue.surGarder });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
+    cible.appendChild(menu);
+    return cible;
+  }
+  function boutonCopier(parent, surCopier) {
+    if (!surCopier) return;
+    var b = el('button', 's-copier', 'Copier la séance');
+    b.type = 'button';
+    b.addEventListener('click', surCopier);
+    parent.appendChild(b);
   }
 
   // Quelle routine mettre à jour : la bibliothèque, dans son ordre.
@@ -13620,13 +13673,8 @@
       }
       d.appendChild(ex);
     });
-    // social 3 — « En faire une routine » : sous la liste, seulement quand la base rend la structure de cette séance (un mutuel, terminée).
-    if (r.surEnFaireUneRoutine && (r.detail || []).length) {
-      var rt = el('button', 'discret s-en-routine', 'En faire une routine');
-      rt.type = 'button';
-      rt.addEventListener('click', r.surEnFaireUneRoutine);
-      d.appendChild(rt);
-    }
+    // « Copier la séance » : sous la liste, seulement quand la base rend la structure de cette séance (un mutuel, terminée).
+    if ((r.detail || []).length) boutonCopier(d, r.surCopier);
     if (r.detailCache) d.appendChild(el('p', 's-gris s-cache s-detail-cache', r.detailCache));
     return d;
   }
@@ -14257,6 +14305,7 @@
         carte.appendChild(liste);
       }
       if (c.resume) carte.appendChild(el('small', 's-gris', c.resume));
+      boutonCopier(carte, c.surCopier);
       cible.appendChild(carte);
     });
   }
@@ -14774,7 +14823,7 @@
     rendreFeuilleDecharge: rendreFeuilleDecharge,
     rendreFeuilleSeance: rendreFeuilleSeance,
     rendreFeuilleEnFaireUneRoutine: rendreFeuilleEnFaireUneRoutine,
-    rendreApercuRoutine: rendreApercuRoutine,
+    rendreApercuRoutine: rendreApercuRoutine, rendreApercuDeLaCopie: rendreApercuDeLaCopie,
     rendreFeuilleChoixRoutine: rendreFeuilleChoixRoutine,
     rendreFeuilleSemaineDeTest: rendreFeuilleSemaineDeTest,
     rendreFeuilleMajRoutine: rendreFeuilleMajRoutine,

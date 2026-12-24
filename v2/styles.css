@@ -2283,11 +2283,19 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .apercu-ligne{display:flex;justify-content:space-between;gap:var(--e2);padding:7px 2px;
   border-bottom:1px solid var(--trait);font-size:13px}
 .apercu-nom{flex:1;min-width:0;overflow-wrap:anywhere}
-/* social 3 — « Pas dans ta salle : … » sous le nom d'un exercice de l'aperçu, avec « Changer ». Un fait, pas une alerte. */
-.apercu-manque{display:flex;justify-content:space-between;align-items:center;gap:var(--e2);padding:0 2px 7px;
-  border-bottom:1px solid var(--trait);font-size:12px;color:var(--texte-2)}
-.apercu-manque .apercu-changer{padding:4px 10px;min-height:32px}
-.s-en-routine{display:block;margin-top:var(--e3)}
+/* « Copier la séance » : l'aperçu (ses exercices, mes charges), « Pas dans ta salle » avec « Changer » (un fait, pas une alerte), la place dans la semaine. */
+.copie-ligne{display:flex;justify-content:space-between;align-items:center;gap:var(--e3);min-height:44px;padding:7px 2px;border-bottom:1px solid var(--trait);font-size:14px}
+.copie-g{flex:1;min-width:0;overflow-wrap:anywhere}
+.copie-g small,.copie-choix small{display:block;color:var(--texte-2);font-size:12px;font-weight:400}
+.copie-visee{flex:0 0 auto;text-align:right}
+.copie-changer{min-height:44px;padding:4px 12px}
+.copie-question{margin:var(--e3) 0 0;padding:12px;background:var(--panneau-2);border:1px solid var(--trait);border-radius:var(--r-petit);font-size:14px}
+.copie-question p{margin:4px 0 6px;color:var(--texte-2);font-size:13px;line-height:1.4}
+.copie-choix{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 0;background:none;border:0;color:var(--texte);font-size:14px;line-height:1.3;text-align:left}
+.copie-choix i{flex:0 0 auto;width:20px;height:20px;border:2px solid var(--texte-3);border-radius:50%}
+.copie-choix[aria-checked="true"] i{border:6px solid var(--accent)}
+.s-copier{display:block;width:100%;min-height:44px;margin-top:var(--e3);padding:8px var(--e3);background:var(--panneau-2);color:var(--texte);
+  border:1px solid var(--trait);border-radius:var(--r-bouton);font-size:14px;font-weight:700}
 .origine-seance{margin:0;padding:var(--e2) var(--e4);font-size:13px;color:var(--texte-2)}
 .origine-seance[hidden]{display:none}
 .apercu-texte{color:var(--texte-2);text-align:right;font-variant-numeric:tabular-nums;max-width:60%}

@@ -202,7 +202,7 @@
         if (!(x.exercise_slug in rangs) || r < rangs[x.exercise_slug]) rangs[x.exercise_slug] = r;
       });
       ordreDes = Object.keys(rangs).sort(function (a, b) { return rangs[a] - rangs[b] || (a < b ? -1 : 1); });
-      var seance = { id: s.id, debut: s.debut, fin: s.fin || null, statut: s.statut || null, routine_id: s.routine_id || null, lundi: lundi, jour: jourCivil, slugs: slugs,
+      var seance = { id: s.id, debut: s.debut, fin: s.fin || null, statut: s.statut || null, routine_id: s.routine_id || null, routine_tenue: Modele().routineTenue(s), lundi: lundi, jour: jourCivil, slugs: slugs,
                      gestes: liste(s.gestes).filter(function (g) { return g && /^(raccourci|machine_prise|remplacement|ajout_serie|retrait)$/.test(g.geste); }), series: series, nTravail: travail.length, prevu: liste(s.prevu), ordre: ordreDes,
                      allegee: s.decharge === true || Moteur().dansPeriodes(e.periodesAllegees, jourCivil),
                      // Second lot de la reprise (23/12/2026) : le coach a retiré des séries à cette séance (`reprise_series`).
@@ -939,7 +939,7 @@
     var routines = liste(e.routines);
     // La même séance de la routine, sautée : les semaines (parmi les 8) sans aucune séance de cette routine.
     var sauts = routines.map(function (r) {
-      var n = ws.filter(function (w) { return !w.seances.some(function (s) { return s.routine_id === r.id; }); }).length;
+      var n = ws.filter(function (w) { return !w.seances.some(function (s) { return s.routine_tenue === r.id; }); }).length;
       return { r: r, n: n };
     }).filter(function (x) { return routines.length > 1 && x.n > 0; }).sort(function (a, b) { return b.n - a.n; });
     var sens = null, tenu = 0, parLaSeance = null;

@@ -28,20 +28,21 @@
     recap: function () { clic('#toast-recap button'); setTimeout(function () { var f = document.querySelector('.pouls-fin'); dire('RECAP ' + (f ? f.innerText.replace(/\s+/g, ' ').slice(0, 300) + ' traces=' + document.querySelectorAll('.pouls-trace').length : 'absent')); }, 2500); },
     accueil: function () { location.href = '/saisie'; }
   };
-  var vu = Number(sessionStorage.getItem('vu') || 0), prete = false, importVu = '';
+  var vu = Number(localStorage.getItem('essai-vu') || 0), prete = false, importVu = '';
   setInterval(function () {
-    if (!prete && bouton()) { prete = true; dire('prete ' + location.pathname + ' enveloppe=' + sessionStorage.getItem('th-v2-enveloppe') + ' permission=' + Notification.permission); }
+    if (!prete && (bouton() || document.querySelector('#vue-seance .ligne-serie') || parTexte('Reprendre'))) { prete = true; dire('prete ' + location.pathname + ' enveloppe=' + sessionStorage.getItem('th-v2-enveloppe') + ' permission=' + Notification.permission); }
     var i = lire('#import-hevy'); if (i !== '-' && i !== importVu) { importVu = i; dire('IMPORT ' + i); }
     fetch('/ordre').then(function (r) { return r.json(); }).then(function (o) {
-      if (!o.n || o.n <= vu) return; vu = o.n; sessionStorage.setItem('vu', String(vu));
+      if (!o.n || o.n <= vu) return; vu = o.n; localStorage.setItem('essai-vu', String(vu));
       if (ORDRES[o.quoi]) ORDRES[o.quoi]();
       if (o.quoi === 'demarrer') { bouton().click(); setTimeout(function () { dire('seance ' + document.querySelectorAll('#vue-seance .ligne-serie').length + ' lignes'); }, 2500); }
       if (o.quoi === 'valider') {
-        var l = document.querySelectorAll('#vue-seance .ligne-serie')[o.s], c = l.querySelectorAll('input');
+        var l = document.querySelectorAll('#vue-seance .ligne-serie')[o.s]; if (!l) { dire('LIGNE ABSENTE ' + location.pathname); return; } var c = l.querySelectorAll('input');
         [[c[0], '80'], [c[c.length - 1], '8']].forEach(function (x) { x[0].value = x[1]; x[0].dispatchEvent(new Event('input', { bubbles: true })); x[0].dispatchEvent(new Event('change', { bubbles: true })); });
         l.querySelector('.ok-serie').click(); setTimeout(function () { dire('barre du repos : ' + lire('#repos')); }, 1500);
       }
       if (o.quoi === 'lire') dire('barre du repos : ' + lire('#repos') + ' ; pourquoi : ' + lire('#repos-seance'));
+      if (o.quoi === 'seance') { var l = document.querySelector('#vue-seance .ligne-serie'); if (!l || !l.getBoundingClientRect().height) { var b = parTexte('Reprendre'); dire(b ? 'reprise' : 'reprise par adresse'); if (b) b.click(); else location.href = '/en-cours'; } else dire('seance deja la'); }
       if (o.quoi === 'recharger') location.reload();
       if (o.quoi === 'refuser') { localStorage.setItem('essai-refuse', '1'); dire('site refuse'); }
       if (o.quoi === 'permettre') { localStorage.removeItem('essai-refuse'); dire('site permis'); }

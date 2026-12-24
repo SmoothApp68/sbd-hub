@@ -3,9 +3,11 @@
 S=/tmp/sortie; mkdir -p $S; P=app.trainbase; C=com.android.chrome; N=android.permission.POST_NOTIFICATIONS; LA=0
 source <(grep -E '^(dis|ordre|photo|compte|service|eteindre|rallumer|textes|relever|deplier|place|cartes|app)\(\)' essai/essai.sh)
 source <(grep -E '^toucher\(\)' essai/montre.sh)
+app() { local n; n=$(cat /tmp/la 2>/dev/null || echo 0); grep " APP " /tmp/page.log | tail -n +$((n+1)) | grep -vE "MONTRE rien|PONT" | cut -d' ' -f3- | tr '\n' '|' | cut -c1-500; grep -c " APP " /tmp/page.log > /tmp/la; }
+ouverte_en_grand() { adb shell input keyevent 224; sleep 1; deplier; adb shell input keyevent 224; sleep 1; adb exec-out screencap -p > /tmp/ecran.png; tesseract /tmp/ecran.png /tmp/ecran --psm 11 tsv 2>/dev/null; dis "carte dépliée : $(cut -f12 /tmp/ecran.tsv | grep -v '^ *$' | tr '\n' ' ' | cut -c1-250)"; }
 quand() { adb shell dumpsys notification --noredact | grep -A60 "NotificationRecord(.*pkg=$P.*id=7401 " | grep -oE "(mW|w)hen=[0-9]+" | head -1 | grep -oE "[0-9]+"; }
 prets() { grep -c "APP prete" /tmp/page.log; }
-ouvrir() { local n; n=$(prets); adb shell am force-stop $C; adb shell am force-stop $P; sleep 2; adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; for i in $(seq 40); do [ "$(prets)" -gt "$n" ] && break; grep -q "x" /dev/null; [ "$i" = 14 ] && [ -n "$1" ] && break; sleep 3; done; sleep 4; dis "ouverte : $(app)"; }
+ouvrir() { local n; n=$(prets); adb shell am force-stop $C; adb shell am force-stop $P; sleep 2; adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; for i in $(seq 40); do [ "$(prets)" -gt "$n" ] && break; grep -q "x" /dev/null; [ "$i" = 14 ] && [ -n "$1" ] && break; sleep 3; done; sleep 4; [ -n "$1" ] && { ordre seance 0; sleep 9; }; dis "ouverte : $(app)"; }
 valider() { ordre valider $1; sleep 6; }
 lire() { ordre lire 0; sleep 2; dis "$1 : $(app)"; }
 toucher_image() { local p; p=$(place "$1"); [ -z "$p" ] && { dis "« $1 » pas vu"; return 1; }; adb shell "input keyevent 224; sleep 1; input tap $p"; sleep 3; }
@@ -22,7 +24,7 @@ adb shell locksettings set-pin 1234; adb shell settings put secure lock_screen_l
 
 dis "1. CHROME MUET (ses notifications coupées), Android d'accord"
 taire $C; ouvrir; ordre demarrer 0; sleep 6; valider 0; dis "repos : $(cartes) ; $(app) ; service : $(service | tr '\n' ' ' | cut -c1-200)"
-eteindre; dis "écran éteint : $(cartes)"; relever; photo 1-verrouille; A=$(quand); toucher_image "[+]15 s"; B=$(quand); relever; toucher_image "−15 s"; D=$(quand); dis "heure de fin : +15 = $((B-A)) ms, puis −15 = $((D-B)) ms"
+eteindre; dis "écran éteint : $(cartes)"; relever; photo 1-verrouille; A=$(quand); ouverte_en_grand; photo 1-depliee; toucher_image "+15"; B=$(quand); toucher_image "15" ; D=$(quand); dis "heure de fin : +15 = $((B-A)) ms, puis −15 = $((D-B)) ms ; page : $(app)"
 relever; toucher_image "Passer"; dis "après Passer : $(cartes)"; rallumer; sleep 3; lire "de retour ($(cartes))"
 
 dis "2. SITE REFUSÉ, écran éteint jusqu'à la fin"
@@ -35,7 +37,7 @@ valider 2; NB=$(prets); adb shell input keyevent 3; sleep 3; adb shell cmd statu
 dis "devant : $(adb shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | cut -c1-120) ; pages chargées en plus : $(( $(prets) - NB )) ; $(cartes)"; adb shell cmd statusbar collapse; lire "la page"
 dis "3 bis. PAGE ROUVERTE pendant le repos"; ouvrir oui; dis "$(cartes)"; lire "la page"
 
-dis "3 ter. PAGE RECHARGÉE en plein repos, puis écran éteint jusqu'à la fin"; adb logcat -b events -c; NB=$(prets); ordre recharger 0; sleep 15; FIN=$(quand); dis "pages en plus : $(( $(prets) - NB )) ; $(cartes) ; service : $(adb shell dumpsys activity services $P | grep -E 'ServiceRecord|isForeground=true' | tr '\n' ' ' | cut -c1-200)"; eteindre; adb shell dumpsys deviceidle force-idle >/dev/null
+dis "3 ter. PAGE RECHARGÉE en plein repos, puis écran éteint jusqu'à la fin"; adb logcat -b events -c; NB=$(prets); ordre recharger 0; sleep 12; ordre seance 0; sleep 6; FIN=$(quand); dis "pages en plus : $(( $(prets) - NB )) ; $(cartes) ; service : $(adb shell dumpsys activity services $P | grep -E 'ServiceRecord|isForeground=true' | tr '\n' ' ' | cut -c1-200)"; eteindre; adb shell dumpsys deviceidle force-idle >/dev/null
 M=$(( ${FIN:-0}/1000 - $(date +%s) + 8 )); [ $M -gt 0 ] && [ $M -lt 400 ] && sleep $M; T=$(adb logcat -b events -v epoch -d | grep notification_enqueue | grep "$P,7402" | tail -1 | grep -oE "[0-9]{10}\.[0-9]+" | head -1); dis "à la fin : $(cartes) ; écart : $(echo "$T $FIN" | awk '{printf "%.1f s", $1-$2/1000}')"; adb shell dumpsys deviceidle unforce >/dev/null; rallumer; sleep 3; lire "de retour ($(cartes))"
 
 dis "4. ANDROID REFUSE : l'app dit pourquoi"

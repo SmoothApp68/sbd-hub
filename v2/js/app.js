@@ -6631,10 +6631,11 @@
   // deux côtés séparément les ferait diverger — la ligne monterait sous une
   // identité, puis serait remplacée sous une autre au geste suivant.
   async function reparerIdentifiantsManquants() {
-    var avant = seance;
+    var avant = seance, g = generation;
     if (seance) {
       // `sauverSeance` sème et écrit le brouillon réparé.
       await sauverSeance();
+      if (!generationValide(g)) return;   // R58-1 : la session a fini pendant l'écriture, la mémoire est vide ; le disque a tout
       // Et si cette séance attendait déjà, son intention se repose depuis le
       // modèle : `poser` compresse sur la même clé, remonte la version et
       // remet `bloquee` à null — le déblocage et la réparation sont le même

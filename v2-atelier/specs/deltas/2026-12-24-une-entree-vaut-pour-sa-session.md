@@ -11,5 +11,7 @@ sur l'écran de connexion, sans un mot, jusqu'à un rechargement.
    oublié (le disque le garde).
 2. **Une entrée dont la session a fini n'absorbe plus personne** (`entrer`) : la connexion suivante, même du même compte, attend son tour puis
    entre pour de vrai.
+3. **Une réparation de l'entrée s'arrête aussi** (`reparerIdentifiantsManquants`, R58-1) : la session finie pendant l'écriture de la séance laissait
+   « L'app n'a pas pu démarrer » devant l'écran de connexion.
 
-Test : `tests/unit/v2-reentree.test.js` (R44-1).
+Tests : `tests/unit/v2-reentree.test.js` (R44-1), `tests/unit/v2-perte-de-seance-locale.test.js` (R58-1).

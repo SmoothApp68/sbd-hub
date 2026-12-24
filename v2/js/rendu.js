@@ -11820,6 +11820,13 @@
     continuer.disabled = !vue.bouton.actif;
     continuer.addEventListener('click', a.surContinuer);
     bas.appendChild(continuer);
+    // 24/12/2026 — une question reposée après coup se passe pour de bon (`Questionnaire.REPOSER`, `refus`).
+    if (vue.passer) {
+      var passer = el('button', 'q-passer', vue.passer);
+      passer.type = 'button';
+      passer.addEventListener('click', a.surPasser);
+      bas.appendChild(passer);
+    }
     page.appendChild(bas);
 
     cible.appendChild(page);

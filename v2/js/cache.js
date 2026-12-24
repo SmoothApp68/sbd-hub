@@ -477,9 +477,11 @@
     });
   }
 
-  function ecrireMeta(cle, valeur) {
+  function ecrireMeta(cle, valeur) { return ecrireMetas([[cle, valeur]]); }
+  // Plusieurs lignes qui n'ont de sens qu'ensemble, en UNE transaction : toutes, ou aucune.
+  function ecrireMetas(paires) {
     return operation(['meta'], 'readwrite', function (tx) {
-      tx.objectStore('meta').put({ cle: cle, valeur: valeur });
+      paires.forEach(function (p) { tx.objectStore('meta').put({ cle: p[0], valeur: p[1] }); });
       return finDe(tx);
     });
   }
@@ -634,6 +636,7 @@
     compterMagasin: compterMagasin,
     lireMeta: lireMeta,
     ecrireMeta: ecrireMeta,
+    ecrireMetas: ecrireMetas,
     viderTout: viderTout,
     changerDeCompte: changerDeCompte,
     lireFilesGardees: lireFilesGardees,

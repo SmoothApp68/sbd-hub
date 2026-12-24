@@ -398,7 +398,8 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
         viderTout: () => { journal.vide++; return Promise.resolve(); },
         // 117 (06 #6) — le changement de compte vide le cache (la file du compte qui part, gardée à part).
         changerDeCompte: () => { journal.vide++; return Promise.resolve({ rendue: [], gardees: {} }); },
-        ecrireMeta: (cle, v) => { journal.meta.push([cle, v]); return Promise.resolve(); }
+        ecrireMeta: (cle, v) => { journal.meta.push([cle, v]); return Promise.resolve(); },
+        ecrireMetas: (l) => { l.forEach((x) => journal.meta.push(x)); return Promise.resolve(); }
       },
       routines: ['x'], generationRoutines: 0, brouillon: {}, etatRoutines: {}, seance: {}, attente: [1], chrono: {},
       local: {}, journalDecide: true, remplissage: {},

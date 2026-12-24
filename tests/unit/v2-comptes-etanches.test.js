@@ -73,6 +73,7 @@ function bac(options) {
   const cache = {
     lireMeta: (c) => (o.stockageMuet ? echec() : Promise.resolve(meta[c] === undefined ? null : meta[c])),
     ecrireMeta: (c, v) => { meta[c] = v; return Promise.resolve(); },
+    ecrireMetas: (l) => { l.forEach(([c, v]) => { meta[c] = v; }); return Promise.resolve(); },
     lireTout: () => (o.stockageMuet ? echec() : Promise.resolve([])),
     lireBrouillon: () => (o.stockageMuet ? echec() : Promise.resolve(null)),
     lireAttente: () => (o.stockageMuet ? echec() : Promise.resolve([])),

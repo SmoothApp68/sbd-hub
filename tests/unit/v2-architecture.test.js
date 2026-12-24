@@ -1045,7 +1045,8 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['habituelleDe'] },
     raison: 'Q64 : la phrase d’une longue pause ne se dit que si AUCUN exercice n’a d’historique récent ; un exercice neuf seul garde la sienne.' },
   { notion: 'le débutant (« Moins d’un an » d’ancienneté)', pr: '111-U1',
-    module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js', 'construction.js'],
+    module: 'profil.js', fonction: 'estDebutant', lecteurs: ['app.js', 'generateur.js', 'construction-par-cibles.js', 'construction.js', 'questionnaire.js'],
+    // questionnaire.js : la table des questions à reposer (24/12/2026) ne propose pas d'enchaîner des exercices à un débutant.
     parAilleurs: { 'app.js': ['entreeDeLaSemaine', 'debutantDeLaSeance'], 'generateur.js': ['generer', 'neVeuxPas'], 'construction.js': ['repereBas'] },
     interditAilleurs: { motif: /(['"])moins_1_an\1\s*[;)]|===\s*(['"])moins_1_an\2/,
       raison: 'le débutant écrit en dur (« moins_1_an » comparé ou posé seul) : passer par `Profil.estDebutant`' },
@@ -1574,11 +1575,12 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'fourchetteDeReps', lecteurs: ['app.js'],
     raison: 'les bornes du poids du corps quand la consigne en porte, sinon celles de sa zone : `etiquetteZone` et la puce de la tête lisent la même.' },
   { notion: 'le silence du coach au profil (« Juste un carnet », MOTEUR I13 : le plan, la semaine allégée annoncée, le badge et la carte de fin de bloc)', pr: '60-U2',
-    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js', 'profil.js', 'comment-decide.js'],
+    module: 'moteur.js', fonction: 'coachSeTait', lecteurs: ['plan.js', 'app.js', 'profil.js', 'comment-decide.js', 'questionnaire.js'],
     parAilleurs: { 'plan.js': ['planDeSeance', 'verifierSilenceDuProgramme'],
+                   'questionnaire.js': ['questionManque'],   // 24/12/2026 : en « Juste un carnet », seule une question marquée `carnet` se repose
                    'comment-decide.js': ['page'],   // « Comment ton coach décide » dit que le coach se tait
                    'profil.js': ['repriseAProposer'],   // Q64 : « On repart en douceur ? » ne se demande jamais en « Juste un carnet »
-                   'app.js': ['semaineAllegeeEnCours', 'programmeDuDossierCalcule', 'rendreBandeauPhase'] },
+                   'app.js': ['semaineAllegeeEnCours', 'programmeDuDossierCalcule', 'rendreBandeauPhase', 'accueilDesQuestions'] },
     // La forme écrite à la main, hors du moteur : l'intention du PROFIL comparée à
     // « entretien » (`profil.intention === 'entretien'`), ou `intentionDe` appelée
     // avec le profil seul (`intentionDe(profil && profil.intention, null)`).

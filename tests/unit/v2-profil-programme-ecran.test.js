@@ -174,7 +174,7 @@ function extraire(nom) {
 }
 const FONCTIONS = ['ouvrirProgrammeProfil', 'ouvrirEcartesProfil', 'reprendreEcarte', 'ecrireReponse',
   'ouvrirFeuilleProfil', 'refaireMonProgramme', 'validerRefaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
-  'continuerQuestionnaire', 'reculerQuestionnaire', 'rendreQuestionnaire', 'ecransDuQuestionnaire', 'actualiserFaitsDuQuestionnaire'];
+  'continuerQuestionnaire', 'noterLesQuestionsPassees', 'reculerQuestionnaire', 'rendreQuestionnaire', 'ecransDuQuestionnaire', 'actualiserFaitsDuQuestionnaire'];
 
 const CATALOGUE = [
   { slug: 'squat_barre', nom: 'Squat (Barre)', mesure: 'charge_reps' },
@@ -194,6 +194,7 @@ function bac(options) {
     faits: { historiqueDesExercices: () => ({}), ceQueJeSais: () => (o.faits || { seances: 12, depuis: new Date(2026, 4, 1), rythme: 3.4, dureeMin: null, maximums: [], autres: [] }) },
     corpus: () => ({}),
     jourDuJour: () => '2026-10-08',
+    reponsesDesCartes: () => ctx.profil.cartes_semaine || {},
     questionnaire: null,
     gardeQuestionnaire: null,
     feuilleProfil: null,
@@ -296,7 +297,7 @@ describe('les gestes : « Refaire mon programme »', () => {
     expect(b.ctx.__q.bouton).toEqual({ libelle: 'Voir mon programme', actif: true });
     b.ctx.continuerQuestionnaire();                                          // sans réponse : rien ne s'écrit
     await new Promise((r) => setTimeout(r, 0));
-    expect(b.journal.poses).toEqual([{ seances_par_semaine: 5 }]);
+    expect(b.journal.poses).toEqual([{ seances_par_semaine: 5 }, { cartes_semaine: { 'question:supersets': { vu: '2026-10-08' } } }]);   // 24/12/2026 — « Enchaîner ? » laissée sans réponse : vue, la carte de l’accueil ne la reposera pas
     expect(b.ctx.questionnaire).toBeNull();
     expect(b.journal.ordre.filter((x) => x === 'saisie' || x === 'apercu')).toEqual(['saisie', 'apercu']);
     expect(b.journal.apercus).toBe(1);
@@ -357,7 +358,7 @@ describe('les gestes : « Refaire mon programme »', () => {
     b.ctx.continuerQuestionnaire();                                          // « Combien de tractions ? », sans réponse
     b.ctx.continuerQuestionnaire();                                          // « Enchaîner des exercices ? », sans réponse
     await new Promise((r) => setTimeout(r, 0));
-    expect(b.journal.poses).toEqual([]);
+    expect(b.journal.poses).toEqual([{ cartes_semaine: { 'question:supersets': { vu: '2026-10-08' } } }]);   // aucune réponse écrite : seulement « cette question a été vue »
     expect(b.journal.apercus).toBe(1);
   });
 

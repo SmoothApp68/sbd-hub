@@ -35,7 +35,7 @@ function extraire(nom) {
 const FONCTIONS = ['questionnaireDejaVuIci', 'marquerQuestionnaireVuIci', 'ouvrirQuestionnaireSiDu',
   'actualiserFaitsDuQuestionnaire', 'aDesRoutinesConnu', 'aDesRoutinesActivesConnu', 'ecransDuQuestionnaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
   'rendreQuestionnaire', 'choisirDansQuestionnaire', 'saisirDansQuestionnaire', 'ouvrirDureeDuQuestionnaire',
-  'changerDepuisLeRecap', 'continuerQuestionnaire', 'reculerQuestionnaire', 'plusTardQuestionnaire',
+  'changerDepuisLeRecap', 'noterLesQuestionsPassees', 'continuerQuestionnaire', 'reculerQuestionnaire', 'plusTardQuestionnaire',
   'terminerQuestionnaire', 'rendreBandeauQuestionnaire'];
 
 const MAINTENANT_FIGE = '2026-10-07';
@@ -71,6 +71,7 @@ function bac(options) {
     faits: { historiqueDesExercices: () => o.historique || {}, ceQueJeSais: () => o.faits || { seances: 1, depuis: new Date(2026, 9, 1), rythme: null, dureeMin: null, maximums: [], autres: [] } },
     corpus: () => ({}),
     questionnaire: null, gardeQuestionnaire: null,
+    reponsesDesCartes: () => (ctx.profil && ctx.profil.cartes_semaine) || {},
     ajouterGarde: (g) => { journal.gardes.push(g); ctx.gardes = (ctx.gardes || []).concat([g]); },
     retirerGarde: (g) => { ctx.gardes = (ctx.gardes || []).filter((x) => x !== g); },
     montrer: (nom) => { journal.montres.push(nom); },

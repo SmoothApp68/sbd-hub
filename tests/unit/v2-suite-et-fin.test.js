@@ -103,7 +103,7 @@ describe('PR 2 — la suite du constat suit la zone en vigueur', () => {
   };
   function bac() {
     const appels = [];
-    const etat = { zone: 'volume', periodes: [] };
+    const etat = { zone: 'volume', periodes: [], series: { couche: [], squat: [] }, instant: '2026-10-28T10:00:00.000Z' };
     const ctx = {
       seance: { id: 'S', debut: '2026-09-26T17:07:00Z' }, profil: { intention: 'progresser' },
       local: { exercices: [{ slug: 'couche', equipement: 'haltere' }], zones: [] },
@@ -114,14 +114,14 @@ describe('PR 2 — la suite du constat suit la zone en vigueur', () => {
       Generateur: require('../../v2/js/generateur.js'),   // 187 : `optionsDeConsigne` lit la zone à ménager (A4)
       // 27/11/2026 : la clé du plancher (`Plan.cleDePlancherDe`) — ici la barre seule (ces catalogues n'ont pas de roumain).
       Plan: { cleDePlancherDe: (c, s) => require('../../v2/js/generateur.js').familleDeBarre(s, c) },
-      Moteur: { populationProtegee: () => false, estIsolation: () => false, structureDeBlocDuJour: () => null, suiteDExercice: (g, j, e, a, o) => { appels.push(o.correction); return { apres: { consigne: { zone: o.correction } }, cranSuivant: null }; },
+      Moteur: { jourCivil: M.jourCivil, populationProtegee: () => false, estIsolation: () => false, structureDeBlocDuJour: () => null, suiteDExercice: (g, j, e, a, o) => { appels.push(o.correction); return { apres: { consigne: { zone: o.correction } }, cranSuivant: null }; },
                 equipementEffectif: (e) => (e ? e.equipement || null : null) },
       // 50-1 : les deux lectures du profil et des modes que `optionsDeConsigne` appelle.
       reglageDe: () => null,
       intentionDeLExercice: () => 'progresser', lestReponseDe: () => null, lestReponseDeLExercice: () => null, rallongeDe: () => null, retenteDeLExercice: () => false, monteeDuJour: () => null, reserveDeLaGrosseDe: () => 0,
       catalogueIndexe: () => ({ couche: { slug: 'couche', equipement: 'haltere' } }),
-      cleConsignes: () => 'k', empreinteValidations: () => 'e', exerciceFini: () => true,
-      seriesDeTravailDe: () => [],
+      cleConsignes: () => 'k', exerciceFini: () => true,
+      seriesDeTravailDe: (slug) => etat.series[slug],
       // 58-1 : les séances d'un exercice viennent du module des faits.
       faits: { seancesDeLExercice: () => [], debutsDesSeances: () => [], groupeDuJour: (s, series) => ({ seance: { debut: s.debut, routine_id: s.routine_id || null }, series }) }, corpus: () => ({}),
       zoneDe: () => etat.zone, seancesSousConsigne: () => [], zonesRecues: () => ({}),
@@ -137,7 +137,7 @@ describe('PR 2 — la suite du constat suit la zone en vigueur', () => {
       // 53-2 bis : les zones lues (`local.zones` sans les lignes rendues sans objet par un arrêt).
       zonesLues: () => [],
       // 179 (B-B7) : l'instant du calcul des options, une entrée de l'app (le rejeu ou maintenant).
-      instantDuCalcul: () => '2026-10-28T10:00:00.000Z'
+      instantDuCalcul: () => etat.instant
     };
     vm.createContext(ctx);
     // 132 : l'historique et l'état que le moteur lit (`groupesDuMoteur`, `etatDuMoteur` : tels quels sans élastiques).
@@ -168,6 +168,34 @@ describe('PR 2 — la suite du constat suit la zone en vigueur', () => {
     b.suite();
     b.etat.periodes = [{ debut: '2026-09-26', fin: '2026-10-02' }];
     b.suite();
+    expect(b.appels).toHaveLength(2);
+  });
+
+  // 24/12/2026 — UNE SÉRIE VALIDÉE NE RECALCULE QUE L'EXERCICE QU'ELLE TOUCHE (delta `2026-12-24-la-suite-d-un-exercice-une-seule-fois.md`).
+  test('⚠️ valider une série d’un autre exercice, ou noter son geste, garde la suite ET l’objet que le plan compare', () => {
+    const b = bac();
+    b.suite();
+    const avant = b.constats();
+    b.etat.series.squat = [{ charge_kg: 100, reps: 5, type_serie: 'travail' }];
+    b.ctx.seance = Object.assign({}, b.ctx.seance, { exercices: [{ exercise_slug: 'squat', series: b.etat.series.squat }], gestes: [{ geste: 'calage_question', slug: 'squat' }] });
+    b.suite();
+    expect(b.appels).toHaveLength(1);
+    expect(b.constats()).toBe(avant);
+  });
+  test.each([
+    ['une série de plus', (b) => { b.etat.series.couche = [{ charge_kg: 60, reps: 8, type_serie: 'travail' }]; }],
+    ['une charge corrigée', (b) => { b.etat.series.couche = [{ charge_kg: 62.5, reps: 8, type_serie: 'travail' }]; }],
+    ['un effort noté', (b) => { b.etat.series.couche = [{ charge_kg: 62.5, reps: 8, type_serie: 'travail', ressenti: 'reste_1' }]; }],
+    ['un type changé (B4)', (b) => { b.etat.series.couche = [{ charge_kg: 62.5, reps: 8, type_serie: 'recul', ressenti: 'reste_1' }]; }],
+    ['une série hors calcul', (b) => { b.etat.series.couche = [{ charge_kg: 62.5, reps: 8, type_serie: 'travail', hors_calcul: true }]; }],
+    ['un geste sur cet exercice', (b) => { b.ctx.seance = Object.assign({}, b.ctx.seance, { gestes: [{ geste: 'calage_question', slug: 'couche' }] }); }],
+    ['le jour suivant', (b) => { b.etat.instant = '2026-10-29T10:00:00.000Z'; }]
+  ])('%s sur l’exercice la recalcule', (_, changer) => {
+    const b = bac();
+    b.etat.series.couche = [{ charge_kg: 62.5, reps: 7, type_serie: 'travail' }];
+    b.suite();
+    changer(b);
+    b.suite(); b.suite();
     expect(b.appels).toHaveLength(2);
   });
 });

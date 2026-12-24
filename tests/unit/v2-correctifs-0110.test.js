@@ -335,14 +335,14 @@ describe('49-U18 — la cible du constat : un seul calcul (« le coach ne fait q
       Generateur: require('../../v2/js/generateur.js'),   // 187 : `optionsDeConsigne` lit la zone à ménager (A4)
       // 27/11/2026 : la clé du plancher (`Plan.cleDePlancherDe`) — ici la barre seule (ces catalogues n'ont pas de roumain).
       Plan: { cleDePlancherDe: (c, s) => require('../../v2/js/generateur.js').familleDeBarre(s, c) },
-      Moteur: { populationProtegee: () => false, estIsolation: () => false, structureDeBlocDuJour: () => null, suiteDExercice: (g, j, e, a, o) => { vus.push(o); return null; },
+      Moteur: { jourCivil: M.jourCivil, populationProtegee: () => false, estIsolation: () => false, structureDeBlocDuJour: () => null, suiteDExercice: (g, j, e, a, o) => { vus.push(o); return null; },
                 equipementEffectif: (e) => (e ? e.equipement || null : null) },
       // 50-1 : les deux lectures du profil et des modes que `optionsDeConsigne` appelle.
       reglageDe: () => null,
       intentionDeLExercice: () => 'progresser', lestReponseDe: () => null, lestReponseDeLExercice: () => null, rallongeDe: () => null, retenteDeLExercice: () => false, monteeDuJour: () => null, reserveDeLaGrosseDe: () => 0,
       // `suiteDe` lit le catalogue indexé de l'app (PR 2 de la consolidation).
       catalogueIndexe: () => ({ curl: { slug: 'curl', equipement: 'barre' } }),
-      cleConsignes: () => 'k', empreinteValidations: () => 'e', exerciceFini: () => true,
+      cleConsignes: () => 'k', exerciceFini: () => true,
       seriesDeTravailDe: () => [],
       // 58-1 : les séances d'un exercice viennent du module des faits.
       faits: { seancesDeLExercice: () => [], debutsDesSeances: () => [], groupeDuJour: (s, series) => ({ seance: { debut: s.debut, routine_id: s.routine_id || null }, series }) }, corpus: () => ({}),

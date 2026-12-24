@@ -66,7 +66,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       seanceLue: false, fileLue: false, generation: 0, generationValide: () => true, Attente: require('../../v2/js/attente.js'), brouillonRetenu: false,
       local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
       sessionActive: null, profil: null, etat: null, verificationSeance: null,
-      entreeEnCours: null, entreeFaitePour: null, entreeEnCoursPour: null, departs: 0,
+      entreeEnCours: null, entreeFaitePour: null, entreeEnCoursPour: null, departs: 0, finsDeSession: 0, entreeEnCoursDepuis: 0,
       // 70 — le lien de récupération : aucun ici (sa règle a ses tests et son banc, [E70]).
       renduPour: null, ouvrirRecuperationSiDue: () => {},
       // Le stockage porte la session reçue en dernier (l'évènement du SDK l'a écrite avant de nous l'envoyer).
@@ -407,7 +407,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       oublierGroupe: () => { journal.groupeOublie++; },
       // 121 (05 #13) — le social aussi (liens, badge, guilde, ce qu'il a publié).
       oublierSocial: () => { journal.socialOublie++; },
-      viderPhotosFin: () => {}, reposNatif: { toutRetirer: () => {} }, oublierLePouls: () => {},
+      viderPhotosFin: () => {}, reposNatif: { toutRetirer: () => {} }, oublierLePouls: () => {}, oublierLaMontre: () => {},
       // Carnet corporel (étape 3) — les aperçus de photos du compte précédent (les photos elles-mêmes restent dans SA base).
       oublierLesPhotos: () => {},
       // 115 (E2) — une suppression de série en attente d'« Annuler » appartient aussi au compte précédent.
@@ -420,7 +420,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       arreterMinuteur: () => {}, arreterDuree: () => {}, arreterMinuteurTenue: () => {},
       lireDossiersReplies: () => ({}), lireAvisVus: () => ({}), Assistant: null,
       // 23/12/2026 — les écrans en cours du compte qui part (`v2-rien-du-compte-qui-part.test.js`) : hors du sujet ici.
-      fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {}, reposNatif: { toutRetirer: () => {} }, oublierLePouls: () => {},
+      fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {}, reposNatif: { toutRetirer: () => {} }, oublierLePouls: () => {}, oublierLaMontre: () => {},
       cacherToastRecap: () => {}, oublierRecap: () => {},
       notifsNeuves: () => ({}), quitterLesNotifications: () => Promise.resolve(),
       Donnees: {

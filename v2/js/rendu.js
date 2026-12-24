@@ -1709,8 +1709,9 @@
     haut.appendChild(combien);
     cible.appendChild(haut);
 
-    var secondaire = false, stabilisateur = false;
+    var secondaire = false, stabilisateur = false, aMoitie = false;
     apports.forEach(function (a) {
+      if (a.aMoitie) aMoitie = true;
       if (a.secondaire) secondaire = true;
       if (a.stabilisateur) stabilisateur = true;
       var ligne = el('div', 'fen-exo');
@@ -1718,7 +1719,7 @@
       var ou = a.jour ? M().JOURS_COURTS[M().rangDansLaSemaine(a.jour)] + ' ' + M().quantieme(a.jour.getDate()) + ' \u00b7 ' : '';
       nom.appendChild(el('em', null, ou + a.seriesReelles + ' série' +
         (a.seriesReelles > 1 ? 's' : '') +
-        (a.secondaire ? ', muscle secondaire' : a.stabilisateur ? ', muscle stabilisateur' : '')));
+        (a.secondaire ? ', muscle secondaire' : a.stabilisateur ? ', muscle stabilisateur' : a.aMoitie ? ', compté à moitié' : '')));
       ligne.appendChild(nom);
       ligne.appendChild(el('span', 'fen-valeur', nombreFr(a.apport)));
       cible.appendChild(ligne);
@@ -1729,6 +1730,7 @@
       : secondaire ? 'Un muscle secondaire compte pour un demi-point par série.'
       : stabilisateur ? 'Un muscle stabilisateur compte pour un quart de point par série.' : null;
     if (note) cible.appendChild(el('p', 'fen-note', note));
+    if (aMoitie) cible.appendChild(el('p', 'fen-note', 'Un exercice compte entier pour deux muscles au plus, et à moitié pour les autres.'));
   }
 
   // ── Le calendrier ───────────────────────────────────────────────────────
@@ -9778,6 +9780,12 @@
     var v = vue || {};
     cible.appendChild(el('div', 'feuille-t', v.titre || ''));
     (v.voix || []).forEach(function (t) { cible.appendChild(el('p', 'q-voix apercu-voix', t)); });
+    // 24/12/2026 — la limite de temps dépassée : `limite(poser)` écrit sa phrase tout de suite, puis la complète sur place quand un remède est vérifié. Rien d'autre ne se redessine.
+    if (v.limite) {
+      var pl = el('p', 'q-voix apercu-voix', '');
+      cible.appendChild(pl);
+      v.limite(function (t) { pl.textContent = t; });
+    }
     // 23/12/2026 — « Changer de format » : le format qui construit ces séances, et la porte vers les autres.
     if (v.format) {
       var lf = el('div', 'ap-format');
@@ -10635,7 +10643,7 @@
     // résumé**, il se voit en ouvrant la routine.
     //
     // Reste ce qui se compare d'une routine à l'autre : les séries de
-    // TRAVAIL, comme partout ailleurs (`compteSeriesTravail`, règle du
+    // TRAVAIL, comme partout ailleurs (`compteSeriesPrevues`, règle du
     // volume comprise).
     var a = R().apercu(r.exercices, v.catalogue);
     var temps = v.temps ? v.temps(r) : null;

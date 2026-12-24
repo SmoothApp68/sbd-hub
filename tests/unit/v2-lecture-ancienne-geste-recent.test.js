@@ -90,7 +90,7 @@ describe('« Démarrer » : ce qui était vrai avant l’attente', () => {
 describe('une correction attend sa réponse à un seul endroit', () => {
   const monter = () => bac({ correctionsRetenues: { x1: { charge_kg: '125' } },
     seance: { id: 's', exercices: [{ series: [{ id: 'x1', charge_kg: 100 }] }] },
-    questionDe: () => ({ mode: 'correction' }), questionDeCorrection: () => ({ genre: 'hausse' }), poserQuestionDeSaisie: () => {}, ecranCourant: 'seance', rendreSeance: () => {}, vus: [], amenerEnVue: function (p) { this.vus.push(p); },
+    questionDe: () => ({ mode: 'correction' }), questionDeCorrection: () => ({ genre: 'hausse' }), questionsDesCorrections: () => ({}), sauverSeance: () => {}, poserQuestionDeSaisie: () => {}, ecranCourant: 'seance', rendreSeance: () => {}, vus: [], amenerEnVue: function (p) { this.vus.push(p); },
     Seance: { partEnBase: () => true, modifierSerie: (s, i, j, c) => ({ id: s.id, exercices: [{ series: [Object.assign({}, s.exercices[0].series[0], c)] }] }) } },
   ['retirerLaCorrection', 'montrerLaCorrectionEnAttente', 'reglerLesCorrections', 'reglerLaCorrection']);
   test('⚠️ la question posée, la correction reste retenue : la séance ne part pas avec l’ancienne valeur', () => {

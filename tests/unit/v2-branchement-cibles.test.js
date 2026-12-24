@@ -63,7 +63,8 @@ describe('branchement — les autres buts ne changent pas', () => {
         while (trop()) tirage.reduce((a, l) => (l.series > a.series ? l : a)).series--;   // la plus fournie d'abord
       });
       expect(JSON.stringify(r.routines)).toBe(JSON.stringify(attendu));
-      if (objectif === 'les_deux') expect(Object.keys(r.faits)).toEqual(['repere']); else expect(r.faits).toBeNull();
+      // 24/12/2026 : la Force dit aussi les muscles sans exercice direct (`sans`).
+      if (objectif === 'les_deux' || objectif === 'force') expect(Object.keys(r.faits)).toEqual([objectif === 'force' ? 'sans' : 'repere']); else expect(r.faits).toBeNull();
     });
   });
 });

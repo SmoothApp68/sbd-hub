@@ -52,7 +52,7 @@ function bac(o) {
     vidangeEnCours: false,
     // 23/12/2026 — la main est à cette fenêtre, la file est lue, aucune photo n'attend.
     demanderLaMain: () => false, reprendreLaLectureLocale: async () => true, correctionsRetenues: {}, videoEnRoute: null,
-    mediasEnAttente: async () => ({ photos: 0, videos: 0, ailleurs: 0 }), envoyerLesMedias: async () => {}, modificationPasEnregistree: () => false, garderLaPageDeFin: async () => {}, seance: null, enEdition: () => false, gardesDuCompte: () => [],
+    mediasEnAttente: async () => ({ photos: 0, videos: 0, ailleurs: 0 }), envoyerLesMedias: async () => {}, modificationPasEnregistree: () => false, garderLaPageDeFin: async () => ({ photos: 0, videos: 0 }), seance: null, enEdition: () => false, gardesDuCompte: () => [],
     // 118 — les messages du groupe écrits hors ligne (leur propre file) : vide ici.
     grp: { file: [] }, envoyerFileGroupe: async () => {},
     profil: { id: 'u1', temps_reponse: 'marge' }, profilAEnvoyer: false, envoiProfil: null, versionProfil: 0, ligneACreer: false,

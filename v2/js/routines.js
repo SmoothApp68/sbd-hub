@@ -1007,7 +1007,7 @@
   // routine. `nbChauffes` est parti avec son seul lecteur, plutôt que de rester
   // un champ calculé que personne ne lit (leçon de C1, chantier 39).
   //
-  // ⚠️ ET C'EST LE MÊME COMPTE QUE PARTOUT AILLEURS. `THSemaine.compteSeriesTravail`
+  // ⚠️ ET C'EST LE MÊME COMPTE QUE PARTOUT AILLEURS. `THSemaine.compteSeriesPrevues`
   // (chantier 39) répond déjà à « combien de séries de travail », la règle du
   // volume comprise — un tapis programmé ne compte pas plus qu'un tapis fait.
   // En écrire un second pour les routines, c'est la maladie du §2 undecies.
@@ -1019,13 +1019,13 @@
     var plat = [];
     liste.forEach(function (e) {
       ((e && e.series) || []).forEach(function (s) {
-        plat.push({ type_serie: (s && s.type_serie) || 'travail',
+        plat.push({ type_serie: (s && s.type_serie) || 'travail', reps: s && s.reps, validee_a: s && s.validee_a,
                     exercise_slug: e && e.exercise_slug });
       });
     });
     return {
       nbExercices: liste.length,
-      nbSeries: racine.THSemaine.compteSeriesTravail(plat, catalogue)
+      nbSeries: racine.THSemaine.compteSeriesPrevues(plat, catalogue)
     };
   }
 

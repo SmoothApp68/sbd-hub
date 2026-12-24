@@ -297,7 +297,7 @@ Clés étrangères : `user_id` → `auth.users(id)` · `routine_id` → `routine
 | `rang` | int4 | NOT NULL |  | rang >= 1 |  |
 | `groupe_superset` | int4 | oui |  |  | Numero de groupe du superset. Sans lui, impossible de distinguer un repos court d'un enchainement programme. |
 | `poids_corps_kg` | numeric | oui |  |  | Poids de corps fige a la saisie. Regle du suspendu : le tonnage ne doit jamais bouger retroactivement. |
-| `ressenti` | text | oui |  | ressenti IS NULL OR (ressenti = ANY (ARRAY['reste_3_plus', 'reste_2', 'reste_1', 'reste_0'])) | Reps restantes estimees en fin de serie, en trois bandes. reste_3_plus = loin de l echec, information faible : au dela de trois reps personne n estime correctement (Steele 2017). reste_1_2 = proche de l echec, bande ou l instrument fonctionne. reste_0 = aucune rep de plus. NULL autorise et attendu : une reponse devinee pollue plus qu un vide, car le vide se detecte et pas la devinette. Ancien format facile/moyen/difficile abandonne le 29/08/2026, zero ligne concernee. Voir REFERENTIEL-BORNES-V1 section 3. |
+| `ressenti` | text | oui |  | ressenti IS NULL OR (ressenti = ANY (ARRAY['reste_3_plus', 'reste_2', 'reste_1', 'reste_0', 'reste_3_5', 'reste_6_9', 'reste_10_plus'])) | Reps restantes estimees en fin de serie, en trois bandes. reste_3_plus = loin de l echec, information faible : au dela de trois reps personne n estime correctement (Steele 2017). reste_1_2 = proche de l echec, bande ou l instrument fonctionne. reste_0 = aucune rep de plus. NULL autorise et attendu : une reponse devinee pollue plus qu un vide, car le vide se detecte et pas la devinette. Ancien format facile/moyen/difficile abandonne le 29/08/2026, zero ligne concernee. Voir REFERENTIEL-BORNES-V1 section 3. |
 | `created_at` | timestamptz | NOT NULL | now() |  |  |
 | `source` | text | NOT NULL | 'app' | source = ANY (ARRAY['app', 'hevy', 'import', 'collage']) |  |
 | `rpe` | numeric | oui |  | rpe IS NULL OR rpe > 0 AND rpe <= 10 | RPE tel que note par le pratiquant, demi-points compris. Valeur observee, jamais recalculee. Les trois bandes de ressenti s en deduisent au calcul selon la regle 22.7 : moins de 8 = reste_3_plus, 8 a 9.5 = reste_1_2, 10 = reste_0. On stocke le nombre et pas la bande, parce que la bande se retrouve depuis le nombre et l inverse est faux. |
@@ -831,7 +831,7 @@ impossible** — la base garantit ce qu'une convention ne pouvait que demander.
 au démarrage sans statut explicite serait donc immédiatement réputée terminée, et polluerait
 l'historique et le moteur. **Écrire `en_cours` explicitement.**
 
-**`sets.ressenti`** accepte `reste_3_plus`, `reste_2`, `reste_1`, `reste_0` — du RIR, plus
+**`sets.ressenti`** accepte `reste_3_plus`, `reste_2`, `reste_1`, `reste_0`, et depuis v2_168 (23/12/2026) `reste_3_5`, `reste_6_9`, `reste_10_plus` — du RIR, plus
 simple à donner qu'un RPE chiffré. **Aucun écran ne l'utilise encore**, alors que `sets.rpe`
 n'est renseigné que sur **288 séries** (1 %). `ressenti` : **6 séries**, toutes saisies
 dans l'app.
@@ -1425,7 +1425,7 @@ collision, plutôt que de les renuméroter en place.
 | `mouvement` | text | les frères (MOTEUR §13.6), `v2_053` |
 | `muscles_primaires` | text[] NOT NULL | **pondération 1** dans le volume |
 | `muscles_secondaires` | text[] NOT NULL | **pondération 0,5** |
-| `muscles_stabilisateurs` | text[] NOT NULL DEFAULT `'{}'` | **pondération 0,25** (`v2_069`, REGLE-VOLUME §1 bis) |
+| `muscles_stabilisateurs` | text[] NOT NULL DEFAULT `'{}'` | compte **0** au volume, ¼ pour le jeu et l'affichage des abdominaux (`v2_069`, REGLE-VOLUME §1 bis ; MOTEUR, delta du 13/12/2026) |
 | `coef_pdc`, `masse_depart_kg`, `masse_depart_reglable` | | poids de corps et masse machine |
 | `compte_tonnage` | boolean NOT NULL | `false` par défaut |
 

@@ -1,0 +1,102 @@
+[
+  {
+    "nom": "pause-efface-le-rate",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (reprise === REPRISE_COURTE && !raterParle(P)) return",
+    "nouveau": "if (reprise === REPRISE_COURTE) return",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "pause-vise-le-jour-rate",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "rateTenu !== null ? rateTenu.reps : rateAvant.retour;",
+    "nouveau": "niv;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "zero-apres-pause-plus-lourd",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (ouvert === undefined && zoneZ !== null && Ch <=",
+    "nouveau": "if (ouvert === undefined && zoneZ !== null && !reprise && Ch <=",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "suite-a-travers-la-pause",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (liste[i].auRetour && liste[i].auRetour()) break;",
+    "nouveau": "",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "reprise-oublie-le-rate-a-la-2e-seance",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "var rateAvant = (reprise !== AUCUNE_REPRISE || dose !== null || enCours !== null) && zone !== null",
+    "nouveau": "var rateAvant = (reprise !== AUCUNE_REPRISE || dose !== null) && enCours === null && zone !== null",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "longue-pause-plus-lourde",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (plancher === null && !raterParle(cLongue)) return",
+    "nouveau": "if (plancher === null) return",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "reprise-au-niveau-du-rate",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "copieDeConsigne(c, { niveau: rateTenu.reps }) : c;",
+    "nouveau": "c : c;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "rate-juge-aujourd-hui",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "apresLeRate(L.series, P, zone.bas), L.debut)), avant: L.debut,",
+    "nouveau": "apresLeRate(L.series, P, zone.bas), L.debut)), avant: avant,",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "question-au-retour-du-debutant",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (r.verdict === VERDICTS_DE_CHARGE.inconnue && remontee &&",
+    "nouveau": "if (false && remontee &&",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "reprise-sans-fin-hors-salle",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (!(Ps < auBout) || memeCharge(Ps, auBout) || nv",
+    "nouveau": "if (!(Ps < R) || memeCharge(Ps, R) || nv",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  }
+]

@@ -252,6 +252,17 @@ describe('le rendu de l’aperçu', () => {
     surExercice: () => {}, surCreer: () => {}, surPasMaintenant: () => {}
   }, extra);
 
+  test('la limite dépassée (R50-1) : sa phrase après la voix, puis complétée sur place, sans rien redessiner', () => {
+    const cible = document.createElement('div');
+    let poser = null;
+    Rendu().rendreApercuProgramme(cible, Object.assign(vue(), { limite: (f) => { poser = f; f('Trop long.'); } }));
+    const voix = Array.from(cible.querySelectorAll('.apercu-voix')), carte = cible.querySelector('.ap-routine');
+    expect(texte(voix[voix.length - 1])).toBe('Trop long.');
+    poser('Trop long. Avec 60 min, tout tient.');
+    expect(texte(voix[voix.length - 1])).toBe('Trop long. Avec 60 min, tout tient.');
+    expect(cible.querySelector('.ap-routine')).toBe(carte);
+  });
+
   test('le titre, la voix du coach, une carte par séance, chaque exercice en bouton avec séries × reps', () => {
     const cible = document.createElement('div');
     Rendu().rendreApercuProgramme(cible, vue());
@@ -369,7 +380,7 @@ function extraire(n) {
 }
 const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict',
-  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'parSerieDeConstruction', 'assemblerLeProgramme',
+  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
@@ -378,7 +389,7 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
 function bac(options) {
   const o = options || {};
   const journal = { feuilles: [], voile: 0, ferme: 0, saisie: 0, chargements: 0,
-                    profil: [], catalogue: [], confirmer: [], choix: [], machine: [], rendreSaisie: 0, blocs: [] };
+                    profil: [], catalogue: [], confirmer: [], choix: [], machine: [], rendreSaisie: 0, blocs: [], apres: [] };
   // Les routines écrites, dans l'ordre où elles arrivent en base.
   const base = baseDeRoutines({
     liste: (o.routines || []).map((r) => ({ id: r.id, nom: r.nom, dossier: r.dossier, rang: r.rang })),
@@ -458,6 +469,8 @@ function bac(options) {
     chauffesPrevuesDeLaRoutine: () => [],
     parSerieDeLaPersonne: () => null,
     cardioReguliers: () => ({ jours: [], semaines: {} }),   // 199 : un fait lu dans les séances ; ce harnais n'en a pas
+    // Ce que l'aperçu remet à après le dessin : gardé ici, joué par `apresLeDessin()`.
+    racine: { requestAnimationFrame: (f) => f() }, setTimeout: (f) => { journal.apres.push(f); },
     Date, Math, Promise, Object
   };
   vm.createContext(ctx);
@@ -1457,6 +1470,58 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
 });
 
 // 23/12/2026 — le nombre choisi quand l'historique n'a pas ce nombre de séances types.
+// 24/12/2026 (B11-7) — la limite dépassée : le remède dit est refait sur le même programme, avec la durée dite, et tout y tient.
+describe('« C\'est mon maximum » dépassé : le remède dit est vrai', () => {
+  // Ce que l'aperçu affiche : la phrase tout de suite, puis la même complétée ; `tours` : les essais joués, un par un.
+  const lire = (b) => {
+    if (!b.vue().limite) return { dit: null, tours: 0 };
+    const v = { textes: [], tours: 0 };
+    b.vue().limite((t) => v.textes.push(t));
+    while (b.journal.apres.length) { b.journal.apres.shift()(); v.tours++; }
+    return { dit: v.textes[v.textes.length - 1], textes: v.textes, tours: v.tours };
+  };
+  const phrase = (b) => lire(b).dit;
+  const ouvert = async (o, profil) => {
+    const b = bac(Object.assign({}, o, { profil: Object.assign({ temps_reponse: 'max' }, profil) }));
+    await b.appel('ouvrirApercuProgramme()');
+    return b;
+  };
+  test.each([['construit du neuf', () => ({}), { objectif: 'force' }], ['ses propres séances', HISTORIQUE, { seances_par_semaine: 2 }]])('%s', async (_, options, profil) => {
+    const dit = phrase(await ouvert(options(), Object.assign({ duree_seance_min: 30 }, profil)));
+    const minutes = /Avec (\d+) min par séance, tout tient/.exec(dit);
+    expect(minutes).not.toBeNull();
+    expect(phrase(await ouvert(options(), Object.assign({ duree_seance_min: Number(minutes[1]) }, profil)))).toBeNull();
+  });
+  test('R50-1 — l\'aperçu se dessine sans attendre : la durée d\'abord, un seul programme construit par tour, puis le remède sur place, gardé au dessin suivant', async () => {
+    const b = await ouvert({}, { objectif: 'force', duree_seance_min: 30 });
+    let construits = 0;
+    const parTour = [];
+    b.ctx.Construction = Object.assign({}, Construction, { remedesAEssayer: (...a) => Construction.remedesAEssayer(...a).map((e) => ({ remede: e.remede, tient: () => { construits++; return e.tient(); } })) });
+    const textes = [];
+    b.vue().limite((t) => textes.push(t));
+    expect([textes.length, construits]).toEqual([1, 0]);
+    expect(textes[0]).toMatch(/un exercice par muscle\.$/);
+    while (b.journal.apres.length) { const avant = construits; b.journal.apres.shift()(); parTour.push(construits - avant); }
+    expect(parTour.length).toBeGreaterThan(1);
+    expect(parTour.every((n) => n === 1)).toBe(true);
+    expect(textes.length).toBe(2);
+    expect(textes[1].indexOf(textes[0])).toBe(0);
+    expect(textes[1]).toMatch(/tout tient/);
+    b.appel('rendreApercuDuProgramme()');
+    const deuxieme = lire(b);
+    expect([deuxieme.textes, deuxieme.tours]).toEqual([[textes[1]], 0]);
+  });
+  test('un exercice écarté pendant la recherche : l\'ancienne s\'arrête, la phrase dite est celle du nouveau programme', async () => {
+    const b = await ouvert({}, { objectif: 'force', duree_seance_min: 30 });
+    const vieux = [];
+    b.vue().limite((t) => vieux.push(t));
+    b.appel('ecarterDansLeProgramme(0, 1)');
+    const neuf = lire(b);
+    expect(vieux.length).toBe(1);
+    expect(neuf.dit).toMatch(/tout tient/);
+  });
+});
+
 describe('le nombre choisi et les séances qui reviennent', () => {
   const avec = (n) => { const o = HISTORIQUE(); o.profil = { seances_par_semaine: n }; return o; };
   test('5 choisies, 2 qui reviennent : on en construit 5, on le dit, et « Garder mes 2 séances » y revient ; rien n’est écrit', async () => {

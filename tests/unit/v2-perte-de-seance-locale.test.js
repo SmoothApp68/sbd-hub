@@ -76,7 +76,7 @@ function bacFile(options) {
     Seance: { partEnBase: () => true, modifierSerie: (s) => s },
     attente: ENTREE(), seance: { id: 's1' }, generation: 0, generationRoutines: 0, vidangeEnCours: false, vidangeARelancer: false, syncEnCours: false,
     fileLue: true, seanceLue: true, brouillonRetenu: false, journalDecide: true, profilAEnvoyer: false, envoisDeSeries: 0,
-    sessionActive: { user: { id: 'A' }, expires_at: 9999999999 }, compteEnMemoire: 'A', entreeFaitePour: 'A',
+    sessionActive: { user: { id: 'A' }, expires_at: 9999999999 }, compteEnMemoire: 'A', entreeFaitePour: 'A', finsDeSession: 0, entreeEnCoursDepuis: 0,
     local: { seances: [] }, routines: [],
     envoyerLesErreurs: () => {}, rendreEtatSync: () => {}, texteErreur: (e) => String(e && e.message),
     stockageSur: () => null, semerSeance: () => {}, demanderPersistance: () => {}, suppressionDifferee: null, fileEnvoyable: (f) => f,
@@ -108,6 +108,18 @@ describe('B — la session se termine pendant un envoi : la file du disque reste
     await vm.runInContext("viderEtatDuCompte('session')", b.ctx);
     await vm.runInContext('ecrireLaFile()', b.ctx).catch(() => {});
     await vm.runInContext('sauverSeance()', b.ctx).catch(() => {});
+    expect(b.disque.attente.map((e) => e.cle)).toEqual(['sessions:s1']);
+    expect(b.disque.seance).toEqual({ id: 's2' });
+  });
+
+  test('⚠️ DISCRIMINANT — R58-1 : la session finit pendant la réparation de la séance, à l’ouverture : rien ne casse, le disque garde tout', async () => {
+    const b = bacFile();
+    b.base.uuid = () => 'neuf';
+    vm.runInContext(extraire('reparerIdentifiantsManquants'), b.ctx);
+    b.base.sauverSeance = async () => { await tick(); };
+    const reparation = vm.runInContext('reparerIdentifiantsManquants()', b.ctx);
+    await vm.runInContext("viderEtatDuCompte('session')", b.ctx);
+    await expect(reparation).resolves.toBeUndefined();
     expect(b.disque.attente.map((e) => e.cle)).toEqual(['sessions:s1']);
     expect(b.disque.seance).toEqual({ id: 's2' });
   });

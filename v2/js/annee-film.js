@@ -45,7 +45,7 @@
       panneau: mesure === 'denivele' ? M().nombreGroupe(Math.round(total)) + ' m de montée' : mesure === 'distance' ? M().nombreGroupe(Math.round(total / 1000)) + ' km' : M().dureeEnMinutes(Math.round(total / 60)) };
   }
   function kgParPiece(kg, max, depuis) {
-    for (var dix = depuis; ; dix *= 10) for (var i = 0; i < 3; i++) { var u = [1, 2, 5][i] * dix; if (Math.round(kg / u) <= max) return u; }
+    for (var dix = 1; ; dix *= 10) for (var i = 0; i < 3; i++) { var u = [1, 2, 5][i] * dix; if (u >= depuis && Math.round(kg / u) <= max) return u; }
   }
   function poidsDit(kg) { return kg === 1000 ? 'une tonne' : kg > 1000 ? kg / 1000 + ' tonnes' : M().kgTexte(kg); }
   function poidsGrave(kg) { return kg === 1000 ? '1 TONNE' : poidsDit(kg).toUpperCase(); }
@@ -102,12 +102,18 @@
 
   // LE POIDS DE L'ANNÉE (/annee/masse.js) : tout ce qui a été soulevé, en plaques et en haltères, sur une seule machine. Le poids d'une pièce suit l'année ; l'exercice
   // qui a avancé, le cardio et les médailles n'ont leur scène que s'ils existent. Les muscles vont du moins au plus travaillé : la caméra monte.
+  // Les haltères du film pèsent ce qui a été soulevé aux haltères. La pile de plaques porte les noms des muscles : trop petite pour ça, tout est en plaques.
+  var PLAQUES_MIN = 180, PETITE_ANNEE = 10000;
   function duPoids(vue, o, par) {
-    var b = vue.bilan, t = par.tonnes, a = par.avance, m = par.medailles, kg = b.tete.kg, u = kgParPiece(kg, PIECES_MAX, 1), tete = typeDeTete(vue.repartition);
+    var b = vue.bilan, t = par.tonnes, a = par.avance, m = par.medailles, kg = b.tete.kg, u = kgParPiece(kg, PIECES_MAX, kg < 5 * PLAQUES_MIN ? 1 : 5), tete = typeDeTete(vue.repartition);
     var muscles = par.muscle.zones.filter(function (x) { return x.pct > 0; }).map(function (x) { return [x.libelle, x.pct]; }).reverse();
     if (muscles.length < 2) return null;
+    var n = Math.round(kg / u), h = Math.round(b.tonnes.halteres / u), petite = kg < PETITE_ANNEE; if (n - h < PLAQUES_MIN) h = 0;
     return Object.assign(communs(vue, o, t, a), {
-      genre: 'poids', attente: 'Je prépare ton année.', pieces: Math.round(kg / u), pieceDite: M().kgTexte(u), unite: 'Une plaque ou un haltère = ' + poidsDit(u), muscles: muscles,
+      genre: 'poids', attente: 'Je prépare ton année.', pieces: n, halteres: h, pieceDite: M().kgTexte(u), unite: (h ? 'Une plaque ou un haltère = ' : 'Une plaque = ') + poidsDit(u),
+      compteur: petite ? { valeur: Math.round(kg), unite: 'kg', texte: M().nombreGroupe(Math.round(kg)) + '\u00a0kg' } : null,
+      partHalteres: h ? 'dont ' + (petite ? M().nombreGroupe(Math.round(b.tonnes.halteres)) + '\u00a0kg' : M().tonnesTexte(b.tonnes.halteres)) + ' aux haltères' : '',
+      muscles: muscles,
       avance: avanceDuPoids(a), cardio: cardioDuPoids(b), medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
     });
   }
@@ -130,7 +136,9 @@
   // le chrono de la salle, jamais la machine d'un autre.
   function cardioDuPoids(b) {
     var c = b.cardio >= CARDIO_MIN && b.cardioDeTete;
-    return c ? { minutes: b.cardio, nom: c.nom, seul: c.seul, dessin: DESSINS[c.slug] || 'neutre' } : null;
+    // une lumière du film (un tapis, un repère, un voyant) : dix minutes pour un peu de cardio, puis une demi-heure, une heure, et des heures entières au-delà de 180
+    var pas = b.cardio <= 240 ? 10 : b.cardio <= 720 ? 30 : 60 * Math.ceil(b.cardio / 60 / 180);
+    return c ? { minutes: b.cardio, pas: pas, pasDit: M().dureeEnMinutes(pas), nom: c.nom, seul: c.seul, dessin: DESSINS[c.slug] || 'neutre' } : null;
   }
   // L'exercice qui a avancé, selon ce qui le charge : la pile, la paire d'haltères, la barre. Ailleurs (lest, pas irrégulier), pas de scène.
   function avanceDuPoids(a) {

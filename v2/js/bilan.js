@@ -68,7 +68,7 @@
   // `volumeDetail` rend aussi `nonComptees` : les séries au poids du corps dont le poids du jour est inconnu (jamais un « 0 t » silencieux) ; et
   // `corps` : celles que le poids du corps fait compter.
   function volumeDetail(series, ctx) {
-    var v = 0, non = 0, corps = 0;
+    var v = 0, non = 0, corps = 0, halteres = 0;
     (series || []).forEach(function (s) {
       if (!Mo().estTravail(s)) return;
       var r = Number(s.reps);
@@ -78,8 +78,9 @@
       if (e.kg === null) { if (e.raison === 'poids') non++; return; }
       if (Mo().corpsCompte(fiche)) corps++;
       v += e.kg * r;
+      if (fiche && fiche.equipement === 'haltere') halteres += e.kg * r;   // la part soulevée aux haltères
     });
-    return { kg: Math.round(v * 100) / 100, nonComptees: non, corps: corps };
+    return { kg: Math.round(v * 100) / 100, halteres: Math.round(halteres * 100) / 100, nonComptees: non, corps: corps };
   }
   function volumeKg(series, ctx) { return volumeDetail(series, ctx).kg; }
 

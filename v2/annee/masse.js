@@ -9,16 +9,17 @@ var Film = (function () {
   // les heures : le premier geste, l'arrivée des pièces, la grande levée
   var T1 = 3.1, T2 = 8.7, L1 = 9.6, L2 = 11, P1 = 11.9, P2 = 12.35, HAUTEUR = 1.15, CHOCS = [[1.25, .3], [P2, .9]];
   // la suite : un tiroir par muscle, puis les scènes que l'année a (l'exercice qui a avancé, le cardio, les médailles), puis la dernière levée. Une scène absente ne laisse aucun trou.
-  var MU = FAITS.muscles, NM = MU.length, A = FAITS.avance, CARDIO = FAITS.cardio, PAR = CARDIO ? Math.ceil(CARDIO.minutes / 60 / 180) : 1, REPERES = CARDIO ? Math.max(1, Math.round(CARDIO.minutes / 60 / PAR)) : 0, MED = FAITS.medailles, S1 = 15.1, DS = NM > 5 ? .97 : 1.25, S2 = S1 + NM * DS + .5, ici = S2 + .34, JAMAIS = 1e4;
+  var MU = FAITS.muscles, NM = MU.length, A = FAITS.avance, CARDIO = FAITS.cardio, REPERES = CARDIO ? Math.max(1, Math.round(CARDIO.minutes / CARDIO.pas)) : 0, MED = FAITS.medailles, S1 = 15.1, DS = NM > 5 ? .97 : 1.25, S2 = S1 + NM * DS + .5, ici = S2 + .34, JAMAIS = 1e4;
   var CHAPITRES = [{ cle: 'tonnes', nom: 'Tout ton poids', de: 0, a: 13.3, photo: 12.9 }, { cle: 'muscle', nom: 'Tes muscles', de: 13.3, a: ici, photo: S1 + (NM - 1) * DS + .5 }];
   function scene(oui, cle, nom, duree, photo) { if (!oui) return JAMAIS; var de = ici; ici += duree; CHAPITRES.push({ cle: cle, nom: nom, de: de, a: ici, photo: de + photo }); return de; }
   var TA = scene(A, 'avance', 'Ce qui a le plus avancé', 6.4, 4.6), TC = scene(CARDIO && !FAITS.escale, 'cardio', 'Ton cardio', 5.2, 4.3), TE = scene(FAITS.escale, 'escale', '', 1.6, 1), TM = scene(MED, 'medailles', 'Tes médailles', 5.2, 4.4), TH = scene(FAITS.montee, 'montee', 'Tes tractions', 2.2, 2), TF = ici;
   DUREE = TF + 12.3; CHAPITRES.push({ cle: 'plaque', nom: 'Ton année', de: TF, a: DUREE, photo: TF + 7.1 });
   var G1 = TA + 2.1, G2 = TA + 3, C1 = TC + .9, C2 = TC + 3.9, O1 = TM + 1.1, O2 = TM + 3.9, E1 = TF - .1, F1 = TF + 3.1, F2 = TF + 5.3, F3 = F2 + 3.5;
   MU.forEach(function (m, k) { CHOCS.push([S1 + k * DS + .12, .16]); }); if (A) CHOCS.push([G2, .2]); CHOCS.push([F2, .25]);
-  // une pièce pour `FAITS.piece` kilos ; quatre sur cinq sont dessinées en plaques, les autres en haltères : un décor, jamais un compte par matériel
-  var ZT = -8, NPL = Math.round(FAITS.pieces * .8), NHA = FAITS.pieces - NPL, EP = .034, SOCLE = .42;
-  var COL = 4, PROF = 6, HP = Math.ceil(NPL / COL / PROF) * EP, TOP = Math.max(7.5, HP + SOCLE + HAUTEUR + 1.1);
+  // toutes les pièces pèsent pareil : autant d'haltères que de poids soulevé aux haltères, le reste en plaques. Une petite année a une pile moins profonde, jamais plate.
+  var ZT = -8, NHA = FAITS.halteres, NPL = FAITS.pieces - NHA, EP = .034, SOCLE = .42;
+  var COL = 4, PROF = borneProf(NPL / 4 * EP / 2.2), RANGS = Math.ceil(PROF * 2 / 3), HP = Math.ceil(NPL / COL / PROF) * EP, TOP = Math.max(5, Math.max(HP, Math.ceil(NHA / 18 / RANGS) * .1005) + SOCLE + HAUTEUR + 1.1);
+  function borneProf(x) { return Math.max(1, Math.min(6, Math.floor(x))); }
 
   // ── LES MATIÈRES ──
   var M = {};
@@ -125,15 +126,15 @@ var Film = (function () {
     var front = toile(512, 64, function (g) { var d = g.createLinearGradient(0, 0, 0, 64); d.addColorStop(0, '#2a2d32'); d.addColorStop(.07, '#c9ced6'); d.addColorStop(.16, '#7d828b'); d.addColorStop(.82, '#6a6f78'); d.addColorStop(.93, '#3a3d43'); d.addColorStop(1, '#08090a'); g.fillStyle = d; g.fillRect(0, 0, 512, 64); g.fillStyle = '#b9bec6'; g.beginPath(); g.arc(256, 33, 19, 0, 7); g.fill(); g.fillStyle = '#050506'; g.beginPath(); g.arc(256, 33, 15, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '800 44px "Barlow Condensed"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(FAITS.pieceDite, 410, 35); });
     var dessus = toile(8, 8, function (g) { g.fillStyle = '#777c85'; g.fillRect(0, 0, 8, 8); }), g = new THREE.BoxGeometry(.43, EP * .985, .19), mt = function (x) { return new THREE.MeshStandardMaterial({ map: x, metalness: .62, roughness: .36 }); }, mats = [front, dessus].map(mt), D = mats.map(volant)[0]; g.groups.forEach(function (q) { q.materialIndex = q.materialIndex >= 4 ? 0 : 1; });
     lancer(g, a, b, c, mats, D);
-    a = []; b = []; c = []; n = NHA; var LA = 9, PR = 4, pe = LA * PR * 2; for (i = 0; i < n; i++) { l = Math.floor(i / pe); k = i % pe; var cote = k % 2 ? 1 : -1, kx = Math.floor(k / 2) % LA, kz = Math.floor(k / 2 / LA), q = RAT[Math.floor(h() * RAT.length)]; v0.setFromMatrixPosition(q); tt = heure(Math.min(1, .04 + .96 * (i + h() * pe * .8) / n)); q0.setFromRotationMatrix(q);
-      a.push(v0.x, v0.y, v0.z, 2 * Math.atan2(q0.y, q0.w)); b.push(cote * (1.0 + (kx + (l % 2 ? .5 : 0)) * .1165), SOCLE + .066 + l * .1005, ZT + (kz - 1.5) * .312, tt); c.push(1.5 + .6 * h(), 11, h(), 1.4 + 2.6 * h()); ARRIVEES.push(tt); }
+    a = []; b = []; c = []; n = NHA; var LA = 9, PR = RANGS, pe = LA * PR * 2; for (i = 0; i < n; i++) { l = Math.floor(i / pe); k = i % pe; var cote = k % 2 ? 1 : -1, kx = Math.floor(k / 2) % LA, kz = Math.floor(k / 2 / LA), q = RAT[Math.floor(h() * RAT.length)]; v0.setFromMatrixPosition(q); tt = heure(Math.min(1, .04 + .96 * (i + h() * pe * .8) / n)); q0.setFromRotationMatrix(q);
+      a.push(v0.x, v0.y, v0.z, 2 * Math.atan2(q0.y, q0.w)); b.push(cote * (1.0 + (kx + (l % 2 ? .5 : 0)) * .1165), SOCLE + .066 + l * .1005, ZT + (kz - (PR - 1) / 2) * .312, tt); c.push(1.5 + .6 * h(), 11, h(), 1.4 + 2.6 * h()); ARRIVEES.push(tt); }
     var mv = matH.clone(); lancer(gH, a, b, c, mv, volant(mv)); ARRIVEES.sort(function (x, y) { return x - y; });
   }
   function lancer(g, a, b, c, m, d) { var q = new THREE.InstancedBufferGeometry(); q.index = g.index; Object.keys(g.attributes).forEach(function (k) { q.setAttribute(k, g.attributes[k]); }); g.groups.forEach(function (x) { q.addGroup(x.start, x.count, x.materialIndex); }); [['iA', a], ['iB', b], ['iC', c]].forEach(function (x) { q.setAttribute(x[0], new THREE.InstancedBufferAttribute(new Float32Array(x[1]), 4)); }); q.instanceCount = a.length / 4; var o = new THREE.Mesh(q, m); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; o.customDepthMaterial = d; scene.add(o); }
   K.compte = function (t) { var a = 0, b = ARRIVEES.length; while (a < b) { var m = a + b >> 1; if (ARRIVEES[m] <= t) a = m + 1; else b = m; } return a; };
   K.n = NPL + NHA; K.leve = grandeLevee; K.T = { S1: S1, DS: DS, S2: S2, G1: G1, G2: G2, C1: C1, C2: C2, O1: O1, O2: O2, E1: E1, F1: F1, F2: F2, crans: !A ? 0 : PILE ? CRB - CRA : A.genre === 'halteres' ? Math.max(1, Math.min(5, A.crans)) : A.plus.length, heures: REPERES, cardio: CARDIO ? CARDIO.dessin : '', med: MED ? Math.min(30, MED.n) : 0, avance: !!A, TA: TA, TC: TC, TM: TM, TF: TF, bandes: NM, T1: T1, T2: T2, L1: L1, L2: L2, P1: P1, P2: P2 };
 
-  // ── LE CARDIO ──   l'exercice que la personne a vraiment fait : ses tapis, son vélo, ou le chrono de la salle quand il n'a pas de dessin à lui. Une lumière par heure.
+  // ── LE CARDIO ──   l'exercice que la personne a vraiment fait : ses tapis, son vélo, ou le chrono de la salle quand il n'a pas de dessin à lui. Une lumière tous les `CARDIO.pas` minutes.
   var allumer = function () {};
   function lumiere(x, eteint) { var e = borne(x), f = e ? 1 + 2.4 * Math.exp(-2.2 * x) : eteint; return OC.setRGB(1.1 * f, .5 * f, .09 * f); }
   function unParUn(L, n) { return function (t) { var x = heures(t) * REPERES; L.forEach(function (m) { for (var i = 0; i < n; i++) m.setColorAt(i, lumiere(i < REPERES ? x - i : 0, .03)); m.instanceColor.needsUpdate = true; }); }; }
@@ -148,7 +149,7 @@ var Film = (function () {
     autreCote(); var n = Math.max(16, REPERES + REPERES % 2), L = { noir: [], gomme: [], chrome: [], fonte: [] }, b = function (m, g, x, y, z, rx) { g = g.index ? g.toNonIndexed() : g.clone(); if (rx) g.rotateX(rx); g.translate(x, y, z); L[m].push(g); }, Q = [];
     b('noir', boite(.82, .16, 1.75, .02), 0, .12, 0); b('gomme', boite(.52, .02, 1.6, .004), 0, .205, .02); b('noir', boite(.86, .1, .12, .03), 0, 1.3, -.8); b('noir', boite(.62, .42, .06, .02), 0, 1.5, -.83, -.25); b('noir', boite(.7, .2, .42, .05), 0, .26, -.8);
     [-1, 1].forEach(function (e) { b('fonte', boite(.12, .03, 1.7, .008), e * .33, .21, 0); b('noir', boite(.07, 1.15, .09, .02), e * .38, .75, -.72, .12); b('chrome', cyl(.018, .62, 12, 'z'), e * .38, 1.12, -.45); });
-    for (var i = 0; i < n; i++) { var c = (PEU ? i >= n / 2 : i % 2) ? 1 : -1, rang = PEU ? (i + 3) % (n / 2) : Math.floor(i / 2); Q.push(P(c * 1.8, 0, 14.8 + rang * 1.2, -c * PI * .36)); } // peu d'heures : du même côté, au milieu de l'image
+    for (var i = 0; i < n; i++) { var c = (PEU ? i >= n / 2 : i % 2) ? 1 : -1, rang = PEU ? (i + Math.min(3, 8 - REPERES)) % (n / 2) : Math.floor(i / 2); Q.push(P(c * 1.8, 0, 14.8 + rang * 1.2, -c * PI * .36)); } // peu d'heures : du même côté, au milieu de l'image
     var poser = function (g, m) { var o = new THREE.InstancedMesh(g, m, n); Q.forEach(function (x, i) { o.setMatrixAt(i, x); }); o.frustumCulled = false; scene.add(o); return o; };
     Object.keys(L).forEach(function (k) { var o = poser(fondre(L[k]), M[k]); o.receiveShadow = true; });
     var e = new THREE.PlaneGeometry(.54, .34).toNonIndexed(); e.rotateX(-.25); e.translate(0, 1.503, -.79); var filets = [-1, 1].map(function (c) { return new THREE.BoxGeometry(.022, .022, 1.7).toNonIndexed().translate(c * .417, .14, 0); }).concat(new THREE.BoxGeometry(.8, .022, .022).toNonIndexed().translate(0, .14, .885));
@@ -156,7 +157,7 @@ var Film = (function () {
     allumer = unParUn([poser(e, new THREE.MeshBasicMaterial()), poser(fondre(filets), new THREE.MeshBasicMaterial()), poser(bande, new THREE.MeshBasicMaterial({ color: 0x8a8a8a }))], n);
     [15, 21, 29].forEach(function (z) { var l = new THREE.PointLight(0xffb060, 9, 11, 1.5); l.position.set(0, 2.6, z); scene.add(l); });
   }
-  // le chrono de la salle, au mur : les heures et les minutes défilent, un voyant s'allume dessous à chaque heure
+  // le chrono de la salle, au mur : les heures et les minutes défilent, un voyant s'allume dessous à chaque pas
   function chrono() {
     var ZM = 20, l = 3.7, ht = 1.5, g2, tx = toile(1036, 420, function (g) { g2 = g; }), dernier_ = '', par = Math.min(20, REPERES), rangs = Math.ceil(REPERES / par); autreCote(ZM + .2);
     mettre('noir', boite(l + .2, ht + .2, .16, .03), P(0, 2.25, ZM - .02)); var e = new THREE.Mesh(new THREE.PlaneGeometry(l, ht), new THREE.MeshBasicMaterial({ map: tx, color: new THREE.Color(1.6, 1.6, 1.6) })); e.rotation.y = PI; e.position.set(0, 2.25, ZM - .12); scene.add(e);
@@ -178,7 +179,7 @@ var Film = (function () {
     var G = new THREE.Group(); G.applyMatrix4(B); scene.add(G); roue = new THREE.Group(); roue.position.set(-.42, .64, 0); var L = []; for (var i = 0; i < 12; i++) { var g = boite(.085, .3, .1, .006); g.translate(0, .24, 0); g.rotateZ(i * PI / 6); L.push(g); } L.push(cyl(.06, .15, 24, 'z').toNonIndexed()); var m = new THREE.Mesh(fondre(L), M.fonte); m.castShadow = true; roue.add(m); var j = new THREE.Mesh(new THREE.TorusGeometry(.395, .012, 8, 60), M.or); roue.add(j); G.add(roue);
     pedales = new THREE.Group(); pedales.position.set(.13, .36, 0); L = []; [1, -1].forEach(function (e) { var g = boite(.03, .18, .02); g.translate(0, e * .085, e * .13); L.push(g); }); L.push(cyl(.02, .3, 12, 'z').toNonIndexed()); pedales.add(new THREE.Mesh(fondre(L), M.chrome)); K.pieds = [1, -1].map(function (e) { var q = new THREE.Mesh(boite(.11, .03, .1), M.gomme); G.add(q); return [q, e]; }); G.add(pedales);
     bras = [1, -1].map(function (e) { var q = new THREE.Group(); q.position.set(-.12, .5, e * .15); q.add(new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .8, 10).translate(0, .4, 0), M.chrome), new THREE.Mesh(cyl(.021, .17, 14, 'z').translate(0, .82, e * .05), M.gomme)); G.add(q); return q; });
-    // les repères : autant que d'heures, rangés en cercle autour de la roue (un cercle de plus au-delà de 60)
+    // les repères : autant que de pas, rangés en cercle autour de la roue (un cercle de plus au-delà de 60)
     var N = REPERES, an = Math.ceil(N / 60), par = Math.ceil(N / an); reperes = new THREE.InstancedMesh(boite(.018, .075, .012, .003), new THREE.MeshBasicMaterial({ color: 0xffffff }), N); for (i = 0; i < N; i++) { var a = i / par * 2 * PI, ro = .53 + .1 * Math.floor(i / par); reperes.setMatrixAt(i, new M4().compose(new V3(-.42 + Math.sin(a) * ro, .64 + Math.cos(a) * ro, .12), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -a)), new V3(1, 1, 1))); reperes.setColorAt(i, OC.setRGB(.05, .05, .055)); } reperes.frustumCulled = false; G.add(reperes);
     K.velo = new THREE.PointLight(0xffb060, 0, 4, 1.6); K.velo.position.set(VX - .6, 1.0, VZ + 1.1); scene.add(K.velo);
   }
@@ -242,7 +243,7 @@ var Film = (function () {
 
   // ── LA CAMÉRA ──   heure · où elle est · ce qu'elle regarde · focale
   var CAM = [[0, .3, 1.3, 5.95, -.93, 1.2, 3.0, 51], [1.35, .3, 1.4, 6.3, -.8, 1.3, 2.8, 54], [2.5, .22, 1.55, 6.8, -.3, 1.75, 1.0, 58], [3.9, .1, 1.5, 6.9, 0, 3.0, ZT, 63], [6, -.7, 1.35, 4.8, 0, TOP * .36, ZT, 66], [7.9, .5, 1.5, 6.2, 0, TOP * .5, ZT, 66], [9.5, .35, 1.9, 8.4, 0, TOP * .565, ZT, 63], [11.2, .1, 1.6, 9.2, 0, TOP * .59, ZT, 63], [12.7, .1, 1.6, 9, 0, TOP * .59, ZT, 63]];
-  var AILLEURS = CARDIO && CARDIO.dessin !== 'velo', PEU = REPERES <= 6;
+  var AILLEURS = CARDIO && CARDIO.dessin !== 'velo', PEU = REPERES <= 8;
   // chaque scène apporte ses places ; celles d'une scène absente n'existent pas, et la caméra va droit à la suivante
   (function () {
     var bas = function (k) { return k ? BANDES[k - 1] : 0; }, L = function (t0, l) { l.forEach(function (c) { CAM.push([t0 + c[0]].concat(c.slice(1))); }); }, ym = SOCLE + HP * (bas(NM - 1) + 1) / 2; CAM.push([14.2, .95, 1.5, .2, 0, 1.6, ZT, 62]);
@@ -267,18 +268,19 @@ var Film = (function () {
   function refleter() { v0.set(0, 0, -1).applyQuaternion(cam.quaternion); mcam.projectionMatrix.copy(cam.projectionMatrix); mcam.position.set(cam.position.x, -cam.position.y, cam.position.z); mcam.up.set(0, -1, 0); mcam.lookAt(cam.position.x + v0.x, -cam.position.y - v0.y, cam.position.z + v0.z); mcam.updateMatrixWorld(); MT.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(mcam.projectionMatrix).multiply(mcam.matrixWorldInverse); sol.visible = false; var au = R.shadowMap.autoUpdate; R.setRenderTarget(miroir); R.clear(); R.render(scene, mcam); R.setRenderTarget(null); R.shadowMap.autoUpdate = false; sol.visible = true; return au; }
 
   // ── LES MOTS ──
+  var TOTAL = FAITS.compteur || FAITS.tete;   // une petite année se compte en kilos : en tonnes, le chiffre sauterait de 1 à 2
   var tt = document.createElement('canvas'), gt = tt.getContext('2d'), tex, plan, sc2, cam2, dernier = '';
   function ecrire(t) {
     var o = [], dit = function (a, b, y, taille, texte, coul, police, poids) { var e = sortie(part(t, a, a + .5)), s = 1 - part(t, b - .3, b); if (e * s > .004) o.push([texte, y, taille, coul || '#fff', +(e * s).toFixed(2), +((1 - e) * 30).toFixed(1), police || 'Barlow Condensed', poids || 800]); }, D2 = 'rgba(255,255,255,.92)';
     var B = 'Barlow', petit = function (a, b, y, x) { dit(a, b, y, 46, x, D2, B, 500); }, note = function (a, b, y, x) { dit(a, b, y, 44, x, D2, B, 600); };
     petit(-.4, 2.5, .1, FAITS.phrase || 'Ton année'); dit(-.4, 2.5, .195, 216, FAITS.an); if (FAITS.au) note(-.4, 2.5, .232, FAITS.au);
-    petit(2.75, 13.3, .1, FAITS.tete.dit); if (t > T1 && t < 14) dit(2.9, 13.3, .195, 216, t > T2 ? FAITS.tete.texte : fr(Math.max(1, K.compte(t) / K.n * FAITS.tete.valeur)) + '\u00a0' + FAITS.tete.unite); note(P2 + .1, 13.3, .232, FAITS.unite);
+    petit(2.75, 13.3, .1, FAITS.tete.dit); if (t > T1 && t < 14) dit(2.9, 13.3, .195, 216, t > T2 ? TOTAL.texte : fr(Math.max(1, K.compte(t) / K.n * TOTAL.valeur)) + '\u00a0' + TOTAL.unite); if (FAITS.partHalteres) note(T2 + .3, 13.3, .232, FAITS.partHalteres); note(P2 + .1, 13.3, FAITS.partHalteres ? .262 : .232, FAITS.unite);
     petit(14.1, S2 + .3, .1, 'Où sont allées tes séries');
     if (A) { var gl = part(t, G1, G2); petit(TA + 1.2, TA + 6.2, .1, 'Ce qui a le plus avancé'); dit(TA + 1.3, TA + 6.2, .165, 112, A.titre); dit(TA + 1.4, TA + 6.2, .262, 168, gl < 1 ? THModele.kgTexte(A.de) : THModele.nombreTexte(A.de) + ' → ' + THModele.kgTexte(A.a)); note(G2 + .2, TA + 6.2, .3, A.reps + ', les deux fois'); }
     if (CARDIO) {
-      var au = TC + 5.1, chacun = CARDIO.minutes >= 60 ? { tapis: 'Un tapis allumé', velo: 'Un repère' }[CARDIO.dessin] || 'Un voyant' : ''; petit(TC + .6, au, .1, CARDIO.seul ? 'Ton cardio' : 'Ton cardio, surtout');
+      var au = TC + 5.1, chacun = { tapis: 'Un tapis allumé', velo: 'Un repère' }[CARDIO.dessin] || 'Un voyant'; petit(TC + .6, au, .1, CARDIO.seul ? 'Ton cardio' : 'Ton cardio, surtout');
       if (CARDIO.dessin === 'neutre') dit(TC + .7, au, .165, 112, CARDIO.nom); else { dit(TC + .7, au, .15, 84, CARDIO.nom); dit(TC + .8, au, .245, 190, THModele.dureeEnMinutes(Math.max(1, CARDIO.minutes * heures(t)))); }
-      if (chacun) note(TC + 1.2, au, CARDIO.dessin === 'neutre' ? .2 : .282, chacun + ' = ' + (PAR > 1 ? PAR + ' heures' : 'une heure'));
+      note(TC + 1.2, au, CARDIO.dessin === 'neutre' ? .2 : .282, chacun + ' = ' + CARDIO.pasDit);
     }
     if (MED) { petit(TM + .6, TM + 5.3, .1, 'Tes records de toujours'); dit(TM + .8, TM + 5.3, .195, 216, String(Math.max(1, K.or(t)))); note(TM + 1, TM + 5.3, .232, MED.n > 1 ? 'médailles' : 'médaille'); if (MED.fait) note(O2 + .1, TM + 5.3, .262, MED.fait); }
     petit(F2 + .1, F3, .1, FAITS.qui ? FAITS.qui + ', ton année' : 'Voilà ton année'); [FAITS.tete.texte + ' soulevées', CARDIO ? THModele.dureeEnMinutes(CARDIO.minutes) + ' de cardio' : MU[NM - 1][0] + ' ' + THModele.pourcentTexte(MU[NM - 1][1]), MED ? MED.n + (MED.n > 1 ? ' médailles' : ' médaille') : null].filter(Boolean).forEach(function (x, i) { dit(F2 + .25 * (i + 1), F3, .155 + .045 * i, 84, x); });

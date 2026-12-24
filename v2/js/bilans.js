@@ -342,13 +342,13 @@
     // celui de la séance (`Poids.poidsDeLaSeance`, le même que son détail). `nonComptees` : les séries au poids du corps sans poids connu.
     var pesees = (e.pesees || []).map(function (p) { return { date: p.jour, poids_kg: p.poids }; });
     var volumeDe = function (liste) {
-      var kg = 0, non = 0;
+      var kg = 0, non = 0, halteres = 0;
       (liste || []).forEach(function (s) {
         var pp = Po().poidsDeLaSeance(pesees, s.jour);
         var d = Bi().volumeDetail(s.series, { fiche: function (slug) { return index[slug] || null; }, poids: pp ? pp.poids : null });
-        kg += d.kg; non += d.nonComptees;
+        kg += d.kg; non += d.nonComptees; halteres += d.halteres;
       });
-      return { kg: Math.round(kg * 100) / 100, nonComptees: non };
+      return { kg: Math.round(kg * 100) / 100, nonComptees: non, halteres: Math.round(halteres * 100) / 100 };
     };
 
     // Les séances jusqu'à la fin, et leurs séries de travail datées.
@@ -377,7 +377,7 @@
 
     // Les tonnes, et l'équivalence.
     var vIci = volumeDe(ici), kg = vIci.kg;
-    sortie.tonnes = { kg: kg, nonComptees: vIci.nonComptees, objet: objetDesTonnes(kg, (e.compte || '') + '|' + periode.type + ':' + periode.cle),
+    sortie.tonnes = { kg: kg, nonComptees: vIci.nonComptees, halteres: vIci.halteres, objet: objetDesTonnes(kg, (e.compte || '') + '|' + periode.type + ':' + periode.cle),
                       avant: null, ecart: null };
     // Les tonnes de la période d'avant (98) : la seule comparaison que montre le mois.
     if (cmp.mode === 'precedente') {

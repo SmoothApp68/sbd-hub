@@ -22400,7 +22400,7 @@
   }
   function ecranTenu() {
     return onEcrit() || !vues.detail.hidden || !vues.routine.hidden || !vues.seance.hidden || !vues.questionnaire.hidden ||
-      !vues.recap.hidden || !vues.groupe.hidden || (!vues.ami.hidden && !!social.ami && social.ami.etat === 'ok') ||
+      !vues.recap.hidden || !vues.groupe.hidden || (!vues.ami.hidden && !!social.ami && social.ami.etat === 'ok') || (!!vues.parler && !vues.parler.hidden) ||
       (!vues.invitation.hidden && !!invitation && invitation.etat === 'ok');
   }
 

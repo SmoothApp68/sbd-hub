@@ -3853,6 +3853,7 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 .s-plus::after{content:"";position:absolute;inset:-4px}
 .s-jour::after{content:"";position:absolute;inset:-2px}
 .s-plus-menu{min-width:44px}
+.s-btn.s-plus-menu::after{inset:-6px 0}
 .coach-lien{min-width:44px}
 .dossier-tete,.dossier-badge,.demarrer,.j-porte{min-height:44px}
 

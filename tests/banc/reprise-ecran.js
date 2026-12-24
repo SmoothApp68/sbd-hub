@@ -301,16 +301,21 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(c.cle === 'questions', '⚠️ « Annuler » rend tout : la carte est de retour', JSON.stringify(c));
       verifier(dessinAvant === await dessin(), '⚠️ et le dessin d’avant avec elle', String(await dessin()));
       // ⚠️ Un disque lent : la page n'apprend la fin d'une écriture que 250 ms plus tard. L'app rouverte aussitôt perdait le geste (la ligne et l'attente s'écrivaient en deux fois).
+      // On rouvre dès que la PREMIÈRE écriture est sur le disque (`__ecrites`), jamais avant : le banc quittait la page 18 ms après le toucher, parfois avant la fin de
+      // cette écriture, que le navigateur annule alors. Tout ce qui s'écrirait ensuite, en une seconde fois, est encore à venir : c'est ce qu'on cherche.
       await b.page.evaluate(() => {
         const ouvrir = IDBDatabase.prototype.transaction, fin = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, 'oncomplete');
         IDBDatabase.prototype.transaction = function (m, mode) {
           const t = ouvrir.apply(this, arguments);
+          if (mode === 'readwrite') t.addEventListener('complete', () => { window.__ecrites = (window.__ecrites || 0) + 1; });
           if (mode === 'readwrite') Object.defineProperty(t, 'oncomplete', { set(f) { fin.set.call(t, (e) => { setTimeout(() => { if (f) f.call(t, e); }, 250); }); }, get() { return fin.get.call(t); } });
           return t;
         };
       });
       verifier(/dans 7 jours/.test(await b.repondre(/^Plus tard$/) || ''), '« Plus tard » dit quand elle revient');
       await b.photo('H5-plus-tard');
+      const ecrites = await b.page.waitForFunction(() => window.__ecrites, null, { timeout: 15000, polling: 5 }).then((h) => h.jsonValue(), () => 0);
+      verifier(ecrites === 1, 'le geste est sur le disque, en une seule écriture', String(ecrites));
       await b.accueil();
       c = await b.carte();
       verifier(c.cle !== 'questions', 'l’app rouverte : la carte attend', JSON.stringify(c));

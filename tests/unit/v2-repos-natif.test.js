@@ -73,7 +73,7 @@ describe('un repos', () => {
     const tic = async (s) => { b.n.suivre(repos(90), false, true, () => { lus++; return mots; }, 15, T0 + s * 1000); for (let i = 0; i < 20; i++) await null; };
     await tic(0); await tic(1); mots = 'Squat, 100 kg'; b.n.relire(); await tic(2); await tic(3); b.n.relire(); await tic(4);
     expect([b.journal.length, lus]).toEqual([2, 3]);
-    b.n.dejaDit(repos(105), false, true, T0 + 5000);
+    b.n.dejaDit(repos(105), false, T0 + 5000);
     b.n.suivre(repos(105), false, true, () => mots, 15, T0 + 5000); for (let i = 0; i < 20; i++) await null;
     expect(b.journal).toHaveLength(2);
   });
@@ -89,7 +89,7 @@ describe('un repos', () => {
   });
   test('un geste fait sur la notification n’est pas renvoyé', async () => {
     const b = bac(); await b.suivre(repos(90), false, 0);
-    b.n.dejaDit(repos(105), false, false, T0 + 1000); await b.suivre(repos(105), false, 1);
+    b.n.dejaDit(repos(105), false, T0 + 1000); await b.suivre(repos(105), false, 1);
     expect(b.journal).toEqual(['pose repos 90']);
   });
   test('la question d’Android se pose tant qu’elle n’a pas de réponse, jamais après un refus', async () => {
@@ -122,7 +122,7 @@ describe('la conversation directe (enveloppe 6)', () => {
   test('un seul chemin : le site autorisé, rien ne part par la notification ; celle d’avant l’ouverture se retire', async () => {
     const b = direct({ Notification: { permission: 'granted' } });
     await b.suivre(repos(90), true, 0); expect(b.journal).toEqual(['pose repos 90']);
-    b.ouvrir(); await b.suivre(repos(90), true, 1);
+    b.ouvrir(); for (let i = 0; i < 20; i++) await null; await b.suivre(repos(90), true, 1);
     expect(b.journal).toEqual(['pose repos 90', 'retire repos']);
     expect(b.j.ordres.map((o) => o.repos)).toEqual(['poser']);
   });
@@ -133,6 +133,32 @@ describe('la conversation directe (enveloppe 6)', () => {
     expect([b.j.etats > 0, b.journal.slice(-1)]).toEqual([true, ['pose repos 90']]);
     const c = direct(); c.ouvrir(); c.j.sourde = true; await c.suivre(repos(90), true, 0); c.silence();
     expect([c.n.pourquoi(), c.n.androidSonne()]).toEqual(['fermee', false]);
+  });
+  test('⚠️ une réponse tardive (page figée un moment) rend la conversation : Android n’est pas laissé seul avec un repos que la page oublie', async () => {
+    const b = direct(); b.ouvrir(); b.j.sourde = true; await b.suivre(repos(90), true, 0); b.silence();
+    expect(b.n.pourquoi()).toBe('fermee');
+    const avant = b.j.etats; b.j.sourde = false; b.dire();
+    expect([b.n.pourquoi(), b.j.etats > avant]).toEqual(['', true]);
+    await b.suivre(repos(90), true, 88.5);   // la page va sonner : l'app, elle, doit lâcher le repos qu'elle tient encore
+    expect([b.j.ordres.slice(-1)[0].repos, b.n.androidSonne()]).toEqual(['retirer', false]);
+  });
+  test('⚠️ site autorisé, repos posé par lui juste avant la conversation : sa carte retirée, le repos se redit à l’app', async () => {
+    const b = direct({ Notification: { permission: 'granted' } });
+    b.n.suivre(repos(90), false, true, () => 'Ensuite : Squat', 15, T0);   // la notification du site est encore en route
+    b.ouvrir(); b.n.suivre(repos(90), false, true, () => 'Ensuite : Squat', 15, T0 + 1000);
+    const etats = b.j.etats; for (let i = 0; i < 30; i++) await null;
+    expect([b.journal, b.j.etats]).toEqual([['pose repos 90', 'retire repos'], etats + 1]);
+    await b.suivre(repos(90), true, 2);
+    expect(b.j.ordres.map((o) => o.repos)).toEqual(['poser', 'poser']);
+  });
+  test('⚠️ « −15 s » sur la carte, page visible, moins de 2 s restantes : Android la retire, une seule sonnerie', async () => {
+    const b = direct(); b.ouvrir(); await b.suivre(repos(90), true, 0);
+    b.n.dejaDit(repos(75), false, T0 + 73500); await b.suivre(repos(75), true, 73.5);
+    expect([b.j.ordres.slice(-1)[0].repos, b.n.androidSonne()]).toEqual(['retirer', false]);
+  });
+  test('⚠️ Chrome refuse et l’app n’a pas encore parlé : rien ne s’accuse avant 3 secondes', () => {
+    const b = direct(); expect(b.n.pourquoi()).toBe('');
+    b.silence(); expect([b.n.pourquoi(), b.j.etats]).toEqual(['site', 1]);
   });
   test('⚠️ Android refuse : la page sonne elle-même et dit pourquoi ; autorisée, le repos part', async () => {
     const b = direct(); b.j.raison = 'interdit'; b.j.demandable = false; b.ouvrir();

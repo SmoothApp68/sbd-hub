@@ -18,7 +18,7 @@ public class ReposService extends Service {
 
     @Override
     public void onDestroy() {
-        Repos.de(this).serviceArrete();
+        Repos.de(this).serviceArrete(this);
         super.onDestroy();
     }
 

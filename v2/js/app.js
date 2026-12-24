@@ -8727,7 +8727,7 @@
     version: ReposNatif.enveloppe((racine.location && racine.location.search) || '', stockageSur('sessionStorage')),
     Notification: racine.Notification, serviceWorker: racine.navigator && racine.navigator.serviceWorker,
     fenetre: racine, minuteur: poserReveil, arreter: oterReveil, ouvrir: function (adresse) { racine.location.href = adresse; },
-    surEtat: function () { rendreChrono(); if (!pageVisible()) reposNatif.suivreSerie(false, serieSurLEcranVerrouille); repeindreLesNotifs(); },
+    surEtat: function () { rendreChrono(); reposNatif.suivreSerie(pageVisible(), serieSurLEcranVerrouille); repeindreLesNotifs(); },
     surGeste: gesteSurLeReposNatif
   });
   // Un repos court et ne se voit pas sur l'écran verrouillé : l'app dit pourquoi, une fois par séance, et ouvre le bon réglage.
@@ -8960,7 +8960,7 @@
     if (geste !== 'moins' && geste !== 'plus' && geste !== 'fin') return;
     var c = chrono, cible = geste === 'fin' ? Math.max(0, Math.round((fin - c.depuis) / 1000))
       : Seance.ajusterCible(chrono.cible, geste === 'plus' ? Seance.PAS_REPOS : -Seance.PAS_REPOS);
-    reposNatif.dejaDit({ depuis: c.depuis, cible: cible }, sourdine, pageVisible(), Date.now());
+    reposNatif.dejaDit({ depuis: c.depuis, cible: cible }, sourdine, Date.now());
     appliquerCible(cible);
   }
   function ecouterLeReposNatif() {

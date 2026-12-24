@@ -247,7 +247,8 @@ final class Repos {
 
     /** Posée ne veut pas dire affichée : on regarde ce qu'Android a gardé. Une carte dessinée qu'il refuse est refaite en carte ordinaire. */
     private void verifier() {
-        if (etiquette == null || !notifications.areNotificationsEnabled()) return;
+        String bloque = raison();   // refusée par la personne, la carte ne dit rien de ce téléphone
+        if (etiquette == null || "interdit".equals(bloque) || "categorie".equals(bloque)) return;
         boolean la = false;
         for (StatusBarNotification n : notifications.getActiveNotifications()) la |= n.getId() == ID_DECOMPTE;
         if (!la && !simple) {
@@ -275,6 +276,11 @@ final class Repos {
         if (!parLaPersonne) return null;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !"service".equals(raison()))
             return new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contexte.getPackageName());
+        return fiche();
+    }
+
+    /** La fiche de l'app dans les réglages : tout Android l'a. */
+    Intent fiche() {
         return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", contexte.getPackageName(), null));
     }
 
@@ -376,6 +382,7 @@ final class Repos {
         if (service != null) {
             service.stopForeground(Service.STOP_FOREGROUND_REMOVE);
             service.stopSelf();
+            service = null;   // il s'arrête déjà : un repos posé juste après doit demander le sien
         }
         notifications.cancel(ID_DECOMPTE);
         montrerLaSerie();
@@ -401,8 +408,8 @@ final class Repos {
         if (etiquette == null) arreter();   // « Passer » entre la demande et le démarrage
     }
 
-    void serviceArrete() {
-        service = null;
+    void serviceArrete(Service s) {
+        if (service == s) service = null;
     }
 
     // ── La notification du décompte ──

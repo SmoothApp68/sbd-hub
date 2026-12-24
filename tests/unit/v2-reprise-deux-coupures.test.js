@@ -90,7 +90,7 @@ describe('REP-3 — deux coupures : la réponse à la seconde ne réécrit pas l
     expect(vus).toEqual([
       ['aucune réponse', midi(R1), [], ''],
       ['« Non, comme d’habitude »', midi(R1), [], ''],
-      ['« Oui »', null, [R1 + ' reprise'], 'Ta séance du 21 juil. (reprise) n’est pas lue.']]);
+      ['« Oui »', null, [R1 + ' reprise'], 'Je laisse de côté ta séance du 21 juil. (reprise).']]);
   });
   test('la première réponse rangée sous l’ancienne clé, la seconde sous la nouvelle : les deux sont lues, la même charge', () => {
     Object.keys(SECONDES).forEach((nom) => {

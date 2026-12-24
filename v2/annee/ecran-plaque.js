@@ -148,10 +148,10 @@
   function nappe() {
     var m = new THREE.Mesh(new THREE.PlaneGeometry(22, 18), new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'uniform float uT,uLueur,uHauteur,uCalme;uniform sampler2D uBruit;varying vec2 p;void main(){vec2 z=vec2(p.x,-p.y);float n=texture2D(uBruit,p*.045).r*.6+texture2D(uBruit,p*.11).g*.4,b=1.-smoothstep(5.,9.,length(p));' +
+      fragmentShader: 'uniform float uT,uLueur,uHauteur,uCalme;uniform sampler2D uBruit;varying vec2 p;float carre(float x){return x*x;}void main(){vec2 z=vec2(p.x,-p.y);float n=texture2D(uBruit,p*.045).r*.6+texture2D(uBruit,p*.11).g*.4,b=1.-smoothstep(5.,9.,length(p));' +
         'float h=uHauteur+.35;vec3 c=vec3(1.,.26,.04)*uLueur*.85*h/(h*h+z.x*z.x*.22+z.y*z.y*.9)*.5;' +
-        'float o=1.-.9*exp(-pow(max(0.,abs(z.x-.18*max(-z.y,0.))-1.1)/1.5,2.))*exp(-pow((z.y+.7)/1.5,2.));c+=vec3(.085,.068,.048)*uCalme*exp(-dot(z,z)*.05)*o;' +
-        'float a=uT-' + CHOC + ';if(a>0.){float r=length(z*vec2(1.,1.15)),f=1.+7.*(1.-exp(-2.6*a));c+=vec3(.62,.36,.17)*exp(-pow((r-f)/(.35+a*1.3),2.))*exp(-2.6*a)*(.25+n)*.55;}' +
+        'float o=1.-.9*exp(-carre(max(0.,abs(z.x-.18*max(-z.y,0.))-1.1)/1.5))*exp(-carre((z.y+.7)/1.5));c+=vec3(.085,.068,.048)*uCalme*exp(-dot(z,z)*.05)*o;' +
+        'float a=uT-' + CHOC + ';if(a>0.){float r=length(z*vec2(1.,1.15)),f=1.+7.*(1.-exp(-2.6*a));c+=vec3(.62,.36,.17)*exp(-carre((r-f)/(.35+a*1.3)))*exp(-2.6*a)*(.25+n)*.55;}' +
         'gl_FragColor=vec4(c*b*(.75+.5*n),1.);}' }));
     m.rotation.x = -Math.PI / 2; m.position.y = SOL + .012; m.renderOrder = 4; return m;
   }

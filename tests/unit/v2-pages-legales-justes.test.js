@@ -19,9 +19,13 @@ describe('M68 — les chemins', () => {
     expect(chemins.length).toBeGreaterThan(4);
     chemins.forEach((c) => {
       const roue = !!c[1], groupe = c[2];
-      if (groupe !== 'Notifications') expect(app).toContain("dansLeGroupe('" + groupe + "'");
+      expect(app).toContain("dansLeGroupe('" + groupe + "'");
       expect([groupe, roue]).toEqual([groupe, duProfil.indexOf(groupe) < 0]);
     });
+    // Les notifications sont une section DE « Mon compte » ; « Compte privé » est derrière la loupe de Social.
+    expect(tout).toMatch(/Mon compte › Notifications/);
+    expect(tout).toMatch(/Social, la loupe « Trouver des amis »/);
+    expect(lire('js/rendu.js')).toContain("'Trouver des amis'");
     expect(tout).not.toMatch(/Profil, tout en bas/);
     expect(tout).toContain('Mon compte › Exporter mes données');
   });

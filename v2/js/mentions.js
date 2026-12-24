@@ -69,7 +69,7 @@
     }).join(' ; ');
     return [
       { titre: 'Qui voit tes séances', texte: 'Chaque séance que tu termines arrive dans le fil de tes abonnés : son titre, sa légende, sa date, sa durée, son tonnage, ses records, et les photos ou la vidéo que tu y mets. ' +
-        'Le réglage « Compte privé » (Social › Amis) décide de qui peut s’abonner. ' + (P.comptePrive(null) ? 'Il est allumé quand tu crées ton compte. ' : '') +
+        'Le réglage « Compte privé » (Social, la loupe « Trouver des amis ») décide de qui peut s’abonner. ' + (P.comptePrive(null) ? 'Il est allumé quand tu crées ton compte. ' : '') +
         'Allumé : ' + P.COMPTE_PRIVE_DIT.allume.charAt(0).toLowerCase() + P.COMPTE_PRIVE_DIT.allume.slice(1) + ' ' + P.COMPTE_PRIVE_DIT.coupe + ' Les membres de ta guilde voient aussi tes scores (records, défi, exercices). Si tu fais une séance en groupe, ses membres voient dans son récap ton tonnage, tes séries, tes records, et ta meilleure série de chaque exercice avec sa charge.' },
       { titre: 'Découvrir et la recherche', texte: 'Toute personne qui a un compte peut trouver ton pseudo en le cherchant, même si ton compte est privé. Si « Compte privé » est coupé, ta dernière séance peut aussi être montrée dans Découvrir à des personnes que tu ne connais pas. Tu choisis ce qu’elles voient : ' + niveaux + '. Un compte privé n’y paraît jamais.' }
     ];
@@ -145,7 +145,7 @@
     blocs.forEach(function (b) {
       if (b.titre === 'Revente et publicité' && pushOuvert()) {
         out.push({ titre: 'Notifications',
-          texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla, Apple ou Microsoft) voit l’adresse, pas le texte. Tu les éteins dans ' + REGLAGES + ' › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
+          texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla, Apple ou Microsoft) voit l’adresse, pas le texte. Tu les éteins dans ' + REGLAGES + ' › Mon compte › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
       }
       if (b.titre === 'Où' && ouvert) b = { titre: b.titre, texte: 'Dans l’Union européenne (Irlande), sauf les textes envoyés à l’IA (ci-dessous).' };
       if (b.seances) { quiVoitTesSeances().forEach(function (x) { out.push(x); }); return; }

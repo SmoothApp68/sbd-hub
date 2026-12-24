@@ -181,8 +181,8 @@ describe('l’écran', () => {
   test('deux exercices du même nom court gardent leur nom entier ; les autres restent courts (SOIR-3)', async () => {
     index.couche_b = ex('couche_b', { nom: 'Développé Couché (Barre)', equipement: 'barre', charge: 'absolue', mesure: 'charge_reps' });
     index.couche_h = ex('couche_h', { nom: 'Développé Couché (Haltères)', equipement: 'haltere', charge: 'absolue', mesure: 'charge_reps' });
-    const lui = ['couche_b', 'couche_h', 'squat'].reduce((l, s) => l.concat([[30, s, 40, 5], [20, s, 60, 5], [5, s, 70, 5]]), []);
-    const e = ouvrir(['couche_b', 'couche_h', 'squat'].map((s) => [1, s, 60, 5]), lui);
+    const lui = ['couche_b', 'couche_h', 'squat'].reduce((l, s) => l.concat([[passe(30), s, 40, 5], [passe(20), s, 60, 5], [passe(5), s, 70, 5]]), []);
+    const e = ouvrir(['couche_b', 'couche_h', 'squat'].map((s) => [passe(1), s, 60, 5]), lui);
     await e.charger();
     const noms = [...e.cible.querySelectorAll('[data-piste]')].map((b) => b.textContent);
     delete index.couche_b; delete index.couche_h;

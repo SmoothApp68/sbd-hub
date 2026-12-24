@@ -104,7 +104,9 @@ function page(extra, nb) {
   return cible;
 }
 
+const { auJour } = require('./aide-horloge.js');
 describe('206 — la courbe de la page d\'exercice', () => {
+  auJour('2026-11-01T18:00:00');
   test('en tête du Résumé : la force de la fiche, d\'où elle vient, le trajet sur la période', () => {
     const c = page();
     const n = (e) => e.textContent.replace(/\u00a0/g, ' ');

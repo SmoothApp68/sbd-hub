@@ -4,7 +4,7 @@
 //   · `faits(vue)` (pur) : ce que le film affiche, tiré des écrans déjà assemblés par `Annee.ecrans3D` ; aucun second calcul. `null` quand le film n'a pas
 //     (encore) la scène qu'il faut : l'app joue alors le bilan 3D d'avant (`bilan3d.js`), qui reste le SECOURS de toutes les années ;
 //   · `ouvrir(hote, opts)` : UN document (`iframe.srcdoc`, comme les écrans de `bilan3d.js` : scripts et feuille externes, la CSP l'exige) qui dessine tout
-//     (/annee/*.js). Il parle par `postMessage` : film → app `present`, `pret`, `repli` (trop lent, sans 3D, un fichier manque), `fichier`, `suite`, `fermer` ;
+//     (/annee/*.js). Il parle par `postMessage` : film → app `present`, `pret`, `repli` (trop lent, sans 3D, un fichier manque), `fichier`, `fermer` ;
 //     app → film `faits`, `envoye`, `arret`. AUCUNE attente sans issue : sans nouvelles à temps, c'est le repli.
 (function (racine) {
   'use strict';
@@ -123,8 +123,6 @@
     if (a.kind === 'barre' && a.disques.length) return Object.assign(x, { genre: 'barre', barre: a.barre, disques: a.disques });
     return null;
   }
-  // Les écrans que le film n'a pas et que la personne a demandés (son contrat Winter Arc, « Ton corps ») : ils se jouent après lui.
-  function suite(vue) { var e = A().ecrans3D(vue); return (e.winter ? [e.winter] : []).concat(e.corps); }
 
   // ── l'hôte ─────────────────────────────────────────────────────────────────────────────────────────────────────────
   var SVG = { quitter: '<path d="M6 6l12 12M18 6 6 18"/>', son: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path id="ondes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', partage: '<path d="M12 15V4M8 7.5 12 3.5l4 4M5 13v6.5h14V13"/>' };
@@ -137,14 +135,14 @@
       '<div class="voile" id="depart"><h1>Ton année ' + Number(f.an) + '</h1><p id="dit">' + f.attente + '</p><div class="jauge" id="avance"><b class="trait"></b></div>' +
         (f.choisir ? '<div id="silhouette" hidden><p>Ta silhouette</p><div class="deux">' + bouton('homme', 'Homme', 'fin') + bouton('femme', 'Femme', 'fin') + '</div></div>' : '') +
         bouton('go', 'Lancer avec le son', 'gros', true) + bouton('gomuet', 'Lancer sans le son', 'fin', true) + '</div>' +
-      '<div class="voile" id="fin" hidden>' + bouton('suite', 'Voir la suite', 'gros', true) + '<div class="deux">' + bouton('fpart', 'Partager', 'gros') + bouton('revoir', 'Revoir', 'fin') + '</div><small id="mesure"></small></div>' +
+      '<div class="voile" id="fin" hidden><div class="deux">' + bouton('fpart', 'Partager', 'gros') + bouton('revoir', 'Revoir', 'fin') + '</div><small id="mesure"></small></div>' +
       rond('quitter', 'Fermer', 'quitter', ' coin') + '<div class="coin" id="haut" hidden>' + rond('bson', 'Couper ou remettre le son', 'son') + rond('bpart', 'Partager', 'partage') + '</div>' +
       '<div class="voile" id="feuille" hidden><h1 id="ftitre">Partager</h1><p id="fdit"></p><div class="jauge" id="favance" hidden><b class="trait"></b></div>' +
         '<div id="choix"><div class="deux">' + bouton('pimage', 'Image', 'gros') + bouton('pclip', 'Vidéo de l’écran', 'gros') + '</div>' + bouton('pfilm', 'Tout le film en vidéo', 'fin') + '</div>' +
         bouton('envoyer', 'Envoyer', 'gros', true) + bouton('ferme', 'Fermer', 'fin') + '</div>' +
       '</div><script src="/annee/depart.js"><\/script></body></html>';
   }
-  // `opts` : { faits, reglages: { essai, suite }, envoyer(blob, nom), surRepli(raison, cle), surSuite(), surSilhouette(sexe), surFermer(ailleurs) }
+  // `opts` : { faits, reglages: { essai }, envoyer(blob, nom), surRepli(raison, cle), surSilhouette(sexe), surFermer(ailleurs) }
   function ouvrir(hote, opts) {
     var doc = racine.document, f = doc.createElement('iframe'), fini = false, veille = null, envoi = null;
     f.className = 'film'; f.title = 'Ton année en 3D';
@@ -164,7 +162,6 @@
       else if (m.film === 'pret') { clearTimeout(veille); hote.dataset.film = JSON.stringify({ ms: m.ms, echelle: m.echelle, leger: m.leger }); f.contentWindow.focus(); }
       else if (m.film === 'repli') finir(function () { opts.surRepli(m.raison, m.cle || null); });
       else if (m.film === 'silhouette' && (m.sexe === 'homme' || m.sexe === 'femme')) { if (m.sexe === opts.faits.sexe) opts.surSilhouette(m.sexe); else finir(function () { opts.surSilhouette(m.sexe); }); }
-      else if (m.film === 'suite') finir(opts.surSuite);
       else if (m.film === 'fermer') fermer();
       else if (m.film === 'fichier' && m.data instanceof racine.Blob) {
         // la feuille de partage s'ouvre dans le toucher ; refusée, le même fichier repart au toucher suivant (`envoyer`)
@@ -181,7 +178,7 @@
     return { fermer: fermer };
   }
 
-  var api = { faits: faits, suite: suite, ouvrir: ouvrir, documentDuFilm: documentDuFilm, kgParPiece: kgParPiece, OBJETS: OBJETS, DISQUES_MAX: DISQUES_MAX, PIECES_MAX: PIECES_MAX };
+  var api = { faits: faits, ouvrir: ouvrir, documentDuFilm: documentDuFilm, kgParPiece: kgParPiece, OBJETS: OBJETS, DISQUES_MAX: DISQUES_MAX, PIECES_MAX: PIECES_MAX };
   racine.THAnneeFilm = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

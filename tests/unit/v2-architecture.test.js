@@ -1402,7 +1402,7 @@ const NOTIONS = [
       'd’une séance par la même fonction, au même mémo.' },
   { notion: 'les records d’un mois (dans l’ordre des séances)', pr: '58-U1',
     module: 'faits.js', fonction: 'recordsDuMois', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['rendreProgression', 'ouvrirBilan', 'rendreRecordsDuMois'] },
+    parAilleurs: { 'app.js': ['rendreProgression', 'vueDuBilan', 'rendreRecordsDuMois'] },
     raison: 'MOTEUR §9.23 : le bloc Records, le bilan du mois et la liste des records du mois disent ' +
       'le même compte — le jeu les lira là aussi.' },
   { notion: 'le dernier record (la dernière série médaillée)', pr: '58-U1',
@@ -1883,7 +1883,7 @@ const NOTIONS = [
       'le jour, les pesées, les paris ou le catalogue changent.' },
   { notion: 'les faits du jeu au début et à la fin d’une période (l’écran du jeu du bilan)', pr: '95-U1',
     module: 'faits.js', fonction: 'faitsDuJeuDeLaPeriode', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['ouvrirBilan'] },
+    parAilleurs: { 'app.js': ['vueDuBilan'] },
     raison: 'BILANS-V1 (95) : l’écran du jeu est branché sur la fonction du jeu (`Jeu.etatDuJeu`), sur un corpus borné ' +
       'par les faits ; rien en base.' },
   { notion: 'la pratique d’un exercice (« moins pratiqué », « nouveau », « peu »)', pr: '95-U1',

@@ -8,7 +8,7 @@
 //   · des personnes inventées très différentes (`fixtures/film-personnes.js`) : à chacune son film et ses chapitres, aucun texte ne sort de l'image ;
 //   · une année qu'aucun film ne sait dire : les écrans, sans charger une seule scène ;
 //   · le lien d'essai, dans la vraie app (faux Supabase) : il s'ouvre avant la synchronisation, qui attend sa fermeture ;
-//   · « Voir la suite » : les écrans choisis par la personne (Winter Arc) se jouent après le film ; « Fermer » ferme tout.
+//   · la fin du film est la fin (« Partager », « Revoir »), même avec un Winter Arc ; « Fermer » ferme tout.
 //
 //   node tests/banc/film-annee.js            CAPTURES=<dossier> : une image par chapitre
 'use strict';
@@ -73,8 +73,8 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     verifier(recu.suggestedFilename() === 'trainbase-annee-2026-ouverture.png' && await f.waitForFunction(() => /Enregistré/.test(document.getElementById('fdit').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'l’image part par l’app, et le film le dit', recu.suggestedFilename());
     const clip = await f.evaluate(async () => { Film.taille(144, 256); const x = await LecteurDuFilm.video(1, 1.5, 5e5, () => {}); return { nom: x.nom, octets: x.data.size }; }).catch((e) => ({ nom: String(e), octets: 0 }));
     verifier(clip.octets > 2000 && /\.(mp4|webm)$/.test(clip.nom), 'la vidéo se fabrique, son compris', JSON.stringify(clip));
-    await f.click('#ferme'); await f.evaluate(() => window.versLApp('suite'));
-    verifier(await enEcrans(b.page, 20000) && await b.page.evaluate(() => document.getElementById('annee').dataset.ecran === 'winter'), '« Voir la suite » : l’écran Winter Arc, après le film');
+    await f.click('#ferme');
+    verifier(await f.evaluate(() => [...document.querySelectorAll('#fin button')].map((x) => x.textContent).join('|')) === 'Partager|Revoir', 'la fin du film est la fin : « Partager » et « Revoir », rien après');
     await b.page.evaluate(() => window.ET.fermer());
     verifier(await b.page.evaluate(() => document.getElementById('annee').hidden && window.FERME === 1), 'fermer ferme tout, une fois');
     verifier(!b.erreurs.length, 'toujours aucune erreur', b.erreurs.join(' | '));

@@ -7,3 +7,5 @@ les écrans d'avant ; une scène que l'année n'a pas ne se joue pas. Un film ne
 `tests/banc/fixtures/film-personnes.js`. La montée des tractions
 (`montage.js`, `2026-12-24-la-montee-des-tractions.md`) se pose au milieu de l'un ou l'autre : jamais un film par combinaison ; seule, elle est le film d'une année au poids du corps. Un objet s'ouvre par `OBJETS` et son fichier dans `v2/annee/`. Tout y est fonction du temps (`Film.dessiner(t)`) : la vidéo montre exactement
 l'écran. L'essai de vitesse passe AVANT la première image ; ne jamais l'écarter hors de `?film=essai`. Test : `tests/unit/v2-film-de-l-annee.test.js`.
+**Rien ne se colle après le film** (`2026-12-24-le-film-finit-sur-sa-fin.md`) : ce qu'il ne montre pas se lit dans Progression, la carte du Winter Arc et « Ton année en détail »
+(`Annee.aUnFilm`). Test : `tests/unit/v2-film-fin-et-detail.test.js`.

@@ -3001,6 +3001,10 @@
     }
     return 'du ' + jourEtMois(d, autre) + ' au ' + jourEtMois(f, autre);
   }
+  // Une période ouverte à `debut` : « depuis le 10 déc. » tant qu'elle court, « du 10 au 31 déc. 2026 » une fois finie (`fin` avant J).
+  function depuisOuPlage(debut, fin, J) {
+    return fin < jourDeLaReference(J) ? plageDeJours(debut, fin, J) : 'depuis le ' + jourEtMois(debut);
+  }
   // « Aucune séance cette semaine. » seulement si la semaine affichée contient J ; sinon « Aucune séance du 6 au 12 juil. ».
   function phraseDeSemaineVide(lundi, dimanche, J) {
     var P = racine.THPeriode;
@@ -5192,6 +5196,7 @@
     libelleDeLaSemaine: libelleDeLaSemaine,
     libelleDePeriode: libelleDePeriode,
     plageDeJours: plageDeJours,
+    depuisOuPlage: depuisOuPlage,
     phraseDeSemaineVide: phraseDeSemaineVide,
     texteMeilleure: texteMeilleure,
     quandDeLEchelle: quandDeLEchelle,

@@ -2022,7 +2022,8 @@
 
   // 206 — « RÉTROSPECTIVES » : ton parcours, ton année, regroupés en UNE ligne qui s'ouvre sur les trois (les
   // mêmes blocs, les mêmes destinations). Absente s'il n'y en a aucune.
-  function blocRetrospectives(blocs, noms) {
+  // `aLOuverture()` : joué une fois, quand la personne l'ouvre (ce qui prend du temps à lire).
+  function blocRetrospectives(blocs, noms, aLOuverture) {
     var env = el('div', 'bloc-retro');
     var tete = el('button', 'bloc-som retro-tete');
     tete.type = 'button';
@@ -2040,6 +2041,7 @@
       var ouvert = tete.getAttribute('aria-expanded') === 'true';
       tete.setAttribute('aria-expanded', ouvert ? 'false' : 'true');
       liste.hidden = ouvert;
+      if (!ouvert && aLOuverture) { var suite = aLOuverture; aLOuverture = null; suite(); }
     });
     env.appendChild(tete);
     env.appendChild(liste);
@@ -2215,23 +2217,31 @@
     bloc.addEventListener('click', v.surChoix);
     return bloc;
   }
+  // 24/12/2026 — « Ton année en détail » : les écrans de l'année, quand « Ton année » joue un film. `v` : `{ surChoix }`.
+  function blocAnneeDetail(v) {
+    var bloc = coquilleBloc('Ton année en détail', '', false);
+    bloc.classList.add('neuf', 'bloc-annee-detail');
+    bloc.appendChild(el('div', 'bloc-ligne', 'Tous tes chiffres, écran par écran.'));
+    bloc.addEventListener('click', v.surChoix);
+    return bloc;
+  }
   // 95 — « Ton année » (BILANS-V1) : il s'ouvre plein écran.
   function blocAnnee(v) {
     var bloc = coquilleBloc('Ton année ' + v.an, '', false);
     bloc.classList.add('neuf', 'bloc-annee');
-    bloc.appendChild(el('div', 'bloc-ligne', 'Ton année' + v.suite + ', à faire défiler.'));
+    bloc.appendChild(el('div', 'bloc-ligne', 'Ton année' + v.suite + ', en plein écran.'));
     bloc.addEventListener('click', v.surChoix);
     return bloc;
   }
   // 12/12/2026 — « WINTER ARC » (Progression, BILANS-V2 delta § Winter Arc) : un défi facultatif, un contrat. L'écran LIT `v` (`faits.etatDeWinterArc`,
   // `faits.departDeWinterArc`, tout fait par l'app) et n'écrit rien : « Activer » ouvre le choix, « Abandonner » remet le contrat à rien, sans
-  // trace ni reproche. `v.etat` : `proposer` (du 1er au 31 décembre, sans contrat) ou `actif` (le départ : `v.lignes` `{ n, v }`, `v.phrase`).
-  // Aucun objectif écrit à la place de la personne, aucune série de jours, aucune assiduité.
+  // trace ni reproche. `v.etat` : `proposer` (du 1er au 31 décembre, sans contrat) ou `actif` (le départ : `v.lignes` `{ n, v }`, `v.phrase` ;
+  // une ligne qui a monté dit « départ → arrivée »). Aucun objectif écrit à la place de la personne, aucune série de jours, aucune assiduité.
   function blocWinterArc(v) {
     var bloc = coquilleBloc('Winter Arc', '', true);
     bloc.classList.add('neuf', 'bloc-winter');
     if (v.etat === 'proposer') {
-      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; Trainbase note ta plus lourde série du mois d’avant, et ton année se termine par un écran «\u00a0départ → arrivée\u00a0».'));
+      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; Trainbase note ta plus lourde série du mois d’avant, puis ta plus lourde depuis, ici.'));
       bloc.appendChild(el('div', 'bloc-ligne bloc-gris', 'Rien ne change si tu ne l’actives pas.'));
       var act = el('button', 'principal bloc-winter-activer', 'Activer le Winter Arc');
       act.type = 'button';
@@ -2966,8 +2976,11 @@
     var retro = [], noms = [];
     // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle (sans bilan de 6 mois) : « Ton parcours » garde tout.
     if (vue.parcours && (vue.parcours.phrase || vue.parcours.cartes > 0)) { retro.push(blocParcours(vue.parcours)); noms.push('ton parcours'); }
-    if (vue.annee) { retro.push(blocAnnee(vue.annee)); noms.push('ton année'); }
-    if (retro.length) cible.appendChild(blocRetrospectives(retro, noms));
+    var annee = vue.annee ? blocAnnee(vue.annee) : null;
+    if (annee) { retro.push(annee); noms.push('ton année'); }
+    if (retro.length) cible.appendChild(blocRetrospectives(retro, noms, annee && vue.annee.detail ? function () {
+      vue.annee.detail(function (d) { annee.parentNode.insertBefore(blocAnneeDetail(d), annee.nextSibling); });
+    } : null));
     if (vue.revueDesBlocs && vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));
     if (vue.winter) cible.appendChild(blocWinterArc(vue.winter));
     cible.appendChild(blocVolume(vue.volume));

@@ -15329,6 +15329,7 @@
     poserCran(retour);
     var x = planDuSlug(slug);
     var T = Assistant.TEXTES;
+    var puces = Assistant.puces(x && x.consigne ? x.consigne.etat : null);
     var redessiner = function () {
       if (feuille !== f || f.vue !== 'conv') return;
       rendreFeuille();
@@ -15343,21 +15344,25 @@
       if (!q || conv.enCours) return;
       conv.garderFocus = true;
       conv.saisie = '';
-      // 0. Détresse, troubles alimentaires, alimentation, hors sujet : la phrase fixe de `Assistant.REFUS`, aucun envoi (16/12/2026).
-      var refus = Assistant.refusLocal(q);
-      if (refus) { local1(q, refus); return redessiner(); }
-      // 1. Une douleur ne part pas : la bulle locale (ligne fixe d'urgence).
-      if (Assistant.estSante(q)) { local1(q, T.sante, true); return redessiner(); }
-      // 2. Le quota du jour atteint : rien ne part.
-      if (Assistant.resteDuJour() === 0) { local1(q, T.quota); return redessiner(); }
-      if (!enLigneAssistant()) { local1(q, T.reseau); return redessiner(); }
       var contexte = Assistant.contexteDe({
         nom: Modele.nommer(index, slug), x: x,
         groupes: faits.seancesDeLExercice(corpus(), slug),
         salle: Profil.salleDeLExercice(profil, slug, index)
       });
+      // 24/12/2026 — ce qui part est RECOMPOSÉ, comme dans « Parler au coach » (`Parler.epurerQuestion`). Rien ne part : la réponse est locale.
+      var epuree = Parler.epurerQuestion(q, contexte, puces, index, local.alias);
+      if (!epuree) {
+        // 0. Détresse, troubles alimentaires, alimentation, hors sujet : la phrase fixe de `Assistant.REFUS`, aucun envoi (16/12/2026).
+        // 1. Une douleur ne part pas : la bulle locale (ligne fixe d'urgence).
+        var refus = Assistant.refusLocal(q), sante = Assistant.estSante(q);
+        local1(q, refus || (sante ? T.sante : Assistant.REFUS.hors_sujet), !refus && sante);
+        return redessiner();
+      }
+      // 2. Le quota du jour atteint : rien ne part.
+      if (Assistant.resteDuJour() === 0) { local1(q, T.quota); return redessiner(); }
+      if (!enLigneAssistant()) { local1(q, T.reseau); return redessiner(); }
       if (!contexte) { local1(q, T.indisponible); return redessiner(); }
-      var bulle = { q: q, r: null, local: false };
+      var bulle = { q: q, r: null, local: false, note: epuree.ecarte ? Parler.TEXTES.gabaritEcarte : null };
       conv.bulles.push(bulle);
       conv.enCours = true;
       redessiner();
@@ -15386,12 +15391,12 @@
       var session = racine.THClient.obtenir().auth.getSession();
       Promise.resolve(session).then(function (r) {
         var jeton = r && r.data && r.data.session ? r.data.session.access_token : (sessionActive && sessionActive.access_token);
-        return Assistant.demander({ url: cfg.URL, cle: cfg.CLE_PUBLISHABLE, jeton: jeton, question: q, slug: slug, contexte: contexte });
+        return Assistant.demander({ url: cfg.URL, cle: cfg.CLE_PUBLISHABLE, jeton: jeton, question: epuree.phrase, slug: slug, contexte: contexte });
       }).catch(function () { return { genre: 'reseau' }; }).then(fin);
     };
     return Rendu.rendreFeuilleAssistant(cible, {
       titre: T.bouton, nom: Modele.nommer(index, slug), textes: T, mention: T.mention, attente: '\u2026', max: Assistant.MAX_QUESTION,
-      puces: Assistant.puces(x && x.consigne ? x.consigne.etat : null),
+      puces: puces,
       bulles: conv.bulles, saisie: conv.saisie, enCours: conv.enCours,
       reste: texteResteAssistant(),
       surSaisie: function (v) { conv.saisie = v; },

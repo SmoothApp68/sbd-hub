@@ -94,6 +94,11 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
       });
       verifier(ok && !b.erreurs.length && r.vues.map((v) => v.cle).join(' ') === p.scenes && r.suivis, p.cas + ' : ' + p.scenes, b.erreurs.join(' | ') || (r ? r.vues.map((v) => v.cle).join(' ') : 'pas prêt'));
       if (ok) verifier(r.vues.every((v) => v.url.length > 4000) && new Set(r.vues.map((v) => v.url)).size === r.vues.length && !r.dehors.length && r.ecrits > 6, '   chaque scène dessine, aucun texte coupé', r.dehors.join(' | ') || r.vues.map((v) => v.url.length).join(' '));
+      // la montée posée au milieu : la musique dure autant que l'image, sans trou aux deux coutures
+      if (ok && p.scenes.includes('montee')) {
+        const m = await b.film().evaluate(async () => { const s = await Son.fabriquer(), d = s.getChannelData(0), n = s.sampleRate / 4 | 0; let bas = 0; for (let k = 0; k < (Film.DUREE - 1) * 4; k++) { let e = 0; for (let i = 0; i < n; i++) e += d[k * n + i] ** 2; bas = Math.min(bas, 10 * Math.log10(e / n)); } return { ecart: Math.abs(s.duration - Film.DUREE), bas: Math.round(bas) }; });
+        verifier(m.ecart < .1 && m.bas > -55, '   sa musique couvre tout le film, sans silence', JSON.stringify(m));
+      }
       if (ok && CAPTURES) r.vues.forEach((v, k) => fs.writeFileSync(path.join(CAPTURES, 'personne-' + i + '-' + k + '-' + v.cle + '.jpg'), Buffer.from(v.url.split(',')[1], 'base64')));
       await b.ctx.close();
     }

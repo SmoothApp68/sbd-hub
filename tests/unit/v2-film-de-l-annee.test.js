@@ -85,6 +85,13 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
   test('ni tonnes, ni deux muscles : les écrans d’avant', () => {
     expect([genre(sans('tete')), genre(F.vue({}, { zones: F.ZONES.slice(0, 1) }))]).toEqual([null, null]);
   });
+  test('la montée se pose dans les deux films dès que les tractions dépassent la tour Montparnasse, jamais avant', () => {
+    const montee = (tractions, sur) => Film.faits(F.vue(sur, { tractions })).montee;
+    expect([undefined, 0, 418].map((n) => montee(n))).toEqual([null, null, null]);
+    expect(montee(419)).toMatchObject({ tractions: 419, pas: .5 });
+    expect(montee(700, { salleCharge: null }).tractions).toBe(700);
+    const h = montee(419).reperes.map((r) => r.h); expect(h).toEqual(h.slice().sort((x, y) => x - y));
+  });
   test('ce qui a avancé : la pile, la barre, les haltères au pas régulier ; ailleurs, pas de scène', () => {
     const gain = (salleAvance, de, a) => { const b = F.bilan(); Object.assign(b.avance.choisi, { de, a }); return Film.faits(F.vue({ salleAvance, salleCharge: null, bilan: b })).avance; };
     expect(gain({ kind: 'halteres', crans: [10, 12, 14, 16] }, 10, 16)).toMatchObject({ genre: 'halteres', crans: 3, de: 10, a: 16, reps: '8 reps' });
@@ -119,8 +126,8 @@ describe('le document et les fichiers', () => {
     expect(d).not.toMatch(/<style|\sstyle=|\son[a-z]+=|<script>|<img/);
   });
   test('chaque scène chargée par le départ existe, chaque fichier du dossier est chargé', () => {
-    const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1], noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
-    const attendus = noms.filter((n) => n !== 'statue-' && n !== 'pile').concat(['lecteur', 'statue-homme', 'statue-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css']);
+    const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1] + /var MONTEE = \[.*\];/.exec(lire('annee/depart.js'))[0], noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
+    const attendus = noms.filter((n) => n !== 'statue-' && n !== 'pile').concat(['lecteur', 'statue-homme', 'statue-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css', 'nuages.webp']);
     expect(scenes.slice().sort()).toEqual([...new Set(attendus)].sort());
   });
   test('rien au démarrage de l’app : ni la coquille du service worker, ni la page', () => {

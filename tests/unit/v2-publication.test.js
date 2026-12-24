@@ -49,7 +49,7 @@ const DOSSIERS = {
   filmer: /^(index\.html|filmer\.(css|js)|placements\.js|lecture\.js|vision\.mjs|moteur\.(js|wasm)|modele\.task|LICENSE-mediapipe\.txt)$/,
   // 24/12/2026 — le film de l'année : ses scènes, sa statue (homme, femme) et sa feuille de style. Des noms EXACTS, chargés à la demande par
   // `annee-film.js` dans un document à part, jamais dans la coquille du service worker.
-  annee: /^((formes|objets|film|barres|heros|son|masse|masse-son|avion|locomotive|statue-(homme|femme)|depart|lecteur|ecran-(ouverture|tonnes|muscle|avance|pile|medailles|charge|plaque))\.js|film\.css)$/,
+  annee: /^((formes|objets|film|barres|heros|son|masse|masse-son|ascension(-decor|-son)?|montage|avion|locomotive|statue-(homme|femme)|depart|lecteur|ecran-(ouverture|tonnes|muscle|avance|pile|medailles|charge|plaque))\.js|film\.css|nuages\.webp)$/,
   // 24/12/2026 — l'annuaire des salles : la liste officielle (Data ES, Licence Ouverte 2.0), chargée quand on ouvre « Ta salle », jamais dans la coquille.
   // Fabriquée par `v2-atelier/outils/salles-officielles.js`.
   salles: /^france\.json$/,

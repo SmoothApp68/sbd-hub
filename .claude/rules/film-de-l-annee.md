@@ -4,5 +4,6 @@
 (`v2/js/annee-film.js`) lit `Annee.ecrans3D` ; sans la scène qu'il faut, `null` et l'app joue `bilan3d.js`, qui ne se retire donc jamais. **Le film se choisit sur
 l'année vécue, jamais sur le but coché** (`2026-12-24-le-film-suit-l-annee.md`) : le film des charges, sinon « Le poids de l'année » (`v2/annee/masse.js`), sinon
 les écrans d'avant ; une scène que l'année n'a pas ne se joue pas. Un film neuf s'inscrit dans `SCENES` (`depart.js`) et se contrôle sur
-`tests/banc/fixtures/film-personnes.js`. Un objet s'ouvre par `OBJETS` et son fichier dans `v2/annee/`. Tout y est fonction du temps (`Film.dessiner(t)`) : la vidéo montre exactement
+`tests/banc/fixtures/film-personnes.js`. La montée des tractions
+(`montage.js`, `2026-12-24-la-montee-des-tractions.md`) se pose au milieu de l'un ou l'autre : jamais un film par combinaison. Un objet s'ouvre par `OBJETS` et son fichier dans `v2/annee/`. Tout y est fonction du temps (`Film.dessiner(t)`) : la vidéo montre exactement
 l'écran. L'essai de vitesse passe AVANT la première image ; ne jamais l'écarter hors de `?film=essai`. Test : `tests/unit/v2-film-de-l-annee.test.js`.

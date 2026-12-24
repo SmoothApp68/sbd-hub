@@ -159,6 +159,9 @@
   var POUSSEE_B = [['militaire', 'P'], ['incline', 'S'], ['couche', 'S'], ['elev_lat', 'I'], ['triceps', 'I']];
   var TIRAGE_B = [['rowing', 'P'], ['tirage_vertical', 'S'], ['arriere', 'I'], ['curl', 'I'], ['abdos', 'T']];
   var JAMBES_B = [['charniere', 'P'], ['presse', 'S'], ['hip_thrust', 'S'], ['leg_curl', 'I'], ['mollets', 'I']];
+  // Un jour PUR (pousser, tirer, jambes) promet son type : une place ajoutée ensuite n'y va que si elle travaille les muscles que ses places travaillent
+  // (`THCibles.poserUnePlace`). La marque est en 3e élément du gabarit et suit chaque ligne (`jourPur`), jamais le nom de la séance.
+  var JOUR_PUR = { pur: true };
   var GABARITS = {
     // 2 jours (60-6, S1) : le couché dans les DEUX séances (deux principaux « poussée » et un secondaire), les mollets
     // à la place des élévations latérales, plus de triceps en direct.
@@ -175,13 +178,14 @@
     4: [H_A, B_A, H_B, B_B],
     // 23/12/2026 (ce que font les coachs tranche) — 5 jours : haut, bas, puis poussée, tirage, jambes. Les trois derniers sont les séances « B » du 6 jours :
     // le développé militaire, le rowing et la charnière y mènent, après le couché et le squat des deux premières. Le débutant garde `GABARITS_DEBUTANT[5]`.
-    5: [[NOMS_DE_SEANCE.haut, HAUT_DE_CINQ], [NOMS_DE_SEANCE.bas, B_A[1]], [NOMS_DE_SEANCE.poussee, POUSSEE_B], [NOMS_DE_SEANCE.tirage, TIRAGE_B], [NOMS_DE_SEANCE.jambes, JAMBES_B]],
-    6: [[nomDeSeance('poussee', 'A'), [['couche', 'P'], ['militaire', 'S'], ['incline', 'S'], ['elev_lat', 'I'], ['triceps', 'I']]],
-        [nomDeSeance('tirage', 'A'), [['tirage_vertical', 'P'], ['rowing', 'S'], ['arriere', 'I'], ['curl', 'I'], ['abdos', 'T']]],
-        [nomDeSeance('jambes', 'A'), [['squat', 'P'], ['jambes_tendues', 'S'], ['quad_iso', 'I'], ['leg_curl', 'I'], ['mollets', 'I']]],
-        [nomDeSeance('poussee', 'B'), POUSSEE_B],
-        [nomDeSeance('tirage', 'B'), TIRAGE_B],
-        [nomDeSeance('jambes', 'B'), JAMBES_B]]
+    5: [[NOMS_DE_SEANCE.haut, HAUT_DE_CINQ], [NOMS_DE_SEANCE.bas, B_A[1]], [NOMS_DE_SEANCE.poussee, POUSSEE_B, JOUR_PUR], [NOMS_DE_SEANCE.tirage, TIRAGE_B, JOUR_PUR],
+        [NOMS_DE_SEANCE.jambes, JAMBES_B, JOUR_PUR]],
+    6: [[nomDeSeance('poussee', 'A'), [['couche', 'P'], ['militaire', 'S'], ['incline', 'S'], ['elev_lat', 'I'], ['triceps', 'I']], JOUR_PUR],
+        [nomDeSeance('tirage', 'A'), [['tirage_vertical', 'P'], ['rowing', 'S'], ['arriere', 'I'], ['curl', 'I'], ['abdos', 'T']], JOUR_PUR],
+        [nomDeSeance('jambes', 'A'), [['squat', 'P'], ['jambes_tendues', 'S'], ['quad_iso', 'I'], ['leg_curl', 'I'], ['mollets', 'I']], JOUR_PUR],
+        [nomDeSeance('poussee', 'B'), POUSSEE_B, JOUR_PUR],
+        [nomDeSeance('tirage', 'B'), TIRAGE_B, JOUR_PUR],
+        [nomDeSeance('jambes', 'B'), JAMBES_B, JOUR_PUR]]
   };
 
   var JOURS_MIN = 2, JOURS_MAX = 6, JOURS_DEFAUT = 3;
@@ -249,9 +253,9 @@
   // séances est ignorée. Le débutant garde son gabarit écrit à la main : pas de choix pour lui dans cette version.
   var HAUT_EN_PLUS = [NOMS_DE_SEANCE.hautDuCorps, [['incline', 'S'], ['rowing', 'S'], ['elev_lat', 'I'], ['ecarte', 'I'], ['curl', 'I'], ['triceps', 'I']]];
   var BAS_C = [nomDeSeance('bas', 'C'), [['squat', 'S'], ['presse', 'S'], ['leg_curl', 'I'], ['mollets', 'I'], ['abdos', 'T']]];
-  var POUSSEE_A = [nomDeSeance('poussee', 'A'), GABARITS[6][0][1]];
-  var TIRAGE_A = [nomDeSeance('tirage', 'A'), GABARITS[6][1][1]];
-  var JAMBES_A = [nomDeSeance('jambes', 'A'), GABARITS[6][2][1]];
+  var POUSSEE_A = [nomDeSeance('poussee', 'A'), GABARITS[6][0][1], JOUR_PUR];
+  var TIRAGE_A = [nomDeSeance('tirage', 'A'), GABARITS[6][1][1], JOUR_PUR];
+  var JAMBES_A = [nomDeSeance('jambes', 'A'), GABARITS[6][2][1], JOUR_PUR];
   function formeHaut(lettre) {
     return [nomDeSeance('haut', lettre), [acc('forme_tirage_vertical', 'S', 3, 10), acc('forme_tirage', 'S', 3, 10), acc('forme_poussee', 'S', 3, 10),
                                           tenue('forme_gainage', 'T', 2, 30)]];
@@ -1019,7 +1023,7 @@
           motif = gabarit[Number(kp[0])][1][Number(kp[1])][0];
         }
         if (!spec) spec = specEntretienForce(catalogue, s, motif, pl[1], p, gardees, debutant);
-        ex.push(ligne(catalogue, s, motif, pl[1], p, spec));
+        ex.push(rt[2] && rt[2].pur ? Object.assign(ligne(catalogue, s, motif, pl[1], p, spec), { jourPur: true }) : ligne(catalogue, s, motif, pl[1], p, spec));
       });
       // Stable : l'exercice prioritaire d'abord, puis par rôle.
       ex = trier(ex, function (x, y) {

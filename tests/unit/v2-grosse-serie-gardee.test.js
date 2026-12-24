@@ -57,11 +57,12 @@ describe('Seulement là où le coach l’admet', () => {
       expect(Mo.reculsGardes(LES_DEUX, { reps, reps_recul: 10, dits: false })).toBe(propose);
     });
   });
-  test('⚠️ DISCRIMINANT — un recul que la table ne sait pas charger ne se garde pas : jamais 90 kg × 20 après 100 kg × 5', () => {
-    expect(lire([[100, 5], [100, 5], [100, 5], [60, 20]])[2]).toBe(0);
+  test('⚠️ DISCRIMINANT — une série longue se garde, et sa charge n’est jamais 90 kg × 20 après 100 kg × 5', () => {
+    expect(lire([[100, 5], [100, 5], [100, 5], [60, 20]])).toEqual([3, 5, 1, 20]);
     [6, 8, 10, 11, 12, 20].forEach((n) => {
       const charge = Mo.reculSurLeMaxDuJour({ grosse: 100, grosseReps: 5, marge: 2, reps: n, cran: 2.5 });
-      expect(Mo.reculsGardes(LES_DEUX, { reps: 5, reps_recul: n, dits: false })).toBe(charge !== null);
+      expect(Mo.reculsGardes(LES_DEUX, { reps: 5, reps_recul: n, dits: false })).toBe(true);
+      expect(charge.charge).toBeLessThan(n >= 20 ? 70 : n >= 11 ? 90 : 100);
     });
     expect(lire([[100, 6], [85, 12, 'recul'], [85, 12, 'recul']])).toEqual([1, 6, 2, 12]);   // marqué par la personne : son écart est déjà appris
   });

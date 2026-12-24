@@ -1,0 +1,97 @@
+/** @jest-environment node */
+//
+// 24/12/2026 — LES SÉRIES LONGUES PARTENT DE CE QUE LA PERSONNE A FAIT (delta 2026-12-24-series-longues-depuis-ce-que-tu-as-fait) : après 100 kg × 5, 90 kg × 20 était demandé
+// à qui en fait 60. Le vrai chemin : `planDeSeance`, `verifierPlan` (I82), `verifierPhrases` (I26).
+process.env.TZ = 'Europe/Paris';
+global.self = global;
+require('../../v2/js/modele.js');
+require('../../v2/js/palier.js');
+require('../../v2/js/profil.js');
+const M = require('../../v2/js/moteur.js');
+const S = require('../../v2/js/seance.js');
+const T = require('../../v2/js/plan.js');
+const sp = (t) => t.replace(/[\u00a0\u202f]/g, ' ');
+
+const serie = (kg, reps, type, ressenti) => ({ charge_kg: kg, reps, type_serie: type || 'travail', hors_calcul: false, rpe: null, ressenti: ressenti || null });
+// La séance du jour : une grosse série (100 kg × 5 par défaut), puis deux séries longues. `faites` : ce qui est déjà validé.
+function jour(vise, longues, o) {
+  const x = Object.assign({ kg: 100, reps: 5, zone: 'lourd', faites: [] }, o);
+  let k = 0;
+  let se = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: () => 's' + (++k) }), 'sq', () => 's' + (++k), { series: 3 });
+  se.exercices[0].series.forEach((s, i) => {
+    if (i) { s.type_serie = 'recul'; s.reps_visees = vise; } else s.reps_visees = x.reps;
+    if (x.faites[i]) Object.assign(s, x.faites[i], { validee_a: '2026-12-24T10:0' + i + ':00Z' });
+  });
+  const e = { seance: { id: 'S', debut: '2026-12-24T10:00:00Z', edition: false, exercices: se.exercices }, reglage: 'normal', paris: [],
+    consignes: { sq: { consigne: { etat: 'progression', zone: x.zone, palier: x.kg, n: 1, ligne: { charge: x.kg, vise: x.reps }, haut: null }, contexte: { cran: x.kg + 2.5, haut: null } } },
+    catalogue: { sq: { equipement: 'barre', mesure: 'charge_reps', pas: 2.5 } } };
+  if (longues) e.reculs = { sq: { historique: [], longues } };
+  const p = T.planDeSeance(e);
+  expect(T.verifierPlan(p, e).erreurs).toEqual([]);
+  expect(T.verifierPhrases(p)).toEqual([]);
+  return p.exercices[0];
+}
+const charge = (...a) => jour(...a).reculs.charge;
+const fois = (series, cible) => ({ cible: cible === undefined ? null : cible, series });
+
+describe('Sans série longue connue : un départ, jamais 10 % sous la grosse série', () => {
+  test('⚠️ DISCRIMINANT — 100 kg × 5 : 20 reps à moins de 70 kg, et plus les reps montent, plus la charge baisse', () => {
+    const c = [8, 10, 11, 12, 15, 20, 30].map((n) => charge(n));
+    c.forEach((v, i) => { if (i) expect(v).toBeLessThanOrEqual(c[i - 1]); });
+    expect(c[5]).toBe(67.5);
+    expect(c[1] - c[2]).toBeLessThanOrEqual(5);   // aucune marche au bout de la table
+  });
+  test('le Pourquoi dit que c’est un départ', () => {
+    expect(sp(jour(20).reculs.pourquoi)).toMatch(/change beaucoup d’une personne à l’autre : la prochaine fois, je pars de ce que tu auras fait\.$/);
+    expect(sp(jour(8).reculs.pourquoi)).not.toMatch(/personne/);
+  });
+  test('jusqu’à 10 reps, une série longue connue ne change rien', () => {
+    expect(charge(8, [fois([serie(100, 5), serie(40, 20, 'recul')], 20)])).toBe(charge(8));
+  });
+});
+
+describe('Une série longue faite est le repère', () => {
+  test('⚠️ DISCRIMINANT — 60 kg × 20 fait : 60 kg redemandé, marqué « recul » ou non', () => {
+    const x = jour(20, [fois([serie(100, 5, null, 'reste_2'), serie(60, 20, 'recul', 'reste_2')], 20)]);
+    expect(x.reculs.charge).toBe(60);
+    expect(sp(x.reculs.phrase)).toBe('Recul : 60 kg, d’après ta dernière série longue.');
+    expect(sp(x.reculs.pourquoi)).toBe('Ta dernière série longue : 60 kg × 20 avec 2 en réserve, après 100 kg × 5. Aujourd’hui, ta grosse série est 100 kg × 5. Pour 20 reps avec 2 en réserve : 60 kg.');
+    expect(charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(60, 20)])])).toBe(60);
+  });
+  test('⚠️ DISCRIMINANT — 80 kg demandé, 13 reps faites sur 20 : la charge baisse assez pour en faire 20', () => {
+    const c = charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(80, 13, 'recul', 'reste_0')], 20)]);
+    expect(c).toBeLessThanOrEqual(70);
+    expect(c).toBeGreaterThanOrEqual(62.5);
+  });
+  test('45 kg × 12 demandé, 7 puis 6 faites : la fois d’après est plus légère (la vie 1082), et c’est la plus faible qui compte', () => {
+    const f = (b) => charge(12, [fois([serie(50, 5, null, 'reste_2'), serie(45, 9, 'recul', 'reste_0'), serie(45, b, 'recul', 'reste_0')], 12)], { kg: 50, reps: 8, zone: 'mix' });
+    expect(f(6)).toBeLessThan(f(9));
+    expect(f(9)).toBeLessThan(45);
+  });
+  test('la charge suit la grosse série du jour', () => {
+    const h = [fois([serie(100, 5, null, 'reste_2'), serie(60, 20, 'recul', 'reste_2')], 20)];
+    expect(charge(20, h, { kg: 110 })).toBe(65);
+    expect(charge(20, h, { kg: 90 })).toBe(55);
+  });
+  test('effort non noté : plus de reps que demandé ne fait pas monter, une cible manquée fait baisser', () => {
+    const f = (n) => charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(60, n, 'recul')], 20)]);
+    expect([f(20), f(28)]).toEqual([60, 60]);
+    expect(f(16)).toBeLessThan(60);
+  });
+  test('jamais plus de 10 % de plus que la dernière fois, sauf un seul cran', () => {
+    expect(charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(50, 40, 'recul', 'reste_0')], 20)])).toBe(55);
+    expect(charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(10, 60, 'recul', 'reste_0')], 20)])).toBe(12.5);
+  });
+  test('une séance restée à 0 rep ne dit pas de combien : on lit celle d’avant', () => {
+    const bonne = fois([serie(100, 5, null, 'reste_2'), serie(60, 20, 'recul', 'reste_2')], 20);
+    expect(charge(20, [fois([serie(110, 0), serie(100, 1, 'recul', 'reste_0')], 20), bonne])).toBe(60);
+    expect(charge(20, [fois([serie(100, 5), serie(90, 0, 'recul')], 20), bonne])).toBe(60);
+  });
+});
+
+test('⚠️ en séance : une première série longue ratée fait baisser la suivante, repère compris', () => {
+  const h = [fois([serie(100, 5, null, 'reste_2'), serie(60, 20, 'recul', 'reste_2')], 20)];
+  const faites = (n, r) => [serie(100, 5, null, 'reste_2'), serie(60, n, 'recul', r)];
+  expect(jour(20, h, { faites: faites(15, 'reste_0') }).lignes[2].fantome.charge).toBe(55);
+  expect(jour(20, h, { faites: faites(20, 'reste_2') }).lignes[2].fantome.charge).toBe(60);
+});

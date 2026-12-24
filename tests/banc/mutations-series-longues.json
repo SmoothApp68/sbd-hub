@@ -1,0 +1,83 @@
+[
+ {
+  "nom": "repli-10",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "    if (p !== null || r === null || m === null || r < 1 || m < 0) return p;",
+  "nouveau": "    return p;",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "repere-ignore",
+  "fichier": "v2/js/plan.js",
+  "ancien": "var repere = longue ? ",
+  "nouveau": "var repere = false ? ",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "la-plus-forte",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "garde === null || part < garde.part",
+  "nouveau": "garde === null || part > garde.part",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "non-note-monte",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "n = m === null ? Math.min(q.reps, q.vise) : q.reps;",
+  "nouveau": "n = q.reps;",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "sans-plafond",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (rep && rr >= rep.vise) {",
+  "nouveau": "if (false) {",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "grosse-a-zero",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (g === null || !(g.reps >= 1)) continue;",
+  "nouveau": "if (g === null) continue;",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "non-marquee-ignoree",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (!M.estRecul(x) && M.estTravail(x) && kg !== null",
+  "nouveau": "if (false && kg !== null",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "mesure-double",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (surMesure) { max = mesure; part = 1; }",
+  "nouveau": "if (surMesure) { max = mesure; }",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "mesure-courte",
+  "fichier": "v2/js/plan.js",
+  "ancien": "var pm = longue ? M.pctDuMaxEnSerieLongue(rm, mm) : M.pctDuMax(rm, mm);",
+  "nouveau": "var pm = M.pctDuMax(rm, mm);",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ }
+]

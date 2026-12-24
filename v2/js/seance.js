@@ -1378,7 +1378,7 @@
     // La place qu'un exercice de la séance tient pour ce jour-là : seulement l'exercice ARRIVÉ PAR UN GESTE (la table se lit par ici, jamais par le nom seul). Celui de
     // la routine qui porte le même nom tient sa propre ligne, et celui que la personne a ajouté (« Ajouter ») n'en tient aucune : la fin le dit « ajouté ».
     var placeDe = function (e) {
-      return !e.routine_exercise_id && arriveParUnGeste(e) && Object.prototype.hasOwnProperty.call(places, e.exercise_slug) ? places[e.exercise_slug] : null;
+      return arriveParUnGeste(e) && Object.prototype.hasOwnProperty.call(places, e.exercise_slug) ? places[e.exercise_slug] : null;
     };
     // `depannes` : les exercices dont la place est tenue ce jour-là (par un autre, ou par eux-mêmes une fois revenus : ceux-là se reconnaissent plus bas à leur `origine`).
     var tenues = {}, depannes = {};
@@ -1430,7 +1430,7 @@
     // RESTÉS : les exercices arrivés par un geste et encore dans la séance. Les gestes ne disent pas si l'exercice quitté a disparu (rien de fait) ou s'il est resté
     // (des séries faites) : la séance le dit. Un exercice resté l'est depuis le DERNIER geste qui l'a fait arriver (`arrivee`) ; avant, c'était une autre venue, repartie.
     // (`arrivee` ne voit que ces deux gestes : un exercice parti, puis revenu par un autre chemin (un essai de marche, le plafond) garde la lecture de sa venue d'avant,
-    // comme avant le 24/12 ; celui qui porte sa ligne de routine tient de toute façon sa propre ligne, `placeDe`.)
+    // comme avant le 24/12.)
     var restes = {}, arrivee = {};
     ((seance && seance.exercices) || []).forEach(function (e) { if (arriveParUnGeste(e)) restes[e.exercise_slug] = true; });
     var gestes = gestesPropres(seance && seance.gestes).filter(function (g) {

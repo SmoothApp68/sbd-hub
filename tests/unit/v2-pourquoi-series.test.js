@@ -79,6 +79,9 @@ describe('la ligne « Séries » et les séries plus légères', () => {
   test('des séries passées en plus légères dans la séance : aucune n\'est dite retirée', () => {
     expect(dit({ lignes: 4, legeres: 3, routine: 4, deRoutine: true })).toBe('Ta routine compte 4 séries pour cet exercice.');
   });
+  test('revenue à des séries égales dans la séance : le même nombre, sans « plus légères »', () => {
+    expect(dit({ lignes: 4, legeres: 0, routine: 1, legeresRoutine: 3, deRoutine: true })).toBe('Ta routine compte 4 séries pour cet exercice.');
+  });
   test('hors routine : celles de la séance', () => {
     expect(dit({ lignes: 4, legeres: 3, routine: 1, legeresRoutine: 3, deRoutine: false }))
       .toBe('Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte 4 séries de travail, dont 3 plus légères.');
@@ -94,6 +97,9 @@ describe('la ligne « Séries » dit ce qui a retiré les séries', () => {
   });
   test('peu de temps, puis une série de moins à la main : c\'est la personne', () => {
     expect(seance(Object.assign({ lignes: 1, legeres: 0, raccourci: coupe(1, 1) }, o)).x.pourquoi.series).toBe(DIT + '\u00a0; tu en as retiré 3 dans la séance.');
+  });
+  test('peu de temps a pris toutes les plus légères : la routine les a toujours', () => {
+    expect(seance(Object.assign({ lignes: 1, legeres: 0, raccourci: coupe(1, 0) }, o)).x.pourquoi.series).toBe(DIT + '\u00a0; tu as peu de temps\u00a0: cette séance en garde 1.');
   });
   test('peu de temps, mais cet exercice garde tout : une série retirée l\'a été à la main', () => {
     expect(seance(Object.assign({ lignes: 3, legeres: 2, raccourci: coupe(1, 3) }, o)).x.pourquoi.series).toBe(DIT + '\u00a0; tu en as retiré une dans la séance.');

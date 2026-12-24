@@ -52,8 +52,18 @@
   {
     "nom": "legeres-de-la-seance-en-routine",
     "fichier": "v2/js/plan.js",
-    "ancien": "legeres: deRoutineX ? nombre(reculsRoutine[slug]) : legeresX,",
+    "ancien": "legeres: deRoutineX && !egalesX ? nombre(reculsRoutine[slug]) : legeresX,",
     "nouveau": "legeres: legeresX,",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "egales-encore-legeres",
+    "fichier": "v2/js/plan.js",
+    "ancien": "legeresX === 0 && tSeries >= routineX;",
+    "nouveau": "false;",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-pourquoi-series.test.js"

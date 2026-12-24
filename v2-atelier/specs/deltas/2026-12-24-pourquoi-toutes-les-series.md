@@ -16,7 +16,8 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 19/12/2026 — d'où vient le 
 | Série de moins acceptée (« Alléger », zone muscle) | « … ; la série de moins que tu as acceptée en laisse 2. » |
 | La personne en retire elle-même | « … ; tu en as retiré une dans la séance. » (inchangé) |
 
-- La routine et la séance se comparent avec la même somme (`baseDeDecharge` : séries et séries plus légères). Passer des séries égales en plus légères dans la séance ne se lit plus « tu en as retiré 3 ».
+- La routine et la séance se comparent avec la même somme (`baseDeDecharge` : séries et séries plus légères). Passer des séries égales en plus légères dans la séance ne se lit plus « tu en as retiré 3 » ;
+  revenue à des séries égales, la phrase garde le nombre sans « plus légères ».
 - Un geste du coach n'est nommé que si le compte de la séance est le sien ; un autre compte vient de la personne.
 - `seriesRoutine` garde son sens (sans les plus légères) pour la série de plus, la série de moins, « alléger », G7 et I32. Aucune consigne, aucune charge, aucun nombre de séries ne change.
 

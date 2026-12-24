@@ -3214,8 +3214,11 @@
         if (x.pourquoi && x.consigne) {
           var deRoutineX = !!exo.routine_exercise_id, legeresX = (x.lignes || []).filter(function (l) { return l.type === 'recul'; }).length;
           var tSeries = (x.lignes || []).filter(ligneDeTravailPrevue).length + legeresX;
-          var fSeries = { deRoutine: deRoutineX, seance: tSeries, routine: baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]),
-            legeres: deRoutineX ? nombre(reculsRoutine[slug]) : legeresX,
+          var routineX = baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]);
+          // Revenue à des séries égales (« Revenir à des séries égales » récrit aussi la routine), le compte figé porte encore les plus légères : on ne les dit plus.
+          var egalesX = legeresX === 0 && tSeries >= routineX;
+          var fSeries = { deRoutine: deRoutineX, seance: tSeries, routine: routineX,
+            legeres: deRoutineX && !egalesX ? nombre(reculsRoutine[slug]) : legeresX,
             plus: !!x.consigne.serieDePlus, moins: !!x.consigne.serieDeMoins, allegee: !!x.consigne.allegee, reprise: !!x.consigne.retourSeries,
             allege: !!x.consigne.alleger && x.consigne.alleger.series + legeresX === tSeries, peuDeTemps: seriesDuRaccourci(e.raccourci, slug) === tSeries };
           var capSe = Voix().capturer(function () { return Moteur().pourquoiSeries(fSeries); });

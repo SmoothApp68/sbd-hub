@@ -1,0 +1,23 @@
+# Une pause n'efface pas un raté (24/12/2026)
+
+Complète : MOTEUR-PROGRESSION-V2.md (§9.9, §9.42 bis), `2026-12-23-retour-de-pause-apres-un-zero.md` et `2026-12-23-un-jour-sans.md`.
+
+**Le défaut.** Squat 100 kg × 8 tenu deux séances, puis un mauvais jour à 1 rep, puis deux semaines d'arrêt : le coach demandait 100 kg × 1, trois fois. La reprise visait les
+reps de la dernière séance, et passait avant la règle du raté. À 0 rep, la même histoire donnait 95 kg × 8 : rater complètement était mieux traité.
+
+**La règle, la même pour 0, 1, 2 et 3 reps.**
+
+| Au retour | Le coach demande |
+|---|---|
+| charge tenue avant le jour raté, moins de 12 semaines d'arrêt | la baisse du raté, comme sans pause (95 kg × 8), sans promettre le retour à 100 kg pour la fois d'après |
+| idem, longue pause ou « Oui » à « On repart en douceur ? » | la charge de la reprise, aux reps tenues AVANT le jour raté (90 kg × 8, jamais 90 × 1) |
+| charge jamais tenue, bas de la zone estimable | la règle du bas de la zone (16/11 et 23/12), inchangée |
+| charge jamais tenue, trop peu de reps pour estimer | la plus légère des deux : la reprise ou la baisse du raté |
+
+- « Tenue il y a peu » se lit au jour du raté : la pause ne vieillit pas la preuve.
+- 0 rep à une charge pas encore installée : la même baisse avec ou sans pause (47,5 kg × 9 ; après 14 jours, elle rendait 57,5 kg × 10).
+- Cette baisse-là vient de l'estimation au bas de la zone : le « Pourquoi » le dit (« Je repars plus bas, là où le bas de ta zone passe »), au lieu de « 95 % de cette charge ».
+
+Les décisions du 12/12 (même charge jusqu'à 12 semaines) valent pour une charge tenue avant la pause ; elles ne changent pas. Aucun invariant de plus.
+
+Tests : `tests/unit/v2-pause-apres-un-rate.test.js`, mutations `tests/banc/mutations-pause-apres-un-rate.json`.

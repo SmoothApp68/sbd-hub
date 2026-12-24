@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "pause-efface-le-rate",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (reprise === REPRISE_COURTE && !raterParle(P) && rateTenu === null) return",
+    "nouveau": "if (reprise === REPRISE_COURTE) return",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "pause-vise-le-jour-rate",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "rateTenu !== null ? rateTenu.reps : rateAvant.retour;",
+    "nouveau": "niv;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "zero-apres-pause-plus-lourd",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (ouvert === undefined && zoneZ !== null && Ch <=",
+    "nouveau": "if (ouvert === undefined && zoneZ !== null && !reprise && Ch <=",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  }
+]

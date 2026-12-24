@@ -2813,7 +2813,7 @@
     // 23/12/2026 — un 0 rep qui n'est pas un jour sans ne donne jamais plus lourd qu'une seule rep au même endroit : la même charge du retour (`chargeDuRetourDe`), aux reps du bas de la zone.
     var ouvert = js.ouverts[instant(Z.debut)], zoneZ = zoneParCle(base.zone), passeesZ = liste.filter(function (se) { return instant(se && se.debut) !== null && instant(se.debut) < zt; });
     var parUneRep = false;
-    if (ouvert === undefined && zoneZ !== null && !reprise && Ch <= P + 1e-9 && tenueAvantLeRate(passeesZ, Ch, zoneZ, avant) === null) {
+    if (ouvert === undefined && zoneZ !== null && Ch <= P + 1e-9 && tenueAvantLeRate(passeesZ, Ch, zoneZ, avant) === null) {
       var gZ = grilleDeDescente(vuesBase, avant, opt.equipement, salleDeclaree, P, Ch);
       var uneRep = chargeDuRetourDe({ charge: Ch, series: [{ charge_kg: Ch, reps: 1, ressenti: 'reste_0' }], voisine: gZ.voisine, equipement: opt.equipement, avant: avant,
         auPlusLeger: function (c) { return rienDePlusLeger(c, opt.equipement, salleDeclaree); },
@@ -2823,6 +2823,7 @@
     }
     var ligne = { charge: C, vise: vise0 };
     var fondement = { date: Z.debut, zeroRep: { charge: Ch, series: Z.zero.n, vers: C, visees: vise0, bornee: !parUneRep && !memeCharge(C, dessous) } };
+    if (parUneRep) fondement.zeroRep.auBas = true;   // la charge vient de l'estimation au bas de la zone, pas du recul de 5 % : le « Pourquoi » le dit
     // R2 — le jour sans ouvert par CE zéro : le fait que dit le « Pourquoi » (la date du zéro, ce qui était tenu, la grosse série, les reculs) et la zone de `base`.
     if (ouvert !== undefined && !reprise && !(base.etat === 'tenue_apres_zero')) {   // un mauvais jour ne se lit que sur le moment : après une pause, une baisse ordinaire, sans retour promis
       fondement.zeroRep.jourSans = { date: Z.debut, grosse: ouvert.grosse === true, reculs: ouvert.reculs === true, zoneBas: ouvert.zoneBas,
@@ -3744,13 +3745,22 @@
     var retourIci = retourDeLExercice(vues, avant, prudence.douceDepuis, prudence.douceArret);
     var enCours = enMarches !== null && enMarches.ouvert && P > 0 ? enMarches : null;
     var dose = enCours !== null ? null : retourIci !== null && retourIci.premiere === null ? retourIci.dose : doseDeReprise(absenceDe(vues, avant), false);
-    var borne = (reprise !== AUCUNE_REPRISE || dose !== null || enCours !== null) && zone !== null && niv > zone.haut
-      ? { borneZone: { zone: zone.cle, haut: zone.haut, niveau: niv } } : null;
-    var viseReprise = borne ? zone.haut : niv;
+    // 24/12/2026 (COA-1) — UNE PAUSE N'EFFACE PAS UN RATÉ, à 1, 2 ou 3 reps comme à 0 (`consigneApresUnZero`). La reprise visait les reps de la dernière séance : 100 kg × 1, trois
+    // fois, à qui tenait 100 × 8. Un jour sans (`rateTenu`) : la reprise vise ce qui était tenu avant lui, comme après un 0 rep ; à la charge de travail même, c'est la baisse du
+    // raté qui parle, plus bas. Sinon, la règle du bas de la zone (`referenceAuBasDeZone`) quand elle
+    // sait estimer ; quand elle ne sait pas (moins de 3 reps), la plus légère des deux, la reprise ou la baisse du raté.
+    var rateAvant = (reprise !== AUCUNE_REPRISE || dose !== null) && enCours === null && zone !== null ? chargeManquee() : null;
+    var rateTenu = rateAvant === null ? null : jourSansDuRate(Object.assign(jugementDe(A, []), { avant: L.debut }), rateAvant);   // « tenue il y a peu » se lit au jour du raté : la pause ne vieillit pas la preuve
+    var chargeRatee = rateAvant === null || rateTenu !== null ? null : chargeDuRetour(rateAvant.retour);
+    var raterParle = function (charge) { return chargeRatee !== null && !(charge < chargeRatee - 1e-9); };
+    var nivAvant = rateAvant === null ? niv : rateTenu !== null ? rateTenu.reps : rateAvant.retour;
+    var borne = (reprise !== AUCUNE_REPRISE || dose !== null || enCours !== null) && zone !== null && nivAvant > zone.haut
+      ? { borneZone: { zone: zone.cle, haut: zone.haut, niveau: nivAvant } } : null;
+    var viseReprise = borne ? zone.haut : nivAvant;
     // 23/12/2026 — NIVEAU SOUS LE BAS DE LA ZONE (30 kg × 4 en zone 6-8), la décision du 16/11 vaut aussi pour une reprise à la dose : la visée est le bas de la zone, et la charge
     // ne dépasse jamais celle que l'estimation ramène au bas de la zone (`referenceAuBasDeZone`, jamais plus lourde que la charge de travail). La marque le dit (`retrouve.bas` : la
     // source de l'estimation) ; l'épisode en marches remonte jusqu'à elle, pas au-delà. `null` : la charge de travail.
-    var auBas = dose !== null || enCours !== null ? referenceAuBasDeZone() : null;
+    var auBas = (dose !== null || enCours !== null) && rateTenu === null ? referenceAuBasDeZone() : null;
     var Ref = auBas !== null ? auBas.base : P, viseRef = auBas !== null ? auBas.bas : viseReprise;
     // La charge d'une part de la table : la part de la charge RÉELLE (corps compris avec un lest ; sans aucune pesée, `corps` nul, la part du lest seul : le bon chiffre est plus bas
     // encore, jamais plus haut), au cran LE PLUS PROCHE, un cran au moins sous la charge d'avant (`auCranLePlusProche`) ; sous le plus petit lest, le plus petit lest.
@@ -3802,9 +3812,9 @@
     }
     if (dose !== null) {
       var chargeDeDose = chargeALaDose(dose.part);
-      if (chargeDeDose !== null) return rendre('reprise_longue', ligneDe(chargeDeDose, viseRef), null, marqueDeDose(dose.part, dose.remontee, null, chargeDeDose));
+      if (chargeDeDose !== null && (auBas !== null || !raterParle(chargeDeDose))) return rendre('reprise_longue', ligneDe(chargeDeDose, viseRef), null, marqueDeDose(dose.part, dose.remontee, null, chargeDeDose));
     }
-    if (reprise === REPRISE_COURTE) return rendre('reprise_courte', ligneDe(P, viseReprise), null, borne);
+    if (reprise === REPRISE_COURTE && !raterParle(P) && rateTenu === null) return rendre('reprise_courte', ligneDe(P, viseReprise), null, borne);
     // §9.9 (delta 49-13, 27/09/2026) — SANS DOSE (ni « Oui », ni plus d'un an), le repli ne descend jamais de plus de
     // 10 % : `repliDeReprise` est la SEULE règle, posée ici, à la source. Le plan
     // ne la réapplique pas : il remontait à la charge de travail un choix du jour
@@ -3817,12 +3827,13 @@
     if (reprise === REPRISE_LONGUE) {
       // 16/11/2026 (MOTEUR §9.9, décision d'Aurélien) — NIVEAU SOUS LE BAS DE LA ZONE : la visée est le bas de la zone, la charge l'estimation au bas de
       // zone (réserve AFFICHÉE ≥ 2), puis le repli de 10 % au plus sur cette estimation. Ni aide, ni corps, ni lest, ni élastique.
-      var plancher = repriseAuBasDeZone();
+      var plancher = rateTenu === null ? repriseAuBasDeZone() : null;
       if (plancher !== null) {
         return rendre('reprise_longue', ligneDe(plancher.charge, zone.bas), null, { reprisePlancher: plancher.marque });
       }
-      return rendre('reprise_longue',
-        ligneDe(poidsDuCorps || aide || elastique ? P : repliDeReprise(P, cranDessousOuPalier(), corps), viseReprise), null,
+      var cLongue = poidsDuCorps || aide || elastique ? P : repliDeReprise(P, cranDessousOuPalier(), corps);
+      if (!raterParle(cLongue)) return rendre('reprise_longue',
+        ligneDe(cLongue, viseReprise), null,
         P > 0 && corps > 0 ? Object.assign({ corps: corps }, borne || {}) : borne);
     }
 
@@ -3887,11 +3898,11 @@
         fondement: Object.assign(foR, { jourSans: { retour: true, charge: sansP.depuis, faites: tenait.faites, date: tenait.date, tenue: { charge: sansP.depuis, reps: tenait.reps, date: tenait.tenue } } }) });
     }
     var manquee = chargeManquee();
-    var unJour = manquee === null ? null : jourSansDuRate(jugementDe(A, []), manquee);
+    var unJour = manquee === null ? null : rateAvant !== null ? rateTenu : jourSansDuRate(jugementDe(A, []), manquee);
     if (unJour !== null) {
       var cLeger = cranSousProcheDe(voisine, P, P * RECUL_PART), demandees = demandeDeLaConsigne(consigneAffichee(), P);
       return rendre('progression', ligneDe(cLeger, cible(demandees === null ? unJour.reps : Math.max(lo, Math.min(hi, demandees)))), null, { recul: { cause: manquee.cause, depuis: P, vers: cLeger, seances: 1, attendu: manquee.attendu,
-        jourSans: { retour: !(debutant || protegee), reps: unJour.reps, tenue: unJour.date, faites: niveauDesPremieres(A), date: L.debut } } });
+        jourSans: { retour: !(debutant || protegee) && reprise === AUCUNE_REPRISE, reps: unJour.reps, tenue: unJour.date, faites: niveauDesPremieres(A), date: L.debut } } });
     }
     if (manquee !== null) {
       var cRetour = chargeDuRetour(manquee.retour);
@@ -6407,6 +6418,8 @@
     var d;
     if (z.bornee === true) {
       d = 'Je reviens à ' + depart + (memeCharge(nombre(z.vers), nombre(palier)) ? ', ta charge de travail' : ', ce que je te demandais avant') + '. ';
+    } else if (z.auBas === true) {
+      d = 'Je repars plus bas, là où le bas de ta zone passe' + DEUX_POINTS + depart + '. ';
     } else {
       d = 'Je repars du cran le plus proche de ' + nombreFr(Math.round(RECUL_PART * 100), regle('constante')) + INSECABLE + '% de cette charge' + DEUX_POINTS + depart + '. ';
     }

@@ -51,21 +51,21 @@ describe('ce que l\'aperçu dit quand la limite ne tient pas', () => {
   const C = global.THConstruction;
   const s = (sec) => [{ nom: 'Haut A', sec }];
 
-  test('DISCRIMINANT — la plus longue séance au-dessus de la limite : la vraie durée, pourquoi, les remèdes', () => {
-    const t = C.phraseDuDepassement(s(52 * 60), 45, { jours: 3, priorites: [] });
-    expect(t).toContain('45 min au maximum');
-    expect(t).toContain('Haut A prend environ 52 min');
-    expect(t).toContain('Plus de temps, une séance de plus ou des exercices enchaînés');
-    expect(t).not.toContain('priorités');
+  test('DISCRIMINANT — la plus longue séance au-dessus de la limite : la vraie durée, ce qui n\'est pas coupé, et rien d\'autre sans remède vérifié', () => {
+    const t = C.phraseDuDepassement(s(52 * 60), 45, () => null);
+    expect(t).toBe('Tu as dit 45 min au maximum, mais Haut A prend environ 52 min, échauffements compris. Je n\u2019ai pas coupé plus : je garde les grands mouvements et un exercice par muscle.');
   });
-  test('la séance tient, ou aucune limite : rien', () => {
-    expect(C.phraseDuDepassement(s(45 * 60), 45, {})).toBeNull();
-    expect(C.phraseDuDepassement(s(90 * 60), null, {})).toBeNull();
+  test('la séance tient, ou aucune limite : rien, et aucun remède n\'est cherché', () => {
+    const remede = jest.fn(() => null);
+    expect(C.phraseDuDepassement(s(45 * 60), 45, remede)).toBeNull();
+    expect(C.phraseDuDepassement(s(90 * 60), null, remede)).toBeNull();
+    expect(remede).not.toHaveBeenCalled();
   });
-  test('supersets déjà pris, débutant ou 6 séances : ce remède n\'est pas proposé', () => {
-    const t = C.phraseDuDepassement(s(52 * 60), 45, { jours: 6, supersets: 'oui', priorites: ['dos'] });
-    expect(t).toContain('Plus de temps : règle-le dans Profil › Mon coach');
-    expect(t).toContain('ou tes priorités');
+  test('chaque remède dit où il se règle : la durée dans le Profil, le reste dans « Refaire mon programme »', () => {
+    const dit = (r) => C.phraseDuDepassement(s(52 * 60), 45, () => r);
+    expect(dit({ cle: 'minutes', valeur: 60 })).toContain('Avec 60 min par séance, tout tient : règle-le dans Profil › Mon coach, puis refais ton programme.');
+    expect(dit({ cle: 'seance', valeur: 4 })).toContain('Avec 4 séances par semaine, tout tient en 45 min : ça se choisit dans « Refaire mon programme ».');
+    expect(dit({ cle: 'supersets', valeur: null })).toContain('Avec des exercices enchaînés (supersets), tout tient en 45 min : ça se choisit dans « Refaire mon programme ».');
   });
   test('la coupe qui fait passer un muscle sous 4 séries se dit (Force, Forme)', () => {
     expect(C.phraseDesEcarts({ coupe: ['biceps'], cible: 45 }, 3)).toBe('Pour tenir 45 min, les biceps ont moins de 4 séries par semaine.');

@@ -1,0 +1,26 @@
+[
+  {
+    "nom": "seance-de-plus-jamais-verifiee",
+    "fichier": "v2/js/construction.js",
+    "ancien": "if (jours <= 6 && tientEn(batir({ jours: jours }, {}), ctx.cible, ctx)) return",
+    "nouveau": "if (jours <= 6) return",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-remede-du-depassement.test.js"]
+  },
+  {
+    "nom": "duree-dite-sans-reconstruire",
+    "fichier": "v2/js/construction.js",
+    "ancien": ".find(function (m) { return tientEn(batir(m), m, ctx); });",
+    "nouveau": ".find(function (m) { return m; });",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-remede-du-depassement.test.js"]
+  },
+  {
+    "nom": "supersets-proposes-a-tous-les-buts",
+    "fichier": "v2/js/construction.js",
+    "ancien": "if (!entree.supersets && racine.THModele.specialiteDe(entree.objectif).supersetsAuProgramme && !racine.THProfil.estDebutant(entree) &&",
+    "nouveau": "if (!entree.supersets &&",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-remede-du-depassement.test.js"]
+  }
+]

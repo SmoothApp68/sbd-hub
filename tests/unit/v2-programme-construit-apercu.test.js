@@ -369,7 +369,7 @@ function extraire(n) {
 }
 const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict',
-  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'parSerieDeConstruction', 'assemblerLeProgramme',
+  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
@@ -1456,6 +1456,22 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
 });
 
 // 23/12/2026 — le nombre choisi quand l'historique n'a pas ce nombre de séances types.
+// 24/12/2026 (B11-7) — la limite dépassée : le remède dit est refait sur le même programme, avec la durée dite, et tout y tient.
+describe('« C\'est mon maximum » dépassé : le remède dit est vrai', () => {
+  const phrase = (b) => b.vue().voix.find((t) => /au maximum, mais/.test(t));
+  const ouvert = async (o, profil) => {
+    const b = bac(Object.assign({}, o, { profil: Object.assign({ temps_reponse: 'max' }, profil) }));
+    await b.appel('ouvrirApercuProgramme()');
+    return b;
+  };
+  test.each([['construit du neuf', () => ({}), { objectif: 'force' }], ['ses propres séances', HISTORIQUE, { seances_par_semaine: 2 }]])('%s', async (_, options, profil) => {
+    const dit = phrase(await ouvert(options(), Object.assign({ duree_seance_min: 30 }, profil)));
+    const minutes = /Avec (\d+) min par séance, tout tient/.exec(dit);
+    expect(minutes).not.toBeNull();
+    expect(phrase(await ouvert(options(), Object.assign({ duree_seance_min: Number(minutes[1]) }, profil)))).toBeUndefined();
+  });
+});
+
 describe('le nombre choisi et les séances qui reviennent', () => {
   const avec = (n) => { const o = HISTORIQUE(); o.profil = { seances_par_semaine: n }; return o; };
   test('5 choisies, 2 qui reviennent : on en construit 5, on le dit, et « Garder mes 2 séances » y revient ; rien n’est écrit', async () => {

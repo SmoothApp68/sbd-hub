@@ -14,7 +14,7 @@ const feuille = (vue) => {
   const appels = [];
   const trace = (n) => () => appels.push(n);
   Rendu().rendreFeuilleFin(cible, Object.assign({ compte: { travail: 0 }, titre: '', salle: '', note: '',
-    surTitre: () => {}, surSalle: () => {}, surNoteSeance: () => {}, surTerminer: trace('terminer'),
+    surTitre: () => {}, choixDeSalle: { texte: '', surOuvrir: () => {} }, surNoteSeance: () => {}, surTerminer: trace('terminer'),
     surAbandonner: trace('abandonner'), surValider: trace('valider'), surContinuer: trace('continuer') }, vue));
   return { cible, appels,
     boutons: Array.from(cible.querySelectorAll('button')).map((b) => [b.textContent, b.className]),
@@ -47,8 +47,9 @@ describe('137 — E12 : la feuille de fin d’une séance sans série validée',
   test('une séance avec une série validée ne change pas : titre, salle, note, [Terminer], [Abandonner et tout effacer]', () => {
     const f = feuille({ vide: false, compte: { travail: 3 } });
     expect(f.cible.querySelector('.feuille-t em').textContent).toBe('3 séries de travail enregistrées');
-    expect(f.cible.querySelectorAll('.champs-fin input[type=text], .champs-fin textarea').length).toBe(4);
-    expect(f.boutons.map((b) => b[0])).toEqual(['Enregistrer la séance', 'Abandonner et tout effacer']);
+    expect(f.cible.querySelectorAll('.champs-fin input[type=text], .champs-fin textarea').length).toBe(3);
+    expect(f.cible.querySelector('.salle-ouvrir').textContent).toBe('Où t’es-tu entraîné ?Choisir');
+    expect(f.boutons.map((b) => b[0])).toEqual(['Où t’es-tu entraîné ?Choisir', 'Enregistrer la séance', 'Abandonner et tout effacer']);
     expect(f.phrases).toEqual([]);
   });
 });

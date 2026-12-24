@@ -80,6 +80,9 @@ describe('APP4-7 — rien ne manque', () => {
   };
   const sql = lire('v2-atelier/migrations-proposees/v2_181_mes_autres_donnees.sql');
   const rendues = Array.from(sql.matchAll(/^ {6}'([a-z_]+)', \(SELECT/gm)).map((m) => m[1]);
+  // 24/12/2026 — v2_193 AJOUTE ses trois tables à la même fonction (elle réécrit sa définition, sans la recopier).
+  const ajoutees = Array.from(lire('v2-atelier/migrations-proposees/v2_193_annuaire_des_salles.sql')
+    .matchAll(/''([a-z_]+)'', \(SELECT coalesce\(.* WHERE t\.(?:user_id|auteur) = moi\),/g)).map((m) => m[1]);
   const donnees = lire('v2/js/donnees.js');
   const corps = donnees.slice(donnees.indexOf('async function exporterTout'), donnees.indexOf('LE PROFIL (chantier 46'));
   const lues = Array.from(corps.matchAll(/pose\('([a-z_]+)'/g)).map((m) => m[1]);
@@ -94,10 +97,11 @@ describe('APP4-7 — rien ne manque', () => {
       Array.from(lire('v2-atelier/migrations-proposees/' + f).matchAll(/create table (?:if not exists )?public\.([a-z_]+)/gi)).forEach((m) => touchees.add(m[1]));
     });
     expect(touchees.size).toBeGreaterThan(15);
-    expect(Array.from(touchees).filter((t) => !lues.includes(t) && !rendues.includes(t) && !HORS_EXPORT[t])).toEqual([]);
+    expect(Array.from(touchees).filter((t) => !lues.includes(t) && !rendues.includes(t) && !ajoutees.includes(t) && !HORS_EXPORT[t])).toEqual([]);
   });
   test('aucune table deux fois, et chaque ligne de la base est bornée à la personne', () => {
     expect(rendues.length).toBe(26);
+    expect(ajoutees).toEqual(['salles_perso', 'salles_ajoutees', 'salles_signalements']);
     expect(rendues.filter((t) => lues.includes(t))).toEqual([]);
     const lignes = sql.split('\n').filter((l) => /^ {6}'[a-z_]+', \(SELECT/.test(l));
     lignes.forEach((l) => expect(l).toMatch(/WHERE (t\.(user_id|auteur|bloqueur|destinataire) = moi|moi IN \()/));

@@ -134,11 +134,11 @@ describe('une feuille ne jette pas une saisie en silence', () => {
     const note = (cle) => (v) => ecrit.push([cle, v]);
     Rendu.rendreFeuilleFin(c, { compte: { travail: 1 }, titre: '', legende: '', salle: '', note: '',
       manque: { phrase: 'Il manque la distance.', serie: 'Rameur, série 1', valeur: null, unite: 'km', champ: 'distance_m', max: 300, surSaisie: note('manque') },
-      surTitre: note('titre'), surLegende: note('legende'), surSalle: note('salle'), surNoteSeance: note('note'),
+      surTitre: note('titre'), surLegende: note('legende'), surNoteSeance: note('note'),
       surTerminer() {}, surAbandonner() {} });
     const champs = Array.from(c.querySelectorAll('input, textarea')).filter((n) => n.type !== 'file');
     champs.forEach((n) => { n.value = '5'; n.dispatchEvent(new Event('input', { bubbles: true })); });
-    expect(ecrit).toEqual([['manque', '5'], ['titre', '5'], ['legende', '5'], ['salle', '5'], ['note', '5']]);
+    expect(ecrit).toEqual([['manque', '5'], ['titre', '5'], ['legende', '5'], ['note', '5']]);
     expect(Rendu.saisieAPerdre(c)).toBe(false);
   });
   test('toucher à côté de la feuille passe par la même question ; la note d’une routine se garde à chaque lettre', () => {

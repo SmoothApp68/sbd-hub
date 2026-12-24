@@ -4915,7 +4915,7 @@
       titre: seance.titre || 'Séance',
       incomplet: incomplet,
       debut: seance.debut,
-      salle: seance.salle_norme || seance.salle || '',
+      salle: seance.salle || seance.salle_norme || '',
       nbExercices: Object.keys(exercicesFaits(listeSeries)).length,
       nbSeriesTravail: nbTravail,
       // Une sortie ne se résume pas en séries : elle se résume en durée et

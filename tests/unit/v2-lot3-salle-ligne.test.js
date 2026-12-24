@@ -83,8 +83,8 @@ describe('19/12 — les champs de la page de fin : tout se voit, sans « Modifie
   const rendre = (vue) => {
     const cible = document.createElement('div');
     const appels = [];
-    Rendu().rendreFeuilleFin(cible, Object.assign({ compte: { travail: 24 }, titre: 'Haut du corps A', salle: 'Basic-Fit Colmar', note: '',
-      legende: '', legendeMax: 280, photos: [], photosMax: 4, salleMax: 60, surTitre() {}, surSalle() {}, surNoteSeance() {}, surLegende() {},
+    Rendu().rendreFeuilleFin(cible, Object.assign({ compte: { travail: 24 }, titre: 'Haut du corps A', choixDeSalle: { texte: 'Basic-Fit Colmar', seVoit: false, avant: null, reuni: null, surOuvrir() {} }, note: '',
+      legende: '', legendeMax: 280, photos: [], photosMax: 4, surTitre() {}, surNoteSeance() {}, surLegende() {},
       surPhoto() {}, surRetirerPhoto() {}, surTerminer: () => appels.push('terminer'), surAbandonner() {} }, vue));
     return { cible, appels };
   };
@@ -92,8 +92,9 @@ describe('19/12 — les champs de la page de fin : tout se voit, sans « Modifie
     const f = rendre({});
     expect(f.cible.querySelector('.resume-fin')).toBeNull();
     const etiquettes = Array.from(f.cible.querySelectorAll('.champs-fin label, .champs-fin .champ-l')).map((e) => e.textContent);
-    expect(f.cible.querySelectorAll('.champs-fin input[type="text"], .champs-fin input:not([type]), .champs-fin textarea')).toHaveLength(4);
-    expect(f.cible.querySelector('.champs-fin input[maxlength="60"]').value).toBe('Basic-Fit Colmar');
+    expect(f.cible.querySelectorAll('.champs-fin input[type="text"], .champs-fin input:not([type]), .champs-fin textarea')).toHaveLength(3);
+    expect(f.cible.querySelector('.champs-fin .salle-ouvrir').textContent).toBe('Basic-Fit ColmarChanger');
+    expect(f.cible.querySelector('.champ-salle span').textContent).toBe('Salle · pour toi seul');
     expect(f.cible.querySelector('.champs-fin textarea[maxlength="280"]')).not.toBeNull();
     expect(etiquettes.length).toBeGreaterThan(0);
   });

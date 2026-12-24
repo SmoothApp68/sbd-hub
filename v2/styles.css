@@ -1786,6 +1786,29 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 
 .champs-fin{padding-bottom:var(--e2)}
 
+/* 24/12/2026 — l'annuaire des salles : le champ de la page de fin, puis « Ta salle ». */
+.salle-ouvrir{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);width:100%;min-height:48px;padding:9px 12px;border-radius:var(--r-petit);
+  border:1px solid var(--trait-controle);background:var(--panneau-2);color:var(--texte);font-size:var(--police-champ);font-family:inherit;text-align:left}
+.salle-ouvrir b{min-width:0;font-weight:400;overflow-wrap:anywhere}
+.salle-ouvrir .salle-vide{color:var(--texte-3)}
+.salle-ouvrir i{flex:none;font-style:normal;font-size:14px;color:var(--texte-2)}
+.salle-carte{display:grid;gap:var(--e2);margin:var(--e2) 0 var(--e3);padding:var(--e3);border-radius:var(--r-petit);background:var(--panneau)}
+.salle-petit{margin:0;font-size:14px;line-height:1.4;color:var(--texte-2)}
+.salle-refus{padding-top:var(--e2);color:var(--manque)}
+.salle-recherche{width:100%;box-sizing:border-box;height:48px;padding:0 12px;border-radius:var(--r-petit);border:1px solid var(--trait-controle);
+  background:var(--panneau-2);color:var(--texte);font-size:var(--police-champ);font-family:inherit}
+.salle-titre{margin:var(--e4) 0 var(--e1);font-size:13px;font-weight:600;color:var(--texte-2)}
+.salle-rang{display:flex;align-items:center;border-bottom:1px solid var(--trait)}
+.salle-ligne{display:flex;align-items:center;gap:var(--e3);flex:1;min-width:0;min-height:56px;padding:8px 0;border:0;background:none;color:var(--texte);font-family:inherit;text-align:left}
+.salle-ligne svg{flex:none;color:var(--texte-2)}
+.salle-noms{min-width:0}
+.salle-noms b,.salle-noms small{display:block;overflow-wrap:anywhere}
+.salle-noms b{font-size:16px;font-weight:600}
+.salle-noms small{font-size:13px;color:var(--texte-2)}
+.salle-geste{flex:none;min-width:44px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--texte-2);font-size:13px;font-family:inherit;text-decoration:underline}
+.salle-ajouter,.salle-motif{width:100%;margin-top:var(--e3)}
+.s-note.salle-source{margin-top:var(--e4);font-size:12px}
+
 /* ── LA QUESTION DE FIN SUR LA ROUTINE (§6) ────────────────────────────────
    Elle n'apparaît QUE s'il y a un écart réel. Le défaut est « garder » : c'est
    le geste qui a le moins de conséquences. */

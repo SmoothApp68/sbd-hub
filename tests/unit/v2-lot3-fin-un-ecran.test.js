@@ -31,7 +31,7 @@ const rendre = (vue) => {
   const cible = document.createElement('div');
   const appels = [];
   Rendu().rendreFeuilleFin(cible, Object.assign({ compte: { travail: 24 }, titre: 'Haut du corps A', salle: 'Basic-Fit Colmar', note: '',
-    salleMax: 60, legende: '', legendeMax: 280, photos: [], photosMax: 4, recap: RECAP, jeu: null, surTitre() {}, surSalle() {}, surNoteSeance() {},
+    legende: '', legendeMax: 280, photos: [], photosMax: 4, recap: RECAP, jeu: null, surTitre() {}, surNoteSeance() {},
     surLegende() {}, surPhoto() {}, surRetirerPhoto() {},
     surTerminer: () => appels.push('terminer'), surAbandonner: () => appels.push('abandonner') }, vue));
   return { cible, appels };

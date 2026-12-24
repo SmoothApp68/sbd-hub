@@ -679,7 +679,7 @@ const SETS_IMPORTES = [
     zones: [],
     modes: [],
     // 99 (v2_085) — `semaine_choix` : le choix fait pour une séance manquée.
-    semaineChoix: [],
+    semaineChoix: [], sallesPerso: [],
     // 109 (v2_089) — `objectifs` : un objectif par exercice ; `objectifsAbsente` imite la migration pas lancée.
     objectifs: [], objectifsAbsente: false,
     predictions: [],
@@ -1525,6 +1525,18 @@ const SETS_IMPORTES = [
     }
     // 99 (MOTEUR §9.24, v2_085) — `semaine_choix` : clé (user_id, semaine, routine_id), `semaine` un lundi, `choix`
     // parmi cinq, RLS propriétaire ; l'app lit par `semaine >= …` et écrit par un upsert qui fusionne.
+    // 24/12/2026 (v2_193) — `salles_perso` : clé (user_id, cle), `cle` GÉNÉRÉE (un envoi qui la porte est refusé), RLS propriétaire.
+    if (table === 'salles_perso') {
+      if (req.method() === 'GET') return json(projeter(base.sallesPerso, url));
+      const ls = Array.isArray(corps) ? corps : [corps];
+      for (const l of ls) {
+        if ('cle' in l) return json(refus('428C9', 'cle est générée'), 400);
+        if (l.user_id !== MOI) return json(refus('42501', 'new row violates row-level security policy for table "salles_perso"'), 400);
+        if ((l.lien === 'salle') !== !!(l.reference && l.libelle)) return json(refus('23514', 'salles_perso_check'), 400);
+        base.sallesPerso = base.sallesPerso.filter((x) => x.texte.toLowerCase() !== l.texte.toLowerCase()).concat([Object.assign({}, l)]);
+      }
+      return json([], 201);
+    }
     if (table === 'semaine_choix') {
       if (req.method() === 'GET') {
         const ge = (url.searchParams.get('semaine') || '').replace('gte.', '');
@@ -4283,14 +4295,23 @@ const SETS_IMPORTES = [
   await attendre(300);
   await page.evaluate(() => {
     const c = document.querySelectorAll('#feuille-contenu .champs-fin .champ-texte');
-    const salle = c[2].querySelector('input');
-    salle.value = 'Basic-Fit Mulhouse';
-    salle.dispatchEvent(new Event('input', { bubbles: true }));
     const note = c[3].querySelector('textarea');
     note.value = 'Dos fatigué, charges tenues';
     note.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await attendre(500);
+  // 24/12/2026 (l'annuaire des salles) — la salle se choisit : la liste officielle, puis le champ dit qui la voit. Le titre et la note restent.
+  await page.click('#feuille-contenu .salle-ouvrir');
+  await page.fill('#salle-recherche', 'issenheim');
+  await jusqua(async () => (await compter('#feuille-contenu .salle-ligne')) === 3, 8000);
+  ok('[salles] « issenheim » trouve la salle du recensement, puis « Ajouter » et « Noter »',
+    /Basic-Fit.*Issenheim/.test(await texte('#feuille-contenu .salle-rang')) && /ministère des Sports/.test(await texte('#feuille-contenu .salle-source')),
+    (await texte('#feuille-contenu .salle-liste')).replace(/\s+/g, ' ').slice(0, 120));
+  await page.click('#feuille-contenu .salle-ligne');
+  await jusqua(async () => (await compter('#feuille-contenu .salle-ouvrir')) === 1, 5000);
+  ok('[salles] la page de fin écrit la salle et qui la voit ; la note tapée avant est toujours là',
+    (await texte('#feuille-contenu .salle-ouvrir b')) === 'Basic-Fit, Issenheim' && /amis mutuels/.test(await texte('#feuille-contenu .champ-salle span')) &&
+    (await page.inputValue('#feuille-contenu .champs-fin textarea[placeholder^="Comment"]')).includes('Dos fatigué'), await texte('#feuille-contenu .champ-salle'));
   await page.evaluate(() => {
     const b = Array.from(document.querySelectorAll('#feuille-contenu .choix-routine button'))
       .filter((x) => /Reporter/.test(x.textContent))[0];
@@ -4303,7 +4324,7 @@ const SETS_IMPORTES = [
 
   const finie = base.sessions.filter((s) => s.titre === 'Jambes du jeudi')[0];
   ok('titre, salle et note de séance sont enregistrés', !!finie &&
-    finie.salle === 'Basic-Fit Mulhouse' && /Dos fatigué/.test(finie.note || ''),
+    finie.salle === 'Basic-Fit, Issenheim' && /Dos fatigué/.test(finie.note || ''),
     JSON.stringify({ t: finie && finie.titre, s: finie && finie.salle, n: finie && finie.note }));
   // La base de papier REFUSE `salle_norme` (428C9) : si l'app l'envoyait, la
   // séance ne serait jamais montée et le test précédent tomberait déjà. On
@@ -23407,7 +23428,7 @@ const SETS_IMPORTES = [
         tuiles: document.querySelectorAll('#feuille-contenu .recap-tuile').length,
         recapFinComplet: document.querySelectorAll('#feuille-contenu .recap-fermer, #feuille-contenu .recap-voir').length,
         jeuReplie: !!document.querySelector('#feuille-contenu .recap-detail #jeu-fin') || document.querySelectorAll('#feuille-contenu #jeu-fin').length === 0,
-        resume: ((document.querySelectorAll('#feuille-contenu .champs-fin .champ-texte')[2] || { querySelector: () => null }).querySelector('input') || {}).value || '',
+        resume: (document.querySelector('#feuille-contenu .champs-fin .salle-ouvrir b') || {}).textContent || '',
         entete: (document.querySelector('#feuille-contenu .feuille-t em') || {}).textContent || '' }));
       if (garderToast) await page.evaluate(() => sessionStorage.setItem('banc-garder-toast', '1'));
       await page.click('#feuille-contenu .principal');

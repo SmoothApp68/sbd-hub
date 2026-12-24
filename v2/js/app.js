@@ -20803,7 +20803,7 @@
     // 23/12/2026 — la limite de temps dépassée : la durée vraie, pourquoi, et ce qu'on peut changer.
     var psD = parSerieDeConstruction(), depassement = Construction.phraseDuDepassement(restantes.map(function (i) {
       return { nom: lecture[i].nom, sec: Moteur.dureeEstimee(structureDuProgramme(c.routines[i]), psD) };
-    }), cibleDuProgrammeConstruit(), { priorites: Profil.prioritesDe(profil), supersets: c.entree.supersets, debutant: Profil.estDebutant(c.entree), jours: c.routines.length });
+    }), cibleDuProgrammeConstruit(), { supersets: c.entree.supersets, debutant: Profil.estDebutant(c.entree), jours: c.routines.length });
     if (depassement) voix.push(depassement);
     // 23/12/2026 (revue des écrans, M23) — ce qui explique la construction se range derrière « Comment il est construit » ; ce que la personne doit
     // savoir ou faire avant d'accepter (la barre fixe, la limite de temps dépassée, un muscle sous 4 séries, l'effet de son geste) reste devant.
@@ -20989,14 +20989,18 @@
     var essais = deja.essais || {};
     garderLaCreationEntamee(essai, deja);
     var depuis = (deja.refus || []).filter(function (s) { return (essai.refus || []).indexOf(s) < 0; });
+    // Les refus des DEUX côtés restent : ceux faits de l'autre côté ne sont pas toujours dans les séances retrouvées, et le profil doit les recevoir.
+    var union = function (a, b) { return (a || []).concat(b || []).filter(function (s, i, t) { return t.indexOf(s) === i; }); };
+    var refus = union(essai.refus, deja.refus), ecartes = union(essai.entree.ecartes, deja.entree.ecartes);
     construit = Object.assign(deja, essai, { essais: essais });
+    construit.entree.ecartes = ecartes;
     depuis.forEach(function (slug) {
       for (var i = construit ? construit.routines.length - 1 : -1; i >= 0 && construit; i--) {
         var k = construit.routines[i] ? construit.routines[i].exercices.map(function (x) { return x.exercise_slug; }).indexOf(slug) : -1;
         if (k >= 0) ecarterDansLeProgramme(i, k);
       }
     });
-    if (construit) rendreApercuDuProgramme();
+    if (construit) { construit.refus = union(construit.refus, refus); rendreApercuDuProgramme(); }
   }
 
   // Toucher un exercice : « Je n'en veux pas » (l'écarter et le remplacer, une phrase le dit), « Remplacer » (le

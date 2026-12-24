@@ -368,6 +368,13 @@
   // (`faits.medaillesDeLAnnee`, la règle de la séance), `vue.salleAvance` et `vue.salleCharge` (`faits.salleDeLaScene`).
   // La légende dit la règle, la même pour tous.
   var LEGENDE_DES_MEDAILLES = 'Une médaille : tu n’avais jamais fait ça sur l’exercice.';
+  // Le type écrit sous une médaille est celui de la série affichée ; un type battu ce jour-là par une autre série ne se dit que faute de mieux.
+  function typeDevant(x) {
+    var siens = x.types.filter(function (t) {
+      return t.reps !== undefined && Number(t.charge) === Number(x.charge) && Number(t.reps) === Number(x.reps);
+    });
+    return siens[0] || x.types[0];
+  }
   // « Développé couché (barre) » → « DC », « Soulevé de terre » → « SDT » : l'écusson d'une médaille (les initiales, trois au plus).
   function codeDeLExercice(nom) {
     var mots = sansParentheses(nom).split(/[\s’'-]+/).filter(function (m) { return !!m; });
@@ -441,7 +448,7 @@
       var phr = phraseDesMedailles(md);
       var premier = (md.medailles || []).map(function (x) {
         var n = M().nomParle(x.exercice);
-        return { code: codeDeLExercice(x.exercice), type: M().nomsDesTypes(x.types.slice(0, 1)), nom: M().majuscule(n.toLowerCase()),
+        return { code: codeDeLExercice(x.exercice), type: M().nomsDesTypes([typeDevant(x)]), nom: M().majuscule(n.toLowerCase()),
                  mesure: M().formatMesure({ charge_kg: x.charge, reps: x.reps, duree_s: x.duree, distance_m: x.distance }), jour: M().jourDit(x.jour) };
       });
       // Le plus gros gain au centre, les deux autres de chaque côté.

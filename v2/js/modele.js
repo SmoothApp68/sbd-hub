@@ -2733,7 +2733,7 @@
         : travailles.sort(function (a, b) { return index[b].echelle_rang - index[a].echelle_rang || parSlug(index[a], index[b]); })[0] || null;
       var m = marcheSuivante(index, depart.slug, { lestRefuse: opt.lestRefuse === true, objectif: opt.objectif,
         fait: function (s) { return Object.prototype.hasOwnProperty.call(F, s) && !!F[s]; } });
-      var suite = null;
+      var suite = null, tenue = false;
       if (opt.coachActif === true && m) {
         var haut = opt.zonesHaut && Object.prototype.hasOwnProperty.call(opt.zonesHaut, depart.slug) ? opt.zonesHaut[depart.slug] : null;
         var habilete = m.type === 'habilete';
@@ -2741,7 +2741,7 @@
           ? opt.rondsDe(depart.slug, { haut: typeof haut === 'number' ? haut : null, aide: index[depart.slug].charge === 'assistance',
                                        seuil: estEchelleDeFigures(index, it.echelle) ? seuilDeLaMarche(depart) : null }) : null;
         var reps = ex[depart.slug] && ex[depart.slug].reps && ex[depart.slug].reps.length ? ex[depart.slug].reps : null;
-        var tenue = !!ronds && ronds.length > 0 && ronds.every(function (r) { return r === true; });
+        tenue = !!ronds && ronds.length > 0 && ronds.every(function (r) { return r === true; });
         suite = { phrase: v.phrase, ronds: ronds || null, serie: !habilete && !tenue && reps ? reps.join(', ') : null };
         if (!suite.phrase) suite = null;
       }
@@ -2754,7 +2754,8 @@
         suite: suite,
         // Fin d'échelle : la carte du sommet (ou `null`) ; `opt.reponses` absent = l'appelant d'avant, rien ne change.
         sommet: opt.reponses ? carteDuSommet(index, depart.slug, { objectif: opt.objectif, lestRefuse: opt.lestRefuse === true,
-          reponses: opt.reponses, seances: typeof opt.seancesDe === 'function' ? opt.seancesDe(it.echelle) : 0, fait: opt.fait }) : null,
+          reponses: opt.reponses, seances: typeof opt.seancesDe === 'function' ? opt.seancesDe(it.echelle) : 0, fait: opt.fait,
+          tenue: tenue, coachActif: opt.coachActif === true, peutCharger: opt.peutCharger }) : null,
         ouvre: depart.slug
       });
     });
@@ -2853,11 +2854,29 @@
     }
     return fermee;
   }
+  // LE PASSAGE À LA CHARGE (24/12/2026, réponse d'Aurélien, T02 Q39 B, specs/deltas/2026-12-24-squat-a-la-barre.md) — une échelle au poids du corps qui débouche sur un exercice à la barre :
+  // l'échelle des jambes, sa dernière marche sans charge tenue (`rang`). Proposé, jamais imposé : la Recommended Routine conseille la barre à qui a une barre et un rack ; aucune étude
+  // (convention). `o` : `{ coachActif, tenue (la marche est tenue, les ronds de la suivante), peutCharger(slug) (le matériel déclaré le permet, pas déjà dans une routine), fait(slug) }`.
+  // Rien à qui a déjà fait ce geste avec ce matériel (`memeGesteQue`).
+  var PASSAGES = { squat_poids_du_corps: { rang: 3, vers: 'squat_barre' } };
+  function passageALaCharge(index, slug, o) {
+    var e = index && index[slug], E = echelleDe(e), opt = o || {};
+    var p = E !== null && Object.prototype.hasOwnProperty.call(PASSAGES, E) ? PASSAGES[E] : null;
+    if (!p || !index[p.vers] || opt.coachActif !== true || e.echelle_rang < p.rang || (e.echelle_rang === p.rang && opt.tenue !== true)) return null;
+    if (typeof opt.peutCharger !== 'function' || !opt.peutCharger(p.vers)) return null;
+    if (memeGesteQue(index, p.vers).some(function (s) { return typeof opt.fait === 'function' && opt.fait(s); })) return null;
+    var nom = index[p.vers].nom || p.vers;
+    return { ouverte: true, passage: true, vers: p.vers, nom: nom, depart: p.vers, nomDepart: nom, prerequis: [],
+             fait: 'Tu as une barre : tes jambes peuvent continuer avec elle, kilo après kilo.',
+             note: 'Un repère de coachs : aucune étude ne dit qu’il faut passer à la barre. Rien n’est ajouté à tes séances avant ton oui.' };
+  }
   // La carte du sommet d'une échelle pour ta marche `slug`, ou `null` (pas au sommet, marche écartée, ou déjà répondu).
   // `o` : `{ objectif, lestRefuse, reponses (cartes_semaine), seances (n), fait(slug) }`.
   function carteDuSommet(index, slug, o) {
     var opt = o || {};
     var fin = finDeLEchelle(index, slug, { objectif: opt.objectif, lestRefuse: opt.lestRefuse === true });
+    var passage = passageALaCharge(index, slug, opt);
+    if (!fin && passage) fin = { echelle: echelleDe(index[slug]), nom: (index[echelleDe(index[slug])] || {}).nom || echelleDe(index[slug]), slug: slug, rang: index[slug].echelle_rang, cause: 'passage' };
     if (!fin) return null;
     var rep = opt.reponses && opt.reponses['sommet:' + fin.echelle];
     var n = typeof opt.seances === 'number' ? opt.seances : 0;
@@ -2872,9 +2891,10 @@
     var nomMarche = index[slug].nom || slug;
     return {
       echelle: fin.echelle, nom: fin.nom, slug: slug, rang: fin.rang, cause: fin.cause, seances: n,
-      phrase: nomMarche + ' : dernière marche de l’échelle ' + fin.nom + (fin.cause === 'objectif' ? ' que ton objectif propose.' : '.'),
+      phrase: fin.cause === 'passage' ? nomMarche + ' : tu es en haut de cette échelle au poids du corps.'
+        : nomMarche + ' : dernière marche de l’échelle ' + fin.nom + (fin.cause === 'objectif' ? ' que ton objectif propose.' : '.'),
       rappel: rappel,
-      suite: propositionDeSuite(index, fin.echelle, opt)
+      suite: passage || propositionDeSuite(index, fin.echelle, opt)
     };
   }
   // Écrit UNE réponse dans une COPIE de `cartes_semaine` (l'appelant écrit, par la file). `r` : 'garder' | 'plus_tard' | 'silence' |
@@ -5117,7 +5137,7 @@
     seuilDeLaMarche: seuilDeLaMarche,
     vueEchelle: vueEchelle,
     vueEchellesDeLaSemaine: vueEchellesDeLaSemaine,
-    finDeLEchelle: finDeLEchelle, seancesDeLEchelle: seancesDeLEchelle, carteDuSommet: carteDuSommet, propositionDeSuite: propositionDeSuite,
+    finDeLEchelle: finDeLEchelle, seancesDeLEchelle: seancesDeLEchelle, carteDuSommet: carteDuSommet, passageALaCharge: passageALaCharge, propositionDeSuite: propositionDeSuite,
     VOISINES: VOISINES, reponseDuSommet: reponseDuSommet, declarerUnPrerequis: declarerUnPrerequis, decisionDuSommet: decisionDuSommet, SOMMET_SEANCES_PLUS_TARD: SOMMET_SEANCES_PLUS_TARD,
     marcheLaPlusHaute: marcheLaPlusHaute,
     estPlusHaute: estPlusHaute,

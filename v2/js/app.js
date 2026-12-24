@@ -20027,6 +20027,12 @@
       lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle(),
       // Fin d'échelle : les réponses, le nombre de séances de l'échelle (« Plus tard ») et ce que la personne a déjà fait (prérequis).
       reponses: reponsesDesCartes(), fait: function (s) { return !!dates[s]; },
+      // 24/12/2026 — le passage à la barre : le matériel DÉCLARÉ la permet, et aucune routine ne porte déjà l'exercice.
+      peutCharger: function (s) {
+        var eq = profil && profil.materiel ? Profil.equipementsDe(profil.materiel) : [];
+        return !!index[s] && (eq === null || eq.indexOf(index[s].equipement) >= 0) &&
+          !Routines.visibles(routines).some(function (r) { return (r.exercices || []).some(function (l) { return l && l.exercise_slug === s; }); });
+      },
       seancesDe: function (E) { return Modele.seancesDeLEchelle(index, E, corpus().series); },
       faites: faites, zonesHaut: zonesHaut, coachActif: !Moteur.coachSeTait(profil && profil.intention),
       phraseDe: function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); },

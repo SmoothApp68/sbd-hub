@@ -48,6 +48,16 @@ describe('rendreCarteEchelles — la carte du sommet', () => {
     panneau.querySelector('.ce-sommet-btn.p').click();
     expect(recus).toEqual([{ r: 'suite', vers: 'muscle_up', ouvrir: 'tractions_explosives' }]);
   });
+  test('24/12/2026 — le passage à la barre : ses mots, « Voir cet exercice » écrit la réponse et ouvre l’exercice', () => {
+    const recus = [];
+    const s = sommet({ cause: 'passage', suite: { ouverte: true, passage: true, vers: 'squat_barre', nom: 'Squat (Barre)', depart: 'squat_barre', nomDepart: 'Squat (Barre)', prerequis: [], fait: 'Un fait.', note: 'Une note.' } });
+    const c = rendre(vue(s, (carte, g) => recus.push(g)));
+    const p = c.querySelector('.ce-sommet-suite');
+    expect(p.textContent).toMatch(/Squat \(Barre\)Un fait\.Une note\./);
+    expect(p.textContent).not.toMatch(/Prérequis/);
+    p.querySelector('.ce-sommet-btn.p').click();
+    expect(recus).toEqual([{ r: 'suite', vers: 'squat_barre', ouvrir: 'squat_barre' }]);
+  });
   test('prérequis manquant : « Je l’ai déjà fait » ; sans voisine : le fait', () => {
     const recus = [];
     const s = sommet({ suite: { ouverte: false, vers: 'muscle_up', nom: 'Muscle-Up', manque: [{ echelle: 'dips_torse', rang: 3, nom: 'Dips Torse' }] } });

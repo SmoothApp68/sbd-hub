@@ -642,7 +642,7 @@ Aucun rouge, aucun « échec » : « pas encore ».
 - **le verdict du jour** : le test entré dans la zone (« 130 kg : 3 reps le 15 sept., 4 aujourd'hui, dans ta zone. », ou « 127,5 kg : 3 aujourd'hui, au bas de ta zone. » la première fois à cette charge) ; pas encore (« 130 × 2 : pas encore dans ta zone. ») ; une rep gagnée (« 125 kg : 3, 3, 3 le 8 sept., puis 4, 4, 4 aujourd'hui. », seulement si le total de reps monte — en Franc, sur la meilleure série) ; rien de gagné (« Pas encore : 4-4-4 à 125. ») ; la charge de test qui gagne des séries (« 4-4 à 130 : ta nouvelle charge tient sur 2 séries, dans ta zone. » — « au bas », « au haut de ta zone » ; en dessous : « 2-2 à 130 : sur 2 séries, pas encore dans ta zone. ») ou toutes (« 4-4-4 à 130 : ta nouvelle charge tient sur toutes tes séries. ») ; une reprise (« Reprise faite : 5-5-5 à 125. ») ; une première fois (« Premier repère : 8-8-8 à 40. ») ; une charge sous le palier (« Aujourd'hui : 8-8-8 à 115. ») ; aucune charge répétée (« Pas de palier aujourd'hui : rien de répété sur deux séries. », sans suite) ;
 - **la suite** : « La prochaine fois : » et les lignes jaunes de la consigne d'après ; « Il te manque une rep pour tester 127,5. » quand des reps restent à gagner avant le test (Normal : jusqu'au niveau validé ; Franc : sur la meilleure série ; Prudent : la phrase générale) **et seulement si le moteur, rejouant la condition, propose bien le test — sinon rien (PR 5a, MOTEUR §9.48)** ; « La prochaine fois : une rep de plus, 65 kg × 9. » (ou « … tu restes à 157,5 kg × 4, la dernière sans marge. ») quand rien n'a été gagné — le verbe de la consigne suivante ; « Même cible » est supprimé (PR 5a) ; **quand la fois suivante peut tomber dans une décharge planifiée, une semaine de mesure acceptée ou un bloc qui change la zone, la suite devient la date seule — « Ta décharge commence le 16 nov., prévue par ton programme. », « Ta semaine de mesure commence le 23 nov. », « Ton bloc commence le 23 nov. » — et la phrase d'effort sa tête factuelle (PR 5b-1, MOTEUR §9.50, I169 ; l'écran lit `constat.suite` et `effortVise.phrase`, il ne calcule rien) ;** « … On reteste d'un seul cran. » ; et, pour l'étirement, « Ton cran ne peut pas être plus petit : ta zone s'étire. La prochaine fois : … On retestera 32 quand tu feras 16 à 28. »
 
-Le retour immédiat soutient la performance et la motivation (méta-analyse de Weakley et collègues, 2023).
+Une convention, sans source propre (corrigé le 24/12/2026) : la méta-analyse de Weakley et collègues (2023) citée ici porte sur un retour donné PENDANT la série, après chaque rep (la vitesse de la barre, surtout) ; elle ne dit rien d'un constat lu après le bloc.
 
 **Précisé le 20/09/2026 (48b-6b-2).** Quand la charge de test couvre plus de séries qu'à la séance d'avant, c'est l'étape de l'échelle qui réussit, pas un recul : au squat du compte A, 125 × 5 puis 130 × 4 et 130 × 4 donnaient « Pas encore : 4-4 à 130 », le nouveau palier étant comparé à l'ancien. Le verdict dit désormais que la nouvelle charge tient, et sur combien de séries.
 
@@ -1805,8 +1805,10 @@ met-elle à jour la routine ?
 > récap, qui s'ouvre **juste après « Terminer »**, une fois, en plein écran. Il ne s'ouvre pas pour une séance
 > abandonnée, ni à l'Édition d'une séance passée.
 
-**Pourquoi** : le retour sur ce qu'on vient de faire améliore la performance, la motivation et l'effort ressenti, et
-le retour visuel fait mieux que le retour oral (Weakley et coll., *Sports Med* 2023, méta-analyse de 20 études).
+**Pourquoi** : une convention de produit (corrigé le 24/12/2026, relecture des sources en texte intégral). Weakley et coll.
+(*Sports Med* 2023, méta-analyse de 20 études) était cité ici à tort : presque tout le retour étudié est donné pendant la série,
+après chaque rep (vitesse de barre) ; son gain disparaît quand on retire le retour, aucune étude n'y teste un résumé de fin de
+séance, et la régularité n'y est pas mesurée. Le récap ne s'appuie donc sur aucune étude lue.
 Hevy montre records, volume, répartition par muscle et une comparaison ; RP et JuggernautAI posent des questions
 qui règlent la séance suivante. **Aucun ne montre si ses prévisions étaient justes** : c'est le cœur du récap.
 

@@ -113,7 +113,13 @@ sa place).
 
 ## 7. Limites connues
 
-- **Moins de tenues après douze semaines** : la baisse de séries du lot précédent ne s'applique pas aux figures (leur consigne ne passe pas par `consignePour`).
+- **Le nombre de tenues ne baisse pas, et c'est un choix** (tranché le 24/12/2026, diagnostic `recherche/coach-en-seance-facettes/reprise/DIAG-TENUES-APRES-12-SEMAINES-24-12.md`) :
+  sur un exercice en secondes, le coach baisse la difficulté (la marche d'en dessous) et la durée (pas de tenue max, des tenues à la part du max), jamais le
+  nombre de tenues. C'est ce que font les coachs lus au retour d'une figure (tenues plus courtes, version plus facile d'abord) ; aucun ne parle de retirer une
+  tenue, et aucune étude ne porte sur la reprise d'une figure. La baisse de séries du retour (`deltas/2026-12-23-reprise-moins-de-series.md`) est « la part
+  d'une semaine allégée », et la semaine allégée ne retire aucune tenue non plus (un exercice en secondes n'a pas de consigne, `Plan.lignesARetirer` ne lit
+  que les consignes) : une seule règle, la même en reprise et en décharge. Une convention [K]. Savoir si un exercice en secondes devrait perdre des séries
+  quand le coach en retire est une question à part, pour la décharge et la reprise ensemble, jamais pour la reprise seule.
 - **Une réponse ancienne** vaut pour une figure nommée par la carte tant qu'elle n'a pas été refaite, même des semaines plus tard.
 - **Une figure ajoutée au programme après la réponse** n'était pas sur la carte : un jour ordinaire.
 - Les trois séances au plus, « une séance », le seuil comme plafond du jour : des conventions, sans source.

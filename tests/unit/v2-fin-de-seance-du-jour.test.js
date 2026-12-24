@@ -302,6 +302,15 @@ describe('un exercice quitté ne tient plus de place : ajouté ensuite, la fin l
     // Après un vrai « Remplacer », l'exercice ajouté est un exercice ajouté : la personne a changé sa séance, la fin le propose.
     expect(dit(S.ecartsRoutine(finie(ajouter(depanner(neuve(r), 1, 'curl_poulie', R), 'curl')), r))).toContain('ajoute curl_poulie');
   });
+  test('un exercice ajouté, quitté puis dépanné à son tour repart de LUI, pas du point de départ d’une suite finie', () => {
+    // Machine prise sur le curl (poulie), retour au curl ; la personne AJOUTE la poulie ; la poulie est prise (machine à sa place) ; puis le curl est pris (la poulie
+    // à sa place) et le curl, libéré, dépanne la machine. À la fin : la poulie tient la ligne du curl, le curl tient la place de la poulie AJOUTÉE.
+    let s = ajouter(depanner(depanner(neuve(), 1, 'curl_poulie'), 1, 'curl'), 'curl_poulie');
+    s = depanner(depanner(depanner(s, 3, 'curl_machine'), 1, 'curl_poulie'), 3, 'curl');
+    expect(s.exercices.map((e) => e.exercise_slug)).toEqual(['couche', 'curl_poulie', 'triceps', 'curl']);
+    const v = S.ecartsRoutine(finie(s), ROUTINE());
+    expect([dit(v), lignesEcrites(v)]).toEqual([['ajoute curl_poulie'], AVEC_LA_POULIE]);
+  });
   test('la séance reprise après la fermeture de l’app : le brouillon du téléphone dit la même chose, la séance relue de la base ne propose rien', () => {
     const s = ajouter(depanner(depanner(neuve(), 1, 'curl_poulie'), 1, 'curl'), 'curl_poulie');
     const brouillon = JSON.parse(JSON.stringify(finie(s)));

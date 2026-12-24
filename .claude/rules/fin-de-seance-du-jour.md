@@ -14,6 +14,8 @@
 - **Une ligne ne se tient qu'une fois** : par son propre exercice s'il est dans la séance À SA PLACE, sinon par le premier qui la tient pour ce
   jour-là (A libéré peut dépanner B pendant que X tient encore la place de A). Que des « Machine prise », d'où qu'elles partent : la fin n'a rien à
   dire. Une règle de gestes se joue sur des suites parties de PLUSIEURS lignes, pas d'une seule.
+- **Un exercice quitté ne tient plus de place** : ajouté ensuite par la personne, c'est un ajout, et la fin le dit. L'exercice d'origine revenu par
+  « Ajouter » pendant que son dépanneur est encore là tient sa ligne, repos et note gardés. Une règle de gestes se joue aussi avec « Ajouter ».
 - Un nouveau geste « pour aujourd'hui seulement » s'inscrit dans `placesTenuesPourLeJour` (ou dans `exercicesPourLaRoutine`), jamais dans l'écran.
 
 Test : `tests/unit/v2-fin-de-seance-du-jour.test.js`.

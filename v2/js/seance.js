@@ -1376,9 +1376,9 @@
       var s = e.exercise_slug;
       if (e.routine_exercise_id || !Object.prototype.hasOwnProperty.call(places, s) || places[s] === s) tenues[s] = true;
     });
-    // Les exercices dont un autre tient la place ce jour-là.
+    // Les exercices dont la place est tenue ce jour-là (par un autre, ou par eux-mêmes une fois revenus : ceux-là se reconnaissent plus bas à leur `origine`).
     var depannes = {};
-    Object.keys(places).forEach(function (s) { if (places[s] !== s) depannes[places[s]] = true; });
+    Object.keys(places).forEach(function (s) { depannes[places[s]] = true; });
     exos.forEach(function (exo) {
       if (!exo || exo.ajout) return;
       // Seulement l'exercice arrivé en séance : celui de la routine qui porte le même nom tient sa propre ligne.

@@ -22,7 +22,6 @@
  {"nom": "exercice-quitte-tient-encore-une-place", "fichier": "v2/js/seance.js", "ancien": "      delete racines[g.slug];\n      delete places[g.slug];\n", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-fin-de-seance-du-jour.test.js"]},
  {"nom": "exercice-quitte-garde-sa-place-seule", "fichier": "v2/js/seance.js", "ancien": "      delete places[g.slug];\n", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-fin-de-seance-du-jour.test.js"]},
  {"nom": "revenu-par-ajouter-efface-le-repos", "fichier": "v2/js/seance.js", "ancien": "depannes[exo.exercise_slug] === true) { sortie.push(Object.assign({}, exo, { place_du_jour: true })); return; }", "nouveau": "depannes[exo.exercise_slug] === true) { sortie.push(exo); return; }", "banc": "aucun", "unitaires": ["tests/unit/v2-fin-de-seance-du-jour.test.js"]},
- {"nom": "exercice-revenu-pris-pour-depanne", "fichier": "v2/js/seance.js", "ancien": "if (places[s] !== s) depannes[places[s]] = true;", "nouveau": "depannes[places[s]] = true;", "banc": "aucun", "unitaires": ["tests/unit/v2-fin-de-seance-du-jour.test.js"]},
  {"nom": "exercice-quitte-garde-son-point-de-depart", "fichier": "v2/js/seance.js", "ancien": "      delete racines[g.slug];\n", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-fin-de-seance-du-jour.test.js"]},
  {"nom": "a-l-ecran-le-depanneur-ajoute-n-est-pas-dit", "fichier": "v2/js/seance.js", "ancien": "      delete racines[g.slug];\n      delete places[g.slug];\n", "nouveau": "", "banc": "seance", "sections": ["7-G-unvicies"], "unitaires": []}
 ]

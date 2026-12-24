@@ -2921,6 +2921,11 @@
       vue.trois_d = !/[?&]lecteur=2d(?:&|$)/.test(rechercheAuChargement);
       var moment = new Date(), ba = vue.bilan.avance, bc = vue.bilan.charge;
       vue.medaillesAnnee = faits.medaillesDeLAnnee(corpus(), periode, moment, autresDuBilan());
+      // 24/12/2026 — LE FILM (`annee-film.js`). Fermé (`THConfig.FILM_DE_L_ANNEE_OUVERT`) tant qu'Aurélien ne l'a pas essayé sur son téléphone : `?film=1`
+      // l'ouvre, `?film=essai` aussi en disant sa vitesse à la fin, `?film=0` le ferme.
+      var film = (/[?&]film=(0|1|essai)(?:&|$)/.exec(rechercheAuChargement) || [])[1] || (racine.THConfig && racine.THConfig.FILM_DE_L_ANNEE_OUVERT ? '1' : '0');
+      vue.film = film === '0' ? null : film;
+      if (vue.film) vue.repartition = faits.repartitionDesMedailles(corpus(), periode.debut, periode.fin);   // où tombent les médailles : le type de tête
       // 12/12/2026 — l'écran « Winter Arc » : seulement si un contrat existe ET qu'un mouvement a monté (`faits.clotureDeWinterArc`, sinon `null`).
       vue.winterArc = faits.clotureDeWinterArc(corpus(), Profil.winterArcDe(profil), Number(periode.cle), Moteur.jourCivil(moment));
       // 17/12/2026 — « Ton corps » : seulement ce que la personne a choisi dans son carnet (`profiles.bilan_corps`, rien par défaut).

@@ -463,6 +463,7 @@
         // `cg.avant` est le record de TOUT ce qui précède l'année ; pour une machine dont la fenêtre de 12 mois cache mieux (`fenetre`), c'est celui de
         // l'année d'avant, et la phrase le dit.
         avant: (cg.fenetre ? 'En ' + (Number(an) - 1) : 'Avant ' + an) + ' : ' + (corps ? M().repsTexte(cg.avant) : M().kgTexte(cg.avant)),
+        quand: cg.fenetre ? 'en ' + (Number(an) - 1) : 'avant ' + an,   // le film : la même date, sans le chiffre
         rangAvant: 'Avant ' + an, rangIci: an,
         vie: corps ? 'Le plus long de ta vie.' : 'La plus lourde de ta vie.',
         final: corps ? String(cg.reps) : M().nombreTexte(cg.kg) };
@@ -1246,11 +1247,11 @@
     };
     x.addEventListener('click', function () { etat.fermer(); });
     var an = titreDe(vue), cle = vue.bilan.periode.cle;
-    var jouer3D = function () {
+    var jouer3D = function (liste, depart) {
       if (etat.ferme) return;
       if (!racine.THBilan3D) throw new Error('bilan3d');
       etat.interne = racine.THBilan3D.ouvrir(hote, {
-        sequence: sequence, an: an, annee: String(vue.bilan.periode.libelle),
+        sequence: liste, depart: depart, an: an, annee: String(vue.bilan.periode.libelle),
         partager: function (e, fond) {
           return partager(e, an, cle, fond).then(function (r) { noterLePartage(etat, hote, e, r); return r; });
         },
@@ -1269,7 +1270,29 @@
       etat.interne = e2; etat.fermer = function (a) { etat.ferme = true; e2.fermer(a); };
       etat.partages = e2.partages;
     };
-    (racine.THBilan3D ? Promise.resolve() : charger('/js/bilan3d.js')).then(jouer3D).catch(en2D);
+    var enEcrans = function (liste, depart) {
+      (racine.THBilan3D ? Promise.resolve() : charger('/js/bilan3d.js')).then(function () { jouer3D(liste, depart); }).catch(en2D);
+    };
+    // 24/12/2026 — LE FILM (`annee-film.js`, specs/deltas/2026-12-24-film-de-l-annee.md) : quand l'app le permet (`vue.film`) et qu'il a toutes ses scènes.
+    // Trop lent, sans 3D, un fichier qui manque : les écrans reprennent, là où le film en était.
+    var enFilm = function () {
+      if (etat.ferme) return true;
+      var F = racine.THAnneeFilm, faits = F.faits(vue), suite = F.suite(vue);
+      if (!faits) return false;
+      etat.interne = F.ouvrir(hote, {
+        faits: faits, reglages: { essai: vue.film === 'essai', suite: suite.length > 0 },
+        envoyer: function (blob, nom) { return envoyerLeFichier(blob, nom, an).then(function (r) { noterLePartage(etat, hote, { cle: 'film' }, r, /^video/.test(blob.type)); return r; }); },
+        surRepli: function (raison, ou) {
+          etat.interne = null; hote.dataset.repli = raison;
+          enEcrans(sequence, Math.max(0, sequence.findIndex(function (e) { return e.cle === ou; })));
+        },
+        surSuite: function () { etat.interne = null; enEcrans(suite); },
+        surFermer: function (ailleurs) { etat.ferme = true; quitter(vue, ailleurs); }
+      });
+      return true;
+    };
+    if (!vue.film) enEcrans(sequence);
+    else (racine.THAnneeFilm ? Promise.resolve() : charger('/js/annee-film.js')).then(enFilm).catch(function () { return false; }).then(function (joue) { if (!joue) enEcrans(sequence); });
     return etat;
   }
 

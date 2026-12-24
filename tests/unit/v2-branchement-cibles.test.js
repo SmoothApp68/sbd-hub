@@ -24,12 +24,13 @@ const ctxDe = (e, cible) => ({ cible: cible === undefined ? null : cible, priori
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 describe('branchement — Muscle passe par les cibles', () => {
-  test.each([2, 3, 4, 5, 6])('Muscle %i séances : la chaîne = generer → remplir → fondre → raccourcir → fondre', (jours) => {
+  test.each([2, 3, 4, 5, 6])('Muscle %i séances : la chaîne = generer → remplir → fondre → raccourcir → fondre → équilibrer', (jours) => {
     const e = entreeDe({ jours });
     const ctx = ctxDe(e, null);
     const attendu = T.remplir(G.generer(cat, clone(e)), T.ciblesPour({ objectif: 'muscle', priorites: [] }), { catalogue: cat, entree: e, dureeMin: null, structureDe }).routines;
     expect(JSON.stringify(C.construireLeProgramme(cat, clone(e), ctx)))
-      .toBe(JSON.stringify(C.raccourcirEtFondre(C.raccourcirEtFondre(attendu, ctx), ctx)));
+      .toBe(JSON.stringify(T.equilibrerLaSemaine(C.raccourcirEtFondre(C.raccourcirEtFondre(attendu, ctx), ctx),
+        { catalogue: cat, entree: e, budgetS: null, exemptes: [] })));
   });
   test('construireAvecFaits rend les faits pour Muscle', () => {
     const e = entreeDe({ jours: 2 });

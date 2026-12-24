@@ -217,7 +217,13 @@
     };
     // 0 : le bon étage, un muscle que la séance ne travaille pas encore ; 1 : le bon étage ; 2 : un jour qui ne travaille pas cette partie du corps, seulement quand la
     // semaine n'a aucun jour pour elle (23/12/2026 : des curls dans un jour de jambes parce que les jours du haut étaient pleins).
-    var rangDe = function (rt, slug) { return !memeEtage(rt, slug) ? 2 : dejaServi(rt, slug) ? 1 : 0; };
+    // Un jour pur : la plupart des muscles principaux de l'ajout doivent être de ceux de ses places (jamais un rowing le jour « pousser »).
+    var horsDuJour = function (rt, slug) {
+      var siens = [], ms = liste((cat[slug] || {}).muscles_primaires);
+      liste(rt.exercices).forEach(function (l) { if (l.jourPur) siens = siens.concat(liste((cat[l.exercise_slug] || {}).muscles_primaires)); });
+      return siens.length > 0 && ms.filter(function (m) { return siens.indexOf(m) >= 0; }).length * 2 <= ms.length;
+    };
+    var rangDe = function (rt, slug) { return !memeEtage(rt, slug) || horsDuJour(rt, slug) ? 2 : dejaServi(rt, slug) ? 1 : 0; };
     var ordre = rts.map(function (rt, r) { return r; }).sort(function (x, y) { return rts[x].exercices.length - rts[y].exercices.length || x - y; });
     for (var m = 0; m < motifs.length; m++) for (var passe = 0; passe < 3; passe++) for (var k = 0; k < ordre.length; k++) {
       var r = ordre[k], session = {};

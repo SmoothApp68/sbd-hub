@@ -3007,6 +3007,10 @@ const SETS_IMPORTES = [
   const enCoursB = (base.sessions.filter((x) => x.statut === 'en_cours')[0] || {}).id;
   const serieB = sets().filter((x) => x.session_id === enCoursB && x.rang === 1 && x.type_serie === 'travail')[0];
   const observesB = () => base.predictions.filter((l) => serieB && l.set_observe === serieB.id);
+  // 24/12/2026 — rouge une fois sur GitHub (0 observation), jamais reproduit en local (34 passages, dont 30 sous charge) ; cause non établie.
+  // L'état s'attend sous un plafond nommé, qui reste un échec, et le journal dit ce que la base portait : en retard, ou jamais venue.
+  await jusqua(() => observesB().length >= 1, 10000, { nom: '[B] l’observation du pari est en base',
+    detail: () => JSON.stringify(base.predictions.filter((l) => serieB && l.exercise_slug === serieB.exercise_slug).map((l) => [l.set_observe, l.observee_a])) });
   ok('[B] prémisse : la série 1 est validée, et un pari est observé sur elle en base',
     !!serieB && !!serieB.validee_a && observesB().length >= 1,
     JSON.stringify({ serie: serieB && serieB.id, observes: observesB().length }));
@@ -24829,8 +24833,22 @@ const SETS_IMPORTES = [
     // ── S3 : A recharge pendant que la séance de B est vivante → elle reste en_cours.
     page = pageA; await aller('/saisie'); await attendre(1500);
     ok('[D2A] S3 — A recharge (une séance ici) : la séance vivante de B reste en_cours', statutDe(idB2) === 'en_cours', seancesEnBase());
+    // PER-3 (24/12/2026) — la séance de A, B l'a terminée : A le dit au lieu de la laisser ouverte. L'« abandonner » d'ici l'effacerait
+    // de la base ; « Voir la séance terminée » la quitte, et la base garde ses 2 séries.
+    await jusqua(async () => (await feuille(pageA)).visible, 8000, 'D2A S3 la feuille « déjà terminée »');
+    const f3 = await feuille(pageA);
+    await repondre(pageA, 'Voir la séance terminée');
+    // Quittée : la vue de la séance est fermée ET le téléphone ne garde plus de brouillon (l'état, pas les lignes d'une vue cachée).
+    const encoreIci = () => pageA.evaluate(async () => ({ vue: !document.getElementById('vue-seance').hidden,
+      brouillon: !!(await window.THCache.lireBrouillon('seance')) }));
+    await jusqua(async () => { const e = await encoreIci(); return !e.vue && !e.brouillon; }, 8000, 'D2A S3 la séance quittée');
+    const reste3 = await encoreIci();
+    ok('[D2A] S3 — DISCRIMINANT : A apprend que sa séance a été terminée ailleurs, la quitte, et elle reste terminée avec ses 2 séries',
+      f3.visible && f3.texte.indexOf('Cette séance est déjà terminée') >= 0 &&
+      nb2(f3.boutons.slice().sort()) === nb2(['La continuer ici', 'Voir la séance terminée']) && !reste3.vue && !reste3.brouillon &&
+      statutDe(idA2) === 'terminee' && seriesDe(idA2).length === 2, nb2([f3, reste3, seancesEnBase()]));
     await B2.fermer();
-    page = pageA; await abandonner().catch(() => {});
+    page = pageA;
     const refusAvantAbandon = base.journal.filter((j) => j.op === 'refus').length;
 
     // ── La séance ABANDONNÉE (dernière série à −60 min) : reprise et fermeture sans question, comme avant.

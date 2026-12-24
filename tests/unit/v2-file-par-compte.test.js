@@ -59,10 +59,6 @@ describe('118 — la règle : garder ce qui attend hors de la file, le rendre au
     expect(r.gardes).toEqual({});
     expect(g.A['meta:profil-a-envoyer']).toEqual({ phase: 'seche' });   // rien n'est muté
   });
-  test('compterGardesAutres : une liste compte ses éléments, une valeur pour une', () => {
-    expect(A.compterGardesAutres({ A: { 'meta:profil-a-envoyer': true, 'brouillon:groupe-messages': [msg('a'), msg('b')] } })).toBe(3);
-    expect(A.compterGardesAutres({})).toBe(0);
-  });
 });
 
 // ── Une base locale de papier : des magasins, des requêtes qui répondent plus tard, une transaction qui se
@@ -238,19 +234,18 @@ describe('le branchement dans app.js', () => {
   });
 
   test('118 — ce qui attend hors de la file : la réponse de profil (avec sa ligne), les messages du groupe', () => {
-    expect(corps('gardesDuCompte')).toMatch(/\{ magasin: 'meta', cle: CLE_PROFIL_ENVOI \}, \{ magasin: 'meta', cle: CLE_PROFIL \},\s*\{ magasin: 'brouillon', cle: CLE_FILE_GROUPE \}/);
+    expect(corps('gardesDuCompte')).toMatch(/\{ magasin: 'meta', cle: CLE_PROFIL_ENVOI, dit: 'changement' \}, \{ magasin: 'meta', cle: CLE_PROFIL \},\s*\{ magasin: 'brouillon', cle: CLE_FILE_GROUPE, dit: 'changement' \}/);
     const q = corps('quitterSansRienPerdre');
-    expect(q).toMatch(/Attente\.compterGardesAutres\(await Cache\.lireGardesAutres\(\)\)/);
-    expect(q).toMatch(/autres: function \(\) \{ return grp\.file\.length \+ autresGardes; \}/);
+    expect(q).toMatch(/autres: function \(\) \{ return grp\.file\.length; \}/);
     expect(corps('envoyerAvantDeQuitter')).toMatch(/grp\.file\.length \? envoyerFileGroupe\(\)/);
   });
 
   test('la fenêtre de « Quitter » compte les files gardées pour un autre compte', () => {
     const q = corps('quitterSansRienPerdre');
-    expect(q).toMatch(/Attente\.entreesGardees\(await Cache\.lireFilesGardees\(\)\)/);
+    expect(q).toMatch(/Quitter\.pourUnAutreCompte\(await Cache\.lireFilesGardees\(\), await Cache\.lireGardesAutres\(\), gardesDuCompte\(\)\)/);
     // Déc. 113 — la file de CE compte seule ; les séances gardées pour un autre compte se comptent à part (« Et N séance(s) d'un autre compte »).
     expect(q).toMatch(/file:\s*function \(\) \{ return attente; \}/);
-    expect(q).toMatch(/ailleurs:\s*function \(\) \{ return Quitter\.enAttente\(gardees\)\.seances; \}/);
+    expect(q).toMatch(/ailleurs:\s*function \(\) \{ return autresComptes; \}/);
   });
 
   test('déc. 113 — « Garder… et quitter » passe par `changerDeCompte` (aucun second chemin), « Tout effacer » par `viderTout`', () => {

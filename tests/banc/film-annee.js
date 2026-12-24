@@ -32,7 +32,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     const page = await ctx.newPage(), erreurs = [], lus = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) erreurs.push(m.text()); });
-    page.on('request', (q) => { if (/\/annee\//.test(q.url())) lus.push(q.url().replace(/.*\/annee\//, '')); });
+    page.on('request', (q) => { if (/\/annee\/|annee-film/.test(q.url())) lus.push(q.url().replace(/.*\//, '')); });
     await page.route('**/film-banc', (r) => r.fulfill({ contentType: 'text/html', body: PAGE }));
     if (casse) await page.route('**/annee/' + casse, (r) => r.abort());
     await page.goto('http://localhost:' + port + '/film-banc');
@@ -72,7 +72,10 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     verifier(await enEcrans(b.page, 60000) && /ecran-plaque/.test(await b.page.evaluate(() => document.getElementById('annee').dataset.repli)), 'un fichier du film qui manque : pareil');
     await b.ctx.close();
     b = await ouvrir(F.vue({ film: '1', objectif: 'forme' }));
-    verifier(await enEcrans(b.page, 20000) && !b.lus.length, 'une année sans film : les écrans, et aucune scène chargée', b.lus.join(' '));
+    verifier(await enEcrans(b.page, 20000) && b.lus.join() === 'annee-film.js', 'une année sans film : les écrans, et aucune scène chargée', b.lus.join(' '));
+    await b.ctx.close();
+    b = await ouvrir(F.vue({ film: null }));
+    verifier(await enEcrans(b.page, 20000) && !b.lus.length, 'le film fermé : les écrans, et pas un octet du film', b.lus.join(' '));
     await b.ctx.close();
   } catch (e) { verifier(false, 'exception', e && e.stack); }
   await nav.close(); serveur.close();

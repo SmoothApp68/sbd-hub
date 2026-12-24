@@ -20,4 +20,8 @@ reps de la dernière séance, et passait avant la règle du raté. À 0 rep, la 
 
 Les décisions du 12/12 (même charge jusqu'à 12 semaines) valent pour une charge tenue avant la pause ; elles ne changent pas. Aucun invariant de plus.
 
+**Une pause ouvre une nouvelle suite.** « Cette charge n'avance plus » se comptait à travers une pause : 82,5 kg × 7, 6, 6 puis 8, 8, 7, huit semaines d'arrêt, 7, 6, 5 puis 8, 7, 6,
+et le coach disait « Trois séances de suite, je baisse » à quelqu'un qui remontait. La séance du retour (le prédicat `repriseDe`, le même que pour la reprise) ouvre la suite : ce qui
+précède la pause ne mesure plus ce qui la suit (`suiteACetteCharge`, `auRetour`).
+
 Tests : `tests/unit/v2-pause-apres-un-rate.test.js`, mutations `tests/banc/mutations-pause-apres-un-rate.json`.

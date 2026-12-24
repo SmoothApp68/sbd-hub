@@ -61,3 +61,26 @@ describe('une pause n’efface pas un raté', () => {
     expect(consigne(s, 14, z).dit).toBe('Tes séries à 60 kg sont restées à 0 rep. Je repars plus bas, là où le bas de ta zone passe : 47,5 kg × 9. Je remonte dès que les reps passent.');
   });
 });
+
+describe('une pause ouvre une nouvelle suite : les reps d’avant ne mesurent pas celles d’après', () => {
+  // `h` : `[[kg, reps, jours depuis la séance d'avant]…]` ; la consigne, 4 jours après la dernière.
+  const suite = (h) => {
+    let j = 0;
+    const g = h.map(([kg, reps, ecart], i) => { j += i ? ecart || 4 : 0; return groupe('p' + i, plus('2026-07-01', j), kg, reps); }), jour = plus('2026-07-01', j + 4);
+    return M.consigneDExercice(g, null, midi(jour), { mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', intention: 'progresser', zone: 'hypertrophie', objectif: 'muscle', debutant: false,
+      seancesSousConsigne: g.map((x) => x.seance.id) }).consigne;
+  };
+  const avant = [[80, [12, 12, 12]], [80, [12, 12, 12]], [82.5, [7, 6, 6]], [82.5, [8, 8, 7]]];
+  test('DISCRIMINANT — 8 semaines d’arrêt, puis 7, 6, 5 et 8, 7, 6 : qui remonte garde sa charge (avant : « trois séances de suite, je baisse »)', () => {
+    const k = suite(avant.concat([[82.5, [7, 6, 5], 56], [82.5, [8, 7, 6]]]));
+    expect((k.fondement || {}).recul || null).toBeNull();
+    expect(k.ligne.charge).toBe(82.5);
+  });
+  test('la première séance du retour ne se compare pas à celles d’avant la pause', () => {
+    expect((suite(avant.concat([[82.5, [7, 6, 5], 56]])).fondement || {}).recul || null).toBeNull();
+  });
+  test('sans pause, la même suite baisse ; après la pause, une charge qui n’avance pas baisse aussi, et ne compte que les séances du retour', () => {
+    expect(suite(avant.concat([[82.5, [7, 6, 5]], [82.5, [8, 7, 6]]])).fondement.recul).toMatchObject({ cause: 'hors_zone' });
+    expect(suite(avant.concat([[82.5, [8, 7, 6], 56], [82.5, [8, 7, 6]]])).fondement.recul).toMatchObject({ cause: 'hors_zone', seances: 2 });
+  });
+});

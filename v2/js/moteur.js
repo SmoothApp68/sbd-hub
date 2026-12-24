@@ -3567,11 +3567,12 @@
     // Rend `null` (la charge reste) ou `{ cause, seances, attendu, retour }` (`retour` : les reps d'où l'on repart).
     function chargeManquee() {
       if (L.sousConsigne !== true || elastique || testDeL !== null) return null;
-      return jugerLaCharge(Object.assign(jugementDe(A, ant.slice(0, -1)), { demande: function () { return demandeDeLaConsigne(consigneAffichee(), P); } }));
+      return jugerLaCharge(Object.assign(jugementDe(A, ant.slice(0, -1)), { faiteLe: L.debut, demande: function () { return demandeDeLaConsigne(consigneAffichee(), P); } }));
     }
     // Les entrées du jugement (`jugerLaCharge`, `chargeDuRetourDe`), les mêmes que la réaction en séance lit (`contexteReaction`).
     function jugementDe(series, avants) {
       return { charge: P, series: series, avants: avants, zone: zone, isolation: isolation, corps: corps, cibleFixe: cibleFixe, voisine: voisine, auPlusLeger: auPlusLeger, equipement: equipement,
+        faiteLe: avant, auRetour: function (debut) { return repriseDe(vues, debut, opt) !== AUCUNE_REPRISE; },
         reserveCible: reserveAffichee({ zone: zone.cle, role: 'ligne', reglage: reglage, protegee: protegee, famille: famille }), tenues: ant.slice(0, -1).concat(chargesDeLaSeance(apresLeRate(L.series, P, zone.bas), L.debut)), avant: avant,
         passees: anterieures(opt.brutes || seances, avant).filter(function (se) { return instant(se.debut) < instant(L.debut); }) };
     }
@@ -5048,12 +5049,16 @@
   // Les séances faites DE SUITE à la charge `P`, la plus récente en dernier (`liste` : `{ kg, series, suivie }`, `suivie` : sous une consigne du coach). Une charge quittée puis reprise repart à neuf, et les reps
   // faites plus lourd ne se comptent pas ici : seulement, quand `P` est toute nouvelle, la séance juste avant, plus lourde (moins lourd et pas une rep de plus : rien n'est gagné).
   // Une séance demandée dans une AUTRE zone n'est pas de cette suite (`autreZone`) : 8 reps demandées et faites en 6-8 ne sont pas une séance ratée en 9-12. Un changement de zone repart à neuf.
+  // Une reprise aussi (`auRetour`, le prédicat `repriseDe`) : la première séance après une pause ouvre une suite, les reps d'avant ne sont pas la mesure de celles d'après.
   function suiteACetteCharge(liste, P) {
     var coupe = (liste || []).map(function (e) { return e.autreZone === true; }).lastIndexOf(true);
     if (coupe >= 0) liste = liste.slice(coupe + 1);
     var l = [], i = (liste || []).length - 1;
     if (i >= 0 && liste[i].suivie && liste[i].kg > P && !memeCharge(liste[i].kg, P)) return [liste[i].series];
-    for (; i >= 0 && liste[i].suivie && memeCharge(liste[i].kg, P); i--) l.unshift(liste[i].series);
+    for (; i >= 0 && liste[i].suivie && memeCharge(liste[i].kg, P); i--) {
+      l.unshift(liste[i].series);
+      if (liste[i].auRetour && liste[i].auRetour()) break;
+    }
     return l;
   }
   // La séance a-t-elle été DEMANDÉE dans une autre zone que `zone` ? `basDemandes` : les bas de zone de ses consignes (`marquerLaZoneDemandee`). Inconnus : on ne l'écarte pas.
@@ -5079,8 +5084,9 @@
     if (fait >= seuil && !enInstallation) return null;
     // Une cible FIXE au haut de la zone (la montée par séance du débutant en Force : 5 reps en 3-5) : sortir de la zone, c'est déjà loin d'elle.
     if (seuil - fait >= (o.cibleFixe ? 1 : zone.loin)) return { cause: 'hors_zone', seances: 1, attendu: seuil, retour: o.cibleFixe ? zone.haut : zone.bas };
-    var t0 = instant(o.avant), avants = suiteACetteCharge((o.avants || []).map(function (a) {
-      return { kg: nombre(a.palier), series: seriesAuPalier(a), autreZone: demandeeDansUneAutreZone(a, zone), suivie: a.sousConsigne === true && !(joursCivilsEntre(instant(a.debut), t0) > REPORT_FENETRE_JOURS) };
+    var t0 = instant(o.avant), retour = o.auRetour || function () { return false; };
+    var avants = retour(o.faiteLe) ? [] : suiteACetteCharge((o.avants || []).map(function (a) {
+      return { kg: nombre(a.palier), series: seriesAuPalier(a), autreZone: demandeeDansUneAutreZone(a, zone), auRetour: function () { return retour(a.debut); }, suivie: a.sousConsigne === true && !(joursCivilsEntre(instant(a.debut), t0) > REPORT_FENETRE_JOURS) };
     }), P);
     if (!avants.length) return null;
     var sansGain = seancesSansGain(avants.concat([o.series]), zone.bas, o.reserveCible), faitAvant = capableDe(avants[avants.length - 1], o.reserveCible);

@@ -211,6 +211,7 @@
     zonesDuCompte = { legers: null, parSlug: {} };
     etatsExercices = {}; constats = null; consignes = null; planMemo = null; catalogueMemo = null;
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
+    compteTitres = null; visiteInsolites = null;   // le compte des titres en cours s'arrête, celui du suivant repart de rien
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
     maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
     jourDesAnnonces = null;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
@@ -471,7 +472,7 @@
   }
 
   // Les écrans qui racontent l'historique : sans lui, ils n'ont rien de vrai à dire. Le social et les réglages lisent autre chose, ils restent.
-  var VUES_DE_L_HISTORIQUE = ['liste', 'saisie', 'profil', 'progression', 'volume', 'records', 'parcours', 'poids', 'exercices', 'exercice', 'jeu', 'muscles', 'succes', 'deblocages'];
+  var VUES_DE_L_HISTORIQUE = ['liste', 'saisie', 'profil', 'progression', 'volume', 'records', 'parcours', 'poids', 'exercices', 'exercice', 'jeu', 'muscles', 'succes', 'deblocages', 'insolites', 'compteur', 'titres'];
   // `null` : l'historique est connu (même vide). Sinon `'attente'` ou `'echec'`. Une fenêtre en lecture seule, ou une base tenue par un autre
   // onglet, a déjà sa propre carte (`rendreEtatSync`) : elle passe devant.
   function premiereLecture() {
@@ -2102,7 +2103,8 @@
   //
   // Trois blocs empilés, chacun répondant en deux lignes. L'écran est utile
   // SANS RIEN TOUCHER : ouvrir un bloc approfondit, ça ne révèle pas la réponse.
-  function rendreProgression() {
+  // `auxMedailles` (`true`, depuis l'écran des titres) : l'écran s'ouvre au bloc « Tes médailles », une fois posé.
+  function rendreProgression(auxMedailles) {
     montrer('progression', Routeur.PROGRESSION);
     var sem = semaineCourante();
     // MOTEUR §9.23 (55-1) — deux blocs en tête : le mois écoulé, et le
@@ -2145,7 +2147,12 @@
       // l'écran se peint d'abord, le bloc se pose juste après (`poser` ne fait rien si l'écran a été redessiné ou quitté).
       medailles: function (poser) {
         racine.requestAnimationFrame(function () {
-          setTimeout(function () { if (ecranCourant === 'progression') poser(faits.medaillesDuSommaire(corpus(), new Date())); }, 0);
+          setTimeout(function () {
+            if (ecranCourant !== 'progression') return;
+            poser(faits.medaillesDuSommaire(corpus(), new Date()));
+            var bloc = auxMedailles === true && $('sommaire').querySelector('.bloc-medailles');
+            if (bloc) bloc.scrollIntoView();
+          }, 0);
         });
       },
       volume: {
@@ -3335,13 +3342,19 @@
     publierJeu(e);
     Rendu.rendreJeuAccueil($('jeu-accueil'), {
       etat: e,
+      titre: nomDuTitrePorte(e),
+      insolites: motDeLaPorteInsolites(),
+      titres: motDeLaPorteTitres(e),
       jauge: Jeu.jauges(e).niveau,
       proches: Jeu.lesPlusProches(e),
       nombreDeMuscles: Jeu.ORDRE_DES_MUSCLES.length,   // la porte « Muscles » compte les jauges du jeu (les groupes de `Semaine.ZONES` + le cardio), jamais un chiffre écrit
       surMuscles: function () { ouvrirVueDuJeu(Routeur.MUSCLES, rendreJeuMuscles); },
       surSucces: function () { ouvrirVueDuJeu(Routeur.SUCCES, rendreJeuSucces); },
+      surInsolites: ouvrirInsolites,
+      surTitres: function () { ouvrirVueDuJeu(Routeur.TITRES, rendreTitres); },
       surDeblocages: function () { ouvrirVueDuJeu(Routeur.DEBLOCAGES, rendreJeuDeblocages); }
     });
+    compterLesTitres();
   }
 
   function rendreJeuMuscles() {
@@ -3356,8 +3369,7 @@
     Rendu.rendreJeuSucces($('jeu-succes'), {
       etat: e,
       categories: Jeu.parCategorie(e),
-      raretes: Jeu.tables().raretes,
-      titres: Jeu.titresEtCadresDetailles(e).titres
+      raretes: Jeu.tables().raretes
     });
   }
 
@@ -3388,7 +3400,7 @@
 
   // ══ LE NIVEAU PUBLIÉ (87, SOCIAL-V1) ═════════════════════════════════════
   //
-  // Les autres voient le niveau et le titre du jeu (`profiles.jeu_niveau`, `jeu_titre`) : l'app les PUBLIE
+  // Les autres voient le niveau et le titre porté (`profiles.jeu_niveau`, `jeu_titre` ; `Insolites.titrePorte`) : l'app les PUBLIE
   // depuis `etatDuJeu`, à l'ouverture de l'onglet et à la fin d'une séance, par le chemin du profil
   // (`poserProfil` : local d'abord, rejoué hors ligne). SEULEMENT S'ILS ONT CHANGÉ : ouvrir l'onglet n'écrit
   // rien de plus quand rien n'a bougé. Jeu éteint, rien ne part (la base les tait déjà : `jeu_actif`).
@@ -3397,7 +3409,7 @@
     if (!jeuAllume() || !userId() || !profil) return;
     try {
       var e = etat || etatDuJeuCourant();
-      var niveau = e.niveau.niveau, titre = e.titre || null;
+      var niveau = e.niveau.niveau, titre = Insolites.titrePorte(profil, e.titre);
       if (profil.jeu_niveau === niveau && (profil.jeu_titre || null) === titre) return;
       poserProfil({ jeu_niveau: niveau, jeu_titre: titre }).catch(function (err) {
         console.warn('Le niveau publié attend le réseau :', texteErreur(err));
@@ -3438,7 +3450,7 @@
     var r = Insolites.lire(local.insolites, cles);
     if (!r.lues.length) return;
     local.insolites = r.lignes;
-    envoyerInsolites(r.lues).then(garderInsolites);
+    if (Cache.peutEnvoyer()) envoyerInsolites(r.lues).then(garderInsolites);
   }
   // À « TERMINER », derrière la séance. Rend ce qu'elle gagne, la blague à montrer d'abord. ⚠️ TOUT DANS UN `try` : une erreur rend une liste vide, une blague n'empêche
   // jamais de terminer. Tant que ce téléphone n'a pas lu tout le compte (l'historique ET la table), les heures et les règles qui lisent le passé attendent.
@@ -3455,6 +3467,176 @@
       console.warn('Les succès insolites ne se calculent pas :', texteErreur(e));
       return [];
     }
+  }
+  function texteInsolite(cle) { return Textes.de(cle, Profil.enSalle(profil && profil.materiel)); }
+
+  // LA BLAGUE DU RÉCAP : une seule, la première des gains ; les autres attendent, face cachée. La montrer, c'est la lire.
+  function insoliteDuRecap() {
+    if (!recap.insolite || !jeuVisible()) return null;
+    marquerLus([recap.insolite]);
+    return { texte: texteInsolite(recap.insolite), reste: Insolites.faceCachee(local.insolites).length,
+             surRetourner: function () { oublierRecap(); ouvrirInsolites(); } };
+  }
+  // « HALTÈRE EGO », au bas du récap du groupe (le mien, ou relu depuis une séance) : à « Terminer », on ne sait pas encore ce qu'ont fait les autres. Un récap d'avant la
+  // sortie ne donne rien. La blague se montre tout de suite, donc elle est lue ; elle reste là jusqu'à ce que ce récap se ferme.
+  function insoliteDuGroupe(v, membres) {
+    if (!jeuVisible()) return null;
+    if (!v.insolite) {
+      var jour = Moteur.jourCivil(v.le || Date.now());
+      if (jour < Insolites.JOUR_DE_SORTIE || !Insolites.gagneEnGroupe(membres) || !Cache.peutEnvoyer()) return null;
+      if (local.insolites.some(function (l) { return l.cle === 'haltere_ego'; })) return null;
+      v.insolite = 'haltere_ego';
+      poserInsolites([{ cle: v.insolite, gagne_le: jour, lu: true }]);
+    }
+    return { texte: texteInsolite(v.insolite), reste: 0 };
+  }
+
+  // ── La collection (`/jeu/insolites`) et les heures (`/jeu/compteur`) ──
+  //
+  // UNE VISITE : ce qui a été lu en arrivant (ce que le matériel permet, ce que le passé a déjà rempli, les heures), les cartes face cachée à l'arrivée (retournées, elles
+  // restent à leur place) et le groupe déplié. Retourner une carte ne relit pas l'historique.
+  var visiteInsolites = null;   // { permis, faits, heures, cartes: [clés], neuve, autres }
+  function ouvrirInsolites() { ouvrirVueDuJeu(Routeur.INSOLITES, rendreInsolites); }
+  // Ce que le matériel permet : les exercices du catalogue, sans ceux qu'il ne permet pas ni les écartés. `null` : tout.
+  function insolitesPermis(lecture) {
+    var index = corpus().catalogue(), hors = horsDuMateriel(index), ecartes = Profil.ecartesDe(profil), slugs = Object.keys(index);
+    if (!slugs.length) return null;
+    return Insolites.possibles(lecture.permises(slugs.filter(function (s) { return !(hors && hors(s)) && ecartes.indexOf(s) < 0; })), Profil.enSalle(profil && profil.materiel));
+  }
+  function collectionDesInsolites(permis, dejaFaits) {
+    return Insolites.collection({ textes: Textes.INSOLITES, lignes: local.insolites, permis: permis, faits: dejaFaits });
+  }
+  function motDeLaPorteInsolites() {
+    var c = collectionDesInsolites(insolitesPermis(faits.lectureDesInsolites(corpus(), { profil: profil, salles: local.sallesPerso })), null);
+    return c.aRetourner.length ? c.aRetourner.length + ' à retourner' : c.n + ' sur ' + c.sur;
+  }
+  function rendreInsolites() {
+    if (ecranCourant !== 'insolites' || !visiteInsolites) visiteInsolites = { cartes: [], neuve: null, autres: false };
+    montrer('insolites', Routeur.INSOLITES);
+    var c = corpus(), lecture = faits.lectureDesInsolites(c, { profil: profil, salles: local.sallesPerso });
+    var compteur = Insolites.auCompteur(faits.heuresParSeance(c), local.insolites);
+    visiteInsolites = Object.assign(visiteInsolites, { permis: insolitesPermis(lecture), faits: Insolites.dejaFaits(lecture.toutes()), heures: compteur && compteur.heures });
+    dessinerInsolites();
+  }
+  function dessinerInsolites() {
+    var v = visiteInsolites, c = collectionDesInsolites(v.permis, v.faits), lignes = {};
+    local.insolites.forEach(function (l) { lignes[l.cle] = l; });
+    v.cartes = v.cartes.concat(c.aRetourner.filter(function (k) { return v.cartes.indexOf(k) < 0; }));   // une synchronisation peut en apporter
+    Rendu.rendreInsolites($('jeu-insolites'), {
+      c: c, texte: texteInsolite, heures: v.heures, autresOuverts: v.autres,
+      cartes: v.cartes.map(function (k) { return { cle: k, vue: lignes[k].lu, neuve: k === v.neuve, le: lignes[k].gagne_le }; }),
+      surRetourner: function (cle) { if (lignes[cle].lu) ouvrirLaCarte(cle, c); else retournerLaCarte(cle); },
+      surOuvrir: ouvrirFicheInsolite,
+      surCompteur: function () { ouvrirVueDuJeu(Routeur.COMPTEUR, rendreCompteur); },
+      surAutres: function (ouvert) { v.autres = ouvert; }
+    });
+    v.neuve = null;   // seule la carte qu'on vient de retourner s'anime
+  }
+  function retournerLaCarte(cle) {
+    marquerLus([cle]);
+    visiteInsolites.neuve = cle;
+    dessinerInsolites();
+    var carte = $('jeu-insolites').querySelectorAll('.in-carte')[visiteInsolites.cartes.indexOf(cle)];
+    if (carte) carte.focus({ preventScroll: true });
+  }
+  // Une carte déjà retournée : une marche d'heures ouvre « Au compteur », un insolite sa fiche.
+  function ouvrirLaCarte(cle, c) {
+    if (texteInsolite(cle).marche) return ouvrirVueDuJeu(Routeur.COMPTEUR, rendreCompteur);
+    ouvrirFicheInsolite(c.visibles.cases.concat(c.secrets.cases, c.surprises).filter(function (x) { return x.cle === cle; })[0]);
+  }
+  function ouvrirFicheInsolite(c) {
+    var secret = Textes.INSOLITES.filter(function (x) { return x.cle === c.cle; })[0];
+    feuilleProfil = function (cible) { Rendu.rendreFicheInsolite(cible, { c: c, texte: texteInsolite(c.cle), secret: secret }); };
+    ouvrirFeuilleProfil();
+  }
+  function rendreCompteur() {
+    var c = Insolites.auCompteur(faits.heuresParSeance(corpus()), local.insolites), x = Textes.IMPOSSIBLE;
+    if (!c) { allerA(Routeur.INSOLITES, {}, true); return rendreInsolites(); }   // moins d'une heure : rien à montrer encore
+    montrer('compteur', Routeur.COMPTEUR);
+    Rendu.rendreCompteur($('jeu-compteur'), { c: c, texte: texteInsolite,
+      impossible: { dessin: Textes.DESSINS[x.dessin], nom: x.nom, blague: Profil.enSalle(profil && profil.materiel) ? x.salle : x.ailleurs } });
+    marquerLus(c.marches.map(function (m) { return m.cle; }));   // les lire ici, c'est retourner leurs cartes
+  }
+
+  // ── Les titres (`/jeu/titres`) ──
+  //
+  // LES NOMS, une seule table : ceux du niveau (`Rendu.JEU_TITRES`) et ceux à porter (`Textes.titres`). Pour le titre porté, le profil d'un ami et la guilde.
+  function nomsDesTitres() {
+    var aPorter = Textes.titres(), noms = Object.assign({}, Rendu.JEU_TITRES);
+    Object.keys(aPorter).forEach(function (k) { noms[k] = aPorter[k].nom; });
+    return noms;
+  }
+  function nomDuTitrePorte(etat) { return nomsDesTitres()[Insolites.titrePorte(profil, etat.titre)] || null; }
+  function motDeLaPorteTitres(etat) {
+    var n = Insolites.titresNouveaux(local.insolites).length;
+    return n ? n + (n > 1 ? ' nouveaux' : ' nouveau') : nomDuTitrePorte(etat) || '';
+  }
+  // LE COMPTE DES MÉDAILLES, qui donne les titres : à l'ouverture du jeu ou de cet écran, après l'affichage, un mois à la fois (toute la vie d'un coup figerait un
+  // téléphone). ⚠️ SEULEMENT AVEC TOUT L'HISTORIQUE, vérifié auprès de la base (`niveauSeancesCompletes`) : une médaille se compare au passé, un passé qui manque en donne trop,
+  // et un titre écrit ne se reprend pas. Ce que lit le compte change en route (`cle`) : on recommence, et rien de l'ancien ne s'écrit.
+  var compteTitres = null;   // { cle, fini, montre (l'écran l'a lu), tout: { type: n }, avant: { type: n }, recentes } ; vidé avec le compte
+  function compterLesTitres() {
+    if (!jeuVisible() || !niveauSeancesCompletes || !local.insolitesLus) return;
+    var c = corpus(), jour = Moteur.jourCivil(Date.now()), cle = faits.cleDuJeu(c) + '|' + jour;
+    if (compteTitres && compteTitres.cle === cle) { if (compteTitres.fini) poserLesTitres(compteTitres, jour); return; }
+    var compte = compteTitres = { cle: cle, fini: false, tout: {}, avant: {}, recentes: false };
+    var premier = c.seances.reduce(function (p, s) { var j = s && s.debut ? Moteur.jourCivil(s.debut) : null; return j && (!p || j < p) ? j : p; }, null);
+    var fenetres = Insolites.fenetres(premier, jour), anDernier = (Number(jour.slice(0, 4)) - 1) + '-01-01';
+    var suite = function (i) {
+      setTimeout(function () {
+        if (compteTitres !== compte) return;   // un autre compte, ou un compte plus récent
+        if (faits.cleDuJeu(corpus()) + '|' + Moteur.jourCivil(Date.now()) !== cle) { compteTitres = null; return compterLesTitres(); }
+        if (i === fenetres.length) { compte.fini = true; return poserLesTitres(compte, jour); }
+        var f = fenetres[i];
+        faits.repartitionDesMedailles(c, f.de, f.a).types.forEach(function (t) {
+          compte.tout[t.cle] = (compte.tout[t.cle] || 0) + t.n;
+          if (f.avant) compte.avant[t.cle] = (compte.avant[t.cle] || 0) + t.n;
+          if (f.de >= anDernier) compte.recentes = true;   // « Tes médailles » de Progression montre cette année, ou la précédente
+        });
+        suite(i + 1);
+      }, 0);
+    };
+    suite(0);
+  }
+  // Une fenêtre qui lit seulement ne gagne rien : rien de neuf, donc rien à redessiner (sans quoi l'accueil se redessinerait sans fin).
+  function poserLesTitres(compte, jour) {
+    var neufs = !Cache.peutEnvoyer() ? [] : Insolites.titresNeufs({ avant: compte.avant, tout: compte.tout, lignes: local.insolites, jour: jour });
+    poserInsolites(neufs);
+    if (ecranCourant === 'titres' && (neufs.length || !compte.montre)) dessinerTitres();
+    else if (ecranCourant === 'jeu' && neufs.length) rendreJeu();
+  }
+  function rendreTitres() {
+    montrer('titres', Routeur.TITRES);
+    dessinerTitres();
+    compterLesTitres();
+  }
+  function dessinerTitres() {
+    var e = etatDuJeuCourant(), noms = nomsDesTitres(), dits = Textes.titres(), porte = Insolites.titrePorte(profil, e.titre), fini = !!compteTitres && compteTitres.fini;
+    var choix = Insolites.titresAMontrer({ lignes: local.insolites, types: fini ? compteTitres.tout : null });
+    if (fini) compteTitres.montre = true;
+    if (porte === e.titre) porte = null;   // celui du niveau : rien n'est choisi
+    // Choisi sur un autre téléphone, et pas encore lu ici : il est porté, donc il se montre.
+    if (porte && !choix.some(function (x) { return x.cle === porte; })) choix.unshift({ cle: porte, manque: null });
+    Rendu.rendreTitres($('jeu-titres'), {
+      niveau: e.niveau.niveau, pseudo: (profil && profil.username) || 'Ton profil', ligne: Social.ligneDuJeu(e.niveau.niveau, porte || e.titre, noms),
+      duNiveau: noms[e.titre] || null, porte: porte,
+      choix: choix.map(function (x) {
+        return Object.assign({ type: x.manque && x.manque.type ? Modele.nomsDesTypes([{ cle: x.manque.type }]) : null }, dits[x.cle], x);
+      }),
+      parNiveau: Jeu.titresEtCadresDetailles(e).titres,
+      surChoisir: choisirLeTitre,
+      surMedailles: fini && compteTitres.recentes ? function () { allerA(Routeur.PROGRESSION, {}); rendreProgression(true); } : null
+    });
+    marquerLus(Insolites.titresNouveaux(local.insolites));   // montrés, donc lus
+  }
+  function choisirLeTitre(cle) {
+    if (!demanderLaMain()) {
+      poserProfil({ titre_actif: cle }).catch(function (err) { console.warn('Le titre attend le réseau :', texteErreur(err)); });
+      publierJeu(null);
+    }
+    dessinerTitres();
+    var choisi = $('jeu-titres').querySelector('input:checked');
+    if (choisi) choisi.focus({ preventScroll: true });
   }
 
   // ══ LE SOCIAL, ÉTAGE 1 (87, SOCIAL-V1, maquette `maquette-social-etage1-v2.html`) ═══════════════
@@ -4148,7 +4330,7 @@
     if (attend) etatTexte = (etatTexte ? etatTexte + ' · ' : '') + Social.EN_ATTENTE;
     var vue = { etat: 'ok', message: a.message || phraseDeRefus(), profil: {
       pseudo: p.pseudo, couleur: Social.couleurDuBlason(p.pseudo),
-      ligneJeu: Social.ligneDuJeu(p.niveau, p.titre, Rendu.JEU_TITRES),
+      ligneJeu: Social.ligneDuJeu(p.niveau, p.titre, nomsDesTitres()),
       etatTexte: etatTexte,
       bio: p.bio,   // 137 : la base décide (null hors des cercles) ; aucun réglage de visibilité du v1 n'est lu
       bouton: texteBouton ? { texte: texteBouton, sur: function () {
@@ -4767,7 +4949,7 @@
           'Un exercice compte à partir de 2 séances dans le mois. Remise à zéro le 1er. Pas d’ordre entre vous.' } : { vide: true };
       v.titreEnsemble = 'Ensemble en ' + Modele.MOIS_LONGS[maintenant.getMonth()];
     } else {
-      var titres = Rendu.JEU_TITRES;
+      var titres = nomsDesTitres();
       var monRang = (membres.filter(function (m) { return m.moi; })[0] || {}).rang || Social.RANG_PAR_DEFAUT;
       v.membres = membres.map(function (m) {
         // 121 (05 #6) — un membre bloqué arrive sans pseudo (v2_094) : « un membre », sans lien vers un profil.
@@ -5374,6 +5556,7 @@
             ? 'Ta séance garde « ' + Social.faiteEnGroupeAvec(r.membres) + ' » et ce récap.' : null
         };
         vue.mode = 'recap';
+        vue.insolite = insoliteDuGroupe(v, r.membres);
         if (v.mode === 'recap') vue.surFermer = fermerRecapGroupe;
       }
     }
@@ -7660,6 +7843,7 @@
     Rendu.rendreRecap($('recap-corps'), {
       recap: r,
       jeu: recap.jeu,
+      insolite: insoliteDuRecap(),
       sobre: modeSobre(),
       premiersGains: r && r.premiere ? Profil.phraseDesPremiersGains(profil) : null,
       // T03 Q54 A (16/12/2026) — au tout premier récap, le jeu se présente : « Garder » ferme la ligne, « L'éteindre » écrit l'interrupteur du Profil.
@@ -25353,7 +25537,7 @@
     if (jeuVisible()) {
       try { jeu = etatDuJeuCourant(); } catch (e) { jeu = null; }
     }
-    Rendu.rendreBandeauJeu($('profil-rond'), $('profil-jeu'), jeu, Profil.initiale(p.username));
+    Rendu.rendreBandeauJeu($('profil-rond'), $('profil-jeu'), jeu, Profil.initiale(p.username), jeu ? nomDuTitrePorte(jeu) : null);
     $('profil-nom').textContent = p.username || 'Ton profil';
     $('profil-sous').textContent =
       Profil.sousTitre(p, resumePoids ? resumePoids.poids : null, new Date());
@@ -26968,6 +27152,9 @@
     if (cible.vue === Routeur.MUSCLES) return rendreJeuMuscles();
     if (cible.vue === Routeur.SUCCES) return rendreJeuSucces();
     if (cible.vue === Routeur.DEBLOCAGES) return rendreJeuDeblocages();
+    if (cible.vue === Routeur.INSOLITES) return rendreInsolites();
+    if (cible.vue === Routeur.COMPTEUR) return rendreCompteur();
+    if (cible.vue === Routeur.TITRES) return rendreTitres();
     // 91 — revenir sur la séance (l'onglet) relit le groupe tout de suite : le geste de quelqu'un qui veut voir le direct.
     if (cible.vue === Routeur.EN_COURS && seance) { rendreSeance(); chargerGroupe(); return chargerSiBesoin(); }
     // Le retour du téléphone sur l'adresse d'une séance finie ou abandonnée : Programme, à sa place.
@@ -26996,7 +27183,7 @@
   // le chemin d'un rechargement. Seuls les écrans qui se LISENT et que leur adresse suffit à refaire : une séance, un éditeur, un
   // questionnaire, une relecture portent un travail en cours. Une feuille ouverte ou un champ sous le doigt attend le retour suivant.
   var ECRANS_A_REDESSINER = ['liste', 'detail', 'saisie', 'progression', 'volume', 'poids', 'records', 'parcours', 'exercice', 'profil',
-    'jeu', 'muscles', 'succes', 'deblocages', 'fil', 'activite', 'guilde', 'ami'];
+    'jeu', 'muscles', 'succes', 'deblocages', 'insolites', 'compteur', 'titres', 'fil', 'activite', 'guilde', 'ami'];
   function suivreLeJour() {
     var jour = Moteur.jourCivil(Date.now()), dessiner = !!jourDessine && jourDessine !== jour, annoncer = !!jourDesAnnonces && jourDesAnnonces !== jour;
     if (!sessionActive || !(dessiner || annoncer)) return;
@@ -27045,8 +27232,9 @@
       reglages: $('vue-reglages'),
       // 71 — le récap de fin de séance, plein écran, sans route.
       recap: $('vue-recap'),
-      // 64B — le jeu : l'onglet et ses trois sous-vues.
+      // 64B — le jeu : l'onglet et ses six sous-vues.
       jeu: $('vue-jeu'), muscles: $('vue-muscles'), succes: $('vue-succes'), deblocages: $('vue-deblocages'),
+      insolites: $('vue-insolites'), compteur: $('vue-compteur'), titres: $('vue-titres'),
       // 87 — le social : le fil, trouver des amis, le profil d'une personne.
       fil: $('vue-fil'), amis: $('vue-amis'), ami: $('vue-ami'), activite: $('vue-activite'), decouvrir: $('vue-decouvrir'), invitation: $('vue-invitation'),
       // 90 — la guilde.
@@ -27140,6 +27328,7 @@
      ['reglages', Routeur.PROFIL, function () { rendreProfilEcran(true); }], ['mes-exos', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
      ['import', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
      ['muscles', Routeur.JEU, rendreJeu], ['succes', Routeur.JEU, rendreJeu], ['deblocages', Routeur.JEU, rendreJeu],
+     ['insolites', Routeur.JEU, rendreJeu], ['titres', Routeur.JEU, rendreJeu], ['compteur', Routeur.INSOLITES, rendreInsolites],
      ['activite', Routeur.FIL, rendreFil], ['amis', Routeur.FIL, rendreFil]
     ].forEach(function (x) { $('btn-retour-' + x[0]).addEventListener('click', function () { remonterVers(x[1], x[2]); }); });
     // L'invitation n'a pas d'écran d'avant (on y arrive par un lien) : son retour vaut « Plus tard ».

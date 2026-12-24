@@ -418,7 +418,7 @@ describe('« Tous mes exercices » vit SOUS le profil', () => {
 // ── 64B — L'ONGLET JEU (JEU-V1 §9.2) ────────────────────────────────────────
 // Le jeu (accueil et trois sous-vues) vit SOUS le Profil depuis la navigation à 4 onglets. Le routeur reste
 // PUR : il ne connaît pas l'interrupteur — la garde d'un jeu éteint vit dans `app.js`.
-describe('64B — l’onglet Jeu et ses trois sous-vues', () => {
+describe('64B — l’onglet Jeu et ses six sous-vues', () => {
   test('quatre onglets : S’entraîner, Programme, Social (id « jeu »), Profil ; le jeu allume le Profil', () => {
     expect(R.ONGLETS).toEqual(['racine', 'saisie', 'jeu', 'profil']);
     expect(R.analyser('/jeu')).toEqual({ vue: R.JEU, params: {} });
@@ -426,8 +426,9 @@ describe('64B — l’onglet Jeu et ses trois sous-vues', () => {
     expect(R.ongletDe(R.JEU)).toBe(R.PROFIL);
   });
 
-  test('/jeu/muscles, /jeu/succes, /jeu/deblocages : leur chemin, l’onglet Profil allumé', () => {
-    [R.MUSCLES, R.SUCCES, R.DEBLOCAGES].forEach((v) => {
+  test('/jeu/muscles, /jeu/succes, /jeu/deblocages, puis insolites, compteur et titres (24/12/2026) : leur chemin, l’onglet Profil allumé', () => {
+    const vues = [R.MUSCLES, R.SUCCES, R.DEBLOCAGES, R.INSOLITES, R.COMPTEUR, R.TITRES];
+    vues.forEach((v) => {
       const chemin = '/jeu/' + v;
       expect(R.analyser(chemin)).toEqual({ vue: v, params: {} });
       expect(R.construire(v, {})).toBe(chemin);
@@ -435,7 +436,7 @@ describe('64B — l’onglet Jeu et ses trois sous-vues', () => {
       expect(R.ONGLETS).not.toContain(v);
       expect(R.estVueDuJeu(v)).toBe(true);
     });
-    expect([R.MUSCLES, R.SUCCES, R.DEBLOCAGES]).toEqual(['muscles', 'succes', 'deblocages']);
+    expect(vues).toEqual(['muscles', 'succes', 'deblocages', 'insolites', 'compteur', 'titres']);
   });
 
   test('un sous-chemin inconnu reste dans le jeu ; un chemin trop long retombe sur la racine', () => {
@@ -495,7 +496,8 @@ describe('navigation à 4 onglets — ongletDe de chaque vue', () => {
     [R.PROFIL, R.PROFIL], [R.EXERCICES, R.PROFIL], [R.IMPORT, R.PROFIL],
     [R.PROGRESSION, R.PROFIL], [R.VOLUME, R.PROFIL], [R.POIDS, R.PROFIL], [R.MOIS, R.PROFIL],
     [R.RECORDS, R.PROFIL], [R.PARCOURS, R.PROFIL],
-    [R.JEU, R.PROFIL], [R.MUSCLES, R.PROFIL], [R.SUCCES, R.PROFIL], [R.DEBLOCAGES, R.PROFIL]
+    [R.JEU, R.PROFIL], [R.MUSCLES, R.PROFIL], [R.SUCCES, R.PROFIL], [R.DEBLOCAGES, R.PROFIL],
+    [R.INSOLITES, R.PROFIL], [R.COMPTEUR, R.PROFIL], [R.TITRES, R.PROFIL]
   ])('la vue %s allume l’onglet %s', (vue, onglet) => {
     expect(R.ongletDe(vue)).toBe(onglet);
   });

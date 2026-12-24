@@ -402,7 +402,7 @@
     </div>
   </section>
 
-  <!-- 64B — LE JEU (JEU-V1 §9.2, maquette `maquette-jeu-v6.html`). Un onglet et trois sous-vues, construits en JS
+  <!-- 64B — LE JEU (JEU-V1 §9.2, maquette `maquette-jeu-v6.html`). Un onglet et six sous-vues, construits en JS
        depuis l'état du jeu (`rendreJeu*`, rendu.js). Aucun ambre : l'ambre est la voix du coach, qui ne parle
        jamais du jeu. Jeu éteint (`profiles.jeu_actif`), aucune de ces vues ne s'ouvre. -->
   <section id="vue-jeu" hidden>
@@ -471,6 +471,24 @@
       <button id="btn-retour-deblocages" type="button" class="discret retour">← Retour</button>
     </header>
     <div id="jeu-deblocages"></div>
+  </section>
+  <section id="vue-insolites" hidden>
+    <header class="entete">
+      <button id="btn-retour-insolites" type="button" class="discret retour">← Retour</button>
+    </header>
+    <div id="jeu-insolites"></div>
+  </section>
+  <section id="vue-compteur" hidden>
+    <header class="entete">
+      <button id="btn-retour-compteur" type="button" class="discret retour">← Retour</button>
+    </header>
+    <div id="jeu-compteur"></div>
+  </section>
+  <section id="vue-titres" hidden>
+    <header class="entete">
+      <button id="btn-retour-titres" type="button" class="discret retour">← Retour</button>
+    </header>
+    <div id="jeu-titres"></div>
   </section>
 
   <!-- Le profil. Le bandeau est en clair — il ne change qu'en contenu — et le
@@ -706,6 +724,9 @@
 <script defer src="/js/bilans.js"></script>
 <script defer src="/js/faits.js"></script>
 <script defer src="/js/jeu.js"></script>
+<!-- 24/12/2026 — les succès insolites : les règles, puis les textes et les dessins (les titres des médailles viennent de `modele.js`). -->
+<script defer src="/js/insolites.js"></script>
+<script defer src="/js/insolites-textes.js"></script>
 <script defer src="/js/calendrier.js"></script>
 <script defer src="/js/social.js"></script>
 <script defer src="/js/traces.js"></script>

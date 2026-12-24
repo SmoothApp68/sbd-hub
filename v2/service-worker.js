@@ -108,6 +108,7 @@ const SHELL = [
   './js/bilans.js',
   './js/faits.js',
   './js/jeu.js',
+  './js/insolites.js', './js/insolites-textes.js',
   './js/calendrier.js',
   './js/social.js',
   './js/traces.js',

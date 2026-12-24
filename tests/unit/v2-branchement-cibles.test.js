@@ -30,7 +30,7 @@ describe('branchement — Muscle passe par les cibles', () => {
     const attendu = T.remplir(G.generer(cat, clone(e)), T.ciblesPour({ objectif: 'muscle', priorites: [] }), { catalogue: cat, entree: e, dureeMin: null, structureDe }).routines;
     expect(JSON.stringify(C.construireLeProgramme(cat, clone(e), ctx)))
       .toBe(JSON.stringify(T.equilibrerLaSemaine(C.raccourcirEtFondre(C.raccourcirEtFondre(attendu, ctx), ctx),
-        { catalogue: cat, entree: e, budgetS: null, exemptes: [] })));
+        { catalogue: cat, entree: e, cibles: T.ciblesPour({ objectif: 'muscle', priorites: [] }), budgetS: null, exemptes: [] })));
   });
   test('construireAvecFaits rend les faits pour Muscle', () => {
     const e = entreeDe({ jours: 2 });

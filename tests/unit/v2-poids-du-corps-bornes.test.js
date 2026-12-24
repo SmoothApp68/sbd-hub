@@ -37,10 +37,19 @@ describe('les bornes viennent du but', () => {
     expect(corps([[7, 6, 5]], { correction: 'lourd' }).fondement.auCorps.haut).toBe(8);
     expect(corps([[7, 6, 5]], { correction: 'series_longues' }).fondement.auCorps.haut).toBe(20);
   });
-  test('la phrase : des bornes, la réserve, la dernière fois ; jamais une cible', () => {
+  test('la phrase : quoi viser (24/12/2026), la réserve, la dernière fois ; jamais les bornes', () => {
     const r = consigne([[7, 6, 5]]);
-    expect(r.libelles.jaune.map(esp)).toEqual(['4 à 12 reps']);
-    expect(esp(r.libelles.gris)).toMatch(/^Première série : entre 4 et 12 reps, avec \d en réserve\. Les suivantes peuvent baisser\. La dernière fois : 7, 6 et 5\.$/);
+    expect(r.libelles.jaune.map(esp)).toEqual(['7 reps ou plus']);
+    expect(esp(r.libelles.gris)).toMatch(/^Première série : 7 reps ou plus\. Garde \d reps? en réserve\. La dernière fois : 7, 6 et 5\. Les séries suivantes peuvent baisser\.$/);
+  });
+  test('24/12/2026 — le titre dit le nombre du plan, la réserve du plan, à tout but et toute population', () => {
+    const lu = (s, o) => { const r = consigne(s, o); return [esp(r.libelles.jaune.join('')), r.consigne.ligne.vise, r.consigne.fondement.auCorps.reserve, esp(r.libelles.gris)]; };
+    [[[[9, 9]], { correction: 'hypertrophie' }, 9, 1], [[[[9, 2], 9]], { correction: 'hypertrophie' }, 10, 1], [[[9, 9]], { correction: 'hypertrophie', protegee: true }, 9, 2],
+      [[[7, 6, 5]], { objectif: 'force' }, 7, 2], [[[13, 12]], { objectif: 'forme' }, 13, 1]].forEach(([s, o, n, reserve]) => {
+      const [titre, vise, garde, texte] = lu(s, o);
+      expect([titre, vise, garde]).toEqual([n + ' reps ou plus', n, reserve]);
+      expect(texte).toContain('Garde ' + reserve + (reserve > 1 ? ' reps' : ' rep') + ' en réserve. La dernière fois : ');
+    });
   });
   test('au-delà du plafond : le coach dit d’arrêter là, sans promettre une réserve que la personne n’aura pas', () => {
     const r = consigne([[[12, 3], 12, 12]], { objectif: 'calisthenie' });
@@ -146,7 +155,7 @@ describe('le plan : tout historique, tout but, tout réglage, aucun invariant ne
   };
   test('400 historiques tirés', () => {
     let g = 7; const h = (n) => { g = (g * 1103515245 + 12345) % 2147483648; return Math.floor(g / 65536) % n; };
-    const rates = [], constats = [];
+    const rates = [], constats = []; let titres = 0;
     for (let i = 0; i < 400; i++) {
       const base = 1 + h(h(3) ? 14 : 32);
       const seances = Array.from({ length: 1 + h(4) }, () => { const r = Math.max(1, base + h(3) - 1); return [[r, h(2) ? h(4) : null], Math.max(1, r - h(3)), Math.max(1, r - h(5))].map((v) => (Array.isArray(v) && v[1] === null ? v[0] : v)); });
@@ -154,6 +163,9 @@ describe('le plan : tout historique, tout but, tout réglage, aucun invariant ne
       const ecarts = [0, h(5) ? 7 : 40, h(5) ? 7 : 100, 7];
       const c = consigne(seances, o, ecarts);
       const { x, erreurs } = planDe(c, o);
+      const titre = /^(\d+) reps? ou plus$/.exec(esp(x.entete.jaune[0]));
+      if (titre) { titres++; if (Number(titre[1]) !== x.lignes[0].vise) rates.push('titre ' + titre[1] + ', case ' + x.lignes[0].vise); }
+      if (/^\d+ à \d+ reps/.test(esp(x.entete.jaune[0]))) rates.push('des bornes en titre');
       if (erreurs.length) rates.push(JSON.stringify([seances, o, ecarts]) + ' → ' + erreurs.slice(0, 2).join(' | '));
       const base2 = 1 + h(h(2) ? 6 : 20), fait = [base2, Math.max(1, base2 - h(3)), Math.max(1, base2 - h(5))];
       const fini = planDe(c, o, [], seances, fait, ecarts);
@@ -165,6 +177,7 @@ describe('le plan : tout historique, tout but, tout réglage, aucun invariant ne
     }
     if (process.env.VOIR) require('fs').writeFileSync(process.env.VOIR, constats.join('\n'));
     // La dernière fois est un repère : la séance se dit, elle ne se juge pas contre une cible.
+    expect(titres).toBeGreaterThan(80);
     expect(constats.length).toBeGreaterThan(300);
     expect(constats.filter((t) => /cible|Pas encore|ta zone|: (Autant|Une version)/.test(t))).toEqual([]);
     expect(rates.slice(0, 6)).toEqual([]);

@@ -21,8 +21,8 @@ Au-delà du plafond, la ligne dit « 12 reps, pas plus » et la phrase dit de s'
 avec 1 en réserve » ne peut pas être vrai pour qui en tient 24.
 
 Une zone choisie par la personne déplace le haut (`seuilDeMarche`, jamais sous 8). Sous `bas`, une version plus facile ; à `haut`, une plus dure
-(la marche suivante, le lest). Entre les deux, le nombre d'une ligne vient de la dernière fois, série par série (7, 6, 5) : un repère, jamais
-une cible à atteindre.
+(la marche suivante, le lest). Entre les deux, le nombre d'une ligne vient de la dernière fois, série par série (7, 6, 5) : un repère. **Depuis le 24/12/2026
+le titre le dit, « 7 reps ou plus »** (deltas/2026-12-24-au-poids-du-corps-dire-quoi-viser.md), et non plus les bornes.
 
 ## La première série décide
 
@@ -48,4 +48,4 @@ Baisser d'office le nombre de séries d'un petit max sans version plus facile ; 
 
 Code : `consigneDuCorps`, `corpsDe`, `hautDeLaMarche` (`moteur.js`). Test : `tests/unit/v2-poids-du-corps-bornes.test.js`.
 
-**En séance et à la fin.** La dernière fois est un repère, donc rien ne la compare à une cible : le coach ne réagit que si la première série passe sous le bas des bornes (hors petit max), jamais sur les suivantes ; le constat dit ce qui est fait (« Aujourd'hui : Poids du corps × 7, 6, 5. »), sans « Pas encore » ni « Cible faite » ; l'annonce dit les bornes de la prochaine fois (`suiteLignes.auCorps`, relues par I164).
+**En séance et à la fin.** La dernière fois est un repère, donc rien ne la compare à une cible : le coach ne réagit que si la première série passe sous le bas des bornes (hors petit max), jamais sur les suivantes ; le constat dit ce qui est fait (« Aujourd'hui : Poids du corps × 7, 6, 5. »), sans « Pas encore » ni « Cible faite » ; l'annonce dit la ligne de la prochaine fois (« 7 reps ou plus ») (`suiteLignes.auCorps`, relues par I164).

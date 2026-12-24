@@ -13379,7 +13379,8 @@
   // Au milieu d'une phrase (« Donc autant de reps… ») : ces deux textes perdent leur majuscule, « Poids du corps × 7 » garde la sienne.
   function sansMajuscule(t) { return t.indexOf(AUTANT) === 0 || t === PLUS_FACILE ? t.charAt(0).toLowerCase() + t.slice(1) : t; }
   function repsDites(n, cle) { return nombreFr(n, regle(cle)) + ' ' + Modele().uniteReps(n); }
-  // La ligne de l'en-tête : des bornes, jamais une cible.
+  // La ligne de l'en-tête : quoi viser aujourd'hui (24/12/2026), le nombre de la première série, celui de sa case. « Ou plus » : viser 9 pile, sans effort noté, redonnerait 9 à
+  // chaque séance. Les bornes du but, elles, disent quand changer de version : l'étiquette et le « Pourquoi » les portent.
   // `cle` : la source de la visée, celle du jour ou celle de la prochaine fois.
   function bornesDuCorps(c, cle) {
     var k = corpsDe(c);
@@ -13387,7 +13388,7 @@
     if (k.reprise) return AUTANT + ', ' + repsDites(c.ligne.vise, cle) + ' au plus';
     if (k.niveau > k.plafond) return repsDites(c.ligne.vise, cle) + ', pas plus';
     if (enHautAuCorps(k)) return AUTANT;
-    return nombreFr(k.bas, regle('corps.bas')) + ' à ' + repsDites(k.haut, 'corps.haut');
+    return repsDites(c.ligne.vise, cle) + ' ou plus';
   }
   function phraseDuCorps(c, court) {
     var k = corpsDe(c), f = c.fondement;
@@ -13402,12 +13403,13 @@
       return tete + ' Repose-toi bien entre les séries. Si le geste se casse, ' + (k.plusFacile ? 'passe à la version plus facile.' : 'arrête la série là.');
     }
     if (k.reprise) return court ? derniere() : 'Tu reprends' + DEUX_POINTS + 'autant que tu peux' + garde() + ', ' + repsDites(c.ligne.vise, 'corps.vise') + ' au plus. ' + derniere();
-    if (court) return derniere();
+    // Entre les bornes, la forme courte est un extrait de la longue (I269).
+    var aViser = k.niveau <= k.plafond && !enHautAuCorps(k) ? (k.reserve > 0 ? 'Garde ' + repsDites(k.reserve, 'corps.reserve') + ' en réserve. ' : '') + derniere() : null;
+    if (court) return aViser || derniere();
+    if (aViser !== null) return 'Première série' + DEUX_POINTS + repsDites(c.ligne.vise, 'corps.vise') + ' ou plus. ' + aViser + ' Les séries suivantes peuvent baisser.';
     // Au-delà du plafond, « autant que tu peux » et « avec 1 en réserve » seraient faux : la série s'arrête au plafond, la marge est ce qu'elle est.
     if (k.niveau > k.plafond) return 'Première série' + DEUX_POINTS + repsDites(k.plafond, 'corps.plafond') + ' propres, et tu t\'arrêtes là, même s\'il t\'en reste. ' + derniere();
-    return 'Première série' + DEUX_POINTS + (enHautAuCorps(k)
-      ? 'autant que tu peux proprement' + (k.niveau >= k.plafond ? ', jusqu\'à ' + repsDites(k.plafond, 'corps.plafond') : '')
-      : 'entre ' + nombreFr(k.bas, regle('corps.bas')) + ' et ' + repsDites(k.haut, 'corps.haut')) + garde() + '. Les suivantes peuvent baisser. ' + derniere();
+    return 'Première série' + DEUX_POINTS + 'autant que tu peux proprement' + (k.niveau >= k.plafond ? ', jusqu\'à ' + repsDites(k.plafond, 'corps.plafond') : '') + garde() + '. Les suivantes peuvent baisser. ' + derniere();
   }
   var REPERE_DE_COACHS = ' C\'est un repère de coachs, pas une règle prouvée.';
   // 0 rep à la dernière séance : le fait, puis quoi faire. Une seule séance à 0 chez qui en faisait : un jour sans, on réessaie. Sinon la version plus facile, ou son absence.

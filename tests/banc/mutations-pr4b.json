@@ -12,8 +12,8 @@
  {
   "nom": "t4-fondement-non-reconstruit",
   "fichier": "v2/js/moteur.js",
-  "ancien": "var fo = r.fondement || {}, fm = {};",
-  "nouveau": "var fo = r.fondement || {}, fm = Object.assign({}, fo);",
+  "ancien": "var fm = fondementGarde(r.fondement, FONDEMENT_MINIMAL);",
+  "nouveau": "var fm = Object.assign({}, r.fondement);",
   "unitaires": [
    "tests/unit/v2-plafond-zero.test.js"
   ],

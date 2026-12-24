@@ -488,6 +488,9 @@
     });
     // 23/12/2026 — une reprise en marches dit elle-même la séance qu'elle a lue (`seanceLueParLaConsigne`) : ses séances ne votent pas, `fondement.date` reste celle d'avant la pause.
     var lue167 = seanceLueParLaConsigne(k);
+    // 24/12/2026 — après un jour sans, la charge revient PARCE QUE la séance plus légère du jour est passée (`jourSans.lue`) ; `fondement.date` reste celle de la dernière séance tenue.
+    var retour167 = k.fondement && k.fondement.jourSans ? k.fondement.jourSans.lue : null;
+    if (retour167) lue167 = retour167;
     c.suiteDate = lue167 ? M167.jourCivil(lue167) : null;
     c.jourDuConstat = reference ? M167.jourCivil(reference) : null;
     c.chargeRepetee = repetee167;
@@ -521,12 +524,14 @@
     // celle de la consigne, ou aucune des deux. Un silence n'a pas de zone :
     // rien à comparer.
     // 23/12/2026 — une consigne d'après un zéro n'a pas de zone non plus (`zero_rep`, `zone: null`) : même silence, rien à comparer.
-    if (k.etat !== 'silence' && k.etat !== 'zero_rep') c.suiteZoneChoisie = zoneChoisieDe(k);
+    if (consigneAvecZone(k)) c.suiteZoneChoisie = zoneChoisieDe(k);
     return c;
   }
 
   // La zone que l'utilisateur a CHOISIE pour une consigne (§9.1.1, rang 2) : le
   // moteur pose `fondement.correction` quand une correction fait la zone.
+  // Une consigne silencieuse ou d'après un 0 rep ne porte aucune zone, ni aujourd'hui ni dans la suite : rien à comparer (I27).
+  function consigneAvecZone(k) { return k.etat !== 'silence' && k.etat !== 'zero_rep'; }
   function zoneChoisieDe(k) {
     return k && k.fondement && k.fondement.correction ? (k.zone === undefined ? null : k.zone) : null;
   }
@@ -707,7 +712,7 @@
     var capW = Voix().capturer(function () { return Moteur().pourquoiDesChauffes(r); });
     sortie.proposition = { situation: r.situation, reference: reference, lignes: r.lignes, phrase: r.phrase,
                            pourquoi: capW.texte, raison: r.raison, mode: r.mode, annulable: r.annulable, peuDeTemps: !!r.peuDeTemps,
-                           programme: r.programme === true };
+                           programme: r.programme === true, pas: r.pas };
     sortie.citations.proposition = cap.citations;
     sortie.citations.pourquoiChauffes = capW.citations;
   }
@@ -767,7 +772,7 @@
   function poserSurDemande(sortie, cap, reference) {
     var r = cap.texte;
     if (!r || r.mode === 'rien' || !r.lignes.length) return;
-    sortie.surDemande = { situation: r.situation, reference: reference, lignes: r.lignes, raison: r.raison, mode: r.mode, peuDeTemps: !!r.peuDeTemps };
+    sortie.surDemande = { situation: r.situation, reference: reference, lignes: r.lignes, raison: r.raison, mode: r.mode, peuDeTemps: !!r.peuDeTemps, pas: r.pas };
   }
 
   // 20/11/2026 (MOTEUR §9.15 delta) — LES REPS VISÉES DE LA 1RE LIGNE DE TRAVAIL (la zone de la dernière marche, les reps du mouvement au poids
@@ -1188,6 +1193,8 @@
     // PR 2 (MOTEUR §9.42) — une première séance toute à zéro rep : le calage recommence SOUS la charge échouée. Une charge habituelle déjà
     // déclarée à cette charge ou au-dessus ne se rejoue pas (elle vient d'échouer) : on retrouve la charge par les approches.
     var zeroPremiere = cs.fondement && cs.fondement.zeroRep ? nombre(cs.fondement.zeroRep.charge) : null;
+    // 24/12/2026 — et un 0 rep plus ancien, encore sous son plafond (`plafondZero`, la même charge que le gris écarte, I156) : la recherche ne la redemande pas non plus.
+    var zeroConnu = plusLegerDe(zeroPremiere, chargeDuPlafondZero(cs));
     var habEcartee = zeroPremiere !== null && habituelle !== null && habituelle >= zeroPremiere - 1e-9;
     if (habEcartee) habituelle = null;
     // La charge TAPÉE sur la première ligne de travail, pas encore validée, est une charge déclarée : la dernière dite fait foi.
@@ -1200,7 +1207,7 @@
       // 23/12/2026 — la recherche rouverte (`fondement.rouvert`) : la 1re série part de la dernière charge connue, jamais du plus petit cran.
       depart: cs.fondement && cs.fondement.rouvert ? cs.fondement.rouvert : null,
       // PR 3 (B5-03) — la charge restée à 0 rep à la séance d'avant : le calage ne la reprend ni ne la dépasse (I153).
-      borne: zeroPremiere,
+      borne: zeroConnu,
       series: faites.map(function (f) {
         var sr = series[f.j];
         return { charge: nombre(sr.charge_kg), reps: nombre(sr.reps), ressenti: sr.ressenti || null, chauffe: f.chauffe };
@@ -2379,13 +2386,17 @@
   // `fondement.plafondZero`, qu'il mord ou non : c'est ce que lisent aussi les silences) ou le zéro de la séance EN COURS (`Modele.zeroDeSeance`, sur les
   // séries VALIDÉES de l'exercice : la même lecture que l'historique, le plan seul l'applique). Un zéro à ou sous le palier tenu n'est pas une limite.
   // `null` : aucune limite. Le gris est alors VIDÉ, jamais remplacé par une charge plus basse devinée.
-  function chargeDuZeroDuGris(exo, consigne) {
+  function chargeDuPlafondZero(consigne) {
     var pz = consigne && consigne.fondement ? consigne.fondement.plafondZero : null;
-    var Ch = pz && pz.tente !== true ? nombre(pz.charge) : null;   // « Tenter » : la personne a décidé, le gris reprend la consigne d'avant plafond
+    return pz && pz.tente !== true ? nombre(pz.charge) : null;   // « Tenter » : la personne a décidé, le gris reprend la consigne d'avant plafond
+  }
+  function plusLegerDe(a, b) { return a === null ? b : (b === null ? a : Math.min(a, b)); }
+  function chargeDuZeroDuGris(exo, consigne) {
+    var Ch = chargeDuPlafondZero(consigne);
     var palier = consigne ? nombre(consigne.palier) : null;
     var valides = ((exo && exo.series) || []).filter(function (sr) { return Seance().partEnBase(sr); });
     var z = valides.length ? racine.THModele.zeroDeSeance(valides, { porte: true }) : null;
-    if (z && nombre(z.charge) !== null && !(palier !== null && !(nombre(z.charge) > palier + 1e-9))) Ch = Ch === null ? nombre(z.charge) : Math.min(Ch, nombre(z.charge));
+    if (z && nombre(z.charge) !== null && !(palier !== null && !(nombre(z.charge) > palier + 1e-9))) Ch = plusLegerDe(Ch, nombre(z.charge));
     return Ch;
   }
 
@@ -4113,6 +4124,7 @@
     if (d.garde !== undefined) chiffres.garde.push(d.garde);
     if (d.charge && d.charge.kg !== null && d.charge.kg !== undefined) chiffres.charge.push(d.charge.kg);
     if (nombre(d.maxDuJour) !== null) chiffres.charge.push(d.maxDuJour);
+    if (nombre(d.zero) !== null) chiffres.charge.push(d.zero);   // la charge restée à 0 rep, dite par la même phrase (`phraseDeRate`)
     x.rate = {
       iSerie: iSerie, niveau: d.niveau, cas: d.cas, base: d.base || null, phrase: cap.texte,
       boutons: (d.leviers || []).map(function (cle) { return { cle: cle, texte: M.boutonDeRate(cle, d), pris: pris.indexOf(cle) >= 0 }; }),
@@ -4222,7 +4234,8 @@
     var carteSur = null, decision = null;
     for (var j = 0; j < xs.length && carteSur === null; j++) {
       var rj = ordre[j];
-      if (!rj || rj.demarre || !xs[j].consigne) continue;
+      // 24/12/2026 — un exercice dont le coach cherche la charge, ou qu'il ne suit pas aujourd'hui, ne porte pas la carte (I118) : le suivant la porte.
+      if (!rj || rj.demarre || !xs[j].consigne || xs[j].calage || xs[j].sansCoach) continue;
       var avant = ordre.slice(0, j).filter(function (r) { return r && r.fini; });
       var restants = ordre.slice(j).filter(function (r) { return r && !r.demarre; }).length;
       var dj = M.reactionAuRate({ niveau: 'seance', exercices: avant, restants: restants, reponse: rep,
@@ -5775,7 +5788,7 @@
     // la consigne du jour (ou aucune des deux). Une suite gardée en cache après
     // un changement de zone comparait la consigne de la nouvelle zone à la
     // suite de l'ancienne (couché haltères, 26/09).
-    if (x.constat && x.consigne && x.constat.suiteZoneChoisie !== undefined) {
+    if (x.constat && x.consigne && consigneAvecZone(x.consigne) && x.constat.suiteZoneChoisie !== undefined) {
       var zJour = zoneChoisieDe(x.consigne);
       if (zJour !== x.constat.suiteZoneChoisie) {
         err('I27', 'la suite du constat a la zone choisie ' + (x.constat.suiteZoneChoisie || 'aucune') +
@@ -7837,6 +7850,9 @@
             var cands = o.role === 'seconde' ? (src.seconde ? [src.seconde] : []) : src.lignes.map(function (l) {
               return { charge: l.charge, reps: l.vise === null || l.vise === undefined ? undefined : [l.vise] };
             });
+            // 24/12/2026 — la ligne haute de la consigne est la source d'une charge à venir (« Ta série restée à 55 kg passera à 57,5 kg », `attend`) et, toutes les lignes faites, du cran que
+            // la personne n'a pas pris (21 kg proposé, 19 kg fait) : l'en-tête dit la consigne reçue, aucune ligne du jour ne la porte plus.
+            if (o.role === 'haut' && x.consigne.haut && (x.consigne.etat === 'attend' || (x.lignes || []).every(function (l) { return l.role === 'hors' || l.validee; }))) cands.push({ charge: x.consigne.haut.charge, reps: [x.consigne.haut.vise] });
             if (!cands.some(function (c) { return contreSource(q, c) === null; })) {
               cause = 'cible_hors_lignes';
               attendu = cands.map(decrire).join(' / ') || 'aucune ligne';
@@ -10135,7 +10151,7 @@
         if (seuleHorsBarre && m.situation === 'paliers' && m.lignes.length > 1) erreurs.push('I323' + nom + ' : ' + q[0] + ' compte ' + m.lignes.length + ' chauffes hors barre à ' + visee + ' reps' + (isolationX ? ' (une isolation)' : ''));
         // I245 / I246 — la montée que le coach choisit (une barre, hors « peu de temps »). Sans fiche au catalogue, ni le matériel ni l'isolation ne se savent : rien à juger.
         if (cat[x.slug] && m.situation === 'paliers' && av !== null && ref !== null && !m.peuDeTemps && !seuleHorsBarre) {
-          var marge = barre ? I244_MARGE_BARRE : 1.5 * Math.max(nombre(fiche.cran) || 2.5, 2.5);
+          var marge = barre ? I244_MARGE_BARRE : 1.5 * Math.max(nombre(m.pas) || 2.5, 2.5);   // le pas du matériel que la montée a lu (des haltères de 4 en 4 n'ont rien entre 16 et 20)
           var visePart = partDe(visee) * ref;
           // CONTRA-725 D11 — loin dans les DEUX sens (une dernière trop haute pour la zone aussi) ; la salle déclarée seule garde la tolérance
           // de ses charges (une dernière plus basse que la part quand la salle n'a rien entre deux).

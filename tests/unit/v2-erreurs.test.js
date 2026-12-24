@@ -25,6 +25,10 @@ describe('nettoyer', () => {
 });
 
 describe('l’endroit du code', () => {
+  test('la version reste entière, même avec cinq chiffres de suite', () => {
+    regler({ version: 'f016575a6f' });
+    expect(E.noter('js', { message: 'x' }).version).toBe('f016575a6f');
+  });
   const pile = 'TypeError: x\n    at HTMLButtonElement.<anonymous> (https://trainbase.dev/js/app.js:1:734512)\n    at https://trainbase.dev/js/rendu.js:1:12';
   test('la première trame de /js/, colonne à 5 chiffres et plus gardée, sans adresse ni nom', () => {
     regler();

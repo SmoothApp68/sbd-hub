@@ -53,7 +53,12 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     verifier(vues.map((v) => v.cle).join(' ') === 'ouverture tonnes muscle avance medailles charge plaque', 'les sept chapitres des écrans d’avant, sous le même nom', vues.map((v) => v.cle).join(' '));
     verifier(vues.every((v) => v.url.length > 6000) && new Set(vues.map((v) => v.url)).size === 7, 'chaque chapitre dessine son image', vues.map((v) => v.url.length).join(' '));
     if (CAPTURES) vues.forEach((v) => fs.writeFileSync(path.join(CAPTURES, v.cle + '.jpg'), Buffer.from(v.url.split(',')[1], 'base64')));
-    await f.click('#gomuet'); await b.page.waitForTimeout(600);
+    verifier(await f.waitForFunction(() => !document.getElementById('go').disabled, null, { timeout: 90000 }).then(() => true, () => false), 'le bouton attend que la musique soit prête, puis s’ouvre');
+    const debutDuSon = await f.evaluate(async () => { const p = await Son.fabriquer(), d = p.getChannelData(0), n = p.sampleRate / 2; let s = 0; for (let i = 0; i < n; i++) s += d[i] * d[i]; return Math.round(10 * Math.log10(s / n)); });
+    verifier(debutDuSon > -32, 'la musique s’entend dès la première demi-seconde', debutDuSon + ' dB');
+    await f.click('#go');
+    verifier(await f.waitForFunction(() => LecteurDuFilm.etat().entree !== null, null, { timeout: 60000 }).then(() => f.evaluate(() => LecteurDuFilm.etat().entree === 0), () => false), 'l’image et la musique partent ensemble', await f.evaluate(() => LecteurDuFilm.etat().entree));
+    await b.page.waitForTimeout(600);
     verifier(await f.evaluate(() => LecteurDuFilm.etat().joue), 'un toucher le lance');
     await f.evaluate(() => { document.getElementById('zone').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
     verifier(await f.waitForFunction(() => { const n = document.getElementById('note'); return !n.hidden && /^408 séries/.test(n.textContent) && LecteurDuFilm.etat().t > 5.8; }, null, { timeout: 30000 }).then(() => true, () => false), 'l’écran des tonnes dit les séries qui n’y sont pas');

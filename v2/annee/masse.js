@@ -145,10 +145,10 @@ var Film = (function () {
   }
   // deux rangées de tapis, écran vers l'allée ; ceux qui restent éteints sont le décor
   function tapis() {
-    autreCote(); var n = Math.max(16, REPERES), L = { noir: [], gomme: [], chrome: [], fonte: [] }, b = function (m, g, x, y, z, rx) { g = g.index ? g.toNonIndexed() : g.clone(); if (rx) g.rotateX(rx); g.translate(x, y, z); L[m].push(g); }, Q = [];
+    autreCote(); var n = Math.max(16, REPERES + REPERES % 2), L = { noir: [], gomme: [], chrome: [], fonte: [] }, b = function (m, g, x, y, z, rx) { g = g.index ? g.toNonIndexed() : g.clone(); if (rx) g.rotateX(rx); g.translate(x, y, z); L[m].push(g); }, Q = [];
     b('noir', boite(.82, .16, 1.75, .02), 0, .12, 0); b('gomme', boite(.52, .02, 1.6, .004), 0, .205, .02); b('noir', boite(.86, .1, .12, .03), 0, 1.3, -.8); b('noir', boite(.62, .42, .06, .02), 0, 1.5, -.83, -.25); b('noir', boite(.7, .2, .42, .05), 0, .26, -.8);
     [-1, 1].forEach(function (e) { b('fonte', boite(.12, .03, 1.7, .008), e * .33, .21, 0); b('noir', boite(.07, 1.15, .09, .02), e * .38, .75, -.72, .12); b('chrome', cyl(.018, .62, 12, 'z'), e * .38, 1.12, -.45); });
-    for (var i = 0; i < n; i++) { var c = i % 2 ? 1 : -1; Q.push(P(c * 1.8, 0, 14.8 + Math.floor(i / 2) * 1.2, -c * PI * .36)); }
+    for (var i = 0; i < n; i++) { var c = i % 2 ? 1 : -1; /* quelques heures seulement : la première machine allumée est au milieu de l'image, pas au bord */ Q.push(P(c * 1.8, 0, 14.8 + (Math.floor(i / 2) + (PEU ? 2 : 0)) % (n >> 1) * 1.2, -c * PI * .36)); }
     var poser = function (g, m) { var o = new THREE.InstancedMesh(g, m, n); Q.forEach(function (x, i) { o.setMatrixAt(i, x); }); o.frustumCulled = false; scene.add(o); return o; };
     Object.keys(L).forEach(function (k) { var o = poser(fondre(L[k]), M[k]); o.receiveShadow = true; });
     var e = new THREE.PlaneGeometry(.54, .34).toNonIndexed(); e.rotateX(-.25); e.translate(0, 1.503, -.79); var filets = [-1, 1].map(function (c) { return new THREE.BoxGeometry(.022, .022, 1.7).toNonIndexed().translate(c * .417, .14, 0); }).concat(new THREE.BoxGeometry(.8, .022, .022).toNonIndexed().translate(0, .14, .885));
@@ -242,7 +242,7 @@ var Film = (function () {
 
   // ── LA CAMÉRA ──   heure · où elle est · ce qu'elle regarde · focale
   var CAM = [[0, .3, 1.3, 5.95, -.93, 1.2, 3.0, 51], [1.35, .3, 1.4, 6.3, -.8, 1.3, 2.8, 54], [2.5, .22, 1.55, 6.8, -.3, 1.75, 1.0, 58], [3.9, .1, 1.5, 6.9, 0, 3.0, ZT, 63], [6, -.7, 1.35, 4.8, 0, TOP * .36, ZT, 66], [7.9, .5, 1.5, 6.2, 0, TOP * .5, ZT, 66], [9.5, .35, 1.9, 8.4, 0, TOP * .565, ZT, 63], [11.2, .1, 1.6, 9.2, 0, TOP * .59, ZT, 63], [12.7, .1, 1.6, 9, 0, TOP * .59, ZT, 63]];
-  var AILLEURS = CARDIO && CARDIO.dessin !== 'velo';
+  var AILLEURS = CARDIO && CARDIO.dessin !== 'velo', PEU = REPERES <= 6;
   // chaque scène apporte ses places ; celles d'une scène absente n'existent pas, et la caméra va droit à la suivante
   (function () {
     var bas = function (k) { return k ? BANDES[k - 1] : 0; }, L = function (t0, l) { l.forEach(function (c) { CAM.push([t0 + c[0]].concat(c.slice(1))); }); }, ym = SOCLE + HP * (bas(NM - 1) + 1) / 2; CAM.push([14.2, .95, 1.5, .2, 0, 1.6, ZT, 62]);
@@ -252,7 +252,7 @@ var Film = (function () {
     else if (A && A.genre === 'halteres') L(TA, [[1.5, -.75, 1.35, 3.35, -1.72, 1.02, 1.1, 50], [3, -.75, 1.33, 3.3, -1.72, 1.02, 1.1, 50], [4.5, -.75, 1.31, 3.25, -1.72, 1.02, 1.1, 50], [6, -.7, 1.3, 3.4, -1.7, 1.02, 1.1, 50]]);
     else if (A) L(TA, [[1.6, .75, 1.5, 9.1, -1.25, 1.15, 6.4, 50], [3, .7, 1.48, 9.05, -1.25, 1.15, 6.4, 50], [4.5, .65, 1.46, 9, -1.25, 1.15, 6.4, 50], [5.9, .6, 1.44, 9.1, -1.2, 1.15, 6.4, 50]]);
     if (CARDIO && !AILLEURS) L(TC, [[1, .95, 1.05, 8.5, 1.5, 1.02, 5.75, 50], [2.7, 1.05, 1.05, 8.4, 1.5, 1.02, 5.75, 50], [4.7, 1.15, 1.05, 8.3, 1.5, 1.02, 5.75, 50]]);
-    if (AILLEURS) L(TC, (CARDIO.dessin === 'tapis' ? [[1.1, .15, 1.75, 12.2, 0, 1.0, 17, 58], [2.7, .05, 2.0, 12.6, 0, 1.0, 18, 58], [4.5, 0, 2.5, 13.2, 0, 1.0, 19.5, 58]] : [[1.1, .25, 1.6, 12.2, 0, 2.6, 20, 54], [2.7, .1, 1.6, 12.5, 0, 2.6, 20, 54], [4.5, 0, 1.6, 12.8, 0, 2.6, 20, 54]]).concat([[5.05, .5, 1.6, 10.4, 4.5, 1.6, 10.6, 56]])); // et la caméra revient par l'autre côté
+    if (AILLEURS) L(TC, (CARDIO.dessin === 'tapis' ? PEU ? [[1.1, .7, 1.6, 13.4, REPERES < 2 ? -1.1 : -.1, .75, 17.6, 54], [2.7, .6, 1.6, 13.7, REPERES < 2 ? -1.15 : -.1, .75, 17.6, 54], [4.5, .5, 1.6, 14, REPERES < 2 ? -1.2 : -.1, .75, 17.6, 54]] : [[1.1, .15, 1.75, 12.2, 0, 1.0, 17, 58], [2.7, .05, 2.0, 12.6, 0, 1.0, 18, 58], [4.5, 0, 2.5, 13.2, 0, 1.0, 19.5, 58]] : [[1.1, .25, 1.6, 12.2, 0, 2.6, 20, 54], [2.7, .1, 1.6, 12.5, 0, 2.6, 20, 54], [4.5, 0, 1.6, 12.8, 0, 2.6, 20, 54]]).concat([[5.05, .5, 1.6, 10.4, 4.5, 1.6, 10.6, 56]])); // et la caméra revient par l'autre côté
     if (MED) L(TM, (CARDIO && !AILLEURS ? [[.2, .05, 1.25, 6.7, 1.42, 1, 3.7, 52]] : []).concat([[1, -.25, 1.4, 4.4, 1.3, .98, 1.95, 54], [2.7, -.2, 1.36, 4.35, 1.3, .98, 1.95, 54], [4.5, -.15, 1.32, 4.3, 1.3, .98, 1.95, 54]]));
     L(TF, [[MED || CARDIO || A ? .7 : 1.4, .1, 1.5, 6.4, .2, 5.2, ZT, 62], [2.4, .1, 1.6, 9.4, 0, TOP * .59, ZT, 62], [8.9, 0, 1.75, 10.1, 0, TOP * .605, ZT, 61]]);
   })();

@@ -143,6 +143,7 @@
     oublierLaMemoireDuCompte();
     if (pour === 'session' || pour === 'quitter') {
       // Plus de session : plus aucune vue authentifiée rendue ; la prochaine entrée, même du même compte, est complète.
+      finsDeSession++;   // une entrée en vol s'arrête à sa prochaine étape (`entrerVraiment`), et n'absorbe plus personne (`entrer`)
       sessionActive = null; entreeFaitePour = null;
       recuperation = null; renduPour = null;
     }
@@ -21381,7 +21382,7 @@
     await ouvrirBibliothequeSur(c.dossier);
   }
 
-  // 193-2 — LA PHASE du programme construit : Force et Les deux, par les familles, hors débutant (qui n'a ni zone ni reculs), sans
+  // 193-2 — LA PHASE du programme construit : Force et Les deux, par les familles, hors débutant (ses barres restent en 3 × 5, sans reculs), sans
   // historique (193-2b). Un bloc de 5 semaines, la dernière allégée, nommant les barres lourdes (les lignes à zone Lourd) ; ni ligne
   // de zone (`sansZones`) ni pari : le coach n'a rien changé aux zones, elles sont celles des routines. Après la DERNIÈRE routine écrite
   // (jamais pendant une panne : `c.erreur` vide) ; une reprise ne recrée pas un bloc qui existe. Une panne du bloc ne défait pas les
@@ -21904,6 +21905,11 @@
   // puis entre à son tour ; celle du MÊME compte remplace l'objet de session (le jeton neuf).
   var entreeEnCoursPour = null;
   var departs = 0;   // « Quitter » : une entrée qui attendait son tour n'entre plus
+  // 24/12/2026 (R44-1) — LES FINS DE SESSION (« Quitter », jeton refusé), comptées par `viderEtatDuCompte` seulement. Une entrée ne vaut que
+  // pour la session qui l'a ouverte : l'app se rouvrait, le jeton était refusé pendant que l'entrée lisait le disque, et l'entrée se disait
+  // quand même faite. Le même compte se reconnectait : « déjà entré », il restait sur l'écran de connexion, sans un mot.
+  var finsDeSession = 0;
+  var entreeEnCoursDepuis = 0;   // le compte des fins quand l'entrée en vol a commencé
 
   // 70 — ARRIVÉ PAR UN LIEN DE RÉCUPÉRATION (ECRAN-PROFIL §5.6). L'événement
   // `PASSWORD_RECOVERY` du SDK pose `'due'` ; la feuille du mot de passe s'ouvre
@@ -21923,7 +21929,7 @@
   function entrer(session) {
     var uid = idDeSession(session);
     if (entreeEnCours) {
-      if (!uid || uid === entreeEnCoursPour) {
+      if (!uid || (uid === entreeEnCoursPour && finsDeSession === entreeEnCoursDepuis)) {
         if (uid && idDeSession(sessionActive) === uid) sessionActive = session;
         return entreeEnCours;
       }
@@ -21939,18 +21945,22 @@
       });
     }
     entreeEnCoursPour = uid;
+    entreeEnCoursDepuis = finsDeSession;
     entreeEnCours = uid && uid === entreeFaitePour ? reentrer(session) : entrerVraiment(session);
     entreeEnCours.catch(function () {}).then(function () { entreeEnCours = null; entreeEnCoursPour = null; });
     return entreeEnCours;
   }
 
   async function reentrer(session) {
+    var depuis = finsDeSession;
     sessionActive = session;
     await synchroniser();
+    if (finsDeSession !== depuis) return;
     vidanger();
     rendreEtatSync();
     // 155 — les routines aussi, avant de redessiner.
     await relireRoutinesAuRetour();
+    if (finsDeSession !== depuis) return;
     // Comme à la fin de l'entrée complète (`ecranTenu`).
     if (ecranTenu()) return;
     rendreRoute(Routeur.analyser(racine.location.pathname));
@@ -21978,6 +21988,7 @@
   }
 
   async function entrerVraiment(session) {
+    var depuis = finsDeSession;
     sessionActive = session || null;
     var userId = session && session.user && session.user.id;
     // ⚠️ P0 (28/11/2026) — À QUI EST LE CACHE ? Si le stockage ne le dit pas, l'entrée s'arrête (`arreterLEntree`) :
@@ -21999,6 +22010,7 @@
       if (!(Cache.estBloquee && Cache.estBloquee()) && !(e && e.code === 'LECTEUR')) return arreterLEntree(e);
       console.warn('Cache local indisponible :', texteErreur(e));
     }
+    if (finsDeSession !== depuis) return;
     compteEnMemoire = userId || null;
     try {
       await chargerCache();
@@ -22024,6 +22036,8 @@
     await reparerFileHorsBornes();
     await reparerFileRefusResolus();
     await reparerFileSchema();
+    // La session a pris fin pendant ces lectures : ce qu'elles viennent de poser en mémoire n'est plus à personne (le disque l'a toujours).
+    if (finsDeSession !== depuis) return oublierLaMemoireDuCompte();
     // La mémoire est chargée : désormais, pour ce compte, c'est elle qui fait
     // foi (`entrer`).
     entreeFaitePour = userId || null;
@@ -22032,6 +22046,7 @@
     // On honore l'URL d'entrée : un rechargement direct sur /semaine/… ou
     // /seance/… rouvre la bonne vue, pas systématiquement la semaine courante.
     await chargerProfilLocal();
+    if (finsDeSession !== depuis) return oublierLaMemoireDuCompte();
     // 136 (E13) — le repos en cours, relu de la séance (jamais du disque) : avant le premier rendu.
     try { if (seance && !chrono) reprendreChrono(); }
     catch (e) { console.warn('Repos non repris :', texteErreur(e)); }
@@ -22107,7 +22122,9 @@
     appliquerLeLancement().catch(function (e) { console.warn('Raccourci non suivi :', texteErreur(e)); });
 
     await verificationSeance;
+    if (finsDeSession !== depuis) return;
     await synchroniser();
+    if (finsDeSession !== depuis) return;
     // ⚠️ VOLONTAIREMENT PAS ATTENDU, comme `vidanger()` plus bas. Une ligne de
     // 300 octets n'a aucune raison de retarder le rendu final — et hors réseau,
     // où chaque tentative dure des secondes, l'attendre retarde le moment où

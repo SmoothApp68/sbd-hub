@@ -76,7 +76,7 @@ function bacFile(options) {
     Seance: { partEnBase: () => true, modifierSerie: (s) => s },
     attente: ENTREE(), seance: { id: 's1' }, generation: 0, generationRoutines: 0, vidangeEnCours: false, vidangeARelancer: false, syncEnCours: false,
     fileLue: true, seanceLue: true, brouillonRetenu: false, journalDecide: true, profilAEnvoyer: false, envoisDeSeries: 0,
-    sessionActive: { user: { id: 'A' }, expires_at: 9999999999 }, compteEnMemoire: 'A', entreeFaitePour: 'A',
+    sessionActive: { user: { id: 'A' }, expires_at: 9999999999 }, compteEnMemoire: 'A', entreeFaitePour: 'A', finsDeSession: 0, entreeEnCoursDepuis: 0,
     local: { seances: [] }, routines: [],
     envoyerLesErreurs: () => {}, rendreEtatSync: () => {}, texteErreur: (e) => String(e && e.message),
     stockageSur: () => null, semerSeance: () => {}, demanderPersistance: () => {}, suppressionDifferee: null, fileEnvoyable: (f) => f,

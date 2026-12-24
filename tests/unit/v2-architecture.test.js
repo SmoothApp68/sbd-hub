@@ -2152,9 +2152,10 @@ const NOTIONS = [
     raison: '15/12/2026 : un remplaçant sans zone retombait sur la déduction de son historique (hack squat en 9-12 dans un bloc Lourd) ; ' +
       'UNE fonction décide, l’app lui donne les faits (frère, isolation, poids du corps, barre, correction) et pose le résultat dans `zone_plan`.' },
   { notion: 'la zone qu’une habitude de reps range (le rangement, §9.1.2)', pr: 'correctif 12/12/2026',
-    module: 'moteur.js', fonction: 'zoneDe', lecteurs: ['app.js', 'comment-decide.js'],
+    module: 'moteur.js', fonction: 'zoneDe', lecteurs: ['app.js', 'comment-decide.js', 'generateur.js'],
     raison: '12/12/2026 : la zone écrite sur une ligne de routine par le programme construit (`deduiteDuProgramme`) est celle que le rangement ' +
-      'donne aux reps de la ligne (hors Lourd et Mix) ; aucune seconde table de reps → zone n’est écrite ailleurs.' },
+      'donne aux reps de la ligne (hors Lourd et Mix) ; aucune seconde table de reps → zone n’est écrite ailleurs. 24/12/2026 : le générateur y lit la zone des ' +
+      'barres en 3 × 5 du débutant qui monte par séance (`pourDebutant`).' },
   { notion: 'les charges de travail d’un exercice, séance par séance', pr: '124-U1',
     module: 'moteur.js', fonction: 'chargesDeTravailDe', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.22 : le bilan du bloc et la tête des records de la page d’exercice lisent les charges de travail ' +

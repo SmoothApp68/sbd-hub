@@ -144,7 +144,7 @@ describe('niveau sous la zone : la visée est le bas de la zone (décision du 16
   test('DISCRIMINANT — une seule baisse : 50 kg × 6 (la part de la charge au même effort), ni 47,5 kg (la part de l’estimation, deux marges), ni 55 kg × 4', () => {
     const k = suivre(1)[0].consigne;
     expect([k.etat, k.ligne.charge, k.ligne.vise, k.palier, k.niveau]).toEqual(['reprise_longue', 50, 6, 60, 4]);
-    expect(k.fondement.retrouve).toEqual({ depuis: 52.5, part: 0.9, remontee: 'marche', bas: { palier: 60, niveau: 4, reserve: null } });
+    expect(k.fondement.retrouve).toEqual({ depuis: 52.5, part: 0.9, remontee: 'marche', suivante: 52.5, bas: { palier: 60, niveau: 4, reserve: null } });
     // La marge de la dose reste entière en force : 50 kg × 6 demande moins que la part du max estimé d'avant (68 kg), un cran d'arrondi près.
     expect(M.unRMEpley(50, 6) <= 0.9 * M.unRMEpley(60, 4) + 2.5).toBe(true);
     expect(M.unRMEpley(50, 6) >= 0.9 * M.unRMEpley(60, 4) - 2.5).toBe(true);
@@ -206,7 +206,7 @@ describe('niveau sous la zone : la visée est le bas de la zone (décision du 16
   test('les mots : « au bas de ta zone », jamais « sans rep de plus » ni « ta charge d’avant » pour une charge qui n’est pas celle d’avant', () => {
     const l = suivre(2);
     const pourquoi = (r) => esp(M.pourquoiConsigne(r.consigne, 'normal', midi(r.jour)).etat);
-    expect(pourquoi(l[0])).toBe('Reprise après une pause : je pars plus léger, 50 kg × 6, au bas de ta zone. Si tes reps passent, la charge remonte à la séance suivante, jusqu’à 52,5 kg. En général, la force revient vite.');
+    expect(pourquoi(l[0])).toBe('Reprise après une pause : je pars plus léger, 50 kg × 6, au bas de ta zone. Si ta première série est facile, la charge remonte dès cette séance, sinon à la suivante, jusqu’à 52,5 kg. En général, la force revient vite.');
     expect(pourquoi(l[1])).toBe('Reprise : tes reps sont passées à 50 kg, la charge remonte, 52,5 kg × 6, au bas de ta zone. La progression repart à la séance suivante. En général, la force revient vite.');
     expect(esp(M.libellesConsigne(l[1].consigne, midi(l[1].jour)).gris)).toBe('Reprise : la charge remonte au bas de ta zone.');
   });
@@ -226,7 +226,7 @@ describe('niveau sous la zone : la visée est le bas de la zone (décision du 16
   });
   test('DISCRIMINANT — plus d’un an, niveau dans la zone : la charge d’avant n’est déclarée qu’une fois, par « Ta charge de travail : 100 kg » (le hasard cachait la seconde à I26)', () => {
     const h = hebdo(AN, 100, 8), r = calcul(h, RETOUR, null, MIX), k = r.consigne;
-    expect([k.ligne.charge, k.fondement.retrouve]).toEqual([80, { depuis: 100, part: 0.8, remontee: 'cran' }]);
+    expect([k.ligne.charge, k.fondement.retrouve]).toEqual([80, { depuis: 100, part: 0.8, remontee: 'cran', suivante: 90 }]);
     expect(declarees(k, RETOUR, 'palier')).toEqual([100]);
     expect(plan(r, RETOUR, h[h.length - 1]).erreurs).toEqual([]);
   });
@@ -239,7 +239,7 @@ describe('niveau sous la zone : la visée est le bas de la zone (décision du 16
   });
   test('niveau dans la zone : rien ne change (la charge d’avant, sans rep de plus)', () => {
     const k = calcul(hebdo(plusJours(AVANT, -6), 60, 6), RETOUR, undefined, MIX).consigne;
-    expect([k.ligne.charge, k.ligne.vise, k.fondement.retrouve]).toEqual([55, 6, { depuis: 60, part: 0.9, remontee: 'marche' }]);
+    expect([k.ligne.charge, k.ligne.vise, k.fondement.retrouve]).toEqual([55, 6, { depuis: 60, part: 0.9, remontee: 'marche', suivante: 60 }]);
   });
 });
 

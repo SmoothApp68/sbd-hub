@@ -85,14 +85,14 @@ describe('ce qui attend survit au départ', () => {
   });
   test('⚠️ le téléphone refuse de garder : on ne quitte pas, la session reste', async () => {
     const j = [];
-    const b = bac({ Cache: { changerDeCompte: () => Promise.reject(new Error('plein')) }, Auth: { deconnecter: () => j.push('jeton') }, racine: {}, departs: 0,
+    const b = bac({ Cache: { changerDeCompte: () => Promise.reject(new Error('plein')) }, Auth: { deconnecter: () => j.push('jeton') }, racine: {}, departs: 0, finsDeSession: 0,
       idUtilisateur: () => 'A', arreterLEntree: () => j.push('dit'), rendreEntree: () => j.push('connexion') }, ['deconnecter', 'viderEtatDuCompte']);
     await b.jouer('deconnecter()');
     expect(j).toEqual(['dit']);
   });
   test('⚠️ « Tout effacer » que le téléphone refuse se dit sur l’écran de connexion', async () => {
     const noeuds = {};
-    const b = bac({ Cache: { viderTout: () => Promise.reject(new Error('panne')) }, racine: {}, departs: 0, idUtilisateur: () => 'A', PHRASE_PAS_EFFACE: 'pas effacé',
+    const b = bac({ Cache: { viderTout: () => Promise.reject(new Error('panne')) }, racine: {}, departs: 0, finsDeSession: 0, idUtilisateur: () => 'A', PHRASE_PAS_EFFACE: 'pas effacé',
       $: (id) => (noeuds[id] = noeuds[id] || { value: 'a@b.c', textContent: '' }) }, ['deconnecter', 'viderEtatDuCompte']);
     await b.jouer("deconnecter({ effacer: 'telephone' })");
     expect([noeuds['erreur-connexion'].textContent, noeuds['champ-email'].value]).toEqual(['pas effacé', '']);

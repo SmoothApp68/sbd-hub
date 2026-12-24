@@ -76,9 +76,14 @@ describe('le récap de fin : trois tractions à 0 rep ne sont pas du cardio', ()
   const faits = require('../../v2/js/faits.js').creer();
   const T = { slug: 'tractions', nom: 'Tractions', mesure: 'reps', categorie: 'force', nature: 'poids_du_corps', muscles_primaires: ['grand_dorsal'], muscles_secondaires: [], stabilisateurs: [] };
   test('⚠️ DISCRIMINANT — la ligne « cardio » reste vide', () => {
-    const se = { id: 'S', debut: jour(0), fin: jour(1), exercices: [] };
-    const l = [0, 0, 0].map((reps, i) => ({ id: 't' + i, exercise_slug: 'tractions', session_id: 'S', rang: i + 1, type_serie: 'travail', charge_kg: null, reps, validee_a: jour(0) }));
-    const c = { seances: [se], series: l, exercices: [T], catalogue: () => ({ tractions: T }), seriesDe: () => l };
-    expect(faits.recapDeLaSeance(c, se).cardio).toEqual([]);
+    // Le récap lit les séries de la SÉANCE (`Seance.toutesLesSeries`), jamais celles du corpus.
+    const recap = (reps) => {
+      const series = [reps, reps, reps].map((n, i) => ({ id: 't' + i, rang: i + 1, type_serie: 'travail', charge_kg: null, reps: n, validee_a: jour(0) }));
+      const se = { id: 'S', debut: jour(0), fin: jour(1), exercices: [{ exercise_slug: 'tractions', series }] };
+      return faits.recapDeLaSeance({ seances: [se], series: [], exercices: [T], catalogue: () => ({ tractions: T }), seriesDe: () => [] }, se);
+    };
+    expect(recap(5).exercices).toBe(1);   // la fixture passe bien par le récap
+    expect(recap(0).exercices).toBe(0);
+    expect(recap(0).cardio).toEqual([]);
   });
 });

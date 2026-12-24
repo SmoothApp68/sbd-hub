@@ -1,0 +1,26 @@
+[
+  {
+    "nom": "debutant-force-sans-zone",
+    "fichier": "v2/js/generateur.js",
+    "ancien": "if (parSeance) o.zone = racine.THMoteur.zoneDe(o.reps).cle;",
+    "nouveau": "",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-debutant-force-reste-en-lourd.test.js"]
+  },
+  {
+    "nom": "zone-lourd-pour-tout-debutant",
+    "fichier": "v2/js/generateur.js",
+    "ancien": "var parSeance = specialite(objectif).debutantParSeance === true;",
+    "nouveau": "var parSeance = true;",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-generateur-force.test.js"]
+  },
+  {
+    "nom": "phrases-de-famille-au-debutant",
+    "fichier": "v2/js/generateur.js",
+    "ancien": "famille: racine.THProfil.estDebutant(e) ? [] : phrasesDeFamille(lignes, n),",
+    "nouveau": "famille: phrasesDeFamille(lignes, n),",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-debutant-force-reste-en-lourd.test.js"]
+  }
+]

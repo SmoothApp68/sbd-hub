@@ -14426,7 +14426,7 @@ const SETS_IMPORTES = [
     await blocEnTete('frere-recent-u52');
     await menuBloc(1);
     await entree('^Machine prise$');
-    await entree('^Chercher dans le catalogue$');
+    await entree('^Changer d’exercice$');
     await page.waitForSelector('#champ-recherche-exo', { state: 'visible', timeout: 8000 });
     await page.fill('#champ-recherche-exo', 'Prise U52 (Machine)');
     await page.locator('#resultats-exo .resultat', { hasText: 'Prise U52 (Machine)' }).first().click();

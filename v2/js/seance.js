@@ -3035,13 +3035,36 @@
   // 24/12/2026 (la tenue max espacée) — `{ slug }` : ce que la séance fait d'une figure. `tenues_sans_max` : pas de tenue max ce jour-là (le coach l'écrit à la première
   // série validée, ou la personne choisit « Pas de max aujourd'hui ») ; `tenue_max` : la personne l'a demandée. Le dernier des deux fait foi (`choixDeLaTenueMax`).
   var GESTES_TENUE_MAX = ['tenue_max', 'tenues_sans_max'];
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX);
+  // 24/12/2026 (« Séance libre ») — LE SILENCE D'UNE SÉANCE ENTIÈRE : `coach_tait` (« Je note, tu te tais », au départ) et `coach_reprend` (« Remettre le coach »),
+  // sans exercice. Le dernier des deux fait foi. `leCoachSeTait` est leur seule lecture. Rien à voir avec la marque `sans_coach` d'un exercice : les séries d'une séance
+  // silencieuse restent lues pour les charges suivantes. `coach_reprend` nomme dans `sauf` les exercices déjà commencés sans lui : il y reste muet jusqu'au bout
+  // (sinon un pari posé sur la dernière série jugerait celles que la personne a faites sans consigne). `slug` (facultatif) : la question pour cet exercice.
+  var GESTES_SILENCE = ['coach_tait', 'coach_reprend'];
+  function leCoachSeTait(seance, slug) {
+    var dits = (Array.isArray(seance && seance.gestes) ? seance.gestes : []).filter(function (g) { return !!g && GESTES_SILENCE.indexOf(g.geste) >= 0; });
+    if (!dits.length) return false;
+    var dernier = dits[dits.length - 1];
+    return dernier.geste === 'coach_tait' || (!!slug && (dernier.sauf || []).indexOf(slug) >= 0);
+  }
+  // « Remettre le coach » : il revient, sauf sur les exercices qui ont déjà une série faite (une chauffe n'en est pas une).
+  function remettreLeCoach(seance) {
+    var commences = ((seance && seance.exercices) || []).filter(function (x) {
+      return x && x.exercise_slug && (x.series || []).some(function (q) { return !!q.validee_a && typeDe(q) !== 'echauffement'; });
+    }).map(function (x) { return x.exercise_slug; });
+    return noterGeste(seance, { geste: 'coach_reprend', sauf: commences });
+  }
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
     var slug = function (x) { return typeof x === 'string' && x ? x : null; };
     if (g.geste === 'raccourci') {
       o.retires = Array.isArray(g.retires) ? g.retires.filter(function (x) { return slug(x); }) : [];
+      return o;
+    }
+    if (GESTES_SILENCE.indexOf(g.geste) >= 0) {
+      var sauf = g.geste === 'coach_reprend' && Array.isArray(g.sauf) ? g.sauf.filter(function (x) { return slug(x); }) : [];
+      if (sauf.length) o.sauf = sauf;
       return o;
     }
     if (g.geste === A_LA_PLACE) {
@@ -4332,7 +4355,7 @@
     delaiProchaineMinute: delaiProchaineMinute,
     lignes: lignes,
     ligneSession: ligneSession,
-    noterGeste: noterGeste,
+    noterGeste: noterGeste, leCoachSeTait: leCoachSeTait, remettreLeCoach: remettreLeCoach,
     choixDeLaTenueMax: choixDeLaTenueMax, choisirLaTenueMax: choisirLaTenueMax,
     repriseDeFigure: repriseDeFigure, figuresRemplaceesPourLaReprise: figuresRemplaceesPourLaReprise, poserLaRepriseDeFigure: poserLaRepriseDeFigure, reprendreSaFigure: reprendreSaFigure,
     gestesPropres: gestesPropres,

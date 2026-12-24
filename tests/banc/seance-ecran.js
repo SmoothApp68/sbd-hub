@@ -1760,12 +1760,18 @@ const SETS_IMPORTES = [
     // garde ce que la routine portait avant (`avant`) : « rien d'autre n'a bougé » se lit par comparaison.
     const posees = (r) => { FauxRoutines.poserSurPlace(ROUTINES, r.liste); return json(r.corps); };
     if (/\/rpc\//.test(url.pathname) && FauxRoutines.FONCTIONS.indexOf(table) >= 0) {
+      // `panneRoutine` { a, mode } : à la a-ième écriture de routine, « perdue » applique puis coupe la réponse (une fois) ; « coupee » coupe
+      // tout à partir de là, sans rien appliquer.
+      const panne = table === 'routine_enregistrer' ? base.panneRoutine : null;
+      if (panne) panne.vues = (panne.vues || 0) + 1;
+      if (panne && panne.mode === 'coupee' && panne.vues >= panne.a) return route.abort('failed');
       const r = FauxRoutines.appeler(table, corps, ROUTINES, { moi: MOI, slugs: CATALOGUE.map((e) => e.slug) });
       if (table !== 'routine_etat') {
         const x = ROUTINES.filter((y) => y.id === corps.p_id)[0];
         base.patchs.push({ op: table, id: corps.p_id || null, champs: corps.p_champs || {}, lignes: corps.p_exercices || [],
           avant: x ? JSON.parse(JSON.stringify(x.routine_exercises)) : null });
       }
+      if (panne && panne.mode === 'perdue' && panne.vues === panne.a) { if (r.statut === 200) FauxRoutines.poserSurPlace(ROUTINES, r.liste); return route.abort('failed'); }
       return r.statut === 200 ? posees(r) : json(refus(r.corps.code, r.corps.message), r.statut);
     }
     if (req.method() === 'PATCH' && table === 'routines') {
@@ -18690,6 +18696,64 @@ const SETS_IMPORTES = [
         horsK() === autresK &&
         apresK.every((r) => r.routine_exercises.length > 0 && r.routine_exercises.every((x) => (x.routine_sets || []).length > 0)),
       JSON.stringify([avantK, apresK.map((r) => [r.id, r.nom, r.routine_exercises.length]), prevuK]));
+    await aller('/saisie');
+
+    // ── Coupé au milieu, ou réponse perdue : « Fermer », puis on recommence. Rien ne se double, rien ne se perd.
+    const autreFormat = async () => {
+      await aller('/profil');
+      await toucherH('Format de la semaine');
+      await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .fmt-opt:not(.choisi)')).filter((b) => /Corps entier|Full/i.test(b.textContent))[0].click());
+      await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .fmt-opt.choisi')));
+      await clicK('Prendre ce format');
+      await attendreQue(async () => (await feuilleK()).titre === 'Avant / après');
+    };
+    // Une séance renommée par la personne, avec son jour : elle quitte le programme, son jour passe à la neuve qui la remplace.
+    const renommee = duProgramme()[1];
+    Object.assign(renommee, { nom: 'Ma grosse séance', jours: [5] });
+    duProgramme().forEach((r) => r.routine_exercises.forEach((x) => { x.note = 'note ' + x.exercise_slug; }));
+    const notesAvant = notesK();
+    const copiesAvant = () => ROUTINES.filter((r) => r.dossier === 'Anciennes séances' && /\(avant\)/.test(r.nom)).length;
+    const dejaCopiees = copiesAvant();
+    await aller('/saisie'); await page.reload(); await attendreQue(() => page.evaluate(() => !!document.querySelector('#liste-routines .routine')));
+    await autreFormat();
+    base.panneRoutine = { a: 4, mode: 'coupee' };   // deux copies, une réécriture, puis plus de réseau
+    await clicK('Remplacer mes séances');
+    await attendreQue(() => page.evaluate(() => /pas fini/.test(document.getElementById('feuille-contenu').textContent) &&
+      !!document.querySelector('#feuille-contenu .erreur, #feuille-contenu [role=alert]')));
+    base.panneRoutine = null;
+    await clicK('Fermer');
+    await attendreQue(async () => !(await feuilleK()).ouverte);
+    await page.reload();
+    await autreFormat();
+    await clicK('Remplacer mes séances');
+    await attendreQue(async () => !(await feuilleK()).ouverte);
+    const gardeesB = [].concat(...ROUTINES.filter((r) => r.dossier === 'Anciennes séances' || r.dossier === dossierK)
+      .map((r) => r.routine_exercises.map((x) => [r.dossier, x.note])));
+    const progB = duProgramme();
+    ok('[R60] K — coupé puis recommencé, app relancée : les notes suivent encore, sans copie en double, et le jour de la séance partie passe à sa remplaçante',
+      progB.length === 3 && copiesAvant() === dejaCopiees + 2 &&
+        [].concat(...progB.map((r) => r.routine_exercises)).filter((x) => notesAvant.indexOf(x.exercise_slug) >= 0).every((x) => x.note === 'note ' + x.exercise_slug) &&
+        progB.some((r) => JSON.stringify(r.jours) === '[5]'),
+      JSON.stringify([copiesAvant() - dejaCopiees, progB.map((r) => [r.nom, r.jours, r.routine_exercises.map((x) => x.note)]), gardeesB.length]));
+    // Une réponse perdue pendant la copie, « Fermer », puis on recommence.
+    const dejaB = copiesAvant();
+    await page.reload();
+    await aller('/profil');
+    await toucherH('Format de la semaine');
+    await choisirPPL();
+    base.panneRoutine = { a: 1, mode: 'perdue' };
+    await clicK('Remplacer mes séances');
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .erreur, #feuille-contenu [role=alert]')));
+    base.panneRoutine = null;
+    await clicK('Garder mon programme');   // seule une copie est partie : le programme n'a pas bougé
+    await attendreQue(async () => !(await feuilleK()).ouverte);
+    await toucherH('Format de la semaine');
+    await choisirPPL();
+    await clicK('Remplacer mes séances');
+    await attendreQue(async () => !(await feuilleK()).ouverte);
+    const nomsC = ROUTINES.filter((r) => r.dossier === 'Anciennes séances').map((r) => r.nom);
+    ok('[R60] K — réponse perdue pendant une copie puis recommencé : le changement passe, une seule copie par séance',
+      duProgramme().every((r) => r.nom.indexOf('Corps entier') < 0) && copiesAvant() === dejaB + 3, JSON.stringify([copiesAvant() - dejaB, nomsC, duProgramme().map((r) => r.nom)]));
     await aller('/saisie');
 
     // ── LA REMISE EN ÉTAT, pour les sections suivantes.

@@ -21,3 +21,10 @@ Maquette « choisir son format de semaine », §3, validée le 23/12/2026.
 - Après un envoi coupé, le bouton dit « Fermer » (plus « Garder mon programme ») et l'écran dit que le changement n'est pas fini.
 
 Test : banc `retrouver`, contrôles « [R60] K » ; `tests/unit/v2-format-garde-les-reglages.test.js`.
+
+## Un changement coupé, une réponse perdue, les jours prévus (24/12)
+
+- Une séance rangée dans « Anciennes séances » ne se propose plus et ne compte plus dans la semaine : UNE lecture, `Routines.enService`.
+- Les jours prévus d'une séance qui quitte le programme passent à la neuve qui n'a pas de paire. Un nom du coach se reconnaît sans son préfixe de jour.
+- Tant que le changement n'est pas fini, les séances d'avant, leurs copies et les séances créées restent notées sur le téléphone (`th-v2-format-inacheve`,
+  effacée avec le compte) : un nouvel essai, app relancée comprise, ne perd aucun réglage et ne double rien.

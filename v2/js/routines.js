@@ -1763,6 +1763,12 @@
   //
   // Sans rang, on passe DERRIÈRE celles qui en ont un : une routine rangée à la
   // main a été rangée exprès, elle ne se fait pas doubler par une inconnue.
+  // Les routines EN SERVICE : visibles, ni archivées ni rangées dans les anciennes séances d'un changement de format. Tout lecteur qui
+  // propose, compte une semaine prévue ou analyse le programme lit celle-ci ; la bibliothèque, elle, montre tout (`visibles`).
+  function enService(routines) {
+    return visibles(routines).filter(function (r) { return !r.archivee_a && dossierPropre(r.dossier) !== DOSSIER_DES_ANCIENNES; });
+  }
+
   function visibles(routines) {
     return (routines || [])
       .filter(function (r) { return !!r; })
@@ -1786,8 +1792,7 @@
   // a une routine gagne). Sans programme, rien ne se déduit (des routines faites à la main n'ont pas d'ordre voulu) : `null`.
   // `seances` : `[{ routine_id, debut }]`, dans n'importe quel ordre.
   function routineSuivante(routines, seances, dossiersOrdonnes) {
-    // Les anciennes séances gardées par un changement de format ne se proposent jamais.
-    var vis = visibles(routines).filter(function (r) { return !r.archivee_a && r.id && dossierPropre(r.dossier) !== DOSSIER_DES_ANCIENNES; });
+    var vis = enService(routines).filter(function (r) { return r.id; });
     var parId = {};
     vis.forEach(function (r) { parId[r.id] = r; });
     var derniere = null, quand = -Infinity;
@@ -2328,6 +2333,7 @@
     nomLibre: nomLibre,
     copieDeRoutine: copieDeRoutine,
     DOSSIER_DES_ANCIENNES: DOSSIER_DES_ANCIENNES,
+    enService: enService,
     lignesAReprendre: lignesAReprendre,
     reprendreLesReglages: reprendreLesReglages,
     routineDepuisSeance: routineDepuisSeance,

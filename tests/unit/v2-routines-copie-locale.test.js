@@ -34,7 +34,7 @@ describe('à froid, sans réseau, AVEC la copie du téléphone', () => {
     expect(vrais.etatRoutines.code).toBe('ok');
     expect(vrais.routinesDuTelephone).toBe(true);
     document.body.innerHTML = '<div id="c"></div>';
-    window.THRendu.rendreListeRoutines(document.getElementById('c'), vrais.routines, { surDemarrer: () => {}, surSeanceVide: () => {}, catalogue: [] });
+    window.THRendu.rendreListeRoutines(document.getElementById('c'), vrais.routines, { surDemarrer: () => {}, surSeanceLibre: () => {}, catalogue: [] });
     expect(boutons(document.getElementById('c')).some((t) => /^Démarrer/.test(t))).toBe(true);
   });
   test('le réseau répond : la copie est REMPLACÉE par la lecture fraîche', async () => {

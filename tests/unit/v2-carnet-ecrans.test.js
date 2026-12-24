@@ -23,8 +23,10 @@ function extraire(nom) {
 
 describe('D4 — l’Édition a sa propre clé de consignes', () => {
   function cle(edition) {
-    const ctx = { seance: { id: 's1' }, profil: { intention: 'progresser' }, Profil: { rythmeDe: () => 'normal' }, enEdition: () => edition };
+    const ctx = { seance: { id: 's1' }, profil: { intention: 'progresser' }, Profil: { rythmeDe: () => 'normal' }, enEdition: () => edition,
+      Seance: { leCoachSeTait: () => false } };
     vm.createContext(ctx);
+    vm.runInContext(extraire('intentionDuMoment'), ctx);
     vm.runInContext(extraire('cleConsignes'), ctx);
     return ctx.cleConsignes();
   }

@@ -7658,7 +7658,7 @@
   // `vue` : { surMachinePrise, sansCoach: { remettre, sur } | null, surRemplacer, note, surNote, surDisques }.
   function entreesDeLExercice(menu, vue) {
     if (vue.surMachinePrise) entreeMenu(menu, 'Machine prise', { surClic: vue.surMachinePrise });
-    if (vue.sansCoach) entreeMenu(menu, vue.sansCoach.remettre ? 'Remettre le coach' : 'Sans coach cette fois',
+    if (vue.sansCoach) entreeMenu(menu, vue.sansCoach.remettre ? REMETTRE_LE_COACH : 'Sans coach cette fois',
       { classe: 'menu-sans-coach', surClic: vue.sansCoach.sur });
     entreeMenu(menu, 'Changer d’exercice', { surClic: vue.surRemplacer });
     if (vue.surNote) entreeMenu(menu, vue.note ? 'Modifier la note' : 'Ajouter une note', { classe: 'menu-note', surClic: vue.surNote });
@@ -7726,6 +7726,8 @@
     return (f.ecarte ? 'écarté \u00b7 ' : f.deja ? 'déjà prévu \u00b7 ' : '') + dit;
   }
 
+  // Le même geste pour un exercice (« Sans coach cette fois ») et pour une séance où le coach se tait : un seul libellé.
+  var REMETTRE_LE_COACH = 'Remettre le coach';
   function choixMachinePrise(menu, titre, sous, surClic) {
     var b = el('button', 'choix-mp');
     b.type = 'button';
@@ -7734,6 +7736,36 @@
     b.addEventListener('click', surClic);
     menu.appendChild(b);
     return b;
+  }
+
+  // 24/12/2026 — « SÉANCE LIBRE » (maquette validée par Aurélien) : ce que la personne veut du coach. `vue` : { suivante: { nom, surClic } | null, surChoisir, surNoter }.
+  function rendreFeuilleSeanceLibre(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Séance libre'));
+    var menu = el('div', 'feuille-menu seance-libre');
+    if (vue.suivante) {
+      choixMachinePrise(menu, vue.suivante.nom + ', ta prochaine séance', 'Si tu as le temps, je commencerais par elle.', vue.suivante.surClic).classList.add('libre-suivante');
+    }
+    choixMachinePrise(menu, 'Je choisis mes exercices', 'Je te propose seulement tes charges.', vue.surChoisir).classList.add('libre-choisir');
+    choixMachinePrise(menu, 'Je note, tu te tais', 'Aucun conseil. Tes séries comptent quand même pour tes prochaines charges.', vue.surNoter).classList.add('libre-noter');
+    cible.appendChild(menu);
+    return cible;
+  }
+
+  // En haut d'une séance où le coach se tait : le fait, et le geste pour le remettre. `vue` : { surRemettre } | null ; `surRemettre`
+  // nul : il est remis, et reprend après l'exercice commencé sans lui.
+  function rendreCoachQuiSeTait(cible, vue) {
+    if (!cible) return cible;
+    vider(cible);
+    cible.hidden = !vue;
+    if (!vue) return cible;
+    cible.appendChild(el('span', '', vue.surRemettre ? 'Le coach se tait.' : 'Le coach reprend à l’exercice suivant.'));
+    if (!vue.surRemettre) return cible;
+    var b = el('button', 'discret', REMETTRE_LE_COACH);
+    b.type = 'button';
+    b.addEventListener('click', vue.surRemettre);
+    cible.appendChild(b);
+    return cible;
   }
 
   // 23/12/2026 — « UN IMPRÉVU » (maquette validée par Aurélien) : deux entrées, chacune vers un geste qui existe déjà (la feuille « Machine prise »
@@ -9296,7 +9328,7 @@
   }
 
   // ── LA PREMIÈRE LECTURE DU COMPTE (23/12/2026, revue des écrans, F07) ─────────────────────────────────
-  // `vue` : `{ etat: 'attente' | 'echec', part, panne, surReessayer, surSeanceVide }`. En attente, chaque page reçue ne bouge que la barre.
+  // `vue` : `{ etat: 'attente' | 'echec', part, panne, surReessayer, surSeanceLibre }`. En attente, chaque page reçue ne bouge que la barre.
   function rendrePremiereLecture(cible, vue) {
     var barre = cible.querySelector('.pl-barre i');
     if (vue.etat !== 'attente' || !barre) {
@@ -9320,7 +9352,7 @@
           cible.appendChild(b);
         };
         bouton('principal pl-reessayer', 'Réessayer', vue.surReessayer);
-        if (vue.surSeanceVide) bouton('discret bloc-large', 'Séance vide', vue.surSeanceVide);
+        if (vue.surSeanceLibre) bouton('discret bloc-large', 'Séance libre', vue.surSeanceLibre);
       }
       ['', '', ' grand'].forEach(function (g) {
         var place = el('div', 'pl-place' + g);
@@ -9718,10 +9750,10 @@
         ds.addEventListener('click', v.surDepuisSeance);
         vide.appendChild(ds);
       }
-      if (v.surSeanceVide) {
-        var sv = el('button', 'discret bloc-large', 'Ou commencer une séance vide');
+      if (v.surSeanceLibre) {
+        var sv = el('button', 'discret bloc-large', 'Ou commencer une séance libre');
         sv.type = 'button';
-        sv.addEventListener('click', v.surSeanceVide);
+        sv.addEventListener('click', v.surSeanceLibre);
         vide.appendChild(sv);
       }
       if (v.surActivite) vide.appendChild(boutonActivite(v));
@@ -9734,13 +9766,13 @@
       return;
     }
 
-    // On entre par où on veut (ECRAN-SAISIE §1) : une séance vide se note exercice par exercice. Carnet (11/12/2026, relevé A2) —
+    // On entre par où on veut (ECRAN-SAISIE §1) : une séance libre se note exercice par exercice. Carnet (11/12/2026, relevé A2) —
     // EN HAUT de la liste, comme chez Hevy : elle était sous tous les dossiers (1 440 px sur 1 742, deux écrans de défilement).
-    if (!v.reorganiser && v.surSeanceVide) {
-      var vide2 = el('button', 'discret bloc-large seance-vide-haut', 'Séance vide');
-      vide2.type = 'button';
-      vide2.addEventListener('click', v.surSeanceVide);
-      cible.appendChild(vide2);
+    if (!v.reorganiser && v.surSeanceLibre) {
+      var libre = el('button', 'discret bloc-large seance-libre-haut', 'Séance libre');
+      libre.type = 'button';
+      libre.addEventListener('click', v.surSeanceLibre);
+      cible.appendChild(libre);
     }
 
     // §7 duodecies.3 (52-1) — LES DOSSIERS : la bibliothèque regroupée,
@@ -9790,10 +9822,10 @@
       liste.forEach(function (r) { cible.appendChild(rangeeDeRoutine(r, v)); });
     }
 
-    // On entre par où on veut (ECRAN-SAISIE §1) : une séance vide se note
+    // On entre par où on veut (ECRAN-SAISIE §1) : une séance libre se note
     // exercice par exercice.
 
-    // 225 — à côté de « Séance vide » : une activité notée (un sport), sans exercice à saisir.
+    // 225 — à côté de « Séance libre » : une activité notée (un sport), sans exercice à saisir.
     if (!v.reorganiser && v.surActivite) cible.appendChild(boutonActivite(v));
   }
 
@@ -10598,17 +10630,17 @@
       return cible;
     }
     var r = vue && vue.routine;
-    // Revue de l'app (P1-4) — routines LUES mais aucune à suivre : l'accueil offre quand même de commencer (la séance vide,
+    // Revue de l'app (P1-4) — routines LUES mais aucune à suivre : l'accueil offre quand même de commencer (la séance libre,
     // ou le choix d'une routine), au lieu de se taire (le nom ne dit pas « aucune routine » : il peut y en avoir sans suite déduite). Jamais pendant la lecture des routines (`vue.sansRoutine` est faux).
-    if (!r && vue && vue.sansRoutine && vue.surSeanceVide) {
+    if (!r && vue && vue.sansRoutine && vue.surSeanceLibre) {
       cible.hidden = false;
       var cv = el('div', 'prochaine prochaine-vide');
       cv.appendChild(el('div', 'prochaine-eti', 'SÉANCE'));
       cv.appendChild(el('div', 'prochaine-nom', 'Démarrer une séance'));
       var pv = el('div', 'prochaine-pied');
-      var gv = el('button', 'principal prochaine-go', 'Séance vide');
+      var gv = el('button', 'principal prochaine-go', 'Séance libre');
       gv.type = 'button';
-      gv.addEventListener('click', function () { vue.surSeanceVide(); });
+      gv.addEventListener('click', function () { vue.surSeanceLibre(); });
       pv.appendChild(gv);
       var lv = el('div', 'prochaine-liens');
       var av = el('button', 'discret prochaine-autre', 'Choisir une routine \u203a');
@@ -10623,7 +10655,7 @@
     if (!r) { cible.hidden = true; return cible; }
     cible.hidden = false;
     var carte = el('div', 'prochaine');
-    // Navigation PR 2 (maquette J) — « AUJOURD'HUI », et UN « ⋯ » en haut à droite : « J'ai peu de temps », « Autre routine », la séance vide
+    // Navigation PR 2 (maquette J) — « AUJOURD'HUI », et UN « ⋯ » en haut à droite : « J'ai peu de temps », « Autre routine », la séance libre
     // (les mêmes gestes qu'avant, rangés dans un menu ; « Démarrer » reste seul en bas). Le menu est la feuille `rendreFeuilleAujourdhui`.
     var tete = el('div', 'prochaine-tete');
     tete.appendChild(el('div', 'prochaine-eti', vue.faiteAujourdhui ? ETIQUETTE_PROCHAINE : 'AUJOURD’HUI'));
@@ -14860,7 +14892,7 @@
     rendreFeuilleZone: rendreFeuilleZone,
     rendreFeuilleMateriel: rendreFeuilleMateriel,
     rendreFeuilleBloc: rendreFeuilleBloc,
-    rendreFeuilleMenuSeance: rendreFeuilleMenuSeance,
+    rendreFeuilleMenuSeance: rendreFeuilleMenuSeance, rendreFeuilleSeanceLibre: rendreFeuilleSeanceLibre, rendreCoachQuiSeTait: rendreCoachQuiSeTait,
     rendreSigneMontre: rendreSigneMontre, rendreLigneMontre: rendreLigneMontre,
     rendrePoulsFin: rendrePoulsFin,
     rendreFeuilleExercice: rendreFeuilleExercice,

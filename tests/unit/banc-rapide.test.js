@@ -96,8 +96,21 @@ describe('le lanceur parallèle, sur le banc factice', () => {
     expect(s.texte).toMatch(/❌ B — un/);
   });
 
-  test('un groupe qui plante (pas de rapport) : la couverture le dit', async () => {
-    const r = await R.parallele({ banc: FACTICE, groupes: 3, chaines: SANS_CHAINE, durees: {},
+  // 24/12/2026 — la nuit, une carte absente avait fait planter « gestes-routine » : les 24 sections de son groupe étaient perdues, sans son nom.
+  test('⚠️ DISCRIMINANT — une section qui plante n’arrête pas son groupe, et le banc reste rouge en la nommant', async () => {
+    const r = await R.parallele({ banc: FACTICE, groupesFixes: [{ membres: ['A', 'B'] }, { membres: ['C', 'D'] }],
+      env: { BANC_FACTICE_PLANTE: 'C' } });
+    expect(r.couverture).toEqual([]);
+    expect(r.fusion.controles.some((c) => c.ok && c.nom === 'D — après C')).toBe(true);
+    const s = R.resumer(r);
+    expect(s.vert).toBe(false);
+    expect(s.texte).toMatch(/❌ \[exception\] C\. LA TROISIÈME/);
+  });
+
+  test('un groupe qui meurt sans rendre de rapport : la couverture le dit', async () => {
+    const b = S.lireBanc(FACTICE);
+    const sansProtection = (g) => S.ecrireProgramme(b, S.choisir(b, g.membres));
+    const r = await R.parallele({ banc: FACTICE, groupes: 3, chaines: SANS_CHAINE, durees: {}, construire: sansProtection,
       env: { BANC_FACTICE_PLANTE: 'C' } });
     expect(r.couverture.join(' ')).toMatch(/aucun rapport/);
     expect(R.resumer(r).vert).toBe(false);

@@ -5664,19 +5664,24 @@ const SETS_IMPORTES = [
   // applaudit une séance amputée. Il faut les deux — c'est ce qui a laissé le
   // défaut traverser onze chantiers.
 
-  // 135 — le bouton « séance vide » est là (la bibliothèque rendue, aucune séance en cours) avant de le toucher ;
+  // 135 — le bouton « Séance libre » est là (la bibliothèque rendue, aucune séance en cours) avant de le toucher ;
   // puis la séance est à l'écran. Avant : un clic à l'aveugle (« Cannot read properties of undefined (reading
   // 'click') » sous charge, 7 quinvicies, la séance d'avant pas encore partie) et 900 ms fixes.
-  const seanceVide = async () => {
+  const seanceVide = async (choix) => {
     await aller('/saisie');
     await jusqua(() => page.evaluate(() => Array.from(document.querySelectorAll('button'))
-      .some((x) => /séance vide/i.test(x.textContent) && x.offsetParent !== null)).catch(() => false), 10000);
-    await page.evaluate(() => {
+      .some((x) => /séance libre/i.test(x.textContent) && x.offsetParent !== null)).catch(() => false), 10000);
+    // 24/12/2026 — la page « Séance libre » (absente en « Juste un carnet »), puis le catalogue qui s'ouvre seul : on le referme, les sections l'ouvrent elles-mêmes.
+    await page.evaluate((c) => {
       const b = Array.from(document.querySelectorAll('button'))
-        .filter((x) => /séance vide/i.test(x.textContent) && x.offsetParent !== null)[0];
+        .filter((x) => /séance libre/i.test(x.textContent) && x.offsetParent !== null)[0];
       b.click();
-    });
+      const f = document.querySelector('#feuille-contenu ' + c);
+      if (f && f.offsetParent) f.click();
+    }, choix || '.libre-choisir');
     await jusqua(() => page.evaluate(() => !document.getElementById('vue-seance').hidden).catch(() => false), 10000);
+    await catalogueOuvert();
+    await page.click('#btn-fermer-catalogue');
   };
   const ajouterExoSeance = async (q) => {
     await page.click('#btn-ajouter-exo-seance');
@@ -5818,7 +5823,11 @@ const SETS_IMPORTES = [
       await page.evaluate(() => window.THCache.ecrireBrouillon('seance', null)).catch(() => {});
       base.sessions = base.sessions.filter((x) => x.statut !== 'en_cours');
     }
-    await aller('/saisie');
+    // 24/12/2026 — « cycles » joue 35 jours en arrière (`page.clock`) : plantée en route, elle laissait cette heure et ses blocs à toutes les
+    // suivantes. L'horloge de la page ne se remet que si elle s'est écartée de celle du banc (la toucher l'installerait).
+    const ecart = await page.evaluate((t) => Math.abs(Date.now() - t), Date.now()).catch(() => 0);
+    if (ecart > 60000) await page.clock.setSystemTime(new Date()).catch(() => {});
+    await retirerBlocsDeLAppareil();
   };
   // 143 — la vue que montre chaque onglet (racine : la liste des séances ; saisie : la saisie, ou la séance en cours).
   const VUES_DE_L_ONGLET = { racine: ['vue-liste'], saisie: ['vue-saisie', 'vue-seance'], progression: ['vue-progression'],
@@ -6717,7 +6726,7 @@ const SETS_IMPORTES = [
 
   // ⚠️ LA SECTION D7 A LAISSÉ UNE SÉANCE EN COURS (elle en reprend une restée
   // ouverte en base, c'est tout son objet). L'écran de saisie n'en tient qu'UNE :
-  // sans la refermer, « séance vide » n'existe pas et ce banc échouerait pour une
+  // sans la refermer, « Séance libre » n'existe pas et ce banc échouerait pour une
   // raison étrangère au défaut testé.
   await aller('/saisie');
   if (JSON.stringify(await visible()) === '["vue-seance"]') await terminer();
@@ -15794,16 +15803,9 @@ const SETS_IMPORTES = [
     base.blocs.length = nBlocsAvant; base.zones.length = nZonesAvant; base.sessions.length = nSessAvant; base.sets.length = nSetsAvant;
     ROUTINES.splice(ROUTINES.findIndex((r) => r.nom === 'Squat U221'), 1);
     base.profiles[0].objectif = null;
-    // L'APPAREIL AUSSI : la synchronisation ne retire jamais un bloc (`fondreBlocs`) ; sans ce geste le bloc Hypertrophie restait sur l'appareil
-    // pour toutes les sections suivantes (I37 les voyait sans objectif). Seuls le bloc et la ligne de zone de cette section partent.
-    await page.evaluate(async () => {
-      const ID = '00000000-0000-4000-8221-000000000001';
-      const blocs = await window.THCache.lireBrouillon('blocs');
-      if (Array.isArray(blocs)) await window.THCache.ecrireBrouillon('blocs', blocs.filter((b) => b && b.id !== ID));
-      const zones = await window.THCache.lireTout('zones');
-      await window.THCache.remplacerTout('zones', (zones || []).filter((z) => z.bloc_id !== ID));
-    }).catch(() => {});
-    await aller('/saisie');
+    // LES BLOCS DE LA SECTION PARTENT AVEC ELLE, du serveur ET de l'appareil (24/12/2026) : seul celui de 221 partait. Ceux de « Alpha U53 » et
+    // « Delta U53 » restaient, et leur semaine de décharge rendait neutre une des quatre séances que lit « gestes-routine » (carte absente).
+    await retirerBlocsDeLAppareil();
     base.profiles[0].anciennete = ancienneteAvantC53;
     ok('[C53] aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs.slice(0, 2)));
   }
@@ -23645,11 +23647,7 @@ const SETS_IMPORTES = [
     // ── (f) SANS RECORD, SANS PARI, SOUS 1 T : NI RECORDS, NI COACH, NI COMPARAISON ─
     // Une séance vide, un exercice jamais fait (rien à battre, rien à parier), au poids du corps.
     await allerSaisie();
-    await page.evaluate(() => {
-      const b = Array.from(document.querySelectorAll('button')).filter((x) => /séance vide/i.test(x.textContent))[0];
-      if (b) b.click();
-    });
-    await attendre(900);
+    await seanceVide();
     const vide = JSON.stringify(await visible()) === '["vue-seance"]';
     if (vide) {
       await ajouterExoSeance('Gainage R71');
@@ -33411,6 +33409,66 @@ const SETS_IMPORTES = [
     routinesAvant2.forEach((r) => ROUTINES.push(r));
     base.profiles[0] = profilAvant2;
     rendreLesBlocs2();
+    await aller('/saisie');
+  }
+
+  console.log('\n══ seance-libre. « JE NOTE, TU TE TAIS » : LE COACH MUET TOUTE LA SÉANCE, APRÈS UN RECHARGEMENT AUSSI, PUIS « REMETTRE LE COACH » ══');
+  //
+  // ⚠️ CONFIGURATION DISCRIMINANTE : un profil en Progresser et un exercice fait la semaine d'avant (80 kg × 8) : sans le silence, le coach donne une charge (prouvé par
+  // « Remettre le coach », la seule différence). « Je note, tu te tais » : ni consigne ni pari ; le rechargement garde le silence.
+  {
+    const erreursAvant = erreurs.length;
+    const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
+    const violationsAvant = gardeBanc.violations;
+    const nbCatAvant = CATALOGUE.length;
+    const sessionsAvant = base.sessions, setsAvant = base.sets, parisAvantSL = base.predictions;
+    const routinesAvantSL = ROUTINES.splice(0, ROUTINES.length);
+    const profilAvantSL = Object.assign({}, base.profiles[0]);
+    const rendreLesBlocsSL = await retirerBlocsDeLAppareil();
+    [['sl-dc', 'Developpe SL (Barre)'], ['sl-dc2', 'Incline Suivant (Barre)']].forEach(([slug, nom]) => CATALOGUE.push({ slug, nom, mesure: 'charge_reps', charge: 'externe', equipement: 'barre',
+      muscles_primaires: ['pectoraux'], muscles_secondaires: ['triceps'], muscles_stabilisateurs: [], schema_mouvement: 'pousser_horizontal' }));
+    const debutSL = ilYa(7 * 86400000), finSL = finDe(debutSL).toISOString();
+    base.sessions = [{ id: 'sl-1', user_id: 'u-banc', titre: 'Avant', debut: debutSL.toISOString(), fin: finSL, statut: 'terminee', salle: null, note: null, routine_id: null, source: 'app' }];
+    base.sets = [1, 2, 3, 4, 5, 6].map((r) => ({ id: 'sl-s' + r, session_id: 'sl-1', user_id: 'u-banc', exercise_slug: r < 4 ? 'sl-dc' : 'sl-dc2', rang: r, type_serie: 'travail',
+      charge_kg: 80, reps: 8, ressenti: 'reste_2', validee_a: finSL, source: 'app' }));
+    base.predictions = [];
+    base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null, cartes_semaine: null, priorites: null });
+    const lireSL = (slug = 'sl-dc') => page.evaluate((slug) => {
+      const p = window.THPlan && window.THPlan.dernier && window.THPlan.dernier.plan, x = p && p.exercices.filter((q) => q.slug === slug)[0];
+      const l = document.getElementById('coach-se-tait'), b = document.querySelector('.bloc-seance');
+      return x ? { consigne: !!x.consigne, intention: p.intention, ligne: !!l.offsetParent,
+        dit: [].slice.call(b.querySelectorAll('.consigne-dit, .consigne-heros')).map((n) => n.textContent.trim()).filter(Boolean) } : null;
+    }, slug);
+    await seanceVide('.libre-noter');
+    await ajouterExoSeance('SL');
+    await attendreQue(() => lireSL().then((p) => !!p), 15000, 'planSL');
+    const muet = await lireSL();
+    ok('[SL] « Je note, tu te tais » : aucune consigne, aucun mot du coach en tête de l’exercice, et l’écran dit que le coach se tait',
+      muet.consigne === false && muet.intention === 'entretien' && muet.dit.length === 0 && muet.ligne, JSON.stringify(muet));
+    await validerToutes();
+    ok('[SL] aucun pari ne s’écrit sous le silence', base.predictions.length === 0, JSON.stringify(base.predictions.slice(0, 2)));
+    await aller('/saisie');
+    await attendreQue(() => lireSL().then((p) => !!p), 15000, 'planSL2');
+    const relu = await lireSL();
+    ok('[SL] un rechargement garde le silence', relu.intention === 'entretien' && relu.ligne, JSON.stringify(relu));
+    await page.click('#coach-se-tait button');
+    await attendreQue(() => lireSL().then((p) => p && p.intention === 'progresser'), 15000, 'remisSL');
+    const remis = await lireSL();
+    ok('[SL] « Remettre le coach » : la ligne part, et il reste muet sur l’exercice déjà fait sans lui', remis.consigne === false && !remis.ligne, JSON.stringify(remis));
+    await ajouterExoSeance('Incline Suivant');
+    await attendreQue(() => lireSL('sl-dc2').then((p) => !!p), 15000, 'suivantSL');
+    const suivant = await lireSL('sl-dc2');
+    ok('[SL] DISCRIMINANT — sur l’exercice suivant, la consigne est là', suivant.consigne === true, JSON.stringify(suivant));
+    ok('[SL] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
+      base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,
+      JSON.stringify([base.journal.filter((j) => j.op === 'refus').slice(refusAvant), gardeBanc.liste.slice(-2), erreurs.slice(erreursAvant)]));
+    await abandonner();
+    base.sessions = sessionsAvant; base.sets = setsAvant; base.predictions = parisAvantSL;
+    CATALOGUE.length = nbCatAvant;
+    ROUTINES.length = 0;
+    routinesAvantSL.forEach((r) => ROUTINES.push(r));
+    base.profiles[0] = profilAvantSL;
+    rendreLesBlocsSL();
     await aller('/saisie');
   }
 

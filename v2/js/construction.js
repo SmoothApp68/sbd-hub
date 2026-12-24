@@ -149,17 +149,19 @@
     var cibles = Cibles.ciblesPour(e);
     var aRemplir = cible !== null ? cible : declaree;
     // Un socle ne se remplit que d'un temps DÉCLARÉ : sans durée, la table telle quelle.
-    if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) {
+    if (cibles && !cibles.sansRemplissage && (cibles.mode !== 'socle' || aRemplir !== null)) {
       var r = Cibles.remplir(routines, cibles, { catalogue: catalogue, entree: e, dureeMin: aRemplir, structureDe: ctx.structureDe, parSerie: ctx.parSerie });
       routines = r.routines;
       if (cibles.mode === 'cibles') faits = { ecarts: r.ecarts, journal: r.journal };
     }
-    var s = Cibles.servirLesPriorites(routines, { catalogue: catalogue, entree: e });
+    var Moteur = ctx.Moteur || racine.THMoteur;
+    var dureeDe = typeof ctx.structureDe === 'function' ? function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); } : null;
+    var s = Cibles.servirLesPriorites(routines, { catalogue: catalogue, entree: e, dureeDe: dureeDe });
     if (Object.keys(s.servies).length || s.manques.length) faits = Object.assign({}, faits, { priorites: { servies: s.servies, manques: s.manques } });
     routines = s.routines;
     // 24/12/2026 (B11-4) — le temps déclaré au-delà de la table, en Force : un ou deux exercices d'assistance par séance. Sans durée, la table seule.
-    var Moteur = ctx.Moteur || racine.THMoteur, dureeDe = function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); }, enPlus = null;
-    if (aRemplir !== null && typeof ctx.structureDe === 'function') {
+    var enPlus = null;
+    if (aRemplir !== null && dureeDe) {
       enPlus = Cibles.servirLAssistance(routines, { catalogue: catalogue, entree: e, budgetS: aRemplir * 60, dureeDe: dureeDe });
       routines = enPlus.routines;
     }
@@ -181,6 +183,7 @@
       exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
     finie = Cibles.equilibrerLaSemaine(finie, regard);
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
+    finie = Cibles.ordonnerLesSeances(finie, regard);
     s.manques.forEach(function (x) { if (x.cause === 'plein') x.series = Cibles.seriesDirectes(finie, x.zone, catalogue); });
     if (faits && faits.ecarts) faits.ecarts = Cibles.ecartsDe(finie, cibles, catalogue);
     // La phrase des priorités coupées se décide sur la semaine FINIE, à la durée que lit `phraseDuDepassement` : jamais « j'ai gardé ta limite » devant une séance qui la dépasse.
@@ -445,7 +448,7 @@
 
   function liste(x) { return Array.isArray(x) ? x : []; }
   function contient(l, x) { return liste(l).indexOf(x) >= 0; }
-  function seriesDe(l) { return (Number(l && l.series) || 0) + (Number(l && l.reculs) || 0); }
+  function seriesDe(l) { return racine.THModele.seriesDeLaLigne(l); }
   function arrondi(x) { return racine.THModele.nombre(x, 1); }
 
   // LE COMPTAGE UNIQUE : `Semaine.sommeDesSeries` (poids de `Semaine.musclesDeComptage`) × les séries de la ligne, reculs compris.

@@ -1172,6 +1172,11 @@ describe('lot 5 n° 3 — « Terminer mon questionnaire » reprend au premier é
     const r = Q.reprise(COMPLET, rep({}));
     expect(r).toEqual({ ecran: 'anciennete', repondus: [] });
   });
+  test('L39 — « déjà donné est rempli » ne se dit que si un champ l’est', () => {
+    const voix = (r) => Q.vueDe('toi', { rep: r, aDesSeances: true, faits: null }).voix;
+    expect(voix(rep({}))).toBeNull();
+    expect(voix(rep({ taille_cm: 178 }))).toMatch(/est rempli/);
+  });
   test('« Qui es-tu ? » n’est répondu que si le sexe l’est : l’année seule ne le ferme pas', () => {
     expect(Q.ecranRepondu('toi', rep({ date_naissance: '1990-01-01' }))).toBe(false);
     expect(Q.ecranRepondu('toi', rep({ date_naissance: '1990-01-01', sexe: 'homme' }))).toBe(true);

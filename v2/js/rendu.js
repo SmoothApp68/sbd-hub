@@ -9211,7 +9211,7 @@
       li.appendChild(el('b', 'installer-n', String(i + 1)));
       var d = el('div', '', texte);
       // Ce que Safari montre à cette étape, dessiné : les deux menus possibles (trois traits, trois points), Partager ; puis l'entrée de la liste.
-      var puces = i === 0 ? [[['M4 7h16M4 12h16M4 17h16', 'M5 12h.01M12 12h.01M19 12h.01'], 'Menu'], [['M12 3v12M8 7l4-4 4 4M6 11v9h12v-9'], 'Partager']]
+      var puces = i === 0 ? [[['M4 7h16M4 12h16M4 17h16', 'M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0'], 'Menu'], [['M12 3v12M8 7l4-4 4 4M6 11v9h12v-9'], 'Partager']]
         : i === 1 ? [[['M12 5v14M5 12h14'], 'Sur l’écran d’accueil']] : [];
       if (puces.length) d.appendChild(doc.createElement('br'));
       puces.forEach(function (p) {

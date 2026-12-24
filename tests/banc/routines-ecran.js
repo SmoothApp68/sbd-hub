@@ -2796,13 +2796,15 @@ const direLException = async (e) => {
     inscriptions.length === 1 && retourInscription === BASE + '/',
     inscriptions.length + ' inscription(s) · redirect_to = ' + retourInscription);
   await page4.fill('#champ-pseudo', 'me');
-  // 135 — le refus est local : l'aide le dit (ce que lit le contrôle, avec le bouton éteint).
+  // 135 — le refus est local : l'aide le dit à la frappe, et le bouton touché n'envoie rien.
   await jusqua('pseudo trop court', () => page4.evaluate(() => /3 caractères/.test((document.querySelector('#aide-pseudo') || {}).textContent || '')));
   await rendu(page4);
+  await page4.click('#btn-connexion');
+  await calme('après le pseudo trop court');
   ok('[46 §2 ter] un pseudo trop court, lui, est refusé tout de suite — et localement',
     /3 caractères/.test(await page4.evaluate(() =>
       (document.querySelector('#aide-pseudo') || {}).textContent || '')) &&
-    await page4.evaluate(() => document.querySelector('#btn-connexion').disabled),
+    inscriptions.length === 1,   // celle d'avant, aucune de plus
     await page4.evaluate(() => (document.querySelector('#aide-pseudo') || {}).textContent || ''));
 
   await page4.click('#btn-bascule-entree');

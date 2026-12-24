@@ -2,8 +2,8 @@
 
 Complète : ECRAN-PROFIL-V1.md · SOCIAL-V1.md §1
 
-- **Les chemins** (M68) : tout chemin de menu cité par `mentions.js` part de « Profil › Réglages (la roue) ». Il s'écrit une fois
-  (`REGLAGES`, `EXPORTER`, `SUPPRIMER`) ; le test vérifie que chaque groupe cité existe dans les Réglages.
+- **Les chemins** (M68) : « Mon coach » est sur le Profil, « Mon compte » derrière la roue (`GROUPES_DU_PROFIL`). Chaque chemin s'écrit une fois
+  (`REGLAGES`, `EXPORTER`, `SUPPRIMER`) ; le test compare chaque groupe cité à cette liste.
 - **Les photos de progression** (M69) : la page dit qu'elles restent sur le téléphone, avec ce qui les efface.
 - **Qui voit tes séances** (M70) : deux blocs, « Qui voit tes séances » et « Découvrir et la recherche ». Les phrases du réglage « Compte
   privé » vivent dans `Profil.COMPTE_PRIVE_DIT`, les niveaux dans `Profil.APERCUS_INCONNUS` ; l'écran Amis et la page les lisent tous deux.

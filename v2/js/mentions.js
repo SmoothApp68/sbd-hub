@@ -54,7 +54,7 @@
     ];
   }
 
-  // 24/12/2026 (M68) — les chemins du menu, écrits une fois : tout vit derrière la roue du Profil, dans un groupe de `ouvrirReglages`.
+  // 24/12/2026 (M68) — les chemins du menu, écrits une fois. « Mon compte » vit derrière la roue ; « Mon coach » reste sur le Profil (`GROUPES_DU_PROFIL`, app.js).
   var REGLAGES = 'Profil › Réglages (la roue)';
   var EXPORTER = REGLAGES + ' › Mon compte › Exporter mes données';
   var SUPPRIMER = REGLAGES + ' › Mon compte, tout en bas';
@@ -116,7 +116,7 @@
   }
   // 23/12/2026 — ce que Trainbase garde : la même phrase que l'accord (`THAssistant.CONSERVATION`), publiée que « Lire mes notes » soit ouverte ou non.
   // 23/12/2026 (IAP-6) — les deux accords ont chacun leur interrupteur (`app.js`, `sectionParlerAuCoach`).
-  var RETRAIT_DU_COACH = 'Ton accord se retire quand tu veux : ' + REGLAGES + ' › Mon coach › Parler au coach.';
+  var RETRAIT_DU_COACH = 'Ton accord se retire quand tu veux : Profil › Mon coach › Parler au coach.';
   function dureesIA(rienDePlus) {
     var c = (racine.THAssistant || require('./assistant.js')).CONSERVATION;
     return 'Demander au coach. ' + c.questions + '. ' + rienDePlus + ' : rien n’est gardé chez Trainbase. ' + c.compteur + ' ' + RETRAIT_DU_COACH;
@@ -129,7 +129,7 @@
       { titre: 'L’IA : combien de temps',
         texte: dureesIA('Parler au coach et Lire mes notes') + ' Anthropic efface les textes sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité les signale.' },
       { titre: 'L’IA : jamais pour entraîner', texte: 'Anthropic ne s’en sert pas pour entraîner ses modèles.' },
-      { titre: 'L’IA : sur quelle base', texte: 'Ton accord, un par fonction, que tu donnes d’un toucher et que tu retires de même dans ' + REGLAGES + ' › Mon coach (Parler au coach, Lire mes notes).' }
+      { titre: 'L’IA : sur quelle base', texte: 'Ton accord, un par fonction, que tu donnes d’un toucher et que tu retires de même dans Profil › Mon coach (Parler au coach, Lire mes notes).' }
     ];
   }
   // Les blocs de la page Confidentialité : le bloc de l'IA vient après « Où » quand « Lire mes notes » est ouverte.

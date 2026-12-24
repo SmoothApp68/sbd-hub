@@ -11,14 +11,16 @@ const conf = () => M.page('confidentialite').blocs;
 const texte = (blocs) => blocs.map((b) => b.titre + ' ' + b.texte).join('\n');
 
 describe('M68 — les chemins', () => {
-  test('aucun chemin ne saute les Réglages, et chaque groupe cité existe dans les Réglages', () => {
+  test('un groupe du Profil se cite sans la roue, un groupe des Réglages avec : la liste est celle de l’app', () => {
+    const app = lire('js/app.js');
+    const duProfil = [.../var GROUPES_DU_PROFIL = \[([^\]]+)\]/.exec(app)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
     const tout = texte(conf()) + texte(M.page('suppression').blocs);
-    const chemins = [...tout.matchAll(/Profil › ([^›.,:»]*[^›.,:»\s])(?: › ([^›.,:»(]+))?/g)];
+    const chemins = [...tout.matchAll(/Profil › (Réglages \(la roue\) › )?([^›.,:»(]*[^›.,:»(\s])/g)];
     expect(chemins.length).toBeGreaterThan(4);
     chemins.forEach((c) => {
-      expect(c[1].trim()).toBe('Réglages (la roue)');
-      const groupe = c[2].trim();
-      if (groupe !== 'Notifications') expect(lire('js/app.js')).toContain("dansLeGroupe('" + groupe + "'");
+      const roue = !!c[1], groupe = c[2];
+      if (groupe !== 'Notifications') expect(app).toContain("dansLeGroupe('" + groupe + "'");
+      expect([groupe, roue]).toEqual([groupe, duProfil.indexOf(groupe) < 0]);
     });
     expect(tout).not.toMatch(/Profil, tout en bas/);
     expect(tout).toContain('Mon compte › Exporter mes données');
@@ -35,6 +37,8 @@ describe('M69 et M70 — ce qui est gardé, qui voit quoi', () => {
     expect(t).toContain(Profil.COMPTE_PRIVE_DIT.coupe);
     Profil.APERCUS_INCONNUS.forEach((a) => expect(t).toContain('« ' + a.libelle + ' »'));
     expect(t).toMatch(/séance en groupe, ses membres voient/);
+    expect(t).toMatch(/un abonné ton niveau et ton fil, avec la charge de tes records/);
+    expect(t).toMatch(/Ta bio se lit par tes abonnés et ta guilde/);
     expect(t).toMatch(/arrive dans le fil de tes abonnés/);
     expect(t).toMatch(/trouver ton pseudo en le cherchant, même si ton compte est privé/);
     expect(lire('js/rendu.js')).not.toContain('Chaque abonnement attend ton accord');

@@ -70,7 +70,7 @@
     return [
       { titre: 'Qui voit tes séances', texte: 'Chaque séance que tu termines arrive dans le fil de tes abonnés : son titre, sa légende, sa date, sa durée, son tonnage, ses records, et les photos ou la vidéo que tu y mets. ' +
         'Le réglage « Compte privé » (Social › Amis) décide de qui peut s’abonner. ' + (P.comptePrive(null) ? 'Il est allumé quand tu crées ton compte. ' : '') +
-        'Allumé : ' + P.COMPTE_PRIVE_DIT.allume.charAt(0).toLowerCase() + P.COMPTE_PRIVE_DIT.allume.slice(1) + ' ' + P.COMPTE_PRIVE_DIT.coupe + ' Les membres de ta guilde voient aussi tes scores (records, défi, exercices).' },
+        'Allumé : ' + P.COMPTE_PRIVE_DIT.allume.charAt(0).toLowerCase() + P.COMPTE_PRIVE_DIT.allume.slice(1) + ' ' + P.COMPTE_PRIVE_DIT.coupe + ' Les membres de ta guilde voient aussi tes scores (records, défi, exercices). Si tu fais une séance en groupe, ses membres voient dans son récap ton tonnage, tes séries, tes records, et ta meilleure série de chaque exercice avec sa charge.' },
       { titre: 'Découvrir et la recherche', texte: 'Toute personne qui a un compte peut trouver ton pseudo en le cherchant, même si ton compte est privé. Si « Compte privé » est coupé, ta dernière séance peut aussi être montrée dans Découvrir à des personnes que tu ne connais pas. Tu choisis ce qu’elles voient : ' + niveaux + '. Un compte privé n’y paraît jamais.' }
     ];
   }

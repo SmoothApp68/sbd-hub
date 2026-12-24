@@ -34,6 +34,7 @@ describe('M69 et M70 — ce qui est gardé, qui voit quoi', () => {
     expect(t).toContain(Profil.COMPTE_PRIVE_DIT.allume.slice(1));
     expect(t).toContain(Profil.COMPTE_PRIVE_DIT.coupe);
     Profil.APERCUS_INCONNUS.forEach((a) => expect(t).toContain('« ' + a.libelle + ' »'));
+    expect(t).toMatch(/séance en groupe, ses membres voient/);
     expect(t).toMatch(/arrive dans le fil de tes abonnés/);
     expect(t).toMatch(/trouver ton pseudo en le cherchant, même si ton compte est privé/);
     expect(lire('js/rendu.js')).not.toContain('Chaque abonnement attend ton accord');

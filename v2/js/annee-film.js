@@ -26,6 +26,23 @@
     { nom: 'l’Arc de Triomphe', court: 'Arc de Triomphe', h: 50 }, { nom: 'la tour Montparnasse', court: 'Tour Montparnasse', h: MONTEE_MIN }, { nom: 'la tour Eiffel', court: 'Tour Eiffel', h: 330, decor: 'eiffel' },
     { nom: 'le Burj Khalifa', court: 'Burj Khalifa, Dubaï', h: 828, decor: 'burj' }, { nom: 'le mont Ventoux', court: 'Mont Ventoux', h: 1910, decor: 'mont' }, { nom: 'le mont Blanc', court: 'Mont Blanc', h: 4807, decor: 'mont' }];
   function monteeDe(b) { return b.tractions * BARREAU > MONTEE_MIN ? { tractions: b.tractions, pas: BARREAU, reperes: REPERES } : null; }
+  // L'ESCALE (/annee/escale.js, posée par /annee/montage.js) : le cardio qui se fait dehors a son paysage. `decor` : le fichier (/annee/escale-<decor>.js) ; `velo` : la route se voit
+  // depuis le guidon ; `nom` : ce que la personne en a fait, au pluriel. Un exercice absent d'ici (une machine, un sport de salle, la nage) garde sa scène ou sa ligne.
+  var DEHORS = {
+    randonnee: { decor: 'montagne', nom: 'Tes randonnées' }, trail: { decor: 'montagne', nom: 'Tes trails' }, alpinisme: { decor: 'montagne', nom: 'Tes sorties en montagne' }, ski_de_randonnee: { decor: 'montagne', nom: 'Tes sorties à ski' }
+  };
+  function sommetDepasse(m) { var l = REPERES.filter(function (r) { return r.decor === 'mont'; }).concat([{ nom: 'l’Everest', h: 8849 }]).filter(function (r) { return r.h < m * .97; }).pop(); return l ? { h: l.h, dit: M().majuscule(l.nom) + ', ' + M().nombreGroupe(l.h) + '\u00a0m' } : null; }
+  function escaleDe(b) {
+    var c = b.cardio >= CARDIO_MIN && b.cardioDeTete, l = c && DEHORS[c.slug], s = l && c.sorties;
+    if (!s || !s.length) return null;
+    // la montée si chaque sortie la porte, sinon les kilomètres si chacune les porte, sinon le temps : jamais un total où il manque des sorties
+    var mesure = ['denivele', 'distance', 'secondes'].filter(function (k) { return s.every(function (o) { return o[k] > 0; }); })[0];
+    var somme = function (k) { return s.reduce(function (t, o) { return t + o[k]; }, 0); }, total = somme(mesure), km = mesure === 'denivele' && s.every(function (o) { return o.distance > 0; });
+    var suite = { denivele: ' t’ont fait monter de', distance: ' t’ont fait parcourir', secondes: ' ont duré' }[mesure];
+    var dit = (s.length > 1 ? 'en ' + s.length + ' sorties' : 'en une sortie') + (km ? ' · ' + M().nombreGroupe(Math.round(somme('distance') / 1000)) + '\u00a0km' : mesure === 'distance' ? ' · ' + M().dureeEnMinutes(Math.round(somme('secondes') / 60)) : '');
+    return { decor: l.decor, nom: l.nom, titre: l.nom + suite, mesure: mesure, total: total, sorties: s.map(function (o) { return o[mesure]; }), dit: dit, repere: mesure === 'denivele' ? sommetDepasse(total) : null,
+      panneau: mesure === 'denivele' ? M().nombreGroupe(Math.round(total)) + ' m de montée' : mesure === 'distance' ? M().nombreGroupe(Math.round(total / 1000)) + ' km' : M().dureeEnMinutes(Math.round(total / 60)) };
+  }
   function kgParPiece(kg, max, depuis) {
     for (var dix = depuis; ; dix *= 10) for (var i = 0; i < 3; i++) { var u = [1, 2, 5][i] * dix; if (Math.round(kg / u) <= max) return u; }
   }
@@ -57,7 +74,7 @@
   // Ce que tous les films disent de la même façon : l'année, la personne, le jour, et le poids soulevé.
   function communs(vue, o, t, avance, plusLourd) {
     var kg = vue.bilan.tete.kg || 0, jour = o.pastille;
-    return { an: o.an, montee: monteeDe(vue.bilan), fin: phraseDeFin(vue.bilan.situation, +o.an, avance, plusLourd), phrase: o.phrase, qui: o.pseudo, au: jour ? jour.replace(/^Au/, 'au').replace(new RegExp('\\s' + o.an + '$'), '') : '',
+    return { an: o.an, montee: monteeDe(vue.bilan), escale: escaleDe(vue.bilan), fin: phraseDeFin(vue.bilan.situation, +o.an, avance, plusLourd), phrase: o.phrase, qui: o.pseudo, au: jour ? jour.replace(/^Au/, 'au').replace(new RegExp('\\s' + o.an + '$'), '') : '',
       tete: { nom: 'Tes tonnes', dit: 'Tu as soulevé', valeur: Math.floor(kg / 1000), unite: 't', texte: M().tonnesTexte(kg), long: 'tonnes', note: t.note } };
   }
   function pileLisible(a) { return a.kind === 'machine' && a.pas > 0 && a.nb > 1 && a.nb <= PLAQUES_MAX; }
@@ -101,7 +118,7 @@
     if (!h) return null;
     var fig = Object.keys(POSES).filter(function (s) { var x = b.tenues[s]; return x && x.a > x.de; }).sort(function (x, y) { return b.tenues[y].a - b.tenues[y].de - b.tenues[x].a + b.tenues[x].de; })[0], x = fig && b.tenues[fig];
     return Object.assign(communs(vue, o, par.tonnes || {}, par.avance), h, {
-      genre: 'tractions', montee: null, sexe: vue.sexe === 'femme' ? 'femme' : 'homme', choisir: !!(fig && vue.surSilhouette), attente: 'Je prépare tes ' + M().nombreGroupe(h.tractions) + ' barreaux.', reps: b.tete.reps,
+      genre: 'tractions', montee: null, escale: null, sexe: vue.sexe === 'femme' ? 'femme' : 'homme', choisir: !!(fig && vue.surSilhouette), attente: 'Je prépare tes ' + M().nombreGroupe(h.tractions) + ' barreaux.', reps: b.tete.reps,
       figure: x ? { cle: POSES[fig], titre: x.nom, de: x.de, a: x.a, dates: M().jourDit(x.jourDe, { annee: an }) + ' → ' + M().jourDit(x.jourA, { annee: an }) } : null,
       suite: t.avant > 0 && t.pendant > t.avant ? { titre: 'Aux tractions', de: t.avant, a: t.pendant, avant: 'avant ' + o.an } : null,
       records: m ? { total: m.total, titre: 'Tes records de toujours', tete: tete ? tete.quoi : '' } : null, tonnes: M().tonnesValeur(b.tonnes.kg) > 0 ? M().tonnesTexte(b.tonnes.kg) : ''

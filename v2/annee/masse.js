@@ -12,7 +12,7 @@ var Film = (function () {
   var MU = FAITS.muscles, NM = MU.length, A = FAITS.avance, CARDIO = FAITS.cardio, PAR = CARDIO ? Math.ceil(CARDIO.minutes / 60 / 180) : 1, REPERES = CARDIO ? Math.max(1, Math.round(CARDIO.minutes / 60 / PAR)) : 0, MED = FAITS.medailles, S1 = 15.1, DS = NM > 5 ? .97 : 1.25, S2 = S1 + NM * DS + .5, ici = S2 + .34, JAMAIS = 1e4;
   var CHAPITRES = [{ cle: 'tonnes', nom: 'Tout ton poids', de: 0, a: 13.3, photo: 12.9 }, { cle: 'muscle', nom: 'Tes muscles', de: 13.3, a: ici, photo: S1 + (NM - 1) * DS + .5 }];
   function scene(oui, cle, nom, duree, photo) { if (!oui) return JAMAIS; var de = ici; ici += duree; CHAPITRES.push({ cle: cle, nom: nom, de: de, a: ici, photo: de + photo }); return de; }
-  var TA = scene(A, 'avance', 'Ce qui a le plus avancé', 6.4, 4.6), TC = scene(CARDIO, 'cardio', 'Ton cardio', 5.2, 4.3), TM = scene(MED, 'medailles', 'Tes médailles', 5.2, 4.4), TH = scene(FAITS.montee, 'montee', 'Tes tractions', 2.2, 2), TF = ici;
+  var TA = scene(A, 'avance', 'Ce qui a le plus avancé', 6.4, 4.6), TC = scene(CARDIO && !FAITS.escale, 'cardio', 'Ton cardio', 5.2, 4.3), TE = scene(FAITS.escale, 'escale', '', 1.6, 1), TM = scene(MED, 'medailles', 'Tes médailles', 5.2, 4.4), TH = scene(FAITS.montee, 'montee', 'Tes tractions', 2.2, 2), TF = ici;
   DUREE = TF + 12.3; CHAPITRES.push({ cle: 'plaque', nom: 'Ton année', de: TF, a: DUREE, photo: TF + 7.1 });
   var G1 = TA + 2.1, G2 = TA + 3, C1 = TC + .9, C2 = TC + 3.9, O1 = TM + 1.1, O2 = TM + 3.9, E1 = TF - .1, F1 = TF + 3.1, F2 = TF + 5.3, F3 = F2 + 3.5;
   MU.forEach(function (m, k) { CHOCS.push([S1 + k * DS + .12, .16]); }); if (A) CHOCS.push([G2, .2]); CHOCS.push([F2, .25]);
@@ -301,5 +301,5 @@ var Film = (function () {
     Object.keys(LOTS).forEach(function (k) { var m = new THREE.Mesh(fondre(LOTS[k]), M[k]); m.castShadow = k !== 'mur'; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }); LOTS = {};
     sc2 = new THREE.Scene(); cam2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); plan = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); plan.frustumCulled = false; sc2.add(plan); taille(360, 640); R.compile(scene, cam); dire(1);
   }
-  return { creer: creer, taille: taille, dessiner: dessiner, regard: regard, CHAPITRES: CHAPITRES, DUREE: DUREE, CHOCS: CHOCS, COUPE: TF - .5, K: K, ESSAI: CHAPITRES.map(function (c) { return c.photo; }).concat([5.5, 7.5]), L: function () { return [W, H]; }, alleger: function () { reflets = false; uRef.value = 0; }, infos: function () { return R.info.render; } };
+  return { creer: creer, taille: taille, dessiner: dessiner, regard: regard, CHAPITRES: CHAPITRES, DUREE: DUREE, CHOCS: CHOCS, COUPE: TF - .5, COUPE_ESCALE: TE, K: K, ESSAI: CHAPITRES.map(function (c) { return c.photo; }).concat([5.5, 7.5]), L: function () { return [W, H]; }, alleger: function () { reflets = false; uRef.value = 0; }, infos: function () { return R.info.render; } };
 })();

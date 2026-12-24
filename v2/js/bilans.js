@@ -398,7 +398,13 @@
     var parCardio = {};
     seriesIci.forEach(function (x) { var s = Se().secondesDeCardio(x, index[x.exercise_slug]); if (s) parCardio[x.exercise_slug] = (parCardio[x.exercise_slug] || 0) + s; });
     var cardios = Object.keys(parCardio).sort(function (a, b) { return parCardio[b] - parCardio[a] || (a < b ? -1 : 1); });
-    sortie.cardioDeTete = cardios.length ? { slug: cardios[0], nom: nomDe(cardios[0]), seul: cardios.length === 1 } : null;
+    // `sorties` : une par séance, dans l'ordre (des fractionnés d'une même séance font une sortie) ; ses mètres, sa montée et ses secondes, 0 quand rien n'est noté.
+    var sortiesDe = function (slug) {
+      return ici.slice().sort(function (a, b) { return a.jour < b.jour ? -1 : a.jour > b.jour ? 1 : 0; }).map(function (s) {
+        return (s.series || []).reduce(function (o, x) { var d = x && x.exercise_slug === slug ? Se().secondesDeCardio(x, index[slug]) : 0; return d ? { secondes: o.secondes + d, distance: o.distance + (Number(x.distance_m) || 0), denivele: o.denivele + (Number(x.denivele_m) || 0) } : o; }, { secondes: 0, distance: 0, denivele: 0 });
+      }).filter(function (o) { return o.secondes > 0; });
+    };
+    sortie.cardioDeTete = cardios.length ? { slug: cardios[0], nom: nomDe(cardios[0]), seul: cardios.length === 1, sorties: sortiesDe(cardios[0]) } : null;
 
     // Les tractions à la seule force des bras (24/12/2026) : `Modele.estTractionSansAide`, en reps des séries de travail. Le film en fait une échelle.
     sortie.tractions = travailIci.reduce(function (t, x) { return t + (Mo().estTractionSansAide(index[x.serie.exercise_slug], x.serie) ? x.serie.reps || 0 : 0); }, 0);

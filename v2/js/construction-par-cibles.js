@@ -219,7 +219,14 @@
     };
     // 0 : le bon étage, un muscle que la séance ne travaille pas encore ; 1 : le bon étage ; 2 : un jour qui ne travaille pas cette partie du corps, seulement quand la
     // semaine n'a aucun jour pour elle (23/12/2026 : des curls dans un jour de jambes parce que les jours du haut étaient pleins).
-    var rangDe = function (rt, slug) { return !memeEtage(rt, slug) ? 2 : dejaServi(rt, slug) ? 1 : 0; };
+    // Un jour pur : la plupart des muscles principaux de l'ajout doivent être de ceux de ses places (jamais un rowing le jour « pousser »).
+    var horsDuJour = function (rt, slug) {
+      var siens = [], ms = liste((cat[slug] || {}).muscles_primaires);
+      if (liste(rt.exercices).some(function (l) { return liste(l.jourPur).some(function (m) { return (G.MOTIFS[m] || []).indexOf(slug) >= 0; }); })) return false;
+      liste(rt.exercices).forEach(function (l) { if (l.jourPur) siens = siens.concat(liste((cat[l.exercise_slug] || {}).muscles_primaires)); });
+      return siens.length > 0 && ms.filter(function (m) { return siens.indexOf(m) >= 0; }).length * 2 <= ms.length;
+    };
+    var rangDe = function (rt, slug) { return !memeEtage(rt, slug) || horsDuJour(rt, slug) ? 2 : dejaServi(rt, slug) ? 1 : 0; };
     var ordre = rts.map(function (rt, r) { return r; }).sort(function (x, y) { return rts[x].exercices.length - rts[y].exercices.length || x - y; });
     for (var m = 0; m < motifs.length; m++) for (var passe = 0; passe < 3; passe++) for (var k = 0; k < ordre.length; k++) {
       var r = ordre[k], session = {};
@@ -725,7 +732,7 @@
       var rt = rts[r], duree = ctx.budgetS === null ? null : Math.max(ctx.budgetS, ctx.dureeDe(rt)), rapports = manqueDesRapports(rts, cat);
       var tient = function () {
         var t = totaux(), vs = volumeDeLaSeance(rt, cat);
-        return t[g] > avant[g] + 1e-9 && noms.every(function (h) { return t[h] <= cibles[h].plafond + 1e-9 && (manqueA(t, h) <= manqueA(avant, h) + 1e-9 || (choisi(g) && choisi(h) && t[h] >= (avant[h] < cibles[h].min ? repere(h) : cibles[h].min) - 1e-9)); }) &&
+        return t[g] > avant[g] + 1e-9 && noms.every(function (h) { return t[h] <= Math.max(cibles[h].plafond, avant[g] < 1e-9 ? avant[h] : 0) + 1e-9 && (manqueA(t, h) <= manqueA(avant, h) + 1e-9 || (choisi(g) && choisi(h) && t[h] >= (avant[h] < cibles[h].min ? repere(h) : cibles[h].min) - 1e-9)); }) &&
           (!choisi(g) || manqueDesChoisis(t) < manqueDesChoisis(avant) - 1e-9) &&
           Object.keys(vs).every(function (m) { return vs[m] <= G.PAR_SEANCE + 1e-9; }) && manqueDesRapports(rts, cat) <= rapports + 1e-9 && (duree === null || ctx.dureeDe(rt) <= duree + 1e-9);
       };
@@ -826,8 +833,14 @@
       var v = volumeDeLaSeance(rts[r], cat);
       return Object.keys(v).some(function (m) { return v[m] > G.PAR_SEANCE + 1e-9; });
     };
+    // 24/12/2026 — une semaine à jours purs ne peut pas loger un tirage le jour « pousser » : l'équilibre ne se paie pas en faisant sortir un muscle de sa plage.
+    var cibles = ctx.cibles && rts.some(function (rt) { return liste(rt.exercices).some(function (l) { return l.jourPur; }); }) ? ctx.cibles.groupes : {};
+    var horsPlage = function () {
+      var v = volumeDeLaSemaine(rts, cat);
+      return Object.keys(cibles).filter(function (g) { return totalDuGroupe(v, cibles[g]) < cibles[g].min - 1e-9; }).length;
+    };
     for (var tour = 0; tour < 12; tour++) {
-      var sous = E.rapportsSousLaMarche(rts, cat), meilleur = null, manque = manqueDesRapports(rts, cat), planchers = sousLePlancher();
+      var sous = E.rapportsSousLaMarche(rts, cat), meilleur = null, manque = manqueDesRapports(rts, cat), planchers = sousLePlancher(), plages = horsPlage();
       if (!sous.length) break;
       var durees = ctx.budgetS === null ? [] : rts.map(ctx.dureeDe);
       sous.forEach(function (x) {
@@ -848,7 +861,7 @@
           var gestes = [f, g].filter(Boolean);
           gestes.forEach(function (x2) { x2.l.series = Number(x2.l.series) + x2.de; });
           var reste = manqueDesRapports(rts, cat);
-          var tient = reste < manque - 1e-9 && sousLePlancher() <= planchers && !(f && tropPleine(f.r)) &&
+          var tient = reste < manque - 1e-9 && sousLePlancher() <= planchers && horsPlage() <= plages && !(f && tropPleine(f.r)) &&
             (ctx.budgetS === null || !f || ctx.dureeDe(rts[f.r]) <= Math.max(ctx.budgetS, durees[f.r]) + 1e-9);
           gestes.forEach(function (x2) { x2.l.series = Number(x2.l.series) - x2.de; });
           if (!tient) return;

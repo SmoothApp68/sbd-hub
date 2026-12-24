@@ -1760,6 +1760,10 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .choix-mp .mp-sous{display:block;margin-top:4px;font-size:12px;font-weight:400;
   color:var(--texte-3)}
 .feuille-menu.machine-prise + .feuille-menu.machine-prise{margin-top:var(--e2)}
+/* 24/12/2026 — « Séance libre » : le nom d'un choix se lit comme un titre ; en séance, la ligne du coach qui se tait. */
+.seance-libre .choix-mp .mp-titre{font-size:15px;font-weight:600}
+.coach-se-tait:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:var(--e2);margin:0 0 var(--e2);font-size:13px;color:var(--texte-2)}
+.coach-se-tait .discret{min-height:44px;width:auto;margin:0;flex:0 0 auto}
 
 /* §9.20 — « J'ai mal » : la phrase de sécurité, factuelle, sous les choix ;
    la carte de reprise a trois choix, empilés (un pouce, une ligne). */
@@ -2372,7 +2376,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 /* 60-3 (ES §7 quindecies.7) — « Tes séances qui reviennent » : une carte par
    routine trouvée, sa case à gauche (le glyphe de « Faire de ce dossier un
    programme »), une ancienne dite en gris. La ligne de la bibliothèque est un
-   `.discret.bloc-large`, comme « Séance vide ». */
+   `.discret.bloc-large`, comme « Séance libre ». */
 .retrouver-seances{margin-bottom:var(--e2)}
 .retrouver-liste{margin:0 0 var(--e3)}
 .retrouver-carte{display:flex;align-items:flex-start;gap:var(--e2);width:100%;padding:11px 2px;

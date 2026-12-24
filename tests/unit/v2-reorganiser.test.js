@@ -200,7 +200,7 @@ describe('⚠️ le glissement ne part que de la poignée', () => {
     });
     // Une pièce de décor SANS clé : le composant doit l'ignorer.
     const pied = document.createElement('button');
-    pied.textContent = 'Séance vide';
+    pied.textContent = 'Séance libre';
     c.appendChild(pied);
     document.body.appendChild(c);
     placer(c);

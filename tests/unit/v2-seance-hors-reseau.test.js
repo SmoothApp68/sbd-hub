@@ -1,8 +1,8 @@
 //
-// Sans réseau, à froid : on peut démarrer une routine (copie du téléphone) ou une séance vide.
+// Sans réseau, à froid : on peut démarrer une routine (copie du téléphone) ou une séance libre.
 //
 // Défaut établi par lecture (28/11/2026) : les routines n'avaient aucun magasin local (`Donnees.mesRoutines` = requête directe) et
-// `rendreSaisie` faisait un `return` sur l'échec AVANT la liste — « Séance vide » (branchée seulement par `rendreListeRoutines`)
+// `rendreSaisie` faisait un `return` sur l'échec AVANT la liste — « Séance libre » (branchée seulement par `rendreListeRoutines`)
 // disparaissait donc aussi. On rejoue les VRAIES fonctions d'app.js (extraites) dans un bac à sable, avec le vrai `rendu.js`.
 //
 // Environnement jsdom (PAS de docblock `node`) : `rendu.js` se termine par `this`.
@@ -21,7 +21,7 @@ function saisie(etat) {
     Rendu: window.THRendu, Routines, doc: document,
     $: (id) => document.getElementById(id),
     modeModifier: false, ecranCourant: 'saisie', local: { exercices: [], seances: [] },
-    demarrerSeance: (r) => { demarres.push(r); },
+    ouvrirSeanceLibre: () => { demarres.push('libre'); },
     demarrerRoutineParId: (id) => { demarres.push(id); },
     chargerRoutines: async () => false,
     dossiersDeProgramme: () => [], routinesDuDossier: () => [], programmeDuDossier: () => null,
@@ -34,11 +34,11 @@ function saisie(etat) {
 const boutons = (c) => Array.from(c.querySelectorAll('button')).map((b) => b.textContent.trim());
 
 describe('à froid, sans réseau, sans copie locale des routines', () => {
-  test('« Séance vide » reste proposée (elle ne dépend pas des routines)', () => {
+  test('« Séance libre » reste proposée (elle ne dépend pas des routines)', () => {
     const { cible, demarres } = saisie();
-    expect(boutons(cible)).toContain('Séance vide');
-    Array.from(cible.querySelectorAll('button')).find((b) => /^Séance vide$/.test(b.textContent.trim())).click();
-    expect(demarres).toEqual([null]);
+    expect(boutons(cible)).toContain('Séance libre');
+    Array.from(cible.querySelectorAll('button')).find((b) => /^Séance libre$/.test(b.textContent.trim())).click();
+    expect(demarres).toEqual(['libre']);
   });
   test('le message d’échec et « Réessayer » restent', () => {
     const { cible } = saisie();

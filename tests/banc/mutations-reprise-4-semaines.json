@@ -3,7 +3,7 @@
     "ancien": "{ apres: 28, part: 0.9, surOui: true, remontee: 'marche', figure: 'choix' }", "nouveau": "{ apres: 28, part: 0.85, surOui: true, remontee: 'marche', figure: 'choix' }",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"] },
   { "nom": "ca-force-ignore", "fichier": "v2/js/moteur.js",
-    "ancien": "var forcee = reserve !== null && reserve <= RESERVE_PLANCHER;", "nouveau": "var forcee = false;",
+    "ancien": "var forcee = tentee !== null || (reserve !== null && reserve <= RESERVE_PLANCHER);", "nouveau": "var forcee = tentee !== null;",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"] },
   { "nom": "episode-qui-vote", "fichier": "v2/js/moteur.js",
     "ancien": "Object.assign({}, se, { neutre: true, reprise: true })", "nouveau": "Object.assign({}, se, { reprise: true })",

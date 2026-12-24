@@ -20483,12 +20483,17 @@
   var DOSSIER_DU_PROGRAMME = 'Mon programme';
   var retrouver = null;   // { routines: [{ deduite, cochee, faite }], dossier, erreur, enCours }
 
+  // Un exercice d'un programme refait garde-t-il sa grosse série et ses séries plus légères ? La porte du moteur, avec le profil.
+  function avecReculsPourMoi() {
+    var index = Modele.indexerExercices(local.exercices), debutant = Profil.estDebutant(profil), plus65 = Profil.plus65DuProfil(profil, new Date()) === true;
+    return function (slug) { return Moteur.reculsPossibles({ famille: Plan.cleDePlancherDe(index, slug), objectif: Profil.objectifDe(profil), debutant: debutant, plus65: plus65 }); };
+  }
   async function ouvrirSeancesQuiReviennent() {
     // Les noms uniques, les repos et le rang lisent la bibliothèque : on la
     // charge si elle ne l'est pas encore.
     if (etatRoutines.code !== 'ok') await chargerRoutines();
     retrouver = {
-      routines: faits.programmeDeduit(corpus()).map(function (d) {
+      routines: faits.programmeDeduit(corpus(), avecReculsPourMoi()).map(function (d) {
         return { deduite: d, cochee: d.cochee, faite: false };
       }),
       dossier: null, erreur: '', enCours: false
@@ -20511,7 +20516,7 @@
         var nom = Modele.nommer(index, e.exercise_slug);
         return e.reps === null
           ? nom + ' ' + e.series + (e.series > 1 ? ' séries' : ' série')
-          : nom + ' ' + e.series + '\u00a0\u00d7\u00a0' + e.reps;
+          : nom + ' ' + seriesFois(e);
       }).join(' \u00b7 '),
       // « le 26 juil. » porte déjà son point : la phrase n'en ajoute pas un second.
       ancienne: !d.cochee && jour ? ('Pas faite depuis ' + Modele.quand(jour)).replace(/\.?$/, '.') : null,
@@ -20716,7 +20721,7 @@
     var c = corpus();
     var habitudes = faits.habitudes(c);
     if (!habitudes) return null;
-    var deduit = faits.programmeDeduit(c);
+    var deduit = faits.programmeDeduit(c, avecReculsPourMoi());
     if (!deduit.length) return null;
     var avant = Semaine.decalerSemaine(Semaine.bornesSemaine(faits.derniereSeance(c)).lundi, 1).lundi;
     var volume = volumeDuCoach(avant.toISOString());
@@ -20814,7 +20819,7 @@
       if (k < 0) return;
       // Les séries restent celles de la place (comme `neVeuxPas` et `remplacePar`).
       if (t.ligne === null) rt.exercices.splice(k, 1);
-      else rt.exercices[k] = Object.assign({}, t.ligne, { series: rt.exercices[k].series });
+      else rt.exercices[k] = Object.assign({}, t.ligne, { series: Modele.seriesDeLaLigne(rt.exercices[k]) });
     });
     // Fondues AVANT `associer` : une ligne, une entrée de structure (deux voisins identiques feraient un seul bloc).
     habillees = Construction.fondreLesVoisins(habillees);

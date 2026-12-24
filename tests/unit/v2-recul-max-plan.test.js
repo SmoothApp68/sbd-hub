@@ -258,7 +258,7 @@ describe('251 D2 — la grosse série ratée', () => {
     f2.exercices[0].reculs.vise += 2;
     expect(T.verifierPlan(f2, e).erreurs.filter((m) => m.indexOf('I135') === 0).length).toBeGreaterThan(0);
     const f3 = clone(p);
-    { const l = f3.exercices[0].lignes.filter((q) => q.type === 'recul').pop(); if (l.recul) l.recul.vise += 1; else l.vise += 1; }
-    expect(T.verifierPlan(f3, e).erreurs.filter((m) => m.indexOf('I135') === 0).length).toBeGreaterThan(0);
+    { const l = f3.exercices[0].lignes.filter((q) => q.type === 'recul').pop(); l.recul.vise += 1; l.recul.charge += 2.5; l.fantome.charge += 2.5; }   // 24/12/2026 — plus de reps, plus lourd
+    expect(T.verifierPlan(f3, e).erreurs.filter((m) => m.indexOf('I78') === 0).length).toBeGreaterThan(0);
   });
 });

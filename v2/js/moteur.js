@@ -2841,17 +2841,26 @@
     });
     return { legeres: legeres, ouverts: ouverts };
   }
+  // 24/12/2026 — CE QU'UN FONDEMENT REFAIT GARDE, une seule liste. Une charge tenue ou rendue après un raté change la charge, jamais la décision de la personne : la zone qu'elle a choisie (`correction`,
+  // `zoneFigee`) reste au fondement, sinon le « Pourquoi » cesse de dire « choisie par toi ». `FONDEMENT_SANS_SEANCE` : la séance lue n'est pas celle du fondement d'origine, l'appelant la pose.
+  var FONDEMENT_SANS_SEANCE = ['habitude', 'correction', 'zoneFigee'];
+  var FONDEMENT_MINIMAL = ['date', 'reps', 'seance', 'deuxSeances'].concat(FONDEMENT_SANS_SEANCE);
+  function fondementGarde(f, cles) {
+    var garde = {};
+    cles.forEach(function (cle) { if (f && f[cle] !== undefined) garde[cle] = f[cle]; });
+    return garde;
+  }
   // La consigne de la fois qui suit un jour sans PASSÉ : la charge de travail ET le niveau de `base`, jamais au-dessus, sans ligne haute. Un état de `base` qui n'est pas
   // une progression ordinaire (reprise, silence, échelle…) reste tel quel ; la règle de bord (sous 3 reps, sans zone) rend aussi la charge de travail ET le niveau (27/11/2026, MOTEUR §9.39).
-  function retourDuJourSans(base, ouvert) {
+  // `lue` : la séance plus légère qui a rendu la charge de travail ; la suite dit ainsi la séance qu'elle a lue (I167), quand `date` reste celle de la dernière séance tenue.
+  function retourDuJourSans(base, ouvert, lue) {
     if (!base || ETATS_DU_RETOUR[base.etat] !== true || !base.ligne) return base;
     var P = nombre(base.palier), niv = nombre(base.niveau), ch = nombre(base.ligne.charge), vi = nombre(base.ligne.vise);
     if (P === null || !(P > 0) || niv === null || !(niv >= 1) || ch === null || ch < P - 1e-9) return base;
     var vise = memeCharge(ch, P) && vi !== null && vi >= 1 ? Math.min(niv, vi) : niv;
     // Le fondement est RECONSTRUIT minimal (comme le plafond, O4) : la date, les reps et la séance d'avant, jamais l'effort visé, la capacité ni un test.
-    var fo = base.fondement || {}, fm = {};
-    ['date', 'reps', 'seance', 'habitude', 'deuxSeances'].forEach(function (cle) { if (fo[cle] !== undefined) fm[cle] = fo[cle]; });
-    fm.jourSans = { retour: true, charge: ouvert.charge, date: ouvert.date, tenue: { charge: P, reps: niv, date: ouvert.tenue } };
+    var fm = fondementGarde(base.fondement, FONDEMENT_MINIMAL);
+    fm.jourSans = { retour: true, charge: ouvert.charge, date: ouvert.date, tenue: { charge: P, reps: niv, date: ouvert.tenue }, lue: lue };
     return copieDeConsigne(base, { etat: 'retour_jour_sans', ligne: { charge: P, vise: vise }, haut: null, fondement: fm });
   }
   function consigneApresUnZero(seances, avant, opt) {
@@ -2878,7 +2887,7 @@
     // R2 — la séance la plus récente est une séance légère PASSÉE : la fois d'après reprend la charge de travail et son niveau.
     if (Z && !Z.zero && base && js.legeres[instant(Z.debut)] !== undefined) {
       var ouvertZ = js.ouverts[js.legeres[instant(Z.debut)].z];
-      return ouvertZ !== undefined ? retourDuJourSans(base, ouvertZ) : base;
+      return ouvertZ !== undefined ? retourDuJourSans(base, ouvertZ, Z.debut) : base;
     }
     if (!Z || !Z.zero || !Modele().vote(Z, 'ouvreUnJourSans') || !base) return base;
     var Ch = nombre(Z.zero.charge);
@@ -3117,8 +3126,7 @@
       if (vise !== null && vise >= 1) {
         // O4 — le fondement est RECONSTRUIT minimal : ni `effortVise`, `approchee`, `cranGros`, `preuve` ni `test` ne survivent à une ligne
         // remplacée (I57, I61, I62, I68 passent par construction).
-        var fo = r.fondement || {}, fm = {};
-        ['date', 'reps', 'seance', 'habitude', 'deuxSeances'].forEach(function (cle) { if (fo[cle] !== undefined) fm[cle] = fo[cle]; });
+        var fm = fondementGarde(r.fondement, FONDEMENT_MINIMAL);
         drapeau.mord = true;
         drapeau.sans = Object.assign({}, r);
         fm.plafondZero = drapeau;
@@ -4036,14 +4044,13 @@
     //   · un jour sans (premier raté de loin d'une charge tenue) : une séance plus légère d'un recul, aux reps demandées ; passée, la charge de travail revient (`retour_jour_sans`), comme après un 0 rep.
     var sansP = ant.length > 1 && nombre(ant[ant.length - 2].palier) > P ? reculDUnJourSans(consigneRecue()) : null;
     if (sansP !== null && P < sansP.depuis && !memeCharge(P, sansP.depuis) && legerePasse(L, lo)) {
-      var tenait = sansP.jourSans, retour = rendre('progression', ligneDe(sansP.depuis, cible(tenait.reps)), null), foR = {};
-      if (retour.fondement.habitude !== undefined) foR.habitude = retour.fondement.habitude;
+      var tenait = sansP.jourSans, retour = rendre('progression', ligneDe(sansP.depuis, cible(tenait.reps)), null), foR = fondementGarde(retour.fondement, FONDEMENT_SANS_SEANCE);
       // La séance que la consigne lit est la dernière TENUE à cette charge : le raté et la séance plus légère sont dits « jour sans, pas lus », comme après un 0 rep.
       var tenueLa = ant.filter(function (se) { return instant(se.debut) === instant(tenait.tenue); })[0];
       foR.date = tenait.tenue;
       if (tenueLa) { foR.reps = seriesAuPalier(tenueLa).map(function (se) { return nombre(se.reps); }); foR.seance = seanceDuFondement(tenueLa); }
       return copieDeConsigne(retour, { etat: 'retour_jour_sans', palier: sansP.depuis, niveau: tenait.reps,
-        fondement: Object.assign(foR, { jourSans: { retour: true, charge: sansP.depuis, faites: tenait.faites, date: tenait.date, tenue: { charge: sansP.depuis, reps: tenait.reps, date: tenait.tenue } } }) });
+        fondement: Object.assign(foR, { jourSans: { retour: true, charge: sansP.depuis, faites: tenait.faites, date: tenait.date, tenue: { charge: sansP.depuis, reps: tenait.reps, date: tenait.tenue }, lue: L.debut } }) });
     }
     var manquee = chargeManquee();
     var unJour = manquee === null ? null : rateAvant !== null ? rateTenu : jourSansDuRate(jugementDe(A, []), manquee);
@@ -15576,12 +15583,14 @@
     var e1 = nature === 'charge' ? nombre(e.e1rm) : null;
     var sousLeSeuil = nature === 'charge' && e1 !== null && e1 > 0 && !(ref > CHAUFFE_SEUIL_MAX * e1 + 1e-9);
     var raison = null;
-    if (demande) raison = 'demande';
     // 20/11/2026 (§9.41 delta, I248) — UN PROGRAMME DU COACH : il choisit les chauffes, posées d'office avec « Annuler » (pas de carte à
     // accepter) ; sous 60 % du max estimé, rien, sauf en Forme, qui chauffe à toute charge (I250 : la raison « forme » y laissait une carte).
-    else if (e.duCoach === true && (!sousLeSeuil || e.forme === true)) raison = 'programme';
+    if (e.duCoach === true && (!sousLeSeuil || e.forme === true)) raison = 'programme';
     else if (e.premier === true && !sousLeSeuil) raison = 'muscle';
     else if (e.forme === true) raison = 'forme';
+    // 24/12/2026 — la demande dit SA raison, mais garde la montée que la proposition aurait eue : en Forme, un muscle déjà sollicité n'en retire rien, demandée ou non (I185).
+    var enForme = raison === 'forme';
+    if (demande) raison = 'demande';
     if (!raison) return rien;
     // 7. (253-X1) UNE ISOLATION DONT LES MUSCLES ONT DÉJÀ ÉTÉ TRAVAILLÉS par un exercice précédent de la séance : rien.
     if (!demande && e.isolation === true && e.premierExercice !== true && e.dejaTravaille === true) return rien;
@@ -15609,7 +15618,7 @@
     } else {
       situation = 'paliers';
       // « Déjà sollicité » ne retire rien à une chauffe proposée en Forme (une raison qui ne tient pas au muscle).
-      var dejaLu = raison === 'forme' ? false : e.deja_sollicite === true;
+      var dejaLu = enForme ? false : e.deja_sollicite === true;
       m = monteeDeChauffe(Object.assign({}, e, { origine: 'coach', n: null, peuDeTemps: seule, deja_sollicite: dejaLu }));
       lignes = m.marches.filter(function (q) { return q.charge !== null; }).map(function (q) { return [q.charge, q.reps]; });
       if (unique && lignes.length > 1) lignes = lignes.slice(0, 1);
@@ -15626,7 +15635,7 @@
     var calee = nature === 'charge' && e.referenceSource === 'saisie' && planRef !== null && planRef > 0 && Math.abs(planRef - ref) > 1e-9 ? { saisie: ref, plan: planRef } : null;
     var derniere = situation === 'paliers' && lignes.length ? lignes[lignes.length - 1][0] : null;
     return { mode: demande ? 'demande' : (auto ? 'auto' : 'proposer'), raison: raison, situation: situation, reference: ref, lignes: lignes,
-             phrase: phrase, annulable: auto || demande, peuDeTemps: seule, programme: raison === 'programme',
+             phrase: phrase, annulable: auto || demande, peuDeTemps: seule, programme: raison === 'programme', pas: nature === 'charge' ? m.pas : null,
              pourquoiSur: { raison: raison, situation: situation, peuDeTemps: seule, tempsMax: tempsMax, auto: auto && raison !== 'programme', corps: nature !== 'charge',
                             nature: nature, max: nature === 'charge' && !(e1 === null || e1 <= 0), muscle: e.muscle || null, calee: calee,
                             visee: nombre(e.reps), derniere: derniere, reference: ref, nombre: lignes.length } };
@@ -16097,7 +16106,9 @@
           if (ms !== null) total = Math.max(total, s.reps + ms);
         });
         var part = q.charge / (pctDuMaxEnSerieLongue(total, 0) / 100) / max;
-        if (garde === null || part < garde.part) garde = { part: part, exacte: m === null ? !tenue : m <= RECUL_MARGE_VISEE, charge: q.charge, reps: q.reps, marge: m, vise: q.vise, grosse: g.charge, grosseReps: g.reps };
+        // Entre deux mesures exactes, la plus faible ; une mesure exacte l'emporte sur un « au moins » ; entre deux « au moins », le plus haut est celui qui renseigne.
+        var exacte = m === null ? !tenue : m <= RECUL_MARGE_VISEE;
+        if (garde === null || (exacte === garde.exacte ? (exacte ? part < garde.part : part > garde.part) : exacte)) garde = { part: part, exacte: exacte, charge: q.charge, reps: q.reps, marge: m, vise: q.vise, grosse: g.charge, grosseReps: g.reps };
       });
       if (garde === null) continue;
       lues += 1;
@@ -16200,15 +16211,16 @@
     if (longue) corr = 0;
     var max = g / (pG / 100), part = rep ? rep.part : 1;
     // 14/12/2026 — la mesure d'un recul déjà fait (`maxMesure`, `chargePrecedente`) : jamais de hausse, jamais plus de 7,5 % de moins que ce recul.
-    var mesure = nombre(e.maxMesure), prec = nombre(e.chargePrecedente);
+    // Ses deux bornes valent à reps égales : un recul de plus de reps descend autant qu'il faut, un recul de moins de reps peut remonter (`visePrecedente`).
+    var mesure = nombre(e.maxMesure), prec = nombre(e.chargePrecedente), vp = nombre(e.visePrecedente);
     var surMesure = mesure !== null && mesure > 0 && mesure < max * part;
     if (surMesure) { max = mesure; part = 1; }
     var cible = auCentieme(max * part * (pR / 100) * (1 + corr));
     var borne = false;
     if (surMesure && prec !== null && prec > 0) {
       var plancher = auCentieme(prec * (1 - RECUL_PAS_MAX_EN_SEANCE));
-      if (cible < plancher) { cible = plancher; borne = true; }
-      if (cible > prec) cible = prec;
+      if (cible < plancher && !(vp !== null && rr > vp)) { cible = plancher; borne = true; }
+      if (cible > prec && !(vp !== null && rr < vp)) cible = prec;
     }
     var voisine = voisineDuRecul(e.salle, g, e.cran), charge = cranLePlusProche(voisine, g, cible);
     if (rep && rr >= rep.vise) {

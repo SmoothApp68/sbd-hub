@@ -298,6 +298,7 @@ describe('T-A2 / T-A2b / T-A3 / T-A3b — ce que remplace le plafond', () => {
     const o = Object.assign({}, OPT, { equipement: 'barre', correction: 'lourd', zoneAvantDuPlan: 'volume' });
     const c = M.consigneDExercice(gr, undefined, avantN(2), o).consigne;
     expect(c.etat).toBe('tenue_apres_zero');
+    expect(c.fondement.correction).toBeTruthy();   // 24/12/2026 (I27) — la zone choisie par la personne reste dite
     expect(c.ligne.charge).toBe(60);
     expect(pz(c).sans.etat).toBe('nouvelle_zone');
     expect(Number(pz(c).sans.ligne.charge)).toBeGreaterThanOrEqual(62.5);

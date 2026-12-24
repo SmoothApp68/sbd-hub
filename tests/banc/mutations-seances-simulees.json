@@ -1,0 +1,72 @@
+[
+  {
+    "nom": "zone-choisie-perdue",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "var FONDEMENT_SANS_SEANCE = ['habitude', 'correction', 'zoneFigee'];",
+    "nouveau": "var FONDEMENT_SANS_SEANCE = ['habitude'];",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-seances-simulees-coherentes.test.js"
+    ]
+  },
+  {
+    "nom": "annonce-datee-d-avant",
+    "fichier": "v2/js/plan.js",
+    "ancien": "if (retour167) lue167 = retour167;",
+    "nouveau": "",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-seances-simulees-coherentes.test.js"
+    ]
+  },
+  {
+    "nom": "recherche-sans-plafond",
+    "fichier": "v2/js/plan.js",
+    "ancien": "plusLegerDe(zeroPremiere, chargeDuPlafondZero(cs))",
+    "nouveau": "zeroPremiere",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-seances-simulees-coherentes.test.js"
+    ]
+  },
+  {
+    "nom": "forme-sur-le-calage",
+    "fichier": "v2/js/plan.js",
+    "ancien": " || xs[j].calage || xs[j].sansCoach) continue;",
+    "nouveau": ") continue;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-seances-simulees-coherentes.test.js"
+    ]
+  },
+  {
+    "nom": "demande-en-forme",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "var dejaLu = enForme ?",
+    "nouveau": "var dejaLu = raison === 'forme' ?",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-seances-simulees-coherentes.test.js"
+    ]
+  },
+  {
+    "nom": "haut-sans-source",
+    "fichier": "v2/js/plan.js",
+    "ancien": "cands.push({ charge: x.consigne.haut.charge, reps: [x.consigne.haut.vise] });",
+    "nouveau": ";",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-seances-simulees-coherentes.test.js"
+    ]
+  },
+  {
+    "nom": "zero-sans-source",
+    "fichier": "v2/js/plan.js",
+    "ancien": "if (nombre(d.zero) !== null) chiffres.charge.push(d.zero);",
+    "nouveau": "",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-seances-simulees-coherentes.test.js"
+    ]
+  }
+]

@@ -212,8 +212,8 @@
  {
   "nom": "programme-raison",
   "fichier": "v2/js/moteur.js",
-  "ancien": "else if (e.duCoach === true && (!sousLeSeuil || e.forme === true)) raison = 'programme';",
-  "nouveau": "",
+  "ancien": "if (e.duCoach === true && (!sousLeSeuil || e.forme === true)) raison = 'programme';\n    else if (e.premier",
+  "nouveau": "if (e.premier",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-chauffes-une-montee.test.js",

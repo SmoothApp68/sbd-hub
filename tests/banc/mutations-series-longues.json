@@ -20,8 +20,8 @@
  {
   "nom": "la-plus-forte",
   "fichier": "v2/js/moteur.js",
-  "ancien": "garde === null || part < garde.part",
-  "nouveau": "garde === null || part > garde.part",
+  "ancien": "(exacte ? part < garde.part : part > garde.part)",
+  "nouveau": "part > garde.part",
   "unitaires": [
    "tests/unit/v2-series-longues.test.js"
   ]

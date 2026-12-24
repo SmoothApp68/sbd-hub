@@ -1,0 +1,56 @@
+[
+ {
+  "nom": "une-seule-charge",
+  "fichier": "v2/js/plan.js",
+  "ancien": "if (autre !== null) { chL = autre.charge; ecL = autre.ecart; }",
+  "nouveau": "",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "plancher-toujours",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (cible < plancher && !(vp !== null && rr > vp)) {",
+  "nouveau": "if (cible < plancher) {",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "plafond-toujours",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (cible > prec && !(vp !== null && rr < vp)) cible = prec;",
+  "nouveau": "if (cible > prec) cible = prec;",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "i78-muet",
+  "fichier": "v2/js/plan.js",
+  "ancien": "(vl > vp ? cl > c + 1e-9 : vl < vp && cl < c - 1e-9)",
+  "nouveau": "false",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "au-moins-le-plus-bas",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "(exacte ? part < garde.part : part > garde.part)",
+  "nouveau": "part < garde.part",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "exacte-ignoree",
+  "fichier": "v2/js/moteur.js",
+  "ancien": ": part > garde.part) : exacte))",
+  "nouveau": ": part > garde.part) : false))",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ }
+]

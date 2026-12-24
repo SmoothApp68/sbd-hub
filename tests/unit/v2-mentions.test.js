@@ -43,7 +43,7 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
     config.NOTES_IA_OUVERTE = false;
     const t = JSON.stringify(M.page('confidentialite'));
     expect(t).not.toMatch(/Lire mes notes|L’IA :/);
-    expect(t).toMatch(/Dans l’Union européenne \(Irlande\), sauf ce que tu écris à « Demander au coach » et à « Parler au coach »/);
+    expect(t).toMatch(/Dans l’Union européenne \(Irlande\), sauf les mots d’entraînement de ce que tu écris à « Demander au coach » et à « Parler au coach »/);
   });
   test('ce que Trainbase garde se dit dans les deux états, avec les mots de l’accord, jamais « sans ton nom »', () => {
     const A = require('../../v2/js/assistant.js');

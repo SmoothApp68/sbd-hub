@@ -187,7 +187,7 @@
 
     var lignes = [];
     (series || []).forEach(function (s) {
-      if (!racine.THModele.estTravail(s)) return;
+      if (!racine.THModele.compteAuVolume(s)) return;
       var exo = cat[s.exercise_slug];
       if (!exo) return;
       lignes.push({ exo: exo, n: 1 });
@@ -321,7 +321,7 @@
     var cat = {}, total = {};
     (exercices || []).forEach(function (e) { if (e && e.slug) cat[e.slug] = e; });
     (series || []).forEach(function (s) {
-      if (!racine.THModele.estTravail(s)) return;
+      if (!racine.THModele.compteAuVolume(s)) return;
       var exo = cat[s.exercise_slug];
       if (!exo) return;
       var gs = [];
@@ -351,7 +351,7 @@
 
     var paquets = {}, ordre = [];
     (series || []).forEach(function (s) {
-      if (!racine.THModele.estTravail(s)) return;
+      if (!racine.THModele.compteAuVolume(s)) return;
       var exo = cat[s.exercise_slug];
       if (!exo) return;
       var lui = musclesPonderes(exo).filter(function (x) { return x.muscle === muscle; })[0];
@@ -448,7 +448,7 @@
   // n'est pas un exercice sans muscle : c'est un exercice dont on ne sait rien. L'écarter ferait afficher « 0 série de
   // travail » au premier démarrage, ce qui serait faux d'une autre manière.
   function estSerieDeMusculation(serie, exo) {
-    if (!racine.THModele.estTravail(serie)) return false;
+    if (!racine.THModele.compteAuVolume(serie)) return false;
     return !(exo && !porteDuVolume(exo));
   }
 

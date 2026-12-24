@@ -14368,6 +14368,15 @@ const SETS_IMPORTES = [
     const g2 = await etatM();
     ok('[M52] …et le menu du second n’agit que sur lui : le premier garde ses lignes',
       JSON.stringify(g2.blocs) === JSON.stringify(e1.blocs) && g2.blocs[0] === n0, JSON.stringify([n0, g2.blocs]));
+    // 24/12/2026 — « MACHINE PRISE » NE VAUT QUE POUR CE JOUR-LÀ : deux « Plus tard » et un frère plus haut, et la fin de séance ne propose rien pour la
+    // routine (elle disait « Frère Récent — ajouté » : « Reporter » aurait écrit le dépannage).
+    await page.click('#bandeau-seance .bandeau-fin');
+    await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
+    const finM = sp(await texte('#feuille-contenu'));
+    ok('[M52] DISCRIMINANT — la fin de séance s’ouvre', /Terminer/.test(finM), finM.slice(0, 120));
+    ok('[M52] DISCRIMINANT — après « Plus tard » et un frère de « Machine prise », la fin de séance ne dit aucun écart avec la routine',
+      !/s’écarte|ajouté|retiré|ordre des exercices/.test(finM), finM.slice(0, 200));
+    await fermerFeuille();
     await abandonner();
 
     // ── H. LE FAIT DU FRÈRE EST CELUI DE SA PAGE D'EXERCICE.
@@ -19934,14 +19943,14 @@ const SETS_IMPORTES = [
     const dit184 = await texteReglage();
     ok('[184] « Compte privé » (activé) dit : accord à donner, ce que voient l’inconnu, l’abonné, le mutuel, et la guilde',
       /attend ton accord/.test(dit184) && /inconnu voit ton pseudo et ton blason/.test(dit184) && /abonné ton niveau et ton fil/.test(dit184) &&
-        /mutuel tes séries et tes charges/.test(dit184) && /guilde ne voit tes séances qu’une fois son abonnement accepté/.test(dit184), dit184);
+        /mutuel toutes tes séries et tes charges/.test(dit184) && /guilde ne voit tes séances qu’une fois son abonnement accepté/.test(dit184), dit184);
     await page.click('#social-compte-prive');
     await attendreQue(async () => base.profiles[0].compte_prive === false);
     await attendreQue(async () => /sans demande/.test(await texteReglage()));
     const dit184b = await texteReglage();
     ok('[184] « Compte privé » (coupé) dit : suivi sans demande, le fil, la guilde voit les séances, le mutuel le détail',
       /sans demande/.test(dit184b) && /voit ton fil/.test(dit184b) && /guilde voit tes séances/.test(dit184b) &&
-        /mutuel voit aussi tes séries et tes charges/.test(dit184b), dit184b);
+        /mutuel voit aussi toutes tes séries et tes charges/.test(dit184b), dit184b);
     ok('[social] « Compte privé » coupé : écrit sur le profil (`compte_prive: false`), jamais `null`',
       base.profiles[0].compte_prive === false && base.journal.filter((j) => j.op === 'profil' && j.champs.compte_prive === null).length === 0,
       JSON.stringify(base.profiles[0].compte_prive));
@@ -29412,6 +29421,17 @@ const SETS_IMPORTES = [
         await jusqua(() => appels160() === avantDouleur + 1, 8000);
         await jusqua(() => page.evaluate(() => !document.querySelector('#feuille-contenu .assistant-attente')), 8000);
         return appels160() === avantDouleur + 1;
+      })(), String(appels160()));
+    ok('[DC160] DISCRIMINANT — un prénom, une ville et une charge hors de la consigne restent sur le téléphone ; l’écran garde la question tapée',
+      await (async () => {
+        const avant = appels160(), tapee = 'Julie fait 140 kg à Lyon, pourquoi pas moi ?';
+        await page.fill('#feuille-contenu .assistant-champ input', tapee);
+        await page.press('#feuille-contenu .assistant-champ input', 'Enter');
+        await jusqua(() => appels160() === avant + 1, 8000);
+        await jusqua(() => page.evaluate(() => !document.querySelector('#feuille-contenu .assistant-attente')), 8000);
+        const partie = (A160.appels[avant] || { corps: {} }).corps.question || '';
+        A160.appels.pop();
+        return /pourquoi pas moi/.test(partie) && !/julie|lyon|140/i.test(partie) && sp160((await textes160('.assistant-q')).slice(-1)[0]) === tapee;
       })(), String(appels160()));
     await page.fill('#feuille-contenu .assistant-champ input', 'mon genou qui craque');
     await page.press('#feuille-contenu .assistant-champ input', 'Enter');

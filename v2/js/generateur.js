@@ -1218,11 +1218,13 @@
     var faits = p.faits || {};
     // 266 — « Je n'en veux pas » sur une pause : la place reprend la barre (faisable, non écartée), la pause rejoint les écartées ; sinon le
     // chemin ordinaire.
+    // 24/12/2026 : si la barre a déjà sa place dans la séance, un autre exercice du même geste (jamais deux fois la même barre).
     var barreDePause = barreDeLaPause(vieux.exercise_slug);
-    if (barreDePause !== null && faisable(catalogue, p.materiel, faits, p.barre_traction)(barreDePause) && !contient(ecartes, barreDePause)) {
+    if (barreDePause !== null && !nouveau[r].exercices.some(function (x) { return x.exercise_slug === barreDePause; }) && faisable(catalogue, p.materiel, faits, p.barre_traction)(barreDePause) && !contient(ecartes, barreDePause)) {
       nouveau[r].exercices[k] = ligneNeuve(catalogue, barreDePause, vieux.motif, vieux, p);
       return { routines: nouveau, ecartes: ecartes, paireDefaite: accorderLesSupersets(catalogue, nouveau[r].exercices) };
     }
+    if (barreDePause !== null && !vieux.motif) vieux.motif = motifDe(barreDePause);   // une pause n'est dans aucun motif : celui de sa barre
     var pris = {};
     var liees = lieesDe(nouveau, r, k);
     // Les séances des places liées : l'exercice choisi ne doit être dans AUCUNE d'elles.
@@ -1949,7 +1951,7 @@
         r.exercices.forEach(function (x) {
           var s = x.exercise_slug;
           if (!contient(primaires(s), m)) return;
-          if (x.series >= SERIES_MAX || !comblable(s, cat) || !permis(s, 1, v, r)) return;
+          if (x.reculs > 0 || x.series >= SERIES_MAX || !comblable(s, cat) || !permis(s, 1, v, r)) return;
           if (!meilleur || x.series < meilleur.x.series) meilleur = { r: r, x: x };
         });
       });
@@ -2638,6 +2640,7 @@
     var o = { exercise_slug: slug, motif: motif, role: rang === null ? null : ROLES.charAt(rang), series: x.series,
              reps: repsDeLaPlace(x.reps, motif), prioritaire: contient(liste(p.priorites), slug),
              barre_fixe: demandeUneBarreFixe(slug, (catalogue || {})[slug]), chauffes: x.chauffes || 0 };
+    if (x.reculs > 0) { o.reculs = x.reculs; o.reps_recul = repsDeLaPlace(x.reps_recul, motif); }      // 24/12/2026 (écart 1.17) : les séries plus légères que la personne fait déjà
     if (x.chauffes_du_coach === true) o.chauffes_du_coach = true;      // 23/12/2026 (GEN-4) : un exercice que le coach ajoute garde sa marque
     // 266 — le superset que la personne fait déjà (`Routines.supersetsHabituels`) traverse l'habillage : son groupe et son compte.
     if (x.superset_habituel) {

@@ -119,9 +119,12 @@ describe('la coupe se juge sur la semaine : le repère de 4 séries par muscle',
     g.noter(0, 2);
     expect(g.degat(1, 1)).toBe(1);   // 4 → 3
   });
-  test('les reculs comptent, sans être coupés', () => {
+  test('les reculs comptent, sur la même ligne : les retirer se juge comme retirer une série', () => {
     const l = T.lignesDeLaStructure([{ slug: 'curl', tr: 3, rec: 2 }], [{ slug: 'mollets', n: 0 }]);
-    expect(l.exercices).toEqual([{ exercise_slug: 'curl', series: 3 }, { exercise_slug: 'curl', series: 2 }]);
+    expect(l.exercices).toEqual([{ exercise_slug: 'curl', series: 3, reculs: 2 }]);
+    const g = T.gardienDeLaSemaine([l], 0, CAT, []);
+    expect(g.degat(0, 3, 1)).toBe(0);   // 5 → 4
+    expect(g.degat(0, 3, 0)).toBe(1);   // 5 → 3
   });
   const coupe = (tr) => jour.map((e) => Object.assign({}, e, { tr }));
   test('un muscle passe sous le repère : la phrase le nomme, avec le nombre lu à sa source', () => {

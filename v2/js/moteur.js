@@ -2297,6 +2297,7 @@
     if (se && se.fin) vue.fin = se.fin;
     // 186 — la séance a reçu une consigne (un pari) : ses reps au-dessus du haut ne comptent que jusqu au haut (`reposPlafonne`).
     if (se && se.sousConsigne === true) vue.sousConsigne = true;
+    if (se && se.basDemandes) vue.basDemandes = se.basDemandes;
     return vue;
   }
 
@@ -4971,12 +4972,18 @@
   // DEPUIS COMBIEN DE SÉANCES UNE CHARGE N'AVANCE PLUS ? Le gain se mesure contre la MEILLEURE séance faite à cette charge, jamais contre la dernière : 7, 6, 7, 6 reps n'est pas un progrès une fois sur deux,
   // c'est une charge qui n'avance pas. Le compte part de la sortie de la zone : une charge qui y tenait et qui y revient (7, puis 8) avance. Gagner, c'est dépasser la meilleure série (réserve comprise) ou ce que les deux premières tenaient (8 et 6, puis 7 et 7). `parSeance` : les séries de chaque séance
   // de suite à cette charge, la plus récente en dernier. Rend 0 quand la dernière a gagné (ou qu'elle est seule). Une seule lecture, pour le jugement d'une charge et pour la recherche.
+  // Une rep gagnée sur N'IMPORTE QUELLE série est un gain (8, 7, 6 puis 8, 8, 8) : le total des reps dépasse alors celui de CHAQUE séance d'avant, à nombre de séries égal (les premières séries communes).
+  function totalDesPremieres(series, n) { return series.slice(0, n).reduce(function (t, se) { return t + (nombre(se.reps) || 0); }, 0); }
+  function plusDeRepsQueToutes(series, passees) {
+    return passees.length > 0 && passees.every(function (p) { var n = Math.min(p.length, series.length); return totalDesPremieres(series, n) > totalDesPremieres(p, n); });
+  }
   function seancesSansGain(parSeance, bas, reserveCible) {
-    var fait = null, tenu = null, n = 0;
+    var fait = null, tenu = null, passees = [], n = 0;
     (parSeance || []).forEach(function (series) {
       var f = capableDe(series, reserveCible), t = niveauDesPremieres(series);
-      if (f !== null && f >= bas) { fait = tenu = null; n = 0; return; }
-      n = fait === null || f > fait || t > tenu ? 0 : n + 1;
+      if (f !== null && f >= bas) { fait = tenu = null; passees = []; n = 0; return; }
+      n = fait === null || f > fait || t > tenu || plusDeRepsQueToutes(series, passees) ? 0 : n + 1;
+      passees.push(series);
       if (f !== null && (fait === null || f > fait)) fait = f;
       if (t !== null && (tenu === null || t > tenu)) tenu = t;
     });
@@ -4987,11 +4994,23 @@
   var INSTALLATION_SANS_GAIN = 2;
   // Les séances faites DE SUITE à la charge `P`, la plus récente en dernier (`liste` : `{ kg, series, suivie }`, `suivie` : sous une consigne du coach). Une charge quittée puis reprise repart à neuf, et les reps
   // faites plus lourd ne se comptent pas ici : seulement, quand `P` est toute nouvelle, la séance juste avant, plus lourde (moins lourd et pas une rep de plus : rien n'est gagné).
+  // Une séance demandée dans une AUTRE zone n'est pas de cette suite (`autreZone`) : 8 reps demandées et faites en 6-8 ne sont pas une séance ratée en 9-12. Un changement de zone repart à neuf.
   function suiteACetteCharge(liste, P) {
+    var coupe = (liste || []).map(function (e) { return e.autreZone === true; }).lastIndexOf(true);
+    if (coupe >= 0) liste = liste.slice(coupe + 1);
     var l = [], i = (liste || []).length - 1;
     if (i >= 0 && liste[i].suivie && liste[i].kg > P && !memeCharge(liste[i].kg, P)) return [liste[i].series];
     for (; i >= 0 && liste[i].suivie && memeCharge(liste[i].kg, P); i--) l.unshift(liste[i].series);
     return l;
+  }
+  // La séance a-t-elle été DEMANDÉE dans une autre zone que `zone` ? `basDemandes` : les bas de zone de ses consignes (`marquerLaZoneDemandee`). Inconnus : on ne l'écarte pas.
+  function demandeeDansUneAutreZone(se, zone) { return Array.isArray(se.basDemandes) && se.basDemandes.length > 0 && se.basDemandes.indexOf(zone.bas) < 0; }
+  // LA ZONE QU'UNE SÉANCE A REÇUE est un FAIT, écrit dans ses paris (`borne_basse`) : ni la zone d'aujourd'hui, ni celle que ses reps rangeraient, ni la ligne de routine d'aujourd'hui (elle n'est pas datée).
+  // Un pari sans zone connue : la zone choisie ce jour-là (`choisie`) ; sinon rien, la séance n'est pas écartée. `zonesRecues` : `{ [seance]: [bas de zone] }`.
+  function marquerLaZoneDemandee(se, id, zonesRecues, choisie) {
+    var bas = zonesRecues && id !== null && id !== undefined && zonesRecues[id] || [];
+    if (!bas.length && zoneParCle(choisie)) bas = [zoneParCle(choisie).bas];
+    return bas.length ? Object.assign({}, se, { basDemandes: bas }) : se;
   }
   // Rend `null` (la charge reste) ou `{ cause, seances, attendu, retour }` (`retour` : les reps d'où l'on repart).
   function jugerLaCharge(o) {
@@ -5008,7 +5027,7 @@
     // Une cible FIXE au haut de la zone (la montée par séance du débutant en Force : 5 reps en 3-5) : sortir de la zone, c'est déjà loin d'elle.
     if (seuil - fait >= (o.cibleFixe ? 1 : zone.loin)) return { cause: 'hors_zone', seances: 1, attendu: seuil, retour: o.cibleFixe ? zone.haut : zone.bas };
     var t0 = instant(o.avant), avants = suiteACetteCharge((o.avants || []).map(function (a) {
-      return { kg: nombre(a.palier), series: seriesAuPalier(a), suivie: a.sousConsigne === true && !(joursCivilsEntre(instant(a.debut), t0) > REPORT_FENETRE_JOURS) };
+      return { kg: nombre(a.palier), series: seriesAuPalier(a), autreZone: demandeeDansUneAutreZone(a, zone), suivie: a.sousConsigne === true && !(joursCivilsEntre(instant(a.debut), t0) > REPORT_FENETRE_JOURS) };
     }), P);
     if (!avants.length) return null;
     var sansGain = seancesSansGain(avants.concat([o.series]), zone.bas, o.reserveCible), faitAvant = capableDe(avants[avants.length - 1], o.reserveCible);
@@ -8811,7 +8830,8 @@
     if (!relectures.cles.has(cle)) relectures.cles.set(cle, consigneDeLaSeanceDeCalcul(liste, i, avant, o, relue));
     return relectures.cles.get(cle);
   }
-  function consigneDeLaSeanceDeCalcul(liste, i, avant, o, relue) {
+  // La zone CHOISIE d'une séance passée, lue à sa fin ; `undefined` : la séance n'a pas de date, rien ne se lit.
+  function zoneChoisieDeLaSeance(liste, i, avant, corrections) {
     var se = liste[i];
     var tL = instant(se.debut);
     var suivante = null;
@@ -8820,8 +8840,12 @@
       if (t !== null && t > tL) { suivante = liste[k]; break; }
     }
     var borne = finEffective(se, suivante, avant);
-    var correction = o.corrections && borne !== null
-      ? correctionAu(o.corrections, new Date(borne + 1).toISOString()) : (o.correction || null);
+    return borne === null ? undefined : correctionAu(corrections, new Date(borne + 1).toISOString());
+  }
+  function consigneDeLaSeanceDeCalcul(liste, i, avant, o, relue) {
+    var se = liste[i];
+    var datee = o.corrections ? zoneChoisieDeLaSeance(liste, i, avant, o.corrections) : undefined;
+    var correction = datee !== undefined ? datee : (o.correction || null);
     // §10 bis (16/10/2026) — la salle déclarée aussi : la zone d'une séance passée à la plus lourde est la zone gelée,
     // la même que celle d'aujourd'hui (sinon le report verrait une « nouvelle zone » que le gel a empêchée).
     return consignePour(liste.slice(0, i), se.debut,
@@ -14277,10 +14301,11 @@
     if (o.seancesSousConsigne && o.seancesSousConsigne.length) {
       var recues = {};
       o.seancesSousConsigne.forEach(function (id) { recues[id] = true; });
-      seances = seances.map(function (se, i) {
+      var duContrat = seances;
+      seances = duContrat.map(function (se, i) {
         var g = groupes[i];
         var id = g && g.seance ? g.seance.id : null;
-        return id !== null && id !== undefined && recues[id] === true ? Object.assign({}, se, { sousConsigne: true }) : se;
+        return id !== null && id !== undefined && recues[id] === true ? marquerLaZoneDemandee(Object.assign({}, se, { sousConsigne: true }), id, o.zonesRecues, o.correctionsDeZone ? zoneChoisieDeLaSeance(duContrat, i, avant, o.correctionsDeZone) : null) : se;
       });
     }
     // §9.1.1 (48b-7) — LE RANG 2 EST BRANCHÉ. Il attendait ici depuis

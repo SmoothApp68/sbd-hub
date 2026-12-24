@@ -1314,6 +1314,7 @@
     cible.appendChild(t);
     if (vue.aide) cible.appendChild(el('p', 'feuille-aide', vue.aide));
     var menu = el('div', 'feuille-menu');
+    if (vue.avant) entreeMenu(menu, vue.avant.libelle, { surClic: vue.avant.surClic });   // ce qui se fait avant un geste sans retour
     entreeMenu(menu, vue.libelle || 'Confirmer',
       { classe: vue.danger ? 'danger' : '', surClic: vue.surConfirmer });
     // 84 — un libellé d'annulation au choix (« Pas maintenant ») ; défaut inchangé.
@@ -1892,24 +1893,29 @@
     return bloc;
   }
 
+  // 173 (« Vivant ») — des nombres en barres horizontales `--donnees` : largeur proportionnelle au plus grand, le nombre à droite. Lu par « Volume par
+  // muscle » et par « Tes médailles ». `lignes` : `[{ libelle, n }]`.
+  function barresDuBloc(lignes) {
+    var grille = el('div', 'bloc-zones');
+    var plusGrand = Math.max.apply(null, lignes.map(function (z) { return Number(z.n) || 0; }).concat([0]));
+    lignes.forEach(function (z) {
+      var item = el('span', 'bloc-zone');
+      item.appendChild(el('span', 'bz-nom', z.libelle));
+      item.appendChild(doc.createTextNode(' '));
+      var piste = el('i', 'bz-piste');
+      var barre = el('i', 'bz-barre');
+      barre.style.width = (plusGrand > 0 ? Math.round((Number(z.n) || 0) / plusGrand * 100) : 0) + '%';
+      piste.appendChild(barre);
+      item.appendChild(piste);
+      item.appendChild(el('b', null, grand(z.n)));
+      grille.appendChild(item);
+    });
+    return grille;
+  }
   function blocVolume(v) {
     var bloc = coquilleBloc('Volume par muscle', v.quand, false);
     if (v.zones && v.zones.length) {
-      // 173 (« Vivant ») — les mêmes nombres, en barres horizontales `--donnees` : largeur proportionnelle au plus grand, le nombre à droite.
-      var grille = el('div', 'bloc-zones');
-      var plusGrand = Math.max.apply(null, v.zones.map(function (z) { return Number(z.series) || 0; }).concat([0]));
-      v.zones.forEach(function (z) {
-        var item = el('span', 'bloc-zone');
-        item.appendChild(el('span', 'bz-nom', z.libelle));
-        item.appendChild(doc.createTextNode(' '));
-        var piste = el('i', 'bz-piste');
-        var barre = el('i', 'bz-barre');
-        barre.style.width = (plusGrand > 0 ? Math.round((Number(z.series) || 0) / plusGrand * 100) : 0) + '%';
-        piste.appendChild(barre);
-        item.appendChild(piste);
-        item.appendChild(el('b', null, grand(z.series)));
-        grille.appendChild(item);
-      });
+      var grille = barresDuBloc(v.zones.map(function (z) { return { libelle: z.libelle, n: z.series }; }));
       bloc.appendChild(grille);
     } else {
       bloc.appendChild(el('div', 'bloc-rien', v.vide || 'Aucune séance.'));
@@ -2154,6 +2160,34 @@
     } else ligneR.appendChild(doc.createTextNode('Aucun record pour l\u2019instant.'));
     bloc.appendChild(ligneR);
     if (v.surChoix) bloc.addEventListener('click', v.surChoix);
+    return bloc;
+  }
+
+  // 24/12/2026 — « TES MÉDAILLES » (maquette « Où tombent tes médailles », validée) : le total de l'année, ce qui domine (rien quand rien ne domine), puis
+  // les types, les exercices et les groupes. L'écran LIT `v` (`faits.medaillesDuSommaire`) : aucun compte, aucun mot décidé ici. Il ne s'ouvre pas.
+  function blocMedailles(v) {
+    var bloc = coquilleBloc('Tes médailles', 'en ' + v.an, true);
+    bloc.classList.add('neuf', 'bloc-medailles');
+    bloc.setAttribute('data-bloc', 'medailles');
+    var n = el('div', 'bloc-ligne bloc-heros');
+    var bout = el('span', 'bh-bout bh-premier');
+    bout.appendChild(el('span', 'bh-n', grand(v.total)));
+    bout.appendChild(doc.createTextNode(v.total > 1 ? ' médailles' : ' médaille'));
+    n.appendChild(bout);
+    bloc.appendChild(n);
+    if (v.domine) {
+      var d = el('div', 'bm-dit');
+      d.appendChild(el('p', 'bm-fait', v.domine.fait));
+      d.appendChild(el('p', 'bm-phrase', v.domine.dit));
+      bloc.appendChild(d);
+    }
+    [['Par type de record', v.types, !!v.domine], ['Par exercice', v.exercices], ['Par groupe de muscles', v.groupes]].forEach(function (x) {
+      if (!x[1].length) return;
+      bloc.appendChild(el('p', 'bm-titre', x[0]));
+      var barres = barresDuBloc(x[1]);
+      if (x[2]) barres.classList.add('bm-domine');
+      bloc.appendChild(barres);
+    });
     return bloc;
   }
 
@@ -2915,6 +2949,11 @@
     cible.appendChild(blocExercices(vue.exercices));
     if (vue.mois) cible.appendChild(blocMois(vue.mois));
     if (vue.records) cible.appendChild(blocRecords(vue.records));
+    // « Tes médailles » arrive après la première peinture : sa place est gardée ici ; redessiné entre-temps, la place n'est plus dans l'écran.
+    if (vue.medailles) {
+      var place = cible.appendChild(el('div'));
+      vue.medailles(function (v) { if (v && place.parentNode === cible) cible.replaceChild(blocMedailles(v), place); });
+    }
     var retro = [], noms = [];
     // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle (sans bilan de 6 mois) : « Ton parcours » garde tout.
     if (vue.parcours && (vue.parcours.phrase || vue.parcours.cartes > 0)) { retro.push(blocParcours(vue.parcours)); noms.push('ton parcours'); }
@@ -9133,7 +9172,7 @@
   // SVG (un carré ouvert, une flèche vers le haut), jamais une image.
   // Signaler un compte (13/12/2026) : les motifs, un mot facultatif, « Envoyer » ; puis la phrase et « Bloquer ».
   // vue = { titre, motifs:[{cle,libelle}], choisi, etat:'choix'|'envoi'|'envoye'|'erreur', message, surChoisir(cle), surMot(t),
-  //         mot, surEnvoyer(), surBloquer(), surFermer(), texteBloquer, confirmerBloquer, effetBloquer }
+  //         mot, surEnvoyer(), surBloquer(), texteBloquer, confirmerBloquer, effetBloquer }
   function rendreFeuilleSignalement(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre));
@@ -9142,8 +9181,6 @@
       var b1 = el('button', 's-btn s-b2', vue.texteBloquer); b1.type = 'button'; b1.id = 'signal-bloquer';
       b1.addEventListener('click', function () { if (!confirmerAuSecondToucher(b1, vue.confirmerBloquer, vue.effetBloquer)) vue.surBloquer(); });
       cible.appendChild(b1);
-      var b2 = el('button', 's-btn s-b2', 'Fermer'); b2.type = 'button'; b2.id = 'signal-fermer';
-      b2.addEventListener('click', vue.surFermer); cible.appendChild(b2);
       return cible;
     }
     (vue.motifs || []).forEach(function (m) {
@@ -9168,7 +9205,7 @@
 
   // « Écrire à l'équipe » (18/12/2026, maquette validée) : la catégorie, un texte libre, « Envoyer » ; puis « Merci, c'est bien reçu. ».
   // vue = { phrases (THRetours.PHRASES), categories:[{cle,libelle}], choisie, texte, etat:'saisie'|'envoi'|'envoye'|'erreur', message,
-  //         surChoisir(cle), surTexte(t), surEnvoyer(), surFermer() }
+  //         surChoisir(cle), surTexte(t), surEnvoyer() }
   function rendreFeuilleRetour(cible, vue) {
     vider(cible);
     var P = vue.phrases;
@@ -9178,8 +9215,6 @@
       m.appendChild(el('b', '', P.merci));
       m.appendChild(el('span', 'feuille-aide', P.merciSuite));
       cible.appendChild(m);
-      var f = el('button', 's-btn s-b2', P.fermer); f.type = 'button'; f.id = 'retour-fermer';
-      f.addEventListener('click', vue.surFermer); cible.appendChild(f);
       return cible;
     }
     cible.appendChild(el('p', 'feuille-aide', P.quoi));
@@ -9214,15 +9249,21 @@
       var li = el('li', 'installer-etape');
       li.appendChild(el('b', 'installer-n', String(i + 1)));
       var d = el('div', '', texte);
-      if (i < 2) {
+      // Ce que Safari montre à cette étape, dessiné : les deux menus possibles (trois traits, trois points), Partager ; puis l'entrée de la liste.
+      var puces = i === 0 ? [[['M4 7h16M4 12h16M4 17h16', 'M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0'], 'Menu'], [['M12 3v12M8 7l4-4 4 4M6 11v9h12v-9'], 'Partager']]
+        : i === 1 ? [[['M12 5v14M5 12h14'], 'Sur l’écran d’accueil']] : [];
+      if (puces.length) d.appendChild(doc.createElement('br'));
+      puces.forEach(function (p) {
         var puce = el('span', 'puce-ios');
-        var ico = svg('svg', 'ico-part', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
-        ico.appendChild(svg('path', '', { d: i === 0 ? 'M12 3v12M8 7l4-4 4 4M6 11v9h12v-9' : 'M12 5v14M5 12h14' }));
-        puce.appendChild(ico);
-        puce.appendChild(doc.createTextNode(i === 0 ? ' Partager' : ' Sur l\u2019\u00e9cran d\u2019accueil'));
-        d.appendChild(doc.createElement('br'));
+        p[0].forEach(function (trait, n) {
+          if (n) puce.appendChild(doc.createTextNode('ou'));
+          var ico = svg('svg', 'ico-part', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+          ico.appendChild(svg('path', '', { d: trait }));
+          puce.appendChild(ico);
+        });
+        puce.appendChild(doc.createTextNode(p[1]));
         d.appendChild(puce);
-      }
+      });
       li.appendChild(d);
       liste.appendChild(li);
     });
@@ -12508,16 +12549,8 @@
         : 'Le coach qui s’explique.';
     }
     if (vue.pseudo) vue.pseudo.hidden = !inscription;
-    // 70 — « Mot de passe oublié ? » sous la phrase de l'inscription (`oubliSous`) : c'est la seule issue d'une
-    // adresse déjà inscrite. Sinon, à sa place sous le mot de passe, et caché à l'inscription.
-    if (vue.oubli) {
-      vue.oubli.hidden = inscription && !vue.oubliSous;
-      if (vue.oubliSous && vue.message && vue.message.parentNode) {
-        vue.message.parentNode.insertBefore(vue.oubli, vue.message.nextSibling);
-      } else if (vue.bouton && vue.bouton.parentNode && vue.oubli.nextSibling !== vue.bouton) {
-        vue.bouton.parentNode.insertBefore(vue.oubli, vue.bouton);
-      }
-    }
+    // « Mot de passe oublié ? » : à la connexion. Une adresse déjà inscrite le trouve sur l'écran du code (`btn-code-oubli`).
+    if (vue.oubli) vue.oubli.hidden = inscription;
     if (vue.aideMdp) vue.aideMdp.hidden = !inscription;
     // 212 — la case « 18 ans ou plus » et la ligne des conditions n'existent qu'à l'inscription.
     if (vue.age18) vue.age18.hidden = !inscription;

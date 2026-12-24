@@ -36,6 +36,16 @@ describe('la séquence : l’ordre validé, un écran sans donnée n’apparaît
   test('ouverture · tonnes · muscle · avance · médailles · charge · plaque', () => {
     expect(cles(Annee.sequence3D(vue()))).toEqual(['ouverture', 'tonnes', 'muscle', 'avance', 'medailles', 'charge', 'plaque']);
   });
+  test('sous une médaille, le type écrit est celui de la série affichée, pas celui d’une autre série du jour', () => {
+    const v = vue();
+    v.medaillesAnnee = { total: 1, exercices: 1, medailles: [{ exercice: 'Squat (Barre)', charge: 100, reps: 8, jour: '2026-11-27',
+      types: [{ cle: 'lourde', charge: 110, reps: 3 }, { cle: 'serie', charge: 100, reps: 8 }] }] };
+    const lu = () => JSON.stringify(Annee.sequence3D(v).filter((e) => e.cle === 'medailles')[0]);
+    expect(lu()).toContain('Meilleure série');
+    expect(lu()).not.toContain('Charge la plus lourde');
+    v.medaillesAnnee.medailles[0].types.pop();           // aucun type de cette série : le premier
+    expect(lu()).toContain('Charge la plus lourde');
+  });
   test('sans fait de tête, sans gain, sans charge, sans médaille : ces écrans manquent', () => {
     const v = vue();
     v.bilan.tete = null; v.bilan.avance = null; v.bilan.charge = null; v.medaillesAnnee = { total: 0, medailles: [] };

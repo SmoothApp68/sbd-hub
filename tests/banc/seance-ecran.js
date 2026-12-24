@@ -18651,6 +18651,12 @@ const SETS_IMPORTES = [
     fk = await feuilleK();
     ok('[R60] K — « Avant / après » : les séances d’aujourd’hui à gauche, les nouvelles à droite, rien d’écrit',
       fk.titre === 'Avant / après' && fk.cases.length >= 6 && JSON.stringify(duProgramme().map((r) => [r.id, r.nom])) === JSON.stringify(avantK), JSON.stringify([fk, avantK]));
+    await page.goBack();
+    await attendreQue(async () => (await feuilleK()).titre === 'Changer de format');
+    ok('[R60] K — le retour du téléphone remonte d’un cran : de « Avant / après » à « Changer de format », la feuille reste',
+      (await feuilleK()).ouverte && (await feuilleK()).titre === 'Changer de format', JSON.stringify(await feuilleK()));
+    await clicK('Prendre ce format');
+    await attendreQue(async () => (await feuilleK()).titre === 'Avant / après');
     await clicK('Garder mon programme');
     await attendreQue(async () => !(await feuilleK()).ouverte);
     ok('[R60] K — « Garder mon programme » : la feuille se ferme, rien ne change',

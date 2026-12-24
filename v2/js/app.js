@@ -20872,6 +20872,7 @@
     rendreChoixDuFormat(c.entree, cle, null, {
       surRetour: rendreApercuDuProgramme,
       surPrendre: function (choisi) {
+        if (choisi.cle === cle) return rendreApercuDuProgramme();   // le format en cours : rien à refaire, les retouches restent
         ecrireLeFormat(choisi);
         ouvrirApercuProgramme({ garder: !!(c.nombre && c.nombre.garder) }).catch(function () {});
       }
@@ -20919,6 +20920,7 @@
       surRetour: actions.surRetour,
       surPrendre: function () { actions.surPrendre(choisi); }
     });
+    poserCran(actions.surRetour);   // le retour du téléphone remonte d'un cran, comme « Retour »
   }
 
   // ── « FORMAT DE LA SEMAINE » depuis Profil › Mon programme (maquette « choisir son format », §3) ────────────────────────────────
@@ -20987,6 +20989,7 @@
       surRemplacer: function () { remplacerMesSeances().catch(function (e) { console.error('Format non appliqué :', texteErreur(e)); }); },
       surGarder: fermerVoile
     });
+    poserCran(f.enCours ? null : function () { choisirLeFormatDuProfil(f.choisi.cle); });
   }
 
   async function remplacerMesSeances() {

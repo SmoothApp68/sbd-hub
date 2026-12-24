@@ -60,6 +60,7 @@
     sansBlocage: 'C’est un repère, tu peux essayer avant.',
     sansPrerequis: 'Les sources que j’ai lues ne citent aucun prérequis de force dans un autre mouvement.',
     repereCourant: 'Repère courant',
+    sensPerdu: 'Tu en veux davantage, ou tu n’en veux plus ? Redis-le-moi avec « ajoute » ou « enlève ».',
     horsListe: 'Je ne sais pas encore faire ça.',
     panne: 'Je ne peux pas répondre pour l’instant, réessaie plus tard.',
     chargeATaper: 'Tape la charge dans la feuille : elle ne part pas chez l’IA.',
@@ -137,7 +138,12 @@
     // 23/12/2026 (IAP-1) — LE REFUS part avec la demande : sans son mot, « arrête de me mettre des tractions » arrivait comme la demande contraire.
     'jamais aucun aucune ni non no rien sauf hormis excepte stop stoppe stopper arrete arreter arretes evite eviter evites refuse refuser interdit interdis ' +
     'inutile marre assez ras hais horreur laisse laisser tomber oublie oublier degage degager saute sauter diminue diminuer reduis reduire raccourcis ' +
-    'raccourcir allege alleger baisse baisser moitie fini finis finir').split(' ');
+    'raccourcir allege alleger baisse baisser moitie fini finis finir ' +
+    // 24/12/2026 (MED-3) — ce qu'on aime ou n'aime plus, et ce qui se compare avec « plus » : sans « envie », « j'ai plus envie de tractions » arrivait « j ai plus de tractions ».
+    'envie supporte supporter prefere preferer kiffe adore plait deplait dis faut faudrait rajoute rajouter souvent longtemps vite tot tard intense efficace varie ' +
+    'complet simple facile dur difficile fort forte dynamique regulier reguliere regulierement voir motive motivee').split(' ');
+  // « me gave », « me saoule » : une seule façon de dire que ça ne plaît pas. « Je me gave » parle de l'assiette : ce mot-là reste sur le téléphone.
+  var RE_ME_DEPLAIT = /\b(je |j')?(?:me |m')(?:gave|gonfle|saoule|soule|ennuie|lasse|enerve)(?:nt)?\b/g;
   var JAMAIS = /^(?:poids|corps|corporel\w*|gros\w*|gras\w*|maigre\w*|mince\w*|lourde?s?|legere?s?|obes\w*|ventre|tete)$/;
   var ENTIER_MAX = 7;                                      // un nombre de séances ou de jours ; ni un poids, ni une taille, ni un âge d'adulte
   var DUREE_MIN = 20, DUREE_MAX = 300, DUREE_PAS = 5;      // une durée de séance plausible, en minutes
@@ -271,6 +277,18 @@
   // Une virgule ou un point ENTRE deux chiffres (« 82,5 kg ») ne coupe pas.
   var COUPURES = /\s*(?:[;!?:\n]|[,.](?!\d)|\b(?:mais|parce que|parce qu['’]|car|puisque|puisqu['’]|donc|sauf que|sachant que|et que|alors que|sinon|et (?=je |j['’]))\b)\s*/i;
   var RE_AU_POIDS_DU_CORPS = /\bau poids (?:du|de) corps\b/g;
+  // LE SENS PERDU (24/12/2026, MED-3) : « plus » dit « davantage » ou « ne … plus », et c'est le mot d'à côté qui tranche (« j'ai plus LE CŒUR à … »,
+  // « je TOLÈRE plus les fentes »). Si ce mot est inconnu, il reste sur le téléphone, et la phrase n'aurait plus de sens sûr : elle ne part pas,
+  // l'app demande (`repliLocal`). « le plus … », « de plus » et « plus gros » se lisent sans ce mot.
+  function plusSansSonMot(q, base, biblio) {
+    var mots = motsDe(q);
+    var perdu = function (m) { return /^[a-z]{2,}$/.test(m || '') && m !== 'aupoidsducorps' && !JAMAIS.test(m) && motConnu(m, base, biblio) === null; };
+    return mots.some(function (m, i) {
+      if (m !== 'plus' || /^(?:le|la|les|de|en|non)$/.test(mots[i - 1] || '')) return false;
+      return perdu(mots[i + 1]) || (perdu(mots[i - 1]) && i + 1 < mots.length);
+    });
+  }
+  function sensPerdu(phrase, index, alias) { return plusSansSonMot(racine.THAssistant.normaliser(phrase), vocabulaireDeBase(), bibliotheque(index, alias)); }
   // `epurer(phrase, index, alias)` → `{ phrase, ecarte }` (ce qui part, et si la personne a parlé de son gabarit), ou `null` : RIEN ne part. Échec fermé :
   // toute autre phrase sensible, ou une demande où il ne reste aucun mot d'entraînement.
   // `parle` (facultatif, « Demander au coach ») : ce que la question peut dire de plus, `{ textes, nombres }` : les mots du coach et les charges que
@@ -296,7 +314,8 @@
       });
       return sansMotRareIsole(l, base, biblio);
     };
-    var q = A.normaliser(texte).replace(RE_AU_POIDS_DU_CORPS, 'aupoidsducorps');
+    var q = A.normaliser(texte).replace(RE_AU_POIDS_DU_CORPS, 'aupoidsducorps').replace(RE_ME_DEPLAIT, function (tout, je) { return je ? ' ' : 'me deplait'; });
+    if (!parle && plusSansSonMot(q, base, biblio)) return null;
     var chiffres = parle ? nombresDeLaQuestion(q, parle.nombres) : nombresQuiPartent(q, citeUnExercice(connus(q).join(' '), index, alias));
     var reste = connus(chiffres)
       .filter(function (m) { return !sansNombres || !/^\d/.test(m); }).join(' ').replace('aupoidsducorps', 'au poids du corps');
@@ -583,7 +602,11 @@
   function repliSansIA() { return { compris: null, texte: TEXTES.horsListe, puce: puce('profil') }; }
 
   // Rien d'entraînement à envoyer : la phrase fixe, sur le téléphone.
-  function repliLocal() { return { sujet: 'hors_liste', texte: TEXTES.horsListe, puces: [puce('profil')] }; }
+  // La phrase d'entraînement dont le sens s'est perdu en chemin reçoit une question ; toute autre, « Je ne sais pas encore faire ça. »
+  function repliLocal(phrase, index, alias) {
+    if (phrase && sensPerdu(phrase, index, alias)) return { sujet: 'sens_perdu', texte: TEXTES.sensPerdu, puces: [] };
+    return { sujet: 'hors_liste', texte: TEXTES.horsListe, puces: [puce('profil')] };
+  }
 
   var api = {
     trier: trier, repliLocal: repliLocal, epurer: epurer, epurerQuestion: epurerQuestion, listesPourLeModele: listesPourLeModele, valider: valider, actionDe: actionDe, repliSansIA: repliSansIA, panne: panne,

@@ -1476,57 +1476,74 @@
   }
   // 23/12/2026 (MOT1-4) — `equipement`, `ref`, `sens` : aux haltères, le rack change de pas à `bascule` (18, 20, puis 24) ; le pas lu sous 20 kg ne dit rien d'au-dessus. Les
   // charges se lisent alors dans la seule bande de `ref` (la même bascule que `repliDe`). Sans eux, ou sans bascule, toute la plage.
+  // 24/12/2026 — LE PLAN DE CHARGES D'UNE LISTE SE LIT UNE FOIS. Chercher un cran, c'est demander le pas de la salle à chaque cran franchi (`chargeVoisine`) : doser une reprise à
+  // 80 % descend d'une dizaine de crans, et chaque « Oui » de l'année rejoue son retour. Sur trois ans de séances, plus de la moitié du temps d'une consigne partait à relire les
+  // mêmes séances pour le même jour (banc de vitesse, profil à trois « Oui » : valider une série prenait trois fois plus de temps). Le résultat ne dépend que de la liste, du jour
+  // et de la bande lue : il se garde avec la liste (`WeakMap`, il part avec elle), et ne sert que si la liste porte encore LES MÊMES séances (une liste se relit parfois en place).
+  var memoPas = typeof WeakMap === 'function' ? new WeakMap() : null;
   function pasDeSalle(seances, avant, equipement, ref, sens) {
     var limite = instant(avant);
     if (limite === null) return null;
-    // MOTEUR §9.51 ter : « il y a 24 mois » est une DATE calendaire (`THPeriode`), jamais un débordement de `setMonth`.
-    var debut = racine.THPeriode.instantMoisAvant(limite, FENETRE_PAS_MOIS);
-    var plancher = debut.getTime();
-
-    var lourdes = {};
-    anterieures(seances, avant).forEach(function (se) {
-      if (instant(se.debut) < plancher) return;
-      var lourde = chargeLaPlusLourdeDe(se);
-      if (lourde === null) return;
-      lourdes[lourde] = true;
-    });
-
-    var bande = bandeDuRepli(equipement, ref, sens);
-    var distinctes = Object.keys(lourdes).map(Number).filter(function (c) { return bande === null || bande(c); }).sort(function (a, b) { return a - b; });
-    if (distinctes.length < 2) return null;
-
-    var ecarts = [];
-    var compte = new Map();
-    for (var i = 1; i < distinctes.length; i++) {
-      var e = auCentieme(distinctes[i] - distinctes[i - 1]);
-      if (e <= 0) continue;
-      ecarts.push(e);
-      compte.set(e, (compte.get(e) || 0) + 1);
+    var bandeLue = bandeDuRepli(equipement, ref, sens);
+    var cle = limite + '|' + (bandeLue === null ? '' : equipement + (bandeLue(Infinity) ? '|haut' : '|bas'));
+    var garde = memoPas !== null && Array.isArray(seances) ? memoPas.get(seances) : undefined;
+    if (garde === undefined || garde.seances.length !== seances.length || garde.seances.some(function (se, i) { return se !== seances[i]; })) {
+      garde = { seances: Array.isArray(seances) ? seances.slice() : [], pas: new Map() };
+      if (memoPas !== null && Array.isArray(seances)) memoPas.set(seances, garde);
     }
+    if (!garde.pas.has(cle)) garde.pas.set(cle, lire());
+    var lu = garde.pas.get(cle);
+    return lu === null ? null : { pas: lu.pas, nature: lu.nature };
 
-    var pas = null;
-    compte.forEach(function (n, e) {
-      if (n >= RECURRENCE_PAS && (pas === null || e < pas)) pas = e;
-    });
-    if (pas !== null && estMultipleDeDemi(pas)) return { pas: pas, nature: 'exact' };
+    function lire() {
+      // MOTEUR §9.51 ter : « il y a 24 mois » est une DATE calendaire (`THPeriode`), jamais un débordement de `setMonth`.
+      var debut = racine.THPeriode.instantMoisAvant(limite, FENETRE_PAS_MOIS);
+      var plancher = debut.getTime();
 
-    // ⚠️ SINON LE PAS EST APPROCHÉ, ET IL VAUT L'ÉCART MÉDIAN — aligné sur le
-    // §10.2 le 19/09/2026. Le code rendait le plus petit écart récurrent, ou
-    // rien du tout quand aucun ne revenait trois fois ; la spec dit « l'écart
-    // médian » depuis 48b-5a-1. Deux phrases pour un seul calcul, c'est le
-    // §2 undecies à l'envers, et c'est la spec qui tranche.
-    //
-    // Le plus petit convenait à un pas EXACT — les autres en sont des multiples
-    // — mais pas à un pas approché : sur des charges converties des livres, le
-    // plus petit écart est du bruit d'arrondi, la médiane décrit la salle.
-    // Arrondi au dixième : un pas approché ne prétend pas au centième.
-    //
-    // ⚠️ SANS EFFET SUR LES CHARGES PROPOSÉES : `chargeVoisine` ne lit le pas
-    // QUE s'il est exact (rang 1). Ce que ce pas décrit, c'est l'ordre de
-    // grandeur du cran de la salle, pour qui saura le lire.
-    var m = Modele().mediane(ecarts);
-    if (m === null) return null;
-    return { pas: auDixieme(m), nature: 'approche' };
+      var lourdes = {};
+      anterieures(seances, avant).forEach(function (se) {
+        if (instant(se.debut) < plancher) return;
+        var lourde = chargeLaPlusLourdeDe(se);
+        if (lourde === null) return;
+        lourdes[lourde] = true;
+      });
+
+      var distinctes = Object.keys(lourdes).map(Number).filter(function (c) { return bandeLue === null || bandeLue(c); }).sort(function (a, b) { return a - b; });
+      if (distinctes.length < 2) return null;
+
+      var ecarts = [];
+      var compte = new Map();
+      for (var i = 1; i < distinctes.length; i++) {
+        var e = auCentieme(distinctes[i] - distinctes[i - 1]);
+        if (e <= 0) continue;
+        ecarts.push(e);
+        compte.set(e, (compte.get(e) || 0) + 1);
+      }
+
+      var pas = null;
+      compte.forEach(function (n, e) {
+        if (n >= RECURRENCE_PAS && (pas === null || e < pas)) pas = e;
+      });
+      if (pas !== null && estMultipleDeDemi(pas)) return { pas: pas, nature: 'exact' };
+
+      // ⚠️ SINON LE PAS EST APPROCHÉ, ET IL VAUT L'ÉCART MÉDIAN — aligné sur le
+      // §10.2 le 19/09/2026. Le code rendait le plus petit écart récurrent, ou
+      // rien du tout quand aucun ne revenait trois fois ; la spec dit « l'écart
+      // médian » depuis 48b-5a-1. Deux phrases pour un seul calcul, c'est le
+      // §2 undecies à l'envers, et c'est la spec qui tranche.
+      //
+      // Le plus petit convenait à un pas EXACT — les autres en sont des multiples
+      // — mais pas à un pas approché : sur des charges converties des livres, le
+      // plus petit écart est du bruit d'arrondi, la médiane décrit la salle.
+      // Arrondi au dixième : un pas approché ne prétend pas au centième.
+      //
+      // ⚠️ SANS EFFET SUR LES CHARGES PROPOSÉES : `chargeVoisine` ne lit le pas
+      // QUE s'il est exact (rang 1). Ce que ce pas décrit, c'est l'ordre de
+      // grandeur du cran de la salle, pour qui saura le lire.
+      var m = Modele().mediane(ecarts);
+      if (m === null) return null;
+      return { pas: auDixieme(m), nature: 'approche' };
+    }
   }
 
   // 19/12/2026 (audit des branchements, cas du cran d'une pile ; MOTEUR « Delta du 19/12/2026 — le cran d'un exercice, une seule source ») — UNE SEULE
@@ -1720,13 +1737,15 @@
   function premiersDesJours(instants) {
     var sortie = [], dernier = null;
     instants.forEach(function (t) {
-      var k = numeroDuJour(jourCivil(t));
+      var k = numeroDuJourDeLInstant(t);
       if (k !== null && k === dernier) return;
       dernier = k;
       sortie.push(t);
     });
     return sortie;
   }
+  // Le numéro du jour civil d'un INSTANT (des millisecondes), sans passer par son texte : `numeroDuJour(jourCivil(t))`, la même valeur, pour qui lit des centaines de séances.
+  function numeroDuJourDeLInstant(t) { return typeof t === 'number' && isFinite(t) ? Modele().numeroDuJourDe(new Date(t)) : null; }
   // Les écarts, en jours, entre les 1res séances de jours civils consécutifs (au plus les 8 derniers) ; `null` sous deux jours distincts.
   function ecartsDesJours(instantsTries) {
     var d = premiersDesJours(instantsTries);
@@ -1820,24 +1839,36 @@
   // LES MOTS DE LA CARTE « ON REPART EN DOUCEUR ? » (l'accueil la pose, `app.js` ; aucun écran n'écrit ces mots). Elle ne promet que ce que le moteur fait : le départ plus léger
   // aux exercices avec une charge (la dose de la table), puis la remontée de CETTE coupure : une marche par séance jusqu'à la charge d'avant (`episodeEnMarches`), ou un cran par
   // séance après plus d'un an (`repriseDouceEnCours`, Q64). Ni la durée ni l'existence de l'absence (CADRAGE §3.1 bis), aucun pourcentage. `null` sans coupure.
+  // 24/12/2026 (relecture, REP-2 et REP-4) — `doses` (`{ doses, charges }`, `app.js chargesADoser`) : sur combien d'exercices à charge le coach partira plus léger. Tous : la
+  // phrase d'avant. Une partie seulement (les autres sont déjà refaits, ou le coach n'y a pas de charge de travail à doser) : la carte dit le nombre et ne promet rien pour les
+  // autres ; elle ne dit pas non plus « ta première séance », qui peut être déjà faite.
   var MOTS_DE_LA_REPRISE = { tete: 'On repart en douceur ?', oui: 'Oui', non: 'Non, comme d’habitude',
     depart: 'Aux exercices avec une charge, je pars plus léger qu’avant.',
+    departSur: function (n) { return 'Je pars plus léger qu’avant sur ' + (n === 1 ? Modele().enLettres(1) + ' exercice' : n + ' exercices') + '.'; },
     // Jusqu'où : la carte ne le promet pas (sous la zone, le but est la charge du bas de la zone, pas « ta charge d'avant ») ; le « Pourquoi » de
     // chaque exercice le dit, là où il se calcule (`pourquoiDuRetour`, `fondement.retrouve.depuis`).
     marche: 'Si ta première série est facile, la charge remonte dès la séance, sinon à la suivante. Chaque exercice dit jusqu’où.',
     // Second lot : après plus de douze semaines, la séance où un exercice revient garde la part de séries d'une semaine allégée (`consigneDuRetourEnSeries`).
     series: 'Ta première séance compte aussi moins de séries.',
     niveau: 'Ton niveau ne change pas.', noteOui: 'Noté : on repart en douceur.', noteNon: 'Noté : on repart comme d’habitude.' };
-  function invitationDeReprise(coupure) {
+  function invitationDeReprise(coupure, doses) {
     if (!coupure) return null;
     var M = MOTS_DE_LA_REPRISE;
     var suite = coupure.remontee === 'marche' ? M.marche : 'Elle remonte ' + quandCaRemonte() + '.';
-    return { tete: M.tete, fait: [M.depart].concat(coupure.moinsDeSeries === true ? [M.series] : [], [suite, M.niveau]).join(' '), oui: M.oui, non: M.non,
-             noteOui: M.noteOui, noteNon: M.noteNon, remontee: coupure.remontee };
+    var partie = !!doses && nombre(doses.doses) !== null && nombre(doses.charges) !== null && doses.doses < doses.charges;
+    return { tete: M.tete, fait: [partie ? M.departSur(doses.doses) : M.depart].concat(!partie && coupure.moinsDeSeries === true ? [M.series] : [], [suite, M.niveau]).join(' '),
+             oui: M.oui, non: M.non, noteOui: M.noteOui, noteNon: M.noteNon, remontee: coupure.remontee };
+  }
+  // LA CONSIGNE PORTE-T-ELLE UNE REPRISE QU'UN « OUI » COMMANDE ? La séance qui vient est le retour de l'exercice à la dose (`retrouve`, pas encore `faite`), ou sa reprise
+  // au cran. La carte de l'accueil le demande pour chaque exercice à charge, avec un « Oui » supposé donné aujourd'hui : elle ne promet que ce que ce calcul fera.
+  function repriseSurOui(consigne) {
+    var f = consigne && consigne.fondement ? consigne.fondement : null;
+    if (f === null) return false;
+    return f.repriseDouce === true || (consigne.etat === 'reprise_longue' && !!f.retrouve && f.retrouve.faite === undefined);
   }
   // L'ARRÊT AUQUEL LE « OUI » RÉPOND (`depuis` : le jour du « Oui ») : la coupure de la personne telle que la carte la voyait ce jour-là (`coupureDuRetour`, la même lecture), et
   // son retour, la première séance du jour du « Oui » ou d'après, quand la coupure était encore ouverte. Rend `{ avant, retour }` (jours civils ; `retour` nul tant qu'aucune
-  // séance n'a suivi) ou `null`. Se DÉDUIT des séances à chaque lecture (rien n'est stocké) ; le profil la donne à la prudence (`douceArret`) avec le jour du « Oui ».
+  // séance n'a suivi) ou `null`. Se DÉDUIT des séances à chaque lecture (rien n'est stocké) ; le profil la donne à la prudence avec le jour du « Oui » (`douces`).
   function arretDuOui(debuts, depuis) {
     var de = numeroDuJour(depuis || null);
     var c = de === null ? null : coupureDuRetour(debuts, depuis);
@@ -1848,23 +1879,33 @@
     }
     return { avant: c.avant, retour: retour === null ? null : jourDuNumero(retour) };
   }
-  // LE RETOUR D'UN EXERCICE, POUR LE « OUI » DONNÉ (`depuis`, `prudence.douceDepuis`) : sa dernière absence que la table des doses connaît, refermée (ou qui se referme à la séance
-  // qui s'ouvre) dans les `JOURS_DU_RETOUR` jours AUTOUR du « Oui » : la carte se répond avant la séance de retour, ou jusqu'à quatre semaines après. Rend `{ premiere, dose }`
+  // LE RETOUR D'UN EXERCICE, POUR UN « OUI » DONNÉ (`depuis` : son jour, `arret` : la coupure à laquelle il répond, `doucesDe`) : sa dernière absence que la table des doses
+  // connaît, refermée (ou qui se referme à la séance qui s'ouvre) dans les `JOURS_DU_RETOUR` jours qui suivent LE RETOUR DE LA PERSONNE. Rend `{ premiere, dose }`
   // (`premiere` : la séance de retour déjà faite, ou `null` tant que c'est celle qui s'ouvre) ou `null`. UNE lecture, relue dans l'historique (rien n'est stocké) : la dose du
   // retour, la reprise en marches et la reprise au cran la lisent. Un « Oui » de plus d'un an n'y change plus rien ; un exercice commencé des mois plus tard n'est pas une reprise.
+  // 24/12/2026 (relecture, REP-1) — la fenêtre se comptait AUTOUR DU « OUI » : un « Oui » donné, puis un retour plus de quatre semaines après, et la réponse était oubliée
+  // (la charge d'avant, sans que la carte se repose : le profil, lui, tient la réponse pour bonne tant que la coupure est la même). Une réponse vaut pour SA coupure, chez
+  // les deux lecteurs : les jours se comptent depuis le retour de la personne (`bornes.a` : sa séance de retour, ou celle qui s'ouvre). Arrêt inconnu (une prudence figée
+  // avant lui) : autour du « Oui », la lecture d'avant.
   function retourDeLExercice(seances, avant, depuis, arret) {
     var de = numeroDuJour(depuis || null), ce = numeroDuJour(jourCivil(avant));
     if (de === null || ce === null || ce < de || ce - de > SEUIL_EXERCICE_RETROUVE) return null;
     var liste = anterieures(seances, avant);
-    var jours = liste.map(function (se) { return numeroDuJour(jourCivil(se.debut)); }).concat([ce]);
     var bornes = bornesDeLArret(arret, ce);
-    for (var i = jours.length - 1; i > 0; i--) {
-      if (jours[i] === null || jours[i - 1] === null || Math.abs(jours[i] - de) > JOURS_DU_RETOUR) continue;
+    var tropTard = function (j) { return bornes !== null ? j - bornes.a > JOURS_DU_RETOUR : Math.abs(j - de) > JOURS_DU_RETOUR; };
+    // LE COÛT (24/12/2026) : le retour se cherche de la séance qui s'ouvre vers le passé, et s'arrête sous la fenêtre (les jours ne font que décroître : plus aucune séance ne
+    // peut être ce retour). Chaque « Oui » de l'année relisait le jour de toutes les séances de l'exercice, trois ans compris.
+    var plancher = bornes !== null ? bornes.a : de - JOURS_DU_RETOUR;
+    var jour = ce;   // le jour de la séance de rang `i` (`liste.length` : celle qui s'ouvre)
+    for (var i = liste.length; i > 0 && jour >= plancher; i--) {
+      var jourDAvant = numeroDuJourDeLInstant(instant(liste[i - 1].debut)), j = jour;
+      jour = jourDAvant;
+      if (tropTard(j)) continue;
       // L'absence de l'exercice doit COUVRIR l'arrêt de la personne : un trou de l'exercice pendant que l'entraînement continuait n'est pas une reprise.
-      if (bornes !== null && (jours[i - 1] > bornes.de || jours[i] < bornes.a)) continue;
-      var dose = doseDeReprise(jours[i] - jours[i - 1], true, bornes === null ? null : arretPourLExercice(liste, i, bornes));
+      if (bornes !== null && (jourDAvant > bornes.de || j < bornes.a)) continue;
+      var dose = doseDeReprise(j - jourDAvant, true, bornes === null ? null : arretPourLExercice(liste, i, bornes));
       // `ouvre` : la séance de retour est celle qui s'ouvre, AUCUNE séance de l'exercice ne l'a précédée depuis l'absence (même neutre) : ce que lit le nombre de séries.
-      if (dose !== null) return { premiere: premiereQuiVote(liste, i), dose: dose, ouvre: i === jours.length - 1 };
+      if (dose !== null) return { premiere: premiereQuiVote(liste, i), dose: dose, ouvre: i === liste.length };
     }
     return null;
   }
@@ -1872,12 +1913,27 @@
   // absence (`ouvre`), et la table marque cette absence (`moinsDeSeries`, plus de douze semaines). Une lecture, `retourDeLExercice` : la même absence et le même arrêt que la dose.
   // Tout exercice (une tenue, le poids du corps aussi : c'est le volume de la séance qui baisse, pas une charge).
   function moinsDeSeriesAuRetour(seances, avant, prudence) {
-    var p = prudence || {};
-    if (!p.douceDepuis) return false;
-    var retour = retourDeLExercice((seances || []).map(vueDeSeance), avant, p.douceDepuis, p.douceArret);
+    var retour = retourSurOui((seances || []).map(vueDeSeance), avant, doucesDe(prudence));
     return retour !== null && retour.ouvre === true && retour.dose.moinsDeSeries === true;
   }
-  // L'ARRÊT DE LA PERSONNE (`prudence.douceArret`, `arretDuOui`), en numéros de jours, borné au jour de la consigne (`ce`) : `{ de, a }`, ou `null` quand il n'est pas connu (une
+  // 24/12/2026 (relecture, REP-3) — LES « OUI » DE LA PERSONNE, UN PAR COUPURE (`prudence.douces` : `[{ depuis, arret }]`, du plus ancien au plus récent ; `Profil.prudenceDuProfil`).
+  // Une seule réponse était gardée : après une seconde pause, la nouvelle réponse effaçait la première reprise, dont les séances redevenaient des séances ordinaires (80 kg
+  // devenait « ta charge de travail », un second « Oui » baissait deux fois). La reprise ne se stocke toujours pas : elle se relit, coupure par coupure.
+  // Une prudence figée avant ce jour porte UN « Oui » (`douceDepuis`, `douceArret`) : elle reste lue telle quelle.
+  function doucesDe(prudence) {
+    var p = prudence || {};
+    if (Array.isArray(p.douces)) return p.douces;
+    return typeof p.douceDepuis === 'string' && p.douceDepuis ? [{ depuis: p.douceDepuis, arret: p.douceArret || null }] : [];
+  }
+  // LE RETOUR DE L'EXERCICE QUI VAUT CE JOUR-LÀ : celui du « Oui » le plus récent qui en a un (`retourDeLExercice`), avec le jour de ce « Oui » (`depuis`). `null` : aucun.
+  function retourSurOui(seances, avant, douces) {
+    for (var k = (douces || []).length - 1; k >= 0; k--) {
+      var r = retourDeLExercice(seances, avant, douces[k].depuis, douces[k].arret);
+      if (r !== null) return Object.assign({ depuis: douces[k].depuis }, r);
+    }
+    return null;
+  }
+  // L'ARRÊT DE LA PERSONNE (celui d'un « Oui », `arretDuOui`), en numéros de jours, borné au jour de la consigne (`ce`) : `{ de, a }`, ou `null` quand il n'est pas connu (une
   // prudence figée avant lui, un appelant qui ne connaît pas les séances de la personne : la dose se lit alors sur l'absence de l'exercice, la lecture la plus prudente).
   function bornesDeLArret(arret, ce) {
     var de = numeroDuJour(arret && arret.avant ? arret.avant : null), re = numeroDuJour(arret && arret.retour ? arret.retour : null);
@@ -1889,7 +1945,7 @@
   // l'arrêt (la même borne que la coupure d'un exercice, `repriseApres` ; sans rythme connu, seulement s'il était dans la dernière séance). Sinon `null` : l'exercice était déjà
   // absent pendant que l'entraînement continuait, son absence entière compte. `i` : le rang de la séance de retour dans `liste` (ou `liste.length` : celle qui s'ouvre).
   function arretPourLExercice(liste, i, bornes) {
-    var dernier = numeroDuJour(jourCivil(liste[i - 1].debut));
+    var dernier = numeroDuJourDeLInstant(instant(liste[i - 1].debut));
     var habituel = ecartHabituelDe(liste.slice(0, i));
     var ecart = bornes.de - dernier;
     return ecart <= (habituel === null ? 0 : FACTEUR_COUPURE * habituel) ? bornes.a - bornes.de : null;
@@ -1907,15 +1963,15 @@
     return ce !== null && !(debuts || []).some(function (d) { var k = numeroDuJour(jourCivil(d)); return k !== null && ce - k >= JOURS_DU_RETOUR; });
   }
   var PHRASE_LONGUE_PAUSE = 'Tu reprends après une longue pause ? Prends nettement moins qu’avant : je m’ajuste à ce que tu fais.';
-  // Q64 — LA REPRISE EN DOUCEUR D'UN EXERCICE : la personne a dit « Oui » le jour `depuis` (`prudence.douceDepuis`). Elle dure, exercice par exercice, jusqu'au premier ralentissement :
+  // Q64 — LA REPRISE EN DOUCEUR D'UN EXERCICE : la personne a dit « Oui » le jour `retour.depuis`. Elle dure, exercice par exercice, jusqu'au premier ralentissement :
   // deux séances de suite sans que la charge de travail monte, RELUES dans l'historique depuis ce jour (rien d'autre n'est stocké). Un « Oui » de plus d'un an n'y change plus rien.
   // Elle ne vaut que pour un exercice REPRIS dans les `JOURS_DU_RETOUR` jours du « Oui » : un exercice commencé des mois plus tard n'est pas une reprise.
   // Seulement quand la table des doses dit `cran` pour son absence (plus d'un an) : une absence plus courte remonte par marches (`episodeEnMarches`). `presences` : toutes les séances
   // de l'exercice (les neutres aussi : une présence), `seances` celles qui votent.
-  function repriseDouceEnCours(seances, avant, depuis, presences, arret) {
-    var retour = retourDeLExercice(presences || seances, avant, depuis, arret);
+  // `retour` : le retour de l'exercice qui vaut ce jour-là (`retourSurOui`, lu sur toutes ses séances, les neutres aussi : une présence) ; `seances` : celles qui votent.
+  function repriseDouceEnCours(seances, retour) {
     if (retour === null || retour.dose.remontee !== 'cran') return false;
-    var de = numeroDuJour(depuis);
+    var de = numeroDuJour(retour.depuis);
     var prec = null, sans = 0, finie = false;
     seances.forEach(function (se) {
       var P = nombre(se.palier);
@@ -1942,21 +1998,24 @@
   //   · des reps sous la visée                 → fermé : elle vote, la charge tenue devient la charge de travail, la progression ordinaire reprend ;
   //   · reps faites, réserve notée ≤ `RESERVE_PLANCHER` (« ça force ») → la marche se garde une séance ; une seconde de suite ferme (`SEANCES_DU_RALENTISSEMENT`) ;
   //   · reps faites, sans note ou avec plus de marge → la marche suivante.
-  // Rend `null` (aucun épisode, ou fermé avant d'avoir rien neutralisé) ou `{ seances (marquées), ouvert, part, derniere: { se, palier, forcee, reserve } }`.
+  // Rend `null` (aucun épisode, ou fermé avant d'avoir rien neutralisé) ou `{ neutres, ouvert, part, derniere: { se, palier, forcee, reserve } }`.
+  // `retour` : le retour de l'exercice pour UN « Oui » (`retourDeLExercice`), avec ce « Oui » (`douce`) ; `fin` : la séance de retour de la coupure suivante qui a son
+  // « Oui » (l'épisode s'arrête avant elle : elle ouvre le sien), ou `null`. La consigne de la séance de retour se rejoue avec CE « Oui » seulement (`opt.douces`) : les
+  // reprises d'avant sont déjà marquées dans `seances`, rien ne se relit deux fois (une relecture par « Oui », jamais une relecture dans une relecture).
   // LE BOUT D'UNE REPRISE, telle que LA SALLE le fait : 30 kg faits avant que la salle ne s'arrête à 28 se retrouvent à 28 (sinon 28 restait « sous la charge d'avant » et la reprise ne finissait jamais).
   function chargeDAvantALaSalle(salle, R) { return salle && R > 0 ? arrondieALaSalle(salle, R) : R; }
-  function episodeEnMarches(seances, avant, opt, depuis, arret) {
-    var retour = retourDeLExercice(seances, avant, depuis, arret);
+  function episodeEnMarches(seances, avant, opt, retour, fin) {
     if (retour === null || retour.premiere === null || retour.dose.remontee !== 'marche') return null;
     var liste = anterieures(seances, avant), i1 = liste.indexOf(retour.premiere);
-    var k1 = consignePour(liste.slice(0, i1), retour.premiere.debut, opt);
+    var iFin = fin ? liste.indexOf(fin) : -1, n = iFin < 0 ? liste.length : iFin;
+    var k1 = consignePour(liste.slice(0, i1), retour.premiere.debut, Object.assign({}, opt, { douces: [retour.douce] }));
     var m = k1 && k1.etat === 'reprise_longue' && k1.fondement && k1.ligne ? k1.fondement.retrouve : null;
     var R = m ? nombre(m.depuis) : null, vise = m ? nombre(k1.ligne.vise) : null;
     if (R === null || !(R > 0)) return null;
     var auBout = chargeDAvantALaSalle(opt.salle ? salleEnVigueur(avecRallonge(opt.salle, opt.rallonge), R) : null, R);
     var zoneDuRetour = zoneParCle(k1.zone);
     var neutres = [], sans = 0, derniere = null, ouvert = true;
-    for (var i = i1; i < liste.length && ouvert; i++) {
+    for (var i = i1; i < n && ouvert; i++) {
       var se = liste[i];
       if (!Modele().vote(se, 'palier')) continue;
       var v = vueDeSeance(se), Ps = nombre(v.palier), A = seriesAuPalier(v), nv = A.length ? niveauValide(A) : null;
@@ -1981,8 +2040,28 @@
       derniere = { se: se, palier: Ps, forcee: forcee, reserve: reserve, tentee: tentee };
     }
     if (!neutres.length) return null;
-    return { seances: (seances || []).map(function (se) { return neutres.indexOf(se) < 0 ? se : Object.assign({}, se, { neutre: true, reprise: true }); }),
-             ouvert: ouvert, part: m.part, derniere: derniere };
+    return { neutres: neutres, ouvert: ouvert, part: m.part, derniere: derniere };
+  }
+  // 24/12/2026 (REP-3) — LES ÉPISODES DE TOUS LES « OUI » (`doucesDe`), un par coupure : les séances de CHAQUE reprise restent des séances de reprise (`neutre`, `reprise`), quoi
+  // que la personne réponde à une coupure d'après. L'épisode qui VAUT est celui du dernier « Oui » qui a un retour de l'exercice ; un épisode plus ancien ne commande plus rien
+  // dès qu'une coupure d'après a son retour sous un « Oui » (même si c'est la séance qui s'ouvre : sa dose se lit alors sur la charge d'avant, une seule baisse).
+  // LE COÛT : les épisodes se lisent du plus ancien au plus récent, chacun sur les séances que les précédents ont déjà marquées, et s'arrête au retour du suivant. La
+  // première écriture relisait, pour chaque « Oui », tous les « Oui » d'avant : le calcul doublait à chaque « Oui » de l'année (une vie simulée de 135 séances, deux « Oui » :
+  // 17 minutes au lieu de 8). Rend `null` (aucune séance de reprise) ou `{ seances (marquées), ouvert, part, derniere }`.
+  function repriseEnMarches(seances, avant, opt, douces) {
+    var liste = seances || [];
+    var retours = (douces || []).map(function (d) { var r = retourDeLExercice(liste, avant, d.depuis, d.arret); return r === null ? null : Object.assign({ douce: d }, r); })
+      .filter(function (r) { return r !== null; });
+    var marquees = false, vaut = null;
+    retours.forEach(function (r, k) {
+      vaut = episodeEnMarches(liste, avant, opt, r, k + 1 < retours.length ? retours[k + 1].premiere : null);
+      if (vaut === null) return;
+      var neutres = vaut.neutres;
+      marquees = true;
+      liste = liste.map(function (se) { return neutres.indexOf(se) < 0 ? se : Object.assign({}, se, { neutre: true, reprise: true }); });
+    });
+    if (!marquees) return null;
+    return { seances: liste, ouvert: vaut !== null && vaut.ouvert, part: vaut === null ? null : vaut.part, derniere: vaut === null ? null : vaut.derniere };
   }
 
   // ── §9.13 — LA CONSIGNE, EN CALCUL PUR ───────────────────────────────────
@@ -2111,14 +2190,17 @@
     return avecLaDouceur({ plafond: p.plafond, unCran: p.unCran, raison: p.raison, parSeance: p.unCran && !!o && !!o.objectif && Modele().specialiteDe(o.objectif).debutantParSeance === true,
              chargeAvantLesReps: !!o && !!o.objectif ? Modele().specialiteDe(o.objectif).chargeAvantLesReps : { barre: false, autre: false } }, o);
   }
-  // 23/12/2026 (Q64) — `douceDepuis` : le jour du « Oui » à « On repart en douceur ? ». La clé n'existe que s'il y en a un.
-  // `douceArret` : l'arrêt auquel ce « Oui » répond (`arretDuOui`), quand l'appelant connaît les séances de la personne.
+  // 23/12/2026 (Q64), 24/12/2026 (REP-3) — `douces` : les « Oui » à « On repart en douceur ? », un par coupure, du plus ancien au plus récent : `{ depuis, arret }`
+  // (`depuis` : le jour du « Oui » ; `arret` : l'arrêt auquel il répond, `arretDuOui`, quand l'appelant connaît les séances de la personne). La clé n'existe que s'il y en a un.
+  // Lue par `doucesDe`, jamais directement ; une prudence d'avant ce jour (UN « Oui » : `douceDepuis`, `douceArret`) entre par la même lecture.
   function avecLaDouceur(p, o) {
-    if (o && typeof o.douceDepuis === 'string' && o.douceDepuis) {
-      p.douceDepuis = o.douceDepuis;
-      var a = o.douceArret;
-      if (a && numeroDuJour(a.avant) !== null) p.douceArret = { avant: a.avant, retour: numeroDuJour(a.retour || null) !== null ? a.retour : null };
-    }
+    var douces = [];
+    doucesDe(o).forEach(function (d) {
+      if (!d || numeroDuJour(d.depuis || null) === null) return;
+      var a = d.arret;
+      douces.push({ depuis: d.depuis, arret: a && numeroDuJour(a.avant) !== null ? { avant: a.avant, retour: numeroDuJour(a.retour || null) !== null ? a.retour : null } : null });
+    });
+    if (douces.length) p.douces = douces.sort(function (a, b) { return a.depuis < b.depuis ? -1 : a.depuis > b.depuis ? 1 : 0; });
     return p;
   }
   // Vrai quand la fiche de spécialité veut la charge avant les reps pour cet exercice (barre principale ou autre). Une seule lecture, jamais l'objectif.
@@ -3071,7 +3153,8 @@
 
     // 23/12/2026 — LA REPRISE EN MARCHES : les séances d'un épisode ouvert sont neutres pour la charge de travail (`episodeEnMarches`), ici et dans le rejeu du compteur
     // (qui passe par cette même fonction). Hors épisode, `enMarches` est `null` et rien ne change.
-    var enMarches = episodeEnMarches(seances, avant, opt, prudence.douceDepuis, prudence.douceArret);
+    var douces = Array.isArray(opt.douces) ? opt.douces : doucesDe(prudence);
+    var enMarches = repriseEnMarches(seances, avant, opt, douces);
     var vues = (enMarches === null ? (seances || []) : enMarches.seances).map(vueDeSeance);
     // §7.6 — les séances neutres ne comptent que pour le rythme (`repriseDe`,
     // qui lit `vues`) : la dernière séance, celle d'où la consigne repart, est
@@ -3082,7 +3165,9 @@
     // Le fondement d'un silence de première fois est VIDE, et pas absent : la
     // phrase n'a besoin d'aucun fait, mais l'appelant lit toujours la même forme.
     if (!ant.length) return { etat: 'silence', raison: 'premiere_fois', fondement: {} };
-    var douce = repriseDouceEnCours(ant, avant, prudence.douceDepuis, vues, prudence.douceArret);   // 23/12/2026 (Q64)
+    // Le retour de l'exercice qui vaut pour cette séance (`retourSurOui` : le « Oui » le plus récent qui en a un), lu une fois : la reprise au cran, la dose du retour.
+    var retourIci = retourSurOui(vues, avant, douces);
+    var douce = repriseDouceEnCours(ant, retourIci);   // 23/12/2026 (Q64)
 
     var L = ant[ant.length - 1];
     var P = nombre(L.palier);
@@ -3293,6 +3378,13 @@
         }
       }
       var f = { date: L.debut, reps: repsSaisies(A) };
+      // 24/12/2026 (REP-3, trouvé en rejouant des vies à deux « Oui ») — LES SÉANCES D'UNE REPRISE D'AVANT QUE CETTE CONSIGNE NE LIT PAS : tenues pour des séances de reprise
+      // (`repriseEnMarches`), plus récentes que la séance d'où la consigne repart (`L`), et pas lues pour une marche (`lue`). Au second retour sous un second « Oui », la dose
+      // se lit sur la charge d'avant, pas sur la séance de reprise d'entre deux : le fondement le porte, `seancesNonLues` le dit au « Pourquoi » (raison `reprise`, I280).
+      var marcheLue = plus && ((plus.retrouve && plus.retrouve.lue) || (plus.retour && plus.retour.lue));
+      var reprisesSautees = enMarches === null || marcheLue ? [] : anterieures(enMarches.seances, avant)
+        .filter(function (se) { return se.reprise === true && instant(se.debut) > instant(L.debut); }).map(function (se) { return se.debut; });
+      if (reprisesSautees.length) f.reprisesNonLues = reprisesSautees;
       // §10 bis (108) — la salle en vigueur : sa charge la plus lourde et son
       // matériel, que la phrase (« la plus lourde de ta salle ») et la feuille
       // « Pourquoi » lisent sans rien recalculer. Absente sans déclaration.
@@ -3748,7 +3840,6 @@
     // s'applique, le fondement le dit (`borneZone`), et la phrase grise aussi.
     // 23/12/2026 (delta « la reprise dès quatre semaines ») — LA DOSE DU RETOUR, lue dans la table (`doseDeReprise`) sur l'absence de l'exercice : pour tous après plus d'un an,
     // et dès quatre semaines pour qui a dit « Oui » (`retourDeLExercice`, tant que la séance de retour est celle qui s'ouvre). Une reprise en marches ouverte la remplace.
-    var retourIci = retourDeLExercice(vues, avant, prudence.douceDepuis, prudence.douceArret);
     var enCours = enMarches !== null && enMarches.ouvert && P > 0 ? enMarches : null;
     var dose = enCours !== null ? null : retourIci !== null && retourIci.premiere === null ? retourIci.dose : doseDeReprise(absenceDe(vues, avant), false);
     // 24/12/2026 (COA-1) — UNE PAUSE N'EFFACE PAS UN RATÉ, à 1, 2 ou 3 reps comme à 0 (`consigneApresUnZero`). La reprise visait les reps de la dernière séance : 100 kg × 1, trois
@@ -16138,11 +16229,12 @@
   // phrase (`pourquoiNonLues`) les dit. Aucune consigne, aucune charge, aucun verdict ne change : seule l'explication s'ajoute, et la
   // colonne PRÉC. reste « la dernière fois ». Les raisons, dans l'ordre où elles sont lues :
   //   douleur (« J'ai mal »), sans_coach, decharge, autre_routine / autre_zone (la zone du plan écarte la séance : `sousHistoireDeZone`),
+  //   reprise (24/12/2026 : la séance d'une reprise d'avant, que la dose d'un nouveau retour ne lit pas ; le calcul la nomme, `fondement.reprisesNonLues`),
   //   jour_sans (la séance légère d'un jour sans), hors_calcul (toutes ses séries « ne comptent pas »), sans_serie (aucune série comptée).
   // `groupes` : les séances de l'exercice, TOUTES ; `contrat` : leur contrat (`contratDe` puis `sansLesAllegees`), dans le même ordre ;
   // `horsZone` : `{ rang: true }` des séances que la zone du plan écarte (ou `null`) ; `consigne` : celle qui sort du calcul ;
   // `zonesDeRoutine` : `{ routine_id: zone }`. Rend `[{ debut, jour, cause }]` (la plus récente d'abord), ou `null` si rien n'est sauté.
-  var CAUSES_NON_LUES = { sans_coach: 'sans coach', decharge: 'décharge', jour_sans: 'jour sans', autre_routine: 'autre routine',
+  var CAUSES_NON_LUES = { sans_coach: 'sans coach', decharge: 'décharge', reprise: 'reprise', jour_sans: 'jour sans', autre_routine: 'autre routine',
     autre_zone: 'autre zone', hors_calcul: 'hors calcul', sans_serie: 'aucune série comptée' };
   function seancesNonLues(groupes, contrat, horsZone, consigne, avant, zonesDeRoutine) {
     var f = consigne && consigne.fondement ? consigne.fondement : null;
@@ -16150,6 +16242,8 @@
     if (lue === null || coupure === null) return null;
     var jourSans = !!consigne && (consigne.etat === 'retour_jour_sans' || !!(f.jourSans || (f.zeroRep && f.zeroRep.jourSans)));
     var T = Modele(), sorties = [];
+    var deReprise = {};
+    (Array.isArray(f.reprisesNonLues) ? f.reprisesNonLues : []).forEach(function (d) { deReprise[instant(d)] = true; });
     (contrat || []).forEach(function (se, i) {
       var t = instant(se && se.debut);
       if (t === null || t <= lue || t >= coupure) return;
@@ -16160,7 +16254,8 @@
       else if (horsZone && horsZone[i] === true) {
         var rid = g && g.seance ? g.seance.routine_id : null;
         cause = rid !== null && rid !== undefined && zonesDeRoutine && zoneParCle(zonesDeRoutine[rid]) ? 'autre_routine' : 'autre_zone';
-      } else if (jourSans) cause = 'jour_sans';   // le zéro et la séance légère d'un jour sans : neutres dans CETTE lecture seulement (`jourSansDe`), pas dans le contrat
+      } else if (deReprise[t] === true) cause = 'reprise';   // une séance de reprise vote dans le contrat : seul le calcul sait qu'il ne l'a pas lue
+      else if (jourSans) cause = 'jour_sans';   // le zéro et la séance légère d'un jour sans : neutres dans CETTE lecture seulement (`jourSansDe`), pas dans le contrat
       else if (T.vote(se, 'palier')) return;      // une séance qui vote ne se saute pas : si elle existait, I280 le dirait
       else if (((g && g.series) || []).some(T.estHorsCalcul) && !((g && g.series) || []).some(function (x) { return !T.estHorsCalcul(x) && T.estTravail(x); })) cause = 'hors_calcul';
       else cause = 'sans_serie';
@@ -17719,7 +17814,7 @@
     repliEscalier: repliEscalier,
     repliDeReprise: repliDeReprise,
     fondementApproche: fondementApproche,
-    SEUIL_EXERCICE_RETROUVE: SEUIL_EXERCICE_RETROUVE, JOURS_DU_RETOUR: JOURS_DU_RETOUR, coupureDuRetour: coupureDuRetour, arretDuOui: arretDuOui, sansHistorique: sansHistorique, PHRASE_LONGUE_PAUSE: PHRASE_LONGUE_PAUSE,
+    SEUIL_EXERCICE_RETROUVE: SEUIL_EXERCICE_RETROUVE, JOURS_DU_RETOUR: JOURS_DU_RETOUR, coupureDuRetour: coupureDuRetour, arretDuOui: arretDuOui, doucesDe: doucesDe, repriseSurOui: repriseSurOui, sansHistorique: sansHistorique, PHRASE_LONGUE_PAUSE: PHRASE_LONGUE_PAUSE,
     DOSES_DE_REPRISE: DOSES_DE_REPRISE, consigneDuRetourEnSeries: consigneDuRetourEnSeries, moinsDeSeriesAuRetour: moinsDeSeriesAuRetour, enReprise: enReprise, invitationDeReprise: invitationDeReprise, MOTS_DE_LA_REPRISE: MOTS_DE_LA_REPRISE, SEUIL_DE_LA_COUPURE: SEUIL_DE_LA_COUPURE, doseDeReprise: doseDeReprise, partsDeReprise: partsDeReprise,
     consigneRepli: consigneRepli,
     phraseRepli: phraseRepli,

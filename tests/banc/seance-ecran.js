@@ -14421,6 +14421,40 @@ const SETS_IMPORTES = [
     await fermerFeuille();
     await abandonner();
 
+    // ── G ter (24/12/2026, relecture). DES GESTES PARTIS DE DEUX LIGNES : la machine de « Prise U52 » est prise (le frère à sa place), puis celle de
+    // « Voisin », et « Prise U52 », libéré, dépanne « Voisin » (par le catalogue). La fin disait « Prise U52 — retiré ».
+    const blocAuRang = (rang, slug) => page.waitForFunction(([r, x]) => {
+      const l = document.querySelectorAll('.bloc-seance .legende-exo')[r];
+      return !!l && l.getAttribute('data-exo') === x && document.getElementById('feuille-seance').hidden;
+    }, [rang, slug], { timeout: 8000 });
+    await aller('/saisie');
+    await demarrerRoutine('Prise U52');
+    await blocEnTete('prise-u52');
+    await menuBloc(0);
+    await entree('^Machine prise$');
+    await entree('^Frère Récent');
+    await blocEnTete('frere-recent-u52');
+    await menuBloc(1);
+    await entree('^Machine prise$');
+    await entree('^Changer d’exercice$');
+    await page.waitForSelector('#champ-recherche-exo', { state: 'visible', timeout: 8000 });
+    await page.fill('#champ-recherche-exo', 'Prise U52 (Machine)');
+    await page.locator('#resultats-exo .resultat', { hasText: 'Prise U52 (Machine)' }).first().click();
+    await blocAuRang(1, 'prise-u52');
+    const t1 = await etatM();
+    ok('[M52] deux machines prises, sur deux lignes : le frère tient la place de « Prise U52 », et « Prise U52 », libéré, celle de « Voisin »',
+      t1.blocs[0].indexOf('frere-recent-u52:') === 0 && t1.blocs[1].indexOf('prise-u52:') === 0 && t1.blocs.length === a0.blocs.length, JSON.stringify(t1.blocs));
+    // Une série faite sur chacun : sans série validée, la fin de séance ne compare rien à la routine.
+    await validerM(0, 0);
+    await validerM(1, 0);
+    await page.click('#bandeau-seance .bandeau-fin');
+    await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
+    const finT = sp(await texte('#feuille-contenu'));
+    ok('[M52] DISCRIMINANT — deux lignes dépannées, dont une par un exercice de la routine : la fin ne dit rien « retiré » et ne propose rien pour la routine',
+      /2 séries enregistrées/.test(finT) && !/s’écarte|ajouté|retiré|Reporter sur la routine/.test(finT), finT.slice(0, 240));
+    await fermerFeuille();
+    await abandonner();
+
     // ── H. LE FAIT DU FRÈRE EST CELUI DE SA PAGE D'EXERCICE.
     await aller('/exercice/frere-recent-u52');
     const page1 = await page.evaluate(() => {

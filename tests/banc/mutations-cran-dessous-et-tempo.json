@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "cran-dessous-reps-de-la-consigne",
+    "fichier": "v2/js/plan.js",
+    "ancien": "{ charge: cranX.charge, vise: cranX.reps }",
+    "nouveau": "{ charge: cranX.charge, vise: c.consigne.ligne.vise }",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-charge-du-jour.test.js"
+    ]
+  },
+  {
+    "nom": "carte-du-cran-sans-la-consigne",
+    "fichier": "v2/js/plan.js",
+    "ancien": "cran: { charge: dec.cran.charge, reps: repsDuCranDessous(dec, x.consigne) } });",
+    "nouveau": "cran: dec.cran });",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-charge-du-jour.test.js"
+    ]
+  },
+  {
+    "nom": "tempo-lent-plus-de-repos",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (tient && !parLeTempo && (",
+    "nouveau": "if (tient && (",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-echec-repos-cran.test.js"
+    ]
+  }
+]

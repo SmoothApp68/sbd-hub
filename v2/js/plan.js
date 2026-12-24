@@ -3007,10 +3007,10 @@
             { veilleLegere: { charge: legereX.charge, reps: legereX.reps, reserve: legereX.reserve, plan: legereX.plan } });
         }
         // 23/12/2026 — « UN CRAN DESSOUS » ACCEPTÉ (la carte des paris manqués) : une variante de la consigne du jour, posée AVANT les lignes, comme « plus léger
-        // aujourd'hui ». Les lignes, l'en-tête, le « Pourquoi », les chauffes et le pari lisent la même charge ; la zone et les reps ne changent pas, aucun test ce jour-là.
+        // aujourd'hui ». Les lignes, l'en-tête, le « Pourquoi », les chauffes et le pari lisent la même charge et les mêmes reps que la carte (`repsDuCranDessous`) ; la zone ne change pas, aucun test ce jour-là.
         var cranX = coachee && !sansCoachX && !salleEl && !legereX && !esc.allegee && !seance.edition && intentionProfil !== 'entretien' ? cranDessousChoisi(e, seance, slug, c, matCatalogue(e, slug)) : null;
         if (cranX) {
-          c = avecLaChargeDuJour(c, { charge: cranX.charge, vise: c.consigne.ligne.vise },
+          c = avecLaChargeDuJour(c, { charge: cranX.charge, vise: cranX.reps },
             { cranChoisi: { de: c.consigne.ligne.charge, vers: cranX.charge } });
         }
         var suites = e.suites || {};
@@ -3759,7 +3759,7 @@
       figure: !!x.figure,
       lest: !!(cat && cat.charge === 'ajoutee'), aide: !!(cat && cat.charge === 'assistance'),
       peuDeTemps: gs.concat(Array.isArray(seance.gestes) ? seance.gestes : []).some(function (g) { return g && g.geste === 'raccourci'; }),
-      autreSalle: e.autreSalle === true,
+      autreSalle: e.autreSalle === true, tempoLent: !!x.tempo,
       barre: equip === 'barre', materiel: equip, isolation: isolation,
       pas: cs ? nombre(cs.pas) : null
     };
@@ -4132,7 +4132,13 @@
     var fait = e.parisRates && Object.prototype.hasOwnProperty.call(e.parisRates, slug) ? e.parisRates[slug] : null;
     if (!fait) return null;
     var d = Moteur().reactionAuRate({ niveau: 'paris', n: fait.n, charge: fait.charge, reps: fait.reps, materiel: materiel, pas: nombre(c.pas), reponse: null });
-    return d.silence || !(d.cran.charge < nombre(k.ligne.charge) - 1e-9) ? null : d.cran;
+    return d.silence || !(d.cran.charge < nombre(k.ligne.charge) - 1e-9) ? null : { charge: d.cran.charge, reps: repsDuCranDessous(d, k) };
+  }
+  // 24/12/2026 (COA-2) — LES REPS DU CRAN DESSOUS, une seule source pour la carte et pour les lignes : celles du pari manqué (§9.39), jamais moins que la consigne du jour n'en demandait
+  // à une charge plus lourde, dans sa zone. Avant : la carte disait 28 kg × 7, les lignes demandaient 28 kg × 5, et la séance d'après baissait encore.
+  function repsDuCranDessous(d, k) {
+    var vise = nombre(k && k.ligne && k.ligne.vise), z = Moteur().zoneParCle(k && k.zone), reps = Math.max(d.cran.reps, vise === null ? 0 : vise);
+    return z && reps > z.haut ? Math.max(z.haut, vise === null ? 0 : vise) : reps;
   }
 
   function parisRatesDeLExercice(plan, x, exo, e, seance, gs) {
@@ -4152,15 +4158,16 @@
       // La consigne du jour est déjà aussi légère (la charge a baissé d'elle-même) : rien à proposer.
       if (reponse !== 'cran' && x.consigne.ligne && nombre(x.consigne.ligne.charge) !== null && !(dec.cran.charge < nombre(x.consigne.ligne.charge) - 1e-9)) return;
       if (reponse === 'cran') {
-        x.parisRates = { reponse: 'cran', cran: dec.cran, palier: dec.palier, carte: null };
+        x.parisRates = { reponse: 'cran', cran: x.consigne.cranChoisi && x.consigne.ligne ? { charge: x.consigne.ligne.charge, reps: x.consigne.ligne.vise } : dec.cran, palier: dec.palier, carte: null };
         return;
       }
       if (travail.some(function (l) { return l.validee; })) { x.parisRates = { reponse: null, carte: null, passee: true }; return; }
+      dec = Object.assign({}, dec, { cran: { charge: dec.cran.charge, reps: repsDuCranDessous(dec, x.consigne) } });
       var cap = V.capturer(function () { return M.phraseDeRate(dec); });
       x.parisRates = {
         reponse: null, cran: dec.cran, palier: dec.palier, n: dec.n,
         carte: { phrase: cap.texte, boutons: [{ cle: 'cran', texte: M.RATE_BOUTONS_PARIS.cran }, { cle: 'retente', texte: M.RATE_BOUTONS_PARIS.retente }] },
-        chiffres: { reps: [dec.n, dec.palier.reps], garde: [], charge: [dec.cran.charge] }
+        chiffres: { reps: [dec.n, dec.palier.reps, dec.cran.reps], garde: [], charge: [dec.cran.charge] }
       };
       x.phrases.push({ ou: 'rate.paris', texte: cap.texte, citations: cap.citations });
     } else if (reponse === 'retente') {
@@ -8209,7 +8216,9 @@
       // I122 — « un cran dessous ».
       if (pr && pr.cran && pr.palier) {
         if (!(pr.cran.charge < pr.palier.charge)) erreurs.push('I122' + nom + 'un cran dessous (' + pr.cran.charge + ') qui n’est pas sous le pari raté (' + pr.palier.charge + ')');
-        if (pr.cran.reps !== pr.palier.reps) erreurs.push('I122' + nom + 'un cran dessous aux reps de ' + pr.cran.reps + ' pour un pari de ' + pr.palier.reps);
+        // 24/12/2026 (COA-2) — la carte et la ligne disent les mêmes reps : celles de la fonction, jamais moins que la consigne du jour.
+        var viseP = x.consigne && x.consigne.ligne ? nombre(x.consigne.ligne.vise) : null;
+        if (pr.reponse !== 'cran' && viseP !== null && pr.cran.reps < viseP) erreurs.push('I122' + nom + 'un cran dessous à ' + pr.cran.reps + ' reps, moins que la consigne du jour (' + viseP + ')');
       }
     });
     if (cartes > 1) erreurs.push('I121 — ' + cartes + ' cartes de la forme du jour dans la séance');

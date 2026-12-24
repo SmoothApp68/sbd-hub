@@ -53,6 +53,9 @@ describe('193-2 — le format du fichier de cas', () => {
   });
 });
 
+// 24/12/2026 (T02 Q23 B) — la zone des barres du débutant : Lourd quand sa fiche de but monte d'un cran par séance, sinon lue sur ses reps.
+const zoneDuDebutant = (objectif) => (global.THModele.specialiteDe(objectif).debutantParSeance ? 'lourd' : undefined);
+
 describe('193-2 — generer : les programmes de référence', () => {
   R.casDesFamilles.forEach((c) => {
     test(c.id + (c.raison ? ' — ' + c.raison : ''), () => { expect(R.rejouerFamille(c)).toEqual(R.reference().familles[c.id]); });
@@ -212,11 +215,11 @@ describe('193-2 — les règles, sur chaque famille de 2 à 6 jours', () => {
     expect(compte(programme('force', 4, { anciennete: 'moins_1_an' }), ['developpe_couche_prise_serree'])).toBe(0);
   });
 
-  test('moins d’un an : 3 × 5 sur les barres, sans zone, sans recul, la même fréquence ; aucune phase (rien n’est lourd à protéger… sauf la grosse série)', () => {
+  test('moins d’un an : 3 × 5 sur les barres, en Lourd quand la fiche monte par séance (Force), sans recul, la même fréquence ; aucune phase (rien n’est lourd à protéger… sauf la grosse série)', () => {
     ['force', 'les_deux'].forEach((objectif) => {
       [2, 3, 4].forEach((jours) => {
         const rs = programme(objectif, jours, { anciennete: 'moins_1_an' });
-        lignes(rs).forEach((x) => { expect(x.zone).toBeUndefined(); expect(x.reculs).toBeUndefined(); });
+        lignes(rs).forEach((x) => { expect(x.zone).toBe(x.lien ? zoneDuDebutant(objectif) : undefined); expect(x.reculs).toBeUndefined(); });
         lignes(rs).filter((x) => x.lien).forEach((x) => { expect(x.series).toBe(3); expect(x.reps).toBe(5); });
         expect(compte(rs, [SQUAT])).toBe(jours === 2 ? 1 : 2);
       });
@@ -357,7 +360,7 @@ describe('14/12/2026 — le débutant à 5 ou 6 jours : 3 séances complètes, l
   const programme = (objectif, jours, o) => G.generer(cat, entree(Object.assign({ objectif, jours, anciennete: 'moins_1_an' }, o || {})));
   const barres = (rt) => rt.exercices.filter((x) => x.lien || x.lourd || [SQUAT, COUCHE, SOULEVE].indexOf(x.exercise_slug) >= 0);
 
-  test('exactement 3 séances portent des barres (3 × 5, sans zone), les autres n’en portent aucune et chaque exercice a 2 séries', () => {
+  test('exactement 3 séances portent des barres (3 × 5), les autres n’en portent aucune et chaque exercice a 2 séries', () => {
     ['force', 'les_deux'].forEach((objectif) => {
       [5, 6].forEach((jours) => {
         const rs = programme(objectif, jours);
@@ -365,7 +368,7 @@ describe('14/12/2026 — le débutant à 5 ou 6 jours : 3 séances complètes, l
         const lourdes = rs.filter((rt) => barres(rt).length > 0), legeres = rs.filter((rt) => barres(rt).length === 0);
         expect(lourdes.length).toBe(3);
         expect(legeres.length).toBe(jours - 3);
-        lourdes.forEach((rt) => barres(rt).forEach((x) => { expect(x.series).toBe(3); expect(x.reps).toBe(5); expect(x.zone).toBeUndefined(); }));
+        lourdes.forEach((rt) => barres(rt).forEach((x) => { expect(x.series).toBe(3); expect(x.reps).toBe(5); expect(x.zone).toBe(zoneDuDebutant(objectif)); }));
         legeres.forEach((rt) => { expect(rt.exercices.length).toBeGreaterThan(0); rt.exercices.forEach((x) => expect(x.series).toBe(2)); });
         [SQUAT, COUCHE, SOULEVE].forEach((b) => expect(lignes(rs).filter((x) => x.exercise_slug === b).length).toBeGreaterThanOrEqual(1));
       });
@@ -407,7 +410,7 @@ describe('14/12/2026 — 65 ans et plus en Force : la semaine est bornée, jamai
         const rs = prog(objectif, jours, { anciennete: 'moins_1_an' });
         expect(rs.length).toBe(3);
         rs.forEach((rt) => rt.exercices.filter((x) => [SQUAT, COUCHE, SOULEVE].indexOf(x.exercise_slug) >= 0)
-          .forEach((x) => { expect(x.series).toBe(3); expect(x.reps).toBe(5); expect(x.zone).toBeUndefined(); }));
+          .forEach((x) => { expect(x.series).toBe(3); expect(x.reps).toBe(5); expect(x.zone).toBe(zoneDuDebutant(objectif)); }));
       });
     });
   });

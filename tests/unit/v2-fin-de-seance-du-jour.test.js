@@ -317,6 +317,101 @@ describe('un exercice quitté ne tient plus de place : ajouté ensuite, la fin l
     expect(dit(S.ecartsRoutine(brouillon, ROUTINE()))).toEqual(['ajoute curl_poulie']);
     expect(S.ecartsRoutine(relue(finie(s)), ROUTINE())).toEqual({ ecarts: [], voulues: [] });
   });
+  // 24/12/2026 (relecture, R74-1) — la première correction disait « un exercice quitté n'est plus dans la séance ». Faux dès qu'il a une série FAITE : `remplacerExercice`
+  // le garde. Le dépanneur resté perdait sa place, la fin disait « poulie, ajouté » et « Reporter » l'écrivait dans la routine.
+  describe('un exercice quitté avec des séries faites reste dans la séance : il garde sa place', () => {
+    const r = ROUTINE({ note: 'coudes serrés', repos_cible_s: 120 });
+    const TROIS = [['r-couche', 'couche', 90, null], ['r-curl', 'curl', 120, 'coudes serrés'], ['r-triceps', 'triceps', 90, null]];
+    // Une série faite sur l'exercice `i` (la première ligne), comme la personne la valide.
+    const une = (s, i) => Object.assign({}, s, { exercices: s.exercices.map((e, j) => (j !== i ? e
+      : Object.assign({}, e, { series: e.series.map((q, k) => (k ? q : Object.assign({}, q, { reps: 8, charge_kg: 10, validee_a: '2026-12-24T10:05:00Z' }))) }))) });
+    test('DISCRIMINANT — machine prise, UNE série au dépanneur, puis la machine se libère (retour par un geste ou par l’autre) : rien à dire, la routine telle quelle', () => {
+      [MP, R].forEach((g) => {
+        const s = depanner(une(depanner(neuve(r), 1, 'curl_poulie'), 1), 1, 'curl', g);
+        expect(s.exercices.map((e) => e.exercise_slug)).toEqual(['couche', 'curl_poulie', 'curl', 'triceps']);
+        const v = S.ecartsRoutine(finie(s), r);
+        expect([g, dit(v), ecrit(v)]).toEqual([g, [], TROIS]);
+      });
+    });
+    test('le dépanneur déjà fait, quitté pour un AUTRE (machine prise ou « Remplacer »), et le curl déjà fait avant la machine prise : rien à dire non plus', () => {
+      [MP, R].forEach((g) => {
+        const v = S.ecartsRoutine(finie(depanner(une(depanner(neuve(r), 1, 'curl_poulie'), 1), 1, 'curl_machine', g)), r);
+        expect([g, dit(v), ecrit(v)]).toEqual([g, [], TROIS]);
+        const w = S.ecartsRoutine(finie(depanner(une(depanner(une(neuve(r), 1), 1, 'curl_poulie'), 2), 2, 'curl_machine', g)), r);
+        expect([g, dit(w), ecrit(w)]).toEqual([g, [], TROIS]);
+      });
+    });
+    test('et un exercice AJOUTÉ ensuite se dit toujours, seul : le dépanneur resté n’est pas « ajouté » avec lui', () => {
+      const s = ajouter(depanner(une(depanner(neuve(r), 1, 'curl_poulie'), 1), 1, 'curl'), 'curl_machine');
+      expect(dit(S.ecartsRoutine(finie(s), r))).toEqual(['ajoute curl_machine']);
+    });
+    test('le même nom deux fois, l’un resté d’un dépannage, l’autre ajouté par la personne : la place se lit sur l’exercice, l’ajout se dit', () => {
+      const s = ajouter(depanner(une(depanner(neuve(r), 1, 'curl_poulie'), 1), 1, 'curl'), 'curl_poulie');
+      expect(s.exercices.map((e) => e.exercise_slug)).toEqual(['couche', 'curl_poulie', 'curl', 'triceps', 'curl_poulie']);
+      const v = S.ecartsRoutine(finie(s), r);
+      expect([dit(v), ecrit(v).slice(0, 3)]).toEqual([['ajoute curl_poulie'], TROIS]);
+    });
+    test('un exercice resté l’est depuis sa DERNIÈRE arrivée : venu, reparti, ajouté, dépanné, puis revenu par un geste, sa première venue ne compte plus', () => {
+      // Machine prise sur le curl (poulie), retour au curl : la poulie est partie. La personne AJOUTE la poulie, qui est prise à son tour (la machine à sa place). Puis la
+      // machine des triceps est prise : la poulie, libérée, les dépanne et y reste. La machine tient la place de la poulie AJOUTÉE, pas celle du curl (sa venue d'avant).
+      let s = ajouter(depanner(depanner(neuve(r), 1, 'curl_poulie'), 1, 'curl'), 'curl_poulie');
+      s = depanner(depanner(s, 3, 'curl_machine'), 2, 'curl_poulie');
+      expect(s.exercices.map((e) => e.exercise_slug)).toEqual(['couche', 'curl', 'curl_poulie', 'curl_machine']);
+      const v = S.ecartsRoutine(finie(s), r);
+      expect([dit(v), ecrit(v).slice(0, 3)]).toEqual([['ajoute curl_poulie'], TROIS]);
+    });
+    test('un brouillon d’avant la clé `place_de` : ses exercices se lisent « ajoutés », la fin propose et la personne décide (rien ne s’écrit seul)', () => {
+      const s = finie(depanner(neuve(r), 1, 'curl_poulie'));
+      const ancien = Object.assign({}, s, { exercices: s.exercices.map((e) => { const c = Object.assign({}, e); delete c.place_de; return c; }) });
+      expect(dit(S.ecartsRoutine(s, r))).toEqual([]);
+      expect(dit(S.ecartsRoutine(ancien, r))).toEqual(['retire curl', 'ajoute curl_poulie']);
+    });
+    test('LA GARDE — toutes les suites de trois « Machine prise », avec ou sans série faite avant chacune : jamais rien à dire, la routine garde ses trois lignes', () => {
+      let jouees = 0;
+      const jouer = (s, reste, trace) => {
+        jouees += 1;
+        const v = S.ecartsRoutine(finie(s), r);
+        expect([trace, dit(v), ecrit(v)]).toEqual([trace, [], TROIS]);
+        if (!reste) return;
+        const presents = s.exercices.map((e) => e.exercise_slug);
+        s.exercices.forEach((e, i) => {
+          if (e.series.every((q) => q.validee_a)) return;
+          [false, true].forEach((faite) => ['curl_poulie', 'curl_machine', 'couche', 'curl', 'triceps'].forEach((vers) => {
+            if (presents.indexOf(vers) >= 0 || (faite && e.series[0].validee_a)) return;
+            jouer(depanner(faite ? une(s, i) : s, i, vers), reste - 1, trace + ' ' + (faite ? '(1 faite)' : '') + e.exercise_slug + '>' + vers);
+          }));
+        });
+      };
+      jouer(neuve(r), 3, '');
+      expect(jouees).toBeGreaterThan(300);
+    });
+    test('LA GARDE — deux gestes (machine prise ou « Remplacer »), avec ou sans série faite, puis « Ajouter » : un ajout hors routine se dit toujours, et lui seul sans « Remplacer »', () => {
+      const cibles = ['curl_poulie', 'curl_machine', 'couche', 'curl', 'triceps'];
+      let jouees = 0;
+      const jouer = (s, reste, trace) => {
+        const presents = s.exercices.map((e) => e.exercise_slug);
+        cibles.filter((c) => presents.indexOf(c) < 0).forEach((c) => {
+          jouees += 1;
+          const t = trace + ' +' + c, v = S.ecartsRoutine(finie(ajouter(s, c)), r), d = dit(v), w = v.voulues.map((x) => x.exercise_slug);
+          expect([t, new Set(w).size]).toEqual([t, w.length]);
+          const horsRoutine = ['couche', 'curl', 'triceps'].indexOf(c) < 0;
+          if (horsRoutine) expect([t, d.indexOf('ajoute ' + c) >= 0]).toEqual([t, true]);
+          // Sans vrai « Remplacer », seul l'ajout se dit : ni « retiré », ni un dépanneur « ajouté », ni un repos effacé.
+          if (trace.indexOf(R) < 0) expect([t, d]).toEqual([t, horsRoutine ? ['ajoute ' + c] : []]);
+        });
+        if (!reste) return;
+        s.exercices.forEach((e, i) => {
+          if (e.series.every((q) => q.validee_a)) return;
+          [false, true].forEach((faite) => [MP, R].forEach((g) => cibles.forEach((vers) => {
+            if (presents.indexOf(vers) >= 0 || (faite && e.series[0].validee_a)) return;
+            jouer(depanner(faite ? une(s, i) : s, i, vers, g), reste - 1, trace + ' ' + g + (faite ? '(1 faite)' : '') + '@' + e.exercise_slug + '>' + vers);
+          })));
+        });
+      };
+      jouer(neuve(r), 2, '');
+      expect(jouees).toBeGreaterThan(300);
+    });
+  });
   test('LA GARDE — toutes les suites de deux gestes, puis « Ajouter » un exercice absent de la séance : jamais une ligne « retirée » sans vrai « Remplacer » sur sa place, jamais deux fois le même exercice', () => {
     const ROUTINE_ = ['couche', 'curl', 'triceps'], cibles = ['curl_poulie', 'curl_machine'].concat(ROUTINE_);
     let jouees = 0;

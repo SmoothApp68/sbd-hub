@@ -10751,7 +10751,7 @@
     if (a.suite) carte.appendChild(el('p', 'niveau-fait niveau-suite', a.suite));
     if (a.gris) carte.appendChild(el('p', 'niveau-gris', a.gris));
     var pied = el('div', 'niveau-pied');
-    var ok = el('button', 'principal niveau-compris', 'Compris');
+    var ok = el('button', 'btn-sec niveau-compris', 'Compris');
     ok.type = 'button';
     ok.addEventListener('click', function () { vue.surCompris(); });
     pied.appendChild(ok);

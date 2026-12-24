@@ -202,9 +202,9 @@ function appareil(base, o) {
     Profil, Bilans, Bilan,
     Moteur: { jourCivil: (v) => { const d = new Date(v); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } },
     // L'accueil dessine sa carte (`rendreCoachDeLAccueil`, jouée plus bas pour de vrai) ; ici, la personne la voit et répond « Plus tard ».
-    etatRoutines: { code: 'ok' }, annonceDeNiveauPosee: () => null,
+    etatRoutines: { code: 'ok' },
     rendreCoachDeLAccueil: () => {
-      const c = ctx.bilanRepondu ? null : ctx.bilanDeLAccueil();
+      const c = ctx.placeRepondue ? null : ctx.bilanDeLAccueil();
       if (!c) return;
       etat.annonces.push(c.texte);
       if (!opt.sansReponse) c.surPlusTard();
@@ -220,7 +220,7 @@ function appareil(base, o) {
     // BILANS-V2 delta §3 : l'annonce du mois lit `faits.recordsDuMois` (un record au moins) ; par défaut, le mois en a un.
     corpus: () => ({}), faits: { recordsDuMois: () => (opt.sansRecord ? [] : [{ nom: 'Squat' }]) },
     bilanPeriode: () => ({ vide: false, sousPlancher: !!opt.sousPlancher }), bilanDeLAnnee: () => ({ vide: false }),
-    jourDesAnnonces: null, bilanAAnnoncer: null, bilanRepondu: false,
+    jourDesAnnonces: null, bilanAAnnoncer: null, placeRepondue: false,
     ouvrirBilan: () => {}, ouvrirAnnee: () => {}, anneeDemandee: () => null, periodeDemandee: () => null,
     generation: 1, generationValide: (g) => g === ctx.generation,
     Cache: { peutEnvoyer: () => true }, userId: () => 'u1', identifiantDuProfil: async () => 'u1', metadonneesDuCompte: async () => null,
@@ -359,15 +359,13 @@ describe('l’annonce est une carte de l’accueil, et ne se perd pas', () => {
     expect([a.annonces, base.ligne.bilans_annonces]).toEqual([[], []]);
     expect(a.ctx.bilanDeLAccueil().texte).toBe('Ton année 2026 est prête.');
   });
-  test('elle attend les routines (la question d’une reprise passe devant) et laisse parler « Nouveau niveau »', async () => {
+  test('elle attend les routines (la question d’une reprise passe devant), pas leur réussite', async () => {
     const a = appareil(nouvelleBase(), { ...janvier, ecran: 'saisie' });
     await a.demarrer();
     a.ctx.etatRoutines = { code: 'charge' };
     expect(a.ctx.bilanDeLAccueil()).toBeNull();
     a.ctx.etatRoutines = { code: 'erreur' };
     expect(a.ctx.bilanDeLAccueil()).not.toBeNull();
-    a.ctx.annonceDeNiveauPosee = () => ({ vers: '1_a_3_ans' });
-    expect(a.ctx.bilanDeLAccueil()).toBeNull();
   });
   test('répondue sur un autre appareil entre-temps : elle ne se montre plus', async () => {
     const a = appareil(nouvelleBase(), { ...janvier, ecran: 'saisie' });
@@ -391,10 +389,33 @@ describe('l’annonce est une carte de l’accueil, et ne se perd pas', () => {
     await a.ctx.annoncerLesBilans('u1', null);
     expect(a.ctx.bilanDeLAccueil()).toBeNull();
   });
-  test('dans l’accueil : jamais en séance, après la reprise et « Noté », avant la piste ; répondue, la place reste vide', () => {
+  test('dans l’accueil : jamais en séance, après la reprise et « Noté », après « Nouveau niveau », avant la piste ; répondue, la place reste vide', () => {
     const f = extraire('rendreCoachDeLAccueil'), rang = (s) => { const i = f.indexOf(s); expect(i).toBeGreaterThan(0); return i; };
-    const ordre = ['if (seance) return', 'if (reprise)', 'if (figuresJ)', 'if (fait) return', 'if (bilanRepondu) return', 'if (bilan) return', 'pisteDuJour()'].map(rang);
+    const ordre = ['if (seance) return', 'if (reprise)', 'if (figuresJ)', 'if (fait) return', 'if (placeRepondue) return', 'if (niveau) return', 'if (bilan) return', 'pisteDuJour()'].map(rang);
     expect(ordre).toEqual(ordre.slice().sort((x, y) => x - y));
+  });
+});
+
+// 24/12/2026 — « Nouveau niveau » poussait « Démarrer » sous l'écran : il prend la place unique, sous la séance du jour.
+describe('« Nouveau niveau » dans la place de l’accueil', () => {
+  const jouer = (annonce, enMemoire) => {
+    const e = { rendus: 0, posee: annonce };
+    e.ctx = { annonceDeNiveauPosee: () => e.posee, niveauAnnonceEnMemoire: enMemoire ? annonce : null, placeRepondue: false,
+      poserAnnonceDeNiveau: (a) => { e.posee = a; }, rendreCoachDeLAccueil: () => { e.rendus++; }, Profil: { annonceDeNiveau: () => ({ titre: 't', annule: 'Annulé.' }) } };
+    vm.createContext(e.ctx); vm.runInContext(extraire('niveauDeLAccueil'), e.ctx);
+    return e;
+  };
+  test('sans annonce : rien', () => expect(jouer(null).ctx.niveauDeLAccueil()).toBeNull());
+  test('« Compris » la ferme et rend la place vide jusqu’à la prochaine ouverture', () => {
+    const e = jouer({ vers: '1_a_3_ans' });
+    e.ctx.niveauDeLAccueil().surCompris();
+    expect([e.posee, e.ctx.placeRepondue, e.rendus]).toEqual([null, true, 1]);
+  });
+  test('annulé : se lit cette fois-ci, puis rend la place à l’ouverture suivante', () => {
+    const a = { vers: '1_a_3_ans', annulee: true };
+    expect(jouer(a, true).ctx.niveauDeLAccueil()).toEqual({ annulee: 'Annulé.' });
+    const e = jouer(a, false);
+    expect([e.ctx.niveauDeLAccueil(), e.posee]).toEqual([null, null]);
   });
 });
 

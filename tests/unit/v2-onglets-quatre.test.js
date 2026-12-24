@@ -163,7 +163,7 @@ describe('S’entraîner et Programme', () => {
     const i = HTML.indexOf('<section id="vue-liste"');
     const bloc = HTML.slice(i, HTML.indexOf('</section>', i));
     expect(bloc).toContain('<h1>S’entraîner</h1>');
-    const ordre = ['id="parler-coach-accueil"', 'id="groupe-accueil"', 'id="niveau-accueil"', 'id="barre-seances"', 'id="resume-semaine"',
+    const ordre = ['id="parler-coach-accueil"', 'id="groupe-accueil"', 'id="barre-seances"', 'id="resume-semaine"',
       'id="prochaine-seance"', 'id="coach-accueil"', 'id="decharge-a-main"', 'id="liste-seances"'].map((s) => bloc.indexOf(s));
     ordre.forEach((n) => expect(n).toBeGreaterThan(0));
     expect(ordre).toEqual(ordre.slice().sort((a, b) => a - b));

@@ -2,7 +2,7 @@
   {
     "nom": "pause-efface-le-rate",
     "fichier": "v2/js/moteur.js",
-    "ancien": "if (reprise === REPRISE_COURTE && !raterParle(P) && rateTenu === null) return",
+    "ancien": "if (reprise === REPRISE_COURTE && !raterParle(P)) return",
     "nouveau": "if (reprise === REPRISE_COURTE) return",
     "banc": "aucun",
     "unitaires": [
@@ -34,6 +34,26 @@
     "fichier": "v2/js/moteur.js",
     "ancien": "if (liste[i].auRetour && liste[i].auRetour()) break;",
     "nouveau": "",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "reprise-oublie-le-rate-a-la-2e-seance",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "var rateAvant = (reprise !== AUCUNE_REPRISE || dose !== null || enCours !== null) && zone !== null",
+    "nouveau": "var rateAvant = (reprise !== AUCUNE_REPRISE || dose !== null) && enCours === null && zone !== null",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
+  },
+  {
+    "nom": "longue-pause-plus-lourde",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (plancher === null && !raterParle(cLongue)) return",
+    "nouveau": "if (plancher === null) return",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-pause-apres-un-rate.test.js"

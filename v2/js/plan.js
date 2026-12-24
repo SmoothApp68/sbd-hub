@@ -5863,6 +5863,9 @@
         if (palR !== null && (depR === null || depR > palR)) err('I15', 'une reprise au bas de la zone dosée depuis ' + retrouve.depuis + ', au-dessus de la charge de travail ' + palR);
         if (nombre(retrouve.bas.palier) !== palR || nombre(retrouve.bas.niveau) !== nombre(x.consigne.niveau)) err('I15', 'la source de la reprise au bas de la zone n’est pas la charge de travail de la consigne');
         if (zR && nombre(x.consigne.ligne.vise) !== zR.bas) err('I15', 'une reprise au bas de la zone vise ' + x.consigne.ligne.vise + ' reps, le bas est ' + zR.bas);
+      } else if (retrouve.rate) {
+        // 24/12/2026 — la charge de travail vient d'être ratée sans avoir été tenue : la reprise remonte jusqu'à la baisse du raté (`depuis`), toujours SOUS la charge ratée.
+        if (palR !== null && (depR === null || !(depR < palR))) err('I15', 'une reprise après un raté remonte jusqu’à ' + retrouve.depuis + ', pas sous la charge ratée ' + palR);
       } else if (palR !== null && depR !== palR) err('I15', 'une reprise dosée depuis ' + retrouve.depuis + ' pour une charge de travail de ' + palR);
       // Sous la zone, la part se lit sur la charge au même effort et ne dépasse jamais l'estimation (`depuis`) : la ligne peut la VALOIR (gros crans), jamais la charge de travail.
       if (depR !== null && chR !== null && !(retrouve.bas ? chR <= depR + 1e-9 && (palR === null || chR < palR) : chR < depR)) {
@@ -7394,7 +7397,7 @@
     // 23/12/2026 — la reprise en marches : la charge de la séance d'épisode que la consigne a lue, et la réserve notée qui garde la marche.
     var marcheFaite = f.retrouve && f.retrouve.faite !== undefined ? f.retrouve : f.retour && f.retour.faite !== undefined ? f.retour : null;
     // La charge jusqu'où la reprise remonte quand le niveau d'avant était sous la zone (`retrouve.bas`) : l'estimation au bas de la zone, pas la charge de travail.
-    if (f.retrouve && f.retrouve.bas) fait['retour.but'] = { charge: f.retrouve.depuis };
+    if (f.retrouve && (f.retrouve.bas || f.retrouve.rate)) fait['retour.but'] = { charge: f.retrouve.depuis };
     if (marcheFaite) {
       fait['retour.faite'] = { charge: marcheFaite.faite };
       if (marcheFaite.reserve !== undefined) fait['retour.reserve'] = { valeur: marcheFaite.reserve };

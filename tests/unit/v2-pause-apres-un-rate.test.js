@@ -37,10 +37,10 @@ describe('une pause n’efface pas un raté', () => {
     expect(r(4).dit).toBe('À 100 kg, une séance sous tes 6-8 : je baisse à 95 kg × 8 pour cette séance. Le 5 oct., tu tenais 100 kg × 8.');
     expect(r(14).dit).toBe('À 100 kg, une séance sous tes 6-8 : je baisse à 95 kg × 8. La charge remonte de là, un cran à la fois.');
   });
-  test('DISCRIMINANT — la longue pause et « On repart en douceur ? » : la charge de la reprise, aux reps tenues avant le jour raté (avant : 80 kg × 1)', () => {
+  test('DISCRIMINANT — la longue pause : la même baisse que sans pause ; « On repart en douceur ? » : la charge de la reprise, aux reps tenues avant le jour raté (avant : 80 kg × 1)', () => {
     [[0, 0, 0], [1, 1, 1], [3, 2, 2]].forEach((reps) => {
       const s = TENU.concat([[100, reps]]);
-      expect([reps[0], consigne(s, 90).vu]).toEqual([reps[0], [97.5, 8]]);
+      expect([reps[0], consigne(s, 90).vu]).toEqual([reps[0], [95, 8]]);   // la reprise seule donnerait 97,5 : plus lourd qu'après 20 jours
       expect([reps[0], [35, 56, 100, 400].map((p) => consigne(s, p, oui(3, p)).vu)]).toEqual([reps[0], [[90, 8], [80, 8], [80, 8], [80, 8]]]);
     });
   });
@@ -82,5 +82,39 @@ describe('une pause ouvre une nouvelle suite : les reps d’avant ne mesurent pa
   test('sans pause, la même suite baisse ; après la pause, une charge qui n’avance pas baisse aussi, et ne compte que les séances du retour', () => {
     expect(suite(avant.concat([[82.5, [7, 6, 5]], [82.5, [8, 7, 6]]])).fondement.recul).toMatchObject({ cause: 'hors_zone' });
     expect(suite(avant.concat([[82.5, [8, 7, 6], 56], [82.5, [8, 7, 6]]])).fondement.recul).toMatchObject({ cause: 'hors_zone', seances: 2 });
+  });
+});
+
+describe('la reprise après un raté, séance après séance (DCO-1, DCO-2)', () => {
+  // Joue `n` séances de retour comme demandées (« Oui » à la carte), tous les 4 jours ; rend `[[charge, reps]…]`.
+  const vies = (seances, pause, n, x) => {
+    const g = seances.map(([kg, reps], i) => groupe('v' + i, plus('2026-07-01', 4 * i), kg, reps)), fin = 4 * (seances.length - 1) + pause, dit = [];
+    const oui = { prudence: Object.assign(M.prudenceDeMontee({ debutant: !!(x || {}).debutant, objectif: 'muscle' }), { douceDepuis: plus('2026-07-01', fin - 1) }) };
+    for (let i = 0; i < n; i++) {
+      const jour = plus('2026-07-01', fin + 4 * i);
+      const k = M.consigneDExercice(g, null, midi(jour), Object.assign({ mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', intention: 'progresser', zone: 'mix', debutant: false, plancherDesChutes: true,
+        seancesSousConsigne: g.map((q) => q.seance.id) }, oui, x || {})).consigne;
+      dit.push([k.ligne.charge, k.ligne.vise]);
+      g.push(groupe('r' + i, jour, k.ligne.charge, [k.ligne.vise, k.ligne.vise, k.ligne.vise]));
+    }
+    return dit;
+  };
+  test('DISCRIMINANT — 100 × 8 tenu deux fois, un raté à 0, 1, 2 ou 3 reps, 30 jours, « Oui » : 90 × 8, puis 100 × 8 (avant : 100 × 1, puis 82,5)', () => {
+    [[0, 0, 0], [1, 1, 1], [2, 1, 1], [3, 2, 2]].forEach((reps) =>
+      expect([reps[0], vies(TENU.concat([[100, reps]]), 30, 3)]).toEqual([reps[0], [[90, 8], [100, 8], [100, 8]]]));
+  });
+  test('DISCRIMINANT — un débutant aussi : la deuxième séance garde les reps tenues avant le raté', () => {
+    vies([[60, [8, 8, 8]], [60, [8, 8, 8]], [60, [2, 2, 1]]], 45, 3, { debutant: true }).forEach(([, reps]) => expect(reps).toBeGreaterThanOrEqual(6));
+  });
+  test('DISCRIMINANT — une charge jamais tenue : aucune séance du retour ne redemande la charge ratée à ses reps ratées, ni ne passe au-dessus d’elle', () => {
+    [[1, 1, 1], [2, 2, 1], [4, 3, 3]].forEach((reps) => [30, 60, 400].forEach((p) =>
+      vies([[80, [8, 8, 8]], [100, reps]], p, 3).forEach(([kg, vise]) => { expect(vise).toBeGreaterThanOrEqual(6); expect(kg).toBeLessThan(100); })));
+  });
+  test('DISCRIMINANT — une pause plus longue ne rend jamais la barre plus lourde, tenue ou non, 0 rep compris (haltères de 2 kg en 2 kg)', () => {
+    const z = { zone: 'hypertrophie', equipement: 'haltere' };
+    [[[8, [12, 12, 12]], [8, [12, 12, 12]], [8, [4, 4, 4]]], [[14, [12, 12, 12]], [14, [12, 12, 12]], [14, [3, 3, 2]]], [[6, [12, 12, 12]], [8, [2, 2, 2]]], [[8, [12, 12, 12]], [8, [12, 12, 12]], [8, [0, 0, 0]]]].forEach((h) => {
+      const kg = [4, 20, 45, 84, 90, 200, 400].map((p) => consigne(h, p, z).vu[0]);
+      kg.forEach((c, i) => { if (i) expect([h, kg, c <= kg[i - 1]]).toEqual([h, kg, true]); });
+    });
   });
 });

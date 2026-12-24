@@ -7,13 +7,17 @@ reps de la dernière séance, et passait avant la règle du raté. À 0 rep, la 
 
 **La règle, la même pour 0, 1, 2 et 3 reps.**
 
+**La plus légère des deux** : la reprise, ou la baisse du raté. Une pause plus longue ne rend jamais la barre plus lourde.
+
 | Au retour | Le coach demande |
 |---|---|
-| charge tenue avant le jour raté, moins de 12 semaines d'arrêt | la baisse du raté, comme sans pause (95 kg × 8), sans promettre le retour à 100 kg pour la fois d'après |
-| idem, longue pause ou « Oui » à « On repart en douceur ? » | la charge de la reprise, aux reps tenues AVANT le jour raté (90 kg × 8, jamais 90 × 1) |
-| charge jamais tenue, bas de la zone estimable | la règle du bas de la zone (16/11 et 23/12), inchangée |
-| charge jamais tenue, trop peu de reps pour estimer | la plus légère des deux : la reprise ou la baisse du raté |
+| charge tenue avant le jour raté, sans réponse à la carte | la baisse du raté (95 kg × 8), après 4 comme après 90 jours, sans promettre le retour à 100 kg pour la fois d'après |
+| idem, « Oui » à « On repart en douceur ? » | la charge de la reprise, aux reps tenues AVANT le jour raté : 90 kg × 8, puis 100 kg × 8 (jamais 100 × 1) |
+| charge jamais tenue, bas de la zone estimable | la règle du bas de la zone (16/11 et 23/12), sauf si la baisse du raté est plus légère |
+| charge jamais tenue, trop peu de reps pour estimer | la baisse du raté ; sur « Oui », la charge de la reprise quand elle est plus légère, qui remonte jusqu'à la baisse du raté, jamais jusqu'à la charge ratée (`retrouve.rate`, I15) |
 
+- Ce qui était tenu avant le raté vaut pour TOUTES les séances de la reprise, pas pour la première seule.
+- 0 rep : la même comparaison (`consigneApresUnZero`). Avant, la reprise primait dès qu'elle passait sous la charge ratée : 97,5 kg après 90 jours, 95 kg après 20.
 - « Tenue il y a peu » se lit au jour du raté : la pause ne vieillit pas la preuve.
 - 0 rep à une charge pas encore installée : la même baisse avec ou sans pause (47,5 kg × 9 ; après 14 jours, elle rendait 57,5 kg × 10).
 - Cette baisse-là vient de l'estimation au bas de la zone : le « Pourquoi » le dit (« Je repars plus bas, là où le bas de ta zone passe »), au lieu de « 95 % de cette charge ».

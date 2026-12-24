@@ -2806,10 +2806,9 @@
     if (dessous === null) {
       return { etat: 'silence', raison: 'zero_plancher', fondement: { date: Z.debut, zeroRep: { charge: Ch, series: Z.zero.n } } };
     }
-    // 23/12/2026 — UNE PAUSE N'EFFACE PAS UNE CHARGE RATÉE (delta « retour de pause après un 0 rep ») : la reprise parle seule tant qu'elle demande MOINS que la charge restée
-    // à 0 rep ; à cette charge ou au-dessus, c'est la baisse du zéro qui parle, comme sans pause. Une seule des deux, jamais l'une sur l'autre.
+    // 23/12/2026 — UNE PAUSE N'EFFACE PAS UNE CHARGE RATÉE (delta « retour de pause après un 0 rep ») : la reprise parle seule tant qu'elle ne demande pas PLUS que la baisse
+    // du zéro ; au-dessus, c'est cette baisse qui parle, comme sans pause (24/12 : comparée à la charge ratée, une pause de 90 jours donnait plus lourd que 20 jours). Une seule des deux, jamais l'une sur l'autre.
     var reprise = base.etat === 'reprise_courte' || base.etat === 'reprise_longue';
-    if (reprise && charge0 < Ch - 1e-9) return base;
     var C = Math.min(dessous, charge0, P);
     // 23/12/2026 — un 0 rep qui n'est pas un jour sans ne donne jamais plus lourd qu'une seule rep au même endroit : la même charge du retour (`chargeDuRetourDe`), aux reps du bas de la zone.
     var ouvert = js.ouverts[instant(Z.debut)], zoneZ = zoneParCle(base.zone), passeesZ = liste.filter(function (se) { return instant(se && se.debut) !== null && instant(se.debut) < zt; });
@@ -2822,6 +2821,7 @@
         reserveCible: reserveAffichee({ zone: zoneZ.cle, role: 'ligne', reglage: opt.reglage || 'normal', protegee: protegee, famille: familleDuCalcul(opt) }) }, zoneZ.bas);
       if (uneRep !== null && uneRep <= C + 1e-9) { parUneRep = uneRep < C - 1e-9; C = uneRep; vise0 = Math.min(vise0, zoneZ.bas); }
     }
+    if (reprise && charge0 <= C + 1e-9 && charge0 < Ch - 1e-9) return base;
     var ligne = { charge: C, vise: vise0 };
     var fondement = { date: Z.debut, zeroRep: { charge: Ch, series: Z.zero.n, vers: C, visees: vise0, bornee: !parUneRep && !memeCharge(C, dessous) } };
     if (parUneRep) fondement.zeroRep.auBas = true;   // la charge vient de l'estimation au bas de la zone, pas du recul de 5 % : le « Pourquoi » le dit
@@ -3749,12 +3749,13 @@
     var dose = enCours !== null ? null : retourIci !== null && retourIci.premiere === null ? retourIci.dose : doseDeReprise(absenceDe(vues, avant), false);
     // 24/12/2026 (COA-1) — UNE PAUSE N'EFFACE PAS UN RATÉ, à 1, 2 ou 3 reps comme à 0 (`consigneApresUnZero`). La reprise visait les reps de la dernière séance : 100 kg × 1, trois
     // fois, à qui tenait 100 × 8. Un jour sans (`rateTenu`) : la reprise vise ce qui était tenu avant lui, comme après un 0 rep ; à la charge de travail même, c'est la baisse du
-    // raté qui parle, plus bas. Sinon, la règle du bas de la zone (`referenceAuBasDeZone`) quand elle
-    // sait estimer ; quand elle ne sait pas (moins de 3 reps), la plus légère des deux, la reprise ou la baisse du raté.
-    var rateAvant = (reprise !== AUCUNE_REPRISE || dose !== null) && enCours === null && zone !== null ? chargeManquee() : null;
+    // raté qui parle, plus bas. LA PLUS LÉGÈRE DES DEUX, la reprise ou la baisse du raté, que la charge ait été tenue ou non : une pause plus longue ne rend jamais la barre plus lourde.
+    // Une reprise en marches lit la même séance ratée (les siennes ne votent pas) : ce qui était tenu avant le raté vaut pour TOUTES ses séances, pas pour la première seule.
+    var rateAvant = (reprise !== AUCUNE_REPRISE || dose !== null || enCours !== null) && zone !== null ? chargeManquee() : null;
     var rateTenu = rateAvant === null ? null : jourSansDuRate(Object.assign(jugementDe(A, []), { avant: L.debut }), rateAvant);   // « tenue il y a peu » se lit au jour du raté : la pause ne vieillit pas la preuve
-    var chargeRatee = rateAvant === null || rateTenu !== null ? null : chargeDuRetour(rateAvant.retour);
-    var raterParle = function (charge) { return chargeRatee !== null && !(charge < chargeRatee - 1e-9); };
+    var chargeRatee = rateAvant === null ? null : rateTenu !== null ? cranSousProcheDe(voisine, P, P * RECUL_PART) : chargeDuRetour(rateAvant.retour);
+    // À charge égale, la reprise parle si elle sait où remonter : une charge tenue avant le raté, ou le bas de la zone estimé.
+    var raterParle = function (charge, repere) { return chargeRatee !== null && (rateTenu !== null || repere ? charge > chargeRatee + 1e-9 : !(charge < chargeRatee - 1e-9)); };
     var nivAvant = rateAvant === null ? niv : rateTenu !== null ? rateTenu.reps : rateAvant.retour;
     var borne = (reprise !== AUCUNE_REPRISE || dose !== null || enCours !== null) && zone !== null && nivAvant > zone.haut
       ? { borneZone: { zone: zone.cle, haut: zone.haut, niveau: nivAvant } } : null;
@@ -3763,7 +3764,9 @@
     // ne dépasse jamais celle que l'estimation ramène au bas de la zone (`referenceAuBasDeZone`, jamais plus lourde que la charge de travail). La marque le dit (`retrouve.bas` : la
     // source de l'estimation) ; l'épisode en marches remonte jusqu'à elle, pas au-delà. `null` : la charge de travail.
     var auBas = (dose !== null || enCours !== null) && rateTenu === null ? referenceAuBasDeZone() : null;
-    var Ref = auBas !== null ? auBas.base : P, viseRef = auBas !== null ? auBas.bas : viseReprise;
+    // Une charge jamais tenue, sans estimation possible : la reprise remonte jusqu'à la charge que la baisse du raté aurait donnée, jamais jusqu'à la charge ratée (`retrouve.rate`).
+    var rateRef = auBas === null && rateTenu === null && chargeRatee !== null && chargeRatee > 0 && chargeRatee < P ? { palier: P, niveau: niv } : null;
+    var Ref = auBas !== null ? auBas.base : rateRef !== null ? chargeRatee : P, viseRef = auBas !== null ? auBas.bas : viseReprise;
     // La charge d'une part de la table : la part de la charge RÉELLE (corps compris avec un lest ; sans aucune pesée, `corps` nul, la part du lest seul : le bon chiffre est plus bas
     // encore, jamais plus haut), au cran LE PLUS PROCHE, un cran au moins sous la charge d'avant (`auCranLePlusProche`) ; sous le plus petit lest, le plus petit lest.
     // Ni aide, ni corps, ni élastique (aucune part d'une masse) : `null`.
@@ -3792,7 +3795,7 @@
     var marqueDeDose = function (part, remontee, plus, charge) {
       var apres = lestIci || !(charge < Ref) || memeCharge(charge, Ref) ? null : marcheApres(charge);
       return Object.assign({ retrouve: Object.assign({ depuis: Ref, part: part, remontee: remontee },
-        lestIci || !(charge < Ref) || memeCharge(charge, Ref) ? {} : { suivante: apres !== null ? apres.charge : Ref }, auBas !== null ? { bas: auBas.source } : {}, plus || {}) },
+        lestIci || !(charge < Ref) || memeCharge(charge, Ref) ? {} : { suivante: apres !== null ? apres.charge : Ref }, auBas !== null ? { bas: auBas.source } : rateRef !== null ? { rate: rateRef } : {}, plus || {}) },
         lestIci ? { corps: corps || null } : {}, borne || {});
     };
     // LA REPRISE EN MARCHES, ÉPISODE OUVERT : la dernière séance de l'épisode est LUE (ses reps, sa réserve), la charge de travail reste celle d'avant (`P`, et le fondement reste
@@ -3810,13 +3813,13 @@
         return rendre('reprise_longue', ligneDe(suite, viseRef), null,
           marqueDeDose(partSuite, 'marche', Object.assign({ faite: faite }, lue, !enCours.derniere.forcee ? {} : enCours.derniere.tentee !== null ? { tentee: enCours.derniere.tentee } : { reserve: enCours.derniere.reserve }), suite));
       }
-      return rendre('reprise_courte', ligneDe(Ref, viseRef), null, Object.assign({ retour: Object.assign({ faite: faite }, lue, auBas !== null ? { bas: auBas.source } : {}) }, borne || {}));
+      return rendre('reprise_courte', ligneDe(Ref, viseRef), null, Object.assign({ retour: Object.assign({ faite: faite }, lue, auBas !== null ? { bas: auBas.source } : rateRef !== null ? { rate: rateRef } : {}) }, borne || {}));
     }
     if (dose !== null) {
       var chargeDeDose = chargeALaDose(dose.part);
-      if (chargeDeDose !== null && (auBas !== null || !raterParle(chargeDeDose))) return rendre('reprise_longue', ligneDe(chargeDeDose, viseRef), null, marqueDeDose(dose.part, dose.remontee, null, chargeDeDose));
+      if (chargeDeDose !== null && !raterParle(chargeDeDose, auBas !== null)) return rendre('reprise_longue', ligneDe(chargeDeDose, viseRef), null, marqueDeDose(dose.part, dose.remontee, null, chargeDeDose));
     }
-    if (reprise === REPRISE_COURTE && !raterParle(P) && rateTenu === null) return rendre('reprise_courte', ligneDe(P, viseReprise), null, borne);
+    if (reprise === REPRISE_COURTE && !raterParle(P)) return rendre('reprise_courte', ligneDe(P, viseReprise), null, borne);
     // §9.9 (delta 49-13, 27/09/2026) — SANS DOSE (ni « Oui », ni plus d'un an), le repli ne descend jamais de plus de
     // 10 % : `repliDeReprise` est la SEULE règle, posée ici, à la source. Le plan
     // ne la réapplique pas : il remontait à la charge de travail un choix du jour
@@ -3830,11 +3833,11 @@
       // 16/11/2026 (MOTEUR §9.9, décision d'Aurélien) — NIVEAU SOUS LE BAS DE LA ZONE : la visée est le bas de la zone, la charge l'estimation au bas de
       // zone (réserve AFFICHÉE ≥ 2), puis le repli de 10 % au plus sur cette estimation. Ni aide, ni corps, ni lest, ni élastique.
       var plancher = rateTenu === null ? repriseAuBasDeZone() : null;
-      if (plancher !== null) {
+      if (plancher !== null && !raterParle(plancher.charge, true)) {
         return rendre('reprise_longue', ligneDe(plancher.charge, zone.bas), null, { reprisePlancher: plancher.marque });
       }
       var cLongue = poidsDuCorps || aide || elastique ? P : repliDeReprise(P, cranDessousOuPalier(), corps);
-      if (!raterParle(cLongue)) return rendre('reprise_longue',
+      if (plancher === null && !raterParle(cLongue)) return rendre('reprise_longue',
         ligneDe(cLongue, viseReprise), null,
         P > 0 && corps > 0 ? Object.assign({ corps: corps }, borne || {}) : borne);
     }
@@ -6668,12 +6671,13 @@
   //   la marche gardée (« ça force ») « Reprise : il t'en restait 2 à 80 kg, je garde 80 kg × 8. Ta charge d'avant : 100 kg. »
   //   niveau d'avant sous la zone (`retrouve.bas`) : la visée est le bas de la zone, donc jamais « sans rep de plus », et la charge remonte jusqu'à la charge estimée au bas de
   //   la zone (`depuis`), pas jusqu'à la charge d'avant : « … je pars plus léger, 24 kg × 6, au bas de ta zone. Si tes reps passent, la charge remonte à la séance suivante, jusqu'à 26 kg. »
+  //   charge ratée jamais tenue, sans estimation (`retrouve.rate`) : la charge remonte jusqu'à celle de la baisse du raté, « … jusqu'à 95 kg. », jamais « ta charge d'avant ».
   function pourquoiDuRetour(c) {
     var f = c.fondement, r = f.retrouve, ligne = ligneDeLaConsigne(c);
     // La charge jusqu'où la reprise remonte ne se met en mots que là où la phrase l'écrit : la mettre en mots la DÉCLARE (I26), et deux variantes ne la disent pas.
-    function avant() { return enKg(r.depuis, cite(FAIT, { quoi: r.bas ? 'retour.but' : 'palier' })); }
-    function but() { return r.bas ? 'Elle remonte jusqu’à ' + avant() + '.' : 'Ta charge d’avant' + DEUX_POINTS + avant() + '.'; }
-    var mode = r.bas ? ', au bas de ta zone' : ', sans rep de plus';
+    function avant() { return enKg(r.depuis, cite(FAIT, { quoi: r.bas || r.rate ? 'retour.but' : 'palier' })); }
+    function but() { return r.bas || r.rate ? 'Elle remonte jusqu’à ' + avant() + '.' : 'Ta charge d’avant' + DEUX_POINTS + avant() + '.'; }
+    var mode = r.bas ? ', au bas de ta zone' : r.rate ? '' : ', sans rep de plus';
     if (r.remontee !== 'marche') {
       return 'Exercice retrouvé' + DEUX_POINTS + 'je pars plus léger, ' + ligne + mode + '. Je prends plus bas que ta dernière séance : ' +
         (f.repriseDouce === true ? 'ta charge remonte ensuite ' + quandCaRemonte() + '.' : 'la charge remontera vite si elle est facile.');
@@ -6685,7 +6689,7 @@
       }
       return 'Reprise après une pause' + DEUX_POINTS + 'je pars plus léger, ' + ligne + mode +
         (enReprise(c) && !c.allegee ? '. Si ta première série est facile, la charge remonte dès cette séance, sinon à la suivante, jusqu’à ' : '. Si tes reps passent, la charge remonte à la séance suivante, jusqu’à ') +
-        (r.bas ? '' : 'ta charge d’avant, ') + avant() + '.';
+        (r.bas || r.rate ? '' : 'ta charge d’avant, ') + avant() + '.';
     }
     var faite = enKg(r.faite, cite(FAIT, { quoi: 'retour.faite' }));
     if (r.tentee) {
@@ -7129,7 +7133,7 @@
                'on retente ' + enKg(t.charge, cite(CIBLE, { role: 'haut' })) + '.';
 
       case 'reprise_courte':
-        if (f.retour) return 'Reprise' + DEUX_POINTS + (f.retour.bas ? 'la charge remonte au bas de ta zone.' : 'ta charge d’avant, sans rep de plus.') + phraseBorneZone(f, c);
+        if (f.retour) return 'Reprise' + DEUX_POINTS + (f.retour.bas ? 'la charge remonte au bas de ta zone.' : f.retour.rate ? 'la charge remonte.' : 'ta charge d’avant, sans rep de plus.') + phraseBorneZone(f, c);
         return 'Reprise après une pause' + DEUX_POINTS + 'ta charge de travail, sans rep de plus.' +
                phraseBorneZone(f, c);
 
@@ -7672,7 +7676,7 @@
         // La dernière marche d'une reprise en marches (`fondement.retour`) : la charge d'avant.
         if (f.retour && c.ligne) {
           return 'Reprise' + DEUX_POINTS + 'tes reps sont passées à ' + enKg(f.retour.faite, cite(FAIT, { quoi: 'retour.faite' })) +
-                 (f.retour.bas ? ', la charge remonte, ' + ligneDeLaConsigne(c) + ', au bas de ta zone.' : ', tu reprends ta charge d’avant, ' + ligneDeLaConsigne(c) + ', sans rep de plus.') +
+                 (f.retour.bas ? ', la charge remonte, ' + ligneDeLaConsigne(c) + ', au bas de ta zone.' : f.retour.rate ? ', la charge remonte, ' + ligneDeLaConsigne(c) + '.' : ', tu reprends ta charge d’avant, ' + ligneDeLaConsigne(c) + ', sans rep de plus.') +
                  ' La progression repart à la séance suivante.' + phraseBorneZone(f, c);
         }
         return 'Reprise après une pause' + DEUX_POINTS + 'ta charge de travail, sans rep de plus. ' +

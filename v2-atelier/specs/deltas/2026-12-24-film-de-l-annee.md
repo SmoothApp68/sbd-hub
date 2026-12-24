@@ -29,9 +29,16 @@ L'app passe SEULE aux écrans d'avant (`bilan3d.js`), à l'endroit où on en ét
    au poids du corps, pile de plus de 28 plaques. Aucun fichier du film n'est alors chargé ;
 2. pas de 3D, un fichier qui manque, ou 45 secondes sans nouvelles ;
 3. l'appareil est trop lent : `eprouver()` (`annee/lecteur.js`) dessine les images les plus lourdes AVANT de montrer quoi que ce soit, baisse la finesse,
-   et rend la main au-delà de 42 ms par image.
+   et rend la main au-delà de 42 ms par image. Chaque image rend la main, et un appareil que rien ne peut sauver s'arrête à la première mesure ;
+4. le réseau pend : l'attente de l'app et son « × » restent posés tant que le film ne sait pas se fermer lui-même (`present`), et reviennent dès le repli.
 
 `?film=essai` joue le film sans la troisième règle et écrit la vitesse mesurée à la fin : c'est l'essai sur un vrai téléphone.
+
+## Les mêmes chiffres qu'avant
+
+Les tonnes s'écrivent au dixième (`Modele.tonnesTexte`), comme dans l'app. Les séries au poids du corps laissées hors du total, faute de pesée, se disent
+sur l'écran des tonnes, jamais dans l'image ni la vidéo partagées. Un bilan demandé par l'adresse (`?bilan=`) attend le profil sur un appareil neuf : le
+but choisit les écrans.
 
 ## Ce qui ne bouge pas
 

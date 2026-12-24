@@ -39,8 +39,8 @@
     var kg = b.tete.kg, u = kgParDisque(kg), o = t.objet, d = Math.round(o.masse * 1000 / u), an = e.ouverture.donnees.an, jour = e.ouverture.donnees.pastille;
     return {
       an: an, sexe: vue.sexe === 'femme' ? 'femme' : 'homme', phrase: e.ouverture.donnees.phrase, qui: e.ouverture.donnees.pseudo,
-      au: jour ? jour.replace(/^Au/, 'au').replace(' ' + an, '') : '',
-      disques: Math.round(kg / u), par: u / 1000, tete: { nom: 'Tes tonnes', dit: 'Tu as soulevé', valeur: Math.round(kg / 1000), unite: 't', long: 'tonnes' },
+      au: jour ? jour.replace(/^Au/, 'au').replace(new RegExp('\\s' + an + '$'), '') : '',
+      disques: Math.round(kg / u), par: u / 1000, tete: { nom: 'Tes tonnes', dit: 'Tu as soulevé', valeur: Math.floor(kg / 1000), unite: 't', texte: M().tonnesTexte(kg), long: 'tonnes', note: t.note },
       disque: 'Un disque = ' + poidsDit(u), gravure: poidsGrave(u),
       objet: { genre: o.cle, n: o.n, disques: d, texte: t.phrase, note: o.legende + ', soit ' + M().nombreGroupe(d) + ' disques' },
       zones: z.zones.map(function (x) { return [x.cle, x.libelle, x.pct]; }), cardio: b.cardio ? 'Et ' + M().dureeEnMinutes(b.cardio) + ' de cardio.' : '',
@@ -60,7 +60,7 @@
   // Le document du film. Aucun mot de la personne n'entre dans ce texte : les faits passent par message, et se dessinent dans l'image.
   function documentDuFilm(f) {
     return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
-      '<link rel="stylesheet" href="/annee/film.css"></head><body><div id="cadre"><canvas id="c" role="img" aria-label="Ton année en 3D"></canvas><div id="zone"></div><div id="barres" hidden></div>' +
+      '<link rel="stylesheet" href="/annee/film.css"></head><body><div id="cadre"><canvas id="c" role="img" aria-label="Ton année en 3D"></canvas><div id="zone"></div><p id="note" hidden></p><div id="barres" hidden></div>' +
       '<div class="voile" id="depart"><h1>Ton année ' + Number(f.an) + '</h1><p id="dit">Je prépare tes ' + M().nombreGroupe(f.disques) + ' disques.</p><div class="jauge" id="avance"><b class="trait"></b></div>' +
         bouton('go', 'Lancer avec le son', 'gros', true) + bouton('gomuet', 'Lancer sans le son', 'fin', true) + '</div>' +
       '<div class="voile" id="fin" hidden>' + bouton('suite', 'Voir la suite', 'gros', true) + '<div class="deux">' + bouton('fpart', 'Partager', 'gros') + bouton('revoir', 'Revoir', 'fin') + '</div><small id="mesure"></small></div>' +
@@ -73,7 +73,6 @@
   // `opts` : { faits, reglages: { essai, suite }, envoyer(blob, nom), surRepli(raison, cle), surSuite(), surFermer(ailleurs) }
   function ouvrir(hote, opts) {
     var doc = racine.document, f = doc.createElement('iframe'), fini = false, veille = null, envoi = null;
-    while (hote.firstChild) hote.removeChild(hote.firstChild);
     f.className = 'film'; f.title = 'Ton année en 3D';
     function dire(genre, plus) { if (f.contentWindow) f.contentWindow.postMessage(Object.assign({ film: genre }, plus || {}), racine.location.origin); }
     function attendre(ms, quoi) { clearTimeout(veille); veille = setTimeout(function () { finir(function () { opts.surRepli('sans nouvelles : ' + quoi, null); }); }, ms); }
@@ -87,7 +86,7 @@
     function recevoir(e) {
       var m = e.data;
       if (e.source !== f.contentWindow || !m || !m.film) return;
-      if (m.film === 'present') { attendre(ATTENTE_PRET, 'les scènes'); dire('faits', { faits: opts.faits, reglages: opts.reglages }); }
+      if (m.film === 'present') { while (f.nextSibling) hote.removeChild(f.nextSibling); attendre(ATTENTE_PRET, 'les scènes'); dire('faits', { faits: opts.faits, reglages: opts.reglages }); }
       else if (m.film === 'pret') { clearTimeout(veille); hote.dataset.film = JSON.stringify({ ms: m.ms, echelle: m.echelle, leger: m.leger }); f.contentWindow.focus(); }
       else if (m.film === 'repli') finir(function () { opts.surRepli(m.raison, m.cle || null); });
       else if (m.film === 'suite') finir(opts.surSuite);
@@ -102,7 +101,8 @@
     racine.addEventListener('message', recevoir);
     attendre(ATTENTE_DOCUMENT, 'le document');
     f.setAttribute('srcdoc', documentDuFilm(opts.faits));
-    hote.appendChild(f); hote.hidden = false; hote.dataset.ecran = 'film';
+    hote.insertBefore(f, hote.firstChild); hote.hidden = false;   // SOUS l'attente de l'app et son « × », qui ne partent qu'une fois le film capable de se fermer lui-même (`present`)
+    hote.dataset.ecran = 'film';
     return { fermer: fermer };
   }
 

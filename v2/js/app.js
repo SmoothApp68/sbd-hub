@@ -3079,10 +3079,9 @@
   // `profilLu` : la lecture du profil lancée par la synchronisation. L'annonce l'attend (au plus 5 s) — décider sur le
   // seul cache annoncerait de nouveau, sur un appareil neuf, ce qu'un autre a déjà annoncé.
   function apresSynchroAnnee(uid, profilLu) {
-    var an = anneeDemandee();
-    if (an) { ouvrirAnnee(an); return; }
-    var p = periodeDemandee();
-    if (p) { ouvrirBilan(p); return; }
+    var an = anneeDemandee(), p = an ? Bilans.periodeDeLAnnee(an) : periodeDemandee();
+    // Un bilan se lit avec le profil (le but choisit les écrans) : sur un appareil neuf, la demande l'attend, comme l'annonce.
+    if (p) { if (profil) ouvrirBilan(p); else return quandLeProfilEstLu(uid, profilLu, function () { ouvrirBilan(p); }); return; }
     return annoncerLesBilans(uid, profilLu);
   }
   // Le jour civil où l'app a cherché quoi annoncer : après la synchronisation, puis au retour au premier plan un autre jour (`suivreLeJour`),
@@ -3090,11 +3089,15 @@
   var jourDesAnnonces = null;
   function annoncerLesBilans(uid, profilLu) {
     jourDesAnnonces = Moteur.jourCivil(Date.now());
+    return quandLeProfilEstLu(uid, profilLu, function () { if (!annoncerLAnnee(uid)) annoncerUnBilan(uid); });
+  }
+  // La suite, une fois le profil lu (ou l'attente passée), et seulement si c'est toujours la même personne.
+  function quandLeProfilEstLu(uid, profilLu, suite) {
     var g = generation;
     var borne = new Promise(function (r) { racine.setTimeout(r, ATTENTE_PROFIL_ANNONCE_MS); });
     return Promise.race([Promise.resolve(profilLu).catch(function () {}), borne]).then(function () {
       if (!generationValide(g) || userId() !== uid) return;
-      if (!annoncerLAnnee(uid)) annoncerUnBilan(uid);
+      suite();
     });
   }
 

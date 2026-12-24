@@ -41,6 +41,7 @@
         [[c[0], '80'], [c[c.length - 1], '8']].forEach(function (x) { x[0].value = x[1]; x[0].dispatchEvent(new Event('input', { bubbles: true })); x[0].dispatchEvent(new Event('change', { bubbles: true })); });
         l.querySelector('.ok-serie').click(); setTimeout(function () { dire('barre du repos : ' + lire('#repos')); }, 1500);
       }
+      if (o.quoi === 'devalider') document.querySelectorAll('#vue-seance .ligne-serie')[o.s].querySelector('.ok-serie').click();
       if (o.quoi === 'lire') dire('barre du repos : ' + lire('#repos') + ' ; pourquoi : ' + lire('#repos-seance'));
       if (o.quoi === 'seance') { var l = document.querySelector('#vue-seance .ligne-serie'); if (!l || !l.getBoundingClientRect().height) { var b = parTexte('Reprendre'); dire(b ? 'reprise' : 'reprise par adresse'); if (b) b.click(); else location.href = '/en-cours'; } else dire('seance deja la'); }
       if (o.quoi === 'recharger') location.reload();

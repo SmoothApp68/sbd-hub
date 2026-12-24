@@ -10,7 +10,7 @@ taper() { local p; p=$(place "$1"); [ -z "$p" ] && { dis "« $1 » pas vu"; retu
 devant() { adb shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | cut -c1-140; }
 quand() { adb shell dumpsys notification --noredact | grep -A60 "NotificationRecord(.*pkg=$P.*id=7401 " | grep -oE "(mW|w)hen=[0-9]+" | head -1 | grep -oE "[0-9]+"; }
 prets() { grep -c "APP prete" /tmp/page.log; }
-ouvrir() { local n; n=$(prets); adb shell am force-stop $C; adb shell am force-stop $P; sleep 2; adb shell am start -n $P/.LauncherActivity >/dev/null 2>&1; for i in $(seq 40); do [ "$(prets)" -gt "$n" ] && break; grep -q "x" /dev/null; [ "$i" = 14 ] && [ -n "$1" ] && break; sleep 3; done; sleep 4; [ -n "$1" ] && { ordre seance 0; sleep 9; }; dis "ouverte : $(app)"; }
+ouvrir() { local n; n=$(prets); adb shell am force-stop $C; adb shell am force-stop $P; sleep 2; adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $P/.LauncherActivity >/dev/null 2>&1; for i in $(seq 40); do [ "$(prets)" -gt "$n" ] && break; grep -q "x" /dev/null; [ "$i" = 14 ] && [ -n "$1" ] && break; sleep 3; done; sleep 4; [ -n "$1" ] && { ordre seance 0; sleep 9; }; dis "ouverte : $(app)"; }
 valider() { ordre valider $1; sleep 6; }
 lire() { ordre lire 0; sleep 2; dis "$1 : $(app)"; }
 toucher_image() { local p; p=$(place "$1"); [ -z "$p" ] && { dis "« $1 » pas vu"; return 1; }; adb shell "input keyevent 224; sleep 1; input tap $p"; sleep 3; }
@@ -24,17 +24,22 @@ adb shell dumpsys package $C | grep versionName | head -1 | tee -a $S/resume.txt
 adb reverse tcp:8443 tcp:8443; adb logcat -G 8M
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk; adb shell pm grant $P $N
 
-taire $C; ouvrir; ordre demarrer 0; sleep 6
+taches() { adb logcat -b events -d | grep -E "wm_(create_activity|finish_activity|destroy_activity|set_resumed|task_moved|restart|new_intent|task_removed)|am_(proc_died|kill)" | grep -E "trainbase|chrome|permission|launcher" | cut -d' ' -f2,8- | cut -c1-170 | tail -${1:-14}; }
+volet() { local i; for i in 1 2 3; do adb shell cmd statusbar expand-notifications; sleep 4; voir "volet"; grep -q Repos /tmp/ecran.tsv && return; done; }
+neuve() { adb shell am force-stop $P; adb shell pm clear $P >/dev/null; adb shell pm revoke $P $N; adb shell pm clear-permission-flags $P $N user-set user-fixed; }
+dis "plan : $(adb shell wm size)"; taire $C; ouvrir; ordre demarrer 0; sleep 6
 dis "3. LA CARTE RAMÈNE L'APP, sans la relancer"
-valider 0; NB=$(prets); adb shell input keyevent 3; sleep 3; dis "sortie : $(devant)"; adb shell cmd statusbar expand-notifications; sleep 3; voir "volet"; photo 3-volet; taper "Repos"
-dis "devant : $(devant) ; pages chargées en plus : $(( $(prets) - NB )) ; $(cartes)"; adb shell cmd statusbar collapse; lire "la page"
+valider 0; NB=$(prets); adb shell input keyevent 3; sleep 3; volet; photo 3-volet; adb logcat -b events -c; taper "Repos"
+dis "devant : $(devant) ; pages chargées en plus : $(( $(prets) - NB )) ; $(cartes)"; taches; adb shell cmd statusbar collapse; sleep 8; lire "la page"; dis "$(cartes)"
 
-dis "4. ANDROID REFUSE : l'app dit pourquoi"
-taire $P; ouvrir oui; valider 1; dis "$(cartes)"; lire "la page"; voir "écran"; photo 4-pourquoi
-taper "Régler"; voir "réglages"; photo 4-reglages; dis "après « Régler » : $(devant)"
+dis "4 bis. JAMAIS DEMANDÉ : la question vient au premier repos, « Autoriser »"
+neuve; ouvrir oui; valider 1; sleep 2; voir "écran"; photo 4b; toucher "Allow|Autoriser"; sleep 5; dis "devant : $(devant)"; lire "autorisé ($(cartes))"
+dis "4 ter. « Ne pas autoriser », puis « Régler »"
+neuve; ouvrir oui; valider 2; sleep 2; adb logcat -b events -c; toucher "Don.t allow"; sleep 5; dis "devant : $(devant)"; taches; lire "refusé ($(cartes))"; voir "écran"; photo 4c
+taper "Régler"; [ "$(place Régler)" ] || taper "Regler"; voir "réglages"; photo 4-reglages; dis "après « Régler » : $(devant)"
 rendre $P; adb shell input keyevent 4; sleep 5; dis "retour : $(devant)"; lire "autorisée, de retour ($(cartes))"
-dis "4 bis. JAMAIS DEMANDÉ : la question d'Android vient au premier repos"
-adb shell pm revoke $P $N; adb shell pm clear-permission-flags $P $N user-set user-fixed; ouvrir oui; valider 2; sleep 3; voir "écran"; photo 4b; toucher "Allow|Autoriser"; sleep 5; lire "après « Autoriser » ($(cartes))"
+dis "4. ANDROID REFUSE DÉJÀ, sans que l'app le sache"
+neuve; adb shell pm set-permission-flags $P $N user-set user-fixed; ouvrir oui; adb logcat -b events -c; ordre devalider 2; sleep 4; valider 2; dis "devant : $(devant) ; $(cartes)"; taches 30; lire "la page"; voir "écran"; photo 4-pourquoi
 
 dis "5. FIN DE SÉANCE"; ordre terminer 0; sleep 10; lire "$(cartes)"
 adb logcat -d > $S/logcat.txt

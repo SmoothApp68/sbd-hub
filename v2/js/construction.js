@@ -448,7 +448,7 @@
   function seriesDe(l) { return (Number(l && l.series) || 0) + (Number(l && l.reculs) || 0); }
   function arrondi(x) { return racine.THModele.nombre(x, 1); }
 
-  // LE COMPTAGE UNIQUE : `Semaine.sommeDesSeries` (poids de `Semaine.musclesPonderes`) × les séries de la ligne, reculs compris.
+  // LE COMPTAGE UNIQUE : `Semaine.sommeDesSeries` (poids de `Semaine.musclesDeComptage`) × les séries de la ligne, reculs compris.
   function volumeDe(routines, cat) {
     var S = racine.THSemaine, parSeance = [], semaine = {};
     liste(routines).forEach(function (rt) {

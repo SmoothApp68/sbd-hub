@@ -508,6 +508,8 @@
     return !!serie && typeDe(serie) === 'echec' && !serie.validee_a && lireNombre(serie.reps) === null;
   }
   function estTravailPrevu(serie) { return estTravailHorsRecul(serie) || estEchecPrevu(serie); }
+  // La même, reculs compris : le volume qu'une routine prévoit pour un muscle (équilibres, relecture, semaine qui déraille).
+  function estTravailPrevuAvecReculs(serie) { return estTravail(serie) || estEchecPrevu(serie); }
   // 16/12/2026 — LA SÉRIE LA PLUS LOURDE D'UNE LISTE (UNE fonction, lue par `faits.meilleureSerieDeTravail` ET par `bilans.js`). `liste` : des
   // `{ charge, reps, jour }` déjà choisis par l'appelant (série de travail, fenêtre) ; sont écartées une charge absente ou nulle et moins d'une
   // rep. La plus lourde ; à charge égale, celle qui a le plus de reps ; à égalité, la première en date (`AAAA-MM-JJ`). Rend `{ charge, reps, jour }`
@@ -5001,6 +5003,7 @@
     estTravailHorsRecul: estTravailHorsRecul,
     estEchecPrevu: estEchecPrevu,
     estTravailPrevu: estTravailPrevu,
+    estTravailPrevuAvecReculs: estTravailPrevuAvecReculs,
     serieLaPlusLourde: serieLaPlusLourde,
     estTravailOuEssai: estTravailOuEssai,
     compteAuVolume: compteAuVolume,

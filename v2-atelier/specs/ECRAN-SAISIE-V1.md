@@ -1227,7 +1227,8 @@ muscle secondaire compte pour un demi-point, un stabilisateur pour un quart (la 
 « muscle stabilisateur »). La note l'explique **une fois, en bas**, pas à chaque ligne, et ne nomme que les classes
 présentes : « Un muscle secondaire compte pour un demi-point par série. », « Un muscle stabilisateur compte pour un
 quart de point par série. », ou les deux : « Un muscle secondaire compte pour un demi-point par série, un
-stabilisateur pour un quart. » Fermeture au bouton, au voile, et au **bouton retour d'Android**.
+stabilisateur pour un quart. » Un muscle principal compté ½ (le troisième d'un composé, REGLE-VOLUME §1 bis) porte « compté à moitié »,
+et la note ajoute : « Un exercice compte entier pour deux muscles au plus, et à moitié pour les autres. » Fermeture au bouton, au voile, et au **bouton retour d'Android**.
 
 ### 7 bis.11 Navigation entre semaines
 
@@ -1888,7 +1889,7 @@ qui règlent la séance suivante. **Aucun ne montre si ses prévisions étaient 
    | un cachalot mâle | 45,0 t |
 
 4. **Les séries par muscle** : `THSemaine.volumeParMuscle` sur les séries de la séance — **la fonction du bloc
-   Volume** (un muscle principal compte la série entière, un secondaire la moitié, un stabilisateur le quart) ;
+   Volume** (deux muscles principaux au plus comptent la série entière, les autres la moitié ; un stabilisateur, rien) ;
    les cinq premiers, puis « N autres » avec leur somme. Barres grises, jamais de couleur de jugement.
 5. **Les records du jour** (or) : `recordsDuJour`, une ligne par série médaillée, la phrase de la médaille
    (MOTEUR §9.23) et l'ancien record avec sa date. Sans record, pas de bloc.

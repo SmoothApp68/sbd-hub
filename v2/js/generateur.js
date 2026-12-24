@@ -1547,7 +1547,7 @@
     };
     // Le jour civil, en date locale (les formateurs lisent une date, pas une chaîne au fuseau UTC).
     var jourLocal = function (v) { return new Date(Moteur.jourCivil(v) + 'T00:00:00'); };
-    var seriesDeTravail = function (x) { return liste(x && x.series).filter(function (s) { return Modele.estTravail(s); }).length; };
+    var seriesDeTravail = function (x) { return liste(x && x.series).filter(function (s) { return Modele.estTravailPrevuAvecReculs(s); }).length; };
     var familleDe = familleDeBarre;
 
     // ── §5 ter.3 — Ton historique ────────────────────────────────────────────

@@ -1,0 +1,26 @@
+[
+  {
+    "nom": "ecran-compte-trois-muscles-entiers",
+    "fichier": "v2/js/semaine.js",
+    "ancien": "      musclesDeComptage(l.exo).forEach(function (x) {",
+    "nouveau": "      musclesPonderes(l.exo).forEach(function (x) {",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-comptage-composes.test.js"]
+  },
+  {
+    "nom": "adducteurs-nommes-en-premier",
+    "fichier": "v2/js/semaine.js",
+    "ancien": "ind: i > 0 && PRINCIPAUX_INDIRECTS",
+    "nouveau": "ind: PRINCIPAUX_INDIRECTS",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-comptage-composes.test.js"]
+  },
+  {
+    "nom": "semaine-decalee-sans-serie-a-l-echec",
+    "fichier": "v2/js/modele.js",
+    "ancien": "function estTravailPrevuAvecReculs(serie) { return estTravail(serie) || estEchecPrevu(serie); }",
+    "nouveau": "function estTravailPrevuAvecReculs(serie) { return estTravail(serie); }",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-deraille.test.js"]
+  }
+]

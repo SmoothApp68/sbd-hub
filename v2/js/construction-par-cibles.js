@@ -14,7 +14,7 @@
 //   · HYPOTHÈSE de l'agent, aucune source lue : les plages des fessiers (4-14) et des abdominaux (0-12) — elles viennent de la
 //         mesure du gabarit actuel (MESURE-3-REGLAGES : fessiers ≤ 14) et non d'un blog ; à valider par Aurélien.
 //
-// COMPTAGE : séries FRACTIONNAIRES (`Semaine.musclesPonderes` : 1, ½, ¼), jamais recopié ici ; une cible porte sur un GROUPE de
+// COMPTAGE : séries FRACTIONNAIRES (`Semaine.musclesDeComptage` : 1, ½), jamais recopié ici ; une cible porte sur un GROUPE de
 // muscles comptés ensemble (le « dos » = grand dorsal + haut du dos).
 //
 // PÉRIMÈTRE : la fiche de spécialité le dit (`programme.volume`, 23/12/2026), jamais un but nommé ici :
@@ -100,9 +100,9 @@
   var ECHANGE = 2;                        // K : ce qu'un muscle dans sa plage peut rendre à un muscle sous le repère bas (`servirLeRepereBas`)
   var SERIES_MIN = 2, SERIES_MAX = 4;     // K : une ligne de travail tient entre 2 et 4 séries (3 de base). 12/12 : 5 → 4. Aucune source lue ne fixe un plafond par exercice (Schoenfeld 2016, Pelland 2024 et Henselmans, lus en résumé : rien par exercice) ; 5×10 de mollets a été toléré (Frontiers 2023, n=14) ; au-delà de 4 on AJOUTE une place (mesure : 102 lignes à 5 séries sur 688 → 0, 30 places de plus, 6 écarts de plage de plus sur 330 groupes)
 
-  // Les séries par muscle d'UNE séance : la somme unique `Semaine.sommeDesSeries` en comptage de composés (`{ compose: true }`, jamais un poids recopié).
+  // Les séries par muscle d'UNE séance : la somme unique `Semaine.sommeDesSeries` (composés compris, jamais un poids recopié).
   function volumeDeLaSeance(rt, cat) {
-    return racine.THSemaine.sommeDesSeries(liste(rt.exercices).map(function (l) { return { exo: cat[l.exercise_slug], n: Number(l.series) || 0 }; }), { compose: true });
+    return racine.THSemaine.sommeDesSeries(liste(rt.exercices).map(function (l) { return { exo: cat[l.exercise_slug], n: Number(l.series) || 0 }; }));
   }
   function volumeDeLaSemaine(routines, cat) {
     var tot = {};
@@ -143,7 +143,7 @@
   var POIDS = new WeakMap();   // par catalogue : slug → poids d'une série (la somme unique, mesurée une fois)
   function poidsDe(l, cat) {
     var m = POIDS.get(cat); if (!m) { m = {}; POIDS.set(cat, m); }
-    if (!m[l.exercise_slug]) m[l.exercise_slug] = racine.THSemaine.sommeDesSeries([{ exo: cat[l.exercise_slug], n: 1 }], { compose: true });
+    if (!m[l.exercise_slug]) m[l.exercise_slug] = racine.THSemaine.sommeDesSeries([{ exo: cat[l.exercise_slug], n: 1 }]);
     return m[l.exercise_slug];
   }
 

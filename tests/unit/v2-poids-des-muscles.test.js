@@ -169,6 +169,10 @@ describe('les textes (rendu)', () => {
     expect(note(fenetre([apport({ apport: 1.5, secondaire: true }), apport({ apport: 0.75, stabilisateur: true })])))
       .toBe('Un muscle secondaire compte pour un demi-point par série, un stabilisateur pour un quart.');
     expect(note(fenetre([apport({})]))).toBeNull();
+    // 24/12/2026 : un muscle principal compté ½ (les adducteurs du squat) le dit sur sa ligne, et la note l'explique.
+    const moitie = fenetre([apport({ apport: 1.5, aMoitie: true, role: 'primaire' })]);
+    expect(moitie.querySelector('.fen-nom em').textContent).toBe('3 séries, compté à moitié');
+    expect(note(moitie)).toBe('Un exercice compte entier pour deux muscles au plus, et à moitié pour les autres.');
     expect(fenetre([apport({})]).querySelector('.fen-nom em').textContent).toBe('3 séries');
   });
 

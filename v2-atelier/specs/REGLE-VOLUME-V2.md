@@ -23,7 +23,7 @@
 
 | Élément | Valeur |
 |---|---|
-| **Unité comptée** | la série de travail, pondérée **1** en muscle primaire, **0,5** en secondaire, **0** en stabilisateur (§1 bis, delta du 13/12/2026) |
+| **Unité comptée** | la série de travail, pondérée **1** en muscle primaire (deux au plus par exercice, les autres **0,5**), **0,5** en secondaire, **0** en stabilisateur (§1 bis, delta du 13/12/2026) |
 | **Fenêtre** | **3 semaines actives glissantes** — les semaines sans aucune séance ne comptent pas |
 | **Référence** | la **propre fourchette historique** de l'utilisateur, jamais un seuil universel |
 | **Reset de la référence** | **4 semaines consécutives sans séance** — on ne compare plus à l'avant |
@@ -35,15 +35,18 @@
 ## 1 bis. Le poids d'un muscle — trois classes (10/10/2026, v2_069)
 
 Une série de travail compte pour un muscle selon **ce que ce muscle fait** dans l'exercice. Trois listes au catalogue,
-trois poids, **une seule table** (`THSemaine.POIDS_DES_MUSCLES`, lue par `THSemaine.musclesPonderes`) : le coach
-(`volumeParMuscle`, `apportsParMuscle`) et le jeu la lisent ; le générateur v2 la lira :
+trois poids, **une seule table** (`THSemaine.POIDS_DES_MUSCLES`, lue par `THSemaine.musclesPonderes`) : le jeu la lit telle quelle ; tout
+compte de séries (écran, bilans, relecture, constructeur) passe par `THSemaine.musclesDeComptage`, qui ne laisse pas plus de deux muscles à 1 :
 
 | Classe | Colonne | Poids | Critère |
 |---|---|---|---|
-| **Principal** (moteur) | `muscles_primaires` | **1** | il produit le mouvement, sur toute son amplitude |
+| **Principal** (moteur) | `muscles_primaires` | **1**, pour deux muscles au plus ; **½** pour les autres | il produit le mouvement, sur toute son amplitude |
 | **Secondaire** (synergiste) | `muscles_secondaires` | **½** | il aide le mouvement, en raccourcissant et en s'allongeant |
 | **Stabilisateur** | `muscles_stabilisateurs` | **0** au volume (¼ pour le jeu et l'affichage des abdominaux, 13/12/2026) | il tient la position ou change peu de longueur (gainage, prise, maintien du dos) |
 
+- **Deux muscles à 1 au plus** (11/12/2026 pour le constructeur, 24/12/2026 partout) : squat, quadriceps et fessiers 1, adducteurs ½ ; soulevé, ischios et
+  fessiers 1, bas du dos ½. Les adducteurs et le bas du dos passent à ½ les premiers, sauf nommés en tête de fiche (fente latérale, squat cosaque).
+  **Convention** : aucune étude ne dit combien vaut une série de squat pour un troisième muscle. Le jeu n'est pas touché.
 - **Pourquoi ½** : la méta-analyse de Pelland et al. (Sports Med 2026;56(2):481-505) compte la série « fractionnée » d'un synergiste pour ½, et c'est ce
   comptage qui prédit le mieux la croissance.
 - **Pourquoi ¼** : un muscle qui tient une position isométrique grossit peu sous une charge qui ne l'allonge pas. Au

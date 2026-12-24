@@ -337,7 +337,7 @@
   }
   // ── Le programme : ce que les routines prévoient ──────────────────────────────────────────────────────────────
   function seriesDeTravailDe(exo) {
-    return liste(exo && exo.series).filter(function (s) { return Modele().estTravail(s) || Modele().estEchecPrevu(s); }).length;
+    return liste(exo && exo.series).filter(function (s) { return Modele().estTravailPrevuAvecReculs(s); }).length;
   }
   // ⚠️ CE QUE LA ROUTINE PRÉVOYAIT CE JOUR-LÀ (FAI-3 et FAI-4, 23/12/2026) : `[{ slug, n }]`, les séries de MUSCULATION de chaque exercice,
   // dans l'ordre de la routine — comptées comme celles de la séance (`Semaine.estSerieDeMusculation` : ni le tapis, ni le vélo). Écrit AVEC

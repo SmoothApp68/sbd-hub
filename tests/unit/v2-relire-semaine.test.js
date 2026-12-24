@@ -199,7 +199,7 @@ describe('66A — relireSemaine est pure', () => {
 
   test('elle lit les définitions existantes, elle ne les recopie pas', () => {
     const code = SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    ['Modele.estTravail', 'Semaine.musclesPonderes', 'Semaine.libelleMuscle', 'Moteur.estPolyarticulaire',
+    ['Modele.estTravailPrevuAvecReculs', 'Semaine.musclesPonderes', 'Semaine.libelleMuscle', 'Moteur.estPolyarticulaire',
       'Semaine.porteDuVolume', 'Moteur.motsDesMuscles', 'Modele.nombre', 'Modele.arrondi',
       'Modele.chargeFois', 'Modele.quand', 'Modele.moisAnnee', 'Modele.freresDe', 'Periode.moisAvant']   // MOTEUR §9.51 ter : « un record d'au moins 12 mois » est une date calendaire, `THPeriode.moisAvant`
       .forEach((f) => expect([f, code.indexOf(f + '(') >= 0]).toEqual([f, true]));

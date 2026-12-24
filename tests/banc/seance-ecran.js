@@ -11615,6 +11615,7 @@ const SETS_IMPORTES = [
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('But d’entraînement') === 0)[0].click());
       await attendre(500);
       await page.click('#feuille-contenu .feuille-menu button[data-cle="' + cle + '"]');
+      await page.click('#feuille-contenu .feuille-pied .pri');   // 24/12/2026 : toucher un but le montre, « Valider » le prend
       // 23/12/2026 — un but dont la fiche change quelque chose ouvre « Tu passes de … à … » (redessin immédiat, aucune attente) : ce banc garde ses séances.
       await page.evaluate(() => { const g = document.querySelector('#feuille-contenu .feuille-menu button[data-cle="garder"]'); if (g) g.click(); });
       await attendre(1200);
@@ -17476,11 +17477,13 @@ const SETS_IMPORTES = [
         JSON.stringify(fp.coches) === '["muscle"]' && fp.aide === true &&
         fp.aideTexte === 'Ton but règle tes reps, la façon de monter ta charge et la construction de ton programme.' &&
         fp.pied.indexOf('Effacer') < 0, JSON.stringify(fp));
-    await cliquerFeuille('.feuille-menu button[data-cle="muscle"]', 900);
+    await cliquerFeuille('.feuille-menu button[data-cle="muscle"]', 300);
+    await cliquerFeuille('.feuille-pied .pri', 900);
     ok('[Q60] P — DISCRIMINANT : choisir le MÊME objectif n’écrit rien (ni valeur ni date)',
       ecritsProfil() === ecritsP0 && profilBase().objectif_depuis === depuisP0, JSON.stringify([ecritsProfil() - ecritsP0, profilBase().objectif_depuis, depuisP0]));
     await toucherP('But d’entraînement');
-    await cliquerFeuille('.feuille-menu button[data-cle="force"]', 600);
+    await cliquerFeuille('.feuille-menu button[data-cle="force"]', 300);
+    await cliquerFeuille('.feuille-pied .pri', 600);
     fp = await feuilleChoixP();
     ok('[Q60] P — 23/12/2026 : un but CHANGÉ ne s’écrit pas en silence : « Tu passes de Muscle à Force. », ce qui change lu dans les deux fiches, puis « Garder mes séances » ou « Refaire mon programme » ; rien d’écrit avant le choix',
       fp.ouverte && fp.titre === 'Tu passes de Muscle à Force.' && /Sur tes barres principales, je monte la charge et je garde les reps\./.test(fp.aideTexte) &&

@@ -325,6 +325,7 @@ describe('la feuille « Ton temps » du Profil : « Moins » ne ferme pas, deman
       valeurProfil: (cle) => (ctx.profil ? ctx.profil[cle] : null),
       defObjet: (cle, v) => { const o = {}; o[cle] = v; return o; },
       ecrireProfil: (champs) => { ecrits.push(champs); },
+      noterLaSaisieDuVoile: () => {},
       fermerVoile: () => { ctx.ferme = (ctx.ferme || 0) + 1; },
       ouvrirFeuilleProfil: () => { ctx.feuilleProfil({}); },
       dureeHabituelleDesSeances: () => (habituelle === undefined ? 75 : habituelle),
@@ -419,12 +420,15 @@ describe('la feuille « Ton temps » du Profil : « Moins » ne ferme pas, deman
     expect(moinsDe(b.derniere()).apres.valeur).toBeNull();
   });
 
-  test('l’objectif n’a pas de puces : son toucher ferme et écrit comme avant', () => {
+  // 24/12/2026 — un but se touche (il montre ce qu'il change), puis « Valider » le prend.
+  test('l’objectif n’a pas de puces : toucher le montre, « Valider » l’écrit', () => {
     const b = bac({ id: 'u1', objectif: null });
     b.ouvrir('objectif');
     expect(b.derniere().options.some((o) => o.apres)).toBe(false);
     expect(b.derniere().surValider).toBe(null);
     b.derniere().surChoix('muscle');
+    expect(b.ecrits).toEqual([]);
+    b.derniere().surValider();
     expect(b.ecrits).toHaveLength(1);
     expect(b.ecrits[0].objectif).toBe('muscle');
   });

@@ -1,0 +1,13 @@
+# La fin de séance ne propose que ce que la personne a voulu
+
+(24/12/2026, `v2-atelier/specs/deltas/2026-12-24-fin-de-seance-machine-prise-et-seance-relue.md`.)
+
+- **Une séance relue de la base ne sait plus ce qui était prévu** : la base ne garde que les séries validées. UN fait, posé par `Seance.reprendre`, UN
+  prédicat, `Seance.relueDeLaBase` ; tout lecteur qui compare une séance en cours à sa routine le lit et se tait (`ecartsRoutine`, la fiche de la
+  routine). Jamais une lecture directe du champ (garde d'architecture).
+- **Ce qui tient une place pour ce jour-là n'est pas un écart** : le dépanneur de « Machine prise », la marche d'en dessous d'une figure en reprise, et
+  ce qui en descend (`placesTenuesPourLeJour`, lue par `Seance.exercicesPourLaRoutine`). La ligne de routine reste telle quelle dans ce que
+  « Reporter sur la routine » écrirait ; « Plus tard » ne change pas son rang. Un vrai « Remplacer » continue de proposer.
+- Un nouveau geste « pour aujourd'hui seulement » s'inscrit dans `placesTenuesPourLeJour` (ou dans `exercicesPourLaRoutine`), jamais dans l'écran.
+
+Test : `tests/unit/v2-fin-de-seance-du-jour.test.js`.

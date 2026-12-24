@@ -252,7 +252,8 @@ describe('51-2 — le fait sous un frère est « Dernière séance », et le fr�
   });
 
   test('le catalogue et le frère remplacent par le même chemin (`remplacerDansLaSeance`)', () => {
-    expect(extraire('rendreCatalogue')).toMatch(/remplacerDansLaSeance\(intentionCatalogue\.remplace, exo\.slug\)/);
+    // 24/12/2026 — le geste de l'intention : `machine_prise` quand le catalogue s'ouvre depuis la feuille « Machine prise », sinon `remplacement`.
+    expect(extraire('rendreCatalogue')).toMatch(/remplacerDansLaSeance\(intentionCatalogue\.remplace, exo\.slug, intentionCatalogue\.geste\)/);
     expect(extraire('vueMachinePrise')).toMatch(/remplacerDansLaSeance\(iExo, f\.slug, 'machine_prise', \{ rang: rang, lignes: lignes \}\)/);
     expect(extraire('remplacerDansLaSeance')).toMatch(/heriterRoutine\(iExo, slug\)[\s\S]*Seance\.remplacerExercice\(/);
   });

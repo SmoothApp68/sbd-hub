@@ -3528,9 +3528,31 @@
     if (o.max) n.maxLength = o.max;
     if (o.placeholder) n.placeholder = o.placeholder;
     n.value = (valeur === null || valeur === undefined) ? '' : String(valeur);
+    if (o.garde) n.setAttribute('data-garde', '');
     n.addEventListener('input', function () { surSaisie(n.value); });
     env.appendChild(n);
     return env;
+  }
+
+  // CE QUI SE PERDRAIT EN FERMANT UNE FEUILLE : un champ où l'on écrit, sauf une recherche et ce qui se garde à chaque lettre (`data-garde`).
+  function champAPerdre(n) {
+    if (!n || n.hasAttribute('data-garde')) return false;
+    return n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && ['text', 'number', 'email', 'tel', 'url', 'password', 'date'].indexOf(n.type) >= 0);
+  }
+  function saisieAPerdre(noeud) {
+    return Array.prototype.some.call(noeud.querySelectorAll('input, textarea'), function (n) { return champAPerdre(n) && n.value.trim() !== ''; });
+  }
+  var PHRASE_SAISIE_A_PERDRE = 'Ce que tu viens de saisir n’est pas gardé. Ferme encore une fois pour l’abandonner.';
+  // La phrase se pose juste au-dessus de « Fermer », hors du contenu : un redessin de la feuille ne l'efface pas.
+  function direLaSaisieDuVoile(noeud, dire) {
+    if (!noeud) return;
+    var p = noeud.querySelector('.voile-alerte');
+    if (!dire) { if (p) p.parentNode.removeChild(p); return; }
+    if (p) return;
+    p = el('p', 'voile-alerte', PHRASE_SAISIE_A_PERDRE);
+    p.setAttribute('role', 'alert');
+    var fen = noeud.querySelector('.fen');
+    fen.insertBefore(p, fen.querySelector(':scope > .fermer'));
   }
 
   // `options.indication` : un texte à montrer dans un champ VIDE qui n'a pas
@@ -3557,6 +3579,7 @@
       input.placeholder = indication;
     }
     if (nomDit) input.setAttribute('aria-label', nomDit);
+    if (o.garde) input.setAttribute('data-garde', '');
     // Prompt 131 (audit 130 n°8) — `options.max`, la borne du champ en unité de saisie
     // (`THModele.maxDeSaisie`) : au-delà, le chiffre tapé n'entre pas — comme au pavé de
     // la durée (§3 ter.2 ter). Le champ revient au dernier texte accepté, et rien n'est
@@ -6479,7 +6502,7 @@
       // l'enregistrement jette. Mieux vaut qu'il n'existe pas.
       if (!vue.programme) {
         cible.appendChild(champTexte('Note de cette série', vue.serie.note,
-          { lignes: 2, placeholder: vue.noteExercice || 'Ce qui ne vaut que pour celle-ci' },
+          { lignes: 2, garde: true, placeholder: vue.noteExercice || 'Ce qui ne vaut que pour celle-ci' },
           function (v) { vue.surNoteSerie(v); }));
       }
 
@@ -7739,6 +7762,7 @@
     champ.type = 'number';
     champ.setAttribute('inputmode', 'numeric');
     champ.setAttribute('aria-label', 'Minutes qu’il te reste');
+    champ.setAttribute('data-garde', '');   // un calcul, rien à garder
     champ.min = '1'; champ.max = '300';
     if (vue.minutes) champ.value = String(vue.minutes);
     var ligne = el('div', 'ligne-temps-restant');
@@ -7876,7 +7900,7 @@
     cible.appendChild(el('p', 'feuille-aide',
       'Elle s’écrit sur toutes les séries de cet exercice — y compris celles ajoutées ensuite.'));
     cible.appendChild(champTexte('Note de l’exercice', vue.note,
-      { lignes: 3, placeholder: 'Réglage du siège, sensation, rappel…' },
+      { lignes: 3, garde: true, placeholder: 'Réglage du siège, sensation, rappel…' },
       function (v) { vue.surNote(v); }));
     var f = el('button', 'principal', 'Terminé');
     f.type = 'button';
@@ -8666,7 +8690,7 @@
       var rang = el('div', 'manque-fin-l');
       rang.appendChild(el('span', 'manque-fin-s', vue.manque.serie));
       var caseFin = champSerie('rp-serie num', vue.manque.valeur, null, vue.manque.unite, vue.manque.surSaisie,
-        { nom: M().motDeChamp(M().champDeMesure(vue.manque.champ)) + ', ' + vue.manque.serie, max: vue.manque.max });
+        { nom: M().motDeChamp(M().champDeMesure(vue.manque.champ)) + ', ' + vue.manque.serie, max: vue.manque.max, garde: true });
       caseFin.setAttribute('data-champ', vue.manque.champ);
       rang.appendChild(caseFin);
       mq.appendChild(rang);
@@ -8688,15 +8712,15 @@
     // écrite en clair ; la note ne sort jamais : la légende est un champ à part pour qu'aucune note ne puisse fuiter.
     var champs = el('div', 'champs-fin');
     champs.appendChild(champTexte('Titre', vue.titre,
-      { max: vue.titreMax, placeholder: 'Séance' }, vue.surTitre));
+      { max: vue.titreMax, garde: true, placeholder: 'Séance' }, vue.surTitre));
     champs.appendChild(champTexte('Légende \u00b7 visible de tes abonnés', vue.legende,
-      { lignes: 2, max: vue.legendeMax, placeholder: 'Un mot sur la séance' }, vue.surLegende));
+      { lignes: 2, garde: true, max: vue.legendeMax, placeholder: 'Un mot sur la séance' }, vue.surLegende));
     champs.appendChild(rendrePhotosFin(vue));
     if (vue.video && vue.video.etape !== 'vide') champs.appendChild(rendreVideoFin(vue.video));
     champs.appendChild(champTexte('Salle', vue.salle,
-      { max: vue.salleMax, placeholder: 'Où t’es-tu entraîné ?' }, vue.surSalle));
+      { max: vue.salleMax, garde: true, placeholder: 'Où t’es-tu entraîné ?' }, vue.surSalle));
     champs.appendChild(champTexte('Note \u00b7 privée, toi seul', vue.note,
-      { lignes: 3, placeholder: 'Comment ça s’est passé ?' }, vue.surNoteSeance));
+      { lignes: 3, garde: true, placeholder: 'Comment ça s’est passé ?' }, vue.surNoteSeance));
     cible.appendChild(champs);
 
     // ⚠️ UNE SEULE QUESTION, ET SEULEMENT S'IL Y A UN ÉCART (§6.2).
@@ -9198,6 +9222,14 @@
     return cible;
   }
 
+  // Plusieurs brouillons de routine : le même bandeau, un par routine.
+  function rendreBandeauxReprise(cible, vues) {
+    vider(cible);
+    cible.hidden = !vues.length;
+    vues.forEach(function (v) { cible.appendChild(rendreBandeauReprise(el('div'), v)); });
+    return cible;
+  }
+
   // 138 (ECRAN-PROFIL §3.5) — LA FEUILLE « COMMENT FAIRE » : installer Trainbase sur l'écran d'accueil de l'iPhone.
   // Le titre, les trois étapes et la phrase des 7 jours viennent de l'appelant (`Auth.PHRASES_IPHONE`, un seul
   // endroit) ; le « Fermer » est celui de la feuille de l'app (le voile). Le pictogramme Partager est dessiné en
@@ -9259,6 +9291,7 @@
     var champ = el('textarea', 'retour-texte'); champ.id = 'retour-texte'; champ.maxLength = vue.longueurMax || 2000;
     champ.placeholder = P.placeholder; champ.value = vue.texte || '';
     champ.setAttribute('aria-label', 'Ton message à l’équipe');
+    champ.setAttribute('data-garde', '');   // le brouillon du message reste sur le téléphone (`THRetours`)
     var env = el('button', 's-btn s-b1 s-principal', P.envoyer); env.type = 'button'; env.id = 'retour-envoyer';
     // « Envoyer » suit ce qui est tapé : la feuille n'est pas redessinée à chaque lettre (le clavier se fermerait).
     function majEnvoyer() { env.disabled = !vue.choisie || !champ.value.trim() || vue.etat === 'envoi'; }
@@ -10590,6 +10623,7 @@
     cible.appendChild(el('div', 'fiche-eti', vue.telleQuePrevue ? 'La routine, telle que prévue' : 'Routine'));
     cible.appendChild(el('div', 'fiche-nom', vue.nom));
     cible.appendChild(el('div', 'fiche-meta', resumeDeRoutine(vue.apercu, vue.temps)));
+    if (vue.pasEnregistree) cible.appendChild(el('div', 'fiche-ecart', 'Tes modifications ne sont pas enregistrées. « Modifier » les retrouve.'));
     if (vue.temps && vue.temps.texte) cible.appendChild(el('div', 'fiche-meta', vue.temps.texte));
     var liste = el('div', 'fiche-liste');
     vue.lignes.forEach(function (x) {
@@ -10687,6 +10721,7 @@
     // calculée ici.
     // 60-2b — « Ça varie » : l'estimation qui dépasse la durée visée s'écrit en couleur du coach.
     if (temps && temps.texte) carte.appendChild(el('div', 'routine-duree' + (temps.ambre ? ' depasse' : ''), temps.texte));
+    if (v.pasEnregistree && v.pasEnregistree(r)) carte.appendChild(el('div', 'routine-attente', 'Modifiée, pas enregistrée'));
     // 23/12/2026 — ce que la routine contient se lit sans l'ouvrir (deux lignes au plus, la suite dans sa fiche). Pas pendant qu'on range.
     var noms = v.noms && !v.reorganiser ? v.noms(r) : '';
     if (noms) carte.appendChild(el('div', 'routine-noms', noms));
@@ -14689,7 +14724,8 @@
     mmss: mmss,
     etiquetteSerie: etiquetteSerie,
     texteEffort: texteEffort,
-    rendreBandeauReprise: rendreBandeauReprise,
+    rendreBandeauReprise: rendreBandeauReprise, rendreBandeauxReprise: rendreBandeauxReprise,
+    champAPerdre: champAPerdre, saisieAPerdre: saisieAPerdre, direLaSaisieDuVoile: direLaSaisieDuVoile,
     rendreFeuilleInstaller: rendreFeuilleInstaller,
     rendreFeuilleSignalement: rendreFeuilleSignalement, rendreFeuilleRetour: rendreFeuilleRetour,
     rendreCarteSemaine: rendreCarteSemaine,

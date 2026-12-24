@@ -1460,7 +1460,8 @@ const direLException = async (e) => {
       const db = r.result;
       if (!db.objectStoreNames.contains('brouillon')) { db.close(); return resoudre(null); }
       const q = db.transaction(['brouillon'], 'readonly').objectStore('brouillon').get('routine');
-      q.onsuccess = () => { db.close(); resoudre(q.result ? q.result.valeur : null); };
+      // 24/12/2026 — un brouillon par routine : le plus récent d'abord.
+      q.onsuccess = () => { db.close(); resoudre(q.result ? q.result.valeur.brouillons[0] : null); };
       q.onerror = () => { db.close(); resoudre('ERREUR'); };
     };
     r.onerror = () => resoudre('ERREUR');

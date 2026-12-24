@@ -1851,7 +1851,7 @@ const NOTIONS = [
   { notion: 'la famille de mouvement d’une fiche', pr: 'correctif 24/12/2026',
     module: 'modele.js', fonction: 'mouvementDeLaFiche', lecteurs: ['faits.js'],
     par: ['freresDe'],
-    parAilleurs: { 'faits.js': ['lectureDesInsolites'] },
+    parAilleurs: { 'faits.js': ['exerciceLu'] },
     raison: 'La colonne `mouvement` ne se lit que dans modele.js : les frères d’un exercice et les succès insolites passent par elle.' },
   { notion: 'ce qu’une séance gagne en terminant (succès insolites et marches d’heures)', pr: 'correctif 24/12/2026',
     module: 'insolites.js', fonction: 'aLaFin', lecteurs: ['app.js'],

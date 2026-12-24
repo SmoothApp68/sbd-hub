@@ -1026,6 +1026,8 @@
                        // 87 (v2_078) — le compte privé, et le niveau et le titre du jeu que l'app publie
                        // (`publierJeu`, app.js) : l'affichage social seulement, jamais relus par le jeu.
                        'compte_prive', 'jeu_niveau', 'jeu_titre',
+                       // 24/12/2026 — le titre choisi (`Insolites.titrePorte`), ou `null` : celui du niveau.
+                       'titre_actif',
                        // 104 (v2_086, NOT NULL DEFAULT '{}', au plus 200) — les bilans déjà annoncés ('2026',
                        // '2026-ete', '2026-09') : l'annonce ne revient pas sur un autre appareil (BILANS-V1).
                        // Colonne FACULTATIVE (`Donnees`) : absente en base, le profil se lit et s'écrit sans elle.
@@ -1450,9 +1452,9 @@
   var COMPTE_PRIVE_DIT = {
     allume: 'Chaque abonnement attend ton accord. Un inconnu voit ton pseudo et ton blason, un abonné ton niveau et ton fil, avec la charge ' +
       'de tes records, un mutuel toutes tes séries et tes charges ; ta guilde ne voit tes séances qu’une fois son abonnement accepté. ' +
-      'Ta bio se lit par tes abonnés et ta guilde.',
+      'Ta bio et ton titre se lisent par tes abonnés et ta guilde.',
     coupe: 'Coupé : n’importe qui peut te suivre, sans demande, et voit ton fil, avec la charge de tes records ; ta guilde voit tes séances. ' +
-      'Un mutuel voit aussi toutes tes séries et tes charges. Ta bio se lit par tes abonnés et ta guilde.'
+      'Un mutuel voit aussi toutes tes séries et tes charges. Ta bio et ton titre se lisent par tes abonnés et ta guilde.'
   };
 
   // ── Bornes de saisie ─────────────────────────────────────────────────────

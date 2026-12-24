@@ -41,6 +41,8 @@
   var Rejeu = racine.THRejeu, Bilan = racine.THBilan;
   // 64B — le jeu (JEU-V1 §9) : l'écran le LIT, il ne le refait pas ; le coach ne le lit jamais.
   var Jeu = racine.THJeu;
+  // 24/12/2026 — les succès insolites : les règles et les textes, à part du jeu (zéro point) et du coach.
+  var Insolites = racine.THInsolites, Textes = racine.THInsolitesTextes;
   // 87 — le social (SOCIAL-V1) : les règles dans `social.js`, les lectures par les fonctions de la base.
   var Social = racine.THSocial;
   var Traces = racine.THTraces;
@@ -69,7 +71,9 @@
     return { semaineChoix: [], sallesPerso: [], sallesEnBase: false, seances: [], series: [], exercices: [], alias: [], pesees: [], mensurations: [], zones: [], modes: [],
              predictions: [], sousConsigne: {}, parisLegers: [], escalier: [], parSeance: null,
              blocs: [], programme: [], records: [], connues: {},
-             objectifs: [], objectifsDispo: null, parisObjectif: [] };
+             objectifs: [], objectifsDispo: null, parisObjectif: [],
+             // 24/12/2026 — ce qui s'est gagné, et si la table a été lue au moins une fois : une liste vide ne prouve pas qu'on n'a rien gagné.
+             insolites: [], insolitesLus: false };
   }
   var local = localVide();
   // P0 — le compte dont la mémoire porte les données (`null` : aucune). Un autre compte qui entre la trouve vidée
@@ -1417,6 +1421,8 @@
     // Carnet corporel — les mensurations, gardées sur l'appareil (le magasin `brouillon`, aucune montée de version).
     // 24/12/2026 — les salles que mes textes désignent (`THSalles`), gardées sur l'appareil comme les mensurations.
     try { poserSallesPerso(await Cache.lireBrouillon(CLE_SALLES)); } catch (e) { poserSallesPerso(null); }
+    // 24/12/2026 — ce qui s'est gagné (`THInsolites`), gardé de même.
+    try { relireInsolites(await Cache.lireBrouillon(CLE_INSOLITES)); } catch (e) { relireInsolites(null); }
     try { local.mensurations = (await Cache.lireBrouillon(CLE_MENSURATIONS)) || []; } catch (e) { local.mensurations = []; }
     // §9.11 (48c) — ce que le moteur a DÉJÀ noté. Lu au démarrage, parce que
     // c'est ce qui l'empêche de réécrire : fermer l'app au milieu d'une séance
@@ -1658,6 +1664,7 @@
       // encore) garde ce que l'appareil avait et n'emporte pas la synchronisation.
       var mensurations = await essayer(Donnees.mesMensurations);
       var sallesDuCompte = await essayer(Donnees.mesSalles);
+      var insolitesDuCompte = await essayer(Donnees.mesInsolites);
       // Les corrections de zone sont ACCESSOIRES au même titre que les pesées :
       // une lecture qui échoue ne doit pas emporter la synchronisation des
       // séries. `null` veut dire « on n'a rien reçu », et le cache garde ce
@@ -1800,6 +1807,15 @@
         await garderSallesPerso();
         if (!generationValide(g)) return;
         for (var isa = 0; isa < sallesFondues.aPoser.length; isa++) await poserSalle(sallesFondues.aPoser[isa]);
+      }
+      if (insolitesDuCompte) {
+        // Deux téléphones : l'union. La date de la base gagne, une carte lue d'un côté est lue ; ce que la base n'a pas repart par la file.
+        var insolitesFondus = Insolites.fondre(local.insolites, insolitesDuCompte, insolitesEnFile());
+        local.insolites = insolitesFondus.lignes;
+        local.insolitesLus = true;
+        await garderInsolites();
+        if (!generationValide(g)) return;
+        await envoyerInsolites(insolitesFondus.aPoser);
       }
       if (choixSemaine) {
         // 178 — lu AVANT la fusion : ce que l'appareil a et que le serveur n'a pas repart dans la file.
@@ -3388,6 +3404,56 @@
       });
     } catch (err) {
       console.warn('Le niveau ne se publie pas :', texteErreur(err));
+    }
+  }
+
+  // ══ LES SUCCÈS INSOLITES (24/12/2026, delta `2026-12-24-succes-insolites.md`) ═════════════════════
+  //
+  // Les règles vivent dans `insolites.js`, les textes dans `insolites-textes.js`, la lecture d'une séance dans `faits.js`. Ici : QUAND on gagne (« Terminer », le récap
+  // du groupe, l'ouverture du jeu pour les titres), et ce qui s'écrit. ⚠️ UNE FENÊTRE QUI LIT SEULEMENT (`Cache.peutEnvoyer`) NE GAGNE RIEN : celle qui a la main s'en
+  // charge. Sans cette garde, ouvrir un écran y ferait surgir « Ouvert dans une autre fenêtre ».
+  function relireInsolites(garde) {
+    local.insolites = (garde && garde.lignes) || [];
+    local.insolitesLus = !!(garde && garde.lus);
+  }
+  function garderInsolites() { return Cache.ecrireBrouillon(CLE_INSOLITES, { lignes: local.insolites, lus: local.insolitesLus }).catch(function () {}); }
+  function insolitesEnFile() {
+    return attente.filter(function (e) { return e && e.table === Attente.INSOLITES; }).reduce(function (l, e) { return l.concat(e.donnees || []); }, []);
+  }
+  // Une entrée par geste. Chaque ligne porte son compte : la file d'un autre ne l'écrirait jamais chez lui.
+  async function envoyerInsolites(lignes) {
+    if (!lignes.length || !Cache.peutEnvoyer()) return;
+    await poser({ table: Attente.INSOLITES, op: Attente.UPSERT, id: uuid(),
+      donnees: lignes.map(function (l) { return Object.assign({ user_id: userId() }, l); }) });
+  }
+  // La mémoire, la file, puis la copie de l'appareil : tuée entre les deux dernières, l'app retrouve ses gains en base.
+  async function poserInsolites(neuves) {
+    if (!neuves.length || !Cache.peutEnvoyer()) return;
+    local.insolites = Insolites.ajouter(local.insolites, neuves);
+    await envoyerInsolites(neuves);
+    await garderInsolites();
+  }
+  // Des cartes retournées, des titres vus. Dans une fenêtre qui lit seulement, la carte se retourne, sans plus.
+  function marquerLus(cles) {
+    var r = Insolites.lire(local.insolites, cles);
+    if (!r.lues.length) return;
+    local.insolites = r.lignes;
+    envoyerInsolites(r.lues).then(garderInsolites);
+  }
+  // À « TERMINER », derrière la séance. Rend ce qu'elle gagne, la blague à montrer d'abord. ⚠️ TOUT DANS UN `try` : une erreur rend une liste vide, une blague n'empêche
+  // jamais de terminer. Tant que ce téléphone n'a pas lu tout le compte (l'historique ET la table), les heures et les règles qui lisent le passé attendent.
+  async function gagnerLesInsolites(finie, heureRattrapee) {
+    if (!jeuAllume()) return [];
+    try {
+      var c = corpus(), lecture = faits.lectureDesInsolites(c, { profil: profil, salles: local.sallesPerso });
+      var toutLu = lectureDuCompte.faite && local.insolitesLus;
+      var neuves = Insolites.aLaFin({ seance: lecture.seance(finie.id, heureRattrapee), lignes: local.insolites,
+        avant: toutLu ? function () { return lecture.avant(finie.id); } : null, heures: toutLu ? faits.heuresParSeance(c) : null });
+      await poserInsolites(neuves);
+      return Insolites.dansLOrdre(neuves.filter(function (l) { return !l.lu; }).map(function (l) { return l.cle; }));
+    } catch (e) {
+      console.warn('Les succès insolites ne se calculent pas :', texteErreur(e));
+      return [];
     }
   }
 
@@ -6378,6 +6444,7 @@
     // serait vidée par le dernier `return` sans rien écrire.
     if (op.table === Attente.MENSURATIONS) return Donnees.enregistrerMensuration(op.donnees);
     if (op.table === Attente.SALLES) return Donnees.enregistrerSalle(op.donnees);
+    if (op.table === Attente.INSOLITES) return Donnees.enregistrerInsolites(op.donnees);
     // 99 (MOTEUR §9.24) — le choix fait pour une séance manquée : un `upsert` sur (user_id, semaine, routine_id).
     if (op.table === Attente.SEMAINE_CHOIX) return Donnees.enregistrerChoixDeSemaine(op.donnees);
     // 107 (SOCIAL-V1 §8) — un geste social, dans l'ordre de pose (l'état final seul, pour un geste qui en annule un autre).
@@ -7360,6 +7427,8 @@
     // La séance rejoint la liste TOUT DE SUITE, sans attendre le réseau : hors
     // ligne, elle serait sinon invisible entre « terminée » et « montée ».
     adopterLocalement(finie);
+    // 24/12/2026 — ce que la séance gagne, une fois dans l'historique : le toast le dit, le récap en raconte un.
+    var gains = await gagnerLesInsolites(finie, !!options && options.heureRattrapee === true);
     // 109 (MOTEUR §9.25) — un objectif atteint dans cette séance : son pari s'observe (les jours réellement mis),
     // derrière la séance et ses séries.
     await observerObjectifs().catch(function (err) { console.warn('Observation des objectifs :', texteErreur(err)); });
@@ -7386,7 +7455,7 @@
     // rouvrent. (ECRAN-SAISIE §7 septies.4 bis, delta du 25/11/2026 : la décision 71 est rouverte.)
     allerA(Routeur.RACINE, {});
     rendreSemaine(Semaine.bornesSemaine(new Date()).lundi);
-    montrerToastRecap(finie, jeuDuRecap, gardee);
+    montrerToastRecap(finie, jeuDuRecap, gardee, gains);
     // 91 — le récap du groupe (toutes les séances du groupe sont terminées), comme après l'ancien « Fermer ».
     apresRecapDeSeance();
   }
@@ -7394,20 +7463,22 @@
   // ══ LE TOAST « SÉANCE ENREGISTRÉE · VOIR LE RÉCAP » (lot 3, changement 1) ═════════════════════════════════════════════════════
   // Il appartient à la semaine : il disparaît dès qu'on change d'écran (`montrer`), après 30 s, ou au « Voir le récap ». Rien ne le
   // rouvre ensuite : « Voir la séance » (le détail) reste dans l'historique.
-  var toastRecap = null;   // { seance, jeu, minuteur }
+  var toastRecap = null;   // { seance, jeu, gains, gardee, minuteur }
   var DELAI_TOAST_RECAP_MS = 30000;
   function rendreToastRecap() {
     var noeud = $('toast-recap');
     if (!noeud) return;
     Rendu.rendreToastAnnuler(noeud, toastRecap
-      ? { texte: toastRecap.gardee ? 'Séance enregistrée' : PHRASE_SAUVEGARDE_IMPOSSIBLE, libelle: 'Voir le récap', surAnnuler: voirLeRecap }
+      ? { texte: !toastRecap.gardee ? PHRASE_SAUVEGARDE_IMPOSSIBLE
+            : toastRecap.gains.length && jeuVisible() ? 'Séance enregistrée. Une carte t’attend.' : 'Séance enregistrée',
+          libelle: 'Voir le récap', surAnnuler: voirLeRecap }
       : null);
     mesurerBarres();
   }
   // `gardee` : la séance est bien sur le disque ; sinon le toast dit ce qu'il en est, jamais « enregistrée ».
-  function montrerToastRecap(finie, jeu, gardee) {
+  function montrerToastRecap(finie, jeu, gardee, gains) {
     cacherToastRecap();
-    toastRecap = { seance: finie, jeu: jeu || null, gardee: gardee,
+    toastRecap = { seance: finie, jeu: jeu || null, gardee: gardee, gains: gains || [],
       minuteur: setTimeout(function () { cacherToastRecap(); }, DELAI_TOAST_RECAP_MS) };
     rendreToastRecap();
   }
@@ -7421,7 +7492,7 @@
     var t = toastRecap;
     cacherToastRecap();
     if (!t) return;
-    ouvrirRecap(t.seance, t.jeu);
+    ouvrirRecap(t.seance, t.jeu, t.gains);
     // 250 (L9) — le coach peut PROPOSER de ranger une note ; le récap est ouvert, rien ne l'attend (jamais une activité, un import, une Édition).
     lancerNotesIA(t.seance);
   }
@@ -7484,11 +7555,11 @@
   // Plein écran, hors barre d'onglets. ⚠️ LE RENDU NE MODIFIE RIEN : il lit la séance terminée et le corpus
   // (`faits.recapDeLaSeance`) ; aucune écriture, aucune pose dans la file — les records sont partis à
   // « Terminer ». Le bloc du jeu est celui de 64B, calculé à « Terminer » (`jeuDuRecap`).
-  var recap = null;          // { seance, jeu } — en mémoire, jamais sur disque
+  var recap = null;          // { seance, jeu, insolite } — en mémoire, jamais sur disque
   var gardeRecap = null;
-  function ouvrirRecap(finie, jeu) {
+  function ouvrirRecap(finie, jeu, gains) {
     oublierRecap();
-    recap = { seance: finie, jeu: jeu || null, nia: null };
+    recap = { seance: finie, jeu: jeu || null, nia: null, insolite: (gains || [])[0] || null };
     // Le retour d'Android ferme le récap, comme « Fermer » — tant qu'il est l'écran affiché. Un autre écran
     // posé par-dessus (un onglet, un rechargement) le laisse derrière : rien ne le rouvre.
     gardeRecap = function () { return recap && ecranCourant === 'recap' ? { raison: 'recap', afficher: fermerRecap } : null; };
@@ -16747,7 +16818,7 @@
       derniere: alerte.derniere ? Modele.heureMinute(alerte.derniere) : '',
       surTerminerA: alerte.derniere ? async function () {
         fermerVoile();
-        await terminerSeance(verdict, new Date(alerte.derniere));
+        await terminerSeance(verdict, new Date(alerte.derniere), { heureRattrapee: true });
       } : null,
       surGarder: async function () { fermerVoile(); await terminerSeance(verdict, instant); },
       surRevenir: function () { fermerVoile(); }
@@ -17562,7 +17633,7 @@
     var fo = Seance.finOubliee(seance, Modele.indexerExercices(local.exercices), new Date());
     var quand = fin || (fo && fo.derniere ? new Date(fo.derniere) : null);
     if (!quand) return;
-    await terminerSeance(Seance.ecartsRoutine(seance, routineDeLaSeance()), quand);
+    await terminerSeance(Seance.ecartsRoutine(seance, routineDeLaSeance()), quand, { heureRattrapee: !fin });
   }
   // La feuille s'ouvre DEPUIS l'accueil : à sa fermeture on redessine la carte, on ne saute pas dans la séance.
   function ouvrirFeuilleDeLAccueil(quoi) {
@@ -23880,6 +23951,7 @@
   var CLE_SEMAINE = 'semaine-choix';
   var CLE_MENSURATIONS = 'mensurations';
   var CLE_SALLES = 'salles-perso';
+  var CLE_INSOLITES = 'insolites';
   var semaineDecalee = null;   // { jour, routine } : après « la suite se décale », la bande et « Démarrer »
 
   function lireLaSemaine() { return Deraille.etatDepuisLignes(local.semaineChoix || [], Moteur.jourCivil(new Date())); }

@@ -1169,7 +1169,8 @@
     'jeu_actif, ' +
     // 87 (`v2_078`) — le social : le compte privé (NOT NULL DEFAULT true), et le niveau et le titre du jeu
     // que l'app publie (`jeu_niveau`, `jeu_titre`). Écrits, donc relus (le même piège).
-    'compte_prive, jeu_niveau, jeu_titre, ' +
+    // 24/12/2026 — `titre_actif` : le titre que la personne a choisi de porter (`Insolites.titrePorte`). Une colonne de la v1, vide partout : obligatoire, donc.
+    'compte_prive, jeu_niveau, jeu_titre, titre_actif, ' +
     // 104 (`v2_086`) — les bilans déjà annoncés. Écrite, donc relue (le même piège). FACULTATIVE : ci-dessous.
     'bilans_annonces, ' +
     // 108 (`v2_088`) — ma salle (MOTEUR §10 bis). FACULTATIVE aussi : absente, la salle n'est pas déclarée.
@@ -1544,6 +1545,22 @@
     var r = await client().from('salles_perso').upsert(ligne, { onConflict: 'user_id,cle' });
     if (r.error) throw r.error;
   }
+  // ══ CE QUI S'EST GAGNÉ (24/12/2026, v2_194) : succès insolites, marches d'heures, titres à porter ══
+  // Une ligne par clé, 68 au plus. La base n'accorde que l'ajout et le changement de `lu` : la première date écrite reste. Donc deux pas, écrits par la file :
+  // l'ajout, qui ignore une clé déjà là, puis « lu » sur les cartes retournées. Rejoué, rien ne change.
+  async function mesInsolites() {
+    var r = await client().from('insolites').select('cle, gagne_le, lu');
+    if (r.error) throw r.error;
+    return r.data || [];
+  }
+  async function enregistrerInsolites(lignes) {
+    var r = await client().from('insolites').upsert(lignes, { onConflict: 'user_id,cle', ignoreDuplicates: true });
+    if (r.error) throw r.error;
+    var lues = lignes.filter(function (l) { return l.lu; }).map(function (l) { return l.cle; });
+    if (!lues.length) return;
+    r = await client().from('insolites').update({ lu: true }).in('cle', lues);
+    if (r.error) throw r.error;
+  }
   // Les salles ajoutées par les autres et moi, et les trois gestes dessus : en direct, jamais par la file (ils disent leur refus tout de suite).
   async function sallesAjoutees() { return (await rpc('salles_liste')) || []; }
   async function ajouterSalle(nom, ville) {
@@ -1746,6 +1763,7 @@
     ajouterPesees: ajouterPesees,
     mesChoixDeSemaine: mesChoixDeSemaine,
     mesMensurations: mesMensurations,
+    mesInsolites: mesInsolites, enregistrerInsolites: enregistrerInsolites,
     mesSalles: mesSalles, enregistrerSalle: enregistrerSalle, sallesAjoutees: sallesAjoutees, ajouterSalle: ajouterSalle, retirerSalle: retirerSalle,
     signalerSalle: signalerSalle, socialSalles: socialSalles,
     enregistrerMensuration: enregistrerMensuration,

@@ -92,13 +92,15 @@ describe('lot 3 — le parcours dans app.js (lu au source)', () => {
     const t = corps('terminerSeance');
     expect(t).not.toMatch(/ouvrirRecap\(/);
     expect(t).not.toMatch(/lancerNotesIA\(/);
-    expect(t).toMatch(/montrerToastRecap\(finie, jeuDuRecap, gardee\)/);
+    expect(t).toMatch(/montrerToastRecap\(finie, jeuDuRecap, gardee, gains\)/);
     expect(t).toMatch(/allerA\(Routeur\.RACINE/);
     expect(APP.split('ouvrirRecap(').length - 1).toBe(2);      // la déclaration et `voirLeRecap`
-    expect(corps('voirLeRecap')).toMatch(/ouvrirRecap\(t\.seance, t\.jeu\)[\s\S]*lancerNotesIA\(t\.seance\)/);
+    expect(corps('voirLeRecap')).toMatch(/ouvrirRecap\(t\.seance, t\.jeu, t\.gains\)[\s\S]*lancerNotesIA\(t\.seance\)/);
   });
   test('le toast dit « Séance enregistrée » et « Voir le récap », et s\'efface en quittant la semaine', () => {
-    expect(corps('rendreToastRecap')).toMatch(/gardee \? 'Séance enregistrée' : PHRASE_SAUVEGARDE_IMPOSSIBLE, libelle: 'Voir le récap'/);
+    // Pas gardée : la phrase de l'échec d'abord, jamais une carte. Gardée, avec un gain et le jeu allumé : « Une carte t'attend. » (24/12/2026, succès insolites).
+    expect(corps('rendreToastRecap').replace(/\s+/g, ' ')).toContain("texte: !toastRecap.gardee ? PHRASE_SAUVEGARDE_IMPOSSIBLE : toastRecap.gains.length && jeuVisible() ? " +
+      "'Séance enregistrée. Une carte t’attend.' : 'Séance enregistrée', libelle: 'Voir le récap'");
     expect(APP).toMatch(/if \(nom !== 'liste' && toastRecap\) cacherToastRecap\(\)/);
   });
   test('⚠️ le récap de l\'écran de fin n\'écrit rien ; le journal des records n\'est écrit que par `terminerSeance` (58-2)', () => {

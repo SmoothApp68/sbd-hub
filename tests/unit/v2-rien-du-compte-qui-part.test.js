@@ -40,7 +40,7 @@ function bac(etat) {
     Auth: { deconnecter: () => Promise.resolve() },
     Donnees: { supprimerCompte: (id) => { journal.effacement.push(id); return Promise.resolve(); } },
     Routeur: { CONNEXION: 'connexion' },
-    sessionActive: { user: { id: 'A' } }, compteEnMemoire: 'A', departs: 0, generation: 0, generationRoutines: 0,
+    sessionActive: { user: { id: 'A' } }, compteEnMemoire: 'A', departs: 0, finsDeSession: 0, generation: 0, generationRoutines: 0,
     userId: () => 'A', photosFin: [], URL: { revokeObjectURL: (u) => { journal.revoquees = (journal.revoquees || []).concat(u); } },
     demanderLaMain: () => false,
     voileOuvert: null, apresVoile: null, gardeOverlay: null
@@ -139,7 +139,7 @@ const RESTENT = {
     reorgBranches avisBranches majEnregistrement majAvaitControleur majPrete majDerniere erreursEnvoyeesA`,
   'un verrou, un compteur ou un minuteur, relevé par son propre geste': `envoisDeSeries enregistrementEnCours gardeSuspendue planNonVerifie changementEnCours
     gesteRoutineEnCours minuterieRecherche lectureManuelle priseDeMainEnCours reponseEnCours reculsEnCours reactionPerimee
-    routinesATardivesEnAttente derniereRetentativeRoutines routinesDeLAccueilDemandees routinesDuProfilDemandees entreeEnCours entreeEnCoursPour
+    routinesATardivesEnAttente derniereRetentativeRoutines routinesDeLAccueilDemandees routinesDuProfilDemandees entreeEnCours entreeEnCoursPour entreeEnCoursDepuis
     versionConsignes versionObjectifs videoEnRoute enReduction retourEnCours pariEnCours exportEnCours verificationSeance`,
   'liée à l’identifiant d’UNE séance : une autre séance l’ignore': `conseilArrete notesIA consignesSauvees phaseGelee objectifGele prioritesGelees debutantGele
     prudenceGelee volumeGele reserveGelee routinesHeritees reculsHerites routinesFigees reculsFiges refusMontre finsDeMarcheVoulues

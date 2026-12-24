@@ -3007,10 +3007,10 @@
             { veilleLegere: { charge: legereX.charge, reps: legereX.reps, reserve: legereX.reserve, plan: legereX.plan } });
         }
         // 23/12/2026 — « UN CRAN DESSOUS » ACCEPTÉ (la carte des paris manqués) : une variante de la consigne du jour, posée AVANT les lignes, comme « plus léger
-        // aujourd'hui ». Les lignes, l'en-tête, le « Pourquoi », les chauffes et le pari lisent la même charge ; la zone et les reps ne changent pas, aucun test ce jour-là.
+        // aujourd'hui ». Les lignes, l'en-tête, le « Pourquoi », les chauffes et le pari lisent la même charge et les mêmes reps que la carte (`repsDuCranDessous`) ; la zone ne change pas, aucun test ce jour-là.
         var cranX = coachee && !sansCoachX && !salleEl && !legereX && !esc.allegee && !seance.edition && intentionProfil !== 'entretien' ? cranDessousChoisi(e, seance, slug, c, matCatalogue(e, slug)) : null;
         if (cranX) {
-          c = avecLaChargeDuJour(c, { charge: cranX.charge, vise: c.consigne.ligne.vise },
+          c = avecLaChargeDuJour(c, { charge: cranX.charge, vise: cranX.reps },
             { cranChoisi: { de: c.consigne.ligne.charge, vers: cranX.charge } });
         }
         var suites = e.suites || {};
@@ -3611,7 +3611,7 @@
     for (var j = 0; j < series.length; j++) if (racine.THModele.estTravailHorsRecul(series[j])) return j;
     return null;
   }
-  function questionALaPremiere(x) { return !!(x && x.consigne) && (Moteur().corpsDe(x.consigne) !== null || premiereAuCorps(x)); }
+  function questionALaPremiere(x) { return !!(x && x.consigne) && (Moteur().corpsDe(x.consigne) !== null || premiereAuCorps(x) || Moteur().enReprise(x.consigne)); }
   // La toute première séance au poids du corps : aucun pari, mais la réserve de sa première série est le point de départ.
   function premiereAuCorps(x) { return !!(x && x.consigne && x.consigne.etat === 'silence' && x.consigne.fondement && x.consigne.fondement.premiereAuCorps); }
   function poseSaQuestion(x) { return aUnPari(x) || (premiereAuCorps(x) && !x.sansCoach); }
@@ -3665,6 +3665,14 @@
       var restent = (x.lignes || []).some(function (l) { return l && l.type === 'recul' && !l.validee; });
       var passe = (reserve.passes || {})[x.slug] || [];
       if (restent && aUnPari(x) && !sansCible && derniereSerieDeTravail(exos[i]) !== null && !racine.THReserve.enSilence({ passe: passe }, reserve.lancement, jour)) { questions[String(i)] = 'recul'; posees++; }
+    });
+    // 24/12/2026 — UNE REPRISE QUI PEUT REMONTER (`Moteur.enReprise`) : la question suit sa première série de travail (motif `reprise`), tant qu'une série reste à faire ;
+    // même plafond (I45), même silence. Sa réponse décide de la marche du jour ; sans réponse, la marche à la séance suivante.
+    xs.forEach(function (x, i) {
+      if (!jour || Object.prototype.hasOwnProperty.call(questions, String(i)) || posees >= racine.THReserve.MAX_SEANCE || !Moteur().enReprise(x.consigne) || !aUnPari(x)) return;
+      var j = serieDeLaReserve(exos[i], x);
+      if (j === null || racine.THReserve.enSilence({ passe: (reserve.passes || {})[x.slug] || [] }, reserve.lancement, jour)) return;
+      questions[String(i)] = 'reprise'; posees++;
     });
     xs.forEach(function (x, i) {
       var motif = Object.prototype.hasOwnProperty.call(questions, String(i)) ? questions[String(i)] : null;
@@ -3768,7 +3776,7 @@
       figure: !!x.figure,
       lest: !!(cat && cat.charge === 'ajoutee'), aide: !!(cat && cat.charge === 'assistance'),
       peuDeTemps: gs.concat(Array.isArray(seance.gestes) ? seance.gestes : []).some(function (g) { return g && g.geste === 'raccourci'; }),
-      autreSalle: e.autreSalle === true,
+      autreSalle: e.autreSalle === true, tempoLent: !!x.tempo,
       barre: equip === 'barre', materiel: equip, isolation: isolation,
       pas: cs ? nombre(cs.pas) : null
     };
@@ -4141,7 +4149,13 @@
     var fait = e.parisRates && Object.prototype.hasOwnProperty.call(e.parisRates, slug) ? e.parisRates[slug] : null;
     if (!fait) return null;
     var d = Moteur().reactionAuRate({ niveau: 'paris', n: fait.n, charge: fait.charge, reps: fait.reps, materiel: materiel, pas: nombre(c.pas), reponse: null });
-    return d.silence || !(d.cran.charge < nombre(k.ligne.charge) - 1e-9) ? null : d.cran;
+    return d.silence || !(d.cran.charge < nombre(k.ligne.charge) - 1e-9) ? null : { charge: d.cran.charge, reps: repsDuCranDessous(d, k) };
+  }
+  // 24/12/2026 (COA-2) — LES REPS DU CRAN DESSOUS, une seule source pour la carte et pour les lignes : celles du pari manqué (§9.39), jamais moins que la consigne du jour n'en demandait
+  // à une charge plus lourde, dans sa zone. Avant : la carte disait 28 kg × 7, les lignes demandaient 28 kg × 5, et la séance d'après baissait encore.
+  function repsDuCranDessous(d, k) {
+    var vise = nombre(k && k.ligne && k.ligne.vise), z = Moteur().zoneParCle(k && k.zone), reps = Math.max(d.cran.reps, vise === null ? 0 : vise);
+    return z && reps > z.haut ? Math.max(z.haut, vise === null ? 0 : vise) : reps;
   }
 
   function parisRatesDeLExercice(plan, x, exo, e, seance, gs) {
@@ -4161,15 +4175,16 @@
       // La consigne du jour est déjà aussi légère (la charge a baissé d'elle-même) : rien à proposer.
       if (reponse !== 'cran' && x.consigne.ligne && nombre(x.consigne.ligne.charge) !== null && !(dec.cran.charge < nombre(x.consigne.ligne.charge) - 1e-9)) return;
       if (reponse === 'cran') {
-        x.parisRates = { reponse: 'cran', cran: dec.cran, palier: dec.palier, carte: null };
+        x.parisRates = { reponse: 'cran', cran: x.consigne.cranChoisi && x.consigne.ligne ? { charge: x.consigne.ligne.charge, reps: x.consigne.ligne.vise } : dec.cran, palier: dec.palier, carte: null };
         return;
       }
       if (travail.some(function (l) { return l.validee; })) { x.parisRates = { reponse: null, carte: null, passee: true }; return; }
+      dec = Object.assign({}, dec, { cran: { charge: dec.cran.charge, reps: repsDuCranDessous(dec, x.consigne) } });
       var cap = V.capturer(function () { return M.phraseDeRate(dec); });
       x.parisRates = {
         reponse: null, cran: dec.cran, palier: dec.palier, n: dec.n,
         carte: { phrase: cap.texte, boutons: [{ cle: 'cran', texte: M.RATE_BOUTONS_PARIS.cran }, { cle: 'retente', texte: M.RATE_BOUTONS_PARIS.retente }] },
-        chiffres: { reps: [dec.n, dec.palier.reps], garde: [], charge: [dec.cran.charge] }
+        chiffres: { reps: [dec.n, dec.palier.reps, dec.cran.reps], garde: [], charge: [dec.cran.charge] }
       };
       x.phrases.push({ ou: 'rate.paris', texte: cap.texte, citations: cap.citations });
     } else if (reponse === 'retente') {
@@ -5865,6 +5880,9 @@
         if (palR !== null && (depR === null || depR > palR)) err('I15', 'une reprise au bas de la zone dosée depuis ' + retrouve.depuis + ', au-dessus de la charge de travail ' + palR);
         if (nombre(retrouve.bas.palier) !== palR || nombre(retrouve.bas.niveau) !== nombre(x.consigne.niveau)) err('I15', 'la source de la reprise au bas de la zone n’est pas la charge de travail de la consigne');
         if (zR && nombre(x.consigne.ligne.vise) !== zR.bas) err('I15', 'une reprise au bas de la zone vise ' + x.consigne.ligne.vise + ' reps, le bas est ' + zR.bas);
+      } else if (retrouve.rate) {
+        // 24/12/2026 — la charge de travail vient d'être ratée sans avoir été tenue : la reprise remonte jusqu'à la baisse du raté (`depuis`), toujours SOUS la charge ratée.
+        if (palR !== null && (depR === null || !(depR < palR))) err('I15', 'une reprise après un raté remonte jusqu’à ' + retrouve.depuis + ', pas sous la charge ratée ' + palR);
       } else if (palR !== null && depR !== palR) err('I15', 'une reprise dosée depuis ' + retrouve.depuis + ' pour une charge de travail de ' + palR);
       // Sous la zone, la part se lit sur la charge au même effort et ne dépasse jamais l'estimation (`depuis`) : la ligne peut la VALOIR (gros crans), jamais la charge de travail.
       if (depR !== null && chR !== null && !(retrouve.bas ? chR <= depR + 1e-9 && (palR === null || chR < palR) : chR < depR)) {
@@ -7405,10 +7423,11 @@
     // 23/12/2026 — la reprise en marches : la charge de la séance d'épisode que la consigne a lue, et la réserve notée qui garde la marche.
     var marcheFaite = f.retrouve && f.retrouve.faite !== undefined ? f.retrouve : f.retour && f.retour.faite !== undefined ? f.retour : null;
     // La charge jusqu'où la reprise remonte quand le niveau d'avant était sous la zone (`retrouve.bas`) : l'estimation au bas de la zone, pas la charge de travail.
-    if (f.retrouve && f.retrouve.bas) fait['retour.but'] = { charge: f.retrouve.depuis };
+    if (f.retrouve && (f.retrouve.bas || f.retrouve.rate)) fait['retour.but'] = { charge: f.retrouve.depuis };
     if (marcheFaite) {
       fait['retour.faite'] = { charge: marcheFaite.faite };
       if (marcheFaite.reserve !== undefined) fait['retour.reserve'] = { valeur: marcheFaite.reserve };
+      if (marcheFaite.tentee) fait['retour.tentee'] = { charge: marcheFaite.tentee.charge, reps: [marcheFaite.tentee.reps] };
     }
     // 154 (§9.26) — l'effort visé : la série (charge × reps), la réserve notée, la visée, la charge gardée ou du test.
     if (f.effortVise) {
@@ -7584,6 +7603,7 @@
       'degressive.vise': { valeurs: degVise },
       'a_fond.comptees': f.serieAFond ? { valeur: f.serieAFond.comptees } : null,
       // La réaction du jour (§9.14) : la marge et le numéro de la série.
+      'reprise.reserve': msgR && msgR.reprise && nombre(msgR.reprise.reserve) !== null ? { valeur: msgR.reprise.reserve } : null,
       'reaction.marge': msgR && msgR.marge !== undefined ? { valeur: msgR.marge } : null,
       'reaction.rang': msgR && typeof msgR.rang === 'number' ? { valeur: msgR.rang + 1 } : null,
       // §9.14 bis (68A) — l'élan : le nombre de lignes passées à sa charge, et
@@ -8225,7 +8245,9 @@
       // I122 — « un cran dessous ».
       if (pr && pr.cran && pr.palier) {
         if (!(pr.cran.charge < pr.palier.charge)) erreurs.push('I122' + nom + 'un cran dessous (' + pr.cran.charge + ') qui n’est pas sous le pari raté (' + pr.palier.charge + ')');
-        if (pr.cran.reps !== pr.palier.reps) erreurs.push('I122' + nom + 'un cran dessous aux reps de ' + pr.cran.reps + ' pour un pari de ' + pr.palier.reps);
+        // 24/12/2026 (COA-2) — la carte et la ligne disent les mêmes reps : celles de la fonction, jamais moins que la consigne du jour.
+        var viseP = x.consigne && x.consigne.ligne ? nombre(x.consigne.ligne.vise) : null;
+        if (pr.reponse !== 'cran' && viseP !== null && pr.cran.reps < viseP) erreurs.push('I122' + nom + 'un cran dessous à ' + pr.cran.reps + ' reps, moins que la consigne du jour (' + viseP + ')');
       }
     });
     if (cartes > 1) erreurs.push('I121 — ' + cartes + ' cartes de la forme du jour dans la séance');
@@ -8506,7 +8528,7 @@
   // I45 (MOTEUR §17.2 bis, 78) — LA QUESTION DE RÉSERVE : posée seulement sur la dernière série de travail d'un
   // exercice qui a un pari ; au plus quatre par plan ; un motif connu. « Même entrée, mêmes questions » est I12.
   // Le plafond de l'invariant est écrit ici, à part de la règle : une règle qui dériverait ne le déplace pas.
-  var MOTIFS_RESERVE = ['calage', 'ecart', 'rappel', 'recul'];
+  var MOTIFS_RESERVE = ['calage', 'ecart', 'rappel', 'recul', 'reprise'];
   var I45_AU_PLUS = 4;
   function verifierReserve(plan, entrees, erreurs) {
     var xs = (plan && plan.exercices) || [];

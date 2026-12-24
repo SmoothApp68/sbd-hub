@@ -29,7 +29,7 @@ describe('14/12 — l’exercice retrouvé', () => {
     const k = consigne(jour(2026, 12, 14));
     expect(k.etat).toBe('reprise_longue');
     expect(k.ligne.charge).toBe(80);
-    expect(k.fondement.retrouve).toEqual({ depuis: 100, part: 0.8, remontee: 'cran' });
+    expect(k.fondement.retrouve).toEqual({ depuis: 100, part: 0.8, remontee: 'cran', suivante: 90 });
   });
 
   test('le cran le plus proche de 80 %, un cran au moins sous la charge d’avant', () => {

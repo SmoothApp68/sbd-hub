@@ -1670,8 +1670,8 @@
     "nom": "Jour A",
     "pourquoi": "Quadriceps 3 · Dos 3 · Pectoraux 3 · Épaules 2 séries",
     "exercices": [
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 3, "reps": 5, "lourd": true, "lien": "s" },
-     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "S", "series": 3, "reps": 5, "lien": "c" },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 3, "reps": 5, "zone": "lourd", "lourd": true, "lien": "s" },
+     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "S", "series": 3, "reps": 5, "zone": "lourd", "lien": "c" },
      { "exercise_slug": "rowing_poulie_assis", "motif": "rowing", "role": "S", "series": 3, "reps": 8 },
      { "exercise_slug": "elevation_laterale_poulie", "motif": "elev_lat", "role": "I", "series": 2, "reps": 15 }
     ]
@@ -1680,8 +1680,8 @@
     "nom": "Jour B",
     "pourquoi": "Quadriceps 3 · Fessiers et ischios 3 · Dos 3 · Pectoraux 3 séries",
     "exercices": [
-     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "P", "series": 3, "reps": 5, "lourd": true, "lien": "c" },
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "S", "series": 3, "reps": 5, "lien": "s" },
+     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "P", "series": 3, "reps": 5, "zone": "lourd", "lourd": true, "lien": "c" },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "S", "series": 3, "reps": 5, "zone": "lourd", "lien": "s" },
      { "exercise_slug": "souleve_de_terre_roumain_barre", "motif": "jambes_tendues", "role": "S", "series": 3, "reps": 8 },
      { "exercise_slug": "tirage_poitrine_poulie", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 7 }
     ]
@@ -1690,7 +1690,7 @@
     "nom": "Jour C",
     "pourquoi": "Fessiers et ischios 3 · Épaules 2 · Bras 2 séries",
     "exercices": [
-     { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 3, "reps": 5, "lourd": true, "lien": "d" },
+     { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 3, "reps": 5, "zone": "lourd", "lourd": true, "lien": "d" },
      { "exercise_slug": "tirage_vers_visage", "motif": "arriere", "role": "I", "series": 2, "reps": 15 },
      { "exercise_slug": "extension_triceps_poulie_haute", "motif": "triceps", "role": "I", "series": 2, "reps": 10 }
     ]
@@ -1701,8 +1701,8 @@
     "nom": "Jour A",
     "pourquoi": "Quadriceps 3 · Dos 3 · Pectoraux 3 · Épaules 2 séries",
     "exercices": [
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 3, "reps": 5, "lourd": true, "lien": "s" },
-     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "S", "series": 3, "reps": 5, "lien": "c" },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 3, "reps": 5, "zone": "lourd", "lourd": true, "lien": "s" },
+     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "S", "series": 3, "reps": 5, "zone": "lourd", "lien": "c" },
      { "exercise_slug": "rowing_poulie_assis", "motif": "rowing", "role": "S", "series": 3, "reps": 8 },
      { "exercise_slug": "elevation_laterale_poulie", "motif": "elev_lat", "role": "I", "series": 2, "reps": 15 }
     ]
@@ -1711,7 +1711,7 @@
     "nom": "Jour B",
     "pourquoi": "Fessiers et ischios 3 · Dos 3 · Pectoraux 3 · Bras 2 séries",
     "exercices": [
-     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "P", "series": 3, "reps": 5, "lourd": true, "lien": "c" },
+     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "P", "series": 3, "reps": 5, "zone": "lourd", "lourd": true, "lien": "c" },
      { "exercise_slug": "souleve_de_terre_roumain_barre", "motif": "jambes_tendues", "role": "S", "series": 3, "reps": 8 },
      { "exercise_slug": "tirage_poitrine_poulie", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 7 },
      { "exercise_slug": "extension_triceps_poulie_haute", "motif": "triceps", "role": "I", "series": 2, "reps": 10 }
@@ -1721,7 +1721,7 @@
     "nom": "Jour C",
     "pourquoi": "Fessiers et ischios 3 · Épaules 2 séries",
     "exercices": [
-     { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 3, "reps": 5, "lourd": true, "lien": "d" },
+     { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 3, "reps": 5, "zone": "lourd", "lourd": true, "lien": "d" },
      { "exercise_slug": "tirage_vers_visage", "motif": "arriere", "role": "I", "series": 2, "reps": 15 }
     ]
    },
@@ -1729,7 +1729,7 @@
     "nom": "Jour D",
     "pourquoi": "Quadriceps 3 · Dos 3 · Épaules 3 · Abdos 2 séries",
     "exercices": [
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "S", "series": 3, "reps": 5, "lien": "s" },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "S", "series": 3, "reps": 5, "zone": "lourd", "lien": "s" },
      { "exercise_slug": "developpe_militaire_barre", "motif": "militaire", "role": "S", "series": 3, "reps": 6 },
      { "exercise_slug": "rowing_penche_barre", "motif": "rowing", "role": "S", "series": 3, "reps": 10 },
      { "exercise_slug": "crunch_poulie", "motif": "abdos", "role": "T", "series": 2, "reps": 10 }
@@ -2339,8 +2339,8 @@
     "nom": "Jour A",
     "pourquoi": "Quadriceps 3 · Dos 3 · Pectoraux 3 · Épaules 2 séries",
     "exercices": [
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 3, "reps": 5, "lourd": true, "lien": "s" },
-     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "S", "series": 3, "reps": 5, "lien": "c" },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "P", "series": 3, "reps": 5, "zone": "lourd", "lourd": true, "lien": "s" },
+     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "S", "series": 3, "reps": 5, "zone": "lourd", "lien": "c" },
      { "exercise_slug": "rowing_penche_barre", "motif": "rowing", "role": "S", "series": 3, "reps": 8 },
      { "exercise_slug": "elevation_laterale_haltere", "motif": "elev_lat", "role": "I", "series": 2, "reps": 15 }
     ]
@@ -2349,7 +2349,7 @@
     "nom": "Jour B",
     "pourquoi": "Fessiers et ischios 3 · Dos 3 · Pectoraux 3 · Bras 2 séries",
     "exercices": [
-     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "P", "series": 3, "reps": 5, "lourd": true, "lien": "c" },
+     { "exercise_slug": "developpe_couche_barre", "motif": "couche", "role": "P", "series": 3, "reps": 5, "zone": "lourd", "lourd": true, "lien": "c" },
      { "exercise_slug": "souleve_de_terre_roumain_barre", "motif": "jambes_tendues", "role": "S", "series": 3, "reps": 8 },
      { "exercise_slug": "tirage_vertical_elastique", "motif": "tirage_vertical", "role": "S", "series": 3, "reps": 7 },
      { "exercise_slug": "extension_triceps_haltere", "motif": "triceps", "role": "I", "series": 2, "reps": 10 }
@@ -2359,7 +2359,7 @@
     "nom": "Jour C",
     "pourquoi": "Fessiers et ischios 3 · Épaules 2 séries",
     "exercices": [
-     { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 3, "reps": 5, "lourd": true, "lien": "d" },
+     { "exercise_slug": "souleve_de_terre_barre", "motif": "charniere", "role": "P", "series": 3, "reps": 5, "zone": "lourd", "lourd": true, "lien": "d" },
      { "exercise_slug": "oiseau_haltere", "motif": "arriere", "role": "I", "series": 2, "reps": 15 }
     ]
    },
@@ -2367,7 +2367,7 @@
     "nom": "Jour D",
     "pourquoi": "Quadriceps 3 · Dos 3 · Épaules 3 · Abdos 2 séries",
     "exercices": [
-     { "exercise_slug": "squat_barre", "motif": "squat", "role": "S", "series": 3, "reps": 5, "lien": "s" },
+     { "exercise_slug": "squat_barre", "motif": "squat", "role": "S", "series": 3, "reps": 5, "zone": "lourd", "lien": "s" },
      { "exercise_slug": "developpe_militaire_barre", "motif": "militaire", "role": "S", "series": 3, "reps": 6 },
      { "exercise_slug": "rowing_haltere", "motif": "rowing", "role": "S", "series": 3, "reps": 10 },
      { "exercise_slug": "crunch", "motif": "abdos", "role": "T", "series": 2, "reps": 10 }

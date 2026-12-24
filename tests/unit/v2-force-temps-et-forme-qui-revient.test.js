@@ -123,7 +123,8 @@ describe('Force à 2 séances', () => {
     const r = batir({ jours: 2, anciennete: 'moins_1_an' }, null);
     r.routines.forEach((rt) => expect(rt.exercices.slice(0, 2).map((l) => [l.exercise_slug, l.series, l.reps])).toEqual([['squat_barre', 3, 5], ['developpe_couche_barre', 3, 5]]));
     expect(r.routines[1].exercices[2]).toMatchObject({ exercise_slug: 'souleve_de_terre_barre', series: 1, reps: 5 });
-    lignes(r).forEach((l) => expect(l.zone).toBeUndefined());
+    // Ses barres en séries de 5 portent la zone Lourd, comme à 3 séances (delta 2026-12-24-debutant-en-force-reste-en-lourd).
+    lignes(r).forEach((l) => expect(l.zone).toBe(l.role === 'P' ? 'lourd' : undefined));
   });
 });
 

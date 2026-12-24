@@ -455,7 +455,7 @@
       6: D_CINQ.concat([BAS_DU_CORPS])
     }
   };
-  // 24/12/2026 (B11-1, B11-2) — LA TABLE DU DÉBUTANT DE FORCE À 2 SÉANCES, écrite telle qu'elle se joue (elle ne passe pas par `pourDebutant`) : les mêmes barres dans le même
+  // 24/12/2026 (B11-1, B11-2) — LA TABLE DU DÉBUTANT DE FORCE À 2 SÉANCES, écrite telle qu'elle se joue (elle ne passe pas par `pourDebutant` ; sa zone vient de `avecLaZoneDuDebutant`) : les mêmes barres dans le même
   // ordre d'une séance à l'autre (squat, couché), au lieu du squat en premier un jour et en dernier l'autre, à mêmes reps. Le soulevé vient après elles, en UNE série de 5
   // (Starting Strength, StrongLifts) ; à 3 séances il ouvre la sienne, en 3 × 5.
   function barreDuDebutant(motif, id, n) { return pl(motif, 'P', { id: id, n: n, reps: 5, lourd: true }); }
@@ -758,7 +758,7 @@
   // ── 193-2 — QUELLE FAMILLE ? ───────────────────────────────────────────────────────────────────────────────────────
   // Force et Les deux, avec une barre à disposition (le squat ET le couché à la barre sont faisables : matériel, catalogue ; un
   // exercice « Je n'en veux pas » ne l'enlève pas, il se remplace) : `FAMILLES[objectif][jours]`. Sinon `null` : le gabarit d'avant,
-  // inchangé (Muscle, Forme, sans objectif, maison sans barre). Moins d'un an : la même semaine, mais 3 × 5 sans zone, sans reculs
+  // inchangé (Muscle, Forme, sans objectif, maison sans barre). Moins d'un an : la même semaine, mais 3 × 5 (en Lourd pour la Force, voir `pourDebutant`), sans reculs
   // et sans prise serrée (l'apprentissage du geste ; convention de l’app : l’ACSM 2026 ne trouve pas d’effet constant de la périodisation).
   function gabaritDeForce(catalogue, p, ok, debutant) {
     if (p.famille === false || specialite(p.objectif).programme.gabarit !== 'familles') return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)
@@ -766,7 +766,9 @@
     var jours = joursDeForce(p, debutant);
     if (debutant && jours >= DEBUTANT_JOURS_ACCESSOIRES) return debutantEnAccessoires(p.objectif, jours);
     var base = FAMILLES[p.objectif][jours];
-    return !debutant ? base : (FAMILLES_DEBUTANT[p.objectif] || {})[jours] || pourDebutant(base);
+    if (!debutant) return base;
+    var table = (FAMILLES_DEBUTANT[p.objectif] || {})[jours];
+    return table ? avecLaZoneDuDebutant(table, p.objectif) : pourDebutant(base, p.objectif);
   }
   // 14/12/2026, décision d'Aurélien (65 ans et plus, Force et Les deux) : la semaine est bornée, jamais le travail lourd. Moins d'un an : 3 séances
   // (3 × 5 sur les barres, ce que fait déjà `pourDebutant`) ; plus d'expérience : 4 séances au plus, la grosse série gardée. Le plafond de 4 est une
@@ -810,7 +812,7 @@
     ['Accessoires tronc', [acc('abdos', 'T', 2, 10), acc('arriere', 'I', 2, 15), acc('triceps', 'I', 2, 12)]]
   ];
   function debutantEnAccessoires(objectif, jours) {
-    var lourdes = pourDebutant(FAMILLES[objectif][3]), legeres = LEGERES.slice(0, jours - DEBUTANT_SEANCES_COMPLETES);
+    var lourdes = pourDebutant(FAMILLES[objectif][3], objectif), legeres = LEGERES.slice(0, jours - DEBUTANT_SEANCES_COMPLETES);
     // 5 jours : lourde, légère, lourde, lourde, légère · 6 jours : lourde, légère, lourde, légère, lourde, légère.
     var ordre = jours === 5 ? [lourdes[0], legeres[0], lourdes[1], lourdes[2], legeres[1]]
                             : [lourdes[0], legeres[0], lourdes[1], legeres[1], lourdes[2], legeres[2]];
@@ -836,8 +838,20 @@
     if (!echelleDuDebutant(catalogue, p) || specialite(p.objectif).programme.gabarit !== 'standard') return null;
     return 'Pour débuter, ' + plageDuDebutant() + ' séances par semaine sont recommandées. Tu en as choisi ' + bornerJours(p.jours) + ' : je répartis le même travail sur des séances plus courtes. Ton choix est gardé.';
   }
-  function pourDebutant(gabarit) {
+  // 24/12/2026 (T02 Q23 B, décision d'Aurélien du 16/12) — quand la fiche du but fait monter le débutant d'un cran par séance (`debutantParSeance`), ses barres en
+  // séries de 5 (`pourDebutant`, ou sa table `FAMILLES_DEBUTANT`) portent la zone Lourd, comme toute place à zone (MOTEUR §9.29) : sans elle, la zone se déduisait des reps faites et une séance à 8 reps faisait
+  // quitter les séries de 5. Les autres buts gardent la zone lue sur les reps. Aucun nom de but ici.
+  function avecLaZoneDuDebutant(gabarit, objectif) {
+    if (specialite(objectif).debutantParSeance !== true) return gabarit;
     return gabarit.map(function (rt) {
+      return [rt[0], rt[1].map(function (pl) {
+        var sp = pl[2];
+        return sp && (sp.id || sp.lie) ? [pl[0], pl[1], Object.assign({}, sp, { zone: racine.THMoteur.zoneDe(sp.reps).cle })] : pl;   // une barre de la famille (liée)
+      })];
+    });
+  }
+  function pourDebutant(gabarit, objectif) {
+    return avecLaZoneDuDebutant(gabarit.map(function (rt) {
       var places = [];
       rt[1].forEach(function (pl) {
         var sp = pl[2];
@@ -852,7 +866,7 @@
         places.push([pl[0], pl[1], o]);
       });
       return [rt[0], places];
-    });
+    }), objectif);
   }
   // Pour les tests et le chemin du profil : la famille s'applique-t-elle à cette entrée ?
   function familleApplicable(catalogue, entree) {
@@ -1335,7 +1349,7 @@
 
   // 193-2 — ce que dit l'en-tête d'un programme de FAMILLE (Force, Les deux) : combien de fois chaque barre passe dans la semaine, ce
   // que fait la zone de chaque jour, la semaine allégée, et pourquoi la fréquence. Des faits, pas des ordres. Aucune phrase sans lignes
-  // à zone (Muscle, Forme, débutant, maison sans barre : rien).
+  // à zone (Muscle, Forme, maison sans barre : rien), et aucune au débutant : ses barres restent en Lourd, sans phase ni décharge prévue.
   var MOTIFS_SQUAT = ['squat'], MOTIFS_COUCHE = ['couche', 'couche_serre'], MOTIFS_SOULEVE = ['charniere'];
   function fois(n) { return n + ' fois'; }
   function phrasesDeFamille(lignes, total) {
@@ -1383,7 +1397,7 @@
     // 66D : avec un historique, une seule séance est possible (« 1 séance par semaine. »).
     var n = total === undefined ? rts.length : total;
     return { titre: n + (n > 1 ? ' séances' : ' séance') + ' par semaine.', barreFixe: barre,
-             famille: phrasesDeFamille(lignes, n), hybride: phrasesHybrides(rts, e) };
+             famille: racine.THProfil.estDebutant(e) ? [] : phrasesDeFamille(lignes, n), hybride: phrasesHybrides(rts, e) };
   }
 
   // 188-2 — LES PRIORITÉS NE SE RACCOURCISSENT JAMAIS : parmi des exercices, ceux qu'une priorité désigne (une des quatre barres et
@@ -1405,7 +1419,7 @@
   // MOTEUR §9.22 (décidée le 08/10/2026, question 4) : Force ou Les deux, 21 jours après la création du dossier et au
   // moins 6 séances faites depuis ses routines, UNE SEULE FOIS, ni en « Juste un carnet », ni si le dossier est déjà
   // un programme. `e` : { objectif, joursDepuisCreation, seancesDuDossier, estProgramme, carnet, dejaVue, debutant }.
-  // Un débutant ne la reçoit pas (17/12/2026, Q13 B) : son programme 3 × 5 sans zone n'a pas de blocs à enchaîner ; la
+  // Un débutant ne la reçoit pas (17/12/2026, Q13 B) : son programme 3 × 5 garde la même zone, il n'a pas de blocs à enchaîner ; la
   // carte arrive quand le niveau le quitte (`Profil.estDebutant` faux), les 21 jours et 6 séances étant alors acquis.
   // 24/12/2026 (delta « le cycle dès la création ») — les 21 jours servaient à connaître la personne : qui a déjà l'historique de ses barres la reçoit
   // après la PREMIÈRE séance de son programme. `barres` : `[{ slug, seances, jours }]`, les barres que le bloc change, avec leurs séances des

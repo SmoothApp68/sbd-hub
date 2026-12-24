@@ -13,7 +13,8 @@ Recherche : métier de coach, modules B11-1, B11-2, B11-4, B11-5, et leurs contr
 - Pourquoi : deux squats par semaine est la pratique la plus partagée à 2 séances (Clark, Cheung, Baker ; Wendler en met un). La science ne départage pas à séries égales ; un peu plus de séries aide un peu [incertain].
 - Le squat léger vient APRÈS le soulevé lourd (Clark, Cheung). Le leg curl remplace le roumain : sans lui les ischios tomberaient sous 4 séries.
 - **Le débutant a sa table** (`FAMILLES_DEBUTANT`) : squat 3 × 5, couché 3 × 5 en tête des deux séances, puis soulevé 1 × 5 le jour B (Starting Strength, StrongLifts). Avec la table de l'entraîné, le même 3 × 5 de squat serait passé du
-  premier au dernier rang d'une séance à l'autre. À 3 séances, le soulevé ouvre sa séance : il garde 3 × 5.
+  premier au dernier rang d'une séance à l'autre. À 3 séances, le soulevé ouvre sa séance : il garde 3 × 5. Ces barres portent la zone Lourd, comme
+  aux autres nombres de séances (delta 2026-12-24-debutant-en-force-reste-en-lourd).
 - Limite : la première charge du squat à pause est convertie depuis le squat fait frais ; après un soulevé lourd elle peut sembler lourde. Le calage la corrige à la première série.
 
 ## 2. Force : le temps déclaré au-delà de la table

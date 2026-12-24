@@ -785,7 +785,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I198, F-01) : trois formateurs de tonnes (`rendu.tonnes` : « 12 t » ; `Bilan.tonnesDuRecap` : « 12,3 t » ; `annee.tonnes` : « 123 t ») ' +
       'et deux règles d’arrondi : le bloc du mois de Progression et sa story disaient deux chiffres pour le même mois.' },
   { notion: 'un jour : « 1er nov. », « 2 nov. », avec ou sans année, nom du jour, mois long (« 1er » seulement le premier du mois)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'jourDit', lecteurs: ['annee.js', 'equilibres.js', 'faits.js', 'importhevy.js', 'objectif.js', 'partage-image.js', 'profil.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'jourDit', lecteurs: ['annee.js', 'annee-film.js', 'equilibres.js', 'faits.js', 'importhevy.js', 'objectif.js', 'partage-image.js', 'profil.js', 'rendu.js'],
     par: ['jourMois', 'jourCourt', 'jourNomme', 'plageDeSeance', 'quandTexte', 'jourEtMois', 'dateDeLaMedaille', 'dateCourte'],
     interditAilleurs: {
       // Le quantième d'un jour collé à un mois (`getDate() + ' '`), le « 1er » écrit à la main, un mois indexé pour écrire une date.

@@ -1205,7 +1205,7 @@ const SETS_IMPORTES = [
         if (typeof l.dossier !== 'string' || l.dossier !== l.dossier.trim() || l.dossier.length < 1 || l.dossier.length > 40) {
           return json(refus('23514', 'blocs_dossier_ok'), 400);
         }
-        if (['lourd', 'mix'].indexOf(l.zone) < 0) return json(refus('23514', 'blocs_zone_ok'), 400);
+        if (['lourd', 'mix', 'hypertrophie'].indexOf(l.zone) < 0) return json(refus('23514', 'blocs_zone_ok'), 400);
         if (!(l.semaines >= 3 && l.semaines <= 6)) return json(refus('23514', 'blocs_semaines_ok'), 400);
         if (!Array.isArray(l.exercices) || !l.exercices.length) return json(refus('23514', 'blocs_exercices_ok'), 400);
         const statut = l.statut || 'en_cours';

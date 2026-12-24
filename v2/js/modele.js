@@ -4317,6 +4317,8 @@
   // affichée : elle ne sert qu'à écarter une série trop facile du type « meilleure série » (`PART_D_UNE_VRAIE_SERIE`).
   // `porte` : la part du corps portée, LA MÊME pour toutes les séries comparées (prendre du poids ne fait gagner aucune médaille).
   function valeurDeSerie(charge, reps, porte) { return racine.THMoteur.unRMEpley(charge + porte, Math.min(reps, PLAFOND_REPS_MEDAILLE)); }
+  // Au-delà du plafond, deux séries de reps différentes se valent : cette valeur ne les départage plus.
+  function repsQuiComptent(reps) { return reps <= PLAFOND_REPS_MEDAILLE; }
   // Cette part : 0 sans lest ni aide ; `null` quand on ne la connaît pas (aucune pesée, pas de `coef_pdc`) — l'arbitre se tait.
   function porteDuCorps(exo, poidsKg) {
     if (natureDeCharge(exo) === null) return 0;
@@ -5021,7 +5023,7 @@
     AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
     EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,
     natureDeCharge: natureDeCharge, estALElastique: estALElastique,
-    placeDuGeste: placeDuGeste, valeurDeSerie: valeurDeSerie, chargeEffective: chargeEffective, corpsCompte: corpsCompte, corpsPorte: corpsPorte,
+    placeDuGeste: placeDuGeste, valeurDeSerie: valeurDeSerie, repsQuiComptent: repsQuiComptent, chargeEffective: chargeEffective, corpsCompte: corpsCompte, corpsPorte: corpsPorte,
     phraseNonComptees: phraseNonComptees,
     phraseDeLaPesee: phraseDeLaPesee,
     PHRASE_POIDS_DU_CORPS: PHRASE_POIDS_DU_CORPS,

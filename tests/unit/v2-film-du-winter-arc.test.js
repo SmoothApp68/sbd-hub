@@ -30,6 +30,14 @@ describe('ce qui a avancé depuis le départ', () => {
     expect(court([['pompes', null, 12]], [['pompes', null, 13]])).toBe(false);
     expect(court([['pompes', null, 12]], [['pompes', null, 12]])).toBe(true);
   });
+  test('au-delà de 20 reps, l’estimation ne sait plus : il faut autant de reps', () => {
+    expect(court([['militaire', 40, 30]], [['militaire', 42.5, 20]])).toBe(true);
+    expect(court([['militaire', 40, 30]], [['militaire', 42.5, 30]])).toBe(false);
+  });
+  test('un départ sans lest se lit parmi les séries sans lest, même quand une série lestée a été faite', () => {
+    const f = film([['tractions', null, 9]], [['tractions', 5, 5], ['tractions', null, 12]]);
+    expect(f.mouvements[0]).toMatchObject({ gain: 'reps', apres: '12 reps' });
+  });
   test('la série de janvier ne compte pas : le film est celui du contrat', () => {
     expect(filmDe({ avant: [['squat', 100, 5]], depuis: [['squat', 105, 5]], jour: '2027-01-20' }).fin).toBe('2026-12-31');
   });

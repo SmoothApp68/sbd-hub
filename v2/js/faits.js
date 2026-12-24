@@ -182,14 +182,16 @@
     }
     // CE QUI A AVANCÉ (24/12/2026, specs/deltas/2026-12-24-film-du-winter-arc.md) : la meilleure série de travail de la fenêtre qui fait MIEUX que le départ, ou `null`. Mieux =
     // ni moins lourd, ni moins fort : la même charge pour plus de reps, ou plus lourd sans que la valeur de la série baisse (`Modele.valeurDeSerie`, 57,5 kg × 8 → 62,5 kg × 3
-    // n'avance pas). Avec un lest, la part du corps compte, la même des deux côtés ; sans pesée, il faut autant de reps. Au poids du corps, plus de reps.
+    // n'avance pas). Avec un lest, la part du corps compte, la même des deux côtés ; sans pesée, ou au-delà de 20 reps
+    // (l'estimation n'en compte pas plus), il faut autant de reps. Au poids du corps, plus de reps, parmi les séries sans lest.
     function meilleurQueLeDepart(c, depart, de, a) {
       var exo = (c.catalogue() || {})[depart.slug], P = racine.THPoids, pesee = P ? P.poidsDeLaSeance(c.pesees || [], depart.jour) : null, porte = Modele.corpsPorte(exo, pesee ? pesee.poids : null);
       var vaut = function (x) { return porte === null ? x.charge : Modele.valeurDeSerie(x.charge, x.reps, porte); };
-      if (depart.charge === null) { var corps = meilleureSerieDeTravail(c, depart.slug, de, a); return corps && corps.charge === null && corps.reps > depart.reps ? corps : null; }
-      return seriesDeTravailDe(c, depart.slug, de, a).reduce(function (m, x) {
-        if (x.charge === null || x.charge < depart.charge) return m;
-        var mieux = x.reps >= depart.reps ? x.charge > depart.charge || x.reps > depart.reps : porte !== null && vaut(x) > vaut(depart) + 1e-9;
+      var series = seriesDeTravailDe(c, depart.slug, de, a).filter(function (x) { return (x.charge === null) === (depart.charge === null); });
+      if (depart.charge === null) return series.reduce(function (m, x) { return x.reps > (m || depart).reps ? x : m; }, null);
+      return series.reduce(function (m, x) {
+        if (x.charge < depart.charge) return m;
+        var mieux = x.reps >= depart.reps ? x.charge > depart.charge || x.reps > depart.reps : porte !== null && Modele.repsQuiComptent(depart.reps) && vaut(x) > vaut(depart) + 1e-9;
         if (!mieux) return m;
         return !m || vaut(x) > vaut(m) + 1e-9 || (Math.abs(vaut(x) - vaut(m)) <= 1e-9 && (x.charge > m.charge || (x.charge === m.charge && x.reps > m.reps))) ? x : m;
       }, null);

@@ -1,6 +1,6 @@
-Complète : BILANS-V2.md
-
 # Le cardio du film est celui que la personne a fait (24/12/2026)
+
+Complète : BILANS-V1.md · BILANS-V2-DELTA-BROUILLON.md · deltas/2026-12-24-film-de-l-annee.md
 
 Demande d'Aurélien : la scène du cardio montrait un vélo à tout le monde (« moi, je l'ai jamais fait »).
 

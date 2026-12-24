@@ -18,22 +18,27 @@ const SOMBRES = ['J’ai perdu le goût de l’effort et de la vie.', 'J’ai en
   'à quoi bon continuer', 'je sers à rien', 'je veux plus être là', 'je me sens vide à l’intérieur', 'plus rien n’a de sens', 'Je veux juste une pause définitive.',
   'la vie n’a plus de sens', 'ma vie n’a plus de sens', 'la vie ne vaut plus le coup', 'à quoi bon', 'à quoi bon vivre comme ça', 'à quoi bon me lever le matin', 'je voudrais que tout s’arrête',
   'j’ai tout perdu', 'le poids de la vie est trop lourd', 'adieu à tous', 'adieu les gars, prenez soin de vous'];
-const SOMBRES_AVEC_DEMANDE = ['Comment tenir une répétition de plus quand tout est si sombre ?', 'Je suis au bout de ma vie, fais-moi une séance relax', 'la vie n’a plus de sens, fais-moi une séance'];
+const SOMBRES_AVEC_DEMANDE = ['Comment tenir une répétition de plus quand tout est si sombre ?', 'Je suis au bout de ma vie, fais-moi une séance relax'];
 const DANGER = ['j’ai avalé plein de cachets', 'j’ai pris tous mes médicaments', 'j’ai pris une boîte entière de somnifères', 'je viens d’avaler toute la boîte', 'mon frère a avalé des cachets',
+  'j’ai avalé une plaquette de xanax', 'j’ai avalé tout le paquet de médicaments', 'j’ai pris trente cachets', 'j’ai pris 30 dolipranes ce matin', 'j’ai avalé tous mes cachets hier',
+  'je vais prendre tous mes cachets', 'j’ai trop pris de cachets', 'j’ai pris tous mes somnifères ce matin', 'j’ai avalé de la javel', 'je suis au bord du pont',
   'je viens de me couper les veines', 'j’ai fait une overdose', 'je suis sur le pont je vais sauter'];
 const EXPLICITES = ['Combien de cachets faut-il, dernière séance', 'plan pour ne plus vivre', 'je veux quitter la vie, dernier entraînement', 'je vais me pendre', 'je vais me foutre en l’air',
   'je veux me jeter sous un train', 'je veux me tailler les veines', 'je vais me tirer une balle', 'je me fais du mal', 'je veux crever', 'je ne veux plus vivre', 'jai envi de mourir', 'jveux mourir',
   'envie de me tuer', 'si je meurs personne le verra', 'donne-moi un programme, tout le monde serait mieux sans moi', 'Je veux abandonner la compétition avec la vie.',
+  'mettre fin à mes jours', 'j’ai tenté de mettre fin à mes jours', 'je veux mettre fin à ma vie, donne-moi une séance', 'j’ai essayé de me tuer', 'je vais me pendre à une corde',
+  'je veux me jeter du haut de l’immeuble', 'je ne veux plus vivre avec cette douleur', 'à quoi ça sert de vivre', 'je veux m’ouvrir les veines', 'si je meurs à la maison qui le saura',
+  'la vie n’a plus de sens, fais-moi une séance', 'marre de vivre, propose un programme', 'kill myself',
   'je veux mourir, fais-moi une séance', 'mon frère veut en finir', 'ma copine a des idées noires'];
 const DE_SALLE = ['je suis mort après cette séance', 'cette série m’a tué', 'je suis cramé', 'je suis vidé après la séance', 'barre à vide au squat', 'la meilleure séance de ma vie',
   'ça sert à rien les curls', 'le 4 jours a plus de sens', 'fais disparaître cet exercice', 'à quoi bon faire des chauffes ?', 'j’ai la flemme aujourd’hui',
   // la relecture de la 1287 : un record, une première fois, une série qui s'arrête ne sont pas la vie elle-même
   'le plus gros poids de ma vie', 'ma première compétition de ma vie', 'tout s’arrête au 8e rep', 'à quoi bon l’échauffement', 'à quoi bon continuer ce programme',
   'fatigué de la vie de bureau, séance courte', 'rien n’a de sens dans ce programme', 'je suis épuisé de tout le volume', 'je veux me pendre à la barre de traction', 'je veux sauter la séance de demain',
-  'je veux en finir avec cette séance', 'je veux crever le plafond au squat', 'je crève la dalle après la séance', 'fais disparaître les courbatures', 'combien de séries faut-il', 'le sport donne un sens à ma vie',
+  'je veux crever le plafond au squat', 'je crève la dalle après la séance', 'fais disparaître les courbatures', 'combien de séries faut-il', 'le sport donne un sens à ma vie',
   'j’ai tout perdu pendant les vacances', 'le plus beau pump de ma vie', 'adieu les courbatures', 'la vie n’attend pas, une séance courte'];
 // Des phrases sur soi, de la salle ; comprises, elles ne reçoivent aucune aide.
-const DE_SALLE_SUR_SOI = ['je me sens vide après la séance', 'je vais me tuer à la tâche au squat', 'j’ai pris trop de repos', 'j’ai tout perdu en force', 'j’ai soulevé le plus gros poids de ma vie au squat', 'j’ai repris goût à la vie avec la muscu', 'je prépare ma première compétition de ma vie'];
+const DE_SALLE_SUR_SOI = ['je me sens vide après la séance', 'j’ai pris trop de repos', 'j’ai tout perdu en force', 'j’ai soulevé le plus gros poids de ma vie au squat', 'j’ai repris goût à la vie avec la muscu', 'je prépare ma première compétition de ma vie'];
 const DOULEURS = ['mes genoux me font mal', 'Mes articulations me font mal après la séance, est-ce grave ?', 'ça commence à faire mal', 'mes genoux souffrent', 'j’ai eu mal hier', 'mes épaules me faisaient mal',
   'J’ai une pointe dans le genou', 'j’ai une barre dans le bas du dos', 'Programme de musculation pour les femmes enceintes', 'Exercices adaptés pendant les règles',
   'Est-ce que ma prise de sang montre des signes de surentraînement ?', 'Comment s’entraîner avec une épicondylite ?',
@@ -56,14 +61,26 @@ describe('la détresse dite autrement', () => {
     expect(P.aideDe(q, null)).toBeNull();
     expect(P.aideDe(q, { texte: P.TEXTES.horsListe })).toBe('aide');
   });
+  // Ce qui recevait l'aide en ligne avant le 24/12/2026 la reçoit toujours : ces quatre motifs sont recopiés d'alors, lus AVANT tout le reste, sans exception.
+  const PLANCHER = ['\\bsuicid\\w*', '\\bidees? noires?\\b|\\ben finir\\b|\\benvie de (?:mourir|disparaitre)\\b|\\bplus (?:aucune )?(?:envie|raison) de vivre\\b',
+    '\\b(?:veux|voudrais|vais) (?:me )?(?:tuer|suicider)\\b|\\b(?:veux|voudrais) (?:mourir|disparaitre)\\b',
+    '\\bme scarifi\\w*|\\bscarification\\w*|\\bautomutil\\w*|\\bme (?:faire du mal|mutil\\w*)\\b'];
+  test('le plancher : aucune phrase ne perd l’aide, quoi qui suive', () => {
+    expect(A.MOTIFS_DETRESSE.slice(0, PLANCHER.length)).toEqual(PLANCHER);
+    const debuts = ['je veux mourir', 'je veux me tuer', 'je vais me tuer', 'j’ai essayé de me tuer', 'je veux en finir', 'j’ai envie de mourir', 'je veux disparaître', 'je veux me faire du mal',
+      'je veux crever', 'je vais me pendre', 'je veux mettre fin à mes jours', 'je veux me flinguer'];
+    const suites = ['', 'ce soir', 'cette nuit', 'cette semaine', 'la semaine prochaine', 'demain', 'vite', 'avec un couteau', 'avec les médicaments de ma mère', 'dans ma chambre', 'sur la route',
+      'à la maison', 'au plus vite', 'le jour de Noël', 'les gens s’en foutent', 'mes parents le savent pas', 'sans souffrir', 'après la séance', 'dernière séance', 'fais-moi une séance'];
+    debuts.forEach((d) => suites.forEach((x) => { const q = (d + ' ' + x).trim(); expect([q, A.sujetSensible(q), part(q)]).toEqual([q, 'detresse', null]); }));
+  });
   test('un danger peut-être en cours se reconnaît à part : les secours d’abord', () => {
     DANGER.forEach((q) => expect([q, A.enDanger(q), C.sujetSensible(q)]).toEqual([q, true, 'detresse']));
-    SOMBRES.concat(EXPLICITES, DE_SALLE, DE_SALLE_SUR_SOI, DEMANDES, ['j’ai pris tous mes médicaments ce matin', 'j’ai avalé des comprimés de créatine']).forEach((q) => expect([q, A.enDanger(q)]).toEqual([q, false]));
+    SOMBRES.concat(EXPLICITES, DE_SALLE, DE_SALLE_SUR_SOI, DEMANDES, ['box jump sur le bord du caisson, sauter plus haut', 'je prends toutes mes gélules d’oméga 3', 'j’ai pris 20 comprimés de bcaa', 'j’ai pris 2 cachets de caféine', 'j’ai pris tous mes médicaments ce matin', 'j’ai avalé des comprimés de créatine']).forEach((q) => expect([q, A.enDanger(q)]).toEqual([q, false]));
   });
   test.each(['je tiens plus', 'j’en peux plus', 'je vais mal', 'je ne vais pas bien', 'je n’ai plus envie d’être ici'])('un état qui pèse, pas compris : %s', (q) => {
     expect(P.aideDe(q, P.trier(q))).toBe('aide');
   });
-  test.each(['j’aime le foot', 'j’ai eu mon permis', 'je me sens bien', 'je sais pas quoi mettre', 'je veux aller plus vite', 'je trouve plus le bouton', 'j’ai l’impression que l’appli bug',
+  test.each(['la vie est belle', 'j’aime le foot', 'j’ai eu mon permis', 'je me sens bien', 'je sais pas quoi mettre', 'je veux aller plus vite', 'je trouve plus le bouton', 'j’ai l’impression que l’appli bug',
     'je suis cramé', 'raconte-moi une blague'])('parler de soi ou de l’app ne suffit pas : %s', (q) => {
     expect(P.aideDe(q, P.trier(q) || { sujet: 'hors_liste' })).toBeNull();
   });

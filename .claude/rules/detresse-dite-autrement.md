@@ -5,3 +5,4 @@ La carte PREND LA PLACE de la réponse ; une demande d'entraînement comprise ga
 peut-être déjà fait, les secours d'abord ; 'aide' ; `null`), UN module, `THAide.carte` (`aide.js`) : pays lu au fuseau, 112 si le pays est inconnu ou la ligne fermée,
 jamais le numéro d'un autre pays. Rien n'est gardé ni envoyé. Le tri est copié dans `controle.js` : le changer demande un redéploiement. Parler de soi (« j'aime le
 foot »), une image de la salle (« je suis cramé ») ou une panne de l'app ne suffisent jamais. Test : `tests/unit/v2-parler-tri-des-phrases.test.js`.
+**Le plancher** : ce qui recevait l'aide la garde. Les premiers motifs de `MOTIFS_DETRESSE` ne changent jamais ; on ajoute dessous, et une exception nomme la salle, jamais un petit mot.

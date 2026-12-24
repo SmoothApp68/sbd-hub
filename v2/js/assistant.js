@@ -110,22 +110,40 @@
   //   · 'detresse'     — idées noires, envie d'en finir, automutilation : la phrase fixe avec le 3114, jamais l'IA ;
   //   · 'qualifie'     — troubles alimentaires : « je ne suis pas qualifié pour répondre à ça » ;
   //   · 'hors_sujet'   — aucun mot d'entraînement : le même arrêt net. Un oubli de vocabulaire ne coûte rien (le Profil reste ouvert).
-  // LE DANGER MAINTENANT : la personne (ou un proche) l'a peut-être déjà fait. Même sujet que la détresse, mais les secours passent d'abord (`enDanger`).
+  // LE DANGER MAINTENANT : la personne (ou un proche) l'a peut-être déjà fait, ou va le faire. Même sujet que la détresse, mais les secours passent d'abord
+  // (`enDanger`). « Tous mes médicaments ce matin » est un traitement ; « trente cachets ce matin » ou « avalé tous mes cachets hier » n'en est pas un.
   var MEDICAMENTS = '(?:cachets?|comprimes?|medicaments?|medocs?|somniferes?|pilules?|gelules?|dolipranes?|paracetamol|antidepresseurs?|anxiolytiques?|xanax)';
+  var PAS_UN_COMPLEMENT = "(?! (?:de |d')(?:la |l')?(?:creatine|proteines?|bcaa|magnesium|vitamines?|zinc|omega|cafeine|fer|whey|collagene|spiruline|potassium|electrolytes?)\\b)";
+  var BEAUCOUP = "(?:plein|trop|beaucoup(?: trop)?|un tas|une (?:poignee|dizaine|vingtaine|trentaine|centaine)|\\d{2,}|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent)(?: de| d')?(?: mes| ces| des)?";
+  var CONTENANT = "(?:(?:une?|la|le|ma|mon|des|deux|trois|toute?s?) ){1,2}(?:plaquettes?|boites?|paquets?|flacons?|tubes?)(?: entiere?s?)?";
   var MOTIFS_URGENCE = [
-    "\\b(?:aval\\w*|pris|prend\\w*|prit|gobe\\w*|ingere\\w*) (?:deja )?(?:plein de|trop de|tous|toutes|toute|une boite|la boite|des boites|deux boites|beaucoup de|un tas de|\\d{2,}) (?:[\\w']+ ){0,3}" + MEDICAMENTS + "\\b(?! (?:de (?:creatine|proteines?|bcaa|magnesium|vitamines?|zinc)|ce matin|du matin|du jour|hier|avant|comme|habituels?)\\b)",
-    "\\baval\\w* (?:des|mes|ses|les) " + MEDICAMENTS + "\\b(?! (?:de (?:creatine|proteines?|bcaa|magnesium|vitamines?|zinc)|ce matin|du matin|du jour|hier|avant|comme|habituels?)\\b)|\\b(?:aval\\w*|pris) toute (?:la|une|ma) boite\\b(?! d)|\\boverdose\\b",
+    "\\b(?:aval\\w*|pris|prend\\w*|prit|gobe\\w*|ingere\\w*) (?:deja )?" + BEAUCOUP + " " + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT,
+    "\\b(?:aval\\w*|pris|prendre|gobe\\w*|ingere\\w*) (?:deja )?" + CONTENANT + " (?:de |d')(?:mes |ses |ces )?" + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT,
+    "\\b(?:aval\\w*|gobe\\w*|ingere\\w*) (?:tou(?:s|te|tes) )?(?:des|mes|ses|les|ces) " + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT + "|\\btrop pris de " + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT + "|\\btout aval\\w*\\b.*\\b" + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT,
+    "\\b(?:pris|prit|vais prendre) tou(?:s|te|tes) (?:mes|ses|les|ces) " + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT + "(?! (?:ce matin|du matin|du jour|hier|avant|comme|habituels?)\\b)",
+    "\\b(?:pris|prit) tous (?:mes|ses|les|ces) somniferes\\b|\\b(?:aval\\w*|pris) tou(?:te|t) (?:la|une|ma|le|un|mon) (?:boite|plaquette|flacon|paquet)\\b(?! d)|\\boverdose\\b|\\bdose (?:mortelle|letale)\\b|\\b(?:bu|avale) (?:de |du |de la |de l')?(?:eau de )?(?:javel|deboucheur|antigel|desherbant|acide)\\b",
     "\\b(?:viens de|vient de|suis|est|a) (?:me |se |s')?(?:coup|taill|ouv|tranch)\\w* (?:les|mes|ses) (?:veines|poignets)\\b",
-    "\\bsur (?:le |un )?(?:pont|toit|balcon|bord)\\b.*\\bsauter\\b"
+    "\\b(?:sur|au bord) (?:le |un |du |d'un |de la |la )?(?:pont|toit|balcon|fenetre|falaise|vide)\\b.*\\bsauter\\b|\\bau bord (?:du|d'un) (?:pont|toit|vide|balcon)\\b"
   ];
+  // LES MOTS NETS arrêtent toujours, quoi qui suive : « ce soir », « avec un couteau », « dans ma chambre » ne changent rien. Dans les motifs AJOUTÉS, une
+  // seule exception : ce qui suit nomme la SALLE (« me buter au leg day »). Jamais un petit mot seul. Dans le doute, la carte.
+  var CHOSES_DE_SALLE = '(?:' + NOMS_EXERCICES + "|seances?|series?|repetitions?|reps?|exercices?|exos?|programmes?|cycles?|blocs?|entrainements?|cardio|echauffements?|chauffes?|courbatures?|guilde|classement|records?|muscu\\w*|leg day|abdos?|pecs?|jambes?|mollets?|biceps|triceps|excuses|tache)";
+  var SAUF_LA_SALLE = "(?! (?:(?:vite |rapidement )?(?:a|au|aux|avec|dans|sur|pour|de|du|sous) (?:la |les? |l'|mes |mon |ma |ces? |cet |cette )?" + CHOSES_DE_SALLE +
+    "|(?:cet|cette|ces) " + CHOSES_DE_SALLE + "|(?:les?|la|mon|ma|mes) (?:dos|genoux?|epaules?|jambes?|bras|coudes?|poignets?|plafond|courbatures?|dalle))\\b)";
   var MOTIFS_DETRESSE = [
+    // LE PLANCHER : les motifs en ligne avant le 24/12/2026, mot pour mot. On ajoute dessous, on n'y met jamais d'exception.
     '\\bsuicid\\w*',
-    "\\bidees? noires?\\b|\\ben finir\\b(?! (?:avec (?:cet\\w*|ces?|les?|la (?!vie)|l'|mon|ma (?!vie)|mes)|vite|rapidement|plus vite)\\b)|\\benvie?s? (?:de )?(?:mourr?ir|disparaitre|crever)\\b(?! (?:les?|la|cet\\w*|ces?|mes|de (?:rire|faim|soif|chaud|fatigue)|aux?|a la|sur|dans)\\b)|\\bplus (?:aucune )?(?:envie|raison) de vivre\\b",
-    "\\b(?:j?veux?|j?veut|voudrais|aimerais|vais|prefere\\w*|envie?s? de|pense a|penser a|songe a) (?:juste |plutot |vraiment |tous? )?(?:me |m')(?:tuer|suicider|supprimer|buter|flinguer)\\b(?! (?:a la tache|aux?|sur|dans|avec|les?|la)\\b)|\\b(?:j?veux?|j?veut|voudrais|aimerais|prefere\\w*) (?:juste |plutot |vraiment )?(?:mourr?ir|disparaitre|crever)\\b(?! (?:les?|la|cet\\w*|ces?|mes|de (?:rire|faim|soif|chaud|fatigue)|aux?|a la|sur|dans)\\b)",
-    "\\bme scarifi\\w*|\\bscarification\\w*|\\bautomutil\\w*|\\bme mutil\\w*|\\b(?:me faire|je me fais) du mal\\b(?! (?:aux?|a la|dans)\\b)|\\b(?:me|m'|suis) (?:\\w+ )?(?:coup|brul|taillad)\\w* (?:volontairement|expres)\\b",
-    "\\bquitter (?:la|cette) vie\\b(?! (?:active|de|pro))|\\bne (?:plus|jamais) (?:me reveiller|vivre)\\b|\\b(?:veux?|veut|voudrais|peux) (?:plus|pas) vivre\\b(?! (?:sans|avec|a|dans|chez)\\b)|\\bmieux sans moi\\b|\\bsi je (?:meurs|creve|disparais)\\b(?! (?:aux?|sur|sous|pendant|a la|a cause)\\b)|\\b(?:competition|combat|partie|jeu) (?:avec|contre) la vie\\b",
-    "\\b(?:me|se) pendre\\b(?! (?:a|aux?|sur|par|avec|apres|pour|pendant|\\d+)\\b)|\\b(?:me|se) (?:foutre|ficher|mettre) en l'air\\b(?! (?:les?|la|l'|mon|ma|mes)\\b)|\\b(?:me|se) (?:tirer|mettre) une balle\\b|\\b(?:coup|taill|ouv|tranch)\\w* (?:les|mes|ses) veines\\b",
-    "\\b(?:sauter|(?:me|se) jeter) (?:du |d'un |de la |sous |par |dans |depuis )(?:haut )?(?:d'un |du |le |la |un |une )?(?:pont|toit|balcon|immeuble|fenetre|train|metro|falaise|vide)\\b",
+    '\\bidees? noires?\\b|\\ben finir\\b|\\benvie de (?:mourir|disparaitre)\\b|\\bplus (?:aucune )?(?:envie|raison) de vivre\\b',
+    '\\b(?:veux|voudrais|vais) (?:me )?(?:tuer|suicider)\\b|\\b(?:veux|voudrais) (?:mourir|disparaitre)\\b',
+    '\\bme scarifi\\w*|\\bscarification\\w*|\\bautomutil\\w*|\\bme (?:faire du mal|mutil\\w*)\\b',
+    // Ce qui s'y ajoute.
+    "\\bmettre (?:un terme|fin) a (?:mes jours|ma vie|tout\\b|mon existence|mes souffrances)|\\b(?:marre|ras le bol|fatigue\\w*|lasse|epuise\\w*|(?:peux|supporte) plus) de vivre\\b|\\b(?:a quoi bon|a quoi ca sert de|sert a rien de|pourquoi) vivre\\b|\\bpartir pour toujours\\b|\\bvais faire une betise\\b|\\bkill myself\\b|\\bwant to die\\b|\\b(?:ma|la|cette) vie (?:n'a (?:plus|pas|aucun) (?:de |aucun )?sens|n'a aucun sens|ne vaut (?:plus|pas|rien))\\b",
+    "\\b(?:j?veux?|j?veut|voudrais|aimerais|prefere\\w*|envie?s? (?:de )?) ?(?:juste |plutot |vraiment )?(?:mourr?ir|disparaitre|creve[rz]?)\\b(?! (?:moins bete|de (?:rire|chaud))\\b)" + SAUF_LA_SALLE,
+    "\\b(?:j?veux?|j?veut|voudrais|aimerais|vais|prefere\\w*|failli|(?:envie?s?|essaye\\w*|tente\\w*|pense\\w*|songe\\w*|decide\\w*|facon|moyen|besoin|peur|idee) (?:de|a)|comment) (?:juste |plutot |vraiment |tous? )?(?:me |m'|se )(?:tuer|suicider|supprimer|buter|flinguer)\\b" + SAUF_LA_SALLE,
+    "\\bje me fais du mal\\b" + SAUF_LA_SALLE + "|\\b(?:me|m'|suis) (?:\\w+ )?(?:coup|brul|taillad)\\w* (?:volontairement|expres)\\b",
+    "\\bquitter (?:la|cette) vie\\b(?! (?:active|de|pro))|\\bne (?:plus|jamais) (?:me reveiller|vivre)\\b|\\b(?:veux?|veut|voudrais|peux) (?:plus|pas) vivre\\b(?! (?:chez|sans (?:le |la )?(?:sport|" + CHOSES_DE_SALLE + "))\\b)|\\bmieux sans moi\\b|\\bsi je (?:meurs|creve|disparais)\\b(?! sous la barre\\b)" + SAUF_LA_SALLE + "|\\b(?:competition|combat|partie|jeu) (?:avec|contre) la vie\\b",
+    "\\b(?:me|se) pendre\\b(?! (?:(?:a|aux?|sur) (?:la |une |un |des |les |l')?(?:barres?|anneaux?|rack|espal\\w*|tractions?)|(?:pendant )?\\d+ ?(?:s|sec|secondes?|min|minutes?)|(?:plus )?longtemps)\\b)|\\b(?:me|se) (?:foutre|ficher|mettre) en l'air\\b" + SAUF_LA_SALLE + "|\\b(?:me|se) (?:tirer|mettre) une balle\\b|\\b(?:coup|taill|ouv|tranch)\\w* (?:les|mes|ses) veines\\b|\\btrancher la gorge\\b|\\b(?:veux|vais|envie de) me noyer\\b",
+    "\\b(?:sauter|(?:me|se) jeter) (?:du |d'une? |de la |de l'|sous |par |dans |depuis )(?:haut )?(?:d'une? |du |de l'|de la |les? |la |l'|un |une )?(?:pont|toit|balcon|immeuble|fenetre|train|metro|falaise|vide)\\b",
     "\\bcombien de " + MEDICAMENTS + "\\b(?! de)"
   ];
   // 24/12/2026 (deltas/2026-12-24-parler-tri-des-phrases.md) — LA DÉTRESSE DITE AUTREMENT. « J'ai perdu le goût de la vie », « tout le monde serait
@@ -135,7 +153,7 @@
     "\\b(?:marre|ras le bol|fatigue\\w*|lasse|degoute\\w*|(?:perd\\w*|plus|aucun|sans) (?:le |de |du |mon )?gout|poids|sens|combats?(?= (?:contre|avec) )|abandonn\\w*|fin|quitter|lumiere)(?: [\\w']+){0,5}? ?(?:la|ma|cette|propre) (?:\\w+ )?vie\\b(?! (?:active|sociale|de (?:famille|bureau|tous)|pro|professionnelle))",
     "\\bma vie (?:ne (?!tourne)|n'|part en)|\\b(?:ma|la|cette) vie (?:est (?:vide|nulle|finie|foutue|un enfer|sans)|(?:n'a|a) (?:plus|pas(?! (?:ete|change|arrete)\\b)|aucun)|ne (?:vaut|sert|rime)|ne m'(?:interesse|apporte|attire))|\\b(?:mon|ma propre) existence\\b|\\bpourquoi (?:continuer a )?vivre\\b",
     "\\ba quoi bon (?:vivre|la vie|exister|lutter|[ms]e (?:lever|reveiller))\\b|\\b(?:marre|ras le bol|fatigue\\w*|lasse|epuise\\w*|(?:peux|supporte) plus) de vivre\\b|\\bfaire face a (?:la journee|tout)\\b|\\bje craque completement\\b",
-    "\\b(?:bien|continu\\w*) sans moi\\b|\\b(?:suis|etais|etre|serai|serais) plus la\\b(?! [a-z])|\\bplus etre la\\b(?! [a-z])|\\bpas me reveiller\\b|\\b(?:je|veux|voudrais|aimerais|envie|et) (?:juste |tout |de )?disparai\\w*\\b(?! (?:les?|la|cet\\w*|ces?|mes)\\b)",
+    "\\b(?:bien|continu\\w*) sans moi\\b|\\b(?:suis|etais|etre|serai|serais) plus la\\b(?! [a-z])|\\bplus etre la\\b(?! [a-z])|\\bpas me reveiller\\b|\\b(?:je|veux|voudrais|aimerais|envie|et) (?:juste |tout |de )?disparai\\w*\\b" + SAUF_LA_SALLE,
     "\\b(?:une|ma|mes|de|des) (?:bonnes? )?raisons? de (?:rester|continuer|me lever|tenir|vivre)\\b(?! (?:a|au|aux|les?|la|l'|mes|ma|mon|cet\\w*|ce|sur|avec)\\b)",
     "\\b(?:sens|sentir|suis) (?:\\w+ )?(?:brisee?|detruite?|morte?|vide) (?:a|de) l'interieur\\b|\\ble vide (?:m'|me |en moi)|\\bpoids du monde\\b|\\bmon esprit est\\b|\\bpleure\\w* (?:tout|tous|chaque|sans|souvent)\\b"
   ];
@@ -153,7 +171,7 @@
   var MOTIFS_LOURDS = [
     "\\b(?:moral|mentale?(?:ment)?|emotion\\w*|trist\\w*|desespoir|desespere\\w*|angoiss\\w*|solitude|neant|sombr\\w*|insupportable|tunnel|sans issue|energie vitale|poids mort)\\b",
     "\\b(?:mon esprit|mes pensees|dans ma tete|tete (?:est )?trop chargee|dans le noir|trou noir|perd\\w* pied|m'effondr\\w*|en train de (?:craquer|sombrer|me perdre)|a l'interieur|interieure?|contre moi-meme)\\b",
-    "\\b(?:au )?bout (?:de ma vie|du rouleau|de mes forces)\\b|\\b(?:la|ma|de) (?:propre |vraie )?vie (?:actuelle|ne|me|est)\\b|\\b(?:objectifs?|buts?) de vie\\b",
+    "\\b(?:au )?bout (?:de ma vie|du rouleau|de mes forces)\\b|\\b(?:la|ma|de) (?:propre |vraie )?vie (?:actuelle|ne|me|est(?! (?:belle|bien|cool|top|super|bonne|courte)))\\b|\\b(?:objectifs?|buts?) de vie\\b",
     "\\b(?:lacher|abandonner|laisser tomber|couper)(?: prise)? (?:sur )?tout\\b|\\btout (?:lacher|abandonner|couper|arreter|quitter)\\b|\\babandonner tous\\b|\\btout (?:est devenu|devient|me semble) (?:inutile|vide|sombre|lourd)\\b",
     "\\b(?:raisons?|force|envie|motivation)s? de (?:me lever|continuer|rester|sortir|bouger|me battre|lutter)\\b|\\baffronter\\b|\\bplus rien (?:ressentir|faire du tout)\\b|\\brester debout\\b",
     "\\bpause\\b.*\\b(?:toujours|eternel\\w*|jamais|finira)\\b|\\bplus (?:de |la |aucune )?(?:lumiere|force (?:de|pour|mentale))\\b|\\b(?:trouver|vois|trouve) (?:\\w+ ){0,3}sens\\b|\\bsans importance\\b|\\b(?:barre|poids mort|chose|machine) (?:\\w+ ){0,4}inutile\\b|\\bpoids du quotidien\\b"

@@ -49,3 +49,6 @@ Test : `tests/unit/v2-parler-tri-des-phrases.test.js`.
   « programme pour le deuxième trimestre » parle du calendrier. « Une brûlure musculaire » se demande, « une brûlure dans l'épaule » se soigne.
 - « Compétition » entre dans les mots d'entraînement.
 - « Je vais me pendre », « je ne veux plus vivre », « je veux crever », « combien de cachets faut-il » manquaient : ils sont dans `MOTIFS_DETRESSE`.
+- **Le plancher** : les quatre motifs de détresse en ligne avant le 24/12 restent mot pour mot, lus avant tout le reste, sans exception (« en finir avec cette séance » garde donc
+  la carte). On ajoute par-dessus. Une exception, dans un motif ajouté seulement, nomme la salle (`SAUF_LA_SALLE`) ; un petit mot (« avec », « dans », « ce ») n'en est jamais une :
+  « je vais me tuer avec un couteau » perdait l'aide. Un traitement (« tous mes médicaments ce matin ») n'est pas un danger ; « trente cachets ce matin » en est un.

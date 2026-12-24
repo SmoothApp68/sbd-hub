@@ -775,14 +775,18 @@
       });
       return max;
     }
+    // 24/12/2026 (la tenue max espacée) — une séance SANS tenue max (`Seance.choixDeLaTenueMax`) n'est pas un max non plus, SAUF si la personne y a tenu plus longtemps que
+    // son dernier max : c'est alors son max, un fait. La liste se lit donc de la plus ancienne à la plus récente.
     function tenuesDeLExercice(c, slug) {
       var out = [];
-      seancesDeLExercice(c, slug).forEach(function (g) {
+      seancesDeLExercice(c, slug).slice().reverse().forEach(function (g) {
         if (Seance.repriseDeFigure(g.seance, slug)) return;
         var max = tenueLaPlusLongue(g);
-        if (max !== null) out.push({ seance: g.seance.id, debut: g.seance.debut, max: max });
+        if (max === null) return;
+        if (Seance.choixDeLaTenueMax(g.seance, slug) === 'sans' && out.length && max <= out[out.length - 1].max) return;
+        out.push({ seance: g.seance.id, debut: g.seance.debut, max: max });
       });
-      return out.reverse();
+      return out;
     }
     // LES FAITS DE LA REPRISE D'UNE FIGURE, depuis le jour de la réponse à la carte (`depuis`, jour civil ; `Moteur.repriseDeLaFigure` les lit) :
     //   · `revenue` : la figure a été tenue depuis (sa séance de retour, ou la personne l'a reprise d'elle-même) ;

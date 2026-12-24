@@ -16282,7 +16282,7 @@
         margeDite(f.marge) + ', dit que ton max aujourd’hui est d’environ ' + enKg(f.max, regle('recul.max')) + '. Pour ') +
       repsCitees(f.reps, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' +
       nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '% : ' + enKg(f.charge, regle('recul')) + '.';
-    if (f.longue === true) t += ' Sur une série longue, ce pourcentage change beaucoup d’une personne à l’autre' + DEUX_POINTS + 'la prochaine fois, je pars de ce que tu auras fait.';
+    if (f.longue === true) t += ' Sur une série longue, ce pourcentage change beaucoup d’une personne à l’autre' + DEUX_POINTS + 'dès que tu en auras fait une, c’est elle qui compte.';
     var corr = nombre(f.correction);
     if (corr !== null && corr !== 0) {
       var pas = (f.pas || []).length ? f.pas[f.pas.length - 1] : null;

@@ -18,7 +18,7 @@ Et il ne lisait plus rien : l'écart appris ne lit que des reculs aux mêmes rep
    - Grosse série ou séries longues restées à 0 rep : la séance ne dit pas de combien, on lit celle d'avant.
    - À reps égales ou plus hautes, jamais plus de 10 % de plus que cette fois-là, ou un cran.
 2. **Sinon, un départ** (`Moteur.pctDuMaxEnSerieLongue`) : la table continue avec la pente d'Epley. 100 kg × 5 donne environ 67,5 kg pour 20 reps. Le « Pourquoi » dit que ce chiffre change
-   beaucoup d'une personne à l'autre et que la prochaine fois partira de ce qui aura été fait.
+   beaucoup d'une personne à l'autre et que dès qu'une série longue est faite, c'est elle qui compte.
 3. La mesure en séance (un recul fait sous ce qui était prévu) vaut aussi pour les séries longues.
 4. Jusqu'à 10 reps, rien ne change. I82 relit le repère ; la porte `reculsGardes` ne refuse plus une série longue non marquée.
 

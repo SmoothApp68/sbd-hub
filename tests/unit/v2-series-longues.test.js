@@ -42,7 +42,7 @@ describe('Sans série longue connue : un départ, jamais 10 % sous la grosse sé
     expect(c[1] - c[2]).toBeLessThanOrEqual(5);   // aucune marche au bout de la table
   });
   test('le Pourquoi dit que c’est un départ', () => {
-    expect(sp(jour(20).reculs.pourquoi)).toMatch(/change beaucoup d’une personne à l’autre : la prochaine fois, je pars de ce que tu auras fait\.$/);
+    expect(sp(jour(20).reculs.pourquoi)).toMatch(/change beaucoup d’une personne à l’autre : dès que tu en auras fait une, c’est elle qui compte\.$/);
     expect(sp(jour(8).reculs.pourquoi)).not.toMatch(/personne/);
   });
   test('jusqu’à 10 reps, une série longue connue ne change rien', () => {
@@ -94,4 +94,7 @@ test('⚠️ en séance : une première série longue ratée fait baisser la sui
   const faites = (n, r) => [serie(100, 5, null, 'reste_2'), serie(60, n, 'recul', r)];
   expect(jour(20, h, { faites: faites(15, 'reste_0') }).lignes[2].fantome.charge).toBe(55);
   expect(jour(20, h, { faites: faites(20, 'reste_2') }).lignes[2].fantome.charge).toBe(60);
+  // la mesure du jour EST ce que vaut sa série longue : la part du repère ne s'y ajoute pas (une rep de moins, pas un cran de 7,5 %)
+  const bas = [fois([serie(100, 5, null, 'reste_2'), serie(50, 20, 'recul', 'reste_2')], 20)];
+  expect(jour(20, bas, { faites: [serie(100, 5, null, 'reste_2'), serie(50, 19, 'recul', 'reste_2')] }).lignes[2].fantome.charge).toBe(50);
 });

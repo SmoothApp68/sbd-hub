@@ -92,6 +92,35 @@ describe('REN1-1, REN1-5, REN1-6 — une saisie illisible se dit, elle ne se val
   });
 });
 
+describe('« 0 » en distance — il se dit à la sortie de la case, le chiffre gris ne le remplace pas', () => {
+  const borne = (...a) => window.THFaits.creer({}).refusDeBorne(...a);
+  test('une distance de 0 est refusée ; « 0,5 » et une case vide passent', () => {
+    expect(borne('distance_km', '0')).toMatchObject({ champ: 'distance_km', refus: true, texte: 'Pas de 0 ici.', boutons: [] });
+    expect(borne('distance_m', '0,2')).not.toBeNull();   // moins d'un demi-mètre s'enregistrerait 0
+    ['0,5', '5,2', '', null].forEach((v) => expect(borne('distance_km', v)).toBeNull());
+  });
+  test('un 0 qui veut dire quelque chose reste permis : 0 rep, 0 kg, 0 étage, pente à plat ; le négatif garde sa phrase', () => {
+    ['reps', 'charge_kg', 'denivele_m', 'etages', 'pente_pct', 'duree', 'elastique'].forEach((c) => expect(borne(c, '0')).toBeNull());
+    expect(borne('distance_km', '-5')).toBeNull();
+  });
+  test('retenu pendant la frappe, dit à la sortie de la case ou au ✓ ; une série validée garde sa distance', () => {
+    const bloc = (nom) => APP.match(new RegExp('\\n      ' + nom + ': (?:async )?function \\(i, j[\\s\\S]*?\\n      \\},'))[0];
+    const champ = bloc('surChamp'), pose = champ.indexOf("if (horsBorne) poserQuestionDeSaisie(");
+    expect(pose).toBeGreaterThan(champ.indexOf('retirerQuestionDeSaisie(i, j)'));   // « 0,5 » efface d'abord le refus du « 0 »
+    expect(pose).toBeLessThan(champ.indexOf('if (horsBorne && enBase) return;'));
+    expect(champ.indexOf('if (horsBorne && enBase) return;')).toBeLessThan(champ.lastIndexOf('Seance.modifierSerie('));
+    expect(bloc('surChampQuitte')).toMatch(/direLeRefus\(i, j\);/);
+    expect(extraire('validerSerie')).toMatch(/if \(direLeRefus\(iExo, iSerie\)\) return Rendu\.focusChamp/);
+  });
+  test('dire le refus : seulement une case refusée, pas une question à répondre', () => {
+    const joue = (e) => { const j = []; const r = bac(['direLeRefus'], { questionDe: () => e, questionSurLigne: () => 'q', $: () => null,
+      Rendu: { montrerQuestion: () => j.push('dit') } }).direLeRefus(0, 0); return [r, j.length]; };
+    expect(joue(null)).toEqual([false, 0]);
+    expect(joue({ q: { refus: false } })).toEqual([false, 0]);
+    expect(joue({ q: { refus: true } })).toEqual([true, 1]);
+  });
+});
+
 describe('REN1-10 — la feuille d’une série porte son numéro à l’écran', () => {
   const s = (iExo, iSerie, o) => Object.assign({ _iExo: iExo, _iSerie: iSerie, type_serie: 'travail', estTravail: true }, o);
   test('deux chauffes puis la première série de travail : « Série 1 », pas « Série 3 »', () => {

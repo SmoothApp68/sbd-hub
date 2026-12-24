@@ -16,7 +16,7 @@ La même lecture servait aux deux : la ligne prévue n'était comptée nulle par
 
 ## 2. La règle
 
-- **Deux questions, deux lectures.** « Cette série a-t-elle été travaillée ? » se lit sur ce qui est fait (`Modele.estTravail`, inchangé : à l'échec avec 0 rep = tentative manquée). « Cette ligne est-elle prévue
+- **Deux questions, deux lectures.** « Cette série a-t-elle été travaillée ? » se lit sur ce qui est fait (`Modele.compteAuVolume` : 0 rep = tentative manquée). « Cette ligne est-elle prévue
   comme du travail ? » se lit par `Modele.estTravailPrevu` : une ligne « à l'échec » non validée, reps vides, est du travail.
 - **Le compte d'une routine** passe par `THSemaine.compteSeriesPrevues` ; le compte d'une séance faite reste `THSemaine.compteSeriesTravail`. Une seule boucle pour les deux.
 - **Quand le coach retire des séries** (décharge, reprise, « alléger », « une série de moins »), l'ordre est : les séries plus légères, puis les séries prévues à l'échec, puis les séries ordinaires. On récupère : la série la plus

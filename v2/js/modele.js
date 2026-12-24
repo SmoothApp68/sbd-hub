@@ -498,7 +498,7 @@
   function estTravailHorsRecul(serie) { return estTravail(serie) && !estRecul(serie); }
   // 24/12/2026 — UNE SÉRIE PRÉVUE « À L'ÉCHEC » EST UNE SÉRIE PRÉVUE. Tant que ses reps sont vides et qu'elle n'est pas validée, `estTravail` la rejette (elle ne se
   // distingue pas d'une tentative manquée) : la routine en comptait deux au lieu de trois. Tout ce qui demande « combien de séries sont PRÉVUES ? » (la routine, la
-  // séance pas encore faite) lit `estTravailPrevu` ; « combien sont FAITES ? » lit `estTravail`.
+  // séance pas encore faite) lit `estTravailPrevu` ; « combien sont FAITES ? » lit `compteAuVolume`.
   function estEchecPrevu(serie) {
     return !!serie && typeDe(serie) === 'echec' && !serie.validee_a && lireNombre(serie.reps) === null;
   }

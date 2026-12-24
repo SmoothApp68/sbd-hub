@@ -1,0 +1,26 @@
+[
+  {
+    "nom": "echec-prevu-pas-compte",
+    "fichier": "v2/js/semaine.js",
+    "ancien": "    return estSerieDeMusculation(serie, exo) || (racine.THModele.estEchecPrevu(serie) && !(exo && !porteDuVolume(exo)));",
+    "nouveau": "    return estSerieDeMusculation(serie, exo);",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-serie-prevue-a-l-echec.test.js"]
+  },
+  {
+    "nom": "echec-valide-pris-pour-prevu",
+    "fichier": "v2/js/modele.js",
+    "ancien": "typeDe(serie) === 'echec' && !serie.validee_a && lireNombre(serie.reps) === null;",
+    "nouveau": "typeDe(serie) === 'echec' && lireNombre(serie.reps) === null;",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-serie-prevue-a-l-echec.test.js"]
+  },
+  {
+    "nom": "l-echec-reste-quand-on-retire",
+    "fichier": "v2/js/plan.js",
+    "ancien": "        if ((semaine && l.type === 'recul') || l.type === 'echec') return !garderUne();",
+    "nouveau": "        if (semaine && l.type === 'recul') return !garderUne();",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-serie-prevue-a-l-echec.test.js"]
+  }
+]

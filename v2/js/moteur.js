@@ -8257,7 +8257,9 @@
   //
   // Les VOTANTES, pas les retenues : une exploration au-dessus du palier
   // compte (c'est précisément elle qui s'étend), la rampe d'échauffement non.
-  function extensionDe(av, ap, palierAvant) {
+  // 24/12/2026 — une série à 0 rep ne tient rien (« 5 kg × 0, 0 : ta nouvelle charge tient ») ; et « toutes tes séries » se lit sur les séries de travail FAITES
+  // du jour (`seriesDuJour`, le plan) : une série restée à l'ancienne charge ne vote pas, elle est là quand même.
+  function extensionDe(av, ap, palierAvant, seriesDuJour) {
     if (palierAvant === null) return null;
     var jour = parRole((ap || {}).seance, ROLES_VOTANTS);
     if (!jour.length) return null;
@@ -8267,12 +8269,12 @@
       if (c !== null && (C === null || c > C)) C = c;
     });
     if (C === null || C <= palierAvant) return null;
-    var aC = jour.filter(function (s) { return nombre(s.charge_kg) === C; });
-    var avantC = parRole((av || {}).seance, ROLES_VOTANTS).filter(function (s) {
-      return nombre(s.charge_kg) === C;
-    });
+    var tenue = function (s) { return nombre(s.charge_kg) === C && nombre(s.reps) > 0; };
+    var aC = jour.filter(tenue);
+    var avantC = parRole((av || {}).seance, ROLES_VOTANTS).filter(tenue);
+    var faites = Array.isArray(seriesDuJour) ? seriesDuJour : [];
     if (!avantC.length || avantC.length >= aC.length) return null;
-    return { charge: C, series: aC, k: aC.length, toutes: aC.length === jour.length,
+    return { charge: C, series: aC, k: aC.length, toutes: aC.length === jour.length && faites.every(tenue),
              niveau: niveauValide(aC) };
   }
 
@@ -8353,6 +8355,9 @@
       // Une chute (plus d'une rep sous la cible) : le niveau l'écarte, le verdict ne la juge pas.
       if (couvertes.some(function (r) { return r < vise - 1; })) return rendu;
       rendu.toleres = sous.length;
+      // 24/12/2026 — un test TENTÉ (0 rep compris) n'est jamais dit « pas fait » : la séance se dit alors en entier, sans jugement.
+      var hc = haut ? nombre(haut.charge) : null;
+      if (hc !== null && jour.some(function (q) { return nombre(q.charge_kg) !== null && nombre(q.charge_kg) >= hc; })) { rendu.testTente = true; return rendu; }
       rendu.etat = haut ? 'test_non_fait' : 'faite';
       // PR 4b (68B fusionnée, MOTEUR §9.47) — la cause « sans marge » d'une cible faite : une série À FOND a tenu la cible. Elle se lit sur le verbe
       // de la consigne d'après (le même prédicat que le gris et le Pourquoi, `verbeDeLaConsigne`) : jamais devant une ligne qui monte, jamais pour
@@ -8429,7 +8434,7 @@
     // encore : 4-4 à 130 », parce que la NOUVELLE charge de travail (130,
     // niveau 4) se comparait à l'ANCIENNE (125, niveau 5). Arithmétiquement
     // vrai, sportivement faux : l'échelle a monté d'un barreau.
-    var e = extensionDe(av, ap, nombre(cAvant.palier));
+    var e = extensionDe(av, ap, nombre(cAvant.palier), seriesDuJour);
     if (e !== null) return phraseExtension(e, z);
     // ⚠️ UNE SÉANCE PLUS LÉGÈRE NE SE JUGE PAS. Descendre de charge est une
     // décision, pas un échec : le constat la note et s'arrête là (CADRAGE §2
@@ -8499,7 +8504,7 @@
       return 'Pas encore' + DEUX_POINTS + faitDuJour() + ' pour une cible de ' +
         nombreFr(cf.vise, cite(CIBLE, { role: 'ligne', champ: 'reps' })) + '.';
     }
-    return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour() + '.';
+    return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour(cf.testTente === true) + '.';
   }
 
   // PR 5a (MOTEUR §9.48) — la suite du constat (« Prochaine séance : … », « La prochaine fois : une rep de plus, … », « Il te manque N reps pour tester … ») est écrite par `annonceDe` (région « L'ANNONCE »).

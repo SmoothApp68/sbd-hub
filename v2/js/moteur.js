@@ -16299,7 +16299,7 @@
   }
   // Le recul ramené à la charge d'un recul de moins de reps (`reculSurLeMaxDuJour`, `plafond`) : la phrase ajoutée au « Pourquoi ».
   function pourquoiReculPlafonne(p) {
-    return ' Tes séries de ' + nombreFr(p.reps, regle('recul.reps')) + ' reps sont à ' + enKg(p.charge, regle('recul')) + DEUX_POINTS + 'je ne demande pas plus lourd pour plus de reps.';
+    return ' Tes séries de ' + repsCitees(p.reps, regle('recul.reps')) + ' sont à ' + enKg(p.charge, regle('recul')) + DEUX_POINTS + 'je ne demande pas plus lourd pour plus de reps.';
   }
   // 14/12/2026 — les phrases du recul qui suit la mesure d'un recul déjà fait. `f` : `{ chargeFaite, repsFaites, marge, max, reps, pct, charge, borne }`. Chaque chiffre est cité (I26).
   function phraseReculMesure(charge) {

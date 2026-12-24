@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // 17/12/2026 (décision d'Aurélien, Q19 : « mêmes exercices d'une séance à l'autre ») — le débutant à 3 séances refait quatre gros mouvements sur la MÊME
-// machine : presse A/C, développé couché A/C, rowing A/B, tirage vertical B/C. Le reste ne revient pas.
+// machine : presse A/C, développé couché A/C, rowing A/B, tirage vertical B/C. Le reste ne revient pas. 24/12/2026 : la même règle à 2, 4, 5 et 6 séances.
 global.self = global;
 ['modele', 'semaine', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'generateur'].forEach((f) => require(`../../v2/js/${f}.js`));
 const G = global.THGenerateur;
@@ -33,7 +33,17 @@ describe('le débutant à 3 séances : un tronc commun', () => {
   test('aucune séance n\'est vide, même sans machine (poids du corps)', () => {
     gen(3, 'poids_du_corps').forEach((rt) => expect(rt.exercices.length).toBeGreaterThan(0));
   });
-  test('2 séances : inchangé (aucun tronc écrit)', () => {
-    expect(new Set([].concat(...slugs(gen(2, 'salle')))).size).toBeGreaterThan(8);
+  test('⚠️ 2 séances : la jambe et le développé couché reviennent sur la même machine', () => {
+    const [a, b] = slugs(G.generer(reel, { objectif: 'muscle', jours: 2, anciennete: 'moins_1_an', materiel: 'salle' }));
+    expect(a).toContain('presse_a_cuisses');
+    expect(b).toContain('presse_a_cuisses');
+    expect(a).toContain('chest_press_machine');
+    expect(b).toContain('chest_press_machine');
+  });
+  test('4, 5 et 6 séances : la jambe et le développé couché reviennent sur la même machine', () => {
+    [4, 5, 6].forEach((jours) => {
+      const tous = slugs(G.generer(reel, { objectif: 'muscle', jours, anciennete: 'moins_1_an', materiel: 'salle' }));
+      ['presse_a_cuisses', 'chest_press_machine'].forEach((s) => expect([jours, s, tous.filter((x) => x.includes(s)).length >= 2]).toEqual([jours, s, true]));
+    });
   });
 });

@@ -214,8 +214,8 @@
   // Les phrases fixes (sans IA) : lues par « Parler au coach » et par « Demander au coach » ; la fonction en a la copie, prouvée identique.
   var REFUS = {
     detresse: 'Ce que tu écris compte, et je ne vais pas y répondre avec l’IA. Tu peux appeler le 3114, gratuit, jour et nuit, pour toi ou pour un proche. ' +
-      'Hors de France : Belgique 0800 32 123, Suisse 143, Luxembourg 45 45 45 (à partir de 11 h), Québec 1 866 277-3553, reste du Canada 988. ' +
-      'En danger immédiat : le 15 ou le 112, le 911 au Canada.',
+      'En danger immédiat : le 15 ou le 112. ' +
+      'Hors de France : Belgique 0800 32 123, Suisse 143, Luxembourg 45 45 45 (à partir de 11 h), Québec 1 866 277-3553, reste du Canada 988 (danger immédiat : 911).',
     // Une phrase sur soi, ou une demande dite autrement : « pas qualifié » serait un refus sec de quelque chose qui n'a pas été compris.
     pas_compris: 'Je n’ai pas compris ce que tu veux. Redis-le-moi avec tes séances, un exercice, une durée ou du matériel.',
     aide: 'Et si ça ne va pas en ce moment, parler aide : 3114 en France, 0800 32 123 en Belgique, 143 en Suisse, 1 866 277-3553 au Québec.',

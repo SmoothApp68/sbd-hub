@@ -1561,13 +1561,14 @@
     // que soit le nombre de ses records ; ses types dans l'ordre de la phrase
     // (`ORDRE_DES_TYPES`). Rien n'est recalculé : la mesure se relit sur la ligne
     // qui la porte (« 80 kg × 5 »), le nom sur le catalogue.
+    function avecSaCharge(mesure, l) { if (Number(l.charge) > 0) mesure.charge_kg = l.charge; return mesure; }   // une charge portée se dit avec sa charge
     function mesureDuRecord(ls) {
       var de = function (t) { return ls.filter(function (l) { return l.type === t; })[0] || null; };
       var l;
       if ((l = de('charge_a_reps'))) return { charge_kg: l.valeur, reps: l.reps };
       if ((l = de('reps_a_charge'))) return { charge_kg: l.charge, reps: l.valeur };
-      if ((l = de('duree_s'))) return { duree_s: l.valeur };
-      if ((l = de('distance_m'))) return { distance_m: l.valeur };
+      if ((l = de('duree_s'))) return avecSaCharge({ duree_s: l.valeur }, l);
+      if ((l = de('distance_m'))) return avecSaCharge({ distance_m: l.valeur }, l);
       if ((l = de('denivele_m'))) return { denivele_m: l.valeur };
       if ((l = de('etages'))) return { etages: l.valeur };
       if ((l = de('charge_max')) || (l = de('cap'))) return { charge_kg: l.valeur };

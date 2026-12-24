@@ -4218,8 +4218,8 @@
     return { cle: premier.cle, fait: 'Surtout ' + d.quoi + '\u00a0: ' + premier.n + ' fois.', dit: d.titre + '. ' + d.phrase };
   }
   var TYPE_DE_LA_LIGNE = { marche: 'marche', duree_s: 'temps', distance_m: 'distance', allure: 'allure', etages: 'etages', denivele_m: 'denivele' };
-  // Une charge portée sans rivale à ce poids ou plus lourd : la plus lourde jamais portée.
-  function plusLourdePortee(l) { return (l.type === 'duree_s' || l.type === 'distance_m') && Number(l.charge) > 0 && (l.ancien === null || l.ancien === undefined); }
+  // Une charge portée sans rivale à ce poids ou plus lourd : la plus lourde jamais portée. `ancien` absent (le fil d'un ami ne le rend pas) : on ne sait pas.
+  function plusLourdePortee(l) { return (l.type === 'duree_s' || l.type === 'distance_m') && Number(l.charge) > 0 && l.ancien === null; }
   function typeDeLaLigne(l) { return plusLourdePortee(l) ? 'lourde' : TYPE_DE_LA_LIGNE[l.type]; }
   // Les types que des lignes de record disent d'elles-mêmes (le journal, une durée, une distance) : `[{ cle }]`.
   function typesDesLignes(lignes) {
@@ -4363,12 +4363,12 @@
           .map(function (f) { return { v: f.reps, date: f.date }; }));
         if (r > haut.v) faits.push({ type: 'reps_a_charge', valeur: r, charge: c, ancien: haut.v, ancien_le: haut.date });
       } else if (!(c === 0 && corps) && faites.length) {
-        var rr = Math.min(r, PLAFOND_REPS_MEDAILLE);
+        var rr = Math.min(r, PLAFOND_REPS_MEDAILLE);   // pour comparer seulement : la ligne porte les reps faites
         var ligneN = auMoinsDe(tableCumulee(faites.map(function (f) {
           return { charge_kg: f.charge, reps: f.reps, _date: f.date };
         }), function (x) { return x._date; }, { auMoins: rr }), rr);
         if (ligneN === null || c > ligneN.charge + EPS_RECORD) {
-          faits.push({ type: 'charge_a_reps', valeur: c, reps: rr, ancien: ligneN ? ligneN.charge : null, ancien_le: ligneN ? ligneN.date : null });
+          faits.push({ type: 'charge_a_reps', valeur: c, reps: r, ancien: ligneN ? ligneN.charge : null, ancien_le: ligneN ? ligneN.date : null });
         }
       }
       if (faits.length) {

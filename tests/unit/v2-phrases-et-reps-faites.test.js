@@ -79,6 +79,19 @@ describe('la carte « Décharge / Continuer » dans une séance ouverte', () => 
     expect(ids(S.rendreSeriesAllegees(a))).toEqual(avant);
     expect(ids(S.rendreSeriesAllegees(s))).toEqual(avant);
   });
+  test('⚠️ DISCRIMINANT — des échauffements posés entre-temps : la grosse série reste devant ses séries plus légères', () => {
+    const s = seance(), avant = ids(s);
+    let a = S.allegerSeries(s, [{ iExo: 0, iSerie: 3 }, { iExo: 0, iSerie: 2 }]);
+    a = JSON.parse(JSON.stringify(a));
+    a.exercices[0].series.unshift({ id: 'e1', type_serie: 'echauffement' }, { id: 'e2', type_serie: 'echauffement' });
+    expect(ids(S.rendreSeriesAllegees(a))).toEqual(['e1', 'e2'].concat(avant));
+    // et retirés : une chauffe présente à l'allègement, supprimée depuis
+    const b = JSON.parse(JSON.stringify(s));
+    b.exercices[0].series.unshift({ id: 'e1', type_serie: 'echauffement' });
+    const c = JSON.parse(JSON.stringify(S.allegerSeries(b, [{ iExo: 0, iSerie: 3 }])));
+    c.exercices[0].series.shift();
+    expect(ids(S.rendreSeriesAllegees(c))).toEqual(avant);
+  });
   test('deux programmes en décharge la même semaine : une seule carte, la réponse vaut pour les deux', () => {
     const bloc = (id) => ({ id, statut: 'en_cours', decharge: true, semaines: 4, debut: '2026-10-05', zone: 'mix' });
     expect(M.invitationDeDecharge([bloc('A'), bloc('B'), Object.assign(bloc('C'), { debut: '2026-10-19' })], '2026-10-27', {}, {}, [])).toMatchObject({ bloc: 'A', blocs: ['A', 'B'] });

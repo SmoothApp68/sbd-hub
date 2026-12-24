@@ -3410,10 +3410,11 @@
   // 24/12/2026 (la tenue max espacée, specs/deltas/2026-12-24-tenue-max-espacee.md) — LE JOUR SANS TENUE MAX : la même séance que la figure gardée (chaque ligne vise la part du
   // dernier max), sa phrase, et un bouton. `sansTenueMax` décide, une seule fois, pour le plan et ses invariants : le choix écrit dans la séance fait foi ; sans lui, et tant que rien
   // n'est fait sur l'exercice, `Moteur.tenueMaxDue`. L'aperçu (accueil, widget) dit donc le jour qui vient. L'app écrit le choix du coach à la première série validée.
+  // La SOUPLESSE (`fig.souplesse` : pancake, écarts) n'est pas concernée : ce que les coachs lus disent du max parle des figures ; un étirement garde sa tenue max à chaque séance.
   // `x.figure.sansMax` ; `x.figure.autre` : `{ choix, mot }`, le bouton, tant que rien n'est fait et qu'un max est connu.
   function sansTenueMax(seance, exo, fig, reglage, reprise, allegee) {
     var S = Seance(), tenues = Array.isArray(fig.tenues) ? fig.tenues : [];
-    if (reprise || !tenues.length) return false;
+    if (reprise || !tenues.length || fig.souplesse === true) return false;
     var choix = S.choixDeLaTenueMax(seance, exo && exo.exercise_slug);
     if (choix !== null) return choix === 'sans';
     if (((exo && exo.series) || []).some(function (q) { return S.partEnBase(q); })) return false;
@@ -3434,7 +3435,7 @@
     premiere.phraseAvant = null;
     premiere.phraseApres = null;
     var commence = series.some(function (q) { return S.partEnBase(q); });
-    var autre = function (sans) { return dernier === null || commence || reprise ? null : sans ? { choix: 'max', mot: M.TESTER_MON_MAX } : { choix: 'sans', mot: M.PAS_DE_MAX }; };
+    var autre = function (sans) { return dernier === null || commence || reprise || fig.souplesse === true ? null : sans ? { choix: 'max', mot: M.TESTER_MON_MAX } : { choix: 'sans', mot: M.PAS_DE_MAX }; };
     // La figure gardée, ou le jour sans tenue max : sans dernier max, il n'y a rien à garder (un jour ordinaire).
     if (dernier !== null && (sansMax || (reprise && !reprise.de))) {
       var viseG = M.dureeVisee(dernier, reglage);
@@ -6556,7 +6557,7 @@
     if (donnee && exoF && (fg.sansMax === true) !== (dernierDonne !== null && sansTenueMax(entrees.seance, exoF, donnee, plan.reglage, geste, !!plan.allegee))) {
       err('I53', 'le jour ' + (fg.sansMax ? 'sans' : 'avec') + ' tenue max n’est pas celui des faits');
     }
-    if (fg.autre && (fg.reprise || dernierDonne === null || fg.autre.choix !== (fg.sansMax ? 'max' : 'sans') ||
+    if (fg.autre && (fg.reprise || (donnee && donnee.souplesse === true) || dernierDonne === null || fg.autre.choix !== (fg.sansMax ? 'max' : 'sans') ||
         (exoF && (exoF.series || []).some(function (q) { return S.partEnBase(q); })))) err('I53', 'un choix de tenue max proposé hors de propos');
     if (fg.sansMax && x.carteMarche && x.carteMarche.secondes) err('I55', 'la carte de la marche suivante sur un jour sans tenue max');
     if (fg.sansMax || (fg.reprise && fg.reprise.mode === 'garder')) {

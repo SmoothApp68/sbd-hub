@@ -1,7 +1,7 @@
 /** @jest-environment node */
 //
 // 24/12/2026 — LA TENUE MAX D'UNE FIGURE, ENVIRON TOUTES LES DEUX SEMAINES OU À LA DEMANDE (réponse d'Aurélien, T02 Q37 B ;
-// v2-atelier/specs/deltas/2026-12-24-tenue-max-espacee.md). A la règle, B le geste de la séance, C les faits, D le plan et ses invariants, E le programme.
+// v2-atelier/specs/deltas/2026-12-24-tenue-max-espacee.md). A la règle, B le geste de la séance, C les faits, D le plan et ses invariants, E l'app.
 
 process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
@@ -85,7 +85,7 @@ describe('D — le plan', () => {
     (o.faites || []).forEach((d, i) => { se.exercices[0].series[i] = Object.assign({}, se.exercices[0].series[i], { duree_s: d, validee_a: midi(JOUR) }); });
     const e = { seance: { id: 'S', debut: midi(JOUR), edition: false, exercices: se.exercices, gestes: o.gestes || [] },
       consignes: {}, reglage: 'normal', paris: [], suites: {}, catalogue: { fl: FICHE }, intention: 'progresser', modes: {}, lestReponse: null, echelles: {},
-      figures: { fl: { tenues: o.tenues, jours: o.jours, seuil: 20, suivante: true, dessous: null } }, marcheReponses: {} };
+      figures: { fl: { souplesse: o.souplesse === true, tenues: o.tenues, jours: o.jours, seuil: 20, suivante: true, dessous: null } }, marcheReponses: {} };
     const p = T.planDeSeance(e);
     return { e, p, x: p.exercices[0], erreurs: T.verifierPlan(p, e).erreurs };
   }
@@ -107,6 +107,12 @@ describe('D — le plan', () => {
     const p = plan(Object.assign({ gestes: [{ geste: 'tenues_sans_max', slug: 'fl' }] }, VIEUX));
     expect(p.erreurs).toEqual([]);
     expect(p.x.figure.sansMax).toBe(true);
+  });
+  test('DISCRIMINANT — un étirement (pancake) garde sa tenue max à chaque séance, sans bouton', () => {
+    const { x, erreurs } = plan(Object.assign({ souplesse: true }, RECENT));
+    expect(erreurs).toEqual([]);
+    expect(x.lignes[0].tenue).toBe('max');
+    expect(x.figure).toMatchObject({ sansMax: false, autre: null });
   });
   test('la première fois : la tenue max, sans bouton', () => {
     const { x, erreurs } = plan({ tenues: [], jours: [] });
@@ -134,6 +140,12 @@ describe('D — le plan', () => {
 
 describe('E — l’app', () => {
   const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+  test('l’app dit au plan ce qui est de la souplesse, par la même lecture que la reprise', () => {
+    expect(APP).toContain('souplesse: !Modele.figureQuiSeReprend(index, slug)');
+    const m = (slug, echelle, nature) => ({ slug, echelle, echelle_rang: 1, mesure: 'temps', nature });
+    const ix = { pancake: m('pancake', 'pancake', 'mobilite'), front_lever_groupe: m('front_lever_groupe', 'front_lever', 'habilete') };
+    expect(['pancake', 'front_lever_groupe'].map((s) => [Mo.estUneFigure(ix, s), Mo.figureQuiSeReprend(ix, s)])).toEqual([[true, false], [true, true]]);
+  });
   test('le choix du coach s’écrit AVANT la validation (après, le plan lirait une séance commencée sans choix)', () => {
     const v = APP.slice(APP.indexOf('  async function validerSerie('));
     const i = v.indexOf("Seance.choisirLaTenueMax(seance, exo.exercise_slug, 'sans')");

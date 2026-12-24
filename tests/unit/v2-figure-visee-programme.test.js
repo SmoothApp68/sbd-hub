@@ -5,8 +5,6 @@ process.env.TZ = 'Europe/Paris';
 require('../../v2/js/modele.js');
 require('../../v2/js/profil.js');
 require('../../v2/js/semaine.js');
-require('../../v2/js/periode.js');
-require('../../v2/js/moteur.js');   // le nombre de tenues d'une figure lit la part du max (24/12/2026)
 const G = require('../../v2/js/generateur.js');
 
 const f = (slug, echelle, rang, o) => Object.assign({ slug, nom: slug, echelle, echelle_rang: rang, mesure: 'reps', charge: 'aucune', nature: 'force',

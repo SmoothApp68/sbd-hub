@@ -10903,7 +10903,8 @@
       var maxsF = faits.tenuesDeLExercice(corpus(), slug);
       // 24/12/2026 — le jour de chaque max et l'existence d'une marche plus dure : `Moteur.tenueMaxDue` les lit.
       figures[slug] = { tenues: maxsF.map(function (t) { return t.max; }), jours: maxsF.map(function (t) { return t.debut; }), suivante: !!(echelles[slug] && echelles[slug].marche && echelles[slug].marche.proposable),
-                        dessous: dessous ? (dessous.nom || dessous.slug) : null, seuil: Modele.seuilDeLaMarche(index[slug]) };
+                        dessous: dessous ? (dessous.nom || dessous.slug) : null, seuil: Modele.seuilDeLaMarche(index[slug]),
+                        souplesse: !Modele.figureQuiSeReprend(index, slug) };   // un étirement garde sa tenue max à chaque séance
       // 23/12/2026 (reprise d'une figure) — LES FAITS DE LA REPRISE : la réponse à la carte qui vaut pour cette figure, ce qui s'est fait depuis (`faits.repriseDeLaFigure`)
       // et la marche d'en dessous ; le plan en tire l'état (`Moteur.repriseDeLaFigure`). Et, quand l'exercice tient pour cette séance la place d'une figure (le geste
       // de la séance), le nom de cette figure. Jamais la souplesse (`Modele.figureQuiSeReprend`).

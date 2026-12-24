@@ -40,9 +40,11 @@ le 24/12/2026) portait une tenue max : elle le reste.
 
 ## Les effets ailleurs
 
-- **Le volume** : sans la tenue max, trois tenues à 60 % font moins de travail qu'avant (15 s au lieu de 18 pour un max de 8 s), alors que les coachs lus en font déjà
-  plus (Low : 30 à 36 s). Un programme de calisthénie construit à partir d'aujourd'hui pose donc **quatre tenues**, trois quand elles sont longues (60 s au plus par
-  séance, `Generateur` `tenuesDeLaFigure`, [K]). Une routine existante ne change pas : la structure appartient à la personne.
+- **Le volume** : sans la tenue max, trois tenues à 60 % font un peu moins de travail (15 s au lieu de 18 pour un max de 8 s). Une quatrième tenue dans les programmes neufs a été
+  écrite puis retirée le 24/12 (NPG-4) : une tenue de front lever compte dans le dos, qui dépassait déjà son plafond (24 séries pour 22), et elle retirait une série de tractions, la
+  base. Le nombre de tenues ne change donc pas ; la structure appartient à la personne, qui peut en ajouter.
+- **La souplesse** : pancake et écarts sont rangés en échelle, en secondes, mais les coachs lus ne parlent que des figures. Un étirement garde sa tenue max à chaque séance, sans bouton
+  (`Modele.figureQuiSeReprend`, la même lecture que la reprise ; `fig.souplesse` au plan).
 - **Les mots** : « ton dernier max » remplace « ton max la dernière fois » (la dernière séance n'en portait pas forcément un) ; la carte et « Ton échelle » disent « deux max de suite ».
 - **La reprise d'une figure** ne change pas : son geste passe d'abord.
 - **Invariants** : I53 recalcule le jour sans tenue max et le bouton ; I54 et I55 lui appliquent les règles de la figure gardée ; I49 lit « deux max de suite ».

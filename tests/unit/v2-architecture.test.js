@@ -1012,10 +1012,6 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['figuresDuJour'] },
     raison: 'La carte ne promet que ce que le plan posera : la durée dite est `dureeVisee` du max de la dernière fois, la marche d’en dessous et son seuil viennent du ' +
       'catalogue. Aucune source ne dit comment reprendre une figure : les mots (et la note qui le dit) vivent à un seul endroit, l’app n’en écrit aucun.' },
-  { notion: 'la durée visée d’une tenue (la part du max d’une figure, selon le réglage)', pr: 'correctif 24/12/2026',
-    module: 'moteur.js', fonction: 'dureeVisee', lecteurs: ['generateur.js', 'plan.js'],
-    parAilleurs: { 'generateur.js': ['tenuesDeLaFigure'] },
-    raison: 'Le programme pose le nombre de tenues d’une figure d’après la durée que le plan visera : la même part, jamais une copie.' },
   { notion: 'plus aucune séance dans la fenêtre du moteur (90 jours) : le carnet repart d’une charge, sans historique lu', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'sansHistorique', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['habituelleDe'] },

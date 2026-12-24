@@ -103,7 +103,7 @@ describe('195-3 — une figure se tient en secondes : duree_cible_s, jamais reps
     const rt = R.routineDeduite({ nom: 'Corps entier A', exercices: [{ exercise_slug: ligne.exercise_slug, series: ligne.series, reps: ligne.reps,
       duree_s: ligne.duree_s, groupe_superset: null }] }, { exercices: Object.keys(CAT).map((x) => CAT[x]), routines: [], existants: [] });
     const series = rt.exercices[0].series;
-    expect(series).toHaveLength(4);   // 24/12/2026 : quatre tenues (la tenue max n'est plus à chaque séance)
+    expect(series).toHaveLength(3);
     series.forEach((sr) => { expect(sr.duree_cible_s).toBe(5); expect(sr.reps_visees).toBeNull(); });
   });
   test('la séance qui démarre de la routine descend la durée en cible, et aucune reps visée', () => {

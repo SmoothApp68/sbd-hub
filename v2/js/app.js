@@ -20732,14 +20732,29 @@
     var ctx = Object.assign(ctxDeConstruction(), { cible: cible });
     return { journal: assoc.journal, routines: Construction.raccourcirEtFondre(assoc.routines, ctx).filter(function (rt) { return rt.exercices.length; }) };
   }
-  // 24/12/2026 — ce qui ferait tenir la limite dépassée, VÉRIFIÉ en reconstruisant ; lu une fois par programme (l'aperçu se redessine à chaque geste).
-  function remedeDuProgramme(c) {
+  // 24/12/2026 — ce qui ferait tenir la limite dépassée, VÉRIFIÉ en reconstruisant, une fois par programme : le remède déjà trouvé, ou `null` et la recherche part.
+  // Chaque essai construit un programme : l'aperçu se peint d'abord, puis un essai par tour, pour que le doigt passe entre deux. `poser(remede)` : le dernier aperçu dessiné.
+  function remedeDuProgramme(c, poser) {
     var h = c.historique, cle = JSON.stringify([c.entree, cibleDuProgrammeConstruit(), h && [h.habillees, h.refusPaires]]);
-    if (c.remede && c.remede.cle === cle) return c.remede.val;
-    var ctx = ctxDeConstruction();
-    c.remede = { cle: cle, val: h ? Construction.dureeQuiTient(function (n) { return finirLAssemblage(c, n).routines; }, ctx)
-      : Construction.remedeDuDepassement(catalogueIndexe(), c.entree, ctx) };
+    if (!c.remede || c.remede.cle !== cle) {
+      var ctx = ctxDeConstruction();
+      c.remede = { cle: cle, val: null, essais: h ? Construction.dureesAEssayer(function (n) { return finirLAssemblage(c, n).routines; }, ctx)
+        : Construction.remedesAEssayer(catalogueIndexe(), c.entree, ctx) };
+      essayerUnRemede(c, c.remede);
+    }
+    c.remede.poser = poser;
     return c.remede.val;
+  }
+  function essayerUnRemede(c, r) {
+    racine.requestAnimationFrame(function () {
+      setTimeout(function () {
+        if (construit !== c || c.remede !== r || !r.essais.length) return;   // aperçu quitté, ou programme changé : une autre recherche est partie
+        var essai = r.essais.shift();
+        if (!essai.tient()) { essayerUnRemede(c, r); return; }
+        r.val = essai.remede;
+        r.poser(r.val);
+      }, 0);
+    });
   }
 
   // 66D — L'ASSEMBLAGE (§5 quater.5), la seule fonction qui calcule le programme d'un historique : `completer` (le
@@ -20985,10 +21000,9 @@
     if (tractions) voix.push(tractions);
     [].concat(c.annonce || []).forEach(function (t) { voix.push(t); });   // les phrases de la construction, ou celle du dernier geste
     // 23/12/2026 — la limite de temps dépassée : la durée vraie, pourquoi, et ce qui la ferait tenir (vérifié, 24/12/2026).
-    var psD = parSerieDeConstruction(), depassement = Construction.phraseDuDepassement(restantes.map(function (i) {
+    var psD = parSerieDeConstruction(), durees = restantes.map(function (i) {
       return { nom: lecture[i].nom, sec: Moteur.dureeEstimee(structureDuProgramme(c.routines[i]), psD) };
-    }), cibleDuProgrammeConstruit(), function () { return remedeDuProgramme(c); });
-    if (depassement) voix.push(depassement);
+    }), depassement = function (remede) { return Construction.phraseDuDepassement(durees, cibleDuProgrammeConstruit(), remede); };
     // 23/12/2026 (revue des écrans, M23) — ce qui explique la construction se range derrière « Comment il est construit » ; ce que la personne doit
     // savoir ou faire avant d'accepter (la barre fixe, la limite de temps dépassée, un muscle sous 4 séries, l'effet de son geste) reste devant.
     var construction = (phrases.famille || []).concat(phrases.hybride || [], c.explication || []);
@@ -21001,6 +21015,9 @@
       bascule: nombre && nombre.bouton && !c.enCours && !c.faites.some(Boolean)
         ? { libelle: nombre.bouton, surClic: function () { ouvrirApercuProgramme({ garder: !c.nombre.garder }).catch(function () {}); } } : null,
       voix: voix,
+      limite: depassement(null) ? function (poser) {
+        poser(depassement(remedeDuProgramme(c, function (remede) { poser(depassement(remede)); })));
+      } : null,
       construction: construction,
       changements: changements.length ? {
         titre: 'Ce que j\u2019ai changé \u00b7 ' + changements.filter(function (x) { return !x.retire; }).length,

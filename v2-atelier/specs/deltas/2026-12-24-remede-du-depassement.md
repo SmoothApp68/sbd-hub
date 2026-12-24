@@ -21,8 +21,15 @@ L'aperçu conseillait toujours « Plus de temps, une séance de plus ou des exer
 - Un « Non » aux supersets est respecté : on ne les propose pas à nouveau.
 - La raison dite est celle du raccourci (`Moteur.raccourcirRoutine`, étapes 6 et 7) : il ne touche jamais aux grands mouvements, et n'enlève un exercice que si un autre fait travailler le même muscle.
 - Chaque remède dit où il se règle : la durée dans Profil › Mon coach ; le nombre de séances et les supersets dans « Refaire mon programme ».
-- Ses propres séances réassemblées (programme déduit de l'historique) : seule la durée se dit, vérifiée en réassemblant les mêmes séances (`dureeQuiTient`).
+- Ses propres séances réassemblées (programme déduit de l'historique) : seule la durée se dit, vérifiée en réassemblant les mêmes séances (`dureesAEssayer`).
 
-Le programme lui-même ne change pas. Le calcul se fait seulement quand une séance dépasse, une fois par programme.
+Le programme lui-même ne change pas.
+
+## 3. Le temps de calcul
+
+Chaque remède essayé construit un programme. Cherchés avant l'affichage, ils figeaient l'aperçu à chaque exercice écarté (jusqu'à plusieurs secondes sur un téléphone lent, relecture R50-1).
+
+- L'aperçu se dessine d'abord, avec la durée vraie. Puis `essayerUnRemede` joue un essai par tour (`remedesAEssayer`, `dureesAEssayer`), pour que le doigt passe entre deux, et complète la phrase sur place : rien d'autre ne se redessine.
+- La recherche part seulement quand une séance dépasse, une fois par programme : le même programme redessiné relit le remède trouvé ; un programme changé abandonne la recherche en cours et en lance une autre.
 
 Tests : `tests/unit/v2-remede-du-depassement.test.js`, `v2-duree-visee-chauffes-comprises.test.js`, `v2-programme-construit-apercu.test.js` ; mutations `tests/banc/mutations-remede-du-depassement.json`.

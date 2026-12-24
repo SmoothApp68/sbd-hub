@@ -2,8 +2,8 @@
   {
     "nom": "seance-de-plus-jamais-verifiee",
     "fichier": "v2/js/construction.js",
-    "ancien": "if (jours <= 6 && tientEn(batir({ jours: jours }, {}), ctx.cible, ctx)) return",
-    "nouveau": "if (jours <= 6) return",
+    "ancien": "tient: function () { return tientEn(batir({ jours: jours }, {}), ctx.cible, ctx); }",
+    "nouveau": "tient: function () { return true; }",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-remede-du-depassement.test.js"
@@ -12,8 +12,8 @@
   {
     "nom": "duree-dite-sans-reconstruire",
     "fichier": "v2/js/construction.js",
-    "ancien": ".find(function (m) { return tientEn(batir(m), m, ctx); });",
-    "nouveau": ".find(function (m) { return m; });",
+    "ancien": "tient: function () { return tientEn(batir(m), m, ctx); }",
+    "nouveau": "tient: function () { return true; }",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-remede-du-depassement.test.js"
@@ -22,8 +22,8 @@
   {
     "nom": "supersets-proposes-a-tous-les-buts",
     "fichier": "v2/js/construction.js",
-    "ancien": "if (!entree.supersets && racine.THModele.specialiteDe(entree.objectif).supersetsAuProgramme && !racine.THProfil.estDebutant(entree) &&",
-    "nouveau": "if (!entree.supersets &&",
+    "ancien": "if (!entree.supersets && racine.THModele.specialiteDe(entree.objectif).supersetsAuProgramme && !racine.THProfil.estDebutant(entree)) {",
+    "nouveau": "if (!entree.supersets) {",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-remede-du-depassement.test.js"
@@ -47,6 +47,26 @@
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-force-temps-et-forme-qui-revient.test.js"
+    ]
+  },
+  {
+    "nom": "remede-cherche-avant-le-dessin",
+    "fichier": "v2/js/app.js",
+    "ancien": "        if (!essai.tient()) { essayerUnRemede(c, r); return; }",
+    "nouveau": "        while (essai && !essai.tient()) essai = r.essais.shift();\n        if (!essai) return;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-programme-construit-apercu.test.js"
+    ]
+  },
+  {
+    "nom": "recherche-d-un-programme-change-jamais-arretee",
+    "fichier": "v2/js/app.js",
+    "ancien": "if (construit !== c || c.remede !== r || !r.essais.length) return;",
+    "nouveau": "if (!r.essais.length) return;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-programme-construit-apercu.test.js"
     ]
   }
 ]

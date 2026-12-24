@@ -9780,6 +9780,12 @@
     var v = vue || {};
     cible.appendChild(el('div', 'feuille-t', v.titre || ''));
     (v.voix || []).forEach(function (t) { cible.appendChild(el('p', 'q-voix apercu-voix', t)); });
+    // 24/12/2026 — la limite de temps dépassée : `limite(poser)` écrit sa phrase tout de suite, puis la complète sur place quand un remède est vérifié. Rien d'autre ne se redessine.
+    if (v.limite) {
+      var pl = el('p', 'q-voix apercu-voix', '');
+      cible.appendChild(pl);
+      v.limite(function (t) { pl.textContent = t; });
+    }
     // 23/12/2026 — « Changer de format » : le format qui construit ces séances, et la porte vers les autres.
     if (v.format) {
       var lf = el('div', 'ap-format');

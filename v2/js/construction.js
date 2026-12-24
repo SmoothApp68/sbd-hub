@@ -319,38 +319,41 @@
 
   // La limite de temps déclarée, dépassée par la plus longue séance de l'aperçu : la durée vraie, ce que le raccourci ne coupe pas (`Moteur.raccourcirRoutine`, étapes 6 et 7),
   // et ce qui la ferait tenir. `null` : tout tient.
-  // `seances` : [{ nom, sec }] ; `cible` en minutes (`Moteur.cibleDuProgramme`, `null` sans limite) ; `remede()` : `remedeDuDepassement` ou `dureeQuiTient`, demandé seulement s'il y a un dépassement.
+  // `seances` : [{ nom, sec }] ; `cible` en minutes (`Moteur.cibleDuProgramme`, `null` sans limite) ; `remede` : `{ cle, valeur }`, le premier des essais (`remedesAEssayer`, `dureesAEssayer`) qui tient, ou `null`.
   function phraseDuDepassement(seances, cible, remede) {
     var M = racine.THModele, enMin = M.dureeEnMinutes;
     if (typeof cible !== 'number') return null;
     var pire = null;
     liste(seances).forEach(function (x) { if (!pire || x.sec > pire.sec) pire = x; });
     if (!pire || Math.round(pire.sec / 60) <= cible) return null;
-    var r = typeof remede === 'function' ? remede() : null;
-    var quoi = !r ? '' : r.cle === 'minutes' ? ' Avec ' + enMin(r.valeur) + ' par séance, tout tient : règle-le dans Profil › Mon coach, puis refais ton programme.'
+    var r = remede, quoi = !r ? '' : r.cle === 'minutes' ? ' Avec ' + enMin(r.valeur) + ' par séance, tout tient : règle-le dans Profil › Mon coach, puis refais ton programme.'
       : ' Avec ' + (r.cle === 'seance' ? r.valeur + ' séances par semaine' : 'des exercices enchaînés (supersets)') + ', tout tient en ' + enMin(cible) + ' : ça se choisit dans « Refaire mon programme ».';
     return 'Tu as dit ' + enMin(cible) + ' au maximum, mais ' + pire.nom + ' prend environ ' + enMin(pire.sec / 60) +
       ', échauffements compris. Je n\u2019ai pas coupé plus : je garde les grands mouvements et un exercice par muscle.' + quoi;
   }
   // 24/12/2026 — CE QUI FERAIT TENIR LA LIMITE, vérifié en reconstruisant, comme `repereBas` et `reglageSansEffet` : un remède qui ne suffit pas ne se dit pas. D'abord ce qui
   // garde sa limite : enchaîner des exercices (un but dont la fiche porte la question, jamais à un débutant ni à qui a répondu), puis une séance de plus ; sinon, la première
-  // durée du Profil où tout tient. Rend `{ cle: 'supersets' | 'seance' | 'minutes', valeur }`, ou `null`.
-  function remedeDuDepassement(catalogue, entree, ctx) {
+  // durée du Profil où tout tient. Rend les ESSAIS dans cet ordre, `[{ remede: { cle: 'supersets' | 'seance' | 'minutes', valeur }, tient }]` : `tient()` construit UN programme,
+  // le premier qui tient est le remède. L'aperçu les joue un par un, entre deux dessins : il ne fige pas.
+  function remedesAEssayer(catalogue, entree, ctx) {
     var jours = Number(entree.jours) + 1, batir = function (e, c) {
       return construireLeProgramme(catalogue, Object.assign({}, entree, e), Object.assign({}, ctx, c, { sansRemede: true }));
     };
-    if (!entree.supersets && racine.THModele.specialiteDe(entree.objectif).supersetsAuProgramme && !racine.THProfil.estDebutant(entree) &&
-      tientEn(batir({ supersets: 'oui' }, { supersets: 'oui' }), ctx.cible, ctx)) return { cle: 'supersets', valeur: null };
-    if (jours <= 6 && tientEn(batir({ jours: jours }, {}), ctx.cible, ctx)) return { cle: 'seance', valeur: jours };
-    return dureeQuiTient(function (n) { return batir({}, { cible: n, declaree: n }); }, ctx);
+    var essais = [];
+    if (!entree.supersets && racine.THModele.specialiteDe(entree.objectif).supersetsAuProgramme && !racine.THProfil.estDebutant(entree)) {
+      essais.push({ remede: { cle: 'supersets', valeur: null }, tient: function () { return tientEn(batir({ supersets: 'oui' }, { supersets: 'oui' }), ctx.cible, ctx); } });
+    }
+    if (jours <= 6) essais.push({ remede: { cle: 'seance', valeur: jours }, tient: function () { return tientEn(batir({ jours: jours }, {}), ctx.cible, ctx); } });
+    return essais.concat(dureesAEssayer(function (n) { return batir({}, { cible: n, declaree: n }); }, ctx));
   }
   function tientEn(routines, minutes, ctx) {
     return routines.every(function (rt) { return Math.round((ctx.Moteur || racine.THMoteur).dureeEstimee(ctx.structureDe(rt), ctx.parSerie) / 60) <= minutes; });
   }
-  // La première durée du Profil, au-dessus de la limite, où le programme que `batir(minutes)` rend tient (gabarit, ou séances de la personne réassemblées).
-  function dureeQuiTient(batir, ctx) {
-    var n = racine.THProfil.DUREES.filter(function (m) { return m > ctx.cible; }).find(function (m) { return tientEn(batir(m), m, ctx); });
-    return n ? { cle: 'minutes', valeur: n } : null;
+  // Les durées du Profil au-dessus de la limite, de la plus courte à la plus longue, chacune avec le programme que `batir(minutes)` rend (gabarit, ou séances de la personne réassemblées).
+  function dureesAEssayer(batir, ctx) {
+    return racine.THProfil.DUREES.filter(function (m) { return m > ctx.cible; }).map(function (m) {
+      return { remede: { cle: 'minutes', valeur: m }, tient: function () { return tientEn(batir(m), m, ctx); } };
+    });
   }
 
   // UNE phrase (voix du coach : un fait, jamais une alerte) pour l'aperçu : les muscles sous le repère bas, et le remède seulement s'il est vérifié. Entre le repère et la plage
@@ -628,7 +631,7 @@
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
     construireLeProgramme: construireLeProgramme,
-    comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, remedeDuDepassement: remedeDuDepassement, dureeQuiTient: dureeQuiTient, phraseDesPriorites: phraseDesPriorites, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
+    comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, remedesAEssayer: remedesAEssayer, dureesAEssayer: dureesAEssayer, phraseDesPriorites: phraseDesPriorites, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
     volumeDe: volumeDe,
     valider: valider
   };

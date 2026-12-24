@@ -17356,10 +17356,16 @@
     if (!Moteur.coachSeTait(profil && profil.intention)) {
       var jour = Moteur.jourCivil(date);
       var id = Deraille.routineDuJour(Deraille.etatDepuisLignes(local.semaineChoix || [], jour), Routines.enService(routines), faites, jour);
+      if (!id && !seances) id = routineDeLaQuestion(jour);
       var r = id ? routines.filter(function (x) { return x.id === id; })[0] : null;
       if (r) return { routine: r, derniere: null };
     }
     return Routines.routineSuivante(routines, faites, dossiersOrdonnes());
+  }
+  // M57 — une question de la semaine encore ouverte : ce qu'elle met en avant aujourd'hui (jamais un autre jour, ni une fois la séance du jour commencée).
+  function routineDeLaQuestion(jour) {
+    if (jour !== jourDuJour() || Deraille.seanceFaiteLe(local.seances, jour)) return null;
+    return Deraille.routineProposee(Deraille.semaineQuiDeraille(entreeDeLaSemaine(jour)));
   }
   // Les dossiers dont l'ordre est voulu : celui que le coach a construit, puis ceux d'un bloc en cours (`dossiersDeProgramme`).
   function dossiersOrdonnes() {

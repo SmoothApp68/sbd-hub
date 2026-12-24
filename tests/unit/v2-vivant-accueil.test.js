@@ -246,7 +246,7 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
       userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
       parcoursSuitLeProfil: rien, niveauSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, objectifsSuiventLeProfil: rien,
-      rendreCoachDeLAccueil: rien, majAFaireDeProgramme: rien, rendreBoutonParler: () => { boutons += 1; }
+      rendreCoachDeLAccueil: rien, routineDeLaQuestion: () => null, majAFaireDeProgramme: rien, rendreBoutonParler: () => { boutons += 1; }
     };
     vm.createContext(ctx);
     ['dossiersDeProgramme', 'dossiersOrdonnes', 'laSeanceDAujourdhui', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));

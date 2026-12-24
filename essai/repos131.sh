@@ -35,6 +35,9 @@ valider 2; NB=$(prets); adb shell input keyevent 3; sleep 3; adb shell cmd statu
 dis "devant : $(adb shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | cut -c1-120) ; pages chargées en plus : $(( $(prets) - NB )) ; $(cartes)"; adb shell cmd statusbar collapse; lire "la page"
 dis "3 bis. PAGE ROUVERTE pendant le repos"; ouvrir oui; dis "$(cartes)"; lire "la page"
 
+dis "3 ter. PAGE RECHARGÉE en plein repos, puis écran éteint jusqu'à la fin"; adb logcat -b events -c; NB=$(prets); ordre recharger 0; sleep 15; FIN=$(quand); dis "pages en plus : $(( $(prets) - NB )) ; $(cartes) ; service : $(adb shell dumpsys activity services $P | grep -E 'ServiceRecord|isForeground=true' | tr '\n' ' ' | cut -c1-200)"; eteindre; adb shell dumpsys deviceidle force-idle >/dev/null
+M=$(( ${FIN:-0}/1000 - $(date +%s) + 8 )); [ $M -gt 0 ] && [ $M -lt 400 ] && sleep $M; T=$(adb logcat -b events -v epoch -d | grep notification_enqueue | grep "$P,7402" | tail -1 | grep -oE "[0-9]{10}\.[0-9]+" | head -1); dis "à la fin : $(cartes) ; écart : $(echo "$T $FIN" | awk '{printf "%.1f s", $1-$2/1000}')"; adb shell dumpsys deviceidle unforce >/dev/null; rallumer; sleep 3; lire "de retour ($(cartes))"
+
 dis "4. ANDROID REFUSE : l'app dit pourquoi"
 taire $P; ouvrir oui; valider 3; dis "$(cartes)"; lire "la page"; photo 4-pourquoi
 toucher "Régler" ; sleep 4; photo 4-reglages; dis "après « Régler » : $(adb shell dumpsys activity activities | grep -m1 -oE "topResumedActivity=.*" | cut -c1-140)"

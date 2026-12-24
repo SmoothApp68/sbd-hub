@@ -40,6 +40,7 @@
         l.querySelector('.ok-serie').click(); setTimeout(function () { dire('barre du repos : ' + lire('#repos')); }, 1500);
       }
       if (o.quoi === 'lire') dire('barre du repos : ' + lire('#repos') + ' ; pourquoi : ' + lire('#repos-seance'));
+      if (o.quoi === 'recharger') location.reload();
       if (o.quoi === 'refuser') { localStorage.setItem('essai-refuse', '1'); dire('site refuse'); }
       if (o.quoi === 'permettre') { localStorage.removeItem('essai-refuse'); dire('site permis'); }
     }).catch(function () {});

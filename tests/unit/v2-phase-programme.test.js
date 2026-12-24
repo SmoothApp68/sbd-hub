@@ -56,9 +56,9 @@ describe('blocSuivant d’une phase', () => {
     expect(s).toEqual({ zone: 'lourd', semaines: 5, decharge: true, exercices: ['squat_barre', 'developpe_couche_barre'], sansZones: true });
   });
   test('un bloc classique : Mix ↔ Lourd comme avant, sans `sansZones`', () => {
-    expect(M.blocSuivant(bloc({ zone: 'lourd', semaines: 4 }))).toEqual({ zone: 'mix', semaines: 4, decharge: true,
+    expect(M.blocSuivant(bloc({ zone: 'lourd', semaines: 4 }), false, 'force')).toEqual({ zone: 'mix', semaines: 4, decharge: true,
       exercices: ['squat_barre', 'developpe_couche_barre'] });
-    expect(M.blocSuivant(bloc({ zone: 'mix', semaines: 4 }), false).zone).toBe('lourd');
+    expect(M.blocSuivant(bloc({ zone: 'mix', semaines: 4 }), false, 'force').zone).toBe('lourd');
   });
 });
 
@@ -80,7 +80,7 @@ describe('la carte de fin d’une phase', () => {
     expect(dit).not.toMatch(/\bbloc\b|Lourd|Mix/i);
   });
   test('sans le drapeau, la carte est celle d’avant', () => {
-    const c = M.carteFinDeBloc(bloc({ semaines: 4 }), bilan, { squat_barre: 'Squat' }, null);
+    const c = M.carteFinDeBloc(bloc({ semaines: 4 }), bilan, { squat_barre: 'Squat' }, null, false, 'force');
     expect(c.titre).toBe('Ton bloc Lourd est terminé.');
     expect(c.ajuster).toBe('Ajuster le bloc');
     expect(c.commencer).toBe('Commencer le bloc Mix');

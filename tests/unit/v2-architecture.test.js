@@ -2015,6 +2015,10 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'propositionDeReculs', lecteurs: ['app.js'],
     raison: 'MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent » : une fonction décide qui reçoit la proposition (fiche de spécialité, population) et ' +
       'écrit ses mots et sa reco ; l’app la lit pour la feuille de l’éditeur de routine et ne calcule rien.' },
+  { notion: 'à qui, et sur quel exercice, une grosse série suivie de séries plus légères se donne', pr: 'correctif 24/12/2026',
+    module: 'moteur.js', fonction: 'reculsPossibles', lecteurs: ['app.js'],
+    raison: 'Delta « neuf écarts de la création de programme » : la même porte pour la proposition (`propositionDeReculs`) et pour un programme refait d’après l’historique ; ' +
+      'l’app la passe à `faits.programmeDeduit`, elle ne décide rien.' },
   // 18/12/2026 — « Monter l'effort au fil du bloc » : la montée active et sa clé de réponse.
   { notion: 'la montée d’effort active d’un profil (un bloc en cours dont la réponse est « monter », profil éligible) : une lecture', pr: 'correctif 18/12/2026',
     module: 'moteur.js', fonction: 'monteeDuProfil', lecteurs: ['app.js', 'plan.js'],

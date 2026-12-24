@@ -10548,12 +10548,17 @@
     for (var i = 0; i < ZONES.length; i++) if (n >= ZONES[i].bas && n <= ZONES[i].haut) return i;
     return -1;
   }
+  // À qui, et sur quoi, une grosse série suivie de séries plus légères se donne : la fiche du but, jamais une population protégée, seulement une barre. UNE porte, pour la
+  // proposition et pour un programme refait d'après l'historique (24/12/2026, écart 1.17). `o` : { objectif, plus65, debutant, famille }.
+  function reculsPossibles(o) {
+    var x = o || {};
+    return !!Modele().specialiteDe(x.objectif).reculs && !populationProtegee({ plus65: x.plus65 === true, debutant: x.debutant === true, objectif: x.objectif }) &&
+      plancherDeBarre(x.famille === undefined ? null : x.famille) !== null;
+  }
   function propositionDeReculs(o) {
     var x = o || {};
+    if (!reculsPossibles(x)) return null;
     var niveau = Modele().specialiteDe(x.objectif).reculs;
-    if (!niveau) return null;
-    if (populationProtegee({ plus65: x.plus65 === true, debutant: x.debutant === true, objectif: x.objectif })) return null;
-    if (plancherDeBarre(x.famille === undefined ? null : x.famille) === null) return null;
     var series = Array.isArray(x.series) ? x.series : [];
     var reculs = series.filter(function (s) { return Modele().estRecul(s); });
     var travail = series.filter(function (s) { return Modele().estTravailHorsRecul(s); });
@@ -10881,7 +10886,8 @@
   }
 
   // LE BLOC SUIVANT, PAR UNE RÈGLE FIXE — jamais DÉDUITE DU BLOC PASSÉ (§20.1), mais LUE dans le BUT (décision du fondateur du 26/11/2026,
-  // MOTEUR §19.2, delta D1 des blocs) : Force, Les deux et « sans réponse » (ou calisthénie) → Mix/Hypertrophie → Lourd → Mix (221, inchangé) ;
+  // MOTEUR §19.2, delta D1 des blocs) : Force, Les deux et calisthénie → Mix/Hypertrophie → Lourd → Mix (221, inchangé) ;
+  // « SANS RÉPONSE » → Hypertrophie, comme son premier bloc (24/12/2026 : « applique ta décision du 12/12 au-delà du premier bloc ») ;
   // MUSCLE → Mix ⇄ Hypertrophie (6-8 puis 9-12, jamais Lourd par défaut) ; FORME → Mix. Lourd reste au menu (`zonesDeBloc`) ; un bloc Lourd
   // en cours va à son terme et passe à Mix. Un bloc Hypertrophie proposé en Muscle porte la GROSSE SÉRIE cochée (`grosse: true`, décochable) : la
   // série lourde que gardait §19.2. `objectif` : `profil.objectif` brut (comme `zoneDuPremierBloc`), absent = « sans réponse ».
@@ -10893,7 +10899,7 @@
                          exercices: (bloc.exercices || []).slice(), sansZones: true };
     var zone, regle = Modele().specialiteDe(objectif).blocs.suivant;
     if (regle === 'alterner') zone = bloc.zone === 'mix' ? ZONE_HYPERTROPHIE : 'mix';
-    else if (regle === 'mix') zone = 'mix';
+    else if (ZONES_DE_BLOC.indexOf(regle) >= 0) zone = regle;   // une zone écrite dans la fiche : toujours la même (Forme : Mix ; sans objectif : Hypertrophie, 24/12/2026)
     // 221 — après un bloc Hypertrophie (accumulation), Lourd d'abord (intensification), jamais Hypertrophie par défaut.
     else zone = bloc.zone === 'mix' || bloc.zone === ZONE_HYPERTROPHIE ? 'lourd' : 'mix';
     var suivant = { zone: zone, semaines: nombre(bloc.semaines), decharge: true, exercices: (bloc.exercices || []).slice() };
@@ -17981,7 +17987,7 @@
     dechargeParDefaut: dechargeParDefaut,
     invitationDeReculs: invitationDeReculs,
     cleDeReculs: cleDeReculs,
-    propositionDeReculs: propositionDeReculs,
+    propositionDeReculs: propositionDeReculs, reculsPossibles: reculsPossibles, RECUL_PART: RECUL_PART,
     chargesEstimeesDesReculs: chargesEstimeesDesReculs,
     cleDeReserveGrosse: cleDeReserveGrosse,
     reserveChoisieDeLExercice: reserveChoisieDeLExercice,

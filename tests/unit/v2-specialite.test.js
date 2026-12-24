@@ -25,7 +25,7 @@ const VERITE = {
   'programme.entretienForce': [false, true, false, false, true, true],
   'blocs.menu': ['force', 'complet', 'complet', 'force', 'force', 'complet'],
   'blocs.premier': [L, M, L, M, M, H],   // sans_reponse : Hypertrophie (décision du 12/12/2026)
-  'blocs.suivant': ['intensifier', 'alterner', 'intensifier', 'mix', 'intensifier', 'intensifier'],
+  'blocs.suivant': ['intensifier', 'alterner', 'intensifier', 'mix', 'intensifier', 'hypertrophie'],
   'blocs.grosseParDefaut': [false, false, false, false, false, false],
   'blocs.grosseSurHypProposee': [false, false, false, false, false, false],
   'mots.deForce': [true, false, true, false, false, false],
@@ -160,7 +160,7 @@ describe('la fiche : les blocs la lisent (PR 2)', () => {
     const regle = VERITE['blocs.suivant'][i];
     ['lourd', 'mix', 'hypertrophie'].forEach((z) => {
       const s = Mo.blocSuivant(bloc(z), false, but);
-      const attendu = regle === 'alterner' ? (z === 'mix' ? 'hypertrophie' : 'mix') : regle === 'mix' ? 'mix' : (z === 'lourd' ? 'mix' : 'lourd');
+      const attendu = regle === 'alterner' ? (z === 'mix' ? 'hypertrophie' : 'mix') : regle === 'mix' || regle === 'hypertrophie' ? regle : (z === 'lourd' ? 'mix' : 'lourd');
       expect([z, s.zone]).toEqual([z, attendu]);
       expect(s.grosse === true).toBe(VERITE['blocs.grosseSurHypProposee'][i] && attendu === 'hypertrophie');
     });

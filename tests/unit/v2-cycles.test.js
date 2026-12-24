@@ -77,7 +77,7 @@ describe('53-2 — les 23 cas du fichier', () => {
 
   C.bloc_suivant.forEach((c) => {
     test('bloc suivant — ' + c.bloc.zone + ' → ' + c.attendu.zone, () => {
-      expect(M.blocSuivant(c.bloc)).toEqual(c.attendu);
+      expect(M.blocSuivant(c.bloc, false, 'force')).toEqual(c.attendu);
     });
   });
 
@@ -153,7 +153,7 @@ describe('53-2 — les bords des fonctions pures', () => {
   });
 
   test('le bloc suivant ne lit rien du bilan : une règle fixe', () => {
-    expect(M.blocSuivant(Object.assign({}, BLOC, { decharge: false, semaines: 6 })))
+    expect(M.blocSuivant(Object.assign({}, BLOC, { decharge: false, semaines: 6 }), false, 'force'))
       .toEqual({ zone: 'lourd', semaines: 6, decharge: true, exercices: ['squat_barre', 'developpe_couche_barre'] });
     expect(M.blocSuivant(Object.assign({}, BLOC, { zone: 'volume' }))).toBe(null);
   });
@@ -206,12 +206,12 @@ describe('53-2 — ce que le programme dit', () => {
     expect(norm(k.paris)).toBe('Le coach avait fait 4 paris sur ce bloc : 2 ont tenu.');
     expect(k.pari).toBe(null);
     // §9.22 (53-2 bis, D3) — la règle, sans jargon.
-    // D1 (26/11/2026) : sans objectif (« sans réponse »), le même bloc Lourd, sans la comparaison à d'autres (Force et Les deux : v2-blocs-par-but).
-    expect(norm(k.suivant)).toBe('Le suivant : Lourd (3-5) sur tes mouvements ' +
+    // 24/12/2026 (écart 1.18) : sans objectif (« sans réponse »), Hypertrophie après tout bloc, dite en un fait (Force et Les deux : v2-blocs-par-but).
+    expect(norm(k.suivant)).toBe('Le suivant : Hypertrophie (9-12) sur tes mouvements ' +
       'à la barre, 4 semaines, décharge la dernière semaine. Les autres exercices gardent leur zone.');
-    expect(k.suivantZone).toBe('Lourd (3-5)');
+    expect(k.suivantZone).toBe('Hypertrophie (9-12)');
     expect(/accumulation|transmutation|réalisation/i.test(k.suivant)).toBe(false);
-    expect([k.commencer, k.ajuster, k.arreter]).toEqual(['Commencer le bloc Lourd', 'Ajuster le bloc', 'Arrêter le programme']);
+    expect([k.commencer, k.ajuster, k.arreter]).toEqual(['Commencer le bloc Hypertrophie', 'Ajuster le bloc', 'Arrêter le programme']);
     const avecPari = M.carteFinDeBloc(c.bloc, M.bilanDuBloc(c.bloc, c.seances, c.paris), {}, { predite: 2, observee: 1 });
     expect(norm(avecPari.pari)).toBe('Le coach avait parié que tes 2 exercices progresseraient : 1 a progressé.');
   });
@@ -421,7 +421,7 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
     { id: 'l2', exercise_slug: 'couche', zone: 'mix', corrigee_a: minuit('2026-10-12'), origine: 'bloc', bloc_id: 'b1' }];
 
   test('⚠️ DISCRIMINANT — « Commencer le bloc Lourd » : le bloc proposé, tel quel, porte un pari', async () => {
-    const b = bac({ blocs: [MIX], zones: lignesMix, instant: '2026-11-10T18:00:00.000Z' });
+    const b = bac({ blocs: [MIX], zones: lignesMix, instant: '2026-11-10T18:00:00.000Z', profil: { objectif: 'force' } });
     await b.run('commencerBlocSuivant("Force")');
     expect(b.releve.paris).toEqual([{ bloc: 'id1', precedent: 'b1' }]);
     expect(b.ctx.local.blocs.find((x) => x.id === 'id1').zone).toBe('lourd');
@@ -429,7 +429,7 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
   });
   // D1 (26/11/2026) — « Commencer le bloc » lit `profil.objectif` : Muscle, Hypertrophie avec la grosse série cochée ; Forme, Mix.
   test('D1 — « Commencer le bloc » : Muscle → Hypertrophie, grosse série décochée (18/12/2026) ; Forme → Mix ; Force → Lourd', async () => {
-    const attendu = { muscle: ['hypertrophie', false], forme: ['mix', false], force: ['lourd', false], les_deux: ['lourd', false] };
+    const attendu = { muscle: ['hypertrophie', false], forme: ['mix', false], force: ['lourd', false], les_deux: ['lourd', false], '': ['hypertrophie', false] };
     for (const objectif of Object.keys(attendu)) {
       const b = bac({ blocs: [MIX], zones: lignesMix, instant: '2026-11-10T18:00:00.000Z', profil: { objectif } });
       await b.run('commencerBlocSuivant("Force")');
@@ -452,7 +452,7 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
   });
   test('193-2 — le même bloc SANS ligne à zone dans les routines est un bloc classique : le suivant alterne et pose ses zones', async () => {
     const b = bac({ blocs: [PHASE], routines: [{ dossier: 'Force', exercices: [{ exercise_slug: 'squat', zone: null }, { exercise_slug: 'couche', zone: 'lourd' }] }],
-      instant: '2026-11-17T18:00:00.000Z' });
+      instant: '2026-11-17T18:00:00.000Z', profil: { objectif: 'force' } });
     await b.run('commencerBlocSuivant("Force")');
     expect(b.ctx.local.blocs.find((x) => x.id === 'id1').zone).toBe('mix');
     expect(b.releve.lignes.length).toBe(2);

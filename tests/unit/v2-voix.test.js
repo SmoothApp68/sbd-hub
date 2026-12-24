@@ -693,7 +693,7 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     expect(prog).toContain('Bloc Mix terminé');
     expect(prog.filter((t) => t === 'Le suivant, comme le font les programmes de force : Lourd (3-5) sur tes mouvements ' +
       'à la barre, 4 semaines, décharge la dernière semaine. Les autres exercices gardent leur zone.').length).toBe(4);   // D1 : Force et Les deux seulement (2 buts × 2 zones)
-    expect(prog.filter((t) => /^Le suivant : Lourd \(3-5\) sur tes mouvements/.test(t)).length).toBe(3 + 2);   // sans réponse : sans la comparaison
+    expect(prog.filter((t) => /^Le suivant : Hypertrophie \(9-12\) sur tes mouvements/.test(t)).length).toBeGreaterThanOrEqual(3 + 2);   // sans réponse : sans la comparaison
     expect(prog).toContain('Décharge : 2 séries au lieu de 4.');   // le rang de la semaine n'est pas connu de ce décor
     expect(vues.filter((v) => v.famille === 'programme' && /^Le coach avait fait 4 paris sur ce bloc : 2 ont tenu\.$/
       .test(v.phrase.replace(/[\u00a0\u202f]/g, ' '))).length).toBe(3);

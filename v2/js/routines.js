@@ -1337,7 +1337,24 @@
     return gardes.map(function (c) { return { a: c.a, b: c.b, n: c.n, m: c.m }; });
   }
 
-  function seancesQuiReviennent(seances, mesures, catalogue) {
+  // 24/12/2026 (écart 1.17) — LA FORME D'UN EXERCICE DANS UNE SÉANCE : des grosses séries, puis des séries plus légères et plus longues (« 100 × 4, puis 85 × 8, 85 × 8 »).
+  // `travail` : ses séries de travail, dans l'ordre. Rend `{ grosses, reculs }` (leurs reps), ou `null` : des séries égales, une montée, une fatigue (mêmes reps, moins lourd).
+  // Une série de type `recul` le dit elle-même ; sinon chaque série légère pèse au plus `Moteur.RECUL_PART` de la plus légère des grosses, et leurs reps, au milieu, sont plus
+  // hautes que celles des grosses (une dernière série ratée ne défait pas la forme). Un essai (type `test`, ou 1 rep) n'est pas une série de programme.
+  function grossesEtReculs(travail) {
+    var M = racine.THModele, charge = function (x) { return M.lireNombre(x.charge_kg); }, reps = function (x) { return M.lireNombre(x.reps); };
+    var l = travail.filter(function (x) { return M.typeDe(x) !== 'test' && reps(x) !== 1; }), i = l.map(function (x) { return M.typeDe(x) === 'recul'; }).indexOf(true);
+    var legere = function (x) { return charge(x) !== null && charge(l[0]) > 0 && charge(x) <= racine.THMoteur.RECUL_PART * charge(l[0]) + 1e-9; };
+    if (i < 0) i = l.map(legere).indexOf(true);
+    if (i < 1) return null;
+    var faites = function (t) { return t.map(reps).filter(function (n) { return n !== null && n > 0; }); };
+    var grosses = l.slice(0, i), suite = l.slice(i), hautes = faites(grosses), basses = faites(suite);
+    if (!hautes.length || !basses.length || !suite.every(function (x) { return M.typeDe(x) === 'recul' || legere(x); })) return null;
+    return M.mediane(basses) > Math.max.apply(null, hautes) ? { series: grosses.length, reps: hautes, reculs: suite.length, repsRecul: basses } : null;
+  }
+
+  // `avecReculs(slug)` (4e argument) : cet exercice peut-il garder une grosse série et ses reculs (`Moteur.reculsPossibles`) ? Sans lui, une seule médiane, comme avant.
+  function seancesQuiReviennent(seances, mesures, catalogue, avecReculs) {
     var M = racine.THModele, Mo = racine.THMoteur, P = racine.THPeriode;
     var m = mesures || {};
     var datees = (seances || []).filter(function (s) {
@@ -1386,7 +1403,7 @@
       var ss = membres.map(function (i) { return items[i].seance; });
       var profil = profilDe(membres);
       var exercices = Object.keys(profil).map(function (slug) {
-        var positions = [], series = [], reps = [], chauffes = [];
+        var positions = [], series = [], reps = [], chauffes = [], formes = [];
         ss.forEach(function (s) {
           var toutes = (s.series || []).filter(Boolean);
           var siennes = toutes.filter(function (x) { return x.exercise_slug === slug; });
@@ -1394,7 +1411,8 @@
           var haut = Math.max.apply(null, toutes.map(function (x) { return Number(x.rang) || 0; }));
           var premier = Math.min.apply(null, siennes.map(function (x) { return Number(x.rang) || 0; }));
           positions.push(haut > 0 ? premier / haut : 0);
-          var travail = siennes.filter(compte);
+          var travail = siennes.filter(compte), forme = grossesEtReculs(travail.slice().sort(function (x, y) { return (Number(x.rang) || 0) - (Number(y.rang) || 0); }));
+          if (forme) formes.push(forme);
           series.push(travail.length);
           chauffes.push(siennes.filter(function (x) { return M.typeDe(x) === 'echauffement'; }).length);
           // La médiane des reps ne lit que les séries qui ont AU MOINS UNE répétition (la référence : `if x['reps']`) :
@@ -1404,13 +1422,22 @@
             if (r !== null && r !== 0) reps.push(r);
           });
         });
-        return { position: racine.THModele.mediane(positions), exercise_slug: slug,
+        var place = { position: racine.THModele.mediane(positions), exercise_slug: slug,
                  series: arrondiDeduit(racine.THModele.mediane(series)), reps: arrondiDeduit(racine.THModele.mediane(reps)),
                  chauffes: arrondiDeduit(racine.THModele.mediane(chauffes)) };
+        // La forme la plus fréquente (plus d'une séance sur deux) : la grosse série et ses reculs restent deux choses, une seule médiane en faisait « 3 × 6 ».
+        if (2 * formes.length > series.length && typeof avecReculs === 'function' && avecReculs(slug)) {
+          var milieu = function (lire) { return arrondiDeduit(racine.THModele.mediane([].concat.apply([], formes.map(lire)))); };
+          place.series = milieu(function (f) { return [f.series]; });
+          place.reps = milieu(function (f) { return f.reps; });
+          place.reculs = milieu(function (f) { return [f.reculs]; });
+          place.reps_recul = milieu(function (f) { return f.repsRecul; });
+        }
+        return place;
       }).sort(function (a, b) {
         return a.position - b.position || (a.exercise_slug < b.exercise_slug ? -1 : a.exercise_slug > b.exercise_slug ? 1 : 0);
       }).map(function (e) {
-        return { exercise_slug: e.exercise_slug, series: e.series, reps: e.reps, chauffes: e.chauffes };
+        return Object.assign({ exercise_slug: e.exercise_slug, series: e.series, reps: e.reps, chauffes: e.chauffes }, e.reculs > 0 ? { reculs: e.reculs, reps_recul: e.reps_recul } : {});
       });
 
       // 266 — le superset habituel (le 3e argument ; sans lui, rien ne change). Le second membre se place juste après le premier ;

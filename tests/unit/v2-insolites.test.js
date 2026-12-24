@@ -10,6 +10,7 @@ global.self = global;
 const M = global.THModele, P = global.THProfil;
 const Faits = require('../../v2/js/faits.js');
 const I = require('../../v2/js/insolites.js');
+const Donnees = require('../../v2/js/donnees.js');
 const T = require('../../v2/js/insolites-textes.js');
 const C = require('./fixtures/cas-insolites.json');
 const CATALOGUE = require('./fixtures/catalogue-insolites.json');
@@ -195,6 +196,43 @@ describe('les gains : une fois pour toutes', () => {
   });
 });
 
+// La table `insolites` de papier, avec les règles de v2_194 : une ligne par clé, seul `lu` se change, rien ne s'efface.
+describe('l’envoi : la file peut rejouer, la première date reste', () => {
+  const table = (panne) => {
+    const lignes = {}, client = { from: (t) => {
+      expect(t).toBe('insolites');
+      return {
+        upsert: async (l, o) => {
+          expect(o).toEqual({ onConflict: 'user_id,cle', ignoreDuplicates: true });
+          if (panne) return { error: panne };
+          l.forEach((x) => { if (!lignes[x.cle]) lignes[x.cle] = Object.assign({}, x); });
+          return { error: null };
+        },
+        update: (champs) => ({ in: async (col, cles) => {
+          expect([champs, col]).toEqual([{ lu: true }, 'cle']);
+          cles.forEach((k) => { lignes[k].lu = true; });
+          return { error: null };
+        } })
+      };
+    } };
+    return { lignes, client };
+  };
+  const envoyer = async (t, l) => { globalThis.THClient = { obtenir: () => t.client }; try { return await Donnees.enregistrerInsolites(l); } finally { delete globalThis.THClient; } };
+  const l = (cle, le, lu) => ({ user_id: 'u', cle, gagne_le: le, lu });
+  test('rejouée, puis envoyée par un second téléphone : une ligne, la première date ; « lu » s’ajoute et ne revient jamais', async () => {
+    const t = table();
+    await envoyer(t, [l('bof', '2026-12-24', false), l('compteur_5', '2026-12-20', true)]);
+    await envoyer(t, [l('bof', '2026-12-24', false), l('compteur_5', '2026-12-20', true)]);
+    await envoyer(t, [l('bof', '2026-12-26', true)]);
+    await envoyer(t, [l('bof', '2026-12-24', false)]);
+    expect(t.lignes).toEqual({ bof: l('bof', '2026-12-24', true), compteur_5: l('compteur_5', '2026-12-20', true) });
+  });
+  test('un refus de la base se dit à la file, qui décide', async () => {
+    const refus = { code: '42501', message: 'permission denied' };
+    await expect(envoyer(table(refus), [l('bof', '2026-12-24', false)])).rejects.toBe(refus);
+  });
+});
+
 describe('prêt à dessiner', () => {
   const g = (cle, gagne_le, lu) => ({ cle, gagne_le, lu: !!lu });
   test('la collection : ce que le matériel ne permet pas sort du compte, sauf ce qui est gagné quand même', () => {
@@ -217,10 +255,15 @@ describe('prêt à dessiner', () => {
     expect(v.resteDesSurprises).toBe(false);
   });
   test('au compteur : l’union des marches écrites et calculées, sans prochaine marche dite ; rien sans une heure', () => {
-    const v = I.auCompteur([{ id: 'a', jour: '2026-10-01', ms: 0 }, { id: 'b', jour: '2026-10-02', ms: 3600000 * 6 }], [g('compteur_1', '2026-09-01', true)]);
-    expect(v).toEqual({ heures: 6, depuis: '2026-10-02', marches: [{ cle: 'compteur_5', heures: 5, le: '2026-10-02' }, { cle: 'compteur_1', heures: 1, le: '2026-09-01' }], finies: false });
+    const v = I.auCompteur([{ id: 'a', jour: '2026-10-01', ms: 0 }, { id: 'b', jour: '2026-10-02', ms: 3600000 * 6 }], [g('compteur_12', '2026-09-01', true)]);
+    expect(v).toEqual({ heures: 6, depuis: '2026-10-02', marches: [{ cle: 'compteur_12', heures: 12, le: '2026-09-01' }, { cle: 'compteur_5', heures: 5, le: '2026-10-02' },
+      { cle: 'compteur_1', heures: 1, le: '2026-10-02' }], finies: false });
     expect(I.auCompteur([{ id: 'a', jour: '2026-10-01', ms: 3540000 }], [])).toBe(null);
     expect(I.auCompteur([{ id: 'a', jour: '2026-10-01', ms: 3600000 * 1700 }], []).finies).toBe(true);
+  });
+  test('au compteur, le jour vient des séances : après un import de vieilles séances, « Première heure » n’est pas datée d’après « Meuble en kit »', () => {
+    const v = I.auCompteur([{ id: 'vieille', jour: '2023-06-20', ms: 3600000 * 6 }, { id: 'app', jour: '2026-12-14', ms: 3600000 }], [g('compteur_1', '2026-12-14', true)]);
+    expect(v.marches.map((m) => [m.heures, m.le])).toEqual([[5, '2023-06-20'], [1, '2023-06-20']]);
   });
   test('les titres : les gagnés, puis « pas encore » ; un type sans médaille et le couteau suisse se taisent ; rien de plus tant que le compte n’est pas fini', () => {
     const lignes = [g('titre_corps', '2026-12-24', true)];

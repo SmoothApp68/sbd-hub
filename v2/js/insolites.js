@@ -300,11 +300,12 @@
       surprises: surprises.filter(function (c) { return c.etat === 'gagne'; }), resteDesSurprises: surprises.some(function (c) { return c.etat === 'non'; }),
       autres: cases.filter(function (c) { return c.famille !== 'surprise' && !permise(c); }) };
   }
-  // AU COMPTEUR : l'union des marches écrites et des marches calculées, de la plus haute à la plus basse. `null` sans une heure de musculation.
+  // AU COMPTEUR : l'union des marches écrites et des marches calculées, de la plus haute à la plus basse. `null` sans une heure de musculation. Le jour vient des séances,
+  // comme le total : un import de trois ans date la première heure d'il y a trois ans. La ligne écrite ne le dit que si les séances ne le disent plus (effacées).
   function auCompteur(seances, lignes) {
     var c = compteur(seances), g = parCle(lignes), jour = {}, comptees = seances.filter(function (s) { return s.ms > 0; });
     c.marches.forEach(function (m) { jour[m.cle] = m.jour; });
-    var marches = MARCHES.map(function (h) { var k = MARCHE + h; return { cle: k, heures: h, le: g[k] ? g[k].gagne_le : jour[k] || null }; }).filter(function (m) { return m.le; });
+    var marches = MARCHES.map(function (h) { var k = MARCHE + h; return { cle: k, heures: h, le: jour[k] || (g[k] ? g[k].gagne_le : null) }; }).filter(function (m) { return m.le; });
     if (!marches.length) return null;
     return { heures: c.heures, depuis: comptees.length ? comptees[0].jour : null, marches: marches.reverse(), finies: marches.length === MARCHES.length };
   }

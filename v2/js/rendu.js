@@ -13314,7 +13314,7 @@
     if (!cible) return;
     vider(cible);
     var c = vue.c;
-    cible.appendChild(enteteJeu('Au compteur', 'depuis le ' + dateCourte(c.depuis)));
+    cible.appendChild(enteteJeu('Au compteur', c.depuis ? 'depuis le ' + dateCourte(c.depuis) : null));   // séances effacées : les marches restent, le début ne se sait plus
     var bt = blocJeu(null, 'in-total');
     bt.appendChild(el('div', 'in-gros', groupe(c.heures) + NBSP + 'h'));
     bt.appendChild(el('p', 'in-sur', 'de musculation, mises bout à bout.'));
@@ -13458,7 +13458,7 @@
     b.addEventListener('click', jeu.surBascule);
     g.appendChild(b);
     g.appendChild(el('div', 'j-pied', 'Éteint, le jeu disparaît : plus de «\u00a0Niveau\u00a0» sur ton profil, plus de bloc en fin de séance, ' +
-      'plus de niveau sous ton nom. Rien n\u2019est perdu : tout se recalcule en le rallumant.'));
+      'plus de niveau sous ton nom. Rien n\u2019est perdu : tes niveaux se recalculent en le rallumant. Les insolites, eux, ne se gagnent que quand il est allumé.'));
     return g;
   }
 

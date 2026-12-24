@@ -14,9 +14,10 @@ Remplace, pour la construction, `GAMIFICATION-V3.md` et sa révision du 09/10 (p
    (`Modele.estTravail`), les muscles du catalogue et leur zone (`Semaine.zoneDuMuscle`, le regroupement du radar), le
    lundi d'une séance (`Semaine.bornesSemaine`, heure locale de l'appareil), les records du journal
    (`recordsDuJournal`, MOTEUR §9.23), les maximums des barres (`ceQueJeSais`), les exercices faits (`compterExercices`).
-3. **Tout se recalcule** depuis l'historique ; rien n'est stocké que l'interrupteur (`profiles.jeu_actif`, v2_068, `NOT NULL DEFAULT true`).
+3. **Tout se recalcule** depuis l'historique. Sont stockés l'interrupteur (`profiles.jeu_actif`, v2_068, `NOT NULL DEFAULT true`), le titre choisi et ce qui se gagne une fois
+   pour toutes : insolites, marches d'heures, titres à porter (24/12/2026, [delta](deltas/2026-12-24-succes-insolites.md)).
 4. **Pur** : `etatDuJeu(entree)` ne lit ni l'horloge (le jour est passé : `aujourdhui`), ni le DOM, ni le réseau.
-5. **L'XP ne vient que de l'entraînement réel.** Supprimer une séance de test la retire du jeu : c'est une correction.
+5. **L'XP ne vient que de l'entraînement réel.** Supprimer une séance de test la retire du jeu : c'est une correction. Un insolite gagné, lui, reste : il ne donne aucun point.
 6. **Pas de rouge, pas de « dernier », pas de phrase sur l'assiduité.** Le fil de semaines ne retombe jamais, il se met en
    pause : une semaine vide ne se dit pas.
 
@@ -93,7 +94,7 @@ module du jeu ne la recopie pas : il traite les maximums qu'il reçoit.
 croissants), puis `rando-sortie-20`, puis les caps de distance (153 : dans l'ordre du tableau), puis les muscles (dans l'ordre de §3, paliers croissants), puis `tous-N`, puis les
 caps ronds.
 
-**Plus tard (hors V1)** : force au poids de corps (seuils par sexe à fixer), insolite, secrets, objectifs (Parcours et
+**Les succès insolites et les secrets** (24/12/2026) : [delta](deltas/2026-12-24-succes-insolites.md). **Plus tard (hors V1)** : force au poids de corps (seuils par sexe à fixer), objectifs (Parcours et
 Étapes). « Le sans-faute » est retiré (il lisait les paris du coach).
 
 ## 6. Titres et cadres
@@ -101,10 +102,10 @@ caps ronds.
 - **Titres** : tous les muscles ≥ 10 **Équilibré** (`equilibre`) · ≥ 20 **Polyvalent** (`polyvalent`) · ≥ 30 **Athlète**
   (`athlete`) · ≥ 40 **Accompli** (`accompli`) · ≥ 50 **Complet** (`complet`) ; **Collectionneur** (`collectionneur`) à
   50 succès. Un titre n'a pas de points (les points sont ceux du succès `tous-N`).
-- **Titre affiché** (automatique en V1) : le plus haut des titres de muscles ; à défaut Collectionneur ; sinon aucun.
+- **Titre affiché** : celui que la personne a choisi (`Insolites.titrePorte`, 24/12/2026, [delta](deltas/2026-12-24-succes-insolites.md)) ; sinon le plus haut des titres de muscles ; à défaut Collectionneur ; sinon aucun.
 - **Cadres** : `vitrine` (10 succès) · `niveau` (un succès rare ou plus) · `or` (un succès exceptionnel ou plus) ·
   `grave` (le titre Athlète). **Cadre affiché** : le plus haut, dans l'ordre vitrine < niveau < or < gravé.
-- Un titre ou un cadre se recalcule comme le reste : aucun n'est stocké.
+- Un titre de niveau ou un cadre se recalcule comme le reste : aucun n'est stocké. Un titre à porter, une fois gagné, reste.
 
 ## 7. Le plus proche
 
@@ -154,9 +155,9 @@ dans le fichier de cas).
 
 ### 9.2 L'onglet Jeu
 
-- Un **cinquième onglet**, entre Progression et Profil, icône hexagone, nom « Jeu », route `/jeu`. Trois sous-vues,
-  `/jeu/muscles`, `/jeu/succes`, `/jeu/deblocages` : l'onglet Jeu reste allumé, le retour d'Android remonte à `/jeu`.
-- **L'accueil**, trois blocs puis trois portes :
+- Un **cinquième onglet**, entre Progression et Profil, icône hexagone, nom « Jeu », route `/jeu`. Six sous-vues,
+  `/jeu/muscles`, `/jeu/succes`, `/jeu/insolites`, `/jeu/compteur`, `/jeu/titres`, `/jeu/deblocages` : l'onglet Jeu reste allumé, le retour d'Android remonte d'un écran.
+- **L'accueil**, trois blocs puis cinq portes :
   1. **le niveau** : l'hexagone (couleur du niveau global : gris < 25, bleu 25–49, violet 50–74, or ≥ 75), « Niveau N »,
      le titre affiché s'il y en a un, une jauge (part faite du niveau en cours), « niveau N+1 dans R points » (R arrondi
      à l'entier supérieur). À 100 : « Niveau 100 », jauge pleine, sans « prochain » (l'Ω ne se montre qu'au Profil,
@@ -168,7 +169,7 @@ dans le fichier de cas).
      catégorie : « Séances : 1 000 · dans 387 séances », « Série : 26 semaines · dans 3 semaines », « Records : 2 500 ·
      dans 412 records », « Randonnée : 250 km · dans 93 km », « Découverte : 25 exercices · dans 4 exercices ». Les
      restes s'arrondissent à l'entier supérieur ;
-  4. trois lignes qui ouvrent **Muscles** (« 7 »), **Succès** (« N · P points »), **Déblocages** (« cadres »).
+  4. cinq lignes qui ouvrent **Muscles** (« 7 »), **Succès** (« N · P points »), **Insolites**, **Titres** ([delta](deltas/2026-12-24-succes-insolites.md) §6), **Déblocages** (« cadres »).
 - **Muscles** : les sept dans l'ordre du jeu (§3, jamais trié) ; hexagone du niveau (gris < 10, bleu 10–29, violet
   30–49, or 50), jauge, « niveau n+1 dans R points » (« min » pour Cardio ; à 50 : « niveau maximal ») ; une phrase :
   « Une série de travail donne 1 point au muscle qu'elle travaille, ½ à celui qui aide, ¼ à celui qui stabilise. Cardio : 1 point par minute. » *(Précisé le 21/10/2026, audit 130 #11 : seulement les exercices de nature `cardio` du catalogue ; une minute d'étirement, de gainage ou de L-sit n'est pas du cardio.)*
@@ -177,15 +178,15 @@ dans le fichier de cas).
   la médaille (« Cap rond : développé couché 140 kg »). **Singulier** quand le nombre vaut 1 (« dans 1 point »,
   « 1 semaine active », « +1 point »).
 - **Succès** : par catégorie de §5, « obtenus / total · prochain : palier » (les caps ronds : le nombre seul ; une
-  catégorie complète : sans « prochain ») ; la légende des quatre raretés et leurs points ; les **titres**, obtenus
-  (« ✓ ») ou non, avec, pour le premier titre de muscles non obtenu, le muscle le plus bas (« Tronc à 22 ») ; le titre
-  affiché marqué « affiché ».
+  catégorie complète : sans « prochain ») ; la légende des quatre raretés et leurs points.
+- **Titres** (depuis le 24/12/2026, écran à lui) : ce que les amis lisent, le choix, puis « Par niveau », les titres de §6 obtenus
+  (« ✓ ») ou non, avec, pour le premier titre de muscles non obtenu, le muscle le plus bas (« Tronc à 22 »).
 - **Déblocages** : les quatre cadres, obtenus ou non, avec leur condition, et lequel est affiché. Plus de gels.
 
 ### 9.3 Le Profil
 
 Trois ajouts, rien d'autre ne bouge : l'**hexagone du niveau** à la place de l'initiale, entouré du **cadre affiché**
-(vitrine : liseré acier ; niveau : liseré acier épais ; or : liseré or ; gravé : double liseré or) ; le **titre** avec
+(vitrine : liseré acier ; niveau : liseré acier épais ; or : liseré or ; gravé : double liseré or) ; le **titre porté** avec
 le niveau sous le nom (« Polyvalent · niveau 87 » ; après 100 : « niveau 100 · Ωk ») ; la **vitrine** ; et, en bas, le bloc **Le jeu** avec
 l'interrupteur « Activer le jeu » et sa phrase.
 
@@ -204,6 +205,8 @@ puis avec elle (§8, `enCours`), comparés par `apport(avant, apres)` :
 - chaque succès gagné, dans l'ordre de `succes.ids`, avec sa rareté (« Succès : Épaules niveau 40 · exceptionnel ») ;
 - si aucune de ces lignes n'a lieu d'être : « Muscles · +N points » (somme des points gagnés, arrondie à l'entier
   supérieur).
+
+Un succès insolite a son propre bloc, visible avant « Détail » (24/12/2026, [delta](deltas/2026-12-24-succes-insolites.md) §6).
 
 Sans aucune ligne (rien gagné), ou si le calcul échoue : **pas de bloc du tout** — jamais un bloc vide, et jamais une
 erreur qui empêche « Terminer » ou « Abandonner ». Le bloc se recalcule quand les séries validées de la séance changent,

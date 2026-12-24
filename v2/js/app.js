@@ -3573,7 +3573,8 @@
   }
   // LE COMPTE DES MÉDAILLES, qui donne les titres : à l'ouverture du jeu ou de cet écran, après l'affichage, un mois à la fois (toute la vie d'un coup figerait un
   // téléphone). ⚠️ SEULEMENT AVEC TOUT L'HISTORIQUE, vérifié auprès de la base (`niveauSeancesCompletes`) : une médaille se compare au passé, un passé qui manque en donne trop,
-  // et un titre écrit ne se reprend pas. Ce que lit le compte change en route (`cle`) : on recommence, et rien de l'ancien ne s'écrit.
+  // et un titre écrit ne se reprend pas. Ce que lit le compte change en route (`cle`) : on recommence, et rien de l'ancien ne s'écrit. Pas de `try` : l'écran est déjà
+  // dessiné, une erreur ici ne coûte que les titres, et `erreurs.js` la note.
   var compteTitres = null;   // { cle, fini, montre (l'écran l'a lu), tout: { type: n }, avant: { type: n }, recentes } ; vidé avec le compte
   function compterLesTitres() {
     if (!jeuVisible() || !niveauSeancesCompletes || !local.insolitesLus) return;
@@ -26091,7 +26092,7 @@
         aide: 'Partent définitivement : ton profil, tes ' +
               nombreGroupe(stats.seances) + ' séances et leurs ' +
               nombreGroupe(stats.lignes) + ' séries, tes ' +
-              (local.pesees || []).length + ' pesées, tes mesures, tes photos et tes vidéos, tes commentaires, tes routines. ' +
+              (local.pesees || []).length + ' pesées, tes mesures, tes photos et tes vidéos, tes commentaires, tes routines, tes succès. ' +
               'Rien n’est conservé et rien ne se récupère.',
         // L42 (24/12/2026) — garder une copie se propose AVANT : après, il n'y a plus rien à exporter.
         avant: { libelle: 'Exporter mes données d’abord', surClic: function () { fermerVoile(); ouvrirExport(); } },

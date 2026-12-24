@@ -1,0 +1,11 @@
+[
+  { "nom": "cumul-sans-apport", "fichier": "v2/js/insolites.js",
+    "ancien": "return apporte && Math.max(etat.somme", "nouveau": "return Math.max(etat.somme",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-insolites.test.js"] },
+  { "nom": "date-du-telephone", "fichier": "v2/js/insolites.js",
+    "ancien": "gagne_le: (b || i).gagne_le", "nouveau": "gagne_le: (i || b).gagne_le",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-insolites.test.js"] },
+  { "nom": "titres-sans-tout-l-historique", "fichier": "v2/js/app.js",
+    "ancien": "if (!jeuVisible() || !niveauSeancesCompletes || !local.insolitesLus) return;", "nouveau": "if (!jeuVisible() || !local.insolitesLus) return;",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-insolites-ecrans.test.js"] }
+]

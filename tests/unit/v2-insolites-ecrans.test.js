@@ -283,6 +283,13 @@ describe('au compteur', () => {
     await tour();
     expect(a.envois.map((x) => x.donnees.map((l) => l.cle))).toEqual([['compteur_5']]);
   });
+  test('toutes les séances effacées : les marches gagnées restent, avec leur date, et l’écran ne dit pas « depuis le » sans jour', () => {
+    const a = app({ local: { insolites: [ligne('compteur_1', true, '2026-12-01')], insolitesLus: true, sallesPerso: [] } });
+    a.api.rendreCompteur();
+    const e = a.ecran('jeu-compteur');
+    expect(lire(e.querySelector('.j-entete'))).toBe('Au compteur');
+    expect(lire(e.querySelector('.in-marches'))).toMatch(/Première heure.*1er déc\. 2026$/);
+  });
   test('sans une heure, l’adresse mène à la collection', () => {
     const a = app();
     a.api.rendreCompteur();

@@ -664,6 +664,11 @@ const SETS_IMPORTES = [
   created_at: IMPORTEE.debut, modifie_a: null
 }));
 
+// 24/12/2026 (v2_194) — `insolites` : ce qui dépend du jour ou de l'heure est déjà gagné et lu, donc le banc joué un 24 décembre, un lundi ou à 23 h montre les mêmes récaps
+// que les autres jours.
+const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 'fete_du_travail', 'faire_le_pont', 'hors_saison', 'chat_noir', 'comme_un_lundi', 'bonjour_bonsoir',
+  'leve_tot', 'couche_tard'].map((cle) => ({ user_id: 'u-banc', cle, gagne_le: '2026-12-24', lu: true }));
+
 (async () => {
   await Verrou.prendre();   // 168
   // ── Le Supabase de papier, avec les contraintes de la vraie base ────────
@@ -680,10 +685,7 @@ const SETS_IMPORTES = [
     modes: [],
     // 99 (v2_085) — `semaine_choix` : le choix fait pour une séance manquée.
     semaineChoix: [], sallesPerso: [],
-    // 24/12/2026 (v2_194) — `insolites`, ce qui s'est gagné. ⚠️ Ce qui dépend du jour ou de l'heure y est déjà, gagné et lu : le banc joué un 24 décembre, un lundi ou à
-    // 23 h montre les mêmes récaps que les autres jours.
-    insolites: ['souffler', 'bonne_resolution', 'double_file', 'fete_du_travail', 'faire_le_pont', 'hors_saison', 'chat_noir', 'comme_un_lundi', 'bonjour_bonsoir', 'leve_tot', 'couche_tard']
-      .map((cle) => ({ user_id: 'u-banc', cle, gagne_le: '2026-12-24', lu: true })),
+    insolites: INSOLITES_DU_JOUR(),
     // 109 (v2_089) — `objectifs` : un objectif par exercice ; `objectifsAbsente` imite la migration pas lancée.
     objectifs: [], objectifsAbsente: false,
     predictions: [],
@@ -20091,13 +20093,17 @@ const SETS_IMPORTES = [
       routine_exercises: ['in-shrug', 'in-marteau'].map((slug, i) => ({ id: 'r-insolites-' + i, routine_id: 'r-insolites', exercise_slug: slug, rang: i, routine_sets: progr(1, 10),
         repos_cible_s: 60, groupe_superset: null, note: null })) });
     for (let k = 0; k < 12; k++) {
-      const id = '00000000-0000-4000-8194-' + String(k + 1).padStart(12, '0'), debut = ilYa((40 - 3 * k) * 86400000).toISOString(), fin = new Date(new Date(debut).getTime() + 3600000).toISOString();
+      const id = '00000000-0000-4000-8194-' + String(k + 1).padStart(12, '0'), debut = ilYa((40 - 3 * k) * 86400000).toISOString(), fin = finDe(debut, Date.now()).toISOString();
       base.sessions.push({ id, user_id: MOI, titre: 'Insolite passée ' + k, debut, fin, statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: debut });
       base.sets.push({ id: 'in-passe-' + k, session_id: id, user_id: MOI, exercise_slug: 'in-squat', charge_kg: 60 + 5 * k, reps: 5, duree_s: null, distance_m: null, type_serie: 'travail', rang: 1,
         groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null });
     }
     Object.assign(base.profiles[0], { jeu_actif: true, titre_actif: null });
-    const enBase = (cle) => base.insolites.filter((x) => x.cle === cle)[0] || null;
+    // Ce que les sections d'avant ont gagné ne compte pas ici : ni en base, ni sur l'appareil (que le premier écran relit).
+    await aller('/');
+    base.insolites = INSOLITES_DU_JOUR();
+    await page.evaluate(() => window.THCache.ecrireBrouillon('insolites', null));
+    const gain = (cle) => base.insolites.filter((x) => x.cle === cle)[0] || null;
     const largeurs = [], mesurer = async (nom) => largeurs.push([nom, await page.evaluate(() => document.documentElement.scrollWidth), await page.evaluate(() => window.innerWidth)]);
     const net = async (sel) => (await texte(sel)).replace(/[\s\u00a0\u202f]+/g, ' ').trim();
     try {
@@ -20110,15 +20116,15 @@ const SETS_IMPORTES = [
       await saisirSerie(0, 24, 10);
       await saisirSerie(1, 12, 10);
       await page.click('#bandeau-seance .bandeau-fin');
-      await attendre(700);
+      await attendreQue(async () => (await compter('#feuille-contenu .principal')) === 1);
       await page.click('#feuille-contenu .principal');
       await terminerQuandMeme();
       await jusqua(() => page.evaluate(() => !document.getElementById('toast-recap').hidden), 8000);
       const toast = await net('#toast-recap');
       ok('[insolites] deux succès gagnés : « Séance enregistrée. Une carte t’attend. »', /^Séance enregistrée\. Une carte t’attend\. ?Voir le récap$/.test(toast), toast);
-      await jusqua(async () => !!enBase('bof') && !!enBase('bricolage'), 8000);
+      await jusqua(async () => !!gain('bof') && !!gain('bricolage'), 8000);
       ok('[insolites] en base : les deux, face cachée ; les heures d’avant déjà lues, sans annonce',
-        !!enBase('bof') && enBase('bof').lu === false && !!enBase('bricolage') && enBase('bricolage').lu === false && !!enBase('compteur_12') && enBase('compteur_12').lu === true, JSON.stringify(base.insolites.slice(gagnesAvant.length)));
+        !!gain('bof') && gain('bof').lu === false && !!gain('bricolage') && gain('bricolage').lu === false && !!gain('compteur_12') && gain('compteur_12').lu === true, JSON.stringify(base.insolites));
       await capturer('1-toast');
       await page.evaluate(() => sessionStorage.removeItem('banc-garder-toast'));
       await page.click('#toast-recap button');
@@ -20126,7 +20132,7 @@ const SETS_IMPORTES = [
       const bloc = await net('#recap-corps .in-recap');
       ok('[insolites] le récap en raconte un, visible avant « Détail », et compte l’autre', /^Insolite ?Bricolage ?Des dizaines de coups de marteau\. Toujours pas d’étagère\. ?Et 1 autre à retourner$/.test(bloc) &&
         await page.evaluate(() => { const b = document.querySelector('.in-recap'), d = document.querySelector('#recap-corps .recap-detail'); return b.offsetHeight > 0 && !b.closest('[hidden]') && (!d || !!(b.compareDocumentPosition(d) & 4)); }), bloc);
-      ok('[insolites] montrée, elle est lue ; l’autre attend', await jusqua(async () => enBase('bricolage').lu === true, 6000) && enBase('bof').lu === false, JSON.stringify([enBase('bricolage'), enBase('bof')]));
+      ok('[insolites] montrée, elle est lue ; l’autre attend', await jusqua(async () => gain('bricolage').lu === true, 6000) && gain('bof').lu === false, JSON.stringify([gain('bricolage'), gain('bof')]));
       await mesurer('récap');
       await capturer('2-recap');
 
@@ -20142,11 +20148,10 @@ const SETS_IMPORTES = [
       await jusqua(async () => (await compter('.in-carte.vue')) === 1, 4000);
       ok('[insolites] retournée : le nom et la blague ; elle garde sa place et le focus, et la base le sait',
         /Bof ?On t’a donné des kilos\. Tu as haussé les épaules\./.test(await net('.in-carte')) && (await page.evaluate(() => document.activeElement.classList.contains('in-carte'))) &&
-          (await jusqua(async () => enBase('bof').lu === true, 6000)), await net('.in-carte'));
-      await attendre(500);
+          (await jusqua(async () => gain('bof').lu === true, 6000)), await net('.in-carte'));
       await capturer('4-carte-retournee');
       await page.click('#btn-retour-insolites');
-      await attendre(700);
+      await attendreQue(async () => (await visible())[0] !== 'vue-insolites');
       ok('[insolites] venu du récap, « ← » ramène à l’écran d’avant : la semaine, pas un récap déjà lu', JSON.stringify(await visible()) === '["vue-liste"]', JSON.stringify(await visible()));
       await aller('/jeu');
       ok('[insolites] à l’accueil du jeu, la porte compte les gagnés', /^Insolites ?6 sur \d+ ?›$/.test(await net('#jeu-porte-insolites')), await net('#jeu-porte-insolites'));
@@ -20164,33 +20169,34 @@ const SETS_IMPORTES = [
 
       // ── C. LES HEURES.
       await page.click('#jeu-porte-compteur');
-      await attendre(500);
+      await attendreQue(async () => (await visible())[0] === 'vue-compteur');
+      const total = parseInt(await net('#jeu-compteur .in-total'), 10), passees = [1, 5, 12, 24, 35, 100].filter((h) => h <= total);
       ok('[insolites] « Au compteur » : le total, les marches passées, la carte qui ne se gagne pas, et jamais la prochaine marche',
-        /^\d+ h/.test(await net('#jeu-compteur .in-total')) && /Tour du cadran/.test(await net('#jeu-compteur .in-marches')) && !/Nuit comprise|24 h/.test(await net('#jeu-compteur')) &&
-          /Douze heures d’affilée/.test(await net('#jeu-compteur .in-impossible')), await net('#jeu-compteur'));
+        total >= 12 && (await page.evaluate(() => Array.from(document.querySelectorAll('.in-marches .in-gagne')).map((x) => parseInt(x.textContent, 10)))).join() === passees.reverse().join() &&
+          /La prochaine marche ne se montre pas/.test(await net('#jeu-compteur .in-marches')) && /Douze heures d’affilée/.test(await net('#jeu-compteur .in-impossible')), await net('#jeu-compteur'));
       await mesurer('compteur');
       await capturer('6-compteur');
       await page.goBack();
-      await attendre(700);
+      await attendreQue(async () => (await visible())[0] !== 'vue-compteur');
       ok('[insolites] le retour d’Android remonte à la collection', (await visible())[0] === 'vue-insolites', JSON.stringify(await visible()));
 
       // ── D. LES TITRES : comptés après l'affichage, choisi, lu par les amis.
       await aller('/jeu/titres');
       await jusqua(async () => /Mode bourrin/.test(await net('#jeu-titres .in-choix-titre')), 15000);
-      await jusqua(async () => !!enBase('titre_lourde') && enBase('titre_lourde').lu === true, 6000);
-      ok('[insolites] onze médailles « charge la plus lourde » : « Mode bourrin » est gagné, écrit et lu', !!enBase('titre_lourde') && enBase('titre_lourde').lu === true, JSON.stringify(enBase('titre_lourde')));
+      await jusqua(async () => !!gain('titre_lourde') && gain('titre_lourde').lu === true, 6000);
+      ok('[insolites] onze médailles « charge la plus lourde » : « Mode bourrin » est gagné, écrit et lu', !!gain('titre_lourde') && gain('titre_lourde').lu === true, JSON.stringify(gain('titre_lourde')));
       await mesurer('titres');
       await capturer('7-titres');
       await page.evaluate(() => Array.from(document.querySelectorAll('.in-choix')).filter((l) => /Mode bourrin/.test(l.textContent))[0].click());
       await jusqua(async () => base.profiles[0].jeu_titre === 'titre_lourde', 8000);
       ok('[insolites] choisi : il part avec le niveau, c’est lui que les amis lisent', base.profiles[0].titre_actif === 'titre_lourde' && base.profiles[0].jeu_titre === 'titre_lourde' &&
-        /Niveau \d+ · Mode bourrin$/.test(await net('#jeu-titres .in-amis')), JSON.stringify([base.profiles[0].titre_actif, base.profiles[0].jeu_titre, await net('#jeu-titres .in-amis')]));
+        /Niveau\s\d+ · Mode bourrin$/.test(await net('#jeu-titres .in-amis')), JSON.stringify([base.profiles[0].titre_actif, base.profiles[0].jeu_titre, await net('#jeu-titres .in-amis')]));
       await page.click('#btn-retour-titres');
-      await attendre(500);
+      await attendreQue(async () => (await visible())[0] === 'vue-jeu');
       const accueil = await net('#jeu-accueil .j-tete');
       await capturer('8-accueil');
       await aller('/profil');
-      ok('[insolites] le titre porté se lit à l’accueil du jeu et sous le nom, au Profil', /^Niveau \d+ · Mode bourrin$/.test(accueil) && /^Mode bourrin · niveau \d+/.test(await net('#profil-jeu')), accueil + ' | ' + (await net('#profil-jeu')));
+      ok('[insolites] le titre porté se lit à l’accueil du jeu et sous le nom, au Profil', /^Niveau\s\d+ · Mode bourrin$/.test(accueil) && /^Mode bourrin · niveau \d+/.test(await net('#profil-jeu')), accueil + ' | ' + (await net('#profil-jeu')));
       ok('[insolites] à 360 px, aucun défilement horizontal : récap, collection, heures, titres', largeurs.length === 4 && largeurs.every((l) => l[2] === 360 && l[1] <= l[2]), JSON.stringify(largeurs));
     } catch (e) {
       ok('[insolites] [exception] la section a pu se jouer jusqu’au bout', false, String(e && e.stack || e).slice(0, 600));
@@ -21719,6 +21725,12 @@ const SETS_IMPORTES = [
     });
     const f1 = await lireRecap();
     await mesurer('récap du groupe');
+    if (process.env.BANC_CAPTURES_INSOLITES) await page.screenshot({ path: path.join(process.env.BANC_CAPTURES_INSOLITES, '9-groupe.png'), fullPage: true });
+    // 24/12/2026 — on ne sait qu'ici que quelqu'un d'autre s'est entraîné : « Haltère ego » s'y gagne, et sa blague s'y lit.
+    const ego = base.insolites.filter((x) => x.cle === 'haltere_ego');
+    ok('[groupe] insolites — « Haltère ego » : gagné au récap du groupe, sa blague avant « Fermer », lu tout de suite, une seule ligne en base',
+      /^Insolite\s*Haltère ego/.test(await texte('#groupe-corps .in-recap')) && ego.length === 1 && ego[0].lu === true &&
+        await page.evaluate(() => !!(document.querySelector('#groupe-corps .in-recap').compareDocumentPosition(document.getElementById('groupe-fermer')) & 4)), JSON.stringify([await texte('#groupe-corps .in-recap'), ego]));
     const moiG = fauxSocial.rpc('u-banc', 'groupe_recap').filter((x) => x.moi)[0];
     const mien = S.gmembres.filter((m) => m.user_id === 'u-banc')[0];
     ok('[groupe] DISCRIMINANT — MON récap d’abord ; puis « Groupe · joseph s’entraîne encore » tant qu’il est en séance (vivante) — rien ne s’ouvre',
@@ -21757,7 +21769,7 @@ const SETS_IMPORTES = [
     await page.click('#btn-retour-groupe');
     await attendreQue(async () => page.evaluate(() => !document.getElementById('vue-detail').hidden));
     ok('[groupe] la séance garde « Faite en groupe avec joseph, leo » ; le récap figé se rouvre depuis son détail (sans « Fermer »), et revient au détail',
-      g0 === 'Faite en groupe avec joseph, leo' && g1.parts.length === 3 && !/Fermer/.test(g1.texte) &&
+      g0 === 'Faite en groupe avec joseph, leo' && g1.parts.length === 3 && !/Fermer|Haltère ego/.test(g1.texte) &&
         (await page.evaluate(() => !document.getElementById('vue-detail').hidden)), JSON.stringify([g0, g1]));
     // 182 — le récap figé AVEC `detail` raconte la séance (nom du catalogue, « toi » d'abord) ; le MÊME récap figé avant v2_115
     // (sans `detail`) garde l'affichage d'avant, sans planter ni rien inventer.

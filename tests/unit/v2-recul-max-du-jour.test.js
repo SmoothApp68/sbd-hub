@@ -51,12 +51,12 @@ describe('193-5 — les cas de la maquette (réglage Franc, visée Lourd = marge
     const y = auMax(100, 7, 0, 8);
     expect(y.charge).toBeLessThan(100);
   });
-  test('la règle ne s’applique pas : mêmes reps, moins de reps, reps inconnues, au-delà de 12 → null (la 193-1 reste)', () => {
+  test('la règle ne s’applique pas : mêmes reps, moins de reps, reps inconnues → null (la 193-1 reste) ; au-delà de 12, elle s’applique (24/12/2026)', () => {
     expect(auMax(150, 6, 1, 6)).toBeNull();
     expect(auMax(150, 6, 1, 4)).toBeNull();
     expect(auMax(150, null, 1, 8)).toBeNull();
-    expect(auMax(150, 4, 1, 11)).toBeNull();     // 11 + 2 > 12
-    expect(auMax(150, 11, 2, 12)).toBeNull();
+    expect(auMax(150, 4, 1, 11).longue).toBe(true);     // 11 + 2 > 12
+    expect(auMax(150, 11, 2, 12).charge).toBeLessThan(150);
   });
   test('haltères : une charge que la salle fait, jamais au-dessus de la grosse', () => {
     const salle = { materiel: 'halteres', charges: [10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32] };

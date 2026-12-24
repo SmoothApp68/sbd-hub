@@ -115,10 +115,10 @@ describe('193-5 — le plan : le recul sur le max du jour', () => {
     propre(p, e);
   });
 
-  test('au-delà de 12 (11 reps + marge 2) ou reps de la grosse inconnues : la 193-1', () => {
+  test('au-delà de 12 (11 reps + marge 2) : le max du jour aussi (24/12/2026), plus l’écart de 10 %', () => {
     const a = T.planDeSeance(entrees(seance(1, 4, 11), 150, 4)).exercices[0].reculs;
-    expect(a.mode).toBeUndefined();
-    expect(a.charge).toBe(135);
+    expect(a.mode).toBe('max_du_jour');
+    expect(a.charge).toBe(120);
   });
 
   test('l’écart de la 193-1 ne se lit pas sur une séance à plus de reps', () => {

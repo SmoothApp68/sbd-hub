@@ -57,11 +57,12 @@ describe('Seulement là où le coach l’admet', () => {
       expect(Mo.reculsGardes(LES_DEUX, { reps, reps_recul: 10, dits: false })).toBe(propose);
     });
   });
-  test('⚠️ DISCRIMINANT — un recul que la table ne sait pas charger ne se garde pas : jamais 90 kg × 20 après 100 kg × 5', () => {
-    expect(lire([[100, 5], [100, 5], [100, 5], [60, 20]])[2]).toBe(0);
+  test('⚠️ DISCRIMINANT — une série longue se garde, et sa charge n’est jamais 90 kg × 20 après 100 kg × 5', () => {
+    expect(lire([[100, 5], [100, 5], [100, 5], [60, 20]])).toEqual([3, 5, 1, 20]);
     [6, 8, 10, 11, 12, 20].forEach((n) => {
       const charge = Mo.reculSurLeMaxDuJour({ grosse: 100, grosseReps: 5, marge: 2, reps: n, cran: 2.5 });
-      expect(Mo.reculsGardes(LES_DEUX, { reps: 5, reps_recul: n, dits: false })).toBe(charge !== null);
+      expect(Mo.reculsGardes(LES_DEUX, { reps: 5, reps_recul: n, dits: false })).toBe(true);
+      expect(charge.charge).toBeLessThan(n >= 20 ? 70 : n >= 11 ? 90 : 100);
     });
     expect(lire([[100, 6], [85, 12, 'recul'], [85, 12, 'recul']])).toEqual([1, 6, 2, 12]);   // marqué par la personne : son écart est déjà appris
   });
@@ -100,4 +101,13 @@ describe('Le programme refait', () => {
     // hors d'un programme (aucune semaine à lire) : l'ordre d'avant, les reculs d'abord
     expect(Mo.raccourcirRoutine(st, total - 6, [], { sansSuperset: true }).journal.map((x) => x.quoi)[0]).toBe('recul');
   });
+});
+
+test('⚠️ le plafond de la charnière ramène grosse série et séries longues aux mêmes reps : des séries égales, jamais « 1 × 8 et 1 recul × 8 »', () => {
+  const l = (slug, reps, longues) => G.habiller(cat, { exercise_slug: slug, series: 1, reps: reps, reculs: 2, reps_recul: longues }, {});
+  const s = l('souleve_de_terre_barre', 8, 15);
+  expect([s.series, s.reps, s.reculs]).toEqual([3, 8, undefined]);
+  const f = l('souleve_de_terre_barre', 4, 15);
+  expect([f.series, f.reps, f.reculs, f.reps_recul]).toEqual([1, 4, 2, 8]);
+  expect(l(COUCHE, 8, 15).reculs).toBe(2);
 });

@@ -3156,7 +3156,8 @@
   // 193-5 (MOTEUR §9.28) — LES SÉANCES À RECULS de l'exercice, la plus récente d'abord (jusqu'à `max`) : la correction du max du jour se
   // rejoue sur elles. Même forme que `precedent`, plus le `routine_id` de la séance (les reps visées de la routine d'alors, quand l'app la
   // retrouve) et l'effort noté de chaque série (`rpe`, `ressenti`), que la marge lit.
-  function seancesAReculs(slug, seances, seriesDe, saufId, max) {
+  // `garder(series)` : une autre façon de choisir les séances (24/12/2026, celles qui portent une série longue, marquée « recul » ou non).
+  function seancesAReculs(slug, seances, seriesDe, saufId, max, garder) {
     var sortie = [];
     for (var i = 0; i < (seances || []).length && sortie.length < (max || 6); i++) {
       var s = seances[i];
@@ -3164,7 +3165,7 @@
       var series = (seriesDe(s.id) || [])
         .filter(function (x) { return x && x.exercise_slug === slug; })
         .sort(function (a, b) { return (a.rang || 0) - (b.rang || 0); });
-      if (series.some(function (x) { return racine.THModele.estRecul(x); })) {
+      if (garder ? garder(series) : series.some(function (x) { return racine.THModele.estRecul(x); })) {
         sortie.push({
           seance: s, routine_id: s.routine_id || null,
           series: series.map(function (x) {

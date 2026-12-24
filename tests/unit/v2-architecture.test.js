@@ -155,6 +155,8 @@ const GARDEES = [
   { fn: 'reculSurLeMaxDuJour', module: 'moteur.js' },
   { fn: 'reculDePlusDeReps', module: 'moteur.js' },
   { fn: 'correctionDeRecul', module: 'moteur.js' },
+  { fn: 'repereDeSerieLongue', module: 'moteur.js' },
+  { fn: 'pctDuMaxEnSerieLongue', module: 'moteur.js' },
   { fn: 'phraseReculMaxDuJour', module: 'moteur.js' },
   { fn: 'pourquoiReculMaxDuJour', module: 'moteur.js' },
   // moteur.js — la chute de fin de séance (§9.2 bis, 49-U12)
@@ -592,6 +594,9 @@ const NOTIONS = [
                 raison: 'le mot d’ordre écrit d’office (« ta dernière série », le 01/10)' },
     raison: 'l’en-tête et la feuille le lisent sur le rang, par la même fonction : ils ' +
       'disaient « première » et « dernière » pour la même série.' },
+  { notion: 'une série longue (au-delà de la table des reps)', pr: 'correctif 24/12/2026',
+    module: 'moteur.js', fonction: 'estSerieLongue', lecteurs: ['plan.js', 'app.js'],
+    raison: 'le plan choisit le repère à la place de la correction, l’app lui passe les séances qui en portent une : la même borne, celle de la table.' },
   { notion: 'l’exercice fini (toutes ses séries de travail en base)', pr: 'PR 2',
     module: 'seance.js', fonction: 'exerciceFini', lecteurs: ['app.js', 'plan.js'],
     parAilleurs: { 'app.js': ['exerciceFini'], 'plan.js': ['planDeSeance'] },

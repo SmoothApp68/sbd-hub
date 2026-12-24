@@ -286,7 +286,7 @@ describe('250 · demander-coach ne bouge pas', () => {
     // 23/12/2026, aucun poids ne part à l'IA : `nombre` sort du schéma et de la relecture.
     // 24/12/2026, la détresse dite autrement (`MOTIFS_SOMBRES`, `ligneDAide`), les douleurs au pluriel, le jeûne et « pas compris » y entrent.
     // Un changement de `controle.js` reste un geste conscient : il met la somme à jour dans le même commit, avec sa raison ici.
-    expect({ c: h('controle.js') }).toEqual({ c: '43aa2d0fd1feda19' });
+    expect({ c: h('controle.js') }).toEqual({ c: '4e33a93e4d817f92' });
   });
 });
 

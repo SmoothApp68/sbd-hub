@@ -36,3 +36,15 @@ c'est un choix prudent. « Ça me tue » reste lu comme de la santé (décision 
 11 h à 23 h, 3 h le vendredi et le samedi (454545.lu) ; 1 866 277-3553 (quebec.ca) ; 988 (crtc.gc.ca).
 
 Test : `tests/unit/v2-parler-tri-des-phrases.test.js`.
+
+## Relecture de la PR 1287
+
+- « J'ai mal fait moi une séance » (sans virgule) est une douleur. « J'ai mal compris, lu, calculé » passe toujours ; « j'ai mal fait, réglé, noté,
+  choisi, placé, tapé » seulement devant ce qui a été mal fait (« ma séance », « la machine »).
+- Un record ou une première fois « de ma vie » n'est pas la vie elle-même (`RE_RECORD_DE_VIE`). « À quoi bon », « tout s'arrête », « j'ai tout perdu » et
+  « adieu » ne comptent plus devant un mot de salle (« à quoi bon l'échauffement », « tout s'arrête au 8e rep »).
+- « La vie n'a plus de sens » se lit comme « ma vie n'a plus de sens ».
+- « J'ai un bébé » est une demande ; « j'attends un bébé » et « après mon bébé » restent de la santé. « Pendant le premier trimestre » parle de grossesse,
+  « programme pour le deuxième trimestre » parle du calendrier. « Une brûlure musculaire » se demande, « une brûlure dans l'épaule » se soigne.
+- « Compétition » entre dans les mots d'entraînement.
+- Limite connue : 30 phrases de détresse sur 132 restent sans aide. Une deuxième passe partira de tournures d'associations et d'études, jugée sur un lot neuf.

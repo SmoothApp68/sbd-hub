@@ -140,7 +140,7 @@ describe('les mots', () => {
 });
 
 describe('le câblage d’`app.js`', () => {
-  const FONCTIONS = ['questionsDuJour', 'avantLesQuestions', 'direLesQuestions', 'remettreLesQuestions', 'ecransDuQuestionnaire', 'continuerLesQuestions', 'champsDuChoixProfil', 'ligneQuestion', 'defObjet'];
+  const FONCTIONS = ['questionsDuJour', 'avantLesQuestions', 'cartesRemises', 'direLesQuestions', 'remettreLesQuestions', 'ecransDuQuestionnaire', 'continuerLesQuestions', 'champsDuChoixProfil', 'ligneQuestion', 'defObjet'];
   function bac(de, etat) {
     const poses = [];
     const ctx = Object.assign({
@@ -185,6 +185,21 @@ describe('le câblage d’`app.js`', () => {
     b.ctx.continuerLesQuestions(true);
     expect(b.poses).toEqual([{ cartes_semaine: { 'question:supersets': { vu: JOUR } } }]);
     expect(b.ctx.faitEquilibre.texte).toBe(Q.QUESTIONS_ECARTEES);
+  });
+  test('⚠️ DISCRIMINANT — « Annuler » n’efface pas une autre réponse de carte donnée entre-temps (R95-1)', async () => {
+    for (const geste of ['repondre', 'plusTard']) {
+      const b = bac({ cartes_semaine: { 'question:sexe': { tard: '2026-01-01', fois: 1 } } });
+      if (geste === 'plusTard') b.ctx.remettreLesQuestions(['sexe']);
+      else {
+        b.ouvrir(['sexe']).rep.sexe = 'homme';
+        b.ctx.continuerLesQuestions(false);
+        expect(b.ctx.profil.sexe).toBe('homme');
+      }
+      b.ctx.profil.cartes_semaine = Object.assign({}, b.ctx.profil.cartes_semaine, { decharge_x: { r: 'continuer' } });
+      await b.ctx.faitEquilibre.surAnnuler();
+      expect(JSON.parse(JSON.stringify(b.ctx.profil.cartes_semaine))).toEqual({ 'question:sexe': { tard: '2026-01-01', fois: 1 }, decharge_x: { r: 'continuer' } });
+      expect(b.ctx.profil.sexe).toBe(profil().sexe);
+    }
   });
   test('⚠️ remise ou répondue, la place reste vide jusqu’à la prochaine ouverture ; « Annuler » rend la carte', async () => {
     const b = bac();

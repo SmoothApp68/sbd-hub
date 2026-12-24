@@ -2871,27 +2871,39 @@
       carte: { cle: 'questions', libelleRefus: m.non, propositions: [{ type: 'questions:repondre', libelle: m.oui }] } };
   }
   // Ce qui vient de changer se dit sur l'accueil, avec « Annuler » : `avant` porte les colonnes telles qu'elles étaient avant la première question.
-  // La place a servi : rien d'autre avant la prochaine ouverture (delta « une place sur l'accueil ») ; « Annuler » rend la carte.
+  // La place a servi : rien d'autre avant la prochaine ouverture (delta « une place sur l'accueil ») ; « Annuler » rend ce que ce geste a écrit, et la carte
+  // s'il reste une question à poser (des réponses données juste avant un « Plus tard » restent, et la carte avec elles attend ses 7 jours).
   function direLesQuestions(avant, calme, texte) {
     placeRepondue = true;
     faitEquilibre = {
       calme: calme, texte: texte,
       surAnnuler: async function () {
         faitEquilibre = null; placeRepondue = false;
-        var ecriture = poserProfil(avant);
+        var ecriture = poserProfil(Object.assign({}, avant.colonnes, { cartes_semaine: cartesRemises(avant.cartes) }));
         if (vues.liste.hidden) repeindreLesEquilibres(); else rendreSemaine();   // le dessin de la semaine suit la réponse, lui aussi
         try { await ecriture; } catch (e) { console.warn('Questions non annulées :', texteErreur(e)); }
       }
     };
   }
-  // Chaque question porte le nom de sa colonne.
-  function avantLesQuestions(ids) {
-    var avant = { cartes_semaine: Modele.copieProfonde(reponsesDesCartes()) };
-    ids.forEach(function (id) { avant[id] = profil[id] === undefined ? null : Modele.copieProfonde(profil[id]); });
+  // « Annuler » ne rend que ses propres réponses de carte : `avant` = { clé : sa valeur d'avant, ou `null` si elle n'existait pas }, remises dans les réponses DU MOMENT.
+  // Réécrire toutes les réponses d'avant effacerait en silence une décision prise entre-temps (relecture R95-1).
+  function cartesRemises(avant) {
+    var cartes = Modele.copieProfonde(reponsesDesCartes());
+    Object.keys(avant).forEach(function (cle) { if (avant[cle] === null) delete cartes[cle]; else cartes[cle] = avant[cle]; });
+    return cartes;
+  }
+  // Ce que « Annuler » rendra : la marque de chaque question et, si elle a reçu une réponse, sa colonne (elle porte le nom de la question).
+  function avantLesQuestions(ids, marquesSeules) {
+    var avant = { cartes: {}, colonnes: {} }, cartes = reponsesDesCartes();
+    var copie = function (v) { return v === undefined || v === null ? null : Modele.copieProfonde(v); };
+    ids.forEach(function (id) {
+      avant.cartes[Questionnaire.cleDeQuestion(id)] = copie(cartes[Questionnaire.cleDeQuestion(id)]);
+      if (!marquesSeules) avant.colonnes[id] = copie(profil[id]);
+    });
     return avant;
   }
   function remettreLesQuestions(ids) {
-    var avant = avantLesQuestions([]);
+    var avant = avantLesQuestions(ids, true);
     var cartes = Questionnaire.questionsRemises(reponsesDesCartes(), ids, jourDuJour());
     poserProfil({ cartes_semaine: cartes }).catch(function (e) { console.warn('Questions non remises :', texteErreur(e)); });
     direLesQuestions(avant, true, Questionnaire.phraseDesQuestionsRemises(ids, cartes));

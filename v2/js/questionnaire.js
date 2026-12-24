@@ -1441,7 +1441,7 @@
   }
 
   var api = {
-    SEXE: SEXE, REPOSER: REPOSER, questionManque: questionManque, questionsAReposer: questionsAReposer, questionsVues: questionsVues, questionsRemises: questionsRemises,
+    SEXE: SEXE, REPOSER: REPOSER, questionManque: questionManque, questionsAReposer: questionsAReposer, questionsVues: questionsVues, questionsRemises: questionsRemises, cleDeQuestion: cleDeQuestion,
     questionsPassees: questionsPassees, motsDesQuestions: motsDesQuestions, phraseDesQuestionsRemises: phraseDesQuestionsRemises,
     QUESTIONS_NOTEES: QUESTIONS_NOTEES, QUESTIONS_ECARTEES: QUESTIONS_ECARTEES, reponsesAReposer: reponsesAReposer,
     ECRANS: ECRANS, ANCIENNETE: ANCIENNETE, SAIT: SAIT, COMMENCE: COMMENCE, DEPUIS: DEPUIS, SALLE: SALLE, RAIDES: RAIDES, RECENTE: RECENTE, RECENTES: RECENTES,

@@ -1797,6 +1797,16 @@ const direLException = async (e) => {
       ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot', 'Golf', 'Hotel']),
     'base : ' + JSON.stringify(rangsEnBase()) + ' · écran : ' + JSON.stringify(ordreVoulu));
 
+  // ⑤ bis — UN ONGLET NE PERD PAS L'ORDRE EN SILENCE, et rien d'autre que la liste ne s'affiche pendant le rangement.
+  const visibles = await page.evaluate(() => Array.from(document.querySelectorAll('#vue-saisie > *, #vue-saisie .actions'))
+    .filter((n) => n.getClientRects().length).map((n) => n.id || n.className));
+  ok('[46] pendant le rangement : la liste seule', JSON.stringify(visibles) === JSON.stringify(['entete', 'liste-routines']), JSON.stringify(visibles));
+  await page.click('#onglet-profil');
+  await rendu(page);
+  ok('[46] un onglet touché : le mode reste, l’ordre aussi, et le pied le dit',
+    (await modeOuvert()) === true && JSON.stringify(await nomsBiblio()) === JSON.stringify(ordreVoulu) &&
+    /pas enregistré\. Touche encore l’onglet pour l’abandonner/.test(await contenu('#pied-reorg')), (await contenu('#pied-reorg')).replace(/\s+/g, ' '));
+
   // ⑥ ANNULER REMET TOUT EN PLACE.
   await page.evaluate(() => {
     Array.from(document.querySelectorAll('#pied-reorg button'))
@@ -1880,9 +1890,11 @@ const direLException = async (e) => {
   // navigation INTERNE qui compte — c'est elle qui, jusqu'au chantier 46,
   // laissait le mode ouvert d'un écran à l'autre.
   const ordreAvantOnglet = rangsEnBase();
-  await page.evaluate(() => {
-    document.getElementById("onglet-seances").click();
-  });
+  // Un ordre déplacé se dit d'abord (23/12/2026) : le premier toucher prévient, le second part.
+  await page.evaluate(() => { document.getElementById("onglet-seances").click(); });
+  await rendu(page);
+  ok('[46] le premier toucher d’un onglet retient l’écran', (await modeOuvert()) === true && await vueVisible(page, 'vue-saisie'));
+  await page.evaluate(() => { document.getElementById("onglet-seances").click(); });
   await jusqua('onglet Séances', () => vueVisible(page, 'vue-liste'));
   await page.evaluate(() => {
     document.getElementById("onglet-saisie").click();
@@ -2743,8 +2755,15 @@ const direLException = async (e) => {
       document.querySelectorAll('#form-connexion input').length === 4) &&
     (await page4.evaluate(() => location.pathname)) === '/inscription',
     await page4.evaluate(() => location.pathname));
-  ok('[46 §2 ter] le bouton est éteint tant que les trois champs ne tiennent pas',
-    await page4.evaluate(() => document.querySelector('#btn-connexion').disabled), 'éteint');
+  // F22 (24/12/2026) — le bouton n'est plus éteint sans un mot : touché trop tôt, il dit sous chaque champ ce qui manque, et rien ne part.
+  const inscriptions = [];
+  page4.on('request', (r) => { if (/\/auth\/v1\/signup/.test(r.url())) inscriptions.push(r.url()); });
+  await page4.click('#btn-connexion');
+  const manques = await page4.evaluate(() => ({ dit: ['pseudo', 'email', 'mdp', 'age18'].map((c) => document.querySelector('#aide-' + c).textContent),
+    main: document.activeElement.id }));
+  ok('[46 §2 ter] touché avec des champs vides : une phrase sous chacun, le premier prend la main, aucune création',
+    manques.dit.every((t) => t.length > 0) && manques.dit[2] === '8 caractères minimum.' && manques.main === 'champ-pseudo' && inscriptions.length === 0,
+    JSON.stringify([manques, inscriptions.length]));
 
   // ⚠️ LE TROISIÈME ÉTAT, BOUT EN BOUT. La fonction `pseudo_libre` n'existe pas
   // en base (le banc répond PGRST202) : l'écran doit se TAIRE sur la
@@ -2769,8 +2788,6 @@ const direLException = async (e) => {
   // 59-4 — L'INSCRIPTION PASSE SON ADRESSE DE RETOUR : le lien de confirmation
   // (s'il y en a un) revient sur CETTE app, l'origine de la page. On observe la
   // vraie requête du SDK (`redirect_to`) ; le faux serveur la refuse, peu importe.
-  const inscriptions = [];
-  page4.on('request', (r) => { if (/\/auth\/v1\/signup/.test(r.url())) inscriptions.push(r.url()); });
   await page4.click('#btn-connexion');
   await jusqua('inscription partie', () => inscriptions.length > 0);
   await calme('après l’inscription');
@@ -2779,13 +2796,15 @@ const direLException = async (e) => {
     inscriptions.length === 1 && retourInscription === BASE + '/',
     inscriptions.length + ' inscription(s) · redirect_to = ' + retourInscription);
   await page4.fill('#champ-pseudo', 'me');
-  // 135 — le refus est local : l'aide le dit (ce que lit le contrôle, avec le bouton éteint).
+  // 135 — le refus est local : l'aide le dit à la frappe, et le bouton touché n'envoie rien.
   await jusqua('pseudo trop court', () => page4.evaluate(() => /3 caractères/.test((document.querySelector('#aide-pseudo') || {}).textContent || '')));
   await rendu(page4);
+  await page4.click('#btn-connexion');
+  await calme('après le pseudo trop court');
   ok('[46 §2 ter] un pseudo trop court, lui, est refusé tout de suite — et localement',
     /3 caractères/.test(await page4.evaluate(() =>
       (document.querySelector('#aide-pseudo') || {}).textContent || '')) &&
-    await page4.evaluate(() => document.querySelector('#btn-connexion').disabled),
+    inscriptions.length === 1,   // celle d'avant, aucune de plus
     await page4.evaluate(() => (document.querySelector('#aide-pseudo') || {}).textContent || ''));
 
   await page4.click('#btn-bascule-entree');

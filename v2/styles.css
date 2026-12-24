@@ -800,6 +800,7 @@ button.bloc-exo:active{background:var(--panneau-2)}
 .installer-etape{display:grid;grid-template-columns:28px 1fr;gap:var(--e2);align-items:start;
   font-size:14px;line-height:1.4;color:var(--texte)}
 .installer-etape .installer-n{font-family:var(--pile-c);font-size:18px;font-weight:700;line-height:1.2;color:var(--accent)}
+.puce-ios+.puce-ios{margin-left:6px}
 .puce-ios{display:inline-flex;align-items:center;gap:6px;background:var(--panneau-2);
   border-radius:var(--r-petit);padding:4px 8px;font-size:13px;margin-top:4px;color:var(--texte-2)}
 .ico-part{display:inline-block;width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;
@@ -2061,6 +2062,7 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .entree-err{color:var(--manque);min-height:1em}
 /* Le pseudo libre ne s'annonce pas en vert : « libre » est l'état normal, et
    une pastille verte sur la normale banalise le rouge du refus. */
+#aide-email:empty,#aide-age18:empty,#erreur-connexion:empty{display:none}   /* rien à dire : aucune place prise */
 .entree-err.ok{color:var(--texte-3)}
 .entree-oubli{align-self:flex-end;font-size:12px;font-weight:500;color:var(--texte-3);
   background:none;border:none;margin-top:-4px;padding:2px}
@@ -2447,6 +2449,16 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .bloc-tous{display:flex;align-items:center;width:100%;margin-top:var(--e2);padding:8px 0 2px;border:none;border-top:1px solid var(--trait);background:none;
   color:var(--texte-2);font:600 13px/1.3 var(--pile);text-align:left;min-height:44px;padding-top:0;padding-bottom:0}
 .bloc-quoi .medaille{margin-right:8px;vertical-align:-3px}
+/* 24/12/2026 — « Tes médailles » : ce qui domine en tête, puis trois listes en barres ; la première barre en or quand un type domine. */
+.bm-dit{margin:var(--e2) 0 0;padding:10px 12px;border-radius:var(--r-petit);background:var(--panneau-2)}
+.bm-dit p{margin:0}
+.bm-fait{font-size:15px;font-weight:700;line-height:1.35;color:var(--texte)}
+.bm-phrase{font-size:13px;line-height:1.5;color:var(--texte-2)}
+.bm-titre{margin:var(--e3) 0 var(--e1);font-size:12px;font-weight:600;line-height:1.4;color:var(--texte-3)}
+.bloc-medailles .bloc-zone{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 34px}
+.bloc-medailles .bz-nom{white-space:normal;line-height:1.3;overflow-wrap:anywhere}
+.bm-domine .bloc-zone:first-child .bz-nom{color:var(--texte);font-weight:700}
+.bm-domine .bloc-zone:first-child .bz-barre{background:var(--medaille)}
 .mois-nav{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);margin:var(--e2) 0 var(--e3)}
 .mois-nav .titre-vue{margin:0;text-align:center;flex:1}
 .mois-nav button{font-size:22px;line-height:1;padding:6px 12px;min-width:44px}
@@ -2864,12 +2876,13 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .s-centre{text-align:center}
 .s-lien{cursor:pointer}
 .s-btn{border:0;border-radius:12px;padding:8px 12px;font:600 13px/1.2 var(--pile);cursor:pointer;min-height:36px}
-.s-btn:disabled{cursor:default}
+.s-btn:disabled{opacity:.65;cursor:default}   /* éteint comme `.principal:disabled` */
 .s-b1{background:var(--texte);color:var(--fond)}
 .s-b2{background:var(--panneau-2);color:var(--texte)}
 .signal-motif{display:block;width:100%;text-align:left;margin-top:8px}
 .signal-motif.choisi{background:var(--accent);color:var(--sur-accent)}
 .signal-mot{display:block;width:100%;box-sizing:border-box;margin-top:10px;height:40px;padding:0 10px;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau-2);color:var(--texte);font-size:var(--police-champ);font-family:inherit}
+#signal-envoyer,#retour-envoyer{margin-top:10px}
 .signal-mot::placeholder{color:var(--texte-3);opacity:1}
 .retour-texte{display:block;width:100%;box-sizing:border-box;margin-top:12px;min-height:120px;padding:10px;border-radius:var(--r-petit);border:1px solid var(--trait);background:var(--panneau-2);color:var(--texte);font-size:var(--police-champ);font-family:inherit;resize:vertical}
 .retour-texte::placeholder{color:var(--texte-3);opacity:1}
@@ -4154,7 +4167,9 @@ main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-l
 .fiche-pied button{flex:1 1 40%;min-height:44px;margin:0}
 .fiche-pied .fiche-demarrer{flex-basis:100%}
 /* Séance en cours : Programme se consulte. Seules restent les routines et la ligne qui ramène à la séance. */
-#vue-saisie.consultation > :not(.entete):not(#seance-a-reprendre):not(#liste-routines),#vue-saisie.consultation .entete .actions{display:none}
+#vue-saisie.consultation > :not(.entete):not(#seance-a-reprendre):not(#liste-routines),#vue-saisie.consultation .entete .actions,
+/* Ranger ses routines : la liste seule, rien qui emmène ailleurs avec un ordre pas encore enregistré. */
+#vue-saisie.rangement > :not(.entete):not(#liste-routines),#vue-saisie.rangement .entete .actions{display:none}
 .seance-a-reprendre{width:100%;display:flex;justify-content:space-between;align-items:center;gap:var(--e3);margin-bottom:var(--e3);padding:14px;
   background:var(--panneau);border:0;border-radius:var(--r-grand);color:var(--texte);font-family:inherit;text-align:left}
 .sar-g{min-width:0}

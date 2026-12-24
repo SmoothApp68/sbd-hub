@@ -1181,7 +1181,7 @@ const NOTIONS = [
       'Le jeu garde son MAX par zone (JEU-V1), décision à part.' },
   { notion: 'la fin effective d’une séance (sans heure de fin : 3 h au plus, jamais après la suivante)', pr: '55-U1',
     module: 'moteur.js', fonction: 'finEffective', lecteurs: [],
-    par: ['consigneDeLaSeanceDeCalcul'],
+    par: ['zoneChoisieDeLaSeance'],
     raison: 'MOTEUR §12.2 bis (G2) : la zone d’une séance se lit à sa fin ; sans heure de fin, une borne, ' +
       'une fois — sinon une zone changée entre deux séances comptait pour la précédente.' },
   { notion: 'la table par reps cumulée (la charge la plus lourde pour au moins N reps)', pr: '55-U1',
@@ -2034,9 +2034,9 @@ const NOTIONS = [
     raison: 'ECRAN-SAISIE §3 ter.5 (maquette mesures-cardio, écrans 1 et 2) : les étages en colonne, le D+ sous la série ; ' +
       'rien dans l’éditeur de routine.' },
   { notion: 'les bornes des mesures (jamais 0 ; distance 400 km, D+ 10 000 m, étages 2 000)', pr: '131-U1',
-    module: 'modele.js', fonction: 'borneDeColonne', lecteurs: ['seance.js'],
+    module: 'modele.js', fonction: 'borneDeColonne', lecteurs: ['faits.js', 'seance.js'],
     raison: 'ECRAN-SAISIE §3 ter.5 (bornes du 21/10/2026, audit 130 n°8 et n°9) : la saisie et la réparation de la file ' +
-      'bornent par la même table (`BORNES_DES_COLONNES`).' },
+      'bornent par la même table (`BORNES_DES_COLONNES`) ; `faits.refusDeBorne` (23/12/2026) dit la distance de 0 qu’elle refuse.' },
   { notion: 'la borne d’un champ de saisie (le chiffre de trop n’entre pas)', pr: '131-U1',
     module: 'modele.js', fonction: 'maxDeSaisie', lecteurs: ['rendu.js', 'app.js'],
     raison: 'ECRAN-SAISIE §3 ter.5 (audit 130 n°8) : le champ refuse au-delà de la borne, comme le pavé de la durée.' },
@@ -2695,6 +2695,9 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'medaillesDeLaListe', lecteurs: ['app.js'],
     par: ['medaillesDeLAnnee'],
     raison: 'le bilan du mois, celui de l’année et « Tous les records du mois » lisent UNE fonction ; `annee.js` et `rendu.js` ne recomptent rien.' },
+  { notion: 'les médailles du sommaire de Progression (l’année à lire, les lignes montrées, ce qui domine)', pr: 'correctif 24/12/2026',
+    module: 'faits.js', fonction: 'medaillesDuSommaire', lecteurs: ['app.js'],
+    raison: 'le compte est celui de `repartitionDesMedailles`, le mot celui de `Modele.typeQuiDomine` ; `rendu.js` pose l’objet reçu, il ne compte ni ne choisit rien.' },
   { notion: 'l’ancien record d’un exercice (« Ancien record : 165 kg, battu par 170 kg le 12 oct. »)', pr: 'correctif 23/12/2026',
     module: 'faits.js', fonction: 'ancienRecordDeLExercice', lecteurs: ['app.js'],
     raison: 'la fiche dit la dernière fois que la charge la plus lourde a été battue, lue sur `recordsCalcules` (la règle de la médaille) ; aucun second calcul.' },
@@ -3319,7 +3322,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(66);   // 23/12/2026 « 0 rep, la suite » : + departAZero ; « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ; 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
+    expect(FAITS.length).toBe(67);   // 24/12/2026 « Tes médailles » : + medaillesDuSommaire ; 23/12/2026 « 0 rep, la suite » : + departAZero ; « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ; 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 

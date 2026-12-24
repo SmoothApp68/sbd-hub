@@ -1,0 +1,11 @@
+[
+  { "nom": "troisieme-serie-oubliee", "fichier": "v2/js/moteur.js",
+    "ancien": " || plusDeRepsQueToutes(series, passees) ? 0 : n + 1;", "nouveau": " ? 0 : n + 1;",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-baisse-de-qui-progresse.test.js"] },
+  { "nom": "autre-zone-comptee-ratee", "fichier": "v2/js/moteur.js",
+    "ancien": "if (coupe >= 0) liste = liste.slice(coupe + 1);", "nouveau": "",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-baisse-de-qui-progresse.test.js"] },
+  { "nom": "zero-rep-en-cardio", "fichier": "v2/js/faits.js",
+    "ancien": "exosFaits.indexOf(slug) < 0 && parSlug[slug].some(function (x) { return Modele.compteAuVolume(x); });", "nouveau": "exosFaits.indexOf(slug) < 0 && parSlug[slug].some(function (x) { return Modele.estTravail(x); });",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-baisse-de-qui-progresse.test.js"] }
+]

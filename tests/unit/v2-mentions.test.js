@@ -71,9 +71,9 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
 describe('212 — inscription', () => {
   const OK = { pseudo: 'joseph_r', email: 'j@x.fr', mdp: 'motdepasse123', pseudoPris: false, age18: true };
   test('la case bloque l’inscription', () => {
-    expect(Profil.inscriptionPrete(OK)).toBe(true);
-    expect(Profil.inscriptionPrete(Object.assign({}, OK, { age18: false }))).toBe(false);
-    expect(Profil.inscriptionPrete(Object.assign({}, OK, { age18: undefined }))).toBe(false);
+    expect(Profil.manquesInscription(OK)).toEqual({});
+    expect(Object.keys(Profil.manquesInscription(Object.assign({}, OK, { age18: false })))).toEqual(['age18']);
+    expect(Object.keys(Profil.manquesInscription(Object.assign({}, OK, { age18: undefined })))).toEqual(['age18']);
   });
   test('câblage : deux entrées, une case, la ligne sous le bouton', () => {
     const html = lire('index.html'), app = lire('js/app.js'), sw = lire('service-worker.js');

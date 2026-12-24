@@ -159,7 +159,7 @@
   //   remplacerParLeMateriel  `{ mouvements, ordre }` ou null : dans « Remplacer » d'un de ces mouvements, les exercices JAMAIS faits se rangent par matériel dans cet ordre (20/12/2026, Force : la barre d'abord, puis l'haltère, puis le reste ; la spécificité du geste, Haugen 2023 ; l'historique de la personne garde la priorité, X08)
   //   isolationsEnPlus vrai pour Muscle et Les deux : l'écran facultatif « Des exercices en plus ? » (23/12/2026 ; table `ISOLATIONS_EN_PLUS`, reco `THReco`)
   //   supersetsAuProgramme  vrai pour Force, Muscle et Les deux : la question « Enchaîner des exercices ? » à la création du programme (23/12/2026 ; `profiles.supersets`, `Generateur.associer`) ; jamais le débutant (`Profil.supersetsPourConstruire`)
-  //   filmDeLAnnee  vrai pour Force, Muscle et Les deux : « Ton année » peut se jouer en un seul film (24/12/2026, `annee-film.js`) ; les autres buts gardent les écrans
+  //   filmDeLAnnee  vrai pour Force, Muscle, Les deux et sans but choisi (traité comme Hypertrophie, 13/12/2026) : « Ton année » peut se jouer en un seul film (24/12/2026, `annee-film.js`) ; les autres buts gardent les écrans
   //   pistesDeBlocage  vrai pour Force, Muscle et Les deux : à un exercice qui stagne, une question facultative « où ça lâche ? » puis une PISTE à tester (20/12/2026, décision d'Aurélien ; table `PISTES_DE_BLOCAGE`, `pisteDeBlocage`) ; jamais pour le débutant, Forme, Calisthénie
   //   testParDefaut  la façon proposée d'abord en semaine de mesure : `max` (« Viser mon max ») · `serie` (« Série de mesure ») ; le choix de la personne prime (27/11/2026, Forme seule)
   // ── 18/12/2026 — LA RECO DU COACH PAR SPÉCIALITÉ (`reco.js`, décision d'Aurélien : « sur chaque choix, la reco du coach selon le profil ») ──────────
@@ -289,6 +289,7 @@
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, formats: 'muscle' },
       // 12/12/2026 (décision d'Aurélien) : « sans objectif » commence en Hypertrophie (8-10), plus en Mix ; Hypertrophie entre donc au menu (I37).
       blocs: { menu: 'complet', premier: 'hypertrophie', suivant: 'hypertrophie', grosseParDefaut: false, grosseSurHypProposee: false },
+      filmDeLAnnee: true,
       seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, dechargeFacultative: true }))
   });
   // La clé de fiche : l'une des cinq, sinon `sans_reponse`. `hasOwnProperty` : « toString » ou « constructor » ne sont pas des buts.

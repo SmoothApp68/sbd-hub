@@ -3171,8 +3171,11 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .annee .bar{position:absolute;top:12px;left:14px;right:14px;display:flex;gap:3px;z-index:5}
 .annee .bar i{flex:1;height:3px;border-radius:2px;background:var(--annee-blanc-26);overflow:hidden}
 .annee .bar i b{display:block;height:100%;width:0;background:var(--craie)}
-.annee .partage{position:absolute;top:26px;right:14px;z-index:6;font:600 13px "Archivo",system-ui,sans-serif;color:var(--craie);background:var(--annee-blanc-14);border:1px solid var(--annee-blanc-2e);border-radius:18px;padding:6px 12px}
-.annee .fermer{position:absolute;top:24px;left:10px;z-index:6;width:36px;height:36px;font:400 28px/1 "Archivo",system-ui,sans-serif;color:var(--cendre);background:transparent;border:0;border-radius:18px}
+.annee .partage{position:absolute;top:20px;right:14px;min-height:44px;z-index:6;isolation:isolate;font:600 13px "Archivo",system-ui,sans-serif;color:var(--craie);background:none;border:0;padding:0 13px}
+.annee .partage::before{content:"";position:absolute;inset:7px 0;z-index:-1;border-radius:18px;background:var(--annee-blanc-14);border:1px solid var(--annee-blanc-2e)}
+.annee .fermer{position:absolute;top:20px;left:6px;z-index:6;width:44px;height:44px;font:400 28px/1 "Archivo",system-ui,sans-serif;color:var(--cendre);background:transparent;border:0;border-radius:22px}
+/* sur un téléphone, le bilan prend tout l'écran ; 400 × 800 au plus ailleurs (24/12/2026, L37) */
+@media (max-width:480px){.annee .tel{max-width:none;max-height:none}}
 /* BILANS-V2 §8 — « Ton année » en 3D (bilan3d.js) : un document par écran en iframe, l'ouverture dessinée sur un canevas 2D, une zone de toucher au-dessus. */
 .annee .tel iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden;pointer-events:none;background:transparent}
 .annee .tel iframe.on{visibility:visible}
@@ -3190,10 +3193,10 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .annee .repos[hidden]{display:none}
 .annee .tel .bar{pointer-events:none;transition:opacity .2s}
 .annee .tel.hold .bar{opacity:0}
-.annee .menu-partage{position:absolute;top:62px;right:14px;z-index:7;display:flex;flex-direction:column;gap:6px}
+.annee .menu-partage{position:absolute;top:66px;right:14px;z-index:7;display:flex;flex-direction:column;gap:6px}
 .annee .menu-partage[hidden]{display:none}
 .annee .menu-partage button{font:600 14px "Archivo",system-ui,sans-serif;color:var(--craie);background:var(--annee-blanc-14);border:1px solid var(--annee-blanc-2e);border-radius:18px;padding:8px 18px;min-height:40px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.annee .partage.pret{color:var(--acier);background:var(--or);border-color:var(--or)}
+.annee .partage.pret{color:var(--acier)}.annee .partage.pret::before{background:var(--or);border-color:var(--or)}
 .annee .partage:focus-visible,.annee .btn:focus-visible,.annee .fermer:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 .annee .s{position:absolute;inset:0;padding:76px 26px 44px;display:none;flex-direction:column;justify-content:center;gap:10px}
 .annee .s.on{display:flex}
@@ -3246,7 +3249,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .annee .plaque .lignes{margin-top:10px}.annee .plaque .ligne{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--annee-blanc-1f);font-size:14px}.annee .plaque .ligne .n{color:var(--cendre);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.annee .plaque .ligne .v{font-weight:700;white-space:nowrap}
 .annee .plaque .qui{font-size:14px;color:var(--cendre);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .annee .plaque .an.long{font-size:28px;font-variation-settings:"wdth" 110;line-height:1.1;min-width:0}.annee .plaque .tete:has(.long){flex-direction:column;align-items:flex-start;gap:4px}
-.annee .grille{display:grid;grid-template-columns:1fr 1fr;row-gap:14px;column-gap:16px}
+.annee .grille{display:grid;grid-template-columns:auto auto;row-gap:14px;column-gap:16px}
 .annee .grille>div{min-width:0}
 .annee .grille .k{font-size:13px;color:var(--cendre)}
 .annee .grille .g{font-size:30px;font-weight:850;font-variation-settings:"wdth" 118;color:var(--or);line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}

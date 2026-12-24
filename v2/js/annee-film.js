@@ -79,7 +79,7 @@
     function finir(suivant) {
       if (fini) return;
       fini = true; clearTimeout(veille); racine.removeEventListener('message', recevoir);
-      f.removeAttribute('srcdoc'); f.src = 'about:blank'; f.remove();   // le contexte 3D part avec son document
+      f.remove();   // le contexte 3D part avec son document
       suivant();
     }
     function fermer(ailleurs) { finir(function () { hote.hidden = true; delete hote.dataset.ecran; opts.surFermer(ailleurs === true); }); }

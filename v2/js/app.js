@@ -14734,9 +14734,10 @@
     });
   }
 
-  function demanderRemplacement(iExo) {
+  // `geste` : le geste à noter avec le choix (« Machine prise » ouvre le MÊME catalogue : le choix reste un dépannage du jour, jamais un « Remplacer »).
+  function demanderRemplacement(iExo, geste) {
     fermerVoile();
-    ouvrirCatalogue(null, iExo);
+    ouvrirCatalogue(null, iExo, null, null, geste);
   }
 
   // 15/12/2026 — la zone du remplaçant : le moteur décide (`Moteur.zoneDuRemplacant`), l'app lui donne les faits.
@@ -14892,7 +14893,7 @@
       } : null,
       freres: freres.map(function (f, k) { return choix(f, k); }),
       cousins: cousins.map(function (f, k) { return choix(f, freres.length + k); }),
-      surCatalogue: function () { demanderRemplacement(iExo); }
+      surCatalogue: function () { demanderRemplacement(iExo, 'machine_prise'); }
     };
   }
 
@@ -15322,6 +15323,7 @@
     poserCran(retour);
     var x = planDuSlug(slug);
     var T = Assistant.TEXTES;
+    var puces = Assistant.puces(x && x.consigne ? x.consigne.etat : null);
     var redessiner = function () {
       if (feuille !== f || f.vue !== 'conv') return;
       rendreFeuille();
@@ -15336,21 +15338,25 @@
       if (!q || conv.enCours) return;
       conv.garderFocus = true;
       conv.saisie = '';
-      // 0. Détresse, troubles alimentaires, alimentation, hors sujet : la phrase fixe de `Assistant.REFUS`, aucun envoi (16/12/2026).
-      var refus = Assistant.refusLocal(q);
-      if (refus) { local1(q, refus); return redessiner(); }
-      // 1. Une douleur ne part pas : la bulle locale (ligne fixe d'urgence).
-      if (Assistant.estSante(q)) { local1(q, T.sante, true); return redessiner(); }
-      // 2. Le quota du jour atteint : rien ne part.
-      if (Assistant.resteDuJour() === 0) { local1(q, T.quota); return redessiner(); }
-      if (!enLigneAssistant()) { local1(q, T.reseau); return redessiner(); }
       var contexte = Assistant.contexteDe({
         nom: Modele.nommer(index, slug), x: x,
         groupes: faits.seancesDeLExercice(corpus(), slug),
         salle: Profil.salleDeLExercice(profil, slug, index)
       });
+      // 24/12/2026 — ce qui part est RECOMPOSÉ, comme dans « Parler au coach » (`Parler.epurerQuestion`). Rien ne part : la réponse est locale.
+      var epuree = Parler.epurerQuestion(q, contexte, puces, index, local.alias);
+      if (!epuree) {
+        // 0. Détresse, troubles alimentaires, alimentation, hors sujet : la phrase fixe de `Assistant.REFUS`, aucun envoi (16/12/2026).
+        // 1. Une douleur ne part pas : la bulle locale (ligne fixe d'urgence).
+        var refus = Assistant.refusLocal(q), sante = Assistant.estSante(q);
+        local1(q, refus || (sante ? T.sante : Assistant.REFUS.hors_sujet), !refus && sante);
+        return redessiner();
+      }
+      // 2. Le quota du jour atteint : rien ne part.
+      if (Assistant.resteDuJour() === 0) { local1(q, T.quota); return redessiner(); }
+      if (!enLigneAssistant()) { local1(q, T.reseau); return redessiner(); }
       if (!contexte) { local1(q, T.indisponible); return redessiner(); }
-      var bulle = { q: q, r: null, local: false };
+      var bulle = { q: q, r: null, local: false, note: epuree.ecarte ? Parler.TEXTES.gabaritEcarte : null };
       conv.bulles.push(bulle);
       conv.enCours = true;
       redessiner();
@@ -15379,12 +15385,12 @@
       var session = racine.THClient.obtenir().auth.getSession();
       Promise.resolve(session).then(function (r) {
         var jeton = r && r.data && r.data.session ? r.data.session.access_token : (sessionActive && sessionActive.access_token);
-        return Assistant.demander({ url: cfg.URL, cle: cfg.CLE_PUBLISHABLE, jeton: jeton, question: q, slug: slug, contexte: contexte });
+        return Assistant.demander({ url: cfg.URL, cle: cfg.CLE_PUBLISHABLE, jeton: jeton, question: epuree.phrase, slug: slug, contexte: contexte });
       }).catch(function () { return { genre: 'reseau' }; }).then(fin);
     };
     return Rendu.rendreFeuilleAssistant(cible, {
       titre: T.bouton, nom: Modele.nommer(index, slug), textes: T, mention: T.mention, attente: '\u2026', max: Assistant.MAX_QUESTION,
-      puces: Assistant.puces(x && x.consigne ? x.consigne.etat : null),
+      puces: puces,
       bulles: conv.bulles, saisie: conv.saisie, enCours: conv.enCours,
       reste: texteResteAssistant(),
       surSaisie: function (v) { conv.saisie = v; },
@@ -17368,7 +17374,9 @@
     var r = enSeance ? deLaSeance : routines.filter(function (x) { return x.id === id; })[0];
     if (!r) return;
     var index = catalogueIndexe(), nomme = function (slug) { return Modele.nommer(index, slug); };
-    var face = enSeance ? Seance.routineEtSeance(seance, r) : null;
+    // 24/12/2026 — une séance relue de la base ne sait plus ce qui était prévu : la fiche montre la routine, sans dire « Retiré aujourd'hui » de ce
+    // qui n'a simplement pas encore été fait.
+    var face = enSeance && !Seance.relueDeLaBase(seance) ? Seance.routineEtSeance(seance, r) : null;
     var lettres = {}, n = 0;
     var t = enSeance ? null : tempsDeLaRoutine(r), libre = !seance;
     var lignes = (face ? face.lignes : Seance.routineEtSeance(null, r).lignes).map(function (x) {
@@ -17376,7 +17384,7 @@
       if (g !== null && g !== undefined && !lettres[g]) lettres[g] = String.fromCharCode(65 + n++);
       return { nom: nomme(x.ligne.exercise_slug), superset: lettres[g] || null, series: x.ligne.series, repos: x.ligne.repos_cible_s,
                derniere: enSeance ? null : derniereSeanceDe(x.ligne.exercise_slug),
-               jour: enSeance ? Object.assign({}, x, { suite: x.suite && nomme(x.suite) }) : null, prevision: (t && t.lignes && t.lignes[r.exercices.indexOf(x.ligne)]) || null };
+               jour: face ? Object.assign({}, x, { suite: x.suite && nomme(x.suite) }) : null, prevision: (t && t.lignes && t.lignes[r.exercices.indexOf(x.ligne)]) || null };
     });
     Rendu.rendreFicheRoutine($('feuille-contenu'), {
       nom: r.nom || 'Sans nom', apercu: Routines.apercu(r.exercices, local.exercices), temps: t,
@@ -18741,7 +18749,7 @@
   // Le catalogue sert trois intentions, et c'est lui qui les distingue :
   // ajouter en fin de séance (rien), insérer APRÈS un bloc (`apres`), ou
   // REMPLACER un exercice (`remplace`).
-  function intentionNeuve() { return { apres: null, remplace: null, apercu: null, rattacher: null }; }
+  function intentionNeuve() { return { apres: null, remplace: null, apercu: null, rattacher: null, geste: null }; }
   var intentionCatalogue = intentionNeuve();
 
   // ⚠️ DEUX INDICES, ET RIEN D'AUTRE (chantier 33). Les deux boutons généraux
@@ -18770,13 +18778,14 @@
     return Plan.seriesDeDepart(c ? c.consigne : null, precedentDe(slug), intentionDeLExercice(slug));
   }
 
-  function ouvrirCatalogue(apres, remplace, apercu, rattacher) {
+  // 24/12/2026 — `geste` : le geste noté avec un remplacement en séance (`machine_prise` quand le catalogue s'ouvre depuis « Machine prise »).
+  function ouvrirCatalogue(apres, remplace, apercu, rattacher, geste) {
     // 60-4 — `apercu` : le catalogue ouvert depuis « Remplacer » de l'aperçu du programme construit
     // (`{ i, k, retour }`) : le choix prend la place de CETTE ligne, et `retour` rouvre l'aperçu à la fermeture.
     // 69 — `rattacher` : le nom Hevy à rattacher (ECRAN-PROFIL §2.4 quater). Le MÊME catalogue, ses filtres
     // compris : le choix retourne à l'aperçu de l'import, sans toucher ni séance ni routine.
     intentionCatalogue = { apres: indiceOuNul(apres), remplace: indiceOuNul(remplace), apercu: apercu || null,
-                           rattacher: rattacher || null };
+                           rattacher: rattacher || null, geste: typeof geste === 'string' ? geste : null };
     $('titre-catalogue').hidden = !rattacher;
     $('titre-catalogue').textContent = rattacher ? Import.titreRattacher(rattacher) : '';
     $('pied-rattacher').hidden = !rattacher;
@@ -18975,7 +18984,7 @@
           return allegeePourAjout(avantAjout, exo.slug).then(puisLigneDePlus);
         };
         if (intentionCatalogue.remplace !== null) {
-          return remplacerDansLaSeance(intentionCatalogue.remplace, exo.slug);
+          return remplacerDansLaSeance(intentionCatalogue.remplace, exo.slug, intentionCatalogue.geste);
         }
         // §9.13 (49-C) — HORS ROUTINE, les séries de travail sont posées
         // d'emblée : l'habitude de l'exercice, sinon l'intention. Un

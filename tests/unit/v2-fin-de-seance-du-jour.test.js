@@ -1,0 +1,179 @@
+/**
+ * La fin de séance ne propose que ce que la personne a voulu (24/12/2026,
+ * specs/deltas/2026-12-24-fin-de-seance-machine-prise-et-seance-relue.md).
+ *
+ *   1. Une séance RELUE DE LA BASE ne sait plus ce qui était prévu : elle ne propose rien sur la routine, et la fiche de la routine ne dit pas
+ *      « Retiré aujourd'hui » de ce qui n'a pas encore été fait.
+ *   2. « Machine prise » ne vaut que pour ce jour-là : le dépanneur tient la place de sa ligne, l'exercice repoussé garde son rang de routine,
+ *      et « Reporter sur la routine », touché pour une autre raison, n'emporte rien du dépannage. Un vrai « Remplacer » continue de proposer.
+ */
+const Modele = require('../../v2/js/modele.js');
+require('../../v2/js/semaine.js');
+require('../../v2/js/rendu.js');
+require('../../v2/js/routines.js');
+const S = require('../../v2/js/seance.js');
+const { bac } = require('./aide-bac-app.js');
+
+const fiche = (slug, equipement) => ({ slug, nom: slug, mouvement: slug, equipement, muscles_primaires: ['pectoraux'], muscles_secondaires: [], muscles_stabilisateurs: [] });
+const CATALOGUE = [fiche('couche', 'barre'), fiche('curl', 'haltere'), fiche('triceps', 'poulie'), fiche('curl_poulie', 'poulie'), fiche('curl_machine', 'machine')];
+const ligne = (slug, extra) => Object.assign({ id: 'r-' + slug, exercise_slug: slug, repos_cible_s: 90, note: null, groupe_superset: null, zone: null,
+  series: [1, 2, 3].map(() => ({ type_serie: 'travail', reps: 8, charge_kg: null, duree_s: null, distance_m: null })) }, extra);
+const ROUTINE = (extra) => ({ id: 'R', nom: 'Haut', exercices: [ligne('couche'), ligne('curl', extra), ligne('triceps')].map((l, i) => Object.assign(l, { rang: i })) });
+let n = 0;
+const id = () => 'q' + (++n);
+const neuve = (r) => S.creer({ id: 's1', userId: 'U', routine: r || ROUTINE(), routineDepart: r || ROUTINE(), idSerie: id });
+const valider = (s, jusqua) => Object.assign({}, s, { exercices: s.exercices.map((e, i) => (i < jusqua
+  ? Object.assign({}, e, { series: e.series.map((q) => Object.assign({}, q, { reps: 8, charge_kg: 10, validee_a: '2026-12-24T10:10:00Z' })) }) : e)) });
+const finie = (s) => valider(s, s.exercices.length);
+const dit = (v) => v.ecarts.map((e) => e.type + (e.exercise_slug ? ' ' + e.exercise_slug : ''));
+const ecrit = (v) => v.voulues.map((x) => [x.id, x.exercise_slug, x.repos_cible_s, x.note]);
+// Ce qui part en base, puis ce qui en revient : la ligne de séance et les séries validées, par les fonctions de l'app.
+const relue = (s) => S.reprendre(S.ligneSession(s), Modele.construireBlocs(S.lignes(s), CATALOGUE));
+// « Machine prise » puis un dépanneur : le geste que note l'app (`remplacerDansLaSeance`), puis le remplacement.
+const depanner = (s, i, vers, geste) => S.remplacerExercice(S.noterGeste(s, { geste: geste || 'machine_prise', slug: s.exercices[i].exercise_slug, vers }), i, vers, id);
+
+describe('une séance relue de la base ne propose rien sur la routine', () => {
+  test('la base ne rend que les séries validées : sans le fait « relue », tout le reste se lirait « retiré »', () => {
+    const r = relue(valider(neuve(), 1));
+    expect(r.exercices.map((e) => [e.exercise_slug, e.routine_exercise_id, e.repos_cible_s])).toEqual([['couche', null, null]]);
+    expect(S.relueDeLaBase(r)).toBe(true);
+    // LE CONTRÔLE DISCRIMINANT : la même séance, sans le fait, propose de vider la routine et d'effacer un repos.
+    expect(dit(S.ecartsRoutine(Object.assign({}, r, { relue_de_la_base: false }), ROUTINE()))).toEqual(['repos couche', 'retire curl', 'retire triceps']);
+    expect(S.ecartsRoutine(r, ROUTINE())).toEqual({ ecarts: [], voulues: [] });
+  });
+  test('ce que la personne fait ensuite ne rouvre pas la question : le fait suit la séance', () => {
+    let r = relue(valider(neuve(), 1));
+    r = S.ajouterExercice(r, 'curl_machine', id);
+    r = S.terminer(finie(r), new Date('2026-12-24T11:00:00Z'));
+    expect(S.relueDeLaBase(r)).toBe(true);
+    expect(S.ecartsRoutine(r, ROUTINE()).ecarts).toEqual([]);
+  });
+  test('le fait reste sur le téléphone : il ne part pas en base, et une séance créée ici ne le porte pas', () => {
+    expect(Object.keys(S.ligneSession(relue(valider(neuve(), 1))))).not.toContain('relue_de_la_base');
+    expect(S.relueDeLaBase(neuve())).toBe(false);
+    expect(S.relueDeLaBase(null)).toBe(false);
+  });
+  test('la fiche de la routine : la routine telle quelle, jamais « Retiré aujourd’hui »', () => {
+    const ouvrir = (seance) => {
+      let vue = null;
+      bac({ Object, seance, Seance: S, Modele, catalogueIndexe: () => Modele.indexerExercices(CATALOGUE), routineAuDepart: () => ROUTINE(), routines: [ROUTINE()],
+        Routines: { apercu: () => '' }, local: { exercices: CATALOGUE }, Rendu: { rendreFicheRoutine: (c, v) => { vue = v; } }, $: () => ({}), ouvrirVoile: () => {} },
+      ['ouvrirFicheRoutine']).ouvrirFicheRoutine('R');
+      return vue;
+    };
+    const surLeTelephone = ouvrir(valider(neuve(), 1));
+    expect(surLeTelephone.lignes.map((l) => !!l.jour)).toEqual([true, true, true]);
+    const apres = ouvrir(relue(valider(neuve(), 1)));
+    expect(apres.lignes.map((l) => l.jour)).toEqual([null, null, null]);
+    expect(apres.enPlus).toEqual([]);
+    expect(apres.lignes.map((l) => l.nom)).toEqual(['couche', 'curl', 'triceps']);
+  });
+});
+
+describe('« Machine prise » ne vaut que pour ce jour-là', () => {
+  test('un dépanneur tient la place de sa ligne : ni « retiré », ni « ajouté »', () => {
+    const v = S.ecartsRoutine(finie(depanner(neuve(), 1, 'curl_poulie')), ROUTINE());
+    expect(dit(v)).toEqual([]);
+    expect(v.voulues.map((x) => x.exercise_slug)).toEqual(['couche', 'curl', 'triceps']);
+  });
+  test('un vrai « Remplacer » continue de proposer', () => {
+    expect(dit(S.ecartsRoutine(finie(depanner(neuve(), 1, 'curl_poulie', 'remplacement')), ROUTINE()))).toEqual(['retire curl', 'ajoute curl_poulie']);
+  });
+  test('« Plus tard » : l’exercice repoussé garde son rang de routine, l’ordre n’est pas proposé', () => {
+    let s = S.noterGeste(neuve(), { geste: 'machine_prise', slug: 'curl' });
+    s = S.reordonnerBlocs(s, [[0], [2], [1]]);
+    expect(s.exercices.map((e) => e.exercise_slug)).toEqual(['couche', 'triceps', 'curl']);
+    const v = S.ecartsRoutine(finie(s), ROUTINE());
+    expect(dit(v)).toEqual([]);
+    expect(v.voulues.map((x) => x.exercise_slug)).toEqual(['couche', 'curl', 'triceps']);
+    // Le même ordre sans le geste (« Réorganiser ») reste un choix : il se propose.
+    expect(dit(S.ecartsRoutine(finie(S.reordonnerBlocs(neuve(), [[0], [2], [1]])), ROUTINE()))).toEqual(['ordre']);
+  });
+  test('« Plus tard » sur un superset : le bloc entier revient à sa place, le groupe reste entier', () => {
+    const r = ROUTINE();
+    r.exercices[0].groupe_superset = 1; r.exercices[1].groupe_superset = 1;
+    let s = S.noterGeste(neuve(r), { geste: 'machine_prise', slug: 'couche' });
+    s = S.reordonnerBlocs(s, [[2], [0, 1]]);
+    expect(s.exercices.map((e) => e.exercise_slug)).toEqual(['triceps', 'couche', 'curl']);
+    const v = S.ecartsRoutine(finie(s), r);
+    expect(dit(v)).toEqual([]);
+    expect(v.voulues.map((x) => [x.exercise_slug, x.groupe_superset])).toEqual([['couche', 1], ['curl', 1], ['triceps', null]]);
+  });
+  test('« Reporter », touché pour une autre raison, n’emporte rien du dépannage : la ligne garde son exercice, son repos et sa note', () => {
+    const r = ROUTINE({ note: 'coudes serrés', repos_cible_s: 60 });
+    let s = depanner(neuve(r), 1, 'curl_poulie');
+    // La personne règle le repos du dépanneur, et celui du couché : seul le second est un choix pour la routine.
+    s = Object.assign({}, s, { exercices: s.exercices.map((e, i) => Object.assign({}, e, { repos_cible_s: i === 0 ? 180 : i === 1 ? 45 : e.repos_cible_s })) });
+    const v = S.ecartsRoutine(finie(s), r);
+    expect(dit(v)).toEqual(['repos couche']);
+    expect(ecrit(v)).toEqual([['r-couche', 'couche', 180, null], ['r-curl', 'curl', 60, 'coudes serrés'], ['r-triceps', 'triceps', 90, null]]);
+    expect(v.voulues[1].series).toHaveLength(3);
+  });
+  test('des séries déjà faites avant la machine prise : l’exercice tient sa ligne, le dépanneur n’est pas « ajouté »', () => {
+    let s = neuve();
+    s = Object.assign({}, s, { exercices: s.exercices.map((e, i) => (i === 1 ? Object.assign({}, e, { series: e.series.map((q, k) => (k === 0
+      ? Object.assign({}, q, { reps: 8, charge_kg: 10, validee_a: '2026-12-24T10:05:00Z' }) : q)) }) : e)) });
+    s = depanner(s, 1, 'curl_poulie');
+    expect(s.exercices.map((e) => e.exercise_slug)).toEqual(['couche', 'curl', 'curl_poulie', 'triceps']);
+    const v = S.ecartsRoutine(finie(s), ROUTINE());
+    expect(dit(v)).toEqual([]);
+    expect(v.voulues.map((x) => x.exercise_slug)).toEqual(['couche', 'curl', 'triceps']);
+  });
+  test('un dépanneur remplacé à son tour reste un dépannage ; le dépanneur d’un vrai remplaçant vaut pour ce remplaçant', () => {
+    // Machine prise (curl → poulie), puis « Remplacer » la poulie par la machine : la routine garde son curl.
+    const a = depanner(depanner(neuve(), 1, 'curl_poulie'), 1, 'curl_machine', 'remplacement');
+    expect(dit(S.ecartsRoutine(finie(a), ROUTINE()))).toEqual([]);
+    // « Remplacer » (curl → poulie), puis machine prise (poulie → machine) : le choix de la personne était la poulie.
+    const b = depanner(depanner(neuve(), 1, 'curl_poulie', 'remplacement'), 1, 'curl_machine');
+    const v = S.ecartsRoutine(finie(b), ROUTINE());
+    expect(dit(v)).toEqual(['retire curl', 'ajoute curl_poulie']);
+    expect(v.voulues.map((x) => x.exercise_slug)).toEqual(['couche', 'curl_poulie', 'triceps']);
+  });
+  test('le dépanneur porte le nom d’un exercice de la routine : celui de la routine tient sa propre ligne', () => {
+    // La routine a déjà la poulie plus loin ; « Machine prise » sur le curl propose aussi la poulie.
+    const r = ROUTINE();
+    r.exercices.push(Object.assign(ligne('curl_poulie'), { rang: 3 }));
+    const v = S.ecartsRoutine(finie(depanner(neuve(r), 1, 'curl_poulie')), r);
+    expect(dit(v)).toEqual([]);
+    expect(v.voulues.map((x) => [x.id, x.exercise_slug])).toEqual([['r-couche', 'couche'], ['r-curl', 'curl'], ['r-triceps', 'triceps'], ['r-curl_poulie', 'curl_poulie']]);
+  });
+  test('la marche d’en dessous d’une figure en reprise laisse aussi la ligne telle quelle (même règle)', () => {
+    const r = ROUTINE({ note: 'gainé', repos_cible_s: 150 });
+    const s = S.poserLaRepriseDeFigure(neuve(r), 1, 'curl_poulie', id);
+    expect(s.exercices[1].exercise_slug).toBe('curl_poulie');
+    const v = S.ecartsRoutine(finie(s), r);
+    expect(dit(v)).toEqual([]);
+    expect(ecrit(v)[1]).toEqual(['r-curl', 'curl', 150, 'gainé']);
+  });
+});
+
+describe('le catalogue ouvert depuis « Machine prise » note un dépannage', () => {
+  const jouer = (ouvreur) => {
+    const notes = [];
+    const portee = { Object, seance: neuve(), Seance: Object.assign({}, S, { noterGeste: (s, g) => { notes.push(g); return S.noterGeste(s, g); } }),
+      Moteur: { zoneParCle: () => null }, uuid: id, apresStructure: () => Promise.resolve(), poserLesChauffesDuRemplacant: () => Promise.resolve(),
+      apresLEntreeDUnExercice: () => Promise.resolve(), zoneDuRemplacantDe: () => null, zoneDe: () => null, heriterRoutine: () => {},
+      indiceOuNul: (v) => (typeof v === 'number' && isFinite(v) ? v : null), intentionCatalogue: null };
+    const f = bac(portee, ['demanderRemplacement', 'ouvrirCatalogue', 'remplacerDansLaSeance', 'vueMachinePrise']);
+    ouvreur(f, portee);
+    // Le choix dans le catalogue : ce que fait `choisir` pour un remplacement en séance.
+    f.remplacerDansLaSeance(portee.intentionCatalogue.remplace, 'curl_machine', portee.intentionCatalogue.geste);
+    return notes;
+  };
+  test('« Chercher dans le catalogue » de la feuille « Machine prise » : `machine_prise`, sans rang', () => {
+    const notes = jouer((f, p) => {
+      p.freresDe = () => []; p.cousinsDe = () => [];
+      p.Seance.plusTard = () => ({ possible: false });
+      f.vueMachinePrise([{ exercices: [] }, { exercices: [] }], 1, 1).surCatalogue();
+    });
+    expect(notes).toEqual([{ geste: 'machine_prise', slug: 'curl', vers: 'curl_machine', rang: undefined, lignes: undefined }]);
+  });
+  test('« Remplacer » du menu : `remplacement`, comme avant', () => {
+    const notes = jouer((f) => f.demanderRemplacement(1));
+    expect(notes[0].geste).toBe('remplacement');
+  });
+  test('le choix du catalogue passe le geste de l’intention', () => {
+    const APP = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+    expect(APP).toContain('remplacerDansLaSeance(intentionCatalogue.remplace, exo.slug, intentionCatalogue.geste)');
+  });
+});

@@ -2099,6 +2099,13 @@
                              date: Modele.jourMois(new Date(dernier.debut), new Date().getFullYear()) } : null,
         surChoix: dernier ? function () { afficherRecordsDuMois(Bilan.cleMois(dernier.debut)); } : null
       },
+      // 24/12/2026 — « Tes médailles » : où elles tombent cette année, sous les records. Lire une année d'un coup prend du temps sur un téléphone :
+      // l'écran se peint d'abord, le bloc se pose juste après (`poser` ne fait rien si l'écran a été redessiné ou quitté).
+      medailles: function (poser) {
+        racine.requestAnimationFrame(function () {
+          setTimeout(function () { if (ecranCourant === 'progression') poser(faits.medaillesDuSommaire(corpus(), new Date())); }, 0);
+        });
+      },
       volume: {
         quand: Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche),
         zones: sem.zones,

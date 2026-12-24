@@ -34,8 +34,12 @@ prise de muscle proche, 20 % moitié moins (Lasevicius 2018, lu en résumé) ; a
 
 **Où ça se lit.** Le nom du type est à côté de la médaille partout (récap, détail, bloc, mois, année, fil social), par `Modele.nomsDesTypes`. Le journal `records` ne
 change pas, aucune migration : les types se calculent. Au fil, la médaille d'un ami se lit dans son journal, qui ne dit pas tout : « Nouveau poids » ou
-« Plus de reps à ce poids » quand la raison n'y est pas. `faits.repartitionDesMedailles(corpus, debut, fin)` dit où tombent les médailles (type, exercice, groupe) : la seule source. Elle décrit
+« Plus de reps à ce poids » quand la raison n'y est pas ; une charge portée y dit « Distance » ou « Temps » avec sa charge, jamais « la plus
+lourde » (la base ne rend pas l'ancien record). `faits.repartitionDesMedailles(corpus, debut, fin)` dit où tombent les médailles (type, exercice, groupe) : la seule source. Elle décrit
 les médailles, jamais un point fort ou faible. Points du jeu : 30 par médaille, 20 avant le 11/12/2026 ; personne n'en perd.
+
+**Précisions du 24/12.** Le plafond de 20 reps compare, il ne s'écrit jamais dans la ligne (« 30 kg × 25 »). Au bilan de l'année, le type écrit sous une médaille
+est celui de la série affichée, avant ceux d'une autre série du même jour.
 
 **Retirés** : les niveaux, « N ors gagnés, M encore en titre », la légende à trois lignes, les pastilles du mois.
 

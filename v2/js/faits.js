@@ -1093,6 +1093,19 @@
                groupes: Semaine.repartitionParGroupe(liste.map(function (m) { return m.serie; }), c.exercices)
                  .map(function (g) { return { cle: g.groupe, libelle: g.libelle, n: g.series }; }) };
     }
+    // « TES MÉDAILLES », dans Progression (24/12/2026) : la répartition de l'année en cours, ou de la précédente tant que la nouvelle n'en a aucune ;
+    // `null` sans médaille. Les listes courtes de l'écran : les types d'abord ; l'exercice et le groupe seulement quand il y a assez de médailles.
+    // La part d'un groupe se lit en médailles entières.
+    var LIGNES_DE_TYPES = 4, LIGNES_DE_LISTE = 3;
+    function medaillesDuSommaire(c, maintenant) {
+      var an = maintenant.getFullYear(), r = null;
+      [an, an - 1].some(function (a) { an = a; r = repartitionDesMedailles(c, a + '-01-01', a + '-12-31'); return r.total > 0; });
+      if (!r.total) return null;
+      var assez = r.total >= Modele.MEDAILLES_POUR_UNE_PHRASE;
+      var groupes = r.groupes.map(function (g) { return { cle: g.cle, libelle: g.libelle, n: Math.round(g.n) }; }).filter(function (g) { return g.n > 0; });
+      return { an: an, total: r.total, domine: Modele.typeQuiDomine(r), types: r.types.slice(0, LIGNES_DE_TYPES),
+               exercices: assez ? r.exercices.slice(0, LIGNES_DE_LISTE) : [], groupes: assez ? groupes.slice(0, LIGNES_DE_LISTE) : [] };
+    }
     // Deux séries d'un même exercice : la plus lourde (une aide est négative), puis le plus de reps, puis la plus longue, puis la plus loin.
     function serieMeilleureQue(a, b) {
       var cles = ['charge_kg', 'reps', 'duree_s', 'distance_m'];
@@ -1548,13 +1561,14 @@
     // que soit le nombre de ses records ; ses types dans l'ordre de la phrase
     // (`ORDRE_DES_TYPES`). Rien n'est recalculé : la mesure se relit sur la ligne
     // qui la porte (« 80 kg × 5 »), le nom sur le catalogue.
+    function avecSaCharge(mesure, l) { if (Number(l.charge) > 0) mesure.charge_kg = l.charge; return mesure; }   // une charge portée se dit avec sa charge
     function mesureDuRecord(ls) {
       var de = function (t) { return ls.filter(function (l) { return l.type === t; })[0] || null; };
       var l;
       if ((l = de('charge_a_reps'))) return { charge_kg: l.valeur, reps: l.reps };
       if ((l = de('reps_a_charge'))) return { charge_kg: l.charge, reps: l.valeur };
-      if ((l = de('duree_s'))) return { duree_s: l.valeur };
-      if ((l = de('distance_m'))) return { distance_m: l.valeur };
+      if ((l = de('duree_s'))) return avecSaCharge({ duree_s: l.valeur }, l);
+      if ((l = de('distance_m'))) return avecSaCharge({ distance_m: l.valeur }, l);
       if ((l = de('denivele_m'))) return { denivele_m: l.valeur };
       if ((l = de('etages'))) return { etages: l.valeur };
       if ((l = de('charge_max')) || (l = de('cap'))) return { charge_kg: l.valeur };
@@ -3417,6 +3431,7 @@
       recordsDeLaSerie: recordsDeLaSerie,
       medaillesDeLaListe: medaillesDeLaListe,
       repartitionDesMedailles: repartitionDesMedailles,
+      medaillesDuSommaire: medaillesDuSommaire,
       ancienRecordDeLExercice: ancienRecordDeLExercice,
       recordsDuJour: recordsDuJour,
       recapDeLaSeance: recapDeLaSeance,

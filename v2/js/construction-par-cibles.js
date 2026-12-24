@@ -121,19 +121,19 @@
   // Une ligne dont les séries se règlent : ni famille (reculs, zone lourde), ni durée (cardio, tenue), ni exercice sans reps, ni ANCRE (rôle P : ses séries restent celles du rôle).
   function reglable(l) { return l.role !== 'P' && !l.reculs && !l.zone && !l.duree_s && !l.entretien && Number(l.series) > 0; }
 
-  // 23/12/2026 — CE QU'UNE COUPE ABÎME, la même règle pour les deux endroits qui coupent (le budget de `remplir`, le raccourci du programme). Mettre la ligne `l` à `n` séries
+  // 23/12/2026 — CE QU'UNE COUPE ABÎME, la même règle pour les deux endroits qui coupent (le budget de `remplir`, le raccourci du programme). Mettre la ligne `l` à `n` séries et `rec` reculs
   // (0 : retirée) rend 0 quand la semaine reste en ordre ; 1 quand un groupe dont elle est le muscle principal finit sous le plancher (le détail attendra une semaine plus
   // longue) ; 2 quand un rapport s'aggrave (tirage et poussée, chaîne et quadriceps) ou qu'une priorité est touchée. On coupe toujours dans cet ordre. Lit les routines vivantes.
   function manqueDesRapports(rts, cat) {
     return racine.THEquilibres.rapportsSousLaMarche(rts, cat).reduce(function (a, x) { return a + 1 + Math.max(0, x.seuil * x.b - (x.a - racine.THEquilibres.MARGE_DU_COACH)); }, 0);
   }
   function degatDeLaCoupe(rts, cat, exemptes) {
-    return function (l, n) {
+    return function (l, n, rec) {
       if (liste(exemptes).indexOf(l.exercise_slug) >= 0) return 2;
-      var w = poidsDe(l, cat), avant = Number(l.series), manque = manqueDesRapports(rts, cat);
-      l.series = n;
+      var w = poidsDe(l, cat), avant = Number(l.series), reculs = l.reculs, manque = manqueDesRapports(rts, cat);
+      l.series = n; if (rec !== undefined) l.reculs = rec;
       var vol = volumeDeLaSemaine(rts, cat), pire = manqueDesRapports(rts, cat) > manque + 1e-9;
-      l.series = avant;
+      l.series = avant; l.reculs = reculs;
       return pire ? 2 : Object.keys(PLAGES).every(function (g) {
         return !PLAGES[g].muscles.some(function (m) { return w[m] >= 1; }) || totalDuGroupe(vol, PLAGES[g]) >= racine.THModele.PLANCHER_DE_SERIES - 1e-9;
       }) ? 0 : 1;
@@ -152,14 +152,13 @@
   // deux coupes : le programme qu'on construit et la séance du jour (« J'ai peu de temps », le temps restant).
   function gardienDeLaSemaine(rts, rang, cat, exemptes) {
     var degat = degatDeLaCoupe(rts, cat, exemptes), ligne = function (i) { return rts[rang].exercices[i]; };
-    return { degat: function (i, n) { return ligne(i) ? degat(ligne(i), n) : 0; }, noter: function (i, n) { if (ligne(i)) ligne(i).series = n; } };
+    return { degat: function (i, n, rec) { return ligne(i) ? degat(ligne(i), n, rec) : 0; }, noter: function (i, n, rec) { if (ligne(i)) { ligne(i).series = n; ligne(i).reculs = rec; } } };
   }
-  // Une séance de l'app (`Moteur.structureDeRoutine`) en lignes de la semaine : le même rang ; les reculs et les séries `faites` (`[{ slug, n }]`) en lignes à part, qu'une
-  // coupe ne retire pas.
+  // Une séance de l'app (`Moteur.structureDeRoutine`) en lignes de la semaine : le même rang ; les séries `faites` (`[{ slug, n }]`) en lignes à part, qu'une coupe ne
+  // retire pas.
   function lignesDeLaStructure(structure, faites) {
-    var enPlus = structure.map(function (e) { return { slug: e.slug, n: Number(e.rec) || 0 }; }).concat(liste(faites)).filter(function (x) { return x.n > 0; });
-    return { exercices: structure.map(function (e) { return { exercise_slug: e.slug, series: Number(e.tr) || 0 }; })
-      .concat(enPlus.map(function (x) { return { exercise_slug: x.slug, series: x.n }; })) };
+    return { exercices: structure.map(function (e) { return { exercise_slug: e.slug, series: Number(e.tr) || 0, reculs: Number(e.rec) || 0 }; })
+      .concat(liste(faites).filter(function (x) { return x.n > 0; }).map(function (x) { return { exercise_slug: x.slug, series: x.n }; })) };
   }
   // Les groupes qu'une coupe fait passer sous le repère bas de la semaine (`Modele.PLANCHER_DE_SERIES`), chaque routine comptée une fois ; ceux qui y étaient déjà n'y
   // sont pas. `structures` : toutes les routines du programme ; `apres` : la structure de la séance `rang` après la coupe.

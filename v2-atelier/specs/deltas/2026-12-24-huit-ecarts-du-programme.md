@@ -34,7 +34,7 @@ séances, 30 à 90 minutes, cinq matériels, cinq priorités), avant et après.
 
 ## Ce qui reste, dit
 
-- L'écart 1.17 (un programme refait d'après l'historique perd la grosse série et ses séries plus légères) vient à part : la relecture y a trouvé cinq cas à traiter d'abord.
+- L'écart 1.17 (un programme refait d'après l'historique perd la grosse série et ses séries plus légères) : delta `2026-12-24-grosse-serie-gardee.md`.
 - Un cas de plus sous le repère : Muscle, débutant, 2 séances de 30 minutes, priorité fessiers, pectoraux à moins de quatre séries. La personne a choisi où va son temps.
 - Au poids du corps, 4 séances de 30 minutes avec « Fessiers et ischios » (Force et « Les deux ») : une série de moins que sans la priorité, 13 au lieu de 14 ; la séance est raccourcie après
   l'ajout.

@@ -5910,14 +5910,24 @@
 
     // 3 bis. 193-1 — les séries de recul, juste après les dégressives et AVANT toute grosse série : une de moins par exercice, dans
     // l'ordre de la séance, jamais la dernière (le recul le plus léger de la séance reste ; on ne les retire pas tous d'office).
-    for (var kr = 0; kr < r.length; kr++) {
-      if (intouchable(r[kr])) continue;
-      while (r[kr].rec > 1 && !tient()) {
-        r[kr].rec--;
-        journal.push({ quoi: 'recul', i: kr, slug: r[kr].slug });
+    // 24/12/2026 — dans un programme (`options.degat`), seulement les reculs dont la semaine se passe sans dégât ; les autres attendent leur niveau, après les séries de l'étape 6. Sans
+    // cela, la barre payait tout et un muscle finissait la semaine à deux séries quand les isolations gardaient les leurs.
+    var degat = options && options.degat, noter = options && options.noter;
+    var niveaux = typeof degat === 'function' ? DEGATS_DE_COUPE : DEGATS_DE_COUPE.slice(-1);
+    var permiseA = function (niveau, i, n, rec) { return niveau === DEGAT_MAX || degat(i, n, rec) <= niveau; };
+    var coupee = function (i, n, rec) { if (typeof noter === 'function') noter(i, n, rec); };
+    var couperLesReculs = function (niveau) {
+      for (var kr = 0; kr < r.length; kr++) {
+        if (intouchable(r[kr])) continue;
+        while (r[kr].rec > 1 && !tient() && permiseA(niveau, kr, r[kr].tr, r[kr].rec - 1)) {
+          r[kr].rec--;
+          coupee(kr, r[kr].tr, r[kr].rec);
+          journal.push({ quoi: 'recul', i: kr, slug: r[kr].slug });
+        }
       }
-      if (tient()) return fin();
-    }
+    };
+    couperLesReculs(niveaux[0]);
+    if (tient()) return fin();
 
     // 188-2 — L'ORDRE DE COMPRESSION (notre choix, inspiré d'Iversen 2021), aux étapes 4 à 7 :
     //   4. grouper des exercices en supersets (deux isolations voisines, sans muscle en commun) ;
@@ -5965,27 +5975,26 @@
 
     // 6. une série de travail en moins, à chaque tour : la plus basse priorité, puis le plus de séries, puis le plus loin.
     // Plancher : 2 séries. Un exercice sans muscle n'est jamais coupé, ni un grand mouvement.
-    // `options.degat(i, n)` (facultatif, une séance du programme, `THCibles.gardienDeLaSemaine`) : ce que la coupe abîme dans la semaine, de 0 (rien) à 2 (l'équilibre ou une
+    // `options.degat(i, n, rec)` (facultatif, une séance du programme, `THCibles.gardienDeLaSemaine` ; `n` séries et `rec` reculs qui resteraient) : ce que la coupe abîme dans la semaine, de 0 (rien) à 2 (l'équilibre ou une
     // priorité). Les étapes 6 et 7 se jouent d'abord avec les coupes sans dégât, puis avec les suivantes : le détail part avant l'équilibre de la semaine.
-    var degat = options && options.degat, noter = options && options.noter;
-    (typeof degat === 'function' ? DEGATS_DE_COUPE : DEGATS_DE_COUPE.slice(-1)).forEach(function (niveau) {
-    var permise = function (i, n) { return niveau === DEGAT_MAX || degat(i, n) <= niveau; };
-    var coupee = function (i, n) { if (typeof noter === 'function') noter(i, n); };
+    niveaux.forEach(function (niveau) {
+    var permise = function (i, n, rec) { return permiseA(niveau, i, n, rec); };
     for (;;) {
       if (tient()) return;
       var choix = -1, cle = null;
       r.forEach(function (e, i) {
         if (!aDesMuscles(e) || !libre(e)) return;
         var p = priorite(e, i);
-        if (e.tr <= (p === PRIORITE_ISOLATION ? PLANCHER_ISOLATION : PLANCHER_COMPOSE) || !permise(i, e.tr - 1)) return;
+        if (e.tr <= (p === PRIORITE_ISOLATION ? PLANCHER_ISOLATION : PLANCHER_COMPOSE) || !permise(i, e.tr - 1, e.rec)) return;
         var c = [p, -e.tr, -i];
         if (avantDans(c, cle)) { choix = i; cle = c; }
       });
       if (choix < 0) break;
       r[choix].tr--;
-      coupee(choix, r[choix].tr);
+      coupee(choix, r[choix].tr, r[choix].rec);
       journal.push({ quoi: 'serie', i: choix, slug: r[choix].slug });
     }
+    couperLesReculs(niveau);   // un grand mouvement ne cède qu'après les séries des isolations, à dégât égal
 
     // 7. une ISOLATION redondante (avec ses chauffes), seulement si chacun de ses muscles principaux est muscle principal d'un
     // autre exercice gardé ; jamais le premier, jamais un exercice sans muscle principal, jamais un polyarticulaire.
@@ -5997,13 +6006,13 @@
         var couvert = e.prim.every(function (m) {
           return r.some(function (f, j) { return j !== i && f.tr > 0 && f.prim.indexOf(m) >= 0; });
         });
-        if (!couvert || !permise(i, 0)) return;
+        if (!couvert || !permise(i, 0, 0)) return;
         var c = [priorite(e, i), -i];
         if (avantDans(c, cleR)) { retire = i; cleR = c; }
       });
       if (retire < 0) break;
       r[retire].ch = 0; r[retire].tr = 0; r[retire].deg = 0; r[retire].rec = 0;
-      coupee(retire, 0);
+      coupee(retire, 0, 0);
       journal.push({ quoi: 'retire', i: retire, slug: r[retire].slug });
       // 23/12/2026 (GEN-11) — l'exercice retiré faisait la paire d'un superset : l'autre redevient une série classique et reprend son repos.
       var seul = r.filter(function (e, i) { return i !== retire && r[retire].groupe !== null && e.groupe === r[retire].groupe && e.ch + e.tr + e.deg + e.rec > 0; });
@@ -10699,12 +10708,26 @@
     for (var i = 0; i < ZONES.length; i++) if (n >= ZONES[i].bas && n <= ZONES[i].haut) return i;
     return -1;
   }
+  // À qui, et sur quoi, une grosse série suivie de séries plus légères se donne : la fiche du but, jamais une population protégée, seulement une barre. UNE porte, pour la
+  // proposition et pour un programme refait d'après l'historique (`reculsGardes`). `o` : { objectif, plus65, debutant, famille }.
+  function reculsPossibles(o) {
+    var x = o || {};
+    return !!Modele().specialiteDe(x.objectif).reculs && !populationProtegee({ plus65: x.plus65 === true, debutant: x.debutant === true, objectif: x.objectif }) &&
+      plancherDeBarre(x.famille === undefined ? null : x.famille) !== null;
+  }
+  // La zone d'une grosse série qui peut être suivie de séries plus légères : Lourd ou Mix (la force). Hypertrophie et au-delà n'en ont pas. -1 : aucune.
+  function zoneDeLaGrosse(reps) { var i = zoneDesReps(reps); return i >= 0 && i < 2 ? i : -1; }
+  // 24/12/2026 (écart 1.17) — un programme refait d'après l'historique garde-t-il la grosse série et ses séries plus légères ? La porte de la proposition, puis les reps : un recul que
+  // la personne a marqué (`dits`) a déjà son écart appris ; un recul lu dans des séries ordinaires se garde seulement si la table sait lui donner une charge (`pctDuMax`). Au-delà,
+  // l'écart de 10 % en écrivait une intenable (90 kg × 20 après 100 kg × 5). `forme` : { reps, reps_recul, dits }.
+  function reculsGardes(o, forme) {
+    var f = forme || {};
+    return reculsPossibles(o) && (f.dits === true || (zoneDeLaGrosse(f.reps) >= 0 && pctDuMax(f.reps_recul, RECUL_MARGE_VISEE) !== null));
+  }
   function propositionDeReculs(o) {
     var x = o || {};
+    if (!reculsPossibles(x)) return null;
     var niveau = Modele().specialiteDe(x.objectif).reculs;
-    if (!niveau) return null;
-    if (populationProtegee({ plus65: x.plus65 === true, debutant: x.debutant === true, objectif: x.objectif })) return null;
-    if (plancherDeBarre(x.famille === undefined ? null : x.famille) === null) return null;
     var series = Array.isArray(x.series) ? x.series : [];
     var reculs = series.filter(function (s) { return Modele().estRecul(s); });
     var travail = series.filter(function (s) { return Modele().estTravailHorsRecul(s); });
@@ -10716,9 +10739,8 @@
         pastilles: (function () { var ze = zoneDesReps(travail.length ? travail[0].reps : null); return ze < 0 ? null : pastillesDeReserve({ zone: ZONES[ze].cle, famille: x.famille, menager: x.menager === true, choisie: x.choisie }); })() });
     }
     if (travail.length < 3) return null;
-    var i = zoneDesReps(travail[0].reps);
-    // la grosse série reste en Lourd ou en Mix (la zone force) : Hypertrophie et au-delà n'ont pas de « série plus légère » à proposer
-    if (i < 0 || i >= 2) return null;
+    var i = zoneDeLaGrosse(travail[0].reps);
+    if (i < 0) return null;
     var reserve = reserveVisee({ zone: ZONES[i].cle, role: 'ligne' });
     var nbR = travail.length - 1, repsR = ZONES[i + 1].haut;
     return Object.assign(base, { etat: 'propose', series: travail.length, reculs: nbR, reps: nombre(travail[0].reps),
@@ -18140,7 +18162,7 @@
     dechargeParDefaut: dechargeParDefaut,
     invitationDeReculs: invitationDeReculs,
     cleDeReculs: cleDeReculs,
-    propositionDeReculs: propositionDeReculs,
+    propositionDeReculs: propositionDeReculs, reculsGardes: reculsGardes, RECUL_PART: RECUL_PART,
     chargesEstimeesDesReculs: chargesEstimeesDesReculs,
     cleDeReserveGrosse: cleDeReserveGrosse,
     reserveChoisieDeLExercice: reserveChoisieDeLExercice,

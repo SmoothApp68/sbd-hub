@@ -7141,6 +7141,11 @@
     return PHRASES_DU_REGIME[r.genre](Modele().jourCourt(String(r.debut), regle('regime.debut')));
   }
 
+  // 24/12/2026 (les essais guidés) — d'où part la séance d'après une première séance : `kg`, la charge de sa vraie consigne (`calageDuPlan`) ; `faite`, celle qu'on vient de nommer (« là »).
+  function annonceDuDepart(kg, faite) {
+    return nombre(kg) === null ? '' : 'La prochaine fois, je pars de ' + (memeCharge(kg, faite) ? 'là' : enKg(kg)) + '.';
+  }
+  function annonceSiTuTArretes(kg) { return nombre(kg) === null ? '' : 'Si tu t’arrêtes, je pars de ' + enKg(kg) + ' la prochaine fois. '; }
   // ══ FIN DE L'ANNONCE ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
   // 24/12/2026 — UNE SEULE SÉRIE DE TRAVAIL AUJOURD'HUI (une grosse série, suivie ou non de séries plus légères) : la consigne se calcule sur les séries de la dernière séance,
@@ -13536,33 +13541,6 @@
     return { charge: c, crans: pris };
   }
 
-  // 15/12/2026 (décision d'Aurélien, MOTEUR « Delta du 15/12/2026 — les chauffes du calage ») — À LA FIN DU CALAGE, le coach PROPOSE (jamais ne reclasse) de ranger en chauffe
-  // les premières séries : la 1re série de travail dont les reps tombent de 2 ou plus sous la cible marque le début du travail réel (elle reste du travail) ; les séries
-  // d'avant à MOINS de 85 % de sa charge sont proposées, à partir de 2 séries d'avant. Convention [K] : aucune source ne la prouve (la perte de vitesse des études se mesure
-  // dans une série, pas entre séries enchaînées). `entree` : { cible, series: [{ charge, reps, chauffe }] } dans l'ordre (les séries validées de l'exercice).
-  // Rend `{ iRatee, indices, charge }` (positions dans `series`) ou `null` : cible tenue partout, une seule série, moins de 2 séries avant, aucune sous le seuil.
-  var CHAUFFES_DU_CALAGE_ECART = 2, CHAUFFES_DU_CALAGE_PART = 0.85, CHAUFFES_DU_CALAGE_AVANT_MIN = 2;
-  function chauffesDuCalage(entree) {
-    var o = entree || {}, cible = nombre(o.cible), series = Array.isArray(o.series) ? o.series : [];
-    if (cible === null || !(cible >= 1)) return null;
-    var travail = [];
-    series.forEach(function (sr, i) {
-      var ch = nombre(sr && sr.charge), r = nombre(sr && sr.reps);
-      if (!sr || sr.chauffe === true || ch === null || !(ch > 0) || r === null) return;
-      travail.push({ i: i, charge: ch, reps: r });
-    });
-    var iRatee = -1;
-    for (var k = 0; k < travail.length; k++) {
-      // Un zéro rep a SA réaction (Z1/Z2) : il ne marque pas le début du travail ici.
-      if (travail[k].reps >= 1 && travail[k].reps <= cible - CHAUFFES_DU_CALAGE_ECART) { iRatee = k; break; }
-    }
-    if (iRatee < CHAUFFES_DU_CALAGE_AVANT_MIN) return null;
-    var ref = travail[iRatee].charge;
-    var indices = travail.slice(0, iRatee).filter(function (t) { return t.charge < ref * CHAUFFES_DU_CALAGE_PART - 1e-9; }).map(function (t) { return t.i; });
-    if (!indices.length) return null;
-    return { iRatee: travail[iRatee].i, indices: indices, charge: ref };
-  }
-
   // `entree` : { equipement, salle, mesure, reps (celles de la routine), debutant, habituelle, prochain: 'travail' | 'chauffe',
   //   series: [{ charge, reps, ressenti, chauffe }] } — les séries DÉJÀ VALIDÉES de l'exercice, dans l'ordre. Le nombre de séries
   // vient de la séance vivante (routine, personne, coach) : le calage n'en crée, n'en ajoute ni n'en retire jamais ; il propose
@@ -13858,7 +13836,7 @@
     });
     var r = { mode: mode, n: n, faites: k, plancher: o.plancher, equipement: o.equipement || null, plafond: plafondDuCalage(prudence), unCran: prudence.unCran, prudence: null,
               recherche: 'large', saut: CALAGE_SAUT_RECHERCHE,
-              habituelle: hab, suivante: null, rangLue: null, question: false, plusLourdeReussie: null, approcheRestante: chauffeProchaine,
+              habituelle: hab, suivante: null, encadree: null, auPlancher: null, essai: travaillees.length + 1, rangLue: null, question: false, plusLourdeReussie: null, approcheRestante: chauffeProchaine,
               // Les lignes de chauffe de l'exercice ; non données : celles déjà faites, et celle qui vient.
               chauffes: nombre(o.chauffes) !== null ? nombre(o.chauffes) : faites.length - travaillees.length + (chauffeProchaine ? 1 : 0) };
     var reussies = travaillees.filter(function (s) { return nombre(s.reps) !== null && nombre(s.reps) >= n; });
@@ -13943,7 +13921,16 @@
       var apresLo = cranDuCalage(o.equipement, o.salle, lo);
       if (m.charge >= hi - 1e-9 || m.charge < lo - 1e-9 || (apresLo !== null && apresLo >= hi - 1e-9)) { m = { charge: lo, crans: 0, precedente: charge }; pq = lo < charge - 1e-9 ? 'retour' : 'entre_deux'; }
     }
-    r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, crans: m.crans, depuis: charge, precedente: m.precedente, cible: m.cible === undefined ? null : m.cible, repsFaites: repsFaites, bande: lecture.bande, ratee: hi };
+    // 24/12/2026 (les essais guidés) — la charge ENCADRÉE : elle a tenu, et le cran juste au-dessus vient d'échouer (0 rep compris) : il n'y a plus rien à chercher.
+    var auDessus = lo === null ? null : cranDuCalage(o.equipement, o.salle, lo), haute = borne === null ? hi : hi === null ? borne : Math.min(hi, borne);
+    if (auDessus !== null && haute !== null && haute > lo && auDessus >= haute - 1e-9) r.encadree = lo;
+    // Trop lourd, et rien de plus léger sur ce matériel : le plan en fait une carte à la barre (« La barre est trop lourde pour l'instant »).
+    // Mais une série à cette charge (ou plus lourde) qui a déjà tenu dit que ce n'est pas la barre, c'est la fatigue des séries d'avant : la charge est la bonne.
+    if (pq === 'plus_bas' || (repsFaites === 0 && charge <= o.plancher + 1e-9)) {
+      if (lo !== null && lo >= charge - 1e-9) r.encadree = lo;
+      else r.auPlancher = { charge: charge, reps: repsFaites, bande: lecture.bande };
+    }
+    r.suivante = { charge: m.charge, reps: reps, role: role, pourquoi: pq, ressenti: derniere.ressenti || null, crans: m.crans, depuis: charge, precedente: m.precedente, cible: m.cible === undefined ? null : m.cible, repsFaites: repsFaites, bande: lecture.bande, ratee: hi };
     return bornerLeCalage(o, r, borne);
   }
 
@@ -13961,59 +13948,104 @@
     return r;
   }
 
+  // 24/12/2026 (les essais guidés, maquette validée) — OÙ EN EST LA RECHERCHE après les séries de travail déjà faites (`entree.series`) ; `r` : `calagePremiereFois(entree)`.
+  // `{ etat, charge, reps, ressenti, bande }`, ou `null` sans série de travail. `trouvee` : la charge est encadrée, ou `chargeTrouvee` le dit de la dernière série (la même
+  // lecture que la séance d'après) ; `inconnue` : dans la fourchette, sans effort noté ; `pas_encore` : trop léger, ou trop lourd. Ne change aucune charge.
+  function issueDuCalage(r, entree) {
+    var faites = ((entree && entree.series) || []).filter(function (s) { return s && !s.chauffe && nombre(s.charge) !== null && nombre(s.reps) !== null; });
+    if (!r || !faites.length) return null;
+    var der = faites[faites.length - 1], etat;
+    var lecture = lectureDesRepsDuCalage(nombre(der.reps), r.n, null);
+    if (nombre(r.encadree) !== null) {
+      etat = 'trouvee';
+      der = faites.filter(function (s) { return memeCharge(nombre(s.charge), r.encadree) && nombre(s.reps) >= lecture.bande.bas; }).pop() || der;
+    } else if (nombre(der.reps) === 0) etat = 'pas_encore';
+    else {
+      var v = chargeTrouvee([{ reps: nombre(der.reps), reserve: der.ressenti ? Palier().reserveDeSerie({ ressenti: der.ressenti }) : null, nouvelle: true }], r.n).verdict;
+      etat = v === VERDICTS_DE_CHARGE.trouvee ? 'trouvee' : v === VERDICTS_DE_CHARGE.inconnue ? 'inconnue' : 'pas_encore';
+    }
+    return { etat: etat, charge: nombre(der.charge), reps: nombre(der.reps), ressenti: der.ressenti || null, bande: lecture.bande };
+  }
+
   // « Une série de chauffe de 5 », « Trois séries de chauffe de 5, en montant » : le nombre est celui des lignes à l'écran, jamais un nombre écrit d'avance.
   function phraseDesApproches(n) {
     var mot = Modele().enLettres(Math.max(1, nombre(n) || 1), 'f');
     return mot.charAt(0).toUpperCase() + mot.slice(1) + (n > 1 ? ' séries' : ' série') + ' de chauffe de ' + CALAGE_REPS_APPROCHE + (n > 1 ? ', en montant' : '');
   }
 
-  // Les mots du calage (VOIX-DU-COACH : un fait, « tu », jamais un bravo). Aucun nombre de séries : la proposition suit ta réserve.
+  // Les mots de la recherche (VOIX-DU-COACH : un fait, « tu », jamais un bravo). Aucun nombre de séries : la proposition suit ta réserve.
+  // 24/12/2026 (les essais guidés, maquette validée) — LA CHARGE EN TITRE (« Essai 2 : 27,5 kg × 10 »), sa raison dessous, et une vraie fin : « Ta charge », « Pas encore ta
+  // charge » ou la dernière série quand l'effort n'est pas noté. `c` : le calage du plan, avec `issue` (`issueDuCalage`), `finie` (toutes les lignes validées), `tapee` (la charge
+  // que la personne vient d'écrire), `prochaineFois` (la charge d'où part la séance d'après), `essaiPropose` et `barrePropose` (les cartes que le plan pose).
+  function faitDuCalage(s, sansEffort) {
+    var reste = sansEffort ? null : Palier().motDeReserve(s.ressenti);
+    return chargeFois(s.charge, s.reps) + (reste !== null ? ', ' + reste + ' en réserve' : ', pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées');
+  }
+  function raisonDuCalage(c, s) {
+    var ecart = Math.abs(s.charge - s.depuis), pas = s.crans > 1 ? 'de ' + enKg(ecart) : 'd’un cran';
+    var fait = nombre(s.repsFaites) !== null && s.bande ? { charge: s.depuis, reps: s.repsFaites, ressenti: s.ressenti, bande: s.bande } : null;
+    switch (s.pourquoi) {
+      case 'plancher': return (c.equipement === 'barre' ? 'La barre vide, pour commencer.' : 'La charge la plus légère, pour commencer.') +
+        (c.mode === 'debutant' ? ' Tu connais déjà une charge facile ? Tape-la, je pars de là.' : '');
+      case 'habituelle': return 'Je pars de là, et je m’ajuste à ce que tu fais.';
+      case 'habituelle_bas': return 'Tu as dit ' + enKg(s.declaree) + ' : je pars d’un cran en dessous, et je corrige dès la première série.';
+      case 'rouvert': return s.crans === 0 ? enKg(s.depuis) + ' la dernière fois : je ne sais pas encore si c’est ta charge. Dis-moi combien de reps de plus après ta série.'
+        : s.charge < s.depuis - 1e-9 ? enKg(s.depuis) + ' était trop lourd : je repars à ' + enKg(s.charge) + ' et je corrige dès la première série.'
+        : enKg(s.depuis) + ' la dernière fois : je pars de là et je corrige dès la première série.';
+      case 'borne': return enKg(s.borne) + ' est resté à 0 rep : je propose ' + enKg(s.charge) + '.';
+      case 'entre_deux': return enKg(s.ratee) + ' était trop lourd : je garde ' + enKg(s.charge) + '.';
+      case 'en_montant': return 'Je monte ' + pas + '.';
+      // Les reps décident : l'effort noté ne se dit que quand il explique la montée ou la charge gardée, jamais une descente.
+      case 'facile': case 'un_cran': return fait ? faitDuCalage(fait) + ' : je monte ' + pas + '.' : 'Je monte ' + pas + '.';
+      case 'trop_lourd': return faitDuCalage(fait, true) + ' : je descends ' + pas + '.';
+      case 'retour': return faitDuCalage(fait, true) + ' : je reviens à ' + enKg(s.charge) + ', qui tenait.';
+      case 'plus_bas': return faitDuCalage(fait, true) + '. Je n’ai pas plus léger ici : je garde cette charge.';
+      case 'tenue': return fait ? faitDuCalage(fait) + ' : je garde cette charge.' + (fait.ressenti ? '' : ' Dis-moi combien il t’en restait.') : null;
+      default: return 'Sans ta réponse, je garde cette charge.';
+    }
+  }
   function libellesCalage(c) {
     if (!c) return null;
-    var n = c.n;
-    if (c.mode === 'habituelle' && c.faites === 0) {
-      return { titre: 'Ta charge habituelle', consigne: 'Je pars de là, et je m’ajuste à ce que tu fais.',
-               question: 'Ta charge habituelle ?', pour: 'Pour ' + Modele().repsTexte(n) + ' environ', passer: 'Je ne sais pas',
-               pourquoi: null };
-    }
-    // 23/12/2026 (M51) — la recherche du jour est finie : un fait, plus aucune consigne (la question d'effort, si elle est due, garde ses mots).
-    var fin = c.fini && c.fini.charge !== null && c.fini.reps !== null ? c.fini : null;
-    // 26/11/2026 — « approches » ne se dit que s'il en reste une à faire (`approcheRestante`) ; sinon la phrase est celle de la charge déclarée.
-    var consigne = c.mode === 'approches' && c.approcheRestante
-      ? phraseDesApproches(c.chauffes) + ' ; puis, après chaque série, dis-moi combien il t’en restait : je te propose la suivante.'
-      : 'Après chaque série, dis-moi combien il t’en restait : je te propose la suivante.';
-    var s = c.suivante, pourquoi = null;
-    if (s) {
-      if (s.pourquoi === 'plancher') pourquoi = c.equipement === 'barre' ? 'Commence à la barre vide.' : 'Commence au plus petit cran.';
-      else if (s.pourquoi === 'en_montant') pourquoi = 'Je monte ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
-      // 22/12/2026 — les mots disent les REPS FAITES contre la fourchette de la ligne (le fait qui décide), jamais une réserve qui n'a pas été donnée.
-      else if (s.pourquoi === 'facile' || s.pourquoi === 'un_cran') {
-        var cr = s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran';
-        pourquoi = s.repsFaites !== undefined && s.repsFaites !== null && s.bande
-          ? 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées : je monte ' + cr + '.'
-          : 'Il t’en restait beaucoup : je monte ' + cr + '.';
+    var s = c.suivante, f = c.issue || null, titre = 'On trouve ta charge', consigne = null, pourquoi = null;
+    var suite = ' ' + annonceDuDepart(c.prochaineFois, f && f.charge);
+    if (c.auPlancher && c.equipement === 'barre' && (c.barrePropose || !s)) {
+      titre = 'La barre est trop lourde pour l’instant';
+      pourquoi = faitDuCalage(c.auPlancher, true) + '. Il n’y a pas plus léger à cette barre.' + (c.finie ? suite : '');
+    } else if (c.finie && f) {
+      var reste = Palier().motDeReserve(f.ressenti);
+      if (f.etat === 'trouvee') {
+        titre = 'Ta charge : ' + chargeFois(f.charge, f.reps);
+        pourquoi = (reste !== null ? 'Il t’en restait ' + reste + '.' : '') + suite;
+      } else if (f.etat === 'inconnue') {
+        titre = 'Ta dernière série : ' + chargeFois(f.charge, f.reps);
+        pourquoi = 'Dis-moi combien il t’en restait : je saurai si c’est ta charge.' + suite;
+      } else {
+        titre = 'Pas encore ta charge';
+        // Trop lourd : les reps visées le disent ; trop léger : ce qu'il restait.
+        pourquoi = (reste !== null && f.reps >= f.bande.bas ? chargeFois(f.charge, f.reps) + ', et il t’en restait ' + reste : faitDuCalage(f, true)) + '.' + (c.essaiPropose ? '' : suite);
       }
-      else if (s.pourquoi === 'trop_lourd') pourquoi = 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées : je descends ' + (s.crans > 1 ? 'de ' + nombreFr(s.crans) + ' crans' : 'd’un cran') + '.';
-      else if (s.pourquoi === 'rouvert') pourquoi = s.crans === 0 ? enKg(s.depuis) + ' la dernière fois : je ne sais pas encore si c’est ta charge. Dis-moi combien de reps de plus après ta série.' : s.charge < s.depuis - 1e-9 ? enKg(s.depuis) + ' était trop lourd : je repars à ' + enKg(s.charge) + ' et je corrige dès la première série.'
-        : enKg(s.depuis) + ' la dernière fois : je pars de là et je corrige dès la première série.';
-      else if (s.pourquoi === 'habituelle_bas') pourquoi = 'Tu as dit ' + enKg(s.declaree) + ' : je pars d’un cran en dessous, et je corrige dès la première série.';
-      else if (s.pourquoi === 'borne') pourquoi = enKg(s.borne) + ' est resté à 0 rep : je propose ' + enKg(s.charge) + '.';
-      // Une raison par décision : « dans ta fourchette » ne se dit que si les reps y sont.
-      else if (s.pourquoi === 'retour') pourquoi = 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées : je reviens à ' + enKg(s.charge) + ', qui tenait.';
-      else if (s.pourquoi === 'entre_deux') pourquoi = enKg(s.ratee) + ' était trop lourd : je garde ' + enKg(s.charge) + '.';
-      else if (s.pourquoi === 'plus_bas') pourquoi = 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées, et je n’ai pas plus léger ici : je garde cette charge.';
-      else if (s.pourquoi === 'tenue') {
-        var su = s.repsFaites !== undefined && s.repsFaites !== null && s.bande;
-        pourquoi = su && s.repsFaites >= s.bande.bas && s.repsFaites <= s.bande.haut
-          ? 'Tu en as fait ' + s.repsFaites + ', dans ta fourchette (' + s.bande.bas + ' à ' + s.bande.haut + ') : je garde cette charge.'
-          : su ? 'Tu en as fait ' + s.repsFaites + ' pour ' + s.bande.bas + ' à ' + s.bande.haut + ' visées : je garde cette charge.' : 'Il t’en restait peu : je garde cette charge.';
-      }
-      else if (s.pourquoi === 'sans_reponse') pourquoi = 'Sans ta réponse, je garde cette charge.';
-    }
+    } else if (nombre(c.tapee) !== null) {
+      titre = 'Essai ' + c.essai + ' : ' + chargeFois(c.tapee, c.n);
+      pourquoi = 'Je pars de là, et je m’ajuste à ce que tu fais.';
+    } else if (s) {
+      if (s.role !== CALAGE_ROLE_APPROCHE) titre = (f && f.etat === 'trouvee' && memeCharge(s.charge, f.charge) ? 'Ta charge : ' : 'Essai ' + c.essai + ' : ') + chargeFois(s.charge, s.reps);
+      pourquoi = raisonDuCalage(c, s);
+    } else if (f && f.etat === 'trouvee') titre = 'Ta charge : ' + chargeFois(f.charge, f.reps);   // après 0 rep, la réaction à l'échec a la parole : le titre garde la charge
+    pourquoi = pourquoi && pourquoi.trim() || null;
+    // « approches » ne se dit que s'il en reste une à faire (`approcheRestante`).
+    if (c.mode === 'approches' && c.approcheRestante) consigne = phraseDesApproches(c.chauffes) + ' ; puis, après chaque série, dis-moi combien il t’en restait : je te propose la suivante.';
     // 18/12/2026 — l'explication de la question d'effort (les 3 premières séries de la 1re séance, `x.calage.explique` du plan) : la note d'effort s'apprend sur la série, au moment où elle sert.
-    return { titre: fin ? (fin.trouvee ? 'Ta charge de départ : ' : 'Ta dernière série : ') + enKg(fin.charge) + ' × ' + fin.reps + '.' : 'On trouve ta charge', consigne: fin ? null : consigne, question: 'Il t’en restait combien ?', pour: null, passer: null, pourquoi: pourquoi,
+    return { titre: titre, consigne: consigne, question: 'Il t’en restait combien ?', pour: null, passer: null, pourquoi: pourquoi,
       explication: 'Je règle la charge de la série suivante sur tes reps, et sur ta réponse quand tu me la donnes. Plus tu en fais au-dessus de la visée, plus je monte.',
       zero: '0 = tu n’aurais pas pu en faire une de plus, même en forçant.' };
+  }
+  // Les deux cartes de la recherche : leurs mots, jamais ceux du rendu.
+  function carteEssaiDePlus(essai, prochaineFois) {
+    return { oui: 'Un essai de plus : ' + chargeFois(essai.charge, essai.reps), non: 'M’arrêter là',
+      detail: annonceSiTuTArretes(prochaineFois) + 'Ta routine ne change pas.' };
+  }
+  function carteBarreTropLourde(barre) {
+    return { halteres: 'Prendre des haltères', salle: barre > Math.min.apply(null, BARRES_PROPOSEES) ? 'Une barre plus légère de ma salle' : null, garder: 'Garder cette barre' };
   }
 
   // ══ §9.10 (53-1) — LE REPORT DE CHARGE AU CHANGEMENT DE ZONE ══════════════
@@ -17934,7 +17966,7 @@
     reposReel: reposReel, reposReelHabituel: reposReelHabituel,
     CHUTE_DE_REPS: CHUTE_DE_REPS, SEANCES_DE_CHUTE: SEANCES_DE_CHUTE, reposCourt: reposCourt, REPOS_COURT_SANS_CIBLE_S: REPOS_COURT_SANS_CIBLE_S, REPOS_COURT_PART: REPOS_COURT_PART,
     consigneDepartRoutine: consigneDepartRoutine,
-    calagePremiereFois: calagePremiereFois, chauffesSansCharge: chauffesSansCharge, chargeTrouvee: chargeTrouvee, chauffesDuCalage: chauffesDuCalage, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
+    calagePremiereFois: calagePremiereFois, chauffesSansCharge: chauffesSansCharge, chargeTrouvee: chargeTrouvee, issueDuCalage: issueDuCalage, carteEssaiDePlus: carteEssaiDePlus, carteBarreTropLourde: carteBarreTropLourde, libellesCalage: libellesCalage, plancherDuCalage: plancherDuCalage,
     plafondDuCalage: plafondDuCalage, sautDeRecherche: sautDeRecherche, CALAGE_SAUT_RECHERCHE: CALAGE_SAUT_RECHERCHE, CALAGE_SAUT_CRANS_MIN: CALAGE_SAUT_CRANS_MIN, CALAGE_REPS_DEFAUT: CALAGE_REPS_DEFAUT,
     CALAGE_REPS_APPROCHE: CALAGE_REPS_APPROCHE,
     aDesMuscles: aDesMuscles,

@@ -3464,7 +3464,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
    Barlow Condensed 40 px ambre, « kg × » 24 px gris, les reps 40 px en texte ; l'étiquette « AUJOURD'HUI » au-dessus ;
    « garde-en N » (data-garde) à droite, contour ambre. */
 .consigne-heros{display:flex;flex-wrap:wrap;align-items:baseline;margin-top:8px;font-family:var(--pile-c);line-height:1;color:var(--texte)}
-.consigne-heros.avec-mot::before{content:"AUJOURD'HUI";flex:0 0 100%;margin-bottom:4px;font-family:var(--pile);font-size:12px;font-weight:700;
+.consigne-heros.avec-mot::before{content:attr(data-mot);text-transform:uppercase;flex:0 0 100%;margin-bottom:4px;font-family:var(--pile);font-size:12px;font-weight:700;
   letter-spacing:.1em;color:var(--texte-2)}
 .consigne-heros .c-chiffre{white-space:nowrap}
 .consigne-heros .c-reste{font-size:16px;font-weight:600;color:var(--texte-2);margin-left:6px}

@@ -33361,7 +33361,7 @@ const SETS_IMPORTES = [
     await fermerFeuille();
     ok('[SC2] rendu pur — le plan sous la marque n’écrit rien en base (sets et paris identiques après une réouverture du menu et un nouveau rendu)', nb2([base.sets, base.predictions]) === ecritsAvant2, '');
     ok('[SC2] la question « Ta charge habituelle ? » et « On trouve ta charge » ne sont plus à l’écran',
-      (await page.evaluate(() => !/Ta charge habituelle|On trouve ta charge/.test(document.getElementById('vue-seance').textContent))), '');
+      (await page.evaluate(() => !/Ta charge habituelle|On trouve ta charge|Essai\s\d/.test(document.getElementById('vue-seance').textContent))), '');
     await page.locator('.ligne-serie').nth(0).locator('input').nth(0).fill('100');
     await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); });
     await attendreQue(() => lire2().then((p) => p && !!p.demande), 15000, 'demandeSC2');

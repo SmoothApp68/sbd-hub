@@ -11562,7 +11562,7 @@
         planMemo.demo === demoReponse && planMemo.demoMarches === demoMarches &&
         planMemo.modes === local.modes && planMemo.lest === lestReponseDe() && planMemo.demoLest === demoLest &&
         planMemo.marches === (profil && profil.marche_reponses) && planMemo.demoMarche === demoMarche &&
-        planMemo.blocs === local.blocs && planMemo.disque === Profil.plusPetitDisqueDe(profil) &&
+        planMemo.blocs === local.blocs && planMemo.salle === (profil && profil.ma_salle) &&
         planMemo.moins === serieDeMoinsActive() && planMemo.cartes === (profil && profil.cartes_semaine) &&
         planMemo.raides === (profil && profil.zones_raides) && planMemo.anciennete === Profil.ancienneteDuCoach(profil) &&
         // F2 (MOTEUR §9.49) — LES ROUTINES ARRIVENT APRÈS LE PREMIER PLAN : leur génération et leur état « prêtes » font la clé.
@@ -11574,7 +11574,7 @@
                  refus: refusChauffes, escalier: local.escalier, legers: local.parisLegers,
                  seances: local.seances, demo: demoReponse, demoMarches: demoMarches,
                  modes: local.modes, lest: lestReponseDe(), demoLest: demoLest, blocs: local.blocs, plan: plan,
-                 marches: profil && profil.marche_reponses, demoMarche: demoMarche, disque: Profil.plusPetitDisqueDe(profil),
+                 marches: profil && profil.marche_reponses, demoMarche: demoMarche, salle: profil && profil.ma_salle,   // 24/12/2026 — toute la salle (disques, barre, haltères), pas le seul plus petit disque
                  moins: serieDeMoinsActive(), cartes: profil && profil.cartes_semaine,
                  raides: profil && profil.zones_raides,
                  routinesGen: generationRoutines, routinesPretes: routinesPretes() };
@@ -11639,7 +11639,7 @@
     var x = planDuSlug(slug);
     // F2 (MOTEUR §9.49) — l'exercice fini dont la suite se tait (routines pas prêtes) : ni constat, ni la consigne d'AVANT qui prescrirait ce qui vient d'être fait.
     if (x && x.suiteMuette === true) return null;
-    // 187 — le calage de la première séance : « On trouve ta charge » et la consigne de la suivante, lus sur le plan.
+    // 187, 24/12/2026 — la recherche de charge : « Essai 2 : 27,5 kg × 10 », sa raison, puis son résultat, lus sur le plan.
     if (x && x.calage && x.calage.libelles) {
       var lc = x.calage.libelles;
       return { jaune: [lc.titre], gris: [lc.consigne, lc.pourquoi].filter(Boolean).join(' '), compteur: null, frere: null,
@@ -11743,7 +11743,7 @@
     var faites = seriesDeTravailDe(slug).filter(function (s) { return Seance.partEnBase(s); });
     var instant = instantDuCalcul();
     var cleSuite = JSON.stringify([Moteur.jourCivil(instant), seance.debut, seance.routine_id || null, faites,
-      (seance.gestes || []).filter(function (q) { return q && q.slug === slug; }), options]);
+      (seance.gestes || []).filter(function (q) { return q && q.slug === slug; }), options, profil && profil.ma_salle]);
     var vu = constats.parSlug[slug];
     if (!vu || vu.cle !== cleSuite) {
       // 132 — un exercice noté par nom : la séance du jour et l'historique en charges virtuelles (§10 ter).
@@ -14263,52 +14263,37 @@
         return x && x.carteLest ? x.carteLest : null;
       },
       surLest: function (i, reponse) { return repondreLest(i, reponse); },
-      // 15/12/2026 (MOTEUR « Delta du 15/12/2026 — les chauffes du calage ») — la proposition de FIN de calage, lue sur le plan (`x.calage.chauffesProposees`, la famille `calage` de la file).
-      // Le texte est écrit ici seulement avec les faits du plan (les rangs, la charge) ; « Oui » retype les séries par `Seance.changerType` (modifiable ensuite, menu « ⋯ »), « Non » note le refus.
-      propositionCalageChauffes: function (i) {
+      // 24/12/2026 (les essais guidés) — les deux cartes de la recherche de charge, lues sur le plan (la famille `calage` de la file).
+      essaiDePlus: function (i) {
         if (enEdition() || carteEnAttente(i, 'calage')) return null;
         var x = planDeLExercice(i);
-        var p = x && x.calage && x.calage.chauffesProposees;
-        if (!p || !p.indices || !p.indices.length) return null;
-        var rangs = p.rangs || p.indices.map(function (j) { return j + 1; });
-        var liste = Modele.enumerer(rangs);
-        return {
-          titre: (rangs.length === 1 ? 'La série ' : 'Les séries ') + liste + (rangs.length === 1 ? ' était une chauffe\u00a0?' : ' étaient des chauffes\u00a0?'),
-          detail: 'Tu n\u2019as pas tenu ta cible à ' + Modele.kgTexte(p.charge) + '. Les séries plus légères sont proposées en chauffe\u00a0: elles ne comptent plus dans ton volume. Tu peux changer le type d\u2019une série quand tu veux (menu ⋯).',
-          oui: 'Oui, en chauffe', non: 'Non, tout du travail'
-        };
+        return x && x.calage ? x.calage.essaiPropose : null;
       },
-      surCalageChauffes: async function (i, reponse) {
-        var x = planDeLExercice(i), p = x && x.calage && x.calage.chauffesProposees;
-        if (!p || !seance || !seance.exercices[i]) return;
+      surEssaiDePlus: async function (i, reponse) {
+        var x = planDeLExercice(i);
+        if (!x || !x.calage || !x.calage.essaiPropose || !seance || !seance.exercices[i]) return;
+        var slug = seance.exercices[i].exercise_slug;
         if (reponse === 'oui') {
-          p.indices.forEach(function (j) { seance = Seance.changerType(seance, i, j, 'echauffement'); });
-          seance = Seance.noterGeste(seance, { geste: 'chauffes_calage_rangees', slug: seance.exercices[i].exercise_slug, indices: p.indices });
-        } else {
-          seance = Seance.noterGeste(seance, { geste: 'chauffes_calage_refus', slug: seance.exercices[i].exercise_slug });
-        }
+          var id = uuid();
+          seance = Seance.noterGeste(seance, { geste: 'essai_de_plus', slug: slug, serie: id });
+          seance = Seance.ajouterSerie(seance, i, id);
+        } else seance = Seance.noterGeste(seance, { geste: 'essai_refus', slug: slug });
         await apresGeste({ structure: false });
       },
-      // 15/12/2026 — après « Oui, en chauffe » : la ligne qui le dit, « Annuler » et « La série N était du travail » (la dernière rangée remonte d'un cran).
-      chauffesRangees: function (i) {
+      // « Prendre des haltères » : le premier frère aux haltères, dans l'ordre de « Remplacer » ; sans frère, le bouton n'existe pas.
+      barreTropLourde: function (i) {
         if (enEdition() || carteEnAttente(i, 'calage')) return null;
-        var x = planDeLExercice(i);
-        var p = x && x.calage && x.calage.chauffesRangees;
-        if (!p || !p.indices || !p.indices.length) return null;
-        var rangs = p.rangs || p.indices.map(function (j) { return j + 1; });
-        var dernier = p.indices[p.indices.length - 1];
-        return {
-          texte: (rangs.length === 1 ? 'La série ' : 'Les séries ') + Modele.enumerer(rangs) + (rangs.length === 1 ? ' est rangée en chauffe.' : ' sont rangées en chauffe.'),
-          annuler: 'Annuler', travail: rangs.length > 1 ? 'La série ' + rangs[rangs.length - 1] + ' était du travail' : null, dernier: dernier
-        };
+        var x = planDeLExercice(i), b = x && x.calage && x.calage.barrePropose;
+        if (!b) return null;
+        return [{ cle: 'halteres', texte: frereAuxHalteres(i) ? b.halteres : null }, { cle: 'salle', texte: b.salle }, { cle: 'garder', texte: b.garder }]
+          .filter(function (g) { return !!g.texte; });
       },
-      surChauffesRangees: async function (i, cle) {
-        var x = planDeLExercice(i), p = x && x.calage && x.calage.chauffesRangees;
-        if (!p || !seance || !seance.exercices[i]) return;
-        var slug = seance.exercices[i].exercise_slug;
-        var cibles = cle === 'travail' ? [p.indices[p.indices.length - 1]] : p.indices;
-        cibles.forEach(function (j) { seance = Seance.changerType(seance, i, j, 'travail'); });
-        seance = Seance.noterGeste(seance, { geste: 'chauffes_calage_refus', slug: slug });
+      surBarreTropLourde: async function (i, cle) {
+        if (!seance || !seance.exercices[i]) return;
+        if (cle === 'salle') { ouvrirSalleProfil(); return; }
+        var vers = cle === 'halteres' ? frereAuxHalteres(i) : null;
+        if (vers) { await remplacerDansLaSeance(i, vers); return; }
+        seance = Seance.noterGeste(seance, { geste: 'barre_gardee', slug: seance.exercices[i].exercise_slug });
         await apresGeste({ structure: false });
       },
       // MOTEUR §9.17 bis (127) — la carte « marche suivante » : le composant de la carte du lest, à la même place.
@@ -15058,6 +15043,15 @@
       .filter(function (f) { return !f.deja_dans_la_seance; })   // une famille n'en montre que 5 : jamais un exercice déjà prévu
       .slice(0, Seance.COUSINS_PROPOSES)
       .map(function (f) { return Object.assign({}, f, { ecarte: ecartes.indexOf(f.slug) >= 0, habitude: Seance.phraseDeLHabitude(Seance.foisChoisi(habitudes, f.slug)) }); });
+  }
+
+  // 24/12/2026 (la barre vide trop lourde) — le premier frère aux haltères qui n'est ni écarté ni déjà dans la séance, ou `null`.
+  function frereAuxHalteres(iExo) {
+    var index = catalogueIndexe(), presents = seance.exercices.map(function (e) { return e.exercise_slug; });
+    var f = freresDe(presents[iExo], presents, false).filter(function (q) {
+      return !q.ecarte && !q.deja_dans_la_seance && index[q.slug] && index[q.slug].equipement === 'haltere';
+    })[0];
+    return f ? f.slug : null;
   }
 
   function vueMachinePrise(blocs, iBloc, iExo) {
@@ -23305,6 +23299,8 @@
     // Écrire n'est pas naviguer : le Profil (ou les Réglages) ne se redessine que s'il est à l'écran. Ailleurs (la
     // séance, le parcours), `rendreProfilEcran` AFFICHAIT le Profil par-dessus, URL inchangée.
     if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
+    // 24/12/2026 — « Ma salle » s'ouvre aussi depuis la séance (barre trop lourde, levier « salle ») : le plan lit le profil, l'écran se refait avec la réponse.
+    else if (ecranCourant === 'seance' && seance) rendreSeance();
     return promesse;
   }
 

@@ -4303,18 +4303,17 @@
         // l'exercice), et le plan ne la pose jamais avec une carte de schéma.
         var pl = typeof vue.propositionLest === 'function' ? vue.propositionLest(s._iExo) : null;
         if (pl) hoteCartes.appendChild(propositionDeLest(pl, s._iExo, vue));
-        // 15/12/2026 — la fin du calage : les premières séries proposées en chauffe (même composant, deux gestes).
-        var pcc = typeof vue.propositionCalageChauffes === 'function' ? vue.propositionCalageChauffes(s._iExo) : null;
-        if (pcc) hoteCartes.appendChild(propositionDExercice({
-          classe: 'proposition-calage-chauffes', texte: pcc.titre, detail: pcc.detail, oui: pcc.oui, non: pcc.non,
-          surOui: function () { vue.surCalageChauffes(s._iExo, 'oui'); },
-          surNon: function () { vue.surCalageChauffes(s._iExo, 'non'); }
+        // 24/12/2026 (les essais guidés) — la charge pas trouvée : « Un essai de plus » ou « M'arrêter là » ; la barre vide trop lourde : ses gestes. Les mots viennent du plan.
+        var pes = typeof vue.essaiDePlus === 'function' ? vue.essaiDePlus(s._iExo) : null;
+        if (pes) hoteCartes.appendChild(propositionDExercice({
+          classe: 'proposition-essai', texte: '', detail: pes.detail,
+          gestes: [{ texte: pes.oui, classe: 'pc-essai-oui', surClic: function () { vue.surEssaiDePlus(s._iExo, 'oui'); } },
+                   { texte: pes.non, classe: 'pc-essai-non', surClic: function () { vue.surEssaiDePlus(s._iExo, 'non'); } }]
         }, s._iExo));
-        var pcr = typeof vue.chauffesRangees === 'function' ? vue.chauffesRangees(s._iExo) : null;
-        if (pcr) hoteCartes.appendChild(propositionDExercice({
-          classe: 'proposition-chauffes chauffes-rangees', texte: pcr.texte,
-          gestes: [{ texte: pcr.annuler, classe: 'pc-annuler-rangees', secondaire: true, surClic: function () { vue.surChauffesRangees(s._iExo, 'annuler'); } }]
-            .concat(pcr.travail ? [{ texte: pcr.travail, classe: 'pc-travail-rangees', secondaire: true, surClic: function () { vue.surChauffesRangees(s._iExo, 'travail'); } }] : [])
+        var pbl = typeof vue.barreTropLourde === 'function' ? vue.barreTropLourde(s._iExo) : null;
+        if (pbl) hoteCartes.appendChild(propositionDExercice({
+          classe: 'proposition-barre', texte: '',
+          gestes: pbl.map(function (g) { return { texte: g.texte, secondaire: g.cle === 'garder', surClic: function () { vue.surBarreTropLourde(s._iExo, g.cle); } }; })
         }, s._iExo));
         // MOTEUR §9.17 bis (127) — la carte « marche suivante » : la place et le composant de la carte du lest (le
         // plan ne pose jamais les deux sur un exercice).
@@ -4912,7 +4911,7 @@
   // (le mot « Aujourd'hui : » reste présent, hors de vue). Les autres formes gardent leur phrase, en plus grand.
   // Correctif 173 : le héros vaut pour TOUTE ligne de consigne qui commence par un chiffre (« 102,5 kg × 9 », « Aujourd'hui : 105 kg × 5. »,
   // « ≈ 35 kg × 8 », « 45 s », « 1 min 30 »…) ; l'étiquette AUJOURD'HUI n'existe que là où la phrase « Aujourd'hui : » existait déjà.
-  var RE_FOIS = /^(Aujourd'hui\s:\s)?((?:≈\s)?\d[\d,.]*)(\skg\s×\s)(\d+)([\s\S]*)$/;
+  var RE_FOIS = /^(Aujourd'hui\s:\s|Essai\s\d+\s:\s|Ta charge\s:\s)?((?:≈\s)?\d[\d,.]*)(\skg\s×\s)(\d+)([\s\S]*)$/;
   var RE_NOMBRE = /^(Aujourd'hui\s:\s)?((?:≈\s)?\d[\d,.]*)([\s\S]*)$/;
   var RE_SI_CA_PASSE = /^(Si ça passe,\s)((?:≈\s)?[\d,.]+\skg\s×\s\d+)(.*)$/;
   function consigneVivante(l, iJ) {
@@ -4921,7 +4920,7 @@
       var h = el('div', 'consigne consigne-heros' + ((m || n)[1] ? ' avec-mot' : ''));
       h.setAttribute('aria-label', l);
       var mot = (m || n)[1];
-      if (mot) h.appendChild(el('span', 'c-mot', mot));
+      if (mot) { h.appendChild(el('span', 'c-mot', mot)); h.setAttribute('data-mot', mot.replace(/\s:\s$/, '')); }
       var groupe = el('span', 'c-chiffre');
       if (m) {
         groupe.appendChild(el('span', 'c-charge', m[2]));
@@ -5481,7 +5480,7 @@
   function propositionDExercice(p, iExo) {
     var n = el('div', 'proposition-exercice ' + (p.classe || ''));
     n.setAttribute('data-iexo', String(iExo));
-    n.appendChild(el('div', 'pc-texte', p.texte));
+    if (p.texte) n.appendChild(el('div', 'pc-texte', p.texte));
     // 19/11 — `p.resume` : la raison de la carte (`.pc-detail`, le même texte) se replie sous un lien d'une ligne, APRÈS les gestes ;
     // sans `resume`, le détail reste visible, avant les gestes (toutes les autres cartes).
     var raison = null;

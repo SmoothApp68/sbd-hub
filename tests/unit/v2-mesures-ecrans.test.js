@@ -85,7 +85,7 @@ describe('119 — E10 : l’aperçu « En faire une routine » écrit une durée
 describe('119 — E12 : la feuille « Terminer » et le récap d’une séance de cardio', () => {
   const feuille = (compte) => {
     const cible = document.createElement('div');
-    Rendu().rendreFeuilleFin(cible, { compte, titre: '', salle: '', note: '', surTitre: () => {}, surSalle: () => {},
+    Rendu().rendreFeuilleFin(cible, { compte, titre: '', salle: '', note: '', surTitre: () => {},
       surNote: () => {}, surTerminer: () => {}, surAnnuler: () => {}, surAbandonner: () => {} });
     return cible.querySelector('.feuille-t em').textContent;
   };

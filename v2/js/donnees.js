@@ -1532,6 +1532,40 @@
     return (await rpc('social_calendrier', { p_user: userIdCible, p_de: de, p_a: a })) || [];
   }
   async function socialDetailSeance(id) { return (await rpc('social_detail_seance', { p_session: id })) || []; }
+  // ══ L'ANNUAIRE DES SALLES (24/12/2026, v2_193) ══
+  // Mes rattachements (`salles_perso`), écrits par la file ; `cle` est GÉNÉRÉE, jamais envoyée.
+  var COLONNES_SALLES = 'texte, lien, reference, libelle, depuis, modifie_le';
+  async function mesSalles() {
+    var r = await client().from('salles_perso').select(COLONNES_SALLES);
+    if (r.error) throw r.error;
+    return r.data || [];
+  }
+  async function enregistrerSalle(ligne) {
+    var r = await client().from('salles_perso').upsert(ligne, { onConflict: 'user_id,cle' });
+    if (r.error) throw r.error;
+  }
+  // Les salles ajoutées par les autres et moi, et les trois gestes dessus : en direct, jamais par la file (ils disent leur refus tout de suite).
+  async function sallesAjoutees() { return (await rpc('salles_liste')) || []; }
+  async function ajouterSalle(nom, ville) {
+    var r = await client().rpc('salle_ajouter', { p_nom: nom, p_ville: ville });
+    if (r.error) throw r.error;
+    return r.data;
+  }
+  async function retirerSalle(id) {
+    var r = await client().rpc('salle_retirer', { p_salle: id });
+    if (r.error) throw r.error;
+    return r.data === true;
+  }
+  async function signalerSalle(id, motif) {
+    var r = await client().rpc('salle_signaler', { p_salle: id, p_motif: motif });
+    if (r.error) throw r.error;
+  }
+  // Les salles des séances d'un ami mutuel : `{ session_id: { libelle, chez_moi } }`, vide pour tous les autres.
+  async function socialSalles(ids) {
+    var out = {};
+    if (ids.length) ((await rpc('social_salles', { p_sessions: ids })) || []).forEach(function (l) { out[l.session_id] = l; });
+    return out;
+  }
   // social 3 (v2_144) — la STRUCTURE d'une séance d'un mutuel, sans aucune charge : `[{ exercise_slug, rang, type_serie, reps, duree_s,
   // groupe_superset, repos_s }]`, par rang ; vide si la séance n'est pas d'un mutuel, pas terminée ou privée. `null` tant que la fonction
   // n'existe pas (PGRST202 ou 42883) : « En faire une routine » ne s'affiche pas.
@@ -1712,6 +1746,8 @@
     ajouterPesees: ajouterPesees,
     mesChoixDeSemaine: mesChoixDeSemaine,
     mesMensurations: mesMensurations,
+    mesSalles: mesSalles, enregistrerSalle: enregistrerSalle, sallesAjoutees: sallesAjoutees, ajouterSalle: ajouterSalle, retirerSalle: retirerSalle,
+    signalerSalle: signalerSalle, socialSalles: socialSalles,
     enregistrerMensuration: enregistrerMensuration,
     etatDuWidget: etatDuWidget, poserLienDuWidget: poserLienDuWidget, ecrireApercuDuWidget: ecrireApercuDuWidget, retirerLeWidget: retirerLeWidget,
     lireReglagesNotifs: lireReglagesNotifs, poserReglagesNotifs: poserReglagesNotifs, appareilPushConnu: appareilPushConnu, poserAppareilPush: poserAppareilPush, quitterAppareilPush: quitterAppareilPush, quitterMesAutresAppareilsPush: quitterMesAutresAppareilsPush,

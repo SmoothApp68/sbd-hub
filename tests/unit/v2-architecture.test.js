@@ -1194,9 +1194,9 @@ const NOTIONS = [
       '« d’où vient ce chiffre ») et par le jeu (les points des muscles) ; une seconde table finirait par dire autre chose. ' +
       '66A : la relecture de la semaine (§5 ter.1) compte les séries d’une routine par muscle avec ces poids.' },
   { notion: 'le compte d’une série par muscle (deux muscles principaux à 1 au plus, les autres à ½)', pr: '1250-U1',
-    module: 'semaine.js', fonction: 'musclesDeComptage', lecteurs: [],
+    module: 'semaine.js', fonction: 'musclesDeComptage', lecteurs: ['deraille.js'],
     par: ['sommeDesSeries', 'apportsParMuscle'],
-    raison: '24/12/2026 (Q27 A) : le constructeur comptait les adducteurs du squat pour ½ et l’écran pour 1 ; une seule règle, ' +
+    raison: '24/12/2026 : `Deraille.questionDeLaCopie` la lit pour « des muscles se croisent » (un soulevé ne croise pas le dos). 24/12/2026 (Q27 A) : le constructeur comptait les adducteurs du squat pour ½ et l’écran pour 1 ; une seule règle, ' +
       'lue par la somme et par la fenêtre « d’où vient ce chiffre ».' },
   { notion: 'la somme pondérée des séries par muscle (n séries × 1, ½, ¼, additionnées)', pr: '217-U1',
     module: 'semaine.js', fonction: 'sommeDesSeries', lecteurs: ['generateur.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js'],
@@ -1532,6 +1532,10 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'carnetPartage', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['chargerComparaison'] },
     raison: '« Sur ses traces » : mon carnet et celui d’un ami passent par les mêmes fonctions de `traces.js` ; le mien sort d’ici, sur la même règle que la base.' },
+  { notion: 'la salle qu’un texte désigne (l’annuaire, « chez moi », sinon le texte replié)', pr: 'correctif 24/12/2026',
+    module: 'salles.js', fonction: 'identite', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['autreSalleDuJour'] },
+    raison: 'L’annuaire des salles : deux textes désignent la même salle par cette seule fonction ; plus aucune comparaison de textes de salle ailleurs.' },
   { notion: 'le même niveau de deux carnets, et la suite de celui qui y est passé le premier', pr: 'correctif 23/12/2026',
     module: 'traces.js', fonction: 'exercicesADemander', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['chargerComparaison'] },
@@ -2646,8 +2650,13 @@ const NOTIONS = [
     raison: 'fiche de spécialité (26/11/2026) : ce que le but change se lit à UN endroit, `Modele.SPECIALITES` ; un `=== \'force\'` écrit à la main dans le coach ou un écran redonnerait deux vérités. ' +
       'La table de vérité de `v2-specialite.test.js` fixe chaque case une fois.' },
   // 19/11/2026 — les pluriels : « 1 série », « 2 séries » ; « ta dernière séance » / « tes 8 dernières séances ». Une copie locale (equilibres.js) est retirée.
+  { notion: 'la séance du programme qu’une séance a tenue (sa routine, ou celle qu’une séance copiée remplace)', pr: 'correctif 24/12/2026',
+    module: 'modele.js', fonction: 'routineTenue', lecteurs: ['routines.js', 'faits.js', 'equilibres.js', 'app.js'],
+    interditAilleurs: { motif: /['"]a_la_place['"]/, sauf: { 'seance.js': 'le nom du geste, dans la liste de ceux qui s’écrivent' },
+      raison: 'le geste ne se lit que par `Modele.routineTenue`' },
+    raison: '« qu’est-ce qui suit ? », « a-t-elle eu lieu ? » et « combien de fois sautée ? » lisent le même fait ; les écarts et les statistiques d’une routine lisent `routine_id`.' },
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',
@@ -3930,6 +3939,10 @@ const REGISTRE_ECRITURES = [
   { fn: 'ajouterPesees', chemin: 'file' },   // 246 — l'import des mesures de Hevy : un ajout seul, par la file (`executer`)
   { fn: 'enregistrerAlias', chemin: 'file' },
   { fn: 'enregistrerChoixDeSemaine', chemin: 'file' },
+  { fn: 'enregistrerSalle', chemin: 'file' },   // 24/12/2026 (v2_193) — la salle qu'un texte désigne : un upsert fusionnant, par la file (`executer`)
+  { fn: 'ajouterSalle', chemin: 'liste-blanche', appelants: ['app.js:ajouterLaSalle'], raison: 'un geste à part, en ligne : la base dit tout de suite un refus (adresse, plafond), la séance n’en dépend pas' },
+  { fn: 'retirerSalle', chemin: 'liste-blanche', appelants: ['app.js:retirerMaSalle'], raison: 'en ligne : la base seule sait si quelqu’un d’autre l’utilise' },
+  { fn: 'signalerSalle', chemin: 'liste-blanche', appelants: ['app.js:rendreChoixDeSalle'], raison: 'en ligne, comme un signalement de compte' },
   { fn: 'enregistrerMensuration', chemin: 'file' },   // carnet corporel (v2_131) — une mensuration : un upsert fusionnant, par la file (`executer`)
   // 107 (SOCIAL-V1 §8) — les gestes sociaux : `executer` → `executerGesteSocial`, dans l'ordre ; un geste qui annule le précédent le remplace (l'état final seul part).
   { fn: 'sAbonner', chemin: 'file' },
@@ -4181,6 +4194,7 @@ describe('architecture — la carte des écritures (73, audit 72)', () => {
     'bilan-tonnes.js': 'lit /bilan/<objet>.glb, un fichier statique du site, en GET (bilan de l’année en 3D)',
     'bilan-socle.js': 'lit /fonts/archivo-variable.woff2, un fichier statique du site, en GET : la police embarquée dans le texte de la photo et de la vidéo (17/12/2026)',
     'secours.js': 'demande /service-worker.js?reparer=…, un fichier statique du site, en GET : le réseau répond-il avant de vider le cache des fichiers (23/12/2026)',
+    'salles.js': 'lit /salles/france.json, un fichier statique du site, en GET : la liste officielle des salles (24/12/2026)',
     'client.js': 'n’écrit AUCUNE adresse : `fetchBorne` enveloppe le fetch du SDK Supabase (global.fetch) pour couper une LECTURE qui pend au bout de 20 s ; elle rend la requête du SDK telle quelle (17/12/2026)' };
   test('17/12 — l’exception `fetch` de client.js ne fait que transmettre la requête du SDK, sans adresse écrite', () => {
     const src = parNom['client.js'].code;

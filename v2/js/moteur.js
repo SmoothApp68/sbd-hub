@@ -4215,6 +4215,7 @@
       if (Rn !== null && Vn !== null && repsN !== null && repsN >= lo) {
         if (reserveAtteintLeSeuil(Rn, VnT, { reglage: reglage })) {
           effortVise = { effet: 'test', charge: P, reps: nombre(derniereRetenue.reps), reserve: Rn, visee: Vn };
+          if (L.retenues.length === 1) effortVise.seule = true;   // « Ta série », jamais « Ta dernière série »
           if (decN > 0) effortVise.decalage = decN;
           if (gN < 0) effortVise.grosse = gN;
           if (Vn !== VnT) effortVise.viseeTable = VnT;
@@ -6375,7 +6376,7 @@
     var cL = cite(nat, { role: 'ligne' }), cH = cite(nat, { role: 'haut' });
     var aL = !!ligne && ligne.approchee === true, aH = !!haut && haut.approchee === true;
     if (!haut) return [ligneFois(ligne.charge, ligne.vise, true, dessous, cL, aL)];
-    if (!ligne) return [ligneFois(haut.charge, haut.vise, true, false, cH, aH)];
+    if (!ligne || uneSerie(c)) return [ligneFois(haut.charge, haut.vise, true, false, cH, aH)];
     if (haut.k === 1) {
       return [
         ligneFois(ligne.charge, ligne.vise, true, dessous, cL, aL),
@@ -6719,7 +6720,7 @@
     }
     var m = f.sansMarge;
     if (m && typeof m === 'object' && (fam === 'progression' || fam === 'reprise')) {
-      r.sansMarge = { derniere: m.derniere === true, protegee: m.protegee === true };
+      r.sansMarge = { derniere: m.derniere === true, seule: m.seule === true, protegee: m.protegee === true };
       r.cause = !r.sansMarge.protegee && (r.verbe === VERBES.GARDE_CIBLE || r.verbe === VERBES.BORNE);
       r.causeTue = !r.sansMarge.protegee && r.verbe === VERBES.MONTE_REPS;
     }
@@ -6734,16 +6735,19 @@
   }
   // Ce que la ligne demande de plus : des reps, ou la cible déjà faite une fois, tenue à toutes les séries.
   var PARTOUT = 'à toutes tes séries';
-  function dePlusDuVerbe(v, majuscule) { return v.partout ? (majuscule ? 'À' + PARTOUT.slice(1) : PARTOUT) : dePlus(v.plus, majuscule); }
+  function dePlusDuVerbe(v, majuscule, seule) { return v.partout && seule ? (majuscule ? 'Ta cible' : 'ta cible') : v.partout ? (majuscule ? 'À' + PARTOUT.slice(1) : PARTOUT) : dePlus(v.plus, majuscule); }
   // « tu restes à 80 kg × 10 » : le verbe de la cible gardée (une seule écriture, dans cette région).
   function tuRestes(c, nature) { return 'tu restes à ' + ligneDeLaConsigne(c, nature); }
   function ligneDeLaConsigne(c, nature) { return chargeFois(c.ligne.charge, c.ligne.vise, cite(nature || CIBLE, { role: 'ligne' }), nature !== undefined && c.ligne.approchee === true); }
   // PR 5a — le verbe de la consigne SUIVANTE dit en une proposition (sans majuscule ni point) pour l'annonce de fin d'exercice, ou `null` quand le verbe n'a pas
   // de phrase de suite (neutre, test, charge qui monte…). La cause (A3) ne s'ajoute que si le verbe GARDE ou BORNE la ligne, jamais devant « une rep de plus ».
+  // La cause, dite après le fait : « la dernière » suppose plusieurs séries de travail (24/12/2026 : une grosse série seule est « sans marge », tout court).
+  function ditSansMarge(sm) { return sm.seule ? ', sans marge' : sm.derniere ? ', la dernière sans marge' : ', une série sans marge'; }
   function verbeDeLaSuite(c, v) {
     var nat = 'cible_suivante';
-    var cause = v.cause ? (v.sansMarge.derniere ? ', la dernière sans marge' : ', une série sans marge') : '';
-    if (v.verbe === VERBES.MONTE_REPS) return dePlusDuVerbe(v) + ', ' + ligneDeLaConsigne(c, nat);
+    // Dans l'annonce, « 80 kg × 10, sans marge » se lirait comme une consigne : la série d'aujourd'hui se nomme.
+    var cause = !v.cause ? '' : v.sansMarge.seule ? ', ta série était sans marge' : ditSansMarge(v.sansMarge);
+    if (v.verbe === VERBES.MONTE_REPS) return dePlusDuVerbe(v, false, uneSerie(c)) + ', ' + ligneDeLaConsigne(c, nat);
     if (v.verbe === VERBES.GARDE_CIBLE) return tuRestes(c, nat) + cause;
     if (v.verbe === VERBES.BORNE) return (v.baisse ? 'ta cible passe à ' : 'ta cible, ') + ligneDeLaConsigne(c, nat) + cause;
     if (v.verbe === VERBES.GARDE_CHARGE) return 'je garde ' + enKg(c.ligne.charge, cite(nat, { role: 'ligne' }));
@@ -6777,14 +6781,14 @@
     // 09/12/2026 (décision 183) — `court === 'avant_decharge'` : la forme courte GARDE le fait daté de la séance lue (la tête est déjà « Avant ta décharge, le 24 nov. : … ») ;
     // le verbe qui garde sans cause ni chute se dit « Tu restes là. » (la ligne est déjà dans le fait). Tout autre verbe garde sa phrase entière.
     var avantDecharge = court === 'avant_decharge';
-    var cause = v.cause ? (v.sansMarge.derniere ? ', la dernière sans marge' : ', une série sans marge') : '';
+    var cause = v.cause ? ditSansMarge(v.sansMarge) : '';
     var seul = court === true && !v.cause;
     var debut = function (sep) { return seul ? '' : (typeof tete === 'function' ? tete() : tete) + sep; };
     if (v.verbe === VERBES.MONTE_REPS) {
       if (zoneBas !== null && v.vers.reps < zoneBas) {
-        return debut('. ') + dePlusDuVerbe(v, true) + ' : ' + ligneDeLaConsigne(c) + ', vers tes ' + nombreFr(zoneBas, regle('zone.bas')) + '-' + nombreFr(zoneHaut, regle('zone.haut')) + '.';
+        return debut('. ') + dePlusDuVerbe(v, true, uneSerie(c)) + ' : ' + ligneDeLaConsigne(c) + ', vers tes ' + nombreFr(zoneBas, regle('zone.bas')) + '-' + nombreFr(zoneHaut, regle('zone.haut')) + '.';
       }
-      return debut('. ') + dePlusDuVerbe(v, true) + ' : ' + ligneDeLaConsigne(c) + '.';
+      return debut('. ') + dePlusDuVerbe(v, true, uneSerie(c)) + ' : ' + ligneDeLaConsigne(c) + '.';
     }
     // §9.2 ter — la dernière série tombée est le FAIT que le verbe annonce (« Dernière série à 9 : tu restes à 81,3 kg × 12. ») ; une cause « sans marge » la remplace
     // (une seule cause par phrase), et la forme courte la garde (c'est un fait que le verbe annonce).
@@ -6804,10 +6808,10 @@
   // Le Pourquoi (`tete` : la phrase qui précède, ses deux-points compris).
   function pourquoiDuVerbe(c, v) {
     var ligne = ligneDeLaConsigne(c);
-    if (v.verbe === VERBES.MONTE_REPS) return v.partout ? 'je te demande ' + ligne + ' ' + PARTOUT + '.' : 'je te demande ' + dePlus(v.plus) + ', ' + ligne + '.';
+    if (v.verbe === VERBES.MONTE_REPS) return v.partout ? 'je te demande ' + ligne + (uneSerie(c) ? '' : ' ' + PARTOUT) + '.' : 'je te demande ' + dePlus(v.plus) + ', ' + ligne + '.';
     if (v.verbe === VERBES.GARDE_CIBLE) {
       // « sans marge » est DÉFINI ici, une fois : il ne t'en restait aucune (ce que la personne a noté).
-      return (v.cause ? (v.sansMarge.derniere ? 'ta dernière série était sans marge, il ne t\'en restait aucune' : 'une de tes séries était sans marge, il ne t\'en restait aucune') + DEUX_POINTS : '') +
+      return (v.cause ? (v.sansMarge.seule ? 'ta série était sans marge, il ne t\'en restait aucune' : v.sansMarge.derniere ? 'ta dernière série était sans marge, il ne t\'en restait aucune' : 'une de tes séries était sans marge, il ne t\'en restait aucune') + DEUX_POINTS : '') +
         tuRestes(c) + '.';
     }
     if (v.verbe === VERBES.BORNE) return (v.baisse ? 'ta cible passe à ' : 'ta cible : ') + ligne + '.';
@@ -7136,6 +7140,11 @@
 
   // ══ FIN DE L'ANNONCE ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
+  // 24/12/2026 — UNE SEULE SÉRIE DE TRAVAIL AUJOURD'HUI (une grosse série, suivie ou non de séries plus légères) : la consigne se calcule sur les séries de la dernière séance,
+  // le plan sait combien il y en a aujourd'hui (`consigne.uneSerie`). Aucune phrase ne parle alors de « la dernière série » ni de séries qui passent « une à une ».
+  function uneSerie(c) { return !!c && c.uneSerie === true; }
+  function surLaDerniere(c) { return uneSerie(c) ? '' : ' sur la dernière série'; }
+  function taSeriePasse(c, dansLaPhrase) { return (dansLaPhrase ? 'ta' : 'Ta') + ' série passe à ' + enKg(c.haut.charge, cite(CIBLE, { role: 'haut' })) + '.'; }
   function phraseGrise(c, reference, court) {
     // `court === 'avant_decharge'` (09/12/2026, décision 183) : la forme courte d'une consigne dont une décharge plus récente n'est pas lue ; elle ne change que la progression
     // à fait daté (plus bas), toute autre branche la traite comme la forme courte ordinaire.
@@ -7237,29 +7246,31 @@
         // 175 — validé au plancher d'un gros cran : « ça suffit pour t'y installer », la rep de plus par séance jusqu'au bas.
         if (f.cranGros && f.cranGros.valide === true && t !== null) {
           return duTest() + 'a fait ' + nombreFr(t.reps, cite(FAIT, { quoi: 'test', champ: 'reps' })) + ' ' + Modele().uniteReps(t.reps) + DEUX_POINTS +
-                 'ça suffit pour t\'y installer. On le garde sur la dernière série, une rep de plus à chaque séance jusqu\'à ' +
+                 'ça suffit pour t\'y installer. On le garde' + surLaDerniere(c) + ', une rep de plus à chaque séance jusqu\'à ' +
                  nombreFr(z.bas, regle('zone.bas')) + '.';
         }
         if (niveauDitDuTest(t) === z.bas) {
-          return duTest() + 'est au bas de ta zone' + DEUX_POINTS + 'on le garde sur la dernière série.';
+          return duTest() + 'est au bas de ta zone' + DEUX_POINTS + 'on le garde' + surLaDerniere(c) + '.';
         }
         return duTest() + 'est dans ta zone' + DEUX_POINTS +
-               'on le garde sur la dernière série jusqu\'à ' + repsCitees(hi, regle('zone.haut')) + '.';
+               'on le garde' + surLaDerniere(c) + ' jusqu\'à ' + repsCitees(hi, regle('zone.haut')) + '.';
 
       case 'etend':
         return duTest() + (t.niveau >= hi ? 'a touché le haut de ta zone' : 'est dans ta zone') +
-               DEUX_POINTS + 'il gagne une série.';
+               DEUX_POINTS + (uneSerie(c) ? 'on le garde.' : 'il gagne une série.');
 
       // « Ta première série à 88 kg » : l'ancienne charge de travail est dans
       // le fondement ; le mot d'ordre se lit sur le RANG de la série restée
       // (`rangDuReste`, 49-U18) — « dernière » était écrit d'office, faux sur
       // une montée (88, 92, 92 ; N5 : 125, 130, 130).
       case 'rejoint':
+        if (uneSerie(c)) return taSeriePasse(c);
         return (c.ligne ? 'Une série de plus passe à '
                         : 'Ta ' + rangDuReste(f) + ' à ' + enKg(f.palierPrecedent, citeDuReste(f)) + ' passe à ') +
                enKg(c.haut.charge, cite(CIBLE, { role: 'haut' })) + '.';
 
       case 'attend':
+        if (uneSerie(c)) return taSeriePasse(c);
         return c.n - c.haut.k === 1
           ? 'Ta série restée à ' + enKg(f.palierPrecedent, cite(FAIT, { quoi: 'reste' })) + ' passera à ' +
             enKg(c.haut.charge, cite(CIBLE, { role: 'haut' })) + ' quand tu y feras ' + repsCitees(f.seuil, regle('seuil')) + '.'
@@ -7615,7 +7626,7 @@
     // (« Tes séries y ont fait . » était une phrase vide).
     var faites = (f.reps || []).filter(function (r) { return nombre(r) !== null; });
     if (!faites.length) return t;
-    return t + ' Tes séries y ont fait ' + faites.map(function (r) { return nombreFr(r, cR); }).join(', ') + '.';
+    return t + (faites.length === 1 ? ' Ta série y a fait ' : ' Tes séries y ont fait ') + faites.map(function (r) { return nombreFr(r, cR); }).join(', ') + '.';
   }
 
   // §3.10 (relevé du 01/10, PR 1 de la consolidation) — LA FEUILLE DÉCRIT LA
@@ -7692,25 +7703,25 @@
           : (c.niveau !== null && z !== null && c.niveau >= z.haut
               ? 'Ta charge de travail a touché le haut de ta zone'
               : 'Une de tes séries a touché le haut de ta zone');
-        var dit = tete + DEUX_POINTS + 'on teste le cran au-dessus sur la dernière série.';
+        var dit = tete + DEUX_POINTS + 'on teste le cran au-dessus' + surLaDerniere(c) + '.';
         if (f.effortVise && f.effortVise.sortie === true) {
           dit = 'Deux séances de suite, ' + chargeFois(f.effortVise.charge, f.effortVise.reps, cite(FAIT, { quoi: 'effort_vise' })) +
-            ' au haut de ta zone, sans la marge visée : on teste le cran au-dessus sur la dernière série.';
+            ' au haut de ta zone, sans la marge visée : on teste le cran au-dessus' + surLaDerniere(c) + '.';
         } else if (f.effortVise && f.effortVise.effet === 'test') {
-          dit = 'Ta dernière série, ' + chargeFois(f.effortVise.charge, f.effortVise.reps, cite(FAIT, { quoi: 'effort_vise' })) +
+          dit = (f.effortVise.seule === true ? 'Ta série, ' : 'Ta dernière série, ') + chargeFois(f.effortVise.charge, f.effortVise.reps, cite(FAIT, { quoi: 'effort_vise' })) +
             ', laissait ' + nombreFr(f.effortVise.reserve, cite(FAIT, { quoi: 'effort_vise.reserve' })) +
             (f.effortVise.reserve === f.effortVise.visee
               // PR 4a — le plancher : la réserve notée égale la visée affichée, elle ne la dépasse pas. Lot F, A1 (CONTRA-TT3-A1, C) : faire la visée
               // n'est pas en soi une raison de tester ; la cause est le réglage (le test se lit sur la table) : elle se dit.
               ? ' en réserve, ce que je visais' + DEUX_POINTS + 'c’est assez pour tester' +
-                ' le cran au-dessus sur la dernière série.'
+                ' le cran au-dessus' + surLaDerniere(c) + '.'
               // Lot F, « 3 ou + » (I242) — la case du haut de la grille se dit telle qu'elle est notée : « 3 en réserve ou plus, au-dessus des 2 visées ».
               : f.effortVise.reserve === RESERVE_GRILLE_MAX
                 ? ' en réserve ou plus, au-dessus ' + (f.effortVise.visee === 1 ? 'du ' : 'des ') + nombreFr(f.effortVise.visee, cite(FAIT, { quoi: 'effort_vise.visee' })) +
-                  (f.effortVise.visee === 1 ? ' visé' : ' visées') + DEUX_POINTS + 'on teste le cran au-dessus sur la dernière série.'
+                  (f.effortVise.visee === 1 ? ' visé' : ' visées') + DEUX_POINTS + 'on teste le cran au-dessus' + surLaDerniere(c) + '.'
               // Lot F, A1 — l'accord : « plus que le 1 visé », jamais « les 1 visées ».
               : ' en réserve, plus que ' + (f.effortVise.visee === 1 ? 'le ' : 'les ') + nombreFr(f.effortVise.visee, cite(FAIT, { quoi: 'effort_vise.visee' })) +
-                (f.effortVise.visee === 1 ? ' visé' : ' visées') + DEUX_POINTS + 'on teste le cran au-dessus sur la dernière série.');
+                (f.effortVise.visee === 1 ? ' visé' : ' visées') + DEUX_POINTS + 'on teste le cran au-dessus' + surLaDerniere(c) + '.');
         }
         if (f.preuve) {
           var ecart = c.haut.charge === null ? null : c.haut.charge - c.ligne.charge;
@@ -7734,23 +7745,23 @@
       case 'garde':
         if (f.cranGros && f.cranGros.valide === true && t !== null) {
           return testPuis(c, 'assez pour t\'y installer' + DEUX_POINTS + 'sur ce cran, ' +
-                 nombreFr(f.cranGros.plancher, regle('cran.plancher')) + ' reps suffisent. On le garde sur la dernière série ; ' +
+                 nombreFr(f.cranGros.plancher, regle('cran.plancher')) + ' reps suffisent. On le garde' + surLaDerniere(c) + ' ; ' +
                  'une rep de plus à chaque séance jusqu\'à ' + nombreFr(z.bas, regle('zone.bas')) + '.');
         }
         if (niveauDitDuTest(t) === z.bas) {
           return testPuis(c, 'le bas de ta zone' + DEUX_POINTS + 'il tient. ' +
-                 'On le garde sur la dernière série ; à ' + repsCitees(z.bas + 1, regle('zone.bas+1')) + ', il gagnera une série.');
+                 (uneSerie(c) ? 'On le garde.' : 'On le garde sur la dernière série ; à ' + repsCitees(z.bas + 1, regle('zone.bas+1')) + ', il gagnera une série.'));
         }
-        return testPuis(c, 'dans ta zone. Avec Me ménager, il reste sur la dernière ' +
-               'série jusqu\'à ' + repsCitees(z.haut, regle('zone.haut')) + ' ; alors la série d\'avant le rejoindra.');
+        return testPuis(c, 'dans ta zone. Avec Me ménager, il reste' + surLaDerniere(c) + ' jusqu\'à ' + repsCitees(z.haut, regle('zone.haut')) +
+               (uneSerie(c) ? '.' : ' ; alors la série d\'avant le rejoindra.'));
 
       case 'etend':
         return testPuis(c, niveauDansPhrase(niveauDitDuTest(t), z) + DEUX_POINTS +
-               'il gagne une série. La nouvelle charge gagne tes séries une par séance, ' +
-               'de la dernière à la première.');
+               (uneSerie(c) ? 'on le garde.' : 'il gagne une série. La nouvelle charge gagne tes séries une par séance, ' +
+               'de la dernière à la première.'));
 
       case 'tout_passe':
-        var fin = DEUX_POINTS + 'avec Me pousser, toutes tes séries passent à ' +
+        var fin = DEUX_POINTS + 'avec Me pousser, ' + (uneSerie(c) ? 'ta série passe à ' : 'toutes tes séries passent à ') +
                   enKg(c.haut.charge, cH) + '.';
         if (t !== null) {
           return testPuis(c, niveauDansPhrase(niveauDitDuTest(t), z) + fin);
@@ -7763,12 +7774,14 @@
       // 24/12/2026 — « ta charge de travail », le mot de l'app pour le palier : « a pris la majorité de tes séries » était faux à 1 série sur 2 et à 2 sur 4
       // (`Palier.calculerPalier` : la moitié suffit, trois au plus).
       case 'rejoint':
+        if (uneSerie(c)) return enKg(c.haut.charge, cH) + ' est maintenant ta charge de travail' + DEUX_POINTS + taSeriePasse(c, true);
         return enKg(c.haut.charge, cH) + ' est maintenant ta charge de travail' + DEUX_POINTS +
                (c.ligne ? 'une série de plus' : 'ta ' + rangDuReste(f)) + ' passe de ' +
                enKg(f.palierPrecedent, c.ligne ? cite(FAIT, { quoi: 'reste' }) : citeDuReste(f)) + ' à ' +
                enKg(c.haut.charge, cH) + '.';
 
       case 'attend':
+        if (uneSerie(c)) return enKg(c.haut.charge, cH) + ' est maintenant ta charge de travail' + DEUX_POINTS + taSeriePasse(c, true);
         return enKg(c.haut.charge, cH) + ' est maintenant ta charge de travail. ' +
                (c.n - c.haut.k === 1
                  ? 'Ta série restée à ' + enKg(f.palierPrecedent, cite(FAIT, { quoi: 'reste' })) + ' y passera quand tu feras '
@@ -8244,7 +8257,9 @@
   //
   // Les VOTANTES, pas les retenues : une exploration au-dessus du palier
   // compte (c'est précisément elle qui s'étend), la rampe d'échauffement non.
-  function extensionDe(av, ap, palierAvant) {
+  // 24/12/2026 — une série à 0 rep ne tient rien (« 5 kg × 0, 0 : ta nouvelle charge tient ») ; et « toutes tes séries » se lit sur les séries de travail FAITES
+  // du jour (`seriesDuJour`, le plan) : une série restée à l'ancienne charge ne vote pas, elle est là quand même.
+  function extensionDe(av, ap, palierAvant, seriesDuJour) {
     if (palierAvant === null) return null;
     var jour = parRole((ap || {}).seance, ROLES_VOTANTS);
     if (!jour.length) return null;
@@ -8254,12 +8269,12 @@
       if (c !== null && (C === null || c > C)) C = c;
     });
     if (C === null || C <= palierAvant) return null;
-    var aC = jour.filter(function (s) { return nombre(s.charge_kg) === C; });
-    var avantC = parRole((av || {}).seance, ROLES_VOTANTS).filter(function (s) {
-      return nombre(s.charge_kg) === C;
-    });
+    var tenue = function (s) { return nombre(s.charge_kg) === C && nombre(s.reps) > 0; };
+    var aC = jour.filter(tenue);
+    var avantC = parRole((av || {}).seance, ROLES_VOTANTS).filter(tenue);
+    var faites = Array.isArray(seriesDuJour) ? seriesDuJour : [];
     if (!avantC.length || avantC.length >= aC.length) return null;
-    return { charge: C, series: aC, k: aC.length, toutes: aC.length === jour.length,
+    return { charge: C, series: aC, k: aC.length, toutes: aC.length === jour.length && faites.every(tenue),
              niveau: niveauValide(aC) };
   }
 
@@ -8317,6 +8332,8 @@
     var k = haut ? (nombre(haut.k) === null ? 1 : nombre(haut.k)) : 0;
     var nL = n - k;
     if (nL < 1) return neutre;
+    // Une seule série, et c'était le test : la ligne n'a jamais été demandée (« Pas encore : 80 kg × 3 pour une cible de 5 » quand l'écran disait 82,5 kg × 3).
+    if (haut && uneSerie(cAvant)) return neutre;
     var ap = cApres.fondement || {};
     var jour = Array.isArray(seriesDuJour) && seriesDuJour.length ? seriesDuJour : parRole(ap.seance, ROLES_VOTANTS);
     if (!jour.length) return neutre;
@@ -8338,15 +8355,19 @@
     var sous = couvertes.filter(function (r) { return r < vise; });
     if (niveau >= vise) {
       // Une chute (plus d'une rep sous la cible) : le niveau l'écarte, le verdict ne la juge pas.
-      if (couvertes.some(function (r) { return r < vise - 1; })) return rendu;
+      // Une série à 0 rep non plus, même en plus des séries couvertes (« 80 kg × 5, 6, 0 » pour une cible de 5) : elle n'est pas « tolérée ».
+      if (couvertes.some(function (r) { return r < vise - 1; }) || reps.some(function (r) { return r === 0; })) return rendu;
       rendu.toleres = sous.length;
+      // 24/12/2026 — un test TENTÉ (0 rep compris) n'est jamais dit « pas fait » : la séance se dit alors en entier, sans jugement.
+      var hc = haut ? nombre(haut.charge) : null;
+      if (hc !== null && jour.some(function (q) { return nombre(q.charge_kg) !== null && nombre(q.charge_kg) >= hc; })) { rendu.testTente = true; return rendu; }
       rendu.etat = haut ? 'test_non_fait' : 'faite';
       // PR 4b (68B fusionnée, MOTEUR §9.47) — la cause « sans marge » d'une cible faite : une série À FOND a tenu la cible. Elle se lit sur le verbe
       // de la consigne d'après (le même prédicat que le gris et le Pourquoi, `verbeDeLaConsigne`) : jamais devant une ligne qui monte, jamais pour
       // une population protégée (`cause`), et seulement à la charge de la ligne.
       if (rendu.etat === 'faite' && cApres.ligne && egale(nombre(cApres.ligne.charge), charge)) {
         var vSm = verbeDeLaConsigne(cApres);
-        if (vSm.cause && vSm.sansMarge) rendu.sansMarge = { derniere: vSm.sansMarge.derniere === true };
+        if (vSm.cause && vSm.sansMarge) rendu.sansMarge = Object.assign({ derniere: vSm.sansMarge.derniere === true }, vSm.sansMarge.seule ? { seule: true } : {});
       }
       return rendu;
     }
@@ -8416,7 +8437,7 @@
     // encore : 4-4 à 130 », parce que la NOUVELLE charge de travail (130,
     // niveau 4) se comparait à l'ANCIENNE (125, niveau 5). Arithmétiquement
     // vrai, sportivement faux : l'échelle a monté d'un barreau.
-    var e = extensionDe(av, ap, nombre(cAvant.palier));
+    var e = extensionDe(av, ap, nombre(cAvant.palier), seriesDuJour);
     if (e !== null) return phraseExtension(e, z);
     // ⚠️ UNE SÉANCE PLUS LÉGÈRE NE SE JUGE PAS. Descendre de charge est une
     // décision, pas un échec : le constat la note et s'arrête là (CADRAGE §2
@@ -8471,7 +8492,7 @@
     if (sortie) sortie.repli = true;
     if (cf.etat === 'faite') {
       return 'Cible faite' + DEUX_POINTS + faitDuJour() +
-        (cf.sansMarge ? (cf.sansMarge.derniere ? ', la dernière sans marge' : ', une série sans marge') : '') + '.' +
+        (cf.sansMarge ? ditSansMarge(cf.sansMarge) : '') + '.' +
         (cf.toleres === 1 ? ' Une série à une rep sous la cible est tolérée.'
           : cf.toleres > 1 ? ' Les séries à une rep sous la cible sont tolérées.' : '');
     }
@@ -8486,7 +8507,7 @@
       return 'Pas encore' + DEUX_POINTS + faitDuJour() + ' pour une cible de ' +
         nombreFr(cf.vise, cite(CIBLE, { role: 'ligne', champ: 'reps' })) + '.';
     }
-    return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour() + '.';
+    return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour(cf.testTente === true) + '.';
   }
 
   // PR 5a (MOTEUR §9.48) — la suite du constat (« Prochaine séance : … », « La prochaine fois : une rep de plus, … », « Il te manque N reps pour tester … ») est écrite par `annonceDe` (région « L'ANNONCE »).
@@ -14469,6 +14490,7 @@
       r.fondement = Object.assign({}, r.fondement || {}, { sansMarge: {
         charge: chL, reps: plusDeReps(chL),
         derniere: !!derniereV && Palier().cranDeSerie(derniereV) === 'max' && memeCharge(nombre(derniereV.charge_kg), chL),
+        seule: V.length === 1,
         protegee: protegeeEnCours === true } });
     }
     r.niveau = faite.niveau;
@@ -16162,7 +16184,8 @@
   function seanceAuxReps(precedent, reps) {
     var l = lectureDeReculs(precedent), r = nombre(reps);
     if (r === null || !l.reculs.length || l.reculs.some(function (q) { return q.vise === null; })) return precedent;
-    var gardes = auxRepsLesPlusProches(l.reculs, r);
+    var gardes = auxRepsLesPlusProches(l.reculs, r), basse = Math.min.apply(null, gardes.map(function (q) { return q.vise; }));
+    gardes = gardes.filter(function (q) { return q.vise === basse; });   // 8 et 12 pour 10 aujourd'hui : une seule visée, la plus basse ; jamais le 8 jugé sur 12
     if (gardes.length === l.reculs.length && gardes[0].vise === l.cible) return precedent;
     var M = Modele(), series = gardes.map(function (q) { return q.serie; });
     return Object.assign({}, precedent, { cible: gardes[0].vise, cibles: null,
@@ -16259,6 +16282,8 @@
     if (longue) sortieR.longue = true;
     if (rep) sortieR.repere = rep;
     if (plafonnee) sortieR.plafond = haut;
+    // 24/12/2026 — LA PART DITE est celle de la charge montrée : dès que la correction ou le plafond l'écarte de la table, elle se lit sur elle (85 kg pour un max de 115 : 74 %, pas 79).
+    sortieR.pctDit = corr !== 0 || plafonnee ? charge / max * 100 : pR;
     return sortieR;
   }
 
@@ -16300,9 +16325,9 @@
     return t;
   }
   // 193-5 — les phrases du recul calé sur le max du jour. Chaque chiffre est cité (I26) : `recul`, `recul.grosse`, `recul.max`,
-  // `recul.pct`, `recul.marge`, `recul.reps`, `recul.correction`, `recul.derniere`.
+  // `recul.pct` (la table), `recul.part` (la charge montrée), `recul.marge`, `recul.reps`, `recul.correction`, `recul.derniere`.
   function phraseReculMaxDuJour(charge, pct) {
-    return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(Math.round(pct), regle('recul.pct')) + INSECABLE +
+    return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(Math.round(pct), regle('recul.part')) + INSECABLE +
       '% de ton max aujourd’hui.';
   }
   // 24/12/2026 — les phrases d'une série longue calée sur son repère. `f` : celles du max du jour, plus `repere` (`repereDeSerieLongue`).
@@ -16345,12 +16370,14 @@
       : 'Ta grosse série, ' + enKg(f.grosse, regle('recul.grosse')) + ' × ' + nombreFr(f.grosseReps, regle('recul.reps')) + ' ' +
         margeDite(f.marge) + ', dit que ton max aujourd’hui est d’environ ' + enKg(f.max, regle('recul.max')) + '. Pour ') +
       repsCitees(f.reps, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' +
-      nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '% : ' + enKg(f.charge, regle('recul')) + '.';
+      nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '%';
+    var corr = nombre(f.correction), corrige = corr !== null && corr !== 0;
+    // Corrigée, la charge se dit APRÈS la correction : le pourcentage de la table ne la donne pas.
+    t += corrige ? '.' : DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
     if (f.longue === true) t += ' Sur une série longue, ce pourcentage change beaucoup d’une personne à l’autre' + DEUX_POINTS + 'dès que tu en auras fait une, c’est elle qui compte.';
-    var corr = nombre(f.correction);
-    if (corr !== null && corr !== 0) {
+    if (corrige) {
       var pas = (f.pas || []).length ? f.pas[f.pas.length - 1] : null;
-      var ampleur = nombreFr(Math.round(Math.abs(corr) * 1000) / 10, regle('recul.correction')) + INSECABLE + '% ' + (corr > 0 ? 'de plus' : 'de moins');
+      var ampleur = nombreFr(Math.round(Math.abs(corr) * 1000) / 10, regle('recul.correction')) + INSECABLE + '% ' + (corr > 0 ? 'de plus' : 'de moins') + ', donc ' + enKg(f.charge, regle('recul'));
       if (pas && pas.delta > 0) {
         t += ' Ta dernière série à ' + enKg(pas.charge, regle('recul.derniere')) + ' a fait ' + repsCitees(pas.faites, regle('recul.reps')) +
           ', ' + nombreFr(pas.faites - pas.prevision, regle('recul.reps')) + ' de plus que la table ne le prévoyait pour toi' +

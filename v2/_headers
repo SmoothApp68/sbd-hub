@@ -4,15 +4,17 @@
 # <meta> ne peut pas porter `frame-ancestors`, qui ne vaut qu'en en-tête. Les
 # deux politiques s'additionnent (le navigateur applique les deux).
 #
-# Permissions-Policy : l'app n'utilise ni la caméra, ni le micro, ni la
-# position, ni le paiement. La vibration et le son du minuteur ne sont pas
+# Permissions-Policy : ni la caméra, ni le micro, ni le paiement. La position,
+# une seule fois et seulement si la personne touche « Autour de moi » en
+# choisissant sa salle (24/12/2026) : elle trie la liste sur le téléphone et
+# n'est ni gardée ni envoyée. La vibration et le son du minuteur ne sont pas
 # concernés.
 /*
   Content-Security-Policy: frame-ancestors 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()
 
 # L'essai « Filmer » (23/12/2026) : cette page SEULE ouvre la caméra. Le `!` retire la règle du haut avant de poser la sienne (sinon les
 # deux s'additionnent). Le micro reste fermé. Le modèle ne change jamais sous le même nom : gardé un mois par le navigateur.

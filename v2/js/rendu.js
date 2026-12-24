@@ -193,7 +193,7 @@
     // le formateur du récap), puis quatre tuiles : durée, séries, volume, records (les exercices quand aucun record : jamais « 0 record »).
     var det = vue && vue.detail;
     var quand = det && det.debut ? M().plageDeSeance(det.debut, det.fin) : dateCourte(seance && seance.debut);
-    var sousTitre = [quand, (seance && (seance.salle_norme || seance.salle)) || ''].filter(Boolean).join(' · ');
+    var sousTitre = [quand, (seance && (seance.salle || seance.salle_norme)) || ''].filter(Boolean).join(' · ');
     if (sousTitre) tete.appendChild(el('span', 'detail-meta', sousTitre));
     cible.appendChild(tete);
     if (det && blocs.length) {
@@ -8189,7 +8189,7 @@
   // `[{ nom, series, repos, origine }]`, la structure telle qu'elle sera écrite.
   function rendreApercuRoutine(cible, vue) {
     vider(cible);
-    cible.appendChild(el('div', 'feuille-t', vue.titre || 'Nouvelle routine : aperçu'));
+    cible.appendChild(el('div', 'feuille-t', 'Nouvelle routine : aperçu'));
     var champs = el('div', 'champs-fin');
     champs.appendChild(champTexte('Nom', vue.nom, { max: R().NOM_MAX }, vue.surNom));
     cible.appendChild(champs);
@@ -8197,28 +8197,81 @@
     var liste = el('div', 'apercu-routine');
     (vue.lignes || []).forEach(function (l) {
       ligneDApercu(liste, l.nom, resumeStructure(l.series, l.repos, l.origine));
-      // social 3 — un exercice absent de MA salle est signalé sous son nom, avec « Changer » : jamais remplacé en silence.
-      if (l.manque) {
-        var mq = el('div', 'apercu-manque');
-        mq.appendChild(el('span', null, 'Pas dans ta salle : ' + l.manque));
-        var ch = el('button', 'discret apercu-changer', 'Changer');
-        ch.type = 'button';
-        ch.addEventListener('click', l.surChanger);
-        mq.appendChild(ch);
-        liste.appendChild(mq);
-      }
     });
     cible.appendChild(liste);
-    cible.appendChild(el('p', 'feuille-aide', vue.aide ||
+    cible.appendChild(el('p', 'feuille-aide',
       'Les reps sont des repères de départ ; les charges, c\u2019est moi qui te les propose à chaque séance.'));
     var err = el('p', 'erreur', vue.erreur || '');
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
     var menu = el('div', 'feuille-menu');
-    entreeMenu(menu, vue.libelleCreer || 'Créer la routine', { classe: 'principal', surClic: vue.surCreer });
+    entreeMenu(menu, 'Créer la routine', { classe: 'principal', surClic: vue.surCreer });
     entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
+  }
+
+  // « COPIER LA SÉANCE » (24/12/2026, maquette `maquette-copier-24-12`) : ses exercices, mes charges, sa place dans ma semaine, puis commencer ou garder.
+  // vue = { titre, intro, inconnus, lignes: [{ nom, series, visee, manque, surChanger }], question: { texte, choix: [{ libelle, sous, choisi, surChoix }] } | null,
+  //         erreur, surCommencer, surGarder, surAnnuler }
+  function rendreApercuDeLaCopie(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'feuille-aide', vue.intro));
+    var liste = el('div', 'apercu-routine');
+    vue.lignes.forEach(function (l) {
+      var r = el('div', 'copie-ligne'), g = el('div', 'copie-g');
+      g.appendChild(el('b', null, l.nom));
+      // Un exercice absent de MA salle est signalé sous son nom, avec « Changer » : jamais remplacé en silence.
+      g.appendChild(el('small', null, l.manque ? 'Pas dans ta salle : ' + l.manque : l.series));
+      r.appendChild(g);
+      if (l.manque) {
+        var ch = el('button', 'discret copie-changer', 'Changer');
+        ch.type = 'button';
+        ch.setAttribute('aria-label', 'Changer ' + l.nom);
+        ch.addEventListener('click', l.surChanger);
+        r.appendChild(ch);
+      } else if (l.visee) r.appendChild(el('span', 'copie-visee', l.visee));
+      liste.appendChild(r);
+    });
+    cible.appendChild(liste);
+    if (vue.inconnus) cible.appendChild(el('p', 'feuille-aide', vue.inconnus));
+    if (vue.question) {
+      var q = el('div', 'copie-question');
+      q.setAttribute('role', 'radiogroup');
+      q.setAttribute('aria-label', 'Dans ta semaine');
+      q.appendChild(el('b', null, 'Dans ta semaine'));
+      q.appendChild(el('p', null, vue.question.texte));
+      vue.question.choix.forEach(function (c) {
+        var b = el('button', 'copie-choix');
+        b.type = 'button';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', c.choisi ? 'true' : 'false');
+        b.appendChild(el('i'));
+        var t = el('span', null, c.libelle);
+        if (c.sous) t.appendChild(el('small', null, c.sous));
+        b.appendChild(t);
+        b.addEventListener('click', c.surChoix);
+        q.appendChild(b);
+      });
+      cible.appendChild(q);
+    }
+    var err = el('p', 'erreur', vue.erreur || '');
+    err.setAttribute('role', 'alert');
+    cible.appendChild(err);
+    var menu = el('div', 'feuille-menu');
+    entreeMenu(menu, 'Commencer', { classe: 'principal', surClic: vue.surCommencer });
+    entreeMenu(menu, 'Garder en routine', { surClic: vue.surGarder });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
+    cible.appendChild(menu);
+    return cible;
+  }
+  function boutonCopier(parent, surCopier) {
+    if (!surCopier) return;
+    var b = el('button', 's-copier', 'Copier la séance');
+    b.type = 'button';
+    b.addEventListener('click', surCopier);
+    parent.appendChild(b);
   }
 
   // Quelle routine mettre à jour : la bibliothèque, dans son ordre.
@@ -8717,8 +8770,7 @@
       { lignes: 2, garde: true, max: vue.legendeMax, placeholder: 'Un mot sur la séance' }, vue.surLegende));
     champs.appendChild(rendrePhotosFin(vue));
     if (vue.video && vue.video.etape !== 'vide') champs.appendChild(rendreVideoFin(vue.video));
-    champs.appendChild(champTexte('Salle', vue.salle,
-      { max: vue.salleMax, garde: true, placeholder: 'Où t’es-tu entraîné ?' }, vue.surSalle));
+    if (vue.choixDeSalle) rendreSalleFin(champs, vue.choixDeSalle);
     champs.appendChild(champTexte('Note \u00b7 privée, toi seul', vue.note,
       { lignes: 3, garde: true, placeholder: 'Comment ça s’est passé ?' }, vue.surNoteSeance));
     cible.appendChild(champs);
@@ -8779,6 +8831,121 @@
     a.type = 'button';
     a.addEventListener('click', vue.surAbandonner);
     cible.appendChild(a);
+  }
+
+  // ══ LA SALLE (24/12/2026, l'annuaire des salles, maquette validée) ══ Ces rendus lisent ce que l'app leur passe (`THSalles`), rien ne s'y décide.
+  // Sur la page de fin : la salle écrite en clair, qui la voit, « Changer » ; puis, une seule à la fois, la question du texte d'avant ou son « Annuler ».
+  function rendreSalleFin(champs, s) {
+    var env = el('div', 'champ-texte champ-salle');
+    env.appendChild(el('span', '', 'Salle' + (!s.texte ? '' : s.seVoit ? ' \u00b7 visible de tes amis mutuels' : ' \u00b7 pour toi seul')));
+    var b = el('button', 'salle-ouvrir');
+    b.type = 'button';
+    b.appendChild(el('b', s.texte ? null : 'salle-vide', s.texte || 'Où t’es-tu entraîné ?'));
+    b.appendChild(el('i', null, s.texte ? 'Changer' : 'Choisir'));
+    b.addEventListener('click', s.surOuvrir);
+    env.appendChild(b);
+    champs.appendChild(env);
+    if (s.avant) {
+      var q = el('div', 'salle-carte');
+      q.appendChild(el('p', 'question-t', 'C’est la même salle ?'));
+      q.appendChild(el('p', 'salle-petit', 'Tes séances d’avant sont notées « ' + s.avant.texte + ' ».'));
+      q.appendChild(boutonFeuille('Oui, c’est la même', 's-b1', s.avant.surOui));
+      q.appendChild(boutonFeuille('Non, deux salles différentes', 's-b3', s.avant.surNon));
+      champs.appendChild(q);
+    }
+    if (s.reuni) {
+      var r = el('div', 'salle-carte');
+      r.appendChild(el('p', 'salle-petit', 'Tes séances d’avant comptent dans cette salle. Ce que tu avais écrit est gardé.'));
+      r.appendChild(boutonFeuille('Annuler', 's-b3', s.reuni.surAnnuler));
+      champs.appendChild(r);
+    }
+  }
+  function enteteDeSalle(cible, titre, surRetour, message) {
+    var haut = el('div', 's-comm-haut');
+    var retour = el('button', 's-comm-retour', '\u2190');
+    retour.type = 'button';
+    retour.setAttribute('aria-label', 'Retour');
+    retour.addEventListener('click', surRetour);
+    haut.appendChild(retour);
+    haut.appendChild(el('b', null, titre));
+    cible.appendChild(haut);
+    if (message) { var m = el('p', 's-gris s-note salle-message', message); m.setAttribute('role', 'status'); cible.appendChild(m); }
+  }
+  var ICONES_DE_SALLE = {
+    lieu: 'M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zM9.5 9a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0', maison: 'M4 11l8-7 8 7v9H4z',
+    position: 'M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 2v4M12 18v4M2 12h4M18 12h4', plus: 'M12 5v14M5 12h14', note: 'M4 20l4-1L19 8l-3-3L5 16z', vide: 'M6 6l12 12M18 6L6 18'
+  };
+  function ligneDeSalle(l) {
+    var rang = el('div', 'salle-rang');
+    var b = el('button', 'salle-ligne');
+    b.type = 'button';
+    var s = svg('svg', null, { viewBox: '0 0 24 24', width: 20, height: 20, 'aria-hidden': 'true', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    s.appendChild(svg('path', null, { d: ICONES_DE_SALLE[l.icone] }));
+    b.appendChild(s);
+    var t = el('span', 'salle-noms');
+    t.appendChild(el('b', null, l.nom));
+    t.appendChild(el('small', null, l.sous + (l.etiquette ? ' \u00b7 ' + l.etiquette : '')));
+    b.appendChild(t);
+    b.addEventListener('click', l.sur);
+    rang.appendChild(b);
+    if (l.geste) {
+      var g = el('button', 'salle-geste', l.geste.texte);
+      g.type = 'button';
+      g.setAttribute('aria-label', l.geste.texte + ' ' + l.nom);
+      g.addEventListener('click', l.geste.sur);
+      rang.appendChild(g);
+    }
+    return rang;
+  }
+  // « Ta salle » : la recherche garde ce qu'on tape ; seule la liste se refait à chaque lettre (`vue.lister`).
+  function rendreChoixDeSalle(cible, vue) {
+    enGardantLaSaisie(cible, function () {
+      vider(cible);
+      enteteDeSalle(cible, 'Ta salle', vue.surRetour, vue.message);
+      var q = el('input', 'salle-recherche');
+      q.type = 'search';
+      q.id = 'salle-recherche';
+      q.placeholder = 'Nom de la salle ou ville';
+      q.setAttribute('aria-label', 'Nom de la salle ou ville');
+      q.autocomplete = 'off';
+      q.value = vue.q || '';
+      cible.appendChild(q);
+      var liste = el('div', 'salle-liste');
+      cible.appendChild(liste);
+      var dessiner = function () {
+        vider(liste);
+        vue.lister(q.value).forEach(function (g) {
+          if (g.titre) liste.appendChild(el('p', 'salle-titre', g.titre));
+          g.lignes.forEach(function (l) { liste.appendChild(ligneDeSalle(l)); });
+          if (g.note) liste.appendChild(el('p', 's-gris s-note', g.note));
+        });
+      };
+      q.addEventListener('input', dessiner);
+      dessiner();
+      cible.appendChild(el('p', 's-gris s-note salle-source', 'Liste\u00a0: recensement des équipements sportifs, ministère des Sports' + (vue.maj ? ' (' + vue.maj + ')' : '') + '.'));
+    });
+  }
+  function rendreAjoutDeSalle(cible, vue) {
+    enGardantLaSaisie(cible, function () {
+      vider(cible);
+      enteteDeSalle(cible, 'Ajouter une salle', vue.surRetour);
+      [['nom', 'Nom'], ['ville', 'Ville']].forEach(function (c) {
+        var ch = champTexte(c[1], vue[c[0]], { max: vue.max, garde: true }, function (v) { vue.surSaisie(c[0], v); });
+        ch.querySelector('input').id = 'salle-' + c[0];
+        cible.appendChild(ch);
+      });
+      cible.appendChild(el('p', 'salle-petit', 'Les autres la verront tout de suite, avec « à confirmer ». Une salle chez quelqu’un ne s’ajoute pas ici\u00a0: prends « Chez moi ».'));
+      if (vue.message) { var m = el('p', 'salle-petit salle-refus', vue.message); m.setAttribute('role', 'alert'); cible.appendChild(m); }
+      var b = boutonFeuille(vue.enCours ? 'J’ajoute…' : 'Ajouter', 's-b1 salle-ajouter', vue.surAjouter);
+      b.disabled = vue.enCours;
+      cible.appendChild(b);
+    });
+  }
+  function rendreSignalerSalle(cible, vue) {
+    vider(cible);
+    enteteDeSalle(cible, 'Signaler cette salle', vue.surRetour, vue.message);
+    cible.appendChild(el('p', 'salle-petit', vue.nom));
+    vue.motifs.forEach(function (m) { cible.appendChild(boutonFeuille(m.texte, 's-b3 salle-motif', m.sur)); });
   }
 
   // ══ LE RÉCAP DE FIN DE SÉANCE (71, ECRAN-SAISIE §7 septies.4 bis, maquette v3) ══
@@ -13235,6 +13402,7 @@
       nom.addEventListener('click', c.surProfil);
       id.appendChild(nom);
       id.appendChild(el('small', null, c.quand + (c.titre ? ' · ' + c.titre : '')));
+      if (c.salle) id.appendChild(el('small', 's-salle', c.salle));
       tete.appendChild(id);
       carte.appendChild(tete);
       // v2_162 — la légende de la séance (texte visible, 280 signes) puis ses photos : sans eux la carte est celle d'avant.
@@ -13481,6 +13649,7 @@
   function detailDuJour(r) {
     var d = el('div', 's-detail');
     d.appendChild(el('h3', null, (r.titre ? r.titre + ' · ' : '') + r.quand + ' · ' + r.tonnes));
+    if (r.salle) d.appendChild(el('p', 's-gris s-salle', r.salle));
     if (r.medailles && r.medailles.length) {
       var meds = el('div', 's-meds');
       r.medailles.forEach(function (m) {
@@ -13504,13 +13673,8 @@
       }
       d.appendChild(ex);
     });
-    // social 3 — « En faire une routine » : sous la liste, seulement quand la base rend la structure de cette séance (un mutuel, terminée).
-    if (r.surEnFaireUneRoutine && (r.detail || []).length) {
-      var rt = el('button', 'discret s-en-routine', 'En faire une routine');
-      rt.type = 'button';
-      rt.addEventListener('click', r.surEnFaireUneRoutine);
-      d.appendChild(rt);
-    }
+    // « Copier la séance » : sous la liste, seulement quand la base rend la structure de cette séance (un mutuel, terminée).
+    if ((r.detail || []).length) boutonCopier(d, r.surCopier);
     if (r.detailCache) d.appendChild(el('p', 's-gris s-cache s-detail-cache', r.detailCache));
     return d;
   }
@@ -14141,6 +14305,7 @@
         carte.appendChild(liste);
       }
       if (c.resume) carte.appendChild(el('small', 's-gris', c.resume));
+      boutonCopier(carte, c.surCopier);
       cible.appendChild(carte);
     });
   }
@@ -14658,7 +14823,7 @@
     rendreFeuilleDecharge: rendreFeuilleDecharge,
     rendreFeuilleSeance: rendreFeuilleSeance,
     rendreFeuilleEnFaireUneRoutine: rendreFeuilleEnFaireUneRoutine,
-    rendreApercuRoutine: rendreApercuRoutine,
+    rendreApercuRoutine: rendreApercuRoutine, rendreApercuDeLaCopie: rendreApercuDeLaCopie,
     rendreFeuilleChoixRoutine: rendreFeuilleChoixRoutine,
     rendreFeuilleSemaineDeTest: rendreFeuilleSemaineDeTest,
     rendreFeuilleMajRoutine: rendreFeuilleMajRoutine,
@@ -14697,7 +14862,7 @@
     texteFaitFrere: texteFaitFrere,
     rendreFeuilleSupprimer: rendreFeuilleSupprimer,
     phraseEffacement: phraseEffacement,
-    rendreFeuilleFin: rendreFeuilleFin,
+    rendreFeuilleFin: rendreFeuilleFin, rendreChoixDeSalle: rendreChoixDeSalle, rendreAjoutDeSalle: rendreAjoutDeSalle, rendreSignalerSalle: rendreSignalerSalle,
     rendreFeuilleVideo: rendreFeuilleVideo,
     rendreFeuilleMesMedias: rendreFeuilleMesMedias,
     rendreFeuilleDuree: rendreFeuilleDuree,

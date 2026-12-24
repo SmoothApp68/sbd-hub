@@ -1867,18 +1867,19 @@
   // 23/12/2026 (revue des écrans, F10) — SANS SÉANCE FAITE d'une routine encore là, un PROGRAMME a un début : la première routine de son
   // dossier. `dossiersOrdonnes` : le programme construit par le coach, puis celui dont un bloc est en cours (l'app les donne, le premier qui
   // a une routine gagne). Sans programme, rien ne se déduit (des routines faites à la main n'ont pas d'ordre voulu) : `null`.
-  // `seances` : `[{ routine_id, debut }]`, dans n'importe quel ordre.
+  // `seances` : `[{ routine_id, gestes, debut }]`, dans n'importe quel ordre.
   function routineSuivante(routines, seances, dossiersOrdonnes) {
     var vis = enService(routines).filter(function (r) { return r.id; });
     var parId = {};
     vis.forEach(function (r) { parId[r.id] = r; });
     var derniere = null, quand = -Infinity;
     (seances || []).forEach(function (s) {
-      if (!s || !s.routine_id || !parId[s.routine_id] || !s.debut) return;
+      var tenue = racine.THModele.routineTenue(s);   // une séance copiée « à la place de » fait avancer le programme
+      if (!tenue || !parId[tenue] || !s.debut) return;
       var t = new Date(s.debut).getTime();
       if (isNaN(t) || t <= quand) return;
       quand = t;
-      derniere = parId[s.routine_id];
+      derniere = parId[tenue];
     });
     var duDossier = function (d) { return vis.filter(function (r) { return dossierPropre(r.dossier) === d; }); };
     if (!derniere) {

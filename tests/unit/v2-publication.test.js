@@ -50,6 +50,9 @@ const DOSSIERS = {
   // 24/12/2026 — le film de l'année : ses scènes, sa statue (homme, femme) et sa feuille de style. Des noms EXACTS, chargés à la demande par
   // `annee-film.js` dans un document à part, jamais dans la coquille du service worker.
   annee: /^((formes|objets|film|barres|heros|son|avion|locomotive|statue-(homme|femme)|depart|lecteur|ecran-(ouverture|tonnes|muscle|avance|pile|medailles|charge|plaque))\.js|film\.css)$/,
+  // 24/12/2026 — l'annuaire des salles : la liste officielle (Data ES, Licence Ouverte 2.0), chargée quand on ouvre « Ta salle », jamais dans la coquille.
+  // Fabriquée par `v2-atelier/outils/salles-officielles.js`.
+  salles: /^france\.json$/,
   '.well-known': /^assetlinks\.json$/
 };
 
@@ -171,7 +174,8 @@ describe('59-1 — les en-têtes de sécurité (`v2/_headers`, Cloudflare Pages)
       'X-Frame-Options: DENY',
       'X-Content-Type-Options: nosniff',
       'Referrer-Policy: strict-origin-when-cross-origin',
-      'Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()'
+      // 24/12/2026 — la position : « Autour de moi » (l'annuaire des salles), sur un toucher, pour la page de l'app seulement.
+      'Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()'
     ]);
     // Cloudflare : un en-tête appartient à la règle qui le précède s'il est INDENTÉ.
     lignes.slice(1).forEach((l) => expect(/^\s+\S/.test(l)).toBe(true));
@@ -182,8 +186,9 @@ describe('59-1 — les en-têtes de sécurité (`v2/_headers`, Cloudflare Pages)
     expect(index).toMatch(/<meta http-equiv="Content-Security-Policy"[\s\S]*default-src 'self'/);
   });
 
-  test('l’app n’utilise aucune des permissions refusées (caméra, micro, position, paiement)', () => {
+  test('l’app n’utilise aucune des permissions refusées (caméra, micro, paiement) ; la position ne se demande qu’à un endroit', () => {
     const js = fs.readdirSync(path.join(V2, 'js')).map((f) => fs.readFileSync(path.join(V2, 'js', f), 'utf8')).join('\n');
-    expect(js).not.toMatch(/getUserMedia|mediaDevices|geolocation|PaymentRequest/);
+    expect(js).not.toMatch(/getUserMedia|mediaDevices|PaymentRequest|watchPosition/);
+    expect(js.match(/getCurrentPosition/g)).toHaveLength(1);
   });
 });

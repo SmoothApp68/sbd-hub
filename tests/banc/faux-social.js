@@ -381,6 +381,14 @@ function creer(base, options) {
           elastique: t.elastique === undefined ? null : t.elastique,
           type_serie: t.type_serie || 'travail' }));
     },
+    // v2_144 — la structure d'une séance (« Copier la séance ») : un mutuel, une séance terminée ; jamais une charge.
+    social_structure_seance(a) {
+      const s = session(a.p_session);
+      if (!visible(s) || s.statut !== 'terminee' || !mutuel(etat.moi, s.user_id)) return [];
+      return sets().filter((t) => t.session_id === s.id).sort((x, y) => (x.rang || 0) - (y.rang || 0))
+        .map((t) => ({ exercise_slug: t.exercise_slug, rang: t.rang, type_serie: t.type_serie || 'travail', reps: t.reps, duree_s: t.duree_s || null,
+          groupe_superset: t.groupe_superset || null, repos_s: null }));
+    },
     social_mes_reactions(a) {
       const s = session(a.p_session);
       if (!s || s.user_id !== etat.moi) return 0;
@@ -402,6 +410,12 @@ function creer(base, options) {
         .sort((x, y) => (y.seances - x.seances) || (y.charge_max - x.charge_max) || x.exercise_slug.localeCompare(y.exercise_slug))
         .slice(0, 12);
     },
+    // 24/12/2026 (v2_193) — la salle des séances d'un ami MUTUEL (`etat.salles[session]`), et les salles ajoutées.
+    social_salles(a) {
+      return etat.sessions.filter((x) => (a.p_sessions || []).indexOf(x.id) >= 0 && (etat.salles || {})[x.id] && x.visibilite !== 'private' && mutuel(etat.moi, x.user_id))
+        .map((x) => Object.assign({ session_id: x.id, libelle: null, chez_moi: false }, etat.salles[x.id]));
+    },
+    salles_liste() { return []; },
     // 23/12/2026 (v2_190) — ses séries de travail datées sur ces exercices, un seul objet ; MUTUELS SEULEMENT.
     social_series_communes(a) {
       const out = { seances: [], exercices: {} };

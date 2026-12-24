@@ -505,6 +505,7 @@
       // La structure de la prochaine séance (PR 7) : la source des « sur les
       // 2 dernières séries » que le constat écrit.
       n: typeof k.n === 'number' ? k.n : null,
+      uneSerie: k.uneSerie === true,
       k: k.haut && typeof k.haut.k === 'number' ? k.haut.k : null,
       // Ce que le constat compare (PR 7) : le niveau du jour — celui de la
       // consigne suivante, ou la meilleure série en Franc —, le haut de sa
@@ -1581,7 +1582,7 @@
       if (d.charge === null) return d.phrase;
       if (surMesure !== null) return M.phraseReculMesure(surMesure.charge);
       if (surMax !== null && repere !== null) return M.phraseSerieLongue(d.charge);
-      return surMax !== null ? M.phraseReculMaxDuJour(d.charge, surMax.pct) : M.phraseRecul(d.charge, d.ecart);
+      return surMax !== null ? M.phraseReculMaxDuJour(d.charge, surMax.pctDit) : M.phraseRecul(d.charge, d.ecart);
     });
     var phrase = capF.texte;
     if (d.charge !== null) {
@@ -1677,6 +1678,7 @@
       sortie.reculs.mode = 'max_du_jour';
       sortie.reculs.max_du_jour = Math.round(surMesure !== null ? surMesure.max : surMax.max);
       sortie.reculs.pct = Math.round(surMax.pct);
+      sortie.reculs.pctDit = Math.round(surMax.pctDit);
       // 14/12/2026 — le recul fait dont la mesure a recalculé les suivants (I82 le relit).
       if (surMesure !== null) sortie.reculs.mesure = { charge: mesure.charge, reps: mesure.reps, vise: mesure.vise, marge: mesure.marge, max: mesure.max, borne: surMesure.borne === true };
       sortie.reculs.marge = surMax.marge;
@@ -2108,6 +2110,15 @@
       try { capG = V.capturer(function () { return M.libellesConsigne(consigne, debut).gris; }); } catch (exV) { capG = null; }
       if (capG) { gris = capG.texte; citesGris = capG.citations; }
     }
+    // 24/12/2026 — UNE SEULE SÉRIE DE TRAVAIL AUJOURD'HUI : la consigne vient des séries de la dernière séance, les phrases du jour ne parlent plus de « la dernière série »
+    // (`uneSerie`, lue par les deux rédactions du moteur). Un gris que cela ne change pas reste celui de la consigne.
+    var consigneDite = disposition.length === 1 && (!consigne.haut || disposition[0] === 'haut') ? Object.assign({}, consigne, { uneSerie: true }) : consigne;
+    if (gris && consigneDite !== consigne) {
+      try {
+        var capU = V.capturer(function () { return M.libellesConsigne(consigneDite, debut).gris; });
+        if (capU.texte && capU.texte !== M.libellesConsigne(consigne, debut).gris) { capG = capU; gris = capU.texte; citesGris = capU.citations; }
+      } catch (exU) { /* une consigne que la règle ne sait pas rédiger garde son gris */ }
+    }
     if (consigne.allegee) {
       // « 125 kg × 3 », et en gris « Décharge : 2 séries au lieu de 4. ».
       var capA = V.capturer(function () { return M.phraseAllegee(consigne); });
@@ -2167,7 +2178,7 @@
           if (capCA.texte && capCA.texte !== gris) { grisCourt = capCA.texte; citesCourt = (capCA.citations || []).filter(function (q) { return q.texte && capCA.texte.indexOf(q.texte) >= 0; }); }
           }
         } else if (capG && capG.texte === gris && !consigne.repli) {
-          var capCK = V.capturer(function () { return M.grisCourt(consigne, debut, nonLuesX); });
+          var capCK = V.capturer(function () { return M.grisCourt(consigneDite, debut, nonLuesX); });
           if (capCK.texte) { grisCourt = capCK.texte; citesCourt = (capCK.citations || []).filter(function (q) { return q.texte && capCK.texte.indexOf(q.texte) >= 0; }); }
         }
       } catch (exCourt) { grisCourt = null; citesCourt = []; }
@@ -2243,7 +2254,7 @@
     if (pourquoi) {
       try {
         capF = V.capturer(function () {
-          return M.pourquoiConsigne(consigne, reglage || 'normal', debut === undefined ? null : debut, { sansDonc: true });
+          return M.pourquoiConsigne(consigneDite, reglage || 'normal', debut === undefined ? null : debut, { sansDonc: true });
         });
       } catch (ex) {
         pourquoi.indisponible = String((ex && ex.message) || ex);
@@ -2252,7 +2263,7 @@
         PARAGRAPHES_DU_POURQUOI.forEach(function (k) { pourquoi[k] = capF.texte[k] === undefined ? null : capF.texte[k]; });
       }
     }
-    var capC = V.capturer(function () { return constatDuPlan(r.lignes, consigneEntete, suite, reglage, debut, fini); });
+    var capC = V.capturer(function () { return constatDuPlan(r.lignes, consigneDite === consigne ? consigneEntete : Object.assign({}, consigneEntete, { uneSerie: true }), suite, reglage, debut, fini); });
     var constat = capC.texte, citesEscalier = [];
     if (constat && marche && marche.marche === M.MARCHE_SILENCE && marche.declenchement && compteur) {
       var capX = V.capturer(function () { return M.phraseCompteur(compteur); });
@@ -3071,7 +3082,7 @@
         }
         var suites = e.suites || {};
         var suite = Object.prototype.hasOwnProperty.call(suites, slug) ? suites[slug] : null;
-        suite = suiteSousRegime(suite, e, seance, slug);
+        suite = suiteSurUneSerie(suiteSousRegime(suite, e, seance, slug), exo, seriesRoutine[slug]);
         var m = coachee && Object.prototype.hasOwnProperty.call(isoles, slug) ? isoles[slug] : null;
         if (m && portee[slug]) m = m.repli ? { marche: m.marche, repli: m.repli, copie: true } : null;
         if (m) portee[slug] = true;
@@ -5261,6 +5272,15 @@
       test: T && T.debut && T.fin ? { debut: T.debut, fin: T.fin } : null, slug: slug, famille: famille === undefined ? null : famille,
       zone: suite.consigne.zone === undefined ? null : suite.consigne.zone });
     return r ? Object.assign({}, suite, { regime: r }) : suite;
+  }
+
+  // 24/12/2026 — LA PROCHAINE FOIS N'AURA QU'UNE SÉRIE DE TRAVAIL : la routine le dit, sinon (exercice hors routine) la séance du jour. L'annonce le lit par `uneSerie`,
+  // comme les phrases du jour ; la consigne reçue n'est jamais modifiée.
+  function suiteSurUneSerie(suite, exo, deRoutine) {
+    if (!suite || !suite.consigne) return suite;
+    var n = exo.routine_exercise_id ? nombre(deRoutine) : null;
+    if (n === null) n = (exo.series || []).filter(function (q) { return racine.THModele.typeLu(q) === 'travail'; }).length;
+    return n === 1 ? Object.assign({}, suite, { consigne: Object.assign({}, suite.consigne, { uneSerie: true }) }) : suite;
   }
 
   function blocsDuProgramme(e) { return (e && e.programme && e.programme.blocs) || []; }
@@ -7713,6 +7733,7 @@
       // 193-5 — le recul sur le max du jour : le max (entier), son pourcentage, la marge de la grosse série et celle du recul (2), la correction, la dernière série.
       'recul.max': x.reculs && x.reculs.mode === 'max_du_jour' ? { charge: x.reculs.max_du_jour } : null,
       'recul.pct': x.reculs && x.reculs.mode === 'max_du_jour' ? { valeur: x.reculs.pct } : null,
+      'recul.part': x.reculs && x.reculs.mode === 'max_du_jour' ? { valeur: x.reculs.pctDit } : null,
       'recul.marge': x.reculs && x.reculs.mode === 'max_du_jour' ? { valeurs: [x.reculs.marge, Moteur().RECUL_MARGE_VISEE].concat(x.reculs.mesure ? [x.reculs.mesure.marge] : [], x.reculs.repere && x.reculs.repere.marge !== null ? [x.reculs.repere.marge] : []) }
         : (x.reculs && x.reculs.depart === true && x.reculs.deduit === true ? { valeurs: [x.reculs.margeGrosse, Moteur().RECUL_MARGE_VISEE] } : null),
       // 182 — la fatigue du départ de l'écart (7,5 %) et, pour qui est ménagé, son plancher (10 %), cités quand le départ est tiré de la table.
@@ -9123,7 +9144,7 @@
   //     une ligne qui monte. Population protégée : jamais « sans marge » ni « il ne t'en restait aucune ».
   //   Sens 3 : la cause « sans marge » n'est jamais imprimée devant une ligne qui monte ; le cas existe (`Plan.causesTues`) et se COMPTE (dette
   //     « Le coach monte et recule » : une série à fond, une ligne qui monte quand même).
-  var CAUSE_SANS_MARGE = /(?:la dernière|une série|une de tes séries) sans marge|(?:dernière série|séries?) (?:était|étaient) sans marge|il ne t[’']en restait aucune/;
+  var CAUSE_SANS_MARGE = /(?:la dernière|une série|une de tes séries) sans marge|(?:dernière série|séries?) (?:était|étaient) sans marge|il ne t[’']en restait aucune|, sans marge\. (?:Tu restes|Ta cible)/;
   function verifierVerbe(plan, erreurs) {
     var M = Moteur();
     var memeC = function (x, y) { return Math.abs(x - y) < 1e-9; };
@@ -9611,9 +9632,9 @@
         var baisseA = vi !== null && (typeof sl.cibleAvant === 'number' ? vi < sl.cibleAvant : borneeA);   // la cible d’avant baisse : « ta cible passe à », jamais « tu restes »
         var mDe = new RegExp('^(' + racine.THModele.motsDeNombresPourRegex() + '|\\d+) reps? de plus, (.*)$').exec(corps);
         var mPartout = /^à toutes tes séries, (.*)$/.exec(corps);
-        var mReste = /^tu restes à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
-        var mCible = /^ta cible, (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
-        var mBaisse = /^ta cible passe à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
+        var mReste = /^tu restes à (.*?)(?:, (?:la dernière|une série|ta série était) sans marge)?$/.exec(corps);
+        var mCible = /^ta cible, (.*?)(?:, (?:la dernière|une série|ta série était) sans marge)?$/.exec(corps);
+        var mBaisse = /^ta cible passe à (.*?)(?:, (?:la dernière|une série|ta série était) sans marge)?$/.exec(corps);
         var mRecul = new RegExp('^je baisse (?:une seule fois, )?à (.*?), après (?:une séance|(?:' + racine.THModele.motsDeNombresPourRegex() + '|\\d+) séances de suite) sous (?:tes \\d+-\\d+|les reps demandées)$').exec(corps);
         var mGarde = /^je garde (\d+(?:,\d+)?) kg$/.exec(corps);
         if (mDe) {
@@ -9624,11 +9645,16 @@
           if (CAUSE_SANS_MARGE.test(corps)) erreurs.push('I164' + nom + 'la cause « sans marge » devant une rep de plus : ' + t);
           if (vi !== null && sl.repsMax >= vi) erreurs.push('I164' + nom + '« de plus » alors qu’une série a déjà fait ' + vi + ' reps : ' + t);
         } else if (mPartout) {
+          if (sl.uneSerie) erreurs.push('I164' + nom + '« à toutes tes séries » alors que la prochaine fois n’en a qu’une : ' + t);
           if (plus === null || plus <= 0 || !(sl.repsMax >= vi)) erreurs.push('I164' + nom + '« à toutes tes séries » alors qu’aucune série n’a fait ' + vi + ' reps, ou que la ligne ne monte pas : ' + t);
           if (ligne !== null && mPartout[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mPartout[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
         } else if (mReste) {
           if ((plus !== 0 && !egaleA) || baisseA) erreurs.push('I164' + nom + '« tu restes à » alors que la ligne vise ' + vi + ' pour un niveau de ' + (sl.niveau === undefined ? '?' : sl.niveau) + ' : ' + t);
           if (ligne !== null && mReste[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mReste[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
+        } else if (mCible && sl.uneSerie && plus > 0) {
+          // Une seule série la prochaine fois : « à toutes tes séries » se dit « ta cible », quand une série a déjà fait ces reps.
+          if (!(sl.repsMax >= vi)) erreurs.push('I164' + nom + '« ta cible » alors qu’aucune série n’a fait ' + vi + ' reps : ' + t);
+          if (ligne !== null && mCible[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mCible[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
         } else if (mCible) {
           if (plus === null || plus >= 0 || vi > faitA || baisseA || egaleA) erreurs.push('I164' + nom + '« ta cible » alors que la ligne ne borne pas (vise ' + vi + ') : ' + t);
           if (ligne !== null && mCible[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mCible[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);

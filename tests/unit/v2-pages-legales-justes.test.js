@@ -60,7 +60,7 @@ describe('L43 — des adresses qui se touchent, tes droits avant Garmin', () => 
     const vers = (cle) => M.page(cle).blocs.flatMap((b) => M.morceaux(b)).filter((m) => m.vers).map((m) => m.vers);
     expect(vers('mentions')).toEqual(['mailto:' + M.CONTACT, 'https://cloudflare.com/turnstile-privacy-policy']);
     expect(vers('suppression')).toEqual(['/mentions-legales']);
-    expect(vers('credits')).toEqual(['https://www.z-anatomy.com', 'https://creativecommons.org/licenses/by-sa/4.0/deed.fr', 'https://threejs.org', 'https://www.clubcardiosport.com/10-regles-or']);
+    expect(vers('credits')).toEqual(['https://equipements.sports.gouv.fr', 'https://www.z-anatomy.com', 'https://creativecommons.org/licenses/by-sa/4.0/deed.fr', 'https://threejs.org', 'https://www.clubcardiosport.com/10-regles-or']);
     expect(vers('confidentialite')).toEqual([]);
   });
   test('la page publique de suppression porte un vrai lien, plus un chemin écrit', () => {

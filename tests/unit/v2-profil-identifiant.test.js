@@ -71,7 +71,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       renduPour: null, ouvrirRecuperationSiDue: () => {},
       // Le stockage porte la session reçue en dernier (l'évènement du SDK l'a écrite avant de nous l'envoyer).
       persistee: null, Auth: { sessionPersistee: () => ctx.persistee },
-      CLE_CONSIGNES: 'consignes', CLE_BROUILLON: 'brouillon-routine',
+      annuaireNeuf: () => ({}), CLE_SALLES: 'salles-perso', poserSallesPerso: () => {}, CLE_CONSIGNES: 'consignes', CLE_BROUILLON: 'brouillon-routine',
       vues: { detail: {}, routine: {}, seance: {}, questionnaire: {} },
       Seance: { verifierColonnes: () => {} },
       Routeur: { analyser: () => ({ vue: 'liste', params: {} }), interditAvecSession: () => false, estVueDuJeu: () => false, RACINE: 'liste', PROFIL: 'profil' },
@@ -420,7 +420,7 @@ describe('le pseudo saisi à l’inscription traverse l’entrée du compte jusq
       arreterMinuteur: () => {}, arreterDuree: () => {}, arreterMinuteurTenue: () => {},
       lireDossiersReplies: () => ({}), lireAvisVus: () => ({}), Assistant: null,
       // 23/12/2026 — les écrans en cours du compte qui part (`v2-rien-du-compte-qui-part.test.js`) : hors du sujet ici.
-      fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {}, reposNatif: { toutRetirer: () => {} }, oublierLePouls: () => {}, oublierLaMontre: () => {},
+      fermerVoile: () => {}, intentionNeuve: () => ({}), manqueNeuf: () => ({}), annuaireNeuf: () => ({}), widgetInconnu: () => ({}), viderPhotosFin: () => {}, reposNatif: { toutRetirer: () => {} }, oublierLePouls: () => {}, oublierLaMontre: () => {},
       cacherToastRecap: () => {}, oublierRecap: () => {},
       notifsNeuves: () => ({}), quitterLesNotifications: () => Promise.resolve(),
       Donnees: {

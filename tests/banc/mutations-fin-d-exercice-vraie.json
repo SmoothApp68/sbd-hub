@@ -1,0 +1,52 @@
+[
+ {
+  "nom": "test-tente-dit-pas-fait",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "{ rendu.testTente = true; return rendu; }",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-fin-d-exercice-vraie.test.js"
+  ]
+ },
+ {
+  "nom": "toutes-sans-la-plus-legere",
+  "fichier": "v2/js/moteur.js",
+  "ancien": " && faites.every(tenue),",
+  "nouveau": ",",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-fin-d-exercice-vraie.test.js"
+  ]
+ },
+ {
+  "nom": "zero-rep-tient",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "nombre(s.charge_kg) === C && nombre(s.reps) > 0;",
+  "nouveau": "nombre(s.charge_kg) === C;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-fin-d-exercice-vraie.test.js"
+  ]
+ },
+ {
+  "nom": "zero-rep-tolere",
+  "fichier": "v2/js/moteur.js",
+  "ancien": " || reps.some(function (r) { return r === 0; })) return rendu;",
+  "nouveau": ") return rendu;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-fin-d-exercice-vraie.test.js"
+  ]
+ },
+ {
+  "nom": "cible-jamais-montree",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (haut && uneSerie(cAvant)) return neutre;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-fin-d-exercice-vraie.test.js"
+  ]
+ }
+]

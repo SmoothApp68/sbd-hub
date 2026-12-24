@@ -213,8 +213,10 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       await b.accueil();
       const c = await b.carte();
       verifier(c.cle === 'reprise_douce' && c.tete === 'On repart en douceur ?', '⚠️ une réponse à une coupure d’avant ne vaut pas pour celle-ci : la carte est posée', JSON.stringify(c));
+      // L'envoi part par la file du profil, après le geste : on attend la requête elle-même.
+      const envoi = b.page.waitForRequest((q) => /\/profiles\b/.test(q.url()) && q.method() !== 'GET' && /reprises_douces/.test(q.postData() || ''), { timeout: 15000 }).catch(() => null);
       verifier(/^Noté : on repart en douceur\./.test(await b.repondre(/^Oui$/) || ''), '« Oui » se dit');
-      await b.page.waitForFunction(() => true);
+      await envoi;
       const ecrit = b.cartes.filter((x) => x.reprises_douces)[0] || null;
       const cles = ecrit ? Object.keys(ecrit.reprises_douces) : [];
       verifier(!!ecrit && cles.length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(cles[0]) && ecrit.reprises_douces[cles[0]].r === 'oui',

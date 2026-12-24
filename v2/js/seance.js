@@ -2995,16 +2995,24 @@
   // max ce jour-là ; avec `de` : la marche d'en dessous `slug` tient pour cette séance la place de la figure `de`. Écrit à la création de la séance, jamais au rendu.
   // LE fait de la reprise : `repriseDeFigure` est sa seule lecture (le plan, les faits, la question de fin).
   var GESTES_REPRISE = ['reprise_series', 'reprise_figure'];
+  // 24/12/2026 (SOCIAL-V1 delta « Copier la séance ») — `a_la_place` (`{ geste, routine }`) : cette séance copiée tient la place d'une séance du programme, choisie au
+  // départ. `Modele.routineTenue` est sa seule lecture.
+  var A_LA_PLACE = 'a_la_place';
   // 24/12/2026 (la tenue max espacée) — `{ slug }` : ce que la séance fait d'une figure. `tenues_sans_max` : pas de tenue max ce jour-là (le coach l'écrit à la première
   // série validée, ou la personne choisit « Pas de max aujourd'hui ») ; `tenue_max` : la personne l'a demandée. Le dernier des deux fait foi (`choixDeLaTenueMax`).
   var GESTES_TENUE_MAX = ['tenue_max', 'tenues_sans_max'];
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat(GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX);
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
     var slug = function (x) { return typeof x === 'string' && x ? x : null; };
     if (g.geste === 'raccourci') {
       o.retires = Array.isArray(g.retires) ? g.retires.filter(function (x) { return slug(x); }) : [];
+      return o;
+    }
+    if (g.geste === A_LA_PLACE) {
+      if (!slug(g.routine)) return null;
+      o.routine = g.routine;
       return o;
     }
     if (!slug(g.slug)) return null;

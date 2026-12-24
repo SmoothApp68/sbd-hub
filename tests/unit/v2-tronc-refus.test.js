@@ -23,6 +23,21 @@ describe('« Je n’en veux pas » sur un exercice qui revient (débutant)', () 
   });
 });
 
+describe('un deuxième « Je n’en veux pas » (R43-2)', () => {
+  test('débutant, 4 séances : toutes les places liées changent encore ensemble', () => {
+    const p = { objectif: 'muscle', jours: 4, materiel: 'salle_complete', anciennete: 'moins_1_an' };
+    let rs = G.generer(cat, clone(p));
+    const revient = (slug) => rs.filter((s) => s.exercices.some((l) => l.exercise_slug === slug)).length;
+    const r = 0, k = rs[0].exercices.findIndex((x) => /^tronc:/.test(x.lien || '') && revient(x.exercise_slug) > 1);
+    expect(k).toBeGreaterThanOrEqual(0);
+    rs = G.neVeuxPas(cat, rs, clone(p), r, k).routines;
+    const neuf = rs[r].exercices[k].exercise_slug, places = revient(neuf);
+    expect(places).toBeGreaterThan(1);
+    const res = G.neVeuxPas(cat, rs, Object.assign(clone(p), { ecartes: [] }), r, k);
+    res.routines.forEach((s) => expect(s.exercices.map((l) => l.exercise_slug)).not.toContain(neuf));
+  });
+});
+
 describe('une priorité servie en fin de construction ne se dit pas « rien ajouté »', () => {
   ['modele', 'semaine', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'construction', 'construction-par-cibles'].forEach((f) => require('../../v2/js/' + f + '.js'));
   const C = global.THConstruction, Mo = global.THMoteur;
@@ -32,5 +47,6 @@ describe('une priorité servie en fin de construction ne se dit pas « rien ajou
     const e = { jours: 5, objectif: 'muscle', materiel: 'salle_complete', anciennete: 'moins_1_an', plus65: null, faits: {}, priorites: ['bras', 'tronc'], ecartes: [] };
     const r = C.construireAvecFaits(cat, clone(e), { cible: 60, declaree: 60, priorites: e.priorites, catalogue: cat, refusPaires: [], structureDe, Generateur: global.THGenerateur || G, Moteur: Mo });
     expect(C.phraseDesPriorites(r.faits) || '').not.toContain('déjà pleines');
+    expect(C.phraseDesPriorites(r.faits) || '').not.toContain('compte déjà');
   });
 });

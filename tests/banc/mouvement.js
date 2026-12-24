@@ -217,6 +217,8 @@ const vivants = (p) => p.evaluate(() => window.__gl.crees - window.__gl.perdus);
       const monte = async (slug) => {
         await ouvrirFiche(p, port, slug);
         await p.waitForSelector('.exo-mouvement canvas.thm-canevas', { timeout: 90000 });
+        // Le canevas précède le diagnostic : l'attendre, sinon `mains` manque au premier dessin.
+        await p.waitForFunction(() => { const d = THMouvement.etat().diagnostic; return !!(d && d.mains && d.colores); }, null, { timeout: 90000 });
         return diag();
       };
       let d = await monte('pull_over');

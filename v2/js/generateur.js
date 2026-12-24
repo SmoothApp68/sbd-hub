@@ -1177,6 +1177,7 @@
   function ligneNeuve(catalogue, slug, motif, vieux, p) {
     var neuve = ligne(catalogue, slug, motif, vieux.role, p, vieux.spec);
     neuve.series = vieux.series;
+    if (/^tronc:/.test(vieux.lien || '')) neuve.lien = vieux.lien;   // un deuxième « Je n'en veux pas » change encore toutes les places
     if (vieux.raccourcie) neuve.raccourcie = true;
     if (vieux.groupe_superset !== undefined) neuve.groupe_superset = vieux.groupe_superset;
     return neuve;

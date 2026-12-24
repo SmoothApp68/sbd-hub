@@ -17,4 +17,5 @@ refuser l'exercice dans une séance le remplace dans toutes les séances où il 
 
 
 - Réunion avec la Forme qui revient : une place à identité reprend l’exercice même au poids du corps (séance 3 = séance 1) ; le tronc du débutant peut changer de trois rangs (exception écrite dans le test).
-- Une priorité servie en fin de construction (repère bas) dit le compte de la semaine, jamais « tes séances sont déjà pleines ».
+- Une priorité servie en fin de construction (repère bas) ne se dit pas « rien ajouté ».
+- « Les séries par muscle sont les mêmes » ne vaut qu’en salle complète (ailleurs elles bougent d’une série ou deux) ; en maison minimale, Force et Force et muscle changent aussi à 5 ou 6 séances.

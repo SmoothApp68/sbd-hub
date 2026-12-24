@@ -76,7 +76,7 @@
         });
       },
       arreter: function () { if (dit && dit.etat !== 'eteint') envoyer('arreter'); },
-      oublier: function () { envoyer('oublier'); }
+      oublier: function () { envoyer('oublier'); if (dit) dit.connue = false; }
     };
   }
 

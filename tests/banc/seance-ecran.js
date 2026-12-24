@@ -13347,7 +13347,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   console.log('\n══ 7 G octodecies. LE POIDS DU CORPS, L’AIDE ET LE LEST (50-1, MOTEUR §9.17) ══');
   //
   // Le poids du corps (`mesure = reps`) est COACHÉ : la charge vaut 0, l'en-tête
-  // dit ses bornes (« 4 à 12 reps », 23/12/2026). Au haut de ses bornes deux séances de suite, une
+  // dit quoi viser (« 9 reps ou plus », 24/12/2026). Au haut de ses bornes deux séances de suite, une
   // CARTE DU LEST (une fois, sans point d'interrogation) ; « J'ai du lest » met
   // la version lestée à la place, à 2,5 kg au bas de la zone ; « Pas de lest »
   // laisse la première série ouverte, et la carte ne revient plus. Une aide est coachée aussi, sans
@@ -13524,8 +13524,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await demarrerRoutine('Entretien U50');
     await attendre(900);
     const d0 = await rendu('pdc-u50-e');
-    ok('[P50] avant le choix, l’exercice a sa consigne (« 4 à 12 reps ») et son étiquette de zone',
-      !!d0 && sp(d0.jaune[0]) === '4 à 12 reps' && (await texte('.puce-zone')) !== '', JSON.stringify([d0, await texte('.puce-zone')]));
+    ok('[P50] avant le choix, l’exercice a sa consigne (« 10 reps ou plus ») et son étiquette de zone',
+      !!d0 && sp(d0.jaune[0]) === '10 reps ou plus' && (await texte('.puce-zone')) !== '', JSON.stringify([d0, await texte('.puce-zone')]));
     await page.click('.puce-zone');
     await attendre(700);
     const feuille = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .option-mode'))
@@ -13570,7 +13570,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(1800);
     const d3 = await rendu('pdc-u50-e');
     ok('[P50] « Progresser » le rend au coach : la consigne revient, la puce « Entretien » part, deux lignes en base (ajout seul)',
-      !!d3 && d3.mode === 'progresser' && d3.jaune.length === 1 && sp(d3.jaune[0]) === '4 à 12 reps' &&
+      !!d3 && d3.mode === 'progresser' && d3.jaune.length === 1 && sp(d3.jaune[0]) === '10 reps ou plus' &&
         (await texte('.puce-zone')) !== 'Entretien' && base.modes.length === 2 &&
         base.modes[0].mode === 'entretien' && base.modes[1].mode === 'progresser',
       JSON.stringify([d3, base.modes.map((m) => m.mode)]));

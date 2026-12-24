@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "pdc-bornes-en-titre",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "return repsDites(c.ligne.vise, cle) + ' ou plus';",
+  "nouveau": "return repsDites(k.haut, cle) + ' ou plus';",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-poids-du-corps-bornes.test.js"
+  ]
+ },
+ {
+  "nom": "pdc-sans-reserve",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var aViser = k.niveau <= k.plafond && !enHautAuCorps(k) ? (k.reserve > 0 ?",
+  "nouveau": "var aViser = k.niveau <= k.plafond && !enHautAuCorps(k) ? (k.reserve > 9 ?",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-poids-du-corps-bornes.test.js"
+  ]
+ },
+ {
+  "nom": "pdc-suite-autre-nombre",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "sansMajuscule(bornesDuCorps(c, 'suite.corps.vise'))",
+  "nouveau": "sansMajuscule(bornesDuCorps(Object.assign({}, c, { ligne: { charge: 0, vise: c.ligne.vise + 1 } }), 'suite.corps.vise'))",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-poids-du-corps-bornes.test.js"
+  ]
+ }
+]

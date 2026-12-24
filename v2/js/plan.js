@@ -6060,7 +6060,10 @@
           dites.sansCompte + ' ligne(s) sans compte, pour ' + total + ' série(s) : ' +
           JSON.stringify(e.jaune).replace(/ /g, ' '));
       }
-      // 23/12/2026 — au poids du corps, l'en-tête dit des bornes ou « autant que tu peux », jamais une cible.
+      // 23/12/2026 — au poids du corps, l'en-tête dit « 9 reps ou plus » ou « autant que tu peux », jamais « × 9 ».
+      // Le nombre du titre est celui de la première série, celui de sa case (24/12/2026).
+      var ouPlusDit = Moteur().corpsDe(x.consigne) ? /^(\d+)\sreps?\sou plus$/.exec(String((e.jaune || [])[0] || '')) : null;
+      if (ouPlusDit && Number(ouPlusDit[1]) !== nombre(x.consigne.ligne.vise)) err('I6', 'l\'en-tête dit ' + ouPlusDit[1] + ' reps ou plus, la première série vise ' + x.consigne.ligne.vise);
       (Moteur().corpsDe(x.consigne) ? [] : e.segments || []).forEach(function (s) {
         if (s.vise === null || s.vise === undefined) return;
         // §20.2 (49-U9) — la visée se dit « × 5 » (plus « vise 5 ») : la règle
@@ -9610,11 +9613,11 @@
       var vers = /^La prochaine fois : (.*)\.$/.exec(t);
       if (vers) {
         var corps = vers[1];
-        // 23/12/2026 — au poids du corps, l'annonce est la ligne de la prochaine fois (des bornes, jamais une cible) : relue sur les bornes portées, sans repasser par le moteur.
+        // 23/12/2026 — au poids du corps, l'annonce est la ligne de la prochaine fois (24/12/2026 : le nombre de la première série, « ou plus ») : relue sur la ligne et les bornes portées, sans repasser par le moteur.
         var auCorps = sl ? sl.auCorps || null : null;
-        if (auCorps !== null && /^(?:autant de reps propres que tu peux|une version plus facile|\d+ à \d+ reps|\d+ reps? par série|\d+ reps, pas plus)/.test(corps)) {
-          var bornes = /^(\d+) à (\d+) reps$/.exec(corps), parSerie = /^(\d+) reps? par série$/.exec(corps);
-          if (bornes && (Number(bornes[1]) !== auCorps.bas || Number(bornes[2]) !== auCorps.haut || auCorps.niveau >= auCorps.haut)) erreurs.push('I164' + nom + 'l’annonce dit d’autres bornes que ' + auCorps.bas + ' à ' + auCorps.haut + ' : ' + t);
+        if (auCorps !== null && /^(?:autant de reps propres que tu peux|une version plus facile|\d+ reps? ou plus|\d+ reps? par série|\d+ reps, pas plus)/.test(corps)) {
+          var ouPlus = /^(\d+) reps? ou plus$/.exec(corps), parSerie = /^(\d+) reps? par série$/.exec(corps);
+          if (ouPlus && (auCorps.petitMax || Number(ouPlus[1]) !== nombre(sl.ligne && sl.ligne.vise) || auCorps.niveau >= auCorps.haut)) erreurs.push('I164' + nom + 'l’annonce dit ' + ouPlus[1] + ' reps ou plus, la ligne suivante en vise ' + (sl.ligne && sl.ligne.vise) + ' (niveau ' + auCorps.niveau + ', haut ' + auCorps.haut + ') : ' + t);
           if (parSerie && (!auCorps.petitMax || Number(parSerie[1]) !== nombre(sl.ligne && sl.ligne.vise))) erreurs.push('I164' + nom + 'l’annonce dit ' + parSerie[1] + ' par série, la ligne suivante en vise ' + (sl.ligne && sl.ligne.vise) + ' : ' + t);
           var auPlafond = /^(\d+) reps, pas plus$/.exec(corps);
           if (auPlafond && (!(auCorps.niveau > auCorps.plafond) || Number(auPlafond[1]) !== auCorps.plafond)) erreurs.push('I164' + nom + 'l’annonce dit ' + auPlafond[1] + ' reps, le plafond est à ' + auCorps.plafond + ' : ' + t);

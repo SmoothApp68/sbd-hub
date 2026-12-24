@@ -36,10 +36,20 @@ describe('la salle qu’un texte désigne', () => {
     expect(S.seVoit('Garage', l)).toBe(false);
     expect(l[1].depuis).toBeNull();
   });
+  test('⚠️ R75-1 — un texte noté qui désigne une salle déjà choisie se voit : l’écran ne dit plus « Pour toi seul »', () => {
+    const chez = S.choix({ chezMoi: true }, [], T0, T1), salle = S.choix(BF, [], T0, T1);
+    expect(S.quiVoit('chez moi', [chez])).toBe('Visible de tes amis mutuels');
+    expect(S.quiVoit(BF.libelle.toLowerCase(), [salle])).toBe('Visible de tes amis mutuels');
+    expect(S.quiVoit('chez moi', [])).toBe('Pour toi seul');
+    expect(S.quiVoit('basic fit', [salle, S.rattachement('basic fit', BF.libelle, true, [salle], T1)])).toBe('Pour toi seul');
+    expect(require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8')).not.toContain("'Pour toi seul'");
+  });
   test('`depuis` garde le premier choix, et part de la séance du jour après un simple rattachement', () => {
     const une = S.choix(BF, [], HIER, HIER);
     expect(S.choix(BF, [une], T0, T1).depuis).toBe(HIER);
     expect(S.choix(BF, [Object.assign({}, une, { depuis: null })], T0, T1).depuis).toBe(T0);
+    // R75-2 — une séance ouverte AVANT le premier choix ne le fait pas reculer : ce qui a été noté entre les deux reste privé.
+    expect(S.choix(BF, [Object.assign({}, une, { depuis: T1 })], T0, T1).depuis).toBe(T1);
     expect(S.choix({ chezMoi: true }, [], T0, T1)).toEqual({ texte: 'Chez moi', lien: 'chez_moi', reference: null, libelle: null, depuis: T0, modifie_le: T1 });
   });
   test('hors ligne : la réponse la plus récente gagne, et seule celle de l’appareil repart', () => {

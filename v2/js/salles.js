@@ -51,12 +51,15 @@
     return !!l && !!l.depuis && (l.lien === LIEN.SALLE || l.lien === LIEN.CHEZ_MOI);
   }
 
+  // Ce que l'écran dit d'un texte noté tel quel : le même nom qu'une salle déjà choisie désigne cette salle, et se voit donc comme elle.
+  function quiVoit(texte, lignes) { return seVoit(texte, lignes) ? 'Visible de tes amis mutuels' : 'Pour toi seul'; }
+
   // Choisir une salle à la fin d'une séance. `depuis` ne recule jamais au-delà d'un premier choix, et ne vient jamais d'une séance d'avant.
   function choix(salle, lignes, debut, maintenant) {
     var texte = salle.chezMoi ? TEXTE_CHEZ_MOI : salle.libelle;
     var l = ligneDe(texte, lignes), deja = l && l.depuis && (l.lien === LIEN.SALLE || l.lien === LIEN.CHEZ_MOI) ? l.depuis : null;
     return { texte: texte, lien: salle.chezMoi ? LIEN.CHEZ_MOI : LIEN.SALLE, reference: salle.chezMoi ? null : salle.reference, libelle: salle.chezMoi ? null : salle.libelle,
-      depuis: deja && Date.parse(deja) <= Date.parse(debut) ? deja : debut, modifie_le: maintenant };
+      depuis: deja || debut, modifie_le: maintenant };
   }
   // « C'est la même salle » / « Non » / « Annuler », pour un texte d'avant : jamais de `depuis`.
   function rattachement(texte, courant, oui, lignes, maintenant) {
@@ -163,7 +166,7 @@
   ];
 
   var api = { LIEN: LIEN, TEXTE_CHEZ_MOI: TEXTE_CHEZ_MOI, NOM_MAX: NOM_MAX, LIBELLE_MAX: LIBELLE_MAX, MOTIFS: MOTIFS,
-    cleDe: cleDe, estUneAdresse: estUneAdresse, ligneDe: ligneDe, identite: identite, nomDe: nomDe, seVoit: seVoit, choix: choix, rattachement: rattachement,
+    cleDe: cleDe, estUneAdresse: estUneAdresse, ligneDe: ligneDe, identite: identite, nomDe: nomDe, seVoit: seVoit, quiVoit: quiVoit, choix: choix, rattachement: rattachement,
     poser: poser, fondre: fondre, texteARattacher: texteARattacher, annuaire: annuaire, lireLaListe: lireLaListe, chercher: chercher, autour: autour, kmTexte: kmTexte,
     refusDAjout: refusDAjout, phraseDuRefus: phraseDuRefus, pourUnAmi: pourUnAmi };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

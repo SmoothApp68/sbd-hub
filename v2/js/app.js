@@ -16458,13 +16458,13 @@
         lignes: r.salles.map(function (s) { return ligne(s); }), note: r.reste ? 'Encore ' + r.reste + ' : ajoute la ville pour préciser.' : null });
       groupes.push({ titre: 'Elle n’y est pas ?', lignes: [
         { icone: 'plus', nom: 'Ajouter une salle', sous: 'Les autres la verront', sur: function () { aller({ etape: 'ajout', nom: texte.slice(0, Salles.NOM_MAX), message: null }); } },
-        { icone: 'note', nom: 'Noter « ' + texte.slice(0, Seance.SALLE_MAX) + ' »', sous: 'Pour toi seul', sur: function () { ecrireLaSalle(texte); } }] });
+        { icone: 'note', nom: 'Noter « ' + texte.slice(0, Seance.SALLE_MAX) + ' »', sous: Salles.quiVoit(texte, local.sallesPerso), sur: function () { ecrireLaSalle(texte); } }] });
       return groupes;
     }
     if (derniere) {
       var rattachee = Salles.ligneDe(derniere, local.sallesPerso), virgule = rattachee && rattachee.lien === Salles.LIEN.SALLE ? derniere.lastIndexOf(', ') : -1;
       if (!rattachee || rattachee.lien !== Salles.LIEN.CHEZ_MOI) {
-        groupes.push({ titre: 'La dernière', lignes: [{ icone: 'lieu', nom: virgule > 0 ? derniere.slice(0, virgule) : derniere, sous: virgule > 0 ? derniere.slice(virgule + 2) : 'Pour toi seul',
+        groupes.push({ titre: 'La dernière', lignes: [{ icone: 'lieu', nom: virgule > 0 ? derniere.slice(0, virgule) : derniere, sous: virgule > 0 ? derniere.slice(virgule + 2) : Salles.quiVoit(derniere, local.sallesPerso),
           sur: function () { if (virgule > 0) choisirSalle({ reference: rattachee.reference, libelle: derniere }); else ecrireLaSalle(derniere); } }] });
       }
     }

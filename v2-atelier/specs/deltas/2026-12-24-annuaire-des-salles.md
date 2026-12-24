@@ -16,7 +16,7 @@ Décidé par Aurélien le 24/12/2026 (« Oui, comme sur la maquette », salle mo
 - `sessions.salle` reste le texte de la personne. Ce qu'il désigne vit dans `salles_perso`, une ligne par texte. Une seule lecture : `THSalles.identite`.
 - « Chez moi » n'a ni adresse ni ville. Un ami lit « Home gym de X ».
 - « C'est la même salle ? » se demande pour un texte d'avant qui partage un vrai mot avec la salle choisie. Rien ne se rattache tout seul.
-- « Noter « X » » garde le texte libre, pour soi seul, sans réseau. « Ne rien mettre » reste possible.
+- « Noter « X » » garde le texte libre, pour soi seul, sans réseau. Exception dite à l'écran : un texte qui porte le nom d'une salle déjà choisie (« chez moi ») désigne cette salle, donc « Visible de tes amis mutuels ». « Ne rien mettre » reste possible.
 - Aucune charge n'en dépend. « Ma salle » du Profil (crans, barres, haltères) est une autre notion.
 
 ## Qui voit quoi

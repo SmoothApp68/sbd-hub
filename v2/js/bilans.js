@@ -403,6 +403,16 @@
     // Les tractions à la seule force des bras (24/12/2026) : `Modele.estTractionSansAide`, en reps des séries de travail. Le film en fait une échelle.
     sortie.tractions = travailIci.reduce(function (t, x) { return t + (Mo().estTractionSansAide(index[x.serie.exercise_slug], x.serie) ? x.serie.reps || 0 : 0); }, 0);
 
+    // La plus longue série de tractions sans lest, avant la période et pendant ; et chaque tenue de la période : celle de sa première séance, et la plus longue (`jourDe`, `jourA`).
+    var daffilee = function (liste) { return liste.reduce(function (m, x) { return !(x.serie.charge_kg > 0) && Mo().estTractionSansAide(index[x.serie.exercise_slug], x.serie) ? Math.max(m, x.serie.reps || 0) : m; }, 0); };
+    sortie.tractionsDAffilee = { avant: daffilee(travail.filter(function (x) { return x.jour < periode.debut; })), pendant: daffilee(travailIci) };
+    sortie.tenues = {};
+    travailIci.slice().sort(function (a, b) { return a.jour < b.jour ? -1 : a.jour > b.jour ? 1 : 0; }).forEach(function (x) {
+      var f = index[x.serie.exercise_slug], s = x.serie.duree_s; if (!f || f.mesure !== 'temps' || !(s > 0)) return;
+      var h = sortie.tenues[f.slug] = sortie.tenues[f.slug] || { nom: f.nom, jourDe: x.jour, de: 0, jourA: x.jour, a: 0 };
+      if (x.jour === h.jourDe) h.de = Math.max(h.de, s); if (s > h.a) { h.a = s; h.jourA = x.jour; }
+    });
+
     // Mois par mois (jusqu'au mois d'aujourd'hui), le plus lourd, le mois en cours.
     var parMois = [], m = moisDe(periode.debut), mFin = moisDe(fin);
     while (m <= mFin) {

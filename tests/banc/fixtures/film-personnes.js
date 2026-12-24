@@ -25,5 +25,9 @@ module.exports = [
     Object.assign(tete(96000), { cardio: 0, tractions: 620, charge: null, avance: gain('Tirage Horizontal (Machine)', 45, 60, 10), zones: zones({ dos: 41, bras: 24, poitrine: 20, epaules: 15 }) })),
   p('juste sous le seuil du film des charges (locomotive)', 'poids', 'tonnes muscle avance plaque', { objectif: 'force', medaillesAnnee: { total: 0, medailles: [] }, repartition: { total: 0, types: [] } }, Object.assign(tete(300000), { cardio: 0 })),
   p('au poids du corps : des reps, pas de tonnes', null, '', { objectif: 'calisthenie' }, { tonnes: { kg: 900, objet: null }, tete: { mode: 'reps', reps: 9400, series: 700 }, avance: null, charge: null }),
+  p('au poids du corps, une figure, des records : l’ascension entière', 'tractions', 'ouverture tractions montee figure suite records sommet', Object.assign({ objectif: 'calisthenie', qui: 'sur.la.barre' }, medailles(84, [{ cle: 'corps', n: 50 }])),
+    { tonnes: { kg: 9000, objet: null }, tete: { mode: 'reps', reps: 21480, series: 1700 }, tractions: 4620, tractionsDAffilee: { avant: 12, pendant: 18 }, tenues: { front_lever: { nom: 'Front Lever', de: 8, a: 20, jourDe: '2026-01-11', jourA: '2026-11-28' } }, avance: null, charge: null }),
+  p('au poids du corps, ni figure ni série qui avance', 'tractions', 'ouverture tractions montee records sommet', Object.assign({ objectif: null, sexe: null, qui: '' }, medailles(70)),
+    { tonnes: { kg: 0, objet: null }, tete: { mode: 'reps', reps: 5200, series: 480 }, tractions: 440, tractionsDAffilee: { avant: 0, pendant: 11 }, tenues: { front_lever_groupe: { nom: 'Front Lever Groupé', de: 5, a: 12, jourDe: '2026-01-11', jourA: '2026-11-28' } }, avance: null, charge: null }),
   p('trois séances dans l’année', null, '', { objectif: 'muscle', medaillesAnnee: { total: 0, medailles: [] } }, Object.assign(tete(3100), { avance: null, charge: null, zones: zones({ dos: 100 }) }))
 ];

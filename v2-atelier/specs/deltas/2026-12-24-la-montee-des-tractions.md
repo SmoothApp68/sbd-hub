@@ -13,4 +13,12 @@ Demande d'Aurélien du 24/12/2026 (« il reste à faire les mix ») : jamais un 
 - **Les lieux** : `REPERES` (`annee-film.js`), des hauteurs connues ; un lieu n'est nommé que si l'échelle le dépasse vraiment.
 - Le cardio du « Poids de l'année » a le bruit de ce qui se voit : les pas du tapis, la roue du vélo, la seconde du chrono.
 
+## Calisthénie : l'ascension entière
+
+- **Quand** : l'année est au poids du corps (`Bilans.faitDeTete`, mode `reps`, la règle des écrans) et ses tractions dépassent la même hauteur. Jamais le but coché.
+- La figure, la série d'affilée et les records n'ont leur scène que s'ils existent et ont avancé (`HEURES`, `SAUTS` dans `ascension.js` : l'heure saute le passage). La figure n'est
+  dessinée que pour la figure entière (`POSES`) : un front lever groupé n'est pas un front lever.
+- `bilan.tractionsDAffilee` (sans lest, avant l'année et pendant) et `bilan.tenues` (la première séance de l'année, la plus longue) : des faits, aucun écran d'avant ne les lit.
+- Une année au poids du corps sans assez de tractions garde les écrans d'avant.
+
 Tests : `tests/unit/v2-film-de-l-annee.test.js`, `tests/unit/v2-tractions-sans-aide.test.js`, `tests/banc/film-annee.js`.

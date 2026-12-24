@@ -82,7 +82,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
 
     console.log('\n══ À CHACUN SON FILM');
     for (const [i, p] of PERSONNES.entries()) {
-      if (p.film !== 'poids') continue;   // le film des charges vient d'être joué ; les autres années n'ont pas de film
+      if (p.film !== 'poids' && p.film !== 'tractions') continue;   // le film des charges vient d'être joué ; les autres années n'ont pas de film
       b = await ouvrir(Object.assign({}, p.vue, { film: 'essai' }));
       const ok = await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false);
       const r = ok && await b.film().evaluate(() => {

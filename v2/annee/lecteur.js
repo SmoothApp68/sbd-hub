@@ -9,7 +9,7 @@
   function tailler() { var r = cadre.getBoundingClientRect(); Film.taille(r.width * echelle, r.height * echelle); }
   // les séries hors du tonnage (`FAITS.tete.note`) : dites par l'écran des tonnes, jamais dans l'image ni la vidéo partagées
   var TONNES = CH.filter(function (c) { return c.cle === 'tonnes'; })[0]; $('note').textContent = FAITS.tete.note || '';
-  function traitsDe(x) { $('note').hidden = !FAITS.tete.note || x < TONNES.de + .6 || x >= TONNES.a; CH.forEach(function (c, k) { traits[k].style.transform = 'scaleX(' + Math.max(0, Math.min(1, (x - c.de) / (c.a - c.de))) + ')'; }); }
+  function traitsDe(x) { $('note').hidden = !FAITS.tete.note || !TONNES || x < TONNES.de + .6 || x >= TONNES.a; CH.forEach(function (c, k) { traits[k].style.transform = 'scaleX(' + Math.max(0, Math.min(1, (x - c.de) / (c.a - c.de))) + ')'; }); }
 
   // ── L'ESSAI DE VITESSE : avant de montrer quoi que ce soit, quelques images des scènes les plus lourdes, vraiment dessinées. Trop lent : l'image se réduit, puis
   //    les disques s'allègent ; toujours trop lent, l'app joue le bilan d'avant (`repli`). En cours de film, la même porte (`mesurer`).

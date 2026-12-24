@@ -42,6 +42,7 @@
     var e = A().ecrans3D(vue), par = {};
     if (e.sousPlancher || !e.ouverture) return null;
     e.contenu.forEach(function (x) { par[x.cle] = x.donnees; });
+    if (vue.bilan.tete.mode === 'reps') return desTractions(vue, e.ouverture.donnees, par);
     if (!par.tonnes || !par.muscle || par.muscle.zones.length < 2) return null;
     return desCharges(vue, e.ouverture.donnees, par) || duPoids(vue, e.ouverture.donnees, par);
   }
@@ -55,7 +56,7 @@
   }
   // Ce que tous les films disent de la même façon : l'année, la personne, le jour, et le poids soulevé.
   function communs(vue, o, t, avance, plusLourd) {
-    var kg = vue.bilan.tete.kg, jour = o.pastille;
+    var kg = vue.bilan.tete.kg || 0, jour = o.pastille;
     return { an: o.an, montee: monteeDe(vue.bilan), fin: phraseDeFin(vue.bilan.situation, +o.an, avance, plusLourd), phrase: o.phrase, qui: o.pseudo, au: jour ? jour.replace(/^Au/, 'au').replace(new RegExp('\\s' + o.an + '$'), '') : '',
       tete: { nom: 'Tes tonnes', dit: 'Tu as soulevé', valeur: Math.floor(kg / 1000), unite: 't', texte: M().tonnesTexte(kg), long: 'tonnes', note: t.note } };
   }
@@ -90,6 +91,20 @@
     return Object.assign(communs(vue, o, t, a), {
       genre: 'poids', attente: 'Je prépare ton année.', pieces: Math.round(kg / u), pieceDite: M().kgTexte(u), unite: 'Une plaque ou un haltère = ' + poidsDit(u), muscles: muscles,
       avance: avanceDuPoids(a), cardio: cardioDuPoids(b), medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
+    });
+  }
+  // L'ASCENSION (/annee/ascension.js) : l'année est au poids du corps (`Bilans.faitDeTete`, la règle des écrans) et ses tractions font une échelle assez haute. La figure, la série
+  // d'affilée et les records n'ont leur scène que s'ils ont avancé. `POSES` : les figures entières que le film sait dessiner ; une marche avant la figure n'est pas la figure.
+  var POSES = { front_lever: 'front_lever', planche_complete_street: 'planche', poirier: 'equilibre' };
+  function desTractions(vue, o, par) {
+    var b = vue.bilan, m = par.medailles, h = monteeDe(b), t = b.tractionsDAffilee, tete = typeDeTete(vue.repartition), an = Number(o.an);
+    if (!h) return null;
+    var fig = Object.keys(POSES).filter(function (s) { var x = b.tenues[s]; return x && x.a > x.de; }).sort(function (x, y) { return b.tenues[y].a - b.tenues[y].de - b.tenues[x].a + b.tenues[x].de; })[0], x = fig && b.tenues[fig];
+    return Object.assign(communs(vue, o, par.tonnes || {}, par.avance), h, {
+      genre: 'tractions', montee: null, sexe: vue.sexe === 'femme' ? 'femme' : 'homme', choisir: !!(fig && vue.surSilhouette), attente: 'Je prépare tes ' + M().nombreGroupe(h.tractions) + ' barreaux.', reps: b.tete.reps,
+      figure: x ? { cle: POSES[fig], titre: x.nom, de: x.de, a: x.a, dates: M().jourDit(x.jourDe, { annee: an }) + ' → ' + M().jourDit(x.jourA, { annee: an }) } : null,
+      suite: t.avant > 0 && t.pendant > t.avant ? { titre: 'Aux tractions', de: t.avant, a: t.pendant, avant: 'avant ' + o.an } : null,
+      records: m ? { total: m.total, titre: 'Tes records de toujours', tete: tete ? tete.quoi : '' } : null, tonnes: M().tonnesValeur(b.tonnes.kg) > 0 ? M().tonnesTexte(b.tonnes.kg) : ''
     });
   }
   function cardioEnMots(b) { var c = b.cardioDeTete; return b.cardio ? 'Et ' + M().dureeEnMinutes(b.cardio) + ' de cardio' + (c ? (c.seul ? ' : ' : ', surtout : ') + c.nom.toLowerCase() : '') + '.' : ''; }

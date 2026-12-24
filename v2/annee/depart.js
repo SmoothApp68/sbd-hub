@@ -15,11 +15,12 @@
   // chaque film a ses scènes ; le lecteur est le même
   var SCENES = {
     charges: function (f) { return ['statue-' + f.sexe, f.objet.genre, 'formes', 'objets', 'film', 'barres', 'ecran-ouverture', 'ecran-tonnes', 'ecran-muscle', f.avance.genre === 'pile' ? 'ecran-pile' : 'ecran-avance', 'ecran-medailles', 'ecran-charge', 'ecran-plaque', 'heros', 'son']; },
-    poids: function () { return ['masse', 'masse-son']; }
+    poids: function () { return ['masse', 'masse-son']; },
+    tractions: function (f) { return f.figure ? ['figure-' + f.sexe, 'figure'] : []; }
   };
-  // la montée des tractions se pose au milieu des deux
+  // la montée des tractions se pose au milieu des deux, ou fait à elle seule le film d'une année au poids du corps
   var MONTEE = ['ascension-decor', 'ascension', 'ascension-son', 'montage'];
-  function scenes(f) { return SCENES[f.genre](f).concat(f.montee ? MONTEE : [], 'lecteur').map(function (n) { return '/annee/' + n + '.js'; }); }
+  function scenes(f) { return SCENES[f.genre](f).concat(f.montee || f.genre === 'tractions' ? MONTEE : [], 'lecteur').map(function (n) { return '/annee/' + n + '.js'; }); }
   document.getElementById('quitter').addEventListener('click', function () { window.versLApp('fermer'); });
   window.addEventListener('message', function recevoir(e) {
     if (e.source !== hote || !e.data || e.data.film !== 'faits') return; window.removeEventListener('message', recevoir);

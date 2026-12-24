@@ -92,6 +92,17 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
     expect(montee(700, { salleCharge: null }).tractions).toBe(700);
     const h = montee(419).reperes.map((r) => r.h); expect(h).toEqual(h.slice().sort((x, y) => x - y));
   });
+  test('l’ascension : une année au poids du corps et une échelle assez haute ; chaque scène seulement si elle a avancé', () => {
+    const bilan = (sur) => Object.assign({ tonnes: { kg: 0, objet: null }, tete: { mode: 'reps', reps: 9000, series: 800 }, tractions: 900, tractionsDAffilee: { avant: 10, pendant: 10 }, tenues: {}, avance: null, charge: null }, sur);
+    const f = (sur) => Film.faits(F.vue({}, bilan(sur))), tenue = (de, a) => ({ nom: 'Front Lever', de, a, jourDe: '2026-01-11', jourA: '2026-11-28' });
+    expect(f({ tractions: 418 })).toBeNull();
+    expect(f({})).toMatchObject({ genre: 'tractions', montee: null, tractions: 900, reps: 9000, figure: null, suite: null, tonnes: '' });
+    expect(f({ tenues: { front_lever_groupe: tenue(5, 30) } }).figure).toBeNull();   // une marche avant la figure n'est pas la figure
+    expect(f({ tenues: { front_lever: tenue(8, 8) } }).figure).toBeNull();
+    expect(f({ tenues: { front_lever: tenue(8, 20) } }).figure).toMatchObject({ cle: 'front_lever', de: 8, a: 20 });
+    expect(f({ tractionsDAffilee: { avant: 0, pendant: 9 } }).suite).toBeNull();
+    expect(f({ tractionsDAffilee: { avant: 9, pendant: 14 } }).suite).toMatchObject({ de: 9, a: 14 });
+  });
   test('ce qui a avancé : la pile, la barre, les haltères au pas régulier ; ailleurs, pas de scène', () => {
     const gain = (salleAvance, de, a) => { const b = F.bilan(); Object.assign(b.avance.choisi, { de, a }); return Film.faits(F.vue({ salleAvance, salleCharge: null, bilan: b })).avance; };
     expect(gain({ kind: 'halteres', crans: [10, 12, 14, 16] }, 10, 16)).toMatchObject({ genre: 'halteres', crans: 3, de: 10, a: 16, reps: '8 reps' });
@@ -127,7 +138,7 @@ describe('le document et les fichiers', () => {
   });
   test('chaque scène chargée par le départ existe, chaque fichier du dossier est chargé', () => {
     const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1] + /var MONTEE = \[.*\];/.exec(lire('annee/depart.js'))[0], noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
-    const attendus = noms.filter((n) => n !== 'statue-' && n !== 'pile').concat(['lecteur', 'statue-homme', 'statue-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css', 'nuages.webp']);
+    const attendus = noms.filter((n) => n !== 'statue-' && n !== 'figure-' && n !== 'pile').concat(['lecteur', 'statue-homme', 'statue-femme', 'figure-homme', 'figure-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css', 'nuages.webp']);
     expect(scenes.slice().sort()).toEqual([...new Set(attendus)].sort());
   });
   test('rien au démarrage de l’app : ni la coquille du service worker, ni la page', () => {

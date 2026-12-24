@@ -2553,9 +2553,10 @@ const NOTIONS = [
     raison: 'Règle d’Aurélien (12/12/2026) : UNE formule, lue par `Bilan.volumeDetail` (récap, détail, bilans). Aucun autre fichier ne multiplie une charge par des reps pour un tonnage. ' +
       '23/12/2026 : la baisse générale (§14.11) lit la même charge, à poids de corps égal, au lieu du lest seul.' },
   { notion: 'la part du corps qu’un exercice lesté soulève avec son lest (0 hors lest, null quand on ne la connaît pas)', pr: 'correctif 23/12/2026',
-    module: 'modele.js', fonction: 'corpsPorte', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['optionsDeConsigne'] },
-    raison: 'La charge effective d’une série sans lest, donc la même formule que le tonnage ; l’app la donne au moteur par les options de la consigne, le moteur ne lit aucune fiche.' },
+    module: 'modele.js', fonction: 'corpsPorte', lecteurs: ['app.js', 'faits.js'],
+    parAilleurs: { 'app.js': ['optionsDeConsigne'], 'faits.js': ['meilleurQueLeDepart'] },
+    raison: 'La charge effective d’une série sans lest, donc la même formule que le tonnage ; l’app la donne au moteur par les options de la consigne, le moteur ne lit aucune fiche. ' +
+      '24/12/2026 : ce qui a avancé depuis le départ du Winter Arc compare un lest corps compris (`faits.meilleurQueLeDepart`).' },
   { notion: 'la part d’un cran de charge, sur la charge réelle (corps + lest)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'partDuCran', lecteurs: ['plan.js'],
     par: ['grosCran'],

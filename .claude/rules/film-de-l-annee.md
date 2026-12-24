@@ -9,3 +9,7 @@ les écrans d'avant ; une scène que l'année n'a pas ne se joue pas. Un film ne
 l'écran. L'essai de vitesse passe AVANT la première image ; ne jamais l'écarter hors de `?film=essai`. Test : `tests/unit/v2-film-de-l-annee.test.js`.
 **Rien ne se colle après le film** (`2026-12-24-le-film-finit-sur-sa-fin.md`) : ce qu'il ne montre pas se lit dans Progression, la carte du Winter Arc et « Ton année en détail »
 (`Annee.aUnFilm`). Test : `tests/unit/v2-film-fin-et-detail.test.js`.
+
+**Le film du Winter Arc est à part** (`2026-12-24-film-du-winter-arc.md`) : `v2/annee/hiver.js`, une scène par mouvement qui a avancé, bouton de SA carte dès le 1er janvier. « A avancé » se lit
+par `faits.meilleurQueLeDepart` seulement ; la mise en place d'un mouvement par `Modele.placeDuGeste`, jamais par un nom d'exercice. Une personne de plus à contrôler s'ajoute à
+`tests/banc/fixtures/winter-personnes.js`. Test : `tests/unit/v2-film-du-winter-arc.test.js`.

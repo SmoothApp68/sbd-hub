@@ -124,15 +124,41 @@
     return null;
   }
 
+  // LE FILM DU WINTER ARC (/annee/hiver.js) : `w` = `faits.filmDeWinterArc`. Le matériel de chaque mouvement se lit dans le catalogue (`Modele.placeDuGeste`),
+  // jamais sur un exercice nommé. Les disques et la pile se composent dans le film (`depart.js`).
+  // un disque tenu, un matériel sans dessin, une pile trop haute pour se lire : ses kilos, en disques
+  function enDisques(m, d, a) { return { genre: 'corps', place: 'tapis', lest: true, de: d, a: a, barre: 0, disques: m.disques }; }
+  function matiereDuWinterArc(m) {
+    var s = m.salle || {}, kind = s.kind, a = m.arrivee.charge, d = m.depart ? m.depart.charge : a, place = m.place || {};
+    if (a === null || kind === 'lest') return Object.assign({ genre: 'corps', place: place.corps }, a === null ? {} : { lest: true, de: d, a: a, barre: 0, disques: m.disques });
+    if (kind === 'barre' || m.equipement === 'machine_smith') return { genre: 'barre', place: place.barre, de: d, a: a, barre: m.barre, disques: m.disques, cotes: 2 };
+    if (kind === 'machine' && s.nb > 1) return pileLisible(s) ? { genre: 'machine', de: d, a: a, pas: s.pas, nb: s.nb } : enDisques(m, d, a);
+    if (kind === 'halteres') { var n = s.paire ? 2 : 1; return { genre: 'halteres', paire: n > 1, place: place.barre === 'tete' || place.barre === 'banc' ? 'tete' : 'sol', kgAvant: d / n, kg: a / n }; }
+    if (m.equipement === 'kettlebell') return { genre: 'halteres', boule: true, place: 'sol', kgAvant: d, kg: a };
+    return enDisques(m, d, a);
+  }
+  function faitsDuWinterArc(w) {
+    if (!w) return null;
+    var Mo = M(), long = function (j) { return Mo.jourDit(j, { mois: 'long' }); }, une = w.mouvements[0];
+    return { genre: 'hiver', an: w.an, attente: 'Je prépare ton Winter Arc.', tete: { note: '' }, jour: long(w.debut), dates: Mo.majuscule(Mo.depuisOuPlage(w.debut, w.fin, w.jour)), phrase: w.phrase, court: w.court,
+      courtDit: w.court ? 'Ta plus ' + (une.arrivee.charge === null ? 'longue' : 'lourde') + ' série depuis le ' + long(w.debut) : '',
+      mouvements: w.mouvements.map(function (m) {
+        var plusLourd = !!m.depart && m.arrivee.charge !== null && m.arrivee.charge > m.depart.charge, corps = m.arrivee.charge === null;
+        return Object.assign({ nom: Mo.majuscule(Mo.nomParle(m.nom)), gain: !m.depart ? null : plusLourd ? 'charge' : 'reps', avant: m.depart ? m.depart.mesure : '', apres: m.arrivee.mesure,
+          avantReps: m.depart ? m.depart.reps : 0, reps: m.arrivee.reps, tete: corps ? '' : m.arrivee.mesure.replace(/\d+$/, ''), queue: corps ? 'rep' : '' }, matiereDuWinterArc(m));
+      }) };
+  }
+
   // ── l'hôte ─────────────────────────────────────────────────────────────────────────────────────────────────────────
   var SVG = { quitter: '<path d="M6 6l12 12M18 6 6 18"/>', son: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path id="ondes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', partage: '<path d="M12 15V4M8 7.5 12 3.5l4 4M5 13v6.5h14V13"/>' };
   function rond(id, nom, dessin, classe) { return '<button type="button" class="rond' + (classe || '') + '" id="' + id + '" aria-label="' + nom + '"><svg viewBox="0 0 24 24">' + SVG[dessin] + '</svg></button>'; }
   function bouton(id, mot, classe, cache) { return '<button type="button" class="' + classe + '" id="' + id + '"' + (cache ? ' hidden' : '') + '>' + mot + '</button>'; }
   // Le document du film. Aucun mot de la personne n'entre dans ce texte (`attente` est écrit plus haut) : les faits passent par message, et se dessinent dans l'image.
+  function titreDuFilm(f) { return f.genre === 'hiver' ? 'Ton Winter Arc' : 'Ton année ' + Number(f.an); }
   function documentDuFilm(f) {
     return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
-      '<link rel="stylesheet" href="/annee/film.css"></head><body><div id="cadre"><canvas id="c" role="img" aria-label="Ton année en 3D"></canvas><div id="zone"></div><p id="note" hidden></p><div id="barres" hidden></div>' +
-      '<div class="voile" id="depart"><h1>Ton année ' + Number(f.an) + '</h1><p id="dit">' + f.attente + '</p><div class="jauge" id="avance"><b class="trait"></b></div>' +
+      '<link rel="stylesheet" href="/annee/film.css"></head><body><div id="cadre"><canvas id="c" role="img" aria-label="' + titreDuFilm(f) + ' en 3D"></canvas><div id="zone"></div><p id="note" hidden></p><div id="barres" hidden></div>' +
+      '<div class="voile" id="depart"><h1>' + titreDuFilm(f) + '</h1><p id="dit">' + f.attente + '</p><div class="jauge" id="avance"><b class="trait"></b></div>' +
         (f.choisir ? '<div id="silhouette" hidden><p>Ta silhouette</p><div class="deux">' + bouton('homme', 'Homme', 'fin') + bouton('femme', 'Femme', 'fin') + '</div></div>' : '') +
         bouton('go', 'Lancer avec le son', 'gros', true) + bouton('gomuet', 'Lancer sans le son', 'fin', true) + '</div>' +
       '<div class="voile" id="fin" hidden><div class="deux">' + bouton('fpart', 'Partager', 'gros') + bouton('revoir', 'Revoir', 'fin') + '</div><small id="mesure"></small></div>' +
@@ -145,7 +171,7 @@
   // `opts` : { faits, reglages: { essai }, envoyer(blob, nom), surRepli(raison, cle), surSilhouette(sexe), surFermer(ailleurs) }
   function ouvrir(hote, opts) {
     var doc = racine.document, f = doc.createElement('iframe'), fini = false, veille = null, envoi = null;
-    f.className = 'film'; f.title = 'Ton année en 3D';
+    f.className = 'film'; f.title = titreDuFilm(opts.faits) + ' en 3D';
     function dire(genre, plus) { if (f.contentWindow) f.contentWindow.postMessage(Object.assign({ film: genre }, plus || {}), racine.location.origin); }
     function attendre(ms, quoi) { clearTimeout(veille); veille = setTimeout(function () { finir(function () { opts.surRepli('sans nouvelles : ' + quoi, null); }); }, ms); }
     function finir(suivant) {
@@ -178,7 +204,7 @@
     return { fermer: fermer };
   }
 
-  var api = { faits: faits, ouvrir: ouvrir, documentDuFilm: documentDuFilm, kgParPiece: kgParPiece, OBJETS: OBJETS, DISQUES_MAX: DISQUES_MAX, PIECES_MAX: PIECES_MAX };
+  var api = { faits: faits, faitsDuWinterArc: faitsDuWinterArc, ouvrir: ouvrir, documentDuFilm: documentDuFilm, kgParPiece: kgParPiece, OBJETS: OBJETS, DISQUES_MAX: DISQUES_MAX, PIECES_MAX: PIECES_MAX };
   racine.THAnneeFilm = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

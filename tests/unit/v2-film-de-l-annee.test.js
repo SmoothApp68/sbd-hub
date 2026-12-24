@@ -147,6 +147,7 @@ describe('le document et les fichiers', () => {
   });
   test('fermé tant qu’il n’a pas été essayé sur un vrai téléphone', () => {
     expect(lire('js/config.js')).toMatch(/FILM_DE_L_ANNEE_OUVERT: false/);
+    expect(lire('js/config.js')).toMatch(/FILM_DU_WINTER_ARC_OUVERT: false/);
   });
 });
 

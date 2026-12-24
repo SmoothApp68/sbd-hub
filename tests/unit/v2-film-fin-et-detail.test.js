@@ -37,7 +37,7 @@ describe('la carte du Winter Arc dit le résultat', () => {
     const depart = { mois: '2026-11', phrase: 'Une barre à la fois.', mouvements: [{ slug: 'squat', nom: 'Squat (Barre)', mesure: '137,5 kg × 3' }, { slug: 'dips', nom: 'Dips', mesure: '9 reps' }] };
     const demande = [];
     const ctx = { profil: {}, Profil: { winterArcDe: () => ({ debut: '2026-12-10' }) }, corpus: () => 'corpus', Modele, Moteur: { jourCivil: () => jour || '2026-12-24' },
-      nomDuMois: () => 'novembre', ouvrirWinterArc() {}, abandonnerWinterArc() {},
+      nomDuMois: () => 'novembre', ouvrirWinterArc() {}, abandonnerWinterArc() {}, filmDuWinterArc: () => null, winterSansFilm: false,
       faits: { etatDeWinterArc: () => 'actif', departDeWinterArc: () => depart, clotureDeWinterArc: (...a) => { demande.push(a.slice(2)); return fin; } } };
     const v = new Function(...Object.keys(ctx), extraire('carteWinterArc') + '\nreturn carteWinterArc();')(...Object.values(ctx));
     return { v, demande };
@@ -46,12 +46,12 @@ describe('la carte du Winter Arc dit le résultat', () => {
   test('« départ → arrivée » pour ce qui a monté ; le reste garde son départ, sans un mot', () => {
     const { v } = carte(monte);
     expect(v.lignes.map((l) => l.v)).toEqual(['137,5 kg × 3 → 137,5 kg × 4', '9 reps']);
-    expect(sp(v.sous)).toBe('Ta plus lourde série de travail de novembre, puis depuis le 10 déc. :');
+    expect(sp(v.sous)).toBe('Ta plus lourde série de travail de novembre, puis ta meilleure depuis le 10 déc. :');
     expect(sommaire({ winter: v }).querySelector('.bloc-winter').textContent).toContain('137,5 kg × 3 → 137,5 kg × 4');
   });
   test('en janvier, le contrat est fini : ses dates, jamais « depuis »', () => {
     const { v } = carte(Object.assign({}, monte, { fin: '2026-12-31' }), '2027-01-05');
-    expect(sp(v.sous)).toBe('Ta plus lourde série de travail de novembre, puis du 10 au 31 déc. 2026 :');
+    expect(sp(v.sous)).toBe('Ta plus lourde série de travail de novembre, puis ta meilleure du 10 au 31 déc. 2026 :');
   });
   test('rien n’a monté : le départ seul ; en janvier, l’année lue est celle du contrat', () => {
     const { v, demande } = carte(null, '2027-01-05');

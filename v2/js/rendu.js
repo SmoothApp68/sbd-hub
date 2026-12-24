@@ -2241,7 +2241,7 @@
     var bloc = coquilleBloc('Winter Arc', '', true);
     bloc.classList.add('neuf', 'bloc-winter');
     if (v.etat === 'proposer') {
-      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; Trainbase note ta plus lourde série du mois d’avant, puis ta plus lourde depuis, ici.'));
+      bloc.appendChild(el('div', 'bloc-ligne', 'Un défi de fin d’année, si tu veux. Tu choisis 1 à 4 mouvements ; Trainbase note ta plus lourde série du mois d’avant, puis ce qui a avancé, ici.'));
       bloc.appendChild(el('div', 'bloc-ligne bloc-gris', 'Rien ne change si tu ne l’actives pas.'));
       var act = el('button', 'principal bloc-winter-activer', 'Activer le Winter Arc');
       act.type = 'button';
@@ -2259,6 +2259,13 @@
       });
     } else bloc.appendChild(el('div', 'bloc-ligne bloc-gris', v.vide));
     if (v.phrase) bloc.appendChild(el('div', 'bloc-ligne winter-phrase', '« ' + v.phrase + ' »'));
+    if (v.sansFilm) bloc.appendChild(el('div', 'bloc-ligne', 'Le film ne se lance pas sur cet appareil.'));
+    if (v.surFilm) {
+      var film = el('button', 'principal bloc-winter-film', 'Voir le film');
+      film.type = 'button';
+      film.addEventListener('click', v.surFilm);
+      bloc.appendChild(film);
+    }
     var ab = el('button', 'discret bloc-large bloc-winter-abandonner', 'Arrêter');   // 19/12/2026 : « Abandonner » est un reproche (Voix)
     ab.type = 'button';
     ab.addEventListener('click', v.surAbandonner);

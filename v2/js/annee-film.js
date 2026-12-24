@@ -42,7 +42,7 @@
     var e = A().ecrans3D(vue), par = {};
     if (e.sousPlancher || !e.ouverture) return null;
     e.contenu.forEach(function (x) { par[x.cle] = x.donnees; });
-    if (vue.bilan.tete.mode === 'reps') return desTractions(vue, e.ouverture.donnees, par);
+    if (par.reps) return desTractions(vue, e.ouverture.donnees, par);
     if (!par.tonnes || !par.muscle || par.muscle.zones.length < 2) return null;
     return desCharges(vue, e.ouverture.donnees, par) || duPoids(vue, e.ouverture.donnees, par);
   }

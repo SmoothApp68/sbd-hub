@@ -36,3 +36,5 @@ Un changement repris plus tard ne lit une séance gardée sur le téléphone que
 elle se lit telle qu'elle est et reçoit une copie neuve ; supprimée, elle n'est plus reprise. Un programme dont aucune séance gardée n'existe
 plus oublie le changement. Quitter le compte pendant un envoi arrête les envois et n'écrit plus rien sur le téléphone.
 Les séances sont relues à chaque « Remplacer mes séances » : ce qu'un autre appareil a écrit entre-temps n'est pas perdu.
+
+- « Après » annonce le nom qui sera écrit, y compris après une coupure : la séance réécrite libère le nom qu’elle porte aujourd’hui.

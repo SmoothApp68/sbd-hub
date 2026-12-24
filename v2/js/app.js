@@ -21259,9 +21259,15 @@
     var anciennes = f.anciennes || (inacheve ? seancesDAvant(inacheve) : routinesDuProgrammeConstruit());
     var entame = f.ecrit || !!(inacheve && (Object.keys(inacheve.ecrites).length || inacheve.neuves.length));
     var a = appairerLesSeances(f, anciennes), pris = nomsReserves();
+    // Après une coupure, les séances créées par l'essai prennent les places libres (comme `remplacerMesSeances`).
+    var neuves = ((inacheve && inacheve.neuves) || f.neuves || []).filter(function (id) {
+      return routineArrivee(id) && !anciennes.some(function (r) { return r.id === id; });
+    });
     // Le nom qui sera ÉCRIT (rendu unique, comme `lectureDuProgramme`) : une séance d'un autre dossier peut déjà porter celui du coach.
     var ecrits = a.noms.map(function (n, i) {
-      var soi = anciennes.filter(function (r) { return r.id === a.paires[i]; })[0];
+      var id = a.paires[i] || neuves.shift();
+      // La séance réécrite libère le nom qu'elle porte AUJOURD'HUI (le nom neuf, si un essai l'a déjà écrite).
+      var soi = routines.filter(function (r) { return r.id === id; })[0];
       var nom = Routines.nomLibre(n, soi ? pris.filter(function (x) { return x !== soi.nom; }) : pris);
       pris.push(nom);
       return nom;

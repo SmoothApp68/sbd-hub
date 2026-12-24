@@ -3266,13 +3266,6 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .annee .btn{width:100%;border:0;border-radius:12px;padding:14px;font:700 16px "Archivo",system-ui,sans-serif;margin-top:12px;background:var(--or);color:var(--annee-encre)}
 .annee .btn.sec{background:transparent;color:var(--craie);border:1px solid var(--annee-blanc-38);margin-top:8px}
 @media (prefers-reduced-motion:reduce){.annee .s.on .a,.annee .s.on .pile i,.annee .s.on svg.courbe circle{animation:none;opacity:1;transform:none}.annee .s.on svg.courbe path{animation:none;stroke-dashoffset:0}.annee .mois b,.annee .barre4 b,.annee .jauge b{transition:none}}
-/* L'annonce du 1er janvier : un seul message dans l'app. */
-.annonce-annee{position:fixed;left:12px;right:12px;bottom:calc(var(--h-onglets, 68px) + var(--h-repos, 0px) + 8px);z-index:65;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;
-  background:var(--annee-fonte);color:var(--annee-craie);border:1px solid var(--annee-blanc-1f);box-shadow:0 8px 24px var(--ombre-lourde)}
-.annonce-annee[hidden]{display:none}
-.annonce-annee p{flex:1;font-size:15px;line-height:1.3}
-.annonce-annee button{border:0;border-radius:10px;padding:9px 12px;font-weight:700;background:var(--annee-or);color:var(--annee-encre)}
-.annonce-annee button.discret{background:transparent;color:var(--annee-cendre);padding:9px 6px}
 
 /* 99 (MOTEUR §9.24) — la semaine qui déraille : la bande de la semaine, la phrase du plan, trois choix. */
 #carte-semaine { margin: 0 0 var(--e3); }
@@ -3523,6 +3516,9 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .niveau-gris{font-size:13px;line-height:1.4;margin:var(--e1) 0 0;color:var(--texte-2)}
 .niveau-pied{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e3);margin-top:var(--e3)}
 .niveau-compris{flex:none;min-height:44px;padding:0 var(--e4)}
+/* Un bilan prêt, sur l'accueil : pas de liseré ambre, ce n'est pas le coach qui parle. */
+.bilan-accueil{border-left:0}
+.bilan-accueil .btn-sec{min-height:44px;padding:0 var(--e4)}
 .niveau-lien{flex:none;min-height:44px;border:none;background:none;color:var(--texte-2);font-size:13px}
 .niveau-choix{display:flex;flex-direction:column;gap:var(--e1);margin-top:var(--e3)}
 .niveau-choix-n{min-height:44px;text-align:left}

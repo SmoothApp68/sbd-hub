@@ -854,24 +854,11 @@ const SETS_IMPORTES = [
     });
   });
 
-  // ⚠️ 98 — L'ANNONCE D'UN BILAN (le mois, l'année) SE REFERME D'ELLE-MÊME, comme le récap : elle paraît
-  // à l'ouverture du 1er au 7 du mois (BILANS-V1), une fois par appareil, et l'horloge du banc peut tomber ces
-  // jours-là — posée en bas de l'écran, elle recouvrait « Abandonner » dans les sections écrites avant elle (trouvé
-  // par `tout.js`, 15/10/2026). On fait le geste de l'utilisateur : « Plus tard ». Une section qui la teste la garde :
-  // `sessionStorage['banc-garder-annonce'] = '1'`.
+  // ⚠️ 98 — UN BILAN PRÊT (du 1er au 7 du mois, l'année en janvier) TIENT LA PLACE DU COACH sur l'accueil, et l'horloge du banc peut tomber ces
+  // jours-là : pour le banc, chaque période est déjà vue. Sa règle est jouée par `v2-bilans-annonces`.
   await ctx.addInitScript(() => {
-    document.addEventListener('DOMContentLoaded', () => {
-      const a = document.getElementById('annonce-annee');
-      if (!a) return;
-      new MutationObserver(() => {
-        if (a.hidden || sessionStorage.getItem('banc-garder-annonce') === '1') return;
-        setTimeout(() => {
-          if (a.hidden || sessionStorage.getItem('banc-garder-annonce') === '1') return;
-          const b = a.querySelector('button.discret');
-          if (b) b.click();
-        }, 0);
-      }).observe(a, { attributes: true, attributeFilter: ['hidden'] });
-    });
+    const lire = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (k) { return /^th-v2-annonce-(bilan|annee):/.test(k) ? '1' : lire.call(this, k); };
   });
 
   // ── Mouchards : la vibration et le son ─────────────────────────────────

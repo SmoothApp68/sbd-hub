@@ -209,7 +209,7 @@
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
     maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
-    jourDesAnnonces = null;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
+    jourDesAnnonces = null; bilanAAnnoncer = null; bilanRepondu = false;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
     // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
@@ -2861,6 +2861,10 @@
       });
     }
     if (fait) return Rendu.rendreCoachDeLAccueil(noeud, { fait: fait });
+    // 24/12/2026 — un bilan prêt passe avant ce qui peut attendre (la piste, les équilibres). Répondu, la place reste vide jusqu'à la prochaine ouverture.
+    if (bilanRepondu) return Rendu.rendreCoachDeLAccueil(noeud, null);
+    var bilan = bilanDeLAccueil();
+    if (bilan) return Rendu.rendreBilanDeLAccueil(noeud, bilan);
     var piste = pisteDuJour();
     if (piste) {
       return Rendu.rendreCoachDeLAccueil(noeud, {
@@ -2962,6 +2966,7 @@
   var bilanOuvert = null;   // `{ fermer(ailleurs) }` du bilan affiché
   function ouvrirBilan(periode, options) {
     var o = options || {};
+    if (bilanAAnnoncer && bilanAAnnoncer.periode.cle === periode.cle) repondreAuBilan();   // ouvert d'ailleurs (Bilans) : l'accueil ne l'annonce plus
     var jeu = null;
     if (periode.type === 'annee' && jeuVisible()) {
       var fj = faits.faitsDuJeuDeLaPeriode(corpus(), periode, new Date());
@@ -3131,22 +3136,38 @@
     if (!uid) return false;
     var a = annoncesDuJour(new Date()).filter(function (x) { return !annonceDejaVue(uid, x.periode) && annonceAutorisee(x.periode); });
     if (!a.length) return false;
-    if (!noterAnnonces(uid, a.map(function (x) { return x.periode; }))) return false;
-    // 222 — l'annonce du MOIS ne double pas son bloc : sur Progression, « Octobre » est déjà là, juste au-dessus ; le mois est noté
-    // vu et reste dans ce bloc (BILANS-V1, annonce).
-    if (ecranCourant === 'progression' && a[0].periode.type === 'mois') return false;
-    Annee.annonce($('annonce-annee'), { texte: a[0].texte, surVoir: function () { ouvrirBilan(a[0].periode); } });
+    return proposerLeBilan(a[0].periode, a[0].texte, []);
+  }
+  // 24/12/2026 (maquette « Ranger les nouveautés », validée) — L'ANNONCE EST UNE CARTE DE L'ACCUEIL, jamais posée sur un autre écran ni sur une
+  // séance : elle flottait au-dessus des onglets et couvrait les séries. Elle est notée vue quand la personne RÉPOND (« Voir », « Plus tard », ou le
+  // bilan ouvert d'ailleurs), plus à l'affichage : derrière la question d'une reprise ou une séance, elle attend sans se perdre.
+  var bilanAAnnoncer = null;    // { periode, texte, avec: les périodes notées avec elle }
+  var bilanRepondu = false;     // la place de l'accueil a servi : la carte suivante vient à la prochaine ouverture
+  function proposerLeBilan(periode, texte, avec) {
+    bilanAAnnoncer = { periode: periode, texte: texte, avec: avec };
     return true;
+  }
+  function repondreAuBilan() {
+    var b = bilanAAnnoncer;
+    if (!b) return;
+    bilanAAnnoncer = null; bilanRepondu = true;
+    noterAnnonces(userId(), [b.periode].concat(b.avec));
+    if (ecranCourant === 'liste') rendreCoachDeLAccueil();
+  }
+  // Ce que l'accueil montre, ou rien : les routines d'abord (la question d'une reprise en dépend et passe devant), jamais à côté de « Nouveau niveau »,
+  // jamais une période répondue entre-temps sur un autre appareil.
+  function bilanDeLAccueil() {
+    var b = bilanAAnnoncer;
+    if (!b || etatRoutines.code === 'jamais' || etatRoutines.code === 'charge' || annonceDeNiveauPosee() || annonceDejaVue(userId(), b.periode)) return null;
+    return { texte: b.texte, surVoir: function () { ouvrirBilan(b.periode); }, surPlusTard: repondreAuBilan };
   }
   function annoncerLAnnee(uid) {
     var maintenant = new Date(), an = maintenant.getFullYear() - 1;
     if (maintenant.getMonth() !== 0 || an < PREMIERE_ANNEE || !uid) return false;
     var p = Bilans.periodeDeLAnnee(an);
     if (annonceDejaVue(uid, p) || bilanDeLAnnee(an).vide) return false;
-    // Un seul message : l'année d'abord ; le mois du jour est noté vu avec elle.
-    if (!noterAnnonces(uid, [p].concat(annoncesDuJour(maintenant).map(function (x) { return x.periode; })))) return false;
-    Annee.annonce($('annonce-annee'), { an: an, surVoir: function () { ouvrirAnnee(an); } });
-    return true;
+    // Un seul message : l'année d'abord ; le mois du jour sera noté vu avec elle.
+    return proposerLeBilan(p, 'Ton année ' + an + ' est prête.', annoncesDuJour(maintenant).map(function (x) { return x.periode; }));
   }
   // `profilLu` : la lecture du profil lancée par la synchronisation. L'annonce l'attend (au plus 5 s) — décider sur le
   // seul cache annoncerait de nouveau, sur un appareil neuf, ce qu'un autre a déjà annoncé.
@@ -3161,7 +3182,8 @@
   var jourDesAnnonces = null;
   function annoncerLesBilans(uid, profilLu) {
     jourDesAnnonces = Moteur.jourCivil(Date.now());
-    return quandLeProfilEstLu(uid, profilLu, function () { if (!annoncerLAnnee(uid)) annoncerUnBilan(uid); });
+    bilanAAnnoncer = null; bilanRepondu = false;   // le mois d'une app restée ouverte cesse d'être annoncé après ses 7 jours
+    return quandLeProfilEstLu(uid, profilLu, function () { if (!annoncerLAnnee(uid)) annoncerUnBilan(uid); if (ecranCourant === 'liste') rendreCoachDeLAccueil(); });
   }
   // La suite, une fois le profil lu (ou l'attente passée), et seulement si c'est toujours la même personne.
   function quandLeProfilEstLu(uid, profilLu, suite) {
@@ -17751,7 +17773,10 @@
       if (etatRoutines.code === 'ok' && ecranCourant === 'liste') { rendreProchaineSeance(); rendreCoachDeLAccueil(); majAFaireDeProgramme(); }
       // « Ton parcours » ouvert d'emblée : les causes lisent les routines, elles arrivent après le premier rendu.
       else if (etatRoutines.code === 'ok' && !vues.parcours.hidden) rendreParcours();
-    }).catch(function () { /* hors ligne : pas de carte */ }).then(function () { routinesDeLAccueilDemandees = false; });
+    }).catch(function () { /* hors ligne : pas de carte */ }).then(function () {
+      routinesDeLAccueilDemandees = false;
+      if (bilanAAnnoncer && ecranCourant === 'liste') rendreCoachDeLAccueil();   // un bilan prêt n'a pas besoin des routines : leur lecture ratée ne le cache pas
+    });
   }
 
   // L'adresse de la séance ET son écran : le seul chemin qui y ramène.

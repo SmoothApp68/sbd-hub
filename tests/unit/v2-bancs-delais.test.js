@@ -85,7 +85,7 @@ describe('135 — les délais fixes des bancs', () => {
   // `══` qui précède. Une section absente de cette table n'a droit à AUCUN délai fixe.
   const PLAFONDS_PAR_SECTION = {
   'retrouver': 35, 'questionnaire': 38, 'cycles': 37, '7-nonies': 26, '115': 22, '7-septies': 18,
-  '7-G-octodecies': 20, 'barre': 20, 'recap': 19, 'objectif': 18, '(préambule)': 17, '7-G-sexies': 17,
+  '7-G-octodecies': 20, 'barre': 20, 'recap': 19, 'objectif': 18, '(préambule)': 16, '7-G-sexies': 17,
   '7-octovicies': 16, 'organiser': 16, 'jeu': 16, 'filtres': 15, 'deux-appareils': 16, '7-G-duovicies': 4,
   'remplacer': 14, '7-septvicies': 12, '7-G-novodecies': 13, '7-G-vicies': 13, 'progression': 10, 'recherche': 12,
   '5-ter': 6, '7-tertricies': 11, 'quitter': 11, 'rappel': 11, 'mesures': 11, 'elastiques': 11,

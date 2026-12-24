@@ -24,7 +24,7 @@ button:focus-visible{outline:2px solid #ffb545;outline-offset:2px}
 .voile h1{font:800 46px/1 "Barlow Condensed",system-ui,sans-serif;margin:0}
 .voile p{margin:0 0 8px;color:rgba(255,255,255,.78)}
 .gros,.fin{min-height:54px;border-radius:14px}
-.gros{background:#ffb545;color:#15100a}
+.gros{background:#ffb545;color:#15100a}.gros:disabled{opacity:.55;cursor:default}
 .fin{background:rgba(255,255,255,.13);color:#fff}
 .deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #choix{display:grid;gap:10px}

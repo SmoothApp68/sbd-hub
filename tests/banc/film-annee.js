@@ -49,11 +49,19 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     const pret = await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false);
     verifier(pret && !b.erreurs.length, 'il se charge et se dit prêt, sans erreur ni refus de sécurité', b.erreurs.join(' | ') || await b.page.evaluate(() => document.getElementById('annee').dataset.repli));
     const f = b.film();
+    // aussitôt prêt, avant tout autre geste : au premier instant où le bouton du son s'ouvre, la musique est déjà fabriquée
+    verifier(await f.evaluate(async () => { const pause = (ms) => new Promise((r) => setTimeout(r, ms)); while (document.getElementById('go').disabled) await pause(20); return Promise.race([Son.fabriquer().then(() => true), pause(50).then(() => false)]); }), 'le bouton du son ne s’ouvre qu’une fois la musique prête');
     const vues = await f.evaluate(() => { const c = document.getElementById('c'); Film.taille(180, 390); return Film.CHAPITRES.map((x) => { Film.dessiner(x.photo); return { cle: x.cle, url: c.toDataURL('image/jpeg', .8) }; }); });
     verifier(vues.map((v) => v.cle).join(' ') === 'ouverture tonnes muscle avance medailles charge plaque', 'les sept chapitres des écrans d’avant, sous le même nom', vues.map((v) => v.cle).join(' '));
     verifier(vues.every((v) => v.url.length > 6000) && new Set(vues.map((v) => v.url)).size === 7, 'chaque chapitre dessine son image', vues.map((v) => v.url.length).join(' '));
     if (CAPTURES) vues.forEach((v) => fs.writeFileSync(path.join(CAPTURES, v.cle + '.jpg'), Buffer.from(v.url.split(',')[1], 'base64')));
-    await f.click('#gomuet'); await b.page.waitForTimeout(600);
+    const debutDuSon = await f.evaluate(async () => { const p = await Son.fabriquer(), d = p.getChannelData(0), n = p.sampleRate / 2; let s = 0; for (let i = 0; i < n; i++) s += d[i] * d[i]; return Math.round(10 * Math.log10(s / n)); });
+    verifier(debutDuSon > -32, 'la musique s’entend dès la première demi-seconde', debutDuSon + ' dB');
+    // un téléphone met du temps à ouvrir le son : l'image l'attend
+    await f.evaluate(() => { const r = AudioContext.prototype.resume; AudioContext.prototype.resume = function () { return new Promise((ok) => setTimeout(ok, 700)).then(() => r.call(this)); }; });
+    await f.click('#go');
+    verifier(await f.waitForFunction(() => LecteurDuFilm.etat().entree !== null, null, { timeout: 60000 }).then(() => f.evaluate(() => LecteurDuFilm.etat().entree === 0), () => false), 'l’image et la musique partent ensemble', await f.evaluate(() => LecteurDuFilm.etat().entree));
+    await b.page.waitForTimeout(600);
     verifier(await f.evaluate(() => LecteurDuFilm.etat().joue), 'un toucher le lance');
     await f.evaluate(() => { document.getElementById('zone').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
     verifier(await f.waitForFunction(() => { const n = document.getElementById('note'); return !n.hidden && /^408 séries/.test(n.textContent) && LecteurDuFilm.etat().t > 5.8; }, null, { timeout: 30000 }).then(() => true, () => false), 'l’écran des tonnes dit les séries qui n’y sont pas');

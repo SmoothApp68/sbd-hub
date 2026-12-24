@@ -552,6 +552,7 @@ const choisirObjectif = async (page, cle) => {
   await cliquerLigne(page, 'But d’entraînement');
   await feuilleOuverte(page);
   await page.click('#feuille-contenu .feuille-menu button[data-cle="' + cle + '"]');
+  await page.click('#feuille-contenu .feuille-pied .pri');   // 24/12/2026 : toucher un but le montre, « Valider » le prend
   // 23/12/2026 — un but dont la fiche change quelque chose ouvre « Tu passes de … à … » (redessin immédiat, aucune attente) : ce banc garde ses séances.
   await page.evaluate(() => { const g = document.querySelector('#feuille-contenu .feuille-menu button[data-cle="garder"]'); if (g) g.click(); });
 };

@@ -33411,7 +33411,7 @@ const SETS_IMPORTES = [
     const rendreLesBlocsSL = await retirerBlocsDeLAppareil();
     [['sl-dc', 'Developpe SL (Barre)'], ['sl-dc2', 'Incline Suivant (Barre)']].forEach(([slug, nom]) => CATALOGUE.push({ slug, nom, mesure: 'charge_reps', charge: 'externe', equipement: 'barre',
       muscles_primaires: ['pectoraux'], muscles_secondaires: ['triceps'], muscles_stabilisateurs: [], schema_mouvement: 'pousser_horizontal' }));
-    const debutSL = new Date(Date.now() - 7 * 86400000), finSL = new Date(debutSL.getTime() + 3600000).toISOString();
+    const debutSL = ilYa(7 * 86400000), finSL = finDe(debutSL).toISOString();
     base.sessions = [{ id: 'sl-1', user_id: 'u-banc', titre: 'Avant', debut: debutSL.toISOString(), fin: finSL, statut: 'terminee', salle: null, note: null, routine_id: null, source: 'app' }];
     base.sets = [1, 2, 3, 4, 5, 6].map((r) => ({ id: 'sl-s' + r, session_id: 'sl-1', user_id: 'u-banc', exercise_slug: r < 4 ? 'sl-dc' : 'sl-dc2', rang: r, type_serie: 'travail',
       charge_kg: 80, reps: 8, ressenti: 'reste_2', validee_a: finSL, source: 'app' }));

@@ -2100,6 +2100,13 @@
                              date: Modele.jourMois(new Date(dernier.debut), new Date().getFullYear()) } : null,
         surChoix: dernier ? function () { afficherRecordsDuMois(Bilan.cleMois(dernier.debut)); } : null
       },
+      // 24/12/2026 — « Tes médailles » : où elles tombent cette année, sous les records. Lire une année d'un coup prend du temps sur un téléphone :
+      // l'écran se peint d'abord, le bloc se pose juste après (`poser` ne fait rien si l'écran a été redessiné ou quitté).
+      medailles: function (poser) {
+        racine.requestAnimationFrame(function () {
+          setTimeout(function () { if (ecranCourant === 'progression') poser(faits.medaillesDuSommaire(corpus(), new Date())); }, 0);
+        });
+      },
       volume: {
         quand: Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche),
         zones: sem.zones,
@@ -2922,6 +2929,11 @@
       vue.trois_d = !/[?&]lecteur=2d(?:&|$)/.test(rechercheAuChargement);
       var moment = new Date(), ba = vue.bilan.avance, bc = vue.bilan.charge;
       vue.medaillesAnnee = faits.medaillesDeLAnnee(corpus(), periode, moment, autresDuBilan());
+      // 24/12/2026 — LE FILM (`annee-film.js`). Fermé (`THConfig.FILM_DE_L_ANNEE_OUVERT`) tant qu'Aurélien ne l'a pas essayé sur son téléphone : `?film=1`
+      // l'ouvre, `?film=essai` aussi en disant sa vitesse à la fin, `?film=0` le ferme.
+      var film = (/[?&]film=(0|1|essai)(?:&|$)/.exec(rechercheAuChargement) || [])[1] || (racine.THConfig && racine.THConfig.FILM_DE_L_ANNEE_OUVERT ? '1' : '0');
+      vue.film = film === '0' ? null : film;
+      if (vue.film) vue.repartition = faits.repartitionDesMedailles(corpus(), periode.debut, periode.fin);   // où tombent les médailles : le type de tête
       // 12/12/2026 — l'écran « Winter Arc » : seulement si un contrat existe ET qu'un mouvement a monté (`faits.clotureDeWinterArc`, sinon `null`).
       vue.winterArc = faits.clotureDeWinterArc(corpus(), Profil.winterArcDe(profil), Number(periode.cle), Moteur.jourCivil(moment));
       // 17/12/2026 — « Ton corps » : seulement ce que la personne a choisi dans son carnet (`profiles.bilan_corps`, rien par défaut).
@@ -20015,6 +20027,12 @@
       lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle(),
       // Fin d'échelle : les réponses, le nombre de séances de l'échelle (« Plus tard ») et ce que la personne a déjà fait (prérequis).
       reponses: reponsesDesCartes(), fait: function (s) { return !!dates[s]; },
+      // 24/12/2026 — le passage à la barre : le matériel DÉCLARÉ la permet, et aucune routine ne porte déjà l'exercice.
+      peutCharger: function (s) {
+        var eq = profil && profil.materiel ? Profil.equipementsDe(profil.materiel) : [];
+        return !!index[s] && (eq === null || eq.indexOf(index[s].equipement) >= 0) &&
+          !Routines.visibles(routines).some(function (r) { return (r.exercices || []).some(function (l) { return l && l.exercise_slug === s; }); });
+      },
       seancesDe: function (E) { return Modele.seancesDeLEchelle(index, E, corpus().series); },
       faites: faites, zonesHaut: zonesHaut, coachActif: !Moteur.coachSeTait(profil && profil.intention),
       phraseDe: function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); },
@@ -24088,9 +24106,11 @@
       lire: function (p) { return p.date_naissance; },
       valider: function (v) {
         if (!String(v).trim()) return { champs: { date_naissance: null } };
-        var d = Profil.naissanceValide(String(v).trim(), new Date());
-        if (!d) return { erreur: 'Une date de naissance plausible.' };
-        return { champs: { date_naissance: d } };
+        // Une date déjà enregistrée et pas touchée se garde, quelle qu'elle soit.
+        var gardee = !!profil && profil.date_naissance === String(v).trim();
+        var refus = gardee ? null : Profil.refusDeNaissance(String(v).trim(), new Date());
+        if (refus) return { erreur: refus };
+        return { champs: { date_naissance: String(v).trim() } };
       }
     },
     bio: {

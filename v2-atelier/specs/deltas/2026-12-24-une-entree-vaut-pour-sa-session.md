@@ -12,6 +12,4 @@ sur l'écran de connexion, sans un mot, jusqu'à un rechargement.
 2. **Une entrée dont la session a fini n'absorbe plus personne** (`entrer`) : la connexion suivante, même du même compte, attend son tour puis
    entre pour de vrai.
 
-La montre ne reste plus reliée derrière l'écran de connexion dans ce cas : c'est l'entrée morte qui la redemandait.
-
 Test : `tests/unit/v2-reentree.test.js` (R44-1).

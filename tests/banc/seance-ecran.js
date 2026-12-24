@@ -18796,6 +18796,11 @@ const SETS_IMPORTES = [
     perso.routine_exercises.forEach((x, i) => { x.id = 'perso-k-' + i; x.routine_id = 'perso-k';
       (x.routine_sets || []).forEach((t, j) => { t.id = x.id + '-' + j; t.routine_exercise_id = x.id; }); });
     ROUTINES.push(perso);
+    // Un autre dossier porte déjà le nom d'une séance à venir : « Après » montre le nom qui sera écrit.
+    const ailleurs = Object.assign(JSON.parse(JSON.stringify(perso)), { id: 'ailleurs-k', nom: 'Jambes A', dossier: 'Ailleurs K', rang: 91 });
+    ailleurs.routine_exercises.forEach((x, i) => { x.id = 'ailleurs-k-' + i; x.routine_id = 'ailleurs-k';
+      (x.routine_sets || []).forEach((t, j) => { t.id = x.id + '-' + j; t.routine_exercise_id = x.id; }); });
+    ROUTINES.push(ailleurs);
     const avantK = duProgramme().map((r) => [r.id, r.nom]);
     const notesK = () => Array.from(new Set([].concat(...duProgramme().map((r) => r.routine_exercises.map((x) => x.exercise_slug)))));
     const annotesK = notesK();
@@ -18853,6 +18858,9 @@ const SETS_IMPORTES = [
         horsK() === autresK &&
         apresK.every((r) => r.routine_exercises.length > 0 && r.routine_exercises.every((x) => (x.routine_sets || []).length > 0)),
       JSON.stringify([avantK, apresK.map((r) => [r.id, r.nom, r.routine_exercises.length]), prevuK]));
+    ok('[R60] K — un nom déjà pris ailleurs : « Après » annonce « Jambes A (2) », le nom qui est écrit',
+      prevuK.indexOf('Jambes A (2)') >= 0 && apresK.some((r) => r.nom === 'Jambes A (2)'), JSON.stringify([prevuK, apresK.map((r) => r.nom)]));
+    ROUTINES.splice(ROUTINES.indexOf(ailleurs), 1);
     await aller('/saisie');
 
     // ── Coupé au milieu, ou réponse perdue : « Fermer », puis on recommence. Rien ne se double, rien ne se perd.

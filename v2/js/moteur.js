@@ -128,7 +128,7 @@
     var aCor = !!options && options.corps !== undefined;
     if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc && !aMon && !aGro && !aCor) return calcul();
     var avantRel = relectures;
-    relectures = null;   // un autre profil : ce qui a été relu pour le précédent ne vaut plus
+    relectures = nouvellesRelectures();   // un autre profil : ce qui a été relu pour le précédent ne vaut plus ; tout ce calcul (le compteur rejoue chaque séance) partage les siennes
     var avantAnc = ancienneteEnCours, avantMon = monteeEnCours, avantGro = grosseEnCours, avantCor = corpsEnCours;
     if (aCor) corpsEnCours = corpsDuCalcul(options);
     if (aGro) grosseEnCours = options.reserveGrosse === -1 ? -1 : 0;
@@ -2008,7 +2008,7 @@
     if (retour === null || retour.premiere === null || retour.dose.remontee !== 'marche') return null;
     var liste = anterieures(seances, avant), i1 = liste.indexOf(retour.premiere);
     var iFin = fin ? liste.indexOf(fin) : -1, n = iFin < 0 ? liste.length : iFin;
-    var k1 = consignePour(liste.slice(0, i1), retour.premiere.debut, Object.assign({}, opt, { douces: [retour.douce] }));
+    var k1 = consigneDuRetour(liste.slice(0, i1), retour.premiere.debut, Object.assign({}, opt, { douces: [retour.douce] }));
     var m = k1 && k1.etat === 'reprise_longue' && k1.fondement && k1.ligne ? k1.fondement.retrouve : null;
     var R = m ? nombre(m.depuis) : null, vise = m ? nombre(k1.ligne.vise) : null;
     if (R === null || !(R > 0)) return null;
@@ -2048,6 +2048,14 @@
   // LE COÛT : les épisodes se lisent du plus ancien au plus récent, chacun sur les séances que les précédents ont déjà marquées, et s'arrête au retour du suivant. La
   // première écriture relisait, pour chaque « Oui », tous les « Oui » d'avant : le calcul doublait à chaque « Oui » de l'année (une vie simulée de 135 séances, deux « Oui » :
   // 17 minutes au lieu de 8). Rend `null` (aucune séance de reprise) ou `{ seances (marquées), ouvert, part, derniere }`.
+  // La copie marquée d'une séance de reprise : la même le temps d'un calcul, sinon deux relectures de la même séance ne se reconnaîtraient pas (`nomsDeRelecture`).
+  function seanceDeReprise(se) {
+    var deja = relectures === null ? undefined : relectures.reprises.get(se);
+    if (deja !== undefined) return deja;
+    var marquee = Object.assign({}, se, { neutre: true, reprise: true });
+    if (relectures !== null) relectures.reprises.set(se, marquee);
+    return marquee;
+  }
   function repriseEnMarches(seances, avant, opt, douces) {
     var liste = seances || [];
     var retours = (douces || []).map(function (d) { var r = retourDeLExercice(liste, avant, d.depuis, d.arret); return r === null ? null : Object.assign({ douce: d }, r); })
@@ -2058,7 +2066,7 @@
       if (vaut === null) return;
       var neutres = vaut.neutres;
       marquees = true;
-      liste = liste.map(function (se) { return neutres.indexOf(se) < 0 ? se : Object.assign({}, se, { neutre: true, reprise: true }); });
+      liste = liste.map(function (se) { return neutres.indexOf(se) < 0 ? se : seanceDeReprise(se); });
     });
     if (!marquees) return null;
     return { seances: liste, ouvert: vaut !== null && vaut.ouvert, part: vaut === null ? null : vaut.part, derniere: vaut === null ? null : vaut.derniere };
@@ -3008,17 +3016,47 @@
   }
   // 23/12/2026 — UNE RELECTURE NE SE CALCULE QU'UNE FOIS. Juger la dernière séance, c'est recalculer la consigne qu'elle avait reçue, qui juge la séance d'avant… (`BORD_PROFONDEUR` niveaux), et chaque
   // niveau la demande jusqu'à deux fois (prudente ou non) : sans mémoire, le travail double à chaque séance remontée (2 049 calculs pour une consigne, vie simulée 1048, qui note souvent « 0 »).
-  // La mémoire vit le temps d'UN calcul (la `consignePour` la plus haute) ; elle change la durée, jamais le résultat.
+  // La mémoire vit le temps d'UN calcul pour UN profil (`avecDebutant`, sinon la `consignePour` la plus haute) ; elle change la durée, jamais le résultat.
   var relectures = null;
+  function nouvellesRelectures() { return { cles: new Map(), noms: new Map(), reprises: new Map() }; }
+  function relueUneFois(cle, calcul) {
+    if (cle === null) return calcul();
+    if (!relectures.cles.has(cle)) relectures.cles.set(cle, calcul());
+    return relectures.cles.get(cle);
+  }
   function consignePour(seances, avant, options) {
     if (relectures !== null) return consignePourDeCalcul(seances, avant, options);
-    relectures = { cles: new Map(), noms: new Map() };
+    relectures = nouvellesRelectures();
     try { return consignePourDeCalcul(seances, avant, options); } finally { relectures = null; }
   }
   // Ce dont une relecture dépend : les séances d'avant (les objets eux-mêmes, dans l'ordre), les options, l'instant et le calcul prudent.
-  function cleDeRelecture(liste, i, avant, o) {
+  function nomsDeRelecture(liste) {
     var noms = relectures.noms;
-    return [prudent, instant(avant), i, JSON.stringify(o), liste.map(function (se) { if (!noms.has(se)) noms.set(se, noms.size); return noms.get(se); }).join(',')].join('|');
+    return liste.map(function (se) { if (!noms.has(se)) noms.set(se, noms.size); return noms.get(se); }).join(',');
+  }
+  // Les options en texte, ou `null` si l'une ne s'écrit pas (une fonction, une `Map`, un `Set` : `JSON.stringify` les tait) : sans texte complet, pas de mémoire, le calcul se refait.
+  function optionsDites(o) {
+    var tue = false;
+    var texte = JSON.stringify(o, function (cle, v) {
+      if (typeof v === 'function' || v instanceof Map || v instanceof Set) tue = true;
+      return v;
+    });
+    return tue ? null : texte;
+  }
+  function cleDeRelecture(liste, i, avant, o) {
+    var dites = optionsDites(o);
+    return dites === null ? null : [prudent, instant(avant), i, dites, nomsDeRelecture(liste)].join('|');
+  }
+  // 24/12/2026 — LA CONSIGNE DU RETOUR (la première séance d'une reprise en marches) SE REJOUE UNE FOIS : chaque séance d'après la relit (`episodeEnMarches`), et le compteur rejoue chaque séance.
+  // `brutes` ne se lit jamais au-delà de l'instant de la consigne : seules les séances d'avant le retour comptent. `jourSansMemo` est une mémoire, pas une entrée.
+  function consigneDuRetour(avantElle, debut, opt) {
+    var brutes = opt.brutes ? anterieures(opt.brutes, debut) : null;
+    var calcul = function () { return consignePour(avantElle, debut, brutes === null ? opt : Object.assign({}, opt, { brutes: brutes })); };
+    if (relectures === null) return calcul();
+    var dites = optionsDites(Object.assign({}, opt, { brutes: null, jourSansMemo: null }));
+    if (dites === null) return calcul();
+    var cle = ['retour', prudent, instant(debut), dites, nomsDeRelecture(avantElle), brutes === null ? '' : nomsDeRelecture(brutes)].join('|');
+    return relueUneFois(cle, calcul);
   }
   function consignePourDeCalcul(seances, avant, options) {
     var opt = options || {};
@@ -9002,9 +9040,7 @@
 
   function consigneDeLaSeance(liste, i, avant, o, relue) {
     if (relue !== true || relectures === null) return consigneDeLaSeanceDeCalcul(liste, i, avant, o, relue);
-    var cle = cleDeRelecture(liste, i, avant, o);
-    if (!relectures.cles.has(cle)) relectures.cles.set(cle, consigneDeLaSeanceDeCalcul(liste, i, avant, o, relue));
-    return relectures.cles.get(cle);
+    return relueUneFois(cleDeRelecture(liste, i, avant, o), function () { return consigneDeLaSeanceDeCalcul(liste, i, avant, o, relue); });
   }
   // La zone CHOISIE d'une séance passée, lue à sa fin ; `undefined` : la séance n'a pas de date, rien ne se lit.
   function zoneChoisieDeLaSeance(liste, i, avant, corrections) {

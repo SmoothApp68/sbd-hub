@@ -21258,7 +21258,15 @@
     var inacheve = f.anciennes ? null : changementInacheve();
     var anciennes = f.anciennes || (inacheve ? seancesDAvant(inacheve) : routinesDuProgrammeConstruit());
     var entame = f.ecrit || !!(inacheve && (Object.keys(inacheve.ecrites).length || inacheve.neuves.length));
-    var parties = (f.enTrop || appairerLesSeances(f, anciennes).enTrop).map(function (id) {
+    var a = appairerLesSeances(f, anciennes), pris = nomsReserves();
+    // Le nom qui sera ÉCRIT (rendu unique, comme `lectureDuProgramme`) : une séance d'un autre dossier peut déjà porter celui du coach.
+    var ecrits = a.noms.map(function (n, i) {
+      var soi = anciennes.filter(function (r) { return r.id === a.paires[i]; })[0];
+      var nom = Routines.nomLibre(n, soi ? pris.filter(function (x) { return x !== soi.nom; }) : pris);
+      pris.push(nom);
+      return nom;
+    });
+    var parties = (f.enTrop || a.enTrop).map(function (id) {
       return anciennes.filter(function (r) { return r.id === id; })[0];
     }).filter(Boolean).map(function (r) { return '\u00ab\u00a0' + r.nom + '\u00a0\u00bb'; });
     var rangees = '\u00ab\u00a0' + Routines.DOSSIER_DES_ANCIENNES + '\u00a0\u00bb';
@@ -21266,8 +21274,8 @@
       titreAvant: 'Aujourd\u2019hui', titreApres: 'Après : ' + f.choisi.nom,
       // Pendant une écriture partielle, « Aujourd'hui » reste celui d'avant le premier essai.
       avant: colonne(anciennes),
-      apres: f.prevues.map(function (rt) {
-        return { nom: deduiteDuProgramme(rt, f.prevues).nom, exercices: rt.exercices.map(function (l) { return nom(l.exercise_slug); }) };
+      apres: f.prevues.map(function (rt, i) {
+        return { nom: ecrits[i], exercices: rt.exercices.map(function (l) { return nom(l.exercise_slug); }) };
       }),
       aide: 'Tes séances déjà faites et tes records restent. Sur les exercices qui restent, tes notes, tes charges, tes supersets et tes séries en plus suivent. ' +
         'Rien n\u2019est supprimé : tes séances d\u2019avant sont gardées dans ' + rangees + '.' +

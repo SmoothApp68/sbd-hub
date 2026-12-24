@@ -1364,8 +1364,11 @@
       if (!exo || exo.ajout) return;
       // Seulement l'exercice arrivé en séance : celui de la routine qui porte le même nom tient sa propre ligne.
       var origine = !exo.routine_exercise_id && Object.prototype.hasOwnProperty.call(places, exo.exercise_slug) ? places[exo.exercise_slug] : null;
+      // REVENU à l'exercice d'où la suite de gestes était partie (la machine s'est libérée) : il tient sa propre place, jamais écarté de la liste (un exercice fait dans la
+      // séance ne peut pas se lire « retiré »).
+      if (origine === exo.exercise_slug) { sortie.push(Object.assign({}, exo, { place_du_jour: true })); return; }
       if (origine) {
-        // L'exercice de la routine resté ou revenu dans la séance (des séries faites avant la machine prise, « Reprendre ma figure ») tient lui-même sa ligne.
+        // L'exercice de la routine resté dans la séance (des séries faites avant la machine prise, « Reprendre ma figure ») tient lui-même sa ligne.
         if (!exos.some(function (e) { return e && e.exercise_slug === origine; })) sortie.push(Object.assign({}, exo, { exercise_slug: origine, place_du_jour: true }));
         return;
       }
@@ -1384,15 +1387,26 @@
   //   · et ce qui en DESCEND : un dépanneur remplacé à son tour (« Remplacer », une autre machine prise) reste un dépannage.
   // Un vrai « Remplacer » d'un exercice de la routine n'y est pas : la question de fin le propose. Les gestes se lisent dans l'ordre où ils ont été notés.
   // (La fiche de la routine suit les mêmes gestes dans l'autre sens, `routineEtSeance` : elle montre toute suite, du jour ou non.)
+  // 24/12/2026 (relecture, NEC-1) — UN RETOUR FERME LA SUITE. La machine se libère, la personne reprend son exercice (« Machine prise » ou « Remplacer », de B vers A) : la
+  // table écrivait « A tient la place de A », et A, trouvé dans la séance, n'était plus comparé à rien : la fin disait « A, retiré », et « Reporter sur la routine »
+  // l'effaçait. Chaque suite de gestes garde donc son point de départ (`racines`) : revenir à lui, par un geste ou par l'autre, rend l'exercice à lui-même
+  // (`places[A] === A` : il tient sa propre place, sa ligne garde son repos et sa note). Un geste qui REPART d'un exercice revenu repart de zéro.
   function placesTenuesPourLeJour(seance) {
-    var places = {};
-    var tenue = function (slug) { return Object.prototype.hasOwnProperty.call(places, slug) ? places[slug] : null; };
+    var places = {}, racines = {};
+    var lu = function (table, slug) { return Object.prototype.hasOwnProperty.call(table, slug) ? table[slug] : null; };
     // La reprise d'une figure se pose à la création de la séance, avant tout geste de la personne.
-    figuresRemplaceesPourLaReprise(seance).forEach(function (f) { places[f.slug] = f.de; });
+    figuresRemplaceesPourLaReprise(seance).forEach(function (f) { places[f.slug] = f.de; racines[f.slug] = f.de; });
     gestesPropres(seance && seance.gestes).forEach(function (g) {
-      if (!g.vers || g.vers === g.slug) return;
-      if (g.geste === 'machine_prise') places[g.vers] = tenue(g.slug) || g.slug;
-      else if (g.geste === 'remplacement' && tenue(g.slug)) places[g.vers] = tenue(g.slug);
+      if (!g.vers || g.vers === g.slug || (g.geste !== 'machine_prise' && g.geste !== 'remplacement')) return;
+      var racine = lu(racines, g.slug) || g.slug;
+      // La place que tenait l'exercice quitté ; un exercice qui tient la sienne n'en tient pas pour un autre.
+      var tenait = lu(places, g.slug) === g.slug ? null : lu(places, g.slug);
+      var tenue = g.geste === 'machine_prise' ? tenait || g.slug : tenait;
+      delete racines[g.vers];
+      delete places[g.vers];
+      if (g.vers === racine) { places[g.vers] = g.vers; return; }
+      racines[g.vers] = racine;
+      if (tenue) places[g.vers] = tenue;
     });
     return places;
   }
@@ -2394,7 +2408,7 @@
       travail: racine.THSemaine.compteSeriesTravail(faites, exercices),
       // Lot 2 (n° 2, 25/11/2026) — LES SÉRIES DE TRAVAIL PRÉVUES : la même règle (`compteSeriesTravail`, chauffes et sorties exclues) lue sur
       // TOUTES les lignes de la séance, faites ou non. « 7 sur 12 séries » : `travail` sur `prevues`. Une série ajoutée ou supprimée le fait bouger.
-      prevues: racine.THSemaine.compteSeriesTravail(plat.map(function (p) {
+      prevues: racine.THSemaine.compteSeriesPrevues(plat.map(function (p) {
         return Object.assign({}, p.serie, { exercise_slug: p.exo.exercise_slug });
       }), exercices),
       horsMusculation: autres
@@ -2962,7 +2976,10 @@
   // max ce jour-là ; avec `de` : la marche d'en dessous `slug` tient pour cette séance la place de la figure `de`. Écrit à la création de la séance, jamais au rendu.
   // LE fait de la reprise : `repriseDeFigure` est sa seule lecture (le plan, les faits, la question de fin).
   var GESTES_REPRISE = ['reprise_series', 'reprise_figure'];
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat(GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE);
+  // 24/12/2026 (la tenue max espacée) — `{ slug }` : ce que la séance fait d'une figure. `tenues_sans_max` : pas de tenue max ce jour-là (le coach l'écrit à la première
+  // série validée, ou la personne choisit « Pas de max aujourd'hui ») ; `tenue_max` : la personne l'a demandée. Le dernier des deux fait foi (`choixDeLaTenueMax`).
+  var GESTES_TENUE_MAX = ['tenue_max', 'tenues_sans_max'];
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat(GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -3025,6 +3042,17 @@
     var g = gestesPropres(seance && seance.gestes).filter(function (x) { return x.geste === 'reprise_figure' && x.slug === slug; })[0];
     if (!g) return null;
     return { de: g.de || null, revenue: !!g.de && ((seance && seance.exercices) || []).some(function (e) { return e && e.exercise_slug === g.de; }) };
+  }
+  // LA TENUE MAX D'UNE FIGURE, DANS UNE SÉANCE (ouverte, ou de l'historique : `{ gestes }`) : `'max'` (demandée), `'sans'` (pas de tenue max ce jour-là) ou `null` (rien
+  // d'écrit : avant le 24/12/2026, chaque séance en portait une). LA seule lecture (le plan, les faits).
+  function choixDeLaTenueMax(seance, slug) {
+    var g = gestesPropres(seance && seance.gestes).filter(function (x) { return GESTES_TENUE_MAX.indexOf(x.geste) >= 0 && x.slug === slug; }).pop();
+    return g ? (g.geste === 'tenue_max' ? 'max' : 'sans') : null;
+  }
+  // Écrit le choix (`'max'` ou `'sans'`) ; la même séance si rien ne change.
+  function choisirLaTenueMax(seance, slug, choix) {
+    if (!seance || !slug || choixDeLaTenueMax(seance, slug) === choix) return seance;
+    return noterGeste(seance, { geste: choix === 'max' ? 'tenue_max' : 'tenues_sans_max', slug: slug });
   }
   // Les figures dont une marche d'en dessous tient la place dans cette séance : `[{ slug, de }]`.
   function figuresRemplaceesPourLaReprise(seance) {
@@ -4277,6 +4305,7 @@
     lignes: lignes,
     ligneSession: ligneSession,
     noterGeste: noterGeste,
+    choixDeLaTenueMax: choixDeLaTenueMax, choisirLaTenueMax: choisirLaTenueMax,
     repriseDeFigure: repriseDeFigure, figuresRemplaceesPourLaReprise: figuresRemplaceesPourLaReprise, poserLaRepriseDeFigure: poserLaRepriseDeFigure, reprendreSaFigure: reprendreSaFigure,
     gestesPropres: gestesPropres,
     GESTES: GESTES,

@@ -80,7 +80,7 @@
     placements.forEach(function (p) {
       (parId[p.routine].exercices || []).forEach(function (e) {
         (e.series || []).forEach(function (s) {
-          if (Modele().estTravail(s)) series.push({ exercise_slug: e.exercise_slug, type_serie: 'travail' });
+          if (Modele().estTravailPrevuAvecReculs(s)) series.push({ exercise_slug: e.exercise_slug, type_serie: 'travail' });
         });
       });
     });
@@ -333,7 +333,7 @@
     if (!ligne) return null;
     return { exercise_slug: ligne.exercise_slug, repos_cible_s: ligne.repos_cible_s === undefined ? null : ligne.repos_cible_s,
              groupe_superset: null, note: null,
-             series: (ligne.series || []).filter(function (s) { return Modele().estTravail(s); })
+             series: (ligne.series || []).filter(function (s) { return Modele().estTravailPrevuAvecReculs(s); })
                .slice(0, k === undefined ? undefined : k).map(function (s) { return Object.assign({}, s); }) };
   }
 

@@ -112,7 +112,7 @@ describe('136 — 06 #14 : l’XP de fin et le départ passent par la file du gr
     const n = Quitter.enAttente([], false, ctx.grp.file.length);
     expect(n).toEqual({ seances: 0, autres: 2 });
     expect(Quitter.fenetreDeSortie([], false, ctx.grp.file.length).titre).toBe('Des changements pas encore envoyés.');
-    expect(APP).toMatch(/autres: function \(\) \{ return grp\.file\.length \+ autresGardes; \}/);
+    expect(APP).toMatch(/autres: function \(\) \{ return grp\.file\.length; \}/);
   });
 
   test('parti en retard, un geste ne touche jamais un AUTRE groupe : il sort sans rien écrire', async () => {

@@ -59,6 +59,8 @@ const VERITE = {
   'isolationsEnPlus': [false, true, true, false, false, false],
   // 23/12/2026 — « Enchaîner des exercices ? » : Force, Muscle et Les deux (jamais le débutant : la règle le lit au profil)
   'supersetsAuProgramme': [true, true, true, false, false, false],
+  // 24/12/2026 — le film de l'année : Force, Muscle et Les deux ; les autres buts gardent les écrans d'avant tant que leur film n'est pas validé
+  'filmDeLAnnee': [true, true, true, false, false, false],
   // 17/12/2026 (Q22) — le débutant en Force monte d'un cran à chaque séance réussie
   'debutantParSeance': [true, false, false, false, false, false],
   'chargeAvantLesReps': [{ barre: true, autre: false }, { barre: false, autre: false }, { barre: true, autre: false }, { barre: false, autre: false }, { barre: false, autre: false }, { barre: false, autre: false }],

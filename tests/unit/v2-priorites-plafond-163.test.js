@@ -74,6 +74,15 @@ describe('163 et 23/12/2026 — une priorité ajoute 1 à 2 séries directes par
     expect(r.manques).toEqual([{ zone: 'bras', cause: 'seche' }]);
   });
 
+  // EPG-3 (24/12/2026) — « en sèche, je garde toutes tes séries » se disait d'une zone qui n'en avait aucune.
+  test('en sèche, une zone choisie que rien ne travaille reçoit sa place ; celles qui sont travaillées ne bougent pas', () => {
+    const r = servir(cat, profil('force', 2, ['tronc', 'poitrine'], { phase: 'seche' }));
+    expect(directes(cat, r.avant, 'tronc')).toBe(0);
+    expect(directes(cat, r.apres, 'tronc')).toBeGreaterThan(0);
+    expect(directes(cat, r.apres, 'poitrine')).toBe(directes(cat, r.avant, 'poitrine'));
+    expect(r.manques).toEqual([{ zone: 'poitrine', cause: 'seche' }]);
+  });
+
   test('« Fessiers et ischios » garde ou reçoit un hip thrust (T02 Q31), à 3 séances comme à 4', () => {
     [3, 4].forEach((jours) => expect(servir(cat, profil('muscle', jours, ['fessiers_ischios'])).apres.some((rt) => rt.exercices.some((x) => x.motif === 'hip_thrust'))).toBe(true));
   });

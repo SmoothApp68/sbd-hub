@@ -357,6 +357,7 @@ describe('test 11 — la confirmation dit ce qui part', () => {
             'Rien n’est conservé et rien ne se récupère.',
       libelle: 'Supprimer définitivement',
       danger: true,
+      avant: { libelle: 'Exporter mes données d’abord', surClic: () => {} },   // L42 (24/12/2026)
       surConfirmer: () => { confirme = true; },
       surAnnuler: () => {}
     });
@@ -370,9 +371,9 @@ describe('test 11 — la confirmation dit ce qui part', () => {
     // qu'on touche par réflexe : « Annuler » existe et est distinct.
     const boutons = Array.from(c.querySelectorAll('.feuille-menu button'));
     expect(boutons.map((b) => b.textContent))
-      .toEqual(['Supprimer définitivement', 'Annuler']);
-    expect(boutons[0].className).toBe('danger');
-    boutons[0].click();
+      .toEqual(['Exporter mes données d’abord', 'Supprimer définitivement', 'Annuler']);
+    expect(boutons[1].className).toBe('danger');
+    boutons[1].click();
     expect(confirme).toBe(true);
   });
 });

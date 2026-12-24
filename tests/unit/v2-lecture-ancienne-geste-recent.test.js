@@ -90,15 +90,18 @@ describe('« Démarrer » : ce qui était vrai avant l’attente', () => {
 describe('une correction attend sa réponse à un seul endroit', () => {
   const monter = () => bac({ correctionsRetenues: { x1: { charge_kg: '125' } },
     seance: { id: 's', exercices: [{ series: [{ id: 'x1', charge_kg: 100 }] }] },
-    questionDe: () => ({ mode: 'correction' }), rendreSeance: () => {}, vus: [], amenerEnVue: function (p) { this.vus.push(p); },
+    questionDe: () => ({ mode: 'correction' }), questionDeCorrection: () => ({ genre: 'hausse' }), questionsDesCorrections: () => ({}), sauverSeance: () => {}, poserQuestionDeSaisie: () => {}, ecranCourant: 'seance', rendreSeance: () => {}, vus: [], amenerEnVue: function (p) { this.vus.push(p); },
     Seance: { partEnBase: () => true, modifierSerie: (s, i, j, c) => ({ id: s.id, exercices: [{ series: [Object.assign({}, s.exercices[0].series[0], c)] }] }) } },
-  ['retirerLaCorrection', 'montrerLaCorrectionEnAttente', 'appliquerCorrectionsRetenues', 'avecLesCorrections']);
+  ['retirerLaCorrection', 'montrerLaCorrectionEnAttente', 'reglerLesCorrections', 'reglerLaCorrection']);
   test('⚠️ la question posée, la correction reste retenue : la séance ne part pas avec l’ancienne valeur', () => {
     const ctx = monter();
-    vm.runInContext('appliquerCorrectionsRetenues()', ctx);
-    expect(ctx.seance.exercices[0].series[0].charge_kg).toBe('125');
+    vm.runInContext('reglerLesCorrections()', ctx);
+    expect([ctx.seance.exercices[0].series[0].charge_kg, ctx.correctionsRetenues]).toEqual([100, { x1: { charge_kg: '125' } }]);
+    ctx.questionDeCorrection = () => null;   // rien à demander : elle s'écrit
+    vm.runInContext('reglerLesCorrections()', ctx);
+    expect([ctx.seance.exercices[0].series[0].charge_kg, ctx.correctionsRetenues]).toEqual(['125', {}]);
     expect(APP).not.toMatch(/entree\.champs = retenue/);
-    expect(extraire('terminerSeance')).toMatch(/^[^\n]*\n\s*if \(demanderLaMain\(\)\) return;[^\n]*\n\s*appliquerCorrectionsRetenues\(\);/);
+    expect(extraire('terminerSeance')).toMatch(/^[^\n]*\n\s*if \(demanderLaMain\(\)\) return;[^\n]*\n\s*if \(montrerLaCorrectionEnAttente\(\)\) return;/);
   });
   test('« Terminer » montre d’abord la question sans réponse', () => {
     const ctx = monter();

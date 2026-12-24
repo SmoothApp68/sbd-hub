@@ -41,8 +41,9 @@ describe('La reprise après une séance à 0 rep', () => {
   });
   test('une reprise déjà plus légère que la charge ratée ne reçoit pas une seconde baisse', () => {
     const k = apres([...HUIT, trois(80, 0)], 100);
-    const sansZero = apres(HUIT, 104);
-    expect([k.etat, k.ligne.charge]).toEqual(['reprise_longue', sansZero.ligne.charge]);
+    // La plus légère des deux (24/12, DCO-2), jamais l'une sur l'autre : la baisse du zéro seule, la même que sans pause.
+    expect([k.etat, k.ligne.charge]).toEqual(['zero_rep', apres([...HUIT, trois(80, 0)], 4).ligne.charge]);
+    expect(k.ligne.charge).toBeLessThanOrEqual(apres(HUIT, 104).ligne.charge);
   });
   test('sans 0 rep, la reprise ne change pas', () => {
     expect(apres(HUIT, 30).etat).toBe('reprise_courte');

@@ -75,7 +75,9 @@ describe('la courbe : fenêtre, pic ancien, point creux', () => {
   });
 });
 
+const { auJour } = require('./aide-horloge.js');
 describe('la courbe : plancher et max mesuré', () => {
+  auJour(MAINT);
   test('la tête dit « au moins 150 kg » quand le dernier point plein est un plancher (la charge nue, au dixième)', () => {
     const d = page([P(J(2026, 9, 6), 140, { charge: 120, reps: 5 }), P(J(2026, 10, 3), 152.5, { mode: 'plancher', charge: 152.5, reps: 1 })]);
     expect(texte(d.querySelector('.courbe-val'))).toBe('au moins 152,5 kg');

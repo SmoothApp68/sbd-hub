@@ -47,36 +47,39 @@
       <form id="form-connexion" class="entree-form" autocomplete="on">
         <label class="entree-champ" id="env-pseudo" hidden>
           <span>PSEUDO</span>
-          <input id="champ-pseudo" type="text" name="username" autocomplete="username"
+          <input id="champ-pseudo" type="text" name="username" autocomplete="username" aria-describedby="aide-pseudo"
                  autocapitalize="none" spellcheck="false" placeholder="joseph_r">
           <em id="aide-pseudo" class="entree-err" aria-live="polite"></em>
         </label>
         <label class="entree-champ">
           <span>E-MAIL</span>
           <input id="champ-email" type="email" name="email" autocomplete="username"
-                 inputmode="email" placeholder="toi@exemple.fr" required>
+                 inputmode="email" placeholder="toi@exemple.fr" aria-describedby="aide-email" required>
+          <em id="aide-email" class="entree-err"></em>
         </label>
         <label class="entree-champ">
           <span>MOT DE PASSE</span>
           <input id="champ-mdp" type="password" name="password"
-                 autocomplete="current-password" required>
-          <em id="aide-mdp" class="entree-aide" hidden>Tu le changeras depuis ton profil.</em>
+                 autocomplete="current-password" aria-describedby="aide-mdp" required>
+          <em id="aide-mdp" class="entree-aide" hidden></em>
         </label>
         <button id="btn-oubli" type="button" class="entree-oubli">Mot de passe oublié ?</button>
         <label id="env-age18" class="entree-age18" hidden>
-          <input id="champ-age18" type="checkbox" name="age18"> <span>J’ai 18 ans ou plus</span>
+          <input id="champ-age18" type="checkbox" name="age18" aria-describedby="aide-age18"> <span>J’ai 18 ans ou plus</span>
         </label>
-        <button id="btn-connexion" type="submit" class="principal">Se connecter</button>
-        <!-- 212 — la ligne sous le bouton (inscription seulement) ; les liens sont posés par l'app. -->
-        <p id="entree-conditions" class="entree-conditions" hidden></p>
-        <!-- 19/11/2026 — Confidentialité et Mentions légales visibles à la connexion comme à l'inscription ; les boutons sont posés par l'app. -->
-        <p id="entree-legal" class="entree-legal"></p>
+        <em id="aide-age18" class="entree-err"></em>
+        <!-- M64 (24/12/2026) — le refus se lit entre les champs et le bouton : sous les liens légaux, il sortait de l'écran d'un téléphone. -->
         <p id="erreur-connexion" class="erreur" role="alert" aria-live="polite"></p>
         <!-- 27/11/2026 — l'issue de « adresse pas encore confirmée » : posée par l'app, cachée sinon. -->
         <div id="non-confirme" class="entree-non-confirme" hidden>
           <button id="btn-nc-entrer" type="button" class="entree-oubli entree-code-lien">Entrer le code</button>
           <button id="btn-nc-renvoyer" type="button" class="entree-oubli entree-code-lien">Renvoyer le code</button>
         </div>
+        <button id="btn-connexion" type="submit" class="principal">Se connecter</button>
+        <!-- 212 — la ligne sous le bouton (inscription seulement) ; les liens sont posés par l'app. -->
+        <p id="entree-conditions" class="entree-conditions" hidden></p>
+        <!-- 19/11/2026 — Confidentialité et Mentions légales visibles à la connexion comme à l'inscription ; les boutons sont posés par l'app. -->
+        <p id="entree-legal" class="entree-legal"></p>
       </form>
       <!-- 16/11/2026 (ECRAN-PROFIL §5.6) — le CODE reçu par e-mail (réinitialisation, confirmation d'inscription) : un seul champ,
            dans la même vue que la connexion ; `form-connexion` se cache pendant qu'il est ouvert. -->
@@ -691,6 +694,7 @@
 <script defer src="/js/widget.js"></script>
 <script defer src="/js/push.js"></script>
 <script defer src="/js/repos-natif.js"></script>
+<script defer src="/js/cloche.js"></script>
 <script defer src="/js/pouls.js"></script>
 <script defer src="/js/pouls-fin.js"></script>
 <script defer src="/js/montre-native.js"></script>

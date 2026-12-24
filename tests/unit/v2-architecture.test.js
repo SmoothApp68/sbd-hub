@@ -689,8 +689,18 @@ const NOTIONS = [
       raison: 'une lecture directe de `hors_calcul === true` : passer par `Modele.estHorsCalcul` (D-S1, 245)' },
     raison: '185 : une série marquée « Non, ne compte pas » reste en base mais sort de tout calcul ; 245 (D-S1) : quatre lectures directes ' +
       'dans `faits.js` (bilans de reps, cardio) recopiaient la définition — une seule lecture, ici.' },
+  { notion: 'la série PRÉVUE à l’échec (ses reps sont vides, elle n’est pas validée)', pr: 'correctif 24/12/2026',
+    module: 'modele.js', fonction: 'estEchecPrevu', lecteurs: ['semaine.js'],
+    par: ['estTravailPrevu', 'estTravailPrevuAvecReculs'],
+    parAilleurs: { 'semaine.js': ['estSerieDeMusculationPrevue'] },
+    raison: '24/12/2026 : une routine de deux séries de travail et une à l’échec disait 2 sur sa carte, 3 sur sa fiche, et « 1 au lieu de 3 » le jour d’une reprise pour ' +
+      'une séance de 2. « Combien sont prévues ? » passe par ici, « combien sont faites ? » par `estTravail`.' },
+  { notion: 'le compte des séries de travail PRÉVUES (une routine, une séance en cours)', pr: 'correctif 24/12/2026',
+    module: 'semaine.js', fonction: 'compteSeriesPrevues', lecteurs: ['routines.js', 'seance.js', 'app.js'],
+    parAilleurs: { 'routines.js': ['apercu'], 'seance.js': ['compter'], 'app.js': ['rendreCarteSemaine'] },
+    raison: '24/12/2026 : la même règle que `compteSeriesTravail`, une ligne « à l’échec » pas encore faite comprise.' },
   { notion: 'le compte des séries de travail (la règle du volume)', pr: 'PR 6',
-    module: 'semaine.js', fonction: 'compteSeriesTravail', lecteurs: ['modele.js', 'seance.js', 'profil.js', 'routines.js', 'app.js', 'bilan.js', 'faits.js', 'bilans.js'],
+    module: 'semaine.js', fonction: 'compteSeriesTravail', lecteurs: ['modele.js', 'seance.js', 'profil.js', 'app.js', 'bilan.js', 'faits.js', 'bilans.js'],
     parAilleurs: { 'modele.js': ['resumerSeance', 'construireBlocs'], 'seance.js': ['compter'], 'bilan.js': ['bilanDuMois'],
                    'profil.js': ['statsDe'], 'app.js': ['rendreExercice'] },
     raison: 'décision du 02/10/2026 : la carte, la barre, la page, le détail (« de travail »), le ' +
@@ -746,7 +756,7 @@ const NOTIONS = [
       '17/12/2026 : `faits.corpsDeLAnnee` arrondit la moyenne d’un mois de poids et un écart de mesure au dixième.' },
   // « UN SEUL FORMATEUR » (MOTEUR §9.51 quater, 15/11/2026, I201) — un nombre, un volume, un jour, une durée s'écrivent par UNE fonction.
   { notion: 'une charge, un poids, un écart en kilos : « 127,25 kg » (la virgule, au plus 2 décimales, l’espace insécable, le vrai signe moins)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'app.js', 'bilan-charge.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan-charge.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
     motif: /\.\s*kgTexte\s*\(/g,
     par: ['chargeTexte', 'chargeDuJournal', 'chargeDeLaMedaille', 'libelleDeForce', 'kg'],
     interditAilleurs: {
@@ -764,7 +774,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I197) : six helpers `kg()` écrivaient une charge à 0, 1 ou 2 décimales, avec l’espace sécable ou insécable (127,25 kg : « 127,25 » au journal, ' +
       '« 127,3 » dans la story et l’image de partage). Un formateur ; les arrondis de CALCUL ne sont pas touchés.' },
   { notion: 'un volume soulevé en tonnes : « 12,3 t » (toujours au dixième, les milliers séparés)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'app.js', 'bilan-tonnes.js', 'bilan.js', 'bilans.js', 'faits.js', 'profil.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'tonnesTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan-tonnes.js', 'bilan.js', 'bilans.js', 'faits.js', 'profil.js', 'rendu.js'],
     interditAilleurs: { motif: /(['"`])(?:[  ]|\\u00a0)t\1|\btonnesDuRecap\b/,
       raison: 'une unité « t » écrite à la main : les tonnes passent par `Modele.tonnesTexte` (I198)' },
     raison: 'MOTEUR §9.51 quater (I198, F-01) : trois formateurs de tonnes (`rendu.tonnes` : « 12 t » ; `Bilan.tonnesDuRecap` : « 12,3 t » ; `annee.tonnes` : « 123 t ») ' +
@@ -1002,7 +1012,7 @@ const NOTIONS = [
       'générateur et la reco. Le Profil, le questionnaire et le plafond d’un objectif lisent la durée nue.' },
   { notion: 'la longue coupure dont on revient (dernière séance d’avant, première séance du retour)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'coupureDuRetour', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['repriseDuJour'] },
+    parAilleurs: { 'app.js': ['repriseDuJour', 'carteCyclesDuProfil'] },
     raison: 'Q64 : la question « On repart en douceur ? » et la réponse qui lui appartient (`Profil.repriseAProposer`) lisent la même coupure ; l’écran ne ' +
       'compte aucun jour, et la phrase ne dit jamais la durée (CADRAGE §3.1 bis).' },
   { notion: 'l’arrêt auquel répond le « Oui » à « On repart en douceur ? » (dernière séance d’avant, première séance d’après)', pr: 'correctif 23/12/2026',
@@ -1169,10 +1179,15 @@ const NOTIONS = [
   // ── 65 — LE POIDS D'UN MUSCLE (REGLE-VOLUME §1 bis, v2_069) : une table, lue par le coach et le jeu ──
   { notion: 'le poids d’un muscle dans une série (principal 1, secondaire ½, stabilisateur ¼)', pr: '65-U1',
     module: 'semaine.js', fonction: 'musclesPonderes', lecteurs: ['jeu.js', 'generateur.js', 'equilibres.js', 'plan.js'],
-    par: ['sommeDesSeries', 'apportsParMuscle'],
+    par: ['musclesDeComptage'],
     raison: '253-X1 : `plan.js` la lit pour « les muscles déjà travaillés » (chauffes, MOTEUR §9.41 règle 7), la même notion que le volume. REGLE-VOLUME §1 bis (65) : UNE table de poids (`POIDS_DES_MUSCLES`), lue par le coach (le volume, la fenêtre ' +
       '« d’où vient ce chiffre ») et par le jeu (les points des muscles) ; une seconde table finirait par dire autre chose. ' +
       '66A : la relecture de la semaine (§5 ter.1) compte les séries d’une routine par muscle avec ces poids.' },
+  { notion: 'le compte d’une série par muscle (deux muscles principaux à 1 au plus, les autres à ½)', pr: '1250-U1',
+    module: 'semaine.js', fonction: 'musclesDeComptage', lecteurs: [],
+    par: ['sommeDesSeries', 'apportsParMuscle'],
+    raison: '24/12/2026 (Q27 A) : le constructeur comptait les adducteurs du squat pour ½ et l’écran pour 1 ; une seule règle, ' +
+      'lue par la somme et par la fenêtre « d’où vient ce chiffre ».' },
   { notion: 'la somme pondérée des séries par muscle (n séries × 1, ½, ¼, additionnées)', pr: '217-U1',
     module: 'semaine.js', fonction: 'sommeDesSeries', lecteurs: ['generateur.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js'],
     par: ['volumeParMuscle'],
@@ -1181,7 +1196,7 @@ const NOTIONS = [
       'Le jeu garde son MAX par zone (JEU-V1), décision à part.' },
   { notion: 'la fin effective d’une séance (sans heure de fin : 3 h au plus, jamais après la suivante)', pr: '55-U1',
     module: 'moteur.js', fonction: 'finEffective', lecteurs: [],
-    par: ['consigneDeLaSeanceDeCalcul'],
+    par: ['zoneChoisieDeLaSeance'],
     raison: 'MOTEUR §12.2 bis (G2) : la zone d’une séance se lit à sa fin ; sans heure de fin, une borne, ' +
       'une fois — sinon une zone changée entre deux séances comptait pour la précédente.' },
   { notion: 'la table par reps cumulée (la charge la plus lourde pour au moins N reps)', pr: '55-U1',
@@ -1566,9 +1581,21 @@ const NOTIONS = [
   // ── 60-2b — LES LECTEURS DE L'OBJECTIF ────────────────────────────────────
   { notion: 'la zone proposée pour le premier bloc d’un programme (elle suit l’objectif, MOTEUR §9.22)', pr: '60-U4',
     module: 'moteur.js', fonction: 'zoneDuPremierBloc', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['ouvrirProgramme'] },
+    parAilleurs: { 'app.js': ['ouvrirProgramme', 'carteCyclesDuProfil'] },
     raison: 'MOTEUR §9.22 (60-2b) : Force et Les deux proposent Lourd, le reste Mix. `ouvrirProgramme` écrivait ' +
       'Mix d’office ; la règle vit dans le moteur, l’écran ne la recopie pas.' },
+  { notion: 'les exercices que le bloc changera vraiment (une zone écrite dans la routine les en sort)', pr: 'correctif 24/12/2026',
+    module: 'moteur.js', fonction: 'exercicesQueLeBlocChange', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['carteCyclesDuProfil', 'blocChange'] },
+    raison: 'delta 2026-12-24-cycle-des-la-creation : la carte ne promet un bloc que sur les barres où il agit.' },
+  { notion: 'les séances récentes d’un exercice et leur étendue (l’historique qui ouvre la carte « Passer en cycles »)', pr: 'correctif 24/12/2026',
+    module: 'faits.js', fonction: 'seancesRecentesDe', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['carteCyclesDuProfil'] },
+    raison: 'un fait ; les seuils sont au générateur (`Generateur.carteCycles`).' },
+  { notion: 'à qui le coach ne propose jamais de passer en Lourd', pr: 'correctif 24/12/2026',
+    module: 'moteur.js', fonction: 'versLourdInterdit', lecteurs: ['plan.js', 'app.js'],
+    parAilleurs: { 'app.js': ['carteCyclesDuProfil'] },
+    raison: 'I291 : la carte propose un bloc Lourd, elle lit la même interdiction que les cartes du schéma.' },
   { notion: 'l’objectif gelé de la séance (lu une fois, avec la phase ; entre dans le fondement des paris, I40)', pr: '60-U5',
     module: 'profil.js', fonction: 'objectifGele', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['objectifDeLaSeance'] },
@@ -1660,8 +1687,8 @@ const NOTIONS = [
     raison: 'UN-SEUL-FIL (60-4) : l’appartenance d’une séance à un dossier se lit sur `routine_id`, dans le module des faits ; ' +
       'un écran qui compterait à part pourrait compter une séance importée ou une séance d’avant la création.' },
   { notion: 'les jours calendaires écoulés depuis la création du programme construit', pr: '60-U15',
-    module: 'profil.js', fonction: 'joursDepuis', lecteurs: ['app.js', 'generateur.js'],
-    parAilleurs: { 'app.js': ['carteCyclesDuProfil'] },
+    module: 'profil.js', fonction: 'joursDepuis', lecteurs: ['app.js', 'generateur.js', 'faits.js'],
+    parAilleurs: { 'app.js': ['carteCyclesDuProfil'], 'faits.js': ['seancesRecentesDe'] },
     raison: 'MOTEUR §9.22 (60-4) : 21 jours CALENDAIRES (le changement d’heure ne les change pas), la même arithmétique que ' +
       'le rappel de phase (`jourCalendaire`) — pas une soustraction de millisecondes à l’écran. 66A : « pas encore ' +
       'dépassé » (§5 ter.3, un record d’au moins 12 mois) se compte de même.' },
@@ -2034,9 +2061,9 @@ const NOTIONS = [
     raison: 'ECRAN-SAISIE §3 ter.5 (maquette mesures-cardio, écrans 1 et 2) : les étages en colonne, le D+ sous la série ; ' +
       'rien dans l’éditeur de routine.' },
   { notion: 'les bornes des mesures (jamais 0 ; distance 400 km, D+ 10 000 m, étages 2 000)', pr: '131-U1',
-    module: 'modele.js', fonction: 'borneDeColonne', lecteurs: ['seance.js'],
+    module: 'modele.js', fonction: 'borneDeColonne', lecteurs: ['faits.js', 'seance.js'],
     raison: 'ECRAN-SAISIE §3 ter.5 (bornes du 21/10/2026, audit 130 n°8 et n°9) : la saisie et la réparation de la file ' +
-      'bornent par la même table (`BORNES_DES_COLONNES`).' },
+      'bornent par la même table (`BORNES_DES_COLONNES`) ; `faits.refusDeBorne` (23/12/2026) dit la distance de 0 qu’elle refuse.' },
   { notion: 'la borne d’un champ de saisie (le chiffre de trop n’entre pas)', pr: '131-U1',
     module: 'modele.js', fonction: 'maxDeSaisie', lecteurs: ['rendu.js', 'app.js'],
     raison: 'ECRAN-SAISIE §3 ter.5 (audit 130 n°8) : le champ refuse au-delà de la borne, comme le pavé de la durée.' },
@@ -2135,9 +2162,10 @@ const NOTIONS = [
     raison: '15/12/2026 : un remplaçant sans zone retombait sur la déduction de son historique (hack squat en 9-12 dans un bloc Lourd) ; ' +
       'UNE fonction décide, l’app lui donne les faits (frère, isolation, poids du corps, barre, correction) et pose le résultat dans `zone_plan`.' },
   { notion: 'la zone qu’une habitude de reps range (le rangement, §9.1.2)', pr: 'correctif 12/12/2026',
-    module: 'moteur.js', fonction: 'zoneDe', lecteurs: ['app.js', 'comment-decide.js'],
+    module: 'moteur.js', fonction: 'zoneDe', lecteurs: ['app.js', 'comment-decide.js', 'generateur.js'],
     raison: '12/12/2026 : la zone écrite sur une ligne de routine par le programme construit (`deduiteDuProgramme`) est celle que le rangement ' +
-      'donne aux reps de la ligne (hors Lourd et Mix) ; aucune seconde table de reps → zone n’est écrite ailleurs.' },
+      'donne aux reps de la ligne (hors Lourd et Mix) ; aucune seconde table de reps → zone n’est écrite ailleurs. 24/12/2026 : le générateur y lit la zone des ' +
+      'barres en 3 × 5 du débutant qui monte par séance (`pourDebutant`).' },
   { notion: 'les charges de travail d’un exercice, séance par séance', pr: '124-U1',
     module: 'moteur.js', fonction: 'chargesDeTravailDe', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.22 : le bilan du bloc et la tête des records de la page d’exercice lisent les charges de travail ' +
@@ -2589,7 +2617,7 @@ const NOTIONS = [
   // `Modele.specialiteDe(objectif)`. Un fait (une table), pas une décision : ce sont les fonctions du coach qui décident. Les invariants (R4, I148, I125, I100, I40) gardent
   // leur littéral : un invariant qui lirait la table vérifierait la table avec elle-même. `profil.js` est la liste de la base (`OBJECTIFS`, `ENTRETIEN_CLES`).
   { notion: 'la spécialité du but d’entraînement (ce que le but change)', pr: 'correctif 26/11/2026',
-    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
+    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['annee-film.js', 'generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
       'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'habitudesDuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
@@ -2695,6 +2723,9 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'medaillesDeLaListe', lecteurs: ['app.js'],
     par: ['medaillesDeLAnnee'],
     raison: 'le bilan du mois, celui de l’année et « Tous les records du mois » lisent UNE fonction ; `annee.js` et `rendu.js` ne recomptent rien.' },
+  { notion: 'les médailles du sommaire de Progression (l’année à lire, les lignes montrées, ce qui domine)', pr: 'correctif 24/12/2026',
+    module: 'faits.js', fonction: 'medaillesDuSommaire', lecteurs: ['app.js'],
+    raison: 'le compte est celui de `repartitionDesMedailles`, le mot celui de `Modele.typeQuiDomine` ; `rendu.js` pose l’objet reçu, il ne compte ni ne choisit rien.' },
   { notion: 'l’ancien record d’un exercice (« Ancien record : 165 kg, battu par 170 kg le 12 oct. »)', pr: 'correctif 23/12/2026',
     module: 'faits.js', fonction: 'ancienRecordDeLExercice', lecteurs: ['app.js'],
     raison: 'la fiche dit la dernière fois que la charge la plus lourde a été battue, lue sur `recordsCalcules` (la règle de la médaille) ; aucun second calcul.' },
@@ -3319,7 +3350,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(66);   // 23/12/2026 « 0 rep, la suite » : + departAZero ; « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ; 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
+    expect(FAITS.length).toBe(68);   // 24/12/2026 « Tes médailles » : + medaillesDuSommaire ; le cycle dès la création : + seancesRecentesDe ; 23/12/2026 « 0 rep, la suite » : + departAZero ; « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ; 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 
@@ -3945,7 +3976,7 @@ const REGISTRE_ECRITURES = [
   { fn: 'appelerRoutines', chemin: 'liste-blanche', appelants: [], raison: 'l’appel des trois fonctions de `v2_182`, relayé par celles ci-dessous' },
   { fn: 'etatDeRoutine', chemin: 'liste-blanche', appelants: ['routines.js:ecrire'], raison: 'une lecture (la routine et sa version) par une fonction du serveur : rien n’est écrit' },
   { fn: 'enregistrerRoutine', chemin: 'liste-blanche', appelants: ['routines.js:ecrire'], raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'rangerRoutines', chemin: 'liste-blanche', appelants: ['app.js:enregistrerOrdreBibliotheque'], raison: RAISON_BIBLIOTHEQUE },
+  { fn: 'rangerRoutines', chemin: 'liste-blanche', appelants: ['app.js:enregistrerOrdreBibliotheque', 'app.js:rangerDansLOrdre'], raison: RAISON_BIBLIOTHEQUE },
   { fn: 'renommerDossier', chemin: 'liste-blanche', appelants: ['app.js:renommerDossier'], raison: RAISON_BIBLIOTHEQUE },
   { fn: 'supprimerRoutine', chemin: 'liste-blanche', appelants: ['app.js:supprimerCourante'], raison: RAISON_BIBLIOTHEQUE },
   // ── 87 (SOCIAL-V1) — les lectures sociales passent par les fonctions de la base (`.rpc(`) : rien n'est écrit. Les
@@ -4027,6 +4058,9 @@ const GESTES_BIBLIOTHEQUE = [
   { geste: 'dupliquerRoutine', quoi: '« Dupliquer »', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'supprimerCourante', quoi: '« Supprimer »', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'enregistrerOrdreBibliotheque', quoi: '« Réorganiser »', raison: RAISON_BIBLIOTHEQUE },
+  { geste: 'remplacerMesSeances', quoi: '« Format de la semaine » (Profil) : les séances du programme remplacées', raison: RAISON_BIBLIOTHEQUE },
+  { geste: 'rangerDansLOrdre', quoi: 'l’ordre de la semaine après un changement de format', raison: RAISON_BIBLIOTHEQUE },
+  { geste: 'garderLesAnciennes', quoi: 'les séances d’avant un changement de format, copiées dans les anciennes séances', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'renommerDossier', quoi: '« Renommer le dossier » (155)', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'creerDansUnDossier', quoi: '« Retrouver mes routines », le programme du questionnaire', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'creerRoutineDepuisSeance', quoi: '« En faire une routine »', raison: 'à passer par la file (noté le 11/10)' },

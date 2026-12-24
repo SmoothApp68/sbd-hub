@@ -254,8 +254,8 @@ describe('« Oui » après quatre semaines et plus : la dose, puis une marche pa
   test('DISCRIMINANT — 8 semaines : 80, 90, puis 100 kg : trois séances, pas huit', () => {
     const l = marches(56, [faite(), faite(), faite()]);
     expect(lu(l)).toEqual([['reprise_longue', 80, 8, 100], ['reprise_longue', 90, 8, 100], ['reprise_courte', 100, 8, 100], ['test_propose', 100, 8, 100]]);
-    expect(l[0].consigne.fondement.retrouve).toEqual({ depuis: 100, part: 0.8, remontee: 'marche' });
-    expect(l[1].consigne.fondement.retrouve).toEqual({ depuis: 100, part: 0.9, remontee: 'marche', faite: 80, lue: midi('2026-12-01') });
+    expect(l[0].consigne.fondement.retrouve).toEqual({ depuis: 100, part: 0.8, remontee: 'marche', suivante: 90 });
+    expect(l[1].consigne.fondement.retrouve).toEqual({ depuis: 100, part: 0.9, remontee: 'marche', suivante: 100, faite: 80, lue: midi('2026-12-01') });
     expect(l[2].consigne.fondement.retour).toEqual({ faite: 90, lue: midi('2026-12-04') });
     expect(l.map((r) => r.consigne.haut)).toEqual([null, null, null, l[3].consigne.haut]);
   });
@@ -269,7 +269,7 @@ describe('« Oui » après quatre semaines et plus : la dose, puis une marche pa
   test('« ça force » (2 reps ou moins notées) garde la marche une séance ; « 3 ou + » la fait monter', () => {
     const l = marches(56, [faite('reste_2'), faite('reste_3_plus'), faite()]);
     expect(lu(l)).toEqual([['reprise_longue', 80, 8, 100], ['reprise_longue', 80, 8, 100], ['reprise_longue', 90, 8, 100], ['reprise_courte', 100, 8, 100]]);
-    expect(l[1].consigne.fondement.retrouve).toEqual({ depuis: 100, part: 0.8, remontee: 'marche', faite: 80, lue: midi('2026-12-01'), reserve: 2 });
+    expect(l[1].consigne.fondement.retrouve).toEqual({ depuis: 100, part: 0.8, remontee: 'marche', suivante: 90, faite: 80, lue: midi('2026-12-01'), reserve: 2 });
   });
   test('DISCRIMINANT — deux séances de suite où ça force : l’épisode se ferme, la charge tenue devient la charge de travail', () => {
     const l = marches(56, [faite('reste_1'), faite('reste_2'), faite()]);
@@ -306,7 +306,7 @@ describe('« Oui » après quatre semaines et plus : la dose, puis une marche pa
   test('le « Pourquoi » dit la marche et la charge d’avant, jamais un pourcentage, une durée ni l’absence', () => {
     const l = marches(56, [faite('reste_2'), faite(), faite()]);
     const dit = l.map((r, i) => esp(M.pourquoiConsigne(r.consigne, 'normal', midi(plusJours('2026-12-01', 3 * i))).etat));
-    expect(dit[0]).toBe('Reprise après une pause : je pars plus léger, 80 kg × 8, sans rep de plus. Si tes reps passent, la charge remonte à la séance suivante, jusqu’à ta charge d’avant, 100 kg. En général, la force revient vite.');
+    expect(dit[0]).toBe('Reprise après une pause : je pars plus léger, 80 kg × 8, sans rep de plus. Si ta première série est facile, la charge remonte dès cette séance, sinon à la suivante, jusqu’à ta charge d’avant, 100 kg. En général, la force revient vite.');
     expect(dit[1]).toBe('Reprise : il t’en restait 2 à 80 kg, je garde 80 kg × 8. Ta charge d’avant : 100 kg. En général, la force revient vite.');
     expect(dit[2]).toBe('Reprise : tes reps sont passées à 80 kg, la charge remonte, 90 kg × 8, sans rep de plus. Ta charge d’avant : 100 kg. En général, la force revient vite.');
     expect(dit[3]).toBe('Reprise : tes reps sont passées à 90 kg, tu reprends ta charge d’avant, 100 kg × 8, sans rep de plus. La progression repart à la séance suivante. En général, la force revient vite.');
@@ -361,7 +361,7 @@ describe('l’écran', () => {
   const DEPART = 'Aux exercices avec une charge, je pars plus léger qu’avant. ', NIVEAU = ' Ton niveau ne change pas.';
   // Second lot : après plus de douze semaines, la carte dit aussi « moins de séries » (la colonne `moinsDeSeries` de la table).
   const SERIES = 'Ta première séance compte aussi moins de séries. ';
-  const MARCHES = 'Quand tes reps passent, la charge remonte à la séance suivante. Chaque exercice dit jusqu’où.';
+  const MARCHES = 'Si ta première série est facile, la charge remonte dès la séance, sinon à la suivante. Chaque exercice dit jusqu’où.';
   const PHRASE = DEPART + SERIES + 'Elle remonte quand il te reste 2 reps ou plus sur ta dernière série, jusqu’à ce que ça ralentisse.' + NIVEAU;
   const PHRASE_MARCHES = DEPART + MARCHES + NIVEAU;
   const f = (nom) => APP.match(new RegExp('^  (?:async )?function ' + nom + '\\b[\\s\\S]*?^  }', 'm'))[0];
@@ -470,10 +470,9 @@ describe('l’écran', () => {
     expect(accueil({ profil: {}, debuts: [new Date(Date.now() - 5 * 864e5).toISOString()] }).noeud.hidden).toBe(true);
   });
   test('sans historique — sous « Ta charge habituelle ? », une ligne, les 28 premiers jours seulement', () => {
-    const jour = (n) => new Date(Date.now() - n * 864e5).toISOString();
     expect(M.sansHistorique([], new Date())).toBe(true);
-    expect(M.sansHistorique([jour(27), jour(3)], new Date())).toBe(true);
-    expect(M.sansHistorique([jour(28), jour(3)], new Date())).toBe(false);
+    expect(M.sansHistorique([ilYA(27), ilYA(3)], new Date())).toBe(true);
+    expect(M.sansHistorique([ilYA(28), ilYA(3)], new Date())).toBe(false);
     const carte = (debutsCarte) => {
       const ctx = { habituelleTapee: null, Modele: window.THModele, Moteur: M, Date, faits: { debutsDesSeances: () => debutsCarte }, corpus: () => ({}), carteEnAttente: () => false,
         planDeLExercice: () => ({ slug: 'x', calage: { demandeHabituelle: true, saisieEnLigne: true, libelles: { question: 'Ta charge habituelle ?', pour: 'Pour 8 reps environ', passer: 'Je ne sais pas' } } }) };
@@ -482,7 +481,7 @@ describe('l’écran', () => {
       return ctx.habituelleDe(0);
     };
     expect(carte([]).reprise).toBe('Tu reprends après une longue pause ? Prends nettement moins qu’avant : je m’ajuste à ce que tu fais.');
-    expect(carte([jour(40)]).reprise).toBeNull();
+    expect(carte([ilYA(40)]).reprise).toBeNull();
     const RENDU = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
     expect(RENDU).toMatch(/if \(hab\.reprise\) b\.appendChild\(el\('div', 'consigne-dit habituelle-pour habituelle-reprise', hab\.reprise\)\);/);
   });

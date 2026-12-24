@@ -32,6 +32,10 @@ describe('ce qui part de « Demander au coach »', () => {
     ['pourquoi le squat monte et pas le couché ?', 'pourquoi le squat monte et pas le couche'],
     ['pourquoi tu dis qu’il manque une rep', 'pourquoi tu dis qu il manque une rep'],
     ['ça veut dire quoi garder 2 en réserve ?', 'ca veut dire quoi garder 2 en reserve'],
+    ['pourquoi si peu de repos ?', 'pourquoi si peu de repos'],
+    ['je peux prendre les haltères à la place ?', 'je peux prendre les halteres a la place'],
+    ['pourquoi c’est le même poids que la semaine dernière ?', 'pourquoi c est le meme charge que la semaine derniere'],
+    ['pourquoi ce poids ?', 'pourquoi cette charge'],
   ])('le sens reste : %s', (q, attendu) => { expect(part(q)).toBe(attendu); });
 
   test.each([
@@ -54,6 +58,9 @@ describe('ce qui part de « Demander au coach »', () => {
     expect(p).not.toMatch(interdit);
   });
 
+  test('« mon poids » reste la personne : le mot n’est pas changé en charge', () => {
+    expect(part('mon poids a changé, pourquoi 130 ?')).toBe('pourquoi 130');
+  });
   test('le poids et le corps : la demande reste, le reste est écarté, et l’écran peut le dire', () => {
     expect(P.epurerQuestion('je pèse 82 kg, pourquoi 130 ?', CTX, PUCES, INDEX, [])).toEqual({ phrase: 'pourquoi 130', ecarte: true });
   });

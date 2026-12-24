@@ -212,7 +212,7 @@ describe('D — la figure gardée : aucune tenue max ce jour-là', () => {
     expect(vises(x)).toEqual([6, 6, 6]);
     expect(fant(x)).toEqual([6, 6, 6]);
     expect(etiq(x)).toEqual([null, null, null]);
-    expect(x.lignes[0].phraseAvant).toBe('Reprise : pas de max aujourd\'hui. Tes tenues : 6 s, d\'après ton max de la dernière fois, 10 s.');
+    expect(x.lignes[0].phraseAvant).toBe('Reprise : pas de max aujourd\'hui. Tes tenues : 6 s, d\'après ton dernier max, 10 s.');
     expect(x.lignes.map((l) => l.phraseApres || null)).toEqual([null, null, null]);
     expect(x.figure).toMatchObject({ dernier: 10, max: null, vise: 6, part: 60, reprise: { mode: 'garder' } });
     expect(erreurs).toEqual([]);
@@ -320,7 +320,7 @@ describe('D — I53 à I55 amendés, cassés exprès', () => {
     expect(casse({ gestes: GARDEE }, (x) => { x.lignes[0].tenue = 'max'; }).some((e) => /I53 .*tenue max sur une figure gardée/.test(e))).toBe(true);
     expect(casse({ gestes: GARDEE }, (x) => { x.lignes[1].vise = 9; }).some((e) => /I54 .*la tenue 1 vise 9 s/.test(e))).toBe(true);
     expect(casse({ gestes: GARDEE }, (x) => { x.figure.vise = 10; }).some((e) => /I54 .*la durée visée est 10 s/.test(e))).toBe(true);
-    expect(casse({ gestes: GARDEE }, (x) => { x.lignes[0].phraseAvant = 'Ton max la dernière fois : 10 s. Essaie de faire mieux, proprement.'; }).some((e) => /I55 .*n’est pas celle des faits/.test(e))).toBe(true);
+    expect(casse({ gestes: GARDEE }, (x) => { x.lignes[0].phraseAvant = 'Ton dernier max : 10 s. Essaie de faire mieux, proprement.'; }).some((e) => /I55 .*n’est pas celle des faits/.test(e))).toBe(true);
     expect(casse({ gestes: GARDEE }, (x) => { x.figure.reprise = null; }).some((e) => /I53 .*n’est pas celle du geste de la séance \(garder\)/.test(e))).toBe(true);
     expect(casse({ gestes: GARDEE }, (x) => { x.figure.max = 12; }).some((e) => /I54 .*un max du jour/.test(e))).toBe(true);
   });
@@ -494,7 +494,7 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
     const ctx = { Profil, Moteur: M, Modele: Mo, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => null }, Date,
       seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: true, niveauProfilLu: true, faitEquilibre: null, garde: { active: false },
       etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' }, routines: [{ exercices: [{ exercise_slug: 'squat' }, { exercise_slug: 'fl_jambe' }] }],
-      Routines: { visibles: (r) => r },
+      Routines: { visibles: (r) => r, enService: (r) => r },
       faits: { debutsDesSeances: () => [new Date(Date.now() - (o.jours || 40) * 864e5).toISOString()], aUneChargeAReprendre: () => o.charge === true,
                figuresAReprendre: (c, slugs, depuis) => { ctx.slugsLus = slugs; ctx.depuisLu = depuis; return o.figures === undefined ? FIGURES : o.figures; } },
       corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),

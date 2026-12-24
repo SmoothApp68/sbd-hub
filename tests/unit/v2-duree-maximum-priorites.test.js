@@ -38,12 +38,23 @@ describe('« maximum » : une priorité ne fait pas déborder la séance', () =>
     const r = construire(['poitrine', 'bras'], 45);
     expect(r.faits.priorites.coupees.length).toBeGreaterThan(0);
     expect(r.faits.priorites.minutes).toBe(45);
-    expect(C.phraseDesPriorites(r.faits)).toMatch(/tout ne tient pas en 45 min, j’ai gardé ta limite/);
+    // Ici une séance reste au-dessus de 45 min après les coupes (la tolérance du test précédent) : la phrase ne dit pas que la limite est gardée.
+    expect(Math.max(...durees(r).map(Math.round))).toBeGreaterThan(45);
+    expect(C.phraseDesPriorites(r.faits)).toMatch(/Priorité pectoraux et bras : j’ai déjà retiré des séries\./);
     // La priorité garde plus de séries que sans elle.
     const poitrine = (p) => [].concat(...p.routines.map((rt) => rt.exercices))
       .filter((l) => cat[l.exercise_slug].muscles_primaires.some((m) => S.ZONES.find((z) => z.cle === 'poitrine').muscles.includes(m)))
       .reduce((a, l) => a + l.series, 0);
     expect(poitrine(r)).toBeGreaterThan(poitrine(construire([], 45)));
+  });
+
+  test('une semaine qui dépasse quand même ne dit pas que la limite est gardée', () => {
+    const faits = (depasse) => ({ priorites: { manques: [], coupees: ['dos'], minutes: 45, depasse } });
+    expect(C.phraseDesPriorites(faits(false))).toMatch(/j’ai gardé ta limite/);
+    expect(C.phraseDesPriorites(faits(true))).toBe('Priorité dos : j’ai déjà retiré des séries.');
+    // La semaine finie décide : le fait posé par la construction est celui de ses propres durées.
+    const r = construire(['poitrine', 'bras'], 45);
+    expect(r.faits.priorites.depasse).toBe(durees(r).some((d) => Math.round(d) > 45));
   });
 
   test('rien de coupé : aucune phrase de plus', () => {

@@ -66,7 +66,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       seanceLue: false, fileLue: false, generation: 0, generationValide: () => true, Attente: require('../../v2/js/attente.js'), brouillonRetenu: false,
       local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
       sessionActive: null, profil: null, etat: null, verificationSeance: null,
-      entreeEnCours: null, entreeFaitePour: null, entreeEnCoursPour: null, departs: 0,
+      entreeEnCours: null, entreeFaitePour: null, entreeEnCoursPour: null, departs: 0, finsDeSession: 0, entreeEnCoursDepuis: 0,
       // 70 — le lien de récupération : aucun ici (sa règle a ses tests et son banc, [E70]).
       renduPour: null, ouvrirRecuperationSiDue: () => {},
       // Le stockage porte la session reçue en dernier (l'évènement du SDK l'a écrite avant de nous l'envoyer).

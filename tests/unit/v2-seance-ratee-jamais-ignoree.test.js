@@ -54,3 +54,21 @@ describe('le coach dit la séance qu’il n’a pas lue', () => {
     expect(r.nonLues).toEqual([{ debut: dateDe(g[1]), jour: dateDe(g[1]).slice(0, 10), cause: 'sans_serie' }]);
   });
 });
+
+describe('la toute première séance d’un exercice, bien trop lourde', () => {
+  // Pendant la recherche, le coach ne donne aucune charge : la séance n'a pas de pari, elle n'est pas « suivie ».
+  const premiere = (series, options) => consigne([seance(0, series)], Object.assign({ equipement: 'barre', zonePlan: undefined, correction: 'hypertrophie', seancesSousConsigne: undefined }, options)).consigne;
+  test('⚠️ simulation 31007 : 37,5 kg × 1 en 9-12 redescend à une charge faisable, jamais « 37,5 kg × 2 »', () => {
+    const k = premiere([[25, 9], [37.5, 1], [32.5, 5]]);
+    expect(k.ligne.charge).toBeLessThan(32.5);
+    expect(k.ligne.vise).toBe(9);
+    expect(k.fondement.recul).toMatchObject({ cause: 'hors_zone', depuis: 37.5 });
+  });
+  test('à 2 reps du bas de la zone, la charge reste : le seuil est celui de la zone', () => {
+    expect(premiere([[32.5, 7], [32.5, 7]]).ligne).toMatchObject({ charge: 32.5, vise: 8 });
+  });
+  test('dès la deuxième séance, une séance que le coach ne suivait pas n’est plus jugée', () => {
+    const k = consigne([seance(0, [[37.5, 1], [37.5, 1]]), seance(1, [[37.5, 2], [37.5, 2]])], { equipement: 'barre', zonePlan: undefined, correction: 'hypertrophie', seancesSousConsigne: undefined }).consigne;
+    expect(k.fondement.recul).toBeUndefined();
+  });
+});

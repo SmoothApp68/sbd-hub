@@ -3696,10 +3696,14 @@
     // LA CHARGE A-T-ELLE ÉTÉ MANQUÉE, ET DE COMBIEN ? (23/12/2026, décision d'Aurélien, pour tous les profils, une fois la charge trouvée : pendant la recherche, la consigne se tait et c'est le calage qui décide.)
     // Le compte se fait depuis le BAS de la zone (le plancher d'un gros cran tant que la charge n'y a pas tenu).
     //   · autant de reps manquantes que `zone.loin` à la MEILLEURE série (2 en Lourd, 3 en Mix et en Hypertrophie, 4 en Séries longues) : la charge baisse dès la séance suivante ;
+    //     La TOUTE PREMIÈRE séance d'un exercice aussi (24/12/2026), même sans consigne : pendant la recherche le coach ne donne aucune charge, il n'y a donc pas de pari ; 37,5 kg × 1 en 9-12 redemandait « 37,5 kg × 2 ».
     //   · moins : la même charge ; sous la zone une deuxième fois de suite, sans dépasser la meilleure faite à cette charge, elle baisse ; un gros cran qui s'installe a une séance de plus. (Dans la zone, la double progression et l'escalier décident ; le débutant en Force : `deux_rates`.)
     // Rend `null` (la charge reste) ou `{ cause, seances, attendu, retour }` (`retour` : les reps d'où l'on repart).
     function chargeManquee() {
-      if (L.sousConsigne !== true || elastique || testDeL !== null) return null;
+      if (elastique || testDeL !== null) return null;
+      if (L.sousConsigne !== true) {
+        return ant.length > 1 ? null : jugerLaCharge(jugementDe(A, []));
+      }
       return jugerLaCharge(Object.assign(jugementDe(A, ant.slice(0, -1)), { demande: function () { return demandeDeLaConsigne(consigneAffichee(), P); } }));
     }
     // Les entrées du jugement (`jugerLaCharge`, `chargeDuRetourDe`), les mêmes que la réaction en séance lit (`contexteReaction`).

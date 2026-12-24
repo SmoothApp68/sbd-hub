@@ -28,3 +28,10 @@ Test : banc `retrouver`, contrôles « [R60] K » ; `tests/unit/v2-format-garde-
 - Les jours prévus d'une séance qui quitte le programme passent à la neuve qui n'a pas de paire. Un nom du coach se reconnaît sans son préfixe de jour.
 - Tant que le changement n'est pas fini, les séances d'avant, leurs copies et les séances créées restent notées sur le téléphone (`th-v2-format-inacheve`,
   effacée avec le compte) : un nouvel essai, app relancée comprise, ne perd aucun réglage et ne double rien.
+
+## Ce qui est écrit entre-temps reste (24/12, relecture R35)
+
+Un changement repris plus tard ne lit une séance gardée sur le téléphone que si la base porte encore exactement ce que l'essai y a écrit
+(`Routines.signatureDeRoutine`, notée avant chaque envoi). Sinon la base fait foi : jamais partie, retouchée ici ou sur un autre appareil,
+elle se lit telle qu'elle est et reçoit une copie neuve ; supprimée, elle n'est plus reprise. Un programme dont aucune séance gardée n'existe
+plus oublie le changement. Quitter le compte pendant un envoi arrête les envois et n'écrit plus rien sur le téléphone.

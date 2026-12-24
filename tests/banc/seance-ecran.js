@@ -18755,6 +18755,25 @@ const SETS_IMPORTES = [
     ok('[R60] K — réponse perdue pendant une copie puis recommencé : le changement passe, une seule copie par séance',
       duProgramme().every((r) => r.nom.indexOf('Corps entier') < 0) && copiesAvant() === dejaB + 3, JSON.stringify([copiesAvant() - dejaB, nomsC, duProgramme().map((r) => r.nom)]));
     await aller('/saisie');
+    // Coupé, puis la personne écrit dans ses séances (réécrite ou pas) avant de finir : ce qu'elle écrit entre-temps reste.
+    await page.reload();
+    await autreFormat();
+    base.panneRoutine = { a: 5, mode: 'coupee' };
+    await clicK('Remplacer mes séances');
+    await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .erreur, #feuille-contenu [role=alert]')));
+    base.panneRoutine = null;
+    await clicK('Fermer');
+    await attendreQue(async () => !(await feuilleK()).ouverte);
+    duProgramme().forEach((r, i) => r.routine_exercises.forEach((x, j) => { x.note = 'depuis ' + i + '.' + j; }));
+    const ecritesD = [].concat(...duProgramme().map((r) => r.routine_exercises.map((x) => x.note)));
+    await page.reload();
+    await autreFormat();
+    await clicK('Remplacer mes séances');
+    await attendreQue(async () => !(await feuilleK()).ouverte);
+    const gardesD = [].concat(...ROUTINES.map((r) => r.routine_exercises.map((x) => x.note)));
+    ok('[R60] K — coupé, des notes écrites entre-temps, puis fini : chacune est dans le programme ou dans les anciennes séances',
+      ecritesD.length > 0 && ecritesD.every((n) => gardesD.indexOf(n) >= 0), JSON.stringify(ecritesD.filter((n) => gardesD.indexOf(n) < 0)));
+    await aller('/saisie');
 
     // ── LA REMISE EN ÉTAT, pour les sections suivantes.
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0)

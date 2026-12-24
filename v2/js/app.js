@@ -20400,7 +20400,10 @@
           if (ancienne) Object.assign(b, { id: ancienne.id, existantes: Modele.copieProfonde(ancienne.exercices), nomChange: st.nom !== ancienne.nom });
           var verdict = Routines.valider(b, dejaLa);
           if (!verdict.valide) { f.erreur = messageVerdict(verdict); echec = true; break; }
+          if (f.compte !== undefined && userId() !== f.compte) { echec = true; break; }
           x.envois = (x.envois || []).concat([voulu]);
+          // Changement de format : ce qui part est noté avant de partir (`seancesDAvant`).
+          if (f.ecrites) { (f.ecrites[b.idNeuf] = f.ecrites[b.idNeuf] || []).push(Routines.signatureDeRoutine(b)); noterLeChangement(f); }
           var r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
           if (!r.ok) {
             await chargerRoutines();
@@ -21001,7 +21004,7 @@
     };
     var inacheve = f.anciennes ? null : changementInacheve();
     var anciennes = f.anciennes || (inacheve ? seancesDAvant(inacheve) : routinesDuProgrammeConstruit());
-    var entame = f.ecrit || !!(inacheve && (Object.keys(inacheve.reecrites).length || inacheve.neuves.length));
+    var entame = f.ecrit || !!(inacheve && (Object.keys(inacheve.ecrites).length || inacheve.neuves.length));
     var parties = (f.enTrop || appairerLesSeances(f, anciennes).enTrop).map(function (id) {
       return anciennes.filter(function (r) { return r.id === id; })[0];
     }).filter(Boolean).map(function (r) { return '\u00ab\u00a0' + r.nom + '\u00a0\u00bb'; });
@@ -21029,7 +21032,7 @@
     var f = formatDuProfil;
     if (!f || f.enCours || enregistrementEnCours || !f.prevues || !f.prevues.length) return;
     if (!Cache.peutEnvoyer()) { f.erreur = 'Ouvert dans une autre fenêtre : ici, tu peux lire, pas modifier.'; return rendreAvantApres(); }
-    f.enCours = true; f.erreur = ''; rendreAvantApres();
+    f.enCours = true; f.erreur = ''; f.compte = userId(); rendreAvantApres();
     if (etatRoutines.code !== 'ok') await chargerRoutines();
     if (etatRoutines.code !== 'ok') { f.enCours = false; f.erreur = Routines.MESSAGES['hors-ligne']; return rendreAvantApres(); }
     if (!f.paires) {
@@ -21040,8 +21043,9 @@
       f.paires = a.paires;
       f.enTrop = a.enTrop;
       f.copies = avant ? avant.copies : {};
-      f.reecrites = avant ? avant.reecrites : {};
-      f.neuves = avant ? avant.neuves : [];
+      f.ecrites = avant ? avant.ecrites : {};
+      // Une séance créée par l'essai d'avant et retouchée depuis compte comme une séance d'avant.
+      f.neuves = (avant ? avant.neuves : []).filter(function (id) { return !f.anciennes.some(function (r) { return r.id === id; }); });
       if (avant && !f.dossier) f.dossier = avant.dossier;
       // Une séance créée par l'essai d'avant prend une place libre ; sans place, elle rejoint les anciennes avec les autres.
       var neuves = f.neuves.filter(routineArrivee);
@@ -21059,8 +21063,7 @@
       var x = f.aCreer[i] = f.aCreer[i] || {};
       if (f.paires[i] && !x.idNeuf) { x.idNeuf = f.paires[i]; x.envois = ['']; }   // à réécrire : rien n'est encore parti
       // L'identifiant est noté AVANT l'envoi : une réponse perdue ou l'app fermée au milieu ne fait pas une deuxième séance.
-      if (f.paires[i]) f.reecrites[f.paires[i]] = true;
-      else { x.idNeuf = x.idNeuf || uuid(); if (f.neuves.indexOf(x.idNeuf) < 0) f.neuves.push(x.idNeuf); }
+      if (!f.paires[i]) { x.idNeuf = x.idNeuf || uuid(); if (f.neuves.indexOf(x.idNeuf) < 0) f.neuves.push(x.idNeuf); }
       return Object.assign(x, { deduite: deduiteDuProgramme(rt, f.prevues), reprises: f.reprises[i], jours: f.jours[i], faite: false, surFaite: null });
     });
     f.ecrit = true;
@@ -21068,6 +21071,7 @@
     await creerDansUnDossier(f, choisies, DOSSIER_DU_PROGRAMME, rendreAvantApres, true);
     if (f.erreur) return rendreAvantApres();
     f.enCours = true; rendreAvantApres();
+    if (userId() !== f.compte) return;
     try {
       for (var i = 0; i < f.enTrop.length; i++) {
         var partie = routines.filter(function (r) { return r.id === f.enTrop[i]; })[0];
@@ -21082,6 +21086,7 @@
       f.erreur = Routines.messageErreur({ erreur: Routines.classerErreur(e) });
       return rendreAvantApres();
     }
+    if (userId() !== f.compte) return;
     await rangerDansLOrdre(choisies.map(function (x) { return x.idNeuf; }));
     ecrireLeFormat(f.choisi);
     oublierLeChangement();
@@ -21092,28 +21097,35 @@
     await ouvrirBibliothequeSur(dossier);
   }
 
-  // LE CHANGEMENT INACHEVÉ (coupure, réponse perdue, app fermée) : les séances d'avant, leurs copies et les séances déjà créées, gardées sur
-  // le téléphone jusqu'à la fin. Un nouvel essai, même après une relance, repart d'elles : aucun réglage ne se perd, rien ne se double.
+  // LE CHANGEMENT INACHEVÉ (coupure, réponse perdue, app fermée) : les séances d'avant, leurs copies et ce qui a été écrit, gardés sur
+  // le téléphone jusqu'à la fin. Un nouvel essai, même après une relance, repart d'eux : aucun réglage ne se perd, rien ne se double.
   // Effacé avec les réglages du compte (`Quitter.effacerReglagesDuCompte`).
   var CLE_CHANGEMENT = 'th-v2-format-inacheve';
   function changementInacheve() {
     var e = null;
     try { e = JSON.parse(racine.localStorage.getItem(CLE_CHANGEMENT)); } catch (x) { return null; }
-    // Un programme refait depuis (autre dossier) ne reprend rien.
-    return e && e.programme === (profil || {}).programme_construit_dossier ? e : null;
+    // Un programme refait depuis (autre dossier, ou plus aucune de ses séances) ne reprend rien.
+    if (!e || !e.ecrites || e.programme !== (profil || {}).programme_construit_dossier) return null;
+    return e.anciennes.some(function (a) { return routineArrivee(a.id); }) ? e : null;
   }
-  // Une séance déjà réécrite se lit telle qu'elle était ; les autres telles qu'elles sont.
+  // La base fait foi : une séance ne se lit telle qu'elle était gardée que si elle porte encore exactement ce que l'essai y a écrit. Toute
+  // autre (jamais partie, retouchée depuis, ici ou sur un autre appareil) se lit telle qu'elle est ; supprimée, elle n'est plus là.
   function seancesDAvant(e) {
-    var actuelles = routinesDuProgrammeConstruit().filter(function (r) { return e.neuves.indexOf(r.id) < 0; });
+    var duProgramme = routinesDuProgrammeConstruit();
+    var ecrite = function (r) { return (e.ecrites[r.id] || []).indexOf(Routines.signatureDeRoutine(r)) >= 0; };
     var anciennes = e.anciennes.map(function (a) {
-      return e.reecrites[a.id] ? a : actuelles.filter(function (r) { return r.id === a.id; })[0] || a;
-    });
-    return anciennes.concat(actuelles.filter(function (r) { return !e.anciennes.some(function (a) { return a.id === r.id; }); }));
+      var ici = routines.filter(function (r) { return r.id === a.id; })[0];
+      return !ici ? null : ecrite(ici) ? a : ici;
+    }).filter(Boolean);
+    return anciennes.concat(duProgramme.filter(function (r) {
+      return !e.anciennes.some(function (a) { return a.id === r.id; }) && !(e.neuves.indexOf(r.id) >= 0 && ecrite(r));
+    }));
   }
   function noterLeChangement(f) {
+    if (userId() !== f.compte) return;   // parti du compte pendant un envoi : rien ne se réécrit sur le téléphone
     try {
       racine.localStorage.setItem(CLE_CHANGEMENT, JSON.stringify({ programme: (profil || {}).programme_construit_dossier, dossier: f.dossier,
-        anciennes: f.anciennes, copies: f.copies, reecrites: f.reecrites, neuves: f.neuves }));
+        anciennes: f.anciennes, copies: f.copies, ecrites: f.ecrites, neuves: f.neuves }));
     } catch (x) { console.error('Changement de format non noté :', texteErreur(x)); }
   }
   function oublierLeChangement() { try { racine.localStorage.removeItem(CLE_CHANGEMENT); } catch (x) { /* rien à oublier */ } }
@@ -21125,9 +21137,13 @@
     try {
       for (var i = 0; i < f.paires.length; i++) {
         var id = f.paires[i], ancienne = id && f.anciennes.filter(function (r) { return r.id === id; })[0];
-        if (!ancienne || (f.copies[id] && routineArrivee(f.copies[id].idNeuf))) continue;
-        var copie = f.copies[id] || (f.copies[id] = Object.assign(Routines.copieDeRoutine(ancienne, Routines.nomLibre(ancienne.nom + ' (avant)', nomsReserves())),
-          { dossier: Routines.DOSSIER_DES_ANCIENNES, idNeuf: uuid() }));
+        if (!ancienne) continue;
+        // Une séance retouchée depuis sa copie en reçoit une nouvelle : l'ancienne copie ne la garde pas.
+        var source = Routines.signatureDeRoutine(ancienne), deja = f.copies[id] && f.copies[id].source === source ? f.copies[id] : null;
+        if (deja && routineArrivee(deja.idNeuf)) continue;
+        if (userId() !== f.compte) return false;
+        var copie = deja || (f.copies[id] = Object.assign(Routines.copieDeRoutine(ancienne, Routines.nomLibre(ancienne.nom + ' (avant)', nomsReserves())),
+          { dossier: Routines.DOSSIER_DES_ANCIENNES, idNeuf: uuid(), source: source }));
         noterLeChangement(f);
         var r = await Routines.enregistrer(copie, Donnees, { uuid: uuid });
         if (!r.ok) { f.erreur = Routines.messageErreur(r); return false; }

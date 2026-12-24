@@ -553,6 +553,17 @@
     return JSON.stringify(appliquerLiens(liste || [], liens(liste)).map(function (e) { return ligneDExercice(e); }));
   }
 
+  // Ce que contient une routine, sans aucun identifiant : la même avant l'envoi et relue de la base.
+  function signatureDeRoutine(r) {
+    var sansId = function (x) { var y = Object.assign({}, x); delete y.id; return y; };
+    var lignes = JSON.parse(empreinteDesExercices((r && r.exercices) || [])).map(function (e) {
+      var l = sansId(e);
+      if (l.series) l.series = l.series.map(sansId);
+      return l;
+    });
+    return JSON.stringify([nomPropre(r && r.nom), lignes]);
+  }
+
   // LES GESTES QUI SE SUIVENT. `etapes` : le départ, puis ce que chaque geste d'avant avait laissé et dont on ne sait pas s'il est arrivé
   // (envoyé, la réponse perdue). Le départ à comparer est la dernière étape que la base porte déjà : sans ça, « Annuler » un geste déjà
   // arrivé passait pour « rien de changé » et le geste restait.
@@ -2331,7 +2342,7 @@
     parDossier: parDossier,
     routineSuivante: routineSuivante,
     nomLibre: nomLibre,
-    copieDeRoutine: copieDeRoutine,
+    copieDeRoutine: copieDeRoutine, signatureDeRoutine: signatureDeRoutine,
     DOSSIER_DES_ANCIENNES: DOSSIER_DES_ANCIENNES,
     enService: enService,
     lignesAReprendre: lignesAReprendre,

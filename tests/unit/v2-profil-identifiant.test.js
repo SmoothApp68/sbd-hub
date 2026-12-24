@@ -71,7 +71,7 @@ describe('`entrer` : une entrée en vol n’absorbe que la session de SON compte
       renduPour: null, ouvrirRecuperationSiDue: () => {},
       // Le stockage porte la session reçue en dernier (l'évènement du SDK l'a écrite avant de nous l'envoyer).
       persistee: null, Auth: { sessionPersistee: () => ctx.persistee },
-      CLE_CONSIGNES: 'consignes', CLE_BROUILLON: 'brouillon-routine',
+      annuaireNeuf: () => ({}), CLE_CONSIGNES: 'consignes', CLE_BROUILLON: 'brouillon-routine',
       vues: { detail: {}, routine: {}, seance: {}, questionnaire: {} },
       Seance: { verifierColonnes: () => {} },
       Routeur: { analyser: () => ({ vue: 'liste', params: {} }), interditAvecSession: () => false, estVueDuJeu: () => false, RACINE: 'liste', PROFIL: 'profil' },

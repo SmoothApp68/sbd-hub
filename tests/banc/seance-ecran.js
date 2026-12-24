@@ -4308,7 +4308,7 @@ const SETS_IMPORTES = [
     /Basic-Fit.*Issenheim/.test(await texte('#feuille-contenu .salle-rang')) && /ministère des Sports/.test(await texte('#feuille-contenu .salle-source')),
     (await texte('#feuille-contenu .salle-liste')).replace(/\s+/g, ' ').slice(0, 120));
   await page.click('#feuille-contenu .salle-ligne');
-  await attendre(300);
+  await jusqua(async () => (await compter('#feuille-contenu .salle-ouvrir')) === 1, 5000);
   ok('[salles] la page de fin écrit la salle et qui la voit ; la note tapée avant est toujours là',
     (await texte('#feuille-contenu .salle-ouvrir b')) === 'Basic-Fit, Issenheim' && /amis mutuels/.test(await texte('#feuille-contenu .champ-salle span')) &&
     (await page.inputValue('#feuille-contenu .champs-fin textarea[placeholder^="Comment"]')).includes('Dos fatigué'), await texte('#feuille-contenu .champ-salle'));

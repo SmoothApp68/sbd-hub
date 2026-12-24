@@ -3338,6 +3338,13 @@
         }
       }
       var f = { date: L.debut, reps: repsSaisies(A) };
+      // 24/12/2026 (REP-3, trouvé en rejouant des vies à deux « Oui ») — LES SÉANCES D'UNE REPRISE D'AVANT QUE CETTE CONSIGNE NE LIT PAS : tenues pour des séances de reprise
+      // (`repriseEnMarches`), plus récentes que la séance d'où la consigne repart (`L`), et pas lues pour une marche (`lue`). Au second retour sous un second « Oui », la dose
+      // se lit sur la charge d'avant, pas sur la séance de reprise d'entre deux : le fondement le porte, `seancesNonLues` le dit au « Pourquoi » (raison `reprise`, I280).
+      var marcheLue = plus && ((plus.retrouve && plus.retrouve.lue) || (plus.retour && plus.retour.lue));
+      var reprisesSautees = enMarches === null || marcheLue ? [] : anterieures(enMarches.seances, avant)
+        .filter(function (se) { return se.reprise === true && instant(se.debut) > instant(L.debut); }).map(function (se) { return se.debut; });
+      if (reprisesSautees.length) f.reprisesNonLues = reprisesSautees;
       // §10 bis (108) — la salle en vigueur : sa charge la plus lourde et son
       // matériel, que la phrase (« la plus lourde de ta salle ») et la feuille
       // « Pourquoi » lisent sans rien recalculer. Absente sans déclaration.
@@ -16084,11 +16091,12 @@
   // phrase (`pourquoiNonLues`) les dit. Aucune consigne, aucune charge, aucun verdict ne change : seule l'explication s'ajoute, et la
   // colonne PRÉC. reste « la dernière fois ». Les raisons, dans l'ordre où elles sont lues :
   //   douleur (« J'ai mal »), sans_coach, decharge, autre_routine / autre_zone (la zone du plan écarte la séance : `sousHistoireDeZone`),
+  //   reprise (24/12/2026 : la séance d'une reprise d'avant, que la dose d'un nouveau retour ne lit pas ; le calcul la nomme, `fondement.reprisesNonLues`),
   //   jour_sans (la séance légère d'un jour sans), hors_calcul (toutes ses séries « ne comptent pas »), sans_serie (aucune série comptée).
   // `groupes` : les séances de l'exercice, TOUTES ; `contrat` : leur contrat (`contratDe` puis `sansLesAllegees`), dans le même ordre ;
   // `horsZone` : `{ rang: true }` des séances que la zone du plan écarte (ou `null`) ; `consigne` : celle qui sort du calcul ;
   // `zonesDeRoutine` : `{ routine_id: zone }`. Rend `[{ debut, jour, cause }]` (la plus récente d'abord), ou `null` si rien n'est sauté.
-  var CAUSES_NON_LUES = { sans_coach: 'sans coach', decharge: 'décharge', jour_sans: 'jour sans', autre_routine: 'autre routine',
+  var CAUSES_NON_LUES = { sans_coach: 'sans coach', decharge: 'décharge', reprise: 'reprise', jour_sans: 'jour sans', autre_routine: 'autre routine',
     autre_zone: 'autre zone', hors_calcul: 'hors calcul', sans_serie: 'aucune série comptée' };
   function seancesNonLues(groupes, contrat, horsZone, consigne, avant, zonesDeRoutine) {
     var f = consigne && consigne.fondement ? consigne.fondement : null;
@@ -16096,6 +16104,8 @@
     if (lue === null || coupure === null) return null;
     var jourSans = !!consigne && (consigne.etat === 'retour_jour_sans' || !!(f.jourSans || (f.zeroRep && f.zeroRep.jourSans)));
     var T = Modele(), sorties = [];
+    var deReprise = {};
+    (Array.isArray(f.reprisesNonLues) ? f.reprisesNonLues : []).forEach(function (d) { deReprise[instant(d)] = true; });
     (contrat || []).forEach(function (se, i) {
       var t = instant(se && se.debut);
       if (t === null || t <= lue || t >= coupure) return;
@@ -16106,7 +16116,8 @@
       else if (horsZone && horsZone[i] === true) {
         var rid = g && g.seance ? g.seance.routine_id : null;
         cause = rid !== null && rid !== undefined && zonesDeRoutine && zoneParCle(zonesDeRoutine[rid]) ? 'autre_routine' : 'autre_zone';
-      } else if (jourSans) cause = 'jour_sans';   // le zéro et la séance légère d'un jour sans : neutres dans CETTE lecture seulement (`jourSansDe`), pas dans le contrat
+      } else if (deReprise[t] === true) cause = 'reprise';   // une séance de reprise vote dans le contrat : seul le calcul sait qu'il ne l'a pas lue
+      else if (jourSans) cause = 'jour_sans';   // le zéro et la séance légère d'un jour sans : neutres dans CETTE lecture seulement (`jourSansDe`), pas dans le contrat
       else if (T.vote(se, 'palier')) return;      // une séance qui vote ne se saute pas : si elle existait, I280 le dirait
       else if (((g && g.series) || []).some(T.estHorsCalcul) && !((g && g.series) || []).some(function (x) { return !T.estHorsCalcul(x) && T.estTravail(x); })) cause = 'hors_calcul';
       else cause = 'sans_serie';

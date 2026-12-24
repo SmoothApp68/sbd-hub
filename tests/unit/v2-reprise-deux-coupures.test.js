@@ -9,7 +9,7 @@
 // La règle : UNE RÉPONSE PAR COUPURE (`cartes_semaine.reprises_douces`), et la carte demande au coach ce qu'il dosera (`chargesADoser`).
 process.env.TZ = 'Europe/Paris';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-require('../../v2/js/modele.js');
+const Modele = require('../../v2/js/modele.js');
 const Profil = require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/semaine.js');
@@ -28,11 +28,12 @@ const hebdo = (fin, slug) => [14, 7, 0].map((d, i) => groupe((slug || 'x') + '-a
 const profil = (cartes) => ({ anciennete: '3_a_5_ans', objectif: 'muscle', intention: 'progresser', cartes_semaine: cartes || {} });
 const OPTIONS = { mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', intention: 'progresser', zone: 'mix', debutant: false, plancherDesChutes: true };
 // La consigne d'un jour : la prudence vient du PROFIL (ses réponses) et des séances de la personne (`autres` : des séances sans cet exercice).
-const consigne = (h, jour, p, autres) => {
+const resultat = (h, jour, p, autres) => {
   const debuts = h.map((g) => g.seance.debut).concat((autres || []).map(midi)).sort();
   const prudence = Profil.prudenceDuProfil(p, new Date(midi(jour)), debuts);
-  return M.consigneDExercice(h, null, midi(jour), Object.assign({}, OPTIONS, { prudence, seancesSousConsigne: h.map((g) => g.seance.id) })).consigne;
+  return M.consigneDExercice(h, null, midi(jour), Object.assign({}, OPTIONS, { prudence, seancesSousConsigne: h.map((g) => g.seance.id) }));
 };
+const consigne = (h, jour, p, autres) => resultat(h, jour, p, autres).consigne;
 const lu = (c) => [c.etat, c.ligne ? c.ligne.charge : null, c.ligne ? c.ligne.vise : null];
 const AVANT = '2026-06-01';
 
@@ -79,6 +80,18 @@ describe('REP-3 — deux coupures : la réponse à la seconde ne réécrit pas l
     const h3 = h2.concat([groupe('r2', J2, trois(c.ligne.charge, c.ligne.vise))]);
     expect(lu(consigne(h3, plusJours(J2, 3), p)).slice(1)).toEqual([100, 8]);
   });
+  // Trouvé en rejouant des vies à deux « Oui » : le contrôle I280 sonnait 22 fois. Sous un second « Oui », la dose se lit sur la charge d'avant (100 kg, le 1er juin) et la séance
+  // de reprise d'entre deux (80 kg) n'est lue pour rien : le coach le dit. Sans second « Oui », la reprise continue, cette séance est lue pour la marche : rien à dire.
+  test('DISCRIMINANT — sous un second « Oui », le « Pourquoi » dit la séance de reprise qu’il ne lit pas ; sinon elle est lue pour la marche', () => {
+    const vus = Object.keys(SECONDES).map((nom) => {
+      const r = resultat(h2, J2, profil({ reprises_douces: Object.assign({}, premiere, SECONDES[nom]) }));
+      return [nom, r.consigne.fondement.retrouve.lue || null, (r.nonLues || []).map((x) => x.jour + ' ' + x.cause), Modele.espacesNormaux(M.pourquoiNonLues(r.nonLues || null) || '')];
+    });
+    expect(vus).toEqual([
+      ['aucune réponse', midi(R1), [], ''],
+      ['« Non, comme d’habitude »', midi(R1), [], ''],
+      ['« Oui »', null, [R1 + ' reprise'], 'Ta séance du 21 juil. (reprise) n’est pas lue.']]);
+  });
   test('la première réponse rangée sous l’ancienne clé, la seconde sous la nouvelle : les deux sont lues, la même charge', () => {
     Object.keys(SECONDES).forEach((nom) => {
       const p = profil({ reprise_douce: { r: 'oui', le: OUI1 }, reprises_douces: SECONDES[nom] });
@@ -121,7 +134,6 @@ describe('trois reprises à la suite : chaque retour se rejoue avec SON « Oui �
 // la première écriture y relisait tous les « Oui » d'avant, et le calcul doublait à chaque « Oui » de l'année. Le temps ne se teste pas (il dépend de la machine) : on compte
 // les lectures de « cette séance vote-t-elle ? », qui suivent le nombre de consignes calculées.
 describe('le coût : une relecture par « Oui », jamais une relecture dans une relecture', () => {
-  const Modele = require('../../v2/js/modele.js');
   // Une vie : N coupures de 30 jours, « Oui » à chacune, une séance de reprise entre deux ; puis les lectures que coûte UNE consigne.
   const lectures = (n) => {
     const h = hebdo(AVANT), cartes = {};

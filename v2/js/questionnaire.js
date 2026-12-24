@@ -867,7 +867,9 @@
     return {
       id: TOI, etape: 'Toi · facultatif',
       titre: 'Qui es-tu ?',
-      voix: 'Ce que tu m’as déjà donné est rempli : vérifie seulement.',
+      // L39 (24/12/2026) — dit seulement si quelque chose est rempli : un compte neuf arrive ici sans avoir rien donné.
+      voix: [rep.sexe, rep.naissance, rep.taille, rep.poids].some(function (v) { return v !== null && v !== undefined && v !== ''; })
+        ? 'Ce que tu m’as déjà donné est rempli : vérifie seulement.' : null,
       blocs: [
         { type: 'puces', cle: 'sexe', valeur: rep.sexe, options: Profil().SEXES },
         { type: 'champs', champs: [

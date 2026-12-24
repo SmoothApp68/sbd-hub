@@ -179,22 +179,14 @@ describe('14/12/2026 — calisthénie à 5 et 6 séances : deux jours de figure,
     expect(avecFigure(r)).toEqual([true, false, true, false, false]);
     expect(G.verifierCalisthenie({ catalogue: CAT }, r)).toEqual([]);
   });
-  test('6 séances : les 5 plus une séance facultative sans figure, légère (2 séries)', () => {
+  test('6 séances : les 5 plus une séance facultative sans figure', () => {
     const r = rts(6);
-    expect(r.slice(0, 5).map((rt) => rt.nom)).toEqual(rts(5).map((rt) => rt.nom));
+    expect(r.slice(0, 5)).toEqual(rts(5));
     expect(r[5].nom).toMatch(/facultatif/);
     expect(avecFigure(r)).toEqual([true, false, true, false, false, false]);
-    r[5].exercices.forEach((l) => expect(l.series).toBe(2));
     expect(G.verifierCalisthenie({ catalogue: CAT }, r)).toEqual([]);
   });
-  test('un volume hebdomadaire qui reste dans 8-12 séries par groupe (indicatif, K)', () => {
-    [5, 6].forEach((j) => {
-      const r = rts(j);
-      expect(series(r, 'cal_tirage') + series(r, 'cal_rowing')).toBeLessThanOrEqual(12);
-      expect(series(r, 'cal_poussee') + series(r, 'cal_pompes')).toBeLessThanOrEqual(12);
-    });
-  });
-  test('sans accès : moins d’un an, 65 ans et plus, « Me ménager » restent à 4 séances ; rien n’est changé à 4 séances', () => {
+  test('sans accès : moins d’un an, 65 ans et plus, « Me ménager » restent à 4 séances ; le même programme qu’à 4 séances', () => {
     [{ anciennete: 'moins_1_an' }, { plus65: true }, { menager_prudent: true }].forEach((o) => {
       expect(rts(6, o)).toHaveLength(4);
       expect(JSON.stringify(rts(6, o))).toBe(JSON.stringify(rts(4, o)));
@@ -210,10 +202,8 @@ describe('14/12/2026 — calisthénie à 5 et 6 séances : deux jours de figure,
     expect(G.phraseDeLaSemaineDeCalisthenie(e({ objectif: 'force', anciennete: 'moins_1_an' }))).toBeNull();
     expect(G.phraseDeLaSemaineDeCalisthenie(e({ anciennete: 'moins_1_an' }))).not.toMatch(/attention|il faut|trop/i);
   });
-  test('un complément de départ (tractions + négatives) suit sa place dans la semaine longue : UNE fois dans la semaine, à la première séance de tirage', () => {
-    const r = rts(5);
-    const neg = r.map((rt) => slugs(rt).filter((x) => x === 'traction_negative').length);
-    expect(neg).toEqual([1, 0, 0, 0, 0]);
+  test('un complément de départ (tractions + négatives) suit sa place, chaque jour où elle est là', () => {
+    expect(rts(5).map((rt) => slugs(rt).filter((x) => x === 'traction_negative').length)).toEqual([1, 0, 1, 0, 0]);
   });
 });
 

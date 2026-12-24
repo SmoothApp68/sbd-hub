@@ -95,6 +95,9 @@
         });
         r = { exercices: encore.exercices, journal: r.journal.concat(encore.journal), tient: encore.tient };
       }
+      // Le raccourci numérote ses supersets sur la STRUCTURE (groupes renumérotés dans l'ordre) : ici, chaque superset neuf prend un numéro libre parmi les LIGNES de la séance.
+      var groupesNeufs = {}, dernierGroupe = rt.exercices.reduce(function (n, l) { return Math.max(n, Number(l.groupe_superset) || 0); }, 0);
+      r.journal.forEach(function (t) { if (t.quoi === 'superset' && !groupesNeufs[t.groupe]) groupesNeufs[t.groupe] = ++dernierGroupe; });
       var lignes = [];
       rt.exercices.forEach(function (l, j) {
         var tr = r.exercices[j] ? r.exercices[j].tr : l.series;
@@ -107,7 +110,7 @@
         }
         // 188-2 — les deux premiers pas de la compression : un superset de plus, un repos d'isolation raccourci.
         r.journal.forEach(function (t) {
-          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee(ctx, rt.nom, t.slug, t.avec)) nl.groupe_superset = t.groupe;
+          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee(ctx, rt.nom, t.slug, t.avec)) nl.groupe_superset = groupesNeufs[t.groupe];
           if (t.quoi === 'repos' && t.i === j) nl.repos_raccourci_s = t.apres;
         });
         if (tr > 0) lignes.push(nl);
@@ -169,6 +172,7 @@
       exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
     finie = Cibles.equilibrerLaSemaine(finie, regard);
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
+    s.manques.forEach(function (x) { if (x.cause === 'plein') x.series = Cibles.seriesDirectes(finie, x.zone, catalogue); });
     if (faits && faits.ecarts) faits.ecarts = Cibles.ecartsDe(finie, cibles, catalogue);
     if (cibles) faits = Object.assign({}, faits, { repere: repereBas(finie, cibles, aRemplir, catalogue, entree, ctx) });
     // 23/12/2026 — sans table de volume (Force, Forme), un muscle que la limite de temps fait passer sous le repère bas se dit aussi.
@@ -205,11 +209,10 @@
   // Rend `{ minutes, debutant, sous: [groupes], sansExercice: [groupes], remede: 'seance' | 'minutes' | null }`.
   var MINUTES_DE_PLUS = 15;
   function repereBas(routines, cibles, minutes, catalogue, entree, ctx) {
-    var Cibles = racine.THCibles, G = racine.THGenerateur;
-    var peut = G.faisable(catalogue, entree.materiel, entree.faits || {}, entree.barre_traction);
+    var Cibles = racine.THCibles;
     var bas = Cibles.ecartsDe(routines, cibles, catalogue).filter(function (x) { return x.valeur < racine.THModele.PLANCHER_DE_SERIES - EPS; }).map(function (x) { return x.groupe; });
     // Sans exercice : ni dans la semaine, ni dans les motifs du groupe avec ce matériel. Une semaine trop courte n'est pas un manque de matériel.
-    var possible = function (g) { return Cibles.motifsDuGroupe(g).some(function (m) { return liste(G.MOTIFS[m]).some(function (slug) { return peut(slug) && !contient(entree.ecartes, slug); }); }); };
+    var possible = function (g) { return Cibles.unExerciceExiste(Cibles.motifsDuGroupe(g), catalogue, entree); };
     var r = { minutes: minutes, debutant: racine.THProfil.estDebutant(entree), sous: bas.filter(possible), sansExercice: bas.filter(function (g) { return !possible(g); }), remede: null };
     if (!r.sous.length || ctx.sansRemede) return r;
     var suffit = function (e, c) {
@@ -388,7 +391,8 @@
     var tete = (coupe ? coupe + ' ' : '') + 'Priorité ' + noms + ' : ';
     if (manques[0].cause === 'seche') return tete + 'en sèche, je garde toutes tes séries, je n\u2019en ajoute pas.';
     var toutes = function (c) { return manques.every(function (x) { return x.cause === c; }); };
-    return tete + (toutes('materiel') ? 'je n\u2019ai pas trouvé d\u2019exercice à ajouter.' : toutes('plein') ? 'je n\u2019ai pas ajouté de série, ta semaine en a déjà son maximum.'
+    return tete + (toutes('materiel') ? 'je n\u2019ai pas trouvé d\u2019exercice à ajouter.' : toutes('complet') ? 'je n\u2019ai rien ajouté, tes séances sont déjà pleines.'
+      : toutes('plein') ? 'ta semaine compte déjà ' + racine.THModele.enumerer(manques.map(function (x) { return String(x.series); })) + ' séries, je n\u2019en ajoute pas.' + (manques.every(function (x) { return x.enTete; }) ? ' Je les place en début de séance.' : '')
       : 'je n\u2019ai pas ajouté de série, le reste de ta semaine n\u2019aurait plus tenu.');
   }
 

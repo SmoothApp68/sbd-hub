@@ -146,7 +146,7 @@
     var points = {};
     ORDRE_DES_MUSCLES.forEach(function (m) { points[m] = 0; });
     (entree.series || []).forEach(function (s) {
-      if (!Modele.estTravail(s)) return;
+      if (!Modele.compteAuVolume(s)) return;
       var exo = possede(catalogue, s.exercise_slug) ? catalogue[s.exercise_slug] : null;
       if (!exo) return;
       // Cardio : une sortie sans muscle principal, à la minute, rien aux zones.

@@ -274,7 +274,8 @@
       repsDuCorps: repsDuCorps(4, 8, 12),
       reco: { seances: SEANCES_CONSEILLEES.calisthenie },
       // `reps` : un reste, lu nulle part (son gabarit ne les lit pas ; le test le prouve)
-      programme: { gabarit: 'calisthenie', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
+      // 24/12/2026 : le programme débutant le plus suivi (la Recommended Routine) donne 18 séries de tirage et de poussée ; le plafond de 12 vient de la musculation.
+      programme: { gabarit: 'calisthenie', debutantSansPlafond: true, prioriteEnTete: true, reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
       blocs: { menu: 'force', premier: 'mix', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, habiletes: true,
       // 17/12/2026 — la calisthénie : la force ET les figures sont le programme.
@@ -481,6 +482,9 @@
     return !!serie && !estHorsCalcul(serie) && (typeDe(serie) === 'travail' || typeDe(serie) === 'test' || typeDe(serie) === 'recul' || estAEchec(serie));
   }
   function estTravail(serie) { return estTravailOuEssai(serie) && !estEssaiRate(serie); }
+  // 24/12/2026 — UNE LIGNE DE TRAVAIL N'EST PAS TOUJOURS DU TRAVAIL FAIT : `estTravail` dit le RÔLE de la ligne (la routine, la grille et le coach la lisent, 0 rep compris : c'est un essai),
+  // `compteAuVolume` dit si elle compte dans ce qui a été fait. Une série à 0 rep n'en est pas : trois tractions à 0 comptaient trois séries de dos. Du temps passé (une tenue, le cardio) ou des reps vides : inchangés.
+  function compteAuVolume(serie) { return estTravail(serie) && (lireNombre(serie.reps) !== 0 || lireNombre(serie.duree_s) > 0); }
   // 23/12/2026 — LE RANG D'UNE SÉRIE EN MOTS, pour l'écran verrouillé : « série 3 sur 5 » (les séries de travail, comme le numéro de la
   // grille), « échauffement 1 sur 2 », « dégressive ».
   function rangEnMots(series, i) {
@@ -4192,9 +4196,34 @@
     serie: 'Meilleure série', poids: 'Nouveau poids', repsPoids: 'Plus de reps à ce poids', marche: 'Première fois', temps: 'Temps', distance: 'Distance', allure: 'Allure',
     etages: 'Étages', denivele: 'Dénivelé'
   };
+  // UN SURNOM ET UNE PHRASE PAR TYPE (24/12/2026, accord d'Aurélien) : LA table, lue par le bloc « Tes médailles » de Progression ; le film de l'année et
+  // les titres à porter liront la même. `quoi` finit « Surtout … : 62 fois. ». Sans masculin ni féminin. Pas d'entrée pour `poids` ni `repsPoids` (journal d'un ami), ni `denivele` (une phrase, jamais une médaille).
+  var DITS_DES_TYPES = {
+    lourde: { quoi: 'ta charge la plus lourde', titre: 'Mode bourrin', phrase: 'Les poids te voient arriver et soupirent.' },
+    aide: { quoi: 'avec moins d’aide', titre: 'Sans filet', phrase: 'Le filet s’ennuie.' },
+    reps: { quoi: 'des reps en plus', titre: 'Gratte-rep', phrase: 'Toujours une petite dernière.' },
+    corps: { quoi: 'au poids du corps', titre: 'Apesanteur', phrase: 'Aucun disque n’a été dérangé.' },
+    force: { quoi: 'ta force estimée', titre: 'Force tranquille', phrase: 'Ta force est estimée. Toi aussi.' },
+    serie: { quoi: 'ta meilleure série', titre: 'Fan de séries', phrase: 'Une bonne série, et tu lances déjà la suivante.' },
+    marche: { quoi: 'des premières fois', titre: 'Acrobate', phrase: 'La gravité a déposé plainte.' },
+    temps: { quoi: 'en temps', titre: 'Batterie pleine', phrase: 'Même le chrono fatigue avant toi.' },
+    distance: { quoi: 'en distance', titre: 'Croque-bornes', phrase: 'Les bornes ont perdu le compte.' },
+    allure: { quoi: 'en allure', titre: 'Courant d’air', phrase: 'Quelqu’un vient de passer, non\u00a0?' },
+    etages: { quoi: 'en étages', titre: 'Grimpe-étages', phrase: 'Sixième sans ascenseur, vue dégagée.' }
+  };
+  // LE TYPE QUI DOMINE une répartition (`faits.repartitionDesMedailles`), ou `null` : trop peu de médailles, ou un second type trop près. Les deux
+  // seuils sont des conventions [K]. Il décrit les médailles, jamais un point fort ou faible.
+  var MEDAILLES_POUR_UNE_PHRASE = 10, AVANCE_DU_TYPE = 1.1;
+  function typeQuiDomine(repartition) {
+    var r = repartition || {}, t = r.types || [], premier = t[0];
+    if (!premier || !(r.total >= MEDAILLES_POUR_UNE_PHRASE) || !DITS_DES_TYPES[premier.cle]) return null;
+    if (t[1] && premier.n < t[1].n * AVANCE_DU_TYPE) return null;
+    var d = DITS_DES_TYPES[premier.cle];
+    return { cle: premier.cle, fait: 'Surtout ' + d.quoi + '\u00a0: ' + premier.n + ' fois.', dit: d.titre + '. ' + d.phrase };
+  }
   var TYPE_DE_LA_LIGNE = { marche: 'marche', duree_s: 'temps', distance_m: 'distance', allure: 'allure', etages: 'etages', denivele_m: 'denivele' };
-  // Une charge portée sans rivale à ce poids ou plus lourd : la plus lourde jamais portée.
-  function plusLourdePortee(l) { return (l.type === 'duree_s' || l.type === 'distance_m') && Number(l.charge) > 0 && (l.ancien === null || l.ancien === undefined); }
+  // Une charge portée sans rivale à ce poids ou plus lourd : la plus lourde jamais portée. `ancien` absent (le fil d'un ami ne le rend pas) : on ne sait pas.
+  function plusLourdePortee(l) { return (l.type === 'duree_s' || l.type === 'distance_m') && Number(l.charge) > 0 && l.ancien === null; }
   function typeDeLaLigne(l) { return plusLourdePortee(l) ? 'lourde' : TYPE_DE_LA_LIGNE[l.type]; }
   // Les types que des lignes de record disent d'elles-mêmes (le journal, une durée, une distance) : `[{ cle }]`.
   function typesDesLignes(lignes) {
@@ -4338,12 +4367,12 @@
           .map(function (f) { return { v: f.reps, date: f.date }; }));
         if (r > haut.v) faits.push({ type: 'reps_a_charge', valeur: r, charge: c, ancien: haut.v, ancien_le: haut.date });
       } else if (!(c === 0 && corps) && faites.length) {
-        var rr = Math.min(r, PLAFOND_REPS_MEDAILLE);
+        var rr = Math.min(r, PLAFOND_REPS_MEDAILLE);   // pour comparer seulement : la ligne porte les reps faites
         var ligneN = auMoinsDe(tableCumulee(faites.map(function (f) {
           return { charge_kg: f.charge, reps: f.reps, _date: f.date };
         }), function (x) { return x._date; }, { auMoins: rr }), rr);
         if (ligneN === null || c > ligneN.charge + EPS_RECORD) {
-          faits.push({ type: 'charge_a_reps', valeur: c, reps: rr, ancien: ligneN ? ligneN.charge : null, ancien_le: ligneN ? ligneN.date : null });
+          faits.push({ type: 'charge_a_reps', valeur: c, reps: r, ancien: ligneN ? ligneN.charge : null, ancien_le: ligneN ? ligneN.date : null });
         }
       }
       if (faits.length) {
@@ -4941,6 +4970,7 @@
     estTravailHorsRecul: estTravailHorsRecul,
     serieLaPlusLourde: serieLaPlusLourde,
     estTravailOuEssai: estTravailOuEssai,
+    compteAuVolume: compteAuVolume,
     estEssaiRate: estEssaiRate,
     estTest: estTest,
     estRecul: estRecul,
@@ -5110,6 +5140,9 @@
     auMoinsDe: auMoinsDe,
     recordsBattus: recordsDeLaGagnante,
     nomsDesTypes: nomsDesTypes,
+    DITS_DES_TYPES: DITS_DES_TYPES,
+    MEDAILLES_POUR_UNE_PHRASE: MEDAILLES_POUR_UNE_PHRASE,
+    typeQuiDomine: typeQuiDomine,
     typesDesLignes: typesDesLignes,
     medaillesDuJournal: medaillesDuJournal,
     DATE_BASCULE_DU_JEU: DATE_BASCULE_DU_JEU,

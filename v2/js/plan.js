@@ -9518,7 +9518,7 @@
         var mReste = /^tu restes à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
         var mCible = /^ta cible, (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
         var mBaisse = /^ta cible passe à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
-        var mRecul = /^je baisse à (.*?), après (?:une séance|deux séances de suite) sous (?:tes \d+-\d+|les reps demandées)$/.exec(corps);
+        var mRecul = new RegExp('^je baisse (?:une seule fois, )?à (.*?), après (?:une séance|(?:' + racine.THModele.motsDeNombresPourRegex() + '|\\d+) séances de suite) sous (?:tes \\d+-\\d+|les reps demandées)$').exec(corps);
         var mGarde = /^je garde (\d+(?:,\d+)?) kg$/.exec(corps);
         if (mDe) {
           var n = racine.THModele.depuisLettres(mDe[1]);

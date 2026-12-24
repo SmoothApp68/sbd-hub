@@ -33,7 +33,7 @@ describe('le débutant en Muscle part des machines', () => {
   test('la place des jambes est une machine, la poussée une machine, le tirage une poulie ou une machine', () => {
     const tous = slugs(G.generer(cat, entree({ jours: 3 })));
     expect(tous).toContain('presse_a_cuisses');   // 17/12/2026 (Q19) : à 3 séances la presse ouvre la séance A, le squat n'a plus de place
-    expect(slugs(G.generer(cat, entree({ jours: 4 })))).toContain('hack_squat_machine');
+    expect(slugs(G.generer(cat, entree({ jours: 4 })))).toContain('presse_a_cuisses');   // 24/12/2026 : la même presse aux deux jours de jambes
     expect(tous).toContain('chest_press_machine');
     expect(tous.filter((s) => ['machine', 'poulie'].indexOf(cat[s].equipement) >= 0).length).toBeGreaterThan(tous.length / 2);
   });

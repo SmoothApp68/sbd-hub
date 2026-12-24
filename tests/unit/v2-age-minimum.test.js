@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const lire = (f) => fs.readFileSync(path.join(__dirname, '../../v2', f), 'utf8');
 const M = require('../../v2/js/mentions.js');
+require('../../v2/js/modele.js');
 const Profil = require('../../v2/js/profil.js');
 const JOUR = new Date(2026, 11, 24);
 

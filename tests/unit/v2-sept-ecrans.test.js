@@ -81,12 +81,12 @@ describe('F07 — la première lecture du compte sur ce téléphone', () => {
     expect(c.querySelector('.pl-barre i')).toBe(barre);
     expect(barre.style.width).toBe('60%');
     expect(c.querySelector('button')).toBeNull();
-    Rendu.rendrePremiereLecture(c, { etat: 'echec', panne: false, surReessayer: () => essais.push(1), surSeanceVide: rien });
+    Rendu.rendrePremiereLecture(c, { etat: 'echec', panne: false, surReessayer: () => essais.push(1), surSeanceLibre: rien });
     expect(c.textContent).toMatch(/Tes séances ne sont pas arrivées\.Le réseau ne répond pas\. Rien n’est perdu/);
-    expect(Array.from(c.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Réessayer', 'Séance vide']);
+    expect(Array.from(c.querySelectorAll('button')).map((b) => b.textContent)).toEqual(['Réessayer', 'Séance libre']);
     c.querySelector('.pl-reessayer').click();
     expect(essais).toEqual([1]);
-    Rendu.rendrePremiereLecture(c, { etat: 'echec', panne: true, surReessayer: rien, surSeanceVide: null });
+    Rendu.rendrePremiereLecture(c, { etat: 'echec', panne: true, surReessayer: rien, surSeanceLibre: null });
     expect(c.textContent).toMatch(/Le serveur ne répond pas\./);
     expect(c.querySelectorAll('button').length).toBe(1);
   });

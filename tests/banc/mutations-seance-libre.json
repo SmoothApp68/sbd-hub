@@ -1,0 +1,26 @@
+[
+ {
+  "nom": "M-le-silence-ne-va-pas-jusqu-au-coach",
+  "fichier": "v2/js/app.js",
+  "ancien": "return Seance.leCoachSeTait(seance) ? 'entretien' : (profil ? profil.intention : null);",
+  "nouveau": "return profil ? profil.intention : null;",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-seance-libre.test.js"]
+ },
+ {
+  "nom": "M-remettre-le-coach-ne-le-remet-pas",
+  "fichier": "v2/js/seance.js",
+  "ancien": "dits[dits.length - 1].geste === 'coach_tait'",
+  "nouveau": "dits[0].geste === 'coach_tait'",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-seance-libre.test.js"]
+ },
+ {
+  "nom": "M-un-etirement-devient-un-cours",
+  "fichier": "v2/js/semaine.js",
+  "ancien": "exo.famille === 'conditionnement' && exo.nature === 'mobilite'",
+  "nouveau": "exo.nature === 'mobilite'",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-seance-libre.test.js"]
+ }
+]

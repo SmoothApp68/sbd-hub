@@ -3033,7 +3033,15 @@
   // 24/12/2026 (la tenue max espacée) — `{ slug }` : ce que la séance fait d'une figure. `tenues_sans_max` : pas de tenue max ce jour-là (le coach l'écrit à la première
   // série validée, ou la personne choisit « Pas de max aujourd'hui ») ; `tenue_max` : la personne l'a demandée. Le dernier des deux fait foi (`choixDeLaTenueMax`).
   var GESTES_TENUE_MAX = ['tenue_max', 'tenues_sans_max'];
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX);
+  // 24/12/2026 (« Séance libre ») — LE SILENCE D'UNE SÉANCE ENTIÈRE : `coach_tait` (« Je note, tu te tais », au départ) et `coach_reprend` (« Remettre le coach »),
+  // sans exercice. Le dernier des deux fait foi. `leCoachSeTait` est leur seule lecture. Rien à voir avec la marque `sans_coach` d'un exercice : les séries d'une séance
+  // silencieuse restent lues pour les charges suivantes.
+  var GESTES_SILENCE = ['coach_tait', 'coach_reprend'];
+  function leCoachSeTait(seance) {
+    var dits = (Array.isArray(seance && seance.gestes) ? seance.gestes : []).filter(function (g) { return !!g && GESTES_SILENCE.indexOf(g.geste) >= 0; });
+    return dits.length > 0 && dits[dits.length - 1].geste === 'coach_tait';
+  }
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -3042,6 +3050,7 @@
       o.retires = Array.isArray(g.retires) ? g.retires.filter(function (x) { return slug(x); }) : [];
       return o;
     }
+    if (GESTES_SILENCE.indexOf(g.geste) >= 0) return o;
     if (g.geste === A_LA_PLACE) {
       if (!slug(g.routine)) return null;
       o.routine = g.routine;
@@ -4334,7 +4343,7 @@
     delaiProchaineMinute: delaiProchaineMinute,
     lignes: lignes,
     ligneSession: ligneSession,
-    noterGeste: noterGeste,
+    noterGeste: noterGeste, leCoachSeTait: leCoachSeTait,
     choixDeLaTenueMax: choixDeLaTenueMax, choisirLaTenueMax: choisirLaTenueMax,
     repriseDeFigure: repriseDeFigure, figuresRemplaceesPourLaReprise: figuresRemplaceesPourLaReprise, poserLaRepriseDeFigure: poserLaRepriseDeFigure, reprendreSaFigure: reprendreSaFigure,
     gestesPropres: gestesPropres,

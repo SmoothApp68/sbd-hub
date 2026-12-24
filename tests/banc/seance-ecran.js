@@ -5664,19 +5664,24 @@ const SETS_IMPORTES = [
   // applaudit une séance amputée. Il faut les deux — c'est ce qui a laissé le
   // défaut traverser onze chantiers.
 
-  // 135 — le bouton « séance vide » est là (la bibliothèque rendue, aucune séance en cours) avant de le toucher ;
+  // 135 — le bouton « Séance libre » est là (la bibliothèque rendue, aucune séance en cours) avant de le toucher ;
   // puis la séance est à l'écran. Avant : un clic à l'aveugle (« Cannot read properties of undefined (reading
   // 'click') » sous charge, 7 quinvicies, la séance d'avant pas encore partie) et 900 ms fixes.
-  const seanceVide = async () => {
+  const seanceVide = async (choix) => {
     await aller('/saisie');
     await jusqua(() => page.evaluate(() => Array.from(document.querySelectorAll('button'))
-      .some((x) => /séance vide/i.test(x.textContent) && x.offsetParent !== null)).catch(() => false), 10000);
-    await page.evaluate(() => {
+      .some((x) => /séance libre/i.test(x.textContent) && x.offsetParent !== null)).catch(() => false), 10000);
+    // 24/12/2026 — la page « Séance libre » (absente en « Juste un carnet »), puis le catalogue qui s'ouvre seul : on le referme, les sections l'ouvrent elles-mêmes.
+    await page.evaluate((c) => {
       const b = Array.from(document.querySelectorAll('button'))
-        .filter((x) => /séance vide/i.test(x.textContent) && x.offsetParent !== null)[0];
+        .filter((x) => /séance libre/i.test(x.textContent) && x.offsetParent !== null)[0];
       b.click();
-    });
+      const f = document.querySelector('#feuille-contenu ' + c);
+      if (f && f.offsetParent) f.click();
+    }, choix || '.libre-choisir');
     await jusqua(() => page.evaluate(() => !document.getElementById('vue-seance').hidden).catch(() => false), 10000);
+    await catalogueOuvert();
+    await page.click('#btn-fermer-catalogue');
   };
   const ajouterExoSeance = async (q) => {
     await page.click('#btn-ajouter-exo-seance');
@@ -6717,7 +6722,7 @@ const SETS_IMPORTES = [
 
   // ⚠️ LA SECTION D7 A LAISSÉ UNE SÉANCE EN COURS (elle en reprend une restée
   // ouverte en base, c'est tout son objet). L'écran de saisie n'en tient qu'UNE :
-  // sans la refermer, « séance vide » n'existe pas et ce banc échouerait pour une
+  // sans la refermer, « Séance libre » n'existe pas et ce banc échouerait pour une
   // raison étrangère au défaut testé.
   await aller('/saisie');
   if (JSON.stringify(await visible()) === '["vue-seance"]') await terminer();
@@ -23642,11 +23647,7 @@ const SETS_IMPORTES = [
     // ── (f) SANS RECORD, SANS PARI, SOUS 1 T : NI RECORDS, NI COACH, NI COMPARAISON ─
     // Une séance vide, un exercice jamais fait (rien à battre, rien à parier), au poids du corps.
     await allerSaisie();
-    await page.evaluate(() => {
-      const b = Array.from(document.querySelectorAll('button')).filter((x) => /séance vide/i.test(x.textContent))[0];
-      if (b) b.click();
-    });
-    await attendre(900);
+    await seanceVide();
     const vide = JSON.stringify(await visible()) === '["vue-seance"]';
     if (vide) {
       await ajouterExoSeance('Gainage R71');
@@ -33392,6 +33393,62 @@ const SETS_IMPORTES = [
     routinesAvant2.forEach((r) => ROUTINES.push(r));
     base.profiles[0] = profilAvant2;
     rendreLesBlocs2();
+    await aller('/saisie');
+  }
+
+  console.log('\n══ seance-libre. « JE NOTE, TU TE TAIS » : LE COACH MUET TOUTE LA SÉANCE, APRÈS UN RECHARGEMENT AUSSI, PUIS « REMETTRE LE COACH » ══');
+  //
+  // ⚠️ CONFIGURATION DISCRIMINANTE : un profil en Progresser et un exercice fait la semaine d'avant (80 kg × 8) : sans le silence, le coach donne une charge (prouvé par
+  // « Remettre le coach », la seule différence). « Je note, tu te tais » : ni consigne ni pari ; le rechargement garde le silence.
+  {
+    const erreursAvant = erreurs.length;
+    const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
+    const violationsAvant = gardeBanc.violations;
+    const nbCatAvant = CATALOGUE.length;
+    const sessionsAvant = base.sessions, setsAvant = base.sets, parisAvantSL = base.predictions;
+    const routinesAvantSL = ROUTINES.splice(0, ROUTINES.length);
+    const profilAvantSL = Object.assign({}, base.profiles[0]);
+    const rendreLesBlocsSL = await retirerBlocsDeLAppareil();
+    CATALOGUE.push({ slug: 'sl-dc', nom: 'Developpe SL (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre',
+      muscles_primaires: ['pectoraux'], muscles_secondaires: ['triceps'], muscles_stabilisateurs: [], schema_mouvement: 'pousser_horizontal' });
+    const debutSL = new Date(Date.now() - 7 * 86400000), finSL = new Date(debutSL.getTime() + 3600000).toISOString();
+    base.sessions = [{ id: 'sl-1', user_id: 'u-banc', titre: 'Avant', debut: debutSL.toISOString(), fin: finSL, statut: 'terminee', salle: null, note: null, routine_id: null, source: 'app' }];
+    base.sets = [1, 2, 3].map((r) => ({ id: 'sl-s' + r, session_id: 'sl-1', user_id: 'u-banc', exercise_slug: 'sl-dc', rang: r, type_serie: 'travail', charge_kg: 80, reps: 8,
+      ressenti: 'reste_2', validee_a: finSL, source: 'app' }));
+    base.predictions = [];
+    base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null, cartes_semaine: null, priorites: null });
+    const lireSL = () => page.evaluate(() => {
+      const p = window.THPlan && window.THPlan.dernier && window.THPlan.dernier.plan, x = p && p.exercices.filter((q) => q.slug === 'sl-dc')[0];
+      const l = document.getElementById('coach-se-tait'), b = document.querySelector('.bloc-seance');
+      return x ? { consigne: !!x.consigne, intention: p.intention, ligne: !!l.offsetParent,
+        dit: [].slice.call(b.querySelectorAll('.consigne-dit, .consigne-heros')).map((n) => n.textContent.trim()).filter(Boolean) } : null;
+    });
+    await seanceVide('.libre-noter');
+    await ajouterExoSeance('SL');
+    await attendreQue(() => lireSL().then((p) => !!p), 15000, 'planSL');
+    const muet = await lireSL();
+    ok('[SL] « Je note, tu te tais » : aucune consigne, aucun mot du coach en tête de l’exercice, et l’écran dit que le coach se tait',
+      muet.consigne === false && muet.intention === 'entretien' && muet.dit.length === 0 && muet.ligne, JSON.stringify(muet));
+    await validerToutes();
+    ok('[SL] aucun pari ne s’écrit sous le silence', base.predictions.length === 0, JSON.stringify(base.predictions.slice(0, 2)));
+    await aller('/saisie');
+    await attendreQue(() => lireSL().then((p) => !!p), 15000, 'planSL2');
+    const relu = await lireSL();
+    ok('[SL] un rechargement garde le silence', relu.intention === 'entretien' && relu.ligne, JSON.stringify(relu));
+    await page.click('#coach-se-tait button');
+    await attendreQue(() => lireSL().then((p) => p && p.intention === 'progresser'), 15000, 'remisSL');
+    const remis = await lireSL();
+    ok('[SL] DISCRIMINANT — « Remettre le coach » : la consigne revient, la ligne part', remis.consigne === true && !remis.ligne, JSON.stringify(remis));
+    ok('[SL] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
+      base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,
+      JSON.stringify([base.journal.filter((j) => j.op === 'refus').slice(refusAvant), gardeBanc.liste.slice(-2), erreurs.slice(erreursAvant)]));
+    await abandonner();
+    base.sessions = sessionsAvant; base.sets = setsAvant; base.predictions = parisAvantSL;
+    CATALOGUE.length = nbCatAvant;
+    ROUTINES.length = 0;
+    routinesAvantSL.forEach((r) => ROUTINES.push(r));
+    base.profiles[0] = profilAvantSL;
+    rendreLesBlocsSL();
     await aller('/saisie');
   }
 

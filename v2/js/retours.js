@@ -28,9 +28,8 @@
     signaler: 'Pour signaler une personne ou un contenu, utilise « Signaler » sur son profil.',
     joint: 'Joint automatiquement : l’écran où tu es et la version de l’app. N’écris pas d’information de santé.',
     envoyer: 'Envoyer',
-    fermer: 'Fermer',
     merci: 'Merci, c’est bien reçu.',
-    merciSuite: 'On lit chaque retour. Tu peux continuer ta séance.',
+    merciSuite: 'On lit chaque retour. Tu peux continuer.',
     echec: 'Pas parti : ton texte est gardé sur ton téléphone. Réessaie quand le réseau revient.',
     plafond: 'Tu as déjà écrit ' + PAR_JOUR + ' fois aujourd’hui. Ton texte est gardé : réessaie demain.'
   };

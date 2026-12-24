@@ -8,6 +8,9 @@
 - **Ce qui tient une place pour ce jour-là n'est pas un écart** : le dépanneur de « Machine prise », la marche d'en dessous d'une figure en reprise, et
   ce qui en descend (`placesTenuesPourLeJour`, lue par `Seance.exercicesPourLaRoutine`). La ligne de routine reste telle quelle dans ce que
   « Reporter sur la routine » écrirait ; « Plus tard » ne change pas son rang. Un vrai « Remplacer » continue de proposer.
+- **Un retour ferme la suite** : revenir à l'exercice d'où les gestes étaient partis (la machine se libère) lui rend sa propre place. Un exercice
+  de la routine présent dans la séance n'est JAMAIS dit « retiré » ni sorti de ce que « Reporter » écrirait (la garde joue toutes les suites de
+  trois gestes).
 - Un nouveau geste « pour aujourd'hui seulement » s'inscrit dans `placesTenuesPourLeJour` (ou dans `exercicesPourLaRoutine`), jamais dans l'écran.
 
 Test : `tests/unit/v2-fin-de-seance-du-jour.test.js`.

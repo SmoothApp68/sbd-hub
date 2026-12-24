@@ -14739,9 +14739,10 @@
     });
   }
 
-  function demanderRemplacement(iExo) {
+  // `geste` : le geste à noter avec le choix (« Machine prise » ouvre le MÊME catalogue : le choix reste un dépannage du jour, jamais un « Remplacer »).
+  function demanderRemplacement(iExo, geste) {
     fermerVoile();
-    ouvrirCatalogue(null, iExo);
+    ouvrirCatalogue(null, iExo, null, null, geste);
   }
 
   // 15/12/2026 — la zone du remplaçant : le moteur décide (`Moteur.zoneDuRemplacant`), l'app lui donne les faits.
@@ -14897,7 +14898,7 @@
       } : null,
       freres: freres.map(function (f, k) { return choix(f, k); }),
       cousins: cousins.map(function (f, k) { return choix(f, freres.length + k); }),
-      surCatalogue: function () { demanderRemplacement(iExo); }
+      surCatalogue: function () { demanderRemplacement(iExo, 'machine_prise'); }
     };
   }
 
@@ -17378,7 +17379,9 @@
     var r = enSeance ? deLaSeance : routines.filter(function (x) { return x.id === id; })[0];
     if (!r) return;
     var index = catalogueIndexe(), nomme = function (slug) { return Modele.nommer(index, slug); };
-    var face = enSeance ? Seance.routineEtSeance(seance, r) : null;
+    // 24/12/2026 — une séance relue de la base ne sait plus ce qui était prévu : la fiche montre la routine, sans dire « Retiré aujourd'hui » de ce
+    // qui n'a simplement pas encore été fait.
+    var face = enSeance && !Seance.relueDeLaBase(seance) ? Seance.routineEtSeance(seance, r) : null;
     var lettres = {}, n = 0;
     var t = enSeance ? null : tempsDeLaRoutine(r), libre = !seance;
     var lignes = (face ? face.lignes : Seance.routineEtSeance(null, r).lignes).map(function (x) {
@@ -17386,7 +17389,7 @@
       if (g !== null && g !== undefined && !lettres[g]) lettres[g] = String.fromCharCode(65 + n++);
       return { nom: nomme(x.ligne.exercise_slug), superset: lettres[g] || null, series: x.ligne.series, repos: x.ligne.repos_cible_s,
                derniere: enSeance ? null : derniereSeanceDe(x.ligne.exercise_slug),
-               jour: enSeance ? Object.assign({}, x, { suite: x.suite && nomme(x.suite) }) : null, prevision: (t && t.lignes && t.lignes[r.exercices.indexOf(x.ligne)]) || null };
+               jour: face ? Object.assign({}, x, { suite: x.suite && nomme(x.suite) }) : null, prevision: (t && t.lignes && t.lignes[r.exercices.indexOf(x.ligne)]) || null };
     });
     Rendu.rendreFicheRoutine($('feuille-contenu'), {
       nom: r.nom || 'Sans nom', apercu: Routines.apercu(r.exercices, local.exercices), temps: t,
@@ -18751,7 +18754,7 @@
   // Le catalogue sert trois intentions, et c'est lui qui les distingue :
   // ajouter en fin de séance (rien), insérer APRÈS un bloc (`apres`), ou
   // REMPLACER un exercice (`remplace`).
-  function intentionNeuve() { return { apres: null, remplace: null, apercu: null, rattacher: null }; }
+  function intentionNeuve() { return { apres: null, remplace: null, apercu: null, rattacher: null, geste: null }; }
   var intentionCatalogue = intentionNeuve();
 
   // ⚠️ DEUX INDICES, ET RIEN D'AUTRE (chantier 33). Les deux boutons généraux
@@ -18780,13 +18783,14 @@
     return Plan.seriesDeDepart(c ? c.consigne : null, precedentDe(slug), intentionDeLExercice(slug));
   }
 
-  function ouvrirCatalogue(apres, remplace, apercu, rattacher) {
+  // 24/12/2026 — `geste` : le geste noté avec un remplacement en séance (`machine_prise` quand le catalogue s'ouvre depuis « Machine prise »).
+  function ouvrirCatalogue(apres, remplace, apercu, rattacher, geste) {
     // 60-4 — `apercu` : le catalogue ouvert depuis « Remplacer » de l'aperçu du programme construit
     // (`{ i, k, retour }`) : le choix prend la place de CETTE ligne, et `retour` rouvre l'aperçu à la fermeture.
     // 69 — `rattacher` : le nom Hevy à rattacher (ECRAN-PROFIL §2.4 quater). Le MÊME catalogue, ses filtres
     // compris : le choix retourne à l'aperçu de l'import, sans toucher ni séance ni routine.
     intentionCatalogue = { apres: indiceOuNul(apres), remplace: indiceOuNul(remplace), apercu: apercu || null,
-                           rattacher: rattacher || null };
+                           rattacher: rattacher || null, geste: typeof geste === 'string' ? geste : null };
     $('titre-catalogue').hidden = !rattacher;
     $('titre-catalogue').textContent = rattacher ? Import.titreRattacher(rattacher) : '';
     $('pied-rattacher').hidden = !rattacher;
@@ -18985,7 +18989,7 @@
           return allegeePourAjout(avantAjout, exo.slug).then(puisLigneDePlus);
         };
         if (intentionCatalogue.remplace !== null) {
-          return remplacerDansLaSeance(intentionCatalogue.remplace, exo.slug);
+          return remplacerDansLaSeance(intentionCatalogue.remplace, exo.slug, intentionCatalogue.geste);
         }
         // §9.13 (49-C) — HORS ROUTINE, les séries de travail sont posées
         // d'emblée : l'habitude de l'exercice, sinon l'intention. Un

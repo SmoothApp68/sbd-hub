@@ -7743,10 +7743,10 @@
     cible.appendChild(el('div', 'feuille-t', 'Séance libre'));
     var menu = el('div', 'feuille-menu seance-libre');
     if (vue.suivante) {
-      choixMachinePrise(menu, vue.suivante.nom + ', ta prochaine séance', 'Si tu as le temps, je commencerais par elle.', vue.suivante.surClic).classList.add('libre-suivante');
+      choixMachinePrise(menu, vue.suivante.nom + ', ta prochaine séance', 'Le conseil du coach, si tu as le temps.', vue.suivante.surClic).classList.add('libre-suivante');
     }
-    choixMachinePrise(menu, 'Je choisis mes exercices', 'Je te propose seulement tes charges.', vue.surChoisir).classList.add('libre-choisir');
-    choixMachinePrise(menu, 'Je note, tu te tais', 'Aucun conseil. Tes séries comptent quand même pour tes prochaines charges.', vue.surNoter).classList.add('libre-noter');
+    choixMachinePrise(menu, 'Tu choisis tes exercices', 'Le coach propose seulement les charges.', vue.surChoisir).classList.add('libre-choisir');
+    choixMachinePrise(menu, 'Tu notes, le coach se tait', 'Aucun conseil. Tes séries comptent quand même pour tes prochaines charges.', vue.surNoter).classList.add('libre-noter');
     cible.appendChild(menu);
     return cible;
   }

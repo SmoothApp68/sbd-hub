@@ -3801,6 +3801,12 @@
     // LA REPRISE EN MARCHES, ÉPISODE OUVERT : la dernière séance de l'épisode est LUE (ses reps, sa réserve), la charge de travail reste celle d'avant (`P`, et le fondement reste
     // celui de sa séance). « Ça force » : la même charge ; sinon la marche suivante de la table ; au bout, la charge d'avant, sans rep de plus (`reprise_courte`). La marque dit
     // la séance lue (`lue`, `faite`) : le « Pourquoi » la dit, I280 et I167 le vérifient.
+    // Reprendre sa charge après un raté, c'est reprendre ce qui était tenu avant lui (`rateTenu`) : le niveau de la consigne est celui-là, comme au retour d'un jour sans
+    // (`retour_jour_sans`). Lu sur le raté (1 rep), « 100 kg × 8 » passait pour 7 reps de plus devant une phrase qui dit « sans rep de plus » (I162).
+    var auNiveauTenu = function (etat, ligne, marques) {
+      var c = rendre(etat, ligne, null, marques);
+      return rateTenu !== null && c && typeof c === 'object' ? copieDeConsigne(c, { niveau: rateTenu.reps }) : c;
+    };
     if (enCours !== null) {
       var lue = { lue: enCours.derniere.se.debut };
       var faite = enCours.derniere.palier, suite = null, partSuite = null;
@@ -3813,13 +3819,13 @@
         return rendre('reprise_longue', ligneDe(suite, viseRef), null,
           marqueDeDose(partSuite, 'marche', Object.assign({ faite: faite }, lue, !enCours.derniere.forcee ? {} : enCours.derniere.tentee !== null ? { tentee: enCours.derniere.tentee } : { reserve: enCours.derniere.reserve }), suite));
       }
-      return rendre('reprise_courte', ligneDe(Ref, viseRef), null, Object.assign({ retour: Object.assign({ faite: faite }, lue, auBas !== null ? { bas: auBas.source } : rateRef !== null ? { rate: rateRef } : {}) }, borne || {}));
+      return auNiveauTenu('reprise_courte', ligneDe(Ref, viseRef), Object.assign({ retour: Object.assign({ faite: faite }, lue, auBas !== null ? { bas: auBas.source } : rateRef !== null ? { rate: rateRef } : {}) }, borne || {}));
     }
     if (dose !== null) {
       var chargeDeDose = chargeALaDose(dose.part);
       if (chargeDeDose !== null && !raterParle(chargeDeDose, auBas !== null)) return rendre('reprise_longue', ligneDe(chargeDeDose, viseRef), null, marqueDeDose(dose.part, dose.remontee, null, chargeDeDose));
     }
-    if (reprise === REPRISE_COURTE && !raterParle(P)) return rendre('reprise_courte', ligneDe(P, viseReprise), null, borne);
+    if (reprise === REPRISE_COURTE && !raterParle(P)) return auNiveauTenu('reprise_courte', ligneDe(P, viseReprise), borne);
     // §9.9 (delta 49-13, 27/09/2026) — SANS DOSE (ni « Oui », ni plus d'un an), le repli ne descend jamais de plus de
     // 10 % : `repliDeReprise` est la SEULE règle, posée ici, à la source. Le plan
     // ne la réapplique pas : il remontait à la charge de travail un choix du jour

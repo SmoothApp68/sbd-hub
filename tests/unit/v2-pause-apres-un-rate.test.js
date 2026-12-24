@@ -103,6 +103,14 @@ describe('la reprise après un raté, séance après séance (DCO-1, DCO-2)', ()
     [[0, 0, 0], [1, 1, 1], [2, 1, 1], [3, 2, 2]].forEach((reps) =>
       expect([reps[0], vies(TENU.concat([[100, reps]]), 30, 3)]).toEqual([reps[0], [[90, 8], [100, 8], [100, 8]]]));
   });
+  test('DISCRIMINANT — « ta charge d’avant, sans rep de plus » : le niveau est celui d’avant le raté, la ligne n’en demande pas plus (I162)', () => {
+    const g = TENU.concat([[100, [1, 1, 1]]]).map(([kg, reps], i) => groupe('n' + i, plus('2026-07-01', 4 * i), kg, reps)).concat([groupe('nr', plus('2026-07-01', 38), 90, [8, 8, 8])]);
+    const oui = { prudence: Object.assign(M.prudenceDeMontee({ debutant: false, objectif: 'muscle' }), { douceDepuis: plus('2026-07-01', 37) }) };
+    const k = M.consigneDExercice(g, null, midi(plus('2026-07-01', 42)), Object.assign({ mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', intention: 'progresser', zone: 'mix', debutant: false,
+      seancesSousConsigne: g.map((q) => q.seance.id) }, oui)).consigne;
+    expect([k.etat, k.ligne.charge, k.ligne.vise, k.niveau]).toEqual(['reprise_courte', 100, 8, 8]);
+    expect(M.verbeDeLaConsigne(k).verbe).toBe('garde_cible');
+  });
   test('DISCRIMINANT — un débutant aussi : la deuxième séance garde les reps tenues avant le raté', () => {
     vies([[60, [8, 8, 8]], [60, [8, 8, 8]], [60, [2, 2, 1]]], 45, 3, { debutant: true }).forEach(([, reps]) => expect(reps).toBeGreaterThanOrEqual(6));
   });

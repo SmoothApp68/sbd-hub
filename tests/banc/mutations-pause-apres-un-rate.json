@@ -58,5 +58,15 @@
     "unitaires": [
       "tests/unit/v2-pause-apres-un-rate.test.js"
     ]
+  },
+  {
+    "nom": "reprise-au-niveau-du-rate",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "copieDeConsigne(c, { niveau: rateTenu.reps }) : c;",
+    "nouveau": "c : c;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pause-apres-un-rate.test.js"
+    ]
   }
 ]

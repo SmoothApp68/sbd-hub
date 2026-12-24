@@ -30,6 +30,7 @@ async function androidTient(ctx, base) {
   const page = await ctx.newPage();
   await page.addInitScript(() => {
     const E = window.__enveloppe = { ordres: [], m: { possible: true, etat: 'eteint', raison: '', nom: '', connue: true, liste: [] }, points: [] };
+    Object.assign(E.m, JSON.parse(sessionStorage.getItem('enveloppe-deja') || '{}'));
     const c = new MessageChannel();
     E.dire = (avec) => c.port1.postMessage(JSON.stringify({ montre: Object.assign({}, E.m, avec ? { points: E.points } : {}) }));
     c.port1.onmessage = (e) => {
@@ -85,6 +86,15 @@ async function androidTient(ctx, base) {
   await page.locator('#bandeau-seance button', { hasText: '⋯' }).click();
   await page.waitForSelector('.menu-montre'); await page.locator('.menu-montre').click();
   verifier(await page.evaluate((u) => localStorage.getItem('th-v2-montre-de') === u, U) && (await ordres()).some((o) => o.montre === 'demarrer'), 'app Android : la montre choisie porte le compte qui l’a choisie', JSON.stringify(await ordres()));
+  // Choisie avant que la page note le compte (CEC-2) : elle mesure déjà la séance en cours, une mise à jour ne la coupe pas.
+  await page.evaluate(() => {
+    localStorage.removeItem('th-v2-montre-de');
+    sessionStorage.setItem('enveloppe-deja', JSON.stringify({ etat: 'direct', nom: 'Montre A', seance: window.__enveloppe.ordres.filter((o) => o.montre === 'demarrer').pop().seance }));
+  });
+  await page.goto(base + '/saisie?enveloppe=5', { waitUntil: 'load' });
+  const gardee = await attendre(page, '.bandeau-montre', '^Montre$');
+  await page.waitForTimeout(500);
+  verifier(gardee && !(await ordres()).some((o) => o.montre === 'oublier' || o.montre === 'arreter') && await page.evaluate((u) => localStorage.getItem('th-v2-montre-de') === u, U), 'app Android : une montre qui mesure déjà cette séance reste, et prend le compte de la personne', JSON.stringify(await ordres()));
 }
 
 (async () => {

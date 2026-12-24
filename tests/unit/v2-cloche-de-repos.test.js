@@ -6,7 +6,7 @@ const C = require('../../v2/js/cloche.js');
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
 
 // Un moteur de son imité. `figee` : l'horloge n'avance plus. `obeit` : une relance le ranime.
-function monter({ sourdine = false, ctx = true, etat = 'running', figee = false, obeit = true, neufObeit = true } = {}) {
+function monter({ sourdine = false, ctx = true, etat = 'running', figee = false, obeit = true, neufObeit = true, lenteur = 0 } = {}) {
   const moteurs = [], etatDuMonde = { sourdine };
   function Moteur() {
     const premier = !moteurs.length, a = this;
@@ -15,7 +15,8 @@ function monter({ sourdine = false, ctx = true, etat = 'running', figee = false,
     Object.defineProperty(a, 'currentTime', { get: () => (a.state === 'running' && !a.figee ? base + (Date.now() - debut) / 1000 : base) });
     a.arreter = (etatNeuf) => { base = a.currentTime; a.state = etatNeuf; if (a.onstatechange) a.onstatechange(); };
     a.suspend = () => { a.gestes.push('suspend'); base = a.currentTime; a.state = 'suspended'; return Promise.resolve(); };
-    a.resume = () => { a.gestes.push('resume'); if (!a.obeit) return new Promise(() => {}); debut = Date.now(); a.figee = false; a.state = 'running'; return Promise.resolve(); };
+    a.resume = () => { a.gestes.push('resume'); if (!a.obeit) return new Promise(() => {}); return lenteur ? new Promise((ok) => setTimeout(ok, lenteur)).then(repartir) : repartir(); };
+    const repartir = () => { debut = Date.now(); a.figee = false; a.state = 'running'; return Promise.resolve(); };
     a.close = () => { a.gestes.push('close'); a.state = 'closed'; return Promise.resolve(); };
     a.createOscillator = () => { const o = { frequency: { value: 0 }, starts: [], stops: [], connect(x) { o.vers = x; }, start(t) { o.starts.push(t); }, stop(t) { o.stops.push(t); } }; a.oscs.push(o); return o; };
     a.createGain = () => {
@@ -57,7 +58,8 @@ describe('le son', () => {
     const parti = cloche.sonner();
     await passer(1000);
     expect(await parti).toBe(true);
-    cloche.auToucher(); cloche.reveiller();
+    cloche.auToucher(); cloche.reveiller(); cloche.auRetour();
+    await passer(1000);
     expect(moteurs[0].gestes).toEqual([]);
   });
   test('sans moteur de son : rien ne casse, et on le sait', async () => {
@@ -114,6 +116,29 @@ describe('F11 : l’iPhone après un verrouillage ou un appel', () => {
     await passer(2000);
     expect(await parti).toBe(false);
     expect(maitres(moteurs[0]).every((g) => g.debranche)).toBe(true);
+  });
+  test('⚠️ CEC-3 : un moteur lent à repartir, mais vivant, sonne tout de suite au retour', async () => {
+    const { cloche, moteurs } = monter({ lenteur: 900 });
+    cloche.reveiller();
+    cloche.auRetour();
+    const parti = cloche.sonner();
+    expect(maitres(moteurs[0])).toHaveLength(3);
+    await passer(2000);
+    expect(await parti).toBe(true);
+    expect(moteurs[0].gestes).toEqual([]);
+    expect(maitres(moteurs[0]).some((g) => g.debranche)).toBe(false);
+  });
+  test('⚠️ CEC-3 : arrêté puis reparti après le délai, il est gardé, et la cloche suivante sonne', async () => {
+    const { cloche, moteurs } = monter({ lenteur: 900 });
+    cloche.reveiller();
+    moteurs[0].arreter('interrupted');
+    cloche.auRetour();
+    await passer(2000);
+    cloche.auToucher();
+    await passer(500);
+    expect(moteurs).toHaveLength(1);
+    cloche.sonner();
+    expect(maitres(moteurs[0])).toHaveLength(3);
   });
   test('une cloche qui sonne pendant le retour n’est pas coupée ; la sourdine ne réveille rien', async () => {
     const { cloche, moteurs, etatDuMonde } = monter();

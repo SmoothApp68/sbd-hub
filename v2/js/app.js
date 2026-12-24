@@ -8236,13 +8236,20 @@
   // LE CHOIX D'UNE MONTRE APPARTIENT À UN COMPTE (24/12/2026, MED-1). L'app Android la retient sans savoir pour qui : la page le sait, et une
   // montre choisie par un autre s'oublie au lieu de se relier seule. La clé part avec les réglages du compte (« Quitter », changement de compte).
   var CLE_MONTRE_DE = 'th-v2-montre-de';
-  function montreDeCeCompte() {
-    try { return !!userId() && racine.localStorage.getItem(CLE_MONTRE_DE) === userId(); } catch (e) { return false; }
+  function noterLaMontreDeCeCompte() {
+    try { racine.localStorage.setItem(CLE_MONTRE_DE, userId()); } catch (e) { /* stockage refusé : la montre se rechoisira à la séance suivante */ }
+  }
+  function montreDeCeCompte(m) {
+    var de = null, s = seanceAMesurer();
+    try { de = racine.localStorage.getItem(CLE_MONTRE_DE); } catch (e) { return false; }
+    // Choisie avant cette clé (CEC-2) : une montre qui mesure déjà la séance en cours de ce compte est la sienne.
+    if (de === null && s && m.etat() !== 'eteint' && m.seance() === s.id) { noterLaMontreDeCeCompte(); return true; }
+    return de === userId();
   }
   function oublierLaMontre() { montreDuNavigateur.oublier(); montreAndroid.oublier(); }
   function oublierLaMontreDUnAutre() {
     var m = montre();
-    if (userId() && m.connue() && !montreDeCeCompte()) m.oublier();
+    if (userId() && m.connue() && !montreDeCeCompte(m)) m.oublier();
   }
   function laMontreChange() {
     erreurPouls = montre().etat() === 'eteint' && seanceAMesurer() ? montre().raison() : '';
@@ -8288,7 +8295,7 @@
     if (!s || !userId()) return;
     erreurPouls = ''; montreSuivie = s.id;
     oublierLaMontreDUnAutre();
-    try { racine.localStorage.setItem(CLE_MONTRE_DE, userId()); } catch (e) { /* stockage refusé : la montre se rechoisira à la séance suivante */ }
+    noterLaMontreDeCeCompte();
     // Le toucher ouvre la liste d'appareils TOUT DE SUITE : le navigateur l'exige.
     var connexion = montre().connecter(s.id);
     ouvrirLePouls(s);
@@ -8311,9 +8318,12 @@
   function continuerSansMontre() { erreurPouls = ''; return montre().finir().then(garderLePouls).then(rendrePouls); }
   function deconnecterLaMontre() { return continuerSansMontre().then(function () { montre().oublier(); rendrePouls(); }); }
   function oublierLePouls() {
+    // La page n'a encore suivi personne (elle s'ouvre) : ce que l'app Android mesure déjà, `suivreLaMontre` le jugera, séance lue. L'arrêter
+    // ici couperait la montre à chaque réouverture, et perdrait les mesures pas encore rangées.
+    var suivie = !!pouls;
     pouls = null; erreurPouls = ''; montreSuivie = null;
     oublierLaRecherche();
-    montreDuNavigateur.arreter(); montreAndroid.arreter();
+    if (suivie) { montreDuNavigateur.arreter(); montreAndroid.arreter(); }
   }
   // Fin de séance : les dernières mesures, puis on range, sauf trop peu pour rien montrer — garder ce qu'aucun écran ne montre serait garder en cachette.
   async function finirLePouls() {

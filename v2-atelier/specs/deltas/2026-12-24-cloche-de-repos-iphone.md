@@ -10,7 +10,8 @@ relancé, donc cloche muette jusqu'à la fermeture de l'app. Et Safari peut auss
 
 ## La règle (`v2/js/cloche.js`)
 
-- Au retour dans l'app, le son est douteux : pause, relance, puis on regarde son horloge avancer. C'est le remède cité dans les deux fiches WebKit.
+- Au retour dans l'app, on regarde l'horloge du son. Elle avance : on n'y touche pas. Arrêtée : pause, relance (le remède cité dans les deux fiches
+  WebKit), puis on la regarde encore. Jamais de pause d'abord : un téléphone lent à repartir perdrait une cloche qui marchait.
 - Toujours muet : le toucher suivant ouvre un son neuf (un navigateur ne l'accepte que sur un geste).
 - La cloche vérifie elle-même qu'elle est partie. Sinon elle se tait pour de bon : jamais une cloche des minutes plus tard.
 - « Son joué » ne se dit que si l'horloge a avancé ; sinon « Le son n'a pas pu partir. Réessaie. »

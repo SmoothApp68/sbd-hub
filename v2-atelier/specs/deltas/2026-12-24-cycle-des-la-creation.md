@@ -15,7 +15,7 @@ Complète : MOTEUR-PROGRESSION-V2.md (§9.22), QUESTIONNAIRE-COACH-V2.md (§5 bi
 - Seules comptent les barres que le bloc changera : une ligne de routine à zone écrite reste hors du bloc (193-3). `Moteur.exercicesQueLeBlocChange` écarte une
   barre dont chaque ligne du dossier porte une autre zone. Le fait vient de `faits.seancesRecentesDe`.
 - **Silence, dans les deux cas** : débutant ; 65 ans et plus et « Me ménager » (`Moteur.versLourdInterdit` : le coach ne leur propose jamais du Lourd) ; retour de
-  coupure (`Moteur.coupureDuRetour`) ; un bloc en cours d'un autre dossier sur une même barre ; « Juste un carnet » ; un bloc déjà connu dans ce dossier.
+  coupure (`Moteur.coupureDuRetour`) ; semaine de mesure acceptée et pas finie ; un bloc en cours d'un autre dossier sur une même barre ; « Juste un carnet » ; un bloc déjà connu dans ce dossier.
 - **« Pas maintenant » est un vrai refus.** La carte ne revient pas pour ce programme, ni à 21 jours. Un programme refait garde la règle du 22/10 (21 jours et
   6 séances), mais la voie de l'historique reste fermée à qui a déjà refusé : refaire son programme le lendemain ne ramène pas la question.
 - **Rien n'est écrit dans les routines.** Accepter ouvre la feuille « Faire de ce dossier un programme » ; le bloc écrit une ligne datée par exercice

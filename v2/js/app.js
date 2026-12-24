@@ -23048,6 +23048,7 @@
       barres: faits.seancesRecentesDe(corpus(), barres, Generateur.CARTE_FENETRE_JOURS, ce),
       lourdInterdit: Moteur.versLourdInterdit({ menager: Profil.rythmeDe(p) === 'prudent', protegee: protegee }) !== null,
       enRetour: Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), ce) !== null,
+      enMesure: !!testDesCartes() && testDesCartes().fin >= jourDuJour(),   // semaine de mesure acceptée et pas finie
       dejaRefusee: !!p.carte_cycles_le,
       blocAilleurs: (local.blocs || []).some(function (b) {
         return !!b && b.dossier !== dossier && b === Moteur.blocEnCours(local.blocs, b.dossier) &&

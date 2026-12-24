@@ -1374,7 +1374,8 @@
   // après la PREMIÈRE séance de son programme. `barres` : `[{ slug, seances, jours }]`, les barres que le bloc change, avec leurs séances des
   // `CARTE_FENETRE_JOURS` derniers jours et l'étendue entre la première et la dernière. Tous ces seuils sont des conventions, aucune étude ne les donne.
   // Elle se tait aussi quand le coach ne propose jamais du Lourd (`lourdInterdit` : `Moteur.versLourdInterdit`), pendant un retour de coupure
-  // (`enRetour`). Un refus, même d'un programme d'avant (`dejaRefusee`), ferme cette voie rapide : il ne reste que les 21 jours d'un programme refait.
+  // (`enRetour`), et tant qu'une semaine de mesure acceptée n'est pas finie (`enMesure`) : le bloc réglerait ses charges sur des séances de test.
+  // Un refus, même d'un programme d'avant (`dejaRefusee`), ferme cette voie rapide : il ne reste que les 21 jours d'un programme refait.
   // Et quand un bloc d'un autre dossier tient déjà une de ces barres (`blocAilleurs`), rien : deux blocs, deux décharges.
   var CARTE_JOURS = 21, CARTE_SEANCES = 6;
   var CARTE_FENETRE_JOURS = 42, CARTE_BARRES = 2, CARTE_SEANCES_PAR_BARRE = 4;
@@ -1392,7 +1393,7 @@
   function carteCycles(e) {
     var x = e || {};
     if (!specialite(x.objectif).programme.cycles || x.estProgramme || x.carnet || x.dejaVue || x.debutant === true) return null;
-    if (x.lourdInterdit || x.enRetour || x.blocAilleurs) return null;
+    if (x.lourdInterdit || x.enRetour || x.enMesure || x.blocAilleurs) return null;
     if (programmeAssezSuivi(x)) return { barres: [] };
     var barres = Number(x.seancesDuDossier) >= 1 && !x.dejaRefusee ? barresConnues(x.barres) : [];
     return barres.length ? { barres: barres } : null;

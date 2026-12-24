@@ -112,7 +112,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['routinesDuDossier', 'exercicesDuDossier', 'nomsDuCatalogue', 'carteCyclesDuProfil', 'rendreCarteCycles', 'reporterLaCarteCycles'];
+const FONCTIONS = ['reponsesDesCartes', 'testDesCartes', 'jourDuJour', 'routinesDuDossier', 'exercicesDuDossier', 'nomsDuCatalogue', 'carteCyclesDuProfil', 'rendreCarteCycles', 'reporterLaCarteCycles'];
 
 // L'horloge de l'app : figée sur NOW (le code appelle `new Date()` sans argument).
 class DateFigee extends Date {
@@ -360,6 +360,17 @@ describe('le cycle dès la création', () => {
     expect(b.vue()).toBeNull();
     expect(carte(monde({ jours: 60, seances: 20, anciennete: '1_a_3_ans', dejaVue: true }))).toBeNull();
     expect(carte(nouveau({ profil: { carte_cycles_le: il_y_a(5).toISOString() } }))).toBeNull();   // refus d'AVANT le programme refait hier
+  });
+  test('silence tant que la semaine de mesure acceptée n’est pas finie, même après 21 jours et 6 séances ; elle revient ensuite', () => {
+    const jour = (n) => Moteur.jourCivil(il_y_a(n).toISOString());
+    const mesure = (debut, fin) => ({ cartes_semaine: { test: { r: 'oui', debut: jour(debut), fin: jour(fin) } } });
+    expect(carte(nouveau({ profil: mesure(3, -3) }))).toBeNull();
+    expect(carte(nouveau({ profil: mesure(6, 0) }))).toBeNull();        // le dernier jour en fait partie
+    expect(carte(nouveau({ profil: mesure(7, 1) }))).not.toBeNull();
+    const suivi = monde({ anciennete: '1_a_3_ans' });
+    expect(carte(suivi)).not.toBeNull();
+    Object.assign(suivi.profil, mesure(3, -3));
+    expect(carte(suivi)).toBeNull();
   });
   test('silence : débutant, « Me ménager », 65 ans et plus, retour de coupure, bloc en cours sur la même barre ailleurs', () => {
     expect(carte(nouveau({ profil: { anciennete: 'moins_1_an' } }))).toBeNull();

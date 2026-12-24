@@ -38,7 +38,7 @@ const RALENTI = 4;
 //   passer à l'exercice suivant (sa 1re série)      44        90    (≈ 2 600 ms)
 //   ouvrir la fiche d'un exercice                   42        85    (≈ 2 500 ms)
 //   valider une série au 5e exercice (24/12/2026)          8        14    (avant la correction : 18 et plus) : la suite de chaque exercice fini se recalculait à chaque série
-const PLAFONDS = { demarrer: 100, valider: 27, suivant: 90, tard: 14, fiche: 85 };
+const PLAFONDS = { demarrer: 100, valider: 27, suivant: 90, fiche: 85, tard: 14 };
 
 // L'ÉTALON : un travail fixe (tri de 40 000 nombres d'un générateur déterministe, texte, JSON), sans rien du DOM ni de l'app.
 const ETALON = () => { let x = 12345, s = 0; const l = []; for (let i = 0; i < 40000; i++) { x = (x * 1664525 + 1013904223) >>> 0; l.push(x); }
@@ -47,8 +47,8 @@ const GESTES = [
   ['demarrer', 'démarrer une séance (routine de 6 exercices)'],
   ['valider', 'valider une série (moyenne de 4)'],
   ['suivant', 'passer à l\'exercice suivant (sa 1re série)'],
-  ['tard', 'valider une série au 5e exercice (moyenne de 3)'],
-  ['fiche', 'ouvrir la fiche d\'un exercice']
+  ['fiche', 'ouvrir la fiche d\'un exercice'],
+  ['tard', 'valider une série au 5e exercice (moyenne de 3)']
 ];
 
 let x = 548; const alea = () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; };
@@ -185,6 +185,12 @@ async function passage(port, errs) {
     for (const k of [1, 2, 3, 4]) { val.push(await valider(k)); await confirmer(); await calme(page); }
     g.valider = Math.round(val.reduce((a, b) => a + b, 0) / val.length);
     g.suivant = await valider(6); await confirmer(); await calme(page);
+    g.fiche = await mesurer(page, () => document.querySelector('.nom-exo').click(),
+      () => { const v = document.getElementById('vue-exercice'); return !!v && !v.hidden && v.textContent.trim().length > 40; });
+    // Retour à la séance : le plan et ses mémos sont restés en place.
+    await calme(page); await page.evaluate(() => history.back());
+    await page.waitForFunction(() => { const v = document.getElementById('vue-exercice'); return !!v && v.hidden && document.querySelectorAll('.ligne-serie').length > 24; }, null, { timeout: 60000 });
+    await calme(page);
     // LE COÛT NE GRANDIT PAS AVEC LES EXERCICES FINIS : tout valider jusqu'à la chauffe du 5e exercice (ligne 20), puis mesurer ses trois premières séries (21 à 23 ; la dernière calcule la suite de l'exercice).
     // `--series` : chaque validation, une par une.
     g.series = [];
@@ -193,8 +199,6 @@ async function passage(port, errs) {
     for (const k of [21, 22, 23]) { tard.push(await valider(k)); g.series.push([k, tard[tard.length - 1]]); await confirmer(); await calme(page); }
     if (SERIES) for (let k = 24; k < 30; k++) { g.series.push([k, await valider(k)]); await confirmer(); await calme(page); }
     g.tard = Math.round(tard.reduce((a, b) => a + b, 0) / tard.length);
-    g.fiche = await mesurer(page, () => document.querySelector('.nom-exo').click(),
-      () => { const v = document.getElementById('vue-exercice'); return !!v && !v.hidden && v.textContent.trim().length > 40; });
     g.etalon = (etalonAvant + await etalonner()) / 2;   // avant ET après les gestes : une machine qui se charge en route se voit des deux côtés
     return g;
   } finally { await nav.close(); }

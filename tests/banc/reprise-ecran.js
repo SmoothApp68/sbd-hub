@@ -257,6 +257,8 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(!!militaire && /40/.test(militaire.champs[0]), '⚠️ le développé militaire, déjà refait, garde sa charge (40 kg)', JSON.stringify(militaire && militaire.champs));
     }, { retours: [{ jours: 31, sans: ['developpe-couche'] }] });
 
+    // Les bilans déjà annoncés : « Ton année est prête » passe devant les questions (une seule place), et la nuit du 1er janvier la carte attendrait son tour.
+    const an = new Date(Date.now()).getFullYear(), ANNONCES = [an - 1, an].reduce((l, a) => l.concat(String(a), Array.from({ length: 12 }, (_, m) => a + '-' + String(m + 1).padStart(2, '0'))), []);
     await scenario('H. Deux questions ajoutées après coup : la carte, les deux écrans, « Annuler », « Plus tard »', 0, async (b) => {
       await b.page.addInitScript((u) => { localStorage.setItem('th-v2-questionnaire-vu-' + u, '1'); }, U);   // le questionnaire ne s'ouvre pas seul
       const ecran = () => b.page.evaluate(() => { const v = document.getElementById('vue-questionnaire'); if (!v || v.hidden) return null;
@@ -270,6 +272,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(JSON.stringify((c.boutons || []).map((x) => x[0])) === JSON.stringify(['Répondre', 'Plus tard']), 'ses deux gestes', JSON.stringify(c.boutons));
       await b.photo('H1-carte');
       const dessinAvant = await dessin();
+      verifier(dessinAvant > 0, 'la semaine a un dessin', String(dessinAvant));
       await b.page.locator('#coach-accueil .eq-actions button', { hasText: 'Répondre' }).click();
       let e = await ecran();
       verifier(!!e && /Question 1 sur 2/i.test(e.texte) && /Tu es un homme ou une femme/.test(e.texte) && /Je préfère ne pas le dire/.test(e.texte) && e.passer === null, '⚠️ la première question, avec « Je préfère ne pas le dire »', JSON.stringify(e));
@@ -288,7 +291,12 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       const fin = b.cartes[b.cartes.length - 1] || {};
       verifier(!!(fin['question:sexe'] || {}).vu && !!(fin['question:supersets'] || {}).vu, 'chaque question garde sa marque', JSON.stringify(fin));
       await b.photo('H4-note');
+      // L'envoi de « Annuler » arrive avant le geste suivant. Sans cette attente, le banc tombe au hasard sur un défaut d'AVANT cette carte (`Profil.fusionnerParCle`) :
+      // même réponse redonnée et app fermée pendant l'envoi, la réponse se perd (signalé, à corriger dans sa PR).
+      const annule = b.page.waitForResponse((r) => /\/profiles\b/.test(r.url()) && r.request().method() !== 'GET' && /"cartes_semaine":\{\}/.test(r.request().postData() || ''), { timeout: 15000 }).catch(() => null);
       await b.page.locator('#coach-accueil button', { hasText: 'Annuler' }).click();
+      verifier(!!(await annule), '« Annuler » s’envoie : plus aucune marque');
+      await b.page.waitForTimeout(300);
       c = await b.carte();
       verifier(c.cle === 'questions', '⚠️ « Annuler » rend tout : la carte est de retour', JSON.stringify(c));
       verifier(dessinAvant === await dessin(), '⚠️ et le dessin d’avant avec elle', String(await dessin()));
@@ -297,14 +305,15 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       await b.accueil();
       c = await b.carte();
       verifier(c.cle !== 'questions', 'l’app rouverte : la carte attend', JSON.stringify(c));
-    }, { profil: { sexe: 'non_precise', supersets: null, cartes_semaine: {}, questionnaire_fait_le: null } });
+      // Une séance il y a trois minutes : la semaine affichée a un dessin quel que soit le jour où le banc tourne.
+    }, { profil: { bilans_annonces: ANNONCES, sexe: 'non_precise', supersets: null, cartes_semaine: {}, questionnaire_fait_le: null }, retours: [{ jours: 2.998 }] });
 
     await scenario('I. « Plus tard » il y a plus de sept jours : la relance, une seule question', 0, async (b) => {
       await b.accueil();
       const c = await b.carte();
       verifier(c.cle === 'questions' && /^J’ai une question de plus pour toi\./.test(c.fait || ''), '⚠️ la carte revient, au singulier', JSON.stringify(c));
       verifier(/Tu la retrouves dans ton Profil\./.test(await b.repondre(/^Plus tard$/) || ''), 'un second « Plus tard » : elle ne reviendra plus, et le dit');
-    }, { profil: (fin) => ({ supersets: null, cartes_semaine: { 'question:supersets': { tard: jourDe(fin - 6 * JOUR), fois: 1 } } }) });
+    }, { profil: (fin) => ({ bilans_annonces: ANNONCES, supersets: null, cartes_semaine: { 'question:supersets': { tard: jourDe(fin - 6 * JOUR), fois: 1 } } }) });
   } finally {
     await nav.close(); await new Promise((f) => serveur.close(f)); rendre && rendre();
   }

@@ -53,7 +53,7 @@ function bac(etat) {
     get: (t, k) => (k in t ? t[k] : typeof k === 'symbol' || k === 'undefined' ? undefined : bouchon())
   }));
   ['deconnecter', 'viderEtatDuCompte', 'oublierLaMemoireDuCompte', 'supprimerCompte', 'nouvelleGeneration', 'stockageSur',
-   'localVide', 'idUtilisateur', 'fermerVoile', 'viderPhotosFin', 'manqueNeuf', 'intentionNeuve', 'widgetInconnu']
+   'localVide', 'idUtilisateur', 'fermerVoile', 'viderPhotosFin', 'retirerPhotoFin', 'manqueNeuf', 'intentionNeuve', 'widgetInconnu']
     .forEach((n) => vm.runInContext(extraire(n), ctx));
   return { base, ctx, journal };
 }

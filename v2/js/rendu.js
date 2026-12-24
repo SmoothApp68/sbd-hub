@@ -8396,16 +8396,22 @@
 
   // 19/12/2026 — LES PHOTOS DE LA PAGE DE FIN : de petites vignettes sur UNE ligne (la page reste lisible une fois la photo prise)
   // et deux boutons. « Selfie » ouvre la caméra de devant ; « Photo » laisse le choix caméra ou galerie. Facultatives, jamais
-  // demandées. `vue.photos` : [{ url, selfie }] (déjà réduites, sans métadonnées) ; `surPhoto(fichier, selfie)`, `surRetirerPhoto(i)`.
+  // demandées. `vue.photos` : [{ url, selfie, illisible }] (réduites, sans métadonnées ; sans `url`, en préparation) ; `surPhoto(fichier, selfie)`, `surRetirerPhoto(i)`.
   function rendrePhotosFin(vue) {
     var ligne = el('div', 'photos-fin');
     ligne.setAttribute('aria-label', 'Photos de la séance');
     (vue.photos || []).forEach(function (p, i) {
       var v = el('div', 'photo-fin');
-      var img = el('img');
-      img.src = p.url;
-      img.alt = p.selfie ? 'Selfie de séance' : 'Photo de séance';
-      v.appendChild(img);
+      if (p.url) {
+        var img = el('img');
+        img.src = p.url;
+        img.alt = p.selfie ? 'Selfie de séance' : 'Photo de séance';
+        v.appendChild(img);
+      } else {
+        // PER-2 — choisie, pas encore réduite ; ou illisible, et alors elle se dit.
+        v.classList.add('photo-fin-attente');
+        v.appendChild(el('span', '', p.illisible ? 'Photo illisible' : 'Je prépare la photo'));
+      }
       var x = el('button', 'photo-fin-x', '\u00d7');
       x.type = 'button';
       x.setAttribute('aria-label', 'Retirer cette photo');

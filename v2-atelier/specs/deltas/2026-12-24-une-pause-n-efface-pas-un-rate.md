@@ -29,3 +29,5 @@ et le coach disait « Trois séances de suite, je baisse » à quelqu'un qui rem
 précède la pause ne mesure plus ce qui la suit (`suiteACetteCharge`, `auRetour`).
 
 Tests : `tests/unit/v2-pause-apres-un-rate.test.js`, mutations `tests/banc/mutations-pause-apres-un-rate.json`.
+
+La consigne qui rend la charge d’avant (`reprise_courte`) porte le niveau tenu AVANT le raté (`rateTenu.reps`), comme au retour d’un jour sans : « ta charge d’avant, sans rep de plus » est alors vrai (I162).

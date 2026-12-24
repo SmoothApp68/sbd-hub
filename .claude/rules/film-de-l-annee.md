@@ -1,6 +1,8 @@
 # Le film de l'année
 
 **Le film ne calcule rien, et les écrans d'avant sont son secours** (24/12/2026, `v2-atelier/specs/deltas/2026-12-24-film-de-l-annee.md`) : `THAnneeFilm.faits`
-(`v2/js/annee-film.js`) lit `Annee.ecrans3D` ; sans la scène qu'il faut, `null` et l'app joue `bilan3d.js`, qui ne se retire donc jamais. Un but s'ouvre par sa
-fiche (`filmDeLAnnee`), un objet par `OBJETS` et son fichier dans `v2/annee/`. Tout y est fonction du temps (`Film.dessiner(t)`) : la vidéo montre exactement
+(`v2/js/annee-film.js`) lit `Annee.ecrans3D` ; sans la scène qu'il faut, `null` et l'app joue `bilan3d.js`, qui ne se retire donc jamais. **Le film se choisit sur
+l'année vécue, jamais sur le but coché** (`2026-12-24-le-film-suit-l-annee.md`) : le film des charges, sinon « Le poids de l'année » (`v2/annee/masse.js`), sinon
+les écrans d'avant ; une scène que l'année n'a pas ne se joue pas. Un film neuf s'inscrit dans `SCENES` (`depart.js`) et se contrôle sur
+`tests/banc/fixtures/film-personnes.js`. Un objet s'ouvre par `OBJETS` et son fichier dans `v2/annee/`. Tout y est fonction du temps (`Film.dessiner(t)`) : la vidéo montre exactement
 l'écran. L'essai de vitesse passe AVANT la première image ; ne jamais l'écarter hors de `?film=essai`. Test : `tests/unit/v2-film-de-l-annee.test.js`.

@@ -234,5 +234,5 @@ var Film = (function () {
       // une image de chaque chapitre, sans la montrer : tout est déjà prêt quand le film part
       CHAPITRES.forEach(function (c) { dessiner(c.photo); }); if (etape) etape(1); });
   }
-  return { DUREE: DUREE, CHAPITRES: CHAPITRES, CHOCS: CHOCS, PASSAGES: PASSAGES, ecran: ecran, creer: creer, dessiner: dessiner, taille: taille, alleger: alleger, regard: regard, F: F, K: K, infos: function () { return R.info.render; }, L: function () { return [W, H]; } };
+  return { DUREE: DUREE, ESSAI: [8.4, 12.6, 17.4, 26.8, 33.4, 41.8], CHAPITRES: CHAPITRES, CHOCS: CHOCS, PASSAGES: PASSAGES, ecran: ecran, creer: creer, dessiner: dessiner, taille: taille, alleger: alleger, regard: regard, F: F, K: K, infos: function () { return R.info.render; }, L: function () { return [W, H]; } };
 })();

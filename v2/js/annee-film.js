@@ -13,12 +13,14 @@
   function A() { return racine.THAnnee || require('./annee.js'); }
 
   // ── les faits ──────────────────────────────────────────────────────────────────────────────────────────────────────
-  // Un disque du film vaut toujours un poids rond : le plus petit de 1, 2, 5, 10… qui tient en DISQUES_MAX disques (un téléphone n'en dessine pas plus).
-  var DISQUES_MAX = 3000, PLAQUES_MAX = 28;   // au-delà, les chiffres gravés sur la pile ne se lisent plus
+  // Un disque, une plaque du film vaut toujours un poids rond : le plus petit de 1, 2, 5, 10… (à partir de `depuis`) qui tient en tant de pièces (un téléphone n'en dessine pas plus).
+  var DISQUES_MAX = 3000, PIECES_MAX = 10000, PLAQUES_MAX = 28;   // au-delà, les chiffres gravés sur la pile ne se lisent plus
+  // Le cardio a sa scène à partir d'une demi-heure dans l'année : en dessous, c'est un échauffement, et la scène compte en heures (un repère chacune).
+  var CARDIO_MIN = 30;
   // Les objets que le film sait construire en disques (/annee/avion.js, /annee/locomotive.js) : les clés de `Bilans.ECHELLE`.
   var OBJETS = ['avion', 'locomotive'];
-  function kgParDisque(kg) {
-    for (var dix = 10; ; dix *= 10) for (var i = 0; i < 3; i++) { var u = [1, 2, 5][i] * dix; if (Math.round(kg / u) <= DISQUES_MAX) return u; }
+  function kgParPiece(kg, max, depuis) {
+    for (var dix = depuis; ; dix *= 10) for (var i = 0; i < 3; i++) { var u = [1, 2, 5][i] * dix; if (Math.round(kg / u) <= max) return u; }
   }
   function poidsDit(kg) { return kg === 1000 ? 'une tonne' : kg > 1000 ? kg / 1000 + ' tonnes' : M().kgTexte(kg); }
   function poidsGrave(kg) { return kg === 1000 ? '1 TONNE' : poidsDit(kg).toUpperCase(); }
@@ -27,28 +29,62 @@
     var d = M().typeQuiDomine(r), mots = d && M().DITS_DES_TYPES[d.cle];
     return d ? { n: r.types[0].n, quoi: d.fait, titre: mots.titre, dit: mots.phrase } : null;
   }
+  // LE FILM SE CHOISIT SUR L'ANNÉE VÉCUE, jamais sur le but coché : celui des charges si l'année a ses scènes, sinon « Le poids de l'année » (machines, haltères,
+  // petites années), sinon `null` et l'app joue le bilan d'avant. Chaque film lit les mêmes écrans ; ce qu'un écran n'a pas, sa scène ne se joue pas.
   function faits(vue) {
-    if (!M().specialiteDe(vue.objectif).filmDeLAnnee) return null;
-    var e = A().ecrans3D(vue), b = vue.bilan, par = {};
+    var e = A().ecrans3D(vue), par = {};
     if (e.sousPlancher || !e.ouverture) return null;
     e.contenu.forEach(function (x) { par[x.cle] = x.donnees; });
-    var t = par.tonnes, z = par.muscle, a = par.avance, m = par.medailles, c = par.charge, sa = c && c.salle;
-    if (!t || OBJETS.indexOf(t.objet.cle) < 0 || !z || z.zones.length < 2 || !m) return null;
-    if (!a || !(a.kind === 'barre' && a.disques.length || a.kind === 'machine' && a.pas > 0 && a.nb > 1 && a.nb <= PLAQUES_MAX)) return null;
+    if (!par.tonnes || !par.muscle || par.muscle.zones.length < 2) return null;
+    return desCharges(vue, e.ouverture.donnees, par) || duPoids(vue, e.ouverture.donnees, par);
+  }
+  // Ce que tous les films disent de la même façon : l'année, la personne, le jour, et le poids soulevé.
+  function communs(vue, o, t) {
+    var kg = vue.bilan.tete.kg, jour = o.pastille;
+    return { an: o.an, phrase: o.phrase, qui: o.pseudo, au: jour ? jour.replace(/^Au/, 'au').replace(new RegExp('\\s' + o.an + '$'), '') : '',
+      tete: { nom: 'Tes tonnes', dit: 'Tu as soulevé', valeur: Math.floor(kg / 1000), unite: 't', texte: M().tonnesTexte(kg), long: 'tonnes', note: t.note } };
+  }
+  function pileLisible(a) { return a.kind === 'machine' && a.pas > 0 && a.nb > 1 && a.nb <= PLAQUES_MAX; }
+  function titreDe(a) { return M().majuscule(a.exo.toLowerCase()); }
+
+  // LE FILM DES CHARGES (/annee/film.js) : une barre dont la charge a battu tout ce qui précède, un avion ou une locomotive de disques, des médailles.
+  function desCharges(vue, o, par) {
+    var b = vue.bilan, t = par.tonnes, z = par.muscle, a = par.avance, m = par.medailles, c = par.charge, sa = c && c.salle;
+    if (OBJETS.indexOf(t.objet.cle) < 0 || !m) return null;
+    if (!a || !(a.kind === 'barre' && a.disques.length || pileLisible(a))) return null;
     if (!c || c.variante !== 'barre' || !sa || !sa.disques || !sa.disques.length) return null;
-    var kg = b.tete.kg, u = kgParDisque(kg), o = t.objet, d = Math.round(o.masse * 1000 / u), an = e.ouverture.donnees.an, jour = e.ouverture.donnees.pastille;
-    return {
-      an: an, sexe: vue.sexe === 'femme' ? 'femme' : 'homme', phrase: e.ouverture.donnees.phrase, qui: e.ouverture.donnees.pseudo,
-      au: jour ? jour.replace(/^Au/, 'au').replace(new RegExp('\\s' + an + '$'), '') : '',
-      disques: Math.round(kg / u), par: u / 1000, tete: { nom: 'Tes tonnes', dit: 'Tu as soulevé', valeur: Math.floor(kg / 1000), unite: 't', texte: M().tonnesTexte(kg), long: 'tonnes', note: t.note },
-      disque: 'Un disque = ' + poidsDit(u), gravure: poidsGrave(u),
-      objet: { genre: o.cle, n: o.n, disques: d, texte: t.phrase, note: o.legende + ', soit ' + M().nombreGroupe(d) + ' disques' },
+    var kg = b.tete.kg, u = kgParPiece(kg, DISQUES_MAX, 10), ob = t.objet, d = Math.round(ob.masse * 1000 / u), n = Math.round(kg / u);
+    return Object.assign(communs(vue, o, t), {
+      genre: 'charges', sexe: vue.sexe === 'femme' ? 'femme' : 'homme', choisir: !!vue.surSilhouette, attente: 'Je prépare tes ' + M().nombreGroupe(n) + ' disques.',
+      disques: n, par: u / 1000, disque: 'Un disque = ' + poidsDit(u), gravure: poidsGrave(u),
+      objet: { genre: ob.cle, n: ob.n, disques: d, texte: t.phrase, note: ob.legende + ', soit ' + M().nombreGroupe(d) + ' disques' },
       zones: z.zones.map(function (x) { return [x.cle, x.libelle, x.pct]; }), cardio: b.cardio ? 'Et ' + M().dureeEnMinutes(b.cardio) + ' de cardio.' : '',
-      avance: Object.assign({ titre: M().majuscule(a.exo.toLowerCase()), de: a.a, a: a.b, reps: a.repsTxt, gain: a.pill, dates: a.dates },
+      avance: Object.assign({ titre: titreDe(a), de: a.a, a: a.b, reps: a.repsTxt, gain: a.pill, dates: a.dates },
         a.kind === 'machine' ? { genre: 'pile', pas: a.pas, plaques: a.nb } : { genre: 'barre', barre: a.barre, disques: a.disques }),
       medailles: { total: m.total, titre: 'Tes records de toujours', tete: typeDeTete(vue.repartition) },
       charge: { genre: 'barre', titre: c.titre, de: c.kg0, a: c.kg1, barre: sa.barre, disques: sa.disques, quand: c.quand, vie: c.vieVraie ? c.vie : '' }
-    };
+    });
+  }
+
+  // LE POIDS DE L'ANNÉE (/annee/masse.js) : tout ce qui a été soulevé, en plaques et en haltères, sur une seule machine. Le poids d'une pièce suit l'année ; l'exercice
+  // qui a avancé, le cardio et les médailles n'ont leur scène que s'ils existent. Les muscles vont du moins au plus travaillé : la caméra monte.
+  function duPoids(vue, o, par) {
+    var b = vue.bilan, t = par.tonnes, a = par.avance, m = par.medailles, kg = b.tete.kg, u = kgParPiece(kg, PIECES_MAX, 1), tete = typeDeTete(vue.repartition);
+    var muscles = par.muscle.zones.filter(function (x) { return x.pct > 0; }).map(function (x) { return [x.libelle, x.pct]; }).reverse();
+    if (muscles.length < 2) return null;
+    return Object.assign(communs(vue, o, t), {
+      genre: 'poids', attente: 'Je prépare ton année.', pieces: Math.round(kg / u), pieceDite: M().kgTexte(u), unite: 'Une plaque ou un haltère = ' + poidsDit(u), muscles: muscles,
+      avance: avanceDuPoids(a), cardio: b.cardio >= CARDIO_MIN ? b.cardio : null, medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
+    });
+  }
+  // L'exercice qui a avancé, selon ce qui le charge : la pile, la paire d'haltères, la barre. Ailleurs (lest, pas irrégulier), pas de scène.
+  function avanceDuPoids(a) {
+    var x = a && { titre: titreDe(a), de: a.a, a: a.b, reps: M().repsTexte(a.reps) };
+    if (!x) return null;
+    if (pileLisible(a)) return Object.assign(x, { genre: 'pile', pas: a.pas, plaques: a.nb });
+    if (a.kind === 'halteres' && a.pas > 0) return Object.assign(x, { genre: 'halteres', crans: Math.round((a.b - a.a) / a.pas) });
+    if (a.kind === 'barre' && a.disques.length) return Object.assign(x, { genre: 'barre', barre: a.barre, disques: a.disques });
+    return null;
   }
   // Les écrans que le film n'a pas et que la personne a demandés (son contrat Winter Arc, « Ton corps ») : ils se jouent après lui.
   function suite(vue) { var e = A().ecrans3D(vue); return (e.winter ? [e.winter] : []).concat(e.corps); }
@@ -57,11 +93,12 @@
   var SVG = { quitter: '<path d="M6 6l12 12M18 6 6 18"/>', son: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path id="ondes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', partage: '<path d="M12 15V4M8 7.5 12 3.5l4 4M5 13v6.5h14V13"/>' };
   function rond(id, nom, dessin, classe) { return '<button type="button" class="rond' + (classe || '') + '" id="' + id + '" aria-label="' + nom + '"><svg viewBox="0 0 24 24">' + SVG[dessin] + '</svg></button>'; }
   function bouton(id, mot, classe, cache) { return '<button type="button" class="' + classe + '" id="' + id + '"' + (cache ? ' hidden' : '') + '>' + mot + '</button>'; }
-  // Le document du film. Aucun mot de la personne n'entre dans ce texte : les faits passent par message, et se dessinent dans l'image.
+  // Le document du film. Aucun mot de la personne n'entre dans ce texte (`attente` est écrit plus haut) : les faits passent par message, et se dessinent dans l'image.
   function documentDuFilm(f) {
     return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
       '<link rel="stylesheet" href="/annee/film.css"></head><body><div id="cadre"><canvas id="c" role="img" aria-label="Ton année en 3D"></canvas><div id="zone"></div><p id="note" hidden></p><div id="barres" hidden></div>' +
-      '<div class="voile" id="depart"><h1>Ton année ' + Number(f.an) + '</h1><p id="dit">Je prépare tes ' + M().nombreGroupe(f.disques) + ' disques.</p><div class="jauge" id="avance"><b class="trait"></b></div>' +
+      '<div class="voile" id="depart"><h1>Ton année ' + Number(f.an) + '</h1><p id="dit">' + f.attente + '</p><div class="jauge" id="avance"><b class="trait"></b></div>' +
+        (f.choisir ? '<div id="silhouette" hidden><p>Ta silhouette</p><div class="deux">' + bouton('homme', 'Homme', 'fin') + bouton('femme', 'Femme', 'fin') + '</div></div>' : '') +
         bouton('go', 'Lancer avec le son', 'gros', true) + bouton('gomuet', 'Lancer sans le son', 'fin', true) + '</div>' +
       '<div class="voile" id="fin" hidden>' + bouton('suite', 'Voir la suite', 'gros', true) + '<div class="deux">' + bouton('fpart', 'Partager', 'gros') + bouton('revoir', 'Revoir', 'fin') + '</div><small id="mesure"></small></div>' +
       rond('quitter', 'Fermer', 'quitter', ' coin') + '<div class="coin" id="haut" hidden>' + rond('bson', 'Couper ou remettre le son', 'son') + rond('bpart', 'Partager', 'partage') + '</div>' +
@@ -70,7 +107,7 @@
         bouton('envoyer', 'Envoyer', 'gros', true) + bouton('ferme', 'Fermer', 'fin') + '</div>' +
       '</div><script src="/annee/depart.js"><\/script></body></html>';
   }
-  // `opts` : { faits, reglages: { essai, suite }, envoyer(blob, nom), surRepli(raison, cle), surSuite(), surFermer(ailleurs) }
+  // `opts` : { faits, reglages: { essai, suite }, envoyer(blob, nom), surRepli(raison, cle), surSuite(), surSilhouette(sexe), surFermer(ailleurs) }
   function ouvrir(hote, opts) {
     var doc = racine.document, f = doc.createElement('iframe'), fini = false, veille = null, envoi = null;
     f.className = 'film'; f.title = 'Ton année en 3D';
@@ -89,6 +126,7 @@
       if (m.film === 'present') { while (f.nextSibling) hote.removeChild(f.nextSibling); attendre(ATTENTE_PRET, 'les scènes'); dire('faits', { faits: opts.faits, reglages: opts.reglages }); }
       else if (m.film === 'pret') { clearTimeout(veille); hote.dataset.film = JSON.stringify({ ms: m.ms, echelle: m.echelle, leger: m.leger }); f.contentWindow.focus(); }
       else if (m.film === 'repli') finir(function () { opts.surRepli(m.raison, m.cle || null); });
+      else if (m.film === 'silhouette' && (m.sexe === 'homme' || m.sexe === 'femme')) { if (m.sexe === opts.faits.sexe) opts.surSilhouette(m.sexe); else finir(function () { opts.surSilhouette(m.sexe); }); }
       else if (m.film === 'suite') finir(opts.surSuite);
       else if (m.film === 'fermer') fermer();
       else if (m.film === 'fichier' && m.data instanceof racine.Blob) {
@@ -106,7 +144,7 @@
     return { fermer: fermer };
   }
 
-  var api = { faits: faits, suite: suite, ouvrir: ouvrir, documentDuFilm: documentDuFilm, kgParDisque: kgParDisque, OBJETS: OBJETS, DISQUES_MAX: DISQUES_MAX };
+  var api = { faits: faits, suite: suite, ouvrir: ouvrir, documentDuFilm: documentDuFilm, kgParPiece: kgParPiece, OBJETS: OBJETS, DISQUES_MAX: DISQUES_MAX, PIECES_MAX: PIECES_MAX };
   racine.THAnneeFilm = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -2613,11 +2613,12 @@
   // 218 — la silhouette du bonhomme (Homme / Femme) : une préférence PAR APPAREIL, jamais en base. Sans choix sur cet appareil, le sexe du
   // profil ; non précisé, la silhouette par défaut.
   var CLE_SILHOUETTE = 'th-silhouette';
-  function lireSilhouette() {
+  function silhouetteDite() {
     var choisie = null;
     try { choisie = racine.localStorage.getItem(CLE_SILHOUETTE); } catch (e) { /* sans stockage : le profil */ }
-    return Silhouettes.sexeValide(choisie || (profil && profil.sexe));
+    return choisie || (profil && profil.sexe);
   }
+  function lireSilhouette() { return Silhouettes.sexeValide(silhouetteDite()); }
   function poserSilhouette(sexe) {
     try { racine.localStorage.setItem(CLE_SILHOUETTE, Silhouettes.sexeValide(sexe)); } catch (e) { /* tant pis : le choix ne dure que le temps de l'écran */ }
   }
@@ -2978,6 +2979,7 @@
       aujourdhui: Moteur.jourCivil(new Date()),   // PR 6 des mots : « ce mois-ci », « cet été » ne se disent que si la période contient ce jour
       qui: profil && profil.username ? profil.username : '',
       sexe: lireSilhouette(),   // 268 (F) — le sexe du dessin du mois : la préférence de l'appareil
+      surSilhouette: silhouetteDite() === lireSilhouette() ? null : poserSilhouette,   // jamais dit : le film à statue le demande avant de partir (24/12/2026)
       jeu: jeu,
       surDetail: afficherParcours,
       surFermer: o.surFermer || null,

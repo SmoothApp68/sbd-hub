@@ -51,7 +51,7 @@ describe('M26 — le bonhomme des muscles', () => {
     expect(carte({ surSexe: rien }).querySelector('.bh-sexe')).not.toBeNull();
   });
   test('la silhouette : le choix de l’appareil, sinon le profil, sinon celle par défaut', () => {
-    const lue = (stock, sexe) => bac(['lireSilhouette'], { racine: { localStorage: { getItem: () => stock } }, CLE_SILHOUETTE: 'x', Silhouettes, profil: { sexe } }).lireSilhouette();
+    const lue = (stock, sexe) => bac(['silhouetteDite', 'lireSilhouette'], { racine: { localStorage: { getItem: () => stock } }, CLE_SILHOUETTE: 'x', Silhouettes, profil: { sexe } }).lireSilhouette();
     expect(lue(null, 'femme')).toBe('femme');
     expect(lue('homme', 'femme')).toBe('homme');
     expect(lue(null, 'non_precise')).toBe(Silhouettes.DEFAUT);

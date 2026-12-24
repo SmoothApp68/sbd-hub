@@ -1296,6 +1296,8 @@
           etat.interne = null; hote.dataset.repli = raison; patienter();
           enEcrans(sequence, Math.max(0, sequence.findIndex(function (e) { return e.cle === ou; })));
         },
+        // la statue choisie avant le départ : gardée, et le film repart avec elle si ce n'est pas celle qui est chargée
+        surSilhouette: function (sexe) { vue.surSilhouette(sexe); vue = Object.assign({}, vue, { surSilhouette: null, sexe: sexe }); if (sexe !== faits.sexe) { patienter(); enFilm(); } },
         surSuite: function () { etat.interne = null; patienter(); enEcrans(suite); },
         surFermer: function (ailleurs) { etat.ferme = true; quitter(vue, ailleurs); }
       });

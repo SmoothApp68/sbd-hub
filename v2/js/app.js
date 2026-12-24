@@ -133,6 +133,7 @@
   async function viderEtatDuCompte(pour, ancien, nouveau, portee, effacer) {
     var pasEfface = false;
     var surLeDisque = pour === 'changement' || pour === 'quitter';
+    if (surLeDisque) oublierLaMontre();   // le choix de sa montre part avec la personne
     // 59-5 — ce qui était en vol pour le compte qui part n'écrira plus. 23/12/2026 — À CHAQUE FOIS QUE LA MÉMOIRE SE VIDE, pas
     // seulement quand le disque se vide : une vidange en vol à la fin de la session réécrivait la file, vidée en mémoire,
     // par-dessus celle du disque (les séances faites hors ligne étaient perdues).
@@ -8232,6 +8233,17 @@
   function montre() { return montreDuNavigateur.etat() === 'eteint' && montreAndroid.possible() ? montreAndroid : montreDuNavigateur; }
   function seanceAMesurer() { return seance && seance.statut === Seance.EN_COURS && !enEdition() ? seance : null; }
 
+  // LE CHOIX D'UNE MONTRE APPARTIENT À UN COMPTE (24/12/2026, MED-1). L'app Android la retient sans savoir pour qui : la page le sait, et une
+  // montre choisie par un autre s'oublie au lieu de se relier seule. La clé part avec les réglages du compte (« Quitter », changement de compte).
+  var CLE_MONTRE_DE = 'th-v2-montre-de';
+  function montreDeCeCompte() {
+    try { return !!userId() && racine.localStorage.getItem(CLE_MONTRE_DE) === userId(); } catch (e) { return false; }
+  }
+  function oublierLaMontre() { montreDuNavigateur.oublier(); montreAndroid.oublier(); }
+  function oublierLaMontreDUnAutre() {
+    var m = montre();
+    if (userId() && m.connue() && !montreDeCeCompte()) m.oublier();
+  }
   function laMontreChange() {
     erreurPouls = montre().etat() === 'eteint' && seanceAMesurer() ? montre().raison() : '';
     suivreLaMontre();
@@ -8239,6 +8251,7 @@
   // Tout ce qui peut changer la montre passe ici : la séance en cours est relue, son écran s'ouvre, l'enveloppe Android parle, la liaison change.
   function suivreLaMontre() {
     if (!seanceLue) return;   // on ne sait pas encore quelle séance est en cours : ni lancer, ni couper
+    oublierLaMontreDUnAutre();
     var s = seanceAMesurer(), m = montre();
     if (m.etat() !== 'eteint' && (!s || m.seance() !== s.id)) {
       if (!pouls || pouls.id !== m.seance()) { m.arreter(); return; }   // l'app s'est rouverte sur autre chose : plus personne à mesurer
@@ -8274,6 +8287,8 @@
     var s = seanceAMesurer();
     if (!s || !userId()) return;
     erreurPouls = ''; montreSuivie = s.id;
+    oublierLaMontreDUnAutre();
+    try { racine.localStorage.setItem(CLE_MONTRE_DE, userId()); } catch (e) { /* stockage refusé : la montre se rechoisira à la séance suivante */ }
     // Le toucher ouvre la liste d'appareils TOUT DE SUITE : le navigateur l'exige.
     var connexion = montre().connecter(s.id);
     ouvrirLePouls(s);

@@ -37,6 +37,7 @@ async function androidTient(ctx, base) {
       E.points = E.points.filter((p) => p[0] > o.depuis);
       if (o.montre === 'demarrer') { E.m = Object.assign(E.m, { etat: 'recherche', seance: o.seance }); E.dire(); }
       if (o.montre === 'lire') E.dire(true);
+      if (o.montre === 'oublier') { Object.assign(E.m, { etat: 'eteint', nom: '', connue: false }); delete E.m.seance; E.points = []; E.dire(); }
       if (o.montre === 'arreter') { E.dire(true); E.m = Object.assign(E.m, { etat: 'eteint', nom: '' }); delete E.m.seance; E.points = []; E.dire(); }
     };
     // Le plus tôt possible : l'enveloppe parle souvent avant que la page ait relu la séance en cours.
@@ -71,6 +72,19 @@ async function androidTient(ctx, base) {
   const range = await page.evaluate((u) => new Promise((ok) => { const r = indexedDB.open('trainhub-pouls-' + u); r.onsuccess = () => { const q = r.result.transaction('pouls').objectStore('pouls').getAll(); q.onsuccess = () => ok(q.result.map((x) => [x.points.length, x.points[x.points.length - 1].bpm])); }; }), U);
   verifier(JSON.stringify(range) === '[[91,171]]', 'app Android : la dernière mesure, encore dans l’enveloppe, est rangée avec la séance', JSON.stringify(range));
   verifier((await ordres()).some((o) => o.montre === 'arreter'), 'app Android : la montre est lâchée à la fin');
+  // Le téléphone a changé de mains : la montre retenue a été choisie par un autre compte. Elle s'oublie, elle ne se relie pas seule.
+  await page.evaluate(() => localStorage.setItem('th-v2-montre-de', '99999999-0000-4000-8000-000000000000'));
+  await page.goto(base + '/saisie?enveloppe=5', { waitUntil: 'load' });
+  await page.waitForSelector('button.demarrer', { timeout: 60000 });
+  await page.evaluate(() => document.querySelector('button.demarrer').click());
+  await page.waitForFunction(() => document.querySelectorAll('#vue-seance .ligne-serie').length > 0, null, { timeout: 30000 });
+  await page.waitForTimeout(500);
+  const autre = (await ordres()).map((o) => o.montre);
+  verifier(autre.includes('oublier') && !autre.includes('demarrer') && await texte(page, '.bandeau-montre') === '', 'app Android : la montre d’un autre compte s’oublie, elle ne se relie jamais seule', JSON.stringify(autre));
+  // Choisie par ce compte : elle est à lui, et la séance suivante la retrouve.
+  await page.locator('#bandeau-seance button', { hasText: '⋯' }).click();
+  await page.waitForSelector('.menu-montre'); await page.locator('.menu-montre').click();
+  verifier(await page.evaluate((u) => localStorage.getItem('th-v2-montre-de') === u, U) && (await ordres()).some((o) => o.montre === 'demarrer'), 'app Android : la montre choisie porte le compte qui l’a choisie', JSON.stringify(await ordres()));
 }
 
 (async () => {

@@ -1093,6 +1093,19 @@
                groupes: Semaine.repartitionParGroupe(liste.map(function (m) { return m.serie; }), c.exercices)
                  .map(function (g) { return { cle: g.groupe, libelle: g.libelle, n: g.series }; }) };
     }
+    // « TES MÉDAILLES », dans Progression (24/12/2026) : la répartition de l'année en cours, ou de la précédente tant que la nouvelle n'en a aucune ;
+    // `null` sans médaille. Les listes courtes de l'écran : les types d'abord ; l'exercice et le groupe seulement quand il y a assez de médailles.
+    // La part d'un groupe se lit en médailles entières.
+    var LIGNES_DE_TYPES = 4, LIGNES_DE_LISTE = 3;
+    function medaillesDuSommaire(c, maintenant) {
+      var an = maintenant.getFullYear(), r = null;
+      [an, an - 1].some(function (a) { an = a; r = repartitionDesMedailles(c, a + '-01-01', a + '-12-31'); return r.total > 0; });
+      if (!r.total) return null;
+      var assez = r.total >= Modele.MEDAILLES_POUR_UNE_PHRASE;
+      var groupes = r.groupes.map(function (g) { return { cle: g.cle, libelle: g.libelle, n: Math.round(g.n) }; }).filter(function (g) { return g.n > 0; });
+      return { an: an, total: r.total, domine: Modele.typeQuiDomine(r), types: r.types.slice(0, LIGNES_DE_TYPES),
+               exercices: assez ? r.exercices.slice(0, LIGNES_DE_LISTE) : [], groupes: assez ? groupes.slice(0, LIGNES_DE_LISTE) : [] };
+    }
     // Deux séries d'un même exercice : la plus lourde (une aide est négative), puis le plus de reps, puis la plus longue, puis la plus loin.
     function serieMeilleureQue(a, b) {
       var cles = ['charge_kg', 'reps', 'duree_s', 'distance_m'];
@@ -1220,7 +1233,7 @@
         // 119 (E12) — le cardio et les sorties (des séries de travail qui ne sont pas de la musculation) : ce qui a été
         // fait, dans sa mesure (`faitDeLExercice` → `Modele.formatMesure`).
         cardio: ordre.filter(function (slug) {
-          return exosFaits.indexOf(slug) < 0 && parSlug[slug].some(function (x) { return Modele.estTravail(x); });
+          return exosFaits.indexOf(slug) < 0 && parSlug[slug].some(function (x) { return Modele.compteAuVolume(x); });
         }).map(function (slug) { return { slug: slug, nom: nomDe(slug), fait: faitDeLExercice(parSlug[slug]) }; }),
         records: recordsDuJour(c, seance, { avecPhrase: true }),
         mieux: mieuxDuJour(c, seance),
@@ -1548,13 +1561,14 @@
     // que soit le nombre de ses records ; ses types dans l'ordre de la phrase
     // (`ORDRE_DES_TYPES`). Rien n'est recalculé : la mesure se relit sur la ligne
     // qui la porte (« 80 kg × 5 »), le nom sur le catalogue.
+    function avecSaCharge(mesure, l) { if (Number(l.charge) > 0) mesure.charge_kg = l.charge; return mesure; }   // une charge portée se dit avec sa charge
     function mesureDuRecord(ls) {
       var de = function (t) { return ls.filter(function (l) { return l.type === t; })[0] || null; };
       var l;
       if ((l = de('charge_a_reps'))) return { charge_kg: l.valeur, reps: l.reps };
       if ((l = de('reps_a_charge'))) return { charge_kg: l.charge, reps: l.valeur };
-      if ((l = de('duree_s'))) return { duree_s: l.valeur };
-      if ((l = de('distance_m'))) return { distance_m: l.valeur };
+      if ((l = de('duree_s'))) return avecSaCharge({ duree_s: l.valeur }, l);
+      if ((l = de('distance_m'))) return avecSaCharge({ distance_m: l.valeur }, l);
       if ((l = de('denivele_m'))) return { denivele_m: l.valeur };
       if ((l = de('etages'))) return { etages: l.valeur };
       if ((l = de('charge_max')) || (l = de('cap'))) return { charge_kg: l.valeur };
@@ -2147,6 +2161,26 @@
         if (new Date(s.debut).getTime() < t0) return false;
         return (c.seriesDe(s.id) || []).some(function (x) { return Modele.estTravail(x); });
       }).length;
+    }
+
+    // 24/12/2026 (la même carte, dès la création) — CE QU'ON SAIT DÉJÀ DE CES EXERCICES : par `slug`, ses séances terminées avec au moins une série de
+    // travail dans les `jours` derniers jours avant `aujourdhui`, et l'étendue en jours entre la première et la dernière. Un fait ; les seuils sont au
+    // générateur (`Generateur.carteCycles`).
+    function seancesRecentesDe(c, slugs, jours, aujourdhui) {
+      var vus = {};
+      (slugs || []).forEach(function (s) { vus[s] = []; });
+      seancesTerminees(c).forEach(function (s) {
+        var n = racine.THProfil.joursDepuis(s.debut, aujourdhui);
+        if (n === null || n < 0 || n > jours) return;
+        var ici = {};
+        (c.seriesDe(s.id) || []).forEach(function (x) {
+          if (x && Array.isArray(vus[x.exercise_slug]) && !ici[x.exercise_slug] && Modele.estTravail(x)) { ici[x.exercise_slug] = true; vus[x.exercise_slug].push(n); }
+        });
+      });
+      return Object.keys(vus).map(function (slug) {
+        var l = vus[slug];
+        return { slug: slug, seances: l.length, jours: l.length ? Math.max.apply(null, l) - Math.min.apply(null, l) : 0 };
+      });
     }
 
     // ── 99 (MOTEUR §9.24) — LA SEMAINE DU PROGRAMME : ce qui a été fait ─────
@@ -2983,6 +3017,15 @@
       return { genre: champ === 'reps' && n !== null ? 'reps_invalides' : (n === null ? 'illisible' : (champ === 'charge_kg' ? 'charge_negative' : 'valeur_negative')), champ: champ, refus: true, texte: dit, boutons: [] };
     }
 
+    // 23/12/2026 — UNE DISTANCE DE 0 N'EXISTE PAS (`BORNES_DES_COLONNES`) : tue, elle laissait la case vide et le ✓ prenait le chiffre gris.
+    // Jugée à la sortie de la case, jamais pendant la frappe (« 0 » commence « 0,5 »). Les champs en plus se taisent : 0 étage, c'est aucun.
+    function refusDeBorne(champ, valeur) {
+      var c = Modele.champDeMesure(champ), n = Modele.lireNombre(valeur);
+      if (!c || c.saisie !== 'nombre' || c.facultatif || n === null || n < 0) return null;
+      if (Modele.borneDeColonne(c.cle, Math.round(n * c.facteur)) !== null) return null;
+      return { genre: 'hors_borne', champ: champ, refus: true, texte: 'Pas de 0 ici.', boutons: [] };
+    }
+
     function vraisemblanceDeLaSerie(saisie, contexte) {
       var s = saisie || {}, c = contexte || {};
       var reps = nombreOuNul(s.reps), charge = nombreOuNul(s.charge);
@@ -3397,7 +3440,7 @@
       essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,
-      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, aUneChargeAReprendre: aUneChargeAReprendre,
+      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, aUneChargeAReprendre: aUneChargeAReprendre, seancesRecentesDe: seancesRecentesDe,
       exercicesDeProgression: exercicesDeProgression,
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,
@@ -3417,6 +3460,7 @@
       recordsDeLaSerie: recordsDeLaSerie,
       medaillesDeLaListe: medaillesDeLaListe,
       repartitionDesMedailles: repartitionDesMedailles,
+      medaillesDuSommaire: medaillesDuSommaire,
       ancienRecordDeLExercice: ancienRecordDeLExercice,
       recordsDuJour: recordsDuJour,
       recapDeLaSeance: recapDeLaSeance,
@@ -3435,7 +3479,7 @@
       nomsDesRecordsDeLaSeance: nomsDesRecordsDeLaSeance,
       nomsDesRecordsDuJournal: nomsDesRecordsDuJournal,
       donneesDuRecordAPartager: donneesDuRecordAPartager,
-      vraisemblanceDeLaSerie: vraisemblanceDeLaSerie, refusDeSaisie: refusDeSaisie,
+      vraisemblanceDeLaSerie: vraisemblanceDeLaSerie, refusDeSaisie: refusDeSaisie, refusDeBorne: refusDeBorne,
       questionDuRecord: questionDuRecord,
       GENRES_DE_QUESTION: GENRES_DE_QUESTION,
       CONFIRMATIONS_POUR_APPRENDRE: CONFIRMATIONS_POUR_APPRENDRE,

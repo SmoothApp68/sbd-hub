@@ -129,6 +129,61 @@ describe('« Machine prise » ne vaut que pour ce jour-là', () => {
     expect(dit(v)).toEqual(['retire curl', 'ajoute curl_poulie']);
     expect(v.voulues.map((x) => x.exercise_slug)).toEqual(['couche', 'curl_poulie', 'triceps']);
   });
+  // 24/12/2026 (relecture, NEC-1) — vu dans l'app : « Machine prise » sur un exercice, puis retour à lui quand la machine se libère. La fin disait « retiré », et
+  // « Reporter sur la routine » effaçait de la routine un exercice fait en entier.
+  describe('la machine se libère : revenir à son exercice ferme la suite', () => {
+    const suite = (gestes, r) => gestes.reduce((s, [geste, vers]) => depanner(s, 1, vers, geste), neuve(r));
+    const MP = 'machine_prise', R = 'remplacement';
+    test('DISCRIMINANT — aller-retour par « Machine prise » : aucun écart, et la routine garde sa ligne, son repos et sa note', () => {
+      const r = ROUTINE({ note: 'coudes serrés', repos_cible_s: 60 });
+      const s = suite([[MP, 'curl_poulie'], [MP, 'curl']], r);
+      expect(s.exercices.map((e) => e.exercise_slug)).toEqual(['couche', 'curl', 'triceps']);
+      const v = S.ecartsRoutine(finie(s), r);
+      expect(dit(v)).toEqual([]);
+      expect(ecrit(v)).toEqual([['r-couche', 'couche', 90, null], ['r-curl', 'curl', 60, 'coudes serrés'], ['r-triceps', 'triceps', 90, null]]);
+    });
+    test('DISCRIMINANT — deux dépannages de suite, puis le retour ; le retour par « Remplacer » ; l’aller par « Remplacer » : la routine est telle quelle', () => {
+      [[[MP, 'curl_poulie'], [MP, 'curl_machine'], [MP, 'curl']],
+        [[MP, 'curl_poulie'], [R, 'curl']],
+        [[R, 'curl_poulie'], [MP, 'curl']],
+        [[R, 'curl_poulie'], [R, 'curl']],
+        [[MP, 'curl_poulie'], [R, 'curl_machine'], [R, 'curl']]].forEach((gestes) => {
+        const v = S.ecartsRoutine(finie(suite(gestes)), ROUTINE());
+        expect([gestes.join(' / '), dit(v), v.voulues.map((x) => x.exercise_slug)]).toEqual([gestes.join(' / '), [], ['couche', 'curl', 'triceps']]);
+      });
+    });
+    test('un geste qui repart de l’exercice revenu repart de zéro : un vrai « Remplacer » se propose, une machine prise ne se propose pas', () => {
+      expect(dit(S.ecartsRoutine(finie(suite([[MP, 'curl_poulie'], [MP, 'curl'], [R, 'curl_machine']])), ROUTINE()))).toEqual(['retire curl', 'ajoute curl_machine']);
+      expect(dit(S.ecartsRoutine(finie(suite([[MP, 'curl_poulie'], [MP, 'curl'], [MP, 'curl_machine']])), ROUTINE()))).toEqual([]);
+    });
+    test('revenir au REMPLAÇANT choisi (pas à l’exercice de la routine) : le remplacement reste proposé, une seule fois', () => {
+      // « Remplacer » curl → poulie, machine prise poulie → machine, la poulie se libère : la personne voulait la poulie.
+      const v = S.ecartsRoutine(finie(suite([[R, 'curl_poulie'], [MP, 'curl_machine'], [MP, 'curl_poulie']])), ROUTINE());
+      expect(dit(v)).toEqual(['retire curl', 'ajoute curl_poulie']);
+      expect(v.voulues.map((x) => x.exercise_slug)).toEqual(['couche', 'curl_poulie', 'triceps']);
+    });
+    test('LA GARDE DE PRINCIPE — toutes les suites de trois gestes : un exercice de la routine présent dans la séance n’est jamais « retiré », et reste dans ce qui s’écrirait', () => {
+      const cibles = ['curl', 'curl_poulie', 'curl_machine'], gestes = [MP, R];
+      let jouees = 0;
+      const jouer = (s, reste, trace) => {
+        const v = S.ecartsRoutine(finie(s), ROUTINE());
+        const presents = s.exercices.map((e) => e.exercise_slug);
+        ['couche', 'curl', 'triceps'].filter((x) => presents.indexOf(x) >= 0).forEach((x) => {
+          expect([trace, dit(v).indexOf('retire ' + x), v.voulues.some((l) => l.exercise_slug === x)]).toEqual([trace, -1, true]);
+        });
+        // Ce que la fin propose d'ajouter est dans la séance, ou y a été choisi par un vrai « Remplacer » puis dépanné : jamais un exercice sorti de nulle part.
+        dit(v).filter((d) => d.indexOf('ajoute ') === 0).forEach((d) => expect([trace, trace.indexOf(R + '>' + d.slice(7)) >= 0]).toEqual([trace, true]));
+        jouees++;
+        if (!reste) return;
+        gestes.forEach((g) => cibles.forEach((vers) => {
+          if (s.exercices[1].exercise_slug === vers) return;
+          jouer(depanner(s, 1, vers, g), reste - 1, trace + ' ' + g + '>' + vers);
+        }));
+      };
+      jouer(neuve(), 3, '');
+      expect(jouees).toBeGreaterThan(80);
+    });
+  });
   test('le dépanneur porte le nom d’un exercice de la routine : celui de la routine tient sa propre ligne', () => {
     // La routine a déjà la poulie plus loin ; « Machine prise » sur le curl propose aussi la poulie.
     const r = ROUTINE();

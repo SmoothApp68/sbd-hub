@@ -200,6 +200,7 @@
     oublierLesPhotos();   // les aperçus du compte qui part (ses photos restent sur le téléphone, dans SA base)
     local = localVide(); lectureDuCompte = { faite: false, manquee: null, part: 0 };
     faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
+    zonesDuCompte = { legers: null, parSlug: {} };
     etatsExercices = {}; constats = null; consignes = null; planMemo = null; catalogueMemo = null;
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
@@ -660,13 +661,12 @@
   // Les exercices des routines d'un dossier, dans l'ordre, sans doublon.
   function exercicesDuDossier(dossier) {
     var vus = {}, sortie = [];
-    Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; })
-      .forEach(function (r) {
-        (r.exercices || []).forEach(function (e) {
-          var s = e && e.exercise_slug;
-          if (s && !vus[s]) { vus[s] = true; sortie.push(s); }
-        });
+    routinesDuDossier(dossier).forEach(function (r) {
+      (r.exercices || []).forEach(function (e) {
+        var s = e && e.exercise_slug;
+        if (s && !vus[s]) { vus[s] = true; sortie.push(s); }
       });
+    });
     return sortie;
   }
   function nomsDuCatalogue() {
@@ -1020,6 +1020,14 @@
     }).map(function (b) { return b.dossier; });
   }
 
+  // 24/12/2026 (delta « le cycle dès la création ») — ce que la feuille coche : le choix de la personne d'abord ; sinon ce qu'elle coche d'office, et, pour un
+  // PREMIER bloc, seulement ce que le bloc changera (`Moteur.exercicesQueLeBlocChange`, la règle de la carte « Passer en cycles »).
+  function blocChange(p, slug) { return Moteur.exercicesQueLeBlocChange([slug], routinesDuDossier(p.dossier), p.zone).length > 0; }
+  function cocheDansLeBloc(p, slug) {
+    if (Object.prototype.hasOwnProperty.call(p.choisis, slug)) return p.choisis[slug];
+    return !!p.coches[slug] && (!!p.precedent || !!p.enCours || blocChange(p, slug));
+  }
+
   // LA FEUILLE « FAIRE DE CE DOSSIER UN PROGRAMME » — ou celle qui AJUSTE le
   // bloc suivant (`depuis` : le bloc fini). Les exercices du bloc : par
   // défaut les barres polyarticulaires des routines du dossier, plus les
@@ -1038,7 +1046,7 @@
     programmeEnCours = { dossier: dossier, precedent: depuis || null,
       zone: suivant ? suivant.zone : Moteur.zoneDuPremierBloc(profil && profil.objectif),
       semaines: suivant ? suivant.semaines : Moteur.SEMAINES_BLOC_DEFAUT, decharge: suivant ? suivant.decharge : (!profil || Moteur.dechargeParDefaut(profil) !== 'continuer'),
-      debut: depuis ? 'aujourdhui' : 'lundi', slugs: slugs, coches: c, erreur: '',
+      debut: depuis ? 'aujourdhui' : 'lundi', slugs: slugs, coches: c, choisis: {}, erreur: '',
       grosse: suivant && suivant.grosse === true ? true : Moteur.grosseSerieParDefaut(profil && profil.objectif) };
     rendreFeuilleProgramme();
     ouvrirVoile($('feuille-seance'));
@@ -1069,12 +1077,12 @@
       debuts: [{ cle: 'lundi', texte: Modele.jourNomme(lundi) }, { cle: 'aujourdhui', texte: 'aujourd’hui' }],
       exercices: p.slugs.map(function (s) {
         var st = Moteur.structureDeBloc({ zone: p.zone, grosse_serie: p.grosse === true }, famillesDeBlocs([s])[s]);
-        return { slug: s, nom: noms[s] || s, coche: !!p.coches[s],
-                 zoneTexte: !st.zone ? 'sa zone' : (st.grosse ? Moteur.libelleZoneDeBloc(st.zone) + ', puis ' + Moteur.libelleZoneDeBloc(st.zoneReculs, true) : Moteur.libelleZoneDeBloc(st.zone)) };
+        return { slug: s, nom: noms[s] || s, coche: cocheDansLeBloc(p, s),
+                 zoneTexte: !st.zone || !blocChange(p, s) ? 'sa zone' : (st.grosse ? Moteur.libelleZoneDeBloc(st.zone) + ', puis ' + Moteur.libelleZoneDeBloc(st.zoneReculs, true) : Moteur.libelleZoneDeBloc(st.zone)) };
       }),
       erreur: p.erreur,
       surZone: maj('zone'), surSemaines: maj('semaines'), surDecharge: maj('decharge'), surDebut: maj('debut'),
-      surCocher: function (slug) { p.coches[slug] = !p.coches[slug]; p.erreur = ''; rendreFeuilleProgramme(); },
+      surCocher: function (slug) { p.choisis[slug] = !cocheDansLeBloc(p, slug); p.erreur = ''; rendreFeuilleProgramme(); },
       surValider: validerProgramme,
       surAnnuler: function () { programmeEnCours = null; fermerVoile(); }
     });
@@ -1083,7 +1091,7 @@
   async function validerProgramme() {
     var p = programmeEnCours;
     if (!p) return;
-    var exercices = p.slugs.filter(function (s) { return p.coches[s]; });
+    var exercices = p.slugs.filter(function (s) { return cocheDansLeBloc(p, s); });
     if (!exercices.length) { p.erreur = 'Coche au moins un exercice.'; return rendreFeuilleProgramme(); }
     if (p.enCours) {
       // Le bloc ajusté se décide AVANT de fermer : un refus se lit dans la feuille, il ne la ferme jamais comme si c'était fait.
@@ -2099,6 +2107,13 @@
                              date: Modele.jourMois(new Date(dernier.debut), new Date().getFullYear()) } : null,
         surChoix: dernier ? function () { afficherRecordsDuMois(Bilan.cleMois(dernier.debut)); } : null
       },
+      // 24/12/2026 — « Tes médailles » : où elles tombent cette année, sous les records. Lire une année d'un coup prend du temps sur un téléphone :
+      // l'écran se peint d'abord, le bloc se pose juste après (`poser` ne fait rien si l'écran a été redessiné ou quitté).
+      medailles: function (poser) {
+        racine.requestAnimationFrame(function () {
+          setTimeout(function () { if (ecranCourant === 'progression') poser(faits.medaillesDuSommaire(corpus(), new Date())); }, 0);
+        });
+      },
       volume: {
         quand: Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche),
         zones: sem.zones,
@@ -2921,6 +2936,11 @@
       vue.trois_d = !/[?&]lecteur=2d(?:&|$)/.test(rechercheAuChargement);
       var moment = new Date(), ba = vue.bilan.avance, bc = vue.bilan.charge;
       vue.medaillesAnnee = faits.medaillesDeLAnnee(corpus(), periode, moment, autresDuBilan());
+      // 24/12/2026 — LE FILM (`annee-film.js`). Fermé (`THConfig.FILM_DE_L_ANNEE_OUVERT`) tant qu'Aurélien ne l'a pas essayé sur son téléphone : `?film=1`
+      // l'ouvre, `?film=essai` aussi en disant sa vitesse à la fin, `?film=0` le ferme.
+      var film = (/[?&]film=(0|1|essai)(?:&|$)/.exec(rechercheAuChargement) || [])[1] || (racine.THConfig && racine.THConfig.FILM_DE_L_ANNEE_OUVERT ? '1' : '0');
+      vue.film = film === '0' ? null : film;
+      if (vue.film) vue.repartition = faits.repartitionDesMedailles(corpus(), periode.debut, periode.fin);   // où tombent les médailles : le type de tête
       // 12/12/2026 — l'écran « Winter Arc » : seulement si un contrat existe ET qu'un mouvement a monté (`faits.clotureDeWinterArc`, sinon `null`).
       vue.winterArc = faits.clotureDeWinterArc(corpus(), Profil.winterArcDe(profil), Number(periode.cle), Moteur.jourCivil(moment));
       // 17/12/2026 — « Ton corps » : seulement ce que la personne a choisi dans son carnet (`profiles.bilan_corps`, rien par défaut).
@@ -5458,12 +5478,13 @@
           fermerVoile();
           if (contexte && contexte.apresBlocage) return contexte.apresBlocage();
           allerA(Routeur.FIL, {}, true); rendreFil();
-        },
-        surFermer: function () { fermerVoile(); if (contexte && contexte.retour) contexte.retour(); }
+        }
       });
     }
     dessiner();
     ouvrirVoile($('feuille-seance'));
+    // Le « Fermer » commun et le retour du téléphone remontent d'un cran : aux commentaires d'où l'on signalait.
+    if (contexte && contexte.retour) poserCran(function () { fermerVoile(); contexte.retour(); });
   }
 
   // ── « Écrire à l'équipe » (18/12/2026, maquette validée) ──
@@ -5503,8 +5524,7 @@
             etat.etat = 'erreur'; etat.message = R.PHRASES.echec;
           }
           dessiner();
-        },
-        surFermer: fermerVoile
+        }
       });
     }
     dessiner();
@@ -5562,7 +5582,7 @@
       lienAmi: dernierJetonCree ? Social.lienDeLInvitation(racine.location.origin, dernierJetonCree) : null,
       surPartagerLeLien: function () { partagerUnLien(Social.lienDeLInvitation(racine.location.origin, dernierJetonCree)); },
       messageInvitation: messageInvitation ? messageInvitation.texte : null, erreurInvitation: !!(messageInvitation && messageInvitation.erreur),
-      prive: Profil.comptePrive(profil),
+      prive: Profil.comptePrive(profil), priveDit: Profil.COMPTE_PRIVE_DIT[Profil.comptePrive(profil) ? 'allume' : 'coupe'],
       surPrive: function () { poserProfil({ compte_prive: !Profil.comptePrive(profil) }).catch(function () {}); dessinerAmis(); },
       apercu: { actuel: Profil.apercuInconnusDe(profil), choix: Profil.APERCUS_INCONNUS,
         sur: function (cle) { poserProfil({ apercu_inconnus: cle }).catch(function () {}); dessinerAmis(); } },
@@ -8859,6 +8879,14 @@
              boutons: e.q.boutons.map(function (b) { return { texte: b.texte, principal: b.principal === true }; }) };
   }
 
+  // La case refusée de cette ligne se dit, à sa place ; vrai s'il y en a une.
+  function direLeRefus(iExo, iSerie) {
+    var e = questionDe(iExo, iSerie);
+    if (!e || !e.q.refus) return false;
+    Rendu.montrerQuestion($('blocs-seance'), iExo, iSerie, questionSurLigne(iExo, iSerie), function () {});
+    return true;
+  }
+
   function confirmationsDe(slug) {
     var out = {};
     faits.GENRES_DE_QUESTION.forEach(function (g) { out[g] = Number(reponsesDeSaisie[slug + '|' + g]) || 0; });
@@ -9046,8 +9074,7 @@
       return observerSerie(iExo, iSerie);
     }
     // 185 — une case refusée sur place (reps décimales, chiffre illisible…) : rien ne s'écrit, le gris non plus, tant qu'elle n'est pas retapée.
-    var refusee = questionDe(iExo, iSerie);
-    if (refusee && refusee.q.refus) return Rendu.focusChamp($('blocs-seance'), iExo, iSerie, refusee.champ);
+    if (direLeRefus(iExo, iSerie)) return Rendu.focusChamp($('blocs-seance'), iExo, iSerie, questionDe(iExo, iSerie).champ);
     // 236 — ce que la personne laisse sans réponse en passant à la suite (la réaction ignorée, la forme du jour gardée) : un geste de mesure.
     noterLesPropositionsPassees(iExo, iSerie);
     // Ce qui est affiché en gris devient réel à la validation : on valide sans
@@ -9520,6 +9547,25 @@
       if (id && !vus[id]) { vus[id] = true; ids.push(id); }
     });
     return ids;
+  }
+
+  // 24/12/2026 — LA ZONE QUE CHAQUE SÉANCE A REÇUE, lue dans ses paris de consigne (`borne_basse`) : `{ [séance]: [bas de zone] }`. Les paris du compte se rangent une fois (`legers`, réassigné à
+  // chaque lecture) ; ceux de l'appareil s'ajoutent.
+  var zonesDuCompte = { legers: null, parSlug: {} };
+  function rangerLaZone(parSlug, l, seanceId) {
+    if (!l || l.module !== Moteur.MODULE_CONSIGNE || !l.exercise_slug || !seanceId || l.borne_basse === null || l.borne_basse === undefined) return;
+    var par = parSlug[l.exercise_slug] || (parSlug[l.exercise_slug] = {}), bas = par[seanceId] || (par[seanceId] = []);
+    if (bas.indexOf(Number(l.borne_basse)) < 0) bas.push(Number(l.borne_basse));
+  }
+  function zonesRecues(slug) {
+    if (zonesDuCompte.legers !== local.parisLegers) {
+      zonesDuCompte = { legers: local.parisLegers, parSlug: {} };
+      (local.parisLegers || []).forEach(function (l) { rangerLaZone(zonesDuCompte.parSlug, l, l && l.session_id); });
+    }
+    var sortie = {}, duCompte = zonesDuCompte.parSlug[slug] || {};
+    Object.keys(duCompte).forEach(function (id) { sortie[slug] = sortie[slug] || {}; sortie[slug][id] = duCompte[id].slice(); });
+    (local.predictions || []).forEach(function (l) { if (l && l.exercise_slug === slug) rangerLaZone(sortie, l, l.fondement ? l.fondement.seance : null); });
+    return sortie[slug] || {};
   }
 
   // ── MOTEUR §14.4 (49-U14) — L'ESCALIER : CE QUE L'APP LIT POUR LE PLAN ──
@@ -10075,6 +10121,8 @@
       // compte qu'elles ; les séances importées ou d'avant le coach n'en
       // portent aucun.
       seancesSousConsigne: seancesSousConsigne(slug),
+      // 24/12/2026 — la zone que chacune a reçue : une charge ne se juge que sur les séances demandées dans la zone d'aujourd'hui.
+      zonesRecues: zonesRecues(slug),
       // Et l'historique des zones choisies : chaque séance passée se rejoue
       // avec la zone en vigueur ce jour-là, pas celle d'aujourd'hui.
       // §9.22 (53-2) — sans les lignes pas encore en vigueur (un bloc à venir).
@@ -13798,7 +13846,7 @@
             await apresGeste({ rendre: false });
           }
           poserQuestionDeSaisie(i, j, enBase ? 'correction' : 'avant', refus);
-          Rendu.montrerQuestion($('blocs-seance'), i, j, questionSurLigne(i, j), function () {});
+          direLeRefus(i, j);
           return;
         }
         // Une valeur retapée périme la question posée sur cette série (elle se repose à la validation) ; le refus d'une AUTRE case reste.
@@ -13807,6 +13855,11 @@
           retirerQuestionDeSaisie(i, j);
           Rendu.retirerQuestion($('blocs-seance'), i, j);
         }
+        // « 0 » en distance : le début de « 0,5 », ou une valeur qui n'existe pas. Retenu sans rien dire pendant la frappe ; la sortie de la
+        // case ou le ✓ le dit (sur iPhone, toucher ✓ ne fait pas sortir de la case). Une série validée garde sa distance.
+        var horsBorne = faits.refusDeBorne(champ, valeur);
+        if (horsBorne) poserQuestionDeSaisie(i, j, enBase ? 'correction' : 'avant', horsBorne);
+        if (horsBorne && enBase) return;
         // Carnet (10/12/2026, relevé D2 ; 11/12, vérifié sur le compte test) — UNE SÉRIE VALIDÉE QU'ON CORRIGE NE S'ÉCRIT QU'À LA SORTIE
         // DE LA CASE, après la même question qu'à la validation (185) si elle s'impose. Pendant la frappe, rien n'est écrit : la
         // correction est retenue (`correctionsRetenues`) et `surChampQuitte` l'écrit ou pose la question. Écrire à chaque frappe
@@ -13884,6 +13937,7 @@
       // la valeur finale.
       surChampQuitte: function (i, j) {
         var s0 = seance && seance.exercices[i] && seance.exercices[i].series[j];
+        direLeRefus(i, j);
         if (!s0 || !Seance.partEnBase(s0)) return;
         // Carnet (D2) — la correction retenue pose sa question maintenant ; le redessin ci-dessous la montre sous la série.
         var retenue = s0.id ? correctionsRetenues[s0.id] : null;
@@ -14305,20 +14359,30 @@
     return !!reorgOrdre && !!reorgDepart && reorgOrdre.join() !== reorgDepart.join();
   }
 
-  // Le retour du téléphone : rien n'a bougé, il sort. Un ordre déplacé ne se perd pas en silence : le premier retour le dit, le second l'abandonne.
-  function reculerDeLaReorganisation() {
-    if (!ordreDeplace() || reorgPrevenu) return annulerReorganisation();
-    reorgPrevenu = true;
+  // UN ORDRE DÉPLACÉ NE SE PERD PAS EN SILENCE : le premier geste qui quitterait le mode (`geste` : le retour du téléphone, un onglet) le dit
+  // dans le pied, le second l'abandonne. Rien n'a bougé : il sort tout de suite.
+  function ordreADire(geste) {
+    if (!ordreDeplace() || reorgPrevenu) return false;
+    reorgPrevenu = geste;
     rendrePiedReorg();
+    return true;
+  }
+  function reculerDeLaReorganisation() { if (!ordreADire('retour')) annulerReorganisation(); }
+  // Un onglet touché pendant le mode : vrai s'il est retenu (l'ordre vient d'être dit). Un enregistrement en route n'a plus rien à perdre.
+  function ongletRetenu() {
+    if (!modeModifier || reorgEnCours) return false;
+    if (ordreADire('onglet')) return true;
+    abandonnerLOrdre();
+    return false;
   }
 
-  function annulerReorganisation() {
+  function abandonnerLOrdre() {
     var q = surfaceReorg();
     if (q === 'seance' && reorgDepart) seance = reorgDepart;
     else if (q === 'routine' && reorgDepart && brouillon) brouillon.exercices = reorgDepart;
     fermerReorganisation();
-    rendreSurfaceCourante();
   }
+  function annulerReorganisation() { abandonnerLOrdre(); rendreSurfaceCourante(); }
 
   // Ce que le glissement rend : les clés des rangées, dans leur nouvel ordre à
   // l'écran. Rien n'est ÉCRIT — l'ordre va en mémoire, et l'écriture attend
@@ -14334,7 +14398,7 @@
   // le geste l'arracherait de sous le pouce.
   function surOrdreReorg(cles) {
     appliquerOrdreReorg(cles);
-    reorgPrevenu = false;
+    reorgPrevenu = null;
     rendreSurfaceCourante();
   }
 
@@ -14402,7 +14466,7 @@
   }
 
   var reorgErreur = '';
-  var reorgPrevenu = false;   // le premier retour du téléphone a dit que l'ordre n'est pas enregistré
+  var reorgPrevenu = null;   // le geste ('retour' ou 'onglet') qui a fait dire que l'ordre n'est pas enregistré
   var reorgEnCours = false;
 
   function rendrePiedReorg() {
@@ -14413,7 +14477,7 @@
       return mesurerBarres();
     }
     Rendu.rendrePiedReorganisation(noeud, {
-      alerte: reorgPrevenu ? 'Ce nouvel ordre n’est pas enregistré. Encore un retour pour l’abandonner.' : null,
+      alerte: reorgPrevenu ? 'Ce nouvel ordre n’est pas enregistré. ' + (reorgPrevenu === 'onglet' ? 'Touche encore l’onglet pour l’abandonner.' : 'Encore un retour pour l’abandonner.') : null,
       erreur: reorgErreur,
       enCours: reorgEnCours,
       surAnnuler: annulerReorganisation,
@@ -14495,7 +14559,7 @@
     reorgOrdre = null;
     reorgDepart = null;
     reorgErreur = '';
-    reorgPrevenu = false;
+    reorgPrevenu = null;
   }
 
   function indicesDe(bloc) {
@@ -17440,6 +17504,8 @@
     // 23/12/2026 (specs/deltas/2026-12-23-fiche-de-routine.md) — PENDANT UNE SÉANCE, PROGRAMME SE CONSULTE : les routines et une ligne qui
     // ramène à la séance ; ni « Démarrer », ni carte du coach, ni geste qui écrit. La séance a son adresse (`Routeur.EN_COURS`).
     $('vue-saisie').classList.toggle('consultation', !!seance);
+    // Ranger ses routines : la liste seule. Une carte du coach ou « Nouvelle routine » touchée là emportait l'ordre pas encore enregistré.
+    $('vue-saisie').classList.toggle('rangement', !seance && modeModifier);
     rendreSeanceAReprendre();
     var bandeauOuvert = !seance && rendreCartesDeProgramme();
     var cible = $('liste-routines');
@@ -19968,6 +20034,12 @@
       lestRefuse: lestReponseDe() === 'non', objectif: objectifDeLEchelle(),
       // Fin d'échelle : les réponses, le nombre de séances de l'échelle (« Plus tard ») et ce que la personne a déjà fait (prérequis).
       reponses: reponsesDesCartes(), fait: function (s) { return !!dates[s]; },
+      // 24/12/2026 — le passage à la barre : le matériel DÉCLARÉ la permet, et aucune routine ne porte déjà l'exercice.
+      peutCharger: function (s) {
+        var eq = profil && profil.materiel ? Profil.equipementsDe(profil.materiel) : [];
+        return !!index[s] && (eq === null || eq.indexOf(index[s].equipement) >= 0) &&
+          !Routines.visibles(routines).some(function (r) { return (r.exercices || []).some(function (l) { return l && l.exercise_slug === s; }); });
+      },
       seancesDe: function (E) { return Modele.seancesDeLEchelle(index, E, corpus().series); },
       faites: faites, zonesHaut: zonesHaut, coachActif: !Moteur.coachSeTait(profil && profil.intention),
       phraseDe: function (e) { return actifs[e.depart] === false ? null : Moteur.phraseDeLaSuivante(Object.assign({}, e, { court: true, reglage: Profil.rythmeDe(profil), corps: corps[e.depart] === true })); },
@@ -23026,27 +23098,42 @@
   // Le dossier est le NOM RÉEL écrit à la création (`programme_construit_dossier`) ; « déjà un programme » compte aussi
   // un bloc arrêté ou terminé : la personne a déjà fait ce choix pour ce dossier, la carte ne revient pas.
   //
-  // Elle rend `{ dossier, seances }` : les séances FAITES depuis les routines du dossier — le fait même qui porte son
+  // Elle rend `{ dossier, seances, barres }` (`barres` : celles que l'historique fait connaître, delta du 24/12/2026) : les séances FAITES depuis les routines du dossier — le fait même qui porte son
   // seuil de 6, et le seul chiffre qu'elle DIT (« Tu as fait N séances de ton programme. », R5, 60-5). Le calendrier
   // des 21 jours n'est jamais dit (MOTEUR §9.22) : il ne sert qu'à décider.
   function carteCyclesDuProfil() {
     var p = profil || {};
     var dossier = Profil.dossierDuProgrammeValide(p.programme_construit_dossier);
     if (!dossier || !p.programme_construit_le) return null;
-    var ids = Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; })
-      .map(function (r) { return r.id; });
+    var duDossier = routinesDuDossier(dossier);
+    var ids = duDossier.map(function (r) { return r.id; });
     if (!ids.length) return null;                                      // le dossier a disparu : rien à passer en cycles
+    var ce = new Date();
+    var protegee = Moteur.populationProtegee({ plus65: Profil.plus65DuProfil(p, ce) === true, debutant: Profil.estDebutant(p), objectif: Profil.objectifDe(p) });
+    // 24/12/2026 — les barres que le bloc changera : celles que la feuille coche d'office (hors priorités, qui peuvent ne pas être des barres).
+    var barres = Moteur.exercicesQueLeBlocChange(
+      Moteur.exercicesCandidatsDuBloc(exercicesDuDossier(dossier), catalogueIndexe(), [], []).coches,
+      duDossier, Moteur.zoneDuPremierBloc(Profil.objectifDe(p)));
     var seances = faits.seancesDesRoutines(corpus(), ids, p.programme_construit_le);
-    var affichee = Generateur.carteCycles({
+    var carte = Generateur.carteCycles({
       objectif: Profil.objectifDe(p),
-      joursDepuisCreation: Profil.joursDepuis(p.programme_construit_le, new Date()),
+      joursDepuisCreation: Profil.joursDepuis(p.programme_construit_le, ce),
       seancesDuDossier: seances,
+      barres: faits.seancesRecentesDe(corpus(), barres, Generateur.CARTE_FENETRE_JOURS, ce),
+      lourdInterdit: Moteur.versLourdInterdit({ menager: Profil.rythmeDe(p) === 'prudent', protegee: protegee }) !== null,
+      enRetour: Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), ce) !== null,
+      enMesure: !!testDesCartes() && testDesCartes().fin >= jourDuJour(),   // semaine de mesure acceptée et pas finie
+      dejaRefusee: !!p.carte_cycles_le,
+      blocAilleurs: (local.blocs || []).some(function (b) {
+        return !!b && b.dossier !== dossier && b === Moteur.blocEnCours(local.blocs, b.dossier) &&
+          (b.exercices || []).some(function (s) { return barres.indexOf(s) >= 0; });
+      }),
       estProgramme: (local.blocs || []).some(function (b) { return b && b.dossier === dossier; }),
       carnet: Moteur.coachSeTait(p.intention),
       debutant: Profil.estDebutant(p),         // Q13 : pas de cycles tant que le niveau est débutant
       dejaVue: Profil.carteCyclesDejaVue(p)   // 137 : le refus vaut pour CE programme (MOTEUR §9.22)
     });
-    return affichee ? { dossier: dossier, seances: seances } : null;
+    return carte ? { dossier: dossier, seances: seances, barres: carte.barres } : null;
   }
 
   function rendreCarteCycles() {
@@ -23054,11 +23141,14 @@
     if (!noeud) return;
     var carte = seance ? null : carteCyclesDuProfil();
     if (!carte) { Rendu.rendreBandeauReprise(noeud, null); return; }
-    var dossier = carte.dossier;
+    var dossier = carte.dossier, noms = nomsDuCatalogue();
     Rendu.rendreBandeauReprise(noeud, {
-      quoi: 'Tu as fait ' + carte.seances + ' séances de ton programme.',
-      sujet: 'Un bloc de ' + Moteur.SEMAINES_BLOC_DEFAUT + ' semaines en Lourd sur tes barres, la dernière plus légère : ' +
-        'c\u2019est là que la force se gagne. On passe en cycles ?',
+      // Le fait qui ouvre la carte : le programme suivi, ou les deux barres les plus faites des six dernières semaines.
+      quoi: carte.barres.length
+        ? 'Depuis ' + Modele.enLettres(Generateur.CARTE_FENETRE_JOURS / 7) + ' semaines : ' + carte.barres.slice(0, 2).map(function (b) { return (noms[b.slug] || b.slug) + ', ' + b.seances + ' séances'; }).join(' ; ') + '.'
+        : 'Tu as fait ' + carte.seances + ' séances de ton programme.',
+      sujet: 'Un bloc de ' + Moteur.SEMAINES_BLOC_DEFAUT + ' semaines en Lourd sur tes barres, la dernière plus légère. ' +
+        'Varier les charges aide un peu la force. Ton programme peut aussi rester tel quel. On passe en cycles ?',
       libelleQuitter: 'Pas maintenant',
       surQuitter: reporterLaCarteCycles,
       libelleReprendre: 'Passer en cycles',
@@ -24041,9 +24131,11 @@
       lire: function (p) { return p.date_naissance; },
       valider: function (v) {
         if (!String(v).trim()) return { champs: { date_naissance: null } };
-        var d = Profil.naissanceValide(String(v).trim(), new Date());
-        if (!d) return { erreur: 'Une date de naissance plausible.' };
-        return { champs: { date_naissance: d } };
+        // Une date déjà enregistrée et pas touchée se garde, quelle qu'elle soit.
+        var gardee = !!profil && profil.date_naissance === String(v).trim();
+        var refus = gardee ? null : Profil.refusDeNaissance(String(v).trim(), new Date());
+        if (refus) return { erreur: refus };
+        return { champs: { date_naissance: String(v).trim() } };
       }
     },
     bio: {
@@ -24156,10 +24248,10 @@
         titre: pourRecuperation ? 'Choisis ton nouveau mot de passe' : 'Mot de passe',
         etiquette: 'Nouveau mot de passe',
         type: 'password', autocomplete: 'new-password',
-        aide: Profil.MDP_MIN + ' caractères minimum.',
+        aide: Profil.AIDE_MDP,
         valeur: '',
         surValider: function (v) {
-          if (!Profil.mdpValide(v)) return Profil.MDP_MIN + ' caractères minimum.';
+          if (!Profil.mdpValide(v)) return Profil.AIDE_MDP;
           valide = true;
           // 23/12/2026 (APP4-9) — partie ailleurs entre-temps, la personne n'est pas ramenée au Profil : la phrase l'y attend.
           var depuis = ecranCourant;
@@ -24531,7 +24623,7 @@
     var p = Mentions.page(cle);
     if (!p) return;
     feuilleProfil = function (cible) {
-      Rendu.rendreFeuilleMentions(cible, { titre: p.titre, blocs: p.blocs, surFermer: fermerVoile });
+      Rendu.rendreFeuilleMentions(cible, { titre: p.titre, blocs: p.blocs, morceaux: Mentions.morceaux, surFermer: fermerVoile });
     };
     ouvrirFeuilleProfil();
   }
@@ -25026,8 +25118,10 @@
         aide: 'Partent définitivement : ton profil, tes ' +
               nombreGroupe(stats.seances) + ' séances et leurs ' +
               nombreGroupe(stats.lignes) + ' séries, tes ' +
-              (local.pesees || []).length + ' pesées, tes routines. ' +
+              (local.pesees || []).length + ' pesées, tes mesures, tes photos et tes vidéos, tes commentaires, tes routines. ' +
               'Rien n’est conservé et rien ne se récupère.',
+        // L42 (24/12/2026) — garder une copie se propose AVANT : après, il n'y a plus rien à exporter.
+        avant: { libelle: 'Exporter mes données d’abord', surClic: function () { fermerVoile(); ouvrirExport(); } },
         libelle: 'Supprimer définitivement',
         danger: true,
         surConfirmer: function () { fermerVoile(); supprimerCompte(); },
@@ -25672,7 +25766,7 @@
       phrase: $('entree-phrase'), pseudo: $('env-pseudo'), oubli: $('btn-oubli'),
       aideMdp: $('aide-mdp'), bouton: $('btn-connexion'),
       bascule: $('btn-bascule-entree'), basculeAvant: $('entree-bascule-avant'),
-      champEmail: $('champ-email'), champMdp: $('champ-mdp'), message: $('erreur-connexion'),
+      champEmail: $('champ-email'), champMdp: $('champ-mdp'),
       age18: $('env-age18'), conditions: $('entree-conditions'), legal: $('entree-legal'), surMentions: ouvrirMentions,
       captcha: $('captcha-zone'), captchaActif: Auth.captcha.actif()
     };
@@ -25740,7 +25834,10 @@
     montrer('connexion', modeEntree === 'inscription'
       ? Routeur.INSCRIPTION : Routeur.CONNEXION);
     $('erreur-connexion').textContent = '';
-    $('aide-pseudo').textContent = '';
+    direLesManques({});
+    // À l'inscription, l'app dit elle-même ce qui manque, champ par champ ; le navigateur s'arrêtait au premier, dans sa bulle.
+    $('form-connexion').noValidate = modeEntree === 'inscription';
+    $('btn-connexion').disabled = false;
     $('champ-mdp').value = '';
     $('champ-age18').checked = false;   // 212
     pseudoPris = null;
@@ -25749,7 +25846,6 @@
     c.mode = modeEntree;
     Rendu.rendreEntree(c);
     rendreEncartInstaller();   // 138 : iPhone, hors de l'app
-    majBoutonEntree();
     montrerCaptcha();   // 247
     direQuiInvite();
     // 27/11/2026 — l'écran du code SURVIT au rechargement : l'adresse en attente se rouvre, avec « Renvoyer le code » et
@@ -25767,10 +25863,21 @@
     };
   }
 
-  function majBoutonEntree() {
-    var b = $('btn-connexion');
-    if (modeEntree !== 'inscription') { b.disabled = false; return; }
-    b.disabled = !Profil.inscriptionPrete(etatEntree());
+  // F22 (24/12/2026) — CE QUI MANQUE SE DIT SOUS SON CHAMP (`Profil.manquesInscription`), au toucher du bouton ; écrire dans le champ
+  // retire sa phrase. Sous le mot de passe, la règle reste écrite, en gris.
+  var CHAMPS_INSCRIPTION = ['pseudo', 'email', 'mdp', 'age18'];
+  function direLeManque(cle, phrase) {
+    var aide = $('aide-' + cle), regle = !phrase && cle === 'mdp';
+    aide.textContent = phrase || (regle ? Profil.AIDE_MDP : '');
+    aide.className = regle ? 'entree-aide' : 'entree-err';
+    $('champ-' + cle).setAttribute('aria-invalid', phrase ? 'true' : 'false');
+  }
+  // Rend `true` s'il manque quelque chose ; le premier champ concerné prend la main.
+  function direLesManques(manques) {
+    CHAMPS_INSCRIPTION.forEach(function (cle) { direLeManque(cle, manques[cle]); });
+    var premier = CHAMPS_INSCRIPTION.filter(function (cle) { return manques[cle]; })[0];
+    if (premier) $('champ-' + premier).focus();
+    return !!premier;
   }
 
   // Vérifié À LA FRAPPE, et le refus PROPOSE DEUX ALTERNATIVES (§3.1) — sinon
@@ -25780,9 +25887,7 @@
     var e = etatEntree();
     pseudoPris = null;
     var verdict = Profil.verdictPseudo(e.pseudo, null, e);
-    $('aide-pseudo').textContent = verdict.message || '';
-    $('aide-pseudo').className = 'entree-err';
-    majBoutonEntree();
+    direLeManque('pseudo', verdict.message);
     if (sondePseudo) racine.clearTimeout(sondePseudo);
     if (verdict.code !== 'inconnu' && verdict.code !== 'libre') return;
     // 400 ms : assez pour ne pas interroger à chaque lettre, assez peu pour que
@@ -25797,8 +25902,7 @@
     if (Profil.normaliserPseudo($('champ-pseudo').value) !== nom) return;
     pseudoPris = reponse;
     var verdict = Profil.verdictPseudo(nom, reponse, etatEntree());
-    $('aide-pseudo').textContent = verdict.message || '';
-    majBoutonEntree();
+    direLeManque('pseudo', verdict.message);
   }
 
   async function soumettreEntree(e) {
@@ -25808,6 +25912,7 @@
     erreur.textContent = '';
     erreur.className = 'erreur';
     $('non-confirme').hidden = true;
+    if (inscription && direLesManques(Profil.manquesInscription(etatEntree()))) return;
     bouton.disabled = true;
     bouton.textContent = inscription ? 'Création…' : 'Connexion…';
     var entre = false;
@@ -25847,7 +25952,7 @@
       // 247 — un jeton ne sert qu'une fois : après CHAQUE tentative, réussie ou non. Entré, le widget part.
       if (Auth.captcha.actif()) { Auth.captcha.reinitialiser(); if (entre) Auth.captcha.demonter(); }
       bouton.textContent = inscription ? 'Créer mon compte' : 'Se connecter';
-      majBoutonEntree();
+      bouton.disabled = false;
     }
   }
 
@@ -26212,10 +26317,9 @@
       montrerCaptcha();
     });
     $('champ-pseudo').addEventListener('input', surFrappePseudo);
-    ['champ-email', 'champ-mdp'].forEach(function (id) {
-      $(id).addEventListener('input', majBoutonEntree);
+    ['email', 'mdp', 'age18'].forEach(function (cle) {
+      $('champ-' + cle).addEventListener('input', function () { direLeManque(cle, null); });
     });
-    $('champ-age18').addEventListener('change', majBoutonEntree);   // 212
     // 91 — le groupe de séance : le retour de sa vue, et le direct relu environ toutes les 20 s (en séance ou dans un
     // groupe seulement ; une lecture qui échoue ne dit rien).
     $('btn-retour-groupe').addEventListener('click', fermerVueGroupe);
@@ -26363,6 +26467,7 @@
       var bouton = doc.querySelector('.onglet[data-vue="' + vue + '"]');
       if (!bouton) return;
       bouton.addEventListener('click', function () {
+        if (ongletRetenu()) return;
         fermerVoile();
         // S'entraîner revient sur la semaine courante.
         if (vue === Routeur.RACINE) return afficherSemaine(Semaine.bornesSemaine(new Date()).lundi);

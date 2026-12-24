@@ -30,12 +30,17 @@ function echapper(t) {
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+// Les liens viennent de la même fonction que la feuille de l'app (`THMentions.morceaux`).
+function texteAvecLiens(bloc) {
+  return Mentions.morceaux(bloc).map((m) => m.vers ? '<a href="' + echapper(m.vers) + '">' + echapper(m.texte) + '</a>' : echapper(m.texte)).join('');
+}
+
 function fabriquer(chemin) {
   const p = PAGES.filter((x) => x.chemin === chemin)[0];
   if (!p) throw new Error('page publique inconnue : ' + chemin);
   const page = Mentions.page(p.cle);
   const blocs = page.blocs.map((b) =>
-    '    <div class="mentions-bloc">' + (b.titre ? '<b>' + echapper(b.titre) + '</b>' : '') + '<p>' + echapper(b.texte) + '</p></div>').join('\n');
+    '    <div class="mentions-bloc">' + (b.titre ? '<b>' + echapper(b.titre) + '</b>' : '') + '<p>' + texteAvecLiens(b) + '</p></div>').join('\n');
   const autres = PAGES.filter((x) => !x.horsPied).map((x) => x.chemin === chemin ? '<span>' + echapper(x.titre) + '</span>'
     : '<a href="/' + x.chemin + '">' + echapper(x.titre) + '</a>').join(' · ');
   return '<!DOCTYPE html>\n<html lang="fr">\n<head>\n<meta charset="utf-8">\n' +

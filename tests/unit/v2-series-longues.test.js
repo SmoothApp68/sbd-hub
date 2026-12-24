@@ -19,7 +19,7 @@ function jour(vise, longues, o) {
   let k = 0;
   let se = S.ajouterExercice(S.creer({ id: 'S', userId: 'u', idSerie: () => 's' + (++k) }), 'sq', () => 's' + (++k), { series: 3 });
   se.exercices[0].series.forEach((s, i) => {
-    if (i) { s.type_serie = 'recul'; s.reps_visees = vise; } else s.reps_visees = x.reps;
+    if (i) { s.type_serie = 'recul'; s.reps_visees = Array.isArray(vise) ? vise[i - 1] : vise; } else s.reps_visees = x.reps;
     if (x.faites[i]) Object.assign(s, x.faites[i], { validee_a: '2026-12-24T10:0' + i + ':00Z' });
   });
   const e = { seance: { id: 'S', debut: '2026-12-24T10:00:00Z', edition: false, exercices: se.exercices }, reglage: 'normal', paris: [],
@@ -132,4 +132,41 @@ test('⚠️ en séance : une première série longue ratée fait baisser la sui
   // la mesure du jour EST ce que vaut sa série longue : la part du repère ne s'y ajoute pas (une rep de moins, pas un cran de 7,5 %)
   const bas = [fois([serie(100, 5, null, 'reste_2'), serie(50, 20, 'recul', 'reste_2')], 20)];
   expect(jour(20, bas, { faites: [serie(100, 5, null, 'reste_2'), serie(50, 19, 'recul', 'reste_2')] }).lignes[2].fantome.charge).toBe(50);
+});
+
+describe('Des reculs de reps différentes : chacun la charge de ses reps', () => {
+  const kg = (vise, h, o) => jour(vise, h, o).lignes.slice(1).map((l) => (l.fantome ? l.fantome.charge : l.recul.charge));
+  test('⚠️ DISCRIMINANT — 12 puis 20 reps : la seconde n’a pas la charge de la première, dans les deux sens', () => {
+    expect(kg([12, 20])).toEqual([charge(12), charge(20)]);
+    expect(kg([20, 12])).toEqual([charge(20), charge(12)]);
+    expect(kg([20, 12])[1]).toBeGreaterThan(kg([20, 12])[0]);
+    expect(kg([20, 20])).toEqual([charge(20), charge(20)]);
+  });
+  test('la charge promise avant la première est celle demandée après (sans effort noté)', () => {
+    const avant = kg([12, 20], null, { faites: [serie(100, 5, null, 'reste_2')] });
+    expect(kg([12, 20], null, { faites: [serie(100, 5, null, 'reste_2'), serie(avant[0], 12, 'recul')] })[1]).toBe(avant[1]);
+  });
+  test('⚠️ une première faite à fond : la suivante, plus longue, descend de plus de 7,5 % ; plus courte, elle peut remonter', () => {
+    const G = serie(100, 5, null, 'reste_2');
+    const apres12 = kg([12, 20], null, { faites: [G, serie(75, 12, 'recul', 'reste_0')] })[1];
+    expect(apres12).toBeLessThan(75 * 0.925 - 2.5);
+    const apres20 = kg([20, 12], null, { faites: [G, serie(62.5, 20, 'recul', 'reste_0')] })[1];
+    expect(apres20).toBeGreaterThan(62.5);
+    expect(apres20).toBeLessThan(charge(12));
+  });
+  test('le plan refuse plus lourd pour plus de reps, et une charge qui n’est pas la sienne', () => {
+    const e = jour([12, 20]);
+    const juge = (f) => { const p = JSON.parse(JSON.stringify({ exercices: [e] })); f(p.exercices[0].lignes[2]); return T.verifierPlan(p, {}).erreurs.filter((m) => /^I78/.test(m)).length; };
+    expect(juge(() => {})).toBe(0);
+    expect(juge((l) => { l.recul.charge = 85; l.fantome.charge = 85; })).toBe(1);
+    expect(juge((l) => { l.fantome.charge = 60; })).toBe(1);
+  });
+});
+
+test('⚠️ DISCRIMINANT — deux séries longues de charges différentes : la plus haute des « au moins », la plus faible des exactes, l’exacte avant l’« au moins »', () => {
+  const f = (a, b) => charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(60, 20, 'recul', a), serie(40, 20, 'recul', b)], 20)]);
+  expect(f(null, 'reste_3_plus')).toBe(60);
+  expect(f('reste_2', 'reste_2')).toBe(40);
+  expect(f('reste_2', 'reste_3_plus')).toBe(60);
+  expect(f(null, 'reste_1')).toBeLessThan(45);
 });

@@ -1456,7 +1456,7 @@
     };
     // 251 (D3, défense) — les reps du jour se lisent sur le premier recul NON validé qui a une visée (celle du bloc, posée par le plan) ;
     // si tous sont validés, sur le premier. Un recul validé avant le correctif porte peut-être la visée de la routine (un faux 5).
-    var aujourdhui = null;
+    var aujourdhui = nombre(o.viseDesReculs);
     rec.forEach(function (l) { if (aujourdhui === null && !l.validee) aujourdhui = viseDe(l); });
     if (aujourdhui === null) rec.forEach(function (l) { if (aujourdhui === null) aujourdhui = viseDe(l); });
     // 16/12/2026 — des reculs SANS visée (exercice remplacé en séance, zone déduite de l'historique : ses lignes n'ont aucune `reps_visees`) : les reps du jour sont celles de la
@@ -1540,7 +1540,7 @@
       if (mesure !== null) {
         var capMe = V.capturer(function () {
           return M.reculSurLeMaxDuJour({ grosse: grosse, grosseReps: grosseReps, marge: margeGrosse, reps: aujourdhui, correction: correction.valeur, repere: repere,
-                                         cran: cran, salle: salle, maxMesure: mesure.max, chargePrecedente: mesure.charge });
+                                         cran: cran, salle: salle, maxMesure: mesure.max, chargePrecedente: mesure.charge, visePrecedente: mesure.vise });
         });
         surMesure = capMe.texte;
         if (surMesure === null || surMesure.surMesure !== true || !(surMesure.charge < surMax.charge)) { mesure = null; surMesure = null; }
@@ -1583,13 +1583,20 @@
         pourquoi += ' Cette semaine, la barre est plus légère : les reculs suivent la grosse série allégée.';
       }
     }
+    // 24/12/2026 — DES RECULS DE REPS DIFFÉRENTES (12 puis 20, écrits à la main) : chacun a la charge de SES reps, par le même calcul (`viseDesReculs`), jamais celle du premier.
+    var autres = {};
+    if (nombre(o.viseDesReculs) === null) rec.forEach(function (l) {
+      var v = viseDe(l);
+      if (!l.validee && v !== null && v !== aujourdhui && !autres[v]) autres[v] = reculsDuPlan(lignes, series, consigne, materiel, prec, Object.assign({}, o, { viseDesReculs: v })).reculs;
+    });
     var fait = [], k = 0;
     rec.forEach(function (l) {
       k += 1;
-      var vise = viseDe(l);
+      var vise = viseDe(l), autre = !l.validee && vise !== null && autres[vise] && autres[vise].charge !== null ? autres[vise] : null;
       // 14/12/2026 — une ligne faite garde la charge qu'elle portait ; celles qui restent suivent la mesure d'un recul déjà fait.
       var revise = surMesure !== null && !l.validee;
       var chL = revise ? surMesure.charge : d.charge, ecL = revise ? surMesure.ecart : d.ecart;
+      if (autre !== null) { chL = autre.charge; ecL = autre.ecart; }
       l.recul = { charge: chL, ecart: ecL, vise: vise, phrase: d.charge === null ? d.phrase : null, rang: 'r' + k };
       if (d.charge !== null && !l.validee) l.fantome = { charge: chL, reps: null, source: 'recul' };
       if (l.validee) {
@@ -1645,7 +1652,7 @@
       sortie.reculs.max_du_jour = Math.round(surMesure !== null ? surMesure.max : surMax.max);
       sortie.reculs.pct = Math.round(surMax.pct);
       // 14/12/2026 — le recul fait dont la mesure a recalculé les suivants (I82 le relit).
-      if (surMesure !== null) sortie.reculs.mesure = { charge: mesure.charge, reps: mesure.reps, marge: mesure.marge, max: mesure.max, borne: surMesure.borne === true };
+      if (surMesure !== null) sortie.reculs.mesure = { charge: mesure.charge, reps: mesure.reps, vise: mesure.vise, marge: mesure.marge, max: mesure.max, borne: surMesure.borne === true };
       sortie.reculs.marge = surMax.marge;
       sortie.reculs.correction = surMax.correction;
       sortie.reculs.repere = repere;
@@ -5693,7 +5700,7 @@
           var pmv = M.pctDuMaxEnSerieLongue(R.mesure.reps, R.mesure.marge);
           if (pmv === null || Math.abs(R.mesure.max - R.mesure.charge / (pmv / 100)) > 1e-6 || Math.abs(R.max_du_jour - R.mesure.max) > 0.5 + 1e-9) err('I82', 'le max d\u2019un recul qui suit la mesure (' + R.max_du_jour + ' kg) n\u2019est pas celui du recul fait');
           else if (!R.surSalle) {
-            var attM = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, repere: R.repere, cran: R.cran === null ? undefined : R.cran, maxMesure: R.mesure.max, chargePrecedente: R.mesure.charge });
+            var attM = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, repere: R.repere, cran: R.cran === null ? undefined : R.cran, maxMesure: R.mesure.max, chargePrecedente: R.mesure.charge, visePrecedente: R.mesure.vise });
             if (attM === null || attM.charge !== c) err('I82', 'le recul à ' + c + ' kg ne suit pas la mesure du recul fait (' + (attM === null ? 'aucun' : attM.charge) + ' kg)');
           }
         } else if (Math.abs(R.max_du_jour - (g / (M.pctDuMaxEnSerieLongue(M.grosseSerieLue(gr, mg).reps, M.grosseSerieLue(gr, mg).marge) / 100))) > 0.5 + 1e-9) err('I82', 'le max du jour (' + R.max_du_jour + ' kg) n\u2019est pas celui de la grosse série');
@@ -5716,8 +5723,12 @@
       if (R.mode !== 'max_du_jour' && (e === null || e < Moteur().RECUL_ECART_MIN - 1e-9 || e > Moteur().RECUL_ECART_MAX + 1e-9)) err('I78', 'l\u2019écart des reculs (' + e + ') sort des bornes 5 à 20 %');
       rec.forEach(function (l) {
         if (l.validee) return;
-        if (!l.fantome || l.fantome.source !== 'recul' || !memeChargeOuVides(l.fantome.charge, c)) {
-          err('I78', 'série ' + l.iSerie + ' : le fantôme du recul n\u2019est pas la charge du plan (' + c + ' kg)');
+        // 24/12/2026 — la charge du plan est celle du premier recul à faire ; une ligne d'autres reps porte la sienne, jamais plus lourde pour plus de reps.
+        var vl = l.recul ? nombre(l.recul.vise) : null, vp = nombre(R.vise), cl = vl === null || vl === vp || !l.recul ? c : nombre(l.recul.charge);
+        if (!l.fantome || l.fantome.source !== 'recul' || !memeChargeOuVides(l.fantome.charge, cl)) {
+          err('I78', 'série ' + l.iSerie + ' : le fantôme du recul n\u2019est pas la charge du plan (' + cl + ' kg)');
+        } else if (vl !== null && vp !== null && (vl > vp ? cl > c + 1e-9 : vl < vp && cl < c - 1e-9)) {
+          err('I78', 'série ' + l.iSerie + ' : ' + vl + ' reps à ' + cl + ' kg, ' + vp + ' reps à ' + c + ' kg : plus de reps ne se demandent pas plus lourd');
         }
       });
     } else {
@@ -8281,7 +8292,7 @@
   // I134 à I139 (251, MOTEUR §9.39, la recette du coach) — LA PORTE DU CRAN, LE NIVEAU 2 SOUS LA ZONE, LA BAISSE CONTRE LA CHARGE DE TRAVAIL, LA
   // GROSSE SÉRIE RATÉE. Lus sur le plan et sur la séance : le plan ne dit rien que la séance ne prouve.
   //   I134  la carte de la forme du jour ne cite un exercice dans `baisses` que s'il a une série de travail validée sous min(ligne, travail)
-  //   I135  dans un bloc à grosse série, `x.reculs.vise` est la visée du premier recul non validé (le premier si tous le sont) ; tous visent pareil
+  //   I135  dans un bloc à grosse série, `x.reculs.vise` est la visée du premier recul non validé (le premier si tous le sont)
   //   I136  porte fermée et non tentée : aucune ligne `test` non validée, aucune ligne non validée plus lourde que la charge de travail (sauf coach, élan) ;
   //         aucune porte fermée sans série validée sous la zone (ou allée à l'échec), ni sans geste `forme_ajustee` pour la raison forme
   //   I137  `x.rate.niveau === 'exercice'` jamais quand la dernière série de travail validée est classée D ou L
@@ -8412,8 +8423,6 @@
         if (nombre(x.reculs.vise) !== null && attendu !== null && nombre(x.reculs.vise) !== attendu) {
           erreurs.push('I135' + nom + 'les reculs visent ' + x.reculs.vise + ' reps, la ligne du premier recul non validé en vise ' + attendu);
         }
-        var visees = porteurs.map(visee);
-        if (visees.some(function (v) { return v !== visees[0]; })) erreurs.push('I135' + nom + 'des reculs qui ne visent pas les mêmes reps (' + visees.join(', ') + ')');
       }
       // I139
       var travail = lignes.filter(travailLu);

@@ -16097,7 +16097,9 @@
           if (ms !== null) total = Math.max(total, s.reps + ms);
         });
         var part = q.charge / (pctDuMaxEnSerieLongue(total, 0) / 100) / max;
-        if (garde === null || part < garde.part) garde = { part: part, exacte: m === null ? !tenue : m <= RECUL_MARGE_VISEE, charge: q.charge, reps: q.reps, marge: m, vise: q.vise, grosse: g.charge, grosseReps: g.reps };
+        // Entre deux mesures exactes, la plus faible ; une mesure exacte l'emporte sur un « au moins » ; entre deux « au moins », le plus haut est celui qui renseigne.
+        var exacte = m === null ? !tenue : m <= RECUL_MARGE_VISEE;
+        if (garde === null || (exacte === garde.exacte ? (exacte ? part < garde.part : part > garde.part) : exacte)) garde = { part: part, exacte: exacte, charge: q.charge, reps: q.reps, marge: m, vise: q.vise, grosse: g.charge, grosseReps: g.reps };
       });
       if (garde === null) continue;
       lues += 1;
@@ -16200,15 +16202,16 @@
     if (longue) corr = 0;
     var max = g / (pG / 100), part = rep ? rep.part : 1;
     // 14/12/2026 — la mesure d'un recul déjà fait (`maxMesure`, `chargePrecedente`) : jamais de hausse, jamais plus de 7,5 % de moins que ce recul.
-    var mesure = nombre(e.maxMesure), prec = nombre(e.chargePrecedente);
+    // Ses deux bornes valent à reps égales : un recul de plus de reps descend autant qu'il faut, un recul de moins de reps peut remonter (`visePrecedente`).
+    var mesure = nombre(e.maxMesure), prec = nombre(e.chargePrecedente), vp = nombre(e.visePrecedente);
     var surMesure = mesure !== null && mesure > 0 && mesure < max * part;
     if (surMesure) { max = mesure; part = 1; }
     var cible = auCentieme(max * part * (pR / 100) * (1 + corr));
     var borne = false;
     if (surMesure && prec !== null && prec > 0) {
       var plancher = auCentieme(prec * (1 - RECUL_PAS_MAX_EN_SEANCE));
-      if (cible < plancher) { cible = plancher; borne = true; }
-      if (cible > prec) cible = prec;
+      if (cible < plancher && !(vp !== null && rr > vp)) { cible = plancher; borne = true; }
+      if (cible > prec && !(vp !== null && rr < vp)) cible = prec;
     }
     var voisine = voisineDuRecul(e.salle, g, e.cran), charge = cranLePlusProche(voisine, g, cible);
     if (rep && rr >= rep.vise) {

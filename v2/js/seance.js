@@ -1376,10 +1376,16 @@
       var s = e.exercise_slug;
       if (e.routine_exercise_id || !Object.prototype.hasOwnProperty.call(places, s) || places[s] === s) tenues[s] = true;
     });
+    // Les exercices dont un autre tient la place ce jour-là.
+    var depannes = {};
+    Object.keys(places).forEach(function (s) { if (places[s] !== s) depannes[places[s]] = true; });
     exos.forEach(function (exo) {
       if (!exo || exo.ajout) return;
       // Seulement l'exercice arrivé en séance : celui de la routine qui porte le même nom tient sa propre ligne.
       var origine = !exo.routine_exercise_id && Object.prototype.hasOwnProperty.call(places, exo.exercise_slug) ? places[exo.exercise_slug] : null;
+      // 24/12/2026 (R58-2) — REVENU PAR « AJOUTER » pendant que son dépanneur est encore dans la séance : le même retour que par un geste, sa ligne garde son repos et sa note
+      // (l'exercice ajouté n'en porte pas : comparé tel quel, la fin proposait d'effacer le repos de la routine).
+      if (origine === null && !exo.routine_exercise_id && exo.essai_rep !== true && !exo.essai_marche && depannes[exo.exercise_slug] === true) { sortie.push(Object.assign({}, exo, { place_du_jour: true })); return; }
       // REVENU à l'exercice d'où la suite de gestes était partie (la machine s'est libérée) : il tient sa propre place, jamais écarté de la liste (un exercice fait dans la
       // séance ne peut pas se lire « retiré »).
       if (origine === exo.exercise_slug) { sortie.push(Object.assign({}, exo, { place_du_jour: true })); return; }
@@ -1418,6 +1424,10 @@
       // La place que tenait l'exercice quitté ; un exercice qui tient la sienne n'en tient pas pour un autre.
       var tenait = lu(places, g.slug) === g.slug ? null : lu(places, g.slug);
       var tenue = g.geste === 'machine_prise' ? tenait || g.slug : tenait;
+      // 24/12/2026 (relecture, R58-2) — UN EXERCICE QUITTÉ NE TIENT PLUS DE PLACE : il n'est plus dans la séance. S'il y revient par « Ajouter », c'est un exercice
+      // que la personne a ajouté, et la fin le dit ; lu « dépanneur » d'après un geste périmé, il était écarté de la comparaison et la fin se taisait.
+      delete racines[g.slug];
+      delete places[g.slug];
       delete racines[g.vers];
       delete places[g.vers];
       if (g.vers === racine) { places[g.vers] = g.vers; return; }

@@ -273,7 +273,9 @@
   var RE_AU_POIDS_DU_CORPS = /\bau poids (?:du|de) corps\b/g;
   // `epurer(phrase, index, alias)` → `{ phrase, ecarte }` (ce qui part, et si la personne a parlé de son gabarit), ou `null` : RIEN ne part. Échec fermé :
   // toute autre phrase sensible, ou une demande où il ne reste aucun mot d'entraînement.
-  function epurer(phrase, index, alias) {
+  // `parle` (facultatif, « Demander au coach ») : ce que la question peut dire de plus, `{ textes, nombres }` : les mots du coach et les charges que
+  // l'app envoie DÉJÀ avec elle (`epurerQuestion`). Une charge absente de là devient « une autre charge ».
+  function epurer(phrase, index, alias, parle) {
     var A = racine.THAssistant, sujet = A.sujetSensible(phrase);
     // `hors_sujet` se retente : une faute de frappe (« trations ») cachait le mot d'entraînement ; le reste recomposé repasse le même tri.
     // `corps` aussi, SANS symptôme (« élévation latérale un bras ») : il ne passe que si la phrase cite un exercice, voir plus bas.
@@ -285,16 +287,18 @@
       sansNombres = !gardes.length;
     }
     var base = vocabulaireDeBase(), biblio = bibliotheque(index, alias);
+    if (parle) motsDe(parle.textes.concat(MOTS_DE_QUESTION).join(' ')).forEach(function (m) { if (/^[a-z]+$/.test(m) && (!JAMAIS.test(m) || DE_LA_CHARGE.test(m))) base[m] = true; });
     var connus = function (t) {
       var l = [];
       motsDe(t).forEach(function (m) {
-        var c = m === 'aupoidsducorps' || /^\d/.test(m) ? m : motConnu(m, base, biblio);
+        var c = m === 'aupoidsducorps' || /^\d/.test(m) || (parle && base[m] === true) ? m : motConnu(m, base, biblio);
         if (c) l.push(c);
       });
       return sansMotRareIsole(l, base, biblio);
     };
     var q = A.normaliser(texte).replace(RE_AU_POIDS_DU_CORPS, 'aupoidsducorps');
-    var reste = connus(nombresQuiPartent(q, citeUnExercice(connus(q).join(' '), index, alias)))
+    var chiffres = parle ? nombresDeLaQuestion(q, parle.nombres) : nombresQuiPartent(q, citeUnExercice(connus(q).join(' '), index, alias));
+    var reste = connus(chiffres)
       .filter(function (m) { return !sansNombres || !/^\d/.test(m); }).join(' ').replace('aupoidsducorps', 'au poids du corps');
     if (!reste) return null;
     // 23/12/2026 (IAP-3) — un exercice de la bibliothèque ou une figure EST de l'entraînement, même quand la liste écrite à la main ne le nomme pas
@@ -304,6 +308,38 @@
     if (sujet === 'corps' && (motsDe(q.replace(/\bdessus de la tete\b/g, ' ')).some(function (m) { return JAMAIS.test(m); }) || !citeUnExercice(reste, index, alias, true))) return null;
     if ((fin === 'hors_sujet' || fin === 'corps') && citeUnExercice(reste, index, alias, fin === 'corps')) reste = 'exercice ' + reste;
     return A.sujetSensible(reste) === null ? { phrase: reste, ecarte: sujet === 'gabarit' } : null;
+  }
+
+  // ── 1 ter. « Demander au coach » (24/12/2026) : la même porte pour la question libre du « Pourquoi » ───────────
+  // Une question parle de la consigne : en plus du vocabulaire du chat, elle garde les mots que le coach vient d'écrire (`contexte`, déjà envoyé avec
+  // elle) et ceux de ses questions toutes prêtes (`puces`). Une question toute prête part telle quelle : la personne n'y a rien écrit.
+  // Les nombres : une charge ou un nombre de reps qui est dans la consigne reste ; des reps et des séries aussi (elles ne disent rien de la personne) ;
+  // toute autre charge devient « une autre charge » : un poids tapé ne se distingue pas d'une charge.
+  var MOTS_DE_QUESTION = 'tu te t toi il elle on ca cela si oui y se s m la quelle quel quelles quels depuis encore deja toujours apres avant ensuite pendant aussi autant ' +
+    'meme memes temps aujourd hui autre autres sera serait vais vas va aller etais ete suis es sont dois doit faut faudrait peut-etre sinon alors comme entre vers chaque cette ces ses tes ta ton ' +
+    'dernier derniere derniers dernieres prochaine prochain fait fais faite faites faisait demande demandes dit dis explique expliquer comprends comprendre calcule calcules calculer choisi choisis choisir ' +
+    'veut veux dire sert servir utile normal augmente augmenter augmentes montes monter monterai redescendre redescends remonter remontes stagne stagner bloque pousse pousser attendre attends ' +
+    'reussi reussie rate ratee dur dure facile difficile leger legere lourd lourde rapide lent marge vite';
+  var DE_LA_CHARGE = /^(?:lourde?s?|legere?s?)$/;
+  var REPS_MAX_DITES = 20;   // un petit nombre seul (« et pas 6 ») se lit comme des reps ou des séries : ni un poids, ni un âge d'adulte
+  function nombresDeLaQuestion(q, permis) {
+    var lire = racine.THModele.lireNombre;
+    // Des chiffres qui se suivent (un numéro de téléphone) ne font qu'un nombre, comme dans le chat.
+    var t = racine.THModele.nombresEnChiffres(q).replace(/\b\d+(?: \d+)+\b/g, function (tout) { return tout.replace(/ /g, ''); });
+    return t.replace(/(\d+(?:[.,]\d+)?)( ?)([a-z]+|%)?/g, function (tout, n, espace, unite) {
+      var u = unite || '', charge = UNITE_DE_CHARGE.test(u), horsCharge = UNITE_RETIREE.test(u) && !charge;
+      if (/^(?:ans?|cm|m|metres?|%)$/.test(u)) return ' ';                       // un âge, une taille, un taux : jamais, même égal à une charge
+      if (permis.indexOf(lire(n)) >= 0) return tout;
+      if (!charge && !horsCharge && /^[1-9]\d*$/.test(n) && Number(n) <= REPS_MAX_DITES) return tout;
+      return horsCharge ? ' ' : ' une autre charge ' + (charge ? '' : u);
+    });
+  }
+  // → `{ phrase, ecarte }` ou `null` (rien ne part : la réponse est locale). `contexte` : celui de `THAssistant.contexteDe`.
+  function epurerQuestion(question, contexte, puces, index, alias) {
+    var q = String(question || '').trim();
+    if ((puces || []).indexOf(q) >= 0) return { phrase: q, ecarte: false };
+    var dit = JSON.stringify(contexte || {});
+    return epurer(q, index, alias, { textes: [dit].concat(puces || []), nombres: nombresDe(dit) });
   }
 
   // ── 2. Les listes envoyées au modèle ────────────────────────────────────
@@ -550,7 +586,7 @@
   function repliLocal() { return { sujet: 'hors_liste', texte: TEXTES.horsListe, puces: [puce('profil')] }; }
 
   var api = {
-    trier: trier, repliLocal: repliLocal, epurer: epurer, listesPourLeModele: listesPourLeModele, valider: valider, actionDe: actionDe, repliSansIA: repliSansIA, panne: panne,
+    trier: trier, repliLocal: repliLocal, epurer: epurer, epurerQuestion: epurerQuestion, listesPourLeModele: listesPourLeModele, valider: valider, actionDe: actionDe, repliSansIA: repliSansIA, panne: panne,
     TEXTES: TEXTES, PHRASE_PRE: PHRASE_PRE, FEUILLES: FEUILLES, MAX_PHRASE: MAX_PHRASE,
     LISTES_DE_L_INTENTION: LISTES_DE_L_INTENTION, INTENTIONS: INTENTIONS, puce: puce
   };

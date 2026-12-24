@@ -47,6 +47,9 @@ const DOSSIERS = {
   // 23/12/2026 — l'essai « Filmer » : une page à part et le modèle qui lit le mouvement (MediaPipe, Apache 2.0). Des noms EXACTS, hors
   // coquille, chargés seulement par cette page.
   filmer: /^(index\.html|filmer\.(css|js)|placements\.js|lecture\.js|vision\.mjs|moteur\.(js|wasm)|modele\.task|LICENSE-mediapipe\.txt)$/,
+  // 24/12/2026 — le film de l'année : ses scènes, sa statue (homme, femme) et sa feuille de style. Des noms EXACTS, chargés à la demande par
+  // `annee-film.js` dans un document à part, jamais dans la coquille du service worker.
+  annee: /^((formes|objets|film|barres|heros|son|avion|locomotive|statue-(homme|femme)|depart|lecteur|ecran-(ouverture|tonnes|muscle|avance|pile|medailles|charge|plaque))\.js|film\.css)$/,
   '.well-known': /^assetlinks\.json$/
 };
 
@@ -128,6 +131,8 @@ describe('59-1 — le dossier publié ne contient que l’app', () => {
     expect(publiables('bilan/tonnes.css')).toBe(true);
     expect(publiables('bilan/autre.css')).toBe(false);
     expect(publiables('bilan-annee.css')).toBe(false);
+    expect(publiables('annee/ecran-tonnes.js')).toBe(true);
+    expect(publiables('annee/donnees.js')).toBe(false);
     expect(publiables('vendor/meshopt_decoder.js')).toBe(false);
     expect(publiables('vendor/README.md')).toBe(false);
     expect(publiables('mouvements/squat_barre.json')).toBe(true);

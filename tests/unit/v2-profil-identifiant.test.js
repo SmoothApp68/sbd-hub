@@ -567,13 +567,12 @@ describe('`soumettreEntree` : le pseudo est posé AVANT l’inscription, et une 
       racine: { location: { origin: 'https://exemple.test' } },
       $: (id) => noeuds[id] || (noeuds[id] = { textContent: '', className: '', disabled: false,
         value: id === 'champ-email' ? 'b@banc.test' : 'motdepasse123' }),
-      // 70 — sans session, la phrase de §5.6 et « Mot de passe oublié ? » dessous (`oubliSous`).
       champsEntree: () => ({}),
       Rendu: { rendreEntree: (c) => { ctx.__entree = c; } },
       // 16/11/2026 — sans session, l'écran du code s'ouvre (genre, e-mail, phrase) au lieu de la seule phrase.
       ouvrirCode: (genre, email, phrase) => { ctx.__code = [genre, email, phrase]; },
-      etatEntree: () => ({ pseudo: 'Test 0710', email: 'b@banc.test', mdp: 'motdepasse123' }),
-      majBoutonEntree: () => {},
+      etatEntree: () => ({ pseudo: 'Test 0710', email: 'b@banc.test', mdp: opt.mdp || 'motdepasse123', age18: true, pseudoPris: null }),
+      direLesManques: (m) => { ctx.__manques = m; return Object.keys(m).length > 0; },
       texteErreur: (e) => String(e && e.message || e),
       direCaptcha: () => false, jetonCaptcha: async () => null,   // 247 — captcha désactivé
       Profil,
@@ -593,6 +592,14 @@ describe('`soumettreEntree` : le pseudo est posé AVANT l’inscription, et une 
     vm.runInContext(extraire('soumettreEntree'), ctx);
     return { ctx, appels, noeuds, soumettre: () => vm.runInContext('soumettreEntree({ preventDefault: function () {} })', ctx) };
   }
+
+  test('F22 — un mot de passe trop court : rien ne part, le bouton reste actif, le manque est dit', async () => {
+    const b = bac('inscription', undefined, { mdp: 'court' });
+    await b.soumettre();
+    expect(b.appels).toEqual([]);
+    expect(Object.keys(b.ctx.__manques)).toEqual(['mdp']);
+    expect(b.noeuds['btn-connexion'].disabled).toBe(false);
+  });
 
   test('⚠️ DISCRIMINANT — l’inscription : le pseudo normalisé est posé AVANT `signUp` (l’évènement d’auth peut partir avant sa réponse)', async () => {
     const b = bac('inscription');

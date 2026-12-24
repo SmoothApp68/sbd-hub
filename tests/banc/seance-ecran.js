@@ -3704,6 +3704,11 @@ const SETS_IMPORTES = [
   await saisirChamps(2, ['50']);
   // ⚠️ CONFIGURATION DISCRIMINANTE : 2 h 10 en CINQ appuis. Sous une heure, un
   // pavé à deux groupes et un pavé à trois rendent la même chose.
+  // « 0 » en distance d'abord : refusé en quittant la case, la série ne part pas ; « 8,4 » retapé l'efface.
+  await saisirChamps(3, ['21000', '0']);
+  const zeroKm = await page.evaluate(() => { const b = document.querySelectorAll('.bloc-seance')[3];
+    return { dit: /Pas de 0 ici\./.test(b.textContent), faite: !!b.querySelector('.ok-serie.cochee') }; });
+  ok('« 0 » km se refuse et ne valide pas la série', zeroKm.dit && !zeroKm.faite, JSON.stringify(zeroKm));
   await saisirChamps(3, ['21000', '8,4']);
   await jusqua(() => base.sets.filter((x) => x.session_id === idMesures).length === 4, 8000);
 
@@ -14368,6 +14373,42 @@ const SETS_IMPORTES = [
     const g2 = await etatM();
     ok('[M52] …et le menu du second n’agit que sur lui : le premier garde ses lignes',
       JSON.stringify(g2.blocs) === JSON.stringify(e1.blocs) && g2.blocs[0] === n0, JSON.stringify([n0, g2.blocs]));
+    // 24/12/2026 — « MACHINE PRISE » NE VAUT QUE POUR CE JOUR-LÀ : deux « Plus tard » et un frère plus haut, et la fin de séance ne propose rien pour la
+    // routine (elle disait « Frère Récent — ajouté » : « Reporter » aurait écrit le dépannage).
+    await page.click('#bandeau-seance .bandeau-fin');
+    await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
+    const finM = sp(await texte('#feuille-contenu'));
+    ok('[M52] DISCRIMINANT — la fin de séance s’ouvre', /Terminer/.test(finM), finM.slice(0, 120));
+    ok('[M52] DISCRIMINANT — après « Plus tard » et un frère de « Machine prise », la fin de séance ne dit aucun écart avec la routine',
+      !/s’écarte|ajouté|retiré|ordre des exercices/.test(finM), finM.slice(0, 200));
+    await fermerFeuille();
+    await abandonner();
+
+    // ── G bis (24/12/2026, relecture NEC-1). LA MACHINE SE LIBÈRE : deux dépannages de suite, puis retour à l'exercice, fait en entier. La fin disait
+    // « Prise U52 — retiré », et « Reporter sur la routine » l'effaçait de la routine.
+    const blocEnTete = (slug) => page.waitForFunction((x) => {
+      const l = document.querySelector('.bloc-seance .legende-exo');
+      return !!l && l.getAttribute('data-exo') === x && document.getElementById('feuille-seance').hidden;
+    }, slug, { timeout: 8000 });
+    await aller('/saisie');
+    await demarrerRoutine('Prise U52');
+    await blocEnTete('prise-u52');
+    for (const [nom, slug] of [['^Frère Récent', 'frere-recent-u52'], ['^Frère Neuf', 'frere-neuf-u52'], ['^Prise U52', 'prise-u52']]) {
+      await menuBloc(0);
+      await entree('^Machine prise$');
+      await entree(nom);
+      await blocEnTete(slug);
+    }
+    const r1 = await etatM();
+    ok('[M52] l’aller-retour : deux dépannages de suite, puis l’exercice de la routine est revenu à sa place, avec ses 4 lignes',
+      JSON.stringify(r1.blocs) === JSON.stringify(a0.blocs), JSON.stringify(r1.blocs));
+    for (let k = 0; k < 4; k++) await validerM(0, k);
+    await page.click('#bandeau-seance .bandeau-fin');
+    await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
+    const finR = sp(await texte('#feuille-contenu'));
+    ok('[M52] DISCRIMINANT — la machine s’est libérée, l’exercice est fait : la fin de séance ne le dit pas « retiré », et ne propose rien pour la routine',
+      /Terminer/.test(finR) && !/s’écarte|ajouté|retiré|Reporter sur la routine/.test(finR), finR.slice(0, 240));
+    await fermerFeuille();
     await abandonner();
 
     // ── H. LE FAIT DU FRÈRE EST CELUI DE SA PAGE D'EXERCICE.
@@ -15950,6 +15991,8 @@ const SETS_IMPORTES = [
     // 95 — le bloc « Ton année » (l'année écoulée, toute l'année suivante ; hors production, l'année en cours) a sa
     // propre section ([A95]) : l'ordre contrôlé ici est celui des six blocs de 55-1 et 75. Le bloc de la saison est retiré (12/12/2026, [B98]).
     // 206 — « Rétrospectives » regroupe parcours et année : leurs blocs, repliés dans la ligne, ne sont pas des blocs de tête.
+    // 24/12/2026 — « Tes médailles » se pose après la première peinture : on attend l'état, pas une durée.
+    await page.waitForSelector('#sommaire .bloc-medailles', { timeout: 15000 }).catch(() => {});
     const som = (await page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .bloc-som')).filter((b) => !b.closest('.retro-liste')).map((b) => ({
       quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null,
       neuf: b.classList.contains('neuf'), saison: b.classList.contains('bloc-saison') })))).filter((b) => !/^Ton année \d{4}$/.test(b.quoi))
@@ -15962,10 +16005,10 @@ const SETS_IMPORTES = [
     const ici = new Date(tP);
     const ecoule = new Date(ici.getFullYear(), ici.getMonth() - 1, 1);
     await capturer55('3-sommaire');
-    ok('[P55] DISCRIMINANT — 206 : « Tes exercices » en tête, puis le mois écoulé, les records, « Rétrospectives » (parcours, année) ; Volume, Poids ensuite',
-      som.length === 6 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && som[1].quoi === MOIS_L[ecoule.getMonth()] && som[2].neuf &&
-        /Records$/.test(som[2].quoi) && som[3].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[4].quoi) &&
-        /^Poids de corps/.test(som[5].quoi), JSON.stringify(som));
+    ok('[P55] DISCRIMINANT — 206 : « Tes exercices » en tête, puis le mois écoulé, les records, les médailles, « Rétrospectives » (parcours, année) ; Volume, Poids ensuite',
+      som.length === 7 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && som[1].quoi === MOIS_L[ecoule.getMonth()] && som[2].neuf &&
+        /Records$/.test(som[2].quoi) && som[3].quoi === 'Tes médailles' && /^\d+\s*médailles?/.test(som[3].ligne) &&
+        som[4].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[5].quoi) && /^Poids de corps/.test(som[6].quoi), JSON.stringify(som));
     ok('[P55] le bloc Records dit le dernier, « Médaillé U55 125 kg × 5 », daté d’aujourd’hui',
       som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.') + 'Plus de reps · Force estimée · Meilleure série'),   // 23/12/2026 : les types, sous la ligne
@@ -18429,7 +18472,7 @@ const SETS_IMPORTES = [
     carte = await carteI();
     ok('[R60] I — la carte « Passer en cycles » est sur Saisie : « Tu as fait 6 séances de ton programme. » (R5), le corps au mot près, deux boutons',
       carte.visible && carte.quoi === 'Tu as fait 6 séances de ton programme.' &&
-        carte.sujet === 'Un bloc de 4 semaines en Lourd sur tes barres, la dernière plus légère : c’est là que la force se gagne. On passe en cycles ?' &&
+        carte.sujet === 'Un bloc de 4 semaines en Lourd sur tes barres, la dernière plus légère. Varier les charges aide un peu la force. Ton programme peut aussi rester tel quel. On passe en cycles ?' &&
         JSON.stringify(carte.boutons) === JSON.stringify(['Pas maintenant', 'Passer en cycles']), JSON.stringify(carte));
     const opsAvantRendu = opsProfil();
     await aller('/saisie');
@@ -18459,6 +18502,80 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     carte = await carteI();
     ok('[R60] I — et elle ne revient JAMAIS : un rechargement de Saisie ne la remontre pas', !carte.visible, JSON.stringify(carte));
+    // 24/12/2026 (delta « le cycle dès la création ») — LA VOIE RAPIDE : un programme créé HIER, une séance faite, et trois barres déjà faites cinq fois en
+    // cinq semaines. La routine écrit l'hypertrophie sur la troisième : ni la carte ni la feuille ne la prennent. Un refus, un programme refait, puis un oui.
+    {
+      const etat = { sessions: base.sessions.length, sets: base.sets.length, catalogue: CATALOGUE.length, blocs: base.blocs, zones: base.zones,
+        le: profilBase().programme_construit_le };
+      const barres = [['r60-barre-a', 'Alpha R60 (Barre)'], ['r60-barre-b', 'Beta R60 (Barre)'], ['r60-barre-c', 'Gamma R60 (Barre)']];
+      barres.forEach(([slug, nom]) => CATALOGUE.push({ slug, nom, mesure: 'charge_reps', charge: 'externe', equipement: 'barre', mouvement: slug,
+        muscles_primaires: ['quadriceps'], muscles_secondaires: ['fessiers'], muscles_stabilisateurs: ['bas_du_dos'], barre_charge_fixe: false }));
+      const routineK = routinesDuProgramme[0], lignesAvant = routineK.routine_exercises;
+      routineK.routine_exercises = lignesAvant.concat(barres.map(([slug], k) => ({ id: '00000000-0000-4000-8605-00000000000' + (k + 1), routine_id: routineK.id,
+        exercise_slug: slug, rang: lignesAvant.length + k, repos_cible_s: 180, groupe_superset: null, note: null, zone: k === 2 ? 'hypertrophie' : null,
+        routine_sets: [0, 1, 2].map((r) => ({ id: 'r60-k-' + k + '-' + r, rang: r, type_serie: 'travail', charge_cible_kg: null, reps_cible: k === 2 ? 10 : 5, duree_cible_s: null, distance_cible_m: null })) })));
+      const t0K = Date.now();
+      profilBase().programme_construit_le = new Date(t0K - 2 * JOUR).toISOString();
+      const seanceK = (id, jours, slugs, routine) => {
+        const debut = new Date(t0K - jours * JOUR).toISOString();
+        base.sessions.push({ id, user_id: 'u-banc', titre: 'Barres', debut, fin: finDe(debut, t0K).toISOString(), statut: 'terminee', note: null, salle: null,
+          salle_norme: null, routine_id: routine, source: 'app', created_at: debut });
+        slugs.forEach((slug, i) => base.sets.push({ id: 'r60-k-' + id.slice(-4) + i, session_id: id, user_id: 'u-banc', exercise_slug: slug, charge_kg: 100, reps: 5,
+          duree_s: null, distance_m: null, type_serie: 'travail', rang: i + 1, groupe_superset: null, validee_a: null, rpe: null, ressenti: null, repos_s: null,
+          note: null, source: 'app', created_at: debut, modifie_a: null, douleur: false, occurrence: null }));
+      };
+      [1, 8, 15, 22, 29].forEach((j, k) => seanceK('00000000-0000-4000-8606-00000000000' + (k + 1), j, barres.map((b) => b[0]), k ? null : routineK.id));
+      const lignesEnBase = JSON.stringify(routineK.routine_exercises);
+      // Un refus d'un programme d'AVANT ferme la voie rapide.
+      profilBase().carte_cycles_le = new Date(t0K - 5 * JOUR).toISOString();
+      await retirerBlocsDeLAppareil();
+      carte = await carteI();
+      ok('[R60] K — un refus d’avant le programme refait : la voie rapide reste fermée', !carte.visible, JSON.stringify(carte));
+      profilBase().carte_cycles_le = null;
+      await aller('/saisie');
+      carte = await carteI();
+      ok('[R60] K — VOIE RAPIDE : programme de deux jours, une séance, deux barres connues : la carte est à l’écran et dit ce fait',
+        carte.visible && carte.quoi === 'Depuis six semaines : Alpha R60 (Barre), 5 séances ; Beta R60 (Barre), 5 séances.', JSON.stringify(carte));
+      if (process.env.BANC_CAPTURES_CYCLE) {
+        await page.evaluate(() => { const a = document.getElementById('avis-corps'); if (a && a.hidden) a.hidden = false; document.getElementById('carte-cycles').scrollIntoView({ block: 'center' }); });
+        await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_CYCLE, 'carte.png') });
+      }
+      const boutonK = (texte) => page.evaluate((t) => Array.from(document.querySelectorAll('#carte-cycles button')).filter((b) => b.textContent === t)[0].click(), texte);
+      // LE REFUS.
+      await boutonK('Pas maintenant');
+      await jusqua(() => !!profilBase().carte_cycles_le, 8000, 'le refus en base').catch(() => {});
+      profilBase().programme_construit_le = new Date(t0K - 30 * JOUR).toISOString();   // 28 jours plus tard, le même programme
+      await aller('/saisie');
+      carte = await carteI();
+      ok('[R60] K — LE REFUS : écrit une fois, et la carte ne revient pas quand le même programme passe 21 jours',
+        !carte.visible && !!profilBase().carte_cycles_le && base.blocs.length === 0, JSON.stringify([carte, profilBase().carte_cycles_le]));
+      // LE OUI.
+      profilBase().programme_construit_le = new Date(t0K - 2 * JOUR).toISOString();
+      profilBase().carte_cycles_le = null;
+      await aller('/saisie');
+      await boutonK('Passer en cycles');
+      await page.waitForSelector('#feuille-contenu .case-programme', { visible: true, timeout: 8000 }).catch(() => {});
+      const casesK = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .case-programme')).map((b) => b.querySelector('.cp-nom').textContent + '|' + b.querySelector('.cp-zone').textContent));
+      ok('[R60] K — la feuille lit la même règle que la carte : les deux barres cochées en Lourd, celle dont la routine écrit une autre zone décochée, « sa zone »',
+        JSON.stringify(casesK.filter((t) => /R60 \(Barre\)/.test(t))) === JSON.stringify(['\u2611 Alpha R60 (Barre)|Lourd', '\u2611 Beta R60 (Barre)|Lourd', '\u2610 Gamma R60 (Barre)|sa zone']), JSON.stringify(casesK));
+      if (process.env.BANC_CAPTURES_CYCLE) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_CYCLE, 'feuille.png') });
+      await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button')).filter((b) => b.textContent === 'Lancer le programme')[0].click());
+      await jusqua(() => base.blocs.length === 1 && base.zones.filter((z) => z.bloc_id).length === base.blocs[0].exercices.length, 8000, 'le bloc et ses zones en base').catch(() => {});
+      await aller('/saisie');
+      carte = await carteI();
+      ok('[R60] K — LE OUI : un bloc Lourd de 4 semaines sur les barres cochées seulement, une ligne de zone par barre, les lignes des routines intactes, et la carte s’en va',
+        base.blocs.length === 1 && base.blocs[0].zone === 'lourd' && base.blocs[0].semaines === 4 && base.blocs[0].dossier === nouveauDossier &&
+          ['r60-barre-a', 'r60-barre-b'].every((s) => base.blocs[0].exercices.indexOf(s) >= 0) && base.blocs[0].exercices.indexOf('r60-barre-c') < 0 &&
+          JSON.stringify(base.zones.filter((z) => z.bloc_id).map((z) => z.exercise_slug + ':' + z.zone).sort()) === JSON.stringify(base.blocs[0].exercices.map((s) => s + ':lourd').sort()) &&
+          JSON.stringify(routineK.routine_exercises) === lignesEnBase && !carte.visible,
+        JSON.stringify([base.blocs, base.zones.filter((z) => z.bloc_id), JSON.stringify(routineK.routine_exercises) === lignesEnBase, carte.visible]));
+      // L'état d'avant, pour la suite.
+      await retirerBlocsDeLAppareil();
+      base.blocs = etat.blocs; base.zones = etat.zones;
+      routineK.routine_exercises = lignesAvant;
+      base.sessions.length = etat.sessions; base.sets.length = etat.sets; CATALOGUE.length = etat.catalogue;
+      profilBase().programme_construit_le = etat.le;
+    }
     // « Juste un carnet » : même remise à zéro, la carte se tait.
     profilBase().carte_cycles_le = null;
     profilBase().intention = 'entretien';
@@ -21039,7 +21156,7 @@ const SETS_IMPORTES = [
     await page.click('#signal-envoyer');
     await attendreQue(async () => S.journal.some((x) => x.op === 'signaler-message'));
     const signale = S.journal.filter((x) => x.op === 'signaler-message')[0];
-    await page.click('#signal-fermer');
+    await page.click('#btn-fermer-feuille');
     await page.click('#groupe-muet');
     await fermerDisc();
     fauxSocial.rpc('u-joseph', 'groupe_envoyer', { p_texte: 'Je file' });
@@ -29412,6 +29529,17 @@ const SETS_IMPORTES = [
         await jusqua(() => appels160() === avantDouleur + 1, 8000);
         await jusqua(() => page.evaluate(() => !document.querySelector('#feuille-contenu .assistant-attente')), 8000);
         return appels160() === avantDouleur + 1;
+      })(), String(appels160()));
+    ok('[DC160] DISCRIMINANT — un prénom, une ville et une charge hors de la consigne restent sur le téléphone ; l’écran garde la question tapée',
+      await (async () => {
+        const avant = appels160(), tapee = 'Julie fait 140 kg à Lyon, pourquoi pas moi ?';
+        await page.fill('#feuille-contenu .assistant-champ input', tapee);
+        await page.press('#feuille-contenu .assistant-champ input', 'Enter');
+        await jusqua(() => appels160() === avant + 1, 8000);
+        await jusqua(() => page.evaluate(() => !document.querySelector('#feuille-contenu .assistant-attente')), 8000);
+        const partie = (A160.appels[avant] || { corps: {} }).corps.question || '';
+        A160.appels.pop();
+        return /pourquoi pas moi/.test(partie) && !/julie|lyon|140/i.test(partie) && sp160((await textes160('.assistant-q')).slice(-1)[0]) === tapee;
       })(), String(appels160()));
     await page.fill('#feuille-contenu .assistant-champ input', 'mon genou qui craque');
     await page.press('#feuille-contenu .assistant-champ input', 'Enter');

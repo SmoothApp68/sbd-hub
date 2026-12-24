@@ -41,6 +41,9 @@
     return m ? m[1] + ':' + m[2] + ':' + m[3] : '';
   }
 
+  // La version est le nom estampé du cache : des hexadécimaux, que le masque des nombres longs abîmait (« e766c<n> »).
+  function versionDe(v) { return /^[0-9a-f]{10}$/.test(String(v)) ? String(v) : nettoyer(v, 40); }
+
   function jourDe(maintenant) { return new Date(maintenant).toISOString().slice(0, 10); }
 
   function lireStock(stockage) {
@@ -66,7 +69,7 @@
       type: type,
       message: nettoyer(o.message, LONGUEUR_MESSAGE - suite.length) + suite,
       ecran: nettoyer(o.ecran !== undefined ? o.ecran : etat.ecran(), LONGUEUR_CHAMP),
-      version: nettoyer(o.version || etat.version, 40),
+      version: versionDe(o.version || etat.version),
       quand: new Date(o.quand || etat.maintenant()).toISOString()
     };
     if (o.code !== undefined && o.code !== null && o.code !== '') l.code = /^[A-Za-z0-9_]{1,12}$/.test(String(o.code)) ? String(o.code) : nettoyer(o.code, 40);   // un code PostgreSQL (23514, 42501) est un code, pas un nombre à masquer

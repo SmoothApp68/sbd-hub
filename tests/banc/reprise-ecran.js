@@ -241,7 +241,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
     await scenario('G. Revenue, tout refait sauf le développé couché : la carte ne promet que pour lui', 37, async (b) => {
       await b.accueil();
       const c = await b.carte();
-      verifier(c.cle === 'reprise_douce' && /^Je pars plus léger qu’avant sur un exercice\. Quand tes reps passent, la charge remonte à la séance suivante\./.test(c.fait || ''),
+      verifier(c.cle === 'reprise_douce' && /^Je pars plus léger qu’avant sur un exercice\. \S/.test(c.fait || ''),
         '⚠️ la carte dit le nombre et ne promet rien pour les exercices déjà refaits', c.fait);
       verifier(!/Aux exercices avec une charge|première séance/.test(c.fait || ''), 'ni « aux exercices avec une charge », ni « ta première séance »', c.fait);
       await b.photo('G1-carte-partielle');

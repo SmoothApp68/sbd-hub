@@ -1488,7 +1488,8 @@
     // 193-5 — l'écart de la 193-1 ne se lit que sur une séance dont les reculs avaient les mêmes reps que la grosse série ; la
     // correction du max du jour, sur les séances dont les reculs en avaient plus (`prec.historique` : les séances à reculs, la plus
     // récente d'abord ; sans lui, `prec` seule).
-    var pool = prec ? (Array.isArray(prec.historique) ? prec.historique : [prec]) : [];
+    // 24/12/2026 (R69-1) — chaque séance passée se lit aux reps de CE recul (`seanceAuxReps`) : un 15 raté ne fait pas descendre le 10.
+    var pool = (prec ? (Array.isArray(prec.historique) ? prec.historique : [prec]) : []).map(function (p) { return M.seanceAuxReps(p, aujourdhui); });
     var precEcart = null;
     for (var ip = 0; ip < pool.length && precEcart === null; ip++) { if (!M.reculDePlusDeReps(pool[ip])) precEcart = pool[ip]; }
     var cible = precEcart && nombre(precEcart.cible) !== null ? nombre(precEcart.cible) : aujourdhui;

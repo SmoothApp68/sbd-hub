@@ -16094,8 +16094,7 @@
       var longues = l.reculs.map(function (q) { return { charge: q.charge, reps: q.reps, vise: q.vise !== null ? q.vise : nombre(reps), serie: q.serie }; })
         .filter(function (q) { return estSerieLongue(q.vise) && q.vise > g.reps && q.reps >= 1; });
       // Les séries aux reps les plus proches de celles d'aujourd'hui : 12 reps se lisent sur le 12, 20 sur le 20.
-      var pres = longues.reduce(function (e, q) { return Math.min(e, Math.abs(q.vise - reps)); }, Infinity);
-      longues = longues.filter(function (q) { return Math.abs(q.vise - reps) === pres; });
+      longues = auxRepsLesPlusProches(longues, reps);
       if (!longues.length) longues = longuesNonMarquees(pool[i].series, g, nombre(reps));
       var mg = P.reserveDeSerie(g.serie);
       var max = g.charge / (pctDuMaxEnSerieLongue(g.reps, mg === null ? RESERVE_SUPPOSEE_DES_RECULS : mg) / 100), garde = null;
@@ -16150,6 +16149,22 @@
       else if (M.estTravail(x) && (grosse === null || kg > grosse.charge)) grosse = { charge: kg, reps: r, serie: x };
     });
     return { grosse: grosse, reculs: reculs, cible: c };
+  }
+  // Parmi des reculs lus (`vise`), ceux aux reps les plus proches de celles d'aujourd'hui.
+  function auxRepsLesPlusProches(reculs, reps) {
+    var pres = reculs.reduce(function (e, q) { return Math.min(e, Math.abs(q.vise - reps)); }, Infinity);
+    return reculs.filter(function (q) { return Math.abs(q.vise - reps) === pres; });
+  }
+  // 24/12/2026 (R69-1) — UNE SÉANCE LUE POUR DES REPS PRÉCISES : 10 puis 15 dans la même séance sont deux mesures, le 15 raté ne dit rien du 10. Rend la séance avec sa grosse série et
+  // les seuls reculs aux reps les plus proches de `reps`, leur visée pour `cible` ; tout ce qui juge une séance à reculs (écart, correction) la lit ainsi. Une seule visée : la séance même.
+  function seanceAuxReps(precedent, reps) {
+    var l = lectureDeReculs(precedent), r = nombre(reps);
+    if (r === null || !l.reculs.length || l.reculs.some(function (q) { return q.vise === null; })) return precedent;
+    var gardes = auxRepsLesPlusProches(l.reculs, r);
+    if (gardes.length === l.reculs.length && gardes[0].vise === l.cible) return precedent;
+    var M = Modele(), series = gardes.map(function (q) { return q.serie; });
+    return Object.assign({}, precedent, { cible: gardes[0].vise, cibles: null,
+      series: precedent.series.filter(function (x) { return !M.estRecul(x) || series.indexOf(x) >= 0; }) });
   }
   // Cette séance avait-elle des reculs à PLUS de reps que sa grosse série ? La cible de sa routine quand on l'a, sinon les reps faites.
   function reculDePlusDeReps(precedent) {
@@ -18134,7 +18149,7 @@
     RATE_FORME_SUR: RATE_FORME_SUR,
     RATE_PARIS_A_LA_SUITE: RATE_PARIS_A_LA_SUITE,
     prevoirRepsDeLaTable: prevoirRepsDeLaTable,
-    reculDePlusDeReps: reculDePlusDeReps,
+    reculDePlusDeReps: reculDePlusDeReps, seanceAuxReps: seanceAuxReps,
     pourquoiReculPlafonne: pourquoiReculPlafonne,
     correctionDeRecul: correctionDeRecul,
     phraseReculMaxDuJour: phraseReculMaxDuJour,

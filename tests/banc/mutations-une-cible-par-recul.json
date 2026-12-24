@@ -12,7 +12,7 @@
  {
   "nom": "toutes-les-mesures",
   "fichier": "v2/js/moteur.js",
-  "ancien": "longues = longues.filter(function (q) { return Math.abs(q.vise - reps) === pres; });",
+  "ancien": "longues = auxRepsLesPlusProches(longues, reps);",
   "nouveau": "",
   "banc": "aucun",
   "unitaires": [
@@ -34,6 +34,16 @@
   "fichier": "v2/js/plan.js",
   "ancien": "lireLesAutres(toutes.filter(function (v) { return v < aujourdhui; }));",
   "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "seance-lue-entiere",
+  "fichier": "v2/js/plan.js",
+  "ancien": ".map(function (p) { return M.seanceAuxReps(p, aujourdhui); });",
+  "nouveau": ";",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-series-longues.test.js"

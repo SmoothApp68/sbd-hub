@@ -100,6 +100,35 @@ describe('REP-3 — deux coupures : la réponse à la seconde ne réécrit pas l
   });
 });
 
+// Trouvé en rejouant des vies entières (une vie de 135 séances, deux « Oui » : 17 minutes au lieu de 8). Chaque « Oui » fait rejouer la consigne de sa séance de retour ;
+// la première écriture y relisait tous les « Oui » d'avant, et le calcul doublait à chaque « Oui » de l'année. Le temps ne se teste pas (il dépend de la machine) : on compte
+// les lectures de « cette séance vote-t-elle ? », qui suivent le nombre de consignes calculées.
+describe('le coût : une relecture par « Oui », jamais une relecture dans une relecture', () => {
+  const Modele = require('../../v2/js/modele.js');
+  // Une vie : N coupures de 30 jours, « Oui » à chacune, une séance de reprise entre deux ; puis les lectures que coûte UNE consigne.
+  const lectures = (n) => {
+    const h = hebdo(AVANT), cartes = {};
+    let jour = AVANT;
+    for (let k = 0; k < n; k++) {
+      const avant = h[h.length - 1].seance.debut.slice(0, 10);
+      jour = plusJours(avant, 30);
+      cartes[avant] = { r: 'oui', le: jour };
+      const c = consigne(h, jour, profil({ reprises_douces: Object.assign({}, cartes) }));
+      h.push(groupe('r' + k, jour, trois(c.ligne.charge, c.ligne.vise)));
+    }
+    const vrai = Modele.vote;
+    let lues = 0;
+    Modele.vote = function () { lues++; return vrai.apply(this, arguments); };
+    try { return [lu(consigne(h, plusJours(jour, 3), profil({ reprises_douces: cartes }))), lues]; } finally { Modele.vote = vrai; }
+  };
+  test('DISCRIMINANT — huit « Oui » au lieu de quatre : le calcul ne fait pas plus de cinq fois le travail (il en faisait seize fois plus)', () => {
+    const [c4, n4] = lectures(4), [c8, n8] = lectures(8);
+    expect([c4, c8]).toEqual([['reprise_courte', 100, 8], ['reprise_courte', 100, 8]]);
+    expect(n4).toBeGreaterThan(100);
+    expect(n8 / n4).toBeLessThan(5);
+  });
+});
+
 describe('le profil : une réponse par coupure, l’ancienne forme toujours lue, la liste courte', () => {
   const C1 = { avant: '2026-06-01', retour: null }, C2 = { avant: '2026-09-10', retour: null };
   test('`reponsesDeLaReprise` : toutes les réponses, de la plus ancienne à la plus récente ; l’ancienne forme sans sa coupure', () => {

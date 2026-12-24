@@ -338,7 +338,7 @@ describe('149 C — les phrases de la tenue (voix du coach, un fait)', () => {
   });
   test('sous 5 s : la marche d’en dessous (au rang 1, pas de seconde phrase)', () => {
     expect(M.phraseDesTenues({ max: 4, dernier: null, vise: 3, dessous: 'Front Lever Groupé' }))
-      .toBe('4 s aujourd\'hui. Tes tenues : 3 s. Sous 5 s, les coachs travaillent la marche d\'en dessous : Front Lever Groupé.');
+      .toBe('4 s aujourd\'hui. Tes tenues : 3 s. Sous 5 s, travaille plutôt la marche d\'en dessous : Front Lever Groupé.');
     expect(M.phraseDesTenues({ max: 4, dernier: null, vise: 3, dessous: null })).toBe('4 s aujourd\'hui. Tes tenues : 3 s.');
     // 5 s pile n'est pas « sous 5 s »
     expect(M.phraseDesTenues({ max: 5, dernier: null, vise: 3, dessous: 'X' })).toBe('5 s aujourd\'hui. Tes tenues : 3 s.');
@@ -452,7 +452,7 @@ describe('149 C — la tenue max, la première ligne de travail', () => {
     const a = figPlan({ slug: 'front_lever_groupe_avance', reglage: 'normal', tenues: [], faites: [4, null, null], dessous: 'Front Lever Groupé' });
     expect(vises(a.x)).toEqual([null, 2, 2]);
     expect(a.x.lignes[0].phraseApres).toBe(
-      '4 s aujourd\'hui. Tes tenues : 2 s. Sous 5 s, les coachs travaillent la marche d\'en dessous : Front Lever Groupé.');
+      '4 s aujourd\'hui. Tes tenues : 2 s. Sous 5 s, travaille plutôt la marche d\'en dessous : Front Lever Groupé.');
     expect(a.x.figure.sous).toBe(true);
     expect(a.erreurs).toEqual([]);
     const f = figPlan({ slug: 'front_lever_groupe_avance', reglage: 'franc', faites: [4, null, null], dessous: 'Front Lever Groupé' });
@@ -713,7 +713,7 @@ describe('149 C — I49 (secondes) et I52 à I55, cassés exprès', () => {
     expect(dit(r, f, 'I55', /n’est pas celle des faits/)).toBe(true);
     const g = clone(r.plan); g.exercices[0].lignes[0].phraseAvant = 'Ton dernier max : 20 s. Essaie de faire mieux, proprement.';
     expect(dit(r, g, 'I55', /une seule phrase/)).toBe(true);
-    const h = clone(r.plan); h.exercices[0].lignes[0].phraseApres += ' Sous 5 s, les coachs travaillent la marche d\'en dessous : X.';
+    const h = clone(r.plan); h.exercices[0].lignes[0].phraseApres += ' Sous 5 s, travaille plutôt la marche d\'en dessous : X.';
     expect(dit(r, h, 'I55')).toBe(true);
     const bas = sain({ slug: 'front_lever_groupe_avance', tenues: [], faites: [4, null, null], dessous: 'Front Lever Groupé', seuil: 12 });
     const k = clone(bas.plan); k.exercices[0].lignes[0].phraseApres = '4 s aujourd\'hui. Tes tenues : 2 s.';

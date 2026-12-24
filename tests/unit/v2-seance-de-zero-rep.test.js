@@ -141,11 +141,11 @@ describe('B — une séance entière à zéro rep : plus léger, jamais la même
     const aide = K([[-20, 8], [-20, 0]], { equipement: 'machine' });
     expect(aide.etat).not.toBe('zero_rep');
   });
-  test('b12 — la reprise prime : après une longue pause, pas de zero_rep', () => {
-    const l = [BONNE, [102.5, 0]];
-    expect(K(l, {}, 3).etat).toBe('zero_rep');
-    expect(['reprise_courte', 'reprise_longue']).toContain(K(l, {}, 24).etat);
-    expect(['reprise_courte', 'reprise_longue']).toContain(K(l, {}, 45).etat);
+  // 24/12/2026 (DCO-2) — la plus légère des deux, la reprise ou la baisse du zéro : une pause ne rend jamais la barre plus lourde. Avant, la reprise primait (100 kg après 24 jours).
+  test('b12 — une pause ne rend pas la barre plus lourde qu’après trois jours', () => {
+    const l = [BONNE, [102.5, 0]], trois = K(l, {}, 3);
+    expect(trois.etat).toBe('zero_rep');
+    [24, 45, 100, 200].forEach((j) => expect(K(l, {}, j).ligne.charge).toBeLessThanOrEqual(trois.ligne.charge));
   });
   test('b13 — une séance « J\'ai eu mal » (douleur) à zéro : neutre, jamais « je baisse »', () => {
     const k = K([BONNE, [102.5, 0, { douleur: true }]]);

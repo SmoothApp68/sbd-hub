@@ -284,9 +284,9 @@ describe('250 · demander-coach ne bouge pas', () => {
     // 23/12/2026, le gabarit (poids, corps, image de soi : `MOTIFS_GABARIT`) entre dans `sujetSensible` et `REFUS`.
     // 23/12/2026, le plafond du jour (`MAX_PAR_JOUR`, un pour les trois usages) et la garde d'accès (`accesOuvert`) y entrent : les deux fonctions les lisent.
     // 23/12/2026, aucun poids ne part à l'IA : `nombre` sort du schéma et de la relecture.
-    // 24/12/2026, la détresse dite autrement (`MOTIFS_SOMBRES`, `ligneDAide`), les douleurs au pluriel, le jeûne et « pas compris » y entrent.
+    // 24/12/2026, la détresse dite autrement (`MOTIFS_SOMBRES`, `MOTIFS_URGENCE`, `AIDE`), les douleurs au pluriel, le jeûne et « pas compris » y entrent.
     // Un changement de `controle.js` reste un geste conscient : il met la somme à jour dans le même commit, avec sa raison ici.
-    expect({ c: h('controle.js') }).toEqual({ c: '4e33a93e4d817f92' });
+    expect({ c: h('controle.js') }).toEqual({ c: '56ceea25a595bc13' });
   });
 });
 

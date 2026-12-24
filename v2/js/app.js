@@ -15411,10 +15411,11 @@
     return Moteur.pourquoiConsigne(c.consigne, Profil.rythmeDe(profil), null, { sansDonc: true });
   }
 
-  // 24/12/2026 — dans le doute, la ligne d'aide s'AJOUTE sous la réponse ; elle ne remplace rien (`Parler.aideDe`).
-  function ajouterLAide(p, phrase, reponse) {
-    var aide = Parler.aideDe(phrase, reponse);
-    if (aide) p.bulles.push({ genre: 'coach', n: ++p.n, texte: aide, puces: [] });
+  // 24/12/2026 — la carte d'aide (`Parler.aideDe`, `THAide`), à la place de la réponse. Le fuseau dit le pays ; rien n'est gardé.
+  function carteDAide(genre) {
+    var fuseau = null;
+    try { fuseau = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (e) { /* pays inconnu : le 112 */ }
+    return racine.THAide.carte(genre, fuseau, new Date());
   }
 
   function envoyerAuCoach(brut) {
@@ -15427,18 +15428,17 @@
     var tri = Parler.trier(q);
     var epuree = Parler.epurer(q, index, local.alias);
     // Sans réseau, une phrase qui doit partir reste dans le champ : elle repart d'un toucher au retour du réseau. Une réponse locale, elle, se donne.
-    // La ligne d'aide, elle, n'attend pas le réseau (une fois).
     if (epuree && !enLigneAssistant()) {
       p.saisie = q;
-      if (!p.bulles.length || p.bulles[p.bulles.length - 1].texte !== Assistant.REFUS.aide) ajouterLAide(p, q, null);
       return rendreParlerEcran();
     }
     p.saisie = '';
     p.bulles.push({ genre: 'moi', texte: q });
     if (!epuree) {
       if (!tri) tri = Parler.repliLocal(q, index, local.alias);
-      p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte, puces: tri.puces, local: Parler.TEXTES.local });
-      ajouterLAide(p, q, tri);
+      var aide = Parler.aideDe(q, tri);
+      if (aide) p.bulles.push({ genre: 'aide', n: ++p.n, carte: carteDAide(aide) });
+      else p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte, puces: tri.puces, local: Parler.TEXTES.local });
       return rendreParlerEcran();
     }
     var tapee = q;
@@ -15467,9 +15467,12 @@
           ouEnEst: ouEnEstPourLaFigure, jourEnTexte: jourDuChemin, figureVisee: Profil.figureViseeDe(profil), muet: figureMuette() });
       }
       else action = Parler.panne();   // `indisponible`, `reseau` : une panne se dit, elle ne passe pas pour une demande hors liste
-      poserActionDansLeChat(action);
-      if (epuree.ecarte) p.bulles.push({ genre: 'coach', n: ++p.n, texte: Parler.TEXTES.gabaritEcarte, puces: [] });
-      ajouterLAide(p, tapee, action);
+      var genreDAide = Parler.aideDe(tapee, action);
+      if (genreDAide) p.bulles.push({ genre: 'aide', n: ++p.n, carte: carteDAide(genreDAide) });
+      else {
+        poserActionDansLeChat(action);
+        if (epuree.ecarte) p.bulles.push({ genre: 'coach', n: ++p.n, texte: Parler.TEXTES.gabaritEcarte, puces: [] });
+      }
       // 23/12/2026 (IAP-11) — pas de réponse (panne, réseau, quota, accord qui voyage) : la phrase revient dans le champ, jamais par-dessus une autre.
       if (res.genre !== 'compris' && res.genre !== 'local' && !p.saisie) p.saisie = tapee;
       // La réponse rejoint le fil dans tous les cas ; l'écran ne se dessine que si le chat est ENCORE affiché (il revenait par-dessus la séance).
@@ -15548,7 +15551,10 @@
       var champ = $('feuille-contenu').querySelector('.assistant-champ input');
       if (champ && conv.garderFocus && !conv.enCours) champ.focus();
     };
-    var local1 = function (q, texte, sante, perdue) { conv.bulles.push({ q: q, r: texte, local: true, sante: !!sante, aide: Parler.aideDe(q, perdue ? { sujet: 'hors_sujet' } : null) }); };
+    var local1 = function (q, texte, sante, perdue) {
+      var aide = Parler.aideDe(q, perdue ? { sujet: 'hors_sujet' } : null);
+      conv.bulles.push({ q: q, r: texte, local: true, sante: !!sante, carte: aide ? carteDAide(aide) : null });
+    };
     var envoyer = function (brut) {
       var q = String(brut || '').trim().slice(0, Assistant.MAX_QUESTION);
       if (!q || conv.enCours) return;
@@ -15565,14 +15571,14 @@
         // 0. Détresse, troubles alimentaires, alimentation, hors sujet : la phrase fixe de `Assistant.REFUS`, aucun envoi (16/12/2026).
         // 1. Une douleur ne part pas : la bulle locale (ligne fixe d'urgence).
         var refus = Assistant.refusLocal(q), sante = Assistant.estSante(q);
-        local1(q, refus || (sante ? T.sante : Assistant.REFUS.hors_sujet), !refus && sante, true);
+        local1(q, refus || (sante ? T.sante : Assistant.REFUS.hors_sujet), !refus && sante, Assistant.sujetSensible(q) === 'hors_sujet');
         return redessiner();
       }
       // 2. Le quota du jour atteint : rien ne part.
       if (Assistant.resteDuJour() === 0) { local1(q, T.quota); return redessiner(); }
       if (!enLigneAssistant()) { local1(q, T.reseau); return redessiner(); }
       if (!contexte) { local1(q, T.indisponible); return redessiner(); }
-      var bulle = { q: q, r: null, local: false, note: epuree.ecarte ? Parler.TEXTES.gabaritEcarte : null, aide: Parler.aideDe(q, null) };
+      var bulle = { q: q, r: null, local: false, note: epuree.ecarte ? Parler.TEXTES.gabaritEcarte : null };
       conv.bulles.push(bulle);
       conv.enCours = true;
       redessiner();

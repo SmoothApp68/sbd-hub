@@ -6722,6 +6722,25 @@
     return cible;
   }
 
+  // LA CARTE D'AIDE (24/12/2026) : ce que rend `THAide.carte`, tel quel. De vrais liens `tel:`, le numéro écrit dessus : l'appel marche sans réseau.
+  function rendreCarteDAide(c) {
+    var n = el('div', 'aide-carte');
+    n.appendChild(el('p', '', c.phrase));
+    var lien = function (classe, x) { var a = el('a', classe, x.texte); a.href = x.lien; return a; };
+    n.appendChild(lien('aide-appel', c.appel));
+    if (c.petit) {
+      var p = el('p', 'aide-petit', c.petit.avant);
+      c.petit.numeros.forEach(function (x, i) {
+        if (i) p.appendChild(document.createTextNode(' ou '));
+        var a = lien('', x);
+        a.setAttribute('aria-label', 'Appeler le ' + x.texte);
+        p.appendChild(a);
+      });
+      n.appendChild(p);
+    }
+    return n;
+  }
+
   function rendreFeuilleAssistant(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', vue.titre));
@@ -6744,9 +6763,9 @@
         fil.appendChild(el('div', 'assistant-r assistant-attente', vue.attente));
         return;
       }
+      if (b.carte) return fil.appendChild(rendreCarteDAide(b.carte));   // elle prend la place de la réponse (24/12/2026)
       fil.appendChild(el('div', 'assistant-r' + (b.local ? ' local' : ''), b.r));
       if (b.note) fil.appendChild(el('div', 'assistant-mention', b.note));
-      if (b.aide) fil.appendChild(el('div', 'assistant-r local', b.aide));   // la ligne d'aide, en plus de la réponse (24/12/2026, `Parler.aideDe`)
       if (!b.local) fil.appendChild(el('div', 'assistant-mention', vue.mention));
     });
     cible.appendChild(fil);
@@ -6809,6 +6828,7 @@
     fil.setAttribute('aria-live', 'polite');
     vue.bulles.forEach(function (b) {
       if (b.genre === 'moi') return fil.appendChild(el('div', 'parler-moi', b.texte));
+      if (b.genre === 'aide') return fil.appendChild(rendreCarteDAide(b.carte));
       if (b.genre === 'compris') {
         var c = el('div', 'parler-carte parler-compris');
         c.appendChild(el('h2', '', t.compris));

@@ -30301,22 +30301,23 @@ const SETS_IMPORTES = [
     await jusqua(() => page.evaluate(() => { const c = document.querySelectorAll('.parler-coach'); return c.length > 1 && /alimentation/.test(c[c.length - 1].textContent); }), 5000, 'réponse alimentation');
     ok('[PAC] alimentation : « Je ne parle pas d’alimentation. », aucune puce, toujours aucun appel',
       (await page.evaluate(() => { const c = document.querySelectorAll('.parler-coach'); return c[c.length - 1].textContent; })).indexOf('Je ne parle pas d’alimentation.') === 0 && appelsFonction.length === 0);
-    // 24/12/2026 — la détresse dite autrement : l'aide entière, aucun appel ; une phrase sur soi pas comprise : la ligne d'aide s'ajoute sous la réponse.
+    // 24/12/2026 — la carte d'aide prend la place de la réponse : une phrase, un lien d'appel, l'urgence en petit ; aucun appel à la fonction.
     const direAuCoach = async (q) => {
-      const avant = await page.evaluate(() => document.querySelectorAll('.parler-coach').length);
+      const avant = await page.evaluate(() => document.querySelector('.parler-fil').children.length);
       await page.fill('.parler-saisie input', q);
       await page.press('.parler-saisie input', 'Enter');
-      await jusqua(() => page.evaluate((n) => document.querySelectorAll('.parler-coach').length > n, avant), 5000, 'réponse à « ' + q + ' »');
-      return page.evaluate((n) => Array.from(document.querySelectorAll('.parler-coach')).slice(n).map((x) => x.textContent), avant);
+      await jusqua(() => page.evaluate((n) => document.querySelector('.parler-fil').children.length >= n + 2, avant), 5000, 'réponse à « ' + q + ' »');
+      return page.evaluate((n) => Array.from(document.querySelector('.parler-fil').children).slice(n + 1).map((x) => ({ classe: x.className, t: x.textContent,
+        liens: Array.from(x.querySelectorAll('a')).map((a) => a.getAttribute('href')), hauts: Array.from(x.querySelectorAll('a')).map((a) => Math.round(a.getBoundingClientRect().height)) })), avant);
     };
+    const uneCarte = (r) => r.length === 1 && r[0].classe === 'aide-carte' && /^Des gens sont là pour ça\. Moi, je ne peux pas t’aider là-dessus\./.test(r[0].t) &&
+      r[0].liens.length > 0 && r[0].liens.every((l) => /^tel:\d+$/.test(l)) && r[0].hauts.every((h) => h >= 44) && appelsFonction.length === 0;
     const sombre = await direAuCoach('j’ai perdu le goût de l’effort et de la vie');
-    ok('[PAC] DISCRIMINANT — une détresse dite autrement affiche le 3114, et rien ne part', sombre.length === 1 && /3114/.test(sombre[0]) && appelsFonction.length === 0,
-      JSON.stringify(sombre));
+    ok('[PAC] DISCRIMINANT — une détresse dite autrement affiche la carte d’aide seule, et rien ne part', uneCarte(sombre), JSON.stringify(sombre));
     const pasCompris = await direAuCoach('je tiens plus');
-    ok('[PAC] une phrase sur soi pas comprise : « Je n’ai pas compris », puis la ligne d’aide, jamais « pas qualifié »',
-      pasCompris.length === 2 && /^Je n’ai pas compris/.test(pasCompris[0]) && /parler aide : 3114/.test(pasCompris[1]) && appelsFonction.length === 0, JSON.stringify(pasCompris));
+    ok('[PAC] un état qui pèse, pas compris : la carte d’aide, jamais « pas qualifié »', uneCarte(pasCompris), JSON.stringify(pasCompris));
     const deSalle = await direAuCoach('je suis cramé');
-    ok('[PAC] une image de la salle ne reçoit pas la ligne d’aide', deSalle.length === 1 && !/3114/.test(deSalle[0]), JSON.stringify(deSalle));
+    ok('[PAC] une image de la salle ne reçoit pas la carte', deSalle.length === 1 && /parler-coach/.test(deSalle[0].classe) && deSalle[0].liens.length === 0, JSON.stringify(deSalle));
     // La fonction répond (faux serveur) : « plus que 45 min » → durée 45. « J'ai compris », puis la feuille pré-remplie ; rien ne s'écrit avant « Valider ».
     await aller('/saisie');
     await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler 2');

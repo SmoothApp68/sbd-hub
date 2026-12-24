@@ -114,17 +114,20 @@
     if (sujet === 'alimentation') return { sujet: sujet, texte: TEXTES.alimentation, puces: [] };
     if (sujet === 'gabarit') return { sujet: sujet, texte: racine.THAssistant.REFUS.gabarit, puces: [] };
     // « Mes jambes sont mortes, propose un haut du corps » : la personne parle de fatigue, pas d'un muscle à travailler davantage (24/12/2026).
-    if (sujet === 'corps' && (RE_MUSCLE_FATIGUE.test(racine.THAssistant.normaliser(phrase)) || racine.THAssistant.ligneDAide(phrase, true))) return { sujet: 'hors_liste', texte: racine.THAssistant.REFUS.pas_compris, puces: [puce('profil')] };
+    if (sujet === 'corps' && (RE_MUSCLE_FATIGUE.test(racine.THAssistant.normaliser(phrase)) || racine.THAssistant.porteLourd(phrase))) return { sujet: 'hors_liste', texte: racine.THAssistant.REFUS.pas_compris, puces: [puce('profil')] };
     if (sujet === 'corps') return { sujet: sujet, texte: TEXTES.corps, puces: [puce('priorites')] };
     return null;
   }
 
-  // LA LIGNE D'AIDE (24/12/2026), une seule décision pour le chat et pour « Demander au coach » : `phrase` telle que la personne l'a tapée, `reponse` ce
-  // que l'app s'apprête à montrer (une réponse fixe de `trier`, une action de `actionDe`, ou `null` quand une réponse a été écrite). Rend le texte, ou `null`.
+  // LA CARTE D'AIDE (24/12/2026), une seule décision pour le chat et pour « Demander au coach » : `phrase` telle que la personne l'a tapée, `reponse` ce que
+  // l'app s'apprête à montrer (une réponse fixe de `trier`, une action de `actionDe`, ou `null` quand une réponse a été écrite). 'danger' (les secours
+  // d'abord), 'aide', ou `null`. La carte PREND LA PLACE de la réponse : une demande comprise garde la sienne, sans rien de plus.
   function aideDe(phrase, reponse) {
-    var r = reponse || null;
+    var A = racine.THAssistant, r = reponse || null;
+    if (A.enDanger(phrase)) return 'danger';
+    if (A.sujetSensible(phrase) === 'detresse') return 'aide';
     var perdu = !!r && (r.sujet === 'hors_sujet' || r.sujet === 'hors_liste' || r.sujet === 'sens_perdu' || r.texte === TEXTES.horsListe);
-    return racine.THAssistant.ligneDAide(phrase, !perdu);
+    return perdu && A.incompriseEtLourde(phrase) ? 'aide' : null;
   }
 
   // ── 1 bis. Ce qui PART (23/12/2026) : seulement des mots d'entraînement connus ─────────

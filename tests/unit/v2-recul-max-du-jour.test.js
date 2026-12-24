@@ -128,11 +128,12 @@ describe('193-5 — les phrases', () => {
     const t = sp(M.pourquoiReculMaxDuJour({ grosse: 132.5, grosseReps: 4, marge: 0, max: 148, reps: 8, pct: 73.9, charge: 112.5, correction: 0.025,
       pas: [{ charge: 112.5, faites: 12, prevision: 10, cible: 8, delta: 0.025 }] }));
     expect(t).toMatch(/132,5 kg × 4 sans marge/);
-    expect(t).toMatch(/Ta dernière série à 112,5 kg a fait 12 reps, 2 de plus que la table ne le prévoyait pour toi : je te compte 2,5 % de plus\.$/);
+    expect(t).toMatch(/Ta dernière série à 112,5 kg a fait 12 reps, 2 de plus que la table ne le prévoyait pour toi : je te compte 2,5 % de plus, donc 112,5 kg\.$/);
   });
   test('correction négative', () => {
     const t = sp(M.pourquoiReculMaxDuJour({ grosse: 132.5, grosseReps: 4, marge: 1, max: 154, reps: 8, pct: 73.9, charge: 110, correction: -0.025,
       pas: [{ charge: 112.5, faites: 6, prevision: 8, cible: 8, delta: -0.025 }] }));
-    expect(t).toMatch(/a fait 6 reps pour une cible de 8 : je te compte 2,5 % de moins\.$/);
+    expect(t).toMatch(/a fait 6 reps pour une cible de 8 : je te compte 2,5 % de moins, donc 110 kg\.$/);
+    expect(t).toContain('en réserve, c’est 74 %. ');   // la charge ne suit pas le pourcentage de la table
   });
 });

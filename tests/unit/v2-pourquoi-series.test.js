@@ -65,7 +65,7 @@ describe('la ligne « Séries » du « Pourquoi »', () => {
 
 // 24/12/2026 — une grosse série puis trois plus légères se lisaient « Ta routine compte 1 série » : la personne en voyait quatre.
 describe('la ligne « Séries » et les séries plus légères', () => {
-  const dit = (o) => { const r = seance(o); expect(T.verifierPlan(r.p, r.e).erreurs.filter((m) => /I26|séries/.test(m))).toEqual([]); return r.x.pourquoi.series; };
+  const dit = (o) => { const r = seance(o); expect(T.verifierPlan(r.p, r.e).erreurs).toEqual([]); return r.x.pourquoi.series; };
   test('une grosse série, puis trois plus légères : quatre, et la part plus légère est dite', () => {
     expect(dit({ lignes: 4, legeres: 3, routine: 1, legeresRoutine: 3, deRoutine: true })).toBe('Ta routine compte 4 séries pour cet exercice, dont 3 plus légères.');
   });

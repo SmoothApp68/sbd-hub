@@ -726,12 +726,19 @@
 
   // 23/12/2026 — LES LIGNES QUE LA SEMAINE ALLÉGÉE RETIRE (`Plan.lignesARetirer`) se gardent sur l'exercice (`allegees`, dans le brouillon seulement, avec leur
   // place) : si la personne répond « Continuer » à la carte de la décharge, elles reviennent telles quelles. Une série ajoutée ou faite entre-temps ne bouge pas.
+  // 24/12/2026 — `place` est un RANG hors échauffements (`indiceDuRang`) : les chauffes posées après l'allègement ne décalent plus rien (la grosse série passait derrière ses séries plus légères).
+  function horsEchauffement(sr) { return typeDe(sr) !== 'echauffement'; }
+  function indiceDuRang(series, rang) {
+    var vues = 0;
+    for (var i = 0; i < series.length; i++) if (horsEchauffement(series[i])) { if (vues === rang) return i; vues += 1; }
+    return series.length;
+  }
   function allegerSeries(seance, aRetirer) {
     return (aRetirer || []).reduce(function (s, r) {
       var serie = s.exercices[r.iExo].series[r.iSerie];
       var apres = retirerSerie(s, r.iExo, r.iSerie);
       var exo = apres.exercices[r.iExo];
-      exo.allegees = [{ place: r.iSerie, serie: serie }].concat(exo.allegees || []);
+      exo.allegees = [{ place: s.exercices[r.iExo].series.slice(0, r.iSerie).filter(horsEchauffement).length, serie: serie }].concat(exo.allegees || []);
       return apres;
     }, seance);
   }
@@ -741,7 +748,7 @@
       var exo = copie(e);
       exo.series = exo.series.slice();
       // La dernière retirée était la plus haute de la liste (de bas en haut) : remises dans l'ordre inverse, chacune retrouve sa place.
-      e.allegees.forEach(function (a) { exo.series.splice(Math.min(a.place, exo.series.length), 0, a.serie); });
+      e.allegees.forEach(function (a) { exo.series.splice(indiceDuRang(exo.series, a.place), 0, a.serie); });
       delete exo.allegees;
       return exo;
     });

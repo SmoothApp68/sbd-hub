@@ -155,6 +155,7 @@ const GARDEES = [
   { fn: 'reculSurLeMaxDuJour', module: 'moteur.js' },
   { fn: 'reculDePlusDeReps', module: 'moteur.js' },
   { fn: 'correctionDeRecul', module: 'moteur.js' },
+  { fn: 'seanceAuxReps', module: 'moteur.js' },
   { fn: 'repereDeSerieLongue', module: 'moteur.js' },
   { fn: 'pctDuMaxEnSerieLongue', module: 'moteur.js' },
   { fn: 'phraseReculMaxDuJour', module: 'moteur.js' },

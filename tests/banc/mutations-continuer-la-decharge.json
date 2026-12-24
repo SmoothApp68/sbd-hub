@@ -1,0 +1,22 @@
+[
+ {
+  "nom": "place-dans-la-liste-entiere",
+  "fichier": "v2/js/seance.js",
+  "ancien": "exo.series.splice(indiceDuRang(exo.series, a.place), 0, a.serie);",
+  "nouveau": "exo.series.splice(Math.min(a.place, exo.series.length), 0, a.serie);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-phrases-et-reps-faites.test.js"
+  ]
+ },
+ {
+  "nom": "place-avec-les-chauffes",
+  "fichier": "v2/js/seance.js",
+  "ancien": "series.slice(0, r.iSerie).filter(horsEchauffement).length",
+  "nouveau": "series.slice(0, r.iSerie).length",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-phrases-et-reps-faites.test.js"
+  ]
+ }
+]

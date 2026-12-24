@@ -112,6 +112,11 @@
     hautDuCorps: 'Haut du corps', basDuCorps: 'Bas du corps', volumeHaut: 'Volume haut', basLeger: 'Bas léger (facultatif)'
   };
   function nomDeSeance(base, lettre) { return NOMS_DE_SEANCE[base] + ' ' + lettre; }
+  // Un nom que le coach a posé (avec son accent ou son numéro) : un changement de format peut réécrire cette séance. Un nom à la personne, jamais.
+  function estNomDuCoach(nom) {
+    var n = String(nom || '').replace(/, surtout .*$/, '').replace(/ \(\d+\)$/, '');
+    return Object.keys(NOMS_DE_SEANCE).some(function (k) { var v = NOMS_DE_SEANCE[k]; return n === v || (n.indexOf(v + ' ') === 0 && /^[A-F]$/.test(n.slice(v.length + 1))); });
+  }
   // 23/12/2026 (T02 Q32 A, delta 2026-12-23-accent-des-seances) — L'ACCENT D'UNE SÉANCE : « Haut A, surtout pectoraux ». Seulement là où c'est vrai :
   // la séance OUVRE par ce groupe, aucun autre grand groupe n'y a plus de séries, l'autre séance du même nom ouvre par un autre, et ce groupe a ici plus de séries que là-bas. Lu sur le programme
   // construit, jamais écrit dans un gabarit. Le nom sans accent reste la clé de la séance pendant la construction ; l'accent se pose à l'écriture.
@@ -3089,7 +3094,7 @@
     pourquoi: pourquoi,
     mentionsDeLigne: mentionsDeLigne,
     FORME_SEANCES_PLEINES: FORME_SEANCES_PLEINES, joursDuProgramme: joursDuProgramme, placesMaxDuDebutant: placesMaxDuDebutant, echelleDuDebutant: echelleDuDebutant, rangDuRemplacant: rangDuRemplacant, aDesJambesLourdes: aDesJambesLourdes, ecartDeJours: ecartDeJours,
-    placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS, NOMS_DE_SEANCE: NOMS_DE_SEANCE, nomDeSeance: nomDeSeance, nomAvecAccent: nomAvecAccent,
+    placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS, NOMS_DE_SEANCE: NOMS_DE_SEANCE, nomDeSeance: nomDeSeance, estNomDuCoach: estNomDuCoach, nomAvecAccent: nomAvecAccent,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDesPriorites: exemptsDesPriorites,
     sansPaireInterdite: sansPaireInterdite,

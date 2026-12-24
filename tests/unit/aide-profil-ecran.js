@@ -80,6 +80,7 @@ function profilEcran(profil, options) {
     ligneSemaineDeTest: () => null,
     // 16/11/2026 (§9.27 quater) — « Ce que le coach a retenu » : la ligne n'existe qu'avec une réponse (aucune ici).
     ligneRetenusDuCoach: () => [],
+    ligneFormatDeSemaine: () => null,
     // 201 — « Les mots du coach » : la feuille qu'ouvre la ligne (lexique du moteur).
     Moteur, ouvrirMotsDuCoach: () => {},
     // 27/11/2026 (n° 59) — « Terminer mon questionnaire » ne s'affiche que s'il manque une réponse utile (`Questionnaire.questionnaireAAchever`).

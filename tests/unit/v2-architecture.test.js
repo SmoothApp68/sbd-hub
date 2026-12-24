@@ -3960,7 +3960,7 @@ const REGISTRE_ECRITURES = [
   { fn: 'appelerRoutines', chemin: 'liste-blanche', appelants: [], raison: 'l’appel des trois fonctions de `v2_182`, relayé par celles ci-dessous' },
   { fn: 'etatDeRoutine', chemin: 'liste-blanche', appelants: ['routines.js:ecrire'], raison: 'une lecture (la routine et sa version) par une fonction du serveur : rien n’est écrit' },
   { fn: 'enregistrerRoutine', chemin: 'liste-blanche', appelants: ['routines.js:ecrire'], raison: RAISON_BIBLIOTHEQUE },
-  { fn: 'rangerRoutines', chemin: 'liste-blanche', appelants: ['app.js:enregistrerOrdreBibliotheque'], raison: RAISON_BIBLIOTHEQUE },
+  { fn: 'rangerRoutines', chemin: 'liste-blanche', appelants: ['app.js:enregistrerOrdreBibliotheque', 'app.js:rangerDansLOrdre'], raison: RAISON_BIBLIOTHEQUE },
   { fn: 'renommerDossier', chemin: 'liste-blanche', appelants: ['app.js:renommerDossier'], raison: RAISON_BIBLIOTHEQUE },
   { fn: 'supprimerRoutine', chemin: 'liste-blanche', appelants: ['app.js:supprimerCourante'], raison: RAISON_BIBLIOTHEQUE },
   // ── 87 (SOCIAL-V1) — les lectures sociales passent par les fonctions de la base (`.rpc(`) : rien n'est écrit. Les
@@ -4042,6 +4042,9 @@ const GESTES_BIBLIOTHEQUE = [
   { geste: 'dupliquerRoutine', quoi: '« Dupliquer »', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'supprimerCourante', quoi: '« Supprimer »', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'enregistrerOrdreBibliotheque', quoi: '« Réorganiser »', raison: RAISON_BIBLIOTHEQUE },
+  { geste: 'remplacerMesSeances', quoi: '« Format de la semaine » (Profil) : les séances du programme remplacées', raison: RAISON_BIBLIOTHEQUE },
+  { geste: 'rangerDansLOrdre', quoi: 'l’ordre de la semaine après un changement de format', raison: RAISON_BIBLIOTHEQUE },
+  { geste: 'garderLesAnciennes', quoi: 'les séances d’avant un changement de format, copiées dans les anciennes séances', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'renommerDossier', quoi: '« Renommer le dossier » (155)', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'creerDansUnDossier', quoi: '« Retrouver mes routines », le programme du questionnaire', raison: RAISON_BIBLIOTHEQUE },
   { geste: 'creerRoutineDepuisSeance', quoi: '« En faire une routine »', raison: 'à passer par la file (noté le 11/10)' },

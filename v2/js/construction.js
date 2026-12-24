@@ -174,6 +174,8 @@
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
     s.manques.forEach(function (x) { if (x.cause === 'plein') x.series = Cibles.seriesDirectes(finie, x.zone, catalogue); });
     if (faits && faits.ecarts) faits.ecarts = Cibles.ecartsDe(finie, cibles, catalogue);
+    // La phrase des priorités coupées se décide sur la semaine FINIE, à la durée que lit `phraseDuDepassement` : jamais « j'ai gardé ta limite » devant une séance qui la dépasse.
+    if (faits && faits.priorites && faits.priorites.coupees) faits.priorites.depasse = finie.some(function (rt) { return Math.round(Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) / 60) > cible; });
     if (cibles) faits = Object.assign({}, faits, { repere: repereBas(finie, cibles, aRemplir, catalogue, entree, ctx) });
     // 23/12/2026 — sans table de volume (Force, Forme), un muscle que la limite de temps fait passer sous le repère bas se dit aussi.
     else if (cible !== null) faits = Object.assign({}, faits, { coupe: perdusSousLeRepere(avantCoupe, finie, catalogue), cible: cible });
@@ -294,7 +296,7 @@
   }
 
   // La limite de temps déclarée, dépassée par la plus longue séance de l'aperçu : la durée vraie, pourquoi, et ce que la personne peut changer. `null` : tout tient.
-  // `seances` : [{ nom, sec }] ; `cible` en minutes (`Moteur.cibleDuProgramme`, `null` sans limite) ; `choix` : { priorites, supersets (« oui » déjà pris), debutant, jours }.
+  // `seances` : [{ nom, sec }] ; `cible` en minutes (`Moteur.cibleDuProgramme`, `null` sans limite) ; `choix` : { supersets (« oui » déjà pris), debutant, jours }.
   function phraseDuDepassement(seances, cible, choix) {
     var Moteur = racine.THMoteur, c = choix || {};
     if (typeof cible !== 'number') return null;
@@ -306,7 +308,7 @@
     if (c.supersets !== 'oui' && c.debutant !== true) remedes.push('des exercices enchaînés (supersets)');
     var choisir = racine.THModele.enumerer(remedes).replace(/ et ([^,]*)$/, ' ou $1');
     return 'Tu as dit ' + racine.THModele.dureeEnMinutes(cible) + ' au maximum, mais ' + pire.nom + ' prend environ ' + racine.THModele.dureeEnMinutes(pire.sec / 60) +
-      ', échauffements compris. Je n\u2019ai pas coupé plus pour ne pas vider un muscle' + (liste(c.priorites).length ? ' ou tes priorités' : '') + '. ' +
+      ', échauffements compris. Je n\u2019ai pas coupé plus pour ne pas vider un muscle. ' +
       choisir.charAt(0).toUpperCase() + choisir.slice(1) + ' : règle-le dans Profil › Mon coach, puis refais ton programme.';
   }
 
@@ -385,7 +387,8 @@
     var nommer = function (cles) {
       return racine.THModele.enumerer(cles.map(function (c) { return racine.THSemaine.ZONES.filter(function (z) { return z.cle === c; })[0].libelle.toLowerCase(); }));
     };
-    var coupe = coupees.length ? 'Priorité ' + nommer(coupees) + ' : tout ne tient pas en ' + racine.THModele.dureeEnMinutes(p.minutes) + ', j\u2019ai gardé ta limite et retiré des séries.' : null;
+    var coupe = !coupees.length ? null : 'Priorité ' + nommer(coupees) + ' : ' + (p.depasse ? 'j\u2019ai déjà retiré des séries.'
+      : 'tout ne tient pas en ' + racine.THModele.dureeEnMinutes(p.minutes) + ', j\u2019ai gardé ta limite et retiré des séries.');
     if (!manques.length) return coupe;
     var noms = nommer(manques.map(function (x) { return x.zone; }));
     var tete = (coupe ? coupe + ' ' : '') + 'Priorité ' + noms + ' : ';

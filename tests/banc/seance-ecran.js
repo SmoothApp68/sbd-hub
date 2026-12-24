@@ -2326,7 +2326,7 @@ const SETS_IMPORTES = [
   //   · `jusqua`, `attendreQue` : l'attente d'une condition (plus haut, une seule fois) ;
   //   · `serieMontee`  : la ligne est cochée ET l'écriture est partie et revenue (ou, hors ligne, posée dans la file) ;
   //   · `enBase`, `fileVide` : la base de papier a la valeur ; la file de l'appareil n'a plus la ligne ;
-  //   · `feuilleOuverte`, `feuilleFermee`, `vueAffichee`, `texteVaut` : ce que l'écran montre.
+  //   · `feuilleOuverte`, `feuilleFermee`, `vueAffichee` : ce que l'écran montre.
   const lireFile = (table) => page.evaluate((t) => window.THCache.lireAttente()
     .then((f) => (f || []).filter((e) => !t || e.table === t).length), table || null).catch(() => 0);
   const horsLigne = () => page.evaluate(() => navigator.onLine === false).catch(() => false);

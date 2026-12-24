@@ -14,3 +14,7 @@ Test : `tests/unit/v2-debutant-tronc-commun.test.js`.
 
 Les places du tronc commun qui portent le même exercice sont liées (`lien: 'tronc:<clé>'`, posé par `Generateur.generer`, lu par `lieesDe` comme les barres liées) :
 refuser l'exercice dans une séance le remplace dans toutes les séances où il revient. Le défaut existait déjà à 3 séances. Test : `tests/unit/v2-tronc-refus.test.js`.
+
+
+- Réunion avec la Forme qui revient : une place à identité reprend l’exercice même au poids du corps (séance 3 = séance 1) ; le tronc du débutant peut changer de trois rangs (exception écrite dans le test).
+- Une priorité servie en fin de construction (repère bas) dit le compte de la semaine, jamais « tes séances sont déjà pleines ».

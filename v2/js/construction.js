@@ -206,6 +206,12 @@
     finie = Cibles.equilibrerLaSemaine(finie, regard);
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
     s.manques.forEach(function (x) { if (x.cause === 'plein') x.series = Cibles.seriesDirectes(finie, x.zone, catalogue); });
+    // Une zone que la suite a fini par servir (repère bas) ne se dit pas « rien ajouté » : on dit le compte de la semaine finie.
+    if (faits && faits.priorites) faits.priorites.manques.forEach(function (x) {
+      if (x.cause === 'seche' || x.cause === 'plein') return;   // « servie » : même phrase que « plein », mais le programme a bougé
+      var fin = Cibles.seriesDirectes(finie, x.zone, catalogue);
+      if (fin > Cibles.seriesDirectes(s.routines, x.zone, catalogue)) { x.cause = 'servie'; x.series = fin; }
+    });
     if (faits && faits.ecarts) faits.ecarts = Cibles.ecartsDe(finie, cibles, catalogue);
     // La phrase des priorités coupées se décide sur la semaine FINIE, à la durée que lit `phraseDuDepassement` : jamais « j'ai gardé ta limite » devant une séance qui la dépasse.
     if (faits && faits.priorites && faits.priorites.coupees) faits.priorites.depasse = finie.some(function (rt) { return Math.round(Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) / 60) > cible; });
@@ -469,7 +475,7 @@
     var tete = (coupe ? coupe + ' ' : '') + 'Priorité ' + noms + ' : ';
     var toutes = function (c) { return manques.every(function (x) { return x.cause === c; }); };
     return tete + (toutes('materiel') ? 'je n\u2019ai pas trouvé d\u2019exercice à ajouter.' : toutes('complet') ? 'je n\u2019ai rien ajouté, tes séances sont déjà pleines.'
-      : toutes('plein') ? 'ta semaine compte déjà ' + racine.THModele.enumerer(manques.map(function (x) { return String(x.series); })) + ' séries, je n\u2019en ajoute pas.' + (manques.every(function (x) { return x.enTete; }) ? ' Je les place en début de séance.' : '')
+      : manques.every(function (x) { return x.cause === 'plein' || x.cause === 'servie'; }) ? 'ta semaine compte déjà ' + racine.THModele.enumerer(manques.map(function (x) { return String(x.series); })) + ' séries, je n\u2019en ajoute pas.' + (manques.every(function (x) { return x.enTete; }) ? ' Je les place en début de séance.' : '')
       : 'je n\u2019ai pas ajouté de série, le reste de ta semaine n\u2019aurait plus tenu.');
   }
 

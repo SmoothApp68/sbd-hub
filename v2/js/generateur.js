@@ -1063,8 +1063,9 @@
       var specLourde = gabarit[pl.r][1][pl.j][2];
       // 17/12/2026 (Q19) : une place du tronc commun du débutant reprend l'exercice déjà choisi pour sa clé, s'il est faisable et pas déjà dans la séance.
       // Q19 dit « la même machine » : un mouvement sans matériel ne fige pas l'autre place, qui garde ses candidats (sinon deux squats sans charge, et plus de fessiers).
+      // Sauf une place à identité (`id`, posé par `revient`) : la séance entière refait l'autre, pompes et planche comprises.
       var cleTronc = gabarit[pl.r][1][pl.j][3] || null;   // 4e élément d'une place : la clé du tronc commun
-      var repris = cleTronc && tronc[cleTronc] && equipementDe(tronc[cleTronc]) !== 'aucun' && ok(tronc[cleTronc]) && !contient(ecartes, tronc[cleTronc]) && !session[tronc[cleTronc]] ? tronc[cleTronc] : null;
+      var repris = cleTronc && tronc[cleTronc] && ((specLourde && specLourde.id) || equipementDe(tronc[cleTronc]) !== 'aucun') && ok(tronc[cleTronc]) && !contient(ecartes, tronc[cleTronc]) && !session[tronc[cleTronc]] ? tronc[cleTronc] : null;
       var s = repris ? repris : specLourde && specLourde.lourd && !echelle
         ? choisir(pl.motif, function (x) { return ok(x) && familleDeBarre(x, catalogue) !== null; }, ecartes, pris, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents) : null;
       if (!s) s = choisir(pl.motif, ok, ecartes, pris, faits, p.materiel, debutant, session, allonge, equipementDe, p.recents, echelle, tirageDeLaPersonne(catalogue, p));

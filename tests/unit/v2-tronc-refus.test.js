@@ -22,3 +22,15 @@ describe('« Je n’en veux pas » sur un exercice qui revient (débutant)', () 
     });
   });
 });
+
+describe('une priorité servie en fin de construction ne se dit pas « rien ajouté »', () => {
+  ['modele', 'semaine', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'construction', 'construction-par-cibles'].forEach((f) => require('../../v2/js/' + f + '.js'));
+  const C = global.THConstruction, Mo = global.THMoteur;
+  const structureDe = (rt) => Mo.structureDeRoutine(rt.exercices.map((l) => ({ exercise_slug: l.exercise_slug, groupe_superset: null, repos_cible_s: null,
+    series: Array.from({ length: l.series + (l.reculs || 0) }, () => ({ type: 'travail' })) })), cat);
+  test('débutant, 5 séances, priorités bras et abdos : la phrase ne parle pas de séances pleines', () => {
+    const e = { jours: 5, objectif: 'muscle', materiel: 'salle_complete', anciennete: 'moins_1_an', plus65: null, faits: {}, priorites: ['bras', 'tronc'], ecartes: [] };
+    const r = C.construireAvecFaits(cat, clone(e), { cible: 60, declaree: 60, priorites: e.priorites, catalogue: cat, refusPaires: [], structureDe, Generateur: global.THGenerateur || G, Moteur: Mo });
+    expect(C.phraseDesPriorites(r.faits) || '').not.toContain('déjà pleines');
+  });
+});

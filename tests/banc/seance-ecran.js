@@ -14418,6 +14418,21 @@ const SETS_IMPORTES = [
     ok('[M52] DISCRIMINANT — la machine s’est libérée, l’exercice est fait : la fin de séance ne le dit pas « retiré », et ne propose rien pour la routine',
       /Terminer/.test(finR) && !/s’écarte|ajouté|retiré|Reporter sur la routine/.test(finR), finR.slice(0, 240));
     await fermerFeuille();
+    // 24/12/2026 (relecture, R58-2) — le dépanneur QUITTÉ, puis AJOUTÉ par la personne : c'est un exercice qu'elle ajoute, la fin le dit (elle se taisait : la table
+    // des places le prenait encore pour le dépanneur).
+    await menuBloc(0);
+    await entree('Ajouter un exercice après');
+    await choisirCatalogue('Frère Récent U52');
+    await page.waitForFunction(() => {
+      const l = document.querySelectorAll('.bloc-seance .legende-exo')[1];
+      return !!l && l.getAttribute('data-exo') === 'frere-recent-u52' && document.getElementById('feuille-seance').hidden;
+    }, null, { timeout: 8000 });
+    await page.click('#bandeau-seance .bandeau-fin');
+    await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
+    const finA = sp(await texte('#feuille-contenu'));
+    ok('[M52] DISCRIMINANT — le dépanneur quitté, puis ajouté par la personne : la fin le dit « ajouté », et l’exercice revenu n’est toujours pas « retiré »',
+      /Frère Récent U52[^.]{0,60}ajouté/.test(finA) && !/retiré/.test(finA), finA.slice(0, 300));
+    await fermerFeuille();
     await abandonner();
 
     // ── G ter (24/12/2026, relecture). DES GESTES PARTIS DE DEUX LIGNES : la machine de « Prise U52 » est prise (le frère à sa place), puis celle de

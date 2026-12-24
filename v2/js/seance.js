@@ -1230,6 +1230,11 @@
     if (id !== null && id !== undefined) return id;
     return exo && exo.place_de !== null && exo.place_de !== undefined ? exo.place_de : null;
   }
+  // ARRIVÉ PAR UN GESTE (« Remplacer », « Machine prise », la reprise d'une figure, « Essayer la marche ») : `remplacerExercice` pose toujours `place_de`, même nul ;
+  // « Ajouter » ne le pose jamais. Un brouillon d'avant cette clé (23/12/2026) ne la porte pas : ses exercices se lisent « ajoutés », la fin propose, la personne décide.
+  function arriveParUnGeste(exo) {
+    return !!exo && Object.prototype.hasOwnProperty.call(exo, 'place_de');
+  }
 
   // ── 16/11/2026 — ESSAYER LA MARCHE (MOTEUR §9.17 bis, delta du 16/11/2026 ; I220 à I223) ─────────────────────────
   //
@@ -1370,16 +1375,26 @@
     // 24/12/2026 (relecture) — UNE LIGNE NE SE TIENT QU'UNE FOIS : par son propre exercice, s'il est dans la séance À SA PLACE ; sinon par le premier qui tient sa place
     // pour ce jour-là. « Présent dans la séance » ne suffisait pas : A, dont la machine s'est libérée, peut y tenir la place de B (machine prise A vers X, puis B vers A) ;
     // X tient alors toujours celle de A, et la routine reste A, B. Lu sans cela, X était écarté et la fin disait « A, retiré ».
-    var tenues = {};
+    // La place qu'un exercice de la séance tient pour ce jour-là : seulement l'exercice ARRIVÉ PAR UN GESTE (la table se lit par ici, jamais par le nom seul). Celui de
+    // la routine qui porte le même nom tient sa propre ligne, et celui que la personne a ajouté (« Ajouter ») n'en tient aucune : la fin le dit « ajouté ».
+    var placeDe = function (e) {
+      return arriveParUnGeste(e) && Object.prototype.hasOwnProperty.call(places, e.exercise_slug) ? places[e.exercise_slug] : null;
+    };
+    // `depannes` : les exercices dont la place est tenue ce jour-là (par un autre, ou par eux-mêmes une fois revenus : ceux-là se reconnaissent plus bas à leur `origine`).
+    var tenues = {}, depannes = {};
     exos.forEach(function (e) {
       if (!e || e.ajout) return;
       var s = e.exercise_slug;
-      if (e.routine_exercise_id || !Object.prototype.hasOwnProperty.call(places, s) || places[s] === s) tenues[s] = true;
+      var p = placeDe(e);
+      if (p === null || p === s) tenues[s] = true;
+      if (p !== null) depannes[p] = true;
     });
     exos.forEach(function (exo) {
       if (!exo || exo.ajout) return;
-      // Seulement l'exercice arrivé en séance : celui de la routine qui porte le même nom tient sa propre ligne.
-      var origine = !exo.routine_exercise_id && Object.prototype.hasOwnProperty.call(places, exo.exercise_slug) ? places[exo.exercise_slug] : null;
+      var origine = placeDe(exo);
+      // 24/12/2026 (R58-2) — REVENU PAR « AJOUTER » pendant que son dépanneur est encore dans la séance : le même retour que par un geste, sa ligne garde son repos et sa note
+      // (l'exercice ajouté n'en porte pas : comparé tel quel, la fin proposait d'effacer le repos de la routine).
+      if (origine === null && !exo.routine_exercise_id && exo.essai_rep !== true && !exo.essai_marche && depannes[exo.exercise_slug] === true) { sortie.push(Object.assign({}, exo, { place_du_jour: true })); return; }
       // REVENU à l'exercice d'où la suite de gestes était partie (la machine s'est libérée) : il tient sa propre place, jamais écarté de la liste (un exercice fait dans la
       // séance ne peut pas se lire « retiré »).
       if (origine === exo.exercise_slug) { sortie.push(Object.assign({}, exo, { place_du_jour: true })); return; }
@@ -1412,12 +1427,29 @@
     var lu = function (table, slug) { return Object.prototype.hasOwnProperty.call(table, slug) ? table[slug] : null; };
     // La reprise d'une figure se pose à la création de la séance, avant tout geste de la personne.
     figuresRemplaceesPourLaReprise(seance).forEach(function (f) { places[f.slug] = f.de; racines[f.slug] = f.de; });
-    gestesPropres(seance && seance.gestes).forEach(function (g) {
-      if (!g.vers || g.vers === g.slug || (g.geste !== 'machine_prise' && g.geste !== 'remplacement')) return;
+    // RESTÉS : les exercices arrivés par un geste et encore dans la séance. Les gestes ne disent pas si l'exercice quitté a disparu (rien de fait) ou s'il est resté
+    // (des séries faites) : la séance le dit. Un exercice resté l'est depuis le DERNIER geste qui l'a fait arriver (`arrivee`) ; avant, c'était une autre venue, repartie.
+    // (`arrivee` ne voit que ces deux gestes : un exercice parti, puis revenu par un autre chemin (un essai de marche, le plafond) garde la lecture de sa venue d'avant,
+    // comme avant le 24/12.)
+    var restes = {}, arrivee = {};
+    ((seance && seance.exercices) || []).forEach(function (e) { if (arriveParUnGeste(e)) restes[e.exercise_slug] = true; });
+    var gestes = gestesPropres(seance && seance.gestes).filter(function (g) {
+      return g.vers && g.vers !== g.slug && (g.geste === 'machine_prise' || g.geste === 'remplacement');
+    });
+    gestes.forEach(function (g, i) { arrivee[g.vers] = i; });
+    gestes.forEach(function (g, i) {
       var racine = lu(racines, g.slug) || g.slug;
       // La place que tenait l'exercice quitté ; un exercice qui tient la sienne n'en tient pas pour un autre.
       var tenait = lu(places, g.slug) === g.slug ? null : lu(places, g.slug);
       var tenue = g.geste === 'machine_prise' ? tenait || g.slug : tenait;
+      // 24/12/2026 (relecture, R58-2 puis R74-1) — UN EXERCICE QUI A QUITTÉ LA SÉANCE NE TIENT PLUS DE PLACE. S'il y revient par « Ajouter », c'est un exercice que la
+      // personne a ajouté, et la fin le dit ; lu « dépanneur » d'après un geste périmé, il était écarté de la comparaison et la fin se taisait. Mais un exercice quitté avec
+      // des séries FAITES reste dans la séance (`remplacerExercice`) : il garde sa place, c'est toujours le dépannage de ce jour-là.
+      var reste = restes[g.slug] === true && !(lu(arrivee, g.slug) > i);
+      if (!reste) {
+        delete racines[g.slug];
+        delete places[g.slug];
+      }
       delete racines[g.vers];
       delete places[g.vers];
       if (g.vers === racine) { places[g.vers] = g.vers; return; }

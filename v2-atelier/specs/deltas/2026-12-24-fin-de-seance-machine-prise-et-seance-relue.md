@@ -79,6 +79,25 @@ feuille « Machine prise » notait un `remplacement`, qui compte pour la carte �
    prise », la fin n'a rien à dire et rien d'autre que la routine ne s'écrirait ; une ligne n'est dite « retirée » que si un vrai « Remplacer » a
    porté sur SA place ; aucun exercice ne s'écrirait deux fois. Un vrai « Remplacer » de B par un exercice de la routine reste ce que la personne a
    demandé : « B, retiré », même si B dépanne ensuite une autre ligne ce jour-là (la fin propose, la personne décide).
+10. **Une place est le fait d'un exercice arrivé par un geste, tant qu'il est dans la séance** (corrigé le 24/12/2026, relecture, R58-2 puis R74-1).
+    La machine est prise (X à la place de A), la personne revient à A, puis AJOUTE X plus bas dans la séance : X est alors un exercice qu'elle a
+    ajouté, et la fin le dit (« X, ajouté »). La table gardait « X tient la place de A » après que X avait quitté la séance ; ajouté ensuite, il
+    était pris pour le dépanneur et écarté de la comparaison : la fin se taisait. Pareil quand X est quitté sans retour (une autre machine prise,
+    un « Remplacer ») : le second tient la place, X ajouté ensuite est un ajout.
+    Mais « quitté » ne veut pas dire « parti » : un exercice quitté avec des séries FAITES reste dans la séance (`remplacerExercice` le garde avec
+    ses séries). Il garde sa place, c'est toujours le dépannage de ce jour-là : une série faite à X, puis la machine se libère (ou X est pris à son
+    tour), la fin n'a rien à dire. La première correction effaçait la place à tout départ, et disait alors « X, ajouté ».
+    Les gestes ne disent pas si l'exercice quitté est resté ; la séance le dit. La place se lit donc sur l'EXERCICE, pas sur son nom : seul un
+    exercice arrivé par un geste en tient une (`arriveParUnGeste` : `remplacerExercice` pose toujours `place_de`, « Ajouter » jamais), et un
+    exercice resté l'est depuis le dernier geste qui l'a fait arriver. Le même nom deux fois (l'un resté d'un dépannage, l'autre ajouté) : l'ajout
+    se dit.
+    Et le miroir : la machine se libère pendant que X est encore dans la séance, et la personne « Ajoute » A au lieu de passer par « Machine
+    prise » : c'est le même retour, A tient sa ligne, qui garde son repos et sa note (l'exercice ajouté n'en porte pas : la fin proposait d'effacer
+    le repos de la routine). Après un vrai « Remplacer » de A, A ajouté reste un exercice ajouté.
+    Limite connue : une séance commencée avant le 23/12/2026 au soir et encore ouverte ne porte pas `place_de` ; son dépanneur se lit « ajouté » et
+    la fin propose, comme avant le 24/12 (rien ne s'écrit sans la personne).
+    Les gardes jouent toutes les suites de trois « Machine prise » et toutes les suites de deux gestes suivies d'un « Ajouter », avec ou sans série
+    faite avant chaque geste.
 
 **La même règle pour la reprise d'une figure** (`deltas/2026-12-23-reprise-des-figures.md`) : la marche d'en dessous qui tient la place d'une figure
 laisse elle aussi la ligne telle quelle. Avant, une figure dont la ligne portait une note faisait proposer « note effacée » le jour de sa reprise ; et
@@ -87,4 +106,4 @@ la marche remplacée à son tour par la personne reste du jour.
 La fiche de la routine, elle, continue de dire le fait du jour (« Aujourd'hui : B à la place ») : c'est une lecture, rien ne s'écrit.
 
 Aucun invariant de plus, aucune colonne, aucun geste nouveau. Tests : `tests/unit/v2-fin-de-seance-du-jour.test.js` ; à l'écran : section
-`7-G-unvicies` du banc de séance (l'aller-retour, deux dépannages de suite compris) ; mutations : `tests/banc/mutations-fin-de-seance-du-jour.json`.
+`7-G-unvicies` du banc de séance (l'aller-retour, deux dépannages de suite et le dépanneur ajouté ensuite compris) ; mutations : `tests/banc/mutations-fin-de-seance-du-jour.json`.

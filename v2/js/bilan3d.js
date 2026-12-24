@@ -106,23 +106,32 @@
       var i = el('i'), b = el('b');
       i.appendChild(b); bar.appendChild(i); bs.push(b);
       if (e.cle !== 'ouverture') {
-        var f = el('iframe');
-        f.title = e.cle; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
-        tel.insertBefore(f, ouv);
-        frames[k] = f;
+        frames[k] = cadre(e, false);
+        tel.insertBefore(frames[k], ouv);
+      }
+    });
+    // Le cadre d'un écran, avec ou sans son document. Un cadre ne se renavigue JAMAIS : chaque navigation d'un cadre déjà chargé ajoute une page à
+    // l'historique du téléphone, et la touche retour ne fait alors plus rien (24/12/2026, L36). On en pose un neuf à sa place (`remplacer`).
+    function cadre(e, plein) {
+      var f = el('iframe');
+      f.title = e.cle; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+      if (plein) {
+        f.setAttribute('srcdoc', documentDe(e.cle));
         f.addEventListener('load', function () {
-          if (!f.getAttribute('srcdoc') || !f.contentWindow) return;
+          if (!f.contentWindow) return;
           try { f.contentWindow.postMessage({ bilan: 'donnees', ecran: e.cle, donnees: e.donnees }, '*'); } catch (x) { /* l'écran est parti */ }
         });
       }
-    });
+      return f;
+    }
+    function remplacer(n, plein) { var f = cadre(sequence[n], plein); f.className = frames[n].className; tel.replaceChild(f, frames[n]); frames[n] = f; }
     var porteur = opts.porteur(bPartage, 'Partager');
     var cur = -1, prog = 0, paused = false, attend = false, horloge = false, tEcran = 0, dernierT = 0, fini = false, ferme = false, raf = null, partageEnCours = false;
     function dire(n, m, plus) { var f = frames[n]; if (f && f.contentWindow) { var o = { bilan: m }; if (plus) for (var k in plus) o[k] = plus[k]; try { f.contentWindow.postMessage(o, '*'); } catch (x) { /* l'écran est parti */ } } }
-    function charger(n) { if (n >= 0 && n < N && frames[n] && !frames[n].getAttribute('srcdoc')) frames[n].setAttribute('srcdoc', documentDe(sequence[n].cle)); }
-    function liberer(n) {   // un contexte WebGL libéré en quittant un écran lointain : on vide son document
+    function charger(n) { if (n >= 0 && n < N && frames[n] && !frames[n].getAttribute('srcdoc')) remplacer(n, true); }
+    function liberer(n) {   // un contexte WebGL libéré en quittant un écran lointain : un cadre vide prend sa place
       var f = frames[n];
-      if (f && f.getAttribute('srcdoc') && Math.abs(n - cur) > 2) { f.removeAttribute('srcdoc'); f.src = 'about:blank'; pret[n] = false; sans3d[n] = false; }
+      if (f && f.getAttribute('srcdoc') && Math.abs(n - cur) > 2) { remplacer(n, false); pret[n] = false; sans3d[n] = false; }
     }
     function aller(n) {
       if (arreterLeClip) arreterLeClip(true);   // on quitte l'écran qu'on filme : le clip s'abandonne, il ne se partage pas
@@ -394,9 +403,8 @@
       racine.removeEventListener('message', surMessage);
       doc.removeEventListener('keydown', clavier);
       clearTimeout(minut);
-      frames.forEach(function (f) { if (f) { f.removeAttribute('srcdoc'); f.src = 'about:blank'; } });   // les contextes WebGL partent avec leurs documents
       hote.hidden = true;
-      while (hote.firstChild) hote.removeChild(hote.firstChild);
+      while (hote.firstChild) hote.removeChild(hote.firstChild);   // les contextes WebGL partent avec leurs cadres
       if (opts.surFermer) opts.surFermer(ailleurs);
     }
 

@@ -11616,38 +11616,13 @@
   function exerciceFini(slug) { return Seance.exerciceFini(seance, slug); }
   function blocFini(slug) { return Seance.blocFini(seance, slug); }
 
-  // ⚠️ SON PROPRE MÉMO, ET SA PROPRE CLÉ. Celui des consignes a pour clé la
-  // séance et le profil, qui ne bougent pas d'une validation à l'autre ; le
-  // constat, lui, dépend de CE QUI EST VALIDÉ — il doit donc se recalculer
-  // quand une série est validée ou dévalidée, et à ce moment-là seulement. Une
-  // clé qui compte les séries de travail et les validées dit exactement ça :
-  // ajouter une série la change, en dévalider une aussi, et taper dans un
-  // champ ne la change pas.
-  var constats = null;   // { cle, parSlug }
-
-  // ⚠️ ET ELLE PORTE LES VALEURS, PAS SEULEMENT LE COMPTE (48b-6b-2). Compter
-  // les séries et les validées suffisait à voir une validation ; corriger une
-  // charge ou des reps SUR UNE SÉRIE DÉJÀ VALIDÉE laissait la clé identique,
-  // donc le constat en cache — vu sur appareil. Les quatre colonnes que le
-  // moteur lit : la charge, les reps, et l'effort sous ses deux formes (un RPE
-  // de 10 vaut une rep de moins, §17.4).
-  // PR 5a (B4, MOTEUR §9.48) — ET LE TYPE : `Seance.changerType` (menu « ⋯ ») retype une série DÉJÀ validée (travail → test, recul…) sans toucher ni charge ni
-  // reps ni effort ; la clé restait identique et l'annonce de fin d'exercice, périmée (démontré au moteur : « … puis 105 kg × 4 » contre « … ≈ 102,5 kg × 3 »).
-  // `hors_calcul` y est aussi : le moteur le lit. (« Au max » disparaît, 20/11/2026 : `au_max_reserve` n'y est plus, le moteur ne la lit plus.)
-  function empreinteSerie(s) {
-    return [s.charge_kg, s.reps, s.rpe, s.ressenti, s.type_serie, s.hors_calcul === true ? 1 : 0].join('|');
-  }
-
-  function empreinteValidations() {
-    var parts = [];
-    (seance.exercices || []).forEach(function (exo) {
-      var t = seriesDeTravailDe(exo.exercise_slug);
-      var faites = t.filter(function (s) { return Seance.partEnBase(s); });
-      parts.push(exo.exercise_slug + ':' + t.length + '/' + faites.length +
-        ':' + faites.map(empreinteSerie).join(';'));
-    });
-    return parts.join(',');
-  }
+  // ⚠️ SON PROPRE MÉMO, ET SA PROPRE CLÉ, PAR EXERCICE. Celui des consignes a pour clé la séance et le profil, qui ne bougent pas d'une
+  // validation à l'autre ; la suite, elle, dépend de CE QUI EST VALIDÉ. Sa clé est donc ce que le moteur reçoit : les séries faites de
+  // l'exercice, avec leurs valeurs (48b-6b-2 : une charge corrigée sur une série déjà validée ; PR 5a : un type changé), ses gestes, ses
+  // options et le jour. Taper dans un champ, ou valider une série d'un AUTRE exercice, ne la change pas.
+  // 24/12/2026 — la clé portait les validations de TOUTE la séance : chaque série validée recalculait la suite de tous les exercices déjà
+  // finis (cinq consignes complètes au sixième exercice), d'où des validations trois à neuf fois plus lentes.
+  var constats = null;   // { cle, parSlug: { [slug]: { cle, valeur } } }
 
   // §3.9 (49-U4) — LA SUITE D'UN EXERCICE : la consigne de la PROCHAINE
   // séance, sur l'historique augmenté de la séance du jour (`consignePour`,
@@ -11667,7 +11642,7 @@
   // modifié : le mémo du plan le reconnaît à son identité.
   function suiteDe(slug) {
     if (!seance || !exerciceFini(slug)) return null;
-    var cle = cleConsignes() + '|' + empreinteValidations();
+    var cle = cleConsignes();
     if (!constats || constats.cle !== cle) constats = { cle: cle, parSlug: {} };
     var exo = catalogueIndexe()[slug];
     // Les MÊMES options que la consigne de la séance (49-U18).
@@ -11675,10 +11650,12 @@
     // F2 (MOTEUR §9.49) — LA SUITE D'UN EXERCICE À ZONE DE PLAN SE TAIT TANT QUE LES ROUTINES NE SONT PAS PRÊTES : sans elles la zone d'une séance passée
     // n'est pas lisible, et la suite redirait la fois d'AVANT (« Prochaine séance : 80 kg × 8 »). Rien n'est mis en cache.
     if (options.zonePlan && !routinesPretes()) return null;
-    var cleOptions = JSON.stringify(options);
+    var faites = seriesDeTravailDe(slug).filter(function (s) { return Seance.partEnBase(s); });
+    var instant = instantDuCalcul();
+    var cleSuite = JSON.stringify([Moteur.jourCivil(instant), seance.debut, seance.routine_id || null, faites,
+      (seance.gestes || []).filter(function (q) { return q && q.slug === slug; }), options]);
     var vu = constats.parSlug[slug];
-    if (!vu || vu.options !== cleOptions) {
-      var faites = seriesDeTravailDe(slug).filter(function (s) { return Seance.partEnBase(s); });
+    if (!vu || vu.cle !== cleSuite) {
       // 132 — un exercice noté par nom : la séance du jour et l'historique en charges virtuelles (§10 ter).
       if (estSalleElastique(options.salle)) faites = Profil.seriesPourLeMoteur(options.salle, faites, false);
       // ⚠️ LA COUPURE D'APRÈS EST L'INSTANT PRÉSENT. Le moteur ne lit jamais
@@ -11695,10 +11672,10 @@
         anterieures,
         // PR 5a-bis (MOTEUR §9.48 bis, I167) — le groupe du jour porte son `routine_id` (`faits.groupeDuJour`, la fabrique que lisent aussi les campagnes).
         faits.groupeDuJour(seance, faites),
-        etatDuMoteur(slug, options.salle, anterieures), rejeuEnCours ? rejeuEnCours.instant : new Date().toISOString(),
+        etatDuMoteur(slug, options.salle, anterieures), instant,
         options);
       var parSlug = Object.assign({}, constats.parSlug);
-      parSlug[slug] = { options: cleOptions,
+      parSlug[slug] = { cle: cleSuite,
                         valeur: r ? { consigne: r.apres.consigne, cranSuivant: r.cranSuivant, cranSuivantApprochee: r.cranSuivantApprochee === true, testConfirme: r.testConfirme === true,
                                   // PR 5b-1 — l'écart habituel de l'exercice (médiane, `Moteur.suiteDExercice`) : le plan en tire la fenêtre de « la fois suivante » ; l'app ne calcule rien.
                                   ecart: typeof r.ecart === 'number' ? r.ecart : null } : null };

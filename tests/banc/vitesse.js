@@ -18,7 +18,7 @@
 // Rien n'est attendu à délai fixe : on attend l'ÉTAT (la page calme, le rendu du geste). Un seul « délai » : `calme`,
 // qui lit les images à chaque tour (le pas d'une boucle qui lit l'état), pas une durée.
 //
-//   node tests/banc/vitesse.js [--zeros | --oui] [--json]
+//   node tests/banc/vitesse.js [--zeros | --oui] [--series] [--json]
 
 'use strict';
 const path = require('path');
@@ -37,7 +37,8 @@ const RALENTI = 4;
 //   valider une série (moyenne de 4)                18        27    (≈ 1 100 ms ; avant 229 : 8 000 à 12 000)
 //   passer à l'exercice suivant (sa 1re série)      44        90    (≈ 2 600 ms)
 //   ouvrir la fiche d'un exercice                   42        85    (≈ 2 500 ms)
-const PLAFONDS = { demarrer: 100, valider: 27, suivant: 90, fiche: 85 };
+//   valider une série au 5e exercice (24/12/2026)          8        14    (avant la correction : 18 et plus) : la suite de chaque exercice fini se recalculait à chaque série
+const PLAFONDS = { demarrer: 100, valider: 27, suivant: 90, fiche: 85, tard: 14 };
 
 // L'ÉTALON : un travail fixe (tri de 40 000 nombres d'un générateur déterministe, texte, JSON), sans rien du DOM ni de l'app.
 const ETALON = () => { let x = 12345, s = 0; const l = []; for (let i = 0; i < 40000; i++) { x = (x * 1664525 + 1013904223) >>> 0; l.push(x); }
@@ -46,7 +47,8 @@ const GESTES = [
   ['demarrer', 'démarrer une séance (routine de 6 exercices)'],
   ['valider', 'valider une série (moyenne de 4)'],
   ['suivant', 'passer à l\'exercice suivant (sa 1re série)'],
-  ['fiche', 'ouvrir la fiche d\'un exercice']
+  ['fiche', 'ouvrir la fiche d\'un exercice'],
+  ['tard', 'valider une série au 5e exercice (moyenne de 3)']
 ];
 
 let x = 548; const alea = () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; };
@@ -100,6 +102,7 @@ function historique(zeros, oui) {
   return { exos, seances, series, reprises };
 }
 const ZEROS = process.argv.indexOf('--zeros') >= 0;   // le profil n°2 : un zéro rep toutes les 10 séances (PR 4b, O12)
+const SERIES = process.argv.indexOf('--series') >= 0;   // chaque validation de la séance, une par une, en ms
 const OUI = process.argv.indexOf('--oui') >= 0;       // le profil n°3 : trois arrêts dans l'année, « Oui » aux trois
 const H = historique(ZEROS, OUI);
 const PESEES = []; { for (let k = 0; k < 160; k++) { const d = new Date(Date.parse('2025-05-01T07:00:00Z') + k * 3.2 * 86400000); PESEES.push({ id: 'p' + k, date: d.toISOString().slice(0, 10), poids_kg: Math.round((82 + Math.sin(k / 9) * 2 + k * 0.01) * 10) / 10, source: 'manuel' }); } }
@@ -184,6 +187,18 @@ async function passage(port, errs) {
     g.suivant = await valider(6); await confirmer(); await calme(page);
     g.fiche = await mesurer(page, () => document.querySelector('.nom-exo').click(),
       () => { const v = document.getElementById('vue-exercice'); return !!v && !v.hidden && v.textContent.trim().length > 40; });
+    // Retour à la séance : le plan et ses mémos sont restés en place.
+    await calme(page); await page.evaluate(() => history.back());
+    await page.waitForFunction(() => { const v = document.getElementById('vue-exercice'); return !!v && v.hidden && document.querySelectorAll('.ligne-serie').length > 24; }, null, { timeout: 60000 });
+    await calme(page);
+    // LE COÛT NE GRANDIT PAS AVEC LES EXERCICES FINIS : tout valider jusqu'à la chauffe du 5e exercice (ligne 20), puis mesurer ses trois premières séries (21 à 23 ; la dernière calcule la suite de l'exercice).
+    // `--series` : chaque validation, une par une.
+    g.series = [];
+    for (const k of [5].concat(Array.from({ length: 14 }, (_, i) => i + 7))) { g.series.push([k, await valider(k)]); await confirmer(); if (SERIES || k === 20) await calme(page); }
+    const tard = [];
+    for (const k of [21, 22, 23]) { tard.push(await valider(k)); g.series.push([k, tard[tard.length - 1]]); await confirmer(); await calme(page); }
+    if (SERIES) for (let k = 24; k < 30; k++) { g.series.push([k, await valider(k)]); await confirmer(); await calme(page); }
+    g.tard = Math.round(tard.reduce((a, b) => a + b, 0) / tard.length);
     g.etalon = (etalonAvant + await etalonner()) / 2;   // avant ET après les gestes : une machine qui se charge en route se voit des deux côtés
     return g;
   } finally { await nav.close(); }
@@ -208,6 +223,7 @@ async function passage(port, errs) {
     if (depasse(passages).length) for (let i = 0; i < PASSAGES; i++) second.push(await passage(port, errs));
   } finally { serveur.close(); rendre(); }
   const etalon = Math.round(mediane(passages.map((p) => p.etalon)));
+  if (SERIES) passages.forEach((p, i) => console.log('passage ' + (i + 1) + ' : ' + p.series.map((x) => x[0] + ' ' + x[1]).join(' · ') + ' ms'));
   if (process.argv.indexOf('--json') >= 0) console.log(JSON.stringify({ passages, second }));
   console.log('\n══ VITESSE (' + H.seances.length + ' séances' + (ZEROS ? ', un zéro toutes les 10 séances' : '') + (OUI ? ', trois arrêts dans l’année et trois « Oui »' : '') + ', processeur ×' + RALENTI + ', meilleur de ' + PASSAGES + ' · étalon ' + etalon + ' ms) ══');
   let echec = 0;

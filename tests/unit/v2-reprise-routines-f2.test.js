@@ -64,7 +64,7 @@ describe('F2 — la clé du mémo du plan (app.js) porte les routines', () => {
   });
   test('consigneDe et suiteDe se taisent sur une zone de plan sans routines prêtes, avant tout cache', () => {
     expect(APP).toMatch(/if \(options\.zonePlan && !routinesPretes\(\)\) return figeeMuette;[\s\S]{0,400}MOTEUR §13\.6/);   // 23/12/2026 : rien, ou la consigne déjà figée
-    expect(APP).toMatch(/if \(options\.zonePlan && !routinesPretes\(\)\) return null;\s*var cleOptions/);
+    expect(APP).toMatch(/if \(options\.zonePlan && !routinesPretes\(\)\) return null;\s*var faites/);
   });
   test('un seul point de re-rendu : le succès de chargerRoutines ; il ne passe ni par apresGeste ni par redessinerSiSaisieFinie', () => {
     const corps = /async function chargerRoutines\(\) \{[\s\S]*?\n  \}\n/.exec(APP)[0];

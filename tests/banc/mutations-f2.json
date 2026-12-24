@@ -62,8 +62,8 @@
  {
   "nom": "f2-suite-dite-sans-routines",
   "fichier": "v2/js/app.js",
-  "ancien": "    if (options.zonePlan && !routinesPretes()) return null;\n    var cleOptions",
-  "nouveau": "    var cleOptions",
+  "ancien": "    if (options.zonePlan && !routinesPretes()) return null;\n    var faites",
+  "nouveau": "    var faites",
   "banc": "seance",
   "sections": ["f2"],
   "unitaires": ["tests/unit/v2-reprise-routines-f2.test.js"]

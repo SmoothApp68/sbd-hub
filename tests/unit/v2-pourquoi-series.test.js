@@ -27,11 +27,13 @@ function seance(o) {
   let se = S.creer({ id: 'S1', userId: 'u', idSerie: id });
   se = S.ajouterExercice(se, 'squat_barre', id, { series: o.lignes });
   se = Object.assign({}, se, { exercices: se.exercices.map((x) => Object.assign({}, x, { routine_exercise_id: o.deRoutine ? 're-1' : null })) });
+  // 24/12/2026 : `legeres` séries plus légères, posées après la grosse série.
+  if (o.legeres) se.exercices[0].series.forEach((x, i) => { if (i >= o.lignes - o.legeres) x.type_serie = 'recul'; });
   const debut = new Date(J(9, 22)).toISOString();
   const calc = M.consigneDExercice(histoire, undefined, debut, OPT);
   const e = { seance: { id: 'S1', debut, edition: false, exercices: se.exercices },
     consignes: { squat_barre: Object.assign({}, calc, { repli: null }) }, reglage: 'normal', paris: [], suites: {}, phase: 'maintien', catalogue: null,
-    escalier: { cartes: [], compteurs: [], noms: { squat_barre: 'Squat (Barre)' }, seriesRoutine: { squat_barre: o.routine }, marches: [] },
+    escalier: { cartes: [], compteurs: [], noms: { squat_barre: 'Squat (Barre)' }, seriesRoutine: { squat_barre: o.routine }, reculsRoutine: { squat_barre: o.reculsRoutine || 0 }, marches: [] },
     programme: { blocs: [], lignes: [] } };
   const p = T.planDeSeance(e);
   return { e, p, x: p.exercices[0] };
@@ -56,6 +58,25 @@ describe('la ligne « Séries » du « Pourquoi »', () => {
     const { e, p, x } = seance({ lignes: 3, routine: 3, deRoutine: false });
     expect(x.pourquoi.series).toBe('Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte 3 séries de travail.');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
+  });
+});
+
+describe('les séries plus légères comptent dans le nombre dit (24/12/2026)', () => {
+  const dit = (o) => { const { e, p, x } = seance(o); expect(T.verifierPlan(p, e).erreurs).toEqual([]); return x.pourquoi.series; };
+  test('une grosse série et trois plus légères : « 4 séries, dont 3 plus légères », jamais « 1 série »', () => {
+    expect(dit({ lignes: 4, legeres: 3, routine: 1, reculsRoutine: 3, deRoutine: true }))
+      .toBe('Ta routine compte 4 séries pour cet exercice, dont 3 plus légères.');
+  });
+  test('une série plus légère retirée est dite', () => {
+    expect(dit({ lignes: 3, legeres: 2, routine: 1, reculsRoutine: 3, deRoutine: true }))
+      .toBe('Ta routine compte 4 séries pour cet exercice, dont 3 plus légères\u00a0; tu en as retiré une dans la séance.');
+  });
+  test('revenue à des séries égales dans la séance : le même nombre, sans « plus légères »', () => {
+    expect(dit({ lignes: 4, legeres: 0, routine: 1, reculsRoutine: 3, deRoutine: true })).toBe('Ta routine compte 4 séries pour cet exercice.');
+  });
+  test('hors routine : le compte de la séance', () => {
+    expect(dit({ lignes: 2, legeres: 1, routine: 0, deRoutine: false }))
+      .toBe('Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte 2 séries, dont une plus légère.');
   });
 });
 

@@ -16380,12 +16380,15 @@
     var n = nombre(o.seance);
     if (n === null || n < 1) return null;
     var s = function (k, c) { return nombreFr(k, regle(c || 'series')) + (k > 1 ? ' séries' : ' série'); };
+    // 24/12/2026 — LES SÉRIES PLUS LÉGÈRES COMPTENT DANS LE NOMBRE DIT : « 4 séries, dont 3 plus légères », jamais « 1 série » quand la routine en a quatre.
+    var leg = nombre(o.legeres);
+    var dont = leg !== null && leg >= 1 ? ', dont ' + (leg === 1 ? 'une plus légère' : nombreFr(leg, regle('series')) + ' plus légères') : '';
     if (o.deRoutine !== true) {
-      return 'Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte ' + s(n) + ' de travail.';
+      return 'Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte ' + s(n) + (dont || ' de travail') + '.';
     }
     var r = nombre(o.routine);
     if (r === null || r < 1) return null;
-    var tete = 'Ta routine compte ' + s(r) + ' pour cet exercice';
+    var tete = 'Ta routine compte ' + s(r) + ' pour cet exercice' + dont;
     if (o.allegee === true && n < r) return tete + '\u00a0; la semaine allégée en garde ' + nombreFr(n, regle('series')) + '.';
     // Second lot de la reprise : un fait, ni la durée ni l'absence (CADRAGE §3.1 bis).
     if (o.reprise === true && n < r) return tete + '\u00a0; pour ta reprise, cette séance en garde ' + nombreFr(n, regle('series')) + '.';

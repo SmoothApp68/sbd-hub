@@ -3221,9 +3221,14 @@
         // séance, hors routine) ; la ligne dit aussi la série de plus, la série de moins, la semaine allégée ou les séries ajoutées / retirées.
         x.series = null;
         if (x.pourquoi && x.consigne) {
-          var tSeries = (x.lignes || []).filter(ligneDeTravailPrevue).length;
-          var fSeries = { deRoutine: !!exo.routine_exercise_id, seance: tSeries,
-            routine: Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? Number(seriesRoutine[slug]) : null,
+          var estRecul = function (l) { return !!l && l.type === 'recul'; };
+          var tSeries = (x.lignes || []).filter(function (l) { return ligneDeTravailPrevue(l) || estRecul(l); }).length;
+          var rSeries = Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? Number(seriesRoutine[slug]) : null;
+          // 24/12/2026 — le compte de la routine est celui de la décharge (`baseDeDecharge`) : les séries plus légères comprises.
+          var lSeries = Object.prototype.hasOwnProperty.call(reculsRoutine, slug) ? Number(reculsRoutine[slug]) : 0;
+          var deRoutineSe = !!exo.routine_exercise_id, enReculs = (x.lignes || []).filter(estRecul).length;
+          var fSeries = { deRoutine: deRoutineSe, seance: tSeries, routine: rSeries === null ? null : baseDeDecharge(rSeries, lSeries),
+            legeres: enReculs ? (deRoutineSe ? lSeries : enReculs) : 0,
             plus: !!x.consigne.serieDePlus, moins: !!x.consigne.serieDeMoins, allegee: !!x.consigne.allegee, reprise: !!x.consigne.retourSeries };
           var capSe = Voix().capturer(function () { return Moteur().pourquoiSeries(fSeries); });
           if (capSe.texte) {
@@ -7579,6 +7584,7 @@
     if (x.series && x.series.fait) {
       var fs0 = x.series.fait;
       nbSeries.push(fs0.seance);
+      if (fs0.legeres > 0) nbSeries.push(fs0.legeres);
       if (typeof fs0.routine === 'number' && isFinite(fs0.routine)) { nbSeries.push(fs0.routine); nbSeries.push(Math.abs(fs0.seance - fs0.routine)); }
     }
     ((x.entete && x.entete.segments) || []).forEach(function (sg) { nbSeries.push(sg.nombre); });

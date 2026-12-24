@@ -26,7 +26,7 @@
   {
     "nom": "programme-de-l-historique-compte-a-l-ancienne",
     "fichier": "v2/js/generateur.js",
-    "ancien": "    return racine.THSemaine.sommeDesSeries([].concat.apply([], routines.map(function (r) {\n      return liste(r.exercices).map(function (x) { return { exo: ficheDu(cat, x.exercise_slug), n: x.series }; });\n    })));",
+    "ancien": "    return racine.THSemaine.sommeDesSeries([].concat.apply([], routines.map(function (r) {\n      return liste(r.exercices).map(function (x) { return { exo: ficheDu(cat, x.exercise_slug), n: racine.THModele.seriesDeLaLigne(x) }; });\n    })));",
     "nouveau": "    var t = {}; routines.forEach(function (r) { liste(r.exercices).forEach(function (x) { racine.THSemaine.musclesPonderes(ficheDu(cat, x.exercise_slug)).forEach(function (p) { t[p.muscle] = (t[p.muscle] || 0) + p.poids * x.series; }); }); }); return t;",
     "banc": "aucun",
     "unitaires": ["tests/unit/v2-completer.test.js"]

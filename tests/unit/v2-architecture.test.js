@@ -746,7 +746,7 @@ const NOTIONS = [
       '17/12/2026 : `faits.corpsDeLAnnee` arrondit la moyenne d’un mois de poids et un écart de mesure au dixième.' },
   // « UN SEUL FORMATEUR » (MOTEUR §9.51 quater, 15/11/2026, I201) — un nombre, un volume, un jour, une durée s'écrivent par UNE fonction.
   { notion: 'une charge, un poids, un écart en kilos : « 127,25 kg » (la virgule, au plus 2 décimales, l’espace insécable, le vrai signe moins)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'app.js', 'bilan-charge.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan-charge.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
     motif: /\.\s*kgTexte\s*\(/g,
     par: ['chargeTexte', 'chargeDuJournal', 'chargeDeLaMedaille', 'libelleDeForce', 'kg'],
     interditAilleurs: {
@@ -2589,7 +2589,7 @@ const NOTIONS = [
   // `Modele.specialiteDe(objectif)`. Un fait (une table), pas une décision : ce sont les fonctions du coach qui décident. Les invariants (R4, I148, I125, I100, I40) gardent
   // leur littéral : un invariant qui lirait la table vérifierait la table avec elle-même. `profil.js` est la liste de la base (`OBJECTIFS`, `ENTRETIEN_CLES`).
   { notion: 'la spécialité du but d’entraînement (ce que le but change)', pr: 'correctif 26/11/2026',
-    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
+    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['annee-film.js', 'generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
       'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'habitudesDuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },

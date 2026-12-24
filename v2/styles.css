@@ -3144,6 +3144,8 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 /* BILANS-V2 §8 — « Ton année » en 3D (bilan3d.js) : un document par écran en iframe, l'ouverture dessinée sur un canevas 2D, une zone de toucher au-dessus. */
 .annee .tel iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden;pointer-events:none;background:transparent}
 .annee .tel iframe.on{visibility:visible}
+/* 24/12/2026 — le film de l'année : un seul document, tout l'écran (js/annee-film.js) */
+.annee iframe.film{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#050506}
 .annee .ouv{position:absolute;inset:0;display:none}
 .annee .ouv.on{display:block}
 .annee .ouv canvas{position:absolute;inset:0;width:100%;height:100%}

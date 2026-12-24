@@ -1893,24 +1893,29 @@
     return bloc;
   }
 
+  // 173 (« Vivant ») — des nombres en barres horizontales `--donnees` : largeur proportionnelle au plus grand, le nombre à droite. Lu par « Volume par
+  // muscle » et par « Tes médailles ». `lignes` : `[{ libelle, n }]`.
+  function barresDuBloc(lignes) {
+    var grille = el('div', 'bloc-zones');
+    var plusGrand = Math.max.apply(null, lignes.map(function (z) { return Number(z.n) || 0; }).concat([0]));
+    lignes.forEach(function (z) {
+      var item = el('span', 'bloc-zone');
+      item.appendChild(el('span', 'bz-nom', z.libelle));
+      item.appendChild(doc.createTextNode(' '));
+      var piste = el('i', 'bz-piste');
+      var barre = el('i', 'bz-barre');
+      barre.style.width = (plusGrand > 0 ? Math.round((Number(z.n) || 0) / plusGrand * 100) : 0) + '%';
+      piste.appendChild(barre);
+      item.appendChild(piste);
+      item.appendChild(el('b', null, grand(z.n)));
+      grille.appendChild(item);
+    });
+    return grille;
+  }
   function blocVolume(v) {
     var bloc = coquilleBloc('Volume par muscle', v.quand, false);
     if (v.zones && v.zones.length) {
-      // 173 (« Vivant ») — les mêmes nombres, en barres horizontales `--donnees` : largeur proportionnelle au plus grand, le nombre à droite.
-      var grille = el('div', 'bloc-zones');
-      var plusGrand = Math.max.apply(null, v.zones.map(function (z) { return Number(z.series) || 0; }).concat([0]));
-      v.zones.forEach(function (z) {
-        var item = el('span', 'bloc-zone');
-        item.appendChild(el('span', 'bz-nom', z.libelle));
-        item.appendChild(doc.createTextNode(' '));
-        var piste = el('i', 'bz-piste');
-        var barre = el('i', 'bz-barre');
-        barre.style.width = (plusGrand > 0 ? Math.round((Number(z.series) || 0) / plusGrand * 100) : 0) + '%';
-        piste.appendChild(barre);
-        item.appendChild(piste);
-        item.appendChild(el('b', null, grand(z.series)));
-        grille.appendChild(item);
-      });
+      var grille = barresDuBloc(v.zones.map(function (z) { return { libelle: z.libelle, n: z.series }; }));
       bloc.appendChild(grille);
     } else {
       bloc.appendChild(el('div', 'bloc-rien', v.vide || 'Aucune séance.'));
@@ -2155,6 +2160,34 @@
     } else ligneR.appendChild(doc.createTextNode('Aucun record pour l\u2019instant.'));
     bloc.appendChild(ligneR);
     if (v.surChoix) bloc.addEventListener('click', v.surChoix);
+    return bloc;
+  }
+
+  // 24/12/2026 — « TES MÉDAILLES » (maquette « Où tombent tes médailles », validée) : le total de l'année, ce qui domine (rien quand rien ne domine), puis
+  // les types, les exercices et les groupes. L'écran LIT `v` (`faits.medaillesDuSommaire`) : aucun compte, aucun mot décidé ici. Il ne s'ouvre pas.
+  function blocMedailles(v) {
+    var bloc = coquilleBloc('Tes médailles', 'en ' + v.an, true);
+    bloc.classList.add('neuf', 'bloc-medailles');
+    bloc.setAttribute('data-bloc', 'medailles');
+    var n = el('div', 'bloc-ligne bloc-heros');
+    var bout = el('span', 'bh-bout bh-premier');
+    bout.appendChild(el('span', 'bh-n', grand(v.total)));
+    bout.appendChild(doc.createTextNode(v.total > 1 ? ' médailles' : ' médaille'));
+    n.appendChild(bout);
+    bloc.appendChild(n);
+    if (v.domine) {
+      var d = el('div', 'bm-dit');
+      d.appendChild(el('p', 'bm-fait', v.domine.fait));
+      d.appendChild(el('p', 'bm-phrase', v.domine.dit));
+      bloc.appendChild(d);
+    }
+    [['Par type de record', v.types, !!v.domine], ['Par exercice', v.exercices], ['Par groupe de muscles', v.groupes]].forEach(function (x) {
+      if (!x[1].length) return;
+      bloc.appendChild(el('p', 'bm-titre', x[0]));
+      var barres = barresDuBloc(x[1]);
+      if (x[2]) barres.classList.add('bm-domine');
+      bloc.appendChild(barres);
+    });
     return bloc;
   }
 
@@ -2916,6 +2949,11 @@
     cible.appendChild(blocExercices(vue.exercices));
     if (vue.mois) cible.appendChild(blocMois(vue.mois));
     if (vue.records) cible.appendChild(blocRecords(vue.records));
+    // « Tes médailles » arrive après la première peinture : sa place est gardée ici ; redessiné entre-temps, la place n'est plus dans l'écran.
+    if (vue.medailles) {
+      var place = cible.appendChild(el('div'));
+      vue.medailles(function (v) { if (v && place.parentNode === cible) cible.replaceChild(blocMedailles(v), place); });
+    }
     var retro = [], noms = [];
     // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle (sans bilan de 6 mois) : « Ton parcours » garde tout.
     if (vue.parcours && (vue.parcours.phrase || vue.parcours.cartes > 0)) { retro.push(blocParcours(vue.parcours)); noms.push('ton parcours'); }

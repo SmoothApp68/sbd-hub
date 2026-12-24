@@ -133,6 +133,7 @@
   async function viderEtatDuCompte(pour, ancien, nouveau, portee, effacer) {
     var pasEfface = false;
     var surLeDisque = pour === 'changement' || pour === 'quitter';
+    if (surLeDisque) oublierLaMontre();   // le choix de sa montre part avec la personne
     // 59-5 — ce qui était en vol pour le compte qui part n'écrira plus. 23/12/2026 — À CHAQUE FOIS QUE LA MÉMOIRE SE VIDE, pas
     // seulement quand le disque se vide : une vidange en vol à la fin de la session réécrivait la file, vidée en mémoire,
     // par-dessus celle du disque (les séances faites hors ligne étaient perdues).
@@ -356,7 +357,7 @@
   var minuteur = null;       // l'intervalle d'affichage du chronomètre
   var dureeTimer = null;     // le réveil de la durée de la barre de séance (62) — un SEUL, voir `armerDuree`
   var sourdine = false;      // le son du repos, coupé et retenu (§3 bis.8)
-  var audio = null;          // le contexte Web Audio, né au premier geste
+  var cloche = racine.THCloche.creer({ racine: racine, muet: function () { return sourdine; } });   // la fin du repos, `cloche.js`
   var modeRPE = false;       // la bascule effort, retenue d'une fois sur l'autre
   var feuille = null;        // la feuille ouverte : { quoi, iExo, iSerie }
   // §7 octies.2 — la saisie sert à CORRIGER quand son brouillon porte une
@@ -3088,10 +3089,9 @@
   // `profilLu` : la lecture du profil lancée par la synchronisation. L'annonce l'attend (au plus 5 s) — décider sur le
   // seul cache annoncerait de nouveau, sur un appareil neuf, ce qu'un autre a déjà annoncé.
   function apresSynchroAnnee(uid, profilLu) {
-    var an = anneeDemandee();
-    if (an) { ouvrirAnnee(an); return; }
-    var p = periodeDemandee();
-    if (p) { ouvrirBilan(p); return; }
+    var an = anneeDemandee(), p = an ? Bilans.periodeDeLAnnee(an) : periodeDemandee();
+    // Un bilan se lit avec le profil (le but choisit les écrans) : sur un appareil neuf, la demande l'attend, comme l'annonce.
+    if (p) { if (profil) ouvrirBilan(p); else return quandLeProfilEstLu(uid, profilLu, function () { ouvrirBilan(p); }); return; }
     return annoncerLesBilans(uid, profilLu);
   }
   // Le jour civil où l'app a cherché quoi annoncer : après la synchronisation, puis au retour au premier plan un autre jour (`suivreLeJour`),
@@ -3099,11 +3099,15 @@
   var jourDesAnnonces = null;
   function annoncerLesBilans(uid, profilLu) {
     jourDesAnnonces = Moteur.jourCivil(Date.now());
+    return quandLeProfilEstLu(uid, profilLu, function () { if (!annoncerLAnnee(uid)) annoncerUnBilan(uid); });
+  }
+  // La suite, une fois le profil lu (ou l'attente passée), et seulement si c'est toujours la même personne.
+  function quandLeProfilEstLu(uid, profilLu, suite) {
     var g = generation;
     var borne = new Promise(function (r) { racine.setTimeout(r, ATTENTE_PROFIL_ANNONCE_MS); });
     return Promise.race([Promise.resolve(profilLu).catch(function () {}), borne]).then(function () {
       if (!generationValide(g) || userId() !== uid) return;
-      if (!annoncerLAnnee(uid)) annoncerUnBilan(uid);
+      suite();
     });
   }
 
@@ -5813,8 +5817,9 @@
       // Le brouillon d'une séance finie dont la file n'est pas encore sur le disque ne se remplace pas : la file d'abord.
       if (brouillonRetenu) await ecrireLaFile();
       // REN1-4 — une correction tapée qui attend sa sortie de case part avec le brouillon : l'app tuée d'ici là, elle n'est pas perdue.
+      // C47-1 — et la question déjà posée sur elle : relue sans l'historique (première lecture du compte), elle ne saurait plus se refaire.
       await Cache.ecrireBrouillon('seance', seance && Object.keys(correctionsRetenues).length
-        ? Object.assign({}, seance, { corrections: correctionsRetenues }) : seance);
+        ? Object.assign({}, seance, { corrections: correctionsRetenues, questions: questionsDesCorrections() }) : seance);
       demanderPersistance();
     } catch (e) {
       // Le disque local est la dernière ligne. S'il refuse, l'utilisateur doit
@@ -5908,6 +5913,7 @@
       else if (!seance) {
         // PER-1 (24/12/2026) — une correction relue reste une correction RETENUE : la question se repose à l'écran, rien ne s'écrit sans elle.
         seance = Object.assign({}, r.seance); correctionsRetenues = seance.corrections || {}; delete seance.corrections;
+        questionsDeSaisie = { seance: seance.id, liste: seance.questions || {} }; delete seance.questions;
         correctionsRelues = true; seanceLue = true;
       }
       else if (seance.id === r.seance.id) seanceLue = true;
@@ -8288,6 +8294,24 @@
   function montre() { return montreDuNavigateur.etat() === 'eteint' && montreAndroid.possible() ? montreAndroid : montreDuNavigateur; }
   function seanceAMesurer() { return seance && seance.statut === Seance.EN_COURS && !enEdition() ? seance : null; }
 
+  // LE CHOIX D'UNE MONTRE APPARTIENT À UN COMPTE (24/12/2026, MED-1). L'app Android la retient sans savoir pour qui : la page le sait, et une
+  // montre choisie par un autre s'oublie au lieu de se relier seule. La clé part avec les réglages du compte (« Quitter », changement de compte).
+  var CLE_MONTRE_DE = 'th-v2-montre-de';
+  function noterLaMontreDeCeCompte() {
+    try { racine.localStorage.setItem(CLE_MONTRE_DE, userId()); } catch (e) { /* stockage refusé : la montre se rechoisira à la séance suivante */ }
+  }
+  function montreDeCeCompte(m) {
+    var de = null, s = seanceAMesurer();
+    try { de = racine.localStorage.getItem(CLE_MONTRE_DE); } catch (e) { return false; }
+    // Choisie avant cette clé (CEC-2) : une montre qui mesure déjà la séance en cours de ce compte est la sienne.
+    if (de === null && s && m.etat() !== 'eteint' && m.seance() === s.id) { noterLaMontreDeCeCompte(); return true; }
+    return de === userId();
+  }
+  function oublierLaMontre() { montreDuNavigateur.oublier(); montreAndroid.oublier(); }
+  function oublierLaMontreDUnAutre() {
+    var m = montre();
+    if (userId() && m.connue() && !montreDeCeCompte(m)) m.oublier();
+  }
   function laMontreChange() {
     erreurPouls = montre().etat() === 'eteint' && seanceAMesurer() ? montre().raison() : '';
     suivreLaMontre();
@@ -8295,6 +8319,7 @@
   // Tout ce qui peut changer la montre passe ici : la séance en cours est relue, son écran s'ouvre, l'enveloppe Android parle, la liaison change.
   function suivreLaMontre() {
     if (!seanceLue) return;   // on ne sait pas encore quelle séance est en cours : ni lancer, ni couper
+    oublierLaMontreDUnAutre();
     var s = seanceAMesurer(), m = montre();
     if (m.etat() !== 'eteint' && (!s || m.seance() !== s.id)) {
       if (!pouls || pouls.id !== m.seance()) { m.arreter(); return; }   // l'app s'est rouverte sur autre chose : plus personne à mesurer
@@ -8330,6 +8355,8 @@
     var s = seanceAMesurer();
     if (!s || !userId()) return;
     erreurPouls = ''; montreSuivie = s.id;
+    oublierLaMontreDUnAutre();
+    noterLaMontreDeCeCompte();
     // Le toucher ouvre la liste d'appareils TOUT DE SUITE : le navigateur l'exige.
     var connexion = montre().connecter(s.id);
     ouvrirLePouls(s);
@@ -8352,9 +8379,12 @@
   function continuerSansMontre() { erreurPouls = ''; return montre().finir().then(garderLePouls).then(rendrePouls); }
   function deconnecterLaMontre() { return continuerSansMontre().then(function () { montre().oublier(); rendrePouls(); }); }
   function oublierLePouls() {
+    // La page n'a encore suivi personne (elle s'ouvre) : ce que l'app Android mesure déjà, `suivreLaMontre` le jugera, séance lue. L'arrêter
+    // ici couperait la montre à chaque réouverture, et perdrait les mesures pas encore rangées.
+    var suivie = !!pouls;
     pouls = null; erreurPouls = ''; montreSuivie = null;
     oublierLaRecherche();
-    montreDuNavigateur.arreter(); montreAndroid.arreter();
+    if (suivie) { montreDuNavigateur.arreter(); montreAndroid.arreter(); }
   }
   // Fin de séance : les dernières mesures, puis on range, sauf trop peu pour rien montrer — garder ce qu'aucun écran ne montre serait garder en cachette.
   async function finirLePouls() {
@@ -8635,17 +8665,13 @@
   // « Tester l'alerte de repos » (Profil › AFFICHAGE, 16/12/2026) : sonne et fait vibrer UNE fois, sur un geste de la personne, et
   // DIT ce que la plateforme a répondu (`vibrer` rend true · false · null). La vibration d'échéance ne part pas sur certains
   // téléphones sans qu'on sache pourquoi : cette ligne est la mesure sur l'appareil. Rien n'est écrit, aucune règle du coach.
-  var resultatTestAlerte = null;
-  function phraseDuTestDeLAlerte(reponse, coupe) {
-    var v = reponse === true ? 'Vibration envoyée : le téléphone l’a acceptée. Si tu ne sens rien, vérifie son réglage de vibration.'
-      : reponse === false ? 'Le téléphone a refusé la vibration.'
-      : 'Ce navigateur ne sait pas faire vibrer.';
-    return v + (coupe ? ' Son coupé.' : ' Son joué.');
-  }
+  var resultatTestAlerte = racine.THCloche.aideDuTest(Auth.estAppleTactile(racine.navigator));   // puis la réponse du dernier essai
   function testerLAlerte() {
-    if (!sourdine) sonnerCloche();
-    resultatTestAlerte = phraseDuTestDeLAlerte(vibrer(VIBRATION_ECHEANCE), sourdine);
-    rendreProfilEcran();
+    var vibration = vibrer(VIBRATION_ECHEANCE);
+    (sourdine ? Promise.resolve('coupe') : sonnerCloche()).then(function (son) {
+      resultatTestAlerte = racine.THCloche.phraseDuTest(vibration, son, Auth.estAppleTactile(racine.navigator));
+      if (ecranCourant === 'profil' || ecranCourant === 'reglages') rendreProfilEcran();
+    });
   }
 
   function lireSourdine() {
@@ -8753,59 +8779,9 @@
     } else rendreSeance();
   }
 
-  function contexteAudio() {
-    if (audio) return audio;
-    var C = racine.AudioContext || racine.webkitAudioContext;
-    if (!C) return null;
-    try { audio = new C(); } catch (e) { audio = null; }
-    return audio;
-  }
-
-  function reveillerAudio() {
-    if (sourdine) return;
-    var a = contexteAudio();
-    if (a && a.state === 'suspended' && typeof a.resume === 'function') {
-      try { a.resume(); } catch (e) { /* rien à faire */ }
-    }
-  }
-
-  // Le son est SYNTHÉTISÉ, pas chargé : pas de fichier binaire au dépôt, pas
-  // de CDN, rien à précacher. 235 — LA CLOCHE DE FIN DE ROUND (demandée sur
-  // device le 04/11 : l'ancien bip sinus était « vraiment pas assez fort »,
-  // pas identifiable de suite). Trois « ding » à 0, 0,35 et 0,70 s ; chacun =
-  // une fondamentale à 1 320 Hz + deux partiels inharmoniques de cloche
-  // (×2,76 et ×5,40, plus faibles), attaque 5 ms, décroissance exponentielle
-  // ≈ 0,6 s. Les poids des trois partiels font 1 et le gain de crête d'un ding
-  // est 0,9 : aucune saturation (les dings se chevauchent à moins de 0,5 %).
-  // UNE seule fonction ; son seul lecteur est `signalerEcheance`.
-  function sonnerCloche() {
-    var a = contexteAudio();
-    if (!a || typeof a.createOscillator !== 'function') return;
-    var DEPARTS = [0, 0.35, 0.70], FONDAMENTALE = 1320, CRETE = 0.9, DECROISSANCE = 0.6;
-    var PARTIELS = [[1, 0.6], [2.76, 0.28], [5.40, 0.12]];
-    try {
-      var t0 = a.currentTime;
-      DEPARTS.forEach(function (decalage) {
-        var t = t0 + decalage;
-        var maitre = a.createGain();
-        maitre.gain.setValueAtTime(0.0001, t);
-        maitre.gain.exponentialRampToValueAtTime(CRETE, t + 0.005);
-        maitre.gain.exponentialRampToValueAtTime(0.0001, t + 0.005 + DECROISSANCE);
-        maitre.connect(a.destination);
-        PARTIELS.forEach(function (p) {
-          var osc = a.createOscillator();
-          var poids = a.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = FONDAMENTALE * p[0];
-          poids.gain.value = p[1];
-          osc.connect(poids);
-          poids.connect(maitre);
-          osc.start(t);
-          osc.stop(t + 0.005 + DECROISSANCE + 0.05);
-        });
-      });
-    } catch (e) { /* le son est un confort, pas une garantie */ }
-  }
+  // La cloche et son moteur vivent dans `cloche.js` ; l'app dit quand (un geste, le retour au premier plan, l'échéance).
+  function reveillerAudio() { cloche.reveiller(); }
+  function sonnerCloche() { return cloche.sonner(); }
 
   // ── Les gestes de saisie ────────────────────────────────────────────────
   // 184 (S-double-tap-devalide), refait le 23/12/2026 (F03, F04) — L'ANTI-REBOND DU ✓. Un second toucher dans les 500 ms est un double toucher,
@@ -8903,6 +8879,12 @@
     if (questionsDeSaisie.seance !== seance.id) questionsDeSaisie = { seance: seance.id, liste: {} };
     questionsDeSaisie.liste[cle] = { mode: mode, q: q, champ: q.champ || CHAMP_DE_LA_QUESTION[q.genre] || null };
   }
+  // Les questions des corrections retenues, celles que le brouillon garde (un refus ne vaut que sous le texte refusé : il ne se garde pas).
+  function questionsDesCorrections() {
+    var l = seance && questionsDeSaisie.seance === seance.id ? questionsDeSaisie.liste : {}, out = {};
+    Object.keys(correctionsRetenues).forEach(function (id) { if (l[id] && l[id].mode === 'correction' && !l[id].q.refus) out[id] = l[id]; });
+    return out;
+  }
   function retirerQuestionDeSaisie(iExo, iSerie) {
     var cle = cleDeQuestion(iExo, iSerie);
     if (cle && questionsDeSaisie.liste) delete questionsDeSaisie.liste[cle];
@@ -8982,8 +8964,10 @@
   function reglerLaCorrection(iExo, iSerie) {
     var s = seance.exercices[iExo].series[iSerie], retenue = s && s.id ? correctionsRetenues[s.id] : null;
     if (!retenue) return false;
+    // C47-1 — sa question est déjà posée (retapée, elle se retire) : elle attend sa réponse, quoi que dise l'historique d'à présent.
+    if (questionsDesCorrections()[s.id]) return false;
     var q = Object.keys(retenue).length ? questionDeCorrection(iExo, iSerie, retenue) : null;
-    if (q) { poserQuestionDeSaisie(iExo, iSerie, 'correction', q); return false; }
+    if (q) { poserQuestionDeSaisie(iExo, iSerie, 'correction', q); sauverSeance(); return false; }
     var champs = retirerLaCorrection(s.id);
     if (!Object.keys(champs).length) return false;
     seance = Seance.modifierSerie(seance, iExo, iSerie, champs);
@@ -13750,7 +13734,8 @@
 
   function rendreSeance() {
     oublierLesRefus();
-    if (correctionsRelues && seance) {
+    // C47-1 — relues avant l'historique du compte, elles attendent : sans lui, aucune question ne se poserait et tout s'écrirait.
+    if (correctionsRelues && seance && !premiereLecture()) {
       correctionsRelues = false;
       if (reglerLesCorrections()) apresGeste({ rendre: false }).catch(function () { /* la file garde la séance */ });
     }
@@ -15965,14 +15950,20 @@
   // PER-3 — la page de fin survit à l'app fermée et à « Quitter » : { seance, photos: [{ fichier ou blob, selfie }], video }, dans le brouillon.
   var CLE_PAGE_DE_FIN = 'page-de-fin';
   // `video` : elle peut peser lourd, elle n'est écrite qu'au départ (« Quitter »), jamais à chaque photo.
+  // Rend ce que le téléphone n'a PAS pu garder (`{ photos, videos }`) : « Quitter » ne promet que ce qui est écrit (C47-2).
   async function garderLaPageDeFin(video) {
     var id = seance ? seance.id : null, v = video && videoFin && videoFin.seance === id && videoFin.etape !== 'erreur' ? videoFin : null;
     var photos = photosFin.filter(function (p) { return p.seance === id && !p.illisible; })
       .map(function (p) { return { fichier: p.blob ? null : p.fichier, blob: p.blob, selfie: p.selfie }; });
     var page = id && (photos.length || v) ? { seance: id, photos: photos,
       video: v ? { fichier: v.fichier, blob: v.blob || null, secondes: v.secondes || null, duree: v.duree, debut: v.debut, fin: v.fin } : null } : null;
-    try { await Cache.ecrireBrouillon(CLE_PAGE_DE_FIN, page); }
+    try { await Cache.ecrireBrouillon(CLE_PAGE_DE_FIN, page); return { photos: 0, videos: 0 }; }
     catch (e) { console.warn('Page de fin non gardée :', texteErreur(e)); }
+    if (v) return { photos: (await garderLaPageDeFin()).photos, videos: 1 };   // trop lourde : les photos seules
+    // Refusée, l'écriture laisse la page d'avant : ses photos, elles, sont là.
+    var avant = await Cache.lireBrouillon(CLE_PAGE_DE_FIN).catch(function () { return null; });
+    var gardees = avant && avant.seance === id ? (avant.photos || []).length : 0;
+    return { photos: Math.max(0, photos.length - gardees), videos: 0 };
   }
   function oublierLaPageDeFin() { return Cache.ecrireBrouillon(CLE_PAGE_DE_FIN, null).catch(function () { /* elle porte sa séance : aucune autre ne la reprend */ }); }
   async function reprendreLaPageDeFin() {
@@ -24611,7 +24602,7 @@
               sous: 'Empêche la mise en veille automatique pendant une séance. Le bouton de verrouillage verrouille toujours. Sur cet appareil.',
               interrupteur: { actif: lireEcranAllume(), surBascule: basculerEcranAllume } },
             { libelle: 'Tester l’alerte de repos', sansValeur: true,
-              sous: resultatTestAlerte || 'Sonne et vibre une fois, comme à la fin d’un repos. Sur cet appareil.',
+              sous: resultatTestAlerte,
               surChoix: testerLAlerte }
           ] },
           // 23/12/2026 — les notifications web du social (fermées tant que la clé VAPID publique n'est pas posée).
@@ -24798,7 +24789,7 @@
     // Une file ou un brouillon jamais lus ne disent pas « rien n'attend ».
     if (!(await reprendreLaLectureLocale())) { arreterLEntree(new Error('file locale illisible')); return 'reste'; }
     if (Object.keys(correctionsRetenues).length) await sauverSeance();
-    await garderLaPageDeFin(true);
+    var pasGardes = await garderLaPageDeFin(true);
     // Une vidéo encore en réduction n'est pas sur le téléphone : on l'attend, comme un envoi, 15 s au plus.
     if (videoEnRoute) await Promise.race([videoEnRoute, new Promise(function (r) { setTimeout(r, 15000); })]);
     // 117, 118, PER-4 — ce qui est gardé ici pour un AUTRE compte, compté à part : seul « Tout effacer » l'emporterait.
@@ -24815,7 +24806,11 @@
       // comptent aussi : « Quitter » les effaçait sans les dire.
       autres: function () { return grp.file.length; },
       // RJA-2, RJA-3, PER-3 — les photos et les vidéos pas encore en ligne, la séance en cours, une séance passée en cours de correction.
-      medias: mediasEnAttente,
+      medias: async function () {
+        var n = await mediasEnAttente();
+        n.photos = Math.max(0, n.photos - pasGardes.photos); n.videos = Math.max(0, n.videos - pasGardes.videos);
+        return Object.assign(n, { pasGardes: pasGardes });
+      },
       seance: function () { return !!seance && !enEdition(); },
       modification: modificationPasEnregistree,
       enLigne: function () { return !horsLigne(); },
@@ -26593,6 +26588,8 @@
 
     racine.addEventListener('popstate', function () { sortie.surRetour(); });
     brancherMaj();
+    doc.addEventListener('visibilitychange', function () { if (pageVisible()) cloche.auRetour(); });
+    doc.addEventListener('click', cloche.auToucher, true);
     ecouterLeReposNatif();
     ecouterLesNotifications();
 

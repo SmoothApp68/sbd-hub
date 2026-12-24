@@ -7,21 +7,29 @@
   CH.forEach(function () { var i = document.createElement('i'), b = document.createElement('b'); i.appendChild(b); $('barres').appendChild(i); b.className = 'trait'; traits.push(b); });
   function chapitre(x) { for (var k = CH.length - 1; k > 0; k--) if (x >= CH[k].de) return k; return 0; }
   function tailler() { var r = cadre.getBoundingClientRect(); Film.taille(r.width * echelle, r.height * echelle); }
-  function traitsDe(x) { CH.forEach(function (c, k) { traits[k].style.transform = 'scaleX(' + Math.max(0, Math.min(1, (x - c.de) / (c.a - c.de))) + ')'; }); }
+  // les séries hors du tonnage (`FAITS.tete.note`) : dites par l'écran des tonnes, jamais dans l'image ni la vidéo partagées
+  var TONNES = CH.filter(function (c) { return c.cle === 'tonnes'; })[0]; $('note').textContent = FAITS.tete.note || '';
+  function traitsDe(x) { $('note').hidden = !FAITS.tete.note || x < TONNES.de + .6 || x >= TONNES.a; CH.forEach(function (c, k) { traits[k].style.transform = 'scaleX(' + Math.max(0, Math.min(1, (x - c.de) / (c.a - c.de))) + ')'; }); }
 
   // ── L'ESSAI DE VITESSE : avant de montrer quoi que ce soit, quelques images des scènes les plus lourdes, vraiment dessinées. Trop lent : l'image se réduit, puis
   //    les disques s'allègent ; toujours trop lent, l'app joue le bilan d'avant (`repli`). En cours de film, la même porte (`mesurer`).
-  var ESSAI = REGLAGES.essai === true, PLANCHER = .9, VISE = 26, LIMITE = 42, repliDit = false, vitesse = 0;
+  //    Chaque image rend la main (« Fermer » répond), et un appareil que ni la finesse ni l'allègement ne peuvent sauver s'arrête à la première mesure.
+  var ESSAI = REGLAGES.essai === true, PLANCHER = .9, VISE = 26, LIMITE = 42, GAIN_ALLEGE = 3, perdu = false, repliDit = false, vitesse = 0;
   function repli(raison) { if (repliDit) return; repliDit = true; joue = false; taire(); versLApp('repli', { raison: raison, cle: lance ? CH[chapitre(t)].cle : null }); }
-  function coutDUneImage() {
+  function souffler() { return new Promise(function (ok) { setTimeout(ok, 0); }); }
+  async function coutDUneImage() {
     var gl = Film.K.R.getContext(), px = new Uint8Array(4), T = [8.4, 12.6, 17.4, 26.8, 33.4, 41.8], durees = [], lire = function () { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
-    Film.dessiner(T[0]); lire(); T.forEach(function (x) { var h = performance.now(); Film.dessiner(x); lire(); durees.push(performance.now() - h); });
+    Film.dessiner(T[0]); lire();   // la première prépare les textures et les programmes : elle ne compte pas
+    for (var i = 0; i < T.length; i++) { await souffler(); var h = performance.now(); Film.dessiner(T[i]); lire(); durees.push(performance.now() - h);
+      // la même scène, déjà préparée : son coût est le vrai. Au-delà de tout ce que la finesse et l'allègement peuvent rendre, inutile de mesurer le reste
+      if (!i && durees[0] > LIMITE * GAIN_ALLEGE * Math.pow(Math.max(1, echelle / PLANCHER), 2)) { perdu = true; return durees[0]; } }
     return durees.sort(function (a, b) { return a - b; })[4];   // l'avant-dernière : le film doit tenir dans ses moments lourds
   }
-  function eprouver() {
-    if (calme) return true; vitesse = coutDUneImage();
-    while (vitesse > VISE && echelle > PLANCHER) { echelle = Math.max(PLANCHER, echelle * .8); tailler(); vitesse = coutDUneImage(); }
-    if (vitesse > VISE) { leger = true; Film.alleger(); vitesse = coutDUneImage(); }
+  async function eprouver() {
+    if (calme) return true; vitesse = await coutDUneImage();
+    while (!perdu && vitesse > VISE && echelle > PLANCHER) { echelle = Math.max(PLANCHER, echelle * .8); tailler(); vitesse = await coutDUneImage(); }
+    if (!perdu && vitesse > VISE) { leger = true; Film.alleger(); vitesse = await coutDUneImage(); }
+    if (perdu && ESSAI) { echelle = Math.min(echelle, PLANCHER); tailler(); leger = true; Film.alleger(); }
     return vitesse <= LIMITE || ESSAI;
   }
 
@@ -103,7 +111,8 @@
   $('go').onclick = function () { partir(true); }; $('gomuet').onclick = function () { partir(false); };
   C.addEventListener('webglcontextlost', function (e) { e.preventDefault(); repli('3D perdue'); });
   Promise.all(['800 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '500 20px Barlow', '600 20px Barlow'].map(function (f) { return document.fonts.load(f); })).then(function () { return Film.creer(C, function (p) { $('avance').firstElementChild.style.transform = 'scaleX(' + p + ')'; }); }).then(function () {
-    tailler(); if (!eprouver()) { repli('lent'); return; } Film.dessiner(CH[0].photo); $('avance').hidden = true; $('dit').textContent = 'Cinquante secondes. Touche à droite pour avancer, maintiens pour arrêter, glisse pour tourner autour.'; $('go').hidden = calme; $('gomuet').hidden = false; if (calme) { $('gomuet').textContent = 'Lancer'; $('gomuet').className = 'gros'; $('bson').hidden = true; } versLApp('pret', { ms: Math.round(vitesse), echelle: +echelle.toFixed(2), leger: leger });
+    tailler(); return eprouver(); }).then(function (assez) {
+    if (!assez) { repli('lent'); return; } Film.dessiner(CH[0].photo); $('avance').hidden = true; $('dit').textContent = 'Cinquante secondes. Touche à droite pour avancer, maintiens pour arrêter, glisse pour tourner autour.'; $('go').hidden = calme; $('gomuet').hidden = false; if (calme) { $('gomuet').textContent = 'Lancer'; $('gomuet').className = 'gros'; $('bson').hidden = true; } versLApp('pret', { ms: Math.round(vitesse), echelle: +echelle.toFixed(2), leger: leger });
     if (window.requestIdleCallback) requestIdleCallback(function () { Son.fabriquer(); });
   }).catch(function (e) { repli(String(e && e.message || e)); });
   window.LecteurDuFilm = { video: video, etat: function () { return { t: t, joue: joue, lance: lance, ms: vitesse, echelle: echelle, leger: leger }; } };

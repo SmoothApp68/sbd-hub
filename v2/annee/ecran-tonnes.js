@@ -115,7 +115,7 @@ Film.ecran({
     if (t > 4.8 && t < 11.6) { tourner(F.tornade, t); envoyer(F.tornade); }
     if (t > 9.2 && t < 16.6) { bouger(F.objets, t); envoyer(F.objets); } },
   sol: function (t, K) { return t > 5 && t < 10 ? [-6.75, K.part(t, 5.6, 6.8) * (1 - K.part(t, 9.2, 9.8))] : null; },
-  mots: function (t, dit, K) { var O = FAITS.objet; dit(5.4, 14.2, .1, 42, FAITS.tete.dit, K.DOUX, 'Barlow', 500); dit(5.6, 14.2, .185, 236, K.fr(Math.min(FAITS.tete.valeur, Math.round(arrives(t, K) * FAITS.par))) + '\u00a0' + FAITS.tete.unite);
+  mots: function (t, dit, K) { var O = FAITS.objet, n = arrives(t, K); dit(5.4, 14.2, .1, 42, FAITS.tete.dit, K.DOUX, 'Barlow', 500); dit(5.6, 14.2, .185, 236, n >= N ? FAITS.tete.texte : K.fr(Math.min(FAITS.tete.valeur, Math.round(n * FAITS.par))) + '\u00a0' + FAITS.tete.unite);
     dit(6.1, 10, .925, 46, FAITS.disque, K.BLANC, 'Barlow', 600); dit(10.6, 14.2, .247, 70, O.texte); dit(11.9, 14.2, .925, 42, O.note, K.DOUX, 'Barlow', 500); }
 });
 })();

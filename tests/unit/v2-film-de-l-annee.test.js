@@ -28,6 +28,14 @@ describe('les faits du film sont ceux des écrans d’avant', () => {
     expect([f.charge.de, f.charge.a, f.charge.titre, f.charge.vie, f.charge.quand]).toEqual([90, 110, e.charge.titre, 'La plus lourde de ta vie.', 'avant 2026']);
     expect(f.phrase).toBe(Modele.suiteDeLAnnee ? Annee.ecrans3D(v).ouverture.donnees.phrase : '');
   });
+  test('les tonnes au dixième, écrites comme dans l’app ; les séries non comptées se disent aussi', () => {
+    expect([f.tete.texte, f.tete.note]).toEqual([Modele.tonnesTexte(812400), '']);
+    const o = tonnes(812400, F.OBJET); o.tete.nonComptees = 408;
+    expect(Film.faits(F.vue({}, o)).tete.note).toBe(Modele.phraseNonComptees(408));
+  });
+  test('avant la fin de l’année, le jour sans répéter l’année', () => {
+    expect([Film.faits(F.vue({ aujourdhui: '2026-12-24' })).au, f.au]).toEqual(['au 24\u00a0déc.', '']);
+  });
   test('la charge la plus lourde de la vie ne se dit que si c’est vrai', () => {
     const b = F.bilan(); b.charge.vie = false;
     expect(Film.faits(F.vue({ bilan: b })).charge.vie).toBe('');

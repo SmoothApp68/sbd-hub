@@ -15661,7 +15661,7 @@ const SETS_IMPORTES = [
       const debut = seanceC(id, ilYa(j * JOUR_MS, Date.now()).getTime());
       [1, 2, 3, 4].forEach((r) => serieC(id, 'squat_barre', r, 140, 5, debut));
     });
-    const debutBloc = ilYa(8 * JOUR_MS, Date.now()).toISOString().slice(0, 10);
+    const debutBloc = jourLocal(ilYa(8 * JOUR_MS, Date.now()).getTime());   // le jour d'ici, comme l'app ; `toISOString` rendait la veille entre minuit et 1 h
     base.blocs.push({ id: '00000000-0000-4000-8221-000000000001', user_id: 'u-banc', dossier: 'Squat U221', zone: 'hypertrophie', debut: debutBloc,
       semaines: 4, decharge: true, exercices: ['squat_barre'], statut: 'en_cours', precedent: null, grosse_serie: true,
       created_at: ilYa(8 * JOUR_MS, Date.now()).toISOString(), modifie_a: ilYa(8 * JOUR_MS, Date.now()).toISOString() });

@@ -494,7 +494,7 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
     const ctx = { Profil, Moteur: M, Modele: Mo, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => null }, Date,
       seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: true, niveauProfilLu: true, faitEquilibre: null, garde: { active: false },
       etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' }, routines: [{ exercices: [{ exercise_slug: 'squat' }, { exercise_slug: 'fl_jambe' }] }],
-      Routines: { visibles: (r) => r },
+      Routines: { visibles: (r) => r, enService: (r) => r },
       faits: { debutsDesSeances: () => [new Date(Date.now() - (o.jours || 40) * 864e5).toISOString()], aUneChargeAReprendre: () => o.charge === true,
                figuresAReprendre: (c, slugs, depuis) => { ctx.slugsLus = slugs; ctx.depuisLu = depuis; return o.figures === undefined ? FIGURES : o.figures; } },
       corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),

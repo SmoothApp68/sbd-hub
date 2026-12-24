@@ -1565,6 +1565,10 @@ describe('le nombre choisi et les séances qui reviennent', () => {
     await basculer();
     expect(slugs()).toEqual(garde);
     expect(b.journal.profil).toEqual([]);
+    // Les deux refus restent dits, quel que soit le côté retrouvé : la création les écrit au profil.
+    await basculer();
+    expect(b.appel('construit.refus')).toEqual(expect.arrayContaining([premier, refuse]));
+    expect(b.appel('construit.entree.ecartes')).toEqual(expect.arrayContaining([premier, refuse]));
   });
   test('le compte y est : rien de plus, aucun bouton', async () => {
     const b = bac(avec(2));

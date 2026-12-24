@@ -1824,7 +1824,7 @@
     depart: 'Aux exercices avec une charge, je pars plus léger qu’avant.',
     // Jusqu'où : la carte ne le promet pas (sous la zone, le but est la charge du bas de la zone, pas « ta charge d'avant ») ; le « Pourquoi » de
     // chaque exercice le dit, là où il se calcule (`pourquoiDuRetour`, `fondement.retrouve.depuis`).
-    marche: 'Quand tes reps passent, la charge remonte à la séance suivante. Chaque exercice dit jusqu’où.',
+    marche: 'Si ta première série est facile, la charge remonte dès la séance, sinon à la suivante. Chaque exercice dit jusqu’où.',
     // Second lot : après plus de douze semaines, la séance où un exercice revient garde la part de séries d'une semaine allégée (`consigneDuRetourEnSeries`).
     series: 'Ta première séance compte aussi moins de séries.',
     niveau: 'Ton niveau ne change pas.', noteOui: 'Noté : on repart en douceur.', noteNon: 'Noté : on repart comme d’habitude.' };
@@ -1951,19 +1951,31 @@
     var m = k1 && k1.etat === 'reprise_longue' && k1.fondement && k1.ligne ? k1.fondement.retrouve : null;
     var R = m ? nombre(m.depuis) : null, vise = m ? nombre(k1.ligne.vise) : null;
     if (R === null || !(R > 0)) return null;
+    var zoneDuRetour = zoneParCle(k1.zone);
     var neutres = [], sans = 0, derniere = null, ouvert = true;
     for (var i = i1; i < liste.length && ouvert; i++) {
       var se = liste[i];
       if (!Modele().vote(se, 'palier')) continue;
       var v = vueDeSeance(se), Ps = nombre(v.palier), A = seriesAuPalier(v), nv = A.length ? niveauValide(A) : null;
       if (Ps === null) continue;
-      if (!(Ps < R) || memeCharge(Ps, R) || nv === null || (vise !== null && nv < vise)) { ouvert = false; break; }
-      var reserve = Palier().reserveDeSerie(A[A.length - 1]);
-      var forcee = reserve !== null && reserve <= RESERVE_PLANCHER;
+      // 24/12/2026 — LA MARCHE MONTÉE DANS LA SÉANCE : les séries montées se jugent sur ce que l'écran a demandé (la fourchette de la zone, I321), la première série sur sa visée.
+      var montee = v.series.some(function (s) { return Modele().estTravail(s) && nombre(s.charge_kg) !== null && nombre(s.charge_kg) < Ps && !memeCharge(nombre(s.charge_kg), Ps); });
+      var seuil = montee && zoneDuRetour !== null && vise !== null ? Math.min(vise, zoneDuRetour.bas) : vise;
+      if (!(Ps < R) || memeCharge(Ps, R) || nv === null || (seuil !== null && nv < seuil)) { ouvert = false; break; }
+      // La réserve de la séance : la dernière NOTÉE à cette charge (la question suit la première série, `questionALaPremiere`).
+      var reserve = null;
+      A.forEach(function (s) { var q = Palier().reserveDeSerie(s); if (q !== null) reserve = q; });
+      // La marche essayée dans la séance et pas tenue : « ça force » aussi, la même charge une séance.
+      var tentee = null;
+      v.series.forEach(function (s) {
+        var cs = nombre(s.charge_kg), rs = nombre(s.reps);
+        if (Modele().estTravail(s) && cs !== null && rs !== null && cs > Ps && !memeCharge(cs, Ps) && zoneDuRetour !== null && rs < zoneDuRetour.bas) tentee = { charge: cs, reps: rs };
+      });
+      var forcee = tentee !== null || (reserve !== null && reserve <= RESERVE_PLANCHER);
       sans = forcee ? sans + 1 : 0;
       if (sans >= SEANCES_DU_RALENTISSEMENT) { ouvert = false; break; }
       neutres.push(se);
-      derniere = { se: se, palier: Ps, forcee: forcee, reserve: reserve };
+      derniere = { se: se, palier: Ps, forcee: forcee, reserve: reserve, tentee: tentee };
     }
     if (!neutres.length) return null;
     return { seances: (seances || []).map(function (se) { return neutres.indexOf(se) < 0 ? se : Object.assign({}, se, { neutre: true, reprise: true }); }),
@@ -3755,8 +3767,20 @@
       if (c === null || !(c > 0) || !(c < P) || memeCharge(c, P)) return null;
       return c > Ref ? Ref : c;
     };
-    var marqueDeDose = function (part, remontee, plus) {
-      return Object.assign({ retrouve: Object.assign({ depuis: Ref, part: part, remontee: remontee }, auBas !== null ? { bas: auBas.source } : {}, plus || {}) },
+    // 24/12/2026 — LA MARCHE SUIVANTE d'une charge de reprise : la table, puis `Ref`. Une seule lecture, pour la séance d'après (l'épisode) et pour la séance en cours
+    // (`retrouve.suivante`, lue par `reactionPour`). `null` : rien à remonter, ou un lest (hors de la remontée en séance).
+    var marcheApres = function (faite) {
+      var suite = null;
+      partsDeReprise().forEach(function (part) {
+        var c = chargeALaDose(part);
+        if (suite === null && c !== null && c > faite && !memeCharge(c, faite) && c < Ref && !memeCharge(c, Ref)) suite = { charge: c, part: part };
+      });
+      return suite;
+    };
+    var marqueDeDose = function (part, remontee, plus, charge) {
+      var apres = lestIci || !(charge < Ref) || memeCharge(charge, Ref) ? null : marcheApres(charge);
+      return Object.assign({ retrouve: Object.assign({ depuis: Ref, part: part, remontee: remontee },
+        lestIci || !(charge < Ref) || memeCharge(charge, Ref) ? {} : { suivante: apres !== null ? apres.charge : Ref }, auBas !== null ? { bas: auBas.source } : {}, plus || {}) },
         lestIci ? { corps: corps || null } : {}, borne || {});
     };
     // LA REPRISE EN MARCHES, ÉPISODE OUVERT : la dernière séance de l'épisode est LUE (ses reps, sa réserve), la charge de travail reste celle d'avant (`P`, et le fondement reste
@@ -3767,20 +3791,18 @@
       var faite = enCours.derniere.palier, suite = null, partSuite = null;
       if (enCours.derniere.forcee) { suite = faite; partSuite = enCours.part; }
       else {
-        partsDeReprise().forEach(function (part) {
-          var c = chargeALaDose(part);
-          if (suite === null && c !== null && c > faite && !memeCharge(c, faite) && c < Ref && !memeCharge(c, Ref)) { suite = c; partSuite = part; }
-        });
+        var apresElle = marcheApres(faite);
+        if (apresElle !== null) { suite = apresElle.charge; partSuite = apresElle.part; }
       }
       if (suite !== null) {
         return rendre('reprise_longue', ligneDe(suite, viseRef), null,
-          marqueDeDose(partSuite, 'marche', Object.assign({ faite: faite }, lue, enCours.derniere.forcee ? { reserve: enCours.derniere.reserve } : {})));
+          marqueDeDose(partSuite, 'marche', Object.assign({ faite: faite }, lue, !enCours.derniere.forcee ? {} : enCours.derniere.tentee !== null ? { tentee: enCours.derniere.tentee } : { reserve: enCours.derniere.reserve }), suite));
       }
       return rendre('reprise_courte', ligneDe(Ref, viseRef), null, Object.assign({ retour: Object.assign({ faite: faite }, lue, auBas !== null ? { bas: auBas.source } : {}) }, borne || {}));
     }
     if (dose !== null) {
       var chargeDeDose = chargeALaDose(dose.part);
-      if (chargeDeDose !== null) return rendre('reprise_longue', ligneDe(chargeDeDose, viseRef), null, marqueDeDose(dose.part, dose.remontee));
+      if (chargeDeDose !== null) return rendre('reprise_longue', ligneDe(chargeDeDose, viseRef), null, marqueDeDose(dose.part, dose.remontee, null, chargeDeDose));
     }
     if (reprise === REPRISE_COURTE) return rendre('reprise_courte', ligneDe(P, viseReprise), null, borne);
     // §9.9 (delta 49-13, 27/09/2026) — SANS DOSE (ni « Oui », ni plus d'un an), le repli ne descend jamais de plus de
@@ -4361,6 +4383,17 @@
     var memes = (faites || []).filter(function (q) { return q && memeCharge(nombre(q.charge_kg), kg); });
     return memes.length > 0 && contexte.jugement(memes, false, (faites || []).some(function (q) { return q && nombre(q.charge_kg) > kg && !memeCharge(nombre(q.charge_kg), kg); }), faites).ratee === true;
   }
+  // La reprise a-t-elle une marche à remonter dans la séance ? `fondement.retrouve.suivante`, posée par la consigne.
+  function enReprise(c) { return !!(c && c.etat === 'reprise_longue' && c.fondement && c.fondement.retrouve && nombre(c.fondement.retrouve.suivante) !== null); }
+  // Rend `{ charge, fait }` (`fait` : la réserve notée, ou `null` quand ce sont les reps de plus qui le disent) ou `null` (la charge reste).
+  function repriseEnSeance(c, marge, reserve, ctx) {
+    if (!enReprise(c) || marge < 0) return null;
+    var suivante = nombre(c.fondement.retrouve.suivante);
+    if ((reserve !== null && reserve >= RESERVE_GRILLE_MAX) || marge >= SEUIL_REACTION) return { charge: suivante, fait: { reserve: marge >= SEUIL_REACTION ? null : reserve } };
+    var cran = ctx && ctx.cran !== undefined ? nombre(ctx.cran) : null, P = nombre(c.ligne.charge);
+    if (reserve !== RESERVE_PLANCHER || cran === null || !(cran > P) || memeCharge(cran, P)) return null;
+    return { charge: Math.min(cran, suivante), fait: { reserve: reserve } };
+  }
   function reactionPour(consigne, faites, contexte, planInitial) {
     var c = consigne || null;
     var plan = Array.isArray(planInitial)
@@ -4473,7 +4506,8 @@
           // zone — sauf en Lourd, où le garde-fou du §9.7 n'accorde qu'une
           // série de plus : la série montée l'a déjà prise.
           var change = false;
-          if (z.cle !== 'lourd') {
+          // Une reprise (24/12/2026) n'est pas une charge neuve : elle reste au plus à la charge d'avant, donc la marche tenue vaut pour la suite, en Lourd aussi.
+          if (z.cle !== 'lourd' || enReprise(c)) {
             for (var j = i + 1; j < n; j++) {
               // Une série déjà faite garde sa ligne (49-C, §9.13).
               if (plan[j].figee) continue;
@@ -4644,7 +4678,10 @@
       var vise = plan[i].vise;
       if (comptees === null || vise === null) continue;
       var marge = comptees - vise;
-      if (marge < SEUIL_REACTION) continue;
+      // 24/12/2026 — LA REPRISE REMONTE DANS LA SÉANCE (`fondement.retrouve.suivante`) : reps faites et « 3 ou + » en réserve (ou 3 reps de plus que visé), la marche suivante ;
+      // 2 en réserve, un cran, jamais au-delà de cette marche ; moins, ou rien de noté : la charge reste. Une marche par séance (`clos`), jamais au-dessus de la charge d'avant.
+      var reprise = repriseEnSeance(c, marge, nombre(Palier().reserveDeSerie(s)), ctx);
+      if (reprise === null && marge < SEUIL_REACTION) continue;
       // §10 bis (108) — LA SALLE N'A RIEN DE PLUS LOURD : pas de proposition.
       // Jamais une charge introuvable, ni « le cran au-dessus » sans chiffre.
       if (ctx.salleMax === true) continue;
@@ -4658,9 +4695,9 @@
       // haut que sa base : rien n'y change.
       var cranLu = ctx.cran === undefined ? null : nombre(ctx.cran);
       if (cranLu !== null && !(cranLu > P && !memeCharge(cranLu, P))) cranLu = null;
-      var charges = [cranLu];
+      var charges = [reprise !== null ? reprise.charge : cranLu];
       var sourceHaut = null;
-      if (marge >= SEUIL_SECONDE_CHARGE && ctx.haut && nombre(ctx.haut.charge) !== null) {
+      if (reprise === null && marge >= SEUIL_SECONDE_CHARGE && ctx.haut && nombre(ctx.haut.charge) !== null) {
         charges.push(nombre(ctx.haut.charge));
         sourceHaut = ctx.haut.source || null;
       }
@@ -4687,6 +4724,7 @@
         attente = { rang: i + 1, charges: charges.slice() };
         message = { type: 'propose', rang: i + 1, charge: charge, reps: reps,
                     charges: charges, marge: marge, source: sourceHaut };
+        if (reprise !== null) message.reprise = reprise.fait;
         continue;
       }
       // §9.14 (delta 49-13, 27/09/2026, #327) — UN TEST EST PRÉVU PLUS LOIN
@@ -4707,6 +4745,9 @@
       if (testPrevu && c.haut) {
         charges = [nombre(c.haut.charge)];
         sourceHaut = null;
+      } else if (reprise !== null) {
+        // La marche d'une reprise : une charge déjà tenue avant la coupure, au plus ; le cran n'a pas à se prouver.
+        retrouve = true;
       } else if (c.etat === 'reprise_longue' && P < nombre(c.palier) && !memeCharge(P, nombre(c.palier))) {
         // §9.14 (delta 49-13) — EN REPRISE LONGUE SOUS LE DERNIER PALIER, la
         // proposition ramène d'abord au palier (« on retrouve ton palier ») ;
@@ -4728,7 +4769,8 @@
       attente = { rang: i + 1, charges: charges.slice() };
       message = { type: 'propose', rang: i + 1, charge: charge, reps: reps,
                   charges: charges, marge: marge, source: sourceHaut };
-      if (retrouve) message.retrouve = true;
+      if (reprise !== null) message.reprise = reprise.fait;
+      else if (retrouve) message.retrouve = true;
     }
 
     // §9.14 ter (68B) — LA SUIVANTE, UNE REP DE MOINS : après la dernière
@@ -5283,6 +5325,11 @@
         var ch = m.charges || [];
         var vise = ', vise ' + nombreFr(z.bas, regle('zone.bas')) + ' à ' + nombreFr(z.haut, regle('zone.haut')) + '.';
         var serieN = 'ta série ' + nombreFr(m.rang + 1, regle('reaction.rang'));
+        // 24/12/2026 — la reprise qui remonte dans la séance : ce que la série a montré, puis la charge.
+        if (m.reprise && nombre(m.reprise.reserve) !== null) {
+          return fait + ', il t’en restait ' + nombreFr(m.reprise.reserve, regle('reprise.reserve')) + (m.reprise.reserve === RESERVE_GRILLE_MAX ? ' ou plus' : '') +
+            DEUX_POINTS + 'je remonte ' + serieN + ' ' + versCharge(ch[0]) + vise;
+        }
         var tete = fait + ', ' + nombreFr(m.marge, regle('reaction.marge')) + ' de plus que visé' + DEUX_POINTS;
         // §9.14 — la seconde charge : le seul vrai choix, donc la seule question.
         if (ch.length > 1) {
@@ -6577,7 +6624,8 @@
   // Le « Pourquoi » d'un retour à la dose (`fondement.retrouve`). Aucun pourcentage : avec un lest la part se lit sur la charge réelle, et l'arrondi au cran le plus proche
   // ne rend pas la part de la table (84 kg demandés, 85 kg posés). La durée et l'absence ne se disent jamais.
   //   remontée `cran` (plus d'un an)  « Exercice retrouvé : je pars plus léger, 80 kg × 8, sans rep de plus. … »
-  //   remontée `marche`, le retour    « Reprise après une pause : je pars plus léger, 90 kg × 8, sans rep de plus. Si tes reps passent, la charge remonte à la séance suivante, jusqu'à ta charge d'avant, 100 kg. »
+  //   remontée `marche`, le retour    « Reprise après une pause : je pars plus léger, 90 kg × 8, sans rep de plus. Si ta première série est facile, la charge remonte dès cette séance, sinon à la suivante, jusqu'à ta charge d'avant, 100 kg. »
+  //   (un lest ou une semaine allégée : « Si tes reps passent, la charge remonte à la séance suivante, … », rien ne remonte dans la séance)
   //   une marche de plus              « Reprise : tes reps sont passées à 80 kg, la charge remonte, 90 kg × 8, sans rep de plus. Ta charge d'avant : 100 kg. »
   //   la marche gardée (« ça force ») « Reprise : il t'en restait 2 à 80 kg, je garde 80 kg × 8. Ta charge d'avant : 100 kg. »
   //   niveau d'avant sous la zone (`retrouve.bas`) : la visée est le bas de la zone, donc jamais « sans rep de plus », et la charge remonte jusqu'à la charge estimée au bas de
@@ -6597,10 +6645,14 @@
       if (r.bas && c.ligne && memeCharge(nombre(c.ligne.charge), nombre(r.depuis))) {
         return 'Reprise après une pause' + DEUX_POINTS + 'je pars plus léger, ' + ligne + mode + '. La progression repart à la séance suivante.';
       }
-      return 'Reprise après une pause' + DEUX_POINTS + 'je pars plus léger, ' + ligne + mode + '. Si tes reps passent, la charge remonte à la séance suivante, jusqu’à ' +
+      return 'Reprise après une pause' + DEUX_POINTS + 'je pars plus léger, ' + ligne + mode +
+        (enReprise(c) && !c.allegee ? '. Si ta première série est facile, la charge remonte dès cette séance, sinon à la suivante, jusqu’à ' : '. Si tes reps passent, la charge remonte à la séance suivante, jusqu’à ') +
         (r.bas ? '' : 'ta charge d’avant, ') + avant() + '.';
     }
     var faite = enKg(r.faite, cite(FAIT, { quoi: 'retour.faite' }));
+    if (r.tentee) {
+      return 'Reprise' + DEUX_POINTS + chargeFois(r.tentee.charge, r.tentee.reps, cite(FAIT, { quoi: 'retour.tentee' })) + ' à ta dernière séance, je garde ' + ligne + '. ' + but();
+    }
     if (nombre(r.reserve) !== null) {
       return 'Reprise' + DEUX_POINTS + 'il t’en restait ' + nombreFr(r.reserve, cite(FAIT, { quoi: 'retour.reserve' })) + ' à ' + faite + ', je garde ' + ligne + '. ' + but();
     }
@@ -7051,7 +7103,7 @@
         if (f.retrouve && c.ligne) {
           if (f.retrouve.remontee !== 'marche') return 'Exercice retrouvé' + DEUX_POINTS + 'je pars plus léger, ' + ligneDeLaConsigne(c) + '.';
           if (nombre(f.retrouve.faite) === null) return 'Reprise après une pause' + DEUX_POINTS + 'je pars plus léger, ' + ligneDeLaConsigne(c) + '.';
-          return 'Reprise' + DEUX_POINTS + (nombre(f.retrouve.reserve) !== null ? 'je garde ' : 'la charge remonte, ') + ligneDeLaConsigne(c) + '.';
+          return 'Reprise' + DEUX_POINTS + (f.retrouve.tentee || nombre(f.retrouve.reserve) !== null ? 'je garde ' : 'la charge remonte, ') + ligneDeLaConsigne(c) + '.';
         }
         if (f.reprisePlancher && c.ligne) {
           return 'Reprise après une pause' + DEUX_POINTS + 'on repart au bas de ta zone, ' + ligneDeLaConsigne(c) + '.';
@@ -17565,7 +17617,7 @@
     repliDeReprise: repliDeReprise,
     fondementApproche: fondementApproche,
     SEUIL_EXERCICE_RETROUVE: SEUIL_EXERCICE_RETROUVE, JOURS_DU_RETOUR: JOURS_DU_RETOUR, coupureDuRetour: coupureDuRetour, arretDuOui: arretDuOui, sansHistorique: sansHistorique, PHRASE_LONGUE_PAUSE: PHRASE_LONGUE_PAUSE,
-    DOSES_DE_REPRISE: DOSES_DE_REPRISE, consigneDuRetourEnSeries: consigneDuRetourEnSeries, moinsDeSeriesAuRetour: moinsDeSeriesAuRetour, invitationDeReprise: invitationDeReprise, MOTS_DE_LA_REPRISE: MOTS_DE_LA_REPRISE, SEUIL_DE_LA_COUPURE: SEUIL_DE_LA_COUPURE, doseDeReprise: doseDeReprise, partsDeReprise: partsDeReprise,
+    DOSES_DE_REPRISE: DOSES_DE_REPRISE, consigneDuRetourEnSeries: consigneDuRetourEnSeries, moinsDeSeriesAuRetour: moinsDeSeriesAuRetour, enReprise: enReprise, invitationDeReprise: invitationDeReprise, MOTS_DE_LA_REPRISE: MOTS_DE_LA_REPRISE, SEUIL_DE_LA_COUPURE: SEUIL_DE_LA_COUPURE, doseDeReprise: doseDeReprise, partsDeReprise: partsDeReprise,
     consigneRepli: consigneRepli,
     phraseRepli: phraseRepli,
     marchesDesParis: marchesDesParis,

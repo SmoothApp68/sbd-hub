@@ -3594,7 +3594,7 @@
     for (var j = 0; j < series.length; j++) if (racine.THModele.estTravailHorsRecul(series[j])) return j;
     return null;
   }
-  function questionALaPremiere(x) { return !!(x && x.consigne) && (Moteur().corpsDe(x.consigne) !== null || premiereAuCorps(x)); }
+  function questionALaPremiere(x) { return !!(x && x.consigne) && (Moteur().corpsDe(x.consigne) !== null || premiereAuCorps(x) || Moteur().enReprise(x.consigne)); }
   // La toute première séance au poids du corps : aucun pari, mais la réserve de sa première série est le point de départ.
   function premiereAuCorps(x) { return !!(x && x.consigne && x.consigne.etat === 'silence' && x.consigne.fondement && x.consigne.fondement.premiereAuCorps); }
   function poseSaQuestion(x) { return aUnPari(x) || (premiereAuCorps(x) && !x.sansCoach); }
@@ -3648,6 +3648,14 @@
       var restent = (x.lignes || []).some(function (l) { return l && l.type === 'recul' && !l.validee; });
       var passe = (reserve.passes || {})[x.slug] || [];
       if (restent && aUnPari(x) && !sansCible && derniereSerieDeTravail(exos[i]) !== null && !racine.THReserve.enSilence({ passe: passe }, reserve.lancement, jour)) { questions[String(i)] = 'recul'; posees++; }
+    });
+    // 24/12/2026 — UNE REPRISE QUI PEUT REMONTER (`Moteur.enReprise`) : la question suit sa première série de travail (motif `reprise`), tant qu'une série reste à faire ;
+    // même plafond (I45), même silence. Sa réponse décide de la marche du jour ; sans réponse, la marche à la séance suivante.
+    xs.forEach(function (x, i) {
+      if (!jour || Object.prototype.hasOwnProperty.call(questions, String(i)) || posees >= racine.THReserve.MAX_SEANCE || !Moteur().enReprise(x.consigne) || !aUnPari(x)) return;
+      var j = serieDeLaReserve(exos[i], x);
+      if (j === null || racine.THReserve.enSilence({ passe: (reserve.passes || {})[x.slug] || [] }, reserve.lancement, jour)) return;
+      questions[String(i)] = 'reprise'; posees++;
     });
     xs.forEach(function (x, i) {
       var motif = Object.prototype.hasOwnProperty.call(questions, String(i)) ? questions[String(i)] : null;
@@ -7383,6 +7391,7 @@
     if (marcheFaite) {
       fait['retour.faite'] = { charge: marcheFaite.faite };
       if (marcheFaite.reserve !== undefined) fait['retour.reserve'] = { valeur: marcheFaite.reserve };
+      if (marcheFaite.tentee) fait['retour.tentee'] = { charge: marcheFaite.tentee.charge, reps: [marcheFaite.tentee.reps] };
     }
     // 154 (§9.26) — l'effort visé : la série (charge × reps), la réserve notée, la visée, la charge gardée ou du test.
     if (f.effortVise) {
@@ -7558,6 +7567,7 @@
       'degressive.vise': { valeurs: degVise },
       'a_fond.comptees': f.serieAFond ? { valeur: f.serieAFond.comptees } : null,
       // La réaction du jour (§9.14) : la marge et le numéro de la série.
+      'reprise.reserve': msgR && msgR.reprise && nombre(msgR.reprise.reserve) !== null ? { valeur: msgR.reprise.reserve } : null,
       'reaction.marge': msgR && msgR.marge !== undefined ? { valeur: msgR.marge } : null,
       'reaction.rang': msgR && typeof msgR.rang === 'number' ? { valeur: msgR.rang + 1 } : null,
       // §9.14 bis (68A) — l'élan : le nombre de lignes passées à sa charge, et
@@ -8480,7 +8490,7 @@
   // I45 (MOTEUR §17.2 bis, 78) — LA QUESTION DE RÉSERVE : posée seulement sur la dernière série de travail d'un
   // exercice qui a un pari ; au plus quatre par plan ; un motif connu. « Même entrée, mêmes questions » est I12.
   // Le plafond de l'invariant est écrit ici, à part de la règle : une règle qui dériverait ne le déplace pas.
-  var MOTIFS_RESERVE = ['calage', 'ecart', 'rappel', 'recul'];
+  var MOTIFS_RESERVE = ['calage', 'ecart', 'rappel', 'recul', 'reprise'];
   var I45_AU_PLUS = 4;
   function verifierReserve(plan, entrees, erreurs) {
     var xs = (plan && plan.exercices) || [];

@@ -14,12 +14,13 @@ function appareil(o) {
     Cache: { peutEnvoyer: () => true, lireTout: async () => [...vu.garde.values()], supprimer: async (m, ids) => { ids.forEach((id) => vu.garde.delete(id)); },
       ecrireLot: async (m, l) => { l.forEach((x) => { if (x.a_reduire && o.sansPlace) throw new Error('quota'); vu.garde.set(x.id, x); }); } },
     Donnees: { maPlaceMedias: async () => o.place || null, mesMedias: async () => o.enLigne || [], mesVideos: async () => [], seanceEnLigne: async () => true, plafondDeVideos: () => false,
+      reduirePhoto: async (f) => { if (o.illisible) throw new Error('x'); return 'petite ' + f; },
       envoyerPhotosSeance: async (s, moi, lot) => { for (const m of lot) { vu.envoyes.push(m.id + ':' + m.blob); await m.apres(); } } },
     Video: () => ({ LIMITES: { ordre: 4, parPersonne: 20 }, possible: () => true, phraseDe: (e) => 'phrase ' + e.cle,
       preparer: () => { vu.essais++; return new Promise((ok, non) => { vu.finir = () => ok({ blob: 'petite', secondes: 12 }); vu.rater = (cle) => non({ cle }); }); } }),
     URL: { revokeObjectURL() {}, createObjectURL: () => 'u' }, texteErreur: String, uuid: () => 'v1', userId: () => 'moi', sessionActive: true, seance: null,
     dessinerFil() {}, redessinerVideoFin() {}, videoFin: null, videoEnRoute: null, enReduction: {}, REDUCTIONS_MAX: 3, mediasEnCours: null, mediasARelancer: false, mediasDits: [] }, o.bac);
-  const noms = ['preparerVideoFin', 'entreeDeVideo', 'mediaGarde', 'garderLaVideo', 'videoNonReduite', 'reprendreLesVideos', 'envoyerVideoFin', 'oublierVideoFin',
+  const noms = ['preparerVideoFin', 'entreeDeVideo', 'mediaGarde', 'garderLaVideo', 'mediaNonReduit', 'reprendreLesReductions', 'envoyerVideoFin', 'oublierVideoFin',
     'envoyerLesMedias', 'envoyerLaFileDesMedias'];
   const f = new Function(...Object.keys(bac), noms.map(extraire).join('\n') + '\nreturn { envoyerVideoFin, envoyerLesMedias, choisir: function (v) { videoFin = v; }, ' +
     'enRoute: function () { return videoEnRoute; }, dits: function () { return mediasDits; } };')(...Object.values(bac));
@@ -54,7 +55,7 @@ describe('« Enregistrer » pendant la réduction (SOC-5)', () => {
     const t = appareil({});
     t.choisir(choisie()); t.envoyerVideoFin('s'); await tour();
     t.rater('lourde'); await tour();
-    expect(t.dits()).toEqual([{ quoi: 'echec', id: 'v1', texte: 'phrase lourde' }]);
+    expect(t.dits()).toEqual([{ quoi: 'echec', id: 'v1', texte: 'Ta vidéo n’est pas partie. phrase lourde' }]);
     const u = appareil({});
     u.garde.set('v1', { id: 'v1', user_id: 'moi', session_id: 's', genre: 'video', a_reduire: { fichier: 'o', debut: 0, fin: 5, essais: 1 } });
     u.envoyerLesMedias(false); await tour(); u.rater('chargement'); await tour();
@@ -64,7 +65,7 @@ describe('« Enregistrer » pendant la réduction (SOC-5)', () => {
   test('trois fermetures : elle s’arrête et le dit ; pendant une séance, elle attend', async () => {
     const entree = (essais) => ({ id: 'v1', user_id: 'moi', session_id: 's', genre: 'video', a_reduire: { fichier: 'o', debut: 0, fin: 5, essais } });
     const t = appareil({}); t.garde.set('v1', entree(3)); t.envoyerLesMedias(false); await tour();
-    expect([t.essais, t.dits()[0].texte]).toEqual([0, 'phrase interrompue']);
+    expect([t.essais, t.dits()[0].texte]).toEqual([0, 'Ta vidéo n’est pas partie. phrase interrompue']);
     const u = appareil({ bac: { seance: { id: 'x' } } }); u.garde.set('v1', entree(1)); u.envoyerLesMedias(false); await tour();
     expect(u.essais).toBe(0);
   });
@@ -76,6 +77,20 @@ describe('« Enregistrer » pendant la réduction (SOC-5)', () => {
     const u = appareil({ sansPlace: true });
     u.choisir(choisie()); u.envoyerVideoFin('s'); await tour(); u.finir(); await tour();
     expect(u.envoyes).toEqual(['v1:petite']);
+  });
+});
+
+describe('PER-2 — « Enregistrer » avant que la photo soit réduite', () => {
+  const photo = (essais) => ({ id: 'p1', user_id: 'moi', session_id: 's', genre: 'photo', ordre: 0, a_reduire: { fichier: 'originale', essais } });
+  test('⚠️ gardée telle quelle, elle se réduit ensuite et part, même une séance ouverte', async () => {
+    const t = appareil({ bac: { seance: { id: 'x' } } });
+    t.garde.set('p1', photo(0)); t.envoyerLesMedias(true); await tour();
+    expect([t.envoyes, t.garde.size]).toEqual([['p1:petite originale'], 0]);
+  });
+  test('illisible : le fil le dit, avec le bon mot', async () => {
+    const t = appareil({ illisible: true });
+    t.garde.set('p1', photo(0)); t.envoyerLesMedias(true); await tour();
+    expect(t.dits()).toEqual([{ quoi: 'echec', id: 'p1', texte: 'Ta photo n’est pas partie. Ton téléphone n’arrive pas à la lire.' }]);
   });
 });
 

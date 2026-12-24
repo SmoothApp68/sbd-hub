@@ -95,6 +95,9 @@
         });
         r = { exercices: encore.exercices, journal: r.journal.concat(encore.journal), tient: encore.tient };
       }
+      // Le raccourci numérote ses supersets sur la STRUCTURE (groupes renumérotés dans l'ordre) : ici, chaque superset neuf prend un numéro libre parmi les LIGNES de la séance.
+      var groupesNeufs = {}, dernierGroupe = rt.exercices.reduce(function (n, l) { return Math.max(n, Number(l.groupe_superset) || 0); }, 0);
+      r.journal.forEach(function (t) { if (t.quoi === 'superset' && !groupesNeufs[t.groupe]) groupesNeufs[t.groupe] = ++dernierGroupe; });
       var lignes = [];
       rt.exercices.forEach(function (l, j) {
         var tr = r.exercices[j] ? r.exercices[j].tr : l.series;
@@ -107,7 +110,7 @@
         }
         // 188-2 — les deux premiers pas de la compression : un superset de plus, un repos d'isolation raccourci.
         r.journal.forEach(function (t) {
-          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee(ctx, rt.nom, t.slug, t.avec)) nl.groupe_superset = t.groupe;
+          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee(ctx, rt.nom, t.slug, t.avec)) nl.groupe_superset = groupesNeufs[t.groupe];
           if (t.quoi === 'repos' && t.i === j) nl.repos_raccourci_s = t.apres;
         });
         if (tr > 0) lignes.push(nl);

@@ -92,12 +92,16 @@ describe('une priorité agit toujours', () => {
   });
   test('dos déjà à son plafond : aucune série de plus, le tirage passe en tête de chaque séance, et la phrase dit le compte', () => {
     const p = construire({ jours: 3, priorites: ['dos'] }), dos = S.ZONES.find((z) => z.cle === 'dos');
-    expect(p.faits.priorites.manques).toEqual([{ zone: 'dos', cause: 'plein', enTete: true, series: 24 }]);
+    const base = construire({ jours: 3 }).routines.flatMap((rt) => rt.exercices), compte = base.filter((l) => cat[l.exercise_slug].muscles_primaires.some((m) => dos.muscles.includes(m))).reduce((a, l) => a + l.series, 0);
+    const reps = base.filter((l) => TIRAGE.includes(l.motif)).reduce((a, l) => a + l.series, 0);
+    expect(reps).toBe(18);   // le tirage en reps ne dépend pas du nombre de tenues de la figure, qui s'ajoute
+    expect(compte).toBeGreaterThan(reps);
+    expect(p.faits.priorites.manques).toEqual([{ zone: 'dos', cause: 'plein', enTete: true, series: compte }]);
     p.routines.forEach((rt) => {
       const premier = rt.exercices.filter((l) => l.motif !== 'cal_figure')[0];
       expect(cat[premier.exercise_slug].muscles_primaires.some((m) => dos.muscles.includes(m))).toBe(true);
     });
-    expect(C.phraseDesPriorites(p.faits)).toBe('Priorité dos : ta semaine compte déjà 24 séries, je n’en ajoute pas. Je les place en début de séance.');
+    expect(C.phraseDesPriorites(p.faits)).toBe('Priorité dos : ta semaine compte déjà ' + compte + ' séries, je n’en ajoute pas. Je les place en début de séance.');
   });
 });
 
@@ -116,4 +120,19 @@ test('Force, Les deux, Forme, Muscle : une priorité au plafond ne change jamais
 test('une séance pleine ne se dit plus « pas trouvé d’exercice » : la cause suit l’existence d’un exercice', () => {
   expect(T.unExerciceExiste(['mollets'], cat, entree({ materiel: 'poids_du_corps' }))).toBe(true);
   expect(T.unExerciceExiste(['mollets'], cat, entree({ materiel: 'poids_du_corps', ecartes: G.MOTIFS.mollets }))).toBe(false);
+});
+
+// NPG-5 (relecture du 24/12) : le raccourci numérote ses supersets sur la structure ; la routine, elle, peut porter les numéros 2 et 3 après une fusion.
+test('un superset ajouté par le raccourci ne rejoint jamais un superset déjà là : deux exercices par groupe, jamais quatre', () => {
+  const l = (slug, g) => ({ exercise_slug: slug, role: 'S', series: 3, reps: 8, groupe_superset: g });
+  const rt = { nom: 'Corps entier A', exercices: [l('rowing_elastique', 2), l('pompes', 2), l('squat_poids_du_corps', 3), l('pont_fessier', 3),
+    l('extension_mollets_debout_poids_du_corps', null), l('elevation_laterale_haltere', null)] };
+  rt.exercices.forEach((x) => expect([x.exercise_slug, !!cat[x.exercise_slug]]).toEqual([x.exercise_slug, true]));
+  // Comme dans l'app : la structure renumérote les groupes dans l'ordre (2 et 3 deviennent 1 et 2).
+  const renumerotee = (x) => structureDe({ exercices: global.THRoutines.renumeroter(x.exercices) });
+  const r = C.raccourcirEtFondre([rt], { cible: 25, priorites: ['mollets', 'epaules'], catalogue: cat, refusPaires: [], structureDe: renumerotee })[0];
+  const g = r.exercices.map((x) => x.groupe_superset);
+  expect(g[4]).not.toBeNull();   // le raccourci a bien enchaîné les deux derniers
+  expect(g[4]).toBe(g[5]);
+  expect(g.slice(0, 4)).not.toContain(g[4]);
 });

@@ -8,13 +8,14 @@
 //   · des personnes inventées très différentes (`fixtures/film-personnes.js`) : à chacune son film et ses chapitres, aucun texte ne sort de l'image ;
 //   · une année qu'aucun film ne sait dire : les écrans, sans charger une seule scène ;
 //   · le lien d'essai, dans la vraie app (faux Supabase) : il s'ouvre avant la synchronisation, qui attend sa fermeture ;
+//   · le film du Winter Arc de personnes inventées (`fixtures/winter-personnes.js`), et sans 3D il se ferme en le disant ;
 //   · la fin du film est la fin (« Partager », « Revoir »), même avec un Winter Arc ; « Fermer » ferme tout.
 //
 //   node tests/banc/film-annee.js            CAPTURES=<dossier> : une image par chapitre
 'use strict';
 const path = require('path'), fs = require('fs'), R = path.join(__dirname, '../..');
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
-const Garde = require('./garde-reseau.js'), Verrou = require('./verrou.js'), F = require('./fixtures/film-annee.js'), PERSONNES = require('./fixtures/film-personnes.js');
+const Garde = require('./garde-reseau.js'), Verrou = require('./verrou.js'), F = require('./fixtures/film-annee.js'), PERSONNES = require('./fixtures/film-personnes.js'), WINTER = require('./fixtures/winter-personnes.js');
 const { U, fauxSupabase } = require('./cibles-44-48.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', CAPTURES = process.env.CAPTURES || null;
@@ -30,7 +31,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
   await Verrou.prendre();
   const serveur = creer({ racine: path.join(R, 'v2') }), port = await Verrou.ecouter(serveur);
   const nav = await Garde.lancer(chromium, { executablePath: fs.existsSync(CHROME) ? CHROME : undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ouvrir = async (vue, casse, muet) => {
+  const ouvrir = async (vue, casse, muet, essai) => {   // `essai` : donné, `vue` est `faits.filmDeWinterArc`
     const ctx = await nav.newContext({ viewport: { width: 240, height: 520 }, serviceWorkers: 'block', hasTouch: true, acceptDownloads: true });
     const page = await ctx.newPage(), erreurs = [], lus = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
@@ -40,7 +41,8 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     if (casse) await page.route('**/annee/' + casse, (r) => r.abort());
     if (muet) await page.route(muet, () => {});   // le réseau pend : ni réponse, ni échec
     await page.goto('http://localhost:' + port + '/film-banc');
-    await page.evaluate((v) => { window.FERME = 0; v.surFermer = () => { window.FERME++; }; window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), v); }, vue);
+    if (essai !== undefined) await page.evaluate(([w, e]) => { window.FERME = 0; window.ET = window.THAnnee.ouvrirLeWinterArc(document.getElementById('annee'), { faits: w, essai: e, surSortie: () => { window.FERME++; }, surRepli: (r) => { window.REPLI = r; } }); }, [vue, essai]);
+    else await page.evaluate((v) => { window.FERME = 0; v.surFermer = () => { window.FERME++; }; window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), v); }, vue);
     return { ctx, page, erreurs, lus, film: () => page.frames().find((f) => f !== page.mainFrame() && f.url() === 'about:srcdoc') };
   };
   const enEcrans = (page, delai) => page.waitForFunction(() => window.ET.interne && window.ET.interne.etat && document.getElementById('annee').dataset.ecran !== 'film', null, { timeout: delai }).then(() => true, () => false);
@@ -104,6 +106,28 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
       if (ok && CAPTURES) r.vues.forEach((v, k) => fs.writeFileSync(path.join(CAPTURES, 'personne-' + i + '-' + k + '-' + v.cle + '.jpg'), Buffer.from(v.url.split(',')[1], 'base64')));
       await b.ctx.close();
     }
+
+    console.log('\n══ LE WINTER ARC, À CHACUN LE SIEN');
+    for (const [i, p] of WINTER.PERSONNES.entries()) {
+      b = await ouvrir(WINTER.filmDe(p), null, null, true);
+      const ok = await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false);
+      const r = ok && await b.film().evaluate(async () => {
+        const c = document.getElementById('c'), dehors = [], mots = []; Film.taille(180, 390);
+        const ecrire = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (x, X) { const w = this.measureText(x).width, g = this.textAlign === 'center' ? X - w / 2 : this.textAlign === 'right' ? X - w : X; mots.push(x); if (g < 0 || g + w > this.canvas.width) dehors.push(x); return ecrire.apply(this, arguments); };
+        const vues = Film.CHAPITRES.map((x) => { Film.dessiner(x.photo); return { cle: x.cle, url: c.toDataURL('image/jpeg', .85) }; }); CanvasRenderingContext2D.prototype.fillText = ecrire;
+        const s = await Son.fabriquer(), d = s.getChannelData(0), n = s.sampleRate / 2 | 0; let bas = 0, haut = 0; for (let k = 0; k < (Film.DUREE - 1.5) * 2; k++) { let e = 0; for (let j = 0; j < n; j++) e += d[k * n + j] * d[k * n + j]; bas = Math.min(bas, 10 * Math.log10(e / n + 1e-12)); } for (let j = 0; j < d.length; j++) haut = Math.max(haut, Math.abs(d[j]));
+        return { vues, dehors, nan: mots.some((x) => /NaN|undefined|null/.test(x)), duree: Film.DUREE, ecart: Math.abs(s.duration - Film.DUREE), bas: Math.round(bas), haut: +haut.toFixed(2) };
+      });
+      verifier(ok && !b.erreurs.length && r.vues.length === p.faits.mouvements.length + 2 && new Set(r.vues.map((v) => v.url)).size === r.vues.length && !r.dehors.length && !r.nan, p.nom + ' : une scène par mouvement, aucun texte coupé', b.erreurs.join(' | ') || (r ? r.dehors.join(' | ') + ' ' + r.vues.map((v) => v.cle).join(' ') : await b.page.evaluate(() => window.REPLI)));
+      if (ok) verifier(r.ecart < .1 && r.bas > -55 && r.haut <= 1, '   sa musique dure autant que lui (' + Math.round(r.duree) + ' s), sans trou ni son coupé', JSON.stringify([r.ecart, r.bas, r.haut]));
+      if (ok && CAPTURES) r.vues.forEach((v, k) => fs.writeFileSync(path.join(CAPTURES, 'winter-' + i + '-' + k + '-' + v.cle + '.jpg'), Buffer.from(v.url.split(',')[1], 'base64')));
+      if (ok && !i) { const n = await b.film().evaluate(async () => { Film.taille(144, 256); const x = await LecteurDuFilm.video(1, 1.5, 5e5, () => {}); return { nom: x.nom, octets: x.data.size }; }).catch((e) => ({ nom: String(e), octets: 0 })); verifier(n.octets > 2000 && /^trainbase-winter-arc-2026-/.test(n.nom), '   sa vidéo se fabrique, à son nom', JSON.stringify(n)); }
+      await b.page.evaluate(() => window.ET.fermer()); verifier(await b.page.evaluate(() => document.getElementById('annee').hidden && window.FERME === 1), '   fermer ferme tout, une fois'); await b.ctx.close();
+    }
+    b = await ouvrir(WINTER.filmDe(WINTER.PERSONNES[0]), 'hiver.js', null, false);
+    verifier(await b.page.waitForFunction(() => window.REPLI && window.FERME === 1 && document.getElementById('annee').hidden, null, { timeout: 60000 }).then(() => true, () => false), 'un fichier du film qui manque : il se ferme, et la carte le saura');
+    await b.ctx.close();
 
     console.log('\n══ TA SILHOUETTE, QUAND RIEN N’EST DIT');
     b = await ouvrir(F.vue({ film: 'essai' }));

@@ -79,10 +79,10 @@ describe('UNE fonction : la meilleure série de travail sur une fenêtre', () =>
   test('une seule définition : faits.js la déclare une fois, le départ et l’arrivée l’appellent', () => {
     const src = fs.readFileSync(path.join(V2, 'js/faits.js'), 'utf8');
     expect(src.match(/function meilleureSerieDeTravail\(/g)).toHaveLength(1);
-    const dep = src.slice(src.indexOf('function departDeWinterArc'), src.indexOf('function aMonte'));
+    const dep = src.slice(src.indexOf('function departDeWinterArc'), src.indexOf('function meilleurQueLeDepart'));
     const clo = src.slice(src.indexOf('function clotureDeWinterArc'), src.indexOf('function choixDeWinterArc'));
     expect(dep).toMatch(/meilleureSerieDeTravail\(/);
-    expect(clo).toMatch(/meilleureSerieDeTravail\(/);
+    expect(clo).toMatch(/meilleurQueLeDepart\(/);
   });
 });
 
@@ -116,18 +116,18 @@ describe('la clôture : seuls les mouvements qui ont monté', () => {
   test('charge plus haute ou plus de reps à charge égale ; une série égale, plus basse ou sans départ n’est pas montrée', () => {
     const c = corpus();
     const k = f.clotureDeWinterArc(c, CONTRAT, 2026, '2026-12-31');
-    // squat : 137,5 × 3 → 150 ? NON : la série du 3 déc. est AVANT l'activation ; 137,5 × 4 est plus de reps à charge égale ; militaire : 57,5 × 8 → 62,5 × 3 ;
+    // squat : 137,5 × 3 → 150 ? NON : la série du 3 déc. est AVANT l'activation ; 137,5 × 4 est plus de reps à charge égale ; militaire : 57,5 × 8 → 62,5 × 3 est plus lourd mais vaut moins, il n'a pas avancé ;
     // tractions : 9 → 9 (égal) ; soulevé : sans départ.
     expect(k.mouvements.map((m) => [m.slug, m.depart.mesure, m.arrivee.mesure])).toEqual([
-      ['squat_barre', '137,5\u00a0kg × 3', '137,5\u00a0kg × 4'], ['developpe_militaire_barre', '57,5\u00a0kg × 8', '62,5\u00a0kg × 3']]);
+      ['squat_barre', '137,5\u00a0kg × 3', '137,5\u00a0kg × 4']]);
     expect(k.phrase).toBe('Une barre à la fois.');
     expect(k.debut).toBe('2026-12-10');
   });
   test('au poids du corps, plus de reps seulement ; une baisse n’est jamais dite', () => {
     const c = corpus([seance('2026-12-20', [['tractions', null, 11], ['developpe_militaire_barre', 50, 5]])]);
     const k = f.clotureDeWinterArc(c, CONTRAT, 2026, '2026-12-31');
-    expect(k.mouvements.map((m) => m.slug)).toEqual(['squat_barre', 'developpe_militaire_barre', 'tractions']);
-    expect(k.mouvements[2].arrivee.mesure).toBe('11 reps');
+    expect(k.mouvements.map((m) => m.slug)).toEqual(['squat_barre', 'tractions']);
+    expect(k.mouvements[1].arrivee.mesure).toBe('11 reps');
   });
   test('rien n’a monté, pas de contrat, ou un contrat d’une autre année : aucun écran (null)', () => {
     const rien = corpusDe([seance('2026-11-03', [['squat_barre', 140, 5]]), seance('2026-12-14', [['squat_barre', 135, 5]])]);
@@ -199,9 +199,9 @@ describe('« Ton année » : UN écran de plus, avant la plaque, seulement si un
   test('l’écran dit des faits : « départ → arrivée » par mouvement qui a monté, la phrase de la personne, ni reproche ni « bravo »', () => {
     const e = Annee.ecrans(vueDe(k)).find((x) => x.cle === 'winter');
     expect(e.lignes).toEqual([
-      { n: 'Squat', v: '137,5\u00a0kg × 3 → 137,5\u00a0kg × 4' }, { n: 'Développé Militaire', v: '57,5\u00a0kg × 8 → 62,5\u00a0kg × 3' }]);
+      { n: 'Squat', v: '137,5\u00a0kg × 3 → 137,5\u00a0kg × 4' }]);
     expect(e.total).toEqual(['« Une barre à la fois. »']);
-    expect(e.txt[0]).toBe('De ta plus lourde série de novembre à ta plus lourde depuis le ' + Modele.jourDit('2026-12-10'));
+    expect(e.txt[0]).toBe('De ta plus lourde série de novembre à ta meilleure depuis le ' + Modele.jourDit('2026-12-10'));
     const tout = JSON.stringify(e);
     expect(tout).not.toMatch(/bravo|manqu|échec|raté|série de jours|assidu|objectif atteint|tractions|souleve/i);
   });
@@ -210,7 +210,7 @@ describe('« Ton année » : UN écran de plus, avant la plaque, seulement si un
     expect(j.fin).toBe('2026-12-31');
     expect(j.mouvements[0].arrivee).toMatchObject({ charge: 137.5, reps: 4 });
     const e = Annee.ecrans(Object.assign(vueDe(j), { aujourdhui: '2027-01-06' })).find((x) => x.cle === 'winter');
-    expect(e.txt[0].replace(/\u00a0/g, ' ')).toBe('De ta plus lourde série de novembre à ta plus lourde du 10 au 31 déc. 2026.');
+    expect(e.txt[0].replace(/\u00a0/g, ' ')).toBe('De ta plus lourde série de novembre à ta meilleure du 10 au 31 déc. 2026.');
   });
   test('lecteur 3D : « winter » avant la plaque, même sous le plancher (il ne compte pas pour le plancher) ; rien sans clôture', () => {
     expect(cles(Annee.sequence3D(vueDe(k)))).toEqual(expect.arrayContaining(['winter', 'plaque']));
@@ -221,7 +221,7 @@ describe('« Ton année » : UN écran de plus, avant la plaque, seulement si un
     expect(s.sousPlancher).toBe(cles(s.contenu).length < 3);
     if (s.sousPlancher) expect(cles(Annee.sequence3D(vueDe(k)))).toEqual(['winter', 'plaque']);
     const w = s.winter;
-    expect(w.donnees.lignes).toHaveLength(2);
+    expect(w.donnees.lignes).toHaveLength(1);
     expect(w.donnees.phrase).toBe('« Une barre à la fois. »');
     expect(w.image).toMatchObject({ cle: 'winter', fichier: 'trainbase-annee-2026-winter.png' });
   });

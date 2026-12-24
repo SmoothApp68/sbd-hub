@@ -37,7 +37,7 @@ describe('la carte du Winter Arc dit le résultat', () => {
     const depart = { mois: '2026-11', phrase: 'Une barre à la fois.', mouvements: [{ slug: 'squat', nom: 'Squat (Barre)', mesure: '137,5 kg × 3' }, { slug: 'dips', nom: 'Dips', mesure: '9 reps' }] };
     const demande = [];
     const ctx = { profil: {}, Profil: { winterArcDe: () => ({ debut: '2026-12-10' }) }, corpus: () => 'corpus', Modele, Moteur: { jourCivil: () => jour || '2026-12-24' },
-      nomDuMois: () => 'novembre', ouvrirWinterArc() {}, abandonnerWinterArc() {},
+      nomDuMois: () => 'novembre', ouvrirWinterArc() {}, abandonnerWinterArc() {}, filmDuWinterArc: () => null, winterSansFilm: false,
       faits: { etatDeWinterArc: () => 'actif', departDeWinterArc: () => depart, clotureDeWinterArc: (...a) => { demande.push(a.slice(2)); return fin; } } };
     const v = new Function(...Object.keys(ctx), extraire('carteWinterArc') + '\nreturn carteWinterArc();')(...Object.values(ctx));
     return { v, demande };

@@ -9,13 +9,23 @@
   function disques(x) {
     x.avant = THRendu.disquesPour((x.de - x.barre) / 2, x.disques); x.plus = THRendu.disquesPour((x.a - x.de) / 2, x.disques); if (!x.plus.length) throw new Error('aucun disque ne dit cet écart');
   }
+  // le Winter Arc : ce qui était là (`froids`) et ce qui est gagné (`chauds`), par côté d'une barre ou d'un seul tenant (un lest) ; la pile d'une machine. Un écart plus fin que les
+  // disques de la salle (une charge convertie de livres) se montre par le plus petit d'entre eux.
+  function chargesDuWinter(m) {
+    if (m.genre === 'machine') m.pile = THRendu.pile(m.de, m.a, m.pas, m.nb);
+    if (!m.disques) return;
+    var c = m.cotes || 1; m.froids = THRendu.disquesPour(Math.max(0, (m.de - m.barre) / c), m.disques); m.chauds = m.a > m.de ? THRendu.disquesPour((m.a - m.de) / c, m.disques) : [];
+    if (m.a > m.de && !m.chauds.length) m.chauds = [Math.min.apply(null, m.disques)];
+  }
   function charges(f) {
+    if (f.genre === 'hiver') { f.mouvements.forEach(chargesDuWinter); return; }
     [f.avance, f.charge].forEach(function (x) { if (x && x.genre === 'barre') disques(x); if (x && x.genre === 'pile') x.pile = THRendu.pile(x.de, x.a, x.pas, x.plaques); });
   }
   // chaque film a ses scènes ; le lecteur est le même
   var SCENES = {
     charges: function (f) { return ['statue-' + f.sexe, f.objet.genre, 'formes', 'objets', 'film', 'barres', 'ecran-ouverture', 'ecran-tonnes', 'ecran-muscle', f.avance.genre === 'pile' ? 'ecran-pile' : 'ecran-avance', 'ecran-medailles', 'ecran-charge', 'ecran-plaque', 'heros', 'son']; },
     poids: function () { return ['masse', 'masse-son']; },
+    hiver: function () { return ['objets', 'hiver-decor', 'hiver', 'hiver-son']; },
     tractions: function (f) { return f.figure ? ['figure-' + f.sexe, 'figure'] : []; }
   };
   // la montée des tractions se pose au milieu des deux, ou fait à elle seule le film d'une année au poids du corps

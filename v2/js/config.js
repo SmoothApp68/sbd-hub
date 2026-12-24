@@ -28,6 +28,8 @@
     BETA_OUVERTE: true,
     // « Ton année » en un seul film 3D (24/12/2026) : fermé pour tous tant qu'Aurélien ne l'a pas essayé sur son téléphone ; `?film=1` l'ouvre (app.js, `ouvrirBilan`).
     FILM_DE_L_ANNEE_OUVERT: false,
+    // Le film du Winter Arc (24/12/2026) : fermé pour tous jusqu'au feu vert d'Aurélien ; `?film=1` l'ouvre.
+    FILM_DU_WINTER_ARC_OUVERT: false,
     // 23/12/2026 — la clé VAPID PUBLIQUE des notifications web (comme CLE_PUBLISHABLE, elle n'est pas un secret ; la clé PRIVÉE ne vit que dans
     // les secrets de Cloudflare Pages, posée par Aurélien). VIDE = les notifications sont fermées : aucune ligne dans les réglages.
     PUSH_VAPID_PUBLIQUE: 'BH4Gydets6fx81d1Xm3LcLo0ye9FF0yNDtpc-ix8qn9xZNEe7HI6yPLLKEK15ty-pZsMLX-_Dq-U0smFOJEv-sE'

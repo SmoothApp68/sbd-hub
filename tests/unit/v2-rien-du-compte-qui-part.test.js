@@ -135,7 +135,7 @@ const RESTENT = {
     aFaireTout avisOuvert filtresCatalogue ongletCatalogue regroupementOuvert ficheEnEntier periodeCourbe groupeProfilOuvert modeDuGraphique
     filtreMesExos gardeGroupe gardeParler parlerDepuis dernierToucherOk appuiEnCours cranDuVoile VUES_ONGLET`,
   'refermée par `montrer` dès qu’on quitte l’écran': 'modeModifier selectionGroupe reorgOrdre reorgDepart reorgEnCours mouvementEnCours jetonMouvement',
-  'l’appareil et la page : la mise à jour, le son, les écouteurs, le stockage': `persistanceDemandee resultatTestAlerte ecouteSortie appuiBranches
+  'l’appareil et la page : la mise à jour, le son, les écouteurs, le stockage': `persistanceDemandee resultatTestAlerte ecouteSortie appuiBranches winterSansFilm
     reorgBranches avisBranches majEnregistrement majAvaitControleur majPrete majDerniere erreursEnvoyeesA`,
   'un verrou, un compteur ou un minuteur, relevé par son propre geste': `envoisDeSeries enregistrementEnCours gardeSuspendue planNonVerifie changementEnCours
     gesteRoutineEnCours minuterieRecherche lectureManuelle priseDeMainEnCours reponseEnCours reculsEnCours reactionPerimee

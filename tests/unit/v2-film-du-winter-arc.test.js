@@ -1,0 +1,77 @@
+/** @jest-environment node */
+//
+// 24/12/2026 — LE FILM DU WINTER ARC (specs/deltas/2026-12-24-film-du-winter-arc.md) : ce qui a avancé, une scène par mouvement, la fin courte sans comparaison, le bouton de la carte.
+// Des personnes inventées (`tests/banc/fixtures/winter-personnes.js`) ; le film lui-même se joue au navigateur (`tests/banc/film-annee.js`).
+process.env.TZ = 'Europe/Paris';
+const fs = require('fs'), path = require('path');
+const { PERSONNES, filmDe, Film } = require('../banc/fixtures/winter-personnes.js');
+const film = (avant, depuis, sur) => { const w = filmDe(Object.assign({ avant, depuis }, sur)); return w && Film.faitsDuWinterArc(w); };
+const court = (avant, depuis, sur) => film(avant, depuis, sur).court;
+
+describe('ce qui a avancé depuis le départ', () => {
+  test('même charge et plus de reps, ou plus lourd sans que la série vaille moins', () => {
+    const m = (de, a) => !court([['militaire'].concat(de)], [['militaire'].concat(a)]);
+    expect([m([57.5, 8], [57.5, 9]), m([57.5, 8], [60, 8]), m([57.5, 8], [70, 4])]).toEqual([true, true, true]);
+    expect(m([57.5, 8], [62.5, 3])).toBe(false);
+    expect(m([57.5, 8], [55, 12])).toBe(false);   // plus léger : jamais
+    expect(m([57.5, 8], [57.5, 8])).toBe(false);
+  });
+  test('la meilleure des séries qui avancent, pas la plus lourde', () => {
+    const f = film([['militaire', 100, 5]], [['militaire', 105, 1], ['militaire', 102.5, 6], ['militaire', 100, 6]]);
+    expect(f.mouvements[0].apres).toBe('102,5\u00a0kg × 6');
+  });
+  test('un lest se compare corps compris ; sans pesée, il faut autant de reps', () => {
+    const av = [['tractions_lestees', 10, 6]], de = [['tractions_lestees', 15, 5]];
+    expect(court(av, de)).toBe(false);
+    expect(court(av, de, { pesees: [] })).toBe(true);
+    expect(court(av, [['tractions_lestees', 15, 6]], { pesees: [] })).toBe(false);
+  });
+  test('au poids du corps, plus de reps', () => {
+    expect(court([['pompes', null, 12]], [['pompes', null, 13]])).toBe(false);
+    expect(court([['pompes', null, 12]], [['pompes', null, 12]])).toBe(true);
+  });
+  test('la série de janvier ne compte pas : le film est celui du contrat', () => {
+    expect(filmDe({ avant: [['squat', 100, 5]], depuis: [['squat', 105, 5]], jour: '2027-01-20' }).fin).toBe('2026-12-31');
+  });
+});
+
+describe('une scène par mouvement, sur son matériel', () => {
+  const vus = (nom) => PERSONNES.find((p) => p.nom === nom).faits.mouvements.map((m) => [m.nom, m.genre, m.place, m.gain]);
+  test('barre, haltères, pile, barre de traction, tapis, kettlebell : lus au catalogue', () => {
+    expect(vus('deux barres')).toEqual([['Développé Militaire', 'barre', 'tete', 'charge'], ['Développé Couché', 'barre', 'banc', 'reps']]);
+    expect(vus('quatre matériels')).toEqual([['Développé Incliné', 'halteres', 'tete', 'charge'], ['Tirage Vertical', 'machine', undefined, 'charge'], ['Tractions', 'corps', 'traction', 'reps'], ['Soulevé de Terre', 'barre', 'sol', 'reps']]);
+    expect(vus('poids du corps et lest').map((x) => x[2])).toEqual(['traction', 'dips', 'tapis', 'tapis']);
+    expect(vus('le reste de la salle').map((x) => x.slice(1, 3))).toEqual([['barre', 'debout'], ['halteres', 'sol'], ['machine', undefined], ['halteres', 'sol']]);
+  });
+  test('aux haltères : le texte dit la charge notée, chaque haltère porte la sienne', () => {
+    expect(film([['incline', 36, 8]], [['incline', 44, 7]]).mouvements[0]).toMatchObject({ apres: '44\u00a0kg × 7', kgAvant: 18, kg: 22, paire: true });
+  });
+  test('une pile trop haute pour se lire : ses kilos en disques, jamais une pile fausse', () => {
+    expect(film([['presse', 200, 10]], [['presse', 205, 10]]).mouvements[0]).toMatchObject({ genre: 'corps', place: 'tapis', lest: true, de: 200, a: 205 });
+  });
+});
+
+describe('rien n’a avancé, rien avant, rien depuis', () => {
+  test('la plus lourde série depuis le départ, seule : aucune comparaison', () => {
+    ['rien n’a avancé', 'rien avant'].forEach((nom) => { const f = PERSONNES.find((p) => p.nom === nom).faits; expect(f.mouvements).toHaveLength(1); expect(f.mouvements[0]).toMatchObject({ nom: 'Squat', gain: null, avant: '' }); expect(f.courtDit.replace(/\u00a0/g, ' ')).toBe('Ta plus lourde série depuis le 9 décembre'); });
+    expect(PERSONNES.find((p) => p.nom === 'rien avant, au poids du corps').faits.courtDit).toMatch(/^Ta plus longue série/);
+  });
+  test('aucune série depuis : pas de film', () => { expect(film([['squat', 100, 5]], [])).toBeNull(); });
+});
+
+describe('le bouton, dans la carte du Winter Arc', () => {
+  const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const bouton = (ouvert, jour, sur) => {
+    const ctx = Object.assign({ reglageDuFilm: (cle) => (cle === 'FILM_DU_WINTER_ARC_OUVERT' && ouvert ? '1' : null), winterSansFilm: false, garde: { active: false }, faits: { filmDeWinterArc: () => ({}) }, corpus: () => ({}), profil: {}, jouerLeWinterArc() {} }, sur);
+    return !!new Function(...Object.keys(ctx), /^  function filmDuWinterArc[\s\S]*?^  }/m.exec(app)[0] + '\nreturn filmDuWinterArc({ debut: "2026-12-09" }, "' + jour + '");')(...Object.values(ctx));
+  };
+  test('dès le 1er janvier, seulement ouvert, seulement s’il y a une série, plus après une panne', () => {
+    expect([bouton(true, '2027-01-01'), bouton(true, '2026-12-31'), bouton(false, '2027-01-01')]).toEqual([true, false, false]);
+    expect(bouton(true, '2027-01-01', { faits: { filmDeWinterArc: () => null } })).toBe(false);
+    expect(bouton(true, '2027-01-01', { winterSansFilm: true })).toBe(false);
+  });
+  test('l’attente et le titre disent le Winter Arc, jamais l’année', () => {
+    const d = Film.documentDuFilm(PERSONNES[0].faits);
+    expect(d).toMatch(/Ton Winter Arc/); expect(d).not.toMatch(/Ton année/); expect(d).not.toContain('Tenir trois séances');
+  });
+});

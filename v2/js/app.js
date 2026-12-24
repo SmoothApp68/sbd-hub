@@ -2201,7 +2201,23 @@
     var sous = 'Ta plus lourde série de travail de ' + nomDuMois(dep.mois, true);
     return { etat: etat, sous: sous + (fin ? ', puis ' + Modele.depuisOuPlage(fin.debut, fin.fin, jour) : '') + ' :',
              lignes: dep.mouvements.map(function (m) { return { n: Modele.nomParle(m.nom), v: m.mesure + (monte[m.slug] ? ' → ' + monte[m.slug] : '') }; }),
-             vide: 'Pas de série de travail ce mois-là sur ces mouvements.', phrase: dep.phrase, surAbandonner: abandonnerWinterArc };
+             vide: 'Pas de série de travail ce mois-là sur ces mouvements.', phrase: dep.phrase, surFilm: filmDuWinterArc(contrat, jour), sansFilm: winterSansFilm, surAbandonner: abandonnerWinterArc };
+  }
+  // 24/12/2026 — LE FILM DU WINTER ARC (`annee-film.js`, specs/deltas/2026-12-24-film-du-winter-arc.md) : un bouton de sa carte, dès le 1er janvier (l'année du contrat finie), si le réglage
+  // l'ouvre et s'il y a une série à montrer. Sans 3D, trop lent ou un fichier qui manque : il se ferme, et la carte dit déjà le résultat.
+  var winterSansFilm = false;   // il ne s'est pas lancé sur cet appareil : la carte le dit, le bouton s'en va
+  function filmDuWinterArc(contrat, jour) {
+    var film = reglageDuFilm('FILM_DU_WINTER_ARC_OUVERT');
+    if (!film || winterSansFilm || (!garde.active && jour <= contrat.debut.slice(0, 4) + '-12-31')) return null;
+    var w = faits.filmDeWinterArc(corpus(), profil, contrat, jour);
+    return w ? function () { jouerLeWinterArc(w, film); } : null;
+  }
+  function jouerLeWinterArc(w, film) {
+    if (bilanOuvert) bilanOuvert.fermer(true);
+    var gardeDuFilm = function () { return { raison: 'bilan', afficher: function () { if (bilanOuvert) bilanOuvert.fermer(); } }; };
+    ajouterGarde(gardeDuFilm);
+    bilanOuvert = Annee.ouvrirLeWinterArc($('annee'), { faits: w, essai: film === 'essai', surSortie: function () { retirerGarde(gardeDuFilm); bilanOuvert = null; },
+      surRepli: function () { winterSansFilm = true; repeindreWinterArc(); } });
   }
   function repeindreWinterArc() { if (ecranCourant === 'progression') rendreProgression(); }
   function ouvrirWinterArc() {
@@ -3036,8 +3052,8 @@
   }
   // Le réglage du film de l'année : fermé (`THConfig.FILM_DE_L_ANNEE_OUVERT`) ou ouvert à tous ; `?film=1` l'ouvre, `?film=essai` aussi en disant sa
   // vitesse à la fin, `?film=0` le ferme.
-  function reglageDuFilm() {
-    var film = (/[?&]film=(0|1|essai)(?:&|$)/.exec(rechercheAuChargement) || [])[1] || (racine.THConfig && racine.THConfig.FILM_DE_L_ANNEE_OUVERT ? '1' : '0');
+  function reglageDuFilm(ouvert) {
+    var film = (/[?&]film=(0|1|essai)(?:&|$)/.exec(rechercheAuChargement) || [])[1] || (racine.THConfig && racine.THConfig[ouvert || 'FILM_DE_L_ANNEE_OUVERT'] ? '1' : '0');
     return film === '0' ? null : film;
   }
   // 24/12/2026 — « Ton année en détail » (specs/deltas/2026-12-24-le-film-finit-sur-sa-fin.md) : les écrans, quand « Ton année » joue un film. Sans film,

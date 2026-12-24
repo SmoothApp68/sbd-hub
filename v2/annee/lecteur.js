@@ -73,7 +73,7 @@
   window.addEventListener('resize', function () { if (!lance || export_) return; tailler(); Film.dessiner(calme ? CH[chapitre(t)].photo : Math.min(t, D)); });
 
   // ── l'image et la vidéo : le même film, rendu en 1080 × 1920, image par image (jamais saccadé, même si l'écran l'était) ──
-  var pret = null, stop = false, aFin = false, BASE = 'trainbase-annee-' + FAITS.an + '-', encodeur = null;
+  var pret = null, stop = false, aFin = false, BASE = 'trainbase-' + (FAITS.genre === 'hiver' ? 'winter-arc' : 'annee') + '-' + FAITS.an + '-', encodeur = null;
   function encoder() { return encodeur || (encodeur = new Promise(function (ok, non) { var s = document.createElement('script'); s.src = '/vendor/mediabunny.js'; s.onload = function () { ok(window.Mediabunny); }; s.onerror = function () { encodeur = null; non(new Error('La vidéo n’a pas pu se préparer. Vérifie ta connexion.')); }; document.body.appendChild(s); })); }
   function ouvrir() { aFin = t >= D; pause(); C.style.opacity = 1; pret = null; $('fin').hidden = true; $('feuille').hidden = false; $('choix').hidden = false; $('envoyer').hidden = true; $('favance').hidden = true; $('ftitre').textContent = 'Partager'; $('fdit').textContent = 'Écran : ' + CH[chapitre(t)].nom + '.'; $('ferme').textContent = 'Fermer'; }
   function fermer() { if (export_) { stop = true; return; } $('feuille').hidden = true; tailler(); if (aFin) { Film.dessiner(D); finir(); } else lire(); }

@@ -126,18 +126,25 @@
     // n'est formaté ni jugé ici. (`bilans.js` : `lourdeDe` ne choisit plus que la fenêtre, le choix est `Modele.serieLaPlusLourde`, le même.)
     function meilleureSerieDeTravail(c, slug, de, a) {
       var avecCharge = [], corps = null;
+      seriesDeTravailDe(c, slug, de, a).forEach(function (x) {
+        if (x.charge !== null) avecCharge.push(x);
+        else if (!corps || x.reps > corps.reps || (x.reps === corps.reps && x.jour < corps.jour)) corps = x;
+      });
+      return Modele.serieLaPlusLourde(avecCharge) || corps;
+    }
+    // Les séries de travail d'un exercice dans une fenêtre : `[{ charge (null au poids du corps), reps, jour }]`.
+    function seriesDeTravailDe(c, slug, de, a) {
+      var out = [];
       seancesAvecSeries(c).forEach(function (s) {
         var j = s.debut ? jourDeLaSeance(s.debut) : null;
         if (!j || (de && j < de) || (a && j > a)) return;
         s.series.forEach(function (x) {
           if (!x || x.exercise_slug !== slug || !Modele.estTravail(x)) return;
           var ch = nombreOuNul(x.charge_kg), r = nombreOuNul(x.reps);
-          if (r === null || r < 1) return;
-          if (ch !== null && ch > 0) avecCharge.push({ charge: ch, reps: r, jour: j });
-          else if (!corps || r > corps.reps || (r === corps.reps && j < corps.jour)) corps = { charge: null, reps: r, jour: j };
+          if (r !== null && r >= 1) out.push({ charge: ch !== null && ch > 0 ? ch : null, reps: r, jour: j });
         });
       });
-      return Modele.serieLaPlusLourde(avecCharge) || corps;
+      return out;
     }
     // L'ÉTAT DE LA CARTE de Progression : `proposer` (du 1er au 31 décembre, sans contrat de l'année), `actif` (un contrat de l'année du jour, ou
     // posé l'année d'avant et vu en janvier : sa clôture est dans « Ton année »), sinon `null` (rien ne s'affiche). `jour` : `AAAA-MM-JJ`.
@@ -173,17 +180,22 @@
       });
       return { debut: contrat.debut, phrase: contrat.phrase || '', de: p.debut, a: p.fin, mois: mois, mouvements: lignes };
     }
-    // « A monté » : une charge plus haute, ou plus de reps à charge égale ; au poids du corps, plus de reps. Deux séries de natures
-    // différentes (avec et sans charge) ne se comparent pas.
-    function aMonte(depart, arrivee) {
-      if (!depart || !arrivee) return false;
-      var d = depart.charge, a = arrivee.charge;
-      if ((d === null) !== (a === null)) return false;
-      if (d === null) return arrivee.reps > depart.reps;
-      return a > d || (a === d && arrivee.reps > depart.reps);
+    // CE QUI A AVANCÉ (24/12/2026, specs/deltas/2026-12-24-film-du-winter-arc.md) : la meilleure série de travail de la fenêtre qui fait MIEUX que le départ, ou `null`. Mieux =
+    // ni moins lourd, ni moins fort : la même charge pour plus de reps, ou plus lourd sans que la valeur de la série baisse (`Modele.valeurDeSerie`, 57,5 kg × 8 → 62,5 kg × 3
+    // n'avance pas). Avec un lest, la part du corps compte, la même des deux côtés ; sans pesée, il faut autant de reps. Au poids du corps, plus de reps.
+    function meilleurQueLeDepart(c, depart, de, a) {
+      var exo = (c.catalogue() || {})[depart.slug], P = racine.THPoids, pesee = P ? P.poidsDeLaSeance(c.pesees || [], depart.jour) : null, porte = Modele.corpsPorte(exo, pesee ? pesee.poids : null);
+      var vaut = function (x) { return porte === null ? x.charge : Modele.valeurDeSerie(x.charge, x.reps, porte); };
+      if (depart.charge === null) { var corps = meilleureSerieDeTravail(c, depart.slug, de, a); return corps && corps.charge === null && corps.reps > depart.reps ? corps : null; }
+      return seriesDeTravailDe(c, depart.slug, de, a).reduce(function (m, x) {
+        if (x.charge === null || x.charge < depart.charge) return m;
+        var mieux = x.reps >= depart.reps ? x.charge > depart.charge || x.reps > depart.reps : porte !== null && vaut(x) > vaut(depart) + 1e-9;
+        if (!mieux) return m;
+        return !m || vaut(x) > vaut(m) + 1e-9 || (Math.abs(vaut(x) - vaut(m)) <= 1e-9 && (x.charge > m.charge || (x.charge === m.charge && x.reps > m.reps))) ? x : m;
+      }, null);
     }
-    // LA CLÔTURE d'un contrat, pour l'année `an` : l'arrivée est la meilleure série de travail de `contrat.debut` au 31 décembre de l'année du
-    // contrat (la même fonction que le départ ; depuis l'activation, jamais avant : une série du 3 décembre n'est pas le fruit d'un contrat
+    // LA CLÔTURE d'un contrat, pour l'année `an` : l'arrivée est ce qui a avancé (`meilleurQueLeDepart`) de `contrat.debut` au 31 décembre de l'année du
+    // contrat (depuis l'activation, jamais avant : une série du 3 décembre n'est pas le fruit d'un contrat
     // activé le 10). Rend `null` sans contrat, pour une autre année que celle du contrat, ou si AUCUN mouvement n'a monté ; sinon
     // `{ phrase, mois, debut, fin, mouvements: [{ slug, nom, depart: {…, mesure}, arrivee: {…, mesure} }] }` — les seuls mouvements qui ont monté. `jusqua` :
     // le jour d'aujourd'hui plafonne la fenêtre (rien de futur).
@@ -194,11 +206,28 @@
       if (jusqua && jusqua < fin) fin = jusqua;
       var lignes = [];
       dep.mouvements.forEach(function (l) {
-        var arr = meilleureSerieDeTravail(c, l.slug, contrat.debut, fin);
-        if (!aMonte(l, arr)) return;
+        var arr = meilleurQueLeDepart(c, l, contrat.debut, fin);
+        if (!arr) return;
         lignes.push({ slug: l.slug, nom: l.nom, depart: l, arrivee: Object.assign({ mesure: mesureDeLaSerie(arr) }, arr) });
       });
       return lignes.length ? { phrase: dep.phrase, mois: dep.mois, debut: dep.debut, fin: fin, mouvements: lignes } : null;
+    }
+    // CE QUE LE FILM DU WINTER ARC MONTRE (`annee-film.js`) : la clôture, avec la salle de chaque mouvement. Rien n'a avancé, ou rien à comparer : `court`, la plus lourde
+    // série de travail depuis le départ, seule (au poids du corps, la plus longue). Aucune série depuis : `null`, pas de film.
+    function filmDeWinterArc(c, profil, contrat, jour) {
+      if (!contrat || !contrat.debut) return null;
+      var an = Number(String(contrat.debut).slice(0, 4)), dernier = an + '-12-31', fin = jour && jour < dernier ? jour : dernier, k = clotureDeWinterArc(c, contrat, an, jour), catalogue = c.catalogue() || {}, L = k && k.mouvements;
+      if (!L) {
+        var une = (contrat.mouvements || []).filter(function (s) { return winterArcPossible(catalogue[s]); }).map(function (s) { return { slug: s, nom: catalogue[s].nom, depart: null, arrivee: meilleureSerieDeTravail(c, s, contrat.debut, fin) }; })
+          .filter(function (x) { return x.arrivee; }).sort(function (x, y) { return (y.arrivee.charge || 0) - (x.arrivee.charge || 0) || y.arrivee.reps - x.arrivee.reps; })[0];
+        if (!une) return null;
+        une.arrivee = Object.assign({ mesure: mesureDeLaSerie(une.arrivee) }, une.arrivee); L = [une];
+      }
+      return { an: an, debut: contrat.debut, fin: fin, jour: jour, phrase: contrat.phrase || '', court: !k, mouvements: L.map(function (m) {
+        var e = catalogue[m.slug];
+        return Object.assign({}, m, { equipement: e.equipement, place: Modele.placeDuGeste(e), salle: salleDeLaScene(c, profil, m.slug, [m.depart && m.depart.charge, m.arrivee.charge], jour),
+          disques: racine.THProfil.disquesPresentsDuProfil(profil), barre: racine.THProfil.barreDe(profil) });
+      }) };
     }
     // 17/12/2026 — « TON CORPS » (carnet corporel, étape 4) : ce que le carnet sait de l'année, en FAITS, pour l'écran facultatif de « Ton année ».
     // Le poids : la MOYENNE de chaque mois civil de l'année (au plus 12 points ; `jusqua` plafonne, rien de futur), dit seulement s'il y a au
@@ -3549,6 +3578,7 @@
       departDeWinterArc: departDeWinterArc,
       etatDeWinterArc: etatDeWinterArc,
       clotureDeWinterArc: clotureDeWinterArc,
+      filmDeWinterArc: filmDeWinterArc,
       corpsDeLAnnee: corpsDeLAnnee,
       choixDeWinterArc: choixDeWinterArc,
       recordsDeLaFenetre: recordsDeLaFenetre,

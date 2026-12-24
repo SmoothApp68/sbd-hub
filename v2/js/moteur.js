@@ -1975,16 +1975,19 @@
   //   · reps faites, réserve notée ≤ `RESERVE_PLANCHER` (« ça force ») → la marche se garde une séance ; une seconde de suite ferme (`SEANCES_DU_RALENTISSEMENT`) ;
   //   · reps faites, sans note ou avec plus de marge → la marche suivante.
   // Rend `null` (aucun épisode, ou fermé avant d'avoir rien neutralisé) ou `{ neutres, ouvert, part, derniere: { se, palier, forcee, reserve } }`.
-  // `retour` : le retour de l'exercice pour UN « Oui » (`retourDeLExercice`).
-  function episodeEnMarches(seances, avant, opt, retour) {
+  // `retour` : le retour de l'exercice pour UN « Oui » (`retourDeLExercice`), avec ce « Oui » (`douce`) ; `fin` : la séance de retour de la coupure suivante qui a son
+  // « Oui » (l'épisode s'arrête avant elle : elle ouvre le sien), ou `null`. La consigne de la séance de retour se rejoue avec CE « Oui » seulement (`opt.douces`) : les
+  // reprises d'avant sont déjà marquées dans `seances`, rien ne se relit deux fois (une relecture par « Oui », jamais une relecture dans une relecture).
+  function episodeEnMarches(seances, avant, opt, retour, fin) {
     if (retour === null || retour.premiere === null || retour.dose.remontee !== 'marche') return null;
     var liste = anterieures(seances, avant), i1 = liste.indexOf(retour.premiere);
-    var k1 = consignePour(liste.slice(0, i1), retour.premiere.debut, opt);
+    var iFin = fin ? liste.indexOf(fin) : -1, n = iFin < 0 ? liste.length : iFin;
+    var k1 = consignePour(liste.slice(0, i1), retour.premiere.debut, Object.assign({}, opt, { douces: [retour.douce] }));
     var m = k1 && k1.etat === 'reprise_longue' && k1.fondement && k1.ligne ? k1.fondement.retrouve : null;
     var R = m ? nombre(m.depuis) : null, vise = m ? nombre(k1.ligne.vise) : null;
     if (R === null || !(R > 0)) return null;
     var neutres = [], sans = 0, derniere = null, ouvert = true;
-    for (var i = i1; i < liste.length && ouvert; i++) {
+    for (var i = i1; i < n && ouvert; i++) {
       var se = liste[i];
       if (!Modele().vote(se, 'palier')) continue;
       var v = vueDeSeance(se), Ps = nombre(v.palier), A = seriesAuPalier(v), nv = A.length ? niveauValide(A) : null;
@@ -2003,21 +2006,23 @@
   // 24/12/2026 (REP-3) — LES ÉPISODES DE TOUS LES « OUI » (`doucesDe`), un par coupure : les séances de CHAQUE reprise restent des séances de reprise (`neutre`, `reprise`), quoi
   // que la personne réponde à une coupure d'après. L'épisode qui VAUT est celui du dernier « Oui » qui a un retour de l'exercice ; un épisode plus ancien ne commande plus rien
   // dès qu'une coupure d'après a son retour sous un « Oui » (même si c'est la séance qui s'ouvre : sa dose se lit alors sur la charge d'avant, une seule baisse).
-  // Un épisode encore ouvert à la coupure suivante n'a pas besoin de borne : ses séances ne votent pas, la charge d'avant et la visée restent donc les mêmes, et ce qu'il
-  // marquerait après elle, l'épisode suivant le marque aussi (6 000 vies tirées au hasard, avec et sans borne : les mêmes consignes).
-  // Rend `null` (aucune séance de reprise) ou `{ seances (marquées), ouvert, part, derniere }`.
+  // LE COÛT : les épisodes se lisent du plus ancien au plus récent, chacun sur les séances que les précédents ont déjà marquées, et s'arrête au retour du suivant. La
+  // première écriture relisait, pour chaque « Oui », tous les « Oui » d'avant : le calcul doublait à chaque « Oui » de l'année (une vie simulée de 135 séances, deux « Oui » :
+  // 17 minutes au lieu de 8). Rend `null` (aucune séance de reprise) ou `{ seances (marquées), ouvert, part, derniere }`.
   function repriseEnMarches(seances, avant, opt, douces) {
     var liste = seances || [];
-    var retours = (douces || []).map(function (d) { return retourDeLExercice(liste, avant, d.depuis, d.arret); });
-    var neutres = [], vaut = null;
-    retours.forEach(function (r) {
-      if (r === null) return;
-      vaut = episodeEnMarches(liste, avant, opt, r);
-      if (vaut !== null) neutres = neutres.concat(vaut.neutres);
+    var retours = (douces || []).map(function (d) { var r = retourDeLExercice(liste, avant, d.depuis, d.arret); return r === null ? null : Object.assign({ douce: d }, r); })
+      .filter(function (r) { return r !== null; });
+    var marquees = false, vaut = null;
+    retours.forEach(function (r, k) {
+      vaut = episodeEnMarches(liste, avant, opt, r, k + 1 < retours.length ? retours[k + 1].premiere : null);
+      if (vaut === null) return;
+      var neutres = vaut.neutres;
+      marquees = true;
+      liste = liste.map(function (se) { return neutres.indexOf(se) < 0 ? se : Object.assign({}, se, { neutre: true, reprise: true }); });
     });
-    if (!neutres.length) return null;
-    return { seances: liste.map(function (se) { return neutres.indexOf(se) < 0 ? se : Object.assign({}, se, { neutre: true, reprise: true }); }),
-             ouvert: vaut !== null && vaut.ouvert, part: vaut === null ? null : vaut.part, derniere: vaut === null ? null : vaut.derniere };
+    if (!marquees) return null;
+    return { seances: liste, ouvert: vaut !== null && vaut.ouvert, part: vaut === null ? null : vaut.part, derniere: vaut === null ? null : vaut.derniere };
   }
 
   // ── §9.13 — LA CONSIGNE, EN CALCUL PUR ───────────────────────────────────
@@ -3108,7 +3113,7 @@
 
     // 23/12/2026 — LA REPRISE EN MARCHES : les séances d'un épisode ouvert sont neutres pour la charge de travail (`episodeEnMarches`), ici et dans le rejeu du compteur
     // (qui passe par cette même fonction). Hors épisode, `enMarches` est `null` et rien ne change.
-    var douces = doucesDe(prudence);
+    var douces = Array.isArray(opt.douces) ? opt.douces : doucesDe(prudence);
     var enMarches = repriseEnMarches(seances, avant, opt, douces);
     var vues = (enMarches === null ? (seances || []) : enMarches.seances).map(vueDeSeance);
     // §7.6 — les séances neutres ne comptent que pour le rythme (`repriseDe`,

@@ -18866,6 +18866,7 @@ const SETS_IMPORTES = [
     // ── Coupé au milieu, ou réponse perdue : « Fermer », puis on recommence. Rien ne se double, rien ne se perd.
     const autreFormat = async () => {
       await aller('/profil');
+      await attendreQue(async () => ((await sectionH()) || []).some((l) => l.lib === 'Format de la semaine'));
       await toucherH('Format de la semaine');
       await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .fmt-opt:not(.choisi)')).filter((b) => /Corps entier|Full/i.test(b.textContent))[0].click());
       await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .fmt-opt.choisi')));
@@ -18890,6 +18891,9 @@ const SETS_IMPORTES = [
     await attendreQue(async () => !(await feuilleK()).ouverte);
     await page.reload();
     await autreFormat();
+    const prevuB = (await feuilleK()).cases.filter((x, i) => i % 2 === 1);
+    ok('[R60] K — coupé puis rouvert : « Après » n’invente aucun « (2) » pour une séance déjà écrite', prevuB.length > 0 && prevuB.every((n) => !/\(\d\)$/.test(n)),
+      JSON.stringify([prevuB, duProgramme().map((r) => r.nom)]));
     await clicK('Remplacer mes séances');
     await attendreQue(async () => !(await feuilleK()).ouverte);
     const gardeesB = [].concat(...ROUTINES.filter((r) => r.dossier === 'Anciennes séances' || r.dossier === dossierK)

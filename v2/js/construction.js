@@ -76,7 +76,9 @@
     return routinesDuProgramme.map(function (rt, rang) {
       // 188-2 — jamais une priorité (la personne l'a choisie) : exemptée.
       var exemptes = Generateur.exemptsDesPriorites(
-        rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue);
+        rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue)
+        // 24/12/2026 — ni l'exercice d'équilibre (65 ans et plus) : sans muscle, il passait pour du cardio de fin et partait le premier.
+        .concat(rt.exercices.filter(function (l) { return l.motif === 'forme_equilibre'; }).map(function (l) { return l.exercise_slug; }));
       // 23/12/2026 — le temps manque et la personne n'a pas répondu à « Enchaîner des exercices ? » : les deux places que la table a prévues pour s'enchaîner (`paire`, un seul
       // banc) se groupent AVANT toute coupe. Une réponse : le raccourci ne groupe rien (Oui : les seules paires d'`associer` ; Non : aucune).
       var repondu = ctx.supersets === 'oui' || ctx.supersets === 'non';
@@ -154,7 +156,14 @@
     }
     var s = Cibles.servirLesPriorites(routines, { catalogue: catalogue, entree: e });
     if (Object.keys(s.servies).length || s.manques.length) faits = Object.assign({}, faits, { priorites: { servies: s.servies, manques: s.manques } });
-    routines = fondreLesVoisins(s.routines);
+    routines = s.routines;
+    // 24/12/2026 (B11-4) — le temps déclaré au-delà de la table, en Force : un ou deux exercices d'assistance par séance. Sans durée, la table seule.
+    var Moteur = ctx.Moteur || racine.THMoteur, dureeDe = function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); }, enPlus = null;
+    if (aRemplir !== null && typeof ctx.structureDe === 'function') {
+      enPlus = Cibles.servirLAssistance(routines, { catalogue: catalogue, entree: e, budgetS: aRemplir * 60, dureeDe: dureeDe });
+      routines = enPlus.routines;
+    }
+    routines = fondreLesVoisins(routines);
     // 23/12/2026 — « Enchaîner des exercices ? » = Oui : le coach propose des paires sur les séances bâties (priorités servies), AVANT le raccourci (comme la voie historique).
     var journalDesSupersets = [];
     if (e.supersets === 'oui') {
@@ -165,10 +174,10 @@
     }
     var avantCoupe = routines;
     var coupees = {};
-    var finie = fondreLesVoisins(raccourcirLeProgramme(routines, Object.assign({}, ctx, { coupees: coupees }))), Moteur = ctx.Moteur || racine.THMoteur;
+    var finie = fondreLesVoisins(raccourcirLeProgramme(routines, Object.assign({}, ctx, { coupees: coupees })));
     if (Object.keys(coupees).length) faits = Object.assign({}, faits, { priorites: Object.assign({ servies: {}, manques: [] }, faits && faits.priorites, { coupees: Object.keys(coupees), minutes: cible }) });
     var regard = { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60,
-      dureeDe: function (rt) { return Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie); },
+      dureeDe: dureeDe,
       exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
     finie = Cibles.equilibrerLaSemaine(finie, regard);
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
@@ -179,6 +188,10 @@
     if (cibles) faits = Object.assign({}, faits, { repere: repereBas(finie, cibles, aRemplir, catalogue, entree, ctx) });
     // 23/12/2026 — sans table de volume (Force, Forme), un muscle que la limite de temps fait passer sous le repère bas se dit aussi.
     else if (cible !== null) faits = Object.assign({}, faits, { coupe: perdusSousLeRepere(avantCoupe, finie, catalogue), cible: cible });
+    if (enPlus && enPlus.groupes) {
+      // `plusLongue` : la séance la plus longue, en minutes ; `null` sans limite de temps, où la construction ne compte pas les chauffes.
+      faits = Object.assign({}, faits, { temps: { groupes: enPlus.groupes, minutes: aRemplir, plusLongue: cible === null ? null : Math.round(Math.max.apply(null, finie.map(dureeDe)) / 60) } });
+    }
     var absentes = isolationsAbsentes(tableDepart, finie, e);
     if (absentes.length) faits = Object.assign({}, faits, { isolations: { absentes: absentes, minutes: aRemplir } });
     var plein = reglageSansEffet(finie, cibles, aRemplir, catalogue, entree, ctx);
@@ -333,6 +346,18 @@
     return phrases.length ? phrases.join(' ') : null;
   }
 
+  // 24/12/2026 (B11-4) — ce que devient le temps déclaré, pour un but à assistance (Force) : les exercices ajoutés, puis le temps qui reste quand la plus longue séance finit
+  // `TEMPS_LIBRE_DIT` minutes ou plus avant [K]. Des faits : jamais « ça monte ton max ». `null` : rien à dire.
+  var TEMPS_LIBRE_DIT = 10;
+  function phraseDuTemps(faits) {
+    var t = faits && faits.temps;
+    if (!t) return null;
+    var M = racine.THModele, n = t.groupes.length, phrases = [];
+    if (n) phrases.push('Il reste du temps après tes séries lourdes : j\u2019ajoute ' + (n === 1 ? 'un exercice' : 'des exercices') + ' pour ' + racine.THCibles.avecArticle(t.groupes) + '.');
+    if (t.plusLongue !== null && t.minutes - t.plusLongue >= TEMPS_LIBRE_DIT) phrases.push('Ta plus longue séance prend environ ' + M.dureeEnMinutes(t.plusLongue) + ' : je n\u2019ajoute pas de séries pour remplir le temps.');
+    return phrases.length ? phrases.join(' ') : null;
+  }
+
   // Un des écarts laisse-t-il un muscle sous le repère bas de la semaine (`Modele.PLANCHER_DE_SERIES`) ? L'aperçu le dit alors sans rien déplier.
   function unMuscleSousLePlancher(faits) {
     return !!faits && Array.isArray(faits.ecarts) && faits.ecarts.some(function (x) { return !!x.texte && x.valeur < racine.THModele.PLANCHER_DE_SERIES - 1e-9; });
@@ -377,7 +402,7 @@
     var moins = seances < entree.jours;   // moins de séances que demandé
     return {
       devant: [moins ? semaine : null, phraseDesPriorites(faits), phraseDesIsolations(faits), sous ? ecarts : phraseDuReglage(faits, seances)].filter(Boolean),
-      explique: [moins ? null : semaine, sous ? null : ecarts, G.phraseDesLonguesSeances65(entree)].filter(Boolean)
+      explique: [moins ? null : semaine, sous ? null : ecarts, phraseDuTemps(faits), G.phraseDesLonguesSeances65(entree)].filter(Boolean)
     };
   }
 
@@ -575,7 +600,7 @@
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
     construireLeProgramme: construireLeProgramme,
-    comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
+    comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, phraseDesPriorites: phraseDesPriorites, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
     volumeDe: volumeDe,
     valider: valider
   };

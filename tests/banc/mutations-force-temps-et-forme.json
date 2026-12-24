@@ -1,0 +1,34 @@
+[
+  {
+    "nom": "geste-qui-revient-sans-lien",
+    "fichier": "v2/js/generateur.js",
+    "ancien": "Object.assign({ id: place[0] }, place[2]), place[0]]; }",
+    "nouveau": "place[2], place[0]]; }",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-force-temps-et-forme-qui-revient.test.js"]
+  },
+  {
+    "nom": "bas-du-dos-le-jour-du-souleve",
+    "fichier": "v2/js/construction-par-cibles.js",
+    "ancien": "return !souleve[r] || !G.chargeLeBasDuDos(slug, cat);",
+    "nouveau": "return true;",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-force-temps-et-forme-qui-revient.test.js"]
+  },
+  {
+    "nom": "priorite-pas-devant",
+    "fichier": "v2/js/construction-par-cibles.js",
+    "ancien": "if (!l && !(choisi(g) && monter(place[0]))) return;",
+    "nouveau": "if (!l) return;",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-force-temps-et-forme-qui-revient.test.js"]
+  },
+  {
+    "nom": "equilibre-coupe-en-premier",
+    "fichier": "v2/js/construction.js",
+    "ancien": "return l.motif === 'forme_equilibre';",
+    "nouveau": "return false;",
+    "banc": "aucun",
+    "unitaires": ["tests/unit/v2-force-temps-et-forme-qui-revient.test.js"]
+  }
+]

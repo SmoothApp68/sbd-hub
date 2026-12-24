@@ -1,6 +1,7 @@
 /** @jest-environment node */
 //
-// 16/12/2026 (décision d'Aurélien : « Oui aux 3 ») — LA PRESSE À CUISSES EST LE PREMIER EXERCICE DE JAMBES DU DÉBUTANT EN FORME. Elle ferme la liste `forme_jambes` : l'échelle du débutant (machines d'abord) la choisit ; les autres niveaux gardent le goblet (l'ordre de la liste ne change pas).
+// 16/12/2026 (décision d'Aurélien : « Oui aux 3 ») — LA PRESSE À CUISSES EST LE PREMIER EXERCICE DE JAMBES DU DÉBUTANT EN FORME. L'échelle du débutant (machines d'abord) la choisit ; les autres niveaux gardent le goblet en tête.
+// 24/12/2026 (B11-5) — la presse passe au deuxième rang de `forme_jambes` (au lieu du dernier) : la deuxième séance reçoit un exercice vraiment différent, plus le même goblet à la kettlebell.
 global.self = global;
 require('../../v2/js/modele.js');
 require('../../v2/js/semaine.js');
@@ -22,9 +23,8 @@ const slugs = (routines) => [].concat.apply([], routines.map((r) => r.exercices.
 const entree = (o) => Object.assign({ objectif: 'forme', jours: 3, anciennete: 'moins_1_an', materiel: 'salle' }, o);
 
 describe('Forme : la presse à cuisses pour le débutant', () => {
-  test('la presse ferme la liste des jambes de Forme', () => {
-    expect(G.MOTIFS.forme_jambes[G.MOTIFS.forme_jambes.length - 1]).toBe('presse_a_cuisses');
-    expect(G.MOTIFS.forme_jambes[0]).toBe('squat_goblet_haltere');
+  test('le goblet ouvre la liste des jambes de Forme, la presse vient juste après', () => {
+    expect(G.MOTIFS.forme_jambes.slice(0, 2)).toEqual(['squat_goblet_haltere', 'presse_a_cuisses']);
   });
   test('le débutant en salle reçoit la presse', () => {
     expect(slugs(G.generer(cat, entree({})))).toContain('presse_a_cuisses');

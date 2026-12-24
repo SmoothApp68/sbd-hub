@@ -67,7 +67,9 @@
               'extension_triceps_haltere', 'pompes_diamant', 'pompes_prise_serree'],
     ecarte: ['ecarte_machine', 'ecartes_poulie', 'ecarte_haltere'],
     // 197 (MOTEUR §9.36) — LES MOTIFS DE « FORME ET SANTÉ » : le geste d'abord, le matériel léger d'abord (haltère, poids du corps).
-    forme_jambes: ['squat_goblet_haltere', 'squat_goblet_kettlebell', 'squat_poids_du_corps', 'fente_arriere_haltere', 'fente_arriere', 'presse_a_cuisses'],
+    // 24/12/2026 — l'ordre donne deux exercices de jambes vraiment différents (goblet et presse en salle, goblet et fente avec des haltères, squat et fente sans rien),
+    // jamais le même goblet à l'haltère puis à la kettlebell.
+    forme_jambes: ['squat_goblet_haltere', 'presse_a_cuisses', 'fente_arriere_haltere', 'squat_goblet_kettlebell', 'squat_poids_du_corps', 'fente_arriere'],
     forme_charniere: ['souleve_de_terre_roumain_haltere', 'souleve_de_terre_haltere', 'hip_thrust_une_jambe_poids_corps'],
     forme_poussee: ['pompes_inclinees', 'developpe_couche_haltere', 'chest_press_machine', 'pompes'],
     // Le tirage ALTERNE d'une séance à l'autre (décision du 31/10/2026) : vertical (A, C), horizontal (B). La règle du débutant
@@ -264,11 +266,11 @@
   var TIRAGE_A = [nomDeSeance('tirage', 'A'), GABARITS[6][1][1], JOUR_PUR];
   var JAMBES_A = [nomDeSeance('jambes', 'A'), GABARITS[6][2][1], JOUR_PUR];
   function formeHaut(lettre) {
-    return [nomDeSeance('haut', lettre), [acc('forme_tirage_vertical', 'S', 3, 10), acc('forme_tirage', 'S', 3, 10), acc('forme_poussee', 'S', 3, 10),
+    return [nomDeSeance('haut', lettre), [revient(acc('forme_tirage_vertical', 'S', 3, 10)), revient(acc('forme_tirage', 'S', 3, 10)), revient(acc('forme_poussee', 'S', 3, 10)),
                                           tenue('forme_gainage', 'T', 2, 30)]];
   }
   function formeBas(lettre) {
-    return [nomDeSeance('bas', lettre), [acc('forme_jambes', 'P', 3, 10), acc('forme_charniere', 'S', 2, 10), tenue('forme_porte', 'T', 2, 30),
+    return [nomDeSeance('bas', lettre), [revient(acc('forme_jambes', 'P', 3, 10)), revient(acc('forme_charniere', 'S', 2, 10)), tenue('forme_porte', 'T', 2, 30),
                                          tenue('forme_gainage', 'T', 2, 30)]];
   }
   function format(cle, nom, desc, gabarit) { return { cle: cle, nom: nom, desc: desc, gabarit: gabarit }; }
@@ -331,15 +333,21 @@
   // Pas de figure, pas d'échec. La durée de séance du profil raccourcit comme pour les autres objectifs.
   // 65 ans et plus (`entree.plus65 === true`, lu sur `date_naissance` ; inconnue : rien de deviné) : un exercice d'équilibre en plus.
   var FORME_SEANCES_PLEINES = 3;
+  // 24/12/2026 (P06 C2 ; le principe de Q19, « mêmes exercices d'une séance à l'autre ») — la troisième séance refait les mouvements de la première : un geste se refait assez
+  // souvent pour s'apprendre et pour voir monter sa charge. Avant : trois squats, trois développés et trois rowings différents, dont un à l'élastique dans une salle équipée.
+  // La clé du tronc commun est le motif lui-même ; la deuxième séance (sans clé) prend le mouvement d'après dans la liste. L'`id` lie les places qui reviennent : « Je n'en
+  // veux pas » change l'exercice partout où il revient (`lieesDe`).
+  function revient(place) { return [place[0], place[1], Object.assign({ id: place[0] }, place[2]), place[0]]; }
   function tenue(motif, role, n, secondes) { return pl(motif, role, { n: n, reps: null, duree: secondes }); }
-  function forme(nom, i) {
+  // `memesJambes` : l'exercice de jambes revient aussi à la deuxième séance (débutant, 65 ans et plus sans presse : le goblet plutôt qu'une fente avec haltères).
+  function forme(nom, i, memesJambes) {
     // 03/12/2026 (décision 167) — CHAQUE séance porte un tirage horizontal (le rowing) ; le tirage vertical reste aux séances A et C, avant lui.
     // Avant, 3 séries de tirage horizontal pour 6 ou 9 de poussée : 0,50 à 2 séances, 0,33 à 3, sous le seuil de 0,60 de la carte d'équilibre.
     var places = [acc('forme_jambes', 'P', 3, 10)];
     if (i % 2 === 0) places.push(acc('forme_tirage_vertical', 'S', 3, 10));
     places.push(acc('forme_tirage', 'S', 3, 10), acc('forme_poussee', 'S', 3, 10), acc('forme_charniere', 'S', 2, 10),
                 tenue('forme_porte', 'T', 2, 30), tenue('forme_gainage', 'T', 2, 30));
-    return [nom, places];
+    return [nom, places.map(function (x) { return i % 2 === 0 || (memesJambes && x[0] === 'forme_jambes') ? revient(x) : x; })];
   }
   // 14/12/2026 (décision d'Aurélien du 11/12 : « Forme : recommander 2-3 séances ; au-delà, des séances plus courtes » ; recherche/FORME-ET-SANTE-2026-12-14.md :
   // aucune source ne chiffre un volume de santé, le plancher OMS est 2 jours) : à 4, 5 ou 6 jours, le choix de la personne est GARDÉ et le travail de trois séances
@@ -362,11 +370,12 @@
     if (specialite(p.objectif).programme.gabarit !== 'corps_entier' || p.famille === false || n <= FORME_SEANCES_PLEINES) return null;
     return 'Tu en as choisi ' + n + ' : je répartis le même travail sur des séances plus courtes. Ton choix est gardé.';
   }
-  function gabaritDeForme(p) {
+  function gabaritDeForme(p, ok, debutant) {
     if (specialite(p.objectif).programme.gabarit !== 'corps_entier' || p.famille === false) return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)
     var n = bornerJours(p.jours);
     var noms = [nomDeSeance('corps', 'A'), nomDeSeance('corps', 'B'), nomDeSeance('corps', 'C')].slice(0, Math.min(n, FORME_SEANCES_PLEINES));
-    var trois = noms.map(function (nom, i) { return forme(nom, i); });
+    var memesJambes = (debutant || p.plus65 === true) && !ok('presse_a_cuisses');
+    var trois = noms.map(function (nom, i) { return forme(nom, i, memesJambes); });
     var rts = n > FORME_SEANCES_PLEINES ? repartirLaForme(trois, n) : trois;
     rts.forEach(function (rt, i) {
       if (p.plus65 === true && i < FORME_SEANCES_PLEINES) rt[1].push(tenue('forme_equilibre', 'T', 2, 30));     // la même dose d'équilibre qu'à 3 séances
@@ -434,8 +443,11 @@
   ];
   var FAMILLES = {
     force: {
-      2: [['Jour A', [lourde('squat', 's', 4, 4), reprise('c', 'mix', 4, 6), ROUMAIN(3), acc('rowing', 'S', 3, 8), acc('abdos', 'T', 2, 10)]],
-          ['Jour B', [lourde('couche', 'c', 4, 4), lourde('charniere', 'd', 3, 3), acc('tirage_vertical', 'S', 3, 7), acc('triceps', 'I', 2, 10)]]],
+      // 24/12/2026 (P02 C3, B11-2) — à 2 séances, le squat passe deux fois, comme le couché (Clark, Cheung, Baker) : la reprise plus légère APRÈS le soulevé lourd, qui reste
+      // frais. Le roumain laisse sa place au leg curl (sinon les ischios tombent sous 4 séries) ; le triceps garde ses séries directes, les abdos viennent avec du temps en plus
+      // (`ASSISTANCE`).
+      2: [['Jour A', [lourde('squat', 's', 4, 4), reprise('c', 'mix', 4, 6), acc('rowing', 'S', 3, 8), acc('leg_curl', 'I', 3, 12), acc('triceps', 'I', 2, 10)]],
+          ['Jour B', [lourde('couche', 'c', 4, 4), lourde('charniere', 'd', 3, 3), reprise('s', 'mix', 3, 6), acc('tirage_vertical', 'S', 3, 7)]]],
       3: [['Jour A', [lourde('squat', 's', 4, 4), reprise('c', 'mix', 4, 6), acc('rowing', 'S', 3, 8), acc('elev_lat', 'I', 2, 15)]],
           ['Jour B', [lourde('couche', 'c', 4, 4), reprise('s', 'mix', 4, 6), ROUMAIN(3), acc('tirage_vertical', 'S', 3, 7)]],
           ['Jour C', [lourde('charniere', 'd', 3, 3), SERREE, acc('arriere', 'I', 2, 15), acc('triceps', 'I', 2, 10)]]],
@@ -455,6 +467,29 @@
       6: D_CINQ.concat([BAS_DU_CORPS])
     }
   };
+  // 24/12/2026 (B11-1, B11-2) — LA TABLE DU DÉBUTANT DE FORCE À 2 SÉANCES, écrite telle qu'elle se joue (elle ne passe pas par `pourDebutant`) : les mêmes barres dans le même
+  // ordre d'une séance à l'autre (squat, couché), au lieu du squat en premier un jour et en dernier l'autre, à mêmes reps. Le soulevé vient après elles, en UNE série de 5
+  // (Starting Strength, StrongLifts) ; à 3 séances il ouvre la sienne, en 3 × 5.
+  function barreDuDebutant(motif, id, n) { return pl(motif, 'P', { id: id, n: n, reps: 5, lourd: true }); }
+  function barreReprise(lie) { return pl(null, 'P', { lie: lie, n: 3, reps: 5, lourd: true }); }
+  var FAMILLES_DEBUTANT = {
+    force: {
+      2: [['Jour A', [barreDuDebutant('squat', 's', 3), barreDuDebutant('couche', 'c', 3), acc('rowing', 'S', 3, 8), acc('leg_curl', 'I', 3, 12), acc('triceps', 'I', 2, 10)]],
+          ['Jour B', [barreReprise('s'), barreReprise('c'), barreDuDebutant('charniere', 'd', 1), acc('tirage_vertical', 'S', 3, 7)]]]
+    }
+  };
+  // 24/12/2026 (B11-4) — LE TEMPS EN PLUS, EN FORCE : une séance déclarée plus longue que la table reçoit un ou deux exercices d'assistance, dans l'ordre où les coachs de
+  // force les ajoutent (haut du dos, triceps, jambes, tronc ; Wendler, Stronger by Science, Baker : accord large sur le dos, faible sur la suite). Les barres ne bougent
+  // jamais, et rien ne promet un max plus haut : aucun essai lu ne le montre. Deux au plus par séance [K]. Posés par `THCibles.servirLAssistance`.
+  var ASSISTANCE = {
+    force: { parSeance: 2, places: [acc('rowing', 'S', 3, 8), acc('triceps', 'I', 3, 10), acc('leg_curl', 'I', 3, 12), acc('quad_iso', 'I', 3, 12), acc('abdos', 'T', 3, 10)] }
+  };
+  // Ce que ce programme peut recevoir : aucune place pour le débutant (sa table ne grandit pas) ; `null` : un but sans assistance, ou sans barre.
+  function assistanceDe(catalogue, entree) {
+    var p = entree || {};
+    if (!possede(ASSISTANCE, p.objectif) || !familleApplicable(catalogue, p)) return null;
+    return racine.THProfil.estDebutant(p) ? { parSeance: 0, places: [] } : ASSISTANCE[p.objectif];
+  }
   // Les variantes qui n'ont pas de motif de remplacement dans `MOTIFS` (pour ne pas changer le programme déduit) : la prise serrée,
   // puis Larsen, puis la barre elle-même (la dernière passe de `choisirBrut` la reprend, MOTEUR §9.29).
   var VARIANTES = { couche_serre: ['developpe_couche_prise_serree', 'developpe_couche_larsen', 'developpe_couche_barre'] };
@@ -743,7 +778,7 @@
     var jours = joursDeForce(p, debutant);
     if (debutant && jours >= DEBUTANT_JOURS_ACCESSOIRES) return debutantEnAccessoires(p.objectif, jours);
     var base = FAMILLES[p.objectif][jours];
-    return debutant ? pourDebutant(base) : base;
+    return !debutant ? base : (FAMILLES_DEBUTANT[p.objectif] || {})[jours] || pourDebutant(base);
   }
   // 14/12/2026, décision d'Aurélien (65 ans et plus, Force et Les deux) : la semaine est bornée, jamais le travail lourd. Moins d'un an : 3 séances
   // (3 × 5 sur les barres, ce que fait déjà `pourDebutant`) ; plus d'expérience : 4 séances au plus, la grosse série gardée. Le plafond de 4 est une
@@ -962,7 +997,7 @@
     var ecartes = liste(p.ecartes);
     var ok = faisable(catalogue, p.materiel, faits, p.barre_traction);
     var debutant = racine.THProfil.estDebutant(p);
-    var gabarit = gabaritDuFormat(p) || gabaritDeForme(p) || gabaritDeForce(catalogue, p, ok, debutant) || GABARITS[bornerJours(p.jours)];
+    var gabarit = gabaritDuFormat(p) || gabaritDeForme(p, ok, debutant) || gabaritDeForce(catalogue, p, ok, debutant) || GABARITS[bornerJours(p.jours)];
     if (echelleDuDebutant(catalogue, p) && gabarit === GABARITS[bornerJours(p.jours)]) gabarit = gabaritDuDebutant(p.jours, p.priorites);
     if (liste(p.isolations).length) gabarit = avecIsolations(gabarit, p.isolations);   // 23/12/2026 : « Des exercices en plus ? »
     // 16/12/2026 — le débutant (Muscle, Forme, sans objectif) part des machines ; Force et « Force et muscle » nomment la barre : leur gabarit ne change pas.
@@ -1343,7 +1378,7 @@
         ' se fait avec une pause\u00a0: marque un temps d’arrêt en bas. Même mouvement, plus de contrôle au point le plus dur\u00a0; retire-la si tu préfères la barre.');
     }
     if (total <= 2 && sq <= 1 && co <= 1) phrases.push('Avec ' + total + ' séances, chaque barre passe une fois.');
-    phrases.push('Une décharge toutes les 5 semaines\u00a0: moins de séries.');
+    phrases.push('Une décharge toutes les 5 semaines\u00a0: moins de séries, des barres un peu plus légères.');
     // Q47 : dire vrai — le volume ne dépend pas de l'ancienneté, et le coach l'ajuste ensuite (la série de plus, les cartes d'équilibre).
     phrases.push('Même volume à tous les niveaux\u00a0: le coach l\u2019ajuste ensuite.');
     return phrases;
@@ -2301,7 +2336,7 @@
   function fenetreDuDebutant(jour) {
     return 'debutant-' + Math.floor(Math.round((new Date(jour + 'T12:00:00Z') - new Date('1970-01-01T12:00:00Z')) / 86400000) / VARIATION_DEBUTANT_JOURS);
   }
-  var POURQUOI_VARIATION = 'Varier de façon planifiée peut aider un muscle à grossir partout ; varier au hasard, non (Kassiano 2022, 8 études). ' +
+  var POURQUOI_VARIATION = 'Rien ne montre que changer d’exercice fasse gagner plus de muscle : en 10 semaines, 70 femmes ont progressé pareil, en variant ou non (Kassiano 2025). ' +
     'Huit semaines et six sans record sont des réglages de l’app. Rien ne change sans toi, et « Annuler » défait le changement.';
   var POURQUOI_MARCHE = 'Les deux travaillent les mêmes muscles : c’est la marche suivante, pas un meilleur exercice. ' +
     'Les huit semaines sont un réglage de l’app, et rien ne change sans toi. « Plus tard » me fait te le redire dans quatre semaines.';
@@ -3084,7 +3119,7 @@
     MOTIFS: MOTIFS,
     GABARITS: GABARITS,
     FAMILLES: FAMILLES,
-    familleApplicable: familleApplicable,
+    familleApplicable: familleApplicable, assistanceDe: assistanceDe, ROLES: ROLES, chargeLeBasDuDos: chargeLeBasDuDos,
     VOISIN: VOISIN,
     demandeUneBarreFixe: demandeUneBarreFixe,
     PDC_LOURD: PDC_LOURD,

@@ -4066,8 +4066,8 @@
       // Dès qu'UNE série touche le haut : c'est la double progression dynamique.
       declenche = auMoins(A, hi);
     } else if (reglage === 'prudent') {
-      // Le repère NSCA « 2-pour-2 » : toutes les séries au haut, deux séances
-      // de suite, AU MÊME PALIER — un palier qui change rouvre le compteur.
+      // Un choix de l'app, plus strict que le « 2-pour-2 » de la NSCA (2 reps de plus à la dernière série) : toutes les séries au haut,
+      // deux séances de suite, AU MÊME PALIER — un palier qui change rouvre le compteur.
       declenche = toutesAuMoins(A, hi) && precedente !== null &&
         nombre(precedente.seance.palier) === P && toutesAuMoins(precedente.auPalier, hi);
     } else {
@@ -9828,8 +9828,7 @@
   //     moins de séances) ; la réserve notée s'ajoute aux reps (`Palier().reserveDeSerie`, la même lecture que partout) ;
   //   · compté seulement avec au moins 2 séances dans chaque fenêtre ;
   //   · exclus : chauffes, séries `test` et `hors_calcul` (la définition de la série de travail), séances allégées, un exercice
-  //     dont la zone ou le bloc a changé, un exercice marqué « J'ai mal » (`sets.douleur`) dans les 6 semaines, et toute
-  //     évaluation dont les 6 semaines contiennent une coupure (§9.9) ou les 3 semaines qui la suivent ;
+  //     dont la zone ou le bloc a changé, et toute évaluation dont les 6 semaines contiennent une coupure (§9.9) ou les 3 semaines qui la suivent ;
   //   · déclenche si au moins 4 exercices suivis baissent de plus de 5 % ET forment au moins 40 % des exercices suivis.
   var FATIGUE_SEMAINES = 3;
   var FATIGUE_BAISSE_MIN = 5;          // en pourcent, strictement au-dessus
@@ -10755,7 +10754,7 @@
   }
   // La phrase du « Pourquoi » (voix du coach) : les bornes viennent de ZONES.
   function phraseBlocHypertrophie(grosse) {
-    return libelleZoneDeBloc(ZONE_HYPERTROPHIE, true) + DEUX_POINTS + 'plus de volume pour le muscle' +
+    return libelleZoneDeBloc(ZONE_HYPERTROPHIE, true) + DEUX_POINTS + 'plus de reps par série, autant de séries' +
       (grosse ? ' ; ta première série reste lourde pour garder ta force.' : '.') +
       ' Le soulevé de terre reste en ' + libelleZoneDeBloc('mix', true) + '.';
   }
@@ -12701,7 +12700,7 @@
   // (`null` au rang 1 : pas de seconde phrase).
   //   battu     « 22 s : 2 s de plus que la dernière fois. Tes tenues : 13 s. »
   //   pas battu « 18 s aujourd'hui. Tes tenues : 11 s. »
-  //   sous 5 s  + « Sous 5 s, les coachs travaillent la marche d'en dessous : Front Lever Groupé. »
+  //   sous 5 s  + « Sous 5 s, travaille plutôt la marche d'en dessous : Front Lever Groupé. »
   function phraseDesTenues(e) {
     var x = e || {};
     var S = Modele().secondes;
@@ -12712,7 +12711,7 @@
       : S(max, cite(FAIT, { quoi: 'max_du_jour' })) + ' aujourd\'hui.';
     t += ' Tes tenues : ' + S(nombre(x.vise), cite(CIBLE, { role: 'tenue' })) + '.';
     if (max < TENUE_SOUS_S && x.dessous) {
-      t += ' Sous ' + S(TENUE_SOUS_S, regle('tenue.sous')) + ', les coachs travaillent la marche d\'en dessous : ' + x.dessous + '.';
+      t += ' Sous ' + S(TENUE_SOUS_S, regle('tenue.sous')) + ', travaille plutôt la marche d\'en dessous : ' + x.dessous + '.';
     }
     return t;
   }
@@ -16866,7 +16865,7 @@
       { type: 'etude', auteur: 'Robinson', annee: 2024, effectif: '55 études',
         texte: 'Robinson 2024 (55 études réunies, analyse exploratoire) : la force progresse de la même façon loin ou près de l’échec ; le muscle croît davantage à mesure qu’on s’en approche.' },
       { type: 'coachs', auteur: 'programmes de powerbuilding',
-        texte: 'Un bloc d’accumulation (plus de volume, plus de reps) avant un bloc plus lourd : la pratique des programmes de powerbuilding.' }
+        texte: 'Un bloc en séries plus longues avant un bloc plus lourd : la pratique des programmes de powerbuilding.' }
     ],
     'bloc.grosse_serie': { type: 'etude', auteur: 'Spiering et coll.', annee: 2021, effectif: 'revue',
       texte: 'Spiering et coll. 2021 (revue, adultes jeunes, jusqu’à 32 semaines) : la force se maintient avec 1 séance et 1 série par semaine à charge relative élevée.' },

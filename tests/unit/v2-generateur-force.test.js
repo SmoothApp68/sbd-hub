@@ -132,17 +132,17 @@ describe('193-2 — les règles, sur chaque famille de 2 à 6 jours', () => {
           rs.forEach((rt) => expect(rt.exercices.length).toBeGreaterThan(0));
         });
 
-        test('la fréquence : le squat 2 fois (une seule à 2 jours), le couché 2 fois (Force : 3 dès 3 jours), le soulevé 1 fois lourd', () => {
+        test('la fréquence : le squat 2 fois (une seule à 2 jours en Les deux), le couché 2 fois (Force : 3 dès 3 jours), le soulevé 1 fois lourd', () => {
           const squat = compte(rs, [SQUAT, SQUAT_PAUSE]);
           const couche = compte(rs, COUCHES);
           const souleve = compte(rs, [SOULEVE]);
-          expect(squat).toBe(jours === 2 ? 1 : 2);
+          expect(squat).toBe(jours === 2 && objectif === 'les_deux' ? 1 : 2);   // 24/12/2026 (B11-2) : en Force, deux fois dès 2 jours
           expect(couche).toBe(objectif === 'force' ? (jours === 2 ? 2 : 3) : (jours === 2 ? 1 : 2));
           expect(souleve).toBe(1);
           expect(compte(rs, [SOULEVE], (x) => x.zone === 'lourd')).toBe(1);
-          // la charnière légère (le roumain) : Force dès 2 jours, Les deux dès 3 jours
+          // la charnière légère (le roumain) dès 3 jours ; à 2 jours en Force, le leg curl (24/12/2026)
           const roumain = compte(rs, ['souleve_de_terre_roumain_barre']);
-          expect(roumain).toBe(objectif === 'force' || jours >= 3 ? 1 : 0);
+          expect(roumain).toBe(jours >= 3 ? 1 : 0);
         });
 
         test('chaque barre lourde porte sa zone, en séries égales, sans recul (18/12/2026 : les reculs se proposent, jamais préécrits)', () => {
@@ -217,8 +217,9 @@ describe('193-2 — les règles, sur chaque famille de 2 à 6 jours', () => {
       [2, 3, 4].forEach((jours) => {
         const rs = programme(objectif, jours, { anciennete: 'moins_1_an' });
         lignes(rs).forEach((x) => { expect(x.zone).toBeUndefined(); expect(x.reculs).toBeUndefined(); });
-        lignes(rs).filter((x) => x.lien).forEach((x) => { expect(x.series).toBe(3); expect(x.reps).toBe(5); });
-        expect(compte(rs, [SQUAT])).toBe(jours === 2 ? 1 : 2);
+        // 24/12/2026 : à 2 jours en Force, le soulevé vient après le squat et le couché, en une seule série de 5
+        lignes(rs).filter((x) => x.lien).forEach((x) => { expect(x.series).toBe(objectif === 'force' && jours === 2 && x.exercise_slug === SOULEVE ? 1 : 3); expect(x.reps).toBe(5); });
+        expect(compte(rs, [SQUAT])).toBe(jours === 2 && objectif === 'les_deux' ? 1 : 2);
       });
     });
   });

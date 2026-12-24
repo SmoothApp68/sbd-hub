@@ -14,7 +14,7 @@
 
 **Ce qui change le 10/09/2026 — calibration sur les cinq profils, §11 réécrit :**
 - **La fenêtre se compte en semaines actives**, pas en semaines de calendrier.
-- **Reset de la référence après 4 semaines vides**, valeur issue de la littérature sur le désentraînement.
+- **Reset de la référence après 4 semaines vides** : une convention de l'app, pas une valeur d'étude (24/12/2026).
 - **Persistance ramenée de 3 fenêtres à 2** — 3 rendait le moteur quasi muet chez deux profils sur cinq.
 
 ---
@@ -23,7 +23,7 @@
 
 | Élément | Valeur |
 |---|---|
-| **Unité comptée** | la série de travail, pondérée **1** en muscle primaire, **0,5** en secondaire, **0,25** en stabilisateur (§1 bis) |
+| **Unité comptée** | la série de travail, pondérée **1** en muscle primaire, **0,5** en secondaire, **0** en stabilisateur (§1 bis, delta du 13/12/2026) |
 | **Fenêtre** | **3 semaines actives glissantes** — les semaines sans aucune séance ne comptent pas |
 | **Référence** | la **propre fourchette historique** de l'utilisateur, jamais un seuil universel |
 | **Reset de la référence** | **4 semaines consécutives sans séance** — on ne compare plus à l'avant |
@@ -42,7 +42,7 @@ trois poids, **une seule table** (`THSemaine.POIDS_DES_MUSCLES`, lue par `THSema
 |---|---|---|---|
 | **Principal** (moteur) | `muscles_primaires` | **1** | il produit le mouvement, sur toute son amplitude |
 | **Secondaire** (synergiste) | `muscles_secondaires` | **½** | il aide le mouvement, en raccourcissant et en s'allongeant |
-| **Stabilisateur** | `muscles_stabilisateurs` | **¼** | il tient la position ou change peu de longueur (gainage, prise, maintien du dos) |
+| **Stabilisateur** | `muscles_stabilisateurs` | **0** au volume (¼ pour le jeu et l'affichage des abdominaux, 13/12/2026) | il tient la position ou change peu de longueur (gainage, prise, maintien du dos) |
 
 - **Pourquoi ½** : la méta-analyse de Pelland et al. (Sports Med 2026;56(2):481-505) compte la série « fractionnée » d'un synergiste pour ½, et c'est ce
   comptage qui prédit le mieux la croissance.
@@ -304,7 +304,7 @@ Les interruptions se répartissent en deux populations nettement séparées : **
 Deux contraintes opposées se sont présentées :
 
 - Un seuil court remettait le compteur à zéro en permanence chez **un compte**, qui a enchaîné plusieurs coupures de 3 à 6 semaines — sans que le moteur puisse ni doive en connaître la raison. Un seuil à 3 semaines l'aurait rendu invisible au moteur pendant toute sa phase de démarrage, c'est-à-dire quand il en avait le plus besoin.
-- Un seuil long contredit la physiologie. La littérature sur le désentraînement converge : **la force se maintient jusqu'à 3-4 semaines sans entraînement puis se perd progressivement**, la masse musculaire commence à diminuer après 3 semaines, et des réductions de force maximale apparaissent en 3 à 5 semaines d'arrêt. Après huit semaines, comparer au volume d'avant n'a plus de sens physiologique.
+- **Une convention de l'app (réécrit le 24/12/2026, études relues).** Au-delà de 4 semaines sans séance, la référence de volume d'avant n'est plus comparable. Chez l'entraîné, la force tient plusieurs semaines ; la taille des fibres peut baisser dès 2 à 3 semaines (Hortobágyi 1993, 12 athlètes, 14 jours d'arrêt : fibres rapides −6,4 %, force maximale inchangée). Chez des débutants, rien de mesurable à 3 semaines (Ogasawara 2011). Aucune étude ne fixe un seuil.
 
 > **Résolution : les deux contraintes ne portent pas sur le même objet.** Le seuil de 4 semaines réinitialise la **référence** — on ne compare plus à un état perdu. Il n'interrompt pas le **suivi** : la fenêtre continue de se remplir en semaines actives. Cette personne reste suivie, personne n'est comparé à ce qu'il n'a plus.
 

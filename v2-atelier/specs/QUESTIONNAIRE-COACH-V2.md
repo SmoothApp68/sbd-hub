@@ -267,8 +267,8 @@ jour**, pas sur −10 % (MOTEUR §9.28, delta 193-5) : c'est ce qui rend « 1 ×
 ligne porte **un nombre de reps visées** (Lourd 4, Mix 6, Hypertrophie 9), jamais une fourchette : la fourchette vient de la zone posée
 sur la ligne et s'affiche dessous (« zone Lourd (3-5) »).
 
-**Couche 2 — la semaine.** La **même barre** passe deux fois (Force : le squat 2 fois, le couché 3 fois dès 3 jours, le soulevé 1 fois
-lourd + le roumain ; Les deux : chaque barre 2 fois, le soulevé 1 fois lourd + le roumain), **à deux zones** : la zone du jour est
+**Couche 2 — la semaine.** La **même barre** passe deux fois (Force : le squat 2 fois, le couché 2 fois à 2 jours et 3 fois dès 3 jours, le soulevé 1 fois
+lourd + le roumain dès 3 jours, le leg curl à 2 jours, delta 2026-12-24-force-le-temps-et-forme ; Les deux : chaque barre 2 fois, le soulevé 1 fois lourd + le roumain), **à deux zones** : la zone du jour est
 écrite sur la ligne de la routine (`routine_exercises.zone`, MOTEUR §9.29). Les accessoires restent en Automatique. Deux contraintes
 d'ordre seulement : le squat Lourd et le soulevé Lourd ne tombent jamais dans la même séance, ni, dès 4 jours, dans deux séances qui se suivent (Zourdos 2016 : petit effet,
 on ne cherche pas l'ordre « idéal »). Le militaire n'est pas une barre de compétition : Force, une fois (Mix, jour D) ; Les deux, deux
@@ -284,7 +284,8 @@ Lourd devient Mix (Force) ou Hypertrophie (Les deux), la grosse série et ses re
 ajoute UNE série à une barre prioritaire — ou UN recul à une grosse série : jamais une seconde grosse série.
 
 **Moins d'un an de pratique** : la même semaine, mais **3 × 5, sans zone, sans reculs, sans prise serrée** (la progression linéaire suffit ;
-Moesgaard 2022 : la périodisation aide surtout les entraînés) ; **aucune phase**.
+Moesgaard 2022 : la périodisation aide surtout les entraînés) ; **aucune phase**. À 2 jours en Force, il a sa table : squat puis couché aux
+deux séances, soulevé après eux en 1 × 5 (delta 2026-12-24-force-le-temps-et-forme).
 
 **Couche 3 — la phase.** Après la dernière routine écrite, un bloc de **5 semaines, la dernière allégée** (MOTEUR §9.22), sur les barres
 lourdes ; **aucune ligne de zone** (`creerBloc` option `sansZones`) : les zones sont celles des routines. Voir MOTEUR §9.22, « Une phase ».
@@ -296,7 +297,7 @@ série ni une barre Lourd, ni une zone à ménager, ni une priorité.
 **L'aperçu.** Sous « {N} séances par semaine. » : « Dans la semaine : squat 2 fois, couché 3 fois, soulevé 1 fois lourd. » ; Force : « Chaque
 jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie. » ; Les deux : « Un jour lourd, une grosse série puis des reculs ; un
 jour en hypertrophie, des séries égales. » ; à deux séances et une fois chaque barre : « Avec 2 séances, chaque barre passe une fois. » ;
-« Une semaine allégée toutes les 5 semaines : mêmes charges, moins de séries. » ; dès qu'une barre passe deux fois : « Fréquence : environ
+« Une décharge toutes les 5 semaines : moins de séries, des barres un peu plus légères. » ; dès qu'une barre passe deux fois : « Fréquence : environ
 3 % de force de plus par séance hebdomadaire ajoutée sur un mouvement (Pelland 2026). » Chaque ligne : « zone Lourd (3-5) » dessous,
 « 1 × 4 · 2 reculs × 8 » à droite ; la ligne « pourquoi » compte les reculs dans le volume. Aucune de ces phrases pour Muscle, Forme, un
 débutant, ni une maison sans barre.

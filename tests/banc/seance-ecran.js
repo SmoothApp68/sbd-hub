@@ -15264,7 +15264,7 @@ const SETS_IMPORTES = [
         JSON.stringify(zLesDeux) === JSON.stringify(['Lourd (3-5)', 'Mix (6-8)', 'Hypertrophie (9-12)']) &&
         JSON.stringify(zMuscle) === JSON.stringify(zLesDeux), JSON.stringify([zForce, zLesDeux, zMuscle]));
     ok('[221] la feuille en Hypertrophie : le Pourquoi, « Tes charges baissent pour faire plus de reps : c’est voulu. », la case grosse série décochée en Les deux comme en Muscle (18/12/2026 : la grosse série se propose, jamais cochée d’office)',
-      /Hypertrophie \(9-12\)\s*:\s*plus de volume pour le muscle\./.test(hyp.phrase) && !/première série reste lourde/.test(hyp.phrase) &&
+      /Hypertrophie \(9-12\)\s*:\s*plus de reps par série, autant de séries\./.test(hyp.phrase) && !/première série reste lourde/.test(hyp.phrase) &&
         sp(hyp.charges) === 'Tes charges baissent pour faire plus de reps : c’est voulu.' && hyp.grosse === 'false' && grosseMuscle === 'false',
       JSON.stringify([hyp, grosseMuscle]));
     base.profiles[0].objectif = null;
@@ -17702,7 +17702,7 @@ const SETS_IMPORTES = [
     let b = await bandeauPh();
     ok('[PH60] DISCRIMINANT — une phase déclarée dont la confirmation date de 50 jours : le bandeau « Sèche depuis le … », sa ligne grise, « Changer » puis « C’est toujours ça »',
       b.visible && /^Sèche depuis le (?:1er|\d+) \S+$/.test(esp(b.quoi)) &&
-        esp(b.gris) === 'Ta phase règle la série de plus et entre dans chaque pari du coach.' &&
+        esp(b.gris) === 'Ta phase entre dans chaque pari du coach. En sèche, elle retire la série de plus.' &&
         JSON.stringify(b.boutons) === '["Changer","C’est toujours ça"]' && !b.questionnaireVisible &&
         JSON.stringify(await visible()) === saisieSeule, JSON.stringify(b));
     const ecritsAvantRendu = ecritsProfil();
@@ -18168,7 +18168,7 @@ const SETS_IMPORTES = [
         ap.voix[1] === 'Touche un exercice pour le changer.' &&
         ap.construction[0] === 'Dans la semaine : squat 2 fois, couché 3 fois, soulevé 1 fois lourd.' &&
         ap.construction[1] === 'Chaque jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie.' &&
-        ap.construction[2] === 'Une décharge toutes les 5 semaines : moins de séries.' &&
+        ap.construction[2] === 'Une décharge toutes les 5 semaines : moins de séries, des barres un peu plus légères.' &&
         // Q47 (02/12/2026) : la phrase du volume, en Force et en Les deux.
         ap.construction[3] === 'Même volume à tous les niveaux : le coach l’ajuste ensuite.' &&
         ap.voix.length === 2 && ap.construction.length === 4 && !ap.voix.concat(ap.construction).some((v) => /^Tu ménages/.test(v)) &&

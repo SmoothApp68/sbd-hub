@@ -198,6 +198,8 @@
   // UNE PLACE DE PLUS, pour le remplissage comme pour une priorité : le premier motif qui donne un exercice, dans la séance la moins remplie dont l'étage est le même
   // (jamais des mollets dans une séance du haut tant qu'une séance du bas peut les recevoir), par le même `Generateur.choisir` que les places du gabarit.
   // `accepte(r, ligne, poids)` : les règles de l'appelant (plafonds, durée). Pose la ligne (SERIES_MIN séries) et la rend, ou `null`.
+  // `ctx.place` : la place d'une table du générateur (son rôle, ses séries, ses reps) au lieu d'une isolation de 2 séries ; `ctx.permis(r, slug)` : un exercice que cette
+  // séance ne prend pas.
   function poserUnePlace(rts, motifs, ctx, accepte) {
     var G = racine.THGenerateur, S = racine.THSemaine, M = racine.THModele, cat = ctx.catalogue, e = ctx.entree || {};
     var debutant = racine.THProfil.estDebutant(e), ok = G.faisable(cat, e.materiel, e.faits || {}, e.barre_traction);
@@ -229,15 +231,16 @@
       var r = ordre[k], session = {};
       if (debutant && rts[r].exercices.length >= G.placesMaxDuDebutant(e.jours, r, e.objectif)) continue;   // 16/12 : le débutant garde des séances courtes
       liste(rts[r].exercices).forEach(function (l) { session[l.exercise_slug] = true; });
-      var slug = G.choisir(motifs[m], ok, liste(e.ecartes), semaine, e.faits || {}, e.materiel, debutant, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e), G.tirageDeLaPersonne(cat, e));
+      var ici = typeof ctx.permis === 'function' ? function (x) { return ok(x) && ctx.permis(r, x); } : ok;
+      var slug = G.choisir(motifs[m], ici, liste(e.ecartes), semaine, e.faits || {}, e.materiel, debutant, session, allonge, equipementDe, e.recents, G.echelleDuDebutant(cat, e), G.tirageDeLaPersonne(cat, e));
       if (!slug || session[slug] || !cat[slug] || rangDe(rts[r], slug) !== passe) continue;
       if (passe === 2 && rts.some(function (rt) { return rangDe(rt, slug) < 2; })) continue;
       // I311 : jamais deux gestes du même mouvement dans une séance.
       if (M.freresDe(cat, slug).some(function (f) { return session[f]; })) continue;
-      var l = G.ligne(cat, slug, motifs[m], 'I', e);
-      l.series = SERIES_MIN;
-      var w = poidsDe(l, cat), vs = volumeDeLaSeance(rts[r], cat);
-      if (Object.keys(w).some(function (mu) { return (vs[mu] || 0) + w[mu] * SERIES_MIN > G.PAR_SEANCE + 1e-9; })) continue;
+      var l = ctx.place ? G.ligne(cat, slug, motifs[m], ctx.place[1], e, ctx.place[2]) : G.ligne(cat, slug, motifs[m], 'I', e);
+      if (!ctx.place) l.series = SERIES_MIN;
+      var w = poidsDe(l, cat), vs = volumeDeLaSeance(rts[r], cat), n = l.series;
+      if (Object.keys(w).some(function (mu) { return (vs[mu] || 0) + w[mu] * n > G.PAR_SEANCE + 1e-9; })) continue;
       if (!accepte(r, l, w)) continue;
       rts[r].exercices.push(l);
       return l;
@@ -272,6 +275,65 @@
     return rts.reduce(function (a, rt) { return liste(rt.exercices).reduce(function (b, l) {
       return b + (liste((cat[l.exercise_slug] || {}).muscles_primaires).some(function (m) { return z.muscles.indexOf(m) >= 0; }) ? Number(l.series) || 0 : 0);
     }, a); }, 0);
+  }
+
+  // ── L'ASSISTANCE (24/12/2026, B11-4) ──────────────────────────────────────────────────────────────────────────────────────
+  // Le temps déclaré au-delà de la table de Force : les places de `Generateur.assistanceDe`, dans leur ordre, chacune une fois par semaine, là où une séance a le temps. APRÈS
+  // les priorités (la personne les a choisies, elles se servent d'abord). Rien d'autre ne bouge : ni une barre, ni une série de la table. Une place se refuse quand la
+  // séance dépasserait le temps, en a déjà reçu `parSeance`, travaille déjà ce mouvement, ou quand un muscle dépasserait le haut de sa plage ; le jour du soulevé lourd,
+  // jamais un exercice qui charge le bas du dos. Un muscle en priorité passe devant, garde son supplément au-dessus de sa plage et, sans place libre, monte sur l'exercice
+  // que la priorité a déjà posé : le choisir ne donne jamais moins que ne rien choisir.
+  // Rend { routines, groupes: [les groupes servis, dans l'ordre] } ; `groupes` nul : un but sans assistance.
+  function servirLAssistance(routines, ctx) {
+    var G = racine.THGenerateur, cat = ctx.catalogue, A = G.assistanceDe(cat, ctx.entree), rts = racine.THModele.copieProfonde(routines), groupes = [];
+    if (!A) return { routines: rts, groupes: null };
+    var ajoutees = rts.map(function () { return 0; }), choisi = choisisPar(ctx.entree);
+    var souleve = rts.map(function (rt) { return liste(rt.exercices).some(function (l) { return l.lourd && l.motif === 'charniere'; }); });
+    var groupeDe = function (place) { return Object.keys(MOTIFS_DU_GROUPE).filter(function (g) { return MOTIFS_DU_GROUPE[g].indexOf(place[0]) >= 0; })[0]; };
+    // `n` séries de plus d'une ligne de poids `w` : aucun muscle ne passe le haut de sa plage.
+    var dansLesPlages = function (w, n) {
+      var vol = volumeDeLaSemaine(rts, cat);
+      return Object.keys(PLAGES).every(function (g) {
+        var a = PLAGES[g].muscles.reduce(function (m, x) { return Math.max(m, w[x] || 0); }, 0);
+        return a === 0 || totalDuGroupe(vol, PLAGES[g]) + a * n <= PLAGES[g].hi + (choisi(g) ? PRIORITE_PAR_SEMAINE : 0) + 1e-9;
+      });
+    };
+    var aLeTemps = function (r) { return ctx.dureeDe(rts[r]) <= ctx.budgetS; };
+    var monter = function (motif) {
+      return rts.some(function (rt, r) {
+        return rt.exercices.some(function (l) {
+          var w = poidsDe(l, cat), n = Number(l.series);
+          if (l.motif !== motif || !reglable(l)) return false;
+          while (Number(l.series) < SERIES_MAX + PRIORITE_PAR_LIGNE && dansLesPlages(w, 1)) {
+            l.series = Number(l.series) + 1;
+            var vs = volumeDeLaSeance(rt, cat);
+            if (aLeTemps(r) && Object.keys(vs).every(function (m) { return vs[m] <= G.PAR_SEANCE + 1e-9; })) continue;
+            l.series = Number(l.series) - 1;
+            break;
+          }
+          return Number(l.series) > n;
+        });
+      });
+    };
+    var devant = A.places.filter(function (x) { return choisi(groupeDe(x)); });
+    devant.concat(A.places.filter(function (x) { return devant.indexOf(x) < 0; })).forEach(function (place) {
+      var g = groupeDe(place);
+      var l = poserUnePlace(rts, [place[0]], { catalogue: cat, entree: ctx.entree, place: place, permis: function (r, slug) { return !souleve[r] || !G.chargeLeBasDuDos(slug, cat); } }, function (r, ligne, w) {
+        if (ajoutees[r] >= A.parSeance || rts[r].exercices.some(function (x) { return x.motif === place[0]; }) || !dansLesPlages(w, ligne.series)) return false;
+        rts[r].exercices.push(ligne); var tient = aLeTemps(r); rts[r].exercices.pop();
+        return tient;
+      });
+      if (!l && !(choisi(g) && monter(place[0]))) return;
+      if (groupes.indexOf(g) < 0) groupes.push(g);
+      if (!l) return;
+      // À sa place dans la séance : un tirage ajouté passe avant les isolations, le reste de l'ordre ne bouge pas.
+      var r = rts.map(function (rt) { return rt.exercices.indexOf(l) >= 0; }).indexOf(true), ex = rts[r].exercices, rang = function (x) { return G.ROLES.indexOf(x.role); };
+      ajoutees[r] += 1;
+      ex.pop();
+      var i = ex.map(function (x) { return rang(x) > rang(l); }).indexOf(true);
+      ex.splice(i < 0 ? ex.length : i, 0, l);
+    });
+    return { routines: rts, groupes: groupes };
   }
 
   // ── LES PRIORITÉS (23/12/2026, T02 Q25/Q31, simulation des 13 500 programmes) ─────────────────────────────────────────────
@@ -833,7 +895,7 @@
     equilibrerLaSemaine: equilibrerLaSemaine,
     servirLeRepereBas: servirLeRepereBas,
     remplir: remplir,
-    servirLesPriorites: servirLesPriorites,
+    servirLesPriorites: servirLesPriorites, servirLAssistance: servirLAssistance,
     unExerciceExiste: unExerciceExiste, seriesDirectes: seriesDirectes,
     degatDeLaCoupe: degatDeLaCoupe,
     ecartsDe: ecartsDe, seriesParGroupe: seriesParGroupe,

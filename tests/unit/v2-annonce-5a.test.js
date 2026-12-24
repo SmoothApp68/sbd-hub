@@ -208,10 +208,9 @@ describe('I164 — verifierAnnonce relit l’annonce du plan (DISCRIMINANTS)', (
 // ── B4 : la clé du mémo porte le type ──────────────────────────────────────────────────────────────────────
 describe('la clé du mémo de la suite porte le type de série (B4)', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
-  const corps = /function empreinteSerie\(s\) \{([^}]*)\}/.exec(src)[1];
-  test('`empreinteSerie` lit type_serie et hors_calcul en plus de la charge, des reps et de l’effort (plus `au_max_reserve` : « Au max » disparaît, I251)', () => {
-    ['charge_kg', 'reps', 'rpe', 'ressenti', 'type_serie', 'hors_calcul'].forEach((c) => expect([c, corps.indexOf(c) >= 0]).toEqual([c, true]));
-    expect(corps.indexOf('au_max')).toBe(-1);
+  // 24/12/2026 : la clé porte les séries faites de l'exercice, entières ; chaque colonne est jouée dans `v2-suite-et-fin.test.js`.
+  test('la clé de la suite lit les séries faites entières, leur type compris', () => {
+    expect(src).toMatch(/var cleSuite = JSON\.stringify\(\[[^\]]*\bfaites,/);
   });
   test('et la valeur du mémo porte `testConfirme` (le plan le relit par I164)', () => {
     expect(/testConfirme: r\.testConfirme === true/.test(src)).toBe(true);

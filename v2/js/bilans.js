@@ -88,6 +88,19 @@
   function dans(j, f) { return !!f && j >= f.debut && j <= f.fin; }
   // Le lundi de la semaine d'un jour (les semaines du bilan commencent le lundi, comme la semaine de l'app).
   function lundiDe(j) { return Mo().lundiDuJour(j); }
+  // OÙ EN EST LA PERSONNE À LA FIN DE LA PÉRIODE (24/12/2026, deltas/2026-12-24-la-fin-du-film.md) : lu dans les seuls jours de ses séances. L'app ne sait ni pourquoi quelqu'un
+  // ne vient plus, ni s'il s'entraîne ailleurs : ce mot choisit une phrase de fin, il ne s'affiche jamais. Les seuils sont des conventions.
+  var ARRIVE_JOURS = 56, LONGTEMPS_JOURS = 84, RECENTES = 8, RETOUR = 6;
+  function situationDe(jours, debut, fin) {
+    var L = (jours || []).filter(function (j) { return j && j <= fin; }).sort(), ecart = function (a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); };
+    if (!L.length) return null;
+    if (ecart(L[0], fin) < ARRIVE_JOURS) return 'arrive';
+    if (ecart(L[L.length - 1], fin) >= LONGTEMPS_JOURS) return 'longtemps';
+    var de = lundiDe(L[0] > debut ? L[0] : debut), au = lundiDe(fin), S = {};
+    L.forEach(function (j) { var l = lundiDe(j); if (l >= de) S[l] = true; });
+    var actives = Object.keys(S), recentes = actives.filter(function (l) { return ecart(l, au) < 7 * RECENTES; }).length;
+    return actives.length * 2 >= ecart(de, au) / 7 || recentes >= RETOUR ? 'souvent' : 'parfois';
+  }
   function deux(x) { return (x < 10 ? '0' : '') + x; }
   function dernierJour(an, mo) { return new Date(Date.UTC(an, mo, 0)).getUTCDate(); }
 
@@ -360,6 +373,7 @@
     var sortie = { periode: periode, versus: { mode: cmp.mode, moisDeDonnees: cmp.moisDeDonnees, semainesDeDonnees: cmp.semainesDeDonnees,
                                                libelle: cmp.libelle || null },
                    vide: !muscuIci.length };
+    sortie.situation = situationDe(seances.map(function (s) { return s.jour; }), periode.debut, fin);
 
     // Les tonnes, et l'équivalence.
     var vIci = volumeDe(ici), kg = vIci.kg;
@@ -672,6 +686,7 @@
     comparaisonDe: comparaisonDe,
     ECHELLE: ECHELLE,
     objetDesTonnes: objetDesTonnes,
+    situationDe: situationDe,
     faitDeTete: faitDeTete,
     varianteDeCharge: varianteDeCharge,
     get BARRES() { return barres(); }

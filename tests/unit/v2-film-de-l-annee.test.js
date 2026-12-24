@@ -131,3 +131,29 @@ describe('le document et les fichiers', () => {
     expect(lire('js/config.js')).toMatch(/FILM_DE_L_ANNEE_OUVERT: false/);
   });
 });
+
+describe('la phrase de fin suit la situation, sans jamais dire l’absence', () => {
+  const Bilans = require('../../v2/js/bilans.js');
+  const semaines = (de, n, pas) => Array.from({ length: n }, (_, i) => new Date(Date.parse(de) + i * (pas || 1) * 7 * 864e5).toISOString().slice(0, 10));
+  const situation = (jours, fin) => Bilans.situationDe(jours, '2026-01-01', fin || '2026-12-31');
+  test('les situations, aux bords', () => {
+    expect(situation([])).toBeNull();
+    expect(situation(['2026-11-06', '2026-11-20'])).toBe('arrive');                       // 55 jours
+    expect(situation(['2026-11-05', '2026-11-20'])).toBe('parfois');                      // 56 jours, deux semaines sur neuf
+    expect(situation(semaines('2026-01-05', 40))).toBe('longtemps');                      // la dernière le 5 octobre : 87 jours
+    expect(situation(semaines('2026-01-05', 41))).toBe('souvent');                        // 80 jours : on ne le croit pas parti
+    expect(situation(semaines('2025-01-06', 52, 2))).toBe('souvent');                     // une semaine sur deux, l'historique d'avant ne compte pas
+    expect(situation(semaines('2026-01-05', 6).concat(semaines('2026-11-16', 6)))).toBe('souvent');   // un long trou, puis un retour bien lancé
+    expect(situation(semaines('2026-01-05', 12).concat('2026-11-16'))).toBe('parfois');
+    expect(situation(semaines('2026-11-02', 3), '2026-11-20')).toBe('arrive');            // l'année qui court : jusqu'à aujourd'hui
+  });
+  const fin = (s, sur, bilan) => Film.faits(F.vue(sur, Object.assign({ situation: s }, bilan))).fin.map((l) => l[0]).join(' ');
+  test('les phrases, avec un fait à la personne quand il existe', () => {
+    expect(fin('arrive')).toBe('2026, c’était l’échauffement. La suite en 2027.');
+    expect(fin('longtemps')).toMatch(/^La salle est toujours là\. Et tes 110\s?kg aussi\.$/);
+    expect(fin('souvent')).toBe('Rendez-vous en 2027.');
+    expect(fin('parfois')).toMatch(/^Développé couché : 72,5\s?kg\. Et si 2027 allait plus haut \?$/);
+    expect(fin('longtemps', { salleCharge: null }, { avance: null, charge: null })).toBe('La salle est toujours là. À ton rythme.');
+    expect(fin('parfois', { salleCharge: null }, { avance: null, charge: null })).toBe('En 2027, tu peux faire encore mieux.');
+  });
+});

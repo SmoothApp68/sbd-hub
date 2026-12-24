@@ -1,7 +1,7 @@
 // LE FILM : tout est une fonction du temps. dessiner(t) rend l'image de l'instant t, en direct comme à l'export : la vidéo est l'écran, image par image.
 // Le cœur tient ce qui est commun (la nuée, le ciel, le sol, la caméra, l'image). Chaque écran vit dans ecrans/<cle>.js et s'inscrit par Film.ecran({...}).
 var Film = (function () {
-  var DUREE = 50.5, ECRANS = [], CHAPITRES = [], CHOCS = [], PASSAGES = [], FONDS = [], PRISES = [], LUMIERES = [], NUEE = [];
+  var DUREE = 54, ECRANS = [], CHAPITRES = [], CHOCS = [], PASSAGES = [], FONDS = [], PRISES = [], LUMIERES = [], NUEE = [];
   var F = {}, R, scene, cam, U, nuee, geo, cle, contre, courant = -1, W = 2, H = 2, regard = { x: 0, y: 0 }, K = {};
   var lerp = function (a, b, t) { return a + (b - a) * t; }, borne = function (x) { return x < 0 ? 0 : x > 1 ? 1 : x; };
   var part = function (t, a, b) { return borne((t - a) / (b - a)); };

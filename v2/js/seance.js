@@ -2525,6 +2525,7 @@
   // s'écrit sur la ligne. La séance reçue n'est jamais modifiée.
   // 23/12/2026 (SEQ-4) — RIEN NE PART, RIEN NE S'ÉCRIT : la séance est rendue telle quelle, sans geste `raccourci`.
   function appliquerLeRaccourci(seance, reste, applique) {
+    var seriesComptees = function (e) { return (e.series || []).map(racine.THModele.typeLu).filter(racine.THModele.estSerieComptee).length; };
     var gardes = {}, touche = false;
     ((applique && applique.routine && applique.routine.exercices) || []).forEach(function (x) { gardes[x.id] = x; });
     var exos = (seance.exercices || []).map(function (e, i) {
@@ -2536,6 +2537,8 @@
       var exo = copie(e);
       exo.series = (e.series || []).filter(function (q) { return r.lignes.indexOf(q) < 0 || gardees.indexOf(q) >= 0; });
       if (exo.series.length !== (e.series || []).length) touche = true;
+      // Dans le brouillon seulement, comme `allegees` : « Pourquoi » dit alors que c'est la coupe, pas la personne, qui a retiré les séries.
+      if (seriesComptees(exo) < seriesComptees(e)) exo.gardeesParLaCoupe = seriesComptees(exo);
       delete exo.allegees;   // le temps manque : les séries retirées par la décharge ne reviennent plus
       if (x) {
         if (x.groupe_superset !== undefined && x.groupe_superset !== r.groupe_superset) { exo.groupe_superset = x.groupe_superset; touche = true; }

@@ -7760,14 +7760,16 @@
       // Le mot d'ordre se lit sur le RANG (`rangDuReste`, 49-U18) — la même
       // fonction que la phrase grise : « ta dernière série » était écrit
       // d'office ici, et contredisait l'en-tête du couché le 01/10.
+      // 24/12/2026 — « ta charge de travail », le mot de l'app pour le palier : « a pris la majorité de tes séries » était faux à 1 série sur 2 et à 2 sur 4
+      // (`Palier.calculerPalier` : la moitié suffit, trois au plus).
       case 'rejoint':
-        return enKg(c.haut.charge, cH) + ' a pris la majorité de tes séries' + DEUX_POINTS +
+        return enKg(c.haut.charge, cH) + ' est maintenant ta charge de travail' + DEUX_POINTS +
                (c.ligne ? 'une série de plus' : 'ta ' + rangDuReste(f)) + ' passe de ' +
                enKg(f.palierPrecedent, c.ligne ? cite(FAIT, { quoi: 'reste' }) : citeDuReste(f)) + ' à ' +
                enKg(c.haut.charge, cH) + '.';
 
       case 'attend':
-        return enKg(c.haut.charge, cH) + ' a pris la majorité de tes séries. ' +
+        return enKg(c.haut.charge, cH) + ' est maintenant ta charge de travail. ' +
                (c.n - c.haut.k === 1
                  ? 'Ta série restée à ' + enKg(f.palierPrecedent, cite(FAIT, { quoi: 'reste' })) + ' y passera quand tu feras '
                  : 'Tes séries restées à ' + enKg(f.palierPrecedent, cite(FAIT, { quoi: 'reste' })) +
@@ -16386,20 +16388,22 @@
   // 19/12/2026 (décision d'Aurélien, « Pourquoi » dit d'où vient le nombre de séries) — LA LIGNE « SÉRIES » du « Pourquoi » : le nombre de
   // séries de travail d'un exercice vient de la routine, jamais du coach ; la ligne le dit, et dit ce qui l'écarte de la routine (une série
   // de plus acceptée, une série de moins en sèche, la semaine allégée, ou les séries que la personne a ajoutées ou retirées). Des FAITS,
-  // aucun chiffre calculé ici : `f` = `{ deRoutine, routine, seance, plus, moins, allegee, reprise }` (lus par le plan, jamais devinés).
+  // aucun chiffre calculé ici : `f` = `{ deRoutine, routine, seance, legeres, plus, moins, allegee, reprise, allege, peuDeTemps }` (lus par le plan).
   //   deRoutine  la ligne d'exercice vient de la routine (`routine_exercise_id`) ; faux : ajouté ou remplacé dans la séance
-  //   routine    les séries de travail de la routine, figées avec la consigne (`seriesRoutine`, reculs exclus)
-  //   seance     les séries de travail de la séance (reculs exclus)
+  //   routine    les séries de la routine, plus légères comprises, figées avec la consigne (24/12/2026 : sans elles, « 1 série » pour quatre à l'écran)
+  //   seance     les séries de la séance, plus légères comprises
+  //   legeres    combien sont plus légères (les reculs) dans le compte dit : celui de la routine, ou de la séance hors routine
+  //   allege     la série de moins acceptée sur cet exercice (`consigne.alleger`) fait l'écart
+  //   peuDeTemps « J'ai peu de temps » fait l'écart : ce n'est pas la personne qui a retiré les séries une à une
   function pourquoiSeries(f) {
     var o = f || {};
     var n = nombre(o.seance);
     if (n === null || n < 1) return null;
     var s = function (k, c) { return nombreFr(k, regle(c || 'series')) + (k > 1 ? ' séries' : ' série'); };
-    // 24/12/2026 — LES SÉRIES PLUS LÉGÈRES COMPTENT DANS LE NOMBRE DIT : « 4 séries, dont 3 plus légères », jamais « 1 série » quand la routine en a quatre.
-    var leg = nombre(o.legeres);
-    var dont = leg !== null && leg >= 1 ? ', dont ' + (leg === 1 ? 'une plus légère' : nombreFr(leg, regle('series')) + ' plus légères') : '';
+    var l = nombre(o.legeres);
+    var dont = l === null || l < 1 ? '' : l === 1 ? ', dont une plus légère' : ', dont ' + nombreFr(l, regle('series')) + ' plus légères';
     if (o.deRoutine !== true) {
-      return 'Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte ' + s(n) + (dont || ' de travail') + '.';
+      return 'Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte ' + s(n) + ' de travail' + dont + '.';
     }
     var r = nombre(o.routine);
     if (r === null || r < 1) return null;
@@ -16408,6 +16412,8 @@
     // Second lot de la reprise : un fait, ni la durée ni l'absence (CADRAGE §3.1 bis).
     if (o.reprise === true && n < r) return tete + '\u00a0; pour ta reprise, cette séance en garde ' + nombreFr(n, regle('series')) + '.';
     if (o.moins === true && n < r) return tete + '\u00a0; tu as choisi une série de moins jusqu\u2019à la fin de ta sèche\u00a0: ' + nombreFr(n, regle('series')) + '.';
+    if (o.allege === true && n < r) return tete + '\u00a0; la série de moins que tu as acceptée en laisse ' + nombreFr(n, regle('series')) + '.';
+    if (o.peuDeTemps === true && n < r) return tete + '\u00a0; tu as peu de temps\u00a0: cette séance en garde ' + nombreFr(n, regle('series')) + '.';
     if (n === r) return tete + '.';
     if (n > r) {
       if (o.plus === true) return tete + '\u00a0; la série de plus que tu as acceptée en fait ' + nombreFr(n, regle('series')) + '.';

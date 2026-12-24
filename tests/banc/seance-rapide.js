@@ -296,6 +296,9 @@ function config(o) {
 }
 
 // ── Le banc complet en parallèle ────────────────────────────────────────────
+//
+// Chaque section est RÉSISTANTE, comme dans le séquentiel et les parties (24/12/2026) : une exception est un échec compté et nommé, la
+// suivante joue. Avant, la section emportait son groupe entier, sans rapport.
 async function parallele(options) {
   const o = options || {};
   const banc = Sections.lireBanc(o.banc);
@@ -304,7 +307,7 @@ async function parallele(options) {
   const groupes = (o.groupesFixes || repartir(banc, o.groupes || GROUPES, config(o), exclues))
     .map((g) => Object.assign({ prealables: [] }, g));
   const construire = o.construire ||
-    ((g) => Sections.ecrireProgramme(banc, Sections.choisir(banc, g.membres.concat(g.prealables))));
+    ((g) => Sections.ecrireProgramme(banc, Sections.choisir(banc, g.membres.concat(g.prealables)), null, { resistant: true }));
   const debut = Date.now();
   const resultats = await Promise.all(groupes.map((g) => jouer(construire(g), o)));
   const attendues = banc.sections.map((s) => s.id).filter((id) => exclues.indexOf(id) < 0);

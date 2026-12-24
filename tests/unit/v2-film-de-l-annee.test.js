@@ -13,6 +13,7 @@ const Modele = require('../../v2/js/modele.js');
 const Annee = require('../../v2/js/annee.js');
 const Film = require('../../v2/js/annee-film.js');
 const F = require('../banc/fixtures/film-annee.js');
+const PERSONNES = require('../banc/fixtures/film-personnes.js');
 const V2 = path.join(__dirname, '../../v2');
 const lire = (f) => fs.readFileSync(path.join(V2, f), 'utf8');
 const tonnes = (kg, objet) => ({ tonnes: { kg, objet }, tete: { mode: 'tonnes', kg, objet, nonComptees: 0 } });
@@ -47,7 +48,7 @@ describe('les faits du film sont ceux des écrans d’avant', () => {
 
 describe('un disque vaut un poids rond, et le compte tient sur un téléphone', () => {
   test.each([[280000, 100], [431000, 200], [812400, 500], [2900000, 1000], [3420000, 2000], [9800000, 5000]])('%i kg : un disque = %i kg', (kg, u) => {
-    expect(Film.kgParDisque(kg)).toBe(u);
+    expect(Film.kgParPiece(kg, Film.DISQUES_MAX, 10)).toBe(u);
     expect(Math.round(kg / u)).toBeLessThanOrEqual(Film.DISQUES_MAX);
   });
   test('l’écran dit la même unité que le disque gravé et que la légende de l’objet', () => {
@@ -65,24 +66,43 @@ describe('où tombent les médailles : le type de tête, seulement s’il dit qu
   });
 });
 
-describe('sans la scène qu’il faut : `null`, donc les écrans d’avant', () => {
+describe('le film se choisit sur l’année vécue, jamais sur le but coché', () => {
+  const genre = (v) => { const f = Film.faits(v); return f && f.genre; };
   const sans = (cle) => { const b = F.bilan(); b[cle] = null; return F.vue({ bilan: b }); };
-  test.each(['forme', 'calisthenie'])('but %s : son film n’est pas encore validé', (objectif) => { expect(Film.faits(F.vue({ objectif }))).toBeNull(); });
-  test.each(['force', 'muscle', 'les_deux', null])('but %s : le film', (objectif) => { expect(Film.faits(F.vue({ objectif }))).not.toBeNull(); });
-  test('ni avancée, ni charge, ni médaille, ni tonnage', () => {
-    expect(['avance', 'charge', 'tete'].map((c) => Film.faits(sans(c)))).toEqual([null, null, null]);
-    expect(Film.faits(F.vue({ medaillesAnnee: { total: 0, medailles: [] } }))).toBeNull();
+  test.each(PERSONNES.map((p) => [p.cas, p]))('%s', (cas, p) => { expect(genre(p.vue)).toBe(p.film); });
+  test('la même année, quel que soit le but : le même film', () => {
+    ['force', 'muscle', 'les_deux', 'forme', 'calisthenie', null].forEach((objectif) => { expect(genre(F.vue({ objectif }))).toBe('charges'); });
   });
-  test('un objet que le film ne sait pas construire', () => {
-    expect(Film.faits(F.vue({}, tonnes(90000, Object.assign({}, F.OBJET, { cle: 'autocar' }))))).toBeNull();
+  test('il manque une scène au film des charges : « Le poids de l’année », sans cette scène', () => {
+    expect(Film.faits(sans('avance'))).toMatchObject({ genre: 'poids', avance: null, medailles: { n: 48 } });
+    expect(genre(sans('charge'))).toBe('poids');
+    expect(Film.faits(F.vue({ medaillesAnnee: { total: 0, medailles: [] } }))).toMatchObject({ genre: 'poids', medailles: null });
+    expect(genre(F.vue({}, tonnes(90000, Object.assign({}, F.OBJET, { cle: 'autocar' }))))).toBe('poids');
     Film.OBJETS.forEach((o) => { expect(fs.existsSync(path.join(V2, 'annee', o + '.js'))).toBe(true); });
-  });
-  test('ce qui a avancé aux haltères ou au lest ; une pile de machine illisible ou trop haute ; la charge au poids du corps', () => {
-    expect([{ kind: 'halteres', crans: [10, 12] }, { kind: 'lest', disques: [10] }, { kind: 'machine', pas: 5, nb: 1 }, { kind: 'machine', pas: 2, nb: 45 }]
-      .map((salleAvance) => Film.faits(F.vue({ salleAvance })))).toEqual([null, null, null, null]);
-    expect(Film.faits(F.vue({ salleAvance: F.PILE })).avance).toMatchObject({ genre: 'pile', pas: 5, plaques: 20 });
     const b = F.bilan(); b.charge = { slug: 'pompes', nom: 'Pompes', variante: 'corps', kg: null, reps: 30, avant: 20, vie: true };
-    expect(Film.faits(F.vue({ bilan: b }))).toBeNull();
+    expect(genre(F.vue({ bilan: b }))).toBe('poids');
+  });
+  test('ni tonnes, ni deux muscles : les écrans d’avant', () => {
+    expect([genre(sans('tete')), genre(F.vue({}, { zones: F.ZONES.slice(0, 1) }))]).toEqual([null, null]);
+  });
+  test('ce qui a avancé : la pile, la barre, les haltères au pas régulier ; ailleurs, pas de scène', () => {
+    const gain = (salleAvance, de, a) => { const b = F.bilan(); Object.assign(b.avance.choisi, { de, a }); return Film.faits(F.vue({ salleAvance, salleCharge: null, bilan: b })).avance; };
+    expect(gain({ kind: 'halteres', crans: [10, 12, 14, 16] }, 10, 16)).toMatchObject({ genre: 'halteres', crans: 3, de: 10, a: 16, reps: '8 reps' });
+    expect(gain(F.PILE, 30, 45)).toMatchObject({ genre: 'pile', pas: 5, plaques: 20 });
+    expect(gain(F.SALLE, 60, 72.5)).toMatchObject({ genre: 'barre', barre: 20 });
+    expect([{ kind: 'halteres', crans: [10, 12, 15, 16] }, { kind: 'lest', disques: [10] }, { kind: 'machine', pas: 5, nb: 1 }, { kind: 'machine', pas: 2, nb: 45 }].map((x) => gain(x, 10, 16))).toEqual([null, null, null, null]);
+    expect(Film.faits(F.vue({ salleAvance: F.PILE })).avance).toMatchObject({ genre: 'pile', pas: 5, plaques: 20 });
+  });
+  test('« Le poids de l’année » : du moins au plus travaillé, une pièce au poids rond, des milliers de pièces même pour une petite année', () => {
+    PERSONNES.filter((p) => p.film === 'poids').forEach((p) => {
+      const f = Film.faits(p.vue), pct = f.muscles.map((m) => m[1]);
+      expect(pct).toEqual(pct.slice().sort((a, b) => a - b));
+      expect(f.pieces).toBeGreaterThan(3000); expect(f.pieces).toBeLessThanOrEqual(Film.PIECES_MAX);
+      expect(f.unite).toMatch(/^Une plaque ou un haltère = /);
+    });
+  });
+  test('moins d’une demi-heure de cardio : la scène ne se joue pas', () => {
+    expect([20, 65].map((cardio) => Film.faits(F.vue({ salleCharge: null }, { cardio })).cardio)).toEqual([null, 1]);
   });
 });
 
@@ -93,8 +113,8 @@ describe('le document et les fichiers', () => {
     expect(d).not.toMatch(/<style|\sstyle=|\son[a-z]+=|<script>|<img/);
   });
   test('chaque scène chargée par le départ existe, chaque fichier du dossier est chargé', () => {
-    const depart = lire('annee/depart.js'), noms = (/return \[([\s\S]*?)\]\s*\n/.exec(depart)[1].match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
-    const attendus = noms.filter((n) => n !== 'statue-' && n !== 'pile').concat(['statue-homme', 'statue-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css']);
+    const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1], noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
+    const attendus = noms.filter((n) => n !== 'statue-' && n !== 'pile').concat(['lecteur', 'statue-homme', 'statue-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css']);
     expect(scenes.slice().sort()).toEqual([...new Set(attendus)].sort());
   });
   test('rien au démarrage de l’app : ni la coquille du service worker, ni la page', () => {

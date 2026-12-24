@@ -5,7 +5,8 @@
 //     par l'app ; aucune erreur de page, aucun refus de la CSP de l'app ;
 //   · `1` (tout le monde) : cette machine est trop lente, donc l'app joue SEULE les écrans d'avant ;
 //   · une scène qui ne se charge pas : même secours ; un réseau qui pend : « Fermer » reste là ;
-//   · une année que le film ne sait pas dire (un tramway, une pile de médailles vide) : les écrans, sans charger une seule scène ;
+//   · des personnes inventées très différentes (`fixtures/film-personnes.js`) : à chacune son film et ses chapitres, aucun texte ne sort de l'image ;
+//   · une année qu'aucun film ne sait dire : les écrans, sans charger une seule scène ;
 //   · le lien d'essai, dans la vraie app (faux Supabase) : il s'ouvre avant la synchronisation, qui attend sa fermeture ;
 //   · « Voir la suite » : les écrans choisis par la personne (Winter Arc) se jouent après le film ; « Fermer » ferme tout.
 //
@@ -13,7 +14,7 @@
 'use strict';
 const path = require('path'), fs = require('fs'), R = path.join(__dirname, '../..');
 const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
-const Garde = require('./garde-reseau.js'), Verrou = require('./verrou.js'), F = require('./fixtures/film-annee.js');
+const Garde = require('./garde-reseau.js'), Verrou = require('./verrou.js'), F = require('./fixtures/film-annee.js'), PERSONNES = require('./fixtures/film-personnes.js');
 const { U, fauxSupabase } = require('./cibles-44-48.js');
 const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', CAPTURES = process.env.CAPTURES || null;
@@ -79,6 +80,24 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     verifier(!b.erreurs.length, 'toujours aucune erreur', b.erreurs.join(' | '));
     await b.ctx.close();
 
+    console.log('\n══ À CHACUN SON FILM');
+    for (const [i, p] of PERSONNES.entries()) {
+      if (p.film !== 'poids') continue;   // le film des charges vient d'être joué ; les autres années n'ont pas de film
+      b = await ouvrir(Object.assign({}, p.vue, { film: 'essai' }));
+      const ok = await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false);
+      const r = ok && await b.film().evaluate(() => {
+        const c = document.getElementById('c'), dehors = []; let ecrits = 0; Film.taille(180, 320);
+        const ecrire = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (x, X, Y) { const w = this.measureText(x).width, g = this.textAlign === 'center' ? X - w / 2 : X; ecrits++; if (g < 0 || g + w > this.canvas.width) dehors.push(x); return ecrire.apply(this, arguments); };
+        const vues = Film.CHAPITRES.map((x) => { Film.dessiner(x.photo); return { cle: x.cle, url: c.toDataURL('image/jpeg', .8) }; });
+        CanvasRenderingContext2D.prototype.fillText = ecrire; return { vues, dehors, ecrits, suivis: Film.CHAPITRES.every((x, k, l) => x.a > x.de && (!k || Math.abs(l[k - 1].a - x.de) < 1e-6)) };
+      });
+      verifier(ok && !b.erreurs.length && r.vues.map((v) => v.cle).join(' ') === p.scenes && r.suivis, p.cas + ' : ' + p.scenes, b.erreurs.join(' | ') || (r ? r.vues.map((v) => v.cle).join(' ') : 'pas prêt'));
+      if (ok) verifier(r.vues.every((v) => v.url.length > 4000) && new Set(r.vues.map((v) => v.url)).size === r.vues.length && !r.dehors.length && r.ecrits > 6, '   chaque scène dessine, aucun texte coupé', r.dehors.join(' | ') || r.vues.map((v) => v.url.length).join(' '));
+      if (ok && CAPTURES) r.vues.forEach((v, k) => fs.writeFileSync(path.join(CAPTURES, 'personne-' + i + '-' + k + '-' + v.cle + '.jpg'), Buffer.from(v.url.split(',')[1], 'base64')));
+      await b.ctx.close();
+    }
+
     console.log('\n══ LE SECOURS : LES ÉCRANS D’AVANT');
     b = await ouvrir(F.vue({ film: '1' })); const h0 = Date.now();
     verifier(await enEcrans(b.page, 120000) && await b.page.evaluate(() => document.getElementById('annee').dataset.repli) === 'lent', 'un appareil trop lent : l’app y passe seule, avant la première image', await b.page.evaluate(() => document.getElementById('annee').dataset.repli));
@@ -96,7 +115,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     await b.page.waitForFunction(() => document.getElementById('annee').dataset.repli, null, { timeout: 60000 });
     verifier(await croix().catch(() => false), 'il pend encore au retour vers les écrans : « × » aussi');
     await b.ctx.close();
-    b = await ouvrir(F.vue({ film: '1', objectif: 'forme' }));
+    b = await ouvrir(F.vue({ film: '1' }, { zones: F.ZONES.slice(0, 1) }));
     verifier(await enEcrans(b.page, 20000) && b.lus.join() === 'annee-film.js', 'une année sans film : les écrans, et aucune scène chargée', b.lus.join(' '));
     await b.ctx.close();
     b = await ouvrir(F.vue({ film: null }));

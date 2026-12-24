@@ -1,0 +1,27 @@
+// NEUF PERSONNES INVENTÉES, aussi différentes que possible : chacune doit recevoir le film que son année permet, ou les écrans d'avant. Aucun chiffre ne vient de quelqu'un.
+// `film` : le film attendu (`charges`, `poids`, ou null : les écrans d'avant) ; `scenes` : ses chapitres.
+'use strict';
+globalThis.self = globalThis; globalThis.THModele = globalThis.THModele || require('../../../v2/js/modele.js'); globalThis.THBilan = globalThis.THBilan || require('../../../v2/js/bilan.js');
+const Bilans = require('../../../v2/js/bilans.js'), F = require('./film-annee.js');
+const NOMS = { quadriceps: 'Quadriceps', dos: 'Dos', poitrine: 'Pectoraux', epaules: 'Épaules', fessiers_ischios: 'Fessiers et ischios', bras: 'Bras', tronc: 'Abdos', mollets: 'Mollets' };
+const zones = (o) => Object.keys(o).map((cle) => ({ cle, libelle: NOMS[cle], pct: o[cle] }));
+const tete = (kg) => { const objet = Bilans.objetDesTonnes(kg); return { tonnes: { kg, objet }, tete: { mode: 'tonnes', kg, objet, nonComptees: 0 } }; };
+const gain = (nom, de, a, reps) => ({ choisi: { slug: 'x', nom, de, a, reps, jourDe: '2026-03-02', jourA: '2026-11-18' } });
+const medailles = (n, types) => ({ medaillesAnnee: { total: n, exercices: 4, medailles: [{ types: [{ cle: 'reps' }], exercice: 'Presse à Cuisses', charge: 80, reps: 12, jour: '2026-10-09' }] }, repartition: { total: n, types: types || [] } });
+const p = (cas, film, scenes, sur, bilan) => ({ cas, film, scenes, vue: F.vue(sur, bilan) });
+module.exports = [
+  p('homme avancé, grosse année à la barre', 'charges', 'ouverture tonnes muscle avance medailles charge plaque', { objectif: 'force' }),
+  p('femme, la forme, machines et cardio', 'poids', 'tonnes muscle avance cardio medailles plaque', Object.assign({ objectif: 'forme', sexe: 'femme', qui: 'une.personne', salleAvance: { kind: 'machine', pas: 5, nb: 20 } }, medailles(27, [{ cle: 'reps', n: 18 }, { cle: 'serie', n: 5 }])),
+    Object.assign(tete(184300), { cardio: 2540, charge: null, avance: gain('Tirage Poitrine (Machine)', 35, 50, 12), zones: zones({ dos: 22, fessiers_ischios: 18, quadriceps: 15, poitrine: 12, epaules: 11, bras: 10, tronc: 7, mollets: 5 }) })),
+  p('débutante arrivée en novembre, sexe non précisé, sans avancée ni cardio', 'poids', 'tonnes muscle medailles plaque', Object.assign({ objectif: null, sexe: null, qui: '', aujourdhui: '2026-12-24' }, medailles(1)),
+    Object.assign(tete(6200), { cardio: 0, charge: null, avance: null, zones: zones({ quadriceps: 60, dos: 40 }) })),
+  p('homme, haltères à la maison, nom long', 'poids', 'tonnes muscle avance medailles plaque', Object.assign({ objectif: 'muscle', qui: 'alexandre_de_la_montagne_42', salleAvance: { kind: 'halteres', crans: [12, 14, 16, 18, 20] } }, medailles(9)),
+    Object.assign(tete(48700), { cardio: 0, charge: null, avance: gain('Développé Incliné Prise Neutre Unilatéral (Haltères)', 12, 20, 10), zones: zones({ poitrine: 31, bras: 27, epaules: 22, dos: 20 }) })),
+  p('femme, à la barre, première année donc aucune charge à battre', 'poids', 'tonnes muscle avance cardio medailles plaque', Object.assign({ objectif: 'les_deux', sexe: 'femme', qui: 'b' }, medailles(64, [{ cle: 'lourde', n: 40 }, { cle: 'force', n: 12 }])),
+    Object.assign(tete(263000), { cardio: 65, charge: null, avance: gain('Hip Thrust (Barre)', 60, 107.5, 8), zones: zones({ fessiers_ischios: 34, quadriceps: 28, dos: 17, epaules: 12, tronc: 9 }) })),
+  p('très grosse année aux machines, beaucoup de cardio, pile en 7 kg', 'poids', 'tonnes muscle avance cardio medailles plaque', Object.assign({ objectif: 'forme', qui: 'grosse.annee', salleAvance: { kind: 'machine', pas: 7, nb: 16 } }, medailles(212)),
+    Object.assign(tete(1874000), { cardio: 21600, charge: null, avance: gain('Presse à Cuisses', 45, 94, 15), zones: zones({ quadriceps: 40, dos: 25, fessiers_ischios: 20, poitrine: 8, mollets: 4, bras: 2, tronc: 1 }) })),
+  p('juste sous le seuil du film des charges (locomotive)', 'poids', 'tonnes muscle avance plaque', { objectif: 'force', medaillesAnnee: { total: 0, medailles: [] }, repartition: { total: 0, types: [] } }, Object.assign(tete(300000), { cardio: 0 })),
+  p('au poids du corps : des reps, pas de tonnes', null, '', { objectif: 'calisthenie' }, { tonnes: { kg: 900, objet: null }, tete: { mode: 'reps', reps: 9400, series: 700 }, avance: null, charge: null }),
+  p('trois séances dans l’année', null, '', { objectif: 'muscle', medaillesAnnee: { total: 0, medailles: [] } }, Object.assign(tete(3100), { avance: null, charge: null, zones: zones({ dos: 100 }) }))
+];

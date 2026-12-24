@@ -934,6 +934,14 @@ const NOTIONS = [
       raison: 'une lecture directe de la marque `.sans_coach` : passer par `Seance.occurrenceSansCoach` (le prédicat du silence) ou `Seance.occurrenceSansCoachChoisie` (la marque du seul geste)' },
     raison: 'PR 2 : « Sans coach cette fois » n’est plus la marque « douleur » (un fait de santé). Le silence du plan (consigne, lignes, paris, calage, cartes) et la ' +
       'neutralité de la séance-exercice lisent UN prédicat : la marque `sans_coach` (« J\'ai mal » est retiré : une ancienne `sets.douleur` ne se lit plus qu\'en base, comme sans coach).' },
+  { notion: 'la séance RELUE DE LA BASE : elle ne sait plus ce qui était prévu ce jour-là (la base ne garde que les séries validées)', pr: 'correctif 24/12/2026',
+    module: 'seance.js', fonction: 'relueDeLaBase', lecteurs: ['app.js'],
+    par: ['ecartsRoutine'],
+    parAilleurs: { 'app.js': ['ouvrirFicheRoutine'] },
+    interditAilleurs: { motif: /\.\s*relue_de_la_base\b/, sauf: {},
+      raison: 'une lecture directe du fait `.relue_de_la_base` : passer par `Seance.relueDeLaBase`' },
+    raison: 'la question de fin de séance et la fiche de la routine comparent la séance à sa routine : sur une séance relue de la base, ce qui manque n’a pas été ' +
+      'retiré par la personne. UN fait, posé par `reprendre`, UN prédicat ; tout nouveau lecteur qui compare une séance en cours à sa routine le lit.' },
   { notion: 'le repli de la reprise longue (§9.9 : le cran en dessous, 10 % au plus)', pr: '51-U3',
     module: 'moteur.js', fonction: 'repliDeReprise', lecteurs: [],
     par: ['consigneSansPlafond'],

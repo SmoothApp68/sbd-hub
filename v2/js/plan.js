@@ -3176,7 +3176,7 @@
         // séance, hors routine) ; la ligne dit aussi la série de plus, la série de moins, la semaine allégée ou les séries ajoutées / retirées.
         x.series = null;
         if (x.pourquoi && x.consigne) {
-          var tSeries = (x.lignes || []).filter(function (l) { return l.type === 'travail'; }).length;
+          var tSeries = (x.lignes || []).filter(ligneDeTravailPrevue).length;
           var fSeries = { deRoutine: !!exo.routine_exercise_id, seance: tSeries,
             routine: Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? Number(seriesRoutine[slug]) : null,
             plus: !!x.consigne.serieDePlus, moins: !!x.consigne.serieDeMoins, allegee: !!x.consigne.allegee, reprise: !!x.consigne.retourSeries };
@@ -4422,7 +4422,7 @@
     ((plan && plan.exercices) || []).forEach(function (x) {
       var p = x && x.consigne && x.consigne.serieDePlus;
       if (!p) return;
-      var travail = (x.lignes || []).filter(function (l) { return l.type === 'travail'; }).length;
+      var travail = (x.lignes || []).filter(ligneDeTravailPrevue).length;
       if (travail === p.routine) sortie.push(x.iExo);
     });
     return sortie;
@@ -4430,6 +4430,10 @@
 
   // `iExo` (facultatif) : le seul exercice à alléger — celui qu'on vient
   // d'ajouter en pleine semaine allégée (consolidation 4/7). Sans lui, tous.
+  // 24/12/2026 — une ligne prévue « à l'échec », pas encore faite (le pendant de `Modele.estEchecPrevu` sur une ligne du plan : `typeLu` la rend `echec`) : elle est dans le
+  // compte de la routine (`seriesRoutine`), et c'est elle qui part la première quand le coach retire des séries.
+  function ligneAEchecPrevue(l) { return l.type === 'echec' && !l.validee; }
+  function ligneDeTravailPrevue(l) { return l.type === 'travail' || ligneAEchecPrevue(l); }
   function lignesARetirer(plan, iExo) {
     var sortie = [];
     if (!plan) return sortie;
@@ -4449,21 +4453,16 @@
       // lignes de travail couvertes (la grosse série) et les reculs déjà validés, les PREMIERS reculs non validés jusqu'au compte
       // `allegee.series`. Les autres partent. Une ligne validée n'est jamais retirée, et elle compte.
       var lignesX = (x.lignes || []).slice().sort(function (p, q) { return p.iSerie - q.iSerie; });
-      var restantAGarder = 0;
-      if (semaine) {
-        var dejaGardees = lignesX.filter(function (l) {
-          return (l.type === 'travail' && (l.validee || l.role !== 'hors')) || (l.type === 'recul' && l.validee);
-        }).length;
-        var dit = nombre(compte.series);
-        restantAGarder = Math.max(0, (dit === null ? 0 : dit) - dejaGardees);
-      }
-      lignesX.filter(function (l) {
+      // 24/12/2026 — une série prévue à l'échec passe APRÈS tout le reste : elle ne reste que s'il manque des séries au compte (une routine presque toute à l'échec).
+      var dit = semaine ? nombre(compte.series) || 0 : nombre(x.consigne.couvre);
+      var restantAGarder = dit === null ? null : Math.max(0, dit - lignesX.filter(function (l) {
+        return (l.type === 'travail' && (l.validee || l.role !== 'hors')) || (semaine && l.type === 'recul' && l.validee);
+      }).length);
+      var garderUne = function () { if (restantAGarder > 0) { restantAGarder -= 1; return true; } return false; };
+      lignesX.filter(function (l) { return !ligneAEchecPrevue(l); }).concat(restantAGarder === null ? [] : lignesX.filter(ligneAEchecPrevue)).filter(function (l) {
         if (l.validee) return false;
         if (l.role === 'hors' && l.type === 'travail') return true;
-        if (semaine && l.type === 'recul') {
-          if (restantAGarder > 0) { restantAGarder -= 1; return false; }
-          return true;
-        }
+        if ((semaine && l.type === 'recul') || l.type === 'echec') return !garderUne();
         return alleger && l.type === 'degressive';
       }).map(function (l) { return l.iSerie; }).sort(function (a, b) { return b - a; })
         .forEach(function (i) { sortie.push(reprise ? { iExo: x.iExo, iSerie: i, reprise: true } : { iExo: x.iExo, iSerie: i }); });
@@ -5242,11 +5241,12 @@
     ((plan && plan.exercices) || []).forEach(function (x) {
       var m = x && x.consigne && x.consigne.serieDeMoins;
       if (!m || (typeof iExo === 'number' && x.iExo !== iExo)) return;
-      var travail = (x.lignes || []).filter(function (l) { return l.type === 'travail'; });
+      var travail = (x.lignes || []).filter(ligneDeTravailPrevue);
       if (travail.length !== m.routine || m.series >= m.routine) return;
       var libres = travail.filter(function (l) { return !l.validee; });
       if (!libres.length) return;
-      var cible = libres[libres.length - 1];
+      var echecs = libres.filter(ligneAEchecPrevue);   // la série à l'échec part la première
+      var cible = echecs.length ? echecs[echecs.length - 1] : libres[libres.length - 1];
       sortie.push({ iExo: x.iExo, iSerie: cible.iSerie });
     });
     return sortie;
@@ -7049,7 +7049,7 @@
       }
       // 02/12/2026 (décision 134, I19 amendé, aucun numéro de plus) — LE NOMBRE DE SÉRIES POSÉ EST LE NOMBRE ANNONCÉ, reculs compris : T lignes de
       // travail ou de recul, R que la coupe retire, N celles qu'elle ne retire jamais (validées ou couvertes). T − R = max(min(a.series, T), N).
-      var posables = (x.lignes || []).filter(function (l) { return l.type === 'travail' || l.type === 'recul'; });
+      var posables = (x.lignes || []).filter(function (l) { return ligneDeTravailPrevue(l) || l.type === 'recul'; });
       var retirees = {};
       lignesARetirer(plan, x.iExo).forEach(function (r) { retirees[r.iSerie] = true; });
       var posees = posables.filter(function (l) { return retirees[l.iSerie] !== true; }).length;
@@ -7097,7 +7097,7 @@
       if (k.n !== r.series || k.couvre !== r.series) err('la consigne couvre ' + k.couvre + ' série(s), la reprise en annonce ' + r.series);
       if (k.haut) err('une ligne haute à la séance de reprise');
       (x.lignes || []).forEach(function (l) { if (l.role === 'test') err('la série ' + l.iSerie + ' est une ligne de test à la séance de reprise'); });
-      var posables = (x.lignes || []).filter(function (l) { return l.type === 'travail' || l.type === 'recul'; });
+      var posables = (x.lignes || []).filter(function (l) { return ligneDeTravailPrevue(l) || l.type === 'recul'; });
       var retirees = {};
       lignesARetirer(plan, x.iExo).forEach(function (q) { retirees[q.iSerie] = true; });
       var posees = posables.filter(function (l) { return retirees[l.iSerie] !== true; }).length;

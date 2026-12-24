@@ -240,7 +240,7 @@ describe('REP-2 et REP-4 — la carte ne promet que ce que le calcul fera (`char
     const corpus = { seances, series, catalogue: () => CAT, seriesDe: (id) => parSeance[id] || [] };
     const histoire = (slug) => groupes.filter((g) => g.series[0].exercise_slug === slug).sort((a, b) => (a.seance.debut < b.seance.debut ? -1 : 1));
     const ctx = { Profil, Moteur: M, faits: Faits.creer(), Date, profil: profil(cartes), local: { seances, series }, routines: [{ id: 'r', exercices: routine.map((slug) => ({ exercise_slug: slug })) }],
-      Routines: { visibles: (r) => r }, corpus: () => corpus, jourDuJour: () => M.jourCivil(new Date()), reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, dosesMemo: null, appels: 0,
+      Routines: { enService: (r) => r }, corpus: () => corpus, jourDuJour: () => M.jourCivil(new Date()), reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, dosesMemo: null, appels: 0,
       consigneDeLExercice: (slug, plus) => { ctx.appels++; const h = histoire(slug);
         return M.consigneDExercice(h, null, new Date().toISOString(), Object.assign({}, OPTIONS, plus, { seancesSousConsigne: h.map((g) => g.seance.id) })); } };
     vm.createContext(ctx);

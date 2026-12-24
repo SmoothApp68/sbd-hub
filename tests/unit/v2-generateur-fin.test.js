@@ -189,12 +189,13 @@ describe('66D — « Ce que j’ai changé » (changementsDeLApercu), au mot pr�
   const complLeo = () => G.completer(Object.assign(copie(profil_b().entree), { catalogue: DONNEES_66C.catalogue }));
   const assocLeo = () => G.associer(entreeDe(cas('associer-profil_b'))).journal;
 
-  test('Profil B (son complément, puis `associer-profil_b`) : quatre lignes, dans l’ordre des journaux', () => {
+  test('Profil B (son complément, puis `associer-profil_b`) : six lignes, dans l’ordre des journaux', () => {
     const l = G.changementsDeLApercu(complLeo().journal, assocLeo(), {}, identite);
     expect(l.map((x) => x.texte)).toEqual(['DOS A revient.', 'developpe_couche_haltere 3 × 10 dans DOS B.',
       'extension_triceps_poulie_haute 2 × 10 dans DOS B.',
+      'releve_de_jambes_allonge : 2 → 4 séries dans BOOTY B.', 'extension_jambes 3 × 20 dans BOOTY A.',
       'rowing_poulie_assis et developpe_couche_haltere en superset dans DOS B : ≈ 5 min de moins.']);
-    expect(l.map((x) => x.cle)).toEqual(['reprise:DOS A', 'muscle:pectoraux', 'muscle:triceps',
+    expect(l.map((x) => x.cle)).toEqual(['reprise:DOS A', 'muscle:pectoraux', 'muscle:triceps', 'muscle:abdominaux', 'muscle:quadriceps',
       'paire:DOS B:rowing_poulie_assis:developpe_couche_haltere']);
     expect(l.every((x) => x.retire === false)).toBe(true);
   });
@@ -207,6 +208,7 @@ describe('66D — « Ce que j’ai changé » (changementsDeLApercu), au mot pr�
     expect(Semaine.libelleMuscle('pectoraux')).toBe('Pectoraux');
     expect(l.slice(0, -1).map((x) => x.texte)).toEqual(['DOS A revient.',
       'extension_triceps_poulie_haute 3 × 10 dans DOS B.', 'developpe_arnold_haltere 2 × 10 dans DOS B.',
+      'releve_de_jambes_allonge : 2 → 4 séries dans BOOTY B.', 'extension_jambes 3 × 20 dans BOOTY A.',
       'rowing_poulie_assis et developpe_couche_haltere en superset dans DOS B : ≈ 5 min de moins.']);
   });
 

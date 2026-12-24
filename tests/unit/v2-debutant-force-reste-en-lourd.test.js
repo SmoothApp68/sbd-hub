@@ -27,8 +27,9 @@ describe('le débutant en Force reste sur ses séries de 5', () => {
     expect(c.etat).toBe('progression'); expect(c.zone).toBe('lourd'); expect(c.ligne.charge).toBe(42.5);
     expect(consigne(faites(), null).etat).toBe('nouvelle_zone');
   });
-  test('⚠️ DISCRIMINANT — l\'aperçu ne promet ni zones qui changent, ni décharge prévue ; la ligne dit sa zone', () => {
-    const e = { objectif: 'force', jours: 3, materiel: 'salle_complete', anciennete: 'moins_1_an', phase: 'maintien', priorites: [], ecartes: [], faits: {} };
+  // À 2 séances, le débutant a sa propre table (`FAMILLES_DEBUTANT`, soulevé en 1 × 5) : ses barres portent la même zone.
+  test.each([2, 3, 4, 5])('⚠️ DISCRIMINANT — %i séances : l\'aperçu ne promet ni zones qui changent, ni décharge prévue ; la ligne dit sa zone', (jours) => {
+    const e = { objectif: 'force', jours, materiel: 'salle_complete', anciennete: 'moins_1_an', phase: 'maintien', priorites: [], ecartes: [], faits: {} };
     const rs = global.THGenerateur.generer(G.catalogue(G.F.catalogue_ajouts), e);
     const barres = [].concat(...rs.map((r) => r.exercices)).filter((l) => l.lien);
     expect(barres.length).toBeGreaterThan(0);

@@ -112,6 +112,18 @@ describe('B — la session se termine pendant un envoi : la file du disque reste
     expect(b.disque.seance).toEqual({ id: 's2' });
   });
 
+  test('⚠️ DISCRIMINANT — R58-1 : la session finit pendant la réparation de la séance, à l’ouverture : rien ne casse, le disque garde tout', async () => {
+    const b = bacFile();
+    b.base.uuid = () => 'neuf';
+    vm.runInContext(extraire('reparerIdentifiantsManquants'), b.ctx);
+    b.base.sauverSeance = async () => { await tick(); };
+    const reparation = vm.runInContext('reparerIdentifiantsManquants()', b.ctx);
+    await vm.runInContext("viderEtatDuCompte('session')", b.ctx);
+    await expect(reparation).resolves.toBeUndefined();
+    expect(b.disque.attente.map((e) => e.cle)).toEqual(['sessions:s1']);
+    expect(b.disque.seance).toEqual({ id: 's2' });
+  });
+
   test('⚠️ DISCRIMINANT — un geste posé avant que le disque soit relu se fond avec la file, il ne la remplace pas', async () => {
     const b = bacFile();
     b.base.sessionActive = null;

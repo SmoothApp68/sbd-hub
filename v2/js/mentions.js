@@ -7,9 +7,10 @@
   var A_COMPLETER = 'À COMPLÉTER';
   // Le contact de l'éditeur. Tant qu'il vaut le marqueur, rien ne s'affiche à l'écran.
   var CONTACT = 'aurelien.cofypro@gmail.com';   // provisoire (13/12/2026) : Aurélien le remplacera par une adresse dédiée
-  var AGE_MINIMUM = 18;
+  // 24/12/2026 (M71) — l'âge minimum et sa phrase vivent dans `profil.js`, avec la saisie de la date de naissance : une seule source.
+  var AGE_DIT = (racine.THProfil || require('./profil.js')).PHRASE_AGE_MINIMUM;
 
-  var SANTE = 'Trainbase t’aide à t’entraîner, ce n’est pas un avis médical. Avant de commencer ou de reprendre, demande l’avis d’un médecin si tu as une maladie, une blessure, des douleurs, si tu es enceinte ou si tu viens d’accoucher. Arrête la série si tu as mal. L’app est réservée aux personnes de ' + AGE_MINIMUM + ' ans et plus.';
+  var SANTE = 'Trainbase t’aide à t’entraîner, ce n’est pas un avis médical. Avant de commencer ou de reprendre, demande l’avis d’un médecin si tu as une maladie, une blessure, des douleurs, si tu es enceinte ou si tu viens d’accoucher. Arrête la série si tu as mal. ' + AGE_DIT;
 
   // 218 — le crédit des silhouettes du bonhomme des muscles et le texte de leur licence (MIT), à conserver avec elles.
   var LICENCE_SILHOUETTES = [
@@ -186,7 +187,7 @@
   }
 
   var api = { pages: pages, pagesDuWebSeulement: pagesDuWebSeulement, page: page, contactAffichable: contactAffichable, A_COMPLETER: A_COMPLETER,
-              CONTACT: CONTACT, GARMIN_OUVERT: GARMIN_OUVERT, AGE_MINIMUM: AGE_MINIMUM, SANTE: SANTE, LICENCE_SILHOUETTES: LICENCE_SILHOUETTES,
+              CONTACT: CONTACT, GARMIN_OUVERT: GARMIN_OUVERT, SANTE: SANTE, LICENCE_SILHOUETTES: LICENCE_SILHOUETTES,
               LICENCE_THREE: LICENCE_THREE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   racine.THMentions = api;

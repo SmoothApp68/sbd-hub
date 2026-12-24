@@ -884,7 +884,14 @@
     var panneau = el('div', 'ce-sommet-suite');
     panneau.hidden = true;
     var su = s.suite;
-    if (su && su.ouverte) {
+    if (su && su.passage) {
+      // 24/12/2026 — le passage à la barre (l'échelle des jambes) : les mots viennent de `Modele.passageALaCharge`.
+      panneau.appendChild(el('b', null, su.nom));
+      panneau.appendChild(el('span', 'ce-gris', su.fait));
+      panneau.appendChild(el('span', 'ce-gris', su.note));
+      bouton(panneau, 'Voir cet exercice', null, { r: 'suite', vers: su.vers, ouvrir: su.depart }, 'p');
+      bouton(panneau, 'Pas pour moi', null, { r: 'garder' });
+    } else if (su && su.ouverte) {
       panneau.appendChild(el('b', null, su.nom));
       panneau.appendChild(el('span', 'ce-gris', 'Prérequis tenus : ' + su.prerequis.join(', ') + '.'));
       panneau.appendChild(el('span', 'ce-gris', 'Départ prudent : ' + su.nomDepart + ', ajusté en deux séances. Rien n\u2019est ajouté à tes séances avant ton oui.'));
@@ -904,7 +911,7 @@
     var voir = el('button', 'ce-sommet-btn');
     voir.type = 'button';
     voir.appendChild(doc.createTextNode('Voir la suite'));
-    voir.appendChild(el('small', null, 'Une échelle voisine, si un prérequis est tenu.'));
+    voir.appendChild(el('small', null, su && su.passage ? 'Un exercice à la barre.' : 'Une échelle voisine, si un prérequis est tenu.'));
     voir.addEventListener('click', function () { panneau.hidden = !panneau.hidden; });
     actions.appendChild(voir);
     bouton(actions, 'Plus tard', 'Je reviens dans ' + MODELE_SEANCES() + ' séances de cette échelle.', { r: 'plus_tard' });

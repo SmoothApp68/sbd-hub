@@ -70,3 +70,42 @@ test('deux visées à égale distance (8 et 12, pour 10 aujourd’hui) : une sé
   expect(l.cible).toBe(8);
   expect(l.series.filter((x) => x.type_serie === 'recul').map((x) => x.reps)).toEqual([8]);
 });
+
+// L'annonce de fin d'exercice : la série du jour est faite, la prochaine fois n'en a qu'une (hors routine : le compte du jour ; sinon celui de la routine).
+function annonce(seances, faite, deRoutine) {
+  const contrat = seances.map((q, i) => ({ seance: { id: 'h' + i, debut: JOURS[JOURS.length - seances.length + i] + 'T10:00:00Z', fin: JOURS[JOURS.length - seances.length + i] + 'T11:00:00Z' },
+    series: q.map((x, k) => ({ id: 'h' + i + '_' + k, rang: k + 1, type_serie: 'travail', charge_kg: x[0], reps: x[1], rpe: null, ressenti: x[2] || null, douleur: null, validee_a: '2026-12-01T10:00:00Z' })) }));
+  const debut = '2026-12-23T10:00:00Z', opt = { mesure: 'charge_reps', equipement: 'barre', reglage: 'normal' };
+  const c = M.consigneDExercice(contrat, null, debut, opt);
+  let n = 0;
+  const id = () => 's' + (++n);
+  const se = S.ajouterExercice(S.creer({ id: 'S1', userId: 'u', idSerie: id }), 'x', id, { series: 1 }), exo = se.exercices[0];
+  Object.assign(exo.series[0], { charge_kg: faite[0], reps: faite[1], ressenti: faite[2] || null, validee_a: '2026-12-23T10:05:00Z' });
+  if (deRoutine) exo.routine_exercise_id = 'r1';
+  const u = M.suiteDExercice(contrat, { seance: { id: 'S1', debut }, series: [Object.assign({}, exo.series[0], { rang: 1 })] }, null, debut, opt);
+  const e = { seance: { id: 'S1', debut, edition: false, exercices: se.exercices }, consignes: { x: c }, reglage: 'normal', paris: [],
+    suites: { x: { consigne: u.apres.consigne, cranSuivant: u.cranSuivant } }, escalier: { seriesRoutine: deRoutine ? { x: deRoutine } : {} },
+    catalogue: { x: { equipement: 'barre', mesure: 'charge_reps', pas: 2.5 } } };
+  const p = T.planDeSeance(e);
+  expect(T.verifierPlan(p, e).erreurs.filter((t) => /I16[24]|I26/.test(t))).toEqual([]);
+  return sp(p.exercices[0].constat.suite);
+}
+
+test('⚠️ l’annonce ne demande jamais une série « sans marge » : c’est la série d’aujourd’hui qui l’était', () => {
+  expect(annonce([[[80, 9]]], [80, 10, 'reste_0'])).toBe('La prochaine fois : tu restes à 80 kg × 10, ta série était sans marge.');
+});
+
+test('⚠️ l’annonce d’un test ne parle que de la série qui viendra ; la routine qui en compte trois garde ses mots', () => {
+  const h = [[[80, 12]]], fait = [80, 12, 'reste_2'];
+  const une = annonce(h, fait);
+  expect(une).toMatch(/^La prochaine fois : ≈ 82,5 kg × \d+\.$/);
+  expect(annonce(h, fait, 1)).toBe(une);
+  expect(annonce(h, fait, 3)).toMatch(/puis ≈ 82,5 kg × \d+ sur la dernière série\.$/);
+});
+
+test('⚠️ « Pourquoi » : « Ta série … laissait 3 en réserve », « ta série passe à » sans majuscule au milieu de la phrase', () => {
+  const une = plan([[[80, 10, 'reste_3_plus']]], 'normal', 4, 3);
+  expect(une.pourquoi).toContain('Ta série, 80 kg × 10, laissait 3 en réserve');
+  expect(plan([[[80, 10], [80, 10, 'reste_3_plus']]], 'normal', 4, 3).pourquoi).toContain('Ta dernière série, 80 kg × 10, laissait 3 en réserve');
+  expect(plan(vingtPlus(2, 10), 'normal', 4, 3).pourquoi).toContain('82,5 kg est maintenant ta charge de travail : ta série passe à 82,5 kg.');
+});

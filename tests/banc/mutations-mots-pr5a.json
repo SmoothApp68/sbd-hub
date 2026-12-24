@@ -18,8 +18,8 @@
  {
   "nom": "mots-5a-la-cause-sur-une-rep-de-plus",
   "fichier": "v2/js/moteur.js",
-  "ancien": "if (v.verbe === VERBES.MONTE_REPS) return dePlusDuVerbe(v) + ', ' + ligneDeLaConsigne(c, nat);",
-  "nouveau": "if (v.verbe === VERBES.MONTE_REPS) return dePlusDuVerbe(v) + ', ' + ligneDeLaConsigne(c, nat) + (v.sansMarge ? ', la dernière sans marge' : '');",
+  "ancien": "if (v.verbe === VERBES.MONTE_REPS) return dePlusDuVerbe(v, false, uneSerie(c)) + ', ' + ligneDeLaConsigne(c, nat);",
+  "nouveau": "if (v.verbe === VERBES.MONTE_REPS) return dePlusDuVerbe(v, false, uneSerie(c)) + ', ' + ligneDeLaConsigne(c, nat) + (v.sansMarge ? ', la dernière sans marge' : '');",
   "banc": "aucun",
   "unitaires": ["tests/unit/v2-annonce-5a.test.js"]
  },

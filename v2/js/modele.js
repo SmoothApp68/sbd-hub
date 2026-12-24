@@ -530,6 +530,9 @@
   // (`plan.js`) l'écrit sur chacune de ses lignes : aucun invariant ne compare `type_serie` à `'echec'`.
   // 193-1 : une série de recul se lit `recul` (elle est du travail, mais la consigne ne la couvre pas : ligne `hors`, comme une dégressive).
   function typeLu(serie) { return estRecul(serie) ? 'recul' : (estTravail(serie) ? 'travail' : typeDe(serie)); }
+  // 24/12/2026 — les séries que la personne COMPTE à l'écran, d'après leur type lu : ordinaires, plus légères, à l'échec, une tentative manquée comprise (elle
+  // est là, ni ajoutée ni retirée). Pas le volume (`compteAuVolume`) : le nombre que « Pourquoi » compare à la routine.
+  function estSerieComptee(type) { return type === 'travail' || type === 'recul' || type === 'echec'; }
 
   // UN EXERCICE « FAIT » (PR 6, décision du 02/10/2026) : au moins une série
   // de travail, cardio compris — le tapis est un exercice fait. Un exercice où
@@ -5027,7 +5030,7 @@
     restPauseDe: restPauseDe,
     estAccentAllonge: estAccentAllonge, seriesDeLaLigne: seriesDeLaLigne,
     typeDe: typeDe,
-    typeLu: typeLu,
+    typeLu: typeLu, estSerieComptee: estSerieComptee,
     exercicesFaits: exercicesFaits,
     nombre: nombre,
     charge: charge,

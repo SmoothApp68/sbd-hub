@@ -1,0 +1,92 @@
+[
+  {
+    "nom": "routine-sans-les-legeres",
+    "fichier": "v2/js/plan.js",
+    "ancien": "var routineX = baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]), alX",
+    "nouveau": "var routineX = nombre(seriesRoutine[slug]), alX",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "seance-sans-les-legeres",
+    "fichier": "v2/js/plan.js",
+    "ancien": "return racine.THModele.estSerieComptee(l.type); }).length;",
+    "nouveau": "return ligneDeTravailPrevue(l); }).length;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "legeres-jamais-dites",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "var dont = l === null || l < 1 ? ''",
+    "nouveau": "var dont = true ? ''",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "peu-de-temps-toujours",
+    "fichier": "v2/js/plan.js",
+    "ancien": "peuDeTemps: seriesDuRaccourci(e.raccourci, exo) === tSeries",
+    "nouveau": "peuDeTemps: !!e.raccourci",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "alleger-toujours",
+    "fichier": "v2/js/plan.js",
+    "ancien": "allege: !!alX && routineX - tSeries === alX.routine - alX.series,",
+    "nouveau": "allege: !!alX,",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-alleger.test.js"
+    ]
+  },
+  {
+    "nom": "legeres-de-la-seance-en-routine",
+    "fichier": "v2/js/plan.js",
+    "ancien": "legeres: deRoutineX && !egalesX ? nombre(reculsRoutine[slug]) : legeresX,",
+    "nouveau": "legeres: legeresX,",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "egales-encore-legeres",
+    "fichier": "v2/js/plan.js",
+    "ancien": "legeresX === 0 && tSeries >= routineX;",
+    "nouveau": "false;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "manquee-dite-retiree",
+    "fichier": "v2/js/modele.js",
+    "ancien": "type === 'recul' || type === 'echec'; }",
+    "nouveau": "type === 'recul'; }",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "coupe-en-seance-pas-notee",
+    "fichier": "v2/js/seance.js",
+    "ancien": "exo.gardeesParLaCoupe = seriesComptees",
+    "nouveau": "exo.inconnu = seriesComptees",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  }
+]

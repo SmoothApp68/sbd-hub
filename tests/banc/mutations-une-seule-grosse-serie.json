@@ -28,5 +28,25 @@
   "unitaires": [
    "tests/unit/v2-une-seule-grosse-serie-phrases.test.js"
   ]
+ },
+ {
+  "nom": "annonce-sans-marge-comme-une-consigne",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "v.sansMarge.seule ? ', ta série était sans marge' : ditSansMarge(v.sansMarge)",
+  "nouveau": "ditSansMarge(v.sansMarge)",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-grosse-serie-phrases.test.js"
+  ]
+ },
+ {
+  "nom": "suite-jamais-seule",
+  "fichier": "v2/js/plan.js",
+  "ancien": "return n === 1 ? Object.assign({}, suite,",
+  "nouveau": "return n === 0 ? Object.assign({}, suite,",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-grosse-serie-phrases.test.js"
+  ]
  }
 ]

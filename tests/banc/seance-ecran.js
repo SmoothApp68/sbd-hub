@@ -29441,6 +29441,17 @@ const SETS_IMPORTES = [
         await jusqua(() => page.evaluate(() => !document.querySelector('#feuille-contenu .assistant-attente')), 8000);
         return appels160() === avantDouleur + 1;
       })(), String(appels160()));
+    ok('[DC160] DISCRIMINANT — un prénom, une ville et une charge hors de la consigne restent sur le téléphone ; l’écran garde la question tapée',
+      await (async () => {
+        const avant = appels160(), tapee = 'Julie fait 140 kg à Lyon, pourquoi pas moi ?';
+        await page.fill('#feuille-contenu .assistant-champ input', tapee);
+        await page.press('#feuille-contenu .assistant-champ input', 'Enter');
+        await jusqua(() => appels160() === avant + 1, 8000);
+        await jusqua(() => page.evaluate(() => !document.querySelector('#feuille-contenu .assistant-attente')), 8000);
+        const partie = (A160.appels[avant] || { corps: {} }).corps.question || '';
+        A160.appels.pop();
+        return /pourquoi pas moi/.test(partie) && !/julie|lyon|140/i.test(partie) && sp160((await textes160('.assistant-q')).slice(-1)[0]) === tapee;
+      })(), String(appels160()));
     await page.fill('#feuille-contenu .assistant-champ input', 'mon genou qui craque');
     await page.press('#feuille-contenu .assistant-champ input', 'Enter');
     await jusqua(() => page.evaluate((s) => Array.from(document.querySelectorAll('#feuille-contenu .assistant-r'))

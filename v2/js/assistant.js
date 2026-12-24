@@ -230,7 +230,7 @@
   var TEXTES = {
     bouton: 'Demander au coach',
     reglage: 'Accord pour « Demander au coach »',
-    reglageAide: 'Ta question et la consigne de l’exercice partent à une IA. Coupé, rien ne part.',
+    reglageAide: 'Les mots d’entraînement de ta question et la consigne de l’exercice partent à une IA. Coupé, rien ne part.',
     parJour: MAX_PAR_JOUR + ' messages au coach par jour',
     horsLigne: 'Demande le réseau',
     mention: 'Rédigé par une IA à partir de la consigne du coach.',
@@ -241,9 +241,9 @@
     bloquee: 'Je n’ai pas de réponse sûre : regarde la feuille Pourquoi.',
     accordTitre: 'Avant ta première question',
     accord: [
-      ['Pour rédiger la réponse, ', 'ta question et la consigne de cet exercice', ' (charges, reps, tes 3 dernières séances) partent chez ', 'Anthropic, aux États-Unis', '.'],
+      ['Pour rédiger la réponse, ', 'les mots d’entraînement de ta question et la consigne de cet exercice', ' (charges, reps, tes 3 dernières séances) partent chez ', 'Anthropic, aux États-Unis', '.'],
       ['', 'Rien qui t’identifie', ' : ni nom, ni pseudo, ni date. Anthropic ne s’en sert pas pour entraîner ses modèles.'],
-      ['', 'Une question de santé ne part jamais', ' : l’app n’y répond pas.'],
+      ['', 'Une question de santé ne part jamais', ' : l’app n’y répond pas. Ce que tu dis d’autre reste sur ton téléphone.'],
       ['La réponse ', 'explique', ' la consigne ; elle ne la change jamais.'],
       [CONSERVATION.questions + ', pour améliorer les réponses.']
     ],

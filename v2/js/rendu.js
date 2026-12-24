@@ -6675,6 +6675,7 @@
         return;
       }
       fil.appendChild(el('div', 'assistant-r' + (b.local ? ' local' : ''), b.r));
+      if (b.note) fil.appendChild(el('div', 'assistant-mention', b.note));
       if (!b.local) fil.appendChild(el('div', 'assistant-mention', vue.mention));
     });
     cible.appendChild(fil);

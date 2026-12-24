@@ -180,24 +180,31 @@ describe('test 10 — pseudo déjà pris → deux alternatives NEUTRES (décisio
   });
 });
 
-describe('le bouton d’inscription', () => {
+describe('ce qui manque à l’inscription', () => {
   const OK = { pseudo: 'melanie', email: 'm@x.fr', mdp: 'motdepasse1', pseudoPris: false, age18: true };
 
-  test('s’allume quand les trois champs tiennent', () => {
-    expect(Profil.inscriptionPrete(OK)).toBe(true);
+  test('rien, quand les champs tiennent', () => {
+    expect(Profil.manquesInscription(OK)).toEqual({});
   });
 
   // ⚠️ « On ne sait pas » NE RETIENT PERSONNE. C'est la conséquence directe du
   // troisième état : puisque la base ne peut pas répondre aujourd'hui, exiger
   // un « libre » explicite rendrait l'inscription IMPOSSIBLE.
-  test('s’allume aussi quand la base n’a pas pu répondre', () => {
-    expect(Profil.inscriptionPrete(Object.assign({}, OK, { pseudoPris: null }))).toBe(true);
+  test('rien non plus quand la base n’a pas pu répondre', () => {
+    expect(Profil.manquesInscription(Object.assign({}, OK, { pseudoPris: null }))).toEqual({});
   });
 
-  test('reste éteint sur un pseudo pris, un e-mail bancal, un mot de passe court', () => {
-    expect(Profil.inscriptionPrete(Object.assign({}, OK, { pseudoPris: true }))).toBe(false);
-    expect(Profil.inscriptionPrete(Object.assign({}, OK, { email: 'melanie' }))).toBe(false);
-    expect(Profil.inscriptionPrete(Object.assign({}, OK, { mdp: 'court' }))).toBe(false);
+  test('un pseudo pris, un e-mail bancal, un mot de passe court : chacun dit sa phrase, et lui seul', () => {
+    const m = (o) => Profil.manquesInscription(Object.assign({}, OK, o));
+    expect(m({ pseudoPris: true })).toEqual({ pseudo: expect.stringMatching(/^Déjà pris/) });
+    expect(m({ email: 'melanie' })).toEqual({ email: 'Cette adresse n’est pas complète.' });
+    expect(m({ mdp: 'sept777' })).toEqual({ mdp: Profil.MDP_MIN + ' caractères minimum.' });
+  });
+
+  test('un formulaire vide : les quatre phrases', () => {
+    const m = Profil.manquesInscription({});
+    expect(Object.keys(m)).toEqual(['pseudo', 'email', 'mdp', 'age18']);
+    Object.keys(m).forEach((k) => expect(m[k].length).toBeGreaterThan(0));
   });
 });
 
@@ -328,6 +335,16 @@ describe('test 7 — le questionnaire est une règle de routage', () => {
       expect(Profil.doitOuvrirQuestionnaire(p, false)).toBe(false);
       expect(Profil.questionnaireAFaire(p)).toBe(false);
     });
+  });
+
+  // M62 — un nouveau téléphone : « déjà ouvert ici » y est faux, mais le programme, lui, est en base.
+  test('un programme déjà choisi ou construit : rien ne s’ouvre tout seul, le bandeau reste', () => {
+    [{ programme_choix: 'construis' }, { programme_construit_le: '2026-12-20T09:00:00.000Z' }].forEach((o) => {
+      const p = Object.assign({ questionnaire_fait_le: null, programme_choix: null, programme_construit_le: null }, o);
+      expect(Profil.doitOuvrirQuestionnaire(p, false)).toBe(false);
+      expect(Profil.questionnaireAFaire(p)).toBe(true);
+    });
+    expect(Profil.doitOuvrirQuestionnaire({ questionnaire_fait_le: null, programme_choix: null, programme_construit_le: null }, false)).toBe(true);
   });
 
   test('« déjà ouvert sur cet appareil » le ferme, mais le bandeau et la ligne le proposent encore', () => {

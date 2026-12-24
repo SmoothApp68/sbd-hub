@@ -44,7 +44,7 @@ describe('un disque vaut un poids rond, et le compte tient sur un téléphone', 
   });
   test('l’écran dit la même unité que le disque gravé et que la légende de l’objet', () => {
     const f = Film.faits(F.vue({}, tonnes(431000, F.LOCOMOTIVE)));
-    expect([f.disques, f.disque, f.gravure, f.objet.disques, f.objet.note]).toEqual([2155, 'Un disque = 200 kg', '200 KG', 350, 'une locomotive diesel ≈ 70 t, soit 350 disques']);
+    expect([f.disques, f.disque, f.gravure, f.objet.disques, f.objet.note]).toEqual([2155, 'Un disque = 200\u00a0kg', '200\u00a0KG', 350, 'une locomotive diesel ≈ 70 t, soit 350 disques']);
   });
 });
 

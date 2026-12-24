@@ -20,8 +20,8 @@
   function kgParDisque(kg) {
     for (var dix = 10; ; dix *= 10) for (var i = 0; i < 3; i++) { var u = [1, 2, 5][i] * dix; if (Math.round(kg / u) <= DISQUES_MAX) return u; }
   }
-  function poidsDit(kg) { return kg === 1000 ? 'une tonne' : kg > 1000 ? kg / 1000 + ' tonnes' : kg + ' kg'; }
-  function poidsGrave(kg) { return kg === 1000 ? '1 TONNE' : kg > 1000 ? kg / 1000 + ' TONNES' : kg + ' KG'; }
+  function poidsDit(kg) { return kg === 1000 ? 'une tonne' : kg > 1000 ? kg / 1000 + ' tonnes' : M().kgTexte(kg); }
+  function poidsGrave(kg) { return kg === 1000 ? '1 TONNE' : poidsDit(kg).toUpperCase(); }
   // Le type que les médailles portent le plus : rien s'il y a égalité en tête, ou trop peu de médailles pour que ça dise quelque chose.
   function typeDeTete(r) {
     var t = r && r.types || [], a = t[0], b = t[1];

@@ -1,6 +1,6 @@
 # Le film de l'année
 
-Complète : BILANS-V2.md
+Complète : BILANS-V1.md · BILANS-V2-DELTA-BROUILLON.md
 
 Décision d'Aurélien (24/12/2026, 1 h 03) : la maquette du film est validée, il va dans l'app, et les écrans d'avant restent en secours.
 

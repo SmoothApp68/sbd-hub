@@ -10,7 +10,7 @@
   function disques(f) {
     if (f.avance.genre === 'pile') f.avance.pile = THRendu.pile(f.avance.de, f.avance.a, f.avance.pas, f.avance.plaques);
     POIDS.barre.forEach(function (k) { var x = f[k]; if (x.genre !== 'barre') return; x.avant = THRendu.disquesPour((x.de - x.barre) / 2, x.disques); x.plus = THRendu.disquesPour((x.a - x.de) / 2, x.disques); if (!x.plus.length) throw new Error('aucun disque ne dit cet écart'); });
-    f.heros = Math.max.apply(null, f.charge.avant.concat(f.charge.plus)).toString().replace('.', ',') + ' KG';
+    f.heros = THModele.kgTexte(Math.max.apply(null, f.charge.avant.concat(f.charge.plus))).toUpperCase();
   }
   function scenes(f) {
     return ['statue-' + f.sexe, f.objet.genre, 'formes', 'objets', 'film', 'barres', 'ecran-ouverture', 'ecran-tonnes', 'ecran-muscle', f.avance.genre === 'pile' ? 'ecran-pile' : 'ecran-avance', 'ecran-medailles', 'ecran-charge', 'ecran-plaque', 'heros', 'son', 'lecteur']

@@ -11562,6 +11562,14 @@
     return g;
   }
 
+  // Ce qu'une réponse change dans le programme, sous la réponse touchée (le but).
+  function detailDOption(texte) {
+    var d = el('span', 'opt-detail');
+    d.appendChild(el('span', 'opt-detail-t', 'Dans ton programme'));
+    d.appendChild(el('span', '', texte));
+    return d;
+  }
+
   function blocOptions(b, a) {
     var g = el('div', 'q-options');
     b.options.forEach(function (o) {
@@ -11574,6 +11582,7 @@
       n.appendChild(el('span', 'q-opt-t', o.libelle));
       if (conseillee) n.appendChild(el('span', 'reco-tag', 'Conseillé'));
       if (o.sous) n.appendChild(el('span', 'q-sous', o.sous));
+      if (on && o.detail) n.appendChild(detailDOption(o.detail));
       n.addEventListener('click', function () { a.surChoix(b.cle, o.cle); });
       g.appendChild(n);
       // Une réponse qui DEMANDE combien (60-2c, « Moins en ce moment ») : ses puces s'ouvrent
@@ -11788,6 +11797,7 @@
       b.dataset.cle = String(o.cle);
       var t = el('span', 'choix-t', o.libelle);
       if (o.sous) t.appendChild(el('small', '', o.sous));
+      if (o.detail && o.cle === vue.valeur) t.appendChild(detailDOption(o.detail));
       b.appendChild(t);
       if (estConseillee(vue.reco, o.cle)) { b.classList.add('reco'); b.appendChild(el('span', 'reco-tag', 'Conseillé')); }
       // La coche dit ce qui est en vigueur. Sans elle, une liste de huit durées

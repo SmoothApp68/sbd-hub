@@ -23,18 +23,20 @@ function etat(o) {
 }
 // Les espaces ordinaires seulement : l'espace fine et l'insécable font partie des textes.
 const texte = (n) => n.textContent.replace(/[ \t\n]+/g, ' ').trim();
-function accueil(e, proches) {
+// `mots` (24/12/2026, succès insolites) : le nom du titre porté et le mot de droite des portes Insolites et Titres, reçus tout faits.
+function accueil(e, proches, mots) {
   const c = document.createElement('div');
-  Rendu.rendreJeuAccueil(c, { etat: e, jauge: 0.4, proches: proches || [], nombreDeMuscles: 9,
-    surMuscles() {}, surSucces() {}, surDeblocages() {} });
+  Rendu.rendreJeuAccueil(c, Object.assign({ etat: e, titre: null, insolites: '0 sur 35', titres: '', jauge: 0.4, proches: proches || [], nombreDeMuscles: 9,
+    surMuscles() {}, surSucces() {}, surInsolites() {}, surTitres() {}, surDeblocages() {} }, mots));
   return c;
 }
 
 describe('l’accueil du jeu — les textes', () => {
-  test('le niveau : « niveau N+1 dans R points », R arrondi à l’entier SUPÉRIEUR, le titre s’il y en a un', () => {
-    const c = accueil(etat({ niveau: { niveau: 87, prochain: 759.2 }, titre: 'polyvalent' }));
-    expect(texte(c)).toContain('Niveau 87 · Polyvalent');
+  test('le niveau : « niveau N+1 dans R points », R arrondi à l’entier SUPÉRIEUR, le titre PORTÉ s’il y en a un', () => {
+    const c = accueil(etat({ niveau: { niveau: 87, prochain: 759.2 }, titre: 'polyvalent' }), null, { titre: 'Mode bourrin' });
+    expect(texte(c.querySelector('.j-tete'))).toBe('Niveau 87 · Mode bourrin');   // le nom reçu, jamais celui que l'état calcule
     expect(texte(c)).toContain('niveau 88 dans 760 points');
+    expect(texte(accueil(etat({ niveau: { niveau: 87 } })).querySelector('.j-tete'))).toBe('Niveau 87');
   });
 
   test('un reste de 1 : le singulier ; un reste entier ne monte pas d’un cran', () => {
@@ -74,9 +76,13 @@ describe('l’accueil du jeu — les textes', () => {
       .toEqual(['Semaines actives : 26dans 1 semaine', 'Randonnée : 250 kmdans 93 km', 'Découverte : 25 exercicesdans 1 exercice']);
   });
 
-  test('les trois portes', () => {
-    const t = Array.from(accueil(etat({ succes: { nombre: 69, points: 1365 } })).querySelectorAll('.j-porte')).map(texte);
-    expect(t).toEqual(['Muscles9›', 'Succès69 · 1 365 points›', 'Déblocagescadres›']);
+  test('les cinq portes, chacune la sienne', () => {
+    const appels = [], sur = {};
+    ['surMuscles', 'surSucces', 'surInsolites', 'surTitres', 'surDeblocages'].forEach((k) => { sur[k] = () => appels.push(k); });
+    const portes = Array.from(accueil(etat({ succes: { nombre: 69, points: 1365 } }), null, Object.assign({ insolites: '2 à retourner', titres: 'Mode bourrin' }, sur)).querySelectorAll('.j-porte'));
+    expect(portes.map(texte)).toEqual(['Muscles9›', 'Succès69 · 1 365 points›', 'Insolites2 à retourner›', 'TitresMode bourrin›', 'Déblocagescadres›']);
+    portes.forEach((p) => p.click());
+    expect(appels).toEqual(Object.keys(sur));
   });
 });
 
@@ -105,21 +111,15 @@ describe('les vues Muscles, Succès, Déblocages', () => {
     expect(texte(c.querySelector('[data-muscle="tronc"]'))).toContain('niveau 1 dans 1 point');
   });
 
-  test('Succès : « obtenus / total · prochain », les caps sans total, les titres', () => {
+  test('Succès : « obtenus / total · prochain », les caps sans total ; les titres ont leur écran (24/12/2026)', () => {
     const c = document.createElement('div');
     Rendu.rendreJeuSucces(c, { etat: etat({ succes: { nombre: 69, points: 1365 } }),
       categories: [{ cle: 'seances', obtenus: 5, total: 6, prochain: 1000 }, { cle: 'decouverte', obtenus: 4, total: 4, prochain: null },
         { cle: 'rando', obtenus: 2, total: 5, prochain: 250 }, { cle: 'cap', obtenus: 21, total: null, prochain: null }],
-      raretes: [{ rarete: 'commun', points: 10 }, { rarete: 'majeur', points: 100 }],
-      titres: [{ cle: 'equilibre', niveau: 10, obtenu: true, affiche: false, manque: null },
-        { cle: 'polyvalent', niveau: 20, obtenu: true, affiche: true, manque: null },
-        { cle: 'athlete', niveau: 30, obtenu: false, affiche: false, manque: { cle: 'tronc', niveau: 22 } },
-        { cle: 'collectionneur', succes: 50, obtenu: true, affiche: false, manque: null }] });
+      raretes: [{ rarete: 'commun', points: 10 }, { rarete: 'majeur', points: 100 }] });
     expect(Array.from(c.querySelectorAll('.j-cat')).map(texte)).toEqual(['Séances5 / 6 · prochain : 1 000',
       'Découverte4 / 4', 'Randonnée2 / 5 · prochain : 250 km', 'Caps ronds21']);
-    const t = Array.from(c.querySelectorAll('.j-titres .j-ligne')).map(texte);
-    expect(t).toEqual(['Équilibrétous les muscles à 10 · ✓', 'Polyvalent · affichétous les muscles à 20 · ✓',
-      'Athlètetous les muscles à 30 · Abdos à 22', 'Collectionneur50 succès · ✓']);
+    expect(c.querySelector('.j-titres')).toBeNull();
   });
 
   test('Déblocages : les cadres et leur condition, rien sur des gels', () => {
@@ -134,9 +134,9 @@ describe('les vues Muscles, Succès, Déblocages', () => {
 });
 
 describe('le Profil (§9.3)', () => {
-  const bandeau = (e) => {
+  const bandeau = (e, titre) => {
     const rond = document.createElement('div'), ligne = document.createElement('div');
-    Rendu.rendreBandeauJeu(rond, ligne, e, 'A');
+    Rendu.rendreBandeauJeu(rond, ligne, e, 'A', titre || null);
     return { rond, ligne };
   };
 
@@ -148,8 +148,8 @@ describe('le Profil (§9.3)', () => {
     expect(b.ligne.textContent).toBe('');
   });
 
-  test('jeu allumé : l’hexagone du niveau dans son cadre, « Polyvalent · niveau 87 »', () => {
-    const b = bandeau(Object.assign(etat({ niveau: { niveau: 87 }, titre: 'polyvalent' }), { cadre: 'or' }));
+  test('jeu allumé : l’hexagone du niveau dans son cadre, le titre porté, « Polyvalent · niveau 87 »', () => {
+    const b = bandeau(Object.assign(etat({ niveau: { niveau: 87 } }), { cadre: 'or' }), 'Polyvalent');
     expect(b.rond.className).toBe('p-rond-jeu cadre-or');
     expect(b.rond.querySelector('.j-cadre .j-hex.r-4').textContent).toBe('87');
     expect(b.ligne.hidden).toBe(false);

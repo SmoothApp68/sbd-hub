@@ -19,6 +19,7 @@ const EXCEPTIONS = [
   { re: /La prochaine fois que tu feras /, raison: 'bilan.js, « Point de départ » (23/12/2026) : la première séance de la personne, une phrase fixe sans exercice, charge ni consigne' },
   { re: /, dès la prochaine séance\./, raison: 'moteur.js, la carte des séries plus légères repliée après « Oui » (M49, 23/12/2026) : elle dit quand la routine choisie prend effet, sans charge ni consigne' },
   { re: /'Ta prochaine séance, ' \+ nom|reste ta prochaine séance\./, raison: 'deraille.js, « Copier la séance » (24/12/2026) : la ROUTINE qui suit, nommée pour demander où va la copie, sans exercice, charge ni consigne (comme la carte d’accueil)' },
+  { re: /La prochaine fois compte\./, raison: 'rendu.js, la fiche d’un succès insolite (24/12/2026) : la règle du jeu, on part de zéro à la sortie ; sans exercice, charge ni consigne' },
   { re: /', ta prochaine séance'/, raison: 'rendu.js, « Séance libre » (24/12/2026) : la ROUTINE qui suit, nommée pour la proposer avant une séance libre, sans exercice, charge ni consigne (comme la carte d’accueil)' },
   { re: /PROCHAINE SÉANCE/, raison: 'rendu.js : le libellé de la carte d’accueil (« Prochaine séance » = la routine qui suit), pas une annonce du coach (173)' }
 ];

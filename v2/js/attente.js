@@ -161,6 +161,9 @@
   // 24/12/2026 (annuaire des salles, v2_193) — LA SALLE QU'UN TEXTE DÉSIGNE (`salles_perso`). Un `upsert` sur (user_id, cle) ; l'identifiant
   // d'entrée est le texte replié (`THSalles.cleDe`), la dernière réponse gagne. Rien n'en dépend et elle ne dépend de rien : jamais une séance.
   var SALLES = 'salles_perso';
+  // 24/12/2026 (succès insolites, v2_194) — CE QUI S'EST GAGNÉ (`insolites`). Une entrée par geste, à identifiant neuf : rien ne se compresse. `donnees` : les lignes
+  // entières du geste ; la base garde la première date et ne change que `lu`. Rien n'en dépend et elle ne dépend de rien.
+  var INSOLITES = 'insolites';
   // 107 (SOCIAL-V1 §8, décision du 15/10/2026) — UN GESTE SOCIAL : s'abonner, accepter, refuser, se désabonner,
   // bloquer, débloquer, réagir, et les gestes de la guilde. Un geste fait hors ligne part au retour du réseau, comme
   // les séances. L'ordre de pose est l'ordre d'envoi. ⚠️ UN GESTE QUI ANNULE LE PRÉCÉDENT N'ENVOIE QUE L'ÉTAT FINAL :
@@ -1034,9 +1037,10 @@
   // l'historique, en tâche de fond, afficherait des dizaines d'envois que
   // personne n'a faits. Un envoi du journal qui ÉCHOUE, lui, se compte et se
   // dit, comme les autres : rien ne reste en attente sans que l'écran le sache.
+  // 24/12/2026 — les succès insolites suivent la même règle : ils partent derrière la séance, ou d'une carte retournée.
   function compteALEcran(e) {
     if (!e) return false;
-    if (e.table !== RECORDS) return true;
+    if (e.table !== RECORDS && e.table !== INSOLITES) return true;
     return !!e.bloquee || (e.essais || 0) > 0;
   }
 
@@ -1103,6 +1107,7 @@
     SEMAINE_CHOIX: SEMAINE_CHOIX,
     MENSURATIONS: MENSURATIONS,
     SALLES: SALLES,
+    INSOLITES: INSOLITES,
     SOCIAL: SOCIAL, GESTE: GESTE,
 
     OBJECTIFS: OBJECTIFS,

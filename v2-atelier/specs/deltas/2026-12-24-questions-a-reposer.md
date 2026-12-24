@@ -20,7 +20,8 @@ deux ; jamais un débutant). En « Juste un carnet », seulement une fiche marqu
 
 ## La carte
 
-- Place « Le coach te dit » de l'accueil, après la reprise, les figures et le fait qu'on vient de noter ; avant la piste du blocage et les équilibres.
+- Place « Le coach te dit » de l'accueil, dans l'ordre du delta `2026-12-24-une-place-sur-l-accueil.md` : après le nouveau niveau et le bilan prêt, avant la piste du blocage et les
+  équilibres. Répondue ou remise, la place reste vide jusqu'à la prochaine ouverture ; « Annuler » rend la carte.
 - Jamais en séance, ni tant que le profil, les séances et les routines ne sont pas lus au serveur : un téléphone resté longtemps fermé ne redemande pas ce qui a été répondu
   ailleurs. Une colonne absente : silence.
 - Après 3 séances ; 3 questions au plus ; rien de neuf pendant 7 jours après une réponse ; « Plus tard » : une seule relance, 7 jours après, puis le Profil.

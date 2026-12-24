@@ -2648,17 +2648,22 @@
     // randonnée, un vélo ou un tapis seul ne comptent ni en heures ni en jours ; une séance mixte compte en entier.
     function tempsALaSalle(c, de, a) {
       var jours = {}, ms = 0;
-      var index = (c.catalogue && c.catalogue()) || {};
+      heuresParSeance(c, de, a).forEach(function (s) { jours[s.jour] = true; ms += s.ms; });
+      return { jours: Object.keys(jours).length, minutes: Math.round(ms / 60000) };
+    }
+    // 24/12/2026 — LES HEURES, SÉANCE PAR SÉANCE, la règle ci-dessus : `[{ id, jour, debut, ms }]`, de la plus ancienne à la plus récente. Lue par `tempsALaSalle` et par
+    // le compteur des succès insolites. Un chrono oublié (plus de 5 h) ou une fin illisible y reste avec `ms: 0` : son jour compte.
+    function heuresParSeance(c, de, a) {
+      var index = (c.catalogue && c.catalogue()) || {}, out = [];
       (c.seances || []).forEach(function (s) {
         if (!s || !s.id || !s.debut || s.statut === 'en_cours') return;
         var jour = Moteur.jourCivil(s.debut);
         if (!jour || (de && jour < de) || (a && jour > a)) return;
         if (!Semaine.estSeanceDeMusculation(c.seriesDe ? c.seriesDe(s.id) : [], index)) return;
-        jours[jour] = true;
-        var t0 = Date.parse(s.debut), t1 = s.fin ? Date.parse(s.fin) : NaN;
-        if (isFinite(t0) && isFinite(t1) && t1 > t0 && t1 - t0 <= Modele.SEANCE_LONGUE_MS) ms += t1 - t0;
+        var t0 = Date.parse(s.debut), ms = s.fin ? Date.parse(s.fin) - t0 : 0;
+        out.push({ id: s.id, jour: jour, debut: t0, ms: ms > 0 && ms <= Modele.SEANCE_LONGUE_MS ? ms : 0 });
       });
-      return { jours: Object.keys(jours).length, minutes: Math.round(ms / 60000) };
+      return out.sort(function (x, y) { return x.debut - y.debut; });
     }
 
     // Une mémoire PAR PÉRIODE : le sommaire lit l'année écoulée, puis (hors production) l'année en cours.
@@ -3415,6 +3420,84 @@
       return trouvee;
     }
 
+    // ── 24/12/2026 — CE QU'UNE SÉANCE A DE PARTICULIER, pour les succès insolites (`insolites.js`, qui dit la forme d'une séance lue et d'une série lue) ──
+    //
+    // Chaque champ vient de sa source unique ; rien n'est jugé ici. Le coach ne lit rien de ceci (garde d'architecture). `o` : `{ profil, salles }` (`salles` : les textes
+    // rattachés à une salle, `THSalles.identite`). Rend `{ seance(id, heureRattrapee), avant(id), toutes(), permises(slugs) }`.
+    //
+    // Chargées sur un bout de la barre, ou barre d'un autre poids : les disques « de chaque côté » ne se déduisent pas de la charge.
+    var AUTRES_BARRES = ['landmine', 'meadows', 'bar', 'ez', 'hex'], PETIT_DISQUE_KG = 1.25;
+    // Une lecture par exercice et par catalogue. Un exercice inconnu n'est ni « sans matériel » ni « jambes ». Le bas du dos travaille avec le haut comme avec le bas : il ne
+    // range l'exercice ni en haut ni en bas, comme les abdos (une séance jambes finie par des hyperextensions reste une séance jambes).
+    var exercicesLus = new WeakMap();
+    function exerciceLu(slug, index) {
+      var lus = exercicesLus.get(index), f = index[slug] || null, etages = {}, mots;
+      if (!lus) { lus = {}; exercicesLus.set(index, lus); }
+      if (lus[slug]) return lus[slug];
+      if (!f) return (lus[slug] = { slug: slug, mots: [], equipement: null, famille: null, barre: null, barreDroite: false, bas: false, haut: true, pectoraux: false, mollets: false, muscu: true, dehors: false });
+      var muscles = f.muscles_primaires || [];
+      muscles.forEach(function (m) { var z = Semaine.zoneDuMuscle(m); if (z && z.etage && m !== 'bas_du_dos') etages[z.etage] = true; });
+      mots = racine.THRoutines.replier(f.nom).split(' ');
+      return (lus[slug] = { slug: slug, mots: mots, equipement: f.equipement || null, famille: Modele.mouvementDeLaFiche(f), barre: racine.THGenerateur.familleDeBarre(slug, index),
+        barreDroite: f.equipement === 'barre' && f.barre_charge_fixe !== true && !mots.some(function (m) { return AUTRES_BARRES.indexOf(m) >= 0; }),
+        bas: etages.bas === true, haut: etages.haut === true, pectoraux: muscles.indexOf('pectoraux') >= 0, mollets: muscles.indexOf('mollets') >= 0,
+        muscu: muscles.length > 0, dehors: f.hors_salle === true });
+    }
+    // « MM-JJ », ou null. Un 1er janvier n'est pas un anniversaire connu : l'ancien questionnaire ne demandait que l'année et rangeait « AAAA-01-01 » (décision 144).
+    function jourDeNaissance(profil) {
+      var j = profil && typeof profil.date_naissance === 'string' ? profil.date_naissance.slice(5, 10) : '';
+      return /^\d{2}-\d{2}$/.test(j) && j !== '01-01' ? j : null;
+    }
+    function lectureDesInsolites(c, o) {
+      var Profil = racine.THProfil, index = (c.catalogue && c.catalogue()) || {}, profil = o.profil;
+      var barre = Profil.barreDe(profil), disques = Profil.disquesPresentsDuProfil(profil), naissance = jourDeNaissance(profil), rangees = null;
+      // La charge demande-t-elle un disque de 1,25 kg de chaque côté, avec la barre et les disques de « Ma salle » ?
+      function demandeLesPetitsDisques(e, charge) {
+        if (!e.barreDroite) return false;
+        var d = Moteur.decomposerCharge(charge, barre, disques);
+        return d.ok === true && d.parCote.indexOf(PETIT_DISQUE_KG) >= 0;
+      }
+      function lire(se, heureRattrapee) {
+        var lignes = Modele.trierParRang(c.seriesDe(se.id) || []), debut = new Date(se.debut), exo = 0, precedent = null, series = [];
+        lignes.forEach(function (x) {
+          if (precedent !== null && precedent !== x.exercise_slug) exo++;
+          precedent = x.exercise_slug;
+          if (!Modele.compteAuVolume(x)) return;   // du travail fait : ni échauffement, ni dégressive, ni série à 0 rep
+          var e = exerciceLu(x.exercise_slug, index), charge = nombreOuNul(x.charge_kg);
+          series.push(Object.assign({}, e, { exo: exo, charge: charge, reps: nombreOuNul(x.reps), duree: nombreOuNul(x.duree_s), distance: nombreOuNul(x.distance_m), elastique: !!x.elastique,
+            heure: (x.validee_a ? new Date(x.validee_a) : debut).getHours(), petitsDisques: demandeLesPetitsDisques(e, charge) }));
+        });
+        var minutes = Modele.dureeDeSeanceMin(se.debut, se.fin);   // plus de 5 h : un chrono oublié, la durée ne se connaît pas
+        return { id: se.id, jour: Moteur.jourCivil(se.debut), semaine: debut.getDay() || 7, heure: debut.getHours(),
+          minutes: minutes === null || minutes * 60000 > Modele.SEANCE_LONGUE_MS ? null : minutes, salle: racine.THSalles.identite(se.salle, o.salles),
+          activite: Semaine.estActivite(lignes, index), muscu: Semaine.estSeanceDeMusculation(lignes, index),
+          machinePrise: (se.gestes || []).some(function (g) { return !!g && g.geste === 'machine_prise'; }),
+          heureRattrapee: heureRattrapee === true, anniversaire: naissance, series: series };
+      }
+      // Les séances terminées, de la plus ancienne à la plus récente.
+      function terminees() {
+        return rangees = rangees || (c.seances || []).filter(function (s) { return s && s.id && s.debut && s.statut !== 'en_cours' && Moteur.jourCivil(s.debut); })
+          .sort(function (x, y) { return Date.parse(x.debut) - Date.parse(y.debut); });
+      }
+      function trouver(id) { return terminees().filter(function (s) { return s.id === id; })[0] || null; }
+      return {
+        seance: function (id, heureRattrapee) { var se = trouver(id); return se ? lire(se, heureRattrapee) : null; },
+        avant: function (id) {
+          var se = trouver(id), t = se ? Date.parse(se.debut) : 0;
+          return terminees().filter(function (s) { return s.id !== id && Date.parse(s.debut) < t; }).map(function (s) { return lire(s); });
+        },
+        toutes: function () { return terminees().map(function (s) { return lire(s); }); },
+        // Des exercices lus comme des séries faites, chiffres au large : ce que ce matériel permet (`Insolites.possibles`).
+        permises: function (slugs) {
+          var petits = disques.indexOf(PETIT_DISQUE_KG) >= 0;
+          return slugs.map(function (k) {
+            var e = exerciceLu(k, index);
+            return Object.assign({}, e, { exo: 0, charge: 60, reps: 999, duree: 9999, distance: 99999, elastique: false, heure: 20, petitsDisques: e.barreDroite && petits });
+          });
+        }
+      };
+    }
+
     return {
       activiteDeLaVeille: activiteDeLaVeille,
       chauffesAjoutees: chauffesAjoutees,
@@ -3428,7 +3511,8 @@
       entreeFatigue: entreeFatigue,
       entreeDuBilan: entreeDuBilan,
       ordreDeLaPeriode: ordreDeLaPeriode,
-      tempsALaSalle: tempsALaSalle,
+      tempsALaSalle: tempsALaSalle, heuresParSeance: heuresParSeance,
+      lectureDesInsolites: lectureDesInsolites,
       bilanDePeriode: bilanDePeriode,
       medaillesDeLAnnee: medaillesDeLAnnee, activitesHorsObjectif: activitesHorsObjectif,
       salleDeLaScene: salleDeLaScene,

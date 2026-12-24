@@ -510,3 +510,19 @@ describe('le jour de chaque côté d’un gain (`jourDe`, `jourA`)', () => {
     expect([t.jourDe, t.jourA]).toEqual(['2025-05-22', '2026-07-30']);
   });
 });
+
+// 24/12/2026 (specs/deltas/2026-12-24-le-progres-lit-les-vraies-series.md)
+describe('ce qui a le plus avancé : une montée en charge n’est pas un point de départ', () => {
+  const deux = (avant, apres) => chaqueSemaine('2025-01-02', '2025-12-25', () => avant).concat(chaqueSemaine('2026-01-01', '2026-12-24', () => apres));
+  const tete = (avant, apres) => bilan(deux(avant.map((x) => ['squat_barre', x[0], x[1]]), apres.map((x) => ['squat_barre', x[0], x[1]]))).avance.tete;
+  test('100 × 6 et 60 × 15 avant 160 × 5 : le départ est 160 kg, jamais la montée', () => {
+    const montee = [[60, 15], [100, 6]];
+    expect(tete(montee.concat([[160, 5], [190, 1]]), [[100, 15], [180, 6], [180, 5], [200, 1]])).toMatchObject({ reps: 5, de: 160, a: 180 });
+  });
+  test('15 × 5 alors que 22 × 10 était tenu : à 5 reps rien n’est cité, le progrès se lit à 10', () => {
+    expect(tete([[15, 5], [22, 10]], [[25, 5], [25, 10]])).toMatchObject({ reps: 10, de: 22, a: 25 });
+  });
+  test('la montée seule est plus lourde : aucun progrès', () => {
+    expect(tete([[100, 6], [160, 5]], [[140, 6], [160, 5]])).toBeNull();
+  });
+});

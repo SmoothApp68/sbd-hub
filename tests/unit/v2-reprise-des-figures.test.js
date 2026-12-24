@@ -492,7 +492,7 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
   function accueil(o) {
     const noeud = document.createElement('div'), ecrits = [];
     const ctx = { Profil, Moteur: M, Modele: Mo, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => null }, Date,
-      seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: true, niveauProfilLu: true, faitEquilibre: null, garde: { active: false },
+      seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: true, niveauProfilLu: true, placeRepondue: false, niveauDeLAccueil: () => null, bilanDeLAccueil: () => null, faitEquilibre: null, garde: { active: false },
       etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' }, routines: [{ exercices: [{ exercise_slug: 'squat' }, { exercise_slug: 'fl_jambe' }] }],
       Routines: { visibles: (r) => r, enService: (r) => r },
       chargesADoser: () => (o.charge === true ? { doses: 1, charges: 1 } : { doses: 0, charges: 0 }),

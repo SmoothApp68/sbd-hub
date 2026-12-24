@@ -1534,9 +1534,10 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['chargerComparaison'] },
     raison: '« Sur ses traces » : mon carnet et celui d’un ami passent par les mêmes fonctions de `traces.js` ; le mien sort d’ici, sur la même règle que la base.' },
   { notion: 'la salle qu’un texte désigne (l’annuaire, « chez moi », sinon le texte replié)', pr: 'correctif 24/12/2026',
-    module: 'salles.js', fonction: 'identite', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['autreSalleDuJour'] },
-    raison: 'L’annuaire des salles : deux textes désignent la même salle par cette seule fonction ; plus aucune comparaison de textes de salle ailleurs.' },
+    module: 'salles.js', fonction: 'identite', lecteurs: ['app.js', 'faits.js'],
+    parAilleurs: { 'app.js': ['autreSalleDuJour'], 'faits.js': ['lectureDesInsolites'] },
+    raison: 'L’annuaire des salles : deux textes désignent la même salle par cette seule fonction ; plus aucune comparaison de textes de salle ailleurs. ' +
+      'Succès insolites (24/12/2026) : « Double vie » compare des salles, jamais des noms tapés.' },
   { notion: 'le même niveau de deux carnets, et la suite de celui qui y est passé le premier', pr: 'correctif 23/12/2026',
     module: 'traces.js', fonction: 'exercicesADemander', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['chargerComparaison'] },
@@ -1842,6 +1843,24 @@ const NOTIONS = [
     raison: 'BILANS-V1 (décision du 15/10/2026) : un fait de la période, jamais comparé ; une seule règle de compte, ' +
       'celle que l’entrée de tous les bilans (année, mois) passe au moteur. 119 : seulement les séances de ' +
       'musculation (`Semaine.estSeanceDeMusculation`).' },
+  { notion: 'les heures, séance par séance (la musculation seulement ; un chrono de plus de 5 h y vaut zéro)', pr: 'correctif 24/12/2026',
+    module: 'faits.js', fonction: 'heuresParSeance', lecteurs: ['app.js'],
+    par: ['tempsALaSalle'],
+    raison: 'Succès insolites : le compteur d’heures du jeu et les heures des bilans sont la même règle, écrite une fois.' },
+  { notion: 'ce qu’une séance a de particulier (la lecture des succès insolites)', pr: 'correctif 24/12/2026',
+    module: 'faits.js', fonction: 'lectureDesInsolites', lecteurs: ['app.js'],
+    raison: 'Chaque fait vient de sa source unique (le nom replié, le matériel, la famille de mouvement, l’étage, la barre, les disques, la salle) ; `insolites.js` juge, le coach n’en lit rien.' },
+  { notion: 'la famille de mouvement d’une fiche', pr: 'correctif 24/12/2026',
+    module: 'modele.js', fonction: 'mouvementDeLaFiche', lecteurs: ['faits.js'],
+    par: ['freresDe'],
+    parAilleurs: { 'faits.js': ['exerciceLu'] },
+    raison: 'La colonne `mouvement` ne se lit que dans modele.js : les frères d’un exercice et les succès insolites passent par elle.' },
+  { notion: 'ce qu’une séance gagne en terminant (succès insolites et marches d’heures)', pr: 'correctif 24/12/2026',
+    module: 'insolites.js', fonction: 'aLaFin', lecteurs: ['app.js'],
+    raison: 'Un seul moment donne : « Terminer ». Une correction, un import, une synchronisation ne donnent rien ; une marche franchie avant se pose déjà lue.' },
+  { notion: 'le titre porté sous le nom (celui que la personne a choisi, sinon celui du niveau)', pr: 'correctif 24/12/2026',
+    module: 'insolites.js', fonction: 'titrePorte', lecteurs: ['app.js'],
+    raison: 'Trois lecteurs, une fonction : ce que lisent les amis (`publierJeu`), l’accueil du jeu et le bandeau du Profil. Le cadre gravé, lui, lit le titre calculé.' },
   // ── 119 — LES MESURES EN DURÉE ET EN DISTANCE (audit du 16/10/2026) ──
   { notion: 'la série de musculation (une série de travail d’un exercice qui porte du volume ; inconnu : comptée)', pr: '119-U1',
     module: 'semaine.js', fonction: 'estSerieDeMusculation', lecteurs: ['bilans.js', 'seance.js', 'faits.js', 'equilibres.js'],
@@ -1853,7 +1872,7 @@ const NOTIONS = [
       'défaut compte les séries de travail par cette même règle (`faits.scoresDeGuilde`, `series_semaine`).' },
   { notion: 'la séance de musculation (au moins une série de musculation : ni une randonnée, ni un tapis seul)', pr: '119-U1',
     module: 'semaine.js', fonction: 'estSeanceDeMusculation', lecteurs: ['faits.js', 'equilibres.js'],
-    parAilleurs: { 'faits.js': ['tempsALaSalle'] },
+    parAilleurs: { 'faits.js': ['heuresParSeance', 'lectureDesInsolites'] },
     raison: 'BILANS-V1 (décision du 15/10 complétée le 16/10/2026) : « à la salle » (heures et jours) ne compte que les ' +
       'séances de musculation ; CADRAGE §2 ter : une séance mixte en est une.' },
   // ── 98 — LE MOIS (BILANS-V1, décisions du 14-15/10/2026) ──
@@ -2420,8 +2439,10 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'barreDeLaSalle', lecteurs: ['profil.js'],
     raison: 'Le poids de la barre (`ma_salle.barre_kg`) se lit en un seul endroit ; la feuille « Disques » le prend de `Profil.barreDe`.' },
   { notion: 'la charge décomposée en disques par côté (calcul pur, jamais d’arrondi)', pr: '205-U1',
-    module: 'moteur.js', fonction: 'decomposerCharge', lecteurs: ['app.js'],
-    raison: 'La feuille « Disques » affiche la décomposition de la charge et de toutes les charges du jour ; l’écran ne calcule rien lui-même.' },
+    module: 'moteur.js', fonction: 'decomposerCharge', lecteurs: ['app.js', 'faits.js'],
+    parAilleurs: { 'faits.js': ['lectureDesInsolites'] },
+    raison: 'La feuille « Disques » affiche la décomposition de la charge et de toutes les charges du jour ; l’écran ne calcule rien lui-même. ' +
+      'Succès insolites : « Introuvables » demande si la charge veut un disque de 1,25 kg, par le même calcul.' },
   // ── 189 — « LA FATIGUE SUR PLUSIEURS SEMAINES » (MOTEUR §14.11) ──
   { notion: 'le constat de la baisse générale, sans carte (« Juste un carnet », une ligne du Parcours)', pr: '189-U1',
     module: 'moteur.js', fonction: 'constatDeBaisse', lecteurs: ['app.js'],
@@ -2657,7 +2678,7 @@ const NOTIONS = [
     interditAilleurs: { motif: /['"]a_la_place['"]/, sauf: { 'seance.js': 'le nom du geste, dans la liste de ceux qui s’écrivent' },
       raison: 'le geste ne se lit que par `Modele.routineTenue`' },
     raison: '« qu’est-ce qui suit ? », « a-t-elle eu lieu ? » et « combien de fois sautée ? » lisent le même fait ; les écarts et les statistiques d’une routine lisent `routine_id`.' },
-  { notion: 'le silence du coach pour une séance entière (« Je note, tu te tais », « Remettre le coach »)', pr: 'correctif 24/12/2026',
+  { notion: 'le silence du coach pour une séance entière (« Tu notes, le coach se tait », « Remettre le coach »)', pr: 'correctif 24/12/2026',
     module: 'seance.js', fonction: 'leCoachSeTait', lecteurs: ['app.js'],
     interditAilleurs: { motif: /[!=]==?\s*['"]coach_(?:tait|reprend)['"]/,
       raison: 'les deux gestes ne se lisent que par `Seance.leCoachSeTait` : le dernier fait foi' },
@@ -3382,7 +3403,7 @@ describe('architecture — le module des faits : un fait ne se déclare que dans
     require('../../v2/js/periode.js');
     require('../../v2/js/parcours.js');
     const instance = require('../../v2/js/faits.js').creer();
-    expect(FAITS.length).toBe(68);   // 24/12/2026 « Tes médailles » : + medaillesDuSommaire ; le cycle dès la création : + seancesRecentesDe ; 23/12/2026 « 0 rep, la suite » : + departAZero ; « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ; 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
+    expect(FAITS.length).toBe(70);   // 24/12/2026 succès insolites : + heuresParSeance, + lectureDesInsolites ; 24/12/2026 « Tes médailles » : + medaillesDuSommaire ; le cycle dès la création : + seancesRecentesDe ; 23/12/2026 « 0 rep, la suite » : + departAZero ; « Une seule médaille » : medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice → medaillesDeLaListe, ancienRecordDeLExercice ; 23/12/2026 « Sur ses traces » : + carnetPartage ;   // 19/12/2026 le cran d'une pile : − pasDeLaPile (la scène lit `Moteur.cranDeLExercice`) ;   // 15/12/2026 « J'ai mal » : − seancesAvecDouleurParExercice ;   // 11/12/2026 « Ton année en 3D » : + ordreDeLaPeriode ; médailles : + medaillesParNiveau, orsDeLaPeriode, ancienOrDeLExercice ;   // 29/11/2026 « Les paris en coulisse » : + parisDuCoach ; un seul max (§9.51) : + maxEstimesAvantLeTest ; mots PR 6 : + datesDeLaFenetre ; 272 : + faitsDuNiveau ; 266 : + semainesDeSuite, derniereHausseDuRecord ; 250 : + estUneNote ; 242 : + noteDeLaDerniereFois, noteDeLExercice ; 245-6 : + essaiAZero
     expect(FAITS.filter((fn) => typeof instance[fn] !== 'function')).toEqual([]);
   });
 
@@ -3462,7 +3483,7 @@ const nommeLeCoach = (src) => LE_JEU_NE_NOMME_PAS.exec(nettoyer(src, true));
 // questionnaire et la période (les autres voix du coach). Le coach ne parle jamais du jeu (JEU-V1 §1.1).
 const FICHIERS_DU_COACH = ['plan.js', 'moteur.js', 'palier.js', 'semaine.js', 'bilan.js', 'seance.js',
   'generateur.js', 'routines.js', 'questionnaire.js', 'periode.js'];
-const NOMME_LE_JEU_OU_SES_FAITS = /\b(?:THJeu|faitsDuJeu)\b/;
+const NOMME_LE_JEU_OU_SES_FAITS = /\b(?:THJeu|faitsDuJeu|THInsolites|THInsolitesTextes|lectureDesInsolites)\b/;   // 24/12/2026 — les succès insolites sont du jeu
 const coachNommeLeJeu = (src) => NOMME_LE_JEU_OU_SES_FAITS.exec(nettoyer(src, true));
 
 describe('architecture — le coach ne lit jamais le jeu, le jeu ne lit jamais le coach (64A)', () => {
@@ -3494,6 +3515,15 @@ describe('architecture — le coach ne lit jamais le jeu, le jeu ne lit jamais l
       expect([f, typeof LECTEURS_DU_JEU[f] === 'string' && LECTEURS_DU_JEU[f].length > 10]).toEqual([f, true]);
       expect([f, nommeLeJeu(parNom[f].src).length > 0]).toEqual([f, true]);
     });
+  });
+
+  test('⚠️ les succès insolites (24/12/2026) : rien du coach dans leur module, et ils ne se lisent que chez l’écran', () => {
+    const m = nommeLeCoach(parNom['insolites.js'].src);
+    expect(m ? '`' + m[0] + '` nommé dans insolites.js' : null).toBeNull();
+    const lecteurs = FICHIERS.filter((f) => /\bTHInsolites(?:Textes)?\b/.test(nettoyer(f.src, true))).map((f) => f.nom).sort();
+    expect(lecteurs).toEqual(['app.js', 'insolites-textes.js', 'insolites.js']);
+    expect(nommeLeJeu(parNom['insolites.js'].src)).toEqual([]);   // zéro point : l’état du jeu ne change pas d’une ligne
+    expect(/\b(?:Insolites|THInsolites)\b/.test(nettoyer(parNom['jeu.js'].src, true))).toBe(false);
   });
 
   test('⚠️ 64B — aucun fichier du coach ne nomme `THJeu` ni `faitsDuJeu`', () => {
@@ -3950,6 +3980,7 @@ const REGISTRE_ECRITURES = [
   { fn: 'enregistrerAlias', chemin: 'file' },
   { fn: 'enregistrerChoixDeSemaine', chemin: 'file' },
   { fn: 'enregistrerSalle', chemin: 'file' },   // 24/12/2026 (v2_193) — la salle qu'un texte désigne : un upsert fusionnant, par la file (`executer`)
+  { fn: 'enregistrerInsolites', chemin: 'file' },   // 24/12/2026 (v2_194) — les succès insolites : un ajout qui n'écrase rien, puis « lu », par la file (`executer`)
   { fn: 'ajouterSalle', chemin: 'liste-blanche', appelants: ['app.js:ajouterLaSalle'], raison: 'un geste à part, en ligne : la base dit tout de suite un refus (adresse, plafond), la séance n’en dépend pas' },
   { fn: 'retirerSalle', chemin: 'liste-blanche', appelants: ['app.js:retirerMaSalle'], raison: 'en ligne : la base seule sait si quelqu’un d’autre l’utilise' },
   { fn: 'signalerSalle', chemin: 'liste-blanche', appelants: ['app.js:rendreChoixDeSalle'], raison: 'en ligne, comme un signalement de compte' },

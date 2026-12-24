@@ -1296,6 +1296,8 @@
           etat.interne = null; hote.dataset.repli = raison; patienter();
           enEcrans(sequence, Math.max(0, sequence.findIndex(function (e) { return e.cle === ou; })));
         },
+        // la statue choisie avant le départ : gardée, et le film repart avec elle si ce n'est pas celle qui est chargée
+        surSilhouette: function (sexe) { vue.surSilhouette(sexe); vue = Object.assign({}, vue, { surSilhouette: null, sexe: sexe }); if (sexe !== faits.sexe) { patienter(); enFilm(); } },
         surSuite: function () { etat.interne = null; patienter(); enEcrans(suite); },
         surFermer: function (ailleurs) { etat.ferme = true; quitter(vue, ailleurs); }
       });
@@ -1306,24 +1308,7 @@
     return etat;
   }
 
-  // ── L'annonce du 1er janvier : un seul message dans l'app ────────────────
-  // `vue = { an, surVoir(), surFermer() }`. L'app décide QUAND (une fois par personne et par année) ; ici, le message.
-  function annonce(hote, vue) {
-    while (hote.firstChild) hote.removeChild(hote.firstChild);
-    hote.appendChild(el('p', null, vue.texte || 'Ton année ' + vue.an + ' est prête.'));
-    var voir = el('button', null, 'Voir');
-    voir.type = 'button';
-    var non = el('button', 'discret', 'Plus tard');
-    non.type = 'button';
-    var fermer = function () { hote.hidden = true; while (hote.firstChild) hote.removeChild(hote.firstChild); };
-    voir.addEventListener('click', function () { fermer(); if (vue.surVoir) vue.surVoir(); });
-    non.addEventListener('click', function () { fermer(); if (vue.surFermer) vue.surFermer(); });
-    hote.appendChild(voir);
-    hote.appendChild(non);
-    hote.hidden = false;
-  }
-
-  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, image: image, partager: partager, envoyerLeFichier: envoyerLeFichier, porteurDePartage: porteurDePartage, ajuste: ajuste, annonce: annonce };
+  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, image: image, partager: partager, envoyerLeFichier: envoyerLeFichier, porteurDePartage: porteurDePartage, ajuste: ajuste };
   racine.THAnnee = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

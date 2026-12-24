@@ -145,7 +145,7 @@ describe('le câblage d’`app.js`', () => {
     const poses = [];
     const ctx = Object.assign({
       Questionnaire: Q, Profil, Moteur, Modele, profil: profil(de), seance: null, niveauSeancesCompletes: true, niveauProfilLu: true, etatRoutines: { code: 'ok' },
-      faits: { debutsDesSeances: () => new Array(10) }, corpus: () => ({}), jourDuJour: () => JOUR, faitEquilibre: null, questionnaire: null, console, texteErreur: String,
+      faits: { debutsDesSeances: () => new Array(10) }, corpus: () => ({}), jourDuJour: () => JOUR, faitEquilibre: null, placeRepondue: false, questionnaire: null, console, texteErreur: String,
       reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, repeindreLesEquilibres: () => {}, rendreSemaine: () => {}, rendreQuestionnaire: () => {}, vues: { liste: { hidden: false } },
       fermerQuestionnaire: () => { ctx.questionnaire = null; }, facultative: (l) => Object.assign(l, { facultative: true }),
       ligneChoix: (cle, libelle) => ({ libelle, valeur: cle === 'supersets' ? Profil.choixDesSupersets(ctx.profil) : ctx.profil[cle] }),
@@ -186,9 +186,19 @@ describe('le câblage d’`app.js`', () => {
     expect(b.poses).toEqual([{ cartes_semaine: { 'question:supersets': { vu: JOUR } } }]);
     expect(b.ctx.faitEquilibre.texte).toBe(Q.QUESTIONS_ECARTEES);
   });
-  test('l’ordre de l’accueil : la reprise et les figures, le fait noté, les questions, puis la piste et les équilibres', () => {
+  test('⚠️ remise ou répondue, la place reste vide jusqu’à la prochaine ouverture ; « Annuler » rend la carte', async () => {
+    const b = bac();
+    b.ctx.remettreLesQuestions(['sexe']);
+    expect(b.ctx.placeRepondue).toBe(true);
+    await b.ctx.faitEquilibre.surAnnuler();
+    expect(b.ctx.placeRepondue).toBe(false);
+    b.ouvrir(['supersets']);
+    b.ctx.continuerLesQuestions(true);
+    expect(b.ctx.placeRepondue).toBe(true);
+  });
+  test('l’ordre de l’accueil : la reprise et les figures, le fait noté, le niveau, le bilan, les questions, puis la piste et les équilibres', () => {
     const f = extraire('rendreCoachDeLAccueil');
-    const rangs = ['figuresDuJour()', 'if (fait)', 'questionsDuJour()', 'pisteDuJour()'].map((t) => f.indexOf(t));
+    const rangs = ['figuresDuJour()', 'if (fait)', 'if (placeRepondue)', 'if (niveau)', 'if (bilan)', 'questionsDuJour()', 'pisteDuJour()'].map((t) => f.indexOf(t));
     expect(rangs.every((r, i) => r >= 0 && (i === 0 || r > rangs[i - 1]))).toBe(true);
   });
   test('⚠️ le Profil : une question sans réponse est vide (elle compte dans « À compléter ») ; « Non précisé » touché en est une', () => {

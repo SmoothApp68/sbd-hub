@@ -7743,10 +7743,10 @@
     cible.appendChild(el('div', 'feuille-t', 'Séance libre'));
     var menu = el('div', 'feuille-menu seance-libre');
     if (vue.suivante) {
-      choixMachinePrise(menu, vue.suivante.nom + ', ta prochaine séance', 'Si tu as le temps, je commencerais par elle.', vue.suivante.surClic).classList.add('libre-suivante');
+      choixMachinePrise(menu, vue.suivante.nom + ', ta prochaine séance', 'Le conseil du coach, si tu as le temps.', vue.suivante.surClic).classList.add('libre-suivante');
     }
-    choixMachinePrise(menu, 'Je choisis mes exercices', 'Je te propose seulement tes charges.', vue.surChoisir).classList.add('libre-choisir');
-    choixMachinePrise(menu, 'Je note, tu te tais', 'Aucun conseil. Tes séries comptent quand même pour tes prochaines charges.', vue.surNoter).classList.add('libre-noter');
+    choixMachinePrise(menu, 'Tu choisis tes exercices', 'Le coach propose seulement les charges.', vue.surChoisir).classList.add('libre-choisir');
+    choixMachinePrise(menu, 'Tu notes, le coach se tait', 'Aucun conseil. Tes séries comptent quand même pour tes prochaines charges.', vue.surNoter).classList.add('libre-noter');
     cible.appendChild(menu);
     return cible;
   }
@@ -9154,6 +9154,11 @@
     if (r.pointDeDepart) {
       groupe('Point de départ', 'coach');
       cible.appendChild(el('p', 'recap-voix recap-depart', r.pointDeDepart));
+    }
+    // 24/12/2026 — UNE blague, celle d'un succès insolite gagné dans cette séance (`vue.insolite`, posé par l'app) : au récap d'après « Terminer » seulement, jamais sur
+    // l'écran d'avant ni sur un partage. Un rendu qui échouerait ne coûte que son bloc.
+    if (o && o.accord && vue.insolite) {
+      try { cible.appendChild(blocInsolite(vue.insolite)); } catch (e) { /* pas de blague */ }
     }
     // « Détail » : la comparaison, les séries par muscle, le jeu, la note. Tels qu'avant, mot pour mot.
     var detail = el('div', 'recap-detail');
@@ -10707,6 +10712,25 @@
     return cible;
   }
 
+  // 24/12/2026 — un bilan prêt (`app.js`, `bilanDeLAccueil`) : la carte de l'accueil. « Démarrer » reste le seul bouton plein de l'écran.
+  function rendreBilanDeLAccueil(cible, vue) {
+    vider(cible);
+    cible.hidden = false;
+    var carte = el('div', 'niveau-carte bilan-accueil');
+    carte.appendChild(el('div', 'niveau-titre', vue.texte));
+    carte.appendChild(el('p', 'niveau-gris', 'Tu peux aussi l’ouvrir depuis Profil › Bilans.'));
+    var pied = el('div', 'niveau-pied');
+    [['Voir', 'btn-sec', vue.surVoir], ['Plus tard', 'discret niveau-lien', vue.surPlusTard]].forEach(function (x) {
+      var b = el('button', x[1], x[0]);
+      b.type = 'button';
+      b.addEventListener('click', function () { x[2](); });
+      pied.appendChild(b);
+    });
+    carte.appendChild(pied);
+    cible.appendChild(carte);
+    return cible;
+  }
+
   // 272 — LE NIVEAU D'ENTRAÎNEMENT MONTE SEUL. Aucune phrase n'est écrite ici : `THProfil.annonceDeNiveau` les donne.
   // L'annonce de l'accueil (écran A) : un liseré accent, un fait, « Compris », « Voir ce qui change », « Annuler ». `vue.annulee` :
   // le fait qui remplace la carte quand on a annulé (aucun bouton).
@@ -10727,7 +10751,7 @@
     if (a.suite) carte.appendChild(el('p', 'niveau-fait niveau-suite', a.suite));
     if (a.gris) carte.appendChild(el('p', 'niveau-gris', a.gris));
     var pied = el('div', 'niveau-pied');
-    var ok = el('button', 'principal niveau-compris', 'Compris');
+    var ok = el('button', 'btn-sec niveau-compris', 'Compris');
     ok.type = 'button';
     ok.addEventListener('click', function () { vue.surCompris(); });
     pied.appendChild(ok);
@@ -13060,8 +13084,9 @@
     }
   }
 
-  // L'accueil : le niveau, la série, le plus proche, puis trois portes (§9.2).
-  //   vue = { etat, jauge, proches, nombreDeMuscles, surMuscles, surSucces, surDeblocages }
+  // L'accueil : le niveau et le titre porté, la série, le plus proche, puis cinq portes (§9.2).
+  //   vue = { etat, titre (son nom, ou null), jauge, proches, nombreDeMuscles, insolites, titres (le mot de droite des deux portes), surMuscles, surSucces,
+  //   surInsolites, surTitres, surDeblocages }
   function rendreJeuAccueil(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -13073,7 +13098,7 @@
     var txt = el('div', 'j-txt');
     var tete = el('div', 'j-tete');
     tete.appendChild(el('b', null, 'Niveau ' + n));
-    if (e.titre) tete.appendChild(el('span', 'j-gris', ' · ' + JEU_TITRES[e.titre]));
+    if (vue.titre) tete.appendChild(el('span', 'j-gris', ' · ' + vue.titre));
     txt.appendChild(tete);
     txt.appendChild(jaugeJeu(cent ? 1 : vue.jauge));
     // À 100 : ni « prochain » ni Ω — l'Ω ne se montre qu'au Profil (§4).
@@ -13109,6 +13134,8 @@
     portes.appendChild(porteJeu('Muscles', String(vue.nombreDeMuscles), vue.surMuscles, 'jeu-porte-muscles'));
     portes.appendChild(porteJeu('Succès', groupe(e.succes.nombre) + ' · ' + groupe(e.succes.points) + FINE +
       motJeu(e.succes.points, 'point', 'points'), vue.surSucces, 'jeu-porte-succes'));
+    portes.appendChild(porteJeu('Insolites', vue.insolites, vue.surInsolites, 'jeu-porte-insolites'));
+    portes.appendChild(porteJeu('Titres', vue.titres, vue.surTitres, 'jeu-porte-titres'));
     portes.appendChild(porteJeu('Déblocages', 'cadres', vue.surDeblocages, 'jeu-porte-deblocages'));
     cible.appendChild(portes);
   }
@@ -13144,7 +13171,7 @@
     cible.appendChild(b);
   }
 
-  // Les succès par catégorie, la légende des raretés, les titres.   vue = { etat, categories, raretes, titres }
+  // Les succès par catégorie, la légende des raretés.   vue = { etat, categories, raretes }
   function rendreJeuSucces(cible, vue) {
     if (!cible) return;
     vider(cible);
@@ -13170,18 +13197,6 @@
     });
     bc.appendChild(leg);
     cible.appendChild(bc);
-
-    var bt = blocJeu('Titres', 'j-titres');
-    vue.titres.forEach(function (t) {
-      var gauche = el('span', t.obtenu ? null : 'j-gris');
-      gauche.appendChild(el(t.affiche ? 'b' : 'span', null, JEU_TITRES[t.cle]));
-      if (t.affiche) gauche.appendChild(doc.createTextNode(' · affiché'));
-      var cond = t.cle === 'collectionneur' ? t.succes + ' succès' : 'tous les muscles à ' + t.niveau;
-      if (t.obtenu) cond += ' · ✓';
-      else if (t.manque) cond += ' · ' + libelleMuscleJeu(t.manque.cle) + ' à ' + t.manque.niveau;
-      bt.appendChild(ligneJeu(gauche, cond));
-    });
-    cible.appendChild(bt);
   }
 
   // Les cadres.   vue = { cadres, conditions: { vitrine, grave } }
@@ -13203,11 +13218,250 @@
 
   }
 
+  // ══ LES SUCCÈS INSOLITES (24/12/2026, delta `2026-12-24-succes-insolites.md`, maquette « Succès insolites » validée) ════════════
+  //
+  // ⚠️ LE RENDU NE JUGE RIEN. `app.js` lui donne tout prêt (`THInsolites.collection`, `auCompteur`, `titresAMontrer`) et, pour une clé, ses mots et son dessin
+  // (`THInsolitesTextes.de`). Ici : la forme et les mots fixes. L'acier dit « gagné », l'éteint « pas encore », « ? » une face cachée ou un secret : l'état se lit aussi sans
+  // la couleur (`aria-label`). Un secret ne donne jamais sa réponse, ni ici ni dans la page.
+  // Un dessin : une liste `[balise, attributs]` posée par `svg()`, ou un texte court (« 5×5 », « 12 h »).
+  function hexInsolite(etat, dessin, taille) {
+    var h = el('span', 'in-hex in-' + etat + (taille ? ' ' + taille : '')), d = etat === 'cachee' ? '?' : dessin;
+    h.setAttribute('aria-hidden', 'true');
+    if (typeof d === 'string') h.appendChild(el('b', null, d));
+    else {
+      var s = svg('svg', null, { viewBox: '0 0 24 24' });
+      d.forEach(function (x) { s.appendChild(svg(x[0], null, x[1])); });
+      h.appendChild(s);
+    }
+    return h;
+  }
+  // L'hexagone, puis un nom et une blague à sa droite : le récap, une marche d'heures, la carte impossible.
+  function rangInsolite(hex, sur, nom, blague, sous) {
+    var r = el('div', 'in-rang'), t = el('div', 'j-txt');
+    if (sur) t.appendChild(el('div', 'in-sur', sur));
+    t.appendChild(el('div', 'in-nom', nom));
+    t.appendChild(el('p', 'in-blague', blague));
+    if (sous) t.appendChild(el('div', 'in-sur', sous));
+    r.appendChild(hex);
+    r.appendChild(t);
+    return r;
+  }
+  function boutonInsolite(libelle, sur) {
+    var b = el('button', 'discret bloc-large in-bouton', libelle);
+    b.type = 'button';
+    b.addEventListener('click', sur);
+    return b;
+  }
+  function enteteJeu(titre, droite) {
+    var tete = el('div', 'j-entete');
+    tete.appendChild(el('h2', 'titre-vue', titre));
+    if (droite) tete.appendChild(el('span', 'j-gris j-num', droite));
+    return tete;
+  }
+  function surTant(g) { return g.n + ' sur ' + g.sur; }
+
+  // UNE BLAGUE, au récap d'après « Terminer » et au bas de celui du groupe.   v = { texte, reste (les autres cartes à retourner), surRetourner }
+  function blocInsolite(v) {
+    var b = blocJeu(null, 'in-recap');
+    b.appendChild(rangInsolite(hexInsolite('gagne', v.texte.dessin, 'in-84'), v.texte.marche ? 'Au compteur' : 'Insolite', v.texte.nom, v.texte.blague));
+    if (v.reste > 0) b.appendChild(boutonInsolite('Et ' + v.reste + ' ' + motJeu(v.reste, 'autre', 'autres') + ' à retourner', v.surRetourner));
+    return b;
+  }
+
+  // Une carte face cachée, ou qu'on vient de retourner : elle reste à sa place jusqu'à ce qu'on quitte l'écran.   k = { cle, vue, neuve, le }
+  function carteInsolite(k, texte, sur) {
+    var b = el('button', 'in-carte' + (k.vue ? ' vue' : '') + (k.neuve ? ' neuve' : ''));
+    b.type = 'button';
+    b.appendChild(hexInsolite(k.vue ? 'gagne' : 'cachee', texte.dessin, 'in-54'));
+    if (k.vue) {
+      b.appendChild(el('b', null, texte.nom));
+      b.appendChild(el('span', null, texte.blague));
+      b.appendChild(el('span', 'in-sur', dateCourte(k.le)));
+    } else {
+      b.setAttribute('aria-label', 'Retourner la carte');
+      b.appendChild(el('span', null, 'Touche pour retourner'));
+    }
+    b.addEventListener('click', sur);
+    return b;
+  }
+  // Une case de la grille ouvre sa fiche.
+  function caseInsolite(c, texte, surOuvrir) {
+    var secret = c.famille === 'secret' && c.etat !== 'gagne', nom = secret ? 'Un indice' : texte.nom;
+    var b = el('button', 'in-case' + (c.etat === 'gagne' ? '' : ' in-off'));
+    b.type = 'button';
+    b.appendChild(hexInsolite(secret ? 'cachee' : c.etat, texte.dessin));
+    b.appendChild(el('span', null, nom));
+    if (!secret) b.setAttribute('aria-label', nom + ', ' + { gagne: 'gagné', cachee: 'à retourner', non: 'pas encore' }[c.etat]);
+    b.addEventListener('click', function () { surOuvrir(c); });
+    return b;
+  }
+  function grilleInsolites(cases, vue) {
+    var g = el('div', 'in-grille');
+    cases.forEach(function (c) { g.appendChild(caseInsolite(c, vue.texte(c.cle), vue.surOuvrir)); });
+    return g;
+  }
+  // LA COLLECTION. vue = { c (`THInsolites.collection`), texte (une clé → ses mots), cartes (celles de cette visite), heures (au compteur, ou null), autresOuverts,
+  //   surRetourner(cle), surOuvrir(case), surCompteur, surAutres(ouvert) }
+  function rendreInsolites(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    var c = vue.c;
+    cible.appendChild(enteteJeu('Insolites', surTant(c)));
+
+    if (vue.cartes.length) {
+      var br = blocJeu('À retourner', 'in-a-retourner'), cartes = el('div', 'in-cartes');
+      vue.cartes.forEach(function (k) { cartes.appendChild(carteInsolite(k, vue.texte(k.cle), function () { vue.surRetourner(k.cle); })); });
+      br.appendChild(cartes);
+      cible.appendChild(br);
+    }
+    if (vue.heures !== null) {
+      var bh = blocJeu(null, 'j-portes');
+      bh.appendChild(porteJeu('Au compteur', groupe(vue.heures) + NBSP + 'h', vue.surCompteur, 'jeu-porte-compteur'));
+      cible.appendChild(bh);
+    }
+    [['À faire un jour', c.visibles, 'in-visibles'], ['À deviner', c.secrets, 'in-secrets']].forEach(function (x) {
+      var b = blocJeu(null, x[2]), tete = el('div', 'in-tete');
+      tete.appendChild(el('h3', null, x[0]));
+      tete.appendChild(el('span', 'j-d', surTant(x[1])));
+      b.appendChild(tete);
+      b.appendChild(grilleInsolites(x[1].cases, vue));
+      cible.appendChild(b);
+    });
+    // Les surprises : seulement celles qu'on a déjà retournées, sans compte (il dirait qu'il en reste).
+    if (c.surprises.length) {
+      var bs = blocJeu('Surprises', 'in-surprises');
+      bs.appendChild(grilleInsolites(c.surprises, vue));
+      cible.appendChild(bs);
+    }
+    // Ce que le matériel ne permet pas : à la fin, replié, hors du compte. Il range, il ne cache jamais.
+    if (c.autres.length) {
+      var un = c.autres.length === 1, d = el('details', 'j-bloc in-autres'), s = el('summary');
+      s.appendChild(el('b', 'in-nom', un ? 'Un autre' : 'Les ' + c.autres.length + ' autres'));
+      s.appendChild(el('span', 'in-sur', un ? 'Il demande un autre matériel que le tien. Si tu le fais quand même, il est à toi.'
+        : 'Ils demandent un autre matériel que le tien. Si tu en fais un quand même, il est à toi.'));
+      d.appendChild(s);
+      d.appendChild(grilleInsolites(c.autres, vue));
+      d.open = !!vue.autresOuverts;
+      d.addEventListener('toggle', function () { vue.surAutres(d.open); });
+      cible.appendChild(d);
+    }
+    if (c.resteDesSurprises) cible.appendChild(el('p', 'j-note', 'Et quelques surprises, dont on ne dit rien.'));
+  }
+
+  // LA FICHE d'une case, dans la feuille commune (son « Fermer » est le seul). vue = { c (la case), texte, secret { devinette, indice } }
+  function rendreFicheInsolite(cible, vue) {
+    vider(cible);
+    var c = vue.c, t = vue.texte, gagne = c.etat === 'gagne', secret = c.famille === 'secret' && !gagne, f = el('div', 'in-fiche');
+    f.appendChild(hexInsolite(secret ? 'cachee' : c.etat, t.dessin, 'in-92'));
+    f.appendChild(el('h2', 'in-nom', secret ? 'Un secret' : t.nom));
+    var dire = function (texte) { f.appendChild(el('p', 'in-blague', texte)); }, dessous = function (texte) { f.appendChild(el('p', 'in-cond', texte)); };
+    if (gagne) {
+      dire(t.blague);
+      dessous(t.condition + '. ' + (c.famille === 'secret' ? 'Trouvé' : 'Gagné') + ' le ' + dateCourte(c.le) + '.');
+    } else if (c.etat === 'cachee') dire('C\u2019est gagné. Retourne la carte, en haut de ta collection.');
+    else if (secret) {
+      dire(vue.secret.devinette);
+      var autre = boutonInsolite('Un autre indice', function () {
+        var p = el('p', 'in-cond', 'Deuxième indice\u00a0: ' + vue.secret.indice);
+        p.tabIndex = -1;   // il prend la place du bouton, et son focus
+        f.replaceChild(p, autre);
+        if (c.fait) dessous('Tu l\u2019as déjà fait un jour. La prochaine fois compte.');
+        p.focus();
+      });
+      f.appendChild(autre);
+    } else {
+      dire(t.condition + '.');
+      dessous(c.fait ? 'Déjà fait le ' + dateCourte(c.fait) + '. La prochaine fois compte.' : 'La blague se lit quand on le gagne.');
+    }
+    cible.appendChild(f);
+  }
+
+  // AU COMPTEUR. vue = { c (`THInsolites.auCompteur`), texte (une clé → ses mots), impossible { dessin, nom, blague } }
+  // ⚠️ La prochaine marche ne se montre jamais, ni en chiffre ni en jauge : rien ici ne pousse à rester plus longtemps.
+  function rendreCompteur(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    var c = vue.c;
+    cible.appendChild(enteteJeu('Au compteur', c.depuis ? 'depuis le ' + dateCourte(c.depuis) : null));   // séances effacées : les marches restent, le début ne se sait plus
+    var bt = blocJeu(null, 'in-total');
+    bt.appendChild(el('div', 'in-gros', groupe(c.heures) + NBSP + 'h'));
+    bt.appendChild(el('p', 'in-sur', 'de musculation, mises bout à bout.'));
+    cible.appendChild(bt);
+    var bm = blocJeu(null, 'in-marches');
+    if (!c.finies) {
+      var suite = el('div', 'in-rang');
+      suite.appendChild(hexInsolite('cachee', null, 'in-58'));
+      suite.appendChild(el('p', 'in-sur', 'La prochaine marche ne se montre pas. Aucune raison de rester vingt minutes de plus.'));
+      bm.appendChild(suite);
+    }
+    c.marches.forEach(function (m) {
+      var t = vue.texte(m.cle);
+      bm.appendChild(rangInsolite(hexInsolite('gagne', t.dessin, 'in-58'), null, t.nom, t.blague, dateCourte(m.le)));
+    });
+    cible.appendChild(bm);
+    var bi = blocJeu(null, 'in-impossible');
+    bi.appendChild(rangInsolite(hexInsolite('non', vue.impossible.dessin, 'in-72'), null, vue.impossible.nom, vue.impossible.blague));
+    cible.appendChild(bi);
+  }
+
+  // LES TITRES. vue = { niveau, pseudo, ligne (`Social.ligneDuJeu`), duNiveau (le nom du titre calculé, ou null), choix (`titresAMontrer`, avec `nom`, `phrase`, et `type`, le
+  //   nom de la médaille qui manque), porte (la clé du titre choisi, ou null), parNiveau (`titresEtCadresDetailles`), surChoisir(clé ou null), surMedailles (ou null) }
+  function ditDuTitre(x) {
+    if (!x.manque) return x.phrase;
+    if (x.manque.insolites) return 'Pas encore. ' + x.manque.insolites + ' insolites';
+    return 'Pas encore. ' + x.manque.medailles + ' médailles\u00a0: ' + x.type.charAt(0).toLowerCase() + x.type.slice(1);
+  }
+  function rendreTitres(cible, vue) {
+    if (!cible) return;
+    vider(cible);
+    cible.appendChild(enteteJeu('Titres', 'un seul à la fois'));
+    var ba = blocJeu('Ce que tes amis lisent', 'in-amis');
+    ba.appendChild(rangInsolite(hexInsolite('or', String(vue.niveau), 'in-70'), null, vue.pseudo, vue.ligne));
+    cible.appendChild(ba);
+
+    var bc = blocJeu(null, 'in-choix-titre'), groupeDeChoix = el('fieldset');
+    groupeDeChoix.appendChild(el('legend', 'in-nom', 'Choisis ton titre'));
+    var choix = function (cle, nom, dit, possible) {
+      var l = el('label', 'in-choix' + (possible ? '' : ' in-off')), i = el('input'), t = el('span', 'j-txt');
+      i.type = 'radio';
+      i.name = 'titre-porte';
+      i.checked = cle === vue.porte;
+      i.disabled = !possible;
+      i.addEventListener('change', function () { vue.surChoisir(cle); });
+      t.appendChild(el('b', null, nom));
+      t.appendChild(el('span', 'in-sur', dit));
+      l.appendChild(i);
+      l.appendChild(t);
+      groupeDeChoix.appendChild(l);
+    };
+    // D'abord celui du niveau : il change tout seul, il se porte tant qu'on n'en a pas choisi un autre.
+    choix(null, vue.duNiveau || 'Aucun titre', !vue.duNiveau ? 'Rien sous ton nom.' : vue.porte === null ? 'Ton titre actuel. Il reste tant que tu n\u2019as rien choisi.'
+      : 'Le titre de ton niveau. Il change tout seul.', true);
+    vue.choix.forEach(function (x) { choix(x.cle, x.nom, ditDuTitre(x), !x.manque || x.cle === vue.porte); });
+    bc.appendChild(groupeDeChoix);
+    cible.appendChild(bc);
+
+    // Les titres du niveau et leur condition (avant : au bas de « Succès »).
+    var bt = blocJeu('Par niveau', 'j-titres');
+    vue.parNiveau.forEach(function (t) {
+      var cond = t.cle === 'collectionneur' ? t.succes + ' succès' : 'tous les muscles à ' + t.niveau;
+      if (t.obtenu) cond += ' · ✓';
+      else if (t.manque) cond += ' · ' + libelleMuscleJeu(t.manque.cle) + ' à ' + t.manque.niveau;
+      bt.appendChild(ligneJeu(el('span', t.obtenu ? null : 'j-gris', JEU_TITRES[t.cle]), cond));
+    });
+    cible.appendChild(bt);
+    if (vue.surMedailles) {
+      var bp = blocJeu(null, 'j-portes');
+      bp.appendChild(porteJeu('Où tombent tes médailles', '', vue.surMedailles, 'jeu-porte-medailles'));
+      cible.appendChild(bp);
+    }
+  }
+
   // ── Le Profil (§9.3) ─────────────────────────────────────────────────────
   // Le bandeau : jeu allumé (`etat`), l'hexagone du niveau dans son cadre affiché (vitrine : liseré acier ; niveau :
-  // liseré acier épais ; or : liseré or ; gravé : double liseré or) et, sous le nom, « Polyvalent · niveau 87 »
-  // (après 100 : « niveau 100 · Ωk » — le seul endroit où l'Ω se montre) ; éteint (`null`), l'initiale, et rien.
-  function rendreBandeauJeu(rond, ligne, etat, initiale) {
+  // liseré acier épais ; or : liseré or ; gravé : double liseré or) et, sous le nom, « Polyvalent · niveau 87 » (`titre` : le nom du titre porté, ou null ;
+  // après 100 : « niveau 100 · Ωk » — le seul endroit où l'Ω se montre) ; éteint (`null`), l'initiale, et rien.
+  function rendreBandeauJeu(rond, ligne, etat, initiale, titre) {
     if (!rond) return;
     vider(rond);
     if (!etat) {
@@ -13234,7 +13488,7 @@
     rond.setAttribute('aria-label', 'Niveau ' + n);
     if (ligne) {
       var mots = [];
-      if (etat.titre) mots.push(JEU_TITRES[etat.titre]);
+      if (titre) mots.push(titre);
       mots.push('niveau ' + n + (etat.niveau.omega !== null && etat.niveau.omega !== undefined ? ' · Ω' + etat.niveau.omega : ''));
       ligne.textContent = mots.join(' · ');
       ligne.hidden = false;
@@ -13272,7 +13526,7 @@
     b.addEventListener('click', jeu.surBascule);
     g.appendChild(b);
     g.appendChild(el('div', 'j-pied', 'Éteint, le jeu disparaît : plus de «\u00a0Niveau\u00a0» sur ton profil, plus de bloc en fin de séance, ' +
-      'plus de niveau sous ton nom. Rien n\u2019est perdu : tout se recalcule en le rallumant.'));
+      'plus de niveau sous ton nom. Rien n\u2019est perdu : tes niveaux se recalculent en le rallumant. Les insolites, eux, ne se gagnent que quand il est allumé.'));
     return g;
   }
 
@@ -14734,6 +14988,7 @@
       l.appendChild(t);
       cible.appendChild(l);
     });
+    if (vue.insolite) cible.appendChild(blocInsolite(vue.insolite));
     if (vue.surFermer) cible.appendChild(boutonSocial('Fermer', 's-b1 s-large g-fermer', vue.surFermer, 'groupe-fermer'));
     if (r0.note) cible.appendChild(el('p', 's-gris s-cache', r0.note));
   }
@@ -14789,6 +15044,7 @@
       carte.appendChild(l);
     });
     cible.appendChild(carte);
+    if (vue.insolite) cible.appendChild(blocInsolite(vue.insolite));
     if (vue.surFermer) cible.appendChild(boutonSocial('Fermer', 's-b1 s-large g-fermer', vue.surFermer, 'groupe-fermer'));
     if (vue.recap && vue.recap.note) cible.appendChild(el('p', 's-gris s-cache', vue.recap.note));
   }
@@ -14865,7 +15121,7 @@
     rendreFeuilleWidget: rendreFeuilleWidget,
     rendreFeuilleSortie: rendreFeuilleSortie,
     rendreFeuilleTemps: rendreFeuilleTemps,
-    rendreAnnonceDeNiveau: rendreAnnonceDeNiveau, rendreFeuilleNiveau: rendreFeuilleNiveau, rendreCarteDeNiveauImport: rendreCarteDeNiveauImport,
+    rendreAnnonceDeNiveau: rendreAnnonceDeNiveau, rendreBilanDeLAccueil: rendreBilanDeLAccueil, rendreFeuilleNiveau: rendreFeuilleNiveau, rendreCarteDeNiveauImport: rendreCarteDeNiveauImport,
     rendreCarteRaccourci: rendreCarteRaccourci,
     rendreDechargeAMain: rendreDechargeAMain,
     rendreFeuilleDecharge: rendreFeuilleDecharge,
@@ -14931,6 +15187,7 @@
     JEU_TITRES: JEU_TITRES,
     rendreJeuMuscles: rendreJeuMuscles,
     rendreJeuSucces: rendreJeuSucces,
+    rendreInsolites: rendreInsolites, rendreFicheInsolite: rendreFicheInsolite, rendreCompteur: rendreCompteur, rendreTitres: rendreTitres,
     rendreJeuDeblocages: rendreJeuDeblocages,
     libelleSucces: libelleSucces,
     rendreBandeauJeu: rendreBandeauJeu,

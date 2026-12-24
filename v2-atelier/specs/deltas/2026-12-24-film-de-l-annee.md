@@ -15,9 +15,9 @@ chapitres, sous les mêmes noms que les écrans d'avant. Une image, la vidéo d'
 | Quoi | Où |
 |---|---|
 | Le film s'ouvre-t-il ? | `THConfig.FILM_DE_L_ANNEE_OUVERT` (fermé) ; `?film=1`, `?film=essai`, `?film=0` |
-| Pour quels buts ? | la fiche de spécialité, `filmDeLAnnee` (Force, Muscle, Les deux, sans but choisi) |
+| Quel film ? | l'année vécue, jamais le but coché (delta 2026-12-24-le-film-suit-l-annee) |
 | Ce qu'il affiche | `THAnneeFilm.faits(vue)`, tiré de `Annee.ecrans3D` : aucun second calcul |
-| Combien pèse un disque ? | `kgParDisque` : le plus petit de 1, 2, 5, 10… kg qui tient en 3 000 disques |
+| Combien pèse un disque ? | `kgParPiece` : le plus petit de 1, 2, 5, 10… kg qui tient en 3 000 disques |
 | Les disques d'une barre, la pile d'une machine | `THRendu.disquesPour`, `THRendu.pile` (le kit des écrans d'avant) |
 | Quel type de médaille en tête ? | `Modele.typeQuiDomine` sur `faits.repartitionDesMedailles`, comme dans Progression |
 
@@ -25,8 +25,8 @@ chapitres, sous les mêmes noms que les écrans d'avant. Une image, la vidéo d'
 
 L'app passe SEULE aux écrans d'avant (`bilan3d.js`), à l'endroit où on en était :
 
-1. l'année n'a pas une scène que le film sait dessiner (`faits` rend `null`) : autre but, moins d'environ 280 tonnes, gain aux haltères ou au lest, charge
-   au poids du corps, pile de plus de 28 plaques. Aucun fichier du film n'est alors chargé ;
+1. aucun film ne sait dire cette année (`faits` rend `null`) : moins de 2 tonnes, une année au poids du corps, moins de trois écrans. Aucun fichier du film
+   n'est alors chargé ;
 2. pas de 3D, un fichier qui manque, ou 45 secondes sans nouvelles ;
 3. l'appareil est trop lent : `eprouver()` (`annee/lecteur.js`) dessine les images les plus lourdes AVANT de montrer quoi que ce soit, baisse la finesse,
    et rend la main au-delà de 42 ms par image. Chaque image rend la main, et un appareil que rien ne peut sauver s'arrête à la première mesure ;

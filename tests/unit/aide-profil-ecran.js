@@ -49,9 +49,9 @@ function profilEcran(profil, options) {
     Rendu: { rendreProfil: (cible, v) => { partielle = v; }, dateCourte: (d) => String(d),
              el: (balise, classe, texte) => ({ balise, classe, texte }),
              // 64B — le bandeau du jeu : ce que l'écran lui passe (l'état, ou `null` jeu éteint).
-             rendreBandeauJeu: (rond, ligne, etat, initiale) => { bandeau = { etat, initiale }; } },
+             rendreBandeauJeu: (rond, ligne, etat, initiale, titre) => { bandeau = { etat, initiale, titre }; } },
     // 64B — le jeu (JEU-V1 §9.3) : `jeuAllume` est le VRAI (extrait), l'état est de papier (`options.etatJeu`).
-    etatDuJeuCourant: () => opt.etatJeu || { succes: { ids: [] } },
+    etatDuJeuCourant: () => opt.etatJeu || { succes: { ids: [] } }, nomDuTitrePorte: () => 'Mode bourrin',   // 24/12/2026 : le titre porté, tel que l'app le nomme
     Jeu: { vitrine: (e) => (e.succes.ids || []).slice(0, 3) },
     succesDecrit: (id) => ({ id }),
     montrer: () => {}, $: element,

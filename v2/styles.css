@@ -196,6 +196,15 @@
   --bordure:currentColor; /* le contour d'un geste de menu : la couleur du texte */
   /* L'or de la médaille (déplacé ici depuis un second :root, plus bas). */
   --medaille:#ffd46b;
+  /* Les succès insolites (24/12/2026, maquette validée) : le bord puis la face d'un hexagone. L'acier : gagné ; l'ombre : face cachée, ou un secret ; l'or : le niveau. */
+  --in-acier-bord:linear-gradient(155deg,#fff,#aab3c0 45%,#5f6877);
+  --in-acier:linear-gradient(155deg,#dfe5ec,#b3bcc9 55%,#8d97a6);
+  --in-ombre-bord:linear-gradient(155deg,#6b7382,#343a45);
+  --in-ombre:linear-gradient(155deg,#333944,#1d2128);
+  --in-or-bord:linear-gradient(155deg,#fff3cf,var(--medaille) 45%,#a37622);
+  --in-or:linear-gradient(155deg,#ffe39a,var(--medaille) 55%,#d9a83f);
+  --in-dos:repeating-linear-gradient(135deg,#262b33 0 8px,#21252c 8px 16px); /* le dos d'une carte à retourner */
+  --in-encre:#14171c;    /* le dessin posé sur l'acier ou sur l'or */
 }
 
 /* Les chiffres s'alignent d'une ligne à l'autre, partout. */
@@ -2649,7 +2658,8 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
    La forge : anthracite, surfaces, le gris clair pour l'« acier » (jauges,
    liserés). ⚠️ AUCUN AMBRE : l'ambre est la voix du coach, qui ne parle jamais
    du jeu. Les raretés : `--rarete-1` à `--rarete-3`, majeur = l'or des records
-   (`--rarete-4` → `--medaille`). Pas de rouge. Aucune animation. */
+   (`--rarete-4` → `--medaille`). Pas de rouge. Aucune animation, sauf la carte
+   d'un insolite qu'on retourne. */
 .j-bloc{background:var(--panneau);border:1px solid var(--trait);border-radius:var(--r-grand);
   padding:var(--e3) var(--e4);margin-bottom:var(--e3)}
 .j-bloc h3{font:700 12px/1.2 var(--pile);text-transform:uppercase;letter-spacing:.08em;color:var(--texte-2);
@@ -2722,6 +2732,58 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 /* La feuille « Terminer » (§9.4) : le bloc « Le jeu », après les records. */
 .j-fin{margin:2px 0 var(--e3)}
 .j-avec-hex{display:flex;gap:10px;align-items:center}
+
+/* ── Les succès insolites (24/12/2026, delta `2026-12-24-succes-insolites.md`, maquette « Succès insolites » validée) ──
+   La collection, les heures, les titres, et la blague d'un récap. L'état se lit aussi sans la couleur : un dessin plein, éteint, ou un « ? ». */
+.in-hex{--t:62px;position:relative;flex:none;width:var(--t);height:calc(var(--t)*1.13);display:grid;place-items:center;isolation:isolate;
+  color:var(--in-encre);background:var(--in-acier-bord);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.in-hex::before{content:"";position:absolute;inset:3px;z-index:-1;clip-path:inherit;background:var(--in-acier)}
+.in-hex svg{width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.in-hex b{font:800 calc(var(--t)*.33)/1 var(--pile-c);white-space:nowrap}
+.in-hex.in-non{color:var(--texte-3);background:var(--trait-bleute)} .in-hex.in-non::before{background:var(--panneau)}
+.in-hex.in-cachee{color:var(--texte);background:var(--in-ombre-bord)} .in-hex.in-cachee::before{background:var(--in-ombre)}
+.in-hex.in-cachee b{font-size:calc(var(--t)*.5)}
+.in-hex.in-or{background:var(--in-or-bord)} .in-hex.in-or::before{background:var(--in-or)}
+.in-54{--t:54px} .in-58{--t:58px} .in-70{--t:70px} .in-72{--t:72px} .in-84{--t:84px} .in-92{--t:92px}
+.in-rang{display:flex;gap:14px;align-items:center}
+.in-nom{font:700 22px/1.15 var(--pile-c);color:var(--texte);overflow-wrap:anywhere}
+.in-sur{display:block;font-size:14px;line-height:1.4;color:var(--texte-2)}
+.in-blague{font-size:16px;line-height:1.4;margin:2px 0 0;color:var(--texte)}
+.in-bouton{min-height:46px;font-size:14px;color:var(--texte)}
+.in-recap{margin-top:16px}
+.in-tete{display:flex;justify-content:space-between;align-items:baseline;gap:var(--e2);margin-bottom:var(--e3)}
+.in-tete h3{margin:0}
+.in-grille{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px}
+.in-case{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:4px 2px;background:none;border:0;border-radius:var(--r-petit);
+  font:inherit;font-size:14px;line-height:1.2;text-align:center;color:var(--texte)}
+.in-off{color:var(--texte-2)}
+.in-cartes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.in-carte{min-height:154px;min-width:0;display:grid;place-content:center;justify-items:center;gap:8px;padding:12px 10px;border:1px solid var(--gris-moyen);
+  border-radius:var(--r-grand);background:var(--in-dos);font:inherit;font-size:14px;line-height:1.3;text-align:center;color:var(--texte)}
+.in-carte.vue{background:var(--panneau-2);border-color:var(--trait-case)}
+@media (prefers-reduced-motion: no-preference){
+  .in-carte.neuve > *{animation:retourner-carte .28s ease-out}
+  @keyframes retourner-carte{from{transform:scaleX(.2);opacity:.2}}}
+.in-autres summary{display:grid;gap:4px;min-height:44px;cursor:pointer;list-style:none}
+.in-autres summary::-webkit-details-marker{display:none}
+.in-autres summary b::after{content:" +";color:var(--texte-2)} .in-autres[open] summary b::after{content:" \2212"}
+.in-autres[open] summary{margin-bottom:14px}
+.in-fiche{padding:var(--e2) 0 var(--e3);text-align:center}
+.in-fiche .in-hex{margin:0 auto 14px}
+.in-fiche .in-nom{font-size:28px;margin-bottom:6px}
+.in-cond{margin:12px 0 0;padding-top:12px;border-top:1px solid var(--trait);font-size:15px;line-height:1.45;color:var(--texte-2)}
+.in-gros{font:800 74px/.9 var(--pile-c);color:var(--texte);font-variant-numeric:tabular-nums}
+.in-marches{display:grid;gap:14px}
+.in-impossible{border-style:dashed;border-color:var(--gris-moyen);background:none}
+.in-choix-titre fieldset{min-width:0;margin:0;padding:0;border:0}
+.in-choix-titre legend{padding:0 0 8px}
+.in-choix{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:12px 0;border-top:1px solid var(--trait);cursor:pointer}
+.in-choix b{display:block;font-size:16px;font-weight:600;line-height:1.3}
+.in-choix input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:1px 0 0;padding:0;border:2px solid var(--trait-controle);border-radius:50%;
+  background:none;cursor:pointer}
+.in-choix input:checked{border:7px solid var(--texte)}
+.in-choix input:disabled{border-style:dashed;cursor:default}
+.in-choix.in-off{cursor:default}
 
 /* ══ « LE COACH RELIT TA SEMAINE » (66B, QUESTIONNAIRE §5 ter.4 bis, maquette v5) ═══════════════
    Une vue de Saisie. Les jetons de la forge ; la médaille pour le record, l'ambre du coach pour ses cartes ;
@@ -3267,13 +3329,6 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .annee .btn{width:100%;border:0;border-radius:12px;padding:14px;font:700 16px "Archivo",system-ui,sans-serif;margin-top:12px;background:var(--or);color:var(--annee-encre)}
 .annee .btn.sec{background:transparent;color:var(--craie);border:1px solid var(--annee-blanc-38);margin-top:8px}
 @media (prefers-reduced-motion:reduce){.annee .s.on .a,.annee .s.on .pile i,.annee .s.on svg.courbe circle{animation:none;opacity:1;transform:none}.annee .s.on svg.courbe path{animation:none;stroke-dashoffset:0}.annee .mois b,.annee .barre4 b,.annee .jauge b{transition:none}}
-/* L'annonce du 1er janvier : un seul message dans l'app. */
-.annonce-annee{position:fixed;left:12px;right:12px;bottom:calc(var(--h-onglets, 68px) + var(--h-repos, 0px) + 8px);z-index:65;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;
-  background:var(--annee-fonte);color:var(--annee-craie);border:1px solid var(--annee-blanc-1f);box-shadow:0 8px 24px var(--ombre-lourde)}
-.annonce-annee[hidden]{display:none}
-.annonce-annee p{flex:1;font-size:15px;line-height:1.3}
-.annonce-annee button{border:0;border-radius:10px;padding:9px 12px;font-weight:700;background:var(--annee-or);color:var(--annee-encre)}
-.annonce-annee button.discret{background:transparent;color:var(--annee-cendre);padding:9px 6px}
 
 /* 99 (MOTEUR §9.24) — la semaine qui déraille : la bande de la semaine, la phrase du plan, trois choix. */
 #carte-semaine { margin: 0 0 var(--e3); }
@@ -3524,6 +3579,9 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .niveau-gris{font-size:13px;line-height:1.4;margin:var(--e1) 0 0;color:var(--texte-2)}
 .niveau-pied{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e3);margin-top:var(--e3)}
 .niveau-compris{flex:none;min-height:44px;padding:0 var(--e4)}
+/* Un bilan prêt, sur l'accueil : pas de liseré ambre, ce n'est pas le coach qui parle. */
+.bilan-accueil{border-left:0}
+.bilan-accueil .btn-sec{min-height:44px;padding:0 var(--e4)}
 .niveau-lien{flex:none;min-height:44px;border:none;background:none;color:var(--texte-2);font-size:13px}
 .niveau-choix{display:flex;flex-direction:column;gap:var(--e1);margin-top:var(--e3)}
 .niveau-choix-n{min-height:44px;text-align:left}

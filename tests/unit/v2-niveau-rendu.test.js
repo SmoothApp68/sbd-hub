@@ -12,6 +12,20 @@ const Rendu = window.THRendu;
 const boite = () => document.createElement('div');
 const clic = (n, sel) => n.querySelector(sel).click();
 
+// 24/12/2026 — un bilan prêt : dans la même place, une carte à la fois.
+test('le bilan prêt : son texte, où le retrouver, et deux gestes, aucun bouton plein', () => {
+  const c = boite(), appels = [];
+  c.hidden = true;
+  Rendu.rendreBilanDeLAccueil(c, { texte: 'Ton année 2026 est prête.', surVoir: () => appels.push('voir'), surPlusTard: () => appels.push('plus tard') });
+  expect(c.hidden).toBe(false);
+  expect(c.querySelector('.niveau-titre').textContent).toBe('Ton année 2026 est prête.');
+  expect(c.querySelector('.niveau-gris').textContent).toContain('Profil › Bilans');
+  expect([...c.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Voir', 'Plus tard']);
+  expect(c.querySelector('.principal')).toBeNull();
+  c.querySelectorAll('button').forEach((b) => b.click());
+  expect(appels).toEqual(['voir', 'plus tard']);
+});
+
 describe('272 — l’annonce de l’accueil', () => {
   const a = { de: 'moins_1_an', vers: '1_a_3_ans', premiere: '2025-11-12T09:00:00.000Z', precoce: false, sortDuDebutant: true, mouvements: [] };
   test('surtitre, titre, fait, ligne grise, trois gestes', () => {

@@ -130,12 +130,12 @@ describe('faits.bilanDePeriode — les priorités et le compte dans la clé de m
 // ═══ `avance` : le premier gain dans l'ordre ; `charge` : le premier qui a progressé ═══
 describe('le moteur : l’exercice de `avance` et de `charge` (§2.3, §8)', () => {
   // Deux ans. Chaque exercice : deux cellules de reps (5 et 3) pour que la comparaison à reps égales tienne.
-  //   squat      : gain × 1,05 ; un single à 150 en 2025 → sa charge max ne progresse pas
-  //   militaire  : gain × 1,10 ; un single à 100 en 2025 → idem
+  //   squat      : gain × 1,05 ; un single à 120 en 2025 → sa charge max ne progresse pas
+  //   militaire  : gain × 1,10 ; un single à 65 en 2025 → idem
   //   couché     : gain × 1,25 ; sa charge max progresse (60/70 → 75/87,5)
   const deuxAns = () => chaqueSemaine('2025-01-02', '2025-12-25', (k) => [
     ['squat_barre', 100, 5], ['squat_barre', 110, 3], ['developpe_militaire_barre', 50, 5], ['developpe_militaire_barre', 55, 3],
-    ['developpe_couche_barre', 60, 5], ['developpe_couche_barre', 70, 3]].concat(k === 0 ? [['squat_barre', 150, 1], ['developpe_militaire_barre', 100, 1]] : []))
+    ['developpe_couche_barre', 60, 5], ['developpe_couche_barre', 70, 3]].concat(k === 0 ? [['squat_barre', 120, 1], ['developpe_militaire_barre', 65, 1]] : []))
     .concat(chaqueSemaine('2026-01-01', '2026-12-24', () => [
       ['squat_barre', 105, 5], ['squat_barre', 115, 3], ['developpe_militaire_barre', 55, 5], ['developpe_militaire_barre', 60.5, 3],
       ['developpe_couche_barre', 75, 5], ['developpe_couche_barre', 87.5, 3]]));

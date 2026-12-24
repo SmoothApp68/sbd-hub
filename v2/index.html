@@ -142,8 +142,6 @@
          l'autre conserve la semaine affichée. -->
     <!-- 91 — le groupe de séance : mes invitations, et le groupe qui finit (« Le récap du groupe est prêt »). -->
     <div id="groupe-accueil" hidden></div>
-    <!-- 272 — « Nouveau niveau » : l'annonce du niveau d'entraînement qui monte seul, EN HAUT, seulement quand elle existe. Vide et cachée sans annonce. -->
-    <div id="niveau-accueil" hidden></div>
     <!-- Navigation PR 1 — la barre de semaine et le résumé (la silhouette) passent AU-DESSUS de la séance du jour : la semaine d'abord, puis ce qu'on fait aujourd'hui. -->
     <div id="barre-seances"></div>
     <!-- Ligne de rappel : les groupes en colonnes sur deux rangs,
@@ -152,8 +150,8 @@
     <div id="resume-semaine"></div>
     <!-- 173 (refonte « Vivant ») — « Prochaine séance » : la routine qui suit la dernière faite (ou la séance en cours, ou la séance restée ouverte, qui prennent sa place). Vide et caché sans routine déduite. -->
     <div id="prochaine-seance" hidden></div>
-    <!-- 16/11/2026 — « Le coach te dit » : UNE carte du coach, SOUS « Prochaine séance » (elle remplace la
-         ligne « Voir mes équilibres »). Vide et cachée sans carte : en séance, en « Juste un carnet », un jour de réponse ou de niveau. -->
+    <!-- 24/12/2026 — LA PLACE DE L'ACCUEIL : UNE carte à la fois, SOUS « Prochaine séance » (`rendreCoachDeLAccueil` en tient l'ordre) : la reprise,
+         « Nouveau niveau », un bilan prêt, « Le coach te dit ». Vide et cachée sans carte, et en séance. -->
     <div id="coach-accueil" hidden></div>
     <!-- 17/12/2026 — « Décharger cette semaine » : un lien discret (ou, une fois posée, la phrase de la semaine allégée et « Annuler »). Vide et caché en séance, en « Juste un carnet », pendant une période allégée du coach. -->
     <div id="decharge-a-main" hidden></div>
@@ -302,7 +300,7 @@
          est une décoration : hors réseau, la séance continue normalement. -->
     <!-- social 3 — « Routine créée depuis la séance de … », une fois, à la première séance de la routine. -->
     <p id="origine-seance" class="origine-seance" hidden></p>
-    <!-- 24/12/2026 — « Je note, tu te tais » (séance libre) : le fait et « Remettre le coach », le temps de cette séance. -->
+    <!-- 24/12/2026 — « Tu notes, le coach se tait » (séance libre) : le fait et « Remettre le coach », le temps de cette séance. -->
     <div id="coach-se-tait" class="coach-se-tait" hidden></div>
     <div id="groupe-seance" hidden></div>
     <!-- 23/12/2026 — le pouls lu sur une montre en Bluetooth : une ligne seulement s’il y a quelque chose à savoir ou à choisir. -->
@@ -404,7 +402,7 @@
     </div>
   </section>
 
-  <!-- 64B — LE JEU (JEU-V1 §9.2, maquette `maquette-jeu-v6.html`). Un onglet et trois sous-vues, construits en JS
+  <!-- 64B — LE JEU (JEU-V1 §9.2, maquette `maquette-jeu-v6.html`). Un onglet et six sous-vues, construits en JS
        depuis l'état du jeu (`rendreJeu*`, rendu.js). Aucun ambre : l'ambre est la voix du coach, qui ne parle
        jamais du jeu. Jeu éteint (`profiles.jeu_actif`), aucune de ces vues ne s'ouvre. -->
   <section id="vue-jeu" hidden>
@@ -473,6 +471,24 @@
       <button id="btn-retour-deblocages" type="button" class="discret retour">← Retour</button>
     </header>
     <div id="jeu-deblocages"></div>
+  </section>
+  <section id="vue-insolites" hidden>
+    <header class="entete">
+      <button id="btn-retour-insolites" type="button" class="discret retour">← Retour</button>
+    </header>
+    <div id="jeu-insolites"></div>
+  </section>
+  <section id="vue-compteur" hidden>
+    <header class="entete">
+      <button id="btn-retour-compteur" type="button" class="discret retour">← Retour</button>
+    </header>
+    <div id="jeu-compteur"></div>
+  </section>
+  <section id="vue-titres" hidden>
+    <header class="entete">
+      <button id="btn-retour-titres" type="button" class="discret retour">← Retour</button>
+    </header>
+    <div id="jeu-titres"></div>
   </section>
 
   <!-- Le profil. Le bandeau est en clair — il ne change qu'en contenu — et le
@@ -644,9 +660,8 @@
   <button id="onglet-profil" class="onglet" type="button" data-vue="profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span class="onglet-nom">Profil</span></button>
 </nav>
 
-<!-- 95 — « Ton année » (BILANS-V1) : le bilan plein écran, et l'annonce du 1er janvier (un seul message). -->
+<!-- 95 — « Ton année » (BILANS-V1) : le bilan plein écran. L’annonce est une carte de l’accueil (`rendreBilanDeLAccueil`). -->
 <div id="annee" class="annee" role="dialog" aria-label="Ton année" hidden></div>
-<div id="annonce-annee" class="annonce-annee" role="status" hidden></div>
 
 <!-- L'outil de rejeu (développement seulement, `?rejouer=<id>` là où la garde
      du coach est active) : un texte brut, rien d'autre. Caché en production. -->
@@ -708,6 +723,9 @@
 <script defer src="/js/bilans.js"></script>
 <script defer src="/js/faits.js"></script>
 <script defer src="/js/jeu.js"></script>
+<!-- 24/12/2026 — les succès insolites : les règles, puis les textes et les dessins (les titres des médailles viennent de `modele.js`). -->
+<script defer src="/js/insolites.js"></script>
+<script defer src="/js/insolites-textes.js"></script>
 <script defer src="/js/calendrier.js"></script>
 <script defer src="/js/social.js"></script>
 <script defer src="/js/traces.js"></script>

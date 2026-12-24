@@ -1,5 +1,5 @@
 //
-// « Séance libre » (24/12/2026, v2-atelier/specs/deltas/2026-12-24-seance-libre.md) : la page qui remplace le départ d'une séance vide, « Je note, tu te tais »
+// « Séance libre » (24/12/2026, v2-atelier/specs/deltas/2026-12-24-seance-libre.md) : la page qui remplace le départ d'une séance vide, « Tu notes, le coach se tait »
 // (le silence d'une séance entière), et les cours (yoga, pilates) dans « Ajouter une activité ».
 //
 // Environnement jsdom (PAS de docblock `node`) : `rendu.js` se termine par `this`.
@@ -15,7 +15,7 @@ const boutons = (c) => Array.from(c.querySelectorAll('button')).map((b) => b.tex
 const vide = () => Seance.creer({ id: 's', userId: 'u', titre: null, routine: null, idSerie: () => 'x' });
 
 describe('le silence d’une séance entière', () => {
-  test('« Je note, tu te tais » puis « Remettre le coach » : le dernier geste fait foi', () => {
+  test('« Tu notes, le coach se tait » puis « Remettre le coach » : le dernier geste fait foi', () => {
     let s = vide();
     expect(Seance.leCoachSeTait(s)).toBe(false);
     expect(Seance.leCoachSeTait(null)).toBe(false);
@@ -106,7 +106,9 @@ describe('la page « Séance libre »', () => {
   test('avec un programme : la vraie routine d’abord, puis les deux façons ; chaque choix fait son geste', () => {
     const { faits, c } = ouvrir();
     expect(Array.from(c.querySelectorAll('.mp-titre')).map((x) => x.textContent))
-      .toEqual(['Bas A, ta prochaine séance', 'Je choisis mes exercices', 'Je note, tu te tais']);
+      .toEqual(['Bas A, ta prochaine séance', 'Tu choisis tes exercices', 'Tu notes, le coach se tait']);
+    // « Tu » est la personne, « le coach » le coach : aucun mot de cette page ne dit « je », « mes » ou « mon ».
+    expect(c.textContent).not.toMatch(/(^|[^\p{L}])(je|j[’']|mes|mon|ma|moi)([^\p{L}]|$)/iu);
     c.querySelector('.libre-suivante').click();
     c.querySelector('.libre-choisir').click();
     c.querySelector('.libre-noter').click();

@@ -113,7 +113,7 @@ describe('la fiche : la table de vérité, champ par champ', () => {
     const chemins = [];
     const parcourir = (o, pre) => Object.keys(o).forEach((k) => {
       const v = o[k];
-      if (k === 'raison' || k === 'sources') return;
+      if (k === 'raison' || k === 'sources' || k === 'explique') return;   // `explique` : du texte, gardé par v2-expliquer-les-buts
       if (v && typeof v === 'object' && !Array.isArray(v) && k !== 'proteger' && k !== 'chargeAvantLesReps' && k !== 'remplacerParLeMateriel') parcourir(v, pre + k + '.'); else chemins.push(pre + k);
     });
     parcourir(Modele.SPECIALITES.force, '');

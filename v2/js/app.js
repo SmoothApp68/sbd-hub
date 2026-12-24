@@ -24095,9 +24095,11 @@
       lire: function (p) { return p.date_naissance; },
       valider: function (v) {
         if (!String(v).trim()) return { champs: { date_naissance: null } };
-        var d = Profil.naissanceValide(String(v).trim(), new Date());
-        if (!d) return { erreur: 'Une date de naissance plausible.' };
-        return { champs: { date_naissance: d } };
+        // Une date déjà enregistrée et pas touchée se garde, quelle qu'elle soit.
+        var gardee = !!profil && profil.date_naissance === String(v).trim();
+        var refus = gardee ? null : Profil.refusDeNaissance(String(v).trim(), new Date());
+        if (refus) return { erreur: refus };
+        return { champs: { date_naissance: String(v).trim() } };
       }
     },
     bio: {

@@ -1025,6 +1025,11 @@ const NOTIONS = [
     parAilleurs: { 'app.js': ['repriseDuJour'] },
     raison: 'La carte ne promet que ce que le moteur fait : la suite dite (une marche ou un cran par séance) est celle de la table des doses pour CETTE coupure. ' +
       'L’app pose la carte, elle n’en écrit aucun mot.' },
+  { notion: 'la consigne porte-t-elle une reprise que le « Oui » à « On repart en douceur ? » dose (plus léger qu’avant, ou moins de séries)', pr: 'correctif 24/12/2026',
+    module: 'moteur.js', fonction: 'repriseSurOui', lecteurs: ['app.js'],
+    parAilleurs: { 'app.js': ['chargesADoser'] },
+    raison: 'REP-2 et REP-4 : la carte ne promet que ce que le calcul fera. L’app demande au coach la consigne de chaque exercice à charge, la personne supposée ' +
+      'avoir dit « Oui », et le moteur dit si elle porte une reprise : aucune seconde règle dans l’écran, qui compte seulement.' },
   { notion: 'les mots de la carte de reprise des figures (phrase par figure, boutons de même poids, note sans reco, mots dits après la réponse)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'invitationDeFigures', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['figuresDuJour'] },

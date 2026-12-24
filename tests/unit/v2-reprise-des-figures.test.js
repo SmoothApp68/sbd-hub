@@ -495,7 +495,8 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
       seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: true, niveauProfilLu: true, faitEquilibre: null, garde: { active: false },
       etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' }, routines: [{ exercices: [{ exercise_slug: 'squat' }, { exercise_slug: 'fl_jambe' }] }],
       Routines: { visibles: (r) => r, enService: (r) => r },
-      faits: { debutsDesSeances: () => [new Date(Date.now() - (o.jours || 40) * 864e5).toISOString()], aUneChargeAReprendre: () => o.charge === true,
+      chargesADoser: () => (o.charge === true ? { doses: 1, charges: 1 } : { doses: 0, charges: 0 }),
+      faits: { debutsDesSeances: () => [new Date(Date.now() - (o.jours || 40) * 864e5).toISOString()],
                figuresAReprendre: (c, slugs, depuis) => { ctx.slugsLus = slugs; ctx.depuisLu = depuis; return o.figures === undefined ? FIGURES : o.figures; } },
       corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
       reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, pisteDuJour: () => null, equilibres: () => null, contexteDeLAccueil: () => ({}),
@@ -552,7 +553,9 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
     // « Annuler » : la carte des figures revient, le « Oui » aux charges reste.
     a.noeud.querySelector('[data-annuler-equilibre]').click();
     await tour();
-    expect(a.ctx.profil.cartes_semaine.reprise_douce.r).toBe('oui');
+    // La réponse se range par coupure (`reprises_douces`), jamais sous l'ancienne clé, qui reste seulement lue.
+    expect(a.ctx.profil.cartes_semaine.reprise_douce).toBeUndefined();
+    expect(Object.values(a.ctx.profil.cartes_semaine.reprises_douces).map((x) => x.r)).toEqual(['oui']);
     expect(a.noeud.querySelector('[data-coach-pose]')).toBeNull();
     expect(a.noeud.querySelector('.coach-accueil').getAttribute('data-equilibre')).toBe('reprise_figures');
     // « Annuler » sous la carte des figures, sur la note des charges : la carte des charges revient.

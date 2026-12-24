@@ -53,7 +53,8 @@ if (require.main === module) (async () => {
   const debut = Date.now();
   // 231 : le banc de vitesse MESURE du temps — il joue SEUL d'abord (cinq navigateurs à côté fausseraient la médiane), puis les autres en parallèle.
   // PR 4b (R-A, O12) : un 2e profil — un zéro rep toutes les 10 séances — joue seul lui aussi, juste après le premier.
-  (lot === 'bilan' ? Promise.resolve([]) : lancer('banc de vitesse', [path.join(__dirname, 'vitesse.js')]).then((v1) => lancer('banc de vitesse (zéros)', [path.join(__dirname, 'vitesse.js'), '--zeros']).then((v2) => [v1, v2])))
+  // 24/12/2026 : un 3e profil — trois arrêts dans l'année, « Oui » aux trois — seul aussi, à la suite (chaque « Oui » fait relire une reprise au coach).
+  (lot === 'bilan' ? Promise.resolve([]) : lancer('banc de vitesse', [path.join(__dirname, 'vitesse.js')]).then((v1) => lancer('banc de vitesse (zéros)', [path.join(__dirname, 'vitesse.js'), '--zeros']).then((v2) => lancer('banc de vitesse (trois « Oui »)', [path.join(__dirname, 'vitesse.js'), '--oui']).then((v3) => [v1, v2, v3]))))
     // 23/12/2026 — « Ton année » en 3D : à la dernière image de chaque scène, le chiffre du bilan ; la vidéo s'envoie dans un toucher. SEUL aussi : il rend
     // de la 3D sans carte graphique et enregistre une vidéo en temps réel ; à côté de sept navigateurs, une scène dépassait son délai (PR 1133).
     .then((v) => lot === 'autres' ? v : lancer('banc du bilan de l’année', [path.join(__dirname, 'bilan-annee.js')]).then((b) => lancer('banc du film de l’année', [path.join(__dirname, 'film-annee.js')]).then((f) => v.concat([b, f]))))

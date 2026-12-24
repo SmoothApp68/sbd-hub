@@ -122,6 +122,14 @@ describe('faits.medaillesDuSocial — une médaille par série médaillée', () 
     expect(m[0].types).toBe('Charge la plus lourde');
     expect(m[0].nom).toMatch(/^Squat/);
   });
+  // Les fonctions de la base (fil, guilde) ne rendent pas `ancien` : absent n'est pas « rien avant ».
+  test('⚠️ DISCRIMINANT — une charge portée d’un ami dit sa distance et sa charge ; « la plus lourde » seulement quand on le sait', () => {
+    const ligne = { set_id: 's1', battu_le: '2026-10-11T10:00:00Z', exercise_slug: 'marche-fermier', type: 'distance_m', valeur: 40, charge: 64 };
+    const lu = (sur) => faits.medaillesDuSocial(c, [Object.assign({}, ligne, sur)]).map((x) => [x.types, x.mesure.replace(/[\u00a0\u202f]/g, ' ')])[0];
+    expect(lu({})).toEqual(['Distance', '64 kg · 40 m']);
+    expect(lu({ ancien: 30 })[0]).toBe('Distance');
+    expect(lu({ ancien: null })[0]).toBe('Charge la plus lourde');
+  });
   // 120 (D1, audit 05 #2) — « La force estimée […] sort des records, des médailles, du fil et de l'XP. » Les lignes
   // `un_rm_estime` écrites avant restent en base (immuables) : le fil les ignore. Une série médaillée par la seule
   // estimation n'a plus de médaille (« 1 record » dans le fil des abonnés).

@@ -44,12 +44,12 @@ describe('59-2 — la fenêtre : la maquette, mot pour mot', () => {
     expect(v.autreCompte).toBeUndefined();
   });
 
-  test('des séances d’un autre compte, gardées ici : une ligne de plus (et seules, elles suffisent à la fenêtre)', () => {
+  test('des séances d’un autre compte, gardées ici : une ligne de plus ; seules, elles n’ouvrent rien (PER-4 : quitter n’y touche pas)', () => {
     const f = file(seance('A'));
-    expect(Quitter.fenetreDeSortie(f, false, 0, 1).autreCompte).toBe('Et 1 séance d’un autre compte, gardée ici.');
-    expect(Quitter.fenetreDeSortie(f, false, 0, 2).autreCompte).toBe('Et 2 séances d’un autre compte, gardées ici.');
-    expect(Quitter.fenetreDeSortie([], false, 0, 1).titre).toBe('1 séance d’un autre compte, gardée ici.');
-    expect(Quitter.fenetreDeSortie([], false, 0, 0)).toBeNull();
+    expect(Quitter.fenetreDeSortie(f, false, 0, { seances: 1, changements: 0 }).autreCompte).toBe('Et 1 séance d’un autre compte, gardée ici.');
+    expect(Quitter.fenetreDeSortie(f, false, 0, { seances: 2, changements: 0 }).autreCompte).toBe('Et 2 séances d’un autre compte, gardées ici.');
+    expect(Quitter.fenetreDeSortie(f, false, 0, { seances: 0, changements: 2 }).aussi).toEqual(['Et des changements d’un autre compte, gardés ici.']);
+    expect(Quitter.fenetreDeSortie([], false, 0, { seances: 1, changements: 2 })).toBeNull();
   });
 
   test('aucune séance, mais un choix fait hors ligne : la fenêtre le dit, sans nombre', () => {

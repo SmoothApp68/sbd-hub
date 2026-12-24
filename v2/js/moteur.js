@@ -10842,6 +10842,20 @@
     return Modele().specialiteDe(objectif).blocs.premier;
   }
 
+  // 24/12/2026 — LES EXERCICES QUE LE BLOC CHANGERA VRAIMENT : une ligne de routine à zone écrite reste hors du bloc (193-3, `Plan.enBlocDuJour`). Un exercice
+  // dont CHAQUE ligne du dossier porte une autre zone que celle du bloc n'en sentirait rien : la carte « Passer en cycles » ne le compte pas.
+  function exercicesQueLeBlocChange(slugs, routinesDuDossier, zone) {
+    return (Array.isArray(slugs) ? slugs : []).filter(function (slug) {
+      return (Array.isArray(routinesDuDossier) ? routinesDuDossier : []).some(function (r) {
+        return ((r && r.exercices) || []).some(function (x) {
+          if (!x || x.exercise_slug !== slug) return false;
+          var z = zoneParCle(x.zone);
+          return !z || z.cle === zone;
+        });
+      });
+    });
+  }
+
   // LE BLOC SUIVANT, PAR UNE RÈGLE FIXE — jamais DÉDUITE DU BLOC PASSÉ (§20.1), mais LUE dans le BUT (décision du fondateur du 26/11/2026,
   // MOTEUR §19.2, delta D1 des blocs) : Force, Les deux et « sans réponse » (ou calisthénie) → Mix/Hypertrophie → Lourd → Mix (221, inchangé) ;
   // MUSCLE → Mix ⇄ Hypertrophie (6-8 puis 9-12, jamais Lourd par défaut) ; FORME → Mix. Lourd reste au menu (`zonesDeBloc`) ; un bloc Lourd
@@ -17933,6 +17947,7 @@
     SEMAINES_PHASE: SEMAINES_PHASE,
     exercicesParDefaut: exercicesParDefaut,
     exercicesCandidatsDuBloc: exercicesCandidatsDuBloc,
+    exercicesQueLeBlocChange: exercicesQueLeBlocChange,
     bilanDuBloc: bilanDuBloc,
     fenetreDuBloc: fenetreDuBloc,
     blocsTermines: blocsTermines,

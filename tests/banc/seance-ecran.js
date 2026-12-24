@@ -3007,6 +3007,10 @@ const SETS_IMPORTES = [
   const enCoursB = (base.sessions.filter((x) => x.statut === 'en_cours')[0] || {}).id;
   const serieB = sets().filter((x) => x.session_id === enCoursB && x.rang === 1 && x.type_serie === 'travail')[0];
   const observesB = () => base.predictions.filter((l) => serieB && l.set_observe === serieB.id);
+  // 24/12/2026 — rouge une fois sur GitHub (0 observation), jamais reproduit en local (34 passages, dont 30 sous charge) ; cause non établie.
+  // L'état s'attend sous un plafond nommé, qui reste un échec, et le journal dit ce que la base portait : en retard, ou jamais venue.
+  await jusqua(() => observesB().length >= 1, 10000, { nom: '[B] l’observation du pari est en base',
+    detail: () => JSON.stringify(base.predictions.filter((l) => serieB && l.exercise_slug === serieB.exercise_slug).map((l) => [l.set_observe, l.observee_a])) });
   ok('[B] prémisse : la série 1 est validée, et un pari est observé sur elle en base',
     !!serieB && !!serieB.validee_a && observesB().length >= 1,
     JSON.stringify({ serie: serieB && serieB.id, observes: observesB().length }));
@@ -16025,6 +16029,8 @@ const SETS_IMPORTES = [
     // 95 — le bloc « Ton année » (l'année écoulée, toute l'année suivante ; hors production, l'année en cours) a sa
     // propre section ([A95]) : l'ordre contrôlé ici est celui des six blocs de 55-1 et 75. Le bloc de la saison est retiré (12/12/2026, [B98]).
     // 206 — « Rétrospectives » regroupe parcours et année : leurs blocs, repliés dans la ligne, ne sont pas des blocs de tête.
+    // 24/12/2026 — « Tes médailles » se pose après la première peinture : on attend l'état, pas une durée.
+    await page.waitForSelector('#sommaire .bloc-medailles', { timeout: 15000 }).catch(() => {});
     const som = (await page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .bloc-som')).filter((b) => !b.closest('.retro-liste')).map((b) => ({
       quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null,
       neuf: b.classList.contains('neuf'), saison: b.classList.contains('bloc-saison') })))).filter((b) => !/^Ton année \d{4}$/.test(b.quoi))
@@ -16037,10 +16043,10 @@ const SETS_IMPORTES = [
     const ici = new Date(tP);
     const ecoule = new Date(ici.getFullYear(), ici.getMonth() - 1, 1);
     await capturer55('3-sommaire');
-    ok('[P55] DISCRIMINANT — 206 : « Tes exercices » en tête, puis le mois écoulé, les records, « Rétrospectives » (parcours, année) ; Volume, Poids ensuite',
-      som.length === 6 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && som[1].quoi === MOIS_L[ecoule.getMonth()] && som[2].neuf &&
-        /Records$/.test(som[2].quoi) && som[3].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[4].quoi) &&
-        /^Poids de corps/.test(som[5].quoi), JSON.stringify(som));
+    ok('[P55] DISCRIMINANT — 206 : « Tes exercices » en tête, puis le mois écoulé, les records, les médailles, « Rétrospectives » (parcours, année) ; Volume, Poids ensuite',
+      som.length === 7 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && som[1].quoi === MOIS_L[ecoule.getMonth()] && som[2].neuf &&
+        /Records$/.test(som[2].quoi) && som[3].quoi === 'Tes médailles' && /^\d+\s*médailles?/.test(som[3].ligne) &&
+        som[4].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[5].quoi) && /^Poids de corps/.test(som[6].quoi), JSON.stringify(som));
     ok('[P55] le bloc Records dit le dernier, « Médaillé U55 125 kg × 5 », daté d’aujourd’hui',
       som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.') + 'Plus de reps · Force estimée · Meilleure série'),   // 23/12/2026 : les types, sous la ligne
@@ -18504,7 +18510,7 @@ const SETS_IMPORTES = [
     carte = await carteI();
     ok('[R60] I — la carte « Passer en cycles » est sur Saisie : « Tu as fait 6 séances de ton programme. » (R5), le corps au mot près, deux boutons',
       carte.visible && carte.quoi === 'Tu as fait 6 séances de ton programme.' &&
-        carte.sujet === 'Un bloc de 4 semaines en Lourd sur tes barres, la dernière plus légère : c’est là que la force se gagne. On passe en cycles ?' &&
+        carte.sujet === 'Un bloc de 4 semaines en Lourd sur tes barres, la dernière plus légère. Varier les charges aide un peu la force. Ton programme peut aussi rester tel quel. On passe en cycles ?' &&
         JSON.stringify(carte.boutons) === JSON.stringify(['Pas maintenant', 'Passer en cycles']), JSON.stringify(carte));
     const opsAvantRendu = opsProfil();
     await aller('/saisie');
@@ -18534,6 +18540,80 @@ const SETS_IMPORTES = [
     await aller('/saisie');
     carte = await carteI();
     ok('[R60] I — et elle ne revient JAMAIS : un rechargement de Saisie ne la remontre pas', !carte.visible, JSON.stringify(carte));
+    // 24/12/2026 (delta « le cycle dès la création ») — LA VOIE RAPIDE : un programme créé HIER, une séance faite, et trois barres déjà faites cinq fois en
+    // cinq semaines. La routine écrit l'hypertrophie sur la troisième : ni la carte ni la feuille ne la prennent. Un refus, un programme refait, puis un oui.
+    {
+      const etat = { sessions: base.sessions.length, sets: base.sets.length, catalogue: CATALOGUE.length, blocs: base.blocs, zones: base.zones,
+        le: profilBase().programme_construit_le };
+      const barres = [['r60-barre-a', 'Alpha R60 (Barre)'], ['r60-barre-b', 'Beta R60 (Barre)'], ['r60-barre-c', 'Gamma R60 (Barre)']];
+      barres.forEach(([slug, nom]) => CATALOGUE.push({ slug, nom, mesure: 'charge_reps', charge: 'externe', equipement: 'barre', mouvement: slug,
+        muscles_primaires: ['quadriceps'], muscles_secondaires: ['fessiers'], muscles_stabilisateurs: ['bas_du_dos'], barre_charge_fixe: false }));
+      const routineK = routinesDuProgramme[0], lignesAvant = routineK.routine_exercises;
+      routineK.routine_exercises = lignesAvant.concat(barres.map(([slug], k) => ({ id: '00000000-0000-4000-8605-00000000000' + (k + 1), routine_id: routineK.id,
+        exercise_slug: slug, rang: lignesAvant.length + k, repos_cible_s: 180, groupe_superset: null, note: null, zone: k === 2 ? 'hypertrophie' : null,
+        routine_sets: [0, 1, 2].map((r) => ({ id: 'r60-k-' + k + '-' + r, rang: r, type_serie: 'travail', charge_cible_kg: null, reps_cible: k === 2 ? 10 : 5, duree_cible_s: null, distance_cible_m: null })) })));
+      const t0K = Date.now();
+      profilBase().programme_construit_le = new Date(t0K - 2 * JOUR).toISOString();
+      const seanceK = (id, jours, slugs, routine) => {
+        const debut = new Date(t0K - jours * JOUR).toISOString();
+        base.sessions.push({ id, user_id: 'u-banc', titre: 'Barres', debut, fin: finDe(debut, t0K).toISOString(), statut: 'terminee', note: null, salle: null,
+          salle_norme: null, routine_id: routine, source: 'app', created_at: debut });
+        slugs.forEach((slug, i) => base.sets.push({ id: 'r60-k-' + id.slice(-4) + i, session_id: id, user_id: 'u-banc', exercise_slug: slug, charge_kg: 100, reps: 5,
+          duree_s: null, distance_m: null, type_serie: 'travail', rang: i + 1, groupe_superset: null, validee_a: null, rpe: null, ressenti: null, repos_s: null,
+          note: null, source: 'app', created_at: debut, modifie_a: null, douleur: false, occurrence: null }));
+      };
+      [1, 8, 15, 22, 29].forEach((j, k) => seanceK('00000000-0000-4000-8606-00000000000' + (k + 1), j, barres.map((b) => b[0]), k ? null : routineK.id));
+      const lignesEnBase = JSON.stringify(routineK.routine_exercises);
+      // Un refus d'un programme d'AVANT ferme la voie rapide.
+      profilBase().carte_cycles_le = new Date(t0K - 5 * JOUR).toISOString();
+      await retirerBlocsDeLAppareil();
+      carte = await carteI();
+      ok('[R60] K — un refus d’avant le programme refait : la voie rapide reste fermée', !carte.visible, JSON.stringify(carte));
+      profilBase().carte_cycles_le = null;
+      await aller('/saisie');
+      carte = await carteI();
+      ok('[R60] K — VOIE RAPIDE : programme de deux jours, une séance, deux barres connues : la carte est à l’écran et dit ce fait',
+        carte.visible && carte.quoi === 'Depuis six semaines : Alpha R60 (Barre), 5 séances ; Beta R60 (Barre), 5 séances.', JSON.stringify(carte));
+      if (process.env.BANC_CAPTURES_CYCLE) {
+        await page.evaluate(() => { const a = document.getElementById('avis-corps'); if (a && a.hidden) a.hidden = false; document.getElementById('carte-cycles').scrollIntoView({ block: 'center' }); });
+        await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_CYCLE, 'carte.png') });
+      }
+      const boutonK = (texte) => page.evaluate((t) => Array.from(document.querySelectorAll('#carte-cycles button')).filter((b) => b.textContent === t)[0].click(), texte);
+      // LE REFUS.
+      await boutonK('Pas maintenant');
+      await jusqua(() => !!profilBase().carte_cycles_le, 8000, 'le refus en base').catch(() => {});
+      profilBase().programme_construit_le = new Date(t0K - 30 * JOUR).toISOString();   // 28 jours plus tard, le même programme
+      await aller('/saisie');
+      carte = await carteI();
+      ok('[R60] K — LE REFUS : écrit une fois, et la carte ne revient pas quand le même programme passe 21 jours',
+        !carte.visible && !!profilBase().carte_cycles_le && base.blocs.length === 0, JSON.stringify([carte, profilBase().carte_cycles_le]));
+      // LE OUI.
+      profilBase().programme_construit_le = new Date(t0K - 2 * JOUR).toISOString();
+      profilBase().carte_cycles_le = null;
+      await aller('/saisie');
+      await boutonK('Passer en cycles');
+      await page.waitForSelector('#feuille-contenu .case-programme', { visible: true, timeout: 8000 }).catch(() => {});
+      const casesK = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .case-programme')).map((b) => b.querySelector('.cp-nom').textContent + '|' + b.querySelector('.cp-zone').textContent));
+      ok('[R60] K — la feuille lit la même règle que la carte : les deux barres cochées en Lourd, celle dont la routine écrit une autre zone décochée, « sa zone »',
+        JSON.stringify(casesK.filter((t) => /R60 \(Barre\)/.test(t))) === JSON.stringify(['\u2611 Alpha R60 (Barre)|Lourd', '\u2611 Beta R60 (Barre)|Lourd', '\u2610 Gamma R60 (Barre)|sa zone']), JSON.stringify(casesK));
+      if (process.env.BANC_CAPTURES_CYCLE) await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES_CYCLE, 'feuille.png') });
+      await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button')).filter((b) => b.textContent === 'Lancer le programme')[0].click());
+      await jusqua(() => base.blocs.length === 1 && base.zones.filter((z) => z.bloc_id).length === base.blocs[0].exercices.length, 8000, 'le bloc et ses zones en base').catch(() => {});
+      await aller('/saisie');
+      carte = await carteI();
+      ok('[R60] K — LE OUI : un bloc Lourd de 4 semaines sur les barres cochées seulement, une ligne de zone par barre, les lignes des routines intactes, et la carte s’en va',
+        base.blocs.length === 1 && base.blocs[0].zone === 'lourd' && base.blocs[0].semaines === 4 && base.blocs[0].dossier === nouveauDossier &&
+          ['r60-barre-a', 'r60-barre-b'].every((s) => base.blocs[0].exercices.indexOf(s) >= 0) && base.blocs[0].exercices.indexOf('r60-barre-c') < 0 &&
+          JSON.stringify(base.zones.filter((z) => z.bloc_id).map((z) => z.exercise_slug + ':' + z.zone).sort()) === JSON.stringify(base.blocs[0].exercices.map((s) => s + ':lourd').sort()) &&
+          JSON.stringify(routineK.routine_exercises) === lignesEnBase && !carte.visible,
+        JSON.stringify([base.blocs, base.zones.filter((z) => z.bloc_id), JSON.stringify(routineK.routine_exercises) === lignesEnBase, carte.visible]));
+      // L'état d'avant, pour la suite.
+      await retirerBlocsDeLAppareil();
+      base.blocs = etat.blocs; base.zones = etat.zones;
+      routineK.routine_exercises = lignesAvant;
+      base.sessions.length = etat.sessions; base.sets.length = etat.sets; CATALOGUE.length = etat.catalogue;
+      profilBase().programme_construit_le = etat.le;
+    }
     // « Juste un carnet » : même remise à zéro, la carte se tait.
     profilBase().carte_cycles_le = null;
     profilBase().intention = 'entretien';
@@ -20009,14 +20089,14 @@ const SETS_IMPORTES = [
     const dit184 = await texteReglage();
     ok('[184] « Compte privé » (activé) dit : accord à donner, ce que voient l’inconnu, l’abonné, le mutuel, et la guilde',
       /attend ton accord/.test(dit184) && /inconnu voit ton pseudo et ton blason/.test(dit184) && /abonné ton niveau et ton fil/.test(dit184) &&
-        /mutuel tes séries et tes charges/.test(dit184) && /guilde ne voit tes séances qu’une fois son abonnement accepté/.test(dit184), dit184);
+        /mutuel toutes tes séries et tes charges/.test(dit184) && /guilde ne voit tes séances qu’une fois son abonnement accepté/.test(dit184), dit184);
     await page.click('#social-compte-prive');
     await attendreQue(async () => base.profiles[0].compte_prive === false);
     await attendreQue(async () => /sans demande/.test(await texteReglage()));
     const dit184b = await texteReglage();
     ok('[184] « Compte privé » (coupé) dit : suivi sans demande, le fil, la guilde voit les séances, le mutuel le détail',
       /sans demande/.test(dit184b) && /voit ton fil/.test(dit184b) && /guilde voit tes séances/.test(dit184b) &&
-        /mutuel voit aussi tes séries et tes charges/.test(dit184b), dit184b);
+        /mutuel voit aussi toutes tes séries et tes charges/.test(dit184b), dit184b);
     ok('[social] « Compte privé » coupé : écrit sur le profil (`compte_prive: false`), jamais `null`',
       base.profiles[0].compte_prive === false && base.journal.filter((j) => j.op === 'profil' && j.champs.compte_prive === null).length === 0,
       JSON.stringify(base.profiles[0].compte_prive));
@@ -24787,8 +24867,22 @@ const SETS_IMPORTES = [
     // ── S3 : A recharge pendant que la séance de B est vivante → elle reste en_cours.
     page = pageA; await aller('/saisie'); await attendre(1500);
     ok('[D2A] S3 — A recharge (une séance ici) : la séance vivante de B reste en_cours', statutDe(idB2) === 'en_cours', seancesEnBase());
+    // PER-3 (24/12/2026) — la séance de A, B l'a terminée : A le dit au lieu de la laisser ouverte. L'« abandonner » d'ici l'effacerait
+    // de la base ; « Voir la séance terminée » la quitte, et la base garde ses 2 séries.
+    await jusqua(async () => (await feuille(pageA)).visible, 8000, 'D2A S3 la feuille « déjà terminée »');
+    const f3 = await feuille(pageA);
+    await repondre(pageA, 'Voir la séance terminée');
+    // Quittée : la vue de la séance est fermée ET le téléphone ne garde plus de brouillon (l'état, pas les lignes d'une vue cachée).
+    const encoreIci = () => pageA.evaluate(async () => ({ vue: !document.getElementById('vue-seance').hidden,
+      brouillon: !!(await window.THCache.lireBrouillon('seance')) }));
+    await jusqua(async () => { const e = await encoreIci(); return !e.vue && !e.brouillon; }, 8000, 'D2A S3 la séance quittée');
+    const reste3 = await encoreIci();
+    ok('[D2A] S3 — DISCRIMINANT : A apprend que sa séance a été terminée ailleurs, la quitte, et elle reste terminée avec ses 2 séries',
+      f3.visible && f3.texte.indexOf('Cette séance est déjà terminée') >= 0 &&
+      nb2(f3.boutons.slice().sort()) === nb2(['La continuer ici', 'Voir la séance terminée']) && !reste3.vue && !reste3.brouillon &&
+      statutDe(idA2) === 'terminee' && seriesDe(idA2).length === 2, nb2([f3, reste3, seancesEnBase()]));
     await B2.fermer();
-    page = pageA; await abandonner().catch(() => {});
+    page = pageA;
     const refusAvantAbandon = base.journal.filter((j) => j.op === 'refus').length;
 
     // ── La séance ABANDONNÉE (dernière série à −60 min) : reprise et fermeture sans question, comme avant.

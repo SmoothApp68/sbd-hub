@@ -90,6 +90,12 @@ describe('les types nommés, un cas chacun', () => {
     expect(battus(h, APRES, [S(29, 40)], 0, {}).types).toEqual([]);
     expect(Modele.PLAFOND_REPS_MEDAILLE).toBe(20);
   });
+  test('le plafond de 20 compare, il ne s’écrit pas : 30 kg × 25 garde ses 25 reps dans la ligne', () => {
+    const h = [seanceDe('2026-11-02', [S(40, 12)])];
+    expect(battus(h, APRES, [S(30, 25)], 0, SQUAT).records[0]).toMatchObject({ type: 'charge_a_reps', valeur: 30, reps: 25 });
+    // Comparé à 20 : 22 reps déjà faites à 32 kg battent 30 × 25 (sinon « 25 reps » n'aurait aucun rival).
+    expect(battus([seanceDe('2026-11-02', [S(32, 22)])], APRES, [S(30, 25)], 0, SQUAT).records).toEqual([]);
+  });
   test('le lest se compare au même poids de corps ; sans pesée ou avec une aide, pas de meilleure série', () => {
     const L = { equipement: 'aucun', corps: true, exo: { mesure: 'charge_reps', charge: 'ajoutee', coef_pdc: 1, equipement: 'aucun' } };
     const h = [seanceDe('2026-11-02', [S(20, 5)])];

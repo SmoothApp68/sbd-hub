@@ -112,7 +112,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['carteCyclesDuProfil', 'rendreCarteCycles', 'reporterLaCarteCycles'];
+const FONCTIONS = ['reponsesDesCartes', 'testDesCartes', 'jourDuJour', 'routinesDuDossier', 'exercicesDuDossier', 'nomsDuCatalogue', 'carteCyclesDuProfil', 'rendreCarteCycles', 'reporterLaCarteCycles'];
 
 // L'horloge de l'app : figée sur NOW (le code appelle `new Date()` sans argument).
 class DateFigee extends Date {
@@ -158,7 +158,8 @@ function bac(m, options) {
     faits: Faits.creer(),
     profil: m.profil, routines: m.routines,
     local: { blocs: m.blocs },
-    corpus: () => ({ seances: m.seances, series: [], exercices: [], seriesDe: (id) => m.parSeance[id] || [], catalogue: () => ({}), journal: [] }),
+    corpus: () => ({ seances: m.seances, series: [], exercices: [], seriesDe: (id) => m.parSeance[id] || [], catalogue: () => m.catalogue || {}, journal: [] }),
+    catalogueIndexe: () => m.catalogue || {},
     seance: o.seance || null,
     $: (id) => (id === 'carte-cycles' ? noeud : null),
     Rendu: { rendreBandeauReprise: (n, v) => { journal.rendus.push(v); ctx.__vue = v; } },
@@ -251,7 +252,7 @@ describe('la carte : ses mots, ses deux boutons, et rien d’écrit au rendu', (
     b.appel('rendreCarteCycles()');
     const v = b.vue();
     expect(v.quoi).toBe('Tu as fait 6 séances de ton programme.');
-    expect(v.sujet).toBe('Un bloc de 4 semaines en Lourd sur tes barres, la dernière plus légère : c’est là que la force se gagne. On passe en cycles ?');
+    expect(v.sujet).toBe('Un bloc de 4 semaines en Lourd sur tes barres, la dernière plus légère. Varier les charges aide un peu la force. Ton programme peut aussi rester tel quel. On passe en cycles ?');
     expect(v.libelleReprendre).toBe('Passer en cycles');
     expect(v.libelleQuitter).toBe('Pas maintenant');
   });
@@ -265,7 +266,7 @@ describe('la carte : ses mots, ses deux boutons, et rien d’écrit au rendu', (
       expect(b.vue().sujet).not.toMatch(/\b21\b|jours/);
     });
     // Un jour de plus ou de moins ne change pas la phrase : elle ne lit pas le calendrier.
-    [21, 22, 40, 90].forEach((j) => {
+    [21, 22, 25, 28].forEach((j) => {   // au-delà de 28 jours sans séance, c'est un retour de coupure : la carte se tait (24/12/2026)
       const b = bac(monde({ jours: j }));
       b.appel('rendreCarteCycles()');
       expect(b.vue().quoi).toBe('Tu as fait 6 séances de ton programme.');
@@ -308,6 +309,84 @@ describe('la carte : ses mots, ses deux boutons, et rien d’écrit au rendu', (
     b.appel('rendreCarteCycles()');
     expect(b.vue()).toBeNull();
     expect(b.journal.poses.length).toBe(1);
+  });
+});
+
+// ═══ 24/12/2026 — DÈS LA CRÉATION, QUAND L'HISTORIQUE FAIT DÉJÀ CONNAÎTRE LES BARRES ═══════════════════════════════
+describe('le cycle dès la création', () => {
+  const barre = (nom) => ({ nom, equipement: 'barre', charge: 'externe', muscles_primaires: ['quadriceps'], muscles_secondaires: ['fessiers'], muscles_stabilisateurs: ['lombaires'], mesure: 'reps', categorie: 'force' });
+  const CAT = { squat_barre: barre('Squat barre'), developpe_couche_barre: barre('Développé couché barre'), leg_curl: Object.assign(barre('Leg curl'), { equipement: 'machine' }) };
+  // Un programme créé hier, sa première séance faite ; avant lui, `parSemaine` séances par semaine de chaque barre sur `semaines` semaines.
+  function nouveau(o) {
+    const x = Object.assign({ squat: 6, couche: 6, pas: 6, depuis: 3, faites: 1 }, o || {});
+    const m = monde(Object.assign({ jours: 1, seances: x.faites, anciennete: '1_a_3_ans' }, x.monde || {}));
+    m.catalogue = CAT;
+    m.routines[0].exercices = [{ exercise_slug: 'squat_barre', zone: x.zone || null }, { exercise_slug: 'leg_curl' }];
+    m.routines[1].exercices = [{ exercise_slug: 'developpe_couche_barre', zone: x.zone || null }];
+    const ajouter = (slug, n) => { for (let i = 0; i < n; i++) {
+      const id = slug + i;
+      m.seances.push({ id, debut: il_y_a(x.depuis + i * x.pas).toISOString(), routine_id: null, statut: 'terminee' });
+      m.parSeance[id] = [{ id: id + '-0', session_id: id, type_serie: 'travail', exercise_slug: slug, charge_kg: 100, reps: 5, rang: 0 }];
+    } };
+    ajouter('squat_barre', x.squat); ajouter('developpe_couche_barre', x.couche);
+    Object.assign(m.profil, x.profil || {});
+    return m;
+  }
+  const carte = (m) => bac(m).appel('carteCyclesDuProfil()');
+
+  test('deux barres faites souvent, une séance du programme : la carte vient tout de suite et dit ce fait', () => {
+    const b = bac(nouveau({ squat: 7 }));
+    b.appel('rendreCarteCycles()');
+    expect(b.vue().quoi).toBe('Depuis six semaines : Squat barre, 7 séances ; Développé couché barre, 6 séances.');
+    expect(b.vue().sujet).not.toMatch(/se gagne/);
+  });
+  test('avant la première séance du programme, elle attend', () => { expect(carte(nouveau({ faites: 0 }))).toBeNull(); });
+  test('les bords : une seule barre connue, 3 séances, 20 jours d’étendue, un historique ancien : rien', () => {
+    expect(carte(nouveau({ couche: 0 }))).toBeNull();
+    expect(carte(nouveau({ couche: 3 }))).toBeNull();
+    expect(carte(nouveau({ squat: 5, couche: 5, pas: 5 }))).toBeNull();     // 5 séances, 20 jours
+    expect(carte(nouveau({ squat: 4, couche: 4, pas: 7 }))).not.toBeNull(); // 4 séances, 21 jours
+    expect(carte(nouveau({ depuis: 60 }))).toBeNull();
+  });
+  test('une barre dont la routine écrit déjà une autre zone ne compte pas : le bloc n’y changerait rien', () => {
+    expect(carte(nouveau({ zone: 'hypertrophie' }))).toBeNull();
+    expect(carte(nouveau({ zone: 'lourd' }))).not.toBeNull();
+  });
+  test('un refus tient : ni pour ce programme (même après 21 jours et 6 séances), ni aussitôt après un programme refait', () => {
+    const m = nouveau();
+    const b = bac(m);
+    b.appel('rendreCarteCycles()');
+    b.vue().surQuitter();
+    expect(b.vue()).toBeNull();
+    expect(carte(monde({ jours: 60, seances: 20, anciennete: '1_a_3_ans', dejaVue: true }))).toBeNull();
+    expect(carte(nouveau({ profil: { carte_cycles_le: il_y_a(5).toISOString() } }))).toBeNull();   // refus d'AVANT le programme refait hier
+  });
+  test('silence tant que la semaine de mesure acceptée n’est pas finie, même après 21 jours et 6 séances ; elle revient ensuite', () => {
+    const jour = (n) => Moteur.jourCivil(il_y_a(n).toISOString());
+    const mesure = (debut, fin) => ({ cartes_semaine: { test: { r: 'oui', debut: jour(debut), fin: jour(fin) } } });
+    expect(carte(nouveau({ profil: mesure(3, -3) }))).toBeNull();
+    expect(carte(nouveau({ profil: mesure(6, 0) }))).toBeNull();        // le dernier jour en fait partie
+    expect(carte(nouveau({ profil: mesure(7, 1) }))).not.toBeNull();
+    const suivi = monde({ anciennete: '1_a_3_ans' });
+    expect(carte(suivi)).not.toBeNull();
+    Object.assign(suivi.profil, mesure(3, -3));
+    expect(carte(suivi)).toBeNull();
+  });
+  test('silence : débutant, « Me ménager », 65 ans et plus, retour de coupure, bloc en cours sur la même barre ailleurs', () => {
+    expect(carte(nouveau({ profil: { anciennete: 'moins_1_an' } }))).toBeNull();
+    expect(carte(nouveau({ profil: { rythme_progression: 'prudent' } }))).toBeNull();
+    expect(carte(nouveau({ profil: { date_naissance: '1950-01-01' } }))).toBeNull();
+    const coupure = monde({ anciennete: '1_a_3_ans', jours: 25 });
+    coupure.seances.push({ id: 'vieux', debut: il_y_a(90).toISOString(), statut: 'terminee' });
+    coupure.parSeance.vieux = [{ id: 'v', session_id: 'vieux', type_serie: 'travail', exercise_slug: 'squat_barre', reps: 5, rang: 0 }];
+    coupure.catalogue = CAT;
+    Object.values(coupure.parSeance).forEach((l) => l.forEach((x) => { x.exercise_slug = 'squat_barre'; }));
+    expect(carte(coupure)).toBeNull();
+    const m = nouveau();
+    m.blocs.push({ id: 'b2', dossier: 'Ancien programme', statut: 'en_cours', exercices: ['squat_barre'] });
+    expect(carte(m)).toBeNull();
+    m.blocs[0].statut = 'arrete';
+    expect(carte(m)).not.toBeNull();
   });
 });
 

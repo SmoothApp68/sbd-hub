@@ -1,0 +1,58 @@
+name: Essai du repos sur émulateur
+on:
+  push:
+    branches: [claude/essai-emulateur-5]
+permissions:
+  contents: read
+concurrency: { group: "essai-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [36, 35]
+        essai: [repos131, montre]
+        exclude: [{ api: 35, essai: montre }]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Gradle
+        run: |
+          cd "$RUNNER_TEMP"; V=8.11.1
+          curl -fsSLO "https://services.gradle.org/distributions/gradle-$V-bin.zip"
+          echo "$(curl -fsSL "https://services.gradle.org/distributions/gradle-$V-bin.zip.sha256")  gradle-$V-bin.zip" | sha256sum -c -
+          unzip -q "gradle-$V-bin.zip"; echo "$RUNNER_TEMP/gradle-$V/bin" >> "$GITHUB_PATH"
+      - run: cd android && gradle --no-daemon -q assembleDebug
+      - name: L'app 1.3.0, pour croiser
+        run: |
+          git worktree add -q /tmp/avant origin/main; cd /tmp/avant/android && gradle --no-daemon -q :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk /tmp/app-130.apk
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr > /dev/null
+      - run: python3 -m venv ~/venv && ~/venv/bin/pip -q install bumble grpcio protobuf
+      - run: npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tail -2
+      - name: Emulateur
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sleep 2; sudo chmod 666 /dev/kvm; ls -l /dev/kvm; df -h /
+          SM=$ANDROID_HOME/cmdline-tools/latest/bin; I="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes | $SM/sdkmanager "emulator" "platform-tools" "$I" > /dev/null
+          export ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p $ANDROID_AVD_HOME /tmp/sortie
+          echo no | $SM/avdmanager create avd -n t -k "$I" -d pixel_6
+          mkdir -p /tmp/sortie; echo 'disk.dataPartition.size=3G' >> ~/.android/avd/t.avd/config.ini
+          nohup $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 -no-snapshot -packet-streamer-endpoint default > /tmp/emu.log 2>&1 &
+          sleep 15; tail -20 /tmp/emu.log
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          timeout 180 $ANDROID_HOME/platform-tools/adb wait-for-device || { cp /tmp/emu.log /tmp/sortie/; cat /tmp/emu.log; exit 1; }
+          timeout 400 bash -c 'until [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 20
+      - name: Essai
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/k.pem -out /tmp/c.pem -days 2 -subj /CN=localhost -addext subjectAltName=DNS:localhost 2>/dev/null
+          touch /tmp/page.log; APP=1 nohup node essai/serveur.js > /tmp/serveur.log 2>&1 &
+          sleep 2; bash essai/${{ matrix.essai }}.sh; cp /tmp/emu.log /tmp/sortie/
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "essai-${{ matrix.essai }}-${{ matrix.api }}", path: /tmp/sortie, retention-days: 14 }

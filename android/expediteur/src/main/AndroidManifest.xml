@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <application android:label="Expediteur">
+        <activity android:name=".Envoi" android:exported="true" />
+        <activity android:name=".Tenir" android:exported="true" />
+        <provider android:name=".Fichiers" android:authorities="app.essai.expediteur.fichiers" android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>

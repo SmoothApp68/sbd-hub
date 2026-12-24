@@ -6,5 +6,5 @@
 
 **La place, l'ordre et ce qui se garde** (24/12/2026, `v2-atelier/specs/deltas/2026-12-24-neuf-ecarts-du-programme.md`) : une place va dans la séance la plus courte en MINUTES
 (`ctx.dureeDe`), jamais un ajout de plus sur un bas du dos déjà pris (`poserUnePlace`) ; l'ordre se pose une fois, à la fin (`ordonnerLesSeances`) : ne jamais trier ailleurs ; le dernier
-gros mouvement d'un muscle ne part jamais pour un autre ; les séries d'une ligne se comptent par `Modele.seriesDeLaLigne`. Un programme refait garde la grosse série et ses séries plus
+gros mouvement de son genre (`Equilibres.classesDe`) ne part jamais pour un autre muscle ; les séries d'une ligne se comptent par `Modele.seriesDeLaLigne`. Un programme refait garde la grosse série et ses séries plus
 légères seulement par `Moteur.reculsPossibles`. Test : `tests/unit/v2-neuf-ecarts-du-programme.test.js`.

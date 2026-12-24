@@ -3,8 +3,8 @@
 Complète : MOTEUR-PROGRESSION-V2.md
 
 24/12/2026. Suite de l'audit des 81 écarts entre le cursus du coach et le code (1.1, 1.3, 1.6, 1.9, 1.17, 1.18, 3.3, 7.3, 7.5) et d'un défaut trouvé en route (une place se posait
-dans la séance qui a le moins d'exercices). Relu par un contradicteur à froid sur 15 000 programmes, corrigé, puis remesuré sur 3 840 programmes (quatre buts, deux niveaux, 2 à 6
-séances, 30 à 90 minutes, quatre matériels, cinq priorités), avant et après.
+dans la séance qui a le moins d'exercices). Relu par un contradicteur à froid sur 15 000 programmes, corrigé, puis remesuré sur 4 800 programmes (quatre buts, deux niveaux, 2 à 6
+séances, 30 à 90 minutes, cinq matériels, cinq priorités), avant et après.
 
 ## Les règles
 
@@ -15,7 +15,8 @@ séances, 30 à 90 minutes, quatre matériels, cinq priorités), avant et après
 4. **Une priorité à plusieurs muscles les sert à tour de rôle** (1.9). « Fessiers et ischios » donnait ses deux séries aux ischios.
 5. **Une place va dans la séance la plus courte en minutes**, jamais dans celle qui a le moins d'exercices. Aucun ajout qui charge le bas du dos le jour du soulevé lourd, ni dans une
    séance qui le charge déjà deux fois : une prudence de l'app (convention), qui ne valait que pour l'assistance de la Force.
-6. **Le dernier gros mouvement d'un muscle ne part jamais pour un autre** : le seul tirage vertical, le seul exercice de cuisses. Un développé incliné peut partir, le couché reste.
+6. **Le dernier gros mouvement de son genre ne part jamais pour un autre muscle** : tirer ou pousser à l'horizontale, à la
+   verticale, chaîne postérieure, quadriceps (`Equilibres.classesDe`). Des tractions restent même avec un rowing ; un développé incliné peut partir, le couché reste.
 7. **L'ordre d'une séance se pose une fois, à la fin** (3.3), `Cibles.ordonnerLesSeances` : ancres, gros mouvements, petits, tronc. Un muscle qui porte un plancher de séries directes est un
    petit muscle (tirage vers visage, oiseau). L'exercice placé en premier progresse le plus en force (Nunes 2021) ; pour le muscle, l'ordre ne change rien de mesurable. Un superset
    bouge entier ; un but qui place lui-même ses priorités en tête (`prioriteEnTete`, la calisthénie) garde son ordre.
@@ -31,13 +32,15 @@ séances, 30 à 90 minutes, quatre matériels, cinq priorités), avant et après
 ## Mesuré
 
 - Muscles sous quatre séries, débutant de « Les deux » : 590 avant, 195 après (reste : 30 minutes et le matériel minimal). Autres buts : pareil ou moins.
-- Aucune priorité ne donne moins que de ne pas la choisir ; aucune qui servait ne sert plus, 19 qui ne servaient à rien servent.
-- Aucun programme ne perd son tirage vertical ; aucun ne dépasse davantage le temps déclaré (écart de 6 sur 480 dans « Les deux », de l'ordre de la minute).
+- Avec du matériel, aucune priorité ne donne moins que de ne pas la choisir ; aucune qui servait ne sert plus, 19 qui ne servaient à rien servent.
+- Au poids du corps, 2 programmes sans tirage vertical au lieu de 25 (sur 960). Ailleurs, aucun n'en manque ; aucun ne dépasse davantage le temps déclaré (écart de 6 sur 480 dans « Les deux », de l'ordre de la minute).
 
 ## Ce qui reste, dit
 
 - Un cas de plus sous le repère : Muscle, débutant, 2 séances de 30 minutes, priorité fessiers, pectoraux à moins de quatre séries. La personne a choisi où va son temps.
-- À 2 × 45 minutes, un débutant peut finir sans exercice direct pour les triceps : quatre séries pour chaque muscle passent d'abord.
+- Au poids du corps, 4 séances de 30 minutes avec « Fessiers et ischios » (Force et « Les deux ») : une série de moins que sans la priorité, 13 au lieu de 14 ; la séance est raccourcie après
+  l'ajout.
+- À 45 minutes, un débutant peut finir sans exercice direct pour les triceps : quatre séries pour chaque muscle passent d'abord.
 - Un exercice étiré sans remplaçant étiré faisable ne reçoit pas de proposition.
 
 Test : `tests/unit/v2-neuf-ecarts-du-programme.test.js`.

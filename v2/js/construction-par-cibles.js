@@ -750,12 +750,12 @@
     // remplacent pas. Il prend une petite place dans un jour qui travaille cette partie du corps.
     var nu = function (g) { return cibles[g].direct > 0 && direct(g) === 0; };
     // Le socle ne donne rien, sauf à une priorité : ses exercices secondaires, jamais une barre.
-    // Le dernier gros mouvement d'un muscle dans la semaine (le seul tirage vertical pour le grand dorsal, le seul exercice de cuisses) ne part jamais pour servir un autre
-    // muscle ; un développé incliné peut partir quand le développé couché reste.
-    var gros = function (l) { return l.role !== 'I' && l.role !== 'T'; }, principaux = function (l) { return liste((cat[l.exercise_slug] || {}).muscles_primaires); };
+    // Le dernier gros mouvement de son genre ne part jamais pour servir un autre muscle. Le genre se lit dans `Equilibres.classesDe` : tirer et pousser, à l'horizontale et à la
+    // verticale, la chaîne postérieure, les quadriceps. Des tractions restent même avec un rowing ; un développé incliné peut partir quand le couché reste.
+    var gros = function (l) { return l.role !== 'I' && l.role !== 'T'; }, genres = function (l) { return racine.THEquilibres.classesDe(l.exercise_slug, cat); };
     var dernierGros = function (l) {
-      return Number(l.series) <= SERIES_MIN && gros(l) && principaux(l).some(function (m) {
-        return !rts.some(function (rt) { return liste(rt.exercices).some(function (x) { return x !== l && gros(x) && principaux(x).indexOf(m) >= 0; }); });
+      return Number(l.series) <= SERIES_MIN && gros(l) && Object.keys(genres(l)).some(function (c) {
+        return !rts.some(function (rt) { return liste(rt.exercices).some(function (x) { return x !== l && gros(x) && genres(x)[c]; }); });
       });
     };
     var cede = function (l, g) {

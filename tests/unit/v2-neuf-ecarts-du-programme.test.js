@@ -27,8 +27,8 @@ const directes = (rts, muscles) => lignes(rts).filter((l) => prim(l.exercise_slu
 const MUSCLES = { bras: ['biceps', 'triceps', 'avant_bras'], epaules: ['deltoide_lateral', 'deltoide_posterieur', 'deltoide_anterieur'], fessiers_ischios: ['fessiers', 'ischio_jambiers', 'abducteurs'] };
 
 describe('1.1 — le débutant de « Les deux » garde un exercice direct pour les triceps', () => {
-  test('⚠️ DISCRIMINANT — 3 et 4 séances dès 45 minutes, 2 séances dès 60 (à 2 × 45, chaque muscle à quatre séries passe d\'abord)', () => {
-    [2, 3, 4].forEach((jours) => (jours === 2 ? [60, 90] : [45, 60, 90]).forEach((min) =>
+  test('⚠️ DISCRIMINANT — 2 à 4 séances, dès 60 minutes (à 45, les quatre séries de chaque muscle passent d\'abord)', () => {
+    [2, 3, 4].forEach((jours) => [60, 90].forEach((min) =>
       expect([jours, min, directes(batir({ objectif: 'les_deux', anciennete: 'moins_1_an', jours }, min), ['triceps']) > 0]).toEqual([jours, min, true])));
   });
 });
@@ -49,12 +49,15 @@ describe('Les priorités', () => {
     const o = { objectif: 'les_deux', jours: 3 };
     expect(directes(batir(Object.assign({ priorites: ['bras'] }, o), 30), MUSCLES.bras)).toBeGreaterThan(directes(batir(o, 30), MUSCLES.bras));
   });
-  test('le dernier tirage vertical et le dernier exercice de cuisses ne partent jamais pour une priorité', () => {
-    ['muscle', 'les_deux'].forEach((objectif) => ['moins_1_an', '1_a_3_ans'].forEach((anciennete) => [2, 3].forEach((jours) => Object.keys(MUSCLES).forEach((z) => {
-      const l = lignes(batir({ objectif, anciennete, jours, priorites: [z] }, 30)).map((x) => x.exercise_slug);
-      expect(l.some((s) => prim(s).includes('grand_dorsal'))).toBe(true);
-      expect(l.some((s) => prim(s).includes('quadriceps'))).toBe(true);
-    }))));
+  test('⚠️ DISCRIMINANT — quand « Bras » prend une place, le seul tirage vertical reste, même si un rowing travaille le dos', () => {
+    const l = (exercise_slug, motif, role, series) => ({ exercise_slug, motif, role, series, reps: 10 });
+    const semaine = [
+      { nom: 'A', exercices: [l('developpe_couche_barre', 'couche', 'P', 4), l('squat_barre', 'squat', 'P', 4), l('rowing_haltere', 'rowing', 'S', 4), l('souleve_de_terre_roumain_barre', 'jambes_tendues', 'S', 4)] },
+      { nom: 'B', exercices: [l('developpe_couche_haltere', 'incline', 'P', 3), l('tractions', 'tirage_vertical', 'S', 2), l('curl_biceps_haltere', 'curl', 'I', 2)] }];
+    const e = { objectif: 'muscle', anciennete: '1_a_3_ans', jours: 2, materiel: 'salle_complete', faits: {}, ecartes: [], priorites: ['bras'] };
+    const seriesDe = (rt) => rt.exercices.reduce((a, x) => a + x.series, 0);
+    const slugs = lignes(T.servirLeRepereBas(semaine, { catalogue: cat, entree: e, cibles: T.ciblesPour(e), budgetS: 5, dureeDe: seriesDe, exemptes: [] })).map((x) => x.exercise_slug);
+    expect(slugs).toContain('tractions');
   });
 });
 

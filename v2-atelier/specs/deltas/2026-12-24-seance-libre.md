@@ -7,8 +7,9 @@ Maquette validée par Aurélien le 24/12/2026 (« Oui, la page d'abord »).
 1. « Séance vide » s'appelle « Séance libre », partout. Pour beaucoup de personnes sans programme, c'est la séance normale : ni « vide », ni « imprévue ».
 2. Toutes les portes ouvrent UNE page (`ouvrirSeanceLibre`) avant de démarrer. Elle demande ce que la personne veut du coach :
    - « <routine>, ta prochaine séance » : la VRAIE routine du programme, jamais une copie. Absente sans routine à suivre, quand une séance a déjà commencé aujourd'hui, et tant que l'historique n'est pas lu.
-   - « Je choisis mes exercices » : le coach propose les charges, comme avant.
-   - « Je note, tu te tais » : aucun conseil.
+   - « Tu choisis tes exercices » : le coach propose les charges, comme avant.
+   - « Tu notes, le coach se tait » : aucun conseil.
+   Sur cette page, « tu » est toujours la personne et le coach s'appelle « le coach » (retour d'Aurélien, 24/12) : jamais « je » ni « mes », on ne saurait plus qui parle.
 3. Les deux dernières ouvrent le catalogue tout de suite.
 4. « Juste un carnet » (le coach se tait déjà) et « rejoindre un groupe » démarrent sans la page. Rien de tout cela ne dépend du réseau.
 5. Le silence est celui de la SÉANCE : gestes `coach_tait` et `coach_reprend` (`sessions.gestes`, sans exercice), une seule lecture, `Seance.leCoachSeTait`. L'app en tire l'intention du moment

@@ -3035,7 +3035,7 @@
   // 24/12/2026 (la tenue max espacée) — `{ slug }` : ce que la séance fait d'une figure. `tenues_sans_max` : pas de tenue max ce jour-là (le coach l'écrit à la première
   // série validée, ou la personne choisit « Pas de max aujourd'hui ») ; `tenue_max` : la personne l'a demandée. Le dernier des deux fait foi (`choixDeLaTenueMax`).
   var GESTES_TENUE_MAX = ['tenue_max', 'tenues_sans_max'];
-  // 24/12/2026 (« Séance libre ») — LE SILENCE D'UNE SÉANCE ENTIÈRE : `coach_tait` (« Je note, tu te tais », au départ) et `coach_reprend` (« Remettre le coach »),
+  // 24/12/2026 (« Séance libre ») — LE SILENCE D'UNE SÉANCE ENTIÈRE : `coach_tait` (« Tu notes, le coach se tait », au départ) et `coach_reprend` (« Remettre le coach »),
   // sans exercice. Le dernier des deux fait foi. `leCoachSeTait` est leur seule lecture. Rien à voir avec la marque `sans_coach` d'un exercice : les séries d'une séance
   // silencieuse restent lues pour les charges suivantes. `coach_reprend` nomme dans `sauf` les exercices déjà commencés sans lui : il y reste muet jusqu'au bout
   // (sinon un pari posé sur la dernière série jugerait celles que la personne a faites sans consigne). `slug` (facultatif) : la question pour cet exercice.

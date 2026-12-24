@@ -2655,7 +2655,7 @@ const NOTIONS = [
     interditAilleurs: { motif: /['"]a_la_place['"]/, sauf: { 'seance.js': 'le nom du geste, dans la liste de ceux qui s’écrivent' },
       raison: 'le geste ne se lit que par `Modele.routineTenue`' },
     raison: '« qu’est-ce qui suit ? », « a-t-elle eu lieu ? » et « combien de fois sautée ? » lisent le même fait ; les écarts et les statistiques d’une routine lisent `routine_id`.' },
-  { notion: 'le silence du coach pour une séance entière (« Je note, tu te tais », « Remettre le coach »)', pr: 'correctif 24/12/2026',
+  { notion: 'le silence du coach pour une séance entière (« Tu notes, le coach se tait », « Remettre le coach »)', pr: 'correctif 24/12/2026',
     module: 'seance.js', fonction: 'leCoachSeTait', lecteurs: ['app.js'],
     interditAilleurs: { motif: /[!=]==?\s*['"]coach_(?:tait|reprend)['"]/,
       raison: 'les deux gestes ne se lisent que par `Seance.leCoachSeTait` : le dernier fait foi' },

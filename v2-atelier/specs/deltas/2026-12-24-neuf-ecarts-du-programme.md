@@ -40,6 +40,7 @@ séances, 30 à 90 minutes, cinq matériels, cinq priorités), avant et après.
 - Un cas de plus sous le repère : Muscle, débutant, 2 séances de 30 minutes, priorité fessiers, pectoraux à moins de quatre séries. La personne a choisi où va son temps.
 - Au poids du corps, 4 séances de 30 minutes avec « Fessiers et ischios » (Force et « Les deux ») : une série de moins que sans la priorité, 13 au lieu de 14 ; la séance est raccourcie après
   l'ajout.
+- Au poids du corps, Muscle, débutant, 2 séances de 60 minutes, priorité épaules : la priorité n'ajoute plus de série (une seule avant). Huit autres priorités, sans effet avant, en ont un.
 - À 45 minutes, un débutant peut finir sans exercice direct pour les triceps : quatre séries pour chaque muscle passent d'abord.
 - Un exercice étiré sans remplaçant étiré faisable ne reçoit pas de proposition.
 

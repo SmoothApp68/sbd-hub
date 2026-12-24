@@ -1,7 +1,7 @@
 [
 {"nom": "suite-cle-de-toute-la-seance", "fichier": "v2/js/app.js", "ancien": "seance.routine_id || null, faites,", "nouveau": "seance.routine_id || null, faites, seance.exercices,", "banc": "aucun", "unitaires": ["tests/unit/v2-suite-et-fin.test.js"]},
 {"nom": "suite-cle-sans-les-series", "fichier": "v2/js/app.js", "ancien": "seance.routine_id || null, faites,", "nouveau": "seance.routine_id || null,", "banc": "aucun", "unitaires": ["tests/unit/v2-suite-et-fin.test.js"]},
-{"nom": "suite-cle-sans-les-gestes", "fichier": "v2/js/app.js", "ancien": "return q && q.slug === slug; }), options]);", "nouveau": "return false; }), options]);", "banc": "aucun", "unitaires": ["tests/unit/v2-suite-et-fin.test.js"]},
-{"nom": "suite-cle-sans-les-options", "fichier": "v2/js/app.js", "ancien": "return q && q.slug === slug; }), options]);", "nouveau": "return q && q.slug === slug; })]);", "banc": "aucun", "unitaires": ["tests/unit/v2-suite-et-fin.test.js"]},
+{"nom": "suite-cle-sans-les-gestes", "fichier": "v2/js/app.js", "ancien": "return q && q.slug === slug; }), options, profil && profil.ma_salle]);", "nouveau": "return false; }), options, profil && profil.ma_salle]);", "banc": "aucun", "unitaires": ["tests/unit/v2-suite-et-fin.test.js"]},
+{"nom": "suite-cle-sans-les-options", "fichier": "v2/js/app.js", "ancien": "return q && q.slug === slug; }), options, profil && profil.ma_salle]);", "nouveau": "return q && q.slug === slug; }), profil && profil.ma_salle]);", "banc": "aucun", "unitaires": ["tests/unit/v2-suite-et-fin.test.js"]},
 {"nom": "suite-cle-sans-le-jour", "fichier": "v2/js/app.js", "ancien": "JSON.stringify([Moteur.jourCivil(instant), seance.debut,", "nouveau": "JSON.stringify([seance.debut,", "banc": "aucun", "unitaires": ["tests/unit/v2-suite-et-fin.test.js"]}
 ]

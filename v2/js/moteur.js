@@ -7141,6 +7141,11 @@
     return PHRASES_DU_REGIME[r.genre](Modele().jourCourt(String(r.debut), regle('regime.debut')));
   }
 
+  // 24/12/2026 (les essais guidés) — d'où part la séance d'après une première séance : `kg`, la charge de sa vraie consigne (`calageDuPlan`) ; `faite`, celle qu'on vient de nommer (« là »).
+  function annonceDuDepart(kg, faite) {
+    return nombre(kg) === null ? '' : 'La prochaine fois, je pars de ' + (memeCharge(kg, faite) ? 'là' : enKg(kg)) + '.';
+  }
+  function annonceSiTuTArretes(kg) { return nombre(kg) === null ? '' : 'Si tu t’arrêtes, je pars de ' + enKg(kg) + ' la prochaine fois. '; }
   // ══ FIN DE L'ANNONCE ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 
   // 24/12/2026 — UNE SEULE SÉRIE DE TRAVAIL AUJOURD'HUI (une grosse série, suivie ou non de séries plus légères) : la consigne se calcule sur les séries de la dernière séance,
@@ -13998,10 +14003,10 @@
   function libellesCalage(c) {
     if (!c) return null;
     var s = c.suivante, f = c.issue || null, titre = 'On trouve ta charge', consigne = null, pourquoi = null;
-    var suite = nombre(c.prochaineFois) === null ? '' : ' La prochaine fois, je pars de ' + (f && memeCharge(c.prochaineFois, f.charge) ? 'là' : enKg(c.prochaineFois)) + '.';
+    var suite = ' ' + annonceDuDepart(c.prochaineFois, f && f.charge);
     if (c.auPlancher && c.equipement === 'barre' && (c.barrePropose || !s)) {
       titre = 'La barre est trop lourde pour l’instant';
-      pourquoi = faitDuCalage(c.auPlancher, true) + '. Il n’y a pas plus léger à cette barre.' + (c.finie && !c.barrePropose ? suite : '');
+      pourquoi = faitDuCalage(c.auPlancher, true) + '. Il n’y a pas plus léger à cette barre.' + (c.finie ? suite : '');
     } else if (c.finie && f) {
       var reste = Palier().motDeReserve(f.ressenti);
       if (f.etat === 'trouvee') {
@@ -14015,7 +14020,6 @@
         // Trop lourd : les reps visées le disent ; trop léger : ce qu'il restait.
         pourquoi = (reste !== null && f.reps >= f.bande.bas ? chargeFois(f.charge, f.reps) + ', et il t’en restait ' + reste : faitDuCalage(f, true)) + '.' + (c.essaiPropose ? '' : suite);
       }
-      pourquoi = pourquoi.trim() || null;
     } else if (nombre(c.tapee) !== null) {
       titre = 'Essai ' + c.essai + ' : ' + chargeFois(c.tapee, c.n);
       pourquoi = 'Je pars de là, et je m’ajuste à ce que tu fais.';
@@ -14023,6 +14027,7 @@
       if (s.role !== CALAGE_ROLE_APPROCHE) titre = (f && f.etat === 'trouvee' && memeCharge(s.charge, f.charge) ? 'Ta charge : ' : 'Essai ' + c.essai + ' : ') + chargeFois(s.charge, s.reps);
       pourquoi = raisonDuCalage(c, s);
     }
+    pourquoi = pourquoi && pourquoi.trim() || null;
     // « approches » ne se dit que s'il en reste une à faire (`approcheRestante`).
     if (c.mode === 'approches' && c.approcheRestante) consigne = phraseDesApproches(c.chauffes) + ' ; puis, après chaque série, dis-moi combien il t’en restait : je te propose la suivante.';
     // 18/12/2026 — l'explication de la question d'effort (les 3 premières séries de la 1re séance, `x.calage.explique` du plan) : la note d'effort s'apprend sur la série, au moment où elle sert.
@@ -14033,7 +14038,7 @@
   // Les deux cartes de la recherche : leurs mots, jamais ceux du rendu.
   function carteEssaiDePlus(essai, prochaineFois) {
     return { oui: 'Un essai de plus : ' + chargeFois(essai.charge, essai.reps), non: 'M’arrêter là',
-      detail: (nombre(prochaineFois) !== null ? 'Si tu t’arrêtes, je pars de ' + enKg(prochaineFois) + ' la prochaine fois. ' : '') + 'Ta routine ne change pas.' };
+      detail: annonceSiTuTArretes(prochaineFois) + 'Ta routine ne change pas.' };
   }
   function carteBarreTropLourde(barre) {
     return { halteres: 'Prendre des haltères', salle: barre > Math.min.apply(null, BARRES_PROPOSEES) ? 'Une barre plus légère de ma salle' : null, garder: 'Garder cette barre' };

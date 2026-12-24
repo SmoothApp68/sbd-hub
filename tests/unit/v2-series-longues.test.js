@@ -25,7 +25,7 @@ function jour(vise, longues, o) {
   const e = { seance: { id: 'S', debut: '2026-12-24T10:00:00Z', edition: false, exercices: se.exercices }, reglage: 'normal', paris: [],
     consignes: { sq: { consigne: { etat: 'progression', zone: x.zone, palier: x.kg, n: 1, ligne: { charge: x.kg, vise: x.reps }, haut: null }, contexte: { cran: x.kg + 2.5, haut: null } } },
     catalogue: { sq: { equipement: 'barre', mesure: 'charge_reps', pas: 2.5 } } };
-  if (longues) e.reculs = { sq: { historique: [], longues } };
+  if (longues) e.reculs = { sq: { historique: x.historique || [], longues } };
   const p = T.planDeSeance(e);
   expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   expect(T.verifierPhrases(p)).toEqual([]);
@@ -169,4 +169,50 @@ test('⚠️ DISCRIMINANT — deux séries longues de charges différentes : la 
   expect(f('reste_2', 'reste_2')).toBe(40);
   expect(f('reste_2', 'reste_3_plus')).toBe(60);
   expect(f(null, 'reste_1')).toBeLessThan(45);
+});
+
+// 24/12/2026 (R68-1, R68-2) — la fois d'avant, 8 puis 20 (ou 12 puis 20) : chaque série se juge sur SES reps demandées, et se relit pour les reps les plus proches.
+test('⚠️ DISCRIMINANT — 20 reps ratées derrière un 8 tenu : la série de 20 descend, la série de 8 ne bouge pas', () => {
+  const avant = (c8, c20) => [{ cible: 8, cibles: [8, 20], series: [serie(100, 5, null, 'reste_2'), c8, c20] }];
+  const kg = (l) => jour([8, 20], l).lignes.slice(1).map((q) => q.recul.charge);
+  const tenu = serie(85, 8, 'recul', 'reste_2');
+  const [a8, a20] = kg(avant(tenu, serie(67.5, 17, 'recul', 'reste_0')));
+  expect(a20).toBeLessThan(65);
+  expect(a8).toBe(kg()[0]);
+});
+test('⚠️ DISCRIMINANT — 75 kg × 12 et 50 kg × 20 : 12 reps se lisent sur le 12, 20 sur le 20', () => {
+  const l = [{ cible: 12, cibles: [12, 20], series: [serie(100, 5, null, 'reste_2'), serie(75, 12, 'recul', 'reste_2'), serie(50, 20, 'recul', 'reste_2')] }];
+  expect(jour([12, 20], l).lignes.slice(1).map((q) => q.recul.charge)).toEqual([75, 50]);
+});
+test('une série de plus que la routine garde la cible de la dernière ; sans `cibles`, celle de la séance', () => {
+  const s = [serie(100, 5, null, 'reste_2'), serie(80, 8, 'recul', 'reste_2'), serie(60, 20, 'recul', 'reste_2'), serie(60, 18, 'recul', 'reste_0')];
+  expect(M.repereDeSerieLongue([{ cible: 8, cibles: [8, 20], series: s }], 20)).toMatchObject({ reps: 18, vise: 20 });
+  expect(M.repereDeSerieLongue([{ cible: 20, series: s }], 20)).toMatchObject({ vise: 20 });
+});
+test('⚠️ DISCRIMINANT — 20 reps mieux tenues que 15 la fois d’avant : aujourd’hui, jamais plus lourd pour plus de reps, dans les deux ordres, et le Pourquoi le dit', () => {
+  const l = (v) => [{ cible: v[0], cibles: v, series: [serie(170, 6, null, 'reste_2')].concat(v.map((n) => (n === 15 ? serie(95, 15, 'recul', 'reste_0') : serie(125, 20, 'recul', 'reste_2')))) }];
+  const o = { kg: 170, reps: 6, zone: 'mix' };
+  const dans = jour([20, 15], l([20, 15]), o), kg = (x) => x.lignes.slice(1).map((q) => q.recul.charge);
+  expect(kg(dans)[0]).toBe(kg(dans)[1]);
+  expect(sp(dans.reculs.pourquoi)).toMatch(/Tes séries de 15 reps sont à [\d,]+ kg : je ne demande pas plus lourd pour plus de reps\.$/);
+  expect(kg(jour([15, 20], l([15, 20]), o))).toEqual(kg(dans));
+});
+// 24/12/2026 (R69-1) — l'écart et la correction jugent, eux aussi, chaque série sur les séries aux mêmes reps.
+describe('10 puis 15 : le raté de l’une ne déplace pas l’autre', () => {
+  const kg = (vises, reculs) => { const h = [{ cible: vises[0], cibles: vises, series: [serie(100, 5, null, 'reste_1')].concat(reculs) }];
+    return jour(vises, h, { historique: h }).lignes.slice(1).map((q) => q.recul.charge); };
+  const d10 = serie(85, 10, 'recul'), r10 = serie(85, 9, 'recul', 'reste_0'), d15 = serie(75, 15, 'recul', 'reste_1'), r15 = serie(82.5, 13, 'recul');
+  test('⚠️ DISCRIMINANT — le 15 raté : le 10 tenu garde sa charge, dans les deux ordres', () => {
+    expect(kg([10, 15], [d10, r15])[0]).toBe(kg([10, 15], [d10, d15])[0]);
+    expect(kg([15, 10], [r15, d10])[1]).toBe(kg([15, 10], [d15, d10])[1]);
+  });
+  test('⚠️ DISCRIMINANT — le 10 raté descend, même quand le 15 est tenu', () => {
+    expect(kg([10, 15], [r10, d15])[0]).toBeLessThan(kg([10, 15], [d10, d15])[0]);
+  });
+  test('⚠️ 8 comme la grosse série, puis 12 : le 12 se corrige quand même', () => {
+    const l = (n) => [{ cible: 8, cibles: [8, 12], series: [serie(100, 8, null, 'reste_1'), serie(90, 8, 'recul', 'reste_2'), serie(80, n, 'recul', 'reste_0')] }];
+    const d = (n) => jour([8, 12], l(n), { reps: 8, zone: 'mix', historique: l(n) }).lignes.map((q) => q.recul && q.recul.charge);
+    expect(d(9)[2]).toBeLessThan(d(12)[2]);
+    expect(d(9)[1]).toBe(d(12)[1]);
+  });
 });

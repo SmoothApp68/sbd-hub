@@ -16070,7 +16070,7 @@
   function estSerieLongue(reps) { return nombre(reps) !== null && reps >= 1 && pctDuMax(reps, RECUL_MARGE_VISEE) === null; }
   // LE REPÈRE : la séance récente où la personne a fait une série longue derrière une grosse série. `pool` : les séances, la plus récente d'abord (`{ series, cible }`) ; `reps` : la
   // visée d'aujourd'hui, pour une séance dont on ne connaît plus la cible. `part` = ce que ses séries longues valent face à ce que la grosse série annonçait (1 : la table disait vrai) ;
-  // la plus faible du jour, pour que toutes les séries tiennent. L'effort non noté : une cible tenue garde 2, une cible manquée 0 ; les reps faites en plus sont des faits, elles comptent.
+  // la plus faible du jour à ces reps-là, pour que toutes les séries tiennent. L'effort non noté : une cible tenue garde 2, une cible manquée 0 ; les reps faites en plus sont des faits, elles comptent.
   // Une séance où la grosse série ou les séries longues sont restées à 0 rep ne dit pas de combien : on lit celle d'avant. UNE CIBLE TENUE SANS SAVOIR CE QU'IL RESTAIT DIT « AU MOINS »
   // (`exacte: false`) : on garde le meilleur des dernières séances jusqu'à une mesure exacte (une cible manquée, ou un effort noté à 2 au plus). Une charge tapée de travers (7,5 pour 27,5) ou un
   // jour léger ne rabaisse donc pas la suite.
@@ -16091,8 +16091,10 @@
     for (var i = 0; i < (pool || []).length && lues < RECUL_CORRECTION_SEANCES; i++) {
       var l = lectureDeReculs(pool[i]), g = l.grosse;
       if (g === null || !(g.reps >= 1)) continue;
-      var c = l.cible !== null ? l.cible : nombre(reps);
-      var longues = estSerieLongue(c) ? l.reculs.map(function (q) { return { charge: q.charge, reps: q.reps, vise: c, serie: q.serie }; }) : [];
+      var longues = l.reculs.map(function (q) { return { charge: q.charge, reps: q.reps, vise: q.vise !== null ? q.vise : nombre(reps), serie: q.serie }; })
+        .filter(function (q) { return estSerieLongue(q.vise) && q.vise > g.reps && q.reps >= 1; });
+      // Les séries aux reps les plus proches de celles d'aujourd'hui : 12 reps se lisent sur le 12, 20 sur le 20.
+      longues = auxRepsLesPlusProches(longues, reps);
       if (!longues.length) longues = longuesNonMarquees(pool[i].series, g, nombre(reps));
       var mg = P.reserveDeSerie(g.serie);
       var max = g.charge / (pctDuMaxEnSerieLongue(g.reps, mg === null ? RESERVE_SUPPOSEE_DES_RECULS : mg) / 100), garde = null;
@@ -16134,15 +16136,35 @@
   // Une séance passée à reculs, lue : sa grosse série (la plus lourde série de travail), ses reculs dans l'ordre, la cible de ses reculs.
   function lectureDeReculs(precedent) {
     var M = Modele();
-    var grosse = null, reculs = [];
+    var grosse = null, reculs = [], c = nombre(precedent && precedent.cible), rang = -1;
+    c = c !== null && c >= 1 ? c : null;
+    // La cible de CHAQUE recul (`cibles`, dans l'ordre de la routine) : une série de 20 reps ne se juge pas sur les 8 de la première. Une série de plus que la routine suit la dernière.
+    var cibles = (precedent && Array.isArray(precedent.cibles)) ? precedent.cibles : [];
+    var viseDuRang = function (j) { var v = cibles.length ? nombre(cibles[Math.min(j, cibles.length - 1)]) : null; return v !== null && v >= 1 ? v : c; };
     ((precedent && precedent.series) || []).forEach(function (x) {
       var kg = nombre(x && x.charge_kg), r = nombre(x && x.reps);
+      if (M.estRecul(x)) rang += 1;
       if (kg === null || kg <= 0 || r === null) return;
-      if (M.estRecul(x)) reculs.push({ charge: kg, reps: r, serie: x });
+      if (M.estRecul(x)) reculs.push({ charge: kg, reps: r, vise: viseDuRang(rang), serie: x });
       else if (M.estTravail(x) && (grosse === null || kg > grosse.charge)) grosse = { charge: kg, reps: r, serie: x };
     });
-    var c = nombre(precedent && precedent.cible);
-    return { grosse: grosse, reculs: reculs, cible: c !== null && c >= 1 ? c : null };
+    return { grosse: grosse, reculs: reculs, cible: c };
+  }
+  // Parmi des reculs lus (`vise`), ceux aux reps les plus proches de celles d'aujourd'hui.
+  function auxRepsLesPlusProches(reculs, reps) {
+    var pres = reculs.reduce(function (e, q) { return Math.min(e, Math.abs(q.vise - reps)); }, Infinity);
+    return reculs.filter(function (q) { return Math.abs(q.vise - reps) === pres; });
+  }
+  // 24/12/2026 (R69-1) — UNE SÉANCE LUE POUR DES REPS PRÉCISES : 10 puis 15 dans la même séance sont deux mesures, le 15 raté ne dit rien du 10. Rend la séance avec sa grosse série et
+  // les seuls reculs aux reps les plus proches de `reps`, leur visée pour `cible` ; tout ce qui juge une séance à reculs (écart, correction) la lit ainsi. Une seule visée : la séance même.
+  function seanceAuxReps(precedent, reps) {
+    var l = lectureDeReculs(precedent), r = nombre(reps);
+    if (r === null || !l.reculs.length || l.reculs.some(function (q) { return q.vise === null; })) return precedent;
+    var gardes = auxRepsLesPlusProches(l.reculs, r);
+    if (gardes.length === l.reculs.length && gardes[0].vise === l.cible) return precedent;
+    var M = Modele(), series = gardes.map(function (q) { return q.serie; });
+    return Object.assign({}, precedent, { cible: gardes[0].vise, cibles: null,
+      series: precedent.series.filter(function (x) { return !M.estRecul(x) || series.indexOf(x) >= 0; }) });
   }
   // Cette séance avait-elle des reculs à PLUS de reps que sa grosse série ? La cible de sa routine quand on l'a, sinon les reps faites.
   function reculDePlusDeReps(precedent) {
@@ -16170,9 +16192,9 @@
       var d = l.reculs[l.reculs.length - 1];
       var mr = P.reserveDeSerie(d.serie);
       if (mr === null) {
-        var dSans = l.cible !== null && d.reps < l.cible ? -RECUL_CORRECTION_PAS : 0;
+        var dSans = d.vise !== null && d.reps < d.vise ? -RECUL_CORRECTION_PAS : 0;
         total = Math.round(Math.min(RECUL_CORRECTION_MAX, Math.max(-RECUL_CORRECTION_MAX, total + dSans)) * 1e6) / 1e6;
-        pas.push({ charge: d.charge, faites: d.reps, prevision: null, cible: l.cible, delta: dSans, sansNote: true });
+        pas.push({ charge: d.charge, faites: d.reps, prevision: null, cible: d.vise, delta: dSans, sansNote: true });
         return;
       }
       var rt = repsDeLaTable(d.charge / max * 100);
@@ -16180,9 +16202,9 @@
       var prevision = Math.max(1, Math.round(rt - mr));
       var delta = 0;
       if (d.reps >= prevision + RECUL_CORRECTION_ECART) delta = RECUL_CORRECTION_PAS;
-      else if (l.cible !== null && d.reps < l.cible) delta = -RECUL_CORRECTION_PAS;
+      else if (d.vise !== null && d.reps < d.vise) delta = -RECUL_CORRECTION_PAS;
       total = Math.round(Math.min(RECUL_CORRECTION_MAX, Math.max(-RECUL_CORRECTION_MAX, total + delta)) * 1e6) / 1e6;
-      pas.push({ charge: d.charge, faites: d.reps, prevision: prevision, cible: l.cible, delta: delta });
+      pas.push({ charge: d.charge, faites: d.reps, prevision: prevision, cible: d.vise, delta: delta });
     });
     return { valeur: total, pas: pas };
   }
@@ -16226,11 +16248,15 @@
     if (rep && rr >= rep.vise) {
       for (var sous = charge; charge !== null && charge > rep.charge * (1 + PRUDENCE.plafondDeSaut) + 1e-9 && (sous = voisine(charge, -1)) !== null && sous > rep.charge;) charge = sous;
     }
+    // 24/12/2026 (R68-3) — deux repères qui se contredisent (12 reps mieux tenues que 10) : plus de reps ne se demandent jamais plus lourd (`plafond` : la charge du jour d'un recul de moins de reps).
+    var haut = e.plafond && nombre(e.plafond.charge) > 0 ? e.plafond : null, plafonnee = haut !== null && charge !== null && charge > haut.charge + 1e-9;
+    if (plafonnee) charge = haut.charge;
     if (charge === null || !(charge > 0) || charge >= g) return null;
     var sortieR = { charge: charge, max: max, pct: pR, marge: marge, correction: corr, ecart: Math.round((1 - charge / g) * 1e6) / 1e6, vise: rr };
     if (surMesure) { sortieR.surMesure = true; sortieR.borne = borne; }
     if (longue) sortieR.longue = true;
     if (rep) sortieR.repere = rep;
+    if (plafonnee) sortieR.plafond = haut;
     return sortieR;
   }
 
@@ -16285,6 +16311,10 @@
       ', après ' + enKg(q.grosse, regle('recul.repere.grosse')) + ' × ' + nombreFr(q.grosseReps, regle('recul.reps')) + '. Aujourd’hui, ta grosse série est ' +
       enKg(f.grosse, regle('recul.grosse')) + ' × ' + nombreFr(f.grosseReps, regle('recul.reps')) + '. Pour ' + repsCitees(f.reps, regle('recul.reps')) + ' avec ' +
       nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve' + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
+  }
+  // Le recul ramené à la charge d'un recul de moins de reps (`reculSurLeMaxDuJour`, `plafond`) : la phrase ajoutée au « Pourquoi ».
+  function pourquoiReculPlafonne(p) {
+    return ' Tes séries de ' + repsCitees(p.reps, regle('recul.reps')) + ' sont à ' + enKg(p.charge, regle('recul')) + DEUX_POINTS + 'je ne demande pas plus lourd pour plus de reps.';
   }
   // 14/12/2026 — les phrases du recul qui suit la mesure d'un recul déjà fait. `f` : `{ chargeFaite, repsFaites, marge, max, reps, pct, charge, borne }`. Chaque chiffre est cité (I26).
   function phraseReculMesure(charge) {
@@ -16365,12 +16395,15 @@
     var n = nombre(o.seance);
     if (n === null || n < 1) return null;
     var s = function (k, c) { return nombreFr(k, regle(c || 'series')) + (k > 1 ? ' séries' : ' série'); };
+    // 24/12/2026 — LES SÉRIES PLUS LÉGÈRES COMPTENT DANS LE NOMBRE DIT : « 4 séries, dont 3 plus légères », jamais « 1 série » quand la routine en a quatre.
+    var leg = nombre(o.legeres);
+    var dont = leg !== null && leg >= 1 ? ', dont ' + (leg === 1 ? 'une plus légère' : nombreFr(leg, regle('series')) + ' plus légères') : '';
     if (o.deRoutine !== true) {
-      return 'Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte ' + s(n) + ' de travail.';
+      return 'Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte ' + s(n) + (dont || ' de travail') + '.';
     }
     var r = nombre(o.routine);
     if (r === null || r < 1) return null;
-    var tete = 'Ta routine compte ' + s(r) + ' pour cet exercice';
+    var tete = 'Ta routine compte ' + s(r) + ' pour cet exercice' + dont;
     if (o.allegee === true && n < r) return tete + '\u00a0; la semaine allégée en garde ' + nombreFr(n, regle('series')) + '.';
     // Second lot de la reprise : un fait, ni la durée ni l'absence (CADRAGE §3.1 bis).
     if (o.reprise === true && n < r) return tete + '\u00a0; pour ta reprise, cette séance en garde ' + nombreFr(n, regle('series')) + '.';
@@ -18116,7 +18149,8 @@
     RATE_FORME_SUR: RATE_FORME_SUR,
     RATE_PARIS_A_LA_SUITE: RATE_PARIS_A_LA_SUITE,
     prevoirRepsDeLaTable: prevoirRepsDeLaTable,
-    reculDePlusDeReps: reculDePlusDeReps,
+    reculDePlusDeReps: reculDePlusDeReps, seanceAuxReps: seanceAuxReps,
+    pourquoiReculPlafonne: pourquoiReculPlafonne,
     correctionDeRecul: correctionDeRecul,
     phraseReculMaxDuJour: phraseReculMaxDuJour,
     pourquoiReculMaxDuJour: pourquoiReculMaxDuJour,

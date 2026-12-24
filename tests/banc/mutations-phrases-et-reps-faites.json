@@ -2,5 +2,5 @@
  { "nom": "phrases-une-rep-de-plus-deja-faite", "fichier": "v2/js/moteur.js", "ancien": "nombre(q) !== null && nombre(q) >= vise; });", "nouveau": "false; });", "banc": "aucun", "unitaires": ["tests/unit/v2-phrases-et-reps-faites.test.js"] },
  { "nom": "phrases-relecture-sans-reconfirme", "fichier": "v2/js/moteur.js", "ancien": "reconfirme: premiereApresDecharge(liste.slice(0, i), se.debut) });", "nouveau": "reconfirme: false });", "banc": "aucun", "unitaires": ["tests/unit/v2-phrases-et-reps-faites.test.js"] },
  { "nom": "phrases-habitude-bornee", "fichier": "v2/js/moteur.js", "ancien": "valeur: faites === null ? habitudeVraie : Math.ceil(faites),", "nouveau": "valeur: habitudeVraie,", "banc": "aucun", "unitaires": ["tests/unit/v2-phrases-et-reps-faites.test.js"] },
- { "nom": "decharge-continuer-ne-rend-rien", "fichier": "v2/js/seance.js", "ancien": "exo.series.splice(Math.min(a.place, exo.series.length), 0, a.serie); });", "nouveau": "});", "banc": "aucun", "unitaires": ["tests/unit/v2-phrases-et-reps-faites.test.js"] }
+ { "nom": "decharge-continuer-ne-rend-rien", "fichier": "v2/js/seance.js", "ancien": "exo.series.splice(indiceDuRang(exo.series, a.place), 0, a.serie); });", "nouveau": "});", "banc": "aucun", "unitaires": ["tests/unit/v2-phrases-et-reps-faites.test.js"] }
 ]

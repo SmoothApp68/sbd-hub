@@ -1469,10 +1469,27 @@
     // 16/12/2026 — des reculs SANS visée (exercice remplacé en séance, zone déduite de l'historique : ses lignes n'ont aucune `reps_visees`) : les reps du jour sont celles de la
     // grosse série affichée (la convention 193-1 : un recul aux reps de la grosse série), jamais une case vide.
     if (aujourdhui === null && ligneGrosse !== null) { var vg = nombre(ligneGrosse.vise); if (vg !== null && vg >= 1) aujourdhui = vg; }
+    // 24/12/2026 — DES RECULS DE REPS DIFFÉRENTES (12 puis 20, écrits à la main) : chacun a la charge de SES reps, par le même calcul (`viseDesReculs`), jamais celle du premier. Du moins de
+    // reps au plus : la charge d'un recul est le plafond du suivant (`plafondDesReculs`).
+    var autres = {}, plafond = o.plafondDesReculs || null, toutes = [];
+    if (nombre(o.viseDesReculs) === null && aujourdhui !== null) rec.forEach(function (l) {
+      var v = viseDe(l);
+      if (!l.validee && v !== null && v !== aujourdhui && toutes.indexOf(v) < 0) toutes.push(v);
+    });
+    toutes.sort(function (a, b) { return a - b; });
+    var plusBas = function (p, r, v) { return r && nombre(r.charge) !== null && (p === null || r.charge < p.charge) ? { charge: r.charge, reps: v } : p; };
+    var lireLesAutres = function (vises) {
+      vises.forEach(function (v) {
+        autres[v] = reculsDuPlan(lignes, series, consigne, materiel, prec, Object.assign({}, o, { viseDesReculs: v, plafondDesReculs: plafond })).reculs;
+        plafond = plusBas(plafond, autres[v], v);
+      });
+    };
+    lireLesAutres(toutes.filter(function (v) { return v < aujourdhui; }));
     // 193-5 — l'écart de la 193-1 ne se lit que sur une séance dont les reculs avaient les mêmes reps que la grosse série ; la
     // correction du max du jour, sur les séances dont les reculs en avaient plus (`prec.historique` : les séances à reculs, la plus
     // récente d'abord ; sans lui, `prec` seule).
-    var pool = prec ? (Array.isArray(prec.historique) ? prec.historique : [prec]) : [];
+    // 24/12/2026 (R69-1) — chaque séance passée se lit aux reps de CE recul (`seanceAuxReps`) : un 15 raté ne fait pas descendre le 10.
+    var pool = (prec ? (Array.isArray(prec.historique) ? prec.historique : [prec]) : []).map(function (p) { return M.seanceAuxReps(p, aujourdhui); });
     var precEcart = null;
     for (var ip = 0; ip < pool.length && precEcart === null; ip++) { if (!M.reculDePlusDeReps(pool[ip])) precEcart = pool[ip]; }
     var cible = precEcart && nombre(precEcart.cible) !== null ? nombre(precEcart.cible) : aujourdhui;
@@ -1526,7 +1543,7 @@
       // Des reculs qui n'avaient pas plus de reps que la grosse série d'AVANT la décharge restent sur leur écart appris (193-1) : la ligne allégée a perdu des reps, pas eux.
       if (avantVise !== null && aujourdhui !== null && !(aujourdhui > avantVise)) return null;
       return M.reculSurLeMaxDuJour({ grosse: grosse, grosseReps: grosseReps, marge: margeGrosse, reps: aujourdhui, correction: correction.valeur, repere: repere,
-                            cran: cran, salle: salle });
+                            cran: cran, salle: salle, plafond: plafond });
     });
     var surMax = capM.texte;
     // 14/12/2026 — LES RECULS SUIVENT LA MESURE : le dernier recul fait, d'effort noté, qui reste sous ce que la table prévoyait (reps + réserve sous la visée + 2),
@@ -1547,7 +1564,7 @@
       if (mesure !== null) {
         var capMe = V.capturer(function () {
           return M.reculSurLeMaxDuJour({ grosse: grosse, grosseReps: grosseReps, marge: margeGrosse, reps: aujourdhui, correction: correction.valeur, repere: repere,
-                                         cran: cran, salle: salle, maxMesure: mesure.max, chargePrecedente: mesure.charge, visePrecedente: mesure.vise });
+                                         cran: cran, salle: salle, plafond: plafond, maxMesure: mesure.max, chargePrecedente: mesure.charge, visePrecedente: mesure.vise });
         });
         surMesure = capMe.texte;
         if (surMesure === null || surMesure.surMesure !== true || !(surMesure.charge < surMax.charge)) { mesure = null; surMesure = null; }
@@ -1585,17 +1602,19 @@
       });
       pourquoi = capQ.texte;
       citesP = capQ.citations;
+      var ramenee = surMesure !== null ? surMesure.plafond : surMax !== null ? surMax.plafond : null;
+      if (pourquoi && ramenee) {
+        var capPl = V.capturer(function () { return M.pourquoiReculPlafonne(ramenee); });
+        pourquoi += capPl.texte;
+        citesP = citesP.concat(capPl.citations);
+      }
       // 14/12/2026 — décharge d'une barre principale : la grosse série est allégée de 10 % (son max d'aujourd'hui est celui de la ligne allégée, pas le tien) ; le recul la suit.
       if (pourquoi && allegeeR && allegeeR.avant && nombre(allegeeR.avant.charge) !== null && ligneGrosse !== null && grosse !== null && nombre(allegeeR.avant.charge) > grosse + 1e-9) {
         pourquoi += ' Cette semaine, la barre est plus légère : les reculs suivent la grosse série allégée.';
       }
     }
-    // 24/12/2026 — DES RECULS DE REPS DIFFÉRENTES (12 puis 20, écrits à la main) : chacun a la charge de SES reps, par le même calcul (`viseDesReculs`), jamais celle du premier.
-    var autres = {};
-    if (nombre(o.viseDesReculs) === null) rec.forEach(function (l) {
-      var v = viseDe(l);
-      if (!l.validee && v !== null && v !== aujourdhui && !autres[v]) autres[v] = reculsDuPlan(lignes, series, consigne, materiel, prec, Object.assign({}, o, { viseDesReculs: v })).reculs;
-    });
+    plafond = plusBas(plafond, surMesure !== null ? surMesure : d, aujourdhui);
+    lireLesAutres(toutes.filter(function (v) { return v > aujourdhui; }));
     var fait = [], k = 0;
     rec.forEach(function (l) {
       k += 1;
@@ -1663,6 +1682,7 @@
       sortie.reculs.marge = surMax.marge;
       sortie.reculs.correction = surMax.correction;
       sortie.reculs.repere = repere;
+      sortie.reculs.plafond = (surMesure !== null ? surMesure.plafond : surMax.plafond) || null;   // ramené à la charge d'un recul de moins de reps (I82)
       sortie.reculs.grosseReps = grosseReps;
       sortie.reculs.derniere = dernierPas;
       sortie.reculs.cran = cran === undefined ? null : cran;
@@ -3202,9 +3222,14 @@
         // séance, hors routine) ; la ligne dit aussi la série de plus, la série de moins, la semaine allégée ou les séries ajoutées / retirées.
         x.series = null;
         if (x.pourquoi && x.consigne) {
-          var tSeries = (x.lignes || []).filter(ligneDeTravailPrevue).length;
-          var fSeries = { deRoutine: !!exo.routine_exercise_id, seance: tSeries,
-            routine: Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? Number(seriesRoutine[slug]) : null,
+          var estRecul = function (l) { return !!l && l.type === 'recul'; };
+          var tSeries = (x.lignes || []).filter(function (l) { return ligneDeTravailPrevue(l) || estRecul(l); }).length;
+          var rSeries = Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? Number(seriesRoutine[slug]) : null;
+          // 24/12/2026 — le compte de la routine est celui de la décharge (`baseDeDecharge`) : les séries plus légères comprises.
+          var lSeries = Object.prototype.hasOwnProperty.call(reculsRoutine, slug) ? Number(reculsRoutine[slug]) : 0;
+          var deRoutineSe = !!exo.routine_exercise_id, enReculs = (x.lignes || []).filter(estRecul).length;
+          var fSeries = { deRoutine: deRoutineSe, seance: tSeries, routine: rSeries === null ? null : baseDeDecharge(rSeries, lSeries),
+            legeres: enReculs ? (deRoutineSe ? lSeries : enReculs) : 0,
             plus: !!x.consigne.serieDePlus, moins: !!x.consigne.serieDeMoins, allegee: !!x.consigne.allegee, reprise: !!x.consigne.retourSeries };
           var capSe = Voix().capturer(function () { return Moteur().pourquoiSeries(fSeries); });
           if (capSe.texte) {
@@ -5705,7 +5730,7 @@
         if (mg === null || mg < 0 || co === null || Math.abs(co) > M.RECUL_CORRECTION_MAX + 1e-9 || Math.abs(Math.round(co / M.RECUL_CORRECTION_PAS) * M.RECUL_CORRECTION_PAS - co) > 1e-6) {
           err('I82', 'la marge (' + mg + ') ou la correction (' + co + ') des reculs sort de ses bornes (± 10 %, par pas de 2,5 %)');
         } else if (!R.surSalle && !R.mesure) {
-          var attendu = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, repere: R.repere, cran: R.cran === null ? undefined : R.cran });
+          var attendu = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, repere: R.repere, plafond: R.plafond, cran: R.cran === null ? undefined : R.cran });
           if (attendu === null || attendu.charge !== c) err('I82', 'le recul à ' + c + ' kg n\u2019est pas celui de la table (' + (attendu === null ? 'aucun' : attendu.charge) + ' kg)');
         }
         if (R.mesure) {
@@ -5713,7 +5738,7 @@
           var pmv = M.pctDuMaxEnSerieLongue(R.mesure.reps, R.mesure.marge);
           if (pmv === null || Math.abs(R.mesure.max - R.mesure.charge / (pmv / 100)) > 1e-6 || Math.abs(R.max_du_jour - R.mesure.max) > 0.5 + 1e-9) err('I82', 'le max d\u2019un recul qui suit la mesure (' + R.max_du_jour + ' kg) n\u2019est pas celui du recul fait');
           else if (!R.surSalle) {
-            var attM = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, repere: R.repere, cran: R.cran === null ? undefined : R.cran, maxMesure: R.mesure.max, chargePrecedente: R.mesure.charge, visePrecedente: R.mesure.vise });
+            var attM = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, repere: R.repere, plafond: R.plafond, cran: R.cran === null ? undefined : R.cran, maxMesure: R.mesure.max, chargePrecedente: R.mesure.charge, visePrecedente: R.mesure.vise });
             if (attM === null || attM.charge !== c) err('I82', 'le recul à ' + c + ' kg ne suit pas la mesure du recul fait (' + (attM === null ? 'aucun' : attM.charge) + ' kg)');
           }
         } else if (Math.abs(R.max_du_jour - (g / (M.pctDuMaxEnSerieLongue(M.grosseSerieLue(gr, mg).reps, M.grosseSerieLue(gr, mg).marge) / 100))) > 0.5 + 1e-9) err('I82', 'le max du jour (' + R.max_du_jour + ' kg) n\u2019est pas celui de la grosse série');
@@ -7560,6 +7585,7 @@
     if (x.series && x.series.fait) {
       var fs0 = x.series.fait;
       nbSeries.push(fs0.seance);
+      if (fs0.legeres > 0) nbSeries.push(fs0.legeres);
       if (typeof fs0.routine === 'number' && isFinite(fs0.routine)) { nbSeries.push(fs0.routine); nbSeries.push(Math.abs(fs0.seance - fs0.routine)); }
     }
     ((x.entete && x.entete.segments) || []).forEach(function (sg) { nbSeries.push(sg.nombre); });
@@ -7669,7 +7695,7 @@
       'recul.ecart': x.reculs ? { valeurs: [x.reculs.ecart, x.reculs.reel].filter(function (v) { return nombre(v) !== null; })
         .map(function (v) { return Math.round(v * 1000) / 10; }) } : null,
       'recul.reps': x.reculs ? { valeurs: (x.reculs.reps || []).concat(x.reculs.faites || [], [x.reculs.cible], x.reculs.mode === 'max_du_jour'
-        ? [x.reculs.grosseReps, x.reculs.vise].concat(x.reculs.mesure ? [x.reculs.mesure.reps] : [], x.reculs.repere ? [x.reculs.repere.reps, x.reculs.repere.grosseReps] : []).concat(x.reculs.derniere ? [x.reculs.derniere.faites, x.reculs.derniere.prevision === null ? null : x.reculs.derniere.faites - x.reculs.derniere.prevision, x.reculs.derniere.cible] : [])
+        ? [x.reculs.grosseReps, x.reculs.vise].concat(x.reculs.mesure ? [x.reculs.mesure.reps] : [], x.reculs.plafond ? [x.reculs.plafond.reps] : [], x.reculs.repere ? [x.reculs.repere.reps, x.reculs.repere.grosseReps] : []).concat(x.reculs.derniere ? [x.reculs.derniere.faites, x.reculs.derniere.prevision === null ? null : x.reculs.derniere.faites - x.reculs.derniere.prevision, x.reculs.derniere.cible] : [])
         : (x.reculs.depart === true && x.reculs.deduit === true ? [x.reculs.grosseReps, x.reculs.vise] : [])).filter(function (v) { return nombre(v) !== null; }) } : null,
       // 193-5 — le recul sur le max du jour : le max (entier), son pourcentage, la marge de la grosse série et celle du recul (2), la correction, la dernière série.
       'recul.max': x.reculs && x.reculs.mode === 'max_du_jour' ? { charge: x.reculs.max_du_jour } : null,

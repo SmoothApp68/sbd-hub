@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "compte-sans-les-legeres-de-la-routine",
+  "fichier": "v2/js/plan.js",
+  "ancien": "routine: rSeries === null ? null : baseDeDecharge(rSeries, lSeries)",
+  "nouveau": "routine: rSeries",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-pourquoi-series.test.js"
+  ]
+ },
+ {
+  "nom": "compte-sans-les-legeres-de-la-seance",
+  "fichier": "v2/js/plan.js",
+  "ancien": "return ligneDeTravailPrevue(l) || estRecul(l); }",
+  "nouveau": "return ligneDeTravailPrevue(l); }",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-pourquoi-series.test.js"
+  ]
+ },
+ {
+  "nom": "legeres-dites-sans-legere",
+  "fichier": "v2/js/plan.js",
+  "ancien": "legeres: enReculs ? (deRoutineSe ? lSeries : enReculs) : 0,",
+  "nouveau": "legeres: lSeries,",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-pourquoi-series.test.js"
+  ]
+ }
+]

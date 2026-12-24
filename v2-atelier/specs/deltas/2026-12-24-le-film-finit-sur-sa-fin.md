@@ -10,7 +10,8 @@ Le film finit donc sur sa phrase, avec deux boutons : « Partager » et « Revoi
 | Le résultat du Winter Arc | Dans sa carte de Progression : « 137,5 kg × 3 → 137,5 kg × 4 » pour chaque mouvement qui a monté ; les autres gardent leur départ, sans un mot |
 | « Ton corps », et tout ce que le film ne montre pas (le cardio, chaque chiffre) | Progression › Rétrospectives › « Ton année en détail » : les écrans de l'année, comme avant le film |
 
-- L'arrivée est `faits.clotureDeWinterArc`, la même que l'écran du Winter Arc : aucun second calcul, rien n'est stocké. La carte vit jusqu'au 31 janvier.
+- L'arrivée est `faits.clotureDeWinterArc`, la même que l'écran du Winter Arc : aucun second calcul, rien n'est stocké. La carte vit jusqu'au 31 janvier ; en janvier elle dit les
+  dates du contrat (« du 10 au 31 déc. 2026 »), car une série de janvier ne compte pas (`Modele.depuisOuPlage`, lue aussi par l'écran).
 - « Ton année en détail » ne se pose que si « Ton année » joue un film (`Annee.aUnFilm`) : sinon « Ton année » ouvre déjà ces écrans. Il se demande quand la
   personne ouvre les rétrospectives, jamais avant : lire une année prend du temps sur un téléphone.
 

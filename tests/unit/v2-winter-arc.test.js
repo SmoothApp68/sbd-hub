@@ -205,6 +205,13 @@ describe('« Ton année » : UN écran de plus, avant la plaque, seulement si un
     const tout = JSON.stringify(e);
     expect(tout).not.toMatch(/bravo|manqu|échec|raté|série de jours|assidu|objectif atteint|tractions|souleve/i);
   });
+  test('en janvier : une série plus lourde de janvier ne compte pas, et l’écran dit les dates du contrat', () => {
+    const j = f.clotureDeWinterArc(corpus([seance('2027-01-05', [['squat_barre', 160, 3]])]), CONTRAT, 2026, '2027-01-06');
+    expect(j.fin).toBe('2026-12-31');
+    expect(j.mouvements[0].arrivee).toMatchObject({ charge: 137.5, reps: 4 });
+    const e = Annee.ecrans(Object.assign(vueDe(j), { aujourdhui: '2027-01-06' })).find((x) => x.cle === 'winter');
+    expect(e.txt[0].replace(/\u00a0/g, ' ')).toBe('De ta plus lourde série de novembre à ta plus lourde du 10 au 31 déc. 2026.');
+  });
   test('lecteur 3D : « winter » avant la plaque, même sous le plancher (il ne compte pas pour le plancher) ; rien sans clôture', () => {
     expect(cles(Annee.sequence3D(vueDe(k)))).toEqual(expect.arrayContaining(['winter', 'plaque']));
     const seq = cles(Annee.sequence3D(vueDe(k)));

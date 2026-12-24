@@ -10,6 +10,7 @@ const path = require('path');
 const Modele = require('../../v2/js/modele.js');
 const Annee = require('../../v2/js/annee.js');
 const Film = require('../../v2/js/annee-film.js');
+require('../../v2/js/periode.js');
 require('../../v2/js/rendu.js');
 const F = require('../banc/fixtures/film-annee.js');
 const lire = (f) => fs.readFileSync(path.join(__dirname, '../../v2', f), 'utf8');
@@ -41,12 +42,16 @@ describe('la carte du Winter Arc dit le résultat', () => {
     const v = new Function(...Object.keys(ctx), extraire('carteWinterArc') + '\nreturn carteWinterArc();')(...Object.values(ctx));
     return { v, demande };
   };
-  const monte = { mouvements: [{ slug: 'squat', arrivee: { mesure: '137,5 kg × 4' } }] };
+  const monte = { debut: '2026-12-10', fin: '2026-12-24', mouvements: [{ slug: 'squat', arrivee: { mesure: '137,5 kg × 4' } }] };
   test('« départ → arrivée » pour ce qui a monté ; le reste garde son départ, sans un mot', () => {
     const { v } = carte(monte);
     expect(v.lignes.map((l) => l.v)).toEqual(['137,5 kg × 3 → 137,5 kg × 4', '9 reps']);
     expect(sp(v.sous)).toBe('Ta plus lourde série de travail de novembre, puis depuis le 10 déc. :');
     expect(sommaire({ winter: v }).querySelector('.bloc-winter').textContent).toContain('137,5 kg × 3 → 137,5 kg × 4');
+  });
+  test('en janvier, le contrat est fini : ses dates, jamais « depuis »', () => {
+    const { v } = carte(Object.assign({}, monte, { fin: '2026-12-31' }), '2027-01-05');
+    expect(sp(v.sous)).toBe('Ta plus lourde série de travail de novembre, puis du 10 au 31 déc. 2026 :');
   });
   test('rien n’a monté : le départ seul ; en janvier, l’année lue est celle du contrat', () => {
     const { v, demande } = carte(null, '2027-01-05');

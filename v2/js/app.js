@@ -2198,7 +2198,7 @@
     var fin = faits.clotureDeWinterArc(corpus(), contrat, Number(contrat.debut.slice(0, 4)), jour), monte = {};
     (fin ? fin.mouvements : []).forEach(function (m) { monte[m.slug] = m.arrivee.mesure; });
     var sous = 'Ta plus lourde série de travail de ' + nomDuMois(dep.mois, true);
-    return { etat: etat, sous: sous + (fin ? ', puis depuis le ' + Modele.jourMois(new Date(contrat.debut + 'T12:00:00'), Number(jour.slice(0, 4))) : '') + ' :',
+    return { etat: etat, sous: sous + (fin ? ', puis ' + Modele.depuisOuPlage(fin.debut, fin.fin, jour) : '') + ' :',
              lignes: dep.mouvements.map(function (m) { return { n: Modele.nomParle(m.nom), v: m.mesure + (monte[m.slug] ? ' → ' + monte[m.slug] : '') }; }),
              vide: 'Pas de série de travail ce mois-là sur ces mouvements.', phrase: dep.phrase, surAbandonner: abandonnerWinterArc };
   }

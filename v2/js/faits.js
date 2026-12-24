@@ -185,7 +185,7 @@
     // LA CLÔTURE d'un contrat, pour l'année `an` : l'arrivée est la meilleure série de travail de `contrat.debut` au 31 décembre de l'année du
     // contrat (la même fonction que le départ ; depuis l'activation, jamais avant : une série du 3 décembre n'est pas le fruit d'un contrat
     // activé le 10). Rend `null` sans contrat, pour une autre année que celle du contrat, ou si AUCUN mouvement n'a monté ; sinon
-    // `{ phrase, mois, debut, mouvements: [{ slug, nom, depart: {…, mesure}, arrivee: {…, mesure} }] }` — les seuls mouvements qui ont monté. `jusqua` :
+    // `{ phrase, mois, debut, fin, mouvements: [{ slug, nom, depart: {…, mesure}, arrivee: {…, mesure} }] }` — les seuls mouvements qui ont monté. `jusqua` :
     // le jour d'aujourd'hui plafonne la fenêtre (rien de futur).
     function clotureDeWinterArc(c, contrat, an, jusqua) {
       var dep = departDeWinterArc(c, contrat);
@@ -198,7 +198,7 @@
         if (!aMonte(l, arr)) return;
         lignes.push({ slug: l.slug, nom: l.nom, depart: l, arrivee: Object.assign({ mesure: mesureDeLaSerie(arr) }, arr) });
       });
-      return lignes.length ? { phrase: dep.phrase, mois: dep.mois, debut: dep.debut, mouvements: lignes } : null;
+      return lignes.length ? { phrase: dep.phrase, mois: dep.mois, debut: dep.debut, fin: fin, mouvements: lignes } : null;
     }
     // 17/12/2026 — « TON CORPS » (carnet corporel, étape 4) : ce que le carnet sait de l'année, en FAITS, pour l'écran facultatif de « Ton année ».
     // Le poids : la MOYENNE de chaque mois civil de l'année (au plus 12 points ; `jusqua` plafonne, rien de futur), dit seulement s'il y a au

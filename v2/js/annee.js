@@ -186,7 +186,7 @@
     var w = vue.winterArc;
     if (!w || !w.mouvements || !w.mouvements.length) return null;
     var phrase = w.phrase ? '« ' + w.phrase + ' »' : '';
-    var sous = 'De ta plus lourde série de ' + moisNom(w.mois) + ' à ta plus lourde depuis le ' + M().jourDit(w.debut);
+    var sous = 'De ta plus lourde série de ' + moisNom(w.mois) + ' à ta plus lourde ' + M().depuisOuPlage(w.debut, w.fin, vue.aujourdhui);
     if (!/\.$/.test(sous)) sous += '.';
     return { cle: 'winter', d: 7699, lab: 'Winter Arc', titre: 'Ton contrat', lignes: lignesDeWinter(w), txt: [sous], sous: sous,
              total: phrase ? [phrase] : null, phrase: phrase };

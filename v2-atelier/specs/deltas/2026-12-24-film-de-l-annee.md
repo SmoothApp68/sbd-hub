@@ -15,7 +15,7 @@ chapitres, sous les mêmes noms que les écrans d'avant. Une image, la vidéo d'
 | Quoi | Où |
 |---|---|
 | Le film s'ouvre-t-il ? | `THConfig.FILM_DE_L_ANNEE_OUVERT` (fermé) ; `?film=1`, `?film=essai`, `?film=0` |
-| Pour quels buts ? | la fiche de spécialité, `filmDeLAnnee` (Force, Muscle, Les deux) |
+| Pour quels buts ? | la fiche de spécialité, `filmDeLAnnee` (Force, Muscle, Les deux, sans but choisi) |
 | Ce qu'il affiche | `THAnneeFilm.faits(vue)`, tiré de `Annee.ecrans3D` : aucun second calcul |
 | Combien pèse un disque ? | `kgParDisque` : le plus petit de 1, 2, 5, 10… kg qui tient en 3 000 disques |
 | Les disques d'une barre, la pile d'une machine | `THRendu.disquesPour`, `THRendu.pile` (le kit des écrans d'avant) |

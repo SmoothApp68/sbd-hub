@@ -150,6 +150,27 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
     await b.page.waitForTimeout(400); await b.page.touchscreen.tap(cible.x, cible.y); await b.page.waitForTimeout(300);
     verifier(await b.page.evaluate(() => window.PART === 1 && document.getElementById('annee').hidden), 'le toucher suivant, lui, ouvre « Voir le détail par muscle »');
 
+    console.log('\n══ LE RETOUR DU TÉLÉPHONE, LE HAUT DE L’ÉCRAN, LA CHARGE À CÔTÉ DES RECORDS (24/12/2026)');
+    await b.page.setViewportSize({ width: 430, height: 932 });
+    const pages = await b.page.evaluate(() => history.length);
+    await b.page.evaluate((x) => { window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), x); }, vue(CAS[0][2]));
+    await b.page.waitForFunction(() => window.ET.interne && document.getElementById('annee').dataset.ecran === 'ouverture', null, { timeout: 15000 });
+    const haut = await b.page.evaluate(() => { const q = (s) => { const r = document.querySelector('#annee ' + s).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height), Math.round(r.width)]; }; return { croix: q('.fermer'), partage: q('.partage'), scene: q('.tel') }; });
+    verifier(haut.croix[0] === haut.partage[0] && haut.croix[1] === 44 && haut.partage[1] === 44 && haut.scene[1] === 932 && haut.scene[2] === 430, '430 × 932 : la croix et « Partager » sur la même ligne, la scène sur tout l’écran', JSON.stringify(haut));
+    const nb = await b.page.evaluate((x) => window.THAnnee.sequence3D(x).length, vue(CAS[0][2]));
+    for (let k = 1; k < nb; k++) { await b.page.evaluate((i) => window.ET.interne.aller(i), k); await b.page.waitForFunction((i) => window.ET.interne.etat().pret[i], k, { timeout: 30000 }); }
+    for (let k = nb - 2; k >= 0; k--) { await b.page.evaluate((i) => window.ET.interne.aller(i), k); await b.page.waitForTimeout(150); }
+    await b.page.evaluate(() => window.ET.fermer()); await b.page.waitForTimeout(300);
+    const apres = await b.page.evaluate(() => history.length);
+    verifier(apres === pages, 'l’année vue en entier, aller et retour, puis fermée : aucune page de plus dans l’historique', pages + ' → ' + apres);
+    await b.page.setViewportSize({ width: 360, height: 720 });
+    const lourd = JSON.parse(JSON.stringify(MOIS)); lourd.bilan.chargeMois.kg = 102.5;
+    await b.page.evaluate((x) => { window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), x); }, lourd);
+    for (let k = 0; k < 9; k++) await b.page.keyboard.press('ArrowRight');
+    const cote = await b.page.evaluate(() => { const g = [...document.querySelectorAll('#annee .s.on .grille > div:not(.heros) .g')].map((n) => { const r = document.createRange(); r.selectNodeContents(n); const q = r.getBoundingClientRect(); return { t: n.textContent, g: q.left, d: q.right }; }); return g; });
+    verifier(cote.length >= 2 && /102,5/.test(cote[0].t) && cote[0].d + 8 <= cote[1].g, '360 de large : « 102,5 kg » ne touche pas le nombre de records', JSON.stringify(cote));
+    await b.page.evaluate(() => window.ET.fermer());
+
     console.log('\n══ LA PLAQUE DU MOIS : SES DEUX BOUTONS DANS L’ÉCRAN');
     for (const [w, h, cardio] of [[430, 932, 95], [390, 844], [390, 844, 95], [390, 664], [390, 664, 95], [360, 720], [360, 720, 95], [360, 600], [320, 568], [320, 568, 95]]) {
       const quoi = w + ' × ' + h + (cardio ? ', avec du cardio' : '');

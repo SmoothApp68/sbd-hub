@@ -67,8 +67,8 @@ describe('où tombent les médailles : le type de tête, seulement s’il dit qu
 
 describe('sans la scène qu’il faut : `null`, donc les écrans d’avant', () => {
   const sans = (cle) => { const b = F.bilan(); b[cle] = null; return F.vue({ bilan: b }); };
-  test.each(['forme', 'calisthenie', 'sans_reponse', null])('but %s : son film n’est pas encore validé', (objectif) => { expect(Film.faits(F.vue({ objectif }))).toBeNull(); });
-  test.each(['force', 'muscle', 'les_deux'])('but %s : le film', (objectif) => { expect(Film.faits(F.vue({ objectif }))).not.toBeNull(); });
+  test.each(['forme', 'calisthenie'])('but %s : son film n’est pas encore validé', (objectif) => { expect(Film.faits(F.vue({ objectif }))).toBeNull(); });
+  test.each(['force', 'muscle', 'les_deux', null])('but %s : le film', (objectif) => { expect(Film.faits(F.vue({ objectif }))).not.toBeNull(); });
   test('ni avancée, ni charge, ni médaille, ni tonnage', () => {
     expect(['avance', 'charge', 'tete'].map((c) => Film.faits(sans(c)))).toEqual([null, null, null]);
     expect(Film.faits(F.vue({ medaillesAnnee: { total: 0, medailles: [] } }))).toBeNull();

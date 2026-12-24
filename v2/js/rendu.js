@@ -6727,7 +6727,7 @@
     var n = el('div', 'aide-carte');
     n.appendChild(el('p', '', c.phrase));
     var lien = function (classe, x) { var a = el('a', classe, x.texte); a.href = x.lien; return a; };
-    n.appendChild(lien('aide-appel', c.appel));
+    n.appendChild(lien('principal aide-appel', c.appel));
     if (c.petit) {
       var p = el('p', 'aide-petit', c.petit.avant);
       c.petit.numeros.forEach(function (x, i) {

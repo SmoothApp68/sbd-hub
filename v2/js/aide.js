@@ -26,9 +26,10 @@
   }
   function ligneOuverte(p, date) {
     if (p.ouvre === undefined) return true;
-    var h = date.getHours(), j = date.getDay();
-    if (h < p.fermeTard) return p.soirsTard.indexOf((j + 6) % 7) >= 0;   // après minuit : la soirée de la veille
-    return h >= p.ouvre && (h < p.ferme || p.soirsTard.indexOf(j) >= 0);
+    var h = date.getHours();
+    var soir = new Date(date.getTime() - p.fermeTard * 3600000).getDay();   // après minuit : la soirée de la veille
+    var tard = p.soirsTard.indexOf(soir) >= 0;
+    return h < p.fermeTard ? tard : h >= p.ouvre && (h < p.ferme || tard);
   }
   function numero(n) { return { texte: n, lien: 'tel:' + n.replace(/\s/g, '') }; }
 

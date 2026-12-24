@@ -4000,7 +4000,7 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .parler-attente{color:var(--texte-3)}
 .aide-carte{background:var(--panneau);border:1px solid var(--trait);border-radius:var(--r-grand);padding:16px}
 .aide-carte p{margin:0}
-.aide-appel{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:14px;border-radius:var(--r-bouton);background:var(--accent);color:var(--sur-accent);font-size:18px;font-weight:700;text-decoration:none}
+.aide-appel{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:14px;font-size:18px;font-weight:700;text-decoration:none}
 .aide-carte .aide-petit{margin-top:4px;font-size:14px;color:var(--texte-2)}
 .aide-petit a{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--texte);font-weight:600}
 .parler-carte{background:var(--panneau);border:1px solid var(--trait);border-radius:var(--r-grand);padding:14px}

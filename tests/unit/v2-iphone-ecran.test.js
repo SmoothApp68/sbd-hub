@@ -72,7 +72,7 @@ describe('138 — les phrases de ECRAN-PROFIL §3.5, au mot près', () => {
     const P = charger().PHRASES_IPHONE;
     expect(P.connexion).toEqual({ quoi: 'Sur iPhone, installe Trainbase d’abord.', sujet: 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.' });
     expect(P.feuille.titre).toBe('Installer Trainbase sur ton iPhone');
-    expect(P.feuille.etapes).toEqual(['Touche le bouton Partager, en bas de Safari.', 'Fais défiler et touche « Sur l’écran d’accueil ».',
+    expect(P.feuille.etapes).toEqual(['Ouvre le menu à côté de l’adresse, puis touche Partager. Si Partager est déjà à l’écran, touche-le.', 'Fais défiler, déplie la liste s’il le faut, puis touche « Sur l’écran d’accueil ».',
       'Touche « Ajouter », puis ouvre Trainbase depuis son icône et connecte-toi.']);
     expect(P.feuille.sept).toBe('Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, Trainbase garde tes séances.');
     expect(P.saisie).toEqual({ quoi: 'Tu utilises Trainbase dans Safari.', sujet: 'Installé, il garde tes séances : Safari efface un site qu’on n’ouvre pas pendant 7 jours.' });

@@ -77,7 +77,8 @@ describe('la page d’invitation', () => {
 
 test('« Bloquer » : le premier toucher dit ce qui s’efface, le second bloque', () => {
   const sur = jest.fn();
-  R().rendreFeuilleSignalement(cible, { titre: 't', etat: 'envoye', message: 'm', texteBloquer: 'Bloquer leo', confirmerBloquer: 'Bloquer leo : confirmer', effetBloquer: Social.EFFET_DU_BLOCAGE, surBloquer: sur, surFermer() {} });
+  R().rendreFeuilleSignalement(cible, { titre: 't', etat: 'envoye', message: 'm', texteBloquer: 'Bloquer leo', confirmerBloquer: 'Bloquer leo : confirmer', effetBloquer: Social.EFFET_DU_BLOCAGE, surBloquer: sur });
+  expect(Array.from(cible.querySelectorAll('button')).map((x) => x.textContent)).toEqual(['Bloquer leo']);   // L41 : « Fermer » est celui de la feuille commune
   const b = document.getElementById('signal-bloquer');
   b.click();
   expect(sur).not.toHaveBeenCalled();

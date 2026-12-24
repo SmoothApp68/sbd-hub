@@ -1186,7 +1186,7 @@ const NOTIONS = [
       'Le jeu garde son MAX par zone (JEU-V1), décision à part.' },
   { notion: 'la fin effective d’une séance (sans heure de fin : 3 h au plus, jamais après la suivante)', pr: '55-U1',
     module: 'moteur.js', fonction: 'finEffective', lecteurs: [],
-    par: ['consigneDeLaSeanceDeCalcul'],
+    par: ['zoneChoisieDeLaSeance'],
     raison: 'MOTEUR §12.2 bis (G2) : la zone d’une séance se lit à sa fin ; sans heure de fin, une borne, ' +
       'une fois — sinon une zone changée entre deux séances comptait pour la précédente.' },
   { notion: 'la table par reps cumulée (la charge la plus lourde pour au moins N reps)', pr: '55-U1',
@@ -2039,9 +2039,9 @@ const NOTIONS = [
     raison: 'ECRAN-SAISIE §3 ter.5 (maquette mesures-cardio, écrans 1 et 2) : les étages en colonne, le D+ sous la série ; ' +
       'rien dans l’éditeur de routine.' },
   { notion: 'les bornes des mesures (jamais 0 ; distance 400 km, D+ 10 000 m, étages 2 000)', pr: '131-U1',
-    module: 'modele.js', fonction: 'borneDeColonne', lecteurs: ['seance.js'],
+    module: 'modele.js', fonction: 'borneDeColonne', lecteurs: ['faits.js', 'seance.js'],
     raison: 'ECRAN-SAISIE §3 ter.5 (bornes du 21/10/2026, audit 130 n°8 et n°9) : la saisie et la réparation de la file ' +
-      'bornent par la même table (`BORNES_DES_COLONNES`).' },
+      'bornent par la même table (`BORNES_DES_COLONNES`) ; `faits.refusDeBorne` (23/12/2026) dit la distance de 0 qu’elle refuse.' },
   { notion: 'la borne d’un champ de saisie (le chiffre de trop n’entre pas)', pr: '131-U1',
     module: 'modele.js', fonction: 'maxDeSaisie', lecteurs: ['rendu.js', 'app.js'],
     raison: 'ECRAN-SAISIE §3 ter.5 (audit 130 n°8) : le champ refuse au-delà de la borne, comme le pavé de la durée.' },

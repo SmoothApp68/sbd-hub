@@ -3145,6 +3145,8 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .annee .tel iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden;pointer-events:none;background:transparent}
 .annee .tel iframe.on{visibility:visible}
 /* 24/12/2026 — le film de l'année : un seul document, tout l'écran (js/annee-film.js) */
+.annee .attente .repos{animation:annee-attente 0s 1.2s both}
+@keyframes annee-attente{from{visibility:hidden}to{visibility:visible}}
 .annee iframe.film{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#050506}
 .annee .ouv{position:absolute;inset:0;display:none}
 .annee .ouv.on{display:block}

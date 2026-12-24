@@ -4,7 +4,7 @@
 //   · `essai` : le film se charge en entier (scènes, statue, polices, sons), chaque chapitre dessine une image, l'image et la vidéo se fabriquent et partent
 //     par l'app ; aucune erreur de page, aucun refus de la CSP de l'app ;
 //   · `1` (tout le monde) : cette machine est trop lente, donc l'app joue SEULE les écrans d'avant ;
-//   · une scène qui ne se charge pas : même secours ;
+//   · une scène qui ne se charge pas : même secours ; un réseau qui pend : « Fermer » reste là ;
 //   · une année que le film ne sait pas dire (un tramway, une pile de médailles vide) : les écrans, sans charger une seule scène ;
 //   · « Voir la suite » : les écrans choisis par la personne (Winter Arc) se jouent après le film ; « Fermer » ferme tout.
 //
@@ -27,7 +27,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
   await Verrou.prendre();
   const serveur = creer({ racine: path.join(R, 'v2') }), port = await Verrou.ecouter(serveur);
   const nav = await Garde.lancer(chromium, { executablePath: fs.existsSync(CHROME) ? CHROME : undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ouvrir = async (vue, casse) => {
+  const ouvrir = async (vue, casse, muet) => {
     const ctx = await nav.newContext({ viewport: { width: 240, height: 520 }, serviceWorkers: 'block', hasTouch: true, acceptDownloads: true });
     const page = await ctx.newPage(), erreurs = [], lus = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
@@ -35,6 +35,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     page.on('request', (q) => { if (/\/annee\/|annee-film/.test(q.url())) lus.push(q.url().replace(/.*\//, '')); });
     await page.route('**/film-banc', (r) => r.fulfill({ contentType: 'text/html', body: PAGE }));
     if (casse) await page.route('**/annee/' + casse, (r) => r.abort());
+    if (muet) await page.route(muet, () => {});   // le réseau pend : ni réponse, ni échec
     await page.goto('http://localhost:' + port + '/film-banc');
     await page.evaluate((v) => { window.FERME = 0; v.surFermer = () => { window.FERME++; }; window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), v); }, vue);
     return { ctx, page, erreurs, lus, film: () => page.frames().find((f) => f !== page.mainFrame() && f.url() === 'about:srcdoc') };
@@ -42,7 +43,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
   const enEcrans = (page, delai) => page.waitForFunction(() => window.ET.interne && window.ET.interne.etat && document.getElementById('annee').dataset.ecran !== 'film', null, { timeout: delai }).then(() => true, () => false);
   try {
     console.log('\n══ LE FILM ENTIER');
-    let b = await ouvrir(F.vue({ film: 'essai', winterArc: F.WINTER }));
+    let b = await ouvrir(F.vue({ film: 'essai', winterArc: F.WINTER }, { tete: Object.assign({}, F.bilan().tete, { nonComptees: 408 }) }));
     const pret = await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false);
     verifier(pret && !b.erreurs.length, 'il se charge et se dit prêt, sans erreur ni refus de sécurité', b.erreurs.join(' | ') || await b.page.evaluate(() => document.getElementById('annee').dataset.repli));
     const f = b.film();
@@ -52,6 +53,10 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     if (CAPTURES) vues.forEach((v) => fs.writeFileSync(path.join(CAPTURES, v.cle + '.jpg'), Buffer.from(v.url.split(',')[1], 'base64')));
     await f.click('#gomuet'); await b.page.waitForTimeout(600);
     verifier(await f.evaluate(() => LecteurDuFilm.etat().joue), 'un toucher le lance');
+    await f.evaluate(() => { document.getElementById('zone').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })); });
+    verifier(await f.waitForFunction(() => { const n = document.getElementById('note'); return !n.hidden && /^408 séries/.test(n.textContent) && LecteurDuFilm.etat().t > 5.8; }, null, { timeout: 30000 }).then(() => true, () => false), 'l’écran des tonnes dit les séries qui n’y sont pas');
+    if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, 'note.png') });
+    await f.evaluate(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })); });
     await f.click('#bpart'); await f.click('#pimage'); await f.waitForSelector('#envoyer:not([hidden])', { timeout: 60000 });
     const [recu] = await Promise.all([b.page.waitForEvent('download', { timeout: 20000 }), f.click('#envoyer')]);
     verifier(recu.suggestedFilename() === 'trainbase-annee-2026-ouverture.png' && await f.waitForFunction(() => /Enregistré/.test(document.getElementById('fdit').textContent), null, { timeout: 5000 }).then(() => true, () => false), 'l’image part par l’app, et le film le dit', recu.suggestedFilename());
@@ -65,11 +70,21 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     await b.ctx.close();
 
     console.log('\n══ LE SECOURS : LES ÉCRANS D’AVANT');
-    b = await ouvrir(F.vue({ film: '1' }));
+    b = await ouvrir(F.vue({ film: '1' })); const h0 = Date.now();
     verifier(await enEcrans(b.page, 120000) && await b.page.evaluate(() => document.getElementById('annee').dataset.repli) === 'lent', 'un appareil trop lent : l’app y passe seule, avant la première image', await b.page.evaluate(() => document.getElementById('annee').dataset.repli));
+    console.log('      (' + Math.round((Date.now() - h0) / 100) / 10 + ' s, chargement compris)');
     await b.ctx.close();
     b = await ouvrir(F.vue({ film: '1' }), 'ecran-plaque.js');
     verifier(await enEcrans(b.page, 60000) && /ecran-plaque/.test(await b.page.evaluate(() => document.getElementById('annee').dataset.repli)), 'un fichier du film qui manque : pareil');
+    await b.ctx.close();
+    const croix = async () => { await b.page.click('#annee .fermer', { timeout: 5000 }); return b.page.evaluate(() => document.getElementById('annee').hidden && window.FERME === 1); };
+    b = await ouvrir(F.vue({ film: '1' }), null, '**/annee/film.css');
+    await b.page.waitForSelector('#annee iframe.film', { state: 'attached' });
+    verifier(await croix().catch(() => false), 'le réseau pend pendant le film : « × » est là, et ferme');
+    await b.ctx.close();
+    b = await ouvrir(F.vue({ film: '1' }), 'ecran-plaque.js', '**/js/bilan3d.js');
+    await b.page.waitForFunction(() => document.getElementById('annee').dataset.repli, null, { timeout: 60000 });
+    verifier(await croix().catch(() => false), 'il pend encore au retour vers les écrans : « × » aussi');
     await b.ctx.close();
     b = await ouvrir(F.vue({ film: '1', objectif: 'forme' }));
     verifier(await enEcrans(b.page, 20000) && b.lus.join() === 'annee-film.js', 'une année sans film : les écrans, et aucune scène chargée', b.lus.join(' '));

@@ -233,6 +233,20 @@
   // `travail` : `[{ jour, seance, serie }]` (les séries de travail datées) ; `cmp` : `comparaisonDe` (mode ≠ 'aucune') ; `index` :
   // le catalogue par slug. Rend `{ compares, progressent, gains }`, `gains` du plus au moins avancé. La SEULE règle : « Ton année »
   // (`bilanDeLaPeriode`) et « Tes exercices » de Progression (`ceQuiAvance`, 220) la lisent toutes deux.
+  // 24/12/2026 (specs/deltas/2026-12-24-le-progres-lit-les-vraies-series.md) — UNE MONTÉE EN CHARGE N'EST PAS UN POINT DE DÉPART. 100 kg × 6 posé
+  // le jour où la personne finit à 160 kg × 5 ne dit pas ce qu'elle savait faire à 6 reps. Deux gardes : à N reps, une période vaut la charge la plus
+  // lourde tenue à N reps OU PLUS ; et un gain ne se cite que d'une vraie série (`Modele.vraiesSeries`) que rien de plus long n'a dépassée.
+  function tenuAuMoins(cellules) {
+    var out = {}, haut = 0;
+    Object.keys(cellules).map(Number).sort(function (a, b) { return b - a; }).forEach(function (r) { haut = Math.max(haut, cellules[r]); out[r] = haut; });
+    return out;
+  }
+  function reperesDe(exo, cellules, tenu) {
+    var out = {};
+    Mo().vraiesSeries(exo, Object.keys(cellules).map(function (r) { return { charge: cellules[r] / 100, reps: Number(r) }; }))
+      .forEach(function (s) { if (cellules[s.reps] === tenu[s.reps]) out[s.reps] = true; });
+    return out;
+  }
   function gainsDe(travail, cmp, index, nomDe) {
     var cel = {};
     travail.forEach(function (t) {
@@ -253,17 +267,18 @@
       if (!fiche || fiche.habilete) return;
       var o = cel[slug];
       if (Pa().pratique(Object.keys(o.nA).length, Object.keys(o.nB).length)) return;
-      var eg = Pa().aRepsEgales(o.A, o.B);
+      var tA = tenuAuMoins(o.A), tB = tenuAuMoins(o.B), eg = Pa().aRepsEgales(tA, tB);
       if (!eg) return;
       compares++;
       if (eg.etat !== '↑' && eg.etat !== '↗') return;
       progressent++;
-      var best = null;
+      var best = null, rA = reperesDe(fiche, o.A, tA), rB = reperesDe(fiche, o.B, tB);
       eg.communs.forEach(function (r) {
+        if (!rA[r] || !rB[r]) return;
         var q = o.B[r] / o.A[r];
         if (!best || q > best.q + 1e-12) best = { q: q, reps: r };
       });
-      if (best.q <= 1) return;
+      if (!best || best.q <= 1) return;
       // 245 — aux haltères la charge notée EST la paire (MOTEUR §10.1) : aucun doublement.
       gains.push({ slug: slug, nom: nomDe(slug), reps: best.reps, de: o.A[best.reps] / 100,
                    a: o.B[best.reps] / 100, jourDe: o.jA[best.reps], jourA: o.jB[best.reps],

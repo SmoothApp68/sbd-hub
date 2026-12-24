@@ -12,3 +12,11 @@ test('toute ligne de la consigne suivante a ses répétitions', () => {
     null, '2026-12-23T11:00:00Z', { mesure: 'charge_reps', equipement: 'barre', reglage: 'normal' }).consigne;
   [c.ligne, c.haut].filter(Boolean).forEach((l) => expect(l.vise).toBeGreaterThan(0));
 });
+
+// R78-1 — la série ratée reste comptée parmi celles restées à l'ancienne charge : l'exemple de la relecture, les mêmes charges qu'avant.
+test('une série à 0 rep sous la bascule ne fait pas monter la suivante plus vite', () => {
+  const c = Moteur.consigneDExercice([S('a', [[60, 3, 'reste_1'], [62.5, 5, 'reste_2'], [60, 5, null], [60, 5, 'reste_3_plus']], '2026-12-18'),
+    S('b', [[60, 3, 'reste_2'], [62.5, 6, 'reste_3_plus'], [60, 0, 'reste_0'], [62.5, 6, null]], '2026-12-22')],
+    null, '2026-12-24T10:00:00Z', { mesure: 'charge_reps', equipement: 'barre', reglage: 'normal' }).consigne;
+  expect([c.n, c.ligne, c.haut]).toEqual([4, { charge: 60, vise: 3 }, { charge: 62.5, vise: 5, k: 3 }]);
+});

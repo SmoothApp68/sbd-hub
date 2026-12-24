@@ -3285,7 +3285,7 @@
     var apresBascule = Pv !== null && Pv < P;
     var restes = apresBascule
       ? L.series.filter(function (s) {
-          return estRole(s, ROLES_RESTE) && nombre(s.charge_kg) === Pv && !Modele().estZeroDeTravail(s);   // R76-1 : une série à 0 rep n'est pas une série « restée dessous » à faire monter
+          return estRole(s, ROLES_RESTE) && nombre(s.charge_kg) === Pv;
         })
       : [];
 
@@ -4147,6 +4147,9 @@
     if (restes.length) {
       var ka = A.length;
       var nivRestes = niveauValide(restes);
+      // R76-1 (24/12/2026) — des séries restées dessous à 0 rep seulement n'ont pas de niveau à lire : la ligne vise le bas de la zone, jamais « sans
+      // répétitions ». La série ratée reste comptée parmi les restées : aucune charge ne change.
+      if (!nivRestes) nivRestes = lo;
       if (reglage === 'franc' && niv >= hi && zone.cle !== 'lourd') {
         return rendre('tout_passe', null,
           hautDe(P, cible(Math.min(niv, hi)), ka + restes.length));
@@ -14425,7 +14428,7 @@
       var c = nombre(l.charge);
       if (poidsDuCorps || !aFondA(c)) return l;
       var m = plusDeReps(c);
-      if (m === null || nombre(l.vise) === null || nombre(l.vise) <= m) return l;
+      if (m === null || m < 1 || nombre(l.vise) === null || nombre(l.vise) <= m) return l;   // R76-1 : une charge faite à 0 rep ne borne pas la visée à zéro
       var b = {};
       Object.keys(l).forEach(function (k) { b[k] = l[k]; });
       b.vise = m;

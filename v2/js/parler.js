@@ -141,7 +141,9 @@
     'raccourcir allege alleger baisse baisser moitie fini finis finir ' +
     // 24/12/2026 (MED-3) — ce qu'on aime ou n'aime plus, et ce qui se compare avec « plus » : sans « envie », « j'ai plus envie de tractions » arrivait « j ai plus de tractions ».
     'envie supporte supporter prefere preferer kiffe adore plait deplait dis faut faudrait rajoute rajouter souvent longtemps vite tot tard intense efficace varie ' +
-    'complet simple facile dur difficile fort forte dynamique regulier reguliere regulierement voir motive motivee').split(' ');
+    'complet simple facile dur difficile fort forte dynamique regulier reguliere regulierement voir motive motivee ' +
+    // 24/12/2026 (CEC-1) — les mots courants autour de « plus » : « je veux être plus fort », « encore plus de squat », « tenir plus longtemps ».
+    'encore toujours aussi bien etre devenir deviens tenir tiens aller vais va insister insiste charger rapide rapidement acces peu beaucoup explosif explosive venir').split(' ');
   // « me gave », « me saoule » : une seule façon de dire que ça ne plaît pas. « Je me gave » parle de l'assiette : ce mot-là reste sur le téléphone.
   var RE_ME_DEPLAIT = /\b(je |j')?(?:me |m')(?:gave|gonfle|saoule|soule|ennuie|lasse|enerve)(?:nt)?\b/g;
   var JAMAIS = /^(?:poids|corps|corporel\w*|gros\w*|gras\w*|maigre\w*|mince\w*|lourde?s?|legere?s?|obes\w*|ventre|tete)$/;
@@ -279,12 +281,12 @@
   var RE_AU_POIDS_DU_CORPS = /\bau poids (?:du|de) corps\b/g;
   // LE SENS PERDU (24/12/2026, MED-3) : « plus » dit « davantage » ou « ne … plus », et c'est le mot d'à côté qui tranche (« j'ai plus LE CŒUR à … »,
   // « je TOLÈRE plus les fentes »). Si ce mot est inconnu, il reste sur le téléphone, et la phrase n'aurait plus de sens sûr : elle ne part pas,
-  // l'app demande (`repliLocal`). « le plus … », « de plus » et « plus gros » se lisent sans ce mot.
+  // l'app demande (`repliLocal`). « le plus … », « de plus », « encore plus » et « plus gros » se lisent sans ce mot.
   function plusSansSonMot(q, base, biblio) {
     var mots = motsDe(q);
     var perdu = function (m) { return /^[a-z]{2,}$/.test(m || '') && m !== 'aupoidsducorps' && !JAMAIS.test(m) && motConnu(m, base, biblio) === null; };
     return mots.some(function (m, i) {
-      if (m !== 'plus' || /^(?:le|la|les|de|en|non)$/.test(mots[i - 1] || '')) return false;
+      if (m !== 'plus' || /^(?:le|la|les|de|en|non|encore|toujours|aussi|bien|peu|beaucoup)$/.test(mots[i - 1] || '')) return false;
       return perdu(mots[i + 1]) || (perdu(mots[i - 1]) && i + 1 < mots.length);
     });
   }
@@ -340,7 +342,7 @@
     'veut veux dire sert servir utile normal augmente augmenter augmentes montes monter monterai redescendre redescends remonter remontes stagne stagner bloque pousse pousser attendre attends ' +
     'reussi reussie rate ratee dur dure facile difficile leger legere lourd lourde rapide lent marge vite ' +
     // 24/12/2026 (NEC-4) — des mots courants d'une question sur la séance : « pourquoi si peu de repos ? », « prendre les haltères à la place ? ».
-    'peu prendre prends place mis mise juste seulement beaucoup rien quelque chose besoin risque possible';
+    'prendre prends place mis mise juste seulement rien quelque chose besoin risque possible';
   var DE_LA_CHARGE = /^(?:lourde?s?|legere?s?)$/;
   var REPS_MAX_DITES = 20;   // un petit nombre seul (« et pas 6 ») se lit comme des reps ou des séries : ni un poids, ni un âge d'adulte
   function nombresDeLaQuestion(q, permis) {

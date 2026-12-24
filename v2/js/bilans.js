@@ -398,11 +398,18 @@
     var parCardio = {};
     seriesIci.forEach(function (x) { var s = Se().secondesDeCardio(x, index[x.exercise_slug]); if (s) parCardio[x.exercise_slug] = (parCardio[x.exercise_slug] || 0) + s; });
     var cardios = Object.keys(parCardio).sort(function (a, b) { return parCardio[b] - parCardio[a] || (a < b ? -1 : 1); });
-    // `sorties` : une par séance, dans l'ordre (des fractionnés d'une même séance font une sortie) ; ses mètres, sa montée et ses secondes, 0 quand rien n'est noté.
+    // `sorties` : une par séance, dans l'ordre (des fractionnés d'une même séance font une sortie) ; ses secondes, ses mètres, sa montée. Une mesure qui manque
+    // sur une ligne manque pour toute la séance (0) : un total ne se dit jamais incomplet.
+    var MESURES = { secondes: 'duree_s', distance: 'distance_m', denivele: 'denivele_m' };
     var sortiesDe = function (slug) {
       return ici.slice().sort(function (a, b) { return a.jour < b.jour ? -1 : a.jour > b.jour ? 1 : 0; }).map(function (s) {
-        return (s.series || []).reduce(function (o, x) { var d = x && x.exercise_slug === slug ? Se().secondesDeCardio(x, index[slug]) : 0; return d ? { secondes: o.secondes + d, distance: o.distance + (Number(x.distance_m) || 0), denivele: o.denivele + (Number(x.denivele_m) || 0) } : o; }, { secondes: 0, distance: 0, denivele: 0 });
-      }).filter(function (o) { return o.secondes > 0; });
+        var lignes = (s.series || []).filter(function (x) { return x && x.exercise_slug === slug && Mo().estTravail(x); }), o = {};
+        Object.keys(MESURES).forEach(function (k) {
+          var v = lignes.map(function (x) { return Number(x[MESURES[k]]) || 0; });
+          o[k] = v.every(function (n) { return n > 0; }) ? v.reduce(function (t, n) { return t + n; }, 0) : 0;
+        });
+        return o;
+      }).filter(function (o) { return o.secondes || o.distance || o.denivele; });
     };
     sortie.cardioDeTete = cardios.length ? { slug: cardios[0], nom: nomDe(cardios[0]), seul: cardios.length === 1, sorties: sortiesDe(cardios[0]) } : null;
 

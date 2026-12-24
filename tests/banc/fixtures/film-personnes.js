@@ -40,5 +40,5 @@ module.exports = [
     { tonnes: { kg: 0, objet: null }, tete: { mode: 'reps', reps: 5200, series: 480 }, tractions: 421, tractionsDAffilee: { avant: 12, pendant: 80 }, tenues: {}, avance: null, charge: null }),
   p('trois séances dans l’année', null, '', { objectif: 'muscle', medaillesAnnee: { total: 0, medailles: [] } }, Object.assign(tete(3100), { avance: null, charge: null, zones: zones({ dos: 100 }) })),
   p('petite année, un peu de tapis : une pile plus petite, le compteur en kilos, un tapis toutes les dix minutes', 'poids', 'tonnes muscle cardio medailles plaque', Object.assign({ objectif: 'forme', qui: 'petite.annee' }, medailles(1)),
-    Object.assign(tete(4200, 800), { cardio: 70, cardioDeTete: { slug: 'tapis_roulant', nom: 'Tapis de Course', seul: true, sorties: sorties(1) }, charge: null, avance: null, zones: zones({ dos: 85, epaules: 15 }) }))
+    Object.assign(tete(4200, 1200), { cardio: 70, cardioDeTete: { slug: 'tapis_roulant', nom: 'Tapis de Course', seul: true, sorties: sorties(1) }, charge: null, avance: null, zones: zones({ dos: 85, epaules: 15 }) }))
 ];

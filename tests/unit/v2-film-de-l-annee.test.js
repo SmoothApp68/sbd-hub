@@ -120,7 +120,7 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
       expect(u).toBeGreaterThanOrEqual(5); expect(Math.abs(f.pieces * u - t.kg)).toBeLessThanOrEqual(u);
       // tout aux haltères : plus de pile pour porter les noms des muscles, donc rien que des plaques
       expect(f.halteres).toBe(t.halteres === t.kg ? 0 : Math.round(t.halteres / u));
-      expect(f.unite).toMatch(f.halteres ? /^Une plaque ou un haltère = / : /^Une plaque = /); expect(!!f.partHalteres).toBe(f.halteres > 0);
+      expect(f.unite).toMatch(f.halteres ? /^Une plaque ou un haltère = / : /^Une plaque = /); expect(!!f.partHalteres).toBe(f.halteres > 0); expect(f.partHalteres).not.toMatch(/\d{4}/);
       expect(!!f.compteur).toBe(t.kg < 10000);
     });
   });
@@ -149,8 +149,13 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
       expect(escale('randonnee', [s({ denivele: 5200 })]).repere.dit).toMatch(/^Le mont Blanc, /);
     });
     test('chaque cardio a son paysage ; un exercice inconnu a la route et son nom', () => {
-      expect(['natation', 'rameur', 'escaliers', 'tapis_roulant'].map((x) => { const e = escale(x, [s()]); return [e.decor, e.coque, e.dit]; })).toEqual([['lac', false, 'en une séance'], ['lac', true, 'en une séance'], ['montagne', false, 'en une séance'], ['route', false, 'en une séance']]);
+      expect(['natation', 'rameur', 'escaliers', 'tapis_roulant'].map((x) => { const e = escale(x, [s()]); return [e.decor, e.coque, e.dit]; })).toEqual([['lac', false, ''], ['lac', true, ''], ['montagne', false, ''], ['route', false, '']]);
       expect(escale('padel_a_moi', [s(), s()])).toMatchObject({ decor: 'route', velo: false, nom: 'Padel', titre: 'Tes séances (padel) ont duré', dit: 'en 2 séances' });
+    });
+    test('une seule séance se dit au singulier, sans la compter', () => {
+      expect(escale('natation', [s({ distance: 1800 })])).toMatchObject({ titre: 'Ta séance de natation t’a fait parcourir', nom: 'Ta séance de natation', dit: '60 min' });
+      expect(['randonnee', 'trail', 'marche_inclinee_tapis', 'padel_a_moi'].map((x) => escale(x, [s()]).titre)).toEqual(['Ta randonnée a duré', 'Ta sortie en trail a duré', 'Ta marche sur tapis a duré', 'Ta séance (padel) a duré']);
+      ['alpinisme', 'escaliers', 'cyclisme', 'velo_machine', 'course_a_pieds', 'roller', 'kayak', 'rameur', 'snowboard', 'spinning'].forEach((x) => expect(escale(x, [s()]).titre).toMatch(/^Ta \S+[^s ] .* a duré$|^Ta course a duré$/));
     });
     test('rien sous une demi-heure dans l’année, ni sans le détail des séances', () => {
       expect(escale('randonnee', [s()], 29)).toBeNull(); expect(escale('randonnee', [])).toBeNull(); expect(escale('randonnee', undefined)).toBeNull();

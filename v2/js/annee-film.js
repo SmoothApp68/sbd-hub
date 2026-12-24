@@ -29,7 +29,7 @@
   // L'ESCALE (/annee/escale.js, posée par /annee/montage.js) : le cardio de l'année, en paysage. `decor` : le fichier (/annee/escale-<decor>.js) ; `velo`, `coque` : ce que l'on conduit ;
   // `nom` : ce que la personne en a fait, au pluriel ; `sorties` : ça se fait dehors. Un exercice absent d'ici (un sport, une machine sans paysage, un exercice à elle) a la route et son nom.
   var PAYSAGES = {
-    randonnee: { decor: 'montagne', nom: 'Tes randonnées', sorties: 1 }, trail: { decor: 'montagne', nom: 'Tes trails', sorties: 1 }, alpinisme: { decor: 'montagne', nom: 'Tes sorties en montagne', sorties: 1 }, ski_de_randonnee: { decor: 'montagne', nom: 'Tes sorties à ski', sorties: 1 },
+    randonnee: { decor: 'montagne', nom: 'Tes randonnées', sorties: 1 }, trail: { decor: 'montagne', nom: 'Tes sorties en trail', sorties: 1 }, alpinisme: { decor: 'montagne', nom: 'Tes sorties en montagne', sorties: 1 }, ski_de_randonnee: { decor: 'montagne', nom: 'Tes sorties à ski', sorties: 1 },
     ski_alpin: { decor: 'montagne', nom: 'Tes sorties à ski', sorties: 1 }, ski_de_fond: { decor: 'montagne', nom: 'Tes sorties à ski', sorties: 1 }, snowboard: { decor: 'montagne', nom: 'Tes sorties en snowboard', sorties: 1 }, escaliers: { decor: 'montagne', nom: 'Tes séances d’escaliers' },
     cyclisme: { decor: 'route', velo: true, nom: 'Tes sorties à vélo', sorties: 1 }, vtt: { decor: 'route', velo: true, nom: 'Tes sorties à VTT', sorties: 1 }, velo_machine: { decor: 'route', velo: true, nom: 'Tes séances de vélo' }, velo_couche: { decor: 'route', nom: 'Tes séances de vélo' },
     velo_air: { decor: 'route', velo: true, nom: 'Tes séances de vélo' }, spinning: { decor: 'route', velo: true, nom: 'Tes séances de spinning' }, tapis_roulant: { decor: 'route', nom: 'Tes séances de tapis' }, marche_inclinee_tapis: { decor: 'route', nom: 'Tes marches sur tapis' },
@@ -43,9 +43,11 @@
     // la montée si chaque sortie la porte, sinon les kilomètres si chacune les porte, sinon le temps : jamais un total où il manque des sorties
     var mesure = ['denivele', 'distance', 'secondes'].filter(function (k) { return s.every(function (o) { return o[k] > 0; }); })[0];
     var somme = function (k) { return s.reduce(function (t, o) { return t + o[k]; }, 0); }, total = somme(mesure), km = mesure === 'denivele' && s.every(function (o) { return o.distance > 0; });
-    var titre = l.nom + (PAYSAGES[c.slug] ? '' : ' (' + c.nom.toLowerCase() + ')') + { denivele: ' t’ont fait monter de', distance: ' t’ont fait parcourir', secondes: ' ont duré' }[mesure];
-    var dit = (s.length > 1 ? 'en ' + s.length + ' ' + mot + 's' : 'en une ' + mot) + (km ? ' · ' + M().nombreGroupe(Math.round(somme('distance') / 1000)) + '\u00a0km' : mesure === 'distance' ? ' · ' + M().dureeEnMinutes(Math.round(somme('secondes') / 60)) : '');
-    return { decor: l.decor, velo: !!l.velo, coque: !!l.coque, mot: mot, nom: PAYSAGES[c.slug] ? l.nom : c.nom, titre: titre, mesure: mesure, total: total, sorties: s.map(function (o) { return o[mesure]; }), dit: dit, repere: mesure === 'denivele' ? sommetDepasse(total) : null,
+    // une seule sortie se dit au singulier : « Ta séance de natation t’a fait parcourir » (chaque nom de la table commence par « Tes » et un féminin en « s »)
+    var une = s.length === 1, nom = une ? l.nom.replace(/^Tes (\S+)s(?= |$)/, 'Ta $1') : l.nom;
+    var titre = nom + (PAYSAGES[c.slug] ? '' : ' (' + c.nom.toLowerCase() + ')') + (une ? { denivele: ' t’a fait monter de', distance: ' t’a fait parcourir', secondes: ' a duré' } : { denivele: ' t’ont fait monter de', distance: ' t’ont fait parcourir', secondes: ' ont duré' })[mesure];
+    var sep = une ? '' : ' · ', dit = (une ? '' : 'en ' + s.length + ' ' + mot + 's') + (km ? sep + M().nombreGroupe(Math.round(somme('distance') / 1000)) + '\u00a0km' : mesure === 'distance' ? sep + M().dureeEnMinutes(Math.round(somme('secondes') / 60)) : '');
+    return { decor: l.decor, velo: !!l.velo, coque: !!l.coque, mot: mot, nom: PAYSAGES[c.slug] ? nom : c.nom, titre: titre, mesure: mesure, total: total, sorties: s.map(function (o) { return o[mesure]; }), dit: dit, repere: mesure === 'denivele' ? sommetDepasse(total) : null,
       panneau: mesure === 'denivele' ? M().nombreGroupe(Math.round(total)) + ' m de montée' : mesure === 'distance' ? M().nombreGroupe(Math.round(total / 1000)) + ' km' : M().dureeEnMinutes(Math.round(total / 60)) };
   }
   function kgParPiece(kg, max, depuis) {
@@ -112,11 +114,11 @@
     var b = vue.bilan, t = par.tonnes, a = par.avance, m = par.medailles, kg = b.tete.kg, u = kgParPiece(kg, PIECES_MAX, kg < 5 * PLAQUES_MIN ? 1 : 5), tete = typeDeTete(vue.repartition);
     var muscles = par.muscle.zones.filter(function (x) { return x.pct > 0; }).map(function (x) { return [x.libelle, x.pct]; }).reverse();
     if (muscles.length < 2) return null;
-    var cardio = cardioDuPoids(b), n = Math.round(kg / u), h = Math.round(b.tonnes.halteres / u), petite = kg < PETITE_ANNEE; if (n - h < PLAQUES_MIN) h = 0;
+    var cardio = cardioDuPoids(b), n = Math.round(kg / u), h = Math.round(b.tonnes.halteres / u), compteur = kg < PETITE_ANNEE ? { valeur: Math.round(kg), unite: 'kg' } : null; if (n - h < PLAQUES_MIN) h = 0;
     return Object.assign(communs(vue, o, t, a), {
       genre: 'poids', attente: 'Je prépare ton année.', pieces: n, halteres: h, pieceDite: M().kgTexte(u), unite: (h ? 'Une plaque ou un haltère = ' : 'Une plaque = ') + poidsDit(u),
-      compteur: petite ? { valeur: Math.round(kg), unite: 'kg' } : null,
-      partHalteres: h ? 'dont ' + (petite ? M().kgTexte(Math.round(b.tonnes.halteres)) : M().tonnesTexte(b.tonnes.halteres)) + ' aux haltères' : '',
+      compteur: compteur,
+      partHalteres: h ? 'dont ' + (compteur ? M().nombreGroupe(Math.round(b.tonnes.halteres)) + '\u00a0' + compteur.unite : M().tonnesTexte(b.tonnes.halteres)) + ' aux haltères' : '',
       muscles: muscles,
       avance: avanceDuPoids(a), cardio: cardio, escale: cardio && cardio.dessin ? null : escaleDe(b), medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
     });

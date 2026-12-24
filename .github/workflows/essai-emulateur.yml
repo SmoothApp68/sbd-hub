@@ -13,8 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [36, 35]
-        essai: [repos131, montre]
-        exclude: [{ api: 35, essai: montre }]
+        essai: [gestes131]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

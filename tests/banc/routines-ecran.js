@@ -628,7 +628,7 @@ const direLException = async (e) => {
   const neuf = await lireEtatVide();
   ok('[M22] sans aucune séance : le programme construit d’abord, aucun bouton sur des séances qui n’existent pas, l’en-tête ne répète pas « Nouvelle routine »',
     !!neuf && neuf.enTete === true && JSON.stringify(neuf.boutons) === JSON.stringify(['Construis-moi un programme', 'Créer une routine moi-même',
-      'Ou commencer une séance vide', 'Ajouter une activité']), JSON.stringify(neuf));
+      'Ou commencer une séance libre', 'Ajouter une activité']), JSON.stringify(neuf));
   // Une séance faite, toujours aucune routine : les chemins qui partent de l'historique.
   base.corpusSeances.push({ id: 'sess-m22', user_id: 'u-banc', titre: 'Push', debut: new Date(Date.now() - 3600000).toISOString(),
     fin: new Date(Date.now() - 1800000).toISOString(), statut: 'terminee' });
@@ -640,9 +640,9 @@ const direLException = async (e) => {
       'Une routine, c’est une liste d’exercices dans un ordre. Je décide des charges à chaque séance.']),
     JSON.stringify(etatVide && etatVide.phrases));
   // 60-3 (ES §7 quindecies.7) — « Retrouver mes séances qui reviennent », à côté de la création.
-  ok('[54-1] les boutons, dans cet ordre : créer, retrouver ses séances qui reviennent (60-3), depuis une séance passée, séance vide, une activité (225)',
+  ok('[54-1] les boutons, dans cet ordre : créer, retrouver ses séances qui reviennent (60-3), depuis une séance passée, séance libre, une activité (225)',
     !!etatVide && JSON.stringify(etatVide.boutons) === JSON.stringify(['Créer une routine',
-      'Retrouver mes séances qui reviennent', 'En faire une depuis une séance passée', 'Ou commencer une séance vide', 'Ajouter une activité']),
+      'Retrouver mes séances qui reviennent', 'En faire une depuis une séance passée', 'Ou commencer une séance libre', 'Ajouter une activité']),
     JSON.stringify(etatVide && etatVide.boutons));
   await page.click('#liste-routines .depuis-seance');
   await jusqua('vue des séances', () => vueVisible(page, 'vue-liste'));
@@ -2243,7 +2243,7 @@ const direLException = async (e) => {
     JSON.stringify(await visible()) + ' ' + horsLigne.fin.replace(/\n+/g, ' | ').slice(0, 90));
 
   // TÉMOIN : RIEN EN CACHE. Un profil NEUF, réseau coupé dès l'ouverture : aucune copie de routines. L'écran dit alors qu'il ne peut
-  // pas charger, propose de réessayer — et laisse une séance vide (elle ne dépend d'aucune routine).
+  // pas charger, propose de réessayer — et laisse une séance libre (elle ne dépend d'aucune routine).
   const ctxSans = await nav.newContext({ viewport: { width: 360, height: 760 } });
   await ctxSans.addInitScript(SCRIPT_JETON);
   await ctxSans.route(/supabase\.co/, (route) => route.abort('failed'));
@@ -2258,8 +2258,8 @@ const direLException = async (e) => {
   }
   ok('[790 témoin] sans copie des routines, elle dit qu’elle ne peut pas charger, et propose de réessayer',
     /réseau/i.test(sansCopie.fin) && /Réessayer/.test(sansCopie.fin), sansCopie.fin.replace(/\n+/g, ' | ').slice(0, 90));
-  ok('[790 témoin] sans copie, « Séance vide » reste proposée, et elle ne dit jamais « Aucune routine »',
-    /Séance vide/.test(sansCopie.fin) && !sansCopie.vus.some((t) => /Aucune routine/.test(t)), sansCopie.fin.replace(/\n+/g, ' | ').slice(0, 90));
+  ok('[790 témoin] sans copie, « Séance libre » reste proposée, et elle ne dit jamais « Aucune routine »',
+    /Séance libre/.test(sansCopie.fin) && !sansCopie.vus.some((t) => /Aucune routine/.test(t)), sansCopie.fin.replace(/\n+/g, ' | ').slice(0, 90));
   await ctxSans.close();
 
   console.log('\n══ 10. LE CATALOGUE PAS ENCORE CHARGÉ ══');

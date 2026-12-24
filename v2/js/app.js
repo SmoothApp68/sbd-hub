@@ -495,8 +495,8 @@
     }
     Rendu.rendrePremiereLecture(zone, {
       etat: quoi, part: lectureDuCompte.part, panne: lectureDuCompte.manquee === 'panne', surReessayer: reessayerLaPremiereLecture,
-      // La saisie ne dépend jamais du réseau : une séance vide reste possible, elle part par la file.
-      surSeanceVide: !seance && (ecranCourant === 'liste' || ecranCourant === 'saisie') ? function () { demarrerSeance(null); } : null
+      // La saisie ne dépend jamais du réseau : une séance libre reste possible, elle part par la file.
+      surSeanceLibre: !seance && (ecranCourant === 'liste' || ecranCourant === 'saisie') ? ouvrirSeanceLibre : null
     });
     zone.hidden = false;
     zone.parentNode.setAttribute('data-lecture', quoi);
@@ -1274,7 +1274,14 @@
   // l'interrupteur général, puis le choix de l'exercice (`intentionDe`). Un seul
   // endroit la compose — la consigne, le plan, les écrans la lisent d'ici.
   function intentionDeLExercice(slug) {
-    return Moteur.intentionDe(profil && profil.intention, modeDe(slug));
+    return Moteur.intentionDe(intentionDuMoment(), modeDuMoment(slug));
+  }
+  // 24/12/2026 (« Séance libre ») — l'intention qui vaut MAINTENANT : celle du profil, ou « entretien » dans une séance où la personne a demandé au coach de se
+  // taire (`Seance.leCoachSeTait`). C'est le silence de « Juste un carnet », pour cette séance seulement. Lue par la consigne, sa clé et le plan.
+  // `modeDuMoment` : la même question pour un exercice (celui qu'elle a commencé sans le coach avant de le remettre reste muet).
+  function modeDuMoment(slug) { return Seance.leCoachSeTait(seance, slug) ? 'entretien' : modeDe(slug); }
+  function intentionDuMoment() {
+    return Seance.leCoachSeTait(seance) ? 'entretien' : (profil ? profil.intention : null);
   }
 
   // §9.17 — la réponse à la carte du lest, lue au profil : `oui`, `non`, ou
@@ -5535,7 +5542,7 @@
           sous: mesRoutines.slice(0, 3).map(function (r) { return r.nom; }).join(' · ') + (mesRoutines.length > 3 ? '…' : ''),
           sur: function () { v.routines = !v.routines; dessinerVueGroupe(); },
           routines: v.routines ? mesRoutines.map(function (r) { return { nom: r.nom, sur: function () { rejoindreAvec(i, { routine: r }); } }; }) : null });
-        vue.choix.push({ cle: 'vide', titre: 'Séance vide', sur: function () { rejoindreAvec(i, {}); } });
+        vue.choix.push({ cle: 'vide', titre: 'Séance libre', sur: function () { rejoindreAvec(i, {}); } });
       }
     } else if (v.mode === 'recap' || v.mode === 'fige') {
       // 121 (05 #4) — le récap n'a pas pu se lire : la phrase seule, jamais « 0 t · 0 séries · 0 records ».
@@ -6764,6 +6771,36 @@
   function demarrerSeance(routine, raccourci, gestes) {
     return avantDeCommencer(function () { return creerSeance(routine, raccourci, gestes); });
   }
+  // 24/12/2026 — « SÉANCE LIBRE » (delta 2026-12-24-seance-libre.md) : toutes ses portes ouvrent CETTE page. Elle demande ce que la personne veut du coach avant de
+  // démarrer. « Juste un carnet » : le coach se tait déjà, la page ne demanderait rien, le catalogue s'ouvre.
+  function ouvrirSeanceLibre() {
+    if (seance) return ouvrirLaSeance();
+    if (Moteur.coachSeTait(profil && profil.intention)) return demarrerSeanceLibre();
+    // La vraie routine, jamais une copie : le programme avance. Rien tant que l'historique n'est pas lu, ni quand la séance du jour est déjà faite.
+    var suivante = !premiereLecture() && routines.length && !Deraille.seanceFaiteLe(local.seances, jourDuJour()) ? laSeanceDAujourdhui() : null;
+    var partir = function (gestes) { return function () { fermerVoile(); demarrerSeanceLibre(gestes); }; };
+    Rendu.rendreFeuilleSeanceLibre($('feuille-contenu'), {
+      suivante: suivante ? { nom: suivante.routine.nom, surClic: function () { fermerVoile(); demarrerRoutineParId(suivante.routine.id); } } : null,
+      surChoisir: partir([]),
+      surNoter: partir([{ geste: 'coach_tait' }])
+    });
+    ouvrirVoile($('feuille-seance'));
+  }
+  // Une séance sans routine, et le catalogue tout de suite : il n'y a rien d'autre à y faire. Une question posée au départ (une autre séance ouverte) passe avant.
+  function demarrerSeanceLibre(gestes) {
+    return avantDeCommencer(async function () {
+      await creerSeance(null, null, gestes);
+      if (seance && !seance.exercices.length && !voileOuvert) ouvrirCatalogue();
+    });
+  }
+  // « Remettre le coach » : il revient sur les exercices pas encore commencés, avec les mêmes gestes qu'au départ d'une séance (la semaine allégée, une série de plus…),
+  // qu'il n'a pas pu poser en silence.
+  async function remettreLeCoach() {
+    seance = Seance.remettreLeCoach(seance);
+    await apresGeste();
+    await poserLesGestesDuCoach();
+    await appliquerChauffesAuto();
+  }
   // `routine` sans identifiant : une séance copiée (« Copier la séance »). Elle n'est comparée à aucune routine. `gestes` : ceux du départ.
   async function creerSeance(routine, raccourci, gestes) {
     var enregistree = routine && routine.id ? routine : null;
@@ -6842,6 +6879,18 @@
     await poserSeance(true);
     ouvrirLaSeance(true);
     try { racine.scrollTo(0, 0); } catch (e) { /* Carnet (D8) — une séance neuve s'ouvre en haut ; sans fenêtre, rien */ }
+    await poserLesGestesDuCoach();
+    // 237 — les chauffes qui s'ajoutent d'elles-mêmes (2 séances où la personne les a ajoutées), avec « Annuler ».
+    // X3 (253) — la réponse de la veille donnée plus tôt CE jour est reprise, la question ne revient pas.
+    await reprendreLaVeilleDuJour();
+    await appliquerChauffesAuto();
+    // 91 — une séance commencée pour rejoindre un groupe : « Suivre la séance de X », puis on rejoint.
+    await apresCreationPourLeGroupe();
+    // 23/12/2026 — la fiche de sécurité d'un mouvement à la barre jamais fait, avant la première série.
+    ouvrirLaFicheDeSecurite();
+  }
+  // Ce que le coach change aux lignes d'une séance quand il arrive : à sa création, et quand la personne le remet.
+  async function poserLesGestesDuCoach() {
     // §14.4 (49-U14) — une séance créée PENDANT une semaine allégée ne garde
     // que ses lignes allégées.
     await appliquerAllegee();
@@ -6855,14 +6904,6 @@
     await appliquerSerieDePlus();
     // §14 (111) — une dégressive proposée en cours : la ligne dégressive.
     await appliquerDegressive();
-    // 237 — les chauffes qui s'ajoutent d'elles-mêmes (2 séances où la personne les a ajoutées), avec « Annuler ».
-    // X3 (253) — la réponse de la veille donnée plus tôt CE jour est reprise, la question ne revient pas.
-    await reprendreLaVeilleDuJour();
-    await appliquerChauffesAuto();
-    // 91 — une séance commencée pour rejoindre un groupe : « Suivre la séance de X », puis on rejoint.
-    await apresCreationPourLeGroupe();
-    // 23/12/2026 — la fiche de sécurité d'un mouvement à la barre jamais fait, avant la première série.
-    ouvrirLaFicheDeSecurite();
   }
 
   // 237 (MOTEUR §9.41, règle 6) — L'AJOUT AUTOMATIQUE : à la création de la séance seulement (jamais au rendu), pour chaque exercice dont
@@ -7683,13 +7724,13 @@
 
   // ══ 225 — « AJOUTER UNE ACTIVITÉ » (MOTEUR §9.40) ═════════════════════════════════════════════════════════════════
   //
-  // À côté de « Séance vide » : un sport du catalogue (hors salle, mesuré au temps ou en distance), une durée, une intensité, une
+  // À côté de « Séance libre » : un sport ou un cours du catalogue (`Semaine.estSportOuCours`, mesuré au temps ou en distance), une durée, une intensité, une
   // distance facultative. C'est une SÉANCE COURTE, des mêmes tables (`sessions`, `sets`) : `Seance.activite` la construit, la file
   // l'envoie comme toute séance. Elle ne compte jamais dans le volume par muscle (aucun muscle primaire). Une séance est déjà en cours :
   // la feuille le dit et ne la touche pas.
   function sportsDuCatalogue() {
     return (local.exercices || []).filter(function (e) {
-      return e && e.hors_salle === true && e.nature === 'cardio' && (e.mesure === 'temps' || e.mesure === 'distance_temps');
+      return Semaine.estSportOuCours(e) && (e.mesure === 'temps' || e.mesure === 'distance_temps');
     }).map(function (e) { return { cle: e.slug, libelle: e.nom || e.slug, distance: e.mesure === 'distance_temps' }; })
       .sort(function (a, b) { return String(a.libelle).localeCompare(String(b.libelle), 'fr'); });
   }
@@ -9693,7 +9734,7 @@
     // Carnet (10/12/2026, relevé D4) — L'ÉDITION A SA PROPRE CLÉ : une séance qu'on vient de terminer et qu'on rouvre pour la
     // corriger relisait les consignes figées pendant la séance (même identifiant) : la tête montrait le coach (« 85 kg × 9 · Une rep
     // de plus », garde I13). En Édition, le moteur ne prescrit rien (§7 octies) ; la clé d'une séance en cours ne change pas.
-    return (seance ? seance.id : '') + '|' + ((profil && profil.intention) || '') +
+    return (seance ? seance.id : '') + '|' + (intentionDuMoment() || '') +
       '|' + Profil.rythmeDe(profil) + (enEdition() ? '|edition' : '');
   }
 
@@ -11277,7 +11318,7 @@
     var modes = {};
     exos.forEach(function (x) {
       var slug = x && x.exercise_slug;
-      if (slug && !Object.prototype.hasOwnProperty.call(modes, slug)) modes[slug] = modeDe(slug);
+      if (slug && !Object.prototype.hasOwnProperty.call(modes, slug)) modes[slug] = modeDuMoment(slug);
     });
     // §14.4 (49-U14) — la démonstration ne touche qu'aux ENTRÉES (une copie).
     if (demoEscalier()) cs = consignesDeDemo(cs);
@@ -11398,7 +11439,7 @@
       reglage: Profil.rythmeDe(profil),
       // §9.17 — ce que le plan porte pour qu'on puisse VÉRIFIER (I13, I28–I31) :
       // l'intention du profil, le mode de chaque exercice, la réponse du lest.
-      intention: profil ? profil.intention : null,
+      intention: intentionDuMoment(),
       modes: modes,
       lestReponse: lestPlan,
       // MOTEUR §9.17 bis (127) — l'échelle : les marches à proposer et les réponses du profil.
@@ -14086,6 +14127,9 @@
       surRoutine: gesteVoirLaRoutine(),
       surMenu: function () { ouvrirFeuilleMenuSeance(); }
     });
+    Rendu.rendreCoachQuiSeTait($('coach-se-tait'), enEdition() ? null : Seance.leCoachSeTait(seance) ? { surRemettre: remettreLeCoach } :
+      // Remis, mais l'exercice commencé sans lui a encore une série à faire : dire pourquoi il n'y a pas de conseil dessus.
+      seance.exercices.some(function (x) { return Seance.leCoachSeTait(seance, x.exercise_slug) && x.series.some(function (s) { return !s.validee_a; }); }) ? { surRemettre: null } : null);
     suivreLaMontre();
     // Lot 3 (changement 5) — « Terminer » aussi en bas de la liste ; absent là où le bandeau n'a pas le sien (« Terminé » du mode
     // Modifier, « Grouper avec… »), et « Enregistrer » en correction.
@@ -17930,9 +17974,9 @@
       routine: suivante ? suivante.routine : null,
       // 23/12/2026 — une séance a déjà commencé aujourd'hui : la carte montre la SUITE, elle ne dit plus « Aujourd'hui ».
       faiteAujourdhui: Deraille.seanceFaiteLe(local.seances, jourDuJour()),
-      // Revue de l'app (P1-4) — les routines sont LUES (« ok ») et aucune n'est à suivre : « Séance vide » sur l'accueil.
+      // Revue de l'app (P1-4) — les routines sont LUES (« ok ») et aucune n'est à suivre : « Séance libre » sur l'accueil.
       sansRoutine: !seance && etatRoutines.code === 'ok' && !suivante,
-      surSeanceVide: function () { demarrerSeance(null); },
+      surSeanceLibre: ouvrirSeanceLibre,
       catalogue: local.exercices,
       temps: tempsDeLaRoutine,
       enCours: !!seance,
@@ -17945,13 +17989,13 @@
   }
 
   // Navigation PR 2 — le « ⋯ » d'« Aujourd'hui » : les mêmes gestes qu'avant, rangés dans une feuille. « J'ai peu de temps » sous les MÊMES
-  // conditions (`tempsDeLaRoutine(r).peuDeTemps`) ; « Autre routine » ouvre Programme ; « Séance vide » démarre sans routine.
+  // conditions (`tempsDeLaRoutine(r).peuDeTemps`) ; « Autre routine » ouvre Programme ; « Séance libre » ouvre sa page.
   function ouvrirMenuAujourdhui(routine) {
     var t = tempsDeLaRoutine(routine);
     var entrees = [];
     if (t && t.peuDeTemps) entrees.push({ cle: 'peu-de-temps', libelle: 'J’ai peu de temps', surClic: function () { fermerVoile(); ouvrirPeuDeTemps(routine); } });
     entrees.push({ cle: 'autre', libelle: 'Autre routine', surClic: function () { fermerVoile(); allerA(Routeur.SAISIE, {}); rendreSaisie(); } });
-    entrees.push({ cle: 'vide', libelle: 'Démarrer une séance vide', surClic: function () { fermerVoile(); demarrerSeance(null); } });
+    entrees.push({ cle: 'libre', libelle: 'Séance libre', surClic: function () { fermerVoile(); ouvrirSeanceLibre(); } });
     Rendu.rendreFeuilleAujourdhui($('feuille-contenu'), { entrees: entrees });
     ouvrirVoile($('feuille-seance'));
   }
@@ -18075,7 +18119,7 @@
       return Rendu.message(cible, 'Chargement…');
     }
     if (etatRoutines.code === 'echec' && !routines.length) {
-      Rendu.message(cible, etatRoutines.message + (seance ? '' : ' Tu peux démarrer une séance vide.'), 'erreur');
+      Rendu.message(cible, etatRoutines.message + (seance ? '' : ' Tu peux démarrer une séance libre.'), 'erreur');
       var reessayer = Rendu.el('button', 'discret', 'Réessayer');
       reessayer.type = 'button';
       reessayer.addEventListener('click', async function () {
@@ -18085,12 +18129,12 @@
       });
       cible.appendChild(reessayer);
       if (seance) return;
-      // Sans copie des routines sur l'appareil (jamais lues, ou compte changé), une séance vide reste possible : elle ne dépend d'aucune
+      // Sans copie des routines sur l'appareil (jamais lues, ou compte changé), une séance libre reste possible : elle ne dépend d'aucune
       // routine et part par la file au retour du réseau, comme toute séance.
-      var videHorsReseau = Rendu.el('button', 'discret bloc-large', 'Séance vide');
-      videHorsReseau.type = 'button';
-      videHorsReseau.addEventListener('click', function () { demarrerSeance(null); });
-      cible.appendChild(videHorsReseau);
+      var libreHorsReseau = Rendu.el('button', 'discret bloc-large', 'Séance libre');
+      libreHorsReseau.type = 'button';
+      libreHorsReseau.addEventListener('click', ouvrirSeanceLibre);
+      cible.appendChild(libreHorsReseau);
       return;
     }
     // Ce qui se LIT, séance en cours ou non ; les gestes s'y ajoutent quand aucune séance n'est ouverte.
@@ -18148,7 +18192,7 @@
       // 16/12/2026 — la routine que l'accueil propose, mise en avant (un seul « Démarrer » ambre).
       idProchaine: (function () { var p = routines.length ? laSeanceDAujourdhui() : null; return p && p.routine ? p.routine.id : null; })(),
       surDemarrer: demarrerRoutineParId,
-      surSeanceVide: function () { demarrerSeance(null); },
+      surSeanceLibre: ouvrirSeanceLibre,
       surActivite: ouvrirActivite,
       // 54-1 — l'état vide mène à l'historique des séances, comme l'onglet
       // Séances : c'est là que vit « En faire une routine ».
@@ -24795,7 +24839,7 @@
           surAnnuler: function () { changement = null; redessiner(); }
         });
       }
-      var options = objectif ? Profil.OBJECTIFS : Profil.optionsTemps();
+      var options = objectif ? Profil.optionsDesButs() : Profil.optionsTemps();
       if (moinsOuvert) {
         options = options.map(function (o) {
           if (o.cle !== 'moins') return o;
@@ -24808,18 +24852,23 @@
         // 60-2b : ce que le coach fait de la réponse — une phrase pour l'objectif, une
         // sous-ligne par réponse de temps qu'il lit (`Profil.optionsTemps`).
         aide: objectif ? Profil.aideObjectif() : null,
-        pre: brouillonObjectif ? Parler.PHRASE_PRE : null,
+        pre: pre && objectif ? Parler.PHRASE_PRE : null,   // seulement si la phrase l'a pré-rempli, jamais après un toucher
         options: options,
         valeur: moinsOuvert ? 'moins' : brouillonObjectif ? brouillonObjectif : valeurProfil(cle),
         surChoix: function (v) {
-          if (brouillonObjectif) { brouillonObjectif = v; redessiner(); return; }
-          if (!objectif && v === 'moins') {
+          // 24/12/2026 — toucher un but montre ce qu'il change ; « Valider » le prend.
+          if (objectif) {
+            brouillonObjectif = v;
+            if (v !== valeurProfil(cle)) noterLaSaisieDuVoile();
+            redessiner();
+            return;
+          }
+          if (v === 'moins') {
             habituelle = dureeHabituelleDesSeances();
             moinsOuvert = true;
             redessiner();
             return;
           }
-          if (objectif) return choisirLeBut(v);
           fermerVoile();
           ecrireReponse(defObjet(cle, v));
         },

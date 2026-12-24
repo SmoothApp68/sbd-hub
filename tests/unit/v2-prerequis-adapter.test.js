@@ -387,6 +387,7 @@ describe('5 — répondre à la carte du lest ne recalcule que l’exercice qui 
       routineAFiger: (slug) => { routines[slug] = (routines[slug] || 0) + 1; return routines[slug] === 1 ? 3 : 99; },
       reculsAFiger: () => 0,   // décision 134 : les reculs de la routine, figés avec la consigne
       sauverConsignes: () => {},
+      Seance: { leCoachSeTait: () => false },   // 24/12/2026 : une séance où le coach parle
       enEdition: () => false,   // carnet (D4) : la clé d'une séance en cours
       // 111 — la ligne dégressive de la routine, figée avec la consigne : aucune ici.
       aUneLigneDegressive: () => false,
@@ -400,7 +401,7 @@ describe('5 — répondre à la carte du lest ne recalcule que l’exercice qui 
     };
     vm.createContext(ctx);
     // 132 : l'historique et l'état que le moteur lit (`groupesDuMoteur`, `etatDuMoteur` : tels quels sans élastiques).
-    ['estSalleElastique', 'groupesDuMoteur', 'etatDuMoteur', 'lestReponseDe', 'cleConsignes', 'cleSauveeValable', 'consigneDe']
+    ['estSalleElastique', 'groupesDuMoteur', 'etatDuMoteur', 'lestReponseDe', 'intentionDuMoment', 'cleConsignes', 'cleSauveeValable', 'consigneDe']
       .forEach((n) => vm.runInContext(extraire(n), ctx));
     // 175 : la réponse au lest d'un exercice (`lestReponseDeLExercice`) est celle du profil tant qu'aucune variante n'a été répondue.
     vm.runInContext('function lestReponseDeLExercice(slug) { return lestReponseDe(); }', ctx);

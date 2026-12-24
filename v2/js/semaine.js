@@ -493,12 +493,17 @@
   // 225 — UNE ACTIVITÉ NOTÉE (un sport, une sortie) : une séance dont TOUTES les séries sont celles d'exercices hors salle de nature
   // cardio (`hors_salle`, `nature`). Elle n'a aucun muscle primaire : `porteDuVolume` est faux, elle ne compte jamais dans le volume par
   // muscle. Une séance sans série en cache n'en est pas une (on ne dit pas ce qu'on ne sait pas). `index` : le catalogue indexé par slug.
+  // 24/12/2026 — un COURS aussi (yoga, pilates) : `famille` « conditionnement » et `nature` « mobilité ». Un étirement (famille `etirement`) n'en est pas un.
+  function estSportOuCours(exo) {
+    if (!exo) return false;
+    return exo.hors_salle === true && exo.nature === 'cardio' || exo.famille === 'conditionnement' && exo.nature === 'mobilite';
+  }
   function estActivite(series, index) {
     var cat = index || {}, n = 0;
     var tout = (series || []).every(function (s) {
       if (!s) return true;
       var f = cat[s.exercise_slug];
-      if (!f || f.hors_salle !== true || f.nature !== 'cardio') return false;
+      if (!estSportOuCours(f)) return false;
       n++;
       return true;
     });
@@ -541,7 +546,7 @@
     estSerieDeMusculation: estSerieDeMusculation,
     estSerieDeMusculationPrevue: estSerieDeMusculationPrevue,
     estSeanceDeMusculation: estSeanceDeMusculation,
-    estActivite: estActivite,
+    estActivite: estActivite, estSportOuCours: estSportOuCours,
     secondesDeCardio: secondesDeCardio,
     exercicesDeMusculation: exercicesDeMusculation,
     bilanSemaine: bilanSemaine

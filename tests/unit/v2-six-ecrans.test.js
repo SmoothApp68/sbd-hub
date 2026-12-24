@@ -20,19 +20,19 @@ const bac = (noms, ctx) => { vm.createContext(ctx); vm.runInContext(noms.map(ext
 describe('M22 — Programme, sans aucune routine', () => {
   const boutons = (depart, plus) => {
     const c = document.createElement('div');
-    Rendu.rendreListeRoutines(c, [], Object.assign({ surNouvelle: rien, surSeanceVide: rien, depart }, plus));
+    Rendu.rendreListeRoutines(c, [], Object.assign({ surNouvelle: rien, surSeanceLibre: rien, depart }, plus));
     return Array.from(c.querySelectorAll('.vide-routines button')).map((b) => (b.classList.contains('principal') ? '* ' : '') + b.textContent);
   };
   const depart = (seances, choix, bandeau) => bac(['departSansSeance'], { local: { seances }, profil: { programme_choix: choix }, refaireMonProgramme: rien }).departSansSeance(bandeau);
   test('avant la première séance : le programme construit d’abord ; qui crée ses routines garde son chemin ; un bandeau ouvert suffit', () => {
-    expect(boutons(depart([], null, false))).toEqual(['* Construis-moi un programme', 'Créer une routine moi-même', 'Ou commencer une séance vide']);
-    expect(boutons(depart([], 'moi', false))).toEqual(['* Créer une routine', 'Construis-moi un programme', 'Ou commencer une séance vide']);
-    expect(boutons(depart([], 'construis', true))).toEqual(['Créer une routine moi-même', 'Ou commencer une séance vide']);
+    expect(boutons(depart([], null, false))).toEqual(['* Construis-moi un programme', 'Créer une routine moi-même', 'Ou commencer une séance libre']);
+    expect(boutons(depart([], 'moi', false))).toEqual(['* Créer une routine', 'Construis-moi un programme', 'Ou commencer une séance libre']);
+    expect(boutons(depart([], 'construis', true))).toEqual(['Créer une routine moi-même', 'Ou commencer une séance libre']);
   });
   test('avec une séance, l’écran d’avant', () => {
     expect(depart([{ id: 'a' }], null, false)).toBeNull();
     expect(boutons(null, { surRetrouver: rien, surDepuisSeance: rien })).toEqual(['* Créer une routine', 'Retrouver mes séances qui reviennent',
-      'En faire une depuis une séance passée', 'Ou commencer une séance vide']);
+      'En faire une depuis une séance passée', 'Ou commencer une séance libre']);
   });
 });
 

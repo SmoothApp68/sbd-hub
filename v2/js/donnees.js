@@ -333,7 +333,7 @@
       return client().from('exercises')
         .select('slug, nom, mesure, charge, parent, equipement, muscles_primaires, muscles_secondaires, ' +
                 'muscles_stabilisateurs, mouvement, habilete, schema_mouvement, nature, description, actif, hors_salle, ' +
-                'echelle, echelle_rang, echelle_seuil_s, echelle_voie, barre_charge_fixe, champs_series, type_elastique, accent_allonge, coef_pdc, unilateral');
+                'echelle, echelle_rang, echelle_seuil_s, echelle_voie, barre_charge_fixe, champs_series, type_elastique, accent_allonge, coef_pdc, unilateral, famille');
     }, 'slug'), 'slug').then(function (lignes) {
       // ⚠️ `champs_series` DEPUIS 131 (v2_101, ECRAN §3 ter.5) — DANS LE `select` PRINCIPAL : la migration passe
       // avant la fusion (décision du prompt 131). Un tableau, `[]` par défaut : une ligne sans la colonne (cache

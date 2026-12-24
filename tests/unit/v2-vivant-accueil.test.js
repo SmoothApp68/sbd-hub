@@ -115,17 +115,17 @@ describe('la carte « Prochaine séance » (173)', () => {
   });
 });
 
-describe('revue de l\u2019app, P1-4 — sans routine à suivre, l\u2019accueil offre « Séance vide »', () => {
+describe('revue de l\u2019app, P1-4 — sans routine à suivre, l\u2019accueil offre « Séance libre »', () => {
   const montrer = (extra) => {
     const cible = document.createElement('div');
     const appels = { vide: 0, autre: 0 };
-    window.THRendu.rendreProchaineSeance(cible, Object.assign({ routine: null, surSeanceVide: () => { appels.vide += 1; }, surAutre: () => { appels.autre += 1; } }, extra));
+    window.THRendu.rendreProchaineSeance(cible, Object.assign({ routine: null, surSeanceLibre: () => { appels.vide += 1; }, surAutre: () => { appels.autre += 1; } }, extra));
     return { cible, appels };
   };
-  test('routines lues, aucune à suivre : « Séance vide » et « Choisir une routine »', () => {
+  test('routines lues, aucune à suivre : « Séance libre » et « Choisir une routine »', () => {
     const { cible, appels } = montrer({ sansRoutine: true });
     expect(cible.hidden).toBe(false);
-    expect(cible.querySelector('.prochaine-go').textContent).toBe('Séance vide');
+    expect(cible.querySelector('.prochaine-go').textContent).toBe('Séance libre');
     cible.querySelector('.prochaine-go').click();
     cible.querySelector('.prochaine-autre').click();
     expect(appels).toEqual({ vide: 1, autre: 1 });
@@ -153,20 +153,20 @@ describe('« J\u2019ai peu de temps » sur « Prochaine séance » (27/11/2026, 
     return { cible, appels };
   }
 
-  test('le menu « ⋯ » : « J’ai peu de temps » (même geste, pour la routine montrée), « Autre routine », « Démarrer une séance vide »', () => {
+  test('le menu « ⋯ » : « J’ai peu de temps » (même geste, pour la routine montrée), « Autre routine », « Séance libre »', () => {
     const cible = document.createElement('div');
     const faits = [];
     window.THRendu.rendreFeuilleAujourdhui(cible, { entrees: [
       { cle: 'peu-de-temps', libelle: 'J’ai peu de temps', surClic: () => faits.push('peu') },
       { cle: 'autre', libelle: 'Autre routine', surClic: () => faits.push('autre') },
-      { cle: 'vide', libelle: 'Démarrer une séance vide', surClic: () => faits.push('vide') }
+      { cle: 'libre', libelle: 'Séance libre', surClic: () => faits.push('libre') }
     ] });
     expect(Array.from(cible.querySelectorAll('.feuille-menu button')).map((b) => b.textContent))
-      .toEqual(['J’ai peu de temps', 'Autre routine', 'Démarrer une séance vide']);
+      .toEqual(['J’ai peu de temps', 'Autre routine', 'Séance libre']);
     cible.querySelector('.aujourdhui-peu-de-temps').click();
     cible.querySelector('.aujourdhui-autre').click();
-    cible.querySelector('.aujourdhui-vide').click();
-    expect(faits).toEqual(['peu', 'autre', 'vide']);
+    cible.querySelector('.aujourdhui-libre').click();
+    expect(faits).toEqual(['peu', 'autre', 'libre']);
   });
 
   test('app.js : « J’ai peu de temps » n’entre dans le menu que sous les mêmes conditions (`temps.peuDeTemps`)', () => {

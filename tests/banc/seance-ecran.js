@@ -5690,19 +5690,24 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // applaudit une séance amputée. Il faut les deux — c'est ce qui a laissé le
   // défaut traverser onze chantiers.
 
-  // 135 — le bouton « séance vide » est là (la bibliothèque rendue, aucune séance en cours) avant de le toucher ;
+  // 135 — le bouton « Séance libre » est là (la bibliothèque rendue, aucune séance en cours) avant de le toucher ;
   // puis la séance est à l'écran. Avant : un clic à l'aveugle (« Cannot read properties of undefined (reading
   // 'click') » sous charge, 7 quinvicies, la séance d'avant pas encore partie) et 900 ms fixes.
-  const seanceVide = async () => {
+  const seanceVide = async (choix) => {
     await aller('/saisie');
     await jusqua(() => page.evaluate(() => Array.from(document.querySelectorAll('button'))
-      .some((x) => /séance vide/i.test(x.textContent) && x.offsetParent !== null)).catch(() => false), 10000);
-    await page.evaluate(() => {
+      .some((x) => /séance libre/i.test(x.textContent) && x.offsetParent !== null)).catch(() => false), 10000);
+    // 24/12/2026 — la page « Séance libre » (absente en « Juste un carnet »), puis le catalogue qui s'ouvre seul : on le referme, les sections l'ouvrent elles-mêmes.
+    await page.evaluate((c) => {
       const b = Array.from(document.querySelectorAll('button'))
-        .filter((x) => /séance vide/i.test(x.textContent) && x.offsetParent !== null)[0];
+        .filter((x) => /séance libre/i.test(x.textContent) && x.offsetParent !== null)[0];
       b.click();
-    });
+      const f = document.querySelector('#feuille-contenu ' + c);
+      if (f && f.offsetParent) f.click();
+    }, choix || '.libre-choisir');
     await jusqua(() => page.evaluate(() => !document.getElementById('vue-seance').hidden).catch(() => false), 10000);
+    await catalogueOuvert();
+    await page.click('#btn-fermer-catalogue');
   };
   const ajouterExoSeance = async (q) => {
     await page.click('#btn-ajouter-exo-seance');
@@ -6743,7 +6748,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
   // ⚠️ LA SECTION D7 A LAISSÉ UNE SÉANCE EN COURS (elle en reprend une restée
   // ouverte en base, c'est tout son objet). L'écran de saisie n'en tient qu'UNE :
-  // sans la refermer, « séance vide » n'existe pas et ce banc échouerait pour une
+  // sans la refermer, « Séance libre » n'existe pas et ce banc échouerait pour une
   // raison étrangère au défaut testé.
   await aller('/saisie');
   if (JSON.stringify(await visible()) === '["vue-seance"]') await terminer();
@@ -11641,6 +11646,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('But d’entraînement') === 0)[0].click());
       await attendre(500);
       await page.click('#feuille-contenu .feuille-menu button[data-cle="' + cle + '"]');
+      await page.click('#feuille-contenu .feuille-pied .pri');   // 24/12/2026 : toucher un but le montre, « Valider » le prend
       // 23/12/2026 — un but dont la fiche change quelque chose ouvre « Tu passes de … à … » (redessin immédiat, aucune attente) : ce banc garde ses séances.
       await page.evaluate(() => { const g = document.querySelector('#feuille-contenu .feuille-menu button[data-cle="garder"]'); if (g) g.click(); });
       await attendre(1200);
@@ -17502,11 +17508,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         JSON.stringify(fp.coches) === '["muscle"]' && fp.aide === true &&
         fp.aideTexte === 'Ton but règle tes reps, la façon de monter ta charge et la construction de ton programme.' &&
         fp.pied.indexOf('Effacer') < 0, JSON.stringify(fp));
-    await cliquerFeuille('.feuille-menu button[data-cle="muscle"]', 900);
+    await cliquerFeuille('.feuille-menu button[data-cle="muscle"]', 300);
+    await cliquerFeuille('.feuille-pied .pri', 900);
     ok('[Q60] P — DISCRIMINANT : choisir le MÊME objectif n’écrit rien (ni valeur ni date)',
       ecritsProfil() === ecritsP0 && profilBase().objectif_depuis === depuisP0, JSON.stringify([ecritsProfil() - ecritsP0, profilBase().objectif_depuis, depuisP0]));
     await toucherP('But d’entraînement');
-    await cliquerFeuille('.feuille-menu button[data-cle="force"]', 600);
+    await cliquerFeuille('.feuille-menu button[data-cle="force"]', 300);
+    await cliquerFeuille('.feuille-pied .pri', 600);
     fp = await feuilleChoixP();
     ok('[Q60] P — 23/12/2026 : un but CHANGÉ ne s’écrit pas en silence : « Tu passes de Muscle à Force. », ce qui change lu dans les deux fiches, puis « Garder mes séances » ou « Refaire mon programme » ; rien d’écrit avant le choix',
       fp.ouverte && fp.titre === 'Tu passes de Muscle à Force.' && /Sur tes barres principales, je monte la charge et je garde les reps\./.test(fp.aideTexte) &&
@@ -23816,11 +23824,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // ── (f) SANS RECORD, SANS PARI, SOUS 1 T : NI RECORDS, NI COACH, NI COMPARAISON ─
     // Une séance vide, un exercice jamais fait (rien à battre, rien à parier), au poids du corps.
     await allerSaisie();
-    await page.evaluate(() => {
-      const b = Array.from(document.querySelectorAll('button')).filter((x) => /séance vide/i.test(x.textContent))[0];
-      if (b) b.click();
-    });
-    await attendre(900);
+    await seanceVide();
     const vide = JSON.stringify(await visible()) === '["vue-seance"]';
     if (vide) {
       await ajouterExoSeance('Gainage R71');
@@ -33566,6 +33570,66 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     routinesAvant2.forEach((r) => ROUTINES.push(r));
     base.profiles[0] = profilAvant2;
     rendreLesBlocs2();
+    await aller('/saisie');
+  }
+
+  console.log('\n══ seance-libre. « JE NOTE, TU TE TAIS » : LE COACH MUET TOUTE LA SÉANCE, APRÈS UN RECHARGEMENT AUSSI, PUIS « REMETTRE LE COACH » ══');
+  //
+  // ⚠️ CONFIGURATION DISCRIMINANTE : un profil en Progresser et un exercice fait la semaine d'avant (80 kg × 8) : sans le silence, le coach donne une charge (prouvé par
+  // « Remettre le coach », la seule différence). « Je note, tu te tais » : ni consigne ni pari ; le rechargement garde le silence.
+  {
+    const erreursAvant = erreurs.length;
+    const refusAvant = base.journal.filter((j) => j.op === 'refus').length;
+    const violationsAvant = gardeBanc.violations;
+    const nbCatAvant = CATALOGUE.length;
+    const sessionsAvant = base.sessions, setsAvant = base.sets, parisAvantSL = base.predictions;
+    const routinesAvantSL = ROUTINES.splice(0, ROUTINES.length);
+    const profilAvantSL = Object.assign({}, base.profiles[0]);
+    const rendreLesBlocsSL = await retirerBlocsDeLAppareil();
+    [['sl-dc', 'Developpe SL (Barre)'], ['sl-dc2', 'Incline Suivant (Barre)']].forEach(([slug, nom]) => CATALOGUE.push({ slug, nom, mesure: 'charge_reps', charge: 'externe', equipement: 'barre',
+      muscles_primaires: ['pectoraux'], muscles_secondaires: ['triceps'], muscles_stabilisateurs: [], schema_mouvement: 'pousser_horizontal' }));
+    const debutSL = ilYa(7 * 86400000), finSL = finDe(debutSL).toISOString();
+    base.sessions = [{ id: 'sl-1', user_id: 'u-banc', titre: 'Avant', debut: debutSL.toISOString(), fin: finSL, statut: 'terminee', salle: null, note: null, routine_id: null, source: 'app' }];
+    base.sets = [1, 2, 3, 4, 5, 6].map((r) => ({ id: 'sl-s' + r, session_id: 'sl-1', user_id: 'u-banc', exercise_slug: r < 4 ? 'sl-dc' : 'sl-dc2', rang: r, type_serie: 'travail',
+      charge_kg: 80, reps: 8, ressenti: 'reste_2', validee_a: finSL, source: 'app' }));
+    base.predictions = [];
+    base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null, cartes_semaine: null, priorites: null });
+    const lireSL = (slug = 'sl-dc') => page.evaluate((slug) => {
+      const p = window.THPlan && window.THPlan.dernier && window.THPlan.dernier.plan, x = p && p.exercices.filter((q) => q.slug === slug)[0];
+      const l = document.getElementById('coach-se-tait'), b = document.querySelector('.bloc-seance');
+      return x ? { consigne: !!x.consigne, intention: p.intention, ligne: !!l.offsetParent,
+        dit: [].slice.call(b.querySelectorAll('.consigne-dit, .consigne-heros')).map((n) => n.textContent.trim()).filter(Boolean) } : null;
+    }, slug);
+    await seanceVide('.libre-noter');
+    await ajouterExoSeance('SL');
+    await attendreQue(() => lireSL().then((p) => !!p), 15000, 'planSL');
+    const muet = await lireSL();
+    ok('[SL] « Je note, tu te tais » : aucune consigne, aucun mot du coach en tête de l’exercice, et l’écran dit que le coach se tait',
+      muet.consigne === false && muet.intention === 'entretien' && muet.dit.length === 0 && muet.ligne, JSON.stringify(muet));
+    await validerToutes();
+    ok('[SL] aucun pari ne s’écrit sous le silence', base.predictions.length === 0, JSON.stringify(base.predictions.slice(0, 2)));
+    await aller('/saisie');
+    await attendreQue(() => lireSL().then((p) => !!p), 15000, 'planSL2');
+    const relu = await lireSL();
+    ok('[SL] un rechargement garde le silence', relu.intention === 'entretien' && relu.ligne, JSON.stringify(relu));
+    await page.click('#coach-se-tait button');
+    await attendreQue(() => lireSL().then((p) => p && p.intention === 'progresser'), 15000, 'remisSL');
+    const remis = await lireSL();
+    ok('[SL] « Remettre le coach » : la ligne part, et il reste muet sur l’exercice déjà fait sans lui', remis.consigne === false && !remis.ligne, JSON.stringify(remis));
+    await ajouterExoSeance('Incline Suivant');
+    await attendreQue(() => lireSL('sl-dc2').then((p) => !!p), 15000, 'suivantSL');
+    const suivant = await lireSL('sl-dc2');
+    ok('[SL] DISCRIMINANT — sur l’exercice suivant, la consigne est là', suivant.consigne === true, JSON.stringify(suivant));
+    ok('[SL] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
+      base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,
+      JSON.stringify([base.journal.filter((j) => j.op === 'refus').slice(refusAvant), gardeBanc.liste.slice(-2), erreurs.slice(erreursAvant)]));
+    await abandonner();
+    base.sessions = sessionsAvant; base.sets = setsAvant; base.predictions = parisAvantSL;
+    CATALOGUE.length = nbCatAvant;
+    ROUTINES.length = 0;
+    routinesAvantSL.forEach((r) => ROUTINES.push(r));
+    base.profiles[0] = profilAvantSL;
+    rendreLesBlocsSL();
     await aller('/saisie');
   }
 

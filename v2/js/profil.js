@@ -1992,6 +1992,13 @@
   // (les reps : `programme.reps` et `blocs` ; la montée : `chargeAvantLesReps` ; la construction : `programme.gabarit`).
   var AIDE_OBJECTIF = 'Ton but règle tes reps, la façon de monter ta charge et la construction de ton programme.';
   function aideObjectif() { return AIDE_OBJECTIF; }
+  // Les buts de la feuille, avec leurs deux phrases lues dans la fiche du but (`Modele`, `explique`).
+  function optionsDesButs() {
+    return OBJECTIFS.map(function (o) {
+      var e = racine.THModele.specialiteDe(o.cle).explique;
+      return { cle: o.cle, libelle: o.libelle, sous: e.qui, detail: e.programme };
+    });
+  }
   // 23/12/2026 — CHANGER DE BUT NE PASSE PLUS EN SILENCE (décision d'Aurélien du 23/12 sur maquette ; « une décision ne s'efface jamais en silence »).
   // `de`, `vers` : les clés du but (`null` = sans réponse). `o` : { duCoach (le programme en cours vient du coach), blocOuvert (un bloc est en cours), sansCoach (« Juste un carnet ») }.
   // Rend `null` quand rien de ce que la personne voit ne change (même fiche, ou aucune ligne) : l'app écrit alors comme avant. Sinon la feuille :
@@ -3167,7 +3174,7 @@
     musclesPrioritaires: musclesPrioritaires, prioritesValides: prioritesValides,
     preparerChamps: preparerChamps,
     basculerPriorite: basculerPriorite, avecPriorite: avecPriorite, libelleDePriorite: libelleDePriorite, resumeDesPriorites: resumeDesPriorites,
-    aideObjectif: aideObjectif, changementDeBut: changementDeBut, AIDE_PRIORITES: AIDE_PRIORITES, optionsTemps: optionsTemps,
+    aideObjectif: aideObjectif, optionsDesButs: optionsDesButs, changementDeBut: changementDeBut, AIDE_PRIORITES: AIDE_PRIORITES, optionsTemps: optionsTemps,
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
     PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,

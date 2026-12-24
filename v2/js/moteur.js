@@ -8353,7 +8353,8 @@
     var sous = couvertes.filter(function (r) { return r < vise; });
     if (niveau >= vise) {
       // Une chute (plus d'une rep sous la cible) : le niveau l'écarte, le verdict ne la juge pas.
-      if (couvertes.some(function (r) { return r < vise - 1; })) return rendu;
+      // Une série à 0 rep non plus, même en plus des séries couvertes (« 80 kg × 5, 6, 0 » pour une cible de 5) : elle n'est pas « tolérée ».
+      if (couvertes.some(function (r) { return r < vise - 1; }) || reps.some(function (r) { return r === 0; })) return rendu;
       rendu.toleres = sous.length;
       // 24/12/2026 — un test TENTÉ (0 rep compris) n'est jamais dit « pas fait » : la séance se dit alors en entier, sans jugement.
       var hc = haut ? nombre(haut.charge) : null;

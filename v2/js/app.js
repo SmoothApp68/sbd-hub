@@ -10899,14 +10899,17 @@
       if (!slug || Object.prototype.hasOwnProperty.call(sortie, slug)) return;
       if (!(x.series || []).some(function (s) { return Modele.estRecul(s); })) return;
       var lues = function (garder) { return Seance.seancesAReculs(slug, lesSeancesHorsPeriodesAllegees, seriesDe, seance ? seance.id : null, 12, garder).map(function (prec) {
-        var cible = null;
+        // 24/12/2026 — une cible par recul, dans l'ordre de la routine (8 puis 20) : `cible`, la première, vaut pour les séances d'avant ; `cibles` pour chaque série.
+        var cibles = [];
         var rt = prec.routine_id ? (routines || []).filter(function (r) { return r && r.id === prec.routine_id; })[0] : null;
         var dans = rt ? (rt.exercices || []).filter(function (e) { return e && e.exercise_slug === slug; })[0] : null;
         ((dans && dans.series) || []).forEach(function (r) {
-          var v = r && r.type_serie === 'recul' ? Number(r.reps) : NaN;
-          if (cible === null && isFinite(v) && v >= 1) cible = v;
+          if (!r || r.type_serie !== 'recul') return;
+          var v = Number(r.reps);
+          cibles.push(isFinite(v) && v >= 1 ? v : null);
         });
-        return Object.assign({}, prec, { cible: cible });
+        var connues = cibles.filter(function (v) { return v !== null; });
+        return Object.assign({}, prec, { cible: connues.length ? connues[0] : null, cibles: cibles });
       }); };
       var liste = lues();
       // 24/12/2026 — ses séries longues déjà faites, marquées « recul » ou non : le repère d'une série longue (`Moteur.repereDeSerieLongue`).

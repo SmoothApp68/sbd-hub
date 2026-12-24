@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "cible-de-la-premiere",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "nombre(cibles[Math.min(j, cibles.length - 1)])",
+  "nouveau": "nombre(cibles[0])",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "toutes-les-mesures",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "longues = longues.filter(function (q) { return Math.abs(q.vise - reps) === pres; });",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "sans-plafond",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (plafonnee) charge = haut.charge;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "plafond-sans-ordre",
+  "fichier": "v2/js/plan.js",
+  "ancien": "lireLesAutres(toutes.filter(function (v) { return v < aujourdhui; }));",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ }
+]

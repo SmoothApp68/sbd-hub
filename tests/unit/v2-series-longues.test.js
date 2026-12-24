@@ -170,3 +170,30 @@ test('⚠️ DISCRIMINANT — deux séries longues de charges différentes : la 
   expect(f('reste_2', 'reste_3_plus')).toBe(60);
   expect(f(null, 'reste_1')).toBeLessThan(45);
 });
+
+// 24/12/2026 (R68-1, R68-2) — la fois d'avant, 8 puis 20 (ou 12 puis 20) : chaque série se juge sur SES reps demandées, et se relit pour les reps les plus proches.
+test('⚠️ DISCRIMINANT — 20 reps ratées derrière un 8 tenu : la série de 20 descend, la série de 8 ne bouge pas', () => {
+  const avant = (c8, c20) => [{ cible: 8, cibles: [8, 20], series: [serie(100, 5, null, 'reste_2'), c8, c20] }];
+  const kg = (l) => jour([8, 20], l).lignes.slice(1).map((q) => q.recul.charge);
+  const tenu = serie(85, 8, 'recul', 'reste_2');
+  const [a8, a20] = kg(avant(tenu, serie(67.5, 17, 'recul', 'reste_0')));
+  expect(a20).toBeLessThan(65);
+  expect(a8).toBe(kg()[0]);
+});
+test('⚠️ DISCRIMINANT — 75 kg × 12 et 50 kg × 20 : 12 reps se lisent sur le 12, 20 sur le 20', () => {
+  const l = [{ cible: 12, cibles: [12, 20], series: [serie(100, 5, null, 'reste_2'), serie(75, 12, 'recul', 'reste_2'), serie(50, 20, 'recul', 'reste_2')] }];
+  expect(jour([12, 20], l).lignes.slice(1).map((q) => q.recul.charge)).toEqual([75, 50]);
+});
+test('une série de plus que la routine garde la cible de la dernière ; sans `cibles`, celle de la séance', () => {
+  const s = [serie(100, 5, null, 'reste_2'), serie(80, 8, 'recul', 'reste_2'), serie(60, 20, 'recul', 'reste_2'), serie(60, 18, 'recul', 'reste_0')];
+  expect(M.repereDeSerieLongue([{ cible: 8, cibles: [8, 20], series: s }], 20)).toMatchObject({ reps: 18, vise: 20 });
+  expect(M.repereDeSerieLongue([{ cible: 20, series: s }], 20)).toMatchObject({ vise: 20 });
+});
+test('⚠️ DISCRIMINANT — 20 reps mieux tenues que 15 la fois d’avant : aujourd’hui, jamais plus lourd pour plus de reps, dans les deux ordres, et le Pourquoi le dit', () => {
+  const l = (v) => [{ cible: v[0], cibles: v, series: [serie(170, 6, null, 'reste_2')].concat(v.map((n) => (n === 15 ? serie(95, 15, 'recul', 'reste_0') : serie(125, 20, 'recul', 'reste_2')))) }];
+  const o = { kg: 170, reps: 6, zone: 'mix' };
+  const dans = jour([20, 15], l([20, 15]), o), kg = (x) => x.lignes.slice(1).map((q) => q.recul.charge);
+  expect(kg(dans)[0]).toBe(kg(dans)[1]);
+  expect(sp(dans.reculs.pourquoi)).toMatch(/Tes séries de 15 reps sont à [\d,]+ kg : je ne demande pas plus lourd pour plus de reps\.$/);
+  expect(kg(jour([15, 20], l([15, 20]), o))).toEqual(kg(dans));
+});

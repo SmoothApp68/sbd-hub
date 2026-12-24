@@ -267,6 +267,55 @@ describe('un bilan demandé par l’adresse (`?bilan=2026`)', () => {
   test('profil déjà sur le téléphone : tout de suite', async () => { expect(await demander({ lenteur: 20, profil: { username: 'ici' } })).toEqual({ vus: [['2026', 'ici']], annonces: [] }); });
 });
 
+// 24/12/2026 — LE LIEN D'ESSAI DU FILM. Sur le téléphone d'Aurélien, le film attendait la fin de la synchronisation (plus de 20 s d'accueil) et le lien
+// allumait la garde du coach, qui restait allumée et ralentissait l'app.
+describe('le lien d’essai du film (`?bilan=2026&film=essai`)', () => {
+  const lien = (recherche, etat) => {
+    const vus = [], m = APP.match(/^  var filmADonner = [\s\S]*?^  }\)\(\);/m);
+    const ctx = Object.assign({ rechercheAuChargement: recherche, garde: { active: false }, seance: null, profil: { username: 'a' }, local: { seances: [1] }, Bilans, console, texteErreur: String,
+      ouvrirBilan: (p, o) => { vus.push(p.cle); ctx.fermer = o.surSortie; } }, etat);
+    vm.createContext(ctx);
+    vm.runInContext(m[0] + extraire('jouerLeFilmDemande') + extraire('anneeDemandee'), ctx);
+    return { ctx, vus };
+  };
+  test('sans la garde, avant la synchronisation, qui attend sa fermeture ; et une seule fois', async () => {
+    const { ctx, vus } = lien('?bilan=2026&film=essai');
+    let suite = false;
+    const attente = ctx.jouerLeFilmDemande().then(() => { suite = true; });
+    await tic();
+    expect([vus, suite]).toEqual([['2026'], false]);
+    ctx.fermer(); await attente;
+    expect([suite, ctx.anneeDemandee()]).toEqual([true, null]);
+    await ctx.jouerLeFilmDemande();
+    expect(vus).toEqual(['2026']);
+  });
+  test('la garde allumée par un ancien lien ne le rejoue pas après la synchronisation', async () => {
+    const { ctx } = lien('?garde=1&bilan=2026&film=essai', { garde: { active: true } });
+    const attente = ctx.jouerLeFilmDemande(); ctx.fermer(); await attente;
+    expect(ctx.anneeDemandee()).toBeNull();
+  });
+  test.each([['une séance en cours', { seance: {} }], ['aucune séance sur l’appareil', { local: { seances: [] } }], ['aucun profil', { profil: null }]])('%s : rien ne s’ouvre ni n’attend, il vient après', async (_, etat) => {
+    const { ctx, vus } = lien('?bilan=2026&film=1', etat);
+    await ctx.jouerLeFilmDemande();
+    expect([vus, ctx.anneeDemandee(), ctx.anneeDemandee()]).toEqual([[], 2026, null]);
+  });
+  test('un film qui ne s’ouvre pas n’arrête pas l’entrée', async () => {
+    const { ctx } = lien('?bilan=2026&film=1', { console: { warn: () => {} }, ouvrirBilan: () => { throw new Error('non'); } });
+    await expect(ctx.jouerLeFilmDemande()).resolves.toBeUndefined();
+  });
+  test('sans `film=`, le bilan demandé garde sa porte : hors production, après la synchronisation', async () => {
+    const { ctx, vus } = lien('?bilan=2026');
+    await ctx.jouerLeFilmDemande();
+    expect([vus, ctx.anneeDemandee()]).toEqual([[], null]);
+    expect(lien('?bilan=2026', { garde: { active: true } }).ctx.anneeDemandee()).toBe(2026);
+  });
+  test('l’entrée l’attend avant de synchroniser', () => {
+    const e = extraire('entrerVraiment');
+    expect(e.indexOf('await jouerLeFilmDemande()')).toBeGreaterThan(0);
+    expect(e.indexOf('await jouerLeFilmDemande()')).toBeLessThan(e.indexOf('await synchroniser()'));
+  });
+});
+
 describe('l’annonce du mois : un record au moins (`faits.recordsDuMois`)', () => {
   test('un mois sans record : aucune annonce, rien n’est noté vu (la story reste ouvrable depuis Progression)', async () => {
     const base = nouvelleBase();

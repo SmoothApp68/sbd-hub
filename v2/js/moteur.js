@@ -16059,13 +16059,15 @@
     return PCT_MAX_PAR_REPS[n - 1] * (1 + n / 30) / (1 + (r + m) / 30);
   }
   function estSerieLongue(reps) { return nombre(reps) !== null && reps >= 1 && pctDuMax(reps, RECUL_MARGE_VISEE) === null; }
-  // LE REPÈRE : la dernière séance où la personne a fait une série longue derrière une grosse série. `pool` : les séances, la plus récente d'abord (`{ series, cible }`) ; `reps` : la
+  // LE REPÈRE : la séance récente où la personne a fait une série longue derrière une grosse série. `pool` : les séances, la plus récente d'abord (`{ series, cible }`) ; `reps` : la
   // visée d'aujourd'hui, pour une séance dont on ne connaît plus la cible. `part` = ce que ses séries longues valent face à ce que la grosse série annonçait (1 : la table disait vrai) ;
-  // la plus faible du jour, pour que toutes les séries tiennent. L'effort non noté : une cible tenue garde 2, une cible manquée 0 ; jamais une raison de monter. Une séance où la grosse
-  // série ou les séries longues sont restées à 0 rep ne dit pas de combien : on lit celle d'avant.
+  // la plus faible du jour, pour que toutes les séries tiennent. L'effort non noté : une cible tenue garde 2, une cible manquée 0 ; les reps faites en plus sont des faits, elles comptent.
+  // Une séance où la grosse série ou les séries longues sont restées à 0 rep ne dit pas de combien : on lit celle d'avant. UNE CIBLE TENUE SANS SAVOIR CE QU'IL RESTAIT DIT « AU MOINS »
+  // (`exacte: false`) : on garde le meilleur des dernières séances jusqu'à une mesure exacte (une cible manquée, ou un effort noté à 2 au plus). Une charge tapée de travers (7,5 pour 27,5) ou un
+  // jour léger ne rabaisse donc pas la suite.
   function repereDeSerieLongue(pool, reps) {
-    var P = Palier(), M = Modele();
-    for (var i = 0; i < (pool || []).length; i++) {
+    var P = Palier(), M = Modele(), repere = null, lues = 0;
+    for (var i = 0; i < (pool || []).length && lues < RECUL_CORRECTION_SEANCES; i++) {
       var l = lectureDeReculs(pool[i]), g = l.grosse;
       if (g === null || !(g.reps >= 1)) continue;
       var c = l.cible !== null ? l.cible : nombre(reps);
@@ -16078,13 +16080,17 @@
       var max = g.charge / (pctDuMaxEnSerieLongue(g.reps, mg === null ? RESERVE_SUPPOSEE_DES_RECULS : mg) / 100), garde = null;
       longues.forEach(function (q) {
         if (!(q.reps >= 1)) return;
-        var m = P.reserveDeSerie(q.serie), n = m === null ? Math.min(q.reps, q.vise) : q.reps;
-        var part = q.charge / (pctDuMaxEnSerieLongue(n, m !== null ? m : q.reps >= q.vise ? RECUL_MARGE_VISEE : 0) / 100) / max;
-        if (garde === null || part < garde.part) garde = { part: part, charge: q.charge, reps: q.reps, marge: m, vise: q.vise, grosse: g.charge, grosseReps: g.reps };
+        var m = P.reserveDeSerie(q.serie), tenue = q.reps >= q.vise;
+        var total = m !== null ? q.reps + m : tenue ? Math.max(q.reps, q.vise + RECUL_MARGE_VISEE) : q.reps;
+        var part = q.charge / (pctDuMaxEnSerieLongue(total, 0) / 100) / max;
+        if (garde === null || part < garde.part) garde = { part: part, exacte: m === null ? !tenue : m <= RECUL_MARGE_VISEE, charge: q.charge, reps: q.reps, marge: m, vise: q.vise, grosse: g.charge, grosseReps: g.reps };
       });
-      if (garde !== null) return garde;
+      if (garde === null) continue;
+      lues += 1;
+      if (repere === null || garde.part > repere.part) repere = garde;
+      if (garde.exacte) break;
     }
-    return null;
+    return repere;
   }
   // L'inverse : combien de reps (marge comprise) la table donne à ce pourcentage. `null` hors de la table.
   function repsDeLaTable(pct) {
@@ -16245,11 +16251,11 @@
     return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(Math.round(pct), regle('recul.pct')) + INSECABLE +
       '% de ton max aujourd’hui.';
   }
-  // 24/12/2026 — les phrases d'une série longue calée sur la dernière. `f` : celles du max du jour, plus `repere` (`repereDeSerieLongue`).
-  function phraseSerieLongue(charge) { return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', d’après ta dernière série longue.'; }
+  // 24/12/2026 — les phrases d'une série longue calée sur son repère. `f` : celles du max du jour, plus `repere` (`repereDeSerieLongue`).
+  function phraseSerieLongue(charge) { return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', d’après tes séries longues.'; }
   function pourquoiSerieLongue(f) {
     var q = f.repere;
-    return 'Ta dernière série longue' + DEUX_POINTS + enKg(q.charge, regle('recul.repere')) + ' × ' + nombreFr(q.reps, regle('recul.reps')) + (q.marge === null ? '' : ' ' + margeDite(q.marge)) +
+    return 'Ton repère' + DEUX_POINTS + enKg(q.charge, regle('recul.repere')) + ' × ' + nombreFr(q.reps, regle('recul.reps')) + (q.marge === null ? '' : ' ' + margeDite(q.marge)) +
       ', après ' + enKg(q.grosse, regle('recul.repere.grosse')) + ' × ' + nombreFr(q.grosseReps, regle('recul.reps')) + '. Aujourd’hui, ta grosse série est ' +
       enKg(f.grosse, regle('recul.grosse')) + ' × ' + nombreFr(f.grosseReps, regle('recul.reps')) + '. Pour ' + repsCitees(f.reps, regle('recul.reps')) + ' avec ' +
       nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve' + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';

@@ -27,10 +27,10 @@
   ]
  },
  {
-  "nom": "non-note-monte",
+  "nom": "reps-en-plus-perdues",
   "fichier": "v2/js/moteur.js",
-  "ancien": "n = m === null ? Math.min(q.reps, q.vise) : q.reps;",
-  "nouveau": "n = q.reps;",
+  "ancien": "tenue ? Math.max(q.reps, q.vise + RECUL_MARGE_VISEE) : q.reps;",
+  "nouveau": "tenue ? q.vise + RECUL_MARGE_VISEE : q.reps;",
   "unitaires": [
    "tests/unit/v2-series-longues.test.js"
   ]
@@ -79,5 +79,7 @@
   "unitaires": [
    "tests/unit/v2-series-longues.test.js"
   ]
- }
+ },
+ {"nom":"derniere-seance-seule","fichier":"v2/js/moteur.js","ancien":"if (garde.exacte) break;","nouveau":"break;","unitaires":["tests/unit/v2-series-longues.test.js"]},
+ {"nom":"jamais-exacte","fichier":"v2/js/moteur.js","ancien":"if (garde.exacte) break;","nouveau":"","unitaires":["tests/unit/v2-series-longues.test.js"]}
 ]

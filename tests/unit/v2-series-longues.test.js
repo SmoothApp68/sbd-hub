@@ -54,8 +54,8 @@ describe('Une série longue faite est le repère', () => {
   test('⚠️ DISCRIMINANT — 60 kg × 20 fait : 60 kg redemandé, marqué « recul » ou non', () => {
     const x = jour(20, [fois([serie(100, 5, null, 'reste_2'), serie(60, 20, 'recul', 'reste_2')], 20)]);
     expect(x.reculs.charge).toBe(60);
-    expect(sp(x.reculs.phrase)).toBe('Recul : 60 kg, d’après ta dernière série longue.');
-    expect(sp(x.reculs.pourquoi)).toBe('Ta dernière série longue : 60 kg × 20 avec 2 en réserve, après 100 kg × 5. Aujourd’hui, ta grosse série est 100 kg × 5. Pour 20 reps avec 2 en réserve : 60 kg.');
+    expect(sp(x.reculs.phrase)).toBe('Recul : 60 kg, d’après tes séries longues.');
+    expect(sp(x.reculs.pourquoi)).toBe('Ton repère : 60 kg × 20 avec 2 en réserve, après 100 kg × 5. Aujourd’hui, ta grosse série est 100 kg × 5. Pour 20 reps avec 2 en réserve : 60 kg.');
     expect(charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(60, 20)])])).toBe(60);
   });
   test('⚠️ DISCRIMINANT — 80 kg demandé, 13 reps faites sur 20 : la charge baisse assez pour en faire 20', () => {
@@ -73,14 +73,22 @@ describe('Une série longue faite est le repère', () => {
     expect(charge(20, h, { kg: 110 })).toBe(65);
     expect(charge(20, h, { kg: 90 })).toBe(55);
   });
-  test('effort non noté : plus de reps que demandé ne fait pas monter, une cible manquée fait baisser', () => {
+  test('effort non noté : une ou deux reps de plus ne font pas monter, huit oui ; une cible manquée fait baisser', () => {
     const f = (n) => charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(60, n, 'recul')], 20)]);
-    expect([f(20), f(28)]).toEqual([60, 60]);
+    expect([f(20), f(22), f(28)]).toEqual([60, 60, 65]);
     expect(f(16)).toBeLessThan(60);
   });
   test('jamais plus de 10 % de plus que la dernière fois, sauf un seul cran', () => {
     expect(charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(50, 40, 'recul', 'reste_0')], 20)])).toBe(55);
     expect(charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(10, 60, 'recul', 'reste_0')], 20)])).toBe(12.5);
+  });
+  test('⚠️ DISCRIMINANT — une cible tenue sans effort noté dit « au moins » : une charge tapée de travers ne rabaisse pas la suite ; une mesure exacte, si', () => {
+    const avant = fois([serie(100, 5, null, 'reste_2'), serie(60, 20, 'recul', 'reste_2')], 20);
+    const legere = (r) => fois([serie(100, 5, null, 'reste_2'), serie(10, 24, 'recul', r)], 20);
+    expect(charge(20, [legere(null), avant])).toBe(60);
+    expect(charge(20, [legere('reste_3_plus'), avant])).toBe(60);
+    expect(charge(20, [legere('reste_1'), avant])).toBeLessThan(20);
+    expect(charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(50, 20, 'recul', 'reste_2')], 20), avant])).toBe(50);
   });
   test('une séance restée à 0 rep ne dit pas de combien : on lit celle d’avant', () => {
     const bonne = fois([serie(100, 5, null, 'reste_2'), serie(60, 20, 'recul', 'reste_2')], 20);

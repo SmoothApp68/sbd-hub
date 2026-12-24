@@ -4313,6 +4313,16 @@
   // Une série légère et très longue bat vite « poids × reps » : elle ne compte que si elle vaut au moins 80 % de la meilleure (une convention [K] :
   // aucune étude ne teste ce seuil ; à charge très légère, la prise de muscle est moindre).
   var PART_D_UNE_VRAIE_SERIE = 0.8;
+  function vautUneVraieSerie(valeur, meilleure) { return valeur >= PART_D_UNE_VRAIE_SERIE * meilleure - EPS_RECORD; }
+  // LES VRAIES SÉRIES D'UN EXERCICE, POUR COMPARER DEUX PÉRIODES (24/12/2026, specs/deltas/2026-12-24-le-progres-lit-les-vraies-series.md) : la même
+  // règle que les médailles. Une série de montée (100 kg × 6 avant 200 kg) est rangée en travail mais ne dit rien de ce que la personne savait faire à
+  // 6 reps. `series` : `[{ charge, reps }]` d'UN exercice et d'UNE période. Avec un lest ou une aide, le corps manque ici : rien n'est écarté.
+  function vraiesSeries(exo, series) {
+    if (natureDeCharge(exo) !== null) return series;
+    var valeurs = series.map(function (s) { return valeurDeSerie(s.charge, s.reps, 0); });
+    var meilleure = valeurs.reduce(function (a, b) { return Math.max(a, b); }, 0);
+    return series.filter(function (s, i) { return vautUneVraieSerie(valeurs[i], meilleure); });
+  }
   // LES TYPES D'UNE SÉRIE CHARGE × REPS qui n'avait jamais été faite. `s` : la série ; `c`, `r` : sa charge et ses reps ; `faites` : les séries
   // d'avant (`{ charge, reps, date, force }`), toute la vie ; `lourde` : la plus lourde d'avant (`{ v, date }`).
   function typesDeCharge(s, c, r, faites, lourde, o) {
@@ -4343,7 +4353,7 @@
       var total = function (charge, reps) { return (charge + porte) * Math.min(reps, PLAFOND_REPS_MEDAILLE); };
       var totalAvant = plusGrande(function (f) { return total(f.charge, f.reps); });
       var valeurAvant = plusGrande(function (f) { return valeurDeSerie(f.charge, f.reps, porte); });
-      if (total(c, r) > totalAvant.v + EPS_RECORD && valeurDeSerie(c, r, porte) >= PART_D_UNE_VRAIE_SERIE * valeurAvant.v - EPS_RECORD) {
+      if (total(c, r) > totalAvant.v + EPS_RECORD && vautUneVraieSerie(valeurDeSerie(c, r, porte), valeurAvant.v)) {
         var t = type('serie', total(c, r), totalAvant);
         t.corps = porte > 0;
         t.ancien_charge = totalAvant.f.charge;
@@ -5199,6 +5209,7 @@
     tableCumulee: tableCumulee,
     auMoinsDe: auMoinsDe,
     recordsBattus: recordsDeLaGagnante,
+    vraiesSeries: vraiesSeries,
     nomsDesTypes: nomsDesTypes,
     DITS_DES_TYPES: DITS_DES_TYPES,
     MEDAILLES_POUR_UNE_PHRASE: MEDAILLES_POUR_UNE_PHRASE,

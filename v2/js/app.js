@@ -15339,7 +15339,7 @@
     p.saisie = '';
     p.bulles.push({ genre: 'moi', texte: q });
     if (!epuree) {
-      if (!tri) tri = Parler.repliLocal();
+      if (!tri) tri = Parler.repliLocal(q, index, local.alias);
       p.bulles.push({ genre: 'coach', n: ++p.n, texte: tri.texte, puces: tri.puces, local: Parler.TEXTES.local });
       return rendreParlerEcran();
     }

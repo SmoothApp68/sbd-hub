@@ -5,7 +5,9 @@
     "ancien": "if (jours <= 6 && tientEn(batir({ jours: jours }, {}), ctx.cible, ctx)) return",
     "nouveau": "if (jours <= 6) return",
     "banc": "aucun",
-    "unitaires": ["tests/unit/v2-remede-du-depassement.test.js"]
+    "unitaires": [
+      "tests/unit/v2-remede-du-depassement.test.js"
+    ]
   },
   {
     "nom": "duree-dite-sans-reconstruire",
@@ -13,7 +15,9 @@
     "ancien": ".find(function (m) { return tientEn(batir(m), m, ctx); });",
     "nouveau": ".find(function (m) { return m; });",
     "banc": "aucun",
-    "unitaires": ["tests/unit/v2-remede-du-depassement.test.js"]
+    "unitaires": [
+      "tests/unit/v2-remede-du-depassement.test.js"
+    ]
   },
   {
     "nom": "supersets-proposes-a-tous-les-buts",
@@ -21,6 +25,28 @@
     "ancien": "if (!entree.supersets && racine.THModele.specialiteDe(entree.objectif).supersetsAuProgramme && !racine.THProfil.estDebutant(entree) &&",
     "nouveau": "if (!entree.supersets &&",
     "banc": "aucun",
-    "unitaires": ["tests/unit/v2-remede-du-depassement.test.js"]
+    "unitaires": [
+      "tests/unit/v2-remede-du-depassement.test.js"
+    ]
+  },
+  {
+    "nom": "seche-sans-place-pour-une-zone-absente",
+    "fichier": "v2/js/construction-par-cibles.js",
+    "ancien": "if (seche && combien()) {",
+    "nouveau": "if (seche) {",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-priorites-plafond-163.test.js"
+    ]
+  },
+  {
+    "nom": "equilibre-repris-avec-les-priorites",
+    "fichier": "v2/js/construction.js",
+    "ancien": "Moteur.raccourcirRoutine(r.exercices, cible, equilibre,",
+    "nouveau": "Moteur.raccourcirRoutine(r.exercices, cible, [],",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-force-temps-et-forme-qui-revient.test.js"
+    ]
   }
 ]

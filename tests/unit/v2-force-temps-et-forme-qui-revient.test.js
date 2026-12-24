@@ -88,6 +88,14 @@ describe('Force : le temps déclaré va à l\'assistance des barres', () => {
     expect(G.assistanceDe(cat, { objectif: 'force', jours: 3, materiel: 'poids_du_corps', anciennete: '3_a_5_ans' })).toBeNull();
   });
 
+  test('les muscles sans exercice direct se disent, avec le geste pour en avoir ; une priorité choisie n\'y est pas ; les autres buts n\'en parlent pas', () => {
+    const dit = (o, minutes) => { const r = batir(o, minutes); return C.annonces(cat, r.entree, r.faits, r.routines.length).explique.join(' '); };
+    expect(dit({ jours: 2 }, 60)).toContain('Sans exercice direct : mollets, épaules et abdos. Ton temps va d’abord aux barres ; choisis-les en priorité si tu en veux.');
+    expect(dit({ jours: 2, priorites: ['tronc'] }, 60)).toContain('Sans exercice direct : mollets et épaules.');
+    expect(dit({ jours: 2 }, null)).toContain('Sans exercice direct');
+    expect(dit({ objectif: 'forme' }, 60)).not.toContain('Sans exercice direct');
+  });
+
   test('la phrase : ce qui est ajouté, puis le temps qui reste ; jamais une promesse de force', () => {
     const f = (temps) => C.phraseDuTemps({ temps });
     expect(f({ groupes: ['dos'], minutes: 60, plusLongue: 58 })).toBe('Il reste du temps après tes séries lourdes : j’ajoute un exercice pour le dos.');
@@ -162,7 +170,8 @@ describe('Forme : la troisième séance refait la première', () => {
   });
 
   test('65 ans et plus : l\'exercice d\'équilibre reste aux trois séances, même quand le temps manque', () => {
-    [45, 60].forEach((minutes) => ['1_a_3_ans', 'moins_1_an'].forEach((anciennete) =>
-      expect(forme({ plus65: true, anciennete }, minutes).routines.map((rt) => rt.exercices.some((l) => l.motif === 'forme_equilibre'))).toEqual([true, true, true])));
+    // 30 min avec une priorité : la durée maximum reprend les séries de la priorité, jamais l'équilibre (EPG-4).
+    [30, 45, 60].forEach((minutes) => ['1_a_3_ans', 'moins_1_an'].forEach((anciennete) => [[], ['dos']].forEach((priorites) =>
+      expect(forme({ plus65: true, anciennete, priorites }, minutes).routines.map((rt) => rt.exercices.some((l) => l.motif === 'forme_equilibre'))).toEqual([true, true, true]))));
   });
 });

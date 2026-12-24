@@ -35,6 +35,8 @@ Avant, 45 ou 90 minutes donnaient le même programme (27, 37, 45 séries à 2, 3
 - `programme.volume` reste ABSENT de la fiche Force. Un premier essai le mettait à `socle` : il remplissait par muscle, prenait la place des priorités, échangeait l'élévation latérale contre des abdos et poussait les fessiers à 19 séries.
 - L'aperçu, derrière « Comment il est construit » : « Il reste du temps après tes séries lourdes : j'ajoute des exercices pour le dos et les triceps. » Quand la plus longue séance finit 10 minutes ou plus avant la limite [K] :
   « Ta plus longue séance prend environ 76 min : je n'ajoute pas de séries pour remplir le temps. »
+- Les muscles que la semaine ne travaille pas en direct se disent au même endroit : « Sans exercice direct : mollets, épaules et abdos. Ton temps va d'abord aux barres ; choisis-les en priorité si tu en veux. » (à 2 séances ; seulement les mollets à 4). Une
+  zone choisie en priorité n'y est pas : elle a sa phrase. En sèche, une priorité n'ajoute rien, mais une zone choisie que rien ne travaille reçoit quand même sa place.
 - Limite : un programme refait à partir de tes séances (la voie historique) ne passe pas par là ; il garde ce que tu fais.
 
 ## 3. Forme : la troisième séance refait la première
@@ -44,7 +46,7 @@ Avant, 45 ou 90 minutes donnaient le même programme (27, 37, 45 séries à 2, 3
 - Pourquoi : un geste refait s'apprend et sa charge se suit ; varier n'a pas fait gagner plus de muscle (Kassiano 2025). Le principe est celui de la décision Q19 (17/12/2026, « mêmes exercices d'une séance à l'autre », pour le débutant).
 - « Je n'en veux pas » change l'exercice partout où il revient (`id` de la place).
 - Sans presse, le débutant et les 65 ans et plus gardent le goblet aux trois séances ; les autres font une fente avec haltères en B.
-- 65 ans et plus : l'exercice d'équilibre n'est plus retiré quand le temps manque (il l'était en premier, pris pour du cardio de fin). L'OMS conseille l'équilibre et la force 3 jours ou plus par semaine à cet âge.
+- 65 ans et plus : l'exercice d'équilibre n'est plus retiré quand le temps manque (il l'était en premier, pris pour du cardio de fin), même quand la durée maximum reprend les séries des priorités (30 minutes). L'OMS conseille l'équilibre et la force 3 jours ou plus par semaine à cet âge.
 - Les formats « haut, bas » suivent la même règle : une séance du même nom refait les mêmes exercices.
 
 ## 4. Vérifié

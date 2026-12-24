@@ -338,7 +338,8 @@
   //     de la famille ni une ancre ; à défaut une place de plus ;
   //   · un exercice garanti (`GARANTIS`) : fessiers et ischios gardent toujours leur hip thrust ;
   //   · jamais un tirage qui passe sous la marche de la poussée : une série de poussée appelle sa série de tirage (I303).
-  // En sèche, une priorité PROTÈGE ses séries (`exemptsDesPriorites`), elle n'en ajoute pas (P04). Rend { routines, servies: { zone: séries ajoutées }, manques: [{ zone, cause }] }.
+  // En sèche, une priorité PROTÈGE ses séries (`exemptsDesPriorites`), elle n'en ajoute pas (P04) ; une zone que rien ne travaille reçoit quand même sa place (24/12/2026) :
+  // il n'y a rien à protéger, et « je garde toutes tes séries » serait faux. Rend { routines, servies: { zone: séries ajoutées }, manques: [{ zone, cause }] }.
   var PRIORITE_PAR_SEMAINE = 2;
   var PRIORITE_PAR_LIGNE = 1;   // K : ce qu'un exercice d'une zone choisie peut porter en plus de `SERIES_MAX`
   // Les groupes de `PLAGES` que la personne a mis en priorité. En sèche, une priorité protège, elle n'ajoute rien : aucun.
@@ -352,7 +353,6 @@
     var zones = S.ZONES.filter(function (z) { return liste(e.priorites).indexOf(z.cle) >= 0; });
     var sortie = { routines: routines, servies: {}, manques: [] };
     if (!zones.length) return sortie;
-    if (e.phase === 'seche') { sortie.manques = zones.map(function (z) { return { zone: z.cle, cause: 'seche' }; }); return sortie; }
     var rts = sortie.routines = M.copieProfonde(routines);
     var debutant = racine.THProfil.estDebutant(e), fiche = M.specialiteDe(e.objectif).programme;
     var P = M.PLAFONDS_DE_SERIES, plafond = debutant && !fiche.debutantSansPlafond ? P.debutant + PRIORITE_PAR_SEMAINE : fiche.volume === 'cibles' && e.reglage === 'charge' ? P.charge : P.priorite;   // « chargé » : jamais plus de 18, priorité comprise (11/12)
@@ -389,7 +389,8 @@
       return sousLaMarche().length <= avant;
     };
     zones.forEach(function (z) {
-      var touchees = {}, ajoutees = 0;
+      var touchees = {}, ajoutees = 0, seche = e.phase === 'seche', combien = function () { return rts.filter(function (rt) { return liste(rt.exercices).some(function (l) { return direct(l, z).length; }); }).length; };
+      if (seche && combien()) { sortie.manques.push({ zone: z.cle, cause: 'seche' }); return; }
       // Essaie un geste ; s'il casse un rapport que rien ne répare, la semaine d'avant revient.
       var essayer = function (geste) {
         var photo = JSON.stringify(rts), sousAvant = sousLaMarche().length, manqueAvant = manqueDesRapports(rts, cat);
@@ -435,8 +436,8 @@
         .map(function (g) { return MOTIFS_DU_GROUPE[g]; }));
       var garanti = GARANTIS[z.cle];
       if (garanti && !rts.some(function (rt) { return liste(rt.exercices).some(function (l) { return l.motif === garanti || contientSlug(G.MOTIFS[garanti], l.exercise_slug); }); })) poser([garanti]);
-      var seances = rts.filter(function (rt) { return liste(rt.exercices).some(function (l) { return direct(l, z).length; }); }).length;
-      var but = Math.min(PRIORITE_PAR_SEMAINE, Math.max(1, seances));
+      var seances = combien();
+      var but = seche ? 1 : Math.min(PRIORITE_PAR_SEMAINE, Math.max(1, seances));
       // Un muscle de la zone que la semaine travaille reste au moins au plancher : deux séries d'élévation ne servent pas une priorité « épaules ».
       var sousLePlancher = function () {
         var v = volumeDeLaSemaine(rts, cat);

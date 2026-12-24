@@ -17,6 +17,7 @@
   var DISQUES_MAX = 3000, PIECES_MAX = 10000, PLAQUES_MAX = 28;   // au-delà, les chiffres gravés sur la pile ne se lisent plus
   // Le cardio a sa scène à partir d'une demi-heure dans l'année : en dessous, c'est un échauffement, et la scène compte en heures (un repère chacune).
   var CARDIO_MIN = 30;
+  var DESSINS = { tapis_roulant: 'tapis', marche_inclinee_tapis: 'tapis', velo_machine: 'velo', spinning: 'velo', velo_air: 'velo' };
   // Les objets que le film sait construire en disques (/annee/avion.js, /annee/locomotive.js) : les clés de `Bilans.ECHELLE`.
   var OBJETS = ['avion', 'locomotive'];
   function kgParPiece(kg, max, depuis) {
@@ -74,8 +75,14 @@
     if (muscles.length < 2) return null;
     return Object.assign(communs(vue, o, t), {
       genre: 'poids', attente: 'Je prépare ton année.', pieces: Math.round(kg / u), pieceDite: M().kgTexte(u), unite: 'Une plaque ou un haltère = ' + poidsDit(u), muscles: muscles,
-      avance: avanceDuPoids(a), cardio: b.cardio >= CARDIO_MIN ? b.cardio : null, medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
+      avance: avanceDuPoids(a), cardio: cardioDuPoids(b), medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
     });
+  }
+  // Le cardio que la personne a vraiment fait, nommé. `DESSINS` dit quels exercices ont une machine à eux dans le film ; les autres (randonnée, natation, course…) ont
+  // le chrono de la salle, jamais la machine d'un autre.
+  function cardioDuPoids(b) {
+    var c = b.cardio >= CARDIO_MIN && b.cardioDeTete;
+    return c ? { minutes: b.cardio, nom: c.nom, seul: c.seul, dessin: DESSINS[c.slug] || 'neutre' } : null;
   }
   // L'exercice qui a avancé, selon ce qui le charge : la pile, la paire d'haltères, la barre. Ailleurs (lest, pas irrégulier), pas de scène.
   function avanceDuPoids(a) {

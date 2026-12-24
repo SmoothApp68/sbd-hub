@@ -102,7 +102,13 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
     });
   });
   test('le cardio se dit à la minute, jamais arrondi à l’heure ; sous une demi-heure dans l’année, pas de scène', () => {
-    expect([null, 5, 29, 30, 31, 90].map((cardio) => Film.faits(F.vue({ salleCharge: null }, { cardio })).cardio)).toEqual([null, null, null, 30, 31, 90]);
+    const cardioDeTete = { slug: 'randonnee', nom: 'Randonnée', seul: true };
+    expect([null, 5, 29, 30, 31, 90].map((cardio) => (Film.faits(F.vue({ salleCharge: null }, { cardio, cardioDeTete })).cardio || {}).minutes)).toEqual([undefined, undefined, undefined, 30, 31, 90]);
+  });
+  test('le cardio du film est celui que la personne a fait : sa machine, ou le chrono de la salle, jamais la machine d’un autre', () => {
+    const dessin = (slug, seul) => Film.faits(F.vue({ salleCharge: null }, { cardio: 90, cardioDeTete: { slug, nom: slug, seul } })).cardio;
+    expect(['tapis_roulant', 'marche_inclinee_tapis', 'velo_machine', 'randonnee', 'natation', 'exercice_inconnu'].map((s) => dessin(s, true).dessin)).toEqual(['tapis', 'tapis', 'velo', 'neutre', 'neutre', 'neutre']);
+    expect(dessin('natation', false)).toEqual({ minutes: 90, nom: 'natation', seul: false, dessin: 'neutre' });
   });
 });
 

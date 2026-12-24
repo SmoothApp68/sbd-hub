@@ -380,6 +380,11 @@
 
     // T03 Q56 B (décision d'Aurélien du 16/12/2026) — les minutes de cardio de la période : un fait, sans comparaison ; `null` sans cardio.
     sortie.cardio = Math.round(seriesIci.reduce(function (t, x) { return t + Se().secondesDeCardio(x, index[x.exercise_slug]); }, 0) / 60) || null;
+    // Le cardio que la personne a VRAIMENT fait (24/12/2026) : l'exercice qui a pris le plus de temps, et s'il est le seul. Le film le montre et le nomme.
+    var parCardio = {};
+    seriesIci.forEach(function (x) { var s = Se().secondesDeCardio(x, index[x.exercise_slug]); if (s) parCardio[x.exercise_slug] = (parCardio[x.exercise_slug] || 0) + s; });
+    var cardios = Object.keys(parCardio).sort(function (a, b) { return parCardio[b] - parCardio[a] || (a < b ? -1 : 1); });
+    sortie.cardioDeTete = cardios.length ? { slug: cardios[0], nom: nomDe(cardios[0]), seul: cardios.length === 1 } : null;
 
     // Mois par mois (jusqu'au mois d'aujourd'hui), le plus lourd, le mois en cours.
     var parMois = [], m = moisDe(periode.debut), mFin = moisDe(fin);

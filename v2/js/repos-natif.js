@@ -22,12 +22,12 @@
   var QUESTION = 'intent://repos#Intent;scheme=trainbase;package=app.trainbase;end';   // `PermissionRepos.java`
   // Pourquoi le repos ne se voit pas : `raison` de l'app, ou « site » (Chrome refuse, et l'app n'a que ce chemin).
   var POURQUOI = {
-    interdit: 'Android bloque les notifications de Trainbase : ton repos ne s’affiche pas sur l’écran verrouillé.',
-    categorie: 'La catégorie « Repos en cours » est coupée dans Android : ton repos ne s’affiche pas sur l’écran verrouillé.',
-    absente: 'Ton téléphone a retiré la carte de ton repos : il ne s’affiche pas sur l’écran verrouillé.',
-    service: 'Ton téléphone limite Trainbase en arrière-plan : la fin du repos peut ne pas sonner écran éteint.',
-    fermee: 'Ton téléphone a coupé la partie Android de Trainbase : ton repos ne s’affiche pas sur l’écran verrouillé. Ferme Trainbase et rouvre-la.',
-    site: 'Chrome bloque les notifications de Trainbase : ton repos ne s’affiche pas sur l’écran verrouillé. Autorise-les dans les réglages du téléphone, puis ferme Trainbase et rouvre-la.'
+    interdit: 'Android bloque les notifications de Trainbase\u00a0: ton repos ne s’affiche pas sur l’écran verrouillé.',
+    categorie: 'La catégorie « Repos en cours » est coupée dans Android\u00a0: ton repos ne s’affiche pas sur l’écran verrouillé.',
+    absente: 'Ton téléphone a retiré la carte de ton repos\u00a0: il ne s’affiche pas sur l’écran verrouillé.',
+    service: 'Ton téléphone limite Trainbase en arrière-plan\u00a0: la fin du repos peut ne pas sonner écran éteint.',
+    fermee: 'Ton téléphone a coupé la partie Android de Trainbase\u00a0: ton repos ne s’affiche pas sur l’écran verrouillé. Ferme Trainbase et rouvre-la.',
+    site: 'Chrome bloque les notifications de Trainbase\u00a0: ton repos ne s’affiche pas sur l’écran verrouillé. Autorise-les dans les réglages du téléphone, puis ferme Trainbase et rouvre-la.'
   };
   var ETIQUETTE = 'repos', ETIQUETTE_MUETTE = 'repos-muet', ETIQUETTE_SERIE = 'serie';
 

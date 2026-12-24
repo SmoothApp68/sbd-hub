@@ -67,12 +67,12 @@
   // LE POIDS DE L'ANNÉE (/annee/masse.js) : tout ce qui a été soulevé, en plaques et en haltères, sur une seule machine. Le poids d'une pièce suit l'année ; l'exercice
   // qui a avancé, le cardio et les médailles n'ont leur scène que s'ils existent. Les muscles vont du moins au plus travaillé : la caméra monte.
   function duPoids(vue, o, par) {
-    var b = vue.bilan, t = par.tonnes, a = par.avance, m = par.medailles, kg = b.tete.kg, u = kgParPiece(kg, PIECES_MAX, 1), h = Math.round((b.cardio || 0) / 60), tete = typeDeTete(vue.repartition);
+    var b = vue.bilan, t = par.tonnes, a = par.avance, m = par.medailles, kg = b.tete.kg, u = kgParPiece(kg, PIECES_MAX, 1), tete = typeDeTete(vue.repartition);
     var muscles = par.muscle.zones.filter(function (x) { return x.pct > 0; }).map(function (x) { return [x.libelle, x.pct]; }).reverse();
     if (muscles.length < 2) return null;
     return Object.assign(communs(vue, o, t), {
       genre: 'poids', attente: 'Je prépare ton année.', pieces: Math.round(kg / u), pieceDite: M().kgTexte(u), unite: 'Une plaque ou un haltère = ' + poidsDit(u), muscles: muscles,
-      avance: avanceDuPoids(a), cardio: h > 0 ? h : null, medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
+      avance: avanceDuPoids(a), cardio: b.cardio || null, medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
     });
   }
   // L'exercice qui a avancé, selon ce qui le charge : la pile, la paire d'haltères, la barre. Ailleurs (lest, pas irrégulier), pas de scène.

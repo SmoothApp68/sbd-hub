@@ -101,8 +101,8 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
       expect(f.unite).toMatch(/^Une plaque ou un haltère = /);
     });
   });
-  test('moins d’une demi-heure de cardio : la scène ne se joue pas', () => {
-    expect([20, 65].map((cardio) => Film.faits(F.vue({ salleCharge: null }, { cardio })).cardio)).toEqual([null, 1]);
+  test('le cardio se dit à la minute, jamais arrondi à l’heure', () => {
+    expect([null, 20, 31, 90].map((cardio) => Film.faits(F.vue({ salleCharge: null }, { cardio })).cardio)).toEqual([null, 20, 31, 90]);
   });
 });
 

@@ -7751,13 +7751,15 @@
     return cible;
   }
 
-  // En haut d'une séance où le coach se tait : le fait, et le geste pour le remettre. `vue` : { surRemettre } | null.
+  // En haut d'une séance où le coach se tait : le fait, et le geste pour le remettre. `vue` : { surRemettre } | null ; `surRemettre`
+  // nul : il est remis, et reprend après l'exercice commencé sans lui.
   function rendreCoachQuiSeTait(cible, vue) {
     if (!cible) return cible;
     vider(cible);
     cible.hidden = !vue;
     if (!vue) return cible;
-    cible.appendChild(el('span', '', 'Le coach se tait.'));
+    cible.appendChild(el('span', '', vue.surRemettre ? 'Le coach se tait.' : 'Le coach reprend à l’exercice suivant.'));
+    if (!vue.surRemettre) return cible;
     var b = el('button', 'discret', REMETTRE_LE_COACH);
     b.type = 'button';
     b.addEventListener('click', vue.surRemettre);

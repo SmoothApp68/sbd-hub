@@ -26,6 +26,23 @@ describe('le silence d’une séance entière', () => {
     s = Seance.noterGeste(s, { geste: 'coach_reprend' });
     expect(Seance.leCoachSeTait(s)).toBe(false);
   });
+  test('DISCRIMINANT — remis en cours de séance : muet sur l’exercice déjà commencé, présent sur les autres, aussi après une relecture de la base', () => {
+    let n = 0;
+    const id = () => 'l' + (++n);
+    let s = Seance.noterGeste(vide(), { geste: 'coach_tait' });
+    s = Seance.ajouterExercice(s, 'dc', id, { series: 2 });
+    s = Seance.ajouterExercice(s, 'row', id, { series: 2 });
+    s = Seance.modifierSerie(s, 0, 0, { charge_kg: 80, reps: 6 });
+    s = Seance.valider(s, 0, 0, new Date('2026-12-24T10:00:00Z'));
+    s = Seance.remettreLeCoach(s);
+    const relue = { gestes: JSON.parse(JSON.stringify(Seance.ligneSession(s).gestes)) };
+    [s, relue].forEach((x) => {
+      expect([Seance.leCoachSeTait(x), Seance.leCoachSeTait(x, 'dc'), Seance.leCoachSeTait(x, 'row')]).toEqual([false, true, false]);
+    });
+    const p = { intention: 'progresser' };
+    expect(intention(s, p).exercice).toBe('entretien');
+    expect(intention(s, p).moment).toBe('progresser');
+  });
   test('DISCRIMINANT — les séries d’une séance silencieuse ne portent AUCUNE marque : elles restent lues pour les charges suivantes', () => {
     let n = 0;
     const id = () => 'l' + (++n);
@@ -42,7 +59,7 @@ describe('le silence d’une séance entière', () => {
 
   const intention = (seance, profil) => {
     const f = bac({ seance, profil, Seance, Moteur, Profil: { rythmeDe: () => 'normal' }, enEdition: () => false, modeDe: () => null },
-      ['intentionDuMoment', 'intentionDeLExercice', 'cleConsignes']);
+      ['intentionDuMoment', 'modeDuMoment', 'intentionDeLExercice', 'cleConsignes']);
     return { moment: f.intentionDuMoment(), exercice: f.intentionDeLExercice('dc'), cle: f.cleConsignes() };
   };
   test('le silence vaut « Juste un carnet » pour cette séance seulement, et change la clé des consignes', () => {
@@ -63,6 +80,8 @@ describe('le silence d’une séance entière', () => {
     expect(c.textContent).toBe('Le coach se tait.Remettre le coach');
     c.querySelector('button').click();
     expect(remis).toBe(1);
+    Rendu.rendreCoachQuiSeTait(c, { surRemettre: null });
+    expect(c.textContent).toBe('Le coach reprend à l’exercice suivant.');
     Rendu.rendreCoachQuiSeTait(c, null);
     expect(c.hidden).toBe(true);
     expect(c.children).toHaveLength(0);

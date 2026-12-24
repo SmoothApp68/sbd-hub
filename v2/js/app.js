@@ -1269,10 +1269,12 @@
   // l'interrupteur général, puis le choix de l'exercice (`intentionDe`). Un seul
   // endroit la compose — la consigne, le plan, les écrans la lisent d'ici.
   function intentionDeLExercice(slug) {
-    return Moteur.intentionDe(intentionDuMoment(), modeDe(slug));
+    return Moteur.intentionDe(intentionDuMoment(), modeDuMoment(slug));
   }
   // 24/12/2026 (« Séance libre ») — l'intention qui vaut MAINTENANT : celle du profil, ou « entretien » dans une séance où la personne a demandé au coach de se
   // taire (`Seance.leCoachSeTait`). C'est le silence de « Juste un carnet », pour cette séance seulement. Lue par la consigne, sa clé et le plan.
+  // `modeDuMoment` : la même question pour un exercice (celui qu'elle a commencé sans le coach avant de le remettre reste muet).
+  function modeDuMoment(slug) { return Seance.leCoachSeTait(seance, slug) ? 'entretien' : modeDe(slug); }
   function intentionDuMoment() {
     return Seance.leCoachSeTait(seance) ? 'entretien' : (profil ? profil.intention : null);
   }
@@ -6540,10 +6542,13 @@
       if (seance && !seance.exercices.length && !voileOuvert) ouvrirCatalogue();
     });
   }
-  // « Remettre le coach » : les séries déjà faites ne bougent pas, il reprend sur la suite.
-  function remettreLeCoach() {
-    seance = Seance.noterGeste(seance, { geste: 'coach_reprend' });
-    return apresGeste();
+  // « Remettre le coach » : il revient sur les exercices pas encore commencés, avec les mêmes gestes qu'au départ d'une séance (la semaine allégée, une série de plus…),
+  // qu'il n'a pas pu poser en silence.
+  async function remettreLeCoach() {
+    seance = Seance.remettreLeCoach(seance);
+    await apresGeste();
+    await poserLesGestesDuCoach();
+    await appliquerChauffesAuto();
   }
   // `routine` sans identifiant : une séance copiée (« Copier la séance »). Elle n'est comparée à aucune routine. `gestes` : ceux du départ.
   async function creerSeance(routine, raccourci, gestes) {
@@ -6623,6 +6628,18 @@
     await poserSeance(true);
     ouvrirLaSeance(true);
     try { racine.scrollTo(0, 0); } catch (e) { /* Carnet (D8) — une séance neuve s'ouvre en haut ; sans fenêtre, rien */ }
+    await poserLesGestesDuCoach();
+    // 237 — les chauffes qui s'ajoutent d'elles-mêmes (2 séances où la personne les a ajoutées), avec « Annuler ».
+    // X3 (253) — la réponse de la veille donnée plus tôt CE jour est reprise, la question ne revient pas.
+    await reprendreLaVeilleDuJour();
+    await appliquerChauffesAuto();
+    // 91 — une séance commencée pour rejoindre un groupe : « Suivre la séance de X », puis on rejoint.
+    await apresCreationPourLeGroupe();
+    // 23/12/2026 — la fiche de sécurité d'un mouvement à la barre jamais fait, avant la première série.
+    ouvrirLaFicheDeSecurite();
+  }
+  // Ce que le coach change aux lignes d'une séance quand il arrive : à sa création, et quand la personne le remet.
+  async function poserLesGestesDuCoach() {
     // §14.4 (49-U14) — une séance créée PENDANT une semaine allégée ne garde
     // que ses lignes allégées.
     await appliquerAllegee();
@@ -6636,14 +6653,6 @@
     await appliquerSerieDePlus();
     // §14 (111) — une dégressive proposée en cours : la ligne dégressive.
     await appliquerDegressive();
-    // 237 — les chauffes qui s'ajoutent d'elles-mêmes (2 séances où la personne les a ajoutées), avec « Annuler ».
-    // X3 (253) — la réponse de la veille donnée plus tôt CE jour est reprise, la question ne revient pas.
-    await reprendreLaVeilleDuJour();
-    await appliquerChauffesAuto();
-    // 91 — une séance commencée pour rejoindre un groupe : « Suivre la séance de X », puis on rejoint.
-    await apresCreationPourLeGroupe();
-    // 23/12/2026 — la fiche de sécurité d'un mouvement à la barre jamais fait, avant la première série.
-    ouvrirLaFicheDeSecurite();
   }
 
   // 237 (MOTEUR §9.41, règle 6) — L'AJOUT AUTOMATIQUE : à la création de la séance seulement (jamais au rendu), pour chaque exercice dont
@@ -11053,7 +11062,7 @@
     var modes = {};
     exos.forEach(function (x) {
       var slug = x && x.exercise_slug;
-      if (slug && !Object.prototype.hasOwnProperty.call(modes, slug)) modes[slug] = modeDe(slug);
+      if (slug && !Object.prototype.hasOwnProperty.call(modes, slug)) modes[slug] = modeDuMoment(slug);
     });
     // §14.4 (49-U14) — la démonstration ne touche qu'aux ENTRÉES (une copie).
     if (demoEscalier()) cs = consignesDeDemo(cs);
@@ -13862,7 +13871,9 @@
       surRoutine: gesteVoirLaRoutine(),
       surMenu: function () { ouvrirFeuilleMenuSeance(); }
     });
-    Rendu.rendreCoachQuiSeTait($('coach-se-tait'), !enEdition() && Seance.leCoachSeTait(seance) ? { surRemettre: remettreLeCoach } : null);
+    Rendu.rendreCoachQuiSeTait($('coach-se-tait'), enEdition() ? null : Seance.leCoachSeTait(seance) ? { surRemettre: remettreLeCoach } :
+      // Remis, mais l'exercice commencé sans lui a encore une série à faire : dire pourquoi il n'y a pas de conseil dessus.
+      seance.exercices.some(function (x) { return Seance.leCoachSeTait(seance, x.exercise_slug) && x.series.some(function (s) { return !s.validee_a; }); }) ? { surRemettre: null } : null);
     suivreLaMontre();
     // Lot 3 (changement 5) — « Terminer » aussi en bas de la liste ; absent là où le bandeau n'a pas le sien (« Terminé » du mode
     // Modifier, « Grouper avec… »), et « Enregistrer » en correction.

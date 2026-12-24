@@ -14,7 +14,10 @@ Maquette validée par Aurélien le 24/12/2026 (« Oui, la page d'abord »).
 5. Le silence est celui de la SÉANCE : gestes `coach_tait` et `coach_reprend` (`sessions.gestes`, sans exercice), une seule lecture, `Seance.leCoachSeTait`. L'app en tire l'intention du moment
    (`intentionDuMoment`), lue par la consigne, sa clé et le plan : exactement le silence de « Juste un carnet » (I13), pour cette séance.
 6. Ce n'est JAMAIS la marque `sans_coach` : les séries restent lues pour les charges suivantes.
-7. En haut de la séance : « Le coach se tait. » et « Remettre le coach ». Les séries déjà faites ne bougent pas.
+7. En haut de la séance : « Le coach se tait. » et « Remettre le coach ». Il revient sur les exercices pas encore commencés, avec les gestes qu'il fait au départ d'une séance
+   (semaine allégée, série de plus ou de moins, dégressive, reprise d'une figure, chauffes : `poserLesGestesDuCoach`). Un exercice qui a déjà une série faite reste muet jusqu'au bout
+   (`sauf`, dans le geste `coach_reprend`) : sinon un pari posé sur sa dernière série ferait juger, contre une consigne jamais montrée, celles qu'elle a faites sans lui. L'écran le dit
+   (« Le coach reprend à l'exercice suivant. ») tant qu'il y reste une série à faire.
 8. « Ajouter une activité » propose aussi les cours (yoga, pilates) : `Semaine.estSportOuCours`, lu par la liste et par l'étiquette « Activité » de l'historique. Le catalogue lit la colonne `famille`.
 
 Pas encore là : composer une séance isolée (il faut une règle par but) ; la souplesse ; la demande avec ses mots. La page ne les annonce pas.

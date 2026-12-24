@@ -10,8 +10,8 @@
  {
   "nom": "M-remettre-le-coach-ne-le-remet-pas",
   "fichier": "v2/js/seance.js",
-  "ancien": "dits[dits.length - 1].geste === 'coach_tait'",
-  "nouveau": "dits[0].geste === 'coach_tait'",
+  "ancien": "var dernier = dits[dits.length - 1];",
+  "nouveau": "var dernier = dits[0];",
   "banc": "aucun",
   "unitaires": ["tests/unit/v2-seance-libre.test.js"]
  },

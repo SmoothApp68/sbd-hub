@@ -33409,20 +33409,20 @@ const SETS_IMPORTES = [
     const routinesAvantSL = ROUTINES.splice(0, ROUTINES.length);
     const profilAvantSL = Object.assign({}, base.profiles[0]);
     const rendreLesBlocsSL = await retirerBlocsDeLAppareil();
-    CATALOGUE.push({ slug: 'sl-dc', nom: 'Developpe SL (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre',
-      muscles_primaires: ['pectoraux'], muscles_secondaires: ['triceps'], muscles_stabilisateurs: [], schema_mouvement: 'pousser_horizontal' });
+    [['sl-dc', 'Developpe SL (Barre)'], ['sl-dc2', 'Incline Suivant (Barre)']].forEach(([slug, nom]) => CATALOGUE.push({ slug, nom, mesure: 'charge_reps', charge: 'externe', equipement: 'barre',
+      muscles_primaires: ['pectoraux'], muscles_secondaires: ['triceps'], muscles_stabilisateurs: [], schema_mouvement: 'pousser_horizontal' }));
     const debutSL = new Date(Date.now() - 7 * 86400000), finSL = new Date(debutSL.getTime() + 3600000).toISOString();
     base.sessions = [{ id: 'sl-1', user_id: 'u-banc', titre: 'Avant', debut: debutSL.toISOString(), fin: finSL, statut: 'terminee', salle: null, note: null, routine_id: null, source: 'app' }];
-    base.sets = [1, 2, 3].map((r) => ({ id: 'sl-s' + r, session_id: 'sl-1', user_id: 'u-banc', exercise_slug: 'sl-dc', rang: r, type_serie: 'travail', charge_kg: 80, reps: 8,
-      ressenti: 'reste_2', validee_a: finSL, source: 'app' }));
+    base.sets = [1, 2, 3, 4, 5, 6].map((r) => ({ id: 'sl-s' + r, session_id: 'sl-1', user_id: 'u-banc', exercise_slug: r < 4 ? 'sl-dc' : 'sl-dc2', rang: r < 4 ? r : r - 3, type_serie: 'travail',
+      charge_kg: 80, reps: 8, ressenti: 'reste_2', validee_a: finSL, source: 'app' }));
     base.predictions = [];
     base.profiles[0] = Object.assign({}, PROFIL_BANC, { rythme_progression: 'normal', intention: 'progresser', phase: 'maintien', phase_depuis: null, cartes_semaine: null, priorites: null });
-    const lireSL = () => page.evaluate(() => {
-      const p = window.THPlan && window.THPlan.dernier && window.THPlan.dernier.plan, x = p && p.exercices.filter((q) => q.slug === 'sl-dc')[0];
+    const lireSL = (slug = 'sl-dc') => page.evaluate((slug) => {
+      const p = window.THPlan && window.THPlan.dernier && window.THPlan.dernier.plan, x = p && p.exercices.filter((q) => q.slug === slug)[0];
       const l = document.getElementById('coach-se-tait'), b = document.querySelector('.bloc-seance');
       return x ? { consigne: !!x.consigne, intention: p.intention, ligne: !!l.offsetParent,
         dit: [].slice.call(b.querySelectorAll('.consigne-dit, .consigne-heros')).map((n) => n.textContent.trim()).filter(Boolean) } : null;
-    });
+    }, slug);
     await seanceVide('.libre-noter');
     await ajouterExoSeance('SL');
     await attendreQue(() => lireSL().then((p) => !!p), 15000, 'planSL');
@@ -33438,7 +33438,11 @@ const SETS_IMPORTES = [
     await page.click('#coach-se-tait button');
     await attendreQue(() => lireSL().then((p) => p && p.intention === 'progresser'), 15000, 'remisSL');
     const remis = await lireSL();
-    ok('[SL] DISCRIMINANT — « Remettre le coach » : la consigne revient, la ligne part', remis.consigne === true && !remis.ligne, JSON.stringify(remis));
+    ok('[SL] « Remettre le coach » : la ligne part, et il reste muet sur l’exercice déjà fait sans lui', remis.consigne === false && !remis.ligne, JSON.stringify(remis));
+    await ajouterExoSeance('Incline Suivant');
+    await attendreQue(() => lireSL('sl-dc2').then((p) => !!p), 15000, 'suivantSL');
+    const suivant = await lireSL('sl-dc2');
+    ok('[SL] DISCRIMINANT — sur l’exercice suivant, la consigne est là', suivant.consigne === true, JSON.stringify(suivant));
     ok('[SL] aucun refus du faux serveur, aucune violation de la garde, aucune erreur de page',
       base.journal.filter((j) => j.op === 'refus').length === refusAvant && gardeBanc.violations === violationsAvant && erreurs.length === erreursAvant,
       JSON.stringify([base.journal.filter((j) => j.op === 'refus').slice(refusAvant), gardeBanc.liste.slice(-2), erreurs.slice(erreursAvant)]));

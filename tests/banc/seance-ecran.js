@@ -14368,6 +14368,15 @@ const SETS_IMPORTES = [
     const g2 = await etatM();
     ok('[M52] …et le menu du second n’agit que sur lui : le premier garde ses lignes',
       JSON.stringify(g2.blocs) === JSON.stringify(e1.blocs) && g2.blocs[0] === n0, JSON.stringify([n0, g2.blocs]));
+    // 24/12/2026 — « MACHINE PRISE » NE VAUT QUE POUR CE JOUR-LÀ : deux « Plus tard » et un frère plus haut, et la fin de séance ne propose rien pour la
+    // routine (elle disait « Frère Récent — ajouté » : « Reporter » aurait écrit le dépannage).
+    await page.click('#bandeau-seance .bandeau-fin');
+    await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
+    const finM = sp(await texte('#feuille-contenu'));
+    ok('[M52] DISCRIMINANT — la fin de séance s’ouvre', /Terminer/.test(finM), finM.slice(0, 120));
+    ok('[M52] DISCRIMINANT — après « Plus tard » et un frère de « Machine prise », la fin de séance ne dit aucun écart avec la routine',
+      !/s’écarte|ajouté|retiré|ordre des exercices/.test(finM), finM.slice(0, 200));
+    await fermerFeuille();
     await abandonner();
 
     // ── H. LE FAIT DU FRÈRE EST CELUI DE SA PAGE D'EXERCICE.

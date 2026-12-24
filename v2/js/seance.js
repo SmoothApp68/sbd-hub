@@ -1429,6 +1429,8 @@
     figuresRemplaceesPourLaReprise(seance).forEach(function (f) { places[f.slug] = f.de; racines[f.slug] = f.de; });
     // RESTÉS : les exercices arrivés par un geste et encore dans la séance. Les gestes ne disent pas si l'exercice quitté a disparu (rien de fait) ou s'il est resté
     // (des séries faites) : la séance le dit. Un exercice resté l'est depuis le DERNIER geste qui l'a fait arriver (`arrivee`) ; avant, c'était une autre venue, repartie.
+    // (`arrivee` ne voit que ces deux gestes : un exercice parti, puis revenu par un autre chemin (un essai de marche, le plafond) garde la lecture de sa venue d'avant,
+    // comme avant le 24/12 ; celui qui porte sa ligne de routine tient de toute façon sa propre ligne, `placeDe`.)
     var restes = {}, arrivee = {};
     ((seance && seance.exercices) || []).forEach(function (e) { if (arriveParUnGeste(e)) restes[e.exercise_slug] = true; });
     var gestes = gestesPropres(seance && seance.gestes).filter(function (g) {

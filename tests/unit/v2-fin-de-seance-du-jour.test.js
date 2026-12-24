@@ -360,6 +360,15 @@ describe('un exercice quitté ne tient plus de place : ajouté ensuite, la fin l
       const v = S.ecartsRoutine(finie(s), r);
       expect([dit(v), ecrit(v).slice(0, 3)]).toEqual([['ajoute curl_poulie'], TROIS]);
     });
+    test('un exercice arrivé par un geste qui PORTE sa ligne de routine (le plafond écrit la routine pendant la séance) tient sa propre ligne, quoi qu’un geste d’avant ait dit de son nom', () => {
+      // Machine prise sur le curl (poulie), retour au curl : la poulie est partie. Puis le plafond des triceps : la routine reçoit la poulie à la place des triceps, et
+      // la séance aussi (le même remplacement, sans geste « Remplacer », et l'exercice reçoit sa ligne). La poulie n'est plus le dépanneur du curl.
+      let s = S.remplacerExercice(depanner(depanner(neuve(r), 1, 'curl_poulie'), 1, 'curl'), 2, 'curl_poulie', id);
+      s = Object.assign({}, s, { exercices: s.exercices.map((e, i) => (i === 2 ? Object.assign({}, e, { routine_exercise_id: 'r-curl_poulie' }) : e)) });
+      const apres = Object.assign({}, r, { exercices: r.exercices.map((l, i) => (i === 2 ? Object.assign(ligne('curl_poulie'), { rang: 2 }) : l)) });
+      const v = S.ecartsRoutine(finie(s), apres);
+      expect([dit(v), ecrit(v)]).toEqual([[], TROIS.slice(0, 2).concat([['r-curl_poulie', 'curl_poulie', 90, null]])]);
+    });
     test('un brouillon d’avant la clé `place_de` : ses exercices se lisent « ajoutés », la fin propose et la personne décide (rien ne s’écrit seul)', () => {
       const s = finie(depanner(neuve(r), 1, 'curl_poulie'));
       const ancien = Object.assign({}, s, { exercices: s.exercices.map((e) => { const c = Object.assign({}, e); delete c.place_de; return c; }) });

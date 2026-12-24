@@ -186,6 +186,18 @@ describe('le câblage d’`app.js`', () => {
     expect(b.poses).toEqual([{ cartes_semaine: { 'question:supersets': { vu: JOUR } } }]);
     expect(b.ctx.faitEquilibre.texte).toBe(Q.QUESTIONS_ECARTEES);
   });
+  test('⚠️ DISCRIMINANT — la ligne du profil et ce qui attend d’être envoyé s’écrivent en UNE fois : l’app fermée entre les deux perdait le geste', () => {
+    const ecritures = [], ctx = { Cache: { ecrireMetas: (l) => { ecritures.push(l.map((x) => x[0])); return new Promise(() => {}); } },   // la fin de l'écriture n'arrive jamais : l'app s'est fermée
+      CLE_PROFIL: 'profil', CLE_PROFIL_ENVOI: 'profil-a-envoyer', profil: { id: 'A' }, profilAEnvoyer: { sexe: 'femme' }, profilEnvoiLu: true };
+    vm.createContext(ctx);
+    vm.runInContext(extraire('sauverProfilLocal'), ctx);
+    ctx.sauverProfilLocal();
+    expect(ecritures).toEqual([['profil', 'profil-a-envoyer']]);
+    // L'attente jamais lue ne s'efface pas : seule la ligne s'écrit.
+    ctx.profilAEnvoyer = false; ctx.profilEnvoiLu = false;
+    ctx.sauverProfilLocal();
+    expect(ecritures[1]).toEqual(['profil']);
+  });
   test('⚠️ DISCRIMINANT — « Annuler » n’efface pas une autre réponse de carte donnée entre-temps (R95-1)', async () => {
     for (const geste of ['repondre', 'plusTard']) {
       const b = bac({ cartes_semaine: { 'question:sexe': { tard: '2026-01-01', fois: 1 } } });

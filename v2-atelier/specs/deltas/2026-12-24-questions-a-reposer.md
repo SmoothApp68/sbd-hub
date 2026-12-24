@@ -30,6 +30,8 @@ deux ; jamais un débutant). En « Juste un carnet », seulement une fiche marqu
   **Conventions [K]** : aucune source trouvée. À ne jamais dire prouvées.
 - « Répondre » ouvre les écrans du questionnaire, seulement ceux-là. Rien n'est coché d'avance. « Je préfère ne pas le dire » est une réponse. « Passer cette question, ne plus me
   la poser » là où aucune réponse ne le dit déjà. Le retour du téléphone sur la première question ferme sans rien noter.
+- La ligne du profil et ce qui attend d'être envoyé s'écrivent sur le téléphone en une seule fois (`Cache.ecrireMetas`) : en deux fois, l'app fermée entre
+  les deux perdait la réponse, pour tout réglage du Profil.
 - Une écriture par question, par la file du profil, hors ligne compris. « Noté. Tout se change dans ton Profil. », avec « Annuler ».
 
 ## Ce qui s'écrit

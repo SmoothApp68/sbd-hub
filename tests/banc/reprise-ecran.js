@@ -300,6 +300,15 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       c = await b.carte();
       verifier(c.cle === 'questions', '⚠️ « Annuler » rend tout : la carte est de retour', JSON.stringify(c));
       verifier(dessinAvant === await dessin(), '⚠️ et le dessin d’avant avec elle', String(await dessin()));
+      // ⚠️ Un disque lent : la page n'apprend la fin d'une écriture que 250 ms plus tard. L'app rouverte aussitôt perdait le geste (la ligne et l'attente s'écrivaient en deux fois).
+      await b.page.evaluate(() => {
+        const ouvrir = IDBDatabase.prototype.transaction, fin = Object.getOwnPropertyDescriptor(IDBTransaction.prototype, 'oncomplete');
+        IDBDatabase.prototype.transaction = function (m, mode) {
+          const t = ouvrir.apply(this, arguments);
+          if (mode === 'readwrite') Object.defineProperty(t, 'oncomplete', { set(f) { fin.set.call(t, (e) => { setTimeout(() => { if (f) f.call(t, e); }, 250); }); }, get() { return fin.get.call(t); } });
+          return t;
+        };
+      });
       verifier(/dans 7 jours/.test(await b.repondre(/^Plus tard$/) || ''), '« Plus tard » dit quand elle revient');
       await b.photo('H5-plus-tard');
       await b.accueil();

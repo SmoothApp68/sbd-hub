@@ -23274,9 +23274,11 @@
 
   async function sauverProfilLocal() {
     try {
-      await Cache.ecrireMeta(CLE_PROFIL, profil);
-      if (!profilEnvoiLu && !profilAEnvoyer) return;
-      await Cache.ecrireMeta(CLE_PROFIL_ENVOI, profilAEnvoyer);
+      // 24/12/2026 — la ligne ET ce qui attend d'être envoyé partent dans la même écriture : en deux fois, l'app fermée entre les deux perdait le geste (la ligne
+      // du serveur, sans lui, remplaçait celle du téléphone à l'ouverture suivante).
+      var lignes = [[CLE_PROFIL, profil]];
+      if (profilEnvoiLu || profilAEnvoyer) lignes.push([CLE_PROFIL_ENVOI, profilAEnvoyer]);
+      await Cache.ecrireMetas(lignes);
     } catch (e) { /* rien à faire : la copie réseau reste la référence */ }
   }
 

@@ -15,7 +15,7 @@ describe('pages publiques', () => {
     G.PAGES.forEach((p) => {
       const html = lire(p.chemin + '.html');
       M.page(p.cle).blocs.forEach((b) => {
-        expect(decoder(html)).toContain(b.texte);
+        expect(decoder(html.replace(/<\/?a\b[^>]*>/g, ''))).toContain(b.texte);
         if (b.titre) expect(decoder(html)).toContain(b.titre);
       });
     });

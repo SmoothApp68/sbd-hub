@@ -46,11 +46,11 @@ describe('seancesNonLues — la dernière séance neutre est nommée, avec sa ra
   });
 
   const CAS = [
-    ['sans coach', { kg: 95, extra: { sans_coach: true } }, undefined, 'sans_coach', 'Ta séance du 26 janv. (sans coach) n’est pas lue.'],
-    ['J’ai mal (donnée d’avant : lue comme « sans coach »)', { kg: 95, extra: { douleur: true } }, undefined, 'sans_coach', 'Ta séance du 26 janv. (sans coach) n’est pas lue.'],
-    ['décharge', { kg: 95 }, { periodesAllegees: [{ debut: '2026-01-26', fin: '2026-01-26' }] }, 'decharge', 'Ta séance du 26 janv. (décharge) n’est pas lue.'],
-    ['série hors calcul', { kg: 95, extra: { hors_calcul: true } }, undefined, 'hors_calcul', 'Ta séance du 26 janv. (hors calcul) n’est pas lue.'],
-    ['chauffe seule', { kg: 60, extra: { type_serie: 'echauffement' } }, undefined, 'sans_serie', 'Ta séance du 26 janv. (aucune série comptée) n’est pas lue.']
+    ['sans coach', { kg: 95, extra: { sans_coach: true } }, undefined, 'sans_coach', 'Je laisse de côté ta séance du 26 janv. (sans coach).'],
+    ['J’ai mal (donnée d’avant : lue comme « sans coach »)', { kg: 95, extra: { douleur: true } }, undefined, 'sans_coach', 'Je laisse de côté ta séance du 26 janv. (sans coach).'],
+    ['décharge', { kg: 95 }, { periodesAllegees: [{ debut: '2026-01-26', fin: '2026-01-26' }] }, 'decharge', 'Je laisse de côté ta séance du 26 janv. (décharge).'],
+    ['série hors calcul', { kg: 95, extra: { hors_calcul: true } }, undefined, 'hors_calcul', 'Je laisse de côté ta séance du 26 janv. (non comptée).'],
+    ['chauffe seule', { kg: 60, extra: { type_serie: 'echauffement' } }, undefined, 'sans_serie', 'Je laisse de côté ta séance du 26 janv. (rien de compté).']
   ];
   CAS.forEach(([nom, quatrieme, opt, cause, phrase]) => {
     test(`4e séance « ${nom} » : le gris reste sur le 19 janv., la phrase nomme le 26 janv. et sa raison, la consigne est celle d’avant`, () => {
@@ -78,16 +78,16 @@ describe('seancesNonLues — la dernière séance neutre est nommée, avec sa ra
     const r = calcul(g);
     expect(jours(r)[0]).toMatch(/sans_coach$/);
     expect(r.nonLues).toHaveLength(5);
-    expect(esp(M.pourquoiNonLues(r.nonLues))).toBe('Tes séances du 26 janv., du 23 janv., du 20 janv. et d’autres (sans coach) ne sont pas lues.');
+    expect(esp(M.pourquoiNonLues(r.nonLues))).toBe('Je laisse de côté tes séances du 26 janv., du 23 janv., du 20 janv. et d’autres (sans coach).');
     const deux = calcul(histoire(TROIS.concat([{ kg: 95, extra: { sans_coach: true } }, { kg: 95, extra: { douleur: true } }]), 5));
-    expect(esp(M.pourquoiNonLues(deux.nonLues))).toBe('Tes séances du 25 janv. et du 20 janv. (sans coach) ne sont pas lues.');
+    expect(esp(M.pourquoiNonLues(deux.nonLues))).toBe('Je laisse de côté tes séances du 25 janv. et du 20 janv. (sans coach).');
   });
 
   test('jour sans : le zéro et la séance légère sont nommés, la consigne est celle du retour', () => {
     const r = calcul(histoire([{ kg: 100 }, { kg: 100 }, { kg: 100 }, { kg: 100, reps: [0, 0, 0] }, { kg: 90 }], 5));
     expect(r.consigne.etat).toBe('retour_jour_sans');
     expect(jours(r)).toEqual(['2026-01-25 jour_sans', '2026-01-20 jour_sans']);
-    expect(esp(M.pourquoiNonLues(r.nonLues))).toBe('Tes séances du 25 janv. et du 20 janv. (jour sans) ne sont pas lues.');
+    expect(esp(M.pourquoiNonLues(r.nonLues))).toBe('Je laisse de côté tes séances du 25 janv. et du 20 janv. (jour sans).');
   });
 
   test('une séance de la même zone ET récente est lue : jamais nommée', () => {
@@ -105,7 +105,7 @@ describe('seancesNonLues — la zone du plan écarte une séance plus récente (
     const r = calcul(histoire([R1, R2]), { zonePlan: 'hypertrophie', zonesDeRoutine: ZONES });
     expect(dateDuGris(r)).toBe('2026-01-05');
     expect(jours(r)).toEqual(['2026-01-12 autre_routine']);
-    expect(esp(M.pourquoiNonLues(r.nonLues))).toBe('Ta séance du 12 janv. (autre routine) n’est pas lue.');
+    expect(esp(M.pourquoiNonLues(r.nonLues))).toBe('Je laisse de côté ta séance du 12 janv. (autre routine).');
   });
   test('une autre zone (zone faite : médiane des reps) : « autre zone »', () => {
     const r = calcul(histoire([{ kg: 90, reps: [9, 9, 9, 9] }, { kg: 90, reps: [4, 4, 4] }]), { zonePlan: 'hypertrophie', zonesDeRoutine: {} });
@@ -142,7 +142,7 @@ describe('I280 — le plan dit la séance sautée, et la vérifie', () => {
     const r = calcul(G);
     const p = planDe(r);
     const x = p.exercices[0];
-    expect(esp(x.pourquoi.nonLues)).toBe('Ta séance du 26 janv. (sans coach) n’est pas lue.');
+    expect(esp(x.pourquoi.nonLues)).toBe('Je laisse de côté ta séance du 26 janv. (sans coach).');
     expect(x.nonLues.map((q) => q.jour)).toEqual(['2026-01-26']);
     const dite = x.phrases.filter((q) => q.ou === 'pourquoi.nonLues');
     expect(dite).toHaveLength(1);

@@ -120,7 +120,7 @@ describe('le plan : la tête courte et le « Pourquoi ? » disent la même déch
   test('décharge non lue : la tête garde le fait daté, le « Pourquoi ? » nomme la séance, aucune erreur de plan', () => {
     const { e, p } = plan(NL);
     const x = p.exercices[0];
-    expect(esp(x.pourquoi.nonLues)).toBe('Ta séance du 1er déc. (décharge) n’est pas lue.');
+    expect(esp(x.pourquoi.nonLues)).toBe('Je laisse de côté ta séance du 1er déc. (décharge).');
     expect(esp(x.entete.court)).toBe('Avant ta décharge, le 24 nov. : 125 kg × 5, 5, 5, 5. Tu restes là.');
     expect(x.entete.court).toBe(M.grisCourt(x.consigne, e.seance.debut, NL));
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);

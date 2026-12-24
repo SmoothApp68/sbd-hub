@@ -3285,7 +3285,7 @@
     var apresBascule = Pv !== null && Pv < P;
     var restes = apresBascule
       ? L.series.filter(function (s) {
-          return estRole(s, ROLES_RESTE) && nombre(s.charge_kg) === Pv;
+          return estRole(s, ROLES_RESTE) && nombre(s.charge_kg) === Pv && !Modele().estZeroDeTravail(s);   // R76-1 : une série à 0 rep n'est pas une série « restée dessous » à faire monter
         })
       : [];
 
@@ -16471,7 +16471,7 @@
   // `jugees` : les séances telles que la consigne les a jugées, DANS la zone du plan (une séance peut voter dans l'histoire mêlée et être neutre ici) ;
   // `zonesDeRoutine` : `{ routine_id: zone }`. Rend `[{ debut, jour, cause }]` (la plus récente d'abord), ou `null` si rien n'est sauté.
   var CAUSES_NON_LUES = { sans_coach: 'sans coach', decharge: 'décharge', reprise: 'reprise', jour_sans: 'jour sans', autre_routine: 'autre routine',
-    autre_zone: 'autre zone', hors_calcul: 'hors calcul', sans_serie: 'aucune série comptée' };
+    autre_zone: 'autres répétitions', hors_calcul: 'non comptée', sans_serie: 'rien de compté' };
   function seancesNonLues(groupes, contrat, horsZone, consigne, avant, zonesDeRoutine, jugees) {
     var f = consigne && consigne.fondement ? consigne.fondement : null;
     var lue = f && f.date ? instant(f.date) : null, coupure = instant(avant);
@@ -16502,27 +16502,27 @@
     sorties.sort(function (a, b) { return b.t - a.t; });
     return sorties.map(function (x) { return { debut: x.debut, jour: x.jour, cause: x.cause }; });
   }
-  // La phrase : un fait par raison, la séance la plus récente d'abord. « Ta séance du 26 janv. (sans coach) n'est pas lue. » ;
-  // plusieurs séances d'une même raison : « Tes séances du 26 janv. et du 24 janv. (autre zone) ne sont pas lues. » (au plus trois dates, puis « et d’autres »).
+  // La phrase : UNE pour toutes les raisons, en mots de salle (24/12/2026), la séance la plus récente d'abord. « Je laisse de côté ta séance du 26 janv. (sans coach). » ;
+  // « Je laisse de côté tes séances du 26 janv. et du 24 janv. (autres répétitions) et du 20 janv. (jour sans). » (au plus trois dates par raison, puis « d’autres »).
   // Les dates passent par `Modele.jourCourt`, DÉCLARÉES (`non_lue.<rang>`, I26) : jamais écrites à la main.
   var NON_LUES_DATES_MAX = 3;
   function pourquoiNonLues(nonLues) {
     if (!Array.isArray(nonLues) || !nonLues.length) return null;
-    var ordre = [], parCause = {};
+    var ordre = [], parCause = {}, total = 0;
     nonLues.forEach(function (x, i) {
       if (!CAUSES_NON_LUES[x.cause] || !x.jour) return;
       if (!parCause[x.cause]) { parCause[x.cause] = []; ordre.push(x.cause); }
       parCause[x.cause].push({ jour: x.jour, rang: i });
+      total++;
     });
-    var phrases = ordre.map(function (cause) {
+    if (!total) return null;
+    var groupes = ordre.map(function (cause) {
       var l = parCause[cause];
       var dites = l.slice(0, NON_LUES_DATES_MAX).map(function (x) { return 'du ' + Modele().jourCourt(x.jour, cite(FAIT, { quoi: 'non_lue.' + x.rang })); });
-      var reste = l.length - dites.length;
-      var liste = Modele().enumerer(reste > 0 ? dites.concat(['d\u2019autres']) : dites);
-      var seul = l.length === 1;
-      return (seul ? 'Ta séance ' : 'Tes séances ') + liste + ' (' + CAUSES_NON_LUES[cause] + ') ' + (seul ? 'n\u2019est pas lue.' : 'ne sont pas lues.');
+      var liste = Modele().enumerer(l.length > dites.length ? dites.concat(['d\u2019autres']) : dites);
+      return liste + ' (' + CAUSES_NON_LUES[cause] + ')';
     });
-    return phrases.length ? phrases.join(' ') : null;
+    return 'Je laisse de côté ' + (total === 1 ? 'ta séance ' : 'tes séances ') + Modele().enumerer(groupes) + '.';
   }
   // Le constat : un fait. `cible` peut manquer (pas de routine, pas de dernière fois).
   function phraseConstatReculs(reps, cible) {

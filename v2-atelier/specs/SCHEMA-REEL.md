@@ -158,6 +158,7 @@ en base) ; lecture seule de ses lignes depuis `v2_064`. Non détaillées ici.
 | `programme_construit_dossier` | text | oui |  | programme_construit_dossier IS NULL OR programme_construit_dossier = btrim(programme_construit_dossier) AND char_length(programme_construit_dossier) >= 1 AND char_length(programme_construit_dossier) <= 40 |  |
 | `programme_construit_le` | timestamptz | oui |  |  |  |
 | `carte_cycles_le` | timestamptz | oui |  |  |  |
+| `format_semaine` | text | oui |  | format_semaine IS NULL OR format_semaine ~ '^[a-z0-9_]{1,40}$' | Format de la semaine choisi (v2_191) : une clé des formats du programme ; NULL = le format conseillé. |
 | `jeu_actif` | bool | NOT NULL | true |  | Jeu V1 (JEU-V1.md) : l'interrupteur « Activer le jeu ». Éteint, le jeu disparaît sans rien perdre : tout se recalcule. |
 | `compte_prive` | bool | NOT NULL | true |  |  |
 | `jeu_niveau` | int4 | oui |  |  |  |

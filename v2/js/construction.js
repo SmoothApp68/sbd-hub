@@ -151,7 +151,22 @@
   // Le temps à remplir : la cible du raccourci ; sans elle (« J'ai de la marge »), la durée déclarée ; sans durée, le défaut du remplissage.
   // `construireAvecFaits` rend aussi les faits de la construction (`ecarts` : les cibles pas tenues ; `repere` : les muscles sous le repère bas ; `priorites` : ce que
   // chaque priorité a reçu), jamais une alerte ; `construireLeProgramme` rend les seules routines.
+  // 24/12/2026 — la promesse des séries passe avant le jour pur : si des jours purs (pousser / tirer / jambes) laissent un muscle plus bas sous sa plage que des jours
+  // mêlés (priorité, séance courte), le programme garde ses jours mêlés.
   function construireAvecFaits(catalogue, entree, ctx) {
+    var pur = construireUne(catalogue, entree, ctx), cibles = racine.THCibles.ciblesPour(entree || {});
+    if (!cibles || !pur.routines.some(function (rt) { return liste(rt.exercices).some(function (l) { return l.jourPur; }); })) return pur;
+    var sous = function (rts) {
+      var r = {};
+      racine.THCibles.ecartsDe(rts, cibles, catalogue).forEach(function (x) { if (x.valeur < x.min - EPS) r[x.groupe] = x.valeur; });
+      return r;
+    };
+    var manques = sous(pur.routines);
+    if (!Object.keys(manques).length) return pur;
+    var mele = construireUne(catalogue, Object.assign({}, entree, { joursMeles: true }), ctx), avec = sous(mele.routines);
+    return Object.keys(manques).some(function (g) { return !(g in avec) || avec[g] > manques[g] + EPS; }) ? mele : pur;
+  }
+  function construireUne(catalogue, entree, ctx) {
     var Generateur = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles, e = entree || {};
     var routines = Generateur.generer(catalogue, entree), faits = null, tableDepart = routines;
     var cible = typeof ctx.cible === 'number' ? ctx.cible : null, declaree = Number(ctx.declaree) > 0 ? Number(ctx.declaree) : null;
@@ -191,7 +206,13 @@
     finie = Cibles.equilibrerLaSemaine(finie, regard);
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
     s.manques.forEach(function (x) { if (x.cause === 'plein') x.series = Cibles.seriesDirectes(finie, x.zone, catalogue); });
+    // Une zone que la suite a fini par servir (repère bas) a reçu des séries : rien à dire.
+    if (faits && faits.priorites) faits.priorites.manques = faits.priorites.manques.filter(function (x) {
+      return x.cause === 'seche' || x.cause === 'plein' || !(Cibles.seriesDirectes(finie, x.zone, catalogue) > Cibles.seriesDirectes(s.routines, x.zone, catalogue));
+    });
     if (faits && faits.ecarts) faits.ecarts = Cibles.ecartsDe(finie, cibles, catalogue);
+    // La phrase des priorités coupées se décide sur la semaine FINIE, à la durée que lit `phraseDuDepassement` : jamais « j'ai gardé ta limite » devant une séance qui la dépasse.
+    if (faits && faits.priorites && faits.priorites.coupees) faits.priorites.depasse = finie.some(function (rt) { return Math.round(Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) / 60) > cible; });
     if (cibles) faits = Object.assign({}, faits, { repere: repereBas(finie, cibles, aRemplir, catalogue, entree, ctx) });
     // 23/12/2026 — sans table de volume (Force, Forme), un muscle que la limite de temps fait passer sous le repère bas se dit aussi.
     else if (cible !== null) faits = Object.assign({}, faits, { coupe: perdusSousLeRepere(avantCoupe, finie, catalogue), cible: cible });
@@ -444,7 +465,8 @@
   function phraseDesPriorites(faits) {
     var p = faits && faits.priorites, coupees = (p && p.coupees) || [], nommer = nommerLesZones;
     var enSeche = (p ? p.manques : []).filter(function (x) { return x.cause === 'seche'; }), manques = (p ? p.manques : []).filter(function (x) { return x.cause !== 'seche'; });
-    var coupe = coupees.length ? 'Priorité ' + nommer(coupees) + ' : tout ne tient pas en ' + racine.THModele.dureeEnMinutes(p.minutes) + ', j\u2019ai gardé ta limite et retiré des séries.' : null;
+    var coupe = !coupees.length ? null : 'Priorité ' + nommer(coupees) + ' : ' + (p.depasse ? 'j\u2019ai déjà retiré des séries.'
+      : 'tout ne tient pas en ' + racine.THModele.dureeEnMinutes(p.minutes) + ', j\u2019ai gardé ta limite et retiré des séries.');
     if (enSeche.length) coupe = (coupe ? coupe + ' ' : '') + 'Priorité ' + nommer(enSeche.map(function (x) { return x.zone; })) + ' : en sèche, je garde toutes tes séries, je n\u2019en ajoute pas.';
     if (!manques.length) return coupe;
     var noms = nommer(manques.map(function (x) { return x.zone; }));

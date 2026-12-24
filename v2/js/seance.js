@@ -1360,6 +1360,15 @@
     var exos = (seance && seance.exercices) || [];
     var sortie = [];
     var places = placesTenuesPourLeJour(seance);
+    // 24/12/2026 (relecture) — UNE LIGNE NE SE TIENT QU'UNE FOIS : par son propre exercice, s'il est dans la séance À SA PLACE ; sinon par le premier qui tient sa place
+    // pour ce jour-là. « Présent dans la séance » ne suffisait pas : A, dont la machine s'est libérée, peut y tenir la place de B (machine prise A vers X, puis B vers A) ;
+    // X tient alors toujours celle de A, et la routine reste A, B. Lu sans cela, X était écarté et la fin disait « A, retiré ».
+    var tenues = {};
+    exos.forEach(function (e) {
+      if (!e || e.ajout) return;
+      var s = e.exercise_slug;
+      if (e.routine_exercise_id || !Object.prototype.hasOwnProperty.call(places, s) || places[s] === s) tenues[s] = true;
+    });
     exos.forEach(function (exo) {
       if (!exo || exo.ajout) return;
       // Seulement l'exercice arrivé en séance : celui de la routine qui porte le même nom tient sa propre ligne.
@@ -1368,8 +1377,8 @@
       // séance ne peut pas se lire « retiré »).
       if (origine === exo.exercise_slug) { sortie.push(Object.assign({}, exo, { place_du_jour: true })); return; }
       if (origine) {
-        // L'exercice de la routine resté dans la séance (des séries faites avant la machine prise, « Reprendre ma figure ») tient lui-même sa ligne.
-        if (!exos.some(function (e) { return e && e.exercise_slug === origine; })) sortie.push(Object.assign({}, exo, { exercise_slug: origine, place_du_jour: true }));
+        // L'exercice de la routine resté dans la séance À SA PLACE (des séries faites avant la machine prise, « Reprendre ma figure ») tient lui-même sa ligne.
+        if (!tenues[origine]) { tenues[origine] = true; sortie.push(Object.assign({}, exo, { exercise_slug: origine, place_du_jour: true })); }
         return;
       }
       // 23/12/2026 — « Essayer une rep » : l'essai n'est un écart avec la routine que si une rep est passée.

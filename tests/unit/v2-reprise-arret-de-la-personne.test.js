@@ -53,11 +53,11 @@ describe('l’arrêt auquel le « Oui » répond (`Moteur.arretDuOui`) : la coup
   test('le profil le donne à la prudence avec le jour du « Oui », quand il connaît les séances ; sans elles, le jour seul', () => {
     const p = { anciennete: '3_a_5_ans', objectif: 'muscle', cartes_semaine: { reprise_douce: { r: 'oui', le: OUI } } };
     const jour = new Date(midi(RETOUR));
-    expect(Profil.prudenceDuProfil(p, jour, ['2026-10-17', AVANT].map(midi)).douceArret).toEqual({ avant: AVANT, retour: null });
-    expect('douceArret' in Profil.prudenceDuProfil(p, jour)).toBe(false);
-    expect('douceArret' in Profil.prudenceDuProfil(Object.assign({}, p, { cartes_semaine: {} }), jour, ['2026-10-17', AVANT].map(midi))).toBe(false);
-    // La prudence figée d'une séance (relue du brouillon) garde l'arrêt tel quel.
-    expect(M.prudenceEffective(false, Object.assign(M.prudenceDeMontee({ debutant: false }), { douceDepuis: OUI, douceArret: ARRET })).douceArret).toEqual(ARRET);
+    expect(Profil.prudenceDuProfil(p, jour, ['2026-10-17', AVANT].map(midi)).douces).toEqual([{ depuis: OUI, arret: { avant: AVANT, retour: null } }]);
+    expect(Profil.prudenceDuProfil(p, jour).douces).toEqual([{ depuis: OUI, arret: null }]);
+    expect('douces' in Profil.prudenceDuProfil(Object.assign({}, p, { cartes_semaine: {} }), jour, ['2026-10-17', AVANT].map(midi))).toBe(false);
+    // La prudence figée d'une séance AVANT le 24/12 (relue du brouillon : UN « Oui », `douceDepuis` et `douceArret`) reste lue, l'arrêt tel quel.
+    expect(M.prudenceEffective(false, Object.assign(M.prudenceDeMontee({ debutant: false }), { douceDepuis: OUI, douceArret: ARRET })).douces).toEqual([{ depuis: OUI, arret: ARRET }]);
   });
 });
 

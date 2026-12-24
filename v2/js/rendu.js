@@ -9774,6 +9774,40 @@
     cible.appendChild(retour);
   }
 
+  // « Format de la semaine » depuis le Profil : Avant / après, une ligne par séance, l'ancienne à gauche. Aucune règle ici.
+  function rendreAvantApresFormat(cible, vue) {
+    vider(cible);
+    var v = vue || {};
+    cible.appendChild(el('div', 'feuille-t', 'Avant / après'));
+    var grille = el('div', 'fmt-avant-apres');
+    grille.appendChild(el('span', 'fmt-col-titre', v.titreAvant));
+    grille.appendChild(el('span', 'fmt-col-titre', v.titreApres));
+    var colonnes = [v.avant || [], v.apres || []];
+    for (var i = 0; i < Math.max(colonnes[0].length, colonnes[1].length); i++) {
+      colonnes.forEach(function (c) {
+        var cellule = el('div', 'fmt-case');
+        if (c[i]) {
+          cellule.appendChild(el('span', 'ap-nom', c[i].nom));
+          cellule.appendChild(el('span', 'ap-pourquoi fmt-ligne', c[i].exercices.join(' \u00b7 ')));
+        }
+        grille.appendChild(cellule);
+      });
+    }
+    cible.appendChild(grille);
+    cible.appendChild(el('p', 'q-voix apercu-voix', v.aide));
+    if (v.erreur) cible.appendChild(el('p', 'erreur', v.erreur));
+    var oui = el('button', 'principal bloc-large', 'Remplacer mes séances');
+    oui.type = 'button';
+    oui.disabled = !!v.enCours;
+    oui.addEventListener('click', function () { if (v.surRemplacer) v.surRemplacer(); });
+    cible.appendChild(oui);
+    var non = el('button', 'discret bloc-large', v.libelleGarder || 'Garder mon programme');
+    non.type = 'button';
+    non.disabled = !!v.enCours;
+    non.addEventListener('click', function () { if (v.surGarder) v.surGarder(); });
+    cible.appendChild(non);
+  }
+
   function rendreApercuProgramme(cible, vue) {
     var construitOuvert = resteOuvert(cible, '.ap-construit');
     vider(cible);
@@ -14597,7 +14631,7 @@
     rendreFeuilleProgramme: rendreFeuilleProgramme,
     rendreFeuilleSeancesQuiReviennent: rendreFeuilleSeancesQuiReviennent,
     rendreApercuProgramme: rendreApercuProgramme,
-    rendreChoixFormat: rendreChoixFormat,
+    rendreChoixFormat: rendreChoixFormat, rendreAvantApresFormat: rendreAvantApresFormat,
     rendreFeuilleEcartes: rendreFeuilleEcartes,
     rendreFeuilleSalle: rendreFeuilleSalle,
     rendreFeuilleElastique: rendreFeuilleElastique,

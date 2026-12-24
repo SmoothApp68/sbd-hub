@@ -100,6 +100,23 @@ describe('REP-3 — deux coupures : la réponse à la seconde ne réécrit pas l
   });
 });
 
+// Trouvé sur des vies tirées au hasard, à six coupures. Chaque « Oui » fait rejouer la consigne de sa séance de retour, sur un historique où les reprises d'avant sont DÉJÀ
+// marquées. Ce rejeu ne lit que CE « Oui » : avec tous les « Oui » du profil, les reprises d'avant se relisaient une seconde fois sur des séances déjà neutres, leur
+// première séance n'était plus retrouvée, et une reprise fermée par des reps manquées restait ouverte.
+describe('trois reprises à la suite : chaque retour se rejoue avec SON « Oui », sur les reprises d’avant déjà lues', () => {
+  const VIE = [['2026-01-05', 100, 7], ['2026-01-12', 100, 6], ['2026-01-19', 100, 7], ['2026-03-10', 80, 7, 'reste_2'], ['2026-04-15', 90, 7, 'reste_2'],
+    ['2026-04-22', 90, 8, 'reste_0'], ['2026-05-28', 80, 8, 'reste_0'], ['2026-06-04', 80, 7, null]];
+  const h = VIE.map((v, i) => ({ seance: { id: 'v' + i, debut: midi(v[0]) },
+    series: [0, 1, 2].map((j) => ({ id: 'v' + i + '-' + j, session_id: 'v' + i, rang: j, charge_kg: v[1], reps: v[2], rpe: null, ressenti: v[3] || null, type_serie: 'travail', validee_a: midi(v[0]), exercise_slug: 'x' })) }));
+  const p = profil({ reprises_douces: { '2026-01-19': { r: 'oui', le: '2026-03-09' }, '2026-03-10': { r: 'oui', le: '2026-04-15' }, '2026-04-22': { r: 'oui', le: '2026-05-28' } } });
+  test('DISCRIMINANT — la troisième reprise finit à 80 kg × 7 (une rep sous la visée) : après un nouvel arrêt sans réponse, le coach repart de 80 kg × 7 (il rendait 90 kg × 8)', () => {
+    expect(lu(consigne(h, '2026-07-19', p))).toEqual(['reprise_courte', 80, 7]);
+  });
+  test('et la séance d’avant restait bien une séance de la reprise : 80 kg × 8 demandés le 4 juin', () => {
+    expect(lu(consigne(h.slice(0, 7), '2026-06-04', p))).toEqual(['reprise_longue', 80, 8]);
+  });
+});
+
 // Trouvé en rejouant des vies entières (une vie de 135 séances, deux « Oui » : 17 minutes au lieu de 8). Chaque « Oui » fait rejouer la consigne de sa séance de retour ;
 // la première écriture y relisait tous les « Oui » d'avant, et le calcul doublait à chaque « Oui » de l'année. Le temps ne se teste pas (il dépend de la machine) : on compte
 // les lectures de « cette séance vote-t-elle ? », qui suivent le nombre de consignes calculées.

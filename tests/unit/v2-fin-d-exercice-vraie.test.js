@@ -42,3 +42,13 @@ test('⚠️ deux séries à 0 rep ne « tiennent » pas', () => {
   expect(v).not.toMatch(/tient/);
   expect(v).toBe('Aujourd\'hui : 27,5 kg × 0, 0.');
 });
+test('⚠️ une série à 0 rep en plus : la séance se dit, jamais « Cible faite »', () => {
+  const l = { etat: 'progression', ligne: { charge: 25, vise: 10 }, haut: null, n: 2, niveau: 10, fondement: { seance: [sr(25, 10), sr(25, 10)], reps: [10, 10], date: '2026-10-01T10:00:00Z' } };
+  expect(verdict(l, [sr(25, 10), sr(25, 10)], [[25, 10], [25, 10], [25, 0]])).toBe('Aujourd\'hui : 25 kg × 10, 10, 0.');
+  expect(verdict(l, [sr(25, 10), sr(25, 10)], [[25, 10], [25, 10]])).toBe('Cible faite : 25 kg × 10, 10.');
+});
+test('⚠️ une seule série, et c’était le test : jamais « Pas encore … pour une cible » que l’écran n’a pas montrée', () => {
+  const fait = [sr(25, 8)], ap = { niveau: 8 };
+  expect(verdict(Object.assign({ n: 2 }, TEST), fait, [[25, 8]], ap)).toMatch(/^Pas encore/);
+  expect(verdict(Object.assign({ n: 2, uneSerie: true }, TEST), fait, [[25, 8]], ap)).toBe('Aujourd\'hui : 25 kg × 8.');
+});

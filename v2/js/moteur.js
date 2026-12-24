@@ -8332,6 +8332,8 @@
     var k = haut ? (nombre(haut.k) === null ? 1 : nombre(haut.k)) : 0;
     var nL = n - k;
     if (nL < 1) return neutre;
+    // Une seule série, et c'était le test : la ligne n'a jamais été demandée (« Pas encore : 80 kg × 3 pour une cible de 5 » quand l'écran disait 82,5 kg × 3).
+    if (haut && uneSerie(cAvant)) return neutre;
     var ap = cApres.fondement || {};
     var jour = Array.isArray(seriesDuJour) && seriesDuJour.length ? seriesDuJour : parRole(ap.seance, ROLES_VOTANTS);
     if (!jour.length) return neutre;
@@ -8353,7 +8355,8 @@
     var sous = couvertes.filter(function (r) { return r < vise; });
     if (niveau >= vise) {
       // Une chute (plus d'une rep sous la cible) : le niveau l'écarte, le verdict ne la juge pas.
-      if (couvertes.some(function (r) { return r < vise - 1; })) return rendu;
+      // Une série à 0 rep non plus, même en plus des séries couvertes (« 80 kg × 5, 6, 0 » pour une cible de 5) : elle n'est pas « tolérée ».
+      if (couvertes.some(function (r) { return r < vise - 1; }) || reps.some(function (r) { return r === 0; })) return rendu;
       rendu.toleres = sous.length;
       // 24/12/2026 — un test TENTÉ (0 rep compris) n'est jamais dit « pas fait » : la séance se dit alors en entier, sans jugement.
       var hc = haut ? nombre(haut.charge) : null;

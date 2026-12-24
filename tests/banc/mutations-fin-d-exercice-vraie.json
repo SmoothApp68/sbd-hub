@@ -28,5 +28,25 @@
   "unitaires": [
    "tests/unit/v2-fin-d-exercice-vraie.test.js"
   ]
+ },
+ {
+  "nom": "zero-rep-tolere",
+  "fichier": "v2/js/moteur.js",
+  "ancien": " || reps.some(function (r) { return r === 0; })) return rendu;",
+  "nouveau": ") return rendu;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-fin-d-exercice-vraie.test.js"
+  ]
+ },
+ {
+  "nom": "cible-jamais-montree",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (haut && uneSerie(cAvant)) return neutre;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-fin-d-exercice-vraie.test.js"
+  ]
  }
 ]

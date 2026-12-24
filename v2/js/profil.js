@@ -1435,12 +1435,19 @@
     return isFinite(n) && n >= TAILLE_MIN && n <= TAILLE_MAX ? Math.round(n) : null;
   }
 
-  // Une date de naissance dans le futur, ou d'il y a 200 ans, n'en est pas une.
+  // 24/12/2026 (M71) — l'âge minimum : UN nombre, lu par la page Santé (`mentions.js`), par la saisie ci-dessous et par la case de
+  // l'inscription (`index.html`, comparée par un test). Il ne juge que ce qu'on SAISIT : une date déjà enregistrée se lit telle quelle,
+  // rien n'est bloqué ni effacé.
+  var AGE_MINIMUM = 18, AGE_MAXIMUM = 120;
+  var PHRASE_AGE_MINIMUM = 'L’app est réservée aux personnes de ' + AGE_MINIMUM + ' ans et plus.';
+  // Pourquoi une date de naissance est refusée : une phrase, ou `null` si elle est bonne. Une date dans le futur, ou d'il y a 200 ans, n'en est pas une.
+  function refusDeNaissance(txt, aujourdhui) {
+    var a = /^\d{4}-\d{2}-\d{2}$/.test(String(txt || '')) ? age(txt, aujourdhui) : null;
+    if (a === null || a > AGE_MAXIMUM) return 'Une date de naissance plausible.';
+    return a < AGE_MINIMUM ? PHRASE_AGE_MINIMUM : null;
+  }
   function naissanceValide(txt, aujourdhui) {
-    if (!txt) return null;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(txt))) return null;
-    var a = age(txt, aujourdhui);
-    return a !== null && a >= 10 && a <= 120 ? String(txt) : null;
+    return refusDeNaissance(txt, aujourdhui) === null ? String(txt) : null;
   }
 
   // ══ LE QUESTIONNAIRE DU COACH (60-2a, QUESTIONNAIRE-COACH-V2 §3 et §4) ══════
@@ -3143,7 +3150,7 @@
     estRefusDefinitif: estRefusDefinitif, phraseRefusProfil: phraseRefusProfil,
     jeuActif: jeuActif,
     tailleValide: tailleValide,
-    naissanceValide: naissanceValide,
+    naissanceValide: naissanceValide, refusDeNaissance: refusDeNaissance, AGE_MINIMUM: AGE_MINIMUM, PHRASE_AGE_MINIMUM: PHRASE_AGE_MINIMUM,
     normaliserPseudo: normaliserPseudo,
     alternatives: alternatives,
     verdictPseudo: verdictPseudo,

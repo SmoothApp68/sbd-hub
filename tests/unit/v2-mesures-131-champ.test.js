@@ -96,8 +96,8 @@ test('l’éditeur de routine : aucun champ en plus', () => {
 test('la feuille de fin : la phrase, la série, la case ; taper l’écrit ; sans manque, rien', () => {
   const recu = [];
   const vue = (manque) => ({ compte: { travail: 0, horsMusculation: { series: 1, duree_s: 11400, distance_m: 0 } },
-    manque: manque, titre: null, note: null, salle: null, salleMax: 40, routine: '', ecarts: [],
-    surTitre: () => {}, surSalle: () => {}, surNoteSeance: () => {}, surMajRoutine: () => {},
+    manque: manque, titre: null, note: null, salle: null, routine: '', ecarts: [],
+    surTitre: () => {}, surNoteSeance: () => {}, surMajRoutine: () => {},
     surTerminer: () => {}, surAbandonner: () => {} });
   const cible = document.createElement('div');
   Rendu().rendreFeuilleFin(cible, vue({ phrase: 'Il manque le D+.', serie: 'Randonnée · 3 h 10', champ: 'denivele_m',

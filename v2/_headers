@@ -12,7 +12,7 @@
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=()
 
 # L'essai « Filmer » (23/12/2026) : cette page SEULE ouvre la caméra. Le `!` retire la règle du haut avant de poser la sienne (sinon les
 # deux s'additionnent). Le micro reste fermé. Le modèle ne change jamais sous le même nom : gardé un mois par le navigateur.

@@ -54,7 +54,7 @@ describe('le fil quand la lecture échoue', () => {
   const lire = async (ecran, lecture, { garde = null, horsLigne = false } = {}) => {
     const social = { fil: [{ session_id: 'ancien' }], urlsPhotos: {}, jeton: 0, horloge: 1 }, vus = [], ecrits = [];
     const f = new Function('social', 'ecranCourant', 'montrer', 'Routeur', 'ouvrirEcranSocial', 'dessinerFil', 'chargerLiens', 'publierScoresForce', 'lireLePointDActivite', 'Donnees', 'Social', 'medaillesDe', 'texteErreur', 'Cache', 'userId', 'horsLigne', 'Modele', 'console',
-      ['rendreFil', 'garderLeFil', 'filGarde', 'erreurSociale', 'phraseDEchec', 'sansReseau', 'phraseDuReseau'].map(extraire).join('\n') + 'var CLE_FIL = "social-fil"; return rendreFil;')(
+      ['rendreFil', 'garderLeFil', 'filGarde', 'erreurSociale', 'phraseDEchec', 'sansReseau', 'phraseDuReseau'].map(extraire).join('\n') + 'async function poserLesSalles() {} var CLE_FIL = "social-fil"; return rendreFil;')(
       social, ecran, () => {}, {}, () => {}, () => vus.push(social.fil && social.fil.map((l) => l.session_id)), async () => {}, async () => {}, () => {},
       { socialFilComplet: lecture }, { filRange: (x) => x, phraseNeRepondPas: Social.phraseNeRepondPas }, async () => [], String,
       { ecrireBrouillon: async (cle, v) => { ecrits.push(v); }, lireBrouillon: async () => garde }, () => 'moi', () => horsLigne,

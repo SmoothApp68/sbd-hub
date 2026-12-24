@@ -188,9 +188,9 @@ describe('64B — le rendu du bloc (jsdom), dans le récap (71)', () => {
   test('⚠️ 71 — la feuille « Terminer » ne rend plus le bloc du jeu, ni les records, même si on les lui donne', () => {
     const c = document.createElement('div');
     Rendu.rendreFeuilleFin(c, { compte: { travail: 3 }, records: [{ nom: 'Squat', mesure: '160 kg × 1' }],
-      titre: null, note: null, salle: null, salleMax: 60, routine: '', ecarts: [], majRoutine: false,
+      titre: null, note: null, salle: null, routine: '', ecarts: [], majRoutine: false,
       jeu: { apport: apport({ xp: 60 }), succes: [] },
-      surMajRoutine() {}, surTitre() {}, surSalle() {}, surNoteSeance() {}, surTerminer() {}, surAbandonner() {} });
+      surMajRoutine() {}, surTitre() {}, surNoteSeance() {}, surTerminer() {}, surAbandonner() {} });
     expect(c.querySelector('#jeu-fin')).toBeNull();
     expect(c.querySelector('.records-fin')).toBeNull();
     expect(c.textContent).not.toContain('Squat');

@@ -6,6 +6,7 @@ const M = require('../../v2/js/mentions.js');
 const RACINE = path.join(__dirname, '../..');
 const DITES = {
   profiles: 'Ton compte', sessions: 'tes séances', sets: 'leurs séries', routines: 'tes routines', routine_exercises: 'tes routines', routine_sets: 'tes routines',
+  salles_perso: 'ta salle si tu la choisis', salles_ajoutees: 'les salles que tu ajoutes ou signales', salles_signalements: 'les salles que tu ajoutes ou signales',
   semaine_choix: 'tes routines', blocs: 'ce que le coach a prévu', predictions: 'ce que le coach a prévu', user_exercise_model: 'ce que le coach a prévu',
   zones_exercice: 'ce que le coach a prévu', modes_exercice: 'ce que le coach a prévu', alias_exercice: 'tes notes d’exercice', objectifs: 'tes objectifs', records: 'tes records',
   scores_force: 'tes records', body_weight_log: 'tes pesées', body_measurements: 'tes mesures du corps', abonnements: 'tes relations dans le jeu', invitations: 'lien d’invitation',

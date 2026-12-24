@@ -44,6 +44,7 @@
   // 87 — le social (SOCIAL-V1) : les règles dans `social.js`, les lectures par les fonctions de la base.
   var Social = racine.THSocial;
   var Traces = racine.THTraces;
+  var Salles = racine.THSalles;
   // 75 — « Ton parcours » : l'écran lit le parcours par `faits.parcoursDe` ; d'ici, seuls les noms courts des barres.
   var Parcours = racine.THParcours;
   // 78 — la question de réserve : le plan la décide ; d'ici, l'entrée figée (le passé de chaque exercice).
@@ -65,7 +66,7 @@
   // P0 (28/11/2026) — LA MÉMOIRE D'UN COMPTE VIDE : une seule fabrique, au démarrage comme quand un compte part
   // (`oublierLaMemoireDuCompte`). « Quitter » en recopiait une à la main, sans `alias`, `blocs` ni `programme`.
   function localVide() {
-    return { semaineChoix: [], seances: [], series: [], exercices: [], alias: [], pesees: [], mensurations: [], zones: [], modes: [],
+    return { semaineChoix: [], sallesPerso: [], sallesEnBase: false, seances: [], series: [], exercices: [], alias: [], pesees: [], mensurations: [], zones: [], modes: [],
              predictions: [], sousConsigne: {}, parisLegers: [], escalier: [], parSeance: null,
              blocs: [], programme: [], records: [], connues: {},
              objectifs: [], objectifsDispo: null, parisObjectif: [] };
@@ -240,7 +241,7 @@
     construit = null; retrouver = null; enRoutine = null; duplication = null; renommage = null; brouillonLocal = null;
     programmeEnCours = null; relecture = null; profilDuParcours = null; semaineDecalee = null; heureDeFin = null;
     intentionCatalogue = intentionNeuve(); faitsDuCatalogue = null; contexteDuCatalogue = null; exoAffiche = null; origineMontree = null;
-    manque = manqueNeuf(); manqueFin = null; salleFin = { proposee: null, effacee: false }; majRoutineVoulue = false;
+    manque = manqueNeuf(); manqueFin = null; salleFin = { proposee: null, effacee: false }; annuaireSalles = annuaireNeuf(); majRoutineVoulue = false;
     viderPhotosFin(); cacherToastRecap(); oublierRecap();
     brouillonDeNote = null; correctionsRetenues = {}; correctionsRelues = false; editionAuDepart = null; questionsDeSaisie = { seance: null, liste: {} }; effortPasse = {};
     etatNotifs = notifsNeuves();
@@ -1414,6 +1415,8 @@
     // 99 (MOTEUR §9.24) — les choix de la semaine qui déraille, gardés sur l'appareil pour le hors-ligne.
     try { local.semaineChoix = (await Cache.lireBrouillon(CLE_SEMAINE)) || []; } catch (e) { local.semaineChoix = []; }
     // Carnet corporel — les mensurations, gardées sur l'appareil (le magasin `brouillon`, aucune montée de version).
+    // 24/12/2026 — les salles que mes textes désignent (`THSalles`), gardées sur l'appareil comme les mensurations.
+    try { poserSallesPerso(await Cache.lireBrouillon(CLE_SALLES)); } catch (e) { poserSallesPerso(null); }
     try { local.mensurations = (await Cache.lireBrouillon(CLE_MENSURATIONS)) || []; } catch (e) { local.mensurations = []; }
     // §9.11 (48c) — ce que le moteur a DÉJÀ noté. Lu au démarrage, parce que
     // c'est ce qui l'empêche de réécrire : fermer l'app au milieu d'une séance
@@ -1654,6 +1657,7 @@
       // Les mensurations sont ACCESSOIRES comme les pesées : une lecture qui échoue (ou une table que la base ne connaît pas
       // encore) garde ce que l'appareil avait et n'emporte pas la synchronisation.
       var mensurations = await essayer(Donnees.mesMensurations);
+      var sallesDuCompte = await essayer(Donnees.mesSalles);
       // Les corrections de zone sont ACCESSOIRES au même titre que les pesées :
       // une lecture qui échoue ne doit pas emporter la synchronisation des
       // séries. `null` veut dire « on n'a rien reçu », et le cache garde ce
@@ -1787,6 +1791,15 @@
         local.mensurations = Corps().fondreEnAttente(mensurations, local.mensurations, protegeesEtEnVol(Attente.MENSURATIONS));
         await Cache.ecrireBrouillon(CLE_MENSURATIONS, local.mensurations).catch(function () {});
         if (!generationValide(g)) return;
+      }
+      if (sallesDuCompte) {
+        // La base répond : ce que l'appareil a de plus récent (hors ligne, ou choisi avant que la table existe) part par la file.
+        var sallesFondues = Salles.fondre(local.sallesPerso, sallesDuCompte);
+        local.sallesPerso = sallesFondues.lignes;
+        local.sallesEnBase = true;
+        await garderSallesPerso();
+        if (!generationValide(g)) return;
+        for (var isa = 0; isa < sallesFondues.aPoser.length; isa++) await poserSalle(sallesFondues.aPoser[isa]);
       }
       if (choixSemaine) {
         // 178 — lu AVANT la fusion : ce que l'appareil a et que le serveur n'a pas repart dans la file.
@@ -3653,7 +3666,7 @@
       medias: lignesDesMedias(),
       cartes: Social.filAvecGestes(social.fil, gestesDepuis(social.filN)).map(function (l) {
         return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
-          quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, tonnes: tonnesSociales(l.tonnage_kg),
+          quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, salle: l.salle || null, tonnes: tonnesSociales(l.tonnage_kg),
           medailles: social.medailles[l.session_id] || [], jaiReagi: !!l.j_ai_reagi,
           mienne: !!l.mienne, legende: l.legende || null,
           photos: (l.photos || []).filter(function (ph) { return social.urlsPhotos && social.urlsPhotos[ph.chemin]; })
@@ -3972,6 +3985,14 @@
     return Cache.lireBrouillon(CLE_FIL).then(function (g) { return g && g.pour === userId() ? g.fil : null; }).catch(function () { return null; });
   }
 
+  // La salle de chaque séance d'un ami mutuel (`social_salles`) : une lecture à part, dont l'échec ne coûte que cette ligne.
+  async function poserLesSalles(lignes, pseudo) {
+    var autres = lignes.filter(function (l) { return !l.mienne; });
+    try {
+      var par = await Donnees.socialSalles(autres.map(function (l) { return l.session_id; }));
+      autres.forEach(function (l) { l.salle = Salles.pourUnAmi(par[l.session_id], pseudo || l.pseudo); });
+    } catch (e) { console.warn('Les salles du fil ne se lisent pas :', texteErreur(e)); }
+  }
   // `relecture` (107) : relu après un geste refusé — la phrase du refus reste.
   async function rendreFil(relecture) {
     // Le fil déjà à l'écran y reste pendant qu'on le relit (la fin d'une synchronisation) : le vider ferait remonter la page tout en haut.
@@ -3995,7 +4016,7 @@
       fil.forEach(function (l) { (l.photos || []).forEach(function (ph) { chemins.push(ph.chemin); }); });
       var urls = {};
       if (chemins.length) { try { urls = await Donnees.urlsPhotos(chemins); } catch (e) { console.warn('Photos du fil illisibles :', texteErreur(e)); } }
-      await Promise.all(fil.map(function (l) { return medaillesDe(l.session_id).catch(function () { return []; }); }));
+      await Promise.all([poserLesSalles(fil)].concat(fil.map(function (l) { return medaillesDe(l.session_id).catch(function () { return []; }); })));
       if (jeton !== social.jeton) return;
       social.fil = fil; social.filN = n0; social.urlsPhotos = urls;
       garderLeFil(fil);
@@ -4183,8 +4204,10 @@
       var medailles = await medaillesDe(s.session_id);
       var mutuel = Social.voitLeDetail(Social.cercleDe(a.profil, userId()));
       var detail = mutuel ? await Donnees.socialDetailSeance(s.session_id) : [];
+      if (mutuel) await poserLesSalles([s], a.profil.pseudo);
       if (social.ami !== a || a.choisi !== jour) return;
       a.resume.medailles = medailles;
+      a.resume.salle = s.salle || null;
       if (mutuel && detail.length) {
         var index = corpus().catalogue() || {};
         a.resume.detail = Social.detailParExercice(detail).map(function (x) {
@@ -6329,6 +6352,7 @@
     // Carnet corporel — une mensuration : un `upsert` sur (user_id, date, zone, cote) qui FUSIONNE. Sans cette branche, l'entrée
     // serait vidée par le dernier `return` sans rien écrire.
     if (op.table === Attente.MENSURATIONS) return Donnees.enregistrerMensuration(op.donnees);
+    if (op.table === Attente.SALLES) return Donnees.enregistrerSalle(op.donnees);
     // 99 (MOTEUR §9.24) — le choix fait pour une séance manquée : un `upsert` sur (user_id, semaine, routine_id).
     if (op.table === Attente.SEMAINE_CHOIX) return Donnees.enregistrerChoixDeSemaine(op.donnees);
     // 107 (SOCIAL-V1 §8) — un geste social, dans l'ordre de pose (l'état final seul, pour un geste qui en annule un autre).
@@ -10851,18 +10875,18 @@
   // DÉCLARE (`sessions.salle`) : sans salle déclarée aujourd'hui, ou sans habitude connue, `false`.
   var salleHabitudeMemo = { cle: '', val: null };
   function autreSalleDuJour() {
-    var du = seance && seance.salle ? String(seance.salle).trim().toLowerCase() : '';
+    var du = seance ? Salles.identite(seance.salle, local.sallesPerso) : null;
     if (!du) return false;
     var cle = (local.seances || []).length + '|' + seance.id;
-    if (salleHabitudeMemo.cle !== cle) {
+    if (salleHabitudeMemo.cle !== cle || salleHabitudeMemo.perso !== local.sallesPerso) {
       var n = {};
       (local.seances || []).forEach(function (x) {
-        var t = x && x.id !== seance.id && x.salle ? String(x.salle).trim().toLowerCase() : '';
+        var t = x && x.id !== seance.id ? Salles.identite(x.salle, local.sallesPerso) : null;
         if (t) n[t] = (n[t] || 0) + 1;
       });
       var meilleur = null;
       Object.keys(n).forEach(function (k) { if (n[k] >= 3 && (meilleur === null || n[k] > n[meilleur])) meilleur = k; });
-      salleHabitudeMemo = { cle: cle, val: meilleur };
+      salleHabitudeMemo = { cle: cle, perso: local.sallesPerso, val: meilleur };
     }
     return salleHabitudeMemo.val !== null && salleHabitudeMemo.val !== du;
   }
@@ -15680,7 +15704,7 @@
     var index = Modele.indexerExercices(local.exercices);
     // « Terminer la séance » est une page (voile plein écran) ; les autres feuilles restent des fenêtres.
     $('feuille-seance').classList.toggle('voile-page', feuille.quoi === 'fin');
-    if (feuille.quoi === 'fin') return rendreFeuilleFin(cible, index);
+    if (feuille.quoi === 'fin') return feuille.salle ? rendreChoixDeSalle(cible) : rendreFeuilleFin(cible, index);
     if (feuille.quoi === 'abandon') return rendreFeuilleAbandon(cible);
     if (feuille.quoi === 'annuler-modifs') return rendreFeuilleAnnulerModifs(cible);
     if (feuille.quoi === 'heure-fin') return rendreFeuilleHeureDeFin(cible, index);
@@ -16284,9 +16308,160 @@
   function confirmerFin() {
     majRoutineVoulue = false;
     manqueFin = seance ? Seance.donneeFacultativeVide(seance, local.exercices) : null;
-    salleFin = { proposee: seance ? faits.derniereSalleDeclaree(corpus(), seance.id) : null, effacee: false };
+    salleFin = { proposee: seance ? Salles.nomDe(faits.derniereSalleDeclaree(corpus(), seance.id), local.sallesPerso) : null, effacee: false };
     viderPhotosFin(seance ? seance.id : null);
     ouvrirFeuille('fin', null, null);
+  }
+
+  // ══ LA SALLE, À LA FIN (24/12/2026, l'annuaire, maquette validée ; delta `2026-12-24-annuaire-des-salles.md`) ══
+  // Le choix s'écrit dans `sessions.salle` (le texte) et dans `salles_perso` (ce qu'il désigne). Un refus ou un réseau absent ne touche jamais la séance.
+  function poserSallesPerso(garde) {
+    local.sallesPerso = (garde && garde.lignes) || [];
+    local.sallesEnBase = !!(garde && garde.enBase);
+  }
+  function garderSallesPerso() { return Cache.ecrireBrouillon(CLE_SALLES, { lignes: local.sallesPerso, enBase: local.sallesEnBase }).catch(function () {}); }
+  function poserSalle(ligne) {
+    return poser({ table: Attente.SALLES, op: Attente.UPSERT, id: Salles.cleDe(ligne.texte), donnees: Object.assign({ user_id: userId() }, ligne) });
+  }
+  async function noterSalle(ligne) {
+    local.sallesPerso = Salles.poser(local.sallesPerso, ligne);
+    await garderSallesPerso();
+    if (local.sallesEnBase) await poserSalle(ligne);   // sinon elle part à la première synchronisation où la base répond
+  }
+  function salleDeLaFin() { return Seance.salleDeFin(seance, salleFin.proposee, salleFin.effacee); }
+  function maintenantISO() { return new Date().toISOString(); }
+  function vueSalleFin() {
+    var texte = salleDeLaFin();
+    var avant = salleFin.reuni ? null : Salles.texteARattacher(local.seances, texte, local.sallesPerso, seance.id);
+    var repondre = function (t, oui) {
+      salleFin.reuni = oui ? t : null;
+      noterSalle(Salles.rattachement(t, texte, oui, local.sallesPerso, maintenantISO()));
+      rendreFeuille();
+    };
+    return { texte: texte, seVoit: Salles.seVoit(texte, local.sallesPerso),
+      surOuvrir: function () { feuille.salle = { etape: 'choix', q: '', position: null }; chargerAnnuaire(); rendreFeuille(); },
+      avant: !avant ? null : { texte: avant, surOui: function () { repondre(avant, true); }, surNon: function () { repondre(avant, false); } },
+      reuni: !salleFin.reuni ? null : { surAnnuler: function () { repondre(salleFin.reuni, null); } } };
+  }
+  // La liste : le fichier de l'app (gardé par le service worker, donc lu hors ligne après la première fois), puis les salles ajoutées si la base répond.
+  function annuaireNeuf() { return { liste: null, maj: null, officielles: null, erreur: false }; }
+  var annuaireSalles = annuaireNeuf();
+  async function chargerAnnuaire() {
+    var g = generation;
+    try {
+      if (!annuaireSalles.officielles) {
+        var f = await Salles.lireLaListe();
+        annuaireSalles.officielles = f.salles; annuaireSalles.maj = f.maj;
+      }
+      annuaireSalles.erreur = false;
+    } catch (e) { annuaireSalles.erreur = true; console.warn('La liste des salles ne se lit pas :', texteErreur(e)); }
+    annuaireSalles.liste = Salles.annuaire(annuaireSalles.officielles, null);
+    redessinerLaSalle();
+    var ajoutees = local.sallesEnBase ? await essayer(Donnees.sallesAjoutees) : null;
+    if (!ajoutees || !generationValide(g)) return;
+    annuaireSalles.liste = Salles.annuaire(annuaireSalles.officielles, ajoutees);
+    redessinerLaSalle();
+  }
+  function redessinerLaSalle() { if (feuille && feuille.quoi === 'fin' && feuille.salle) rendreFeuille(); }
+  function fermerLaSalle() { feuille.salle = null; rendreFeuille(); }   // la position part avec l'écran
+  function ecrireLaSalle(texte) {
+    seance = Seance.decrire(seance, { salle: texte });
+    salleFin.effacee = !seance.salle;   // vidée à la main : la proposition ne revient pas
+    salleFin.reuni = null;
+    sauverSeance();
+    fermerLaSalle();
+  }
+  function choisirSalle(salle) {
+    var l = Salles.choix(salle, local.sallesPerso, seance.debut, maintenantISO());
+    noterSalle(l);
+    ecrireLaSalle(l.texte);
+  }
+  function rendreChoixDeSalle(cible) {
+    var e = feuille.salle, aller = function (etape) { feuille.salle = Object.assign({}, e, etape); rendreFeuille(); };
+    var retour = e.etape === 'choix' ? fermerLaSalle : function () { aller({ etape: 'choix', message: null }); };
+    poserCran(retour);
+    if (e.etape === 'ajout') {
+      return Rendu.rendreAjoutDeSalle(cible, { nom: e.nom, ville: e.ville || '', max: Salles.NOM_MAX, message: e.message, enCours: !!e.enCours, surRetour: retour,
+        surSaisie: function (cle, v) { e[cle] = v; },
+        surAjouter: function () { ajouterLaSalle(e, aller); } });
+    }
+    if (e.etape === 'signaler') {
+      return Rendu.rendreSignalerSalle(cible, { nom: e.salle.libelle, message: e.message, surRetour: retour, motifs: Salles.MOTIFS.map(function (m) {
+        return { texte: m.texte, sur: async function () {
+          try { await Donnees.signalerSalle(e.salle.id, m.cle); } catch (err) { return aller({ message: 'Le signalement n’est pas parti. Réessaie avec du réseau.' }); }
+          aller({ etape: 'choix', message: 'Merci. Tu ne verras plus cette salle.' });
+          chargerAnnuaire();
+        } };
+      }) });
+    }
+    Rendu.rendreChoixDeSalle(cible, { q: e.q, message: e.message, maj: annuaireSalles.maj ? Modele.jourCourt(annuaireSalles.maj) : null, surRetour: retour,
+      lister: function (q) { e.q = q; return groupesDeSalles(e, q, aller); } });
+  }
+  async function ajouterLaSalle(e, aller) {
+    var nom = String(e.nom || '').trim(), ville = String(e.ville || '').trim(), refus = Salles.refusDAjout(nom, ville);
+    if (refus) return aller({ message: refus });
+    var libelle = nom + ', ' + ville;
+    var deja = (annuaireSalles.liste || []).filter(function (s) { return Salles.cleDe(s.libelle) === Salles.cleDe(libelle); })[0];
+    if (deja) return choisirSalle(deja);
+    aller({ enCours: true, message: null });
+    var ecran = feuille.salle;
+    try {
+      var id = await Donnees.ajouterSalle(nom, ville);
+      if (feuille && feuille.salle === ecran) choisirSalle({ reference: 'A:' + id, libelle: libelle });
+    } catch (err) {
+      if (feuille && feuille.salle === ecran) aller({ enCours: false, message: Salles.phraseDuRefus(err) || 'La salle n’est pas ajoutée : il faut du réseau. Ta séance, elle, est gardée.' });
+    }
+  }
+  function groupesDeSalles(e, q, aller) {
+    var liste = annuaireSalles.liste, groupes = [], texte = String(q || '').trim(), actuelle = salleDeLaFin();
+    var derniere = Salles.nomDe(faits.derniereSalleDeclaree(corpus(), seance.id), local.sallesPerso);
+    var ligne = function (s, km) {
+      return { icone: 'lieu', nom: s.nom, sous: s.ville + (km === undefined ? '' : ' · ' + Salles.kmTexte(km)), etiquette: s.aConfirmer ? 'à confirmer' : null,
+        sur: function () { choisirSalle(s); },
+        geste: !s.aConfirmer ? null : s.mienne ? { texte: 'Retirer', sur: function () { retirerMaSalle(s, aller); } }
+          : { texte: 'Signaler', sur: function () { aller({ etape: 'signaler', salle: s, message: null }); } } };
+    };
+    if (texte) {
+      if (!liste) return [{ titre: 'Chargement…', lignes: [] }];
+      var l = Salles.ligneDe(derniere, local.sallesPerso);
+      var pres = e.position || (l && l.reference ? liste.filter(function (s) { return s.reference === l.reference && s.lat !== undefined; })[0] : null);
+      var r = Salles.chercher(liste, texte, pres);
+      groupes.push({ titre: r.salles.length ? 'Salles trouvées' : annuaireSalles.erreur ? 'La liste demande du réseau la première fois.' : 'Aucune salle à ce nom.',
+        lignes: r.salles.map(function (s) { return ligne(s); }), note: r.reste ? 'Encore ' + r.reste + ' : ajoute la ville pour préciser.' : null });
+      groupes.push({ titre: 'Elle n’y est pas ?', lignes: [
+        { icone: 'plus', nom: 'Ajouter une salle', sous: 'Les autres la verront', sur: function () { aller({ etape: 'ajout', nom: texte.slice(0, Salles.NOM_MAX), message: null }); } },
+        { icone: 'note', nom: 'Noter « ' + texte.slice(0, Seance.SALLE_MAX) + ' »', sous: 'Pour toi seul', sur: function () { ecrireLaSalle(texte); } }] });
+      return groupes;
+    }
+    if (derniere) {
+      var rattachee = Salles.ligneDe(derniere, local.sallesPerso), virgule = rattachee && rattachee.lien === Salles.LIEN.SALLE ? derniere.lastIndexOf(', ') : -1;
+      if (!rattachee || rattachee.lien !== Salles.LIEN.CHEZ_MOI) {
+        groupes.push({ titre: 'La dernière', lignes: [{ icone: 'lieu', nom: virgule > 0 ? derniere.slice(0, virgule) : derniere, sous: virgule > 0 ? derniere.slice(virgule + 2) : 'Pour toi seul',
+          sur: function () { if (virgule > 0) choisirSalle({ reference: rattachee.reference, libelle: derniere }); else ecrireLaSalle(derniere); } }] });
+      }
+    }
+    var gestes = [{ icone: 'maison', nom: Salles.TEXTE_CHEZ_MOI, sous: 'Jamais d’adresse', sur: function () { choisirSalle({ chezMoi: true }); } }];
+    if (!e.position) gestes.push({ icone: 'position', nom: 'Autour de moi', sous: e.cherche ? 'Je cherche…' : 'Demande ta position une fois', sur: function () { chercherAutour(e, aller); } });
+    if (actuelle) gestes.push({ icone: 'vide', nom: 'Ne rien mettre', sous: 'La salle est facultative', sur: function () { ecrireLaSalle(''); } });
+    groupes.push({ titre: null, lignes: gestes });
+    if (e.position && liste) groupes.push({ titre: 'Autour de toi', lignes: Salles.autour(liste, e.position).map(function (x) { return ligne(x.s, x.km); }) });
+    return groupes;
+  }
+  async function retirerMaSalle(s, aller) {
+    var fait = null;
+    try { fait = await Donnees.retirerSalle(s.id); } catch (err) { return aller({ message: 'Elle n’est pas retirée. Réessaie avec du réseau.' }); }
+    aller({ message: fait ? 'Salle retirée de la liste.' : 'Quelqu’un d’autre l’utilise déjà : elle reste dans la liste.' });
+    chargerAnnuaire();
+  }
+  // La position : demandée au toucher, arrondie par le téléphone, gardée le temps de cet écran. Elle ne part nulle part.
+  function chercherAutour(e, aller) {
+    var geo = racine.navigator && racine.navigator.geolocation;
+    var rate = function () { if (feuille && feuille.salle && feuille.salle.cherche) aller({ cherche: false, message: 'Ta position n’est pas disponible. Cherche ta ville.' }); };
+    aller({ cherche: true, message: null });
+    if (!geo) return rate();
+    geo.getCurrentPosition(function (p) {
+      if (feuille && feuille.salle && feuille.salle.cherche) { feuille.salle = Object.assign({}, feuille.salle, { cherche: false, position: { lat: p.coords.latitude, lon: p.coords.longitude } }); rendreFeuille(); }
+    }, rate, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
   }
 
   // La vue de la donnée manquante : la phrase, la série telle qu'elle part, la case (sa valeur, son unité, sa borne).
@@ -16375,7 +16550,6 @@
         if (p) { retirerPhotoFin(p); garderLaPageDeFin(); }
         rendreFeuille();
       },
-      salleMax: Seance.SALLE_MAX,
       titreMax: Seance.TITRE_MAX,
       routine: routine ? routine.nom : '',
       ecarts: verdict.ecarts.map(function (e) {
@@ -16396,11 +16570,7 @@
       // séance part entière au moment de terminer. Poser la file à chaque
       // frappe d'un titre n'apporterait rien — la séance est déjà montée.
       surTitre: function (v) { seance = Seance.decrire(seance, { titre: v }); sauverSeance(); },
-      surSalle: function (v) {
-        seance = Seance.decrire(seance, { salle: v });
-        salleFin.effacee = !seance.salle;   // vidée à la main : la proposition ne revient pas
-        sauverSeance();
-      },
+      choixDeSalle: vueSalleFin(),
       surNoteSeance: function (v) { seance = Seance.decrire(seance, { note: v }); sauverSeance(); },
       // 115 (audit du 16/10, E4 ; décision D10) — des séries remplies mais pas validées ne partent pas en
       // silence : une phrase d'abord, « Voir les séries » ou « Terminer quand même ».
@@ -23619,6 +23789,7 @@
   // En « Juste un carnet », le coach se tait.
   var CLE_SEMAINE = 'semaine-choix';
   var CLE_MENSURATIONS = 'mensurations';
+  var CLE_SALLES = 'salles-perso';
   var semaineDecalee = null;   // { jour, routine } : après « la suite se décale », la bande et « Démarrer »
 
   function lireLaSemaine() { return Deraille.etatDepuisLignes(local.semaineChoix || [], Moteur.jourCivil(new Date())); }

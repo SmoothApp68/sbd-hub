@@ -43,6 +43,11 @@ coupure (`coupureDuRetour().avant`). Aucune colonne.
 
 Le tableau devient : au second retour, sans réponse, « Non » ou « Oui », 90 kg × 8 (la part du second arrêt lue sur 100 kg, une seule baisse), puis 100 kg.
 
+**Le coach dit ce qu'il n'a pas lu** (MOTEUR §9.54, I280 ; trouvé en rejouant des vies à deux « Oui », où le contrôle sonnait 22 fois). Sans seconde réponse ou sur
+« Non », la reprise continue : la séance à 80 kg est lue pour la marche (`fondement.retrouve.lue`), comme avant. Sous un second « Oui », la dose se lit sur la charge
+d'avant (100 kg) et la séance à 80 kg n'est lue pour rien : le fondement la nomme (`fondement.reprisesNonLues`, posé là où la consigne se rend) et `seancesNonLues` en
+fait une raison de plus, `reprise`. Le « Pourquoi » ajoute : « Ta séance du 21 juil. (reprise) n'est pas lue. » Aucune consigne ne change.
+
 **Ce qui ne se rattrape pas.** Un profil où une seconde réponse a déjà écrasé la première (avant ce jour) garde ce qu'il a : la première n'existe plus.
 
 ## 3. La carte demande au coach ce qu'il dosera (REP-2 et REP-4)

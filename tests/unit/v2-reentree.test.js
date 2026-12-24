@@ -48,7 +48,8 @@ function bac() {
     seanceLue: false, fileLue: false, generation: 0, generationValide: () => true, Attente: require('../../v2/js/attente.js'), brouillonRetenu: false,
     local: {}, seance: null, attente: [], consignesSauvees: null, brouillonLocal: null,
     sessionActive: null, profil: null, etat: null, verificationSeance: null,
-    entreeEnCours: null, entreeFaitePour: null,
+    entreeEnCours: null, entreeEnCoursPour: null, entreeFaitePour: null, departs: 0, finsDeSession: 0, entreeEnCoursDepuis: 0,
+    Auth: { sessionPersistee: () => ctx.__s }, oublierLaMemoireDuCompte: () => { journal.oublis = (journal.oublis || 0) + 1; ctx.seance = null; },
     // 70 — le lien de récupération : aucun ici (sa règle a ses tests et son banc, [E70]).
     renduPour: null, ouvrirRecuperationSiDue: () => {},
     CLE_CONSIGNES: 'consignes', CLE_BROUILLON: 'brouillon-routine',
@@ -241,6 +242,57 @@ describe('ce qui reste une entrée complète', () => {
     const p2 = b.entrer(b.session('u1'));
     expect(p2).toBe(p1);
     await p1;
+  });
+});
+
+// 24/12/2026 (R44-1) — l'app se rouvre, le jeton est refusé PENDANT que l'entrée lit le disque : cette entrée ne vaut plus rien.
+describe('R44-1 — la session finit pendant une entrée', () => {
+  // Ce que fait `viderEtatDuCompte('session')`.
+  const finir = (b) => { b.ctx.finsDeSession++; b.ctx.sessionActive = null; b.ctx.entreeFaitePour = null; };
+
+  test('⚠️ DISCRIMINANT — pendant les lectures du disque : l’entrée ne se dit pas faite, ne dessine rien, et le même compte qui revient entre vraiment', async () => {
+    const b = bac();
+    let lacher; b.ctx.reparerFileSchema = () => new Promise((r) => { lacher = r; });
+    const p1 = b.entrer(b.session('u1'));
+    while (!lacher) await new Promise((r) => setImmediate(r));
+    finir(b);
+    lacher(); await p1;
+    expect([b.ctx.entreeFaitePour, b.ctx.sessionActive, b.journal.rendus, b.journal.syncs, b.journal.oublis]).toEqual([null, null, 0, 0, 1]);
+    b.ctx.reparerFileSchema = () => Promise.resolve();
+    b.lectures.length = 0;
+    await b.entrer(b.session('u1', 'neuf'));
+    DANGEREUSES.forEach((l) => expect(b.lectures).toContain(l));
+    expect(b.ctx.entreeFaitePour).toBe('u1');
+    expect(b.journal.rendus).toBeGreaterThan(0);
+  });
+
+  test('⚠️ DISCRIMINANT — le même compte se reconnecte AVANT la fin de l’entrée morte : il attend son tour, il n’est pas absorbé', async () => {
+    const b = bac();
+    let lacher; b.ctx.synchroniser = () => { b.journal.syncs++; return b.journal.syncs === 1 ? new Promise((r) => { lacher = r; }) : Promise.resolve(); };
+    const p1 = b.entrer(b.session('u1'));
+    while (!lacher) await new Promise((r) => setImmediate(r));
+    finir(b);
+    const neuve = b.session('u1', 'neuf');
+    const p2 = b.entrer(neuve);
+    expect(p2).not.toBe(p1);
+    lacher(); await p1; await p2;
+    expect(b.ctx.sessionActive).toBe(neuve);
+    expect(b.ctx.entreeFaitePour).toBe('u1');
+    expect([b.journal.syncs, b.journal.vidanges]).toEqual([2, 1]);   // l'entrée morte n'a rien envoyé
+  });
+
+  test('une ré-entrée dont la session finit ne redessine rien et n’envoie rien', async () => {
+    const b = bac();
+    await b.entrer(b.session('u1'));
+    const avant = [b.journal.rendus, b.journal.vidanges];
+    b.ctx.synchroniser = () => { finir(b); return Promise.resolve(); };
+    await b.entrer(b.session('u1'));
+    expect([b.journal.rendus, b.journal.vidanges]).toEqual(avant);
+  });
+
+  test('toute fin de session se compte, à un seul endroit', () => {
+    expect(APP.match(/finsDeSession\+\+/g)).toHaveLength(1);
+    expect(extraire('viderEtatDuCompte')).toMatch(/if \(pour === 'session' \|\| pour === 'quitter'\) \{[\s\S]*?finsDeSession\+\+/);
   });
 });
 

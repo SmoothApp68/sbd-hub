@@ -125,7 +125,7 @@ function bac(options) {
     dossiersReplies: { 'Bas du corps': true }, avisVus: { x: 1 },
     profil: { id: 'A' },
     generation: 0, generationRoutines: 0,
-    sessionActive: { user: { id: 'A' } }, entreeFaitePour: null, compteEnMemoire: 'A', departs: 0,
+    sessionActive: { user: { id: 'A' } }, entreeFaitePour: null, compteEnMemoire: 'A', departs: 0, finsDeSession: 0, entreeEnCoursDepuis: 0,
     CLE_SOURDINE: 'th-v2-sourdine', CLE_REFUS_CHAUFFES: 'th-v2-refus-chauffes',
     CLE_DOSSIERS_REPLIES: 'th-v2-dossiers-replies', CLE_AVIS_VUS: 'th-v2-avis-vus'
   };

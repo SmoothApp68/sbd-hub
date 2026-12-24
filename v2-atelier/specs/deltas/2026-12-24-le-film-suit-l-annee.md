@@ -17,7 +17,7 @@ Dans une salle de machines, tout ce qui a été soulevé se range en plaques et 
 - Une pièce pèse un poids rond qui suit l'année (`kgParPiece`, 10 000 pièces au plus) : une petite année remplit la salle autant qu'une grosse, et l'image dit
   le poids d'une pièce. La part de plaques et d'haltères est un décor : l'app ne compte pas les tonnes par matériel.
 - Les muscles vont du moins au plus travaillé, deux à huit. Une petite part garde de quoi lire son nom.
-- L'exercice qui a avancé se joue sur la pile de la machine, la paire d'haltères ou la barre ; le cardio, sur un vélo ; les médailles, sur le râtelier.
+- L'exercice qui a avancé se joue sur la pile de la machine, la paire d'haltères ou la barre ; le cardio, sur un vélo, à partir de 30 minutes dans l'année et dit à la minute ; les médailles, sur le râtelier.
   Une scène que l'année n'a pas ne se joue pas, et le film est plus court (de 33 à 49 s).
 - Au plus 30 haltères dorés et 180 repères autour de la roue sont dessinés ; les nombres écrits, eux, sont toujours les vrais.
 

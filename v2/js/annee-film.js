@@ -15,6 +15,8 @@
   // ── les faits ──────────────────────────────────────────────────────────────────────────────────────────────────────
   // Un disque, une plaque du film vaut toujours un poids rond : le plus petit de 1, 2, 5, 10… (à partir de `depuis`) qui tient en tant de pièces (un téléphone n'en dessine pas plus).
   var DISQUES_MAX = 3000, PIECES_MAX = 10000, PLAQUES_MAX = 28;   // au-delà, les chiffres gravés sur la pile ne se lisent plus
+  // Le cardio a sa scène à partir d'une demi-heure dans l'année : en dessous, c'est un échauffement, et la scène compte en heures (un repère chacune).
+  var CARDIO_MIN = 30;
   // Les objets que le film sait construire en disques (/annee/avion.js, /annee/locomotive.js) : les clés de `Bilans.ECHELLE`.
   var OBJETS = ['avion', 'locomotive'];
   function kgParPiece(kg, max, depuis) {
@@ -72,7 +74,7 @@
     if (muscles.length < 2) return null;
     return Object.assign(communs(vue, o, t), {
       genre: 'poids', attente: 'Je prépare ton année.', pieces: Math.round(kg / u), pieceDite: M().kgTexte(u), unite: 'Une plaque ou un haltère = ' + poidsDit(u), muscles: muscles,
-      avance: avanceDuPoids(a), cardio: b.cardio || null, medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
+      avance: avanceDuPoids(a), cardio: b.cardio >= CARDIO_MIN ? b.cardio : null, medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
     });
   }
   // L'exercice qui a avancé, selon ce qui le charge : la pile, la paire d'haltères, la barre. Ailleurs (lest, pas irrégulier), pas de scène.

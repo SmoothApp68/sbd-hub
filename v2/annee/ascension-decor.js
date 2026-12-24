@@ -53,7 +53,7 @@ var Decor = (function () {
 
   // ── LES TUBES ──   tout ce qui est de métal : du point a au point b, rayon r. e : 0 acier, 1 éclairé (la tour, la nuit), 2 façade de verre
   var TUBE_V = TETE + 'uniform float uPix;varying float vE,vF;varying vec3 vL;vec3 poser(vec3 a,vec3 b,float r,vec3 p,vec3 n){vec3 k=b-a,x=normalize(k),s=normalize(abs(x.y)>.95?cross(x,vec3(0.,0.,1.)):cross(x,vec3(0.,1.,0.))),t=cross(s,x);vec3 q=a+k*(p.y+.5);q.y-=uAlt;float mi=distance(q,cameraPosition)*uPix;vF=min(1.,r/mi);r=max(r,mi);vN=normalize(s*n.x+t*n.z);return q+(s*p.x+t*p.z)*r;}';
-  var ACIER = 'varying vec3 vP,vN,vL;varying float vE,vF;vec3 acier(vec3 al,vec3 N,float br){vec3 v=normalize(vP-cameraPosition);if(dot(N,v)>0.)N=-N;vec3 r=reflect(v,N);float f=.35+.65*pow(1.-max(-dot(v,N),0.),4.);vec3 am=mix(uH*.35,uZ*.8+uM*.35,N.y*.5+.5);' +
+  var ACIER = 'varying vec3 vP,vN,vL;varying float vE,vF;vec3 acier(vec3 al,vec3 N,float br){vec3 v=normalize(vP-cameraPosition);if(dot(N,v)>0.)N=-N;vec3 r=reflect(v,N);float f=.35+.65*pow(1.-clamp(-dot(v,N),0.,1.),4.);vec3 am=mix(uH*.35,uZ*.8+uM*.35,N.y*.5+.5);' +
     'return al*(am*.55+uL*max(dot(N,uS),0.)*.30+lampe(vP,N))+ciel(normalize(r+vec3(0.,.02,0.)))*f*.55*br+uL*pow(max(dot(r,uS),0.),40.)*.8*br+lampe(vP,normalize(N+r*.4))*pow(max(dot(r,normalize(uLp-vec3(vP.x,vP.y+uAlt,vP.z))),0.),24.)*2.4*br;}';
   function tubes(S, L, faces, m) {
     var a = [], b = [], r = []; L.forEach(function (l) { a.push(l[0], l[1], l[2]); b.push(l[3], l[4], l[5]); r.push(l[6], l[7] || 0); });
@@ -103,7 +103,7 @@ var Decor = (function () {
       f: 'varying vec3 vP,vN;uniform sampler2D tN;' + RIVAGE + 'vec2 vague(vec2 p,float e){return vec2(texture2D(tB,p+vec2(e,0.)).r-texture2D(tB,p-vec2(e,0.)).r,texture2D(tB,p+vec2(0.,e)).r-texture2D(tB,p-vec2(0.,e)).r);}' +
         'void main(){vec2 p=vP.xz;vec3 v=vP-cameraPosition;float D=length(v);v/=D;float n=texture2D(tB,p*.0011).r*.6+texture2D(tB,p*.006).r*.3+texture2D(tB,p*.05).r*.1;float bo=p.x-rive(p.y)+(n-.5)*70.*smoothstep(60.,500.,length(p))+(texture2D(tB,p*.012).r-.5)*5.;float te=smoothstep(-.6,.6,bo);' +
         'vec2 g=vague(p*.021+uT*.0035,.006)*.10+vague(p.yx*.0043-uT*.0010,.006)*.07+vague(p*.11+vec2(-uT*.013,uT*.006),.008)*.07*exp(-D*.012);g*=1./(1.+D*.00045);vec3 N=normalize(vec3(g.x,1.,g.y)*vec3(2.,1.,2.));if(dot(N,v)>-.02)N=normalize(N-v*(dot(N,v)+.02));vec3 r=reflect(v,N);r.y=abs(r.y);' +
-        'float f=.03+.97*pow(1.-max(-dot(v,N),0.),5.);vec3 c=mix(uZ*.5+uM*.10+vec3(.001,.004,.006),ciel(r),f);c+=uL*pow(max(dot(r,uS),0.),220.)*1.2*f;' +
+        'float f=.03+.97*pow(1.-clamp(-dot(v,N),0.,1.),5.);vec3 c=mix(uZ*.5+uM*.10+vec3(.001,.004,.006),ciel(r),f);c+=uL*pow(max(dot(r,uS),0.),220.)*1.2*f;' +
         // l'écume, puis le sable
         'float ec=smoothstep(2.4,0.,abs(bo+1.3+.9*sin(uT*.7+p.y*.05)))*smoothstep(.45,.62,texture2D(tN,p*.045+uT*.004).r);c+=ec*(uM*1.2+uH*.6+lampe(vP,vN)*.5)*exp(-D*.004);' +
         'float gr=texture2D(tB,p*.9).r*.5+texture2D(tB,p*.23).r*.5,mo=texture2D(tB,p*.031).r;vec2 bs=vague(p*.23,.01)*.9+vague(p*.047,.01)*1.1;bs*=exp(-D*.05);vec3 Ns=normalize(vec3(bs.x,1.,bs.y));vec3 al=vec3(.40,.31,.22)*(.55+.5*gr+.35*mo)*mix(.45,1.,smoothstep(0.,7.,bo));' +

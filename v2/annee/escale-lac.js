@@ -10,7 +10,7 @@
   // l'eau : le ciel s'y reflète, des vaguelettes la froissent, et la ligne allumée y laisse sa lueur
   function eau() {
     var o = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700).rotateX(-Math.PI / 2).translate(330, EAU, 0), new THREE.ShaderMaterial({ uniforms: { tB: X.U.tB, T: X.U.T }, vertexShader: 'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying vec3 w;uniform float T;' + X.CIEL + X.GRAIN + 'float v2(vec2 p){return fb(p*vec2(2.2,5.)+vec2(T*1.6,T*.9))+.22*fb(p*vec2(7.,13.)-vec2(T*3.,T*2.));}void main(){vec3 v=w-cameraPosition;float D=length(v);v/=D;vec2 e=vec2(.12,0.);float a=v2(w.xz),k=1.15/(1.+D*.012);vec3 N=normalize(vec3((a-v2(w.xz+e))*k,1.,(a-v2(w.xz+e.yx))*k));vec3 r=reflect(v,N);r.y=abs(r.y);float f=.04+.96*pow(1.-max(dot(-v,N),0.),5.);' +
+      fragmentShader: 'varying vec3 w;uniform float T;' + X.CIEL + X.GRAIN + 'float v2(vec2 p){return fb(p*vec2(2.2,5.)+vec2(T*1.6,T*.9))+.22*fb(p*vec2(7.,13.)-vec2(T*3.,T*2.));}void main(){vec3 v=w-cameraPosition;float D=length(v);v/=D;vec2 e=vec2(.12,0.);float a=v2(w.xz),k=1.15/(1.+D*.012);vec3 N=normalize(vec3((a-v2(w.xz+e))*k,1.,(a-v2(w.xz+e.yx))*k));vec3 r=reflect(v,N);r.y=abs(r.y);float f=.04+.96*pow(1.-clamp(dot(-v,N),0.,1.),5.);' +
         'vec3 c=mix(vec3(.012,.035,.055)*(.6+a*.6),ciel(r),min(f*1.25,.92));c+=vec3(2.6,1.2,.5)*pow(max(dot(r,normalize(vec3(-.90,.16,-.32))),0.),90.);c=mix(c,ciel(vec3(v.x,.05,v.z))*.62,1.-exp(-D*.0008));gl_FragColor=vec4(c,1.);}' }));
     o.frustumCulled = false; X.K.scene.add(o);
   }

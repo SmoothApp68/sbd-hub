@@ -14,7 +14,7 @@
     var G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); G.setIndex(I);
     var o = new THREE.Mesh(G, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { tB: X.U.tB }, vertexShader: 'varying vec3 w;varying vec2 u;void main(){w=position;u=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);gl_Position.z-=.0006*gl_Position.w;}',
       fragmentShader: X.CIEL + X.GRAIN + 'varying vec3 w;varying vec2 u;void main(){vec3 v=w-cameraPosition;float D=length(v);v/=D;float g=fb(w.xz*vec2(3.,22.)),h=fb(w.xz*1.3);vec3 c=vec3(.060,.055,.062)*(.6+.8*g)*(.75+.5*h);float a=abs(u.y),e=smoothstep(.84,.86,a)*smoothstep(.93,.91,a),m=smoothstep(.030,.020,a)*step(.5,fract(u.x/9.));c=mix(c,vec3(.62,.55,.50),max(e,m)*(.7+.3*g));' +
-        'c*=vec3(1.5,1.05,1.05);float f=pow(1.-max(-v.y,0.),6.);c+=ciel(vec3(v.x,.12,v.z))*f*.22;c=mix(c,ciel(vec3(v.x,.05,v.z))*.62,1.-exp(-D*.0008));gl_FragColor=vec4(c,1.);}' })); o.frustumCulled = false; X.K.scene.add(o);
+        'c*=vec3(1.5,1.05,1.05);float f=pow(1.-clamp(-v.y,0.,1.),6.);c+=ciel(vec3(v.x,.12,v.z))*f*.22;c=mix(c,ciel(vec3(v.x,.05,v.z))*.62,1.-exp(-D*.0008));gl_FragColor=vec4(c,1.);}' })); o.frustumCulled = false; X.K.scene.add(o);
   }
   // les bords : des peupliers, et des bornes
   function bords() {

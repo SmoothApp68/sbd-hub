@@ -170,6 +170,11 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
 
 describe('le document et les fichiers', () => {
   const scenes = fs.readdirSync(path.join(V2, 'annee'));
+  test('aucune puissance d’un nombre qui peut passer sous zéro : sur une vraie carte graphique, c’est un point noir', () => {
+    // un bord adouci (MSAA) prolonge une coordonnée au-delà de 1, et deux directions alignées donnent parfois un peu plus que 1
+    const fautes = scenes.filter((f) => /\.js$/.test(f)).flatMap((f) => (lire('annee/' + f).match(/pow\(1\.-(?:max|abs|a)\b[^;]{0,30}|pow\([yh],[^;]{0,20}/g) || []).map((x) => f + ' : ' + x));
+    expect(fautes).toEqual([]);
+  });
   test('ni script ni style en ligne (la CSP les refuse), aucun mot de la personne dans le document', () => {
     const d = Film.documentDuFilm(Film.faits(F.vue({ qui: '<img src=x>' })));
     expect(d).not.toMatch(/<style|\sstyle=|\son[a-z]+=|<script>|<img/);

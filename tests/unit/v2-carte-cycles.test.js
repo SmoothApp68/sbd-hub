@@ -112,7 +112,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['exercicesDuDossier', 'nomsDuCatalogue', 'carteCyclesDuProfil', 'rendreCarteCycles', 'reporterLaCarteCycles'];
+const FONCTIONS = ['routinesDuDossier', 'exercicesDuDossier', 'nomsDuCatalogue', 'carteCyclesDuProfil', 'rendreCarteCycles', 'reporterLaCarteCycles'];
 
 // L'horloge de l'app : figée sur NOW (le code appelle `new Date()` sans argument).
 class DateFigee extends Date {

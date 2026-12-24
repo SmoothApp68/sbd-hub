@@ -660,13 +660,12 @@
   // Les exercices des routines d'un dossier, dans l'ordre, sans doublon.
   function exercicesDuDossier(dossier) {
     var vus = {}, sortie = [];
-    Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; })
-      .forEach(function (r) {
-        (r.exercices || []).forEach(function (e) {
-          var s = e && e.exercise_slug;
-          if (s && !vus[s]) { vus[s] = true; sortie.push(s); }
-        });
+    routinesDuDossier(dossier).forEach(function (r) {
+      (r.exercices || []).forEach(function (e) {
+        var s = e && e.exercise_slug;
+        if (s && !vus[s]) { vus[s] = true; sortie.push(s); }
       });
+    });
     return sortie;
   }
   function nomsDuCatalogue() {
@@ -1020,6 +1019,14 @@
     }).map(function (b) { return b.dossier; });
   }
 
+  // 24/12/2026 (delta « le cycle dès la création ») — ce que la feuille coche : le choix de la personne d'abord ; sinon ce qu'elle coche d'office, et, pour un
+  // PREMIER bloc, seulement ce que le bloc changera (`Moteur.exercicesQueLeBlocChange`, la règle de la carte « Passer en cycles »).
+  function blocChange(p, slug) { return Moteur.exercicesQueLeBlocChange([slug], routinesDuDossier(p.dossier), p.zone).length > 0; }
+  function cocheDansLeBloc(p, slug) {
+    if (Object.prototype.hasOwnProperty.call(p.choisis, slug)) return p.choisis[slug];
+    return !!p.coches[slug] && (!!p.precedent || !!p.enCours || blocChange(p, slug));
+  }
+
   // LA FEUILLE « FAIRE DE CE DOSSIER UN PROGRAMME » — ou celle qui AJUSTE le
   // bloc suivant (`depuis` : le bloc fini). Les exercices du bloc : par
   // défaut les barres polyarticulaires des routines du dossier, plus les
@@ -1038,7 +1045,7 @@
     programmeEnCours = { dossier: dossier, precedent: depuis || null,
       zone: suivant ? suivant.zone : Moteur.zoneDuPremierBloc(profil && profil.objectif),
       semaines: suivant ? suivant.semaines : Moteur.SEMAINES_BLOC_DEFAUT, decharge: suivant ? suivant.decharge : (!profil || Moteur.dechargeParDefaut(profil) !== 'continuer'),
-      debut: depuis ? 'aujourdhui' : 'lundi', slugs: slugs, coches: c, erreur: '',
+      debut: depuis ? 'aujourdhui' : 'lundi', slugs: slugs, coches: c, choisis: {}, erreur: '',
       grosse: suivant && suivant.grosse === true ? true : Moteur.grosseSerieParDefaut(profil && profil.objectif) };
     rendreFeuilleProgramme();
     ouvrirVoile($('feuille-seance'));
@@ -1069,12 +1076,12 @@
       debuts: [{ cle: 'lundi', texte: Modele.jourNomme(lundi) }, { cle: 'aujourdhui', texte: 'aujourd’hui' }],
       exercices: p.slugs.map(function (s) {
         var st = Moteur.structureDeBloc({ zone: p.zone, grosse_serie: p.grosse === true }, famillesDeBlocs([s])[s]);
-        return { slug: s, nom: noms[s] || s, coche: !!p.coches[s],
-                 zoneTexte: !st.zone ? 'sa zone' : (st.grosse ? Moteur.libelleZoneDeBloc(st.zone) + ', puis ' + Moteur.libelleZoneDeBloc(st.zoneReculs, true) : Moteur.libelleZoneDeBloc(st.zone)) };
+        return { slug: s, nom: noms[s] || s, coche: cocheDansLeBloc(p, s),
+                 zoneTexte: !st.zone || !blocChange(p, s) ? 'sa zone' : (st.grosse ? Moteur.libelleZoneDeBloc(st.zone) + ', puis ' + Moteur.libelleZoneDeBloc(st.zoneReculs, true) : Moteur.libelleZoneDeBloc(st.zone)) };
       }),
       erreur: p.erreur,
       surZone: maj('zone'), surSemaines: maj('semaines'), surDecharge: maj('decharge'), surDebut: maj('debut'),
-      surCocher: function (slug) { p.coches[slug] = !p.coches[slug]; p.erreur = ''; rendreFeuilleProgramme(); },
+      surCocher: function (slug) { p.choisis[slug] = !cocheDansLeBloc(p, slug); p.erreur = ''; rendreFeuilleProgramme(); },
       surValider: validerProgramme,
       surAnnuler: function () { programmeEnCours = null; fermerVoile(); }
     });
@@ -1083,7 +1090,7 @@
   async function validerProgramme() {
     var p = programmeEnCours;
     if (!p) return;
-    var exercices = p.slugs.filter(function (s) { return p.coches[s]; });
+    var exercices = p.slugs.filter(function (s) { return cocheDansLeBloc(p, s); });
     if (!exercices.length) { p.erreur = 'Coche au moins un exercice.'; return rendreFeuilleProgramme(); }
     if (p.enCours) {
       // Le bloc ajusté se décide AVANT de fermer : un refus se lit dans la feuille, il ne la ferme jamais comme si c'était fait.
@@ -23024,7 +23031,7 @@
     var p = profil || {};
     var dossier = Profil.dossierDuProgrammeValide(p.programme_construit_dossier);
     if (!dossier || !p.programme_construit_le) return null;
-    var duDossier = Routines.visibles(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; });
+    var duDossier = routinesDuDossier(dossier);
     var ids = duDossier.map(function (r) { return r.id; });
     if (!ids.length) return null;                                      // le dossier a disparu : rien à passer en cycles
     var ce = new Date();

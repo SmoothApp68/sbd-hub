@@ -1563,7 +1563,7 @@ const NOTIONS = [
       'Mix d’office ; la règle vit dans le moteur, l’écran ne la recopie pas.' },
   { notion: 'les exercices que le bloc changera vraiment (une zone écrite dans la routine les en sort)', pr: 'correctif 24/12/2026',
     module: 'moteur.js', fonction: 'exercicesQueLeBlocChange', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['carteCyclesDuProfil'] },
+    parAilleurs: { 'app.js': ['carteCyclesDuProfil', 'blocChange'] },
     raison: 'delta 2026-12-24-cycle-des-la-creation : la carte ne promet un bloc que sur les barres où il agit.' },
   { notion: 'les séances récentes d’un exercice et leur étendue (l’historique qui ouvre la carte « Passer en cycles »)', pr: 'correctif 24/12/2026',
     module: 'faits.js', fonction: 'seancesRecentesDe', lecteurs: ['app.js'],

@@ -20,12 +20,16 @@ Complète : MOTEUR-PROGRESSION-V2.md (§9.22), QUESTIONNAIRE-COACH-V2.md (§5 bi
   6 séances), mais la voie de l'historique reste fermée à qui a déjà refusé : refaire son programme le lendemain ne ramène pas la question.
 - **Rien n'est écrit dans les routines.** Accepter ouvre la feuille « Faire de ce dossier un programme » ; le bloc écrit une ligne datée par exercice
   (`zones_exercice`, origine `bloc`), comme aujourd'hui. Pendant le bloc, la consigne du coach change ; la routine garde ses séries et ses reps.
-- La phrase ne promet plus « c'est là que la force se gagne » : la périodisation a un effet petit (Moesgaard 2022).
+- **La feuille du bloc lit la même règle.** Pour un premier bloc, elle ne coche plus d'office une barre que le bloc ne changera pas, et l'affiche « sa zone »
+  (`cocheDansLeBloc`). Changer la zone du bloc refait ce calcul ; ce que la personne coche ou décoche elle-même reste. Un bloc suivant ou en cours garde ses exercices.
+- La phrase ne promet plus « c'est là que la force se gagne ». Source relue (résumé PubMed) : Moesgaard et al., « Effects of Periodization on Strength and Muscle
+  Hypertrophy in Volume-Equated Resistance Training Programs », Sports Med. 2022;52(7):1647-1666, doi 10.1007/s40279-021-01636-1, 35 études. À volume égal, périodisé
+  contre non périodisé : force, effet 0,31 [0,04 ; 0,57], petit ; muscle, 0,13 [-0,10 ; 0,36], rien de mesurable. D'où « aide **un peu** la **force** », et rien sur le muscle.
+  Ces études comparent des programmes entiers : aucune ne prouve que CE bloc de 4 semaines vaut mieux que le programme gardé, d'où « peut aussi rester tel quel ».
 
 **Ce qui est une convention, pas une preuve** : 2 barres, 4 séances, 42 jours, 21 jours, « après la première séance ». Aucune étude lue ne donne de période d'observation.
 
 **Limites connues.**
-- La feuille du bloc coche encore d'office une barre dont la routine écrit une autre zone (une barre à 10 reps) : le bloc n'y change rien. À corriger à part.
 - « Garder ce que je fais » sans programme construit n'a pas de date de création : la carte n'y vient jamais, le bouton du dossier reste.
 
-Tests : `tests/unit/v2-carte-cycles.test.js`.
+Tests : `tests/unit/v2-carte-cycles.test.js` ; banc de séance, section « retrouver », contrôles « [R60] K » (un refus, un oui).

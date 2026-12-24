@@ -805,14 +805,15 @@
     { texte: 'Ton pseudo et ton blason', voit: function () { return true; } },
     { texte: function (c) { return 'Tes séances partagées, dans Découvrir : ' + apercuInconnusEnMots(c.apercuInconnus); },
       voit: function (S, c, ctx) { return !ctx.comptePrive && c === S.INCONNU; } },
+    { texte: 'Ta bio', voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Ton niveau du jeu', jeu: true, voit: function (S, c) { return S.voitLeCalendrier(c); } },
-    { texte: 'Le fil de tes séances : titre, date, records, tonnage', voit: function (S, c) { return S.voitLeCalendrier(c); } },
+    { texte: 'Le fil de tes séances : titre, date, records avec leur charge, tonnage', voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Ton calendrier : les jours, un résumé au toucher', voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Le détail de tes séances : exercices, séries, charges', voit: function (S, c) { return S.voitLeDetail(c); } }
   ];
   var JAMAIS_VISIBLE = [
     'Ton poids, tes mensurations et tes photos',
-    'Tes statistiques, tes records et tes bilans',
+    'Tes statistiques et tes bilans',
     'Tes notes et ton ressenti',
     'Les réglages du coach'
   ];
@@ -1405,6 +1406,15 @@
   function comptePrive(profil) {
     return !(profil && profil.compte_prive === false);
   }
+  // 184 (V-reglage-incomplet) — ce que ce réglage fait, tel que la base le fait (`social_profil`, `social_rechercher`, SOCIAL-V1 §1 ; les
+  // colonnes `visibility_*` du v1 ne sont lues nulle part). UN texte : l'écran Amis et la page Confidentialité le lisent.
+  var COMPTE_PRIVE_DIT = {
+    allume: 'Chaque abonnement attend ton accord. Un inconnu voit ton pseudo et ton blason, un abonné ton niveau et ton fil, avec la charge ' +
+      'de tes records, un mutuel toutes tes séries et tes charges ; ta guilde ne voit tes séances qu’une fois son abonnement accepté. ' +
+      'Ta bio se lit par tes abonnés et ta guilde.',
+    coupe: 'Coupé : n’importe qui peut te suivre, sans demande, et voit ton fil, avec la charge de tes records ; ta guilde voit tes séances. ' +
+      'Un mutuel voit aussi toutes tes séries et tes charges. Ta bio se lit par tes abonnés et ta guilde.'
+  };
 
   // ── Bornes de saisie ─────────────────────────────────────────────────────
   //
@@ -1417,12 +1427,19 @@
     return isFinite(n) && n >= TAILLE_MIN && n <= TAILLE_MAX ? Math.round(n) : null;
   }
 
-  // Une date de naissance dans le futur, ou d'il y a 200 ans, n'en est pas une.
+  // 24/12/2026 (M71) — l'âge minimum : UN nombre, lu par la page Santé (`mentions.js`), par la saisie ci-dessous et par la case de
+  // l'inscription (`index.html`, comparée par un test). Il ne juge que ce qu'on SAISIT : une date déjà enregistrée se lit telle quelle,
+  // rien n'est bloqué ni effacé.
+  var AGE_MINIMUM = 18, AGE_MAXIMUM = 120;
+  var PHRASE_AGE_MINIMUM = 'L’app est réservée aux personnes de ' + AGE_MINIMUM + ' ans et plus.';
+  // Pourquoi une date de naissance est refusée : une phrase, ou `null` si elle est bonne. Une date dans le futur, ou d'il y a 200 ans, n'en est pas une.
+  function refusDeNaissance(txt, aujourdhui) {
+    var a = /^\d{4}-\d{2}-\d{2}$/.test(String(txt || '')) ? age(txt, aujourdhui) : null;
+    if (a === null || a > AGE_MAXIMUM) return 'Une date de naissance plausible.';
+    return a < AGE_MINIMUM ? PHRASE_AGE_MINIMUM : null;
+  }
   function naissanceValide(txt, aujourdhui) {
-    if (!txt) return null;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(txt))) return null;
-    var a = age(txt, aujourdhui);
-    return a !== null && a >= 10 && a <= 120 ? String(txt) : null;
+    return refusDeNaissance(txt, aujourdhui) === null ? String(txt) : null;
   }
 
   // ══ LE QUESTIONNAIRE DU COACH (60-2a, QUESTIONNAIRE-COACH-V2 §3 et §4) ══════
@@ -3099,7 +3116,7 @@
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, ENTRETIEN_SERIES_MAX: ENTRETIEN_SERIES_MAX, aideEntretien: aideEntretien,
-    departCalisthenieValide: departCalisthenieValide, DEPART_BORNES: DEPART_BORNES, supersetsPourConstruire: supersetsPourConstruire, clePaire: clePaire, supersetsValides: supersetsValides, supersetsDe: supersetsDe, choixDesSupersets: choixDesSupersets, refusDesSupersets: refusDesSupersets, avecPaireSeparee: avecPaireSeparee, sansPaireSeparee: sansPaireSeparee, RAISONS_DE_SEPARATION: RAISONS_DE_SEPARATION, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, formatDe: formatDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
+    departCalisthenieValide: departCalisthenieValide, DEPART_BORNES: DEPART_BORNES, supersetsPourConstruire: supersetsPourConstruire, clePaire: clePaire, supersetsValides: supersetsValides, supersetsDe: supersetsDe, choixDesSupersets: choixDesSupersets, refusDesSupersets: refusDesSupersets, avecPaireSeparee: avecPaireSeparee, sansPaireSeparee: sansPaireSeparee, RAISONS_DE_SEPARATION: RAISONS_DE_SEPARATION, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, COMPTE_PRIVE_DIT: COMPTE_PRIVE_DIT, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, formatDe: formatDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
     ZONES_RAIDES: ZONES_RAIDES, zonesRaidesValides: zonesRaidesValides, basculerZoneRaide: basculerZoneRaide,
     libelleDesZonesRaides: libelleDesZonesRaides, phraseRaides: phraseRaides,
     ECARTES_MAX: ECARTES_MAX, ecartesValides: ecartesValides, ecartesDe: ecartesDe, ecartesALaFin: ecartesALaFin,
@@ -3123,7 +3140,7 @@
     estRefusDefinitif: estRefusDefinitif, phraseRefusProfil: phraseRefusProfil,
     jeuActif: jeuActif,
     tailleValide: tailleValide,
-    naissanceValide: naissanceValide,
+    naissanceValide: naissanceValide, refusDeNaissance: refusDeNaissance, AGE_MINIMUM: AGE_MINIMUM, PHRASE_AGE_MINIMUM: PHRASE_AGE_MINIMUM,
     normaliserPseudo: normaliserPseudo,
     alternatives: alternatives,
     verdictPseudo: verdictPseudo,

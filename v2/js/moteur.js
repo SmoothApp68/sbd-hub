@@ -10782,6 +10782,20 @@
     return Modele().specialiteDe(objectif).blocs.premier;
   }
 
+  // 24/12/2026 — LES EXERCICES QUE LE BLOC CHANGERA VRAIMENT : une ligne de routine à zone écrite reste hors du bloc (193-3, `Plan.enBlocDuJour`). Un exercice
+  // dont CHAQUE ligne du dossier porte une autre zone que celle du bloc n'en sentirait rien : la carte « Passer en cycles » ne le compte pas.
+  function exercicesQueLeBlocChange(slugs, routinesDuDossier, zone) {
+    return (Array.isArray(slugs) ? slugs : []).filter(function (slug) {
+      return (Array.isArray(routinesDuDossier) ? routinesDuDossier : []).some(function (r) {
+        return ((r && r.exercices) || []).some(function (x) {
+          if (!x || x.exercise_slug !== slug) return false;
+          var z = zoneParCle(x.zone);
+          return !z || z.cle === zone;
+        });
+      });
+    });
+  }
+
   // LE BLOC SUIVANT, PAR UNE RÈGLE FIXE — jamais DÉDUITE DU BLOC PASSÉ (§20.1), mais LUE dans le BUT (décision du fondateur du 26/11/2026,
   // MOTEUR §19.2, delta D1 des blocs) : Force, Les deux et « sans réponse » (ou calisthénie) → Mix/Hypertrophie → Lourd → Mix (221, inchangé) ;
   // MUSCLE → Mix ⇄ Hypertrophie (6-8 puis 9-12, jamais Lourd par défaut) ; FORME → Mix. Lourd reste au menu (`zonesDeBloc`) ; un bloc Lourd
@@ -12538,10 +12552,10 @@
   // `d` : la décision (`carteMarcheDecidee`).
   function carteMarcheTitre(d) {
     var x = d || {};
-    // 149 — EN SECONDES (une échelle de figures) : « 22 s tenues, deux séances de suite. » · Franc : « … aujourd'hui. »
+    // 149 — EN SECONDES (une échelle de figures) : « 22 s tenues, deux max de suite. » (les maxs sont espacés, 24/12/2026) · Franc : « … aujourd'hui. »
     if (x.secondes === true) {
       return Modele().secondes(x.niveau, regle('marche.niveau')) + ' tenues' +
-        (x.reglage === 'franc' ? ' aujourd\'hui.' : ', deux séances de suite.');
+        (x.reglage === 'franc' ? ' aujourd\'hui.' : ', deux max de suite.');
     }
     if (x.corps === true) return titreDuCorps(x, 'marche.niveau');
     var tenue = x.aide
@@ -12612,7 +12626,7 @@
     // 149 (MOTEUR §9.17 ter) — UNE FIGURE se tient en secondes : le seuil est celui du catalogue (`echelle_seuil_s`),
     // sans « sur toutes tes séries » (une tenue max par séance) et sans la phrase de l'essai.
     if (nombre(x.seuil) !== null) {
-      var regleS = x.reglage === 'franc' ? ', sur une séance.' : ', deux séances de suite.';
+      var regleS = x.reglage === 'franc' ? ', sur un max.' : ', deux max de suite.';
       var secs = Modele().secondes(x.seuil, regle('marche.seuil'));
       if (court) return tete + 'à ' + secs + regleS;
       return tete + 'Je te la propose quand tu tiens ' + secs + regleS + (x.meilleur ? ' Ton meilleur : ' + x.meilleur + '.' : '');
@@ -12656,7 +12670,7 @@
   // Décisions d'Aurélien du 23/10/2026 (13 h 03 – 13 h 24 ; maquettes `maquette-figures-c-v1.html` et `-v2.html`).
   // UNE ÉCHELLE DE FIGURES (front lever, back lever, planche, L-sit, équilibre, drapeau : toutes ses marches en
   // secondes, `THModele.estEchelleDeFigures`) se coache en SECONDES, jamais en charge : la première tenue de travail de
-  // l'exercice est la TENUE MAX (« fais mieux que la dernière fois »), les suivantes visent une part du max du jour.
+  // l'exercice est la TENUE MAX (« fais mieux que la dernière fois »), les jours où elle est due (`tenueMaxDue`), les suivantes visent une part du max du jour.
   // Du temps, pas une charge : aucune zone, aucun cran, aucun palier, aucun pari, ni chauffe ni dégressive.
   //
   //   · la part : Prudent 50 %, Normal 60 %, Franc 70 % de la tenue max du jour (les coachs : 50 à 80 %), arrondie à la
@@ -12667,6 +12681,26 @@
   var PARTS_DE_TENUE = { prudent: 50, normal: 60, franc: 70 };   // % de la tenue max du jour
   var TENUE_MIN_S = 2;
   var TENUE_SOUS_S = 5;
+  // 24/12/2026 (réponse d'Aurélien, T02 Q37 B, specs/deltas/2026-12-24-tenue-max-espacee.md) — LA TENUE MAX NE SE TESTE PLUS À CHAQUE SÉANCE : environ toutes les deux
+  // semaines, ou quand la personne la demande. Aucun des coachs lus qui chiffrent la tenue ne la teste à chaque séance ; deux semaines est l'exemple de l'un d'eux
+  // (Low), un autre attend huit semaines : une CONVENTION [K], aucune étude.
+  var JOURS_ENTRE_TENUES_MAX = 14;
+  // La tenue max est-elle à faire aujourd'hui ? `e` : `{ tenues, jours, jour, seuil, suivante, reglage, allegee }` — `tenues` et `jours` : les maxs connus et leur jour (le plus récent
+  // en dernier) ; `suivante` : une marche plus dure existe. Oui quand :
+  //   · aucun max n'est connu (ou son jour) : sans lui, aucune durée à viser ;
+  //   · le dernier a `JOURS_ENTRE_TENUES_MAX` jours ou plus ;
+  //   · le dernier vient d'atteindre le seuil de la marche pour la première fois : la carte de la marche suivante demande deux max de suite (hors Franc), et la personne n'a
+  //     pas à attendre deux semaines de plus pour le second.
+  // Jamais en semaine allégée, sauf sans aucun max connu.
+  function tenueMaxDue(e) {
+    var x = e || {}, t = (Array.isArray(x.tenues) ? x.tenues : []).map(nombre), jours = Array.isArray(x.jours) ? x.jours : [];
+    if (!t.length) return true;
+    if (x.allegee === true) return false;
+    var j = numeroDuJour(jourCivil(x.jour)), d = jours.length === t.length ? numeroDuJour(jourCivil(jours[jours.length - 1])) : null;
+    if (j === null || d === null || j - d >= JOURS_ENTRE_TENUES_MAX) return true;
+    var seuil = nombre(x.seuil), tenu = function (v) { return v !== null && v !== undefined && v >= seuil; };
+    return x.suivante === true && x.reglage !== 'franc' && seuil !== null && seuil > 0 && tenu(t[t.length - 1]) && !tenu(t[t.length - 2]);
+  }
   function partDeLaTenue(reglage) {
     return Object.prototype.hasOwnProperty.call(PARTS_DE_TENUE, reglage) ? PARTS_DE_TENUE[reglage] : PARTS_DE_TENUE.normal;
   }
@@ -12676,16 +12710,16 @@
     if (m === null || !(m > 0)) return null;
     return Math.max(TENUE_MIN_S, Math.floor(m * partDeLaTenue(reglage) / 100 + 0.5));
   }
-  // « Ton max la dernière fois : 20 s. Essaie de faire mieux, proprement. » · sans séance avant : « Première fois ici… ».
+  // « Ton dernier max : 20 s. Essaie de faire mieux, proprement. » · sans séance avant : « Première fois ici… ».
   function phraseDeLaTenueMax(e) {
     var d = nombre(e && e.dernier);
     if (d === null) return 'Première fois ici : autant que tu peux, proprement.';
-    return 'Ton max la dernière fois : ' + Modele().secondes(d, cite(FAIT, { quoi: 'max_dernier' })) +
+    return 'Ton dernier max : ' + Modele().secondes(d, cite(FAIT, { quoi: 'max_dernier' })) +
            '. Essaie de faire mieux, proprement.';
   }
   // Après la tenue max validée. `e` : `{ max, dernier, vise, dessous }` — `dessous` : le nom de la marche d'en dessous
   // (`null` au rang 1 : pas de seconde phrase).
-  //   battu     « 22 s : 2 s de plus que la dernière fois. Tes tenues : 13 s. »
+  //   battu     « 22 s : 2 s de plus que ton dernier max. Tes tenues : 13 s. »
   //   pas battu « 18 s aujourd'hui. Tes tenues : 11 s. »
   //   sous 5 s  + « Sous 5 s, les coachs travaillent la marche d'en dessous : Front Lever Groupé. »
   function phraseDesTenues(e) {
@@ -12694,7 +12728,7 @@
     var max = nombre(x.max), dernier = nombre(x.dernier);
     var t = dernier !== null && max > dernier
       ? S(max, cite(FAIT, { quoi: 'max_du_jour' })) + ' : ' + S(max - dernier, cite(FAIT, { quoi: 'ecart_max' })) +
-        ' de plus que la dernière fois.'
+        ' de plus que ton dernier max.'
       : S(max, cite(FAIT, { quoi: 'max_du_jour' })) + ' aujourd\'hui.';
     t += ' Tes tenues : ' + S(nombre(x.vise), cite(CIBLE, { role: 'tenue' })) + '.';
     if (max < TENUE_SOUS_S && x.dessous) {
@@ -12702,6 +12736,14 @@
     }
     return t;
   }
+  // LE JOUR SANS TENUE MAX : « Pas de max aujourd'hui. Tes tenues : 12 s, d'après ton dernier max, 20 s. » La reprise d'une figure dit la même phrase, « Reprise : » devant.
+  // Le bouton dessous (`TESTER_MON_MAX`) remet la tenue max, et inversement (`PAS_DE_MAX`) : le coach propose, la personne décide.
+  function phraseSansTenueMax(e) {
+    var S = Modele().secondes;
+    return 'Pas de max aujourd\'hui. Tes tenues : ' + S(nombre(e && e.vise), cite(CIBLE, { role: 'tenue' })) +
+           ', d\'après ton dernier max, ' + S(nombre(e && e.dernier), cite(FAIT, { quoi: 'max_dernier' })) + '.';
+  }
+  var TESTER_MON_MAX = 'Tester mon max', PAS_DE_MAX = 'Pas de max aujourd\'hui';
   // LA CARTE « MARCHE SUIVANTE » EN SECONDES : la décision `{ cible, nom, secondes: true, niveau, seuil, reglage }`, ou
   // `null`. Mêmes refus que `carteMarcheDecidee`, la condition lue en secondes. `e` : `{ marche, nomCible, seuil, tenues,
   // duJour, reponse, cibleFaiteLe, aujourdHui, coachActif, reglage }` — `tenues` : la tenue max de chaque séance faite,
@@ -12805,11 +12847,9 @@
     return { tete: M.tete, fait: phrases.concat([M.niveau]).join(' '), note: note, choix: choix, non: M.non, noteNon: M.noteNon };
   }
   // LA SÉANCE DE REPRISE D'UNE FIGURE, EN MOTS (lus par le plan, `poserLaFigure`).
-  //   « Reprise : pas de max aujourd'hui. Tes tenues : 6 s, d'après ton max de la dernière fois, 10 s. »
+  //   « Reprise : pas de max aujourd'hui. Tes tenues : 6 s, d'après ton dernier max, 10 s. »
   function phraseDeLaFigureGardee(e) {
-    var S = Modele().secondes;
-    return 'Reprise : pas de max aujourd\'hui. Tes tenues : ' + S(nombre(e && e.vise), cite(CIBLE, { role: 'tenue' })) +
-           ', d\'après ton max de la dernière fois, ' + S(nombre(e && e.dernier), cite(FAIT, { quoi: 'max_dernier' })) + '.';
+    return 'Reprise : p' + phraseSansTenueMax(e).slice(1);
   }
   //   « Reprise : la marche d'en dessous à la place de Front Lever Une Jambe, pour cette séance. Jusqu'à 12 s, pas plus. »
   //   `encore` (le seuil n'a pas été tenu la dernière fois) : « Reprise : encore la marche d'en dessous à la place de … »
@@ -17873,6 +17913,7 @@
     SEMAINES_PHASE: SEMAINES_PHASE,
     exercicesParDefaut: exercicesParDefaut,
     exercicesCandidatsDuBloc: exercicesCandidatsDuBloc,
+    exercicesQueLeBlocChange: exercicesQueLeBlocChange,
     bilanDuBloc: bilanDuBloc,
     fenetreDuBloc: fenetreDuBloc,
     blocsTermines: blocsTermines,
@@ -17983,6 +18024,7 @@
     repriseDeLaFigure: repriseDeLaFigure, invitationDeFigures: invitationDeFigures, MOTS_DE_LA_FIGURE: MOTS_DE_LA_FIGURE, REPONSES_DE_FIGURE: REPONSES_DE_FIGURE,
     FIGURE_SEANCES_DE_LA_MARCHE: FIGURE_SEANCES_DE_LA_MARCHE, phraseDeLaFigureGardee: phraseDeLaFigureGardee, phraseDeLaMarcheALaPlace: phraseDeLaMarcheALaPlace,
     REPRENDRE_MA_FIGURE: REPRENDRE_MA_FIGURE,
+    JOURS_ENTRE_TENUES_MAX: JOURS_ENTRE_TENUES_MAX, tenueMaxDue: tenueMaxDue, phraseSansTenueMax: phraseSansTenueMax, TESTER_MON_MAX: TESTER_MON_MAX, PAS_DE_MAX: PAS_DE_MAX,
     phraseDesTenues: phraseDesTenues,
     carteMarcheEnSecondes: carteMarcheEnSecondes,
     consigneDepartLeste: consigneDepartLeste,

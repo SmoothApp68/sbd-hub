@@ -81,3 +81,30 @@ describe('le câblage', () => {
     [P.TEXTES, A.TEXTES].forEach((t) => { expect(t.reglage).toMatch(/^Accord pour « /); expect(t.reglageAide).toMatch(/une IA\. Coupé, rien ne part\.$/); });
   });
 });
+
+// 24/12/2026 (MED-3) — « plus » dit « davantage » ou « ne … plus » : sans le mot d'à côté, la phrase arrivait avec le sens contraire.
+describe('MED-3 — « plus » ne part jamais sans le mot qui lui donne son sens', () => {
+  test.each([
+    ["j'ai plus envie de tractions", 'j ai plus envie de tractions'], ['je supporte plus les fentes', 'je supporte plus les fentes'],
+    ['le squat me gave', 'le squat me deplait'], ['les fentes me saoulent', 'les fentes me deplait'], ['je kiffe pas le squat', 'je kiffe pas le squat'],
+    ['je préfère le couché au squat', 'je prefere le couche au squat'], ['plus de tractions', 'plus de tractions'], ['une série de plus', 'une serie de plus'],
+    ['plus souvent des tractions', 'plus souvent des tractions'], ['je peux plus voir les fentes', 'je peux plus voir les fentes']
+  ])('part avec son sens : %s', (q, attendu) => expect(part(q)).toBe(attendu));
+  test.each(['je tolère plus les fentes', "j'encaisse plus les tractions", 'ça me botte plus les tractions'])('ne part pas, l’app demande : %s', (q) => {
+    expect(part(q)).toBeNull();
+    expect(P.repliLocal(q, INDEX, ALIAS)).toEqual({ sujet: 'sens_perdu', texte: P.TEXTES.sensPerdu, puces: [] });
+  });
+  test.each([ // CEC-1 : des phrases d'entraînement courantes, qu'une garde trop large arrêtait
+    ['je veux être plus fort au squat', 'je veux etre plus fort au squat'], ['encore plus de squat', 'encore plus de squat'],
+    ['je veux aussi plus de tractions', 'je veux aussi plus de tractions'], ['toujours plus de pompes', 'toujours plus de pompes'],
+    ['je veux tenir plus longtemps en planche', 'je veux tenir plus longtemps en planche'], ['insister plus sur les fessiers', 'insister plus sur les fessiers'],
+    ['progresser plus rapidement au couché', 'progresser plus rapidement au couche'], ['un peu plus de tractions', 'un peu plus de tractions']
+  ])('une phrase courante ne se fait pas arrêter : %s', (q, attendu) => expect(part(q)).toBe(attendu));
+  test('« je me gave » parle de l’assiette : le mot reste sur le téléphone', () => {
+    expect(part('je me gave le soir, je veux faire du squat')).not.toMatch(/gave|deplait/);
+  });
+  test('« le plus … » et une phrase hors liste gardent leur réponse', () => {
+    expect(part("le plus important c'est le squat")).not.toBeNull();
+    expect(P.repliLocal('bonjour', INDEX, ALIAS).sujet).toBe('hors_liste');
+  });
+});

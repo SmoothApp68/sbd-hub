@@ -7,9 +7,10 @@
   var A_COMPLETER = 'À COMPLÉTER';
   // Le contact de l'éditeur. Tant qu'il vaut le marqueur, rien ne s'affiche à l'écran.
   var CONTACT = 'aurelien.cofypro@gmail.com';   // provisoire (13/12/2026) : Aurélien le remplacera par une adresse dédiée
-  var AGE_MINIMUM = 18;
+  // 24/12/2026 (M71) — l'âge minimum et sa phrase vivent dans `profil.js`, avec la saisie de la date de naissance : une seule source.
+  var AGE_DIT = (racine.THProfil || require('./profil.js')).PHRASE_AGE_MINIMUM;
 
-  var SANTE = 'Trainbase t’aide à t’entraîner, ce n’est pas un avis médical. Avant de commencer ou de reprendre, demande l’avis d’un médecin si tu as une maladie, une blessure, des douleurs, si tu es enceinte ou si tu viens d’accoucher. Arrête la série si tu as mal. L’app est réservée aux personnes de ' + AGE_MINIMUM + ' ans et plus.';
+  var SANTE = 'Trainbase t’aide à t’entraîner, ce n’est pas un avis médical. Avant de commencer ou de reprendre, demande l’avis d’un médecin si tu as une maladie, une blessure, des douleurs, si tu es enceinte ou si tu viens d’accoucher. Arrête la série si tu as mal. ' + AGE_DIT;
 
   // 218 — le crédit des silhouettes du bonhomme des muscles et le texte de leur licence (MIT), à conserver avec elles.
   var LICENCE_SILHOUETTES = [
@@ -52,6 +53,54 @@
       { titre: 'Garmin : où',
         texte: 'Dans l’Union européenne, avec le reste de tes données (Supabase, Irlande, eu-west-1).' }
     ];
+  }
+
+  // 24/12/2026 (M68) — les chemins du menu, écrits une fois. « Mon compte » vit derrière la roue ; « Mon coach » reste sur le Profil (`GROUPES_DU_PROFIL`, app.js).
+  var REGLAGES = 'Profil › Réglages (la roue)';
+  var EXPORTER = REGLAGES + ' › Mon compte › Exporter mes données';
+  var SUPPRIMER = REGLAGES + ' › Mon compte, tout en bas';
+
+  // 24/12/2026 (M70) — « Qui voit tes séances » : les phrases de l'écran Amis (`Profil.COMPTE_PRIVE_DIT`) et les trois niveaux de Découvrir
+  // (`Profil.APERCUS_INCONNUS`), LUS à leur source, jamais recopiés : la page change avec l'app (et se régénère, un test le rappelle).
+  function quiVoitTesSeances() {
+    var P = racine.THProfil || require('./profil.js');
+    var defaut = P.apercuInconnusDe(null);
+    var niveaux = P.APERCUS_INCONNUS.map(function (a) {
+      return '« ' + a.libelle + ' »' + (a.cle === defaut ? ' (le choix de départ)' : '') + ' : ' + (a.sous.charAt(0).toLowerCase() + a.sous.slice(1)).replace(/^en plus : /, 'en plus, ').replace(/\.$/, '');
+    }).join(' ; ');
+    return [
+      { titre: 'Qui voit tes séances', texte: 'Chaque séance que tu termines arrive dans le fil de tes abonnés : son titre, sa légende, sa date, sa durée, son tonnage, ses records, et les photos ou la vidéo que tu y mets. ' +
+        'Le réglage « Compte privé » (Social, la loupe « Trouver des amis ») décide de qui peut s’abonner. ' + (P.comptePrive(null) ? 'Il est allumé quand tu crées ton compte. ' : '') +
+        'Allumé : ' + P.COMPTE_PRIVE_DIT.allume.charAt(0).toLowerCase() + P.COMPTE_PRIVE_DIT.allume.slice(1) + ' ' + P.COMPTE_PRIVE_DIT.coupe + ' Les membres de ta guilde voient aussi tes scores (records, défi, exercices). Si tu fais une séance en groupe, ses membres voient dans son récap ton tonnage, tes séries, tes records, et ta meilleure série de chaque exercice avec sa charge.' },
+      { titre: 'Découvrir et la recherche', texte: 'Toute personne qui a un compte peut trouver ton pseudo en le cherchant, même si ton compte est privé. Si « Compte privé » est coupé, ta dernière séance peut aussi être montrée dans Découvrir à des personnes que tu ne connais pas. Tu choisis ce qu’elles voient : ' + niveaux + '. Un compte privé n’y paraît jamais.' }
+    ];
+  }
+
+  // 24/12/2026 (L43) — un texte coupé en morceaux `{ texte, vers? }` : une adresse e-mail, une adresse web, ou les mots de `bloc.liens`
+  // deviennent un lien. UNE fonction pour la feuille de l'app (`rendreFeuilleMentions`) et les pages publiques : mis bout à bout, les
+  // morceaux redonnent le texte, rien ne se perd.
+  var ADRESSES = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?:\/\/[^\s),]*[^\s),.;:]|(?:[a-z0-9-]+\.)+[a-z]{2,}\/[^\s),]*[^\s),.;:]/;
+  function couper(texte, trouver) {
+    var out = [], reste = String(texte), t;
+    while (reste && (t = trouver(reste))) {
+      if (t.i > 0) out.push({ texte: reste.slice(0, t.i) });
+      out.push({ texte: t.mots, vers: t.vers });
+      reste = reste.slice(t.i + t.mots.length);
+    }
+    if (reste) out.push({ texte: reste });
+    return out;
+  }
+  function morceaux(bloc) {
+    var nommes = bloc.liens || [];
+    return couper(bloc.texte, function (reste) {
+      var m = ADRESSES.exec(reste);
+      var t = m ? { i: m.index, mots: m[0], vers: m[0].indexOf('@') > 0 && !/^https?:/.test(m[0]) ? 'mailto:' + m[0] : (/^https?:/.test(m[0]) ? '' : 'https://') + m[0] } : null;
+      nommes.forEach(function (l) {
+        var i = reste.indexOf(l.mots);
+        if (i >= 0 && (!t || i < t.i)) t = { i: i, mots: l.mots, vers: l.vers };
+      });
+      return t;
+    });
   }
 
   function contactAffichable() { return CONTACT !== A_COMPLETER && String(CONTACT).trim() !== ''; }
@@ -97,9 +146,10 @@
     blocs.forEach(function (b) {
       if (b.titre === 'Revente et publicité' && pushOuvert()) {
         out.push({ titre: 'Notifications',
-          texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla, Apple ou Microsoft) voit l’adresse, pas le texte. Tu les éteins dans Profil › Réglages › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
+          texte: 'Si tu les allumes : l’adresse d’envoi que ton navigateur crée pour cet appareil (un identifiant technique, jamais ton nom), ses deux clés de chiffrement et ton fuseau horaire sont gardés avec ton compte. Le texte d’une notification est chiffré : le service d’envoi de ton navigateur (Google, Mozilla, Apple ou Microsoft) voit l’adresse, pas le texte. Tu les éteins dans ' + REGLAGES + ' › Mon compte › Notifications : l’adresse est alors effacée. Elle l’est aussi quand tu te déconnectes ou que tu supprimes ton compte.' });
       }
       if (b.titre === 'Où' && ouvert) b = { titre: b.titre, texte: 'Dans l’Union européenne (Irlande), sauf les textes envoyés à l’IA (ci-dessous).' };
+      if (b.seances) { quiVoitTesSeances().forEach(function (x) { out.push(x); }); return; }
       if (b.garmin) { blocsGarmin().forEach(function (x) { out.push(x); }); return; }
       out.push(b);
       if (b.titre === 'Où' && ouvert) blocsIA().forEach(function (x) { out.push(x); });
@@ -111,12 +161,12 @@
   // 18/12/2026 — deux voies : dans l'app, ou par un message. Le délai est celui du RGPD (art. 12, un mois au plus).
   function suppressionDuCompte() {
     // Le contact n'est JAMAIS recopié ici : il vit dans « Mentions légales » (`CONTACT`), une seule source.
-    var voie2 = 'Tu n’as plus l’app ou tu ne peux pas l’ouvrir : écris-nous depuis l’adresse e-mail de ton compte, à l’adresse de contact des mentions légales (/mentions-legales), avec la phrase « Supprime mon compte Trainbase ». Nous le supprimons et nous te répondons, dans un mois au plus.';
+    var voie2 = 'Tu n’as plus l’app ou tu ne peux pas l’ouvrir : écris-nous depuis l’adresse e-mail de ton compte, à l’adresse de contact des mentions légales, avec la phrase « Supprime mon compte Trainbase ». Nous le supprimons et nous te répondons, dans un mois au plus.';
     return [
-      { titre: 'Dans l’app', texte: 'Profil, tout en bas : « Supprimer mon compte ». Tu confirmes, et ton compte est supprimé avec ce qu’il contient.' },
-      { titre: 'Sans l’app', texte: voie2 },
+      { titre: 'Dans l’app', texte: SUPPRIMER + ' : « Supprimer mon compte ». Tu confirmes, et ton compte est supprimé avec ce qu’il contient.' },
+      { titre: 'Sans l’app', texte: voie2, liens: [{ mots: 'mentions légales', vers: '/mentions-legales' }] },
       { titre: 'Ce qui est supprimé', texte: 'Ton compte, tes séances et leurs séries, tes routines, tes réponses au questionnaire, tes pesées et mesures, tes notes, tes photos, selfies et vidéos de séance (les fichiers eux-mêmes), tes commentaires, réactions et messages au groupe de séance, les signalements que tu as faits, tes relations dans le jeu et la guilde, le compteur de tes messages au coach, les retours que tu as envoyés à l’équipe et les erreurs techniques liées à ton compte.' },
-      { titre: 'Avant de supprimer', texte: 'Tu peux exporter tes données : Profil › Mon compte › Exporter mes données. Une fois le compte supprimé, rien ne peut être rendu.' }
+      { titre: 'Avant de supprimer', texte: 'Tu peux exporter tes données : ' + EXPORTER + '. Une fois le compte supprimé, rien ne peut être rendu.' }
     ];
   }
 
@@ -143,16 +193,20 @@
         { titre: 'Pourquoi', texte: 'Pour faire fonctionner le coach : sans ton historique, il ne peut rien t’expliquer.' },
         { titre: 'Où', texte: 'Dans l’Union européenne (Irlande), sauf les mots d’entraînement de ce que tu écris à « Demander au coach » et à « Parler au coach », avec ce qu’il faut pour te répondre (la consigne et tes 3 dernières séances de l’exercice, ou les exercices que tu cites) : cela part à Anthropic, aux États-Unis, avec ton accord et sans lien avec ton compte. Anthropic l’efface sous 30 jours, et jusqu’à 2 ans si un contrôle de sécurité le signale.' },
         // 250 — l'IA : ajoutée plus bas (`blocsIA`), seulement quand « Lire mes notes » est ouverte (THConfig.NOTES_IA_OUVERTE).
-        { titre: 'Qui le voit', texte: 'Toi. Tes amis et ta guilde voient seulement ce que tu partages. L’éditeur lit les retours, les signalements et les erreurs techniques, pour y répondre. Le lien du widget montre la séance qui t’attend à qui l’a : garde-le pour toi, tu peux le retirer. Un lien d’invitation que tu crées montre ton pseudo à qui l’ouvre, même sans compte, tant qu’il est valable (7 jours au plus). Tes photos et tes vidéos sont dans un espace privé : seules les personnes autorisées à voir la séance les voient, et tu peux les supprimer toi-même. Avant l’envoi, elles sont réduites sur ton téléphone, qui en retire le lieu et la date de prise de vue ; une vidéo part sans le son. Chacun peut signaler une photo ou une vidéo : nous la regardons et nous pouvons la retirer.' },
+        { titre: 'Qui le voit', texte: 'Toi. Tes pesées, tes mesures, tes notes et les réglages du coach ne sont montrés à aucun autre utilisateur ; tes séances, si (juste en dessous). L’éditeur lit les retours, les signalements et les erreurs techniques, pour y répondre. Le lien du widget montre la séance qui t’attend à qui l’a : garde-le pour toi, tu peux le retirer. Un lien d’invitation que tu crées montre ton pseudo à qui l’ouvre, même sans compte, tant qu’il est valable (7 jours au plus). Tes photos et tes vidéos sont dans un espace privé : seules les personnes autorisées à voir la séance les voient, et tu peux les supprimer toi-même. Avant l’envoi, elles sont réduites sur ton téléphone, qui en retire le lieu et la date de prise de vue ; une vidéo part sans le son. Chacun peut signaler une photo ou une vidéo : nous la regardons et nous pouvons la retirer.' },
+        { titre: 'Qui voit tes séances', seances: true },
         // 23/12/2026 — la discussion du groupe (v2_187) : les durées sont celles des deux tâches programmées de la base.
         { titre: 'Les messages du groupe de séance', texte: 'Seules les personnes du groupe les lisent. Ils sont effacés 24 heures après la fin de la dernière séance du groupe, à une heure près, et tu peux supprimer les tiens avant. Si quelqu’un signale un message ou un commentaire, une copie de son texte est gardée avec le signalement, même si l’original est effacé, pendant un an au plus.' },
         // 23/12/2026 — le pouls en direct (`pouls.js`) : jamais envoyé, donc absent de « Ce qui est enregistré » et de l'export.
         { titre: 'Pouls', texte: 'Si tu connectes une montre ou une ceinture pendant une séance, ton pouls est lu en Bluetooth, montré à la fin de la séance, et gardé sur ce téléphone seulement. Il n’est jamais envoyé, ni à nos serveurs ni à une IA. Tu peux le supprimer séance par séance ; « Tout effacer » et « Supprimer mon compte » l’effacent aussi de ce téléphone.' },
+        // 24/12/2026 (M69) — les photos du carnet (`photos.js`) : comme le pouls, elles ne quittent pas le téléphone.
+        { titre: 'Photos de progression', texte: 'Les photos que tu ajoutes à tes mesures du corps restent sur ce téléphone. Elles ne sont jamais envoyées, ni à nos serveurs ni à une IA, et ne sont donc pas dans l’export. « Tout effacer » et « Supprimer mon compte » les effacent de ce téléphone ; « Quitter » les y laisse.' },
         { titre: 'Revente et publicité', texte: 'Aucune revente de tes données, aucune publicité.' },
-        // 19/11/2026 — la montre Garmin : voir `blocsGarmin` (fonction à venir tant que GARMIN_OUVERT est faux).
-        { titre: 'Montre Garmin', garmin: true },
+        // 24/12/2026 (L43) — avant Garmin : une fonction qui n'existe pas encore ne passe pas devant tes droits.
         { titre: 'Tes droits',
-          texte: 'Tu peux exporter tes données (Profil › Mon compte › Exporter mes données), supprimer ton compte (Profil, tout en bas : tes photos et tes vidéos sont effacées du stockage avant tes données) et rectifier ce qui est faux depuis ton profil. Tu peux aussi adresser une réclamation à la CNIL.' }
+          texte: 'Tu peux exporter tes données (' + EXPORTER + '), supprimer ton compte (' + SUPPRIMER + ' : tes photos et tes vidéos sont effacées du stockage avant tes données) et rectifier ce qui est faux depuis ton profil. Tu peux aussi adresser une réclamation à la CNIL.' },
+        // 19/11/2026 — la montre Garmin : voir `blocsGarmin` (fonction à venir tant que GARMIN_OUVERT est faux).
+        { titre: 'Montre Garmin', garmin: true }
       ]) },
       { cle: 'sante', titre: 'Santé', blocs: [{ texte: SANTE }] },
       { cle: 'credits', titre: 'Crédits', blocs: [
@@ -173,7 +227,7 @@
   }
 
   // 18/12/2026 — les pages qui n'existent QUE sur le web : la suppression du compte (exigée par le Play Store : une adresse
-  // web, sans réinstaller l'app). Dans l'app, ce geste a déjà son bouton (Profil, tout en bas) : la page n'entre donc pas dans
+  // web, sans réinstaller l'app). Dans l'app, ce geste a déjà son bouton (`SUPPRIMER`) : la page n'entre donc pas dans
   // `pages()` (Profil › À propos). Le contact n'y est pas recopié : elle renvoie aux mentions légales, où vit `CONTACT`.
   function pagesDuWebSeulement() {
     return [{ cle: 'suppression', titre: 'Supprimer ton compte', blocs: suppressionDuCompte() }];
@@ -185,8 +239,8 @@
     return null;
   }
 
-  var api = { pages: pages, pagesDuWebSeulement: pagesDuWebSeulement, page: page, contactAffichable: contactAffichable, A_COMPLETER: A_COMPLETER,
-              CONTACT: CONTACT, GARMIN_OUVERT: GARMIN_OUVERT, AGE_MINIMUM: AGE_MINIMUM, SANTE: SANTE, LICENCE_SILHOUETTES: LICENCE_SILHOUETTES,
+  var api = { pages: pages, pagesDuWebSeulement: pagesDuWebSeulement, page: page, morceaux: morceaux, contactAffichable: contactAffichable, A_COMPLETER: A_COMPLETER,
+              CONTACT: CONTACT, GARMIN_OUVERT: GARMIN_OUVERT, SANTE: SANTE, LICENCE_SILHOUETTES: LICENCE_SILHOUETTES,
               LICENCE_THREE: LICENCE_THREE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   racine.THMentions = api;

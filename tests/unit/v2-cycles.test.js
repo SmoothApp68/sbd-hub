@@ -394,6 +394,7 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
       Moteur: M, Date, Object, JSON,
       profil: o.profil || null,   // D1 (26/11/2026) : le bloc suivant lit `profil.objectif`
       routines: (o.routines || []).slice(),
+      Routines: require('../../v2/js/routines.js'),
       local: { blocs: (o.blocs || []).slice(), zones: (o.zones || []).slice() },
       programmeEnCours: o.programme || null,
       uuid: () => 'id' + (++n), idUtilisateur: () => 'u', famillesDeBlocs: () => ({}),
@@ -409,7 +410,7 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
       rendreSaisie: () => {}, poserCran: () => {}, fermerVoile: () => {}, rendreFeuilleProgramme: () => {}
     };
     vm.createContext(ctx);
-    ['creerBloc', 'terminerBloc', 'commencerBlocSuivant', 'validerProgramme', 'demanderLArret', 'arreterProgramme', 'zonesLues']
+    ['routinesDuDossier', 'blocChange', 'cocheDansLeBloc', 'creerBloc', 'terminerBloc', 'commencerBlocSuivant', 'validerProgramme', 'demanderLArret', 'arreterProgramme', 'zonesLues']
       .forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, releve, run: (code) => vm.runInContext(code, ctx) };
   }
@@ -467,7 +468,7 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
   });
   test('⚠️ DISCRIMINANT — « Ajuster le bloc » : un bloc ajusté ne porte pas de pari', async () => {
     const programme = { dossier: 'Force', precedent: MIX, zone: 'lourd', semaines: 4, decharge: true, debut: 'aujourdhui',
-      slugs: ['squat', 'couche'], coches: { squat: true, couche: true }, erreur: '' };
+      slugs: ['squat', 'couche'], coches: { squat: true, couche: true }, choisis: {}, erreur: '' };
     const b = bac({ blocs: [MIX], zones: lignesMix, instant: '2026-11-10T18:00:00.000Z', programme });
     await b.run('validerProgramme()');
     expect(b.releve.paris).toEqual([]);
@@ -476,8 +477,8 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
   });
   test('le premier bloc : aucun pari', async () => {
     const programme = { dossier: 'Force', precedent: null, zone: 'mix', semaines: 4, decharge: true, debut: 'lundi',
-      slugs: ['squat'], coches: { squat: true }, erreur: '' };
-    const b = bac({ instant: '2026-10-20T18:00:00.000Z', programme });
+      slugs: ['squat'], coches: { squat: true }, choisis: {}, erreur: '' };
+    const b = bac({ instant: '2026-10-20T18:00:00.000Z', programme, routines: [{ id: 'r1', dossier: 'Force', exercices: [{ exercise_slug: 'squat' }, { exercise_slug: 'couche' }] }] });
     await b.run('validerProgramme()');
     expect(b.releve.paris).toEqual([]);
     expect(b.releve.blocs[0].debut).toBe('2026-10-26');
@@ -559,10 +560,10 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
     expect(M.lignesDeZoneValides([vide], [avantDebut])).toEqual([vide]);
   });
   test('après un arrêt avant le début, un nouveau bloc « aujourd’hui » prend effet normalement', async () => {
-    const b = bac({ blocs: [MIX], zones: lignesMix, instant: '2026-10-08T18:00:00.000Z' });
+    const b = bac({ blocs: [MIX], zones: lignesMix, instant: '2026-10-08T18:00:00.000Z', routines: [{ id: 'r1', dossier: 'Force', exercices: [{ exercise_slug: 'squat' }, { exercise_slug: 'couche' }] }] });
     await b.run('arreterProgramme("Force")');
     b.ctx.programmeEnCours = { dossier: 'Force', precedent: null, zone: 'lourd', semaines: 4, decharge: true, debut: 'aujourdhui',
-      slugs: ['squat', 'couche'], coches: { squat: true, couche: true }, erreur: '' };
+      slugs: ['squat', 'couche'], coches: { squat: true, couche: true }, choisis: {}, erreur: '' };
     await b.run('validerProgramme()');
     const lues = b.run('zonesLues()');
     expect(['2026-10-09T10:00:00Z', '2026-10-13T10:00:00Z', '2026-11-20T10:00:00Z'].map((t) => M.zoneEnVigueur(lues, 'squat', t)))

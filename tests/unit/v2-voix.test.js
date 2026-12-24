@@ -122,7 +122,7 @@ function reglesViolees(phrase, famille, dates, reference) {
   // 55-1 (MOTEUR §9.23) faisait une exception pour la médaille (« 1RM estimé :
   // ≈ 147 kg. ») ; 120 (D1, 16/10/2026) la retire : la force estimée sort des
   // records et des médailles. Plus aucune famille ne dit un 1RM.
-  // 181 (B-M4) — « max » : les figures disent « Ton max la dernière fois : 20 s » (la tenue la plus longue, 149) ; la
+  // 181 (B-M4) — « max » : les figures disent « Ton dernier max : 20 s » (la tenue la plus longue, 149) ; la
   // contradiction relevée par l'audit du 28/10/2026 se tranche ainsi — « max » est permis dans la famille 'figures' et
   // nulle part ailleurs ; 1RM, e1RM, « maximum » restent interdits partout.
   if (/\b1\s?RM\b|\be1RM\b|\bmaximum\b|\bmaximale?\b/i.test(t) || (famille !== 'figures' && /\bmax\b/i.test(t))) {
@@ -580,7 +580,7 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     carte('bord', M.carteBordSchema({ charge: 140, reps: 2, total: 6, aRecule: true }));
     carte('bord sans recul', M.carteBordSchema({ charge: 140, reps: 1, total: 6, aRecule: false }));
     // Les figures (149) : la tenue max d'hier, la première fois, la tenue battue, et sous 5 s (« la marche d'en dessous »).
-    noter('figures', 'tenue max', [M.phraseDeLaTenueMax({ dernier: 20 }), M.phraseDeLaTenueMax({}),
+    noter('figures', 'tenue max', [M.phraseDeLaTenueMax({ dernier: 20 }), M.phraseDeLaTenueMax({}), M.phraseSansTenueMax({ dernier: 20, vise: 12 }),
       M.phraseDesTenues({ max: 22, dernier: 20, vise: 13, dessous: null }),
       M.phraseDesTenues({ max: 18, dernier: 20, vise: 11, dessous: null }),
       M.phraseDesTenues({ max: 3, dernier: 4, vise: 2, dessous: 'Front Lever Groupé' })]);
@@ -637,8 +637,8 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
   test('chaque famille est jouée, et la date relative l\'est vraiment', () => {
     // 181 : les cartes (21 cartes × leurs textes) et les figures sont balayées.
     expect(vues.filter((v) => v.famille === 'carte').length).toBeGreaterThan(60);
-    expect(vues.filter((v) => v.famille === 'figures').length).toBe(2 + 5);
-    expect(vues.filter((v) => v.famille === 'figures' && /\bmax\b/.test(v.phrase)).length).toBe(1);
+    expect(vues.filter((v) => v.famille === 'figures').length).toBe(2 + 6);
+    expect(vues.filter((v) => v.famille === 'figures' && /\bmax\b/.test(v.phrase)).length).toBe(4);   // 24/12/2026 : le dernier max, l'écart avec lui, le jour sans max, « deux max de suite »
     const parFamille = {};
     vues.forEach((v) => { parFamille[v.famille] = (parFamille[v.famille] || 0) + 1; });
     expect(parFamille['en-tête']).toBeGreaterThan(200);
@@ -744,8 +744,8 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     // « cran » est un mot du produit : aucune règle ne le refuse, nulle part.
     expect(MOTIF_ADMIS.test('Un cran de moins, un gros cran, deux crans d’un coup')).toBe(true);
     expect(reglesViolees('Un cran de moins.', 'constat')).toEqual([]);
-    expect(reglesViolees('Ton max la dernière fois : 20' + NB + 's.', 'figures')).toEqual([]);
-    expect(reglesViolees('Ton max la dernière fois : 20' + NB + 's.', 'feuille')).toContain('un maximum (« 1RM », « max »)');
+    expect(reglesViolees('Ton dernier max : 20' + NB + 's.', 'figures')).toEqual([]);
+    expect(reglesViolees('Ton dernier max : 20' + NB + 's.', 'feuille')).toContain('un maximum (« 1RM », « max »)');
     expect(reglesViolees('Ton maximum : 20' + NB + 's.', 'figures')).toContain('un maximum (« 1RM », « max »)');
   });
 

@@ -775,14 +775,18 @@
       });
       return max;
     }
+    // 24/12/2026 (la tenue max espacée) — une séance SANS tenue max (`Seance.choixDeLaTenueMax`) n'est pas un max non plus, SAUF si la personne y a tenu plus longtemps que
+    // son dernier max : c'est alors son max, un fait. La liste se lit donc de la plus ancienne à la plus récente.
     function tenuesDeLExercice(c, slug) {
       var out = [];
-      seancesDeLExercice(c, slug).forEach(function (g) {
+      seancesDeLExercice(c, slug).slice().reverse().forEach(function (g) {
         if (Seance.repriseDeFigure(g.seance, slug)) return;
         var max = tenueLaPlusLongue(g);
-        if (max !== null) out.push({ seance: g.seance.id, debut: g.seance.debut, max: max });
+        if (max === null) return;
+        if (Seance.choixDeLaTenueMax(g.seance, slug) === 'sans' && out.length && max <= out[out.length - 1].max) return;
+        out.push({ seance: g.seance.id, debut: g.seance.debut, max: max });
       });
-      return out.reverse();
+      return out;
     }
     // LES FAITS DE LA REPRISE D'UNE FIGURE, depuis le jour de la réponse à la carte (`depuis`, jour civil ; `Moteur.repriseDeLaFigure` les lit) :
     //   · `revenue` : la figure a été tenue depuis (sa séance de retour, ou la personne l'a reprise d'elle-même) ;
@@ -2163,6 +2167,26 @@
       }).length;
     }
 
+    // 24/12/2026 (la même carte, dès la création) — CE QU'ON SAIT DÉJÀ DE CES EXERCICES : par `slug`, ses séances terminées avec au moins une série de
+    // travail dans les `jours` derniers jours avant `aujourdhui`, et l'étendue en jours entre la première et la dernière. Un fait ; les seuils sont au
+    // générateur (`Generateur.carteCycles`).
+    function seancesRecentesDe(c, slugs, jours, aujourdhui) {
+      var vus = {};
+      (slugs || []).forEach(function (s) { vus[s] = []; });
+      seancesTerminees(c).forEach(function (s) {
+        var n = racine.THProfil.joursDepuis(s.debut, aujourdhui);
+        if (n === null || n < 0 || n > jours) return;
+        var ici = {};
+        (c.seriesDe(s.id) || []).forEach(function (x) {
+          if (x && Array.isArray(vus[x.exercise_slug]) && !ici[x.exercise_slug] && Modele.estTravail(x)) { ici[x.exercise_slug] = true; vus[x.exercise_slug].push(n); }
+        });
+      });
+      return Object.keys(vus).map(function (slug) {
+        var l = vus[slug];
+        return { slug: slug, seances: l.length, jours: l.length ? Math.max.apply(null, l) - Math.min.apply(null, l) : 0 };
+      });
+    }
+
     // ── 99 (MOTEUR §9.24) — LA SEMAINE DU PROGRAMME : ce qui a été fait ─────
     //
     // La semaine qui déraille lit ici ce qui a été FAIT : les séances des 14 derniers jours (le jour civil, la
@@ -3420,7 +3444,7 @@
       essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,
-      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, aUneChargeAReprendre: aUneChargeAReprendre,
+      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, aUneChargeAReprendre: aUneChargeAReprendre, seancesRecentesDe: seancesRecentesDe,
       exercicesDeProgression: exercicesDeProgression,
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,

@@ -956,17 +956,6 @@
     if (nouveauUid) delete g[nouveauUid];
     return { gardes: g, rendues: rendues };
   }
-  // Combien de choses attendent, gardées pour d'autres comptes (une liste compte ses éléments, une réponse de profil
-  // compte pour une) : la fenêtre de « Quitter » les compte.
-  function compterGardesAutres(gardes) {
-    return Object.keys(gardes || {}).reduce(function (n, u) {
-      var x = gardes[u] || {};
-      return n + Object.keys(x).reduce(function (k, c) {
-        return k + (Array.isArray(x[c]) ? x[c].length : valeurAGarder(x[c]) ? 1 : 0);
-      }, 0);
-    }, 0);
-  }
-
   // Tout ce qui attend encore, par table. La synchronisation s'en sert pour
   // NE PAS EFFACER ce qu'elle ne connaît pas encore : `Sync.remplacer` remplace
   // la liste des séances par celle du serveur, et une séance saisie hors ligne
@@ -1132,7 +1121,6 @@
     changerDeCompte: changerDeCompte,
     entreesGardees: entreesGardees,
     changerDeCompteAutres: changerDeCompteAutres,
-    compterGardesAutres: compterGardesAutres,
     cleDe: cleDe,
     estDefinitive: estDefinitive,
     classerLErreur: classerLErreur,

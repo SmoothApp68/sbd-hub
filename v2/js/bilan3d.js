@@ -401,7 +401,7 @@
     }
 
     // ── départ : la plaque d'ouverture (ou le premier écran) dès les polices, l'horloge ensuite ──
-    var go = function () { if (ferme) return; aller(0); avant = racine.performance.now(); raf = racine.requestAnimationFrame(boucle); };
+    var go = function () { if (ferme) return; aller(opts.depart || 0); avant = racine.performance.now(); raf = racine.requestAnimationFrame(boucle); };
     if (doc.fonts && doc.fonts.load) Promise.race([doc.fonts.load('800 100px Archivo'), new Promise(function (r) { setTimeout(r, 1500); })]).then(go, go); else go();
     return { fermer: sortir, aller: aller, partages: [], suivant: suivant, precedent: precedent,
              etat: function () { return { cur: cur, prog: prog, pret: pret.slice(), attend: attend, horloge: horloge, paused: paused }; } };

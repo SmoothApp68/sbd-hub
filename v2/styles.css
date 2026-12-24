@@ -3134,6 +3134,10 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 /* BILANS-V2 §8 — « Ton année » en 3D (bilan3d.js) : un document par écran en iframe, l'ouverture dessinée sur un canevas 2D, une zone de toucher au-dessus. */
 .annee .tel iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;visibility:hidden;pointer-events:none;background:transparent}
 .annee .tel iframe.on{visibility:visible}
+/* 24/12/2026 — le film de l'année : un seul document, tout l'écran (js/annee-film.js) */
+.annee .attente .repos{animation:annee-attente 0s 1.2s both}
+@keyframes annee-attente{from{visibility:hidden}to{visibility:visible}}
+.annee iframe.film{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#050506}
 .annee .ouv{position:absolute;inset:0;display:none}
 .annee .ouv.on{display:block}
 .annee .ouv canvas{position:absolute;inset:0;width:100%;height:100%}
@@ -3835,6 +3839,7 @@ input,select,textarea,.ch-serie,.rp-serie,.eff-serie{
 
 /* 19/11/2026 — les pages publiques (confidentialite.html, mentions-legales.html, sante.html), lisibles sans l'app */
 .entree-legal{margin:var(--e3,12px) 0 0;font-size:12px;line-height:1.5;color:var(--texte-3);text-align:center}
+.mentions-bloc a{color:var(--texte);text-decoration:underline;overflow-wrap:anywhere;padding:6px 0}
 .page-publique{display:block}
 .page-publique-corps{max-width:640px;margin:0 auto;padding:24px 20px 48px;display:grid;gap:16px}
 .page-publique-corps h1{font-size:22px;color:var(--texte)}
@@ -4029,6 +4034,7 @@ html.en-secours main.tel > section:not(#vue-secours), html.en-secours nav.onglet
 .photos-fin{display:flex;flex-wrap:wrap;gap:var(--e2);align-items:center;margin:var(--e2) 0}
 .photo-fin{position:relative;width:48px;height:48px;border-radius:10px;overflow:hidden;border:1px solid var(--trait);flex:none}
 .photo-fin img{display:block;width:100%;height:100%;object-fit:cover}
+.photo-fin-attente{width:auto;display:flex;align-items:center;padding:0 28px 0 var(--e2);font-size:12px;color:var(--texte)}
 .photo-fin-x{position:absolute;top:0;right:0;width:22px;height:22px;border:0;border-radius:0 0 0 8px;background:var(--fond);color:var(--texte);font-size:15px;line-height:1;padding:0}
 .photo-fin-ajout{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 var(--e3);border:1px dashed var(--contour, var(--trait));
   border-radius:var(--r-petit);color:var(--texte-2);font-size:14px;cursor:pointer}

@@ -2976,7 +2976,10 @@
   // max ce jour-là ; avec `de` : la marche d'en dessous `slug` tient pour cette séance la place de la figure `de`. Écrit à la création de la séance, jamais au rendu.
   // LE fait de la reprise : `repriseDeFigure` est sa seule lecture (le plan, les faits, la question de fin).
   var GESTES_REPRISE = ['reprise_series', 'reprise_figure'];
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat(GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE);
+  // 24/12/2026 (la tenue max espacée) — `{ slug }` : ce que la séance fait d'une figure. `tenues_sans_max` : pas de tenue max ce jour-là (le coach l'écrit à la première
+  // série validée, ou la personne choisit « Pas de max aujourd'hui ») ; `tenue_max` : la personne l'a demandée. Le dernier des deux fait foi (`choixDeLaTenueMax`).
+  var GESTES_TENUE_MAX = ['tenue_max', 'tenues_sans_max'];
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat(GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -3039,6 +3042,17 @@
     var g = gestesPropres(seance && seance.gestes).filter(function (x) { return x.geste === 'reprise_figure' && x.slug === slug; })[0];
     if (!g) return null;
     return { de: g.de || null, revenue: !!g.de && ((seance && seance.exercices) || []).some(function (e) { return e && e.exercise_slug === g.de; }) };
+  }
+  // LA TENUE MAX D'UNE FIGURE, DANS UNE SÉANCE (ouverte, ou de l'historique : `{ gestes }`) : `'max'` (demandée), `'sans'` (pas de tenue max ce jour-là) ou `null` (rien
+  // d'écrit : avant le 24/12/2026, chaque séance en portait une). LA seule lecture (le plan, les faits).
+  function choixDeLaTenueMax(seance, slug) {
+    var g = gestesPropres(seance && seance.gestes).filter(function (x) { return GESTES_TENUE_MAX.indexOf(x.geste) >= 0 && x.slug === slug; }).pop();
+    return g ? (g.geste === 'tenue_max' ? 'max' : 'sans') : null;
+  }
+  // Écrit le choix (`'max'` ou `'sans'`) ; la même séance si rien ne change.
+  function choisirLaTenueMax(seance, slug, choix) {
+    if (!seance || !slug || choixDeLaTenueMax(seance, slug) === choix) return seance;
+    return noterGeste(seance, { geste: choix === 'max' ? 'tenue_max' : 'tenues_sans_max', slug: slug });
   }
   // Les figures dont une marche d'en dessous tient la place dans cette séance : `[{ slug, de }]`.
   function figuresRemplaceesPourLaReprise(seance) {
@@ -4261,6 +4275,7 @@
     lignes: lignes,
     ligneSession: ligneSession,
     noterGeste: noterGeste,
+    choixDeLaTenueMax: choixDeLaTenueMax, choisirLaTenueMax: choisirLaTenueMax,
     repriseDeFigure: repriseDeFigure, figuresRemplaceesPourLaReprise: figuresRemplaceesPourLaReprise, poserLaRepriseDeFigure: poserLaRepriseDeFigure, reprendreSaFigure: reprendreSaFigure,
     gestesPropres: gestesPropres,
     GESTES: GESTES,

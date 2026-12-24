@@ -1093,6 +1093,19 @@
                groupes: Semaine.repartitionParGroupe(liste.map(function (m) { return m.serie; }), c.exercices)
                  .map(function (g) { return { cle: g.groupe, libelle: g.libelle, n: g.series }; }) };
     }
+    // « TES MÉDAILLES », dans Progression (24/12/2026) : la répartition de l'année en cours, ou de la précédente tant que la nouvelle n'en a aucune ;
+    // `null` sans médaille. Les listes courtes de l'écran : les types d'abord ; l'exercice et le groupe seulement quand il y a assez de médailles.
+    // La part d'un groupe se lit en médailles entières.
+    var LIGNES_DE_TYPES = 4, LIGNES_DE_LISTE = 3;
+    function medaillesDuSommaire(c, maintenant) {
+      var an = maintenant.getFullYear(), r = null;
+      [an, an - 1].some(function (a) { an = a; r = repartitionDesMedailles(c, a + '-01-01', a + '-12-31'); return r.total > 0; });
+      if (!r.total) return null;
+      var assez = r.total >= Modele.MEDAILLES_POUR_UNE_PHRASE;
+      var groupes = r.groupes.map(function (g) { return { cle: g.cle, libelle: g.libelle, n: Math.round(g.n) }; }).filter(function (g) { return g.n > 0; });
+      return { an: an, total: r.total, domine: Modele.typeQuiDomine(r), types: r.types.slice(0, LIGNES_DE_TYPES),
+               exercices: assez ? r.exercices.slice(0, LIGNES_DE_LISTE) : [], groupes: assez ? groupes.slice(0, LIGNES_DE_LISTE) : [] };
+    }
     // Deux séries d'un même exercice : la plus lourde (une aide est négative), puis le plus de reps, puis la plus longue, puis la plus loin.
     function serieMeilleureQue(a, b) {
       var cles = ['charge_kg', 'reps', 'duree_s', 'distance_m'];
@@ -3417,6 +3430,7 @@
       recordsDeLaSerie: recordsDeLaSerie,
       medaillesDeLaListe: medaillesDeLaListe,
       repartitionDesMedailles: repartitionDesMedailles,
+      medaillesDuSommaire: medaillesDuSommaire,
       ancienRecordDeLExercice: ancienRecordDeLExercice,
       recordsDuJour: recordsDuJour,
       recapDeLaSeance: recapDeLaSeance,

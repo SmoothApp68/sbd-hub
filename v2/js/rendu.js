@@ -10707,6 +10707,25 @@
     return cible;
   }
 
+  // 24/12/2026 — un bilan prêt (`app.js`, `bilanDeLAccueil`) : la carte de l'accueil. « Démarrer » reste le seul bouton plein de l'écran.
+  function rendreBilanDeLAccueil(cible, vue) {
+    vider(cible);
+    cible.hidden = false;
+    var carte = el('div', 'niveau-carte bilan-accueil');
+    carte.appendChild(el('div', 'niveau-titre', vue.texte));
+    carte.appendChild(el('p', 'niveau-gris', 'Tu peux aussi l’ouvrir depuis Profil › Bilans.'));
+    var pied = el('div', 'niveau-pied');
+    [['Voir', 'btn-sec', vue.surVoir], ['Plus tard', 'discret niveau-lien', vue.surPlusTard]].forEach(function (x) {
+      var b = el('button', x[1], x[0]);
+      b.type = 'button';
+      b.addEventListener('click', function () { x[2](); });
+      pied.appendChild(b);
+    });
+    carte.appendChild(pied);
+    cible.appendChild(carte);
+    return cible;
+  }
+
   // 272 — LE NIVEAU D'ENTRAÎNEMENT MONTE SEUL. Aucune phrase n'est écrite ici : `THProfil.annonceDeNiveau` les donne.
   // L'annonce de l'accueil (écran A) : un liseré accent, un fait, « Compris », « Voir ce qui change », « Annuler ». `vue.annulee` :
   // le fait qui remplace la carte quand on a annulé (aucun bouton).
@@ -14858,7 +14877,7 @@
     rendreFeuilleWidget: rendreFeuilleWidget,
     rendreFeuilleSortie: rendreFeuilleSortie,
     rendreFeuilleTemps: rendreFeuilleTemps,
-    rendreAnnonceDeNiveau: rendreAnnonceDeNiveau, rendreFeuilleNiveau: rendreFeuilleNiveau, rendreCarteDeNiveauImport: rendreCarteDeNiveauImport,
+    rendreAnnonceDeNiveau: rendreAnnonceDeNiveau, rendreBilanDeLAccueil: rendreBilanDeLAccueil, rendreFeuilleNiveau: rendreFeuilleNiveau, rendreCarteDeNiveauImport: rendreCarteDeNiveauImport,
     rendreCarteRaccourci: rendreCarteRaccourci,
     rendreDechargeAMain: rendreDechargeAMain,
     rendreFeuilleDecharge: rendreFeuilleDecharge,

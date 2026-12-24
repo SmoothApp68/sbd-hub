@@ -1306,24 +1306,7 @@
     return etat;
   }
 
-  // ── L'annonce du 1er janvier : un seul message dans l'app ────────────────
-  // `vue = { an, surVoir(), surFermer() }`. L'app décide QUAND (une fois par personne et par année) ; ici, le message.
-  function annonce(hote, vue) {
-    while (hote.firstChild) hote.removeChild(hote.firstChild);
-    hote.appendChild(el('p', null, vue.texte || 'Ton année ' + vue.an + ' est prête.'));
-    var voir = el('button', null, 'Voir');
-    voir.type = 'button';
-    var non = el('button', 'discret', 'Plus tard');
-    non.type = 'button';
-    var fermer = function () { hote.hidden = true; while (hote.firstChild) hote.removeChild(hote.firstChild); };
-    voir.addEventListener('click', function () { fermer(); if (vue.surVoir) vue.surVoir(); });
-    non.addEventListener('click', function () { fermer(); if (vue.surFermer) vue.surFermer(); });
-    hote.appendChild(voir);
-    hote.appendChild(non);
-    hote.hidden = false;
-  }
-
-  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, image: image, partager: partager, envoyerLeFichier: envoyerLeFichier, porteurDePartage: porteurDePartage, ajuste: ajuste, annonce: annonce };
+  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, image: image, partager: partager, envoyerLeFichier: envoyerLeFichier, porteurDePartage: porteurDePartage, ajuste: ajuste };
   racine.THAnnee = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

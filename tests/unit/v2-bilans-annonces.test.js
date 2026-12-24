@@ -201,8 +201,14 @@ function appareil(base, o) {
     Date: horlogeA(opt.maintenant || '2026-11-03T09:00:00'),
     Profil, Bilans, Bilan,
     Moteur: { jourCivil: (v) => { const d = new Date(v); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); } },
-    Annee: { annonce: (h, vue) => etat.annonces.push(vue.texte || ('Ton année ' + vue.an + ' est prête.')) },
-    $: () => ({}),
+    // L'accueil dessine sa carte (`rendreCoachDeLAccueil`, jouée plus bas pour de vrai) ; ici, la personne la voit et répond « Plus tard ».
+    etatRoutines: { code: 'ok' }, annonceDeNiveauPosee: () => null,
+    rendreCoachDeLAccueil: () => {
+      const c = ctx.bilanRepondu ? null : ctx.bilanDeLAccueil();
+      if (!c) return;
+      etat.annonces.push(c.texte);
+      if (!opt.sansReponse) c.surPlusTard();
+    },
     racine: {
       localStorage: opt.sansMemoire ? { getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('x'); } }
         : { getItem: (k) => (k in stock ? stock[k] : null), setItem: (k, v) => { stock[k] = String(v); }, removeItem: (k) => { delete stock[k]; } },
@@ -214,7 +220,7 @@ function appareil(base, o) {
     // BILANS-V2 delta §3 : l'annonce du mois lit `faits.recordsDuMois` (un record au moins) ; par défaut, le mois en a un.
     corpus: () => ({}), faits: { recordsDuMois: () => (opt.sansRecord ? [] : [{ nom: 'Squat' }]) },
     bilanPeriode: () => ({ vide: false, sousPlancher: !!opt.sousPlancher }), bilanDeLAnnee: () => ({ vide: false }),
-    jourDesAnnonces: null,
+    jourDesAnnonces: null, bilanAAnnoncer: null, bilanRepondu: false,
     ouvrirBilan: () => {}, ouvrirAnnee: () => {}, anneeDemandee: () => null, periodeDemandee: () => null,
     generation: 1, generationValide: (g) => g === ctx.generation,
     Cache: { peutEnvoyer: () => true }, userId: () => 'u1', identifiantDuProfil: async () => 'u1', metadonneesDuCompte: async () => null,
@@ -222,7 +228,7 @@ function appareil(base, o) {
     pseudoAInscrire: null,
     sauverProfilLocal: async () => {}, effacerPseudoPris: () => {}, retenirPseudoPris: () => {},
     texteErreur: (e) => String(e && e.message || e),
-    ecranCourant: 'saisie', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {},
+    ecranCourant: opt.ecran || 'liste', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {},
     rendreCarteCycles: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {}, ouvrirQuestionnaireSiDu: () => {},
     Donnees: {
       monProfil: async () => {
@@ -241,7 +247,7 @@ function appareil(base, o) {
   };
   vm.createContext(ctx);
   vm.runInContext(VARS, ctx);
-  ['annoncesDuJour', 'cleAnnonce', 'annonceDejaVue', 'noterAnnonces', 'annonceAutorisee', 'annoncerUnBilan', 'annoncerLAnnee', 'apresSynchroAnnee', 'annoncerLesBilans', 'quandLeProfilEstLu',
+  ['annoncesDuJour', 'cleAnnonce', 'annonceDejaVue', 'noterAnnonces', 'annonceAutorisee', 'annoncerUnBilan', 'annoncerLAnnee', 'proposerLeBilan', 'repondreAuBilan', 'bilanDeLAccueil', 'apresSynchroAnnee', 'annoncerLesBilans', 'quandLeProfilEstLu',
     'envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
   // Le démarrage tel que la synchronisation le fait : la lecture du profil, PAS attendue, puis l'annonce.
   etat.demarrer = async () => {
@@ -334,6 +340,61 @@ describe('l’annonce du mois : un record au moins (`faits.recordsDuMois`)', () 
     const a = appareil(nouvelleBase());
     await a.demarrer();
     expect(a.annonces).toEqual(['Ton mois d’octobre est prêt.']);
+  });
+});
+
+// 24/12/2026 — « Ton année 2026 est prête » flottait sur tous les écrans et couvrait les séries d'une séance. C'est une carte de l'accueil, notée vue à la RÉPONSE.
+describe('l’annonce est une carte de l’accueil, et ne se perd pas', () => {
+  const janvier = { maintenant: '2027-01-02T10:00:00' };
+  test('sans réponse, rien n’est noté : elle revient à l’ouverture suivante', async () => {
+    const base = nouvelleBase(), a = appareil(base, { ...janvier, sansReponse: true });
+    await a.demarrer();
+    expect([a.annonces, base.ligne.bilans_annonces, Object.keys(a.stock)]).toEqual([['Ton année 2026 est prête.'], [], []]);
+    await a.demarrer();
+    expect(a.annonces).toHaveLength(2);
+  });
+  test('sur un autre écran que l’accueil, rien ne se dessine ; elle attend l’accueil', async () => {
+    const base = nouvelleBase(), a = appareil(base, { ...janvier, ecran: 'seance' });
+    await a.demarrer();
+    expect([a.annonces, base.ligne.bilans_annonces]).toEqual([[], []]);
+    expect(a.ctx.bilanDeLAccueil().texte).toBe('Ton année 2026 est prête.');
+  });
+  test('elle attend les routines (la question d’une reprise passe devant) et laisse parler « Nouveau niveau »', async () => {
+    const a = appareil(nouvelleBase(), { ...janvier, ecran: 'saisie' });
+    await a.demarrer();
+    a.ctx.etatRoutines = { code: 'charge' };
+    expect(a.ctx.bilanDeLAccueil()).toBeNull();
+    a.ctx.etatRoutines = { code: 'erreur' };
+    expect(a.ctx.bilanDeLAccueil()).not.toBeNull();
+    a.ctx.annonceDeNiveauPosee = () => ({ vers: '1_a_3_ans' });
+    expect(a.ctx.bilanDeLAccueil()).toBeNull();
+  });
+  test('répondue sur un autre appareil entre-temps : elle ne se montre plus', async () => {
+    const a = appareil(nouvelleBase(), { ...janvier, ecran: 'saisie' });
+    await a.demarrer();
+    a.ctx.profil = { bilans_annonces: ['2026'] };
+    expect(a.ctx.bilanDeLAccueil()).toBeNull();
+  });
+  test('« Voir » ouvre le bilan, et un bilan ouvert d’ailleurs la ferme aussi', async () => {
+    const a = appareil(nouvelleBase(), { ...janvier, ecran: 'saisie' }), vus = [];
+    await a.demarrer();
+    a.ctx.ouvrirBilan = (p) => vus.push(p.cle);
+    a.ctx.bilanDeLAccueil().surVoir();
+    expect(vus).toEqual(['2026']);
+    expect(extraire('ouvrirBilan')).toMatch(/bilanAAnnoncer\.periode\.cle === periode\.cle\) repondreAuBilan\(\)/);
+  });
+  test('l’app restée ouverte : le mois cesse d’être annoncé après son 7e jour', async () => {
+    const a = appareil(nouvelleBase(), { maintenant: '2026-11-07T10:00:00', ecran: 'saisie' });
+    await a.demarrer();
+    expect(a.ctx.bilanDeLAccueil()).not.toBeNull();
+    a.ctx.Date = horlogeA('2026-11-08T10:00:00');
+    await a.ctx.annoncerLesBilans('u1', null);
+    expect(a.ctx.bilanDeLAccueil()).toBeNull();
+  });
+  test('dans l’accueil : jamais en séance, après la reprise et « Noté », avant la piste ; répondue, la place reste vide', () => {
+    const f = extraire('rendreCoachDeLAccueil'), rang = (s) => { const i = f.indexOf(s); expect(i).toBeGreaterThan(0); return i; };
+    const ordre = ['if (seance) return', 'if (reprise)', 'if (figuresJ)', 'if (fait) return', 'if (bilanRepondu) return', 'if (bilan) return', 'pisteDuJour()'].map(rang);
+    expect(ordre).toEqual(ordre.slice().sort((x, y) => x - y));
   });
 });
 

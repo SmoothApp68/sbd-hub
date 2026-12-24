@@ -8,7 +8,6 @@
 //   · le toucher (F18) : fermer, dans les deux lecteurs, ne touche JAMAIS la page dessous ; passer d'un écran à l'autre ne presse pas le bouton qui
 //     vient d'apparaître ;
 //   · la plaque du mois (F17) : ses deux boutons sont dans l'écran et se touchent, sur toutes les tailles de téléphone ;
-//   · l'annonce (M55) : posée au-dessus des onglets, quelle que soit leur hauteur ;
 //   · la vidéo : elle ne part jamais hors d'un toucher ; le bouton dit qu'elle est prête, et le toucher suivant l'envoie.
 // Des bilans SYNTHÉTIQUES (`THAnnee` lit une vue) : ni compte, ni base.
 //
@@ -58,7 +57,7 @@ const MOIS = { records: [{ nom: 'Presse à cuisses', mesure: '200 kg × 12', typ
     tete: { mode: 'tonnes', kg: 173500, objet: { phrase: '≈ 4 tramways' }, nonComptees: 0 }, tonnes: { kg: 173500 }, exercices: [],
     chargeMois: { slug: 'x', nom: 'Développé Couché (Barre)', variante: 'barre', kg: 100, reps: null }, muscles: [{ muscle: 'pectoraux', libelle: 'Pectoraux', series: 40 }, { muscle: 'quadriceps', libelle: 'Quadriceps', series: 52.5 }] } };
 const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/styles.css"></head><body>' +
-  '<button id="dessous" style="position:fixed;inset:0;width:100%;height:100%">la page dessous</button><div id="annonce" class="annonce-annee" hidden></div><div id="annee" class="annee" role="dialog" hidden></div>' + ['modele', 'periode', 'silhouettes', 'annee'].map((f) => '<script src="/js/' + f + '.js"></script>').join('') + '</body></html>';
+  '<button id="dessous" style="position:fixed;inset:0;width:100%;height:100%">la page dessous</button><div id="annee" class="annee" role="dialog" hidden></div>' + ['modele', 'periode', 'silhouettes', 'annee'].map((f) => '<script src="/js/' + f + '.js"></script>').join('') + '</body></html>';
 
 (async () => {
   await Verrou.prendre();
@@ -194,12 +193,6 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta n
       await b.page.evaluate(() => window.ET.fermer());
     }
 
-    console.log('\n══ L’ANNONCE : AU-DESSUS DES ONGLETS');
-    for (const o of [68, 102]) {
-      const bas = await b.page.evaluate((x) => { document.documentElement.style.setProperty('--h-onglets', x + 'px'); window.THAnnee.annonce(document.getElementById('annonce'), { an: 2026 });
-        return window.innerHeight - document.getElementById('annonce').getBoundingClientRect().bottom; }, o);
-      verifier(bas >= o, 'onglets de ' + o + ' px : l’annonce s’arrête à ' + bas + ' px du bas', bas);
-    }
     await b.nav.close();
 
     console.log('\n══ LA VIDÉO : JAMAIS PERDUE, ENVOYÉE DANS UN TOUCHER');

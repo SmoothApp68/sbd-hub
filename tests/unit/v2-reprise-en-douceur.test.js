@@ -369,7 +369,7 @@ describe('l’écran', () => {
   function accueil(o) {
     const noeud = document.createElement('div'), ecrits = [];
     const ctx = { Profil, Moteur: M, Modele: window.THModele, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => o.equilibre || null }, Date,
-      seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: o.complet !== false, niveauProfilLu: true, faitEquilibre: o.fait || null, garde: { active: false },
+      seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: o.complet !== false, niveauProfilLu: true, bilanRepondu: false, bilanDeLAccueil: () => null, faitEquilibre: o.fait || null, garde: { active: false },
       etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' },
       // Ce que le coach dosera (`chargesADoser`, jouée plus bas sur le vrai code) : ici, la réponse seule.
       chargesADoser: () => (o.sansCharge === true ? { doses: 0, charges: 0 } : o.doses || { doses: 4, charges: 4 }),

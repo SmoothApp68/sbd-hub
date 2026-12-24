@@ -14379,6 +14379,33 @@ const SETS_IMPORTES = [
     await fermerFeuille();
     await abandonner();
 
+    // ── G bis (24/12/2026, relecture NEC-1). LA MACHINE SE LIBÈRE : deux dépannages de suite, puis retour à l'exercice, fait en entier. La fin disait
+    // « Prise U52 — retiré », et « Reporter sur la routine » l'effaçait de la routine.
+    const blocEnTete = (slug) => page.waitForFunction((x) => {
+      const l = document.querySelector('.bloc-seance .legende-exo');
+      return !!l && l.getAttribute('data-exo') === x && document.getElementById('feuille-seance').hidden;
+    }, slug, { timeout: 8000 });
+    await aller('/saisie');
+    await demarrerRoutine('Prise U52');
+    await blocEnTete('prise-u52');
+    for (const [nom, slug] of [['^Frère Récent', 'frere-recent-u52'], ['^Frère Neuf', 'frere-neuf-u52'], ['^Prise U52', 'prise-u52']]) {
+      await menuBloc(0);
+      await entree('^Machine prise$');
+      await entree(nom);
+      await blocEnTete(slug);
+    }
+    const r1 = await etatM();
+    ok('[M52] l’aller-retour : deux dépannages de suite, puis l’exercice de la routine est revenu à sa place, avec ses 4 lignes',
+      JSON.stringify(r1.blocs) === JSON.stringify(a0.blocs), JSON.stringify(r1.blocs));
+    for (let k = 0; k < 4; k++) await validerM(0, k);
+    await page.click('#bandeau-seance .bandeau-fin');
+    await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
+    const finR = sp(await texte('#feuille-contenu'));
+    ok('[M52] DISCRIMINANT — la machine s’est libérée, l’exercice est fait : la fin de séance ne le dit pas « retiré », et ne propose rien pour la routine',
+      /Terminer/.test(finR) && !/s’écarte|ajouté|retiré|Reporter sur la routine/.test(finR), finR.slice(0, 240));
+    await fermerFeuille();
+    await abandonner();
+
     // ── H. LE FAIT DU FRÈRE EST CELUI DE SA PAGE D'EXERCICE.
     await aller('/exercice/frere-recent-u52');
     const page1 = await page.evaluate(() => {

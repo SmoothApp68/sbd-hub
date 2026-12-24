@@ -826,14 +826,15 @@
     { texte: 'Ton pseudo et ton blason', voit: function () { return true; } },
     { texte: function (c) { return 'Tes séances partagées, dans Découvrir : ' + apercuInconnusEnMots(c.apercuInconnus); },
       voit: function (S, c, ctx) { return !ctx.comptePrive && c === S.INCONNU; } },
+    { texte: 'Ta bio', voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Ton niveau du jeu', jeu: true, voit: function (S, c) { return S.voitLeCalendrier(c); } },
-    { texte: 'Le fil de tes séances : titre, date, records, tonnage', voit: function (S, c) { return S.voitLeCalendrier(c); } },
+    { texte: 'Le fil de tes séances : titre, date, records avec leur charge, tonnage', voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Ton calendrier : les jours, un résumé au toucher', voit: function (S, c) { return S.voitLeCalendrier(c); } },
     { texte: 'Le détail de tes séances : exercices, séries, charges', voit: function (S, c) { return S.voitLeDetail(c); } }
   ];
   var JAMAIS_VISIBLE = [
     'Ton poids, tes mensurations et tes photos',
-    'Tes statistiques, tes records et tes bilans',
+    'Tes statistiques et tes bilans',
     'Tes notes et ton ressenti',
     'Les réglages du coach'
   ];
@@ -1426,6 +1427,15 @@
   function comptePrive(profil) {
     return !(profil && profil.compte_prive === false);
   }
+  // 184 (V-reglage-incomplet) — ce que ce réglage fait, tel que la base le fait (`social_profil`, `social_rechercher`, SOCIAL-V1 §1 ; les
+  // colonnes `visibility_*` du v1 ne sont lues nulle part). UN texte : l'écran Amis et la page Confidentialité le lisent.
+  var COMPTE_PRIVE_DIT = {
+    allume: 'Chaque abonnement attend ton accord. Un inconnu voit ton pseudo et ton blason, un abonné ton niveau et ton fil, avec la charge ' +
+      'de tes records, un mutuel toutes tes séries et tes charges ; ta guilde ne voit tes séances qu’une fois son abonnement accepté. ' +
+      'Ta bio se lit par tes abonnés et ta guilde.',
+    coupe: 'Coupé : n’importe qui peut te suivre, sans demande, et voit ton fil, avec la charge de tes records ; ta guilde voit tes séances. ' +
+      'Un mutuel voit aussi toutes tes séries et tes charges. Ta bio se lit par tes abonnés et ta guilde.'
+  };
 
   // ── Bornes de saisie ─────────────────────────────────────────────────────
   //
@@ -3134,7 +3144,7 @@
     libelleAnciennete: libelleAnciennete,
     objectifsDe: objectifsDe, entretienValide: entretienValide, optionsEntretien: optionsEntretien, basculerEntretien: basculerEntretien,
     resumeDesEntretiens: resumeDesEntretiens, ENTRETIEN_MAX: ENTRETIEN_MAX, ENTRETIEN_SERIES_MAX: ENTRETIEN_SERIES_MAX, aideEntretien: aideEntretien,
-    departCalisthenieValide: departCalisthenieValide, DEPART_BORNES: DEPART_BORNES, supersetsPourConstruire: supersetsPourConstruire, clePaire: clePaire, supersetsValides: supersetsValides, supersetsDe: supersetsDe, choixDesSupersets: choixDesSupersets, refusDesSupersets: refusDesSupersets, avecPaireSeparee: avecPaireSeparee, sansPaireSeparee: sansPaireSeparee, RAISONS_DE_SEPARATION: RAISONS_DE_SEPARATION, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, formatDe: formatDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
+    departCalisthenieValide: departCalisthenieValide, DEPART_BORNES: DEPART_BORNES, supersetsPourConstruire: supersetsPourConstruire, clePaire: clePaire, supersetsValides: supersetsValides, supersetsDe: supersetsDe, choixDesSupersets: choixDesSupersets, refusDesSupersets: refusDesSupersets, avecPaireSeparee: avecPaireSeparee, sansPaireSeparee: sansPaireSeparee, RAISONS_DE_SEPARATION: RAISONS_DE_SEPARATION, OBJECTIFS: OBJECTIFS, TEMPS_REPONSES: TEMPS_REPONSES, HISTORIQUES: HISTORIQUES, PROGRAMMES: PROGRAMMES, VOLUMES: VOLUMES, volumeDe: volumeDe, APERCUS_INCONNUS: APERCUS_INCONNUS, COMPTE_PRIVE_DIT: COMPTE_PRIVE_DIT, apercuInconnusDe: apercuInconnusDe, isolationsDe: isolationsDe, formatDe: formatDe, isolationsAAjouter: isolationsAAjouter, isolationsPourConstruire: isolationsPourConstruire, basculerIsolation: basculerIsolation,
     ZONES_RAIDES: ZONES_RAIDES, zonesRaidesValides: zonesRaidesValides, basculerZoneRaide: basculerZoneRaide,
     libelleDesZonesRaides: libelleDesZonesRaides, phraseRaides: phraseRaides,
     ECARTES_MAX: ECARTES_MAX, ecartesValides: ecartesValides, ecartesDe: ecartesDe, ecartesALaFin: ecartesALaFin,

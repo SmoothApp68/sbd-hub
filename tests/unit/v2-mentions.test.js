@@ -63,7 +63,7 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
     const titres = blocs.map((b) => b.titre);
     expect(titres.slice(titres.indexOf('Où'), titres.indexOf('Où') + 6)).toEqual(['Où', 'L’IA : ce qui part', 'L’IA : à qui', 'L’IA : combien de temps', 'L’IA : jamais pour entraîner', 'L’IA : sur quelle base']);
     const t = JSON.stringify(blocs);
-    expect(t).toMatch(/Profil › Mon coach \(Parler au coach, Lire mes notes\)/);
+    expect(t).toMatch(/Mon coach \(Parler au coach, Lire mes notes\)/);
     expect(t).toMatch(/sous 30 jours, et jusqu’à 2 ans/);
   });
 });

@@ -148,7 +148,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'avecReculsPourMoi', 'seriesFois', 'ouvrirSeancesQuiReviennent', 'carteDeduite',
+const FONCTIONS = ['brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirSeancesQuiReviennent', 'carteDeduite',
   'rendreFeuilleRetrouver', 'creerRoutinesDeduites', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict'];
 
@@ -174,7 +174,7 @@ function bac(options) {
   });
   const Donnees = base.ecrivain;
   const ctx = {
-    Routines, Modele, Donnees, Moteur: require('../../v2/js/moteur.js'), Profil: require('../../v2/js/profil.js'), Plan: require('../../v2/js/plan.js'), profil: o.profil || {},
+    Routines, Modele, Donnees,
     Rendu: { rendreFeuilleSeancesQuiReviennent: (c, v) => { journal.feuilles.push(v); ctx.__vue = v; } },
     faits: { programmeDeduit: () => (o.deduites || PROFIL_B).map((d) => JSON.parse(JSON.stringify(d))), datesDeLaFenetre: () => o.fenetre || null },
     corpus: () => ({}),

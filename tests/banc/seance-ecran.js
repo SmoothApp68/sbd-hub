@@ -15481,7 +15481,7 @@ const SETS_IMPORTES = [
         h0.fin.tenues === null &&
         sp(h0.fin.paris[0]) === 'Le coach avait fait 6 paris sur ce bloc : 6 ont tenu.',
       JSON.stringify(h0));
-    // 24/12/2026 — profil sans objectif : Hypertrophie après tout bloc (delta « neuf écarts », règle 10).
+    // 24/12/2026 — profil sans objectif : Hypertrophie après tout bloc (delta « huit écarts », règle 10).
     ok('[C53] le bloc suivant par la règle fixe, sans jargon (sa zone en gras), et ses trois gestes',
       h0 && h0.fin && sp(h0.fin.suivant) === 'Le suivant : Hypertrophie (9-12) sur tes ' +
         'mouvements à la barre, 4 semaines, décharge la dernière semaine. Les autres exercices gardent leur zone.' &&

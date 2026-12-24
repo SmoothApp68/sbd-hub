@@ -1,8 +1,8 @@
-# Neuf écarts de la création de programme
+# Huit écarts de la création de programme
 
 Complète : MOTEUR-PROGRESSION-V2.md
 
-24/12/2026. Suite de l'audit des 81 écarts entre le cursus du coach et le code (1.1, 1.3, 1.6, 1.9, 1.17, 1.18, 3.3, 7.3, 7.5) et d'un défaut trouvé en route (une place se posait
+24/12/2026. Suite de l'audit des 81 écarts entre le cursus du coach et le code (1.1, 1.3, 1.6, 1.9, 1.18, 3.3, 7.3, 7.5) et d'un défaut trouvé en route (une place se posait
 dans la séance qui a le moins d'exercices). Relu par un contradicteur à froid sur 15 000 programmes, corrigé, puis remesuré sur 4 800 programmes (quatre buts, deux niveaux, 2 à 6
 séances, 30 à 90 minutes, cinq matériels, cinq priorités), avant et après.
 
@@ -24,10 +24,7 @@ séances, 30 à 90 minutes, cinq matériels, cinq priorités), avant et après.
 9. **À apport égal, ce que la personne n'a jamais fait sort d'abord** (7.5).
 10. **Sans objectif : Hypertrophie après tout bloc** (1.18), comme le premier. La décision du 12/12/2026 ne valait que pour le premier bloc ; après, le coach proposait Lourd. Calisthénie
     garde Mix ⇄ Lourd.
-11. **Un programme refait d'après l'historique garde la grosse série et ses séries plus légères** (1.17). « 100 kg × 4, puis 85 kg × 8, 85 kg × 8 » devenait « 3 × 8 ». La forme se lit par
-    `Routines.grossesEtReculs` (la charge baisse d'au moins 5 %, les reps montent ; une montée, une fatigue ou des séries égales n'en sont pas) dans plus d'une séance sur deux, et
-    seulement là où le coach l'admet : `Moteur.reculsPossibles`, la même porte que la proposition. Ce n'est pas une série légère préécrite : c'est ce que la personne fait déjà.
-12. **Les séries d'une ligne se comptent par `Modele.seriesDeLaLigne`** (grosses et légères), partout où un programme se mesure.
+11. **Les séries d'une ligne se comptent par `Modele.seriesDeLaLigne`** (grosses et légères), partout où un programme se mesure.
 
 ## Mesuré
 
@@ -37,6 +34,7 @@ séances, 30 à 90 minutes, cinq matériels, cinq priorités), avant et après.
 
 ## Ce qui reste, dit
 
+- L'écart 1.17 (un programme refait d'après l'historique perd la grosse série et ses séries plus légères) vient à part : la relecture y a trouvé cinq cas à traiter d'abord.
 - Un cas de plus sous le repère : Muscle, débutant, 2 séances de 30 minutes, priorité fessiers, pectoraux à moins de quatre séries. La personne a choisi où va son temps.
 - Au poids du corps, 4 séances de 30 minutes avec « Fessiers et ischios » (Force et « Les deux ») : une série de moins que sans la priorité, 13 au lieu de 14 ; la séance est raccourcie après
   l'ajout.
@@ -44,4 +42,4 @@ séances, 30 à 90 minutes, cinq matériels, cinq priorités), avant et après.
 - À 45 minutes, un débutant peut finir sans exercice direct pour les triceps : quatre séries pour chaque muscle passent d'abord.
 - Un exercice étiré sans remplaçant étiré faisable ne reçoit pas de proposition.
 
-Test : `tests/unit/v2-neuf-ecarts-du-programme.test.js`.
+Test : `tests/unit/v2-huit-ecarts-du-programme.test.js`.

@@ -1,15 +1,15 @@
 /** @jest-environment node */
 //
-// 24/12/2026 — v2-atelier/specs/deltas/2026-12-24-neuf-ecarts-du-programme.md. Lu sur la SORTIE de la chaîne (`Construction.construireAvecFaits`), sur l'extrait du vrai catalogue.
+// 24/12/2026 — v2-atelier/specs/deltas/2026-12-24-huit-ecarts-du-programme.md. Lu sur la SORTIE de la chaîne (`Construction.construireAvecFaits`), sur l'extrait du vrai catalogue.
 const fs = require('fs');
 const path = require('path');
 const ROWS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/catalogue-reel-extrait.json'), 'utf8'));
 
-let M, Mo, C, G, T, R, cat;
+let M, Mo, C, G, T, cat;
 beforeAll(() => {
   ['modele', 'semaine', 'periode', 'palier', 'moteur', 'profil', 'seance', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles']
     .forEach((f) => require('../../v2/js/' + f + '.js'));
-  M = global.THModele; Mo = global.THMoteur; C = global.THConstruction; G = global.THGenerateur; T = global.THCibles; R = global.THRoutines;
+  M = global.THModele; Mo = global.THMoteur; C = global.THConstruction; G = global.THGenerateur; T = global.THCibles;
   cat = M.indexerExercices(ROWS);
 });
 
@@ -84,35 +84,5 @@ describe('Un ajout et le bas du dos', () => {
       const charge = rt.exercices.filter((l) => G.chargeLeBasDuDos(l.exercise_slug, cat)).map((l) => l.exercise_slug);
       expect(charge.length).toBeLessThanOrEqual(2);
     });
-  });
-});
-
-describe('1.17 — un programme refait garde la grosse série et ses séries plus légères', () => {
-  const seances = (suite) => [0, 7, 14, 21, 28].map((j) => ({ id: 's' + j, debut: new Date(Date.UTC(2026, 9, 5 + j, 17)).toISOString(), nom: 'Haut',
-    series: suite.map((x, i) => Object.assign({ exercise_slug: 'developpe_couche_barre', rang: i + 1, type_serie: 'travail', charge_kg: x[0], reps: x[1] }, x[2] ? { type_serie: x[2] } : {}))
-      .concat([1, 2, 3].map((n) => ({ exercise_slug: 'rowing_haltere', rang: suite.length + n, type_serie: 'travail', charge_kg: 30, reps: 10 }))) }));
-  const lire = (suite, porte) => {
-    const r = R.seancesQuiReviennent(seances(suite), { developpe_couche_barre: 'charge_reps', rowing_haltere: 'charge_reps' }, cat, porte === undefined ? () => true : porte);
-    const l = r[0].exercices.find((x) => x.exercise_slug === 'developpe_couche_barre');
-    return [l.series, l.reps, l.reculs || 0, l.reps_recul || null];
-  };
-  const GROSSE = [[100, 4], [85, 8], [85, 8]];
-  test('⚠️ DISCRIMINANT — « 100 × 4, puis 85 × 8, 85 × 8 » reste une grosse série et deux légères, jamais « 3 × 8 »', () => {
-    expect(lire(GROSSE)).toEqual([1, 4, 2, 8]);
-    expect(lire([[100, 4], [85, 8], [85, 3]].concat([[85, 8]]))).toEqual([1, 4, 3, 8]);   // une série légère ratée ne défait pas la forme
-    expect(lire([[120, 1], [100, 4], [85, 8], [85, 8]])).toEqual([1, 4, 2, 8]);   // un essai à 1 rep n'est pas une série de programme
-    expect(lire([[100, 4], [100, 8, 'recul'], [100, 8, 'recul']])).toEqual([1, 4, 2, 8]);   // le type le dit
-  });
-  test('des séries égales, une montée, une fatigue, un écart d\'un cran : une seule médiane, comme avant', () => {
-    [[[80, 8], [80, 8], [80, 8]], [[60, 10], [80, 8], [100, 5]], [[100, 6], [90, 6], [80, 6]], [[100, 6], [97.5, 8], [97.5, 8]]].forEach((x) => expect(lire(x)[2]).toBe(0));
-  });
-  test('⚠️ DISCRIMINANT — seulement là où le coach les admet : la porte est celle de la proposition', () => {
-    expect(lire(GROSSE, () => false)[2]).toBe(0);
-    expect(lire(GROSSE, null)[2]).toBe(0);
-    const oui = { famille: 'couche', objectif: 'muscle' };
-    expect(Mo.reculsPossibles(oui)).toBe(Mo.propositionDeReculs(Object.assign({ series: [], nom: 'x' }, oui)) !== null);
-    expect(Mo.reculsPossibles({ famille: null, objectif: 'force' })).toBe(false);
-    ['debutant', 'plus65'].forEach((k) => expect(Mo.reculsPossibles({ famille: 'couche', objectif: 'force', [k]: true })).toBe(false));
-    expect(Mo.reculsPossibles({ famille: 'couche', objectif: 'forme' })).toBe(false);
   });
 });

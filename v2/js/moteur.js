@@ -10639,17 +10639,12 @@
     for (var i = 0; i < ZONES.length; i++) if (n >= ZONES[i].bas && n <= ZONES[i].haut) return i;
     return -1;
   }
-  // À qui, et sur quoi, une grosse série suivie de séries plus légères se donne : la fiche du but, jamais une population protégée, seulement une barre. UNE porte, pour la
-  // proposition et pour un programme refait d'après l'historique (24/12/2026, écart 1.17). `o` : { objectif, plus65, debutant, famille }.
-  function reculsPossibles(o) {
-    var x = o || {};
-    return !!Modele().specialiteDe(x.objectif).reculs && !populationProtegee({ plus65: x.plus65 === true, debutant: x.debutant === true, objectif: x.objectif }) &&
-      plancherDeBarre(x.famille === undefined ? null : x.famille) !== null;
-  }
   function propositionDeReculs(o) {
     var x = o || {};
-    if (!reculsPossibles(x)) return null;
     var niveau = Modele().specialiteDe(x.objectif).reculs;
+    if (!niveau) return null;
+    if (populationProtegee({ plus65: x.plus65 === true, debutant: x.debutant === true, objectif: x.objectif })) return null;
+    if (plancherDeBarre(x.famille === undefined ? null : x.famille) === null) return null;
     var series = Array.isArray(x.series) ? x.series : [];
     var reculs = series.filter(function (s) { return Modele().estRecul(s); });
     var travail = series.filter(function (s) { return Modele().estTravailHorsRecul(s); });
@@ -18082,7 +18077,7 @@
     dechargeParDefaut: dechargeParDefaut,
     invitationDeReculs: invitationDeReculs,
     cleDeReculs: cleDeReculs,
-    propositionDeReculs: propositionDeReculs, reculsPossibles: reculsPossibles, RECUL_PART: RECUL_PART,
+    propositionDeReculs: propositionDeReculs,
     chargesEstimeesDesReculs: chargesEstimeesDesReculs,
     cleDeReserveGrosse: cleDeReserveGrosse,
     reserveChoisieDeLExercice: reserveChoisieDeLExercice,

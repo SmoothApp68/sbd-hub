@@ -1949,7 +1949,7 @@
         r.exercices.forEach(function (x) {
           var s = x.exercise_slug;
           if (!contient(primaires(s), m)) return;
-          if (x.reculs > 0 || x.series >= SERIES_MAX || !comblable(s, cat) || !permis(s, 1, v, r)) return;
+          if (x.series >= SERIES_MAX || !comblable(s, cat) || !permis(s, 1, v, r)) return;
           if (!meilleur || x.series < meilleur.x.series) meilleur = { r: r, x: x };
         });
       });
@@ -2638,7 +2638,6 @@
     var o = { exercise_slug: slug, motif: motif, role: rang === null ? null : ROLES.charAt(rang), series: x.series,
              reps: repsDeLaPlace(x.reps, motif), prioritaire: contient(liste(p.priorites), slug),
              barre_fixe: demandeUneBarreFixe(slug, (catalogue || {})[slug]), chauffes: x.chauffes || 0 };
-    if (x.reculs > 0) { o.reculs = x.reculs; o.reps_recul = repsDeLaPlace(x.reps_recul, motif); }      // 24/12/2026 (écart 1.17) : les séries plus légères que la personne fait déjà
     if (x.chauffes_du_coach === true) o.chauffes_du_coach = true;      // 23/12/2026 (GEN-4) : un exercice que le coach ajoute garde sa marque
     // 266 — le superset que la personne fait déjà (`Routines.supersetsHabituels`) traverse l'habillage : son groupe et son compte.
     if (x.superset_habituel) {

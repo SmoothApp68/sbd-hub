@@ -4,7 +4,6 @@
 
 **Le temps en plus, en Force** (24/12/2026, `v2-atelier/specs/deltas/2026-12-24-force-le-temps-et-forme.md`) : le temps déclaré au-delà de la table va à des exercices d'assistance, à UN seul endroit, `THCibles.servirLAssistance` (les places : `Generateur.ASSISTANCE`), après les priorités. Jamais une barre, jamais un remplissage par muscle (`programme.volume` reste absent de la fiche Force : ses phrases parlent de muscle). En Forme, une place « qui revient » (`revient`) porte une clé de tronc commun ET un `id` : sans l'`id`, « Je n'en veux pas » ne change qu'une séance.
 
-**La place, l'ordre et ce qui se garde** (24/12/2026, `v2-atelier/specs/deltas/2026-12-24-neuf-ecarts-du-programme.md`) : une place va dans la séance la plus courte en MINUTES
+**La place, l'ordre et ce qui se garde** (24/12/2026, `v2-atelier/specs/deltas/2026-12-24-huit-ecarts-du-programme.md`) : une place va dans la séance la plus courte en MINUTES
 (`ctx.dureeDe`), jamais un ajout de plus sur un bas du dos déjà pris (`poserUnePlace`) ; l'ordre se pose une fois, à la fin (`ordonnerLesSeances`) : ne jamais trier ailleurs ; le dernier
-gros mouvement de son genre (`Equilibres.classesDe`) ne part jamais pour un autre muscle ; les séries d'une ligne se comptent par `Modele.seriesDeLaLigne`. Un programme refait garde la grosse série et ses séries plus
-légères seulement par `Moteur.reculsPossibles`. Test : `tests/unit/v2-neuf-ecarts-du-programme.test.js`.
+gros mouvement de son genre (`Equilibres.classesDe`) ne part jamais pour un autre muscle ; les séries d'une ligne se comptent par `Modele.seriesDeLaLigne`. Test : `tests/unit/v2-huit-ecarts-du-programme.test.js`.

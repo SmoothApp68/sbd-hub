@@ -1874,14 +1874,14 @@
     // n'y entre qu'au prochain chargement, comme pour le bilan), leur titre (lu
     // à chaque appel), et la mesure du catalogue de chaque exercice. La règle
     // elle-même n'a pas de mémo : la feuille la lit une fois, à l'ouverture.
-    function programmeDeduit(c, avecReculs) {
+    function programmeDeduit(c) {
       var index = c.catalogue() || {}, mesures = {}, titres = {};
       Object.keys(index).forEach(function (slug) { mesures[slug] = index[slug] ? index[slug].mesure || null : null; });
       (c.seances || []).forEach(function (s) { if (s && s.id) titres[s.id] = s.titre === undefined ? null : s.titre; });
       var seances = seancesAvecSeries(c).map(function (s) {
         return { id: s.id, debut: s.debut, titre: titres[s.id] === undefined ? null : titres[s.id], series: s.series };
       });
-      return racine.THRoutines.seancesQuiReviennent(seances, mesures, index, avecReculs);
+      return racine.THRoutines.seancesQuiReviennent(seances, mesures, index);
     }
 
     // ── La dernière séance de la personne (66D, QUESTIONNAIRE-COACH-V2 §5 quater.5) ──

@@ -57,6 +57,14 @@ describe('un brouillon par routine', () => {
     expect(Routines.brouillonReprenable(e.disque, null).nom).toBe('Neuve');
     expect(Routines.brouillonReprenable(e.disque, 'N').nom).toBe('Neuve');
   });
+  test('une création jamais envoyée et une routine supprimée ailleurs : chaque « Reprendre » rend le sien', () => {
+    const neuve = br(null, 'Neuve'), disparue = br(null, 'Push', { idNeuf: 'X' });
+    [[disparue, neuve], [neuve, disparue]].forEach((ordre) => {
+      const local = { brouillons: ordre.map((brouillon) => ({ modifie_a: '2026-12-24T04:00:00.000Z', nom: brouillon.nom, brouillon })) };
+      const rendus = Routines.brouillonsASignaler(local).map((b) => [b.nom, Routines.brouillonReprenable(local, b.id).nom]);
+      expect(rendus).toEqual(ordre.map((b) => [b.nom, b.nom]));
+    });
+  });
   test('le brouillon écrit par la version d’avant (une seule case) se lit, puis se range avec les autres', async () => {
     const e = editeur({ modifie_a: '2026-12-23T09:00:00.000Z', nom: 'Push', brouillon: br('X', 'Push') });
     await e.chargerBrouillonLocal();
@@ -120,6 +128,18 @@ describe('une feuille ne jette pas une saisie en silence', () => {
     f.ctx.poserCran(() => { cran++; });
     f.taper('x'); f.ctx.reculerDansLeVoile(); expect(cran).toBe(0);
     f.ctx.reculerDansLeVoile(); expect([cran, f.v.hidden]).toEqual([1, false]);
+  });
+  test('la fin de séance : chaque case s’écrit à chaque lettre, aucune n’est dite perdue', () => {
+    const c = document.createElement('div'), ecrit = [];
+    const note = (cle) => (v) => ecrit.push([cle, v]);
+    Rendu.rendreFeuilleFin(c, { compte: { travail: 1 }, titre: '', legende: '', salle: '', note: '',
+      manque: { phrase: 'Il manque la distance.', serie: 'Rameur, série 1', valeur: null, unite: 'km', champ: 'distance_m', max: 300, surSaisie: note('manque') },
+      surTitre: note('titre'), surLegende: note('legende'), surSalle: note('salle'), surNoteSeance: note('note'),
+      surTerminer() {}, surAbandonner() {} });
+    const champs = Array.from(c.querySelectorAll('input, textarea')).filter((n) => n.type !== 'file');
+    champs.forEach((n) => { n.value = '5'; n.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(ecrit).toEqual([['manque', '5'], ['titre', '5'], ['legende', '5'], ['salle', '5'], ['note', '5']]);
+    expect(Rendu.saisieAPerdre(c)).toBe(false);
   });
   test('toucher à côté de la feuille passe par la même question ; la note d’une routine se garde à chaque lettre', () => {
     expect(APP).toContain("$('feuille-seance').addEventListener('click', function (e) { if (e.target === this && !retenirLaSaisie()) fermerVoile(); });");

@@ -3579,6 +3579,7 @@
       input.placeholder = indication;
     }
     if (nomDit) input.setAttribute('aria-label', nomDit);
+    if (o.garde) input.setAttribute('data-garde', '');
     // Prompt 131 (audit 130 n°8) — `options.max`, la borne du champ en unité de saisie
     // (`THModele.maxDeSaisie`) : au-delà, le chiffre tapé n'entre pas — comme au pavé de
     // la durée (§3 ter.2 ter). Le champ revient au dernier texte accepté, et rien n'est
@@ -8689,7 +8690,7 @@
       var rang = el('div', 'manque-fin-l');
       rang.appendChild(el('span', 'manque-fin-s', vue.manque.serie));
       var caseFin = champSerie('rp-serie num', vue.manque.valeur, null, vue.manque.unite, vue.manque.surSaisie,
-        { nom: M().motDeChamp(M().champDeMesure(vue.manque.champ)) + ', ' + vue.manque.serie, max: vue.manque.max });
+        { nom: M().motDeChamp(M().champDeMesure(vue.manque.champ)) + ', ' + vue.manque.serie, max: vue.manque.max, garde: true });
       caseFin.setAttribute('data-champ', vue.manque.champ);
       rang.appendChild(caseFin);
       mq.appendChild(rang);

@@ -1758,8 +1758,10 @@
   // ⚠️ `id` DOIT CORRESPONDRE, `null` COMPRIS. Une routine neuve porte `null` : « Nouvelle routine » retrouve la création laissée en route.
   // `undefined` et `null` sont ramenés l'un sur l'autre, sinon un appelant qui passe l'un ne retrouverait jamais ce que l'autre a écrit.
   function brouillonReprenable(local, id) {
-    var voulu = id || null;
-    var sien = brouillonsGardes(local).filter(function (x) { return voulu ? cleDuBrouillon(x.brouillon) === voulu : !x.brouillon.id; })[0];
+    var voulu = id || null, gardes = brouillonsGardes(local);
+    var sien = gardes.filter(function (x) { return cleDuBrouillon(x.brouillon) === voulu; })[0];
+    // Sans identifiant demandé : la création jamais envoyée d'abord (elle n'a que ce chemin-là), sinon celle qu'un premier envoi a nommée.
+    if (!sien && !voulu) sien = gardes.filter(function (x) { return !x.brouillon.id; })[0];
     return sien ? sien.brouillon : null;
   }
 

@@ -9728,7 +9728,7 @@
     oui.disabled = !!v.enCours;
     oui.addEventListener('click', function () { if (v.surRemplacer) v.surRemplacer(); });
     cible.appendChild(oui);
-    var non = el('button', 'discret bloc-large', 'Garder mon programme');
+    var non = el('button', 'discret bloc-large', v.libelleGarder || 'Garder mon programme');
     non.type = 'button';
     non.disabled = !!v.enCours;
     non.addEventListener('click', function () { if (v.surGarder) v.surGarder(); });

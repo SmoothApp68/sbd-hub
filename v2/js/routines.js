@@ -1057,6 +1057,91 @@
     };
   }
 
+  // ══ CHANGER DE FORMAT : CE QUE LA PERSONNE A MIS SUR UN EXERCICE LE SUIT ════
+  //
+  // Le dossier qui reçoit les séances d'avant : rien n'y est jamais supprimé.
+  var DOSSIER_DES_ANCIENNES = 'Anciennes séances';
+
+  // Pour chaque exercice des séances nouvelles ([{ nom, exercices: [{ exercise_slug }] }]), la ligne d'avant à reprendre :
+  // d'abord dans la séance du même nom, puis ailleurs, chaque ligne d'avant une seule fois. Rend [i][j] = { seance, ligne } | null.
+  function lignesAReprendre(anciennes, nouvelles) {
+    var pris = new Map();
+    var sortie = (nouvelles || []).map(function (rt) { return rt.exercices.map(function () { return null; }); });
+    [true, false].forEach(function (memeNom) {
+      (nouvelles || []).forEach(function (rt, i) {
+        rt.exercices.forEach(function (e, j) {
+          if (sortie[i][j]) return;
+          (anciennes || []).some(function (a, k) {
+            if (memeNom && a.nom !== rt.nom) return false;
+            return (a.exercices || []).some(function (o) {
+              if (o.exercise_slug !== e.exercise_slug || pris.has(o)) return false;
+              pris.set(o, true);
+              sortie[i][j] = { seance: k, ligne: o, exercices: a.exercices };
+              return true;
+            });
+          });
+        });
+      });
+    });
+    return sortie;
+  }
+
+  // Les exercices d'un brouillon neuf, habillés de ce que la personne avait mis sur les mêmes : note, repos, charges écrites,
+  // ses échauffements, ses séries plus légères et dégressives, et le superset quand tous ses membres se retrouvent dans la séance.
+  // La structure (séries, reps, zone) reste celle du format choisi.
+  function reprendreLesReglages(exercices, reprises) {
+    var M = racine.THModele;
+    var copie = function (s) { return Object.assign({}, s, { id: null }); };
+    var sortie = exercices.map(function (e, j) {
+      var r = reprises && reprises[j], o = r && r.ligne;
+      if (!o) return e;
+      var x = copieExercice(e), avant = o.series || [];
+      if (o.note) x.note = o.note;
+      if (o.repos_cible_s !== null && o.repos_cible_s !== undefined) x.repos_cible_s = o.repos_cible_s;
+      var recul = avant.filter(function (s) { return M.estRecul(s); })[0];
+      if (recul) { var y = passerEnReculs(x, recul.reps); if (y) x = y; }
+      // La charge écrite suit la série de même rang et de même sorte ; au-delà, la dernière écrite.
+      [M.estTravailHorsRecul, M.estRecul].forEach(function (sorte) {
+        var vieilles = avant.filter(sorte), ecrites = vieilles.filter(function (s) { return s.charge_kg !== null && s.charge_kg !== undefined; });
+        if (!ecrites.length) return;
+        var rang = 0;
+        x.series = x.series.map(function (s) {
+          if (!sorte(s) || s.duree_s) return s;
+          var v = vieilles[rang++], charge = v && v.charge_kg !== null && v.charge_kg !== undefined ? v.charge_kg : ecrites[ecrites.length - 1].charge_kg;
+          return Object.assign({}, s, { charge_kg: charge });
+        });
+      });
+      var sesChauffes = avant.filter(function (s) { return M.typeDe(s) === 'echauffement'; });
+      if (o.chauffes_du_coach !== true && sesChauffes.length) {
+        x.series = sesChauffes.map(copie).concat(x.series.filter(function (s) { return M.typeDe(s) !== 'echauffement'; }));
+        delete x.chauffes_du_coach;
+      }
+      var enPlus = avant.filter(function (s) { return ['travail', 'echauffement', 'recul'].indexOf(M.typeDe(s)) < 0; });
+      if (enPlus.length) x.series = x.series.concat(enPlus.map(copie));
+      return x;
+    });
+    // Les supersets : le groupe entier ou rien, sans défaire un groupe du format choisi.
+    var groupes = {};
+    sortie.forEach(function (x, j) {
+      var r = reprises && reprises[j], g = r && r.ligne.groupe_superset;
+      if (g === null || g === undefined) return;
+      var cle = r.seance + ':' + g;
+      (groupes[cle] = groupes[cle] || { membres: [], taille: r.exercices.filter(function (o) { return o.groupe_superset === g; }).length }).membres.push(x);
+    });
+    var numero = 100;
+    Object.keys(groupes).forEach(function (cle) {
+      var gr = groupes[cle];
+      if (gr.taille < 2 || gr.membres.length !== gr.taille || gr.membres.some(function (x) { return x.groupe_superset !== null && x.groupe_superset !== undefined; })) return;
+      numero++;
+      gr.membres.forEach(function (x) { x.groupe_superset = numero; });
+      var ou = sortie.indexOf(gr.membres[0]);
+      var reste = sortie.filter(function (x) { return gr.membres.indexOf(x) < 0; });
+      Array.prototype.splice.apply(reste, [ou, 0].concat(gr.membres));
+      sortie = reste;
+    });
+    return renumeroter(sortie);
+  }
+
   // ══ EN FAIRE UNE ROUTINE (ECRAN-SAISIE §7 quindecies.4, chantier 52) ═══════
   //
   // ⚠️ LA STRUCTURE, JAMAIS LA CHARGE. Une séance faite — importée de Hevy ou
@@ -1701,7 +1786,8 @@
   // a une routine gagne). Sans programme, rien ne se déduit (des routines faites à la main n'ont pas d'ordre voulu) : `null`.
   // `seances` : `[{ routine_id, debut }]`, dans n'importe quel ordre.
   function routineSuivante(routines, seances, dossiersOrdonnes) {
-    var vis = visibles(routines).filter(function (r) { return !r.archivee_a && r.id; });
+    // Les anciennes séances gardées par un changement de format ne se proposent jamais.
+    var vis = visibles(routines).filter(function (r) { return !r.archivee_a && r.id && dossierPropre(r.dossier) !== DOSSIER_DES_ANCIENNES; });
     var parId = {};
     vis.forEach(function (r) { parId[r.id] = r; });
     var derniere = null, quand = -Infinity;
@@ -2241,6 +2327,9 @@
     routineSuivante: routineSuivante,
     nomLibre: nomLibre,
     copieDeRoutine: copieDeRoutine,
+    DOSSIER_DES_ANCIENNES: DOSSIER_DES_ANCIENNES,
+    lignesAReprendre: lignesAReprendre,
+    reprendreLesReglages: reprendreLesReglages,
     routineDepuisSeance: routineDepuisSeance,
     structureDepuisLignesSociales: structureDepuisLignesSociales,
     seancesQuiReviennent: seancesQuiReviennent,

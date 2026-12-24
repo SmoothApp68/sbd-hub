@@ -20394,6 +20394,7 @@
           var st = Routines.routineDeduite(x.deduite, { exercices: local.exercices, routines: routines,
                      existants: ancienne ? noms.filter(function (n) { return n !== ancienne.nom; }) : noms });
           var b = brouillonDeStructure(st, st.nom, f.dossier, avecJours ? Deraille.jourDuNom(st.nom) : null);
+          if (x.reprises) b.exercices = Routines.reprendreLesReglages(b.exercices, x.reprises);
           b.idNeuf = x.idNeuf = x.idNeuf || uuid();
           if (ancienne) Object.assign(b, { id: ancienne.id, existantes: Modele.copieProfonde(ancienne.exercices), nomChange: st.nom !== ancienne.nom });
           var verdict = Routines.valider(b, dejaLa);
@@ -20972,6 +20973,23 @@
     rendreAvantApres();
   }
 
+  // Quelle séance d'avant devient quelle séance neuve : le même nom d'abord, puis, dans l'ordre, les autres séances au nom posé par le coach.
+  // Une séance au nom de la personne n'est jamais réécrite. Ce qui reste (`enTrop`) part, entier, dans les anciennes séances.
+  function appairerLesSeances(f, anciennes) {
+    var libres = anciennes.slice();
+    var noms = f.prevues.map(function (rt) { return deduiteDuProgramme(rt, f.prevues).nom; });
+    var prendre = function (r) { libres.splice(libres.indexOf(r), 1); return r.id; };
+    var paires = noms.map(function (n) {
+      var meme = libres.filter(function (r) { return r.nom === n; })[0];
+      return meme ? prendre(meme) : null;
+    });
+    paires = paires.map(function (id) {
+      var coach = id ? null : libres.filter(function (r) { return Generateur.estNomDuCoach(r.nom); })[0];
+      return id || (coach ? prendre(coach) : null);
+    });
+    return { paires: paires, enTrop: libres.map(function (r) { return r.id; }), noms: noms };
+  }
+
   function rendreAvantApres() {
     var f = formatDuProfil;
     if (!f || !f.prevues) return;
@@ -20980,16 +20998,23 @@
     var colonne = function (liste) {
       return liste.map(function (rt) { return { nom: rt.nom, exercices: rt.exercices.map(function (l) { return nom(l.exercise_slug); }) }; });
     };
+    var anciennes = f.anciennes || routinesDuProgrammeConstruit();
+    var parties = (f.enTrop || appairerLesSeances(f, anciennes).enTrop).map(function (id) {
+      return anciennes.filter(function (r) { return r.id === id; })[0];
+    }).filter(Boolean).map(function (r) { return '\u00ab\u00a0' + r.nom + '\u00a0\u00bb'; });
+    var rangees = '\u00ab\u00a0' + Routines.DOSSIER_DES_ANCIENNES + '\u00a0\u00bb';
     Rendu.rendreAvantApresFormat($('feuille-contenu'), {
       titreAvant: 'Aujourd\u2019hui', titreApres: 'Après : ' + f.choisi.nom,
       // Pendant une écriture partielle, « Aujourd'hui » reste celui d'avant le premier essai.
-      avant: colonne(f.anciennes || routinesDuProgrammeConstruit()),
+      avant: colonne(anciennes),
       apres: f.prevues.map(function (rt) {
         return { nom: deduiteDuProgramme(rt, f.prevues).nom, exercices: rt.exercices.map(function (l) { return nom(l.exercise_slug); }) };
       }),
-      aide: 'Tes séances déjà faites, tes records et les charges de tes exercices restent. Seules tes séances prévues sont remplacées, ' +
-        'y compris celles que tu as modifiées : elles sont dans la colonne « Aujourd\u2019hui ». Ton bloc en cours continue. ' +
-        'Un superset ou des séries plus légères sur un exercice qui disparaît partent avec lui.',
+      aide: 'Tes séances déjà faites et tes records restent. Sur les exercices qui restent, tes notes, tes charges, tes supersets et tes séries en plus suivent. ' +
+        'Rien n\u2019est supprimé : tes séances d\u2019avant sont gardées dans ' + rangees + '.' +
+        (parties.length ? ' ' + Modele.enumerer(parties) + (parties.length > 1 ? ' quittent' : ' quitte') + ' le programme.' : '') + ' Ton bloc en cours continue.' +
+        (f.ecrit ? ' Le changement n\u2019est pas fini.' : ''),
+      libelleGarder: f.ecrit ? 'Fermer' : 'Garder mon programme',
       erreur: f.erreur, enCours: f.enCours,
       surRemplacer: function () { remplacerMesSeances().catch(function (e) { console.error('Format non appliqué :', texteErreur(e)); }); },
       surGarder: fermerVoile
@@ -21007,28 +21032,29 @@
     if (!f.paires) {
       // Une séance prévue reprend d'abord la routine du même nom, puis les autres dans l'ordre : deux routines n'échangent jamais leur nom.
       f.anciennes = routinesDuProgrammeConstruit().map(function (r) { return Modele.copieProfonde(r); });
-      var libres = f.anciennes.slice();
-      var noms = f.prevues.map(function (rt) { return deduiteDuProgramme(rt, f.prevues).nom; });
-      var prendre = function (r) { libres.splice(libres.indexOf(r), 1); return r.id; };
-      var paires = noms.map(function (n) {
-        var meme = libres.filter(function (r) { return r.nom === n; })[0];
-        return meme ? prendre(meme) : null;
-      });
-      f.paires = paires.map(function (id) { return id || (libres.length ? prendre(libres[0]) : null); });
-      f.enTrop = libres.map(function (r) { return r.id; });
+      var a = appairerLesSeances(f, f.anciennes);
+      f.paires = a.paires;
+      f.enTrop = a.enTrop;
+      f.reprises = Routines.lignesAReprendre(f.anciennes, f.prevues.map(function (rt, i) { return { nom: a.noms[i], exercices: rt.exercices }; }));
     }
+    if (!await garderLesAnciennes(f)) { f.enCours = false; return rendreAvantApres(); }
     var choisies = f.prevues.map(function (rt, i) {
       var x = f.aCreer[i] = f.aCreer[i] || {};
       if (f.paires[i] && !x.idNeuf) { x.idNeuf = f.paires[i]; x.envois = ['']; }   // à réécrire : rien n'est encore parti
-      return Object.assign(x, { deduite: deduiteDuProgramme(rt, f.prevues), faite: false, surFaite: null });
+      return Object.assign(x, { deduite: deduiteDuProgramme(rt, f.prevues), reprises: f.reprises[i], faite: false, surFaite: null });
     });
+    f.ecrit = true;
     await creerDansUnDossier(f, choisies, DOSSIER_DU_PROGRAMME, rendreAvantApres, true);
     if (f.erreur) return rendreAvantApres();
     f.enCours = true; rendreAvantApres();
     try {
       for (var i = 0; i < f.enTrop.length; i++) {
-        await Donnees.supprimerRoutine(f.enTrop[i]);
-        await oublierLaRoutine(f.enTrop[i]);
+        var partie = routines.filter(function (r) { return r.id === f.enTrop[i]; })[0];
+        if (!partie || Routines.dossierPropre(partie.dossier) === Routines.DOSSIER_DES_ANCIENNES) continue;
+        var rangement = Object.assign(brouillonDe(partie), { dossier: Routines.DOSSIER_DES_ANCIENNES, dossierChange: true });
+        var range = await Routines.enregistrer(rangement, Donnees, { uuid: uuid });
+        if (!range.ok) { f.enCours = false; f.erreur = Routines.messageErreur(range); return rendreAvantApres(); }
+        await adopterLaRoutineEcrite(range.routine);
       }
     } catch (e) {
       f.enCours = false;
@@ -21042,6 +21068,25 @@
     if (!ouverte) return;
     fermerVoile();
     await ouvrirBibliothequeSur(dossier);
+  }
+
+  // Avant toute réécriture, chaque séance qui va changer est copiée dans les anciennes séances (notes et charges comprises). La même copie à
+  // chaque essai : renvoyée après une réponse perdue, elle n'en fait pas une deuxième.
+  async function garderLesAnciennes(f) {
+    f.copies = f.copies || {};
+    enregistrementEnCours = true;
+    try {
+      for (var i = 0; i < f.paires.length; i++) {
+        var id = f.paires[i], ancienne = id && f.anciennes.filter(function (r) { return r.id === id; })[0];
+        if (!ancienne || (f.copies[id] && routineArrivee(f.copies[id].idNeuf))) continue;
+        var copie = f.copies[id] || (f.copies[id] = Object.assign(Routines.copieDeRoutine(ancienne, Routines.nomLibre(ancienne.nom + ' (avant)', nomsReserves())),
+          { dossier: Routines.DOSSIER_DES_ANCIENNES, idNeuf: uuid() }));
+        var r = await Routines.enregistrer(copie, Donnees, { uuid: uuid });
+        if (!r.ok) { f.erreur = Routines.messageErreur(r); return false; }
+        await adopterLaRoutineEcrite(r.routine);
+      }
+      return true;
+    } finally { enregistrementEnCours = false; }
   }
 
   // L'ordre de la semaine neuve, à la place qu'occupait le programme dans la bibliothèque. Un échec laisse l'ancien ordre, rien d'autre.

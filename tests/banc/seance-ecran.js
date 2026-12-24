@@ -18626,8 +18626,18 @@ const SETS_IMPORTES = [
     await attendreQue(async () => !(await apercuR()).ouverte && !!profilBase().programme_construit_dossier);
     const dossierK = profilBase().programme_construit_dossier;
     const duProgramme = () => ROUTINES.filter((r) => r.dossier === dossierK).sort((a, b) => a.rang - b.rang);
+    // Des séances ANNOTÉES : une note sur chaque exercice, et une séance à soi dans le même dossier. Rien ne doit disparaître.
+    duProgramme().forEach((r) => r.routine_exercises.forEach((x) => { x.note = 'note ' + x.exercise_slug; }));
+    const perso = JSON.parse(JSON.stringify(duProgramme()[0]));
+    Object.assign(perso, { id: 'perso-k', nom: 'Mes abdos perso', rang: 90 });
+    perso.routine_exercises.forEach((x, i) => { x.id = 'perso-k-' + i; x.routine_id = 'perso-k';
+      (x.routine_sets || []).forEach((t, j) => { t.id = x.id + '-' + j; t.routine_exercise_id = x.id; }); });
+    ROUTINES.push(perso);
     const avantK = duProgramme().map((r) => [r.id, r.nom]);
-    const autresK = JSON.stringify(ROUTINES.filter((r) => r.dossier !== dossierK).map((r) => [r.id, r.nom]).sort());
+    const notesK = () => Array.from(new Set([].concat(...duProgramme().map((r) => r.routine_exercises.map((x) => x.exercise_slug)))));
+    const annotesK = notesK();
+    const horsK = () => JSON.stringify(ROUTINES.filter((r) => r.dossier !== dossierK && r.dossier !== 'Anciennes séances').map((r) => [r.id, r.nom]).sort());
+    const autresK = horsK();
     await aller('/profil');
     ok('[R60] K — Profil › Mon programme : « Format de la semaine » au-dessus des exercices et de « Refaire »',
       ((await sectionH()) || []).map((l) => l.lib).indexOf('Format de la semaine') >= 0, JSON.stringify(await sectionH()));
@@ -18667,10 +18677,17 @@ const SETS_IMPORTES = [
     await clicK('Remplacer mes séances');
     await attendreQue(async () => !(await feuilleK()).ouverte && duProgramme().every((r) => r.nom.indexOf('Corps entier') < 0));
     const apresK = duProgramme();
+    const anciennesK = ROUTINES.filter((r) => r.dossier === 'Anciennes séances');
+    const gardes = [].concat(...anciennesK.map((r) => r.routine_exercises.map((x) => x.note)));
+    ok('[R60] K — rien ne disparaît : chaque note est dans les anciennes séances, et suit l’exercice qui reste dans le programme',
+      annotesK.every((sl) => gardes.indexOf('note ' + sl) >= 0) &&
+        [].concat(...apresK.map((r) => r.routine_exercises)).filter((x) => annotesK.indexOf(x.exercise_slug) >= 0).some((x) => x.note === 'note ' + x.exercise_slug) &&
+        anciennesK.some((r) => r.id === 'perso-k' && r.nom === 'Mes abdos perso'),
+      JSON.stringify([anciennesK.map((r) => r.nom), apresK.map((r) => r.routine_exercises.map((x) => [x.exercise_slug, x.note]))]));
     ok('[R60] K — « Remplacer mes séances » : le même dossier, les nouveaux noms dans l’ordre, les mêmes routines réécrites (mêmes identifiants), les autres dossiers intacts',
       apresK.length === 3 && JSON.stringify(apresK.map((r) => r.nom)) === JSON.stringify(prevuK) &&
-        JSON.stringify(apresK.map((r) => r.id).sort()) === JSON.stringify(avantK.map((x) => x[0]).sort()) &&
-        JSON.stringify(ROUTINES.filter((r) => r.dossier !== dossierK).map((r) => [r.id, r.nom]).sort()) === autresK &&
+        JSON.stringify(apresK.map((r) => r.id).sort()) === JSON.stringify(avantK.map((x) => x[0]).filter((id) => id !== 'perso-k').sort()) &&
+        horsK() === autresK &&
         apresK.every((r) => r.routine_exercises.length > 0 && r.routine_exercises.every((x) => (x.routine_sets || []).length > 0)),
       JSON.stringify([avantK, apresK.map((r) => [r.id, r.nom, r.routine_exercises.length]), prevuK]));
     await aller('/saisie');

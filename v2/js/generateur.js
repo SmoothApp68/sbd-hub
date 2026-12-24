@@ -1023,7 +1023,12 @@
           motif = gabarit[Number(kp[0])][1][Number(kp[1])][0];
         }
         if (!spec) spec = specEntretienForce(catalogue, s, motif, pl[1], p, gardees, debutant);
-        ex.push(rt[2] && rt[2].pur ? Object.assign(ligne(catalogue, s, motif, pl[1], p, spec), { jourPur: true }) : ligne(catalogue, s, motif, pl[1], p, spec));
+        var l = ligne(catalogue, s, motif, pl[1], p, spec);
+        if (rt[2] && rt[2].pur) l.jourPur = true;
+        // 24/12/2026 — les places du tronc commun qui portent le même exercice sont LIÉES : « Je n'en veux pas » le change partout où il revient.
+        var commune = gabarit[r][1][j][3];
+        if (commune && !l.lien && tronc[commune] === s) l.lien = 'tronc:' + commune;
+        ex.push(l);
       });
       // Stable : l'exercice prioritaire d'abord, puis par rôle.
       ex = trier(ex, function (x, y) {

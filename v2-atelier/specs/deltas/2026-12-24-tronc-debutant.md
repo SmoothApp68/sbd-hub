@@ -9,3 +9,8 @@ sont les mêmes. Un exercice déjà fait passe toujours devant (la place « jamb
 Un mouvement sans matériel ne fige rien : sans machine, chaque séance garde ses propres candidats.
 
 Test : `tests/unit/v2-debutant-tronc-commun.test.js`.
+
+## « Je n'en veux pas » change l'exercice partout où il revient
+
+Les places du tronc commun qui portent le même exercice sont liées (`lien: 'tronc:<clé>'`, posé par `Generateur.generer`, lu par `lieesDe` comme les barres liées) :
+refuser l'exercice dans une séance le remplace dans toutes les séances où il revient. Le défaut existait déjà à 3 séances. Test : `tests/unit/v2-tronc-refus.test.js`.

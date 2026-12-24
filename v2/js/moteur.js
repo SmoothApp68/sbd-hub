@@ -4215,6 +4215,7 @@
       if (Rn !== null && Vn !== null && repsN !== null && repsN >= lo) {
         if (reserveAtteintLeSeuil(Rn, VnT, { reglage: reglage })) {
           effortVise = { effet: 'test', charge: P, reps: nombre(derniereRetenue.reps), reserve: Rn, visee: Vn };
+          if (L.retenues.length === 1) effortVise.seule = true;   // « Ta série », jamais « Ta dernière série »
           if (decN > 0) effortVise.decalage = decN;
           if (gN < 0) effortVise.grosse = gN;
           if (Vn !== VnT) effortVise.viseeTable = VnT;
@@ -6375,7 +6376,7 @@
     var cL = cite(nat, { role: 'ligne' }), cH = cite(nat, { role: 'haut' });
     var aL = !!ligne && ligne.approchee === true, aH = !!haut && haut.approchee === true;
     if (!haut) return [ligneFois(ligne.charge, ligne.vise, true, dessous, cL, aL)];
-    if (!ligne) return [ligneFois(haut.charge, haut.vise, true, false, cH, aH)];
+    if (!ligne || uneSerie(c)) return [ligneFois(haut.charge, haut.vise, true, false, cH, aH)];
     if (haut.k === 1) {
       return [
         ligneFois(ligne.charge, ligne.vise, true, dessous, cL, aL),
@@ -6744,8 +6745,9 @@
   function ditSansMarge(sm) { return sm.seule ? ', sans marge' : sm.derniere ? ', la dernière sans marge' : ', une série sans marge'; }
   function verbeDeLaSuite(c, v) {
     var nat = 'cible_suivante';
-    var cause = v.cause ? ditSansMarge(v.sansMarge) : '';
-    if (v.verbe === VERBES.MONTE_REPS) return dePlusDuVerbe(v) + ', ' + ligneDeLaConsigne(c, nat);
+    // Dans l'annonce, « 80 kg × 10, sans marge » se lirait comme une consigne : la série d'aujourd'hui se nomme.
+    var cause = !v.cause ? '' : v.sansMarge.seule ? ', ta série était sans marge' : ditSansMarge(v.sansMarge);
+    if (v.verbe === VERBES.MONTE_REPS) return dePlusDuVerbe(v, false, uneSerie(c)) + ', ' + ligneDeLaConsigne(c, nat);
     if (v.verbe === VERBES.GARDE_CIBLE) return tuRestes(c, nat) + cause;
     if (v.verbe === VERBES.BORNE) return (v.baisse ? 'ta cible passe à ' : 'ta cible, ') + ligneDeLaConsigne(c, nat) + cause;
     if (v.verbe === VERBES.GARDE_CHARGE) return 'je garde ' + enKg(c.ligne.charge, cite(nat, { role: 'ligne' }));
@@ -7142,7 +7144,7 @@
   // le plan sait combien il y en a aujourd'hui (`consigne.uneSerie`). Aucune phrase ne parle alors de « la dernière série » ni de séries qui passent « une à une ».
   function uneSerie(c) { return !!c && c.uneSerie === true; }
   function surLaDerniere(c) { return uneSerie(c) ? '' : ' sur la dernière série'; }
-  function taSeriePasse(c) { return 'Ta série passe à ' + enKg(c.haut.charge, cite(CIBLE, { role: 'haut' })) + '.'; }
+  function taSeriePasse(c, dansLaPhrase) { return (dansLaPhrase ? 'ta' : 'Ta') + ' série passe à ' + enKg(c.haut.charge, cite(CIBLE, { role: 'haut' })) + '.'; }
   function phraseGrise(c, reference, court) {
     // `court === 'avant_decharge'` (09/12/2026, décision 183) : la forme courte d'une consigne dont une décharge plus récente n'est pas lue ; elle ne change que la progression
     // à fait daté (plus bas), toute autre branche la traite comme la forme courte ordinaire.
@@ -7706,7 +7708,7 @@
           dit = 'Deux séances de suite, ' + chargeFois(f.effortVise.charge, f.effortVise.reps, cite(FAIT, { quoi: 'effort_vise' })) +
             ' au haut de ta zone, sans la marge visée : on teste le cran au-dessus' + surLaDerniere(c) + '.';
         } else if (f.effortVise && f.effortVise.effet === 'test') {
-          dit = 'Ta dernière série, ' + chargeFois(f.effortVise.charge, f.effortVise.reps, cite(FAIT, { quoi: 'effort_vise' })) +
+          dit = (f.effortVise.seule === true ? 'Ta série, ' : 'Ta dernière série, ') + chargeFois(f.effortVise.charge, f.effortVise.reps, cite(FAIT, { quoi: 'effort_vise' })) +
             ', laissait ' + nombreFr(f.effortVise.reserve, cite(FAIT, { quoi: 'effort_vise.reserve' })) +
             (f.effortVise.reserve === f.effortVise.visee
               // PR 4a — le plancher : la réserve notée égale la visée affichée, elle ne la dépasse pas. Lot F, A1 (CONTRA-TT3-A1, C) : faire la visée
@@ -7770,14 +7772,14 @@
       // fonction que la phrase grise : « ta dernière série » était écrit
       // d'office ici, et contredisait l'en-tête du couché le 01/10.
       case 'rejoint':
-        if (uneSerie(c)) return enKg(c.haut.charge, cH) + ' a pris la majorité de tes séries la dernière fois' + DEUX_POINTS + sansMajuscule(taSeriePasse(c));
+        if (uneSerie(c)) return enKg(c.haut.charge, cH) + ' a pris la majorité de tes séries la dernière fois' + DEUX_POINTS + taSeriePasse(c, true);
         return enKg(c.haut.charge, cH) + ' a pris la majorité de tes séries' + DEUX_POINTS +
                (c.ligne ? 'une série de plus' : 'ta ' + rangDuReste(f)) + ' passe de ' +
                enKg(f.palierPrecedent, c.ligne ? cite(FAIT, { quoi: 'reste' }) : citeDuReste(f)) + ' à ' +
                enKg(c.haut.charge, cH) + '.';
 
       case 'attend':
-        if (uneSerie(c)) return enKg(c.haut.charge, cH) + ' a pris la majorité de tes séries la dernière fois' + DEUX_POINTS + sansMajuscule(taSeriePasse(c));
+        if (uneSerie(c)) return enKg(c.haut.charge, cH) + ' a pris la majorité de tes séries la dernière fois' + DEUX_POINTS + taSeriePasse(c, true);
         return enKg(c.haut.charge, cH) + ' a pris la majorité de tes séries. ' +
                (c.n - c.haut.k === 1
                  ? 'Ta série restée à ' + enKg(f.palierPrecedent, cite(FAIT, { quoi: 'reste' })) + ' y passera quand tu feras '

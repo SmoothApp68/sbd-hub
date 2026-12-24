@@ -505,6 +505,7 @@
       // La structure de la prochaine séance (PR 7) : la source des « sur les
       // 2 dernières séries » que le constat écrit.
       n: typeof k.n === 'number' ? k.n : null,
+      uneSerie: k.uneSerie === true,
       k: k.haut && typeof k.haut.k === 'number' ? k.haut.k : null,
       // Ce que le constat compare (PR 7) : le niveau du jour — celui de la
       // consigne suivante, ou la meilleure série en Franc —, le haut de sa
@@ -3070,7 +3071,7 @@
         }
         var suites = e.suites || {};
         var suite = Object.prototype.hasOwnProperty.call(suites, slug) ? suites[slug] : null;
-        suite = suiteSousRegime(suite, e, seance, slug);
+        suite = suiteSurUneSerie(suiteSousRegime(suite, e, seance, slug), exo, seriesRoutine[slug]);
         var m = coachee && Object.prototype.hasOwnProperty.call(isoles, slug) ? isoles[slug] : null;
         if (m && portee[slug]) m = m.repli ? { marche: m.marche, repli: m.repli, copie: true } : null;
         if (m) portee[slug] = true;
@@ -5257,6 +5258,15 @@
       test: T && T.debut && T.fin ? { debut: T.debut, fin: T.fin } : null, slug: slug, famille: famille === undefined ? null : famille,
       zone: suite.consigne.zone === undefined ? null : suite.consigne.zone });
     return r ? Object.assign({}, suite, { regime: r }) : suite;
+  }
+
+  // 24/12/2026 — LA PROCHAINE FOIS N'AURA QU'UNE SÉRIE DE TRAVAIL : la routine le dit, sinon (exercice hors routine) la séance du jour. L'annonce le lit par `uneSerie`,
+  // comme les phrases du jour ; la consigne reçue n'est jamais modifiée.
+  function suiteSurUneSerie(suite, exo, deRoutine) {
+    if (!suite || !suite.consigne) return suite;
+    var n = exo.routine_exercise_id ? nombre(deRoutine) : null;
+    if (n === null) n = (exo.series || []).filter(function (q) { return racine.THModele.typeLu(q) === 'travail'; }).length;
+    return n === 1 ? Object.assign({}, suite, { consigne: Object.assign({}, suite.consigne, { uneSerie: true }) }) : suite;
   }
 
   function blocsDuProgramme(e) { return (e && e.programme && e.programme.blocs) || []; }
@@ -9607,9 +9617,9 @@
         var baisseA = vi !== null && (typeof sl.cibleAvant === 'number' ? vi < sl.cibleAvant : borneeA);   // la cible d’avant baisse : « ta cible passe à », jamais « tu restes »
         var mDe = new RegExp('^(' + racine.THModele.motsDeNombresPourRegex() + '|\\d+) reps? de plus, (.*)$').exec(corps);
         var mPartout = /^à toutes tes séries, (.*)$/.exec(corps);
-        var mReste = /^tu restes à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
-        var mCible = /^ta cible, (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
-        var mBaisse = /^ta cible passe à (.*?)(?:, (?:la dernière|une série) sans marge)?$/.exec(corps);
+        var mReste = /^tu restes à (.*?)(?:, (?:la dernière|une série|ta série était) sans marge)?$/.exec(corps);
+        var mCible = /^ta cible, (.*?)(?:, (?:la dernière|une série|ta série était) sans marge)?$/.exec(corps);
+        var mBaisse = /^ta cible passe à (.*?)(?:, (?:la dernière|une série|ta série était) sans marge)?$/.exec(corps);
         var mRecul = new RegExp('^je baisse (?:une seule fois, )?à (.*?), après (?:une séance|(?:' + racine.THModele.motsDeNombresPourRegex() + '|\\d+) séances de suite) sous (?:tes \\d+-\\d+|les reps demandées)$').exec(corps);
         var mGarde = /^je garde (\d+(?:,\d+)?) kg$/.exec(corps);
         if (mDe) {
@@ -9620,11 +9630,16 @@
           if (CAUSE_SANS_MARGE.test(corps)) erreurs.push('I164' + nom + 'la cause « sans marge » devant une rep de plus : ' + t);
           if (vi !== null && sl.repsMax >= vi) erreurs.push('I164' + nom + '« de plus » alors qu’une série a déjà fait ' + vi + ' reps : ' + t);
         } else if (mPartout) {
+          if (sl.uneSerie) erreurs.push('I164' + nom + '« à toutes tes séries » alors que la prochaine fois n’en a qu’une : ' + t);
           if (plus === null || plus <= 0 || !(sl.repsMax >= vi)) erreurs.push('I164' + nom + '« à toutes tes séries » alors qu’aucune série n’a fait ' + vi + ' reps, ou que la ligne ne monte pas : ' + t);
           if (ligne !== null && mPartout[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mPartout[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
         } else if (mReste) {
           if ((plus !== 0 && !egaleA) || baisseA) erreurs.push('I164' + nom + '« tu restes à » alors que la ligne vise ' + vi + ' pour un niveau de ' + (sl.niveau === undefined ? '?' : sl.niveau) + ' : ' + t);
           if (ligne !== null && mReste[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mReste[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
+        } else if (mCible && sl.uneSerie && plus > 0) {
+          // Une seule série la prochaine fois : « à toutes tes séries » se dit « ta cible », quand une série a déjà fait ces reps.
+          if (!(sl.repsMax >= vi)) erreurs.push('I164' + nom + '« ta cible » alors qu’aucune série n’a fait ' + vi + ' reps : ' + t);
+          if (ligne !== null && mCible[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mCible[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);
         } else if (mCible) {
           if (plus === null || plus >= 0 || vi > faitA || baisseA || egaleA) erreurs.push('I164' + nom + '« ta cible » alors que la ligne ne borne pas (vise ' + vi + ') : ' + t);
           if (ligne !== null && mCible[1].trim() !== ligne) erreurs.push('I164' + nom + 'l’annonce dit « ' + mCible[1] + ' », la ligne suivante est ' + ligne + ' : ' + t);

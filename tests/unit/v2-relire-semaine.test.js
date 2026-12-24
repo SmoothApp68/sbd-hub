@@ -199,10 +199,12 @@ describe('66A — relireSemaine est pure', () => {
 
   test('elle lit les définitions existantes, elle ne les recopie pas', () => {
     const code = SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    ['Modele.estTravailPrevuAvecReculs', 'Semaine.musclesPonderes', 'Semaine.libelleMuscle', 'Moteur.estPolyarticulaire',
+    ['Modele.estTravailPrevuAvecReculs', 'Semaine.sommeDesSeries', 'Semaine.libelleMuscle', 'Moteur.estPolyarticulaire',
       'Semaine.porteDuVolume', 'Moteur.motsDesMuscles', 'Modele.nombre', 'Modele.arrondi',
       'Modele.chargeFois', 'Modele.quand', 'Modele.moisAnnee', 'Modele.freresDe', 'Periode.moisAvant']   // MOTEUR §9.51 ter : « un record d'au moins 12 mois » est une date calendaire, `THPeriode.moisAvant`
       .forEach((f) => expect([f, code.indexOf(f + '(') >= 0]).toEqual([f, true]));
+    // Un seul compte de séries dans tout le générateur : `musclesPonderes` est la table du jeu (24/12/2026).
+    expect(code.indexOf('musclesPonderes')).toBe(-1);
     // Ni les poids, ni les mois, ni les libellés, ni les singuliers recopiés.
     ['0.25', "'janvier'", "'sept.'", "'Deltoïde latéral'", 'SINGULIERS', 'LIBELLES'].forEach((x) =>
       expect([x, code.indexOf(x) >= 0]).toEqual([x, false]));

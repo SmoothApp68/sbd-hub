@@ -1448,8 +1448,8 @@
   //                  `muscles_secondaires`, `muscles_stabilisateurs`, `equipement`, `mesure`, `charge`, et `mouvement`
   //                  que seul `Modele.freresDe` lit) ; `profil` (`sexe`, `objectif`, `phase`) ; `priorites` ;
   //                  `aujourdhui` (le jour civil `AAAA-MM-JJ`, ou une date : jamais l'horloge).
-  // Elle lit les définitions existantes, elle ne les recopie pas : la série de travail (`Modele.estTravail`), les
-  // poids 1 / ½ / ¼ (`Semaine.musclesPonderes`), le polyarticulaire (`Moteur.estPolyarticulaire`), ce qui ne porte pas
+  // Elle lit les définitions existantes, elle ne les recopie pas : la série de travail (`Modele.estTravail`), le
+  // compte des séries par muscle (`Semaine.sommeDesSeries`), le polyarticulaire (`Moteur.estPolyarticulaire`), ce qui ne porte pas
   // de volume (`Semaine.porteDuVolume`, 133b — plus la sortie), l'accord des muscles (`Moteur.motsDesMuscles`), les nombres (`Modele.nombre`, la face exportée de
   // `nombreTexte`) et les dates (`Modele`), les mois calendaires (`Periode.moisAvant`), les variantes à la barre (les
   // frères à la barre, `Modele.freresDe` : la seule lecture de `mouvement`).
@@ -1782,7 +1782,7 @@
   //   · `habitudes` — `faits.habitudes` ; `fois` — `faits.historiqueDesExercices` (sur la même fenêtre) ;
   //   · `catalogue` (dont `habilete`, v2_071 : absente, elle vaut `false`), `profil` (`phase`), `priorites`.
   //   · 66D — `refus: { muscles, reprises, tirage }` (les « Retirer » de l'aperçu) et `ecartes` (« Je n'en veux pas »).
-  // Elle lit les définitions existantes : les poids 1 / ½ / ¼ (`Semaine.musclesPonderes`), la zone d'un muscle
+  // Elle lit les définitions existantes : le compte des séries par muscle (`Semaine.sommeDesSeries`), la zone d'un muscle
   // (`Semaine.zoneDuMuscle`), la barre lourde, le tirage et la poussée de la relecture (ci-dessus), `MUSCLES` et
   // `PAR_SEANCE` de la relecture.
   //
@@ -1853,7 +1853,6 @@
     var refus = e.refus || {};
     var refusMuscles = liste(refus.muscles), refusReprises = liste(refus.reprises), ecartes = liste(e.ecartes);
     var journal = [];
-    var ponderes = function (slug) { return Semaine.musclesPonderes(ficheDu(cat, slug) || {}); };
     var copieRoutine = function (r) {
       return { nom: r.nom, derniere: r.derniere, exercices: liste(r.exercices).map(function (x) { return Object.assign({}, x); }) };
     };
@@ -1875,19 +1874,7 @@
     var volumeSemaine = function () {
       var v = {};
       MUSCLES.forEach(function (m) { v[m] = 0; });
-      rs.forEach(function (r) {
-        r.exercices.forEach(function (x) {
-          ponderes(x.exercise_slug).forEach(function (p) { v[p.muscle] = (v[p.muscle] || 0) + p.poids * x.series; });
-        });
-      });
-      return v;
-    };
-    var dansSeance = function (r, m) {
-      var t = 0;
-      r.exercices.forEach(function (x) {
-        ponderes(x.exercise_slug).forEach(function (p) { if (p.muscle === m) t += p.poids * x.series; });
-      });
-      return t;
+      return Object.assign(v, seriesParMuscle(rs, cat));
     };
     var taille = function (r) { return r.exercices.reduce(function (t, x) { return t + x.series; }, 0); };
     var primaires = function (slug) { return liste((ficheDu(cat, slug) || {}).muscles_primaires); };
@@ -1910,13 +1897,11 @@
     // Ajouter `n` séries de `slug` dans `r` : aucun muscle au-dessus de son plus haut volume (S + K), ni de ~11 dans
     // la séance (s) ; la séance au plus sa taille habituelle + 2 (K).
     var permis = function (slug, n, v, r) {
-      var p = ponderes(slug);
-      for (var k = 0; k < p.length; k++) {
-        var f = vol[p[k].muscle];
-        if (f && (v[p[k].muscle] || 0) + p[k].poids * n > Math.min(f.max, plafondDe(p[k].muscle)) + 1e-9) return false;
-        if (dansSeance(r, p[k].muscle) + p[k].poids * n > PAR_SEANCE + 1e-9) return false;
-      }
-      return taille(r) + n <= hab.taille_de_seance + MARGE_SEANCE;
+      var ajout = seriesParMuscle([{ exercices: [{ exercise_slug: slug, series: n }] }], cat), seance = seriesParMuscle([r], cat);
+      var deborde = Object.keys(ajout).some(function (m) {
+        return (vol[m] && (v[m] || 0) + ajout[m] > Math.min(vol[m].max, plafondDe(m)) + 1e-9) || (seance[m] || 0) + ajout[m] > PAR_SEANCE + 1e-9;
+      });
+      return !deborde && taille(r) + n <= hab.taille_de_seance + MARGE_SEANCE;
     };
 
     // Une série de plus là où `m` est principal (moins de 5 séries) : la ligne la moins chargée, puis la première
@@ -2023,6 +2008,14 @@
     };
   }
 
+  // Les séries de chaque muscle dans des séances écrites (`[{ exercices: [{ exercise_slug, series }] }]`), par LE compte de la semaine (`Semaine.sommeDesSeries`) : le même que
+  // l'habitude à laquelle on les compare (`volumeDuCoach`). Deux comptes différents feraient croire un muscle déjà plein.
+  function seriesParMuscle(routines, cat) {
+    return racine.THSemaine.sommeDesSeries([].concat.apply([], routines.map(function (r) {
+      return liste(r.exercices).map(function (x) { return { exo: ficheDu(cat, x.exercise_slug), n: x.series }; });
+    })));
+  }
+
   // LES INVARIANTS DU COMPLÉMENT (§5 quater.3) : V1 rien n'est retiré ; V2 aucune habileté ajoutée ; V3 aucune barre
   // lourde ajoutée ; V4 aucune séance au-delà de sa taille habituelle + 2 (sauf si elle l'était déjà) ; V5 aucun muscle
   // poussé au-dessus de son plus haut volume par un ajout ; V6 aucun muscle poussé au-dessus du plafond de séries par un ajout. Rend la liste des fautes (vide : le complément tient).
@@ -2030,7 +2023,6 @@
     var Semaine = racine.THSemaine;
     var e = entree || {}, s = sortie || {}, cat = e.catalogue || {}, vol = e.volume || {}, hab = e.habitudes || {};
     var fautes = [];
-    var ponderes = function (slug) { return Semaine.musclesPonderes(ficheDu(cat, slug) || {}); };
     var avant = {};
     liste(e.deduit).forEach(function (r) {
       var a = {};
@@ -2049,25 +2041,14 @@
       var avantTotal = Object.keys(a).reduce(function (t, k) { return t + a[k]; }, 0);
       if (total > Math.max(avantTotal, hab.taille_de_seance + MARGE_SEANCE)) fautes.push('V4 une séance au-delà de sa taille + 2');
     });
-    var tot = {}, tot0 = {};
-    MUSCLES.forEach(function (m) { tot[m] = 0; tot0[m] = 0; });
-    liste(s.routines).forEach(function (r) {
-      liste(r.exercices).forEach(function (x) {
-        ponderes(x.exercise_slug).forEach(function (p) { tot[p.muscle] = (tot[p.muscle] || 0) + p.poids * x.series; });
-      });
-    });
-    liste(e.deduit).forEach(function (r) {
-      var reprise = liste(s.journal).some(function (j) { return j.type === 'reprise' && j.routine === r.nom; });
-      if (!r.cochee && !reprise) return;
-      liste(r.exercices).forEach(function (x) {
-        ponderes(x.exercise_slug).forEach(function (p) { tot0[p.muscle] = (tot0[p.muscle] || 0) + p.poids * x.series; });
-      });
-    });
+    var total = seriesParMuscle(liste(s.routines), cat), total0 = seriesParMuscle(liste(e.deduit).filter(function (r) {
+      return r.cochee || liste(s.journal).some(function (j) { return j.type === 'reprise' && j.routine === r.nom; });
+    }), cat);
     MUSCLES.forEach(function (m) {
-      var f = vol[m];
-      if (f && tot[m] > Math.max(f.max, tot0[m]) + 1e-9) fautes.push('V5 ' + m + ' au-dessus de son plus haut volume');
+      var f = vol[m], tot = total[m] || 0, tot0 = total0[m] || 0;
+      if (f && tot > Math.max(f.max, tot0) + 1e-9) fautes.push('V5 ' + m + ' au-dessus de son plus haut volume');
       // V6 (13/12/2026) — le plafond borne l'AJOUT : jamais plus haut que le plafond, sauf ce que la personne faisait déjà.
-      if (f && tot[m] > Math.max(plafondDeLAjout(m, e.priorites, (e.profil || {}).phase === 'seche'), tot0[m]) + 1e-9) fautes.push('V6 ' + m + ' au-dessus du plafond');
+      if (f && tot > Math.max(plafondDeLAjout(m, e.priorites, (e.profil || {}).phase === 'seche'), tot0) + 1e-9) fautes.push('V6 ' + m + ' au-dessus du plafond');
     });
     return fautes;
   }

@@ -23622,7 +23622,7 @@
         var index = catalogueIndexe();
         vue.apres = { titre: Deraille.nomCourt(r.nom) + ' · aujourd\u2019hui',
           exercices: r.exercices.map(function (x) {
-            var n = Semaine.compteSeriesTravail(x.series || [], local.exercices);
+            var n = Semaine.compteSeriesPrevues(x.series || [], local.exercices);
             return ((index[x.exercise_slug] || {}).nom || x.exercise_slug) + ' · ' + n + ' série' + (n > 1 ? 's' : '');
           }),
           surDemarrer: function () { semaineDecalee = null; demarrerSeance(r); } };

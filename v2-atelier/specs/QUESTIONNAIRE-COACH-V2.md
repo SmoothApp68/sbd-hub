@@ -347,7 +347,7 @@ montre ; l'écran ne calcule rien. Elle **lit** des faits et n'en calcule aucun 
 - `barres` : le fait des barres (§5 ter.2), déclaré dans `faits.js` ;
 - `routines` : les routines du dossier relu, telles qu'en base ;
 - `catalogue`, `profil` (`sexe`, `objectif`, `phase`), `priorites` (`profiles.priorites`), `aujourdhui`.
-Les poids d'un muscle sont ceux de `Semaine.musclesPonderes` (1 / ½ / ¼, REGLE-VOLUME §1 bis) ; « polyarticulaire »
+Les séries d'un muscle sont celles de `Semaine.sommeDesSeries` (REGLE-VOLUME §1 bis) ; « polyarticulaire »
 est `Moteur.estPolyarticulaire` ; « sortie » est `Modele.estExerciceSortie`. Accepter une priorité écrit
 `profiles.priorites`, que le coach de séance lit déjà (§14.6) : aucune seconde règle.
 
@@ -538,7 +538,7 @@ catalogue (dont `habilete`, v2_071), `profil.phase`, `priorites`. Référence `g
    récente (`derniere`) est reprise.
 2. **La cible (G2)** : pour un muscle qui a son fait, son 3e quartile (`seuil`, K) ; un muscle d'une **zone
    prioritaire**, hors sèche : son plus haut volume (`max`). Le volume de la semaine se compte par
-   `Semaine.musclesPonderes` (1 / ½ / ¼, la méthode « fractionnaire » de Pelland et al. 2026).
+   `Semaine.sommeDesSeries` (REGLE-VOLUME §1 bis), le même compte que l'habitude à laquelle on la compare.
 3. **Combler (G4)** : tant qu'un muscle est à plus d'une série sous sa cible (K) — le plus grand écart d'abord, à
    égalité l'ordre de `MUSCLES` — d'abord **une série de plus** sur une ligne où il est principal et qui a moins de 5
    séries (K ; la moins chargée, puis la première routine, puis le premier exercice) ; sinon **un exercice** : celui

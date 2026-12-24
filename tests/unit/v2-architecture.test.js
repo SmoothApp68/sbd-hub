@@ -696,8 +696,8 @@ const NOTIONS = [
     raison: '24/12/2026 : une routine de deux séries de travail et une à l’échec disait 2 sur sa carte, 3 sur sa fiche, et « 1 au lieu de 3 » le jour d’une reprise pour ' +
       'une séance de 2. « Combien sont prévues ? » passe par ici, « combien sont faites ? » par `estTravail`.' },
   { notion: 'le compte des séries de travail PRÉVUES (une routine, une séance en cours)', pr: 'correctif 24/12/2026',
-    module: 'semaine.js', fonction: 'compteSeriesPrevues', lecteurs: ['routines.js', 'seance.js'],
-    parAilleurs: { 'routines.js': ['apercu'], 'seance.js': ['compter'] },
+    module: 'semaine.js', fonction: 'compteSeriesPrevues', lecteurs: ['routines.js', 'seance.js', 'app.js'],
+    parAilleurs: { 'routines.js': ['apercu'], 'seance.js': ['compter'], 'app.js': ['rendreCarteSemaine'] },
     raison: '24/12/2026 : la même règle que `compteSeriesTravail`, une ligne « à l’échec » pas encore faite comprise.' },
   { notion: 'le compte des séries de travail (la règle du volume)', pr: 'PR 6',
     module: 'semaine.js', fonction: 'compteSeriesTravail', lecteurs: ['modele.js', 'seance.js', 'profil.js', 'app.js', 'bilan.js', 'faits.js', 'bilans.js'],

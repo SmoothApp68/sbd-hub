@@ -18,7 +18,9 @@ import json, sys
 
 # ── Les tables (une seule fois) ───────────────────────────────────────────────────────────────────────────────────
 BARRES = ['squat_barre', 'developpe_couche_barre', 'souleve_de_terre_barre', 'developpe_militaire_barre']
-POIDS = {'prim': 1.0, 'sec': 0.5, 'stab': 0.25}
+POIDS = {'prim': 1.0, 'sec': 0.5}   # un stabilisateur ne compte pas (REGLE-VOLUME-V2 §1 bis)
+PRINCIPAUX_A_1_MAX = 2                # deux muscles principaux au plus à la série entière, les autres à la moitié
+INDIRECTS = ('adducteurs', 'bas_du_dos')   # ils cèdent la série entière les premiers, sauf nommés en tête de la fiche
 MUSCLES = ['pectoraux', 'grand_dorsal', 'haut_du_dos', 'trapezes', 'bas_du_dos', 'deltoide_anterieur',
            'deltoide_lateral', 'deltoide_posterieur', 'biceps', 'triceps', 'avant_bras', 'quadriceps',
            'ischio_jambiers', 'fessiers', 'mollets', 'adducteurs', 'abducteurs', 'abdominaux']
@@ -43,12 +45,12 @@ TOURS = 200          # garde-fou de la boucle (jamais atteint sur les cas)
 
 
 # ── Les définitions lues (chacune a son pareil en JS, nommé dans la spec) ─────────────────────────────────────────
-def ponderes(fiche):                        # Semaine.musclesPonderes : principaux, secondaires, stabilisateurs
-    out = []
-    for cle, role in (('muscles_primaires', 'prim'), ('muscles_secondaires', 'sec'), ('muscles_stabilisateurs', 'stab')):
-        for m in fiche.get(cle) or []:
-            out.append((m, POIDS[role]))
-    return out
+def ponderes(fiche):                        # Semaine.sommeDesSeries (24/12/2026) : le compte de l'habitude, donc celui du programme
+    prim = fiche.get('muscles_primaires') or []
+    ordre = sorted(range(len(prim)), key=lambda i: (i > 0 and prim[i] in INDIRECTS, i))
+    entiers = {prim[i] for i in ordre[:PRINCIPAUX_A_1_MAX]}
+    out = [(m, POIDS['prim' if m in entiers else 'sec']) for m in prim]
+    return out + [(m, POIDS['sec']) for m in fiche.get('muscles_secondaires') or []]
 
 def barre_lourde(slug, cat):               # une des quatre barres, ou un de ses frères à la barre (Modele.freresDe)
     if slug in BARRES:

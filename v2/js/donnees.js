@@ -292,7 +292,7 @@
   // une erreur : le même piège que `equipement` et `mouvement`.
   //
   // ⚠️ `muscles_stabilisateurs` DEPUIS 65 (v2_069, REGLE-VOLUME §1 bis) : les
-  // muscles qui tiennent la position, comptés ¼ (`THSemaine.musclesPonderes`).
+  // muscles qui tiennent la position, comptés ¼ au jeu et à l'affichage des abdominaux, 0 au volume.
   // Omise, les 176 stabilisateurs disparaîtraient du volume, du jeu et du compte
   // des polyarticulaires — sans une erreur. Une ligne sans la colonne (cache
   // d'avant v2_069, faux serveur du banc) se lit vide ; le catalogue en cache

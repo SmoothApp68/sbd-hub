@@ -178,6 +178,7 @@
     var apres = placements.filter(function (p) { return p.jour > jAuj; });
     var evenement = function (p, n) { return { n: n, prim: primaires(st[p.routine]) }; };
     var base = {
+      duJour: duJour ? duJour.routine : null,
       cles: ouvertes.map(cle), manquee: { routine: rM.id, nom: nomCourt(rM.nom), jour: M.jour, jourNom: noms()[M.jour - 1] },
       titre: 'Il reste ' + nomCourt(rM.nom) + ' à placer cette semaine.'
     };
@@ -491,6 +492,13 @@
     if (!r) return null;
     return seanceFaiteLe(seances, jour) ? null : r.id;
   }
+  // M57 (24/12/2026) — LA ROUTINE QUE LA QUESTION OUVERTE MET EN AVANT AUJOURD'HUI : la manquée si « la suite se décale », sinon celle
+  // prévue ce jour-là. L'accueil et « Prochaine séance » la lisent, pour proposer la même que la carte. `null` : la rotation.
+  function routineProposee(carte) {
+    if (!carte) return null;
+    var avant = (carte.choix || []).filter(function (c) { return c.avant; })[0];
+    return avant && avant.cle === 'decaler' ? carte.manquee.routine : carte.duJour;
+  }
   // Une séance a-t-elle commencé ce jour civil ? UNE lecture : le planning décalé (ci-dessus) et le mot de la carte de l'accueil
   // (« AUJOURD'HUI » ou « PROCHAINE SÉANCE », 23/12/2026).
   function seanceFaiteLe(seances, jour) {
@@ -552,7 +560,7 @@
   var api = {
     questionDeLaCopie: questionDeLaCopie,
     choixAReposer: choixAReposer,
-    routineDuJour: routineDuJour, seanceFaiteLe: seanceFaiteLe, joursValides: joursValides,
+    routineDuJour: routineDuJour, routineProposee: routineProposee, seanceFaiteLe: seanceFaiteLe, joursValides: joursValides,
     ECART: ECART, ECART_DEBUTANT: ECART_DEBUTANT,
     jourDuNom: jourDuNom, nomCourt: nomCourt, lundiDe: lundiDe,
     semaineQuiDeraille: semaineQuiDeraille, ajoutsDuJour: ajoutsDuJour,

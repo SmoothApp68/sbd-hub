@@ -21,6 +21,11 @@ Dans une salle de machines, tout ce qui a été soulevé se range en plaques et 
   Une scène que l'année n'a pas ne se joue pas, et le film est plus court (de 33 à 49 s).
 - Au plus 30 haltères dorés et 180 repères autour de la roue sont dessinés ; les nombres écrits, eux, sont toujours les vrais.
 
+## Ta silhouette
+
+Le film des charges montre une statue. Quand la personne n'a dit ni homme ni femme (profil, dessin des muscles), l'écran de départ propose « Ta silhouette :
+Homme / Femme ». C'est facultatif : « Lancer » marche sans répondre. Le choix se garde sur le téléphone, par le réglage qui existe déjà (`poserSilhouette`).
+
 ## Le contrôle
 
 `tests/banc/fixtures/film-personnes.js` : neuf personnes inventées, très différentes. Le banc vérifie pour chacune son film, ses chapitres, que chaque scène

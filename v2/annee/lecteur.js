@@ -111,10 +111,12 @@
     // l'image attend que le téléphone ouvre le son : les deux partent au même instant. Au-delà d'une seconde et demie, l'image part seule et le son la rejoint
     Promise.race([allumer(), new Promise(function (r) { setTimeout(r, 1500); })]).then(lire); }
   $('go').onclick = function () { partir(true); }; $('gomuet').onclick = function () { partir(false); };
+  // la statue, quand la personne n'a rien dit : un toucher la choisit, « Lancer » s'en passe
+  if ($('silhouette')) ['homme', 'femme'].forEach(function (x) { $(x).onclick = function () { $('silhouette').hidden = true; versLApp('silhouette', { sexe: x }); }; });
   C.addEventListener('webglcontextlost', function (e) { e.preventDefault(); repli('3D perdue'); });
   Promise.all(['800 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '500 20px Barlow', '600 20px Barlow'].map(function (f) { return document.fonts.load(f); })).then(function () { return Film.creer(C, function (p) { $('avance').firstElementChild.style.transform = 'scaleX(' + p + ')'; }); }).then(function () {
     tailler(); return eprouver(); }).then(function (assez) {
-    if (!assez) { repli('lent'); return; } Film.dessiner(CH[0].photo); $('avance').hidden = true; $('dit').textContent = Math.round(Film.DUREE) + ' secondes. Touche à droite pour avancer, maintiens pour arrêter, glisse pour tourner autour.'; $('go').hidden = calme; $('gomuet').hidden = false; if (calme) { $('gomuet').textContent = 'Lancer'; $('gomuet').className = 'gros'; $('bson').hidden = true; } versLApp('pret', { ms: Math.round(vitesse), echelle: +echelle.toFixed(2), leger: leger });
+    if (!assez) { repli('lent'); return; } Film.dessiner(CH[0].photo); $('avance').hidden = true; if ($('silhouette')) $('silhouette').hidden = false; $('dit').textContent = Math.round(Film.DUREE) + ' secondes. Touche à droite pour avancer, maintiens pour arrêter, glisse pour tourner autour.'; $('go').hidden = calme; $('gomuet').hidden = false; if (calme) { $('gomuet').textContent = 'Lancer'; $('gomuet').className = 'gros'; $('bson').hidden = true; } versLApp('pret', { ms: Math.round(vitesse), echelle: +echelle.toFixed(2), leger: leger });
     // la musique se fabrique avant le départ, jamais pendant le film : le bouton n'attend qu'elle
     if (!calme) { var go = $('go'), mot = go.textContent; go.disabled = true; go.textContent = 'La musique se prépare…'; Son.fabriquer().then(function () { go.disabled = false; go.textContent = mot; }, function () { go.hidden = true; }); }
   }).catch(function (e) { repli(String(e && e.message || e)); });

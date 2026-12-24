@@ -53,7 +53,7 @@
     if (!c || c.variante !== 'barre' || !sa || !sa.disques || !sa.disques.length) return null;
     var kg = b.tete.kg, u = kgParPiece(kg, DISQUES_MAX, 10), ob = t.objet, d = Math.round(ob.masse * 1000 / u), n = Math.round(kg / u);
     return Object.assign(communs(vue, o, t), {
-      genre: 'charges', sexe: vue.sexe === 'femme' ? 'femme' : 'homme', attente: 'Je prépare tes ' + M().nombreGroupe(n) + ' disques.',
+      genre: 'charges', sexe: vue.sexe === 'femme' ? 'femme' : 'homme', choisir: !!vue.surSilhouette, attente: 'Je prépare tes ' + M().nombreGroupe(n) + ' disques.',
       disques: n, par: u / 1000, disque: 'Un disque = ' + poidsDit(u), gravure: poidsGrave(u),
       objet: { genre: ob.cle, n: ob.n, disques: d, texte: t.phrase, note: ob.legende + ', soit ' + M().nombreGroupe(d) + ' disques' },
       zones: z.zones.map(function (x) { return [x.cle, x.libelle, x.pct]; }), cardio: b.cardio ? 'Et ' + M().dureeEnMinutes(b.cardio) + ' de cardio.' : '',
@@ -96,6 +96,7 @@
     return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
       '<link rel="stylesheet" href="/annee/film.css"></head><body><div id="cadre"><canvas id="c" role="img" aria-label="Ton année en 3D"></canvas><div id="zone"></div><p id="note" hidden></p><div id="barres" hidden></div>' +
       '<div class="voile" id="depart"><h1>Ton année ' + Number(f.an) + '</h1><p id="dit">' + f.attente + '</p><div class="jauge" id="avance"><b class="trait"></b></div>' +
+        (f.choisir ? '<div id="silhouette" hidden><p>Ta silhouette</p><div class="deux">' + bouton('homme', 'Homme', 'fin') + bouton('femme', 'Femme', 'fin') + '</div></div>' : '') +
         bouton('go', 'Lancer avec le son', 'gros', true) + bouton('gomuet', 'Lancer sans le son', 'fin', true) + '</div>' +
       '<div class="voile" id="fin" hidden>' + bouton('suite', 'Voir la suite', 'gros', true) + '<div class="deux">' + bouton('fpart', 'Partager', 'gros') + bouton('revoir', 'Revoir', 'fin') + '</div><small id="mesure"></small></div>' +
       rond('quitter', 'Fermer', 'quitter', ' coin') + '<div class="coin" id="haut" hidden>' + rond('bson', 'Couper ou remettre le son', 'son') + rond('bpart', 'Partager', 'partage') + '</div>' +
@@ -104,7 +105,7 @@
         bouton('envoyer', 'Envoyer', 'gros', true) + bouton('ferme', 'Fermer', 'fin') + '</div>' +
       '</div><script src="/annee/depart.js"><\/script></body></html>';
   }
-  // `opts` : { faits, reglages: { essai, suite }, envoyer(blob, nom), surRepli(raison, cle), surSuite(), surFermer(ailleurs) }
+  // `opts` : { faits, reglages: { essai, suite }, envoyer(blob, nom), surRepli(raison, cle), surSuite(), surSilhouette(sexe), surFermer(ailleurs) }
   function ouvrir(hote, opts) {
     var doc = racine.document, f = doc.createElement('iframe'), fini = false, veille = null, envoi = null;
     f.className = 'film'; f.title = 'Ton année en 3D';
@@ -123,6 +124,7 @@
       if (m.film === 'present') { while (f.nextSibling) hote.removeChild(f.nextSibling); attendre(ATTENTE_PRET, 'les scènes'); dire('faits', { faits: opts.faits, reglages: opts.reglages }); }
       else if (m.film === 'pret') { clearTimeout(veille); hote.dataset.film = JSON.stringify({ ms: m.ms, echelle: m.echelle, leger: m.leger }); f.contentWindow.focus(); }
       else if (m.film === 'repli') finir(function () { opts.surRepli(m.raison, m.cle || null); });
+      else if (m.film === 'silhouette' && (m.sexe === 'homme' || m.sexe === 'femme')) { if (m.sexe === opts.faits.sexe) opts.surSilhouette(m.sexe); else finir(function () { opts.surSilhouette(m.sexe); }); }
       else if (m.film === 'suite') finir(opts.surSuite);
       else if (m.film === 'fermer') fermer();
       else if (m.film === 'fichier' && m.data instanceof racine.Blob) {

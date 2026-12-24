@@ -98,6 +98,22 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
       await b.ctx.close();
     }
 
+    console.log('\n══ TA SILHOUETTE, QUAND RIEN N’EST DIT');
+    b = await ouvrir(F.vue({ film: 'essai' }));
+    await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 });
+    verifier(await b.film().evaluate(() => !document.getElementById('silhouette')), 'déjà dite : on ne la demande pas');
+    await b.page.evaluate(() => window.ET.fermer());
+    await b.page.evaluate((v) => { delete document.getElementById('annee').dataset.film; window.CHOIX = []; v.surFermer = () => {}; v.surSilhouette = (x) => window.CHOIX.push(x); window.ET = window.THAnnee.ouvrir(document.getElementById('annee'), v); }, F.vue({ film: 'essai' }));
+    await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 });
+    const deux = b.film();
+    verifier(await deux.isVisible('#silhouette') && await deux.isVisible('#gomuet'), 'jamais dite : le départ la propose, et « Lancer » reste possible sans répondre');
+    if (CAPTURES) await b.page.screenshot({ path: path.join(CAPTURES, 'silhouette.png') });
+    await b.page.evaluate(() => { delete document.getElementById('annee').dataset.film; }); b.lus.length = 0;
+    await deux.click('#femme');
+    verifier(await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false) && b.lus.includes('statue-femme.js') && await b.page.evaluate(() => window.CHOIX.join() === 'femme') && await b.film().evaluate(() => !document.getElementById('silhouette')), '« Femme » : le choix est gardé, le film repart avec sa statue et ne redemande pas', b.lus.join(' '));
+    verifier(!b.erreurs.length, 'aucune erreur', b.erreurs.join(' | '));
+    await b.ctx.close();
+
     console.log('\n══ LE SECOURS : LES ÉCRANS D’AVANT');
     b = await ouvrir(F.vue({ film: '1' })); const h0 = Date.now();
     verifier(await enEcrans(b.page, 120000) && await b.page.evaluate(() => document.getElementById('annee').dataset.repli) === 'lent', 'un appareil trop lent : l’app y passe seule, avant la première image', await b.page.evaluate(() => document.getElementById('annee').dataset.repli));

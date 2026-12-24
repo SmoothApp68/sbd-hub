@@ -4795,7 +4795,7 @@ Mesuré sur 48 phrases de salle (recherche/metier-coach/modules/P05-CONTRA-2.md)
 
 ## Delta du 16/12/2026 (nuit) — la presse à cuisses, premier exercice de jambes du débutant en Forme
 
-Décision d'Aurélien (« Oui aux 3 », 16/12/2026). `forme_jambes` (`generateur.js`) reçoit `presse_a_cuisses` EN DERNIER : l'échelle du débutant (machines et poulies d'abord, `ECHELLE_DU_MATERIEL`) la choisit en premier ; les autres niveaux gardent le goblet en tête (l'ordre de la liste ne change pas ; la presse peut servir de jambes aux séances suivantes quand les autres choix sont déjà pris). Aucun invariant, aucune règle nouvelle. Test : `tests/unit/v2-forme-jambes-presse.test.js`.
+Décision d'Aurélien (« Oui aux 3 », 16/12/2026). `forme_jambes` (`generateur.js`) reçoit `presse_a_cuisses` en dernier (au deuxième rang depuis le 24/12/2026, delta 2026-12-24-force-le-temps-et-forme) : l'échelle du débutant (machines et poulies d'abord, `ECHELLE_DU_MATERIEL`) la choisit en premier ; les autres niveaux gardent le goblet en tête (l'ordre de la liste ne change pas ; la presse peut servir de jambes aux séances suivantes quand les autres choix sont déjà pris). Aucun invariant, aucune règle nouvelle. Test : `tests/unit/v2-forme-jambes-presse.test.js`.
 
 ## Delta du 16/12/2026 (soir) — la « zone à ménager » quitte le plan et le moteur
 

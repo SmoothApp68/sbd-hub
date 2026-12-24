@@ -14434,11 +14434,14 @@ const SETS_IMPORTES = [
     const t1 = await etatM();
     ok('[M52] deux machines prises, sur deux lignes : le frère tient la place de « Prise U52 », et « Prise U52 », libéré, celle de « Voisin »',
       t1.blocs[0].indexOf('frere-recent-u52:') === 0 && t1.blocs[1].indexOf('prise-u52:') === 0 && t1.blocs.length === a0.blocs.length, JSON.stringify(t1.blocs));
+    // Une série faite sur chacun : sans série validée, la fin de séance ne compare rien à la routine.
+    await validerM(0, 0);
+    await validerM(1, 0);
     await page.click('#bandeau-seance .bandeau-fin');
     await page.waitForSelector('#feuille-contenu .principal', { timeout: 8000 });
     const finT = sp(await texte('#feuille-contenu'));
     ok('[M52] DISCRIMINANT — deux lignes dépannées, dont une par un exercice de la routine : la fin ne dit rien « retiré » et ne propose rien pour la routine',
-      /Terminer/.test(finT) && !/s’écarte|ajouté|retiré|Reporter sur la routine/.test(finT), finT.slice(0, 240));
+      /2 séries enregistrées/.test(finT) && !/s’écarte|ajouté|retiré|Reporter sur la routine/.test(finT), finT.slice(0, 240));
     await fermerFeuille();
     await abandonner();
 

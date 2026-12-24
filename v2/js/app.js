@@ -8579,7 +8579,7 @@
   // « Tester l'alerte de repos » (Profil › AFFICHAGE, 16/12/2026) : sonne et fait vibrer UNE fois, sur un geste de la personne, et
   // DIT ce que la plateforme a répondu (`vibrer` rend true · false · null). La vibration d'échéance ne part pas sur certains
   // téléphones sans qu'on sache pourquoi : cette ligne est la mesure sur l'appareil. Rien n'est écrit, aucune règle du coach.
-  var resultatTestAlerte = null;
+  var resultatTestAlerte = racine.THCloche.aideDuTest(Auth.estAppleTactile(racine.navigator));   // puis la réponse du dernier essai
   function testerLAlerte() {
     var vibration = vibrer(VIBRATION_ECHEANCE);
     (sourdine ? Promise.resolve('coupe') : sonnerCloche()).then(function (son) {
@@ -24344,7 +24344,7 @@
               sous: 'Empêche la mise en veille automatique pendant une séance. Le bouton de verrouillage verrouille toujours. Sur cet appareil.',
               interrupteur: { actif: lireEcranAllume(), surBascule: basculerEcranAllume } },
             { libelle: 'Tester l’alerte de repos', sansValeur: true,
-              sous: resultatTestAlerte || racine.THCloche.aideDuTest(Auth.estAppleTactile(racine.navigator)),
+              sous: resultatTestAlerte,
               surChoix: testerLAlerte }
           ] },
           // 23/12/2026 — les notifications web du social (fermées tant que la clé VAPID publique n'est pas posée).

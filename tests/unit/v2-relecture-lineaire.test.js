@@ -36,14 +36,39 @@ describe('une relecture ne se calcule qu’une fois', () => {
   });
 });
 
+// 24/12/2026 — après une reprise acceptée (« On repart en douceur ? » : « Oui »), chaque séance relit la séance de retour, et le compteur rejoue chaque séance.
+const PAUSE = 45;
+const enDouceur = (jour, debutant, objectif) => Object.assign(M.prudenceDeMontee({ debutant, objectif }), { douceDepuis: jour });
+function lecturesApresReprise(avant, apres, oui) {
+  const g = histoire(avant + apres, null).map((x, i) => {
+    const d = i < avant ? x.seance.debut : new Date(Date.parse(x.seance.debut) + PAUSE * JOUR).toISOString();
+    return { seance: { debut: d, id: i }, series: x.series.map((s) => Object.assign({}, s, { reps: s.reps - 2, validee_a: d })) };
+  });
+  const espion = jest.spyOn(Palier, 'repsComptees');
+  const r = M.consigneDExercice(g, {}, new Date(DEPART + ((avant + apres) * 3 + PAUSE) * JOUR).toISOString(),
+    { slug: 'x', mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', objectif: 'force', debutant: true, prudence: enDouceur(oui ? g[avant].seance.debut.slice(0, 10) : null, true, 'force'), seancesSousConsigne: g.map((_, i) => i) });
+  const appels = espion.mock.calls.length;
+  espion.mockRestore();
+  expect(r.consigne).toBeTruthy();
+  return appels;
+}
+describe('la séance de retour ne se rejoue qu’une fois', () => {
+  test('⚠️ simulation 31015 : quarante séances après une reprise (débutant en Force) ne coûtent pas beaucoup plus que sans elle', () => {
+    const avec = lecturesApresReprise(25, 40, true), sans = lecturesApresReprise(25, 40, false);
+    expect(avec / sans).toBeGreaterThan(1);
+    expect(avec / sans).toBeLessThan(1.5);   // relevé : 1,17 ; avant la correction : 3,64
+  });
+});
+
 describe('la mémoire ne change aucun résultat', () => {
   // Le même moteur, sans sa mémoire : chaque relecture recalculée.
   const source = require('fs').readFileSync(require.resolve('../../v2/js/moteur.js'), 'utf8');
   const GARDE = 'if (relue !== true || relectures === null) return consigneDeLaSeanceDeCalcul';
+  const GARDE_DU_RETOUR = 'if (relectures === null) return calcul();';
   const module2 = { exports: {} };
   const monde = {};   // le moteur se pose aussi sur l'objet global : ici sur un autre
   ['THPalier', 'THModele', 'THProfil', 'THPeriode'].forEach((k) => { monde[k] = globalThis[k]; });
-  new Function('module', 'exports', 'require', 'self', 'window', 'globalThis', source.replace(GARDE, 'if (true) return consigneDeLaSeanceDeCalcul'))(module2, module2.exports, require, monde, monde, monde);
+  new Function('module', 'exports', 'require', 'self', 'window', 'globalThis', source.replace(GARDE, 'if (true) return consigneDeLaSeanceDeCalcul').replace(GARDE_DU_RETOUR, 'if (true) return calcul();'))(module2, module2.exports, require, monde, monde, monde);
   const SANS = module2.exports;
   const alea = (() => { let x = 7; return () => { x = (x + 0x6D2B79F5) | 0; let t = Math.imul(x ^ (x >>> 15), 1 | x); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
   function tirage(k) {
@@ -62,7 +87,35 @@ describe('la mémoire ne change aucun résultat', () => {
   }
   test('le moteur sans mémoire est bien un autre moteur', () => {
     expect(source.split(GARDE)).toHaveLength(2);
+    expect(source.split(GARDE_DU_RETOUR)).toHaveLength(2);
     expect(SANS.consigneDExercice).not.toBe(M.consigneDExercice);
+  });
+  test('120 historiques avec une pause et une reprise en douceur, 0 rep compris : consigne, phrases et compteur identiques', () => {
+    let reprises = 0;
+    for (let k = 0; k < 120; k++) {
+      const [g, etat, avant, o] = tirage(k), i = 1 + Math.floor(alea() * (g.length - 1)), pause = 29 + Math.floor(alea() * 90);
+      const plusTard = (d) => new Date(Date.parse(d) + pause * JOUR).toISOString();
+      const h = g.map((x, j) => j < i ? x : { seance: Object.assign({}, x.seance, { debut: plusTard(x.seance.debut) }), series: x.series.map((s) => Object.assign({}, s, { validee_a: plusTard(s.validee_a), charge_kg: s.charge_kg * 0.9 })) });
+      const opt = Object.assign({}, o, { prudence: enDouceur(h[i].seance.debut.slice(0, 10), k % 4 === 0, k % 8 === 0 ? 'force' : 'muscle') });
+      const dit = (moteur) => { const r = moteur.consigneDExercice(h, etat, plusTard(avant), opt); return JSON.stringify([r.consigne, r.libelles, r.compteur]); };
+      const lu = dit(M);
+      if (/"retrouve"/.test(lu)) reprises++;
+      expect(lu).toBe(dit(SANS));
+    }
+    expect(reprises).toBeGreaterThan(10);   // sinon le test ne passe pas par la reprise
+  });
+  // Deux cas trouvés au hasard et réduits : la consigne de la séance de retour change avec le calcul prudent, et avec une séance d'avant relue (un raté de peu).
+  test.each([
+    ['le calcul prudent', 'haltere', [['2024-01-07', '45x8/0'], ['2024-02-08', '40x7'], ['2024-02-14', '45x11/0']], 1, '2024-02-17'],
+    ['un raté de peu avant la pause', 'barre', [['2024-01-13', '55x3'], ['2024-01-15', '55x3 50x6 50x5'], ['2024-04-16', '45x3'], ['2024-04-21', '45x1'], ['2024-05-13', '55x7 50x6 50x1'], ['2024-05-27', '60x3']], 2, '2024-05-30'],
+  ])('la mémoire du retour distingue %s', (_, equipement, seances, retour, avant) => {
+    const g = seances.map(([jour, texte], id) => ({ seance: { debut: jour + 'T10:00:00.000Z', id, gestes: [] }, series: texte.split(' ').map((x, j) => {
+      const [, kg, reps, reste] = x.match(/^(\d+)x(\d+)(?:\/(\d))?$/);
+      return { charge_kg: +kg, reps: +reps, type_serie: 'travail', ressenti: reste ? 'reste_' + reste : null, validee_a: jour + 'T10:00:00.000Z', rang: j + 1 };
+    }) }));
+    const dit = (moteur) => { const r = moteur.consigneDExercice(g, {}, avant + 'T10:00:00.000Z', { slug: 'x', mesure: 'charge_reps', reglage: 'normal', equipement, objectif: 'force', debutant: false,
+      prudence: enDouceur(seances[retour][0], false, 'force'), plancherDesChutes: true, seancesSousConsigne: g.map((q) => q.seance.id) }); return JSON.stringify([r.consigne, r.libelles, r.compteur]); };
+    expect(dit(M)).toBe(dit(SANS));
   });
   test('250 historiques au hasard : consigne, phrases et compteur identiques', () => {
     for (let k = 0; k < 250; k++) {

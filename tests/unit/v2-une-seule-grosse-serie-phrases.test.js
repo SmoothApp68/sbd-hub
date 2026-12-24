@@ -56,7 +56,10 @@ test.each(CAS)('⚠️ %s (%s) : une grosse série et trois plus légères, aucu
 test('une seule série faite la fois d’avant, à fond : « sans marge », jamais « la dernière »', () => {
   const r = plan([[[80, 9]], [[80, 9, 'reste_0']]], 'normal', 4, 3);
   expect(r.gris).toMatch(/80 kg × 9, sans marge\. (Tu restes|Ta cible)/);
-  expect(r.pourquoi).toMatch(/[Tt]a série était sans marge/);
+  const dix = plan([[[80, 10, 'reste_0']]], 'normal', 4, 3);
+  expect(dix.gris).toMatch(/80 kg × 10, sans marge\. Tu restes/);
+  expect(dix.pourquoi).toMatch(/[Tt]a série était sans marge/);
+  expect(dix.pourquoi).toContain('Ta série y a fait 10.');
   const deux = plan([[[80, 10], [80, 10, 'reste_0']]], 'normal', 4, 3);
   expect(deux.gris).toContain('10, 10, la dernière sans marge');
 });

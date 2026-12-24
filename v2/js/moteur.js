@@ -7624,7 +7624,7 @@
     // (« Tes séries y ont fait . » était une phrase vide).
     var faites = (f.reps || []).filter(function (r) { return nombre(r) !== null; });
     if (!faites.length) return t;
-    return t + ' Tes séries y ont fait ' + faites.map(function (r) { return nombreFr(r, cR); }).join(', ') + '.';
+    return t + (faites.length === 1 ? ' Ta série y a fait ' : ' Tes séries y ont fait ') + faites.map(function (r) { return nombreFr(r, cR); }).join(', ') + '.';
   }
 
   // §3.10 (relevé du 01/10, PR 1 de la consolidation) — LA FEUILLE DÉCRIT LA

@@ -1476,57 +1476,74 @@
   }
   // 23/12/2026 (MOT1-4) — `equipement`, `ref`, `sens` : aux haltères, le rack change de pas à `bascule` (18, 20, puis 24) ; le pas lu sous 20 kg ne dit rien d'au-dessus. Les
   // charges se lisent alors dans la seule bande de `ref` (la même bascule que `repliDe`). Sans eux, ou sans bascule, toute la plage.
+  // 24/12/2026 — LE PLAN DE CHARGES D'UNE LISTE SE LIT UNE FOIS. Chercher un cran, c'est demander le pas de la salle à chaque cran franchi (`chargeVoisine`) : doser une reprise à
+  // 80 % descend d'une dizaine de crans, et chaque « Oui » de l'année rejoue son retour. Sur trois ans de séances, plus de la moitié du temps d'une consigne partait à relire les
+  // mêmes séances pour le même jour (banc de vitesse, profil à trois « Oui » : valider une série prenait trois fois plus de temps). Le résultat ne dépend que de la liste, du jour
+  // et de la bande lue : il se garde avec la liste (`WeakMap`, il part avec elle), et ne sert que si la liste porte encore LES MÊMES séances (une liste se relit parfois en place).
+  var memoPas = typeof WeakMap === 'function' ? new WeakMap() : null;
   function pasDeSalle(seances, avant, equipement, ref, sens) {
     var limite = instant(avant);
     if (limite === null) return null;
-    // MOTEUR §9.51 ter : « il y a 24 mois » est une DATE calendaire (`THPeriode`), jamais un débordement de `setMonth`.
-    var debut = racine.THPeriode.instantMoisAvant(limite, FENETRE_PAS_MOIS);
-    var plancher = debut.getTime();
-
-    var lourdes = {};
-    anterieures(seances, avant).forEach(function (se) {
-      if (instant(se.debut) < plancher) return;
-      var lourde = chargeLaPlusLourdeDe(se);
-      if (lourde === null) return;
-      lourdes[lourde] = true;
-    });
-
-    var bande = bandeDuRepli(equipement, ref, sens);
-    var distinctes = Object.keys(lourdes).map(Number).filter(function (c) { return bande === null || bande(c); }).sort(function (a, b) { return a - b; });
-    if (distinctes.length < 2) return null;
-
-    var ecarts = [];
-    var compte = new Map();
-    for (var i = 1; i < distinctes.length; i++) {
-      var e = auCentieme(distinctes[i] - distinctes[i - 1]);
-      if (e <= 0) continue;
-      ecarts.push(e);
-      compte.set(e, (compte.get(e) || 0) + 1);
+    var bandeLue = bandeDuRepli(equipement, ref, sens);
+    var cle = limite + '|' + (bandeLue === null ? '' : equipement + (bandeLue(Infinity) ? '|haut' : '|bas'));
+    var garde = memoPas !== null && Array.isArray(seances) ? memoPas.get(seances) : undefined;
+    if (garde === undefined || garde.seances.length !== seances.length || garde.seances.some(function (se, i) { return se !== seances[i]; })) {
+      garde = { seances: Array.isArray(seances) ? seances.slice() : [], pas: new Map() };
+      if (memoPas !== null && Array.isArray(seances)) memoPas.set(seances, garde);
     }
+    if (!garde.pas.has(cle)) garde.pas.set(cle, lire());
+    var lu = garde.pas.get(cle);
+    return lu === null ? null : { pas: lu.pas, nature: lu.nature };
 
-    var pas = null;
-    compte.forEach(function (n, e) {
-      if (n >= RECURRENCE_PAS && (pas === null || e < pas)) pas = e;
-    });
-    if (pas !== null && estMultipleDeDemi(pas)) return { pas: pas, nature: 'exact' };
+    function lire() {
+      // MOTEUR §9.51 ter : « il y a 24 mois » est une DATE calendaire (`THPeriode`), jamais un débordement de `setMonth`.
+      var debut = racine.THPeriode.instantMoisAvant(limite, FENETRE_PAS_MOIS);
+      var plancher = debut.getTime();
 
-    // ⚠️ SINON LE PAS EST APPROCHÉ, ET IL VAUT L'ÉCART MÉDIAN — aligné sur le
-    // §10.2 le 19/09/2026. Le code rendait le plus petit écart récurrent, ou
-    // rien du tout quand aucun ne revenait trois fois ; la spec dit « l'écart
-    // médian » depuis 48b-5a-1. Deux phrases pour un seul calcul, c'est le
-    // §2 undecies à l'envers, et c'est la spec qui tranche.
-    //
-    // Le plus petit convenait à un pas EXACT — les autres en sont des multiples
-    // — mais pas à un pas approché : sur des charges converties des livres, le
-    // plus petit écart est du bruit d'arrondi, la médiane décrit la salle.
-    // Arrondi au dixième : un pas approché ne prétend pas au centième.
-    //
-    // ⚠️ SANS EFFET SUR LES CHARGES PROPOSÉES : `chargeVoisine` ne lit le pas
-    // QUE s'il est exact (rang 1). Ce que ce pas décrit, c'est l'ordre de
-    // grandeur du cran de la salle, pour qui saura le lire.
-    var m = Modele().mediane(ecarts);
-    if (m === null) return null;
-    return { pas: auDixieme(m), nature: 'approche' };
+      var lourdes = {};
+      anterieures(seances, avant).forEach(function (se) {
+        if (instant(se.debut) < plancher) return;
+        var lourde = chargeLaPlusLourdeDe(se);
+        if (lourde === null) return;
+        lourdes[lourde] = true;
+      });
+
+      var distinctes = Object.keys(lourdes).map(Number).filter(function (c) { return bandeLue === null || bandeLue(c); }).sort(function (a, b) { return a - b; });
+      if (distinctes.length < 2) return null;
+
+      var ecarts = [];
+      var compte = new Map();
+      for (var i = 1; i < distinctes.length; i++) {
+        var e = auCentieme(distinctes[i] - distinctes[i - 1]);
+        if (e <= 0) continue;
+        ecarts.push(e);
+        compte.set(e, (compte.get(e) || 0) + 1);
+      }
+
+      var pas = null;
+      compte.forEach(function (n, e) {
+        if (n >= RECURRENCE_PAS && (pas === null || e < pas)) pas = e;
+      });
+      if (pas !== null && estMultipleDeDemi(pas)) return { pas: pas, nature: 'exact' };
+
+      // ⚠️ SINON LE PAS EST APPROCHÉ, ET IL VAUT L'ÉCART MÉDIAN — aligné sur le
+      // §10.2 le 19/09/2026. Le code rendait le plus petit écart récurrent, ou
+      // rien du tout quand aucun ne revenait trois fois ; la spec dit « l'écart
+      // médian » depuis 48b-5a-1. Deux phrases pour un seul calcul, c'est le
+      // §2 undecies à l'envers, et c'est la spec qui tranche.
+      //
+      // Le plus petit convenait à un pas EXACT — les autres en sont des multiples
+      // — mais pas à un pas approché : sur des charges converties des livres, le
+      // plus petit écart est du bruit d'arrondi, la médiane décrit la salle.
+      // Arrondi au dixième : un pas approché ne prétend pas au centième.
+      //
+      // ⚠️ SANS EFFET SUR LES CHARGES PROPOSÉES : `chargeVoisine` ne lit le pas
+      // QUE s'il est exact (rang 1). Ce que ce pas décrit, c'est l'ordre de
+      // grandeur du cran de la salle, pour qui saura le lire.
+      var m = Modele().mediane(ecarts);
+      if (m === null) return null;
+      return { pas: auDixieme(m), nature: 'approche' };
+    }
   }
 
   // 19/12/2026 (audit des branchements, cas du cran d'une pile ; MOTEUR « Delta du 19/12/2026 — le cran d'un exercice, une seule source ») — UNE SEULE
@@ -1720,13 +1737,15 @@
   function premiersDesJours(instants) {
     var sortie = [], dernier = null;
     instants.forEach(function (t) {
-      var k = numeroDuJour(jourCivil(t));
+      var k = numeroDuJourDeLInstant(t);
       if (k !== null && k === dernier) return;
       dernier = k;
       sortie.push(t);
     });
     return sortie;
   }
+  // Le numéro du jour civil d'un INSTANT (des millisecondes), sans passer par son texte : `numeroDuJour(jourCivil(t))`, la même valeur, pour qui lit des centaines de séances.
+  function numeroDuJourDeLInstant(t) { return typeof t === 'number' && isFinite(t) ? Modele().numeroDuJourDe(new Date(t)) : null; }
   // Les écarts, en jours, entre les 1res séances de jours civils consécutifs (au plus les 8 derniers) ; `null` sous deux jours distincts.
   function ecartsDesJours(instantsTries) {
     var d = premiersDesJours(instantsTries);
@@ -1872,16 +1891,21 @@
     var de = numeroDuJour(depuis || null), ce = numeroDuJour(jourCivil(avant));
     if (de === null || ce === null || ce < de || ce - de > SEUIL_EXERCICE_RETROUVE) return null;
     var liste = anterieures(seances, avant);
-    var jours = liste.map(function (se) { return numeroDuJour(jourCivil(se.debut)); }).concat([ce]);
     var bornes = bornesDeLArret(arret, ce);
     var tropTard = function (j) { return bornes !== null ? j - bornes.a > JOURS_DU_RETOUR : Math.abs(j - de) > JOURS_DU_RETOUR; };
-    for (var i = jours.length - 1; i > 0; i--) {
-      if (jours[i] === null || jours[i - 1] === null || tropTard(jours[i])) continue;
+    // LE COÛT (24/12/2026) : le retour se cherche de la séance qui s'ouvre vers le passé, et s'arrête sous la fenêtre (les jours ne font que décroître : plus aucune séance ne
+    // peut être ce retour). Chaque « Oui » de l'année relisait le jour de toutes les séances de l'exercice, trois ans compris.
+    var plancher = bornes !== null ? bornes.a : de - JOURS_DU_RETOUR;
+    var jour = ce;   // le jour de la séance de rang `i` (`liste.length` : celle qui s'ouvre)
+    for (var i = liste.length; i > 0 && jour >= plancher; i--) {
+      var jourDAvant = numeroDuJourDeLInstant(instant(liste[i - 1].debut)), j = jour;
+      jour = jourDAvant;
+      if (tropTard(j)) continue;
       // L'absence de l'exercice doit COUVRIR l'arrêt de la personne : un trou de l'exercice pendant que l'entraînement continuait n'est pas une reprise.
-      if (bornes !== null && (jours[i - 1] > bornes.de || jours[i] < bornes.a)) continue;
-      var dose = doseDeReprise(jours[i] - jours[i - 1], true, bornes === null ? null : arretPourLExercice(liste, i, bornes));
+      if (bornes !== null && (jourDAvant > bornes.de || j < bornes.a)) continue;
+      var dose = doseDeReprise(j - jourDAvant, true, bornes === null ? null : arretPourLExercice(liste, i, bornes));
       // `ouvre` : la séance de retour est celle qui s'ouvre, AUCUNE séance de l'exercice ne l'a précédée depuis l'absence (même neutre) : ce que lit le nombre de séries.
-      if (dose !== null) return { premiere: premiereQuiVote(liste, i), dose: dose, ouvre: i === jours.length - 1 };
+      if (dose !== null) return { premiere: premiereQuiVote(liste, i), dose: dose, ouvre: i === liste.length };
     }
     return null;
   }
@@ -1921,7 +1945,7 @@
   // l'arrêt (la même borne que la coupure d'un exercice, `repriseApres` ; sans rythme connu, seulement s'il était dans la dernière séance). Sinon `null` : l'exercice était déjà
   // absent pendant que l'entraînement continuait, son absence entière compte. `i` : le rang de la séance de retour dans `liste` (ou `liste.length` : celle qui s'ouvre).
   function arretPourLExercice(liste, i, bornes) {
-    var dernier = numeroDuJour(jourCivil(liste[i - 1].debut));
+    var dernier = numeroDuJourDeLInstant(instant(liste[i - 1].debut));
     var habituel = ecartHabituelDe(liste.slice(0, i));
     var ecart = bornes.de - dernier;
     return ecart <= (habituel === null ? 0 : FACTEUR_COUPURE * habituel) ? bornes.a - bornes.de : null;

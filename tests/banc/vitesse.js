@@ -18,7 +18,7 @@
 // Rien n'est attendu à délai fixe : on attend l'ÉTAT (la page calme, le rendu du geste). Un seul « délai » : `calme`,
 // qui lit les images à chaque tour (le pas d'une boucle qui lit l'état), pas une durée.
 //
-//   node tests/banc/vitesse.js [--json]
+//   node tests/banc/vitesse.js [--zeros | --oui] [--json]
 
 'use strict';
 const path = require('path');
@@ -52,18 +52,26 @@ const GESTES = [
 let x = 548; const alea = () => { x = (x * 1664525 + 1013904223) >>> 0; return x / 4294967296; };
 const uuid = (p, n) => p + '-0000-4000-8000-' + String(n).padStart(12, '0');
 const NOMS=['Squat (Barre)','Développé couché (Barre)','Soulevé de terre (Barre)','Tractions','Développé militaire (Barre)','Rowing buste penché (Barre)','Curl biceps (Haltères)','Dips'];
-function historique(zeros) {
+// PROFIL N°3 (24/12/2026, demande de la relecture sur la PR « une réponse par coupure ») — TROIS ARRÊTS DE PLUS DE QUATRE SEMAINES DANS L'ANNÉE, « OUI » AUX TROIS.
+// Chaque « Oui » encore lu (moins d'un an, `Profil.reponsesDeLaReprise`) fait relire au coach la reprise qu'il a ouverte : la consigne de chaque exercice rejoue un retour par
+// « Oui » (`Moteur.repriseEnMarches`). Les deux autres profils n'ont aucun « Oui » : ils ne voient pas ce coût. L'historique est le même, DÉCALÉ pour finir avant-hier (les
+// réponses doivent avoir moins d'un an le jour où le banc tourne), moins les séances des trois arrêts (en jours avant la dernière séance : début, fin).
+const ARRETS_OUI = [[300, 263], [190, 152], [90, 47]];
+const jourCivil = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function historique(zeros, oui) {
   const exos = []; const MUS=['quadriceps','pectoraux','grand_dorsal','deltoide_lateral','biceps','triceps','ischio_jambiers','fessiers','deltoide_posterieur','abdominaux','mollets','bas_du_dos'];
   for (let i = 0; i < 153; i++) exos.push({ slug: 'exo-' + i, nom: (NOMS[i]||('Exercice ' + i)), mesure: i < 8 ? 'charge_reps' : i % 11 === 0 ? 'reps' : i % 29 === 0 ? 'temps' : 'charge_reps',
     charge: 'externe', parent: null, equipement: i % 2 ? 'haltere' : 'barre', muscles_primaires: [MUS[i % MUS.length]], muscles_secondaires: [], mouvement: null, barre_charge_fixe: false });
   const poids = exos.map((_, i) => 1 / Math.pow(i + 1, 1.0)); const tot = poids.reduce((a, b) => a + b, 0);
   const tire = () => { let r = alea() * tot; for (let i = 0; i < poids.length; i++) { r -= poids[i]; if (r <= 0) return i; } return 0; };
   const base = exos.map(() => 20 + Math.round(alea() * 16) * 5);
-  const t0 = Date.parse('2023-06-05T17:00:00Z'), t1 = Date.parse('2026-11-02T05:00:00Z');
+  const decale = oui ? Math.floor((Date.now() - 2 * 86400000 - Date.parse('2026-11-02T05:00:00Z')) / 86400000) * 86400000 : 0;
+  const t0 = Date.parse('2023-06-05T17:00:00Z') + decale, t1 = Date.parse('2026-11-02T05:00:00Z') + decale;
   const seances = [], series = []; let n = 0; const N = 627;
   for (let k = 0; k < N; k++) {
     const f = k / (N - 1);
     const t = t0 + f * (t1 - t0) - (k === N - 1 ? 0 : alea() * 86400000 * 0.5);
+    if (oui && ARRETS_OUI.some(([a, b]) => t > t1 - a * 86400000 && t < t1 - b * 86400000)) continue;
     const id = uuid('5e55e000', k), debut = new Date(t).toISOString();
     seances.push({ id, user_id: 'u-mesure', titre: 'Séance ' + k, debut, fin: new Date(t + 70 * 60000).toISOString(), statut: 'terminee', note: null, salle: null, routine_id: null, source: 'hevy', created_at: debut });
     const vus = new Set(); while (vus.size < 7) vus.add(tire());
@@ -83,10 +91,17 @@ function historique(zeros) {
       if (q && ex0.mesure === 'charge_reps') { q.reps = 0; q.type_serie = 'echec'; q.charge_kg = Math.round(q.charge_kg * 1.25 / 2.5) * 2.5 + 20; }
     }
   }
-  return { exos, seances, series };
+  // Les trois réponses, rangées par coupure comme l'app les écrit (`cartes_semaine.reprises_douces`) : le dernier jour d'avant l'arrêt, « Oui » le jour du retour.
+  const reprises = {};
+  if (oui) ARRETS_OUI.forEach(([a, b]) => {
+    const avant = seances.filter((se) => Date.parse(se.debut) <= t1 - a * 86400000).pop(), retour = seances.find((se) => Date.parse(se.debut) >= t1 - b * 86400000);
+    reprises[jourCivil(Date.parse(avant.debut))] = { r: 'oui', le: jourCivil(Date.parse(retour.debut)) };
+  });
+  return { exos, seances, series, reprises };
 }
 const ZEROS = process.argv.indexOf('--zeros') >= 0;   // le profil n°2 : un zéro rep toutes les 10 séances (PR 4b, O12)
-const H = historique(ZEROS);
+const OUI = process.argv.indexOf('--oui') >= 0;       // le profil n°3 : trois arrêts dans l'année, « Oui » aux trois
+const H = historique(ZEROS, OUI);
 const PESEES = []; { for (let k = 0; k < 160; k++) { const d = new Date(Date.parse('2025-05-01T07:00:00Z') + k * 3.2 * 86400000); PESEES.push({ id: 'p' + k, date: d.toISOString().slice(0, 10), poids_kg: Math.round((82 + Math.sin(k / 9) * 2 + k * 0.01) * 10) / 10, source: 'manuel' }); } }
 const T0 = '2026-09-01T10:00:00.000Z';
 const rs = (reId, k, type, reps) => ({ id: reId + '-s' + k, routine_exercise_id: reId, user_id: 'u-mesure', rang: k, type_serie: type, reps_visees: reps, charge_cible_kg: null, duree_cible_s: null, distance_cible_m: null, au_max: false, created_at: T0 });
@@ -139,7 +154,7 @@ async function passage(port, errs) {
       if (table === 'routines') return json(ROUTINES);
       if (table === 'blocs') return json(BLOCS);
       if (table === 'body_weight_log') return json(PESEES);
-      if (table === 'profiles') return json([{ id: 'u-mesure', username: 'mesure', onboarding_completed: true, intention: 'progresser', rythme_progression: 'franc', objectif: 'les_deux', questionnaire_fait_le: '2026-10-01T08:00:00.000Z', phase: 'maintien', sexe: 'homme', poids_kg: 82 }]);
+      if (table === 'profiles') return json([{ id: 'u-mesure', username: 'mesure', onboarding_completed: true, intention: 'progresser', rythme_progression: 'franc', objectif: 'les_deux', questionnaire_fait_le: '2026-10-01T08:00:00.000Z', phase: 'maintien', sexe: 'homme', poids_kg: 82, cartes_semaine: OUI ? { reprises_douces: H.reprises } : null }]);
       return json([]);
     });
     const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
@@ -194,7 +209,7 @@ async function passage(port, errs) {
   } finally { serveur.close(); rendre(); }
   const etalon = Math.round(mediane(passages.map((p) => p.etalon)));
   if (process.argv.indexOf('--json') >= 0) console.log(JSON.stringify({ passages, second }));
-  console.log('\n══ VITESSE (627 séances' + (ZEROS ? ', un zéro toutes les 10 séances' : '') + ', processeur ×' + RALENTI + ', meilleur de ' + PASSAGES + ' · étalon ' + etalon + ' ms) ══');
+  console.log('\n══ VITESSE (' + H.seances.length + ' séances' + (ZEROS ? ', un zéro toutes les 10 séances' : '') + (OUI ? ', trois arrêts dans l’année et trois « Oui »' : '') + ', processeur ×' + RALENTI + ', meilleur de ' + PASSAGES + ' · étalon ' + etalon + ' ms) ══');
   let echec = 0;
   GESTES.forEach(([k, nom]) => {
     const plafond = PLAFONDS[k], s1 = stat(passages, k), ok1 = s1.med > 0 && s1.rap <= plafond;

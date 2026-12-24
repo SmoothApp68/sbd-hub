@@ -2263,7 +2263,7 @@
         PARAGRAPHES_DU_POURQUOI.forEach(function (k) { pourquoi[k] = capF.texte[k] === undefined ? null : capF.texte[k]; });
       }
     }
-    var capC = V.capturer(function () { return constatDuPlan(r.lignes, consigneEntete, suite, reglage, debut, fini); });
+    var capC = V.capturer(function () { return constatDuPlan(r.lignes, consigneDite === consigne ? consigneEntete : Object.assign({}, consigneEntete, { uneSerie: true }), suite, reglage, debut, fini); });
     var constat = capC.texte, citesEscalier = [];
     if (constat && marche && marche.marche === M.MARCHE_SILENCE && marche.declenchement && compteur) {
       var capX = V.capturer(function () { return M.phraseCompteur(compteur); });

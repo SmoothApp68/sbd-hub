@@ -147,7 +147,7 @@ describe('« Voir comme les autres me voient »', () => {
     const a = Profil.apercuDeMonProfil({ comptePrive: true, jeu: true }, Social);
     const voit = (cle) => a.cercles.filter((c) => c.cle === cle)[0].voit;
     expect(voit('inconnu')).toEqual(['Ton pseudo et ton blason']);   // 23/12/2026 : le niveau ne part plus à un inconnu (v2_167)
-    expect(voit('suivi')).toEqual(expect.arrayContaining(['Le fil de tes séances : titre, date, records, tonnage', 'Ton calendrier : les jours, un résumé au toucher']));
+    expect(voit('suivi')).toEqual(expect.arrayContaining(['Le fil de tes séances : titre, date, records avec leur charge, tonnage', 'Ton calendrier : les jours, un résumé au toucher']));
     expect(voit('suivi').join('|')).not.toContain('Le détail');
     expect(voit('mutuel').join('|')).toContain('Le détail de tes séances');
     expect(a.phraseCompte).toContain('Compte privé');

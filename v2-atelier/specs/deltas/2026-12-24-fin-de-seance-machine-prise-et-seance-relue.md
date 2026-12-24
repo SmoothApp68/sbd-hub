@@ -63,6 +63,13 @@ feuille « Machine prise » notait un `remplacement`, qui compte pour la carte �
    routine dans ce qui serait écrit (`aLeurPlaceDeRoutine`). « Réorganiser » reste un choix : il se propose.
 6. **Le catalogue ouvert depuis « Machine prise » note `machine_prise`** (`demanderRemplacement(iExo, 'machine_prise')`, l'intention du catalogue
    porte le geste), sans rang (X08 : le rang ne vaut que pour une liste montrée).
+7. **Un retour ferme la suite** (corrigé le 24/12/2026, relecture de nuit, NEC-1). La machine se libère, la personne revient à l'exercice d'où
+   la suite de gestes était partie (par « Machine prise », par « Remplacer », après un ou plusieurs dépannages) : il tient sa propre place, comme
+   si rien ne s'était passé, avec le repos et la note de sa ligne. Un geste qui repart de lui ensuite repart de zéro. De même, revenir au
+   remplaçant choisi par un vrai « Remplacer » garde ce choix (« A retiré, B ajouté »). La première écriture lisait le retour comme « A tient la
+   place de A » et écartait A de la liste : la fin disait « A, retiré » pour un exercice fait en entier, et « Reporter sur la routine » l'effaçait.
+8. **La garde de principe.** Un exercice de la routine présent dans la séance n'est jamais dit « retiré », et reste dans ce que « Reporter sur la
+   routine » écrirait ; un « ajouté » correspond toujours à un vrai « Remplacer ». Le test joue toutes les suites de trois gestes.
 
 **La même règle pour la reprise d'une figure** (`deltas/2026-12-23-reprise-des-figures.md`) : la marche d'en dessous qui tient la place d'une figure
 laisse elle aussi la ligne telle quelle. Avant, une figure dont la ligne portait une note faisait proposer « note effacée » le jour de sa reprise ; et
@@ -70,5 +77,5 @@ la marche remplacée à son tour par la personne reste du jour.
 
 La fiche de la routine, elle, continue de dire le fait du jour (« Aujourd'hui : B à la place ») : c'est une lecture, rien ne s'écrit.
 
-Aucun invariant de plus, aucune colonne, aucun geste nouveau. Tests : `tests/unit/v2-fin-de-seance-du-jour.test.js` ; mutations :
-`tests/banc/mutations-fin-de-seance-du-jour.json`.
+Aucun invariant de plus, aucune colonne, aucun geste nouveau. Tests : `tests/unit/v2-fin-de-seance-du-jour.test.js` ; à l'écran : section
+`7-G-unvicies` du banc de séance (l'aller-retour, deux dépannages de suite compris) ; mutations : `tests/banc/mutations-fin-de-seance-du-jour.json`.

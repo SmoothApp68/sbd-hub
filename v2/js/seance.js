@@ -1364,8 +1364,11 @@
       if (!exo || exo.ajout) return;
       // Seulement l'exercice arrivé en séance : celui de la routine qui porte le même nom tient sa propre ligne.
       var origine = !exo.routine_exercise_id && Object.prototype.hasOwnProperty.call(places, exo.exercise_slug) ? places[exo.exercise_slug] : null;
+      // REVENU à l'exercice d'où la suite de gestes était partie (la machine s'est libérée) : il tient sa propre place, jamais écarté de la liste (un exercice fait dans la
+      // séance ne peut pas se lire « retiré »).
+      if (origine === exo.exercise_slug) { sortie.push(Object.assign({}, exo, { place_du_jour: true })); return; }
       if (origine) {
-        // L'exercice de la routine resté ou revenu dans la séance (des séries faites avant la machine prise, « Reprendre ma figure ») tient lui-même sa ligne.
+        // L'exercice de la routine resté dans la séance (des séries faites avant la machine prise, « Reprendre ma figure ») tient lui-même sa ligne.
         if (!exos.some(function (e) { return e && e.exercise_slug === origine; })) sortie.push(Object.assign({}, exo, { exercise_slug: origine, place_du_jour: true }));
         return;
       }
@@ -1384,15 +1387,26 @@
   //   · et ce qui en DESCEND : un dépanneur remplacé à son tour (« Remplacer », une autre machine prise) reste un dépannage.
   // Un vrai « Remplacer » d'un exercice de la routine n'y est pas : la question de fin le propose. Les gestes se lisent dans l'ordre où ils ont été notés.
   // (La fiche de la routine suit les mêmes gestes dans l'autre sens, `routineEtSeance` : elle montre toute suite, du jour ou non.)
+  // 24/12/2026 (relecture, NEC-1) — UN RETOUR FERME LA SUITE. La machine se libère, la personne reprend son exercice (« Machine prise » ou « Remplacer », de B vers A) : la
+  // table écrivait « A tient la place de A », et A, trouvé dans la séance, n'était plus comparé à rien : la fin disait « A, retiré », et « Reporter sur la routine »
+  // l'effaçait. Chaque suite de gestes garde donc son point de départ (`racines`) : revenir à lui, par un geste ou par l'autre, rend l'exercice à lui-même
+  // (`places[A] === A` : il tient sa propre place, sa ligne garde son repos et sa note). Un geste qui REPART d'un exercice revenu repart de zéro.
   function placesTenuesPourLeJour(seance) {
-    var places = {};
-    var tenue = function (slug) { return Object.prototype.hasOwnProperty.call(places, slug) ? places[slug] : null; };
+    var places = {}, racines = {};
+    var lu = function (table, slug) { return Object.prototype.hasOwnProperty.call(table, slug) ? table[slug] : null; };
     // La reprise d'une figure se pose à la création de la séance, avant tout geste de la personne.
-    figuresRemplaceesPourLaReprise(seance).forEach(function (f) { places[f.slug] = f.de; });
+    figuresRemplaceesPourLaReprise(seance).forEach(function (f) { places[f.slug] = f.de; racines[f.slug] = f.de; });
     gestesPropres(seance && seance.gestes).forEach(function (g) {
-      if (!g.vers || g.vers === g.slug) return;
-      if (g.geste === 'machine_prise') places[g.vers] = tenue(g.slug) || g.slug;
-      else if (g.geste === 'remplacement' && tenue(g.slug)) places[g.vers] = tenue(g.slug);
+      if (!g.vers || g.vers === g.slug || (g.geste !== 'machine_prise' && g.geste !== 'remplacement')) return;
+      var racine = lu(racines, g.slug) || g.slug;
+      // La place que tenait l'exercice quitté ; un exercice qui tient la sienne n'en tient pas pour un autre.
+      var tenait = lu(places, g.slug) === g.slug ? null : lu(places, g.slug);
+      var tenue = g.geste === 'machine_prise' ? tenait || g.slug : tenait;
+      delete racines[g.vers];
+      delete places[g.vers];
+      if (g.vers === racine) { places[g.vers] = g.vers; return; }
+      racines[g.vers] = racine;
+      if (tenue) places[g.vers] = tenue;
     });
     return places;
   }

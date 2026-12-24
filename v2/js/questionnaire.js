@@ -556,8 +556,7 @@
     }
     if (cle === 'naissance') {
       // La date COMPLÈTE (le champ date rend AAAA-MM-JJ) : la même validation que la feuille du Profil, jamais un jour inventé.
-      var naissance = P.naissanceValide(t, aujourdhui);
-      return { valeur: naissance, erreur: naissance === null ? 'Une date de naissance plausible.' : null };
+      return { valeur: P.naissanceValide(t, aujourdhui), erreur: P.refusDeNaissance(t, aujourdhui) };
     }
     if (cle === 'taille') {
       var taille = n === null ? null : P.tailleValide(n);
@@ -867,7 +866,9 @@
     return {
       id: TOI, etape: 'Toi · facultatif',
       titre: 'Qui es-tu ?',
-      voix: 'Ce que tu m’as déjà donné est rempli : vérifie seulement.',
+      // L39 (24/12/2026) — dit seulement si quelque chose est rempli : un compte neuf arrive ici sans avoir rien donné.
+      voix: [rep.sexe, rep.naissance, rep.taille, rep.poids].some(function (v) { return v !== null && v !== undefined && v !== ''; })
+        ? 'Ce que tu m’as déjà donné est rempli : vérifie seulement.' : null,
       blocs: [
         { type: 'puces', cle: 'sexe', valeur: rep.sexe, options: Profil().SEXES },
         { type: 'champs', champs: [

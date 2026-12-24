@@ -263,7 +263,8 @@ describe('REP-2 et REP-4 — la carte ne promet que ce que le calcul fera (`char
     // Avec un exercice que le coach sait doser à côté : la phrase dit le nombre, sans « moins de séries » pour tous.
     const b = app(montantes.concat(stable('y', fin)), ['x', 'y']);
     expect(b.chargesADoser(b.coupure)).toEqual({ doses: 1, charges: 2 });
-    expect(M.invitationDeReprise(b.coupure, { doses: 3, charges: 5 }).fait).toMatch(/^Je pars plus léger qu’avant sur 3 exercices\. Quand tes reps passent/);
+    // La suite de la phrase (comment la charge remonte) est celle de la carte entière : elle se lit, elle ne se recopie pas ici.
+    expect(M.invitationDeReprise(b.coupure, { doses: 3, charges: 5 }).fait.indexOf('Je pars plus léger qu’avant sur 3 exercices. ' + M.MOTS_DE_LA_REPRISE.marche)).toBe(0);
   });
   test('sans programme : les candidats sont les exercices pratiqués à l’arrêt, pas ceux laissés de côté depuis des mois', () => {
     const fin = ilYA(40), a = app(stable('x', fin).concat(stable('y', plusJours(fin, -200))), []);

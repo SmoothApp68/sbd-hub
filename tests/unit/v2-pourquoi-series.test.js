@@ -10,6 +10,7 @@ require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/periode.js');
 const M = require('../../v2/js/moteur.js');
+require('../../v2/js/routines.js');
 const S = require('../../v2/js/seance.js');
 const T = require('../../v2/js/plan.js');
 
@@ -30,6 +31,7 @@ function seance(o) {
   const legere = (i) => i >= o.lignes - (o.legeres || 0);
   se = Object.assign({}, se, { exercices: se.exercices.map((x) => Object.assign({}, x, { routine_exercise_id: o.deRoutine ? 're-1' : null,
     series: x.series.map((q, i) => (legere(i) ? Object.assign({}, q, { type_serie: 'recul' }) : q)) })) });
+  if (o.geste) se = o.geste(se);
   const debut = new Date(J(9, 22)).toISOString();
   const calc = M.consigneDExercice(histoire, undefined, debut, OPT);
   const e = { seance: { id: 'S1', debut, edition: false, exercices: se.exercices },
@@ -82,6 +84,10 @@ describe('la ligne « Séries » et les séries plus légères', () => {
   test('revenue à des séries égales dans la séance : le même nombre, sans « plus légères »', () => {
     expect(dit({ lignes: 4, legeres: 0, routine: 1, legeresRoutine: 3, deRoutine: true })).toBe('Ta routine compte 4 séries pour cet exercice.');
   });
+  test('une tentative manquée, notée 0 rep, est une série de la séance : personne ne l\'a retirée', () => {
+    const manquer = (se) => S.valider(S.modifierSerie(S.marquerManquee(S.modifierSerie(se, 0, 2, { charge_kg: 110 }), 0, 2), 0, 2, { reps: 0 }), 0, 2, new Date(J(9, 22)));
+    expect(seance({ lignes: 3, routine: 3, deRoutine: true, geste: manquer }).x.pourquoi.series).toBe('Ta routine compte 3 séries pour cet exercice.');
+  });
   test('hors routine : celles de la séance', () => {
     expect(dit({ lignes: 4, legeres: 3, routine: 1, legeresRoutine: 3, deRoutine: false }))
       .toBe('Cet exercice n\u2019est pas dans ta routine\u00a0: ta séance compte 4 séries de travail, dont 3 plus légères.');
@@ -100,6 +106,15 @@ describe('la ligne « Séries » dit ce qui a retiré les séries', () => {
   });
   test('peu de temps a pris toutes les plus légères : la routine les a toujours', () => {
     expect(seance(Object.assign({ lignes: 1, legeres: 0, raccourci: coupe(1, 0) }, o)).x.pourquoi.series).toBe(DIT + '\u00a0; tu as peu de temps\u00a0: cette séance en garde 1.');
+  });
+  // La coupe en pleine séance (« Temps restant ») : elle ne laisse aucune structure au départ, seulement ce que l'exercice garde.
+  const enSeance = (tr, rec) => (se) => { const reste = S.resteAFaire(se);
+    return S.appliquerLeRaccourci(se, reste, M.appliquerRaccourci(reste, { exercices: [{ ch: 0, tr, deg: 0, rec }], journal: [] })); };
+  test('la coupe en pleine séance se dit pareil', () => {
+    expect(seance(Object.assign({ lignes: 4, legeres: 3, geste: enSeance(1, 1) }, o)).x.pourquoi.series).toBe(DIT + '\u00a0; tu as peu de temps\u00a0: cette séance en garde 2.');
+  });
+  test('coupée au départ puis en pleine séance : le dernier compte', () => {
+    expect(seance(Object.assign({ lignes: 3, legeres: 2, raccourci: coupe(1, 2), geste: enSeance(1, 0) }, o)).x.pourquoi.series).toBe(DIT + '\u00a0; tu as peu de temps\u00a0: cette séance en garde 1.');
   });
   test('peu de temps, mais cet exercice garde tout : une série retirée l\'a été à la main', () => {
     expect(seance(Object.assign({ lignes: 3, legeres: 2, raccourci: coupe(1, 3) }, o)).x.pourquoi.series).toBe(DIT + '\u00a0; tu en as retiré une dans la séance.');

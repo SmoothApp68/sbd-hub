@@ -12,12 +12,14 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 19/12/2026 — d'où vient le 
 |---|---|
 | La séance suit la routine | « Ta routine compte 4 séries pour cet exercice, dont 3 plus légères. » |
 | Hors routine | « Cet exercice n'est pas dans ta routine : ta séance compte 4 séries de travail, dont 3 plus légères. » |
-| « J'ai peu de temps » a coupé | « … ; tu as peu de temps : cette séance en garde 2. » |
+| « J'ai peu de temps » a coupé, au départ ou en pleine séance | « … ; tu as peu de temps : cette séance en garde 2. » |
 | Série de moins acceptée (« Alléger », zone muscle) | « … ; la série de moins que tu as acceptée en laisse 2. » |
 | La personne en retire elle-même | « … ; tu en as retiré une dans la séance. » (inchangé) |
 
 - La routine et la séance se comparent avec la même somme (`baseDeDecharge` : séries et séries plus légères). Passer des séries égales en plus légères dans la séance ne se lit plus « tu en as retiré 3 » ;
   revenue à des séries égales, la phrase garde le nombre sans « plus légères ».
+- Une tentative manquée notée 0 rep reste une série de la séance : « tu en as retiré une » ne se dit plus après une série ratée (`Modele.estSerieComptee`).
+- La coupe en pleine séance note sur l'exercice ce qu'elle lui laisse (`gardeesParLaCoupe`, dans le brouillon seulement).
 - Un geste du coach n'est nommé que si le compte de la séance est le sien ; un autre compte vient de la personne.
 - `seriesRoutine` garde son sens (sans les plus légères) pour la série de plus, la série de moins, « alléger », G7 et I32. Aucune consigne, aucune charge, aucun nombre de séries ne change.
 

@@ -38,7 +38,7 @@ function decor(o) {
   const c = { consigne: k, libelles: M.libellesConsigne(k),
     compteur: { compteur: opt.compteur === undefined ? 12 : opt.compteur, meilleur: MEILLEUR, blocages: [] },
     repli: null, alleger: opt.crans === undefined ? CRANS : opt.crans };
-  const esc = { cartes: [], compteurs: opt.compteurs || [], noms: {}, seriesRoutine: { curl: nb }, marches: opt.marches || [] };
+  const esc = { cartes: [], compteurs: opt.compteurs || [], noms: {}, seriesRoutine: { curl: nb }, reculsRoutine: { curl: opt.reculs || 0 }, marches: opt.marches || [] };
   const e = { seance: { id: opt.seance || 'S1', debut: opt.debut || '2026-10-29T10:00:00+00:00', edition: false, exercices: se.exercices },
     consignes: { curl: c }, reglage: 'normal', paris: [], suites: {}, phase: opt.phase || 'maintien',
     catalogue: CAT, volume: PLACE, escalier: esc, debutant: false, intention: null, modes: {} };
@@ -161,11 +161,14 @@ describe('174 — le plan : la carte, le refus, l\'acceptation', () => {
     sansErreur(d);
   });
   test('« Pourquoi » dit la série de moins acceptée, pas « tu en as retiré » ; une de plus en moins, c\'est la personne', () => {
-    const garder = (k) => (se) => Object.assign({}, se, { exercices: se.exercices.map((x) => Object.assign({}, x, { routine_exercise_id: 're-1', series: x.series.slice(0, k) })) });
-    const dit = (k) => decor({ seance: 'S2', debut: '2026-11-03T10:00:00+00:00', compteur: 13, marches: [marche('alleger', 'acceptee', '2026-10-29', 12, 'S1')],
-      compteurs: [{ seance: 'S1', jour: '2026-10-29', exercice: 'curl', compteur: 12 }], geste: garder(k) }).p.exercices[0].pourquoi.series;
+    const garder = (k, l) => (se) => Object.assign({}, se, { exercices: se.exercices.map((x) => Object.assign({}, x, { routine_exercise_id: 're-1',
+      series: x.series.slice(0, k).concat(l ? [Object.assign({}, x.series[2], { id: 'leg', type_serie: 'recul' })] : []) })) });
+    const dit = (k, reculs, l) => decor({ reculs, seance: 'S2', debut: '2026-11-03T10:00:00+00:00', compteur: 13, marches: [marche('alleger', 'acceptee', '2026-10-29', 12, 'S1')],
+      compteurs: [{ seance: 'S1', jour: '2026-10-29', exercice: 'curl', compteur: 12 }], geste: garder(k, l) }).p.exercices[0].pourquoi.series;
     expect(plat(dit(2))).toBe('Ta routine compte 3 séries pour cet exercice ; la série de moins que tu as acceptée en laisse 2.');
     expect(plat(dit(1))).toBe('Ta routine compte 3 séries pour cet exercice ; tu en as retiré 2 dans la séance.');
+    expect(plat(dit(2, 1, 1))).toBe('Ta routine compte 4 séries pour cet exercice, dont une plus légère ; la série de moins que tu as acceptée en laisse 3.');
+    expect(plat(dit(2, 1, 0))).toBe('Ta routine compte 4 séries pour cet exercice, dont une plus légère ; tu en as retiré 2 dans la séance.');
   });
   test('DISCRIMINANT — une série VALIDÉE n\'est jamais retirée', () => {
     const oui = marche('alleger', 'acceptee', '2026-10-29', 12, 'S1');

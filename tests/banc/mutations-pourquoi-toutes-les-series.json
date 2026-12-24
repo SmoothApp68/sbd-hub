@@ -12,8 +12,8 @@
   {
     "nom": "seance-sans-les-legeres",
     "fichier": "v2/js/plan.js",
-    "ancien": "(x.lignes || []).filter(ligneDeTravailPrevue).length + legeresX;",
-    "nouveau": "(x.lignes || []).filter(ligneDeTravailPrevue).length;",
+    "ancien": "return racine.THModele.estSerieComptee(l.type); }).length;",
+    "nouveau": "return ligneDeTravailPrevue(l); }).length;",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-pourquoi-series.test.js"
@@ -32,7 +32,7 @@
   {
     "nom": "peu-de-temps-toujours",
     "fichier": "v2/js/plan.js",
-    "ancien": "peuDeTemps: seriesDuRaccourci(e.raccourci, slug) === tSeries",
+    "ancien": "peuDeTemps: seriesDuRaccourci(e.raccourci, exo) === tSeries",
     "nouveau": "peuDeTemps: !!e.raccourci",
     "banc": "aucun",
     "unitaires": [
@@ -42,8 +42,8 @@
   {
     "nom": "alleger-toujours",
     "fichier": "v2/js/plan.js",
-    "ancien": "allege: !!x.consigne.alleger && x.consigne.alleger.series + legeresX === tSeries",
-    "nouveau": "allege: !!x.consigne.alleger",
+    "ancien": "allege: !!alX && routineX - tSeries === alX.routine - alX.series,",
+    "nouveau": "allege: !!alX,",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-alleger.test.js"
@@ -64,6 +64,26 @@
     "fichier": "v2/js/plan.js",
     "ancien": "legeresX === 0 && tSeries >= routineX;",
     "nouveau": "false;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "manquee-dite-retiree",
+    "fichier": "v2/js/modele.js",
+    "ancien": "type === 'recul' || type === 'echec'; }",
+    "nouveau": "type === 'recul'; }",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "coupe-en-seance-pas-notee",
+    "fichier": "v2/js/seance.js",
+    "ancien": "exo.gardeesParLaCoupe = seriesComptees",
+    "nouveau": "exo.inconnu = seriesComptees",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-pourquoi-series.test.js"

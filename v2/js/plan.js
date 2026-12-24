@@ -1961,10 +1961,12 @@
     var n = nombre(series), r = nombre(reculs);
     return n === null ? null : n + (r !== null && r > 0 ? r : 0);
   }
-  // 24/12/2026 — les séries (plus légères comprises) que « J'ai peu de temps » laisse à un exercice, ou `null` quand la coupe ne lui en a pris aucune.
-  function seriesDuRaccourci(raccourci, slug) {
+  // 24/12/2026 — les séries (plus légères comprises) que « J'ai peu de temps » laisse à un exercice, ou `null` quand la coupe ne lui en a pris aucune : la coupe faite
+  // en pleine séance (`Seance.appliquerLeRaccourci`), sinon celle du départ (`seance.raccourcie`).
+  function seriesDuRaccourci(raccourci, exo) {
+    if (typeof exo.gardeesParLaCoupe === 'number') return exo.gardeesParLaCoupe;
     var rc = raccourci || {}, compte = function (x) { return (x.tr || 0) + (x.rec || 0); };
-    var i = (rc.complet || []).map(function (x) { return x && x.slug; }).indexOf(slug);
+    var i = (rc.complet || []).map(function (x) { return x && x.slug; }).indexOf(exo.exercise_slug);
     var garde = i >= 0 ? (rc.raccourcie || [])[i] : null;
     return garde && compte(garde) < compte(rc.complet[i]) ? compte(garde) : null;
   }
@@ -3233,14 +3235,15 @@
         // « J'ai peu de temps » se lisait « tu en as retiré ». Un compte différent de celui du geste vient de la personne : la phrase d'avant.
         if (x.pourquoi && x.consigne) {
           var deRoutineX = !!exo.routine_exercise_id, legeresX = (x.lignes || []).filter(function (l) { return l.type === 'recul'; }).length;
-          var tSeries = (x.lignes || []).filter(ligneDeTravailPrevue).length + legeresX;
-          var routineX = baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]);
+          var tSeries = (x.lignes || []).filter(function (l) { return racine.THModele.estSerieComptee(l.type); }).length;
+          var routineX = baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]), alX = x.consigne.alleger;
           // Revenue à des séries égales (« Revenir à des séries égales » récrit aussi la routine), le compte figé porte encore les plus légères : on ne les dit plus.
           var egalesX = legeresX === 0 && tSeries >= routineX;
           var fSeries = { deRoutine: deRoutineX, seance: tSeries, routine: routineX,
             legeres: deRoutineX && !egalesX ? nombre(reculsRoutine[slug]) : legeresX,
             plus: !!x.consigne.serieDePlus, moins: !!x.consigne.serieDeMoins, allegee: !!x.consigne.allegee, reprise: !!x.consigne.retourSeries,
-            allege: !!x.consigne.alleger && x.consigne.alleger.series + legeresX === tSeries, peuDeTemps: seriesDuRaccourci(e.raccourci, slug) === tSeries };
+            allege: !!alX && routineX - tSeries === alX.routine - alX.series,
+            peuDeTemps: seriesDuRaccourci(e.raccourci, exo) === tSeries };
           var capSe = Voix().capturer(function () { return Moteur().pourquoiSeries(fSeries); });
           if (capSe.texte) {
             x.pourquoi.series = capSe.texte;

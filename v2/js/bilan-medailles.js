@@ -45,39 +45,10 @@ function lights(){
 }
 function clamp(x,a,b){a=a===undefined?0:a;b=b===undefined?1:b;return Math.min(b,Math.max(a,x));}
 function easeOut(u){return 1-Math.pow(1-u,3);}
-function easeOutBack(u){var c=1.70158;return 1+(c+1)*Math.pow(u-1,3)+c*Math.pow(u-1,2);}
-function plateGeo(R,h,r0){
-  var b=Math.min(0.02*R/0.225,h*0.35),p=[];
-  p.push(new THREE.Vector2(r0,-h/2),new THREE.Vector2(R-b,-h/2),new THREE.Vector2(R,-h/2+b),new THREE.Vector2(R,h/2-b),new THREE.Vector2(R-b,h/2),new THREE.Vector2(r0,h/2),new THREE.Vector2(r0,-h/2));
-  return new THREE.LatheGeometry(p,56);
-}
-function txtTex(str,col){
-  var c=document.createElement('canvas');c.width=c.height=128;var g=c.getContext('2d');
-  g.fillStyle=col;g.font='800 30px Archivo,system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
-  g.fillText(str,64,24);
-  g.save();g.translate(64,104);g.rotate(Math.PI);g.fillText(str,0,0);g.restore();
-  return new THREE.CanvasTexture(c);
-}
 
 /* éclairage par environnement : petite pièce de studio (3 softbox) cuite en reflets, pour que l'or et l'acier brillent */
 var ENV=null;
 function makeEnv(){try{ENV=THRendu.environnement(renderer,{sombre:0.88});}catch(e){ENV=null;oops('reflets',e);}}
-function normalise(g){
-  var bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3()),sc=1/sz.x;
-  g.position.set(-(bb.min.x+bb.max.x)/2,-bb.min.y,-(bb.min.z+bb.max.z)/2);
-  var hold=new THREE.Group();hold.add(g);hold.scale.setScalar(sc);
-  var piv=new THREE.Group();piv.add(hold);return {obj:piv,h:sz.y*sc,w:sz.z*sc};
-}
-/* cadre la caméra pour que tous les points tiennent dans l'image, vue depuis la direction dir */
-var _v=new THREE.Vector3();
-function fitCam(pts,dir,tgt,mx,my){
-  var lo=0.5,hi=80;
-  for(var it=0;it<26;it++){var mid=(lo+hi)/2,ok=true;
-    camera.position.copy(tgt).addScaledVector(dir,mid);camera.lookAt(tgt);camera.updateMatrixWorld();
-    for(var i=0;i<pts.length&&ok;i++){_v.copy(pts[i]).project(camera);if(Math.abs(_v.x)>mx||Math.abs(_v.y)>my||_v.z>1)ok=false;}
-    if(ok)hi=mid;else lo=mid;}
-  camera.position.copy(tgt).addScaledVector(dir,hi);camera.lookAt(tgt);
-}
 /* ---------- écran 3 : les médailles ---------- */
 var P=['#f6e3a4','#dcb85c','#a8842f','#7a5a1c','#8a6a22','#6b4d12','#3a2808','rgba(255,240,190,.55)'],OR=0xf2c66b;
 function coinMaps(txt){

@@ -2,9 +2,6 @@
 //
 // Du pur affichage : le calcul est `Moteur.decomposerCharge` (testé dans v2-ma-salle-190) ; ici on prouve ce que l’écran montre et touche.
 
-const fs = require('fs');
-const path = require('path');
-
 require('../../v2/js/modele.js');
 const Moteur = require('../../v2/js/moteur.js');
 require('../../v2/js/semaine.js');

@@ -151,9 +151,9 @@ describe('push.js (le navigateur est passé)', () => {
     expect(await Push.desabonner(e)).toBe('https://fcm.googleapis.com/fcm/send/ancien');
     expect(s.unsubscribe).toHaveBeenCalled();
   });
-  test('la clé VAPID passe en octets et revient identique', () => {
-    const k = b64u(Buffer.from(Array.from({ length: 65 }, (_, i) => (i * 7) % 256)));
-    expect(Push.octetsEnB64url(Push.cleEnOctets(k))).toBe(k);
+  test('la clé VAPID passe en octets, exactement ceux d’origine', () => {
+    const octets = Array.from({ length: 65 }, (_, i) => (i * 7) % 256);
+    expect(Array.from(Push.cleEnOctets(b64u(Buffer.from(octets))))).toEqual(octets);
   });
   test('le fuseau de l’appareil, sinon Paris', () => {
     expect(Push.fuseauDeLAppareil({ DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: 'America/Montreal' }) }) })).toBe('America/Montreal');

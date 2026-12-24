@@ -5,7 +5,7 @@
 // d'exercices : les fixtures font varier les deux.
 
 const H = require('./helpers-equilibres.js');
-const { Eq, CAT, construire, equilibrees, entree, routine } = H;
+const { Eq, construire, equilibrees, entree, routine } = H;
 
 // De quoi servir tous les autres muscles, pour que la carte testée soit la seule à parler.
 const COMPL = { squat_barre: 4, souleve_de_terre_roumain: 2, leg_curl: 2, leg_extension: 4, hip_thrust: 2, oiseau: 1, elevations_laterales: 1, curl: 1, extension_triceps: 1 };

@@ -63,41 +63,6 @@ function seanceDe(lignes) {
 
 const blocs = (s) => Modele.blocsDeSeance(s, CATALOGUE);
 
-// Valide la j-ième série du i-ième exercice, une minute après la précédente.
-let horloge = Date.parse('2026-09-13T10:00:00Z');
-function valider(s, i, j) {
-  horloge += 60000;
-  s = Seance.valider(s, i, j, new Date(horloge));
-  return Seance.avancerTours(s, Modele.toursFaitsParGroupe(blocs(s)));
-}
-function devalider(s, i, j) {
-  s = Seance.devalider(s, i, j);
-  return Seance.avancerTours(s, Modele.toursFaitsParGroupe(blocs(s)));
-}
-
-function rendre(seance) {
-  const cible = document.createElement('div');
-  Rendu().rendreBlocsSeance(cible, seance, {
-    blocs: blocs(seance),
-    tourAtteint: (g) => Seance.tourAtteint(seance, g),
-    exercice: (slug) => INDEX[slug],
-    precedent: () => null,
-    fantome: (i, j) => Seance.fantome(seance, i, j, null),
-    surChamp: () => {}, surValider: () => {}, surNumero: () => {},
-    surEffort: () => {}, surAjoutSerie: () => {}, surSupprimerSerie: () => {}
-  });
-  return cible;
-}
-
-// Ce que l'écran montre, bloc par bloc : les étiquettes dans l'ordre AFFICHÉ.
-const etiquettes = (cible, iBloc) =>
-  Array.from(cible.querySelectorAll('.bloc-seance')[iBloc].querySelectorAll('.no-serie'))
-    .map((n) => n.textContent);
-
-const allumees = (cible, iBloc) =>
-  Array.from(cible.querySelectorAll('.bloc-seance')[iBloc].querySelectorAll('.serie'))
-    .map((r) => r.classList.contains('faite'));
-
 
 
 const ordre = (s) => s.exercices.map((e) => e.exercise_slug);

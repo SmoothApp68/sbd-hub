@@ -4,7 +4,7 @@ THBilanEcran.surDonnees(function(D){
 (function(h){var q=new DOMParser().parseFromString(h,"text/html");while(q.body.firstChild)document.body.appendChild(document.adoptNode(q.body.firstChild));})("<div class=\"tel\" id=\"tel\">\n  <div class=\"prog\"><i id=\"barre\"><\/i><\/div>\n  <div class=\"pastille\" id=\"pastille\"><\/div>\n  <div class=\"txt\"><div class=\"titre\">Ton année<\/div><\/div>\n  <div class=\"pied\">TRAINBASE<\/div>\n  <div class=\"repli\" id=\"repli\"><span class=\"an or\" id=\"ran\"><\/span><span class=\"ra\" id=\"ra\"><\/span><span class=\"rb\" id=\"rb\"><\/span><span class=\"trou\"><\/span><span class=\"rc\" id=\"rc\"><\/span><span class=\"rd\" id=\"rd\"><\/span><span class=\"re or\" id=\"re\"><\/span><\/div>\n<\/div>");
 // Les faits, TOUS FAITS par l'hôte (`D.faits` : a = tonnes, b = leur objet, c/d = l'exercice et sa charge ou le muscle, e = médailles ; un fait absent : vide).
 var TIRAGES = [{nom:'Ton année', pseudo:D.pseudo || '', f:D.faits}];
-var PARTAGE = false, Q = new URLSearchParams('');   // aucun réglage de test dans l'app
+var Q = new URLSearchParams('');   // aucun réglage de test dans l'app
 
 var DUREE = 3.4;          // jusqu'au plan fixe (environ 4 s avec la tenue)
 // Le geste, vu du côté extérieur (celui de la face marquée) : le disque s'enfile et glisse jusqu'à la bague, le
@@ -52,7 +52,7 @@ function aPlat(){
 }
 if (!gl){ aPlat(); return; }
 
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PARTAGE ? 3 : 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.3;
@@ -348,7 +348,6 @@ var GRILLE = {
 
 function graverFaits(f){
   graine = 11 + idx*97;
-  var S = TX/2;
   // 1) masques nets : lettres peintes craie (L) et dorées (O)
   function calque(){ var c = document.createElement('canvas'); c.width = c.height = TX; var x = c.getContext('2d',{willReadFrequently:true}); x.fillStyle = '#fff'; return x; }
   var L = calque(), O = calque();
@@ -446,20 +445,12 @@ function cercle(r, z, n){ var o = []; for (var i=0;i<n;i++){ var a = i/n*Math.PI
 var aCadrer = cercle(1, 0.085, 72).concat(cercle(1, -0.085, 72));                 // plan final : le disque seul
 var cadreLarge = aCadrer.concat(cercle(1, Z_DEPART+0.085, 48), cercle(0.12, 1.76, 16));  // l'enfilage : disque au départ, bout du manchon
 var cadreCollier = cercle(0.9, 0.09, 48).concat(cercle(0.12, 0.7, 16)); // le verrouillage, de plus près : moyeu, collier, face autour
-// image partagée : on cadre la couronne des inscriptions (rayon 0,95) et non le bord du disque : le disque est plus
-// grand, sa tranche peut frôler les bords de l'image, et tout le texte moulé reste dans la zone sûre d'Instagram
-var cadrePartage = cercle(0.95, 0.085, 72).concat(cercle(0.95, 0.045, 72));
-var JEUX = {f:PARTAGE ? cadrePartage : aCadrer, l:cadreLarge, c:cadreCollier};
+var JEUX = {f:aCadrer, l:cadreLarge, c:cadreCollier};
 function mesurerCadre(){
   var r = tel.getBoundingClientRect();
   var tb = document.querySelector('.titre').getBoundingClientRect();
   cadre.y0 = (tb.bottom - r.top + Math.max(14, r.height*0.025)) / r.height;   // sous le titre, avec une marge
-  if (PARTAGE){
-    // zone sûre en 1080×1920 : rien de moulé au-dessus de 250 px ni sous 1600 px (barre de réponse) ; marge de 15 px
-    cadre.y0 = Math.max((tb.bottom - r.top + r.height*0.006) / r.height, 265/1920); cadre.y1 = 1585/1920;
-    cadre.x0 = 0.015; cadre.x1 = 0.985;
-  }
-  else { cadre.y1 = 0.9; cadre.x0 = MARGE_X; cadre.x1 = 1 - MARGE_D; }
+  cadre.y1 = 0.9; cadre.x0 = MARGE_X; cadre.x1 = 1 - MARGE_D;
 }
 // Cadrage : pour un angle donné, la distance la plus courte qui fait tenir le disque dans le cadre, puis un décalage
 // de l'image qui centre le disque dans ce cadre. Le décalage n'est qu'une translation de l'image : la taille ne dépend
@@ -490,7 +481,7 @@ function cadrer(az, el, jeu){
     placer(az, el, haut); camera.updateMatrixWorld(); mesurer(pts);
     // l'espace vertical qui reste va surtout au-dessus du disque : la scène est posée en bas, la barre traverse le bas
     var libre = (cadre.y1 - cadre.y0) - (boite.y1 - boite.y0);
-    c = dCache[cle_] = {d:haut, ox:((boite.x0+boite.x1)/2 - (cadre.x0+cadre.x1)/2), oy:(boite.y0 - (cadre.y0 + libre*(jeu === 'f' ? (PARTAGE ? 0.35 : BAS) : 0.5)))};
+    c = dCache[cle_] = {d:haut, ox:((boite.x0+boite.x1)/2 - (cadre.x0+cadre.x1)/2), oy:(boite.y0 - (cadre.y0 + libre*(jeu === 'f' ? BAS : 0.5)))};
   }
   return c;
 }
@@ -578,7 +569,6 @@ function demarrer(){
   try{
     redimensionner();
     choisir(0);
-    if (PARTAGE) t = DUREE;
     poser(Math.min(t,DUREE)); renderer.render(scene, camera);
   }catch(e){ enPanne = true; renderer.domElement.style.display = 'none'; window.__pret = true; aPlat(); return; }
   window.__pret = true; if (jouerDemande) attente = false; dire('pret');

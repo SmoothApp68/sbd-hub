@@ -88,7 +88,7 @@ function centres(toutes) {
 function repos(CT) {
   const r = {};
   ['d', 'g'].forEach((s) => {
-    const h = CT['hanche_' + s].centre, g = CT['genou_' + s].centre, c = CT['cheville_' + s].centre, e = CT['epaule_' + s].centre, co = CT['coude_' + s].centre, p = CT['poignet_' + s].centre;
+    const h = CT['hanche_' + s].centre, g = CT['genou_' + s].centre, c = CT['cheville_' + s].centre, co = CT['coude_' + s].centre, p = CT['poignet_' + s].centre;
     const cuisse = C.sub(g, h), sg = s === 'd' ? 1 : -1;
     const L = C.norm(C.sub(p, co)), A = C.norm(C.sub([1, 0, 0], C.mul(L, L[0]))), B = C.cross(L, A);
     r[s] = { hAbd: deg(Math.asin(sg * C.norm(cuisse)[2])),
@@ -143,7 +143,6 @@ function disjointes(A, CT, poseL) {
 const r1 = (x) => typeof x === 'number' ? Math.round(x * 10) / 10 : x;
 function seuils(par) {
   const s = [];
-  const max = (cle) => par[cle] ? par[cle].max : null, min = (cle) => par[cle] ? par[cle].min : null;
   ['d', 'g'].forEach((c) => {
     const h = par['hanche_flexion_' + c]; if (h && h.max > SEUILS.hancheRepris) s.push({ articulation: 'hanche', cote: c, valeur: h.max, seuil: h.max > SEUILS.hanche ? SEUILS.hanche : SEUILS.hancheRepris, image: h.imageMax, note: h.max > SEUILS.hanche ? 'flexion > 130°' : 'flexion > 125° (seuil d’un exercice repris)' });
     const ch = par['cheville_flexion_dorsale_' + c];

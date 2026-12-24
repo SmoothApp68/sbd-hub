@@ -42,7 +42,6 @@ const GAIN_MIN = { a: 30, b: 80, c: 60, d: 10, e: 30, g: 60 };
 
 let ko = 0;
 const verifier = (c, m, d) => { console.log((c ? '   ✅ ' : '   ❌ ') + m + (c || d === undefined ? '' : '  → ' + d)); if (!c) ko++; };
-const esp = (t) => String(t || '').replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim();
 
 // ── données ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const U = 'u-tete';

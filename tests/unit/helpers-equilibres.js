@@ -43,8 +43,7 @@ const iso = (d, h) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getD
 
 // Une base : des semaines (0 = la semaine du 26/10), des séances par semaine, chacune { routine, exos, gestes }.
 // `exos` : { slug: nSeries } ou { slug: { n, douleur } }.
-function construire(semaines, options) {
-  const o = options || {};
+function construire(semaines) {
   const seances = [], series = [];
   let c = 0;
   Object.keys(semaines).forEach((k) => {
@@ -63,7 +62,6 @@ function construire(semaines, options) {
   return { seances, series };
 }
 
-const HAUT_A = { couche: 4, rowing: 4, tractions: 3, militaire: 3 };
 // Une routine de haut (A) et de bas (B), équilibrées.
 const EXOS_A = { developpe_couche_barre: 4, rowing_barre: 4, tractions: 3, developpe_militaire_barre: 3, curl: 3,
   extension_triceps: 3, elevations_laterales: 3, oiseau: 3 };

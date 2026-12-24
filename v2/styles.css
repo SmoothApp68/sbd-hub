@@ -323,7 +323,6 @@ button{font-family:inherit;cursor:pointer}
 .seance-titre{font-size:14px;font-weight:600;line-height:1.25;min-width:0;overflow-wrap:anywhere}
 .seance-date{font-size:12px;color:var(--texte-2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .seance-meta{font-size:12px;color:var(--texte-2);margin-top:5px;font-variant-numeric:tabular-nums}
-.seance-salle{font-size:12px;color:var(--texte-2);margin-top:3px;overflow-wrap:anywhere}
 
 /* ── Détail : blocs, exercices, séries ────────────────────────────────── */
 .detail-tete{padding:0 2px 12px}
@@ -1374,11 +1373,6 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .serie.hors-travail .tag.h{color:var(--texte-3)}
 @media (prefers-reduced-motion: no-preference){
   .question-saisie{animation:pose-medaille .25s ease-out}}
-/* La feuille « Terminer » : les records du jour, sous le compte. */
-.records-fin{display:flex;flex-direction:column;gap:6px;padding:10px 0;margin-bottom:8px;
-  border-bottom:1px solid var(--trait);font-variant-numeric:tabular-nums}
-.records-fin-t{display:flex;gap:8px;align-items:center;font-weight:600;white-space:nowrap}
-.records-fin-l{display:flex;flex-direction:column;gap:2px;padding-left:26px;font-size:14px;color:var(--texte-2)}
 /* MOTEUR §9.15 (49-U10) — les chauffes et la dégressive : la voix du coach, en
    retrait (elles ne comptent pas), et la proposition de chauffes à accepter. */
 .reaction-serie.chauffe,.reaction-serie.degressive,.reaction-serie.avant_degressive,.reaction-serie.recul{color:var(--texte-2);font-weight:500}
@@ -1575,9 +1569,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
    reconnaît au même signe d'un écran à l'autre. */
 .bloc-seance.superset{border-left:3px solid var(--texte-3)}
   color:var(--texte-3);font-size:22px;line-height:1;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.carte-ss,.bloc-seance{position:relative}
-/* Pendant le geste, chaque carte se réduit à la ligne de son nom : on voit tout l'ordre d'un coup d'œil. */
-.carte-ss + .carte-ss{margin-top:var(--e3);padding-top:var(--e3);border-top:1px solid var(--trait)}
+.bloc-seance{position:relative}
 /* ══ 261 — LE SUPERSET PAR TOURS (maquette-superset-entrelace-v4) ═════════════════════════════════════════════════════════════════════
    Un bloc par tour : « TOUR n » sur un rail à gauche, A puis B dans le tour. Aucune mise en avant de la série qui arrive (ni cadre,
    ni couleur, ni grossissement) ; aucun rail vert sur un tour fini (la coche suffit). Le seul vert est celui de la série faite. */
@@ -2474,7 +2466,6 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .mois-nav .titre-vue{margin:0;text-align:center;flex:1}
 .mois-nav button{font-size:22px;line-height:1;padding:6px 12px;min-width:44px}
 .mois-nav button:disabled{opacity:.3}
-.tuiles-mois{display:grid;grid-template-columns:1fr 1fr;gap:var(--e2);margin-bottom:var(--e3)}
 .carte-mois{background:var(--panneau);border-radius:var(--r-grand);padding:12px 14px;margin-bottom:var(--e3)}
 .carte-mois h3{margin:0 0 8px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center}
 .ligne-mois{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--trait);
@@ -3057,7 +3048,6 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 /* 91 — LE GROUPE DE SÉANCE (SOCIAL-V1 « Groupe ») : une ligne en haut de la séance, jamais un overlay. La carte garde
    la même hauteur quel que soit le nombre de membres : une rangée de pastilles (6 au plus), deux lignes du direct. */
 #groupe-seance[hidden],#groupe-accueil[hidden],#groupe-accueil-saisie[hidden],#detail-groupe[hidden]{display:none}
-.g-lancer{width:100%;margin:0 0 10px}
 .g-direct{padding:10px 12px}
 .g-tete{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .g-tete-actions{display:flex;gap:6px}
@@ -3477,8 +3467,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .prochaine-menu{flex:none;min-width:44px;min-height:44px;margin:-10px -12px -10px 0;border:none;background:none;color:var(--texte-2);font-size:22px;line-height:1}
 .prochaine-go{flex:1;min-height:44px;margin-top:0}
 .prochaine-liens{flex:none;display:flex;flex-direction:column;align-items:flex-end}
-.prochaine-autre,.prochaine-peu-de-temps{flex:none;min-height:44px;border:none;background:none;color:var(--texte-2);font-size:13px}
-.prochaine-liens .prochaine-peu-de-temps,.prochaine-liens .prochaine-peu-de-temps+.prochaine-autre{min-height:36px}
+.prochaine-autre{flex:none;min-height:44px;border:none;background:none;color:var(--texte-2);font-size:13px}
 /* 16/12/2026 — une séance restée ouverte : le liseré de la carte « niveau », les gestes en colonne ; « Autre heure » : le réglage de l'heure de fin. */
 .prochaine-oubliee{border-left:3px solid var(--accent)}
 .prochaine-pied-oubliee{flex-direction:column;align-items:stretch}

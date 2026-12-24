@@ -11742,7 +11742,7 @@
   // (le plus lourd, par haltère) et « De … en … ». La feuille ne décide rien : `vue` porte le brouillon et les gestes
   // (`surReglage(cle, valeur)`, les gestes d'élastiques, `surValider`, `surEffacer`, `surAnnuler`).
   function rendreFeuilleSalle(cible, vue) {
-    var P = racine.THProfil, M = racine.THModele;
+    var P = racine.THProfil;
     var b = vue.brouillon || { barres_ez: [], barres_droites: [], halteres: null };
     vider(cible);
     teteFeuille(cible, 'Ma salle', null, P.PHRASE_SALLE);

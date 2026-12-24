@@ -5,11 +5,11 @@
 const fs = require('fs');
 const path = require('path');
 const ROWS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/catalogue-reel-extrait.json'), 'utf8'));
-let T, G, Sem, cat, catMollets;
+let T, G, cat, catMollets;
 beforeAll(() => {
   ['modele', 'semaine', 'palier', 'moteur', 'profil', 'routines', 'equilibres', 'generateur', 'construction', 'construction-par-cibles']
     .forEach((f) => require('../../v2/js/' + f + '.js'));
-  T = global.THCibles; G = global.THGenerateur; Sem = global.THSemaine;
+  T = global.THCibles; G = global.THGenerateur;
   cat = global.THModele.indexerExercices(ROWS);
   const machine = ROWS.find((r) => r.slug === 'extension_mollets_debout_machine');
   catMollets = global.THModele.indexerExercices(ROWS.concat([Object.assign({}, machine, {

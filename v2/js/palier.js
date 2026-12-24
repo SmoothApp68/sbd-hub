@@ -769,28 +769,6 @@
     return cranDeSerie(serie) === 'max' ? r - 1 : r;
   }
 
-  // §9.2 — les deux premières séries atteignent la cible, les suivantes sont
-  // tolérées à −1 rep. Les séries 1 et 2 sont les moins fatiguées, donc les plus
-  // représentatives de la maîtrise ; au-delà c'est une courbe de fatigue
-  // normale, pas un défaut de maîtrise.
-  //
-  // `series` : [{ reps, rpe }] ou [{ reps, ressenti }], DÉJÀ réduites aux
-  // séries au palier (le rang se compte au palier, pas sur l'exercice — §9.2).
-  // La règle ne change pas : elle hérite du point unique par `repsComptees`.
-  function palierTenu(series, cible) {
-    var liste = series || [];
-    if (liste.length < 2) return { tenu: false, raison: 'moins de deux séries au palier' };
-    var c = nombre(cible);
-    for (var i = 0; i < liste.length; i++) {
-      var r = repsComptees(liste[i]);
-      var seuil = i < 2 ? c : c - 1;
-      if (r === null || r < seuil) {
-        return { tenu: false, raison: 'série ' + (i + 1) + ' : ' + r + ' comptée(s) < ' + seuil + ' requise(s)' };
-      }
-    }
-    return { tenu: true, raison: 'toutes les séries au seuil' };
-  }
-
   var api = {
     SEUIL_CHAUFFE_PROBABLE: SEUIL_CHAUFFE_PROBABLE,
     SEUIL_SEANCES_ETAT: SEUIL_SEANCES_ETAT,
@@ -832,8 +810,7 @@
     resteFinDeSerie: resteFinDeSerie,
     RESTE_FIN_DU_RESSENTI: RESTE_FIN_DU_RESSENTI,
     repsComptees: repsComptees,
-    repsPrudentes: repsPrudentes,
-    palierTenu: palierTenu
+    repsPrudentes: repsPrudentes
   };
 
   racine.THPalier = api;

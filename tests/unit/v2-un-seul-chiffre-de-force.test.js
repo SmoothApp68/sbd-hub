@@ -251,7 +251,9 @@ describe('I179 — la tête est la même pour 3 mois, 6 mois, 1 an et Tout ; mas
 });
 
 // ── 6. LA BULLE, L’ARIA, LE MOT (I183) ────────────────────────────────────
+const { auJour } = require('./aide-horloge.js');
 describe('I183 — un seul mot : « force estimée », jamais « max estimé » dans l’écran', () => {
+  auJour('2026-11-15T18:00:00');
   const pts = [proj(J(2026, 4, 20), 120, 5, { record: true }), proj(J(2026, 9, 28), 130, 5, { record: true })];
   const c = page(pts, F(J(2026, 9, 28), 130, 5, 'projection'), { periode: '6m' });
   test('la bulle d’un point : « force estimée 152 kg »', () => {

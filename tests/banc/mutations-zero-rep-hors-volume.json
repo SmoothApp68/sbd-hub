@@ -1,0 +1,32 @@
+[
+  {
+    "nom": "zero-rep-compte-encore",
+    "fichier": "v2/js/modele.js",
+    "ancien": "return estTravail(serie) && (lireNombre(serie.reps) !== 0 || lireNombre(serie.duree_s) > 0); }",
+    "nouveau": "return estTravail(serie); }",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-zero-rep-hors-volume.test.js"
+    ]
+  },
+  {
+    "nom": "temps-passe-oublie",
+    "fichier": "v2/js/modele.js",
+    "ancien": "(lireNombre(serie.reps) !== 0 || lireNombre(serie.duree_s) > 0); }",
+    "nouveau": "lireNombre(serie.reps) !== 0; }",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-zero-rep-hors-volume.test.js"
+    ]
+  },
+  {
+    "nom": "jeu-lit-la-ligne",
+    "fichier": "v2/js/jeu.js",
+    "ancien": "      if (!Modele.compteAuVolume(s)) return;\n",
+    "nouveau": "      if (!Modele.estTravail(s)) return;\n",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-zero-rep-hors-volume.test.js"
+    ]
+  }
+]

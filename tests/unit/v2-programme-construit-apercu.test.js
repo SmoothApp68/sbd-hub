@@ -1206,7 +1206,9 @@ const HISTORIQUE = () => ({
   profil: { seances_par_semaine: 2 }
 });
 
+const { auJour } = require('./aide-horloge.js');
 describe('66D — « Construis-le-moi » avec un historique : le choix, l’aperçu, Retirer / Remettre', () => {
+  auJour('2026-10-20T18:00:00');
   test('mots PR 6 : la voix dit les DATES de la fenêtre quand le fait les donne', async () => {
     const o = HISTORIQUE(); o.fenetre = { debut: '2026-07-19', fin: '2026-10-10' };
     const b = bac(o);

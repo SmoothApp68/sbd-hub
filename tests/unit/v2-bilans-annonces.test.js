@@ -241,7 +241,7 @@ function appareil(base, o) {
   };
   vm.createContext(ctx);
   vm.runInContext(VARS, ctx);
-  ['annoncesDuJour', 'cleAnnonce', 'annonceDejaVue', 'noterAnnonces', 'annonceAutorisee', 'annoncerUnBilan', 'annoncerLAnnee', 'apresSynchroAnnee', 'annoncerLesBilans',
+  ['annoncesDuJour', 'cleAnnonce', 'annonceDejaVue', 'noterAnnonces', 'annonceAutorisee', 'annoncerUnBilan', 'annoncerLAnnee', 'apresSynchroAnnee', 'annoncerLesBilans', 'quandLeProfilEstLu',
     'envoyerProfil', 'envoyerProfilMaintenant', 'poserProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
   // Le démarrage tel que la synchronisation le fait : la lecture du profil, PAS attendue, puis l'annonce.
   etat.demarrer = async () => {
@@ -255,6 +255,18 @@ function appareil(base, o) {
 const nouvelleBase = (o) => Object.assign({ avecColonne: true, ligne: { id: 'u1', username: 'aurel', jeu_actif: true, bilans_annonces: [] } }, o || {});
 
 // BILANS-V2 delta §3 (décision d'Aurélien, 12/12/2026) — L'ANNONCE DU MOIS NE SE DÉCLENCHE QUE S'IL Y A AU MOINS UN RECORD.
+// 24/12/2026 — le but choisit les écrans d'un bilan (le film, les mots) : demandé par l'adresse sur un appareil neuf, il s'ouvrait avant que le but soit lu.
+describe('un bilan demandé par l’adresse (`?bilan=2026`)', () => {
+  const demander = async (opt) => {
+    const a = appareil(nouvelleBase(), opt), vus = [];
+    Object.assign(a.ctx, { anneeDemandee: () => 2026, ouvrirBilan: (p) => vus.push([p.cle, a.ctx.profil && a.ctx.profil.username]) });
+    await a.demarrer();
+    return { vus, annonces: a.annonces };
+  };
+  test('appareil neuf : il attend le profil', async () => { expect(await demander({ lenteur: 20 })).toEqual({ vus: [['2026', 'aurel']], annonces: [] }); });
+  test('profil déjà sur le téléphone : tout de suite', async () => { expect(await demander({ lenteur: 20, profil: { username: 'ici' } })).toEqual({ vus: [['2026', 'ici']], annonces: [] }); });
+});
+
 describe('l’annonce du mois : un record au moins (`faits.recordsDuMois`)', () => {
   test('un mois sans record : aucune annonce, rien n’est noté vu (la story reste ouvrable depuis Progression)', async () => {
     const base = nouvelleBase();

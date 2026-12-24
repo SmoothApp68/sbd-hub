@@ -73,7 +73,7 @@ describe('la feuille : « Envoyer » suit ce qui est tapé', () => {
     const cible = document.createElement('div');
     window.THRendu.rendreFeuilleRetour(cible, {
       phrases: R.PHRASES, categories: R.CATEGORIES, choisie, texte, etat: 'saisie', message: null,
-      surChoisir() {}, surTexte() {}, surEnvoyer() {}, surFermer() {}
+      surChoisir() {}, surTexte() {}, surEnvoyer() {}
     });
     return cible;
   }
@@ -85,6 +85,12 @@ describe('la feuille : « Envoyer » suit ce qui est tapé', () => {
     expect(bouton.disabled).toBe(false);
     champ.value = '   '; champ.dispatchEvent(new window.Event('input'));
     expect(bouton.disabled).toBe(true);
+  });
+  test('L41 — après l’envoi : la phrase seule, « Fermer » est celui de la feuille commune', () => {
+    const cible = document.createElement('div');
+    window.THRendu.rendreFeuilleRetour(cible, { phrases: R.PHRASES, categories: R.CATEGORIES, etat: 'envoye' });
+    expect(cible.querySelectorAll('button')).toHaveLength(0);
+    expect(cible.textContent).toContain('Tu peux continuer.');
   });
   test('sans catégorie, le bouton reste éteint même avec du texte', () => {
     const c = feuille(null, 'bonjour');

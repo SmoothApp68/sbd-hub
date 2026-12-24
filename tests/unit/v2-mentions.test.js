@@ -63,7 +63,7 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
     const titres = blocs.map((b) => b.titre);
     expect(titres.slice(titres.indexOf('Où'), titres.indexOf('Où') + 6)).toEqual(['Où', 'L’IA : ce qui part', 'L’IA : à qui', 'L’IA : combien de temps', 'L’IA : jamais pour entraîner', 'L’IA : sur quelle base']);
     const t = JSON.stringify(blocs);
-    expect(t).toMatch(/Profil › Mon coach \(Parler au coach, Lire mes notes\)/);
+    expect(t).toMatch(/Mon coach \(Parler au coach, Lire mes notes\)/);
     expect(t).toMatch(/sous 30 jours, et jusqu’à 2 ans/);
   });
 });
@@ -71,9 +71,9 @@ describe('250 — « Lire mes notes » n’est décrite qu’une fois ouverte', 
 describe('212 — inscription', () => {
   const OK = { pseudo: 'joseph_r', email: 'j@x.fr', mdp: 'motdepasse123', pseudoPris: false, age18: true };
   test('la case bloque l’inscription', () => {
-    expect(Profil.inscriptionPrete(OK)).toBe(true);
-    expect(Profil.inscriptionPrete(Object.assign({}, OK, { age18: false }))).toBe(false);
-    expect(Profil.inscriptionPrete(Object.assign({}, OK, { age18: undefined }))).toBe(false);
+    expect(Profil.manquesInscription(OK)).toEqual({});
+    expect(Object.keys(Profil.manquesInscription(Object.assign({}, OK, { age18: false })))).toEqual(['age18']);
+    expect(Object.keys(Profil.manquesInscription(Object.assign({}, OK, { age18: undefined })))).toEqual(['age18']);
   });
   test('câblage : deux entrées, une case, la ligne sous le bouton', () => {
     const html = lire('index.html'), app = lire('js/app.js'), sw = lire('service-worker.js');

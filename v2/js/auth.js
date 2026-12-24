@@ -60,11 +60,11 @@
   //     se présente comme un Mac ; un Mac sans écran tactile n'en a pas).
   //   · installée : `navigator.standalone === true` (Safari) OU `display-mode: standalone` (le manifeste).
   // Android et ordinateur : toujours faux.
+  function estAppleTactile(nav) {
+    return !!nav && (/iPhone|iPad|iPod/.test(String(nav.userAgent || '')) || (nav.platform === 'MacIntel' && Number(nav.maxTouchPoints) > 1));
+  }
   function iphoneHorsApp(nav, matchMedia) {
-    if (!nav) return false;
-    var agent = String(nav.userAgent || '');
-    var apple = /iPhone|iPad|iPod/.test(agent) || (nav.platform === 'MacIntel' && Number(nav.maxTouchPoints) > 1);
-    if (!apple) return false;
+    if (!estAppleTactile(nav)) return false;
     if (nav.standalone === true) return false;
     try { if (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) return false; }
     catch (e) { /* la requête n'existe pas : on ne sait pas, on ne dit pas « installée » */ }
@@ -76,7 +76,10 @@
     connexion: { quoi: 'Sur iPhone, installe Trainbase d’abord.', sujet: 'Puis ouvre-le depuis ton écran d’accueil et connecte-toi là.' },
     feuille: {
       titre: 'Installer Trainbase sur ton iPhone',
-      etapes: ['Touche le bouton Partager, en bas de Safari.', 'Fais défiler et touche « Sur l’écran d’accueil ».',
+      // F23 (24/12/2026) — Partager change de place selon la version : à l'écran (jusqu'à iOS 18, et dans deux des trois dispositions d'iOS 26),
+      // derrière « ••• » à droite de l'adresse (iOS 26), derrière les trois traits à gauche (iOS 27). La phrase vaut pour les trois.
+      etapes: ['Ouvre le menu à côté de l’adresse, puis touche Partager. Si Partager est déjà à l’écran, touche-le.',
+        'Fais défiler, déplie la liste s’il le faut, puis touche « Sur l’écran d’accueil ».',
         'Touche « Ajouter », puis ouvre Trainbase depuis son icône et connecte-toi.'],
       sept: 'Dans Safari, l’iPhone efface les données d’un site qu’on n’ouvre pas pendant 7 jours. Installé, Trainbase garde tes séances.'
     },
@@ -499,6 +502,7 @@
     changerMotDePasse: changerMotDePasse,
     deconnecter: deconnecter,
     surChangement: surChangement,
+    estAppleTactile: estAppleTactile,
     iphoneHorsApp: iphoneHorsApp,
     PHRASES_IPHONE: PHRASES_IPHONE,
     phraseInscription: phraseInscription,

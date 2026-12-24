@@ -368,6 +368,13 @@
   // (`faits.medaillesDeLAnnee`, la règle de la séance), `vue.salleAvance` et `vue.salleCharge` (`faits.salleDeLaScene`).
   // La légende dit la règle, la même pour tous.
   var LEGENDE_DES_MEDAILLES = 'Une médaille : tu n’avais jamais fait ça sur l’exercice.';
+  // Le type écrit sous une médaille est celui de la série affichée ; un type battu ce jour-là par une autre série ne se dit que faute de mieux.
+  function typeDevant(x) {
+    var siens = x.types.filter(function (t) {
+      return t.reps !== undefined && Number(t.charge) === Number(x.charge) && Number(t.reps) === Number(x.reps);
+    });
+    return siens[0] || x.types[0];
+  }
   // « Développé couché (barre) » → « DC », « Soulevé de terre » → « SDT » : l'écusson d'une médaille (les initiales, trois au plus).
   function codeDeLExercice(nom) {
     var mots = sansParentheses(nom).split(/[\s’'-]+/).filter(function (m) { return !!m; });
@@ -441,7 +448,7 @@
       var phr = phraseDesMedailles(md);
       var premier = (md.medailles || []).map(function (x) {
         var n = M().nomParle(x.exercice);
-        return { code: codeDeLExercice(x.exercice), type: M().nomsDesTypes(x.types.slice(0, 1)), nom: M().majuscule(n.toLowerCase()),
+        return { code: codeDeLExercice(x.exercice), type: M().nomsDesTypes([typeDevant(x)]), nom: M().majuscule(n.toLowerCase()),
                  mesure: M().formatMesure({ charge_kg: x.charge, reps: x.reps, duree_s: x.duree, distance_m: x.distance }), jour: M().jourDit(x.jour) };
       });
       // Le plus gros gain au centre, les deux autres de chaque côté.
@@ -463,6 +470,7 @@
         // `cg.avant` est le record de TOUT ce qui précède l'année ; pour une machine dont la fenêtre de 12 mois cache mieux (`fenetre`), c'est celui de
         // l'année d'avant, et la phrase le dit.
         avant: (cg.fenetre ? 'En ' + (Number(an) - 1) : 'Avant ' + an) + ' : ' + (corps ? M().repsTexte(cg.avant) : M().kgTexte(cg.avant)),
+        quand: cg.fenetre ? 'en ' + (Number(an) - 1) : 'avant ' + an,   // le film : la même date, sans le chiffre
         rangAvant: 'Avant ' + an, rangIci: an,
         vie: corps ? 'Le plus long de ta vie.' : 'La plus lourde de ta vie.',
         final: corps ? String(cg.reps) : M().nombreTexte(cg.kg) };
@@ -1229,13 +1237,17 @@
     var sequence = sequence3D(vue);
     if (!sequence.length) return ouvrir2D(hote, vue);
     var etat = { partages: [], fermer: null, ferme: false, interne: null, trois_d: true };
-    while (hote.firstChild) hote.removeChild(hote.firstChild);
-    hote.hidden = false;
-    var attente = el('div', 'tel');
-    var x = el('button', 'fermer', '×');
-    x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
-    attente.appendChild(x);
-    hote.appendChild(attente);
+    // L'attente : un « × » qui ferme, et un mot si elle dure. Posée avant chaque chargement, jamais un écran noir sans sortie.
+    var patienter = function () {
+      while (hote.firstChild) hote.removeChild(hote.firstChild);
+      hote.hidden = false;
+      var attente = el('div', 'tel attente'), x = el('button', 'fermer', '×');
+      x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
+      x.addEventListener('click', function () { etat.fermer(); });
+      attente.appendChild(x); attente.appendChild(el('div', 'repos', 'Chargement…'));
+      hote.appendChild(attente);
+    };
+    patienter();
     etat.fermer = function (ailleurs) {
       if (etat.ferme) return;
       etat.ferme = true;
@@ -1244,13 +1256,12 @@
       while (hote.firstChild) hote.removeChild(hote.firstChild);
       quitter(vue, ailleurs);
     };
-    x.addEventListener('click', function () { etat.fermer(); });
     var an = titreDe(vue), cle = vue.bilan.periode.cle;
-    var jouer3D = function () {
+    var jouer3D = function (liste, depart) {
       if (etat.ferme) return;
       if (!racine.THBilan3D) throw new Error('bilan3d');
       etat.interne = racine.THBilan3D.ouvrir(hote, {
-        sequence: sequence, an: an, annee: String(vue.bilan.periode.libelle),
+        sequence: liste, depart: depart, an: an, annee: String(vue.bilan.periode.libelle),
         partager: function (e, fond) {
           return partager(e, an, cle, fond).then(function (r) { noterLePartage(etat, hote, e, r); return r; });
         },
@@ -1269,7 +1280,29 @@
       etat.interne = e2; etat.fermer = function (a) { etat.ferme = true; e2.fermer(a); };
       etat.partages = e2.partages;
     };
-    (racine.THBilan3D ? Promise.resolve() : charger('/js/bilan3d.js')).then(jouer3D).catch(en2D);
+    var enEcrans = function (liste, depart) {
+      (racine.THBilan3D ? Promise.resolve() : charger('/js/bilan3d.js')).then(function () { jouer3D(liste, depart); }).catch(en2D);
+    };
+    // 24/12/2026 — LE FILM (`annee-film.js`, specs/deltas/2026-12-24-film-de-l-annee.md) : quand l'app le permet (`vue.film`) et qu'il a toutes ses scènes.
+    // Trop lent, sans 3D, un fichier qui manque : les écrans reprennent, là où le film en était.
+    var enFilm = function () {
+      if (etat.ferme) return true;
+      var F = racine.THAnneeFilm, faits = F.faits(vue), suite = F.suite(vue);
+      if (!faits) return false;
+      etat.interne = F.ouvrir(hote, {
+        faits: faits, reglages: { essai: vue.film === 'essai', suite: suite.length > 0 },
+        envoyer: function (blob, nom) { return envoyerLeFichier(blob, nom, an).then(function (r) { noterLePartage(etat, hote, { cle: 'film' }, r, /^video/.test(blob.type)); return r; }); },
+        surRepli: function (raison, ou) {
+          etat.interne = null; hote.dataset.repli = raison; patienter();
+          enEcrans(sequence, Math.max(0, sequence.findIndex(function (e) { return e.cle === ou; })));
+        },
+        surSuite: function () { etat.interne = null; patienter(); enEcrans(suite); },
+        surFermer: function (ailleurs) { etat.ferme = true; quitter(vue, ailleurs); }
+      });
+      return true;
+    };
+    if (!vue.film) enEcrans(sequence);
+    else (racine.THAnneeFilm ? Promise.resolve() : charger('/js/annee-film.js')).then(enFilm).catch(function () { return false; }).then(function (joue) { if (!joue) enEcrans(sequence); });
     return etat;
   }
 

@@ -66,7 +66,7 @@ describe('M26 — le bonhomme des muscles', () => {
 describe('L21 — le retour du téléphone pendant « Réorganiser »', () => {
   const mode = (x) => {
     const journal = [];
-    const ctx = bac(['ordreDeplace', 'reculerDeLaReorganisation'], Object.assign({ reorgPrevenu: false, reorgOrdre: null, brouillon: null, seance: null,
+    const ctx = bac(['ordreDeplace', 'ordreADire', 'reculerDeLaReorganisation'], Object.assign({ reorgPrevenu: null, reorgOrdre: null, brouillon: null, seance: null,
       annulerReorganisation: () => journal.push('annule'), rendrePiedReorg: () => journal.push('dit') }, x));
     ctx.reculerDeLaReorganisation(); ctx.reculerDeLaReorganisation();
     return journal;
@@ -79,6 +79,24 @@ describe('L21 — le retour du téléphone pendant « Réorganiser »', () => {
     expect(mode({ surfaceReorg: () => 'routine', reorgDepart: [a, b], brouillon: { exercices: [b, a] } })).toEqual(['dit', 'annule']);
     expect(mode({ surfaceReorg: () => 'bibliotheque', reorgDepart: ['a', 'b'], reorgOrdre: ['a', 'b'] })[0]).toBe('annule');
     expect(mode({ surfaceReorg: () => 'bibliotheque', reorgDepart: ['a', 'b'], reorgOrdre: ['b', 'a'] })).toEqual(['dit', 'annule']);
+  });
+  test('un onglet touché pendant le mode : le premier le dit et reste là, le second abandonne l’ordre et part', () => {
+    const onglet = (x) => {
+      const journal = [];
+      const ctx = bac(['ordreDeplace', 'ordreADire', 'ongletRetenu'], Object.assign({ modeModifier: true, reorgEnCours: false, reorgPrevenu: null,
+        surfaceReorg: () => 'bibliotheque', reorgDepart: ['a', 'b'], reorgOrdre: ['b', 'a'], seance: null, brouillon: null,
+        abandonnerLOrdre: () => journal.push('abandonne'), rendrePiedReorg: () => journal.push('dit') }, x));
+      return [ctx.ongletRetenu(), ctx.ongletRetenu(), journal.join()];
+    };
+    expect(onglet({})).toEqual([true, false, 'dit,abandonne']);
+    expect(onglet({ reorgOrdre: null })[0]).toBe(false);      // rien n'a bougé
+    expect(onglet({ modeModifier: false })).toEqual([false, false, '']);
+    expect(onglet({ reorgEnCours: true })).toEqual([false, false, '']);
+    expect(APP).toMatch(/addEventListener\('click', function \(\) \{\n        if \(ongletRetenu\(\)\) return;\n        fermerVoile\(\);/);
+  });
+  test('ranger ses routines : la liste seule, rien qui emmène ailleurs', () => {
+    expect(extraire('rendreSaisie')).toMatch(/toggle\('rangement', !seance && modeModifier\)/);
+    expect(CSS).toMatch(/#vue-saisie\.rangement > :not\(\.entete\):not\(#liste-routines\),#vue-saisie\.rangement \.entete \.actions\{display:none\}/);
   });
   test('le pied dit l’alerte à la place de l’aide ; flèches et poignée à 44 px', () => {
     const c = document.createElement('div');

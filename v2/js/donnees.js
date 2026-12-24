@@ -731,9 +731,10 @@
   function seancesAvecPari() {
     return paginerParCle(trancheur(function () {
       // §9.22 (53-2) — plus `module`, et la valeur prédite et observée : le
-      // bilan de fin de bloc compte les paris de consigne tenus.
+      // bilan de fin de bloc compte les paris de consigne tenus. 24/12/2026 : et `borne_basse`, le bas de la zone
+      // que la séance a reçue (`Moteur`, `zonesRecues`) : une séance se juge dans la zone où elle a été demandée.
       return client().from('predictions').select('id, exercise_slug, session_id, compteur:fondement->compteur, ' +
-        'module, valeur_predite, valeur_observee');
+        'module, valeur_predite, valeur_observee, borne_basse');
     }, 'id'), 'id');
   }
 

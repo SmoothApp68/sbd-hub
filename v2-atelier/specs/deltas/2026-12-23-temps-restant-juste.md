@@ -25,12 +25,9 @@ charge, aucun invariant. Corrections validées par le coordinateur (23/12).
   Un remplaçant remplacé la transmet. Lu par la coupe seulement (`ligneTenue`, dans `Seance.appliquerLeRaccourci`) : la ligne entre dans
   `raccourcie.retires`, comme pour un exercice retiré sans remplacement.
 
-**Laissé de côté, noté.** Après « Machine prise » sans coupe, la fin de séance propose « retiré A, ajouté B » dans la routine, comme après
-« Remplacer ». Une machine occupée est un dépannage du jour : la question de fin pourrait ne rien proposer dans ce cas (le geste `machine_prise` le
-dit). Non changé ici : c'est la question de fin, relue le même jour (ROU-2).
-
-**Limite connue.** `raccourcie` vit dans le brouillon du téléphone, pas en base : une séance reprise sur un autre appareil ne sait plus ce que la
-coupe a retiré (vrai aussi pour « J'ai peu de temps »).
+**Les deux restes, traités le 24/12/2026** (`2026-12-24-fin-de-seance-machine-prise-et-seance-relue.md`) : après « Machine prise », la fin de séance ne
+propose plus « retiré A, ajouté B » ; et une séance relue de la base, qui ne sait plus ce que la coupe a retiré ni ce qui restait à faire, ne propose
+plus rien sur la routine.
 
 Tests : `tests/unit/v2-imprevu-temps-restant.test.js` (« le temps restant dit juste »), `tests/unit/v2-lot-256.test.js` (un seul bouton), banc de
 séance `[salle]` (la carte à l'écran).

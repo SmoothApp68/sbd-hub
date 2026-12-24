@@ -392,9 +392,16 @@
       statut: session.statut || TERMINEE,
       gestes: gestesPropres(session.gestes),
       prevu: Array.isArray(session.prevu) ? session.prevu : null,
+      relue_de_la_base: true,
       exercices: exercicesDepuisBlocs(blocs)
     }), session);
   }
+  // 24/12/2026 — UNE SÉANCE RELUE DE LA BASE NE SAIT PLUS CE QUI ÉTAIT PRÉVU CE JOUR-LÀ (specs/deltas/2026-12-24-fin-de-seance-machine-prise-et-seance-relue.md).
+  // La base ne garde que les séries VALIDÉES : les exercices pas encore faits, les séries à faire, les repos, le lien de chaque exercice avec sa
+  // ligne de routine et la routine du départ ne vivent que dans le brouillon du téléphone. Ce qui manque n'a donc pas été retiré par la personne.
+  // LE fait, posé par `reprendre` seulement (jamais envoyé : `ligneSession` ne le porte pas) ; ses lecteurs comparent la séance à sa routine
+  // (`ecartsRoutine`, la fiche de la routine) et se taisent.
+  function relueDeLaBase(seance) { return !!seance && seance.relue_de_la_base === true; }
 
   // 69 — LA PROVENANCE SUIT LA SÉANCE ROUVERTE. Une séance Hevy corrigée en
   // Édition repartait en `'app'` (`ligneSession` l'écrivait en dur) : trois
@@ -1347,19 +1354,19 @@
   }
   // Les exercices de la séance tels que la question de fin les compare à la routine : un essai de marche n'est JAMAIS un
   // écart — la marche n'y est pas, et le départ y est à sa place (d'après l'origine) s'il n'est plus dans la séance.
-  // 23/12/2026 — la marche d'en dessous qui tient la place d'une figure pour sa reprise (`reprise_figure`, `de`) n'est pas un écart non plus : la figure y
-  // est à sa place (elle se reconnaît à son exercice, F3), sauf si elle est aussi dans la séance.
+  // Un exercice qui TIENT LA PLACE d'un autre pour ce jour-là (`placesTenuesPourLeJour`) n'est pas un écart non plus : l'exercice de la routine y est à sa
+  // place (il se reconnaît à son exercice, F3 ; `place_du_jour` : sa ligne garde son repos et sa note), sauf s'il est aussi dans la séance.
   function exercicesPourLaRoutine(seance) {
     var exos = (seance && seance.exercices) || [];
     var sortie = [];
-    var places = {};
-    figuresRemplaceesPourLaReprise(seance).forEach(function (f) { places[f.slug] = f.de; });
+    var places = placesTenuesPourLeJour(seance);
     exos.forEach(function (exo) {
       if (!exo || exo.ajout) return;
-      var figure = Object.prototype.hasOwnProperty.call(places, exo.exercise_slug) ? places[exo.exercise_slug] : null;
-      if (figure) {
-        // La figure revenue dans la séance (« Reprendre ma figure » après une tenue) tient elle-même sa ligne : l'exercice du coach n'est pas un ajout de la personne.
-        if (!exos.some(function (e) { return e && e.exercise_slug === figure; })) sortie.push(Object.assign({}, exo, { exercise_slug: figure }));
+      // Seulement l'exercice arrivé en séance : celui de la routine qui porte le même nom tient sa propre ligne.
+      var origine = !exo.routine_exercise_id && Object.prototype.hasOwnProperty.call(places, exo.exercise_slug) ? places[exo.exercise_slug] : null;
+      if (origine) {
+        // L'exercice de la routine resté ou revenu dans la séance (des séries faites avant la machine prise, « Reprendre ma figure ») tient lui-même sa ligne.
+        if (!exos.some(function (e) { return e && e.exercise_slug === origine; })) sortie.push(Object.assign({}, exo, { exercise_slug: origine, place_du_jour: true }));
         return;
       }
       // 23/12/2026 — « Essayer une rep » : l'essai n'est un écart avec la routine que si une rep est passée.
@@ -1370,6 +1377,28 @@
       if (!present && exo.essai_marche.origine) sortie.push(exo.essai_marche.origine);
     });
     return sortie;
+  }
+  // 24/12/2026 — LES PLACES TENUES POUR CE JOUR-LÀ, lues sur les gestes : `{ exercice de la séance : exercice dont il tient la place }`.
+  //   · la marche d'en dessous d'une figure en reprise (`reprise_figure`, `de`) ;
+  //   · le dépanneur de « Machine prise » (`machine_prise`, `vers`) : la machine était prise, la routine n'a pas changé d'avis ;
+  //   · et ce qui en DESCEND : un dépanneur remplacé à son tour (« Remplacer », une autre machine prise) reste un dépannage.
+  // Un vrai « Remplacer » d'un exercice de la routine n'y est pas : la question de fin le propose. Les gestes se lisent dans l'ordre où ils ont été notés.
+  // (La fiche de la routine suit les mêmes gestes dans l'autre sens, `routineEtSeance` : elle montre toute suite, du jour ou non.)
+  function placesTenuesPourLeJour(seance) {
+    var places = {};
+    var tenue = function (slug) { return Object.prototype.hasOwnProperty.call(places, slug) ? places[slug] : null; };
+    // La reprise d'une figure se pose à la création de la séance, avant tout geste de la personne.
+    figuresRemplaceesPourLaReprise(seance).forEach(function (f) { places[f.slug] = f.de; });
+    gestesPropres(seance && seance.gestes).forEach(function (g) {
+      if (!g.vers || g.vers === g.slug) return;
+      if (g.geste === 'machine_prise') places[g.vers] = tenue(g.slug) || g.slug;
+      else if (g.geste === 'remplacement' && tenue(g.slug)) places[g.vers] = tenue(g.slug);
+    });
+    return places;
+  }
+  // Les exercices que « Machine prise » a touchés ce jour-là (repoussé à « Plus tard », ou dépanné) : leur place dans la séance n'est pas un choix d'ordre.
+  function exercicesDeMachinePrise(seance) {
+    return gestesPropres(seance && seance.gestes).filter(function (g) { return g.geste === 'machine_prise'; }).map(function (g) { return g.slug; });
   }
 
   // Ajouter un exercice APRÈS un bloc (§5 bis). L'ajout en fin de séance reste
@@ -1916,6 +1945,9 @@
     var vide = { ecarts: [], voulues: [] };
     if (!seance || !routine || !routine.id) return vide;
     if (seance.routine_id !== routine.id) return vide;
+    // 24/12/2026 — une séance relue de la base ne sait plus ce qui était prévu : ce qui lui manque (exercices pas encore faits, repos) n'est pas un écart,
+    // et « Reporter » viderait la routine. Elle ne propose rien.
+    if (relueDeLaBase(seance)) return vide;
 
     var lignes = lignesDansLOrdre(routine);
     // 23/12/2026 (ROU-2) — LA SÉANCE SE COMPARE À LA ROUTINE DE SON DÉPART (`routine_depart`) : ce qui a changé ailleurs depuis n'est pas un
@@ -1936,6 +1968,7 @@
     var apparies = lignesDesExercices(exosDeSeance, reference, (seance.raccourcie && seance.raccourcie.retires) || []);
     var voulues = exosDeSeance.map(function (exo, iVoulue) {
       var ligne = apparies[iVoulue];
+      var duJour = exo.place_du_jour === true && !!ligne;
       if (o.series) {
         var deSeance = (exo.series || []).map(structureDeLigne);
         var garder = ligne && formeDesSeries(ligne.series) === formeDesSeries(deSeance);
@@ -1956,8 +1989,9 @@
           : ligne ? (ligne.series || []) : (exo.series || []).map(function (x) {
             return { type_serie: (x && x.type_serie) || 'travail', reps: null };
           }),
-        repos_cible_s: exo.repos_cible_s === undefined ? null : exo.repos_cible_s,
-        note: texteOuNul(exo.note),
+        // 24/12/2026 — celui qui tient la place d'une ligne pour ce jour-là la laisse telle quelle : son repos et sa note du jour ne sont pas ceux de la ligne.
+        repos_cible_s: duJour ? (ligne.repos_cible_s === undefined ? null : ligne.repos_cible_s) : exo.repos_cible_s === undefined ? null : exo.repos_cible_s,
+        note: texteOuNul(duJour ? ligne.note : exo.note),
         groupe_superset: exo.groupe_superset === undefined ? null : exo.groupe_superset,
         // 193-3 — LA ZONE DE LA ROUTINE PASSE, elle ne s'efface pas : c'est celle de la LIGNE (pas `zone_plan`, qui peut
         // porter un « juste pour aujourd'hui »). Un exercice ajouté en séance n'a pas de zone de routine.
@@ -1972,6 +2006,9 @@
     // reprennent leur place, et leur superset, dans ce qui serait écrit.
     var retires = (seance.raccourcie && seance.raccourcie.retires) || [];
     if (retires.length) voulues = avecRetires(voulues, reference, retires);
+    // 24/12/2026 — « MACHINE PRISE » NE VAUT QUE POUR CE JOUR-LÀ : l'exercice repoussé à « Plus tard » (ou dépanné) reprend sa place de routine dans ce
+    // qui serait écrit. Ni « l'ordre a changé » à cause de lui, ni un ordre du jour emporté par un report demandé pour une autre raison.
+    voulues = aLeurPlaceDeRoutine(voulues, reference, exercicesDeMachinePrise(seance));
     // Ce qui s'écrirait : les changements de la séance, posés sur la routine d'aujourd'hui. Les écarts se lisent dessus.
     if (depart) voulues = poseesSurLaRoutine(depart, lignes, voulues);
 
@@ -2067,6 +2104,32 @@
     return c;
   }
 
+  // Où une ligne de routine (de rang `k`) revient dans une liste d'ids : après la dernière ligne qui la précédait dans la routine et que la liste garde.
+  function placeDeRoutine(ids, rangDe, k) {
+    var pos = 0;
+    ids.forEach(function (id, j) { if (id && rangDe[id] !== undefined && rangDe[id] < k) pos = j + 1; });
+    return pos;
+  }
+  // Les lignes des exercices `slugs` (et celles de leur superset : « Plus tard » déplace le bloc entier), sorties de `voulues` puis remises à leur place
+  // de routine, les autres gardant l'ordre de la séance. Le contenu de chaque ligne ne change pas.
+  function aLeurPlaceDeRoutine(voulues, lignes, slugs) {
+    if (!slugs.length) return voulues;
+    var rangDe = {}, groupes = {};
+    lignes.forEach(function (l, k) { if (l && l.id) rangDe[l.id] = k; });
+    var connue = function (v) { return !!v.id && rangDe[v.id] !== undefined; };
+    voulues.forEach(function (v) {
+      if (connue(v) && slugs.indexOf(v.exercise_slug) >= 0 && v.groupe_superset !== null && v.groupe_superset !== undefined) groupes[v.groupe_superset] = true;
+    });
+    var bouge = function (v) {
+      return connue(v) && (slugs.indexOf(v.exercise_slug) >= 0 || (v.groupe_superset !== null && v.groupe_superset !== undefined && groupes[v.groupe_superset] === true));
+    };
+    var sortie = voulues.filter(function (v) { return !bouge(v); });
+    voulues.filter(bouge).sort(function (a, b) { return rangDe[a.id] - rangDe[b.id]; }).forEach(function (v) {
+      sortie.splice(placeDeRoutine(sortie.map(function (x) { return x.id; }), rangDe, rangDe[v.id]), 0, v);
+    });
+    return sortie;
+  }
+
   // Les lignes de routine retirées par le raccourci, remises à leur place —
   // après la dernière ligne de la routine qui les précédait et que la séance
   // garde —, et les supersets qu'elles partageaient refaits : la séance avait
@@ -2093,11 +2156,7 @@
     });
     lignes.forEach(function (l, k) {
       if (!l || !estRetire[l.id] || liste.some(function (x) { return x.v.id === l.id; })) return;
-      var pos = 0;
-      liste.forEach(function (x, j) {
-        if (x.v.id && rangDe[x.v.id] !== undefined && rangDe[x.v.id] < k) pos = j + 1;
-      });
-      liste.splice(pos, 0, { v: {
+      liste.splice(placeDeRoutine(liste.map(function (x) { return x.v.id; }), rangDe, k), 0, { v: {
         id: l.id, exercise_slug: l.exercise_slug, series: l.series || [],
         repos_cible_s: l.repos_cible_s === undefined ? null : l.repos_cible_s,
         note: texteOuNul(l.note),
@@ -4135,6 +4194,7 @@
     salleDeFin: salleDeFin,
     avecSalleDeFin: avecSalleDeFin,
     ecartsRoutine: ecartsRoutine,
+    relueDeLaBase: relueDeLaBase,
     routineEtSeance: routineEtSeance,
     poserZoneDePlan: poserZoneDePlan,
     activite: activite,

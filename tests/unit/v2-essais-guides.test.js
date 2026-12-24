@@ -16,16 +16,17 @@ const options = (o) => Object.assign({ slug: 'x', mesure: 'charge_reps', equipem
 
 // Une séance `faites` = [[charge, reps, effort], …] sur `n` lignes de 10 reps ; `gestes` : notés sur elle ; `passe` : les groupes d'avant.
 function jouer(faites, reglages) {
-  const o = Object.assign({ n: faites.length, gestes: [], opt: {}, entrees: {}, passe: [], rang: 0 }, reglages || {});
+  const o = Object.assign({ n: faites.length, vise: 10, gestes: [], opt: {}, entrees: {}, passe: [], rang: 0 }, reglages || {});
   const opt = options(o.opt), debut = jour(o.rang);
-  let se = S.ajouterExercice(S.creer({ id: 'S' + o.rang, userId: 'u', idSerie: id }), 'x', id, { series: o.n, reps_visees: 10 });
+  let se = S.ajouterExercice(S.creer({ id: 'S' + o.rang, userId: 'u', idSerie: id }), 'x', id, { series: o.n, reps_visees: o.vise });
   faites.forEach(([c, r, e], i) => {
     se = S.modifierSerie(se, 0, i, { charge_kg: c, reps: r });
     if (e) se = S.definirEffort(se, 0, i, { rpe: null, ressenti: 'reste_' + e });
     se = S.valider(se, 0, i, new Date(Date.parse(debut) + (i + 1) * 4 * 60000));
   });
   o.gestes.forEach((g) => { se = S.noterGeste(se, Object.assign({ slug: 'x' }, typeof g === 'function' ? g(se) : g)); });
-  const groupe = { seance: { id: 'S' + o.rang, debut }, series: se.exercices[0].series.filter((q) => q.validee_a)
+  if (faites.length) se = S.noterGeste(se, { geste: 'calage_question', slug: 'x', vise: o.vise });   // écrit par l'app à la première validation
+  const groupe = { seance: { id: 'S' + o.rang, debut, gestes: se.gestes }, series: se.exercices[0].series.filter((q) => q.validee_a)
     .map((q, j) => Object.assign({ session_id: 'S' + o.rang, exercise_slug: 'x' }, q, { rang: j + 1 })) };
   const d = M.consigneDExercice(o.passe, {}, debut, opt);
   const fini = faites.length === se.exercices[0].series.length;
@@ -199,4 +200,103 @@ test('⚠️ « La prochaine fois, je pars de X » : la séance d’après part 
   }))));
   expect(vues).toBeGreaterThan(200);
   expect(fautes).toEqual([]);
+});
+
+// 24/12/2026 (specs/deltas/2026-12-24-la-charge-trouvee-est-celle-d-ou-l-on-repart.md, relecture R80-1) — la séance d'après repart de la charge que l'écran a dite trouvée.
+describe('la charge trouvée est celle d’où l’on repart', () => {
+  const PROFILS = [{ debutant: true, anciennete: 'moins_1_an', protegee: true }, { debutant: false, anciennete: '1_3_ans' }];
+  const depart = (passe, opt, vise, rang) => {
+    const s = jouer([], { n: 3, vise: vise || 10, opt: opt || PROFILS[0], passe, rang: rang || 1 }), l = s.x.lignes[0];
+    expect(s.erreurs).toEqual([]);
+    return l.prerempli ? l.prerempli.charge_kg : l.charge;
+  };
+  const R1 = [[20, 8, '6_9'], [25, 5], [22.5, 8, '2']], R2 = [[20, 10, '10_plus'], [27.5, 6, '0'], [25, 10, '1']];
+
+  test.each(PROFILS)('⚠️ trois charges différentes, un premier essai léger, une charge ratée au milieu', (opt) => {
+    [[R1, 8, 22.5], [R2, 10, 25]].forEach(([faites, vise, kg]) => {
+      const r = jouer(faites, { vise, opt });
+      expect(r.c.issue).toMatchObject({ etat: 'trouvee', charge: kg });
+      expect(dit(r)).toMatch(/La prochaine fois, je pars de là\.$/);
+      expect(depart([r.groupe], opt, vise)).toBe(kg);
+    });
+  });
+
+  test.each(PROFILS)('⚠️ une série plus légère faite après ne remplace pas la charge plus lourde qui a tenu', (opt) => {
+    const r = jouer([[100, 10, '1'], [100, 10, '0'], [80, 10, '1']], { opt });
+    expect(titre(r)).toBe('Ta charge : 100 kg × 10');
+    expect(r.c.prochaineFois).toBe(100);
+    expect(depart([r.groupe], opt)).toBe(100);
+  });
+
+  test('⚠️ plus lourd déjà tenu très facilement : jamais « un essai de plus » plus léger', () => {
+    const r = jouer([[30, 10, '10_plus'], [25, 10, '1']]);
+    expect(titre(r)).toBe('Pas encore ta charge');
+    expect(r.c.essaiPropose).toBeNull();
+  });
+
+  test.each(PROFILS)('⚠️ la recherche dure deux séances : la seconde trouve, la troisième repart de là', (opt) => {
+    const a = jouer([[20, 0], [20, 0]], { opt }), b = jouer(R2, { opt, passe: [a.groupe], rang: 1 });
+    expect(depart([a.groupe, b.groupe], opt, 10, 2)).toBe(25);
+  });
+
+  test('une séance sans recherche (import, visée inconnue) se lit comme avant, et la date ne compte pas', () => {
+    const g = jouer(R2).groupe, sans = (gestes) => ({ seance: Object.assign({}, g.seance, { gestes }), series: g.series });
+    expect(depart([sans(undefined)])).toBe(27.5);
+    expect(depart([sans([{ geste: 'calage_question', slug: 'x' }])])).toBe(27.5);
+    expect(depart([sans([{ geste: 'calage_question', slug: 'autre', vise: 10 }])])).toBe(27.5);
+    // Une séance importée plus ancienne, ajoutée ensuite : la recherche se lit toujours par la recherche.
+    const vieille = { seance: { id: 'V', debut: jour(-3) }, series: g.series.map((s, i) => Object.assign({}, s, { id: 'v' + i, session_id: 'V', charge_kg: 20, reps: 10, ressenti: null })) };
+    expect(depart([vieille, g])).toBe(25);
+  });
+
+  test('la séance corrigée après coup : la lecture suit ce qui est écrit aujourd’hui', () => {
+    const g = jouer(R2).groupe, avec = (i, champs) => ({ seance: g.seance, series: g.series.map((s, j) => (j === i ? Object.assign({}, s, champs) : s)) });
+    expect(depart([avec(1, { reps: 10, ressenti: 'reste_1' })])).toBe(27.5);   // 27,5 kg avait tenu
+    expect(depart([{ seance: g.seance, series: g.series.slice(0, 1) }], { debutant: false, anciennete: '1_3_ans' })).toBe(20);
+    expect(depart([])).toBe(20);
+  });
+
+  test('« Sans coach cette fois » passe avant, un recul ne compte pas', () => {
+    const g = jouer(R2).groupe;
+    const muette = M.consigneDExercice([{ seance: g.seance, series: g.series.map((s) => Object.assign({}, s, { sans_coach: true })) }], {}, jour(1), options());
+    expect(muette).toMatchObject({ consigne: { etat: 'silence', raison: 'premiere_fois' } });
+    const recul = Object.assign({}, g.series[2], { id: 'r', type_serie: 'recul', charge_kg: 15, reps: 12, ressenti: 'reste_0', rang: 4 });
+    expect(depart([{ seance: g.seance, series: g.series.concat([recul]) }])).toBe(25);
+  });
+
+  test('une aide, rangée en négatif : −20 kg ratés sont plus durs que −25 kg tenus', () => {
+    const opt = { debutant: false, anciennete: '1_3_ans', equipement: 'machine', charge: 'assistance' };
+    const g = jouer([[-30, 10, '3_5'], [-20, 6, '0'], [-25, 10, '1']], { opt }).groupe;
+    const c = M.consigneDExercice([g], {}, jour(1), options(opt)).consigne;
+    expect(c.ligne.charge).toBe(-25);
+  });
+
+  test('le geste garde sa visée, et l’app l’écrit', () => {
+    const se = S.noterGeste({ gestes: [] }, { geste: 'calage_question', slug: 'x', vise: 10 });
+    expect(se.gestes).toEqual([{ geste: 'calage_question', slug: 'x', vise: 10 }]);
+    expect(require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8')).toMatch(/calage_question', slug: exo\.exercise_slug, vise: planDeLExercice\(iExo\)\.calage\.n/);
+  });
+
+  test('⚠️ toute charge trouvée tient sa promesse', () => {
+    let vues = 0; const fautes = [];
+    PROFILS.forEach((profil) => ['barre', 'machine', 'lest'].forEach((equipement) => [4, 8, 10, 15].forEach((vise) => {
+      for (let max = 28; max < 110; max += 9) [0, 0.05].forEach((fatigue) => {
+        const opt = Object.assign({ equipement }, profil), faites = [];
+        for (let i = 0; i < 4; i++) {
+          const c = jouer(faites, { n: 4, vise, opt, entrees: profil.debutant ? {} : { habituelles: { x: 0 } } }).c, kg = c && c.suivante ? c.suivante.charge : null;
+          if (kg === null) break;
+          const cap = Math.max(0, Math.floor(30 * (max * (1 - fatigue * i) / kg - 1))), reste = cap - vise;
+          faites.push([kg, Math.min(cap, vise), cap < 1 ? undefined : reste >= 10 ? '10_plus' : reste >= 6 ? '6_9' : reste >= 3 ? '3_5' : String(Math.max(0, reste))]);
+        }
+        if (!faites.length) return;
+        const r = jouer(faites, { vise, opt });
+        if (!r.c || !r.c.issue || r.c.issue.etat !== 'trouvee') return;
+        vues++;
+        const kg = depart([r.groupe], opt, vise);
+        if (kg !== r.c.issue.charge || r.c.prochaineFois !== kg) fautes.push([profil.debutant, equipement, vise, faites, r.c.issue.charge, r.c.prochaineFois, kg]);
+      });
+    })));
+    expect(vues).toBeGreaterThan(60);
+    expect(fautes).toEqual([]);
+  });
 });

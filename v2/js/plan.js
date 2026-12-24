@@ -1268,7 +1268,7 @@
     if (r.finie) {
       var s0 = r.suivante, essaye = geste('essai_de_plus');
       r.prochaineFois = departDeLaSuite(exo, c, e, slug);
-      if (r.issue && r.issue.etat === 'pas_encore' && r.issue.reps > 0 && s0 && !M.memeCharge(s0.charge, r.issue.charge) && !tempsCompte(e, gestes)
+      if (r.issue && r.issue.etat === 'pas_encore' && r.issue.reps > 0 && s0 && !M.memeCharge(s0.charge, r.issue.charge) && (s0.charge > r.issue.charge) === (r.issue.reps >= r.issue.bande.bas) && !tempsCompte(e, gestes)
           && !geste('essai_refus') && !(essaye && series.some(function (sr) { return sr.id === essaye.serie; }))) {
         r.essaiPropose = Object.assign({ charge: s0.charge, reps: s0.reps }, M.carteEssaiDePlus(s0, r.prochaineFois));
       }

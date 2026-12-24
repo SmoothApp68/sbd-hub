@@ -1,0 +1,17 @@
+[
+  { "nom": "gain-contre-la-derniere-seulement", "fichier": "v2/js/moteur.js",
+    "ancien": "if (f !== null && (fait === null || f > fait)) fait = f;", "nouveau": "fait = f;",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-seance-jugee.test.js"] },
+  { "nom": "gros-cran-installe-sans-fin", "fichier": "v2/js/moteur.js",
+    "ancien": "if (!enInstallation || sansGain < INSTALLATION_SANS_GAIN) return null;", "nouveau": "return null;",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-seance-jugee.test.js"] },
+  { "nom": "demande-tenue-ignoree", "fichier": "v2/js/moteur.js",
+    "ancien": "return demande === null || tenu < demande || aLaLimite ?", "nouveau": "return true ?",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-seance-jugee.test.js"] },
+  { "nom": "reps-plus-lourd-comptees", "fichier": "v2/js/moteur.js",
+    "ancien": "liste[i].suivie && memeCharge(liste[i].kg, P); i--)", "nouveau": "liste[i].suivie && liste[i].kg >= P; i--)",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-seance-jugee.test.js"] },
+  { "nom": "a-sa-limite-ignore", "fichier": "v2/js/moteur.js",
+    "ancien": "tenu < demande || aLaLimite ?", "nouveau": "tenu < demande ?",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-seance-jugee.test.js"] }
+]

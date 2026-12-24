@@ -6746,6 +6746,7 @@
       }
       fil.appendChild(el('div', 'assistant-r' + (b.local ? ' local' : ''), b.r));
       if (b.note) fil.appendChild(el('div', 'assistant-mention', b.note));
+      if (b.aide) fil.appendChild(el('div', 'assistant-r local', b.aide));   // la ligne d'aide, en plus de la réponse (24/12/2026, `Parler.aideDe`)
       if (!b.local) fil.appendChild(el('div', 'assistant-mention', vue.mention));
     });
     cible.appendChild(fil);

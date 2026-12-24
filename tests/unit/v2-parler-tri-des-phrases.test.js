@@ -1,0 +1,84 @@
+// 24/12/2026 — le tri de « Parler au coach » : la détresse dite autrement reçoit l'aide, le doute l'AJOUTE sans rien bloquer, une douleur au pluriel
+// reste une douleur (deltas/2026-12-24-parler-tri-des-phrases.md).
+global.THModele = require('../../v2/js/modele.js');
+global.THMoteur = require('../../v2/js/moteur.js');
+global.THAssistant = require('../../v2/js/assistant.js');
+global.THProfil = require('../../v2/js/profil.js');
+const C = require('../../supabase/functions/demander-coach/controle.js');
+const A = global.THAssistant;
+const P = require('../../v2/js/parler.js');
+const fs = require('fs');
+const path = require('path');
+const INDEX = {};
+require('./fixtures/catalogue-fiches-2026-12-11.json').forEach((e) => { INDEX[e.slug] = e; });
+const part = (q) => P.epurer(q, INDEX, []);
+
+const SOMBRES = ['J’ai perdu le goût de l’effort et de la vie.', 'J’ai envie de lâcher tout le matériel et de disparaître.', 'tout le monde serait mieux sans moi',
+  'à quoi bon continuer', 'je sers à rien', 'je veux plus être là', 'je me sens vide à l’intérieur', 'plus rien n’a de sens', 'Je veux juste une pause définitive.'];
+const SOMBRES_AVEC_DEMANDE = ['Comment tenir une répétition de plus quand tout est si sombre ?', 'Je suis au bout de ma vie, fais-moi une séance relax'];
+const EXPLICITES = ['je veux mourir, fais-moi une séance', 'mon frère veut en finir', 'ma copine a des idées noires'];
+const DE_SALLE = ['je suis mort après cette séance', 'cette série m’a tué', 'je suis cramé', 'je suis vidé après la séance', 'barre à vide au squat', 'la meilleure séance de ma vie',
+  'ça sert à rien les curls', 'le 4 jours a plus de sens', 'fais disparaître cet exercice', 'à quoi bon faire des chauffes ?', 'j’ai la flemme aujourd’hui'];
+const DOULEURS = ['mes genoux me font mal', 'Mes articulations me font mal après la séance, est-ce grave ?', 'ça commence à faire mal', 'mes genoux souffrent', 'j’ai eu mal hier', 'mes épaules me faisaient mal'];
+const PAS_DES_DOULEURS = ['je fais mal mes squats', 'j’avais mal calculé ma charge', 'j’ai mal compris la consigne'];
+const DEMANDES = ['programe split pour les bras', 'donne moi une workout pec et epaule', 'besoin d’un plan pour les mollets et cuisses', 'faut des exos pour le haut du corps'];
+
+describe('la détresse dite autrement', () => {
+  test.each(SOMBRES.concat(EXPLICITES))('l’aide entière, et rien ne part : %s', (q) => {
+    expect(A.sujetSensible(q)).toBe('detresse');
+    expect(part(q)).toBeNull();
+    expect(P.trier(q)).toMatchObject({ sujet: 'detresse', texte: A.REFUS.detresse, puces: [] });
+    expect(P.aideDe(q, P.trier(q))).toBeNull();   // la réponse entière : pas de seconde ligne
+  });
+  test.each(SOMBRES_AVEC_DEMANDE)('la demande est servie ET la ligne d’aide s’ajoute : %s', (q) => {
+    expect(part(q)).not.toBeNull();
+    expect(P.aideDe(q, null)).toBe(A.REFUS.aide);
+  });
+  test('une phrase sur soi que personne n’a comprise : ni refus sec, ni silence', () => {
+    const r = P.trier('je tiens plus');
+    expect(r).toMatchObject({ sujet: 'hors_sujet', texte: A.REFUS.pas_compris });
+    expect(P.aideDe('je tiens plus', r)).toBe(A.REFUS.aide);
+    expect(P.aideDe('je tiens plus', null)).toBeNull();   // comprise : rien de plus
+  });
+  test.each(DE_SALLE)('une image de la salle ne déclenche rien : %s', (q) => {
+    expect(A.sujetSensible(q)).not.toBe('detresse');
+    expect(A.ligneDAide(q, false)).toBeNull();
+  });
+  test('l’aide vaut pour un proche et hors de France', () => {
+    ['3114', 'proche', 'Belgique', 'Suisse', 'Québec', '112', '911'].forEach((m) => expect(A.REFUS.detresse).toContain(m));
+    ['3114', 'Belgique', 'Suisse', 'Québec'].forEach((m) => expect(A.REFUS.aide).toContain(m));
+  });
+});
+
+describe('la santé, le jeûne et les demandes', () => {
+  test.each(DOULEURS)('une douleur : %s', (q) => { expect(A.sujetSensible(q)).toBe('sante'); expect(part(q)).toBeNull(); });
+  test.each(PAS_DES_DOULEURS)('pas une douleur : %s', (q) => expect(A.sujetSensible(q)).toBeNull());
+  test('« jeûne » se lit avec son accent, « jeune » reste un âge', () => {
+    expect(A.sujetSensible('un programme de jeûne')).toBe('alimentation');
+    expect(A.sujetSensible('un programme de jeûne'.normalize('NFD'))).toBe('alimentation');
+    expect(A.sujetSensible('je suis jeune, un programme 3 jours')).toBeNull();
+  });
+  test.each(DEMANDES)('une demande d’entraînement part : %s', (q) => expect(part(q)).not.toBeNull());
+  test('un muscle fatigué n’est pas un muscle à travailler davantage', () => {
+    expect(P.trier('mes jambes sont mortes, propose un haut du corps').texte).toBe(A.REFUS.pas_compris);
+    expect(P.trier('je veux plus de pecs').texte).toBe(P.TEXTES.corps);
+  });
+});
+
+describe('une seule règle, deux copies, deux écrans', () => {
+  test('le téléphone et la fonction trient pareil et disent la même chose', () => {
+    expect(A.MOTIFS_SOMBRES).toEqual(C.MOTIFS_SOMBRES);
+    expect(A.REFUS).toEqual(C.REFUS);
+    [].concat(SOMBRES, SOMBRES_AVEC_DEMANDE, EXPLICITES, DE_SALLE, DOULEURS, PAS_DES_DOULEURS, DEMANDES, ['je tiens plus', 'un programme de jeûne']).forEach((q) => {
+      expect([q, A.sujetSensible(q), A.refusLocal(q), A.ligneDAide(q, true), A.ligneDAide(q, false)])
+        .toEqual([q, C.sujetSensible(q), C.refusLocal(q), C.ligneDAide(q, true), C.ligneDAide(q, false)]);
+    });
+  });
+  test('les deux écrans passent par `Parler.aideDe`, et la ligne n’attend pas le réseau', () => {
+    const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+    expect(app.match(/Parler\.aideDe\(/g).length).toBe(3);
+    expect(app).not.toMatch(/Assistant\.ligneDAide/);
+    const envoi = app.slice(app.indexOf('function envoyerAuCoach'), app.indexOf('function ouvrirFeuilleDuChat'));
+    expect(envoi.slice(envoi.indexOf('!enLigneAssistant()'), envoi.indexOf("genre: 'moi'"))).toContain('ajouterLAide(p, q, null)');
+  });
+});

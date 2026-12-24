@@ -146,6 +146,7 @@ const RESTENT = {
     replisEcrits escalierObserves habituelleTapee`,
   'l’écran de connexion, avant tout compte': 'modeEntree sondePseudo pseudoPris codeEtat minuteurCode',
   'le geste demandé par le raccourci de l’icône : lu avec l’adresse, avant tout compte, pris une fois à la première entrée': 'lancementADonner',
+  'l’année du lien d’essai du film : lue avec l’adresse, avant tout compte, prise une fois à la première entrée': 'filmADonner',
   'les outils de développement (rejeu, démonstrations)': `rejeuEnCours rejeuDemande rejeuSortie rejeuBranche demoMarche demoReponse demoMarches demoSerieDePlus
     demoDegressive demoPlafond demoLestSlug demoLest`,
   'le pouls en direct : vidé par `oublierLePouls`, que la liste appelle': 'pouls erreurPouls montreSuivie chercheDepuis reveilDeLaMontre'

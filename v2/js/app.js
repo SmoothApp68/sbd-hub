@@ -2987,7 +2987,7 @@
     // Le retour d'Android ferme le bilan, comme « × » (une garde, comme une feuille) ; elle part avec lui, par quelque chemin qu'il se ferme.
     if (bilanOuvert) bilanOuvert.fermer(true);
     var gardeDuBilan = function () { return { raison: 'bilan', afficher: function () { if (bilanOuvert) bilanOuvert.fermer(); } }; };
-    vue.surSortie = function () { retirerGarde(gardeDuBilan); bilanOuvert = null; };
+    vue.surSortie = function () { retirerGarde(gardeDuBilan); bilanOuvert = null; if (o.surSortie) o.surSortie(); };
     ajouterGarde(gardeDuBilan);
     bilanOuvert = Annee.ouvrir($('annee'), vue);
   }
@@ -3038,7 +3038,23 @@
     if (cible && cible.routine) demarrerRoutineParId(cible.routine.id);
     else { allerA(Routeur.SAISIE, {}); rendreSaisie(); }   // pas de programme : la bibliothèque, pour en choisir ou en créer un
   }
+  // `?bilan=AAAA&film=essai` — LE LIEN D'ESSAI DU FILM (24/12/2026). Il se passe de la garde du coach : elle reste allumée sur l'appareil et vérifie chaque
+  // plan, donc elle ralentissait l'app et l'essai de vitesse avec. L'année se donne UNE fois ; `undefined` : aucun film demandé.
+  var filmADonner = (function () {
+    var m = /[?&]bilan=(\d{4})(?:&|$)/.exec(rechercheAuChargement);
+    return m && /[?&]film=(?:1|essai)(?:&|$)/.test(rechercheAuChargement) ? Number(m[1]) : undefined;
+  })();
+  // Il se joue sur ce que le téléphone a déjà, AVANT la synchronisation, qui attend sa fermeture : elle retardait son ouverture, et l'aurait fait saccader.
+  // Une séance en cours, ou rien sur l'appareil (ni profil, ni séance) : il attend, comme tout bilan demandé (`apresSynchroAnnee`).
+  function jouerLeFilmDemande() {
+    if (!filmADonner || seance || !profil || !local.seances.length) return Promise.resolve();
+    var an = filmADonner;
+    filmADonner = null;
+    return new Promise(function (ferme) { ouvrirBilan(Bilans.periodeDeLAnnee(an), { surSortie: ferme }); })
+      .catch(function (e) { console.warn('Film non ouvert :', texteErreur(e)); });
+  }
   function anneeDemandee() {
+    if (filmADonner !== undefined) { var an = filmADonner; filmADonner = null; return an; }
     var m = /[?&]bilan=(\d{4})(?:&|$)/.exec(rechercheAuChargement);
     return m && garde.active ? Number(m[1]) : null;
   }
@@ -22446,6 +22462,8 @@
     // 23/12/2026 — le raccourci de l'icône : à l'OUVERTURE seulement, jamais à une ré-entrée. Pas attendu : il lit les routines.
     appliquerLeLancement().catch(function (e) { console.warn('Raccourci non suivi :', texteErreur(e)); });
 
+    await jouerLeFilmDemande();
+    if (finsDeSession !== depuis) return;
     await verificationSeance;
     if (finsDeSession !== depuis) return;
     await synchroniser();

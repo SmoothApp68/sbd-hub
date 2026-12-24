@@ -34,6 +34,10 @@ L'app passe SEULE aux écrans d'avant (`bilan3d.js`), à l'endroit où on en ét
 
 `?film=essai` joue le film sans la troisième règle et écrit la vitesse mesurée à la fin : c'est l'essai sur un vrai téléphone.
 
+Le lien d'essai est `/?garde=0&bilan=2026&film=essai`. Le film s'y joue sur ce que le téléphone a déjà, avant la synchronisation, qui attend sa fermeture
+(`jouerLeFilmDemande`). Il ne demande plus `garde=1` : la garde du coach reste allumée sur l'appareil, vérifie chaque plan, et ralentit l'app et la mesure. Un
+téléphone garde l'app d'avant jusqu'à sa prochaine ouverture : l'ouvrir une fois avant de toucher le lien.
+
 ## Les mêmes chiffres qu'avant
 
 Les tonnes s'écrivent au dixième (`Modele.tonnesTexte`), comme dans l'app. Les séries au poids du corps laissées hors du total, faute de pesée, se disent

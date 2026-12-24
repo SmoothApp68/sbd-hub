@@ -120,7 +120,8 @@ describe('une correction ne vaut que pour une série validée', () => {
   test('⚠️ REN1-4, PER-1 — la correction tapée part avec le brouillon et revient RETENUE : la question se repose, 180 ne s’écrit pas seul', async () => {
     let disque = null;
     const b = bac({ seance: seance(), correctionsRetenues: { x1: { charge_kg: 90 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
-      Cache: { ecrireBrouillon: async (c, v) => { disque = v; } } }, ['sauverSeance', 'adopterLaLecture', 'retirerLaCorrection', 'reglerLaCorrection', 'reglerLesCorrections']);
+      Cache: { ecrireBrouillon: async (c, v) => { disque = v; } } }, ['sauverSeance', 'adopterLaLecture', 'retirerLaCorrection', 'reglerLaCorrection', 'reglerLesCorrections', 'questionsDesCorrections']);
+    b.base.questionsDeSaisie = { seance: null, liste: {} };
     await b.jouer('sauverSeance()');
     expect(disque.corrections).toEqual({ x1: { charge_kg: 90 } });
     expect(b.base.seance.corrections).toBe(undefined);
@@ -133,6 +134,25 @@ describe('une correction ne vaut que pour une série validée', () => {
     b.base.questionDeCorrection = () => null;
     expect([b.jouer('reglerLesCorrections()'), charge(), Object.keys(b.base.correctionsRetenues)]).toEqual([1, 90, []]);
     expect(extraire('rendreSeance')).toMatch(/correctionsRelues = false;\s*if \(reglerLesCorrections\(\)\)/);
+  });
+  test('⚠️ C47-1 — la question posée voyage avec la correction : relue sans historique, elle attend toujours, rien ne s’écrit', async () => {
+    let disque = null;
+    const b = bac({ seance: seance(), correctionsRetenues: { x1: { charge_kg: 180 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
+      CHAMP_DE_LA_QUESTION: { hausse: 'charge_kg' }, semerSeance: () => {}, questionsDeSaisie: { seance: null, liste: {} },
+      questionDeCorrection: () => ({ genre: 'hausse', texte: '180 kg ?', boutons: [] }), Cache: { ecrireBrouillon: async (c, v) => { disque = JSON.parse(JSON.stringify(v)); } } },
+    ['sauverSeance', 'adopterLaLecture', 'retirerLaCorrection', 'reglerLaCorrection', 'reglerLesCorrections', 'questionsDesCorrections',
+      'poserQuestionDeSaisie', 'questionDe', 'cleDeQuestion', 'retirerQuestionDeSaisie']);
+    b.jouer('reglerLesCorrections()'); await new Promise((r) => setTimeout(r));
+    expect(disque.questions.x1.q.texte).toBe('180 kg ?');
+    // Le compte revient : la mémoire est neuve, l’historique n’est pas là, la règle n’a rien à dire.
+    Object.assign(b.base, { seance: null, seanceLue: false, correctionsRetenues: {}, questionsDeSaisie: { seance: null, liste: {} }, questionDeCorrection: () => null,
+      __r: { seance: disque, seanceLue: true } });
+    b.jouer('adopterLaLecture(__r)');
+    const charge = () => b.base.seance.exercices[0].series[0].charge_kg;
+    expect([b.jouer('reglerLesCorrections()'), charge(), b.jouer('questionDe(0, 0)').mode, b.base.seance.questions]).toEqual([0, 80, 'correction', undefined]);
+    b.jouer('retirerQuestionDeSaisie(0, 0)');   // retapée : la question se refait sur la nouvelle valeur
+    expect([b.jouer('reglerLesCorrections()'), charge()]).toEqual([1, 180]);
+    expect(extraire('rendreSeance')).toMatch(/correctionsRelues && seance && !premiereLecture\(\)/);
   });
 });
 
@@ -286,6 +306,16 @@ describe('PER-2, PER-3 — la page de fin n’est jamais perdue', () => {
     await b.jouer('garderLaPageDeFin(true)'); b.base.videoFin = null; await b.jouer('reprendreLaPageDeFin()');
     expect(b.base.videoFin).toMatchObject({ etape: 'choix', fichier: 'film', debut: 5, fin: 20, url: 'url:film', seance: 's1' });
   });
+  test('⚠️ C47-2 — téléphone plein : ce qui n’est pas écrit se dit, les photos passent sans la vidéo', async () => {
+    const photo = (n) => ({ fichier: n, blob: n, seance: 's1' });
+    const { b, j } = monter({ photosFin: [photo('a'), photo('b')], videoFin: { etape: 'choix', seance: 's1', fichier: 'film' } });
+    const ecrire = b.base.Cache.ecrireBrouillon;
+    b.base.Cache.ecrireBrouillon = async (c, v) => { if (v && v.video) throw new Error('plein'); return ecrire(c, v); };
+    expect(await b.jouer('garderLaPageDeFin(true)')).toEqual({ photos: 0, videos: 1 });
+    expect(j.disque.photos).toHaveLength(2);
+    j.disque.photos.pop(); b.base.Cache.ecrireBrouillon = async () => { throw new Error('plein'); };
+    expect(await b.jouer('garderLaPageDeFin(true)')).toEqual({ photos: 1, videos: 1 });
+  });
 });
 
 describe('PER-3, PER-4 — ce que dit la fenêtre', () => {
@@ -294,6 +324,8 @@ describe('PER-3, PER-4 — ce que dit la fenêtre', () => {
     expect(Quitter.fenetreDeSortie([], false, 0, null, { seance: true })).toMatchObject({ titre: 'Ta séance n’est pas terminée.',
       aide: 'Gardée ici, tu la retrouveras à ta prochaine connexion sur ce téléphone.', perte: 'L’effacer de ce téléphone : ce qui n’est pas coché sera perdu.' });
     expect(Quitter.fenetreDeSortie([], false, 0, null, { seance: true, photos: 1 }).aussi).toEqual(['Et 1 photo pas encore envoyée.']);
+    expect(Quitter.fenetreDeSortie([], false, 0, null, { seance: true, photos: 1, pasGardes: { photos: 1, videos: 0 } }).aussi)
+      .toEqual(['Et 1 photo pas encore envoyée.', 'Pas assez de place ici pour 1 photo\u00a0: elle ne sera pas gardée.']);
     expect(Quitter.fenetreDeSortie(S, false, 0, null, { seance: true }).aussi).toEqual(['Et ce qui n’est pas encore coché dans ta séance en cours.']);
   });
   test('⚠️ ce qui attend pour un autre compte se compte à part, une seule fois', () => {

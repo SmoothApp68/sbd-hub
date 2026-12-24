@@ -115,6 +115,10 @@
     if (enCours) aussi.push('Et ce qui n’est pas encore coché dans ta séance en cours.');
     if (medias) aussi.push('Et ' + medias);
     if (modifs) aussi.push('Et d' + modifs);
+    // C47-2 — ce que le téléphone a refusé d'écrire : la fenêtre ne promet pas de le garder.
+    var perdus = tel.pasGardes || {}, nPerdus = (perdus.photos || 0) + (perdus.videos || 0);
+    if (nPerdus) aussi.push('Pas assez de place ici pour ' + motsDesMedias(perdus.photos, perdus.videos) + '\u00a0: ' +
+      (nPerdus > 1 ? 'elles ne seront pas gardées.' : 'elle ne sera pas gardée.'));
     // « Tout effacer » emporte aussi les photos d'un autre compte : la fenêtre ouverte, elle le dit ; seules, elles ne la font pas ouvrir.
     if (tel.ailleurs > 0) aussi.push(tel.ailleurs > 1 ? 'Et ' + tel.ailleurs + ' photos ou vidéos d’un autre compte, gardées ici.'
                                                      : 'Et 1 photo ou vidéo d’un autre compte, gardée ici.');
@@ -140,7 +144,8 @@
   //   enLigne()    → le réseau est-il là ? ;
   //   envoyer()    → la vidange habituelle (et l'envoi du profil), attendue jusqu'au bout ;
   //   fenetre(vue) → montre la fenêtre, rend 'garder', 'rester' ou 'effacer' ;
-  //   medias()     → (facultatif) les photos et les vidéos encore sur le téléphone : `{ photos, videos, ailleurs }` ;
+  //   medias()     → (facultatif) les photos et les vidéos encore sur le téléphone : `{ photos, videos, ailleurs, pasGardes }`
+  //     (`pasGardes` : `{ photos, videos }` que le téléphone a refusé d'écrire, C47-2) ;
   //   seance()     → (facultatif) une séance est-elle en cours ? ;
   //   modification() → (facultatif) une séance passée est-elle corrigée sans être enregistrée ? ;
   //   deconnecter({ effacer }) → vide l'appareil et ferme la session. Ce qui attend reste toujours, sous le compte ; seul

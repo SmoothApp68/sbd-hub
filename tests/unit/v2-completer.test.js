@@ -18,6 +18,7 @@ require('../../v2/js/periode.js');
 require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/moteur.js');
+require('../../v2/js/routines.js');
 const G = require('../../v2/js/generateur.js');
 
 const DONNEES = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/cas-66c-generateur.json'), 'utf8'));
@@ -52,6 +53,52 @@ describe('66C — completer : les quinze cas de la référence, à l’identique
     expect(s.journal[0]).toEqual({ type: 'reprise', routine: 'DOS A' });
     expect(s.routines.length).toBe(4);
     expect(s.routines.some((r) => r.exercices.some((x) => x.exercise_slug === 'muscle_up'))).toBe(false);
+  });
+});
+
+// 24/12/2026 — les quinze cas portent un volume ÉCRIT : ils prouvent le complément, pas que l'habitude et le programme se comptent pareil. Ici tout part des
+// séries validées, par les fonctions de l'app : l'habitude (`semainesDeVolume`, `placeDeVolume`), puis le programme déduit (`seancesQuiReviennent`).
+describe('24/12/2026 — le programme se compte comme l’habitude à laquelle on le compare', () => {
+  const EXOS = Object.keys(DONNEES.catalogue).map((slug) => Object.assign({ slug }, DONNEES.catalogue[slug]));
+  // Quatorze semaines : squat et soulevé à chaque « Bas » ; adducteurs et abdos à 5 séries les sept premières, à 3 depuis.
+  const depuisSesSeances = () => {
+    const seances = [], series = [];
+    for (let w = 0; w < 14; w++) {
+      const n = w < 7 ? 5 : 3;
+      [[0, 'Bas', { squat_barre: 4, souleve_de_terre_barre: 4, leg_curl_assis: 3, adduction_hanche: n, releve_de_jambes_suspendu: n }],
+        [3, 'Haut', { developpe_couche_barre: 4, rowing_poulie_assis: 4, elevation_laterale_poulie: 3 }]].forEach(([jour, titre, exos]) => {
+        const id = titre + w;
+        seances.push({ id, titre, debut: new Date(Date.UTC(2026, 6, 6 + w * 7 + jour, 17)).toISOString() });
+        Object.keys(exos).forEach((slug, p) => {
+          for (let i = 1; i <= exos[slug]; i++) {
+            series.push({ id: id + slug + i, session_id: id, exercise_slug: slug, position: p + 1, set_index: i, type: 'normal', reps: 10, charge_kg: 50 });
+          }
+        });
+      });
+    }
+    const semaines = global.THSemaine.semainesDeVolume(seances, series, EXOS, new Date(Date.UTC(2026, 9, 12, 8)));
+    const volume = {};
+    Object.keys(semaines).forEach((m) => { volume[m] = global.THMoteur.placeDeVolume(semaines[m]); });
+    const mesures = {};
+    EXOS.forEach((x) => { mesures[x.slug] = x.mesure; });
+    const deduit = global.THRoutines.seancesQuiReviennent(
+      seances.map((s) => Object.assign({ series: series.filter((x) => x.session_id === s.id) }, s)), mesures, DONNEES.catalogue);
+    return { deduit, volume, habitudes: { seances_par_semaine: 2, taille_de_seance: 21, reps: {}, series: {} }, fois: {},
+      catalogue: DONNEES.catalogue, profil: { phase: null }, priorites: [] };
+  };
+
+  test('l’habitude lue sur ses séances : le squat donne ½ aux adducteurs, le squat et le soulevé rien aux abdos', () => {
+    const e = depuisSesSeances();
+    expect([e.volume.adducteurs.seuil, e.volume.adducteurs.moyenne]).toEqual([7, 5]);   // 5 + 4 × ½, puis 3 + 4 × ½
+    expect([e.volume.abdominaux.seuil, e.volume.abdominaux.moyenne]).toEqual([5, 3]);
+    expect(e.deduit.map((r) => r.nom).sort()).toEqual(['Bas', 'Haut']);
+  });
+
+  test('deux muscles passés de 5 à 3 séries en reçoivent une de plus : ni le squat ni un stabilisateur ne les fait croire pleins', () => {
+    const e = depuisSesSeances(), s = G.completer(e);
+    expect(s.journal.map((j) => [j.type, j.muscle, j.exercise_slug, j.de, j.a])).toEqual([
+      ['serie', 'adducteurs', 'adduction_hanche', 3, 4], ['serie', 'abdominaux', 'releve_de_jambes_suspendu', 3, 4]]);
+    expect(G.verifierComplement(e, s)).toEqual([]);
   });
 });
 

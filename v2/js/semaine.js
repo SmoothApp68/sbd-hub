@@ -97,7 +97,7 @@
   // l'exercice : 1 s'il est principal (il produit le mouvement), ½ s'il est
   // secondaire (il aide, en raccourcissant et en s'allongeant), ¼ s'il est
   // stabilisateur (il tient la position : gainage, prise, maintien du dos).
-  // Le coach (`volumeParMuscle`, `apportsParMuscle`) et le jeu la LISENT par
+  // Le coach (`volumeParMuscle`, `apportsParMuscle`, par `musclesDeComptage`) et le jeu la LISENT par
   // `musclesPonderes` : aucun autre endroit du code n'associe un poids à une
   // classe (garde d'architecture).
   var POIDS_DES_MUSCLES = { primaire: 1, secondaire: 0.5, stabilisateur: 0.25 };
@@ -126,19 +126,19 @@
     return out;
   }
 
-  // ⚠️ LE COMPTAGE DES COMPOSÉS (11/12/2026, AMENDEMENT-COMPTAGE-DES-COMPOSES, convention Trainbase étiquetée K, inspirée de Pelland & Zourdos,
-  // préprint) : un exercice ne met pas plus de DEUX muscles à 1 ; les autres muscles principaux du catalogue passent à ½ (squat : quadriceps et
-  // fessiers 1, adducteurs ½ ; soulevé : ischios et fessiers 1, bas du dos ½). Les adducteurs et le bas du dos sont rangés en dernier : ils passent
-  // à ½ avant tout autre. Les secondaires (½) et stabilisateurs (¼) ne changent pas ; une isolation (un seul muscle principal) ne change pas.
-  // « ½ » dit « compté à moitié », jamais « non travaillé ». UNE carte, ici ; le constructeur de programme (`construction-par-cibles.js`) la lit par
-  // `sommeDesSeries(lignes, { compose: true })`. `musclesPonderes` (le volume affiché, les bilans, le jeu) NE CHANGE PAS tant qu'Aurélien n'a pas décidé.
+  // ⚠️ LE COMPTAGE DES COMPOSÉS (convention Trainbase, 11/12/2026 ; étendue à tout compte de séries le 24/12/2026, réponse d'Aurélien du 16/12 :
+  // une seule règle partout). Un exercice ne met pas plus de DEUX muscles à 1 ; ses autres muscles principaux passent à ½ (squat : quadriceps et
+  // fessiers 1, adducteurs ½ ; soulevé : ischios et fessiers 1, bas du dos ½). Les adducteurs et le bas du dos passent à ½ avant tout autre, sauf
+  // quand la fiche les nomme en PREMIER (fente latérale, squat cosaque : c'est leur exercice). Secondaires et stabilisateurs ne changent pas.
+  // « ½ » dit « compté à moitié », jamais « non travaillé ». UNE carte, ici, lue par `sommeDesSeries` (le volume fait, les bilans, la relecture
+  // d'un programme, son constructeur) et par `apportsParMuscle`. Le jeu lit `musclesPonderes` : ses points par zone ne sont pas un compte de séries.
   var PRINCIPAUX_INDIRECTS = ['adducteurs', 'bas_du_dos'];
   var PRINCIPAUX_A_1_MAX = 2;
   function musclesDeComptage(exo) {
     var base = musclesPonderes(exo);
     var prim = base.filter(function (x) { return x.role === 'primaire'; });
     if (prim.length <= PRINCIPAUX_A_1_MAX) return base;
-    var ordre = prim.map(function (x, i) { return { m: x.muscle, i: i, ind: PRINCIPAUX_INDIRECTS.indexOf(x.muscle) >= 0 ? 1 : 0 }; })
+    var ordre = prim.map(function (x, i) { return { m: x.muscle, i: i, ind: i > 0 && PRINCIPAUX_INDIRECTS.indexOf(x.muscle) >= 0 ? 1 : 0 }; })
       .sort(function (a, b) { return a.ind - b.ind || a.i - b.i; });
     var a1 = {};
     ordre.slice(0, PRINCIPAUX_A_1_MAX).forEach(function (o) { a1[o.m] = true; });
@@ -153,14 +153,14 @@
 
   // ⚠️ LA SOMME PONDÉRÉE, UN SEUL ENDROIT (217, CLAUDE.md §3 « une notion = une fonction câblée partout »).
   // `lignes` : `[{ exo, n }]` — la fiche du catalogue et le nombre de séries de travail qu'elle porte.
-  // Rend `{ muscle: total }` brut (non arrondi) : n × le poids de `musclesPonderes`. Le volume fait
+  // Rend `{ muscle: total }` brut (non arrondi) : n × le poids de `musclesDeComptage`. Le volume fait
   // (`volumeParMuscle`), le programme que le générateur compose et celui que les équilibres relisent
   // la LISENT ; aucune autre boucle n'additionne des poids de muscles. Une fiche absente ne compte pour rien.
   function sommeDesSeries(lignes, opt) {
-    var total = {}, compose = !!(opt && opt.compose), affiche = !!(opt && opt.affichage);
+    var total = {}, affiche = !!(opt && opt.affichage);
     (lignes || []).forEach(function (l) {
       if (!l) return;
-      (compose ? musclesDeComptage(l.exo) : musclesPonderes(l.exo)).forEach(function (x) {
+      musclesDeComptage(l.exo).forEach(function (x) {
         if (!x.muscle) return;
         var poids = x.role === 'stabilisateur' && !(affiche && x.muscle === 'abdominaux') ? POIDS_STABILISATEUR_VOLUME : x.poids;
         if (!poids) return;
@@ -170,7 +170,7 @@
     return total;
   }
 
-  // Volume par muscle : la série de travail, pondérée par `musclesPonderes`
+  // Volume par muscle : la série de travail, pondérée par `musclesDeComptage`
   // (REGLE-VOLUME-V2 §1 bis : 1, ½, ¼). Registre strictement descriptif — aucun
   // seuil, aucune comparaison : la règle de volume exige une fenêtre de trois
   // semaines actives et deux fenêtres de persistance, donc rien ne peut être
@@ -341,8 +341,9 @@
   // D'où vient ce 11,5 : une ligne par couple (exercice, séance), avec le
   // nombre de séries RÉELLES et l'apport. L'écart entre les deux est ce que la
   // fenêtre existe pour montrer — un muscle secondaire vaut un demi-point, un
-  // stabilisateur un quart (`musclesPonderes`). `role` dit sa classe ;
-  // `secondaire` et `stabilisateur` (booléens) restent pour les lecteurs.
+  // stabilisateur un quart (`musclesDeComptage`). `role` dit sa classe ;
+  // `secondaire` et `stabilisateur` (booléens) restent pour les lecteurs ;
+  // `aMoitie` : un muscle principal compté ½ (le troisième d'un composé).
   function apportsParMuscle(muscle, series, exercices, seances) {
     var cat = {};
     (exercices || []).forEach(function (e) { if (e && e.slug) cat[e.slug] = e; });
@@ -354,7 +355,7 @@
       if (!racine.THModele.compteAuVolume(s)) return;
       var exo = cat[s.exercise_slug];
       if (!exo) return;
-      var lui = musclesPonderes(exo).filter(function (x) { return x.muscle === muscle; })[0];
+      var lui = musclesDeComptage(exo).filter(function (x) { return x.muscle === muscle; })[0];
       if (!lui) return;
       if (lui.role === 'stabilisateur' && muscle !== 'abdominaux') return;   // 13/12/2026 : un stabilisateur ne compte pas au volume (sauf l'affichage des abdominaux)
 
@@ -366,7 +367,8 @@
           slug: s.exercise_slug, nom: exo.nom || s.exercise_slug,
           jour: d && !isNaN(d.getTime()) ? d : null,
           seriesReelles: 0, apport: 0, role: lui.role,
-          secondaire: lui.role === 'secondaire', stabilisateur: lui.role === 'stabilisateur'
+          secondaire: lui.role === 'secondaire', stabilisateur: lui.role === 'stabilisateur',
+          aMoitie: lui.role === 'primaire' && lui.poids < POIDS_DES_MUSCLES.primaire
         };
         ordre.push(paquets[cle]);
       }
@@ -430,14 +432,13 @@
   // Elle vit donc ici, une fois, et `THModele.resumerSeance` l'appelle pour la
   // carte. Si la carte et la barre pouvaient encore différer, c'est qu'elles
   // calculeraient au lieu de lire.
-  function compteSeriesTravail(series, exercices) {
+  function compteSeriesTravail(series, exercices) { return compter(series, exercices, function (s, exo) { return estSerieDeMusculation(s, exo); }); }
+  // Les séries de travail PRÉVUES (une routine, une séance pas encore finie) : la même règle, une ligne « à l'échec » pas encore faite comprise.
+  function compteSeriesPrevues(series, exercices) { return compter(series, exercices, function (s, exo) { return estSerieDeMusculationPrevue(s, exo); }); }
+  function compter(series, exercices, regle) {
     var cat = {};
     (exercices || []).forEach(function (e) { if (e && e.slug) cat[e.slug] = e; });
-    var n = 0;
-    (series || []).forEach(function (s) {
-      if (estSerieDeMusculation(s, cat[s && s.exercise_slug])) n++;
-    });
-    return n;
+    return (series || []).filter(function (s) { return regle(s, cat[s && s.exercise_slug]); }).length;
   }
 
   // ⚠️ UNE SÉRIE DE MUSCULATION — LA RÈGLE QUE `compteSeriesTravail` COMPTE, NOMMÉE (119, audit du 16/10/2026).
@@ -450,6 +451,10 @@
   function estSerieDeMusculation(serie, exo) {
     if (!racine.THModele.compteAuVolume(serie)) return false;
     return !(exo && !porteDuVolume(exo));
+  }
+  // La même règle pour une série PRÉVUE (une ligne de routine) : une série « à l'échec » dont les reps sont vides en est une (`THModele.estEchecPrevu`, 24/12/2026).
+  function estSerieDeMusculationPrevue(serie, exo) {
+    return estSerieDeMusculation(serie, exo) || (racine.THModele.estEchecPrevu(serie) && !(exo && !porteDuVolume(exo)));
   }
 
   // ⚠️ « EXERCICE FAIT » A UNE DÉFINITION PAR USAGE (119, audit du 16/10/2026, F9), chacune nommée au registre NOTIONS :
@@ -532,7 +537,9 @@
     musclesDeComptage: musclesDeComptage,
     sommeDesSeries: sommeDesSeries,
     compteSeriesTravail: compteSeriesTravail,
+    compteSeriesPrevues: compteSeriesPrevues,
     estSerieDeMusculation: estSerieDeMusculation,
+    estSerieDeMusculationPrevue: estSerieDeMusculationPrevue,
     estSeanceDeMusculation: estSeanceDeMusculation,
     estActivite: estActivite,
     secondesDeCardio: secondesDeCardio,

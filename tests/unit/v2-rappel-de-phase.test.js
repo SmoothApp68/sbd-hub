@@ -219,7 +219,7 @@ describe('le bandeau de Saisie (app.js, rejoué)', () => {
     const v = b.dernier();
     expect(v.quoi).toBe(Profil.phraseRappelDePhase(b.ctx.profil));
     expect(v.quoi).toMatch(/^Sèche depuis le \d+\u00a0\S+$/);
-    expect(v.depuis).toBe('Ta phase règle la série de plus et entre dans chaque pari du coach.');
+    expect(v.depuis).toBe('Ta phase entre dans chaque pari du coach. En sèche, elle retire la série de plus.');
     expect([v.libelleQuitter, v.libelleReprendre]).toEqual(['Changer', 'C’est toujours ça']);
     expect(typeof v.surQuitter).toBe('function');
     expect(typeof v.surReprendre).toBe('function');

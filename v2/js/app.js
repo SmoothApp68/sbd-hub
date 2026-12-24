@@ -9697,7 +9697,7 @@
 
   function nombreDeSeriesDeTravail(slug) {
     var exo = ((seance && seance.exercices) || []).filter(function (x) { return x && x.exercise_slug === slug; })[0];
-    return exo ? (exo.series || []).filter(function (s) { return Modele.estTravailHorsRecul(s); }).length : 0;
+    return exo ? (exo.series || []).filter(function (s) { return Modele.estTravailPrevu(s); }).length : 0;
   }
 
   // 02/12/2026 (décision 134) — les RECULS de la routine (type enregistré `recul`) : leur compte, figé avec la consigne à côté de `seriesRoutine`
@@ -17624,7 +17624,7 @@
     }
     // Ce qui se LIT, séance en cours ou non ; les gestes s'y ajoutent quand aucune séance n'est ouverte.
     var lecture = {
-      // `apercu` compte les séries de TRAVAIL par `THSemaine.compteSeriesTravail`,
+      // `apercu` compte les séries de TRAVAIL par `THSemaine.compteSeriesPrevues`,
       // dont la règle du volume a besoin des muscles du catalogue.
       catalogue: local.exercices,
       // §7 duodecies.3 (52-1) — les dossiers repliés, une commodité de CET
@@ -20725,6 +20725,39 @@
     return Moteur.structureDeRoutine(b.exercices, index, chauffesPrevuesDeLaRoutine(b));
   }
 
+  // La fin de l'assemblage d'un historique, pour une limite de temps donnée (minutes, ou `null`) : les supersets, le raccourci, les voisins fondus.
+  function finirLAssemblage(c, cible) {
+    var h = c.historique, assoc = Generateur.associer({ routines: h.habillees, structures: h.habillees.map(structureDuProgramme),
+      cible_min: cible, parSerie: parSerieDeConstruction(), catalogue: catalogueIndexe(), refus_paires: h.refusPaires,
+      supersets: c.entree.supersets, refus_stables: c.entree.refus_stables });
+    var ctx = Object.assign(ctxDeConstruction(), { cible: cible });
+    return { journal: assoc.journal, routines: Construction.raccourcirEtFondre(assoc.routines, ctx).filter(function (rt) { return rt.exercices.length; }) };
+  }
+  // 24/12/2026 — ce qui ferait tenir la limite dépassée, VÉRIFIÉ en reconstruisant, une fois par programme : le remède déjà trouvé, ou `null` et la recherche part.
+  // Chaque essai construit un programme : l'aperçu se peint d'abord, puis un essai par tour, pour que le doigt passe entre deux. `poser(remede)` : le dernier aperçu dessiné.
+  function remedeDuProgramme(c, poser) {
+    var h = c.historique, cle = JSON.stringify([c.entree, cibleDuProgrammeConstruit(), h && [h.habillees, h.refusPaires]]);
+    if (!c.remede || c.remede.cle !== cle) {
+      var ctx = ctxDeConstruction();
+      c.remede = { cle: cle, val: null, essais: h ? Construction.dureesAEssayer(function (n) { return finirLAssemblage(c, n).routines; }, ctx)
+        : Construction.remedesAEssayer(catalogueIndexe(), c.entree, ctx) };
+      essayerUnRemede(c, c.remede);
+    }
+    c.remede.poser = poser;
+    return c.remede.val;
+  }
+  function essayerUnRemede(c, r) {
+    racine.requestAnimationFrame(function () {
+      setTimeout(function () {
+        if (construit !== c || c.remede !== r || !r.essais.length) return;   // aperçu quitté, ou programme changé : une autre recherche est partie
+        var essai = r.essais.shift();
+        if (!essai.tient()) { essayerUnRemede(c, r); return; }
+        r.val = essai.remede;
+        r.poser(r.val);
+      }, 0);
+    });
+  }
+
   // 66D — L'ASSEMBLAGE (§5 quater.5), la seule fonction qui calcule le programme d'un historique : `completer` (le
   // nombre de séances de l'écran 8b quand il est valide — la personne décide ; ses séances cochées ne sont jamais
   // retirées) → `ranger` → chaque ligne habillée en place → les retouches de la personne réappliquées (retrouvées par
@@ -20764,14 +20797,13 @@
         return n;
       }) });
     });
-    var assoc = Generateur.associer({ routines: habillees, structures: habillees.map(structureDuProgramme),
-      cible_min: cibleDuProgrammeConstruit(), parSerie: parSerieDeConstruction(), catalogue: index, refus_paires: h.refusPaires,
-      supersets: c.entree.supersets, refus_stables: c.entree.refus_stables });
+    h.habillees = habillees;   // avant les supersets et le raccourci : `remedeDuProgramme` les réassemble pour une autre durée
+    var fini = finirLAssemblage(c, cibleDuProgrammeConstruit());
     var faitesNoms = c.routines.filter(function (rt, i) { return c.faites[i]; }).map(function (rt) { return rt.nom; });
-    c.supersetsJournal = assoc.journal;   // 23/12/2026 : le bloc « Enchaîner des exercices » le lit (`Generateur.lignesDesSupersets`)
-    c.routines = Construction.raccourcirEtFondre(assoc.routines, ctxDeConstruction()).filter(function (rt) { return rt.exercices.length; });
+    c.supersetsJournal = fini.journal;   // 23/12/2026 : le bloc « Enchaîner des exercices » le lit (`Generateur.lignesDesSupersets`)
+    c.routines = fini.routines;
     c.faites = c.routines.map(function (rt) { return faitesNoms.indexOf(rt.nom) >= 0; });
-    c.changements = Generateur.changementsDeLApercu(compl.journal, assoc.journal,
+    c.changements = Generateur.changementsDeLApercu(compl.journal, fini.journal,
       { muscles: h.refus.muscles, reprises: h.refus.reprises, tirage: h.refus.tirage, paires: h.refusPaires, sansPaires: c.entree.supersets === 'oui' },
       function (slug) { return Modele.nommer(index, slug); }, c.routines);   // 66D bis : les nombres de la carte
     c.ajouts = {};
@@ -20968,11 +21000,10 @@
     var tractions = Generateur.phraseDesTractions(catalogueIndexe(), c.entree, c.routines);
     if (tractions) voix.push(tractions);
     [].concat(c.annonce || []).forEach(function (t) { voix.push(t); });   // les phrases de la construction, ou celle du dernier geste
-    // 23/12/2026 — la limite de temps dépassée : la durée vraie, pourquoi, et ce qu'on peut changer.
-    var psD = parSerieDeConstruction(), depassement = Construction.phraseDuDepassement(restantes.map(function (i) {
+    // 23/12/2026 — la limite de temps dépassée : la durée vraie, pourquoi, et ce qui la ferait tenir (vérifié, 24/12/2026).
+    var psD = parSerieDeConstruction(), durees = restantes.map(function (i) {
       return { nom: lecture[i].nom, sec: Moteur.dureeEstimee(structureDuProgramme(c.routines[i]), psD) };
-    }), cibleDuProgrammeConstruit(), { priorites: Profil.prioritesDe(profil), supersets: c.entree.supersets, debutant: Profil.estDebutant(c.entree), jours: c.routines.length });
-    if (depassement) voix.push(depassement);
+    }), depassement = function (remede) { return Construction.phraseDuDepassement(durees, cibleDuProgrammeConstruit(), remede); };
     // 23/12/2026 (revue des écrans, M23) — ce qui explique la construction se range derrière « Comment il est construit » ; ce que la personne doit
     // savoir ou faire avant d'accepter (la barre fixe, la limite de temps dépassée, un muscle sous 4 séries, l'effet de son geste) reste devant.
     var construction = (phrases.famille || []).concat(phrases.hybride || [], c.explication || []);
@@ -20985,6 +21016,9 @@
       bascule: nombre && nombre.bouton && !c.enCours && !c.faites.some(Boolean)
         ? { libelle: nombre.bouton, surClic: function () { ouvrirApercuProgramme({ garder: !c.nombre.garder }).catch(function () {}); } } : null,
       voix: voix,
+      limite: depassement(null) ? function (poser) {
+        poser(depassement(remedeDuProgramme(c, function (remede) { poser(depassement(remede)); })));
+      } : null,
       construction: construction,
       changements: changements.length ? {
         titre: 'Ce que j\u2019ai changé \u00b7 ' + changements.filter(function (x) { return !x.retire; }).length,
@@ -23613,7 +23647,7 @@
         var index = catalogueIndexe();
         vue.apres = { titre: Deraille.nomCourt(r.nom) + ' · aujourd\u2019hui',
           exercices: r.exercices.map(function (x) {
-            var n = Semaine.compteSeriesTravail(x.series || [], local.exercices);
+            var n = Semaine.compteSeriesPrevues(x.series || [], local.exercices);
             return ((index[x.exercise_slug] || {}).nom || x.exercise_slug) + ' · ' + n + ' série' + (n > 1 ? 's' : '');
           }),
           surDemarrer: function () { semaineDecalee = null; demarrerSeance(r); } };
@@ -23674,7 +23708,7 @@
     }
     Rendu.rendreBandeauReprise(noeud, {
       quoi: Profil.phraseRappelDePhase(profil),
-      depuis: 'Ta phase règle la série de plus et entre dans chaque pari du coach.',
+      depuis: 'Ta phase entre dans chaque pari du coach. En sèche, elle retire la série de plus.',
       libelleQuitter: 'Changer',
       surQuitter: ouvrirPhaseDuRappel,
       libelleReprendre: 'C’est toujours ça',

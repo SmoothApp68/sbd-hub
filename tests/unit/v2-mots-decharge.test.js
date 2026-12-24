@@ -111,9 +111,9 @@ describe('I165 — la décharge acceptée (la carte), « 7 jours » pour elle se
     expect(textes).toContain('5 semaines : 4 de travail, 1 de décharge.');
   });
 
-  test('le programme construit : « Une décharge toutes les 5 semaines : moins de séries. »', () => {
+  test('le programme construit : « Une décharge toutes les 5 semaines : moins de séries, des barres un peu plus légères. »', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/generateur.js'), 'utf8');
-    expect(src).toContain('Une décharge toutes les 5 semaines\\u00a0: moins de séries.');
+    expect(src).toContain('Une décharge toutes les 5 semaines\\u00a0: moins de séries, des barres un peu plus légères.');
   });
 });
 

@@ -689,8 +689,18 @@ const NOTIONS = [
       raison: 'une lecture directe de `hors_calcul === true` : passer par `Modele.estHorsCalcul` (D-S1, 245)' },
     raison: '185 : une série marquée « Non, ne compte pas » reste en base mais sort de tout calcul ; 245 (D-S1) : quatre lectures directes ' +
       'dans `faits.js` (bilans de reps, cardio) recopiaient la définition — une seule lecture, ici.' },
+  { notion: 'la série PRÉVUE à l’échec (ses reps sont vides, elle n’est pas validée)', pr: 'correctif 24/12/2026',
+    module: 'modele.js', fonction: 'estEchecPrevu', lecteurs: ['semaine.js'],
+    par: ['estTravailPrevu', 'estTravailPrevuAvecReculs'],
+    parAilleurs: { 'semaine.js': ['estSerieDeMusculationPrevue'] },
+    raison: '24/12/2026 : une routine de deux séries de travail et une à l’échec disait 2 sur sa carte, 3 sur sa fiche, et « 1 au lieu de 3 » le jour d’une reprise pour ' +
+      'une séance de 2. « Combien sont prévues ? » passe par ici, « combien sont faites ? » par `estTravail`.' },
+  { notion: 'le compte des séries de travail PRÉVUES (une routine, une séance en cours)', pr: 'correctif 24/12/2026',
+    module: 'semaine.js', fonction: 'compteSeriesPrevues', lecteurs: ['routines.js', 'seance.js', 'app.js'],
+    parAilleurs: { 'routines.js': ['apercu'], 'seance.js': ['compter'], 'app.js': ['rendreCarteSemaine'] },
+    raison: '24/12/2026 : la même règle que `compteSeriesTravail`, une ligne « à l’échec » pas encore faite comprise.' },
   { notion: 'le compte des séries de travail (la règle du volume)', pr: 'PR 6',
-    module: 'semaine.js', fonction: 'compteSeriesTravail', lecteurs: ['modele.js', 'seance.js', 'profil.js', 'routines.js', 'app.js', 'bilan.js', 'faits.js', 'bilans.js'],
+    module: 'semaine.js', fonction: 'compteSeriesTravail', lecteurs: ['modele.js', 'seance.js', 'profil.js', 'app.js', 'bilan.js', 'faits.js', 'bilans.js'],
     parAilleurs: { 'modele.js': ['resumerSeance', 'construireBlocs'], 'seance.js': ['compter'], 'bilan.js': ['bilanDuMois'],
                    'profil.js': ['statsDe'], 'app.js': ['rendreExercice'] },
     raison: 'décision du 02/10/2026 : la carte, la barre, la page, le détail (« de travail »), le ' +
@@ -1169,10 +1179,15 @@ const NOTIONS = [
   // ── 65 — LE POIDS D'UN MUSCLE (REGLE-VOLUME §1 bis, v2_069) : une table, lue par le coach et le jeu ──
   { notion: 'le poids d’un muscle dans une série (principal 1, secondaire ½, stabilisateur ¼)', pr: '65-U1',
     module: 'semaine.js', fonction: 'musclesPonderes', lecteurs: ['jeu.js', 'generateur.js', 'equilibres.js', 'plan.js'],
-    par: ['sommeDesSeries', 'apportsParMuscle'],
+    par: ['musclesDeComptage'],
     raison: '253-X1 : `plan.js` la lit pour « les muscles déjà travaillés » (chauffes, MOTEUR §9.41 règle 7), la même notion que le volume. REGLE-VOLUME §1 bis (65) : UNE table de poids (`POIDS_DES_MUSCLES`), lue par le coach (le volume, la fenêtre ' +
       '« d’où vient ce chiffre ») et par le jeu (les points des muscles) ; une seconde table finirait par dire autre chose. ' +
       '66A : la relecture de la semaine (§5 ter.1) compte les séries d’une routine par muscle avec ces poids.' },
+  { notion: 'le compte d’une série par muscle (deux muscles principaux à 1 au plus, les autres à ½)', pr: '1250-U1',
+    module: 'semaine.js', fonction: 'musclesDeComptage', lecteurs: [],
+    par: ['sommeDesSeries', 'apportsParMuscle'],
+    raison: '24/12/2026 (Q27 A) : le constructeur comptait les adducteurs du squat pour ½ et l’écran pour 1 ; une seule règle, ' +
+      'lue par la somme et par la fenêtre « d’où vient ce chiffre ».' },
   { notion: 'la somme pondérée des séries par muscle (n séries × 1, ½, ¼, additionnées)', pr: '217-U1',
     module: 'semaine.js', fonction: 'sommeDesSeries', lecteurs: ['generateur.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js'],
     par: ['volumeParMuscle'],

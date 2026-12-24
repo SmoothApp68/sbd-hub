@@ -107,7 +107,7 @@ describe('266 — variationsDuBloc : un accessoire change au début d’un bloc'
       slug: 'elevation_laterale_poulie', vers: 'elevation_laterale_haltere', muscle: 'deltoide_lateral', semaines: 8,
       etiquette: 'NOUVEAU BLOC', titre: 'Élévation latérale : poulie → haltères ?', changer: 'Changer', garder: 'Garder la poulie',
       detail: '8 semaines sur la poulie, sans record depuis 7 semaines. Changer d’accessoire ne fait pas perdre de muscle et redonne parfois de l’envie ; les barres ne changent pas.',
-      pourquoi: 'Varier de façon planifiée peut aider un muscle à grossir partout ; varier au hasard, non (Kassiano 2022, 8 études). ' +
+      pourquoi: 'Rien ne montre que changer d’exercice fasse gagner plus de muscle : en 10 semaines, 70 femmes ont progressé pareil, en variant ou non (Kassiano 2025). ' +
         'Huit semaines et six sans record sont des réglages de l’app. Rien ne change sans toi, et « Annuler » défait le changement.',
       routines: ['r1'] });
     expect(avec().length).toBe(1);

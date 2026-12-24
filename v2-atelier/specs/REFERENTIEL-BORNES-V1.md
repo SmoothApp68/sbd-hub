@@ -274,7 +274,7 @@ Point de méthode : la pente %1RM→reps de Nuzzo sert à **extrapoler** la tabl
 - **Force : supériorité indétectable au-delà d'environ 3 séries fractionnelles hebdomadaires** et d'une fréquence fractionnelle de 3
 - **Fréquence : aucun effet significatif sur l'hypertrophie à volume égalisé.** Le choix de fréquence peut se faire par préférence.
 
-**Remmert et al. 2025** (volume par séance) : rendements décroissants dès ~2 séries directes pour la force, ~11 séries fractionnelles pour l'hypertrophie.
+**Remmert et al. 2026** (volume par séance ; prépublication de 2025) : rendements décroissants dès ~2 séries directes pour la force, ~11 séries fractionnelles pour l'hypertrophie. Un repère de répartition, « à interpréter avec prudence » disent les auteurs : ni un plafond, ni la preuve qu'au-delà ça nuit.
 
 ### 5.2 Bornes opérationnelles
 

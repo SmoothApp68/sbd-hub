@@ -159,6 +159,7 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
     });
     test('rien sous une demi-heure dans l’année, ni sans le détail des séances', () => {
       expect(escale('randonnee', [s()], 29)).toBeNull(); expect(escale('randonnee', [])).toBeNull(); expect(escale('randonnee', undefined)).toBeNull();
+      expect(escale('course_a_pieds', [s({ secondes: 1800 }), s({ secondes: 0, distance: 6000 })])).toBeNull();   // aucune mesure commune aux deux
     });
     test('dans « Le poids de l’année », une machine dessinée garde sa scène, le reste a son paysage : jamais les deux', () => {
       expect(escale('tapis_roulant', [s()], 90, { salleCharge: null })).toBeNull();

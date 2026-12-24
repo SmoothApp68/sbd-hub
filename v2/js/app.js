@@ -2142,7 +2142,7 @@
       // 95 — « Ton année » : l'année écoulée, toute l'année suivante ; il s'ouvre plein écran.
       annee: (function () {
         var an = anneeDuSommaire();
-        return an ? { an: an, suite: Modele.suiteDeLAnnee(Profil.objectifDe(profil), bilanDeLAnnee(an).aLaBarre), surChoix: function () { ouvrirAnnee(an); } } : null;
+        return an ? { an: an, suite: Modele.suiteDeLAnnee(Profil.objectifDe(profil), bilanDeLAnnee(an).aLaBarre), surChoix: function () { ouvrirAnnee(an); }, detail: function (poser) { detailDeLAnnee(an, poser); } } : null;
       })(),
       records: {
         dernier: dernier ? { texte: dernier.nom + ' ' + dernier.mesure, nom: dernier.nom, mesure: dernier.mesure, types: Modele.nomsDesTypes(dernier.types),
@@ -2186,16 +2186,20 @@
   //
   // Un défi FACULTATIF, un contrat : 1 à 4 mouvements et une phrase à la personne, dans `profiles.winter_arc` (v2_159, jsonb NULL, facultative).
   // Écriture par la file du profil (`poserProfil`) et nulle part ailleurs ; « Abandonner » remet `null`, sans trace. Le départ (la plus lourde
-  // série de travail du mois d'avant, par mouvement) et l'arrivée (« Ton année ») se RELISENT dans les séances (`faits.departDeWinterArc`,
-  // `faits.clotureDeWinterArc`, une seule `meilleureSerieDeTravail`) : rien n'est stocké pour le résultat. Aucun changement du coach.
+  // série de travail du mois d'avant, par mouvement) et l'arrivée (cette carte, et l'écran de « Ton année en détail ») se RELISENT dans les
+  // séances (`faits.departDeWinterArc`, `faits.clotureDeWinterArc`, une seule `meilleureSerieDeTravail`) : rien n'est stocké pour le résultat. Aucun changement du coach.
   function carteWinterArc() {
     if (!profil) return null;
     var contrat = Profil.winterArcDe(profil), etat = faits.etatDeWinterArc(contrat, Moteur.jourCivil(new Date()));
     if (!etat) return null;
     if (etat === 'proposer') return { etat: etat, surActiver: ouvrirWinterArc };
-    var dep = faits.departDeWinterArc(corpus(), contrat);
-    return { etat: etat, sous: 'Ta plus lourde série de travail de ' + nomDuMois(dep.mois, true) + ' :',
-             lignes: dep.mouvements.map(function (m) { return { n: Modele.nomParle(m.nom), v: m.mesure }; }),
+    var dep = faits.departDeWinterArc(corpus(), contrat), jour = Moteur.jourCivil(new Date());
+    // 24/12/2026 — le RÉSULTAT se lit ici (le film de l'année n'en parle pas) : « départ → arrivée » pour les mouvements qui ont monté.
+    var fin = faits.clotureDeWinterArc(corpus(), contrat, Number(contrat.debut.slice(0, 4)), jour), monte = {};
+    (fin ? fin.mouvements : []).forEach(function (m) { monte[m.slug] = m.arrivee.mesure; });
+    var sous = 'Ta plus lourde série de travail de ' + nomDuMois(dep.mois, true);
+    return { etat: etat, sous: sous + (fin ? ', puis depuis le ' + Modele.jourMois(new Date(contrat.debut + 'T12:00:00'), Number(jour.slice(0, 4))) : '') + ' :',
+             lignes: dep.mouvements.map(function (m) { return { n: Modele.nomParle(m.nom), v: m.mesure + (monte[m.slug] ? ' → ' + monte[m.slug] : '') }; }),
              vide: 'Pas de série de travail ce mois-là sur ces mouvements.', phrase: dep.phrase, surAbandonner: abandonnerWinterArc };
   }
   function repeindreWinterArc() { if (ecranCourant === 'progression') rendreProgression(); }
@@ -2972,6 +2976,19 @@
   function bilanDeLAnnee(an) {
     return faits.bilanDePeriode(corpus(), Bilans.periodeDeLAnnee(an), new Date(), autresDuBilan());
   }
+  // Le réglage du film de l'année : fermé (`THConfig.FILM_DE_L_ANNEE_OUVERT`) ou ouvert à tous ; `?film=1` l'ouvre, `?film=essai` aussi en disant sa
+  // vitesse à la fin, `?film=0` le ferme.
+  function reglageDuFilm() {
+    var film = (/[?&]film=(0|1|essai)(?:&|$)/.exec(rechercheAuChargement) || [])[1] || (racine.THConfig && racine.THConfig.FILM_DE_L_ANNEE_OUVERT ? '1' : '0');
+    return film === '0' ? null : film;
+  }
+  // 24/12/2026 — « Ton année en détail » (specs/deltas/2026-12-24-le-film-finit-sur-sa-fin.md) : les écrans, quand « Ton année » joue un film. Sans film,
+  // « Ton année » les ouvre déjà : rien à poser. Demandé quand la personne ouvre les rétrospectives, jamais avant : lire une année prend du temps.
+  function detailDeLAnnee(an, poser) {
+    if (!reglageDuFilm()) return;
+    var periode = Bilans.periodeDeLAnnee(an);
+    Annee.aUnFilm(vueDuBilan(periode, {})).then(function (oui) { if (oui) poser({ surChoix: function () { ouvrirBilan(periode, { detail: true }); } }); });
+  }
   function anneeDuSommaire() {
     var an = new Date().getFullYear() - 1;
     if (an >= PREMIERE_ANNEE && !bilanDeLAnnee(an).vide) return an;
@@ -2990,9 +3007,8 @@
     return faits.bilanDePeriode(corpus(), periode, new Date(), autresDuBilan());
   }
   var bilanOuvert = null;   // `{ fermer(ailleurs) }` du bilan affiché
-  function ouvrirBilan(periode, options) {
-    var o = options || {};
-    if (bilanAAnnoncer && bilanAAnnoncer.periode.cle === periode.cle) repondreAuBilan();   // ouvert d'ailleurs (Bilans) : l'accueil ne l'annonce plus
+  // Ce qu'un bilan montre, en lecture seule. `o` : `{ surFermer, detail }` (`detail` : les écrans de l'année, jamais son film).
+  function vueDuBilan(periode, o) {
     var jeu = null;
     if (periode.type === 'annee' && jeuVisible()) {
       var fj = faits.faitsDuJeuDeLaPeriode(corpus(), periode, new Date());
@@ -3017,10 +3033,7 @@
       vue.trois_d = !/[?&]lecteur=2d(?:&|$)/.test(rechercheAuChargement);
       var moment = new Date(), ba = vue.bilan.avance, bc = vue.bilan.charge;
       vue.medaillesAnnee = faits.medaillesDeLAnnee(corpus(), periode, moment, autresDuBilan());
-      // 24/12/2026 — LE FILM (`annee-film.js`). Fermé (`THConfig.FILM_DE_L_ANNEE_OUVERT`) tant qu'Aurélien ne l'a pas essayé sur son téléphone : `?film=1`
-      // l'ouvre, `?film=essai` aussi en disant sa vitesse à la fin, `?film=0` le ferme.
-      var film = (/[?&]film=(0|1|essai)(?:&|$)/.exec(rechercheAuChargement) || [])[1] || (racine.THConfig && racine.THConfig.FILM_DE_L_ANNEE_OUVERT ? '1' : '0');
-      vue.film = film === '0' ? null : film;
+      vue.film = o.detail ? null : reglageDuFilm();   // 24/12/2026 — LE FILM (`annee-film.js`)
       if (vue.film) vue.repartition = faits.repartitionDesMedailles(corpus(), periode.debut, periode.fin);   // où tombent les médailles : le type de tête
       // 12/12/2026 — l'écran « Winter Arc » : seulement si un contrat existe ET qu'un mouvement a monté (`faits.clotureDeWinterArc`, sinon `null`).
       vue.winterArc = faits.clotureDeWinterArc(corpus(), Profil.winterArcDe(profil), Number(periode.cle), Moteur.jourCivil(moment));
@@ -3036,6 +3049,12 @@
       vue.medailles = faits.medaillesDeLaListe(vue.records);
       vue.surRecords = function () { afficherRecordsDuMois(mois); };
     }
+    return vue;
+  }
+  function ouvrirBilan(periode, options) {
+    var o = options || {};
+    if (bilanAAnnoncer && bilanAAnnoncer.periode.cle === periode.cle) repondreAuBilan();   // ouvert d'ailleurs (Bilans) : l'accueil ne l'annonce plus
+    var vue = vueDuBilan(periode, o);
     // Le retour d'Android ferme le bilan, comme « × » (une garde, comme une feuille) ; elle part avec lui, par quelque chemin qu'il se ferme.
     if (bilanOuvert) bilanOuvert.fermer(true);
     var gardeDuBilan = function () { return { raison: 'bilan', afficher: function () { if (bilanOuvert) bilanOuvert.fermer(); } }; };

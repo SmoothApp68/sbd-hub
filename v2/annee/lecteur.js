@@ -103,7 +103,6 @@
   var DITS = { partage: 'C’est parti.', telechargement: 'Enregistré. Tu le trouves dans tes téléchargements.', a_envoyer: 'Touche encore une fois pour envoyer.', annule: 'Pas envoyé. Il est toujours là.', rien: 'Ça n’a pas marché.' };
   $('envoyer').onclick = function () { if (pret) versLApp('fichier', { nom: pret.nom, data: pret.data }); };
   window.addEventListener('message', function (e) { var m = e.data; if (e.source !== window.parent || !m) return; if (m.film === 'envoye') $('fdit').textContent = DITS[m.issue] || DITS.rien; if (m.film === 'arret') { stop = true; pause(); } });
-  $('suite').hidden = !REGLAGES.suite; $('suite').onclick = function () { versLApp('suite'); };
   $('pimage').onclick = function () { rendre('image'); }; $('pclip').onclick = function () { rendre('clip'); }; $('pfilm').onclick = function () { rendre('film'); };
   $('ferme').onclick = fermer; $('bpart').onclick = $('fpart').onclick = ouvrir; $('revoir').onclick = function () { images = temps = 0; aller(0); };
   $('bson').onclick = function () { if (son) eteindre(); else allumer(); };

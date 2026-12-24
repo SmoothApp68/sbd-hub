@@ -46,7 +46,7 @@ but choisit les écrans.
 
 ## Ce qui ne bouge pas
 
-Le service worker et sa coquille, `three-r160` (déjà là), les écrans d'avant. Winter Arc et « Ton corps » se jouent après le film (« Voir la suite »).
+Le service worker et sa coquille, `three-r160` (déjà là), les écrans d'avant. Winter Arc et « Ton corps » : deltas/2026-12-24-le-film-finit-sur-sa-fin.md.
 `mediabunny.js` est refait avec de quoi écrire une vidéo image par image (`v2-atelier/outils/mediabunny.sh`).
 
 Les deux statues viennent d'un corps MakeHuman (CC0), sculpté pour l'app.

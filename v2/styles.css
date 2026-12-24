@@ -2475,7 +2475,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 /* 12/12/2026 — Winter Arc : le départ du contrat, un fait par ligne ; la phrase est celle de la personne. */
 .bloc-winter .bloc-gris{color:var(--texte-3,var(--texte-2));margin-top:var(--e1,4px)}
 .bloc-winter .winter-ligne{display:flex;justify-content:space-between;gap:var(--e3)}
-.bloc-winter .winter-v{color:var(--texte)}
+.bloc-winter .winter-v{color:var(--texte);white-space:nowrap}
 .bloc-winter .winter-phrase{margin-top:var(--e2);font-style:italic}
 .bloc-winter .principal{display:block;width:100%;margin-top:var(--e3)}
 /* 173 — le mois : le chiffre en héros (Condensed 38 px pour le premier, 26 px pour les suivants). */

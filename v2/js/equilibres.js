@@ -664,7 +664,7 @@
   // rapport), avec `MARGE_DU_COACH` : `(a − marge) / b < seuil` est « sous ». Rien de refait, ou un rapport inconnu : on ne promet pas.
   function seriesDeLaLigne(x) {
     if (Array.isArray(x && x.series)) return seriesDeTravailDe(x);
-    return (Number(x && x.series) || 0) + (Number(x && x.reculs) || 0);
+    return racine.THModele.seriesDeLaLigne(x);
   }
   function correctionCorrige(prep, r) {
     if (!r) return false;

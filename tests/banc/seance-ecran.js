@@ -1205,7 +1205,7 @@ const SETS_IMPORTES = [
         if (typeof l.dossier !== 'string' || l.dossier !== l.dossier.trim() || l.dossier.length < 1 || l.dossier.length > 40) {
           return json(refus('23514', 'blocs_dossier_ok'), 400);
         }
-        if (['lourd', 'mix'].indexOf(l.zone) < 0) return json(refus('23514', 'blocs_zone_ok'), 400);
+        if (['lourd', 'mix', 'hypertrophie'].indexOf(l.zone) < 0) return json(refus('23514', 'blocs_zone_ok'), 400);
         if (!(l.semaines >= 3 && l.semaines <= 6)) return json(refus('23514', 'blocs_semaines_ok'), 400);
         if (!Array.isArray(l.exercices) || !l.exercices.length) return json(refus('23514', 'blocs_exercices_ok'), 400);
         const statut = l.statut || 'en_cours';
@@ -15459,11 +15459,12 @@ const SETS_IMPORTES = [
         h0.fin.tenues === null &&
         sp(h0.fin.paris[0]) === 'Le coach avait fait 6 paris sur ce bloc : 6 ont tenu.',
       JSON.stringify(h0));
+    // 24/12/2026 — profil sans objectif : Hypertrophie après tout bloc (delta « huit écarts », règle 10).
     ok('[C53] le bloc suivant par la règle fixe, sans jargon (sa zone en gras), et ses trois gestes',
-      h0 && h0.fin && sp(h0.fin.suivant) === 'Le suivant : Lourd (3-5) sur tes ' +
+      h0 && h0.fin && sp(h0.fin.suivant) === 'Le suivant : Hypertrophie (9-12) sur tes ' +
         'mouvements à la barre, 4 semaines, décharge la dernière semaine. Les autres exercices gardent leur zone.' &&
-        h0.fin.gras === 'Lourd (3-5)' &&
-        JSON.stringify(h0.fin.gestes) === JSON.stringify(['Commencer le bloc Lourd', 'Ajuster le bloc', 'Arrêter le programme']),
+        h0.fin.gras === 'Hypertrophie (9-12)' &&
+        JSON.stringify(h0.fin.gestes) === JSON.stringify(['Commencer le bloc Hypertrophie', 'Ajuster le bloc', 'Arrêter le programme']),
       JSON.stringify(h0 && h0.fin));
 
     // ── I (53-2 bis). ENTRE LA FIN ET LE CHOIX : rien ne change sans la personne.
@@ -15503,37 +15504,37 @@ const SETS_IMPORTES = [
         JSON.stringify(base.blocs) === avantCarnet.blocs && base.predictions.length === avantCarnet.paris &&
         base.zones.length === avantCarnet.zones, JSON.stringify([iR, base.predictions.length - avantCarnet.paris, base.zones.length - avantCarnet.zones]));
 
-    // ── J. LE CHOIX : « Commencer le bloc Lourd », le bloc proposé tel quel : un pari.
+    // ── J. LE CHOIX : « Commencer le bloc Hypertrophie », le bloc proposé tel quel : un pari.
     await cliquerDossier('Alpha U53', '.cfb-commencer');
     await attendre(2400);
     const blocs53 = base.blocs.filter((b) => b.dossier === 'Alpha U53');
     const nouveau = blocs53.filter((b) => b.statut === 'en_cours')[0];
-    ok('[C53] DISCRIMINANT — « Commencer le bloc Lourd » : l’ancien terminé, le nouveau chaîné (Lourd, mêmes exercices)',
+    ok('[C53] DISCRIMINANT — « Commencer le bloc Hypertrophie » : l’ancien terminé, le nouveau chaîné (Hypertrophie, mêmes exercices)',
       blocs53.length === 2 && blocs53.filter((b) => b.statut === 'termine').length === 1 && !!nouveau &&
-        nouveau.zone === 'lourd' && nouveau.precedent === blocA.id && nouveau.semaines === 4 &&
+        nouveau.zone === 'hypertrophie' && nouveau.precedent === blocA.id && nouveau.semaines === 4 &&
         JSON.stringify(nouveau.exercices) === JSON.stringify(blocA.exercices), JSON.stringify(blocs53));
     const pariP = base.predictions.filter((l) => l.module === 'programme');
     ok('[C53] DISCRIMINANT — le bloc proposé, commencé tel quel, est un pari : module programme, 2 exercices prédits',
       pariP.length === 1 && pariP[0].grandeur === 'exercices_en_progres' && Number(pariP[0].valeur_predite) === 2 &&
         pariP[0].fondement.bloc === (nouveau && nouveau.id) && pariP[0].exercise_slug === null, JSON.stringify(pariP));
     const h1 = await dossier('Alpha U53');
-    ok('[C53] le badge du nouveau bloc : « Bloc Lourd · semaine 1 sur 4 », la carte partie',
-      h1 && sp(h1.badge) === 'Bloc Lourd · semaine 1 sur 4' && h1.fin === null, JSON.stringify(h1));
+    ok('[C53] le badge du nouveau bloc : « Bloc Hypertrophie · semaine 1 sur 4 », la carte partie',
+      h1 && sp(h1.badge) === 'Bloc Hypertrophie · semaine 1 sur 4' && h1.fin === null, JSON.stringify(h1));
 
     // ── K. « AJUSTER LE BLOC » (Delta U53) : le bloc commence, SANS pari.
     const terre = base.blocs.filter((b) => b.dossier === 'Delta U53')[0];
     await cliquerDossier('Delta U53', '.cfb-ajuster');
     await attendre(800);
     const fk = await feuilleP();
-    ok('[C53] « Ajuster le bloc » : la feuille du bloc suivant (Mix, proposé par la règle), réglable',
-      /^Ajuster le bloc/.test(sp(fk.titre)) && fk.champs.zone && fk.champs.zone.choisi === 'Mix (6-8)' &&
+    ok('[C53] « Ajuster le bloc » : la feuille du bloc suivant (Hypertrophie, proposé par la règle), réglable',
+      /^Ajuster le bloc/.test(sp(fk.titre)) && fk.champs.zone && fk.champs.zone.choisi === 'Hypertrophie (9-12)' &&
         fk.champs.zone.libelle === 'Bloc' && fk.bouton === 'Commencer le bloc', JSON.stringify(fk));
     await choisirP('semaines', '3 semaines');
     await validerP();
     const blocsK = base.blocs.filter((b) => b.dossier === 'Delta U53');
     const ajuste = blocsK.filter((b) => b.statut === 'en_cours')[0];
     ok('[C53] DISCRIMINANT (D3) — un bloc ajusté ne porte pas de pari : le bloc commence, aucun pari de programme de plus',
-      blocsK.length === 2 && !!ajuste && ajuste.zone === 'mix' && ajuste.semaines === 3 && ajuste.precedent === terre.id &&
+      blocsK.length === 2 && !!ajuste && ajuste.zone === 'hypertrophie' && ajuste.semaines === 3 && ajuste.precedent === terre.id &&
         base.blocs.filter((b) => b.id === terre.id)[0].statut === 'termine' &&
         base.predictions.filter((l) => l.module === 'programme').length === 1, JSON.stringify([blocsK, base.predictions.filter((l) => l.module === 'programme')]));
 
@@ -15588,7 +15589,18 @@ const SETS_IMPORTES = [
       JSON.stringify([l1 && l1.x, puceL]));
     await abandonner();
 
-    // ── M. L'ARRÊT AVEC UNE CORRECTION DE LA PERSONNE PENDANT LE BLOC (Alpha U53, bloc Lourd).
+    // ── M. L'ARRÊT AVEC UNE CORRECTION DE LA PERSONNE PENDANT LE BLOC (Alpha U53, ajusté en Lourd).
+    // Un bloc Hypertrophie ne pose de zone qu'aux barres dont il connaît la famille (`Moteur.zonesPosees`) : ces barres inventées n'en ont pas.
+    // La personne ajuste donc son bloc en Lourd, qui en pose une à chacune.
+    await cliquerDossier('Alpha U53', '.dossier-badge');
+    await page.click('#feuille-contenu .ajuster-bloc');
+    await page.waitForSelector('#feuille-contenu select[data-champ="zone"]');
+    await choisirP('zone', 'Lourd');
+    await validerP();
+    const ajusteM = base.blocs.filter((b) => b.id === nouveau.id)[0];
+    ok('[C53] DISCRIMINANT — « Ajuster le bloc » en cours : le même bloc passe en Lourd, une ligne de zone par barre',
+      ajusteM.zone === 'lourd' && ajusteM.statut === 'en_cours' && base.zones.filter((l) => l.bloc_id === nouveau.id && l.zone === 'lourd').length === 2,
+      JSON.stringify([ajusteM, base.zones.filter((l) => l.bloc_id === nouveau.id)]));
     await demarrerRoutine('Alpha U53');
     await attendre(1500);
     await page.click('.legende-exo[data-exo="cyc-couche-u53"] .puce-zone');
@@ -18844,6 +18856,7 @@ const SETS_IMPORTES = [
     // ── Coupé au milieu, ou réponse perdue : « Fermer », puis on recommence. Rien ne se double, rien ne se perd.
     const autreFormat = async () => {
       await aller('/profil');
+      await attendreQue(async () => ((await sectionH()) || []).some((l) => l.lib === 'Format de la semaine'));
       await toucherH('Format de la semaine');
       await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .fmt-opt:not(.choisi)')).filter((b) => /Corps entier|Full/i.test(b.textContent))[0].click());
       await attendreQue(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .fmt-opt.choisi')));
@@ -18868,6 +18881,9 @@ const SETS_IMPORTES = [
     await attendreQue(async () => !(await feuilleK()).ouverte);
     await page.reload();
     await autreFormat();
+    const prevuB = (await feuilleK()).cases.filter((x, i) => i % 2 === 1);
+    ok('[R60] K — coupé puis rouvert : « Après » n’invente aucun « (2) » pour une séance déjà écrite', prevuB.length > 0 && prevuB.every((n) => !/\(\d\)$/.test(n)),
+      JSON.stringify([prevuB, duProgramme().map((r) => r.nom)]));
     await clicK('Remplacer mes séances');
     await attendreQue(async () => !(await feuilleK()).ouverte);
     const gardeesB = [].concat(...ROUTINES.filter((r) => r.dossier === 'Anciennes séances' || r.dossier === dossierK)

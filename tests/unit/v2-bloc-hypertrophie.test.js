@@ -61,10 +61,10 @@ describe('221 — la structure d’un bloc Hypertrophie', () => {
 
 describe('221 — après un bloc Hypertrophie', () => {
   test('la carte propose Lourd d’abord, jamais Hypertrophie', () => {
-    expect(M.blocSuivant(bloc()).zone).toBe('lourd');
-    expect(M.blocSuivant(bloc({ zone: 'mix' })).zone).toBe('lourd');
-    expect(M.blocSuivant(bloc({ zone: 'lourd' })).zone).toBe('mix');
-    const c = M.carteFinDeBloc(bloc({ grosse_serie: true }), { exercices: {}, paris: 0, tenus: 0 }, {}, null);
+    expect(M.blocSuivant(bloc(), false, 'les_deux').zone).toBe('lourd');
+    expect(M.blocSuivant(bloc({ zone: 'mix' }), false, 'les_deux').zone).toBe('lourd');
+    expect(M.blocSuivant(bloc({ zone: 'lourd' }), false, 'les_deux').zone).toBe('mix');
+    const c = M.carteFinDeBloc(bloc({ grosse_serie: true }), { exercices: {}, paris: 0, tenus: 0 }, {}, null, false, 'les_deux');
     expect(c.commencer).toBe('Commencer le bloc Lourd');
     expect(c.pourquoi).toBe(M.phraseBlocHypertrophie(true));
     expect(c.pourquoi).toContain('Hypertrophie (9-12)');
@@ -129,7 +129,7 @@ describe('221 — I37 et I114', () => {
     };
     expect(Plan.verifierPlan(Plan.planDeSeance(e), e).erreurs).toEqual([]);
     expect(M.zonesDeBloc('force')).not.toContain('hypertrophie');
-    expect(M.blocSuivant(b).zone).not.toBe('hypertrophie');
+    expect(M.blocSuivant(b, false, 'force').zone).not.toBe('hypertrophie');
   });
   test('I114 : une grosse série hors Hypertrophie', () => {
     expect(verif({ blocs: [bloc({ zone: 'mix', grosse_serie: true })], lignes: [], objectif: 'les_deux', familles: FAM }).join()).toMatch(/I114/);

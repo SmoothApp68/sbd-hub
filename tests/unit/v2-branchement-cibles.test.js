@@ -29,8 +29,8 @@ describe('branchement — Muscle passe par les cibles', () => {
     const ctx = ctxDe(e, null);
     const attendu = T.remplir(G.generer(cat, clone(e)), T.ciblesPour({ objectif: 'muscle', priorites: [] }), { catalogue: cat, entree: e, dureeMin: null, structureDe }).routines;
     expect(JSON.stringify(C.construireLeProgramme(cat, clone(e), ctx)))
-      .toBe(JSON.stringify(T.equilibrerLaSemaine(C.raccourcirEtFondre(C.raccourcirEtFondre(attendu, ctx), ctx),
-        { catalogue: cat, entree: e, cibles: T.ciblesPour({ objectif: 'muscle', priorites: [] }), budgetS: null, exemptes: [] })));
+      .toBe(JSON.stringify(T.ordonnerLesSeances(T.equilibrerLaSemaine(C.raccourcirEtFondre(C.raccourcirEtFondre(attendu, ctx), ctx),
+        { catalogue: cat, entree: e, cibles: T.ciblesPour({ objectif: 'muscle', priorites: [] }), budgetS: null, exemptes: [] }), { catalogue: cat, entree: e })));
   });
   test('construireAvecFaits rend les faits pour Muscle', () => {
     const e = entreeDe({ jours: 2 });
@@ -63,7 +63,7 @@ describe('branchement — les autres buts ne changent pas', () => {
         const tirage = rt.exercices.filter((l) => ['cal_tirage', 'cal_rowing'].includes(l.motif));
         while (trop()) tirage.reduce((a, l) => (l.series > a.series ? l : a)).series--;   // la plus fournie d'abord
       });
-      expect(JSON.stringify(r.routines)).toBe(JSON.stringify(attendu));
+      expect(JSON.stringify(r.routines)).toBe(JSON.stringify(T.ordonnerLesSeances(attendu, { catalogue: cat, entree: e })));   // 24/12/2026 : l'ordre se pose à la fin, partout
       // 24/12/2026 : la Force dit aussi les muscles sans exercice direct (`sans`).
       if (objectif === 'les_deux' || objectif === 'force') expect(Object.keys(r.faits)).toEqual([objectif === 'force' ? 'sans' : 'repere']); else expect(r.faits).toBeNull();
     });

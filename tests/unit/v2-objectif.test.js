@@ -46,10 +46,10 @@ describe('§9.22 — la zone PROPOSÉE du premier bloc suit l’objectif', () =>
     });
   });
 
-  test('le bloc SUIVANT, sans objectif passé (« sans réponse »), garde Mix → Lourd → Mix (D1, 26/11/2026 : voir v2-blocs-par-but)', () => {
+  test('le bloc SUIVANT, sans objectif passé (« sans réponse »), reste en Hypertrophie, comme le premier (24/12/2026, écart 1.18 : voir v2-blocs-par-but)', () => {
     const bloc = (zone) => ({ zone, semaines: 4, exercices: ['a'] });
-    expect(M.blocSuivant(bloc('mix')).zone).toBe('lourd');
-    expect(M.blocSuivant(bloc('lourd')).zone).toBe('mix');
+    expect(M.blocSuivant(bloc('mix')).zone).toBe('hypertrophie');
+    expect(M.blocSuivant(bloc('lourd')).zone).toBe('hypertrophie');
   });
 
   describe('`ouvrirProgramme` (app.js, rejoué)', () => {

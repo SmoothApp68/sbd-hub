@@ -2018,6 +2018,10 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'propositionDeReculs', lecteurs: ['app.js'],
     raison: 'MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent » : une fonction décide qui reçoit la proposition (fiche de spécialité, population) et ' +
       'écrit ses mots et sa reco ; l’app la lit pour la feuille de l’éditeur de routine et ne calcule rien.' },
+  { notion: 'un programme refait garde-t-il la grosse série et ses séries plus légères', pr: 'correctif 24/12/2026',
+    module: 'moteur.js', fonction: 'reculsGardes', lecteurs: ['app.js'],
+    raison: 'Delta « la grosse série gardée » : la porte de la proposition (`reculsPossibles`, `zoneDeLaGrosse`) plus les reps que la table sait charger ; ' +
+      'l’app la passe à `faits.programmeDeduit`, elle ne décide rien.' },
   // 18/12/2026 — « Monter l'effort au fil du bloc » : la montée active et sa clé de réponse.
   { notion: 'la montée d’effort active d’un profil (un bloc en cours dont la réponse est « monter », profil éligible) : une lecture', pr: 'correctif 18/12/2026',
     module: 'moteur.js', fonction: 'monteeDuProfil', lecteurs: ['app.js', 'plan.js'],

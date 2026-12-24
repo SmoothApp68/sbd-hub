@@ -283,7 +283,7 @@ séance de couché de Force (Hypertrophie), jamais une barre liée ; écartée, 
 Lourd devient Mix (Force) ou Hypertrophie (Les deux), la grosse série et ses reculs redeviennent des séries égales. **Une priorité**
 ajoute UNE série à une barre prioritaire — ou UN recul à une grosse série : jamais une seconde grosse série.
 
-**Moins d'un an de pratique** : la même semaine, mais **3 × 5, sans zone, sans reculs, sans prise serrée** (la progression linéaire suffit ;
+**Moins d'un an de pratique** : la même semaine, mais **3 × 5, sans reculs, sans prise serrée** (en Force, les barres portent la zone Lourd depuis le 24/12/2026 ; en Les deux, sans zone) (la progression linéaire suffit ;
 Moesgaard 2022 : la périodisation aide surtout les entraînés) ; **aucune phase**.
 
 **Couche 3 — la phase.** Après la dernière routine écrite, un bloc de **5 semaines, la dernière allégée** (MOTEUR §9.22), sur les barres

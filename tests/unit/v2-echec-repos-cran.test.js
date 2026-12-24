@@ -48,6 +48,13 @@ describe('moteur — l\'échec lit le repos et le cran', () => {
     expect(d.charge.kg).toBeLessThan(125);
     expect(d.fourchette).toEqual([3, 5]);
   });
+  test('⚠️ DISCRIMINANT — tempo lent en cours : les reps en moins viennent de lui, pas de « +1 min » après un vrai repos ; après un repos court, il reste proposé', () => {
+    const o = { reps: 10, vise: 12, bas: 9, haut: 12, reserve: 1, role: 'travail', objectif: 'muscle', barre: false, materiel: 'machine', charge: 50 };
+    const leviers = (plus) => M.reactionAuRate(ctx(Object.assign({}, o, plus))).leviers;
+    expect(leviers({})).toContain('repos');
+    expect(leviers({ tempoLent: true })).not.toContain('repos');
+    expect(leviers({ tempoLent: true, reposReel: 60 })).toContain('repos');
+  });
   test('un cran de machine reste un cran de machine (5 kg) : 100 × 9 à 0 en réserve, visé 10', () => {
     const d = M.reactionAuRate(ctx({ materiel: 'machine', barre: false, pas: 5, charge: 100, reps: 9, vise: 10, bas: 8, haut: 12, objectif: 'muscle', role: 'travail' }));
     expect(d.charge.action).toBe('baisse');

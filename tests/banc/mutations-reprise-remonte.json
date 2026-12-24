@@ -1,0 +1,52 @@
+[
+  {
+    "nom": "reprise-saute-a-la-charge-d-avant",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "return { charge: suivante, fait: {",
+    "nouveau": "return { charge: nombre(c.fondement.retrouve.depuis), fait: {",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-reprise-remonte-en-seance.test.js"
+    ]
+  },
+  {
+    "nom": "reprise-lourd-une-serie",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "if (z.cle !== 'lourd' || enReprise(c)) {",
+    "nouveau": "if (z.cle !== 'lourd') {",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-reprise-remonte-en-seance.test.js"
+    ]
+  },
+  {
+    "nom": "reprise-question-a-la-fin",
+    "fichier": "v2/js/plan.js",
+    "ancien": " || premiereAuCorps(x) || Moteur().enReprise(x.consigne)); }",
+    "nouveau": " || premiereAuCorps(x)); }",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-reprise-remonte-en-seance.test.js"
+    ]
+  },
+  {
+    "nom": "reprise-marche-montee-jugee-ratee",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "var seuil = montee && zoneDuRetour",
+    "nouveau": "var seuil = false && zoneDuRetour",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-reprise-remonte-en-seance.test.js"
+    ]
+  },
+  {
+    "nom": "reprise-essai-rate-oublie",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "var forcee = tentee !== null || (",
+    "nouveau": "var forcee = (",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-reprise-remonte-en-seance.test.js"
+    ]
+  }
+]

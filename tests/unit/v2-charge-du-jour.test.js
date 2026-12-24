@@ -141,6 +141,20 @@ describe('I32 — une séance raccourcie, et un geste du jour qui change la char
     faux.exercices[0].consigne.fondement.recul.vers = 90.5;
     expect(i321(faux).join(' ')).toMatch(/la ligne dit 93 kg, le recul 90.5 kg/);
   });
+  // 24/12/2026 (COA-2) — la carte et les lignes disent les mêmes reps. Avant : « Un cran dessous : 28 kg × 7 », puis trois lignes à 28 kg × 5.
+  test('⚠️ DISCRIMINANT — « un cran dessous » : la carte et les lignes demandent la même chose, que le pari manqué ait visé plus ou moins de reps que la consigne du jour', () => {
+    [[7, 5, 7], [10, 12, 12], [10, 10, 10]].forEach(([pari, vise, attendu]) => {
+      const k = consigne('hypertrophie', 93, vise), faits = { parisRates: { rowing_machine: { n: 2, charge: 93, reps: pari } } };
+      const avant = jouer('rowing_machine', k, faits), apres = jouer('rowing_machine', k, faits, [{ geste: 'paris_cran', slug: 'rowing_machine' }]);
+      expect(avant.x.parisRates.cran).toEqual({ charge: 90.5, reps: attendu });
+      expect(avant.x.parisRates.carte.phrase.replace(/[\u00a0\u202f]/g, ' ')).toContain('90,5 kg × ' + attendu);
+      expect(apres.x.lignes.map((l) => [l.charge, l.vise])).toEqual([[90.5, attendu], [90.5, attendu], [90.5, attendu]]);
+      const de = (q) => T.verifierPlan(q.p, q.e).erreurs.filter((m) => /^I(122|26|2|6) /.test(m));
+      expect([de(avant), de(apres), T.verifierPhrases(avant.p)]).toEqual([[], [], []]);
+      const faux = copie(avant.p); faux.exercices[0].parisRates.cran.reps = vise - 1;
+      expect(T.verifierPlan(faux, avant.e).erreurs.join(' ')).toMatch(/I122 .*moins que la consigne du jour/);
+    });
+  });
   test('« Tenter » après un zéro : la consigne de la séance complète est celle d’avant le plafond', () => {
     const sans = consigne('hypertrophie', 24, 12, { ligne: { charge: 26.5, vise: 8 } });
     const k = consigne('hypertrophie', 24, 12, { etat: 'tenue_apres_zero', fondement: { plafondZero: { charge: 26.5, reste: 1, n: 1, mord: true, sans } } });

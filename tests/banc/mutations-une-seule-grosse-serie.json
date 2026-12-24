@@ -48,5 +48,15 @@
   "unitaires": [
    "tests/unit/v2-une-seule-grosse-serie-phrases.test.js"
   ]
+ },
+ {
+  "nom": "part-de-la-table-avec-la-charge-corrigee",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "sortieR.pctDit = corr !== 0 || plafonnee ? charge / max * 100 : pR;",
+  "nouveau": "sortieR.pctDit = pR;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-recul-max-plan.test.js"
+  ]
  }
 ]

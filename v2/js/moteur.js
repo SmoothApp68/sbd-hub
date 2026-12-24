@@ -16274,6 +16274,8 @@
     if (longue) sortieR.longue = true;
     if (rep) sortieR.repere = rep;
     if (plafonnee) sortieR.plafond = haut;
+    // 24/12/2026 — LA PART DITE est celle de la charge montrée : dès que la correction ou le plafond l'écarte de la table, elle se lit sur elle (85 kg pour un max de 115 : 74 %, pas 79).
+    sortieR.pctDit = corr !== 0 || plafonnee ? charge / max * 100 : pR;
     return sortieR;
   }
 
@@ -16315,9 +16317,9 @@
     return t;
   }
   // 193-5 — les phrases du recul calé sur le max du jour. Chaque chiffre est cité (I26) : `recul`, `recul.grosse`, `recul.max`,
-  // `recul.pct`, `recul.marge`, `recul.reps`, `recul.correction`, `recul.derniere`.
+  // `recul.pct` (la table), `recul.part` (la charge montrée), `recul.marge`, `recul.reps`, `recul.correction`, `recul.derniere`.
   function phraseReculMaxDuJour(charge, pct) {
-    return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(Math.round(pct), regle('recul.pct')) + INSECABLE +
+    return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(Math.round(pct), regle('recul.part')) + INSECABLE +
       '% de ton max aujourd’hui.';
   }
   // 24/12/2026 — les phrases d'une série longue calée sur son repère. `f` : celles du max du jour, plus `repere` (`repereDeSerieLongue`).
@@ -16360,12 +16362,14 @@
       : 'Ta grosse série, ' + enKg(f.grosse, regle('recul.grosse')) + ' × ' + nombreFr(f.grosseReps, regle('recul.reps')) + ' ' +
         margeDite(f.marge) + ', dit que ton max aujourd’hui est d’environ ' + enKg(f.max, regle('recul.max')) + '. Pour ') +
       repsCitees(f.reps, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' +
-      nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '% : ' + enKg(f.charge, regle('recul')) + '.';
+      nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '%';
+    var corr = nombre(f.correction), corrige = corr !== null && corr !== 0;
+    // Corrigée, la charge se dit APRÈS la correction : le pourcentage de la table ne la donne pas.
+    t += corrige ? '.' : DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
     if (f.longue === true) t += ' Sur une série longue, ce pourcentage change beaucoup d’une personne à l’autre' + DEUX_POINTS + 'dès que tu en auras fait une, c’est elle qui compte.';
-    var corr = nombre(f.correction);
-    if (corr !== null && corr !== 0) {
+    if (corrige) {
       var pas = (f.pas || []).length ? f.pas[f.pas.length - 1] : null;
-      var ampleur = nombreFr(Math.round(Math.abs(corr) * 1000) / 10, regle('recul.correction')) + INSECABLE + '% ' + (corr > 0 ? 'de plus' : 'de moins');
+      var ampleur = nombreFr(Math.round(Math.abs(corr) * 1000) / 10, regle('recul.correction')) + INSECABLE + '% ' + (corr > 0 ? 'de plus' : 'de moins') + ', donc ' + enKg(f.charge, regle('recul'));
       if (pas && pas.delta > 0) {
         t += ' Ta dernière série à ' + enKg(pas.charge, regle('recul.derniere')) + ' a fait ' + repsCitees(pas.faites, regle('recul.reps')) +
           ', ' + nombreFr(pas.faites - pas.prevision, regle('recul.reps')) + ' de plus que la table ne le prévoyait pour toi' +

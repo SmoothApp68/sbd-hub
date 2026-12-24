@@ -1582,7 +1582,7 @@
       if (d.charge === null) return d.phrase;
       if (surMesure !== null) return M.phraseReculMesure(surMesure.charge);
       if (surMax !== null && repere !== null) return M.phraseSerieLongue(d.charge);
-      return surMax !== null ? M.phraseReculMaxDuJour(d.charge, surMax.pct) : M.phraseRecul(d.charge, d.ecart);
+      return surMax !== null ? M.phraseReculMaxDuJour(d.charge, surMax.pctDit) : M.phraseRecul(d.charge, d.ecart);
     });
     var phrase = capF.texte;
     if (d.charge !== null) {
@@ -1678,6 +1678,7 @@
       sortie.reculs.mode = 'max_du_jour';
       sortie.reculs.max_du_jour = Math.round(surMesure !== null ? surMesure.max : surMax.max);
       sortie.reculs.pct = Math.round(surMax.pct);
+      sortie.reculs.pctDit = Math.round(surMax.pctDit);
       // 14/12/2026 — le recul fait dont la mesure a recalculé les suivants (I82 le relit).
       if (surMesure !== null) sortie.reculs.mesure = { charge: mesure.charge, reps: mesure.reps, vise: mesure.vise, marge: mesure.marge, max: mesure.max, borne: surMesure.borne === true };
       sortie.reculs.marge = surMax.marge;
@@ -7732,6 +7733,7 @@
       // 193-5 — le recul sur le max du jour : le max (entier), son pourcentage, la marge de la grosse série et celle du recul (2), la correction, la dernière série.
       'recul.max': x.reculs && x.reculs.mode === 'max_du_jour' ? { charge: x.reculs.max_du_jour } : null,
       'recul.pct': x.reculs && x.reculs.mode === 'max_du_jour' ? { valeur: x.reculs.pct } : null,
+      'recul.part': x.reculs && x.reculs.mode === 'max_du_jour' ? { valeur: x.reculs.pctDit } : null,
       'recul.marge': x.reculs && x.reculs.mode === 'max_du_jour' ? { valeurs: [x.reculs.marge, Moteur().RECUL_MARGE_VISEE].concat(x.reculs.mesure ? [x.reculs.mesure.marge] : [], x.reculs.repere && x.reculs.repere.marge !== null ? [x.reculs.repere.marge] : []) }
         : (x.reculs && x.reculs.depart === true && x.reculs.deduit === true ? { valeurs: [x.reculs.margeGrosse, Moteur().RECUL_MARGE_VISEE] } : null),
       // 182 — la fatigue du départ de l'écart (7,5 %) et, pour qui est ménagé, son plancher (10 %), cités quand le départ est tiré de la table.

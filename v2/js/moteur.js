@@ -8796,7 +8796,7 @@
   }
   function sansPalierRetenues(seances, options, zeros, suivies) {
     var o = options || {};
-    var opts = { reglage: o.reglage, equipement: o.equipement, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne };
+    var opts = { reglage: o.reglage, equipement: o.equipement, correction: o.correction || null, salle: o.salle || null };
     var liste = seances || [];
     var ordre = liste.map(function (se, i) { return i; }).filter(function (i) {
       return instant(liste[i] && liste[i].debut) !== null;
@@ -13645,7 +13645,7 @@
       var liste = anterieures(seances || [], avant).filter(function (se) { return Modele().vote(se, 'palier'); });
       if (liste.length < 2) return null;
       var optsZ = { reglage: o.reglage, equipement: o.equipement,
-        corrections: o.correctionsDeZone || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne };
+        corrections: o.correctionsDeZone || null, correction: o.correction || null, salle: o.salle || null };
       // La zone se lit sur la DERNIÈRE séance où la charge a TENU (une série de travail au bas de sa zone), en remontant : jamais sur une séance déjà ratée, qui ferait de la zone d'après celle d'un mauvais jour.
       var tenueSur = function (se) {
         var g = (groupes || []).filter(function (x) { return x && x.seance && instant(x.seance.debut) === instant(se.debut); })[0];
@@ -14205,7 +14205,7 @@
     for (var i = liste.length - 1; i >= 0; i--) {
       if (!Modele().vote(liste[i], 'palier')) continue;
       return zoneDeLaSeance(liste, i, avant, { reglage: o.reglage, equipement: o.equipement,
-        corrections: o.correctionsDeZone || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne });
+        corrections: o.correctionsDeZone || null, correction: o.correction || null, salle: o.salle || null });
     }
     return null;
   }
@@ -14625,7 +14625,7 @@
     // lue À SA FIN, par la même fonction que le report et le compteur.
     var zoneAu = function (liste, i) {
       return zoneDeLaSeance(liste, i, avant, { reglage: o.reglage, equipement: o.equipement,
-        corrections: o.correctionsDeZone || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne });
+        corrections: o.correctionsDeZone || null, correction: o.correction || null, salle: o.salle || null });
     };
     // §20.2 — la référence des dates est `avant`, le début de la séance pour
     // laquelle la consigne est calculée : « mardi » se dit contre elle.

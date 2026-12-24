@@ -222,7 +222,7 @@
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
       explique: explique('Tu veux soulever plus lourd au squat, au développé couché et au soulevé de terre.',
-        'Ces trois mouvements reviennent dans la semaine, surtout en séries courtes et lourdes (3 à 5 reps). Sur ces barres, c’est la charge qui monte, les reps ne changent pas.'),
+        'Si tu as une barre, ces trois mouvements reviennent dans la semaine, surtout en séries courtes et lourdes (3 à 5 reps). Sur ces barres, c’est la charge qui monte, les reps ne changent pas.'),
       annee: SOUS_LA_BARRE,
       repsDuCorps: repsDuCorps(3, 8, 12),
       pistesDeBlocage: true,
@@ -272,8 +272,8 @@
       reculs: 'conseille', effortAuFilDuBloc: true,
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
     forme: fiche(Object.assign({}, NEUTRE, {
-      explique: explique('T’entretenir à la salle, à ton rythme, à tout âge.',
-        'Des machines et des haltères, environ 10 reps, et tu gardes toujours au moins 2 reps en réserve. En général, tout le corps à chaque séance. À partir de 65 ans, un exercice d’équilibre en plus.'),
+      explique: explique('T’entretenir avec la muscu, à ton rythme, à tout âge.',
+        'Des machines, des haltères ou le poids de ton corps, selon ton matériel, environ 10 reps, et tu gardes toujours au moins 2 reps en réserve. En général, tout le corps à chaque séance. À partir de 65 ans, un exercice d’équilibre en plus.'),
       annee: Object.freeze({ suite: ' en mouvement', barre: false }),
       repsDuCorps: repsDuCorps(4, 15, 30),
       reco: { seances: SEANCES_CONSEILLEES.forme },

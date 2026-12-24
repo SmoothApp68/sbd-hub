@@ -29,8 +29,16 @@ test('les fourchettes dites restent celles du programme : le lourd seulement en 
   expect(dit('muscle')).not.toContain('3 à 5');
 });
 
+// Sans matériel, aucune barre, machine ni haltère dans le programme : les phrases ne les promettent pas.
+test('Force et Forme restent vraies sans matériel', () => {
+  expect(Modele.specialiteDe('force').explique.programme.startsWith('Si tu as une barre,')).toBe(true);
+  expect(Modele.specialiteDe('forme').explique.programme).toContain('selon ton matériel');
+  expect(Modele.specialiteDe('forme').explique.qui).not.toContain('à la salle');
+});
+
 test('le questionnaire et la feuille du Profil lisent la même source, sans phrase recopiée', () => {
-  expect(lire('js/questionnaire.js')).toContain('.explique');
+  expect(lire('js/questionnaire.js')).toContain('Profil().optionsDesButs()');
+  expect(lire('js/questionnaire.js')).not.toContain('.explique');
   expect(lire('js/questionnaire.js')).not.toContain('SOUS_OBJECTIF');
   expect(lire('js/app.js')).toContain('Profil.optionsDesButs()');
   expect(lire('js/rendu.js')).not.toContain('Tu veux prendre du muscle');

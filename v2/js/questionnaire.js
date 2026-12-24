@@ -700,14 +700,6 @@
     });
   }
 
-  // Les buts et leurs deux phrases, lues dans la fiche du but (`explique`) : la même source que la feuille du Profil.
-  function optionsDesButs() {
-    return Profil().OBJECTIFS.map(function (o) {
-      var e = Modele().specialiteDe(o.cle).explique;
-      return { cle: o.cle, libelle: o.libelle, sous: e.qui, detail: e.programme };
-    });
-  }
-
   // Ce que le champ affiche : ce qui y est TAPÉ, sinon la valeur déjà connue.
   // `decimal` : le poids (« 84,5 ») passe par le formateur unique des nombres.
   function texteDe(etat, cle, nombre, decimal) {
@@ -894,7 +886,7 @@
         id: BUT, etape: 'Ton but · facultatif',
         titre: 'Ton objectif principal ?',
         voix: null,
-        blocs: [{ type: 'options', cle: 'objectif', valeur: rep.objectif, options: optionsDesButs() }]
+        blocs: [{ type: 'options', cle: 'objectif', valeur: rep.objectif, options: Profil().optionsDesButs() }]
       };
     }
     return {
@@ -902,7 +894,7 @@
       titre: 'Ton objectif principal ?',
       voix: VOIX_PHASE[rep.phase] || null,
       blocs: [
-        { type: 'options', cle: 'objectif', valeur: rep.objectif, options: optionsDesButs() },
+        { type: 'options', cle: 'objectif', valeur: rep.objectif, options: Profil().optionsDesButs() },
         // 225 — « Et tu veux garder… ? » : jusqu'à trois objectifs en entretien (1 à 3 séries dures par semaine). Facultatif.
         { type: 'puces', cle: 'entretien', titre: 'Et tu veux aussi en garder ? Facultatif, trois au plus.', multiple: true,
           valeurs: Profil().entretienValide(rep.entretien, rep.objectif), options: Profil().optionsEntretien({ objectif: rep.objectif }) },

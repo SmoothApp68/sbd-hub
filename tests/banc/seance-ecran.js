@@ -20329,8 +20329,8 @@ const SETS_IMPORTES = [
     ok('[social] DISCRIMINANT — aucune réponse sociale ne porte poids de corps, note, RPE, ressenti ou douleur',
       S.fuites.length === 0 && S.appels.length > 10 && S.sets.some((t) => t.rpe && t.ressenti && t.note) &&
         S.sessions.some((x) => x.note && x.poids_corps_kg), JSON.stringify([S.fuites, S.appels.length]));
-    ok('[social] à 360 px, aucun défilement horizontal : fil, profils (inconnu, sens unique, mutuel), Trouver des amis',
-      largeurs.length === 5 && largeurs.every((l) => l.fen === 360 && l.doc <= l.fen), JSON.stringify(largeurs));
+    ok('[social] à 360 px, aucun défilement horizontal : fil, profils (inconnu, sens unique, mutuel), copie, Trouver des amis',
+      largeurs.length === 6 && largeurs.every((l) => l.fen === 360 && l.doc <= l.fen), JSON.stringify(largeurs));
 
     // ── LA REMISE EN ÉTAT.
     ['profils', 'sessions', 'sets', 'records', 'abonnements', 'blocages', 'reactions'].forEach((k) => { S[k] = []; });

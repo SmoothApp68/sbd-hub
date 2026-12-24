@@ -209,7 +209,7 @@
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
     maxTestMemo = { cle: '', val: {} }; barresTestablesMemo = { cle: '', val: {} }; memoRecapFin = { cle: null, recap: null };
-    jourDesAnnonces = null; bilanAAnnoncer = null; bilanRepondu = false;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
+    jourDesAnnonces = null; bilanAAnnoncer = null; placeRepondue = false;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
     // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
     routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
@@ -2060,7 +2060,6 @@
     rendreEtatSync();
 
     var sem = semaineCourante();
-    rendreNiveauAccueil();
     rendreBoutonParler();
     rendreProchaineSeance();
     demanderLesRoutinesDeLAccueil();
@@ -2861,8 +2860,11 @@
       });
     }
     if (fait) return Rendu.rendreCoachDeLAccueil(noeud, { fait: fait });
-    // 24/12/2026 — un bilan prêt passe avant ce qui peut attendre (la piste, les équilibres). Répondu, la place reste vide jusqu'à la prochaine ouverture.
-    if (bilanRepondu) return Rendu.rendreCoachDeLAccueil(noeud, null);
+    // 24/12/2026 (« Ranger les nouveautés », point 2) — CE QUI PEUT ATTENDRE N'A QU'UNE PLACE, sous la séance du jour, dans cet ordre : nouveau niveau, bilan
+    // prêt, piste, équilibres. Une carte à la fois : répondue, la place reste vide jusqu'à la prochaine ouverture.
+    if (placeRepondue) return Rendu.rendreCoachDeLAccueil(noeud, null);
+    var niveau = niveauDeLAccueil();
+    if (niveau) return Rendu.rendreAnnonceDeNiveau(noeud, niveau);
     var bilan = bilanDeLAccueil();
     if (bilan) return Rendu.rendreBilanDeLAccueil(noeud, bilan);
     var piste = pisteDuJour();
@@ -3142,7 +3144,7 @@
   // séance : elle flottait au-dessus des onglets et couvrait les séries. Elle est notée vue quand la personne RÉPOND (« Voir », « Plus tard », ou le
   // bilan ouvert d'ailleurs), plus à l'affichage : derrière la question d'une reprise ou une séance, elle attend sans se perdre.
   var bilanAAnnoncer = null;    // { periode, texte, avec: les périodes notées avec elle }
-  var bilanRepondu = false;     // la place de l'accueil a servi : la carte suivante vient à la prochaine ouverture
+  var placeRepondue = false;    // la place de l'accueil a servi (un niveau, un bilan) : la carte suivante vient à la prochaine ouverture
   function proposerLeBilan(periode, texte, avec) {
     bilanAAnnoncer = { periode: periode, texte: texte, avec: avec };
     return true;
@@ -3150,15 +3152,14 @@
   function repondreAuBilan() {
     var b = bilanAAnnoncer;
     if (!b) return;
-    bilanAAnnoncer = null; bilanRepondu = true;
+    bilanAAnnoncer = null; placeRepondue = true;
     noterAnnonces(userId(), [b.periode].concat(b.avec));
     if (ecranCourant === 'liste') rendreCoachDeLAccueil();
   }
-  // Ce que l'accueil montre, ou rien : les routines d'abord (la question d'une reprise en dépend et passe devant), jamais à côté de « Nouveau niveau »,
-  // jamais une période répondue entre-temps sur un autre appareil.
+  // Ce que l'accueil montre, ou rien : les routines d'abord (la question d'une reprise en dépend et passe devant), jamais une période répondue entre-temps sur un autre appareil.
   function bilanDeLAccueil() {
     var b = bilanAAnnoncer;
-    if (!b || etatRoutines.code === 'jamais' || etatRoutines.code === 'charge' || annonceDeNiveauPosee() || annonceDejaVue(userId(), b.periode)) return null;
+    if (!b || etatRoutines.code === 'jamais' || etatRoutines.code === 'charge' || annonceDejaVue(userId(), b.periode)) return null;
     return { texte: b.texte, surVoir: function () { ouvrirBilan(b.periode); }, surPlusTard: repondreAuBilan };
   }
   function annoncerLAnnee(uid) {
@@ -3182,7 +3183,7 @@
   var jourDesAnnonces = null;
   function annoncerLesBilans(uid, profilLu) {
     jourDesAnnonces = Moteur.jourCivil(Date.now());
-    bilanAAnnoncer = null; bilanRepondu = false;   // le mois d'une app restée ouverte cesse d'être annoncé après ses 7 jours
+    bilanAAnnoncer = null; placeRepondue = false;   // le mois d'une app restée ouverte cesse d'être annoncé après ses 7 jours
     return quandLeProfilEstLu(uid, profilLu, function () { if (!annoncerLAnnee(uid)) annoncerUnBilan(uid); if (ecranCourant === 'liste') rendreCoachDeLAccueil(); });
   }
   // La suite, une fois le profil lu (ou l'attente passée), et seulement si c'est toujours la même personne.
@@ -23404,23 +23405,23 @@
     poserAnnonceDeNiveau({ de: ch.de, vers: ch.vers, premiere: calcul.premiere, precoce: ch.precoce, sortDuDebutant: ch.sortDuDebutant,
       mouvements: calcul.mouvements.map(function (slug) { return Modele.nomParle(Modele.nommer(index, slug)); }), le: jour });
     poserProfil(champs).catch(function (e) { console.warn('Niveau : l’écriture est restée en attente :', texteErreur(e)); });
-    if (ecranCourant === 'liste') rendreNiveauAccueil();
+    if (ecranCourant === 'liste') rendreCoachDeLAccueil();
   }
   // Le profil du serveur vient d'arriver (`chargerProfil`) : sa lecture est le second fait dont l'évaluation a besoin.
   function niveauSuitLeProfil() { niveauProfilLu = true; evaluerLeNiveau(); }
   function fermerLAnnonceDeNiveau() { if (annonceDeNiveauPosee()) poserAnnonceDeNiveau(null); }
-  function rendreNiveauAccueil() {
-    var cible = $('niveau-accueil');
-    if (!cible) return;
+  // Ce que la place de l'accueil montre du niveau, ou rien. « Annulé » se lit le temps de cette ouverture, puis rend la place.
+  function niveauDeLAccueil() {
     var a = annonceDeNiveauPosee();
-    if (!a) return Rendu.rendreAnnonceDeNiveau(cible, null);
-    if (a.annulee) return Rendu.rendreAnnonceDeNiveau(cible, { annulee: Profil.annonceDeNiveau(a).annule });
-    Rendu.rendreAnnonceDeNiveau(cible, {
+    if (!a) return null;
+    if (a.annulee && !niveauAnnonceEnMemoire) { poserAnnonceDeNiveau(null); return null; }
+    if (a.annulee) return { annulee: Profil.annonceDeNiveau(a).annule };
+    return {
       annonce: Profil.annonceDeNiveau(a),
-      surCompris: function () { poserAnnonceDeNiveau(null); rendreNiveauAccueil(); },
+      surCompris: function () { poserAnnonceDeNiveau(null); placeRepondue = true; rendreCoachDeLAccueil(); },
       surVoir: function () { ouvrirCeQuiChangeDuNiveau(a); },
       surAnnuler: function () { annulerLeNiveau(a); }
-    });
+    };
   }
   function ouvrirCeQuiChangeDuNiveau(a) {
     Rendu.rendreFeuilleNiveau($('feuille-contenu'), { lignes: Profil.lignesDeCeQuiChange(a, Profil.objectifDe(profil || {})), surFermer: fermerVoile });
@@ -23430,7 +23431,7 @@
   // mois) ; un fait remplace la carte.
   function annulerLeNiveau(a) {
     poserAnnonceDeNiveau({ de: a.de, vers: a.vers, precoce: a.precoce, annulee: true });
-    rendreNiveauAccueil();
+    rendreCoachDeLAccueil();
     poserProfil(Object.assign(a.precoce ? { debutant_fin: null } : { anciennete: a.de || null }, { anciennete_choisie_le: jourDuJour() }))
       .catch(function (e) { console.warn('Niveau : l’annulation est restée en attente :', texteErreur(e)); });
   }

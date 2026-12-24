@@ -15611,7 +15611,19 @@ const SETS_IMPORTES = [
       JSON.stringify([l1 && l1.x, puceL]));
     await abandonner();
 
-    // ── M. L'ARRÊT AVEC UNE CORRECTION DE LA PERSONNE PENDANT LE BLOC (Alpha U53, bloc Lourd).
+    // ── M. L'ARRÊT AVEC UNE CORRECTION DE LA PERSONNE PENDANT LE BLOC (Alpha U53, ajusté en Lourd).
+    // Un bloc Hypertrophie ne pose de zone qu'aux barres dont il connaît la famille (`Moteur.zonesPosees`) : ces barres inventées n'en ont pas.
+    // La personne ajuste donc son bloc en Lourd, qui en pose une à chacune.
+    await cliquerDossier('Alpha U53', '.dossier-badge');
+    await attendre(800);
+    await page.click('#feuille-contenu .ajuster-bloc');
+    await attendre(500);
+    await choisirP('zone', 'Lourd');
+    await validerP();
+    const ajusteM = base.blocs.filter((b) => b.id === nouveau.id)[0];
+    ok('[C53] DISCRIMINANT — « Ajuster le bloc » en cours : le même bloc passe en Lourd, une ligne de zone par barre',
+      ajusteM.zone === 'lourd' && ajusteM.statut === 'en_cours' && base.zones.filter((l) => l.bloc_id === nouveau.id && l.zone === 'lourd').length === 2,
+      JSON.stringify([ajusteM, base.zones.filter((l) => l.bloc_id === nouveau.id)]));
     await demarrerRoutine('Alpha U53');
     await attendre(1500);
     await page.click('.legende-exo[data-exo="cyc-couche-u53"] .puce-zone');

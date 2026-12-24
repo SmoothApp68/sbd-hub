@@ -20,7 +20,7 @@ simulés, 657 ne changeaient pas quand la personne choisissait une priorité, et
   des tractions prennent sa place.
 - **Le repère par séance** (I301, 11 séries par muscle) reste au-dessus : avec un front lever, un jour Haut à 4 séances rend une série de tractions (4 au lieu de 5).
 - **La figure s'ajoute au tirage en reps, elle ne le remplace pas** : ce sont les séries en reps qui restent vers 18. Une tenue courte sous son maximum compte pour une série dans
-  le total du dos (une seule façon de compter dans l'app), donc plus de tenues font monter ce total et la phrase « ta semaine compte déjà N séries » le dit. Seul effet sur les tractions : le repère de
+  le total du dos (une seule façon de compter dans l'app), donc plus de tenues font monter ce total et la phrase « ta semaine compte déjà N séries » le dit. Seul effet sur le tirage : le repère de
   11 par séance ci-dessus.
 - **À la maison sans barre de traction** : même forme, le tirage à l'élastique. Sans aucun tirage faisable : corps entier, 4 séances au plus, et l'app le dit.
 - **De 3 à 4 séances** : débutant, 18 à 19 séries de tirage et 18 de poussée avant comme après, séances plus courtes. Plus d'un an, 18 et 18 aussi, avec mollets et tronc en plus.

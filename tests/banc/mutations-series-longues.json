@@ -56,8 +56,8 @@
  {
   "nom": "non-marquee-ignoree",
   "fichier": "v2/js/moteur.js",
-  "ancien": "if (!M.estRecul(x) && M.estTravail(x) && kg !== null",
-  "nouveau": "if (false && kg !== null",
+  "ancien": "if (!longues.length) longues = longuesNonMarquees(",
+  "nouveau": "if (false) longues = longuesNonMarquees(",
   "unitaires": [
    "tests/unit/v2-series-longues.test.js"
   ]
@@ -80,7 +80,67 @@
    "tests/unit/v2-series-longues.test.js"
   ]
  },
- {"nom":"derniere-seance-seule","fichier":"v2/js/moteur.js","ancien":"if (garde.exacte) break;","nouveau":"break;","unitaires":["tests/unit/v2-series-longues.test.js"]},
- {"nom":"jamais-exacte","fichier":"v2/js/moteur.js","ancien":"if (garde.exacte) break;","nouveau":"","unitaires":["tests/unit/v2-series-longues.test.js"]},
- {"nom":"grosse-a-88-reps","fichier":"v2/js/moteur.js","ancien":"if (!(q.reps >= 1) || !(q.vise > g.reps)) return;","nouveau":"if (!(q.reps >= 1)) return;","unitaires":["tests/unit/v2-series-longues.test.js"]}
+ {
+  "nom": "derniere-seance-seule",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (garde.exacte) break;",
+  "nouveau": "break;",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "jamais-exacte",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (garde.exacte) break;",
+  "nouveau": "",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "grosse-a-88-reps",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (!(q.reps >= 1) || !(q.vise > g.reps)) return;",
+  "nouveau": "if (!(q.reps >= 1)) return;",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "montee-prise",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "apres = false, vues = []",
+  "nouveau": "apres = true, vues = []",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "finition-prise",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "return q.charge === choix.charge; });",
+  "nouveau": "return true; });",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "note-de-la-derniere-perdue",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (ms !== null) total = Math.max",
+  "nouveau": "if (false) total = Math.max",
+  "unitaires": [
+   "tests/unit/v2-series-longues.test.js"
+  ]
+ },
+ {
+  "nom": "recul-aux-memes-reps",
+  "fichier": "v2/js/generateur.js",
+  "ancien": "if (o.reculs > 0 && !(o.reps_recul > o.reps))",
+  "nouveau": "if (false)",
+  "unitaires": [
+   "tests/unit/v2-grosse-serie-gardee.test.js"
+  ]
+ }
 ]

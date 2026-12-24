@@ -102,3 +102,12 @@ describe('Le programme refait', () => {
     expect(Mo.raccourcirRoutine(st, total - 6, [], { sansSuperset: true }).journal.map((x) => x.quoi)[0]).toBe('recul');
   });
 });
+
+test('⚠️ le plafond de la charnière ramène grosse série et séries longues aux mêmes reps : des séries égales, jamais « 1 × 8 et 1 recul × 8 »', () => {
+  const l = (slug, reps, longues) => G.habiller(cat, { exercise_slug: slug, series: 1, reps: reps, reculs: 2, reps_recul: longues }, {});
+  const s = l('souleve_de_terre_barre', 8, 15);
+  expect([s.series, s.reps, s.reculs]).toEqual([3, 8, undefined]);
+  const f = l('souleve_de_terre_barre', 4, 15);
+  expect([f.series, f.reps, f.reculs, f.reps_recul]).toEqual([1, 4, 2, 8]);
+  expect(l(COUCHE, 8, 15).reculs).toBe(2);
+});

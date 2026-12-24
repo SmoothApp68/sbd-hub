@@ -16065,6 +16065,18 @@
   // Une séance où la grosse série ou les séries longues sont restées à 0 rep ne dit pas de combien : on lit celle d'avant. UNE CIBLE TENUE SANS SAVOIR CE QU'IL RESTAIT DIT « AU MOINS »
   // (`exacte: false`) : on garde le meilleur des dernières séances jusqu'à une mesure exacte (une cible manquée, ou un effort noté à 2 au plus). Une charge tapée de travers (7,5 pour 27,5) ou un
   // jour léger ne rabaisse donc pas la suite.
+  // Les séries longues d'une séance sans recul marqué : seulement APRÈS la grosse série (avant elle, c'est une montée : 20 kg × 15), à la charge dont les reps sont les plus proches de la
+  // visée (une finition à 30 reps ne dit pas ce qu'on tient à 20).
+  function longuesNonMarquees(series, grosse, vise) {
+    var M = Modele(), apres = false, vues = [], choix = null;
+    (series || []).forEach(function (x) {
+      var kg = nombre(x.charge_kg), n = nombre(x.reps);
+      if (x === grosse.serie) { apres = true; return; }
+      if (apres && !M.estRecul(x) && M.estTravail(x) && kg !== null && kg > 0 && kg < grosse.charge && n > grosse.reps && estSerieLongue(n)) vues.push({ charge: kg, reps: n, vise: n, serie: x });
+    });
+    vues.forEach(function (q) { if (choix === null || Math.abs(q.reps - vise) < Math.abs(choix.reps - vise)) choix = q; });
+    return vues.filter(function (q) { return q.charge === choix.charge; });
+  }
   function repereDeSerieLongue(pool, reps) {
     var P = Palier(), M = Modele(), repere = null, lues = 0;
     for (var i = 0; i < (pool || []).length && lues < RECUL_CORRECTION_SEANCES; i++) {
@@ -16072,16 +16084,18 @@
       if (g === null || !(g.reps >= 1)) continue;
       var c = l.cible !== null ? l.cible : nombre(reps);
       var longues = estSerieLongue(c) ? l.reculs.map(function (q) { return { charge: q.charge, reps: q.reps, vise: c, serie: q.serie }; }) : [];
-      pool[i].series.forEach(function (x) {
-        var kg = nombre(x.charge_kg), n = nombre(x.reps);
-        if (!M.estRecul(x) && M.estTravail(x) && kg !== null && kg > 0 && kg < g.charge && n > g.reps && estSerieLongue(n)) longues.push({ charge: kg, reps: n, vise: n, serie: x });
-      });
+      if (!longues.length) longues = longuesNonMarquees(pool[i].series, g, nombre(reps));
       var mg = P.reserveDeSerie(g.serie);
       var max = g.charge / (pctDuMaxEnSerieLongue(g.reps, mg === null ? RESERVE_SUPPOSEE_DES_RECULS : mg) / 100), garde = null;
-      longues.forEach(function (q) {
+      longues.forEach(function (q, j) {
         if (!(q.reps >= 1) || !(q.vise > g.reps)) return;   // une « grosse série » à plus de reps que la visée n'en est pas une (30 kg × 88, tapé pour 8)
         var m = P.reserveDeSerie(q.serie), tenue = q.reps >= q.vise;
         var total = m !== null ? q.reps + m : tenue ? Math.max(q.reps, q.vise + RECUL_MARGE_VISEE) : q.reps;
+        // Sans note, une série en avait au moins autant qu'une série faite APRÈS elle à la même charge : l'app ne demande l'effort que sur la dernière.
+        if (m === null) longues.slice(j + 1).forEach(function (s) {
+          var ms = s.charge === q.charge ? P.reserveDeSerie(s.serie) : null;
+          if (ms !== null) total = Math.max(total, s.reps + ms);
+        });
         var part = q.charge / (pctDuMaxEnSerieLongue(total, 0) / 100) / max;
         if (garde === null || part < garde.part) garde = { part: part, exacte: m === null ? !tenue : m <= RECUL_MARGE_VISEE, charge: q.charge, reps: q.reps, marge: m, vise: q.vise, grosse: g.charge, grosseReps: g.reps };
       });

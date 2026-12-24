@@ -96,6 +96,27 @@ describe('Une série longue faite est le repère', () => {
     expect(charge(12, [faute, avant], { kg: 32.5 })).toBe(charge(12, [avant], { kg: 32.5 }));
     expect(charge(12, [faute], { kg: 32.5 })).toBe(charge(12, null, { kg: 32.5 }));
   });
+  test('⚠️ DISCRIMINANT — une montée « travail », avant la grosse série, n’est jamais le repère ; une finition plus longue non plus', () => {
+    const G = serie(100, 5, null, 'reste_2'), L = serie(60, 20, 'recul', 'reste_2');
+    expect(charge(20, [fois([serie(20, 15), G, L], 20)])).toBe(60);
+    expect(charge(20, [fois([serie(20, 15), G], 20)])).toBe(charge(20));
+    expect(charge(20, [fois([G, L, serie(30, 30)], 20)])).toBe(60);
+    expect(charge(20, [fois([serie(20, 15), G, serie(60, 20), serie(30, 30)])])).toBe(60);
+    expect(charge(12, [fois([serie(20, 12), serie(60, 8, null, 'reste_2'), serie(45, 12, 'recul'), serie(45, 12, 'recul')], 12)], { kg: 60, reps: 8, zone: 'mix' })).toBe(45);
+  });
+  test('⚠️ DISCRIMINANT — « 3 ou plus » noté sur la dernière série seulement fait monter, comme noté sur les deux', () => {
+    const suite = (premiere) => {
+      const h = [], c = [];
+      for (let i = 0; i < 6; i++) {
+        const k = charge(20, h.length ? h : null);
+        c.push(k);
+        h.unshift(fois([serie(100, 5, null, 'reste_2'), serie(k, 20, 'recul', premiere), serie(k, 20, 'recul', 'reste_3_plus')], 20));
+      }
+      return c;
+    };
+    expect(suite(null)).toEqual(suite('reste_3_plus'));
+    expect(suite(null)[5]).toBeGreaterThan(suite(null)[0]);
+  });
   test('une séance restée à 0 rep ne dit pas de combien : on lit celle d’avant', () => {
     const bonne = fois([serie(100, 5, null, 'reste_2'), serie(60, 20, 'recul', 'reste_2')], 20);
     expect(charge(20, [fois([serie(110, 0), serie(100, 1, 'recul', 'reste_0')], 20), bonne])).toBe(60);

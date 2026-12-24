@@ -160,6 +160,13 @@ describe('174 — le plan : la carte, le refus, l\'acceptation', () => {
     expect(d.p.exercices[0].consigne.fondement.approchee).toBeUndefined();
     sansErreur(d);
   });
+  test('« Pourquoi » dit la série de moins acceptée, pas « tu en as retiré » ; une de plus en moins, c\'est la personne', () => {
+    const garder = (k) => (se) => Object.assign({}, se, { exercices: se.exercices.map((x) => Object.assign({}, x, { routine_exercise_id: 're-1', series: x.series.slice(0, k) })) });
+    const dit = (k) => decor({ seance: 'S2', debut: '2026-11-03T10:00:00+00:00', compteur: 13, marches: [marche('alleger', 'acceptee', '2026-10-29', 12, 'S1')],
+      compteurs: [{ seance: 'S1', jour: '2026-10-29', exercice: 'curl', compteur: 12 }], geste: garder(k) }).p.exercices[0].pourquoi.series;
+    expect(plat(dit(2))).toBe('Ta routine compte 3 séries pour cet exercice ; la série de moins que tu as acceptée en laisse 2.');
+    expect(plat(dit(1))).toBe('Ta routine compte 3 séries pour cet exercice ; tu en as retiré 2 dans la séance.');
+  });
   test('DISCRIMINANT — une série VALIDÉE n\'est jamais retirée', () => {
     const oui = marche('alleger', 'acceptee', '2026-10-29', 12, 'S1');
     const d = decor({ seance: 'S2', debut: '2026-11-01T10:00:00+00:00', compteur: 13, marches: [PLUS, DEG, oui],

@@ -1,0 +1,62 @@
+[
+  {
+    "nom": "routine-sans-les-legeres",
+    "fichier": "v2/js/plan.js",
+    "ancien": "routine: baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]),",
+    "nouveau": "routine: nombre(seriesRoutine[slug]),",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "seance-sans-les-legeres",
+    "fichier": "v2/js/plan.js",
+    "ancien": "(x.lignes || []).filter(ligneDeTravailPrevue).length + legeresX;",
+    "nouveau": "(x.lignes || []).filter(ligneDeTravailPrevue).length;",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "legeres-jamais-dites",
+    "fichier": "v2/js/moteur.js",
+    "ancien": "var dont = l === null || l < 1 ? ''",
+    "nouveau": "var dont = true ? ''",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "peu-de-temps-toujours",
+    "fichier": "v2/js/plan.js",
+    "ancien": "peuDeTemps: seriesDuRaccourci(e.raccourci, slug) === tSeries",
+    "nouveau": "peuDeTemps: !!e.raccourci",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  },
+  {
+    "nom": "alleger-toujours",
+    "fichier": "v2/js/plan.js",
+    "ancien": "allege: !!x.consigne.alleger && x.consigne.alleger.series + legeresX === tSeries",
+    "nouveau": "allege: !!x.consigne.alleger",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-alleger.test.js"
+    ]
+  },
+  {
+    "nom": "legeres-de-la-seance-en-routine",
+    "fichier": "v2/js/plan.js",
+    "ancien": "legeres: deRoutineX ? nombre(reculsRoutine[slug]) : legeresX,",
+    "nouveau": "legeres: legeresX,",
+    "banc": "aucun",
+    "unitaires": [
+      "tests/unit/v2-pourquoi-series.test.js"
+    ]
+  }
+]

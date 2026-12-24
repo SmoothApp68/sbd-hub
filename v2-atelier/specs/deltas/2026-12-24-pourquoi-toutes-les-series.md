@@ -1,0 +1,23 @@
+# « Pourquoi » compte toutes tes séries, les plus légères comprises
+
+Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 19/12/2026 — d'où vient le nombre de séries »)
+
+**Le défaut.** Une routine avec une grosse série puis trois plus légères disait « Ta routine compte 1 série pour cet exercice » : la personne en voit quatre. Le compte lu
+(`seriesRoutine`) exclut les séries plus légères, et la phrase ne disait jamais qu'elles existent. Rejoué sur 24 vies simulées : 108 phrases sur 7 782. Au même endroit, 25 phrases disaient
+« tu en as retiré 2 dans la séance » quand c'était « J'ai peu de temps » ou la série de moins acceptée sur l'exercice.
+
+**La règle.** La phrase compte ce que la personne voit, et l'écart nomme ce qui l'a fait.
+
+| Cas | Ce que la personne lit |
+|---|---|
+| La séance suit la routine | « Ta routine compte 4 séries pour cet exercice, dont 3 plus légères. » |
+| Hors routine | « Cet exercice n'est pas dans ta routine : ta séance compte 4 séries de travail, dont 3 plus légères. » |
+| « J'ai peu de temps » a coupé | « … ; tu as peu de temps : cette séance en garde 2. » |
+| Série de moins acceptée (« Alléger », zone muscle) | « … ; la série de moins que tu as acceptée en laisse 2. » |
+| La personne en retire elle-même | « … ; tu en as retiré une dans la séance. » (inchangé) |
+
+- La routine et la séance se comparent avec la même somme (`baseDeDecharge` : séries et séries plus légères). Passer des séries égales en plus légères dans la séance ne se lit plus « tu en as retiré 3 ».
+- Un geste du coach n'est nommé que si le compte de la séance est le sien ; un autre compte vient de la personne.
+- `seriesRoutine` garde son sens (sans les plus légères) pour la série de plus, la série de moins, « alléger », G7 et I32. Aucune consigne, aucune charge, aucun nombre de séries ne change.
+
+Tests : `tests/unit/v2-pourquoi-series.test.js`, `tests/unit/v2-alleger.test.js` ; mutations : `tests/banc/mutations-pourquoi-toutes-les-series.json`.

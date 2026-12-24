@@ -1936,9 +1936,17 @@
   // Lot F, A1 (I241) — `famille` : la barre de l'exercice (`familleDeLExercice`), ou `null`.
   // 02/12/2026 (décision 134) — LA BASE DE LA DÉCHARGE : les séries de travail de la routine, reculs compris (`seriesRoutine` + `reculsRoutine`).
   // `seriesRoutine` seul reste le compte des cinq autres règles (série de plus, de moins, « alléger », G7, I32) : on ne l'élargit pas.
+  // 24/12/2026 — la ligne « Séries » du « Pourquoi » lit la même somme : la personne voit toutes ses séries.
   function baseDeDecharge(series, reculs) {
     var n = nombre(series), r = nombre(reculs);
     return n === null ? null : n + (r !== null && r > 0 ? r : 0);
+  }
+  // 24/12/2026 — les séries (plus légères comprises) que « J'ai peu de temps » laisse à un exercice, ou `null` quand la coupe ne lui en a pris aucune.
+  function seriesDuRaccourci(raccourci, slug) {
+    var rc = raccourci || {}, compte = function (x) { return (x.tr || 0) + (x.rec || 0); };
+    var i = (rc.complet || []).map(function (x) { return x && x.slug; }).indexOf(slug);
+    var garde = i >= 0 ? (rc.raccourcie || [])[i] : null;
+    return garde && compte(garde) < compte(rc.complet[i]) ? compte(garde) : null;
   }
 
   function planDExercice(exo, iExo, consigneDuSlug, paris, seanceId, reglage, suite, debut, materiel, phase, allegee, seriesRoutine, marche, routinePlus, fini, precedent, objectif, allege, moins, reculPrec, porteCtx, protegee, famille, decalage, grosse, prises, rateMuet) {
@@ -3201,11 +3209,15 @@
         // 19/12/2026 — D'OÙ VIENT LE NOMBRE DE SÉRIES : une ligne du « Pourquoi », rédigée sous capture (I26). Un fait : la routine le fixe (ou la
         // séance, hors routine) ; la ligne dit aussi la série de plus, la série de moins, la semaine allégée ou les séries ajoutées / retirées.
         x.series = null;
+        // 24/12/2026 — les séries plus légères y sont (la personne les voit), et l'écart nomme ce qui l'a fait : une série de moins acceptée ou
+        // « J'ai peu de temps » se lisait « tu en as retiré ». Un compte différent de celui du geste vient de la personne : la phrase d'avant.
         if (x.pourquoi && x.consigne) {
-          var tSeries = (x.lignes || []).filter(ligneDeTravailPrevue).length;
-          var fSeries = { deRoutine: !!exo.routine_exercise_id, seance: tSeries,
-            routine: Object.prototype.hasOwnProperty.call(seriesRoutine, slug) ? Number(seriesRoutine[slug]) : null,
-            plus: !!x.consigne.serieDePlus, moins: !!x.consigne.serieDeMoins, allegee: !!x.consigne.allegee, reprise: !!x.consigne.retourSeries };
+          var deRoutineX = !!exo.routine_exercise_id, legeresX = (x.lignes || []).filter(function (l) { return l.type === 'recul'; }).length;
+          var tSeries = (x.lignes || []).filter(ligneDeTravailPrevue).length + legeresX;
+          var fSeries = { deRoutine: deRoutineX, seance: tSeries, routine: baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]),
+            legeres: deRoutineX ? nombre(reculsRoutine[slug]) : legeresX,
+            plus: !!x.consigne.serieDePlus, moins: !!x.consigne.serieDeMoins, allegee: !!x.consigne.allegee, reprise: !!x.consigne.retourSeries,
+            allege: !!x.consigne.alleger && x.consigne.alleger.series + legeresX === tSeries, peuDeTemps: seriesDuRaccourci(e.raccourci, slug) === tSeries };
           var capSe = Voix().capturer(function () { return Moteur().pourquoiSeries(fSeries); });
           if (capSe.texte) {
             x.pourquoi.series = capSe.texte;
@@ -7560,6 +7572,7 @@
     if (x.series && x.series.fait) {
       var fs0 = x.series.fait;
       nbSeries.push(fs0.seance);
+      if (typeof fs0.legeres === 'number') nbSeries.push(fs0.legeres);
       if (typeof fs0.routine === 'number' && isFinite(fs0.routine)) { nbSeries.push(fs0.routine); nbSeries.push(Math.abs(fs0.seance - fs0.routine)); }
     }
     ((x.entete && x.entete.segments) || []).forEach(function (sg) { nbSeries.push(sg.nombre); });

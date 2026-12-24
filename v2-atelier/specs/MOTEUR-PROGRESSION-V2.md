@@ -5066,11 +5066,11 @@ Une décision ne s'efface jamais en silence (doctrine) : après « Revenir à de
 
 ## Delta du 19/12/2026 — d'où vient le nombre de séries (« Pourquoi »)
 
-Décision d'Aurélien (19/12, « tant que c'est expliqué dans Pourquoi, c'est bon ») : le nombre de séries de travail d'un exercice vient de la routine, jamais du coach, et le « Pourquoi » le dit, comme il dit la zone (193-3). UNE fonction, `Moteur.pourquoiSeries({ deRoutine, routine, seance, plus, moins, allegee })`, lue par `planDeSeance` (`x.pourquoi.series`, `x.series`, rédigée sous capture, I26) et posée par la feuille après la ligne de la zone. Des FAITS, aucun calcul de plus : la routine = `seriesRoutine` figé avec la consigne (reculs exclus), la séance = les lignes de travail du plan, `deRoutine` = `routine_exercise_id` de la ligne d'exercice (un remplaçant ou un exercice ajouté n'en a pas).
+Décision d'Aurélien (19/12, « tant que c'est expliqué dans Pourquoi, c'est bon ») : le nombre de séries de travail d'un exercice vient de la routine, jamais du coach, et le « Pourquoi » le dit, comme il dit la zone (193-3). UNE fonction, `Moteur.pourquoiSeries({ deRoutine, routine, seance, legeres, plus, moins, allegee, reprise, allege, peuDeTemps })`, lue par `planDeSeance` (`x.pourquoi.series`, `x.series`, rédigée sous capture, I26) et posée par la feuille après la ligne de la zone. Des FAITS, aucun calcul de plus : la routine = `seriesRoutine` + `reculsRoutine`, figés avec la consigne, la séance = les lignes de travail du plan, plus légères comprises (24/12), `deRoutine` = `routine_exercise_id` de la ligne d'exercice (un remplaçant ou un exercice ajouté n'en a pas).
 
-- `Ta routine compte N séries pour cet exercice.` quand la séance suit la routine.
+- `Ta routine compte N séries pour cet exercice.` quand la séance suit la routine ; les séries plus légères y sont, « dont 3 plus légères » (delta `2026-12-24-pourquoi-toutes-les-series.md`).
 - Plus de lignes que la routine : « la série de plus que tu as acceptée en fait N » si une série de plus est en cours, sinon « tu en as ajouté une / K dans la séance ».
-- Moins de lignes : « la semaine allégée en garde N », « tu as choisi une série de moins jusqu'à la fin de ta sèche : N », sinon « tu en as retiré … dans la séance ».
+- Moins de lignes : « la semaine allégée en garde N », « tu as choisi une série de moins jusqu'à la fin de ta sèche : N », « la série de moins que tu as acceptée en laisse N », « tu as peu de temps : cette séance en garde N », sinon « tu en as retiré … dans la séance ».
 - Hors routine : « Cet exercice n'est pas dans ta routine : ta séance compte N séries de travail. »
 
 Aucun invariant de plus (I26 relit les chiffres : la règle `series` de `sourcesDeLExercice` porte la séance, la routine et l'écart). Aucune consigne, aucune charge ne change. Test : `tests/unit/v2-pourquoi-series.test.js`.

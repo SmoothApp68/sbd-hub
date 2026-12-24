@@ -12,6 +12,19 @@ const jouer = (bac, noms, rendre) => new Function(...Object.keys(bac), noms.map(
 const muet = jest.spyOn(console, 'warn').mockImplementation(() => {});
 afterAll(() => muet.mockRestore());
 
+test('L41 — signaler depuis un commentaire : « Fermer » et le retour du téléphone ramènent aux commentaires', () => {
+  document.body.innerHTML = '<div id="feuille-contenu"></div>';
+  const suite = []; let cran = null;
+  const bac = { Rendu: window.THRendu, Social, $: (i) => document.getElementById(i), fermerVoile: () => suite.push('ferme'), ouvrirVoile() {}, poserCran: (f) => { cran = f; } };
+  const ouvrir = jouer(bac, ['ouvrirFeuilleSignalement'], 'ouvrirFeuilleSignalement');
+  ouvrir({ pseudo: 'tom' }, { autre: 't', pseudo: 'tom' }, { commentaire: { id: 'c' }, retour: () => suite.push('commentaires') });
+  cran();
+  expect(suite).toEqual(['ferme', 'commentaires']);
+  cran = null;
+  ouvrir({ pseudo: 'tom' }, { autre: 't', pseudo: 'tom' });
+  expect(cran).toBeNull();
+});
+
 describe('« Bloquer » l’auteur d’un message (SOC-1)', () => {
   async function bloquer(lui, socialProfil) {
     document.body.innerHTML = '<div id="feuille-contenu"></div>';

@@ -1220,7 +1220,7 @@
         // 119 (E12) — le cardio et les sorties (des séries de travail qui ne sont pas de la musculation) : ce qui a été
         // fait, dans sa mesure (`faitDeLExercice` → `Modele.formatMesure`).
         cardio: ordre.filter(function (slug) {
-          return exosFaits.indexOf(slug) < 0 && parSlug[slug].some(function (x) { return Modele.estTravail(x); });
+          return exosFaits.indexOf(slug) < 0 && parSlug[slug].some(function (x) { return Modele.compteAuVolume(x); });
         }).map(function (slug) { return { slug: slug, nom: nomDe(slug), fait: faitDeLExercice(parSlug[slug]) }; }),
         records: recordsDuJour(c, seance, { avecPhrase: true }),
         mieux: mieuxDuJour(c, seance),
@@ -2983,6 +2983,15 @@
       return { genre: champ === 'reps' && n !== null ? 'reps_invalides' : (n === null ? 'illisible' : (champ === 'charge_kg' ? 'charge_negative' : 'valeur_negative')), champ: champ, refus: true, texte: dit, boutons: [] };
     }
 
+    // 23/12/2026 — UNE DISTANCE DE 0 N'EXISTE PAS (`BORNES_DES_COLONNES`) : tue, elle laissait la case vide et le ✓ prenait le chiffre gris.
+    // Jugée à la sortie de la case, jamais pendant la frappe (« 0 » commence « 0,5 »). Les champs en plus se taisent : 0 étage, c'est aucun.
+    function refusDeBorne(champ, valeur) {
+      var c = Modele.champDeMesure(champ), n = Modele.lireNombre(valeur);
+      if (!c || c.saisie !== 'nombre' || c.facultatif || n === null || n < 0) return null;
+      if (Modele.borneDeColonne(c.cle, Math.round(n * c.facteur)) !== null) return null;
+      return { genre: 'hors_borne', champ: champ, refus: true, texte: 'Pas de 0 ici.', boutons: [] };
+    }
+
     function vraisemblanceDeLaSerie(saisie, contexte) {
       var s = saisie || {}, c = contexte || {};
       var reps = nombreOuNul(s.reps), charge = nombreOuNul(s.charge);
@@ -3435,7 +3444,7 @@
       nomsDesRecordsDeLaSeance: nomsDesRecordsDeLaSeance,
       nomsDesRecordsDuJournal: nomsDesRecordsDuJournal,
       donneesDuRecordAPartager: donneesDuRecordAPartager,
-      vraisemblanceDeLaSerie: vraisemblanceDeLaSerie, refusDeSaisie: refusDeSaisie,
+      vraisemblanceDeLaSerie: vraisemblanceDeLaSerie, refusDeSaisie: refusDeSaisie, refusDeBorne: refusDeBorne,
       questionDuRecord: questionDuRecord,
       GENRES_DE_QUESTION: GENRES_DE_QUESTION,
       CONFIRMATIONS_POUR_APPRENDRE: CONFIRMATIONS_POUR_APPRENDRE,

@@ -191,7 +191,7 @@ describe('D2 — corriger une série validée', () => {
   test('une correction qui appelle la question est retenue à la frappe et posée à la sortie (app.js)', () => {
     // 11/12 — RIEN ne s'écrit pendant la frappe d'une série validée (« 8 » en tapant « 89 » s'écrivait) : tout attend la sortie.
     expect(APP).toMatch(/correctionsRetenues\[s0\.id\] = Object\.assign\(\{\}, correctionsRetenues\[s0\.id\] \|\| \{\}, defObjet\(champ, valeur\)\);\s*\n\s*await sauverSeance\(\);\s*\n\s*return;/);
-    expect(extraire('reglerLaCorrection')).toMatch(/if \(q\) \{ poserQuestionDeSaisie\(iExo, iSerie, 'correction', q\); return false; \}/);
+    expect(extraire('reglerLaCorrection')).toMatch(/if \(q\) \{ poserQuestionDeSaisie\(iExo, iSerie, 'correction', q\); sauverSeance\(\); return false; \}/);
     expect(APP).toMatch(/if \(reglerLaCorrection\(i, j\)\) \{/);
     expect(extraire('repondreQuestionDeSaisie')).toMatch(/e\.mode === 'correction'/);
     // une correction sans sortie de case (« Enregistrer », « Terminer ») se règle avant que la séance parte : écrite, ou sa question posée

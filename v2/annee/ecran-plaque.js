@@ -38,7 +38,7 @@
     ligne(FAITS.an, 0, -212, 206, 420);
     ligne(Objets.nombre(FAITS.charge.a) + (FAITS.charge.genre === 'reps' ? '' : ' KG'), -238, -20, 86, 192); legende(fort, -238, 42, 188);
     ligne(K.fr(FAITS.medailles.total), 238, -20, 86, 188); legende(FAITS.medailles.total > 1 ? 'MÉDAILLES' : 'MÉDAILLE', 238, 42, 188);
-    ligne(K.fr(FAITS.tete.valeur), 0, 178, 190, 470); ligne(FAITS.tete.long.toUpperCase(), 0, 285, 62, 250);
+    ligne(FAITS.tete.texte.replace(/\s*t$/, ''), 0, 178, 190, 470); ligne(FAITS.tete.long.toUpperCase(), 0, 285, 62, 250);
 
     var im = g.getImageData(0, 0, T, T).data, n = T * T, net = new Float32Array(n), rel, creux, o = new Uint8Array(n * 4), i;
     for (i = 0; i < n; i++) net[i] = im[4 * i];

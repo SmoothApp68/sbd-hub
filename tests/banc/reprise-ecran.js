@@ -157,7 +157,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       await b.page.waitForFunction((s) => !!document.querySelector('#vue-seance .legende-exo[data-exo="' + s + '"]'), FIGURE, { timeout: 15000 }).catch(() => {});
       d = await b.exo(DESSOUS); f = await b.exo(FIGURE);
       verifier(d === null && !!f, '⚠️ « Reprendre ma figure » : la figure revient à sa place', JSON.stringify([!!d, !!f]));
-      verifier(!!f && /Reprise : pas de max aujourd'hui\. Tes tenues : 6 s, d'après ton max de la dernière fois, 10 s\./.test(f.texte) && !/Essaie de faire mieux/.test(f.texte),
+      verifier(!!f && /Reprise : pas de max aujourd'hui\. Tes tenues : 6 s, d'après ton dernier max, 10 s\./.test(f.texte) && !/Essaie de faire mieux/.test(f.texte),
         'elle revient gardée : aucune tenue max le jour du retour', f && f.texte.slice(0, 260));
       verifier(!!f && JSON.stringify(f.champs) === JSON.stringify(['00:06', '00:06', '00:06']) && !f.reprendre, 'trois tenues de 6 s, plus de bouton', JSON.stringify(f && f.champs));
       await b.photo('A4-figure-reprise');
@@ -172,8 +172,8 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       await b.demarrer();
       const f = await b.exo(FIGURE);
       verifier(!!f && (await b.exo(DESSOUS)) === null, 'la figure reste dans la séance');
-      verifier(!!f && /Reprise : pas de max aujourd'hui\. Tes tenues : 6 s, d'après ton max de la dernière fois, 10 s\./.test(f.texte), '⚠️ sa phrase : pas de max aujourd’hui', f && f.texte.slice(0, 260));
-      verifier(!!f && JSON.stringify(f.champs) === JSON.stringify(['00:06', '00:06', '00:06']) && !/\bmax\b(?! aujourd| de la)/.test(f.texte.replace(/pas de max aujourd'hui|ton max de la dernière fois/g, '')),
+      verifier(!!f && /Reprise : pas de max aujourd'hui\. Tes tenues : 6 s, d'après ton dernier max, 10 s\./.test(f.texte), '⚠️ sa phrase : pas de max aujourd’hui', f && f.texte.slice(0, 260));
+      verifier(!!f && JSON.stringify(f.champs) === JSON.stringify(['00:06', '00:06', '00:06']) && !/\bmax\b(?! aujourd| de la)/.test(f.texte.replace(/pas de max aujourd'hui|ton dernier max/g, '')),
         '⚠️ trois tenues de 6 s, aucune ligne « max »', JSON.stringify(f && [f.champs, f.texte.slice(0, 300)]));
       await b.photo('B1-figure-gardee');
     });
@@ -204,7 +204,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier((await b.carte()).cle === null, '⚠️ pas de carte des figures après un « Non » aux charges', JSON.stringify(await b.carte()));
       await b.demarrer();
       const f = await b.exo(FIGURE);
-      verifier(!!f && /Ton max la dernière fois : 10 s\./.test(f.texte) && !/Reprise/.test(f.texte), 'la figure d’un jour ordinaire', f && f.texte.slice(0, 200));
+      verifier(!!f && /Ton dernier max : 10 s\./.test(f.texte) && !/Reprise/.test(f.texte), 'la figure d’un jour ordinaire', f && f.texte.slice(0, 200));
     });
 
     // Le jour civil d'un instant, à Paris (le fuseau du navigateur du banc).

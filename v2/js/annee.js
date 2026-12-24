@@ -1237,13 +1237,17 @@
     var sequence = sequence3D(vue);
     if (!sequence.length) return ouvrir2D(hote, vue);
     var etat = { partages: [], fermer: null, ferme: false, interne: null, trois_d: true };
-    while (hote.firstChild) hote.removeChild(hote.firstChild);
-    hote.hidden = false;
-    var attente = el('div', 'tel');
-    var x = el('button', 'fermer', '×');
-    x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
-    attente.appendChild(x);
-    hote.appendChild(attente);
+    // L'attente : un « × » qui ferme, et un mot si elle dure. Posée avant chaque chargement, jamais un écran noir sans sortie.
+    var patienter = function () {
+      while (hote.firstChild) hote.removeChild(hote.firstChild);
+      hote.hidden = false;
+      var attente = el('div', 'tel attente'), x = el('button', 'fermer', '×');
+      x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
+      x.addEventListener('click', function () { etat.fermer(); });
+      attente.appendChild(x); attente.appendChild(el('div', 'repos', 'Chargement…'));
+      hote.appendChild(attente);
+    };
+    patienter();
     etat.fermer = function (ailleurs) {
       if (etat.ferme) return;
       etat.ferme = true;
@@ -1252,7 +1256,6 @@
       while (hote.firstChild) hote.removeChild(hote.firstChild);
       quitter(vue, ailleurs);
     };
-    x.addEventListener('click', function () { etat.fermer(); });
     var an = titreDe(vue), cle = vue.bilan.periode.cle;
     var jouer3D = function (liste, depart) {
       if (etat.ferme) return;
@@ -1290,10 +1293,10 @@
         faits: faits, reglages: { essai: vue.film === 'essai', suite: suite.length > 0 },
         envoyer: function (blob, nom) { return envoyerLeFichier(blob, nom, an).then(function (r) { noterLePartage(etat, hote, { cle: 'film' }, r, /^video/.test(blob.type)); return r; }); },
         surRepli: function (raison, ou) {
-          etat.interne = null; hote.dataset.repli = raison;
+          etat.interne = null; hote.dataset.repli = raison; patienter();
           enEcrans(sequence, Math.max(0, sequence.findIndex(function (e) { return e.cle === ou; })));
         },
-        surSuite: function () { etat.interne = null; enEcrans(suite); },
+        surSuite: function () { etat.interne = null; patienter(); enEcrans(suite); },
         surFermer: function (ailleurs) { etat.ferme = true; quitter(vue, ailleurs); }
       });
       return true;

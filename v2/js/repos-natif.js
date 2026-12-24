@@ -60,8 +60,10 @@
   // `surEtat` : le chemin ou la raison a changé, l'état du repos est à redire. Un seul objet par page ; les envois se suivent (jamais un retrait qui double une pose).
   function creer(env) {
     // `mots` : le texte de la carte, gardé tant que la séance ne change pas (`relire`) ; il fait partie de ce qui est posé.
-    var posee = '', serie = '', mots = null, file = Promise.resolve();
+    // `INCONNU` : l'app tient peut-être encore une carte, la page ne le sait pas ; ce qui suit se redit toujours, un retrait compris.
+    var INCONNU = '?', posee = '', serie = '', mots = null, file = Promise.resolve();
     var port = null, app = null, attente = null, demande = false, perdue = false;   // la conversation directe ; `app` : ce qu'elle a dit en dernier
+    var ouverture = env.version >= ENVELOPPE_DIRECTE && !!env.fenetre;   // l'app va parler : pendant ce temps, rien ne se conclut
     var gere = function () { return env.version >= ENVELOPPE_MIN && !!env.Notification && !!env.serviceWorker; };
     var site = function () { return gere() && env.Notification.permission === 'granted'; };
     var permis = function () { return port ? !(app && app.raison === 'interdit') : site(); };
@@ -69,10 +71,17 @@
       port.postMessage(JSON.stringify(Object.assign({ repos: ordre }, plus)));
       if (attente === null) attente = env.minuteur(function () { attente = null; port = app = null; perdue = true; posee = serie = ''; env.surEtat(); }, REPONSE_MS);
     }
-    function recevoir(texte) {
-      var m, avant = app;
+    function prendre(p) {
+      port = p; app = null; perdue = ouverture = false; posee = serie = INCONNU;
+      // Une notification du site partie juste avant peut encore arriver, et son retrait arrêter le repos direct : une fois retirée, tout se redit.
+      if (site()) enSuite(function () { return retirerLes([ETIQUETTE, ETIQUETTE_MUETTE, ETIQUETTE_SERIE]).then(function () { if (port === p) { posee = serie = INCONNU; env.surEtat(); } }); });
+    }
+    function recevoir(p, texte) {
+      var m, avant;
       try { m = JSON.parse(texte).repos; } catch (e) { return; }
-      if (!m || typeof m !== 'object') return;
+      if (!m || typeof m !== 'object' || (port && port !== p)) return;
+      if (!port) prendre(p);   // une réponse tardive (page figée un moment) : l'app entend toujours
+      avant = app;
       if (attente !== null) { env.arreter(attente); attente = null; }
       app = { raison: POURQUOI[m.raison] ? m.raison : '', demandable: !!m.demandable };
       if (m.geste) { env.surGeste(m.geste, m.fin); return; }
@@ -84,12 +93,13 @@
     // L'app parle la première (la montre, `montre-native.js`) : son premier message apporte le fil. Rien n'est accepté d'une autre fenêtre.
     if (env.version >= ENVELOPPE_DIRECTE && env.fenetre) env.fenetre.addEventListener('message', function (e) {
       if (!e.ports || !e.ports[0] || e.source) return;
-      port = e.ports[0]; app = null; perdue = false; posee = serie = '';
-      port.addEventListener('message', function (x) { recevoir(x.data); });
-      port.start();
-      envoyer('retirer'); envoyer('sans-serie');   // une page d'avant a pu mourir en laissant sa carte
-      if (site()) enSuite(function () { return retirerLes([ETIQUETTE, ETIQUETTE_MUETTE, ETIQUETTE_SERIE]); });
+      var p = e.ports[0];
+      prendre(p);
+      p.addEventListener('message', function (x) { recevoir(p, x.data); });
+      p.start();
+      posee = serie = ''; envoyer('retirer'); envoyer('sans-serie');   // une page d'avant a pu mourir en laissant sa carte
     });
+    if (ouverture) env.minuteur(function () { if (ouverture) { ouverture = false; env.surEtat(); } }, REPONSE_MS);
     function enSuite(f) { file = file.then(f).catch(function (e) { posee = ''; if (racine.console) racine.console.warn('Repos sur l’écran verrouillé :', e && e.message); }); return file; }
     function retirer(sauf) { return retirerLes([ETIQUETTE, ETIQUETTE_MUETTE].filter(function (t) { return t !== sauf; })); }
     function retirerLes(etiquettes) {
@@ -106,6 +116,7 @@
       // La clé de `POURQUOI`, ou vide : rien à dire (tout va bien, pas dans l'app Android, ou la question n'a pas encore été posée).
       pourquoi: function () {
         if (port) return !app || (app.raison === 'interdit' && app.demandable) ? '' : app.raison;
+        if (ouverture) return '';
         if (perdue && !site()) return 'fermee';
         return gere() && env.Notification.permission === 'denied' ? 'site' : '';
       },
@@ -157,8 +168,9 @@
         if (port) { envoyer('retirer'); envoyer('sans-serie'); }
         if (site()) enSuite(function () { return retirerLes([ETIQUETTE, ETIQUETTE_MUETTE, ETIQUETTE_SERIE]); });
       },
-      // Un geste fait SUR la notification : Android a déjà la nouvelle heure, la page ne la renvoie pas.
-      dejaDit: function (chrono, muet, visible, maintenant) { var v = voulu(chrono, muet, visible, maintenant); posee = v ? cle(v) + (mots || '') : ''; },
+      // Un geste fait SUR la notification : Android a déjà la nouvelle heure, la page ne la renvoie pas. Il la tient encore, même page visible et
+      // fin proche : c'est `suivre` qui la retire, sinon les deux sonneraient.
+      dejaDit: function (chrono, muet, maintenant) { var v = voulu(chrono, muet, false, maintenant); posee = v ? cle(v) + (mots || '') : ''; },
       // À l'échéance, lue AVANT `suivre` : le repos est encore confié à Android (page cachée, ou figée puis rouverte après la fin), donc il
       // sonne ou a déjà sonné. Page visible, la notification s'est retirée `MARGE_MS` plus tôt : c'est la page qui sonne.
       androidSonne: function () { return permis() && posee !== ''; }

@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "M-la-copie-ne-fait-pas-avancer-le-programme",
+  "fichier": "v2/js/routines.js",
+  "ancien": "var tenue = racine.THModele.routineTenue(s);",
+  "nouveau": "var tenue = s && s.routine_id;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-copier-la-seance.test.js"
+  ]
+ },
+ {
+  "nom": "M-un-nom-porte-par-deux-exercices-est-devine",
+  "fichier": "v2/js/app.js",
+  "ancien": "par[e.nom] = Object.prototype.hasOwnProperty.call(par, e.nom) ? null : e.slug;",
+  "nouveau": "par[e.nom] = e.slug;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-copier-la-seance.test.js"
+  ]
+ },
+ {
+  "nom": "M-conseille-de-remplacer-une-seance-a-peine-couverte",
+  "fichier": "v2/js/deraille.js",
+  "ancien": "conseil: croisees * 2 >= total ? 'place' : 'plus'",
+  "nouveau": "conseil: 'place'",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-copier-la-seance.test.js"
+  ]
+ }
+]

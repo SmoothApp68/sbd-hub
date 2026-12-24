@@ -97,16 +97,19 @@
   // « 130 kg × 5 · 3 séries » · « 12 reps · 3 séries » · « 3 séries ». Le formateur de série est celui du journal
   // (`THModele.formatMesure`) : jamais un « kg » écrit ici. Une charge inconnue du coach (le cran à trouver) ne se dit pas.
   function resumeDe(x, travail) {
-    var n = travail.length;
-    if (!n) return null;
-    var series = n + ' ' + M().pluriel(n, 'série');
-    var sorte = sorteDeMesure(x.mesure);
-    var l = travail[0];
-    var reps = nombreOuNul(l.vise), kg = nombreOuNul(l.charge);
-    if (sorte === 'charge_reps' && kg !== null && reps !== null) return M().formatMesure({ charge_kg: kg, reps: reps }) + ' \u00b7 ' + series;
-    if (sorte && reps !== null && (sorte === 'reps' || kg === null)) return M().formatMesure({ reps: reps }) + ' \u00b7 ' + series;
-    return series;
+    if (!travail.length) return null;
+    var series = travail.length + ' ' + M().pluriel(travail.length, 'série'), visee = viseeDe(x, travail);
+    return visee ? visee + ' \u00b7 ' + series : series;
   }
+  // Ce que la première série de travail vise, seul (« 130 kg × 5 », « 12 reps ») ; `null` : le coach n'en dit rien.
+  function viseeDe(x, travail) {
+    var sorte = sorteDeMesure(x.mesure), l = travail[0] || {};
+    var reps = nombreOuNul(l.vise), kg = nombreOuNul(l.charge);
+    if (!sorte || reps === null) return null;
+    return M().formatMesure(sorte === 'charge_reps' && kg !== null ? { charge_kg: kg, reps: reps } : { reps: reps });
+  }
+  // « Copier la séance » (24/12/2026) lit la même visée, à sa place sur sa ligne.
+  function viseeDeLExercice(x) { return viseeDe(x, lignesDeTravail(x, [])); }
 
   function exerciceDePremier(x, travail) {
     var l = travail[0] || {};
@@ -167,6 +170,7 @@
   }
 
   racine.THWidget = {
+    viseeDeLExercice: viseeDeLExercice,
     jetonAleatoire: jetonAleatoire, empreinte: empreinte, lien: lien, versAndroid: versAndroid, estPerime: estPerime,
     apercu: apercu, seance: seance, ajuster: ajuster, ENVELOPPE: ENVELOPPE,
     AGE_MAX_MS: AGE_MAX_MS, LIMITE: LIMITE, OCTETS: OCTETS

@@ -74,3 +74,30 @@ neuve sur un exercice où le coach se tait partout ailleurs : à juger à part, 
 Aucun invariant de plus (I19 lit `Moteur.doucesDe`), aucune colonne, aucun mot nouveau hors de `Moteur.MOTS_DE_LA_REPRISE`. Tests :
 `tests/unit/v2-reprise-deux-coupures.test.js` ; à l'écran : `tests/banc/reprise-ecran.js`, scénarios E (seconde coupure), F (tout refait) et G (refait en
 partie) ; mutations : `tests/banc/mutations-reprise-deux-coupures.json`.
+
+## 4. Le coût : chaque « Oui » rejoue un retour
+
+**Le fait** (mesure demandée par la relecture avant la fusion). Un « Oui » de l'année fait rejouer la consigne de sa séance de retour, et lire plusieurs « Oui »
+au lieu d'un seul multiplie ce rejeu. Sur trois ans de séances et trois « Oui » dans l'année, valider une série prenait trois fois plus de temps que sur
+`main` (banc de vitesse, 2 s contre 0,6 s au processeur ralenti quatre fois). Le rejeu lui-même coûtait peu ; plus de la moitié du temps partait ailleurs :
+chercher un cran demande le pas de la salle (`pasDeSalle`) à chaque cran franchi, doser une reprise à 80 % en franchit une dizaine, et chaque demande relisait
+les séances des 24 derniers mois. Un seul « Oui » doublait déjà le temps d'une consigne, sur `main` aussi.
+
+**La règle.** Aucun calcul ne change, seulement ce qui se relit.
+
+- **Le plan de charges d'une liste se lit une fois** : `pasDeSalle` garde sa réponse avec la liste (elle part avec elle), par jour et par bande du rack.
+  La mémoire ne sert que si la liste porte encore les mêmes séances, dans le même ordre : une liste se relit parfois en place, une séance s'y ajoute.
+- **Le retour d'un « Oui » se cherche de la séance qui s'ouvre vers le passé, et s'arrête sous sa fenêtre** (`retourDeLExercice`) : les jours ne font que
+  décroître, plus aucune séance d'avant ne peut être ce retour.
+- **Le jour d'un instant se lit sans passer par son texte** (`numeroDuJourDeLInstant`, la valeur de `numeroDuJour(jourCivil(t))`).
+
+Six consignes sur trois ans de séances : 1 s avant, 0,24 s après avec trois « Oui » (0,3 s sur `main`, qui n'en lisait qu'un). 2 880 consignes comparées une
+à une avant et après (quarante exercices, dix-huit jours autour des retours, zéro à trois « Oui ») : aucune différence.
+
+**Ce qui le garde.** Le temps dépend de la machine : le test compte les calculs (`tests/unit/v2-plan-de-charges-lu-une-fois.test.js`, dix crans descendus
+sur la même liste, un seul calcul ; une liste relue en place, une séance ajoutée, un autre jour, l'autre bande : recalculé). Le banc de vitesse joue un
+troisième profil, `--oui` (trois arrêts de plus de quatre semaines dans l'année, « Oui » aux trois, l'historique décalé pour finir l'avant-veille), seul, à la
+suite des deux autres (`tout.js`), aux mêmes plafonds. Mutations : `tests/banc/mutations-plan-de-charges-lu-une-fois.json`.
+
+**Vu en mesurant, non traité ici.** Une validation sur quatre environ (6 sur 24 mesurées) prend trois à neuf fois plus de temps que les autres, sur `main` comme sur cette branche
+(un travail lancé après le geste tombe parfois dans la mesure). Le banc retient le meilleur de trois passages : il ne le voit pas.

@@ -88,6 +88,19 @@
   function dans(j, f) { return !!f && j >= f.debut && j <= f.fin; }
   // Le lundi de la semaine d'un jour (les semaines du bilan commencent le lundi, comme la semaine de l'app).
   function lundiDe(j) { return Mo().lundiDuJour(j); }
+  // OÙ EN EST LA PERSONNE À LA FIN DE LA PÉRIODE (24/12/2026, deltas/2026-12-24-la-fin-du-film.md) : lu dans les seuls jours de ses séances. L'app ne sait ni pourquoi quelqu'un
+  // ne vient plus, ni s'il s'entraîne ailleurs : ce mot choisit une phrase de fin, il ne s'affiche jamais. Les seuils sont des conventions.
+  var ARRIVE_JOURS = 56, LONGTEMPS_JOURS = 84, RECENTES = 8, RETOUR = 6;
+  function situationDe(jours, debut, fin) {
+    var L = (jours || []).filter(function (j) { return j && j <= fin; }).sort(), ecart = function (a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); };
+    if (!L.length) return null;
+    if (ecart(L[0], fin) < ARRIVE_JOURS) return 'arrive';
+    if (ecart(L[L.length - 1], fin) >= LONGTEMPS_JOURS) return 'longtemps';
+    var de = lundiDe(L[0] > debut ? L[0] : debut), au = lundiDe(fin), S = {};
+    L.forEach(function (j) { var l = lundiDe(j); if (l >= de) S[l] = true; });
+    var actives = Object.keys(S), recentes = actives.filter(function (l) { return ecart(l, au) < 7 * RECENTES; }).length;
+    return actives.length * 2 >= ecart(de, au) / 7 || recentes >= RETOUR ? 'souvent' : 'parfois';
+  }
   function deux(x) { return (x < 10 ? '0' : '') + x; }
   function dernierJour(an, mo) { return new Date(Date.UTC(an, mo, 0)).getUTCDate(); }
 
@@ -360,6 +373,7 @@
     var sortie = { periode: periode, versus: { mode: cmp.mode, moisDeDonnees: cmp.moisDeDonnees, semainesDeDonnees: cmp.semainesDeDonnees,
                                                libelle: cmp.libelle || null },
                    vide: !muscuIci.length };
+    sortie.situation = situationDe(seances.map(function (s) { return s.jour; }), periode.debut, fin);
 
     // Les tonnes, et l'équivalence.
     var vIci = volumeDe(ici), kg = vIci.kg;
@@ -380,6 +394,24 @@
 
     // T03 Q56 B (décision d'Aurélien du 16/12/2026) — les minutes de cardio de la période : un fait, sans comparaison ; `null` sans cardio.
     sortie.cardio = Math.round(seriesIci.reduce(function (t, x) { return t + Se().secondesDeCardio(x, index[x.exercise_slug]); }, 0) / 60) || null;
+    // Le cardio que la personne a VRAIMENT fait (24/12/2026) : l'exercice qui a pris le plus de temps, et s'il est le seul. Le film le montre et le nomme.
+    var parCardio = {};
+    seriesIci.forEach(function (x) { var s = Se().secondesDeCardio(x, index[x.exercise_slug]); if (s) parCardio[x.exercise_slug] = (parCardio[x.exercise_slug] || 0) + s; });
+    var cardios = Object.keys(parCardio).sort(function (a, b) { return parCardio[b] - parCardio[a] || (a < b ? -1 : 1); });
+    sortie.cardioDeTete = cardios.length ? { slug: cardios[0], nom: nomDe(cardios[0]), seul: cardios.length === 1 } : null;
+
+    // Les tractions à la seule force des bras (24/12/2026) : `Modele.estTractionSansAide`, en reps des séries de travail. Le film en fait une échelle.
+    sortie.tractions = travailIci.reduce(function (t, x) { return t + (Mo().estTractionSansAide(index[x.serie.exercise_slug], x.serie) ? x.serie.reps || 0 : 0); }, 0);
+
+    // La plus longue série de tractions sans lest, avant la période et pendant ; et chaque tenue de la période : celle de sa première séance, et la plus longue (`jourDe`, `jourA`).
+    var daffilee = function (liste) { return liste.reduce(function (m, x) { return !(x.serie.charge_kg > 0) && Mo().estTractionSansAide(index[x.serie.exercise_slug], x.serie) ? Math.max(m, x.serie.reps || 0) : m; }, 0); };
+    sortie.tractionsDAffilee = { avant: daffilee(travail.filter(function (x) { return x.jour < periode.debut; })), pendant: daffilee(travailIci) };
+    sortie.tenues = {};
+    travailIci.slice().sort(function (a, b) { return a.jour < b.jour ? -1 : a.jour > b.jour ? 1 : 0; }).forEach(function (x) {
+      var f = index[x.serie.exercise_slug], s = x.serie.duree_s; if (!f || f.mesure !== 'temps' || !(s > 0)) return;
+      var h = sortie.tenues[f.slug] = sortie.tenues[f.slug] || { nom: f.nom, jourDe: x.jour, de: 0, jourA: x.jour, a: 0 };
+      if (x.jour === h.jourDe) h.de = Math.max(h.de, s); if (s > h.a) { h.a = s; h.jourA = x.jour; }
+    });
 
     // Mois par mois (jusqu'au mois d'aujourd'hui), le plus lourd, le mois en cours.
     var parMois = [], m = moisDe(periode.debut), mFin = moisDe(fin);
@@ -667,6 +699,7 @@
     comparaisonDe: comparaisonDe,
     ECHELLE: ECHELLE,
     objetDesTonnes: objetDesTonnes,
+    situationDe: situationDe,
     faitDeTete: faitDeTete,
     varianteDeCharge: varianteDeCharge,
     get BARRES() { return barres(); }

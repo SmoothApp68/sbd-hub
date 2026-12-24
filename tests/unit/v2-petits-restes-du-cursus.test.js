@@ -60,6 +60,7 @@ describe('Q56 — les minutes de cardio', () => {
   test('le bilan : les minutes de SA période, `null` sans cardio', () => {
     expect(bilan(true).cardio).toBe(41);   // 2 × 20 min 30 en 2026 ; la séance de 2025 ne compte pas
     expect(bilan(false).cardio).toBeNull();
+    expect([bilan(true).cardioDeTete, bilan(false).cardioDeTete]).toEqual([{ slug: 'velo', nom: 'Vélo', seul: true }, null]);   // l'exercice que le film nomme
   });
 });
 

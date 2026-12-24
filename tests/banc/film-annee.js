@@ -82,18 +82,25 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
 
     console.log('\n══ À CHACUN SON FILM');
     for (const [i, p] of PERSONNES.entries()) {
-      if (p.film !== 'poids') continue;   // le film des charges vient d'être joué ; les autres années n'ont pas de film
+      if (!p.film || (p.film === 'charges' && !p.scenes.includes('montee'))) continue;   // le film des charges seul vient d'être joué ; les autres années n'ont pas de film
       b = await ouvrir(Object.assign({}, p.vue, { film: 'essai' }));
       const ok = await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false);
       const r = ok && await b.film().evaluate(() => {
-        const c = document.getElementById('c'), dehors = []; let ecrits = 0; Film.taille(180, 320);
+        const c = document.getElementById('c'), dehors = [], mots = []; let ecrits = 0; Film.taille(180, 320);
         const ecrire = CanvasRenderingContext2D.prototype.fillText;
-        CanvasRenderingContext2D.prototype.fillText = function (x, X, Y) { const w = this.measureText(x).width, g = this.textAlign === 'center' ? X - w / 2 : X; ecrits++; if (g < 0 || g + w > this.canvas.width) dehors.push(x); return ecrire.apply(this, arguments); };
+        CanvasRenderingContext2D.prototype.fillText = function (x, X, Y) { const w = this.measureText(x).width, g = this.textAlign === 'center' ? X - w / 2 : X; ecrits++; mots.push(x); if (g < 0 || g + w > this.canvas.width) dehors.push(x); return ecrire.apply(this, arguments); };
         const vues = Film.CHAPITRES.map((x) => { Film.dessiner(x.photo); return { cle: x.cle, url: c.toDataURL('image/jpeg', .8) }; });
-        CanvasRenderingContext2D.prototype.fillText = ecrire; return { vues, dehors, ecrits, suivis: Film.CHAPITRES.every((x, k, l) => x.a > x.de && (!k || Math.abs(l[k - 1].a - x.de) < 1e-6)) };
+        const rec = Film.CHAPITRES.find((x) => x.cle === 'records'); let compte = null; if (rec) { Film.dessiner(rec.de); mots.length = 0; Film.dessiner(rec.photo); compte = mots.slice(); }
+        CanvasRenderingContext2D.prototype.fillText = ecrire; return { vues, dehors, compte, nan: mots.some((x) => /NaN|undefined/.test(x)), ecrits, suivis: Film.CHAPITRES.every((x, k, l) => x.a > x.de && (!k || Math.abs(l[k - 1].a - x.de) < 1e-6)) };
       });
       verifier(ok && !b.erreurs.length && r.vues.map((v) => v.cle).join(' ') === p.scenes && r.suivis, p.cas + ' : ' + p.scenes, b.erreurs.join(' | ') || (r ? r.vues.map((v) => v.cle).join(' ') : 'pas prêt'));
       if (ok) verifier(r.vues.every((v) => v.url.length > 4000) && new Set(r.vues.map((v) => v.url)).size === r.vues.length && !r.dehors.length && r.ecrits > 6, '   chaque scène dessine, aucun texte coupé', r.dehors.join(' | ') || r.vues.map((v) => v.url.length).join(' '));
+      if (ok && r.compte) verifier(r.compte.includes(String(p.vue.medaillesAnnee.total)) && !r.nan, '   ses records : le compte est fini sur la photo de la scène', r.compte.join(' | '));
+      // la montée posée au milieu : la musique dure autant que l'image, sans trou aux deux coutures
+      if (ok && p.scenes.includes('montee')) {
+        const m = await b.film().evaluate(async () => { const s = await Son.fabriquer(), d = s.getChannelData(0), n = s.sampleRate / 4 | 0; let bas = 0; for (let k = 0; k < (Film.DUREE - 1) * 4; k++) { let e = 0; for (let i = 0; i < n; i++) e += d[k * n + i] ** 2; bas = Math.min(bas, 10 * Math.log10(e / n)); } return { ecart: Math.abs(s.duration - Film.DUREE), bas: Math.round(bas) }; });
+        verifier(m.ecart < .1 && m.bas > -55, '   sa musique couvre tout le film, sans silence', JSON.stringify(m));
+      }
       if (ok && CAPTURES) r.vues.forEach((v, k) => fs.writeFileSync(path.join(CAPTURES, 'personne-' + i + '-' + k + '-' + v.cle + '.jpg'), Buffer.from(v.url.split(',')[1], 'base64')));
       await b.ctx.close();
     }

@@ -241,7 +241,7 @@
     brouillonDeNote = null; correctionsRetenues = {}; editionAuDepart = null; questionsDeSaisie = { seance: null, liste: {} }; effortPasse = {};
     etatNotifs = notifsNeuves();
     comm = null; etatWidget = widgetInconnu(); etatExport = ''; noteProfil = null; bandeauMotDePasse = false; seriesRevenues = false;
-    chauffesPrevuesMemo = new Map(); retourMemo = null; memoPeriodesRendu = null; mesureCarnet = null; gestesEnVol = {};
+    chauffesPrevuesMemo = new Map(); retourMemo = null; dosesMemo = null; memoPeriodesRendu = null; mesureCarnet = null; gestesEnVol = {};
     // Les réglages retenus sur l'appareil, relus de ce qui y reste (`lireModeRPE`, `lireSourdine` à l'entrée).
     sourdine = false; modeRPE = false; refusChauffes = null;
     dossiersReplies = lireDossiersReplies(); avisVus = lireAvisVus();
@@ -2734,20 +2734,44 @@
   // les séances et le profil du serveur sont là (une liste incomplète inventerait une coupure). Elle passe avant les autres cartes : elle décide des charges de la séance
   // qui vient. La phrase ne dit ni la durée ni l'existence de l'absence (CADRAGE §3.1 bis).
   // 23/12/2026 (delta « la reprise dès quatre semaines ») — les MOTS viennent du moteur (`Moteur.invitationDeReprise` : la suite dite est celle de CETTE coupure), la reco de
-  // `THReco` ; la carte ne se pose qu'à qui a une charge à reprendre (`faits.aUneChargeAReprendre`). Rend les mots de la carte, ou `null`.
+  // `THReco` ; la carte ne se pose qu'à qui le coach dosera au moins une charge (`chargesADoser`). Rend `{ mots, coupure }`, ou `null`.
   function repriseDuJour() {
-    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu) return null;
+    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu || etatRoutines.code !== 'ok') return null;
     var coupure = Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date());
-    if (!Profil.repriseAProposer(profil, coupure) || !faits.aUneChargeAReprendre(corpus())) return null;
-    return Moteur.invitationDeReprise(coupure);
+    if (!Profil.repriseAProposer(profil, coupure)) return null;
+    var doses = chargesADoser(coupure);
+    return doses.doses > 0 ? { mots: Moteur.invitationDeReprise(coupure, doses), coupure: coupure } : null;
   }
-  function accueilDeLaReprise(mots) {
+  // 24/12/2026 (relecture, REP-2 et REP-4) — LA CARTE NE PROMET QUE CE QUE LE CALCUL FERA. Elle comptait toute série avec des kilos de tout l'historique : elle se proposait
+  // encore à qui avait déjà refait ses charges, et à qui le coach ne dose rien (des séries à charges montantes : il n'y a pas de charge de travail). La question est donc
+  // posée au coach lui-même : pour chaque exercice à charge que la personne va refaire (son programme ; sans programme, ce qu'elle pratiquait à l'arrêt,
+  // `faits.exercicesACharge`), la consigne d'aujourd'hui, la personne supposée avoir dit « Oui », porte-t-elle une reprise (`Moteur.repriseSurOui`) ? Aucune seconde
+  // règle. `{ doses, charges }` : sur combien d'exercices à charge il partira plus léger. Gardé tant que rien de ce que la consigne lit ne change.
+  var dosesMemo = null;
+  function chargesADoser(coupure) {
+    var jour = jourDuJour();
+    var cle = [profil, local.seances, local.series, local.predictions, local.modes, local.zones, local.exercices, routines, jour, coupure.avant];
+    if (dosesMemo && dosesMemo.cle.every(function (x, i) { return x === cle[i]; })) return dosesMemo.vaut;
+    var slugs = [];
+    Routines.visibles(routines).forEach(function (r) { (r.exercices || []).forEach(function (l) { if (l && l.exercise_slug) slugs.push(l.exercise_slug); }); });
+    var charges = faits.exercicesACharge(corpus(), slugs, coupure.avant);
+    var cartes = Object.assign({}, reponsesDesCartes());
+    cartes[Profil.CLE_REPRISES_DOUCES] = Profil.reprisesAvecLaReponse(profil, coupure, 'oui', jour);
+    var prudence = Profil.prudenceDuProfil(Object.assign({}, profil, { cartes_semaine: cartes }), new Date(), faits.debutsDesSeances(corpus()));
+    var doses = charges.filter(function (slug) { var k = consigneDeLExercice(slug, { prudence: prudence }); return !!k && Moteur.repriseSurOui(k.consigne); });
+    dosesMemo = { cle: cle, vaut: { doses: doses.length, charges: charges.length } };
+    return dosesMemo.vaut;
+  }
+  function accueilDeLaReprise(inv) {
+    var mots = inv.mots;
     return { tete: mots.tete, fait: mots.fait, detail: [], autres: 0,
       reco: Reco ? Reco.vue(Reco.CHOIX.REPRISE, Profil.profilDuCoach(profil), null, { aujourdhui: new Date(), remontee: mots.remontee }) : null,
       carte: { cle: Profil.CLE_REPRISE_DOUCE, libelleRefus: mots.non, propositions: [{ type: 'reprise:oui', libelle: mots.oui }] } };
   }
-  function repondreALaReprise(mots, oui) {
-    return noterLaReponse(Profil.CLE_REPRISE_DOUCE, { r: oui ? 'oui' : 'non', le: jourDuJour() }, !oui, oui ? mots.noteOui : mots.noteNon);
+  // 24/12/2026 (REP-3) — la réponse se range sous SA coupure (`Profil.reprisesAvecLaReponse`) : celle d'une coupure d'avant reste.
+  function repondreALaReprise(inv, oui) {
+    return noterLaReponse(Profil.CLE_REPRISES_DOUCES, Profil.reprisesAvecLaReponse(profil, inv.coupure, oui ? 'oui' : 'non', jourDuJour()), !oui,
+      oui ? inv.mots.noteOui : inv.mots.noteNon);
   }
   // 23/12/2026 (second lot de la reprise) — LA CARTE DES FIGURES, après celle des charges (`Profil.figuresAProposer`) : les figures du programme que la personne a déjà
   // tenues (`faits.figuresAReprendre`), les mots du moteur (`Moteur.invitationDeFigures`). La réponse garde les figures que la carte nommait.
@@ -2758,7 +2782,7 @@
     var slugs = [];
     Routines.visibles(routines).forEach(function (r) { (r.exercices || []).forEach(function (l) { if (l && l.exercise_slug) slugs.push(l.exercise_slug); }); });
     var figures = faits.figuresAReprendre(corpus(), slugs, coupure.avant);
-    if (!figures.length || !Profil.figuresAProposer(profil, coupure, faits.aUneChargeAReprendre(corpus()))) return null;
+    if (!figures.length || !Profil.figuresAProposer(profil, coupure, chargesADoser(coupure).doses > 0)) return null;
     var mots = Moteur.invitationDeFigures(coupure, figures, Profil.rythmeDe(profil));
     return mots ? { mots: mots, figures: figures.map(function (f) { return f.slug; }) } : null;
   }
@@ -11411,11 +11435,12 @@
   // un même exercice à la même seconde). Sans séance, ou en édition (le
   // moteur n'y prescrit rien) : le même calcul, avec les mêmes options, à
   // l'heure présente.
-  function consigneDeLExercice(slug) {
+  // `plus` (24/12/2026) : des options posées par-dessus, hors séance seulement (la carte de reprise demande la consigne avec un « Oui » supposé, `chargesADoser`).
+  function consigneDeLExercice(slug, plus) {
     if (seance && !enEdition()) return consigneDe(slug);
     var exo = Modele.indexerExercices(local.exercices)[slug] || null;
     var instant = seance ? seance.debut : new Date().toISOString();
-    var o = Object.assign(optionsDeConsigne(slug, exo, instantDuCalcul()), { edition: false }), g = groupesDuMoteur(slug, o.salle);
+    var o = Object.assign(optionsDeConsigne(slug, exo, instantDuCalcul()), { edition: false }, plus || {}), g = groupesDuMoteur(slug, o.salle);
     return Moteur.consigneDExercice(g, etatDuMoteur(slug, o.salle, g), instant, o);
   }
 
@@ -17750,7 +17775,7 @@
   // ne change (les données se remplacent, elles ne se modifient jamais en place).
   var retourMemo = null;
   function seriesGardeesAuRetour(routine) {
-    if (!routine || !routine.id || !Profil.douceDepuis(profil)) return [];
+    if (!routine || !routine.id || !Profil.aDitOuiALaReprise(profil, new Date())) return [];
     var cle = [profil, local.seances, local.series, local.predictions, local.modes, local.zones, local.exercices, routines, jourDuJour()];
     if (!retourMemo || !retourMemo.cle.every(function (x, i) { return x === cle[i]; })) retourMemo = { cle: cle, parRoutine: {} };
     if (!Object.prototype.hasOwnProperty.call(retourMemo.parRoutine, routine.id)) {

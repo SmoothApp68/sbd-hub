@@ -7022,7 +7022,7 @@
 
   // I19 amendé (second lot de la reprise, 23/12/2026, delta `2026-12-23-reprise-moins-de-series.md`, aucun numéro de plus) — LA SÉANCE OÙ L'EXERCICE REVIENT GARDE LA
   // PART DE SÉRIES D'UNE SEMAINE ALLÉGÉE, UNE SEULE FOIS. Pour chaque consigne qui porte `retourSeries` :
-  //   · le fait est sur la consigne (`fondement.retourEnSeries`), et la prudence de la séance porte le « Oui » (`douceDepuis`) quand les entrées la donnent ;
+  //   · le fait est sur la consigne (`fondement.retourEnSeries`), et la prudence de la séance porte un « Oui » (`Moteur.doucesDe`) quand les entrées la donnent ;
   //   · une seule réduction : ni semaine allégée, ni « alléger », ni série de plus, ni série de moins sur la même consigne ;
   //   · le compte est celui de `Moteur.seriesAllegees` sur la base annoncée, strictement sous elle, jamais sous 1 ;
   //   · aucune ligne haute, aucune ligne de test ;
@@ -7045,7 +7045,7 @@
         return;
       }
       if (!(k.fondement && k.fondement.retourEnSeries === true)) err('moins de séries pour une reprise, sans le fait sur la consigne');
-      if (entrees && entrees.prudence && !entrees.prudence.douceDepuis) err('moins de séries pour une reprise, sans « Oui » à la reprise en douceur');
+      if (entrees && entrees.prudence && !M.doucesDe(entrees.prudence).length) err('moins de séries pour une reprise, sans « Oui » à la reprise en douceur');
       if (k.allegee || k.alleger || k.serieDePlus || k.serieDeMoins) err('moins de séries pour une reprise ET une autre règle de séries sur la même consigne');
       if (r.series !== M.seriesAllegees(r.routine) || !(r.series < r.routine) || !(r.series >= 1)) {
         err('une reprise à ' + r.series + ' série(s), pour ' + M.seriesAllegees(r.routine) + ' attendue(s) sur ' + r.routine);

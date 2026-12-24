@@ -18,7 +18,7 @@
     "ancien": "if (P !== null && marcheLue && M.jourCivil(marcheLue) >= P) P = null;", "nouveau": "",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"] },
   { "nom": "carte-sans-charge", "fichier": "v2/js/app.js",
-    "ancien": " || !faits.aUneChargeAReprendre(corpus())", "nouveau": "",
+    "ancien": "return doses.doses > 0 ? { mots: Moteur.invitationDeReprise(coupure, doses), coupure: coupure } : null;", "nouveau": "return { mots: Moteur.invitationDeReprise(coupure, doses), coupure: coupure };",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"] },
   { "nom": "carte-mauvaise-suite", "fichier": "v2/js/moteur.js",
     "ancien": "coupure.remontee === 'marche' ? M.marche", "nouveau": "coupure.remontee === 'cran' ? M.marche",

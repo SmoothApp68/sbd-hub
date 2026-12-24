@@ -497,30 +497,69 @@
   // 191 — LA PRUDENCE DE MONTÉE du profil : l'ancienneté (le débutant) et l'âge (`date_naissance`, l'année qu'on donne au
   // questionnaire), donnés au prédicat du moteur (`THMoteur.prudenceDeMontee`) — la seule définition ; le profil ne fait que lui
   // fournir les faits. Sans année de naissance, l'âge reste inconnu (`null`) : aucune règle d'âge, jamais un âge deviné.
-  // 23/12/2026 — `debuts` : les débuts des séances de musculation de la personne (`faits.debutsDesSeances`). Avec eux, le « Oui » à « On repart en douceur ? » porte l'arrêt
+  // 23/12/2026 — `debuts` : les débuts des séances de musculation de la personne (`faits.debutsDesSeances`). Avec eux, chaque « Oui » à « On repart en douceur ? » porte l'arrêt
   // auquel il répond (`THMoteur.arretDuOui`) : la dose d'une reprise se lit sur l'arrêt de la personne. Sans eux, sur l'absence de chaque exercice.
+  // 24/12/2026 — UN « OUI » PAR COUPURE (`douces`) : deux réponses qui tombent sur le même arrêt (deux appareils, une réponse d'avant ce jour) n'en font qu'une, la plus récente.
   function prudenceDuProfil(profil, aujourdhui, debuts) {
-    var p = profil || {}, oui = douceDepuis(p);
-    return racine.THMoteur.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p), douceDepuis: oui,
-      douceArret: oui && debuts ? racine.THMoteur.arretDuOui(debuts, oui) : null });
+    var p = profil || {}, M = racine.THMoteur, parArret = {};
+    reponsesDeLaReprise(p, aujourdhui).forEach(function (r) {
+      var arret = debuts ? M.arretDuOui(debuts, r.le) : null;
+      parArret[arret ? arret.avant : r.avant || r.le] = { r: r.r, depuis: r.le, arret: arret };
+    });
+    var douces = Object.keys(parArret).map(function (k) { return parArret[k]; }).filter(function (d) { return d.r === 'oui'; })
+      .map(function (d) { return { depuis: d.depuis, arret: d.arret }; });
+    return M.prudenceDeMontee({ debutant: estDebutant(p), age: age(p.date_naissance, aujourdhui), reglage: rythmeDe(p), objectif: objectifDe(p), douces: douces });
   }
 
   // 23/12/2026 (Q64) — « ON REPART EN DOUCEUR ? » : la réponse de la personne, datée, dans `cartes_semaine` (`{ r: 'oui' | 'non', le: 'AAAA-MM-JJ' }`, la forme des autres cartes).
   // Elle vaut pour la coupure qu'elle suit (`Moteur.coupureDuRetour`) : une réponse donnée après la dernière séance d'avant ne se redemande pas ; une AUTRE coupure repose la question.
   // Jamais en « Juste un carnet ». L'ancienneté n'est ni lue ni écrite ici : le niveau ne change pas.
-  var CLE_REPRISE_DOUCE = 'reprise_douce';
-  function reponseDeLaReprise(profil) {
-    var c = profil && profil.cartes_semaine, r = c && typeof c === 'object' ? c[CLE_REPRISE_DOUCE] : null;
-    return r && (r.r === 'oui' || r.r === 'non') && /^\d{4}-\d{2}-\d{2}$/.test(r.le) ? r : null;
+  // 24/12/2026 (relecture, REP-3) — UNE RÉPONSE PAR COUPURE. Une seule réponse était gardée : répondre à une seconde coupure effaçait la première, et le coach relisait la
+  // première reprise comme des séances ordinaires. Les réponses se rangent maintenant par coupure, `cartes_semaine.reprises_douces` : `{ '<avant>': { r, le } }` (`avant` : le
+  // dernier jour d'avant la coupure, `coupureDuRetour().avant`). Une entrée par coupure : deux appareils qui répondent chacun à la sienne gardent les deux (la colonne se
+  // fusionne par clé), deux réponses à la même n'en font qu'une. La réponse rangée sous l'ancienne clé (`reprise_douce`) reste LUE, jamais réécrite.
+  // `reponsesDeLaReprise` : toutes, de la plus ancienne à la plus récente, `{ r, le, avant }` (`avant` nul pour l'ancienne forme). Une réponse de plus d'un an ne change plus
+  // rien au calcul (`Moteur.SEUIL_EXERCICE_RETROUVE`) : elle n'est plus lue (`aujourdhui` donné), et la réponse suivante l'efface (`avecLaReponse`).
+  var CLE_REPRISE_DOUCE = 'reprise_douce', CLE_REPRISES_DOUCES = 'reprises_douces';
+  var JOUR_CIVIL = /^\d{4}-\d{2}-\d{2}$/;
+  function estReponseDeReprise(r) { return !!r && (r.r === 'oui' || r.r === 'non') && JOUR_CIVIL.test(r.le); }
+  function encoreUtile(le, aujourdhui) {
+    var jours = aujourdhui ? joursDepuis(le, aujourdhui) : null;
+    return jours === null || jours <= racine.THMoteur.SEUIL_EXERCICE_RETROUVE;
+  }
+  function reponsesDeLaReprise(profil, aujourdhui) {
+    var c = profil && profil.cartes_semaine, cartes = c && typeof c === 'object' ? c : {}, out = [];
+    var parCoupure = cartes[CLE_REPRISES_DOUCES] && typeof cartes[CLE_REPRISES_DOUCES] === 'object' ? cartes[CLE_REPRISES_DOUCES] : {};
+    Object.keys(parCoupure).forEach(function (avant) {
+      var r = parCoupure[avant];
+      if (JOUR_CIVIL.test(avant) && estReponseDeReprise(r) && r.le > avant) out.push({ r: r.r, le: r.le, avant: avant });
+    });
+    // L'ancienne forme : une réponse, sans sa coupure. Elle s'efface devant une réponse rangée pour la même coupure (donnée après elle, pour un arrêt commencé avant elle).
+    var seule = cartes[CLE_REPRISE_DOUCE];
+    if (estReponseDeReprise(seule) && !out.some(function (x) { return x.avant < seule.le && seule.le <= x.le; })) out.push({ r: seule.r, le: seule.le, avant: null });
+    return out.filter(function (x) { return encoreUtile(x.le, aujourdhui); }).sort(function (a, b) { return a.le < b.le ? -1 : a.le > b.le ? 1 : 0; });
+  }
+  // La réponse donnée à CETTE coupure : la sienne, ou une réponse de l'ancienne forme donnée après son dernier jour d'avant. `null` : pas encore répondu.
+  function reponsePourLaCoupure(profil, coupure) {
+    if (!coupure) return null;
+    var toutes = reponsesDeLaReprise(profil).filter(function (x) { return x.avant === null ? x.le > coupure.avant : x.avant === coupure.avant; });
+    return toutes.length ? toutes[toutes.length - 1] : null;
   }
   function repriseAProposer(profil, coupure) {
     if (!profil || !coupure || racine.THMoteur.coachSeTait(profil.intention)) return false;
-    var r = reponseDeLaReprise(profil);
-    return !(r && r.le > coupure.avant);
+    return reponsePourLaCoupure(profil, coupure) === null;
   }
-  function douceDepuis(profil) {
-    var r = reponseDeLaReprise(profil);
-    return r && r.r === 'oui' ? r.le : null;
+  // Ce qui s'écrit quand la personne répond à la carte de CETTE coupure (`r` : `oui` ou `non`, `jour` : le jour civil de la réponse) : les réponses par coupure, la sienne posée,
+  // celles qui ne changent plus rien retirées (la liste reste courte). Les autres cartes ne sont pas touchées ; l'ancienne clé non plus.
+  function reprisesAvecLaReponse(profil, coupure, r, jour) {
+    var out = {};
+    reponsesDeLaReprise(profil, jour).forEach(function (x) { if (x.avant !== null) out[x.avant] = { r: x.r, le: x.le }; });
+    out[coupure.avant] = { r: r, le: jour };
+    return out;
+  }
+  // La personne a-t-elle un « Oui » qui compte encore (la prudence en porte un) ? Un raccourci pour ne rien calculer sans lui.
+  function aDitOuiALaReprise(profil, aujourdhui) {
+    return reponsesDeLaReprise(profil, aujourdhui).some(function (x) { return x.r === 'oui'; });
   }
   // 23/12/2026 (second lot) — LA CARTE DES FIGURES : la réponse de la personne, datée, dans `cartes_semaine` (`{ r, le, figures }` ; `r` : une des `Moteur.REPONSES_DE_FIGURE`,
   // `figures` : les figures que la carte nommait, la réponse ne vaut que pour elles). Même durée de vie que la carte des charges : elle vaut pour la coupure qu'elle suit.
@@ -536,9 +575,9 @@
     if (!profil || !coupure || racine.THMoteur.coachSeTait(profil.intention)) return false;
     var f = reponseDesFigures(profil);
     if (f && f.le > coupure.avant) return false;
-    if (!aUneCharge) return true;
-    var r = reponseDeLaReprise(profil);
-    return !!r && r.le > coupure.avant && r.r === 'oui';
+    // 24/12/2026 — la réponse aux charges d'abord : un « Non » vaut pour tout le retour, même quand plus aucune charge ne reste à doser (`aUneCharge` suit la coupure).
+    var r = reponsePourLaCoupure(profil, coupure);
+    return r !== null ? r.r === 'oui' : !aUneCharge;
   }
   // La réponse qui vaut pour CETTE figure (`{ r, le }`), ou `null` : pas de réponse, ou la carte ne la nommait pas.
   function reponsePourLaFigure(profil, slug) {
@@ -3098,7 +3137,7 @@
     rythmeDe: rythmeDe, phraseRythme: phraseRythme, sectionRythme: sectionRythme,
     PHASES: PHASES, RAPPEL_PHASE_JOURS: RAPPEL_PHASE_JOURS,
     rappelDePhase: rappelDePhase, phraseRappelDePhase: phraseRappelDePhase, PHASE_DEFAUT: PHASE_DEFAUT, PHASES_EN_BASE: PHASES_EN_BASE, LIBELLE_PHASE_VIDE: LIBELLE_PHASE_VIDE,
-    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, repriseAProposer: repriseAProposer, douceDepuis: douceDepuis, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
+    DUREES_DE_MOINS: DUREES_DE_MOINS, pucesDeMoins: pucesDeMoins, phaseDe: phaseDe, estDebutant: estDebutant, ancienneteDuCoach: ancienneteDuCoach, profilDuCoach: profilDuCoach, phraseSortiAvantUnAn: phraseSortiAvantUnAn, libelleDuJalon: libelleDuJalon, PLATEAU_JOURS: PLATEAU_JOURS, phraseDesPremiersGains: phraseDesPremiersGains, niveauCalcule: niveauCalcule, jalonDeNiveau: jalonDeNiveau, changementDeNiveau: changementDeNiveau, annonceDeNiveau: annonceDeNiveau, lignesDeCeQuiChange: lignesDeCeQuiChange, carteDeNiveauImport: carteDeNiveauImport, niveauxAuDessus: niveauxAuDessus, libelleDeNiveau: libelleDeNiveau, rangDeLAnciennete: rangDeLAnciennete, prudenceDuProfil: prudenceDuProfil, CLE_REPRISE_DOUCE: CLE_REPRISE_DOUCE, CLE_REPRISES_DOUCES: CLE_REPRISES_DOUCES, reponsePourLaCoupure: reponsePourLaCoupure, reprisesAvecLaReponse: reprisesAvecLaReponse, repriseAProposer: repriseAProposer, reponsesDeLaReprise: reponsesDeLaReprise, aDitOuiALaReprise: aDitOuiALaReprise, CLE_REPRISE_FIGURES: CLE_REPRISE_FIGURES, reponseDesFigures: reponseDesFigures, figuresAProposer: figuresAProposer, reponsePourLaFigure: reponsePourLaFigure, plus65DuProfil: plus65DuProfil, phaseGelee: phaseGelee, sectionPhase: sectionPhase, ANCIENNETE_DEBUTANT: ANCIENNETE_DEBUTANT,
     objectifDe: objectifDe, objectifPourConstruire: objectifPourConstruire, objectifGele: objectifGele,
     prioritesDe: prioritesDe, prioritesGelees: prioritesGelees,
     DUREES: DUREES, SEANCES_MIN: SEANCES_MIN, SEANCES_MAX: SEANCES_MAX,

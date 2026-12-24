@@ -7760,14 +7760,16 @@
       // Le mot d'ordre se lit sur le RANG (`rangDuReste`, 49-U18) — la même
       // fonction que la phrase grise : « ta dernière série » était écrit
       // d'office ici, et contredisait l'en-tête du couché le 01/10.
+      // 24/12/2026 — « ta charge de travail », le mot de l'app pour le palier : « a pris la majorité de tes séries » était faux à 1 série sur 2 et à 2 sur 4
+      // (`Palier.calculerPalier` : la moitié suffit, trois au plus).
       case 'rejoint':
-        return enKg(c.haut.charge, cH) + ' a pris la majorité de tes séries' + DEUX_POINTS +
+        return enKg(c.haut.charge, cH) + ' est maintenant ta charge de travail' + DEUX_POINTS +
                (c.ligne ? 'une série de plus' : 'ta ' + rangDuReste(f)) + ' passe de ' +
                enKg(f.palierPrecedent, c.ligne ? cite(FAIT, { quoi: 'reste' }) : citeDuReste(f)) + ' à ' +
                enKg(c.haut.charge, cH) + '.';
 
       case 'attend':
-        return enKg(c.haut.charge, cH) + ' a pris la majorité de tes séries. ' +
+        return enKg(c.haut.charge, cH) + ' est maintenant ta charge de travail. ' +
                (c.n - c.haut.k === 1
                  ? 'Ta série restée à ' + enKg(f.palierPrecedent, cite(FAIT, { quoi: 'reste' })) + ' y passera quand tu feras '
                  : 'Tes séries restées à ' + enKg(f.palierPrecedent, cite(FAIT, { quoi: 'reste' })) +

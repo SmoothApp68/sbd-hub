@@ -162,21 +162,21 @@ describe('PR 1 — le mot d’ordre de la série restée : l’en-tête et la fe
   test('⚠️ DISCRIMINANT — le couché du 01/10 (88, 92, 92) : « première » des deux côtés (la feuille disait « dernière »)', () => {
     expect(deux([serie(88, 10, 'rampe'), serie(92, 11), serie(92, 11)])).toEqual([
       'Ta première série à 88 kg passe à 92 kg.',
-      '92 kg a pris la majorité de tes séries : ta première série passe de 88 kg à 92 kg.']);
+      '92 kg est maintenant ta charge de travail : ta première série passe de 88 kg à 92 kg.']);
   });
   test('une série restée en fin de séance (92, 92, 88) : « dernière » des deux côtés', () => {
     expect(deux([serie(92, 11), serie(92, 11), serie(88, 10, 'travail')])).toEqual([
       'Ta dernière série à 88 kg passe à 92 kg.',
-      '92 kg a pris la majorité de tes séries : ta dernière série passe de 88 kg à 92 kg.']);
+      '92 kg est maintenant ta charge de travail : ta dernière série passe de 88 kg à 92 kg.']);
   });
   test('entre les deux (92, 88, 92) : « série restée » des deux côtés', () => {
     expect(deux([serie(92, 11), serie(88, 10, 'travail'), serie(92, 11)])).toEqual([
       'Ta série restée à 88 kg passe à 92 kg.',
-      '92 kg a pris la majorité de tes séries : ta série restée passe de 88 kg à 92 kg.']);
+      '92 kg est maintenant ta charge de travail : ta série restée passe de 88 kg à 92 kg.']);
   });
   test('N5, le cas livré (125, 130, 130) : la feuille dit « première », comme son gris corrigé le 02/10', () => {
     const N5 = require('./fixtures/consigne-48b7.json').filter((c) => c.id === 'N5')[0];
-    expect(esp(N5.pourquoi.etat)).toBe('130 kg a pris la majorité de tes séries : ta première série passe de 125 kg à 130 kg.');
+    expect(esp(N5.pourquoi.etat)).toBe('130 kg est maintenant ta charge de travail : ta première série passe de 125 kg à 130 kg.');
     expect(esp(N5.phrases.gris)).toBe('Ta première série à 125 kg passe à 130 kg.');
   });
 });

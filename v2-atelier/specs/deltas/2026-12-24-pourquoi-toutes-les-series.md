@@ -23,4 +23,10 @@ Complète : MOTEUR-PROGRESSION-V2.md (« Delta du 19/12/2026 — d'où vient le 
 - Un geste du coach n'est nommé que si le compte de la séance est le sien ; un autre compte vient de la personne.
 - `seriesRoutine` garde son sens (sans les plus légères) pour la série de plus, la série de moins, « alléger », G7 et I32. Aucune consigne, aucune charge, aucun nombre de séries ne change.
 
+## « 92 kg a pris la majorité de tes séries »
+
+La phrase se disait dès que la nouvelle charge tient la moitié des séries (1 sur 2, 2 sur 4), ou trois sur sept : jamais une majorité. La règle est juste
+(§7.2, `min(3, moitié arrondie au-dessus)`), le mot était faux. Elle dit maintenant ce que la règle décide : « 92 kg est maintenant ta charge de travail : ta première
+série passe de 88 kg à 92 kg. » Aucune règle ne change. Test : `tests/unit/v2-pourquoi-dans-le-plan.test.js`.
+
 Tests : `tests/unit/v2-pourquoi-series.test.js`, `tests/unit/v2-alleger.test.js` ; mutations : `tests/banc/mutations-pourquoi-toutes-les-series.json`.

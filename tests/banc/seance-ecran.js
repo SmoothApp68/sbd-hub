@@ -8946,7 +8946,7 @@ const SETS_IMPORTES = [
   console.log('\n══ 7 septvicies. UNE OBSERVATION NE CHANGE JAMAIS DE SÉRIE (§9.11, 49-8) ══');
   //
   // ⚠️ CONFIGURATION DISCRIMINANTE : une série AJOUTÉE ou SUPPRIMÉE après des
-  // séries déjà observées. `couvertureDe` aligne les rangs par la fin : la
+  // séries déjà observées. `couvertureSeance` aligne les rangs par la fin : la
   // série ajoutée prend le rang du test, et la validation qui suit écrasait
   // l'observation du test tenu (diagnostic du 26/09/2026, scénarios A, B2, C,
   // E2). Sans glissement, garde et absence de garde donnent le même résultat.

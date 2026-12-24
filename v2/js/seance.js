@@ -3514,14 +3514,6 @@
     return sortie;
   }
 
-  // La même couverture, réduite à ce que lisent le fantôme et les tests d'avant
-  // 49-C : le rang, la charge, les reps.
-  function couvertureDe(series, consigne, figees) {
-    return couvertureSeance(series, consigne, figees).map(function (c) {
-      return c ? { rang: c.rang, charge_kg: c.charge_kg, reps: c.reps } : null;
-    });
-  }
-
   // ⚠️ LES LIGNES FIGÉES SE RELISENT DANS LES PARIS (§9.11, 49-C). Chaque
   // série couverte écrit son pari à sa validation, avec ce que sa ligne
   // affichait : c'est la seule mémoire qui survit à un rechargement — elle est
@@ -3654,7 +3646,7 @@
 
   // ══ §9.11 (49-8) — UNE OBSERVATION NE CHANGE JAMAIS DE SÉRIE ═════════════
   //
-  // `couvertureDe` recalcule les rangs sur la liste ACTUELLE, alignée par la
+  // `couvertureSeance` recalcule les rangs sur la liste ACTUELLE, alignée par la
   // fin : une série ajoutée (« + Série ») ou supprimée plus haut les fait
   // glisser. Sans garde, la série qui prend un rang remplaçait l'observation
   // déjà faite par une autre — un test tenu devenait « autre chose tenté »,
@@ -4285,7 +4277,6 @@
     grisValide: grisValide,
     donneeFacultativeVide: donneeFacultativeVide,
     planDe: planDe,
-    couvertureDe: couvertureDe,
     couvertureSeance: couvertureSeance,
     typeDe: typeDe,
     figeesDe: figeesDe,

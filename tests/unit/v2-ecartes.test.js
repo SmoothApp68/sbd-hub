@@ -2,7 +2,7 @@
 // 60-4 (5/7) — « JE N'EN VEUX PAS » DANS L'ÉDITEUR, ET LES EXERCICES ÉCARTÉS EN FIN DE LISTE
 // (ECRAN-SAISIE §7 quindecies.9, MOTEUR §9.19 ; décidé le 08/10/2026).
 //
-//   · `Profil.ecartesALaFin` / `rangerParMateriel` : une partition stable — jamais un filtre — appliquée APRÈS le
+//   · `Profil.ecartesALaFin` : une partition stable — jamais un filtre — appliquée APRÈS le
 //     rangement par matériel ; la même liste de frères (`freresDe`) pour « Machine prise », « Remplacer » et le geste ;
 //   · le rendu : l'entrée « Je n'en veux pas » du menu ⋯ (à côté de « Remplacer »), la mention « écarté » sous un frère
 //     et sous un résultat du catalogue ;
@@ -60,31 +60,6 @@ describe('Profil.ecartesALaFin — une partition stable, jamais un filtre', () =
     expect(Profil.ecartesDe({ exercices_ecartes: null })).toEqual([]);
     expect(Profil.ecartesDe({})).toEqual([]);
     expect(Profil.ecartesDe(null)).toEqual([]);
-  });
-});
-
-describe('Profil.rangerParMateriel — les écartés composent avec le matériel', () => {
-  const liste = [
-    { slug: 'machine1', equipement: 'machine' }, { slug: 'halt1', equipement: 'haltere' },
-    { slug: 'machine2', equipement: 'machine' }, { slug: 'halt2', equipement: 'haltere' }];
-
-  test('sans matériel mais avec un écarté : il passe en fin (le matériel n’est pas requis)', () => {
-    expect(slugs(Profil.rangerParMateriel(liste, null, {}, ['machine1']))).toEqual(['halt1', 'machine2', 'halt2', 'machine1']);
-  });
-
-  test('avec matériel : d’abord ce qu’il a, puis ce qu’il n’a pas, puis les écartés — fait ou non', () => {
-    // Maison, minimum : pas de machine.
-    expect(slugs(Profil.rangerParMateriel(liste, 'maison_minimal', {}, ['halt1']))).toEqual(['halt2', 'machine1', 'machine2', 'halt1']);
-    // Un écarté déjà fait n'est PAS épargné par l'historique : il est écarté.
-    expect(slugs(Profil.rangerParMateriel(liste, 'maison_minimal', { halt1: 1 }, ['halt1']))).toEqual(['halt2', 'machine1', 'machine2', 'halt1']);
-    // Un exercice hors matériel mais écarté : tout à la fin, pas au milieu des hors-matériel.
-    expect(slugs(Profil.rangerParMateriel(liste, 'maison_minimal', {}, ['machine1']))).toEqual(['halt1', 'halt2', 'machine2', 'machine1']);
-  });
-
-  test('non-régression : sans écarté, comportement de 60-1 inchangé (la même référence quand rien n’est à ranger)', () => {
-    expect(Profil.rangerParMateriel(liste, null, {})).toBe(liste);
-    expect(Profil.rangerParMateriel(liste, 'salle_complete', {}, [])).toBe(liste);
-    expect(slugs(Profil.rangerParMateriel(liste, 'maison_minimal', {}))).toEqual(['halt1', 'halt2', 'machine1', 'machine2']);
   });
 });
 

@@ -81,5 +81,6 @@
   ]
  },
  {"nom":"derniere-seance-seule","fichier":"v2/js/moteur.js","ancien":"if (garde.exacte) break;","nouveau":"break;","unitaires":["tests/unit/v2-series-longues.test.js"]},
- {"nom":"jamais-exacte","fichier":"v2/js/moteur.js","ancien":"if (garde.exacte) break;","nouveau":"","unitaires":["tests/unit/v2-series-longues.test.js"]}
+ {"nom":"jamais-exacte","fichier":"v2/js/moteur.js","ancien":"if (garde.exacte) break;","nouveau":"","unitaires":["tests/unit/v2-series-longues.test.js"]},
+ {"nom":"grosse-a-88-reps","fichier":"v2/js/moteur.js","ancien":"if (!(q.reps >= 1) || !(q.vise > g.reps)) return;","nouveau":"if (!(q.reps >= 1)) return;","unitaires":["tests/unit/v2-series-longues.test.js"]}
 ]

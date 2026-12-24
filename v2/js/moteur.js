@@ -16079,7 +16079,7 @@
       var mg = P.reserveDeSerie(g.serie);
       var max = g.charge / (pctDuMaxEnSerieLongue(g.reps, mg === null ? RESERVE_SUPPOSEE_DES_RECULS : mg) / 100), garde = null;
       longues.forEach(function (q) {
-        if (!(q.reps >= 1)) return;
+        if (!(q.reps >= 1) || !(q.vise > g.reps)) return;   // une « grosse série » à plus de reps que la visée n'en est pas une (30 kg × 88, tapé pour 8)
         var m = P.reserveDeSerie(q.serie), tenue = q.reps >= q.vise;
         var total = m !== null ? q.reps + m : tenue ? Math.max(q.reps, q.vise + RECUL_MARGE_VISEE) : q.reps;
         var part = q.charge / (pctDuMaxEnSerieLongue(total, 0) / 100) / max;

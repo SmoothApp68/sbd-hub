@@ -90,6 +90,12 @@ describe('Une série longue faite est le repère', () => {
     expect(charge(20, [legere('reste_1'), avant])).toBeLessThan(20);
     expect(charge(20, [fois([serie(100, 5, null, 'reste_2'), serie(50, 20, 'recul', 'reste_2')], 20), avant])).toBe(50);
   });
+  test('⚠️ une « grosse série » à plus de reps que la série longue n’en est pas une : 30 kg × 88 tapé pour 8 (la vie 1025) ne sert pas de repère', () => {
+    const avant = fois([serie(30, 7), serie(25, 14, 'recul'), serie(25, 12, 'recul')], 12);
+    const faute = fois([serie(30, 88), serie(27.5, 11, 'recul'), serie(27.5, 8, 'recul')], 12);
+    expect(charge(12, [faute, avant], { kg: 32.5 })).toBe(charge(12, [avant], { kg: 32.5 }));
+    expect(charge(12, [faute], { kg: 32.5 })).toBe(charge(12, null, { kg: 32.5 }));
+  });
   test('une séance restée à 0 rep ne dit pas de combien : on lit celle d’avant', () => {
     const bonne = fois([serie(100, 5, null, 'reste_2'), serie(60, 20, 'recul', 'reste_2')], 20);
     expect(charge(20, [fois([serie(110, 0), serie(100, 1, 'recul', 'reste_0')], 20), bonne])).toBe(60);

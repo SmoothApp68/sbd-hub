@@ -17,7 +17,7 @@ Et il ne lisait plus rien : l'écart appris ne lit que des reculs aux mêmes rep
    - Effort non noté : cible tenue, on suppose 2 en réserve (la même charge revient) ; cible manquée, 0. Des reps faites bien au-dessus de la cible sont
      un fait : elles font monter.
    - Une cible tenue sans savoir ce qu'il restait dit « au moins » : on garde la meilleure des 4 dernières séances, jusqu'à une mesure exacte (cible manquée, ou effort noté à 2 au plus). Une charge tapée
-     de travers (7,5 pour 27,5, vie 1025) restait sinon demandée pendant des mois.
+     de travers restait sinon demandée pendant des mois. Une « grosse série » à plus de reps que la série longue (30 kg × 88, tapé pour 8, vie 1025) n'en est pas une.
    - Grosse série ou séries longues restées à 0 rep : la séance ne dit pas de combien, on lit celle d'avant.
    - À reps égales ou plus hautes, jamais plus de 10 % de plus que cette fois-là, ou un cran.
 2. **Sinon, un départ** (`Moteur.pctDuMaxEnSerieLongue`) : la table continue avec la pente d'Epley. 100 kg × 5 donne environ 67,5 kg pour 20 reps. Le « Pourquoi » dit que ce chiffre change
@@ -36,4 +36,4 @@ Test : `tests/unit/v2-series-longues.test.js`. Mutations : `tests/banc/mutations
 
 ## Mesuré
 
-Dix vies simulées avec des séries plus légères, avant et après, mêmes graines : voir la PR.
+Sept vies simulées, mêmes graines : séries longues ratées de 3 reps ou plus, 261 sur 496 avant ; après, voir la PR.

@@ -134,7 +134,7 @@
   function seriesDuGroupe(index, rt, cle) {
     var series = [];
     liste(rt.exercices).forEach(function (l) {
-      for (var i = 0; i < (l.series || 0) + (l.reculs || 0); i++) series.push({ exercise_slug: l.exercise_slug });
+      for (var i = 0; i < racine.THModele.seriesDeLaLigne(l); i++) series.push({ exercise_slug: l.exercise_slug });
     });
     var g = racine.THSemaine.repartitionParGroupe(series, liste(rt.exercices).map(function (l) { return Object.assign({}, index[l.exercise_slug], { slug: l.exercise_slug }); }))
       .filter(function (x) { return x.groupe === cle; })[0];
@@ -1176,7 +1176,7 @@
   // Les séries retouchées de la place restent.
   function ligneNeuve(catalogue, slug, motif, vieux, p) {
     var neuve = ligne(catalogue, slug, motif, vieux.role, p, vieux.spec);
-    neuve.series = vieux.series;
+    neuve.series = racine.THModele.seriesDeLaLigne(vieux);   // le nouvel exercice prend toutes les séries de la place, en séries égales
     if (/^tronc:/.test(vieux.lien || '')) neuve.lien = vieux.lien;   // un deuxième « Je n'en veux pas » change encore toutes les places
     if (vieux.raccourcie) neuve.raccourcie = true;
     if (vieux.groupe_superset !== undefined) neuve.groupe_superset = vieux.groupe_superset;
@@ -1331,7 +1331,7 @@
       var fiche = catalogue[x.exercise_slug];
       var z = fiche ? zoneDe(liste(fiche.muscles_primaires)[0]) : null;
       var cle = z ? z.cle : ZONE_INCONNUE.cle;
-      g[cle] = (g[cle] || 0) + x.series;
+      g[cle] = (g[cle] || 0) + racine.THModele.seriesDeLaLigne(x);
     });
     var cles = trier(Object.keys(g), function (x, y) { return (g[y] - g[x]) || (ordre[x] - ordre[y]); });
     if (!cles.length) return '';
@@ -1889,7 +1889,7 @@
     // à leur place ; `tirage` : G5 ne joue pas. `ecartes` (« Je n'en veux pas ») : jamais ajoutés. Absents : 66C.
     var refus = e.refus || {};
     var refusMuscles = liste(refus.muscles), refusReprises = liste(refus.reprises), ecartes = liste(e.ecartes);
-    var journal = [];
+    var journal = [], total = racine.THModele.seriesDeLaLigne;   // `total` : les séries d'une ligne, reculs compris
     var copieRoutine = function (r) {
       return { nom: r.nom, derniere: r.derniere, exercices: liste(r.exercices).map(function (x) { return Object.assign({}, x); }) };
     };
@@ -1913,7 +1913,7 @@
       MUSCLES.forEach(function (m) { v[m] = 0; });
       return Object.assign(v, seriesParMuscle(rs, cat));
     };
-    var taille = function (r) { return r.exercices.reduce(function (t, x) { return t + x.series; }, 0); };
+    var taille = function (r) { return r.exercices.reduce(function (t, x) { return t + total(x); }, 0); };
     var primaires = function (slug) { return liste((ficheDu(cat, slug) || {}).muscles_primaires); };
 
     // G2 — la cible : le 3e quartile ; un muscle d'une zone prioritaire, hors sèche : le plus haut.
@@ -1949,7 +1949,7 @@
         r.exercices.forEach(function (x) {
           var s = x.exercise_slug;
           if (!contient(primaires(s), m)) return;
-          if (x.series >= SERIES_MAX || !comblable(s, cat) || !permis(s, 1, v, r)) return;
+          if (x.reculs > 0 || x.series >= SERIES_MAX || !comblable(s, cat) || !permis(s, 1, v, r)) return;
           if (!meilleur || x.series < meilleur.x.series) meilleur = { r: r, x: x };
         });
       });
@@ -2021,8 +2021,8 @@
       var tp = { tirage: 0, poussee: 0 };
       rs.forEach(function (r) {
         r.exercices.forEach(function (x) {
-          if (estTirage(ficheDu(cat, x.exercise_slug))) tp.tirage += x.series;
-          if (estPoussee(x.exercise_slug, cat)) tp.poussee += x.series;
+          if (estTirage(ficheDu(cat, x.exercise_slug))) tp.tirage += total(x);
+          if (estPoussee(x.exercise_slug, cat)) tp.poussee += total(x);
         });
       });
       return tp;
@@ -2049,7 +2049,7 @@
   // l'habitude à laquelle on les compare (`volumeDuCoach`). Deux comptes différents feraient croire un muscle déjà plein.
   function seriesParMuscle(routines, cat) {
     return racine.THSemaine.sommeDesSeries([].concat.apply([], routines.map(function (r) {
-      return liste(r.exercices).map(function (x) { return { exo: ficheDu(cat, x.exercise_slug), n: x.series }; });
+      return liste(r.exercices).map(function (x) { return { exo: ficheDu(cat, x.exercise_slug), n: racine.THModele.seriesDeLaLigne(x) }; });
     })));
   }
 
@@ -2057,24 +2057,23 @@
   // lourde ajoutée ; V4 aucune séance au-delà de sa taille habituelle + 2 (sauf si elle l'était déjà) ; V5 aucun muscle
   // poussé au-dessus de son plus haut volume par un ajout ; V6 aucun muscle poussé au-dessus du plafond de séries par un ajout. Rend la liste des fautes (vide : le complément tient).
   function verifierComplement(entree, sortie) {
-    var Semaine = racine.THSemaine;
-    var e = entree || {}, s = sortie || {}, cat = e.catalogue || {}, vol = e.volume || {}, hab = e.habitudes || {};
+    var totalDe = racine.THModele.seriesDeLaLigne, e = entree || {}, s = sortie || {}, cat = e.catalogue || {}, vol = e.volume || {}, hab = e.habitudes || {};
     var fautes = [];
     var avant = {};
     liste(e.deduit).forEach(function (r) {
       var a = {};
-      liste(r.exercices).forEach(function (x) { a[x.exercise_slug] = x.series; });
+      liste(r.exercices).forEach(function (x) { a[x.exercise_slug] = totalDe(x); });
       avant[r.nom] = a;
     });
     liste(s.routines).forEach(function (r) {
       var a = possede(avant, r.nom) ? avant[r.nom] : {};
       liste(r.exercices).forEach(function (x) {
         var deja = possede(a, x.exercise_slug);
-        if (deja && x.series < a[x.exercise_slug]) fautes.push('V1 une série retirée');
+        if (deja && totalDe(x) < a[x.exercise_slug]) fautes.push('V1 une série retirée');
         if (!deja && (ficheDu(cat, x.exercise_slug) || {}).habilete) fautes.push('V2 une habileté ajoutée');
         if (!deja && estBarreLourde(x.exercise_slug, cat)) fautes.push('V3 une barre lourde ajoutée');
       });
-      var total = liste(r.exercices).reduce(function (t, x) { return t + x.series; }, 0);
+      var total = liste(r.exercices).reduce(function (t, x) { return t + totalDe(x); }, 0);
       var avantTotal = Object.keys(a).reduce(function (t, k) { return t + a[k]; }, 0);
       if (total > Math.max(avantTotal, hab.taille_de_seance + MARGE_SEANCE)) fautes.push('V4 une séance au-delà de sa taille + 2');
     });
@@ -2369,8 +2368,11 @@
 
   // L'EXERCICE QUI PREND LA PLACE au changement de bloc, parmi `slugs` : l'ordre de « Remplacer » (T02 Q28 A, X08, UNE fonction), le plus
   // récemment fait puis le rang du coach. Lu par « Changer un accessoire » et « Changer des petits exercices ». `faits[slug]` : `{ faitDans12Mois, derniere }`.
-  function premierRemplacant(cat, slug, profil, faits, slugs) {
-    var connus = {};
+  // 24/12/2026 (écart 7.3) — un exercice qui charge le muscle étiré ne se change d'office que pour un autre qui le fait aussi ; sans lui, rien n'est proposé (« Remplacer »,
+  // que la personne ouvre, montre toujours tout).
+  function premierRemplacant(cat, slug, profil, faits, candidats) {
+    var connus = {}, M = racine.THModele;
+    var slugs = M.estAccentAllonge(cat[slug]) ? candidats.filter(function (v) { return M.estAccentAllonge(cat[v]); }) : candidats;
     slugs.forEach(function (v) { if (faits[v] && faits[v].faitDans12Mois) connus[v] = { date: faits[v].derniere }; });
     var tete = racine.THSeance.exercicesProposes(slugs, cat, connus, null, null, null, rangDuRemplacant(cat, slug, profil))[0];
     return tete ? tete.slug : null;
@@ -2636,6 +2638,7 @@
     var o = { exercise_slug: slug, motif: motif, role: rang === null ? null : ROLES.charAt(rang), series: x.series,
              reps: repsDeLaPlace(x.reps, motif), prioritaire: contient(liste(p.priorites), slug),
              barre_fixe: demandeUneBarreFixe(slug, (catalogue || {})[slug]), chauffes: x.chauffes || 0 };
+    if (x.reculs > 0) { o.reculs = x.reculs; o.reps_recul = repsDeLaPlace(x.reps_recul, motif); }      // 24/12/2026 (écart 1.17) : les séries plus légères que la personne fait déjà
     if (x.chauffes_du_coach === true) o.chauffes_du_coach = true;      // 23/12/2026 (GEN-4) : un exercice que le coach ajoute garde sa marque
     // 266 — le superset que la personne fait déjà (`Routines.supersetsHabituels`) traverse l'habillage : son groupe et son compte.
     if (x.superset_habituel) {
@@ -3119,7 +3122,7 @@
     MOTIFS: MOTIFS,
     GABARITS: GABARITS,
     FAMILLES: FAMILLES,
-    familleApplicable: familleApplicable, assistanceDe: assistanceDe, ROLES: ROLES, chargeLeBasDuDos: chargeLeBasDuDos,
+    familleApplicable: familleApplicable, assistanceDe: assistanceDe, rangDe: rangDe, ROLES: ROLES, chargeLeBasDuDos: chargeLeBasDuDos,
     VOISIN: VOISIN,
     demandeUneBarreFixe: demandeUneBarreFixe,
     PDC_LOURD: PDC_LOURD,

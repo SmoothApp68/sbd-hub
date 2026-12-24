@@ -288,7 +288,7 @@
       reco: { seances: SEANCES_CONSEILLEES.sans_reponse },
       programme: { gabarit: 'standard', reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true, formats: 'muscle' },
       // 12/12/2026 (décision d'Aurélien) : « sans objectif » commence en Hypertrophie (8-10), plus en Mix ; Hypertrophie entre donc au menu (I37).
-      blocs: { menu: 'complet', premier: 'hypertrophie', suivant: 'intensifier', grosseParDefaut: false, grosseSurHypProposee: false },
+      blocs: { menu: 'complet', premier: 'hypertrophie', suivant: 'hypertrophie', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: false, protegee: false }, dechargeFacultative: true }))
   });
   // La clé de fiche : l'une des cinq, sinon `sans_reponse`. `hasOwnProperty` : « toString » ou « constructor » ne sont pas des buts.
@@ -473,6 +473,8 @@
   // 196 (v2_126, MOTEUR §9.33) — « ACCENT ALLONGÉ » : l'exercice charge le muscle ÉTIRÉ (leg curl assis, extension au-dessus de la tête,
   // curl incliné…). Une préférence, jamais une obligation : le générateur et l'échange d'exercice la préfèrent à égalité, aucune
   // routine existante ne change. Une seule lecture, ici.
+  // Les séries de travail d'une ligne de programme : ses séries et ses reculs. Une seule somme (24/12/2026), lue par le générateur, le validateur et les équilibres.
+  function seriesDeLaLigne(l) { return (Number(l && l.series) || 0) + (Number(l && l.reculs) || 0); }
   function estAccentAllonge(fiche) { return !!fiche && fiche.accent_allonge === true; }
   // ⚠️ UN ESSAI DE TEST RATÉ (D-ST1, #727) garde son type `test` à 0 rep, pour que `faitsDeTest` le voie (I92/I93). Il n'est PAS une série de travail :
   // `estTravail` le rejette, comme avant #727 (où il devenait `echec` à 0 rep, que `estAEchec` écarte). Une seule lecture du raté, ici.
@@ -5028,7 +5030,7 @@
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,
     restPauseDe: restPauseDe,
-    estAccentAllonge: estAccentAllonge,
+    estAccentAllonge: estAccentAllonge, seriesDeLaLigne: seriesDeLaLigne,
     typeDe: typeDe,
     typeLu: typeLu,
     exercicesFaits: exercicesFaits,

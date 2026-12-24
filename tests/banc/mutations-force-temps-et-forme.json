@@ -10,8 +10,8 @@
   {
     "nom": "bas-du-dos-le-jour-du-souleve",
     "fichier": "v2/js/construction-par-cibles.js",
-    "ancien": "return !souleve[r] || !G.chargeLeBasDuDos(slug, cat);",
-    "nouveau": "return true;",
+    "ancien": "return l.lourd && l.motif === 'charniere'; }) || liste(",
+    "nouveau": "return false; }) || liste(",
     "banc": "aucun",
     "unitaires": ["tests/unit/v2-force-temps-et-forme-qui-revient.test.js"]
   },

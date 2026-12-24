@@ -4,7 +4,7 @@
   var vide = Formes.vide, poser = Formes.poser, mel = Formes.mel, hasard = Formes.hasard, N = Formes.N, ACIER = Formes.ACIER, NOIR = Formes.NOIR;
   var A = 28.3, B = 32, T0 = 30.7, T1 = 33.3, DEPART = 36;   // vol de la nuée, première et dernière frappe, départ vers l'écran suivant
 
-  // une seule sorte de médaille : en or. `TETE` : le type qu'elle compte le plus, { n, quoi, dit }, écrit par l'app ; rien si égalité ou trop peu
+  // une seule sorte de médaille : en or. `TETE` : le type qu'elle compte le plus, { n, quoi, titre, dit }, écrit par l'app ; rien si égalité ou trop peu
   var OR = [1, .63, .20], M = FAITS.medailles.total, TETE = FAITS.medailles.tete || null;
   // l'heure de la k-ième frappe : lente d'abord, puis une averse
   function heure(k) { return M < 2 ? T0 : T0 + (T1 - T0) * Math.pow(Math.log(1 + k) / Math.log(M), 1.15); }
@@ -177,7 +177,7 @@ Film.ecran({
   creer: creer, animer: animer,
   mots: function (t, dit, K) {
     dit(30.5, 36.3, .1, 42, 'Tes médailles', K.DOUX, 'Barlow', 500); dit(T0, 36.3, .188, 236, K.fr(posees(t))); dit(32.1, TETE ? 34 : 36.3, .905, 50, FAITS.medailles.titre + ' ' + FAITS.au, K.BLANC, 'Barlow', 600);
-    if (TETE) { dit(34.2, 36.3, .885, 50, TETE.quoi, K.BLANC, 'Barlow', 600); if (TETE.dit) dit(34.6, 36.3, .93, 62, TETE.dit, K.OCRE); } }
+    if (TETE) { dit(34.2, 36.3, .868, 46, TETE.quoi, K.BLANC, 'Barlow', 600); dit(34.5, 36.3, .908, 84, TETE.titre, K.OCRE); dit(34.7, 36.3, .94, 46, TETE.dit, K.BLANC, 'Barlow', 500); } }
 });
 
 })();

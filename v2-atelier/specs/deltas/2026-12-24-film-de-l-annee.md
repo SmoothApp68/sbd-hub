@@ -19,7 +19,7 @@ chapitres, sous les mêmes noms que les écrans d'avant. Une image, la vidéo d'
 | Ce qu'il affiche | `THAnneeFilm.faits(vue)`, tiré de `Annee.ecrans3D` : aucun second calcul |
 | Combien pèse un disque ? | `kgParDisque` : le plus petit de 1, 2, 5, 10… kg qui tient en 3 000 disques |
 | Les disques d'une barre, la pile d'une machine | `THRendu.disquesPour`, `THRendu.pile` (le kit des écrans d'avant) |
-| Quel type de médaille en tête ? | `faits.repartitionDesMedailles` ; rien s'il y a égalité ou moins de 10 médailles |
+| Quel type de médaille en tête ? | `Modele.typeQuiDomine` sur `faits.repartitionDesMedailles`, comme dans Progression |
 
 ## Le secours
 

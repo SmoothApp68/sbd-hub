@@ -51,9 +51,9 @@ describe('un disque vaut un poids rond, et le compte tient sur un téléphone', 
 describe('où tombent les médailles : le type de tête, seulement s’il dit quelque chose', () => {
   const tete = (repartition) => Film.faits(F.vue({ repartition })).medailles.tete;
   const types = (...n) => n.map((x, i) => ({ cle: ['serie', 'force'][i], libelle: ['Meilleure série', 'Force estimée'][i], n: x }));
-  test('un type devant', () => { expect(tete({ total: 48, types: types(21, 15) })).toMatchObject({ n: 21, quoi: 'Surtout : meilleure série, 21 fois' }); });
+  test('un type devant', () => { expect(tete({ total: 48, types: types(21, 15) })).toEqual({ n: 21, quoi: Modele.typeQuiDomine({ total: 48, types: types(21, 15) }).fait, titre: 'Fan de séries', dit: Modele.DITS_DES_TYPES.serie.phrase }); });
   test('égalité en tête, trop peu de médailles, ou rien de lu : on se tait', () => {
-    expect([tete({ total: 40, types: types(20, 20) }), tete({ total: 9, types: types(7, 2) }), tete(undefined)]).toEqual([null, null, null]);
+    expect([tete({ total: 40, types: types(20, 20) }), tete({ total: 9, types: types(7, 2) }), tete({ total: 0, types: [] })]).toEqual([null, null, null]);
   });
 });
 

@@ -14,7 +14,7 @@
 
   // ── les faits ──────────────────────────────────────────────────────────────────────────────────────────────────────
   // Un disque du film vaut toujours un poids rond : le plus petit de 1, 2, 5, 10… qui tient en DISQUES_MAX disques (un téléphone n'en dessine pas plus).
-  var DISQUES_MAX = 3000, MEDAILLES_POUR_UN_TYPE = 10, PLAQUES_MAX = 28;   // au-delà, les chiffres gravés sur la pile ne se lisent plus
+  var DISQUES_MAX = 3000, PLAQUES_MAX = 28;   // au-delà, les chiffres gravés sur la pile ne se lisent plus
   // Les objets que le film sait construire en disques (/annee/avion.js, /annee/locomotive.js) : les clés de `Bilans.ECHELLE`.
   var OBJETS = ['avion', 'locomotive'];
   function kgParDisque(kg) {
@@ -22,12 +22,10 @@
   }
   function poidsDit(kg) { return kg === 1000 ? 'une tonne' : kg > 1000 ? kg / 1000 + ' tonnes' : M().kgTexte(kg); }
   function poidsGrave(kg) { return kg === 1000 ? '1 TONNE' : poidsDit(kg).toUpperCase(); }
-  // Le type que les médailles portent le plus : rien s'il y a égalité en tête, ou trop peu de médailles pour que ça dise quelque chose.
+  // Le type que les médailles portent le plus, son surnom et sa phrase : la règle et la table de Progression (`Modele.typeQuiDomine`, `DITS_DES_TYPES`).
   function typeDeTete(r) {
-    var t = r && r.types || [], a = t[0], b = t[1];
-    if (!a || r.total < MEDAILLES_POUR_UN_TYPE || (b && b.n === a.n)) return null;
-    var dits = M().DITS_DES_TYPES, d = dits && dits[a.cle];
-    return { n: a.n, quoi: 'Surtout : ' + a.libelle.toLowerCase() + ', ' + M().nombreGroupe(a.n) + ' fois', dit: d ? d.phrase : '' };
+    var d = M().typeQuiDomine(r), mots = d && M().DITS_DES_TYPES[d.cle];
+    return d ? { n: r.types[0].n, quoi: d.fait, titre: mots.titre, dit: mots.phrase } : null;
   }
   function faits(vue) {
     if (!M().specialiteDe(vue.objectif).filmDeLAnnee) return null;

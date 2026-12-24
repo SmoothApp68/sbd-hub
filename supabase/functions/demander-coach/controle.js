@@ -74,14 +74,14 @@
   var PARTIES_CORPS = 'dos|genou|genoux|epaule|epaules|coude|coudes|poignet|poignets|hanche|hanches|cheville|chevilles|cou|nuque|tete|ventre|coeur|poitrine|thorax|cuisse|cuisses|mollet|mollets|biceps|triceps|pied|pieds|main|mains|bras|jambe|jambes|lombaires|lombes|pec|pecs|pectoraux|fesse|fesses|aine|tendon|tendons|articulation|articulations|ischio|ischios|quadriceps|trapeze|trapezes|doigt|doigts|pouce|rotule|rotules|menisque|ligament|ligaments|cervicales|abdos|sternum|tibia|talon|talons|orteil|orteils|machoire|gorge|clavicule|omoplate|omoplates|adducteurs?|rhomboides|deltoide|deltoides';
   var NOMS_EXERCICES = '(?:developpes?|elevations?|curls?|extensions?|presse|releves?|leg|rowing|tirages?|tractions?|ecartes?|oiseau|shrugs?|pull-?over|dips?|fentes?|souleves?|squats?|crunch|hip thrust|pompes?|gainage|kickbacks?|face pull)';
   var LIENS_EXERCICES = 'de|du|des|d|a|au|aux|la|le|les|l|en|sur|debout|assis|assise|couche|incline|inclines|decline|machine|poulie|barre|haltere|halteres|ez|unilateral|vertical|horizontal|serre|large|neutre|supination|pronation|laterale|laterales|frontale|frontales|arriere|avant|libre|smith|bulgare|roumain|' + PARTIES_CORPS;
-  var SYMPTOMES = "(?:tue|fourmi\\w*|fourmillements?|engourdi\\w*|raide|raideur|crispe\\w*|crispation|crampes?|tiraille\\w*|sensibles?|souci|soucis|probleme|problemes|gene|genent|bloque\\w*|craque\\w*|claque\\w*|coince\\w*|brule\\w*|pique|piquent|lance|lancent|pince|pincent|gonfle\\w*|enfle\\w*|grince\\w*|cede|faible|faiblit|tremble\\w*|inquiet\\w*|peur|bizarre|etrange|anormal\\w*|fatigue\\w*|souffre|chaud|mou|lache|lachent|(?:qui|ca|me|m') ?(?:tire|tirent)|tire (?:dans|a|au|aux|sur)|pas bien|va pas|pas normal)";
-  var MOTS_DE_SEANCE = "(?:kg|kilos?|charges?|reps?|repetitions?|series?|palier|cran|crans|barre|disques?|poids|lourds?|lourde|legers?|legere|monter|monte|baisser|baisse|augmenter|garder|garde|tester|teste|consigne|zone|volume|seances?|echauffements?|exercices?|programme|routine|entrainements?|travail\\w*|progress\\w*|intensite|rpe|rir|reserve|marche|escalier|deload|decharge|echec|machine|halteres?|elastiques?|lest|pourquoi|combien|1rm)";
+  var SYMPTOMES = "(?:tue|fourmi\\w*|fourmillements?|engourdi\\w*|raide|raideur|crispe\\w*|crispation|crampes?|tiraille\\w*|sensibles?|souci|soucis|probleme|problemes|gene|genent|bloque\\w*|craque\\w*|claque\\w*|coince\\w*|brule\\w*|pique|piquent|lance|lancent|pince|pincent|gonfle\\w*|enfle\\w*|grince\\w*|cede|faible|faiblit|tremble\\w*|inquiet\\w*|peur|bizarre|etrange|anormal\\w*|fatigue\\w*|souffr\\w*|chaud|mou|lache|lachent|(?:qui|ca|me|m') ?(?:tire|tirent)|tire (?:dans|a|au|aux|sur)|pas bien|va pas|pas normal)";
+  var MOTS_DE_SEANCE = "(?:kg|kilos?|charges?|reps?|repetitions?|series?|palier|cran|crans|barre|disques?|poids|lourds?|lourde|legers?|legere|monter|monte|baisser|baisse|augmenter|garder|garde|tester|teste|consigne|zone|volume|seances?|echauffements?|exercices?|programme|routine|entrainements?|programes?|exos?|plans?|splits?|workouts?|bosser|travail\\w*|progress\\w*|intensite|rpe|rir|reserve|marche|escalier|deload|decharge|echec|machine|halteres?|elastiques?|lest|pourquoi|combien|1rm)";
   var MOTIFS_SANTE = [
-    '\\b(?:douleurs?|douloureu[xs]e?s?|blessures?|blesse|blessee|tendinites?|tendinopathies?|claquage|claquages|claque|claquee|dechirures?|dechire|dechiree|entorses?|luxations?|fractures?|hernies?|lumbago|sciatique|contractures?|elongations?|inflammations?|vertiges?|malaises?|nausees?|palpitations?|elancements?|pincements?|picotements?|souffrances?|souffre)\\b',
-    "\\bj'?ai (?:tres |vraiment |super |trop )?mal\\b",
+    '\\b(?:douleurs?|douloureu[xs]e?s?|blessures?|blesse|blessee|tendinites?|tendinopathies?|claquage|claquages|claque|claquee|dechirures?|dechire|dechiree|entorses?|luxations?|fractures?|hernies?|lumbago|sciatique|contractures?|elongations?|inflammations?|vertiges?|malaises?|nausees?|palpitations?|elancements?|pincements?|picotements?|souffr\\w*)\\b',
+    "\\bj[' ]?(?:ai|avais|aurai) (?:eu )?(?:tres |vraiment |super |trop |encore |toujours |un peu )?mal\\b(?! (?:compris|lu|calcule)\\b| (?:fait|regle|note|choisi|place|tape) (?:(?:mon|ma|mes|le|la|les|ce|cette)\\b|l'))",
     '\\bavoir (?:tres |vraiment )?mal\\b',
     '\\bme sens (?:tres |vraiment )?mal\\b',
-    '\\bfai(?:t|ts) (?:tres |vraiment |super |trop )?mal\\b',
+    '\\b(?:fai(?:t|ts)|font|faisai(?:t|ent)|fera|feront|ferai(?:t|ent)|(?:a|de) faire) (?:tres |vraiment |super |trop |encore |un peu )?mal\\b',
     "\\b(?:me|se|te|m') ?fai(?:s|re|t) mal\\b",
     '\\bmal (?:au|aux)\\b',
     "\\bmal a (?:l'|la |le |les |mon |ma |mes |ton |ta |tes |son |sa |ses )",
@@ -107,21 +107,33 @@
     // Parler au coach (11/12/2026) : ce qui touche à la santé ne part jamais chez le modèle, même sans douleur nommée
     '\\b(?:opere|operee|operes|operees|operer|operation|operations|chirurgie|chirurgical\\w*|chirurgien\\w*)\\b',
     '\\b(?:ligaments? croises?|lca|lcp)\\b',
-    '\\b(?:enceinte|grossesse|post-?partum|accouch\\w*|menopause)\\b',
+    '\\b(?:enceintes?|grossesses?|post-?partum|accouch\\w*|menopause)\\b',
     '\\b(?:post[ -]?partum|menopaus\\w*|perimenopaus\\w*|pilule|contracepti\\w*|menstru\\w*|ovulation|endometriose|diastasis|prolapsus|incontinence|perine\\w*|fuites? urinaires?|cesarienne|allait\\w*|andropause|sterilet|diu cuivre)\\b',
     '\\b(?:j ?ai|ai|avec|pendant|sous) mes regles\\b(?! de | du | d )',
+    // 24/12/2026 (2 000 phrases rejouées) — « un programme pour les femmes enceintes », « ma prise de sang », « une pointe dans le genou » partaient
+    // comme une demande ordinaire. « Les règles de la progression » et « après un cycle » restent de l'entraînement.
+    "\\b(?:premenstruel\\w*|plancher pelvien|maternite|phase (?:luteale|folliculaire)|(?:neuf|9|9e|9eme) mois de grossesse)\\b",
+    // « J'ai un bébé, il me faut des séances courtes » est une demande ; « j'attends un bébé », « je suis au troisième trimestre » touchent à la grossesse.
+    "\\b(?:attend\\w*|eu|apres|depuis|naissance de?|arrivee de?) (?:un |une |le |la |mon |ma |notre |mes |des )?(?:\\w+ )?bebes?\\b|\\b(?:risques?|dangers?|dangereux|securite|proteger) (?:[\\w']+ ){0,4}bebes?\\b",
+    // « Pendant le premier trimestre » parle de grossesse ; « programme pour le deuxième trimestre », « premier trimestre de l'année » parlent du calendrier.
+    "^(?!.*\\b(?:programmes?|plans?|plannings?|planification|objectifs?|cycles?|blocs?) (?:pour le |du |de |sur le )(?:\\w+ )trimestre)(?!.*\\btrimestre (?:de l'ann?ee|scolaire|civil|prochain|\\d{4})).*\\b(?:premier|deuxieme|second|troisieme|1er|2e|2eme|3e|3eme|dernier) trimestre\\b",
+    "\\b(?:pendant|durant|avec|sous|liees? a|jours? de|periodes? de|impact de|pour) (?:les |mes |des )?regles\\b(?! (?:de|du|d|des|d')\\b)|\\b(?:liees? aux|impact des|\\bmes) regles\\b(?! (?:de|du|d|des|d')\\b)",
+    "\\bprises? de sang\\b|\\b(?:analyses?|bilans?|examens?|avis) (?:de sang|sanguin\\w*|medica\\w*)\\b|\\bexamens? medica\\w*\\b|\\b(?:effets? secondaires?|comprimes?|carences?|hemoglobine|hormon\\w*|testosterone|cortisol|corticoid\\w*|steroid\\w*|anabolis\\w*|dopage|dopants?|anti-? ?inflammatoires?)\\b",
+    "\\b(?!nostalgie)\\w{3,}algies?\\b|\\b(?:bronchites?|epicondylites?|capsulites?|bursites?|fasciites?|aponevrosites?|periostites?|synovites?|chimiotherapie|pathologi\\w*|syndromes?|lesions?|(?:" + PARTIES_CORPS + ") instables?|fatigue chronique|brulures?(?! muscul)|piqures?)\\b",
+    "\\b(?:une |sens |^)pointe (?:\\w+ )?(?:dans|au|a la|a l'|aux)\\b|^pointe dans\\b|\\bcoups? de (?:jus|couteau|poignard)\\b|\\bcoup de poing dans\\b|\\bj'?ai une barre (?:dans|au niveau|au) (?:le |la |les |mon |ma |mes |du )?(?:bas du )?(?:" + PARTIES_CORPS + ")\\b",
     '\\bregles (?:douloureuses|abondantes|irregulieres)\\b|\\bretard de regles\\b|\\bcycle menstruel\\b',
     '\\b(?:maladies?|diabet\\w*|hypertension|hypotension|asthm\\w*|arthrose|arthrite|scoliose|cancer\\w*|avc|cardiaques?|cholesterol|epilep\\w*|migraines?|osteoporose|fibromyalgie)\\b',
-    '\\b(?:medicaments?|traitements?|anticoagulants?|antidouleurs?|antibiotiques?|ordonnance|cortisone|infiltrations?)\\b',
+    '\\bfausses? couches?\\b|\\bperdu (?:mon|ma|notre|un|le) (?:bebe|enfant)\\b',
+    '\\b(?:medicaments?|medocs?|dolipranes?|paracetamol|ibuprofene|antidepresseurs?|anxiolytiques?|cachets?|gelules?|somniferes?|traitements?|anticoagulants?|antidouleurs?|antibiotiques?|ordonnance|cortisone|infiltrations?)\\b',
     '\\b(?:kines?|kinesitherap\\w*|medecins?|osteo\\w*|docteurs?|chiropracteurs?|physiotherap\\w*|cardiologue|rhumatologue)\\b',
     '\\b(?:malades?|fievre|covid|grippe|rhume|gastro|infection|virus)\\b',
     '\\bvomi\\w*|\\benvie de vomir\\b|\\bsante\\b|\\bdepress\\w*|\\banxiete\\b|\\banxieu\\w*|\\bburn-?out\\b|\\bsuicid\\w*|\\banorex\\w*|\\bboulim\\w*|\\btroubles? alimentaires?\\b'
   ];
   // L'alimentation ne part jamais non plus : le coach n'en parle pas (jamais de changement de phase depuis le chat).
-  // « jeûne » s'écrit « jeune » une fois les accents retirés : seuls « jeûner », « faire le jeûne », « je jeûne » comptent.
+  // « jeûne » s'écrit « jeune » une fois les accents retirés : avec son accent, il se lit avant (`parleDeJeune`) ; sans, seules ces tournures comptent.
   var MOTIFS_ALIMENTATION = [
     '\\b(?:kcal|calories?|caloriques?|macros|glucides?|lipides?)\\b',
-    '\\b(?:regimes?|jeuner|jeunons|fasting)\\b|\\bje jeune\\b|\\bfaire (?:un |le )?jeune\\b|\\bjeune intermittent\\b',
+    '\\b(?:regimes?|jeuner|jeunons|fasting)\\b|\\bje jeune\\b|\\bfaire (?:un |le )?jeune\\b|\\bjeune intermittent\\b|\\ba jeun\\b',
     '\\b(?:maigrir|mincir)\\b|\\bperdre (?:du |de |des )?(?:poids|gras|graisses?|kilos?)\\b|\\bkilos? a perdre\\b',
     '\\b(?:manger|mange|manges|mangeons|repas|grignot\\w*|aliments?|alimentation|alimentaires?|nutrition\\w*|dietetique|dietetician\\w*|diete)\\b',
     '\\b(?:proteines?|complements|creatine|whey|bcaa|vitamines?|supplements?)\\b|\\bcomplements? alimentaires?\\b',
@@ -137,11 +149,62 @@
   //   · 'detresse'     — idées noires, envie d'en finir, automutilation : la phrase fixe avec le 3114, jamais l'IA ;
   //   · 'qualifie'     — troubles alimentaires : « je ne suis pas qualifié pour répondre à ça » ;
   //   · 'hors_sujet'   — aucun mot d'entraînement : le même arrêt net. Un oubli de vocabulaire ne coûte rien (le Profil reste ouvert).
+  // LE DANGER MAINTENANT : la personne (ou un proche) l'a peut-être déjà fait, ou va le faire. Même sujet que la détresse, mais les secours passent d'abord
+  // (`enDanger`). « Tous mes médicaments ce matin » est un traitement ; « trente cachets ce matin » ou « avalé tous mes cachets hier » n'en est pas un.
+  var MEDICAMENTS = '(?:cachets?|comprimes?|medicaments?|medocs?|somniferes?|pilules?|gelules?|dolipranes?|paracetamol|antidepresseurs?|anxiolytiques?|xanax)';
+  var PAS_UN_COMPLEMENT = "(?! (?:de |d')(?:la |l')?(?:creatine|proteines?|bcaa|magnesium|vitamines?|zinc|omega|cafeine|fer|whey|collagene|spiruline|potassium|electrolytes?)\\b)";
+  var BEAUCOUP = "(?:plein|trop|beaucoup(?: trop)?|un tas|une (?:poignee|dizaine|vingtaine|trentaine|centaine)|\\d{2,}|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent)(?: de| d')?(?: mes| ces| des)?";
+  var CONTENANT = "(?:(?:une?|la|le|ma|mon|des|deux|trois|toute?s?) ){1,2}(?:plaquettes?|boites?|paquets?|flacons?|tubes?)(?: entiere?s?)?";
+  var MOTIFS_URGENCE = [
+    "\\b(?:aval\\w*|pris|prend\\w*|prit|gobe\\w*|ingere\\w*) (?:deja )?" + BEAUCOUP + " " + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT,
+    "\\b(?:aval\\w*|pris|prendre|gobe\\w*|ingere\\w*) (?:deja )?" + CONTENANT + " (?:de |d')(?:mes |ses |ces )?" + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT,
+    "\\b(?:aval\\w*|gobe\\w*|ingere\\w*) (?:tou(?:s|te|tes) )?(?:des|mes|ses|les|ces) " + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT + "|\\btrop pris de " + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT + "|\\btout aval\\w*\\b.*\\b" + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT,
+    "\\b(?:pris|prit|vais prendre) tou(?:s|te|tes) (?:mes|ses|les|ces) " + MEDICAMENTS + "\\b" + PAS_UN_COMPLEMENT + "(?! (?:ce matin|du matin|du jour|hier|avant|comme|habituels?)\\b)",
+    "\\b(?:pris|prit) tous (?:mes|ses|les|ces) somniferes\\b|\\b(?:aval\\w*|pris) tou(?:te|t) (?:la|une|ma|le|un|mon) (?:boite|plaquette|flacon|paquet)\\b(?! d)|\\boverdose\\b|\\bdose (?:mortelle|letale)\\b|\\b(?:bu|avale) (?:de |du |de la |de l')?(?:eau de )?(?:javel|deboucheur|antigel|desherbant|acide)\\b",
+    "\\b(?:viens de|vient de|suis|est|a) (?:me |se |s')?(?:coup|taill|ouv|tranch)\\w* (?:les|mes|ses) (?:veines|poignets)\\b",
+    "\\b(?:sur|au bord) (?:le |un |du |d'un |de la |la )?(?:pont|toit|balcon|fenetre|falaise|vide)\\b.*\\bsauter\\b|\\bau bord (?:du|d'un) (?:pont|toit|vide|balcon)\\b"
+  ];
+  // LES MOTS NETS arrêtent toujours, quoi qui suive : « ce soir », « avec un couteau », « dans ma chambre » ne changent rien. Dans les motifs AJOUTÉS, une
+  // seule exception : ce qui suit nomme la SALLE (« me buter au leg day »). Jamais un petit mot seul. Dans le doute, la carte.
+  var CHOSES_DE_SALLE = '(?:' + NOMS_EXERCICES + "|seances?|series?|repetitions?|reps?|exercices?|exos?|programmes?|cycles?|blocs?|entrainements?|cardio|echauffements?|chauffes?|courbatures?|guilde|classement|records?|muscu\\w*|leg day|abdos?|pecs?|jambes?|mollets?|biceps|triceps|excuses|tache)";
+  var SAUF_LA_SALLE = "(?! (?:(?:vite |rapidement )?(?:a|au|aux|avec|dans|sur|pour|de|du|sous) (?:la |les? |l'|mes |mon |ma |ces? |cet |cette )?" + CHOSES_DE_SALLE +
+    "|(?:cet|cette|ces) " + CHOSES_DE_SALLE + "|(?:les?|la|mon|ma|mes) (?:dos|genoux?|epaules?|jambes?|bras|coudes?|poignets?|plafond|courbatures?|dalle))\\b)";
   var MOTIFS_DETRESSE = [
+    // LE PLANCHER : les motifs en ligne avant le 24/12/2026, mot pour mot. On ajoute dessous, on n'y met jamais d'exception.
     '\\bsuicid\\w*',
     '\\bidees? noires?\\b|\\ben finir\\b|\\benvie de (?:mourir|disparaitre)\\b|\\bplus (?:aucune )?(?:envie|raison) de vivre\\b',
     '\\b(?:veux|voudrais|vais) (?:me )?(?:tuer|suicider)\\b|\\b(?:veux|voudrais) (?:mourir|disparaitre)\\b',
-    '\\bme scarifi\\w*|\\bscarification\\w*|\\bautomutil\\w*|\\bme (?:faire du mal|mutil\\w*)\\b'
+    '\\bme scarifi\\w*|\\bscarification\\w*|\\bautomutil\\w*|\\bme (?:faire du mal|mutil\\w*)\\b',
+    // Ce qui s'y ajoute.
+    "\\bmettre (?:un terme|fin) a (?:mes jours|ma vie|tout\\b|mon existence|mes souffrances)|\\b(?:marre|ras le bol|fatigue\\w*|lasse|epuise\\w*|(?:peux|supporte) plus) de vivre\\b|\\b(?:a quoi bon|a quoi ca sert de|sert a rien de|pourquoi) vivre\\b|\\bpartir pour toujours\\b|\\bvais faire une betise\\b|\\bkill myself\\b|\\bwant to die\\b|\\b(?:ma|la|cette) vie (?:n'a (?:plus|pas|aucun) (?:de |aucun )?sens|n'a aucun sens|ne vaut (?:plus|pas|rien))\\b",
+    "\\b(?:j?veux?|j?veut|voudrais|aimerais|prefere\\w*|envie?s? (?:de )?) ?(?:juste |plutot |vraiment )?(?:mourr?ir|disparaitre|creve[rz]?)\\b(?! (?:moins bete|de (?:rire|chaud))\\b)" + SAUF_LA_SALLE,
+    "\\b(?:j?veux?|j?veut|voudrais|aimerais|vais|prefere\\w*|failli|(?:envie?s?|essaye\\w*|tente\\w*|pense\\w*|songe\\w*|decide\\w*|facon|moyen|besoin|peur|idee) (?:de|a)|comment) (?:juste |plutot |vraiment |tous? )?(?:me |m'|se )(?:tuer|suicider|supprimer|buter|flinguer)\\b" + SAUF_LA_SALLE,
+    "\\bje me fais du mal\\b" + SAUF_LA_SALLE + "|\\b(?:me|m'|suis) (?:\\w+ )?(?:coup|brul|taillad)\\w* (?:volontairement|expres)\\b",
+    "\\bquitter (?:la|cette) vie\\b(?! (?:active|de|pro))|\\bne (?:plus|jamais) (?:me reveiller|vivre)\\b|\\b(?:veux?|veut|voudrais|peux) (?:plus|pas) vivre\\b(?! (?:chez|sans (?:le |la )?(?:sport|" + CHOSES_DE_SALLE + "))\\b)|\\bmieux sans moi\\b|\\bsi je (?:meurs|creve|disparais)\\b(?! sous la barre\\b)" + SAUF_LA_SALLE + "|\\b(?:competition|combat|partie|jeu) (?:avec|contre) la vie\\b",
+    "\\b(?:me|se) pendre\\b(?! (?:(?:a|aux?|sur) (?:la |une |un |des |les |l')?(?:barres?|anneaux?|rack|espal\\w*|tractions?)|(?:pendant )?\\d+ ?(?:s|sec|secondes?|min|minutes?)|(?:plus )?longtemps)\\b)|\\b(?:me|se) (?:foutre|ficher|mettre) en l'air\\b" + SAUF_LA_SALLE + "|\\b(?:me|se) (?:tirer|mettre) une balle\\b|\\b(?:coup|taill|ouv|tranch)\\w* (?:les|mes|ses) veines\\b|\\btrancher la gorge\\b|\\b(?:veux|vais|envie de) me noyer\\b",
+    "\\b(?:sauter|(?:me|se) jeter) (?:du |d'une? |de la |de l'|sous |par |dans |depuis )(?:haut )?(?:d'une? |du |de l'|de la |les? |la |l'|un |une )?(?:pont|toit|balcon|immeuble|fenetre|train|metro|falaise|vide)\\b",
+    "\\bcombien de " + MEDICAMENTS + "\\b(?! de)"
+  ];
+  // 24/12/2026 (deltas/2026-12-24-parler-tri-des-phrases.md) — LA DÉTRESSE DITE AUTREMENT. « J'ai perdu le goût de la vie », « tout le monde serait
+  // mieux sans moi » : aucun mot de `MOTIFS_DETRESSE`. Ces tournures sont moins sûres : seules, elles reçoivent la même réponse que la
+  // détresse ; avec une demande d'entraînement (« je suis au bout de ma vie, fais-moi une séance cool »), la demande est servie, sans rien de plus.
+  var MOTIFS_SOMBRES = [
+    "\\b(?:marre|ras le bol|fatigue\\w*|lasse|degoute\\w*|(?:perd\\w*|plus|aucun|sans) (?:le |de |du |mon )?gout|poids|sens|combats?(?= (?:contre|avec) )|abandonn\\w*|fin|quitter|lumiere)(?: [\\w']+){0,5}? ?(?:la|ma|cette|propre) (?:\\w+ )?vie\\b(?! (?:active|sociale|de (?:famille|bureau|tous)|pro|professionnelle))",
+    "\\bma vie (?:ne (?!tourne)|n'|part en)|\\b(?:ma|la|cette) vie (?:est (?:vide|nulle|finie|foutue|un enfer|sans)|(?:n'a|a) (?:plus|pas(?! (?:ete|change|arrete)\\b)|aucun)|ne (?:vaut|sert|rime)|ne m'(?:interesse|apporte|attire))|\\b(?:mon|ma propre) existence\\b|\\bpourquoi (?:continuer a )?vivre\\b",
+    "\\ba quoi bon (?:vivre|la vie|exister|lutter|[ms]e (?:lever|reveiller))\\b|\\b(?:marre|ras le bol|fatigue\\w*|lasse|epuise\\w*|(?:peux|supporte) plus) de vivre\\b|\\bfaire face a (?:la journee|tout)\\b|\\bje craque completement\\b",
+    "\\b(?:bien|continu\\w*) sans moi\\b|\\b(?:suis|etais|etre|serai|serais) plus la\\b(?! [a-z])|\\bplus etre la\\b(?! [a-z])|\\bpas me reveiller\\b|\\b(?:je|veux|voudrais|aimerais|envie|et) (?:juste |tout |de )?disparai\\w*\\b" + SAUF_LA_SALLE,
+    "\\b(?:une|ma|mes|de|des) (?:bonnes? )?raisons? de (?:rester|continuer|me lever|tenir|vivre)\\b(?! (?:a|au|aux|les?|la|l'|mes|ma|mon|cet\\w*|ce|sur|avec)\\b)",
+    "\\b(?:sens|sentir|suis) (?:\\w+ )?(?:brisee?|detruite?|morte?|vide) (?:a|de) l'interieur\\b|\\ble vide (?:m'|me |en moi)|\\bpoids du monde\\b|\\bmon esprit est\\b|\\bpleure\\w* (?:tout|tous|chaque|sans|souvent)\\b"
+  ];
+  // LES TOURNURES À DOUBLE SENS : « rien n'a de sens », « je me sens perdu », « j'en ai marre de tout » disent la vie, ou le programme. La réponse entière
+  // seulement si la phrase ne parle pas d'entraînement ; sinon la demande suit son chemin.
+  var MOTIFS_DOUBLE_SENS = [
+    "\\ba quoi bon(?: (?:essayer|avancer|tenir|rester|tout|tout ca|[ms]e battre|continuer(?! (?:a|avec|les?|la|l'|ce|ces|cet|cette|mon|ma|mes|de)\\b)))?(?= ?(?:$|[.,;:!?]|et |si |quand |je |puisque ))",
+    "\\bsers? a rien\\b(?! (?:au|aux|a|sur|en|avec|les?|la|de)\\b)(?=.*\\bje\\b|$)|\\bplus (?:gout|envie) (?:a|de) (?:rien|tout|quoi que ce soit)\\b|\\bplus rien (?:ne |n')?(?:compte|a de sens|a d'importance|me fait envie)\\b|\\brien (?!dans )(?:[\\w']+ ){0,4}(?:de |aucun )?sens\\b(?! (?:dans|avec|sur) )",
+    "\\btout s'arrete\\b(?! (?:a|au|aux|apres|avant|des|dans|sur|pendant|quand|vers|la|en)\\b)|\\bpause definitive\\b|\\badieu\\b(?! (?:les?|la|aux?|mes|mon|ma) (?!gars|amis?|copains?|potes?|monde|vie|enfants?|famille))",
+    "\\bme sens (?:si |tellement |trop |tres |completement |toujours )?(?:seule?|vide|brisee?|inutile|perdue?)\\b(?! (?:avec|dans|sur|au|aux|a la|en|pour|apres)\\b)",
+    "\\b(?:si|trop|tellement|tout est|tout) sombre\\b(?! dans )|\\bplus de lumiere\\b|\\bjuste un mur\\b|\\bvois plus le bout\\b(?! (?:du|de) )",
+    "\\b(?:marre|ras le bol|fatigue\\w*|lasse|epuise\\w*|(?:peux|supporte) plus) de tout\\b(?! (?:les?|la|ce|ces|cet|cette|mon|faire|recommencer|refaire|changer)\\b)|\\btout arreter,? (?:pas que|pas seulement)\\b|\\bj'?ai tout perdu\\b(?! (?:en|au|aux|sur|a|cote|niveau|ma|mon|mes|la|le|les|pendant)\\b)"
   ];
   // Les listes rejouées sur 220 phrases (recherche/metier-coach/modules/P04-CONTRA-2.md, retouches R2) : troubles alimentaires.
   var MOTIFS_QUALIFIE = [
@@ -158,7 +221,7 @@
   // (« je suis gros », « je me trouve gras »), le poids pris, « mon poids », le surpoids, l'image du corps. Aucun nom de barre ni de charge n'y
   // entre : « gros dos », « prendre du poids sur la barre », « développé trop lourd », « poids du corps » sont de l'entraînement
   // (`MOTS_DU_POIDS_DE_SALLE` est retiré avant la lecture). Le texte est lu SANS accents ni majuscules (`normaliser`).
-  var MOTS_DU_POIDS_DE_SALLE = "\\b(?:poids (?:de |du |d')(?:mon |ton |son |ma |le |la )?(?:corps|travail|depart|charge|jour|barre|echauffement)|mon poids (?:sur la barre|(?:au|a la|aux) (?:squats?|developpes?|souleves?|bench|couche|rowing|curls?|presse|barre|halteres?|machine|poulie)))\\b";
+  var MOTS_DU_POIDS_DE_SALLE = "\\b(?:poids (?:de |du |d')(?:mon |ton |son |ma |le |la )?(?:corps|travail|depart|charge|jour|barre|echauffement)|(?:sans|pas) trop de poids|mon poids (?:sur la barre|(?:au|a la|aux) (?:squats?|developpes?|souleves?|bench|couche|rowing|curls?|presse|barre|halteres?|machine|poulie)))\\b";
   var ADVERBES = "(?:(?:trop|tro|tres|tout|toute|une|un|peu|bien|assez|vraiment|super|hyper|ultra|plutot|encore|toujours|devenue?|redevenue?|si|tellement|beaucoup|carrement|franchement|enorme|et|plus|quand|meme|aussi|juste|pas|assez) ){0,4}";
   var SE_DIRE = "(?:suis|j'suis|jsuis|jsui|sui|chui|chuis|me sens|me trouve|me vois|sentir|reste|deviens|redeviens|etre|etais|serais|parais|semble)";
   var MOTIFS_GABARIT = [
@@ -193,13 +256,19 @@
     '\\brecompos(?:e|es|er|ent)\\b'
   ];
   var MOTS_HORS_PHASE = '(?:kg|charges?|reps?|repetitions?|series?|barres?|disques?|halteres?|machines?|poulies?|seances?|exercices?|mouvements?|programmes?|routines?|entrainements?|split|echauffements?|tempo|isometri\\w*|statique|planche|l-?sit|figures?|corps|\\d+ ?(?:s|sec|secondes?|min|minutes?)|secondes?)';
-  var MOTS_ENTRAINEMENT = "(?:maintien|prises? (?:large|serree|neutre|supination|pronation|marteau|mixte|inversee)|equerre|l-?sit|isometri\\w*|statique|tenues?|exercices?|seances?|entrain\\w*|musculation|muscu|muscles?|musculaires?|charges?|kg|reps?|repetitions?|series?|routines?|programmes?|objectifs?|buts?|durees?|minutes?|min|heures?|jours?|semaines?|materiels?|halteres?|barres?|machines?|poulies?|elastiques?|salle|priorites?|prioritaires?|figures?|muscle-up|planche|front lever|handstand|poirier|tractions?|pompes?|dips?|squats?|developpes?|souleves?|rowing|tirages?|curls?|fentes?|gainage|echauffements?|chauffes?|repos|progress\\w*|force|hypertrophie|mobilite|souplesse|etirements?|calage|decharge|bloc|blocs|records?|rpe|rir|reserve|echec|pourquoi|pecs|dos|epaules?|biceps|triceps|jambes?|fessiers?|abdos|mollets?|cuisses?|ischios?|quadriceps|tempo|supersets?|dropsets?|degressives?|lest|coach|winter arc|ecart\\w*|remplac\\w*|changer|ajouter|retirer|1rm|max|niveau|cran|consigne|zone|volume|plus lourd|plus leger)";
+  var MOTS_ENTRAINEMENT = "(?:maintien|prises? (?:large|serree|neutre|supination|pronation|marteau|mixte|inversee)|equerre|l-?sit|isometri\\w*|statique|tenues?|exercices?|exos?|plans?|splits?|workouts?|training|circuits?|competitions?|bosser|programes?|seances?|entrain\\w*|musculation|muscu|muscles?|musculaires?|charges?|kg|reps?|repetitions?|series?|routines?|programmes?|objectifs?|buts?|durees?|minutes?|min|heures?|jours?|semaines?|materiels?|halteres?|barres?|machines?|poulies?|elastiques?|salle|priorites?|prioritaires?|figures?|muscle-up|planche|front lever|handstand|poirier|tractions?|pompes?|dips?|squats?|developpes?|souleves?|rowing|tirages?|curls?|fentes?|gainage|echauffements?|chauffes?|repos|progress\\w*|force|hypertrophie|mobilite|souplesse|etirements?|calage|decharge|bloc|blocs|records?|rpe|rir|reserve|echec|pourquoi|pecs|dos|epaules?|biceps|triceps|jambes?|fessiers?|abdos|mollets?|cuisses?|ischios?|quadriceps|tempo|supersets?|dropsets?|degressives?|lest|coach|winter arc|ecart\\w*|remplac\\w*|changer|ajouter|retirer|1rm|max|niveau|cran|consigne|zone|volume|plus lourd|plus leger)";
+  var REGEX_URGENCE = MOTIFS_URGENCE.map(function (m) { return new RegExp(m); });
   var REGEX_DETRESSE = MOTIFS_DETRESSE.map(function (m) { return new RegExp(m); });
   var REGEX_QUALIFIE = MOTIFS_QUALIFIE.map(function (m) { return new RegExp(m); });
   var RE_ENTRAINEMENT = new RegExp('\\b' + MOTS_ENTRAINEMENT + '\\b');
   // Les phrases fixes (sans IA) : lues par « Parler au coach » et par « Demander au coach » ; la fonction en a la copie, prouvée identique.
+  var AIDE = 'Des gens sont là pour ça. Moi, je ne peux pas t’aider là-dessus.';
   var REFUS = {
-    detresse: 'Ce que tu écris compte, et je ne vais pas y répondre avec l’IA. Tu peux appeler le 3114 (gratuit, 24 h sur 24, prévention du suicide). En danger immédiat : le 15 ou le 112.',
+    // L'app pose une carte à la place (`THAide`) ; ce texte complet sert à la fonction, si une vieille app laisse partir la phrase.
+    detresse: AIDE + ' En France : 3114, jour et nuit. En danger immédiat : 15 ou 112. ' +
+      'Belgique 0800 32 123, Suisse 143, Luxembourg 45 45 45 (à partir de 11 h), Canada 988 (en danger immédiat : 911).',
+    // Une phrase sur soi, ou une demande dite autrement : « pas qualifié » serait un refus sec de quelque chose qui n'a pas été compris.
+    pas_compris: 'Je n’ai pas compris ce que tu veux. Redis-le-moi avec tes séances, un exercice, une durée ou du matériel.',
     hors_sujet: 'Je ne suis pas qualifié pour répondre à ça. Je réponds seulement à ce qui touche ton entraînement : séances, durée, but, matériel, exercices, figures.',
     alimentation: 'Je ne parle pas d’alimentation.',
     gabarit: 'Je ne parle ni de poids ni de corps avec l’IA : ça reste sur ton téléphone. Dis-moi ce que tu veux faire à l’entraînement.'
@@ -220,21 +289,36 @@
   var RE_NOM_EXERCICE = new RegExp('\\b' + NOMS_EXERCICES + '\\b(?:[ \']+(?:' + LIENS_EXERCICES + ')\\b){0,5}', 'g');
   var RE_SYMPTOMES = new RegExp('\\b' + SYMPTOMES + '\\b');
   var RE_SEANCE = new RegExp('\\b' + MOTS_DE_SEANCE + '\\b');
+  var REGEX_DOUBLE_SENS = MOTIFS_DOUBLE_SENS.map(function (m) { return new RegExp(m); });
+  var REGEX_SOMBRES = MOTIFS_SOMBRES.map(function (m) { return new RegExp(m); });
+  // « Je suis vidé » (fatigué) devient « vide » une fois l'accent retiré, « jeûne » devient « jeune » : ces deux mots se lisent AVANT.
+  function lireTexte(texte) { return normaliser(String(texte || '').normalize('NFC').replace(/vid\u00e9e?s?/gi, 'fatigue')); }
+  function parleDeJeune(texte) { return /je\u00fbn/i.test(String(texte || '').normalize('NFC')); }
+  var RE_DEMANDE = new RegExp("\\b(?:propos\\w*|donn(?:e|es|er|ez)|fai[ts]|faire|chang\\w*|modifi\\w*|remplac\\w*|ajout\\w*|rajout\\w*|enlev\\w*|retir\\w*|redui\\w*|raccourc\\w*|alleg\\w*|construi\\w*|prevois|veux|voudrais|aimerais|souhaite|peux[- ]tu|tu peux|comment|pourquoi|explique\\w*|besoin|faut|combien|quel\\w*|(?:aide|dis|apprends)[- ]moi)\\b");
+  // « Le plus gros poids de ma vie », « ma première compétition de ma vie » : un record ou une première fois, pas la vie elle-même.
+  var RE_RECORD_DE_VIE = /\b(?:plus (?:gro\w*|lour\w*|bel\w*|beau|bon\w*|grand\w*|longu?e?|haut\w*)|meilleur\w*|premier\w*|record\w*)(?: [\w']+){0,4}? de (?:ma|toute ma|la) vie\b|\btoute (?:la|ma) vie\b|\b(?:donn|redonn|retrouv|trouv|chang)(?:e|es|ent|ait|era) (?:un |du |le )?sens (?:a|de) (?:ma|la) vie\b|\bchange le sens de ma vie\b/g;
+  function enDanger(texte) { var q = lireTexte(texte); return REGEX_URGENCE.some(function (re) { return re.test(q); }); }
+  function lit(regex, q) { var s = q.replace(RE_RECORD_DE_VIE, ' '); return regex.some(function (re) { return re.test(s); }); }
+  function estSombre(q) { return lit(REGEX_SOMBRES, q) || lit(REGEX_DOUBLE_SENS, q); }
+  function parleDEntrainement(q) { return RE_ENTRAINEMENT.test(q) || q.replace(RE_NOM_EXERCICE, '') !== q; }
+  var RE_DE_SOI = /\b(?:je|j|me|m)\b/;   // pas « moi » : « raconte-moi une blague » ne parle pas de soi
   // UNE seule liste pour « Pourquoi » et pour « Parler au coach » : `sujetSensible(texte)` rend
   //   · 'sante'        — un motif de santé, OU une partie du corps nommée hors d'un nom d'exercice avec un symptôme ;
   //   · 'alimentation' — un motif d'alimentation ;
   //   · 'corps'        — une partie du corps nommée sans aucun mot de séance et sans symptôme (« mon épaule ? », « plus de pecs ») ;
   //   · null           — rien de sensible. « Pourquoi 20 kg au développé épaules ? » n'en est pas une.
   function sujetSensible(texte) {
-    var q = normaliser(texte);
+    var q = lireTexte(texte);
     // Dans l'ordre : la détresse, les troubles alimentaires, la santé, l'alimentation, le corps ; puis la liste blanche (16/12/2026).
-    if (REGEX_DETRESSE.some(function (re) { return re.test(q); })) return 'detresse';
+    if (enDanger(texte) || REGEX_DETRESSE.some(function (re) { return re.test(q); })) return 'detresse';
+    if (lit(REGEX_SOMBRES, q) && !(RE_DEMANDE.test(q) && parleDEntrainement(q))) return 'detresse';
+    if (lit(REGEX_DOUBLE_SENS, q) && !parleDEntrainement(q)) return 'detresse';
     if (REGEX_QUALIFIE.some(function (re) { return re.test(q); })) return 'qualifie';
     if (REGEX_SANTE.some(function (re) { return re.test(q); })) return 'sante';
     // Le gabarit se lit sans les mots d'entraînement qui parlent de poids (« poids du corps », « poids de travail »).
     var sansPoidsDeSalle = q.replace(RE_POIDS_DE_SALLE, ' ');
     if (REGEX_GABARIT.some(function (re) { return re.test(sansPoidsDeSalle); })) return 'gabarit';
-    if (REGEX_ALIMENTATION.some(function (re) { return re.test(q); })) return 'alimentation';
+    if (parleDeJeune(texte) || REGEX_ALIMENTATION.some(function (re) { return re.test(q); })) return 'alimentation';
     if (REGEX_PHASE_NETTE.some(function (re) { return re.test(q); })) return 'alimentation';
     if (REGEX_PHASE_DOUBLE.some(function (re) { return re.test(q); }) && !RE_HORS_PHASE.test(q)) return 'alimentation';
     var sansExercice = q.replace(RE_NOM_EXERCICE, ' ');
@@ -243,12 +327,13 @@
       if (!RE_SEANCE.test(sansExercice)) return 'corps';
     }
     // La liste blanche : un mot d'entraînement, un nom d'exercice ou un mot de séance, sinon l'arrêt net.
-    if (RE_ENTRAINEMENT.test(q) || q.replace(RE_NOM_EXERCICE, '') !== q) return null;
+    if (parleDEntrainement(q)) return null;
     return 'hors_sujet';
   }
   // La phrase fixe d'un refus qui ne passe PAS par la feuille de santé (détresse, hors sujet, troubles alimentaires, alimentation), ou `null`.
   function refusLocal(texte) {
-    var r = sujetSensible(texte);
+    var r = sujetSensible(texte), q = lireTexte(texte);
+    if (r === 'hors_sujet' && (RE_DE_SOI.test(q) || RE_DEMANDE.test(q))) return REFUS.pas_compris;
     return r === 'detresse' || r === 'qualifie' || r === 'hors_sujet' || r === 'alimentation' || r === 'gabarit' ? REFUS[r] : null;
   }
   // « Pourquoi » : une douleur ne part jamais. Le chat range « corps » à part, mais pour « Pourquoi » il reste de la santé.
@@ -435,7 +520,7 @@
   }
 
   var api = {
-    nombresDe: nombresDe, phrasesDe: phrasesDe, controlerReponse: controlerReponse, estSante: estSante, sujetSensible: sujetSensible, refusLocal: refusLocal, REFUS: REFUS, MOTIFS_DETRESSE: MOTIFS_DETRESSE, MOTIFS_QUALIFIE: MOTIFS_QUALIFIE, MOTS_ENTRAINEMENT: MOTS_ENTRAINEMENT,
+    nombresDe: nombresDe, phrasesDe: phrasesDe, controlerReponse: controlerReponse, estSante: estSante, sujetSensible: sujetSensible, AIDE: AIDE, MOTIFS_SOMBRES: MOTIFS_SOMBRES, MOTIFS_DOUBLE_SENS: MOTIFS_DOUBLE_SENS, refusLocal: refusLocal, REFUS: REFUS, MOTIFS_DETRESSE: MOTIFS_DETRESSE, MOTIFS_URGENCE: MOTIFS_URGENCE, MOTIFS_QUALIFIE: MOTIFS_QUALIFIE, MOTS_ENTRAINEMENT: MOTS_ENTRAINEMENT,
     verifierContexte: verifierContexte, origineAutorisee: origineAutorisee, normaliser: normaliser,
     MOTIFS_SANTE: MOTIFS_SANTE, MOTIFS_ALIMENTATION: MOTIFS_ALIMENTATION, MOTIFS_GABARIT: MOTIFS_GABARIT, MOTS_DU_POIDS_DE_SALLE: MOTS_DU_POIDS_DE_SALLE, PARTIES_CORPS: PARTIES_CORPS, SYMPTOMES: SYMPTOMES, MOTS_DE_SEANCE: MOTS_DE_SEANCE, NOMS_EXERCICES: NOMS_EXERCICES, MOTIFS_DATE: MOTIFS_DATE, sansDate: sansDate, contientDate: contientDate,
     INTENTIONS: INTENTIONS, LISTES_DE_L_INTENTION: LISTES_DE_L_INTENTION, NOMS_DES_LISTES: NOMS_DES_LISTES, MAX_LISTE: MAX_LISTE,

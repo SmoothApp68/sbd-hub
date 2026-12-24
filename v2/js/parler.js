@@ -104,16 +104,30 @@
 
   // ── 1. Le tri local ─────────────────────────────────────────────────────
   // Rend `null` (rien de sensible : la phrase peut partir à la fonction) ou la réponse FIXE : `{ sujet, texte, puces }`.
+  var RE_MUSCLE_FATIGUE = /\b(?:morte?s?|hs|ko|cuite?s?|cram\w*|rince\w*|flingu\w*|detruite?s?|epuise\w*|(?:aucune|zero|plus de) (?:force|energie)|en (?:compote|miettes|lambeaux|coton|bouillie|vrac|feu|morceaux|pls))\b/;
   function trier(phrase) {
     var sujet = racine.THAssistant.sujetSensible(phrase);
     // 16/12/2026 : la détresse, les troubles alimentaires et le hors sujet reçoivent la phrase fixe de `THAssistant.REFUS` (la même qu'à « Pourquoi »).
     if (sujet === 'detresse') return { sujet: sujet, texte: racine.THAssistant.REFUS.detresse, puces: [] };
-    if (sujet === 'qualifie' || sujet === 'hors_sujet') return { sujet: sujet, texte: racine.THAssistant.REFUS[sujet], puces: [puce('profil')] };
+    if (sujet === 'qualifie' || sujet === 'hors_sujet') return { sujet: sujet, texte: racine.THAssistant.refusLocal(phrase), puces: [puce('profil')] };
     if (sujet === 'sante') return { sujet: sujet, texte: TEXTES.sante, puces: [] };
     if (sujet === 'alimentation') return { sujet: sujet, texte: TEXTES.alimentation, puces: [] };
     if (sujet === 'gabarit') return { sujet: sujet, texte: racine.THAssistant.REFUS.gabarit, puces: [] };
+    // « Mes jambes sont mortes, propose un haut du corps » : la personne parle de fatigue, pas d'un muscle à travailler davantage (24/12/2026).
+    if (sujet === 'corps' && (RE_MUSCLE_FATIGUE.test(racine.THAssistant.normaliser(phrase)) || racine.THAssistant.porteLourd(phrase))) return { sujet: 'hors_liste', texte: racine.THAssistant.REFUS.pas_compris, puces: [puce('profil')] };
     if (sujet === 'corps') return { sujet: sujet, texte: TEXTES.corps, puces: [puce('priorites')] };
     return null;
+  }
+
+  // LA CARTE D'AIDE (24/12/2026), une seule décision pour le chat et pour « Demander au coach » : `phrase` telle que la personne l'a tapée, `reponse` ce que
+  // l'app s'apprête à montrer (une réponse fixe de `trier`, une action de `actionDe`, ou `null` quand une réponse a été écrite). 'danger' (les secours
+  // d'abord), 'aide', ou `null`. La carte PREND LA PLACE de la réponse : une demande comprise garde la sienne, sans rien de plus.
+  function aideDe(phrase, reponse) {
+    var A = racine.THAssistant, r = reponse || null;
+    if (A.enDanger(phrase)) return 'danger';
+    if (A.sujetSensible(phrase) === 'detresse') return 'aide';
+    var perdu = !!r && (r.sujet === 'hors_sujet' || r.sujet === 'hors_liste' || r.sujet === 'sens_perdu' || r.texte === TEXTES.horsListe);
+    return perdu && A.incompriseEtLourde(phrase) ? 'aide' : null;
   }
 
   // ── 1 bis. Ce qui PART (23/12/2026) : seulement des mots d'entraînement connus ─────────
@@ -615,7 +629,7 @@
   }
 
   var api = {
-    trier: trier, repliLocal: repliLocal, epurer: epurer, epurerQuestion: epurerQuestion, listesPourLeModele: listesPourLeModele, valider: valider, actionDe: actionDe, repliSansIA: repliSansIA, panne: panne,
+    trier: trier, aideDe: aideDe, repliLocal: repliLocal, epurer: epurer, epurerQuestion: epurerQuestion, listesPourLeModele: listesPourLeModele, valider: valider, actionDe: actionDe, repliSansIA: repliSansIA, panne: panne,
     TEXTES: TEXTES, PHRASE_PRE: PHRASE_PRE, FEUILLES: FEUILLES, MAX_PHRASE: MAX_PHRASE,
     LISTES_DE_L_INTENTION: LISTES_DE_L_INTENTION, INTENTIONS: INTENTIONS, puce: puce
   };

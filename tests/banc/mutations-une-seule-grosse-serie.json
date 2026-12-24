@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "une-serie-jamais-dite",
+  "fichier": "v2/js/plan.js",
+  "ancien": "Object.assign({}, consigne, { uneSerie: true })",
+  "nouveau": "consigne",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-grosse-serie-phrases.test.js"
+  ]
+ },
+ {
+  "nom": "sans-marge-la-derniere",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "seule: V.length === 1,",
+  "nouveau": "seule: false,",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-grosse-serie-phrases.test.js"
+  ]
+ },
+ {
+  "nom": "visees-egales-ensemble",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "gardes = gardes.filter(function (q) { return q.vise === basse; });",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-une-seule-grosse-serie-phrases.test.js"
+  ]
+ }
+]

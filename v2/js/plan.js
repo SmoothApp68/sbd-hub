@@ -2098,6 +2098,15 @@
       try { capG = V.capturer(function () { return M.libellesConsigne(consigne, debut).gris; }); } catch (exV) { capG = null; }
       if (capG) { gris = capG.texte; citesGris = capG.citations; }
     }
+    // 24/12/2026 — UNE SEULE SÉRIE DE TRAVAIL AUJOURD'HUI : la consigne vient des séries de la dernière séance, les phrases du jour ne parlent plus de « la dernière série »
+    // (`uneSerie`, lue par les deux rédactions du moteur). Un gris que cela ne change pas reste celui de la consigne.
+    var consigneDite = disposition.length === 1 && (!consigne.haut || disposition[0] === 'haut') ? Object.assign({}, consigne, { uneSerie: true }) : consigne;
+    if (gris && consigneDite !== consigne) {
+      try {
+        var capU = V.capturer(function () { return M.libellesConsigne(consigneDite, debut).gris; });
+        if (capU.texte && capU.texte !== M.libellesConsigne(consigne, debut).gris) { capG = capU; gris = capU.texte; citesGris = capU.citations; }
+      } catch (exU) { /* une consigne que la règle ne sait pas rédiger garde son gris */ }
+    }
     if (consigne.allegee) {
       // « 125 kg × 3 », et en gris « Décharge : 2 séries au lieu de 4. ».
       var capA = V.capturer(function () { return M.phraseAllegee(consigne); });
@@ -2157,7 +2166,7 @@
           if (capCA.texte && capCA.texte !== gris) { grisCourt = capCA.texte; citesCourt = (capCA.citations || []).filter(function (q) { return q.texte && capCA.texte.indexOf(q.texte) >= 0; }); }
           }
         } else if (capG && capG.texte === gris && !consigne.repli) {
-          var capCK = V.capturer(function () { return M.grisCourt(consigne, debut, nonLuesX); });
+          var capCK = V.capturer(function () { return M.grisCourt(consigneDite, debut, nonLuesX); });
           if (capCK.texte) { grisCourt = capCK.texte; citesCourt = (capCK.citations || []).filter(function (q) { return q.texte && capCK.texte.indexOf(q.texte) >= 0; }); }
         }
       } catch (exCourt) { grisCourt = null; citesCourt = []; }
@@ -2233,7 +2242,7 @@
     if (pourquoi) {
       try {
         capF = V.capturer(function () {
-          return M.pourquoiConsigne(consigne, reglage || 'normal', debut === undefined ? null : debut, { sansDonc: true });
+          return M.pourquoiConsigne(consigneDite, reglage || 'normal', debut === undefined ? null : debut, { sansDonc: true });
         });
       } catch (ex) {
         pourquoi.indisponible = String((ex && ex.message) || ex);
@@ -9110,7 +9119,7 @@
   //     une ligne qui monte. Population protégée : jamais « sans marge » ni « il ne t'en restait aucune ».
   //   Sens 3 : la cause « sans marge » n'est jamais imprimée devant une ligne qui monte ; le cas existe (`Plan.causesTues`) et se COMPTE (dette
   //     « Le coach monte et recule » : une série à fond, une ligne qui monte quand même).
-  var CAUSE_SANS_MARGE = /(?:la dernière|une série|une de tes séries) sans marge|(?:dernière série|séries?) (?:était|étaient) sans marge|il ne t[’']en restait aucune/;
+  var CAUSE_SANS_MARGE = /(?:la dernière|une série|une de tes séries) sans marge|(?:dernière série|séries?) (?:était|étaient) sans marge|il ne t[’']en restait aucune|, sans marge\. (?:Tu restes|Ta cible)/;
   function verifierVerbe(plan, erreurs) {
     var M = Moteur();
     var memeC = function (x, y) { return Math.abs(x - y) < 1e-9; };

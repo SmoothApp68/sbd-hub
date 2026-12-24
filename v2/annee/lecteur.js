@@ -3,7 +3,7 @@
   var $ = function (i) { return document.getElementById(i); }, C = $('c'), zone = $('zone'), cadre = $('cadre'), CH = Film.CHAPITRES, D = Film.DUREE;
   var t = 0, joue = false, lance = false, export_ = false, echelle = Math.min(window.devicePixelRatio || 1, 2), avant = 0, tour = 0, elan = 0, raf = 0;
   var calme = matchMedia('(prefers-reduced-motion: reduce)').matches, ici = -1, traits = [];
-  var ctx = null, piste = null, source = null, son = false, gain = null, debut = 0, verrou = null, images = 0, temps = 0, lents = 0, tranche = [], chocs = 0, leger = false, fondu = 0;
+  var ctx = null, piste = null, source = null, son = false, gain = null, debut = 0, verrou = null, images = 0, temps = 0, lents = 0, tranche = [], chocs = 0, leger = false, fondu = 0, entree = null;
   CH.forEach(function () { var i = document.createElement('i'), b = document.createElement('b'); i.appendChild(b); $('barres').appendChild(i); b.className = 'trait'; traits.push(b); });
   function chapitre(x) { for (var k = CH.length - 1; k > 0; k--) if (x >= CH[k].de) return k; return 0; }
   function tailler() { var r = cadre.getBoundingClientRect(); Film.taille(r.width * echelle, r.height * echelle); }
@@ -34,7 +34,7 @@
   }
 
   // ── le son suit l'horloge du film ──
-  function jouerLeSon() { taire(); if (!son || !piste || !ctx || !joue || calme) return; source = ctx.createBufferSource(); source.buffer = piste; source.connect(gain); debut = ctx.currentTime - Math.min(D - .01, t); source.start(0, Math.min(D - .01, t)); }
+  function jouerLeSon() { taire(); if (!son || !piste || !ctx || !joue || calme) return; source = ctx.createBufferSource(); source.buffer = piste; source.connect(gain); debut = ctx.currentTime - Math.min(D - .01, t); if (entree === null) entree = t; source.start(0, Math.min(D - .01, t)); }
   function taire() { if (source) { try { source.stop(); } catch (e) { /* déjà fini */ } source = null; } }
   function allumer() { son = true; $('ondes').style.display = ''; if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); gain = ctx.createGain(); gain.connect(ctx.destination); } return Promise.all([Son.fabriquer(), ctx.resume()]).then(function (r) { piste = r[0]; if (son) jouerLeSon(); }).catch(function () { son = false; }); }
   function eteindre() { son = false; $('ondes').style.display = 'none'; taire(); }
@@ -92,7 +92,7 @@
     if (await M.canEncodeVideo('avc', dims)) codec = 'avc'; else { mp4 = false; codec = await M.canEncodeVideo('vp9', dims) ? 'vp9' : await M.canEncodeVideo('vp8', dims) ? 'vp8' : null; } if (!codec) throw new Error('Ce navigateur ne sait pas faire de vidéo.');
     var out = new M.Output({ format: mp4 ? new M.Mp4OutputFormat({ fastStart: 'in-memory' }) : new M.WebMOutputFormat(), target: new M.BufferTarget() }), src = new M.CanvasSource(C, { codec: codec, bitrate: debit }); out.addVideoTrack(src, { frameRate: ips });
     var ac = await M.canEncodeAudio('aac') && mp4 ? 'aac' : await M.canEncodeAudio('opus') ? 'opus' : null, as = null, ab = null;
-    if (ac) { var p = await Son.fabriquer(); as = new M.AudioBufferSource({ codec: ac, bitrate: 128000 }); out.addAudioTrack(as); var n0 = Math.floor(de * p.sampleRate), n = Math.floor((a - de) * p.sampleRate); ab = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: p.sampleRate }); for (var c = 0; c < 2; c++) { var d = p.getChannelData(c).slice(n0, n0 + n), q = Math.min(8000, n >> 2); for (var i = 0; i < q; i++) { d[i] *= i / q; d[d.length - 1 - i] *= i / q; } ab.copyToChannel(d, c); } }
+    if (ac) { var p = await Son.pourLaVideo(); as = new M.AudioBufferSource({ codec: ac, bitrate: 128000 }); out.addAudioTrack(as); var n0 = Math.floor(de * p.sampleRate), n = Math.floor((a - de) * p.sampleRate); ab = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: p.sampleRate }); for (var c = 0; c < 2; c++) { var d = p.getChannelData(c).slice(n0, n0 + n), q = Math.min(8000, n >> 2); for (var i = 0; i < q; i++) { d[i] *= i / q; d[d.length - 1 - i] *= i / q; } ab.copyToChannel(d, c); } }
     await out.start(); if (as) { as.add(ab); as.close(); } var N = Math.round((a - de) * ips);
     for (var k = 0; k < N; k++) { if (stop) { await out.cancel(); throw new Error('arrêt'); } Film.dessiner(de + k / ips); await src.add(k / ips, 1 / ips); if (k % 6 === 0) { dire(k / N); await new Promise(function (r) { setTimeout(r, 0); }); } }
     src.close(); await out.finalize(); return { nom: BASE + (a - de > 20 ? 'film' : CH[chapitre(de)].cle) + (mp4 ? '.mp4' : '.webm'), data: new Blob([out.target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' }) };
@@ -107,13 +107,17 @@
   $('bson').onclick = function () { if (son) eteindre(); else allumer(); };
 
   // ── le départ ──
-  function partir(avecSon) { lance = true; $('depart').hidden = true; $('barres').hidden = $('haut').hidden = false; t = 0; ici = -1; if (avecSon) { allumer(); } else eteindre(); lire(); }
+  function partir(avecSon) { lance = true; $('depart').hidden = true; $('barres').hidden = $('haut').hidden = false; t = 0; ici = -1; if (!avecSon) { eteindre(); lire(); return; }
+    // l'image attend que le téléphone ouvre le son : les deux partent au même instant. Au-delà d'une seconde et demie, l'image part seule et le son la rejoint
+    Promise.race([allumer(), new Promise(function (r) { setTimeout(r, 1500); })]).then(lire); }
   $('go').onclick = function () { partir(true); }; $('gomuet').onclick = function () { partir(false); };
   C.addEventListener('webglcontextlost', function (e) { e.preventDefault(); repli('3D perdue'); });
   Promise.all(['800 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '500 20px Barlow', '600 20px Barlow'].map(function (f) { return document.fonts.load(f); })).then(function () { return Film.creer(C, function (p) { $('avance').firstElementChild.style.transform = 'scaleX(' + p + ')'; }); }).then(function () {
     tailler(); return eprouver(); }).then(function (assez) {
     if (!assez) { repli('lent'); return; } Film.dessiner(CH[0].photo); $('avance').hidden = true; $('dit').textContent = 'Cinquante secondes. Touche à droite pour avancer, maintiens pour arrêter, glisse pour tourner autour.'; $('go').hidden = calme; $('gomuet').hidden = false; if (calme) { $('gomuet').textContent = 'Lancer'; $('gomuet').className = 'gros'; $('bson').hidden = true; } versLApp('pret', { ms: Math.round(vitesse), echelle: +echelle.toFixed(2), leger: leger });
-    if (window.requestIdleCallback) requestIdleCallback(function () { Son.fabriquer(); });
+    // la musique se fabrique avant le départ, jamais pendant le film : le bouton n'attend qu'elle
+    if (!calme) { var go = $('go'), mot = go.textContent; go.disabled = true; go.textContent = 'La musique se prépare…'; Son.fabriquer().then(function () { go.disabled = false; go.textContent = mot; }, function () { go.hidden = true; }); }
   }).catch(function (e) { repli(String(e && e.message || e)); });
-  window.LecteurDuFilm = { video: video, etat: function () { return { t: t, joue: joue, lance: lance, ms: vitesse, echelle: echelle, leger: leger }; } };
+  // `entree` : où en était l'image quand le son a commencé (0 = ensemble), lu par le banc
+  window.LecteurDuFilm = { video: video, etat: function () { return { t: t, joue: joue, lance: lance, ms: vitesse, echelle: echelle, leger: leger, entree: entree }; } };
 })();

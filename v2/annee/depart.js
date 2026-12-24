@@ -11,7 +11,6 @@
   }
   function charges(f) {
     [f.avance, f.charge].forEach(function (x) { if (x && x.genre === 'barre') disques(x); if (x && x.genre === 'pile') x.pile = THRendu.pile(x.de, x.a, x.pas, x.plaques); });
-    if (f.charge) f.heros = THModele.kgTexte(Math.max.apply(null, f.charge.avant.concat(f.charge.plus))).toUpperCase();
   }
   // chaque film a ses scènes ; le lecteur est le même
   var SCENES = {

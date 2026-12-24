@@ -133,13 +133,15 @@
     var o = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 12), m); o.frustumCulled = false; o.renderOrder = 5; K.scene.add(o); return o;
   }
 
+  // ce que porte le disque suivi, le même pour tout le monde : Trainbase, l'année, la personne ; jamais un poids. Un long pseudo se serre sur son demi-tour
+  function graver(g, mot, haut) { g.font = '800 128px "Barlow Condensed"'; g.font = '800 ' + Math.floor(Math.min(128, 128 * 780 / g.measureText(mot).width)) + 'px "Barlow Condensed"'; Objets.texteCourbe(g, mot, 285, 0, haut); }
   // la fonte du disque qui tombe : vue de tout près, elle a son grain, ses coulures et une peinture un peu usée
   function fonteBrute() {
     var m = Objets.matiere(function (g, j) {
       Formes.semer(53); var i, x, y, r, a, R; if (!j) { for (i = 0; i < 160; i++) { a = hasard() * 6.283; r = hasard() * 500; x = Math.cos(a) * r; y = Math.sin(a) * r; R = 30 + hasard() * 110; var d = g.createRadialGradient(x, y, 0, x, y, R), v = hasard() < .5 ? '8,9,12' : '120,112,104'; d.addColorStop(0, 'rgba(' + v + ',.16)'); d.addColorStop(1, 'rgba(' + v + ',0)'); g.fillStyle = d; g.fillRect(x - R, y - R, 2 * R, 2 * R); } }
       else { g.fillStyle = '#7a7a7a'; g.fillRect(-512, -512, 1024, 1024); }
       for (i = 0; i < 7000; i++) { a = hasard() * 6.283; r = Math.sqrt(hasard()) * 512; R = .8 + hasard() * hasard() * 3.4; g.fillStyle = hasard() < .5 ? 'rgba(0,0,0,' + (j ? .05 : .13) + ')' : 'rgba(255,255,255,' + (j ? .05 : .03) + ')'; g.beginPath(); g.arc(Math.cos(a) * r, Math.sin(a) * r, R, 0, 7); g.fill(); }
-      g.fillStyle = g.strokeStyle = j ? '#fff' : '#d8932c'; g.font = '800 128px "Barlow Condensed"'; Objets.texteCourbe(g, 'TRAINBASE', 285, 0, true); g.font = '800 160px "Barlow Condensed"'; Objets.texteCourbe(g, FAITS.heros, 285, 0, false); g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 466, 0, 7); g.stroke();
+      g.fillStyle = g.strokeStyle = j ? '#fff' : '#d8932c'; graver(g, FAITS.qui ? 'TRAINBASE ' + FAITS.an : 'TRAINBASE', true); graver(g, FAITS.qui || FAITS.an, false); g.lineWidth = 6; g.beginPath(); g.arc(0, 0, 466, 0, 7); g.stroke();
       if (!j) { for (i = 0; i < 1500; i++) { a = hasard() * 6.283; r = 210 + hasard() * 160; g.fillStyle = 'rgba(40,42,46,' + hasard() * .55 + ')'; R = .6 + hasard() * 2; g.fillRect(Math.cos(a) * r, Math.sin(a) * r, R * 2, R); }
         g.lineWidth = 3; for (i = 0; i < 46; i++) { a = hasard() * 6.283; g.strokeStyle = 'rgba(190,195,205,' + (.05 + hasard() * .15) + ')'; g.beginPath(); g.arc(0, 0, 497 + hasard() * 9, a, a + hasard() * .3); g.stroke(); } }
     }, '#4a4d54'); m.metalness = .5; m.roughness = .5; m.bumpScale = 3.2; return m;

@@ -21714,6 +21714,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       JSON.stringify([recapHL, fermerHL]));
     await aller('/');
     await attendreQue(async () => (await compter('#groupe-accueil .g-voir-recap')) === 1);
+    // 24/12/2026 — un récap d'avant la sortie des succès insolites ne donne rien, et les bancs d'une PR se jouent le 16/12 (`BANC_HORLOGE`) : ici, ils sont déjà sortis.
+    await page.evaluate(() => { window.THInsolites.JOUR_DE_SORTIE = '2026-01-01'; });
     await page.click('#groupe-accueil .g-voir-recap');
     await attendreQue(async () => (await compter('#groupe-corps .g-part')) === 3);
     const lireRecap = () => page.evaluate(() => {

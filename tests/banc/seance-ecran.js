@@ -15593,9 +15593,8 @@ const SETS_IMPORTES = [
     // Un bloc Hypertrophie ne pose de zone qu'aux barres dont il connaît la famille (`Moteur.zonesPosees`) : ces barres inventées n'en ont pas.
     // La personne ajuste donc son bloc en Lourd, qui en pose une à chacune.
     await cliquerDossier('Alpha U53', '.dossier-badge');
-    await attendre(800);
     await page.click('#feuille-contenu .ajuster-bloc');
-    await attendre(500);
+    await page.waitForSelector('#feuille-contenu select[data-champ="zone"]');
     await choisirP('zone', 'Lourd');
     await validerP();
     const ajusteM = base.blocs.filter((b) => b.id === nouveau.id)[0];

@@ -1,9 +1,9 @@
 // LA BANDE SON : fabriquée par le téléphone à partir des temps du film (aucun fichier, aucune musique d'un autre). La fonte qui claque, la nuée qui se pose, puis la grande levée. La même part dans la vidéo.
 var Son = (function () {
-  var piste = null, HZ = 24000;   // la moitié de la finesse d'un disque, et bien assez pour ces sons : deux fois moins de calcul
+  var FILM = Film, piste = null, HZ = 24000;   // la moitié de la finesse d'un disque, et bien assez pour ces sons : deux fois moins de calcul
   function fabriquer() {
     if (piste) return piste;
-    var D = Film.DUREE, K = Film.K, Q = K.T, O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil(D * HZ), HZ), sortie = O.createDynamicsCompressor(); sortie.threshold.value = -15; sortie.ratio.value = 4;
+    var D = FILM.DUREE, K = FILM.K, Q = K.T, O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil(D * HZ), HZ), sortie = O.createDynamicsCompressor(); sortie.threshold.value = -15; sortie.ratio.value = 4;
     var G = O.createGain(); G.gain.setValueAtTime(.95, 0); G.gain.setValueAtTime(.95, D - 1); G.gain.linearRampToValueAtTime(0, D); sortie.connect(G); G.connect(O.destination);
     var bruit = O.createBuffer(1, HZ * 3, HZ), b = bruit.getChannelData(0), g = 9, i, t; for (i = 0; i < b.length; i++) { g = (g * 16807) % 2147483647; b[i] = g / 1073741823 - 1; }
     // l'écho d'une grande salle
@@ -41,8 +41,10 @@ var Son = (function () {
     for (i = 0; i < Q.bandes; i++) { t = Q.S1 + i * Q.DS; souffle(t - .1, .4, .09, 380 + 60 * i, .7, 'bandpass', .4); fonte(t + .12, .09, 130 + 16 * i); note(st([0, 3, 7, 10, 12, 15, 19, 24][i] + 12), t + .08, 1.1, .075, 'triangle', .004, .8); }
     souffle(S - .16, 1.9, .06, 420, .5, 'bandpass', .5);
     if (Q.avance) { souffle(Q.G1 - .2, .15, .06, 2400, 2); for (i = 1; i <= Q.crans; i++) { t = Q.G1 + (Q.G2 - Q.G1) * i / Q.crans; note(620 + 60 * i, t, .1, .1, 'square', .001, .4); souffle(t, .03, .10, 3400, 1.5); } fonte(Q.G2 + .12, .15, 170); souffle(Q.G2 + .4, 1.3, .06, 700, .6); fonte(Q.G2 + 3.2, .16, 150); note(st(19), Q.G2 + .3, 1.8, .08, 'triangle', .006, .9); }
-    // le vélo : l'air de la roue, un souffle par pale, un tintement par heure
-    if (Q.heures) { souffle(Q.TC - .3, 6, .09, 520, .5, 'bandpass', .3); for (t = Q.TC + .3; t < Q.TC + 5.5; t += .19) souffle(t, .13, .045, 900, .8, 'bandpass', .2); }
+    // le cardio, avec le bruit de ce qui se voit : la bande et les pas du tapis, l'air de la roue du vélo, la seconde du chrono. Partout, un tintement par heure
+    if (Q.cardio === 'tapis') { souffle(Q.TC - .3, 6, .05, 210, .5, 'lowpass', .2); for (t = Q.TC + .3, i = 0; t < Q.TC + 5; t += .36, i++) { note(i % 2 ? 92 : 84, t, .12, .13, 'sine', .002, .1, 50); souffle(t, .06, .05, 480, .8, 'bandpass', .15); } }
+    if (Q.cardio === 'neutre') for (t = Q.TC + .3, i = 0; t < Q.TC + 5; t += .25, i++) { note(i % 2 ? 1480 : 1760, t, .04, .03, 'square', .001, .3); souffle(t, .02, .03, 4200, 1.6); }
+    if (Q.cardio === 'velo') { souffle(Q.TC - .3, 6, .09, 520, .5, 'bandpass', .3); for (t = Q.TC + .3; t < Q.TC + 5.5; t += .19) souffle(t, .13, .045, 900, .8, 'bandpass', .2); }
     for (i = 0; i < Q.heures; i += Math.ceil(Q.heures / 45)) { var u = (i + .5) / Q.heures, z0 = .5 - Math.sin(Math.asin(1 - 2 * u) / 3); note(st(24 + [0, 3, 7, 10][i % 4] + 12 * Math.floor(3 * u) / 3), Q.C1 + (Q.C2 - Q.C1) * z0, .16, .035, 'triangle', .001, .6); }
     // les médailles : une cloche chacune, puis l'envol et le couronnement
     for (i = 0; i < Q.med; i++) { t = Q.O1 + (Q.O2 - Q.O1) * i / Math.max(1, Q.med - 1); note(st([0, 4, 7, 12, 16][i % 5] + 24 + 5 * Math.floor(2 * i / Q.med)), t, .6, .05, 'sine', .001, .9); note(st([0, 4, 7, 12, 16][i % 5] + 43), t, .3, .012, 'sine', .001, .9); if (i % 2 === 0) note(st(36 + [0, 4, 7][i / 2 % 3]), Q.E1 + .9 * i / Q.med + 1.35, .25, .022, 'triangle', .001, .8); }
@@ -54,7 +56,5 @@ var Son = (function () {
     function tranche(z) { O.suspend(z).then(function () { poser(z + 2.1); O.resume(); }); }
     piste = O.startRendering(); return piste;
   }
-  // les encodeurs des téléphones veulent la finesse d'un disque
-  function pourLaVideo() { return fabriquer().then(function (p) { var O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil(p.duration * 44100), 44100), s = O.createBufferSource(); s.buffer = p; s.connect(O.destination); s.start(); return O.startRendering(); }); }
-  return { fabriquer: fabriquer, pourLaVideo: pourLaVideo };
+  return { fabriquer: fabriquer };
 })();

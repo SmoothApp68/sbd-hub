@@ -85,6 +85,24 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
   test('ni tonnes, ni deux muscles : les écrans d’avant', () => {
     expect([genre(sans('tete')), genre(F.vue({}, { zones: F.ZONES.slice(0, 1) }))]).toEqual([null, null]);
   });
+  test('la montée se pose dans les deux films dès que les tractions dépassent la tour Montparnasse, jamais avant', () => {
+    const montee = (tractions, sur) => Film.faits(F.vue(sur, { tractions })).montee;
+    expect([undefined, 0, 420].map((n) => montee(n))).toEqual([null, null, null]);
+    expect(montee(421)).toMatchObject({ tractions: 421, pas: .5 });
+    expect(montee(700, { salleCharge: null }).tractions).toBe(700);
+    const h = montee(421).reperes.map((r) => r.h); expect(h).toEqual(h.slice().sort((x, y) => x - y));
+  });
+  test('l’ascension : une année au poids du corps et une échelle assez haute ; chaque scène seulement si elle a avancé', () => {
+    const bilan = (sur) => Object.assign({ tonnes: { kg: 0, objet: null }, tete: { mode: 'reps', reps: 9000, series: 800 }, tractions: 900, tractionsDAffilee: { avant: 10, pendant: 10 }, tenues: {}, avance: null, charge: null }, sur);
+    const f = (sur) => Film.faits(F.vue({}, bilan(sur))), tenue = (de, a) => ({ nom: 'Front Lever', de, a, jourDe: '2026-01-11', jourA: '2026-11-28' });
+    expect(f({ tractions: 420 })).toBeNull();
+    expect(f({})).toMatchObject({ genre: 'tractions', montee: null, tractions: 900, reps: 9000, figure: null, suite: null, tonnes: '' });
+    expect(f({ tenues: { front_lever_groupe: tenue(5, 30) } }).figure).toBeNull();   // une marche avant la figure n'est pas la figure
+    expect(f({ tenues: { front_lever: tenue(8, 8) } }).figure).toBeNull();
+    expect(f({ tenues: { front_lever: tenue(8, 20) } }).figure).toMatchObject({ cle: 'front_lever', de: 8, a: 20 });
+    expect(f({ tractionsDAffilee: { avant: 0, pendant: 9 } }).suite).toBeNull();
+    expect(f({ tractionsDAffilee: { avant: 9, pendant: 14 } }).suite).toMatchObject({ de: 9, a: 14 });
+  });
   test('ce qui a avancé : la pile, la barre, les haltères au pas régulier ; ailleurs, pas de scène', () => {
     const gain = (salleAvance, de, a) => { const b = F.bilan(); Object.assign(b.avance.choisi, { de, a }); return Film.faits(F.vue({ salleAvance, salleCharge: null, bilan: b })).avance; };
     expect(gain({ kind: 'halteres', crans: [10, 12, 14, 16] }, 10, 16)).toMatchObject({ genre: 'halteres', crans: 3, de: 10, a: 16, reps: '8 reps' });
@@ -102,7 +120,13 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
     });
   });
   test('le cardio se dit à la minute, jamais arrondi à l’heure ; sous une demi-heure dans l’année, pas de scène', () => {
-    expect([null, 5, 29, 30, 31, 90].map((cardio) => Film.faits(F.vue({ salleCharge: null }, { cardio })).cardio)).toEqual([null, null, null, 30, 31, 90]);
+    const cardioDeTete = { slug: 'randonnee', nom: 'Randonnée', seul: true };
+    expect([null, 5, 29, 30, 31, 90].map((cardio) => (Film.faits(F.vue({ salleCharge: null }, { cardio, cardioDeTete })).cardio || {}).minutes)).toEqual([undefined, undefined, undefined, 30, 31, 90]);
+  });
+  test('le cardio du film est celui que la personne a fait : sa machine, ou le chrono de la salle, jamais la machine d’un autre', () => {
+    const dessin = (slug, seul) => Film.faits(F.vue({ salleCharge: null }, { cardio: 90, cardioDeTete: { slug, nom: slug, seul } })).cardio;
+    expect(['tapis_roulant', 'marche_inclinee_tapis', 'velo_machine', 'randonnee', 'natation', 'exercice_inconnu'].map((s) => dessin(s, true).dessin)).toEqual(['tapis', 'tapis', 'velo', 'neutre', 'neutre', 'neutre']);
+    expect(dessin('natation', false)).toEqual({ minutes: 90, nom: 'natation', seul: false, dessin: 'neutre' });
   });
 });
 
@@ -113,8 +137,8 @@ describe('le document et les fichiers', () => {
     expect(d).not.toMatch(/<style|\sstyle=|\son[a-z]+=|<script>|<img/);
   });
   test('chaque scène chargée par le départ existe, chaque fichier du dossier est chargé', () => {
-    const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1], noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
-    const attendus = noms.filter((n) => n !== 'statue-' && n !== 'pile').concat(['lecteur', 'statue-homme', 'statue-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css']);
+    const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1] + /var MONTEE = \[.*\];/.exec(lire('annee/depart.js'))[0], noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
+    const attendus = noms.filter((n) => n !== 'statue-' && n !== 'figure-' && n !== 'pile').concat(['lecteur', 'statue-homme', 'statue-femme', 'figure-homme', 'figure-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css', 'nuages.webp']);
     expect(scenes.slice().sort()).toEqual([...new Set(attendus)].sort());
   });
   test('rien au démarrage de l’app : ni la coquille du service worker, ni la page', () => {
@@ -123,5 +147,31 @@ describe('le document et les fichiers', () => {
   });
   test('fermé tant qu’il n’a pas été essayé sur un vrai téléphone', () => {
     expect(lire('js/config.js')).toMatch(/FILM_DE_L_ANNEE_OUVERT: false/);
+  });
+});
+
+describe('la phrase de fin suit la situation, sans jamais dire l’absence', () => {
+  const Bilans = require('../../v2/js/bilans.js');
+  const semaines = (de, n, pas) => Array.from({ length: n }, (_, i) => new Date(Date.parse(de) + i * (pas || 1) * 7 * 864e5).toISOString().slice(0, 10));
+  const situation = (jours, fin) => Bilans.situationDe(jours, '2026-01-01', fin || '2026-12-31');
+  test('les situations, aux bords', () => {
+    expect(situation([])).toBeNull();
+    expect(situation(['2026-11-06', '2026-11-20'])).toBe('arrive');                       // 55 jours
+    expect(situation(['2026-11-05', '2026-11-20'])).toBe('parfois');                      // 56 jours, deux semaines sur neuf
+    expect(situation(semaines('2026-01-05', 40))).toBe('longtemps');                      // la dernière le 5 octobre : 87 jours
+    expect(situation(semaines('2026-01-05', 41))).toBe('souvent');                        // 80 jours : on ne le croit pas parti
+    expect(situation(semaines('2025-01-06', 52, 2))).toBe('souvent');                     // une semaine sur deux, l'historique d'avant ne compte pas
+    expect(situation(semaines('2026-01-05', 6).concat(semaines('2026-11-16', 6)))).toBe('souvent');   // un long trou, puis un retour bien lancé
+    expect(situation(semaines('2026-01-05', 12).concat('2026-11-16'))).toBe('parfois');
+    expect(situation(semaines('2026-11-02', 3), '2026-11-20')).toBe('arrive');            // l'année qui court : jusqu'à aujourd'hui
+  });
+  const fin = (s, sur, bilan) => Film.faits(F.vue(sur, Object.assign({ situation: s }, bilan))).fin.map((l) => l[0]).join(' ');
+  test('les phrases, avec un fait à la personne quand il existe', () => {
+    expect(fin('arrive')).toBe('2026, c’était l’échauffement. La suite en 2027.');
+    expect(fin('longtemps')).toMatch(/^La salle est toujours là\. Et tes 110\s?kg aussi\.$/);
+    expect(fin('souvent')).toBe('Rendez-vous en 2027.');
+    expect(fin('parfois')).toMatch(/^Développé couché : 72,5\s?kg\. Et si 2027 allait plus haut \?$/);
+    expect(fin('longtemps', { salleCharge: null }, { avance: null, charge: null })).toBe('La salle est toujours là. À ton rythme.');
+    expect(fin('parfois', { salleCharge: null }, { avance: null, charge: null })).toBe('En 2027, tu peux faire encore mieux.');
   });
 });

@@ -82,7 +82,7 @@
     titre: 'NOTIFICATIONS',
     interrupteur: 'Notifications sur cet appareil',
     non_supporte: 'Ce navigateur ne sait pas en envoyer. Sur iPhone, ajoute d’abord Trainbase à l’écran d’accueil.',
-    refuse: 'Bloquées dans les réglages du téléphone : autorise-les pour Trainbase, puis reviens ici.',
+    refuse: 'Bloquées. Autorise-les pour Trainbase dans les réglages du téléphone, puis ferme l’app et rouvre-la.',
     inactif: 'Éteintes sur cet appareil. Elles préviennent d’une réaction, d’un commentaire, d’une demande de suivi.',
     actif: 'Allumées sur cet appareil.',
     hors_ligne: 'Il faut du réseau pour changer ce réglage.',

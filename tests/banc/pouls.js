@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tests/banc/pouls.js — LE POULS D'UNE SÉANCE (23/12/2026), dans la vraie app, navigateur réel, faux Supabase, une montre de papier : d'abord par
-// le navigateur (Web Bluetooth simulé), puis tenue par l'app Android (`?enveloppe=5`, l'enveloppe parle à la page). Et le repos DANS L'APP ANDROID (`?enveloppe=4`, notifications permises) : ce chemin n'était joué nulle part, il plantait à la première série.
+// le navigateur (Web Bluetooth simulé), puis tenue par l'app Android (`?enveloppe=5`, l'enveloppe parle à la page). Et le repos DANS L'APP ANDROID (`?enveloppe=4`, notifications permises) : ce chemin n'était joué nulle part, il plantait à la première série ; puis par la conversation directe (`?enveloppe=6`), Chrome refusant le site.
 //
 //   node tests/banc/pouls.js
 //   CAPTURES=<dossier> node tests/banc/pouls.js      # + captures
@@ -95,6 +95,40 @@ async function androidTient(ctx, base) {
   const gardee = await attendre(page, '.bandeau-montre', '^Montre$');
   await page.waitForTimeout(500);
   verifier(gardee && !(await ordres()).some((o) => o.montre === 'oublier' || o.montre === 'arreter') && await page.evaluate((u) => localStorage.getItem('th-v2-montre-de') === u, U), 'app Android : une montre qui mesure déjà cette séance reste, et prend le compte de la personne', JSON.stringify(await ordres()));
+  await page.close();   // un seul onglet a la main
+}
+
+// Le repos par la conversation directe (`?enveloppe=6`), dans le cas du 24/12/2026 : Chrome refuse les notifications du site.
+async function reposDirect(ctx, base) {
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(Notification, 'permission', { get: () => 'denied' });
+    const E = window.__enveloppe = { ordres: [], raison: '' }, c = new MessageChannel();
+    E.dire = (plus) => c.port1.postMessage(JSON.stringify({ repos: Object.assign({ raison: E.raison, fin: 0, demandable: false }, plus) }));
+    c.port1.onmessage = (e) => { const o = JSON.parse(e.data); if (o.repos) { E.ordres.push(o); E.dire(); } };
+    window.addEventListener('DOMContentLoaded', () => window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify({ montre: { possible: false, etat: 'eteint', liste: [] } }), ports: [c.port2] })));
+  });
+  const ordres = (quoi) => page.evaluate((q) => window.__enveloppe.ordres.filter((o) => o.repos === q), quoi);
+  const valider = async (i) => {
+    const l = page.locator('#vue-seance .bloc-seance').nth(0).locator('.ligne-serie').nth(i), c = l.locator('input');
+    await c.nth(0).fill('80'); await c.nth((await c.count()) - 1).fill('8'); await l.locator('.ok-serie').click();
+  };
+  await page.goto(base + '/saisie?enveloppe=6', { waitUntil: 'load' });
+  await page.waitForSelector('#vue-seance .bloc-seance .ligne-serie', { timeout: 60000 });   // la séance laissée ouverte par le scénario d'avant
+  await valider(0);
+  await page.waitForFunction(() => window.__enveloppe.ordres.some((o) => o.repos === 'poser'), null, { timeout: 15000 }).catch(() => {});
+  const pose = await ordres('poser');
+  verifier(pose.length === 1 && pose[0].fin > 0 && /^Ensuite : /.test(pose[0].texte) && await texte(page, '#repos-seance') === '', 'site refusé par Chrome : le repos part quand même, une seule fois, et rien ne s’explique à tort', JSON.stringify(pose));
+  await page.evaluate((fin) => window.__enveloppe.dire({ geste: 'fin', fin: fin + 15000 }), pose[0].fin);
+  await page.waitForTimeout(1500);
+  verifier((await ordres('poser')).length === 1, '+15 s sur la carte : la page suit, sans renvoyer l’heure', JSON.stringify(await ordres('poser')));
+  await page.evaluate(() => { window.__enveloppe.raison = 'interdit'; window.__enveloppe.dire(); });
+  verifier(await attendre(page, '#repos-seance', 'Android bloque les notifications de Trainbase.*Régler.*Fermer'), 'Android refuse : la séance dit pourquoi, avec « Régler »', await texte(page, '#repos-seance'));
+  if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, '7-repos-explique.png') });
+  await page.locator('#repos-seance button', { hasText: 'Fermer' }).click();
+  await page.waitForTimeout(1500);
+  verifier(await texte(page, '#repos-seance') === '', '« Fermer » : la ligne ne revient pas de la séance', await texte(page, '#repos-seance'));
+  await page.close();
 }
 
 (async () => {
@@ -228,6 +262,7 @@ async function androidTient(ctx, base) {
     verifier(reste === 0, '« Supprimer le pouls de cette séance » le retire du téléphone', reste);
     await page.close();   // un seul onglet a la main
     await androidTient(ctx, base);
+    await reposDirect(ctx, base);
     verifier(!corps.some((c) => /bpm|pouls|heart/i.test(c)), 'aucune requête ne porte le pouls', corps.filter((c) => /bpm|pouls|heart/i.test(c)).join(' ').slice(0, 300));
   } finally { await nav.close(); await new Promise((r) => serveur.close(r)); rendre(); }
   verifier(!errs.length, 'aucune erreur de page', errs.join(' | '));

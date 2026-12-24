@@ -9,27 +9,35 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
 import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Le repos en cours, tenu par Android : un compte à rebours sur l'écran verrouillé, puis une alerte à la fin.
  *
  * Entre deux repos, la série à faire (étiquette « serie ») prend la place : UNE SEULE carte à la fois, jamais un son.
  *
- * Il ne décide RIEN : la durée vient de la page (l'heure de fin de sa notification), les gestes lui sont renvoyés par les intentions que
- * Chrome a posées sur cette notification. Le contrat avec v2/js/repos-natif.js : l'étiquette « repos » (« repos-muet », sans son),
- * l'heure de fin dans `when`, puis deux boutons, −15 s et +15 s, dans cet ordre. Tout s'exécute sur le fil principal.
+ * Il ne décide RIEN : la durée vient de la page, les gestes lui sont renvoyés. Deux chemins vers les MÊMES cartes (v2/js/repos-natif.js) :
+ * la conversation directe ({@link Canal}, messages « repos »), qui ne dépend que d'Android ; et, en secours, la notification du site que Chrome
+ * nous confie : étiquette « repos » (« repos-muet », sans son), heure de fin dans `when`, deux boutons, −15 s et +15 s, dans cet ordre.
+ * Tout s'exécute sur le fil principal.
  */
 final class Repos {
     static final int ID_DECOMPTE = 7401;
@@ -49,6 +57,10 @@ final class Repos {
     static final String PLUS = "app.trainbase.repos.PLUS";
     static final String PASSER = "app.trainbase.repos.PASSER";
     static final String VU = "app.trainbase.repos.VU";   // l'alerte de fin balayée
+    // Un repos venu par la conversation directe : jamais une étiquette de Chrome, dont le retrait ne doit pas l'arrêter.
+    private static final String DIRECT = "direct";
+    private static final String DIRECT_MUET = "direct-muet";
+    private static final long VERIFIER_MS = 1_500L;   // Android affiche une carte bien plus vite ; au-delà, il l'a refusée
     private static final long[] VIBRATION = {0, 200, 150, 200, 150, 200};   // la même que la page (VIBRATION_ECHEANCE)
 
     @SuppressLint("StaticFieldLeak")   // le contexte de l'application, qui vit autant que lui
@@ -86,11 +98,19 @@ final class Repos {
     private Service service;
     private Notification serie;      // null : aucune série à montrer
     private boolean alerteVisible;   // « Repos terminé » dit déjà la série à faire
+    private boolean simple;          // ce téléphone a retiré la carte dessinée : la suivante est une carte ordinaire d'Android
+    private boolean absente;         // même ordinaire, elle n'est pas restée
+    private boolean serviceRefuse;
+    private boolean attente;         // la page a demandé la question d'Android
+    private boolean parLaPersonne;   // elle vient de toucher « Régler » : les réglages peuvent s'ouvrir
+    private final SharedPreferences memoire;
+    private final Runnable verifier = this::verifier;
 
     private Repos(Context contexte) {
         this.contexte = contexte;
         notifications = contexte.getSystemService(NotificationManager.class);
         alarmes = contexte.getSystemService(AlarmManager.class);
+        memoire = contexte.getSharedPreferences("repos", Context.MODE_PRIVATE);
         eveil = contexte.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "trainbase:repos");
         eveil.setReferenceCounted(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) creerLesCanaux();
@@ -101,19 +121,23 @@ final class Repos {
     void poser(String nouvelle, Notification n) {
         fil.post(() -> {
             if (n.when <= System.currentTimeMillis()) return;
-            etiquette = nouvelle;
-            fin = n.when;
-            texte = n.extras.getCharSequence(Notification.EXTRA_TEXT);
             ouvrir = n.contentIntent;
             versPasser = n.deleteIntent;
             versMoins = n.actions != null && n.actions.length > 0 ? n.actions[0].actionIntent : null;
             versPlus = n.actions != null && n.actions.length > 1 ? n.actions[1].actionIntent : null;
-            retirerLAlerte();
-            notifications.cancel(ID_SERIE);
-            armer();
-            if (service != null) montrer();
-            else demarrerLeService();
+            commencer(nouvelle, n.when, n.extras.getCharSequence(Notification.EXTRA_TEXT));
         });
+    }
+
+    private void commencer(String nouvelle, long nouvelleFin, CharSequence suite) {
+        etiquette = nouvelle;
+        fin = nouvelleFin;
+        texte = suite;
+        retirerLAlerte();
+        notifications.cancel(ID_SERIE);
+        armer();
+        montrer();   // la carte n'attend pas le service : certains téléphones le retardent ou le refusent sans le dire
+        if (service == null) demarrerLeService();
     }
 
     void retirer(String laquelle) {
@@ -126,19 +150,21 @@ final class Repos {
     // ── La série à faire ──
 
     void poserLaSerie(Notification n) {
-        fil.post(() -> {
-            Notification.Builder b = constructeur(CANAL_SERIE)
-                    .setContentTitle(n.extras.getCharSequence(Notification.EXTRA_TITLE))
-                    .setContentText(n.extras.getCharSequence(Notification.EXTRA_TEXT))
-                    .setContentIntent(n.contentIntent)
-                    .setCategory(Notification.CATEGORY_STATUS)
-                    .setShowWhen(false)
-                    .setOnlyAlertOnce(true)
-                    .setOngoing(true);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) b.setTimeoutAfter(SERIE_VISIBLE_MS);
-            serie = b.build();
-            montrerLaSerie();
-        });
+        fil.post(() -> dessinerLaSerie(n.extras.getCharSequence(Notification.EXTRA_TITLE), n.extras.getCharSequence(Notification.EXTRA_TEXT), n.contentIntent));
+    }
+
+    private void dessinerLaSerie(CharSequence titre, CharSequence valeur, PendingIntent vers) {
+        Notification.Builder b = constructeur(CANAL_SERIE)
+                .setContentTitle(titre)
+                .setContentText(valeur)
+                .setContentIntent(vers)
+                .setCategory(Notification.CATEGORY_STATUS)
+                .setShowWhen(false)
+                .setOnlyAlertOnce(true)
+                .setOngoing(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) b.setTimeoutAfter(SERIE_VISIBLE_MS);
+        serie = b.build();
+        montrerLaSerie();
     }
 
     void retirerLaSerie() {
@@ -158,6 +184,115 @@ final class Repos {
         notifications.cancel(ID_FIN);
     }
 
+    // ── La conversation directe (déjà sur le fil principal, {@link Canal}) ──
+
+    void pagePrete() {
+        dire(null);
+    }
+
+    void recevoir(JSONObject m) {
+        String ordre = m.optString("repos");
+        switch (ordre) {
+            case "poser":
+                if (m.optLong("fin") > System.currentTimeMillis()) {
+                    ouvrir = LauncherActivity.revenir(contexte);
+                    versMoins = versPlus = versPasser = null;
+                    commencer(m.optBoolean("muet") ? DIRECT_MUET : DIRECT, m.optLong("fin"), m.optString("texte"));
+                }
+                break;
+            case "retirer":
+                retirerLAlerte();
+                if (etiquette != null) arreter();
+                break;
+            case "serie":
+                dessinerLaSerie(m.optString("titre"), m.optString("texte"), LauncherActivity.revenir(contexte));
+                break;
+            case "sans-serie":
+                retirerLaSerie();
+                break;
+            case "demander":
+                attente = true;
+                parLaPersonne = m.optBoolean("regler");
+                break;
+            case "etat":
+                break;
+            default:
+                Log.w(TAG, "Ordre inconnu : " + ordre);
+        }
+        dire(null);   // toujours une réponse : sans elle, la page sait que l'app ne l'entend plus
+    }
+
+    /** `geste` : ce que la personne vient de toucher sur la carte, ou `null`. */
+    private void dire(String geste) {
+        try {
+            JSONObject m = new JSONObject().put("raison", raison()).put("fin", etiquette == null ? 0 : fin)
+                    .put("demandable", Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !memoire.contains("demandee"));
+            if (geste != null) m.put("geste", geste);
+            else if (attente) m.put("question", true);
+            Canal.de(contexte).dire(new JSONObject().put("repos", m).toString());
+        } catch (JSONException e) {
+            Log.w(TAG, "Message non écrit", e);
+        }
+    }
+
+    /** Pourquoi un repos ne se voit pas, ou vide. Les mots sont dans la page (`repos-natif.js`, `POURQUOI`). */
+    private String raison() {
+        if (!notifications.areNotificationsEnabled()) return "interdit";
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel c = notifications.getNotificationChannel(CANAL_DECOMPTE);
+            if (c != null && c.getImportance() == NotificationManager.IMPORTANCE_NONE) return "categorie";
+        }
+        return absente ? "absente" : serviceRefuse ? "service" : "";
+    }
+
+    /** Posée ne veut pas dire affichée : on regarde ce qu'Android a gardé. Une carte dessinée qu'il refuse est refaite en carte ordinaire. */
+    private void verifier() {
+        String bloque = raison();   // refusée par la personne, la carte ne dit rien de ce téléphone
+        if (etiquette == null || "interdit".equals(bloque) || "categorie".equals(bloque)) return;
+        boolean la = false;
+        for (StatusBarNotification n : notifications.getActiveNotifications()) la |= n.getId() == ID_DECOMPTE;
+        if (!la && !simple) {
+            Log.w(TAG, "Carte dessinée absente, carte ordinaire");
+            simple = true;
+            montrer();
+            return;
+        }
+        absente = !la;
+        dire(null);
+    }
+
+    // ── La question d'Android ({@link PermissionRepos}) ──
+
+    boolean attend() {
+        return attente;
+    }
+
+    boolean peutDemander() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notifications.areNotificationsEnabled() && !memoire.contains("demandee");
+    }
+
+    /** L'écran d'Android à ouvrir quand la question ne suffit pas ; `null` si la personne ne l'a pas demandé. */
+    Intent reglages() {
+        if (!parLaPersonne) return null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !"service".equals(raison()))
+            return new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, contexte.getPackageName());
+        return fiche();
+    }
+
+    /** La fiche de l'app dans les réglages : tout Android l'a. */
+    Intent fiche() {
+        return new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", contexte.getPackageName(), null));
+    }
+
+    void questionPosee() {
+        memoire.edit().putBoolean("demandee", true).apply();
+    }
+
+    void repondu() {
+        attente = parLaPersonne = false;
+        dire(null);
+    }
+
     // ── Les boutons ──
 
     void geste(String action) {
@@ -168,13 +303,13 @@ final class Repos {
         }
         if (etiquette == null || action == null) return;
         if (PASSER.equals(action)) {
-            relayer(versPasser);
+            relayer("passer", versPasser);
             arreter();
             return;
         }
         boolean moins = MOINS.equals(action);
-        relayer(moins ? versMoins : versPlus);
         fin += moins ? -PAS_MS : PAS_MS;
+        relayer("fin", moins ? versMoins : versPlus);
         if (fin <= System.currentTimeMillis()) {
             arreter();   // un repos raccourci jusqu'à zéro s'arrête sans sonner, comme dans la page
             return;
@@ -183,7 +318,9 @@ final class Repos {
         montrer();
     }
 
-    private static void relayer(PendingIntent vers) {
+    /** Par le chemin d'où vient ce repos. En direct, la page reçoit la nouvelle heure de fin, pas un écart : relue deux fois, elle reste juste. */
+    private void relayer(String geste, PendingIntent vers) {
+        if (etiquette.startsWith(DIRECT)) dire(geste);
         if (vers == null) return;
         try {
             vers.send();
@@ -208,6 +345,7 @@ final class Repos {
     private void desarmer() {
         alarmes.cancel(echeance);
         fil.removeCallbacks(minuteur);
+        fil.removeCallbacks(verifier);
         if (eveil.isHeld()) eveil.release();
     }
 
@@ -244,6 +382,7 @@ final class Repos {
         if (service != null) {
             service.stopForeground(Service.STOP_FOREGROUND_REMOVE);
             service.stopSelf();
+            service = null;   // il s'arrête déjà : un repos posé juste après doit demander le sien
         }
         notifications.cancel(ID_DECOMPTE);
         montrerLaSerie();
@@ -257,25 +396,28 @@ final class Repos {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) contexte.startForegroundService(i);
             else contexte.startService(i);
         } catch (IllegalStateException | SecurityException e) {
-            // Refusé par Android (économie de batterie « Restreint »…) : le décompte s'affiche quand même ; l'alarme sonne tant que l'app vit.
+            // Refusé par Android (économie de batterie « Restreint »…) : la carte est déjà là ; l'alarme sonne tant que l'app vit.
             Log.w(TAG, "Service refusé, décompte sans service", e);
-            montrer();
+            serviceRefuse = true;
         }
     }
 
     void serviceDemarre(Service s) {
         service = s;
+        serviceRefuse = false;
         if (etiquette == null) arreter();   // « Passer » entre la demande et le démarrage
     }
 
-    void serviceArrete() {
-        service = null;
+    void serviceArrete(Service s) {
+        if (service == s) service = null;
     }
 
     // ── La notification du décompte ──
 
     private void montrer() {
         notifications.notify(ID_DECOMPTE, decompte());
+        fil.removeCallbacks(verifier);
+        fil.postDelayed(verifier, VERIFIER_MS);
     }
 
     /** Le compte à rebours est dessiné par Android : aucune mise à jour chaque seconde (une montre vibrerait à chacune). */
@@ -294,10 +436,12 @@ final class Repos {
                 .addAction(bouton(MOINS, R.string.repos_moins))
                 .addAction(bouton(PLUS, R.string.repos_plus))
                 .addAction(bouton(PASSER, R.string.repos_passer));
-        Bundle enHaut = new Bundle();
-        enHaut.putBoolean(EN_HAUT_DE_L_ECRAN, true);
-        b.addExtras(enHaut);
-        if (!enHautPermis()) b.setCustomContentView(replie()).setCustomBigContentView(deplie()).setStyle(new Notification.DecoratedCustomViewStyle());
+        if (!simple) {
+            Bundle enHaut = new Bundle();
+            enHaut.putBoolean(EN_HAUT_DE_L_ECRAN, true);
+            b.addExtras(enHaut);
+        }
+        if (!simple && !enHautPermis()) b.setCustomContentView(replie()).setCustomBigContentView(deplie()).setStyle(new Notification.DecoratedCustomViewStyle());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();
     }

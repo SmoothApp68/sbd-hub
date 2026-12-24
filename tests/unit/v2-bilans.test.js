@@ -344,10 +344,10 @@ describe('119 — F1/F3 : l’exercice du mois, de l’année se mesure en reps,
 });
 
 test('le cardio de tête, séance par séance : deux séries d’une séance font une sortie, l’autre cardio n’y entre pas', () => {
-  const b = bilan119([
+  const b = Bilans.bilanDeLaPeriode({ periode: OCTOBRE, aujourdhui: '2026-12-31', exercices: CAT_119.map((x) => (/^(tapis|rando)/.test(x.slug) ? Object.assign({ nature: 'cardio' }, x) : x)), pesees: [], paris: [], seances: [
     seance119('2026-10-04', [['randonnee', null, null, { duree_s: 3600, distance_m: 5000, denivele_m: 300 }], ['randonnee', null, null, { duree_s: 1800, distance_m: 2000, denivele_m: 100 }], ['tapis_roulant', null, null, { duree_s: 600, distance_m: 900 }]]),
     seance119('2026-10-06', [['tapis_roulant', null, null, { duree_s: 600, distance_m: 1000 }], ['squat_barre', 100, 5]]),
-    seance119('2026-10-11', [['randonnee', null, null, { duree_s: 7200, distance_m: 9000 }]])]);
+    seance119('2026-10-11', [['randonnee', null, null, { duree_s: 7200, distance_m: 9000 }]])] });
   expect(b.cardioDeTete.slug).toBe('randonnee');
   expect(b.cardioDeTete.sorties).toEqual([{ secondes: 5400, distance: 7000, denivele: 400 }, { secondes: 7200, distance: 9000, denivele: 0 }]);
 });

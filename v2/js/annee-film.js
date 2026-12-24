@@ -22,7 +22,7 @@
   var OBJETS = ['avion', 'locomotive'];
   // LA MONTÉE (/annee/ascension.js, posée par /annee/montage.js) : une traction, un barreau, une cinquantaine de centimètres. Elle se joue dès que l'échelle dépasse la tour Montparnasse :
   // en dessous, le film ne montrerait qu'un petit bout de ciel. Hauteurs en mètres ; `decor` : ce que l'on voit passer.
-  var BARREAU = .5, MONTEE_MIN = 209, REPERES = [
+  var BARREAU = .5, MONTEE_MIN = 210, REPERES = [
     { nom: 'l’Arc de Triomphe', court: 'Arc de Triomphe', h: 50 }, { nom: 'la tour Montparnasse', court: 'Tour Montparnasse', h: MONTEE_MIN }, { nom: 'la tour Eiffel', court: 'Tour Eiffel', h: 330, decor: 'eiffel' },
     { nom: 'le Burj Khalifa', court: 'Burj Khalifa, Dubaï', h: 828, decor: 'burj' }, { nom: 'le mont Ventoux', court: 'Mont Ventoux', h: 1910, decor: 'mont' }, { nom: 'le mont Blanc', court: 'Mont Blanc', h: 4807, decor: 'mont' }];
   function monteeDe(b) { return b.tractions * BARREAU > MONTEE_MIN ? { tractions: b.tractions, pas: BARREAU, reperes: REPERES } : null; }

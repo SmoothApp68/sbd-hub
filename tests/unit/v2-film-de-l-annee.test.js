@@ -87,15 +87,15 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
   });
   test('la montée se pose dans les deux films dès que les tractions dépassent la tour Montparnasse, jamais avant', () => {
     const montee = (tractions, sur) => Film.faits(F.vue(sur, { tractions })).montee;
-    expect([undefined, 0, 418].map((n) => montee(n))).toEqual([null, null, null]);
-    expect(montee(419)).toMatchObject({ tractions: 419, pas: .5 });
+    expect([undefined, 0, 420].map((n) => montee(n))).toEqual([null, null, null]);
+    expect(montee(421)).toMatchObject({ tractions: 421, pas: .5 });
     expect(montee(700, { salleCharge: null }).tractions).toBe(700);
-    const h = montee(419).reperes.map((r) => r.h); expect(h).toEqual(h.slice().sort((x, y) => x - y));
+    const h = montee(421).reperes.map((r) => r.h); expect(h).toEqual(h.slice().sort((x, y) => x - y));
   });
   test('l’ascension : une année au poids du corps et une échelle assez haute ; chaque scène seulement si elle a avancé', () => {
     const bilan = (sur) => Object.assign({ tonnes: { kg: 0, objet: null }, tete: { mode: 'reps', reps: 9000, series: 800 }, tractions: 900, tractionsDAffilee: { avant: 10, pendant: 10 }, tenues: {}, avance: null, charge: null }, sur);
     const f = (sur) => Film.faits(F.vue({}, bilan(sur))), tenue = (de, a) => ({ nom: 'Front Lever', de, a, jourDe: '2026-01-11', jourA: '2026-11-28' });
-    expect(f({ tractions: 418 })).toBeNull();
+    expect(f({ tractions: 420 })).toBeNull();
     expect(f({})).toMatchObject({ genre: 'tractions', montee: null, tractions: 900, reps: 9000, figure: null, suite: null, tonnes: '' });
     expect(f({ tenues: { front_lever_groupe: tenue(5, 30) } }).figure).toBeNull();   // une marche avant la figure n'est pas la figure
     expect(f({ tenues: { front_lever: tenue(8, 8) } }).figure).toBeNull();

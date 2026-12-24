@@ -724,6 +724,9 @@
   var RESERVE_HAUT_DE_GRILLE = RESERVE_DU_RESSENTI.reste_3_plus;
   // La réserve FINE (en reps, milieu de la case ; « 10 ou + » est un plancher) : lue par le calage seulement. Un RPE reste borné à la grille ; `null` : rien de noté.
   var RESTE_FIN_DU_RESSENTI = { reste_0: 0, reste_1: 1, reste_2: 2, reste_3_plus: 3, reste_3_5: 4, reste_6_9: 7.5, reste_10_plus: 12 };
+  // Ce que la personne a répondu, en mots (« il t'en restait 3 à 5 ») : jamais le milieu de la case. `null` : rien de noté.
+  var MOTS_DU_RESSENTI = { reste_0: '0', reste_1: '1', reste_2: '2', reste_3_plus: '3 ou +', reste_3_5: '3 à 5', reste_6_9: '6 à 9', reste_10_plus: '10 ou +' };
+  function motDeReserve(ressenti) { return Object.prototype.hasOwnProperty.call(MOTS_DU_RESSENTI, ressenti) ? MOTS_DU_RESSENTI[ressenti] : null; }
   function resteFinDeSerie(serie) {
     if (!serie) return null;
     if (aEchec(serie)) return 0;
@@ -807,7 +810,7 @@
     CRAN_DU_RESSENTI: CRAN_DU_RESSENTI,
     cranDeSerie: cranDeSerie,
     reserveDeSerie: reserveDeSerie,
-    resteFinDeSerie: resteFinDeSerie,
+    resteFinDeSerie: resteFinDeSerie, motDeReserve: motDeReserve,
     RESTE_FIN_DU_RESSENTI: RESTE_FIN_DU_RESSENTI,
     repsComptees: repsComptees,
     repsPrudentes: repsPrudentes

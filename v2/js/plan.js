@@ -1231,48 +1231,52 @@
     return { charge: lu.tapee === null && r.departConnu && r.suivante ? r.suivante.charge : null, reps: repsDuCalage(lu, r) };
   }
 
+  // 24/12/2026 — la charge d'où part la séance D'APRÈS : la suite que l'app a déjà calculée (`entrees.suites`, la vraie consigne sur la séance du jour) ; une recherche rouverte dit
+  // son départ par la même lecture que celle qui s'ouvrira (`departDuCalage`, sur les lignes redevenues vides). `null` : pas de suite, ou aucune charge dite.
+  function departDeLaSuite(exo, c, e, slug) {
+    var suites = e.suites || {}, k = Object.prototype.hasOwnProperty.call(suites, slug) && suites[slug] ? suites[slug].consigne : null;
+    if (!k) return null;
+    if (k.ligne) return nombre(k.ligne.charge);
+    var vides = Object.assign({}, exo, { series: ((exo && exo.series) || []).map(function (sr) { return { type_serie: sr.type_serie, reps_visees: sr.reps_visees }; }) });
+    var d = departDuCalage(vides, Object.assign({}, c, { consigne: k }), Object.assign({}, e, { habituelles: {} }), slug);
+    return d ? nombre(d.charge) : null;
+  }
+  // La personne a dit manquer de temps : « J'ai peu de temps » ou le temps restant sur cette séance, ou sa réponse au questionnaire. Rien de facultatif ne se propose alors.
+  function tempsCompte(e, gestes) {
+    var M = Moteur();
+    return !!e.raccourci || gestes.some(function (g) { return g && g.geste === 'raccourci'; }) || M.disaitSonMaximumDeTemps(e.tempsReponse) || M.disaitMoinsDeTemps(e.tempsReponse);
+  }
+
   function calageDuPlan(x, exo, c, e, slug, seance) {
     var M = Moteur(), S = Seance(), lu = lectureDuCalage(exo, c, e, slug);
     if (!lu) return null;
-    var series = lu.series, faites = lu.faites, porteuse = lu.porteuse, prochain = lu.prochain, reps = lu.reps, cat = lu.cat, habs = lu.habs, habEcartee = lu.habEcartee;
+    var series = lu.series, faites = lu.faites, porteuse = lu.porteuse, prochain = lu.prochain, cat = lu.cat, habs = lu.habs, habEcartee = lu.habEcartee;
     var r = M.calagePremiereFois(lu.entree);
     if (!r) return null;
     r.repsDeLaLigne = repsDuCalage(lu, r);   // relu par les invariants des chauffes
     // La ligne porte déjà la charge que la personne a tapée : rien à proposer dessus.
-    if (lu.surLaTapee) r.suivante = null;
+    if (lu.surLaTapee) { r.suivante = null; r.tapee = lu.tapee; }
     // Rien à proposer quand toutes les lignes sont validées : la personne a la main, le calage se tait.
     // 23/12/2026 — la QUESTION d'effort reste posée après la DERNIÈRE ligne (sans proposition de série en plus) : c'est la réponse à cette série qui dit si la charge est la bonne, et la séance suivante la lit.
-    if (porteuse === null) {
-      // 23/12/2026 (M51) — toutes les séries sont faites : l'écran donne le résultat. « Ta charge de départ » seulement quand la recherche s'arrête sur la dernière charge, dans la fourchette.
-      var der = faites.filter(function (f) { return !f.chauffe; }).pop(), sd = der ? series[der.j] : null, s0 = r.suivante;
-      if (sd) r.fini = { charge: nombre(sd.charge_kg), reps: nombre(sd.reps),
-        trouvee: !!(s0 && s0.bande && s0.crans === 0 && memeChargeOuVides(s0.charge, sd.charge_kg) && sd.reps >= s0.bande.bas) };
+    // 24/12/2026 (les essais guidés, maquette validée) — où en est la recherche (`Moteur.issueDuCalage`) ; toutes les lignes validées, l'écran donne le résultat, la charge d'où partira la
+    // séance d'après, et la carte « Un essai de plus » quand la charge n'est pas trouvée. Les essais SONT les séries prévues : aucune n'est rangée en chauffe après coup.
+    var gestes = Array.isArray(seance && seance.gestes) ? seance.gestes : [];
+    var geste = function (nom) { return gestes.filter(function (g) { return g && g.geste === nom && g.slug === slug; }).pop() || null; };
+    r.issue = M.issueDuCalage(r, lu.entree);
+    r.finie = porteuse === null;
+    r.essaiPropose = null;
+    if (r.finie) {
+      var s0 = r.suivante, essaye = geste('essai_de_plus');
+      r.prochaineFois = departDeLaSuite(exo, c, e, slug);
+      if (r.issue && r.issue.etat === 'pas_encore' && r.issue.reps > 0 && s0 && !M.memeCharge(s0.charge, r.issue.charge) && !tempsCompte(e, gestes)
+          && !geste('essai_refus') && !(essaye && series.some(function (sr) { return sr.id === essaye.serie; }))) {
+        r.essaiPropose = Object.assign({ charge: s0.charge, reps: s0.reps }, M.carteEssaiDePlus(s0, r.prochaineFois));
+      }
       r.suivante = null; if (r.recherche !== 'large') r.question = false;
     }
+    // Une série au moins reste à faire : prendre des haltères ou garder la barre n'a plus d'objet sur un exercice fini (ou remplacé).
+    r.barrePropose = r.auPlancher && !r.finie && cat.equipement === 'barre' && !geste('barre_gardee') ? M.carteBarreTropLourde(r.auPlancher.charge) : null;
     r.libelles = M.libellesCalage(r);
-    // 15/12/2026 — la FIN du calage (toutes les lignes validées) : les premières séries proposées en chauffe (`Moteur.chauffesDuCalage`, convention [K]). Les indices sont ceux de
-    // `exo.series` ; la clé n'existe que s'il y a quelque chose à proposer. Le plan ne reclasse rien : l'écran applique `Seance.changerType` sur la réponse de la personne.
-    var refuseesDuCalage = (Array.isArray(seance && seance.gestes) ? seance.gestes : []).some(function (g) { return g && g.geste === 'chauffes_calage_refus' && g.slug === slug; });
-    if (porteuse === null && !refuseesDuCalage) {
-      // La cible du calage : les reps visées de la ligne, sinon celle que le calage a lue lui-même (`r.n`, 10 par défaut) — un exercice ajouté en séance n'a pas de visée.
-      var cc = M.chauffesDuCalage({ cible: reps !== null ? reps : r.n, series: faites.map(function (f) {
-        var sr = series[f.j]; return { charge: nombre(sr.charge_kg), reps: nombre(sr.reps), chauffe: f.chauffe };
-      }) });
-      if (cc) {
-        var idxP = cc.indices.map(function (i) { return faites[i].j; });
-        // Les rangs se disent comme la personne les lit : la numérotation du TRAVAIL (les chauffes déjà posées ne comptent pas).
-        r.chauffesProposees = { iRatee: faites[cc.iRatee].j, indices: idxP, charge: cc.charge,
-          rangs: idxP.map(function (j) { return series.slice(0, j).filter(function (sr) { return sr.type_serie !== 'echauffement'; }).length + 1; }) };
-      }
-    }
-    // 15/12/2026 — après « Oui, en chauffe » : la ligne qui le dit, avec « Annuler » (le geste `chauffes_calage_rangees` garde les rangs rangés ; ne compte que ce qui est ENCORE une chauffe).
-    var gRangees = (Array.isArray(seance && seance.gestes) ? seance.gestes : []).filter(function (g) { return g && g.geste === 'chauffes_calage_rangees' && g.slug === slug; }).pop();
-    if (gRangees && porteuse === null) {
-      var encore = (gRangees.indices || []).filter(function (j) { return series[j] && series[j].type_serie === 'echauffement'; });
-      // Rang de travail d'avant le rangement : les chauffes qui n'étaient pas dans ce rangement ne comptent pas.
-      var toutes = gRangees.indices || [];
-      if (encore.length) r.chauffesRangees = { indices: encore, rangs: encore.map(function (j) { return series.slice(0, j).filter(function (sr, k) { return sr.type_serie !== 'echauffement' || toutes.indexOf(k) >= 0; }).length + 1; }) };
-    }
     // La ligne qui porte la proposition : la première ligne (chauffe ou travail) non validée ; la série dont on demande la
     // réserve : la dernière validée, quand la personne n'a pas encore répondu.
     r.iSerie = r.suivante && porteuse !== null ? porteuse : null;
@@ -1293,7 +1297,7 @@
     r.iReponse = r.saisieEnLigne ? porteuse : null;
     // 21/11/2026 (« Simplifier », décision 4) — tant que la question de la charge habituelle est posée, le mode d'emploi des deux séries de chauffe (`consigne`) et le « Commence au plus
     // petit cran » (`pourquoi`) décrivent un chemin PAS ENCORE CHOISI : ils ne se disent qu'après « Je ne sais pas » (la demande levée, ils reviennent tels quels, du moteur).
-    if (r.demandeHabituelle) { r.suivante = null; r.iSerie = null; r.libelles = Object.assign({}, r.libelles, { consigne: null, pourquoi: null,
+    if (r.demandeHabituelle) { r.suivante = null; r.iSerie = null; r.libelles = Object.assign({}, r.libelles, { titre: 'On trouve ta charge', consigne: null, pourquoi: null,
       // 256 — aux haltères la charge notée est la PAIRE (`THModele.chargeEstLaPaire`, MOTEUR §10.1) : la question le dit, le calcul ne change pas.
       // 16/11/2026 — un seul haltère (`haltere_seul`, le matériel effectif du catalogue du plan) : l'haltère tenu, un seul.
       question: racine.THModele.chargeEstLaPaire(cat) ? 'Ta charge habituelle, les deux haltères ensemble ?'
@@ -4411,7 +4415,7 @@
       test: carteDeTestAGestes(x.semaineDeTest),
       forme: !!x.carteForme,
       paris: !!(x.parisRates && x.parisRates.carte),
-      calage: !!(x.calage && (x.calage.demandeHabituelle || x.calage.chauffesProposees || x.calage.chauffesRangees)),
+      calage: !!(x.calage && (x.calage.demandeHabituelle || x.calage.essaiPropose || x.calage.barrePropose)),
       autre: !!(x.carteLest || x.carteMarche || (x.escalier && x.escalier.carte)),
       // La veille est la carte d'UNE barre (`veilleActivite.slug`) : elle ne compte que pour cet exercice, jamais pour les autres (les chauffes du couché ne l'attendent pas).
       veille: !!(plan.veilleActivite && plan.veilleActivite.slug === x.slug),
@@ -9494,7 +9498,7 @@
       })();
       present.forme = !!x.carteForme;
       present.paris = !!(x.parisRates && x.parisRates.carte);
-      present.calage = !!(x.calage && (x.calage.demandeHabituelle || x.calage.chauffesProposees || x.calage.chauffesRangees));
+      present.calage = !!(x.calage && (x.calage.demandeHabituelle || x.calage.essaiPropose || x.calage.barrePropose));
       present.autre = !!x.carteLest || !!x.carteMarche || !!(x.escalier && x.escalier.carte);
       present.veille = !!(plan.veilleActivite && plan.veilleActivite.slug === x.slug);
       present.chauffes = !!x.proposition;

@@ -1,0 +1,152 @@
+#!/usr/bin/env node
+// tests/banc/essais-guides.js — 24/12/2026 : LES ESSAIS GUIDÉS (specs/deltas/2026-12-24-essais-guides.md), joués dans la vraie app (`v2/`), navigateur réel, faux Supabase en
+// mémoire : la première séance d'un débutant, série après série, jusqu'à « Ta charge » ; puis la barre vide trop lourde et ses gestes. Téléphones de 360 et de 390 px.
+//
+//   node tests/banc/essais-guides.js
+//   CAPTURES=<dossier> node tests/banc/essais-guides.js      # + une capture par écran
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const R = path.join(__dirname, '../..');
+const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
+const Garde = require('./garde-reseau.js');
+const Verrou = require('./verrou.js');
+const Horloge = require('./horloge.js');
+const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
+const { U, fauxSupabase, fiche, calme } = require('./cibles-44-48.js');
+const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const CAPTURES = process.env.CAPTURES || null;
+if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
+
+let ko = 0;
+const sain = (t) => String(t || '').replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
+const verifier = (c, m, d) => { console.log((c ? '   ✅ ' : '   ❌ ') + m + (c || d === undefined ? '' : '  → ' + d)); if (!c) ko++; };
+const DECOR = { seances: 0, routine: [{ slug: 'developpe-couche', series: 3, reps: 10, repos: 120 }], profil: { anciennete: 'moins_1_an', objectif: 'muscle' },
+  exercices: [fiche('developpe-couche-halteres', 'Développé couché (Haltères)', 'haltere', ['pectoraux'], { mouvement: 'poussee_horizontale' })] };
+
+(async () => {
+  const rendre = await Verrou.prendre();
+  const serveur = creer({ racine: path.join(R, 'v2'), gzip: true });
+  const base = 'http://127.0.0.1:' + await Verrou.ecouter(serveur, 0);
+  const nav = await Garde.lancer(chromium, { executablePath: CHROME, args: ['--no-sandbox'] });
+
+  async function ouvrir(largeur) {
+    const ctx = await nav.newContext({ viewport: { width: largeur, height: 800 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
+    if (Horloge.DECALAGE) await ctx.addInitScript(Horloge.scriptNavigateur(Horloge.DECALAGE));
+    await ctx.addInitScript((u) => localStorage.setItem('th-v2-auth', JSON.stringify({ access_token: 'faux', refresh_token: 'faux', expires_at: 4102444800, token_type: 'bearer', user: { id: u, email: 'essais@test' } })), U);
+    await ctx.route(/supabase\.co/, fauxSupabase(DECOR));
+    const page = await ctx.newPage(), erreurs = [];
+    page.on('pageerror', (e) => erreurs.push(String(e).slice(0, 300)));
+    // La garde du coach (invariants) tourne sur chaque plan du banc : une alerte est un échec.
+    page.on('console', (m) => { if (/\bI\d{1,3} — |invariant/i.test(m.text())) erreurs.push(m.text().slice(0, 300)); });
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.THCache && window.THCache.lireMeta('profil').then((p) => !!p), null, { timeout: 60000 });
+    await page.goto(base + '/saisie', { waitUntil: 'load' });
+    await page.locator('button.demarrer').first().click({ timeout: 60000 });
+    await page.locator('#vue-seance .ligne-serie').first().waitFor({ timeout: 30000 });
+    await calme(page);
+    let n = 0;
+    const o = {
+      page, erreurs,
+      lire: () => page.evaluate(() => {
+        const b = document.querySelector('#vue-seance .bloc-seance'), t = (s) => { const x = b.querySelector(s); return x ? x.textContent : ''; };
+        const h = b.querySelector('.consigne-heros');
+        return { titre: h ? h.getAttribute('aria-label') : t('.consigne'), etiquette: h ? getComputedStyle(h, '::before').content : '', dit: t('.consigne-dit'),
+          boutons: Array.from(b.querySelectorAll('.proposition-exercice button')).map((x) => x.textContent), detail: t('.pc-detail'), nom: t('.nom-exo'),
+          lignes: b.querySelectorAll('.ligne-serie').length, deborde: document.documentElement.scrollWidth > innerWidth,
+          petits: Array.from(b.querySelectorAll('.proposition-exercice button')).filter((x) => x.getBoundingClientRect().height < 44).length };
+      }),
+      ecran: async (nom, titre, dit) => {
+        await calme(page);
+        const e = await o.lire();
+        verifier(sain(e.titre) === titre, '[' + largeur + '] ' + nom + ' : « ' + titre + ' »', sain(e.titre));
+        if (dit) verifier(sain(e.dit) === dit, '[' + largeur + '] ' + nom + ' : « ' + dit + ' »', sain(e.dit));
+        verifier(!e.deborde && !e.petits, '[' + largeur + '] ' + nom + ' : rien ne déborde, boutons de 44 px au moins', JSON.stringify([e.deborde, e.petits]));
+        if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, largeur + '-' + (++n) + '-' + nom.replace(/[^a-z0-9]+/gi, '-') + '.png') });
+        return e;
+      },
+      // Valider la prochaine série (la charge proposée, ou ses reps à soi), puis répondre à « Il t'en restait combien ? ».
+      serie: async (reps, reponse) => {
+        const l = page.locator('#vue-seance .ligne-serie').filter({ has: page.locator('.ok-serie:not(.cochee)') }).first();
+        if (reps !== null) await l.locator('input').last().fill(String(reps));
+        await l.locator('.ok-serie').click();
+        await calme(page);
+        if (reponse) { await page.locator('button[data-ressenti="' + reponse + '"]').first().click(); await calme(page); }
+      },
+      bouton: async (texte) => { await page.locator('#vue-seance .proposition-exercice button', { hasText: texte }).first().click(); await calme(page); },
+      fermer: async () => { verifier(!erreurs.length, '[' + largeur + '] aucune erreur de page ni alerte du coach', erreurs.join(' | ')); await ctx.close(); }
+    };
+    return o;
+  }
+
+  try {
+    for (const largeur of [360, 390]) {
+      console.log('\n══ La première séance d’un débutant, ' + largeur + ' px ══');
+      let o = await ouvrir(largeur);
+      const e1 = await o.ecran('avant la première série', 'Essai 1 : 20 kg × 10', 'La barre vide, pour commencer. Tu connais déjà une charge facile ? Tape-la, je pars de là.');
+      verifier(/Essai 1/.test(sain(e1.etiquette)), 'l’étiquette au-dessus de la charge dit « Essai 1 »', e1.etiquette);
+      await o.serie(null, 'reste_10_plus');
+      await o.ecran('après une série', 'Essai 2 : 27,5 kg × 10', '20 kg × 10, 10 ou + en réserve : je monte de 7,5 kg.');
+      await o.serie(null, 'reste_10_plus');
+      await o.serie(null, null);
+      await o.ecran('sans réponse', 'Ta dernière série : 37,5 kg × 10');
+      await o.page.locator('button[data-ressenti="reste_3_5"]').first().click();
+      const e3 = await o.ecran('pas trouvée', 'Pas encore ta charge', '37,5 kg × 10, et il t’en restait 3 à 5.');
+      verifier(e3.boutons.map(sain).join('|') === 'Un essai de plus : 42,5 kg × 10|M’arrêter là', 'les deux boutons', e3.boutons.join('|'));
+      verifier(sain(e3.detail) === 'Si tu t’arrêtes, je pars de 42,5 kg la prochaine fois. Ta routine ne change pas.', 'la suite si on s’arrête', sain(e3.detail));
+      await o.bouton('Un essai de plus');
+      const e4 = await o.ecran('un essai de plus', 'Essai 4 : 42,5 kg × 10');
+      verifier(e4.lignes === 4 && !e4.boutons.length, 'une ligne de plus, la carte est partie', JSON.stringify([e4.lignes, e4.boutons]));
+      await o.serie(null, 'reste_1');
+      const e5 = await o.ecran('trouvée', 'Ta charge : 42,5 kg × 10', 'Il t’en restait 1. La prochaine fois, je pars de là.');
+      verifier(!e5.boutons.length, 'plus aucune carte, aucune série rangée en chauffe', e5.boutons.join('|'));
+      await o.fermer();
+      if (largeur !== 360) continue;
+
+      o = await ouvrir(largeur);
+      await o.serie(null, 'reste_10_plus');
+      await o.serie(6, 'reste_0');
+      await o.ecran('un essai trop lourd', 'Essai 3 : 25 kg × 10', '27,5 kg × 6, pour 9 à 12 visées : je descends d’un cran.');
+      await o.serie(null, 'reste_10_plus');
+      await o.fermer();
+
+      o = await ouvrir(largeur);
+      for (let k = 0; k < 3; k++) await o.serie(null, 'reste_10_plus');
+      await o.bouton('M’arrêter là');
+      const s = await o.ecran('je m’arrête', 'Pas encore ta charge');
+      verifier(!s.boutons.length && /La prochaine fois, je pars de/.test(sain(s.dit)) && s.lignes === 3, '« M’arrêter là » : la carte part, la suite reste dite', JSON.stringify([s.boutons, s.dit]));
+      await o.fermer();
+
+      o = await ouvrir(largeur);
+      await o.serie(5, 'reste_0');
+      const b = await o.ecran('la barre trop lourde', 'La barre est trop lourde pour l’instant', '20 kg × 5, pour 9 à 12 visées. Il n’y a pas plus léger à cette barre.');
+      verifier(b.boutons.map(sain).join('|') === 'Prendre des haltères|Une barre plus légère de ma salle|Garder cette barre', 'les trois gestes', b.boutons.join('|'));
+      await o.bouton('Une barre plus légère');
+      verifier(await o.page.locator('#feuille-contenu', { hasText: 'Ta barre' }).isVisible(), '« Une barre plus légère » ouvre Ma salle');
+      if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, 'ma-salle.png') });
+      await o.page.locator('#feuille-contenu button', { hasText: /^15.kg$/ }).last().click()   /* le premier « 15 kg » est un disque */;
+      await o.page.locator('#feuille button, #feuille-contenu button', { hasText: /^(Valider|Enregistrer)$/ }).first().click();
+      await o.ecran('la barre de 15 kg', 'Essai 2 : 15 kg × 10');
+      await o.fermer();
+
+      o = await ouvrir(largeur);
+      await o.serie(5, 'reste_0');
+      await o.bouton('Garder cette barre');
+      const g = await o.ecran('la barre gardée', 'Essai 2 : 20 kg × 10');
+      verifier(!g.boutons.length, 'la carte est partie', g.boutons.join('|'));
+      await o.fermer();
+
+      o = await ouvrir(largeur);
+      await o.serie(5, 'reste_0');
+      await o.bouton('Prendre des haltères');
+      const noms = await o.page.locator('#vue-seance .nom-exo').allTextContents();
+      verifier(noms.some((t) => /Haltères/.test(t)), 'les haltères prennent la place de la barre', noms.join('|'));
+      const restants = await o.page.locator('#vue-seance .proposition-exercice button', { hasText: 'Garder cette barre' }).count();
+      verifier(restants === 0, 'la barre remplacée ne pose plus sa question', String(restants));
+      if (CAPTURES) await o.page.screenshot({ path: path.join(CAPTURES, 'halteres.png') });
+      await o.fermer();
+    }
+  } finally { await nav.close(); await new Promise((r) => serveur.close(r)); rendre(); }
+  console.log(ko ? '\n❌ ' + ko + ' échec(s)' : '\n✅ les essais guidés tiennent');
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

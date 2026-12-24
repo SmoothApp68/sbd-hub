@@ -31,7 +31,7 @@ describe('la lecture des reps', () => {
   });
   test('la phrase dit les reps et la fourchette, pas une réserve qui n’a pas été donnée', () => {
     const c = cal({ series: [faite(35, 17)] });
-    expect(M.libellesCalage(c).pourquoi).toMatch(/^Tu en as fait 17 pour 9 à 12 visées : je monte de .+ crans\.$/);
+    expect(M.libellesCalage(c).pourquoi).toMatch(/^35.kg.×.17, pour 9 à 12 visées : je monte de 10.kg\.$/);
   });
   test('MÊME RÈGLE pour le non-débutant et pour le débutant', () => {
     [true, false].forEach((debutant) => {

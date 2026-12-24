@@ -406,7 +406,7 @@ async function jouer(code, sc, port) {
           const m4 = await page.evaluate(MESURER);
           await capture('-valide', m4);
           verifier(m4[sc.exo].cartes.length === 0 || !/habituelle/.test(m4[sc.exo].cartes.join(' ')), 'après la ✓ de la ligne 1 : la carte « Ta charge habituelle ? » est partie', JSON.stringify(m4[sc.exo].cartes));
-          verifier(!/Deux séries de chauffe/.test(m4[sc.exo].tete) && /Après chaque série/.test(m4[sc.exo].tete), 'le coach ne parle pas d’approches : « Après chaque série, dis-moi combien il t’en restait »', m4[sc.exo].tete);
+          verifier(!/Deux séries de chauffe/.test(m4[sc.exo].tete) && /Dis-moi combien il t’en restait/.test(m4[sc.exo].tete), 'le coach ne parle pas d’approches : « Dis-moi combien il t’en restait »', m4[sc.exo].tete);
           const apres = await page.evaluate((iBloc) => { const b = document.querySelectorAll('#vue-seance .bloc-seance')[iBloc]; return { anneau: b.querySelectorAll('.reponse-calage').length, ph: Array.from(b.querySelectorAll('.ligne-serie')).map((l) => { const i = l.querySelector('input'); return i ? (i.value || i.placeholder) : null; }) }; }, sc.exo);
           verifier(apres.anneau === 0, 'plus d’anneau une fois la charge validée', JSON.stringify(apres));
           verifier(apres.ph[0] === '14' && apres.ph[1] === '14', 'la ligne 1 porte 14, la proposition suivante est 14 (réserve non répondue : la même charge)', JSON.stringify(apres.ph));

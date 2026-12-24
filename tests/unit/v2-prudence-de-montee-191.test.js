@@ -133,7 +133,7 @@ describe('191 — le calage : réserve 3 ou plus → +2 crans, +1 cran pour tout
     expect(vieux.recherche).toBe('large');
     expect(vieux.suivante.pourquoi).toBe('facile');
     expect(vieux.suivante.precedente).toBeLessThan(125);
-    expect(M.libellesCalage(vieux).pourquoi).toMatch(/^Tu en as fait 10 pour 9 à 12 visées : je monte de .+ crans\.$/);
+    expect(M.libellesCalage(vieux).pourquoi).toMatch(/^100.kg.×.10, 3 ou \+ en réserve : je monte de 25.kg\.$/);
     expect(jeune.recherche).toBe('large');
     expect(jeune.suivante.pourquoi).toBe('facile');
   });

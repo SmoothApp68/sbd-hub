@@ -482,6 +482,9 @@
     return !!serie && !estHorsCalcul(serie) && (typeDe(serie) === 'travail' || typeDe(serie) === 'test' || typeDe(serie) === 'recul' || estAEchec(serie));
   }
   function estTravail(serie) { return estTravailOuEssai(serie) && !estEssaiRate(serie); }
+  // 24/12/2026 — UNE LIGNE DE TRAVAIL N'EST PAS TOUJOURS DU TRAVAIL FAIT : `estTravail` dit le RÔLE de la ligne (la routine, la grille et le coach la lisent, 0 rep compris : c'est un essai),
+  // `compteAuVolume` dit si elle compte dans ce qui a été fait. Une série à 0 rep n'en est pas : trois tractions à 0 comptaient trois séries de dos. Du temps passé (une tenue, le cardio) ou des reps vides : inchangés.
+  function compteAuVolume(serie) { return estTravail(serie) && (lireNombre(serie.reps) !== 0 || lireNombre(serie.duree_s) > 0); }
   // 23/12/2026 — LE RANG D'UNE SÉRIE EN MOTS, pour l'écran verrouillé : « série 3 sur 5 » (les séries de travail, comme le numéro de la
   // grille), « échauffement 1 sur 2 », « dégressive ».
   function rangEnMots(series, i) {
@@ -4942,6 +4945,7 @@
     estTravailHorsRecul: estTravailHorsRecul,
     serieLaPlusLourde: serieLaPlusLourde,
     estTravailOuEssai: estTravailOuEssai,
+    compteAuVolume: compteAuVolume,
     estEssaiRate: estEssaiRate,
     estTest: estTest,
     estRecul: estRecul,

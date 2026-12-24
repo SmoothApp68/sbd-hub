@@ -168,6 +168,13 @@ describe('I164 — verifierAnnonce relit l’annonce du plan (DISCRIMINANTS)', (
     // discriminant : un verbe hors lexique derrière le même libellé reste refusé (le repli ne désarme pas la vérification des verbes)
     expect(avec('La prochaine fois : on verra, ' + L + '.').length).toBeGreaterThan(0);
   });
+  test('une charge qui n’avance pas : « je baisse à …, après trois séances de suite », en lettres comme le moteur l’écrit ; un compte mal dit est refusé', () => {
+    ['une séance', 'deux séances de suite', 'trois séances de suite', 'cinq séances de suite', '12 séances de suite'].forEach((n) => {
+      expect(avec('La prochaine fois : je baisse à ' + L + ', après ' + n + ' sous tes 9-12.')).toEqual([]);
+    });
+    expect(avec('La prochaine fois : je baisse une seule fois, à ' + L + ', après une séance sous tes 9-12.')).toEqual([]);
+    expect(avec('La prochaine fois : je baisse à ' + L + ', après longtemps sous tes 9-12.').length).toBeGreaterThan(0);
+  });
   test('5b-2 — la phrase de la proposition de test : aucune date relative (la sortie dite est couverte, texte exact, par v2-jamais-bloque)', () => {
     ['programme', 'bibliotheque', 'alleger'].forEach((voie) => {
       const t = esp(M.phraseProposeTest({ propose: true, voie: voie }));

@@ -2,8 +2,8 @@
   {
     "nom": "routine-sans-les-legeres",
     "fichier": "v2/js/plan.js",
-    "ancien": "routine: baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]),",
-    "nouveau": "routine: nombre(seriesRoutine[slug]),",
+    "ancien": "var routineX = baseDeDecharge(seriesRoutine[slug], reculsRoutine[slug]);",
+    "nouveau": "var routineX = nombre(seriesRoutine[slug]);",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-pourquoi-series.test.js"

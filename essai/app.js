@@ -36,7 +36,12 @@
       if (!o.n || o.n <= vu) return; vu = o.n; localStorage.setItem('essai-vu', String(vu));
       if (ORDRES[o.quoi]) ORDRES[o.quoi]();
       if (o.quoi === 'demarrer') { bouton().click(); setTimeout(function () { dire('seance ' + document.querySelectorAll('#vue-seance .ligne-serie').length + ' lignes'); }, 2500); }
-      if (o.quoi === 'valider') {
+      if (o.quoi === 'vrai') {   // un VRAI toucher lance la série : Chrome traite autrement une page que personne n'a touchée
+        var d = document.createElement('div'); d.textContent = 'TOUCHER'; d.style.cssText = 'position:fixed;left:0;right:0;top:40%;height:120px;z-index:99999;background:#fff;color:#000;font:700 48px sans-serif;text-align:center';
+        d.onclick = function () { d.remove(); valider(o); }; document.body.appendChild(d);
+      }
+      if (o.quoi === 'valider') valider(o);
+      function valider(o) {
         var l = document.querySelectorAll('#vue-seance .ligne-serie')[o.s]; if (!l) { dire('LIGNE ABSENTE ' + location.pathname); return; } var c = l.querySelectorAll('input');
         [[c[0], '80'], [c[c.length - 1], '8']].forEach(function (x) { x[0].value = x[1]; x[0].dispatchEvent(new Event('input', { bubbles: true })); x[0].dispatchEvent(new Event('change', { bubbles: true })); });
         l.querySelector('.ok-serie').click(); setTimeout(function () { dire('barre du repos : ' + lire('#repos')); }, 1500);

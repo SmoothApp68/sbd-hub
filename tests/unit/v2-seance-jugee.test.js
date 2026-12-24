@@ -413,3 +413,40 @@ describe('les verdicts gardés (`memoJugements`) — la vitesse ne change aucun 
     expect(lire(M, corrigee)).not.toBe(lire(M, vie));
   });
 });
+
+// 24/12/2026 (specs/deltas/2026-12-24-une-charge-qui-n-avance-pas.md) — LE GAIN SE MESURE CONTRE LA MEILLEURE SÉANCE À CETTE CHARGE.
+describe('une charge qui n’avance pas : la meilleure séance fait foi, jamais la dernière', () => {
+  const bon = fois('80x9:1', 3), recul = (seances, extra) => (consigne(seances, extra).fondement || {}).recul || null;
+  test('⚠️ DISCRIMINANT — 8, 7, 8 reps sous 9-12 : la dernière égale la meilleure sans la dépasser, la charge baisse', () => {
+    expect(recul([bon, bon, fois('80x8:0', 3), fois('80x7:0', 3), fois('80x8:0', 3)])).toMatchObject({ cause: 'hors_zone', depuis: 80 });
+  });
+  test('7, puis 8 : la meilleure depuis la sortie de la zone est dépassée, la charge reste (les 9 d’avant ne comptent pas)', () => {
+    expect(recul([bon, bon, fois('80x7:0', 3), fois('80x8:0', 3)])).toBeNull();
+  });
+  // 24 → 28 kg (deux haltères) : un gros cran, il s'installe sous sa zone tant qu'il avance.
+  const H = { equipement: 'haltere', pas: 4 }, haut = ['24x12:1', '24x12:1'];
+  test('⚠️ DISCRIMINANT — un gros cran qui fait 8, 7, 7 sans tenir ce qui est demandé : trois séances, il redescend', () => {
+    const r = recul([haut, haut, ['28x8:0', '28x7:0'], ['28x7:0', '28x6:0'], ['28x7:0', '28x6:0']], H);
+    expect(r).toMatchObject({ cause: 'hors_zone', depuis: 28, seances: 3 });
+    expect(r.vers).toBeLessThan(28);
+    expect(recul([haut, haut, ['28x8:0', '28x7:0'], ['28x7:0', '28x6:0']], H)).toBeNull();   // la deuxième séance : il garde sa chance
+  });
+  test('un gros cran qui avance d’une rep par séance (7, 8, 8 et 8) garde sa charge', () => {
+    expect(recul([haut, haut, ['28x7:0', '28x6:0'], ['28x7:0', '28x7:0'], ['28x8:0', '28x7:0']], H)).toBeNull();
+  });
+  test('⚠️ DISCRIMINANT — les reps faites plus lourd ne comptent pas : une charge toute neuve garde sa chance (contradicteur)', () => {
+    expect(recul([['90x10:1'], ['90x8:0'], ['90x7:0'], ['82.5x8:0']].map((s) => fois(s[0], 3)))).toBeNull();
+    expect(recul([haut, haut, ['32x8:0', '32x8:0'], ['32x7:0', '32x7:0'], ['28x7:0', '28x7:0']], H)).toBeNull();
+    expect(recul([haut, haut, ['32x8:0', '32x8:0'], ['28x7:0', '28x6:0'], ['28x7:0', '28x6:0']], H)).toBeNull();   // deux séances à 28, pas trois
+  });
+  test('⚠️ DISCRIMINANT — qui vient de tenir les reps demandées ne redescend pas : le coach en demande une de plus', () => {
+    const s = [haut, haut, ['28x8:0', '28x7:0'], ['28x7:0', '28x6:0']], demande = consigne(s, H).ligne;
+    expect(demande.charge).toBe(28);
+    const suite = (reserve) => consigne(s.concat([Array(2).fill('28x' + demande.vise + reserve)]), H);
+    const c = suite('');
+    expect((c.fondement || {}).recul || null).toBeNull();
+    expect(c.ligne).toMatchObject({ charge: 28, vise: demande.vise + 1 });
+    // … sauf à sa limite (0 en réserve) : la même demande reviendrait sans fin.
+    expect(suite(':0').fondement.recul).toMatchObject({ cause: 'hors_zone', depuis: 28, seances: 3 });
+  });
+});

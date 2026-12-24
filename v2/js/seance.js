@@ -2383,7 +2383,7 @@
     var cat = racine.THModele.indexerExercices(exercices);
     var autres = { series: 0, duree_s: 0, distance_m: 0 };
     faites.forEach(function (x) {
-      if (!racine.THModele.estTravail(x) || racine.THSemaine.estSerieDeMusculation(x, cat[x.exercise_slug])) return;
+      if (!racine.THModele.compteAuVolume(x) || racine.THSemaine.estSerieDeMusculation(x, cat[x.exercise_slug])) return;
       autres.series++;
       autres.duree_s += Number(x.duree_s) || 0;
       autres.distance_m += Number(x.distance_m) || 0;

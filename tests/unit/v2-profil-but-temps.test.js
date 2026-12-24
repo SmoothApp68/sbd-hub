@@ -172,6 +172,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       routinesDuProgramme: () => ({ routines: [], coach: !!(decor && decor.duCoach) }),
       refaireMonProgramme: () => { refaits.push(ecrits.length); }, seance: (decor && decor.seance) || null,
       fermerVoile: () => { ctx.ferme = (ctx.ferme || 0) + 1; },
+      noterLaSaisieDuVoile: () => {},
       ouvrirFeuilleProfil: () => { ctx.feuilleProfil({}); },
       Rendu: {
         rendreFeuilleChoix: (c, v) => { vues.choix = v; rendus++; },
@@ -184,6 +185,9 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
              ecrire: (e) => { ctx.e = e; vm.runInContext('ecrireReponse(e)', ctx); }, rendus: () => rendus };
   }
 
+  // 24/12/2026 — un but se touche (il montre ce qu'il change), puis « Valider » le prend.
+  const prendre = (b, cle) => { b.vues.choix.surChoix(cle); b.vues.choix.surValider(); };
+
   test('« Objectif » : la feuille des quatre objectifs, sa phrase d’aide, sans « Effacer » ; le choix écrit l’objectif ET sa date', () => {
     const b = bac({ id: 'u1', objectif: null });
     b.ouvrir('objectif');
@@ -193,6 +197,8 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     expect(v.surEffacer).toBe(null);
     expect(v.options.map((o) => o.libelle)).toEqual(['Force', 'Muscle', 'Force et muscle', 'Forme et santé', 'Calisthénie']);
     v.surChoix('muscle');
+    expect(b.ecrits).toEqual([]);                                     // toucher ne prend pas
+    b.vues.choix.surValider();
     expect(b.ecrits).toHaveLength(1);
     expect(Object.keys(b.ecrits[0]).sort()).toEqual(['objectif', 'objectif_depuis']);
     expect(b.ecrits[0].objectif).toBe('muscle');
@@ -202,9 +208,9 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
   test('⚠️ DISCRIMINANT — le MÊME objectif ne réécrit rien (ni valeur ni date) : c’est la fonction du questionnaire', () => {
     const b = bac({ id: 'u1', objectif: 'muscle', objectif_depuis: '2026-09-01T10:00:00.000Z' });
     b.ouvrir('objectif');
-    b.vues.choix.surChoix('muscle');
+    prendre(b, 'muscle');
     expect(b.ecrits).toEqual([]);
-    b.vues.choix.surChoix('force');
+    prendre(b, 'force');
     // 23/12/2026 — Muscle → Force change la façon de monter : la feuille le dit d'abord, rien n'est écrit avant le choix.
     expect(b.ecrits).toEqual([]);
     b.vues.choix.surChoix('garder');
@@ -215,7 +221,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
   test('⚠️ 23/12 — changer de but ne passe plus en silence : la feuille dit ce qui change, « Garder » écrit le but seul, « Refaire » écrit puis ouvre « Refaire mon programme »', () => {
     const b = bac({ id: 'u1', objectif: 'force', objectif_depuis: '2026-09-01T10:00:00.000Z' }, { duCoach: true });
     b.ouvrir('objectif');
-    b.vues.choix.surChoix('muscle');
+    prendre(b, 'muscle');
     expect(b.ecrits).toEqual([]);                                    // rien avant le choix
     const f = b.vues.choix;
     expect(f.titre).toBe('Tu passes de Force à Muscle.');
@@ -225,14 +231,14 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     f.surAnnuler();                                                  // « Annuler » revient à la liste des buts, sans rien écrire
     expect(b.vues.choix.titre).toBe('But d’entraînement');
     expect(b.ecrits).toEqual([]);
-    b.vues.choix.surChoix('muscle');
+    prendre(b, 'muscle');
     b.vues.choix.surChoix('refaire');
     expect(b.ecrits).toHaveLength(1);
     expect(b.ecrits[0].objectif).toBe('muscle');
     expect(b.refaits).toEqual([1]);                                  // le but est écrit AVANT d'ouvrir « Refaire mon programme »
     const g = bac({ id: 'u1', objectif: 'force' });
     g.ouvrir('objectif');
-    g.vues.choix.surChoix('muscle');
+    prendre(g, 'muscle');
     expect(g.vues.choix.options.map((o) => o.cle)).toEqual(['garder', 'refaire']);   // ses propres séances : « Garder » d'abord
     g.vues.choix.surChoix('garder');
     expect(g.ecrits).toHaveLength(1);

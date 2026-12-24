@@ -29,7 +29,8 @@
   // L'ESCALE (/annee/escale.js, posée par /annee/montage.js) : le cardio qui se fait dehors a son paysage. `decor` : le fichier (/annee/escale-<decor>.js) ; `velo` : la route se voit
   // depuis le guidon ; `nom` : ce que la personne en a fait, au pluriel. Un exercice absent d'ici (une machine, un sport de salle, la nage) garde sa scène ou sa ligne.
   var DEHORS = {
-    randonnee: { decor: 'montagne', nom: 'Tes randonnées' }, trail: { decor: 'montagne', nom: 'Tes trails' }, alpinisme: { decor: 'montagne', nom: 'Tes sorties en montagne' }, ski_de_randonnee: { decor: 'montagne', nom: 'Tes sorties à ski' }
+    randonnee: { decor: 'montagne', nom: 'Tes randonnées' }, trail: { decor: 'montagne', nom: 'Tes trails' }, alpinisme: { decor: 'montagne', nom: 'Tes sorties en montagne' }, ski_de_randonnee: { decor: 'montagne', nom: 'Tes sorties à ski' },
+    cyclisme: { decor: 'route', velo: true, nom: 'Tes sorties à vélo' }, vtt: { decor: 'route', velo: true, nom: 'Tes sorties à VTT' }, course_a_pieds: { decor: 'route', nom: 'Tes courses' }, marche: { decor: 'route', nom: 'Tes marches' }, marche_nordique: { decor: 'route', nom: 'Tes marches' }, roller: { decor: 'route', nom: 'Tes sorties en roller' }
   };
   function sommetDepasse(m) { var l = REPERES.filter(function (r) { return r.decor === 'mont'; }).concat([{ nom: 'l’Everest', h: 8849 }]).filter(function (r) { return r.h < m * .97; }).pop(); return l ? { h: l.h, dit: M().majuscule(l.nom) + ', ' + M().nombreGroupe(l.h) + '\u00a0m' } : null; }
   function escaleDe(b) {
@@ -40,7 +41,7 @@
     var somme = function (k) { return s.reduce(function (t, o) { return t + o[k]; }, 0); }, total = somme(mesure), km = mesure === 'denivele' && s.every(function (o) { return o.distance > 0; });
     var suite = { denivele: ' t’ont fait monter de', distance: ' t’ont fait parcourir', secondes: ' ont duré' }[mesure];
     var dit = (s.length > 1 ? 'en ' + s.length + ' sorties' : 'en une sortie') + (km ? ' · ' + M().nombreGroupe(Math.round(somme('distance') / 1000)) + '\u00a0km' : mesure === 'distance' ? ' · ' + M().dureeEnMinutes(Math.round(somme('secondes') / 60)) : '');
-    return { decor: l.decor, nom: l.nom, titre: l.nom + suite, mesure: mesure, total: total, sorties: s.map(function (o) { return o[mesure]; }), dit: dit, repere: mesure === 'denivele' ? sommetDepasse(total) : null,
+    return { decor: l.decor, velo: !!l.velo, nom: l.nom, titre: l.nom + suite, mesure: mesure, total: total, sorties: s.map(function (o) { return o[mesure]; }), dit: dit, repere: mesure === 'denivele' ? sommetDepasse(total) : null,
       panneau: mesure === 'denivele' ? M().nombreGroupe(Math.round(total)) + ' m de montée' : mesure === 'distance' ? M().nombreGroupe(Math.round(total / 1000)) + ' km' : M().dureeEnMinutes(Math.round(total / 60)) };
   }
   function kgParPiece(kg, max, depuis) {

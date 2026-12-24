@@ -30300,6 +30300,22 @@ const SETS_IMPORTES = [
     await jusqua(() => page.evaluate(() => { const c = document.querySelectorAll('.parler-coach'); return c.length > 1 && /alimentation/.test(c[c.length - 1].textContent); }), 5000, 'réponse alimentation');
     ok('[PAC] alimentation : « Je ne parle pas d’alimentation. », aucune puce, toujours aucun appel',
       (await page.evaluate(() => { const c = document.querySelectorAll('.parler-coach'); return c[c.length - 1].textContent; })).indexOf('Je ne parle pas d’alimentation.') === 0 && appelsFonction.length === 0);
+    // 24/12/2026 — la détresse dite autrement : l'aide entière, aucun appel ; une phrase sur soi pas comprise : la ligne d'aide s'ajoute sous la réponse.
+    const direAuCoach = async (q) => {
+      const avant = await page.evaluate(() => document.querySelectorAll('.parler-coach').length);
+      await page.fill('.parler-saisie input', q);
+      await page.press('.parler-saisie input', 'Enter');
+      await jusqua(() => page.evaluate((n) => document.querySelectorAll('.parler-coach').length > n, avant), 5000, 'réponse à « ' + q + ' »');
+      return page.evaluate((n) => Array.from(document.querySelectorAll('.parler-coach')).slice(n).map((x) => x.textContent), avant);
+    };
+    const sombre = await direAuCoach('j’ai perdu le goût de l’effort et de la vie');
+    ok('[PAC] DISCRIMINANT — une détresse dite autrement affiche le 3114, et rien ne part', sombre.length === 1 && /3114/.test(sombre[0]) && appelsFonction.length === 0,
+      JSON.stringify(sombre));
+    const pasCompris = await direAuCoach('je tiens plus');
+    ok('[PAC] une phrase sur soi pas comprise : « Je n’ai pas compris », puis la ligne d’aide, jamais « pas qualifié »',
+      pasCompris.length === 2 && /^Je n’ai pas compris/.test(pasCompris[0]) && /parler aide : 3114/.test(pasCompris[1]) && appelsFonction.length === 0, JSON.stringify(pasCompris));
+    const deSalle = await direAuCoach('je suis cramé');
+    ok('[PAC] une image de la salle ne reçoit pas la ligne d’aide', deSalle.length === 1 && !/3114/.test(deSalle[0]), JSON.stringify(deSalle));
     // La fonction répond (faux serveur) : « plus que 45 min » → durée 45. « J'ai compris », puis la feuille pré-remplie ; rien ne s'écrit avant « Valider ».
     await aller('/saisie');
     await jusqua(() => page.evaluate(() => !!document.querySelector('#parler-coach button')), 5000, 'bouton parler 2');

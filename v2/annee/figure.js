@@ -21,7 +21,7 @@ var Figure = (function () {
     porte = new THREE.Group(); corps = new THREE.Group(); porte.add(corps); S.add(porte); porte.rotation.y = G.cap;
     statue = Decor.ajouter(corps, peau(), Decor.mat({ u: un, m: { side: THREE.DoubleSide },
       v: 'attribute vec4 aP1,aP2,aP3,aN1,aN2,aN3;uniform vec4 uL4;varying vec3 vP,vN;void main(){vec3 t=position*uL4.x+(aP1.xyz*uL4.y+aP2.xyz*uL4.z+aP3.xyz*uL4.w)*' + (1 / 2000).toFixed(6) + ';vec3 n=normalize(normal*uL4.x+aN1.xyz*uL4.y+aN2.xyz*uL4.z+aN3.xyz*uL4.w);vec4 q=modelMatrix*vec4(t,1.);vP=q.xyz;vN=normalize(mat3(modelMatrix)*n);gl_Position=projectionMatrix*viewMatrix*q;}',
-      f: 'varying vec3 vP,vN;void main(){vec3 N=normalize(vN),v=normalize(vP-cameraPosition);if(!gl_FrontFacing)N=-N;float so=max(dot(v,uS),0.),ar=pow(1.-abs(dot(N,v)),3.2);vec3 c=(uM*.35+uZ*.25)*(.035+.05*max(N.y,0.))+uL*(ar*(.05+.62*pow(so,10.))*(.25+.75*max(dot(N,uS)+.75,0.)))+uH*ar*.10;gl_FragColor=vec4(voiler(c,vP),1.);}' }), 3);
+      f: 'varying vec3 vP,vN;void main(){vec3 N=normalize(vN),v=normalize(vP-cameraPosition);if(!gl_FrontFacing)N=-N;float so=max(dot(v,uS),0.),ar=pow(1.-min(abs(dot(N,v)),1.),3.2);vec3 c=(uM*.35+uZ*.25)*(.035+.05*max(N.y,0.))+uL*(ar*(.05+.62*pow(so,10.))*(.25+.75*max(dot(N,uS)+.75,0.)))+uH*ar*.10;gl_FragColor=vec4(voiler(c,vP),1.);}' }), 3);
     statue.scale.setScalar(E);
   }
   // suspendu, il se balance à peine ; les bras tirent, le corps tourne autour de la barre, son poids toujours à l'aplomb des mains ; à l'heure « pose » tout se bloque, puis tremble un peu plus à chaque seconde

@@ -10,7 +10,7 @@ var Ascension = (function () {
 
   // ── LA PERSONNE ──   HT : le haut de l'échelle ; NU : la mer de nuages ; KF : le barreau de la figure ; KS : le premier barreau de la suite
   var COURT = !!FAITS.montee, DITS = FAITS.montee || FAITS, REPERES = DITS.reperes, N = DITS.tractions, P = DITS.pas, Y0 = 2.4, HT = N * P, NU = HT * (COURT ? .95 : .62), KF = Math.round(N * .74), KS = KF + 44, LARG = 1.3, F = FAITS.figure, Q = FAITS.suite, y = function (k) { return Y0 + k * P; };
-  var VUS = REPERES.filter(function (r) { return r.h <= HT * (COURT ? 1 : .985); }), BAS = VUS.filter(function (r) { return r.h > HT * .1 && r.h < NU * (COURT ? .985 : .75); }).slice(-2), HAUT = COURT ? [] : VUS.filter(function (r) { return r.h > HT * .78 && r.decor === 'mont'; }).slice(-1), PLUS = VUS[VUS.length - 1];
+  var VUS = REPERES.filter(function (r) { return r.h < HT * (COURT ? 1 : .985); }), BAS = VUS.filter(function (r) { return r.h > HT * .1 && r.h < NU * (COURT ? .985 : .75); }).slice(-2), HAUT = COURT ? [] : VUS.filter(function (r) { return r.h > HT * .78 && r.decor === 'mont'; }).slice(-1), PLUS = VUS[VUS.length - 1];
   var b1 = BAS.length > 1 ? BAS[0].h : HT * .14, b2 = BAS.length ? BAS[BAS.length - 1].h : HT * .34;
   // l'altitude de la caméra : le moteur du film
   var ALT = [[0, 2.32], [3.2, 2.3], [6, 2.3], [8.4, 4.2], [9.8, HT * .012 + 4], [12.8, b1 * 1.02], [16, b2 * 1.02], [19.2, NU], [21.6, y(KF) - .35], [28.2, y(KF) - .1], [30, y(KS) + .1], [33.7, y(KS) + 1.4], [35, y(KS) + 8], [38.3, y(KS) + 58], [41.8, HT + 2.2], [47, HT + 3.4]];

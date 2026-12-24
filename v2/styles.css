@@ -2639,6 +2639,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .q-lc-fl{color:var(--texte-3);font-size:15px;line-height:1}
 .q-bas{padding:var(--e3) 0 var(--e4);border-top:1px solid var(--trait)}
 .q-bas .principal{margin-top:0;height:50px;font-size:16px}
+.q-passer{display:block;width:100%;min-height:44px;background:none;border:0;color:var(--texte-2);font-size:14px;text-decoration:underline}
 
 /* ── Le jeu (64B, JEU-V1 §9.6, maquette `maquette-jeu-v6.html`) ───────────────
    La forge : anthracite, surfaces, le gris clair pour l'« acier » (jauges,

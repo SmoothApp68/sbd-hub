@@ -13,11 +13,14 @@
 //   E  (24/12/2026, REP-3) une SECONDE coupure : la réponse d'une coupure d'avant est dans le profil (l'ancienne forme) ; la question se repose, la réponse se range
 //      sous sa coupure, l'ancienne reste telle quelle ;
 //   F  (REP-2) elle est revenue et a tout refait : plus aucune carte ;
-//   G  (REP-2) elle a tout refait sauf un exercice : la carte ne promet que pour lui.
+//   G  (REP-2) elle a tout refait sauf un exercice : la carte ne promet que pour lui ;
+//   H  (24/12/2026) sans coupure, deux questions ajoutées après coup manquent : la carte, les deux écrans, ce qui s'écrit, « Annuler », « Plus tard » ;
+//   I  (24/12/2026) la relance d'une question remise il y a plus de sept jours.
 // Et, partout : aucun plan refusé par la garde du coach (`THPlan.creerGarde`, active sur 127.0.0.1), aucune erreur de page.
 //
 //   node tests/banc/reprise-ecran.js
 //   CAPTURES=<dossier> node tests/banc/reprise-ecran.js
+//   SEULEMENT=H node tests/banc/reprise-ecran.js     (un scénario ou plusieurs, par leur lettre)
 'use strict';
 const path = require('path');
 const fs = require('fs');
@@ -34,6 +37,7 @@ if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
 let ko = 0, total = 0;
 const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ') + m + (c || d === undefined ? '' : '  → ' + d)); if (!c) ko++; };
 const JOUR = 86400000;
+const SEULEMENT = process.env.SEULEMENT || null;
 
 // Le décor : la routine du banc des cibles (trois exercices à charge), plus une figure en secondes et les deux marches sous elle.
 const figure = (slug, nom, rang, seuil) => fiche(slug, nom, 'poids_du_corps', ['grand_dorsal'],
@@ -54,6 +58,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
   // Un scénario : un compte neuf (contexte et fausse base neufs), l'horloge du navigateur avancée de `jours`.
   // `decor` : ce qui s'ajoute au décor pour ce scénario (`profil`, `retours` : `fauxSupabase`).
   const scenario = async (nom, jours, jouer, decor) => {
+    if (SEULEMENT && SEULEMENT.indexOf(nom.charAt(0)) < 0) return;
     console.log('\n══ ' + nom + ' ══');
     const errs = [], garde = [];
     const ctx = await nav.newContext({ viewport: { width: 380, height: 820 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
@@ -251,6 +256,55 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       verifier(!!couche && /72/.test(couche.champs[0]), '⚠️ le développé couché repart plus léger (72 kg)', JSON.stringify(couche && couche.champs));
       verifier(!!militaire && /40/.test(militaire.champs[0]), '⚠️ le développé militaire, déjà refait, garde sa charge (40 kg)', JSON.stringify(militaire && militaire.champs));
     }, { retours: [{ jours: 31, sans: ['developpe-couche'] }] });
+
+    await scenario('H. Deux questions ajoutées après coup : la carte, les deux écrans, « Annuler », « Plus tard »', 0, async (b) => {
+      await b.page.addInitScript((u) => { localStorage.setItem('th-v2-questionnaire-vu-' + u, '1'); }, U);   // le questionnaire ne s'ouvre pas seul
+      const ecran = () => b.page.evaluate(() => { const v = document.getElementById('vue-questionnaire'); if (!v || v.hidden) return null;
+        const p = v.querySelector('.q-passer'), c = v.querySelector('.q-bas .principal');
+        return { texte: v.innerText.replace(/\s+/g, ' ').trim(), passer: p ? p.textContent : null, bouton: c.textContent, actif: !c.disabled, large: document.documentElement.scrollWidth <= innerWidth }; });
+      const dessin = () => b.page.evaluate(() => Array.from(document.querySelectorAll('#vue-liste svg path')).map((x) => x.getAttribute('d') || '').join('').length);
+      const toucher = (t) => b.page.locator('#vue-questionnaire button', { hasText: t }).first().click();
+      await b.accueil();
+      let c = await b.carte();
+      verifier(c.cle === 'questions' && c.fait === 'J’ai 2 questions de plus pour toi. Tes réponses changent tes dessins et ce que je te propose quand tu manques de temps.', '⚠️ la carte est posée', JSON.stringify(c));
+      verifier(JSON.stringify((c.boutons || []).map((x) => x[0])) === JSON.stringify(['Répondre', 'Plus tard']), 'ses deux gestes', JSON.stringify(c.boutons));
+      await b.photo('H1-carte');
+      const dessinAvant = await dessin();
+      await b.page.locator('#coach-accueil .eq-actions button', { hasText: 'Répondre' }).click();
+      let e = await ecran();
+      verifier(!!e && /Question 1 sur 2/i.test(e.texte) && /Tu es un homme ou une femme/.test(e.texte) && /Je préfère ne pas le dire/.test(e.texte) && e.passer === null, '⚠️ la première question, avec « Je préfère ne pas le dire »', JSON.stringify(e));
+      verifier(!!e && !e.actif && e.bouton === 'Continuer' && e.large, 'rien n’est coché d’avance : « Continuer » attend', JSON.stringify(e));
+      await b.photo('H2-homme-ou-femme');
+      await toucher(/^Femme/); await toucher(/^Continuer$/);
+      e = await ecran();
+      verifier(!!e && /Question 2 sur 2/i.test(e.texte) && e.bouton === 'Terminer' && !e.actif && /ne plus me la poser/.test(e.passer || ''), '⚠️ la seconde, qui se passe pour de bon', JSON.stringify(e));
+      await b.photo('H3-enchainer');
+      await b.page.locator('.q-passer').click();
+      c = await b.carte();
+      verifier(/^Noté\. Tout se change dans ton Profil\./.test(c.pose || '') && c.cle === null && (await ecran()) === null, '⚠️ retour à l’accueil, « Noté », plus de carte', JSON.stringify(c));
+      verifier(dessinAvant !== await dessin(), '⚠️ le dessin de la semaine suit la réponse', String(dessinAvant));
+      // L'envoi part par la file du profil, après le geste : on attend qu'il ait porté la dernière marque.
+      for (let i = 0; i < 75 && !(b.cartes[b.cartes.length - 1] || {})['question:supersets']; i++) await b.page.waitForTimeout(200);
+      const fin = b.cartes[b.cartes.length - 1] || {};
+      verifier(!!(fin['question:sexe'] || {}).vu && !!(fin['question:supersets'] || {}).vu, 'chaque question garde sa marque', JSON.stringify(fin));
+      await b.photo('H4-note');
+      await b.page.locator('#coach-accueil button', { hasText: 'Annuler' }).click();
+      c = await b.carte();
+      verifier(c.cle === 'questions', '⚠️ « Annuler » rend tout : la carte est de retour', JSON.stringify(c));
+      verifier(dessinAvant === await dessin(), '⚠️ et le dessin d’avant avec elle', String(await dessin()));
+      verifier(/dans 7 jours/.test(await b.repondre(/^Plus tard$/) || ''), '« Plus tard » dit quand elle revient');
+      await b.photo('H5-plus-tard');
+      await b.accueil();
+      c = await b.carte();
+      verifier(c.cle !== 'questions', 'l’app rouverte : la carte attend', JSON.stringify(c));
+    }, { profil: { sexe: 'non_precise', supersets: null, cartes_semaine: {}, questionnaire_fait_le: null } });
+
+    await scenario('I. « Plus tard » il y a plus de sept jours : la relance, une seule question', 0, async (b) => {
+      await b.accueil();
+      const c = await b.carte();
+      verifier(c.cle === 'questions' && /^J’ai une question de plus pour toi\./.test(c.fait || ''), '⚠️ la carte revient, au singulier', JSON.stringify(c));
+      verifier(/Tu la retrouves dans ton Profil\./.test(await b.repondre(/^Plus tard$/) || ''), 'un second « Plus tard » : elle ne reviendra plus, et le dit');
+    }, { profil: (fin) => ({ supersets: null, cartes_semaine: { 'question:supersets': { tard: jourDe(fin - 6 * JOUR), fois: 1 } } }) });
   } finally {
     await nav.close(); await new Promise((f) => serveur.close(f)); rendre && rendre();
   }

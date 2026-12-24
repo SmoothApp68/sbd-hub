@@ -47,6 +47,7 @@
   var TOI = 'toi', BUT = 'but', PRIORITES = 'priorites', TEMPS = 'temps', PROGRAMME = 'programme';
   var CONSTRUIT = 'construit';   // l'écran 8b (60-4) : « Construis-le-moi »
   var COACH = 'coach', RECAP = 'recap';
+  var SEXE = 'sexe';   // 24/12/2026 : la question seule, pour la carte « J'ai une question de plus » (`REPOSER`) ; dans le questionnaire, elle est sur « Qui es-tu ? »
   var SUPERSETS = 'supersets';   // 23/12/2026 : « Enchaîner des exercices ? » — facultatif, juste après les exercices en plus
   var ISOLATIONS = 'isolations';   // 23/12/2026 : « Des exercices en plus ? » — facultatif, juste après le volume, mêmes conditions
   var VOLUME = 'volume';   // 13/12/2026 : « Comment veux-tu travailler tes muscles ? » — Muscle, programme construit, sans historique
@@ -404,6 +405,8 @@
     } else if (id === TOI) {
       entrees = { sexe: r.sexe, date_naissance: r.naissance, taille_cm: r.taille };
       pesee = Poids().peseeAEcrire(c.pesees, r.poids, c.jour);
+    } else if (id === SEXE) {
+      entrees = { sexe: r.sexe };
     } else if (id === BUT && c.court) {
       entrees = { objectif: r.objectif };   // sans la phase (le coach la compte « maintien ») ni « Et tu veux aussi en garder ? »
     } else if (id === BUT) entrees = { objectif: r.objectif, phase: r.phase, objectifs_entretien: Array.isArray(r.entretien) ? r.entretien : undefined };
@@ -1229,6 +1232,7 @@
   FABRIQUES[VOLUME] = ecranVolume;
   FABRIQUES[ISOLATIONS] = ecranIsolations;
   FABRIQUES[SUPERSETS] = ecranSupersets;
+  FABRIQUES[SEXE] = ecranSexe;
   FABRIQUES[COACH] = ecranCoach;
   FABRIQUES[RECAP] = ecranRecap;
 
@@ -1244,6 +1248,7 @@
     var visibles = e.visibles || ecransVisibles({ aDesSeances: e.aDesSeances, historique: e.rep && e.rep.historique,
                                                  programme: e.rep && e.rep.programme, depuis: e.rep && e.rep.depuis, objectif: e.rep && e.rep.objectif,
                                                  court: !!e.court });
+    if (e.reposer) return vueAReposer(vue, id, visibles, e.rep);
     var rang = visibles.indexOf(id);
     vue.progression = progression(visibles, id);
     vue.retour = rang > 0;
@@ -1281,7 +1286,7 @@
     if (id === SALLE) return !!r.materiel;
     if (id === RAIDES) return Array.isArray(r.raides);
     if (id === RECENTE || id === COACH) return false;               // aucun état : remontrés
-    if (id === TOI) return !!r.sexe;
+    if (id === TOI || id === SEXE) return !!r.sexe;
     if (id === BUT) return !!r.objectif && !!r.phase;
     if (id === DEPART) return ['dep_tractions', 'dep_pompes', 'dep_dips'].some(function (k) { return typeof r[k] === 'number'; }) || typeof r.dep_pistol === 'boolean';
     if (id === TRACTIONS) return typeof r.dep_tractions === 'number';
@@ -1303,7 +1308,142 @@
     return { ecran: premier || RECAP, repondus: repondus };
   }
 
+  // ── 24/12/2026 — REPOSER UNE QUESTION AJOUTÉE APRÈS COUP (delta `2026-12-24-questions-a-reposer.md`) ──────────────────────────
+  //
+  // Une question ajoutée au questionnaire n'était jamais vue par qui l'avait déjà rempli. UNE table : chaque réponse que le questionnaire demande y a sa
+  // fiche (un test refuse une question sans fiche), et sa fiche dit quoi faire de qui ne l'a pas vue :
+  //   · 'accueil' : la réponse change tout de suite un écran ou une proposition ; une carte de l'accueil la pose ;
+  //   · 'refaire' : elle ne sert qu'à construire un programme ; « Refaire mon programme » la pose déjà ;
+  //   · 'jamais'  : posée à tous depuis le début, sans lecteur, ou trop proche du corps pour qu'on y revienne. `pourquoi` le dit.
+  // Une fiche 'accueil' porte aussi : `ecran`, `change` (ce que la réponse change, la suite de « Tes réponses changent »), `voix`, `concerne` et `manque`
+  // (lus sur le profil), `carnet` (elle garde un sens en « Juste un carnet »), `avecLeQuestionnaire` (qui l'a terminé l'a forcément vue), `refus` (le
+  // lien pour ne plus la voir ; sans lui, une des réponses le dit déjà).
+  var DEPUIS_LE_DEBUT = 'Posée à tous dès l’inscription ; elle se change dans le Profil.';
+  var POUR_CONSTRUIRE = 'Lue à la construction d’un programme.';
+  function possede(o, c) { return !!o && Object.prototype.hasOwnProperty.call(o, c); }
+  var REPOSER = {
+    sexe: { quand: 'accueil', ecran: SEXE, carnet: true, avecLeQuestionnaire: true, change: 'tes dessins',
+      voix: 'Ça change le dessin de tes muscles, ton bilan de l’année, tes repères au squat et au couché, et ta place entre amis. Jamais tes charges.',
+      concerne: function () { return true; },
+      manque: function (p) { return p.sexe === 'non_precise'; } },
+    supersets: { quand: 'accueil', ecran: SUPERSETS, change: 'ce que je te propose quand tu manques de temps',
+      voix: 'Par exemple : curl biceps, puis triceps à la poulie, puis repos. Ça raccourcit la séance quand tu manques de temps.',
+      refus: 'Passer cette question, ne plus me la poser',
+      concerne: function (p) { return !!Modele().specialiteDe(Profil().objectifPourConstruire(p)).supersetsAuProgramme && !Profil().estDebutant(p); },
+      manque: function (p) { return possede(p, 'supersets') && Profil().choixDesSupersets(p) === null; } },
+    seances: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
+    dep_tractions: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
+    volume: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
+    isolation: { quand: 'refaire', pourquoi: POUR_CONSTRUIRE },
+    depuis: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
+    notees: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
+    naissance: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
+    objectif: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
+    materiel: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
+    programme: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
+    duree: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
+    temps: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
+    dureeMoins: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
+    entretien: { quand: 'jamais', pourquoi: 'Facultative, dans « Ton but » du Profil.' },
+    phase: { quand: 'jamais', pourquoi: 'Elle a déjà son rappel (la phase se reconfirme).' },
+    priorite: { quand: 'jamais', pourquoi: 'Facultative, dans « Ton but » du Profil.' },
+    coach: { quand: 'jamais', pourquoi: 'Un défaut existe (« Normal ») ; le réglage est en tête du Profil.' },
+    disques: { quand: 'jamais', pourquoi: 'Facultative, dans « Ma salle ».' },
+    barre_kg: { quand: 'jamais', pourquoi: 'Facultative, dans « Ma salle ».' },
+    barre_traction: { quand: 'jamais', pourquoi: 'Facultative, dans « Ma salle ».' },
+    dep_pompes: { quand: 'jamais', pourquoi: 'Le départ d’un programme de Calisthénie, posé avec ce but.' },
+    dep_dips: { quand: 'jamais', pourquoi: 'Le départ d’un programme de Calisthénie, posé avec ce but.' },
+    dep_pistol: { quand: 'jamais', pourquoi: 'Le départ d’un programme de Calisthénie, posé avec ce but.' },
+    recente: { quand: 'jamais', pourquoi: 'Une charge de départ : l’historique la remplace.' },
+    raide: { quand: 'jamais', pourquoi: 'Proche de la santé : on n’y revient pas.' },
+    taille: { quand: 'jamais', pourquoi: 'Aucun lecteur.' },
+    poids: { quand: 'jamais', pourquoi: 'Une pesée, pas une réponse : elle a ses propres écrans.' }
+  };
+  // Conventions, aucune source : dites comme telles dans la spec.
+  var QUESTIONS_MAX = 3, SEANCES_AVANT_QUESTIONS = 3, PAUSE_JOURS = 7, REPORTS_MAX = 2;
+  // Une question tranchée ou remise se note dans `cartes_semaine`, une clé par question (deux appareils fusionnent) : `{ vu }` ne se repose plus,
+  // `{ tard, fois }` attend. Ni `r` ni `le` : ce n'est pas la réponse du jour à une carte d'équilibre (`Equilibres.repondueLe`).
+  function cleDeQuestion(id) { return 'question:' + id; }
+  function etatDeQuestion(cartes, id) {
+    var e = (cartes || {})[cleDeQuestion(id)];
+    return e && typeof e === 'object' && !Array.isArray(e) ? e : {};
+  }
+  function aReposer() { return Object.keys(REPOSER).filter(function (id) { return REPOSER[id].quand === 'accueil'; }); }
+  // La question concerne cette personne, elle n'y a pas répondu et ne l'a pas écartée. Lue par la carte de l'accueil et par « À compléter » du Profil.
+  function questionManque(id, profil) {
+    var q = REPOSER[id], p = profil;
+    if (!q || q.quand !== 'accueil' || !p || !possede(p, 'cartes_semaine')) return false;
+    if (Moteur().coachSeTait(p.intention) && !q.carnet) return false;
+    if (q.avecLeQuestionnaire && p.questionnaire_fait_le) return false;
+    return q.concerne(p) && q.manque(p) && !etatDeQuestion(p.cartes_semaine, id).vu;
+  }
+  // Les questions de la carte d'aujourd'hui, dans l'ordre de la table. `faits` : `{ seances: le nombre de séances faites, jour: 'AAAA-MM-JJ' }`.
+  function questionsAReposer(profil, faits) {
+    var f = faits || {}, cartes = (profil && profil.cartes_semaine) || {};
+    if (!(f.seances >= SEANCES_AVANT_QUESTIONS)) return [];
+    var midi = function (jour) { return new Date(jour + 'T12:00:00'); };
+    var depuis = function (jour) { return Modele().joursEntre(midi(jour), midi(f.jour)); };
+    // Une réponse vient d'être donnée : rien de neuf pendant quelques jours.
+    if (aReposer().some(function (id) { var vu = etatDeQuestion(cartes, id).vu; return !!vu && depuis(vu) < PAUSE_JOURS; })) return [];
+    return aReposer().filter(function (id) {
+      var e = etatDeQuestion(cartes, id);
+      return questionManque(id, profil) && (!e.tard || (e.fois < REPORTS_MAX && depuis(e.tard) >= PAUSE_JOURS));
+    }).slice(0, QUESTIONS_MAX);
+  }
+  function avecEtats(cartes, ids, faire) {
+    var out = Object.assign({}, cartes);
+    ids.forEach(function (id) { out[cleDeQuestion(id)] = faire(etatDeQuestion(cartes, id)); });
+    return out;
+  }
+  function questionsVues(cartes, ids, jour) { return avecEtats(cartes, ids, function () { return { vu: jour }; }); }
+  function questionsRemises(cartes, ids, jour) { return avecEtats(cartes, ids, function (e) { return { tard: jour, fois: (e.fois || 0) + 1 }; }); }
+  // Un écran du questionnaire validé SANS réponse à une question qui se repose : elle a été vue. Rend les cartes à écrire, ou `null`.
+  function questionsPassees(id, rep, cartes, jour, court) {
+    var vues = id === TOI && !court && rep.sexe === 'non_precise' ? ['sexe'] : id === SUPERSETS && !ecranRepondu(SUPERSETS, rep) ? ['supersets'] : [];
+    return vues.length ? questionsVues(cartes, vues, jour) : null;
+  }
+  // Les mots de la carte et de ses suites : ici, jamais dans l'écran.
+  function motsDesQuestions(ids, carnet) {
+    var une = ids.length === 1;
+    return {
+      tete: carnet ? 'Pour ton profil' : 'Le coach te dit',
+      fait: 'J’ai ' + (une ? 'une question' : Modele().nombre(ids.length, 0) + ' questions') + ' de plus pour toi. ' + (une ? 'Ta réponse change ' : 'Tes réponses changent ') +
+        Modele().enumerer(ids.map(function (id) { return REPOSER[id].change; })) + '.',
+      oui: 'Répondre', non: 'Plus tard'
+    };
+  }
+  // `cartes` : après `questionsRemises`. Une seule relance ; ensuite, le Profil.
+  function phraseDesQuestionsRemises(ids, cartes) {
+    var la = ids.length === 1 ? 'la' : 'les';
+    return ids.some(function (id) { return etatDeQuestion(cartes, id).fois < REPORTS_MAX; })
+      ? 'D’accord. Je te ' + la + ' repose dans ' + PAUSE_JOURS + ' jours.' : 'D’accord. Tu ' + la + ' retrouves dans ton Profil.';
+  }
+  var QUESTIONS_NOTEES = 'Noté. Tout se change dans ton Profil.', QUESTIONS_ECARTEES = 'D’accord. Je ne te repose pas la question.';
+  // Le brouillon : une valeur par défaut de la base (« Non précisé ») n'est pas une réponse, rien n'est pré-coché.
+  function reponsesAReposer(profil) { return Object.assign(reponsesInitiales(profil), { sexe: null }); }
+
+  function ecranSexe(etat) {
+    return {
+      id: SEXE, etape: 'Toi', titre: 'Tu es un homme ou une femme ?', voix: REPOSER.sexe.voix,
+      blocs: [{ type: 'options', cle: 'sexe', valeur: etat.rep.sexe,
+                options: Profil().SEXES.map(function (s) { return { cle: s.cle, libelle: s.cle === 'non_precise' ? 'Je préfère ne pas le dire' : s.libelle }; }) }]
+    };
+  }
+  // Un écran existant, habillé pour la carte : son rang, sa voix courte, son lien « Passer ».
+  function vueAReposer(vue, id, visibles, rep) {
+    var rang = visibles.indexOf(id), total = visibles.length, q = aReposer().filter(function (k) { return REPOSER[k].ecran === id; }).map(function (k) { return REPOSER[k]; })[0];
+    vue.etape = total > 1 ? 'Question ' + (rang + 1) + ' sur ' + total : 'Une question de plus';
+    vue.voix = q.voix;
+    vue.progression = total > 1 ? { rang: rang, total: total, pourcent: Math.round(100 * (rang + 1) / total) } : null;
+    vue.bouton = { libelle: rang === total - 1 ? 'Terminer' : 'Continuer', actif: ecranRepondu(id, rep) };
+    vue.passer = q.refus || null;
+    return vue;
+  }
+
   var api = {
+    SEXE: SEXE, REPOSER: REPOSER, questionManque: questionManque, questionsAReposer: questionsAReposer, questionsVues: questionsVues, questionsRemises: questionsRemises,
+    questionsPassees: questionsPassees, motsDesQuestions: motsDesQuestions, phraseDesQuestionsRemises: phraseDesQuestionsRemises,
+    QUESTIONS_NOTEES: QUESTIONS_NOTEES, QUESTIONS_ECARTEES: QUESTIONS_ECARTEES, reponsesAReposer: reponsesAReposer,
     ECRANS: ECRANS, ANCIENNETE: ANCIENNETE, SAIT: SAIT, COMMENCE: COMMENCE, DEPUIS: DEPUIS, SALLE: SALLE, RAIDES: RAIDES, RECENTE: RECENTE, RECENTES: RECENTES,
     seriesRecentes: seriesRecentes, phraseDeLaSalle: phraseDeLaSalle, phraseDeLaPremiereSeance: phraseDeLaPremiereSeance,
     TOI: TOI, BUT: BUT, DEPART: DEPART, TRACTIONS: TRACTIONS, PRIORITES: PRIORITES, TEMPS: TEMPS, PROGRAMME: PROGRAMME, CONSTRUIT: CONSTRUIT, VOLUME: VOLUME, ISOLATIONS: ISOLATIONS, SUPERSETS: SUPERSETS,

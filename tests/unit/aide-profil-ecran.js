@@ -63,6 +63,7 @@ function profilEcran(profil, options) {
     ecrireProfil: (champs) => { ecrits.push(champs); },
     nombreGroupe: (n) => String(n),
     ligneChoix: (cle, libelle) => ({ cle, libelle }),
+    ligneQuestion: (cle, libelle) => (cle === 'supersets' ? null : { cle, libelle }),   // 24/12/2026 — la vraie est jouée dans v2-questions-a-reposer
     marquerProfilVu: () => {}, afficherSaisie: () => {}, allerA: () => {},
     rendreMesExercices: () => {}, rendrePoids: () => {}, ouvrirSaisieProfil: () => {},
     ouvrirRythmeProfil: () => {}, ouvrirJoursProfil: () => {}, ouvrirMotDePasseProfil: () => {}, ouvrirExport: () => {}, ouvrirLeWidget: () => {},

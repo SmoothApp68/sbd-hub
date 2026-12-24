@@ -57,7 +57,7 @@ function bac(cible) {
     arreterMinuteur: () => { journal.arrets++; },
     assurerMinuteur: () => { journal.relances++; },
     // 23/12/2026 — hors de l'app Android : le vrai module, sans enveloppe (rien ne part).
-    reposNatif: require('../../v2/js/repos-natif.js').creer({ version: 0 }), pageVisible: () => true, texteDuReposNatif: () => '', discussionOuverte: () => false, passerLeRepos: () => {},
+    reposNatif: require('../../v2/js/repos-natif.js').creer({ version: 0 }), pageVisible: () => true, texteDuReposNatif: () => '', discussionOuverte: () => false, rendrePourquoiLeRepos: () => {}, passerLeRepos: () => {},
     signalerEcheance: () => { journal.bips++; },
     mesurerBarres: () => {},
     // 78 — la question de réserve de la carte de repos : hors de ce test.

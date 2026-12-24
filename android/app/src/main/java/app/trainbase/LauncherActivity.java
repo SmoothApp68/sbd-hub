@@ -1,5 +1,8 @@
 package app.trainbase;
 
+import android.app.PendingIntent;
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -11,12 +14,12 @@ import com.google.androidbrowserhelper.trusted.TwaLauncher;
 /**
  * Le point d'entrée de l'app. Son NOM est à nous : Android le retient dans les raccourcis de l'écran d'accueil, le changer plus tard les casserait.
  *
- * Il ajoute à l'adresse ouverte ce que CETTE enveloppe sait faire (`enveloppe=5` : 2 = le repos sur l'écran verrouillé, 3 = le widget en plus,
- * 4 = la série à faire et le partage d'un fichier, 5 = la montre ; le même chiffre dans `share_target`, strings.xml). Le site l'ignore
+ * Il ajoute à l'adresse ouverte ce que CETTE enveloppe sait faire (`enveloppe=6` : 2 = le repos sur l'écran verrouillé, 3 = le widget en plus,
+ * 4 = la série à faire et le partage d'un fichier, 5 = la montre, 6 = le repos par la conversation directe ; le même chiffre dans `share_target`, strings.xml). Le site l'ignore
  * partout ailleurs : une ancienne version, un navigateur ou un iPhone gardent leur minuteur (v2/js/repos-natif.js).
  */
 public class LauncherActivity extends com.google.androidbrowserhelper.trusted.LauncherActivity {
-    static final String ENVELOPPE = "5";
+    static final String ENVELOPPE = "6";
 
     @Override
     protected void onCreate(Bundle etat) {
@@ -45,6 +48,13 @@ public class LauncherActivity extends com.google.androidbrowserhelper.trusted.La
     @Override
     protected Uri getLaunchingUrl() {
         return annoncer(super.getLaunchingUrl());
+    }
+
+    /** Toucher une carte ramène l'app telle qu'elle est : la même intention que l'icône, Android ne relance rien si elle est ouverte. */
+    static PendingIntent revenir(Context contexte) {
+        Intent icone = Intent.makeMainActivity(new ComponentName(contexte, LauncherActivity.class))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        return PendingIntent.getActivity(contexte, 0, icone, PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static Uri annoncer(Uri adresse) {

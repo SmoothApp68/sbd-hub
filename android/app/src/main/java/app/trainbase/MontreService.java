@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.os.IBinder;
@@ -35,7 +34,7 @@ public class MontreService extends Service {
                 .setColor(getColor(R.color.accent))
                 .setContentTitle(getString(R.string.montre_titre))
                 .setContentText(getString(R.string.montre_texte))
-                .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, LauncherActivity.class), PendingIntent.FLAG_IMMUTABLE))
+                .setContentIntent(LauncherActivity.revenir(this))
                 .setVisibility(Notification.VISIBILITY_SECRET)
                 .setOngoing(true)
                 .build();

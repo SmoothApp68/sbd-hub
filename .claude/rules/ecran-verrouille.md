@@ -4,5 +4,8 @@
 `Repos.java` choisit, la page écrit les mots (`serieEnMots`, jamais une charge recalculée). « La série qui vient » se lit dans l'ordre de l'écran
 (`ordreDeLEcran` + `Seance.prochaineSerie`), jamais dans l'ordre des exercices : un superset alterne. Un changement du contrat page ↔ enveloppe
 monte `LauncherActivity.ENVELOPPE` ET l'adresse de `share_target` ; il demande un nouveau `.aab`. Ce chemin se joue dans la VRAIE app
-(`tests/banc/pouls.js`, `?enveloppe=4`), jamais seulement sur une page réduite : un repos qui plantait y était passé. Un fichier partagé passe
+(`tests/banc/pouls.js`, `?enveloppe=4` et `6`), jamais seulement sur une page réduite : un repos qui plantait y était passé. **La conversation directe d'abord** (24/12/2026,
+`2026-12-24-repos-par-la-conversation-directe.md`) : le repos ne dépend que de l'autorisation d'Android ; la notification du site n'est que le secours des
+enveloppes d'avant, jamais les deux à la fois. L'app répond toujours, et dit pourquoi une carte ne se voit pas (`POURQUOI`) : une raison neuve s'écrit des
+deux côtés. La carte se pose avant le service. Un fichier partagé passe
 par l'import existant (`fichier-recu.js`), rien ne s'écrit sans la personne. Tests : `v2-repos-natif`, `v2-fichier-recu`, banc `partage.js`.

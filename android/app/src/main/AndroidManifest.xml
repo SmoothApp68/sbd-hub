@@ -152,6 +152,18 @@
         <receiver
             android:name=".ReposActions"
             android:exported="false" />
+        <activity
+            android:name=".PermissionRepos"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="trainbase" android:host="repos" />
+            </intent-filter>
+        </activity>
 
         <!-- La montre, reliée le temps de la séance, et la question d'Android avant de la chercher. -->
         <service

@@ -121,9 +121,8 @@ final class Montre {
         dire(false);
     }
 
-    void recevoir(String message) {
+    void recevoir(JSONObject m) {
         try {
-            JSONObject m = new JSONObject(message);
             String ordre = m.optString("montre");
             if (!possible() || ordre.isEmpty()) return;
             oublierJusqua(m.optLong("depuis", 0));

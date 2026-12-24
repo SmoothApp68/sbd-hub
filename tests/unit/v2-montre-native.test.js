@@ -56,7 +56,7 @@ test('démarrer, choisir, oublier : les mots du contrat, que l’app Android con
   expect([b.m.etat(), b.m.liste()]).toEqual(['connexion', [{ adresse: 'AA', nom: 'Montre B' }]]);
   ['demarrer', 'choisir', 'lire', 'arreter', 'oublier'].forEach((o) => expect(JAVA).toContain('case "' + o + '":'));
   ['possible', 'etat', 'raison', 'nom', 'connue', 'seance', 'liste', 'points'].forEach((c) => expect(JAVA).toContain('put("' + c + '"'));
-  expect(lire('android/app/src/main/java/app/trainbase/LauncherActivity.java')).toMatch(new RegExp('ENVELOPPE = "' + N.ENVELOPPE_MIN + '"'));
+  expect(Number(lire('android/app/src/main/java/app/trainbase/LauncherActivity.java').match(/ENVELOPPE = "(\d+)"/)[1])).toBeGreaterThanOrEqual(N.ENVELOPPE_MIN);
 });
 test('⚠️ la fin attend les dernières mesures, et jamais une app muette', async () => {
   const b = bac();

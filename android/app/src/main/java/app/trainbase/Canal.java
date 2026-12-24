@@ -17,9 +17,12 @@ import androidx.browser.customtabs.CustomTabsSession;
 
 import com.google.androidbrowserhelper.trusted.QualityEnforcer;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 /**
- * La conversation entre la page et l'app (postMessage d'une Trusted Web Activity, Chrome 115 et plus). Elle ne sert qu'à la montre
- * ({@link Montre}) : tout le reste passe par des notifications ou des adresses.
+ * La conversation entre la page et l'app (postMessage d'une Trusted Web Activity, Chrome 115 et plus) : la montre ({@link Montre}), le repos et la
+ * série à faire ({@link Repos}). Le reste passe par des notifications ou des adresses.
  *
  * La session est ouverte par {@link Lanceur}, puis gardée ici et non par l'écran d'ouverture : il se ferme aussitôt, la conversation reste.
  * Seule l'adresse de l'app est acceptée de l'autre côté : Chrome vérifie le lien entre le site et l'app (assetlinks.json, use_as_origin).
@@ -113,12 +116,21 @@ final class Canal extends QualityEnforcer {
             ouvert = true;
             Log.i(TAG, "Conversation ouverte");
             Montre.de(contexte).pagePrete();
+            Repos.de(contexte).pagePrete();
         });
     }
 
     @Override
     public void onPostMessage(@NonNull String message, @Nullable Bundle extras) {
-        fil.post(() -> Montre.de(contexte).recevoir(message));
+        fil.post(() -> {
+            try {
+                JSONObject m = new JSONObject(message);
+                if (m.has("repos")) Repos.de(contexte).recevoir(m);
+                else Montre.de(contexte).recevoir(m);
+            } catch (JSONException e) {
+                Log.w(TAG, "Message illisible", e);
+            }
+        });
     }
 
     /** Sans page à l'écoute, rien ne part et rien n'est perdu : la page redemande ce qui lui manque. */

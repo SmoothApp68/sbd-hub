@@ -203,6 +203,7 @@
     viderPhotosFin();   // les photos et la vidéo de la page de fin, pas encore enregistrées
     mediasDits = []; partageLisible = false;
     reposNatif.toutRetirer();   // ni sa charge, ni son repos ne restent sur l'écran verrouillé
+    reposExplique = null;
     oublierLePouls();   // la montre se déconnecte ; le pouls déjà rangé reste dans SA base
     formatDuProfil = null;   // « Format de la semaine » : les routines lues et prévues sont celles du compte
     oublierLesPhotos();   // les aperçus du compte qui part (ses photos restent sur le téléphone, dans SA base)
@@ -8724,8 +8725,22 @@
   // où passe tout changement du repos (armé, ajusté, passé, fini, son coupé). Hors de l'app Android, rien ne part.
   var reposNatif = ReposNatif.creer({
     version: ReposNatif.enveloppe((racine.location && racine.location.search) || '', stockageSur('sessionStorage')),
-    Notification: racine.Notification, serviceWorker: racine.navigator && racine.navigator.serviceWorker
+    Notification: racine.Notification, serviceWorker: racine.navigator && racine.navigator.serviceWorker,
+    fenetre: racine, minuteur: poserReveil, arreter: oterReveil, ouvrir: function (adresse) { racine.location.href = adresse; },
+    surEtat: function () { rendreChrono(); if (!pageVisible()) reposNatif.suivreSerie(false, serieSurLEcranVerrouille); repeindreLesNotifs(); },
+    surGeste: gesteSurLeReposNatif
   });
+  // Un repos court et ne se voit pas sur l'écran verrouillé : l'app dit pourquoi, une fois par séance, et ouvre le bon réglage.
+  var reposExplique = null;   // { seance, ferme } : la séance où la ligne est apparue ; elle reste lisible après le repos
+  function rendrePourquoiLeRepos() {
+    var noeud = $('repos-seance'), quoi = seance ? reposNatif.pourquoi() : '';
+    if (!noeud) return;
+    if (quoi && chrono && !(reposExplique && reposExplique.seance === seance.id)) reposExplique = { seance: seance.id, ferme: false };
+    var fermer = { libelle: 'Fermer', surClic: function () { reposExplique.ferme = true; rendrePourquoiLeRepos(); } };
+    var visible = quoi && reposExplique && reposExplique.seance === seance.id && !reposExplique.ferme;
+    Rendu.rendreLigneMontre(noeud, visible ? { texte: ReposNatif.POURQUOI[quoi],
+      gestes: reposNatif.reglable() ? [{ libelle: 'Régler', surClic: function () { reposNatif.regler(); } }, fermer] : [fermer] } : null);
+  }
   function pageVisible() { return doc.visibilityState !== 'hidden'; }
 
   // ══ LE POULS D'UNE SÉANCE (23/12/2026, `pouls.js`, `montre-native.js`, `pouls-fin.js`, delta « la montre retrouvée seule ») ══════════
@@ -8938,11 +8953,13 @@
     var s = serieEnMots();
     return s ? { titre: Modele.nomParle(s.nom) + ' · ' + s.rang, texte: s.valeur } : null;
   }
-  function gesteSurLeReposNatif(geste) {
+  // `fin` : par la conversation directe, l'app dit la nouvelle heure de fin ; la notification du site, elle, dit « moins » ou « plus ».
+  function gesteSurLeReposNatif(geste, fin) {
     if (!chrono) return;
     if (geste === 'passer') { reposNatif.dejaDit(null); passerLeRepos(); return; }
-    if (geste !== 'moins' && geste !== 'plus') return;
-    var c = chrono, cible = Seance.ajusterCible(chrono.cible, geste === 'plus' ? Seance.PAS_REPOS : -Seance.PAS_REPOS);
+    if (geste !== 'moins' && geste !== 'plus' && geste !== 'fin') return;
+    var c = chrono, cible = geste === 'fin' ? Math.max(0, Math.round((fin - c.depuis) / 1000))
+      : Seance.ajusterCible(chrono.cible, geste === 'plus' ? Seance.PAS_REPOS : -Seance.PAS_REPOS);
     reposNatif.dejaDit({ depuis: c.depuis, cible: cible }, sourdine, pageVisible(), Date.now());
     appliquerCible(cible);
   }
@@ -8955,7 +8972,7 @@
     // Page cachée : la série à faire part vers l'écran verrouillé. Au retour, elle et l'alerte d'Android se retirent.
     doc.addEventListener('visibilitychange', function () {
       reposNatif.suivreSerie(pageVisible(), serieSurLEcranVerrouille);
-      if (pageVisible()) rendreChrono();
+      if (pageVisible()) { reposNatif.relireLEtat(); rendreChrono(); }
     });
   }
 
@@ -8971,6 +8988,7 @@
     reposNatif.suivre(chrono, sourdine, pageVisible(), texteDuReposNatif, Seance.PAS_REPOS, Date.now());
     var noeud = $('repos');
     if (discussionOuverte()) Rendu.rendreReposDiscussion($('groupe-corps'), reposDeLaDiscussion());
+    rendrePourquoiLeRepos();
     if (!noeud) return;
     if (!chrono) { noeud.hidden = true; mesurerBarres(); return; }
     var secondes = secondesDeRepos();
@@ -26090,7 +26108,8 @@
   function groupeDesNotifications() {
     if (!notifsOuvertes()) return null;
     var M = Push.MOTS, e = Push.etat(envPush(), true, etatNotifs.abonne), r = etatNotifs.reglages;
-    var lignes = [];
+    var lignes = [], quoi = reposNatif.pourquoi();
+    if (quoi) lignes.push({ libelle: 'Repos sur l’écran verrouillé', sansValeur: true, sous: ReposNatif.POURQUOI[quoi], surChoix: reposNatif.reglable() ? reposNatif.regler : null });
     if (e === 'non_supporte') lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: M.non_supporte });
     else lignes.push({ libelle: M.interrupteur, sansValeur: true, sous: etatNotifs.message || M[e],
       interrupteur: { actif: e === 'actif', surBascule: basculerLesNotifications } });

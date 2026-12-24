@@ -100,6 +100,81 @@ describe('un repos', () => {
   });
 });
 
+// L'app Android de papier : elle parle la première, répond toujours (sauf `sourde`), et garde les ordres reçus.
+function direct(o) {
+  const j = { ordres: [], etats: 0, gestes: [], ouvertes: [], raison: '', sourde: false, demandable: true };
+  let auMessage, app, reveil = null;
+  const port = { addEventListener: (n, f) => { app = f; }, start() {}, postMessage: (t) => { const m = JSON.parse(t); j.ordres.push(m); if (!j.sourde) dire(m.repos === 'demander' ? { question: true } : {}); } };
+  const dire = (plus) => app && app({ data: JSON.stringify({ repos: Object.assign({ raison: j.raison, fin: 0, demandable: j.demandable }, plus) }) });
+  const b = bac(Object.assign({ version: 6, Notification: { permission: 'denied' }, fenetre: { addEventListener: (n, f) => { auMessage = f; } },
+    minuteur: (f) => { reveil = f; return 1; }, arreter: () => { reveil = null; }, ouvrir: (a) => j.ouvertes.push(a), surEtat: () => { j.etats++; }, surGeste: (g, fin) => j.gestes.push([g, fin]) }, o));
+  const ouvrir = () => { auMessage({ ports: [port], source: null, data: '{"montre":{}}' }); j.ordres.length = 0; };
+  return Object.assign(b, { j, dire, ouvrir, silence: () => { if (reveil) reveil(); }, auMessage: (e) => auMessage(e), port });
+}
+describe('la conversation directe (enveloppe 6)', () => {
+  test('⚠️ LE CAS DU 24/12 : Chrome refuse le site, Android est d’accord ; le repos et la série partent quand même', async () => {
+    const b = direct(); b.ouvrir();
+    await b.suivre(repos(90), true, 0); await b.suivre(repos(90), true, 1);
+    b.n.suivreSerie(false, () => ({ titre: 'Squat', texte: '100 kg × 5' }));
+    expect(b.j.ordres).toEqual([{ repos: 'poser', fin: T0 + 90000, muet: false, texte: 'Ensuite : Squat' }, { repos: 'serie', titre: 'Squat', texte: '100 kg × 5' }]);
+    expect([b.journal, b.n.androidSonne(), b.n.pourquoi()]).toEqual([[], true, '']);
+  });
+  test('un seul chemin : le site autorisé, rien ne part par la notification ; celle d’avant l’ouverture se retire', async () => {
+    const b = direct({ Notification: { permission: 'granted' } });
+    await b.suivre(repos(90), true, 0); expect(b.journal).toEqual(['pose repos 90']);
+    b.ouvrir(); await b.suivre(repos(90), true, 1);
+    expect(b.journal).toEqual(['pose repos 90', 'retire repos']);
+    expect(b.j.ordres.map((o) => o.repos)).toEqual(['poser']);
+  });
+  test('⚠️ l’app n’entend plus : la page le sait, et repasse par la notification si le site l’a', async () => {
+    const b = direct({ Notification: { permission: 'granted' } }); b.ouvrir(); b.j.sourde = true;
+    await b.suivre(repos(90), true, 0); b.silence();
+    await b.suivre(repos(90), true, 4);
+    expect([b.j.etats > 0, b.journal.slice(-1)]).toEqual([true, ['pose repos 90']]);
+    const c = direct(); c.ouvrir(); c.j.sourde = true; await c.suivre(repos(90), true, 0); c.silence();
+    expect([c.n.pourquoi(), c.n.androidSonne()]).toEqual(['fermee', false]);
+  });
+  test('⚠️ Android refuse : la page sonne elle-même et dit pourquoi ; autorisée, le repos part', async () => {
+    const b = direct(); b.j.raison = 'interdit'; b.j.demandable = false; b.ouvrir();
+    await b.suivre(repos(90), false, 0);
+    expect([b.j.ordres, b.n.androidSonne(), b.n.pourquoi()]).toEqual([[], false, 'interdit']);
+    b.n.regler(); expect(b.j.ouvertes).toEqual([N.QUESTION]);
+    b.j.raison = ''; b.n.relireLEtat(); await b.suivre(repos(90), true, 2);
+    expect([b.j.ordres.slice(-1)[0].repos, b.n.pourquoi()]).toEqual(['poser', '']);
+  });
+  test('la question d’Android : au premier repos, une fois ; sans demande de la page, rien ne s’ouvre', () => {
+    const b = direct(); b.j.raison = 'interdit'; b.ouvrir();
+    expect(b.n.pourquoi()).toBe('');
+    b.dire({ question: true }); expect(b.j.ouvertes).toEqual([]);
+    b.n.demander(); b.dire({ question: true }); expect(b.j.ouvertes).toHaveLength(1);
+    b.j.demandable = false; b.dire(); b.n.demander(); expect(b.j.ouvertes).toHaveLength(1);
+  });
+  test('un geste sur la carte revient avec la nouvelle heure de fin', () => {
+    const b = direct(); b.ouvrir(); b.dire({ geste: 'fin', fin: T0 + 105000 }); b.dire({ geste: 'passer' });
+    expect(b.j.gestes).toEqual([['fin', T0 + 105000], ['passer', 0]]);
+  });
+  test('⚠️ un message d’une autre fenêtre n’ouvre rien ; une enveloppe 5 garde la notification', async () => {
+    const b = direct({ Notification: { permission: 'granted' } });
+    b.auMessage({ ports: [b.port], source: {}, data: '{}' }); b.auMessage({ ports: [], source: null, data: '{}' });
+    expect(b.n.reglable()).toBe(false);
+    const c = bac({ version: 5, fenetre: { addEventListener: () => { throw new Error('non'); } } }); await c.suivre(repos(90), true, 0);
+    expect(c.journal).toEqual(['pose repos 90']);
+  });
+  test('sans la conversation, « bloqué par Chrome » se dit ; hors de l’app Android, rien', () => {
+    expect(bac({ version: 5, Notification: { permission: 'denied' } }).n.pourquoi()).toBe('site');
+    expect(bac({ version: 0, Notification: { permission: 'denied' } }).n.pourquoi()).toBe('');
+  });
+  test('le contrat : les mêmes ordres, les mêmes raisons, la même adresse des deux côtés', () => {
+    const java = lire(JAVA + 'Repos.java'), page = lire('v2/js/repos-natif.js');
+    expect([...java.matchAll(/case "([a-z-]+)":/g)].map((m) => m[1]).sort()).toEqual([...new Set([...page.matchAll(/envoyer\('([a-z-]+)'/g)].map((m) => m[1]))].sort());
+    const raisons = java.match(/private String raison\(\) \{[\s\S]*?\n    \}/)[0];
+    expect([...raisons.matchAll(/"([a-z]+)"/g)].map((m) => m[1]).sort()).toEqual(Object.keys(N.POURQUOI).filter((k) => !['site', 'fermee'].includes(k)).sort());
+    expect(lire('android/app/src/main/AndroidManifest.xml')).toContain('android:scheme="trainbase" android:host="' + N.QUESTION.match(/intent:\/\/([a-z]+)/)[1] + '"');
+    expect(Number(lire(JAVA + 'LauncherActivity.java').match(/ENVELOPPE = "(\d+)"/)[1])).toBeGreaterThanOrEqual(N.ENVELOPPE_DIRECTE);
+    expect(java).toMatch(/armer\(\);\s*montrer\(\);[^\n]*\n\s*if \(service == null\) demarrerLeService\(\)/);
+  });
+});
+
 describe('la série à faire', () => {
   const dire = async (b, visible, s) => { b.n.suivreSerie(visible, () => s); for (let i = 0; i < 20; i++) await null; };
   const S1 = { titre: 'Squat · série 3 sur 5', texte: '100 kg × 5' };
@@ -150,7 +225,7 @@ describe('le contrat avec l’enveloppe Android', () => {
     expect(lire('android/app/src/main/res/values/strings.xml')).toContain('/partage?enveloppe=' + version + '\\"');
   });
   test('repliée, Android cache les boutons : la carte dessine « Passer » elle-même, sauf là où il interdit un dessin', () => {
-    expect(repos).toMatch(/if \(!enHautPermis\(\)\) b\.setCustomContentView\(replie\(\)\)/);
+    expect(repos).toMatch(/if \(!simple && !enHautPermis\(\)\) b\.setCustomContentView\(replie\(\)\)/);
     expect(repos).toMatch(/setOnClickPendingIntent\(R\.id\.repos_passer, versNous\(PASSER\)\)/);
     expect(lire('android/app/src/main/res/layout/repos_replie.xml')).toContain('@+id/repos_passer');
   });

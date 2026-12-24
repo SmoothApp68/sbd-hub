@@ -400,6 +400,9 @@
     var cardios = Object.keys(parCardio).sort(function (a, b) { return parCardio[b] - parCardio[a] || (a < b ? -1 : 1); });
     sortie.cardioDeTete = cardios.length ? { slug: cardios[0], nom: nomDe(cardios[0]), seul: cardios.length === 1 } : null;
 
+    // Les tractions à la seule force des bras (24/12/2026) : `Modele.estTractionSansAide`, en reps des séries de travail. Le film en fait une échelle.
+    sortie.tractions = travailIci.reduce(function (t, x) { return t + (Mo().estTractionSansAide(index[x.serie.exercise_slug], x.serie) ? x.serie.reps || 0 : 0); }, 0);
+
     // Mois par mois (jusqu'au mois d'aujourd'hui), le plus lourd, le mois en cours.
     var parMois = [], m = moisDe(periode.debut), mFin = moisDe(fin);
     while (m <= mFin) {

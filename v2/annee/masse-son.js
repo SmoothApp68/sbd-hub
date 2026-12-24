@@ -1,9 +1,9 @@
 // LA BANDE SON : fabriquée par le téléphone à partir des temps du film (aucun fichier, aucune musique d'un autre). La fonte qui claque, la nuée qui se pose, puis la grande levée. La même part dans la vidéo.
 var Son = (function () {
-  var piste = null, HZ = 24000;   // la moitié de la finesse d'un disque, et bien assez pour ces sons : deux fois moins de calcul
+  var FILM = Film, piste = null, HZ = 24000;   // la moitié de la finesse d'un disque, et bien assez pour ces sons : deux fois moins de calcul
   function fabriquer() {
     if (piste) return piste;
-    var D = Film.DUREE, K = Film.K, Q = K.T, O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil(D * HZ), HZ), sortie = O.createDynamicsCompressor(); sortie.threshold.value = -15; sortie.ratio.value = 4;
+    var D = FILM.DUREE, K = FILM.K, Q = K.T, O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil(D * HZ), HZ), sortie = O.createDynamicsCompressor(); sortie.threshold.value = -15; sortie.ratio.value = 4;
     var G = O.createGain(); G.gain.setValueAtTime(.95, 0); G.gain.setValueAtTime(.95, D - 1); G.gain.linearRampToValueAtTime(0, D); sortie.connect(G); G.connect(O.destination);
     var bruit = O.createBuffer(1, HZ * 3, HZ), b = bruit.getChannelData(0), g = 9, i, t; for (i = 0; i < b.length; i++) { g = (g * 16807) % 2147483647; b[i] = g / 1073741823 - 1; }
     // l'écho d'une grande salle
@@ -54,7 +54,5 @@ var Son = (function () {
     function tranche(z) { O.suspend(z).then(function () { poser(z + 2.1); O.resume(); }); }
     piste = O.startRendering(); return piste;
   }
-  // les encodeurs des téléphones veulent la finesse d'un disque
-  function pourLaVideo() { return fabriquer().then(function (p) { var O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil(p.duration * 44100), 44100), s = O.createBufferSource(); s.buffer = p; s.connect(O.destination); s.start(); return O.startRendering(); }); }
-  return { fabriquer: fabriquer, pourLaVideo: pourLaVideo };
+  return { fabriquer: fabriquer };
 })();

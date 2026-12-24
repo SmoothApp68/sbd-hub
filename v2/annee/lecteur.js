@@ -18,12 +18,12 @@
   function repli(raison) { if (repliDit) return; repliDit = true; joue = false; taire(); versLApp('repli', { raison: raison, cle: lance ? CH[chapitre(t)].cle : null }); }
   function souffler() { return new Promise(function (ok) { setTimeout(ok, 0); }); }
   async function coutDUneImage() {
-    var gl = Film.K.R.getContext(), px = new Uint8Array(4), T = Film.ESSAI, durees = [], lire = function () { gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
+    var px = new Uint8Array(4), T = Film.ESSAI, durees = [], lire = function () { var gl = Film.K.R.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); };
     Film.dessiner(T[0]); lire();   // la première prépare les textures et les programmes : elle ne compte pas
     for (var i = 0; i < T.length; i++) { await souffler(); var h = performance.now(); Film.dessiner(T[i]); lire(); durees.push(performance.now() - h);
       // la même scène, déjà préparée : son coût est le vrai. Au-delà de tout ce que la finesse et l'allègement peuvent rendre, inutile de mesurer le reste
       if (!i && durees[0] > LIMITE * GAIN_ALLEGE * Math.pow(Math.max(1, echelle / PLANCHER), 2)) { perdu = true; return durees[0]; } }
-    return durees.sort(function (a, b) { return a - b; })[4];   // l'avant-dernière : le film doit tenir dans ses moments lourds
+    return durees.sort(function (a, b) { return a - b; })[durees.length - 2];   // l'avant-dernière : le film doit tenir dans ses moments lourds
   }
   async function eprouver() {
     if (calme) return true; vitesse = await coutDUneImage();
@@ -86,13 +86,15 @@
       .then(function () { export_ = false; veiller(false); $('favance').hidden = true; $('ferme').textContent = 'Fermer'; cadre.classList.remove('muet'); });
   }
   function image(k) { Film.dessiner(CH[k].photo); return new Promise(function (ok, non) { C.toBlob(function (b) { b ? ok({ nom: BASE + CH[k].cle + '.png', data: b }) : non(new Error('image vide')); }, 'image/png'); }); }
+  // les encodeurs des téléphones veulent la finesse d'un disque
+  function pistePourLaVideo() { return Son.fabriquer().then(function (p) { var O = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil(p.duration * 44100), 44100), s = O.createBufferSource(); s.buffer = p; s.connect(O.destination); s.start(); return O.startRendering(); }); }
   async function video(de, a, debit, dire) {
     var M = await encoder(), ips = 30, dims = { width: 1080, height: 1920, bitrate: debit }, codec = null, mp4 = true;
     if (typeof VideoEncoder === 'undefined') throw new Error('Ce navigateur ne sait pas faire de vidéo.');
     if (await M.canEncodeVideo('avc', dims)) codec = 'avc'; else { mp4 = false; codec = await M.canEncodeVideo('vp9', dims) ? 'vp9' : await M.canEncodeVideo('vp8', dims) ? 'vp8' : null; } if (!codec) throw new Error('Ce navigateur ne sait pas faire de vidéo.');
     var out = new M.Output({ format: mp4 ? new M.Mp4OutputFormat({ fastStart: 'in-memory' }) : new M.WebMOutputFormat(), target: new M.BufferTarget() }), src = new M.CanvasSource(C, { codec: codec, bitrate: debit }); out.addVideoTrack(src, { frameRate: ips });
     var ac = await M.canEncodeAudio('aac') && mp4 ? 'aac' : await M.canEncodeAudio('opus') ? 'opus' : null, as = null, ab = null;
-    if (ac) { var p = await Son.pourLaVideo(); as = new M.AudioBufferSource({ codec: ac, bitrate: 128000 }); out.addAudioTrack(as); var n0 = Math.floor(de * p.sampleRate), n = Math.floor((a - de) * p.sampleRate); ab = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: p.sampleRate }); for (var c = 0; c < 2; c++) { var d = p.getChannelData(c).slice(n0, n0 + n), q = Math.min(8000, n >> 2); for (var i = 0; i < q; i++) { d[i] *= i / q; d[d.length - 1 - i] *= i / q; } ab.copyToChannel(d, c); } }
+    if (ac) { var p = await pistePourLaVideo(); as = new M.AudioBufferSource({ codec: ac, bitrate: 128000 }); out.addAudioTrack(as); var n0 = Math.floor(de * p.sampleRate), n = Math.floor((a - de) * p.sampleRate); ab = new AudioBuffer({ numberOfChannels: 2, length: n, sampleRate: p.sampleRate }); for (var c = 0; c < 2; c++) { var d = p.getChannelData(c).slice(n0, n0 + n), q = Math.min(8000, n >> 2); for (var i = 0; i < q; i++) { d[i] *= i / q; d[d.length - 1 - i] *= i / q; } ab.copyToChannel(d, c); } }
     await out.start(); if (as) { as.add(ab); as.close(); } var N = Math.round((a - de) * ips);
     for (var k = 0; k < N; k++) { if (stop) { await out.cancel(); throw new Error('arrêt'); } Film.dessiner(de + k / ips); await src.add(k / ips, 1 / ips); if (k % 6 === 0) { dire(k / N); await new Promise(function (r) { setTimeout(r, 0); }); } }
     src.close(); await out.finalize(); return { nom: BASE + (a - de > 20 ? 'film' : CH[chapitre(de)].cle) + (mp4 ? '.mp4' : '.webm'), data: new Blob([out.target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' }) };

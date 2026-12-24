@@ -20,6 +20,12 @@
   var DESSINS = { tapis_roulant: 'tapis', marche_inclinee_tapis: 'tapis', velo_machine: 'velo', spinning: 'velo', velo_air: 'velo' };
   // Les objets que le film sait construire en disques (/annee/avion.js, /annee/locomotive.js) : les clés de `Bilans.ECHELLE`.
   var OBJETS = ['avion', 'locomotive'];
+  // LA MONTÉE (/annee/ascension.js, posée par /annee/montage.js) : une traction, un barreau, une cinquantaine de centimètres. Elle se joue dès que l'échelle dépasse la tour Montparnasse :
+  // en dessous, le film ne montrerait qu'un petit bout de ciel. Hauteurs en mètres ; `decor` : ce que l'on voit passer.
+  var BARREAU = .5, MONTEE_MIN = 209, REPERES = [
+    { nom: 'l’Arc de Triomphe', court: 'Arc de Triomphe', h: 50 }, { nom: 'la tour Montparnasse', court: 'Tour Montparnasse', h: MONTEE_MIN }, { nom: 'la tour Eiffel', court: 'Tour Eiffel', h: 330, decor: 'eiffel' },
+    { nom: 'le Burj Khalifa', court: 'Burj Khalifa, Dubaï', h: 828, decor: 'burj' }, { nom: 'le mont Ventoux', court: 'Mont Ventoux', h: 1910, decor: 'mont' }, { nom: 'le mont Blanc', court: 'Mont Blanc', h: 4807, decor: 'mont' }];
+  function monteeDe(b) { return b.tractions * BARREAU >= MONTEE_MIN ? { tractions: b.tractions, pas: BARREAU, reperes: REPERES } : null; }
   function kgParPiece(kg, max, depuis) {
     for (var dix = depuis; ; dix *= 10) for (var i = 0; i < 3; i++) { var u = [1, 2, 5][i] * dix; if (Math.round(kg / u) <= max) return u; }
   }
@@ -50,7 +56,7 @@
   // Ce que tous les films disent de la même façon : l'année, la personne, le jour, et le poids soulevé.
   function communs(vue, o, t, avance, plusLourd) {
     var kg = vue.bilan.tete.kg, jour = o.pastille;
-    return { an: o.an, fin: phraseDeFin(vue.bilan.situation, +o.an, avance, plusLourd), phrase: o.phrase, qui: o.pseudo, au: jour ? jour.replace(/^Au/, 'au').replace(new RegExp('\\s' + o.an + '$'), '') : '',
+    return { an: o.an, montee: monteeDe(vue.bilan), fin: phraseDeFin(vue.bilan.situation, +o.an, avance, plusLourd), phrase: o.phrase, qui: o.pseudo, au: jour ? jour.replace(/^Au/, 'au').replace(new RegExp('\\s' + o.an + '$'), '') : '',
       tete: { nom: 'Tes tonnes', dit: 'Tu as soulevé', valeur: Math.floor(kg / 1000), unite: 't', texte: M().tonnesTexte(kg), long: 'tonnes', note: t.note } };
   }
   function pileLisible(a) { return a.kind === 'machine' && a.pas > 0 && a.nb > 1 && a.nb <= PLAQUES_MAX; }

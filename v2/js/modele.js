@@ -2309,6 +2309,13 @@
   // colonnes de l'app (registre NOTIONS) : la marche suivante (`marcheSuivante`) et la carte « Ton échelle » de la
   // page d'exercice (`vueEchelle`). Une ligne SANS les colonnes (v2_099 pas lancée, cache d'avant) n'est sur aucune
   // échelle : rien ne change pour elle. Référence : `echelle127.py`.
+  // 24/12/2026 — UNE TRACTION SANS AIDE : un tirage vertical au poids du corps, lesté ou non, compté en reps. Le catalogue le dit (`mouvement`, `equipement`, `mesure`), sauf
+  // pour ces variantes complètes qui n'ont pas de `mouvement` ; sautée, les jambes font le départ. Ni machine, ni élastique, ni aide (une charge négative).
+  var TRACTIONS_SANS_MOUVEMENT = ['tractions_archer', 'traction_un_bras', 'tractions_l_sit', 'tractions_machine_a_ecrire'], TRACTIONS_AVEC_ELAN = ['tractions_sautees'];
+  function estTractionSansAide(x, serie) {
+    if (!x || x.equipement !== 'aucun' || x.mesure === 'temps' || TRACTIONS_AVEC_ELAN.indexOf(x.slug) >= 0) return false;
+    return (x.mouvement === 'tirage_vertical' || TRACTIONS_SANS_MOUVEMENT.indexOf(x.slug) >= 0) && !(serie && (Number(serie.charge_kg) < 0 || serie.elastique));
+  }
   function echelleDe(x) {
     return x && typeof x.echelle === 'string' && x.echelle && typeof x.echelle_rang === 'number' ? x.echelle : null;
   }
@@ -5169,7 +5176,7 @@
     memeMesure: memeMesure,
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
-    LIENS_DE_FIGURES: LIENS_DE_FIGURES, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
+    estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
     rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures,
     estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,

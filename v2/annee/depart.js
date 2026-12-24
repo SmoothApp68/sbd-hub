@@ -17,7 +17,9 @@
     charges: function (f) { return ['statue-' + f.sexe, f.objet.genre, 'formes', 'objets', 'film', 'barres', 'ecran-ouverture', 'ecran-tonnes', 'ecran-muscle', f.avance.genre === 'pile' ? 'ecran-pile' : 'ecran-avance', 'ecran-medailles', 'ecran-charge', 'ecran-plaque', 'heros', 'son']; },
     poids: function () { return ['masse', 'masse-son']; }
   };
-  function scenes(f) { return SCENES[f.genre](f).concat('lecteur').map(function (n) { return '/annee/' + n + '.js'; }); }
+  // la montée des tractions se pose au milieu des deux
+  var MONTEE = ['ascension-decor', 'ascension', 'ascension-son', 'montage'];
+  function scenes(f) { return SCENES[f.genre](f).concat(f.montee ? MONTEE : [], 'lecteur').map(function (n) { return '/annee/' + n + '.js'; }); }
   document.getElementById('quitter').addEventListener('click', function () { window.versLApp('fermer'); });
   window.addEventListener('message', function recevoir(e) {
     if (e.source !== hote || !e.data || e.data.film !== 'faits') return; window.removeEventListener('message', recevoir);

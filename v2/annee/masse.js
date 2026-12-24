@@ -12,7 +12,7 @@ var Film = (function () {
   var MU = FAITS.muscles, NM = MU.length, A = FAITS.avance, CARDIO = FAITS.cardio, PAR = CARDIO ? Math.ceil(CARDIO.minutes / 60 / 180) : 1, REPERES = CARDIO ? Math.max(1, Math.round(CARDIO.minutes / 60 / PAR)) : 0, MED = FAITS.medailles, S1 = 15.1, DS = NM > 5 ? .97 : 1.25, S2 = S1 + NM * DS + .5, ici = S2 + .34, JAMAIS = 1e4;
   var CHAPITRES = [{ cle: 'tonnes', nom: 'Tout ton poids', de: 0, a: 13.3, photo: 12.9 }, { cle: 'muscle', nom: 'Tes muscles', de: 13.3, a: ici, photo: S1 + (NM - 1) * DS + .5 }];
   function scene(oui, cle, nom, duree, photo) { if (!oui) return JAMAIS; var de = ici; ici += duree; CHAPITRES.push({ cle: cle, nom: nom, de: de, a: ici, photo: de + photo }); return de; }
-  var TA = scene(A, 'avance', 'Ce qui a le plus avancé', 6.4, 4.6), TC = scene(CARDIO, 'cardio', 'Ton cardio', 5.2, 4.3), TM = scene(MED, 'medailles', 'Tes médailles', 5.2, 4.4), TF = ici;
+  var TA = scene(A, 'avance', 'Ce qui a le plus avancé', 6.4, 4.6), TC = scene(CARDIO, 'cardio', 'Ton cardio', 5.2, 4.3), TM = scene(MED, 'medailles', 'Tes médailles', 5.2, 4.4), TH = scene(FAITS.montee, 'montee', 'Tes tractions', 2.2, 2), TF = ici;
   DUREE = TF + 12.3; CHAPITRES.push({ cle: 'plaque', nom: 'Ton année', de: TF, a: DUREE, photo: TF + 7.1 });
   var G1 = TA + 2.1, G2 = TA + 3, C1 = TC + .9, C2 = TC + 3.9, O1 = TM + 1.1, O2 = TM + 3.9, E1 = TF - .1, F1 = TF + 3.1, F2 = TF + 5.3, F3 = F2 + 3.5;
   MU.forEach(function (m, k) { CHOCS.push([S1 + k * DS + .12, .16]); }); if (A) CHOCS.push([G2, .2]); CHOCS.push([F2, .25]);
@@ -254,6 +254,8 @@ var Film = (function () {
     if (CARDIO && !AILLEURS) L(TC, [[1, .95, 1.05, 8.5, 1.5, 1.02, 5.75, 50], [2.7, 1.05, 1.05, 8.4, 1.5, 1.02, 5.75, 50], [4.7, 1.15, 1.05, 8.3, 1.5, 1.02, 5.75, 50]]);
     if (AILLEURS) L(TC, (CARDIO.dessin === 'tapis' ? PEU ? [[1.1, 1.3, 1.6, 14.4, -1.75, .85, 18, 54], [2.7, 1.2, 1.6, 14.6, -1.8, .85, 18.1, 54], [4.5, 1.1, 1.6, 14.8, -1.85, .85, 18.2, 54]] : [[1.1, .15, 1.75, 12.2, 0, 1.0, 17, 58], [2.7, .05, 2.0, 12.6, 0, 1.0, 18, 58], [4.5, 0, 2.5, 13.2, 0, 1.0, 19.5, 58]] : [[1.1, .25, 1.6, 12.2, 0, 2.6, 20, 54], [2.7, .1, 1.6, 12.5, 0, 2.6, 20, 54], [4.5, 0, 1.6, 12.8, 0, 2.6, 20, 54]]).concat([[5.05, .5, 1.6, 10.4, 4.5, 1.6, 10.6, 56]])); // et la caméra revient par l'autre côté
     if (MED) L(TM, (CARDIO && !AILLEURS ? [[.2, .05, 1.25, 6.7, 1.42, 1, 3.7, 52]] : []).concat([[1, -.25, 1.4, 4.4, 1.3, .98, 1.95, 54], [2.7, -.2, 1.36, 4.35, 1.3, .98, 1.95, 54], [4.5, -.15, 1.32, 4.3, 1.3, .98, 1.95, 54]]));
+    // vers la montée : le regard suit le grand câble jusqu'au plafond
+    if (FAITS.montee) L(TH, [[.9, .15, 1.6, 2.6, 0, 3.6, ZT, 60], [2.2, .1, TOP * .62, ZT + 7.5, 0, TOP + 3.4, ZT + 1, 64]]);
     L(TF, [[MED || CARDIO || A ? .7 : 1.4, .1, 1.5, 6.4, .2, 5.2, ZT, 62], [2.4, .1, 1.6, 9.4, 0, TOP * .59, ZT, 62], [8.9, 0, 1.75, 10.1, 0, TOP * .605, ZT, 61], [12.3, 0, 1.8, 10.5, 0, TOP * .61, ZT, 61]]);
   })();
   function fil(L, t) { var i = 0, m = L.length; while (i < m - 2 && t > L[i + 1][0]) i++; var a = L[i], b = L[i + 1], z = L[Math.max(0, i - 1)], c = L[Math.min(m - 1, i + 2)], hh = b[0] - a[0], s = borne((t - a[0]) / hh), s2 = s * s, s3 = s2 * s, o = []; for (var k = 1; k < a.length; k++) { var d = (b[k] - a[k]) / hh, ma = i ? pente(z, a, b, k) : d, mb = i < m - 2 ? pente(a, b, c, k) : 0; o.push((2 * s3 - 3 * s2 + 1) * a[k] + (s3 - 2 * s2 + s) * hh * ma + (-2 * s3 + 3 * s2) * b[k] + (s3 - s2) * hh * mb); } return o; }
@@ -299,5 +301,5 @@ var Film = (function () {
     Object.keys(LOTS).forEach(function (k) { var m = new THREE.Mesh(fondre(LOTS[k]), M[k]); m.castShadow = k !== 'mur'; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }); LOTS = {};
     sc2 = new THREE.Scene(); cam2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); plan = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); plan.frustumCulled = false; sc2.add(plan); taille(360, 640); R.compile(scene, cam); dire(1);
   }
-  return { creer: creer, taille: taille, dessiner: dessiner, regard: regard, CHAPITRES: CHAPITRES, DUREE: DUREE, CHOCS: CHOCS, K: K, ESSAI: CHAPITRES.map(function (c) { return c.photo; }).concat([5.5, 7.5]), L: function () { return [W, H]; }, alleger: function () { reflets = false; uRef.value = 0; }, infos: function () { return R.info.render; } };
+  return { creer: creer, taille: taille, dessiner: dessiner, regard: regard, CHAPITRES: CHAPITRES, DUREE: DUREE, CHOCS: CHOCS, COUPE: TF - .5, K: K, ESSAI: CHAPITRES.map(function (c) { return c.photo; }).concat([5.5, 7.5]), L: function () { return [W, H]; }, alleger: function () { reflets = false; uRef.value = 0; }, infos: function () { return R.info.render; } };
 })();

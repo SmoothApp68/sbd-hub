@@ -31,3 +31,11 @@ précède la pause ne mesure plus ce qui la suit (`suiteACetteCharge`, `auRetour
 Tests : `tests/unit/v2-pause-apres-un-rate.test.js`, mutations `tests/banc/mutations-pause-apres-un-rate.json`.
 
 La consigne qui rend la charge d’avant (`reprise_courte`) porte le niveau tenu AVANT le raté (`rateTenu.reps`), comme au retour d’un jour sans : « ta charge d’avant, sans rep de plus » est alors vrai (I162).
+
+**Un raté se juge à son jour.** Le raté (ou le 0 rep) se compare aux séances tenues avant LUI, jamais avant aujourd'hui : au-delà de 90 jours d'arrêt, les séances tenues sortaient de la
+fenêtre et la charge ratée redevenait la référence (12 kg × 2 après 95 jours, 10 kg × 8 après 80).
+
+**Le débutant remonté dans la séance** garde sa charge à la séance d'après : la question « combien de reps de plus ? » se repose une séance plus tard (`chargeARechercher`).
+
+**La salle ne fait plus la charge d'avant** (30 kg, la salle s'arrête à 28) : le bout de la reprise est la charge que la salle fait (`chargeDAvantALaSalle`). Avant, 28 kg restait « sous la
+charge d'avant » et la reprise ne finissait jamais ; la montée en séance ne propose plus une charge absente.

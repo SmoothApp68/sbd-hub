@@ -7,7 +7,7 @@ process.env.TZ = 'Europe/Paris';
 global.self = global;
 require('../../v2/js/modele.js');
 require('../../v2/js/palier.js');
-require('../../v2/js/profil.js');
+const Profil = require('../../v2/js/profil.js');
 require('../../v2/js/periode.js');
 const M = require('../../v2/js/moteur.js');
 
@@ -124,5 +124,55 @@ describe('la reprise après un raté, séance après séance (DCO-1, DCO-2)', ()
       const kg = [4, 20, 45, 84, 90, 200, 400].map((p) => consigne(h, p, z).vu[0]);
       kg.forEach((c, i) => { if (i) expect([h, kg, c <= kg[i - 1]]).toEqual([h, kg, true]); });
     });
+  });
+});
+
+describe('troisième relecture : le raté jugé à son jour, la question du débutant, la salle (R53-1, R53-2, R53-3)', () => {
+  test('DISCRIMINANT — haltères 12 kg × 8 deux fois, puis 2, 2, 2 : la même charge à 80, 88, 95, 120 et 200 jours (avant : 12 kg × 2 au-delà de 90)', () => {
+    const h = [[12, [8, 8, 8]], [12, [8, 8, 8]], [12, [2, 2, 2]]], z = { equipement: 'haltere' };
+    [80, 88, 95, 120, 200].forEach((p) => {
+      expect([p, consigne(h, p, z).vu]).toEqual([p, [10, 8]]);
+      expect([p, consigne(h, p, Object.assign({}, z, oui(3, p))).vu]).toEqual([p, [10, 8]]);
+    });
+  });
+  test('un 0 rep aussi se juge à son jour : la même charge à 80 et à 200 jours', () => {
+    const h = TENU.concat([[100, [0, 0, 0]]]);
+    expect(consigne(h, 200).vu).toEqual(consigne(h, 80).vu);
+  });
+  // Le débutant : 60 × 8 deux fois sans effort noté, 30 jours, « Oui » ; la séance du retour monte à la charge d'avant (55 × 8, puis 60 × 6, 6).
+  const suite = (series, x) => {
+    const g = [[60, [8, 8, 8]], [60, [8, 8, 8]]].map(([kg, reps], i) => groupe('q' + i, plus('2026-07-01', 4 * i), kg, reps));
+    const r = groupe('qr', plus('2026-07-01', 34), 60, series.map((q) => q[1]));
+    r.series.forEach((q, i) => { q.charge_kg = series[i][0]; q.ressenti = series[i][2] || null; });
+    g.push(r);
+    return M.consigneDExercice(g, null, midi(plus('2026-07-01', 38)), Object.assign({ mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', intention: 'progresser', zone: 'mix', debutant: true, objectif: 'muscle',
+      plancherDesChutes: true, seancesSousConsigne: g.map((q) => q.seance.id),
+      prudence: Object.assign(M.prudenceDeMontee({ debutant: true, objectif: 'muscle' }), { douceDepuis: plus('2026-07-01', 33) }) }, x || {})).consigne;
+  };
+  test('DISCRIMINANT — le débutant remonté dans la séance garde une charge à la suivante (avant : « je ne sais pas encore si c’est ta charge »)', () => {
+    const k = suite([[55, 8, 'reste_3_plus'], [60, 6], [60, 6]]);
+    expect([k.etat, k.ligne && k.ligne.charge]).toEqual(['progression', 60]);
+  });
+  test('la question revient quand rien n’est remonté dans la séance, et une charge trop légère rouvre toujours', () => {
+    expect(suite([[60, 7], [60, 7], [60, 7]]).etat).toBe('silence');
+    expect(suite([[55, 8, 'reste_3_plus'], [60, 8, 'reste_3_plus'], [60, 8, 'reste_3_plus']]).fondement.rouvert.verdict).toBe('trop_legere');
+  });
+  test('DISCRIMINANT — la salle ne fait plus la charge d’avant (30 kg, elle s’arrête à 28) : rien d’impossible n’est proposé, et la reprise finit (avant : 28 kg sans fin)', () => {
+    const salle = Profil.salleDeLExercice({ ma_salle: { halteres: [{ jusqua: 10, pas: 1 }, { jusqua: 40, pas: 2 }] } }, 'curl', { curl: { slug: 'curl', equipement: 'haltere', mesure: 'charge_reps' } });
+    const joue = (kg) => {
+      const g = [0, 1].map((i) => groupe('s' + i, plus('2026-07-01', 4 * i), kg, [10, 10, 10])), vu = [];
+      for (let i = 0; i < 3; i++) {
+        const jour = plus('2026-07-01', 34 + 4 * i);
+        const k = M.consigneDExercice(g, null, midi(jour), { mesure: 'charge_reps', reglage: 'normal', equipement: 'haltere', intention: 'progresser', zone: 'hypertrophie', debutant: false, salle, plancherDesChutes: true,
+          seancesSousConsigne: g.map((q) => q.seance.id), prudence: Object.assign(M.prudenceDeMontee({ debutant: false, objectif: 'muscle' }), { douceDepuis: plus('2026-07-01', 33) }) }).consigne;
+        const suivante = ((k.fondement || {}).retrouve || {}).suivante;
+        vu.push([k.etat, k.ligne.charge, k.ligne.vise, suivante === undefined ? null : suivante]);
+        g.push(groupe('t' + i, jour, k.ligne.charge, [k.ligne.vise, k.ligne.vise, k.ligne.vise]));
+      }
+      return vu;
+    };
+    expect(joue(30)).toEqual([['reprise_longue', 28, 10, null], ['progression', 28, 11, null], ['progression', 28, 12, null]]);
+    expect(joue(26)[0][3]).toBeNull();
+    expect(joue(28)[0]).toEqual(['reprise_longue', 24, 10, 28]);
   });
 });

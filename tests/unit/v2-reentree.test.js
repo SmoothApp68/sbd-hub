@@ -52,7 +52,7 @@ function bac() {
     Auth: { sessionPersistee: () => ctx.__s }, oublierLaMemoireDuCompte: () => { journal.oublis = (journal.oublis || 0) + 1; ctx.seance = null; },
     // 70 — le lien de récupération : aucun ici (sa règle a ses tests et son banc, [E70]).
     renduPour: null, ouvrirRecuperationSiDue: () => {},
-    annuaireNeuf: () => ({}), CLE_SALLES: 'salles-perso', poserSallesPerso: () => {}, CLE_CONSIGNES: 'consignes', CLE_BROUILLON: 'brouillon-routine',
+    annuaireNeuf: () => ({}), CLE_SALLES: 'salles-perso', poserSallesPerso: () => {}, CLE_INSOLITES: 'insolites', relireInsolites: () => {}, CLE_CONSIGNES: 'consignes', CLE_BROUILLON: 'brouillon-routine',
     // 71 — le récap de fin de séance est protégé comme les écrans d'édition.
     // 244 — la vue du groupe aussi (`ecranTenu`, la garde unique de fin d'entrée).
     vues: { detail: vue, routine: vue, seance: vue, questionnaire: vue, recap: vue, groupe: vue, ami: vue, invitation: vue },

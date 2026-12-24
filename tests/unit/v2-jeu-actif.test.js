@@ -83,7 +83,7 @@ describe('64B — l’interrupteur au Profil (le vrai rendreProfilEcran)', () =>
 
   test('⚠️ éteint : l’initiale (état `null`), pas de vitrine, l’interrupteur reste et écrit `true`', () => {
     const e = profilEcran({ username: 'aurel', jeu_actif: false }, { etatJeu: ETAT });
-    expect(e.bandeau).toEqual({ etat: null, initiale: 'A' });
+    expect(e.bandeau).toEqual({ etat: null, initiale: 'A', titre: null });
     expect(e.vue.vitrine).toBeNull();
     expect(e.vue.jeu.actif).toBe(false);
     e.vue.jeu.surBascule();

@@ -5144,7 +5144,7 @@
     paqueter: paqueter,
     indexerExercices: indexerExercices,
     nommer: nommer,
-    freresDe: freresDe,
+    freresDe: freresDe, mouvementDeLaFiche: mouvementDeLaFiche,
     mouvementDe: mouvementDe,
     consigneDeGeste: consigneDeGeste,
     consigneDeSecurite: consigneDeSecurite,

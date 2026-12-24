@@ -42,7 +42,7 @@ describe('M69 et M70 — ce qui est gardé, qui voit quoi', () => {
     Profil.APERCUS_INCONNUS.forEach((a) => expect(t).toContain('« ' + a.libelle + ' »'));
     expect(t).toMatch(/séance en groupe, ses membres voient/);
     expect(t).toMatch(/un abonné ton niveau et ton fil, avec la charge de tes records/);
-    expect(t).toMatch(/Ta bio se lit par tes abonnés et ta guilde/);
+    expect(t).toMatch(/Ta bio et ton titre se lisent par tes abonnés et ta guilde/);   // 24/12/2026 : le titre choisi (`profiles.jeu_titre`) était déjà lisible, il se dit
     expect(t).toMatch(/arrive dans le fil de tes abonnés/);
     expect(t).toMatch(/trouver ton pseudo en le cherchant, même si ton compte est privé/);
     expect(lire('js/rendu.js')).not.toContain('Chaque abonnement attend ton accord');

@@ -54,10 +54,12 @@
   // 23/12/2026 — la séance en cours a SON adresse : elle partageait celle de Programme, qui rouvrait donc toujours la séance.
   var EN_COURS = 'en-cours';
   var SAISIE = 'saisie', PROGRESSION = 'progression', PROFIL = 'profil';
-  // 64B (JEU-V1 §9.2) — l'onglet Jeu et ses trois sous-vues. ⚠️ LE ROUTEUR NE
+  // 64B (JEU-V1 §9.2) — l'onglet Jeu et ses six sous-vues. ⚠️ LE ROUTEUR NE
   // CONNAÎT PAS L'INTERRUPTEUR : il reste pur. Jeu éteint, c'est `app.js` qui
   // traite `/jeu…` comme une route inconnue.
   var JEU = 'jeu', MUSCLES = 'muscles', SUCCES = 'succes', DEBLOCAGES = 'deblocages';
+  // 24/12/2026 — les succès insolites : la collection, les heures au compteur, les titres à porter.
+  var INSOLITES = 'insolites', COMPTEUR = 'compteur', TITRES = 'titres';
   // 87 (SOCIAL-V1) — le social vit DANS l'onglet Jeu (« Jeu & amis »), mais il ne dépend pas de
   // l'interrupteur du jeu : `estVueDuJeu` ne le compte pas. `/a/<pseudo>` est le lien d'invitation.
   var FIL = 'fil', AMIS = 'amis', AMI = 'ami', COMPARER = 'comparer';
@@ -129,6 +131,7 @@
   // l'onglet Jeu reste allumé, le retour d'Android remonte à « /jeu ».
   var SOUS_JEU = {};
   SOUS_JEU[MUSCLES] = true; SOUS_JEU[SUCCES] = true; SOUS_JEU[DEBLOCAGES] = true;
+  SOUS_JEU[INSOLITES] = true; SOUS_JEU[COMPTEUR] = true; SOUS_JEU[TITRES] = true;
   // 87 — les deux vues sociales sous « /jeu/ » (même onglet, hors interrupteur).
   var SOUS_SOCIAL = {};
   SOUS_SOCIAL[FIL] = true; SOUS_SOCIAL[AMIS] = true; SOUS_SOCIAL[GUILDE] = true; SOUS_SOCIAL[ACTIVITE] = true; SOUS_SOCIAL[DECOUVRIR] = true;
@@ -413,7 +416,7 @@
     VOLUME: VOLUME, POIDS: POIDS, MOIS: MOIS, RECORDS: RECORDS, PARCOURS: PARCOURS,
     SOUS_PROGRESSION: SOUS_PROGRESSION,
     SOUS_PROFIL: SOUS_PROFIL,
-    JEU: JEU, MUSCLES: MUSCLES, SUCCES: SUCCES, DEBLOCAGES: DEBLOCAGES, SOUS_JEU: SOUS_JEU,
+    JEU: JEU, MUSCLES: MUSCLES, SUCCES: SUCCES, DEBLOCAGES: DEBLOCAGES, INSOLITES: INSOLITES, COMPTEUR: COMPTEUR, TITRES: TITRES, SOUS_JEU: SOUS_JEU,
     // 64B — une vue du jeu (l'onglet ou une sous-vue) : `app.js` la refuse quand le jeu est éteint.
     estVueDuJeu: function (vue) { return vue === JEU || !!SOUS_JEU[vue]; },
     // 87 — les vues sociales : ouvertes jeu allumé ou éteint.

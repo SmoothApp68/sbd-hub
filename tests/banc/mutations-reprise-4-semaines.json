@@ -48,7 +48,7 @@
     "ancien": "if (bornes !== null && (jours[i - 1] > bornes.de || jours[i] < bornes.a)) continue;", "nouveau": "if (false) continue;",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-arret-de-la-personne.test.js"] },
   { "nom": "dose-devant-le-bas-de-zone", "fichier": "v2/js/moteur.js",
-    "ancien": "var auBas = dose !== null || enCours !== null ? referenceAuBasDeZone() : null;", "nouveau": "var auBas = null;",
+    "ancien": "var auBas = (dose !== null || enCours !== null) && rateTenu === null ? referenceAuBasDeZone() : null;", "nouveau": "var auBas = null;",
     "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-arret-de-la-personne.test.js"] },
   { "nom": "i15-bas-de-zone-au-dessus-de-la-charge-de-travail", "fichier": "v2/js/plan.js",
     "ancien": "if (palR !== null && (depR === null || depR > palR)) err", "nouveau": "if (false) err",

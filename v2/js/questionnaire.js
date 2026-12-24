@@ -283,7 +283,6 @@
   // 01/12/2026 — la durée d'une séance, sous « Construis-le-moi » (parcours court) : un entier dans les bornes du Profil
   // (`profiles_duree_seance_bornee`). Les puces et le champ « Plus » n'en produisent pas d'autre.
   function dureeValide(n) {
-    var P = Profil();
     return typeof n === 'number' && Math.floor(n) === n && n >= Modele().BORNES_DE_DUREE_DE_SEANCE.min && n <= Modele().BORNES_DE_DUREE_DE_SEANCE.max;
   }
   // 15/12/2026 — l'écran du temps porte les jours AVEC la durée (maquette du 11/12), sauf pour qui garde ses séances : elles portent déjà son rythme.

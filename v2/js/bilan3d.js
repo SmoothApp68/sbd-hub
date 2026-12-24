@@ -63,7 +63,6 @@
     if (texte !== undefined && texte !== null) n.textContent = String(texte);
     return n;
   }
-  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
 
   function ouvrir(hote, opts) {
     var sequence = opts.sequence, N = sequence.length;

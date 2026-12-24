@@ -3631,7 +3631,7 @@
   // ── v2_162 — Les commentaires d'une séance du fil, en page ──
   var comm = null;   // { l, liste, reponseA: { id, pseudo } | null, erreur }
   function vueCommentaires() {
-    var c = comm, moi = userId(), maintenant = new Date();
+    var c = comm, maintenant = new Date();
     // Ouvert depuis l'Activité, on ne connaît que la séance : la mienne se dit « Ta séance ».
     var base = { titre: [c.l.pseudo || (c.l.mienne ? 'Ta séance' : 'Séance'), c.l.titre].filter(Boolean).join(' · '), texteMax: 280, surFermer: fermerVoile };
     if (!c.liste) return Object.assign(base, { etat: c.erreur ? 'erreur' : 'charge', message: c.erreur });
@@ -10813,7 +10813,7 @@
   }
 
   // 193-1 (MOTEUR §9.28) — LES RECULS DE CHAQUE EXERCICE de la séance qui en porte : la dernière séance de l'exercice qui avait des
-  // reculs (`Seance.precedentAReculs`) et la cible de reps de CETTE séance — celle des reculs de sa routine (`routine_id`) quand
+  // reculs (`Seance.seancesAReculs`) et la cible de reps de CETTE séance — celle des reculs de sa routine (`routine_id`) quand
   // elle est chargée et les porte encore, sinon `null` (le plan prend alors celle d'aujourd'hui : une approximation, la routine a pu
   // changer depuis). Un fait lu sur l'historique ; le plan décide de l'écart.
   function reculsDeLaSeance(exos) {
@@ -24521,7 +24521,6 @@
     montrer('profil', Routeur.PROFIL);
     var p = profil || {};
     var resumePoids = Poids.resume(local.pesees);
-    var stats = Profil.statsDe(local.seances, local.series, new Date(), local.exercices);
 
     // 64B (JEU-V1 §9.3) — jeu allumé : l'hexagone du niveau et son cadre à la place de l'initiale, le titre et le
     // niveau sous le nom, la vitrine ; éteint, l'initiale revient et rien du jeu ne se montre.

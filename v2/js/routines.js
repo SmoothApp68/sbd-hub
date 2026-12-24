@@ -1127,7 +1127,6 @@
 
   function routineDepuisSeance(series, options) {
     var o = options || {};
-    var Mo = racine.THMoteur;
     var catalogue = o.exercices || [];
     var index = racine.THModele.indexerExercices(catalogue);
     var blocs = racine.THModele.construireBlocs(series || [], catalogue);
@@ -1338,7 +1337,7 @@
   }
 
   function seancesQuiReviennent(seances, mesures, catalogue) {
-    var M = racine.THModele, Mo = racine.THMoteur, P = racine.THPeriode;
+    var M = racine.THModele, P = racine.THPeriode;
     var m = mesures || {};
     var datees = (seances || []).filter(function (s) {
       return s && s.debut && !isNaN(new Date(s.debut).getTime());

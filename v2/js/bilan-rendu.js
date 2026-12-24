@@ -263,7 +263,7 @@ function hex(c){ return '#' + new T.Color(c).getHexString(); }
 R.disque = function(kg, o){
   o = o || {}; var s = R.DISQUES[kg] || {R:0.2, th:0.03, c:0x2f62a6, type:'bumper'};
   var Rr = o.R || s.R, th = o.th || s.th, coul = o.couleur != null ? o.couleur : s.c;
-  var g = new T.Group(), mats = [], m;
+  var g = new T.Group(), mats = [];
   if (s.type === 'bumper' && !o.fonte){
     var mc = R.caoutchouc(coul, {rugosite:0.82, rep:10, repV:3, env:0.4}); mats.push(mc);
     var body = new T.Mesh(R.geoBumper(Rr, th), mc); g.add(body);

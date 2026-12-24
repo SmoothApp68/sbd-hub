@@ -115,10 +115,6 @@
     return 'pour ' + n.charAt(0).toLowerCase() + n.slice(1);
   }
 
-  // ── Les nombres d'un extrait (chiffres et mots : « r p e neuf », « deux en réserve ») ──
-  var NOMBRES_EN_MOTS = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10,
-                          one: 1, two: 2, three: 3, four: 4, five: 5, seven: 7, eight: 8, nine: 9, ten: 10 };
-
   // ── Les notes d'une séance terminée ──────────────────────────────────────────
   function seriesFaites(exo) {
     return ((exo && exo.series) || []).filter(function (s) { return !!s && !!s.validee_a; });
@@ -499,7 +495,7 @@
     candidates: candidates, corps: corps, exercicesEnvoyes: exercicesEnvoyes,
     retenir: retenir, effortDe: effortDe, phrase: phrase, libelle: libelle, apres: apres, ligne: ligne, lire: lire, designees: designees,
     seulementTravail: seulementTravail, retrouver: retrouver, nettoyer: nettoyer, parleDUnTiers: parleDUnTiers, notesDeLExercice: notesDeLExercice, seriesFaites: seriesFaites,
-    TEXTES: TEXTES, GENRES: GENRES, NOMBRES_EN_MOTS: NOMBRES_EN_MOTS,
+    TEXTES: TEXTES, GENRES: GENRES,
     MOTIF_TIERS: MOTIF_TIERS, MOTIF_SANTE_INCIDENTE: MOTIF_SANTE_INCIDENTE, MOTIF_CANDIDAT: MOTIF_CANDIDAT, MOTIF_INJECTION: MOTIF_INJECTION,
     MAX_NOTES: MAX_NOTES, MAX_EXERCICES: MAX_EXERCICES, MAX_SIGNES: MAX_SIGNES, MAX_CITATION: MAX_CITATION, MAX_PROPOSITIONS: MAX_PROPOSITIONS
   };

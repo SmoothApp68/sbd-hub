@@ -430,14 +430,13 @@
   // Elle vit donc ici, une fois, et `THModele.resumerSeance` l'appelle pour la
   // carte. Si la carte et la barre pouvaient encore différer, c'est qu'elles
   // calculeraient au lieu de lire.
-  function compteSeriesTravail(series, exercices) {
+  function compteSeriesTravail(series, exercices) { return compter(series, exercices, function (s, exo) { return estSerieDeMusculation(s, exo); }); }
+  // Les séries de travail PRÉVUES (une routine, une séance pas encore finie) : la même règle, une ligne « à l'échec » pas encore faite comprise.
+  function compteSeriesPrevues(series, exercices) { return compter(series, exercices, function (s, exo) { return estSerieDeMusculationPrevue(s, exo); }); }
+  function compter(series, exercices, regle) {
     var cat = {};
     (exercices || []).forEach(function (e) { if (e && e.slug) cat[e.slug] = e; });
-    var n = 0;
-    (series || []).forEach(function (s) {
-      if (estSerieDeMusculation(s, cat[s && s.exercise_slug])) n++;
-    });
-    return n;
+    return (series || []).filter(function (s) { return regle(s, cat[s && s.exercise_slug]); }).length;
   }
 
   // ⚠️ UNE SÉRIE DE MUSCULATION — LA RÈGLE QUE `compteSeriesTravail` COMPTE, NOMMÉE (119, audit du 16/10/2026).
@@ -450,6 +449,10 @@
   function estSerieDeMusculation(serie, exo) {
     if (!racine.THModele.estTravail(serie)) return false;
     return !(exo && !porteDuVolume(exo));
+  }
+  // La même règle pour une série PRÉVUE (une ligne de routine) : une série « à l'échec » dont les reps sont vides en est une (`THModele.estEchecPrevu`, 24/12/2026).
+  function estSerieDeMusculationPrevue(serie, exo) {
+    return estSerieDeMusculation(serie, exo) || (racine.THModele.estEchecPrevu(serie) && !(exo && !porteDuVolume(exo)));
   }
 
   // ⚠️ « EXERCICE FAIT » A UNE DÉFINITION PAR USAGE (119, audit du 16/10/2026, F9), chacune nommée au registre NOTIONS :
@@ -532,7 +535,9 @@
     musclesDeComptage: musclesDeComptage,
     sommeDesSeries: sommeDesSeries,
     compteSeriesTravail: compteSeriesTravail,
+    compteSeriesPrevues: compteSeriesPrevues,
     estSerieDeMusculation: estSerieDeMusculation,
+    estSerieDeMusculationPrevue: estSerieDeMusculationPrevue,
     estSeanceDeMusculation: estSeanceDeMusculation,
     estActivite: estActivite,
     secondesDeCardio: secondesDeCardio,

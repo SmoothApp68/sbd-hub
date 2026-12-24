@@ -493,6 +493,13 @@
   // La série de travail DE LA ROUTINE : du travail qui n'est pas un recul (câblage P2, 12/12/2026 : l'expression `estTravail(s) && !estRecul(s)` s'écrivait
   // 17 fois). Les reculs se comptent à part (`reculsRoutine`) ; la décharge, la consigne et le volume de la ligne lisent celle-ci.
   function estTravailHorsRecul(serie) { return estTravail(serie) && !estRecul(serie); }
+  // 24/12/2026 — UNE SÉRIE PRÉVUE « À L'ÉCHEC » EST UNE SÉRIE PRÉVUE. Tant que ses reps sont vides et qu'elle n'est pas validée, `estTravail` la rejette (elle ne se
+  // distingue pas d'une tentative manquée) : la routine en comptait deux au lieu de trois. Tout ce qui demande « combien de séries sont PRÉVUES ? » (la routine, la
+  // séance pas encore faite) lit `estTravailPrevu` ; « combien sont FAITES ? » lit `estTravail`.
+  function estEchecPrevu(serie) {
+    return !!serie && typeDe(serie) === 'echec' && !serie.validee_a && lireNombre(serie.reps) === null;
+  }
+  function estTravailPrevu(serie) { return estTravailHorsRecul(serie) || estEchecPrevu(serie); }
   // 16/12/2026 — LA SÉRIE LA PLUS LOURDE D'UNE LISTE (UNE fonction, lue par `faits.meilleureSerieDeTravail` ET par `bilans.js`). `liste` : des
   // `{ charge, reps, jour }` déjà choisis par l'appelant (série de travail, fenêtre) ; sont écartées une charge absente ou nulle et moins d'une
   // rep. La plus lourde ; à charge égale, celle qui a le plus de reps ; à égalité, la première en date (`AAAA-MM-JJ`). Rend `{ charge, reps, jour }`
@@ -2454,7 +2461,7 @@
     return estUneFigure(index, slug) && index[slug].nature !== 'mobilite';
   }
   // 149 — LA MARCHE D'EN DESSOUS d'une figure : une marche du rang juste en dessous dans la même échelle (à rang égal :
-  // par slug), ou `null` au rang 1. « Sous 5 s, les coachs travaillent la marche d'en dessous : <nom>. »
+  // par slug), ou `null` au rang 1. « Sous 5 s, travaille plutôt la marche d'en dessous : <nom>. »
   function marcheDEnDessous(index, slug) {
     var e = index && slug ? index[slug] : null;
     var E = echelleDe(e);
@@ -4939,6 +4946,8 @@
     phraseDeLaBande: phraseDeLaBande,
     estTravail: estTravail,
     estTravailHorsRecul: estTravailHorsRecul,
+    estEchecPrevu: estEchecPrevu,
+    estTravailPrevu: estTravailPrevu,
     serieLaPlusLourde: serieLaPlusLourde,
     estTravailOuEssai: estTravailOuEssai,
     estEssaiRate: estEssaiRate,

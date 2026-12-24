@@ -337,7 +337,7 @@
   }
   // ── Le programme : ce que les routines prévoient ──────────────────────────────────────────────────────────────
   function seriesDeTravailDe(exo) {
-    return liste(exo && exo.series).filter(function (s) { return Modele().estTravail(s); }).length;
+    return liste(exo && exo.series).filter(function (s) { return Modele().estTravail(s) || Modele().estEchecPrevu(s); }).length;
   }
   // ⚠️ CE QUE LA ROUTINE PRÉVOYAIT CE JOUR-LÀ (FAI-3 et FAI-4, 23/12/2026) : `[{ slug, n }]`, les séries de MUSCULATION de chaque exercice,
   // dans l'ordre de la routine — comptées comme celles de la séance (`Semaine.estSerieDeMusculation` : ni le tapis, ni le vélo). Écrit AVEC
@@ -348,7 +348,7 @@
     liste(routine.exercices).forEach(function (x) {
       var slug = x && x.exercise_slug;
       if (!slug) return;
-      var n = liste(x.series).filter(function (s) { return S.estSerieDeMusculation(s, (cat || {})[slug]); }).length;
+      var n = liste(x.series).filter(function (s) { return S.estSerieDeMusculationPrevue(s, (cat || {})[slug]); }).length;
       if (!n) return;
       if (!par[slug]) { par[slug] = { slug: slug, n: 0 }; ordre.push(par[slug]); }
       par[slug].n += n;

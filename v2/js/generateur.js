@@ -1323,7 +1323,7 @@
         ' se fait avec une pause\u00a0: marque un temps d’arrêt en bas. Même mouvement, plus de contrôle au point le plus dur\u00a0; retire-la si tu préfères la barre.');
     }
     if (total <= 2 && sq <= 1 && co <= 1) phrases.push('Avec ' + total + ' séances, chaque barre passe une fois.');
-    phrases.push('Une décharge toutes les 5 semaines\u00a0: moins de séries.');
+    phrases.push('Une décharge toutes les 5 semaines\u00a0: moins de séries, des barres un peu plus légères.');
     // Q47 : dire vrai — le volume ne dépend pas de l'ancienneté, et le coach l'ajuste ensuite (la série de plus, les cartes d'équilibre).
     phrases.push('Même volume à tous les niveaux\u00a0: le coach l\u2019ajuste ensuite.');
     return phrases;
@@ -2261,7 +2261,7 @@
   function fenetreDuDebutant(jour) {
     return 'debutant-' + Math.floor(Math.round((new Date(jour + 'T12:00:00Z') - new Date('1970-01-01T12:00:00Z')) / 86400000) / VARIATION_DEBUTANT_JOURS);
   }
-  var POURQUOI_VARIATION = 'Varier de façon planifiée peut aider un muscle à grossir partout ; varier au hasard, non (Kassiano 2022, 8 études). ' +
+  var POURQUOI_VARIATION = 'Rien ne montre que changer d’exercice fasse gagner plus de muscle : en 10 semaines, 70 femmes ont progressé pareil, en variant ou non (Kassiano 2025). ' +
     'Huit semaines et six sans record sont des réglages de l’app. Rien ne change sans toi, et « Annuler » défait le changement.';
   var POURQUOI_MARCHE = 'Les deux travaillent les mêmes muscles : c’est la marche suivante, pas un meilleur exercice. ' +
     'Les huit semaines sont un réglage de l’app, et rien ne change sans toi. « Plus tard » me fait te le redire dans quatre semaines.';

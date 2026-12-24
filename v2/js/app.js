@@ -9615,7 +9615,7 @@
 
   function nombreDeSeriesDeTravail(slug) {
     var exo = ((seance && seance.exercices) || []).filter(function (x) { return x && x.exercise_slug === slug; })[0];
-    return exo ? (exo.series || []).filter(function (s) { return Modele.estTravailHorsRecul(s); }).length : 0;
+    return exo ? (exo.series || []).filter(function (s) { return Modele.estTravailPrevu(s); }).length : 0;
   }
 
   // 02/12/2026 (décision 134) — les RECULS de la routine (type enregistré `recul`) : leur compte, figé avec la consigne à côté de `seriesRoutine`
@@ -17468,7 +17468,7 @@
     }
     // Ce qui se LIT, séance en cours ou non ; les gestes s'y ajoutent quand aucune séance n'est ouverte.
     var lecture = {
-      // `apercu` compte les séries de TRAVAIL par `THSemaine.compteSeriesTravail`,
+      // `apercu` compte les séries de TRAVAIL par `THSemaine.compteSeriesPrevues`,
       // dont la règle du volume a besoin des muscles du catalogue.
       catalogue: local.exercices,
       // §7 duodecies.3 (52-1) — les dossiers repliés, une commodité de CET
@@ -23477,7 +23477,7 @@
     }
     Rendu.rendreBandeauReprise(noeud, {
       quoi: Profil.phraseRappelDePhase(profil),
-      depuis: 'Ta phase règle la série de plus et entre dans chaque pari du coach.',
+      depuis: 'Ta phase entre dans chaque pari du coach. En sèche, elle retire la série de plus.',
       libelleQuitter: 'Changer',
       surQuitter: ouvrirPhaseDuRappel,
       libelleReprendre: 'C’est toujours ça',

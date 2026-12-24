@@ -2921,7 +2921,7 @@ carte annonce donc **le volume de travail, et les chauffes à part** :
 > **6 exercices · 21 séries + 5 de chauffe**
 
 **« + », pas « dont ».** Le nombre annoncé est celui des séries de TRAVAIL
-(`THSemaine.compteSeriesTravail`, règle du volume comprise) ; les chauffes n'y sont pas, et
+(`THSemaine.compteSeriesPrevues`, règle du volume comprise, série « à l'échec » comprise) ; les chauffes n'y sont pas, et
 « 26 séries dont 5 de chauffe » serait faux. Les additionner mélangerait deux comptes qui ne se
 filtrent pas pareil. Sans chauffe, la mention disparaît — on n'écrit pas « + 0 ».
 

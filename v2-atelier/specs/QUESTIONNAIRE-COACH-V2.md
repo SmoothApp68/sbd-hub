@@ -296,7 +296,7 @@ série ni une barre Lourd, ni une zone à ménager, ni une priorité.
 **L'aperçu.** Sous « {N} séances par semaine. » : « Dans la semaine : squat 2 fois, couché 3 fois, soulevé 1 fois lourd. » ; Force : « Chaque
 jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie. » ; Les deux : « Un jour lourd, une grosse série puis des reculs ; un
 jour en hypertrophie, des séries égales. » ; à deux séances et une fois chaque barre : « Avec 2 séances, chaque barre passe une fois. » ;
-« Une semaine allégée toutes les 5 semaines : mêmes charges, moins de séries. » ; dès qu'une barre passe deux fois : « Fréquence : environ
+« Une décharge toutes les 5 semaines : moins de séries, des barres un peu plus légères. » ; dès qu'une barre passe deux fois : « Fréquence : environ
 3 % de force de plus par séance hebdomadaire ajoutée sur un mouvement (Pelland 2026). » Chaque ligne : « zone Lourd (3-5) » dessous,
 « 1 × 4 · 2 reculs × 8 » à droite ; la ligne « pourquoi » compte les reculs dans le volume. Aucune de ces phrases pour Muscle, Forme, un
 débutant, ni une maison sans barre.

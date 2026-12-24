@@ -10564,7 +10564,7 @@
     // résumé**, il se voit en ouvrant la routine.
     //
     // Reste ce qui se compare d'une routine à l'autre : les séries de
-    // TRAVAIL, comme partout ailleurs (`compteSeriesTravail`, règle du
+    // TRAVAIL, comme partout ailleurs (`compteSeriesPrevues`, règle du
     // volume comprise).
     var a = R().apercu(r.exercices, v.catalogue);
     var temps = v.temps ? v.temps(r) : null;

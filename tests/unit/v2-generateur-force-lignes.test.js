@@ -156,7 +156,7 @@ describe('193-2 (commit 4) — l’aperçu dit le programme de famille', () => {
       'Dans la semaine : squat 2 fois, couché 3 fois, soulevé 1 fois lourd.',
       'Chaque jour a sa zone : la même barre passe de Lourd à Mix ou à Hypertrophie.',
       'Ta deuxième séance de squat et de couché se fait avec une pause\u00a0: marque un temps d’arrêt en bas. Même mouvement, plus de contrôle au point le plus dur\u00a0; retire-la si tu préfères la barre.',
-      'Une décharge toutes les 5 semaines\u00a0: moins de séries.',
+      'Une décharge toutes les 5 semaines\u00a0: moins de séries, des barres un peu plus légères.',
       'Même volume à tous les niveaux\u00a0: le coach l\u2019ajuste ensuite.']);
   });
 

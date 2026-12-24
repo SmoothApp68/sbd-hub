@@ -685,15 +685,6 @@
     moi: 'L’éditeur de routines, à ton rythme',
     construis: 'Quelques questions, et je te propose des séances toutes prêtes'
   };
-  // 23/12/2026 (revue des écrans, M63) — ce que chaque but veut dire, en une ligne.
-  var SOUS_OBJECTIF = {
-    force: 'Soulever plus lourd : squat, couché, soulevé de terre',
-    muscle: 'Prendre du muscle, partout ou là où tu veux',
-    les_deux: 'Un peu des deux, dans la même semaine',
-    forme: 'Bouger régulièrement, sans chercher un chiffre',
-    calisthenie: 'Tractions, dips, pompes et figures au poids du corps'
-  };
-
   // 18/12/2026 — LA RECO DU COACH SUR UN CHOIX (règle d'Aurélien) : la vue de `THReco` pour les réponses en cours, ou `null` (aucune source lue pour ce profil).
   // Elle se relit à chaque dessin : changer l'objectif ou l'ancienneté change la reco des écrans suivants. L'écran ne calcule rien.
   function recoDe(choix, rep, choisi) {
@@ -706,6 +697,14 @@
       var x = { cle: o.cle, libelle: o.libelle };
       if (sous[o.cle]) x.sous = sous[o.cle];
       return x;
+    });
+  }
+
+  // Les buts et leurs deux phrases, lues dans la fiche du but (`explique`) : la même source que la feuille du Profil.
+  function optionsDesButs() {
+    return Profil().OBJECTIFS.map(function (o) {
+      var e = Modele().specialiteDe(o.cle).explique;
+      return { cle: o.cle, libelle: o.libelle, sous: e.qui, detail: e.programme };
     });
   }
 
@@ -895,7 +894,7 @@
         id: BUT, etape: 'Ton but · facultatif',
         titre: 'Ton objectif principal ?',
         voix: null,
-        blocs: [{ type: 'options', cle: 'objectif', valeur: rep.objectif, options: avecSous(Profil().OBJECTIFS, SOUS_OBJECTIF) }]
+        blocs: [{ type: 'options', cle: 'objectif', valeur: rep.objectif, options: optionsDesButs() }]
       };
     }
     return {
@@ -903,7 +902,7 @@
       titre: 'Ton objectif principal ?',
       voix: VOIX_PHASE[rep.phase] || null,
       blocs: [
-        { type: 'options', cle: 'objectif', valeur: rep.objectif, options: avecSous(Profil().OBJECTIFS, SOUS_OBJECTIF) },
+        { type: 'options', cle: 'objectif', valeur: rep.objectif, options: optionsDesButs() },
         // 225 — « Et tu veux garder… ? » : jusqu'à trois objectifs en entretien (1 à 3 séries dures par semaine). Facultatif.
         { type: 'puces', cle: 'entretien', titre: 'Et tu veux aussi en garder ? Facultatif, trois au plus.', multiple: true,
           valeurs: Profil().entretienValide(rep.entretien, rep.objectif), options: Profil().optionsEntretien({ objectif: rep.objectif }) },

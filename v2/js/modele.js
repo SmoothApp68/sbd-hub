@@ -206,8 +206,11 @@
   // Une NÉGATIVE (la seule descente, 3 à 5 secondes) : 3 à 5 reps pour tous les buts, une pratique de coachs (specs/deltas/2026-12-23-combien-de-tractions.md).
   var REPS_D_UNE_NEGATIVE = repsDuCorps(3, 5, 5);
   function estUneNegative(slug) { return /(^|_)negati(f|ve)s?(_|$)/.test(String(slug || '')); }
+  // 24/12/2026 (maquette validée par Aurélien) — CE QUE CHAQUE BUT VEUT DIRE : `qui` (pour qui, toujours visible) et `programme` (ce que ça change, sous
+  // le but touché). Une seule source, lue par le questionnaire et par la feuille du Profil. Chaque phrase doit rester vraie pour un débutant.
+  function explique(qui, programme) { return Object.freeze({ qui: qui, programme: programme }); }
   function fiche(f) {
-    return Object.freeze({ programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
+    return Object.freeze({ explique: f.explique || null, programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), annee: f.annee, seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, repsDuCorps: f.repsDuCorps, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
       serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, filmDeLAnnee: f.filmDeLAnnee === true, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
@@ -218,6 +221,8 @@
   // `programme.equilibre` : le tirage et la poussée (I303) sont exigés de la construction, pas seulement affichés.
   var SPECIALITES = Object.freeze({
     force: fiche(Object.assign({}, NEUTRE, {
+      explique: explique('Tu veux soulever plus lourd au squat, au développé couché et au soulevé de terre.',
+        'Ces trois mouvements reviennent dans la semaine, surtout en séries courtes et lourdes (3 à 5 reps). Sur ces barres, c’est la charge qui monte, les reps ne changent pas.'),
       annee: SOUS_LA_BARRE,
       repsDuCorps: repsDuCorps(3, 8, 12),
       pistesDeBlocage: true,
@@ -235,6 +240,8 @@
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'charge' }), prudente: false, protegee: false } })),
     muscle: fiche(Object.assign({}, NEUTRE, {
+      explique: explique('Tu veux prendre du muscle, partout ou là où tu veux.',
+        'Des exercices pour tout le corps, le plus souvent en séries de 8 à 15 reps. Au fil des séances, tu montes en reps, puis en charge.'),
       pistesDeBlocage: true,
       supersetsAuProgramme: true,
       filmDeLAnnee: true,
@@ -250,6 +257,8 @@
       effortAuFilDuBloc: true,
       seance: { proteger: Object.freeze({ barre: 'volume', autre: 'volume' }), prudente: false, protegee: false } })),
     les_deux: fiche(Object.assign({}, NEUTRE, {
+      explique: explique('Tu veux les deux dans la même semaine.',
+        'Comme pour le muscle, avec en plus des séries lourdes (3 à 5 reps) sur les grandes barres, si tu en as : squat, développé couché, soulevé de terre. Sur ces séries, c’est la charge qui monte.'),
       annee: SOUS_LA_BARRE,
       pistesDeBlocage: true,
       supersetsAuProgramme: true,
@@ -263,6 +272,8 @@
       reculs: 'conseille', effortAuFilDuBloc: true,
       mots: { deForce: true }, seance: { proteger: Object.freeze({ barre: 'charge', autre: 'volume' }), prudente: false, protegee: false } })),
     forme: fiche(Object.assign({}, NEUTRE, {
+      explique: explique('T’entretenir à la salle, à ton rythme, à tout âge.',
+        'Des machines et des haltères, environ 10 reps, et tu gardes toujours au moins 2 reps en réserve. En général, tout le corps à chaque séance. À partir de 65 ans, un exercice d’équilibre en plus.'),
       annee: Object.freeze({ suite: ' en mouvement', barre: false }),
       repsDuCorps: repsDuCorps(4, 15, 30),
       reco: { seances: SEANCES_CONSEILLEES.forme },
@@ -274,6 +285,8 @@
       // 18/12/2026 (T02 Q10 A, 16/12) : « Continuer » par défaut pour Forme aussi, sous 3 ans (Force et Les deux gardent « Décharge », Q11 A).
       dechargeFacultative: true })),
     calisthenie: fiche(Object.assign({}, NEUTRE, {
+      explique: explique('Tractions, dips, pompes et figures, avec le poids de ton corps.',
+        'Tu ajoutes des reps, puis, vers 8, je te propose une version plus dure. Si tu vises une figure, comme le front lever, elle ouvre des séances.'),
       annee: Object.freeze({ suite: ' au poids du corps', barre: false }),
       repsDuCorps: repsDuCorps(4, 8, 12),
       reco: { seances: SEANCES_CONSEILLEES.calisthenie },

@@ -195,7 +195,9 @@ describe('les feuilles existantes : un pré-remplissage facultatif, un BROUILLON
     expect(c).toMatch(/surChoix: pre \? function \(v\) \{ brouillon = v; redessiner\(\); \}/);
     expect(c).toMatch(/surValider: pre \? function \(\) \{ fermerVoile\(\); ecrireProfil\(champsDuChoixProfil\(cle, brouillon\)\); \}/);
     const o = corps('ouvrirReponseProfil');
-    expect(o).toMatch(/if \(brouillonObjectif\) \{ brouillonObjectif = v; redessiner\(\); return; \}/);
+    // 24/12/2026 — tout toucher d'un but est un brouillon (pré-rempli ou non) : seul « Valider » écrit.
+    expect(o).toMatch(/if \(objectif\) \{\s*brouillonObjectif = v;[\s\S]{0,120}?redessiner\(\);\s*return;/);
+    expect(o).not.toMatch(/return choisirLeBut\(v\)/);
     // les listes à cocher : le brouillon se coche, `ecrireReponse` n'est appelée que par `surValider`
     ['ouvrirPrioritesProfil', 'ouvrirRaidesProfil'].forEach((n) => {
       const b = corps(n);

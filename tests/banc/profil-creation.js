@@ -678,6 +678,7 @@ function ok(nom, cond, detail) {
         .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('But d’entraînement') === 0)[0].click());
       await feuilleOuverte(page);
       await page.click('#feuille-contenu .feuille-menu button[data-cle="force"]');
+      await page.click('#feuille-contenu .feuille-pied .pri');   // 24/12/2026 : toucher un but le montre, « Valider » le prend
       // 23/12/2026 — un but dont la fiche change quelque chose ouvre « Tu passes de … à … » (redessin immédiat, aucune attente) : ce banc garde ses séances.
       await page.evaluate(() => { const g = document.querySelector('#feuille-contenu .feuille-menu button[data-cle="garder"]'); if (g) g.click(); });
       await attendreQue(page, () => !!bd.profils[B], 12000);

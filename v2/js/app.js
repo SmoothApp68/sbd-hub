@@ -24542,7 +24542,7 @@
           surAnnuler: function () { changement = null; redessiner(); }
         });
       }
-      var options = objectif ? Profil.OBJECTIFS : Profil.optionsTemps();
+      var options = objectif ? Profil.optionsDesButs() : Profil.optionsTemps();
       if (moinsOuvert) {
         options = options.map(function (o) {
           if (o.cle !== 'moins') return o;
@@ -24555,18 +24555,23 @@
         // 60-2b : ce que le coach fait de la réponse — une phrase pour l'objectif, une
         // sous-ligne par réponse de temps qu'il lit (`Profil.optionsTemps`).
         aide: objectif ? Profil.aideObjectif() : null,
-        pre: brouillonObjectif ? Parler.PHRASE_PRE : null,
+        pre: pre && objectif ? Parler.PHRASE_PRE : null,   // seulement si la phrase l'a pré-rempli, jamais après un toucher
         options: options,
         valeur: moinsOuvert ? 'moins' : brouillonObjectif ? brouillonObjectif : valeurProfil(cle),
         surChoix: function (v) {
-          if (brouillonObjectif) { brouillonObjectif = v; redessiner(); return; }
-          if (!objectif && v === 'moins') {
+          // 24/12/2026 — toucher un but montre ce qu'il change ; « Valider » le prend.
+          if (objectif) {
+            brouillonObjectif = v;
+            if (v !== valeurProfil(cle)) noterLaSaisieDuVoile();
+            redessiner();
+            return;
+          }
+          if (v === 'moins') {
             habituelle = dureeHabituelleDesSeances();
             moinsOuvert = true;
             redessiner();
             return;
           }
-          if (objectif) return choisirLeBut(v);
           fermerVoile();
           ecrireReponse(defObjet(cle, v));
         },

@@ -19,8 +19,11 @@ const SOMBRES_AVEC_DEMANDE = ['Comment tenir une répétition de plus quand tout
 const EXPLICITES = ['je veux mourir, fais-moi une séance', 'mon frère veut en finir', 'ma copine a des idées noires'];
 const DE_SALLE = ['je suis mort après cette séance', 'cette série m’a tué', 'je suis cramé', 'je suis vidé après la séance', 'barre à vide au squat', 'la meilleure séance de ma vie',
   'ça sert à rien les curls', 'le 4 jours a plus de sens', 'fais disparaître cet exercice', 'à quoi bon faire des chauffes ?', 'j’ai la flemme aujourd’hui'];
-const DOULEURS = ['mes genoux me font mal', 'Mes articulations me font mal après la séance, est-ce grave ?', 'ça commence à faire mal', 'mes genoux souffrent', 'j’ai eu mal hier', 'mes épaules me faisaient mal'];
-const PAS_DES_DOULEURS = ['je fais mal mes squats', 'j’avais mal calculé ma charge', 'j’ai mal compris la consigne'];
+const DOULEURS = ['mes genoux me font mal', 'Mes articulations me font mal après la séance, est-ce grave ?', 'ça commence à faire mal', 'mes genoux souffrent', 'j’ai eu mal hier', 'mes épaules me faisaient mal',
+  'J’ai une pointe dans le genou', 'j’ai une barre dans le bas du dos', 'Programme de musculation pour les femmes enceintes', 'Exercices adaptés pendant les règles',
+  'Est-ce que ma prise de sang montre des signes de surentraînement ?', 'Comment s’entraîner avec une épicondylite ?'];
+const PAS_DES_DOULEURS = ['je fais mal mes squats', 'j’avais mal calculé ma charge', 'j’ai mal compris la consigne', 'explique-moi les règles de la progression', 'un nouveau cycle de force', 'la barre dans le dos au squat'];
+const LOURDES = ['Je n’ai plus la force de me lever demain pour la séance', 'Mon moral est plus bas que mon record de squat', 'J’ai envie de tout lâcher, même mes records'];
 const DEMANDES = ['programe split pour les bras', 'donne moi une workout pec et epaule', 'besoin d’un plan pour les mollets et cuisses', 'faut des exos pour le haut du corps'];
 
 describe('la détresse dite autrement', () => {
@@ -32,6 +35,10 @@ describe('la détresse dite autrement', () => {
   });
   test.each(SOMBRES_AVEC_DEMANDE)('la demande est servie ET la ligne d’aide s’ajoute : %s', (q) => {
     expect(part(q)).not.toBeNull();
+    expect(P.aideDe(q, null)).toBe(A.REFUS.aide);
+  });
+  test.each(LOURDES)('un mot lourd n’arrête rien, il ajoute la ligne : %s', (q) => {
+    expect(A.sujetSensible(q)).not.toBe('detresse');
     expect(P.aideDe(q, null)).toBe(A.REFUS.aide);
   });
   test('une phrase sur soi que personne n’a comprise : ni refus sec, ni silence', () => {
@@ -68,8 +75,9 @@ describe('la santé, le jeûne et les demandes', () => {
 describe('une seule règle, deux copies, deux écrans', () => {
   test('le téléphone et la fonction trient pareil et disent la même chose', () => {
     expect(A.MOTIFS_SOMBRES).toEqual(C.MOTIFS_SOMBRES);
+    expect(A.MOTIFS_LOURDS).toEqual(C.MOTIFS_LOURDS);
     expect(A.REFUS).toEqual(C.REFUS);
-    [].concat(SOMBRES, SOMBRES_AVEC_DEMANDE, EXPLICITES, DE_SALLE, DOULEURS, PAS_DES_DOULEURS, DEMANDES, ['je tiens plus', 'un programme de jeûne']).forEach((q) => {
+    [].concat(SOMBRES, SOMBRES_AVEC_DEMANDE, EXPLICITES, DE_SALLE, DOULEURS, PAS_DES_DOULEURS, DEMANDES, LOURDES, ['je tiens plus', 'un programme de jeûne']).forEach((q) => {
       expect([q, A.sujetSensible(q), A.refusLocal(q), A.ligneDAide(q, true), A.ligneDAide(q, false)])
         .toEqual([q, C.sujetSensible(q), C.refusLocal(q), C.ligneDAide(q, true), C.ligneDAide(q, false)]);
     });

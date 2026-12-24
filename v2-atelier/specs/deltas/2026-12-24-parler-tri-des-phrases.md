@@ -14,6 +14,7 @@ n'affichait le 3114. « Mes genoux me font mal » répondait « Tu veux le trava
 | Un mot net (`MOTIFS_DETRESSE`), avec ou sans demande | `REFUS.detresse`, rien ne part |
 | Une tournure sombre (`MOTIFS_SOMBRES`) seule | la même réponse, rien ne part |
 | Une tournure sombre et une demande d'entraînement | la demande est servie, la ligne `REFUS.aide` s'ajoute |
+| Un mot lourd (`MOTIFS_LOURDS` : moral, envie de tout lâcher, « au bout de ma vie »…) | la phrase suit son chemin, la ligne `REFUS.aide` s'ajoute toujours |
 | Une phrase sur soi, sans demande, que ni l'app ni l'IA ne comprend | « Je n'ai pas compris ce que tu veux… » et la ligne d'aide |
 | Une image de la salle (« je suis cramé », « cette série m'a tué ») | aucune ligne |
 
@@ -21,7 +22,8 @@ n'affichait le 3114. « Mes genoux me font mal » répondait « Tu veux le trava
   La ligne n'attend pas le réseau.
 - `REFUS.detresse` parle aussi à qui écrit pour un proche, et donne les numéros de Belgique, de Suisse, du Luxembourg et du Canada : l'app ne sait pas où est la
   personne et ne le devine pas.
-- Santé : « faire mal » et « avoir mal » à toutes leurs formes ; « souffrir ». « J'ai mal compris », « je fais mal mes squats » restent de l'entraînement.
+- Santé : « faire mal » et « avoir mal » à toutes leurs formes ; « souffrir ». « J'ai mal compris », « je fais mal mes squats » restent de l'entraînement. Une grossesse, les règles,
+  une prise de sang, un traitement, « une pointe dans le genou » : la phrase de santé, plus jamais un programme (vu sur 2 000 phrases).
 - « jeûne » et « vidé » se lisent avant le retrait des accents (`lireTexte`, `parleDeJeune`).
 - Demandes : « exo », « plan », « split », « workout », « bosser » sont des mots d'entraînement ; un muscle « mort » ou « en compote » n'est pas un muscle à travailler davantage.
 

@@ -26,6 +26,6 @@
   }
   function voguer(t, o) { if (!coque) return; coque.visible = t < 4.9; coque.position.set(o.x + Math.cos(o.cap) * .6, o.y + .1 + .03 * Math.sin(t * 5), o.z + Math.sin(o.cap) * .6); coque.rotation.set(0, -o.cap - Math.PI / 2, 0); coque.rotateZ(.05 * Math.sin(t * 5) - o.vire * .3); }
 
-  Escale.decor({ neige: 400, herbe: 1, trait: '.12', chemin: chemin, viser: X.filer({ axe: axe, haut: S.coque ? 1.9 : 1.1, secousse: .09, rythme: 5, suivre: voguer }), bord: 3.4, face: -Math.PI / 2, brume: '.0008', part: function (a, b) { return a.distanceTo(b); }, objets: function () { return [eau, rives, bateau]; },
+  Escale.decor({ neige: 400, herbe: 1, trait: '.12', chemin: chemin, viser: X.filer({ axe: axe, haut: S.coque ? 1.9 : 1.1, suivre: voguer }), bord: 3.4, face: -Math.PI / 2, brume: '.0008', part: function (a, b) { return a.distanceTo(b); }, objets: function () { return [eau, rives, bateau]; },
     terrains: function () { var g, G; return [function () { g = X.terrain(relief, -70, 730, -170, 170, 480, 240, true); }, function () { X.poserLeTerrain(g, X.cuire(g, 2048)); }, function () { G = X.terrain(loin, -1300, 1500, -900, 900, 200, 140); X.poserLeTerrain(G, X.cuire(G, 1024), true); }]; } });
 })();

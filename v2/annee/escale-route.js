@@ -51,6 +51,6 @@
     velo.visible = t < 4.6; velo.position.set(o.x - Math.cos(o.cap) * .15, o.y + 2.03, o.z - Math.sin(o.cap) * .15); velo.rotation.set(0, -o.cap - Math.PI / 2, 0); velo.rotateZ(-o.vire * .3); velo.rotateY(-o.vire * .25); if (roue) roue.children.forEach(function (q) { q.rotation.z = q.isInstancedMesh ? -o.x * .9 : 0; });
   }
 
-  Escale.decor({ neige: 400, herbe: 1, champs: 1, trait: '.12', chemin: chemin, viser: X.filer({ axe: axe, haut: 3.15, secousse: .02, suivre: rouler }), bord: 3.9, face: -Math.PI / 2, brume: '.0008', part: function (a, b) { return a.distanceTo(b); }, objets: function () { return [chaussee, bords, guidon]; },
+  Escale.decor({ neige: 400, herbe: 1, champs: 1, trait: '.12', chemin: chemin, viser: X.filer({ axe: axe, haut: 3.15, suivre: rouler }), bord: 3.9, face: -Math.PI / 2, brume: '.0008', part: function (a, b) { return a.distanceTo(b); }, objets: function () { return [chaussee, bords, guidon]; },
     terrains: function () { var g, G; return [function () { g = X.terrain(relief, -70, 730, -170, 170, 560, 260, true); }, function () { X.poserLeTerrain(g, X.cuire(g, 2048)); }, function () { G = X.terrain(loin, -1300, 1500, -900, 900, 200, 140); X.poserLeTerrain(G, X.cuire(G, 1024), true); }]; } });
 })();

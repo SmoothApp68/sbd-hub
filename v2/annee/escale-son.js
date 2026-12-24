@@ -1,5 +1,5 @@
-// LA BANDE SON DE L'ESCALE : fabriquée par le téléphone à partir des temps de la scène (aucun fichier). Le vent, un pas de plus en plus vif, une note plus haute à chaque fanion, l'accord
-// qui s'ouvre à l'arrivée. La même part dans la vidéo.
+// LA BANDE SON DE L'ESCALE : fabriquée par le téléphone à partir des temps de la scène (aucun fichier). Le vent, une note plus haute à chaque sortie, l'accord qui s'ouvre à
+// l'arrivée. La même part dans la vidéo.
 var SonEscale = (function () {
   var E = Escale, HZ = 24000, piste = null;
   function fabriquer() {
@@ -17,11 +17,9 @@ var SonEscale = (function () {
     function nappe(a, z, notes, v, f0, f1) { notes.forEach(function (n, j) { [-5, 5].forEach(function (x) { var o = O.createOscillator(), f = O.createBiquadFilter(), e = O.createGain(); o.type = 'sawtooth'; o.frequency.value = 440 * Math.pow(2, (n - 69) / 12); o.detune.value = x; f.type = 'lowpass'; f.frequency.setValueAtTime(f0, a); f.frequency.linearRampToValueAtTime(f1, z); e.gain.setValueAtTime(.0001, a); e.gain.linearRampToValueAtTime(v / (1 + j * .15), a + .7); e.gain.setValueAtTime(v / (1 + j * .15), Math.max(a + .7, z - .8)); e.gain.linearRampToValueAtTime(.0001, z); o.connect(f); f.connect(e); vers(e, .5); o.start(a); o.stop(z); }); }); }
     for (t = 0; t < D - 2; t += 1.5) souffle(t, 3, .06 * (.7 + .6 * h()), 300 + 400 * h(), 'bandpass', 1.3);
     nappe(0, E.ARRIVE + .3, [38, 50, 57, 62], .042, 400, 1900); nappe(E.ARRIVE - .1, D, [38, 50, 57, 62, 66, 69], .055, 2600, 1500);
-    // le pas, puis la course du compteur
-    for (t = E.ALLUME, i = 0; t < E.ARRIVE - .1; t += .5 - .25 * (t - E.ALLUME) / (E.ARRIVE - E.ALLUME), i++) { sourd(t, i % 2 ? .12 : .2, 110); souffle(t, .09, .05, 2200, 'bandpass'); }
-    // un fanion, une note plus haute que la précédente ; trop serrés, ils n'en font qu'une
+    // une sortie, une note plus haute que la précédente ; trop serrées, elles n'en font qu'une
     var gamme = [62, 64, 66, 69, 71], dernier = -1, l = E.coups(); l.forEach(function (x, k) { if (x - dernier < .07 && k < l.length - 1) return; dernier = x; var m = Math.round(k / Math.max(1, l.length - 1) * 14), n = gamme[m % 5] + 12 * Math.floor(m / 5); note(n, x, 1.5, .09, 'triangle'); note(n + 12, x, .7, .03, 'sine'); souffle(x, .12, .06, 3200, 'bandpass'); });
-    sourd(E.ARRIVE, .6, 130); souffle(E.ARRIVE, 1.6, .12, 4200, 'highpass'); [74, 78, 81, 86, 90].forEach(function (n, k) { note(n, E.ARRIVE + .11 * k, 2.4, .07, 'triangle'); });
+    sourd(E.ARRIVE, .25, 90); souffle(E.ARRIVE - .8, 3, .07, 1600, 'lowpass', 1); [74, 78, 81, 86, 90].forEach(function (n, k) { note(n, E.ARRIVE + .11 * k, 2.4, .07, 'triangle'); });
     piste = O.startRendering(); return piste;
   }
   return { fabriquer: fabriquer };

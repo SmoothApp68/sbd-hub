@@ -28,5 +28,15 @@
   "unitaires": [
    "tests/unit/v2-film-de-l-annee.test.js"
   ]
+ },
+ {
+  "nom": "rando-total-pendant-la-montee",
+  "fichier": "v2/annee/escale.js",
+  "ancien": "dit(ARRIVE - .1, .23",
+  "nouveau": "dit(ALLUME, .23",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-film-de-l-annee.test.js"
+  ]
  }
 ]

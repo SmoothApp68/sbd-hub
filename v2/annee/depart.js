@@ -30,7 +30,8 @@
   };
   // la montée des tractions se pose au milieu des deux, ou fait à elle seule le film d'une année au poids du corps ; l'escale (le cardio dehors) aussi se pose au milieu
   var MONTEE = ['ascension-decor', 'ascension', 'ascension-son'];
-  function scenes(f) { var m = f.montee || f.genre === 'tractions'; return SCENES[f.genre](f).concat(f.escale ? ['escale', 'escale-' + f.escale.decor, 'escale-son'] : [], m ? MONTEE : [], m || f.escale ? ['montage'] : [], 'lecteur').map(function (n) { return '/annee/' + n + '.js'; }); }
+  // `bourgeons` : les nuages de la montée et ceux de la montagne
+  function scenes(f) { var m = f.montee || f.genre === 'tractions'; return SCENES[f.genre](f).concat(m || f.escale && f.escale.decor === 'montagne' ? 'bourgeons' : [], f.escale ? ['escale', 'escale-' + f.escale.decor, 'escale-son'] : [], m ? MONTEE : [], m || f.escale ? ['montage'] : [], 'lecteur').map(function (n) { return '/annee/' + n + '.js'; }); }
   document.getElementById('quitter').addEventListener('click', function () { window.versLApp('fermer'); });
   window.addEventListener('message', function recevoir(e) {
     if (e.source !== hote || !e.data || e.data.film !== 'faits') return; window.removeEventListener('message', recevoir);

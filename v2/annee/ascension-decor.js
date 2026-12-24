@@ -21,14 +21,10 @@ var Decor = (function () {
   function ajouter(parent, g, m, ordre) { var x = new THREE.Mesh(g, m); x.frustumCulled = false; x.renderOrder = ordre || 0; parent.add(x); return x; }
   function inst(g, n, attr) { var i = new THREE.InstancedBufferGeometry(); i.index = g.index; Object.keys(g.attributes).forEach(function (k) { i.setAttribute(k, g.attributes[k]); }); Object.keys(attr).forEach(function (k) { i.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(attr[k][0]), attr[k][1])); }); i.instanceCount = n; return i; }
 
-  // ── les bruits, tirés d'une graine : tB (bruit simple), tN (des bourgeons de nuage : hauteur) ──
+  // ── les bruits, tirés d'une graine : tB (bruit simple), tN (les bourgeons des nuages, bourgeons.js) ──
   function bruits() {
     var n = 128, d = new Uint8Array(n * n * 4), i; for (i = 0; i < d.length; i++) d[i] = h() * 255; U.tB.value = tex(d, n);
-    var x, y, m = 256, o = new Uint8Array(m * m * 4), H = new Float32Array(m * m);
-    [[7, .56], [15, .27], [33, .13], [71, .06]].forEach(function (oc) { var g = oc[0], P = [], a, b; for (a = 0; a < g * g; a++) P.push([h(), h(), .75 + .5 * h()]);
-      for (y = 0; y < m; y++) for (x = 0; x < m; x++) { var fx = x / m * g, fy = y / m * g, ix = fx | 0, iy = fy | 0, best = 9; for (a = -1; a < 2; a++) for (b = -1; b < 2; b++) { var q = P[((iy + b + g) % g) * g + (ix + a + g) % g], u = ix + a + q[0] - fx, v = iy + b + q[1] - fy, e = (u * u + v * v) * q[2]; if (e < best) best = e; } H[y * m + x] += oc[1] * (1 - Math.min(1, best * 1.15)); } });
-    // la hauteur, et sa pente sur les deux axes : la lumière des nuages se lit d'un coup, sans marches
-    for (y = 0; y < m; y++) for (x = 0; x < m; x++) { i = y * m + x; var px = H[y * m + (x + 1) % m] - H[y * m + (x + m - 1) % m], py = H[((y + 1) % m) * m + x] - H[((y + m - 1) % m) * m + x], b8 = function (v) { return Math.max(0, Math.min(255, Math.round(127.5 + v * m / 2 / 40 * 127.5))); }; o[4 * i] = Math.min(255, H[i] * 262); o[4 * i + 1] = b8(px); o[4 * i + 2] = b8(py); o[4 * i + 3] = 255; } U.tN.value = tex(o, m, true);
+    U.tN.value = Bourgeons(h);
   }
   function tex(d, n, mip) { var t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.generateMipmaps = !!mip; t.anisotropy = mip ? 4 : 1; t.needsUpdate = true; return t; }
 

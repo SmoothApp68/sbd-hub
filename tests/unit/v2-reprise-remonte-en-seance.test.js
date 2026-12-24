@@ -54,13 +54,12 @@ const vue = (h, faites, o) => { const v = jouer(h, RETOUR, faites, o); return [v
 
 describe('la première série de la reprise décide de la suite de la séance', () => {
   test('la question suit la première série, sous le motif de la reprise quand aucun autre ne la pose ; jamais deux fois', () => {
-    const muet = (n) => ({ reserve: { lancement: R.LANCEMENT_RESERVE, passes: { x: Array.from({ length: n }, (_, i) => ({ jour: plusJours('2026-11-01', i), effort: i === 0 ? { ressenti: 'reste_2' } : null })) } } });
     expect([jouer(HUIT, RETOUR, [[80, 8]]).x.serieReserve, jouer(HUIT, RETOUR, [[80, 8], [80, 8]]).x.serieReserve]).toEqual([0, 0]);
-    const motifs = [1, 2, 3, 4, 5, 6].map((n) => jouer(HUIT, RETOUR, [[80, 8]], muet(n)).x.questionReserve);
-    expect(motifs.slice(0, 5).every((m) => m !== null)).toBe(true);
-    expect(motifs).toContain('reprise');
+    // Le calage de la question est fini (la première séance a plus de six semaines). `notees` : les réponses des séances d'avant.
+    const motif = (notees) => jouer(HUIT, RETOUR, [[80, 8]], { reserve: { lancement: R.LANCEMENT_RESERVE, passes: { x: notees.map((n, i) => ({ jour: plusJours('2026-10-15', 5 * i + 5), effort: n ? { ressenti: 'reste_2' } : null })) } } }).x.questionReserve;
+    expect([motif([1, 1, 1]), motif([1, 1, 1, 1])]).toContain('reprise');
     // Cinq séances de suite sans réponse : le silence de l'exercice vaut aussi pour la reprise.
-    expect(motifs[5]).not.toBe('reprise');
+    expect([motif([1, 0, 0, 0, 0, 0]), motif([1, 1, 0, 0, 0, 0, 0])]).not.toContain('reprise');
   });
   test('DISCRIMINANT — « 3 ou + » : la marche suivante de la table, pas la charge d’avant', () => {
     expect(vue(HUIT, [[80, 8, 'reste_3_plus']])).toEqual([[null, 90, 80], '80 kg × 8, il t’en restait 3 ou plus : je remonte ta série 2 à 90 kg, vise 6 à 8.']);

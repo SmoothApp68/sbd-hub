@@ -3864,8 +3864,9 @@
   var decouvrir = null;
   function vueDecouvrir() {
     if (!decouvrir || decouvrir.etat !== 'ok') return { etat: decouvrir ? decouvrir.etat : 'charge', message: decouvrir && decouvrir.message, surReessayer: reessayerLEcran };
-    var maintenant = new Date();
+    var maintenant = new Date(), parNom = exercicesParNom();
     return { etat: 'ok', cartes: decouvrir.lignes.map(function (x) {
+      var noms = (x.exercices || []).map(function (e) { return e.nom; });
       var n = x.nb_exercices, d = x.duree_min;
       var resume = [n ? n + (n > 1 ? ' exercices' : ' exercice') : null, typeof d === 'number' ? Modele.dureeEnMinutes(d) : null].filter(Boolean).join(' · ');
       return { pseudo: x.pseudo, couleur: Social.couleurDuBlason(x.pseudo), quand: Modele.quand(x.debut, maintenant),
@@ -3875,6 +3876,10 @@
         }),
         suivi: decouvrir.suivis[x.user_id] || null,
         surProfil: function () { allerAmi(x.pseudo); },
+        surCopier: noms.some(function (nom) { return !!parNom[nom]; }) ? function () {
+          var c = copieDepuisLesNoms(noms, parNom);
+          ouvrirCopieDeSeance(c.lignes, x, x.pseudo, c.inconnus);
+        } : null,
         surSuivre: function () {
           decouvrir.suivis[x.user_id] = 'Tu le suis';
           poserGesteSocial({ geste: Social.GESTES.SABONNER, autre: x.user_id, pseudo: x.pseudo, prive: false, niveau: null });
@@ -4196,15 +4201,19 @@
           }
           return ligne;
         });
-        // social 3 — « En faire une routine » : seulement si la base rend la structure de cette séance (un mutuel, terminée, non privée)
-        // et que la fonction existe (sinon `null` : le lien ne s'affiche pas). Une erreur ici ne coûte que le lien.
+        // « Copier la séance » : seulement si la base rend la structure de cette séance (un mutuel, terminée, non privée) et que la fonction
+        // existe (sinon `null` : pas de bouton). Une erreur ici ne coûte que le bouton.
         try {
           var structure = await Donnees.socialStructureSeance(s.session_id);
           if (social.ami !== a || a.choisi !== jour) return;
-          if (structure && Routines.structureDepuisLignesSociales(structure, { titre: s.titre, exercices: local.exercices })) {
-            a.resume.surEnFaireUneRoutine = function () { ouvrirApercuRoutineSociale(structure, s, a.profil); };
+          var connue = function (l) { return !!l && !!index[l.exercise_slug]; };
+          var aCopier = (structure || []).filter(connue);
+          if (Routines.structureDepuisLignesSociales(aCopier, { titre: s.titre, exercices: local.exercices })) {
+            var inconnus = (structure || []).filter(function (l) { return !connue(l); }).map(function (l) { return Modele.nommer(index, l.exercise_slug); })
+              .filter(function (n, i, t) { return t.indexOf(n) === i; });
+            a.resume.surCopier = function () { ouvrirCopieDeSeance(aCopier, s, a.profil.pseudo || '', inconnus); };
           }
-        } catch (e2) { /* pas de lien */ }
+        } catch (e2) { /* pas de bouton */ }
       } else {
         a.resume.detailCache = 'Le détail des exercices se voit quand vous vous suivez l’un l’autre.';
       }
@@ -6461,10 +6470,12 @@
   // raccourcie de la routine (`Moteur.appliquerRaccourci`) ; la routine, elle,
   // ne change jamais (ECRAN-SAISIE §6.3).
   // 84 — commencer passe d'abord par la question de l'autre appareil.
-  function demarrerSeance(routine, raccourci) {
-    return avantDeCommencer(function () { return creerSeance(routine, raccourci); });
+  function demarrerSeance(routine, raccourci, gestes) {
+    return avantDeCommencer(function () { return creerSeance(routine, raccourci, gestes); });
   }
-  async function creerSeance(routine, raccourci) {
+  // `routine` sans identifiant : une séance copiée (« Copier la séance »). Elle n'est comparée à aucune routine. `gestes` : ceux du départ.
+  async function creerSeance(routine, raccourci, gestes) {
+    var enregistree = routine && routine.id ? routine : null;
     // Semaine de mesure planifiée : ses paris se posent à sa première séance, avant toute série (une fois, dédoublonnés par `debut`).
     var T = testDesCartes(), auj = jourDuJour();
     if (T && T.debut <= auj && T.fin >= auj) await poserLesParisDeTest(T);
@@ -6500,10 +6511,11 @@
       titre: routine ? routine.nom : null,
       routine: depart,
       // Ce que la routine prévoit AUJOURD'HUI, avant tout raccourci : la seule mesure d'une séance écourtée (`Equilibres`).
-      prevu: Equilibres.prevuDeLaRoutine(routine, catalogueIndexe()),
-      routineDepart: routine,
+      prevu: Equilibres.prevuDeLaRoutine(enregistree, catalogueIndexe()),
+      routineDepart: enregistree,
       idSerie: uuid
     });
+    (gestes || []).forEach(function (g) { seance = Seance.noterGeste(seance, g); });
     if (ajoutes.mentions.length) {
       // Un ajout que le raccourci a retiré n'a plus de ligne : sa mention tombe avec lui.
       var nAjouts = ajoutes.mentions.length, debutAjouts = (servie.exercices || []).length - nAjouts;
@@ -17322,14 +17334,16 @@
   // reçoivent son identifiant. Le coach se tait en « Juste un carnet » : aucun planning n'est lu.
   // Le widget la lit aussi pour les jours qui viennent : `laSeanceDuJour(date)` est la même règle, `laSeanceDAujourdhui` l'applique à maintenant.
   function laSeanceDAujourdhui() { return laSeanceDuJour(new Date()); }
-  function laSeanceDuJour(date) {
+  // `seances` : celles de l'appareil, ou elles et une de plus (« Copier la séance » demande ce qui suivrait).
+  function laSeanceDuJour(date, seances) {
+    var faites = seances || local.seances;
     if (!Moteur.coachSeTait(profil && profil.intention)) {
       var jour = Moteur.jourCivil(date);
-      var id = Deraille.routineDuJour(Deraille.etatDepuisLignes(local.semaineChoix || [], jour), Routines.enService(routines), local.seances, jour);
+      var id = Deraille.routineDuJour(Deraille.etatDepuisLignes(local.semaineChoix || [], jour), Routines.enService(routines), faites, jour);
       var r = id ? routines.filter(function (x) { return x.id === id; })[0] : null;
       if (r) return { routine: r, derniere: null };
     }
-    return Routines.routineSuivante(routines, local.seances, dossiersOrdonnes());
+    return Routines.routineSuivante(routines, faites, dossiersOrdonnes());
   }
   // Les dossiers dont l'ordre est voulu : celui que le coach a construit, puis ceux d'un bloc en cours (`dossiersDeProgramme`).
   function dossiersOrdonnes() {
@@ -20328,24 +20342,14 @@
   }
 
   function rendreApercuEnRoutine() {
+    if (enRoutine.social) return rendreApercuDeLaCopie();
     var index = catalogueIndexe();
     Rendu.rendreApercuRoutine($('feuille-contenu'), {
       nom: enRoutine.nom,
       dossier: enRoutine.dossier,
       erreur: enRoutine.erreur,
-      // social 3 — la routine d'un mutuel : un titre, une aide et un bouton à elle ; un exercice absent de MA salle est signalé.
-      titre: enRoutine.social ? 'En faire une routine' : undefined,
-      aide: enRoutine.social ? 'Tu pourras tout modifier ensuite, comme toute routine.' : undefined,
-      libelleCreer: enRoutine.social ? 'Enregistrer la routine' : undefined,
-      lignes: enRoutine.structure.exercices.map(function (e, i) {
-        var ligne = { nom: Modele.nommer(index, e.exercise_slug), series: e.series,
-                      repos: e.repos_cible_s, origine: e.repos_origine };
-        var hors = enRoutine.social ? horsDuMateriel(Modele.indexerExercices(local.exercices)) : null;
-        if (hors && hors(e.exercise_slug)) {
-          ligne.manque = manqueDeMaSalle(e.exercise_slug);
-          ligne.surChanger = function () { changerExerciceDeLApercu(i); };
-        }
-        return ligne;
+      lignes: enRoutine.structure.exercices.map(function (e) {
+        return { nom: Modele.nommer(index, e.exercise_slug), series: e.series, repos: e.repos_cible_s, origine: e.repos_origine };
       }),
       surNom: function (v) { enRoutine.nom = v; },
       surDossier: function () {
@@ -20388,21 +20392,82 @@
     };
   }
 
-  // ══ social 3 — « EN FAIRE UNE ROUTINE » depuis la séance d'un mutuel ═══════════════════════════════════════════════════════
+  // ══ « COPIER LA SÉANCE » (24/12/2026, SOCIAL-V1 delta ; maquette `maquette-copier-24-12`, « Oui, code-le » d'Aurélien) ══
   //
-  // La structure vient de `social_structure_seance` (sans aucune charge) ; elle passe par `Routines.structureDepuisLignesSociales` (la porte :
-  // séries de travail seulement) puis par le chemin de ma séance : l'aperçu (`rendreApercuEnRoutine`), `brouillonDeStructure`,
-  // `Routines.valider`, `Routines.enregistrer`, `ouvrirRoutine`. Les charges viennent du moteur (`planDeSeance`) ; un exercice jamais fait suit la
-  // règle de la première fois. Rien n'est écrit chez l'auteur de la séance, et la routine ne garde aucun lien vivant avec elle.
-  async function ouvrirApercuRoutineSociale(lignes, s, profilAmi) {
+  // UN geste, deux portes : la séance d'un mutuel (`social_structure_seance`, sans aucune charge) et une séance de Découvrir (la liste et l'ordre seulement : le nombre
+  // de séries est celui que le coach donne à un exercice ajouté, `seriesDeDepartPour`). La structure passe par `Routines.structureDepuisLignesSociales` (la porte : séries
+  // de travail seulement) ; l'aperçu montre MES charges, lues sur le plan de la séance que ça donnerait (`lireLApercu`). « Commencer » démarre une séance sans
+  // routine, « Garder en routine » suit le chemin de ma séance (`creerRoutineDepuisSeance`). Rien n'est écrit chez l'auteur, et il n'est pas prévenu.
+  // `s` : `{ titre, debut }` ; `inconnus` : les exercices que mon catalogue n'a pas, dits et laissés de côté (jamais devinés).
+  async function ouvrirCopieDeSeance(lignes, s, auteur, inconnus) {
     if (etatRoutines.code !== 'ok') await chargerRoutines();
-    var auteur = (profilAmi && (profilAmi.prenom || profilAmi.pseudo)) || '';
     var st = Routines.structureDepuisLignesSociales(lignes, { titre: s.titre || 'Séance', auteur: auteur, exercices: local.exercices,
       routines: routines, existants: nomsReserves() });
     if (!st) return;
-    enRoutine = { ligne: null, structure: st, nom: st.nom, dossier: null, erreur: '', social: { auteur: auteur, debut: s.debut } };
-    rendreApercuEnRoutine();
+    enRoutine = { ligne: null, structure: st, nom: st.nom, dossier: null, erreur: '', place: null, inconnus: inconnus || [], social: { auteur: auteur, debut: s.debut } };
+    rendreApercuDeLaCopie();
     ouvrirVoile($('feuille-seance'));
+  }
+  // Ce que je peux copier d'une séance de Découvrir, qui ne rend que des NOMS : le nom exact du catalogue, porté par un seul exercice ; sinon l'exercice est inconnu.
+  function copieDepuisLesNoms(noms, parNom) {
+    var lignes = [], inconnus = [];
+    (noms || []).forEach(function (nom) {
+      var slug = parNom[nom];
+      if (!slug) { inconnus.push(nom); return; }
+      for (var k = 0, n = seriesDeDepartPour(slug); k < n; k++) lignes.push({ exercise_slug: slug, rang: lignes.length + 1, type_serie: 'travail', reps: null });
+    });
+    return { lignes: lignes, inconnus: inconnus };
+  }
+  function exercicesParNom() {
+    var par = {};
+    (local.exercices || []).forEach(function (e) { if (e && e.nom) par[e.nom] = Object.prototype.hasOwnProperty.call(par, e.nom) ? null : e.slug; });
+    return par;
+  }
+  // La séance que la copie donnerait : une routine jamais enregistrée (aucun identifiant).
+  function routineDeLaCopie() { return brouillonDeStructure(enRoutine.structure, enRoutine.nom, null); }
+  // « À la place de Haut B » ou « En plus » : la question ne se pose que si le coach parle, qu'une séance suit, et que des muscles se croisent (`Deraille`).
+  function questionDeMaCopie(copie) {
+    if (Moteur.coachSeTait(profil && profil.intention) || etatRoutines.code !== 'ok') return null;
+    var suivante = laSeanceDAujourdhui();
+    if (!suivante) return null;
+    var maintenant = new Date();
+    var apres = laSeanceDuJour(maintenant, (local.seances || []).concat([{ routine_id: suivante.routine.id, debut: maintenant.toISOString() }]));
+    return Deraille.questionDeLaCopie({ copie: copie.exercices, suivante: suivante.routine,
+      ensuite: apres && apres.routine.id !== suivante.routine.id ? apres.routine : null,
+      volume: faits.semaineDuProgramme(corpus(), jourDuJour(), null).volume, catalogue: catalogueIndexe() });
+  }
+  function rendreApercuDeLaCopie() {
+    var copie = routineDeLaCopie(), index = catalogueIndexe(), muet = Moteur.coachSeTait(profil && profil.intention);
+    var visees = muet ? [] : lireLApercu(Object.assign({}, copie, { id: 'apercu-de-la-copie',
+      exercices: copie.exercices.map(function (e, i) { return Object.assign({}, e, { id: 'apercu-' + i }); }) }), {}, Widget.viseeDeLExercice);
+    var t = tempsDeLaRoutine(copie), hors = horsDuMateriel(Modele.indexerExercices(local.exercices));
+    var q = questionDeMaCopie(copie);
+    var aLaPlace = q ? (enRoutine.place === null ? q.conseil === 'place' : enRoutine.place) : false;
+    var reponse = function (cle, place) {
+      return { libelle: q[cle].libelle, sous: [q.conseil === cle ? 'Conseil du coach.' : null, q[cle].sous].filter(Boolean).join(' '), choisi: aLaPlace === place,
+               surChoix: function () { enRoutine.place = place; rendreApercuDeLaCopie(); } };
+    };
+    Rendu.rendreApercuDeLaCopie($('feuille-contenu'), {
+      titre: enRoutine.nom,
+      intro: (muet ? 'Ses exercices, sans ses charges.' : 'Ses exercices, tes charges.') + (t ? ' ' + t.texte + '.' : ''),
+      inconnus: enRoutine.inconnus.length ? 'Pas dans ton catalogue, laissé de côté : ' + enRoutine.inconnus.join(', ') + '.' : '',
+      lignes: copie.exercices.map(function (e, i) {
+        var n = e.series.length;
+        return { nom: Modele.nommer(index, e.exercise_slug), series: n + ' ' + Modele.pluriel(n, 'série') + (e.groupe_superset === null || e.groupe_superset === undefined ? '' : ' · superset'),
+                 visee: muet ? '' : (derniereSeanceDe(e.exercise_slug) === null ? 'première fois' : visees[i] || ''),
+                 manque: hors && hors(e.exercise_slug) ? manqueDeMaSalle(e.exercise_slug) : null,
+                 surChanger: function () { changerExerciceDeLApercu(i); } };
+      }),
+      question: q ? { texte: q.texte, choix: [reponse('place', true), reponse('plus', false)] } : null,
+      erreur: enRoutine.erreur,
+      surCommencer: function () {
+        enRoutine = null;
+        fermerVoile();
+        demarrerSeance(copie, null, aLaPlace ? [{ geste: Modele.A_LA_PLACE, routine: q.routine }] : []);
+      },
+      surGarder: creerRoutineDepuisSeance,
+      surAnnuler: function () { enRoutine = null; fermerVoile(); }
+    });
   }
   // Ce qui manque à MA salle pour cet exercice, en deux mots : le matériel, ou la barre de traction (la règle du prédicat `horsDuMateriel`).
   function manqueDeMaSalle(slug) {
@@ -20419,12 +20484,12 @@
     var presents = enRoutine.structure.exercices.map(function (x) { return x.exercise_slug; });
     var choix = function (f) {
       return { nom: Modele.nommer(index, f.slug), fait: f.fait, ecarte: f.ecarte, deja: f.deja_dans_la_seance, habitude: f.habitude,
-               surChoisir: function () { e.exercise_slug = f.slug; rendreApercuEnRoutine(); } };
+               surChoisir: function () { e.exercise_slug = f.slug; rendreApercuDeLaCopie(); } };
     };
     Rendu.rendreFeuilleMachinePrise($('feuille-contenu'), {
       titre: 'Changer', nom: Modele.nommer(index, e.exercise_slug), tard: null,
       freres: freresDe(e.exercise_slug, presents).map(choix), cousins: cousinsDe(e.exercise_slug, presents).map(choix),
-      surAnnuler: rendreApercuEnRoutine
+      surAnnuler: rendreApercuDeLaCopie
     });
   }
   // Le fait de la première séance : « Routine créée depuis la séance de Léo du 3 nov. » — UNE fois, un drapeau local (aucune colonne).
@@ -20448,6 +20513,11 @@
       if (t) origineMontree = { seance: seance.id, texte: t };
     }
     var texte = seance && origineMontree && origineMontree.seance === seance.id ? origineMontree.texte : '';
+    // « Copier la séance », à la place d'une séance du programme : dit tant que la séance dure.
+    if (!texte && seance && !seance.routine_id && !enEdition()) {
+      var tenue = Modele.routineTenue(seance), r = tenue ? routines.filter(function (x) { return x.id === tenue; })[0] : null;
+      if (r) texte = 'À la place de ' + Deraille.nomCourt(r.nom) + '.';
+    }
     noeud.textContent = texte;
     noeud.hidden = !texte;
   }
@@ -23947,7 +24017,7 @@
     // commencée. La carte s'affiche s'il y a une question OU un choix.
     var faitsDeLaSemaine = Deraille.choixDeLaSemaine({
       lignes: local.semaineChoix || [], jour: jour, routines: e.routines, catalogue: e.catalogue,
-      seances: e.seances, enCours: seance && seance.routine_id || null });
+      seances: e.seances, enCours: Modele.routineTenue(seance) });
     vue.faits = faitsDeLaSemaine.map(function (f) {
       return { cle: f.cle, choix: f.choix, phrase: f.phrase, ajouts: f.ajouts, annulable: f.annulable,
                surAnnuler: function () {

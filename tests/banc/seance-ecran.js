@@ -20199,6 +20199,28 @@ const SETS_IMPORTES = [
       !/Bientôt/.test(await texte('#social-ami')), JSON.stringify(c1));
     await mesurer('profil mutuel');
 
+    // ── C ter (24/12/2026). « COPIER LA SÉANCE » : l'aperçu (ses exercices, ses séries de travail, jamais ses charges), puis « Commencer » : une séance à moi, sans
+    // routine, avec ses trois séries (sa chauffe reste chez lui). Sans série faite, « Abandonner » ne laisse rien.
+    await page.click('#social-ami .s-copier');
+    await attendreQue(async () => /Ses exercices/.test(await texte('#feuille-contenu')));
+    const copieVue = await texte('#feuille-contenu');
+    ok('[social] « Copier la séance » d’un mutuel : son titre et son pseudo, trois séries de travail, aucune de ses charges',
+      /Bas du corps \(leo\)/.test(copieVue) && /3 séries/.test(copieVue) && !/100\skg × 10/.test(copieVue) &&
+        /Commencer/.test(copieVue) && /Garder en routine/.test(copieVue), copieVue);
+    await mesurer('aperçu de la copie');
+    await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu button')).filter((b) => b.textContent === 'Commencer')[0].click());
+    await attendreQue(async () => JSON.stringify(await visible()) === '["vue-seance"]');
+    const copiee = await brouillonPose();
+    ok('[social] « Commencer » : ma séance porte ses exercices et trois séries à faire, sans routine attachée, sans charge écrite',
+      !!copiee && copiee.titre === 'Bas du corps (leo)' && copiee.routine_id === null && copiee.exercices.length === 1 && copiee.exercices[0].exercise_slug === 'squat-barre' &&
+        copiee.exercices[0].series.filter((x) => x.type_serie === 'travail').length === 3 && copiee.exercices[0].series.every((x) => !x.charge_kg && !x.reps),
+      JSON.stringify(copiee));
+    await page.click('#bandeau-seance .bandeau-fin');
+    await cliquerAbandon();
+    await confirmerAbandon();
+    await attendreQue(async () => (await visible()).indexOf('vue-seance') < 0);
+    await aller('/a/leo');
+
     // ── C bis (244). « ACCEPTER » REJOUÉ : la demande est acceptée côté base, la réponse est perdue, l'app est rechargée ;
     // au rejeu, le déclencheur refuse accepte → accepte (« modification refusée ») : c'est FAIT, pas un refus.
     const journalAvant244 = S.journal.length;

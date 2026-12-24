@@ -490,6 +490,16 @@
   function estTravail(serie) { return estTravailOuEssai(serie) && !estEssaiRate(serie); }
   // 24/12/2026 — UNE LIGNE DE TRAVAIL N'EST PAS TOUJOURS DU TRAVAIL FAIT : `estTravail` dit le RÔLE de la ligne (la routine, la grille et le coach la lisent, 0 rep compris : c'est un essai),
   // `compteAuVolume` dit si elle compte dans ce qui a été fait. Une série à 0 rep n'en est pas : trois tractions à 0 comptaient trois séries de dos. Du temps passé (une tenue, le cardio) ou des reps vides : inchangés.
+  // LA SÉANCE DU PROGRAMME QU'UNE SÉANCE A TENUE (24/12/2026, SOCIAL-V1 delta « Copier la séance ») : sa routine, sinon celle qu'une séance copiée remplace (le geste
+  // `a_la_place`), sinon `null`. Pour « qu'est-ce qui suit ? » et « cette séance a-t-elle eu lieu ? » seulement. Ce qui se compare à la routine (écarts, zone,
+  // statistiques) lit `routine_id` : la séance copiée n'a pas ses exercices.
+  var A_LA_PLACE = 'a_la_place';
+  function routineTenue(s) {
+    if (!s) return null;
+    if (s.routine_id) return s.routine_id;
+    var g = (Array.isArray(s.gestes) ? s.gestes : []).filter(function (x) { return !!x && x.geste === A_LA_PLACE && !!x.routine; })[0];
+    return g ? g.routine : null;
+  }
   function compteAuVolume(serie) { return estTravail(serie) && (lireNombre(serie.reps) !== 0 || lireNombre(serie.duree_s) > 0); }
   // 23/12/2026 — LE RANG D'UNE SÉRIE EN MOTS, pour l'écran verrouillé : « série 3 sur 5 » (les séries de travail, comme le numéro de la
   // grille), « échauffement 1 sur 2 », « dégressive ».
@@ -5003,7 +5013,7 @@
     estTravailPrevuAvecReculs: estTravailPrevuAvecReculs,
     serieLaPlusLourde: serieLaPlusLourde,
     estTravailOuEssai: estTravailOuEssai,
-    compteAuVolume: compteAuVolume,
+    compteAuVolume: compteAuVolume, A_LA_PLACE: A_LA_PLACE, routineTenue: routineTenue,
     estEssaiRate: estEssaiRate,
     estTest: estTest,
     estRecul: estRecul,

@@ -38,7 +38,7 @@ coupure (`coupureDuRetour().avant`). Aucune colonne.
   dose vaut pour tous) : elle n'est plus lue, et la réponse suivante ne la réécrit pas.
 - **La prudence** porte une liste, `prudence.douces` (`[{ depuis, arret }]`, un « Oui » par arrêt, `Moteur.doucesDe`) ; la prudence figée d'une séance
   d'avant ce jour (`douceDepuis`, `douceArret`, relue d'un brouillon) reste lue.
-- **Le moteur** lit un épisode par « Oui » (`repriseEnMarches` ← `episodeEnMarches` ; aucune borne entre deux épisodes : les séances de reprise ne votent pas, la charge d'avant reste la même, et 6 000 vies tirées au hasard donnent les mêmes consignes avec ou sans) : les séances de CHAQUE reprise
+- **Le moteur** lit un épisode par « Oui » (`repriseEnMarches` ← `episodeEnMarches`), du plus ancien au plus récent, EN UNE PASSE : chaque épisode s'arrête au retour suivant, et la consigne de sa séance de retour se rejoue avec CE « Oui » seulement, sur un historique où les reprises d'avant sont déjà marquées (avec tous les « Oui », elles se reliraient une seconde fois sur des séances déjà neutres ; et le calcul doublerait à chaque « Oui » de l'année : trouvé en rejouant des vies entières, 17 minutes au lieu de 8 pour une vie à deux « Oui ») : les séances de CHAQUE reprise
   restent des séances de reprise, elles ne votent pas. L'épisode qui vaut est celui du dernier « Oui » qui a un retour pour cet exercice.
 
 Le tableau devient : au second retour, sans réponse, « Non » ou « Oui », 90 kg × 8 (la part du second arrêt lue sur 100 kg, une seule baisse), puis 100 kg.

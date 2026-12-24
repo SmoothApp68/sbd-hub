@@ -148,7 +148,7 @@ describe('Faits.recapDeLaSeance — le récap lit la charge effective', () => {
   test('⚠️ DISCRIMINANT — une pesée de six mois compte, et l’écran dit laquelle (avant le 23/12/2026 : 0 dès le 14e jour)', () => {
     const r = faits.recapDeLaSeance(corpus([{ date: '2026-06-01', poids_kg: 80 }]), SEANCE);
     expect([r.volume_kg, r.non_comptees]).toEqual([2600, 0]);
-    expect(M.phraseDeLaPesee(r.pesee_loin)).toMatch(/^Tes séries au poids du corps comptent avec ta pesée du 1er.juin( 2026)?\.$/);
+    expect(M.phraseDeLaPesee(r.pesee_loin)).toMatch(/^Tes séries au poids du corps comptent avec ta pesée du 1er.juin(.2026)?\.$/);
     expect(M.phraseDeLaPesee(new Date(new Date().getFullYear(), 11, 17))).toMatch(/ta pesée du 17.déc\.$/);   // « déc. » finit déjà la phrase
   });
   test('⚠️ l’exemple d’Aurélien : pesé le lendemain et un an avant, la séance lit celle du lendemain', () => {

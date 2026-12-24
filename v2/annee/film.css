@@ -1,0 +1,36 @@
+/* LE FILM DE L'ANNÉE : son lecteur. Une feuille à part, chargée seulement dans son document (`iframe.srcdoc`, /js/annee-film.js). */
+@font-face{font-family:"Barlow Condensed";font-weight:800;src:url(/fonts/barlow-condensed-800.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(/fonts/barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;src:url(/fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;src:url(/fonts/barlow-600.woff2) format("woff2")}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#050506;color:#f4f1ea;font:500 16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#cadre{position:fixed;inset:0;margin:auto;max-width:calc(100dvh * .5625);overflow:hidden;background:#050506}
+#c{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;transition:opacity .35s}
+#zone{position:absolute;inset:0;touch-action:none}
+#barres{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;gap:4px;transition:opacity .25s;pointer-events:none}
+#barres i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.26);overflow:hidden}
+.trait{display:block;height:100%;width:100%;background:#fff;transform:scaleX(0);transform-origin:0 0}
+.coin{position:absolute;top:calc(env(safe-area-inset-top) + 18px);display:flex;transition:opacity .25s}
+#quitter{left:6px;z-index:2}
+#haut{right:6px}
+#note{position:absolute;left:20px;right:20px;bottom:10.5%;margin:0;text-align:center;font-size:14px;line-height:1.35;color:rgba(255,255,255,.86);text-shadow:0 1px 6px #000,0 0 2px #000;pointer-events:none;transition:opacity .25s}
+button{font:600 17px Barlow,system-ui,sans-serif;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid #ffb545;outline-offset:2px}
+.rond{width:48px;height:48px;display:grid;place-items:center}
+.rond svg{width:23px;height:23px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 3px rgba(0,0,0,.7))}
+.voile{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding:24px 20px calc(env(safe-area-inset-bottom) + 28px);background:linear-gradient(transparent 30%,rgba(3,3,4,.86) 78%)}
+[hidden]{display:none!important}
+.voile h1{font:800 46px/1 "Barlow Condensed",system-ui,sans-serif;margin:0}
+.voile p{margin:0 0 8px;color:rgba(255,255,255,.78)}
+.gros,.fin{min-height:54px;border-radius:14px}
+.gros{background:#ffb545;color:#15100a}
+.fin{background:rgba(255,255,255,.13);color:#fff}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#choix{display:grid;gap:10px}
+.jauge{height:4px;border-radius:2px;background:rgba(255,255,255,.2);overflow:hidden}
+.jauge .trait{background:#ffb545}
+#fin{background:linear-gradient(transparent 78%,rgba(3,3,4,.86) 92%);pointer-events:none}
+#fin>*{pointer-events:auto}
+.muet #barres,.muet .coin,.muet #note{opacity:0}
+small{color:rgba(255,255,255,.7);font-size:14px}

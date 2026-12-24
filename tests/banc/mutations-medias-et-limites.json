@@ -2,8 +2,8 @@
   {
     "nom": "M-la-video-en-plan-ne-reprend-pas",
     "fichier": "v2/js/app.js",
-    "ancien": "if (aReduire.length) reprendreLesVideos(aReduire)",
-    "nouveau": "if (false) reprendreLesVideos(aReduire)",
+    "ancien": "if (aReduire.length) reprendreLesReductions(",
+    "nouveau": "if (false) reprendreLesReductions(",
     "banc": "aucun",
     "unitaires": [
       "tests/unit/v2-medias-qui-attendent.test.js"

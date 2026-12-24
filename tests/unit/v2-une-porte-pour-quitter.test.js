@@ -71,15 +71,17 @@ describe('une fenêtre qui n’a pas la main ne quitte rien, ne coche rien', () 
 });
 
 describe('ce qui attend survit au départ', () => {
-  test('⚠️ une séance passée en correction est gardée avec le compte ; une séance en cours, non', () => {
-    const b = bac({ CLE_PROFIL_ENVOI: 'p', CLE_PROFIL: 'q', CLE_FILE_GROUPE: 'g', CLE_CONNUES: 'c', Profil: { lireEnAttente: () => null },
+  test('⚠️ PER-3 — la séance ouverte est gardée avec le compte, en cours comme en correction, avec ce qui l’accompagne ; sans elle, rien', () => {
+    const b = bac({ CLE_PROFIL_ENVOI: 'p', CLE_PROFIL: 'q', CLE_FILE_GROUPE: 'g', CLE_CONNUES: 'c', CLE_CONSIGNES: 'k', CLE_PAGE_DE_FIN: 'f', Profil: { lireEnAttente: () => null },
       Social: { fileDeMessages: () => [] } }, ['gardesDuCompte', 'preparerGardesDuCompte']);
     const lues = JSON.parse(b.jouer('JSON.stringify(gardesDuCompte())')).map((x) => x.magasin + ':' + x.cle);
     expect(lues).toEqual(expect.arrayContaining(['brouillon:seance', 'brouillon:c']));
     b.base.__v = { 'brouillon:seance': { id: 's1', statut: Seance.TERMINEE }, 'brouillon:c': { s1: ['x'] } };
     expect(b.jouer('preparerGardesDuCompte(__v)')).toMatchObject({ 'brouillon:seance': { id: 's1' }, 'brouillon:c': { s1: ['x'] } });
-    b.base.__v = { 'brouillon:seance': { id: 's1', statut: 'en_cours' }, 'brouillon:c': { s1: ['x'] } };
-    expect(b.jouer('preparerGardesDuCompte(__v)')).toMatchObject({ 'brouillon:seance': null, 'brouillon:c': null });
+    b.base.__v = { 'brouillon:seance': { id: 's1', statut: 'en_cours' }, 'brouillon:c': { s1: ['x'] }, 'brouillon:k': { p: 1 }, 'brouillon:f': { seance: 's1' } };
+    expect(b.jouer('preparerGardesDuCompte(__v)')).toMatchObject(b.base.__v);
+    b.base.__v = { 'brouillon:c': { s1: ['x'] }, 'brouillon:k': { p: 1 } };
+    expect(b.jouer('preparerGardesDuCompte(__v)')).toMatchObject({ 'brouillon:seance': null, 'brouillon:c': null, 'brouillon:k': null });
   });
   test('⚠️ le téléphone refuse de garder : on ne quitte pas, la session reste', async () => {
     const j = [];
@@ -108,24 +110,49 @@ describe('une correction ne vaut que pour une série validée', () => {
   const seance = (o) => ({ id: 's', statut: 'en_cours', exercices: [{ exercise_slug: 'e', series: [serie(o)] }] });
   test('⚠️ SWK-1 — décochée après avoir tapé 180 : 180 reste dans la case, plus rien ne revient à « Terminer »', async () => {
     const b = bac({ seance: seance(), correctionsRetenues: { x1: { charge_kg: 180 } }, enEdition: () => false },
-      ['validerSerie', 'retirerLaCorrection', 'appliquerCorrectionsRetenues', 'avecLesCorrections']);
+      ['validerSerie', 'retirerLaCorrection', 'reglerLesCorrections']);
     await b.jouer('validerSerie(0, 0)');
     expect(b.base.seance.exercices[0].series[0]).toMatchObject({ charge_kg: 180, validee_a: null });
     b.base.seance = seance({ charge_kg: 82.5 });   // retapée, revalidée
-    b.jouer('appliquerCorrectionsRetenues()');
+    b.jouer('reglerLesCorrections()');
     expect(b.base.seance.exercices[0].series[0].charge_kg).toBe(82.5);
   });
-  test('⚠️ REN1-4 — la correction tapée part avec le brouillon et revient avec lui', async () => {
+  test('⚠️ REN1-4, PER-1 — la correction tapée part avec le brouillon et revient RETENUE : la question se repose, 180 ne s’écrit pas seul', async () => {
     let disque = null;
     const b = bac({ seance: seance(), correctionsRetenues: { x1: { charge_kg: 90 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
-      Cache: { ecrireBrouillon: async (c, v) => { disque = v; } } }, ['sauverSeance', 'adopterLaLecture', 'avecLesCorrections']);
+      Cache: { ecrireBrouillon: async (c, v) => { disque = v; } } }, ['sauverSeance', 'adopterLaLecture', 'retirerLaCorrection', 'reglerLaCorrection', 'reglerLesCorrections', 'questionsDesCorrections']);
+    b.base.questionsDeSaisie = { seance: null, liste: {} };
     await b.jouer('sauverSeance()');
     expect(disque.corrections).toEqual({ x1: { charge_kg: 90 } });
     expect(b.base.seance.corrections).toBe(undefined);
-    b.base.seance = null; b.base.seanceLue = false; b.base.__r = { seance: disque, seanceLue: true };
+    b.base.seance = null; b.base.seanceLue = false; b.base.correctionsRetenues = {}; b.base.__r = { seance: disque, seanceLue: true };
     b.jouer('adopterLaLecture(__r)');
-    expect(b.base.seance.exercices[0].series[0].charge_kg).toBe(90);
-    expect(b.base.seance.corrections).toBe(undefined);
+    const charge = () => b.base.seance.exercices[0].series[0].charge_kg, posees = [];
+    expect([charge(), b.base.correctionsRelues, b.base.seance.corrections]).toEqual([80, true, undefined]);
+    b.base.questionDeCorrection = () => ({ genre: 'hausse' }); b.base.poserQuestionDeSaisie = (i, j, mode) => posees.push(mode);
+    expect([b.jouer('reglerLesCorrections()'), charge(), posees]).toEqual([0, 80, ['correction']]);
+    b.base.questionDeCorrection = () => null;
+    expect([b.jouer('reglerLesCorrections()'), charge(), Object.keys(b.base.correctionsRetenues)]).toEqual([1, 90, []]);
+    expect(extraire('rendreSeance')).toMatch(/correctionsRelues = false;\s*if \(reglerLesCorrections\(\)\)/);
+  });
+  test('⚠️ C47-1 — la question posée voyage avec la correction : relue sans historique, elle attend toujours, rien ne s’écrit', async () => {
+    let disque = null;
+    const b = bac({ seance: seance(), correctionsRetenues: { x1: { charge_kg: 180 } }, suppressionDifferee: null, seanceLue: true, fileLue: true, brouillonRetenu: false,
+      CHAMP_DE_LA_QUESTION: { hausse: 'charge_kg' }, semerSeance: () => {}, questionsDeSaisie: { seance: null, liste: {} },
+      questionDeCorrection: () => ({ genre: 'hausse', texte: '180 kg ?', boutons: [] }), Cache: { ecrireBrouillon: async (c, v) => { disque = JSON.parse(JSON.stringify(v)); } } },
+    ['sauverSeance', 'adopterLaLecture', 'retirerLaCorrection', 'reglerLaCorrection', 'reglerLesCorrections', 'questionsDesCorrections',
+      'poserQuestionDeSaisie', 'questionDe', 'cleDeQuestion', 'retirerQuestionDeSaisie']);
+    b.jouer('reglerLesCorrections()'); await new Promise((r) => setTimeout(r));
+    expect(disque.questions.x1.q.texte).toBe('180 kg ?');
+    // Le compte revient : la mémoire est neuve, l’historique n’est pas là, la règle n’a rien à dire.
+    Object.assign(b.base, { seance: null, seanceLue: false, correctionsRetenues: {}, questionsDeSaisie: { seance: null, liste: {} }, questionDeCorrection: () => null,
+      __r: { seance: disque, seanceLue: true } });
+    b.jouer('adopterLaLecture(__r)');
+    const charge = () => b.base.seance.exercices[0].series[0].charge_kg;
+    expect([b.jouer('reglerLesCorrections()'), charge(), b.jouer('questionDe(0, 0)').mode, b.base.seance.questions]).toEqual([0, 80, 'correction', undefined]);
+    b.jouer('retirerQuestionDeSaisie(0, 0)');   // retapée : la question se refait sur la nouvelle valeur
+    expect([b.jouer('reglerLesCorrections()'), charge()]).toEqual([1, 180]);
+    expect(extraire('rendreSeance')).toMatch(/correctionsRelues && seance && !premiereLecture\(\)/);
   });
 });
 
@@ -161,7 +188,7 @@ describe('RJB — une photo ne part qu’avec sa séance', () => {
     const j = { gardes: [], revoquees: [] };
     const b = bac({ photosFin: [{ url: 'a', seance: 's1' }, { url: 'b', seance: 's2' }], videoFin: null, userId: () => 'A', uuid: () => 'u',
       URL: { revokeObjectURL: (u) => j.revoquees.push(u) }, Cache: { ecrireLot: async (m, l) => { l.forEach((x) => j.gardes.push(x.session_id + x.ordre)); } } },
-    ['viderPhotosFin', 'envoyerPhotosFin']);
+    ['viderPhotosFin', 'retirerPhotoFin', 'envoyerPhotosFin']);
     return { b, j };
   };
   test('⚠️ « Terminer » rouvert garde les siennes ; l’envoi laisse celles d’une autre', async () => {
@@ -235,4 +262,89 @@ describe('AND-3 — le téléphone ne reçoit plus les notifications du compte p
     expect(v).toMatch(/if \(pour === 'quitter'\) \{\s*await quitterLesNotifications\(true\)/);
     expect(APP.match(/quitterLesNotifications\(/g)).toHaveLength(3);
   });
+});
+
+describe('PER-2, PER-3 — la page de fin n’est jamais perdue', () => {
+  const monter = (o) => {
+    const j = { disque: null, medias: [], rendus: 0 };
+    const b = bac(Object.assign({ seance: { id: 's1' }, photosFin: [], videoFin: null, PHOTOS_MAX: 4, CLE_PAGE_DE_FIN: 'f', feuille: { quoi: 'fin' }, rendreFeuille: () => { j.rendus++; },
+      generation: 1, generationValide: () => true, userId: () => 'A', uuid: () => 'u', URL: { createObjectURL: (x) => 'url:' + x, revokeObjectURL() {} },
+      Cache: { ecrireBrouillon: async (c, v) => { j.disque = v; }, lireBrouillon: async () => j.disque, ecrireLot: async (m, l) => { j.medias = l; } },
+      Donnees: { reduirePhoto: () => new Promise((ok, non) => { j.finir = ok; j.rater = non; }) } }, o),
+    ['ajouterPhotoFin', 'poserPhotoFin', 'retirerPhotoFin', 'redessinerLaFin', 'garderLaPageDeFin', 'reprendreLaPageDeFin', 'viderPhotosFin', 'envoyerPhotosFin']);
+    return { b, j };
+  };
+  test('⚠️ choisie, elle est là tout de suite ; « Enregistrer » avant la réduction la garde telle quelle', async () => {
+    const { b, j } = monter();
+    b.jouer("ajouterPhotoFin('brute', true)");
+    expect([b.base.photosFin.length, b.base.photosFin[0].url, j.rendus]).toEqual([1, null, 1]);
+    await b.jouer("envoyerPhotosFin('s1')");
+    expect(j.medias[0]).toMatchObject({ session_id: 's1', selfie: true, a_reduire: { fichier: 'brute' } });
+    j.finir('petite'); await new Promise((r) => setTimeout(r));
+    expect([j.disque, j.rendus]).toEqual([null, 1]);   // la réduction qui finit après ne ramène rien
+  });
+  test('une photo illisible le dit et ne part pas', async () => {
+    const { b, j } = monter(); const p = b.jouer("ajouterPhotoFin('brute', false)");
+    j.rater(new Error('x')); await p;
+    expect(b.base.photosFin[0].illisible).toBe(true);
+    await b.jouer("envoyerPhotosFin('s1')");
+    expect(j.medias).toEqual([]);
+  });
+  test('⚠️ réduite, elle est sur le téléphone ; l’app rouverte la retrouve, pour SA séance seulement', async () => {
+    const { b, j } = monter(); const p = b.jouer("ajouterPhotoFin('brute', true)");
+    j.finir('petite'); await p;
+    expect(j.disque).toMatchObject({ seance: 's1', photos: [{ blob: 'petite', selfie: true }] });
+    b.base.photosFin = []; b.base.seance = { id: 's2' }; await b.jouer('reprendreLaPageDeFin()');
+    expect(b.base.photosFin).toEqual([]);
+    b.base.seance = { id: 's1' }; await b.jouer('reprendreLaPageDeFin()'); await new Promise((r) => setTimeout(r));
+    expect(b.base.photosFin[0]).toMatchObject({ url: 'url:petite', selfie: true });
+  });
+  test('la vidéo choisie s’écrit au départ seulement, et revient', async () => {
+    const v = { etape: 'choix', seance: 's1', fichier: 'film', duree: 40, debut: 5, fin: 20 };
+    const { b, j } = monter({ videoFin: v });
+    await b.jouer('garderLaPageDeFin()'); expect(j.disque).toBe(null);
+    await b.jouer('garderLaPageDeFin(true)'); b.base.videoFin = null; await b.jouer('reprendreLaPageDeFin()');
+    expect(b.base.videoFin).toMatchObject({ etape: 'choix', fichier: 'film', debut: 5, fin: 20, url: 'url:film', seance: 's1' });
+  });
+  test('⚠️ C47-2 — téléphone plein : ce qui n’est pas écrit se dit, les photos passent sans la vidéo', async () => {
+    const photo = (n) => ({ fichier: n, blob: n, seance: 's1' });
+    const { b, j } = monter({ photosFin: [photo('a'), photo('b')], videoFin: { etape: 'choix', seance: 's1', fichier: 'film' } });
+    const ecrire = b.base.Cache.ecrireBrouillon;
+    b.base.Cache.ecrireBrouillon = async (c, v) => { if (v && v.video) throw new Error('plein'); return ecrire(c, v); };
+    expect(await b.jouer('garderLaPageDeFin(true)')).toEqual({ photos: 0, videos: 1 });
+    expect(j.disque.photos).toHaveLength(2);
+    j.disque.photos.pop(); b.base.Cache.ecrireBrouillon = async () => { throw new Error('plein'); };
+    expect(await b.jouer('garderLaPageDeFin(true)')).toEqual({ photos: 1, videos: 1 });
+  });
+});
+
+describe('PER-3, PER-4 — ce que dit la fenêtre', () => {
+  const S = [{ table: 'sessions', id: 's1' }];
+  test('⚠️ une séance en cours ouvre la fenêtre et fait le titre ; le reste a sa ligne', () => {
+    expect(Quitter.fenetreDeSortie([], false, 0, null, { seance: true })).toMatchObject({ titre: 'Ta séance n’est pas terminée.',
+      aide: 'Gardée ici, tu la retrouveras à ta prochaine connexion sur ce téléphone.', perte: 'L’effacer de ce téléphone : ce qui n’est pas coché sera perdu.' });
+    expect(Quitter.fenetreDeSortie([], false, 0, null, { seance: true, photos: 1 }).aussi).toEqual(['Et 1 photo pas encore envoyée.']);
+    expect(Quitter.fenetreDeSortie([], false, 0, null, { seance: true, photos: 1, pasGardes: { photos: 1, videos: 0 } }).aussi)
+      .toEqual(['Et 1 photo pas encore envoyée.', 'Pas assez de place ici pour 1 photo\u00a0: elle ne sera pas gardée.']);
+    expect(Quitter.fenetreDeSortie(S, false, 0, null, { seance: true }).aussi).toEqual(['Et ce qui n’est pas encore coché dans ta séance en cours.']);
+  });
+  test('⚠️ ce qui attend pour un autre compte se compte à part, une seule fois', () => {
+    const liste = [{ magasin: 'meta', cle: 'p', dit: 'changement' }, { magasin: 'meta', cle: 'q' }, { magasin: 'brouillon', cle: 'g', dit: 'changement' },
+      { magasin: 'brouillon', cle: 'seance', dit: 'seance' }, { magasin: 'brouillon', cle: 'c' }];
+    const gardes = { A: { 'brouillon:seance': { id: 's1' }, 'brouillon:c': { s1: ['x'] }, 'meta:p': { phase: 'seche' }, 'meta:q': { id: 'A' }, 'brouillon:g': [1, 2] } };
+    expect(Quitter.pourUnAutreCompte({ A: S }, gardes, liste)).toEqual({ seances: 1, changements: 3 });
+    expect(Quitter.pourUnAutreCompte(null, null, liste)).toEqual({ seances: 0, changements: 0 });
+  });
+});
+
+test('⚠️ PER-3 — la séance gardée ici, terminée ailleurs : l’app le dit ; pas si un geste d’ici attend encore', () => {
+  const jouer = (statut, touchees) => {
+    const j = [];
+    const b = bac({ seance: { id: 's1', statut: 'en_cours' }, enEdition: () => false, seancesTouchees: () => touchees || {}, local: { seances: [{ id: 's1', statut }] },
+      $: () => ({ hidden: true }), ouvrirVoile: () => {}, Rendu: { rendreFeuilleConfirmer: (c, v) => j.push(v.titre) } }, ['direLaSeanceTermineeAilleurs']);
+    b.jouer('direLaSeanceTermineeAilleurs()'); return j;
+  };
+  expect(jouer('terminee')).toEqual(['Cette séance est déjà terminée']);
+  expect(jouer('en_cours')).toEqual([]);
+  expect(jouer('terminee', { s1: 'upsert' })).toEqual([]);
 });

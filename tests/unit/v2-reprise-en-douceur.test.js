@@ -470,10 +470,9 @@ describe('l’écran', () => {
     expect(accueil({ profil: {}, debuts: [new Date(Date.now() - 5 * 864e5).toISOString()] }).noeud.hidden).toBe(true);
   });
   test('sans historique — sous « Ta charge habituelle ? », une ligne, les 28 premiers jours seulement', () => {
-    const jour = (n) => new Date(Date.now() - n * 864e5).toISOString();
     expect(M.sansHistorique([], new Date())).toBe(true);
-    expect(M.sansHistorique([jour(27), jour(3)], new Date())).toBe(true);
-    expect(M.sansHistorique([jour(28), jour(3)], new Date())).toBe(false);
+    expect(M.sansHistorique([ilYA(27), ilYA(3)], new Date())).toBe(true);
+    expect(M.sansHistorique([ilYA(28), ilYA(3)], new Date())).toBe(false);
     const carte = (debutsCarte) => {
       const ctx = { habituelleTapee: null, Modele: window.THModele, Moteur: M, Date, faits: { debutsDesSeances: () => debutsCarte }, corpus: () => ({}), carteEnAttente: () => false,
         planDeLExercice: () => ({ slug: 'x', calage: { demandeHabituelle: true, saisieEnLigne: true, libelles: { question: 'Ta charge habituelle ?', pour: 'Pour 8 reps environ', passer: 'Je ne sais pas' } } }) };
@@ -482,7 +481,7 @@ describe('l’écran', () => {
       return ctx.habituelleDe(0);
     };
     expect(carte([]).reprise).toBe('Tu reprends après une longue pause ? Prends nettement moins qu’avant : je m’ajuste à ce que tu fais.');
-    expect(carte([jour(40)]).reprise).toBeNull();
+    expect(carte([ilYA(40)]).reprise).toBeNull();
     const RENDU = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
     expect(RENDU).toMatch(/if \(hab\.reprise\) b\.appendChild\(el\('div', 'consigne-dit habituelle-pour habituelle-reprise', hab\.reprise\)\);/);
   });

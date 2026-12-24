@@ -235,7 +235,7 @@ simples. Pour **Force** et **Les deux** seulement : **une fois**, **21 jours** a
 après **au moins 6 séances** faites depuis ses routines, ni en « Juste un carnet », ni si le dossier est déjà un
 programme : « Tu as fait {N} séances de ton programme. » ({N} : les séances faites depuis ses routines, le fait de
 `faits.js` ; le calendrier des 21 jours n'est jamais dit, MOTEUR §9.22, précisé le 08/10/2026, 60-5) ; « Un bloc de 4 semaines en Lourd sur tes barres, la dernière
-plus légère : c'est là que la force se gagne. On passe en cycles ? » ; « **Passer en cycles** » ouvre « Faire de ce
+plus légère. Varier les charges aide un peu la force. Ton programme peut aussi rester tel quel. On passe en cycles ? » ; « **Passer en cycles** » ouvre « Faire de ce
 dossier un programme » (Lourd, 4 semaines, décharge la dernière) ; « **Pas maintenant** » la ferme pour toujours (le
 bouton du dossier reste). La période (Williams 2017 ; Moesgaard 2022 : la périodisation aide surtout la force) ; les
 « 3 semaines » sont un choix de coach, sans étude derrière.

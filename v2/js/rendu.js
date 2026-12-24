@@ -884,7 +884,14 @@
     var panneau = el('div', 'ce-sommet-suite');
     panneau.hidden = true;
     var su = s.suite;
-    if (su && su.ouverte) {
+    if (su && su.passage) {
+      // 24/12/2026 — le passage à la barre (l'échelle des jambes) : les mots viennent de `Modele.passageALaCharge`.
+      panneau.appendChild(el('b', null, su.nom));
+      panneau.appendChild(el('span', 'ce-gris', su.fait));
+      panneau.appendChild(el('span', 'ce-gris', su.note));
+      bouton(panneau, 'Voir cet exercice', null, { r: 'suite', vers: su.vers, ouvrir: su.depart }, 'p');
+      bouton(panneau, 'Pas pour moi', null, { r: 'garder' });
+    } else if (su && su.ouverte) {
       panneau.appendChild(el('b', null, su.nom));
       panneau.appendChild(el('span', 'ce-gris', 'Prérequis tenus : ' + su.prerequis.join(', ') + '.'));
       panneau.appendChild(el('span', 'ce-gris', 'Départ prudent : ' + su.nomDepart + ', ajusté en deux séances. Rien n\u2019est ajouté à tes séances avant ton oui.'));
@@ -904,7 +911,7 @@
     var voir = el('button', 'ce-sommet-btn');
     voir.type = 'button';
     voir.appendChild(doc.createTextNode('Voir la suite'));
-    voir.appendChild(el('small', null, 'Une échelle voisine, si un prérequis est tenu.'));
+    voir.appendChild(el('small', null, su && su.passage ? 'Un exercice à la barre.' : 'Une échelle voisine, si un prérequis est tenu.'));
     voir.addEventListener('click', function () { panneau.hidden = !panneau.hidden; });
     actions.appendChild(voir);
     bouton(actions, 'Plus tard', 'Je reviens dans ' + MODELE_SEANCES() + ' séances de cette échelle.', { r: 'plus_tard' });
@@ -4346,6 +4353,14 @@
           br.addEventListener('click', (function (iE) { return function () { vue.surReprendreFigure(iE); }; })(s._iExo));
           pr.appendChild(br);
         }
+        // 24/12/2026 — « Tester mon max » ou « Pas de max aujourd'hui », sur la phrase de la figure : le mot vient du plan.
+        if (info.message.tenueMax && typeof vue.surTenueMax === 'function') {
+          var bm = el('button', 'discret', info.message.tenueMax);
+          bm.type = 'button';
+          bm.setAttribute('data-tenue-max', String(s._iExo));
+          bm.addEventListener('click', (function (iE) { return function () { vue.surTenueMax(iE); }; })(s._iExo));
+          pr.appendChild(bm);
+        }
         hote.appendChild(pr);
       }
       // PR 4b (R-A) — « Tenter 102,5 kg » / « Annuler », au-dessus de la première ligne de travail à faire : le texte vient du plan.
@@ -7241,7 +7256,16 @@
     vue.blocs.forEach(function (b) {
       var n = el('div', 'mentions-bloc');
       if (b.titre) n.appendChild(el('b', '', b.titre));
-      n.appendChild(el('p', '', b.texte));
+      var p = el('p', '');
+      // 24/12/2026 (L43) — `vue.morceaux` (THMentions) coupe le texte : une adresse se touche. Une adresse web s'ouvre hors de l'app.
+      (vue.morceaux ? vue.morceaux(b) : [{ texte: b.texte }]).forEach(function (m) {
+        if (!m.vers) { p.appendChild(doc.createTextNode(m.texte)); return; }
+        var a = el('a', '', m.texte);
+        a.href = m.vers;
+        if (/^https:/.test(m.vers)) { a.target = '_blank'; a.rel = 'noopener'; }
+        p.appendChild(a);
+      });
+      n.appendChild(p);
       corps.appendChild(n);
     });
     cible.appendChild(corps);
@@ -8378,16 +8402,22 @@
 
   // 19/12/2026 — LES PHOTOS DE LA PAGE DE FIN : de petites vignettes sur UNE ligne (la page reste lisible une fois la photo prise)
   // et deux boutons. « Selfie » ouvre la caméra de devant ; « Photo » laisse le choix caméra ou galerie. Facultatives, jamais
-  // demandées. `vue.photos` : [{ url, selfie }] (déjà réduites, sans métadonnées) ; `surPhoto(fichier, selfie)`, `surRetirerPhoto(i)`.
+  // demandées. `vue.photos` : [{ url, selfie, illisible }] (réduites, sans métadonnées ; sans `url`, en préparation) ; `surPhoto(fichier, selfie)`, `surRetirerPhoto(i)`.
   function rendrePhotosFin(vue) {
     var ligne = el('div', 'photos-fin');
     ligne.setAttribute('aria-label', 'Photos de la séance');
     (vue.photos || []).forEach(function (p, i) {
       var v = el('div', 'photo-fin');
-      var img = el('img');
-      img.src = p.url;
-      img.alt = p.selfie ? 'Selfie de séance' : 'Photo de séance';
-      v.appendChild(img);
+      if (p.url) {
+        var img = el('img');
+        img.src = p.url;
+        img.alt = p.selfie ? 'Selfie de séance' : 'Photo de séance';
+        v.appendChild(img);
+      } else {
+        // PER-2 — choisie, pas encore réduite ; ou illisible, et alors elle se dit.
+        v.classList.add('photo-fin-attente');
+        v.appendChild(el('span', '', p.illisible ? 'Photo illisible' : 'Je prépare la photo'));
+      }
       var x = el('button', 'photo-fin-x', '\u00d7');
       x.type = 'button';
       x.setAttribute('aria-label', 'Retirer cette photo');
@@ -13936,13 +13966,7 @@
     var reg = el('div', 's-reglage');
     var txt = el('div');
     txt.appendChild(el('b', null, 'Compte privé'));
-    // 184 (V-reglage-incomplet) — le texte dit ce que la base fait (`social_profil`, `social_rechercher`, SOCIAL-V1 §1) :
-    // le seul réglage lu est `compte_prive` (les colonnes `visibility_*` du v1 ne sont lues nulle part).
-    txt.appendChild(el('small', 's-gris', vue.prive
-      ? 'Chaque abonnement attend ton accord. Un inconnu voit ton pseudo et ton blason, un abonné ton niveau et ton fil, un mutuel tes séries ' +
-        'et tes charges ; ta guilde ne voit tes séances qu’une fois son abonnement accepté.'
-      : 'Coupé : n’importe qui peut te suivre, sans demande, et voit ton fil ; ta guilde voit tes séances. Un mutuel voit aussi ' +
-        'tes séries et tes charges.'));
+    txt.appendChild(el('small', 's-gris', vue.priveDit));
     reg.appendChild(txt);
     var inter = el('button', 's-inter' + (vue.prive ? ' s-on' : ''));
     inter.type = 'button';

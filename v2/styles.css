@@ -2449,6 +2449,16 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .bloc-tous{display:flex;align-items:center;width:100%;margin-top:var(--e2);padding:8px 0 2px;border:none;border-top:1px solid var(--trait);background:none;
   color:var(--texte-2);font:600 13px/1.3 var(--pile);text-align:left;min-height:44px;padding-top:0;padding-bottom:0}
 .bloc-quoi .medaille{margin-right:8px;vertical-align:-3px}
+/* 24/12/2026 — « Tes médailles » : ce qui domine en tête, puis trois listes en barres ; la première barre en or quand un type domine. */
+.bm-dit{margin:var(--e2) 0 0;padding:10px 12px;border-radius:var(--r-petit);background:var(--panneau-2)}
+.bm-dit p{margin:0}
+.bm-fait{font-size:15px;font-weight:700;line-height:1.35;color:var(--texte)}
+.bm-phrase{font-size:13px;line-height:1.5;color:var(--texte-2)}
+.bm-titre{margin:var(--e3) 0 var(--e1);font-size:12px;font-weight:600;line-height:1.4;color:var(--texte-3)}
+.bloc-medailles .bloc-zone{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 34px}
+.bloc-medailles .bz-nom{white-space:normal;line-height:1.3;overflow-wrap:anywhere}
+.bm-domine .bloc-zone:first-child .bz-nom{color:var(--texte);font-weight:700}
+.bm-domine .bloc-zone:first-child .bz-barre{background:var(--medaille)}
 .mois-nav{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);margin:var(--e2) 0 var(--e3)}
 .mois-nav .titre-vue{margin:0;text-align:center;flex:1}
 .mois-nav button{font-size:22px;line-height:1;padding:6px 12px;min-width:44px}

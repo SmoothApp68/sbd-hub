@@ -13,7 +13,7 @@ const batir = (o, c) => {
   return Object.assign({ e, ctx }, C.construireAvecFaits(cat, e, ctx));
 };
 const volume = (rts) => {
-  const v = Semaine.sommeDesSeries([].concat(...rts.map((rt) => rt.exercices.map((l) => ({ exo: cat[l.exercise_slug], n: (l.series || 0) + (l.reculs || 0) })))), { compose: true });
+  const v = Semaine.sommeDesSeries([].concat(...rts.map((rt) => rt.exercices.map((l) => ({ exo: cat[l.exercise_slug], n: (l.series || 0) + (l.reculs || 0) })))));
   return Object.fromEntries(Object.keys(Cibles.PLAGES).map((g) => [g, Math.max(...Cibles.PLAGES[g].muscles.map((m) => v[m] || 0))]));
 };
 const etages = (slug) => (cat[slug].muscles_primaires || []).map((m) => { const z = Semaine.zoneDuMuscle(m); return z ? z.etage : null; });

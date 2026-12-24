@@ -1701,8 +1701,9 @@
     haut.appendChild(combien);
     cible.appendChild(haut);
 
-    var secondaire = false, stabilisateur = false;
+    var secondaire = false, stabilisateur = false, aMoitie = false;
     apports.forEach(function (a) {
+      if (a.aMoitie) aMoitie = true;
       if (a.secondaire) secondaire = true;
       if (a.stabilisateur) stabilisateur = true;
       var ligne = el('div', 'fen-exo');
@@ -1710,7 +1711,7 @@
       var ou = a.jour ? M().JOURS_COURTS[M().rangDansLaSemaine(a.jour)] + ' ' + M().quantieme(a.jour.getDate()) + ' \u00b7 ' : '';
       nom.appendChild(el('em', null, ou + a.seriesReelles + ' série' +
         (a.seriesReelles > 1 ? 's' : '') +
-        (a.secondaire ? ', muscle secondaire' : a.stabilisateur ? ', muscle stabilisateur' : '')));
+        (a.secondaire ? ', muscle secondaire' : a.stabilisateur ? ', muscle stabilisateur' : a.aMoitie ? ', compté à moitié' : '')));
       ligne.appendChild(nom);
       ligne.appendChild(el('span', 'fen-valeur', nombreFr(a.apport)));
       cible.appendChild(ligne);
@@ -1721,6 +1722,7 @@
       : secondaire ? 'Un muscle secondaire compte pour un demi-point par série.'
       : stabilisateur ? 'Un muscle stabilisateur compte pour un quart de point par série.' : null;
     if (note) cible.appendChild(el('p', 'fen-note', note));
+    if (aMoitie) cible.appendChild(el('p', 'fen-note', 'Un exercice compte entier pour deux muscles au plus, et à moitié pour les autres.'));
   }
 
   // ── Le calendrier ───────────────────────────────────────────────────────

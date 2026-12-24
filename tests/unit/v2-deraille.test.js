@@ -478,3 +478,21 @@ describe('266 — annuler un choix de la semaine', () => {
                        { user_id: 'u', semaine: SEM, routine_id: 'pull', choix: 'annule', detail: { jour: 3, avant: 'repartir' }, cree_le: T2 }]);
   });
 });
+
+// 24/12/2026 : la dernière série d'une routine est souvent « à l'échec », ses reps sont vides tant qu'elle n'est pas faite.
+describe('une série prévue « à l’échec » compte dans la semaine décalée', () => {
+  const avecEchec = (r) => Object.assign({}, r, { exercices: r.exercices.map((x) => Object.assign({}, x, {
+    series: x.series.slice(0, -1).concat([{ type_serie: 'echec', reps: null }]) })) });
+  const carte = (routines) => D.semaineQuiDeraille(entree({ routines, jour: '2026-10-14', seances: [fait('2026-10-12', 'r-push', ['couche', 'militaire'])] }));
+  const ajouts = (c) => c.choix.filter((x) => x.cle === 'repartir')[0].ajouts.map((a) => a.series);
+  test('⚠️ la carte est la même, que la dernière série soit ordinaire ou à l’échec', () => {
+    const sans = carte(programme({})), avec = carte(programme({}).map(avecEchec));
+    expect(avec.pourquoi).toBe('Mis en avant : il garde les 10 séries de Jambes.');
+    expect(avec.choix.map((x) => x.garde)).toEqual(sans.choix.map((x) => x.garde));
+    expect(ajouts(avec)).toEqual(ajouts(sans));
+  });
+  test('les séries ajoutées à une autre séance sont celles de la routine, celle à l’échec comprise', () => {
+    const c = carte(programme({}).map(avecEchec)), a = c.choix.filter((x) => x.cle === 'repartir')[0].ajouts[0];
+    expect(a.exercice.series.length).toBe(a.series);
+  });
+});

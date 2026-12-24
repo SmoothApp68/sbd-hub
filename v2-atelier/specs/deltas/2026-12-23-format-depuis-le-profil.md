@@ -35,3 +35,4 @@ Un changement repris plus tard ne lit une séance gardée sur le téléphone que
 (`Routines.signatureDeRoutine`, notée avant chaque envoi). Sinon la base fait foi : jamais partie, retouchée ici ou sur un autre appareil,
 elle se lit telle qu'elle est et reçoit une copie neuve ; supprimée, elle n'est plus reprise. Un programme dont aucune séance gardée n'existe
 plus oublie le changement. Quitter le compte pendant un envoi arrête les envois et n'écrit plus rien sur le téléphone.
+Les séances sont relues à chaque « Remplacer mes séances » : ce qu'un autre appareil a écrit entre-temps n'est pas perdu.

@@ -18895,6 +18895,17 @@ const SETS_IMPORTES = [
     ok('[R60] K — coupé, des notes écrites entre-temps, puis fini : chacune est dans le programme ou dans les anciennes séances',
       ecritesD.length > 0 && ecritesD.every((n) => gardesD.indexOf(n) >= 0), JSON.stringify(ecritesD.filter((n) => gardesD.indexOf(n) < 0)));
     await aller('/saisie');
+    // Un autre téléphone écrit pendant que la feuille est ouverte ici : la liste d'ici n'est pas à jour.
+    await page.reload();
+    await autreFormat();
+    duProgramme().forEach((r, i) => r.routine_exercises.forEach((x, j) => { x.note = 'ailleurs ' + i + '.' + j; }));
+    const ecritesE = [].concat(...duProgramme().map((r) => r.routine_exercises.map((x) => x.note)));
+    await clicK('Remplacer mes séances');
+    await attendreQue(async () => !(await feuilleK()).ouverte);
+    const gardesE = [].concat(...ROUTINES.map((r) => r.routine_exercises.map((x) => x.note)));
+    ok('[R60] K — des notes écrites ailleurs, feuille ouverte : chacune est dans le programme ou dans les anciennes séances',
+      ecritesE.length > 0 && ecritesE.every((n) => gardesE.indexOf(n) >= 0), JSON.stringify(ecritesE.filter((n) => gardesE.indexOf(n) < 0)));
+    await aller('/saisie');
 
     // ── LA REMISE EN ÉTAT, pour les sections suivantes.
     await page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0)

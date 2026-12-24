@@ -21195,30 +21195,30 @@
     if (!f || f.enCours || enregistrementEnCours || !f.prevues || !f.prevues.length) return;
     if (!Cache.peutEnvoyer()) { f.erreur = 'Ouvert dans une autre fenêtre : ici, tu peux lire, pas modifier.'; return rendreAvantApres(); }
     f.enCours = true; f.erreur = ''; f.compte = userId(); rendreAvantApres();
-    if (etatRoutines.code !== 'ok') await chargerRoutines();
+    // Toujours relu : un autre appareil, ou la personne depuis le dernier essai, a pu écrire dans ces séances.
+    await chargerRoutines();
     if (etatRoutines.code !== 'ok') { f.enCours = false; f.erreur = Routines.MESSAGES['hors-ligne']; return rendreAvantApres(); }
-    if (!f.paires) {
-      // Une séance prévue reprend d'abord la routine du même nom, puis les autres dans l'ordre : deux routines n'échangent jamais leur nom.
-      var avant = changementInacheve();
-      f.anciennes = (avant ? seancesDAvant(avant) : routinesDuProgrammeConstruit()).map(function (r) { return Modele.copieProfonde(r); });
-      var a = appairerLesSeances(f, f.anciennes);
-      f.paires = a.paires;
-      f.enTrop = a.enTrop;
-      f.copies = avant ? avant.copies : {};
-      f.ecrites = avant ? avant.ecrites : {};
-      // Une séance créée par l'essai d'avant et retouchée depuis compte comme une séance d'avant.
-      f.neuves = (avant ? avant.neuves : []).filter(function (id) { return !f.anciennes.some(function (r) { return r.id === id; }); });
-      if (avant && !f.dossier) f.dossier = avant.dossier;
-      // Une séance créée par l'essai d'avant prend une place libre ; sans place, elle rejoint les anciennes avec les autres.
-      var neuves = f.neuves.filter(routineArrivee);
-      f.paires = f.paires.map(function (id) { return id || neuves.shift() || null; });
-      f.enTrop = f.enTrop.concat(neuves);
-      // Les jours prévus d'une séance qui s'en va passent à la séance qui la remplace.
-      var jours = f.anciennes.filter(function (r) { return f.enTrop.indexOf(r.id) >= 0 && Deraille.joursValides(r.jours); })
-        .map(function (r) { return r.jours; }).sort(function (x, y) { return x[0] - y[0]; });
-      f.jours = f.paires.map(function (id) { return id ? null : jours.shift() || null; });
-      f.reprises = Routines.lignesAReprendre(f.anciennes, f.prevues.map(function (rt, i) { return { nom: a.noms[i], exercices: rt.exercices }; }));
-    }
+    f.aCreer = {};
+    // Une séance prévue reprend d'abord la routine du même nom, puis les autres dans l'ordre : deux routines n'échangent jamais leur nom.
+    var avant = changementInacheve();
+    f.anciennes = (avant ? seancesDAvant(avant) : routinesDuProgrammeConstruit()).map(function (r) { return Modele.copieProfonde(r); });
+    var a = appairerLesSeances(f, f.anciennes);
+    f.paires = a.paires;
+    f.enTrop = a.enTrop;
+    f.copies = avant ? avant.copies : {};
+    f.ecrites = avant ? avant.ecrites : {};
+    // Une séance créée par l'essai d'avant et retouchée depuis compte comme une séance d'avant.
+    f.neuves = (avant ? avant.neuves : []).filter(function (id) { return !f.anciennes.some(function (r) { return r.id === id; }); });
+    if (avant && !f.dossier) f.dossier = avant.dossier;
+    // Une séance créée par l'essai d'avant prend une place libre ; sans place, elle rejoint les anciennes avec les autres.
+    var neuves = f.neuves.filter(routineArrivee);
+    f.paires = f.paires.map(function (id) { return id || neuves.shift() || null; });
+    f.enTrop = f.enTrop.concat(neuves);
+    // Les jours prévus d'une séance qui s'en va passent à la séance qui la remplace.
+    var jours = f.anciennes.filter(function (r) { return f.enTrop.indexOf(r.id) >= 0 && Deraille.joursValides(r.jours); })
+      .map(function (r) { return r.jours; }).sort(function (x, y) { return x[0] - y[0]; });
+    f.jours = f.paires.map(function (id) { return id ? null : jours.shift() || null; });
+    f.reprises = Routines.lignesAReprendre(f.anciennes, f.prevues.map(function (rt, i) { return { nom: a.noms[i], exercices: rt.exercices }; }));
     noterLeChangement(f);
     if (!await garderLesAnciennes(f)) { await chargerRoutines(); f.enCours = false; return rendreAvantApres(); }
     var choisies = f.prevues.map(function (rt, i) {
@@ -21248,8 +21248,8 @@
       f.erreur = Routines.messageErreur({ erreur: Routines.classerErreur(e) });
       return rendreAvantApres();
     }
-    if (userId() !== f.compte) return;
     await rangerDansLOrdre(choisies.map(function (x) { return x.idNeuf; }));
+    if (userId() !== f.compte) return;
     ecrireLeFormat(f.choisi);
     oublierLeChangement();
     var dossier = f.dossier, ouverte = formatDuProfil === f;

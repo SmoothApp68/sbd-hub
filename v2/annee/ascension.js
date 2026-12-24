@@ -49,6 +49,7 @@ var Ascension = (function () {
       var s2 = s * s, s3 = s2 * s; o.push((2 * s3 - 3 * s2 + 1) * a[k] + (s3 - 2 * s2 + s) * h * ma + (-2 * s3 + 3 * s2) * b[k] + (s3 - s2) * h * mb); }
     return o;
   }
+  var COMPTE = 37.3;
   function alt(t) { return courbe(ALT, t, 2)[0]; }
   function heure(h, a, b) { for (var i = 0; i < 40; i++) { var m = (a + b) / 2; if (alt(m) < h) a = m; else b = m; } return (a + b) / 2; }   // l'heure où la caméra passe à la hauteur h
 
@@ -81,7 +82,7 @@ var Ascension = (function () {
     if (COURT) { dit(40.3, 99, .1, 46, fr(N) + ' tractions, bout à bout', DOUX, B, 500); dit(40.35, 99, .195, 216, '≈\u00a0' + m(HT)); if (PLUS) dit(40.8, 99, .245, 60, 'Plus haut que ' + PLUS.nom, OCRE); return o; }
     if (F) { dit(21.6, 28.5, .1, 46, 'Ce qui a le plus avancé', DOUX, B, 500); dit(21.7, 28.5, .143, 78, F.titre); var s = t < 24.2 ? F.de : F.de + (F.a - F.de) * doux(part(t, 24.2, 27)); dit(22.4, 28.5, .225, 200, Math.floor(s + .001) + '\u00a0s'); dit(22.7, 24.4, .268, 58, 'au départ', DOUX); dit(27, 28.5, .268, 58, '+' + (F.a - F.de) + '\u00a0s', OCRE); dit(24.8, 28.5, .925, 44, F.dates, DOUX, B, 500); }
     if (Q) { dit(29.4, 34, .1, 46, Q.titre, DOUX, B, 500); var n = K.suite(t); dit(29.5, 34, .195, 216, String(n)); dit(29.6, 34, .245, 64, 'd’affilée'); dit(30, 31.2, .925, 44, Q.avant, DOUX, B, 500); dit(33, 34, .925, 52, '+' + (Q.a - Q.de) + ' en ' + FAITS.an, OCRE); }
-    if (RECORDS) { dit(34.4, 38.7, .1, 46, FAITS.records.titre, DOUX, B, 500); dit(34.7, 38.7, .195, 216, String(Math.max(1, Math.round(RECORDS.total * K.faits(t) / K.frappes.length)))); if (RECORDS.tete) dit(37.3, 38.7, .245, 60, RECORDS.tete, OCRE); if (K.frappes.length === RECORDS.total) dit(35.2, 38.7, .925, 44, 'Un barreau blanchi = un record', DOUX, B, 500); }
+    if (RECORDS) { dit(34.4, 38.7, .1, 46, FAITS.records.titre, DOUX, B, 500); dit(34.7, 38.7, .195, 216, String(K.frappes.length ? Math.max(1, Math.round(RECORDS.total * K.faits(t) / K.frappes.length)) : RECORDS.total)); if (RECORDS.tete) dit(37.3, 38.7, .245, 60, RECORDS.tete, OCRE); if (K.frappes.length === RECORDS.total) dit(35.2, 38.7, .925, 44, 'Un barreau blanchi = un record', DOUX, B, 500); }
     dit(42, 46.9, .092, 46, fr(N) + ' tractions, bout à bout', DOUX, B, 500); dit(42.1, 46.9, .178, 200, '≈\u00a0' + m(HT)); [[F && F.titre + ' ' + F.a + '\u00a0s', Q && Q.a + ' d’affilée'], [fr(FAITS.reps) + ' reps', RECORDS && RECORDS.total + ' records'], [FAITS.tonnes && 'et ' + FAITS.tonnes + ' soulevées']].map(function (l) { return l.filter(Boolean).join('  ·  '); }).filter(Boolean).forEach(function (l, i) { dit(42.8 + .2 * i, 46.9, .222 + .03 * i, 54, l); });
     FAITS.fin.forEach(function (l, i) { dit(47 + .22 * i, 1e6, .1 + .064 * i, 124, l[0], l[1] ? OCRE : BLANC); }); dit(43.4, 1e6, .958, 44, (FAITS.qui ? FAITS.qui + '  ·  ' : '') + 'TRAINBASE', DOUX, 'Barlow Condensed', 600);
     return o;
@@ -143,8 +144,9 @@ var Ascension = (function () {
     if (Q && !COURT) {
     var pas = Math.min(.42, 2.1 / (Q.a - Q.de)); K.suite = function (t, fin) { var x = t < 31 ? Q.de * part(t, 29.6, 30.5) : Q.de + Math.max(0, (t - 31.1) / pas + (fin ? 1 : 0)) * 1; x = Math.min(Q.a, x); return fin ? x : Math.max(t < 31 ? 0 : Q.de, Math.floor(x + .001)); }; for (var i = 1; i <= Q.a - Q.de; i++) K.clics.push(31.1 + i * pas);
     // les records : autant de barreaux blanchis, sur le chemin de la caméra ; chacun lâche sa bouffée quand on le croise
+    // `place` : les barreaux que la caméra a croisés à l'heure où le compte doit être fini (COMPTE, avant la photo) ; aucun : le nombre s'écrit tout de suite
     }
-    var k0 = KS + (Q ? Q.a : 0) + 1, RE = RECORDS ? Math.min(RECORDS.total, N - 3 - k0) : 0, ecart = Math.max(1, Math.min(4, Math.floor(Math.min(100, N - 3 - k0) / RE))), L = [], q = []; for (var i = 0; i < RE; i++) { var k = k0 + i * ecart; L.push(k); var tt = heure(y(k) - .9, 33.4, 41); K.frappes.push(tt); [-.24, .24].forEach(function (x) { q.push([x, y(k), .07, .42, tt]); }); }
+    var k0 = KS + (Q ? Q.a : 0) + 1, place = Math.max(0, Math.min(100, N - 2 - k0, Math.floor((alt(COMPTE) + .9 - Y0) / P) - k0 + 1)), RE = RECORDS ? Math.min(RECORDS.total, place) : 0, ecart = Math.max(1, Math.min(4, Math.floor(place / RE))), L = [], q = []; for (var i = 0; i < RE; i++) { var k = k0 + i * ecart; L.push(k); var tt = heure(y(k) - .9, 33.4, COMPTE); K.frappes.push(tt); [-.24, .24].forEach(function (x) { q.push([x, y(k), .07, .42, tt]); }); }
     K.faits = function (t) { var n = 0; K.frappes.forEach(function (h) { if (h <= t) n++; }); return n; }; K.passes = BAS.concat(HAUT).map(function (r) { return Object.assign({ t: heure(r.h, 9.8, 41.8) }, r); });
     creerImage(); var faire = [
       function () { return Decor.charger(); }, function () { Decor.bruits(); Decor.records(L); }, function () { Decor.ciel(scene); Decor.mer(scene); }, function () { C.uPx = C.uPx || { value: 1 }; Decor.cote(scene); Decor.parc(scene, LARG); },

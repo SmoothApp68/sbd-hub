@@ -1,4 +1,4 @@
-// NEUF PERSONNES INVENTÉES, aussi différentes que possible : chacune doit recevoir le film que son année permet, ou les écrans d'avant. Aucun chiffre ne vient de quelqu'un.
+// DES PERSONNES INVENTÉES, aussi différentes que possible : chacune doit recevoir le film que son année permet, ou les écrans d'avant. Aucun chiffre ne vient de quelqu'un.
 // `film` : le film attendu (`charges`, `poids`, ou null : les écrans d'avant) ; `scenes` : ses chapitres.
 'use strict';
 globalThis.self = globalThis; globalThis.THModele = globalThis.THModele || require('../../../v2/js/modele.js'); globalThis.THBilan = globalThis.THBilan || require('../../../v2/js/bilan.js');
@@ -11,6 +11,7 @@ const medailles = (n, types) => ({ medaillesAnnee: { total: n, exercices: 4, med
 const p = (cas, film, scenes, sur, bilan) => ({ cas, film, scenes, vue: F.vue(sur, bilan) });
 module.exports = [
   p('homme avancé, grosse année à la barre', 'charges', 'ouverture tonnes muscle avance medailles charge plaque', { objectif: 'force' }),
+  p('à la barre et aux tractions : la montée au milieu du film des charges', 'charges', 'ouverture tonnes muscle avance medailles montee charge plaque', { objectif: 'les_deux', qui: 'barre.et.tractions' }, { tractions: 620 }),
   p('femme, la forme, machines et cardio', 'poids', 'tonnes muscle avance cardio medailles plaque', Object.assign({ objectif: 'forme', sexe: 'femme', qui: 'une.personne', salleAvance: { kind: 'machine', pas: 5, nb: 20 } }, medailles(27, [{ cle: 'reps', n: 18 }, { cle: 'serie', n: 5 }])),
     Object.assign(tete(184300), { cardio: 2540, cardioDeTete: { slug: 'tapis_roulant', nom: 'Tapis Roulant', seul: true }, charge: null, avance: gain('Tirage Poitrine (Machine)', 35, 50, 12), zones: zones({ dos: 22, fessiers_ischios: 18, quadriceps: 15, poitrine: 12, epaules: 11, bras: 10, tronc: 7, mollets: 5 }) })),
   p('débutante arrivée en novembre, sexe non précisé, sans avancée ni cardio', 'poids', 'tonnes muscle medailles plaque', Object.assign({ objectif: null, sexe: null, qui: '', aujourdhui: '2026-12-24' }, medailles(1)),
@@ -29,5 +30,9 @@ module.exports = [
     { tonnes: { kg: 9000, objet: null }, tete: { mode: 'reps', reps: 21480, series: 1700 }, tractions: 4620, tractionsDAffilee: { avant: 12, pendant: 18 }, tenues: { front_lever: { nom: 'Front Lever', de: 8, a: 20, jourDe: '2026-01-11', jourA: '2026-11-28' } }, avance: null, charge: null }),
   p('au poids du corps, ni figure ni série qui avance', 'tractions', 'ouverture tractions montee records sommet', Object.assign({ objectif: null, sexe: null, qui: '' }, medailles(70)),
     { tonnes: { kg: 0, objet: null }, tete: { mode: 'reps', reps: 5200, series: 480 }, tractions: 440, tractionsDAffilee: { avant: 0, pendant: 11 }, tenues: { front_lever_groupe: { nom: 'Front Lever Groupé', de: 5, a: 12, jourDe: '2026-01-11', jourA: '2026-11-28' } }, avance: null, charge: null }),
+  p('l’échelle la plus courte et beaucoup de records', 'tractions', 'ouverture tractions montee records sommet', Object.assign({ objectif: 'calisthenie' }, medailles(84)),
+    { tonnes: { kg: 0, objet: null }, tete: { mode: 'reps', reps: 5200, series: 480 }, tractions: 421, tractionsDAffilee: { avant: 0, pendant: 11 }, tenues: {}, avance: null, charge: null }),
+  p('l’échelle la plus courte, une très longue série : plus un barreau pour les records', 'tractions', 'ouverture tractions montee suite records sommet', Object.assign({ objectif: 'calisthenie' }, medailles(84)),
+    { tonnes: { kg: 0, objet: null }, tete: { mode: 'reps', reps: 5200, series: 480 }, tractions: 421, tractionsDAffilee: { avant: 12, pendant: 80 }, tenues: {}, avance: null, charge: null }),
   p('trois séances dans l’année', null, '', { objectif: 'muscle', medaillesAnnee: { total: 0, medailles: [] } }, Object.assign(tete(3100), { avance: null, charge: null, zones: zones({ dos: 100 }) }))
 ];

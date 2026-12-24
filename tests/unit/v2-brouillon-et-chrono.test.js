@@ -23,10 +23,6 @@ const Seance = require('../../v2/js/seance.js');
 require('../../v2/js/rendu.js');
 const Rendu = () => window.THRendu;
 
-const CAT = [
-  { slug: 'dc', nom: 'Développé Couché (Barre)', mesure: 'charge_reps', muscles_primaires: ['pectoraux'] },
-  { slug: 'row', nom: 'Rowing Poulie Assis', mesure: 'charge_reps', muscles_primaires: ['dos'] }
-];
 const L = (o) => Object.assign(Routines.enSaisie(null), o);
 
 // ⚠️ CONFIGURATION DISCRIMINANTE (§2 quater) POUR LE TEST 1 : un exercice dont
@@ -189,24 +185,25 @@ describe('⚠️ le brouillon de routine vit sur l’appareil', () => {
   test('une forme inattendue ne casse rien — elle ne signale rien', () => {
     [null, undefined, {}, { brouillon: null }, { brouillon: {} },
      { brouillon: { exercices: 'trois' } }].forEach((mauvais) => {
-      expect(Routines.brouillonASignaler(mauvais)).toBeNull();
+      expect(Routines.brouillonsASignaler(mauvais)).toEqual([]);
+      expect(Routines.brouillonsASignaler({ brouillons: [mauvais] })).toEqual([]);
       expect(Routines.brouillonReprenable(mauvais, null)).toBeNull();
     });
   });
 
   // 8. Ce que le bandeau annonce.
   test('ce qu’il y a à signaler : le nom, l’ancienneté, le nombre d’exercices', () => {
-    expect(Routines.brouillonASignaler(local())).toEqual({
+    expect(Routines.brouillonsASignaler(local())[0]).toMatchObject({
       id: null, nom: 'Mardi', modifie_a: '2026-09-17T09:00:00.000Z', nbExercices: 1
     });
     // Le nom du disque prime sur celui du brouillon — c'est le champ tel qu'il
     // était à la dernière frappe.
     const renomme = local({ nom: '  Jeudi  ' });
-    expect(Routines.brouillonASignaler(renomme).nom).toBe('Jeudi');
+    expect(Routines.brouillonsASignaler(renomme)[0].nom).toBe('Jeudi');
     // Sans nom, on ne prétend pas en avoir un : c'est l'écran qui dira
     // « Sans nom ».
-    expect(Routines.brouillonASignaler(local({ nom: '   ', brouillon:
-      Object.assign(NEUF(), { nom: '' }) })).nom).toBe('');
+    expect(Routines.brouillonsASignaler(local({ nom: '   ', brouillon:
+      Object.assign(NEUF(), { nom: '' }) }))[0].nom).toBe('');
   });
 });
 

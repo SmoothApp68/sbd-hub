@@ -16,7 +16,7 @@ describe('les commentaires, ouverts puis fermés', () => {
   function ouvrir(l, fil, liste) {
     const bac = { apres: null, dessins: 0 };
     const f = new Function('bac', '$', 'social', 'userId', 'Modele', 'Social', 'fermerVoile', 'liste',
-      'var comm = null; function ouvrirVoile(n, apres) { bac.apres = apres; } function dessinerCommentaires() {} function envoyerCommentaire() {} function dessinerFil() { bac.dessins++; }' +
+      'var comm = null; function reculerDansLeVoile() {} function ouvrirVoile(n, apres) { bac.apres = apres; } function dessinerCommentaires() {} function envoyerCommentaire() {} function dessinerFil() { bac.dessins++; }' +
       'function chargerCommentaires() { comm.liste = liste; }' + extraire('vueCommentaires') + extraire('ouvrirCommentaires') +
       'return { ouvrir: ouvrirCommentaires, vue: vueCommentaires };');
     const o = f(bac, () => ({ classList: { add() {} } }), { fil }, () => 'moi', { quand: () => '' }, Social, () => {}, liste);

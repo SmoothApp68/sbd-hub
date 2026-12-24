@@ -842,8 +842,6 @@ const direLException = async (e) => {
   };
   const lireCentre = () => page.evaluate(() =>
     (document.querySelector('#feuille-contenu .molette .opt.sel') || {}).textContent || '');
-  const molette = (sel) => page.evaluate((s) =>
-    document.querySelectorAll('#feuille-contenu .molette ' + s).length, sel);
   const sortie = async (classe) => {
     await page.click('#feuille-contenu .feuille-pied .' + classe);
     // 135 — la feuille s'est refermée, et la carte est peinte.
@@ -1460,7 +1458,8 @@ const direLException = async (e) => {
       const db = r.result;
       if (!db.objectStoreNames.contains('brouillon')) { db.close(); return resoudre(null); }
       const q = db.transaction(['brouillon'], 'readonly').objectStore('brouillon').get('routine');
-      q.onsuccess = () => { db.close(); resoudre(q.result ? q.result.valeur : null); };
+      // 24/12/2026 — un brouillon par routine : le plus récent d'abord.
+      q.onsuccess = () => { db.close(); resoudre(q.result ? q.result.valeur.brouillons[0] : null); };
       q.onerror = () => { db.close(); resoudre('ERREUR'); };
     };
     r.onerror = () => resoudre('ERREUR');
@@ -1673,7 +1672,6 @@ const direLException = async (e) => {
 
   // ① LE DÉFILEMENT, AVANT D'OUVRIR LE MODE — le témoin.
   const hauteurPage = () => page.evaluate(() => document.body.scrollHeight);
-  const defilement = () => page.evaluate(() => window.scrollY);
   ok('[46] la liste déborde de l’écran — sinon rien de ce qui suit ne se mesure',
     (await hauteurPage()) > 760, (await hauteurPage()) + ' px de page pour 760 d’écran');
 

@@ -36,7 +36,6 @@ const rendre = (recap, jeu) => {
   Rendu().rendreRecap(c, { recap, jeu: jeu || null, surFermer() {}, surVoir() {}, surPartager() {} });
   return c;
 };
-const enfants = (c, classe) => Array.from(c.children).filter((n) => n.classList.contains(classe));
 // Le texte VISIBLE : tout sauf ce qui est sous un élément `hidden`.
 const visible = (c) => {
   const copie = c.cloneNode(true);

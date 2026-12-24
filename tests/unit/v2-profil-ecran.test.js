@@ -35,8 +35,6 @@ require('../../v2/js/rendu.js');
 const Profil = require('../../v2/js/profil.js');
 const R = () => window.THRendu;
 
-const AUJ = new Date(2026, 8, 18);
-
 function cible() {
   const n = document.createElement('div');
   document.body.appendChild(n);

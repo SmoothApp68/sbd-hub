@@ -55,22 +55,16 @@ var camera=new THREE.PerspectiveCamera(20,1,0.1,80);
 
 /* le canvas occupe la place libre entre le texte du haut et la ligne du bas */
 function layout(){
-  var th=tel.clientHeight,hb=$('#haut'),top=hb.offsetTop+hb.offsetHeight+10,bot=$('#b').offsetTop-8;
+  var hb=$('#haut'),top=hb.offsetTop+hb.offsetHeight+10,bot=$('#b').offsetTop-8;
   cv.style.top=top+'px';cv.style.height=Math.max(120,bot-top)+'px';
 }
 function size(){layout();var w=cv.clientWidth||400,h=cv.clientHeight||400;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 
 var ENV=null;
 function makeEnv(){try{ENV=THRendu.environnement(renderer,{sombre:0.88});}catch(e){ENV=null;oops('reflets',e);}}
-var LUM=null;
 function lights(){
   if(ENV)scene.environment=ENV;
-  LUM=THRendu.lumieres(scene,{cible:new THREE.Vector3(0,0.9,0),taille:2.6,cle:[2.2,5.2,4.5]});
-}
-function plateGeo(R,h,r0){
-  var b=Math.min(0.02*R/0.225,h*0.3),p=[];
-  p.push(new THREE.Vector2(r0,-h/2),new THREE.Vector2(R-b,-h/2),new THREE.Vector2(R,-h/2+b),new THREE.Vector2(R,h/2-b),new THREE.Vector2(R-b,h/2),new THREE.Vector2(r0,h/2),new THREE.Vector2(r0,-h/2));
-  return new THREE.LatheGeometry(p,56);
+  THRendu.lumieres(scene,{cible:new THREE.Vector3(0,0.9,0),taille:2.6,cle:[2.2,5.2,4.5]});
 }
 var _v=new THREE.Vector3();
 function fitCam(pts,dir,tgt,mx,my){
@@ -112,7 +106,6 @@ function build(){
     var tb=new THREE.CanvasTexture(c),tc=new THREE.CanvasTexture(col);tc.colorSpace=THREE.SRGBColorSpace;tc.anisotropy=tb.anisotropy=4;
     var ml=DQ.materiaux[1];ml.map=tc;ml.bumpMap=tb;ml.needsUpdate=true;})();
   /* teintes compensées pour le tone mapping filmique : même bleu perçu que la maquette */
-  var cBlue=new THREE.Color(0x3f6d9e),cDim=new THREE.Color(0x2d4b6b),cGold=new THREE.Color(0xd9b45a);
   /* sol : ombres + halo bleuté (comme l'écran des tonnes) */
   THRendu.recepteurOmbre(scene,0.001,30,0.42);THRendu.ombreContact(scene,NZ*PITCH+0.5,0.95,0,0.002,0,0.7);
   var gc=document.createElement('canvas');gc.width=gc.height=128;var gg=gc.getContext('2d'),gr=gg.createRadialGradient(64,64,0,64,64,64);
@@ -145,7 +138,6 @@ function build(){
   var n=$('#n'),g=$('#g'),d=$('#d'),b=$('#b'),haut=$('#haut');
   labs.forEach(function(l,i){l.classList.toggle('or',false);});
   return {dur:DUR,update:function(t){
-    var landed=0;
     stacks.forEach(function(st,i){
       st.plates.forEach(function(pl,j){
         var tl=tLand(j+1),u=(t-(tl-FALL))/FALL;
@@ -154,7 +146,6 @@ function build(){
         if(u>0){var y0=Math.min(0.05+PIN-TH*1.2,pl.userData.y+0.28),uu=clamp(u);pl.position.y=pl.userData.y+(y0-pl.userData.y)*(1-uu*uu);
           /* petit tassement de la pile quand le disque touche */
           var tb=t-tl;pl.position.y+=tb>0&&tb<0.12&&!reduce?-0.006*Math.sin(tb/0.12*Math.PI):0;}
-        if(i===W&&u>=1)landed=j+1;
       });
     });
     /* le chiffre = la hauteur de la plus haute pile, un cran par disque posé */

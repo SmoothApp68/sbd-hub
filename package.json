@@ -2,7 +2,6 @@
   "name": "sbd-hub",
   "version": "1.0.0",
   "description": "",
-  "main": "service-worker.js",
   "scripts": {
     "test": "jest",
     "rejeu-fil": "node v2-atelier/banc/rejeu-fil/banc.js"
@@ -25,7 +24,6 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.1",
-    "body-highlighter": "^3.0.2",
     "playwright": "^1.59.1"
   }
 }

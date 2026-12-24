@@ -90,7 +90,7 @@ describe('135 — les délais fixes des bancs', () => {
   'remplacer': 14, '7-septvicies': 12, '7-G-novodecies': 13, '7-G-vicies': 13, 'progression': 10, 'recherche': 12,
   '5-ter': 6, '7-tertricies': 11, 'quitter': 11, 'rappel': 11, 'mesures': 11, 'elastiques': 11,
   '7-quatervicies': 8, '7-novovicies': 10, '7-duotricies': 10, '7-G-septies': 10, '7-G-quindecies': 10, 'forge': 10,
-  'import-hevy': 10, 'echelle': 7, '7-sexdecies': 9, '7-quinquatricies': 9, '7-undecies': 8,
+  'import-hevy': 10, 'echelle': 7, '7-sexdecies': 6, '7-quinquatricies': 9, '7-undecies': 8,
   '7-tricies': 8, '7-untricies': 8, '7-G-undecies': 8, '7-G-unvicies': 8, 'relecture': 8, 'construis': 8,
   '49': 7, '108': 6, '7-octodecies': 7, '47-bis': 7, '7-sexvicies': 5, '7-G-octies': 7,
   '7-G-septdecies': 7, '7': 6, '7-vicies': 6, '7-quinvicies': 6, '7-G-terdecies': 6, '7-G-duodecies': 6, 'report': 6,
@@ -129,7 +129,7 @@ describe('135 — les délais fixes des bancs', () => {
   // 143 — UNE AIDE D'ATTENTE SE DÉCLARE UNE FOIS (`attendreQue` l'était huit fois, avec des pas et des budgets
   // différents) : un doublon se corrige à un endroit et dérive aux sept autres.
   const AIDES_UNIQUES = ['attendreQue', 'jusqua', 'serieMontee', 'enBase', 'fileVide', 'feuilleOuverte', 'feuilleFermee',
-    'vueAffichee', 'texteVaut', 'seanceSortie', 'reseauCalme', 'ecranPose', 'brouillonPose', 'calmeApres', 'departGeste'];
+    'vueAffichee', 'seanceSortie', 'reseauCalme', 'ecranPose', 'brouillonPose', 'calmeApres', 'departGeste'];
   const declarations = (texte, nom) => (texte.match(new RegExp('^\\s*(const|let|function|async function)\\s+' + nom + '\\b', 'gm')) || []).length;
   test('⚠️ seance-ecran.js : chaque aide d’attente n’est déclarée qu’une fois', () => {
     const texte = fs.readFileSync(path.join(BANC, 'seance-ecran.js'), 'utf8');

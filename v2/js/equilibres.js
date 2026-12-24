@@ -396,7 +396,7 @@
   // ── LES CAUSES, EN FAITS (« D'où ça vient ») ───────────────────────────────────────────────────────────────────
   // `cote` : `{ predicat(slug), nomA, nomB, classeB }` — le côté qui manque, son nom, et l'autre côté.
   function causesDe(prep, cote, c, ctx) {
-    var e = prep.e, causes = [], props = [];
+    var e = prep.e, causes = [];
     var f = ctx.fenetre, ids = {};
     f.semaines.forEach(function (w) { w.seances.forEach(function (s) { ids[s.id] = s; }); });
     var seances = Object.keys(ids).map(function (k) { return ids[k]; });
@@ -406,7 +406,6 @@
 
     // Les séances d'une routine dans la fenêtre.
     var seancesDe = function (routineId) { return seances.filter(function (s) { return s.routine_id === routineId; }); };
-    var routineDe = function (id) { return routines.filter(function (r) { return r.id === id; })[0] || null; };
     // Un remplaçant déduit : un exercice du même mouvement, présent dans la séance et absent de la routine.
     var remplacantDeduit = function (s, r, slug) {
       var freres = Modele().freresDe(prep.cat, slug);
@@ -776,7 +775,7 @@
   function constatDesPriorites(prep) {
     var t = prioritesATraine(prep, 0);
     if (!t) return null;
-    var e = prep.e, cat = prep.cat, M = Modele();
+    var e = prep.e, M = Modele();
     var nsem = t.sm.semaines;
     // Le nom d'une priorité : le catalogue pour la ligne ; le nom court des barres (squat, couché, soulevé, militaire) pour
     // la phrase et la comparaison.
@@ -815,7 +814,7 @@
   // Les causes et les propositions d'un constat en écart.
   function garnir(prep, c) {
     if (c.garni) return c;      // 188-2 : les causes et propositions viennent avec la mesure
-    var e = prep.e, M = Modele(), cat = prep.cat;
+    var e = prep.e, cat = prep.cat;
     var ctx = { fenetre: c.fenetre, seuil: c.seuil || 1 };
     var cote = null;
     if (c.kind === 'rapport') {
@@ -832,7 +831,6 @@
     var props = [];
     if (c.kind === 'priorites') {
       c.traine.forEach(function (cle) {
-        var slug = cle === 'tractions' ? 'tractions' : cle;
         var routine = liste(e.routines).filter(function (r) {
           return liste(r.exercices).some(function (y) { return barreDe(y.exercise_slug, cat) === cle || (cle === 'tractions' && y.exercise_slug === 'tractions'); });
         })[0];
@@ -1216,7 +1214,7 @@
     if (ws.length < SEMAINES_MIN) return null;
     var cibles = liste(e.priorites).map(function (c) { return cibleDOrdre(prep, c); }).filter(Boolean);
     if (!cibles.length) return null;
-    var items = [], vus = 0, retards = {};
+    var items = [], vus = 0;
     cibles.forEach(function (ci) {
       // Une priorité-mouvement : sa première occurrence dans la séance ; un muscle : chacun de ses exercices, à part.
       var unites = ci.zone ? ci.slugs.map(function (sl) { return [sl]; }) : [ci.slugs];

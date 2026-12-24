@@ -101,27 +101,6 @@
     return dans.concat(fin);
   }
 
-  // Range une liste d'exercices du catalogue (`{ slug, equipement }`) : ce qui
-  // sort du matériel passe APRÈS, dans le même ordre ; rien n'est retiré. Un
-  // exercice déjà fait par la personne (`faits` : `{ [slug]: … }`) n'est jamais
-  // rétrogradé — c'est son historique, pas son matériel qui parle. Sans
-  // matériel renseigné, la liste rendue est celle reçue. 60-4 : les ÉCARTÉS
-  // (`ecartes`, des slugs) passent en tout dernier, fait ou non — c'est le même
-  // rangement, pas un second tri.
-  function rangerParMateriel(liste, materiel, faits, ecartes) {
-    var autorises = equipementsDe(materiel);
-    var rangee = liste;
-    if (autorises) {
-      var dans = [], apres = [];
-      (liste || []).forEach(function (x) {
-        var fait = !!(faits && x && Object.prototype.hasOwnProperty.call(faits, x.slug));
-        (!fait && x && estHorsMateriel(x.equipement, autorises) ? apres : dans).push(x);
-      });
-      rangee = dans.concat(apres);
-    }
-    return ecartesALaFin(rangee, ecartes);
-  }
-
   // EN FOURCHETTE, PAS UNE DATE (§2.2). « Depuis quand régulièrement » — on peut
   // s'entraîner depuis cinq ans et rester débutant, et une date exacte
   // demanderait une précision que personne n'a.
@@ -2719,18 +2698,12 @@
   // d'avant v2_099, faux serveur : `undefined`) garde l'ancienne règle — une barre fixe sauf la barre lourde (les
   // quatre barres et leurs frères à la barre, la définition du générateur, `THGenerateur.estBarreLourde`). Ne pas
   // confondre avec `barre_fixe` du générateur (R3, 60-5) : la barre de TRACTION d'une ligne de programme.
-  // Laquelle : le NOM au catalogue (« Curl Biceps (Barre EZ) ») — `equipement` ne distingue pas l'EZ de la droite —,
-  // sinon la barre droite.
   // Le moteur ajoute une garde (`salleEnVigueur`) : un palier au-delà de la plus lourde barre fixe déclarée vient
   // d'une barre qu'on charge, et la salle n'en dit rien.
   //
   // Rend `{ materiel: 'barre_ez' | 'barre_droite' | 'halteres', charges: [...] }` (charges des séries : une barre, son
   // poids ; des haltères, la paire), ou `null` : rien de déclaré pour ce matériel, ou un exercice qui n'est pas
   // concerné — et alors rien ne change.
-  function estBarreEZ(fiche) {
-    var nom = sansAccent(String((fiche && fiche.nom) || '').toLowerCase());
-    return /\bbarre ez\b/.test(nom) || /(^|_)ez(_|$)/.test(String((fiche && fiche.slug) || ''));
-  }
   // §10 bis (16/10/2026) — `isolation: true` pour un exercice d'isolation (la définition du moteur,
   // `THMoteur.estIsolation` sur les trois listes de muscles du catalogue : des muscles, moins de trois ; un exercice
   // sans muscle connu n'en est pas une — 124, la même que le plan) : à la plus lourde de la salle, sa fourchette
@@ -3173,7 +3146,6 @@
     CHAMPS_ECRITS: CHAMPS_ECRITS,
     EQUIPEMENTS: EQUIPEMENTS, LIBELLES_EQUIPEMENT: LIBELLES_EQUIPEMENT, libelleEquipement: libelleEquipement, equipementDit: equipementDit,
     equipementsDe: equipementsDe, estHorsMateriel: estHorsMateriel,
-    rangerParMateriel: rangerParMateriel,
     libelleDe: libelleDe,
     initiale: initiale,
     age: age,
@@ -3230,7 +3202,7 @@
     // 123 — les haltères par tranches.
     SALLE_TRANCHES_MAX: SALLE_TRANCHES_MAX, tranchesDe: tranchesDe, chargesDesTranches: chargesDesTranches,
     phraseHalteresHorsBornes: phraseHalteresHorsBornes, resumeSalle: resumeSalle, ligneSalle: ligneSalle,
-    estBarreEZ: estBarreEZ, salleDeLExercice: salleDeLExercice,
+    salleDeLExercice: salleDeLExercice,
     chargesDHalteres: chargesDHalteres, MODELES_DE_SALLE: MODELES_DE_SALLE, PHRASE_MODELES_DE_SALLE: PHRASE_MODELES_DE_SALLE,
     PHRASE_HALTERES_DE_SALLE: PHRASE_HALTERES_DE_SALLE, modeleDeSalleDe: modeleDeSalleDe, poserModeleDeSalle: poserModeleDeSalle,
     bougerTranche: bougerTranche, ajouterTranche: ajouterTranche, retirerTranche: retirerTranche, apercuDesHalteres: apercuDesHalteres,

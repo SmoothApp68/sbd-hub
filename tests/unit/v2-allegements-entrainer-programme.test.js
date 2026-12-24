@@ -36,10 +36,10 @@ describe('la ligne « N chose(s) à faire dans Programme »', () => {
       itemsDeFinDeCycle: () => o.items,
       Moteur: { coachSeTait: () => o.carnet, jourCivil: () => '2026-12-20' },
       Deraille: { semaineQuiDeraille: () => o.deraille }, entreeDeLaSemaine: () => ({}),
-      Routines: { brouillonASignaler: () => o.brouillon }, brouillonLocal: null, Date
+      Routines: { brouillonsASignaler: () => (o.brouillon ? [].concat(o.brouillon) : []) }, brouillonLocal: null, Date
     };
     vm.createContext(ctx);
-    ['cleDeCarteDeCycle', 'cartesAFaire', 'cartesAFaireVisibles', 'aFaireDeProgramme'].forEach((f) => vm.runInContext(extraire(f), ctx));
+    ['cleDeCarteDeCycle', 'cleDeCarteDeBrouillon', 'cartesAFaire', 'cartesAFaireVisibles', 'aFaireDeProgramme'].forEach((f) => vm.runInContext(extraire(f), ctx));
     vm.runInContext('var aFaireTout = ' + (o.tout ? 'true' : 'false') + ';', ctx);
     return o.retour === 'liste' ? ctx : ctx.aFaireDeProgramme();
   }
@@ -61,17 +61,17 @@ describe('la ligne « N chose(s) à faire dans Programme »', () => {
     const o = { items: [{ dossier: 'A', fin: { x: 1 } }, { dossier: 'A', variations: [{ v: 1 }] }, { dossier: 'B', variations: [], fait: { texte: 'ok' } }], deraille: { titre: 't' }, brouillon: { id: 'b' }, retour: 'liste' };
     const replie = compter(o);
     expect(replie.aFaireDeProgramme()).toBe(4);
-    expect(replie.cartesAFaireVisibles().map((c) => c.cle)).toEqual(['fin:A']);
+    expect(replie.cartesAFaireVisibles().map((c) => c.cle)).toEqual(['brouillon:b']);
     const ouvert = compter(Object.assign({}, o, { tout: true }));
-    expect(ouvert.cartesAFaireVisibles().map((c) => c.cle)).toEqual(['fin:A', 'var:A', 'semaine', 'brouillon']);
-    // l'ordre est celui d'avant (le bilan, les fins de bloc, la semaine, le brouillon) : aucun second classement
+    expect(ouvert.cartesAFaireVisibles().map((c) => c.cle)).toEqual(['brouillon:b', 'fin:A', 'var:A', 'semaine']);
+    // 24/12/2026 — ce que la personne vient d'écrire passe devant ; le reste garde l'ordre d'avant (le bilan, les fins de bloc, la semaine)
     expect(compter(Object.assign({}, o, { items: [{ dossier: null, bilanTest: { x: 1 } }, o.items[0]], retour: 'liste' })).cartesAFaire().map((c) => c.cle))
-      .toEqual(['bilan', 'fin:A', 'semaine', 'brouillon']);
+      .toEqual(['brouillon:b', 'bilan', 'fin:A', 'semaine']);
   });
   test('PR 3 : app.js — les trois cartes et le point lisent la même liste ; le conteneur « autres » existe', () => {
     expect(HTML).toContain('<div id="a-faire-autres" hidden></div>');
     expect(APP).toContain("carteAFaireVisible('semaine')");
-    expect(APP).toContain("carteAFaireVisible('brouillon')");
+    expect(APP).toContain('carteAFaireVisible(cleDeCarteDeBrouillon(b))');
     expect(APP).toContain('var visibles = cartesAFaireVisibles();');
     expect(APP).toContain('function aFaireDeProgramme() { return cartesAFaire().length; }');
   });

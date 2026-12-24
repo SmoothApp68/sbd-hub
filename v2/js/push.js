@@ -19,11 +19,6 @@
     for (var i = 0; i < bin.length; i++) sortie[i] = bin.charCodeAt(i);
     return sortie;
   }
-  function octetsEnB64url(tampon) {
-    var o = new Uint8Array(tampon), s = '';
-    for (var i = 0; i < o.length; i++) s += String.fromCharCode(o[i]);
-    return racine.btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
 
   // Ce que le navigateur sait faire. `env` : { Notification, serviceWorker (navigator.serviceWorker), PushManager }.
   function gere(env) {
@@ -99,7 +94,7 @@
     montrerAide: 'Les membres de ta guilde qui l’ont allumé sont prévenus quand tu commences une séance. Éteint d’office.'
   };
 
-  var api = { cleEnOctets: cleEnOctets, octetsEnB64url: octetsEnB64url, gere: gere, etat: etat, abonner: abonner,
+  var api = { cleEnOctets: cleEnOctets, gere: gere, etat: etat, abonner: abonner,
     abonnementActuel: abonnementActuel, desabonner: desabonner, lireAbonnement: lireAbonnement, fuseauDeLAppareil: fuseauDeLAppareil, MOTS: MOTS };
   racine.THPush = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

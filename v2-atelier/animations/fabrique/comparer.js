@@ -4,7 +4,6 @@
 // Les deux doivent avoir le même N (sinon l'autre est rééchantillonnée au même instant par `Commun.poseA`).
 const M = require('./maths.js');
 const P = require('./pose.js');
-const I = require('./importer.js');
 
 function posesAuxInstants(J, N, dur) {
   const out = [];

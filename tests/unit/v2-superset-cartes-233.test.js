@@ -70,10 +70,6 @@ function valider(s, i, j) {
   s = Seance.valider(s, i, j, new Date(horloge));
   return Seance.avancerTours(s, Modele.toursFaitsParGroupe(blocs(s)));
 }
-function devalider(s, i, j) {
-  s = Seance.devalider(s, i, j);
-  return Seance.avancerTours(s, Modele.toursFaitsParGroupe(blocs(s)));
-}
 
 function rendre(seance) {
   const cible = document.createElement('div');
@@ -88,11 +84,6 @@ function rendre(seance) {
   });
   return cible;
 }
-
-// Ce que l'écran montre, bloc par bloc : les étiquettes dans l'ordre AFFICHÉ.
-const etiquettes = (cible, iBloc) =>
-  Array.from(cible.querySelectorAll('.bloc-seance')[iBloc].querySelectorAll('.no-serie'))
-    .map((n) => n.textContent);
 
 const allumees = (cible, iBloc) =>
   Array.from(cible.querySelectorAll('.bloc-seance')[iBloc].querySelectorAll('.serie'))

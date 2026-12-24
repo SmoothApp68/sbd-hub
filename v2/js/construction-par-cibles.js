@@ -501,7 +501,7 @@
   // `routines` : la sortie de `Generateur.generer` ; `cibles` : `ciblesPour(...)` ; `ctx` : { catalogue, entree }.
   // Rend { routines, ecarts: [{ groupe, valeur, min, max, cause }], volume }.
   function remplir(routines, cibles, ctx) {
-    var G = racine.THGenerateur, S = racine.THSemaine, cat = ctx.catalogue, e = ctx.entree || {}, PS = cibles.parSeance;
+    var G = racine.THGenerateur, cat = ctx.catalogue, e = ctx.entree || {}, PS = cibles.parSeance;
     var rts = racine.THModele.copieProfonde(routines), noms = Object.keys(cibles.groupes);
     // 'socle' : ce que la table a posé est un PLANCHER, ligne par ligne ; seul ce que le remplissage ajoute se retire.
     var socle = cibles.mode === 'socle', plancher = new Map();

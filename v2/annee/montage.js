@@ -16,7 +16,7 @@ var Film, Son;
   function saut(h, i) { return h[i + 1][1] - h[i][1] > 1.5 * (h[i + 1][0] - h[i][0]); }
   function dedans(p, x) { var h = p.film.HEURES; for (var i = 0; i < h.length - 2 && x > h[i + 1][0]; i++); var a = h[i], b = h[i + 1]; return a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0]); }
   function dehors(p, t) { var h = p.film.HEURES; for (var i = 0; i < h.length - 2 && t > h[i + 1][1]; i++); var a = h[i], b = h[i + 1]; return p.de + a[0] + (t - a[1]) * (b[0] - a[0]) / (b[1] - a[1]); }
-  function apres(t) { return POSES.reduce(function (x, p) { return t >= p.coupe ? x + p.duree : x; }, t); }
+  function apres(t, fin) { return POSES.reduce(function (x, p) { return t > p.coupe || t === p.coupe && !fin ? x + p.duree : x; }, t); }
 
   function poser(film, c, t, alpha) { film.regard.x = regard.x; film.regard.y = regard.y; film.dessiner(t); K.R = film.K.R; g.globalAlpha = alpha; g.drawImage(c, 0, 0, W, H); g.globalAlpha = 1; }
   function dessiner(t) {
@@ -38,9 +38,9 @@ var Film, Son;
   var CHAPITRES;
   if (SEULE) CHAPITRES = POSES[0].film.CHAPITRES.map(function (c) { var d = dehors.bind(null, POSES[0]); return Object.assign({}, c, { de: d(c.de), a: d(c.a), photo: d(c.photo) }); });
   else {
-    CHAPITRES = A.CHAPITRES.map(function (c) { return Object.assign({}, c, { de: apres(c.de), a: apres(c.a), photo: apres(c.photo) }); });
+    CHAPITRES = A.CHAPITRES.map(function (c) { return Object.assign({}, c, { de: apres(c.de), a: apres(c.a, true), photo: apres(c.photo) }); });
     // le chapitre d'une scène : celui que le film autour lui a gardé (masse.js), sinon un chapitre neuf à la coupe (film.js)
-    POSES.forEach(function (p) { var d = p.film.CHAPITRES[p.film.CHAPITRES.length - 1], cle = p.film.CLE || d.cle, nom = p.film.NOM || d.nom, sien = CHAPITRES.filter(function (c) { return c.cle === cle; })[0]; if (!sien) { sien = { cle: cle, nom: nom, de: p.de, a: p.a }; CHAPITRES.push(sien); } sien.photo = p.a - (p.film.PHOTO || 1); });
+    POSES.forEach(function (p) { var d = p.film.CHAPITRES[p.film.CHAPITRES.length - 1], cle = p.film.CLE || d.cle, nom = p.film.NOM || d.nom, sien = CHAPITRES.filter(function (c) { return c.cle === cle; })[0]; if (!sien) { sien = { cle: cle, nom: nom, de: p.de, a: p.a }; CHAPITRES.push(sien); } sien.de = Math.min(sien.de, p.de); sien.photo = p.a - (p.film.PHOTO || 1); });
     CHAPITRES.sort(function (x, y) { return x.de - y.de; });
   }
   CHAPITRES.forEach(function (c, i) { if (i) CHAPITRES[i - 1].a = c.de; });

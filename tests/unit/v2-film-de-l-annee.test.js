@@ -111,22 +111,54 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
     expect([{ kind: 'halteres', crans: [10, 12, 15, 16] }, { kind: 'lest', disques: [10] }, { kind: 'machine', pas: 5, nb: 1 }, { kind: 'machine', pas: 2, nb: 45 }].map((x) => gain(x, 10, 16))).toEqual([null, null, null, null]);
     expect(Film.faits(F.vue({ salleAvance: F.PILE })).avance).toMatchObject({ genre: 'pile', pas: 5, plaques: 20 });
   });
-  test('« Le poids de l’année » : du moins au plus travaillé, une pièce au poids rond, des milliers de pièces même pour une petite année', () => {
+  test('« Le poids de l’année » : du moins au plus travaillé, une pièce au poids rond, d’au moins 5 kg, et autant d’haltères que de poids soulevé aux haltères', () => {
     PERSONNES.filter((p) => p.film === 'poids').forEach((p) => {
       const f = Film.faits(p.vue), pct = f.muscles.map((m) => m[1]);
       expect(pct).toEqual(pct.slice().sort((a, b) => a - b));
-      expect(f.pieces).toBeGreaterThan(3000); expect(f.pieces).toBeLessThanOrEqual(Film.PIECES_MAX);
-      expect(f.unite).toMatch(/^Une plaque ou un haltère = /);
+      expect(f.pieces).toBeGreaterThan(800); expect(f.pieces).toBeLessThanOrEqual(Film.PIECES_MAX);
+      const t = p.vue.bilan.tonnes, u = Number(f.pieceDite.replace(/\D/g, ''));
+      expect(u).toBeGreaterThanOrEqual(5); expect(Math.abs(f.pieces * u - t.kg)).toBeLessThanOrEqual(u);
+      // tout aux haltères : plus de pile pour porter les noms des muscles, donc rien que des plaques
+      expect(f.halteres).toBe(t.halteres === t.kg ? 0 : Math.round(t.halteres / u));
+      expect(f.unite).toMatch(f.halteres ? /^Une plaque ou un haltère = / : /^Une plaque = /); expect(!!f.partHalteres).toBe(f.halteres > 0);
+      expect(!!f.compteur).toBe(t.kg < 10000);
     });
   });
   test('le cardio se dit à la minute, jamais arrondi à l’heure ; sous une demi-heure dans l’année, pas de scène', () => {
     const cardioDeTete = { slug: 'randonnee', nom: 'Randonnée', seul: true };
     expect([null, 5, 29, 30, 31, 90].map((cardio) => (Film.faits(F.vue({ salleCharge: null }, { cardio, cardioDeTete })).cardio || {}).minutes)).toEqual([undefined, undefined, undefined, 30, 31, 90]);
   });
-  test('le cardio du film est celui que la personne a fait : sa machine, ou le chrono de la salle, jamais la machine d’un autre', () => {
+  test('le cardio du film est celui que la personne a fait : sa machine si le film la dessine, jamais la machine d’un autre', () => {
     const dessin = (slug, seul) => Film.faits(F.vue({ salleCharge: null }, { cardio: 90, cardioDeTete: { slug, nom: slug, seul } })).cardio;
-    expect(['tapis_roulant', 'marche_inclinee_tapis', 'velo_machine', 'randonnee', 'natation', 'exercice_inconnu'].map((s) => dessin(s, true).dessin)).toEqual(['tapis', 'tapis', 'velo', 'neutre', 'neutre', 'neutre']);
-    expect(dessin('natation', false)).toEqual({ minutes: 90, nom: 'natation', seul: false, dessin: 'neutre' });
+    expect(['tapis_roulant', 'marche_inclinee_tapis', 'velo_machine', 'randonnee', 'natation', 'exercice_inconnu'].map((s) => dessin(s, true).dessin)).toEqual(['tapis', 'tapis', 'velo', '', '', '']);
+    expect(dessin('natation', false)).toMatchObject({ minutes: 90, nom: 'natation', seul: false });
+  });
+  test('une lumière du cardio : dix minutes, une demi-heure, une heure, puis des heures entières', () => {
+    const pas = (cardio) => Film.faits(F.vue({ salleCharge: null }, { cardio, cardioDeTete: { slug: 'tapis_roulant', nom: 'Tapis', seul: true } })).cardio.pas;
+    expect([30, 73, 240, 241, 720, 721, 10800, 10801].map(pas)).toEqual([10, 10, 10, 30, 30, 60, 60, 120]);
+  });
+  describe('la page cardio (l’escale)', () => {
+    const s = (o) => Object.assign({ secondes: 3600, distance: 0, denivele: 0 }, o), escale = (slug, sorties, cardio, vue) => Film.faits(F.vue(vue || {}, { cardio: cardio || 300, cardioDeTete: { slug, nom: 'Padel', seul: true, sorties } })).escale;
+    test('la montée si chaque sortie la porte, sinon les kilomètres, sinon le temps : jamais un total où il manque des sorties', () => {
+      expect(escale('randonnee', [s({ distance: 8000, denivele: 600 }), s({ distance: 9000, denivele: 700 })])).toMatchObject({ decor: 'montagne', mesure: 'denivele', total: 1300, sorties: [600, 700], dit: 'en 2 sorties · 17\u00a0km' });
+      expect(escale('randonnee', [s({ distance: 8000, denivele: 600 }), s({ distance: 9000 })])).toMatchObject({ mesure: 'distance', total: 17000, repere: null });
+      expect(escale('cyclisme', [s({ distance: 8000 }), s()])).toMatchObject({ decor: 'route', velo: true, mesure: 'secondes', total: 7200, titre: 'Tes sorties à vélo ont duré' });
+    });
+    test('un sommet se dit seulement s’il est dépassé', () => {
+      expect(escale('randonnee', [s({ denivele: 1900 })]).repere).toBeNull();
+      expect(escale('randonnee', [s({ denivele: 5200 })]).repere.dit).toMatch(/^Le mont Blanc, /);
+    });
+    test('chaque cardio a son paysage ; un exercice inconnu a la route et son nom', () => {
+      expect(['natation', 'rameur', 'escaliers', 'tapis_roulant'].map((x) => { const e = escale(x, [s()]); return [e.decor, e.coque, e.dit]; })).toEqual([['lac', false, 'en une séance'], ['lac', true, 'en une séance'], ['montagne', false, 'en une séance'], ['route', false, 'en une séance']]);
+      expect(escale('padel_a_moi', [s(), s()])).toMatchObject({ decor: 'route', velo: false, nom: 'Padel', titre: 'Tes séances (padel) ont duré', dit: 'en 2 séances' });
+    });
+    test('rien sous une demi-heure dans l’année, ni sans le détail des séances', () => {
+      expect(escale('randonnee', [s()], 29)).toBeNull(); expect(escale('randonnee', [])).toBeNull(); expect(escale('randonnee', undefined)).toBeNull();
+    });
+    test('dans « Le poids de l’année », une machine dessinée garde sa scène, le reste a son paysage : jamais les deux', () => {
+      expect(escale('tapis_roulant', [s()], 90, { salleCharge: null })).toBeNull();
+      expect(escale('natation', [s()], 90, { salleCharge: null })).toMatchObject({ decor: 'lac' });
+    });
   });
 });
 
@@ -137,7 +169,7 @@ describe('le document et les fichiers', () => {
     expect(d).not.toMatch(/<style|\sstyle=|\son[a-z]+=|<script>|<img/);
   });
   test('chaque scène chargée par le départ existe, chaque fichier du dossier est chargé', () => {
-    const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1] + /var MONTEE = \[.*\];/.exec(lire('annee/depart.js'))[0], noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
+    const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1] + /var MONTEE = \[.*\];/.exec(lire('annee/depart.js'))[0] + "'escale' 'escale-son' 'montage'" + (lire('js/annee-film.js').match(/decor: '(montagne|route|lac)'/g) || []).map((x) => "'escale-" + x.slice(8)).join(' '), noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
     const attendus = noms.filter((n) => n !== 'statue-' && n !== 'figure-' && n !== 'pile').concat(['lecteur', 'statue-homme', 'statue-femme', 'figure-homme', 'figure-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css', 'nuages.webp']);
     expect(scenes.slice().sort()).toEqual([...new Set(attendus)].sort());
   });

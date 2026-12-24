@@ -9,10 +9,10 @@ var Film = (function () {
   // les heures : le premier geste, l'arrivée des pièces, la grande levée
   var T1 = 3.1, T2 = 8.7, L1 = 9.6, L2 = 11, P1 = 11.9, P2 = 12.35, HAUTEUR = 1.15, CHOCS = [[1.25, .3], [P2, .9]];
   // la suite : un tiroir par muscle, puis les scènes que l'année a (l'exercice qui a avancé, le cardio, les médailles), puis la dernière levée. Une scène absente ne laisse aucun trou.
-  var MU = FAITS.muscles, NM = MU.length, A = FAITS.avance, CARDIO = FAITS.cardio, REPERES = CARDIO ? Math.max(1, Math.round(CARDIO.minutes / CARDIO.pas)) : 0, MED = FAITS.medailles, S1 = 15.1, DS = NM > 5 ? .97 : 1.25, S2 = S1 + NM * DS + .5, ici = S2 + .34, JAMAIS = 1e4;
+  var MU = FAITS.muscles, NM = MU.length, A = FAITS.avance, CARDIO = FAITS.cardio, REPERES = CARDIO ? Math.max(1, Math.round(CARDIO.minutes / CARDIO.pas)) : 0, MACHINE = CARDIO && CARDIO.dessin, MED = FAITS.medailles, S1 = 15.1, DS = NM > 5 ? .97 : 1.25, S2 = S1 + NM * DS + .5, ici = S2 + .34, JAMAIS = 1e4;
   var CHAPITRES = [{ cle: 'tonnes', nom: 'Tout ton poids', de: 0, a: 13.3, photo: 12.9 }, { cle: 'muscle', nom: 'Tes muscles', de: 13.3, a: ici, photo: S1 + (NM - 1) * DS + .5 }];
   function scene(oui, cle, nom, duree, photo) { if (!oui) return JAMAIS; var de = ici; ici += duree; CHAPITRES.push({ cle: cle, nom: nom, de: de, a: ici, photo: de + photo }); return de; }
-  var TA = scene(A, 'avance', 'Ce qui a le plus avancé', 6.4, 4.6), TC = scene(CARDIO && !FAITS.escale, 'cardio', 'Ton cardio', 5.2, 4.3), TE = scene(FAITS.escale, 'escale', '', 1.6, 1), TM = scene(MED, 'medailles', 'Tes médailles', 5.2, 4.4), TH = scene(FAITS.montee, 'montee', 'Tes tractions', 2.2, 2), TF = ici;
+  var TA = scene(A, 'avance', 'Ce qui a le plus avancé', 6.4, 4.6), TC = scene(MACHINE, 'cardio', 'Ton cardio', 5.2, 4.3), TE = scene(FAITS.escale, 'escale', '', 1.6, 1), TM = scene(MED, 'medailles', 'Tes médailles', 5.2, 4.4), TH = scene(FAITS.montee, 'montee', 'Tes tractions', 2.2, 2), TF = ici;
   DUREE = TF + 12.3; CHAPITRES.push({ cle: 'plaque', nom: 'Ton année', de: TF, a: DUREE, photo: TF + 7.1 });
   var G1 = TA + 2.1, G2 = TA + 3, C1 = TC + .9, C2 = TC + 3.9, O1 = TM + 1.1, O2 = TM + 3.9, E1 = TF - .1, F1 = TF + 3.1, F2 = TF + 5.3, F3 = F2 + 3.5;
   MU.forEach(function (m, k) { CHOCS.push([S1 + k * DS + .12, .16]); }); if (A) CHOCS.push([G2, .2]); CHOCS.push([F2, .25]);
@@ -132,17 +132,16 @@ var Film = (function () {
   }
   function lancer(g, a, b, c, m, d) { var q = new THREE.InstancedBufferGeometry(); q.index = g.index; Object.keys(g.attributes).forEach(function (k) { q.setAttribute(k, g.attributes[k]); }); g.groups.forEach(function (x) { q.addGroup(x.start, x.count, x.materialIndex); }); [['iA', a], ['iB', b], ['iC', c]].forEach(function (x) { q.setAttribute(x[0], new THREE.InstancedBufferAttribute(new Float32Array(x[1]), 4)); }); q.instanceCount = a.length / 4; var o = new THREE.Mesh(q, m); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; o.customDepthMaterial = d; scene.add(o); }
   K.compte = function (t) { var a = 0, b = ARRIVEES.length; while (a < b) { var m = a + b >> 1; if (ARRIVEES[m] <= t) a = m + 1; else b = m; } return a; };
-  K.n = NPL + NHA; K.leve = grandeLevee; K.T = { S1: S1, DS: DS, S2: S2, G1: G1, G2: G2, C1: C1, C2: C2, O1: O1, O2: O2, E1: E1, F1: F1, F2: F2, crans: !A ? 0 : PILE ? CRB - CRA : A.genre === 'halteres' ? Math.max(1, Math.min(5, A.crans)) : A.plus.length, heures: REPERES, cardio: CARDIO ? CARDIO.dessin : '', med: MED ? Math.min(30, MED.n) : 0, avance: !!A, TA: TA, TC: TC, TM: TM, TF: TF, bandes: NM, T1: T1, T2: T2, L1: L1, L2: L2, P1: P1, P2: P2 };
+  K.n = NPL + NHA; K.leve = grandeLevee; K.T = { S1: S1, DS: DS, S2: S2, G1: G1, G2: G2, C1: C1, C2: C2, O1: O1, O2: O2, E1: E1, F1: F1, F2: F2, crans: !A ? 0 : PILE ? CRB - CRA : A.genre === 'halteres' ? Math.max(1, Math.min(5, A.crans)) : A.plus.length, heures: MACHINE ? REPERES : 0, cardio: MACHINE, med: MED ? Math.min(30, MED.n) : 0, avance: !!A, TA: TA, TC: TC, TM: TM, TF: TF, bandes: NM, T1: T1, T2: T2, L1: L1, L2: L2, P1: P1, P2: P2 };
 
-  // ── LE CARDIO ──   l'exercice que la personne a vraiment fait : ses tapis, son vélo, ou le chrono de la salle quand il n'a pas de dessin à lui. Une lumière tous les `CARDIO.pas` minutes.
+  // ── LE CARDIO ──   l'exercice que la personne a vraiment fait : ses tapis ou son vélo (les autres ont leur paysage, escale.js). Une lumière tous les `CARDIO.pas` minutes.
   var allumer = function () {};
   function lumiere(x, eteint) { var e = borne(x), f = e ? 1 + 2.4 * Math.exp(-2.2 * x) : eteint; return OC.setRGB(1.1 * f, .5 * f, .09 * f); }
   function unParUn(L, n) { return function (t) { var x = heures(t) * REPERES; L.forEach(function (m) { for (var i = 0; i < n; i++) m.setColorAt(i, lumiere(i < REPERES ? x - i : 0, .03)); m.instanceColor.needsUpdate = true; }); }; }
   // l'autre côté de la salle, derrière la caméra
-  function autreCote(fond) {
+  function autreCote() {
     var s = new THREE.Mesh(new THREE.PlaneGeometry(18, 80), new THREE.MeshStandardMaterial({ color: 0x0b0c0f, roughness: .8, metalness: 0, envMapIntensity: .4 })); s.rotation.x = -PI / 2; s.position.set(0, .004, 50.6); s.receiveShadow = true; scene.add(s);
-    if (fond) mettre('mur', boite(18, 7, .3, .02), P(0, 3.5, fond));
-    var T = []; for (var z = 14; z < (fond || 60); z += 3.1) [-1, 1].forEach(function (e) { T.push(new THREE.BoxGeometry(.07, .05, 2.3).toNonIndexed().applyMatrix4(P(e * 2.9, 3.9, z))); }); scene.add(new THREE.Mesh(fondre(T), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.1, 1.6) })));
+    var T = []; for (var z = 14; z < 60; z += 3.1) [-1, 1].forEach(function (e) { T.push(new THREE.BoxGeometry(.07, .05, 2.3).toNonIndexed().applyMatrix4(P(e * 2.9, 3.9, z))); }); scene.add(new THREE.Mesh(fondre(T), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.1, 1.6) })));
   }
   // deux rangées de tapis, écran vers l'allée ; ceux qui restent éteints sont le décor
   function tapis() {
@@ -156,17 +155,6 @@ var Film = (function () {
     var bande = new THREE.PlaneGeometry(.5, 1.58).toNonIndexed(); bande.rotateX(-PI / 2); bande.translate(0, .218, .02);
     allumer = unParUn([poser(e, new THREE.MeshBasicMaterial()), poser(fondre(filets), new THREE.MeshBasicMaterial()), poser(bande, new THREE.MeshBasicMaterial({ color: 0x8a8a8a }))], n);
     [15, 21, 29].forEach(function (z) { var l = new THREE.PointLight(0xffb060, 9, 11, 1.5); l.position.set(0, 2.6, z); scene.add(l); });
-  }
-  // le chrono de la salle, au mur : les heures et les minutes défilent, un voyant s'allume dessous à chaque pas
-  function chrono() {
-    var ZM = 20, l = 3.7, ht = 1.5, g2, tx = toile(1036, 420, function (g) { g2 = g; }), dernier_ = '', par = Math.min(20, REPERES), rangs = Math.ceil(REPERES / par); autreCote(ZM + .2);
-    mettre('noir', boite(l + .2, ht + .2, .16, .03), P(0, 2.25, ZM - .02)); var e = new THREE.Mesh(new THREE.PlaneGeometry(l, ht), new THREE.MeshBasicMaterial({ map: tx, color: new THREE.Color(1.6, 1.6, 1.6) })); e.rotation.y = PI; e.position.set(0, 2.25, ZM - .12); scene.add(e);
-    var v = new THREE.InstancedMesh(boite(.1, .1, .05, .012), new THREE.MeshBasicMaterial(), REPERES); for (var i = 0; i < REPERES; i++) v.setMatrixAt(i, P(-((i % par) - (Math.min(par, REPERES - Math.floor(i / par) * par) - 1) / 2) * .19, 1.2 - Math.floor(i / par) * (rangs > 5 ? .12 : .19), ZM + .02)); v.frustumCulled = false; scene.add(v);
-    var lum = new THREE.PointLight(0xff8a2a, 0, 13, 1.3); lum.position.set(0, 1.9, ZM - 1.8); scene.add(lum); var voyants = unParUn([v], REPERES);
-    allumer = function (t) {
-      voyants(t); lum.intensity = 6 + 22 * heures(t); var m = Math.round(CARDIO.minutes * heures(t)), s = Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); if (s === dernier_) return; dernier_ = s; g2.fillStyle = '#0a0503'; g2.fillRect(0, 0, 1036, 420); g2.font = '800 ' + (s.length > 5 ? 330 : 400) + 'px "Barlow Condensed"'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillStyle = '#ff8a1e'; g2.fillText(s, 518, 228);
-      g2.fillStyle = 'rgba(0,0,0,.4)'; for (var i = 0; i < 1036; i += 9) g2.fillRect(i, 0, 2, 420); for (i = 0; i < 420; i += 9) g2.fillRect(0, i, 1036, 2); tx.needsUpdate = true;
-    };
   }
   var roue, pedales, bras, reperes, OC = new THREE.Color(), VX = 1.75, VZ = 5.75;
   function velo() {
@@ -243,7 +231,7 @@ var Film = (function () {
 
   // ── LA CAMÉRA ──   heure · où elle est · ce qu'elle regarde · focale
   var CAM = [[0, .3, 1.3, 5.95, -.93, 1.2, 3.0, 51], [1.35, .3, 1.4, 6.3, -.8, 1.3, 2.8, 54], [2.5, .22, 1.55, 6.8, -.3, 1.75, 1.0, 58], [3.9, .1, 1.5, 6.9, 0, 3.0, ZT, 63], [6, -.7, 1.35, 4.8, 0, TOP * .36, ZT, 66], [7.9, .5, 1.5, 6.2, 0, TOP * .5, ZT, 66], [9.5, .35, 1.9, 8.4, 0, TOP * .565, ZT, 63], [11.2, .1, 1.6, 9.2, 0, TOP * .59, ZT, 63], [12.7, .1, 1.6, 9, 0, TOP * .59, ZT, 63]];
-  var AILLEURS = CARDIO && CARDIO.dessin !== 'velo', PEU = REPERES <= 8;
+  var AILLEURS = MACHINE === 'tapis', PEU = REPERES <= 8;
   // chaque scène apporte ses places ; celles d'une scène absente n'existent pas, et la caméra va droit à la suivante
   (function () {
     var bas = function (k) { return k ? BANDES[k - 1] : 0; }, L = function (t0, l) { l.forEach(function (c) { CAM.push([t0 + c[0]].concat(c.slice(1))); }); }, ym = SOCLE + HP * (bas(NM - 1) + 1) / 2; CAM.push([14.2, .95, 1.5, .2, 0, 1.6, ZT, 62]);
@@ -252,12 +240,12 @@ var Film = (function () {
     if (PILE) L(TA, [[1.5, -.5, 1.15, 5.5, -1.2, 1.02, 3.3, 47], [3, -.53, 1.13, 5.44, -1.2, 1.02, 3.3, 47], [4.5, -.56, 1.11, 5.38, -1.2, 1.02, 3.3, 47], [6, -.5, 1.1, 5.5, -1.15, 1.02, 3.3, 47]]);
     else if (A && A.genre === 'halteres') L(TA, [[1.5, -.75, 1.35, 3.35, -1.72, 1.02, 1.1, 50], [3, -.75, 1.33, 3.3, -1.72, 1.02, 1.1, 50], [4.5, -.75, 1.31, 3.25, -1.72, 1.02, 1.1, 50], [6, -.7, 1.3, 3.4, -1.7, 1.02, 1.1, 50]]);
     else if (A) L(TA, [[1.6, .75, 1.5, 9.1, -1.25, 1.15, 6.4, 50], [3, .7, 1.48, 9.05, -1.25, 1.15, 6.4, 50], [4.5, .65, 1.46, 9, -1.25, 1.15, 6.4, 50], [5.9, .6, 1.44, 9.1, -1.2, 1.15, 6.4, 50]]);
-    if (CARDIO && !AILLEURS) L(TC, [[1, .95, 1.05, 8.5, 1.5, 1.02, 5.75, 50], [2.7, 1.05, 1.05, 8.4, 1.5, 1.02, 5.75, 50], [4.7, 1.15, 1.05, 8.3, 1.5, 1.02, 5.75, 50]]);
-    if (AILLEURS) L(TC, (CARDIO.dessin === 'tapis' ? PEU ? [[1.1, 1.3, 1.6, 14.4, -1.75, .85, 18, 54], [2.7, 1.2, 1.6, 14.6, -1.8, .85, 18.1, 54], [4.5, 1.1, 1.6, 14.8, -1.85, .85, 18.2, 54]] : [[1.1, .15, 1.75, 12.2, 0, 1.0, 17, 58], [2.7, .05, 2.0, 12.6, 0, 1.0, 18, 58], [4.5, 0, 2.5, 13.2, 0, 1.0, 19.5, 58]] : [[1.1, .25, 1.6, 12.2, 0, 2.6, 20, 54], [2.7, .1, 1.6, 12.5, 0, 2.6, 20, 54], [4.5, 0, 1.6, 12.8, 0, 2.6, 20, 54]]).concat([[5.05, .5, 1.6, 10.4, 4.5, 1.6, 10.6, 56]])); // et la caméra revient par l'autre côté
-    if (MED) L(TM, (CARDIO && !AILLEURS ? [[.2, .05, 1.25, 6.7, 1.42, 1, 3.7, 52]] : []).concat([[1, -.25, 1.4, 4.4, 1.3, .98, 1.95, 54], [2.7, -.2, 1.36, 4.35, 1.3, .98, 1.95, 54], [4.5, -.15, 1.32, 4.3, 1.3, .98, 1.95, 54]]));
+    if (MACHINE && !AILLEURS) L(TC, [[1, .95, 1.05, 8.5, 1.5, 1.02, 5.75, 50], [2.7, 1.05, 1.05, 8.4, 1.5, 1.02, 5.75, 50], [4.7, 1.15, 1.05, 8.3, 1.5, 1.02, 5.75, 50]]);
+    if (AILLEURS) L(TC, (PEU ? [[1.1, 1.3, 1.6, 14.4, -1.75, .85, 18, 54], [2.7, 1.2, 1.6, 14.6, -1.8, .85, 18.1, 54], [4.5, 1.1, 1.6, 14.8, -1.85, .85, 18.2, 54]] : [[1.1, .15, 1.75, 12.2, 0, 1.0, 17, 58], [2.7, .05, 2.0, 12.6, 0, 1.0, 18, 58], [4.5, 0, 2.5, 13.2, 0, 1.0, 19.5, 58]]).concat([[5.05, .5, 1.6, 10.4, 4.5, 1.6, 10.6, 56]])); // et la caméra revient par l'autre côté
+    if (MED) L(TM, (MACHINE && !AILLEURS ? [[.2, .05, 1.25, 6.7, 1.42, 1, 3.7, 52]] : []).concat([[1, -.25, 1.4, 4.4, 1.3, .98, 1.95, 54], [2.7, -.2, 1.36, 4.35, 1.3, .98, 1.95, 54], [4.5, -.15, 1.32, 4.3, 1.3, .98, 1.95, 54]]));
     // vers la montée : le regard suit le grand câble jusqu'au plafond
     if (FAITS.montee) L(TH, [[.9, .15, 1.6, 2.6, 0, 3.6, ZT, 60], [2.2, .1, TOP * .62, ZT + 7.5, 0, TOP + 3.4, ZT + 1, 64]]);
-    L(TF, [[MED || CARDIO || A ? .7 : 1.4, .1, 1.5, 6.4, .2, 5.2, ZT, 62], [2.4, .1, 1.6, 9.4, 0, TOP * .59, ZT, 62], [8.9, 0, 1.75, 10.1, 0, TOP * .605, ZT, 61], [12.3, 0, 1.8, 10.5, 0, TOP * .61, ZT, 61]]);
+    L(TF, [[MED || MACHINE || A ? .7 : 1.4, .1, 1.5, 6.4, .2, 5.2, ZT, 62], [2.4, .1, 1.6, 9.4, 0, TOP * .59, ZT, 62], [8.9, 0, 1.75, 10.1, 0, TOP * .605, ZT, 61], [12.3, 0, 1.8, 10.5, 0, TOP * .61, ZT, 61]]);
   })();
   function fil(L, t) { var i = 0, m = L.length; while (i < m - 2 && t > L[i + 1][0]) i++; var a = L[i], b = L[i + 1], z = L[Math.max(0, i - 1)], c = L[Math.min(m - 1, i + 2)], hh = b[0] - a[0], s = borne((t - a[0]) / hh), s2 = s * s, s3 = s2 * s, o = []; for (var k = 1; k < a.length; k++) { var d = (b[k] - a[k]) / hh, ma = i ? pente(z, a, b, k) : d, mb = i < m - 2 ? pente(a, b, c, k) : 0; o.push((2 * s3 - 3 * s2 + 1) * a[k] + (s3 - 2 * s2 + s) * hh * ma + (-2 * s3 + 3 * s2) * b[k] + (s3 - s2) * hh * mb); } return o; }
   function pente(a, b, c, k) { var h1 = b[0] - a[0], h2 = c[0] - b[0], d1 = (b[k] - a[k]) / h1, d2 = (c[k] - b[k]) / h2; if (b[0] > S1 + (NM - 1) * DS + .3 && d1 * d2 <= 0) return 0; return (d1 * h2 + d2 * h1) / (h1 + h2); }
@@ -274,13 +262,13 @@ var Film = (function () {
     var o = [], dit = function (a, b, y, taille, texte, coul, police, poids) { var e = sortie(part(t, a, a + .5)), s = 1 - part(t, b - .3, b); if (e * s > .004) o.push([texte, y, taille, coul || '#fff', +(e * s).toFixed(2), +((1 - e) * 30).toFixed(1), police || 'Barlow Condensed', poids || 800]); }, D2 = 'rgba(255,255,255,.92)';
     var B = 'Barlow', petit = function (a, b, y, x) { dit(a, b, y, 46, x, D2, B, 500); }, note = function (a, b, y, x) { dit(a, b, y, 44, x, D2, B, 600); };
     petit(-.4, 2.5, .1, FAITS.phrase || 'Ton année'); dit(-.4, 2.5, .195, 216, FAITS.an); if (FAITS.au) note(-.4, 2.5, .232, FAITS.au);
-    petit(2.75, 13.3, .1, FAITS.tete.dit); if (t > T1 && t < 14) dit(2.9, 13.3, .195, 216, t > T2 ? TOTAL.texte : fr(Math.max(1, K.compte(t) / K.n * TOTAL.valeur)) + '\u00a0' + TOTAL.unite); if (FAITS.partHalteres) note(T2 + .3, 13.3, .232, FAITS.partHalteres); note(P2 + .1, 13.3, FAITS.partHalteres ? .262 : .232, FAITS.unite);
+    petit(2.75, 13.3, .1, FAITS.tete.dit); if (t > T1 && t < 14) dit(2.9, 13.3, .195, 216, t > T2 && TOTAL.texte ? TOTAL.texte : fr(Math.max(1, K.compte(t) / K.n * TOTAL.valeur)) + '\u00a0' + TOTAL.unite); if (FAITS.partHalteres) note(T2 + .3, 13.3, .232, FAITS.partHalteres); note(P2 + .1, 13.3, FAITS.partHalteres ? .262 : .232, FAITS.unite);
     petit(14.1, S2 + .3, .1, 'Où sont allées tes séries');
     if (A) { var gl = part(t, G1, G2); petit(TA + 1.2, TA + 6.2, .1, 'Ce qui a le plus avancé'); dit(TA + 1.3, TA + 6.2, .165, 112, A.titre); dit(TA + 1.4, TA + 6.2, .262, 168, gl < 1 ? THModele.kgTexte(A.de) : THModele.nombreTexte(A.de) + ' → ' + THModele.kgTexte(A.a)); note(G2 + .2, TA + 6.2, .3, A.reps + ', les deux fois'); }
-    if (CARDIO) {
-      var au = TC + 5.1, chacun = { tapis: 'Un tapis allumé', velo: 'Un repère' }[CARDIO.dessin] || 'Un voyant'; petit(TC + .6, au, .1, CARDIO.seul ? 'Ton cardio' : 'Ton cardio, surtout');
-      if (CARDIO.dessin === 'neutre') dit(TC + .7, au, .165, 112, CARDIO.nom); else { dit(TC + .7, au, .15, 84, CARDIO.nom); dit(TC + .8, au, .245, 190, THModele.dureeEnMinutes(Math.max(1, CARDIO.minutes * heures(t)))); }
-      note(TC + 1.2, au, CARDIO.dessin === 'neutre' ? .2 : .282, chacun + ' = ' + CARDIO.pasDit);
+    if (MACHINE) {
+      var au = TC + 5.1, chacun = { tapis: 'Un tapis allumé', velo: 'Un repère' }[MACHINE]; petit(TC + .6, au, .1, CARDIO.seul ? 'Ton cardio' : 'Ton cardio, surtout');
+      dit(TC + .7, au, .15, 84, CARDIO.nom); dit(TC + .8, au, .245, 190, THModele.dureeEnMinutes(Math.max(1, CARDIO.minutes * heures(t))));
+      note(TC + 1.2, au, .282, chacun + ' = ' + CARDIO.pasDit);
     }
     if (MED) { petit(TM + .6, TM + 5.3, .1, 'Tes records de toujours'); dit(TM + .8, TM + 5.3, .195, 216, String(Math.max(1, K.or(t)))); note(TM + 1, TM + 5.3, .232, MED.n > 1 ? 'médailles' : 'médaille'); if (MED.fait) note(O2 + .1, TM + 5.3, .262, MED.fait); }
     petit(F2 + .1, F3, .1, FAITS.qui ? FAITS.qui + ', ton année' : 'Voilà ton année'); [FAITS.tete.texte + ' soulevées', CARDIO ? THModele.dureeEnMinutes(CARDIO.minutes) + ' de cardio' : MU[NM - 1][0] + ' ' + THModele.pourcentTexte(MU[NM - 1][1]), MED ? MED.n + (MED.n > 1 ? ' médailles' : ' médaille') : null].filter(Boolean).forEach(function (x, i) { dit(F2 + .25 * (i + 1), F3, .155 + .045 * i, 84, x); });
@@ -299,7 +287,7 @@ var Film = (function () {
   async function creer(C, dire) {
     R = K.R = new THREE.WebGLRenderer({ canvas: C, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true }); R.setPixelRatio(1); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.info.autoReset = true;
     scene = new THREE.Scene(); scene.background = new THREE.Color(0x07080b); scene.fog = new THREE.FogExp2(0x0b0d13, .017); cam = new THREE.PerspectiveCamera(50, 1, .1, 90); matieres(); graver(); environnement(); dire(.2);
-    matH = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .25, roughness: .42 }); salle(); grandeMachine(); dire(.5); machinesMobiles(); var gH = haltere(); rateliers(gH); nuee(gH); if (CARDIO) ({ tapis: tapis, velo: velo }[CARDIO.dessin] || chrono)(); if (MED) dorer(gH); if (A && !PILE) (A.genre === 'halteres' ? paireQuiAvance : barreQuiAvance)(gH); dire(.8);
+    matH = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .25, roughness: .42 }); salle(); grandeMachine(); dire(.5); machinesMobiles(); var gH = haltere(); rateliers(gH); nuee(gH); if (MACHINE) ({ tapis: tapis, velo: velo })[MACHINE](); if (MED) dorer(gH); if (A && !PILE) (A.genre === 'halteres' ? paireQuiAvance : barreQuiAvance)(gH); dire(.8);
     Object.keys(LOTS).forEach(function (k) { var m = new THREE.Mesh(fondre(LOTS[k]), M[k]); m.castShadow = k !== 'mur'; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); }); LOTS = {};
     sc2 = new THREE.Scene(); cam2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); plan = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); plan.frustumCulled = false; sc2.add(plan); taille(360, 640); R.compile(scene, cam); dire(1);
   }

@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "cardio-total-incomplet",
+  "fichier": "v2/js/annee-film.js",
+  "ancien": "return s.every(function (o) { return o[k] > 0; }); })[0]",
+  "nouveau": "return s.some(function (o) { return o[k] > 0; }); })[0]",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-film-de-l-annee.test.js"
+  ]
+ },
+ {
+  "nom": "cardio-deux-scenes",
+  "fichier": "v2/js/annee-film.js",
+  "ancien": "escale: cardio && cardio.dessin ? null : escaleDe(b)",
+  "nouveau": "escale: escaleDe(b)",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-film-de-l-annee.test.js"
+  ]
+ },
+ {
+  "nom": "halteres-part-fixe",
+  "fichier": "v2/js/annee-film.js",
+  "ancien": "h = Math.round(b.tonnes.halteres / u)",
+  "nouveau": "h = Math.round(n / 5)",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-film-de-l-annee.test.js"
+  ]
+ }
+]

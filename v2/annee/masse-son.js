@@ -41,9 +41,8 @@ var Son = (function () {
     for (i = 0; i < Q.bandes; i++) { t = Q.S1 + i * Q.DS; souffle(t - .1, .4, .09, 380 + 60 * i, .7, 'bandpass', .4); fonte(t + .12, .09, 130 + 16 * i); note(st([0, 3, 7, 10, 12, 15, 19, 24][i] + 12), t + .08, 1.1, .075, 'triangle', .004, .8); }
     souffle(S - .16, 1.9, .06, 420, .5, 'bandpass', .5);
     if (Q.avance) { souffle(Q.G1 - .2, .15, .06, 2400, 2); for (i = 1; i <= Q.crans; i++) { t = Q.G1 + (Q.G2 - Q.G1) * i / Q.crans; note(620 + 60 * i, t, .1, .1, 'square', .001, .4); souffle(t, .03, .10, 3400, 1.5); } fonte(Q.G2 + .12, .15, 170); souffle(Q.G2 + .4, 1.3, .06, 700, .6); fonte(Q.G2 + 3.2, .16, 150); note(st(19), Q.G2 + .3, 1.8, .08, 'triangle', .006, .9); }
-    // le cardio, avec le bruit de ce qui se voit : la bande et les pas du tapis, l'air de la roue du vélo, la seconde du chrono. Partout, un tintement par heure
+    // le cardio, avec le bruit de ce qui se voit : la bande et les pas du tapis, l'air de la roue du vélo. Partout, un tintement par heure
     if (Q.cardio === 'tapis') { souffle(Q.TC - .3, 6, .05, 210, .5, 'lowpass', .2); for (t = Q.TC + .3, i = 0; t < Q.TC + 5; t += .36, i++) { note(i % 2 ? 92 : 84, t, .12, .13, 'sine', .002, .1, 50); souffle(t, .06, .05, 480, .8, 'bandpass', .15); } }
-    if (Q.cardio === 'neutre') for (t = Q.TC + .3, i = 0; t < Q.TC + 5; t += .25, i++) { note(i % 2 ? 1480 : 1760, t, .04, .03, 'square', .001, .3); souffle(t, .02, .03, 4200, 1.6); }
     if (Q.cardio === 'velo') { souffle(Q.TC - .3, 6, .09, 520, .5, 'bandpass', .3); for (t = Q.TC + .3; t < Q.TC + 5.5; t += .19) souffle(t, .13, .045, 900, .8, 'bandpass', .2); }
     for (i = 0; i < Q.heures; i += Math.ceil(Q.heures / 45)) { var u = (i + .5) / Q.heures, z0 = .5 - Math.sin(Math.asin(1 - 2 * u) / 3); note(st(24 + [0, 3, 7, 10][i % 4] + 12 * Math.floor(3 * u) / 3), Q.C1 + (Q.C2 - Q.C1) * z0, .16, .035, 'triangle', .001, .6); }
     // les médailles : une cloche chacune, puis l'envol et le couronnement

@@ -924,6 +924,14 @@ const NOTIONS = [
       raison: 'une lecture directe de la marque `.sans_coach` : passer par `Seance.occurrenceSansCoach` (le prédicat du silence) ou `Seance.occurrenceSansCoachChoisie` (la marque du seul geste)' },
     raison: 'PR 2 : « Sans coach cette fois » n’est plus la marque « douleur » (un fait de santé). Le silence du plan (consigne, lignes, paris, calage, cartes) et la ' +
       'neutralité de la séance-exercice lisent UN prédicat : la marque `sans_coach` (« J\'ai mal » est retiré : une ancienne `sets.douleur` ne se lit plus qu\'en base, comme sans coach).' },
+  { notion: 'la séance RELUE DE LA BASE : elle ne sait plus ce qui était prévu ce jour-là (la base ne garde que les séries validées)', pr: 'correctif 24/12/2026',
+    module: 'seance.js', fonction: 'relueDeLaBase', lecteurs: ['app.js'],
+    par: ['ecartsRoutine'],
+    parAilleurs: { 'app.js': ['ouvrirFicheRoutine'] },
+    interditAilleurs: { motif: /\.\s*relue_de_la_base\b/, sauf: {},
+      raison: 'une lecture directe du fait `.relue_de_la_base` : passer par `Seance.relueDeLaBase`' },
+    raison: 'la question de fin de séance et la fiche de la routine comparent la séance à sa routine : sur une séance relue de la base, ce qui manque n’a pas été ' +
+      'retiré par la personne. UN fait, posé par `reprendre`, UN prédicat ; tout nouveau lecteur qui compare une séance en cours à sa routine le lit.' },
   { notion: 'le repli de la reprise longue (§9.9 : le cran en dessous, 10 % au plus)', pr: '51-U3',
     module: 'moteur.js', fonction: 'repliDeReprise', lecteurs: [],
     par: ['consigneSansPlafond'],
@@ -1173,7 +1181,7 @@ const NOTIONS = [
       'Le jeu garde son MAX par zone (JEU-V1), décision à part.' },
   { notion: 'la fin effective d’une séance (sans heure de fin : 3 h au plus, jamais après la suivante)', pr: '55-U1',
     module: 'moteur.js', fonction: 'finEffective', lecteurs: [],
-    par: ['consigneDeLaSeanceDeCalcul'],
+    par: ['zoneChoisieDeLaSeance'],
     raison: 'MOTEUR §12.2 bis (G2) : la zone d’une séance se lit à sa fin ; sans heure de fin, une borne, ' +
       'une fois — sinon une zone changée entre deux séances comptait pour la précédente.' },
   { notion: 'la table par reps cumulée (la charge la plus lourde pour au moins N reps)', pr: '55-U1',
@@ -2026,9 +2034,9 @@ const NOTIONS = [
     raison: 'ECRAN-SAISIE §3 ter.5 (maquette mesures-cardio, écrans 1 et 2) : les étages en colonne, le D+ sous la série ; ' +
       'rien dans l’éditeur de routine.' },
   { notion: 'les bornes des mesures (jamais 0 ; distance 400 km, D+ 10 000 m, étages 2 000)', pr: '131-U1',
-    module: 'modele.js', fonction: 'borneDeColonne', lecteurs: ['seance.js'],
+    module: 'modele.js', fonction: 'borneDeColonne', lecteurs: ['faits.js', 'seance.js'],
     raison: 'ECRAN-SAISIE §3 ter.5 (bornes du 21/10/2026, audit 130 n°8 et n°9) : la saisie et la réparation de la file ' +
-      'bornent par la même table (`BORNES_DES_COLONNES`).' },
+      'bornent par la même table (`BORNES_DES_COLONNES`) ; `faits.refusDeBorne` (23/12/2026) dit la distance de 0 qu’elle refuse.' },
   { notion: 'la borne d’un champ de saisie (le chiffre de trop n’entre pas)', pr: '131-U1',
     module: 'modele.js', fonction: 'maxDeSaisie', lecteurs: ['rendu.js', 'app.js'],
     raison: 'ECRAN-SAISIE §3 ter.5 (audit 130 n°8) : le champ refuse au-delà de la borne, comme le pavé de la durée.' },

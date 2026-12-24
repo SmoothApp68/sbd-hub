@@ -5816,8 +5816,9 @@
       // Le brouillon d'une séance finie dont la file n'est pas encore sur le disque ne se remplace pas : la file d'abord.
       if (brouillonRetenu) await ecrireLaFile();
       // REN1-4 — une correction tapée qui attend sa sortie de case part avec le brouillon : l'app tuée d'ici là, elle n'est pas perdue.
+      // C47-1 — et la question déjà posée sur elle : relue sans l'historique (première lecture du compte), elle ne saurait plus se refaire.
       await Cache.ecrireBrouillon('seance', seance && Object.keys(correctionsRetenues).length
-        ? Object.assign({}, seance, { corrections: correctionsRetenues }) : seance);
+        ? Object.assign({}, seance, { corrections: correctionsRetenues, questions: questionsDesCorrections() }) : seance);
       demanderPersistance();
     } catch (e) {
       // Le disque local est la dernière ligne. S'il refuse, l'utilisateur doit
@@ -5911,6 +5912,7 @@
       else if (!seance) {
         // PER-1 (24/12/2026) — une correction relue reste une correction RETENUE : la question se repose à l'écran, rien ne s'écrit sans elle.
         seance = Object.assign({}, r.seance); correctionsRetenues = seance.corrections || {}; delete seance.corrections;
+        questionsDeSaisie = { seance: seance.id, liste: seance.questions || {} }; delete seance.questions;
         correctionsRelues = true; seanceLue = true;
       }
       else if (seance.id === r.seance.id) seanceLue = true;
@@ -8906,6 +8908,12 @@
     if (questionsDeSaisie.seance !== seance.id) questionsDeSaisie = { seance: seance.id, liste: {} };
     questionsDeSaisie.liste[cle] = { mode: mode, q: q, champ: q.champ || CHAMP_DE_LA_QUESTION[q.genre] || null };
   }
+  // Les questions des corrections retenues, celles que le brouillon garde (un refus ne vaut que sous le texte refusé : il ne se garde pas).
+  function questionsDesCorrections() {
+    var l = seance && questionsDeSaisie.seance === seance.id ? questionsDeSaisie.liste : {}, out = {};
+    Object.keys(correctionsRetenues).forEach(function (id) { if (l[id] && l[id].mode === 'correction' && !l[id].q.refus) out[id] = l[id]; });
+    return out;
+  }
   function retirerQuestionDeSaisie(iExo, iSerie) {
     var cle = cleDeQuestion(iExo, iSerie);
     if (cle && questionsDeSaisie.liste) delete questionsDeSaisie.liste[cle];
@@ -8985,8 +8993,10 @@
   function reglerLaCorrection(iExo, iSerie) {
     var s = seance.exercices[iExo].series[iSerie], retenue = s && s.id ? correctionsRetenues[s.id] : null;
     if (!retenue) return false;
+    // C47-1 — sa question est déjà posée (retapée, elle se retire) : elle attend sa réponse, quoi que dise l'historique d'à présent.
+    if (questionsDesCorrections()[s.id]) return false;
     var q = Object.keys(retenue).length ? questionDeCorrection(iExo, iSerie, retenue) : null;
-    if (q) { poserQuestionDeSaisie(iExo, iSerie, 'correction', q); return false; }
+    if (q) { poserQuestionDeSaisie(iExo, iSerie, 'correction', q); sauverSeance(); return false; }
     var champs = retirerLaCorrection(s.id);
     if (!Object.keys(champs).length) return false;
     seance = Seance.modifierSerie(seance, iExo, iSerie, champs);
@@ -13753,7 +13763,8 @@
 
   function rendreSeance() {
     oublierLesRefus();
-    if (correctionsRelues && seance) {
+    // C47-1 — relues avant l'historique du compte, elles attendent : sans lui, aucune question ne se poserait et tout s'écrirait.
+    if (correctionsRelues && seance && !premiereLecture()) {
       correctionsRelues = false;
       if (reglerLesCorrections()) apresGeste({ rendre: false }).catch(function () { /* la file garde la séance */ });
     }
@@ -15968,14 +15979,20 @@
   // PER-3 — la page de fin survit à l'app fermée et à « Quitter » : { seance, photos: [{ fichier ou blob, selfie }], video }, dans le brouillon.
   var CLE_PAGE_DE_FIN = 'page-de-fin';
   // `video` : elle peut peser lourd, elle n'est écrite qu'au départ (« Quitter »), jamais à chaque photo.
+  // Rend ce que le téléphone n'a PAS pu garder (`{ photos, videos }`) : « Quitter » ne promet que ce qui est écrit (C47-2).
   async function garderLaPageDeFin(video) {
     var id = seance ? seance.id : null, v = video && videoFin && videoFin.seance === id && videoFin.etape !== 'erreur' ? videoFin : null;
     var photos = photosFin.filter(function (p) { return p.seance === id && !p.illisible; })
       .map(function (p) { return { fichier: p.blob ? null : p.fichier, blob: p.blob, selfie: p.selfie }; });
     var page = id && (photos.length || v) ? { seance: id, photos: photos,
       video: v ? { fichier: v.fichier, blob: v.blob || null, secondes: v.secondes || null, duree: v.duree, debut: v.debut, fin: v.fin } : null } : null;
-    try { await Cache.ecrireBrouillon(CLE_PAGE_DE_FIN, page); }
+    try { await Cache.ecrireBrouillon(CLE_PAGE_DE_FIN, page); return { photos: 0, videos: 0 }; }
     catch (e) { console.warn('Page de fin non gardée :', texteErreur(e)); }
+    if (v) return { photos: (await garderLaPageDeFin()).photos, videos: 1 };   // trop lourde : les photos seules
+    // Refusée, l'écriture laisse la page d'avant : ses photos, elles, sont là.
+    var avant = await Cache.lireBrouillon(CLE_PAGE_DE_FIN).catch(function () { return null; });
+    var gardees = avant && avant.seance === id ? (avant.photos || []).length : 0;
+    return { photos: Math.max(0, photos.length - gardees), videos: 0 };
   }
   function oublierLaPageDeFin() { return Cache.ecrireBrouillon(CLE_PAGE_DE_FIN, null).catch(function () { /* elle porte sa séance : aucune autre ne la reprend */ }); }
   async function reprendreLaPageDeFin() {
@@ -24784,7 +24801,7 @@
     // Une file ou un brouillon jamais lus ne disent pas « rien n'attend ».
     if (!(await reprendreLaLectureLocale())) { arreterLEntree(new Error('file locale illisible')); return 'reste'; }
     if (Object.keys(correctionsRetenues).length) await sauverSeance();
-    await garderLaPageDeFin(true);
+    var pasGardes = await garderLaPageDeFin(true);
     // Une vidéo encore en réduction n'est pas sur le téléphone : on l'attend, comme un envoi, 15 s au plus.
     if (videoEnRoute) await Promise.race([videoEnRoute, new Promise(function (r) { setTimeout(r, 15000); })]);
     // 117, 118, PER-4 — ce qui est gardé ici pour un AUTRE compte, compté à part : seul « Tout effacer » l'emporterait.
@@ -24801,7 +24818,11 @@
       // comptent aussi : « Quitter » les effaçait sans les dire.
       autres: function () { return grp.file.length; },
       // RJA-2, RJA-3, PER-3 — les photos et les vidéos pas encore en ligne, la séance en cours, une séance passée en cours de correction.
-      medias: mediasEnAttente,
+      medias: async function () {
+        var n = await mediasEnAttente();
+        n.photos = Math.max(0, n.photos - pasGardes.photos); n.videos = Math.max(0, n.videos - pasGardes.videos);
+        return Object.assign(n, { pasGardes: pasGardes });
+      },
       seance: function () { return !!seance && !enEdition(); },
       modification: modificationPasEnregistree,
       enLigne: function () { return !horsLigne(); },

@@ -131,7 +131,7 @@
     var q = mots(texte);
     if (!q.length) return { salles: [], reste: 0 };
     var trouvees = liste.filter(function (s) { return q.every(function (m) { return s.cherche.indexOf(m) >= 0; }); });
-    var km = pres ? function (s) { return s.lat === undefined ? 0 : distance(pres, s); } : null;
+    var km = pres ? function (s) { return s.lat === undefined ? 1e6 : distance(pres, s); } : null;
     trouvees = trouvees.map(function (s, i) { return { s: s, km: km ? km(s) : i }; }).sort(function (a, b) { return a.km - b.km; }).map(function (x) { return x.s; });
     return { salles: trouvees.slice(0, MONTREES), reste: Math.max(0, trouvees.length - MONTREES) };
   }

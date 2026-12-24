@@ -1807,7 +1807,7 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .salle-noms small{font-size:13px;color:var(--texte-2)}
 .salle-geste{flex:none;min-width:44px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--texte-2);font-size:13px;font-family:inherit;text-decoration:underline}
 .salle-ajouter,.salle-motif{width:100%;margin-top:var(--e3)}
-.salle-source{margin-top:var(--e4)}
+.s-note.salle-source{margin-top:var(--e4);font-size:12px}
 
 /* ── LA QUESTION DE FIN SUR LA ROUTINE (§6) ────────────────────────────────
    Elle n'apparaît QUE s'il y a un écart réel. Le défaut est « garder » : c'est

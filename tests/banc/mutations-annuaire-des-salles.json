@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "M-A-une-salle-rattachee-apres-coup-se-montre-aux-amis",
+  "fichier": "v2/js/salles.js",
+  "ancien": "return !!l && !!l.depuis && (l.lien",
+  "nouveau": "return !!l && (l.lien",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-annuaire-des-salles.test.js"
+  ]
+ },
+ {
+  "nom": "M-B-les-deux-ecritures-d-une-salle-restent-deux-salles",
+  "fichier": "v2/js/salles.js",
+  "ancien": "if (l && l.lien === LIEN.SALLE) return 'salle:' + l.reference;",
+  "nouveau": "if (l && l.lien === LIEN.SALLE) return 'texte:' + cleDe(texte);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-annuaire-des-salles.test.js"
+  ]
+ },
+ {
+  "nom": "M-C-une-adresse-entre-dans-l-annuaire",
+  "fichier": "v2/js/salles.js",
+  "ancien": "if (estUneAdresse(n + ' | ' + v)) return",
+  "nouveau": "if (false) return",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-annuaire-des-salles.test.js"
+  ]
+ }
+]

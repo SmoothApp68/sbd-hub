@@ -65,17 +65,34 @@ function historique(n, lignes) {
       reps: d.reps, duree_s: d.duree ? d.duree[q] : null, distance_m: null, type_serie: 'travail', rang: ++rang, groupe_superset: null, validee_a: new Date(t + rang * 180000).toISOString(), rpe: null,
       ressenti: 'reste_2', repos_s: 120, note: null, source: 'app', created_at: debut, modifie_a: null, tempo: null, elastique: null, douleur: null, occurrence: null, hors_calcul: false });
   }
+  return { seances, series, fin };
+}
+// Des séances de RETOUR, après la dernière de l'historique (`retours` : `[{ jours, sans }]`, `jours` après elle, `sans` : les exercices pas refaits ce jour-là) : les
+// mêmes lignes, aux mêmes charges. Pour un banc dont l'horloge du navigateur est avancée (la reprise après une coupure).
+function retoursDe(retours, lignes, fin) {
+  const seances = [], series = []; let s = 0;
+  (retours || []).forEach((r, k) => {
+    const t = fin + r.jours * 86400000, id = uuid('5e55e100', k), debut = new Date(t).toISOString();
+    seances.push({ id, user_id: U, titre: 'Haut A', debut, fin: new Date(t + 70 * 60000).toISOString(), statut: 'terminee', note: null, salle: null, routine_id: uuid('0a000000', 1), source: 'app', created_at: debut });
+    let rang = 0;
+    for (const d of lignes.filter((l) => (r.sans || []).indexOf(l.slug) < 0)) for (let q = 0; q < 3; q++) series.push({ id: uuid('5e7e0100', s++), session_id: id, user_id: U, exercise_slug: d.slug,
+      charge_kg: d.duree ? null : d.slug === 'developpe-couche' ? 80 : 40, reps: d.reps, duree_s: d.duree ? d.duree[q] : null, distance_m: null, type_serie: 'travail', rang: ++rang, groupe_superset: null,
+      validee_a: new Date(t + rang * 180000).toISOString(), rpe: null, ressenti: 'reste_2', repos_s: 120, note: null, source: 'app', created_at: debut, modifie_a: null, tempo: null, elastique: null, douleur: null,
+      occurrence: null, hors_calcul: false });
+  });
   return { seances, series };
 }
 const PROFIL = { id: U, username: 'cibles', onboarding_completed: true, intention: 'progresser', rythme_progression: 'normal', objectif: 'les_deux',
   questionnaire_fait_le: '2026-10-01T08:00:00.000Z', sexe: 'homme', jeu_actif: true, compte_prive: true, date_naissance: '1997-11-10', anciennete: 'plus_3_ans' };
 
 // `decor` (facultatif) : `exercices` (des fiches de plus au catalogue), `lignes` (des exercices de plus dans la routine et l'historique), `profilTenu` (le profil garde ses
-// écritures et se rend en entier, comme la vraie base : sans cela une réponse écrite dans `cartes_semaine` est perdue à la lecture suivante).
+// écritures et se rend en entier, comme la vraie base : sans cela une réponse écrite dans `cartes_semaine` est perdue à la lecture suivante), `profil` (des champs de
+// plus sur la ligne du profil ; une fonction reçoit l'instant de la dernière séance de l'historique), `retours` (des séances après elle, `retoursDe`).
 function fauxSupabase(decor) {
   const D = decor || {}, lignesDuDecor = HAUT_A.concat(D.lignes || []), catalogue = CATALOGUE.concat(D.exercices || []), routines = routinesDe(lignesDuDecor);
-  const h = historique(10, lignesDuDecor);
-  const base = { sessions: h.seances.slice(), sets: h.series.slice(), blocs: [], profiles: [Object.assign({}, PROFIL)], predictions: [] };
+  const h = historique(10, lignesDuDecor), r = retoursDe(D.retours, lignesDuDecor, h.fin);
+  const base = { sessions: h.seances.concat(r.seances), sets: h.series.concat(r.series), blocs: [], predictions: [],
+    profiles: [Object.assign({}, PROFIL, typeof D.profil === 'function' ? D.profil(h.fin) : D.profil || {})] };
   const decouper = (t) => { const b = []; let p = 0, c = ''; for (const ch of t) { if (ch === '(') p++; if (ch === ')') p--; if (ch === ',' && !p) { b.push(c); c = ''; continue; } c += ch; } if (c.trim()) b.push(c); return b.map((x) => x.trim()).filter(Boolean); };
   const une = (l, ch) => { if (ch.indexOf('*') >= 0) return Object.assign({}, l); const o = {}; for (const c of ch) { const m = /^([A-Za-z_]\w*)\s*\((.*)\)$/.exec(c); if (m) { const im = l[m[1]]; o[m[1]] = Array.isArray(im) ? im.map((x) => une(x, decouper(m[2]))) : im; continue; }
     const j = /^(\w+):(\w+)->(\w+)$/.exec(c); if (j) { const ob = l[j[2]]; o[j[1]] = ob && j[3] in ob ? ob[j[3]] : null; continue; } if (c in l) o[c] = l[c]; } return o; };

@@ -19,5 +19,11 @@
     "banc": "aucun", "unitaires": ["tests/unit/v2-relecture-lineaire.test.js"] },
   { "nom": "retour-cle-sans-prudent", "fichier": "v2/js/moteur.js",
     "ancien": "var cle = ['retour', prudent, instant(debut),", "nouveau": "var cle = ['retour', instant(debut),",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-relecture-lineaire.test.js"] },
+  { "nom": "copie-de-reprise-refaite", "fichier": "v2/js/moteur.js",
+    "ancien": "if (deja !== undefined) return deja;", "nouveau": "",
+    "banc": "aucun", "unitaires": ["tests/unit/v2-relecture-lineaire.test.js"] },
+  { "nom": "option-tue-gardee", "fichier": "v2/js/moteur.js",
+    "ancien": "return tue ? null : texte;", "nouveau": "return texte;",
     "banc": "aucun", "unitaires": ["tests/unit/v2-relecture-lineaire.test.js"] }
 ]

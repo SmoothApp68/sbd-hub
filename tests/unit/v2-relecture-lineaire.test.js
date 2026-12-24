@@ -39,14 +39,17 @@ describe('une relecture ne se calcule qu’une fois', () => {
 // 24/12/2026 — après une reprise acceptée (« On repart en douceur ? » : « Oui »), chaque séance relit la séance de retour, et le compteur rejoue chaque séance.
 const PAUSE = 45;
 const enDouceur = (jour, debutant, objectif) => Object.assign(M.prudenceDeMontee({ debutant, objectif }), { douceDepuis: jour });
-function lecturesApresReprise(avant, apres, oui) {
-  const g = histoire(avant + apres, null).map((x, i) => {
-    const d = i < avant ? x.seance.debut : new Date(Date.parse(x.seance.debut) + PAUSE * JOUR).toISOString();
-    return { seance: { debut: d, id: i }, series: x.series.map((s) => Object.assign({}, s, { reps: s.reps - 2, validee_a: d })) };
+// `retours` : le rang de chaque séance de retour (une pause avant elle) ; `oui` : chaque pause a reçu un « Oui ».
+function lecturesApresReprise(n, retours, oui) {
+  const passees = (i) => retours.filter((q) => i >= q).length;
+  const g = histoire(n, null).map((x, i) => {
+    const d = new Date(Date.parse(x.seance.debut) + passees(i) * PAUSE * JOUR).toISOString();
+    return { seance: { debut: d, id: i }, series: x.series.map((s) => Object.assign({}, s, { reps: s.reps - 2, validee_a: d },
+      retours.includes(i) ? { charge_kg: s.charge_kg - 20, reps: 5 } : {})) };   // la séance de retour, plus légère et tenue : la reprise a bien eu lieu
   });
   const espion = jest.spyOn(Palier, 'repsComptees');
-  const r = M.consigneDExercice(g, {}, new Date(DEPART + ((avant + apres) * 3 + PAUSE) * JOUR).toISOString(),
-    { slug: 'x', mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', objectif: 'force', debutant: true, prudence: enDouceur(oui ? g[avant].seance.debut.slice(0, 10) : null, true, 'force'), seancesSousConsigne: g.map((_, i) => i) });
+  const r = M.consigneDExercice(g, {}, new Date(DEPART + (n * 3 + retours.length * PAUSE) * JOUR).toISOString(),
+    { slug: 'x', mesure: 'charge_reps', reglage: 'normal', equipement: 'barre', objectif: 'force', debutant: true, prudence: Object.assign(enDouceur(null, true, 'force'), { douces: oui ? retours.map((q) => ({ depuis: g[q].seance.debut.slice(0, 10), arret: null })) : [] }), seancesSousConsigne: g.map((_, i) => i) });
   const appels = espion.mock.calls.length;
   espion.mockRestore();
   expect(r.consigne).toBeTruthy();
@@ -54,9 +57,12 @@ function lecturesApresReprise(avant, apres, oui) {
 }
 describe('la séance de retour ne se rejoue qu’une fois', () => {
   test('⚠️ simulation 31015 : quarante séances après une reprise (débutant en Force) ne coûtent pas beaucoup plus que sans elle', () => {
-    const avec = lecturesApresReprise(25, 40, true), sans = lecturesApresReprise(25, 40, false);
+    const avec = lecturesApresReprise(65, [25], true), sans = lecturesApresReprise(65, [25], false);
     expect(avec / sans).toBeGreaterThan(1);
-    expect(avec / sans).toBeLessThan(1.5);   // relevé : 1,17 ; avant la correction : 3,64
+    expect(avec / sans).toBeLessThan(1.5);   // relevé : 1,17 ; avant la correction : 3,6
+  });
+  test('deux reprises dans l’année non plus', () => {
+    expect(lecturesApresReprise(65, [25, 40], true) / lecturesApresReprise(65, [25, 40], false)).toBeLessThan(2);   // relevé : 1,56 ; avant la correction : 8,9
   });
 });
 
@@ -116,6 +122,13 @@ describe('la mémoire ne change aucun résultat', () => {
     const dit = (moteur) => { const r = moteur.consigneDExercice(g, {}, avant + 'T10:00:00.000Z', { slug: 'x', mesure: 'charge_reps', reglage: 'normal', equipement, objectif: 'force', debutant: false,
       prudence: enDouceur(seances[retour][0], false, 'force'), plancherDesChutes: true, seancesSousConsigne: g.map((q) => q.seance.id) }); return JSON.stringify([r.consigne, r.libelles, r.compteur]); };
     expect(dit(M)).toBe(dit(SANS));
+  });
+  test('une option qui ne s’écrit pas en texte (fonction, Map, Set) ne passe pas par la mémoire', () => {
+    const debut = source.indexOf('function optionsDites(o)');
+    expect(debut).toBeGreaterThan(0);
+    const optionsDites = new Function(source.slice(debut, source.indexOf('function cleDeRelecture', debut)) + 'return optionsDites;')();
+    expect(optionsDites({ zone: 'lourd', salle: { max: 50 } })).toBe('{"zone":"lourd","salle":{"max":50}}');
+    [() => 1, new Map(), new Set()].forEach((v) => { expect(optionsDites({ zone: 'lourd', x: v })).toBeNull(); expect(optionsDites({ a: { b: v } })).toBeNull(); });
   });
   test('250 historiques au hasard : consigne, phrases et compteur identiques', () => {
     for (let k = 0; k < 250; k++) {

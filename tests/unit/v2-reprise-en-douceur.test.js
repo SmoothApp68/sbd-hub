@@ -81,10 +81,10 @@ describe('la question : une réponse par coupure (`Profil.repriseAProposer`)', (
   test('la prudence porte le jour du « Oui », et rien sinon ; l’ancienneté et le niveau ne bougent pas', () => {
     const p = { anciennete: '3_a_5_ans', objectif: 'muscle' };
     const neutre = Profil.prudenceDuProfil(p, new Date('2026-12-01'));
-    expect('douceDepuis' in neutre).toBe(false);
+    expect('douces' in neutre).toBe(false);
     expect(Profil.prudenceDuProfil(Object.assign({}, p, avec({ r: 'non', le: '2026-12-01' })), new Date('2026-12-01'))).toEqual(neutre);
     const oui = Object.assign({}, p, avec({ r: 'oui', le: '2026-12-01' }));
-    expect(Profil.prudenceDuProfil(oui, new Date('2026-12-01'))).toEqual(Object.assign({}, neutre, { douceDepuis: '2026-12-01' }));
+    expect(Profil.prudenceDuProfil(oui, new Date('2026-12-01'))).toEqual(Object.assign({}, neutre, { douces: [{ depuis: '2026-12-01', arret: null }] }));
     expect(Profil.estDebutant(oui)).toBe(false);
     expect(Profil.ancienneteDuCoach(oui)).toBe('3_a_5_ans');
   });
@@ -370,7 +370,10 @@ describe('l’écran', () => {
     const noeud = document.createElement('div'), ecrits = [];
     const ctx = { Profil, Moteur: M, Modele: window.THModele, Rendu, Reco: window.THReco, console, Equilibres: { carteDeLAccueil: () => o.equilibre || null }, Date,
       seance: o.seance || null, profil: o.profil, niveauSeancesCompletes: o.complet !== false, niveauProfilLu: true, faitEquilibre: o.fait || null, garde: { active: false },
-      faits: { debutsDesSeances: () => o.debuts, aUneChargeAReprendre: () => o.sansCharge !== true }, corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
+      etatRoutines: { code: o.routinesLues === false ? 'attente' : 'ok' },
+      // Ce que le coach dosera (`chargesADoser`, jouée plus bas sur le vrai code) : ici, la réponse seule.
+      chargesADoser: () => (o.sansCharge === true ? { doses: 0, charges: 0 } : o.doses || { doses: 4, charges: 4 }),
+      faits: { debutsDesSeances: () => o.debuts }, corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
       reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, figuresDuJour: () => null, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
       afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
@@ -424,11 +427,11 @@ describe('l’écran', () => {
   });
   test('seulement à qui a une charge à reprendre : au poids du corps seul, aucune carte (elle ne changerait rien)', () => {
     expect(accueil({ profil: { cartes_semaine: {} }, debuts, sansCharge: true }).noeud.hidden).toBe(true);
-    // Le fait, sur de vraies séries : une charge ou un lest comptent ; une aide, un élastique, le corps seul ou une chauffe, non.
+    // Les candidats, sur de vraies séries : une charge ou un lest comptent ; une aide, un élastique, le corps seul ou une chauffe, non.
     const Faits = require('../../v2/js/faits.js');
     const corpusDe = (charge_kg, exo, type) => ({ seances: [{ id: 's', debut: '2026-01-05T17:00:00.000Z', statut: 'terminee' }], catalogue: () => ({ x: exo }),
       seriesDe: () => [{ exercise_slug: 'x', charge_kg, reps: 8, type_serie: type || 'travail', validee_a: '2026-01-05T17:05:00.000Z' }] });
-    const a = (kg, exo, type) => Faits.creer().aUneChargeAReprendre(corpusDe(kg, exo, type));
+    const a = (kg, exo, type) => Faits.creer().exercicesACharge(corpusDe(kg, exo, type), ['x'], '2026-01-05').length === 1;
     expect(a(60, { equipement: 'barre', charge: 'externe' })).toBe(true);
     expect(a(10, { equipement: 'poids_du_corps', charge: 'ajoutee' })).toBe(true);
     expect(a(20, { equipement: 'machine', charge: 'assistance' })).toBe(false);
@@ -456,7 +459,9 @@ describe('l’écran', () => {
       const { noeud, ecrits, ctx } = accueil({ profil: { cartes_semaine: { autre: { r: 'oui', le: '2025-01-01' } } }, debuts });
       noeud.querySelectorAll('.eq-actions button')[i].click();
       await Promise.resolve();
-      expect(ecrits).toEqual([{ cartes_semaine: { autre: { r: 'oui', le: '2025-01-01' }, reprise_douce: { r, le: jour } } }]);
+      // La réponse se range sous SA coupure (le dernier jour d'avant), à côté des autres cartes.
+      const avant = M.jourCivil(debuts[0]);
+      expect(ecrits).toEqual([{ cartes_semaine: { autre: { r: 'oui', le: '2025-01-01' }, reprises_douces: { [avant]: { r, le: jour } } } }]);
       expect(noeud.textContent).toContain(dit);
       noeud.querySelector('[data-annuler-equilibre]').click();
       await new Promise((ok) => setTimeout(ok, 0));
@@ -529,6 +534,6 @@ describe('à l’ouverture de l’app : la carte du coach de l’accueil se repe
     expect(await ouvrir({ cartes_semaine: {} }, 'profilAEnvoyer = false; generation = 2;')).toEqual({ vus: [], lu: false });
   });
   test('et `repriseDuJour` attend bien ce fait (sinon le test du dessus ne garde rien)', () => {
-    expect(extraire('repriseDuJour')).toMatch(/!niveauProfilLu\) return null;/);
+    expect(extraire('repriseDuJour')).toMatch(/!niveauProfilLu\b[^;]*\) return null;/);
   });
 });

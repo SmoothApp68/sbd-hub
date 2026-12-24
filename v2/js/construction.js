@@ -192,6 +192,8 @@
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
     s.manques.forEach(function (x) { if (x.cause === 'plein') x.series = Cibles.seriesDirectes(finie, x.zone, catalogue); });
     if (faits && faits.ecarts) faits.ecarts = Cibles.ecartsDe(finie, cibles, catalogue);
+    // La phrase des priorités coupées se décide sur la semaine FINIE, à la durée que lit `phraseDuDepassement` : jamais « j'ai gardé ta limite » devant une séance qui la dépasse.
+    if (faits && faits.priorites && faits.priorites.coupees) faits.priorites.depasse = finie.some(function (rt) { return Math.round(Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) / 60) > cible; });
     if (cibles) faits = Object.assign({}, faits, { repere: repereBas(finie, cibles, aRemplir, catalogue, entree, ctx) });
     // 23/12/2026 — sans table de volume (Force, Forme), un muscle que la limite de temps fait passer sous le repère bas se dit aussi.
     else if (cible !== null) faits = Object.assign({}, faits, { coupe: perdusSousLeRepere(avantCoupe, finie, catalogue), cible: cible });
@@ -444,7 +446,8 @@
   function phraseDesPriorites(faits) {
     var p = faits && faits.priorites, coupees = (p && p.coupees) || [], nommer = nommerLesZones;
     var enSeche = (p ? p.manques : []).filter(function (x) { return x.cause === 'seche'; }), manques = (p ? p.manques : []).filter(function (x) { return x.cause !== 'seche'; });
-    var coupe = coupees.length ? 'Priorité ' + nommer(coupees) + ' : tout ne tient pas en ' + racine.THModele.dureeEnMinutes(p.minutes) + ', j\u2019ai gardé ta limite et retiré des séries.' : null;
+    var coupe = !coupees.length ? null : 'Priorité ' + nommer(coupees) + ' : ' + (p.depasse ? 'j\u2019ai déjà retiré des séries.'
+      : 'tout ne tient pas en ' + racine.THModele.dureeEnMinutes(p.minutes) + ', j\u2019ai gardé ta limite et retiré des séries.');
     if (enSeche.length) coupe = (coupe ? coupe + ' ' : '') + 'Priorité ' + nommer(enSeche.map(function (x) { return x.zone; })) + ' : en sèche, je garde toutes tes séries, je n\u2019en ajoute pas.';
     if (!manques.length) return coupe;
     var noms = nommer(manques.map(function (x) { return x.zone; }));

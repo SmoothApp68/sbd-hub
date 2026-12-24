@@ -476,17 +476,27 @@
       }
       return memoDebuts.liste;
     }
-    // 23/12/2026 (delta « la reprise dès quatre semaines ») — LA PERSONNE A-T-ELLE UNE CHARGE À REPRENDRE : au moins une série de travail faite avec des kilos qu'une dose de
-    // reprise sait baisser (une charge ou un lest ; ni une aide, ni un élastique, ni le seul poids du corps : le moteur n'y applique aucune part). La carte « On repart en
-    // douceur ? » ne se pose qu'à elle : elle ne promet rien à qui elle ne change rien.
-    function aUneChargeAReprendre(c) {
-      var cat = (typeof c.catalogue === 'function' ? c.catalogue() : null) || {};
-      return seancesTerminees(c).some(function (s) {
-        return (c.seriesDe(s.id) || []).some(function (x) {
-          var exo = x ? cat[x.exercise_slug] : null;
-          return !!exo && Modele.estTravail(x) && Number(x.charge_kg) > 0 && Modele.natureDeCharge(exo) !== 'aide' && !Modele.estALElastique(exo);
+    // 23/12/2026 (delta « la reprise dès quatre semaines ») — LES EXERCICES OÙ LA PERSONNE A UNE CHARGE : au moins une série de travail faite avec des kilos qu'une dose de
+    // reprise sait baisser (une charge ou un lest ; ni une aide, ni un élastique, ni le seul poids du corps : le moteur n'y applique aucune part).
+    // 24/12/2026 (relecture, REP-2 et REP-4) — parmi ceux que la personne va REFAIRE : ceux de son programme (`slugs`) ; sans programme, ceux qu'elle pratiquait encore à
+    // l'arrêt (faits dans les `Moteur.JOURS_DU_RETOUR` jours jusqu'à `avant`, le dernier jour d'avant la coupure). Tout l'historique faisait compter un exercice abandonné
+    // depuis longtemps. Ce n'est que la liste des candidats : la carte « On repart en douceur ? » demande ensuite au coach lesquels il dosera (`app.js`, `chargesADoser`).
+    function exercicesACharge(c, slugs, avant) {
+      var cat = (typeof c.catalogue === 'function' ? c.catalogue() : null) || {}, voulus = {}, vus = {}, out = [];
+      (slugs || []).forEach(function (s) { if (s) voulus[s] = true; });
+      var libres = !Object.keys(voulus).length, fin = /^\d{4}-\d{2}-\d{2}$/.test(String(avant)) ? new Date(avant + 'T12:00:00') : null;
+      seancesTerminees(c).forEach(function (s) {
+        var jours = libres && fin ? Modele.joursEntre(new Date(s.debut), fin) : null;
+        if (libres && (jours === null || isNaN(jours) || jours < 0 || jours > Moteur.JOURS_DU_RETOUR)) return;
+        (c.seriesDe(s.id) || []).forEach(function (x) {
+          var slug = x ? x.exercise_slug : null, exo = slug ? cat[slug] : null;
+          if (!exo || vus[slug] || (!libres && !voulus[slug])) return;
+          if (!(Modele.estTravail(x) && Number(x.charge_kg) > 0 && Modele.natureDeCharge(exo) !== 'aide' && !Modele.estALElastique(exo))) return;
+          vus[slug] = true;
+          out.push(slug);
         });
       });
+      return out;
     }
     function faitsDuNiveau(c, jour) {
       var J = Moteur.jourCivil(jour);
@@ -3444,7 +3454,7 @@
       essaiAZero: essaiAZero,
       semainesDeSuite: semainesDeSuite,
       derniereHausseDuRecord: derniereHausseDuRecord,
-      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, aUneChargeAReprendre: aUneChargeAReprendre, seancesRecentesDe: seancesRecentesDe,
+      faitsDuNiveau: faitsDuNiveau, debutsDesSeances: debutsDesSeances, exercicesACharge: exercicesACharge, seancesRecentesDe: seancesRecentesDe,
       exercicesDeProgression: exercicesDeProgression,
       ceQuiAProgresse: ceQuiAProgresse,
       recordsDeLaSeance: recordsDeLaSeance,

@@ -11,6 +11,9 @@
 - **Un retour ferme la suite** : revenir à l'exercice d'où les gestes étaient partis (la machine se libère) lui rend sa propre place. Un exercice
   de la routine présent dans la séance n'est JAMAIS dit « retiré » ni sorti de ce que « Reporter » écrirait (la garde joue toutes les suites de
   trois gestes).
+- **Une ligne ne se tient qu'une fois** : par son propre exercice s'il est dans la séance À SA PLACE, sinon par le premier qui la tient pour ce
+  jour-là (A libéré peut dépanner B pendant que X tient encore la place de A). Que des « Machine prise », d'où qu'elles partent : la fin n'a rien à
+  dire. Une règle de gestes se joue sur des suites parties de PLUSIEURS lignes, pas d'une seule.
 - Un nouveau geste « pour aujourd'hui seulement » s'inscrit dans `placesTenuesPourLeJour` (ou dans `exercicesPourLaRoutine`), jamais dans l'écran.
 
 Test : `tests/unit/v2-fin-de-seance-du-jour.test.js`.

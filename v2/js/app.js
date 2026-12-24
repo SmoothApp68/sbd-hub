@@ -199,6 +199,7 @@
     mediasDits = []; partageLisible = false;
     reposNatif.toutRetirer();   // ni sa charge, ni son repos ne restent sur l'écran verrouillé
     oublierLePouls();   // la montre se déconnecte ; le pouls déjà rangé reste dans SA base
+    formatDuProfil = null;   // « Format de la semaine » : les routines lues et prévues sont celles du compte
     oublierLesPhotos();   // les aperçus du compte qui part (ses photos restent sur le téléphone, dans SA base)
     local = localVide(); lectureDuCompte = { faite: false, manquee: null, part: 0 };
     faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
@@ -244,7 +245,7 @@
     brouillonDeNote = null; correctionsRetenues = {}; correctionsRelues = false; editionAuDepart = null; questionsDeSaisie = { seance: null, liste: {} }; effortPasse = {};
     etatNotifs = notifsNeuves();
     comm = null; etatWidget = widgetInconnu(); etatExport = ''; noteProfil = null; bandeauMotDePasse = false; seriesRevenues = false;
-    chauffesPrevuesMemo = new Map(); retourMemo = null; memoPeriodesRendu = null; mesureCarnet = null; gestesEnVol = {};
+    chauffesPrevuesMemo = new Map(); retourMemo = null; dosesMemo = null; memoPeriodesRendu = null; mesureCarnet = null; gestesEnVol = {};
     // Les réglages retenus sur l'appareil, relus de ce qui y reste (`lireModeRPE`, `lireSourdine` à l'entrée).
     sourdine = false; modeRPE = false; refusChauffes = null;
     dossiersReplies = lireDossiersReplies(); avisVus = lireAvisVus();
@@ -2225,7 +2226,7 @@
   // Les routines du PROGRAMME : le dossier du programme construit par le coach (`programme_construit_dossier`), sinon le
   // dossier de la routine de la dernière séance, sinon toutes les routines visibles. `coach` : le programme vient du coach.
   function routinesDuProgramme() {
-    var visibles = Routines.visibles(routines).filter(function (r) { return r && !r.archivee_a; });
+    var visibles = Routines.enService(routines);
     var p = profil || {};
     var dossierCoach = Profil.dossierDuProgrammeValide(p.programme_construit_dossier);
     if (dossierCoach) {
@@ -2684,7 +2685,7 @@
     if (seance || !profil || etatRoutines.code !== 'ok') return null;
     var protege = Profil.estDebutant(profil) || Profil.plus65DuProfil(profil) === true || Profil.rythmeDe(profil) === 'prudent';
     var index = catalogueIndexe(), rep = pistesRepondues(), vus = {}, trouve = null;
-    Routines.visibles(routines).forEach(function (r) {
+    Routines.enService(routines).forEach(function (r) {
       (r.exercices || []).forEach(function (l) {
         var slug = l && l.exercise_slug;
         if (trouve || !slug || vus[slug]) return;
@@ -2753,20 +2754,44 @@
   // les séances et le profil du serveur sont là (une liste incomplète inventerait une coupure). Elle passe avant les autres cartes : elle décide des charges de la séance
   // qui vient. La phrase ne dit ni la durée ni l'existence de l'absence (CADRAGE §3.1 bis).
   // 23/12/2026 (delta « la reprise dès quatre semaines ») — les MOTS viennent du moteur (`Moteur.invitationDeReprise` : la suite dite est celle de CETTE coupure), la reco de
-  // `THReco` ; la carte ne se pose qu'à qui a une charge à reprendre (`faits.aUneChargeAReprendre`). Rend les mots de la carte, ou `null`.
+  // `THReco` ; la carte ne se pose qu'à qui le coach dosera au moins une charge (`chargesADoser`). Rend `{ mots, coupure }`, ou `null`.
   function repriseDuJour() {
-    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu) return null;
+    if (seance || !profil || !niveauSeancesCompletes || !niveauProfilLu || etatRoutines.code !== 'ok') return null;
     var coupure = Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date());
-    if (!Profil.repriseAProposer(profil, coupure) || !faits.aUneChargeAReprendre(corpus())) return null;
-    return Moteur.invitationDeReprise(coupure);
+    if (!Profil.repriseAProposer(profil, coupure)) return null;
+    var doses = chargesADoser(coupure);
+    return doses.doses > 0 ? { mots: Moteur.invitationDeReprise(coupure, doses), coupure: coupure } : null;
   }
-  function accueilDeLaReprise(mots) {
+  // 24/12/2026 (relecture, REP-2 et REP-4) — LA CARTE NE PROMET QUE CE QUE LE CALCUL FERA. Elle comptait toute série avec des kilos de tout l'historique : elle se proposait
+  // encore à qui avait déjà refait ses charges, et à qui le coach ne dose rien (des séries à charges montantes : il n'y a pas de charge de travail). La question est donc
+  // posée au coach lui-même : pour chaque exercice à charge que la personne va refaire (son programme ; sans programme, ce qu'elle pratiquait à l'arrêt,
+  // `faits.exercicesACharge`), la consigne d'aujourd'hui, la personne supposée avoir dit « Oui », porte-t-elle une reprise (`Moteur.repriseSurOui`) ? Aucune seconde
+  // règle. `{ doses, charges }` : sur combien d'exercices à charge il partira plus léger. Gardé tant que rien de ce que la consigne lit ne change.
+  var dosesMemo = null;
+  function chargesADoser(coupure) {
+    var jour = jourDuJour();
+    var cle = [profil, local.seances, local.series, local.predictions, local.modes, local.zones, local.exercices, routines, jour, coupure.avant];
+    if (dosesMemo && dosesMemo.cle.every(function (x, i) { return x === cle[i]; })) return dosesMemo.vaut;
+    var slugs = [];
+    Routines.enService(routines).forEach(function (r) { (r.exercices || []).forEach(function (l) { if (l && l.exercise_slug) slugs.push(l.exercise_slug); }); });
+    var charges = faits.exercicesACharge(corpus(), slugs, coupure.avant);
+    var cartes = Object.assign({}, reponsesDesCartes());
+    cartes[Profil.CLE_REPRISES_DOUCES] = Profil.reprisesAvecLaReponse(profil, coupure, 'oui', jour);
+    var prudence = Profil.prudenceDuProfil(Object.assign({}, profil, { cartes_semaine: cartes }), new Date(), faits.debutsDesSeances(corpus()));
+    var doses = charges.filter(function (slug) { var k = consigneDeLExercice(slug, { prudence: prudence }); return !!k && Moteur.repriseSurOui(k.consigne); });
+    dosesMemo = { cle: cle, vaut: { doses: doses.length, charges: charges.length } };
+    return dosesMemo.vaut;
+  }
+  function accueilDeLaReprise(inv) {
+    var mots = inv.mots;
     return { tete: mots.tete, fait: mots.fait, detail: [], autres: 0,
       reco: Reco ? Reco.vue(Reco.CHOIX.REPRISE, Profil.profilDuCoach(profil), null, { aujourdhui: new Date(), remontee: mots.remontee }) : null,
       carte: { cle: Profil.CLE_REPRISE_DOUCE, libelleRefus: mots.non, propositions: [{ type: 'reprise:oui', libelle: mots.oui }] } };
   }
-  function repondreALaReprise(mots, oui) {
-    return noterLaReponse(Profil.CLE_REPRISE_DOUCE, { r: oui ? 'oui' : 'non', le: jourDuJour() }, !oui, oui ? mots.noteOui : mots.noteNon);
+  // 24/12/2026 (REP-3) — la réponse se range sous SA coupure (`Profil.reprisesAvecLaReponse`) : celle d'une coupure d'avant reste.
+  function repondreALaReprise(inv, oui) {
+    return noterLaReponse(Profil.CLE_REPRISES_DOUCES, Profil.reprisesAvecLaReponse(profil, inv.coupure, oui ? 'oui' : 'non', jourDuJour()), !oui,
+      oui ? inv.mots.noteOui : inv.mots.noteNon);
   }
   // 23/12/2026 (second lot de la reprise) — LA CARTE DES FIGURES, après celle des charges (`Profil.figuresAProposer`) : les figures du programme que la personne a déjà
   // tenues (`faits.figuresAReprendre`), les mots du moteur (`Moteur.invitationDeFigures`). La réponse garde les figures que la carte nommait.
@@ -2775,9 +2800,9 @@
     var coupure = Moteur.coupureDuRetour(faits.debutsDesSeances(corpus()), new Date());
     if (!coupure) return null;
     var slugs = [];
-    Routines.visibles(routines).forEach(function (r) { (r.exercices || []).forEach(function (l) { if (l && l.exercise_slug) slugs.push(l.exercise_slug); }); });
+    Routines.enService(routines).forEach(function (r) { (r.exercices || []).forEach(function (l) { if (l && l.exercise_slug) slugs.push(l.exercise_slug); }); });
     var figures = faits.figuresAReprendre(corpus(), slugs, coupure.avant);
-    if (!figures.length || !Profil.figuresAProposer(profil, coupure, faits.aUneChargeAReprendre(corpus()))) return null;
+    if (!figures.length || !Profil.figuresAProposer(profil, coupure, chargesADoser(coupure).doses > 0)) return null;
     var mots = Moteur.invitationDeFigures(coupure, figures, Profil.rythmeDe(profil));
     return mots ? { mots: mots, figures: figures.map(function (f) { return f.slug; }) } : null;
   }
@@ -11499,11 +11524,12 @@
   // un même exercice à la même seconde). Sans séance, ou en édition (le
   // moteur n'y prescrit rien) : le même calcul, avec les mêmes options, à
   // l'heure présente.
-  function consigneDeLExercice(slug) {
+  // `plus` (24/12/2026) : des options posées par-dessus, hors séance seulement (la carte de reprise demande la consigne avec un « Oui » supposé, `chargesADoser`).
+  function consigneDeLExercice(slug, plus) {
     if (seance && !enEdition()) return consigneDe(slug);
     var exo = Modele.indexerExercices(local.exercices)[slug] || null;
     var instant = seance ? seance.debut : new Date().toISOString();
-    var o = Object.assign(optionsDeConsigne(slug, exo, instantDuCalcul()), { edition: false }), g = groupesDuMoteur(slug, o.salle);
+    var o = Object.assign(optionsDeConsigne(slug, exo, instantDuCalcul()), { edition: false }, plus || {}), g = groupesDuMoteur(slug, o.salle);
     return Moteur.consigneDExercice(g, etatDuMoteur(slug, o.salle, g), instant, o);
   }
 
@@ -15599,7 +15625,7 @@
   // Mix. » Un fait ; le menu de zone de la page reste celui de l'exercice (il vaut pour les jours sans zone de routine).
   function zonesDeRoutinesDe(slug) {
     var lignes = [];
-    Routines.visibles(routines || []).forEach(function (r) {
+    Routines.enService(routines || []).forEach(function (r) {
       var l = r && (r.exercices || []).filter(function (e) { return e && e.exercise_slug === slug; })[0];
       var z = l && l.zone ? Moteur.zoneParCle(l.zone) : null;
       if (z) lignes.push('Ta routine \u00ab\u00a0' + (r.nom || 'sans nom') + '\u00a0\u00bb fixe cet exercice en ' + z.libelle + '.');
@@ -17314,7 +17340,7 @@
   function laSeanceDuJour(date) {
     if (!Moteur.coachSeTait(profil && profil.intention)) {
       var jour = Moteur.jourCivil(date);
-      var id = Deraille.routineDuJour(Deraille.etatDepuisLignes(local.semaineChoix || [], jour), Routines.visibles(routines), local.seances, jour);
+      var id = Deraille.routineDuJour(Deraille.etatDepuisLignes(local.semaineChoix || [], jour), Routines.enService(routines), local.seances, jour);
       var r = id ? routines.filter(function (x) { return x.id === id; })[0] : null;
       if (r) return { routine: r, derniere: null };
     }
@@ -17904,7 +17930,7 @@
   // ne change (les données se remplacent, elles ne se modifient jamais en place).
   var retourMemo = null;
   function seriesGardeesAuRetour(routine) {
-    if (!routine || !routine.id || !Profil.douceDepuis(profil)) return [];
+    if (!routine || !routine.id || !Profil.aDitOuiALaReprise(profil, new Date())) return [];
     var cle = [profil, local.seances, local.series, local.predictions, local.modes, local.zones, local.exercices, routines, jourDuJour()];
     if (!retourMemo || !retourMemo.cle.every(function (x, i) { return x === cle[i]; })) retourMemo = { cle: cle, parRoutine: {} };
     if (!Object.prototype.hasOwnProperty.call(retourMemo.parRoutine, routine.id)) {
@@ -20557,11 +20583,16 @@
           var st = Routines.routineDeduite(x.deduite, { exercices: local.exercices, routines: routines,
                      existants: ancienne ? noms.filter(function (n) { return n !== ancienne.nom; }) : noms });
           var b = brouillonDeStructure(st, st.nom, f.dossier, avecJours ? Deraille.jourDuNom(st.nom) : null);
+          if (x.jours && !ancienne) b.jours = x.jours;
+          if (x.reprises) b.exercices = Routines.reprendreLesReglages(b.exercices, x.reprises);
           b.idNeuf = x.idNeuf = x.idNeuf || uuid();
           if (ancienne) Object.assign(b, { id: ancienne.id, existantes: Modele.copieProfonde(ancienne.exercices), nomChange: st.nom !== ancienne.nom });
           var verdict = Routines.valider(b, dejaLa);
           if (!verdict.valide) { f.erreur = messageVerdict(verdict); echec = true; break; }
+          if (f.compte !== undefined && userId() !== f.compte) { echec = true; break; }
           x.envois = (x.envois || []).concat([voulu]);
+          // Changement de format : ce qui part est noté avant de partir (`seancesDAvant`).
+          if (f.ecrites) { (f.ecrites[b.idNeuf] = f.ecrites[b.idNeuf] || []).push(Routines.signatureDeRoutine(b)); noterLeChangement(f); }
           var r = await Routines.enregistrer(b, Donnees, { uuid: uuid });
           if (!r.ok) {
             await chargerRoutines();
@@ -21068,10 +21099,26 @@
 
   // 23/12/2026 — « Changer de format » : la comparaison vient de `Construction.comparerLesFormats` ; « Prendre ce format » écrit la clé au profil
   // (`null` pour le conseillé) et reconstruit l'aperçu. Rien d'autre n'est écrit.
-  function ouvrirChoixDuFormat(cle, deja) {
+  function ouvrirChoixDuFormat(cle) {
     var c = construit;
     if (!c || c.enCours) return;
-    var comparaison = deja || Construction.comparerLesFormats(catalogueIndexe(), c.entree, ctxDeConstruction());
+    rendreChoixDuFormat(c.entree, cle, null, {
+      surRetour: rendreApercuDuProgramme,
+      surPrendre: function (choisi) {
+        if (choisi.cle === cle) return rendreApercuDuProgramme();   // le format en cours : rien à refaire, les retouches restent
+        ecrireLeFormat(choisi);
+        ouvrirApercuProgramme({ garder: !!(c.nombre && c.nombre.garder) }).catch(function () {});
+      }
+    });
+  }
+  function ecrireLeFormat(choisi) {
+    var champs = Profil.preparerChamps(profil, { format_semaine: choisi.conseille ? null : choisi.cle }, new Date());
+    if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
+  }
+
+  // La comparaison des formats : la même feuille dans l'aperçu d'un programme et depuis Profil › Mon programme. `actions` : `surRetour`, `surPrendre(choisi)`.
+  function rendreChoixDuFormat(entree, cle, deja, actions) {
+    var comparaison = deja || Construction.comparerLesFormats(catalogueIndexe(), entree, ctxDeConstruction());
     if (!comparaison) return;
     var choisi = comparaison.filter(function (f) { return f.cle === cle; })[0] || comparaison[0];
     var conseille = comparaison[0];
@@ -21102,14 +21149,244 @@
       legende: forme ? 'Combien de fois chaque partie du corps revient dans la semaine.'
         : 'Séries par muscle et par semaine, comme l\u2019app les compte, et le nombre de séances où il est travaillé en premier. Entre parenthèses : le conseillé.',
       lignes: lignes, constats: constats,
-      surChoix: function (autre) { ouvrirChoixDuFormat(autre, comparaison); },
-      surRetour: rendreApercuDuProgramme,
-      surPrendre: function () {
-        var champs = Profil.preparerChamps(profil, { format_semaine: choisi.conseille ? null : choisi.cle }, new Date());
-        if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
-        ouvrirApercuProgramme({ garder: !!(c.nombre && c.nombre.garder) }).catch(function () {});
-      }
+      surChoix: function (autre) { rendreChoixDuFormat(entree, autre, comparaison, actions); },
+      surRetour: actions.surRetour,
+      surPrendre: function () { actions.surPrendre(choisi); }
     });
+    poserCran(actions.surRetour);   // le retour du téléphone remonte d'un cran, comme « Retour »
+  }
+
+  // ── « FORMAT DE LA SEMAINE » depuis Profil › Mon programme (maquette « choisir son format », §3) ────────────────────────────────
+  // Changer le format d'un programme DÉJÀ CRÉÉ : la même feuille, puis Avant / après. Les séances prévues du dossier du programme sont
+  // réécrites EN PLACE (même routine, donc mêmes liens avec les séances faites), les places en trop supprimées, les nouvelles créées.
+  // Rien n'est écrit avant « Remplacer mes séances ».
+  var formatDuProfil = null;
+
+  function routinesDuProgrammeConstruit() {
+    var dossier = Profil.dossierDuProgrammeValide((profil || {}).programme_construit_dossier);
+    return dossier ? Routines.reordonnables(routines).filter(function (r) { return Routines.dossierPropre(r.dossier) === dossier; }) : [];
+  }
+
+  function ligneFormatDeSemaine() {
+    if (Moteur.coachSeTait(profil && profil.intention) || !local.exercices.length || !routinesDuProgrammeConstruit().length) return null;
+    if (!Generateur.formatsDe(entreeDuProgramme())) return null;
+    return { libelle: 'Format de la semaine', sansValeur: true, surChoix: ouvrirFormatDuProfil };
+  }
+
+  function ouvrirFormatDuProfil() {
+    if (seance || construit || voileOuvert || demanderLaMain()) return;
+    var entree = entreeDuProgramme(), actuel = Generateur.formatChoisi(entree);
+    if (!actuel) return;
+    formatDuProfil = { entree: entree, actuel: actuel, prevues: null, aCreer: {}, paires: null, faites: false,
+                       dossier: Profil.dossierDuProgrammeValide(profil.programme_construit_dossier), enCours: false, erreur: '' };
+    choisirLeFormatDuProfil(actuel.cle);
+    ouvrirVoile($('feuille-seance'), function () { formatDuProfil = null; });
+  }
+
+  function choisirLeFormatDuProfil(cle, deja) {
+    var f = formatDuProfil;
+    if (!f) return;
+    rendreChoixDuFormat(f.entree, cle, deja, { surRetour: fermerVoile, surPrendre: preparerLeRemplacement });
+  }
+
+  function preparerLeRemplacement(choisi) {
+    var f = formatDuProfil;
+    if (!f) return;
+    var entree = Object.assign({}, f.entree, { format: choisi.cle });
+    var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
+    f.choisi = choisi;
+    f.prevues = batie.routines.filter(function (rt) { return rt.exercices.length; });
+    f.paires = null;
+    rendreAvantApres();
+  }
+
+  // Quelle séance d'avant devient quelle séance neuve : le même nom d'abord, puis, dans l'ordre, les autres séances au nom posé par le coach.
+  // Une séance au nom de la personne n'est jamais réécrite. Ce qui reste (`enTrop`) part, entier, dans les anciennes séances.
+  function appairerLesSeances(f, anciennes) {
+    var libres = anciennes.slice();
+    var noms = f.prevues.map(function (rt) { return deduiteDuProgramme(rt, f.prevues).nom; });
+    var prendre = function (r) { libres.splice(libres.indexOf(r), 1); return r.id; };
+    var paires = noms.map(function (n) {
+      var meme = libres.filter(function (r) { return r.nom === n || Deraille.nomCourt(r.nom) === n; })[0];
+      return meme ? prendre(meme) : null;
+    });
+    paires = paires.map(function (id) {
+      var coach = id ? null : libres.filter(function (r) { return Generateur.estNomDuCoach(Deraille.nomCourt(r.nom)); })[0];
+      return id || (coach ? prendre(coach) : null);
+    });
+    return { paires: paires, enTrop: libres.map(function (r) { return r.id; }), noms: noms };
+  }
+
+  function rendreAvantApres() {
+    var f = formatDuProfil;
+    if (!f || !f.prevues) return;
+    var index = catalogueIndexe();
+    var nom = function (slug) { return Modele.nommer(index, slug); };
+    var colonne = function (liste) {
+      return liste.map(function (rt) { return { nom: rt.nom, exercices: rt.exercices.map(function (l) { return nom(l.exercise_slug); }) }; });
+    };
+    var inacheve = f.anciennes ? null : changementInacheve();
+    var anciennes = f.anciennes || (inacheve ? seancesDAvant(inacheve) : routinesDuProgrammeConstruit());
+    var entame = f.ecrit || !!(inacheve && (Object.keys(inacheve.ecrites).length || inacheve.neuves.length));
+    var parties = (f.enTrop || appairerLesSeances(f, anciennes).enTrop).map(function (id) {
+      return anciennes.filter(function (r) { return r.id === id; })[0];
+    }).filter(Boolean).map(function (r) { return '\u00ab\u00a0' + r.nom + '\u00a0\u00bb'; });
+    var rangees = '\u00ab\u00a0' + Routines.DOSSIER_DES_ANCIENNES + '\u00a0\u00bb';
+    Rendu.rendreAvantApresFormat($('feuille-contenu'), {
+      titreAvant: 'Aujourd\u2019hui', titreApres: 'Après : ' + f.choisi.nom,
+      // Pendant une écriture partielle, « Aujourd'hui » reste celui d'avant le premier essai.
+      avant: colonne(anciennes),
+      apres: f.prevues.map(function (rt) {
+        return { nom: deduiteDuProgramme(rt, f.prevues).nom, exercices: rt.exercices.map(function (l) { return nom(l.exercise_slug); }) };
+      }),
+      aide: 'Tes séances déjà faites et tes records restent. Sur les exercices qui restent, tes notes, tes charges, tes supersets et tes séries en plus suivent. ' +
+        'Rien n\u2019est supprimé : tes séances d\u2019avant sont gardées dans ' + rangees + '.' +
+        (parties.length ? ' ' + Modele.enumerer(parties) + (parties.length > 1 ? ' quittent' : ' quitte') + ' le programme.' : '') + ' Ton bloc en cours continue.' +
+        (entame ? ' Le changement n\u2019est pas fini.' : ''),
+      libelleGarder: entame ? 'Fermer' : 'Garder mon programme',
+      erreur: f.erreur, enCours: f.enCours,
+      surRemplacer: function () { remplacerMesSeances().catch(function (e) { console.error('Format non appliqué :', texteErreur(e)); }); },
+      surGarder: fermerVoile
+    });
+    poserCran(f.enCours ? null : function () { choisirLeFormatDuProfil(f.choisi.cle); });
+  }
+
+  async function remplacerMesSeances() {
+    var f = formatDuProfil;
+    if (!f || f.enCours || enregistrementEnCours || !f.prevues || !f.prevues.length) return;
+    if (!Cache.peutEnvoyer()) { f.erreur = 'Ouvert dans une autre fenêtre : ici, tu peux lire, pas modifier.'; return rendreAvantApres(); }
+    f.enCours = true; f.erreur = ''; f.compte = userId(); rendreAvantApres();
+    // Toujours relu : un autre appareil, ou la personne depuis le dernier essai, a pu écrire dans ces séances.
+    await chargerRoutines();
+    if (etatRoutines.code !== 'ok') { f.enCours = false; f.erreur = Routines.MESSAGES['hors-ligne']; return rendreAvantApres(); }
+    f.aCreer = {};
+    // Une séance prévue reprend d'abord la routine du même nom, puis les autres dans l'ordre : deux routines n'échangent jamais leur nom.
+    var avant = changementInacheve();
+    f.anciennes = (avant ? seancesDAvant(avant) : routinesDuProgrammeConstruit()).map(function (r) { return Modele.copieProfonde(r); });
+    var a = appairerLesSeances(f, f.anciennes);
+    f.paires = a.paires;
+    f.enTrop = a.enTrop;
+    f.copies = avant ? avant.copies : {};
+    f.ecrites = avant ? avant.ecrites : {};
+    // Une séance créée par l'essai d'avant et retouchée depuis compte comme une séance d'avant.
+    f.neuves = (avant ? avant.neuves : []).filter(function (id) { return !f.anciennes.some(function (r) { return r.id === id; }); });
+    if (avant && !f.dossier) f.dossier = avant.dossier;
+    // Une séance créée par l'essai d'avant prend une place libre ; sans place, elle rejoint les anciennes avec les autres.
+    var neuves = f.neuves.filter(routineArrivee);
+    f.paires = f.paires.map(function (id) { return id || neuves.shift() || null; });
+    f.enTrop = f.enTrop.concat(neuves);
+    // Les jours prévus d'une séance qui s'en va passent à la séance qui la remplace.
+    var jours = f.anciennes.filter(function (r) { return f.enTrop.indexOf(r.id) >= 0 && Deraille.joursValides(r.jours); })
+      .map(function (r) { return r.jours; }).sort(function (x, y) { return x[0] - y[0]; });
+    f.jours = f.paires.map(function (id) { return id ? null : jours.shift() || null; });
+    f.reprises = Routines.lignesAReprendre(f.anciennes, f.prevues.map(function (rt, i) { return { nom: a.noms[i], exercices: rt.exercices }; }));
+    noterLeChangement(f);
+    if (!await garderLesAnciennes(f)) { await chargerRoutines(); f.enCours = false; return rendreAvantApres(); }
+    var choisies = f.prevues.map(function (rt, i) {
+      var x = f.aCreer[i] = f.aCreer[i] || {};
+      if (f.paires[i] && !x.idNeuf) { x.idNeuf = f.paires[i]; x.envois = ['']; }   // à réécrire : rien n'est encore parti
+      // L'identifiant est noté AVANT l'envoi : une réponse perdue ou l'app fermée au milieu ne fait pas une deuxième séance.
+      if (!f.paires[i]) { x.idNeuf = x.idNeuf || uuid(); if (f.neuves.indexOf(x.idNeuf) < 0) f.neuves.push(x.idNeuf); }
+      return Object.assign(x, { deduite: deduiteDuProgramme(rt, f.prevues), reprises: f.reprises[i], jours: f.jours[i], faite: false, surFaite: null });
+    });
+    f.ecrit = true;
+    noterLeChangement(f);
+    await creerDansUnDossier(f, choisies, DOSSIER_DU_PROGRAMME, rendreAvantApres, true);
+    if (f.erreur) return rendreAvantApres();
+    f.enCours = true; rendreAvantApres();
+    if (userId() !== f.compte) return;
+    try {
+      for (var i = 0; i < f.enTrop.length; i++) {
+        var partie = routines.filter(function (r) { return r.id === f.enTrop[i]; })[0];
+        if (!partie || Routines.dossierPropre(partie.dossier) === Routines.DOSSIER_DES_ANCIENNES) continue;
+        var rangement = Object.assign(brouillonDe(partie), { dossier: Routines.DOSSIER_DES_ANCIENNES, dossierChange: true });
+        var range = await Routines.enregistrer(rangement, Donnees, { uuid: uuid });
+        if (!range.ok) { f.enCours = false; f.erreur = Routines.messageErreur(range); return rendreAvantApres(); }
+        await adopterLaRoutineEcrite(range.routine);
+      }
+    } catch (e) {
+      f.enCours = false;
+      f.erreur = Routines.messageErreur({ erreur: Routines.classerErreur(e) });
+      return rendreAvantApres();
+    }
+    await rangerDansLOrdre(choisies.map(function (x) { return x.idNeuf; }));
+    if (userId() !== f.compte) return;
+    ecrireLeFormat(f.choisi);
+    oublierLeChangement();
+    var dossier = f.dossier, ouverte = formatDuProfil === f;
+    await chargerRoutines();
+    if (!ouverte) return;
+    fermerVoile();
+    await ouvrirBibliothequeSur(dossier);
+  }
+
+  // LE CHANGEMENT INACHEVÉ (coupure, réponse perdue, app fermée) : les séances d'avant, leurs copies et ce qui a été écrit, gardés sur
+  // le téléphone jusqu'à la fin. Un nouvel essai, même après une relance, repart d'eux : aucun réglage ne se perd, rien ne se double.
+  // Effacé avec les réglages du compte (`Quitter.effacerReglagesDuCompte`).
+  var CLE_CHANGEMENT = 'th-v2-format-inacheve';
+  function changementInacheve() {
+    var e = null;
+    try { e = JSON.parse(racine.localStorage.getItem(CLE_CHANGEMENT)); } catch (x) { return null; }
+    // Un programme refait depuis (autre dossier, ou plus aucune de ses séances) ne reprend rien.
+    if (!e || !e.ecrites || e.programme !== (profil || {}).programme_construit_dossier) return null;
+    return e.anciennes.some(function (a) { return routineArrivee(a.id); }) ? e : null;
+  }
+  // La base fait foi : une séance ne se lit telle qu'elle était gardée que si elle porte encore exactement ce que l'essai y a écrit. Toute
+  // autre (jamais partie, retouchée depuis, ici ou sur un autre appareil) se lit telle qu'elle est ; supprimée, elle n'est plus là.
+  function seancesDAvant(e) {
+    var duProgramme = routinesDuProgrammeConstruit();
+    var ecrite = function (r) { return (e.ecrites[r.id] || []).indexOf(Routines.signatureDeRoutine(r)) >= 0; };
+    var anciennes = e.anciennes.map(function (a) {
+      var ici = routines.filter(function (r) { return r.id === a.id; })[0];
+      return !ici ? null : ecrite(ici) ? a : ici;
+    }).filter(Boolean);
+    return anciennes.concat(duProgramme.filter(function (r) {
+      return !e.anciennes.some(function (a) { return a.id === r.id; }) && !(e.neuves.indexOf(r.id) >= 0 && ecrite(r));
+    }));
+  }
+  function noterLeChangement(f) {
+    if (userId() !== f.compte) return;   // parti du compte pendant un envoi : rien ne se réécrit sur le téléphone
+    try {
+      racine.localStorage.setItem(CLE_CHANGEMENT, JSON.stringify({ programme: (profil || {}).programme_construit_dossier, dossier: f.dossier,
+        anciennes: f.anciennes, copies: f.copies, ecrites: f.ecrites, neuves: f.neuves }));
+    } catch (x) { console.error('Changement de format non noté :', texteErreur(x)); }
+  }
+  function oublierLeChangement() { try { racine.localStorage.removeItem(CLE_CHANGEMENT); } catch (x) { /* rien à oublier */ } }
+
+  // Avant toute réécriture, chaque séance qui va changer est copiée dans les anciennes séances (notes et charges comprises). La même copie à
+  // chaque essai : renvoyée après une réponse perdue, elle n'en fait pas une deuxième.
+  async function garderLesAnciennes(f) {
+    enregistrementEnCours = true;
+    try {
+      for (var i = 0; i < f.paires.length; i++) {
+        var id = f.paires[i], ancienne = id && f.anciennes.filter(function (r) { return r.id === id; })[0];
+        if (!ancienne) continue;
+        // Une séance retouchée depuis sa copie en reçoit une nouvelle : l'ancienne copie ne la garde pas.
+        var source = Routines.signatureDeRoutine(ancienne), deja = f.copies[id] && f.copies[id].source === source ? f.copies[id] : null;
+        if (deja && routineArrivee(deja.idNeuf)) continue;
+        if (userId() !== f.compte) return false;
+        var copie = deja || (f.copies[id] = Object.assign(Routines.copieDeRoutine(ancienne, Routines.nomLibre(ancienne.nom + ' (avant)', nomsReserves())),
+          { dossier: Routines.DOSSIER_DES_ANCIENNES, idNeuf: uuid(), source: source }));
+        noterLeChangement(f);
+        var r = await Routines.enregistrer(copie, Donnees, { uuid: uuid });
+        if (!r.ok) { f.erreur = Routines.messageErreur(r); return false; }
+        await adopterLaRoutineEcrite(r.routine);
+      }
+      return true;
+    } finally { enregistrementEnCours = false; }
+  }
+
+  // L'ordre de la semaine neuve, à la place qu'occupait le programme dans la bibliothèque. Un échec laisse l'ancien ordre, rien d'autre.
+  async function rangerDansLOrdre(ids) {
+    var actuels = Routines.reordonnables(routines).map(function (r) { return r.id; });
+    var voulus = actuels.filter(function (id) { return ids.indexOf(id) < 0; });
+    var ou = actuels.findIndex(function (id) { return ids.indexOf(id) >= 0; });
+    Array.prototype.splice.apply(voulus, [ou < 0 ? voulus.length : ou, 0].concat(ids.filter(function (id) { return actuels.indexOf(id) >= 0; })));
+    if (voulus.join() === actuels.join()) return;
+    try {
+      await Donnees.rangerRoutines(voulus);
+      await adopterDesChamps(voulus.reduce(function (o, id, rang) { o[id] = { rang: rang }; return o; }, {}));
+    } catch (e) { console.error('Ordre du programme non enregistré :', texteErreur(e)); }
   }
 
   // Ouvre l'aperçu sur un programme construit : de l'état de la personne, jamais d'un second calcul. Rien en base.
@@ -21192,14 +21469,18 @@
     var essais = deja.essais || {};
     garderLaCreationEntamee(essai, deja);
     var depuis = (deja.refus || []).filter(function (s) { return (essai.refus || []).indexOf(s) < 0; });
+    // Les refus des DEUX côtés restent : ceux faits de l'autre côté ne sont pas toujours dans les séances retrouvées, et le profil doit les recevoir.
+    var union = function (a, b) { return (a || []).concat(b || []).filter(function (s, i, t) { return t.indexOf(s) === i; }); };
+    var refus = union(essai.refus, deja.refus), ecartes = union(essai.entree.ecartes, deja.entree.ecartes);
     construit = Object.assign(deja, essai, { essais: essais });
+    construit.entree.ecartes = ecartes;
     depuis.forEach(function (slug) {
       for (var i = construit ? construit.routines.length - 1 : -1; i >= 0 && construit; i--) {
         var k = construit.routines[i] ? construit.routines[i].exercices.map(function (x) { return x.exercise_slug; }).indexOf(slug) : -1;
         if (k >= 0) ecarterDansLeProgramme(i, k);
       }
     });
-    if (construit) rendreApercuDuProgramme();
+    if (construit) { construit.refus = union(construit.refus, refus); rendreApercuDuProgramme(); }
   }
 
   // Toucher un exercice : « Je n'en veux pas » (l'écarter et le remplacer, une phrase le dit), « Remplacer » (le
@@ -23612,7 +23893,7 @@
       dureeMax_s: Number(p.duree_seance_min) > 0 ? Number(p.duree_seance_min) * 60 : null,
       // 27/11 — « Moins en ce moment » : la carte n'ajoute rien (MOTEUR §9.24).
       tempsReponse: p.temps_reponse,
-      routines: Routines.visibles(routines), catalogue: catalogueIndexe(),
+      routines: Routines.enService(routines), catalogue: catalogueIndexe(),
       seances: fait.seances, volume: fait.volume, etat: lireLaSemaine()
     };
   }
@@ -24577,7 +24858,7 @@
             // exercice à l'élastique est dans une routine, l'historique ou la séance en cours.
             // 193-4 (MOTEUR §9.32) — « Semaine de mesure » : son état, la proposition hors programme, l'annulation.
             facultative(ligneSemaineDeTest())
-          ].filter(Boolean).concat(Profil.lignesProgramme(p, ouvrirProgrammeProfil), ligneRetenusDuCoach()) },
+          ].filter(Boolean).concat(ligneFormatDeSemaine() || [], Profil.lignesProgramme(p, ouvrirProgrammeProfil), ligneRetenusDuCoach()) },
           // Navigation PR 2 — « Tous mes exercices » n'est plus une ligne d'ici : la tuile « Exercices » de « Mes chiffres · privé » ouvre le
           // MÊME écran, du même geste (une porte par notion).
         ]),
@@ -25108,8 +25389,7 @@
       if (x && x.statut !== Seance.EN_COURS) { var j = Moteur.jourCivil(x.debut); if (j) jours[j] = true; }
     });
     var prevus = {};
-    Routines.visibles(routines).forEach(function (r) {
-      if (!r || r.archivee_a) return;
+    Routines.enService(routines).forEach(function (r) {
       var js = Deraille.joursValides(r.jours);
       if (js) js.forEach(function (j) { prevus[j] = true; });
     });

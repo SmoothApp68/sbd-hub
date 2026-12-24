@@ -10,6 +10,10 @@
 //   B  cinq semaines : « Garder ma figure », aucune tenue max ;
 //   C  plus de douze semaines : moins de séries, la marche d'en dessous proposée ;
 //   D  « Non, comme d'habitude » aux charges : aucune carte des figures, la séance d'un jour ordinaire.
+//   E  (24/12/2026, REP-3) une SECONDE coupure : la réponse d'une coupure d'avant est dans le profil (l'ancienne forme) ; la question se repose, la réponse se range
+//      sous sa coupure, l'ancienne reste telle quelle ;
+//   F  (REP-2) elle est revenue et a tout refait : plus aucune carte ;
+//   G  (REP-2) elle a tout refait sauf un exercice : la carte ne promet que pour lui.
 // Et, partout : aucun plan refusé par la garde du coach (`THPlan.creerGarde`, active sur 127.0.0.1), aucune erreur de page.
 //
 //   node tests/banc/reprise-ecran.js
@@ -48,7 +52,8 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
   const nav = await Garde.lancer(chromium, { executablePath: CHROME, args: ['--no-sandbox'] });
   const base = 'http://127.0.0.1:' + port;
   // Un scénario : un compte neuf (contexte et fausse base neufs), l'horloge du navigateur avancée de `jours`.
-  const scenario = async (nom, jours, jouer) => {
+  // `decor` : ce qui s'ajoute au décor pour ce scénario (`profil`, `retours` : `fauxSupabase`).
+  const scenario = async (nom, jours, jouer, decor) => {
     console.log('\n══ ' + nom + ' ══');
     const errs = [], garde = [];
     const ctx = await nav.newContext({ viewport: { width: 380, height: 820 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
@@ -61,8 +66,13 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
         const vr = Storage.prototype.removeItem; Storage.prototype.removeItem = function (c) { if (c === 'th-v2-auth') return; return vr.call(this, c); };
         const vs = Storage.prototype.setItem; Storage.prototype.setItem = function (c, v) { return vs.call(this, c, c === 'th-v2-auth' ? J : v); };
       }, U);
-      await ctx.route(/supabase\.co/, fauxSupabase(DECOR));
+      await ctx.route(/supabase\.co/, fauxSupabase(Object.assign({}, DECOR, decor || {})));
       const page = await ctx.newPage();
+      // Ce que l'app écrit dans `cartes_semaine` (la file du profil), dans l'ordre.
+      const cartes = [];
+      page.on('request', (q) => { if (!/\/profiles\b/.test(q.url()) || (q.method() !== 'PATCH' && q.method() !== 'POST')) return;
+        let b = null; try { b = q.postDataJSON(); } catch (e) { b = null; }
+        const l = Array.isArray(b) ? b[0] : b; if (l && l.cartes_semaine) cartes.push(l.cartes_semaine); });
       page.on('pageerror', (e) => errs.push(String(e).slice(0, 300)));
       page.on('console', (m) => { if (m.type() === 'error' && /garde du coach/.test(m.text())) garde.push(m.text().slice(0, 400)); });
       const accueil = async () => {
@@ -101,7 +111,7 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
           reprendre: !!b.querySelector('[data-reprendre-figure]') };
       }, slug);
       const photo = async (f) => { if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, f + '.png') }); };
-      await jouer({ page, accueil, carte, repondre, demarrer, exo, photo });
+      await jouer({ page, accueil, carte, repondre, demarrer, exo, photo, cartes });
       verifier(garde.length === 0, 'aucun plan refusé par la garde du coach', garde.join(' | '));
       verifier(errs.length === 0, 'aucune erreur de page', errs.join(' | '));
     } catch (e) {
@@ -196,6 +206,51 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       const f = await b.exo(FIGURE);
       verifier(!!f && /Ton dernier max : 10 s\./.test(f.texte) && !/Reprise/.test(f.texte), 'la figure d’un jour ordinaire', f && f.texte.slice(0, 200));
     });
+
+    // Le jour civil d'un instant, à Paris (le fuseau du navigateur du banc).
+    const jourDe = (t) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date(t));
+    await scenario('E. Une seconde coupure : la question se repose, la réponse se range sous SA coupure', 30, async (b) => {
+      await b.accueil();
+      const c = await b.carte();
+      verifier(c.cle === 'reprise_douce' && c.tete === 'On repart en douceur ?', '⚠️ une réponse à une coupure d’avant ne vaut pas pour celle-ci : la carte est posée', JSON.stringify(c));
+      // L'envoi part par la file du profil, après le geste : on attend la requête elle-même.
+      const envoi = b.page.waitForRequest((q) => /\/profiles\b/.test(q.url()) && q.method() !== 'GET' && /reprises_douces/.test(q.postData() || ''), { timeout: 15000 }).catch(() => null);
+      verifier(/^Noté : on repart en douceur\./.test(await b.repondre(/^Oui$/) || ''), '« Oui » se dit');
+      await envoi;
+      const ecrit = b.cartes.filter((x) => x.reprises_douces)[0] || null;
+      const cles = ecrit ? Object.keys(ecrit.reprises_douces) : [];
+      verifier(!!ecrit && cles.length === 1 && /^\d{4}-\d{2}-\d{2}$/.test(cles[0]) && ecrit.reprises_douces[cles[0]].r === 'oui',
+        '⚠️ la réponse s’écrit sous sa coupure (le dernier jour d’avant)', JSON.stringify(ecrit && ecrit.reprises_douces));
+      verifier(!!ecrit && !!ecrit.reprise_douce && ecrit.reprise_douce.r === 'non', '⚠️ la réponse de la coupure d’avant reste telle quelle (jamais réécrite)', JSON.stringify(ecrit && ecrit.reprise_douce));
+      await b.accueil();
+      verifier((await b.carte()).cle !== 'reprise_douce', 'la question ne revient pas pour cette coupure', JSON.stringify(await b.carte()));
+      await b.demarrer();
+      const couche = await b.exo('developpe-couche');
+      verifier(!!couche && /72/.test(couche.champs[0]), 'les charges repartent plus léger (80 kg : 72 kg)', JSON.stringify(couche && couche.champs));
+    }, { profil: (fin) => ({ cartes_semaine: { reprise_douce: { r: 'non', le: jourDe(fin - 150 * JOUR) } } }) });
+
+    await scenario('F. Revenue depuis six jours, tout refait à ses charges : plus aucune carte', 37, async (b) => {
+      await b.accueil();
+      const c = await b.carte();
+      verifier(c.cle === null && c.pose === null, '⚠️ ni la carte des charges ni celle des figures : il ne reste rien à doser', JSON.stringify(c));
+      await b.demarrer();
+      const couche = await b.exo('developpe-couche');
+      verifier(!!couche && couche.lignes === 3 && /80/.test(couche.champs[0]) && !/Reprise/.test(couche.texte), 'la séance d’un jour ordinaire, à 80 kg', JSON.stringify(couche && [couche.champs, couche.texte.slice(0, 160)]));
+    }, { retours: [{ jours: 31 }] });
+
+    await scenario('G. Revenue, tout refait sauf le développé couché : la carte ne promet que pour lui', 37, async (b) => {
+      await b.accueil();
+      const c = await b.carte();
+      verifier(c.cle === 'reprise_douce' && /^Je pars plus léger qu’avant sur un exercice\. \S/.test(c.fait || ''),
+        '⚠️ la carte dit le nombre et ne promet rien pour les exercices déjà refaits', c.fait);
+      verifier(!/Aux exercices avec une charge|première séance/.test(c.fait || ''), 'ni « aux exercices avec une charge », ni « ta première séance »', c.fait);
+      await b.photo('G1-carte-partielle');
+      await b.repondre(/^Oui$/);
+      await b.demarrer();
+      const couche = await b.exo('developpe-couche'), militaire = await b.exo('developpe-militaire');
+      verifier(!!couche && /72/.test(couche.champs[0]), '⚠️ le développé couché repart plus léger (72 kg)', JSON.stringify(couche && couche.champs));
+      verifier(!!militaire && /40/.test(militaire.champs[0]), '⚠️ le développé militaire, déjà refait, garde sa charge (40 kg)', JSON.stringify(militaire && militaire.champs));
+    }, { retours: [{ jours: 31, sans: ['developpe-couche'] }] });
   } finally {
     await nav.close(); await new Promise((f) => serveur.close(f)); rendre && rendre();
   }

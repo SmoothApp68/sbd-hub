@@ -68,8 +68,17 @@ feuille « Machine prise » notait un `remplacement`, qui compte pour la carte �
    si rien ne s'était passé, avec le repos et la note de sa ligne. Un geste qui repart de lui ensuite repart de zéro. De même, revenir au
    remplaçant choisi par un vrai « Remplacer » garde ce choix (« A retiré, B ajouté »). La première écriture lisait le retour comme « A tient la
    place de A » et écartait A de la liste : la fin disait « A, retiré » pour un exercice fait en entier, et « Reporter sur la routine » l'effaçait.
-8. **La garde de principe.** Un exercice de la routine présent dans la séance n'est jamais dit « retiré », et reste dans ce que « Reporter sur la
-   routine » écrirait ; un « ajouté » correspond toujours à un vrai « Remplacer ». Le test joue toutes les suites de trois gestes.
+8. **La garde de principe.** Sur une même ligne, un exercice de la routine présent dans la séance n'est jamais dit « retiré », et reste dans ce que
+   « Reporter sur la routine » écrirait ; un « ajouté » correspond toujours à un vrai « Remplacer ». Le test joue toutes les suites de trois gestes.
+9. **Une ligne ne se tient qu'une fois** (corrigé le 24/12/2026, relecture de nuit, après NEC-1). Des gestes peuvent partir de deux lignes : la
+   machine de A est prise (X à sa place), puis celle de B, et A, libéré entre-temps, dépanne B. « A est dans la séance » ne dit donc pas « A est à sa
+   place » : X tient toujours la place de A, A celle de B, et la routine reste A, B. Une ligne est tenue par son propre exercice s'il est dans la
+   séance à sa place, sinon par le premier qui la tient pour ce jour-là, jamais par deux (`exercicesPourLaRoutine`) ; un exercice ajouté pour la
+   semaine qui déraille ne tient la ligne de personne. La première écriture écartait X dès que A était dans la séance : la fin disait « A, retiré ».
+   La garde, par place cette fois, joue toutes les suites de trois gestes partis de n'importe quelle ligne (plus de 1 500) : que des « Machine
+   prise », la fin n'a rien à dire et rien d'autre que la routine ne s'écrirait ; une ligne n'est dite « retirée » que si un vrai « Remplacer » a
+   porté sur SA place ; aucun exercice ne s'écrirait deux fois. Un vrai « Remplacer » de B par un exercice de la routine reste ce que la personne a
+   demandé : « B, retiré », même si B dépanne ensuite une autre ligne ce jour-là (la fin propose, la personne décide).
 
 **La même règle pour la reprise d'une figure** (`deltas/2026-12-23-reprise-des-figures.md`) : la marche d'en dessous qui tient la place d'une figure
 laisse elle aussi la ligne telle quelle. Avant, une figure dont la ligne portait une note faisait proposer « note effacée » le jour de sa reprise ; et

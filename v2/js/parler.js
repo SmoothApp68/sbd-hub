@@ -338,7 +338,9 @@
     'meme memes temps aujourd hui autre autres sera serait vais vas va aller etais ete suis es sont dois doit faut faudrait peut-etre sinon alors comme entre vers chaque cette ces ses tes ta ton ' +
     'dernier derniere derniers dernieres prochaine prochain fait fais faite faites faisait demande demandes dit dis explique expliquer comprends comprendre calcule calcules calculer choisi choisis choisir ' +
     'veut veux dire sert servir utile normal augmente augmenter augmentes montes monter monterai redescendre redescends remonter remontes stagne stagner bloque pousse pousser attendre attends ' +
-    'reussi reussie rate ratee dur dure facile difficile leger legere lourd lourde rapide lent marge vite';
+    'reussi reussie rate ratee dur dure facile difficile leger legere lourd lourde rapide lent marge vite ' +
+    // 24/12/2026 (NEC-4) — des mots courants d'une question sur la séance : « pourquoi si peu de repos ? », « prendre les haltères à la place ? ».
+    'peu prendre prends place mis mise juste seulement beaucoup rien quelque chose besoin risque possible';
   var DE_LA_CHARGE = /^(?:lourde?s?|legere?s?)$/;
   var REPS_MAX_DITES = 20;   // un petit nombre seul (« et pas 6 ») se lit comme des reps ou des séries : ni un poids, ni un âge d'adulte
   function nombresDeLaQuestion(q, permis) {
@@ -357,6 +359,8 @@
   function epurerQuestion(question, contexte, puces, index, alias) {
     var q = String(question || '').trim();
     if ((puces || []).indexOf(q) >= 0) return { phrase: q, ecarte: false };
+    // « Le même poids que la semaine dernière » parle de la charge ; le mot « poids » ne part jamais (`JAMAIS`), « charge » le remplace. « Mon poids » reste la personne.
+    q = q.replace(/\b(m[êe]me|ce|quel|autre) poids\b(?! (?:du|de) corps)/gi, function (tout, m) { return ({ ce: 'cette', quel: 'quelle' }[m.toLowerCase()] || m) + ' charge'; });
     var dit = JSON.stringify(contexte || {});
     return epurer(q, index, alias, { textes: [dit].concat(puces || []), nombres: nombresDe(dit) });
   }

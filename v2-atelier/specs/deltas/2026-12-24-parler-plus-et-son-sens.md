@@ -11,4 +11,7 @@ Complète : ECRAN-SAISIE-V1.md (§3.10 quinquies, « Parler au coach »).
 - **Hors de cette règle** : « Demander au coach », où la question porte sur une consigne et n'écrit rien ; ses mots en plus viennent du même vocabulaire.
 - **Limite** : la réponse du vrai modèle n'a pas été essayée. Une tournure rare avec « plus » fait redire une phrase qui aurait été comprise : c'est le côté sûr.
 
-Test : `tests/unit/v2-parler-sens-garde.test.js`.
+**« Demander au coach », des mots courants en plus** (NEC-4) : « peu », « prendre », « place »… restent dans la question. « Le même poids », « ce poids » partent « charge » : le mot « poids »
+ne part toujours jamais, et « mon poids » reste la personne.
+
+Tests : `tests/unit/v2-parler-sens-garde.test.js`, `tests/unit/v2-demander-epure.test.js`.

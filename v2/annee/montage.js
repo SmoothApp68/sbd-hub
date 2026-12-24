@@ -8,7 +8,7 @@
   var HEURES = [[0, 6.1], [10.1, 16.2], [11, 38.5], [16, 43.5]], DUREE = HEURES[HEURES.length - 1][0], FIN = COUPE + DUREE;
   function dedans(x) { for (var i = 0; i < HEURES.length - 2 && x > HEURES[i + 1][0]; i++); var a = HEURES[i], b = HEURES[i + 1]; return a[1] + (x - a[0]) * (b[1] - a[1]) / (b[0] - a[0]); }
   function dehors(t) { for (var i = 0; i < HEURES.length - 2 && t > HEURES[i + 1][1]; i++); var a = HEURES[i], b = HEURES[i + 1]; return COUPE + a[0] + (t - a[1]) * (b[0] - a[0]) / (b[1] - a[1]); }
-  function apres(t) { return t > COUPE ? t + DUREE : t; }
+  function apres(t) { return t >= COUPE ? t + DUREE : t; }
   var toile, g, cA, cB, W = 2, H = 2, K = Object.create(A.K), regard = { x: 0, y: 0 };
 
   function poser(film, c, t, alpha) { film.regard.x = regard.x; film.regard.y = regard.y; film.dessiner(t); K.R = film.K.R; g.globalAlpha = alpha; g.drawImage(c, 0, 0, W, H); g.globalAlpha = 1; }

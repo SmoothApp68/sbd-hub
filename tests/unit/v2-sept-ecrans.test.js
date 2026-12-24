@@ -35,7 +35,7 @@ describe('F07 — la première lecture du compte sur ce téléphone', () => {
     principal.appendChild(zone);
     const ctx = Object.assign({
       Object, userId: () => 'u1', lectureDuCompte: { faite: false, manquee: null, part: 0 }, local: { seances: [] }, routines: [], seance: null,
-      Cache: { estBloquee: () => false, estLecteur: () => false }, ecranCourant: 'profil', $: () => zone, Rendu, reessayerLaPremiereLecture: rien, demarrerSeance: rien
+      Cache: { estBloquee: () => false, estLecteur: () => false }, ecranCourant: 'profil', $: () => zone, Rendu, reessayerLaPremiereLecture: rien, ouvrirSeanceLibre: rien
     }, etat);
     vm.createContext(ctx);
     vm.runInContext(APP.match(/\n  var VUES_DE_L_HISTORIQUE = .*/)[0], ctx);

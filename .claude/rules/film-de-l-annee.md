@@ -5,7 +5,8 @@
 l'année vécue, jamais sur le but coché** (`2026-12-24-le-film-suit-l-annee.md`) : le film des charges, sinon « Le poids de l'année » (`v2/annee/masse.js`), sinon
 les écrans d'avant ; une scène que l'année n'a pas ne se joue pas. Un film neuf s'inscrit dans `SCENES` (`depart.js`) et se contrôle sur
 `tests/banc/fixtures/film-personnes.js`. La montée des tractions
-(`montage.js`, `2026-12-24-la-montee-des-tractions.md`) se pose au milieu de l'un ou l'autre : jamais un film par combinaison ; seule, elle est le film d'une année au poids du corps. Un objet s'ouvre par `OBJETS` et son fichier dans `v2/annee/`. Tout y est fonction du temps (`Film.dessiner(t)`) : la vidéo montre exactement
+(`montage.js`, `2026-12-24-la-montee-des-tractions.md`) se pose au milieu de l'un ou l'autre : jamais un film par combinaison ; seule, elle est le film d'une année au poids du corps. **Le cardio a sa page** (`2026-12-24-film-page-cardio.md`) : l'escale
+(`v2/annee/escale.js`), un paysage par exercice dans la table `PAYSAGES`, la route pour tout ce qui n'y est pas ; jamais un total où il manque des séances. Un objet s'ouvre par `OBJETS` et son fichier dans `v2/annee/`. Tout y est fonction du temps (`Film.dessiner(t)`) : la vidéo montre exactement
 l'écran. L'essai de vitesse passe AVANT la première image ; ne jamais l'écarter hors de `?film=essai`. Test : `tests/unit/v2-film-de-l-annee.test.js`.
 **Rien ne se colle après le film** (`2026-12-24-le-film-finit-sur-sa-fin.md`) : ce qu'il ne montre pas se lit dans Progression, la carte du Winter Arc et « Ton année en détail »
 (`Annee.aUnFilm`). Test : `tests/unit/v2-film-fin-et-detail.test.js`.

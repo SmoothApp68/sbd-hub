@@ -37,7 +37,7 @@ describe('chargeEffective — la formule', () => {
   test('⚠️ DISCRIMINANT — une aide VIDE n’est pas une aide de 0 kg : la série n’est pas comptée (avant : tout le poids du corps)', () => {
     [null, undefined, ''].forEach((kg) => expect(M.chargeEffective({ charge_kg: kg }, ASSISTEE, 80)).toEqual({ kg: null, raison: 'aide' }));
     expect(M.chargeEffective({ charge_kg: null }, TRACTION, 80).kg).toBe(80);   // un lest vide, lui, c'est zéro lest : la traction compte
-    expect(B.volumeDetail([serie('tractions_assistees', null, 8), serie('tractions_assistees', -30, 8)], ctx(80))).toEqual({ kg: 400, nonComptees: 0, corps: 1 });
+    expect(B.volumeDetail([serie('tractions_assistees', null, 8), serie('tractions_assistees', -30, 8)], ctx(80))).toEqual({ kg: 400, halteres: 0, nonComptees: 0, corps: 1 });
   });
   test('assistée : une ancienne aide positive se lit pareil ; une aide qui dépasse le corps ne compte pas', () => {
     expect(M.chargeEffective({ charge_kg: 30 }, ASSISTEE, 80).kg).toBe(50);
@@ -91,19 +91,23 @@ describe('Bilan.volumeDetail — le tonnage et ce qu’il ne compte pas', () => 
     expect(v.nonComptees).toBe(0);
     expect(v.corps).toBe(2);
   });
+  test('la part soulevée aux haltères : elle seule, et comprise dans le total', () => {
+    const v = B.volumeDetail([serie('a', 100, 5), serie('b', 20, 10)], { fiche: (x) => ({ equipement: x === 'b' ? 'haltere' : 'barre' }), poids: null });
+    expect([v.kg, v.halteres]).toEqual([700, 200]);
+  });
   test('sans poids : le squat compte, les deux autres sont DITES non comptées', () => {
     const v = B.volumeDetail(series, ctx(null));
-    expect(v).toEqual({ kg: 500, nonComptees: 2, corps: 0 });
+    expect(v).toEqual({ kg: 500, halteres: 0, nonComptees: 2, corps: 0 });
     expect(M.phraseNonComptees(2)).toMatch(/2 séries au poids du corps ne sont pas comptées/);
     expect(M.phraseNonComptees(1)).toMatch(/1 série au poids du corps n.est pas comptée/);
   });
   test('⚠️ DISCRIMINANT — une aide plus grande que le poids connu : c’est la pesée qui n’est plus la bonne, la série est DITE non comptée', () => {
     const v = B.volumeDetail([serie('tractions_assistees', -59, 8), serie('tractions_assistees', -40, 8)], ctx(58));
-    expect(v).toEqual({ kg: 144, nonComptees: 1, corps: 1 });
+    expect(v).toEqual({ kg: 144, halteres: 0, nonComptees: 1, corps: 1 });
   });
   test('une séance de tractions assistées : 3 × 8 à −30 kg, 80 kg de poids du corps, font 1 200 kg (1 920 avant)', () => {
     const aide = [1, 2, 3].map(() => serie('tractions_assistees', -30, 8));
-    expect(B.volumeDetail(aide, ctx(80))).toEqual({ kg: 1200, nonComptees: 0, corps: 3 });
+    expect(B.volumeDetail(aide, ctx(80))).toEqual({ kg: 1200, halteres: 0, nonComptees: 0, corps: 3 });
   });
   test('sans contexte : la charge saisie, comme avant', () => {
     expect(B.volumeKg([serie('squat', 100, 5), serie('tractions', 10, 5)])).toBe(550);

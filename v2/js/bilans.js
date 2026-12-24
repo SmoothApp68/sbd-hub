@@ -342,13 +342,13 @@
     // celui de la séance (`Poids.poidsDeLaSeance`, le même que son détail). `nonComptees` : les séries au poids du corps sans poids connu.
     var pesees = (e.pesees || []).map(function (p) { return { date: p.jour, poids_kg: p.poids }; });
     var volumeDe = function (liste) {
-      var kg = 0, non = 0;
+      var kg = 0, non = 0, halteres = 0;
       (liste || []).forEach(function (s) {
         var pp = Po().poidsDeLaSeance(pesees, s.jour);
         var d = Bi().volumeDetail(s.series, { fiche: function (slug) { return index[slug] || null; }, poids: pp ? pp.poids : null });
-        kg += d.kg; non += d.nonComptees;
+        kg += d.kg; non += d.nonComptees; halteres += d.halteres;
       });
-      return { kg: Math.round(kg * 100) / 100, nonComptees: non };
+      return { kg: Math.round(kg * 100) / 100, nonComptees: non, halteres: Math.round(halteres * 100) / 100 };
     };
 
     // Les séances jusqu'à la fin, et leurs séries de travail datées.
@@ -377,7 +377,7 @@
 
     // Les tonnes, et l'équivalence.
     var vIci = volumeDe(ici), kg = vIci.kg;
-    sortie.tonnes = { kg: kg, nonComptees: vIci.nonComptees, objet: objetDesTonnes(kg, (e.compte || '') + '|' + periode.type + ':' + periode.cle),
+    sortie.tonnes = { kg: kg, nonComptees: vIci.nonComptees, halteres: vIci.halteres, objet: objetDesTonnes(kg, (e.compte || '') + '|' + periode.type + ':' + periode.cle),
                       avant: null, ecart: null };
     // Les tonnes de la période d'avant (98) : la seule comparaison que montre le mois.
     if (cmp.mode === 'precedente') {
@@ -398,7 +398,20 @@
     var parCardio = {};
     seriesIci.forEach(function (x) { var s = Se().secondesDeCardio(x, index[x.exercise_slug]); if (s) parCardio[x.exercise_slug] = (parCardio[x.exercise_slug] || 0) + s; });
     var cardios = Object.keys(parCardio).sort(function (a, b) { return parCardio[b] - parCardio[a] || (a < b ? -1 : 1); });
-    sortie.cardioDeTete = cardios.length ? { slug: cardios[0], nom: nomDe(cardios[0]), seul: cardios.length === 1 } : null;
+    // `sorties` : une par séance, dans l'ordre (des fractionnés d'une même séance font une sortie) ; ses secondes, ses mètres, sa montée. Une mesure qui manque
+    // sur une ligne manque pour toute la séance (0) : un total ne se dit jamais incomplet.
+    var MESURES = { secondes: 'duree_s', distance: 'distance_m', denivele: 'denivele_m' };
+    var sortiesDe = function (slug) {
+      return ici.slice().sort(function (a, b) { return a.jour < b.jour ? -1 : a.jour > b.jour ? 1 : 0; }).map(function (s) {
+        var lignes = (s.series || []).filter(function (x) { return x && x.exercise_slug === slug && Mo().estTravail(x); }), o = {};
+        Object.keys(MESURES).forEach(function (k) {
+          var v = lignes.map(function (x) { return Number(x[MESURES[k]]) || 0; });
+          o[k] = v.every(function (n) { return n > 0; }) ? v.reduce(function (t, n) { return t + n; }, 0) : 0;
+        });
+        return o;
+      }).filter(function (o) { return o.secondes || o.distance || o.denivele; });
+    };
+    sortie.cardioDeTete = cardios.length ? { slug: cardios[0], nom: nomDe(cardios[0]), seul: cardios.length === 1, sorties: sortiesDe(cardios[0]) } : null;
 
     // Les tractions à la seule force des bras (24/12/2026) : `Modele.estTractionSansAide`, en reps des séries de travail. Le film en fait une échelle.
     sortie.tractions = travailIci.reduce(function (t, x) { return t + (Mo().estTractionSansAide(index[x.serie.exercise_slug], x.serie) ? x.serie.reps || 0 : 0); }, 0);

@@ -93,7 +93,7 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
         CanvasRenderingContext2D.prototype.fillText = function (x, X, Y) { const w = this.measureText(x).width, g = this.textAlign === 'center' ? X - w / 2 : X; ecrits++; mots.push(x); if (g < 0 || g + w > this.canvas.width) dehors.push(x); return ecrire.apply(this, arguments); };
         const vues = Film.CHAPITRES.map((x) => { Film.dessiner(x.photo); return { cle: x.cle, url: c.toDataURL('image/jpeg', .8) }; });
         const rec = Film.CHAPITRES.find((x) => x.cle === 'records'); let compte = null; if (rec) { Film.dessiner(rec.de); mots.length = 0; Film.dessiner(rec.photo); compte = mots.slice(); }
-        CanvasRenderingContext2D.prototype.fillText = ecrire; return { vues, dehors, compte, nan: mots.some((x) => /NaN|undefined/.test(x)), ecrits, suivis: Film.CHAPITRES.every((x, k, l) => x.a > x.de && (!k || Math.abs(l[k - 1].a - x.de) < 1e-6)) };
+        CanvasRenderingContext2D.prototype.fillText = ecrire; return { vues, dehors, compte, nan: mots.some((x) => /NaN|undefined/.test(x)), ecrits, suivis: Film.CHAPITRES.every((x, k, l) => !!x.nom && x.a > x.de && (!k || Math.abs(l[k - 1].a - x.de) < 1e-6)) };
       });
       verifier(ok && !b.erreurs.length && r.vues.map((v) => v.cle).join(' ') === p.scenes && r.suivis, p.cas + ' : ' + p.scenes, b.erreurs.join(' | ') || (r ? r.vues.map((v) => v.cle).join(' ') : 'pas prêt'));
       if (ok) verifier(r.vues.every((v) => v.url.length > 4000) && new Set(r.vues.map((v) => v.url)).size === r.vues.length && !r.dehors.length && r.ecrits > 6, '   chaque scène dessine, aucun texte coupé', r.dehors.join(' | ') || r.vues.map((v) => v.url.length).join(' '));

@@ -118,7 +118,6 @@ describe('D2 — le déplacement', () => {
   // seul banc qui sépare les deux est un superset VENU DE LA BASE, dont les
   // séries portent encore leur rang lu.
   test('dégrouper d’un superset À TROIS renumérote : l’exercice change de place', () => {
-    const s = rouvrir();
     // Superset importé à trois : squat, dc et curl portent le même groupe.
     const troisALaSuite = LIGNES.map((l) => Object.assign({}, l, { groupe_superset: 1 }));
     const t = Seance.reprendre(SESSION, Modele.construireBlocs(troisALaSuite, CATALOGUE));

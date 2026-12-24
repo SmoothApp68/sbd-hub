@@ -29,10 +29,8 @@ const Routines = require('../../v2/js/routines.js');
 const Generateur = require('../../v2/js/generateur.js');
 const Faits = require('../../v2/js/faits.js');
 require('../../v2/js/rendu.js');
-const Rendu = () => window.THRendu;
 
 const CAS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/cas-60-6-generateur.json'), 'utf8'));
-const texte = (n) => n.textContent.replace(/\s+/g, ' ').trim();
 const NOW = new Date(2026, 9, 8, 12, 0, 0);                       // 8 octobre 2026, midi
 const il_y_a = (jours, h) => new Date(2026, 9, 8 - jours, h === undefined ? 12 : h, 0, 0);
 

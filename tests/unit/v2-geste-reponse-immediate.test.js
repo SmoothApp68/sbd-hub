@@ -20,8 +20,7 @@ const extraire = (nom) => {
   return m[0];
 };
 
-function banc(options) {
-  const opt = options || {};
+function banc() {
   const rt = { id: 'r1', nom: 'Bas A', exercices: [{ exercise_slug: 'a' }, { exercise_slug: 'b' }] };
   const journal = [];
   const attentes = { routine: [], profil: [] };

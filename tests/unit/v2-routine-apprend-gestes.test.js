@@ -5,7 +5,7 @@ global.self = global;
 const H = require('./helpers-equilibres.js');
 require('../../v2/js/rendu.js');
 const Rendu = window.THRendu;
-const { Eq, CAT, construire, entree, routine, EXOS_A, EXOS_B, R_A, R_B, equilibrees } = H;
+const { Eq, CAT, construire, entree, routine, EXOS_A, R_B, equilibrees } = H;
 const Routines = require('../../v2/js/routines.js');
 const fs = require('fs');
 const path = require('path');

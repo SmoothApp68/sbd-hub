@@ -2383,10 +2383,6 @@ const SETS_IMPORTES = [
       .filter((x) => (x.querySelector('.routine-nom') || {}).textContent === n)[0].querySelector('.routine').click(), nom);
     await jusqua(async () => page.evaluate((n) => (document.querySelector('#feuille-contenu .fiche-nom') || {}).textContent === n, nom), 6000, 'fiche ' + nom);
   };
-  const texteVaut = (sel, attendu, ms, opts) => jusqua(async () => {
-    const t = (await texte(sel)).trim();
-    return attendu instanceof RegExp ? attendu.test(t) : t === attendu;
-  }, ms || 6000, opts || ('texteVaut ' + sel));
   // 161 — « Chargement… » N'EST PAS L'ÉTAT FINAL D'UN ÉCRAN SOCIAL. Au retour du réseau (`online`) ou après un geste, l'app
   // relit le profil / la guilde et repasse un instant par « Chargement… » (voir `rendreGuilde`, « l'écran clignotait ») : une
   // attente satisfaite AVANT ce clignotement, suivie d'une lecture, lit le placeholder. `sansChargement(sel)` attend que le
@@ -5244,9 +5240,6 @@ const SETS_IMPORTES = [
     const l = document.querySelector('.bloc-seance.superset .serie[data-iexo="' + i + '"][data-iserie="' + r + '"]').closest('.ligne-serie');
     return { v: (l.querySelector('[data-champ="duree"] input') || {}).value, cochee: !!l.querySelector('.ok-serie.cochee') };
   }, [iPlanche_233, k]);
-  // Le rang d'affichage absolu d'une série de l'exercice `iPlanche_233` (l'ordre du DOM : les tours), pour `validerRangee`.
-  const rangAbsolu_233 = (k) => page.evaluate(([i, r]) => Array.from(document.querySelectorAll('.bloc-seance.superset .ligne-serie'))
-    .findIndex((l) => l.querySelector('.serie[data-iexo="' + i + '"][data-iserie="' + r + '"]')), [iPlanche_233, k]);
   // Annuler n'écrit rien.
   const avantAnnuler_233 = (await champDuree_233(0)).v;
   await ligneP_233(0).locator('.tenue-go').click();
@@ -5588,7 +5581,6 @@ const SETS_IMPORTES = [
     /tour 1\/2/.test(await superT()), (await superT()).trim());
 
   // ── §7 octies — LE MENU SUR LA CARTE DE SÉANCE ──────────────────────────
-  const idCarte = seanceCourante();
   await page.click('#bandeau-seance .bandeau-fin');
   await attendre(600);
   await validerLaFin();
@@ -6335,20 +6327,6 @@ const SETS_IMPORTES = [
   // deux manques ont été comblés dans le serveur de papier, plus haut.
 
   const refusDepuis = (n) => base.journal.filter((j, i) => i >= n && j.op === 'refus');
-  const glisserPourSupprimer = async (i) => {
-    const l = await ligne(i);
-    await l.scrollIntoViewIfNeeded();
-    await attendre(200);
-    const b = await l.boundingBox();
-    await page.mouse.move(b.x + b.width - 40, b.y + b.height / 2);
-    await page.mouse.down();
-    for (let d = 0; d <= 110; d += 14) {
-      await page.mouse.move(b.x + b.width - 40 - d, b.y + b.height / 2);
-      await attendre(30);
-    }
-    await page.mouse.up();
-    await attendre(700);
-  };
 
   // ── D5 — LA CONFIGURATION DISCRIMINANTE ────────────────────────────────
   //

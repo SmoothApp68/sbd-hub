@@ -842,8 +842,6 @@ const direLException = async (e) => {
   };
   const lireCentre = () => page.evaluate(() =>
     (document.querySelector('#feuille-contenu .molette .opt.sel') || {}).textContent || '');
-  const molette = (sel) => page.evaluate((s) =>
-    document.querySelectorAll('#feuille-contenu .molette ' + s).length, sel);
   const sortie = async (classe) => {
     await page.click('#feuille-contenu .feuille-pied .' + classe);
     // 135 — la feuille s'est refermée, et la carte est peinte.
@@ -1673,7 +1671,6 @@ const direLException = async (e) => {
 
   // ① LE DÉFILEMENT, AVANT D'OUVRIR LE MODE — le témoin.
   const hauteurPage = () => page.evaluate(() => document.body.scrollHeight);
-  const defilement = () => page.evaluate(() => window.scrollY);
   ok('[46] la liste déborde de l’écran — sinon rien de ce qui suit ne se mesure',
     (await hauteurPage()) > 760, (await hauteurPage()) + ' px de page pour 760 d’écran');
 

@@ -5,7 +5,7 @@
 process.env.TZ = 'Europe/Paris';
 global.self = global;
 const H = require('./helpers-equilibres.js');
-const { Eq, CAT, construire, equilibrees, entree, routine, EXOS_A } = H;
+const { Eq, CAT, construire, equilibrees, entree, routine } = H;
 const Routines = global.THRoutines;
 const fs = require('fs');
 const path = require('path');

@@ -29,7 +29,6 @@ const catalogue = () => {
 };
 const BASE = { materiel: 'salle_complete', anciennete: '3_a_5_ans', phase: 'maintien', priorites: [], ecartes: [], faits: {}, jours: 3 };
 const lignes = (rs) => [].concat.apply([], rs.map((rt) => rt.exercices));
-const SQUAT = 'squat_barre', COUCHE = 'developpe_couche_barre';
 
 describe('225 — Profil.objectifsDe : une seule lecture', () => {
   test('colonne absente ou illisible : aucun', () => {

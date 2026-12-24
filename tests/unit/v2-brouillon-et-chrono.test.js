@@ -23,10 +23,6 @@ const Seance = require('../../v2/js/seance.js');
 require('../../v2/js/rendu.js');
 const Rendu = () => window.THRendu;
 
-const CAT = [
-  { slug: 'dc', nom: 'Développé Couché (Barre)', mesure: 'charge_reps', muscles_primaires: ['pectoraux'] },
-  { slug: 'row', nom: 'Rowing Poulie Assis', mesure: 'charge_reps', muscles_primaires: ['dos'] }
-];
 const L = (o) => Object.assign(Routines.enSaisie(null), o);
 
 // ⚠️ CONFIGURATION DISCRIMINANTE (§2 quater) POUR LE TEST 1 : un exercice dont

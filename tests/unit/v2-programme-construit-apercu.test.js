@@ -1116,7 +1116,6 @@ describe('revue adverse — le motif suit l’exercice', () => {
   // ═══ R4/R6 (60-5) : LE RACCOURCI DE LA DURÉE NE COUPE JAMAIS UN EXERCICE MÉNAGÉ ═════════════════════════════
   describe('l’aperçu : G8 — le raccourci de la durée', () => {
     const PROFIL = { objectif: 'force', temps_reponse: 'max', duree_seance_min: 30 };
-    const lignes = (rts) => [].concat.apply([], rts.map((rt) => rt.exercices));
     const ouvrir = async (profil) => { const b = bac({ profil }); await b.appel('ouvrirApercuProgramme()'); return b; };
     // Le programme TEL QUE LE GÉNÉRATEUR L'ÉCRIT, avant le raccourci : la référence des séries.
     const complet = (b) => GENERATEUR_D_AVANT.generer(cat(), b.ctx.construit.entree);

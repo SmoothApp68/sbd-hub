@@ -12,8 +12,6 @@ require('../../v2/js/rendu.js');
 const { bac } = require('./aide-bac-app.js');
 const Routines = require('../../v2/js/routines.js');
 
-const ligneRoutine = (id, nom) => ({ id, nom, dossier: null, rang: 1, routine_exercises: [] });
-
 function saisie(etat) {
   document.body.innerHTML = '<section id="vue-saisie"><div id="liste-routines"></div></section>';
   const demarres = [];

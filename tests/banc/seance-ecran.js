@@ -3007,6 +3007,10 @@ const SETS_IMPORTES = [
   const enCoursB = (base.sessions.filter((x) => x.statut === 'en_cours')[0] || {}).id;
   const serieB = sets().filter((x) => x.session_id === enCoursB && x.rang === 1 && x.type_serie === 'travail')[0];
   const observesB = () => base.predictions.filter((l) => serieB && l.set_observe === serieB.id);
+  // 24/12/2026 — rouge une fois sur GitHub (0 observation), jamais reproduit en local (34 passages, dont 30 sous charge) ; cause non établie.
+  // L'état s'attend sous un plafond nommé, qui reste un échec, et le journal dit ce que la base portait : en retard, ou jamais venue.
+  await jusqua(() => observesB().length >= 1, 10000, { nom: '[B] l’observation du pari est en base',
+    detail: () => JSON.stringify(base.predictions.filter((l) => serieB && l.exercise_slug === serieB.exercise_slug).map((l) => [l.set_observe, l.observee_a])) });
   ok('[B] prémisse : la série 1 est validée, et un pari est observé sur elle en base',
     !!serieB && !!serieB.validee_a && observesB().length >= 1,
     JSON.stringify({ serie: serieB && serieB.id, observes: observesB().length }));

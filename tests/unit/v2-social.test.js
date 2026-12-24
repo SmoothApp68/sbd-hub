@@ -185,7 +185,8 @@ describe('faux-social — les cercles, le compte privé, le blocage (v2_078)', (
     f.appeler('u-moi', 'POST', 'abonnements', { suiveur: 'u-moi', suivi: 'u-leo' });
     f.appeler('u-leo', 'PATCH', 'abonnements', { statut: 'accepte' }, 'suiveur=eq.u-moi&suivi=eq.u-leo');
     expect(f.rpc('u-moi', 'social_calendrier', { p_user: 'u-leo', p_de: '2000-01-01', p_a: '2000-02-01' })).toEqual([]);
-    const j = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    // Le jour de PARIS, comme la base et le faux serveur : le jour UTC est la veille entre minuit et 1 h (2 h l'été), et ce test rougissait la nuit.
+    const j = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Date.now() - 86400000));
     expect(f.rpc('u-moi', 'social_calendrier', { p_user: 'u-leo', p_de: j, p_a: j }).map((x) => x.session_id)).toEqual(['leo-1']);
     expect(f.rpc('u-moi', 'social_calendrier', { p_user: 'u-leo', p_de: '2026-01-01', p_a: '2026-04-01' })).toEqual([]);   // > 62 jours
     expect(f.rpc('u-moi', 'social_detail_seance', { p_session: 'leo-1' })).toEqual([]);

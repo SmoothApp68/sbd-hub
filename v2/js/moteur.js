@@ -8634,7 +8634,7 @@
   function cleDuContrat(groupes, etat, mesure, options) {
     var o = options || {};
     try {
-      return JSON.stringify([mesure, o.reglage, o.equipement, o.charge, o.correction, o.salle, etat, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, o.protegee === true, o.sansJugement === true, suiviesDuContrat(groupes, o), plus65DuCalcul(o), prudenceEffective(debutantEnCours, prudenceEnCours), corpsDuCalcul(o), groupes],
+      return JSON.stringify([mesure, o.slug, o.reglage, o.equipement, o.charge, o.correction, o.salle, etat, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, o.protegee === true, o.sansJugement === true, suiviesDuContrat(groupes, o), plus65DuCalcul(o), prudenceEffective(debutantEnCours, prudenceEnCours), corpsDuCalcul(o), groupes],
         function (k, v) { return v === undefined ? '\u0000u' : v; });
     } catch (e) { return null; }
   }
@@ -8645,6 +8645,29 @@
     var recues = {};
     ids.forEach(function (id) { recues[id] = true; });
     return (groupes || []).map(function (g) { return !!g && !!g.seance && g.seance.id !== undefined && g.seance.id !== null && recues[g.seance.id] === true; });
+  }
+  // 24/12/2026 — UNE SÉANCE DE RECHERCHE SE LIT PAR LA RECHERCHE (specs/deltas/2026-12-24-la-charge-trouvee-est-celle-d-ou-l-on-repart.md). Ses charges montent et descendent exprès : la lecture
+  // ordinaire (la charge répétée, §7.2 ; la plus lourde dans la zone d'avant, §7.6 ; l'essai léger pris pour une chauffe, §4.1) y voyait une séance vide, ou gardait la charge ratée.
+  // La charge trouvée est celle que l'écran a dite (`issueDuCalage`, la même lecture, sur les séries telles qu'elles sont aujourd'hui) ; pas trouvée : `null`,
+  // la lecture ordinaire. Le geste `calage_question` et sa visée disent que la séance en est une : jamais un import, jamais une séance sans recherche.
+  function chargeDeLaRecherche(g, series, options) {
+    var o = options || {}, gestes = g && g.seance && Array.isArray(g.seance.gestes) ? g.seance.gestes : [];
+    var q = gestes.filter(function (x) { return x && x.geste === 'calage_question' && x.slug === o.slug && nombre(x.vise) !== null; }).pop();
+    if (!q) return null;
+    var entree = { equipement: o.equipement, salle: o.salle || null, reps: q.vise, prochain: null, series: (series || []).filter(function (x) { return Modele().estTravailHorsRecul(x) && !Modele().estHorsCalcul(x); })
+      .sort(function (a, b) { return (nombre(a.rang) || 0) - (nombre(b.rang) || 0); })
+      .map(function (x) { return { charge: nombre(x.charge_kg), reps: nombre(x.reps), ressenti: x.ressenti || null, chauffe: false }; }) };
+    var i = issueDuCalage(calagePremiereFois(entree), entree);
+    return i && i.etat === 'trouvee' ? i.charge : null;
+  }
+  // La séance du contrat, sa charge de travail posée : ses séries à cette charge la portent, une série plus lourde (ratée) n'est qu'un essai.
+  function seanceDeRecherche(se, charge) {
+    if (charge === null) return se;
+    return Object.assign({}, se, { palier: charge, series: se.series.map(function (s) {
+      if (s.role === 'autre' && s.origine !== 'chauffe_probable') return s;
+      var kg = nombre(s.charge_kg);
+      return Object.assign({}, s, { role: memeCharge(kg, charge) ? 'palier' : s.role === 'autre' ? s.role : kg > charge ? 'exploration' : 'travail' });
+    }) });
   }
   function contratDe(groupes, etat, mesure, options) {
     var cle = cleDuContrat(groupes, etat, mesure, options);
@@ -8668,6 +8691,7 @@
       // une séance neutre, comme « Sans coach cette fois » : `sansCoach`, lue ici sur les lignes de la base (`sets.douleur` ou
       // `sets.sans_coach`). Le prédicat du silence est `Seance.occurrenceSansCoach`.
       if (seanceSansCoach((g && g.series) || [])) se.sansCoach = true;
+      else if (mesure !== 'reps') se = seanceDeRecherche(se, chargeDeLaRecherche(g, series, options));
       return se;
     });
     var valeur = options && options.sansJugement !== true ? sansPalierRetenues(seances, options, poserLesZeros(seances, groupes, mesure), suiviesDuContrat(groupes, options)) : seances;
@@ -13716,10 +13740,12 @@
       var posee = !!(g.seance && Array.isArray(g.seance.gestes) && g.seance.gestes.some(function (q) { return q && q.geste === 'calage_question' && q.slug === o.slug; }));
       var repondue = ((g && g.series) || []).some(function (x) { return x && Palier().reserveDeSerie(x) !== null; });
       // Une séance toute à 0 rep n'a pas de charge à lire (`v` nul), mais sa charge ratée est une mesure : elle borne la recherche.
-      if (tenue !== null || lourde !== null || echecs.length) mesures.push({ d: d, v: tenue !== null ? tenue : lourde, tenu: tenue !== null, lourde: lourde, echecs: echecs, travail: m.lue.travail, demandee: m.demandee, posee: posee, repondue: repondue });
+      if (tenue !== null || lourde !== null || echecs.length) mesures.push({ d: d, v: tenue !== null ? tenue : lourde, tenu: tenue !== null, lourde: lourde, echecs: echecs, travail: m.lue.travail, trouvee: chargeDeLaRecherche(g, g.series, o) !== null, demandee: m.demandee, posee: posee, repondue: repondue });
     });
     var vues = mesures.filter(function (e) { return e.v !== null; });
     if (!vues.length) return null;
+    // 24/12/2026 — la dernière séance était une recherche et elle a trouvé : l'écran l'a dit (« Ta charge »), la consigne ordinaire part de là.
+    if (vues[vues.length - 1].trouvee) return null;
     // « Nouvelle zone » qui propose une charge que la personne n'a JAMAIS tenue (au bas de la zone d'avant) : ce n'est pas un mauvais jour, c'est une charge trop haute que
     // le déplacement de zone garderait. La recherche se rouvre, vers le bas, jamais sous la charge qui tenait.
     if (consigne.etat === 'nouvelle_zone') {
@@ -13955,7 +13981,10 @@
     var faites = ((entree && entree.series) || []).filter(function (s) { return s && !s.chauffe && nombre(s.charge) !== null && nombre(s.reps) !== null; });
     if (!r || !faites.length) return null;
     var der = faites[faites.length - 1], etat;
-    var lecture = lectureDesRepsDuCalage(nombre(der.reps), r.n, null);
+    var lecture = lectureDesRepsDuCalage(nombre(der.reps), r.n, null), bas = lecture.bande.bas;
+    // Une série plus légère faite après ne remplace jamais une charge plus lourde qui a tenu (100 kg × 10, puis 80 kg × 10) : c'est elle qu'on juge.
+    var tenue = faites.reduce(function (m, s) { return nombre(s.reps) >= bas && (m === null || nombre(s.charge) >= nombre(m.charge) - 1e-9) ? s : m; }, null);
+    if (tenue !== null && nombre(tenue.charge) > nombre(der.charge) + 1e-9) der = tenue;
     if (nombre(r.encadree) !== null) {
       etat = 'trouvee';
       der = faites.filter(function (s) { return memeCharge(nombre(s.charge), r.encadree) && nombre(s.reps) >= lecture.bande.bas; }).pop() || der;
@@ -14259,7 +14288,7 @@
   function chargesDeTravailDe(groupes, etat, options) {
     var o = options || {};
     var seances = contratDe(groupes, etat, 'charge_reps',
-      { reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne });
+      { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne });
     return chargesDeTravail(seances.map(vueDeSeance)).filter(function (x) {
       return x.palier !== null && x.niveau !== null && instant(x.debut) !== null;
     }).map(function (x) { return { date: x.debut, palier: x.palier, niveau: x.niveau }; });
@@ -14625,12 +14654,12 @@
     var groupesTous = groupes, contratTous = null, horsZone = null;
     if (zp !== null && o.mesure === 'charge_reps') {
       var base = sansLesAllegees(contratDe(groupes, etat, o.mesure,
-        { reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne }),
+        { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne }),
         o.periodesAllegees);
       // 23/12/2026 (graine 1082) — L'APPARTENANCE À UNE ZONE SE LIT SUR CE QUI A ÉTÉ FAIT, avant tout jugement : `base` juge chaque séance dans la zone de l'histoire mêlée, et une séance Lourd
       // (47,5 kg × 3) entre deux séances d'Hypertrophie y devenait « neutre », donc absente du jour Lourd (la charge retombait à 40 kg). Le jugement se fait ensuite, dans la zone du jour.
       var faites = sansLesAllegees(contratDe(groupes, etat, o.mesure,
-        { reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, sansJugement: true }),
+        { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, sansJugement: true }),
         o.periodesAllegees);
       var sh = sousHistoireDeZone(groupes, faites, avant, zp, o.zonesDeRoutine || null);
       contratTous = base;
@@ -14647,7 +14676,7 @@
       if (sh.mode === 'premiere') plan.zoneAvant = sh.zoneAvant;
     }
     var seances = sansLesAllegees(contratDe(groupes, etat, o.mesure,
-      { reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne }),
+      { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne }),
       o.periodesAllegees);
     if (contratTous === null) contratTous = seances;
     var jugees = seances;
@@ -14837,7 +14866,7 @@
     return frereQuiProgresse({ verdicts: verdicts }, candidats.map(function (f) {
       var o = f.options;
       var seances = contratDe(f.groupes, f.etat, o.mesure,
-        { reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne });
+        { slug: f.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne });
       return { id: f.slug, nom: f.nom, verdicts: rejeuDuCompteur(seances, f.groupes, avant, o, true).complet.verdicts };
     }), avant);
   }
@@ -14931,7 +14960,7 @@
     // ou rien (« il te manque une rep pour tester… » ne se dit pas au-delà).
     var contrat = P === null || P === undefined || P === 0 ? null
       : contratDe(tous, etat, o.mesure,
-          { reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne });
+          { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne });
     var salleDuCran = P > 0 ? salleEnVigueur(o.salle || null, P) : null;
     var cran = contrat === null ? null : voisineSalleComprise(contrat, apres, P, o.equipement, 1, salleDuCran);
     // 163 — le cran suivant jamais fait se dit « ≈ » (« Il te manque une rep pour tester ≈ 45 kg »).

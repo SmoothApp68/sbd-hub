@@ -107,7 +107,8 @@ const DECOR = { seances: 0, routine: [{ slug: 'developpe-couche', series: 3, rep
       await o.serie(null, 'reste_10_plus');
       await o.serie(6, 'reste_0');
       await o.ecran('un essai trop lourd', 'Essai 3 : 25 kg × 10', '27,5 kg × 6, pour 9 à 12 visées : je descends d’un cran.');
-      await o.serie(null, 'reste_10_plus');
+      await o.serie(null, 'reste_1');
+      await o.ecran('trouvée après un raté', 'Ta charge : 25 kg × 10', 'Il t’en restait 1. La prochaine fois, je pars de là.');
       await o.fermer();
 
       o = await ouvrir(largeur);

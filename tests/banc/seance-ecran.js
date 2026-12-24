@@ -15809,8 +15809,8 @@ const SETS_IMPORTES = [
       JSON.stringify(slugsR()) === '["var-barre-u266","var-lat-poulie-u266"]' && !base.profiles[0].cartes_semaine, JSON.stringify([slugsR(), base.profiles[0].cartes_semaine]));
     await cliquer266('.nb-pourquoi');
     c266 = await carte266();
-    ok('[V266] « Pourquoi ? » déplie le fondement : Kassiano 2022, et les réglages dits comme tels',
-      !!c266.cartes[0].fondement && /Kassiano 2022/.test(c266.cartes[0].fondement) && /réglages de l’app/.test(c266.cartes[0].fondement), JSON.stringify(c266.cartes[0].fondement));
+    ok('[V266] « Pourquoi ? » déplie le fondement : Kassiano 2025, et les réglages dits comme tels',
+      !!c266.cartes[0].fondement && /Kassiano 2025/.test(c266.cartes[0].fondement) && /réglages de l’app/.test(c266.cartes[0].fondement), JSON.stringify(c266.cartes[0].fondement));
 
     await cliquer266('.nb-changer');
     await jusqua(async () => JSON.stringify(slugsR()) === '["var-barre-u266","var-lat-haltere-u266"]', 15000, 'changer 266');
@@ -18169,9 +18169,11 @@ const SETS_IMPORTES = [
         ap.construction[2] === 'Une décharge toutes les 5 semaines : moins de séries, des barres un peu plus légères.' &&
         // Q47 (02/12/2026) : la phrase du volume, en Force et en Les deux.
         ap.construction[3] === 'Même volume à tous les niveaux : le coach l’ajuste ensuite.' &&
-        ap.voix.length === 2 && ap.construction.length === 4 && !ap.voix.concat(ap.construction).some((v) => /^Tu ménages/.test(v)) &&
+        // 24/12/2026 (B11-4) : ce que le temps ne laisse pas faire se dit, sans promettre rien.
+        ap.construction[4] === 'Sans exercice direct : mollets. Ton temps va d’abord aux barres ; choisis-les en priorité si tu en veux.' &&
+        ap.voix.length === 2 && ap.construction.length === 5 && !ap.voix.concat(ap.construction).some((v) => /^Tu ménages/.test(v)) &&
         ap.voix.join(' ').indexOf('Je te propose tes charges') < 0,
-      JSON.stringify(ap.voix));
+      JSON.stringify([ap.voix, ap.construction]));
     ok('[R60] G — quatre séances, chacune avec son nom, « ≈ N min », sa ligne « pourquoi » (séries par zone) et ses exercices en séries × reps',
       ap.cartes.map((k) => k.nom).join('|') === 'Jour A|Jour B|Jour C|Jour D' &&
         ap.cartes.every((k) => /^≈ \d+ min$/.test(k.duree) && /séries$/.test(k.pourquoi || '') && k.exos.length >= 3 &&
@@ -18687,13 +18689,13 @@ const SETS_IMPORTES = [
     base.sessions = base.sessions.filter((x) => x.id !== idT);
     base.sets = base.sets.filter((x) => x.session_id !== idT);
 
-    // 193-2 — Force a ses familles (deux jours : « Jour A » et « Jour B », le squat une fois, le soulevé lourd, le couché deux fois) ;
+    // 193-2 — Force a ses familles (deux jours : « Jour A » et « Jour B », le squat et le couché deux fois, le soulevé lourd une fois) ;
     // le gabarit à deux jours de 60-6 est celui de Muscle, que ce qui suit joue.
     ap = await apercuDe({ anciennete: '1_a_3_ans', objectif: 'force' }, 2);
-    ok('[R60] J — 193-2 : Force, 2 jours : « Jour A » et « Jour B » (la famille), le couché dans les deux, le squat une fois, le soulevé une fois',
+    ok('[R60] J — 193-2 : Force, 2 jours : « Jour A » et « Jour B » (la famille), le couché et le squat dans les deux, le soulevé une fois',
       ap.ouverte && ap.cartes.map((k) => k.nom.replace(/ \(\d+\)$/, '')).join('|') === 'Jour A|Jour B' &&
         ap.cartes.every((k) => k.exos.some((x) => /^Developpe couche /.test(x.nom) && !/incline/i.test(x.nom))) &&
-        tousLesNoms(ap).filter((n) => n === nomDe('squat_barre')).length === 1 &&
+        tousLesNoms(ap).filter((n) => n === nomDe('squat_barre')).length === 2 &&
         tousLesNoms(ap).filter((n) => n === nomDe('souleve_de_terre_barre')).length === 1,
       JSON.stringify(ap.cartes.map((k) => [k.nom, k.exos.map((x) => x.nom)])));
     await fermerApercu();

@@ -200,6 +200,7 @@
     oublierLesPhotos();   // les aperçus du compte qui part (ses photos restent sur le téléphone, dans SA base)
     local = localVide(); lectureDuCompte = { faite: false, manquee: null, part: 0 };
     faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
+    zonesDuCompte = { legers: null, parSlug: {} };
     etatsExercices = {}; constats = null; consignes = null; planMemo = null; catalogueMemo = null;
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
@@ -9529,6 +9530,25 @@
     return ids;
   }
 
+  // 24/12/2026 — LA ZONE QUE CHAQUE SÉANCE A REÇUE, lue dans ses paris de consigne (`borne_basse`) : `{ [séance]: [bas de zone] }`. Les paris du compte se rangent une fois (`legers`, réassigné à
+  // chaque lecture) ; ceux de l'appareil s'ajoutent.
+  var zonesDuCompte = { legers: null, parSlug: {} };
+  function rangerLaZone(parSlug, l, seanceId) {
+    if (!l || l.module !== Moteur.MODULE_CONSIGNE || !l.exercise_slug || !seanceId || l.borne_basse === null || l.borne_basse === undefined) return;
+    var par = parSlug[l.exercise_slug] || (parSlug[l.exercise_slug] = {}), bas = par[seanceId] || (par[seanceId] = []);
+    if (bas.indexOf(Number(l.borne_basse)) < 0) bas.push(Number(l.borne_basse));
+  }
+  function zonesRecues(slug) {
+    if (zonesDuCompte.legers !== local.parisLegers) {
+      zonesDuCompte = { legers: local.parisLegers, parSlug: {} };
+      (local.parisLegers || []).forEach(function (l) { rangerLaZone(zonesDuCompte.parSlug, l, l && l.session_id); });
+    }
+    var sortie = {}, duCompte = zonesDuCompte.parSlug[slug] || {};
+    Object.keys(duCompte).forEach(function (id) { sortie[slug] = sortie[slug] || {}; sortie[slug][id] = duCompte[id].slice(); });
+    (local.predictions || []).forEach(function (l) { if (l && l.exercise_slug === slug) rangerLaZone(sortie, l, l.fondement ? l.fondement.seance : null); });
+    return sortie[slug] || {};
+  }
+
   // ── MOTEUR §14.4 (49-U14) — L'ESCALIER : CE QUE L'APP LIT POUR LE PLAN ──
   //
   // Les paris de l'escalier : ceux du serveur (`local.escalier`) et ceux de cet
@@ -10082,6 +10102,8 @@
       // compte qu'elles ; les séances importées ou d'avant le coach n'en
       // portent aucun.
       seancesSousConsigne: seancesSousConsigne(slug),
+      // 24/12/2026 — la zone que chacune a reçue : une charge ne se juge que sur les séances demandées dans la zone d'aujourd'hui.
+      zonesRecues: zonesRecues(slug),
       // Et l'historique des zones choisies : chaque séance passée se rejoue
       // avec la zone en vigueur ce jour-là, pas celle d'aujourd'hui.
       // §9.22 (53-2) — sans les lignes pas encore en vigueur (un bloc à venir).

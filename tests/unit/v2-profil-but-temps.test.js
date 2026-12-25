@@ -276,7 +276,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     expect(sous).toEqual({
       max: null, marge: null,
       moins: 'Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.',
-      varie: 'Quand ta routine dépasse ta durée visée, je te le montre à côté de « J’ai peu de temps ».'
+      varie: 'Quand ta routine dépasse ta durée visée, sa durée change de couleur dans Programme.'
     });
     v.surChoix('varie');
     expect(b.ecrits).toEqual([{ temps_reponse: 'varie' }]);
@@ -358,7 +358,7 @@ describe('60-2b — les phrases d\'aide, écrites une fois dans profil.js', () =
     const o = {};
     Profil.optionsTemps().forEach((x) => { o[x.cle] = x.sous || null; });
     expect(o.moins).toBe('Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.');
-    expect(o.varie).toBe('Quand ta routine dépasse ta durée visée, je te le montre à côté de « J’ai peu de temps ».');
+    expect(o.varie).toBe('Quand ta routine dépasse ta durée visée, sa durée change de couleur dans Programme.');
     expect([o.max, o.marge]).toEqual([null, null]);
   });
 

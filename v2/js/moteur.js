@@ -11542,8 +11542,7 @@
   var SEANCES_MIN_BLOC_LU = 2;
   // 25/12/2026 — UN BLOC FAIT EN MONTÉE (`montee` : { avant: le bloc d'avant ou `null` }) ne se compare pas de sa première à sa dernière séance : c'est l'effort
   // qui a monté. Sa dernière semaine se compare à la dernière du bloc d'avant, réserve comprise ; sans bloc d'avant, elle se dit seule. Effort pas noté : la réserve demandée ce jour-là (`demandee`, écrite par `chargesDeTravailDe`).
-  function comparerAuBlocDAvant(bloc, seances, slug, montee) {
-    var l = seancesDeTravailDuBloc(bloc, seances, slug), av = montee.avant ? seancesDeTravailDuBloc(montee.avant, seances, slug) : [];
+  function comparerAuBlocDAvant(l, av) {
     var b = l[l.length - 1], a = av.length ? av[av.length - 1] : null;
     var max = function (s) { return maxDeLaMontee(nombre(s.palier), nombre(s.niveau), nombre(s.reserve) === null ? nombre(s.demandee) : nombre(s.reserve)); };
     var sortie = { premiere: a ? [nombre(a.palier), nombre(a.niveau)] : null, derniere: [nombre(b.palier), nombre(b.niveau)], change: true, montee: true,
@@ -11552,6 +11551,27 @@
     var mA = max(a), mB = max(b);
     sortie.progres = mA !== null && mB !== null ? mB > mA && !memeCharge(mA, mB) : aProgresse(sortie.premiere, sortie.derniere);
     return sortie;
+  }
+  // 25/12/2026 (specs/deltas/2026-12-25-programme-de-ceux-qui-s-entrainent.md) — LE LOURD SE COMPARE AU LOURD : un exercice fait lourd un jour et en 9 reps un autre se lit zone par zone
+  // (`zone`, celle qu'on lui avait demandée ce jour-là, écrite par `chargesDeTravailDe`). Une séance sans zone connue rejoint celle de ses reps, si l'exercice en a plusieurs. Rend `[{ zone, seances }]`,
+  // du plus lourd au plus léger ; une seule lecture, sans zone dite, pour un exercice qui n'en a qu'une.
+  function lecturesParZone(l) {
+    var cles = ZONES.map(function (z) { return z.cle; }).filter(function (c) { return l.some(function (s) { return s.zone === c; }); });
+    if (cles.length < 2) return [{ zone: null, seances: l }];
+    return cles.map(function (c) {
+      return { zone: c, seances: l.filter(function (s) { return s.zone ? s.zone === c : (zoneDe(nombre(s.niveau)) || {}).cle === c; }) };
+    });
+  }
+  // Le départ : la première charge TENUE dans la zone demandée. Une séance où l'on cherche encore sa charge (« 100 kg × 2 » pour 3 à 5 reps) n'en est pas un ; rien de tenu : la première séance.
+  function departDuBloc(l) {
+    var i = l.map(function (s) { var z = zoneParCle(s.zone); return !z || nombre(s.niveau) >= z.bas; }).indexOf(true);
+    return i < 0 ? l : l.slice(i);
+  }
+  // Les lectures d'un exercice du bilan : une par zone (`zones`), ou lui-même. Celles d'une zone vue une seule fois se taisent quand une autre se compare.
+  function lecturesDuBilan(x) { return x.zones || [x]; }
+  function lecturesAMontrer(x) {
+    var comparees = lecturesDuBilan(x).filter(function (y) { return !y.seanceUnique; });
+    return comparees.length ? comparees : lecturesDuBilan(x);
   }
   function bilanDuBloc(bloc, seances, paris, montee) {
     var d = bloc ? numeroDuJour(jourCivil(bloc.debut)) : null;
@@ -11565,16 +11585,27 @@
     };
     var exos = bloc.exercices || [];
     exos.forEach(function (slug) {
-      var l = seancesDeTravailDuBloc(bloc, seances, slug);
+      var l = seancesDeTravailDuBloc(bloc, seances, slug).filter(function (s) { return s.cherchee !== true; });   // une recherche sans charge trouvée ne se compare pas
       if (!l.length) return;
-      // Seul un exercice qui a suivi la montée (`avecLesMontees`) se lit contre le bloc d'avant ; les autres, de leur première à leur dernière séance.
-      if (montee && l.some(function (x) { return x.montee === true; })) { sortie.exercices[slug] = comparerAuBlocDAvant(bloc, seances, slug, montee); return; }
-      var a = l[0], b = l[l.length - 1];
-      var premiere = [nombre(a.palier), nombre(a.niveau)], derniere = [nombre(b.palier), nombre(b.niveau)];
-      sortie.exercices[slug] = { premiere: premiere, derniere: derniere,
-        change: !memeCharge(premiere[0], derniere[0]) || premiere[1] !== derniere[1] };
-      // Q66 (23/12/2026) : une seule séance n'a ni début ni fin de bloc à comparer — ni « inchangé », ni « charges tenues ».
-      if (l.length < SEANCES_MIN_BLOC_LU) sortie.exercices[slug].seanceUnique = true;
+      var av = montee && montee.avant ? seancesDeTravailDuBloc(montee.avant, seances, slug) : [];
+      var parZone = lecturesParZone(l), lues = parZone.map(function (lecture) {
+        // Seul un exercice qui a suivi la montée (`avecLesMontees`) se lit contre le bloc d'avant ; les autres, de leur première à leur dernière séance.
+        if (montee && lecture.seances.some(function (x) { return x.montee === true; })) {
+          var zone = lecture.zone || lecture.seances[lecture.seances.length - 1].zone || null;
+          var memeZone = av.filter(function (x) { return x.zone === zone; });
+          // Une zone qui change d'un bloc à l'autre se compare quand même (réserve et reps comprises, `maxDeLaMontee`) ; jamais le jour lourd au jour léger d'un même bloc.
+          return comparerAuBlocDAvant(lecture.seances, zone === null || !memeZone.length && lecture.zone === null ? av : memeZone);
+        }
+        var duDepart = departDuBloc(lecture.seances), a = duDepart[0], b = duDepart[duDepart.length - 1];
+        var premiere = [nombre(a.palier), nombre(a.niveau)], derniere = [nombre(b.palier), nombre(b.niveau)];
+        var x = { premiere: premiere, derniere: derniere, change: !memeCharge(premiere[0], derniere[0]) || premiere[1] !== derniere[1] };
+        // Q66 (23/12/2026) : une seule séance n'a ni début ni fin de bloc à comparer — ni « inchangé », ni « charges tenues ».
+        if (duDepart.length < SEANCES_MIN_BLOC_LU) x.seanceUnique = true;
+        return x;
+      });
+      if (parZone.length === 1) { sortie.exercices[slug] = lues[0]; return; }
+      lues.forEach(function (x, i) { x.zone = parZone[i].zone; });
+      sortie.exercices[slug] = { zones: lues };
     });
     (paris || []).forEach(function (q) {
       if (!q || !racine.THBilan.compteLe(q) || exos.indexOf(q.exercice) < 0 || !dans(q.date)) return;
@@ -11593,7 +11624,7 @@
   function progresDuBilan(bilan) {
     var x = (bilan && bilan.exercices) || {};
     return Object.keys(x).filter(function (slug) {
-      return x[slug].montee === true ? x[slug].progres === true : aProgresse(x[slug].premiere, x[slug].derniere);
+      return lecturesDuBilan(x[slug]).some(function (y) { return y.montee === true ? y.progres === true : aProgresse(y.premiere, y.derniere); });
     }).length;
   }
 
@@ -11749,7 +11780,7 @@
   // séance). Un FAIT, le même dans toutes les phases, sans adjectif ni jugement. N : les semaines du bloc hors semaine légère, la fenêtre que
   // `bilanDuBloc` lit. Un exercice vu une seule fois ne prouve rien : la phrase se tait. `null` : rien à dire.
   function phraseChargesTenues(bloc, exercices) {
-    var x = Object.keys(exercices || {}).map(function (slug) { return exercices[slug]; });
+    var x = [].concat.apply([], Object.keys(exercices || {}).map(function (slug) { return lecturesDuBilan(exercices[slug]); }));
     if (!x.length || x.some(function (e) { return e.change || e.seanceUnique; })) return null;
     var n = nombre(bloc.semaines) - (bloc.decharge === true ? 1 : 0);
     return n > 0 ? 'Charges tenues sur ' + nombreFr(n, regle('bloc.semaines')) + ' ' + Modele().pluriel(n, 'semaine') + '.' : null;
@@ -11763,16 +11794,19 @@
     var cP = cite(FAIT, { quoi: 'bilan' });
     // Rien n'a changé dans tout le bloc : « Charges tenues sur 3 semaines. » le dit une fois, les lignes ne répètent pas « inchangé ».
     var tenues = bilan.tenues === undefined ? phraseChargesTenues(bloc, bilan.exercices) : bilan.tenues;
-    var melange = (bloc.exercices || []).some(function (s) { return bilan.exercices[s] && bilan.exercices[s].montee !== true; });
+    var lues = [].concat.apply([], (bloc.exercices || []).filter(function (s) { return bilan.exercices[s]; }).map(function (s) {
+      return lecturesAMontrer(bilan.exercices[s]).map(function (x) { return { nom: nom(s) + (x.zone ? ', ' + zoneParCle(x.zone).libelle.toLowerCase() : ''), x: x }; });
+    }));
+    var melange = lues.some(function (l) { return l.x.montee !== true; });
     var compares = [], enReserve = function (v) { return v === null || v === undefined ? '' : ', ' + nombreFr(v, cP) + ' en réserve'; };
-    var lignes = (bloc.exercices || []).filter(function (s) { return bilan.exercices[s]; }).map(function (s) {
-      var x = bilan.exercices[s];
+    var lignes = lues.map(function (l) {
+      var x = l.x;
       if (x.montee === true) {
         compares.push(x.premiere !== null);
-        return { nom: nom(s), valeur: (melange ? 'dernière semaine' + DEUX_POINTS : '') + chargeFois(x.derniere[0], x.derniere[1], cP) + enReserve(x.reserve),
+        return { nom: l.nom, valeur: (melange ? 'dernière semaine' + DEUX_POINTS : '') + chargeFois(x.derniere[0], x.derniere[1], cP) + enReserve(x.reserve),
           avant: x.premiere === null ? null : (phases ? 'phase d’avant' : 'bloc d’avant') + DEUX_POINTS + chargeFois(x.premiere[0], x.premiere[1], cP) + enReserve(x.reserveAvant) };
       }
-      return { nom: nom(s), valeur: chargeFois(x.premiere[0], x.premiere[1], cP) +
+      return { nom: l.nom, valeur: chargeFois(x.premiere[0], x.premiere[1], cP) +
         (x.change ? ' → ' + chargeFois(x.derniere[0], x.derniere[1], cP) : tenues || x.seanceUnique ? '' : ', inchangé') };
     });
     var p = bilan.paris, t = bilan.tenus;
@@ -11844,7 +11878,7 @@
     // « Charges tenues » se lit sur TOUT le bloc, comme sur la carte de fin : un exercice vu une seule fois, retiré des lignes ici, la fait taire aussi.
     var lu = { exercices: {}, paris: bilan.paris, tenus: bilan.tenus, tenues: phraseChargesTenues(bloc, bilan.exercices) };
     Object.keys(bilan.exercices).forEach(function (slug) {
-      if (!bilan.exercices[slug].seanceUnique) lu.exercices[slug] = bilan.exercices[slug];
+      if (!lecturesDuBilan(bilan.exercices[slug]).every(function (x) { return x.seanceUnique; })) lu.exercices[slug] = bilan.exercices[slug];
     });
     var pari = nombre(prediteDuPari) !== null ? { predite: nombre(prediteDuPari), observee: progresDuBilan(bilan) } : null;
     var k = carteFinDeBloc(bloc, lu, noms, pari, phases, objectif);
@@ -14639,13 +14673,24 @@
     var z = zoneDe(x.niveau);
     return z ? reserveAffichee({ zone: z.cle, role: 'ligne', reglage: o.reglage, famille: o.famille || null }) : 0;
   }
+  // La zone demandée à une séance : celle de sa consigne, sinon celle de sa routine ; `null` quand personne ne l'a dite (ses reps ne sont pas une demande). Plusieurs : la plus lourde, celle de la charge de travail.
+  function zoneQuOnDemandait(groupe, o) {
+    var se = groupe && groupe.seance ? groupe.seance : {}, recues = zonesDemandees(se.id, o.zonesRecues);
+    var z = zoneParCle(recues.length ? recues[0] : se.routine_id && o.zonesDeRoutine ? o.zonesDeRoutine[se.routine_id] : null);
+    return z ? z.cle : null;
+  }
   function chargesDeTravailDe(groupes, etat, options) {
     var o = avecLesMontees(groupes, etat, null, options || {});
     var seances = contratDe(groupes, etat, 'charge_reps', optionsDuContrat(o));
-    return chargesDeTravail(seances.map(vueDeSeance)).filter(function (x) {
+    var vues = seances.map(vueDeSeance), dites = {};
+    // La zone demandée à chaque séance (`zoneQuOnDemandait`) et la recherche restée sans charge : le bilan d'un bloc ne compare que ce qui se compare.
+    vues.forEach(function (v, i) { dites[v.debut] = { zone: zoneQuOnDemandait((groupes || [])[i], o), cherchee: !!v.recherche && v.recherche.trouvee !== true }; });
+    return chargesDeTravail(vues).filter(function (x) {
       return x.palier !== null && x.niveau !== null && instant(x.debut) !== null;
     }).map(function (x) {
-      var y = { date: x.debut, palier: x.palier, niveau: x.niveau };
+      var y = { date: x.debut, palier: x.palier, niveau: x.niveau }, dite = dites[x.debut];
+      if (dite.zone !== null) y.zone = dite.zone;
+      if (dite.cherchee) y.cherchee = true;
       if (o.montees) {   // un bloc fait en montée se compare réserve comprise (`comparerAuBlocDAvant`)
         var faite = semaineFaiteEnMontee(x, o.montees);
         y.reserve = x.reserve;
@@ -17386,7 +17431,7 @@
   // semainesEntrainement, semainePrecedenteAllegee, dechargeDansJours, deja (une semaine de mesure est posée ou refusée cette semaine) }.
   // `{ propose, voie: 'programme' | 'bibliotheque' | 'alleger' | null, raison }`.
   //   · programme : toutes les 2 phases (la 2ᵉ, la 4ᵉ…), la semaine allégée qui les suit terminée : allégée → test → phase suivante (le test SUIT l'allégée) ;
-  //     un maillon manquant dans la chaîne des phases : rien ;
+  //     un maillon manquant dans la chaîne des phases : rien ; la décharge passée par la personne (`dechargePassee`, « Continuer ») : la semaine de mesure se propose encore, et la phrase dit d'alléger d'abord ;
   //   · hors programme : 4 semaines d'entraînement au moins ; la semaine précédente allégée, sinon on propose d'alléger d'abord ; pas dans
   //     les 14 jours qui précèdent une décharge planifiée.
   function testProposable(e) {
@@ -17400,6 +17445,7 @@
       if (x.maillonManquant === true) return non('maillon');
       var faites = nombre(x.phasesFaites);
       if (!(faites >= TEST_PHASES_AVANT) || faites % TEST_PHASES_AVANT !== 0) return non('phases');
+      if (x.dechargePassee === true) return { propose: true, voie: 'alleger', raison: 'sans_allegee' };
       if (x.allegeeTerminee !== true) return non('allegee_a_venir');
       return { propose: true, voie: 'programme', raison: null };
     }

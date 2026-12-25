@@ -511,7 +511,7 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     const v = vue('anciennete');
     expect(v.progression.rang).toBe(0);
     expect(v.voix).toBe('Je te propose la charge de chaque série et je te dis pourquoi. Tu décides toujours.');
-    expect(blocs(v, 'note').map((b) => b.texte)).toEqual(['Tout se change ensuite dans Profil.']);
+    expect(blocs(v, 'note').map((b) => b.texte)).toEqual(['Presque tout se change ensuite, dans ton Profil ou en refaisant ton programme.']);
     expect(v.bouton.libelle).toBe('Continuer');
     expect(v.bouton.actif).toBe(false);
     expect(v.retour).toBe(false);

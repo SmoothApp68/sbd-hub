@@ -2063,16 +2063,17 @@
              lignes: lignes, options: x.sansRefaire ? [garder] : x.duCoach ? [T.refaire, garder] : [garder, T.refaire] };
   }
   // 225 — ce que le coach fait d'un objectif en entretien (une phrase sous le titre de la feuille ; la voix : un fait, au tu).
-  // Les nombres de la phrase se LISENT (`ENTRETIEN_MAX`, `ENTRETIEN_SERIES_MAX`), jamais écrits : changer la borne change la phrase.
+  // Le nombre de la phrase se LIT (`ENTRETIEN_MAX`), jamais écrit : changer la borne change la phrase.
+  // 25/12/2026 — elle dit ce qui est VRAI : `entreeDuProgramme` ne passe pas ces objectifs au générateur, aucune série ne s'ajoute (elle promettait « une à trois séries dures par semaine »).
   function aideEntretien() {
     var M = racine.THModele;
-    return 'Jusqu’à ' + M.enLettres(ENTRETIEN_MAX) + ' objectifs en plus du principal : ' + M.enLettres(1, 'f') + ' à ' + M.enLettres(ENTRETIEN_SERIES_MAX, 'f') + ' séries dures par semaine pour les garder, à la même intensité. Jamais un bloc de programme pour eux.';
+    return 'Jusqu’à ' + M.enLettres(ENTRETIEN_MAX) + ' objectifs en plus du principal. Ton programme suit ton but principal : je n’y ajoute pas de séries pour eux. Ils comptent dans certaines de mes propositions, comme les séries plus légères ou tes défis.';
   }
   var AIDE_PRIORITES = 'Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut ' +
     'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche.';
   var AIDE_TEMPS = {
     moins: 'Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.',
-    varie: 'Quand ta routine dépasse ta durée visée, je te le montre à côté de « J’ai peu de temps ».'
+    varie: 'Quand ta routine dépasse ta durée visée, sa durée change de couleur dans Programme.'
   };
 
   // Les quatre réponses de « Ton temps », celles qui ont une phrase la portant en sous-ligne.

@@ -353,9 +353,9 @@
   }
   // Des muscles entrent, d'autres sortent, d'un même geste. `etat` : `cartes_semaine.ta_priorite_muscles`, `{ dos: { le, n, ops } }` ou `{ dos: { non: dossier } }` (choisi,
   // séances laissées telles quelles) ; `voulu` : `{ retirer: [zones], ajouter: [zones] }`. `f` porte aussi `tractions` (le journal du chemin en service), `programme` (les
-  // identifiants des séances du programme : un ajout n'en touche pas d'autre), `jour`. Rend `{ routines, etat, tractions, manques: [{ zone, cause }] }`, sans toucher à ce qu'on lui donne.
+  // identifiants des séances du programme : un ajout n'en touche pas d'autre), `jour`. Rend `{ routines, etat, tractions, servis: [zones], manques: [{ zone, cause }] }`, sans toucher à ce qu'on lui donne.
   function muscles(routines, etat, voulu, f) {
-    var rts = liste(routines).slice(), E = Modele().copieProfonde(etat || {}), T = Modele().copieProfonde(liste(f.tractions)), manques = [];
+    var rts = liste(routines).slice(), E = Modele().copieProfonde(etat || {}), T = Modele().copieProfonde(liste(f.tractions)), servis = [], manques = [];
     liste(voulu.retirer).forEach(function (z) {
       var ops = liste((E[z] || {}).ops), restent = Object.keys(E).filter(function (c) { return c !== z && liste(E[c].ops).length; });
       delete E[z];
@@ -369,10 +369,11 @@
       var siennes = rts.filter(function (r) { return liste(f.programme).indexOf(r.id) >= 0; });
       var s = servirUnMuscle(siennes, z, f, rangSuivant(T, E));
       if (s.manque) { manques.push({ zone: z, cause: s.manque }); return; }
+      servis.push(z);
       E[z] = { le: f.jour, n: seriesDuMuscle(siennes, z, f.catalogue), ops: s.seances.map(function (x) { return x.op; }) };
       rts = rts.map(function (r) { var v = s.seances.filter(function (x) { return x.routine_id === r.id; })[0]; return v ? Object.assign({}, r, { exercices: v.voulues }) : r; });
     });
-    return { routines: rts, etat: E, tractions: T, manques: manques };
+    return { routines: rts, etat: E, tractions: T, servis: servis, manques: manques };
   }
   // Le numéro du prochain « oui » : après tous ceux qui sont en service.
   function rangSuivant(ops, etat) {

@@ -3231,9 +3231,10 @@
     var f = faitsDeLaPriorite(null, false, priorites), chemin = prioriteEnCours() !== null || priorites.indexOf(Priorite.TRACTIONS) >= 0;
     var m = Priorite.muscles(base, etat, voulu, Object.assign(f, { entree: entreeDuProgramme(), tractions: tractions, jour: jourDuJour(),
       dosees: chemin ? Priorite.AIDES.concat(Priorite.TRACTIONS, Priorite.NEGATIVE) : [], programme: routinesDuProgramme().routines.map(function (r) { return r.id; }) }));
-    // Un « Pas maintenant » de ce programme reste noté, quel que soit le geste.
-    var reponses = reponsesDesCartes()[Priorite.CARTE_MUSCLES];
-    Priorite.musclesSansEffet(reponsesDesCartes(), dossierDeLaPriorite()).forEach(function (z) { if (!m.etat[z] && voulu.retirer.indexOf(z) < 0) m.etat[z] = reponses[z]; });
+    // Un « Pas maintenant » de ce programme reste noté, quel que soit le geste ; un muscle que la règle n'a pas pu servir l'est aussi. « Servi » se lit dans `m.servis`, jamais ici.
+    var reponses = reponsesDesCartes()[Priorite.CARTE_MUSCLES], dossier = dossierDeLaPriorite();
+    m.manques.forEach(function (x) { m.etat[x.zone] = { non: dossier }; });
+    Priorite.musclesSansEffet(reponsesDesCartes(), dossier).forEach(function (z) { if (!m.etat[z] && voulu.retirer.indexOf(z) < 0) m.etat[z] = reponses[z]; });
     return m;
   }
   function phraseDesManques(manques) { return Priorite.phraseDesManques(manques.map(function (m) { return { nom: Profil.libelleDePriorite(m.zone), cause: m.cause }; })); }
@@ -3268,7 +3269,7 @@
       .map(function (v) { return Object.assign(v, { separes: (c.seances.filter(function (x) { return x.routine_id === v.routine_id; })[0] || {}).separes }); }) : [];
     // Rien à faire des tractions (pas de barre, déjà au bout du chemin…) : les muscles choisis avec elles gardent leur propre avant / après.
     var suite = function () { if (liste && !c.seances.length && changent.ajouter.concat(changent.retirer).length) ouvrirLesMuscles(liste); };
-    var vue = { titre: ['Tractions'].concat(changent.ajouter.filter(function (z) { return !!m.etat[z]; }).map(Profil.libelleDePriorite)).join(', ') + ' en priorité', seances: lignesDesSeances(voulues),
+    var vue = { titre: ['Tractions'].concat(m.servis.map(Profil.libelleDePriorite)).join(', ') + ' en priorité', seances: lignesDesSeances(voulues),
       non: 'Pas maintenant', surNon: function () { fermerVoile(); if (!duProfil) remettreLaPriorite(); else rendreLaPrioriteAffichee(); suite(); } };
     if (!vu) {
       vue.nombre = { titre: 'Combien d’affilée, sans aide\u00a0?', cle: 'n', valeur: n === null ? null : Math.min(n, Priorite.FIN),
@@ -3289,7 +3290,7 @@
         if (!vu) champs.depart_calisthenie = Profil.departCalisthenieValide(Object.assign({}, profil && profil.depart_calisthenie, { tractions: n, le: jourDuJour() }));
         ecrireLaPriorite(champs, { r: 'oui', cle: Priorite.TRACTIONS, le: e ? e.le : jourDuJour(), n: vu ? meilleurDeTractions() : n,
           cedees: e ? e.cedees : places.perdues, cedeesServies: e ? e.cedeesServies : changent.retirer, ops: m.tractions.concat(c.seances.map(function (s) { return s.op; })) }, touchees,
-          'Fait\u00a0: tractions en priorité dans ' + nomsDesSeances(touchees) + '.', m.etat);
+          'Fait\u00a0: ' + ['tractions'].concat(m.servis.map(Profil.libelleDePriorite)).join(', ') + ' en priorité dans ' + nomsDesSeances(touchees) + '.', m.etat);
       };
     } else if (!c.attend) vue.aide = 'Tes séances sont déjà comme le coach les ferait pour tes tractions.';
     if (!duProfil) vue.autre = { libelle: 'Choisir une autre priorité', surClic: function () { fermerVoile(); ouvrirPrioritesProfil(); } };
@@ -3345,7 +3346,7 @@
       titre: 'Arrêter les tractions en priorité',
       aide: v.length ? 'Tes exercices d’avant reviennent. Ce que tu as changé toi-même reste.' : 'Tes séances ont changé depuis\u00a0: elles restent comme elles sont.',
       seances: lignesDesSeances(v), non: 'Continuer', surNon: fermerVoile, oui: 'Arrêter',
-      note: revient.length ? Modele.enumerer(revient.map(Profil.libelleDePriorite)) + (revient.length > 1 ? ' reviennent' : ' revient') + ' en priorité.' : m.manques.length ? phraseDesManques(m.manques) : null,
+      note: [revient.length ? Modele.enumerer(revient.map(Profil.libelleDePriorite)) + (revient.length > 1 ? ' reviennent' : ' revient') + ' en priorité.' : null, m.manques.length ? phraseDesManques(m.manques) : null].filter(Boolean).join(' ') || null,
       surOui: function () {
         fermerVoile();
         ecrireLaPriorite({ priorites: finales }, { r: 'tard', le: jourDuJour() }, ecrituresDe(v), 'Fait\u00a0: les tractions ne sont plus ta priorité.', m.etat);
@@ -3360,26 +3361,27 @@
   function ouvrirLesMuscles(liste, arret) {
     var changent = arret ? { retirer: musclesQuiChangent(liste).retirer, ajouter: [] } : musclesQuiChangent(liste), nommer = function (l) { return l.map(Profil.libelleDePriorite).join(', '); }, sort = changent.retirer.length > 0;
     if (!sort && !changent.ajouter.length) return;
-    var titre = !sort ? nommer(changent.ajouter) + ' en priorité' : changent.ajouter.length ? 'Changer ta priorité' : nommer(changent.retirer) + '\u00a0: arrêter la priorité';
+    var titre = !sort ? null : changent.ajouter.length ? 'Changer ta priorité' : nommer(changent.retirer) + '\u00a0: arrêter la priorité';
     if (seance) {
       if (!sort) return;
       Rendu.rendreFeuilleDePriorite($('feuille-contenu'), { titre: titre, aide: 'Termine d’abord ta séance\u00a0: ça change tes routines.', seances: [], non: 'Fermer', surNon: fermerVoile });
       return ouvrirVoile($('feuille-seance'));
     }
     var e = prioriteEnCours(), service = Routines.enService(routines), m = poserLesMuscles(service, musclesEnCours(), changent, e ? e.ops : [], liste), v = Priorite.changees(service, m.routines), touchees = ecrituresDe(v);
-    var manque = m.manques.length ? phraseDesManques(m.manques) : null, seul = changent.ajouter.length === 0;
-    var coupees = changent.ajouter.some(function (z) { return m.etat[z] && m.etat[z].ops.some(function (o) { return o.moins.length > 0; }); });
+    var manque = m.manques.length ? phraseDesManques(m.manques) : null, seul = !m.servis.length;
+    var coupees = m.servis.some(function (z) { return m.etat[z].ops.some(function (o) { return o.moins.length > 0; }); });
+    if (!sort) titre = nommer(seul ? changent.ajouter : m.servis) + ' en priorité';
     var vue = { titre: titre, seances: lignesDesSeances(v), non: sort ? 'Ne rien changer' : 'Pas maintenant', surNon: function () { fermerVoile(); rendreLaPrioriteAffichee(); } };
     if (!v.length && !sort) { vue.aide = manque; vue.non = 'Fermer'; }
     else {
       vue.aide = !v.length ? 'Tes séances ont changé depuis\u00a0: elles restent comme elles sont.' : seul ? 'Les séries en plus partent. Ce que tu as changé toi-même reste.' : tempsDeLaPriorite(touchees, null, coupees);
       vue.note = manque;
       if (!seul) vue.inchangees = routinesDuProgramme().routines.filter(function (r) { return !v.some(function (s) { return s.routine_id === r.id; }); }).map(function (r) { return r.nom; });
-      vue.oui = seul ? 'Arrêter' : v.length > 1 ? 'Changer ces séances' : 'Changer cette séance';
+      vue.oui = !changent.ajouter.length ? 'Arrêter' : !v.length ? 'Valider' : v.length > 1 ? 'Changer ces séances' : 'Changer cette séance';
       vue.surOui = function () {
         fermerVoile();
         ecrireLaPriorite({ priorites: liste }, e ? Object.assign({}, Priorite.reponse(reponsesDesCartes()), { ops: m.tractions }) : null, touchees,
-          seul ? 'Fait\u00a0: ' + nommer(changent.retirer) + ', plus en priorité.' : 'Fait\u00a0: ' + nommer(changent.ajouter) + ' en priorité' + (touchees.length ? ' dans ' + nomsDesSeances(touchees) : '') + '.', m.etat);
+          seul ? 'Fait\u00a0: ' + nommer(changent.retirer) + ', plus en priorité.' : 'Fait\u00a0: ' + nommer(m.servis) + ' en priorité' + (touchees.length ? ' dans ' + nomsDesSeances(touchees) : '') + '.', m.etat);
       };
     }
     Rendu.rendreFeuilleDePriorite($('feuille-contenu'), vue);

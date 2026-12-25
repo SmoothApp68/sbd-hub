@@ -247,6 +247,39 @@ describe('D quater — la séance entière', () => {
   });
 });
 
+describe('D quinquies — ce que la fin de l’exercice dit de la suite', () => {
+  const S = require('../../v2/js/seance.js');
+  // Le plan de la séance du jour `k`, faite comme demandé, tel que l'app le calcule (la suite lit l'historique et les séries du jour).
+  function planFait(g, k) {
+    const etat = {}, avant = J(k), apres = new Date(Date.parse(avant) + 7200000).toISOString();
+    const avecConsigne = M.consigneDExercice(g, etat, avant, options(k, [B1], MONTER)), c = avecConsigne.consigne;
+    const series = [1, 2, 3].map((r) => ({ id: 'j' + r, type_serie: 'travail', charge_kg: c.ligne.charge, reps: c.ligne.vise, rpe: null, ressenti: null, validee_a: apres, source: 'app' }));
+    expect(series.every((x) => S.partEnBase(x))).toBe(true);
+    const s = M.suiteDExercice(g, { seance: { debut: avant }, series }, etat, apres, options(k, [B1], MONTER));
+    const entrees = { seance: { id: 'J', debut: avant, edition: false, exercices: [{ exercise_slug: 'dc', series }] }, consignes: { dc: avecConsigne }, reglage: 'normal', paris: [],
+      suites: { dc: { consigne: s.apres.consigne, cranSuivant: s.cranSuivant } } };
+    const plan = P.planDeSeance(entrees);
+    return { plan, entrees, suite: simple(plan.exercices[0].constat.suite), fautes: P.verifierPlan(plan, entrees, null).erreurs.filter((e) => /^I(?:26|169|324)\b/.test(e)) };
+  }
+  const { g, dites } = faire(DEPART, 0, [B1], false);
+  test('chaque semaine dit la suivante par son numéro, jamais « la semaine prochaine », et ses chiffres ont leur source (I26, I169)', () => {
+    expect(dites).toHaveLength(4);
+    const vus = [0, 1, 2, 3].map((r) => planFait(g.slice(0, r + 1), r * 7));
+    expect(vus.map((x) => x.suite)).toEqual(['Semaine 2 : garde 2 reps en réserve.', 'Semaine 3 : garde 2 reps en réserve.', 'Semaine 4 : garde 1 rep en réserve.',
+      'C’est la dernière semaine de ta montée.']);
+    expect(vus.map((x) => x.fautes)).toEqual([[], [], [], []]);
+  });
+  test('un autre chiffre que celui de la semaine d’après est refusé par I26', () => {
+    const { plan, entrees } = planFait(DEPART, 0);
+    plan.exercices[0].constat.suiteLignes.montee.reserve = 3;
+    expect(P.verifierPlan(plan, entrees, null).erreurs.filter((e) => /^I26/.test(e)).length).toBeGreaterThan(0);
+  });
+  test('une semaine sautée : aucun numéro, celui de la montée n’est plus celui du bloc', () => {
+    const { suite, fautes } = planFait(g.slice(0, 2), 14);
+    expect([suite, fautes]).toEqual(['La suite de ta montée : garde 2 reps en réserve.', []]);
+  });
+});
+
 describe('E — la question', () => {
   const q = (o) => simple(M.questionDEffort(Object.assign({ choix: 'garder', bloc: { zone: 'lourd', semaines: 5, decharge: true }, exercices: [] }, o)));
   test('les mots de la maquette', () => {

@@ -23,6 +23,7 @@ Plusieurs coachs de force le font, d'autres gardent le même effort. L'écran le
 | Effort pas noté : la réserve demandée est supposée si les reps sont faites ; 0 si elles manquent, ou si la séance n'avait jamais été demandée par le coach | `lectureDeLaMontee`, `departDeLaMontee` |
 | Bloc tenu jusqu'à la dernière semaine : un cran de plus au bloc suivant, au plus la valeur d'une rep (convention) | `suiteDeLaMontee` (`apres`) |
 | Une semaine sans l'exercice ne compte pas : la montée reprend où elle en était | `rangDansLaMontee` |
+| La fin de l'exercice dit la semaine d'après par son numéro (« Semaine 2 : garde 2 reps en réserve. »), jamais « la semaine prochaine » (I169) ; après une semaine sautée, sans numéro | `suiteDeLaMonteeDite` |
 | Pas de charge assez proche (la semaine 1 ne serait pas plus facile à une rep près, ou la dernière pas plus lourde) : consigne ordinaire tout le bloc, et la question le dit | `monteePossible` |
 | Passent avant la montée : première fois, reprise longue, zéro et ses suites, retour d'un jour sans, départs. Séries longues, lest, élastique et aide : consigne ordinaire | `ETATS_AVANT_LA_MONTEE`, `admetLaMontee` |
 

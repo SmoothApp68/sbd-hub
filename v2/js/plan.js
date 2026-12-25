@@ -519,7 +519,9 @@
       zoneHaut: Moteur().zoneParCle(k.zone) ? Moteur().zoneParCle(k.zone).haut : null,
       cible: k.fondement && typeof k.fondement.cible === 'number' ? k.fondement.cible : null,
       // 23/12/2026 — les bornes au poids du corps de la prochaine séance, quand le constat les dit.
-      auCorps: k.fondement && k.fondement.auCorps ? k.fondement.auCorps : null
+      auCorps: k.fondement && k.fondement.auCorps ? k.fondement.auCorps : null,
+      // 25/12/2026 — la semaine d'après d'une montée et sa réserve, quand le constat les dit.
+      montee: k.etat === 'montee' && k.fondement.montee.semaine < k.fondement.montee.semaines ? { semaine: k.fondement.montee.semaine + 1, reserve: k.fondement.montee.suivante } : null
     };
     // I27 (relevé du 01/10, PR 2) — la zone CHOISIE de la suite : la même que
     // celle de la consigne, ou aucune des deux. Un silence n'a pas de zone :
@@ -7706,7 +7708,9 @@
       // 25/12/2026 — la semaine et la réserve d'une montée, écrites par le moteur seul (`fondement.montee`).
       'montee.semaines': f.montee ? { valeur: f.montee.semaines } : null,
       'montee.vise': f.montee && k.ligne ? { valeur: k.ligne.vise } : null,
-      'montee.reserve': f.montee ? { valeurs: [f.montee.reserve, f.montee.suivante].filter(function (v) { return typeof v === 'number'; }) } : null,
+      'montee.reserve': f.montee ? { valeur: f.montee.reserve } : null,
+      'montee.semaineSuivante': suite && suite.montee ? { valeur: suite.montee.semaine } : null,
+      'montee.reserveSuivante': suite && suite.montee ? { valeur: suite.montee.reserve } : null,
       'cran.de': f.cranGros ? { valeur: f.cranGros.de } : null,
       'cran.vers': f.cranGros ? { charge: f.cranGros.vers } : null,
       'cran.pct': f.cranGros ? { valeur: f.cranGros.pct } : null,

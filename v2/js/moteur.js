@@ -7445,12 +7445,13 @@
       : 'Aujourd’hui ' + garde + (m.reserve > m.derniere ? ', et de moins en moins' : ', pareil') + ' jusqu’à ' + finDeLaMontee(m) + '.') +
       ' Tes reps ne changent pas' + (m.semaine < m.semaines && m.monte !== true ? ', ta charge non plus' : ', la charge suit') + '. Si tu notes qu’il t’en restait plus ou moins, elle s’ajuste.';
   }
-  // La suite d'une séance de montée : la réserve de la semaine d'après, jamais une charge (elle dépend du jour où la personne revient).
+  // La suite d'une séance de montée : la réserve de la semaine d'après, jamais une charge (elle dépend du jour où la personne revient), ni une date relative (I169).
   function suiteDeLaMonteeDite(c) {
     var m = (c.fondement || {}).montee;
     if (!m) return null;
-    if (m.semaine >= m.semaines) return m.decharge ? 'La semaine prochaine' + DEUX_POINTS + 'décharge.' : 'C’était la dernière semaine de ta montée.';
-    return 'La semaine prochaine' + DEUX_POINTS + 'garde ' + repsCitees(m.suivante, regle('montee.reserve')) + ' en réserve.';
+    if (m.semaine >= m.semaines) return 'C’est la dernière semaine de ta montée.';
+    return (m.sautee === true ? 'La suite de ta montée' : 'Semaine ' + nombreFr(m.semaine + 1, regle('montee.semaineSuivante'))) + DEUX_POINTS +
+      'garde ' + repsCitees(m.suivante, regle('montee.reserveSuivante')) + ' en réserve.';
   }
 
   // « Nouvelle zone : Mix. Ta charge déjà tenue en Mix, le 8 déc. : 110 kg × 6. »

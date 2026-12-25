@@ -382,13 +382,27 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
   // (j) MOTEUR §14.7 (49-U17) — la série de plus : les 4 cartes (phrase,
   // détail, deux boutons) et le gris qui suit l'acceptation. Les muscles par
   // leurs noms au catalogue.
-  const Semaine = require('../../v2/js/semaine.js');
   require('./fixtures/cas-49u17-serie-de-plus.json').carte.forEach((c, i) => {
-    const k = M.carteSerieDePlus({ palier: c.meilleur[0], niveau: c.meilleur[1] }, c.compteur, c.autres_avancent,
-      c.muscles.map((m) => ({ cle: m, libelle: Semaine.libelleMuscle(m) })));
-    noter('escalier isolé', 'cas-49u17 carte ' + (i + 1), [k.phrase, k.detail, k.oui, k.non]);
+    const k = M.carteSerieDePlus({ palier: c.meilleur[0], niveau: c.meilleur[1] }, c.compteur, { ajoute: 170, seance: i % 2 ? 3900 : null });
+    noter('carte', 'cas-49u17 carte ' + (i + 1), [k.phrase, k.detail, k.oui, k.non]);
   });
-  noter('escalier isolé', 'série de plus, après', [M.GRIS_SERIE_DE_PLUS]);
+  // 25/12/2026 — les essais du coach (repos, série, dégressive) : la carte du repos, où en est l'essai, le retrait et chacune de ses raisons.
+  const bas = { palier: 27, niveau: 10 }, haut = { palier: 27, niveau: 11 }, lourd = { palier: 29, niveau: 9 };
+  [{ reel: 72, regle: 120, propose: 120 }, { reel: 72, regle: null, propose: 120 }, { reel: 72, regle: 60, propose: 120 }].forEach((r) => {
+    const k = M.carteDuRepos(bas, 4, r);
+    noter('carte', 'carte du repos', [k.phrase, k.detail, k.oui, k.non]);
+  });
+  ['repos', 'serie_de_plus', 'degressive'].forEach((marche) => {
+    noter('essai du coach', marche, [{ etat: 'essai', k: 1, n: 4, repos: 120 }, { etat: 'gardee', avant: bas, maintenant: haut }, { etat: 'gardee', avant: bas, maintenant: lourd },
+      { etat: 'gardee', avant: null, maintenant: haut }].map((o) => M.phraseDeLEssai(Object.assign({ marche }, o))).filter(Boolean));
+    if (marche === 'repos') return;
+    ['sans_effet', 'tour'].concat(Object.keys(M.RAISONS_DU_RETRAIT)).forEach((raison) => {
+      [null, { palier: 25, niveau: 12 }].forEach((repli) => [true, false].forEach((suite) => {
+        const r = M.phraseDuRetrait({ marche, raison, n: 4, meilleur: haut, repli, suite });
+        noter('essai du coach', 'retrait ' + raison, [r.titre, r.gris]);
+      }));
+    });
+  });
   ISO.repli.filter((c) => c.attendu).forEach((c) => {
     const r = M.repliEscalier(c.seances, c.avant, { palier: c.meilleur[0], niveau: c.meilleur[1] }, c.zone);
     noter('escalier isolé', 'cas-49u15 ' + c.id, [M.phraseRepli(r, c.avant)], [r.debut], c.avant);
@@ -659,10 +673,12 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     // disent vrai » PR 1) + 3 bandeaux + le refus.
     expect(parFamille.escalier).toBe(42);
     // 3 cartes × 4 textes + la sèche + le silence + 2 replis × 2 références,
-    // puis (49-U17) 4 cartes de série de plus × 4 textes + le gris d'après.
+    // (25/12/2026 : les cartes de la série de plus et du repos sont des questions, famille 'carte' ; la suite, 'essai du coach').
     // 49-U18 : R004 n'est plus un repli atteint (l'écart habituel sur les 8
     // derniers écarts fait repartir son compteur de zéro) — 2 phrases de moins.
-    expect(parFamille['escalier isolé']).toBe(33 + 3 * 4);   // + 26/11/2026 : les 3 cartes de schéma, redites sans « En force »
+    expect(parFamille['escalier isolé']).toBe(16 + 3 * 4);   // + 26/11/2026 : les 3 cartes de schéma, redites sans « En force »
+    // 3 marches × 4 états moins le repos gardé (3), puis 2 marches × 9 raisons × 4 cas × 2 textes.
+    expect(parFamille['essai du coach']).toBe(9 + 2 * 9 * 4 * 2);
     // 49-U20 : 7 phrases des 10 cas de frères (3 sans frère qui progresse).
     expect(parFamille['frères']).toBe(7);
     // 50-1 bis : une phrase, celle de la page d'un exercice au poids du corps.

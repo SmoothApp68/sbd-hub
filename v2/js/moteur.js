@@ -3202,6 +3202,13 @@
 
   // Le recul que porte une consigne (`fondement.recul` : `{ cause, depuis, vers, seances }`), ou `null`.
   function reculDeLaConsigne(k) { return k && k.fondement && k.fondement.recul ? k.fondement.recul : null; }
+  // La charge était hors de la zone : la consigne repart plus bas pour de bon (pas un jour sans, qui rend la charge à la séance d'après). Le compteur et la vie d'un essai repartent là.
+  function baisseHorsDeLaZone(k) { var q = reculDeLaConsigne(k); return q !== null && q.cause === 'hors_zone' && reculDUnJourSans(k) === null; }
+  // CE QUI FAIT REPARTIR L'EXERCICE sans qu'il ait progressé : `montee`, `reprise`, `baisse`, ou `null`. Lu sur la consigne à l'ouverture d'une séance, et le lendemain sur son pari
+  // (`repartDuPari`) : l'état y est déjà écrit, la baisse s'y ajoute (`fondement.repart`). La vie d'un essai (`vieDeLaMarche`) lit l'un et l'autre.
+  function repartDeLEtat(etat) { return etat === 'montee' ? 'montee' : etat === 'reprise_longue' || etat === 'reprise_courte' ? 'reprise' : null; }
+  function repartDeLaConsigne(k) { return k ? repartDeLEtat(k.etat) || (baisseHorsDeLaZone(k) ? 'baisse' : null) : null; }
+  function repartDuPari(etat, repart) { return repartDeLEtat(etat) || repart || null; }
   // Les reps qu'une consigne DEMANDE à la charge `charge` : sa ligne, sinon sa ligne haute ; `null` si elle n'a rien demandé à cette charge. UNE lecture, pour tout ce qui juge une séance.
   function demandeDeLaConsigne(k, charge) {
     var c = nombre(charge), trouvee = null;
@@ -6265,6 +6272,8 @@
       var b = apres[i];
       if (!b) return;
       var ta = compteDe(a.tr), ca = compteDe(a.ch), da = compteDe(a.deg), ra = compteDe(a.rec);
+      // 25/12/2026 — il ne restait que la série du coach : c'est elle qui part, l'exercice est fait.
+      if (a.plusSeule === true && b.tr === 0) { lignes.push(nom(a.slug) + ' : sans la série en plus'); return; }
       if (ta + ca + da + ra > 0 && b.ch + b.tr + b.deg + compteDe(b.rec) === 0) {
         lignes.push(aDesMuscles(a) ? nom(a.slug) + ' : retiré, ses muscles sont déjà travaillés'
                                    : nom(a.slug) + ' : mis à part pour aujourd’hui');
@@ -7772,10 +7781,8 @@
       return ga.charAt(0).toUpperCase() + ga.slice(1) + '.';
     }
     var e = etatBrutDuPourquoi(c, reglage);
-    if (c.serieDePlus && e) {
-      return e + ' ' + GRIS_SERIE_DE_PLUS.charAt(0).toUpperCase() + GRIS_SERIE_DE_PLUS.slice(1) + '.';
-    }
-    return e;
+    var essai = c.serieDePlus && e ? phraseDeLEssai(c.serieDePlus.essai) : null;
+    return essai ? e + ' ' + essai : e;
   }
 
   function etatBrutDuPourquoi(c, reglage) {
@@ -9383,7 +9390,7 @@
       var rz = premiere || repriseEnAttente || k.etat === 'reprise_courte' || k.etat === 'reprise_longue' ||
                k.zone !== zonePrecedente ||
                // 23/12/2026 — la charge d'avant était HORS DE LA ZONE et la séance est repartie plus bas : cette charge n'est pas un « meilleur » à battre, le compteur repart de la charge retrouvée.
-               (reculDeLaConsigne(k) !== null && reculDeLaConsigne(k).cause === 'hors_zone' && P !== null && P < reculDeLaConsigne(k).depuis);
+               (baisseHorsDeLaZone(k) && P !== null && P < reculDeLaConsigne(k).depuis);
       repriseEnAttente = false;
       var progres = false;
       if (rz) {
@@ -9502,6 +9509,8 @@
   // c'est ces 3 min que le corps a reposées. Une seule fonction, lue par la règle du repos long (`reposAConseiller`, 188-2), par la
   // fatigue et par la réaction « repos réel court » (236). Un écart au-delà d'une heure est une interruption (pas un repos) ; une
   // série sans `validee_a` (importée) ne mesure rien : sans deux séries validées, `null` — on ne devine pas.
+  // 25/12/2026 — un écart trop court pour contenir une série (deux séries cochées d'un coup) ne mesure aucun repos. Convention : 30 s.
+  var REPOS_REEL_MIN_S = 30;
   function reposReelMax() { return Modele().BORNES_DE_REPOS.mesureMax; }   // 12/12/2026 : la borne vit dans `Modele`
   // `series` : les lignes d'UN exercice d'UNE séance. Rend la médiane (secondes, entier) des écarts, ou `null`.
   function reposReel(series) {
@@ -9512,7 +9521,7 @@
     var ecarts = [];
     for (var i = 1; i < t.length; i++) {
       var d = Math.round((t[i] - t[i - 1]) / 1000);
-      if (d > 0 && d <= reposReelMax()) ecarts.push(d);
+      if (d >= REPOS_REEL_MIN_S && d <= reposReelMax()) ecarts.push(d);
     }
     var m = ecarts.length ? Modele().mediane(ecarts) : null;
     return m === null || m === undefined ? null : Math.round(m);
@@ -11966,6 +11975,8 @@
   var MARCHE_SERIE_DE_PLUS = 'serie_de_plus';
   // §14 (111, 16/10/2026) — la dégressive proposée : la marche qui suit la série de plus.
   var MARCHE_DEGRESSIVE = 'degressive';
+  // 25/12/2026 — « Et si tu te reposais plus ? » : pas une marche de l'escalier, ce qu'on regarde avant la série de plus (une fois par blocage).
+  var MARCHE_REPOS = 'repos';
   // §10 bis (113, 16/10/2026) — au plafond de la salle, la troisième marche : un frère plus chargeable.
   var MARCHE_REMPLACEMENT = 'remplacement';
   var ORIGINE_SALLE_MAX = 'salle_max';
@@ -12231,7 +12242,8 @@
         (l.fondement.marche === MARCHE_SCHEMA || l.fondement.marche === MARCHE_REPLI ||
          l.fondement.marche === MARCHE_SERIE_DE_PLUS || l.fondement.marche === MARCHE_DEGRESSIVE ||
          l.fondement.marche === MARCHE_REMPLACEMENT || l.fondement.marche === MARCHE_ALLEGER ||
-         l.fondement.marche === MARCHE_LEVIERS || l.fondement.marche === MARCHE_DESSOUS);
+         l.fondement.marche === MARCHE_LEVIERS || l.fondement.marche === MARCHE_DESSOUS ||
+         l.fondement.marche === MARCHE_REPOS);
     }).map(function (l) {
       var f = l.fondement;
       var m = { id: l.id || null, seance: f.seance || null, jour: f.jour || null,
@@ -12240,6 +12252,10 @@
                 n: nombre(f.n_routine) };
       // 09/12/2026 (déc. 162) — le seuil écrit avec la marche ; une marche d'avant n'en a pas (4).
       if (nombre(f.pas) !== null) m.pas = pasDeLExercice({ x: f.pas }, 'x');
+      // 25/12/2026 — ce que la vie d'une marche relit : la zone et le meilleur du jour où elle a été acceptée, et le repos choisi.
+      if (typeof f.zone === 'string') m.zone = f.zone;
+      if (f.meilleur && nombre(f.meilleur.palier) !== null) m.meilleur = { palier: nombre(f.meilleur.palier), niveau: nombre(f.meilleur.niveau) };
+      if (f.marche === MARCHE_REPOS) m.repos = nombre(f.repos);
       // §10 bis (113) — une marche AU PLAFOND DE LA SALLE : son origine et le plafond qu'elle parie de tenir.
       if (f.origine === ORIGINE_SALLE_MAX) {
         m.origine = ORIGINE_SALLE_MAX;
@@ -12290,19 +12306,9 @@
   // ══ §14.7 (49-U17) — L'ESCALIER, LA SÉRIE DE PLUS ════════════════════════
   //
   // Un exercice de zone muscle cale seul, hors sèche, et ses muscles primaires
-  // ont de la place (§14.6) : une série de plus, jusqu'au prochain progrès.
+  // ont de la place (§14.6) : une série de plus, gardée tant que l'exercice avance (`vieDeLaMarche`).
   // Référence : `coach49.py` (`marche_isolee_2c`, `carte_serie_de_plus`,
   // `niveau_sur_la_routine`) ; cas `cas-49u17-serie-de-plus.json`.
-  // 179 (C-F8) — LE POURCENTAGE SE CALCULE : une série de plus sur `n` séries de la routine ajoute 1/n du travail (3 séries : 33 %,
-  // 4 : 25 %, 5 : 20 %). Le nombre de séries de la routine absent, la phrase ne chiffre rien.
-  function detailSerieDePlus(nRoutine) {
-    var n = nombre(nRoutine);
-    var base = 'Sur cet exercice, une série de plus aide souvent';
-    return n !== null && n >= 1
-      ? base + ' : environ ' + Math.round(100 / n) + ' % de travail en plus.'
-      : base + ' : du travail en plus.';
-  }
-  var GRIS_SERIE_DE_PLUS = 'une série de plus, jusqu\'à ton prochain progrès';
   // Les muscles au SINGULIER (« ton grand dorsal reste… ») ; les autres se
   // disent au pluriel (« tes pectoraux restent… »). Tous masculins.
   var MUSCLES_SINGULIERS = ['bas_du_dos', 'haut_du_dos', 'grand_dorsal',
@@ -12316,11 +12322,15 @@
     var c = nombre(compteur);
     if (c === null) return [];
     return (marches || []).filter(function (m) {
-      var mc = nombre(m && m.compteur);
-      if (!m || m.exercice !== exercice || m.marche !== marche || mc === null || mc > c) return false;
-      if (reponses.indexOf(m.reponse) < 0 || !m.jour || m.jour > jour) return false;
+      if (!m || m.exercice !== exercice || m.marche !== marche) return false;
+      // 25/12/2026 — UNE MARCHE QUI A FAIT SON TOUR (gardée après un progrès, partie au blocage suivant) compte comme proposée À CE BLOCAGE-LÀ : elle ne se
+      // repropose qu'après un nouveau progrès, fait sans elle. `m.vie` : posée par `marchesVecues`.
+      var tour = m.vie && m.vie.raison === 'tour' ? m.vie.fin : null;
+      var mc = nombre(tour ? tour.compteur : m.compteur), depuis = tour ? tour.jour : m.jour;
+      if (mc === null || mc > c) return false;
+      if (reponses.indexOf(m.reponse) < 0 || !depuis || depuis > jour) return false;
       return !(compteurs || []).some(function (x) {
-        return x && x.exercice === exercice && x.jour > m.jour && x.jour <= jour &&
+        return x && x.exercice === exercice && x.jour > depuis && x.jour <= jour &&
           nombre(x.compteur) !== null && nombre(x.compteur) < mc;
       });
     });
@@ -12343,48 +12353,225 @@
     return marcheProposee(exercice, jour, compteur, marches, compteurs, MARCHE_SERIE_DE_PLUS) !== null;
   }
 
-  // LA SÉRIE DE PLUS EN COURS : acceptée, et pas de progrès depuis. Rend le
-  // pari (la plus récente acceptation), ou `null`.
-  function serieDePlusActive(exercice, jour, compteur, marches, compteurs) {
-    var a = marchesDepuisProgres(exercice, jour, compteur, marches, compteurs, MARCHE_SERIE_DE_PLUS, ['acceptee']);
-    if (!a.length) return null;
-    return a.slice().sort(function (x, y) { return avantAlpha(String(y.jour), String(x.jour)); })[0];
+  // ══ 25/12/2026 — LA VIE D'UNE MARCHE ACCEPTÉE (specs/deltas/2026-12-25-serie-qui-debloque.md) ════════════════════════════════════════════
+  //
+  // La série de plus, la dégressive et le repos plus long sont des ESSAIS. UNE fonction dit où en est l'essai, sur les compteurs figés à l'ouverture de chaque séance :
+  //   · `essai`  : pas de progrès depuis, et le délai n'est pas fini. `k` sur `n` : la séance d'aujourd'hui sur le délai (le seuil de stagnation de la personne) ;
+  //   · `gardee` : l'exercice a progressé avec elle. Elle reste, jusqu'au blocage suivant ;
+  //   · `finie`  : `raison` dit pourquoi, `fin` à quelle séance :
+  //       `sans_effet` (le délai est passé sans progrès) · `tour` (elle a servi, et l'exercice cale de nouveau) · `zone` · `reprise` · `montee` · `baisse` (le coach repart d'une charge
+  //       plus légère : le compteur retombe à zéro ce jour-là, et ce n'est pas un progrès) · `sans_elle` (deux séances
+  //       faites sans elle) · `routine` (la routine a gagné une série : la personne l'a prise à son compte) · `arret` (l'exercice ne se fait plus).
+  // `ailleurs` : la séance qui s'ouvre travaille l'exercice dans la zone d'une AUTRE routine, ou sous un coach muet ; l'essai vit, pas ce jour-là.
+  // Une séance qui manque d'une donnée (zone inconnue d'un pari ancien) ne finit rien : on ne devine pas. Une séance de semaine légère (`legere`) est une présence, rien d'autre : la suite se dit
+  // à la séance d'après.
+  // `aujourdhui` (facultatif) : la séance qui s'ouvre, `{ seance, jour, debut, compteur, pas, zone, repart, legere, muette }`. Sans elle, l'état après la dernière séance connue.
+  // `m.arret` (facultatif, l'app le lit dans les faits : `arretDeLaMarche`) : `{ raison, debut }`, vrai pour toute séance qui s'ouvre après `debut`.
+  var VIE_ESSAI = 'essai', VIE_GARDEE = 'gardee', VIE_FINIE = 'finie';
+  // La clé d'une zone telle qu'on l'écrit aujourd'hui (un pari d'avant le 13/12/2026 porte `volume`), ou `null`.
+  function nomDeZone(cle) { var z = cle ? zoneParCle(cle) : null; return z ? z.cle : cle || null; }
+  function vieDeLaMarche(m, compteurs, aujourdhui) {
+    if (!m || m.reponse !== 'acceptee') return null;
+    var c0 = nombre(m.compteur);
+    if (c0 === null || !m.jour) return null;
+    var cle = function (x) { return String(x.debut || x.jour); };
+    var A = aujourdhui || null;
+    var siennes = (compteurs || []).filter(function (x) {
+      return x && x.exercice === m.exercice && (nombre(x.compteur) !== null || !!x.repart) && (!A || (x.seance !== A.seance && cle(x) < cle(A)));
+    }).sort(function (a, b) { return avantAlpha(cle(a), cle(b)); });
+    var suivantes = siennes.filter(function (x) { return x.jour > m.jour; });
+    if (A && A.jour > m.jour) suivantes.push(Object.assign({ aujourdhui: true }, A));
+    var avant = siennes.filter(function (x) { return x.jour <= m.jour; }).map(function (x) { return instant(x.jour); });
+    var pas = pasDeLExercice({ x: m.pas }, 'x');
+    var fin = c0 + pas, precedent = c0, zone = nomDeZone(m.zone), dernier = instant(m.jour), etat = VIE_ESSAI, ailleurs = false, detour = false;
+    if (avant[avant.length - 1] !== dernier) avant.push(dernier);
+    var finie = function (raison, x) { return { etat: VIE_FINIE, raison: raison, fin: { jour: x.jour, debut: x.debut || null, compteur: nombre(x.compteur), aujourdhui: x.aujourdhui === true }, apres: etat, n: nombre(x.compteur) === null ? null : nombre(x.compteur) - c0 }; };
+    for (var i = 0; i < suivantes.length; i++) {
+      var x = suivantes[i], v = nombre(x.compteur), t = instant(x.jour);
+      // Le coach se tait ce jour-là sur l'exercice (charge à retrouver, première fois) : aucun pari ne s'écrit, donc rien ne finit ni ne se dit ; c'est la séance d'après qui juge.
+      if (x.muette === true) { ailleurs = true; break; }
+      if (m.arret && m.arret.debut && cle(x) > String(m.arret.debut)) return finie(m.arret.raison, x);
+      if (t !== null && dernier !== null && t > dernier) {
+        var ecarts = ecartsDesJours(avant);
+        if (x.repart === 'reprise' || repriseApres(joursCivilsEntre(dernier, t), ecarts === null ? null : Modele().mediane(ecarts), null) !== AUCUNE_REPRISE) return finie('reprise', x);
+        avant.push(t);
+        dernier = t;
+      }
+      if (x.legere === true) continue;
+      var zx = nomDeZone(x.zone);
+      if (zx && zone && zx !== zone) {
+        // La même routine a changé de zone : la personne repart autrement. Une AUTRE routine, qui travaille l'exercice dans sa zone à elle : cette séance ne dit rien de l'essai.
+        if (!m.routine || !x.routine || x.routine === m.routine) return finie('zone', x);
+        if (x.aujourdhui) ailleurs = true;
+        detour = true;
+        continue;
+      }
+      if (x.repart === 'montee' || x.repart === 'baisse') return finie(x.repart, x);
+      if (zx) zone = zx;
+      if (v === null) continue;
+      var p = nombre(x.pas) === null ? null : pasDeLExercice({ x: x.pas }, 'x');
+      if (detour && v < precedent) {
+        // Le compteur est reparti parce que l'exercice est passé par une autre zone, pas parce qu'il a progressé : le délai reprend où il en était.
+        if (etat === VIE_ESSAI) { var recul = precedent + 1 - v; c0 -= recul; fin -= recul; }
+        precedent = v;
+      }
+      detour = false;
+      if (v < precedent) {
+        etat = VIE_GARDEE;
+        pas = p === null ? pasDeLExercice({ x: m.pas }, 'x') : p;
+        fin = pas;
+      } else if (p !== null && p > pas) {
+        // Le seuil ne fait que monter au cours d'un blocage : le délai suit, au déclenchement d'après.
+        pas = p;
+        fin = etat === VIE_GARDEE ? pas : Math.ceil((c0 + pas) / pas) * pas;
+      }
+      if (v >= fin) return finie(etat === VIE_GARDEE ? 'tour' : 'sans_effet', x);
+      precedent = v;
+    }
+    return { etat: etat, raison: null, fin: null, k: etat === VIE_ESSAI ? precedent - c0 + 1 : null, n: etat === VIE_ESSAI ? fin - c0 : null, ailleurs: ailleurs };
+  }
+  // CE QUE LES SÉANCES DISENT DE L'ESSAI, hors du compteur : `seances`, dans l'ordre, `[{ debut, routine, prevues, zone, travail, degressives, neutre }]` (les séries validées de l'exercice),
+  // depuis l'acceptation. Deux séances de suite faites SANS elle (toutes les séries prévues, et pas la sienne) la finissent ; une séance écourtée ne dit rien, une séance d'une autre routine
+  // seulement si elle travaille dans la même zone et qu'on sait combien de séries elle prévoit (`prevues`). `seriesActuelles` : ce que compte aujourd'hui la ligne de la routine où elle a été
+  // acceptée (plus que ce jour-là : la personne l'a prise à son compte ; 0 : cette routine ne porte plus l'exercice ; `null` : inconnu). `arret` : elle ne se fait plus là où elle a été
+  // acceptée (la routine ne porte plus l'exercice, ou l'exercice se fait ailleurs depuis plus de quatre semaines). Rend `{ raison, debut }` ou `null`.
+  function arretDeLaMarche(m, seances, seriesActuelles) {
+    if (!m || (m.marche !== MARCHE_SERIE_DE_PLUS && m.marche !== MARCHE_DEGRESSIVE)) return null;
+    var n = nombre(m.n), actuelles = nombre(seriesActuelles);
+    // Une dégressive acceptée avant le 25/12/2026 n'a pas écrit les séries de sa routine : elles ne servent ici qu'à savoir si une séance est complète, celles d'aujourd'hui le disent.
+    if (n === null && m.marche === MARCHE_DEGRESSIVE && actuelles > 0) n = actuelles;
+    if (n === null && actuelles !== 0) return null;
+    var sans = 0, avec = m.debut || null, precedente = avec;
+    for (var i = 0; i < (seances || []).length; i++) {
+      var se = seances[i];
+      if (!se) continue;
+      var chezElle = !!m.routine && se.routine === m.routine;
+      var prevues = chezElle ? n : nombre(se.prevues);
+      var portee = m.marche === MARCHE_SERIE_DE_PLUS ? prevues !== null && se.travail > prevues : se.degressives > 0;
+      if (chezElle || portee) avec = se.debut;
+      else if (avec && joursCivilsEntre(avec, se.debut) > JOURS_DU_RETOUR) return { raison: 'arret', debut: precedente };
+      precedente = se.debut;
+      if (se.neutre || prevues === null || se.travail < prevues) continue;
+      if (!chezElle && (!m.zone || !se.zone || nomDeZone(m.zone) !== nomDeZone(se.zone))) continue;
+      sans = portee ? 0 : sans + 1;
+      if (sans === 2) return { raison: 'sans_elle', debut: se.debut };
+    }
+    if (actuelles === 0) return { raison: 'arret', debut: avec };
+    return m.marche === MARCHE_SERIE_DE_PLUS && actuelles !== null && actuelles > n ? { raison: 'routine', debut: m.debut } : null;
+  }
+  // Les marches d'une personne, chacune avec sa vie (`vie`, `null` pour un refus et les autres marches). `aujourdhui[exercice]` : la séance qui s'ouvre.
+  var MARCHES_A_L_ESSAI = [MARCHE_REPOS, MARCHE_SERIE_DE_PLUS, MARCHE_DEGRESSIVE];
+  function marchesVecues(marches, compteurs, aujourdhui) {
+    return (marches || []).map(function (m) {
+      if (!m || MARCHES_A_L_ESSAI.indexOf(m.marche) < 0 || m.reponse !== 'acceptee') return m;
+      var A = aujourdhui || {};
+      return Object.assign({}, m, { vie: vieDeLaMarche(m, compteurs, Object.prototype.hasOwnProperty.call(A, m.exercice) ? A[m.exercice] : A['']) });
+    });
+  }
+  // La dernière marche ACCEPTÉE de ce genre sur l'exercice, avec sa vie, ou `null`. `marches` : `marchesVecues`.
+  function derniereMarcheVecue(exercice, marches, marche) {
+    return (marches || []).filter(function (m) { return m && m.exercice === exercice && m.marche === marche && m.vie; })
+      .sort(function (a, b) { return avantAlpha(String(b.debut || b.jour), String(a.debut || a.jour)); })[0] || null;
+  }
+  function marcheEnVie(exercice, marches, marche) {
+    var m = derniereMarcheVecue(exercice, marches, marche);
+    return m && m.vie.etat !== VIE_FINIE ? m : null;
   }
 
-  // G7 (27/11/2026, MOTEUR §14.7 ter, I281) — LA PLACE RELUE À CHAQUE SÉANCE : tant qu'une série de plus vit (acceptée, pas de
-  // progrès depuis), le muscle doit encore avoir de la place. Une seule fonction, lue par le plan ; elle rend la RAISON de l'arrêt
-  // (`'volume'`) ou `null` (la série continue). Depuis le 16/12/2026, plus de branche « zone à ménager » ni « douleur » : ces zones et « J'ai mal » sont retirés.
-  // `place` : `placeDeLExercice` du plan (`true` = de la place sur chaque muscle primaire ; `null` ou `false` = non, comme à la proposition).
-  // Aucun seuil nouveau : la place est celle de la règle de volume (§14.6), relue telle quelle.
-  function serieDePlusRelue(o) {
-    var f = o || {};
-    return f.place === true ? null : 'volume';
-  }
-
-  // La fin d'une série de plus acceptée, dite une fois, en gris, avec sa raison (VOIX-DU-COACH : un fait, « tu »).
-  function phraseSerieDePlusArretee(raison) {
-    if (raison === 'volume') return 'Ton muscle n\'a plus de place cette semaine : la série de plus s\'arrête.';
-    return null;
-  }
-
-  // Les PÉRIODES où une série de plus était active, pour le niveau sur la
-  // routine : du début de la séance qui l'a acceptée jusqu'à la séance qui
-  // ouvre APRÈS le progrès (exclue) — le premier compteur plus bas que celui
-  // de l'acceptation. `marches` : `marchesDesParis` (avec `debut`, `n`).
-  // Rend `{ [exercice]: [{ debut, fin, n }] }`.
+  // Les PÉRIODES où une série de plus était active, pour le niveau sur la routine : du début de la séance qui l'a acceptée jusqu'à la séance où elle est partie (exclue). Un progrès ne la
+  // ferme pas : la série gardée reste hors du niveau, sinon son arrivée ou son départ passerait pour un progrès ou une baisse. `routine` : celle où elle a été acceptée, qui compte `n`
+  // séries ; `ailleurs` : les séries de l'exercice dans les autres (`marches[].ailleurs`, donné par l'app). Rend `{ [exercice]: [{ debut, fin, n, routine, ailleurs }] }`.
   function periodesSerieDePlus(marches, compteurs) {
     var sortie = {};
-    (marches || []).forEach(function (m) {
-      if (!m || m.marche !== MARCHE_SERIE_DE_PLUS || m.reponse !== 'acceptee' || !m.debut || nombre(m.n) === null) return;
-      var c0 = nombre(m.compteur);
-      var apres = (compteurs || []).filter(function (x) {
-        return x && x.exercice === m.exercice && x.jour > m.jour && nombre(x.compteur) !== null &&
-          (c0 === null || nombre(x.compteur) < c0);
-      }).sort(function (a, b) { return avantAlpha(String(a.debut || a.jour), String(b.debut || b.jour)); });
-      (sortie[m.exercice] || (sortie[m.exercice] = [])).push({
-        debut: m.debut, fin: apres.length ? (apres[0].debut || apres[0].jour) : null, n: nombre(m.n) });
+    marchesVecues(marches, compteurs).forEach(function (m) {
+      if (!m || m.marche !== MARCHE_SERIE_DE_PLUS || !m.vie || !m.debut || nombre(m.n) === null) return;
+      var fin = m.vie.fin ? m.vie.fin.debut || m.vie.fin.jour : null;
+      (sortie[m.exercice] || (sortie[m.exercice] = [])).push(Object.assign({ debut: m.debut, fin: fin, n: nombre(m.n) },
+        m.routine ? { routine: m.routine, ailleurs: m.ailleurs || {} } : {}));
     });
     return sortie;
+  }
+
+  // CE QUE L'ÉCRAN EN DIT, des faits, jamais « grâce à ».
+  var NOM_DE_LA_MARCHE = {};
+  NOM_DE_LA_MARCHE[MARCHE_SERIE_DE_PLUS] = 'la série en plus';
+  NOM_DE_LA_MARCHE[MARCHE_DEGRESSIVE] = 'la dégressive';
+  function chargeEtReps(q, c) {
+    if (memeCharge(q.palier, 0)) return nombreFr(q.niveau, Object.assign({}, c, { objet: Object.assign({}, c.objet, { champ: 'reps' }) })) + ' ' + Modele().uniteReps(q.niveau) + ' au poids du corps';
+    return Modele().charge(q.palier, undefined, c) + ' × ' + nombreFr(q.niveau, Object.assign({}, c, { objet: Object.assign({}, c.objet, { champ: 'reps' }) }));
+  }
+  // Pendant l'essai : « Série en plus : séance 1 sur 4. Ensuite, je la garde ou je la retire. » Gardée : « 10 reps, puis 11 depuis la série en plus. Je la garde tant que ça monte. »
+  // `o` : `{ marche, etat, k, n, avant, maintenant, repos }` (`avant` : le meilleur du jour où elle a été acceptée ; `maintenant` : le meilleur d'aujourd'hui).
+  function phraseDeLEssai(o) {
+    var x = o || {};
+    if (x.etat === VIE_ESSAI) {
+      var ou = 'séance ' + nombreFr(x.k, regle('essai.k')) + ' sur ' + nombreFr(x.n, regle('essai.n')) + '.';
+      if (x.marche === MARCHE_REPOS) return 'Repos plus long' + DEUX_POINTS + ou + ' Attends ' + Modele().secondes(x.repos, regle('essai.repos')) + ' entre tes séries.';
+      return (x.marche === MARCHE_DEGRESSIVE ? 'Dégressive' : 'Série en plus') + DEUX_POINTS + ou + ' Ensuite, je la garde ou je la retire.';
+    }
+    if (x.etat !== VIE_GARDEE || x.marche === MARCHE_REPOS) return null;
+    var nom = NOM_DE_LA_MARCHE[x.marche], reste = ' depuis ' + nom + '. Je la garde tant que ça monte.';
+    var a = x.avant, b = x.maintenant;
+    var cA = cite(FAIT, { quoi: 'essai.avant' }), cB = cite(FAIT, { quoi: 'meilleur' });
+    if (a && b && a.niveau !== null && b.niveau !== null && memeCharge(a.palier, b.palier) && b.niveau > a.niveau) {
+      return 'Ton repère' + DEUX_POINTS + nombreFr(a.niveau, cite(FAIT, { quoi: 'essai.avant', champ: 'reps' })) + ' ' + Modele().uniteReps(a.niveau) + ', puis ' + nombreFr(b.niveau, cite(FAIT, { quoi: 'meilleur', champ: 'reps' })) + reste;
+    }
+    if (a && b && a.niveau !== null && b.niveau !== null && b.palier > a.palier) return 'Ton repère' + DEUX_POINTS + chargeEtReps(a, cA) + ', puis ' + chargeEtReps(b, cB) + reste;
+    // Le compteur dit un progrès que le repère ne montre pas (deux routines qui changent de zone) : on ne dit rien plutôt qu'un fait faux.
+    if (a && b && a.niveau !== null && b.niveau !== null) return null;
+    return 'Ça avance depuis ' + nom + '. Je la garde tant que ça monte.';
+  }
+  // Elle part : « Je retire la série en plus. », puis la raison. `o` : `{ marche, raison, n, meilleur, repli, suite }` (`suite` : le coach essaie autre chose aujourd'hui).
+  function phraseDuRetrait(o) {
+    var x = o || {}, m = x.meilleur;
+    if (!NOM_DE_LA_MARCHE[x.marche]) return null;
+    var dit = !!m && m.niveau !== null && m.niveau !== undefined;
+    var gris = null;
+    if (x.raison === 'sans_effet' || x.raison === 'tour') {
+      var nS = nombreFr(x.n, regle('retrait.n')) + ' séances';
+      gris = (!dit ? nS + ' sans progrès' : x.raison === 'tour' ? repereDepuis(m, x.n, 'retrait.n')
+        : nS + ' après, ton repère reste ' + chargeEtReps(m, cite(FAIT, { quoi: 'meilleur' }))) + (x.raison === 'tour' && x.suite && !x.repli ? DEUX_POINTS + 'on essaie autre chose.' : '.');
+    } else if (RAISONS_DU_RETRAIT[x.raison]) gris = RAISONS_DU_RETRAIT[x.raison];
+    if (gris === null) return null;
+    if (x.repli) gris += ' On repart de ' + Modele().charge(x.repli.palier, undefined, cite(FAIT, { quoi: 'repli' })) + ' pour remonter.';
+    return { titre: 'Je retire ' + NOM_DE_LA_MARCHE[x.marche] + '.', gris: gris };
+  }
+  var RAISONS_DU_RETRAIT = {
+    sans_elle: 'Tes deux dernières séances se sont faites sans elle.',
+    zone: 'Tu changes de zone' + DEUX_POINTS + 'on repart sans elle.',
+    reprise: 'Tu reprends cet exercice' + DEUX_POINTS + 'on repart sans elle.',
+    montee: 'Sur ce bloc, c\'est l\'effort qui monte.',
+    baisse: 'Je repars d\'une charge plus légère' + DEUX_POINTS + 'une chose à la fois.',
+    seche: 'Pendant une sèche, je n\'ajoute rien.',
+    arret: 'Elle venait d\'une autre routine' + DEUX_POINTS + 'on repart sans elle.'
+  };
+
+  // LE REPOS D'ABORD (REGLE-v3, 1) — sur un exercice qui cale, si le temps entre deux séries est court, la carte du repos passe avant la série de plus. `o` : `{ reel, regle, conseil, grand }`
+  // en secondes (`reel` : d'une série validée à la suivante ; `regle` : le repos réglé, ou `null` ; `conseil` : celui de la molette). Rend `{ reel, regle, propose }` ou `null`. On propose le
+  // repos réglé s'il suffit, sinon le conseil ; et seulement si l'écart compte (`reposCourt` contre ce qu'on propose : gagner cinq secondes n'est pas un levier).
+  function reposAProposer(o) {
+    var x = o || {}, reel = nombre(x.reel), r = nombre(x.regle), c = nombre(x.conseil);
+    if (reel === null || c === null || !reposCourt(reel, r, x.grand)) return null;
+    var propose = r !== null && r > 0 && !reposCourt(r, c, x.grand) ? r : c;
+    return reposCourt(reel, propose, false) ? { reel: reel, regle: r !== null && r > 0 ? r : null, propose: propose } : null;
+  }
+  // « 28 kg × 10 reste ton repère depuis 4 séances » : le début des cartes du repos et de la série de plus, et la raison d'un retrait. Le repère (le niveau de travail), jamais « 4 séances à
+  // 28 kg × 10 » ni « pas mieux que » : qui fait 12, 10, 9 a 10 pour repère, et une séance plus légère compte aussi. `cle` : la source du nombre de séances.
+  function repereDepuis(meilleur, n, cle) {
+    return chargeEtReps(meilleur, cite(FAIT, { quoi: 'meilleur' })) + ' reste ton repère depuis ' + nombreFr(n, regle(cle)) + ' séances';
+  }
+  // L'écart se lit d'une série VALIDÉE à la suivante, série comprise : la phrase dit ce qui est mesuré, jamais « tu te reposes N ».
+  function carteDuRepos(meilleur, compteur, repos) {
+    if (!meilleur || meilleur.niveau === null || meilleur.niveau === undefined || !repos) return null;
+    var S = function (v) { return Modele().secondes(v, regle('carte.repos')); };
+    var arrondi = Math.max(5, Math.round(repos.reel / 5) * 5);
+    return {
+      type: MARCHE_REPOS, repos: repos.propose,
+      phrase: repereDepuis(meilleur, compteur, 'compteur') + '. Et si tu te reposais plus ?',
+      detail: (repos.regle !== null ? 'Ton repos est réglé sur ' + S(repos.regle) + '. ' : '') + 'D\'une série validée à la suivante, il passe environ ' + S(arrondi) + '.' +
+        (repos.regle !== null && repos.regle !== repos.propose ? ' Je le règle sur ' + S(repos.propose) + '.' : ''),
+      oui: 'Attendre ' + S(repos.propose), non: 'Garder ce rythme'
+    };
   }
 
   // Les noms des muscles, accordés : « tes pectoraux », « ton grand dorsal »,
@@ -12404,53 +12591,39 @@
              pluriel: l.length > 1 || !l[0].sing, plusieurs: l.length > 1 };
   }
 
-  // « Tes pectoraux restent », « ton grand dorsal reste », « tes biceps et ton
-  // grand dorsal restent ».
-  function sujetDesMuscles(muscles) {
-    var s = motsDesMuscles(muscles);
-    if (!s) return null;
-    return s.texte + (s.pluriel ? ' restent sous leur volume habituel.' : ' reste sous son volume habituel.');
-  }
-
-  // LA PHRASE DE LA PRIORITÉ (MOTEUR §14.7, 60-2b) : quand un muscle n'a de
-  // place que parce qu'il est prioritaire — au-dessus de son troisième quartile,
-  // sous son plus haut volume. « Tes pectoraux sont ta priorité : je te laisse
-  // aller jusqu'à ton plus haut volume. » ; au singulier « Ton grand dorsal est
-  // ta priorité » ; plusieurs muscles prioritaires, « sont tes priorités ».
-  // `muscles` : ceux dont la place ne vient que de la priorité.
-  function sujetDesPriorites(muscles) {
-    var s = motsDesMuscles(muscles);
-    if (!s) return null;
-    return s.texte + (s.plusieurs ? ' sont tes priorités' : (s.pluriel ? ' sont ta priorité' : ' est ta priorité')) +
-      ' : je te laisse aller jusqu\'à ton plus haut volume.';
-  }
-
-  // LA CARTE DE LA SÉRIE DE PLUS, sous l'exercice : la phrase du meilleur (avec
-  // « et tes autres exercices avancent » ou un point), le détail, les deux
-  // boutons, et le gris qui suivra l'acceptation. `parPriorite` : les muscles
-  // de l'exercice dont la place ne vient QUE de la priorité (60-2b) — s'il y
-  // en a, le détail le dit à la place de « restent sous leur volume habituel ».
-  function carteSerieDePlus(meilleur, compteur, avancent, muscles, parPriorite, nRoutine) {
+  // LA CARTE DE LA SÉRIE DE PLUS, sous l'exercice : « 28 kg × 10 reste ton repère depuis 4 séances. On ajoute une série ? », ce qu'elle coûte en temps, et ce que le coach en fera.
+  // `temps` : `{ ajoute, seance }` en secondes (`seance` : la durée estimée avec elle, seulement si elle dépasse le temps choisi), ou `null`.
+  function carteSerieDePlus(meilleur, compteur, temps) {
     if (!meilleur || meilleur.niveau === null || meilleur.niveau === undefined) return null;
-    var sujet = (parPriorite && parPriorite.length ? sujetDesPriorites(parPriorite) : null) ||
-      sujetDesMuscles(muscles);
     return {
       type: MARCHE_SERIE_DE_PLUS,
-      phrase: meilleurDepuis(meilleur, compteur) + (avancent ? ', et tes autres exercices avancent.' : '.'),
-      detail: detailSerieDePlus(nRoutine) + (sujet ? ' ' + sujet : ''),
-      oui: 'Ajouter une série', non: 'Non merci', gris_apres: GRIS_SERIE_DE_PLUS
+      phrase: repereDepuis(meilleur, compteur, 'compteur') + '. On ajoute une série ?',
+      detail: 'Je la garde si tes reps montent, je la retire sinon.' + tempsDeLaMarche(temps),
+      oui: 'Ajouter une série', non: 'Non merci'
     };
+  }
+  // « Environ 3 min de plus. » ; au-delà du temps choisi, la séance entière : « Ta séance passe à environ 1 h 05. »
+  function tempsDeLaMarche(temps) {
+    if (!temps || nombre(temps.ajoute) === null) return '';
+    if (nombre(temps.seance) !== null) return ' Ta séance passe à environ ' + Modele().dureeEnMinutes(temps.seance / 60, regle('carte.temps')) + '.';
+    return ' Environ ' + Modele().dureeEnMinutes(temps.ajoute / 60, regle('carte.temps')) + ' de plus.';
+  }
+  // Le temps d'une série de travail de plus, son repos compris : la formule de la durée d'une séance (`dureeExercice`), jamais une seconde.
+  function tempsDUneSerieDePlus(repos, parSerie) {
+    var e = { ch: 0, deg: 0, rec: 0, repos: repos };
+    return dureeExercice(Object.assign({}, e, { tr: 2 }), parSerie) - dureeExercice(Object.assign({}, e, { tr: 1 }), parSerie);
   }
 
   // LA CONSIGNE AVEC LA SÉRIE DE PLUS : la même consigne, qui sait que la
   // routine compte `n` séries — la couverture (`couvertureSeance`) met la
   // ligne en plus APRÈS elles, à la charge et à la visée de la ligne, jamais
   // un test (I24).
-  function consigneSerieDePlus(consigne, n) {
+  // `essai` (facultatif) : où en est l'essai (`phraseDeLEssai`), que la feuille « Pourquoi » dit avec la consigne.
+  function consigneSerieDePlus(consigne, n, essai) {
     var c = consigne || null;
     var k = nombre(n);
     if (!c || c.etat === 'silence' || k === null || k < 1 || !(c.ligne || c.haut)) return c;
-    return Object.assign({}, c, { serieDePlus: { routine: k } });
+    return Object.assign({}, c, { serieDePlus: essai ? { routine: k, essai: essai } : { routine: k } });
   }
 
   // ══ §14 (111, 16/10/2026) — L'ESCALIER, LA DÉGRESSIVE PROPOSÉE ═══════════
@@ -12483,15 +12656,6 @@
   // dernier progrès ? La règle de toutes les marches (`marcheProposee`).
   function degressiveProposee(exercice, jour, compteur, marches, compteurs) {
     return marcheProposee(exercice, jour, compteur, marches, compteurs, MARCHE_DEGRESSIVE) !== null;
-  }
-
-  // LA DÉGRESSIVE EN COURS : acceptée, et pas de progrès depuis — comme la
-  // série de plus, elle revient à chaque séance de l'exercice jusqu'à son
-  // prochain progrès. Rend le pari (la plus récente acceptation), ou `null`.
-  function degressiveActive(exercice, jour, compteur, marches, compteurs) {
-    var a = marchesDepuisProgres(exercice, jour, compteur, marches, compteurs, MARCHE_DEGRESSIVE, ['acceptee']);
-    if (!a.length) return null;
-    return a.slice().sort(function (x, y) { return avantAlpha(String(y.jour), String(x.jour)); })[0];
   }
 
   // LA CARTE, sous l'exercice : « 27 kg × 12 reste ta meilleure charge de
@@ -12849,7 +13013,7 @@
     if (marche === MARCHE_LEVIERS) return carteLeviers(meilleur, x.sens);
     var debut = phrasePlafond(meilleur, compteur);
     if (marche === MARCHE_SERIE_DE_PLUS) {
-      var sp = carteSerieDePlus(meilleur, compteur, false, x.muscles, x.parPriorite, x.nRoutine);
+      var sp = carteSerieDePlus(meilleur, compteur, x.temps);
       return Object.assign({}, sp, { phrase: debut + QUESTION_SERIE_PLAFOND, plafond: true });
     }
     if (marche === MARCHE_DEGRESSIVE) {
@@ -13100,15 +13264,6 @@
   function placePourExercice(volume, primaires, prioritaires) {
     var l = placeDesMuscles(volume, primaires, prioritaires);
     return !!l && l.every(function (x) { return x !== null; });
-  }
-
-  // Les muscles primaires dont la place ne vient QUE de la priorité — pour la
-  // phrase de la carte. Vide quand l'exercice n'a pas de place (la carte n'existe
-  // pas) ou quand aucun muscle n'en a besoin.
-  function musclesParPriorite(volume, primaires, prioritaires) {
-    if (!placePourExercice(volume, primaires, prioritaires)) return [];
-    var l = placeDesMuscles(volume, primaires, prioritaires);
-    return (primaires || []).filter(function (m, i) { return l[i] === 'priorite'; });
   }
 
   // ══ §9.17 — LE LEST : SON DÉPART, ET LA CARTE QUI Y MÈNE ═════════════════════
@@ -15418,7 +15573,12 @@
       var t = instant(se && se.debut);
       (seriesDePlus || []).forEach(function (p) {
         var a = instant(p && p.debut), b = p && p.fin ? instant(p.fin) : null;
-        if (t !== null && a !== null && t >= a && (b === null || t < b) && nombre(p.n) !== null) marque.nRoutine = nombre(p.n);
+        if (t === null || a === null || t < a || (b !== null && t >= b)) return;
+        // Une séance d'une autre routine lit son niveau sur les séries de SA ligne ; inconnues (séance libre, routine supprimée), sur le compte de l'essai.
+        var rid = g && g.seance ? g.seance.routine_id || null : null;
+        var laSienne = p.routine && rid !== p.routine ? nombre((p.ailleurs || {})[rid]) : null;
+        var n = laSienne === null ? nombre(p.n) : laSienne;
+        if (n !== null) marque.nRoutine = n;
       });
       return Object.assign({}, se, marque);
     });
@@ -18601,6 +18761,7 @@
     MARCHE_SECHE: MARCHE_SECHE,
     MARCHE_SERIE_DE_PLUS: MARCHE_SERIE_DE_PLUS,
     MARCHE_DEGRESSIVE: MARCHE_DEGRESSIVE,
+    MARCHE_REPOS: MARCHE_REPOS,
     MARCHE_ALLEGER: MARCHE_ALLEGER,
     propositionAlleger: propositionAlleger,
     consigneAlleger: consigneAlleger,
@@ -18635,19 +18796,26 @@
     observationMarche: observationMarche,
     placeDeVolume: placeDeVolume,
     motsDesMuscles: motsDesMuscles,
-    GRIS_SERIE_DE_PLUS: GRIS_SERIE_DE_PLUS,
     marcheProposee: marcheProposee,
     aLaPlusLourdeDeLaSalle: aLaPlusLourdeDeLaSalle,
     plafondALaSalle: plafondALaSalle,
     serieDePlusProposee: serieDePlusProposee,
-    serieDePlusActive: serieDePlusActive,
-    serieDePlusRelue: serieDePlusRelue,
-    phraseSerieDePlusArretee: phraseSerieDePlusArretee,
+    VIE_ESSAI: VIE_ESSAI, VIE_GARDEE: VIE_GARDEE, VIE_FINIE: VIE_FINIE,
+    vieDeLaMarche: vieDeLaMarche, baisseHorsDeLaZone: baisseHorsDeLaZone, repartDeLaConsigne: repartDeLaConsigne, repartDuPari: repartDuPari, marquerSousConsigne: marquerSousConsigne,
+    arretDeLaMarche: arretDeLaMarche,
+    marchesVecues: marchesVecues,
+    derniereMarcheVecue: derniereMarcheVecue,
+    marcheEnVie: marcheEnVie,
+    phraseDeLEssai: phraseDeLEssai,
+    phraseDuRetrait: phraseDuRetrait, RAISONS_DU_RETRAIT: RAISONS_DU_RETRAIT,
+    reposAProposer: reposAProposer,
+    carteDuRepos: carteDuRepos,
+    tempsDUneSerieDePlus: tempsDUneSerieDePlus,
+    REPOS_REEL_MIN_S: REPOS_REEL_MIN_S,
     periodesSerieDePlus: periodesSerieDePlus,
     carteSerieDePlus: carteSerieDePlus,
     degressivePossible: degressivePossible,
     degressiveProposee: degressiveProposee,
-    degressiveActive: degressiveActive,
     carteDegressive: carteDegressive,
     // §10 bis (113) — au plafond de la salle, le coach propose.
     MARCHE_REMPLACEMENT: MARCHE_REMPLACEMENT,
@@ -18700,7 +18868,6 @@
     observationPlafond: observationPlafond,
     consigneSerieDePlus: consigneSerieDePlus,
     placePourExercice: placePourExercice,
-    musclesParPriorite: musclesParPriorite,
     situationChauffe: situationChauffe,
     chauffesDe: chauffesDe,
     propositionDeChauffes: propositionDeChauffes,

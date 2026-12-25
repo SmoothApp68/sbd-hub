@@ -200,8 +200,7 @@ describe('§10 bis (113, 175) — le curl EZ au plafond : les leviers, la série
     expect(x.escalier.marche).toBe('serie_de_plus');
     expect(x.escalier.plafond).toEqual({ charge: 30, reps: 15 });
     expect(esp(x.escalier.carte.phrase)).toBe(PHRASE(4) + ' Une série de plus ?');
-    expect(x.escalier.carte.detail).toBe('Sur cet exercice, une série de plus aide souvent : environ 33 % de travail en plus. ' +
-      'Tes biceps restent sous leur volume habituel.');
+    expect(x.escalier.carte.detail).toBe('Je la garde si tes reps montent, je la retire sinon. Environ 3 min de plus.');
     expect([x.escalier.carte.oui, x.escalier.carte.non]).toEqual(['Ajouter une série', 'Non merci']);
     // La carte parle à la place du compteur ; aucune ligne n'est ajoutée avant la réponse.
     expect(x.entete.compteur).toBeNull();
@@ -212,7 +211,7 @@ describe('§10 bis (113, 175) — le curl EZ au plafond : les leviers, la série
   test('acceptée : la ligne en plus revient à la séance suivante (compteur 5), sans carte', () => {
     const { e, p, x } = plan(auPlafond(5), { marches: [marche('serie_de_plus', 'acceptee', 4)] });
     expect(x.escalier).toBeNull();
-    expect(x.consigne.serieDePlus).toEqual({ routine: 3 });
+    expect(x.consigne.serieDePlus.routine).toBe(3);
     expect(T.lignesAAjouter(p)).toEqual([0]);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
@@ -253,15 +252,14 @@ describe('§10 bis (113, 175) — le curl EZ au plafond : les leviers, la série
     expect(plan(auPlafond(20), { marches: [marche('serie_de_plus', 'refusee', 4), marche('degressive', 'refusee', 8)] }).x.escalier).toBeNull();
   });
 
-  test('audit du 16/10/2026, 01 #8 — acceptées toutes deux, la série de plus et la dégressive reviennent sans s’additionner : une ligne en plus et une dégressive, au 4e déclenchement comme au 6e', () => {
+  test('⚠️ 25/12/2026 — acceptées toutes deux sans effet : la série est partie au contrôle, la dégressive au sien ; après, le maintien sans rien en plus (avant : les deux restaient)', () => {
     const marches = [marche('serie_de_plus', 'acceptee', 4), marche('degressive', 'acceptee', 8)];
     [16, 17, 24].forEach((k) => {
       const { e, p, x } = plan(auPlafond(k), { marches });
       expect([k, x.escalier]).toEqual([k, null]);                         // plus aucune marche : le maintien
-      expect([k, x.consigne.serieDePlus]).toEqual([k, { routine: 3 }]);    // UNE ligne en plus (routine + 1)
-      expect([k, x.degressiveEnCours]).toEqual([k, true]);
-      expect([k, T.lignesAAjouter(p)]).toEqual([k, [0]]);
-      expect([k, T.degressivesAAjouter(p)]).toEqual([k, [0]]);
+      expect([k, x.consigne.serieDePlus]).toEqual([k, undefined]);
+      expect([k, x.degressiveEnCours]).toEqual([k, false]);
+      expect([k, T.lignesAAjouter(p), T.degressivesAAjouter(p)]).toEqual([k, [], []]);
       expect([k, T.verifierPlan(p, e).erreurs]).toEqual([k, []]);
     });
     // Le moteur : au plafond, une marche par déclenchement, jamais deux fois la même — au-delà de la troisième (les leviers, la série de plus, la dégressive), rien.
@@ -354,7 +352,7 @@ describe('§10 bis (113) — sans salle déclarée, rien ne change ; sous le pla
     const a = plan(auPlafond(4, { sansSalle: true }), { sansSalle: true });
     expect(a.x.escalier.marche).toBe('serie_de_plus');
     expect(a.x.escalier.plafond).toBeUndefined();
-    expect(esp(a.x.escalier.carte.phrase)).toBe('30 kg × 15 reste ta meilleure charge de travail depuis 4 séances, et tes autres exercices avancent.');
+    expect(esp(a.x.escalier.carte.phrase)).toBe('30 kg × 15 reste ton repère depuis 4 séances. On ajoute une série ?');
     expect(T.verifierPlan(a.p, a.e).erreurs).toEqual([]);
     // Pas de remplacement hors du plafond, même avec des frères donnés.
     const b = plan(auPlafond(12, { sansSalle: true, repli: true }), { sansSalle: true,
@@ -368,7 +366,7 @@ describe('§10 bis (113) — sans salle déclarée, rien ne change ; sous le pla
     const { e, p, x } = plan(sous);
     expect(x.escalier.marche).toBe('serie_de_plus');
     expect(x.escalier.plafond).toBeUndefined();
-    expect(esp(x.escalier.carte.phrase)).toMatch(/^30 kg × 12 reste ta meilleure charge de travail depuis 4 séances/);
+    expect(esp(x.escalier.carte.phrase)).toBe('30 kg × 12 reste ton repère depuis 4 séances. On ajoute une série ?');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
 });

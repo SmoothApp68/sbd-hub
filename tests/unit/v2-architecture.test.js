@@ -201,21 +201,27 @@ const GARDEES = [
   // moteur.js — la règle de volume, la place pour une série de plus (§14.6, 49-U16)
   { fn: 'placeDeVolume', module: 'moteur.js' },
   { fn: 'placePourExercice', module: 'moteur.js' },
-  { fn: 'musclesParPriorite', module: 'moteur.js' },
   // moteur.js — l'escalier, la série de plus (§14.7, 49-U17)
   { fn: 'marcheProposee', module: 'moteur.js' },
   { fn: 'serieDePlusProposee', module: 'moteur.js' },
-  { fn: 'serieDePlusActive', module: 'moteur.js' },
-  // G7 (27/11/2026, MOTEUR §14.7 ter, I281) — la place relue à chaque séance : l'arrêt d'une série de plus et sa phrase
-  { fn: 'serieDePlusRelue', module: 'moteur.js' },
-  { fn: 'phraseSerieDePlusArretee', module: 'moteur.js' },
+  // 25/12/2026 (I281 réécrit, specs/deltas/2026-12-25-serie-qui-debloque.md) — les essais du coach : leur vie, ce que l'écran en dit, le repos d'abord
+  { fn: 'vieDeLaMarche', module: 'moteur.js' },
+  { fn: 'marchesVecues', module: 'moteur.js' },
+  { fn: 'derniereMarcheVecue', module: 'moteur.js' },
+  { fn: 'marcheEnVie', module: 'moteur.js' },
+  { fn: 'arretDeLaMarche', module: 'moteur.js' },
+  { fn: 'repartDuPari', module: 'moteur.js' },
+  { fn: 'phraseDeLEssai', module: 'moteur.js' },
+  { fn: 'phraseDuRetrait', module: 'moteur.js' },
+  { fn: 'reposAProposer', module: 'moteur.js' },
+  { fn: 'carteDuRepos', module: 'moteur.js' },
+  { fn: 'tempsDUneSerieDePlus', module: 'moteur.js' },
   { fn: 'periodesSerieDePlus', module: 'moteur.js' },
   { fn: 'carteSerieDePlus', module: 'moteur.js' },
   { fn: 'consigneSerieDePlus', module: 'moteur.js' },
   // moteur.js — l'escalier, la dégressive proposée (§14, 111)
   { fn: 'degressivePossible', module: 'moteur.js' },
   { fn: 'degressiveProposee', module: 'moteur.js' },
-  { fn: 'degressiveActive', module: 'moteur.js' },
   { fn: 'carteDegressive', module: 'moteur.js' },
   // moteur.js — l'escalier au plafond de la salle (§10 bis, 113)
   { fn: 'auPlafondDeLaSalle', module: 'moteur.js' },
@@ -424,6 +430,13 @@ const AUTORISATIONS = {
       jouer: '« Comment ton coach décide » (23/12/2026) : des séances INVENTÉES passées au moteur puis au plan, pour montrer ses réponses réelles ; ' +
         'aucune vraie séance n’est lue, rien n’est écrit.'
     }
+  },
+  repartDuPari: {
+    'app.js': 'prépare l’ENTRÉE `escalier.compteurs[].repart` du plan : ce que la consigne de chaque séance passée disait, relu sur son pari (app.js, `compteursDesParis`, 25/12/2026).'
+  },
+  arretDeLaMarche: {
+    'app.js': 'calcule l’ENTRÉE `escalier.marches[].arret` du plan : les séances faites sans la série du coach, la routine qui a gagné une série — l’historique et les routines, ' +
+      'que le plan n’a pas (app.js, `marcheAvecSonHistoire`, 25/12/2026).'
   },
   periodesSerieDePlus: {
     'app.js': 'calcule l’ENTRÉE `periodesSerieDePlus` de `consigneDExercice` (les séances où une ' +
@@ -930,9 +943,9 @@ const NOTIONS = [
     raison: 'une séance marquée ne vote pas pour la charge et reste une présence pour le rythme : ' +
       'le même chemin que la séance sans travail dans la zone, pas une seconde notion.' },
   { notion: 'l’occurrence SANS COACH en séance : le geste « Sans coach cette fois » (le silence et la neutralité, I202, I203)', pr: 'correctif 16/11/2026',
-    module: 'seance.js', fonction: 'occurrenceSansCoach', lecteurs: ['plan.js'],
+    module: 'seance.js', fonction: 'occurrenceSansCoach', lecteurs: ['plan.js', 'app.js'],
     par: ['occurrenceSansCoachChoisie'],
-    parAilleurs: { 'plan.js': ['planDeSeance'] },
+    parAilleurs: { 'plan.js': ['planDeSeance'], 'app.js': ['marcheAvecSonHistoire'] },
     motif: /Seance\s*(?:\(\s*\))?\s*\.\s*occurrenceSansCoach\s*\(/g,
     interditAilleurs: { motif: /\.\s*sans_coach\b/,
       sauf: { 'moteur.js': 'la lecture des LIGNES de la base : `seanceSansCoach` lit `sets.sans_coach` (et `sets.douleur`) série par série pour rendre la séance-exercice neutre, le contrat ne reçoit pas d\'occurrence' },

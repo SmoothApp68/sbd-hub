@@ -23,7 +23,8 @@ Une marque, `cartes_semaine.inscription.ou`, sans colonne : `essentiel` (posée 
 - Passer le bloc 2 n'écrit RIEN dans `programme_choix` : « moi » serait une réponse que personne n'a donnée. L'accueil propose alors, à la place du coach, « Le construire » / « Plus tard » ;
   « Plus tard » retire la carte pour de bon et dit où la retrouver (l'onglet Programme). UN prédicat, `Questionnaire.programmeDeLInscription`.
   Place : après les questions ajoutées, avant « Tu veux en faire un programme ? » (`2026-12-25-seance-proposee`), dont le « oui » pose d'abord les questions passées.
-- Du carnet au coach (réglage du Profil) : l'essentiel qui manque se demande avant la première charge, sinon un débutant perdrait sa prudence. Réglage changé pendant une séance : à la fin de celle-ci.
+- Du carnet au coach (réglage du Profil) : l'essentiel qui manque se demande avant la première charge, sinon un débutant perdrait sa prudence. Réglage changé pendant une séance : à la fin de celle-ci, jamais par-dessus
+  « Séance enregistrée · Voir le récap » ni le récap.
 - **Un écran qui arrive ne prend pas le toucher destiné au précédent** (0,4 s, `attendreUnNouveauToucher`) : « Continuer » touché deux fois tombait sur « Passer cette partie ».
 - Le retour du téléphone fait comme « Retour ». Au premier écran, il ne fait rien.
 

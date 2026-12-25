@@ -8030,10 +8030,10 @@
     montrerToastRecap(finie, jeuDuRecap, gardee, gains);
     // 91 — le récap du groupe (toutes les séances du groupe sont terminées), comme après l'ancien « Fermer ».
     apresRecapDeSeance();
-    demanderLEssentielApresLaSeance();
   }
 
-  // Du carnet au coach PENDANT la séance : la question n'a pas pu s'ouvrir par-dessus elle. Elle vient à la fin, avant la séance suivante.
+  // Du carnet au coach PENDANT la séance : la question n'a pas pu s'ouvrir par-dessus elle. Elle vient à la fin, avant la séance suivante, une fois le toast de
+  // fin passé ou le récap refermé.
   // Seulement sur la semaine ou les routines : jamais par-dessus le récap du groupe.
   function demanderLEssentielApresLaSeance() {
     if (ecranCourant === 'liste' || ecranCourant === 'saisie') ouvrirQuestionnaireSiDu();
@@ -8058,7 +8058,7 @@
   function montrerToastRecap(finie, jeu, gardee, gains) {
     cacherToastRecap();
     toastRecap = { seance: finie, jeu: jeu || null, gardee: gardee, gains: gains || [],
-      minuteur: setTimeout(function () { cacherToastRecap(); }, DELAI_TOAST_RECAP_MS) };
+      minuteur: setTimeout(function () { cacherToastRecap(); demanderLEssentielApresLaSeance(); }, DELAI_TOAST_RECAP_MS) };
     rendreToastRecap();
   }
   function cacherToastRecap() {
@@ -8156,6 +8156,7 @@
     rendreSemaine(Semaine.bornesSemaine(new Date()).lundi);
     // 91 — puis, si toutes les séances du groupe sont terminées, le récap du groupe.
     apresRecapDeSeance();
+    demanderLEssentielApresLaSeance();
   }
   function voirLaSeanceDuRecap() {
     var id = recap && recap.seance && recap.seance.id;
@@ -24149,6 +24150,8 @@
     // La page d'invitation tient l'écran jusqu'à ce que la personne l'ait quittée (`sortirDeLInvitation`).
     if (ecranCourant === 'invitation' && invitation) return false;
     if (seance || voileOuvert) return false;
+    // « Séance enregistrée · Voir le récap » (ou « sauvegarde impossible ») se lit d'abord, le récap aussi : la question vient quand ils sont refermés.
+    if (toastRecap || recap) return false;
     // 70 — la feuille du mot de passe d'un lien de récupération passe d'abord.
     if (recuperation) return false;
     // Un ordre « Ranger » non enregistré ne se jette pas : changer d'écran ferait `fermerReorganisation`.

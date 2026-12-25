@@ -143,11 +143,26 @@ describe('à l’écran (app.js)', () => {
   test('du carnet au coach pendant une séance : l’essentiel se demande à sa fin, jamais par-dessus le récap du groupe', () => {
     const jouer = (ecran) => new Function('ecranCourant', 'n', 'function ouvrirQuestionnaireSiDu() { n.push(1); }\n' + fonction('demanderLEssentielApresLaSeance') + '\ndemanderLEssentielApresLaSeance(); return n.length;')(ecran, []);
     expect(['liste', 'saisie', 'groupe', 'seance'].map(jouer)).toEqual([1, 1, 0, 0]);
-    // Les trois fins : terminée, activité sans récap, abandonnée. Toujours une fois la séance rangée.
+    // L'activité sans récap et l'abandon : tout de suite. « Terminer » : après le toast ou le récap, jamais dans son geste (la question le faisait disparaître).
     const fin = fonction('terminerSeance');
-    expect(fin.split('demanderLEssentielApresLaSeance()')).toHaveLength(3);
-    expect(fin.indexOf('seance = null')).toBeLessThan(fin.indexOf('demanderLEssentielApresLaSeance()'));
-    expect(source.split('demanderLEssentielApresLaSeance();')).toHaveLength(4);
+    expect(fin.split('demanderLEssentielApresLaSeance()')).toHaveLength(2);
+    expect(fin.indexOf('demanderLEssentielApresLaSeance()')).toBeLessThan(fin.indexOf('montrerToastRecap('));
+    expect(fonction('fermerRecap')).toMatch(/oublierRecap\(\);[\s\S]*apresRecapDeSeance\(\);\s*demanderLEssentielApresLaSeance\(\);/);
+  });
+  test('le toast « Séance enregistrée » passé, la question vient ; quitté avant, son délai ne la pose plus', () => {
+    jest.useFakeTimers();
+    const jouer = (gardee, quitte) => {
+      const n = [];
+      const cacher = new Function('Rendu', '$', 'mesurerBarres', 'n', 'gardee', 'quitte', 'var toastRecap = null, DELAI_TOAST_RECAP_MS = 30000; function rendreToastRecap() {} function demanderLEssentielApresLaSeance() { n.push(toastRecap); }\n'
+        + fonction('montrerToastRecap') + '\n' + fonction('cacherToastRecap') + '\nmontrerToastRecap({}, null, gardee, []); if (quitte) cacherToastRecap();');
+      cacher(null, null, null, n, gardee, quitte);
+      jest.advanceTimersByTime(29000); const avant = n.length;
+      jest.advanceTimersByTime(2000);
+      return [avant, n];
+    };
+    [true, false].forEach((gardee) => expect(jouer(gardee, false)).toEqual([0, [null]]));
+    expect(jouer(true, true)).toEqual([0, []]);
+    jest.useRealTimers();
   });
   test('⚠️ l’accueil : les questions, puis le programme de l’inscription, puis « Tu veux en faire un programme ? » ; son « oui » pose d’abord les questions passées', () => {
     const jouer = (o) => {

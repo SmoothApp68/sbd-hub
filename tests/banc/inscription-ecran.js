@@ -8,6 +8,7 @@
 //   E  Calisthénie, « L'affiner d'abord » ;
 //   F  un compte d'avant (sans marque) : rien ne s'ouvre ;
 //   H  deux touchers de suite : le second ne passe pas l'écran qui arrive ;
+//   I  le coach allumé pendant une séance : la question vient après elle, le récap lu ;
 //   G  le retour du téléphone : jamais dehors, jamais une réponse perdue.
 //
 //   node tests/banc/inscription-ecran.js          CAPTURES=<dossier> · SEULEMENT=AD · LARGEUR=360
@@ -163,6 +164,33 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
     await b.ouvrir(); await b.page.waitForTimeout(3000);
     verifier((await b.etat()).vue === 'vue-liste', 'rouverte : l’accueil, plus rien à répondre');
   });
+
+  scenario('I. Le coach allumé pendant une séance', async (b, page) => {
+    const verifier = b.verifier;
+    await b.attendre((x) => x.vue === 'vue-liste', 'accueil');
+    await page.locator('#vue-liste button', { hasText: /^séance libre$/i }).first().click();
+    await page.locator('#catalogue input').first().fill('squat');
+    await page.locator('#catalogue').getByText(/squat \(barre\)/i).last().click(); await page.waitForTimeout(500);
+    if (await page.locator('#catalogue').isVisible()) await page.locator('#catalogue .fermer').first().click().catch(() => {});
+    const l = page.locator('#vue-seance .ligne-serie').filter({ has: page.locator('.ok-serie:not(.cochee)') }).first(), ch = l.locator('input:visible');
+    for (let k = 0; k < Math.min(2, await ch.count()); k++) await ch.nth(k).fill(k ? '8' : '40');
+    await l.locator('.ok-serie').click(); await page.waitForTimeout(1200);
+    await page.goto(base + '/profil', { waitUntil: 'load' });
+    await page.locator('button', { hasText: /progresser/i }).first().evaluate((x) => x.click()); await page.waitForTimeout(1000);
+    await page.goto(base + '/en-cours', { waitUntil: 'load' }); await b.attendre((x) => x.vue === 'vue-seance', 'la séance reprise');
+    verifier((await b.etat()).vue === 'vue-seance', 'jamais par-dessus la séance');
+    await page.locator('#btn-terminer-bas, #vue-seance button:has-text("Terminer")').first().click();
+    const en = page.locator('button', { hasText: 'Enregistrer la séance' }).first();
+    await en.click(); await page.waitForTimeout(1500);
+    const toast = page.locator('#toast-recap');
+    const e = await b.etat();
+    verifier(e.vue === 'vue-liste' && await toast.isVisible() && /Voir le récap/.test(await toast.innerText()), '« Voir le récap » reste à lire, la question attend', e);
+    await toast.locator('button').first().click(); await b.attendre((x) => x.vue === 'vue-recap', 'le récap');
+    await page.waitForTimeout(600);
+    verifier((await b.etat()).vue === 'vue-recap', 'le récap se lit en entier');
+    await page.evaluate(() => { const x = Array.from(document.querySelectorAll('#vue-recap button')).find((y) => /^fermer$/i.test((y.textContent || y.getAttribute('aria-label') || '').trim())); if (x) x.click(); else history.back(); });
+    verifier((await b.attendre((x) => !!x.ecran, 'la question')).ecran === 'but', 'le récap refermé, l’essentiel se demande');
+  }, Object.assign({}, NEUF, { sexe: 'homme', date_naissance: '1990-01-01', intention: 'entretien', cartes_semaine: { inscription: { ou: 'carnet' } } }));
 
   scenario('H. Deux touchers de suite sur « Continuer »', async (b, page) => {
     const verifier = b.verifier;

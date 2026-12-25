@@ -55,7 +55,7 @@ function bac(options) {
     Cache: { peutEnvoyer: () => true }, userId: () => (o.sansCompte ? null : 'u1'),
     profil: o.profil === undefined ? { id: 'u1', questionnaire_fait_le: null, cartes_semaine: NEUF } : o.profil,
     seance: o.seance || null,
-    voileOuvert: o.voile || null,
+    voileOuvert: o.voile || null, toastRecap: o.toastRecap || null, recap: o.recap || null,
     // 70 — la feuille d'un lien de récupération tient le questionnaire derrière elle (`o.recuperation`).
     recuperation: o.recuperation || null, ecranCourant: null, invitation: null, noteProfil: null, refusProfil: null,
     modeModifier: !!o.ranger,
@@ -162,6 +162,14 @@ describe('60-2a — QUAND il s’ouvre de lui-même', () => {
     expect(bac({ sansCompte: true }).appel('ouvrirQuestionnaireSiDu()')).toBe(false);
   });
 
+  test('la fin d’une séance se lit d’abord : ni par-dessus « Séance enregistrée » (ou « sauvegarde impossible »), ni par-dessus le récap', () => {
+    [{ toastRecap: { gardee: true } }, { toastRecap: { gardee: false } }, { recap: { seance: {} } }].forEach((o) => {
+      const b = bac(o);
+      expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(false);
+      vm.runInContext('toastRecap = null; recap = null;', b.ctx);
+      expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(true);
+    });
+  });
   test('déjà ouvert : un second appel ne rouvre pas et ne remet pas à zéro', () => {
     const b = bac();
     b.appel('ouvrirQuestionnaireSiDu()');

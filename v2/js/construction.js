@@ -650,8 +650,8 @@
     });
 
     // I313 — jamais de superset sur le squat ni le développé couché (les autres paires : V7 à V10 existants).
-    routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l) {
-      if (l.groupe_superset !== null && l.groupe_superset !== undefined && G.PLACES_SEULES.indexOf(l.motif) >= 0)
+    routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l, k, lignes) {
+      if (l.groupe_superset !== null && l.groupe_superset !== undefined && G.tientUnePlaceSeule(lignes, k))
         pousse('I313', 'bloquant', 'S', l.exercise_slug + ' est en superset.', { routine: rt.nom });
     }); });
 

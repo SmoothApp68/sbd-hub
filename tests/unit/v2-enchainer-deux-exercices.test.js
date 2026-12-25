@@ -128,6 +128,17 @@ describe('ce que le contradicteur a trouvé (25/12/2026)', () => {
     expect(paires('developpe_couche_incline_barre')).toEqual([]);
     expect(paires('developpe_couche_incline_haltere')).toEqual([['developpe_couche_incline_haltere', 'rowing_haltere']]);
   });
+  test('⚠️ DISCRIMINANT — la place du couché, c\'est le premier de la séance : le couché aux haltères après la barre s\'enchaîne avec le rowing ; sans la barre avant lui, il se fait seul', () => {
+    const paires = (slugs) => {
+      const routines = [{ nom: 'Haut', exercices: slugs.map((s) => ({ exercise_slug: s, motif: s.startsWith('developpe_couche') ? 'couche' : s === 'squat_barre' ? 'squat' : null, series: 3, reps: 10, groupe_superset: null })) }];
+      const sortie = G.associer({ routines, structures: routines.map(structureDe), cible_min: 20, catalogue: cat, supersets: null, refus_paires: [], refus_stables: [] }).routines;
+      return [G.pairesDuCoach(sortie).map((p) => [p.a, p.b]), C.valider(sortie, { catalogue: cat }).filter((f) => f.id === 'I313').length];
+    };
+    expect(paires(['developpe_couche_barre', 'rowing_poulie_assis', 'developpe_couche_haltere'])).toEqual([[['rowing_poulie_assis', 'developpe_couche_haltere']], 0]);
+    expect(paires(['squat_barre', 'rowing_poulie_assis', 'developpe_couche_haltere'])).toEqual([[], 0]);
+    // Le second couché ne remonte pas devant le premier.
+    expect(paires(['squat_barre', 'rowing_poulie_assis', 'developpe_couche_barre', 'developpe_couche_haltere'])).toEqual([[], 0]);
+  });
   test('« Remettre » : le second exercice revient juste après le premier, même quand la séance a été construite sans la paire', () => {
     const l = (exercise_slug) => ({ exercise_slug, series: 3, groupe_superset: null });
     const rts = [{ nom: 'Haut', exercices: [l('curl_biceps_haltere'), l('elevation_laterale_haltere'), l('extension_triceps_poulie_haute')] }];

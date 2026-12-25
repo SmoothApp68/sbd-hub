@@ -32,7 +32,7 @@
  {
   "nom": "ench-place-du-couche",
   "fichier": "v2/js/generateur.js",
-  "ancien": "!contient(PLACES_SEULES, x.motif) && ",
+  "ancien": "!tientUnePlaceSeule(lignes, k) && ",
   "nouveau": "",
   "banc": "aucun",
   "unitaires": [
@@ -73,8 +73,8 @@
  {
   "nom": "ench-gros-a-la-barre",
   "fichier": "v2/js/generateur.js",
-  "ancien": "!grosALaBarre(s, cat) && !contient(PLACES_SEULES, x.motif)",
-  "nouveau": "!estBarreLourde(s, cat) && !contient(PLACES_SEULES, x.motif)",
+  "ancien": "!grosALaBarre(s, cat) && !tientUnePlaceSeule(lignes, k)",
+  "nouveau": "!estBarreLourde(s, cat) && !tientUnePlaceSeule(lignes, k)",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-enchainer-deux-exercices.test.js"

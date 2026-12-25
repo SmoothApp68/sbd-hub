@@ -2216,6 +2216,12 @@
   // 25/12/2026 — les deux places qui ne s'enchaînent jamais, à la barre, aux haltères ou à la machine : le squat et le développé couché, les deux gros mouvements que les coachs lus
   // laissent seuls (contrôle I313, `Construction.valider`, qui lit la même liste).
   var PLACES_SEULES = ['squat', 'couche'];
+  // La place, c'est le PREMIER exercice de ce mouvement dans la séance. Un second (le couché aux haltères après le couché à la barre) est un exercice de complément : il peut
+  // s'enchaîner. `rang` : où la ligne se tiendrait (absent : là où elle est).
+  function tientUnePlaceSeule(lignes, k, rang) {
+    var motif = lignes[k].motif, avant = lignes.slice(0, rang === undefined ? k : rang);
+    return contient(PLACES_SEULES, motif) && !avant.some(function (l, i) { return i !== k && l.motif === motif; });
+  }
 
   // Q41 (Aurélien, 16/12) — deux postes souvent côte à côte en salle : les poulies. Une convention de salle, jamais une règle d'entraînement : elle
   // départage seulement des paires d'antagonistes d'économie égale, et la personne sépare la paire si sa salle est faite autrement.
@@ -2257,7 +2263,7 @@
   // permise qui économise le plus (le premier membre perd son repos, `séries × (repos − repos du superset)`), à
   // égalité la plus proche, puis la plus haute ; le second membre remonte juste après le premier. Permise : deux
   // antagonistes de même classe, ni le premier exercice ni le premier polyarticulaire de la séance (son repos de
-  // 180 s), ni un gros mouvement à la barre (le développé incliné compris), ni la place du squat ou du couché (`PLACES_SEULES`), ni un exercice qui charge le bas du dos (V12), ni une habileté, ni une sortie, mesurés en charge × reps ou en reps, chacun dans une
+  // 180 s), ni un gros mouvement à la barre (le développé incliné compris), ni la place du squat ou du couché (`tientUnePlaceSeule`), ni un exercice qui charge le bas du dos (V12), ni une habileté, ni une sortie, mesurés en charge × reps ou en reps, chacun dans une
   // seule paire, aucun des deux dans une paire retirée (dans SA séance). Aucune : la séance reste telle quelle (le
   // raccourci joue ensuite, inchangé). Rend `{ routines (chaque ligne avec `groupe_superset`), journal }`.
   // 23/12/2026 — `supersets: 'oui'` (la personne l'a demandé à la création du programme, `profiles.supersets`) : mêmes paires permises, mais SANS
@@ -2304,7 +2310,7 @@
       var apte = function (k) {
         var x = lignes[k], s = x.exercise_slug, f = ficheDu(cat, s) || {};
         return k !== 0 && s !== premier && !refuse[r.nom + '\u0000' + s] && x.groupe_superset === null &&
-          !grosALaBarre(s, cat) && !contient(PLACES_SEULES, x.motif) && !chargeLeBasDuDos(s, cat) && !f.habilete && contient(MESURES_COMBLABLES, f.mesure) && Moteur.aDesMuscles(S[k]) &&
+          !grosALaBarre(s, cat) && !tientUnePlaceSeule(lignes, k) && !chargeLeBasDuDos(s, cat) && !f.habilete && contient(MESURES_COMBLABLES, f.mesure) && Moteur.aDesMuscles(S[k]) &&
           familleAntagoniste(s, cat) !== null && S[k].repos !== null && S[k].repos !== undefined;
       };
       var ecarteesDeLoin = 0;
@@ -2314,7 +2320,7 @@
           if (!apte(i)) continue;
           for (var j = i + 1; j < lignes.length; j++) {
             if (!apte(j)) continue;
-            if (!opposes(lignes[i].exercise_slug, lignes[j].exercise_slug, cat)) continue;
+            if (!opposes(lignes[i].exercise_slug, lignes[j].exercise_slug, cat) || tientUnePlaceSeule(lignes, j, i + 1)) continue;
             if (Moteur.estPolyarticulaire(S[i]) !== Moteur.estPolyarticulaire(S[j])) continue;
             var sep = separation(lignes[i].exercise_slug, lignes[j].exercise_slug);
             if (sep === 'separee' || sep === 'priorite') continue;
@@ -3258,7 +3264,7 @@
     formatsDe: formatsDe,
     formatChoisi: formatChoisi,
     // 66A — la relecture de la semaine (QUESTIONNAIRE-COACH-V2 §5 ter)
-    BARRES: BARRES, PLACES_SEULES: PLACES_SEULES,
+    BARRES: BARRES, tientUnePlaceSeule: tientUnePlaceSeule,
     // 108 (MOTEUR §10 bis) — la barre lourde, lue par « Ma salle » : une barre olympique n'est pas une barre fixe.
     estBarreLourde: estBarreLourde,
     SECHE_DEPASSEMENT: SECHE_DEPASSEMENT,

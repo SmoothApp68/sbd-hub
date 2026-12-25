@@ -22468,7 +22468,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // À 45 min, une paire ne suffit pas : la plus grosse économie d'abord (le rowing, 3 × (120 − 15) s), puis le curl
     // et l'extension (3 × (90 − 15) s) ; jamais le couché à la barre (premier, barre lourde).
     const paireHaut = 'Rowing Poulie Assis et développé Couché (Haltère) en superset dans Haut U66D : ≈ 5 min de moins.';
-    const paireBras = 'Curl Biceps (Haltère) et extension Triceps (Poulie Haute) en superset dans Haut U66D : ≈ 4 min de moins.';
+    const paireBras = 'Curl Biceps (Haltère) et extension Triceps (Poulie Haute) en superset dans Haut U66D : ≈ 3 min de moins.';   // sur le repos affiché, que le raccourci a pu réduire
     // 66D bis : le nombre d'un ajout est celui de la CARTE, après le raccourci (2 séries ajoutées, une coupée).
     const elev = 'Élévation Latérale (Haltère) 2 × 15 dans Haut U66D.';
     // 66D bis — chaque ligne d'ajout (« {exercice} {n} × {reps} dans {séance}. ») et de séries (« {exercice} : {de} →
@@ -22487,10 +22487,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       });
       return { ecarts, lues };
     };
-    ok('[R66D] « Ce que j’ai changé · 4 » : la reprise, l’ajout, puis les deux paires, au mot près ; chaque ligne avec « Retirer », 44 px au doigt',
-      ap.bloc === 'Ce que j’ai changé · 4' && JSON.stringify(ap.changements.map((l) => l.slice(0, 3))) ===
-        JSON.stringify([['Bas U66D revient.', 'Retirer', false], [elev, 'Retirer', false], [paireHaut, 'Retirer', false],
-          [paireBras, 'Retirer', false]]) &&
+    // 25/12/2026 — toute paire du coach a son bloc (« Enchaîner des exercices ») et « Les séparer », qu'elle vienne d'un « Oui » ou du manque de temps : elle n'est plus un « changement ».
+    const lignesDuDebut = JSON.stringify([['Bas U66D revient.', 'Retirer', false], [elev, 'Retirer', false], [paireHaut, 'Les séparer', false], [paireBras, 'Les séparer', false]]);
+    ok('[R66D] « Ce que j’ai changé · 2 » : la reprise et l’ajout, « Retirer » ; puis les deux paires du coach, au mot près, « Les séparer » ; 44 px au doigt',
+      ap.bloc === 'Ce que j’ai changé · 2' && JSON.stringify(ap.changements.map((l) => l.slice(0, 3))) === lignesDuDebut &&
         ap.changements.every((l) => l[3] >= 44), JSON.stringify([ap.bloc, ap.changements]));
     let coh = ecartsALaCarte(ap);
     ok('[R66D] 66D bis — ⚠️ DISCRIMINANT : chaque ligne d’ajout dit le nombre de séries de la carte (après le raccourci), jamais celui du journal',
@@ -22513,23 +22513,24 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[R66D] rien n’est écrit à l’ouverture (aucune routine, aucun écarté)',
       ROUTINES.length === 0 && !profilBase().exercices_ecartes, JSON.stringify([ROUTINES.length, profilBase().exercices_ecartes]));
 
-    // « Retirer » la paire : les deux exercices reviennent en séries classiques, la ligne passe à la fin, retirée.
+    // « Les séparer » : les deux exercices reviennent en séries classiques, la ligne passe à la fin, avec la raison (facultative) et « Remettre ».
     await geste(paireHaut);
     ap = await apercu();
-    ok('[R66D] « Retirer » la paire : ni le rowing ni le couché haltère dans une autre paire, la ligne « … en séries classiques. » à la fin, avec « Remettre » ; « · 3 »',
+    ok('[R66D] « Les séparer » : ni le rowing ni le couché haltère dans une autre paire, « … : séparés. » à la fin, avec « Remettre » ; toujours « · 2 »',
       JSON.stringify(ap.cartes[0].paires) === JSON.stringify([['Superset', 'Curl Biceps (Haltère)', 'Extension Triceps (Poulie Haute)']]) &&
-        ap.bloc === 'Ce que j’ai changé · 3' &&
+        ap.bloc === 'Ce que j’ai changé · 2' &&
         JSON.stringify(ap.changements.map((l) => l.slice(0, 3))) === JSON.stringify([['Bas U66D revient.', 'Retirer', false],
-          [elev, 'Retirer', false], [paireBras, 'Retirer', false],
-          ['Rowing Poulie Assis et développé Couché (Haltère) en séries classiques.', 'Remettre', true]]),
+          [elev, 'Retirer', false], [paireBras.replace('≈ 3 min', '≈ 2 min'), 'Les séparer', false],
+          ['Rowing Poulie Assis et développé Couché (Haltère) : séparés. Pourquoi ? C’est facultatif.', 'Pas envie', false],
+          ['Rowing Poulie Assis et développé Couché (Haltère) : séparés.', 'Remettre', true]]),
       JSON.stringify([ap.bloc, ap.changements, ap.cartes[0].paires]));
     coh = ecartsALaCarte(ap);
     ok('[R66D] 66D bis — après le recalcul aussi, chaque ligne d’ajout dit le nombre de la carte',
       coh.ecarts.length === 0, JSON.stringify(coh));
-    await geste('Rowing Poulie Assis et développé Couché (Haltère) en séries classiques.');
+    await geste('Rowing Poulie Assis et développé Couché (Haltère) : séparés.');
     ap = await apercu();
     ok('[R66D] « Remettre » : la paire revient, la ligne aussi',
-      ap.cartes[0].paires.length === 2 && ap.bloc === 'Ce que j’ai changé · 4', JSON.stringify([ap.bloc, ap.cartes[0].paires]));
+      ap.cartes[0].paires.length === 2 && JSON.stringify(ap.changements.map((l) => l.slice(0, 3))) === lignesDuDebut, JSON.stringify([ap.bloc, ap.cartes[0].paires]));
 
     // « Je n'en veux pas » sur le curl : le curl marteau prend sa place ; rien n'est écrit avant « Créer ».
     const k = ap.cartes[0].exos.findIndex((x) => x[0] === nomDe('curl_biceps_haltere'));
@@ -22549,7 +22550,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       ap.cartes.map((c) => c.nom).join('|') === 'Haut U66D' && ap.titre === '1 séance par semaine.' &&
         ap.cartes[0].exos.some((x) => x[0] === nomDe('curl_marteau_haltere')) &&
         !ap.cartes[0].exos.some((x) => x[0] === nomDe('curl_biceps_haltere')) &&
-        JSON.stringify(ap.changements[ap.changements.length - 1].slice(0, 3)) === JSON.stringify(['Bas U66D ne revient pas.', 'Remettre', true]),
+        JSON.stringify(ap.changements.filter((l) => l[1] !== 'Les séparer').pop().slice(0, 3)) === JSON.stringify(['Bas U66D ne revient pas.', 'Remettre', true]),
       JSON.stringify([ap.titre, ap.cartes.map((c) => c.exos.map((x) => x[0])), ap.changements]));
     await geste('Bas U66D ne revient pas.');
     ap = await apercu();

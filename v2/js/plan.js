@@ -4752,7 +4752,7 @@
         return;
       }
       if (!m.vie.fin.aujourdhui || mk === M.MARCHE_REPOS || phase === 'seche') return;
-      retrait = { marche: mk, raison: m.vie.raison, n: m.vie.raison === 'tour' ? m.vie.fin.compteur : m.vie.fin.compteur === null ? null : m.vie.fin.compteur - m.compteur,
+      retrait = { marche: mk, raison: m.vie.raison, n: m.vie.raison === 'tour' ? m.vie.fin.compteur : m.vie.n,
                   meilleur: meilleur, suite: !!(marche && marche.marche !== M.MARCHE_SILENCE) };
     });
     return essai || retrait || repos !== null ? { essai: essai, retrait: retrait, repos: repos } : null;

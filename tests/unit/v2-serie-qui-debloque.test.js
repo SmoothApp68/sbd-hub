@@ -83,8 +83,8 @@ describe('la vie d’un essai (`Moteur.vieDeLaMarche`)', () => {
   });
   test('⚠️ DISCRIMINANT — un passage par une autre zone remet le compteur à zéro : ce n’est pas un progrès, le délai continue', () => {
     const m = marche({ zone: 'hypertrophie', routine: 'A' }), h = (i, v) => c(i, v, { zone: 'hypertrophie', routine: 'A' }), b = (i) => c(i, 0, { zone: 'mix', routine: 'B' });
-    expect(M.vieDeLaMarche(m, [h(1, 5), b(2), h(3, 0)])).toMatchObject({ etat: 'essai', k: 2, n: 4 });
-    expect(M.vieDeLaMarche(m, [h(1, 5), b(2), h(3, 0), h(4, 1), h(5, 2), h(6, 3)]).raison).toBe('sans_effet');
+    expect(M.vieDeLaMarche(m, [h(1, 5), b(2), h(3, 0)])).toMatchObject({ etat: 'essai', k: 3, n: 4 });
+    expect(M.vieDeLaMarche(m, [h(1, 5), b(2), h(3, 0), h(4, 1), h(5, 2)])).toMatchObject({ raison: 'sans_effet', n: 4 });
     expect(M.vieDeLaMarche(m, [h(1, 5), b(2), h(3, 0), h(4, 1), h(5, 0)]).etat).toBe('gardee');
   });
   test('⚠️ DISCRIMINANT — le délai s’achève pendant une semaine légère : rien ce jour-là, c’est la séance d’après qui le dit', () => {

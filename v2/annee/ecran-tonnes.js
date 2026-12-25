@@ -47,9 +47,20 @@
   }
 
   // ── l'assemblage : FAITS.objet.n objets de FAITS.objet.disques disques (avions, tours, locomotives) ; ce qui reste commence le suivant, tout au fond.
-  //    Chaque genre d'objet a son fichier (avion.js, tour.js, locomotive.js) et s'inscrit dans ASSEMBLAGES : son plan, sa peinture, où chacun se place, comment il bouge.
-  //    Facultatif : ordre(n, k, p) (les places se remplissent par ordre croissant de cette valeur ; sans elle, un objet après l'autre), brume (les lambeaux de nuage ; brume.cartes(places) rend ceux que l'on place soi-même : [x, y, départ 0-1, taille]), lumieres (à partir de t = 10,8), tourne(p) (0, 1 ou -1 : le disque tourne sur son axe) et roule(t) (de combien), decor(K) et animer(t, K) (des pièces en plus).
+  //    Chaque genre d'objet a son fichier (avion.js, locomotive.js, tgv.js, ariane.js) et s'inscrit dans ASSEMBLAGES : son plan, sa peinture, où chacun se place, comment il bouge.
+  //    Facultatif : ordre(n, k, p) (les places se remplissent par ordre croissant de cette valeur ; sans elle, un objet après l'autre), brume (les lambeaux de nuage ; brume.cartes(places) rend ceux que l'on place soi-même : [x, y, départ 0-1, taille]), lumieres (à partir de t = 10,8), tourne(p) (0, 1 ou -1 : le disque tourne sur son axe) et roule(t) (de combien), creux ([x, y, z] : l'objet est creux ; moins d'une moitié d'objet en trop ne compte pas dans la phrase et voyage dans le premier, à ce décalage), voies (des rails), decor(K, places) et animer(t, K) (des pièces en plus).
   var OBJET = ASSEMBLAGES[FAITS.objet.genre], V = null, BR = Object.assign({ n: 28, large: 46, haut: -3.4, epais: 3.5, taille: 8, vitesse: .085, force: .6 }, OBJET.brume);
+  // les voies de ce qui roule : des rails d'acier et leurs traverses, qui sortent des nuages (un seul appel de dessin). `voies` : { x (une par voie), y, vitesse, dore (de quel z à quel z elles prennent la lumière du ciel), mat (facultatif : leur rugosité) }
+  var voie = null;
+  function poserLesVoies(K, v, R) {
+    var T = 110, X = v.x, n = X.length * (2 + T), M = new THREE.Matrix4(), c = new THREE.Color(), j = 0;
+    voie = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ metalness: .7, roughness: v.mat || .3, transparent: true }), n); voie.frustumCulled = false; voie.receiveShadow = true; voie.renderOrder = 1;
+    X.forEach(function (x) {
+      [-1, 1].forEach(function (s) { M.makeScale(.075, .10, 88); M.setPosition(x + s * 1.18 * R, v.y - .06, -29.5); voie.setMatrixAt(j, M); voie.setColorAt(j++, c.setRGB(.34, .31, .30)); });
+      for (var i = 0; i < T; i++) { var z = 14 - i * .8, f = Math.min(1, Math.max(0, (z - v.dore[0]) / (v.dore[1] - v.dore[0]))); M.makeScale(3.5 * R, .08, .20); M.setPosition(x, v.y - .15, z); voie.setMatrixAt(j, M); voie.setColorAt(j++, c.setRGB(.10 + .55 * f, .07 + .36 * f, .055 + .26 * f)); } });
+    voie.visible = false; K.scene.add(voie);
+  }
+  function roulerLesVoies(t, K, v) { var x = K.doux(K.part(t, 9.9, 11.2)) * (1 - K.doux(K.part(t, 14.1, 15))); voie.visible = x > .003; if (!x) return; voie.material.opacity = x; voie.position.set(0, 0, -(v.vitesse * t % .8)); }
   // qui va où : la place g (objet après objet) revient au disque n° placer(D)[g]
   function placer(D, plan) {
     if (!OBJET.ordre) return ordre; var c = new Float32Array(N), r = [], o = new Array(N), g; for (g = 0; g < N; g++) { c[g] = OBJET.ordre(Math.floor(g / D), g % D, plan[g % D]); r.push(g); }
@@ -57,7 +68,8 @@
   }
   function assembler() {
     preparer(); var f = Formes.vide(), D = FAITS.objet.disques, R = OBJET.echelle, plan = OBJET.construire(D), g = 0, n = Math.ceil(N / D), k, j, i;
-    V = { P: OBJET.ranger(n), n: n, D: D, l: new Float32Array(N * 3), q: new Float32Array(N * 4), i: placer(D, plan), roues: [] };
+    V = { P: OBJET.ranger(n), n: n, D: D, l: new Float32Array(N * 3), q: new Float32Array(N * 4), i: placer(D, plan), roues: [], dans: -1 };
+    var trop = N / D % 1; if (OBJET.creux && trop && trop < .5 && n > 1) { V.dans = n - 1; V.P[n - 1] = V.P[0].map(function (x, i) { return x + OBJET.creux[i]; }); }
     for (n = 0; n < V.n; n++) for (k = 0; k < D && g < N; k++, g++) { i = V.i[g]; var p = plan[k], c = OBJET.peindre(p, hasard(), n);
       Formes.poser(f, i, 0, 0, 0, p[3] * R, p[4], p[5], p[6], c[0], c[1]);
       for (j = 0; j < 3; j++) V.l[3 * i + j] = p[j] * R; for (j = 0; j < 4; j++) V.q[4 * i + j] = f.q[4 * i + j]; if (OBJET.tourne && (j = OBJET.tourne(p))) V.roues.push(i, j); }
@@ -66,7 +78,7 @@
   // chaque objet se déplace d'un bloc
   function bouger(f, t) {
     var p = f.p, q = f.q, D = V.D, g = 0, e = Math.max(0, Math.min(1, (t - 14.1) / 1.3)), serre = 1 - .62 * e * e * (3 - 2 * e);   // au départ pour l'écran suivant, la flotte se resserre : personne ne vient du bout du monde
-    for (var n = 0; n < V.n; n++) { var P = OBJET.bouger(V.P[n], n, t, E, serre); Q.setFromEuler(E);
+    for (var n = 0; n < V.n; n++) { var P = OBJET.bouger(V.P[n], n === V.dans ? 0 : n, t, E, serre); Q.setFromEuler(E);
       var X = Q.x, Yy = Q.y, Z = Q.z, W = Q.w, px = P[0], py = P[1], pz = P[2];
       for (var k = 0; k < D && g < N; k++, g++) { var i = V.i[g], a = 4 * i, l = 3 * i, x = V.l[l], y = V.l[l + 1], z = V.l[l + 2], tx = 2 * (Yy * z - Z * y), ty = 2 * (Z * x - X * z), tz = 2 * (X * y - Yy * x);
         p[a] = px + x + W * tx + Yy * tz - Z * ty; p[a + 1] = py + y + W * ty + Z * tx - X * tz; p[a + 2] = pz + z + W * tz + X * ty - Yy * tx;
@@ -103,10 +115,10 @@ Film.ecran({
     this.brume = new THREE.Mesh(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, f: { value: 0 }, n: { value: K.bruit } },
       vertexShader: 'attribute vec4 a;uniform float t;varying vec2 u;varying float e,h;void main(){float s=fract(a.z-t*' + BR.vitesse + ');vec3 c=vec3(a.x,a.y,16.-s*76.);u=position.xy*2.;h=a.z;vec4 m=viewMatrix*vec4(c,1.);e=smoothstep(0.,.12,s)*(1.-smoothstep(.75,1.,s))*smoothstep(3.,9.,-m.z);m.xy+=position.xy*vec2(a.w*1.7,a.w*.62);gl_Position=projectionMatrix*m;}',
       fragmentShader: 'uniform sampler2D n;uniform float f;varying vec2 u;varying float e,h;void main(){float r=1.-dot(u,u);if(r<=0.)discard;vec2 p=u*vec2(.030,.014)+h*7.;float b=texture2D(n,p).r*.55+texture2D(n,p*2.1).r*.3+texture2D(n,p*4.3).r*.15;float k=smoothstep(.32,.72,b*(.45+r*.75))*r;gl_FragColor=vec4(mix(vec3(.52,.36,.42),vec3(1.05,.72,.5),clamp(b*.8+u.y*.45,0.,1.)),k*e*f*' + BR.force + ');}' }));
-    this.brume.frustumCulled = false; this.brume.renderOrder = 5; K.scene.add(this.brume); if (OBJET.decor) OBJET.decor(K);
+    this.brume.frustumCulled = false; this.brume.renderOrder = 5; K.scene.add(this.brume); if (OBJET.voies) poserLesVoies(K, OBJET.voies, OBJET.echelle); if (OBJET.decor) OBJET.decor(K, V);
   },
   animer: function (t, K) {
-    if (OBJET.animer) OBJET.animer(t, K);
+    if (voie) roulerLesVoies(t, K, OBJET.voies); if (OBJET.animer) OBJET.animer(t, K);
     var jour = K.doux(K.part(t, 9.5, 10.8)) * (1 - K.part(t, 14.2, 15.8)), v = K.part(t, 5.8, 7.2) * (1 - K.part(t, 9.2, 10)); this.ciel.intensity = 1.15 * jour;
     this.souffle.visible = this.flaque.visible = v > .003; this.souffle.position.set(0, .5, 0); this.souffle.scale.set(7.5, 22, 1); this.souffle.rotation.y = Math.atan2(K.cam.position.x, K.cam.position.z); this.souffle.material.opacity = .32 * v * (1 + .12 * Math.sin(t * 9) * Math.sin(t * 5.3));
     var br = K.doux(K.part(t, 10, 11)) * (1 - K.part(t, 14.1, 14.9)); this.brume.visible = br > .003; this.brume.material.uniforms.t.value = t; this.brume.material.uniforms.f.value = br;

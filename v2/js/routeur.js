@@ -13,6 +13,7 @@
 //   /routine/nouvelle       créer une routine
 //   /routine/<uuid>         modifier une routine
 //   /saisie/relecture[/<dossier>]   « Le coach relit ta semaine » (66B) : un dossier, encodé ; sans dossier, rien
+//   /saisie/priorite        « Ta priorité » : où la personne en est, changer ou arrêter
 //   /progression            le SOMMAIRE des statistiques (sous l'onglet Profil)
 //   /progression/volume     le volume par muscle d'une semaine, et le radar
 //   /progression/poids      le poids de corps
@@ -114,6 +115,8 @@
   // (les routines sans dossier) ou « /saisie/relecture/<dossier> » (le nom du dossier, encodé : c'est un texte libre).
   // L'onglet S’entraîner reste allumé. Le routeur ne sait pas si le dossier existe : `app.js` le vérifie.
   var RELECTURE = 'relecture';
+  // 25/12/2026 — « Ta priorité », une vue sous Programme : « /saisie/priorite ».
+  var PRIORITE = 'priorite';
 
   // Les vues qui vivent SOUS Progression. Le chemin est « /progression/<clé> »
   // et l'onglet allumé reste Progression.
@@ -229,6 +232,7 @@
       return { vue: bouts[1], params: {} };
     }
 
+    if (bouts[0] === SAISIE && bouts[1] === PRIORITE && bouts.length === 2) return { vue: PRIORITE, params: {} };
     if (bouts[0] === SAISIE && bouts[1] === RELECTURE && (bouts.length === 2 || bouts.length === 3)) {
       if (bouts.length === 2) return { vue: RELECTURE, params: { dossier: null } };
       var dossier = null;
@@ -299,6 +303,7 @@
       if (p.neuve) return '/' + ROUTINE + '/' + ROUTINE_NEUVE;
       return p.id && RE_UUID.test(p.id) ? '/' + ROUTINE + '/' + p.id : '/' + SAISIE;
     }
+    if (vue === PRIORITE) return '/' + SAISIE + '/' + PRIORITE;
     if (vue === RELECTURE) {
       var d2 = p.dossier === null || p.dossier === undefined ? '' : String(p.dossier);
       return '/' + SAISIE + '/' + RELECTURE + (d2.trim() ? '/' + encodeURIComponent(d2) : '');
@@ -332,7 +337,7 @@
 
   function ongletDe(vue) {
     if (vue === SEMAINE || vue === SEANCE || vue === EXERCICE) return RACINE;
-    if (vue === ROUTINE || vue === RELECTURE || vue === EN_COURS) return SAISIE;
+    if (vue === ROUTINE || vue === RELECTURE || vue === PRIORITE || vue === EN_COURS) return SAISIE;
     if (vue === PROGRESSION || SOUS_PROGRESSION[vue]) return PROFIL;
     if (SOUS_PROFIL[vue]) return PROFIL;
     if (vue === JEU || SOUS_JEU[vue]) return PROFIL;
@@ -413,7 +418,7 @@
     SAISIE: SAISIE, EN_COURS: EN_COURS, PROGRESSION: PROGRESSION, PROFIL: PROFIL,
     INSCRIPTION: INSCRIPTION, EXERCICES: EXERCICES, IMPORT: IMPORT, REGLAGES: REGLAGES,
     ROUTINE: ROUTINE,
-    RELECTURE: RELECTURE,
+    RELECTURE: RELECTURE, PRIORITE: PRIORITE,
     EXERCICE: EXERCICE,
     EXO_HISTORIQUE: EXO_HISTORIQUE, EXO_COMMENT: EXO_COMMENT, ongletExercice: ongletExercice, ROUTINE_NEUVE: ROUTINE_NEUVE,
     VOLUME: VOLUME, POIDS: POIDS, MOIS: MOIS, RECORDS: RECORDS, PARCOURS: PARCOURS, BILANS: BILANS,

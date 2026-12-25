@@ -1452,6 +1452,7 @@
     if (!rec.length) return sortie;
     var M = Moteur(), V = Voix();
     var liste = series || [];
+    var corps = nombre(o.corps) || 0;   // 25/12/2026 — la part du corps d'un exercice lesté (`consigneDExercice`, `corps`) : tout se calcule corps compris, la charge dite est le lest
     var grosse = null, ligneGrosse = null;
     (lignes || []).forEach(function (l) {
       if (l.type !== 'travail') return;
@@ -1541,16 +1542,16 @@
     // 182 — la borne basse du départ est de 10 % pour la population protégée (65 ans et plus, débutant, Forme) et pour « Me ménager » : les prédicats existants.
     var departPrudent = o.protegee === true || M.prudence({ reglage: o.reglage }).menager === true;
     var lu = M.ecartDeRecul(precEcart, cible, M.ecartDeDepartDeRecul(grosseReps, margeGrosse, aujourdhui, departPrudent),
-      { bas: zoneDuJour ? zoneDuJour.bas : null, objectif: o.objectif || null, barre: !!(materiel && materiel.equipement === 'barre') });
+      { bas: zoneDuJour ? zoneDuJour.bas : null, objectif: o.objectif || null, barre: !!(materiel && materiel.equipement === 'barre'), corps: corps });
     // 24/12/2026 — une série longue (au-delà de la table des reps) part de la dernière faite (`prec.longues`), pas de la correction par pas.
     var longue = M.estSerieLongue(aujourdhui);
-    var correction = longue ? { valeur: 0, pas: [] } : M.correctionDeRecul(pool);
-    var repere = longue ? M.repereDeSerieLongue((prec && prec.longues) || pool, aujourdhui) : null;
+    var correction = longue ? { valeur: 0, pas: [] } : M.correctionDeRecul(pool, corps);
+    var repere = longue ? M.repereDeSerieLongue((prec && prec.longues) || pool, aujourdhui, corps) : null;
     var capM = V.capturer(function () {
       // Des reculs qui n'avaient pas plus de reps que la grosse série d'AVANT la décharge restent sur leur écart appris (193-1) : la ligne allégée a perdu des reps, pas eux.
       if (avantVise !== null && aujourdhui !== null && !(aujourdhui > avantVise)) return null;
       return M.reculSurLeMaxDuJour({ grosse: grosse, grosseReps: grosseReps, marge: margeGrosse, reps: aujourdhui, correction: correction.valeur, repere: repere,
-                            cran: cran, salle: salle, plafond: plafond });
+                            cran: cran, salle: salle, plafond: plafond, corps: corps });
     });
     var surMax = capM.texte;
     // 14/12/2026 — LES RECULS SUIVENT LA MESURE : le dernier recul fait, d'effort noté, qui reste sous ce que la table prévoyait (reps + réserve sous la visée + 2),
@@ -1566,12 +1567,12 @@
         if (vm === null || !(rm + mm < vm + M.RECUL_MARGE_VISEE)) break;
         var pm = longue ? M.pctDuMaxEnSerieLongue(rm, mm) : M.pctDuMax(rm, mm);
         if (pm === null) break;
-        mesure = { charge: cm, reps: rm, marge: mm, max: cm / (pm / 100), vise: vm };
+        mesure = { charge: cm, reps: rm, marge: mm, max: M.chargePortee(cm, corps) / (pm / 100), vise: vm };
       }
       if (mesure !== null) {
         var capMe = V.capturer(function () {
           return M.reculSurLeMaxDuJour({ grosse: grosse, grosseReps: grosseReps, marge: margeGrosse, reps: aujourdhui, correction: correction.valeur, repere: repere,
-                                         cran: cran, salle: salle, plafond: plafond, maxMesure: mesure.max, chargePrecedente: mesure.charge, visePrecedente: mesure.vise });
+                                         cran: cran, salle: salle, plafond: plafond, corps: corps, maxMesure: mesure.max, chargePrecedente: mesure.charge, visePrecedente: mesure.vise });
         });
         surMesure = capMe.texte;
         if (surMesure === null || surMesure.surMesure !== true || !(surMesure.charge < surMax.charge)) { mesure = null; surMesure = null; }
@@ -1579,7 +1580,7 @@
     }
     var capR = V.capturer(function () {
       return surMax !== null ? { charge: surMax.charge, ecart: surMax.ecart, vise: aujourdhui, phrase: null }
-        : M.reculDe({ grosse: grosse, ecart: lu.ecart, cran: cran, salle: salle, reps: aujourdhui });
+        : M.reculDe({ grosse: grosse, ecart: lu.ecart, cran: cran, salle: salle, reps: aujourdhui, corps: corps });
     });
     var d = capR.texte;
     var pourquoi = null, citesP = [];
@@ -1588,24 +1589,24 @@
       if (d.charge === null) return d.phrase;
       if (surMesure !== null) return M.phraseReculMesure(surMesure.charge);
       if (surMax !== null && repere !== null) return M.phraseSerieLongue(d.charge);
-      return surMax !== null ? M.phraseReculMaxDuJour(d.charge, surMax.pctDit) : M.phraseRecul(d.charge, d.ecart);
+      return surMax !== null ? M.phraseReculMaxDuJour(d.charge, surMax.pctDit, corps) : M.phraseRecul(d.charge, d.ecart, corps);
     });
     var phrase = capF.texte;
     if (d.charge !== null) {
       var capQ = V.capturer(function () {
         if (surMesure !== null) {
           return M.pourquoiReculMesure({ chargeFaite: mesure.charge, repsFaites: mesure.reps, marge: mesure.marge, max: Math.round(surMesure.max), reps: aujourdhui,
-                                         pct: surMesure.pct, charge: surMesure.charge, borne: surMesure.borne === true });
+                                         pct: surMesure.pct, charge: surMesure.charge, borne: surMesure.borne === true, corps: corps, petitLest: surMesure.petitLest === true });
         }
         if (surMax !== null && repere !== null) {
           return M.pourquoiSerieLongue({ grosse: grosse, grosseReps: grosseReps, reps: aujourdhui, charge: d.charge, repere: repere });
         }
         if (surMax !== null) {
           return M.pourquoiReculMaxDuJour({ longue: longue, grosse: grosse, grosseReps: grosseReps, marge: surMax.marge, max: Math.round(surMax.max), reps: aujourdhui,
-                                        pct: surMax.pct, charge: d.charge, correction: surMax.correction, pas: correction.pas });
+                                        pct: surMax.pct, charge: d.charge, correction: surMax.correction, pas: correction.pas, corps: corps, petitLest: surMax.petitLest === true });
         }
         return M.pourquoiRecul({ grosse: grosse, charge: d.charge, ecart: d.ecart, depart: lu.depart, sens: lu.sens, reel: lu.reel,
-                                 reps: lu.reps, cible: lu.cible, deduit: lu.deduit === true, grosseReps: grosseReps, marge: margeGrosse, vise: aujourdhui, prudent: departPrudent });
+                                 reps: lu.reps, cible: lu.cible, deduit: lu.deduit === true, grosseReps: grosseReps, marge: margeGrosse, vise: aujourdhui, prudent: departPrudent, corps: corps });
       });
       pourquoi = capQ.texte;
       citesP = capQ.citations;
@@ -1695,6 +1696,7 @@
       sortie.reculs.derniere = dernierPas;
       sortie.reculs.cran = cran === undefined ? null : cran;
       sortie.reculs.surSalle = !!salle;
+      sortie.reculs.corps = corps;
     }
     sortie.citations = { phrase: capF.citations, pourquoi: citesP, constat: citesC };
     return sortie;
@@ -2194,7 +2196,7 @@
     // se cale sur la dernière série de travail OU de recul.
     var rec = reculsDuPlan(r.lignes, series, consigne, materiel || null, reculPrec || null, {
       slug: base.slug, seance: seanceId === undefined ? null : seanceId, reglage: reglage === undefined ? null : reglage,
-      phase: phase, objectif: objectif, occurrence: base.occurrence || undefined, famille: famille || null, protegee: protegee === true, grosse: grosse
+      phase: phase, objectif: objectif, occurrence: base.occurrence || undefined, famille: famille || null, protegee: protegee === true, grosse: grosse, corps: nombre(c.corps) || 0
     });
     Object.keys(rec.paris).forEach(function (i) { r.paris[Number(i)] = rec.paris[i]; });
     var autour = chauffesEtDegressive(r.lignes, series, consigne, materiel || null);
@@ -5746,18 +5748,18 @@
         if (mg === null || mg < 0 || co === null || Math.abs(co) > M.RECUL_CORRECTION_MAX + 1e-9 || Math.abs(Math.round(co / M.RECUL_CORRECTION_PAS) * M.RECUL_CORRECTION_PAS - co) > 1e-6) {
           err('I82', 'la marge (' + mg + ') ou la correction (' + co + ') des reculs sort de ses bornes (± 10 %, par pas de 2,5 %)');
         } else if (!R.surSalle && !R.mesure) {
-          var attendu = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, repere: R.repere, plafond: R.plafond, cran: R.cran === null ? undefined : R.cran });
+          var attendu = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, repere: R.repere, plafond: R.plafond, cran: R.cran === null ? undefined : R.cran, corps: R.corps });
           if (attendu === null || attendu.charge !== c) err('I82', 'le recul à ' + c + ' kg n\u2019est pas celui de la table (' + (attendu === null ? 'aucun' : attendu.charge) + ' kg)');
         }
         if (R.mesure) {
           // 14/12/2026 — les reculs suivent la mesure d'un recul fait : le max est celui de CE recul, la charge ne baisse pas de plus de 7,5 % de sa charge.
           var pmv = M.pctDuMaxEnSerieLongue(R.mesure.reps, R.mesure.marge);
-          if (pmv === null || Math.abs(R.mesure.max - R.mesure.charge / (pmv / 100)) > 1e-6 || Math.abs(R.max_du_jour - R.mesure.max) > 0.5 + 1e-9) err('I82', 'le max d\u2019un recul qui suit la mesure (' + R.max_du_jour + ' kg) n\u2019est pas celui du recul fait');
+          if (pmv === null || Math.abs(R.mesure.max - M.chargePortee(R.mesure.charge, R.corps) / (pmv / 100)) > 1e-6 || Math.abs(R.max_du_jour - R.mesure.max) > 0.5 + 1e-9) err('I82', 'le max d\u2019un recul qui suit la mesure (' + R.max_du_jour + ' kg) n\u2019est pas celui du recul fait');
           else if (!R.surSalle) {
-            var attM = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, repere: R.repere, plafond: R.plafond, cran: R.cran === null ? undefined : R.cran, maxMesure: R.mesure.max, chargePrecedente: R.mesure.charge, visePrecedente: R.mesure.vise });
+            var attM = M.reculSurLeMaxDuJour({ grosse: g, grosseReps: gr, marge: mg, reps: vi, correction: co, repere: R.repere, plafond: R.plafond, cran: R.cran === null ? undefined : R.cran, corps: R.corps, maxMesure: R.mesure.max, chargePrecedente: R.mesure.charge, visePrecedente: R.mesure.vise });
             if (attM === null || attM.charge !== c) err('I82', 'le recul à ' + c + ' kg ne suit pas la mesure du recul fait (' + (attM === null ? 'aucun' : attM.charge) + ' kg)');
           }
-        } else if (Math.abs(R.max_du_jour - (g / (M.pctDuMaxEnSerieLongue(M.grosseSerieLue(gr, mg).reps, M.grosseSerieLue(gr, mg).marge) / 100))) > 0.5 + 1e-9) err('I82', 'le max du jour (' + R.max_du_jour + ' kg) n\u2019est pas celui de la grosse série');
+        } else if (Math.abs(R.max_du_jour - (M.chargePortee(g, R.corps) / (M.pctDuMaxEnSerieLongue(M.grosseSerieLue(gr, mg).reps, M.grosseSerieLue(gr, mg).marge) / 100))) > 0.5 + 1e-9) err('I82', 'le max du jour (' + R.max_du_jour + ' kg) n\u2019est pas celui de la grosse série');
       }
     }
     // I147 (266, MOTEUR §9.28) — LE DÉPART DE L'ÉCART : sans séance à reculs, l'écart est celui de la table des reps (`ecartDeDepartDeRecul`) ;
@@ -9610,8 +9612,8 @@
         var auCorps = sl ? sl.auCorps || null : null;
         if (auCorps !== null && /^(?:autant de reps propres que tu peux|une version plus facile|\d+ reps? ou plus|\d+ reps? par série|\d+ reps, pas plus)/.test(corps)) {
           var ouPlus = /^(\d+) reps? ou plus$/.exec(corps), parSerie = /^(\d+) reps? par série$/.exec(corps);
-          if (ouPlus && (auCorps.petitMax || Number(ouPlus[1]) !== nombre(sl.ligne && sl.ligne.vise) || auCorps.niveau >= auCorps.haut)) erreurs.push('I164' + nom + 'l’annonce dit ' + ouPlus[1] + ' reps ou plus, la ligne suivante en vise ' + (sl.ligne && sl.ligne.vise) + ' (niveau ' + auCorps.niveau + ', haut ' + auCorps.haut + ') : ' + t);
-          if (parSerie && (!auCorps.petitMax || Number(parSerie[1]) !== nombre(sl.ligne && sl.ligne.vise))) erreurs.push('I164' + nom + 'l’annonce dit ' + parSerie[1] + ' par série, la ligne suivante en vise ' + (sl.ligne && sl.ligne.vise) + ' : ' + t);
+          if (ouPlus && ((auCorps.petitMax && !auCorps.chemin) || Number(ouPlus[1]) !== nombre(sl.ligne && sl.ligne.vise) || auCorps.niveau >= auCorps.haut)) erreurs.push('I164' + nom + 'l’annonce dit ' + ouPlus[1] + ' reps ou plus, la ligne suivante en vise ' + (sl.ligne && sl.ligne.vise) + ' (niveau ' + auCorps.niveau + ', haut ' + auCorps.haut + ') : ' + t);
+          if (parSerie && (!auCorps.petitMax || (auCorps.chemin && !auCorps.reprise) || Number(parSerie[1]) !== nombre(sl.ligne && sl.ligne.vise))) erreurs.push('I164' + nom + 'l’annonce dit ' + parSerie[1] + ' par série, la ligne suivante en vise ' + (sl.ligne && sl.ligne.vise) + ' : ' + t);
           var auPlafond = /^(\d+) reps, pas plus$/.exec(corps);
           if (auPlafond && (!(auCorps.niveau > auCorps.plafond) || Number(auPlafond[1]) !== auCorps.plafond)) erreurs.push('I164' + nom + 'l’annonce dit ' + auPlafond[1] + ' reps, le plafond est à ' + auCorps.plafond + ' : ' + t);
           return;

@@ -379,7 +379,7 @@ describe('l’écran', () => {
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();
     vm.createContext(ctx);
-    vm.runInContext(['noterLaReponse', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
+    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
     ctx.rendreCoachDeLAccueil();
     return { noeud, ecrits, ctx };
   }

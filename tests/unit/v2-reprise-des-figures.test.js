@@ -504,7 +504,7 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();
     vm.createContext(ctx);
-    vm.runInContext(['noterLaReponse', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'figuresDuJour', 'accueilDesFigures', 'repondreAuxFigures', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
+    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'repriseDuJour', 'accueilDeLaReprise', 'repondreALaReprise', 'figuresDuJour', 'accueilDesFigures', 'repondreAuxFigures', 'rendreCoachDeLAccueil'].map(f).join('\n'), ctx);
     ctx.rendreCoachDeLAccueil();
     return { noeud, ecrits, ctx };
   }

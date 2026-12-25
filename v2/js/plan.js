@@ -9813,6 +9813,8 @@
       if (z && k.etat === 'silence' && k.raison === 'premiere_fois') {
         (x.lignes || []).forEach(function (l) {
           var pc = l && !l.validee && l.type !== 'chauffe' && l.prerempli ? nombre(l.prerempli.charge_kg) : null;
+          // Sur une machine au plateau lourd, rien n'est plus léger que le plateau vide : la personne qui refait une série à 0 après un zéro rep y reste.
+          if (pc === 0 && k.fondement.plateauVide) return;
           if (pc !== null && pc >= nombre(z.charge) - 1e-9) erreurs.push('I153' + nom + 'une ligne préremplie à ' + pc + ' kg, la charge qui vient d’échouer (calage)');
         });
       }

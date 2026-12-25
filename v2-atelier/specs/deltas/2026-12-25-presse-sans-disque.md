@@ -12,8 +12,11 @@ par-dessus ce poids. Et une série notée 0 se lisait « Poids du corps », sans
    recherche rouverte (« Sans disque la dernière fois : je pars de là »), 0 rep. Le moteur le sait par un drapeau du calcul (`plateauLourdEnCours`, lu sur `options.slug`) et deux lectures
    (`auPoidsDuCorps`, `estUneCharge`), le plan par `fondement.plateauVide`. Partout ailleurs, 0 reste le poids du corps (§9.17).
    Le premier disque se compte sur le poids du plateau (`Modele.PLATEAU_VIDE_KG`, 50 kg, convention prudente sous les 53 à 75,7 kg mesurés) : « Du plateau vide à 5 kg, son poids compris ».
+   **Sauf l'échauffement.** Une série à vide notée en travail à côté d'une charge bien plus lourde (0, 0, 100 kg, ou une dégressive finie à vide) ne vote pas : `analyser` lui applique les
+   75 % de toute chauffe (§4.2), le poids du plateau compris (50 > 0,75 × (50 + la plus lourde), donc jusqu'à 15 kg de disques).
 4. 0 s'y dit « Sans disque » (`Modele.nomsDuZero`, par le formateur `avecNoms`) : consigne, plan, journal, dernière fois, médaille. Dans la colonne « préc. », « 0×10 ».
-5. Trop dur à vide : le coach garde 0, il n'invente rien de plus léger (`chargeVoisine` : rien sous le plateau vide, jamais une charge négative, qui se lirait « Aide 5 kg »). 0 rep à vide : il ne propose plus de charge, la personne tape la sienne.
+5. Trop dur à vide : le coach garde 0, il n'invente rien de plus léger (`chargeVoisine` : rien sous le plateau vide, jamais une charge négative, qui se lirait « Aide 5 kg »). 0 rep à vide : il ne propose plus de charge, la personne tape la sienne (si elle
+   refait une série à 0, la ligne suivante reste à 0 : I153 l'admet, rien n'est plus léger).
 
 **Statut.** Le poids des plateaux est sourcé (fiches des fabricants et des salles, voir le delta de la fiche des machines). Commencer à vide est une pratique de coachs, pas une règle prouvée.
 

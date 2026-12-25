@@ -365,7 +365,10 @@
 
     // ── PASSE 1 — palier PROVISOIRE, sans aucune exclusion (§7.3) ──────────
     // Il ne sert qu'à situer la frontière de chauffe. Il ne sort pas d'ici.
-    var zeroCompte = !!(options && options.zeroCompte);
+    // Le plateau vide ne vote pas quand il n'est que l'échauffement de cette séance : les mêmes 75 % que toute chauffe (§4.2), son poids compris (`THModele.PLATEAU_VIDE_KG`).
+    // 0, 0, 100 kg : 100 est la charge de travail ; 0, 0, 5 kg : le plateau vide a fait le travail.
+    var vide = racine.THModele && racine.THModele.PLATEAU_VIDE_KG;
+    var zeroCompte = !!(options && options.zeroCompte) && vide > SEUIL_CHAUFFE_PROBABLE * (vide + plusLourde);
     var palierProvisoire = calculerPalier(travail, zeroCompte);
     var indexPalier = travail.length;
     if (uneAide) {

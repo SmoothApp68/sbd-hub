@@ -2936,7 +2936,9 @@
     if (!estUneCharge(Ch)) return base;
     if (base.etat === 'silence') {
       if (base.raison !== 'premiere_fois') return base;
-      return { etat: 'silence', raison: 'premiere_fois', fondement: { zeroRep: { charge: Ch, series: Z.zero.n } } };
+      var fZero = { zeroRep: { charge: Ch, series: Z.zero.n } };
+      if (plateauLourdEnCours) fZero.plateauVide = true;
+      return { etat: 'silence', raison: 'premiere_fois', fondement: fZero };
     }
     var salleDeclaree = opt.salle ? avecRallonge(opt.salle, opt.rallonge) : null;
     if (salleDElastiques(salleDeclaree)) return base;

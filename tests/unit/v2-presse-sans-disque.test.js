@@ -113,6 +113,26 @@ describe('les séances d’après', () => {
     const faites = [{ charge_kg: 0, reps: 12, ressenti: 'reste_10_plus' }];
     expect(M.reactionPour(k, faites, { cran: 2.5 }).message).toBeNull();
   });
+  test('⚠️ un échauffement à vide noté en séries de travail ne devient pas la charge : le pratiquant avancé garde la sienne', () => {
+    const avance = { debutant: false, anciennete: '3_a_5_ans' };
+    [[[0, 15, null], [0, 15, null], [100, 8, '2']], [[0, 15, null], [0, 12, null], [60, 10, null], [100, 8, '2']], [[100, 8, '2'], [50, 10, null], [0, 15, null], [0, 15, null]]].forEach((s) => {
+      const r = apres(PRESSE, [[[100, 8, '2'], [100, 8, '2']], s, s], avance);
+      expect([r.d.consigne.palier, r.d.consigne.ligne.charge, r.gris[0]]).toEqual([100, 100, 100]);
+      expect(sain(JSON.stringify([r.x.entete, r.x.donc]))).not.toMatch(/Sans disque/);
+      expect(r.erreurs).toEqual([]);
+    });
+  });
+  test('⚠️ la frontière : le plateau vide compte à côté d’un petit disque, plus à côté d’un gros', () => {
+    const P = require('../../v2/js/palier.js');
+    const palier = (kg) => P.analyser([0, 0, kg].map((c, i) => ({ charge_kg: c, reps: 10, rang: i + 1, type: 'normale' })), null, { mesure: 'charge_reps', charge: 'poids', zeroCompte: true }).palier;
+    expect([5, 15, 20, 100].map(palier)).toEqual([0, 0, 20, 100]);
+  });
+  test('⚠️ 0 rep à vide partout, puis 0 × 5 : rien n’est plus léger que le plateau vide, la garde l’admet', () => {
+    const passe = [jouer(PRESSE, [[0, 0, null], [0, 0, null], [0, 0, null]], 3, []).groupe];
+    const r = jouer(PRESSE, [[0, 5, '1']], 3, passe);
+    expect(r.gris[1]).toBe(0);
+    expect(r.erreurs).toEqual([]);
+  });
   test('après des disques, la charge trouvée se garde', () => {
     expect(apres(PRESSE, [VIDE, [[0, 12, '2'], [0, 12, '2'], [5, 10, '2']], [[5, 10, '2'], [5, 10, '2'], [5, 10, '2']]]).d.consigne.ligne.charge).toBe(5);
   });

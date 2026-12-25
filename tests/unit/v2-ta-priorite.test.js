@@ -344,7 +344,8 @@ describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () =>
     const jouer = (cedees, prio, liste) => {
       let vue, ecrit;
       const ctx = { seance: null, routines: [], Priorite: P, voileOuvert: null, profil: { priorites: prio }, Modele: window.THModele, $: () => null, fermerVoile() {}, ouvrirVoile() {}, jourDuJour: () => '2026-12-25',
-        Routines: { enService: (r) => r }, Profil: { prioritesDe: (p) => p.priorites, PRIORITES_MAX: 2, libelleDePriorite: (c) => c }, prioriteEnCours: () => ({ ops: [], cedees }),
+        Routines: { enService: (r) => r }, Profil: { prioritesDe: (p) => p.priorites, PRIORITES_MAX: 2, libelleDePriorite: (c) => c }, prioriteEnCours: () => ({ ops: [], cedees }), musclesEnCours: () => ({}), estUnMuscle: () => false, musclesQuiChangent: () => ({}), phraseDesManques: () => '',
+        poserLesMuscles: (r) => ({ routines: r, etat: {}, manques: [] }),
         lignesDesSeances: () => [], ecrituresDe: () => [], Rendu: { rendreFeuilleDePriorite: (_, v) => { vue = v; } }, ecrireLaPriorite: (c) => { ecrit = c; } };
       vm.runInNewContext(f + ';ouvrirLArretDeLaPriorite(' + JSON.stringify(liste) + ')', ctx);
       vue.surOui();
@@ -354,5 +355,74 @@ describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () =>
     expect(jouer(undefined, ['tractions'])).toEqual([[], null]);
     expect(jouer(['bras'], ['tractions', 'squat_barre'], ['pectoraux'])).toEqual([['pectoraux'], null]);   // la personne vient d'en choisir d'autres
     expect(jouer(['bras', 'epaules'], ['tractions', 'squat_barre'])[0]).toHaveLength(2);
+  });
+});
+
+describe('un muscle en priorité, dans les séances de la personne', () => {
+  const entree = (o) => Object.assign({ jours: 4, objectif: 'muscle', phase: 'maintien', materiel: 'salle', anciennete: 'plus_3_ans', faits: {}, ecartes: [], priorites: [] }, o);
+  const f = (o) => Object.assign(faits(), { entree: entree(), programme: ['Haut A', 'Bas A', 'Haut B', 'Bas B'], jour: '2026-12-26', tractions: [] }, o);
+  const changer = (rts, etat, voulu, o) => P.muscles(rts, etat, voulu, f(o));
+  const tout = (rts) => rts.map((r) => r.nom + ' : ' + dit(r.exercices).join(' | '));
+  const direct = (rts, z) => P.seriesDuMuscle(rts, z, cat);
+
+  test('deux séries de plus par semaine, sur ses exercices, et rien d’autre ne bouge', () => {
+    const m = changer(semaine(), {}, { ajouter: ['poitrine'] });
+    expect(m.manques).toEqual([]);
+    expect(direct(m.routines, 'poitrine') - direct(semaine(), 'poitrine')).toBe(2);
+    expect(m.etat.poitrine).toEqual(expect.objectContaining({ le: '2026-12-26', n: 6 }));
+    expect(dit(m.routines[0].exercices)).toContain('developpe_couche_haltere 9,9,9,9');
+    expect(m.routines[1]).toEqual(semaine()[1]);
+  });
+  test('⚠️ DISCRIMINANT — arrêter rend les séances d’avant, à la série près', () => {
+    ['poitrine', 'bras', 'epaules', 'dos', 'fessiers_ischios'].forEach((z) => {
+      const m = changer(semaine(), {}, { ajouter: [z] });
+      if (m.manques.length) return;
+      expect(tout(m.routines)).not.toEqual(tout(semaine()));
+      expect(tout(changer(m.routines, m.etat, { retirer: [z] }).routines)).toEqual(tout(semaine()));
+    });
+  });
+  test('⚠️ DISCRIMINANT — deux muscles puis l’un des deux s’arrête, dans un ordre ou dans l’autre : l’autre garde ses séries, et tout revient à la fin', () => {
+    [['bras', 'dos'], ['dos', 'bras']].forEach(([a, b]) => {
+      const un = changer(semaine(), {}, { ajouter: [a] }), deux = changer(un.routines, un.etat, { ajouter: [b] });
+      const gain = direct(deux.routines, b) - direct(un.routines, b);
+      const reste = changer(deux.routines, deux.etat, { retirer: [a] });
+      expect(Object.keys(reste.etat)).toEqual([b]);
+      expect(gain).toBeGreaterThan(0);
+      expect(tout(changer(reste.routines, reste.etat, { retirer: [b] }).routines)).toEqual(tout(semaine()));
+    });
+  });
+  test('⚠️ DISCRIMINANT — tractions et muscle ensemble, avec une durée qui coupe des séries : les deux arrêts, dans les deux ordres, rendent tout', () => {
+    const serre = { limiteS: 10, dureeDe: (ex) => ex.reduce((n, e) => n + e.series.length, 0) };
+    const t = P.changements(semaine(), Object.assign(faits(serre), { rang: 1 }));
+    const rts = semaine().map((r) => { const s = t.seances.find((x) => x.routine_id === r.id); return s ? Object.assign({}, r, { exercices: s.voulues }) : r; });
+    const chemin = t.seances.map((s) => s.op), dosees = P.AIDES.concat('tractions', 'traction_negative');
+    ['bras', 'poitrine', 'epaules'].forEach((z) => {
+      const m = changer(rts, {}, { ajouter: [z] }, Object.assign({ tractions: chemin, dosees }, serre));
+      if (m.manques.length) return;
+      expect(dit(m.routines[0].exercices)[0]).toBe('tractions 1,1,1');
+      // le muscle d'abord, puis les tractions
+      const a = changer(m.routines, m.etat, { retirer: [z] }, { tractions: m.tractions });
+      expect(tout(P.defaire(a.routines, a.tractions, []).routines)).toEqual(tout(semaine()));
+      // les tractions d'abord, puis le muscle
+      const d = P.defaire(m.routines, m.tractions, m.etat[z].ops);
+      expect(tout(P.defaire(d.routines, d.autres, []).routines)).toEqual(tout(semaine()));
+    });
+  });
+  test('ce que la personne a changé depuis reste', () => {
+    const m = changer(semaine(), {}, { ajouter: ['poitrine'] });
+    const change = m.routines.map((r) => Object.assign({}, r, { exercices: r.exercices.map((e) => (e.exercise_slug === 'developpe_couche_haltere' ? Object.assign({}, e, { series: e.series.slice(0, 2) }) : e)) }));
+    expect(tout(changer(change, m.etat, { retirer: ['poitrine'] }).routines)).toEqual(tout(change));
+  });
+  test('en sèche rien ne s’ajoute, et la phrase le dit', () => {
+    const m = changer(semaine(), {}, { ajouter: ['poitrine'] }, { entree: entree({ phase: 'seche' }) });
+    expect(m.manques).toEqual([{ zone: 'poitrine', cause: 'seche' }]);
+    expect(tout(m.routines)).toEqual(tout(semaine()));
+    expect(P.phraseDesManques([{ nom: 'Pectoraux', cause: 'seche' }])).toBe('Pectoraux\u00a0: en sèche, le coach garde tes séries et n’en ajoute pas.');
+  });
+  test('« en cours » se lit : un programme refait arrête ; un muscle laissé tel quel ne vaut que pour ce programme', () => {
+    const c = { ta_priorite_muscles: { bras: { le: 'x', n: 4, ops: [{ r: 'Haut A' }] }, dos: { non: 'Mon programme' } } };
+    expect(Object.keys(P.musclesEnCours(c, semaine()))).toEqual(['bras']);
+    expect(P.musclesEnCours(c, [])).toEqual({});
+    expect([P.musclesSansEffet(c, 'Mon programme'), P.musclesSansEffet(c, 'Autre')]).toEqual([['dos'], []]);
   });
 });

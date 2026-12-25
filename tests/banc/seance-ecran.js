@@ -17613,7 +17613,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       fp.ouverte && fp.titre === 'Ta priorité' && JSON.stringify(fp.groupes) === '["Un exercice","Un muscle"]' &&
         JSON.stringify(fp.coches) === '["squat_barre","developpe_couche_barre"]' &&
         fp.options.indexOf('aucune') >= 0 && fp.eteintes.length === fp.options.length - 1 - fp.coches.length &&
-        fp.aide === true && fp.aideTexte === 'Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut recevoir une série de plus jusqu’à ton plus haut volume, hors sèche. Les tractions changent tes séances : tu vois l’avant et l’après, puis tu décides.' &&
+        fp.aide === true && fp.aideTexte === 'Un muscle : environ deux séries de plus par semaine, sauf en sèche. Les tractions : un chemin jusqu’à six d’affilée. Tu vois tes séances avant et après, puis tu décides. Une barre est cochée d’office dans un programme.' &&
         JSON.stringify(fp.pied) === '["Annuler","Valider"]', JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="squat_barre"]');
     fp = await feuilleChoixP();

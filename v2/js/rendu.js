@@ -10073,28 +10073,32 @@
     return cible;
   }
 
-  // La page : `vue` = { titre, etapes: [{ titre, sous, etat }], faits: [{ libelle, avant, valeur }], note, surChanger }.
+  // La page : `vue` = { titre, parties: [{ titre, etapes: [{ titre, sous, etat }], faits: [{ libelle, avant, valeur }] }], surChanger }. Une partie par priorité.
   function rendrePriorite(cible, vue) {
     vider(cible);
     cible.appendChild(el('h1', 'rl-titre', vue.titre));
-    var chemin = el('ol', 'pt-etapes');
-    vue.etapes.forEach(function (e) {
-      var li = el('li', 'pt-' + e.etat);
-      li.appendChild(el('b', null, e.titre));
-      li.appendChild(el('span', null, e.sous));
-      chemin.appendChild(li);
+    vue.parties.forEach(function (p) {
+      cible.appendChild(el('h2', 'pt-partie', p.titre));
+      if (p.etapes.length) {
+        var chemin = el('ol', 'pt-etapes');
+        p.etapes.forEach(function (e) {
+          var li = el('li', 'pt-' + e.etat);
+          li.appendChild(el('b', null, e.titre));
+          li.appendChild(el('span', null, e.sous));
+          chemin.appendChild(li);
+        });
+        cible.appendChild(chemin);
+      }
+      var bloc = el('div', 'pt-faits');
+      bloc.appendChild(el('b', null, 'Depuis le début'));
+      p.faits.forEach(function (f) {
+        var li = el('div', 'pt-change');
+        li.appendChild(el('span', null, f.libelle));
+        li.appendChild(el('span', 'pt-valeur', f.avant ? f.avant + ' \u2192 ' + f.valeur : f.valeur));
+        bloc.appendChild(li);
+      });
+      cible.appendChild(bloc);
     });
-    cible.appendChild(chemin);
-    var bloc = el('div', 'pt-faits');
-    bloc.appendChild(el('b', null, 'Depuis le début'));
-    vue.faits.forEach(function (f) {
-      var li = el('div', 'pt-change');
-      li.appendChild(el('span', null, f.libelle));
-      li.appendChild(el('span', 'pt-valeur', f.avant ? f.avant + ' \u2192 ' + f.valeur : f.valeur));
-      bloc.appendChild(li);
-    });
-    if (vue.note) bloc.appendChild(el('p', 'feuille-aide', vue.note));
-    cible.appendChild(bloc);
     var b = el('button', 'discret bloc-large', 'Changer ou arrêter');
     b.type = 'button';
     b.addEventListener('click', vue.surChanger);

@@ -73,3 +73,7 @@ Mesuré en ligne sur un ordinateur : 1,6 s à la première ouverture, 0,7 s aux 
 
 Ce qui reste est le vrai calcul (une semaine entière par nombre de séances), encore sensible sur un téléphone. L'écran se dessine donc tout de suite avec les choix et « Le coach prépare
 ta séance… », puis les semaines se construisent une par une, entre deux dessins (`preparerLesSemaines`). Un autre choix, « Retour » ou la feuille fermée arrête la préparation.
+
+**Programme n'attend plus pour rien** (25/12/2026, trouvé en jouant les bancs de cette PR) : une lecture des routines lancée par un autre écran (l'accueil, le widget) ne
+redessinait que cet écran-là ; Programme, ouvert pendant ce temps, restait sur « Chargement… ». La lecture en cours est gardée (`lectureDesRoutines`) : Programme attend
+celle-là, sans en lancer une seconde, puis se redessine (`chargerSiBesoin`, seul chemin). Test : `tests/unit/v2-routines-copie-locale.test.js`.

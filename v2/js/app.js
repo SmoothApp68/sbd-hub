@@ -219,7 +219,7 @@
     jourDesAnnonces = null; bilanAAnnoncer = null; placeRepondue = false;   // la synchronisation du compte suivant cherche elle-même quoi annoncer
     journalDecide = false; remplissage = null; notesEnCours = {}; reponsesDeSaisie = {};
     // Les routines vivent en mémoire, pas dans le cache — mais elles appartiennent au compte.
-    routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; derniereLectureRoutines = 0; routinesDuTelephone = false;
+    routines = []; generationRoutines++; brouillon = null; etatRoutines = { code: 'jamais', message: '' }; lectureDesRoutines = null; derniereLectureRoutines = 0; routinesDuTelephone = false;
     // La séance en cours, la file, et leurs réveils (le repos, la durée, la tenue).
     seance = null; attente = []; chrono = null; arreterMinuteur(); arreterDuree(); tenue = null; arreterMinuteurTenue();
     seanceLue = false; fileLue = false; brouillonRetenu = false; profilEnvoiLu = false; grpFileLue = false;   // cette mémoire vide ne dit rien du disque : il se relit avant toute écriture
@@ -17896,7 +17896,10 @@
     return true;
   }
 
-  async function chargerRoutines() {
+  // La lecture en cours, gardée : qui arrive pendant qu'elle court l'attend, au lieu d'en lancer une autre ou de ne rien attendre.
+  var lectureDesRoutines = null;
+  function chargerRoutines() { lectureDesRoutines = lireLesRoutines(); return lectureDesRoutines; }
+  async function lireLesRoutines() {
     var etaientPretes = routinesPretes();
     etatRoutines = { code: 'charge', message: '' };
     // Sans routines, pas de « Démarrer » : attendre ici la vérification de la
@@ -18998,10 +19001,7 @@
   async function afficherSaisie() {
     allerA(Routeur.SAISIE, {});
     rendreSaisie();
-    if (etatRoutines.code === 'ok') return;   // déjà chargé : pas de requête de plus
-    await chargerRoutines();
-    if (vues.saisie.hidden) return;           // l'utilisateur est parti ailleurs
-    rendreSaisie();
+    return chargerSiBesoin();
   }
 
   // ── L'éditeur ────────────────────────────────────────────────────────────
@@ -27734,11 +27734,12 @@
     if (annoncer) annoncerLesBilans(userId(), null);
   }
 
-  // Une seule requête par session, sauf échec : revenir sur l'onglet ne
-  // redemande rien tant que la liste est bonne.
+  // Une seule requête par session, sauf échec : revenir sur l'onglet ne redemande rien tant que la liste est bonne.
+  // Une lecture déjà lancée par un autre écran (l'accueil, le widget…) ne redessine que CET écran-là : Programme l'attend et se redessine
+  // lui-même, sinon il restait sur « Chargement… » (25/12/2026).
   async function chargerSiBesoin() {
-    if (etatRoutines.code === 'ok' || etatRoutines.code === 'charge') return;
-    await chargerRoutines();
+    if (etatRoutines.code === 'ok') return;
+    await (etatRoutines.code === 'charge' && lectureDesRoutines || chargerRoutines());
     if (!vues.saisie.hidden) rendreSaisie();
   }
 

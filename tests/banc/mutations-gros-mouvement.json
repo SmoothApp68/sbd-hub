@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "gm-compte-les-muscles",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "|| articulationsDe(e).length >= 2);",
+  "nouveau": "|| true);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-gros-mouvement-deux-articulations.test.js"
+  ]
+ },
+ {
+  "nom": "gm-sans-grand-muscle",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "(musclesDe(e.prim).some(function (m) { return GRANDS_MUSCLES.indexOf(m) >= 0; }) || articulationsDe",
+  "nouveau": "(articulationsDe",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-gros-mouvement-deux-articulations.test.js"
+  ]
+ },
+ {
+  "nom": "gm-stabilisateurs-comptes",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "musclesDe(e.prim).concat(musclesDe(e.sec)).forEach(function (m) { (ARTICULATIONS_DES_MUSCLES",
+  "nouveau": "musclesDe(e.prim).concat(musclesDe(e.sec), musclesDe(e.stab)).forEach(function (m) { (ARTICULATIONS_DES_MUSCLES",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-gros-mouvement-deux-articulations.test.js"
+  ]
+ },
+ {
+  "nom": "gm-premiere-paire-gagne",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "|| (g === gain && paire >= 0 && c < communs)",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-gros-mouvement-deux-articulations.test.js"
+  ]
+ }
+]

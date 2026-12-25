@@ -139,3 +139,30 @@ describe('les phrases disent vrai', () => {
     expect(Profil.aideEntretien()).toMatch(/Ton programme suit ton but principal/);
   });
 });
+
+describe('un exercice ajouté a toujours ses reps', () => {
+  const CAS = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/cas-66c-generateur.json'), 'utf8'));
+  const ajouts = (r) => r.journal.filter((j) => j.type === 'exercice');
+  const base = CAS.cas.map((c) => Object.assign({ catalogue: CAS.catalogue }, c.entree)).find((e) => ajouts(G.completer(e)).length > 0);
+  const slug = ajouts(G.completer(base))[0].exercise_slug;
+  const sansHabitude = () => {
+    const reps = Object.assign({}, base.habitudes.reps);
+    delete reps[slug];
+    return Object.assign({}, base, { habitudes: Object.assign({}, base.habitudes, { reps }) });
+  };
+  const lignesDe = (r) => r.routines.flatMap((rt) => rt.exercices).filter((x) => x.exercise_slug === slug);
+  test('⚠️ DISCRIMINANT — absent des séances récentes : les reps de la dernière fois, jamais « 3 × null »', () => {
+    const r = G.completer(Object.assign(sansHabitude(), { repsDerniere: (x) => (x === slug ? 11 : null) }));
+    expect(lignesDe(r).map((x) => x.reps)).toEqual([11]);
+  });
+  test('aucune rep connue : l’exercice ne s’ajoute pas', () => {
+    expect(lignesDe(G.completer(sansHabitude()))).toEqual([]);
+  });
+  test('la dernière fois se lit sur tout l’historique, séries de travail seulement', () => {
+    const e = { seances: [{ id: 'a', debut: '2026-01-05T10:00:00Z' }, { id: 'b', debut: '2026-05-05T10:00:00Z' }], series: [
+      { session_id: 'b', exercise_slug: 'crunch', type_serie: 'echauffement', reps: 20 }, { session_id: 'b', exercise_slug: 'crunch', type_serie: 'travail', reps: 12 },
+      { session_id: 'a', exercise_slug: 'crunch', type_serie: 'travail', reps: 8 }] };
+    expect(global.THEquilibres.repsDeLaDerniereFois(e, 'crunch')).toBe(12);
+    expect(global.THEquilibres.repsDeLaDerniereFois(e, 'curl')).toBeNull();
+  });
+});

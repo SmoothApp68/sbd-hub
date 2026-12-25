@@ -21803,6 +21803,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await mesurer('récap du groupe');
     if (process.env.BANC_CAPTURES_INSOLITES) await page.screenshot({ path: path.join(process.env.BANC_CAPTURES_INSOLITES, '9-groupe.png'), fullPage: true });
     // 24/12/2026 — on ne sait qu'ici que quelqu'un d'autre s'est entraîné : « Haltère ego » s'y gagne, et sa blague s'y lit.
+    // La ligne part par la file, après l'affichage : la lire tout de suite rougissait au hasard (25/12/2026).
+    await attendreQue(async () => base.insolites.some((x) => x.cle === 'haltere_ego'));
     const ego = base.insolites.filter((x) => x.cle === 'haltere_ego');
     ok('[groupe] insolites — « Haltère ego » : gagné au récap du groupe, sa blague avant « Fermer », lu tout de suite, une seule ligne en base',
       /^Insolite\s*Haltère ego/.test(await texte('#groupe-corps .in-recap')) && ego.length === 1 && ego[0].lu === true &&

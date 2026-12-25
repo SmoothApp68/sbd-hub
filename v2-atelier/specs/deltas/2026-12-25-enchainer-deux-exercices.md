@@ -67,6 +67,9 @@ Un muscle en priorité (Muscle, Force et muscle, 2 à 5 séances, 30, 45 et 60 m
 
 « Oui » en perd parfois parce que la place du couché et le curl suivi de relevés suspendu ne s'enchaînent plus : le temps qu'ils gagnaient n'existait pas en salle.
 
+Programmes tirés de l'historique (5 semaines types, 3 buts, 30, 45 et 60 min) : avec « Oui », 18 sur 45 gardent plus de séries et 3 en perdent ; sans réponse, 42 ne changent pas et 3 en perdent (2 séries sur 38). Les six qui
+en perdent : un corps entier à 60 min, squat puis couché aux haltères. Ce couché est le gros couché du jour, il se fait seul.
+
 ## Reste
 
 - Fiche `extension_mollets` aux haltères : la prise (avant-bras) n'y est pas dite, le coach peut donc l'enchaîner avec des relevés de genoux suspendu. À compléter avec la prochaine mise à jour des fiches.

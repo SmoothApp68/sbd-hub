@@ -7030,8 +7030,8 @@
         if (propose !== p || p.minutes !== minutes || p.materiel !== materiel) return;
         var z = zones.filter(function (x) { return !p.semaines[cleDeSemaine(x, minutes)]; })[0];
         if (!z) return rendreSeanceProposee();
-        versionsEnMinutes(z, minutes);
-        preparerLesSemaines(zones);
+        // Une construction en panne laisse sa semaine vide : l'écran finit et le dit. L'erreur, elle, va au journal.
+        try { versionsEnMinutes(z, minutes); } catch (e) { p.semaines[cleDeSemaine(z, minutes)] = []; throw e; } finally { preparerLesSemaines(zones); }
       }, 0);
     });
   }

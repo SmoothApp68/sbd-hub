@@ -230,3 +230,16 @@ describe('une séance se construit avec ses seules fiches', () => {
     } finally { Ci.remplir = vrai; }
   });
 });
+
+test('une construction en panne ne laisse pas l’écran sur « Le coach prépare ta séance… » : il finit, et l’erreur remonte', () => {
+  const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const f = (nom) => app.match(new RegExp('^  function ' + nom + '\\b.*(?:\\}$|[\\s\\S]*?^  }$)', 'm'))[0];
+  const file = [], dessins = [], erreurs = [];
+  const propose = { minutes: 45, materiel: 'salle_complete', semaines: {} };
+  const preparer = new Function('propose', 'racine', 'setTimeout', 'versionsEnMinutes', 'rendreSeanceProposee', f('cleDeSemaine') + '\n' + f('preparerLesSemaines') + '; return preparerLesSemaines;')(
+    propose, { requestAnimationFrame: (g) => file.push(g) }, (g) => file.push(g),
+    (z) => { if (z.jours === 4) throw new Error('panne'); propose.semaines[[z.jours, z.avec, 45, 'salle_complete'].join('|')] = [{}]; }, () => dessins.push(Object.keys(propose.semaines).length));
+  preparer([{ jours: 4, avec: null }, { jours: 3, avec: null }]);
+  for (let n = 0; file.length && n < 50; n++) { try { file.shift()(); } catch (x) { erreurs.push(x.message); } }
+  expect([dessins, erreurs]).toEqual([[2], ['panne']]);
+});

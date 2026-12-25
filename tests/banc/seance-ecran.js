@@ -12063,7 +12063,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return c ? { iexo: c.getAttribute('data-iexo'), texte: c.querySelector('.pc-texte').textContent } : null;
     });
     ok('[U17] 0 — démonstration : la carte de la série de plus sur le 3e exercice',
-      !!d1 && d1.iexo === '2' && /^\S.*, pas encore plus en 4 séances\. On ajoute une série \?$/.test(esp(d1.texte)), JSON.stringify(d1));
+      !!d1 && d1.iexo === '2' && /^\S.* reste ton repère depuis 4 séances\. On ajoute une série \?$/.test(esp(d1.texte)), JSON.stringify(d1));
     const avant0 = await compter('.ligne-serie');
     await page.click('.proposition-serie .psp-oui');
     await attendre(1200);
@@ -12092,7 +12092,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const dit = await page.evaluate(() => Array.from(document.querySelectorAll('.legende-exo .retrait-titre, .legende-exo .retrait')).map((n) => n.textContent));
       ok('[U17] 0 bis — quatre séances avec elle, sans progrès : trois lignes, et « Je retire la série en plus. » avec sa raison',
         !!r.lignes && r.lignes.length === 3 && r.ajouteesEcran === 0 && r.plus === null && dit.length === 2 && dit[0] === 'Je retire la série en plus.' &&
-        /^25 kg × 12, pas encore plus en 4 séances\./.test(esp(dit[1])), JSON.stringify({ r, dit }));
+        /^4 séances après, ton repère reste 25 kg × 12\./.test(esp(dit[1])), JSON.stringify({ r, dit }));
       await abandonner();
       base.predictions = base.predictions.filter((l) => l.id !== '00000000-0000-5000-8000-000000000599');
       dernier.fondement.compteur = 4;
@@ -12107,7 +12107,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       a.phase === 'maintien' && a.compteur === 4 && a.place === true, JSON.stringify(a));
     ok('[U17] A — la carte de la série de plus sous l’exercice : la phrase, le détail, « Ajouter une série » / « Non merci »',
       a.marche === 'serie_de_plus' && !!a.carte &&
-      esp(a.carte.texte) === '25 kg × 12, pas encore plus en 4 séances. On ajoute une série ?' &&
+      esp(a.carte.texte) === '25 kg × 12 reste ton repère depuis 4 séances. On ajoute une série ?' &&
       /^Je la garde si tes reps montent, je la retire sinon\. (Environ \d+ min de plus|Ta séance passe à environ .+)\.$/.test(esp(a.carte.detail)) &&
       a.carte.oui === 'Ajouter une série' && a.carte.non === 'Non merci', JSON.stringify(a.carte));
     ok('[U17] A — avant la réponse : les 3 lignes de la routine, aucune en plus',

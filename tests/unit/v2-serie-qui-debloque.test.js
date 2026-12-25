@@ -254,9 +254,11 @@ describe('la série dans la séance', () => {
   test('gardée après un progrès : elle est là, et la phrase est un fait', () => {
     const { x } = decor({ i: 3, marches: [marche({ meilleur: avant })], histoire: suite([5, 0]), compteur: 1, meilleur: { palier: 27, niveau: 11 } });
     expect(x.essai).toMatchObject({ etat: 'gardee', marche: 'serie_de_plus' });
-    expect(esp(x.entete.plus)).toBe('10 reps, puis 11 depuis la série en plus. Je la garde tant que ça monte.');
+    expect(esp(x.entete.plus)).toBe('Ton repère : 10 reps, puis 11 depuis la série en plus. Je la garde tant que ça monte.');
+    // Le compteur dit un progrès que le repère ne montre pas : rien, plutôt que « Ça avance ».
+    expect(M.phraseDeLEssai({ marche: 'serie_de_plus', etat: 'gardee', avant, maintenant: avant })).toBeNull();
     const kg = decor({ i: 3, marches: [marche({ meilleur: avant })], histoire: suite([5, 0]), compteur: 1, meilleur: { palier: 29, niveau: 9 } }).x;
-    expect(esp(kg.entete.plus)).toBe('27 kg × 10, puis 29 kg × 9 depuis la série en plus. Je la garde tant que ça monte.');
+    expect(esp(kg.entete.plus)).toBe('Ton repère : 27 kg × 10, puis 29 kg × 9 depuis la série en plus. Je la garde tant que ça monte.');
   });
   test('⚠️ son tour fini : elle part, c’est dit une fois, et l’étape d’après se propose le jour même', () => {
     const repli = { palier: 25, niveau: 12, debut: '2026-08-20T10:00:00+00:00', reps: [12, 12, 12], ligne: [25, 12] };
@@ -265,7 +267,7 @@ describe('la série dans la séance', () => {
     expect(x.escalier.marche).toBe('repli');
     expect(x.consigne.serieDePlus).toBeUndefined();
     expect(T.lignesAAjouter(p)).toEqual([]);
-    expect(esp(x.retrait.titre + ' ' + x.retrait.gris)).toBe('Je retire la série en plus. 27 kg × 12, pas encore plus en 4 séances. On repart de 25 kg pour remonter.');
+    expect(esp(x.retrait.titre + ' ' + x.retrait.gris)).toBe('Je retire la série en plus. 27 kg × 12 reste ton repère depuis 4 séances. On repart de 25 kg pour remonter.');
     const apres = decor({ i: 7, marches: [marche()], histoire: suite([5, 0, 1, 2, 3, 4]), compteur: 5 }).x;
     expect([apres.retrait, apres.essai]).toEqual([null, null]);
   });
@@ -305,8 +307,8 @@ describe('la série dans la séance', () => {
 
 describe('les mots', () => {
   test('au poids du corps, des reps, jamais « à Poids du corps »', () => {
-    expect(esp(M.carteSerieDePlus({ palier: 0, niveau: 16 }, 4, null).phrase)).toBe('16 reps au poids du corps, pas encore plus en 4 séances. On ajoute une série ?');
-    expect(esp(M.phraseDuRetrait({ marche: 'serie_de_plus', raison: 'sans_effet', n: 4, meilleur: { palier: 0, niveau: 16 } }).gris)).toBe('16 reps au poids du corps, pas encore plus en 4 séances.');
+    expect(esp(M.carteSerieDePlus({ palier: 0, niveau: 16 }, 4, null).phrase)).toBe('16 reps au poids du corps reste ton repère depuis 4 séances. On ajoute une série ?');
+    expect(esp(M.phraseDuRetrait({ marche: 'serie_de_plus', raison: 'sans_effet', n: 4, meilleur: { palier: 0, niveau: 16 } }).gris)).toBe('4 séances après, ton repère reste 16 reps au poids du corps.');
   });
 });
 
@@ -331,7 +333,7 @@ describe('la carte du repos', () => {
   test('⚠️ DISCRIMINANT — le repos est court : sa carte passe avant la série', () => {
     const k = decor(court).x.escalier;
     expect(k.marche).toBe('repos');
-    expect(esp(k.carte.phrase)).toBe('27 kg × 12, pas encore plus en 4 séances. Et si tu te reposais plus ?');
+    expect(esp(k.carte.phrase)).toBe('27 kg × 12 reste ton repère depuis 4 séances. Et si tu te reposais plus ?');
     expect(esp(k.carte.detail)).toMatch(/^Ton repos est réglé sur 2 min\. D'une série validée à la suivante, il passe environ 1 min 10\./);
     expect(k.carte.non).toBe('Garder ce rythme');
   });

@@ -15,9 +15,9 @@ La série de plus, la dégressive et le repos plus long sont des ESSAIS. UNE fon
 | État | Quand | Ce que l'écran dit |
 |---|---|---|
 | à l'essai | pas encore de progrès, le délai court | « Série en plus : séance 2 sur 4. Ensuite, je la garde ou je la retire. » |
-| gardée | une rep ou un cran de mieux avec elle | « 10 reps, puis 11 depuis la série en plus. Je la garde tant que ça monte. » |
-| finie, sans effet | le délai est passé sans progrès | « Je retire la série en plus. 27 kg × 12, pas encore plus en 4 séances. » |
-| finie, a eu son tour | gardée, puis l'exercice cale de nouveau | « Je retire la série en plus. 27 kg × 13, pas encore plus en 4 séances. », et l'étape suivante le jour même |
+| gardée | une rep ou un cran de mieux avec elle | « Ton repère : 10 reps, puis 11 depuis la série en plus. Je la garde tant que ça monte. » |
+| finie, sans effet | le délai est passé sans progrès | « Je retire la série en plus. 4 séances après, ton repère reste 27 kg × 12. » |
+| finie, a eu son tour | gardée, puis l'exercice cale de nouveau | « Je retire la série en plus. 27 kg × 13 reste ton repère depuis 4 séances. », et l'étape suivante le jour même |
 | finie avant | voir plus bas | sa raison, une fois |
 
 - **Le délai** est le seuil de stagnation de la personne (`Moteur.seuilDeStagnation`), jamais un nombre à part. Il suit le seuil s'il monte.

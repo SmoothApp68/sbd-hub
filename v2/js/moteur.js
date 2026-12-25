@@ -12487,9 +12487,11 @@
     var a = x.avant, b = x.maintenant;
     var cA = cite(FAIT, { quoi: 'essai.avant' }), cB = cite(FAIT, { quoi: 'meilleur' });
     if (a && b && a.niveau !== null && b.niveau !== null && memeCharge(a.palier, b.palier) && b.niveau > a.niveau) {
-      return nombreFr(a.niveau, cite(FAIT, { quoi: 'essai.avant', champ: 'reps' })) + ' ' + Modele().uniteReps(a.niveau) + ', puis ' + nombreFr(b.niveau, cite(FAIT, { quoi: 'meilleur', champ: 'reps' })) + reste;
+      return 'Ton repère' + DEUX_POINTS + nombreFr(a.niveau, cite(FAIT, { quoi: 'essai.avant', champ: 'reps' })) + ' ' + Modele().uniteReps(a.niveau) + ', puis ' + nombreFr(b.niveau, cite(FAIT, { quoi: 'meilleur', champ: 'reps' })) + reste;
     }
-    if (a && b && a.niveau !== null && b.niveau !== null && b.palier > a.palier) return chargeEtReps(a, cA) + ', puis ' + chargeEtReps(b, cB) + reste;
+    if (a && b && a.niveau !== null && b.niveau !== null && b.palier > a.palier) return 'Ton repère' + DEUX_POINTS + chargeEtReps(a, cA) + ', puis ' + chargeEtReps(b, cB) + reste;
+    // Le compteur dit un progrès que le repère ne montre pas (deux routines qui changent de zone) : on ne dit rien plutôt qu'un fait faux.
+    if (a && b && a.niveau !== null && b.niveau !== null) return null;
     return 'Ça avance depuis ' + nom + '. Je la garde tant que ça monte.';
   }
   // Elle part : « Je retire la série en plus. », puis la raison. `o` : `{ marche, raison, n, meilleur, repli, suite }` (`suite` : le coach essaie autre chose aujourd'hui).
@@ -12499,7 +12501,9 @@
     var dit = !!m && m.niveau !== null && m.niveau !== undefined;
     var gris = null;
     if (x.raison === 'sans_effet' || x.raison === 'tour') {
-      gris = (dit ? pasEncoreMieux(m, x.n, 'retrait.n') : nombreFr(x.n, regle('retrait.n')) + ' séances sans progrès') + (x.raison === 'tour' && x.suite && !x.repli ? DEUX_POINTS + 'on essaie autre chose.' : '.');
+      var nS = nombreFr(x.n, regle('retrait.n')) + ' séances';
+      gris = (!dit ? nS + ' sans progrès' : x.raison === 'tour' ? repereDepuis(m, x.n, 'retrait.n')
+        : nS + ' après, ton repère reste ' + chargeEtReps(m, cite(FAIT, { quoi: 'meilleur' }))) + (x.raison === 'tour' && x.suite && !x.repli ? DEUX_POINTS + 'on essaie autre chose.' : '.');
     } else if (RAISONS_DU_RETRAIT[x.raison]) gris = RAISONS_DU_RETRAIT[x.raison];
     if (gris === null) return null;
     if (x.repli) gris += ' On repart de ' + Modele().charge(x.repli.palier, undefined, cite(FAIT, { quoi: 'repli' })) + ' pour remonter.';
@@ -12524,10 +12528,10 @@
     var propose = r !== null && r > 0 && !reposCourt(r, c, x.grand) ? r : c;
     return reposCourt(reel, propose, false) ? { reel: reel, regle: r !== null && r > 0 ? r : null, propose: propose } : null;
   }
-  // « 28 kg × 10, pas encore plus en 4 séances » : le début des cartes du repos et de la série de plus, et la raison d'un retrait. Le meilleur, jamais « 4 séances à 28 kg × 10 » : une
-  // séance plus légère ou plus courte compte aussi. `cle` : la source du nombre de séances.
-  function pasEncoreMieux(meilleur, n, cle) {
-    return chargeEtReps(meilleur, cite(FAIT, { quoi: 'meilleur' })) + ', pas encore plus en ' + nombreFr(n, regle(cle)) + ' séances';
+  // « 28 kg × 10 reste ton repère depuis 4 séances » : le début des cartes du repos et de la série de plus, et la raison d'un retrait. Le repère (le niveau de travail), jamais « 4 séances à
+  // 28 kg × 10 » ni « pas mieux que » : qui fait 12, 10, 9 a 10 pour repère, et une séance plus légère compte aussi. `cle` : la source du nombre de séances.
+  function repereDepuis(meilleur, n, cle) {
+    return chargeEtReps(meilleur, cite(FAIT, { quoi: 'meilleur' })) + ' reste ton repère depuis ' + nombreFr(n, regle(cle)) + ' séances';
   }
   // L'écart se lit d'une série VALIDÉE à la suivante, série comprise : la phrase dit ce qui est mesuré, jamais « tu te reposes N ».
   function carteDuRepos(meilleur, compteur, repos) {
@@ -12536,7 +12540,7 @@
     var arrondi = Math.max(5, Math.round(repos.reel / 5) * 5);
     return {
       type: MARCHE_REPOS, repos: repos.propose,
-      phrase: pasEncoreMieux(meilleur, compteur, 'compteur') + '. Et si tu te reposais plus ?',
+      phrase: repereDepuis(meilleur, compteur, 'compteur') + '. Et si tu te reposais plus ?',
       detail: (repos.regle !== null ? 'Ton repos est réglé sur ' + S(repos.regle) + '. ' : '') + 'D\'une série validée à la suivante, il passe environ ' + S(arrondi) + '.' +
         (repos.regle !== null && repos.regle !== repos.propose ? ' Je le règle sur ' + S(repos.propose) + '.' : ''),
       oui: 'Attendre ' + S(repos.propose), non: 'Garder ce rythme'
@@ -12560,13 +12564,13 @@
              pluriel: l.length > 1 || !l[0].sing, plusieurs: l.length > 1 };
   }
 
-  // LA CARTE DE LA SÉRIE DE PLUS, sous l'exercice : « 28 kg × 10, pas encore plus en 4 séances. On ajoute une série ? », ce qu'elle coûte en temps, et ce que le coach en fera.
+  // LA CARTE DE LA SÉRIE DE PLUS, sous l'exercice : « 28 kg × 10 reste ton repère depuis 4 séances. On ajoute une série ? », ce qu'elle coûte en temps, et ce que le coach en fera.
   // `temps` : `{ ajoute, seance }` en secondes (`seance` : la durée estimée avec elle, seulement si elle dépasse le temps choisi), ou `null`.
   function carteSerieDePlus(meilleur, compteur, temps) {
     if (!meilleur || meilleur.niveau === null || meilleur.niveau === undefined) return null;
     return {
       type: MARCHE_SERIE_DE_PLUS,
-      phrase: pasEncoreMieux(meilleur, compteur, 'compteur') + '. On ajoute une série ?',
+      phrase: repereDepuis(meilleur, compteur, 'compteur') + '. On ajoute une série ?',
       detail: 'Je la garde si tes reps montent, je la retire sinon.' + tempsDeLaMarche(temps),
       oui: 'Ajouter une série', non: 'Non merci'
     };

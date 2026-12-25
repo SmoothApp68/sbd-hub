@@ -12,8 +12,8 @@
 // Ce dossier est à la RACINE du dépôt, pas dans `v2/` : Cloudflare Pages cherche `functions/` à la racine du projet, et `v2/`
 // (le dossier publié) n'accepte que l'app (garde de publication, `tests/unit/v2-publication.test.js`).
 
-const URL_PAR_DEFAUT = 'https://swwygywahfdenyzotrce.supabase.co';
-const CLE_PAR_DEFAUT = 'sb_publishable_JDEEN5nMLQjvfWOX0UfBNw_R38Olz-T';
+export const URL_PAR_DEFAUT = 'https://swwygywahfdenyzotrce.supabase.co';
+export const CLE_PAR_DEFAUT = 'sb_publishable_JDEEN5nMLQjvfWOX0UfBNw_R38Olz-T';
 
 // `widget_lire` exige au moins 32 caractères ; un jeton plus long que 200 n'est pas un jeton de l'app (43 caractères).
 const LONGUEUR_MIN = 32;

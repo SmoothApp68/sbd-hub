@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- « L'affiche » dépliée (Repos.java) : lisible le téléphone posé au sol. L'exercice n'est écrit que lorsqu'il change ; les boutons sont ceux d'Android. -->
+<!-- « L'affiche » dépliée (Repos.java) : lisible le téléphone posé au sol. L'exercice n'est écrit que lorsqu'il change ; les boutons sont ceux d'Android. Le temps est en dp :
+     déjà énorme, agrandi encore il pousserait l'exercice hors de la carte. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    tools:ignore="SpUsage">
 
     <Chronometer
         android:id="@+id/repos_decompte"
@@ -14,7 +16,7 @@
         android:fontFeatureSettings="tnum"
         android:includeFontPadding="false"
         android:singleLine="true"
-        android:textSize="62sp"
+        android:textSize="62dp"
         android:textStyle="bold" />
 
     <ProgressBar

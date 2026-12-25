@@ -35,7 +35,7 @@ Après une coupure : 1 par série. Sur le chemin, pas d'étiquette de fourchette
 ## Où ça vit
 - Programme : une ligne sous le nom du programme, « Ta priorité : Tractions, vers 3 d'affilée ». Elle ouvre la page `/saisie/priorite` : les étapes 1, 3, 6, ce qui a bougé depuis le début, « Changer ou arrêter ».
 - Données : `profiles.cartes_semaine.ta_priorite`, `{ r:'oui', cle, le, n, ops }` ou `{ r:'tard', le }`. `ops` est le journal de ce qui a changé dans chaque routine. Aucune colonne, aucune migration.
-- « Arrêter » rejoue le journal à l'envers et ne touche pas ce que la personne a changé depuis. Il rend aussi les supersets, et garde un exercice présent deux fois.
+- « Arrêter » rejoue le journal à l'envers et ne touche pas ce que la personne a changé depuis. Il rend aussi les supersets, et garde un exercice présent deux fois. La priorité que les tractions avaient prise revient, s'il reste une place, et la feuille le dit.
 - Un programme refait, ou une séance du chemin supprimée, l'arrête de lui-même : le chemin est lu, jamais tenu à jour.
 
 ## Pas encore là

@@ -9,7 +9,7 @@ var Film = (function () {
   function h() { return N.h(); }
 
   // ── LE TEMPS ── l'entrée, un temps par mouvement, l'aube. Chaque mouvement porte ses heures : les coups des pièces brûlantes, les reps, le moment où tout saute.
-  var ENTREE = 3.7, CHOCS = [], CHAPITRES = [{ cle: 'depart', nom: 'Le départ', de: 0, photo: 1.6 }], ici = ENTREE;
+  var ENTREE = 3.7, SORTIE = .7, PAS_SORTIE = .13, CHOCS = [], CHAPITRES = [{ cle: 'depart', nom: 'Le départ', de: 0, photo: 1.6 }], ici = ENTREE;
   // au sol, la barre monte jusqu'à `haut` ; sur un support, elle descend de `profond` et remonte
   var PLACES = { sol: { y: 1.55, haut: 9.5 }, tete: { y: 1.55, haut: 20.5 }, banc: { y: 14.5, profond: 7.6 }, debout: { y: 14.5, profond: 6.8 }, traction: { y: 16 }, dips: { y: 11 }, tapis: { y: .2 } };
   M.forEach(function (m, k) {
@@ -17,7 +17,9 @@ var Film = (function () {
     m.x = -ECART * k; m.z = 0; m.p = p; m.reps = Math.max(1, m.reps || 1); m.coups = []; m.heures = [];
     if (m.gain === 'charge') {
       var n = m.genre === 'machine' ? 1 : m.genre === 'halteres' ? 1 : Math.max(1, m.chauds.length);
-      for (var i = 0; i < n; i++) m.coups.push(de + 1.25 + i * Math.min(.5, 1.5 / n));
+      // une barre qui se recharge : ce qui gêne sort d'abord (depart.js, `recharger`), et le premier disque n'arrive qu'ensuite
+      var sortent = m.genre === 'barre' && m.garde !== undefined ? m.froids.length - m.garde : 0, c0 = de + 1.25; if (sortent) { m.retrait = de + (k ? 1 : 1.15); c0 = m.retrait + SORTIE + PAS_SORTIE * (sortent - 1) + .85; }
+      for (var i = 0; i < n; i++) m.coups.push(c0 + i * Math.min(.5, 1.5 / n));
       m.leve = m.coups[n - 1] + (k ? 1.5 : 1.8); m.saute = m.leve + .12; m.heures = [m.leve + 1.05]; m.lache = m.leve + 2.1; fin = m.lache + 1.25;
     } else {
       // les reps se comptent : celles d'avant d'un bon pas, plus serré quand il y en a beaucoup ; celles qui sont gagnées, une à une ; la dernière, lente
@@ -110,12 +112,14 @@ var Film = (function () {
 
   // la barre et ses disques, au sol, au banc ou debout
   function laBarre(m, k) {
-    var B = N.barre(m.froids, m.gain === 'charge' ? m.chauds : [], { gel: 1, neige: 1, tour: .35, id: 'm' + k }), sol = surLaNeige(m), g = groupe(m), dernier = B.froids[0], date = null, d = m.froids[0], vap, r = dernier ? dernier.r : .5;
+    var B = N.barre(m.froids, m.gain === 'charge' ? m.chauds : [], { gel: 1, neige: 1, tour: .35, id: 'm' + k, garde: m.gain === 'charge' ? m.garde : undefined, revient: m.revient }), sol = surLaNeige(m), g = groupe(m), dernier = B.froids[0], date = null, d = m.froids[0], vap, r = Math.max.apply(null, [.5].concat(B.froids.concat(B.chauds).map(function (o) { return o.r; })));
     B.position.set(m.x, m.p.y, m.z); S.add(B); var bout = B.bout || 7.4;
     // les disques posent dans la neige : la barre est à la hauteur du plus grand, moins le creux
     var bas = sol ? Math.max(.75, r - .45) : m.p.y;
-    if (!k && sol && FAITS.jour && dernier && r >= 1.6) { var suiv = B.froids.filter(function (f) { return f.c === 1 && f.i === 1; })[0], r1 = suiv && suiv.r < r - .7 ? suiv.r + .02 : null; if (r1 || !suiv) { date = givreDate(r1 || .62, r - .07); date.position.x = dernier.x + dernier.ep / 2 + .012; B.add(date); } }
+    if (!k && sol && FAITS.jour && dernier && dernier.r >= 1.6 && (m.gain !== 'charge' || m.garde > 0)) { var suiv = B.froids.filter(function (f) { return f.c === 1 && f.i === 1; })[0], r1 = suiv && suiv.r < dernier.r - .7 ? suiv.r + .02 : null; if (r1 || !suiv) { date = givreDate(r1 || .62, dernier.r - .07); date.position.x = dernier.x + dernier.ep / 2 + .012; B.add(date); } }
     m.date = !!date;
+    // plus aucun gros disque pour la tenir pendant qu'on la recharge : deux cales
+    if (sol && m.gain === 'charge' && m.cales) { var ca = new THREE.Mesh(Objets.cales(bas), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .5, roughness: .5 })); ca.castShadow = ca.receiveShadow = true; ca.position.y = bas; g.add(ca); }
     if (sol) { [1, -1].forEach(function (c) { creux.push([m.x + c * 7.05, m.z, .5, r * .85, .5]); }); if (m.gain === 'charge') { fonte.push([m.x + bout + .7, m.z + .15, 2.5, k], [m.x - bout - .7, m.z + .15, 2.3, k]); } }
     else {
       [5.4, -5.4].forEach(function (x) { bloc(g, .75, 14.4, .75, x, 7.1, -.9); bloc(g, .5, .25, 1.3, x, 13.87, -.1); bloc(g, .5, .9, .22, x, 14.2, .5); neigeSur(g, x - .36, x + .36, 14.3, -.9, .36, .45, x); });
@@ -126,7 +130,7 @@ var Film = (function () {
     eclater(m, ou, sol && m.gain === 'charge' ? 1500 : 2200, m.saute, sol ? 9 : 10, sol ? 28 : 20);
     if (!sol || m.gain !== 'charge') { bouffees(m, ou, 70, m.saute, .06, 6); m.heures.slice(0, -1).slice(-12).forEach(function (q) { eclater(m, function () { var s = h() < .5 ? -1 : 1; return [s * (6.8 + 1.4 * h()), (sol ? bas : m.p.y) + 2 * h(), zb + (h() - .5) * 4]; }, 50, q, 2, 22, 1.5); }); }
     if (sol) { var ici2 = function () { return [(h() < .5 ? -1 : 1) * (7.3 + (h() - .5) * 1.6), .15, (h() - .5) * 2.4]; }; eclater(m, ici2, 1200, m.choc, 13, 38, 2.2); bouffees(m, ici2, 90, m.choc, .07, 6); }
-    m.coups.forEach(function (c, i) { var o = B.chauds[i * 2] || B.chauds[0]; etincelles(m, function () { var s = h() < .5 ? -1 : 1, a = h() * 6.28; return [s * (Math.abs(o.x) + .3), (sol ? bas : m.p.y) + Math.cos(a) * o.r, Math.sin(a) * o.r]; }, c); });
+    m.coups.forEach(function (c, i) { var o = B.chauds[i] || B.chauds[0]; etincelles(m, function () { var s = h() < .5 ? -1 : 1, a = h() * 6.28; return [s * (Math.abs(o.x) + .3), (sol ? bas : m.p.y) + Math.cos(a) * o.r, Math.sin(a) * o.r]; }, c); });
     if (m.gain === 'charge') { vap = vapeur(m, function () { return [(h() < .75 ? 1 : -1) * (bout + .1 + (h() - .4) * 1.3), (sol ? .2 : m.p.y - 1) + 1.4 * h(), (h() - .5) * 1.5]; }); }
     return function (t, A) {
       var b = saute(m, t), y, z = 0, f, c0 = m.coups[0];
@@ -136,7 +140,9 @@ var Film = (function () {
       B.caps.forEach(function (x) { x.visible = b < .3; }); gelDe(B.mats.concat(B.froids.map(function (x) { return x.m; })), lerp(1, .1, b));
       if (date) { date.material.opacity = 1 - part(t, m.saute - .02, m.saute + .1); date.visible = b < .95; }
       if (m.gain !== 'charge') return null;
-      B.chauds.forEach(function (o) { var H = m.coups[Math.min(o.i, m.coups.length - 1)], u = part(t, H - 1.05, H), e = 1 - Math.pow(u, 2.1), x = t > H ? .07 * Math.exp(-9 * (t - H)) * Math.abs(Math.sin(26 * (t - H))) : 0; o.T.visible = t > H - 1.05; o.T.position.x = o.x + o.c * (24 * e + x); o.T.rotation.x = o.i * 1.1 + 6 * e; o.m.gel.uChaud.value = braise(m, t, A); });
+      B.froids.forEach(function (o) { if (o.sort < 0) return; var u = part(t, m.retrait + PAS_SORTIE * o.sort, m.retrait + PAS_SORTIE * o.sort + SORTIE), x = 24 * u * u; o.T.visible = u < 1; o.T.position.x = o.x + o.c * x; o.T.rotation.x = .35 + o.i * .8 - 2 * u * u; });
+      B.caps.forEach(function (q) { if (q.f && q.f.sort >= 0) { q.visible = q.visible && q.f.T.visible; q.position.x = q.f.T.position.x - q.f.x; } });
+      B.chauds.forEach(function (o) { var H = m.coups[Math.min(o.i, m.coups.length - 1)], u = part(t, H - 1.05, H), e = 1 - Math.pow(u, 2.1), x = t > H ? .07 * Math.exp(-9 * (t - H)) * Math.abs(Math.sin(26 * (t - H))) : 0; o.T.visible = t > H - 1.05; o.T.position.x = o.x + o.c * (24 * e + x); o.T.rotation.x = o.i * 1.1 + 6 * e; if (!o.revient) o.m.gel.uChaud.value = braise(m, t, A); });
       B.colliers.forEach(function (o) { var H = m.coups[m.coups.length - 1], u = part(t, H + .15, H + .65); o.k.visible = u > 0; o.k.position.x = o.x + o.c * 9 * Math.pow(1 - u, 2); });
       vap.material.uniforms.f.value = .17 * part(t, c0, c0 + .6) * (1 - part(t, m.leve + .8, m.leve + 2)) * (1 - A);
       var u1 = Math.pow(part(t, c0 - 1.05, c0), 2.1); return { on: t > c0 - 1.05, x: m.x + bout + 1.4 + 24 * (1 - u1), y: y - .8, z: m.z + z + 2.2, x2: m.x - bout - 1.8 - 24 * (1 - u1), f: Math.pow(braise(m, t, A), 2), a: c0 };
@@ -272,11 +278,11 @@ var Film = (function () {
   function ecrire(t) {
     var P = [], u = LW / 100, vis = function (a, b) { return doux(part(t, a, a + .3)) * (1 - doux(part(t, b - .25, b))); };
     function mot(s, y, taille, gras, o, chaleur, ech, x) { if (s && o > .01) P.push([s, y, taille, gras, Math.round(o * 20) / 20, chaleur === undefined ? 1 : Math.round(chaleur * 20) / 20, Math.round((ech || 1) * 100) / 100, x || 0]); }
-    var o = vis(.7, 2.4); mot('Winter Arc', 34, 21, 1, o); if (!M[0].date && FAITS.jour) mot('Depuis le ' + FAITS.jour, 42, 5.4, 0, o);
+    var o = vis(.7, 2.4); mot('Winter Arc', 34, 21, 1, o); if (!M[0].date && FAITS.jour) mot('Départ le ' + FAITS.jour, 42, 5.4, 0, o);
     M.forEach(function (m, k) {
       if (t < m.de || t > m.a) return; var o = vis(m.de + .15, m.a - .05); mot(m.nom, 22, 7.6, 1, o);
       if (COURT) { mot(m.apres, 43, 22, 1, o); mot(FAITS.courtDit, 52.6, 4.8, 0, o); return; }
-      if (m.gain === 'charge') { var c = m.coups[m.coups.length - 1], b = t - c, w = part(t, c - .08, c); mot(m.avant, 43, 22, 1, o * (1 - w)); mot('Avant ton Winter Arc', 52.6, 4.8, 0, o * (1 - w)); if (b >= 0) { mot(m.apres, 43, 22, 1, o, part(b, .1, .9), 1 + .16 * Math.exp(-8 * b)); mot('Avant ton Winter Arc : ' + m.avant, 52.6, 4.8, 0, o * part(b, .3, .6)); } return; }
+      if (m.gain === 'charge') { var c = m.coups[m.coups.length - 1], b = t - c, w = part(t, c - .08, c); var la = o * (1 - (m.retrait ? part(t, m.retrait + .1, m.retrait + .35) : w)); mot(m.avant, 43, 22, 1, la); mot('Avant ton Winter Arc', 52.6, 4.8, 0, la); if (b >= 0) { mot(m.apres, 43, 22, 1, o, part(b, .1, .9), 1 + .16 * Math.exp(-8 * b)); mot('Avant ton Winter Arc : ' + m.avant, 52.6, 4.8, 0, o * part(b, .3, .6)); } return; }
       var n = 0; m.heures.forEach(function (x) { if (t >= x - .04) n++; }); var gagne = n > m.avantReps, z = n ? t - m.heures[n - 1] + .04 : 9;
       if (n) mot([m.tete, String(n), m.queue && n ? (n > 1 ? m.queue + 's' : m.queue) : ''], 43, 22, 1, o, gagne ? part(z, .2, 1.2) : 1, 1 + (gagne ? .3 : .12) * Math.exp(-8 * z)); else if (m.tete) mot(m.tete.replace(/\s*×\s*$/, ''), 43, 22, 1, o);
       mot('Avant ton Winter Arc : ' + m.avant, 52.6, 4.8, 0, o);

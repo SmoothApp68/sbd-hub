@@ -46,8 +46,8 @@ describe('ce qui a avancé depuis le départ', () => {
 describe('une scène par mouvement, sur son matériel', () => {
   const vus = (nom) => PERSONNES.find((p) => p.nom === nom).faits.mouvements.map((m) => [m.nom, m.genre, m.place, m.gain]);
   test('barre, haltères, pile, barre de traction, tapis, kettlebell : lus au catalogue', () => {
-    expect(vus('deux barres')).toEqual([['Développé Militaire', 'barre', 'tete', 'charge'], ['Développé Couché', 'barre', 'banc', 'reps']]);
-    expect(vus('quatre matériels')).toEqual([['Développé Incliné', 'halteres', 'tete', 'charge'], ['Tirage Vertical', 'machine', undefined, 'charge'], ['Tractions', 'corps', 'traction', 'reps'], ['Soulevé de Terre', 'barre', 'sol', 'reps']]);
+    expect(vus('deux barres')).toEqual([['Développé militaire', 'barre', 'tete', 'charge'], ['Développé couché', 'barre', 'banc', 'reps']]);
+    expect(vus('quatre matériels')).toEqual([['Développé incliné', 'halteres', 'tete', 'charge'], ['Tirage vertical', 'machine', undefined, 'charge'], ['Tractions', 'corps', 'traction', 'reps'], ['Soulevé de terre', 'barre', 'sol', 'reps']]);
     expect(vus('poids du corps et lest').map((x) => x[2])).toEqual(['traction', 'dips', 'tapis', 'tapis']);
     expect(vus('le reste de la salle').map((x) => x.slice(1, 3))).toEqual([['barre', 'debout'], ['halteres', 'sol'], ['machine', undefined], ['halteres', 'sol']]);
   });

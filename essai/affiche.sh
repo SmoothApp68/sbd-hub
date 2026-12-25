@@ -22,15 +22,10 @@ for i in $(seq 40); do [ "$(prets)" -gt 0 ] && break; sleep 3; done; sleep 4; di
 adb logcat -b events -c; ordre valider 0; sleep 25; dis "Trainbase devant, 25 s : $(poses) poses ; $(cartes) ; $(app)"
 lancer() { adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -f 0x10200000 -n $P/.LauncherActivity >/dev/null 2>&1; sleep 6; }
 finir_vite() { local F R; F=$(adb shell dumpsys notification --noredact | grep -A60 "NotificationRecord(.*pkg=$P.*id=7401 " | grep -oE "(mW|w)hen=[0-9]+" | head -1 | grep -oE "[0-9]+"); R=$(( ${F:-0}/1000 - $(date +%s) )); while [ $R -gt 22 ]; do geste MOINS; R=$((R-15)); done; for i in $(seq 40); do [ "$(compte 7402)" != 0 ] && break; sleep 1; done; sleep 1; }
-adb shell input keyevent 3; sleep 2; volet; voir 1-sombre; adb logcat -b events -c; sleep 20; dis "volet ouvert, 20 s : $(poses) poses ; $(app)"; voir 2-plus-tard
-adb shell cmd statusbar collapse; adb shell locksettings set-pin 1234; adb shell settings put secure lock_screen_lock_after_timeout 0
-eteindre; adb logcat -b events -c; sleep 20; dis "écran éteint, 20 s : $(poses) poses"; adb shell input keyevent 224; sleep 2; dis "rallumé : $(poses) poses ; $(app)"; voir 3-verrouille
-rallumer; geste PASSER; lancer; dis "$(app)"; ordre taper 2; sleep 3; ordre valider 1; sleep 5; adb shell input keyevent 3; sleep 2; volet; voir 4-longue; dis "$(app)"
-adb shell cmd statusbar collapse; finir_vite; voir 5-fini-par-dessus; sleep 8; volet; voir 6-fini-volet; dis "$(cartes) ; $(app)"
-adb shell cmd statusbar collapse; lancer; ordre valider 2; sleep 5; adb shell input keyevent 3; sleep 2; volet; voir 7-exercice-change; dis "$(app)"
-dis "LE MODE CLAIR, repos en cours"; adb shell cmd uimode night no; sleep 6; volet; voir 8-clair; dis "$(app)"
-dis "texte 1,3"; adb shell settings put system font_scale 1.3; sleep 5; volet; voir 9-grand-texte; dis "$(app)"
-adb shell cmd statusbar collapse; eteindre; sleep 1; adb shell input keyevent 224; sleep 2; voir 10-grand-texte-verrouille; rallumer; finir_vite; voir 11-fini-grand-texte; dis "$(app)"
+dis "clair, app devant"; adb shell cmd uimode night no; sleep 10; dis "$(app)"; ordre valider 1; sleep 7; dis "$(app)"
+adb shell input keyevent 3; sleep 3; dis "$(app)"; lancer; dis "revenue : $(app)"
+adb shell input keyevent 3; sleep 3; dis "sombre, app cachée"; adb shell cmd uimode night yes; sleep 6; dis "$(app)"; lancer; sleep 5; dis "revenue : $(app)"; ordre valider 2; sleep 7; dis "$(app)"
+adb shell input keyevent 3; sleep 2; volet; voir 1-sombre; adb shell cmd statusbar collapse; finir_vite; voir 2-fini; dis "$(cartes) ; $(app)"
 adb logcat -d > $S/logcat.txt
-dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -30; grep -E " (Repos|Canal|ReposService|NotifContentInflater|RemoteViews|InflationState) *:" $S/logcat.txt | tail -20
+dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -30; grep -E " (Repos|Canal|ReposService|NotifContentInflater|RemoteViews|InflationState) *:" $S/logcat.txt | tail -60
 grep " APP " /tmp/page.log | grep -vE "MONTRE" | cut -c1-260 | tail -60; echo; echo "===== RÉSUMÉ"; cat $S/resume.txt

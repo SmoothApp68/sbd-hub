@@ -12,6 +12,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.browser.customtabs.CustomTabsClient;
+import androidx.browser.customtabs.CustomTabsService;
 import androidx.browser.customtabs.CustomTabsServiceConnection;
 import androidx.browser.customtabs.CustomTabsSession;
 
@@ -97,6 +98,18 @@ final class Canal extends QualityEnforcer {
     @Override
     public void onNavigationEvent(int evenement, @Nullable Bundle extras) {
         super.onNavigationEvent(evenement, extras);
+        // La page est de nouveau à l'écran. Chrome refait son écran quand le téléphone passe du clair au sombre, et la conversation meurt sans que
+        // personne le dise : on parle, et si rien ne passe, on la redemande.
+        if (evenement == TAB_SHOWN) fil.post(() -> {
+            Log.i(TAG, "Page à l'écran, conversation " + ouvert);
+            if (!ouvert || session == null) return;
+            int passe = session.postMessage("{}", null);
+            Log.i(TAG, "Essai : " + passe);
+            if (passe == CustomTabsService.RESULT_SUCCESS) return;
+            ouvert = false;
+            demander();
+        });
+        else Log.i(TAG, "Événement " + evenement);
         // À chaque page chargée : un rechargement a emporté l'ancienne conversation.
         if (evenement == NAVIGATION_FINISHED) fil.post(() -> {
             chargee = true;

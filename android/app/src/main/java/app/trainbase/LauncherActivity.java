@@ -14,12 +14,13 @@ import com.google.androidbrowserhelper.trusted.TwaLauncher;
 /**
  * Le point d'entrée de l'app. Son NOM est à nous : Android le retient dans les raccourcis de l'écran d'accueil, le changer plus tard les casserait.
  *
- * Il ajoute à l'adresse ouverte ce que CETTE enveloppe sait faire (`enveloppe=6` : 2 = le repos sur l'écran verrouillé, 3 = le widget en plus,
- * 4 = la série à faire et le partage d'un fichier, 5 = la montre, 6 = le repos par la conversation directe ; le même chiffre dans `share_target`, strings.xml). Le site l'ignore
+ * Il ajoute à l'adresse ouverte ce que CETTE enveloppe sait faire (`enveloppe=7` : 2 = le repos sur l'écran verrouillé, 3 = le widget en plus,
+ * 4 = la série à faire et le partage d'un fichier, 5 = la montre, 6 = le repos par la conversation directe,
+ * 7 = la carte « L'affiche », qui lit la série et le début du repos à part ; le même chiffre dans `share_target`, strings.xml). Le site l'ignore
  * partout ailleurs : une ancienne version, un navigateur ou un iPhone gardent leur minuteur (v2/js/repos-natif.js).
  */
 public class LauncherActivity extends com.google.androidbrowserhelper.trusted.LauncherActivity {
-    static final String ENVELOPPE = "6";
+    static final String ENVELOPPE = "7";
 
     @Override
     protected void onCreate(Bundle etat) {

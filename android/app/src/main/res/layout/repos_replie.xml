@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- La carte du repos telle qu'Android la montre repliée (Repos.java) : le décompte, la suite, « Passer ». Les styles sont ceux des
-     notifications du téléphone, clairs ou sombres avec lui. -->
+<!-- « L'affiche » repliée, et sur l'écran verrouillé (Repos.java) : le temps, la série qui vient, la jauge, « Passer ». Android n'y laisse que 48 dp de
+     haut : les tailles sont en dp, un texte agrandi y serait coupé (il l'est déjà deux fois plus que celui d'une notification). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    tools:ignore="SpUsage">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -13,20 +15,51 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <Chronometer
-            android:id="@+id/repos_decompte"
-            style="@android:style/TextAppearance.Material.Notification.Title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:singleLine="true" />
-
-        <TextView
-            android:id="@+id/repos_suite"
-            style="@android:style/TextAppearance.Material.Notification"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Chronometer
+                android:id="@+id/repos_decompte"
+                style="@android:style/TextAppearance.Material.Notification.Title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:singleLine="true"
+                android:textSize="27dp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/repos_valeur"
+                style="@android:style/TextAppearance.Material.Notification.Title"
+                android:textSize="21dp"
+                android:layout_width="0dp"
+                android:layout_height="32dp"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:autoSizeMaxTextSize="21dp"
+                android:autoSizeMinTextSize="13dp"
+                android:autoSizeTextType="uniform"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textStyle="bold"
+                tools:targetApi="26" />
+        </LinearLayout>
+
+        <ProgressBar
+            android:id="@+id/repos_jauge"
+            style="@android:style/Widget.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginTop="4dp"
+            android:minHeight="4dp"
+            android:maxHeight="4dp"
+            android:progressDrawable="@drawable/repos_jauge" />
     </LinearLayout>
 
     <TextView

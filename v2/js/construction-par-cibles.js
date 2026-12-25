@@ -384,6 +384,13 @@
     return function (g) { return zones.some(function (z) { return PLAGES[g].muscles.some(function (m) { return z.muscles.indexOf(m) >= 0; }); }); };
   }
   var GARANTIS = { fessiers_ischios: 'hip_thrust' };
+  // 25/12/2026 — ce que CETTE ligne doit à une priorité, écrit au moment où elle le reçoit : `pour: { base, zones: { bras: 1 } }` (`base` : ses séries d'avant ; 0, une place neuve).
+  // Le programme créé en tire le journal de « Ta priorité » (`Priorite.journalDuProgramme`) : « Arrêter » rend ce qui a été ajouté, sans reconstruire.
+  function marquer(l, zone, base, n) {
+    var p = l.pour || { base: base, zones: {} }, zones = Object.assign({}, p.zones);
+    zones[zone] = (zones[zone] || 0) + n;
+    l.pour = { base: p.base, zones: zones };
+  }
   function servirLesPriorites(routines, ctx) {
     var G = racine.THGenerateur, S = racine.THSemaine, E = racine.THEquilibres, M = racine.THModele, cat = ctx.catalogue, e = ctx.entree || {};
     var zones = S.ZONES.filter(function (z) { return liste(e.priorites).indexOf(z.cle) >= 0; });
@@ -445,7 +452,7 @@
             return Object.keys(w).every(function (m) { return w[m] < 1 || (v[m] || 0) + SERIES_MIN <= plafond + 1e-9; });
           });
           if (!l) return 0;
-          l.prioritaire = true;
+          l.prioritaire = true; marquer(l, z.cle, 0, SERIES_MIN);
           return SERIES_MIN;
         });
       };
@@ -464,7 +471,7 @@
             var l = rts[c.r].exercices[c.i];
             l.series = Number(l.series) + 1;
             if (!tient(c.r, l)) return 0;
-            l.prioritaire = true; touchees[c.r] = true;
+            l.prioritaire = true; touchees[c.r] = true; marquer(l, z.cle, l.series - 1, 1);
             c.ms.forEach(function (m) { montes[m] = (montes[m] || 0) + 1; });
             return 1;
           });

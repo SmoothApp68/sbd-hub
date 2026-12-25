@@ -385,7 +385,7 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
   'creerLeProgramme', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
-  'reponsesDesCartes', 'cartesSansLeJournal', 'phraseDeLaPrioriteRefaite', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
+  'reponsesDesCartes', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'faitsDeLaPriorite', 'routinesDuProgramme', 'phraseDesTractionsAPoser', 'proposerLesTractions', 'estUnMuscle', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
 
 function bac(options) {
   const o = options || {};
@@ -477,6 +477,8 @@ function bac(options) {
   };
   vm.createContext(ctx);
   FONCTIONS.forEach((f) => vm.runInContext(extraire(f), ctx));
+  // L'historique vide : le nombre de tractions est celui du profil.
+  if (o && o.tractions !== undefined) { ctx.nombreDeTractions = () => o.tractions; ctx.faitDesLestees = () => false; ctx.ouvrirLaPriorite = () => { journal.feuilleDesTractions = true; }; }
   return { ctx, journal, base, vue: () => ctx.__vue, appel: (code) => vm.runInContext(code, ctx) };
 }
 
@@ -724,16 +726,55 @@ describe('les gestes : « Je n’en veux pas »', () => {
     expect(c.appel('ecartesALEcran()')).toEqual([]);
   });
 
-  test('⚠️ DISCRIMINANT (R130-5) — refait pendant une priorité : l’aperçu le dit avant, la première séance créée vide le journal, une fois', async () => {
+  test('⚠️ DISCRIMINANT (R130-5) — refait pendant une priorité : le journal des séances d’avant se vide, celui du programme neuf s’écrit', async () => {
     const vieille = { id: 'v1', nom: 'Haut A', dossier: 'Mon ancien programme', rang: 0, exercices: [{ exercise_slug: 'curl_biceps_haltere' }] };
-    const b = await ouvrir({ routines: [vieille], profil: { priorites: ['bras'], cartes_semaine: { autre: 1, ta_priorite_muscles: { bras: { le: 'j', n: 6, ops: [{ r: 'v1' }] } } } } });
-    const dite = () => b.vue().voix.filter((t) => /^Ta priorité reste cochée/.test(t)).length;
-    expect(dite()).toBe(1);
+    const b = await ouvrir({ generateur: Generateur, routines: [vieille], profil: { objectif: 'muscle', priorites: ['bras'], cartes_semaine: { autre: 1, ta_priorite_muscles: { bras: { le: 'j', n: 6, ops: [{ r: 'v1' }] } } } } });
+    const marquees = [].concat(...b.ctx.construit.routines.map((r) => r.exercices)).filter((l) => l.pour && l.pour.zones.bras).length;
+    expect(marquees).toBeGreaterThan(0);
     expect(b.journal.profil).toEqual([]);
     await b.vue().surCreer();
-    expect(b.journal.profil.map((x) => x.cartes_semaine)).toEqual([{ autre: 1, ta_priorite: { fin: '2026-11-02' }, ta_priorite_muscles: {} }]);
-    const sans = await ouvrir({ routines: [vieille], profil: { priorites: ['bras'] } });
-    expect(sans.vue().voix.some((t) => /^Ta priorité reste cochée/.test(t))).toBe(false);
+    const cartes = b.journal.profil.map((x) => x.cartes_semaine).filter(Boolean);
+    expect(cartes[0]).toEqual({ autre: 1, ta_priorite: { fin: '2026-11-02' }, ta_priorite_muscles: {} });
+    const bras = cartes[cartes.length - 1].ta_priorite_muscles.bras, ids = b.ctx.routines.map((r) => r.id);
+    expect([bras.le, bras.ops.length > 0, bras.ops.every((o) => o.r !== 'v1' && ids.indexOf(o.r) >= 0)]).toEqual(['2026-11-02', true, true]);
+    // « Arrêter » rend exactement ce qui a été ajouté.
+    const P = require('../../v2/js/priorite.js'), apres = P.defaire(b.ctx.routines, bras.ops, []).routines;
+    expect(P.seriesDuMuscle(apres, 'bras', INDEX)).toBe(bras.n);
+  });
+
+  test('⚠️ DISCRIMINANT (R139-2) — feuille fermée pendant l’écriture, ou panne au milieu : les séances créées gardent leur journal', async () => {
+    const profil = { objectif: 'muscle', priorites: ['bras'] }, dernier = (b) => b.journal.profil.map((x) => x.cartes_semaine).filter((c) => c && c.ta_priorite_muscles).pop();
+    const temoin = await ouvrir({ generateur: Generateur, profil });
+    await temoin.vue().surCreer();
+    const attendu = dernier(temoin).ta_priorite_muscles.bras;
+    let b;
+    b = await ouvrir({ generateur: Generateur, profil, panne: (n) => { if (n === 2) b.ctx.construit = null; return false; } });
+    await b.vue().surCreer();
+    expect(dernier(b).ta_priorite_muscles.bras.ops.length).toBe(attendu.ops.length);
+    // En panne à la dernière séance : le journal de celles qui sont là ; l'essai suivant l'écrit en entier.
+    let coupe = true;
+    const total = temoin.ctx.routines.length, p = await ouvrir({ generateur: Generateur, profil, panne: (n) => coupe && n === total });
+    await p.vue().surCreer();
+    const la = p.ctx.routines.map((r) => r.id), partiel = dernier(p);
+    if (partiel) expect(partiel.ta_priorite_muscles.bras.ops.every((o) => la.indexOf(o.r) >= 0)).toBe(true);
+    coupe = false;
+    await p.vue().surCreer();
+    expect([dernier(p).ta_priorite_muscles.bras.ops.length, dernier(p).ta_priorite_muscles.bras.n]).toEqual([attendu.ops.length, attendu.n]);
+  });
+
+  test('⚠️ DISCRIMINANT (R139-3) — tractions en priorité : l’aperçu n’annonce la suite que si la feuille aura quelque chose à changer', async () => {
+    for (const o of ['muscle', 'forme']) {
+      const b = await ouvrir({ generateur: Generateur, profil: { objectif: o, priorites: ['tractions'] }, tractions: 1 });
+      const dite = b.appel('phraseDesTractionsAPoser(construit.routines)');
+      await b.vue().surCreer();
+      // En Forme, l'aide seule : ce catalogue n'en a pas, le coach n'a rien à montrer et n'annonce rien.
+      expect([o, /juste après/.test(dite), b.journal.feuilleDesTractions === true]).toEqual([o, o === 'muscle', o === 'muscle']);
+      if (o === 'forme') { expect(dite).toBe(''); continue; }
+      // Déjà servies : la même règle dit « déjà », la feuille ne s'ouvrirait pas.
+      const posees = b.appel('Priorite.changements(routines, faitsDeLaPriorite(1, true))').seances;
+      b.ctx.routines = b.ctx.routines.map((r) => { const x = posees.find((y) => y.routine_id === r.id); return x ? Object.assign({}, r, { exercices: x.voulues }) : r; });
+      expect(b.appel('tractionsDans(routines)')).toBe('deja');
+    }
   });
 
   test('⚠️ DISCRIMINANT (PRO-N2) — une création coupée en route : les refus dits entre les deux essais s’écrivent à la reprise', async () => {

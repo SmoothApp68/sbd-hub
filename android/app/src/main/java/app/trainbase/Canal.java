@@ -1,8 +1,10 @@
 package app.trainbase;
 
 import android.annotation.SuppressLint;
+import android.content.ComponentCallbacks;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -12,6 +14,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.browser.customtabs.CustomTabsClient;
+import androidx.browser.customtabs.CustomTabsService;
 import androidx.browser.customtabs.CustomTabsServiceConnection;
 import androidx.browser.customtabs.CustomTabsSession;
 
@@ -38,6 +41,8 @@ final class Canal extends QualityEnforcer {
         return seul;
     }
 
+    private static final long[] REPRISES_MS = {1_500L, 6_000L};   // Chrome met un moment à refaire son écran ; la seconde fois, pour un téléphone lent
+
     private final Context contexte;
     private final Uri origine;
     private final Handler fil = new Handler(Looper.getMainLooper());
@@ -45,9 +50,11 @@ final class Canal extends QualityEnforcer {
     private CustomTabsSession session;
     private boolean chargee;
     private boolean ouvert;
+    private final Runnable verifier = this::rouvrirSiMorte;
 
     private Canal(Context contexte) {
         this.contexte = contexte;
+        contexte.registerComponentCallbacks(new Reglages());
         Uri site = Uri.parse(contexte.getString(R.string.launch_url));
         origine = new Uri.Builder().scheme(site.getScheme()).encodedAuthority(site.getEncodedAuthority()).build();
     }
@@ -103,11 +110,35 @@ final class Canal extends QualityEnforcer {
             ouvert = false;
             demander();
         });
+        if (evenement == TAB_SHOWN) fil.post(verifier);
     }
 
     private void demander() {
         if (session == null || !chargee || ouvert) return;
         Log.i(TAG, "Conversation demandée : " + session.requestPostMessageChannel(origine, origine, new Bundle()));
+    }
+
+    /**
+     * Quand le téléphone passe du clair au sombre (ou change la taille du texte), Chrome refait son écran : la page reste, la conversation meurt, et
+     * personne ne le dit (vu sur émulateur Android 15 et 16, 25/12/2026). Un message vide, que la page ignore, dit si elle vit ; sinon on la redemande.
+     */
+    private void rouvrirSiMorte() {
+        if (session == null || !chargee) return;
+        if (ouvert && session.postMessage("{}", null) == CustomTabsService.RESULT_SUCCESS) return;
+        ouvert = false;
+        demander();
+    }
+
+    private final class Reglages implements ComponentCallbacks {
+        @Override
+        public void onConfigurationChanged(@NonNull Configuration nouvelle) {
+            fil.removeCallbacks(verifier);
+            for (long attente : REPRISES_MS) fil.postDelayed(verifier, attente);
+        }
+
+        @Override
+        public void onLowMemory() {
+        }
     }
 
     @Override

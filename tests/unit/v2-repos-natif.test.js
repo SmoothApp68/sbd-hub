@@ -112,7 +112,7 @@ function direct(o) {
   const b = bac(Object.assign({ version: 6, Notification: { permission: 'denied' }, fenetre: { addEventListener: (n, f) => { auMessage = f; } },
     minuteur: (f) => { reveil = f; return 1; }, arreter: () => { reveil = null; }, ouvrir: (a) => j.ouvertes.push(a), surEtat: () => { j.etats++; }, surGeste: (g, fin) => j.gestes.push([g, fin]) }, o));
   const ouvrir = () => { auMessage({ ports: [port], source: null, data: '{"montre":{}}' }); j.ordres.length = 0; };
-  return Object.assign(b, { j, dire, ouvrir, silence: () => { if (reveil) reveil(); }, auMessage: (e) => auMessage(e), port });
+  return Object.assign(b, { vide: () => app({ data: '{}' }), j, dire, ouvrir, silence: () => { if (reveil) reveil(); }, auMessage: (e) => auMessage(e), port });
 }
 describe('la conversation directe (enveloppe 6)', () => {
   test('⚠️ LE CAS DU 24/12 : Chrome refuse le site, Android est d’accord ; le repos et la série partent quand même', async () => {
@@ -271,6 +271,14 @@ describe('le contrat avec l’enveloppe Android', () => {
     expect(repos).toMatch(/private void avancerLaJauge\(\) \{[^}]*!ecran\.isInteractive\(\)\) return;[^}]*serie != null[^}]*affichee\(\)/);
     ['repos_replie', 'repos_deplie'].forEach((f) => ['repos_decompte', 'repos_jauge', 'repos_valeur'].forEach((id) => expect(L(f)).toContain('@+id/' + id)));
     ['repos_fini', 'repos_fini_replie'].forEach((f) => expect(L(f)).toContain('@+id/repos_valeur'));
+  });
+  test('la conversation coupée par le passage clair / sombre se rouvre ; le message d’essai ne fait rien dans la page', () => {
+    const canal = lire(JAVA + 'Canal.java');
+    expect(canal).toMatch(/onConfigurationChanged[\s\S]{0,200}postDelayed\(verifier/);
+    expect(canal).toMatch(/TAB_SHOWN\) fil\.post\(verifier\)/);
+    const b = direct(); b.ouvrir(); const etats = b.j.etats;
+    b.vide();
+    expect([b.j.etats, b.j.ordres, b.n.pourquoi()]).toEqual([etats, [], '']);
   });
   test('−15 d’abord, +15 ensuite : l’ordre que lit Repos.java', () => {
     expect(N.options({ fin: 1, muet: false }, 'x', 15).actions.map((a) => a.action)).toEqual(['moins', 'plus']);

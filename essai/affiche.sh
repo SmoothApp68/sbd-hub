@@ -25,7 +25,8 @@ finir_vite() { local F R; F=$(adb shell dumpsys notification --noredact | grep -
 dis "clair, app devant"; adb shell cmd uimode night no; sleep 10; dis "$(app)"; ordre valider 1; sleep 7; dis "$(app)"
 adb shell input keyevent 3; sleep 3; dis "$(app)"; lancer; dis "revenue : $(app)"
 adb shell input keyevent 3; sleep 3; dis "sombre, app cachée"; adb shell cmd uimode night yes; sleep 6; dis "$(app)"; lancer; sleep 5; dis "revenue : $(app)"; ordre valider 2; sleep 7; dis "$(app)"
-adb shell input keyevent 3; sleep 2; volet; voir 1-sombre; adb shell cmd statusbar collapse; finir_vite; voir 2-fini; dis "$(cartes) ; $(app)"
+adb shell input keyevent 3; sleep 2; volet; voir 1-sombre; for t in 1.3 2.0; do adb shell settings put system font_scale $t; sleep 8; volet; voir texte-$t; done; dis "$(app)"
+adb shell cmd statusbar collapse; finir_vite; voir 2-fini; dis "$(cartes) ; $(app)"
 adb logcat -d > $S/logcat.txt
 dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -30; grep -E " (Repos|Canal|ReposService|NotifContentInflater|RemoteViews|InflationState) *:" $S/logcat.txt | tail -60
 grep " APP " /tmp/page.log | grep -vE "MONTRE" | cut -c1-260 | tail -60; echo; echo "===== RÉSUMÉ"; cat $S/resume.txt

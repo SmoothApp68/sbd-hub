@@ -8,8 +8,9 @@ Maquette « Ranger les nouveautés », point 4, validée le 24/12/2026.
   étaient rangés sous le volume et le poids, dans une ligne repliée.
 - **Statistiques** (`/progression`) garde ce qui se mesure : tes exercices, le dernier record, tes médailles, le volume, le poids.
 - **Bilans** (`/progression/bilans`) porte ce qui se relit, dans cet ordre : l'année (et « Ton année en détail » si l'année joue un film), le mois écoulé,
-  « Ton parcours », les blocs terminés, le Winter Arc. Tout se voit d'office ; la ligne « Rétrospectives » n'existe plus. Ce qui n'a rien à dire ne s'affiche pas.
-- **Les retours** : « Ton parcours » et la story d'un mois ramènent à Bilans, Bilans ramène au Profil. L'adresse d'un mois s'ouvre par-dessus Bilans.
+  « Ton parcours », les blocs terminés, le Winter Arc. Tout se voit d'office ; la ligne « Rétrospectives » n'existe plus. Le mois est toujours là ; les autres, seulement s'ils ont quelque chose à dire.
+- **Les retours** : « Ton parcours » et la story d'un mois ramènent à Bilans, Bilans ramène au Profil. L'adresse d'un mois s'ouvre par-dessus Bilans, et la
+  fermer remonte l'historique : avant, elle y laissait deux fois le même écran et « ← Retour » demandait deux touches.
 - « Ton année en détail » se calcule après la première peinture de l'écran : lire une année prend du temps sur un téléphone.
 - Les deux tuiles du Profil disent ce qu'on y trouve : « Exercices, records, volume » et « Ton année, ton mois, ton parcours ».
 

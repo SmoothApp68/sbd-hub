@@ -6172,7 +6172,8 @@
     var mois = moisDemande || Bilan.moisEcoule(new Date());
     rendreBilans();
     ouvrirBilan(Bilans.periodeDuMois(mois), { surFermer: function () {
-      if (Routeur.analyser(racine.location.pathname).vue === Routeur.MOIS) allerA(Routeur.BILANS, {}, true);
+      // `remonterVers`, pas `allerA` : remplacer l'adresse laissait DEUX entrées Bilans, et « ← Retour » semblait ne rien faire (vu au navigateur).
+      if (Routeur.analyser(racine.location.pathname).vue === Routeur.MOIS) remonterVers(Routeur.BILANS, rendreBilans);
     } });
   }
 

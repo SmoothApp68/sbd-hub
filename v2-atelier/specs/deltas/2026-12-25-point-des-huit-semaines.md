@@ -30,7 +30,7 @@ La meilleure série des 8 semaines contre la meilleure des 8 d'avant, corps comp
 - Tant que tout l'historique n'est pas lu (téléphone hors ligne à l'ouverture), le point se tait, comme les autres cartes du programme.
 
 ## Ce qui s'écrit
-Les réponses : `cartes_semaine.variation['point:<fin>'][slug]`, avec celles des autres accessoires, donc un exercice quitté ici ne revient par aucune carte. Le dernier changement et « Plus tard » : `cartes_semaine.point`. L'arrêt d'une priorité garde sa date (`ta_priorite.fin`). Ce que l'appareil a montré : une clé locale par compte. Aucune colonne neuve.
+Les réponses : `cartes_semaine.variation['point:<fin>'][slug]`, avec celles des autres accessoires, donc un exercice quitté ici ne revient par aucune carte. Le dernier changement et « Plus tard » : `cartes_semaine.point`. Le geste qui arrête la dernière priorité (tractions ou muscle) garde sa date (`ta_priorite.fin`, écrite par `ecrireLaPriorite` seule). Ce que l'appareil a montré : une clé locale par compte. Aucune colonne neuve.
 
 ## Écarté
 Recommander d'office un muscle à mettre en avant : l'app voit des charges, pas un muscle en retard. Attendre que tout ait été essayé en séance : 12 à 24 semaines, trop tard.

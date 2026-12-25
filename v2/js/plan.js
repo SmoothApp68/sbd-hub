@@ -350,8 +350,9 @@
       if (p.length && o.compteur !== undefined) p[0].fondement.compteur = o.compteur;
       // 25/12/2026 — le seuil de ce jour-là, seulement au-dessus du plancher (absent = le plancher) : la vie d'un essai se relit avec le seuil de chaque séance.
       if (p.length && o.pasCompteur > M.PAS_ESCALIER) p[0].fondement.pas = o.pasCompteur;
-      // Et le jour où la charge repart plus bas : le compteur retombe à zéro sans qu'il y ait eu de progrès.
-      if (p.length && consigne && M.baisseHorsDeLaZone(consigne)) p[0].fondement.baisse = true;
+      // Et ce qui le fait repartir sans progrès (un bloc où l'effort monte, une reprise, une charge plus légère).
+      var repart = M.repartDeLaConsigne(consigne);
+      if (p.length && repart) p[0].fondement.repart = repart;
       if (p.length && o.allegee) p[0].fondement.allegee = true;
       // Prérequis d'« adapter » — l'occurrence de l'exercice dans la séance :
       // un même exercice peut y figurer deux fois, et chaque pari dit à QUELLE
@@ -2402,7 +2403,7 @@
       // `{ marche, n, compteur, declenchement, zone, carte?, repli?, reponse? }`.
       escalier: avecRecoDeLaDegressive(marche) || null,
       // 25/12/2026 — l'essai en cours (ou gardé) et celui que le coach retire aujourd'hui, ou `null` : `Moteur.vieDeLaMarche`, I281 les relit.
-      essai: essai || null, retrait: retrait,
+      essai: essai || null, retrait: retrait, reposDeLEssai: essaiJour ? essaiJour.repos : null,
       compteur: compteur ? { compteur: compteur.compteur, meilleur: compteur.meilleur, pas: M.pasDuCompteur(compteur) } : null,
       // §13.6 (49-U20) — le frère dit dans l'en-tête, ou `null` : la source de
       // ses deux chiffres pour I26 (`frere.avant`, `frere.maintenant`).
@@ -4516,6 +4517,17 @@
     return sortie;
   }
 
+  // 25/12/2026 — LE REPOS PLUS LONG accepté se pose à chaque séance de l'essai, comme la ligne en plus : `[{ iExo, repos }]`, seulement où le repos du jour est plus court. Jamais en superset
+  // (le temps entre deux séries y contient l'autre exercice), jamais où la personne a désactivé le repos.
+  function reposAPoser(plan, exercices) {
+    return ((plan && plan.exercices) || []).map(function (x) {
+      var exo = x && (exercices || [])[x.iExo], v = x ? nombre(x.reposDeLEssai) : null;
+      if (!exo || v === null || exo.repos_desactive === true || (exo.groupe_superset !== null && exo.groupe_superset !== undefined && exo.groupe_superset !== '')) return null;
+      var a = nombre(exo.repos_cible_s);
+      return a !== null && a >= v ? null : { iExo: x.iExo, repos: v };
+    }).filter(Boolean);
+  }
+
   // `iExo` (facultatif) : le seul exercice à alléger — celui qu'on vient
   // d'ajouter en pleine semaine allégée (consolidation 4/7). Sans lui, tous.
   // 24/12/2026 — une ligne prévue « à l'échec », pas encore faite (le pendant de `Modele.estEchecPrevu` sur une ligne du plan : `typeLu` la rend `echec`) : elle est dans le
@@ -4655,8 +4667,7 @@
       if (!c || !c.consigne) return;
       jourDe[slug] = Object.assign({}, base, {
         compteur: c.compteur && typeof c.compteur.compteur === 'number' ? c.compteur.compteur : null, pas: c.compteur ? M.pasDuCompteur(c.compteur) : null,
-        zone: c.consigne.zone || null, routine: seance.routine_id || null, montee: c.consigne.etat === 'montee', baisse: M.baisseHorsDeLaZone(c.consigne),
-        reprise: c.consigne.etat === 'reprise_longue' || c.consigne.etat === 'reprise_courte'
+        zone: c.consigne.zone || null, routine: seance.routine_id || null, repart: M.repartDeLaConsigne(c.consigne)
       });
     });
     return Object.assign({}, e, { escalier: Object.assign({}, E, { marches: M.marchesVecues(E.marches, E.compteurs || [], jourDe) }) });
@@ -4719,17 +4730,18 @@
     var total = nombre(T.seance) === null ? null : nombre(T.seance) + ajoute;
     return { ajoute: ajoute, seance: total !== null && nombre(T.cible) !== null && nombre(T.cible) > 0 && total > nombre(T.cible) ? total : null };
   }
-  // CE QUE LA TÊTE DE L'EXERCICE EN DIT AUJOURD'HUI : `{ essai, retrait }`. L'essai en cours ou gardé ; le retrait, seulement à la séance où il se décide (`fin.aujourdhui`), et en
+  // CE QUE LA TÊTE DE L'EXERCICE EN DIT AUJOURD'HUI : `{ essai, retrait, repos }` (`repos` : le repos plus long accepté, tant qu'il vit, en secondes). L'essai en cours ou gardé ; le retrait, seulement à la séance où il se décide (`fin.aujourdhui`), et en
   // sèche à la première séance sans la ligne (celle d'avant la portait encore). `marche` : ce que le coach essaie à la place, ou `null`.
   function essaiDuJour(e, seance, slug, c, plus, degPlus, marche, phase, nRoutine, precedent, iExo) {
     var M = Moteur(), marches = (e.escalier && e.escalier.marches) || [];
     var meilleur = c.compteur ? c.compteur.meilleur || null : null;
-    var essai = null, retrait = null;
+    var essai = null, retrait = null, repos = null;
     [M.MARCHE_SERIE_DE_PLUS, M.MARCHE_DEGRESSIVE, M.MARCHE_REPOS].forEach(function (mk) {
       var m = M.derniereMarcheVecue(slug, marches, mk);
       if (!m) return;
       if (m.vie.etat !== M.VIE_FINIE) {
         if (m.vie.ailleurs) return;
+        if (mk === M.MARCHE_REPOS && phase !== 'seche') repos = nombre(m.repos);
         var active = mk === M.MARCHE_SERIE_DE_PLUS ? Object.prototype.hasOwnProperty.call(plus, slug)
           : mk === M.MARCHE_DEGRESSIVE ? Object.prototype.hasOwnProperty.call(degPlus, slug) : m.vie.etat === M.VIE_ESSAI && phase !== 'seche';
         if (active && !essai) {
@@ -4743,7 +4755,7 @@
       retrait = { marche: mk, raison: m.vie.raison, n: m.vie.raison === 'tour' ? m.vie.fin.compteur : m.vie.fin.compteur === null ? null : m.vie.fin.compteur - m.compteur,
                   meilleur: meilleur, suite: !!(marche && marche.marche !== M.MARCHE_SILENCE) };
     });
-    return essai || retrait ? { essai: essai, retrait: retrait } : null;
+    return essai || retrait || repos !== null ? { essai: essai, retrait: retrait, repos: repos } : null;
   }
   function portaitLaLigneEnPlus(precedent, seance, iExo, nRoutine) {
     var prec = Seance().precedentDeLOccurrence(precedent, seance.exercices, iExo), T = racine.THModele;
@@ -11762,6 +11774,7 @@
     lignesAAjuster: lignesAAjuster,
     lignesAEnlever: lignesAEnlever,
     lignesAAjouter: lignesAAjouter,
+    reposAPoser: reposAPoser,
     degressivesAAjouter: degressivesAAjouter,
     planDesLignes: planDesLignes, gardeDeLigne: gardeDeLigne,
     rejouer: rejouer,

@@ -7566,6 +7566,8 @@
     await appliquerSerieDePlus();
     // §14 (111) — une dégressive proposée en cours : la ligne dégressive.
     await appliquerDegressive();
+    // 25/12/2026 — un repos plus long accepté : le minuteur le suit pendant tout l'essai.
+    await appliquerReposDeLEssai();
   }
 
   // 237 (MOTEUR §9.41, règle 6) — L'AJOUT AUTOMATIQUE : à la création de la séance seulement (jamais au rendu), pour chaque exercice dont
@@ -10696,20 +10698,20 @@
     });
     var vus = {}, sortie = [];
     var entier = function (v) { var n = typeof v === 'string' ? Number(v) : v; return typeof n === 'number' && isFinite(n) ? n : null; };
-    var ajouter = function (slug, sid, c, zone, pas, baisse) {
-      if (!slug || !sid || c === null || !debutDe[sid] || vus[sid + '|' + slug]) return;
+    var ajouter = function (slug, sid, c, zone, pas, repart) {
+      if (!slug || !sid || (c === null && !repart) || !debutDe[sid] || vus[sid + '|' + slug]) return;
       vus[sid + '|' + slug] = true;
       var jour = Moteur.jourCivil(debutDe[sid]);
       sortie.push({ exercice: slug, seance: sid, compteur: c, debut: debutDe[sid], jour: jour,
-                    zone: zone || null, pas: entier(pas) || Moteur.PAS_ESCALIER, routine: routineDe[sid], baisse: baisse === true,
+                    zone: zone || null, pas: entier(pas) || Moteur.PAS_ESCALIER, routine: routineDe[sid], repart: repart || null,
                     legere: legeres.some(function (p) { return jour >= p.debut && jour <= p.fin; }) });
     };
     (local.predictions || []).forEach(function (l) {
       if (!l || l.module === Moteur.MODULE_ESCALIER || !l.fondement) return;
-      ajouter(l.exercise_slug, l.fondement.seance, entier(l.fondement.compteur), l.fondement.zone, l.fondement.pas, l.fondement.baisse);
+      ajouter(l.exercise_slug, l.fondement.seance, entier(l.fondement.compteur), l.fondement.zone, l.fondement.pas, l.fondement.repart);
     });
     (local.parisLegers || []).forEach(function (l) {
-      if (l) ajouter(l.exercise_slug, l.session_id, entier(l.compteur), l.zone, l.pas, l.baisse);
+      if (l) ajouter(l.exercise_slug, l.session_id, entier(l.compteur), l.zone, l.pas, l.repart);
     });
     return sortie;
   }
@@ -10728,33 +10730,35 @@
   function essaisDuCoach() {
     var cle = [local.escalier, local.predictions, local.parisLegers, local.seances, local.series, local.blocs, generationRoutines, routinesPretes(), seance && seance.id, profil && profil.cartes_semaine];
     if (memoEssais && memoEssais.cle.every(function (x, i) { return x === cle[i]; })) return memoEssais.valeur;
-    var compteurs = compteursDesParis(), marches = Moteur.marchesDesParis(parisEscalierConnus()).map(marcheAvecSonHistoire);
+    var compteurs = compteursDesParis(), marches = Moteur.marchesDesParis(parisEscalierConnus()).map(function (m) { return marcheAvecSonHistoire(m, compteurs); });
     memoEssais = { cle: cle, valeur: { marches: marches, compteurs: compteurs, periodes: Moteur.periodesSerieDePlus(marches, compteurs) } };
     return memoEssais.valeur;
   }
-  function marcheAvecSonHistoire(m) {
+  function marcheAvecSonHistoire(m, compteurs) {
     if (m.reponse !== 'acceptee' || (m.marche !== Moteur.MARCHE_SERIE_DE_PLUS && m.marche !== Moteur.MARCHE_DEGRESSIVE)) return m;
     var sienne = (local.seances || []).concat(seance ? [seance] : []).filter(function (s) { return s && s.id === m.seance; })[0];
     var rid = sienne && sienne.routine_id || null;
     // Les séries de l'exercice dans chaque routine d'aujourd'hui (la première ligne, comme en séance).
     var compte = {};
     if (routinesPretes()) routines.forEach(function (r) {
-      var x = (r.exercices || []).filter(function (e) { return e && e.exercise_slug === m.exercice; })[0];
+      var x = r.archivee_a ? null : (r.exercices || []).filter(function (e) { return e && e.exercise_slug === m.exercice; })[0];
       if (x) compte[r.id] = (x.series || []).filter(function (q) { return Modele.estTravailPrevu(q); }).length;
     });
+    var zoneDe = {};
+    compteurs.forEach(function (x) { if (x.exercice === m.exercice) zoneDe[x.seance] = x.zone; });
     var allegees = periodesAllegees();
     var vues = faits.seancesDeLExercice(corpus(), m.exercice).filter(function (g) {
       return m.debut && g.seance.debut >= m.debut && !(seance && g.seance.id === seance.id);
     }).sort(function (a, b) { return a.seance.debut < b.seance.debut ? -1 : 1; }).map(function (g) {
       var jour = Moteur.jourCivil(g.seance.debut);
-      return { debut: g.seance.debut, routine: g.seance.routine_id || null,
+      return { debut: g.seance.debut, routine: g.seance.routine_id || null, prevues: compte[g.seance.routine_id], zone: zoneDe[g.seance.id] || null,
                travail: g.series.filter(function (q) { return Modele.estTravailHorsRecul(q); }).length,
                degressives: g.series.filter(function (q) { return q.type_serie === 'degressive'; }).length,
                neutre: (g.seance.gestes || []).some(function (q) { return q && q.geste === 'raccourci'; }) || Seance.occurrenceSansCoach({ series: g.series }) ||
                  allegees.some(function (p) { return jour >= p.debut && jour <= p.fin; }) };
     });
     var avecRoutine = Object.assign({}, m, { routine: rid, ailleurs: compte });
-    return Object.assign(avecRoutine, { arret: Moteur.arretDeLaMarche(avecRoutine, vues, rid === null ? null : compte[rid]) });
+    return Object.assign(avecRoutine, { arret: Moteur.arretDeLaMarche(avecRoutine, vues, rid === null || !routinesPretes() ? null : compte[rid] || 0) });
   }
 
   function periodesAllegees() {
@@ -14234,6 +14238,15 @@
     if (!aAjouter.length) return;
     aAjouter.forEach(function (iExo) { seance = Seance.ajouterDegressive(seance, iExo, uuid()); });
     await apresGeste();
+  }
+
+  // LE REPOS DE L'ESSAI, une fois : à la création d'une séance. Jamais au rendu : un repos changé à la main reste.
+  async function appliquerReposDeLEssai() {
+    if (!seance || enEdition()) return;
+    var aPoser = Plan.reposAPoser(planActuel(), seance.exercices);
+    if (!aPoser.length) return;
+    aPoser.forEach(function (r) { seance = Seance.poserLeReposDeLEssai(seance, r.iExo, r.repos); });
+    await apresGeste({ structure: false });
   }
 
   // LE REPLI S'ÉCRIT À L'OUVERTURE (`reponse : appliquee`) : pas de question.
@@ -17853,11 +17866,12 @@
       (planActuel().exercices || []).forEach(function (x) {
         if (x.consigne && x.consigne.serieDePlus && (x.lignes || []).some(function (l) { return l.ajoutee && !l.validee; })) ajoutees[x.iExo] = true;
       });
-      var sansAjout = t.complet.map(function (e, i) { return ajoutees[i] && e.tr > 1 ? Object.assign({}, e, { tr: e.tr - 1 }) : e; });
+      var sansAjout = t.complet.map(function (e, i) { return ajoutees[i] && e.tr > 0 ? Object.assign({}, e, { tr: e.tr - 1 }) : e; });
+      var avantCoupe = t.complet.map(function (e, i) { return ajoutees[i] && e.tr === 1 ? Object.assign({}, e, { plusSeule: true }) : e; });
       var resultat = Moteur.raccourcirRoutine(sansAjout, minutes, exemptes, Object.assign({ sansRepos: true },
         optionsDeLaCoupe(semaineDeLaCoupe(seance.routine_id, t.complet, t.index), t.faites, exemptes, t.index)));
       return Rendu.rendreCarteRaccourci(cible, {
-        carte: Moteur.carteRaccourcir(t.complet, resultat, minutes, function (slug) { return Modele.nommer(t.index, slug); }, false),
+        carte: Moteur.carteRaccourcir(avantCoupe, resultat, minutes, function (slug) { return Modele.nommer(t.index, slug); }, false),
         surRaccourcir: function () {
           var applique = Moteur.appliquerRaccourci(t.reste, resultat);
           fermerVoile();

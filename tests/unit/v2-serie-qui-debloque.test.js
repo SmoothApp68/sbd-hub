@@ -63,15 +63,29 @@ describe('la vie d’un essai (`Moteur.vieDeLaMarche`)', () => {
   });
   test('un bloc où l’effort monte, une reprise, un long arrêt : finie, avec sa raison', () => {
     const A = (x) => Object.assign({ seance: 'X', jour: jour(1), debut: debut(1), compteur: 5 }, x);
-    expect(M.vieDeLaMarche(marche(), [], A({ montee: true })).raison).toBe('montee');
-    expect(M.vieDeLaMarche(marche(), [], A({ reprise: true })).raison).toBe('reprise');
+    expect(M.vieDeLaMarche(marche(), [], A({ repart: 'montee' })).raison).toBe('montee');
+    expect(M.vieDeLaMarche(marche(), [], A({ repart: 'reprise' })).raison).toBe('reprise');
     expect(M.vieDeLaMarche(marche(), [c(1, 5), c(2, 6), c(40, 6)]).raison).toBe('reprise');
   });
   test('⚠️ DISCRIMINANT — la charge repart plus bas : le compteur retombe à zéro, et ce n’est pas un progrès ; elle part, « baisse », jamais « Ça avance »', () => {
-    expect(M.vieDeLaMarche(marche(), [c(1, 5, { baisse: true }), c(2, 0)])).toMatchObject({ etat: 'finie', raison: 'baisse', fin: { jour: jour(1) } });
+    expect(M.vieDeLaMarche(marche(), [c(1, 5, { repart: 'baisse' }), c(2, 0)])).toMatchObject({ etat: 'finie', raison: 'baisse', fin: { jour: jour(1) } });
     expect(M.vieDeLaMarche(marche(), suite([5, 0])).etat).toBe('gardee');
     const K = (q) => ({ fondement: { recul: q } });
     expect([K({ cause: 'hors_zone' }), K({ cause: 'hors_zone', jourSans: { retour: true } }), K({ cause: 'deux_rates' }), {}].map(M.baisseHorsDeLaZone)).toEqual([true, false, false, false]);
+  });
+  test('⚠️ DISCRIMINANT — une reprise ou un bloc qui monte, dits la veille par le pari seul (sans compteur parfois) : l’essai reste fini le lendemain', () => {
+    ['montee', 'reprise'].forEach((repart) => {
+      expect(M.vieDeLaMarche(marche(), [c(1, 5, { repart }), c(2, 0)])).toMatchObject({ etat: 'finie', raison: repart, fin: { jour: jour(1) } });
+      expect(M.vieDeLaMarche(marche(), [c(1, null, { repart }), c(2, 0)]).raison).toBe(repart);
+    });
+    expect([{ etat: 'montee' }, { etat: 'reprise_courte' }, { etat: 'reprise_longue' }, { fondement: { recul: { cause: 'hors_zone' } } }, { etat: 'progression' }, null].map(M.repartDeLaConsigne))
+      .toEqual(['montee', 'reprise', 'reprise', 'baisse', null, null]);
+  });
+  test('⚠️ DISCRIMINANT — un passage par une autre zone remet le compteur à zéro : ce n’est pas un progrès, le délai continue', () => {
+    const m = marche({ zone: 'hypertrophie', routine: 'A' }), h = (i, v) => c(i, v, { zone: 'hypertrophie', routine: 'A' }), b = (i) => c(i, 0, { zone: 'mix', routine: 'B' });
+    expect(M.vieDeLaMarche(m, [h(1, 5), b(2), h(3, 0)])).toMatchObject({ etat: 'essai', k: 2, n: 4 });
+    expect(M.vieDeLaMarche(m, [h(1, 5), b(2), h(3, 0), h(4, 1), h(5, 2), h(6, 3)]).raison).toBe('sans_effet');
+    expect(M.vieDeLaMarche(m, [h(1, 5), b(2), h(3, 0), h(4, 1), h(5, 0)]).etat).toBe('gardee');
   });
   test('⚠️ DISCRIMINANT — le délai s’achève pendant une semaine légère : rien ce jour-là, c’est la séance d’après qui le dit', () => {
     const A = { seance: 'X', jour: jour(5), debut: debut(5), compteur: 8 };
@@ -104,6 +118,20 @@ describe('ce que les séances disent de l’essai (`Moteur.arretDeLaMarche`)', (
     expect(M.arretDeLaMarche(d, [se(1, 3), se(2, 3)], 3).raison).toBe('sans_elle');
     expect(M.arretDeLaMarche(d, [se(1, 3, { degressives: 1 }), se(2, 3)], 3)).toBeNull();
   });
+  test('⚠️ DISCRIMINANT — un nouveau programme : la série acceptée dans l’ancien ne revient pas', () => {
+    const z = marche({ routine: 'A', zone: 'hypertrophie' });
+    const neuf = (i, extra) => se(i, 3, Object.assign({ routine: 'N', prevues: 3, zone: 'hypertrophie' }, extra));
+    // L'ancienne routine ne porte plus l'exercice (ou n'existe plus) : dès la première séance d'après.
+    expect(M.arretDeLaMarche(z, [se(1, 4), neuf(2)], 0)).toEqual({ raison: 'arret', debut: debut(1) });
+    // Elle existe encore : deux séances ailleurs, dans la même zone, faites sans la série.
+    expect(M.arretDeLaMarche(z, [neuf(1), neuf(2)], 3)).toEqual({ raison: 'sans_elle', debut: debut(2) });
+    // Dans une autre zone, elles ne disent rien… sauf quand l'exercice ne se fait plus que là depuis plus de quatre semaines.
+    const mix = [1, 2, 3, 4, 5, 6, 7].map((i) => neuf(i, { zone: 'mix' }));
+    expect(M.arretDeLaMarche(z, mix, 3)).toBeNull();
+    expect(M.arretDeLaMarche(z, mix.concat([neuf(8, { zone: 'mix' })]), 3)).toEqual({ raison: 'arret', debut: debut(7) });
+    // Les routines pas encore lues : on ne devine pas.
+    expect(M.arretDeLaMarche(z, [se(1, 4)], null)).toBeNull();
+  });
   test('l’arrêt ne joue qu’aux séances d’après', () => {
     const v = (x) => M.vieDeLaMarche(Object.assign({}, m, { arret: { raison: 'sans_elle', debut: debut(2) } }), x);
     expect(v(suite([5, 6])).etat).toBe('essai');
@@ -118,6 +146,11 @@ describe('la série gardée reste hors du niveau, avant et après un progrès', 
     expect(p).toEqual([{ debut: debut(0), fin: null, n: 3 }]);
     const vue = (nRoutine) => ({ palier: 27, retenues: [9, 9, 9, 6].map((reps) => ({ charge_kg: 27, reps })), nRoutine });
     expect(M.niveauValide(M.seriesAuPalier(vue(3)))).toBe(9);
+  });
+  test('une séance libre, ou d’une routine supprimée, lit le compte de l’essai ; une routine connue, le sien', () => {
+    const p = [{ debut: debut(0), fin: null, n: 3, routine: 'A', ailleurs: { B: 2 } }];
+    const g = [null, 'A', 'B', 'SUPPRIMEE'].map((r, i) => ({ seance: { id: 'K' + i, routine_id: r } }));
+    expect(M.marquerSousConsigne(g.map((x, i) => ({ debut: debut(i) })), g, [], [], p).map((x) => x.nRoutine)).toEqual([3, 3, 2, 3]);
   });
 });
 
@@ -168,6 +201,34 @@ function decor(o) {
   return { e, p, x: p.exercices[0] };
 }
 const avant = { palier: 27, niveau: 10 };
+
+describe('le repos plus long dure tout l’essai', () => {
+  const repos = (extra) => marche(Object.assign({ marche: 'repos', repos: 180, compteur: 4 }, extra));
+  test('⚠️ DISCRIMINANT — accepté une fois, il se pose à la séance d’après, que l’essai soit en cours ou gardé', () => {
+    const { p, x, e } = decor({ repos: 120, marches: [repos()], compteur: 5 });
+    expect(esp(x.entete.plus)).toContain('Attends 3 min entre tes séries.');
+    expect(T.reposAPoser(p, e.seance.exercices)).toEqual([{ iExo: 0, repos: 180 }]);
+    const g = decor({ i: 3, repos: 120, marches: [repos()], histoire: suite([5, 0]), compteur: 1 });
+    expect(T.reposAPoser(g.p, g.e.seance.exercices)).toEqual([{ iExo: 0, repos: 180 }]);
+  });
+  test('jamais plus court que celui de la personne, ni en superset, ni désactivé, ni une fois l’essai fini', () => {
+    const { p, e } = decor({ repos: 120, marches: [repos()], compteur: 5 });
+    [{ repos_cible_s: 240 }, { groupe_superset: 1 }, { repos_cible_s: null, repos_desactive: true }].forEach((q) => {
+      expect(T.reposAPoser(p, e.seance.exercices.map((x) => Object.assign({}, x, q)))).toEqual([]);
+    });
+    const f = decor({ i: 4, repos: 120, marches: [repos()], histoire: suite([5, 6, 7]), compteur: 8 });
+    expect(T.reposAPoser(f.p, f.e.seance.exercices)).toEqual([]);
+  });
+  test('⚠️ posé par le coach, il n’est pas un écart à la fin ; changé à la main ce jour-là, il le redevient', () => {
+    let n = 0; const id = () => 'q' + (++n);
+    const r = { id: 'A', nom: 'Haut', exercices: [{ id: 'L1', exercise_slug: 'pecs', rang: 0, repos_cible_s: 120, note: null, groupe_superset: null, series: [{ type_serie: 'travail', reps: 10 }] }] };
+    let se = S.creer({ id: 'X', userId: 'u', idSerie: id, routine: r });
+    se = S.poserLeReposDeLEssai(se, 0, 180);
+    expect(se.exercices[0].repos_cible_s).toBe(180);
+    expect(S.ecartsRoutine(se, r).ecarts).toEqual([]);
+    expect(S.ecartsRoutine(S.definirReposCible(se, 0, 150), r).ecarts).toMatchObject([{ type: 'repos', avant: 120, apres: 150 }]);
+  });
+});
 
 describe('la série dans la séance', () => {
   test('⚠️ la place du muscle ne se relit plus : pleine après l’accord, la série reste (I281 d’avant l’arrêtait)', () => {

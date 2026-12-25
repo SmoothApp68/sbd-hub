@@ -677,8 +677,8 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     // 49-U18 : R004 n'est plus un repli atteint (l'écart habituel sur les 8
     // derniers écarts fait repartir son compteur de zéro) — 2 phrases de moins.
     expect(parFamille['escalier isolé']).toBe(16 + 3 * 4);   // + 26/11/2026 : les 3 cartes de schéma, redites sans « En force »
-    // 3 marches × 4 états moins le repos gardé (3), puis 2 marches × 7 raisons × 4 cas × 2 textes.
-    expect(parFamille['essai du coach']).toBe(9 + 2 * 8 * 4 * 2);
+    // 3 marches × 4 états moins le repos gardé (3), puis 2 marches × 9 raisons × 4 cas × 2 textes.
+    expect(parFamille['essai du coach']).toBe(9 + 2 * 9 * 4 * 2);
     // 49-U20 : 7 phrases des 10 cas de frères (3 sans frère qui progresse).
     expect(parFamille['frères']).toBe(7);
     // 50-1 bis : une phrase, celle de la page d'un exercice au poids du corps.

@@ -1849,6 +1849,13 @@
     return avecExercice(seance, iExo, { repos_cible_s: n, repos_desactive: n === null ? true : undefined });
   }
 
+  // 25/12/2026 — le repos d'un essai du coach, posé avec la séance. La marque (`repos_essai`, brouillon de l'appareil) dit que ce n'est pas un écart à reporter sur la routine : la
+  // question se pose le jour où la personne l'accepte, pas à chaque séance. Un repos changé à la main ce jour-là redevient un écart.
+  function poserLeReposDeLEssai(seance, iExo, secondes) {
+    var suite = definirReposCible(seance, iExo, secondes);
+    return suite === seance ? seance : avecExercice(suite, iExo, { repos_essai: suite.exercices[iExo].repos_cible_s });
+  }
+
   // ── Ce que l'écran de fin déclare (§7 septies.4) ────────────────────────
   //
   // ⚠️ `salle_norme` est GÉNÉRÉE : elle n'apparaît nulle part ici, et l'écrire
@@ -2032,6 +2039,7 @@
     var voulues = exosDeSeance.map(function (exo, iVoulue) {
       var ligne = apparies[iVoulue];
       var duJour = exo.place_du_jour === true && !!ligne;
+      var reposDeLaLigne = duJour || (!!ligne && typeof exo.repos_essai === 'number' && exo.repos_essai === exo.repos_cible_s);
       if (o.series) {
         var deSeance = (exo.series || []).map(structureDeLigne);
         var garder = ligne && formeDesSeries(ligne.series) === formeDesSeries(deSeance);
@@ -2053,7 +2061,7 @@
             return { type_serie: (x && x.type_serie) || 'travail', reps: null };
           }),
         // 24/12/2026 — celui qui tient la place d'une ligne pour ce jour-là la laisse telle quelle : son repos et sa note du jour ne sont pas ceux de la ligne.
-        repos_cible_s: duJour ? (ligne.repos_cible_s === undefined ? null : ligne.repos_cible_s) : exo.repos_cible_s === undefined ? null : exo.repos_cible_s,
+        repos_cible_s: reposDeLaLigne ? (ligne.repos_cible_s === undefined ? null : ligne.repos_cible_s) : exo.repos_cible_s === undefined ? null : exo.repos_cible_s,
         note: texteOuNul(duJour ? ligne.note : exo.note),
         groupe_superset: exo.groupe_superset === undefined ? null : exo.groupe_superset,
         // 193-3 — LA ZONE DE LA ROUTINE PASSE, elle ne s'efface pas : c'est celle de la LIGNE (pas `zone_plan`, qui peut
@@ -4273,7 +4281,7 @@
     definirEffort: definirEffort,
     definirNoteExercice: definirNoteExercice,
     definirNoteSerie: definirNoteSerie,
-    definirReposCible: definirReposCible,
+    definirReposCible: definirReposCible, poserLeReposDeLEssai: poserLeReposDeLEssai,
     decrire: decrire,
     salleDeFin: salleDeFin,
     avecSalleDeFin: avecSalleDeFin,

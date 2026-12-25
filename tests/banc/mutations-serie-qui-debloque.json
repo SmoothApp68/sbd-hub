@@ -10,7 +10,7 @@
  {
   "nom": "serie-qui-debloque-une-baisse-vaut-un-progres",
   "fichier": "v2/js/moteur.js",
-  "ancien": "      if (x.baisse === true) return finie('baisse', x);\n",
+  "ancien": "      if (x.repart === 'montee' || x.repart === 'baisse') return finie(x.repart, x);\n",
   "nouveau": "",
   "banc": "aucun",
   "unitaires": ["tests/unit/v2-serie-qui-debloque.test.js"]

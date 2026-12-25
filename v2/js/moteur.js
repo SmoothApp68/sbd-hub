@@ -3179,6 +3179,14 @@
   function reculDeLaConsigne(k) { return k && k.fondement && k.fondement.recul ? k.fondement.recul : null; }
   // La charge était hors de la zone : la consigne repart plus bas pour de bon (pas un jour sans, qui rend la charge à la séance d'après). Le compteur et la vie d'un essai repartent là.
   function baisseHorsDeLaZone(k) { var q = reculDeLaConsigne(k); return q !== null && q.cause === 'hors_zone' && reculDUnJourSans(k) === null; }
+  // CE QUI FAIT REPARTIR L'EXERCICE sans qu'il ait progressé : `montee`, `reprise`, `baisse`, ou `null`. Lu à l'ouverture d'une séance ET écrit dans le pari (`fondement.repart`) : la vie d'un
+  // essai (`vieDeLaMarche`) doit retrouver le lendemain ce que la consigne disait ce jour-là.
+  function repartDeLaConsigne(k) {
+    if (!k) return null;
+    if (k.etat === 'montee') return 'montee';
+    if (k.etat === 'reprise_longue' || k.etat === 'reprise_courte') return 'reprise';
+    return baisseHorsDeLaZone(k) ? 'baisse' : null;
+  }
   // Les reps qu'une consigne DEMANDE à la charge `charge` : sa ligne, sinon sa ligne haute ; `null` si elle n'a rien demandé à cette charge. UNE lecture, pour tout ce qui juge une séance.
   function demandeDeLaConsigne(k, charge) {
     var c = nombre(charge), trouvee = null;
@@ -6240,6 +6248,8 @@
       var b = apres[i];
       if (!b) return;
       var ta = compteDe(a.tr), ca = compteDe(a.ch), da = compteDe(a.deg), ra = compteDe(a.rec);
+      // 25/12/2026 — il ne restait que la série du coach : c'est elle qui part, l'exercice est fait.
+      if (a.plusSeule === true && b.tr === 0) { lignes.push(nom(a.slug) + ' : sans la série en plus'); return; }
       if (ta + ca + da + ra > 0 && b.ch + b.tr + b.deg + compteDe(b.rec) === 0) {
         lignes.push(aDesMuscles(a) ? nom(a.slug) + ' : retiré, ses muscles sont déjà travaillés'
                                    : nom(a.slug) + ' : mis à part pour aujourd’hui');
@@ -12331,7 +12341,7 @@
   // `ailleurs` : la séance qui s'ouvre travaille l'exercice dans la zone d'une AUTRE routine ; l'essai vit, pas ce jour-là.
   // Une séance qui manque d'une donnée (zone inconnue d'un pari ancien) ne finit rien : on ne devine pas. Une séance de semaine légère (`legere`) est une présence, rien d'autre : la suite se dit
   // à la séance d'après.
-  // `aujourdhui` (facultatif) : la séance qui s'ouvre, `{ seance, jour, debut, compteur, pas, zone, reprise, montee, baisse, legere }`. Sans elle, l'état après la dernière séance connue.
+  // `aujourdhui` (facultatif) : la séance qui s'ouvre, `{ seance, jour, debut, compteur, pas, zone, repart, legere }`. Sans elle, l'état après la dernière séance connue.
   // `m.arret` (facultatif, l'app le lit dans les faits : `arretDeLaMarche`) : `{ raison, debut }`, vrai pour toute séance qui s'ouvre après `debut`.
   var VIE_ESSAI = 'essai', VIE_GARDEE = 'gardee', VIE_FINIE = 'finie';
   // La clé d'une zone telle qu'on l'écrit aujourd'hui (un pari d'avant le 13/12/2026 porte `volume`), ou `null`.
@@ -12343,13 +12353,13 @@
     var cle = function (x) { return String(x.debut || x.jour); };
     var A = aujourdhui || null;
     var siennes = (compteurs || []).filter(function (x) {
-      return x && x.exercice === m.exercice && nombre(x.compteur) !== null && (!A || (x.seance !== A.seance && cle(x) < cle(A)));
+      return x && x.exercice === m.exercice && (nombre(x.compteur) !== null || !!x.repart) && (!A || (x.seance !== A.seance && cle(x) < cle(A)));
     }).sort(function (a, b) { return avantAlpha(cle(a), cle(b)); });
     var suivantes = siennes.filter(function (x) { return x.jour > m.jour; });
     if (A && A.jour > m.jour) suivantes.push(Object.assign({ aujourdhui: true }, A));
     var avant = siennes.filter(function (x) { return x.jour <= m.jour; }).map(function (x) { return instant(x.jour); });
     var pas = pasDeLExercice({ x: m.pas }, 'x');
-    var fin = c0 + pas, precedent = c0, zone = nomDeZone(m.zone), dernier = instant(m.jour), etat = VIE_ESSAI, ailleurs = false;
+    var fin = c0 + pas, precedent = c0, zone = nomDeZone(m.zone), dernier = instant(m.jour), etat = VIE_ESSAI, ailleurs = false, detour = false;
     if (avant[avant.length - 1] !== dernier) avant.push(dernier);
     var finie = function (raison, x) { return { etat: VIE_FINIE, raison: raison, fin: { jour: x.jour, debut: x.debut || null, compteur: nombre(x.compteur), aujourdhui: x.aujourdhui === true }, apres: etat }; };
     for (var i = 0; i < suivantes.length; i++) {
@@ -12357,7 +12367,7 @@
       if (m.arret && m.arret.debut && cle(x) > String(m.arret.debut)) return finie(m.arret.raison, x);
       if (t !== null && dernier !== null && t > dernier) {
         var ecarts = ecartsDesJours(avant);
-        if (x.reprise === true || repriseApres(joursCivilsEntre(dernier, t), ecarts === null ? null : Modele().mediane(ecarts), null) !== AUCUNE_REPRISE) return finie('reprise', x);
+        if (x.repart === 'reprise' || repriseApres(joursCivilsEntre(dernier, t), ecarts === null ? null : Modele().mediane(ecarts), null) !== AUCUNE_REPRISE) return finie('reprise', x);
         avant.push(t);
         dernier = t;
       }
@@ -12367,13 +12377,19 @@
         // La même routine a changé de zone : la personne repart autrement. Une AUTRE routine, qui travaille l'exercice dans sa zone à elle : cette séance ne dit rien de l'essai.
         if (!m.routine || !x.routine || x.routine === m.routine) return finie('zone', x);
         if (x.aujourdhui) ailleurs = true;
+        detour = true;
         continue;
       }
-      if (x.montee === true) return finie('montee', x);
-      if (x.baisse === true) return finie('baisse', x);
+      if (x.repart === 'montee' || x.repart === 'baisse') return finie(x.repart, x);
       if (zx) zone = zx;
       if (v === null) continue;
       var p = nombre(x.pas) === null ? null : pasDeLExercice({ x: x.pas }, 'x');
+      if (detour && v < precedent) {
+        // Le compteur est reparti parce que l'exercice est passé par une autre zone, pas parce qu'il a progressé : le délai reprend où il en était.
+        if (etat === VIE_ESSAI) { c0 -= precedent - v; fin -= precedent - v; }
+        precedent = v;
+      }
+      detour = false;
       if (v < precedent) {
         etat = VIE_GARDEE;
         pas = p === null ? pasDeLExercice({ x: m.pas }, 'x') : p;
@@ -12388,21 +12404,32 @@
     }
     return { etat: etat, raison: null, fin: null, k: etat === VIE_ESSAI ? precedent - c0 + 1 : null, n: etat === VIE_ESSAI ? fin - c0 : null, ailleurs: ailleurs };
   }
-  // CE QUE LES SÉANCES DISENT DE L'ESSAI, hors du compteur : `seances`, dans l'ordre, `[{ debut, routine, travail, degressives, neutre }]` (les séries validées de l'exercice), depuis
-  // l'acceptation. Deux séances de suite faites SANS elle (toutes les séries de la routine, et pas la sienne) la finissent ; une séance écourtée ne dit rien, une séance d'une autre
-  // routine non plus. `seriesActuelles` : ce que compte aujourd'hui la ligne de la routine où elle a été acceptée ; plus que ce jour-là : la personne l'a prise à son compte.
-  // Rend `{ raison, debut }` ou `null`.
+  // CE QUE LES SÉANCES DISENT DE L'ESSAI, hors du compteur : `seances`, dans l'ordre, `[{ debut, routine, prevues, zone, travail, degressives, neutre }]` (les séries validées de l'exercice),
+  // depuis l'acceptation. Deux séances de suite faites SANS elle (toutes les séries prévues, et pas la sienne) la finissent ; une séance écourtée ne dit rien, une séance d'une autre routine
+  // seulement si elle travaille dans la même zone et qu'on sait combien de séries elle prévoit (`prevues`). `seriesActuelles` : ce que compte aujourd'hui la ligne de la routine où elle a été
+  // acceptée (plus que ce jour-là : la personne l'a prise à son compte ; 0 : cette routine ne porte plus l'exercice ; `null` : inconnu). `arret` : elle ne se fait plus là où elle a été
+  // acceptée (la routine ne porte plus l'exercice, ou l'exercice se fait ailleurs depuis plus de quatre semaines). Rend `{ raison, debut }` ou `null`.
   function arretDeLaMarche(m, seances, seriesActuelles) {
     var n = nombre(m && m.n);
     if (n === null || (m.marche !== MARCHE_SERIE_DE_PLUS && m.marche !== MARCHE_DEGRESSIVE)) return null;
-    var sans = 0;
+    var sans = 0, avec = m.debut || null, precedente = avec;
     for (var i = 0; i < (seances || []).length; i++) {
       var se = seances[i];
-      if (!se || se.neutre || !m.routine || se.routine !== m.routine || se.travail < n) continue;
-      sans = (m.marche === MARCHE_SERIE_DE_PLUS ? se.travail > n : se.degressives > 0) ? 0 : sans + 1;
+      if (!se) continue;
+      var chezElle = !!m.routine && se.routine === m.routine;
+      var prevues = chezElle ? n : nombre(se.prevues);
+      var portee = m.marche === MARCHE_SERIE_DE_PLUS ? prevues !== null && se.travail > prevues : se.degressives > 0;
+      if (chezElle || portee) avec = se.debut;
+      else if (avec && joursCivilsEntre(avec, se.debut) > JOURS_DU_RETOUR) return { raison: 'arret', debut: precedente };
+      precedente = se.debut;
+      if (se.neutre || prevues === null || se.travail < prevues) continue;
+      if (!chezElle && (!m.zone || !se.zone || nomDeZone(m.zone) !== nomDeZone(se.zone))) continue;
+      sans = portee ? 0 : sans + 1;
       if (sans === 2) return { raison: 'sans_elle', debut: se.debut };
     }
-    return m.marche === MARCHE_SERIE_DE_PLUS && nombre(seriesActuelles) !== null && nombre(seriesActuelles) > n ? { raison: 'routine', debut: m.debut } : null;
+    var actuelles = nombre(seriesActuelles);
+    if (actuelles === 0) return { raison: 'arret', debut: avec };
+    return m.marche === MARCHE_SERIE_DE_PLUS && actuelles !== null && actuelles > n ? { raison: 'routine', debut: m.debut } : null;
   }
   // Les marches d'une personne, chacune avec sa vie (`vie`, `null` pour un refus et les autres marches). `aujourdhui[exercice]` : la séance qui s'ouvre.
   var MARCHES_A_L_ESSAI = [MARCHE_REPOS, MARCHE_SERIE_DE_PLUS, MARCHE_DEGRESSIVE];
@@ -12485,7 +12512,8 @@
     reprise: 'Tu reprends cet exercice' + DEUX_POINTS + 'on repart sans elle.',
     montee: 'Sur ce bloc, c\'est l\'effort qui monte.',
     baisse: 'Je repars d\'une charge plus légère' + DEUX_POINTS + 'une chose à la fois.',
-    seche: 'Pendant une sèche, je n\'ajoute rien.'
+    seche: 'Pendant une sèche, je n\'ajoute rien.',
+    arret: 'Elle venait d\'une autre routine' + DEUX_POINTS + 'on repart sans elle.'
   };
 
   // LE REPOS D'ABORD (REGLE-v3, 1) — sur un exercice qui cale, si le temps entre deux séries est court, la carte du repos passe avant la série de plus. `o` : `{ reel, regle, conseil, grand }`
@@ -15512,9 +15540,10 @@
       (seriesDePlus || []).forEach(function (p) {
         var a = instant(p && p.debut), b = p && p.fin ? instant(p.fin) : null;
         if (t === null || a === null || t < a || (b !== null && t >= b)) return;
-        // Une séance d'une autre routine lit son niveau sur les séries de SA ligne ; inconnues, elle les lit toutes.
+        // Une séance d'une autre routine lit son niveau sur les séries de SA ligne ; inconnues (séance libre, routine supprimée), sur le compte de l'essai.
         var rid = g && g.seance ? g.seance.routine_id || null : null;
-        var n = p.routine && rid !== p.routine ? nombre((p.ailleurs || {})[rid]) : nombre(p.n);
+        var laSienne = p.routine && rid !== p.routine ? nombre((p.ailleurs || {})[rid]) : null;
+        var n = laSienne === null ? nombre(p.n) : laSienne;
         if (n !== null) marque.nRoutine = n;
       });
       return Object.assign({}, se, marque);
@@ -18738,7 +18767,7 @@
     plafondALaSalle: plafondALaSalle,
     serieDePlusProposee: serieDePlusProposee,
     VIE_ESSAI: VIE_ESSAI, VIE_GARDEE: VIE_GARDEE, VIE_FINIE: VIE_FINIE,
-    vieDeLaMarche: vieDeLaMarche, baisseHorsDeLaZone: baisseHorsDeLaZone,
+    vieDeLaMarche: vieDeLaMarche, baisseHorsDeLaZone: baisseHorsDeLaZone, repartDeLaConsigne: repartDeLaConsigne, marquerSousConsigne: marquerSousConsigne,
     arretDeLaMarche: arretDeLaMarche,
     marchesVecues: marchesVecues,
     derniereMarcheVecue: derniereMarcheVecue,

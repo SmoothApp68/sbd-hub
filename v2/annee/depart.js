@@ -10,14 +10,16 @@
   // du plus gros au plus petit) et `revient[i]` (un disque retiré qui reprend sa place : il n'est pas gagné, il garde sa couleur).
   function recharger(x) {
     var gros = function (l) { return Math.max.apply(null, [0].concat(l)); }, p = THRendu.planCharge(x.de, x.a, x.barre, x.disques), sortis = p.off.slice();
+    // un écart plus fin que les disques de la salle (une charge convertie de livres) se montre par le plus petit d'entre eux
+    if (x.a > x.de && !p.add.length) p = { a: p.a, b: p.a, keep: p.a, off: [], add: [Math.min.apply(null, x.disques)] };
     return { avant: p.a, garde: p.keep.length, plus: p.add, revient: p.add.map(function (kg) { var i = sortis.indexOf(kg); if (i >= 0) sortis.splice(i, 1); return i >= 0; }),
       // le plus gros disque part, ou un plus gros arrive : la barre ne repose plus sur ses disques, elle attend sur deux cales
       cales: gros(p.keep) < gros(p.a.concat(p.b)) };
   }
   // la pile d'une machine se lit par le même kit
-  function disques(x) { Object.assign(x, recharger(x)); if (!x.plus.length) throw new Error('aucun disque ne dit cet écart'); }
+  function disques(x) { Object.assign(x, recharger(x)); }
   // le Winter Arc : la barre se recharge pareil. Un lest, lui, pend d'un seul tenant : on ajoute à ce qui pend déjà. `froids` : ce qui était là ; `chauds` : ce qu'on pose ; la
-  // pile d'une machine. Un écart plus fin que les disques de la salle (une charge convertie de livres) se montre par le plus petit d'entre eux.
+  // pile d'une machine.
   function chargesDuWinter(m) {
     if (m.genre === 'machine') m.pile = THRendu.pile(m.de, m.a, m.pas, m.nb);
     if (!m.disques) return;

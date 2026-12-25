@@ -42,6 +42,16 @@ describe('la barre se recharge comme à la salle', () => {
       });
     });
   });
+  test('une charge en livres, plus fine que les disques de la salle : le plus petit disque, jamais un film qui s’arrête', () => {
+    expect(recharger({ de: 36.29, a: 38.56, barre: 20, disques: [20, 10, 5, 2.5, 1.25] })).toMatchObject({ plus: [1.25] });
+    expect(recharger({ de: 100, a: 101, barre: 20, disques: [20, 10, 5] })).toEqual({ avant: [20, 20], garde: 2, plus: [5], revient: [false], cales: false });
+    expect(recharger({ de: 100, a: 100, barre: 20, disques: SALLE }).plus).toEqual([]);
+  });
+  test('même avec beaucoup de disques à échanger, le collier est serré avant que la barre parte', () => {
+    const src = lire('barres.js'), debut = src.indexOf('var DUREE_RETRAIT'), heure = new Function(src.slice(debut, src.indexOf('//  o : pos', debut)) + '\nreturn heureDuChoc;')();
+    const l = (n) => new Array(n).fill(5), ecran = (f) => { const s = lire(f), n = (r) => Number(r.exec(s)[1]); return { retrait: n(/ RETRAIT = ([\d.]+)/), part: n(/ (?:SORT|LEVE) = ([\d.]+)/), sans: n(/heureDuChoc\(\w, ([\d.]+)/) }; };
+    ['ecran-charge.js', 'ecran-avance.js'].forEach((f) => { const e = ecran(f); for (let sortent = 0; sortent < 9; sortent++) for (let posent = 1; posent < 9; posent++) expect([f, sortent, posent, heure({ avant: l(sortent), garde: 0, plus: l(posent) }, e.sans, e.retrait) + .4 < e.part]).toEqual([f, sortent, posent, true]); });
+  });
   test('un seul chemin : plus aucune barre ne se compose en empilant ce qui manque', () => {
     const src = lire('depart.js');
     expect(src.match(/THRendu\.planCharge\(/g)).toHaveLength(1);

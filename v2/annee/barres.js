@@ -74,7 +74,7 @@ var Barres = (function () {
     d.avant.concat(d.plus).forEach(function (kg, i) { var t = Objets.TAILLE[kg] || Objets.TAILLE[5], pose = i - na, neuf = pose >= 0 && !d.revient[pose], cle = kg + (neuf ? 'p' : ''), s = sortes[cle] || (sortes[cle] = { kg: kg, neuf: neuf, places: [] });
       if (i === d.garde) x0 = x; if (!pose) x = B.contact = i === d.garde ? x : x0;
       [1, -1].forEach(function (c) { s.places.push({ x: c * (x + t[1] / 2), cote: c, rang: pose, sort: i >= d.garde && pose < 0 ? na - 1 - i : -1 }); }); x += t[1] + .004; });
-    B.bout = x; if (B.contact === undefined) B.contact = x; B.nPlus = d.plus.length; B.rayon = Math.max.apply(null, d.avant.concat(d.plus).map(function (kg) { return (Objets.TAILLE[kg] || Objets.TAILLE[5])[0]; }));
+    B.bout = x; if (B.contact === undefined) B.contact = x; B.nPlus = d.plus.length; B.nSort = d.avant.length - d.garde; B.rayon = Math.max.apply(null, d.avant.concat(d.plus).map(function (kg) { return (Objets.TAILLE[kg] || Objets.TAILLE[5])[0]; }));
     function monter(leger) { var g = new THREE.Group(), m = new THREE.Mesh(Objets.corpsDeBarre(leger), Objets.acierTourne(B.flexion)); g.add(m);
       Object.keys(sortes).forEach(function (k) { var s = sortes[k], I = new THREE.InstancedMesh(Objets.corpsDe(s.kg, leger), Objets.fonteMoulee(s.kg, s.neuf), s.places.length); I.places = s.places; g.add(I); B.lots.push(I); });
       if (!leger) { B.colliers = new THREE.InstancedMesh(Objets.collier(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .6, roughness: .38 }), 2); g.add(B.colliers); }
@@ -97,16 +97,17 @@ var Barres = (function () {
     if (d < .45) { var s = d / .45; return [hermite(0, 0, bout, 7, .45, s), 0, 0, .5 * s]; }
     var k = Math.min(1, (d - .45) / .5); return k < 1 ? [bout + 3.5 * k + 5 * k * k, -9 * k * k, -.9 * k, .5 + k] : null;
   }
-  var DUREE_RETRAIT = .95, PAS_RETRAIT = .14;
+  // beaucoup de disques se suivent de plus près : l'échange garde la même durée, et le collier est serré avant que la barre parte
+  var DUREE_RETRAIT = .95; function pasDe(n, pas) { return n > 1 ? Math.min(pas, 2 * pas / (n - 1)) : pas; } function pasRetrait(n) { return pasDe(n, .14); } function pasPose(n) { return pasDe(n, .17); }
   // l'heure du dernier choc : plus tard quand il faut d'abord retirer. `depart` : quand le premier disque sort
-  function heureDuChoc(d, sans, depart) { var n = d.avant.length - d.garde; return n ? Math.max(sans, depart + DUREE_RETRAIT + PAS_RETRAIT * (n - 1) + .55 + .17 * (d.plus.length - 1)) : sans; }
+  function heureDuChoc(d, sans, depart) { var n = d.avant.length - d.garde; return n ? Math.max(sans, depart + DUREE_RETRAIT + pasRetrait(n) * (n - 1) + .55 + pasPose(d.plus.length) * (d.plus.length - 1)) : sans; }
   //  o : pos [x, y, z], cap (sens de l'axe), roulis, flexion, appui (où la barre est tenue), pose (heure du choc), retrait (quand le premier disque sort), serre (heure du collier)
   function placer(B, t, o) {
     B.tout.forEach(function (g) { g.visible = !!o; }); if (!o) return;
     var F = B.flexion.value.set(o.flexion || 0, o.appui || 8), pli = function (x) { return F.x * (F.y * F.y - x * x) / 81; };
     [B.g, B.r].forEach(function (g) { if (!g) return; g.position.set(o.pos[0], o.pos[1], o.pos[2]); g.rotation.set(0, o.cap, 0); }); if (B.r) B.miroir.position.y = 2 * S;
     function mettre(x, h, bascule, tour, i, I) { O.position.set(x, pli(x) + h, 0); O.rotation.set(0, 0, Math.atan(-2 * F.x * x / 81) + bascule); O.scale.set(1, 1, 1); O.updateMatrix(); M.makeRotationX(tour); O.matrix.multiply(M); if (I !== B.colliers) O.matrix.multiply(A); I.setMatrixAt(i, O.matrix); }
-    B.lots.forEach(function (I) { I.places.forEach(function (p, i) { var e = p.sort >= 0 ? retirer(t, o.retrait + PAS_RETRAIT * p.sort, Math.abs(p.x)) || [0, -400, 0, 0] : p.rang < 0 ? [0, 0, 0, 0] : enfiler(t, o.pose - .17 * (B.nPlus - 1 - p.rang), Math.abs(p.x)); mettre(p.x + p.cote * e[0], e[1], e[2] * p.cote, Math.PI / 2 + (o.roulis || 0) + e[3], i, I); }); I.instanceMatrix.needsUpdate = true; });
+    B.lots.forEach(function (I) { I.places.forEach(function (p, i) { var e = p.sort >= 0 ? retirer(t, o.retrait + pasRetrait(B.nSort) * p.sort, Math.abs(p.x)) || [0, -400, 0, 0] : p.rang < 0 ? [0, 0, 0, 0] : enfiler(t, o.pose - pasPose(B.nPlus) * (B.nPlus - 1 - p.rang), Math.abs(p.x)); mettre(p.x + p.cote * e[0], e[1], e[2] * p.cote, Math.PI / 2 + (o.roulis || 0) + e[3], i, I); }); I.instanceMatrix.needsUpdate = true; });
     [1, -1].forEach(function (c, i) { var e = enfiler(t, o.serre, B.bout + .2); mettre(c * (B.bout + .2 + e[0]), e[1], e[2] * c, (o.roulis || 0) + e[3] - .5, i, B.colliers); }); B.colliers.instanceMatrix.needsUpdate = true; B.colliers.visible = t > o.serre - 1.6;
   }
   // un point de la barre, dans le monde

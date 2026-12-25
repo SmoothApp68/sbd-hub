@@ -10,7 +10,9 @@ Le film posait l'écart par-dessus ce qui était déjà là : un disque de 5 kg 
 - on retire d'abord ce qui gêne, du bout vers la butée, puis on enfile du plus gros au plus petit ; ce qui n'a pas à bouger ne bouge pas ;
 - un disque retiré qui revient n'est pas gagné : il garde sa couleur (`revient`), seul ce qui arrive est ocre, ou brûlant dans le Winter Arc ;
 - quand le plus gros disque part, ou qu'un plus gros arrive, une barre au sol n'a plus rien pour la porter : elle attend sur deux cales (`Objets.cales`) et ne roule pas dans l'allée ;
-- sans rien à retirer, le temps du film ne change pas ; sinon le choc, le texte, la prise et le son attendent la fin de l'échange (`Barres.heureDuChoc`, `m.retrait`).
+- sans rien à retirer, le temps du film ne change pas ; sinon le choc, le texte, la prise et le son attendent la fin de l'échange (`Barres.heureDuChoc`, `m.retrait`) ;
+- un écart plus fin que les disques de la salle (une charge notée en livres) se montre par le plus petit d'entre eux : le film ne s'arrête plus pour ça ;
+- beaucoup de disques se suivent de plus près (`pasDe`) : l'échange garde la même durée, et le collier est serré avant que la barre parte.
 
 Un lest pend d'un seul tenant à sa chaîne : là, on ajoute à ce qui pend déjà (`disquesPour`), c'est juste.
 

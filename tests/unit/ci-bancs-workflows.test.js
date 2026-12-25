@@ -258,3 +258,28 @@ describe('un banc écrit est joué par tout.js', () => {
     expect(lire('tests/banc/tout.js')).toContain("'" + f + "'");
   });
 });
+
+describe('un module absent au chargement (25/12/2026)', () => {
+  test('les annotations recopient les fichiers non reçus et l’écran au moment de l’exception, même loin du premier ❌', () => {
+    const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'annoter-'));
+    const resume = path.join(d, 'seance.txt'), journal = path.join(d, 'journal.txt');
+    fs.writeFileSync(resume, '══ TOUT ══\n   ❌ un contrôle\n');
+    const bruit = Array.from({ length: 80 }, (_, i) => '   ✅ contrôle ' + i);
+    fs.writeFileSync(journal, ['   · fichier non reçu : /js/moteur.js — net::ERR_ABORTED · echelle', '   · fichier refusé : /js/plan.js — 503 · echelle']
+      .concat(bruit, ['   ❌ [exception] echelle'], bruit, ['   · à l’écran au moment de l’exception : {"adresse":"/saisie"}'], bruit).join('\n'));
+    const sortie = require('child_process').execFileSync(process.execPath, [path.join(R, '.github/annoter.js'), 'Séance 1', resume, journal], { encoding: 'utf8' });
+    fs.rmSync(d, { recursive: true });
+    const lignes = sortie.split('\n').filter((x) => /^::notice/.test(x));
+    const rang = lignes.findIndex((x) => /fichiers et écran::/.test(x));
+    expect(rang).toBeGreaterThanOrEqual(0);
+    expect(rang).toBeLessThan(10);   // GitHub n'en garde que dix par pas
+    ['/js/moteur.js — net::ERR_ABORTED', '/js/plan.js — 503', '{"adresse":"/saisie"}'].forEach((x) => expect(lignes[rang]).toContain(x));
+  });
+  test('⚠️ le banc de séance ne passe jamais par le service worker, dans aucun de ses navigateurs', () => {
+    const s = lire('tests/banc/seance-ecran.js');
+    expect(s).toMatch(/const TELEPHONE = \{[^}]*\}[^}]*serviceWorkers: 'block' \}/);
+    const ouverts = s.match(/newContext\([^)]*\)/g);
+    expect(ouverts.length).toBeGreaterThan(0);
+    expect(ouverts.filter((x) => x !== 'newContext(TELEPHONE)')).toEqual([]);
+  });
+});

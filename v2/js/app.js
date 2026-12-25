@@ -3231,6 +3231,22 @@
     return Profil.prioritesDe(profil).filter(function (z) { return !!e[z]; });
   }
   function prioriteMontree() { return prioriteEnCours() !== null || musclesMontres().length > 0; }
+  // Des séances réécrites entières (`ids`), ou un programme refait (`null`) : leur journal ne vaut plus (`Priorite.sansLesSeances`). `{}` : rien à écrire.
+  function cartesSansLeJournal(ids) {
+    var cartes = reponsesDesCartes(), apres = Priorite.sansLesSeances(cartes, ids, jourDuJour());
+    return apres === cartes ? {} : { cartes_semaine: apres };
+  }
+  // Le changement de format : une séance réécrite, ou rangée dans les anciennes, sort du journal dès qu'elle est écrite.
+  function sortirDuJournal(id) {
+    var champs = cartesSansLeJournal([id]);
+    if (champs.cartes_semaine) poserProfil(champs).catch(function () {});
+  }
+  // Ce que devient la priorité, dit AVANT que les séances changent. Vide : aucune ne court.
+  function phraseDeLaPrioriteRefaite() {
+    if (!prioriteMontree()) return '';
+    return 'Ta priorité reste cochée dans ton profil, mais son suivi et « Arrêter » quittent Programme : ils parlaient de tes séances d’avant.' +
+      (prioriteEnCours() !== null ? ' Pour mettre les tractions dans les nouvelles : Profil, « Ta priorité ».' : '');
+  }
   function estUnMuscle(cle) { return Profil.musclesPrioritaires().some(function (m) { return m.cle === cle; }); }
   function dossierDeLaPriorite() { var r = routinesDuProgramme().routines[0]; return r ? Routines.dossierPropre(r.dossier) || '' : ''; }
   // Ce que `liste` change aux muscles : ceux qui sortent, et ceux qui entrent (choisis à l'instant, ou choisis plus tôt en laissant ses séances telles quelles).
@@ -22849,6 +22865,8 @@
     var sansBarre = Generateur.phraseSansBarreADisques(index, c.entree, c.routines);
     if (sansBarre) voix.push(sansBarre);
     if (h) Construction.phrasesDesPrioritesAvecHistorique(c.prioritesSansAjout).forEach(function (t) { voix.push(t); });
+    if (c.priorite === undefined) c.priorite = phraseDeLaPrioriteRefaite();   // lue une fois : la première routine créée vide le journal
+    if (c.priorite) voix.push(c.priorite);
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
     Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe(), c.routines).forEach(function (t) { voix.push(t); });
@@ -23058,6 +23076,7 @@
     var colonne = function (liste) {
       return liste.map(function (rt) { return { nom: rt.nom, exercices: rt.exercices.map(function (l) { return nom(l.exercise_slug); }) }; });
     };
+    if (f.priorite === undefined) f.priorite = phraseDeLaPrioriteRefaite();   // lue une fois : l'écriture vide le journal séance par séance
     var inacheve = f.anciennes ? null : changementInacheve();
     var anciennes = f.anciennes || (inacheve ? seancesDAvant(inacheve) : routinesDuProgrammeConstruit());
     var entame = f.ecrit || !!(inacheve && (Object.keys(inacheve.ecrites).length || inacheve.neuves.length));
@@ -23088,7 +23107,7 @@
       }),
       aide: 'Tes séances déjà faites et tes records restent. Sur les exercices qui restent, tes notes, tes charges, tes supersets et tes séries en plus suivent. ' +
         'Rien n\u2019est supprimé : tes séances d\u2019avant sont gardées dans ' + rangees + '.' +
-        (parties.length ? ' ' + Modele.enumerer(parties) + (parties.length > 1 ? ' quittent' : ' quitte') + ' le programme.' : '') + ' Ton bloc en cours continue.' +
+        (parties.length ? ' ' + Modele.enumerer(parties) + (parties.length > 1 ? ' quittent' : ' quitte') + ' le programme.' : '') + ' Ton bloc en cours continue.' + (f.priorite ? ' ' + f.priorite : '') +
         (entame ? ' Le changement n\u2019est pas fini.' : ''),
       libelleGarder: entame ? 'Fermer' : 'Garder mon programme',
       erreur: f.erreur, enCours: f.enCours,
@@ -23134,7 +23153,7 @@
       if (f.paires[i] && !x.idNeuf) { x.idNeuf = f.paires[i]; x.envois = ['']; }   // à réécrire : rien n'est encore parti
       // L'identifiant est noté AVANT l'envoi : une réponse perdue ou l'app fermée au milieu ne fait pas une deuxième séance.
       if (!f.paires[i]) { x.idNeuf = x.idNeuf || uuid(); if (f.neuves.indexOf(x.idNeuf) < 0) f.neuves.push(x.idNeuf); }
-      return Object.assign(x, { deduite: deduiteDuProgramme(rt, f.prevues), reprises: f.reprises[i], jours: f.jours[i], faite: false, surFaite: null });
+      return Object.assign(x, { deduite: deduiteDuProgramme(rt, f.prevues), reprises: f.reprises[i], jours: f.jours[i], faite: false, surFaite: function () { sortirDuJournal(x.idNeuf); } });
     });
     f.ecrit = true;
     noterLeChangement(f);
@@ -23145,11 +23164,12 @@
     try {
       for (var i = 0; i < f.enTrop.length; i++) {
         var partie = routines.filter(function (r) { return r.id === f.enTrop[i]; })[0];
-        if (!partie || Routines.dossierPropre(partie.dossier) === Routines.DOSSIER_DES_ANCIENNES) continue;
+        if (!partie || Routines.dossierPropre(partie.dossier) === Routines.DOSSIER_DES_ANCIENNES) { sortirDuJournal(f.enTrop[i]); continue; }
         var rangement = Object.assign(brouillonDe(partie), { dossier: Routines.DOSSIER_DES_ANCIENNES, dossierChange: true });
         var range = await Routines.enregistrer(rangement, Donnees, { uuid: uuid });
         if (!range.ok) { f.enCours = false; f.erreur = Routines.messageErreur(range); return rendreAvantApres(); }
         await adopterLaRoutineEcrite(range.routine);
+        sortirDuJournal(partie.id);
       }
     } catch (e) {
       f.enCours = false;
@@ -23510,6 +23530,7 @@
         var gardes = [].concat.apply([], c.routines.map(function (r) { return r.exercices.map(function (l) { return l.exercise_slug; }); }));
         var champs = Profil.preparerChamps(profil, Object.assign(premiere ? { programme_construit_dossier: c.dossier, programme_construit_le: new Date() } : {},
           champsDesRefus(c.refus, gardes)), new Date());
+        if (premiere) Object.assign(champs, cartesSansLeJournal(null));
         if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
       } }));
     });

@@ -528,4 +528,48 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
     expect(R.placeDAjout({ exercices: ex }, 'squat_barre', c).index).toBe(2);
     expect(R.placeDAjout({ exercices: [l('leg_curl_allonge_machine', 3, 10), l('crunch', 3, 12)] }, 'squat_barre', c).index).toBe(1);
   });
+  // R130-5 (25/12/2026) — « Changer de format » réécrit les séances sous le même identifiant : leur journal ne vaut plus.
+  describe('les séances réécrites sortent du journal', () => {
+    const cartes = { autre: 1, ta_priorite: { r: 'oui', cle: 'tractions', le: 'j', n: 1, ops: [{ r: 'a' }, { r: 'b' }] },
+      ta_priorite_muscles: { bras: { le: 'j', n: 6, ops: [{ r: 'a' }] }, dos: { le: 'j', n: 9, ops: [{ r: 'a' }, { r: 'b' }] }, mollets: { non: 'Mon programme' } } };
+    const gel = JSON.stringify(cartes);
+    test('⚠️ DISCRIMINANT — une séance réécrite : ses lignes partent, les autres restent, un « non » aussi', () => {
+      expect(P.sansLesSeances(cartes, ['a'])).toEqual({ autre: 1, ta_priorite: { r: 'oui', cle: 'tractions', le: 'j', n: 1, ops: [{ r: 'b' }] },
+        ta_priorite_muscles: { dos: { le: 'j', n: 9, ops: [{ r: 'b' }] }, mollets: { non: 'Mon programme' } } });
+      expect(JSON.stringify(cartes)).toBe(gel);
+    });
+    test('un programme refait vide tout, et plus rien n’est en cours', () => {
+      const s = P.sansLesSeances(cartes, null, 'k'), service = [{ id: 'a', exercices: [{ exercise_slug: 'tractions' }] }];
+      expect([s.ta_priorite.ops, s.ta_priorite.fin, s.ta_priorite_muscles]).toEqual([[], 'k', { mollets: { non: 'Mon programme' } }]);
+      expect([P.enCours(cartes, ['tractions'], service) !== null, P.enCours(s, ['tractions'], service), P.musclesEnCours(s, service)]).toEqual([true, null, {}]);
+    });
+    test('⚠️ DISCRIMINANT — `fin` s’écrit quand la DERNIÈRE séance sort, pas avant ; un « tard » le garde à côté', () => {
+      const un = P.sansLesSeances(cartes, ['b'], 'k'), deux = P.sansLesSeances(un, ['a'], 'k2');
+      expect([un.ta_priorite.fin, deux.ta_priorite]).toEqual([undefined, { r: 'oui', cle: 'tractions', le: 'j', n: 1, ops: [], fin: 'k2' }]);
+      const seul = P.sansLesSeances({ ta_priorite: { r: 'tard', le: 'j' }, ta_priorite_muscles: { bras: { ops: [{ r: 'a' }] } } }, ['a'], 'k');
+      expect(seul).toEqual({ ta_priorite: { r: 'tard', le: 'j', fin: 'k' }, ta_priorite_muscles: {} });
+    });
+    test('⚠️ DISCRIMINANT R137-1 — changement de format : une séance réécrite, une en trop rangée ; les deux sortent et `fin` est noté', async () => {
+      const vm = require('vm'), APP = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+      const lire = (n) => APP.match(new RegExp('^  (async )?function ' + n + '\\b[\\s\\S]*?^  }', 'm'))[0], ecrits = [], rien = () => {};
+      const R2 = Object.assign({}, R, { lignesAReprendre: () => [], enregistrer: async (b) => ({ ok: true, routine: b }) });
+      const f = { prevues: [{ exercices: [1] }], choisi: {}, dossier: 'Mon programme' };
+      const ctx = Object.assign({ Priorite: P, Routines: R2, Modele: { copieProfonde: (x) => JSON.parse(JSON.stringify(x)) }, Deraille: { joursValides: () => false }, Cache: { peutEnvoyer: () => true }, Donnees: {},
+        formatDuProfil: f, enregistrementEnCours: false, etatRoutines: { code: 'ok' }, routines: [{ id: 'a', dossier: 'Mon programme' }, { id: 'b', dossier: 'Mon programme' }],
+        profil: { cartes_semaine: { ta_priorite_muscles: { bras: { ops: [{ r: 'a' }, { r: 'b' }] } } } }, jourDuJour: () => 'k', userId: () => 'u', uuid: () => 'z', DOSSIER_DU_PROGRAMME: 'Mon programme',
+        appairerLesSeances: () => ({ paires: ['a'], enTrop: ['b'], noms: ['A'] }), changementInacheve: () => null, routinesDuProgrammeConstruit: () => ctx.routines, routineArrivee: () => true, garderLesAnciennes: async () => true,
+        deduiteDuProgramme: () => ({}), brouillonDe: (r) => Object.assign({}, r), creerDansUnDossier: async (g, choisies) => { choisies.forEach((x) => x.surFaite()); }, console, Promise, Object },
+        ...['rendreAvantApres', 'noterLeChangement', 'chargerRoutines', 'adopterLaRoutineEcrite', 'rangerDansLOrdre', 'ecrireLeFormat', 'oublierLeChangement', 'fermerVoile', 'ouvrirBibliothequeSur'].map((n) => ({ [n]: rien })));
+      ctx.poserProfil = (c) => { ecrits.push(c.cartes_semaine); Object.assign(ctx.profil, c); return Promise.resolve(); };
+      vm.createContext(ctx);
+      ['reponsesDesCartes', 'cartesSansLeJournal', 'sortirDuJournal', 'remplacerMesSeances'].forEach((n) => vm.runInContext(lire(n), ctx));
+      await vm.runInContext('remplacerMesSeances()', ctx);
+      expect(f.erreur).toBe('');
+      expect(ecrits).toEqual([{ ta_priorite_muscles: { bras: { ops: [{ r: 'b' }] } } }, { ta_priorite: { fin: 'k' }, ta_priorite_muscles: {} }]);
+    });
+    test('rien à changer rend les mêmes réponses : aucune écriture', () => {
+      const tard = { ta_priorite: { r: 'tard', le: 'j' } };
+      expect([P.sansLesSeances(cartes, ['z']) === cartes, P.sansLesSeances(tard, null) === tard, P.sansLesSeances({}, null)]).toEqual([true, true, {}]);
+    });
+  });
 });

@@ -142,6 +142,7 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
     test('la montée si chaque sortie la porte, sinon les kilomètres, sinon le temps : jamais un total où il manque des sorties', () => {
       expect(escale('randonnee', [s({ distance: 8000, denivele: 600 }), s({ distance: 9000, denivele: 700 })])).toMatchObject({ decor: 'montagne', mesure: 'denivele', total: 1300, sorties: [600, 700], debut: '2 randonnées', dit: '1\u202f300\u00a0m', suite: 'de montée · 17\u00a0km' });
       expect(escale('randonnee', [s({ distance: 8000, denivele: 600 }), s({ distance: 9000 })])).toMatchObject({ mesure: 'distance', total: 17000, dit: '17\u00a0km', suite: 'en 2 h', sommet: { h: 0, tours: 0, dit: '' }, etapes: [{ v: 8000, dit: '+\u00a08\u00a0km' }, { v: 9000, dit: '+\u00a09\u00a0km' }] });
+      expect(escale('randonnee', [s({ distance: 40 }), s({ distance: 12000 })]).etapes[0].dit).toBe('+\u00a040\u00a0m'); // jamais « + 0 km »
       expect(escale('cyclisme', [s({ distance: 8000 }), s()])).toMatchObject({ decor: 'route', velo: true, mesure: 'secondes', total: 7200, debut: '2 sorties à vélo', dit: '2 h', suite: '' });
     });
     const montagne = (...m) => escale('randonnee', m.map((d) => s({ denivele: d }))).sommet;

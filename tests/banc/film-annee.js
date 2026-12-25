@@ -88,15 +88,20 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
       b = await ouvrir(Object.assign({}, p.vue, { film: 'essai' }));
       const ok = await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false);
       const r = ok && await b.film().evaluate(() => {
-        const c = document.getElementById('c'), dehors = [], mots = []; let ecrits = 0; Film.taille(180, 320);
+        const c = document.getElementById('c'), dehors = [], mots = [], croises = []; let ecrits = 0, boites = []; Film.taille(180, 320);
         const ecrire = CanvasRenderingContext2D.prototype.fillText;
-        CanvasRenderingContext2D.prototype.fillText = function (x, X, Y) { const m = this.getTransform(), w = this.measureText(x).width * m.a, X1 = X * m.a + m.e, g = this.textAlign === 'center' ? X1 - w / 2 : this.textAlign === 'right' ? X1 - w : X1; ecrits++; mots.push(x); if (g < 0 || g + w > this.canvas.width) dehors.push(x); return ecrire.apply(this, arguments); };
+        CanvasRenderingContext2D.prototype.fillText = function (x, X, Y) { const m = this.getTransform(), w = this.measureText(x).width * m.a, X1 = X * m.a + m.e, g = this.textAlign === 'center' ? X1 - w / 2 : this.textAlign === 'right' ? X1 - w : X1; ecrits++; mots.push(x); if (g < 0 || g + w > this.canvas.width) dehors.push(x);
+          if (this.globalAlpha > .2) { const b = this.measureText(x), h = Y * m.d + m.f, z = { x, g, d: g + w, h: h - b.actualBoundingBoxAscent * m.d, b: h + b.actualBoundingBoxDescent * m.d }; boites.forEach((o) => { if (o.x !== x && z.g < o.d && z.d > o.g && z.h < o.b && z.b > o.h) croises.push(o.x + ' × ' + x); }); boites.push(z); }
+          return ecrire.apply(this, arguments); };
+        // la page cardio pose ses notes d'après la personne : jamais deux textes l'un sur l'autre, à aucun moment (le même mot qui change de taille se fond en lui-même)
+        const cardio = Film.CHAPITRES.find((x) => x.cle === 'escale'); if (cardio) for (let t = cardio.de + .1; t < cardio.a; t += .25) { boites = []; Film.dessiner(t); } const croisesDuCardio = croises.slice();
         const vues = Film.CHAPITRES.map((x) => { Film.dessiner(x.photo); return { cle: x.cle, url: c.toDataURL('image/jpeg', .8) }; });
         const rec = Film.CHAPITRES.find((x) => x.cle === 'records'); let compte = null; if (rec) { Film.dessiner(rec.de); mots.length = 0; Film.dessiner(rec.photo); compte = mots.slice(); }
-        CanvasRenderingContext2D.prototype.fillText = ecrire; return { vues, dehors, compte, nan: mots.some((x) => /NaN|undefined/.test(x)), ecrits, suivis: Film.CHAPITRES.every((x, k, l) => !!x.nom && x.a > x.de && (!k || Math.abs(l[k - 1].a - x.de) < 1e-6)) };
+        CanvasRenderingContext2D.prototype.fillText = ecrire; return { vues, dehors, croises: croisesDuCardio, compte, nan: mots.some((x) => /NaN|undefined/.test(x)), ecrits, suivis: Film.CHAPITRES.every((x, k, l) => !!x.nom && x.a > x.de && (!k || Math.abs(l[k - 1].a - x.de) < 1e-6)) };
       });
       verifier(ok && !b.erreurs.length && r.vues.map((v) => v.cle).join(' ') === p.scenes && r.suivis, p.cas + ' : ' + p.scenes, b.erreurs.join(' | ') || (r ? r.vues.map((v) => v.cle).join(' ') : 'pas prêt'));
       if (ok) verifier(r.vues.every((v) => v.url.length > 4000) && new Set(r.vues.map((v) => v.url)).size === r.vues.length && !r.dehors.length && r.ecrits > 6, '   chaque scène dessine, aucun texte coupé', r.dehors.join(' | ') || r.vues.map((v) => v.url.length).join(' '));
+      if (ok && p.scenes.includes('escale')) verifier(!r.croises.length, '   sa page cardio : jamais deux textes l’un sur l’autre', [...new Set(r.croises)].slice(0, 4).join(' | '));
       if (ok && r.compte) verifier(r.compte.includes(String(p.vue.medaillesAnnee.total)) && !r.nan, '   ses records : le compte est fini sur la photo de la scène', r.compte.join(' | '));
       // la montée posée au milieu : la musique dure autant que l'image, sans trou aux deux coutures
       if (ok && p.scenes.includes('montee')) {

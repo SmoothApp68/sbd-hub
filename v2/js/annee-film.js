@@ -50,7 +50,7 @@
     return s ? { cle: s.cle, h: s.h, tours: 0, dit: M().majuscule(s.nom) + ' en fait ' + enMetres(s.h) } : { cle: e.cle, h: e.h, tours: n, dit: (n > 1 ? n + ' fois ' + e.nom : M().majuscule(e.nom)) + (plus ? ', et ' + enMetres(plus) + ' de plus' : '') };
   }
   function enMetres(v) { return M().nombreGroupe(Math.round(v)) + '\u00a0m'; }
-  function enKm(v) { return (v < 9950 ? M().nombreTexte(v / 1000, 1) : M().nombreGroupe(Math.round(v / 1000))) + '\u00a0km'; }
+  function enKm(v) { return v < 100 ? enMetres(v) : (v < 9950 ? M().nombreTexte(v / 1000, 1) : M().nombreGroupe(Math.round(v / 1000))) + '\u00a0km'; }
   function enDuree(v) { return M().dureeEnMinutes(Math.round(v / 60)); }
   // Ce que chaque sortie ajoute : une étape chacune. Trop nombreuses pour se lire, une étape par mois où il y en a eu.
   var ETAPES_MAX = 24;

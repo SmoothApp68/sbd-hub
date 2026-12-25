@@ -41,8 +41,12 @@ var Escale = (function () {
 
   // ── les notes ── une par camp, du côté où le chemin n'est pas ; celles qui se toucheraient ne restent pas affichées après leur tour
   var PETITE = 37, GRANDE = 62;
+  // les grands textes de l'arrivée : le total ; sous lui, le reste, puis ce que fait la montagne
+  var GRANDS = [{ dit: S.dit, y: 335, taille: 216, police: '800 $px "Barlow Condensed"', quand: ARRIVE }, { dit: S.suite, y: 404, taille: 46, police: '500 $px Barlow', quand: ARRIVE + .9 }, { dit: S.sommet.dit, y: S.suite ? 474 : 414, taille: 50, police: '600 $px Barlow', quand: ARRIVE + 1.8, couleur: '#ffbe63' }];
   function ranger() {
-    var prises = []; g.font = '600 ' + PETITE + 'px Barlow';
+    // la place des grands textes de l'arrivée, dans la page la plus courte (1920), et 30 de plus : la caméra respire encore un peu
+    var prises = []; GRANDS.forEach(function (x) { if (!x.dit) return; g.font = x.police.replace('$', x.taille); var l = Math.min(950, g.measureText(x.dit).width) / 2; prises.push([540 - l, x.y - x.taille - 1920, 540 + l, x.y + x.taille * .3 + 30 - 1920, TOURS]); });
+    g.font = '600 ' + PETITE + 'px Barlow';
     E.forEach(function (e) {
       e.t = tour(e.a - 1e-6); var f = e.a - e.t, l = g.measureText(e.dit).width; e.x = xDe(f); e.y = yDe(f); var v = xDe(Math.max(0, f - .01)) < e.x ? -1 : 1;
       [v, -v].some(function (s) {
@@ -88,11 +92,11 @@ var Escale = (function () {
     // ce que chaque étape ajoute : en grand pendant l'arrêt, puis en petit à sa place
     E.forEach(function (e, n) {
       if (e.t < ici) return; var der = n === E.length - 1, gros = part(t, e.camp - .05, e.camp + .12) * (1 - part(t, der ? ARRIVE - .5 : e.fin - .05, der ? ARRIVE - .2 : e.fin + .15)), x = e.x + e.s * 34, ou = e.s > 0 ? 'left' : 'right';
-      mot(e.dit, x, e.y + 8, GRANDE, '600 $px Barlow', gros, ou); if (e.reste) { var voisin = E.some(function (o) { return o !== e && t > o.part && t < o.fin && o.t === e.t && Math.abs(o.y - e.y) < 60; }); mot(e.dit, x, e.y + 4, PETITE, '600 $px Barlow', part(t, e.fin, e.fin + .3) * (voisin ? .12 : .55 + .4 * marche(ARRIVE - .3, ARRIVE + .3, t)), ou); }
+      mot(e.dit, x, e.y + 8, GRANDE, '600 $px Barlow', gros, ou); if (e.reste) { var voisin = E.some(function (o) { return o !== e && t > o.part && t < (o === E[E.length - 1] ? ARRIVE - .2 : o.fin) && o.t === e.t && Math.abs(o.y - e.y) < 60; }); mot(e.dit, x, e.y + 4, PETITE, '600 $px Barlow', part(t, e.fin, e.fin + .3) * (voisin ? .12 : .55 + .4 * marche(ARRIVE - .3, ARRIVE + .3, t)), ou); }
     });
-    // les grands textes, un à la fois : combien de fois ; le total ; sous lui, le reste, puis ce que fait la montagne
+    // les grands textes, un à la fois : combien de fois, puis ceux de l'arrivée
     g.setTransform(u, 0, 0, u, 0, 0); var haut = Math.min(120, (page - 1920) * .35), dit = function (texte, y, tl, police, de, a, c) { mot(texte, 540, y + haut, tl, police, marche(de, de + .6, t) * (1 - marche(a, a + .5, t)), '', c); };
-    dit(S.debut, 330, 128, '800 $px "Barlow Condensed"', .45, ALLUME - .3); dit(S.dit, 335, 216, '800 $px "Barlow Condensed"', ARRIVE, 99); dit(S.suite, 404, 46, '500 $px Barlow', ARRIVE + .9, 99); dit(S.sommet.dit, S.suite ? 474 : 414, 50, '600 $px Barlow', ARRIVE + 1.8, 99, '#ffbe63');
+    dit(S.debut, 330, 128, '800 $px "Barlow Condensed"', .45, ALLUME - .3); GRANDS.forEach(function (x) { dit(x.dit, x.y, x.taille, x.police, x.quand, 99, x.couleur); });
     g.globalAlpha = 1;
   }
   var MOMENTS = [1.4, E[Math.floor(E.length / 2)].camp + .15, ARRIVE + 3];

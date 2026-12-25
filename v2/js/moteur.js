@@ -5781,6 +5781,12 @@
   // déplacé 176 secondaires vers les stabilisateurs sans changer le total d'aucun exercice : en les comptant,
   // aucun exercice ne change de classe ; sans eux, 26 passeraient de polyarticulaire à isolation.
   var MUSCLES_POLYARTICULAIRE = 3;
+  // 25/12/2026 — COMPTER LES MUSCLES NE DIT PAS SI LE GESTE EST GROS : l'oiseau et le face pull en listent trois, tous à l'épaule. Un gros mouvement engage un grand muscle ou plie deux
+  // articulations. Les articulations se lisent sur les muscles qui BOUGENT la charge (principaux et secondaires), jamais sur ceux qui tiennent la position.
+  var GRANDS_MUSCLES = ['pectoraux', 'grand_dorsal', 'quadriceps', 'ischio_jambiers', 'fessiers'];
+  var ARTICULATIONS_DES_MUSCLES = { pectoraux: ['epaule'], grand_dorsal: ['epaule'], haut_du_dos: ['epaule'], trapezes: ['epaule'], deltoide_anterieur: ['epaule'], deltoide_lateral: ['epaule'],
+    deltoide_posterieur: ['epaule'], biceps: ['coude'], triceps: ['coude'], avant_bras: ['poignet'], quadriceps: ['genou'], ischio_jambiers: ['hanche', 'genou'], fessiers: ['hanche'],
+    abducteurs: ['hanche'], adducteurs: ['hanche'], mollets: ['cheville'], abdominaux: ['tronc'], bas_du_dos: ['tronc'] };
   // 188-2 (notre choix) — JAMAIS SOUS 2 SÉRIES : une isolation ne descend plus à 1 (le raccourci d'avant l'y réduisait).
   var PLANCHER_ISOLATION = 2, PLANCHER_COMPOSE = 2;
   // Ce qu'une coupe abîme dans la semaine (`THCibles.degatDeLaCoupe`) : rien, le détail, l'équilibre ou une priorité.
@@ -5797,15 +5803,21 @@
   function enDuree(e) { return !!e && (e.mesure === 'temps' || e.mesure === 'distance_temps' || e.mesure === 'charge_distance' || e.mesure === 'charge_temps'); }
   function nombreDeMuscles(e) { return musclesDe(e.prim).length + musclesDe(e.sec).length + musclesDe(e.stab).length; }
   function aDesMuscles(e) { return nombreDeMuscles(e) > 0; }
+  function articulationsDe(e) {
+    var vues = {};
+    musclesDe(e.prim).concat(musclesDe(e.sec)).forEach(function (m) { (ARTICULATIONS_DES_MUSCLES[m] || []).forEach(function (a) { vues[a] = true; }); });
+    return Object.keys(vues);
+  }
   // UN POLYARTICULAIRE : au moins 3 muscles principaux, secondaires et
-  // stabilisateurs. Une définition, lue par la priorité du raccourci (§9.18) et
+  // stabilisateurs, dont un grand muscle principal, ou deux articulations qui bougent. Une définition, lue par la priorité du raccourci (§9.18) et
   // par les repos par défaut d'« En faire une routine » (ECRAN-SAISIE §7
   // quindecies.4, 52-1) — `e` porte `prim`, `sec` et `stab` (tableaux, ou
   // chaînes « a/b » ; `stab` absent vaut vide).
   function estPolyarticulaire(e) {
-    return !!e && nombreDeMuscles(e) >= MUSCLES_POLYARTICULAIRE;
+    return !!e && nombreDeMuscles(e) >= MUSCLES_POLYARTICULAIRE &&
+      (musclesDe(e.prim).some(function (m) { return GRANDS_MUSCLES.indexOf(m) >= 0; }) || articulationsDe(e).length >= 2);
   }
-  // UNE ISOLATION (124, audit du 16/10/2026, 01 #15) : un exercice qui a des muscles au catalogue, moins de trois. Un
+  // UNE ISOLATION (124, audit du 16/10/2026, 01 #15) : un exercice qui a des muscles au catalogue et n'est pas un polyarticulaire. Un
   // exercice SANS muscle connu (un trou du catalogue) n'est ni l'un ni l'autre : ni la dégressive proposée (§14), ni
   // la fourchette étendue à 15 reps à la plus lourde de la salle (§10 bis) — la même définition aux deux endroits
   // (la salle l'excluait déjà, le plan le traitait en isolation).
@@ -11464,8 +11476,8 @@
   // à d'autres qui ne leur ressemblent pas ; « Le suivant : … » reste un fait.
   function objectifDeForce(objectif) { return Modele().specialiteDe(objectif).mots.deForce; }
 
-  // LES EXERCICES PAR DÉFAUT : les barres polyarticulaires (au moins 3 muscles
-  // principaux et secondaires, `estPolyarticulaire`) des routines du dossier,
+  // LES EXERCICES PAR DÉFAUT : les barres polyarticulaires
+  // (`estPolyarticulaire`) des routines du dossier,
   // dans l'ordre, sans doublon — PLUS les exercices prioritaires du
   // questionnaire (MOTEUR §9.22, 60-2b) qui sont dans ces routines, même hors
   // barre : la force se travaille lourde sur l'exercice qu'on veut améliorer.

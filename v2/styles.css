@@ -1176,6 +1176,29 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .encadre-corps .note-sous-nom{display:block;-webkit-line-clamp:unset;overflow:visible;border:0;padding:0 0 6px;min-height:0;background:none;white-space:pre-wrap;overflow-wrap:anywhere}
 .encadre-corps .note-derniere:not(:has(textarea)) .note-derniere-t{display:none}
 .encadre-corps .note-derniere{margin:0;padding:6px 0 0;border:0;border-top:1px solid var(--trait);background:none}
+/* 25/12/2026 — la fiche des machines, sous le nom de l'exercice (et la même dans « Comment faire »). */
+.fiche-machine{margin:6px 0 2px}
+.fiche-etat-ouverte{padding:10px;border:1px solid var(--trait);border-radius:var(--r-petit);background:var(--panneau-2)}
+.fiche-corps{display:flow-root}
+.fiche-image{float:right;width:84px;height:84px;margin:0 0 4px 10px;object-fit:contain}
+.fiche-etapes{margin:0}
+.fiche-etapes dt{font-size:12px;font-weight:700;color:var(--texte-3)}
+.fiche-etapes dd{margin:1px 0 8px;font-size:14px;line-height:1.4;color:var(--texte)}
+.fiche-charges{display:flex;gap:6px;margin:4px 0}
+.fiche-charge{min-height:44px;padding:0 12px;font:inherit;font-size:14px;color:var(--texte-2);background:none;border:1px solid var(--trait-controle);border-radius:var(--r-petit)}
+.fiche-charge.choisie{color:var(--texte);border-color:var(--texte);font-weight:600}
+.fiche-aide{margin:0;font-size:12px;line-height:1.4;color:var(--texte-2)}
+.fiche-question{margin:4px 0 6px;font-size:14px;font-weight:600;color:var(--texte)}
+.fiche-choix{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;margin:0 0 6px;padding:6px 10px;text-align:left;font:inherit;color:var(--texte);
+  background:var(--panneau-2);border:1px solid var(--trait-controle);border-radius:var(--r-petit)}
+.fiche-vignette{flex:none;width:60px;height:60px;object-fit:contain}
+.fiche-choix-t{display:flex;flex-direction:column;min-width:0;font-size:14px;line-height:1.35}
+.fiche-choix-t span{color:var(--texte-2)}
+.fiche-gestes{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.fiche-gestes .discret{min-height:44px;font-size:14px}
+.fiche-pieds{margin-top:var(--e4)}
+.fiche-pieds h3{margin:0 0 6px;font-size:16px}
+.exo-comment-feuille .fiche-corps{margin-bottom:var(--e3)}
 /* 242 — la note de l'exercice (épinglée ou de la dernière fois) : entre le nom et les séries, les mots de la personne. */
 .note-derniere{margin:6px 0 2px;padding:8px 10px;border-radius:var(--r-petit);border:1px solid var(--trait-case);background:var(--panneau-2)}
 .note-derniere-t{margin:0 0 2px;font-size:12px;font-weight:600;color:var(--texte-3)}

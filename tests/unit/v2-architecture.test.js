@@ -2547,6 +2547,13 @@ const NOTIONS = [
   { notion: 'la note affichée d’un exercice (épinglée, de la dernière fois, ou masquée)', pr: '242-U1',
     module: 'faits.js', fonction: 'noteDeLExercice', lecteurs: ['app.js'],
     raison: 'l’écran lit `profiles.notes_exercices` et le fait de la dernière fois par UNE fonction : la note épinglée prime, « Ne plus afficher » masque la série désignée.' },
+  // 25/12/2026 — la fiche des machines : un module pur, lu par app.js seulement.
+  { notion: 'où en est la fiche d’une machine (le choix du modèle, ouverte, à noter, réglage noté, lien seul)', pr: 'correctif 25/12/2026',
+    module: 'fiches-machines.js', fonction: 'exerciceQuiAttend', lecteurs: ['app.js'],
+    raison: 'une seule fiche ouverte à la fois : l’exercice qui attend se lit par UNE fonction, l’écran ne décide rien.' },
+  { notion: 'le réglage de machine noté par la personne', pr: 'correctif 25/12/2026',
+    module: 'fiches-machines.js', fonction: 'reglageNote', lecteurs: ['app.js'],
+    raison: 'rangé sous sa propre clé dans `profiles.notes_exercices` ; aucune règle du coach ne le lit.' },
   // 250 — L9 « Lire mes notes » : un module pur, lu par app.js seulement ; la règle « identique à la consigne » reste UNE fonction de faits.js.
   { notion: 'la règle « une note identique à la consigne de la routine n’est pas une note »', pr: 'correctif 05/11/2026',
     module: 'faits.js', fonction: 'estUneNote', lecteurs: ['app.js'],

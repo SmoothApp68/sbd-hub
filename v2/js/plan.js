@@ -5073,8 +5073,7 @@
     };
   }
 
-  // La classe de l'exercice au catalogue : `Moteur.estPolyarticulaire` (au
-  // moins 3 muscles principaux, secondaires et stabilisateurs — la définition
+  // La classe de l'exercice au catalogue : `Moteur.estPolyarticulaire` (la définition
   // de la salle, du raccourci, du générateur). `null` hors catalogue : ni
   // isolation ni polyarticulaire, aucune dégressive proposée.
   // `true` (polyarticulaire), `false` (une isolation, `THMoteur.estIsolation`), `null` : inconnu — hors du catalogue, ou

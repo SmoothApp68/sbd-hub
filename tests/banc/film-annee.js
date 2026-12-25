@@ -83,8 +83,10 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     await b.ctx.close();
 
     console.log('\n══ À CHACUN SON FILM');
+    const vus = new Set(['avion']);
     for (const [i, p] of PERSONNES.entries()) {
-      if (!p.film || (p.film === 'charges' && !p.scenes.includes('montee'))) continue;   // le film des charges seul vient d'être joué ; les autres années n'ont pas de film
+      // le film des charges seul vient d'être joué, avec ses avions : on ne le rejoue que pour un objet pas encore vu ; les autres années n'ont pas de film
+      const objet = p.film === 'charges' && p.vue.bilan.tonnes.objet.cle; if (!p.film || (objet && !p.scenes.includes('montee') && vus.has(objet))) continue; vus.add(objet);
       b = await ouvrir(Object.assign({}, p.vue, { film: 'essai' }));
       const ok = await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false);
       const r = ok && await b.film().evaluate(() => {

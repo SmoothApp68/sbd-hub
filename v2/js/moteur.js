@@ -8667,7 +8667,7 @@
   function cleDuContrat(groupes, etat, mesure, options) {
     var o = options || {};
     try {
-      return JSON.stringify([mesure, o.slug, o.reglage, o.equipement, o.charge, o.correction, o.salle, etat, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, o.protegee === true, o.sansJugement === true, suiviesDuContrat(groupes, o), plus65DuCalcul(o), prudenceEffective(debutantEnCours, prudenceEnCours), corpsDuCalcul(o), groupes],
+      return JSON.stringify([mesure, o.periodesAllegees || null, o.slug, o.reglage, o.equipement, o.charge, o.correction, o.salle, etat, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, o.protegee === true, o.sansJugement === true, suiviesDuContrat(groupes, o), plus65DuCalcul(o), prudenceEffective(debutantEnCours, prudenceEnCours), corpsDuCalcul(o), groupes],
         function (k, v) { return v === undefined ? '\u0000u' : v; });
     } catch (e) { return null; }
   }
@@ -8707,6 +8707,11 @@
       return Object.assign({}, s, { role: memeCharge(kg, charge) ? 'palier' : s.role === 'autre' ? s.role : kg > charge ? 'exploration' : 'travail' });
     }) });
   }
+  // CE QUE LE CONTRAT LIT DES OPTIONS D'UN EXERCICE : une seule liste, pour que chaque lecteur (consigne, compteur d'un frère, suite, bilan de bloc, fiche) lise la même histoire.
+  function optionsDuContrat(o) {
+    return { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null,
+             seancesSousConsigne: o.seancesSousConsigne, periodesAllegees: o.periodesAllegees };
+  }
   function contratDe(groupes, etat, mesure, options) {
     var cle = cleDuContrat(groupes, etat, mesure, options);
     if (cle !== null) {
@@ -8732,6 +8737,9 @@
       else if (mesure !== 'reps') se = seanceDeRecherche(se, rechercheDeLaSeance(g, series, options));
       return se;
     });
+    // 25/12/2026 — LA DÉCHARGE EST ÉCARTÉE AVANT TOUT JUGEMENT, ici et nulle part ailleurs (specs/deltas/2026-12-25-decharge-hors-progression.md). Marquée après, elle servait
+    // encore de comparaison à `sansPalierRetenues` : la séance normale d'après, plus lourde qu'elle et sous les reps, passait pour un essai raté et était oubliée.
+    seances = sansLesAllegees(seances, options && options.periodesAllegees);
     var valeur = options && options.sansJugement !== true ? sansPalierRetenues(seances, options, poserLesZeros(seances, groupes, mesure), suiviesDuContrat(groupes, options)) : seances;
     // PR 2 (MOTEUR §9.42) — LE DRAPEAU « ZÉRO REP », posé APRÈS `sansPalierRetenues` (qui reconstruit les séances neutres et le perdrait).
     valeur = poserLesZeros(valeur, groupes, mesure);
@@ -8943,11 +8951,13 @@
       // date compte pour le rythme. Sans elle, une séance douloureuse plus
       // légère faisait reculer la ligne (squat 120 → 95 kg).
       if (neutreSansCoach(se)) {
-        se = { debut: se.debut, palier: null, neutre: true, sansCoach: true, series: se.series || [] };
+        se = Object.assign({ debut: se.debut, palier: null, neutre: true, sansCoach: true, series: se.series || [] }, se.decharge === true ? { decharge: true } : {});
         sortie[i] = se;
         empiler(se, i);
         return;
       }
+      // §9.22 — une séance de décharge ne se juge pas : elle est déjà neutre (`sansLesAllegees`), elle garde ses séries et sa date.
+      if (se.decharge === true) { empiler(se, i); return; }
       // 180 (A-F-01, 28/10/2026, décision d'Aurélien, MOTEUR §7.5) — UNE EXPLORATION RATÉE N'EST JAMAIS LE PALIER. Une
       // séance dont la SEULE série à la charge du palier reste sous le bas de la zone, alors qu'une série plus légère
       // l'a tenu, n'a pas de palier : elle suit le §7.6 (la plus lourde charge tenue dans la zone) et la série plus
@@ -14327,8 +14337,7 @@
   // `[{ date, palier, niveau }]`, celles qui ont un palier et un niveau.
   function chargesDeTravailDe(groupes, etat, options) {
     var o = options || {};
-    var seances = contratDe(groupes, etat, 'charge_reps',
-      { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne });
+    var seances = contratDe(groupes, etat, 'charge_reps', optionsDuContrat(o));
     return chargesDeTravail(seances.map(vueDeSeance)).filter(function (x) {
       return x.palier !== null && x.niveau !== null && instant(x.debut) !== null;
     }).map(function (x) { return { date: x.debut, palier: x.palier, niveau: x.niveau }; });
@@ -14439,7 +14448,7 @@
     var po = p && p.options ? p.options : null;
     if (!po || po.mesure !== 'reps') return null;
     var opts = { reglage: po.reglage, equipement: po.equipement, correction: po.correction || null,
-                 lestReponse: o.lestReponse };
+                 periodesAllegees: o.periodesAllegees, lestReponse: o.lestReponse };
     var kp = consignePour(contratDe(p.groupes, p.etat, 'reps', opts), avant, opts);
     if (!kp || kp.etat === 'silence' || !zoneParCle(kp.zone)) return null;
     return consigneDepartLeste(kp.zone, kp.n, kp.fondement ? kp.fondement.date : null);
@@ -14693,14 +14702,10 @@
     // que la zone du plan écarte. Rien ne change dans le calcul : ces deux listes ne servent qu'à dire, au « Pourquoi ? », la séance sautée.
     var groupesTous = groupes, contratTous = null, horsZone = null;
     if (zp !== null && o.mesure === 'charge_reps') {
-      var base = sansLesAllegees(contratDe(groupes, etat, o.mesure,
-        { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne }),
-        o.periodesAllegees);
+      var base = contratDe(groupes, etat, o.mesure, optionsDuContrat(o));
       // 23/12/2026 (graine 1082) — L'APPARTENANCE À UNE ZONE SE LIT SUR CE QUI A ÉTÉ FAIT, avant tout jugement : `base` juge chaque séance dans la zone de l'histoire mêlée, et une séance Lourd
       // (47,5 kg × 3) entre deux séances d'Hypertrophie y devenait « neutre », donc absente du jour Lourd (la charge retombait à 40 kg). Le jugement se fait ensuite, dans la zone du jour.
-      var faites = sansLesAllegees(contratDe(groupes, etat, o.mesure,
-        { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, sansJugement: true }),
-        o.periodesAllegees);
+      var faites = contratDe(groupes, etat, o.mesure, Object.assign(optionsDuContrat(o), { seancesSousConsigne: undefined, sansJugement: true }));
       var sh = sousHistoireDeZone(groupes, faites, avant, zp, o.zonesDeRoutine || null, o.zonesRecues || null);
       contratTous = base;
       if (sh.mode === 'zone') {
@@ -14715,9 +14720,7 @@
       plan = { zone: zp, mode: sh.mode, n: sh.n, perimee: sh.perimee === true, origine: o.zonePlanOrigine === 'aujourdhui' ? 'aujourdhui' : 'routine' };
       if (sh.mode === 'premiere') plan.zoneAvant = sh.zoneAvant;
     }
-    var seances = sansLesAllegees(contratDe(groupes, etat, o.mesure,
-      { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne }),
-      o.periodesAllegees);
+    var seances = contratDe(groupes, etat, o.mesure, optionsDuContrat(o));
     if (contratTous === null) contratTous = seances;
     var jugees = seances;
     // 186 — les séances qui ont REÇU une consigne (un pari) portent la marque : le plafond des reps de l'habitude (`repsPlafonnees`)
@@ -14905,8 +14908,7 @@
     });
     return frereQuiProgresse({ verdicts: verdicts }, candidats.map(function (f) {
       var o = f.options;
-      var seances = contratDe(f.groupes, f.etat, o.mesure,
-        { slug: f.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne });
+      var seances = contratDe(f.groupes, f.etat, o.mesure, Object.assign(optionsDuContrat(o), { slug: f.slug }));
       return { id: f.slug, nom: f.nom, verdicts: rejeuDuCompteur(seances, f.groupes, avant, o, true).complet.verdicts };
     }), avant);
   }
@@ -14999,8 +15001,7 @@
     // §10 bis (108) — la salle : le cran suivant est une charge qu'elle fait,
     // ou rien (« il te manque une rep pour tester… » ne se dit pas au-delà).
     var contrat = P === null || P === undefined || P === 0 ? null
-      : contratDe(tous, etat, o.mesure,
-          { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, seancesSousConsigne: o.seancesSousConsigne });
+      : contratDe(tous, etat, o.mesure, optionsDuContrat(o));
     var salleDuCran = P > 0 ? salleEnVigueur(o.salle || null, P) : null;
     var cran = contrat === null ? null : voisineSalleComprise(contrat, apres, P, o.equipement, 1, salleDuCran);
     // 163 — le cran suivant jamais fait se dit « ≈ » (« Il te manque une rep pour tester ≈ 45 kg »).
@@ -16571,7 +16572,7 @@
   //   douleur (« J'ai mal »), sans_coach, decharge, autre_routine / autre_zone (la zone du plan écarte la séance : `sousHistoireDeZone`),
   //   reprise (24/12/2026 : la séance d'une reprise d'avant, que la dose d'un nouveau retour ne lit pas ; le calcul la nomme, `fondement.reprisesNonLues`),
   //   jour_sans (la séance légère d'un jour sans), hors_calcul (toutes ses séries « ne comptent pas »), sans_serie (aucune série comptée).
-  // `groupes` : les séances de l'exercice, TOUTES ; `contrat` : leur contrat (`contratDe` puis `sansLesAllegees`), dans le même ordre ;
+  // `groupes` : les séances de l'exercice, TOUTES ; `contrat` : leur contrat (`contratDe`, décharges marquées), dans le même ordre ;
   // `horsZone` : `{ rang: true }` des séances que la zone du plan écarte (ou `null`) ; `consigne` : celle qui sort du calcul ;
   // `jugees` : les séances telles que la consigne les a jugées, DANS la zone du plan (une séance peut voter dans l'histoire mêlée et être neutre ici) ;
   // `zonesDeRoutine` : `{ routine_id: zone }`. Rend `[{ debut, jour, cause }]` (la plus récente d'abord), ou `null` si rien n'est sauté.

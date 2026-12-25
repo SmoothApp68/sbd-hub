@@ -115,9 +115,13 @@
   // de la fiche (`Modele.libelleDeForce`). `null` hors charge × reps (reps et temps gardent `resume`) ou sans point plein.
   //   · `court` : ce que dit Progression (« 87 → 92 kg » ; « 92 kg » si les deux chiffres affichés sont égaux ; sans trajet, le dernier
   //     point plein dans son mode : « 140 kg », « au moins 150 kg ») ; `texte` : la phrase de la page (`court` + les deux dates), « » sans trajet.
-  function trajet(points, genre, aujourdhui) {
+  // 25/12/2026 — `allegees` (`[{ debut, fin }]`, les périodes de décharge de l'app) : le trajet va d'une séance normale à une séance normale. Une décharge reste un point de la
+  // courbe, jamais son début ni sa fin (« 140 → 126 kg » au soir d'une décharge n'est pas une baisse). Rien que des décharges dans la vue : le trajet de ce qu'il y a.
+  function trajet(points, genre, aujourdhui, allegees) {
     if (genre !== undefined && genre !== 'charge') return null;
     var l = pleins(points);
+    var normales = (allegees || []).length ? l.filter(function (p) { return !racine.THMoteur.dansPeriodes(allegees, racine.THMoteur.jourCivil(p.debut)); }) : l;
+    if (normales.length) l = normales;
     if (!l.length) return null;
     var M = racine.THModele, P = racine.THPeriode;
     var prem = l[0], der = l[l.length - 1];

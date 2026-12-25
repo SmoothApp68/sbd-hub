@@ -4112,6 +4112,7 @@
     if (!force || force.mode !== 'projection' || (o && o.corps)) return null;
     var parSeance = {};
     (series || []).forEach(function (x) {
+      if (x._allegee) return;   // 25/12/2026 — une séance de décharge n'est pas « ce que tu fais d'ordinaire » (`allegee`, posée par l'app sur la séance)
       var q = eligibilite1RM(x, o && o.exo);
       if (q.mode !== 'projection') return;
       var cle = String(x._debut);
@@ -4132,7 +4133,7 @@
     var o = options || {};
     var series = [];
     seancesDuPerimetre(seances, aDate, o, ancre).forEach(function (h) {
-      (h.series || []).forEach(function (x) { series.push(Object.assign({}, x, { _debut: h.debut })); });
+      (h.series || []).forEach(function (x) { series.push(Object.assign({}, x, { _debut: h.debut, _allegee: h.allegee === true })); });
     });
     var table = tableCumulee(series, function (x) { return x._debut; }, { corps: o.corps });
     // §9.51 — UNE éligibilité (`eligibilite1RM`), DEUX champs : `unRM` (la meilleure PROJECTION de 3 à 10 reps, ou le max mesuré

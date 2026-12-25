@@ -1731,7 +1731,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 
 /* Une entrée de menu est une ligne ; une action principale posée dans le menu reste un bouton (`:where` : la règle garde
    le poids d'une classe et d'un élément, les variantes qui suivent la dominent toujours). */
-.feuille-menu button:where(:not(.principal)){width:100%;min-height:44px;text-align:left;padding:13px var(--e2);
+.feuille-menu button:where(:not(.principal)){width:100%;text-align:left;padding:13px var(--e2);min-height:44px;
   background:transparent;border:none;border-top:1px solid var(--filet);
   color:var(--texte);font-size:13px;font-weight:400;line-height:normal;font-family:inherit}
 .feuille-menu .principal{margin-bottom:var(--e2)}

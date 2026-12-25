@@ -127,6 +127,13 @@ const profil = (objectif, plus) => Object.assign({ objectif, anciennete: '3_a_5_
     await o.fermer();
 
     o = await ouvrir('Sans programme, muscle', 380, { seances: 0, profil: profil('muscle'), routine: [{ slug: 'elevation_laterale_haltere', series: 3, reps: 12, repos: 90 }] });
+    // L'écran se dessine avant de construire, et « Retour » pendant ce temps-là garde la page d'avant.
+    const appuyer = (t) => o.page.evaluate((x) => { const f = document.querySelector('#feuille-contenu'); Array.from(f.querySelectorAll('button')).find((b) => b.textContent.includes(x)).click(); return f.innerText; }, t);
+    let tout = sain(await appuyer('Le coach te propose une séance'));
+    verifier(/Le coach prépare ta séance/.test(tout) && /45 min/.test(tout) && !/Conseillé/.test(tout), 'l’écran répond tout de suite, le coach prépare', tout);
+    await appuyer('Retour');
+    e = await o.lire();
+    verifier(/Tu choisis tes exercices/.test(e.texte), '« Retour » pendant la préparation : la page « Séance libre » reste', e.texte);
     await o.toucher('Le coach te propose une séance');
     e = await o.lire('choisir');
     verifier(/Tout le corps ?Conseillé/.test(e.texte) && /Pousser/.test(e.texte) && !/Sans squat/.test(e.texte), 'tout le corps conseillé sans historique, les cinq zones', e.texte);

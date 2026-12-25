@@ -6934,6 +6934,7 @@
   // démarrer. « Juste un carnet » : le coach se tait déjà, la page ne demanderait rien, le catalogue s'ouvre.
   function ouvrirSeanceLibre() {
     if (seance) return ouvrirLaSeance();
+    propose = null;   // « Retour » pendant que le coach prépare : ce qu'il préparait ne se dessine plus
     if (Moteur.coachSeTait(profil && profil.intention)) return demarrerSeanceLibre();
     // La vraie routine, jamais une copie : le programme avance. Rien tant que l'historique n'est pas lu, ni quand la séance du jour est déjà faite.
     var suivante = !premiereLecture() && routines.length && !Deraille.seanceFaiteLe(local.seances, jourDuJour()) ? laSeanceDAujourdhui() : null;
@@ -6992,8 +6993,9 @@
   function versionsProposees(z) {
     return SeanceProposee.versionsUtiles(versionsEnMinutes(z, propose.minutes), function () { return versionsEnMinutes(z, SeanceProposee.TEMPS_DEFAUT); });
   }
+  function cleDeSemaine(z, minutes) { return [z.jours, z.avec, minutes, propose.materiel].join('|'); }
   function versionsEnMinutes(z, minutes) {
-    var cle = [z.jours, z.avec, minutes, propose.materiel].join('|'), cat = catalogueIndexe(), assiste = z.avec !== null;
+    var cle = cleDeSemaine(z, minutes), cat = catalogueIndexe(), assiste = z.avec !== null;
     if (!propose.semaines[cle]) {
       var entree = Object.assign(entreeDuProgramme(), { jours: z.jours, format: null, dureeMin: minutes, materiel: propose.materiel, barre_traction: Profil.barreTractionDe(avecLeMaterielDuJour(propose.materiel)) });
       if (assiste) entree.objectif = z.avec;
@@ -7009,7 +7011,7 @@
     }).filter(function (v) { return SeanceProposee.versionsDe(z.cle, [v], cat).length; });
   }
   function structureProposee(rt) {
-    return Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: local.exercices, routines: routines, existants: [] });
+    return Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: fichesDe(rt), routines: routines, existants: [] });
   }
   // Ce que le conseil lit : le travail de ces derniers jours et, avec un programme en cours, la prochaine séance.
   function lectureDuConseil() {
@@ -7019,19 +7021,46 @@
              ctx: { voulu: propose.minutes, frais: recent.frais, dernier: recent.dernier, suivante: suivante ? suivante.routine.exercices.map(function (e) {
                return { exercise_slug: e.exercise_slug, series: (e.series || []).length }; }) : [], catalogue: cat } };
   }
+  // Construire une semaine se sent sur un téléphone : l'écran se dessine d'abord avec les choix, puis les semaines qui manquent se construisent une par une, entre deux
+  // dessins (comme `essayerUnRemede`). Un autre choix, « Retour » ou la feuille fermée : la préparation d'avant s'arrête.
+  function preparerLesSemaines(zones) {
+    var p = propose, minutes = p.minutes, materiel = p.materiel;
+    racine.requestAnimationFrame(function () {
+      setTimeout(function () {
+        if (propose !== p || p.minutes !== minutes || p.materiel !== materiel) return;
+        var z = zones.filter(function (x) { return !p.semaines[cleDeSemaine(x, minutes)]; })[0];
+        if (!z) return rendreSeanceProposee();
+        versionsEnMinutes(z, minutes);
+        preparerLesSemaines(zones);
+      }, 0);
+    });
+  }
   function rendreSeanceProposee() {
     var L = lectureDuConseil(), cat = L.ctx.catalogue;
     var zones = SeanceProposee.zonesDuBut({ objectif: Profil.objectifPourConstruire(profil), enCours: L.enCours,
       simple: Profil.estDebutant(profil) || Profil.plus65DuProfil(profil, new Date()) === true });
-    var seule = zones.length === 1;
+    var seule = zones.length === 1, changer = function (quoi) { return function () { Object.assign(propose, quoi); rendreSeanceProposee(); }; };
+    var temps = SeanceProposee.TEMPS.map(function (m) { return { libelle: Modele.dureeEnMinutes(m), choisi: m === propose.minutes, surChoix: changer({ minutes: m }) }; });
+    var materiels = Profil.MATERIELS.map(function (m) { return { libelle: m.libelle, choisi: m.cle === propose.materiel, surChoix: changer({ materiel: m.cle }) }; });
+    var titreSeule = seule ? 'Une séance pour tout le corps' + (Profil.estDebutant(profil) ? ', le plus simple pour commencer.' : '.') : null;
+    if (zones.some(function (z) { return !propose.semaines[cleDeSemaine(z, propose.minutes)]; })) {
+      // Déjà en route pour ce temps et ce matériel (une zone touchée entre-temps) : une seule préparation, qui lira la zone choisie à la fin.
+      var enRoute = propose.minutes + '|' + propose.materiel;
+      if (propose.enRoute !== enRoute) { propose.enRoute = enRoute; preparerLesSemaines(zones); }
+      Rendu.rendreSeanceProposee($('feuille-contenu'), {
+        seule: titreSeule, zones: zones.map(function (z) { return { nom: z.nom, sous: z.sous, choisi: z.cle === propose.zone, surChoix: changer({ zone: z.cle }) }; }),
+        attente: 'Le coach prépare ta séance…', temps: temps, materiels: materiels, surVoir: null, surRetour: ouvrirSeanceLibre
+      });
+      return poserCran(ouvrirSeanceLibre);
+    }
+    propose.enRoute = null;
     zones = zones.map(function (z) { return Object.assign(z, { versions: versionsProposees(z) }); }).filter(function (z) { return z.versions.length; });
     var conseil = SeanceProposee.zoneConseillee(zones, L.ctx);
     var choisie = zones.filter(function (z) { return z.cle === propose.zone; })[0] || zones.filter(function (z) { return z.cle === conseil; })[0] || zones[0] || null;
     var versions = choisie ? SeanceProposee.classer(choisie.versions, L.ctx).map(function (x) { return x.rt; }) : [];
     var q = versions.length ? questionDeMaCopie(brouillonDeStructure(versions[0].structure, versions[0].nom, null)) : null, vaAvecBarre = !Profil.equipementsDe(propose.materiel) || Profil.equipementsDe(propose.materiel).indexOf('barre') >= 0;
-    var changer = function (quoi) { return function () { Object.assign(propose, quoi); rendreSeanceProposee(); }; };
     Rendu.rendreSeanceProposee($('feuille-contenu'), {
-      seule: seule ? 'Une séance pour tout le corps' + (Profil.estDebutant(profil) ? ', le plus simple pour commencer.' : '.') : null,
+      seule: titreSeule,
       zones: zones.map(function (z) {
         // En semaine allégée, aucun conseil en dehors de la prochaine séance.
         return { nom: z.nom, sous: z.sous, conseille: z.cle === conseil && !semaineAllegeeEnCours(), choisi: z === choisie, surChoix: changer({ zone: z.cle }) };
@@ -7040,8 +7069,7 @@
         etages: SeanceProposee.etagesDes(L.ctx.suivante, cat) } : null, L.jour) : '',
       barres: choisie && choisie.avec && vaAvecBarre ? { texte: SeanceProposee.phraseDesBarres(L.enCours), libelle: 'Les faire quand même : choisir tes exercices',
         surClic: function () { fermerVoile(); demarrerSeanceLibre([]); } } : null,
-      temps: SeanceProposee.TEMPS.map(function (m) { return { libelle: Modele.dureeEnMinutes(m), choisi: m === propose.minutes, surChoix: changer({ minutes: m }) }; }),
-      materiels: Profil.MATERIELS.map(function (m) { return { libelle: m.libelle, choisi: m.cle === propose.materiel, surChoix: changer({ materiel: m.cle }) }; }),
+      temps: temps, materiels: materiels,
       vide: choisie ? '' : 'Avec ce temps et ce matériel, le coach n’a pas de séance à te proposer.',
       surVoir: choisie ? function () { propose.zone = choisie.cle; ouvrirLaSeanceProposee(choisie, versions, 0, L.enCours); } : null,
       surRetour: ouvrirSeanceLibre
@@ -21696,10 +21724,16 @@
       profil && profil.intention);
   }
 
+  // 25/12/2026 — LES FICHES D'UNE SEULE SÉANCE. Construire une semaine essaie plus de mille versions d'une séance pour lire leur durée ; chacune relisait tout le
+  // catalogue (855 fiches), les deux tiers du temps d'attente. `routineDeduite` ne lit que les fiches des exercices de la séance : le résultat est le même.
+  function fichesDe(rt) {
+    var cat = catalogueIndexe();
+    return rt.exercices.map(function (l) { return cat[l.exercise_slug]; }).filter(Boolean);
+  }
   // La structure d'une séance du programme TELLE QU'ELLE SERA CRÉÉE (les repos de `routineDeduite`, les chauffes, le
   // superset) : la même chaîne pour les supersets (`associer`) et pour le raccourci.
   function structureDuProgramme(rt) {
-    var st = Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: local.exercices, routines: routines,
+    var st = Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: fichesDe(rt), routines: routines,
                                                                existants: nomsReserves() });
     // 23/12/2026 (décision d'Aurélien : « 60 minutes maximum, c'est avec l'échauffement ») — avec une limite de temps, on CONSTRUIT avec les chauffes que le coach
     // posera, la même lecture que la durée dite. Avec « J'ai de la marge » ou sans réponse, rien à tenir : la structure écrite, comme avant.

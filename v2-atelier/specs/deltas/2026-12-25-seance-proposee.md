@@ -62,3 +62,12 @@ séance isolée. Ne pas bloquer une zone travaillée la veille : jours d'affilé
 Pas encore là : la souplesse, la demande avec ses mots.
 
 Tests : `tests/unit/v2-seance-proposee.test.js`, `tests/unit/v2-seance-libre.test.js`, banc `tests/banc/seance-proposee.js`.
+
+## L'écran répond avant de construire (25/12/2026)
+
+Mesuré en ligne sur un ordinateur : 1,6 s à la première ouverture, écran figé. Deux causes, deux corrections :
+
+- chaque essai de durée relisait tout le catalogue : `fichesDe` (`app.js`) ne passe que les fiches de la séance, pour la création de programme comme pour ici, et le résultat est
+  le même ;
+- l'écran attendait la fin : il se dessine tout de suite avec les choix et « Le coach prépare ta séance… », puis les semaines se construisent une par une, entre deux dessins
+  (`preparerLesSemaines`). Un autre choix, « Retour » ou la feuille fermée arrête la préparation.

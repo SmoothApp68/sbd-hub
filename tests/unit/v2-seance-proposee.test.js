@@ -193,3 +193,22 @@ describe('les écrans', () => {
     expect(Array.from(c.querySelectorAll('button')).map((b) => b.textContent)).toEqual(expect.arrayContaining(['Commencer', 'Une autre', 'Garder en routine', 'Retour']));
   });
 });
+
+// 25/12/2026 — construire une semaine essaie plus de mille versions d'une séance : `fichesDe` (app.js) ne donne à `routineDeduite` que les fiches de la séance.
+describe('une séance se construit avec ses seules fiches', () => {
+  test('le même résultat qu’avec tout le catalogue, pour chaque but', () => {
+    const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+    const fichesDe = new Function('catalogueIndexe', app.match(/^  function fichesDe\b[\s\S]*?^  }/m)[0] + '; return fichesDe;')(() => cat);
+    const tout = Object.keys(cat).map((k) => cat[k]), R = window.THRoutines;
+    let vues = 0;
+    ['muscle', 'force', 'les_deux', 'forme', 'calisthenie'].forEach((objectif) => semaine({ objectif }, 45).forEach((rt) => {
+      const d = { nom: rt.nom, exercices: rt.exercices.map((l) => Object.assign({ chauffes: 0 }, l)) };
+      expect(fichesDe(rt).length).toBeLessThanOrEqual(rt.exercices.length);
+      expect(R.routineDeduite(d, { exercices: fichesDe(rt), routines: [], existants: [] })).toEqual(R.routineDeduite(d, { exercices: tout, routines: [], existants: [] }));
+      vues++;
+    }));
+    expect(vues).toBeGreaterThan(10);
+    // Les deux chemins qui essaient des versions la lisent.
+    ['structureDuProgramme', 'structureProposee'].forEach((f) => expect(app.match(new RegExp('^  function ' + f + '\\b[\\s\\S]*?^  }', 'm'))[0]).toContain('exercices: fichesDe(rt)'));
+  });
+});

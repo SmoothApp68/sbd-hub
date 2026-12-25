@@ -29,3 +29,11 @@ runs:
       run: npx playwright install --with-deps chromium || npx playwright install chromium
     - shell: bash
       run: echo "CHROME_BIN=$(node -e "console.log(require('playwright').chromium.executablePath())")" >> "$GITHUB_ENV"
+    # L'installation (paquets, navigateur) écrit encore sur le disque quand elle rend la main : les bancs partaient pendant ce temps, et une attente
+    # d'écriture arrivait au plafond dans leurs 40 premières secondes (25/12/2026). On finit d'écrire d'abord ; l'annotation dit combien ça a pris.
+    - name: Finir d'écrire sur le disque
+      shell: bash
+      run: |
+        reste() { awk '/^(Dirty|Writeback):/ { s += $2 } END { printf "%d", s / 1024 }' /proc/meminfo; }
+        avant=$(reste); debut=$(date +%s%N); sync; ms=$(( ($(date +%s%N) - debut) / 1000000 ))
+        echo "::notice title=Disque avant les bancs::${avant} Mo à écrire, finis en ${ms} ms, reste $(reste) Mo"

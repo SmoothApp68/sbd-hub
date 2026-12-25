@@ -232,6 +232,8 @@ describe('une seule préparation des bancs', () => {
   test('la PR et la nuit passent par la même action, qui garde « aucun secret »', () => {
     const a = charger('.github/actions/preparer-banc/action.yml');
     expect(JSON.stringify(a.runs.steps)).toMatch(/SUPABASE/);
+    // Le disque a fini d'écrire l'installation avant le premier banc : c'est le DERNIER geste de la préparation (25/12/2026).
+    expect(a.runs.steps[a.runs.steps.length - 1].run).toMatch(/\bsync\b/);
     const usages = [y => y.jobs['bancs-courts'], y => y.jobs.seance].map((f) => f(charger('.github/workflows/bancs.yml')))
       .concat(Object.values(charger('.github/workflows/bancs-nuit.yml').jobs));
     usages.forEach((j) => expect(j.steps.some((s) => s.uses === './.github/actions/preparer-banc')).toBe(true));

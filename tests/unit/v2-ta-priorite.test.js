@@ -559,7 +559,7 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
         profil: { cartes_semaine: { ta_priorite_muscles: { bras: { ops: [{ r: 'a' }, { r: 'b' }] } } } }, jourDuJour: () => 'k', userId: () => 'u', uuid: () => 'z', DOSSIER_DU_PROGRAMME: 'Mon programme',
         appairerLesSeances: () => ({ paires: ['a'], enTrop: ['b'], noms: ['A'] }), changementInacheve: () => null, routinesDuProgrammeConstruit: () => ctx.routines, routineArrivee: () => true, garderLesAnciennes: async () => true,
         deduiteDuProgramme: () => ({}), brouillonDe: (r) => Object.assign({}, r), creerDansUnDossier: async (g, choisies) => { choisies.forEach((x) => x.surFaite()); }, console, Promise, Object },
-        ...['rendreAvantApres', 'noterLeChangement', 'chargerRoutines', 'adopterLaRoutineEcrite', 'rangerDansLOrdre', 'ecrireLeFormat', 'oublierLeChangement', 'fermerVoile', 'ouvrirBibliothequeSur'].map((n) => ({ [n]: rien })));
+        ...['rendreAvantApres', 'noterLeChangement', 'chargerRoutines', 'adopterLaRoutineEcrite', 'rangerDansLOrdre', 'ecrireLeFormat', 'oublierLeChangement', 'fermerVoile', 'ouvrirBibliothequeSur', 'noterLeJournalDuProgramme', 'proposerLesTractions'].map((n) => ({ [n]: rien })));
       ctx.poserProfil = (c) => { ecrits.push(c.cartes_semaine); Object.assign(ctx.profil, c); return Promise.resolve(); };
       vm.createContext(ctx);
       ['reponsesDesCartes', 'cartesSansLeJournal', 'sortirDuJournal', 'remplacerMesSeances'].forEach((n) => vm.runInContext(lire(n), ctx));
@@ -571,5 +571,49 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
       const tard = { ta_priorite: { r: 'tard', le: 'j' } };
       expect([P.sansLesSeances(cartes, ['z']) === cartes, P.sansLesSeances(tard, null) === tard, P.sansLesSeances({}, null)]).toEqual([true, true, {}]);
     });
+  });
+});
+
+describe('le programme que le coach vient d’écrire (delta `2026-12-25-ta-priorite-creation.md`)', () => {
+  const ligne = (slug, pour) => Object.assign({ exercise_slug: slug }, pour ? { pour } : {});
+  const f = { jour: 'j', catalogue: cat };
+  const ecrites = () => [rt('A', l('developpe_couche_haltere', 3, 9), l('curl_biceps_haltere', 4, 12)), rt('B', l('squat_barre', 3, 8), l('extension_triceps_poulie_haute', 3, 12))];
+  const seances = (rs, marques) => rs.map((r) => ({ id: r.id, exercices: r.exercices, lignes: r.exercices.map((e) => ligne(e.exercise_slug, marques[e.exercise_slug])) }));
+  test('⚠️ DISCRIMINANT — une série en plus et une place neuve : le journal les nomme, « Arrêter » retire exactement cela', () => {
+    const rs = ecrites(), j = P.journalDuProgramme(seances(rs, { curl_biceps_haltere: { base: 3, zones: { bras: 1 } }, extension_triceps_poulie_haute: { base: 0, zones: { bras: 3 } } }), ['bras'], f);
+    expect(j.bras.ops.map((o) => [o.r, o.plus, o.monte])).toEqual([['A', [], [{ s: 'curl_biceps_haltere', de: 3, a: 4 }]], ['B', ['extension_triceps_poulie_haute'], []]]);
+    const rendu = P.defaire(rs, j.bras.ops, []).routines;
+    expect(rendu.map((r) => dit(r.exercices))).toEqual([['developpe_couche_haltere 9,9,9', 'curl_biceps_haltere 12,12,12'], ['squat_barre 8,8,8']]);
+    expect(P.seriesDuMuscle(rendu, 'bras', cat)).toBe(j.bras.n);
+  });
+  test('une série que la suite de la construction a reprise n’est plus au journal ; un exercice retiré dans l’aperçu non plus', () => {
+    const rs = ecrites();
+    rs[0].exercices[1].series.pop();   // le raccourci a repris la série en plus
+    expect(P.journalDuProgramme(seances(rs, { curl_biceps_haltere: { base: 3, zones: { bras: 1 } } }), ['bras'], f)).toEqual({});
+    const s = seances(ecrites(), { curl_biceps_haltere: { base: 3, zones: { bras: 1 } } });
+    s[0].exercices = s[0].exercices.slice(0, 1);
+    expect(P.journalDuProgramme(s, ['bras'], f)).toEqual({});
+  });
+  test('deux muscles sur la même ligne : chacun sa part, et arrêter le premier laisse celle du second', () => {
+    const rs = [rt('A', l('developpe_couche_haltere', 5, 9))];
+    const j = P.journalDuProgramme(seances(rs, { developpe_couche_haltere: { base: 3, zones: { poitrine: 1, epaules: 1 } } }), ['poitrine', 'epaules'], f);
+    expect([j.poitrine.ops[0].monte, j.epaules.ops[0].monte]).toEqual([[{ s: 'developpe_couche_haltere', de: 4, a: 5 }], [{ s: 'developpe_couche_haltere', de: 4, a: 5 }]]);
+    const un = P.defaire(rs, j.poitrine.ops, j.epaules.ops), deux = P.defaire(un.routines, un.autres, []);
+    expect([un.routines[0].exercices[0].series.length, deux.routines[0].exercices[0].series.length]).toEqual([4, 3]);
+  });
+  test('sans marque, sans priorité : aucun journal', () => {
+    expect([P.journalDuProgramme(seances(ecrites(), {}), ['bras'], f), P.journalDuProgramme(null, null, f)]).toEqual([{}, {}]);
+  });
+  test('la vraie construction marque ses lignes : son journal rend le compte sans la priorité', () => {
+    const vrai = require('./helpers-programmes-de-reference.js').catalogue();
+    Object.keys(vrai).forEach((s) => { vrai[s].slug = s; });
+    const G = window.THConstruction, ex = (r) => r.exercices.filter((x) => x.reps).map((x) => l(x.exercise_slug, x.series, x.reps));
+    const e = { jours: 4, objectif: 'muscle', phase: 'maintien', materiel: 'salle_complete', anciennete: '1_a_3_ans', faits: {}, ecartes: [], priorites: ['bras'], duree_seance_min: 60 };
+    const b = G.construireAvecFaits(vrai, e, { cible: 60, declaree: 60, priorites: e.priorites, catalogue: vrai, structureDe: (r) => Moteur.structureDeRoutine(ex(r), vrai), refusPaires: [], refusStables: [], supersets: null });
+    const rs = b.routines.map((r) => rt(r.nom, ...ex(r)));
+    const j = P.journalDuProgramme(b.routines.map((r, i) => ({ id: r.nom, lignes: r.exercices, exercices: rs[i].exercices })), ['bras'], { jour: 'j', catalogue: vrai });
+    const rendu = P.defaire(rs, j.bras.ops, []).routines;
+    expect(P.seriesDuMuscle(rs, 'bras', vrai)).toBeGreaterThan(j.bras.n);
+    expect(P.seriesDuMuscle(rendu, 'bras', vrai)).toBe(j.bras.n);
   });
 });

@@ -3241,11 +3241,28 @@
     var champs = cartesSansLeJournal([id]);
     if (champs.cartes_semaine) poserProfil(champs).catch(function () {});
   }
-  // Ce que devient la priorité, dit AVANT que les séances changent. Vide : aucune ne court.
-  function phraseDeLaPrioriteRefaite() {
-    if (!prioriteMontree()) return '';
-    return 'Ta priorité reste cochée dans ton profil, mais son suivi et « Arrêter » quittent Programme : ils parlaient de tes séances d’avant.' +
-      (prioriteEnCours() !== null ? ' Pour mettre les tractions dans les nouvelles : Profil, « Ta priorité ».' : '');
+  // LE PROGRAMME QUE LE COACH VIENT D'ÉCRIRE (création, ou changement de format ; delta `2026-12-25-ta-priorite-creation.md`). Ses muscles en priorité y sont déjà : leur
+  // journal part de ce que la construction a ajouté. `paires` : `[{ id, lignes }]`, les lignes de l'aperçu et la routine qui les porte.
+  function noterLeJournalDuProgramme(paires) {
+    var seances = paires.map(function (x) {
+      var r = routines.filter(function (y) { return y.id === x.id; })[0];
+      return r ? { id: r.id, lignes: x.lignes, exercices: r.exercices } : null;
+    }).filter(Boolean);
+    var etat = Priorite.journalDuProgramme(seances, Profil.prioritesDe(profil).filter(estUnMuscle), { jour: jourDuJour(), catalogue: catalogueIndexe() });
+    if (!Object.keys(etat).length) return;
+    var cartes = Object.assign({}, reponsesDesCartes());
+    cartes[Priorite.CARTE_MUSCLES] = Object.assign({}, cartes[Priorite.CARTE_MUSCLES], etat);
+    poserProfil({ cartes_semaine: cartes }).catch(function () {});
+  }
+  // Les tractions en priorité se posent sur les séances ÉCRITES, avec le même avant / après que partout : la feuille s'ouvre à la suite. Faux : rien à y mettre.
+  function tractionsAPoser() {
+    if (Profil.prioritesDe(profil).indexOf(Priorite.TRACTIONS) < 0 || Moteur.coachSeTait(profil && profil.intention)) return false;
+    return Priorite.recette(faitsDeLaPriorite(nombreDeTractions(Priorite.tient), true)).manque === undefined;
+  }
+  function phraseDesTractionsAPoser() { return tractionsAPoser() ? 'Tractions en priorité : juste après, le coach te montre comment les mettre dans ces séances.' : ''; }
+  function proposerLesTractions() {
+    if (!tractionsAPoser() || prioriteEnCours() !== null || seance || voileOuvert || vues.saisie.hidden) return;
+    if (nombreDeTractions(Priorite.tient) === null || tractionsAMettre(true).length) ouvrirLaPriorite(null, true, Profil.prioritesDe(profil));
   }
   function estUnMuscle(cle) { return Profil.musclesPrioritaires().some(function (m) { return m.cle === cle; }); }
   function dossierDeLaPriorite() { var r = routinesDuProgramme().routines[0]; return r ? Routines.dossierPropre(r.dossier) || '' : ''; }
@@ -22865,8 +22882,8 @@
     var sansBarre = Generateur.phraseSansBarreADisques(index, c.entree, c.routines);
     if (sansBarre) voix.push(sansBarre);
     if (h) Construction.phrasesDesPrioritesAvecHistorique(c.prioritesSansAjout).forEach(function (t) { voix.push(t); });
-    if (c.priorite === undefined) c.priorite = phraseDeLaPrioriteRefaite();   // lue une fois : la première routine créée vide le journal
-    if (c.priorite) voix.push(c.priorite);
+    var aPoser = phraseDesTractionsAPoser();
+    if (aPoser) voix.push(aPoser);
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
     Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe(), c.routines).forEach(function (t) { voix.push(t); });
@@ -23046,6 +23063,7 @@
     var entree = Object.assign({}, f.entree, { format: choisi.cle });
     var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction(entree));
     f.choisi = choisi;
+    f.priorites = Construction.phraseDesPriorites(batie.faits);   // un muscle en priorité que ce format n'a pas pu servir se dit ici aussi
     f.prevues = batie.routines.filter(function (rt) { return rt.exercices.length; });
     f.paires = null;
     rendreAvantApres();
@@ -23076,7 +23094,6 @@
     var colonne = function (liste) {
       return liste.map(function (rt) { return { nom: rt.nom, exercices: rt.exercices.map(function (l) { return nom(l.exercise_slug); }) }; });
     };
-    if (f.priorite === undefined) f.priorite = phraseDeLaPrioriteRefaite();   // lue une fois : l'écriture vide le journal séance par séance
     var inacheve = f.anciennes ? null : changementInacheve();
     var anciennes = f.anciennes || (inacheve ? seancesDAvant(inacheve) : routinesDuProgrammeConstruit());
     var entame = f.ecrit || !!(inacheve && (Object.keys(inacheve.ecrites).length || inacheve.neuves.length));
@@ -23107,7 +23124,7 @@
       }),
       aide: 'Tes séances déjà faites et tes records restent. Sur les exercices qui restent, tes notes, tes charges, tes supersets et tes séries en plus suivent. ' +
         'Rien n\u2019est supprimé : tes séances d\u2019avant sont gardées dans ' + rangees + '.' +
-        (parties.length ? ' ' + Modele.enumerer(parties) + (parties.length > 1 ? ' quittent' : ' quitte') + ' le programme.' : '') + ' Ton bloc en cours continue.' + (f.priorite ? ' ' + f.priorite : '') +
+        (parties.length ? ' ' + Modele.enumerer(parties) + (parties.length > 1 ? ' quittent' : ' quitte') + ' le programme.' : '') + ' Ton bloc en cours continue.' + [f.priorites, phraseDesTractionsAPoser()].filter(Boolean).map(function (t) { return ' ' + t; }).join('') +
         (entame ? ' Le changement n\u2019est pas fini.' : ''),
       libelleGarder: entame ? 'Fermer' : 'Garder mon programme',
       erreur: f.erreur, enCours: f.enCours,
@@ -23178,6 +23195,7 @@
     }
     await rangerDansLOrdre(choisies.map(function (x) { return x.idNeuf; }));
     if (userId() !== f.compte) return;
+    noterLeJournalDuProgramme(f.prevues.map(function (rt, i) { return { id: choisies[i].idNeuf, lignes: rt.exercices }; }));
     ecrireLeFormat(f.choisi);
     oublierLeChangement();
     var dossier = f.dossier, ouverte = formatDuProfil === f;
@@ -23185,6 +23203,7 @@
     if (!ouverte) return;
     fermerVoile();
     await ouvrirBibliothequeSur(dossier);
+    proposerLesTractions();
   }
 
   // LE CHANGEMENT INACHEVÉ (coupure, réponse perdue, app fermée) : les séances d'avant, leurs copies et ce qui a été écrit, gardés sur
@@ -23542,9 +23561,11 @@
       if (creees && !vues.saisie.hidden) rendreSaisie();
       return rendreApercuDuProgramme();
     }
+    noterLeJournalDuProgramme(c.routines.map(function (rt) { return { id: (c.aCreer[rt.nom] || {}).idNeuf, lignes: rt.exercices }; }));
     await creerLaPhaseDuProgramme(c);
     fermerVoile();
     await ouvrirBibliothequeSur(c.dossier);
+    proposerLesTractions();
   }
 
   // 193-2 — LA PHASE du programme construit : Force et Les deux, par les familles, hors débutant (ses barres restent en 3 × 5, sans reculs), sans

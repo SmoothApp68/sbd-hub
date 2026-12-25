@@ -375,6 +375,31 @@
     });
     return { routines: rts, etat: E, tractions: T, servis: servis, manques: manques };
   }
+  // Le journal d'un programme que le coach vient de créer : la construction a déjà servi les muscles (`Cibles.servirLesPriorites`, la marque `pour` de chaque ligne), rien ne s'ajoute.
+  // `seances` : `[{ id, lignes: les lignes de l'aperçu, exercices: ceux de la routine écrite }]`. Une série que la suite de la construction ou la personne a retirée n'y est plus.
+  // Rend `{ zone: { le, n, ops } }`, sans les muscles qui n'ont rien reçu.
+  function journalDuProgramme(seances, zones, f) {
+    var etat = {};
+    liste(zones).forEach(function (z, k) {
+      var ajoutees = 0, ops = [];
+      liste(seances).forEach(function (se) {
+        var op = { r: se.id, o: k + 1, plus: [], avant: [], monte: [], moins: [] };
+        liste(se.lignes).forEach(function (l) {
+          if (!l.pour || !l.pour.zones[z]) return;
+          var e = liste(se.exercices).filter(function (x) { return x.exercise_slug === l.exercise_slug; })[0], total = e ? deTravail(e).length : 0;
+          if (!total) return;
+          // Les muscles servis avant celui-ci ont pris leur part ; le reste de ce qui dépasse la base est à lui.
+          var avant = liste(zones).slice(0, k).reduce(function (t, x) { return t + (l.pour.zones[x] || 0); }, 0);
+          if (l.pour.base === 0 && avant === 0) { op.plus.push(l.exercise_slug); ajoutees += total; return; }
+          var de = Math.min(total, l.pour.base + avant), a = Math.min(total, de + l.pour.zones[z]);
+          if (a > de) { op.monte.push({ s: l.exercise_slug, de: total - (a - de), a: total }); ajoutees += a - de; }
+        });
+        if (op.plus.length || op.monte.length) ops.push(op);
+      });
+      if (ops.length) etat[z] = { le: f.jour, n: seriesDuMuscle(seances, z, f.catalogue) - ajoutees, ops: ops };
+    });
+    return etat;
+  }
   // Le numéro du prochain « oui » : après tous ceux qui sont en service.
   function rangSuivant(ops, etat) {
     var tous = [].concat.apply(liste(ops), Object.keys(etat || {}).map(function (z) { return liste(etat[z].ops); }));
@@ -509,7 +534,7 @@
   var api = {
     CARTE: CARTE, CARTE_MUSCLES: CARTE_MUSCLES, TRACTIONS: TRACTIONS, NEGATIVE: NEGATIVE, AIDES: AIDES, FIN: FIN, MANQUES: MANQUES,
     meilleur: meilleur, tient: tient, lestees: lestees, vuEnSeance: vuEnSeance, prochaineEtape: prochaineEtape, repsDuJour: repsDuJour, recette: recette,
-    changements: changements, retour: retour, retours: retours, defaire: defaire, changees: changees, muscles: muscles, rangSuivant: rangSuivant,
+    changements: changements, retour: retour, retours: retours, defaire: defaire, changees: changees, muscles: muscles, journalDuProgramme: journalDuProgramme, rangSuivant: rangSuivant,
     musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, suivi: suivi,
     faitDeLaCarte: faitDeLaCarte, phraseDuTemps: phraseDuTemps, ligneDuProgramme: ligneDuProgramme, etapes: etapes
   };

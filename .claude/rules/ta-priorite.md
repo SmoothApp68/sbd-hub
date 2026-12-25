@@ -7,4 +7,5 @@
 - Une séance RÉÉCRITE entière par le coach (format, programme refait) sort du journal par `Priorite.sansLesSeances` : son identifiant ne dit pas que c’est la même.
 - 65 ans et plus, débutant, but Forme : l'aide seule.
 - Muscles (`2026-12-25-ta-priorite-muscles.md`) : `Priorite.muscles` seul ajoute et retire, avec les règles de `Cibles.servirLesPriorites`. Deux journaux vivent ensemble (`ta_priorite`, `ta_priorite_muscles`) : toute sortie passe par `Priorite.defaire` avec les changements des AUTRES priorités, et réécrit les deux.
+- Programme créé ou format changé (`2026-12-25-ta-priorite-creation.md`) : les muscles sont servis par la construction, leur journal vient de la marque `pour` des lignes (`Priorite.journalDuProgramme`) ; toute étape qui ajoute des séries pour une priorité doit marquer. Les tractions se posent APRÈS, sur les séances écrites, par la feuille habituelle.
 Test : `tests/unit/v2-ta-priorite.test.js`.

@@ -547,14 +547,22 @@
   //
   // UNE SEULE FONCTION DE FILTRE (`sousHistoireDeZone`), appelée par `consigneDExerciceCalcul` et par personne d'autre.
   // L'APPARTENANCE d'une séance passée (`zonesDeLaSeanceDePlan`), dans cet ordre :
-  //   1. la séance vient d'une routine (`sessions.routine_id`) dont la ligne de cet exercice porte une zone : cette zone ;
-  //   2. sinon la zone FAITE : la médiane des reps des séries de travail est dans les bornes d'une zone, OU rangée par
+  //   1. la zone DEMANDÉE ce jour-là, écrite dans ses paris (`zonesRecues`) : un fait, il ne bouge plus (25/12/2026) ;
+  //   2. sinon la séance vient d'une routine (`sessions.routine_id`) dont la ligne de cet exercice porte une zone : cette zone ;
+  //   3. sinon la zone FAITE : la médiane des reps des séries de travail est dans les bornes d'une zone, OU rangée par
   //      `RANGEMENT` (le OU garde un jeudi Mix à 8 reps, que `RANGEMENT` seul range en Hypertrophie) ;
-  //   3. une médiane sous 3 reps (des maximaux) n'est dans aucune zone.
-  // Jamais la zone « reçue » : rejouée sans le plan, elle décale les zones d'un cran (mesuré au diagnostic).
+  //   4. une médiane sous 3 reps (des maximaux) n'est dans aucune zone.
+  // Jamais une zone REJOUÉE après coup : sans le plan, elle décale les zones d'un cran (mesuré au diagnostic).
   var ZONE_PERIMEE_JOURS = 56;   // 8 semaines : au-delà, la force a assez bougé (décision d'Aurélien, 31/10/2026)
 
-  function zonesDeLaSeanceDePlan(vue, groupe, zonesDeRoutine) {
+  // Un bas de zone d'avant le 13/12/2026 (8, 10, 15) n'est celui d'aucune zone d'aujourd'hui : la séance passe à la règle suivante.
+  function zonesDemandees(id, zonesRecues) {
+    var bas = zonesRecues && id !== null && id !== undefined && zonesRecues[id] || [];
+    return ZONES.filter(function (z) { return bas.indexOf(z.bas) >= 0; }).map(function (z) { return z.cle; });
+  }
+  function zonesDeLaSeanceDePlan(vue, groupe, zonesDeRoutine, zonesRecues) {
+    var recues = zonesDemandees(groupe && groupe.seance ? groupe.seance.id : null, zonesRecues);
+    if (recues.length) return recues;
     var rid = groupe && groupe.seance ? groupe.seance.routine_id : null;
     var dePlan = rid !== null && rid !== undefined && zonesDeRoutine ? zonesDeRoutine[rid] : null;
     if (zoneParCle(dePlan)) return [dePlan];
@@ -572,14 +580,14 @@
   // `seances` : le contrat (construit SANS la zone du plan, comme aujourd'hui), `groupes` : les mêmes séances brutes, dans
   // le même ordre. Rend `{ mode, groupes, seances, n }` : `zone` (la sous-histoire), ou `premiere` (rien de récent dans la
   // zone : l'historique complet, que le report §9.10 existant lit une seule fois). `null` sans zone de plan valide.
-  function sousHistoireDeZone(groupes, seances, avant, zonePlan, zonesDeRoutine) {
+  function sousHistoireDeZone(groupes, seances, avant, zonePlan, zonesDeRoutine, zonesRecues) {
     if (!zoneParCle(zonePlan)) return null;
     var t = instant(avant);
     var membres = [], tDerniere = null, autreDepuis = false;
     var infos = (seances || []).map(function (se, i) {
       var vue = vueDeSeance(se);
       var d = instant(se && se.debut);
-      var zs = zonesDeLaSeanceDePlan(vue, (groupes || [])[i], zonesDeRoutine);
+      var zs = zonesDeLaSeanceDePlan(vue, (groupes || [])[i], zonesDeRoutine, zonesRecues);
       // 09/12/2026 (MOTEUR §9.22, §9.9) — UNE SÉANCE NEUTRE (décharge, allégée) RESTE UNE PRÉSENCE POUR LE RYTHME : ses reps retenues sont vides
       // (elle ne vote pas), donc aucune zone ; sans cette ligne elle sortait de la sous-histoire et la 1re séance d'après passait pour une reprise.
       // Rangée par les reps de ses séries faites, elle n'est QUE présence : `compte` reste faux (aucune référence, I60), et seule elle ne ferme
@@ -901,6 +909,9 @@
     if (!lus.length) return null;
 
     lus.sort(function (a, b) { return a.instant - b.instant; });
+    // 25/12/2026 — UNE RECHERCHE QUI N'A PAS TROUVÉ SA CHARGE NE DIT PAS UNE HABITUDE : ni le format, ni la zone, ni ses bornes ne la lisent. Seules séances connues, elles restent lues.
+    var parlent = lus.filter(function (x) { return x.seance.recherche !== 'pas_trouvee'; });
+    if (parlent.length) lus = parlent;
     poserPlafonds(lus);
 
     // ⚠️ LE COUPLE SE DÉSIGNE SUR TROIS SÉANCES, PAS SUR LA DERNIÈRE (corrigé
@@ -2364,6 +2375,10 @@
   }
 
   function cible(v) { return Math.min(v, PLAFOND_CIBLE); }
+  // §9.7 — les reps à atteindre avant de retenter le test raté : le haut de la zone, plus les reps perdues au test (le niveau à la charge de travail ce jour-là, moins celui du test).
+  // 25/12/2026 — une charge plus lourde coûte toujours une rep au moins : quand les séries du jour, fatiguées, ont fait autant ou moins que le test, l'écart vaut 1. Sans cela la cible tombait sous
+  // le haut de la zone, et le même test revenait sans une rep de gagnée.
+  function cibleDeLEtirement(haut, niveau, duTest) { return cible(haut + Math.max(1, niveau - duTest)); }
 
   // `hasOwnProperty` et non une lecture directe : `role` vient de la base, et
   // `constructor` ou `__proto__` y rendraient une valeur non nulle. Même garde
@@ -2403,6 +2418,7 @@
     // 186 — la séance a reçu une consigne (un pari) : ses reps au-dessus du haut ne comptent que jusqu au haut (`reposPlafonne`).
     if (se && se.sousConsigne === true) vue.sousConsigne = true;
     if (se && se.basDemandes) vue.basDemandes = se.basDemandes;
+    if (se && se.recherche) vue.recherche = se.recherche;
     return vue;
   }
 
@@ -3282,7 +3298,7 @@
     // déclencheur « deux séances de suite » du réglage Prudent.
     var precedente = duCouple.length >= 2 ? duCouple[duCouple.length - 2] : null;
     var Pv = precedente === null ? null : nombre(precedente.seance.palier);
-    var apresBascule = Pv !== null && Pv < P;
+    var apresBascule = Pv !== null && Pv < P && L.recherche !== 'trouvee';
     var restes = apresBascule
       ? L.series.filter(function (s) {
           return estRole(s, ROLES_RESTE) && nombre(s.charge_kg) === Pv;
@@ -3466,8 +3482,11 @@
       f.seance = seanceDuFondement(L);
       if (habitudeVraie !== null) {
         var faites = Modele().mediane([].concat.apply([], duCouple.slice(-FENETRE_HABITUDE).map(function (x) { return repsDe(x.auPalier || []); })));
-        f.habitude = { valeur: faites === null ? habitudeVraie : Math.ceil(faites),
-                       seances: Math.min(FENETRE_HABITUDE, duCouple.length) };
+        // `sur` (25/12/2026) — les séances comptées ne sont pas toujours les dernières : celles d'un autre format sont sautées. Le nombre de séances faites depuis la première comptée ; absent, elles se suivent.
+        var comptees = duCouple.slice(-FENETRE_HABITUDE);
+        f.habitude = { valeur: faites === null ? habitudeVraie : Math.ceil(faites), seances: comptees.length };
+        var depuisLa = ant.filter(function (se) { return instant(se.debut) >= comptees[0].instant; }).length;
+        if (depuisLa > comptees.length) f.habitude.sur = depuisLa;
       }
       // ⚠️ LE GEL S'EFFACE DEVANT UNE CORRECTION (C3). Il protège la zone
       // DÉDUITE pendant qu'un étirement court ; quand l'utilisateur a choisi la
@@ -4122,7 +4141,7 @@
         //
         // 175 — UN GROS CRAN : la cible monte de 2 reps par essai raté (au plus haut + 6, jamais plus de 30), au lieu de
         // compter les reps perdues ; au plafond ou après deux essais ratés, le plan pose la carte des leviers.
-        var cibleEtirement = cible(hi + niv - lvl);
+        var cibleEtirement = cibleDeLEtirement(hi, niv, lvl);
         var plusEtirement = null;
         if (gros) {
           var rateesG = Math.max(1, rates.length);
@@ -4176,7 +4195,7 @@
       var episode = rates[0];
       var nivAlors = niveauValide(episode.auPalier);
       if (nivAlors !== null) {
-        var cibleEnCours = cible(hi + nivAlors - episode.test.niveau);
+        var cibleEnCours = cibleDeLEtirement(hi, nivAlors, episode.test.niveau);
         var faitEpisode = { test: faitDuTest(episode.test, episode.debut, zone), cible: cibleEnCours };
         // 175 — un gros cran : la cible suit le nombre d'essais ratés, pas les reps perdues.
         var grosEnCours = grosCran(P, episode.test.charge, zone, isolation, corps);
@@ -7151,7 +7170,6 @@
   // 24/12/2026 — UNE SEULE SÉRIE DE TRAVAIL AUJOURD'HUI (une grosse série, suivie ou non de séries plus légères) : la consigne se calcule sur les séries de la dernière séance,
   // le plan sait combien il y en a aujourd'hui (`consigne.uneSerie`). Aucune phrase ne parle alors de « la dernière série » ni de séries qui passent « une à une ».
   function uneSerie(c) { return !!c && c.uneSerie === true; }
-  function surLaDerniere(c) { return uneSerie(c) ? '' : ' sur la dernière série'; }
   function taSeriePasse(c, dansLaPhrase) { return (dansLaPhrase ? 'ta' : 'Ta') + ' série passe à ' + enKg(c.haut.charge, cite(CIBLE, { role: 'haut' })) + '.'; }
   function phraseGrise(c, reference, court) {
     // `court === 'avant_decharge'` (09/12/2026, décision 183) : la forme courte d'une consigne dont une décharge plus récente n'est pas lue ; elle ne change que la progression
@@ -7254,14 +7272,14 @@
         // 175 — validé au plancher d'un gros cran : « ça suffit pour t'y installer », la rep de plus par séance jusqu'au bas.
         if (f.cranGros && f.cranGros.valide === true && t !== null) {
           return duTest() + 'a fait ' + nombreFr(t.reps, cite(FAIT, { quoi: 'test', champ: 'reps' })) + ' ' + Modele().uniteReps(t.reps) + DEUX_POINTS +
-                 'ça suffit pour t\'y installer. On le garde' + surLaDerniere(c) + ', une rep de plus à chaque séance jusqu\'à ' +
+                 'ça suffit pour t\'y installer. On le garde, une rep de plus à chaque séance jusqu\'à ' +
                  nombreFr(z.bas, regle('zone.bas')) + '.';
         }
         if (niveauDitDuTest(t) === z.bas) {
-          return duTest() + 'est au bas de ta zone' + DEUX_POINTS + 'on le garde' + surLaDerniere(c) + '.';
+          return duTest() + 'est ' + niveauDuTest(repsDitesDuTest(t), z) + DEUX_POINTS + 'on le garde.';
         }
         return duTest() + 'est dans ta zone' + DEUX_POINTS +
-               'on le garde' + surLaDerniere(c) + ' jusqu\'à ' + repsCitees(hi, regle('zone.haut')) + '.';
+               'on le garde jusqu\'à ' + repsCitees(hi, regle('zone.haut')) + '.';
 
       case 'etend':
         return duTest() + (t.niveau >= hi ? 'a touché le haut de ta zone' : 'est dans ta zone') +
@@ -7479,6 +7497,11 @@
   // …)`), en dessous il est raté. Écrire « le bas de ta zone » ici, c'était
   // une branche qu'aucune mutation ne pouvait tuer — mesuré le 20/09 — donc
   // un garde-fou mort, qui a l'air de protéger et ne protège rien.
+  // 25/12/2026 — la place dite est celle du nombre écrit : 10 reps puis 9 en 9-12 se disent « 10 », donc « dans ta zone », jamais « au bas » (le niveau, 9, décide seul de la suite).
+  function repsDitesDuTest(t) {
+    var niveau = niveauDitDuTest(t), reps = nombre(t.reps);
+    return reps !== null && niveau !== null && reps > niveau ? reps : niveau;
+  }
   function niveauDansPhrase(niveau, z) {
     if (z === null || niveau === null) return null;
     return niveau > z.haut ? 'au-dessus de ta zone' : niveau >= z.haut ? 'le haut de ta zone' : 'dans ta zone';
@@ -7593,7 +7616,7 @@
     var hS = function () { return nombreFr(f.habitude.seances, regle('habitude.seances')); };
     var hV = function () { return repsCitees(f.habitude.valeur, regle('habitude.valeur')); };
     // Une seule séance lue : « ta dernière séance », jamais « tes 1 dernières séances » (19/11/2026, `Modele.tesDernieresSeances`).
-    var hSeances = function () { return Modele().tesDernieresSeances(f.habitude.seances, f.habitude.seances >= 2 ? hS() : null); };
+    var hSeances = function () { return f.habitude.sur ? Modele().tantDeTesSeances(hS(), nombreFr(f.habitude.sur, regle('habitude.sur'))) : Modele().tesDernieresSeances(f.habitude.seances, f.habitude.seances >= 2 ? hS() : null); };
 
     // Choisie : elle se dit d'abord, et ce que les séances auraient donné
     // ensuite — mais SEULEMENT si c'est autre chose. « Ce serait Lourd » sous
@@ -7606,11 +7629,12 @@
     }
     if (f.correction) {
       var d = zoneParCle(f.correction.zoneDeduite);
-      if (d === null || d.cle === z.cle || !f.habitude) {
+      // 25/12/2026 — la zone proposée et les reps dites viennent de deux lectures (l'une est bornée par la zone suivie) : quand elles ne tombent pas dans la même zone, elle ne se dit pas.
+      if (d === null || d.cle === z.cle || !f.habitude || horsDeLaZoneSuivie(f.habitude.valeur, d) !== '') {
         return tete + ', choisie par toi.' + TOUCHE_ETIQUETTE;
       }
       return tete + ', choisie par toi. D\'après ' + hSeances() +
-             ', ce serait ' + d.libelle + (horsDeLaZoneSuivie(f.habitude.valeur, d) !== '' ? '' : DEUX_POINTS + 'tu fais ' + hV() + ' d\'habitude') + '.' + TOUCHE_ETIQUETTE;
+             ', ce serait ' + d.libelle + DEUX_POINTS + 'tu fais ' + hV() + ' d\'habitude.' + TOUCHE_ETIQUETTE;
     }
     if (f.zoneFigee) {
       return tete + ', celle de ton test ' + quand(f.zoneFigee.date, reference, false, cite(FAIT, { quoi: 'zone_figee' })) + DEUX_POINTS +
@@ -7711,10 +7735,10 @@
           : (c.niveau !== null && z !== null && c.niveau >= z.haut
               ? 'Ta charge de travail a touché le haut de ta zone'
               : 'Une de tes séries a touché le haut de ta zone');
-        var dit = tete + DEUX_POINTS + 'on teste le cran au-dessus' + surLaDerniere(c) + '.';
+        var dit = tete + DEUX_POINTS + 'on teste le cran au-dessus.';
         if (f.effortVise && f.effortVise.sortie === true) {
           dit = 'Deux séances de suite, ' + chargeFois(f.effortVise.charge, f.effortVise.reps, cite(FAIT, { quoi: 'effort_vise' })) +
-            ' au haut de ta zone, sans la marge visée : on teste le cran au-dessus' + surLaDerniere(c) + '.';
+            ' au haut de ta zone, sans la marge visée : on teste le cran au-dessus.';
         } else if (f.effortVise && f.effortVise.effet === 'test') {
           dit = (f.effortVise.seule === true ? 'Ta série, ' : 'Ta dernière série, ') + chargeFois(f.effortVise.charge, f.effortVise.reps, cite(FAIT, { quoi: 'effort_vise' })) +
             ', laissait ' + nombreFr(f.effortVise.reserve, cite(FAIT, { quoi: 'effort_vise.reserve' })) +
@@ -7722,14 +7746,14 @@
               // PR 4a — le plancher : la réserve notée égale la visée affichée, elle ne la dépasse pas. Lot F, A1 (CONTRA-TT3-A1, C) : faire la visée
               // n'est pas en soi une raison de tester ; la cause est le réglage (le test se lit sur la table) : elle se dit.
               ? ' en réserve, ce que je visais' + DEUX_POINTS + 'c’est assez pour tester' +
-                ' le cran au-dessus' + surLaDerniere(c) + '.'
+                ' le cran au-dessus' + '.'
               // Lot F, « 3 ou + » (I242) — la case du haut de la grille se dit telle qu'elle est notée : « 3 en réserve ou plus, au-dessus des 2 visées ».
               : f.effortVise.reserve === RESERVE_GRILLE_MAX
                 ? ' en réserve ou plus, au-dessus ' + (f.effortVise.visee === 1 ? 'du ' : 'des ') + nombreFr(f.effortVise.visee, cite(FAIT, { quoi: 'effort_vise.visee' })) +
-                  (f.effortVise.visee === 1 ? ' visé' : ' visées') + DEUX_POINTS + 'on teste le cran au-dessus' + surLaDerniere(c) + '.'
+                  (f.effortVise.visee === 1 ? ' visé' : ' visées') + DEUX_POINTS + 'on teste le cran au-dessus.'
               // Lot F, A1 — l'accord : « plus que le 1 visé », jamais « les 1 visées ».
               : ' en réserve, plus que ' + (f.effortVise.visee === 1 ? 'le ' : 'les ') + nombreFr(f.effortVise.visee, cite(FAIT, { quoi: 'effort_vise.visee' })) +
-                (f.effortVise.visee === 1 ? ' visé' : ' visées') + DEUX_POINTS + 'on teste le cran au-dessus' + surLaDerniere(c) + '.');
+                (f.effortVise.visee === 1 ? ' visé' : ' visées') + DEUX_POINTS + 'on teste le cran au-dessus.');
         }
         if (f.preuve) {
           var ecart = c.haut.charge === null ? null : c.haut.charge - c.ligne.charge;
@@ -7753,14 +7777,16 @@
       case 'garde':
         if (f.cranGros && f.cranGros.valide === true && t !== null) {
           return testPuis(c, 'assez pour t\'y installer' + DEUX_POINTS + 'sur ce cran, ' +
-                 nombreFr(f.cranGros.plancher, regle('cran.plancher')) + ' reps suffisent. On le garde' + surLaDerniere(c) + ' ; ' +
+                 nombreFr(f.cranGros.plancher, regle('cran.plancher')) + ' reps suffisent. On le garde ; ' +
                  'une rep de plus à chaque séance jusqu\'à ' + nombreFr(z.bas, regle('zone.bas')) + '.');
         }
         if (niveauDitDuTest(t) === z.bas) {
-          return testPuis(c, 'le bas de ta zone' + DEUX_POINTS + 'il tient. ' +
-                 (uneSerie(c) ? 'On le garde.' : 'On le garde sur la dernière série ; à ' + repsCitees(z.bas + 1, regle('zone.bas+1')) + ', il gagnera une série.'));
+          return testPuis(c, (repsDitesDuTest(t) > z.bas ? 'dans ta zone' : 'le bas de ta zone') + DEUX_POINTS + 'il tient. ' +
+                 (uneSerie(c) ? 'On le garde.' : 'On le garde ; ' + (c.haut && c.haut.k > 1
+                   ? 'quand toutes ses séries feront ' + repsCitees(z.bas + 1, regle('zone.bas+1')) + ', il en gagnera une.'
+                   : 'à ' + repsCitees(z.bas + 1, regle('zone.bas+1')) + (aFondDuTest(c) !== null ? ' avec de la marge' : '') + ', il gagnera une série.')));
         }
-        return testPuis(c, 'dans ta zone. Avec Me ménager, il reste' + surLaDerniere(c) + ' jusqu\'à ' + repsCitees(z.haut, regle('zone.haut')) +
+        return testPuis(c, 'dans ta zone. Avec Me ménager, on le garde jusqu\'à ' + repsCitees(z.haut, regle('zone.haut')) +
                (uneSerie(c) ? '.' : ' ; alors la série d\'avant le rejoindra.'));
 
       case 'etend':
@@ -7811,7 +7837,7 @@
                    nombreFr(t.reps, cite(FAIT, { quoi: 'test', champ: 'reps' })) + ' ' + Modele().uniteReps(t.reps) + DEUX_POINTS +
                    'pas encore dans ta zone, et ' + ditPasDePlusPetitCran(f.equipement, false) + '. ') +
                'Ta zone s\'étire' + DEUX_POINTS + 'à ' + enKg(c.ligne.charge, cL) + ', tu vises une rep ' +
-               'de plus au-delà du haut, jusqu\'à ' + nombreFr(f.cible, regle('cible')) + '. Alors on retestera ' +
+               'de plus à chaque séance, jusqu\'à ' + nombreFr(f.cible, regle('cible')) + '. Alors on retestera ' +
                enKg(t.charge, cT) + '.';
 
       case 'retest':
@@ -8463,6 +8489,7 @@
         if (testSansMarge(t, z)) dit = niveauDuTest(t.niveauFait, z) + ', sans marge';
         return chargeFois(t.charge, t.reps, cite(FAIT, { quoi: 'du_jour' })) + DEUX_POINTS + dit + '.';
       }
+      if (z !== null) dit = niveauDuTest(repsDitesDuTest(t), z);
       // La fois d'avant n'avait de test que si c'était LA MÊME CHARGE : sinon
       // « 3 reps mardi » parlerait d'autre chose.
       var avant = av.test && av.test.charge === t.charge ? av.test : null;
@@ -8650,7 +8677,8 @@
   // ordinaire (la charge répétée, §7.2 ; la plus lourde dans la zone d'avant, §7.6 ; l'essai léger pris pour une chauffe, §4.1) y voyait une séance vide, ou gardait la charge ratée.
   // La charge trouvée est celle que l'écran a dite (`issueDuCalage`, la même lecture, sur les séries telles qu'elles sont aujourd'hui) ; pas trouvée : `null`,
   // la lecture ordinaire. Le geste `calage_question` et sa visée disent que la séance en est une : jamais un import, jamais une séance sans recherche.
-  function chargeDeLaRecherche(g, series, options) {
+  // Rend `null` (pas une recherche) ou `{ charge }` (la charge trouvée, `null` si elle ne l'est pas).
+  function rechercheDeLaSeance(g, series, options) {
     var o = options || {}, gestes = g && g.seance && Array.isArray(g.seance.gestes) ? g.seance.gestes : [];
     var q = gestes.filter(function (x) { return x && x.geste === 'calage_question' && x.slug === o.slug && nombre(x.vise) !== null; }).pop();
     if (!q) return null;
@@ -8658,12 +8686,16 @@
       .sort(function (a, b) { return (nombre(a.rang) || 0) - (nombre(b.rang) || 0); })
       .map(function (x) { return { charge: nombre(x.charge_kg), reps: nombre(x.reps), ressenti: x.ressenti || null, chauffe: false }; }) };
     var i = issueDuCalage(calagePremiereFois(entree), entree);
-    return i && i.etat === 'trouvee' ? i.charge : null;
+    return { charge: i && i.etat === 'trouvee' ? i.charge : null };
   }
   // La séance du contrat, sa charge de travail posée : ses séries à cette charge la portent, une série plus lourde (ratée) n'est qu'un essai.
-  function seanceDeRecherche(se, charge) {
-    if (charge === null) return se;
-    return Object.assign({}, se, { palier: charge, series: se.series.map(function (s) {
+  // 25/12/2026 — `recherche` reste sur la séance (`trouvee`, `pas_trouvee`) : ses essais plus légers ne sont pas des séries restées à l'ancienne charge, et sans charge trouvée ses reps ne
+  // disent pas une habitude (24 reps à 6 kg : trop léger, pas « Séries longues »).
+  function seanceDeRecherche(se, recherche) {
+    if (recherche === null) return se;
+    var charge = recherche.charge;
+    if (charge === null) return Object.assign({}, se, { recherche: 'pas_trouvee' });
+    return Object.assign({}, se, { recherche: 'trouvee', palier: charge, series: se.series.map(function (s) {
       if (s.role === 'autre' && s.origine !== 'chauffe_probable') return s;
       var kg = nombre(s.charge_kg);
       return Object.assign({}, s, { role: memeCharge(kg, charge) ? 'palier' : s.role === 'autre' ? s.role : kg > charge ? 'exploration' : 'travail' });
@@ -8691,7 +8723,7 @@
       // une séance neutre, comme « Sans coach cette fois » : `sansCoach`, lue ici sur les lignes de la base (`sets.douleur` ou
       // `sets.sans_coach`). Le prédicat du silence est `Seance.occurrenceSansCoach`.
       if (seanceSansCoach((g && g.series) || [])) se.sansCoach = true;
-      else if (mesure !== 'reps') se = seanceDeRecherche(se, chargeDeLaRecherche(g, series, options));
+      else if (mesure !== 'reps') se = seanceDeRecherche(se, rechercheDeLaSeance(g, series, options));
       return se;
     });
     var valeur = options && options.sansJugement !== true ? sansPalierRetenues(seances, options, poserLesZeros(seances, groupes, mesure), suiviesDuContrat(groupes, options)) : seances;
@@ -13737,12 +13769,12 @@
     if (!z || plancherDuCalage(o.equipement, o.salle || null) === null) return null;   // sans plus petit cran (élastique, poids du corps…), le calage ne propose rien : la consigne ordinaire reste
     var t = instant(avant), mesures = [];
     mesuresDeLExercice(groupes, t, seances, z, o).forEach(function (m) {
-      var g = m.g, d = m.d, tenue = m.lue.tenue, lourde = m.lue.lourde, echecs = m.lue.echecs;
+      var g = m.g, d = m.d, tenue = m.lue.tenue, lourde = m.lue.lourde, echecs = m.lue.echecs, r = rechercheDeLaSeance(g, g.series, o);
       // La question de la recherche a-t-elle été POSÉE dans cette séance (geste `calage_question`), et a-t-elle eu une réponse (un effort noté sur une série de l'exercice) ?
       var posee = !!(g.seance && Array.isArray(g.seance.gestes) && g.seance.gestes.some(function (q) { return q && q.geste === 'calage_question' && q.slug === o.slug; }));
       var repondue = ((g && g.series) || []).some(function (x) { return x && Palier().reserveDeSerie(x) !== null; });
       // Une séance toute à 0 rep n'a pas de charge à lire (`v` nul), mais sa charge ratée est une mesure : elle borne la recherche.
-      if (tenue !== null || lourde !== null || echecs.length) mesures.push({ d: d, v: tenue !== null ? tenue : lourde, tenu: tenue !== null, lourde: lourde, echecs: echecs, travail: m.lue.travail, trouvee: chargeDeLaRecherche(g, g.series, o) !== null, demandee: m.demandee, posee: posee, repondue: repondue });
+      if (tenue !== null || lourde !== null || echecs.length) mesures.push({ d: d, v: tenue !== null ? tenue : lourde, tenu: tenue !== null, lourde: lourde, echecs: echecs, travail: m.lue.travail, trouvee: !!r && r.charge !== null, demandee: m.demandee, posee: posee, repondue: repondue });
     });
     var vues = mesures.filter(function (e) { return e.v !== null; });
     if (!vues.length) return null;
@@ -14663,7 +14695,7 @@
       var faites = sansLesAllegees(contratDe(groupes, etat, o.mesure,
         { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null, sansJugement: true }),
         o.periodesAllegees);
-      var sh = sousHistoireDeZone(groupes, faites, avant, zp, o.zonesDeRoutine || null);
+      var sh = sousHistoireDeZone(groupes, faites, avant, zp, o.zonesDeRoutine || null, o.zonesRecues || null);
       contratTous = base;
       if (sh.mode === 'zone') {
         horsZone = {};
@@ -14802,7 +14834,7 @@
     // 193-3 — la clé n'existe que pour une zone de plan : sans elle, la sortie est celle d'avant, octet pour octet.
     if (plan !== null) resultat.plan = plan;
     // MOTEUR §9.54 — les séances plus récentes que celle que la consigne lit, et pourquoi elles ne sont pas lues. Clé absente quand la consigne lit la dernière séance.
-    var nonLues = seancesNonLues(groupesTous, contratTous, horsZone, consigne, avant, o.zonesDeRoutine || null, jugees);
+    var nonLues = seancesNonLues(groupesTous, contratTous, horsZone, consigne, avant, o.zonesDeRoutine || null, jugees, zp);
     if (nonLues !== null) resultat.nonLues = nonLues;
     // MOTEUR §9.54 — la séance la plus récente que le calcul A VUE (lue ou non), figée avec la consigne : une séance plus récente arrivée ensuite (synchronisation en pleine séance)
     // n'est pas « non lue », la consigne figée ne l'a jamais eue (la séance en cours fait foi) ; I280 s'en sert pour ne pas la réclamer.
@@ -15001,7 +15033,8 @@
     var t0 = instant(apres);
     if (t0 === null) return false;
     // La séance simulée a reçu une consigne, comme celle qu'elle imite.
-    var oSim = Object.assign({}, o, { seancesSousConsigne: (o.seancesSousConsigne || []).concat(o.seancesSousConsigne && o.seancesSousConsigne.length ? ['simulation'] : []) });
+    var oSim = Object.assign({}, o, { seancesSousConsigne: (o.seancesSousConsigne || []).concat(o.seancesSousConsigne && o.seancesSousConsigne.length ? ['simulation'] : []),
+      zonesRecues: Object.assign({}, o.zonesRecues || null, { simulation: [z.bas] }) });
     var debut = new Date(t0 + jours * JOUR).toISOString();
     var retour = new Date(t0 + 2 * jours * JOUR).toISOString();
     // Une variante = le nombre de séries au haut ; le reste de la séance reste à ce qui a été fait (Franc). En Normal, la condition est que TOUTES y soient.
@@ -16538,7 +16571,7 @@
   // `zonesDeRoutine` : `{ routine_id: zone }`. Rend `[{ debut, jour, cause }]` (la plus récente d'abord), ou `null` si rien n'est sauté.
   var CAUSES_NON_LUES = { sans_coach: 'sans coach', decharge: 'décharge', reprise: 'reprise', jour_sans: 'jour sans', autre_routine: 'autre routine',
     autre_zone: 'autres répétitions', hors_calcul: 'non comptée', sans_serie: 'rien de compté' };
-  function seancesNonLues(groupes, contrat, horsZone, consigne, avant, zonesDeRoutine, jugees) {
+  function seancesNonLues(groupes, contrat, horsZone, consigne, avant, zonesDeRoutine, jugees, zonePlan) {
     var f = consigne && consigne.fondement ? consigne.fondement : null;
     var lue = f && f.date ? instant(f.date) : null, coupure = instant(avant);
     if (lue === null || coupure === null) return null;
@@ -16556,7 +16589,8 @@
       else if (se.decharge === true) cause = 'decharge';
       else if (horsZone && horsZone[i] === true) {
         var rid = g && g.seance ? g.seance.routine_id : null;
-        cause = rid !== null && rid !== undefined && zonesDeRoutine && zoneParCle(zonesDeRoutine[rid]) ? 'autre_routine' : 'autre_zone';
+        var deSaRoutine = rid !== null && rid !== undefined && zonesDeRoutine ? zoneParCle(zonesDeRoutine[rid]) : null;
+        cause = deSaRoutine !== null && deSaRoutine.cle !== zonePlan ? 'autre_routine' : 'autre_zone';
       } else if (deReprise[t] === true) cause = 'reprise';   // une séance de reprise vote dans le contrat : seul le calcul sait qu'il ne l'a pas lue
       else if (jourSans) cause = 'jour_sans';   // le zéro et la séance légère d'un jour sans : neutres dans CETTE lecture seulement (`jourSansDe`), pas dans le contrat
       else if (T.vote(verdicts[t] || se, 'palier')) return;      // une séance qui vote ne se saute pas : si elle existait, I280 le dirait

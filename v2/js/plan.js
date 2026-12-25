@@ -7675,6 +7675,7 @@
       constante: { libre: true },
       'zone.bas+1': z ? { valeur: z.bas + 1 } : null,
       'habitude.seances': f.habitude ? { valeur: f.habitude.seances } : null,
+      'habitude.sur': f.habitude && f.habitude.sur ? { valeur: f.habitude.sur } : null,
       'habitude.valeur': f.habitude ? { valeur: f.habitude.valeur } : null,
       seuil: f.seuil === undefined ? null : { valeur: f.seuil },
       cible: f.cible === undefined ? null : { valeur: f.cible },

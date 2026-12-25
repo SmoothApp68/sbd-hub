@@ -16170,7 +16170,7 @@
     var f = c && c.consigne ? c.consigne.fondement : null;
     if (!f || !f.habitude) return null;
     var cle = f.correction ? f.correction.zoneDeduite : c.consigne.zone;
-    return { zone: cle, habitude: f.habitude.valeur, seances: f.habitude.seances, precision: Moteur.horsDeLaZoneSuivie(f.habitude.valeur, Moteur.zoneParCle(cle)) };
+    return { zone: cle, habitude: f.habitude.valeur, seances: f.habitude.seances, sur: f.habitude.sur, precision: Moteur.horsDeLaZoneSuivie(f.habitude.valeur, Moteur.zoneParCle(cle)) };
   }
 
   function rendreFeuille() {

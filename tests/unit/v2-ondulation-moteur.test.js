@@ -39,7 +39,8 @@ describe('zéro zone de plan = main, octet pour octet', () => {
   const produit = corpus.produire(M);
   // 27/11/2026 (MOTEUR §9.54) : `vueJusqua` (la dernière séance que le calcul a vue, pour I280) est un fait de plus, aucune décision : écarté des deux côtés. 09/12/2026 (I283) : `compteur.pas`, le seuil de l’escalier, est un fait de plus de la même sorte : écarté de la même façon (la sortie de main n’en a pas) ; les histoires du corpus à 3 jours ne changent d’aucune décision.
   // 15/12/2026 — « J'ai mal » retiré : les clés `douleurs` (liste vide) et `reprise` (null) de la consigne n'existent plus ; l'or ne les porte plus à comparer.
-  const sans = (v) => JSON.parse(JSON.stringify(v, (k, x) => (k === 'vueJusqua' || k === 'douleurs' || (k === 'reprise' && (x === null || x === undefined)) ? undefined : (k === 'compteur' && x && typeof x === 'object' && 'pas' in x ? Object.assign({}, x, { pas: undefined }) : x))));
+  // 25/12/2026 — `habitude.sur` (« 3 de tes 5 dernières séances ») est un fait de plus pour la phrase : aucune charge n'en dépend, l'or ne le porte pas.
+  const sans = (v) => JSON.parse(JSON.stringify(v, (k, x) => (k === 'vueJusqua' || k === 'sur' || k === 'douleurs' || (k === 'reprise' && (x === null || x === undefined)) ? undefined : (k === 'compteur' && x && typeof x === 'object' && 'pas' in x ? Object.assign({}, x, { pas: undefined }) : x))));
   test.each(Object.keys(OR))('%s', (cle) => { expect(sans(produit[cle])).toEqual(sans(OR[cle])); });
   test('zonePlan null, undefined ou invalide : la même sortie qu\'absent', () => {
     const h = corpus.histoires().filter((x) => /^(dup|trou|alea3)$/.test(x.nom));

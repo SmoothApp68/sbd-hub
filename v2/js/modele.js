@@ -1315,6 +1315,8 @@
   function tesDernieresSeances(n, chiffre) {
     return Number(n) >= 2 ? 'tes ' + (chiffre === undefined || chiffre === null ? n : chiffre) + ' derni\u00e8res s\u00e9ances' : 'ta derni\u00e8re s\u00e9ance';
   }
+  // « 3 de tes 5 dernières séances » : des séances qui ne se suivent pas ne sont pas « tes 3 dernières ». Les deux nombres déjà écrits.
+  function tantDeTesSeances(n, sur) { return n + ' de tes ' + sur + ' derni\u00e8res s\u00e9ances'; }
   function repsTexte(n) { return nombreGroupe(nombreTexte(n, 0)) + ' ' + uniteReps(n); }
 
   function aValeur(v) { return v !== null && v !== undefined && v !== ''; }
@@ -5156,6 +5158,7 @@
     pluriel: pluriel,
     avancementDeSeance: avancementDeSeance,
     tesDernieresSeances: tesDernieresSeances,
+    tantDeTesSeances: tantDeTesSeances,
     repsTexte: repsTexte,
     estExerciceSortie: estExerciceSortie,
     memeBloc: memeBloc,

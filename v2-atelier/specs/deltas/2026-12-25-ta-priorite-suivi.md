@@ -13,8 +13,10 @@ Suite de `2026-12-25-ta-priorite.md`. Maquette validée par Aurélien le 25/12, 
 - Donnée : trois gestes de séance, `essai_priorite` (`vise`), `essai_priorite_annule`, `essai_priorite_refus`. Le dernier fait foi (`Priorite.essaiDeLaSeance`). Aucune colonne.
 - La page « Ta priorité » dit quand vient le prochain.
 
+- À 0 rep, rien n'est « fait pour la première fois » (`Modele.travailPasse`) : ni record, ni marche franchie dans la semaine, et la vraie première fois reste à venir. Vaut pour tout exercice.
+
 ## Après un essai raté
-À la place du coach sur l'accueil : « Ton essai de 2 d'affilée : 1 pour l'instant. Le coach te propose d'ajouter des descentes lentes, une fois par semaine. » « Voir ce que ça change » ouvre l'avant / après ; rien ne change sans oui. `Priorite.descentes` : 2 × 3, dans la dernière séance du chemin, après les tractions, jamais au milieu d'un superset, dans la durée déclarée. Un ajout au même journal : « Arrêter » le défait. Pas pour les protégés ni si les descentes sont déjà là. Laissée, la carte revient seulement après un autre essai raté (`ta_priorite.descentes`, le jour de l'essai répondu).
+À la place du coach sur l'accueil : « Ton essai de 2 d'affilée : 1 pour l'instant. Le coach te propose d'ajouter des descentes lentes, une fois par semaine. » « Voir ce que ça change » ouvre l'avant / après ; rien ne change sans oui. `Priorite.descentes` : 2 × 3, dans la dernière séance du chemin, après les tractions, jamais au milieu d'un superset, dans la durée déclarée. Un ajout au même journal : « Arrêter » le défait. Pas pour les protégés ni si les descentes sont déjà là. Le nombre lu est le meilleur DEPUIS l'essai : réussi plus tard un jour ordinaire, la carte se tait. Laissée, la carte revient seulement après un autre essai raté (`ta_priorite.descentes`, le jour de l'essai répondu).
 
 ## Le point des 8 semaines
 - Les semaines sont celles de `Point.dernier` : des semaines où une séance du chemin (ou du muscle) a été faite ; une coupure fait repartir le compte. Aucune séance : aucun bilan.

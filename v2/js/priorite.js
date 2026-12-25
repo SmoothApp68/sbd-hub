@@ -107,13 +107,14 @@
   function repsFaites(groupe) {
     return liste(groupe && groupe.series).reduce(function (m, s) { return Modele().estTravail(s) && !(Number(s.charge_kg) < 0) ? Math.max(m, Number(s.reps) || 0) : m; }, 0);
   }
-  // LE DERNIER ESSAI, s'il n'est pas passé : `{ vise, faites, jour }`, sinon `null`. Posé puis jamais fait : ce n'est pas un essai.
+  // LE DERNIER ESSAI, si son nombre n'est toujours pas passé : `{ vise, faites, jour }`, sinon `null`. `faites` : le meilleur DEPUIS cet essai, lui compris (2 réussies une semaine
+  // plus tard, un jour ordinaire : il est passé). Posé puis jamais fait : ce n'est pas un essai.
   function essaiRate(groupes, seances, le) {
     var posees = liste(seances).filter(function (s) { var e = essaiDeLaSeance(s); return e !== null && e.vise > 0 && racine.THMoteur.jourCivil(s.debut) >= le; })
       .map(function (s) { return { s: s, g: liste(groupes).filter(function (g) { return g.seance.id === s.id; })[0] }; }).filter(function (x) { return !!x.g; })
       .sort(function (a, b) { return String(a.s.debut) < String(b.s.debut) ? 1 : -1; });
     if (!posees.length) return null;
-    var vise = essaiDeLaSeance(posees[0].s).vise, faites = repsFaites(posees[0].g);
+    var vise = essaiDeLaSeance(posees[0].s).vise, faites = liste(groupes).reduce(function (m, g) { return new Date(g.seance.debut) < new Date(posees[0].s.debut) ? m : Math.max(m, repsFaites(g)); }, 0);
     return faites < vise ? { vise: vise, faites: faites, jour: racine.THMoteur.jourCivil(posees[0].s.debut) } : null;
   }
   // Les mots de la bande, au-dessus de la première série. `vises` : les reps du jour sur le chemin ; `null` : la bande est sur l'aide, l'essai s'ajoute devant elle.

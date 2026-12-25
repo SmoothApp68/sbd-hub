@@ -118,6 +118,23 @@ describe('l’essai : en séance', () => {
   });
 });
 
+describe('⚠️ DISCRIMINANT R140-1 — à 0 rep, aucune « première fois »', () => {
+  const Modele = window.THModele, w = (slug, reps) => ({ exercise_slug: slug, type_serie: 'travail', reps, charge_kg: 0 }), h = (n, ...series) => ({ debut: ilYA(n) + 'T17:00:00.000Z', series });
+  const index = { traction_assistee: { slug: 'traction_assistee', echelle: 'tractions', echelle_rang: 1, nature: 'force' }, tractions: { slug: 'tractions', echelle: 'tractions', echelle_rang: 3, nature: 'force' }, haut: { slug: 'haut', echelle: 'tractions', echelle_rang: 4, nature: 'force' } };
+  const marche = (histo, series, i) => Modele.recordsBattus(histo, { debut: T, series }, i || 0, { marche: { index, passees: histo } }).records.filter((x) => x.type === 'marche');
+  test('ni aujourd’hui, ni en effaçant la vraie, plus tard ou à la série suivante', () => {
+    const avant = h(30, w('traction_assistee', 8));
+    expect(marche([avant], [w('tractions', 0)])).toEqual([]);
+    expect(marche([avant, h(10, w('tractions', 0))], [w('tractions', 1)])).toMatchObject([{ valeur: 3, ancien: 1 }]);
+    expect(marche([avant], [w('tractions', 0), w('tractions', 1)], 1)).toHaveLength(1);
+    expect(marche([avant, h(10, w('tractions', 1))], [w('tractions', 1)])).toEqual([]);
+    expect(marche([avant, h(10, w('tractions', 0))], [w('haut', 1)])).toMatchObject([{ ancien: 1, ancien_slug: 'traction_assistee' }]);
+  });
+  test('une tenue en secondes, sans reps, reste une première fois', () => {
+    expect(marche([h(30, w('traction_assistee', 8))], [{ exercise_slug: 'tractions', type_serie: 'travail', duree_s: 10 }])).toHaveLength(1);
+  });
+});
+
 const fiche = (slug, prim) => ({ slug, nom: slug, mesure: 'reps', charge: 'aucune', equipement: 'aucun', muscles_primaires: prim, muscles_secondaires: [], muscles_stabilisateurs: [], actif: true, parent: null });
 const cat = {};
 [fiche('tractions', ['grand_dorsal']), fiche('traction_assistee', ['grand_dorsal']), fiche('traction_negative', ['grand_dorsal']), fiche('rowing', ['haut_du_dos']), fiche('curl', ['biceps'])].forEach((x) => { cat[x.slug] = x; });
@@ -135,6 +152,10 @@ describe('après un essai raté', () => {
     expect(lire(g(35, [1], essai(2)), g(5, [2], essai(2)))).toBeNull();
     expect(P.essaiRate([], [g(5, [1], essai(2)).seance], ilYA(40))).toBeNull();
     expect(lire(g(45, [1], essai(2)))).toBeNull();   // avant cette priorité
+    // R140-2 — passé plus tard, un jour ordinaire : la carte se tait ; pas encore : elle dit le meilleur depuis l'essai, jamais celui d'avant.
+    expect(lire(g(12, [1], essai(2)), g(5, [2, 1]))).toBeNull();
+    expect(lire(g(20, [2], []), g(12, [1], essai(3)), g(5, [2, 1]))).toEqual({ vise: 3, faites: 2, jour: ilYA(12) });
+    expect(lire(g(20, [3], []), g(12, [1], essai(3)))).toMatchObject({ faites: 1 });
   });
   const rts = () => [rt('A', l('tractions', 3, 1), l('traction_assistee', 3, 8), l('curl', 3, 12)), rt('B', l('tractions', 3, 1, { groupe_superset: 's' }), l('rowing', 3, 9, { groupe_superset: 's' }), l('traction_assistee', 3, 8)), rt('C', l('curl', 3, 12))];
   const f = (o) => Object.assign({ protegee: false, plus65: false, possible: () => true, catalogue: cat, priorites: ['tractions'], rang: 2, limiteS: null }, o);

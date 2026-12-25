@@ -108,6 +108,8 @@
   // mini-série (dégressive, rest-pause : leur type n'est pas `travail`). `zeroPartiel` (le plafond, l'historique) et la réaction en séance (`plan.js`) la lisent.
   // Une dégressive, un essai de test et (R1, 20/11/2026) un RECUL « manquée » gardent leur type (`Seance.marquerManquee`). Le recul est ADMIS ici : UNE seule
   // lecture du zéro en séance (sa réaction est toujours Z2, une phrase seule, `Moteur.reactionAuZero`) ; le plafond entre les séances (`zeroPartiel`) l'exclut.
+  // 25/12/2026 — une série de travail où quelque chose est PASSÉ : 0 rep (l'essai raté d'un exercice jamais fait) ne dit pas « fait pour la première fois ».
+  function travailPasse(s) { return estTravail(s) && lireNombre(s.reps) !== 0; }
   function estZeroDeTravail(s) {
     if (!s || typeDe(s) === 'echauffement' || estHorsCalcul(s) || estTest(s)) return false;
     if (lireNombre(s.reps) !== 0) return false;
@@ -4558,7 +4560,8 @@
     // fois, toute échelle, même sans marche d'avant ; une marche plus HAUTE que toute marche déjà faite sur son échelle
     // (au moins une déjà faite). L'échelle se lit par `echelleDe` : jamais `echelle_rang` en direct ailleurs.
     var mq = o.marche;
-    if (mq && mq.index && passees.length === 0 && avant.length === 0) {
+    // À 0 rep, rien n'est fait : ni aujourd'hui, ni une autre fois (la vraie première fois reste à venir).
+    if (mq && mq.index && travailPasse(s) && !avant.some(travailPasse) && !passees.some(function (h) { return siennes(h.series).some(travailPasse); })) {
       var exoM = mq.index[slug];
       var toutes = typeof mq.passees === 'function' ? mq.passees() : (mq.passees || []);
       var anterieures = toutes.filter(function (h) {
@@ -4572,7 +4575,7 @@
         } else if (echelleDe(exoM) !== null) {
           var E = echelleDe(exoM), vus = [];
           var noter = function (x, date) {
-            if (!x || !estTravail(x) || notee(x)) return;
+            if (!x || !travailPasse(x) || notee(x)) return;
             var e2 = mq.index[x.exercise_slug];
             if (e2 && echelleDe(e2) === E) vus.push({ rang: e2.echelle_rang, slug: x.exercise_slug, date: date });
           };
@@ -5105,7 +5108,7 @@
     seanceAZero: seanceAZero,
     zeroPartiel: zeroPartiel,
     zeroDeSeance: zeroDeSeance,
-    estZeroDeTravail: estZeroDeTravail,
+    estZeroDeTravail: estZeroDeTravail, travailPasse: travailPasse,
     vote: vote,
     QUI_VOTE: QUI_VOTE,
     SPECIALITES: SPECIALITES, estUneBarreDuProgramme: estUneBarreDuProgramme,

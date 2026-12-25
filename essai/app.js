@@ -3,6 +3,8 @@
   var dire = function (q) { fetch('/dit', { method: 'POST', body: Date.now() + ' APP ' + q }).catch(function () {}); };
   window.addEventListener('error', function (e) { dire('ERREUR ' + e.message); }); window.addEventListener('unhandledrejection', function (e) { dire('ERREUR ' + (e.reason && e.reason.message)); });
   localStorage.setItem('th-v2-auth', JSON.stringify({ access_token: 'faux', refresh_token: 'faux', expires_at: 4102444800, token_type: 'bearer', user: { id: window.__U, email: 'essai@test' } }));
+  var montrer = ServiceWorkerRegistration.prototype.showNotification; ServiceWorkerRegistration.prototype.showNotification = function (t, o) { dire('PAR LE SITE ' + t + ' | ' + (o && o.tag)); return montrer.call(this, t, o); };
+  document.addEventListener('visibilitychange', function () { dire('page ' + document.visibilityState); }); dire('CHARGEE');
   var lire = function (s) { var n = document.querySelector(s); return n && n.getBoundingClientRect().height ? n.innerText.replace(/\s+/g, ' ').slice(0, 140) : '-'; };
   var bouton = function () { return Array.from(document.querySelectorAll('button')).filter(function (b) { return /^démarrer$/i.test(b.textContent.trim()) && b.getBoundingClientRect().height; })[0]; };
   window.addEventListener('message', function (e) { dire('PONT source=' + e.source + ' ports=' + e.ports.length + ' origine=' + e.origin + ' ' + String(e.data).slice(0, 200)); });

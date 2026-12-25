@@ -410,7 +410,7 @@
   }
 
   // ── L'état ───────────────────────────────────────────────────────────────
-  // `cartes_semaine.ta_priorite` : `{ r: 'oui', cle, le, n, ops, cedees: [priorités dont les tractions ont pris la place] }` ou `{ r: 'tard', le }`. Le chemin est en service tant que la priorité est cochée et qu'une séance changée est
+  // `cartes_semaine.ta_priorite` : `{ r: 'oui', cle, le, n, ops, cedees: [priorités dont les tractions ont pris la place], cedeesServies: [celles dont les séries sont parties] }` ou `{ r: 'tard', le }`. Le chemin est en service tant que la priorité est cochée et qu'une séance changée est
   // encore dans le programme : un programme refait l'arrête de lui-même, sans écrire.
   function reponse(cartes) { return possede(cartes, CARTE) && cartes[CARTE] ? cartes[CARTE] : null; }
   function enCours(cartes, priorites, routines) {

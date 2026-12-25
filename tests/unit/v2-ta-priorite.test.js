@@ -441,4 +441,48 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
     expect(P.musclesEnCours(c, [])).toEqual({});
     expect([P.musclesSansEffet(c, 'Mon programme'), P.musclesSansEffet(c, 'Autre')]).toEqual([['dos'], []]);
   });
+  describe('le branchement (relecture de la PR 1330, le vrai code d’app.js)', () => {
+    const vm = require('vm'), app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+    const f2 = (n) => { const i = app.indexOf('\n  function ' + n + '('); const ligne = app.slice(i, app.indexOf('\n', i + 1)); return / }$/.test(ligne) ? ligne : app.slice(i, app.indexOf('\n  }\n', i) + 5); };
+    const bac = (cartes, priorites, chemin) => {
+      const m = changer(semaine(), {}, { ajouter: ['bras'] });
+      const c = { Priorite: P, Routines: R, Modele: window.THModele, Moteur, Profil: window.THProfil, seance: null, voileOuvert: null, routines: cartes.bras ? m.routines : semaine(), $: () => null, fermerVoile() {}, ouvrirVoile() {},
+        profil: { priorites, cartes_semaine: { ta_priorite_muscles: cartes.bras ? Object.assign({}, cartes, { bras: m.etat.bras }) : cartes } }, jourDuJour: () => '2026-12-26', entreeDuProgramme: () => entree(),
+        faitsDeLaPriorite: () => faits(), prioriteEnCours: () => chemin || null, dureeEnMinutesDe: () => 30, lignesDesSeances: (s) => s, ecrituresDe: (s) => s.map((x) => ({ rt: { nom: x.routine_id, exercices: [] }, voulues: x.voulues })),
+        Rendu: { rendreFeuilleDePriorite: (_, v) => { c.vue = v; } }, ecrireLaPriorite: (champs, e, t, texte, muscles) => { c.ecrit = { champs, muscles }; } };
+      c.reponsesDesCartes = () => c.profil.cartes_semaine; c.routinesDuProgramme = () => ({ routines: c.routines });
+      vm.createContext(c);
+      vm.runInContext(['musclesEnCours', 'estUnMuscle', 'dossierDeLaPriorite', 'musclesQuiChangent', 'poserLesMuscles', 'phraseDesManques', 'plusLongue', 'tempsDeLaPriorite', 'nomsDesSeances', 'rendreLaPrioriteAffichee', 'ouvrirLesMuscles', 'ouvrirLArretDeLaPriorite'].map(f2).join('\n'), c);
+      return c;
+    };
+    test('⚠️ DISCRIMINANT R130-1 — arrêter Bras ne propose pas Dos, refusé plus tôt ; « Valider » au Profil, si', () => {
+      const c = bac({ bras: true, dos: { non: 'Mon programme' } }, ['bras', 'dos']);
+      vm.runInContext("ouvrirLesMuscles(['dos'], true)", c);
+      expect([c.vue.titre, c.vue.oui]).toEqual(['Bras\u00a0: arrêter la priorité', 'Arrêter']);
+      c.vue.surOui();
+      expect(c.ecrit.champs.priorites).toEqual(['dos']);
+      expect(c.ecrit.muscles).toEqual({ dos: { non: 'Mon programme' } });
+      vm.runInContext("ouvrirLesMuscles(['bras', 'dos'])", c);
+      expect(c.vue.titre).toBe('Dos en priorité');
+    });
+    test('⚠️ DISCRIMINANT R130-2 — un « Pas maintenant » reste noté quand les tractions s’arrêtent', () => {
+      const c = bac({ dos: { non: 'Mon programme' } }, ['tractions', 'dos'], { ops: [], cedees: [] });
+      vm.runInContext('ouvrirLArretDeLaPriorite(null)', c);
+      c.vue.surOui();
+      expect(c.ecrit.muscles).toEqual({ dos: { non: 'Mon programme' } });
+    });
+    test('un muscle cédé aux tractions sans ses séries revient en priorité sans en ajouter', () => {
+      const c = bac({}, ['tractions'], { ops: [], cedees: ['dos'] });
+      vm.runInContext('ouvrirLArretDeLaPriorite(null)', c);
+      expect([c.vue.seances, c.vue.note]).toEqual([[], 'Dos revient en priorité.']);
+      const s = bac({}, ['tractions'], { ops: [], cedees: ['dos'], cedeesServies: ['dos'] });
+      vm.runInContext('ouvrirLArretDeLaPriorite(null)', s);
+      expect(s.vue.seances.length).toBeGreaterThan(0);
+    });
+  });
+  test('⚠️ DISCRIMINANT R130-3 — un ajout ne coupe jamais le superset d’un exercice de travail et de sa finition', () => {
+    const c = Object.assign({ crunch: fiche('crunch', 'aucun', ['abdominaux'], []) }, cat), ex = [l('leg_curl_allonge_machine', 3, 10, { groupe_superset: 1 }), l('crunch', 3, 12, { groupe_superset: 1 }), l('crunch', 3, 12)];
+    expect(R.placeDAjout({ exercices: ex }, 'squat_barre', c).index).toBe(2);
+    expect(R.placeDAjout({ exercices: [l('leg_curl_allonge_machine', 3, 10), l('crunch', 3, 12)] }, 'squat_barre', c).index).toBe(1);
+  });
 });

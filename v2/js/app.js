@@ -3229,8 +3229,12 @@
   // `Priorite.muscles` avec les faits de l'app. `base` : les routines en service (ou ce qu'un autre changement du même geste en a fait) ; `tractions` : le journal du chemin gardé.
   function poserLesMuscles(base, etat, voulu, tractions, priorites) {
     var f = faitsDeLaPriorite(null, false, priorites), chemin = prioriteEnCours() !== null || priorites.indexOf(Priorite.TRACTIONS) >= 0;
-    return Priorite.muscles(base, etat, voulu, Object.assign(f, { entree: entreeDuProgramme(), tractions: tractions, jour: jourDuJour(),
+    var m = Priorite.muscles(base, etat, voulu, Object.assign(f, { entree: entreeDuProgramme(), tractions: tractions, jour: jourDuJour(),
       dosees: chemin ? Priorite.AIDES.concat(Priorite.TRACTIONS, Priorite.NEGATIVE) : [], programme: routinesDuProgramme().routines.map(function (r) { return r.id; }) }));
+    // Un « Pas maintenant » de ce programme reste noté, quel que soit le geste.
+    var reponses = reponsesDesCartes()[Priorite.CARTE_MUSCLES];
+    Priorite.musclesSansEffet(reponsesDesCartes(), dossierDeLaPriorite()).forEach(function (z) { if (!m.etat[z] && voulu.retirer.indexOf(z) < 0) m.etat[z] = reponses[z]; });
+    return m;
   }
   function phraseDesManques(manques) { return Priorite.phraseDesManques(manques.map(function (m) { return { nom: Profil.libelleDePriorite(m.zone), cause: m.cause }; })); }
   function plusLongue(touchees, lire) { return touchees.length ? Math.max.apply(null, touchees.map(function (x) { return dureeEnMinutesDe(lire(x)); })) : 0; }
@@ -3284,7 +3288,7 @@
         var champs = { priorites: places.liste };
         if (!vu) champs.depart_calisthenie = Profil.departCalisthenieValide(Object.assign({}, profil && profil.depart_calisthenie, { tractions: n, le: jourDuJour() }));
         ecrireLaPriorite(champs, { r: 'oui', cle: Priorite.TRACTIONS, le: e ? e.le : jourDuJour(), n: vu ? meilleurDeTractions() : n,
-          cedees: e ? e.cedees : places.perdues, ops: m.tractions.concat(c.seances.map(function (s) { return s.op; })) }, touchees,
+          cedees: e ? e.cedees : places.perdues, cedeesServies: e ? e.cedeesServies : changent.retirer, ops: m.tractions.concat(c.seances.map(function (s) { return s.op; })) }, touchees,
           'Fait\u00a0: tractions en priorité dans ' + nomsDesSeances(touchees) + '.', m.etat);
       };
     } else if (!c.attend) vue.aide = 'Tes séances sont déjà comme le coach les ferait pour tes tractions.';
@@ -3335,7 +3339,7 @@
     var service = Routines.enService(routines), enCours = musclesEnCours(), zones = Object.keys(enCours), finales = reste.concat(revient);
     var d = Priorite.defaire(service, e.ops, [].concat.apply([], zones.map(function (z) { return enCours[z].ops; }))), k = 0, decales = {};
     zones.forEach(function (z) { decales[z] = Object.assign({}, enCours[z], { ops: d.autres.slice(k, k + enCours[z].ops.length) }); k += enCours[z].ops.length; });
-    var changent = liste ? musclesQuiChangent(liste) : { retirer: [], ajouter: revient.filter(estUnMuscle) };
+    var changent = liste ? musclesQuiChangent(liste) : { retirer: [], ajouter: revient.filter(function (z) { return (e.cedeesServies || []).indexOf(z) >= 0; }) };
     var m = poserLesMuscles(d.routines, decales, changent, [], finales), v = Priorite.changees(service, m.routines);
     Rendu.rendreFeuilleDePriorite($('feuille-contenu'), {
       titre: 'Arrêter les tractions en priorité',
@@ -3352,8 +3356,9 @@
 
   // L'AVANT / APRÈS DES MUSCLES : `liste`, les priorités que la personne vient de choisir. « Pas maintenant » garde le choix sans toucher aux séances ; quand un muscle SORT, rien ne
   // s'écrit sans « oui » (ses séries de plus partiraient sans le dire).
-  function ouvrirLesMuscles(liste) {
-    var changent = musclesQuiChangent(liste), nommer = function (l) { return l.map(Profil.libelleDePriorite).join(', '); }, sort = changent.retirer.length > 0;
+  // `arret` : la personne arrête un muscle ; un autre, laissé sans effet, ne se repropose pas là (seul « Valider » du Profil le fait).
+  function ouvrirLesMuscles(liste, arret) {
+    var changent = arret ? { retirer: musclesQuiChangent(liste).retirer, ajouter: [] } : musclesQuiChangent(liste), nommer = function (l) { return l.map(Profil.libelleDePriorite).join(', '); }, sort = changent.retirer.length > 0;
     if (!sort && !changent.ajouter.length) return;
     var titre = !sort ? nommer(changent.ajouter) + ' en priorité' : changent.ajouter.length ? 'Changer ta priorité' : nommer(changent.retirer) + '\u00a0: arrêter la priorité';
     if (seance) {
@@ -3446,7 +3451,7 @@
     entrees.push(geste('priorite-changer', 'Choisir une autre priorité', function () { ouvrirPrioritesProfil(); }));
     if (e) entrees.push(geste('priorite-arreter', plusieurs ? 'Arrêter\u00a0: Tractions' : 'Arrêter', function () { ouvrirLArretDeLaPriorite(null); }));
     zones.forEach(function (z) {
-      entrees.push(geste('priorite-arreter', plusieurs ? 'Arrêter\u00a0: ' + Profil.libelleDePriorite(z) : 'Arrêter', function () { ouvrirLesMuscles(Profil.prioritesDe(profil).filter(function (c) { return c !== z; })); }));
+      entrees.push(geste('priorite-arreter', plusieurs ? 'Arrêter\u00a0: ' + Profil.libelleDePriorite(z) : 'Arrêter', function () { ouvrirLesMuscles(Profil.prioritesDe(profil).filter(function (c) { return c !== z; }), true); }));
     });
     Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Ta priorité', entrees: entrees, surAnnuler: fermerVoile });
     ouvrirVoile($('feuille-seance'));

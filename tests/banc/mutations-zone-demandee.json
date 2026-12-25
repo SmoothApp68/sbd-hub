@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "zd-demande-oubliee",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "    if (recues.length) return recues;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-la-zone-demandee-ce-jour-la.test.js"
+  ]
+ },
+ {
+  "nom": "zd-etirement-sans-plancher",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "Math.max(1, niveau - duTest)",
+  "nouveau": "(niveau - duTest)",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-la-zone-demandee-ce-jour-la.test.js"
+  ]
+ },
+ {
+  "nom": "zd-recherche-dans-l-habitude",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (parlent.length) lus = parlent;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-la-zone-demandee-ce-jour-la.test.js"
+  ]
+ }
+]

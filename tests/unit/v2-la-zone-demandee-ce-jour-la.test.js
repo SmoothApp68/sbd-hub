@@ -1,0 +1,98 @@
+/** @jest-environment node */
+//
+// 25/12/2026 — LES DÉFAUTS TROUVÉS DANS LES VIES SIMULÉES (specs/deltas/2026-12-25-la-zone-demandee-ce-jour-la.md) : la séance où un exercice en remplace un autre, « ta zone s'étire »,
+// « tu fais N reps d'habitude », la recherche relue, la place d'un test. Le VRAI chemin (`consigneDExercice`, `consigneApresAFond`), séances SYNTHÉTIQUES.
+process.env.TZ = 'Europe/Paris';
+['modele', 'palier', 'profil', 'periode', 'generateur'].forEach((f) => require('../../v2/js/' + f + '.js'));
+const M = require('../../v2/js/moteur.js');
+const CONSIGNES = require('./fixtures/consigne-48b7.json');
+
+const jour = (n) => new Date(Date.UTC(2026, 10, 1 + n * 4, 17)).toISOString();
+const sain = (t) => (t === null || t === undefined ? t : String(t).replace(/[\u00a0\u202f]/g, ' '));
+const seance = (i, kg, reps, routine, gestes, efforts) => ({ seance: { id: 'S' + i, debut: jour(i), routine_id: routine === undefined ? 'R' : routine, gestes: gestes || [] },
+  series: reps.map((r, k) => ({ id: i + '-' + k, session_id: 'S' + i, exercise_slug: 'x', rang: k + 1, type_serie: 'travail', charge_kg: Array.isArray(kg) ? kg[k] : kg, reps: r,
+    ressenti: efforts ? efforts[k] : 'reste_2', validee_a: jour(i) })) });
+const RECHERCHE = [{ geste: 'calage_question', slug: 'x', vise: 10 }];
+function consigne(groupes, o) {
+  const opt = Object.assign({ slug: 'x', mesure: 'charge_reps', equipement: 'barre', reglage: 'normal', intention: 'progresser', edition: false, objectif: 'les_deux', debutant: false,
+    anciennete: '1_3_ans', seancesSousConsigne: groupes.map((g) => g.seance.id) }, o || {});
+  return M.consigneDExercice(groupes, {}, jour(groupes.length), opt);
+}
+const ligne = (k) => [k.consigne.ligne.charge, k.consigne.ligne.vise];
+const recues = (l) => l.reduce((s, bas, i) => { if (bas) s['S' + i] = [bas]; return s; }, {});
+
+describe('une séance passée se range dans la zone demandée ce jour-là', () => {
+  const REMPLACANT = [seance(0, 10, [11, 11]), seance(1, 10, [12, 12]), seance(2, 10, [13], 'Q')];
+  test('⚠️ DISCRIMINANT — l’exercice mis à la place d’un autre, 13 reps en Hypertrophie : la séance est lue, la suite part de 13', () => {
+    const o = { zonePlan: 'hypertrophie', zonesDeRoutine: { R: 'hypertrophie' } };
+    const k = consigne(REMPLACANT, Object.assign({ zonesRecues: recues([9, 9, 9]) }, o));
+    expect(k.consigne.fondement.date).toBe(jour(2));
+    expect(ligne(k)).toEqual([10, 14]);
+    expect(k.nonLues || null).toBeNull();
+    // Sans la demande écrite (une séance importée), la règle d'avant : 13 reps se rangent en Séries longues, la séance n'est pas lue, et le coach le dit.
+    const sans = consigne(REMPLACANT, o);
+    expect(sans.consigne.fondement.date).toBe(jour(1));
+    expect((sans.nonLues || []).map((n) => n.cause)).toEqual(['autre_zone']);
+  });
+  test('⚠️ DISCRIMINANT — « juste pour aujourd’hui » en Lourd : le jour Mix suivant ne lit pas cette séance, et la cause dite est la zone', () => {
+    const k = consigne([seance(0, 100, [6, 6, 6]), seance(1, 100, [7, 7, 7]), seance(2, 115, [4, 4, 4])], { zonePlan: 'mix', zonesDeRoutine: { R: 'mix' }, zonesRecues: recues([6, 6, 3]) });
+    expect(ligne(k)).toEqual([100, 8]);
+    expect((k.nonLues || []).map((n) => n.cause)).toEqual(['autre_zone']);
+  });
+  test('⚠️ DISCRIMINANT — la routine passe de Mix à Lourd : les séances d’avant gardent leur zone, la charge se convertit', () => {
+    const k = consigne([seance(0, 100, [6, 6, 6]), seance(1, 100, [7, 7, 7]), seance(2, 100, [8, 8, 8])], { zonePlan: 'lourd', zonesDeRoutine: { R: 'lourd' }, zonesRecues: recues([6, 6, 6]) });
+    expect(k.consigne.etat).toBe('nouvelle_zone');
+    expect(k.consigne.ligne.charge).toBeGreaterThan(100);
+  });
+  test('l’ordre : la demande, puis la routine, puis les reps ; un bas de zone d’avant le 13/12/2026 (8, 10, 15) n’est celui d’aucune zone', () => {
+    const vue = { retenues: [4, 4, 4].map((r) => ({ reps: r, charge_kg: 100 })) }, g = { seance: { id: 'A', routine_id: 'r' } };
+    expect(M.zonesDeLaSeanceDePlan(vue, g, { r: 'mix' }, { A: [9] })).toEqual(['hypertrophie']);
+    [[8], [10], [15], []].forEach((bas) => expect(M.zonesDeLaSeanceDePlan(vue, g, { r: 'mix' }, { A: bas })).toEqual(['mix']));
+    expect(M.zonesDeLaSeanceDePlan(vue, g, null, { B: [9] })).toEqual(['lourd']);
+  });
+});
+
+describe('« ta zone s’étire » : au moins une rep au-dessus du haut', () => {
+  // 60 kg, le cran suivant est 64 kg ; un test raté, puis une séance où une série touche 13. `test` : [séries à 60 kg du jour du test, reps du test].
+  const etirer = (duJour, test) => {
+    const s = [[[52, 12], [52, 12]], [[56, 12], [56, 12]], [[60, 12], [60, 12]], duJour.map((r) => [60, r]).concat([[64, test, 'exploration']]), [[60, 13], [60, 8], [60, 8]]]
+      .map((l, i) => ({ debut: jour(i), palier: l[0][0], series: l.map(([kg, r, role]) => ({ charge_kg: kg, reps: r, rpe: null, role: role || 'palier', origine: role || 'travail' })) }));
+    return M.consigneApresAFond(s, jour(5), { reglage: 'normal', equipement: 'haltere', correction: 'hypertrophie' });
+  };
+  test('⚠️ DISCRIMINANT — les séries du jour, fatiguées, ont fait autant que le test : la cible est 13, jamais le haut de la zone ou moins', () => {
+    [[[12, 8], 8], [[10, 7], 7], [[10, 7], 8]].forEach(([duJour, test]) => {
+      const k = etirer(duJour, test);
+      expect([k.etat, k.fondement.cible]).toEqual(['etirement', 13]);
+    });
+  });
+  test('des reps vraiment perdues au test : elles font la cible, comme avant', () => {
+    expect(etirer([12, 12], 8).fondement.cible).toBe(16);
+  });
+});
+
+describe('« tu fais N reps d’habitude »', () => {
+  test('⚠️ DISCRIMINANT — une recherche qui n’a pas trouvé sa charge ne dit pas une habitude', () => {
+    const facile = [0, 1].map((i) => seance(i, 6, [24, 24], 'R', RECHERCHE, ['reste_10_plus', 'reste_10_plus']));
+    const k = consigne(facile.concat([2, 3].map((i) => seance(i, 20, [10, 10]))), {});
+    expect(k.consigne.fondement.habitude).toMatchObject({ valeur: 10, seances: 2 });
+    // Seules séances connues, elles restent lues : on ne peut rien dire d'autre.
+    expect(consigne(facile, {}).consigne).toBeTruthy();
+  });
+  test('⚠️ DISCRIMINANT — des séances d’un autre format entre celles qui comptent : « 3 de tes 5 dernières séances »', () => {
+    const f = [seance(0, 100, [10, 10]), seance(1, 130, [4, 4]), seance(2, 100, [10, 10]), seance(3, 130, [4, 4]), seance(4, 100, [10, 10])];
+    const h = consigne(f, {}).consigne.fondement.habitude;
+    expect(h).toMatchObject({ valeur: 10, seances: 3, sur: 5 });
+    expect(consigne([0, 1, 2].map((i) => seance(i, 100, [10, 10])), {}).consigne.fondement.habitude.sur).toBeUndefined();
+  });
+});
+
+describe('la place d’un test est celle du nombre écrit', () => {
+  test('⚠️ DISCRIMINANT — 10 reps puis 9 en Hypertrophie : « dans ta zone », et ce qu’il faut pour qu’il gagne une série', () => {
+    const c = JSON.parse(JSON.stringify(CONSIGNES.find((x) => x.id === 'N8')));
+    c.seances[4].series = [[28, 12, 'palier'], [32, 10, 'exploration'], [32, 9, 'exploration']].map(([kg, r, role]) => ({ charge_kg: kg, reps: r, rpe: null, role, origine: 'travail' }));
+    const k = M.consigneApresAFond(c.seances, c.avant, { reglage: 'normal', equipement: 'haltere', correction: null });
+    expect(k.etat).toBe('garde');
+    expect(sain(M.libellesConsigne(k, c.avant).gris)).toMatch(/est dans ta zone : on le garde\.$/);
+    expect(sain(M.pourquoiConsigne(k, 'normal', c.avant).etat)).toBe('Ton test à 32 kg a fait 10 reps, dans ta zone : il tient. On le garde ; quand toutes ses séries feront 10 reps, il en gagnera une.');
+  });
+});

@@ -7746,7 +7746,7 @@
               // PR 4a — le plancher : la réserve notée égale la visée affichée, elle ne la dépasse pas. Lot F, A1 (CONTRA-TT3-A1, C) : faire la visée
               // n'est pas en soi une raison de tester ; la cause est le réglage (le test se lit sur la table) : elle se dit.
               ? ' en réserve, ce que je visais' + DEUX_POINTS + 'c’est assez pour tester' +
-                ' le cran au-dessus' + '.'
+                ' le cran au-dessus.'
               // Lot F, « 3 ou + » (I242) — la case du haut de la grille se dit telle qu'elle est notée : « 3 en réserve ou plus, au-dessus des 2 visées ».
               : f.effortVise.reserve === RESERVE_GRILLE_MAX
                 ? ' en réserve ou plus, au-dessus ' + (f.effortVise.visee === 1 ? 'du ' : 'des ') + nombreFr(f.effortVise.visee, cite(FAIT, { quoi: 'effort_vise.visee' })) +

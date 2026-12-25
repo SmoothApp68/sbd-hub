@@ -7778,7 +7778,7 @@
     return b;
   }
 
-  // 24/12/2026 — « SÉANCE LIBRE » (maquette validée par Aurélien) : ce que la personne veut du coach. `vue` : { suivante: { nom, surClic } | null, surChoisir, surNoter }.
+  // 24/12/2026 — « SÉANCE LIBRE » (maquette validée par Aurélien) : ce que la personne veut du coach. `vue` : { suivante: { nom, surClic } | null, surCoach (ou `null`), surChoisir, surNoter }.
   function rendreFeuilleSeanceLibre(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', 'Séance libre'));
@@ -7786,10 +7786,113 @@
     if (vue.suivante) {
       choixMachinePrise(menu, vue.suivante.nom + ', ta prochaine séance', 'Le conseil du coach, si tu as le temps.', vue.suivante.surClic).classList.add('libre-suivante');
     }
+    if (vue.surCoach) {
+      choixMachinePrise(menu, 'Le coach te propose une séance', 'Tu dis combien de temps tu as. Il choisit les exercices et les charges.', vue.surCoach).classList.add('libre-coach');
+    }
     choixMachinePrise(menu, 'Tu choisis tes exercices', 'Le coach propose seulement les charges.', vue.surChoisir).classList.add('libre-choisir');
     choixMachinePrise(menu, 'Tu notes, le coach se tait', 'Aucun conseil. Tes séries comptent quand même pour tes prochaines charges.', vue.surNoter).classList.add('libre-noter');
     cible.appendChild(menu);
     return cible;
+  }
+
+  // 25/12/2026 — « LE COACH TE PROPOSE UNE SÉANCE » (maquette validée par Aurélien) : ce que la personne veut travailler, son temps, son matériel du jour. L'écran ne calcule
+  // rien : `vue` porte les zones ouvertes, le conseil et les phrases (`THSeanceProposee`).
+  function groupeDePuces(cible, titre, choix) {
+    cible.appendChild(el('div', 'prop-titre', titre));
+    var g = el('div', 'puces-exo');
+    g.setAttribute('role', 'radiogroup');
+    g.setAttribute('aria-label', titre);
+    choix.forEach(function (c) {
+      var b = el('button', 'puce-exo', c.libelle || c.nom);
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', c.choisi ? 'true' : 'false');
+      if (c.conseille) b.appendChild(el('small', 'puce-conseil', 'Conseillé'));
+      else if (c.sous) b.appendChild(el('small', 'puce-exo-mention', c.sous));
+      b.addEventListener('click', c.surChoix);
+      g.appendChild(b);
+    });
+    cible.appendChild(g);
+  }
+  function piedDeLaProposition(cible, libelle, surClic, surRetour) {
+    var pied = el('div', 'feuille-menu pied-colle');
+    entreeMenu(pied, libelle, { classe: 'principal', surClic: surClic, desactive: !surClic });
+    entreeMenu(pied, 'Retour', { surClic: surRetour, refus: true });
+    cible.appendChild(pied);
+    return cible;
+  }
+  // vue = { but, nombre, questions: [{ titre, choix }], surContinuer (`null` : il en manque), surRetour }
+  function rendreCeQuiManqueAuCoach(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Pour te connaître'));
+    cible.appendChild(el('p', 'prop-aide', (vue.but ? 'Ton but est déjà noté : ' + vue.but.toLowerCase() + '. ' : '') + 'Il manque ' + M().enLettres(vue.nombre, 'f') + ' ' +
+      M().pluriel(vue.nombre, 'chose') + ' au coach.'));
+    vue.questions.forEach(function (q) { groupeDePuces(cible, q.titre, q.choix); });
+    cible.appendChild(el('p', 'prop-aide prop-fait', 'Gardé dans ton profil, comme à l’inscription. Demandé une seule fois.'));
+    return piedDeLaProposition(cible, 'Continuer', vue.surContinuer, vue.surRetour);
+  }
+  // vue = { seule, zones: [{ nom, sous, conseille, choisi, surChoix }], fait, barres: { texte, libelle, surClic } | null, temps, materiels, vide, surVoir, surRetour }
+  function rendreSeanceProposee(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Une séance du coach'));
+    if (vue.seule) cible.appendChild(el('p', 'prop-aide', vue.seule));
+    else if (vue.zones.length) groupeDePuces(cible, 'Tu veux travailler quoi ?', vue.zones);
+    if (vue.fait) cible.appendChild(el('p', 'prop-aide prop-fait', vue.fait));
+    if (vue.barres) {
+      var b = el('div', 'prop-barres'), lien = el('button', 'prop-lien', vue.barres.libelle);
+      b.appendChild(el('p', 'prop-aide', vue.barres.texte));
+      lien.type = 'button';
+      lien.addEventListener('click', vue.barres.surClic);
+      b.appendChild(lien);
+      cible.appendChild(b);
+    }
+    groupeDePuces(cible, 'Combien de temps ?', vue.temps);
+    groupeDePuces(cible, 'Avec quoi, aujourd’hui ?', vue.materiels);
+    if (vue.vide) cible.appendChild(el('p', 'prop-aide prop-fait', vue.vide));
+    return piedDeLaProposition(cible, 'Voir la séance', vue.surVoir, vue.surRetour);
+  }
+  // vue = { titre, intro, question: { titre, texte, choix } | null, lignes: [{ nom, series, visee, repere, ouvert, surOuvrir, surChanger, surRetirer }], erreur, surRemettre,
+  //         surAutre, surGarder, surCommencer, surRetour }
+  function rendreLaSeanceProposee(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'prop-aide', vue.intro));
+    if (vue.question) cible.appendChild(questionDansLaSemaine(vue.question));
+    var liste = el('div', 'apercu-routine');
+    vue.lignes.forEach(function (l) {
+      var b = el('button', 'copie-ligne prop-ligne'), g = el('span', 'copie-g'), v = el('span', 'copie-visee');
+      b.type = 'button';
+      b.setAttribute('aria-expanded', l.ouvert ? 'true' : 'false');
+      g.appendChild(el('b', null, l.nom));
+      g.appendChild(el('small', null, l.series));
+      b.appendChild(g);
+      if (l.visee) v.appendChild(document.createTextNode(l.visee));
+      if (l.repere) v.appendChild(el('small', null, l.repere));
+      b.appendChild(v);
+      b.addEventListener('click', l.surOuvrir);
+      liste.appendChild(b);
+      if (!l.ouvert) return;
+      var outils = el('div', 'prop-outils');
+      [['Changer', l.surChanger], ['Retirer', l.surRetirer]].forEach(function (o) {
+        if (!o[1]) return;
+        var x = el('button', 'discret', o[0]);
+        x.type = 'button';
+        x.setAttribute('aria-label', o[0] + ' ' + l.nom);
+        x.addEventListener('click', o[1]);
+        outils.appendChild(x);
+      });
+      liste.appendChild(outils);
+    });
+    cible.appendChild(liste);
+    var err = el('p', 'erreur', vue.erreur || '');
+    err.setAttribute('role', 'alert');
+    cible.appendChild(err);
+    var menu = el('div', 'feuille-menu prop-menu');
+    if (vue.surRemettre) entreeMenu(menu, 'Remettre les exercices retirés', { surClic: vue.surRemettre });
+    if (vue.surAutre) entreeMenu(menu, 'Une autre', { surClic: vue.surAutre });
+    entreeMenu(menu, 'Garder en routine', { surClic: vue.surGarder });
+    cible.appendChild(menu);
+    return piedDeLaProposition(cible, 'Commencer', vue.surCommencer, vue.surRetour);
   }
 
   // En haut d'une séance où le coach se tait : le fait, et le geste pour le remettre. `vue` : { surRemettre } | null ; `surRemettre`
@@ -8283,6 +8386,28 @@
     return cible;
   }
 
+  // « À la place de X » ou « En plus » : la question d'une séance copiée et d'une séance du coach. `question` : { titre, texte, choix: [{ libelle, sous, choisi, surChoix }] }.
+  function questionDansLaSemaine(question) {
+    var q = el('div', 'copie-question');
+    q.setAttribute('role', 'radiogroup');
+    q.setAttribute('aria-label', 'Dans ta semaine');
+    q.appendChild(el('b', null, question.titre || 'Dans ta semaine'));
+    q.appendChild(el('p', null, question.texte));
+    question.choix.forEach(function (c) {
+      var b = el('button', 'copie-choix');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', c.choisi ? 'true' : 'false');
+      b.appendChild(el('i'));
+      var t = el('span', null, c.libelle);
+      if (c.sous) t.appendChild(el('small', null, c.sous));
+      b.appendChild(t);
+      b.addEventListener('click', c.surChoix);
+      q.appendChild(b);
+    });
+    return q;
+  }
+
   // « COPIER LA SÉANCE » (24/12/2026, maquette `maquette-copier-24-12`) : ses exercices, mes charges, sa place dans ma semaine, puis commencer ou garder.
   // vue = { titre, intro, inconnus, lignes: [{ nom, series, visee, manque, surChanger }], question: { texte, choix: [{ libelle, sous, choisi, surChoix }] } | null,
   //         erreur, surCommencer, surGarder, surAnnuler }
@@ -8308,26 +8433,7 @@
     });
     cible.appendChild(liste);
     if (vue.inconnus) cible.appendChild(el('p', 'feuille-aide', vue.inconnus));
-    if (vue.question) {
-      var q = el('div', 'copie-question');
-      q.setAttribute('role', 'radiogroup');
-      q.setAttribute('aria-label', 'Dans ta semaine');
-      q.appendChild(el('b', null, 'Dans ta semaine'));
-      q.appendChild(el('p', null, vue.question.texte));
-      vue.question.choix.forEach(function (c) {
-        var b = el('button', 'copie-choix');
-        b.type = 'button';
-        b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', c.choisi ? 'true' : 'false');
-        b.appendChild(el('i'));
-        var t = el('span', null, c.libelle);
-        if (c.sous) t.appendChild(el('small', null, c.sous));
-        b.appendChild(t);
-        b.addEventListener('click', c.surChoix);
-        q.appendChild(b);
-      });
-      cible.appendChild(q);
-    }
+    if (vue.question) cible.appendChild(questionDansLaSemaine(vue.question));
     var err = el('p', 'erreur', vue.erreur || '');
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
@@ -15162,7 +15268,7 @@
     rendreFeuilleZone: rendreFeuilleZone,
     rendreFeuilleMateriel: rendreFeuilleMateriel,
     rendreFeuilleBloc: rendreFeuilleBloc,
-    rendreFeuilleMenuSeance: rendreFeuilleMenuSeance, rendreFeuilleSeanceLibre: rendreFeuilleSeanceLibre, rendreCoachQuiSeTait: rendreCoachQuiSeTait,
+    rendreFeuilleMenuSeance: rendreFeuilleMenuSeance, rendreFeuilleSeanceLibre: rendreFeuilleSeanceLibre, rendreCeQuiManqueAuCoach: rendreCeQuiManqueAuCoach, rendreSeanceProposee: rendreSeanceProposee, rendreLaSeanceProposee: rendreLaSeanceProposee, rendreCoachQuiSeTait: rendreCoachQuiSeTait,
     rendreSigneMontre: rendreSigneMontre, rendreLigneMontre: rendreLigneMontre,
     rendrePoulsFin: rendrePoulsFin,
     rendreFeuilleExercice: rendreFeuilleExercice,

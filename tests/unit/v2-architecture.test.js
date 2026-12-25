@@ -2222,7 +2222,7 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'progresDuBilan', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.22 : la carte de fin de bloc et l’observation écrite en base lisent le même nombre.' },
   { notion: 'le bloc en cours d’un dossier (un seul)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'blocEnCours', lecteurs: ['app.js'],
+    module: 'moteur.js', fonction: 'blocEnCours', lecteurs: ['app.js', 'seance-proposee.js'],
     raison: 'MOTEUR §9.22 : la bibliothèque, « Arrêter », « Commencer » et la feuille du bloc lisent le même bloc ' +
       '(l’index `blocs_un_en_cours`).' },
   { notion: 'le badge du bloc (« Bloc Mix · semaine 2 sur 4 », « terminé »)', pr: '124-U1',
@@ -2658,7 +2658,7 @@ const NOTIONS = [
   // `Modele.specialiteDe(objectif)`. Un fait (une table), pas une décision : ce sont les fonctions du coach qui décident. Les invariants (R4, I148, I125, I100, I40) gardent
   // leur littéral : un invariant qui lirait la table vérifierait la table avec elle-même. `profil.js` est la liste de la base (`OBJECTIFS`, `ENTRETIEN_CLES`).
   { notion: 'la spécialité du but d’entraînement (ce que le but change)', pr: 'correctif 26/11/2026',
-    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['annee-film.js', 'generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
+    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['seance-proposee.js', 'annee-film.js', 'generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
       'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'habitudesDuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
@@ -2675,7 +2675,7 @@ const NOTIONS = [
       'La table de vérité de `v2-specialite.test.js` fixe chaque case une fois.' },
   // 19/11/2026 — les pluriels : « 1 série », « 2 séries » ; « ta dernière séance » / « tes 8 dernières séances ». Une copie locale (equilibres.js) est retirée.
   { notion: 'la séance du programme qu’une séance a tenue (sa routine, ou celle qu’une séance copiée remplace)', pr: 'correctif 24/12/2026',
-    module: 'modele.js', fonction: 'routineTenue', lecteurs: ['routines.js', 'faits.js', 'equilibres.js', 'app.js'],
+    module: 'modele.js', fonction: 'routineTenue', lecteurs: ['seance-proposee.js', 'routines.js', 'faits.js', 'equilibres.js', 'app.js'],
     interditAilleurs: { motif: /['"]a_la_place['"]/, sauf: { 'seance.js': 'le nom du geste, dans la liste de ceux qui s’écrivent' },
       raison: 'le geste ne se lit que par `Modele.routineTenue`' },
     raison: '« qu’est-ce qui suit ? », « a-t-elle eu lieu ? » et « combien de fois sautée ? » lisent le même fait ; les écarts et les statistiques d’une routine lisent `routine_id`.' },
@@ -2688,7 +2688,7 @@ const NOTIONS = [
     module: 'semaine.js', fonction: 'estSportOuCours', lecteurs: ['app.js'],
     raison: 'la liste d’« Ajouter une activité » et l’étiquette « Activité » de l’historique (`estActivite`) lisent la même règle : sinon un cours noté s’afficherait comme une séance.' },
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['seance-proposee.js', 'deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',

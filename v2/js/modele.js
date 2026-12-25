@@ -223,7 +223,8 @@
   // Les mouvements lourds d'un programme de force (`exercises.mouvement`) : à la barre, une séance à côté du programme n'y touche pas (le roumain compris).
   var MOUVEMENTS_DU_PROGRAMME = Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre', 'jambes_tendues']);
   function estUneBarreDuProgramme(fiche) { return !!fiche && fiche.equipement === 'barre' && MOUVEMENTS_DU_PROGRAMME.indexOf(fiche.mouvement) >= 0; }
-  var NEUTRE = { seanceSeule: SEULE_MUSCLE, mots: { deForce: false }, annee: SERIE_APRES_SERIE, repsDuCorps: repsDuCorps(4, 12, 30), chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
+  // `changerAuPoint` (25/12/2026) : au point des 8 semaines, le coach propose-t-il de lui-même de changer un exercice ? Pas en Forme : on le demande.
+  var NEUTRE = { changerAuPoint: true, seanceSeule: SEULE_MUSCLE, mots: { deForce: false }, annee: SERIE_APRES_SERIE, repsDuCorps: repsDuCorps(4, 12, 30), chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
   // `programme.volume` (23/12/2026) : comment la construction règle les séries de la semaine. 'cibles' : une plage par muscle, au choix de la personne
   // (`THCibles`) ; 'socle' : la table du gabarit est un MINIMUM, les séries montent ensuite vers les mêmes plages jusqu'au temps déclaré ; absent : la table seule.
   // `programme.equilibre` : le tirage et la poussée (I303) sont exigés de la construction, pas seulement affichés.
@@ -281,7 +282,7 @@
     forme: fiche(Object.assign({}, NEUTRE, {
       explique: explique('T’entretenir avec la muscu, à ton rythme, à tout âge.',
         'Des machines, des haltères ou le poids de ton corps, selon ton matériel, environ 10 reps, et tu gardes toujours au moins 2 reps en réserve. En général, tout le corps à chaque séance. À partir de 65 ans, un exercice d’équilibre en plus.'),
-      annee: Object.freeze({ suite: ' en mouvement', barre: false }),
+      annee: Object.freeze({ suite: ' en mouvement', barre: false }), changerAuPoint: false,
       repsDuCorps: repsDuCorps(4, 15, 30),
       reco: { seances: SEANCES_CONSEILLEES.forme },
       seanceSeule: seanceSeule({ libre: ['tout'], programme: ['tout'] }),

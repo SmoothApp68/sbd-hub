@@ -2445,6 +2445,46 @@
     return { places: Math.max(0, VARIATION_PAR_BLOC - slugs.length), muscles: muscles };
   }
 
+  // UN ACCESSOIRE ET CE QUI PREND SA PLACE, la règle commune de la carte du bloc et du point des 8 semaines : jamais une barre lourde, un exercice du bloc, une priorité ni un geste
+  // d'habileté ; un frère d'un AUTRE matériel, sinon un cousin ; même mesure, faisable, hors du dossier. `x` : l'entrée de `variationsDuBloc` ; `admisEnPlus(slug, v)` : une condition
+  // de plus sur le remplaçant. Rend une fonction `slug -> { vers, muscle }` ou `null`.
+  function remplacantDUnAccessoire(x, admisEnPlus) {
+    var Modele = racine.THModele, Profil = racine.THProfil, cat = x.catalogue || {}, profil = x.profil || {}, faits = x.faits || {}, bloc = x.bloc;
+    var priorites = Profil.prioritesDe(profil), ecartes = Profil.ecartesDe(profil), quittes = exercicesQuittes(x.reponses, x.petits);
+    var permis = faisable(cat, profil.materiel, {}, Profil.barreTractionDe(profil)), dansLeDossier = {};
+    liste(x.routines).forEach(function (rt) { liste(rt.exercices).forEach(function (l) { dansLeDossier[l.exercise_slug] = true; }); });
+    return function (slug) {
+      var f = ficheDu(cat, slug) || {}, muscle = liste(f.muscles_primaires)[0];
+      if (estBarreLourde(slug, cat) || contient(liste(bloc && bloc.exercices), slug) || contient(priorites, slug)) return null;
+      if (f.habilete || f.mesure !== 'charge_reps' || !muscle) return null;
+      var admis = function (v) {
+        var g = ficheDu(cat, v) || {};
+        if (admisEnPlus && !admisEnPlus(slug, v)) return false;
+        return g.mesure === f.mesure && !g.habilete && permis(v) && !contient(ecartes, v) && !possede(dansLeDossier, v) && proposableDOffice(cat, v, faits, quittes);
+      };
+      var freres = Modele.freresDe(cat, slug).filter(function (v) { return (ficheDu(cat, v) || {}).equipement !== f.equipement && admis(v); });
+      var vers = premierRemplacant(cat, slug, profil, faits, freres.length ? freres : Modele.cousinsDe(cat, slug).filter(admis));
+      return vers ? { vers: vers, muscle: muscle } : null;
+    };
+  }
+
+  // 25/12/2026 (delta « le point des huit semaines ») — LE CHANGEMENT PROPOSÉ AU POINT : le premier candidat (`THPoint.relire`, le plus longtemps à plat d'abord) qui a un remplaçant.
+  // `retour` : l'exercice d'avant, quand le changement du dernier point n'a rien donné ; il revient tel quel s'il est encore faisable. Rend `{ slug, vers, routines, retour }` ou `null`.
+  function changementAuPoint(e) {
+    var Profil = racine.THProfil, x = e || {}, cat = x.catalogue || {}, profil = x.profil || {}, rts = liste(x.routines);
+    var pour = remplacantDUnAccessoire(x), permis = faisable(cat, profil.materiel, {}, Profil.barreTractionDe(profil));
+    var ou = function (slug) { return rts.filter(function (rt) { return liste(rt.exercices).some(function (l) { return l.exercise_slug === slug; }); }).map(function (rt) { return rt.id; }); };
+    var cs = liste(x.candidats);
+    for (var i = 0; i < cs.length; i++) {
+      var c = cs[i], ici = ou(c.slug);
+      if (!ici.length) continue;
+      if (c.retour && permis(c.retour) && !contient(Profil.ecartesDe(profil), c.retour) && !ou(c.retour).length) return { slug: c.slug, vers: c.retour, routines: ici, retour: true };
+      var r = pour(c.slug);
+      if (r) return { slug: c.slug, vers: r.vers, routines: ici, retour: false };
+    }
+    return null;
+  }
+
   function variationsDuBloc(e) {
     var Modele = racine.THModele, Profil = racine.THProfil, Moteur = racine.THMoteur;
     var x = e || {}, cat = x.catalogue || {}, profil = x.profil || {}, bloc = x.bloc, faits = x.faits || {};
@@ -2457,10 +2497,10 @@
     }
     var fenetre = debutant ? fenetreDuDebutant(x.jour) : bloc.id;
     var reponses = x.reponses && x.reponses[fenetre] ? x.reponses[fenetre] : {};
-    var jouees = dejaJouees(x, fenetre, debutant), quittes = exercicesQuittes(x.reponses, x.petits);
+    var jouees = dejaJouees(x, fenetre, debutant);
     if (!jouees.places) return [];
-    var priorites = Profil.prioritesDe(profil);
-    var ecartes = Profil.ecartesDe(profil), permis = faisable(cat, profil.materiel, {}, Profil.barreTractionDe(profil));
+    // Le débutant : une marche de force seulement.
+    var remplacant = remplacantDUnAccessoire(x, debutant ? function (slug, v) { return marcheDePlus(ficheDu(cat, slug) || {}, ficheDu(cat, v) || {}, contient(Modele.freresDe(cat, slug), v)); } : null);
     var dansLeDossier = {}, uniques = [];
     rts.forEach(function (rt) {
       liste(rt.exercices).forEach(function (l) {
@@ -2471,26 +2511,14 @@
     var candidats = [];
     uniques.forEach(function (slug) {
       var f = ficheDu(cat, slug) || {};
-      if (estBarreLourde(slug, cat)) return;
-      if (contient(liste(bloc && bloc.exercices), slug) || contient(priorites, slug)) return;
-      if (f.habilete || f.mesure !== 'charge_reps') return;
       if (debutant && (f.echelle || !Moteur.estPolyarticulaire({ prim: liste(f.muscles_primaires), sec: liste(f.muscles_secondaires), stab: liste(f.muscles_stabilisateurs) }))) return;   // une marche de force : ni une figure, ni une isolation
       var fait = faits[slug];
       if (!fait || !(fait.semaines >= VARIATION_SEMAINES)) return;
       if (!debutant && fait.derniereHausse && !(joursEntre(fait.derniereHausse, x.jour) > VARIATION_SANS_RECORD_JOURS)) return;
       if (possede(reponses, slug)) return;
       if (debutant && refusDeLaMarche(x.reponses, slug) >= VARIATION_REFUS_SILENCE) return;
-      var muscle = liste(f.muscles_primaires)[0];
-      if (!muscle || possede(jouees.muscles, muscle)) return;
-      // La variante : un frère d'un AUTRE matériel, sinon un cousin ; même mesure, faisable, hors du dossier.
-      var admis = function (v) {
-        var g = ficheDu(cat, v) || {};
-        if (debutant && !marcheDePlus(f, g, contient(Modele.freresDe(cat, slug), v))) return false;
-        return g.mesure === f.mesure && !g.habilete && permis(v) && !contient(ecartes, v) && !possede(dansLeDossier, v) && proposableDOffice(cat, v, faits, quittes);
-      };
-      var freres = Modele.freresDe(cat, slug).filter(function (v) { return (ficheDu(cat, v) || {}).equipement !== f.equipement && admis(v); });
-      var vers = premierRemplacant(cat, slug, profil, faits, freres.length ? freres : Modele.cousinsDe(cat, slug).filter(admis));
-      if (!vers) return;
+      var r = remplacant(slug), vers = r && r.vers, muscle = r && r.muscle;
+      if (!r || possede(jouees.muscles, muscle)) return;
       candidats.push({ slug: slug, vers: vers, muscle: muscle, semaines: fait.semaines, derniereHausse: fait.derniereHausse || null });
     });
     // Un par muscle principal, deux au plus, la plus longue série d'abord.
@@ -3236,6 +3264,7 @@
     verifierPauses: verifierPauses,
     faisable: faisable,
     petitsExercicesAChanger: petitsExercicesAChanger, compteDesPetits: compteDesPetits,
+    changementAuPoint: changementAuPoint,
     variationsDuBloc: variationsDuBloc, verifierVariations: verifierVariations, fenetreDuDebutant: fenetreDuDebutant, VARIATION_REFUS_SILENCE: VARIATION_REFUS_SILENCE,
     VARIATION_SEMAINES: VARIATION_SEMAINES, VARIATION_SANS_RECORD_JOURS: VARIATION_SANS_RECORD_JOURS, VARIATION_PAR_BLOC: VARIATION_PAR_BLOC,
     phrasesDuSupersetHabituel: phrasesDuSupersetHabituel, PAUSE: PAUSE,

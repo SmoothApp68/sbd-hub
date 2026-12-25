@@ -10326,13 +10326,14 @@
     return ids;
   }
 
-  // 24/12/2026 — LA ZONE QUE CHAQUE SÉANCE A REÇUE, lue dans ses paris de consigne (`borne_basse`) : `{ [séance]: [bas de zone] }`. Les paris du compte se rangent une fois (`legers`, réassigné à
+  // 24/12/2026 — LA ZONE QUE CHAQUE SÉANCE A REÇUE, lue dans ses paris de consigne (`fondement.zone` ; `zone` sur la ligne légère du compte) : `{ [séance]: [clé de zone] }`. Un pari sans zone (copie d'avant le 25/12/2026) ne dit rien. Les paris du compte se rangent une fois (`legers`, réassigné à
   // chaque lecture) ; ceux de l'appareil s'ajoutent.
   var zonesDuCompte = { legers: null, parSlug: {} };
   function rangerLaZone(parSlug, l, seanceId) {
-    if (!l || l.module !== Moteur.MODULE_CONSIGNE || !l.exercise_slug || !seanceId || l.borne_basse === null || l.borne_basse === undefined) return;
-    var par = parSlug[l.exercise_slug] || (parSlug[l.exercise_slug] = {}), bas = par[seanceId] || (par[seanceId] = []);
-    if (bas.indexOf(Number(l.borne_basse)) < 0) bas.push(Number(l.borne_basse));
+    var zone = l ? (l.fondement ? l.fondement.zone : l.zone) : null;
+    if (!l || l.module !== Moteur.MODULE_CONSIGNE || !l.exercise_slug || !seanceId || !zone) return;
+    var par = parSlug[l.exercise_slug] || (parSlug[l.exercise_slug] = {}), zones = par[seanceId] || (par[seanceId] = []);
+    if (zones.indexOf(zone) < 0) zones.push(zone);
   }
   function zonesRecues(slug) {
     if (zonesDuCompte.legers !== local.parisLegers) {
@@ -15586,6 +15587,9 @@
   function remplacerDansLaSeance(iExo, slug, geste, trace) {
     var avant = seance.exercices, chauffesDuCoach = Seance.chauffesPoseesParLeCoach(seance, iExo);
     var ancien = seance.exercices[iExo] && seance.exercices[iExo].exercise_slug;
+    // 25/12/2026 — en décharge, la place d'un exercice déjà allégé reste comme la personne l'a laissée ; celle d'un exercice qui ne l'était pas (jamais fait : aucune consigne à alléger)
+    // garde toutes ses lignes alors que le remplaçant, lui, est allégé (« 2 séries au lieu de 4 » devant 4 lignes) : le même geste que pour un exercice ajouté.
+    var place = planDeLExercice(iExo), dejaAllegee = !!(place && place.consigne && (place.consigne.allegee || place.consigne.retourSeries));
     heriterRoutine(iExo, slug);
     seance = Seance.noterGeste(seance, { geste: geste || 'remplacement', slug: ancien, vers: slug,
       rang: trace ? trace.rang : undefined, lignes: trace ? trace.lignes : undefined });
@@ -15593,7 +15597,8 @@
     var zPosee = zoneDuRemplacantDe(avant[iExo], ancien, slug);
     var fZone = Moteur.zoneParCle(zPosee || zoneDe(slug));
     seance = Seance.remplacerExercice(seance, iExo, slug, uuid, zPosee, fZone ? fZone.bas : null);
-    return apresStructure().then(function () { return poserLesChauffesDuRemplacant(chauffesDuCoach, avant, slug); })
+    return apresStructure().then(function () { return dejaAllegee ? null : allegeePourAjout(avant, slug); })
+      .then(function () { return poserLesChauffesDuRemplacant(chauffesDuCoach, avant, slug); })
       .then(function () { return apresLEntreeDUnExercice(avant, slug); });
   }
 
@@ -16404,7 +16409,7 @@
     var f = c && c.consigne ? c.consigne.fondement : null;
     if (!f || !f.habitude) return null;
     var cle = f.correction ? f.correction.zoneDeduite : c.consigne.zone;
-    return { zone: cle, habitude: f.habitude.valeur, seances: f.habitude.seances, precision: Moteur.horsDeLaZoneSuivie(f.habitude.valeur, Moteur.zoneParCle(cle)) };
+    return { zone: cle, habitude: f.habitude.valeur, seances: f.habitude.seances, sur: f.habitude.sur, precision: Moteur.horsDeLaZoneSuivie(f.habitude.valeur, Moteur.zoneParCle(cle)) };
   }
 
   function rendreFeuille() {
@@ -20045,10 +20050,9 @@
         var avantAjout = seance.exercices;
         var puisLigneDePlus = function () { return apresLEntreeDUnExercice(avantAjout, exo.slug); };
         // §14.4 (consolidation 4/7) — et, en semaine allégée, ses seules
-        // lignes allégées. Pas au remplacement : la place reprend les lignes
-        // de l'exercice remplacé, déjà allégées à l'ouverture — les réduire
-        // encore les allégerait deux fois. Le remplaçant hérite de sa
-        // routine (`heriterRoutine`).
+        // lignes allégées. Au remplacement, `remplacerDansLaSeance` en décide :
+        // la place d'un exercice déjà allégé à l'ouverture ne l'est pas deux
+        // fois. Le remplaçant hérite de sa routine (`heriterRoutine`).
         var puisAllegeeEtLigneDePlus = function () {
           return allegeePourAjout(avantAjout, exo.slug).then(puisLigneDePlus);
         };

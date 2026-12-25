@@ -277,6 +277,17 @@ describe('la charge trouvée est celle d’où l’on repart', () => {
     expect(require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8')).toMatch(/calage_question', slug: exo\.exercise_slug, vise: planDeLExercice\(iExo\)\.calage\.n/);
   });
 
+  // R82-1 — une recherche rouverte : ses essais plus légers étaient pris pour des séries restées à l'ancienne charge (« Ta charge : 25 kg », puis « je pars de 20 kg »).
+  test('⚠️ DISCRIMINANT — la recherche rouverte après une séance à 20 kg trouve 25 kg : la suite et la séance d’après partent de 25 kg', () => {
+    const avant = { seance: { id: 'V', debut: jour(0), gestes: [] }, series: [1, 2, 3].map((r) => ({ id: 'v' + r, session_id: 'V', exercise_slug: 'x', rang: r, type_serie: 'travail',
+      charge_kg: 20, reps: 10, ressenti: 'reste_3_plus', validee_a: jour(0) })) };
+    [[[20, 12, '3_5'], [25, 10, '1'], [25, 9, '1']], [[20, 13, '6_9'], [22.5, 12, '3_5'], [25, 13, '1']]].forEach((faites) => {
+      const r = jouer(faites, { passe: [avant], rang: 1, opt: PROFILS[0] });
+      expect([r.c.issue.etat, r.c.issue.charge, r.c.prochaineFois]).toEqual(['trouvee', 25, 25]);
+      expect(M.consigneDExercice([avant, r.groupe], {}, jour(2), options(PROFILS[0])).consigne.ligne.charge).toBe(25);
+    });
+  });
+
   test('⚠️ toute charge trouvée tient sa promesse', () => {
     let vues = 0; const fautes = [];
     PROFILS.forEach((profil) => ['barre', 'machine', 'lest'].forEach((equipement) => [4, 8, 10, 15].forEach((vise) => {

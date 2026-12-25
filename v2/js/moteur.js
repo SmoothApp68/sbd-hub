@@ -5804,9 +5804,10 @@
   function enDuree(e) { return !!e && (e.mesure === 'temps' || e.mesure === 'distance_temps' || e.mesure === 'charge_distance' || e.mesure === 'charge_temps'); }
   function nombreDeMuscles(e) { return musclesDe(e.prim).length + musclesDe(e.sec).length + musclesDe(e.stab).length; }
   function aDesMuscles(e) { return nombreDeMuscles(e) > 0; }
+  // Un muscle absent de la table compte pour la sienne : l'app ne prend jamais un exercice pour un petit parce qu'elle ne connaît pas un muscle.
   function articulationsDe(e) {
     var vues = {};
-    musclesDe(e.prim).concat(musclesDe(e.sec)).forEach(function (m) { (ARTICULATIONS_DES_MUSCLES[m] || []).forEach(function (a) { vues[a] = true; }); });
+    musclesDe(e.prim).concat(musclesDe(e.sec)).forEach(function (m) { (ARTICULATIONS_DES_MUSCLES[m] || [m]).forEach(function (a) { vues[a] = true; }); });
     return Object.keys(vues);
   }
   // UN POLYARTICULAIRE : au moins 3 muscles principaux, secondaires et
@@ -18433,7 +18434,7 @@
     dureeEstimee: dureeEstimee,
     raccourcirRoutine: raccourcirRoutine,
     structureDeRoutine: structureDeRoutine,
-    estPolyarticulaire: estPolyarticulaire,
+    articulationsDe: articulationsDe, estPolyarticulaire: estPolyarticulaire,
     prudenceDeMontee: prudenceDeMontee,
     prudence: prudence,
     PRUDENCE: PRUDENCE,

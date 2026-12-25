@@ -58,11 +58,14 @@ describe('ce que la personne voit', () => {
     expect(M.reposConseilleDeBase({ famille: M.familleDeRepos(FACE_PULL), reps: 15, garde: M.GARDE_DE_ROUTINE }).s).toBe(90);
   });
   test('chaque muscle du catalogue est rangé à une articulation : aucun ne manque en silence', () => {
-    const seul = (m) => M.estPolyarticulaire({ prim: ['deltoide_lateral', 'trapezes', m] }) || M.estPolyarticulaire({ prim: ['biceps', 'biceps', m] });
     const muscles = new Set();
     CATALOGUE.forEach((f) => ['muscles_primaires', 'muscles_secondaires', 'muscles_stabilisateurs'].forEach((k) => (f[k] || []).forEach((m) => muscles.add(m))));
     expect(muscles.size).toBeGreaterThanOrEqual(15);
-    muscles.forEach((m) => expect([m, seul(m)]).toEqual([m, true]));   // deux articulations différentes avec l'épaule ou avec le coude
+    muscles.forEach((m) => { const a = M.articulationsDe({ prim: [m] }); expect([m, a.length > 0 && a.indexOf(m) < 0]).toEqual([m, true]); });
+  });
+  test('⚠️ un muscle inconnu ne déclasse pas un exercice : trois muscles que l’app ne sait pas ranger restent un gros mouvement', () => {
+    expect(M.estPolyarticulaire(e(['muscle_a'], ['muscle_b', 'muscle_c'], [], 'barre'))).toBe(true);
+    expect(M.estPolyarticulaire(e(['muscle_a'], ['muscle_b']))).toBe(false);
   });
 
   describe('raccourcir une séance : qui s’enchaîne', () => {

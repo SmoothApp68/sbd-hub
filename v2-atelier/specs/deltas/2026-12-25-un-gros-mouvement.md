@@ -14,6 +14,7 @@ Un gros mouvement (`estPolyarticulaire`) : au moins trois muscles au catalogue, 
 l'épaule, grand dorsal, quadriceps, ischio-jambiers, fessiers) **ou** deux articulations qui bougent.
 
 Les articulations se lisent sur les muscles principaux et secondaires (`ARTICULATIONS_DES_MUSCLES`), jamais sur les stabilisateurs : ils tiennent la position, ils ne bougent pas la charge.
+Un muscle absent de la table compte pour la sienne : un exercice n'est jamais pris pour un petit parce que l'app ne connaît pas un muscle. Un test vérifie que tous ceux du catalogue y sont.
 C'est la définition courante des coachs : la NSCA sépare les exercices principaux (grands muscles, plusieurs articulations) des exercices d'assistance. L'avant de l'épaule est dans la liste
 parce que le poirier et la marche sur les mains portent tout le corps : sans lui, ils devenaient de petits exercices.
 

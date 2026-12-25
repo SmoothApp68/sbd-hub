@@ -8458,7 +8458,7 @@
     if (cAvant.etat === 'reprise_courte' || cAvant.etat === 'reprise_longue') {
       return 'Reprise faite' + DEUX_POINTS + faitDuJour() + '.';
     }
-    // 23/12/2026 — au poids du corps, la dernière fois est un repère et jamais une cible : la séance se dit, elle ne se juge pas.
+    // 23/12/2026 — au poids du corps, seule la première série a une cible (« 9 reps ou plus », 24/12/2026) : la séance se dit, elle ne se juge pas.
     if (corpsDe(cAvant)) return 'Aujourd\'hui' + DEUX_POINTS + faitDuJour() + '.';
     // §9.10 (53-1) — la première séance d'une nouvelle zone ne se juge pas
     // contre l'ancienne : elle pose un repère.
@@ -13277,7 +13277,7 @@
   //
   // Le corps est une charge qui ne bouge pas : une fourchette étroite (6 à 8) n'y a pas de sens. La fourchette de la fiche de spécialité (`repsDuCorps` : bas, haut,
   // plafond) sert de BORNES : sous `bas`, une version plus facile ; à `haut`, une plus dure (la marche suivante, le lest). Entre les deux, le nombre du jour vient de la
-  // DERNIÈRE FOIS, série par série (7, 6, 5), un repère et jamais une cible. LA PREMIÈRE SÉRIE DÉCIDE : reps faites + réserve notée − réserve demandée (non notée =
+  // DERNIÈRE FOIS, série par série (7, 6, 5) : une cible pour la première série (« N reps ou plus », 24/12/2026), un repère pour les suivantes. LA PREMIÈRE SÉRIE DÉCIDE : reps faites + réserve notée − réserve demandée (non notée =
   // demandée), deux séances de suite dans les deux sens (en Franc, une seule pour monter : décision 149) ; tout de suite quand la réponse est nette.
   // PETIT MAX (la 1re série et sa réserve ne dépassent pas `bas` + 1) : la moitié du max par série, 1 au moins, sans réserve à garder ; le coach propose de finir en version
   // plus facile. Tout est une CONVENTION appuyée sur des coachs : aucune étude trouvée sur ce cas, la feuille « Pourquoi » le dit.

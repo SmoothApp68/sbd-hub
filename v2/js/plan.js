@@ -4042,7 +4042,7 @@
     appliquerLesPrisesDuZero(x, gs, zrs);
     if (parle) return;
     if (silence || premiere || !zone || !mesureOk || !faites.length || !aUnPari(x) || x.veilleLegere) return;
-    // 23/12/2026 — AU POIDS DU CORPS, la dernière fois est un repère, pas une cible : seule la PREMIÈRE série sous le bas des bornes appelle une réaction. En petit max,
+    // 23/12/2026 — AU POIDS DU CORPS, seule la PREMIÈRE série a une cible, et elle seule, sous le bas des bornes, appelle une réaction. En petit max,
     // la phrase de l'exercice et sa carte ont déjà dit quoi faire. Tant que CHAQUE série est restée à 0 rep, rien n'est encore passé : l'aide reste proposée sous la dernière.
     var auCorps = M.corpsDe(k);
     var toutAZero = faites.every(function (l) { return nombre(series[l.iSerie].reps) === 0; });

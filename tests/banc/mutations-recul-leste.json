@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "rl-max-sur-le-lest-seul",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var max = chargePortee(g, corps) / (pG / 100), part = rep ? rep.part : 1;",
+  "nouveau": "var max = g / (pG / 100), part = rep ? rep.part : 1;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-recul-leste-corps-compris.test.js"
+  ]
+ },
+ {
+  "nom": "rl-correction-sur-le-lest-seul",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var rt = repsDeLaTable(chargePortee(d.charge, corps) / max * 100);",
+  "nouveau": "var rt = repsDeLaTable(d.charge / max * 100);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-recul-leste-corps-compris.test.js"
+  ]
+ },
+ {
+  "nom": "rl-le-corps-ne-va-pas-au-plan",
+  "fichier": "v2/js/plan.js",
+  "ancien": "grosse: grosse, corps: nombre(c.corps) || 0",
+  "nouveau": "grosse: grosse, corps: 0",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-recul-leste-corps-compris.test.js"
+  ]
+ }
+]

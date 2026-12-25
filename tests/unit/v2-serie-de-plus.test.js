@@ -152,7 +152,7 @@ describe('§14.7 — la série de plus, dans le plan', () => {
     const { e, p } = decor();
     const x = p.exercices[0];
     expect(x.escalier.marche).toBe('serie_de_plus');
-    expect(x.escalier.carte.phrase).toBe('27' + NB + 'kg × 12, pas encore plus en 4 séances. On ajoute une série ?');
+    expect(x.escalier.carte.phrase).toBe('27' + NB + 'kg × 12 reste ton repère depuis 4 séances. On ajoute une série ?');
     expect(x.escalier.carte.detail).toBe('Je la garde si tes reps montent, je la retire sinon. Environ 3 min de plus.');
     expect([x.escalier.carte.oui, x.escalier.carte.non]).toEqual(['Ajouter une série', 'Non merci']);
     expect(x.entete.compteur).toBeNull();
@@ -220,7 +220,7 @@ describe('§14.7 — la série de plus, dans le plan', () => {
     expect(x.lignes.map((l) => [l.role, l.charge, !!l.ajoutee])).toEqual([
       ['ligne', 25, false], ['ligne', 25, false], ['ligne', 25, false]]);
     expect(x.consigne.serieDePlus).toBeUndefined();
-    expect(x.retrait.titre + ' ' + x.retrait.gris).toBe('Je retire la série en plus. 27' + NB + 'kg × 12, pas encore plus en 4 séances. On repart de 25' + NB + 'kg pour remonter.');
+    expect(x.retrait.titre + ' ' + x.retrait.gris).toBe('Je retire la série en plus. 4 séances après, ton repère reste 27' + NB + 'kg × 12. On repart de 25' + NB + 'kg pour remonter.');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   test('jamais en zone force, ni en sèche, ni pendant une semaine allégée, même acceptée', () => {

@@ -18737,7 +18737,7 @@
     aLaPlusLourdeDeLaSalle: aLaPlusLourdeDeLaSalle,
     plafondALaSalle: plafondALaSalle,
     serieDePlusProposee: serieDePlusProposee,
-    VIE_ESSAI: VIE_ESSAI, VIE_GARDEE: VIE_GARDEE, VIE_FINIE: VIE_FINIE,
+    zoneDesReps: zoneDesReps, VIE_ESSAI: VIE_ESSAI, VIE_GARDEE: VIE_GARDEE, VIE_FINIE: VIE_FINIE,
     vieDeLaMarche: vieDeLaMarche, baisseHorsDeLaZone: baisseHorsDeLaZone,
     arretDeLaMarche: arretDeLaMarche,
     marchesVecues: marchesVecues,

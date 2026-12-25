@@ -214,7 +214,7 @@
     local = localVide(); lectureDuCompte = { faite: false, manquee: null, part: 0 };
     faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
     zonesDuCompte = { legers: null, parSlug: {} };
-    etatsExercices = {}; constats = null; consignes = null; planMemo = null; catalogueMemo = null;
+    etatsExercices = {}; constats = null; consignes = null; planMemo = null; memoPoint = null; catalogueMemo = null;
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     compteTitres = null; visiteInsolites = null;   // le compte des titres en cours s'arrête, celui du suivant repart de rien
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
@@ -3370,8 +3370,8 @@
     if (Moteur.blocEnCours(local.blocs, dossier)) return null;
     var c = corpus(), ids = {};
     rts.forEach(function (r) { ids[r.id] = true; });
-    var jours = faits.seancesTerminees(c).filter(function (s) {
-      return s.routine_id && ids[s.routine_id] && c.seriesDe(s.id).some(function (x) { return Modele.estTravail(x); });
+    var jours = c.seances.filter(function (s) {
+      return s.debut && s.statut !== 'en_cours' && s.routine_id && ids[s.routine_id] && c.seriesDe(s.id).some(function (x) { return Modele.estTravail(x); });
     }).map(function (s) { return Moteur.jourCivil(s.debut); });
     var bornes = Point.dernier(jours, finDuPointDAvant(dossier), jour);
     if (!bornes) return null;
@@ -3397,7 +3397,7 @@
   // Les exercices du programme qui se comparent (la force et les figures : ni cardio, ni mobilité), avec leurs séries hors semaines allégées.
   function exercicesDuPoint(rts, c, bornes) {
     var index = catalogueIndexe(), allegees = periodesAllegeesDuRendu(), poids = Poids.dernierPoidsConnu(c.pesees, jourDuJour()), vus = {}, sortie = [];
-    var priorites = Profil.prioritesDe(profil), marches = Moteur.marchesDesParis(parisEscalierConnus()), compteurs = compteursDesParis();
+    var priorites = Profil.prioritesDe(profil), essais = essaisDuCoach();
     rts.forEach(function (rt) {
       (rt.exercices || []).forEach(function (l) {
         var slug = l && l.exercise_slug, exo = slug && index[slug];
@@ -3411,19 +3411,19 @@
         });
         sortie.push({ slug: slug, mesure: exo.mesure, porte: corps ? Modele.chargeEffective({ charge_kg: 0 }, exo, poids).kg : 0, series: series,
           garde: priorites.indexOf(slug) >= 0 || Moteur.coachSeTait(null, modeDe(slug)),
-          essai: essaiDuCoachSur(slug, marches, compteurs, bornes.debut),
+          essai: essaiDuCoachSur(slug, essais, bornes.debut),
           serieEnPlus: periodesSerieDePlusDe(slug).some(function (p) { var de = Moteur.jourCivil(p.debut), a = p.fin ? Moteur.jourCivil(p.fin) : null; return de <= bornes.fin && (a === null || a >= bornes.debut); }) });
       });
     });
     return sortie;
   }
-  // Un essai accepté en séance et pas encore jugé (série en plus, dégressive, allègement…) va au bout avant qu'on change l'exercice. La carte des leviers ou celle de la version plus
+  // Un essai accepté en séance et pas encore jugé (`Moteur.vieDeLaMarche` pour le repos, la série en plus et la dégressive ; `observationMarche` pour les autres) va au bout avant qu'on change l'exercice. La carte des leviers ou celle de la version plus
   // facile, montrée pendant ces 8 semaines, a déjà proposé un autre exercice : le point ne le repropose pas.
-  function essaiDuCoachSur(slug, marches, compteurs, depuis) {
-    return marches.some(function (m) {
+  function essaiDuCoachSur(slug, essais, depuis) {
+    return essais.marches.some(function (m) {
       if (m.exercice !== slug || !m.jour || m.jour < depuis) return false;
       if (m.marche === Moteur.MARCHE_LEVIERS || m.marche === Moteur.MARCHE_DESSOUS) return true;
-      return (m.reponse === 'acceptee' || m.reponse === 'appliquee') && Moteur.observationMarche(m, compteurs) === null;
+      return m.vie ? m.vie.etat === Moteur.VIE_ESSAI : (m.reponse === 'acceptee' || m.reponse === 'appliquee') && Moteur.observationMarche(m, essais.compteurs) === null;
     });
   }
   // Ce que CET appareil a déjà montré (`THPoint.vuDe`) : une commodité, jamais une réponse.

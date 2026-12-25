@@ -63,9 +63,11 @@
     });
     return m;
   }
+  // La fourchette de reps d'une série ; au-delà de la dernière, une de plus.
+  function zoneDe(s) { var k = Moteur().zoneDesReps(s.reps); return k < 0 && nombre(s.reps) > 2 ? Moteur().ZONES.length : k; }
   function parZone(series) {
     var z = {};
-    series.forEach(function (s) { var k = Moteur().zoneDesReps(s.reps); if (!z[k]) z[k] = []; z[k].push(s); });
+    series.forEach(function (s) { var k = zoneDe(s); if (!z[k]) z[k] = []; z[k].push(s); });
     return z;
   }
   // `{ etat: 'avance' | 'egal' | 'moins', avant, apres }` ou `null` (pas comparable : jamais « à plat » sans preuve).
@@ -79,7 +81,7 @@
       if (plusDeReps) return { etat: 'avance', avant: a.s, apres: plusDeReps };
       // Un jour lourd et un jour léger ne se comparent pas entre eux : chaque zone de reps contre elle-même.
       var za = parZone(avant), zb = parZone(apres), communes = Object.keys(za).filter(function (k) { return possede(zb, k); });
-      if (!communes.length) return null;
+      if (!communes.length && Math.abs(zoneDe(a.s) - zoneDe(b.s)) > 1) return null;   // deux fourchettes voisines (9 reps, puis 8) se comparent
       for (var i = 0; i < communes.length; i++) {
         var p = meilleure(x, za[communes[i]]), q = meilleure(x, zb[communes[i]]);
         if (p && q && q.v > p.v + EPS) return { etat: 'avance', avant: p.s, apres: q.s };

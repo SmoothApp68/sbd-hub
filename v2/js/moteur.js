@@ -909,8 +909,12 @@
     if (!lus.length) return null;
 
     lus.sort(function (a, b) { return a.instant - b.instant; });
-    // 25/12/2026 — UNE RECHERCHE QUI N'A PAS TROUVÉ SA CHARGE NE DIT PAS UNE HABITUDE : ni le format, ni la zone, ni ses bornes ne la lisent. Seules séances connues, elles restent lues.
-    var parlent = lus.filter(function (x) { return x.seance.recherche !== 'pas_trouvee'; });
+    // 25/12/2026 — UNE RECHERCHE SANS CHARGE TROUVÉE, AUX REPS HORS DE LA ZONE VISÉE, NE DIT PAS UNE HABITUDE (24 reps à 6 kg pour 10 visées : trop léger, pas « Séries longues ») : ni le
+    // format, ni la zone, ni ses bornes ne la lisent. Dans la zone visée, elle parle comme une autre. Seules séances connues, elles restent lues.
+    var parlent = lus.filter(function (x) {
+      var q = x.seance.recherche;
+      return !q || q.trouvee || zoneDe(q.vise) === zoneDe(Modele().mediane(x.auPalier.map(function (y) { return nombre(y.reps); })));
+    });
     if (parlent.length) lus = parlent;
     poserPlafonds(lus);
 
@@ -3298,7 +3302,7 @@
     // déclencheur « deux séances de suite » du réglage Prudent.
     var precedente = duCouple.length >= 2 ? duCouple[duCouple.length - 2] : null;
     var Pv = precedente === null ? null : nombre(precedente.seance.palier);
-    var apresBascule = Pv !== null && Pv < P && L.recherche !== 'trouvee';
+    var apresBascule = Pv !== null && Pv < P && !(L.recherche && L.recherche.trouvee);
     var restes = apresBascule
       ? L.series.filter(function (s) {
           return estRole(s, ROLES_RESTE) && nombre(s.charge_kg) === Pv;
@@ -8677,7 +8681,7 @@
   // ordinaire (la charge répétée, §7.2 ; la plus lourde dans la zone d'avant, §7.6 ; l'essai léger pris pour une chauffe, §4.1) y voyait une séance vide, ou gardait la charge ratée.
   // La charge trouvée est celle que l'écran a dite (`issueDuCalage`, la même lecture, sur les séries telles qu'elles sont aujourd'hui) ; pas trouvée : `null`,
   // la lecture ordinaire. Le geste `calage_question` et sa visée disent que la séance en est une : jamais un import, jamais une séance sans recherche.
-  // Rend `null` (pas une recherche) ou `{ charge }` (la charge trouvée, `null` si elle ne l'est pas).
+  // Rend `null` (pas une recherche) ou `{ charge, vise }` (la charge trouvée, `null` si elle ne l'est pas ; les reps visées).
   function rechercheDeLaSeance(g, series, options) {
     var o = options || {}, gestes = g && g.seance && Array.isArray(g.seance.gestes) ? g.seance.gestes : [];
     var q = gestes.filter(function (x) { return x && x.geste === 'calage_question' && x.slug === o.slug && nombre(x.vise) !== null; }).pop();
@@ -8686,16 +8690,16 @@
       .sort(function (a, b) { return (nombre(a.rang) || 0) - (nombre(b.rang) || 0); })
       .map(function (x) { return { charge: nombre(x.charge_kg), reps: nombre(x.reps), ressenti: x.ressenti || null, chauffe: false }; }) };
     var i = issueDuCalage(calagePremiereFois(entree), entree);
-    return { charge: i && i.etat === 'trouvee' ? i.charge : null };
+    return { charge: i && i.etat === 'trouvee' ? i.charge : null, vise: nombre(q.vise) };
   }
   // La séance du contrat, sa charge de travail posée : ses séries à cette charge la portent, une série plus lourde (ratée) n'est qu'un essai.
-  // 25/12/2026 — `recherche` reste sur la séance (`trouvee`, `pas_trouvee`) : ses essais plus légers ne sont pas des séries restées à l'ancienne charge, et sans charge trouvée ses reps ne
-  // disent pas une habitude (24 reps à 6 kg : trop léger, pas « Séries longues »).
+  // 25/12/2026 — `recherche` reste sur la séance (`{ trouvee, vise }`) : ses essais plus légers ne sont pas des séries restées à l'ancienne charge, et l'habitude sait si elle peut la lire.
   function seanceDeRecherche(se, recherche) {
     if (recherche === null) return se;
     var charge = recherche.charge;
-    if (charge === null) return Object.assign({}, se, { recherche: 'pas_trouvee' });
-    return Object.assign({}, se, { recherche: 'trouvee', palier: charge, series: se.series.map(function (s) {
+    var marque = { trouvee: charge !== null, vise: recherche.vise };
+    if (charge === null) return Object.assign({}, se, { recherche: marque });
+    return Object.assign({}, se, { recherche: marque, palier: charge, series: se.series.map(function (s) {
       if (s.role === 'autre' && s.origine !== 'chauffe_probable') return s;
       var kg = nombre(s.charge_kg);
       return Object.assign({}, s, { role: memeCharge(kg, charge) ? 'palier' : s.role === 'autre' ? s.role : kg > charge ? 'exploration' : 'travail' });

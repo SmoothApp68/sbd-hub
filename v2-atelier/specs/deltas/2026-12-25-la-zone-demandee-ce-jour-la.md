@@ -38,8 +38,9 @@ plus « au-delà du haut » mais « une rep de plus à chaque séance, jusqu'à 
 
 ## 3. « Tu fais N reps d'habitude »
 
-- Une séance de recherche qui n'a pas trouvé sa charge ne dit pas une habitude (24 reps à 6 kg, c'est trop léger, pas des Séries longues), sauf
-  s'il n'y en a pas d'autre. La recherche se lit par `rechercheDeLaSeance`.
+- Une séance de recherche qui n'a pas trouvé sa charge et dont les reps sont hors de la zone visée ne dit pas une habitude (24 reps à 6 kg pour 10
+  visées, c'est trop léger, pas des Séries longues), sauf s'il n'y en a pas d'autre. Dans la zone visée, elle parle comme une autre : l'écarter laissait
+  une seule mauvaise séance faire glisser la zone de Mix à Lourd (vie 1000). La recherche se lit par `rechercheDeLaSeance`.
 - Quand les séances comptées ne sont pas les dernières (un autre format entre elles), le compte est vrai : « 3 de tes 5 dernières séances »
   (`fondement.habitude.sur`, `Modele.tantDeTesSeances`).
 - « Ce serait Hypertrophie » ne se dit que si les reps dites tombent dans cette zone.

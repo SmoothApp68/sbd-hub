@@ -106,7 +106,7 @@
     var sorte = sorteDeMesure(x.mesure), l = travail[0] || {};
     var reps = nombreOuNul(l.vise), kg = nombreOuNul(l.charge);
     if (!sorte || reps === null) return null;
-    return M().formatMesure(sorte === 'charge_reps' && kg !== null ? { charge_kg: kg, reps: reps } : { reps: reps });
+    return M().formatMesure(sorte === 'charge_reps' && kg !== null ? { charge_kg: kg, reps: reps } : { reps: reps }, x.slug);
   }
   // « Copier la séance » (24/12/2026) lit la même visée, à sa place sur sa ligne.
   function viseeDeLExercice(x) { return viseeDe(x, lignesDeTravail(x, [])); }
@@ -118,7 +118,7 @@
     return {
       nom: x.nom,
       slug: x.slug, equipement: x.equipement || null,   // l'image, ou l'objet qui la remplace
-      dit: charge !== null && reps !== null ? M().formatMesure({ charge_kg: charge, reps: reps }) : null,
+      dit: charge !== null && reps !== null ? M().formatMesure({ charge_kg: charge, reps: reps }, x.slug) : null,
       seriesDites: travail.length + ' ' + M().pluriel(travail.length, 'série'),
       charge_kg: charge,
       reps: reps,

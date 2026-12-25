@@ -431,6 +431,7 @@
       if (kind === 'lest') donnees.disques = sl.disques;
       if (kind === 'machine') { donnees.pas = sl.pas; donnees.nb = sl.nb; }
       if (kind === 'halteres') {
+        donnees.paire = sl.paire;   // un exercice à un bras se montre avec un seul haltère
         // Le rack numérote la paire notée, de cran en cran : un pas régulier d'ici à là, sinon pas de scène (le texte seul).
         var crans = (sl.crans || []).filter(function (c) { return c >= ch.de - 1e-9 && c <= ch.a + 1e-9; });
         var pas = crans.length > 1 ? Math.round((crans[1] - crans[0]) * 100) / 100 : 0;
@@ -449,7 +450,7 @@
       var premier = (md.medailles || []).map(function (x) {
         var n = M().nomParle(x.exercice);
         return { code: codeDeLExercice(x.exercice), type: M().nomsDesTypes([typeDevant(x)]), nom: M().majuscule(n.toLowerCase()),
-                 mesure: M().formatMesure({ charge_kg: x.charge, reps: x.reps, duree_s: x.duree, distance_m: x.distance }), jour: M().jourDit(x.jour) };
+                 mesure: M().formatMesure({ charge_kg: x.charge, reps: x.reps, duree_s: x.duree, distance_m: x.distance }, x.slug), jour: M().jourDit(x.jour) };
       });
       // Le plus gros gain au centre, les deux autres de chaque côté.
       if (premier.length === 3) premier = [premier[1], premier[0], premier[2]];

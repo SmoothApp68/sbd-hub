@@ -451,7 +451,7 @@
       ((g && g.series) || []).forEach(function (s) {
         if (!s || !Modele.estTravail(s)) return;
         if (s.reps === null || s.reps === undefined) return;
-        vus.push(Modele.serieFaite(s.charge_kg, s.reps));
+        vus.push(Modele.avecNoms(Modele.nomsDuZero(s.exercise_slug), function () { return Modele.serieFaite(s.charge_kg, s.reps); }));
       });
       if (vus.length && seances.length < 3) seances.push(vus.slice(0, 12).map(function (t) { return net(t, 40); }).filter(Boolean));
     });

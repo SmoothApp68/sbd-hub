@@ -1,0 +1,12 @@
+[
+ {
+  "nom": "pv-chauffe-a-vide-vote",
+  "fichier": "v2/js/palier.js",
+  "ancien": "!!(options && options.zeroCompte) && vide > SEUIL_CHAUFFE_PROBABLE * (vide + plusLourde);",
+  "nouveau": "!!(options && options.zeroCompte);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-presse-sans-disque.test.js"
+  ]
+ }
+]

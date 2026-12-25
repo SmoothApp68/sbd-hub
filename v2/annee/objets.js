@@ -135,7 +135,12 @@ var Objets = (function () {
     return fondre([[g, 0x4a4d53], [boite(.3, .16, .34, 0, .5, 0), 0x3a3c41], [boite(.17, .07, .62, 0, .565, .22), 0xd98a1e]]);
   }
   function tube(r, l, m, x) { var c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 36), m); c.rotation.z = Math.PI / 2; c.position.x = x; return c; }
+  // DEUX CALES sous une barre qu'on recharge : un pied, un montant, une gorge. `h` : du sol à l'axe de la barre ; elles se posent contre les bagues, sous le lisse.
+  function cales(h) {
+    var L = [], noir = 0x2a2b2f, jaune = 0xd98a1e; [1, -1].forEach(function (c) { var x = c * 5.5; L.push([boite(1.1, .16, 2.6, x, -h + .08, 0), noir], [boite(.6, h - .5, .7, x, -h / 2 - .22, 0), noir], [boite(.6, .34, .2, x, -.13, .34), jaune], [boite(.6, .34, .2, x, -.13, -.34), jaune], [boite(.6, .12, .88, x, -.3, 0), jaune]); });
+    return fondre(L);
+  }
   function ombres(o) { o.traverse(function (m) { if (m.isMesh && !m.material.isMeshBasicMaterial) m.castShadow = m.receiveShadow = true; }); return o; }
   return { TAILLE: TAILLE, MANCHON: MANCHON, BOUT: BOUT, acier: acier, nombre: nombre, texteCourbe: texteCourbe, matiere: matiere, corpsDeDisque: corpsDeDisque, corpsDe: corpsDe, lisser: lisser, tourner: tourner, disque: disque, fonteMoulee: fonteMoulee,
-    corpsDeBarre: corpsDeBarre, acierTourne: acierTourne, collier: collier, fondre: fondre, boite: boite, bruit: bruit, tube: tube, ombres: ombres };
+    corpsDeBarre: corpsDeBarre, acierTourne: acierTourne, collier: collier, fondre: fondre, boite: boite, cales: cales, bruit: bruit, tube: tube, ombres: ombres };
 })();

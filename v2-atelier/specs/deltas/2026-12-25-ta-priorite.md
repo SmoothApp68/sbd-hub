@@ -17,7 +17,7 @@ Depuis le Profil, le même avant / après s'ouvre quand on valide « Tractions �
 - Des tractions lestées faites depuis douze semaines : hors du chemin. Prévues seulement, elles ne sont jamais remplacées.
 - Partie de zéro (l'aide et les descentes), la première traction réussie repropose la carte une fois, pour mettre les tractions dans ses séances ; ensuite, c'est sur la page, « Changer ou arrêter ».
 - Débutant et but Forme : l'aide seule. 65 ans et plus, au Profil : l'aide seule.
-- La séance reste dans la durée déclarée : des séries d'isolation en moins, jamais sous deux, jamais le dos ni un gros mouvement. Si ça ne suffit pas, la feuille le dit.
+- La séance reste dans la durée déclarée : des séries d'isolation en moins, jamais sous deux, jamais le dos ni un gros mouvement. La série enlevée est gardée telle quelle : l'arrêt la rend avec ses reps, à sa place. Si ça ne suffit pas, la feuille le dit.
 - Rien ne s'écrit sans « Changer ces séances ». « Annuler » rend la priorité, le journal et les séances.
 
 ## Les reps en séance (`Priorite.repsDuJour`, passées à `Moteur.consigneDuCorps` par `chemin`)

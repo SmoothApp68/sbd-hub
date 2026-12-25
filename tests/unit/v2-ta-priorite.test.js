@@ -137,7 +137,7 @@ describe('la durée', () => {
     expect(ops[0].moins.map((m) => m.s)).toEqual(['curl_biceps_haltere']);   // jamais le rowing : c'est du dos
     const large = semaine(); large[1].exercices.push(l('curl_biceps_haltere', 6, 12));
     const p = poser(large, { dureeDe, limiteS: 39 * 60 });
-    expect(p.ops[0].moins).toEqual([{ s: 'curl_biceps_haltere', de: 4, a: 2 }]);
+    expect(p.ops[0].moins).toEqual([expect.objectContaining({ s: 'curl_biceps_haltere', de: 4, a: 2 })]);
     expect(dit(p.apres[0].exercices).filter((x) => !/^curl/.test(x))).toEqual(dit(apres[0].exercices).filter((x) => !/^curl/.test(x)));
   });
 });
@@ -305,6 +305,18 @@ describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () =>
     const avant = () => [rt('Haut A', l('tirage_poitrine_poulie', 3, 9), l('developpe_couche_haltere', 3, 9), l('tirage_poitrine_poulie', 2, 15)), rt('Haut B', l('tractions', 3, 5), l('rowing_poulie_assis', 3, 9), l('tractions', 2, 3))];
     const x = poser(avant());
     expect(rendues(x).map(sign)).toEqual(avant().map((r) => sign(r.exercices)));
+  });
+  test('R119-6 — une série enlevée pour tenir la durée revient telle quelle, à sa place : 12, 10, 8, 6 et non 12, 10, 8, 8', () => {
+    const dureeDe = (ex) => ex.reduce((t, e) => t + e.series.length * 180, 0);
+    const avant = () => { const s = semaine(); s[1].exercices.push(l('curl_biceps_haltere', 6, 12)); const c = s[0].exercices[3];
+      c.series = [12, 10, 8, 6].map((r) => R.enSaisie({ type_serie: 'travail', reps_visees: r })).concat(R.enSaisie({ type_serie: 'degressive', reps_visees: 15 })); return s; };
+    const x = poser(avant(), { dureeDe, limiteS: 42 * 60 });
+    expect(x.ops[0].moins.length).toBe(1);
+    expect(dit(x.apres[0].exercices)).not.toContain(dit(avant()[0].exercices)[3]);
+    expect(rendues(x).map(sign)).toEqual(avant().map((r) => sign(r.exercices)));
+    // La personne a changé ce compte depuis : on n'y touche pas.
+    x.apres[0].exercices = x.apres[0].exercices.map((e) => (e.exercise_slug === 'curl_biceps_haltere' ? Object.assign({}, e, { series: e.series.slice(0, 1) }) : e));
+    expect(rendues(x)[0].find((e) => e.exercise_slug === 'curl_biceps_haltere').series).toHaveLength(1);
   });
   test('partie de zéro, puis la première réussie : les deux étapes se défont ensemble', () => {
     const un = poser(semaine(), { n: 0 }), deux = poser(un.apres, { n: 1 });

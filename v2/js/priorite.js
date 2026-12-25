@@ -120,14 +120,15 @@
     return out;
   }
   function garder(e) { return Object.assign(sansVide(e), { series: liste(e.series).map(sansVide) }); }
+  function rendreLaSerie(s) { return Object.assign(Routines().enSaisie({ type_serie: s.type_serie }), s); }
   function rendre(g) {
     return Object.assign({ repos_cible_s: null, groupe_superset: null, note: null, zone: null }, g, { groupe_superset: null,
-      series: g.series.map(function (s) { return Object.assign(Routines().enSaisie({ type_serie: s.type_serie }), s); }) });
+      series: g.series.map(rendreLaSerie) });
   }
 
   // UNE séance : `principale` porte aussi l'aide quand elle n'avait aucun tirage vertical ; `derniere`, les descentes. Rend `{ voulues, op }`.
   // `op` : `{ r, plus: [slugs posés], avant: [{ e: la ligne d'avant, apres: le slug qu'elle suivait, n: ses jumelles restées, liens: [au précédent, au suivant], suivi: le slug
-  // d'après }], moins: [{ s, de, a }] }`. `separes` : les exercices qui étaient enchaînés aux tractions et ne le sont plus.
+  // d'après }], moins: [{ s, de, a, series: [{ i: son rang, e: la série enlevée }] }] }`. `separes` : les exercices qui étaient enchaînés aux tractions et ne le sont plus.
   function poserDans(rt, rec, principale, derniere, f) {
     var cat = f.catalogue, ex = liste(rt.exercices).map(function (e) { return Object.assign({}, e, { series: liste(e.series).slice() }); });
     var op = { r: rt.id, plus: [], avant: [], moins: [] }, separes = [];
@@ -185,7 +186,7 @@
     seances.forEach(function (s) {
       var rt = routines.filter(function (r) { return r.id === s.routine_id; })[0], rang = routines.indexOf(rt);
       // Une séance qui débordait déjà ne se répare pas ici : elle ne doit pas grandir.
-      var limite = Math.max(f.limiteS, f.dureeDe(rt.exercices));
+      var limite = Math.max(f.limiteS, f.dureeDe(rt.exercices)), enlevees = {};
       var degat = racine.THCibles.degatDeLaCoupe(semaine, f.catalogue, exemptes);
       for (var tour = 0; tour < 12 && f.dureeDe(s.voulues) > limite; tour++) {
         var choix = null;
@@ -196,11 +197,15 @@
           if (choix === null || l.series >= semaine[rang].exercices[choix].series) choix = i;
         });
         if (choix === null) return;
-        var ici = semaine[rang].exercices[choix], moins = s.op.moins.filter(function (m) { return m.s === ici.exercise_slug; })[0];
-        var voulues = Routines().retraitDeSeries({ exercices: s.voulues }, [{ exercise_slug: ici.exercise_slug, de: ici.series, a: ici.series - 1 }]);
-        if (!voulues) return;
-        if (moins) moins.a = ici.series - 1; else s.op.moins.push({ s: ici.exercise_slug, de: ici.series, a: ici.series - 1 });
-        ici.series -= 1; s.voulues = voulues;
+        var ici = semaine[rang].exercices[choix], ligne = s.voulues[choix];
+        var reduite = Routines().retraitDeSeries({ exercices: [ligne] }, [{ exercise_slug: ici.exercise_slug, de: ici.series, a: ici.series - 1 }]);
+        if (!reduite) return;
+        // La série enlevée se garde telle quelle, avec son rang : « Arrêter » rend 12, 10, 8, 6 et non 12, 10, 8, 8.
+        var i = ligne.series.findIndex(function (x) { return reduite[0].series.indexOf(x) < 0; });
+        var moins = enlevees[choix];
+        if (!moins) { moins = enlevees[choix] = { s: ici.exercise_slug, de: ici.series, a: ici.series, series: [] }; s.op.moins.push(moins); }
+        ici.series -= 1; moins.a = ici.series; moins.series.push({ i: i, e: sansVide(ligne.series[i]) });
+        s.voulues = s.voulues.map(function (e, k) { return k === choix ? reduite[0] : e; });
       }
     });
   }
@@ -245,11 +250,11 @@
     });
     ex = Routines().renumeroter(ex);
     liste(op.moins).forEach(function (m) {
-      for (var k = m.a; k < m.de; k++) {
-        var i = indexDe(ex, m.s);
-        if (i < 0 || deTravail(ex[i]).length !== k) return;
-        ex = Routines().ajoutDeSerie({ exercices: ex }, m.s) || ex;
-      }
+      var i = ex.findIndex(function (e) { return e.exercise_slug === m.s && deTravail(e).length === m.a; });
+      if (i < 0) return;
+      var series = liste(ex[i].series).slice();
+      liste(m.series).slice().reverse().forEach(function (x) { series.splice(Math.min(x.i, series.length), 0, rendreLaSerie(x.e)); });
+      ex[i] = Object.assign({}, ex[i], { series: series });
     });
     return Routines().signatureDesExercices(ex) === Routines().signatureDesExercices(routine.exercices) ? null : ex;
   }

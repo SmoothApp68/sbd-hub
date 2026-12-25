@@ -13,7 +13,7 @@
 
   var CARTE = 'point', PREFIXE = 'point:';
   // Repère de coachs (6 à 12 semaines selon eux), aucune étude ne fixe ce nombre : convention.
-  var SEMAINES = 8, SEMAINES_DU_DEPART = 2, SEMAINES_FAITES_MIN = 6;
+  var SEMAINES = 8, SEMAINES_DU_DEPART = 2, SEMAINES_FAITES_MIN = 6, SEMAINES_ENCORE_FAITES = 2;
   var JOURS_SUR_L_ACCUEIL = 3, JOURS_DE_LA_LIGNE = 7;
   var EPS = 1e-6;
 
@@ -70,6 +70,11 @@
     series.forEach(function (s) { var k = zoneDe(s); if (!z[k]) z[k] = []; z[k].push(s); });
     return z;
   }
+  // Les fourchettes encore faites dans les deux dernières semaines de `series`.
+  function fourchettesVives(series) {
+    var fin = semainesDe(series).slice(-SEMAINES_ENCORE_FAITES);
+    return parZone(series.filter(function (s) { return fin.indexOf(lundiDe(s.jour)) >= 0; }));
+  }
   // `{ etat: 'avance' | 'egal' | 'moins', avant, apres }` ou `null` (pas comparable : jamais « à plat » sans preuve).
   function comparer(x, avant, apres) {
     var a = meilleure(x, avant), b = meilleure(x, apres);
@@ -79,13 +84,18 @@
       var plusDeReps = apres.filter(function (s) { return nombre(s.charge_kg) === nombre(a.s.charge_kg) && nombre(s.reps) > nombre(a.s.reps); })[0];
       if (plusDeReps) return { etat: 'avance', avant: a.s, apres: plusDeReps };
       // Un jour lourd et un jour léger ne se comparent pas entre eux : chaque fourchette contre elle-même. Deux fourchettes voisines (9 reps, puis 8) se comparent.
-      var voisines = Math.abs(zoneDe(a.s) - zoneDe(b.s)) <= 1;
-      if (voisines && b.v > a.v + EPS) return { etat: 'avance', avant: a.s, apres: b.s };
+      if (Math.abs(zoneDe(a.s) - zoneDe(b.s)) <= 1 && b.v > a.v + EPS) return { etat: 'avance', avant: a.s, apres: b.s };
       var za = parZone(avant), zb = parZone(apres);
       var paires = Object.keys(za).filter(function (k) { return possede(zb, k); }).map(function (k) { return { p: meilleure(x, za[k]), q: meilleure(x, zb[k]) }; })
         .filter(function (c) { return c.p && c.q; }).sort(function (c, d) { return d.p.v - c.p.v; });
-      var monte = paires.filter(function (c) { return c.q.v > c.p.v + EPS; })[0], lue = monte || paires[0];
-      if (lue) { a = lue.p; b = lue.q; } else if (!voisines) return null;
+      var monte = paires.filter(function (c) { return c.q.v > c.p.v + EPS; })[0];
+      if (monte) return { etat: 'avance', avant: monte.p.s, apres: monte.q.s };
+      // Une fourchette quittée en route (15 reps, puis 8 plus lourd) ne prouve pas que ça n'avance pas : « à plat » se lit sur ce qui se travaille encore.
+      var vives = fourchettesVives(apres), lue = paires.filter(function (c) { return possede(vives, zoneDe(c.q.s)); })[0];
+      if (lue) { a = lue.p; b = lue.q; } else {
+        b = meilleure(x, apres.filter(function (s) { return possede(vives, zoneDe(s)); }));
+        if (!b || Math.abs(zoneDe(a.s) - zoneDe(b.s)) > 1) return null;
+      }
     }
     if (b.v > a.v + EPS) return { etat: 'avance', avant: a.s, apres: b.s };
     return { etat: b.v < a.v - EPS ? 'moins' : 'egal', avant: a.s, apres: b.s };

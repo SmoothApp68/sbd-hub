@@ -63,6 +63,16 @@ describe('ce qui avance', () => {
     expect(P.comparer(x(), [s(0, 100, 4), s(0, 70, 10)], [s(9, 70, 10)])).toMatchObject({ etat: 'egal', avant: { charge_kg: 70 } });
     expect(etat([s(0, 70, 10)], [s(9, 70, 10), s(9, 100, 4)])).toBe('egal');
   });
+  test('DISCRIMINANT — une fourchette quittée en route n’est pas « à plat » : l’exercice n’est pas compté', () => {
+    const passe = (n, coupe, a, b) => P.relire({ bornes: bornes(n), propose: true, cartes: {}, exercices: [ex('x', suite(0, n - 1).map((k) => (k < coupe ? s(k, ...a) : s(k, ...b))))] });
+    expect(passe(16, 9, [10, 15], [14, 8])).toBeNull();
+    expect(passe(16, 9, [60, 10], [80, 5])).toBeNull();
+    expect(passe(8, 3, [10, 15], [14, 8])).toBeNull();
+    // Fourchettes voisines : la série citée est celle qu'elle fait aujourd'hui, jamais l'ancienne « depuis 8 semaines ».
+    expect(passe(16, 9, [40, 9], [40, 8]).lus[0]).toMatchObject({ etat: 'moins', apres: { reps: 8 } });
+    // Monter dans l'ancienne fourchette avant de la quitter reste un progrès.
+    expect(etat([s(0, 10, 15)], [s(8, 12, 15), s(12, 16, 7), s(13, 16, 7)])).toBe('avance');
+  });
   test('au premier point : les deux premières semaines contre la suite', () => {
     const p = P.relire({ bornes: bornes(8), propose: true, cartes: {}, exercices: [ex('a', suite(0, 7).map((k) => s(k, 40 + k, 9))), ex('b', suite(0, 7).map((k) => s(k, 10, 15))), ex('c', [s(0, 10, 9), s(1, 10, 9)])] });
     expect(p.lus.map((l) => l.slug + ' ' + l.etat)).toEqual(['a avance', 'b egal']);

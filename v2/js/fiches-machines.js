@@ -220,7 +220,7 @@
       ],
       titreExercices: 'Tes exercices',
       exercices: ex.map(function (e) { return { slug: e.slug, nom: e.nom, image: imageDe(e.slug), geste: possede(GESTES, e.slug) ? GESTES[e.slug] : null }; }),
-      fin: ex.length > ASSEZ_POUR_UNE_PREMIERE ? 'Tu peux t’arrêter après ' + racine.THModele.enLettres(ASSEZ_POUR_UNE_PREMIERE) + ' exercices : touche « Terminer », ce que tu as fait est gardé.' : 'Tu peux t’arrêter avant la fin : touche « Terminer », ce que tu as fait est gardé.'
+      fin: ex.length > ASSEZ_POUR_UNE_PREMIERE ? 'Tu peux t’arrêter après ' + racine.THModele.enLettres(ASSEZ_POUR_UNE_PREMIERE) + ' exercices : touche «\u00a0Terminer\u00a0», ce que tu as fait est gardé.' : 'Tu peux t’arrêter avant la fin : touche «\u00a0Terminer\u00a0», ce que tu as fait est gardé.'
     };
   }
 

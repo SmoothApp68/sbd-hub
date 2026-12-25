@@ -4888,7 +4888,12 @@
         // MOTEUR §13.6 (49-U20) — « Pendant ce temps, … » : le frère qui
         // progresse, en gris, après le compteur. Lu sur le plan.
         if (lib.frere) entree.appendChild(tapable(el('div', 'consigne-dit frere', lib.frere)));
-        // MOTEUR §14.7 (49-U17) — « une série de plus, jusqu'à ton prochain progrès ».
+        // 25/12/2026 — ce que le coach retire aujourd'hui, une fois : « Je retire la série en plus. », puis la raison en gris.
+        if (lib.retrait) {
+          entree.appendChild(tapable(el('div', 'consigne-dit retrait-titre', lib.retrait.titre)));
+          entree.appendChild(tapable(el('div', 'consigne-dit retrait', lib.retrait.gris)));
+        }
+        // L'essai en cours, ou gardé : « Série en plus : séance 1 sur 4. Ensuite, je la garde ou je la retire. »
         if (lib.plus) entree.appendChild(tapable(el('div', 'consigne-dit serie-de-plus', lib.plus)));
         // 189 — « 3 séries au lieu de 4, pendant ta sèche » (ou « 2 séries, comme ta routine »).
         if (lib.moins) entree.appendChild(tapable(el('div', 'consigne-dit serie-de-moins', lib.moins)));
@@ -5799,6 +5804,15 @@
       return propositionDExercice({
         classe: 'proposition-degressive-proposee', texte: carte.phrase, detail: carte.detail, reco: carte.reco,
         oui: carte.oui, non: carte.non, classeOui: 'pdp-oui', classeNon: 'pdp-non',
+        surOui: function () { vue.surSchema(iExo, 'acceptee'); },
+        surNon: function () { vue.surSchema(iExo, 'refusee'); }
+      }, iExo);
+    }
+    // 25/12/2026 — le repos d'abord : « Et si tu te reposais plus ? », « Attendre 2 min » / « Garder ce rythme ».
+    if (carte.type === 'repos') {
+      return propositionDExercice({
+        classe: 'proposition-serie proposition-repos', texte: carte.phrase, detail: carte.detail,
+        oui: carte.oui, non: carte.non, classeOui: 'prs-oui', classeNon: 'prs-non',
         surOui: function () { vue.surSchema(iExo, 'acceptee'); },
         surNon: function () { vue.surSchema(iExo, 'refusee'); }
       }, iExo);

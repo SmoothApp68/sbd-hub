@@ -141,7 +141,7 @@ describe('l\'écran lit, il ne coupe pas', () => {
     expect(rendu).not.toMatch(/lib\.gris\.(replace|slice|split|substring)/);
   });
   test('app.js lit la forme courte du plan et la file', () => {
-    expect(app).toMatch(/gris: x\.entete\.court \|\| x\.entete\.gris/);
+    expect(app).toMatch(/gris: tete && tete\.tue \? null : x\.entete\.court \|\| x\.entete\.gris/);
     expect(app).toMatch(/carteEnAttente\(i, 'chauffes'\)/);
     // le troisième élément : le compteur OU le frère, jamais les deux (la tête lit `x.tete.tiers`)
     expect(app).toMatch(/compteur: x\.entete\.compteur && \(!tete \|\| tete\.tiers === 'compteur'\)/);

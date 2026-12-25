@@ -249,7 +249,7 @@ describe('câblage de l’écran (app.js)', () => {
     expect(APP).toMatch(/feuille = \{ quoi: 'machine', iBloc: iBloc, cibleExo: iExo \}/);
   });
   test('le temps restant lit la même compression que « J’ai peu de temps » (aucune seconde règle)', () => {
-    expect(APP).toMatch(/Moteur\.raccourcirRoutine\(t\.complet, minutes, exemptes, Object\.assign\(\{ sansRepos: true \},\s*optionsDeLaCoupe\(/);
+    expect(APP).toMatch(/Moteur\.raccourcirRoutine\(sansAjout, minutes, exemptes, Object\.assign\(\{ sansRepos: true \},\s*optionsDeLaCoupe\(/);
     expect(APP).toMatch(/Moteur\.carteRaccourcir\(t\.complet, resultat, minutes/);
     expect(APP).toMatch(/Seance\.appliquerLeRaccourci\(seance, t\.reste, applique\)/);
     // SEQ-3 — un exercice dont une série de test reste à faire est exempté de la coupe, comme une priorité

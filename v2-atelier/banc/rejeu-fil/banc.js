@@ -150,7 +150,7 @@ function signer(X, H, groupes, i, avant, etat) {
     const c = x && x.consigne || null, vl = c && c.veilleLegere || null, va = p && p.veilleActivite || null, st = p && p.semaineDeTest || null;
     sig.push(c && [c.etat, c.ligne, c.haut, c.n, c.couvre, c.allegee || null, c.carteLest || null], vl, va && [va.slug, va.phrase, va.boutons], p && p.veilleReprise ? esp(p.veilleReprise.phrase) : null,
       st && [st.testee && (st.testee.slug || st.testee), st.barres], x && x.semaineDeTest ? JSON.stringify(x.semaineDeTest).slice(0, 400) : null, x && x.pourquoi ? esp(JSON.stringify(x.pourquoi)).slice(0, 300) : null);
-    if (cas === 'plus') sig.push(c && c.serieDePlus || null, x && x.entete && x.entete.plus || null, x && x.serieDePlusArretee || null);
+    if (cas === 'plus') sig.push(c && c.serieDePlus || null, x && x.entete && x.entete.plus || null, x && (x.retrait || x.serieDePlusArretee) || null);
   }
   sig.push(R.compteur ? R.compteur.compteur : null, x && x.entete ? esp(x.entete.compteur) : null, x && x.escalier ? x.escalier.marche : null);   // B3 : le compteur, sa phrase, la marche
   sig.push(etat.compte ? [etat.compte.verifies, etat.compte.tenus] : null);   // le compte du bilan (`Bilan.compteLe`), en dernier : les rangs d'avant ne bougent pas

@@ -161,9 +161,11 @@ describe('§14 (111) — le curl à la poulie qui stagne', () => {
     expect(T.degressivesAAjouter(d.p)).toEqual([]);
     sansErreur(d);
   });
-  test('2e déclenchement, la série de plus ACCEPTÉE (encore active) : la dégressive aussi', () => {
-    const d = decor({ marches: [PLUS_ACCEPTEE], geste: (se, id) => S.ajouterSerie(se, 0, id()) });
+  test('2e déclenchement, la série de plus ACCEPTÉE sans effet : elle part, la dégressive se propose à sa place', () => {
+    const d = decor({ marches: [PLUS_ACCEPTEE] });
     expect(d.p.exercices[0].escalier.marche).toBe('degressive');
+    expect(d.p.exercices[0].consigne.serieDePlus).toBeUndefined();
+    expect(d.p.exercices[0].retrait).toMatchObject({ marche: 'serie_de_plus', raison: 'sans_effet', n: 4 });
     sansErreur(d);
   });
   test('acceptée : plus de carte, une ligne dégressive à créer ; le coach la remplit (§9.15.3), sans pari', () => {
@@ -199,11 +201,12 @@ describe('§14 (111) — le curl à la poulie qui stagne', () => {
     expect(T.degressivesAAjouter(d.p)).toEqual([0]);
     sansErreur(d);
   });
-  test('après un progrès : elle disparaît', () => {
+  test('⚠️ après un progrès : elle reste, tant que ça monte (25/12/2026 ; avant : elle disparaissait)', () => {
     const d = decor({ seance: 'S3', debut: '2026-10-20T10:00:00+00:00', compteur: 0,
       marches: [PLUS_REFUSEE, marche('degressive', 'acceptee', '2026-10-15', 8)] });
-    expect(d.p.exercices[0].degressiveEnCours).toBe(false);
-    expect(T.degressivesAAjouter(d.p)).toEqual([]);
+    expect(d.p.exercices[0].degressiveEnCours).toBe(true);
+    expect(d.p.exercices[0].essai).toMatchObject({ marche: 'degressive', etat: 'gardee' });
+    sansErreur(d);
   });
   test('3e déclenchement (12) : le repli — acceptée ou refusée ; sans dégressive proposée, le silence', () => {
     ['acceptee', 'refusee'].forEach((r) => {

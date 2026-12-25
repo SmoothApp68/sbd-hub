@@ -23,7 +23,7 @@ const Verrou = require(path.join(R, 'tests/banc/verrou.js'));
 const Horloge = require(path.join(R, 'tests/banc/horloge.js'));
 const { U, fauxSupabase, fiche } = require(path.join(R, 'tests/banc/cibles-44-48.js'));
 const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
-const CAPTURES = process.env.CAPTURES || null, SEULEMENT = process.env.SEULEMENT || null, LARGEUR = Number(process.env.LARGEUR || 380);
+const CAPTURES = process.env.CAPTURES || null, SEULEMENT = process.env.SEULEMENT || null, LARGEUR = Number(process.env.LARGEUR || 380), LENTEUR = Number(process.env.LENTEUR || 0);
 if (CAPTURES) fs.mkdirSync(CAPTURES, { recursive: true });
 let ko = 0, total = 0;
 // Le catalogue des programmes de référence : assez d'exercices pour un vrai programme.
@@ -201,14 +201,22 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
   scenario('H. Deux touchers de suite sur « Continuer »', async (b, page) => {
     const verifier = b.verifier;
     // Le vrai doigt, au même endroit, deux fois : le second arrive quand l'écran suivant est posé.
-    const deuxFois = async (ou) => { const r = await page.locator(ou).boundingBox(); const x = r.x + r.width / 2, y = r.y + r.height / 2; await page.touchscreen.tap(x, y); await page.waitForTimeout(120); await page.touchscreen.tap(x, y); await page.waitForTimeout(120); await page.touchscreen.tap(x, y + 60); };
+    // LES TROIS TOUCHERS PARTENT À L'HEURE, 0, 120 et 240 ms (25/12/2026), sans attendre que la page ait traité celui d'avant : un doigt n'attend pas le téléphone. Attendu,
+    // l'écart s'allongeait sur une machine chargée (jusqu'à 600 ms) : ce n'était plus un double toucher, et la garde de 400 ms avait raison de le laisser passer.
+    const doigt = await page.context().newCDPSession(page);
+    const deuxFois = async (ou) => {
+      const r = await page.locator(ou).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      const toucher = (yy) => Promise.all([doigt.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: yy }] }), doigt.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
+      await Promise.all([[0, y], [120, y], [240, y + 60]].map(([dans, yy]) => new Promise((fini, rate) => setTimeout(() => toucher(yy).then(fini, rate), dans))));
+    };
+    if (LENTEUR) await doigt.send('Emulation.setCPUThrottlingRate', { rate: LENTEUR });   // `LENTEUR=20` : rejouer sur une machine chargée
     await b.ecran('but'); await b.choix('muscle'); await b.continuer(); await b.ecran('toi'); await b.choix('femme'); await b.date('12', '5', '1990'); await b.continuer();
     await b.ecran('anciennete'); await b.choix('commence'); await page.waitForTimeout(450);
-    await deuxFois('#questionnaire-corps .q-continuer'); await page.waitForTimeout(500);
+    await deuxFois('#questionnaire-corps .q-continuer'); await b.attendre((x) => x.ecran !== 'anciennete', 'l’écran d’après'); await page.waitForTimeout(500);
     let e = await b.etat();
     verifier(e.ecran === 'salle', '« Passer cette partie » n’a pas pris le second toucher', e);
     await b.choix('salle_complete'); await b.continuer(); await b.ecran('temps'); await b.choix(3); await b.choix(60); await page.waitForTimeout(450);
-    await deuxFois('#questionnaire-corps .q-continuer'); await page.waitForTimeout(500);
+    await deuxFois('#questionnaire-corps .q-continuer'); await b.attendre((x) => x.ecran !== 'temps', 'l’écran d’après'); await page.waitForTimeout(500);
     e = await b.etat();
     verifier(e.ecran === 'pret', '« Ton programme est prêt » reste à l’écran', e);
   });

@@ -68,8 +68,11 @@ describe('ce qui avance', () => {
     expect(passe(16, 9, [10, 15], [14, 8])).toBeNull();
     expect(passe(16, 9, [60, 10], [80, 5])).toBeNull();
     expect(passe(8, 3, [10, 15], [14, 8])).toBeNull();
-    // Fourchettes voisines : la série citée est celle qu'elle fait aujourd'hui, jamais l'ancienne « depuis 8 semaines ».
-    expect(passe(16, 9, [40, 9], [40, 8]).lus[0]).toMatchObject({ etat: 'moins', apres: { reps: 8 } });
+    // Fourchettes voisines : comparées seulement quand la meilleure série de la période est dans celle d'aujourd'hui (« ta meilleure série » reste vrai).
+    expect(passe(16, 9, [40, 9], [40, 8])).toBeNull();
+    expect(passe(16, 14, [60, 10], [65, 6])).toBeNull();
+    expect(passe(16, 14, [40, 10], [40, 7])).toBeNull();
+    expect(passe(16, 8, [40, 9], [40, 8]).lus[0]).toMatchObject({ etat: 'moins', avant: { reps: 9 }, apres: { reps: 8 } });
     // Monter dans l'ancienne fourchette avant de la quitter reste un progrès.
     expect(etat([s(0, 10, 15)], [s(8, 12, 15), s(12, 16, 7), s(13, 16, 7)])).toBe('avance');
   });

@@ -93,8 +93,10 @@
       // Une fourchette quittée en route (15 reps, puis 8 plus lourd) ne prouve pas que ça n'avance pas : « à plat » se lit sur ce qui se travaille encore.
       var vives = fourchettesVives(apres), lue = paires.filter(function (c) { return possede(vives, zoneDe(c.q.s)); })[0];
       if (lue) { a = lue.p; b = lue.q; } else {
-        b = meilleure(x, apres.filter(function (s) { return possede(vives, zoneDe(s)); }));
-        if (!b || Math.abs(zoneDe(a.s) - zoneDe(b.s)) > 1) return null;
+        // Sinon la fourchette voisine, si c'est aussi sa meilleure série de la période : la phrase dit « ta meilleure série ».
+        var vive = meilleure(x, apres.filter(function (s) { return possede(vives, zoneDe(s)); }));
+        if (!vive || vive.v < b.v - EPS || Math.abs(zoneDe(a.s) - zoneDe(vive.s)) > 1) return null;
+        b = vive;
       }
     }
     if (b.v > a.v + EPS) return { etat: 'avance', avant: a.s, apres: b.s };

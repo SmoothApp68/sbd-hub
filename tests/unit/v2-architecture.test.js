@@ -2003,7 +2003,7 @@ const NOTIONS = [
     raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
       'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js'],
+    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js'],
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
@@ -2506,8 +2506,8 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'enDuree', lecteurs: ['faits.js'],
     raison: 'la mesure du temps par série écarte les exercices que `dureeExercice` compte déjà par leur durée : la même question, la même réponse.' },
   { notion: 'un jour dans une période allégée (bornes comprises)', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'dansPeriodes', lecteurs: ['faits.js', 'equilibres.js'],
-    raison: 'equilibres.js en portait une copie (`dansUnePeriode`), retirée le 23/12/2026.' },
+    module: 'moteur.js', fonction: 'dansPeriodes', lecteurs: ['faits.js', 'equilibres.js', 'courbe.js'],
+    raison: 'equilibres.js en portait une copie (`dansUnePeriode`), retirée le 23/12/2026. courbe.js (25/12/2026) : le trajet ne commence ni ne finit sur une décharge.' },
   { notion: 'une coupe jugée sur la semaine (le programme qu’on construit, la séance du jour)', pr: 'correctif 23/12/2026',
     module: 'construction-par-cibles.js', fonction: 'gardienDeLaSemaine', lecteurs: ['construction.js', 'app.js'],
     parAilleurs: { 'construction.js': ['raccourcirLeProgramme'], 'app.js': ['optionsDeLaCoupe'] },

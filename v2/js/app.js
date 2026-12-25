@@ -6243,7 +6243,7 @@
       var fenetre = Courbe.dansLaPeriode(p.points, '6m', maintenant);
       // « Un seul chiffre de force » (MOTEUR §9.51 bis, I181) : le TRAJET de la page d'exercice, par la même fonction (« 87 → 92 kg » entre deux
       // projections ; sinon le dernier point plein dans son mode — « 140 kg », « au moins 150 kg » —, jamais une borne basse soustraite d'une projection).
-      var r = Courbe.trajet(fenetre, p.mesure, maintenant);
+      var r = Courbe.trajet(fenetre, p.mesure, maintenant, periodesAllegeesDuRendu());
       if (!r) return;
       lignes.push({
         slug: slug,
@@ -20755,7 +20755,7 @@
         // jamais recalculée depuis les points, quelle que soit la période ; le trajet et le pic ancien sont lus de THCourbe.
         force: pts.mesure === 'charge' ? recordsExo.force : null,
         ordinaire: pts.mesure === 'charge' ? recordsExo.ordinaire : null,
-        trajet: Courbe.trajet(fenetre, pts.mesure, maintenant),
+        trajet: Courbe.trajet(fenetre, pts.mesure, maintenant, periodesAllegeesDuRendu()),
         picAncien: pts.mesure === 'charge' ? Courbe.picAncien(fenetre, recordsExo.force, maintenant) : null,
         fenetre: pts.mesure === 'charge' ? Modele.phraseDeFenetre(exo ? exo.equipement : null, pts.plancher !== null) : null,
         periode: per.cle,
@@ -20929,7 +20929,8 @@
     if (mesureDeTest && mesureDeTest.valeur !== null && mesureDeTest.valeur !== undefined) {
       optionsRecords = Object.assign({}, optionsRecords, { mesures: [mesureDeTest] });
     }
-    var pourRecords = groupes.map(function (g) { return { debut: g.seance.debut, series: g.series }; });
+    var allegees = periodesAllegeesDuRendu();
+    var pourRecords = groupes.map(function (g) { return { debut: g.seance.debut, series: g.series, allegee: Seance.dansUnePeriodeAllegee(g.seance, allegees) }; });
     var recordsExo = Modele.recordsDeLExercice(pourRecords, maintenant, optionsRecords);
     // 132 (MOTEUR §10 ter) — un exercice noté par nom : son meilleur se calcule à l'affichage, sur l'ordre de Ma salle
     // (« Rouge × 10 », `Profil.meilleurElastique`) — jamais un record en kg (un record est immuable, l'ordre change).

@@ -379,8 +379,9 @@
   // `seances` : `[{ id, lignes: les lignes de l'aperçu, exercices: ceux de la routine écrite }]`. Une série que la suite de la construction ou la personne a retirée n'y est plus.
   // Rend `{ zone: { le, n, ops } }`, sans les muscles qui n'ont rien reçu.
   function journalDuProgramme(seances, zones, f) {
-    var etat = {};
-    liste(zones).forEach(function (z, k) {
+    // L'ordre où la construction les sert (`Cibles.servirLesPriorites`), jamais celui du profil : une place neuve est au premier servi.
+    var etat = {}, servies = Semaine().ZONES.map(function (z) { return z.cle; }).filter(function (z) { return liste(zones).indexOf(z) >= 0; });
+    servies.forEach(function (z, k) {
       var ajoutees = 0, ops = [];
       liste(seances).forEach(function (se) {
         var op = { r: se.id, o: k + 1, plus: [], avant: [], monte: [], moins: [] };
@@ -388,11 +389,12 @@
           if (!l.pour || !l.pour.zones[z]) return;
           var e = liste(se.exercices).filter(function (x) { return x.exercise_slug === l.exercise_slug; })[0], total = e ? deTravail(e).length : 0;
           if (!total) return;
-          // Les muscles servis avant celui-ci ont pris leur part ; le reste de ce qui dépasse la base est à lui.
-          var avant = liste(zones).slice(0, k).reduce(function (t, x) { return t + (l.pour.zones[x] || 0); }, 0);
+          // Les muscles servis avant celui-ci ont pris leur part ; le reste de ce qui dépasse la base est à lui. Des séries sans marque, en plus de tout cela, sont de la base :
+          // les parts se suivent (3 à 4, puis 4 à 5) et la dernière finit au compte écrit, comme si chacune avait été posée d'un « oui ».
+          var parts = function (quelles) { return quelles.reduce(function (t, x) { return t + (l.pour.zones[x] || 0); }, 0); }, avant = parts(servies.slice(0, k));
           if (l.pour.base === 0 && avant === 0) { op.plus.push(l.exercise_slug); ajoutees += total; return; }
-          var de = Math.min(total, l.pour.base + avant), a = Math.min(total, de + l.pour.zones[z]);
-          if (a > de) { op.monte.push({ s: l.exercise_slug, de: total - (a - de), a: total }); ajoutees += a - de; }
+          var de = Math.min(total, Math.max(l.pour.base, total - parts(servies)) + avant), a = Math.min(total, de + l.pour.zones[z]);
+          if (a > de) { op.monte.push({ s: l.exercise_slug, de: de, a: a }); ajoutees += a - de; }
         });
         if (op.plus.length || op.monte.length) ops.push(op);
       });

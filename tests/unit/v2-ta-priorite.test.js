@@ -598,15 +598,25 @@ describe('le programme que le coach vient d’écrire (delta `2026-12-25-ta-prio
     v[1].exercices = v[1].exercices.slice(0, 1);
     expect(P.journalDuProgramme(v, ['bras'], f)).toEqual({});
   });
-  test('deux muscles sur la même ligne : chacun sa part, et arrêter le premier laisse celle du second', () => {
-    const rs = [rt('A', l('developpe_couche_haltere', 5, 9))];
-    const j = P.journalDuProgramme(seances(rs, { developpe_couche_haltere: { base: 3, zones: { poitrine: 1, epaules: 1 } } }), ['poitrine', 'epaules'], f);
-    expect([j.poitrine.ops[0].monte, j.epaules.ops[0].monte]).toEqual([[{ s: 'developpe_couche_haltere', de: 4, a: 5 }], [{ s: 'developpe_couche_haltere', de: 4, a: 5 }]]);
-    const un = P.defaire(rs, j.poitrine.ops, j.epaules.ops), deux = P.defaire(un.routines, un.autres, []);
-    expect([un.routines[0].exercices[0].series.length, deux.routines[0].exercices[0].series.length]).toEqual([4, 3]);
+  test('⚠️ DISCRIMINANT R139-1 — deux muscles sur la même ligne : des parts qui se suivent, et les deux arrêts rendent tout, dans les deux ordres', () => {
+    const rs = [rt('A', l('developpe_couche_haltere', 5, 9))], marque = { developpe_couche_haltere: { base: 3, zones: { poitrine: 1, epaules: 1 } } };
+    [['poitrine', 'epaules'], ['epaules', 'poitrine']].forEach((ordre) => {
+      const j = P.journalDuProgramme(seances(rs, marque), ordre, f), n = (r) => r[0].exercices[0].series.length;
+      expect([j.poitrine, j.epaules].map((x) => x.ops[0].monte[0].de).sort()).toEqual([3, 4]);
+      const un = P.defaire(rs, j[ordre[0]].ops, j[ordre[1]].ops), deux = P.defaire(un.routines, un.autres, []);
+      expect([n(un.routines), n(deux.routines)]).toEqual([4, 3]);
+    });
+  });
+  test('⚠️ DISCRIMINANT R139-1 — une place neuve à deux muscles va au premier servi par la construction, quel que soit l’ordre du profil', () => {
+    const s = () => seances([rt('A', l('developpe_couche_haltere', 3, 9))], { developpe_couche_haltere: { base: 0, zones: { poitrine: 2, epaules: 1 } } });
+    const plus = (ordre) => { const j = P.journalDuProgramme(s(), ordre, f); return Object.keys(j).filter((z) => j[z].ops[0].plus.length); };
+    expect(plus(['epaules', 'poitrine'])).toEqual(plus(['poitrine', 'epaules']));
+    expect(plus(['epaules', 'poitrine'])).toEqual([window.THSemaine.ZONES.map((z) => z.cle).filter((z) => z === 'poitrine' || z === 'epaules')[0]]);
+  });
+  test('deux muscles, une seule série restante', () => {
     // Une des deux séries a été reprise ensuite : une seule reste à rendre, jamais comptée deux fois.
     const court = P.journalDuProgramme(seances([rt('A', l('developpe_couche_haltere', 4, 9))], { developpe_couche_haltere: { base: 3, zones: { poitrine: 1, epaules: 1 } } }), ['poitrine', 'epaules'], f);
-    expect([Object.keys(court), court.poitrine.ops[0].monte]).toEqual([['poitrine'], [{ s: 'developpe_couche_haltere', de: 3, a: 4 }]]);
+    expect([Object.keys(court), court[Object.keys(court)[0]].ops[0].monte]).toEqual([[expect.any(String)], [{ s: 'developpe_couche_haltere', de: 3, a: 4 }]]);
   });
   test('sans marque, sans priorité : aucun journal', () => {
     expect([P.journalDuProgramme(seances(ecrites(), {}), ['bras'], f), P.journalDuProgramme(null, null, f)]).toEqual([{}, {}]);

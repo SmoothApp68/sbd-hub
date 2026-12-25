@@ -3254,15 +3254,26 @@
     cartes[Priorite.CARTE_MUSCLES] = Object.assign({}, cartes[Priorite.CARTE_MUSCLES], etat);
     poserProfil({ cartes_semaine: cartes }).catch(function () {});
   }
-  // Les tractions en priorité se posent sur les séances ÉCRITES, avec le même avant / après que partout : la feuille s'ouvre à la suite. Faux : rien à y mettre.
-  function tractionsAPoser() {
-    if (Profil.prioritesDe(profil).indexOf(Priorite.TRACTIONS) < 0 || Moteur.coachSeTait(profil && profil.intention)) return false;
-    return Priorite.recette(faitsDeLaPriorite(nombreDeTractions(Priorite.tient), true)).manque === undefined;
+  // Les tractions en priorité se posent sur les séances ÉCRITES, avec le même avant / après que partout : la feuille s'ouvre à la suite. Ce qu'elle ferait de `rts`, une seule
+  // règle pour l'annoncer, l'ouvrir et le dire au Profil : 'changent' (ou son nombre d'affilée est à demander) ; 'deja', la construction les a servies ; `null`, sans objet.
+  function tractionsDans(rts) {
+    if (Profil.prioritesDe(profil).indexOf(Priorite.TRACTIONS) < 0 || Moteur.coachSeTait(profil && profil.intention)) return null;
+    var n = nombreDeTractions(Priorite.tient), f = faitsDeLaPriorite(n, true), c = Priorite.changements(rts, f);
+    if (c.manque) return null;
+    return c.seances.length || (n === null && !f.protegee) ? 'changent' : 'deja';
   }
-  function phraseDesTractionsAPoser() { return tractionsAPoser() ? 'Tractions en priorité : juste après, le coach te montre comment les mettre dans ces séances.' : ''; }
+  // `prevues` : les séances d'un aperçu, lues comme elles seront écrites.
+  function phraseDesTractionsAPoser(prevues) {
+    var noms = nomsReserves(), quoi = tractionsDans(prevues.map(function (rt, i) {
+      var st = Routines.routineDeduite(deduiteDuProgramme(rt, prevues), { exercices: local.exercices, routines: routines, existants: noms });
+      return { id: 'apercu-' + i, nom: st.nom, exercices: brouillonDeStructure(st, st.nom, '', null).exercices };
+    }));
+    if (quoi === 'changent') return 'Tractions en priorité : juste après, le coach te montre comment les mettre dans ces séances.';
+    return quoi === 'deja' ? 'Tractions en priorité : ces séances sont déjà comme le coach les ferait pour elles.' : '';
+  }
   function proposerLesTractions() {
-    if (!tractionsAPoser() || prioriteEnCours() !== null || seance || voileOuvert || vues.saisie.hidden) return;
-    if (nombreDeTractions(Priorite.tient) === null || tractionsAMettre(true).length) ouvrirLaPriorite(null, true, Profil.prioritesDe(profil));
+    if (prioriteEnCours() !== null || seance || voileOuvert || vues.saisie.hidden) return;
+    if (tractionsDans(routinesDuProgramme().routines) === 'changent') ouvrirLaPriorite(null, true, Profil.prioritesDe(profil));
   }
   function estUnMuscle(cle) { return Profil.musclesPrioritaires().some(function (m) { return m.cle === cle; }); }
   function dossierDeLaPriorite() { var r = routinesDuProgramme().routines[0]; return r ? Routines.dossierPropre(r.dossier) || '' : ''; }
@@ -22882,7 +22893,7 @@
     var sansBarre = Generateur.phraseSansBarreADisques(index, c.entree, c.routines);
     if (sansBarre) voix.push(sansBarre);
     if (h) Construction.phrasesDesPrioritesAvecHistorique(c.prioritesSansAjout).forEach(function (t) { voix.push(t); });
-    var aPoser = phraseDesTractionsAPoser();
+    var aPoser = phraseDesTractionsAPoser(c.routines);
     if (aPoser) voix.push(aPoser);
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
@@ -23124,7 +23135,7 @@
       }),
       aide: 'Tes séances déjà faites et tes records restent. Sur les exercices qui restent, tes notes, tes charges, tes supersets et tes séries en plus suivent. ' +
         'Rien n\u2019est supprimé : tes séances d\u2019avant sont gardées dans ' + rangees + '.' +
-        (parties.length ? ' ' + Modele.enumerer(parties) + (parties.length > 1 ? ' quittent' : ' quitte') + ' le programme.' : '') + ' Ton bloc en cours continue.' + [f.priorites, phraseDesTractionsAPoser()].filter(Boolean).map(function (t) { return ' ' + t; }).join('') +
+        (parties.length ? ' ' + Modele.enumerer(parties) + (parties.length > 1 ? ' quittent' : ' quitte') + ' le programme.' : '') + ' Ton bloc en cours continue.' + [f.priorites, phraseDesTractionsAPoser(f.prevues)].filter(Boolean).map(function (t) { return ' ' + t; }).join('') +
         (entame ? ' Le changement n\u2019est pas fini.' : ''),
       libelleGarder: entame ? 'Fermer' : 'Garder mon programme',
       erreur: f.erreur, enCours: f.enCours,
@@ -23555,13 +23566,14 @@
     });
     if (!choisies.length) return;
     var creees = await creerDansUnDossier(c, choisies, DOSSIER_DU_PROGRAMME, rendreApercuDuProgramme, true);
+    // Avant tout retour : la feuille fermée pendant l'écriture, ou une panne au milieu, laisse des séances servies ; un nouvel essai réécrit le journal entier.
+    if (creees) noterLeJournalDuProgramme(c.routines.map(function (rt) { return { id: (c.aCreer[rt.nom] || {}).idNeuf, lignes: rt.exercices }; }));
     var ouverte = construit === c;
     if (!ouverte) { if (!vues.saisie.hidden) rendreSaisie(); return; }
     if (c.erreur) {
       if (creees && !vues.saisie.hidden) rendreSaisie();
       return rendreApercuDuProgramme();
     }
-    noterLeJournalDuProgramme(c.routines.map(function (rt) { return { id: (c.aCreer[rt.nom] || {}).idNeuf, lignes: rt.exercices }; }));
     await creerLaPhaseDuProgramme(c);
     fermerVoile();
     await ouvrirBibliothequeSur(c.dossier);
@@ -26415,7 +26427,7 @@
   function sousDeLaPriorite() {
     if (!routinesPretes() || Moteur.coachSeTait(profil && profil.intention)) return null;
     var choisies = Profil.prioritesDe(profil), laisses = Priorite.musclesSansEffet(reponsesDesCartes(), dossierDeLaPriorite());
-    return (choisies.indexOf(Priorite.TRACTIONS) >= 0 && prioriteEnCours() === null) || choisies.some(function (z) { return laisses.indexOf(z) >= 0; })
+    return (choisies.indexOf(Priorite.TRACTIONS) >= 0 && prioriteEnCours() === null && tractionsDans(routinesDuProgramme().routines) !== 'deja') || choisies.some(function (z) { return laisses.indexOf(z) >= 0; })
       ? 'Tes séances n’ont pas changé' : null;
   }
 

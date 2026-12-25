@@ -64,7 +64,6 @@ describe('ce que l\'aperçu dit quand la limite ne tient pas', () => {
     const dit = (r) => C.phraseDuDepassement(s(52 * 60), 45, r);
     expect(dit({ cle: 'minutes', valeur: 60 })).toContain('Avec 60 min par séance, tout tient : règle-le dans Profil › Mon coach, puis refais ton programme.');
     expect(dit({ cle: 'seance', valeur: 4 })).toContain('Avec 4 séances par semaine, tout tient en 45 min : ça se choisit dans « Refaire mon programme ».');
-    expect(dit({ cle: 'supersets', valeur: null })).toContain('Avec des exercices enchaînés (supersets), tout tient en 45 min : ça se choisit dans « Refaire mon programme ».');
   });
   test('la coupe qui fait passer un muscle sous 4 séries se dit (Force, Forme)', () => {
     expect(C.phraseDesEcarts({ coupe: ['biceps'], cible: 45 }, 3)).toBe('Pour tenir 45 min, les biceps ont moins de 4 séries par semaine.');

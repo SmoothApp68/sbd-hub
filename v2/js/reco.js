@@ -159,7 +159,7 @@
   // le seul bénéfice que la source lue mesure (la séance raccourcit). Un autre temps, ou pas de réponse : aucune reco (pas de source lue, pas de reco).
   var TEMPS_LIMITES = ['max', 'moins'];
   function supersets(f) {
-    if (f.temps === null || TEMPS_LIMITES.indexOf(f.temps) < 0) return null;
+    if (f.plus65 === true || f.temps === null || TEMPS_LIMITES.indexOf(f.temps) < 0) return null;   // 25/12/2026 : aucune étude lue à 65 ans et plus, pas de reco
     return { cles: ['oui'],
              raison: 'Tu m’as dit que ton temps est limité : des paires bien choisies raccourcissent la séance. Les études n’ont pas vu de différence nette de force ni de muscle avec des séries classiques, mais très peu l’ont comparé sur la durée.',
              sources: ['reco.supersets.temps'] };

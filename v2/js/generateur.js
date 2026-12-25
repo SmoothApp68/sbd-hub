@@ -1542,6 +1542,12 @@
   }
   // Une barre lourde (§5 quater.3, C) : une des quatre barres, ou un de ses frères à la barre.
   function estBarreLourde(slug, cat) { return familleDeBarre(slug, cat) !== null; }
+  // 25/12/2026 — un gros mouvement à la barre : les quatre barres et leurs frères, et tout autre exercice à la barre qui n'est pas une isolation (développé incliné, rowing, hip thrust).
+  // Le coach ne l'enchaîne avec rien : charger, se placer et se relever prennent déjà le temps du repos.
+  function grosALaBarre(slug, cat) {
+    var f = ficheDu(cat, slug);
+    return estBarreLourde(slug, cat) || (!!f && f.equipement === 'barre' && racine.THMoteur.estPolyarticulaire({ slug: slug, prim: liste(f.muscles_primaires), sec: liste(f.muscles_secondaires), stab: liste(f.muscles_stabilisateurs) }));
+  }
   // Une série directe de TIRAGE : un principal grand dorsal ou haut du dos.
   function estTirage(fiche) { return liste(fiche && fiche.muscles_primaires).some(function (m) { return contient(TIRAGE, m); }); }
   // Une série directe de POUSSÉE : un principal pectoraux, ou le militaire et ses variantes (barre, haltères…).
@@ -2200,8 +2206,10 @@
     if (contient(prim, ISCHIOS) && !contient(prim, QUADRICEPS)) return 'ischios';
     return null;
   }
-  function antagonistes(a, b) {
-    return PAIRES.some(function (p) { return (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a); });
+  // Deux exercices à muscles opposés : la SEULE lecture, pour `associer` et pour le raccourci (`Moteur.raccourcirRoutine`, étape 4).
+  function opposes(a, b, cat) {
+    var fa = familleAntagoniste(a, cat), fb = familleAntagoniste(b, cat);
+    return PAIRES.some(function (p) { return (p[0] === fa && p[1] === fb) || (p[0] === fb && p[1] === fa); });
   }
 
   // 23/12/2026 — jamais dans une paire du coach : un exercice dont la fiche dit qu'il charge le bas du dos (rowing penché, soulevé roumain, split
@@ -2212,6 +2220,16 @@
     return [f.muscles_primaires, f.muscles_secondaires, f.muscles_stabilisateurs].some(function (l) { return contient(liste(l), BAS_DU_DOS); });
   }
 
+  // 25/12/2026 — les deux places qui ne s'enchaînent jamais, à la barre, aux haltères ou à la machine : le squat et le développé couché, les deux gros mouvements que les coachs lus
+  // laissent seuls (contrôle I313, `Construction.valider`, qui lit la même liste).
+  var PLACES_SEULES = ['squat', 'couche'];
+  // La place, c'est le PREMIER exercice de ce mouvement dans la séance. Un second (le couché aux haltères après le couché à la barre) est un exercice de complément : il peut
+  // s'enchaîner. `rang` : où la ligne se tiendrait (absent : là où elle est).
+  function tientUnePlaceSeule(lignes, k, rang) {
+    var motif = lignes[k].motif, avant = lignes.slice(0, rang === undefined ? k : rang);
+    return contient(PLACES_SEULES, motif) && !avant.some(function (l, i) { return i !== k && l.motif === motif; });
+  }
+
   // Q41 (Aurélien, 16/12) — deux postes souvent côte à côte en salle : les poulies. Une convention de salle, jamais une règle d'entraînement : elle
   // départage seulement des paires d'antagonistes d'économie égale, et la personne sépare la paire si sa salle est faite autrement.
   var POSTES_VOISINS = ['poulie'];
@@ -2220,12 +2238,16 @@
     return contient(POSTES_VOISINS, ea) && ea === (ficheDu(cat, b) || {}).equipement;
   }
 
-  // 23/12/2026 — LES PAIRES SÉPARÉES (`profiles.supersets.refus`, `[[a, b, raison?]]`) : UNE lecture, pour `associer` et pour l'aperçu du programme.
-  // Rend `(a, b) => 'separee' | 'loin' | null` : 'separee' = la personne a séparé CETTE paire (par ses deux slugs, jamais le nom de la séance) ;
+  // 23/12/2026 — LES PAIRES QUE LE COACH NE POSE JAMAIS : les paires séparées (`profiles.supersets.refus`, `[[a, b, raison?]]`) et les mouvements en priorité. UNE lecture, pour
+  // `associer`, le raccourci, « J'ai peu de temps » et l'aperçu du programme.
+  // Rend `(a, b) => 'separee' | 'priorite' | 'loin' | null` : 'separee' = la personne a séparé CETTE paire (par ses deux slugs, jamais le nom de la séance) ;
+  // 'priorite' (25/12/2026) = l'un des deux est un MOUVEMENT qu'elle met en avant (les tractions, une des quatre barres) : il se fait seul, avec tout son repos. Une priorité de
+  // muscle, elle, s'enchaîne avec son opposé ;
   // 'loin' = elle a dit « trop loin » pour une paire qui demande les deux MÊMES types de matériel que celle-ci (le catalogue connaît le type, pas
   // le poste dans la salle). Une raison absente ou « pas envie » n'écarte que la paire elle-même.
-  function separationsDesPaires(cat, refus) {
+  function separationsDesPaires(cat, refus, priorites) {
     var cle = racine.THProfil.clePaire;
+    var mouvements = liste(priorites).filter(function (p) { return p === 'tractions' || BARRES.some(function (b) { return b[0] === p; }); });
     var separees = {}, loin = {};
     liste(refus).forEach(function (p) {
       separees[cle(p[0], p[1])] = true;
@@ -2236,6 +2258,7 @@
     });
     return function (a, b) {
       if (separees[cle(a, b)]) return 'separee';
+      if (mouvements.length && exemptsDesPriorites([a, b], mouvements, cat).length) return 'priorite';
       var ea = (ficheDu(cat, a) || {}).equipement, eb = (ficheDu(cat, b) || {}).equipement;
       return ea && eb && loin[cle(ea, eb)] ? 'loin' : null;
     };
@@ -2247,7 +2270,7 @@
   // permise qui économise le plus (le premier membre perd son repos, `séries × (repos − repos du superset)`), à
   // égalité la plus proche, puis la plus haute ; le second membre remonte juste après le premier. Permise : deux
   // antagonistes de même classe, ni le premier exercice ni le premier polyarticulaire de la séance (son repos de
-  // 180 s), ni une barre lourde, ni un exercice qui charge le bas du dos (V12), ni une habileté, ni une sortie, mesurés en charge × reps ou en reps, chacun dans une
+  // 180 s), ni un gros mouvement à la barre (le développé incliné compris), ni la place du squat ou du couché (`tientUnePlaceSeule`), ni un exercice qui charge le bas du dos (V12), ni une habileté, ni une sortie, mesurés en charge × reps ou en reps, chacun dans une
   // seule paire, aucun des deux dans une paire retirée (dans SA séance). Aucune : la séance reste telle quelle (le
   // raccourci joue ensuite, inchangé). Rend `{ routines (chaque ligne avec `groupe_superset`), journal }`.
   // 23/12/2026 — `supersets: 'oui'` (la personne l'a demandé à la création du programme, `profiles.supersets`) : mêmes paires permises, mais SANS
@@ -2266,14 +2289,14 @@
     // temps décide, comme avant). `e.refus_stables` : les paires séparées, par leurs DEUX slugs (jamais le nom de la séance), avec une raison
     // facultative ; « trop loin » écarte aussi les paires qui demandent les deux MÊMES types de matériel (le catalogue ne connaît pas le poste).
     var explicite = e.supersets === 'oui', ferme = e.supersets === 'non';
-    var separation = separationsDesPaires(cat, e.refus_stables);
+    var separation = separationsDesPaires(cat, e.refus_stables, e.priorites);
     var structures = liste(e.structures);
     var sortie = [], journal = [];
     liste(e.routines).forEach(function (r, ir) {
       // 266 — une paire HABITUELLE (`superset_habituel`) garde son groupe : elle n'est pas `apte`, ne compte pas parmi celles du manque
       // de temps, et se défait seulement si la personne l'a refusée (`refus_paires`) ou si elle n'est plus deux lignes contiguës.
       var lignes = liste(r.exercices).map(function (x) {
-        return x.superset_habituel && x.groupe_superset !== null && x.groupe_superset !== undefined ? Object.assign({}, x)
+        return (x.superset_habituel || e.garder) && x.groupe_superset !== null && x.groupe_superset !== undefined ? Object.assign({}, x)
           : Object.assign({}, x, { groupe_superset: null });
       });
       var habituels = {};
@@ -2285,16 +2308,16 @@
         ks.forEach(function (k) { lignes[k].groupe_superset = null; delete lignes[k].superset_habituel; });
       });
       var plusHaut = 0;
-      lignes.forEach(function (x) { if (x.superset_habituel && x.groupe_superset > plusHaut) plusHaut = x.groupe_superset; });
+      lignes.forEach(function (x) { if (x.groupe_superset > plusHaut) plusHaut = x.groupe_superset; });
       var S = liste(structures[ir]).map(function (x) { return Object.assign({}, x); });
-      if ((sansCible && !explicite) || ferme) { sortie.push({ nom: r.nom, exercices: lignes }); return; }
+      if ((sansCible && !explicite) || ferme) { sortie.push(Object.assign({}, r, { exercices: lignes })); return; }
       var premier = null;
       for (var p0 = 0; p0 < S.length && premier === null; p0++) if (Moteur.estPolyarticulaire(S[p0])) premier = S[p0].slug;
       var groupe = plusHaut, avant = Moteur.dureeEstimee(S, e.parSerie), aJoue = false;
       var apte = function (k) {
         var x = lignes[k], s = x.exercise_slug, f = ficheDu(cat, s) || {};
         return k !== 0 && s !== premier && !refuse[r.nom + '\u0000' + s] && x.groupe_superset === null &&
-          !estBarreLourde(s, cat) && !chargeLeBasDuDos(s, cat) && !f.habilete && contient(MESURES_COMBLABLES, f.mesure) && Moteur.aDesMuscles(S[k]) &&
+          !grosALaBarre(s, cat) && !tientUnePlaceSeule(lignes, k) && !chargeLeBasDuDos(s, cat) && !f.habilete && contient(MESURES_COMBLABLES, f.mesure) && Moteur.aDesMuscles(S[k]) &&
           familleAntagoniste(s, cat) !== null && S[k].repos !== null && S[k].repos !== undefined;
       };
       var ecarteesDeLoin = 0;
@@ -2304,10 +2327,10 @@
           if (!apte(i)) continue;
           for (var j = i + 1; j < lignes.length; j++) {
             if (!apte(j)) continue;
-            if (!antagonistes(familleAntagoniste(lignes[i].exercise_slug, cat), familleAntagoniste(lignes[j].exercise_slug, cat))) continue;
+            if (!opposes(lignes[i].exercise_slug, lignes[j].exercise_slug, cat) || tientUnePlaceSeule(lignes, j, i + 1)) continue;
             if (Moteur.estPolyarticulaire(S[i]) !== Moteur.estPolyarticulaire(S[j])) continue;
             var sep = separation(lignes[i].exercise_slug, lignes[j].exercise_slug);
-            if (sep === 'separee') continue;
+            if (sep === 'separee' || sep === 'priorite') continue;
             if (sep === 'loin') { ecarteesDeLoin += 1; continue; }
             var gain = (S[i].tr || 0) * (S[i].repos - REPOS_SUPERSET);
             if (gain <= 0) continue;
@@ -2333,7 +2356,7 @@
       if (aJoue) journal.push({ type: 'duree', routine: r.nom, de_s: avant, a_s: Moteur.dureeEstimee(S, e.parSerie) });
       // « Oui » sans aucune paire valable : on le DIT (jamais forcé) ; et si « trop loin » en a écarté, on dit que c'est lui.
       if (explicite && !aJoue) journal.push({ type: 'aucune_paire', routine: r.nom, ecartees_trop_loin: ecarteesDeLoin });
-      sortie.push({ nom: r.nom, exercices: lignes });
+      sortie.push(Object.assign({}, r, { exercices: lignes }));
     });
     return { routines: sortie, journal: journal };
   }
@@ -2360,8 +2383,8 @@
   }
 
   // LES INVARIANTS DES SUPERSETS (§5 quater.4 bis) : V6 aucune ligne changée (exercice, séries, reps) ; V7 une paire
-  // est de deux exercices contigus, et aucune sans cible ; V8 jamais une barre lourde ; V9 toujours deux antagonistes ;
-  // V12 (23/12/2026) jamais un exercice qui charge le bas du dos.
+  // est de deux exercices contigus, et aucune sans cible ; V8 jamais un gros mouvement à la barre ; V9 toujours deux antagonistes ;
+  // V12 (23/12/2026) jamais un exercice qui charge le bas du dos ; V13 (25/12/2026) jamais un mouvement en priorité.
   // ══ 266 (MOTEUR §9.22 ter, décision d'Aurélien du 07/11/2026 ; Kassiano 2022, 8 études : varier de façon planifiée, pas au hasard) ══
   // UN ACCESSOIRE QUI CHANGE AU DÉBUT D'UN BLOC. Pur. Réglages de l'app (dits comme tels à la personne) : 8 semaines de suite, aucune
   // hausse du record depuis 6 semaines, 2 cartes par bloc.
@@ -2713,19 +2736,21 @@
               !(ha.n >= ((racine.THRoutines && racine.THRoutines.DEDUIT.seancesMin) || 4)) || !(2 * ha.n > ha.m)) fautes.push('V10 un superset habituel qui ne tient pas');
           return;
         }
-        if (estBarreLourde(a, cat) || estBarreLourde(b, cat)) fautes.push('V8 une barre lourde en superset');
+        if (grosALaBarre(a, cat) || grosALaBarre(b, cat)) fautes.push('V8 un gros mouvement à la barre en superset');
         if (chargeLeBasDuDos(a, cat) || chargeLeBasDuDos(b, cat)) fautes.push('V12 un exercice qui charge le bas du dos en superset');
-        if (!antagonistes(familleAntagoniste(a, cat), familleAntagoniste(b, cat))) fautes.push('V9 une paire non antagoniste');
+        if (!opposes(a, b, cat)) fautes.push('V9 une paire non antagoniste');
       });
       // V7 amendé (23/12/2026) : « Oui » à « Enchaîner des exercices ? » est un choix, pas une réponse au manque de temps.
       if ((e.cible_min === null || e.cible_min === undefined) && e.supersets !== 'oui' && ordre.length > habituelles) fautes.push('V7 un superset sans manque de temps');
       // V11 (23/12/2026) : « Non », ou une paire que la personne a séparée : le coach n'en pose aucune (les habituelles se gardent).
       if (e.supersets === 'non' && ordre.length > habituelles) fautes.push('V11 un superset alors que la personne a dit non');
-      var sepV = separationsDesPaires(cat, e.refus_stables);
+      // V13 (25/12/2026) : un mouvement en priorité n'est dans aucune paire du coach.
+      var sepV = separationsDesPaires(cat, e.refus_stables, e.priorites);
       ordre.forEach(function (gs) {
         var ks = g[gs];
         if (ks.length !== 2 || r.exercices[ks[0]].superset_habituel) return;
-        if (sepV(r.exercices[ks[0]].exercise_slug, r.exercices[ks[1]].exercise_slug)) fautes.push('V11 une paire que la personne a séparée');
+        var raison = sepV(r.exercices[ks[0]].exercise_slug, r.exercices[ks[1]].exercise_slug);
+        if (raison) fautes.push(raison === 'priorite' ? 'V13 un mouvement en priorité dans une paire' : 'V11 une paire que la personne a séparée');
       });
     }
     return fautes;
@@ -2752,28 +2777,59 @@
     return o;
   }
 
-  // 23/12/2026 — « ENCHAÎNER DES EXERCICES ? » À L'APERÇU DU PROGRAMME : le bloc des supersets que le coach a posés (Oui), les paires que la personne a
+  // 25/12/2026 — LES PAIRES POSÉES PAR LE COACH, lues sur les séances FINIES (`[{ routine, a, b }]`) : celles d'`associer`, de la table et du raccourci, sans distinguer d'où elles
+  // viennent. Pas une paire habituelle (la personne la fait déjà, elle a sa propre carte).
+  function pairesDuCoach(routines) {
+    var paires = [];
+    liste(routines).forEach(function (rt) {
+      liste(rt.exercices).forEach(function (b, k, tous) {
+        var a = tous[k - 1];
+        if (a && enchaines(a, b) && !b.superset_habituel) paires.push({ routine: rt.nom, a: a.exercise_slug, b: b.exercise_slug });
+      });
+    });
+    return paires;
+  }
+  function groupeDe(l) { return l && l.groupe_superset !== null && l.groupe_superset !== undefined ? l.groupe_superset : null; }
+  function enchaines(a, b) { return groupeDe(a) !== null && groupeDe(a) === groupeDe(b); }
+
+  // Les paires du coach suivent les séparations de la personne, SUR les séances affichées (ses retouches restent) : une paire de `paires` séparée se défait, une paire qui ne
+  // l'est plus se refait, le second exercice juste après le premier (comme `associer`). `separation` : `separationsDesPaires`. Rend des routines neuves.
+  function accorderAuxSeparations(routines, paires, separation) {
+    return liste(routines).map(function (rt) {
+      var ex = liste(rt.exercices).map(function (l) { return Object.assign({}, l); });
+      liste(paires).forEach(function (p) {
+        var a = ex.filter(function (l) { return l.exercise_slug === p.a; })[0], b = ex.filter(function (l) { return l.exercise_slug === p.b; })[0];
+        if (p.routine !== rt.nom || !a || !b) return;
+        if (separation(p.a, p.b)) { if (enchaines(a, b)) a.groupe_superset = b.groupe_superset = null; return; }
+        if (groupeDe(a) !== null || groupeDe(b) !== null) return;
+        ex.splice(ex.indexOf(b), 1);
+        ex.splice(ex.indexOf(a) + 1, 0, b);
+        a.groupe_superset = b.groupe_superset = Math.max.apply(null, ex.map(function (l) { return Number(groupeDe(l)) || 0; })) + 1;
+      });
+      return Object.assign({}, rt, { exercices: ex });
+    });
+  }
+
+  // 23/12/2026 — « ENCHAÎNER DES EXERCICES ? » À L'APERÇU DU PROGRAMME : le bloc des paires que le coach a posées, les paires que la personne a
   // séparées (avec la raison facultative) et la question « Pourquoi ? » juste après un geste. Les phrases viennent d'ICI, l'écran les lit.
-  // `e` : `{ choix, journal (d'`associer`), cartes (les routines telles qu'affichées), separees: [[a, b, raison?]], derniere: [a, b] | null, nommer }`.
-  // Une paire du journal qui n'est plus deux lignes contiguës du même groupe (retouchée depuis) ne se dit pas. Aucune paire : on le dit, jamais forcé.
+  // `e` : `{ choix, paires (`pairesDuCoach`), cartes (les routines telles qu'affichées), separees: [[a, b, raison?]], derniere: [a, b] | null, nommer, gainDe }`.
+  // 25/12/2026 — il se montre dès que le coach enchaîne quelque chose, que la personne ait dit « Oui » ou pas répondu : ce que le coach enchaîne se sépare toujours d'un geste.
+  // Une paire qui n'est plus deux lignes contiguës du même groupe (retouchée depuis) ne se dit pas. « Oui » et aucune paire : on le dit, jamais forcé.
   function lignesDesSupersets(e) {
     var x = e || {}, nom = x.nommer || function (s) { return s; };
-    if (x.choix !== 'oui') return null;   // sans « Oui », le bloc se tait : les paires du manque de temps sont dans « Ce que j'ai changé »
+    if (x.choix === 'non') return null;
     var bas = function (t) { t = String(t); return t.charAt(0).toLowerCase() + t.slice(1); };
     var raisons = { pas_envie: 'pas envie', trop_loin: 'trop loin' };
     var lignes = [], paires = 0;
-    liste(x.journal).forEach(function (j) {
-      if (j.type !== 'superset') return;
-      var rt = liste(x.cartes).filter(function (r) { return r && r.nom === j.routine; })[0];
-      var ex = liste(rt && rt.exercices), ia = -1;
-      ex.forEach(function (l, k) { if (l.exercise_slug === j.a) ia = k; });
-      var a = ex[ia], b = ex[ia + 1];
-      if (ia < 0 || !b || b.exercise_slug !== j.b || a.groupe_superset === null || a.groupe_superset === undefined || a.groupe_superset !== b.groupe_superset) return;
+    liste(x.paires).forEach(function (p) {
+      var rt = liste(x.cartes).filter(function (r) { return r && r.nom === p.routine; })[0];
+      var ex = liste(rt && rt.exercices);
+      if (!ex.some(function (b, k) { var a = ex[k - 1]; return a && a.exercise_slug === p.a && b.exercise_slug === p.b && enchaines(a, b); })) return;
       paires += 1;
       // Les minutes sont celles de la séance TELLE QU'AFFICHÉE (`x.gainDe`, la même estimation que partout), arrondies vers le bas ; sous la minute, on ne les dit pas.
-      var gain = typeof x.gainDe === 'function' ? x.gainDe(j.routine, j.a, j.b) : j.gain_s, mn = Math.floor((Number(gain) || 0) / 60);
-      lignes.push({ texte: nom(j.a) + ' et ' + bas(nom(j.b)) + ' en superset dans ' + j.routine + (mn >= 1 ? ' : ≈ ' + mn + ' min de moins' : '') + '.',
-                    retire: false, boutons: [{ cle: 'separer:' + j.routine + ':' + j.a + ':' + j.b, libelle: 'Les séparer' }] });
+      var mn = Math.floor((typeof x.gainDe === 'function' ? Number(x.gainDe(p.routine, p.a, p.b)) || 0 : 0) / 60);
+      lignes.push({ texte: nom(p.a) + ' et ' + bas(nom(p.b)) + ' en superset dans ' + p.routine + (mn >= 1 ? ' : ≈ ' + mn + ' min de moins' : '') + '.',
+                    retire: false, boutons: [{ cle: 'separer:' + p.routine + ':' + p.a + ':' + p.b, libelle: 'Les séparer' }] });
     });
     if (x.choix === 'oui' && paires === 0) {
       var apres = liste(x.separees).length > 0 || !!x.derniere;
@@ -2796,8 +2852,8 @@
   }
 
   // « CE QUE J'AI CHANGÉ » (§5 quater.5) — des faits, sans « parce que » (VOIX). `journalCompl` : celui de
-  // `completer` ; `journalAssoc` : celui d'`associer` ; `refus` : `{ muscles, reprises, tirage, paires: [[séance, a,
-  // b]] }` ; `nommer(slug)`. Rend `[{ cle, texte, retire }]` : les changements dans l'ordre des journaux (les séries de
+  // `completer` ; `refus` : `{ muscles, reprises, tirage, paires: [[séance, a, b]] }` (`paires` : les paires HABITUELLES séparées ; celles
+  // du coach ont leur propre bloc, `lignesDesSupersets`) ; `nommer(slug)`. Rend `[{ cle, texte, retire }]` : les changements dans l'ordre des journaux (les séries de
   // plus d'un même exercice, pour une même clé et une même séance, en une ligne : `de` le premier, `a` le dernier),
   // puis chaque clé refusée en une ligne `retire` — muscles, reprises, tirage, paires. Clés : `muscle:<muscle>`,
   // `tirage`, `reprise:<séance>`, `paire:<séance>:<a>:<b>`. Le second nom d'une phrase prend sa minuscule (maquette v2).
@@ -2805,9 +2861,8 @@
   // 66D bis — `cartes` : les routines que montrent les cartes (après le raccourci de la durée et les voisins fondus).
   // LES NOMBRES D'UNE LIGNE SONT CEUX DE LA CARTE (VOIX : un libellé ne contredit jamais son chiffre) : un ajout dit
   // ses séries restantes, une série de plus `{de} → {séries restantes}` ; un changement que le raccourci a entièrement
-  // repris (l'ajout absent de la carte, plus aucune série au-delà de `de`) ne se dit pas, et une paire dont un membre
-  // n'est plus dans le même superset de la carte non plus. Sans `cartes`, les nombres du journal.
-  function changementsDeLApercu(journalCompl, journalAssoc, refus, nommer, cartes) {
+  // repris (l'ajout absent de la carte, plus aucune série au-delà de `de`) ne se dit pas. Sans `cartes`, les nombres du journal.
+  function changementsDeLApercu(journalCompl, refus, nommer, cartes) {
     var Semaine = racine.THSemaine;
     var rf = refus || {}, nom = nommer || function (s) { return s; };
     var avecCartes = cartes !== undefined && cartes !== null;
@@ -2817,10 +2872,6 @@
       return liste((carteDe(seance) || {}).exercices).reduce(function (t, x) {
         return t + (x.exercise_slug === slug ? (Number(x.series) || 0) : 0);
       }, 0);
-    };
-    var groupeDansLaCarte = function (seance, slug) {
-      var x = liste((carteDe(seance) || {}).exercices).filter(function (y) { return y.exercise_slug === slug; })[0];
-      return x && x.groupe_superset !== null && x.groupe_superset !== undefined ? x.groupe_superset : null;
     };
     var bas = function (t) { t = String(t); return t.charAt(0).toLowerCase() + t.slice(1); };
     var cleDe = function (j) { return j.motif === 'tirage' ? 'tirage' : 'muscle:' + j.muscle; };
@@ -2848,16 +2899,6 @@
       if (!l.j) return l;
       return { cle: l.cle, texte: nom(l.j.exercise_slug) + ' : ' + l.de + ' → ' + l.a + ' séries dans ' + l.j.routine + '.',
                retire: false };
-    });
-    liste(journalAssoc).forEach(function (j) {
-      if (j.type !== 'superset' || rf.sansPaires) return;   // `sansPaires` : « Enchaîner des exercices » = Oui, le bloc des supersets les dit (`lignesDesSupersets`)
-      if (avecCartes) {
-        var ga = groupeDansLaCarte(j.routine, j.a);
-        if (ga === null || ga !== groupeDansLaCarte(j.routine, j.b)) return;   // ce n'est plus une paire
-      }
-      lignes.push({ cle: 'paire:' + j.routine + ':' + j.a + ':' + j.b,
-                    texte: nom(j.a) + ' et ' + bas(nom(j.b)) + ' en superset dans ' + j.routine + ' : ≈ ' +
-                      Math.round(j.gain_s / 60) + ' min de moins.', retire: false });
     });
     liste(rf.muscles).forEach(function (m) {
       lignes.push({ cle: 'muscle:' + m, texte: Semaine.libelleMuscle(m) + ' : rien d\u2019ajouté.', retire: true });
@@ -3258,7 +3299,7 @@
     formatsDe: formatsDe,
     formatChoisi: formatChoisi,
     // 66A — la relecture de la semaine (QUESTIONNAIRE-COACH-V2 §5 ter)
-    BARRES: BARRES,
+    BARRES: BARRES, tientUnePlaceSeule: tientUnePlaceSeule,
     // 108 (MOTEUR §10 bis) — la barre lourde, lue par « Ma salle » : une barre olympique n'est pas une barre fixe.
     estBarreLourde: estBarreLourde,
     SECHE_DEPASSEMENT: SECHE_DEPASSEMENT,
@@ -3283,7 +3324,7 @@
     verifierComplement: verifierComplement,
     // 66D — la fin : l'ordre, les supersets, l'aperçu (QUESTIONNAIRE-COACH-V2 §5 quater.4-5)
     ranger: ranger,
-    associer: associer, separationsDesPaires: separationsDesPaires,
+    associer: associer, separationsDesPaires: separationsDesPaires, opposes: opposes, pairesDuCoach: pairesDuCoach, accorderAuxSeparations: accorderAuxSeparations,
     verifierAssociation: verifierAssociation,
     habiller: habiller,
     lignesDesSupersets: lignesDesSupersets,

@@ -1,0 +1,93 @@
+[
+ {
+  "nom": "ench-deux-ordres",
+  "fichier": "v2/js/construction.js",
+  "ancien": "return sertMieuxLaPriorite(prioriteDabord.routines, pairesDabord.routines, cibles, entree, ctx) ? prioriteDabord : pairesDabord;",
+  "nouveau": "return pairesDabord;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-huit-ecarts-du-programme.test.js"
+  ]
+ },
+ {
+  "nom": "ench-une-barre-peut-payer",
+  "fichier": "v2/js/construction.js",
+  "ancien": "return directes(a) > directes(b) && auxBarres(a) >= auxBarres(b) &&",
+  "nouveau": "return directes(a) > directes(b) &&",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
+  ]
+ },
+ {
+  "nom": "ench-un-muscle-peut-payer",
+  "fichier": "v2/js/construction.js",
+  "ancien": "parA[g] >= Math.min(parB[g], racine.THModele.PLANCHER_DE_SERIES) - EPS",
+  "nouveau": "parA[g] >= 0",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
+  ]
+ },
+ {
+  "nom": "ench-place-du-couche",
+  "fichier": "v2/js/generateur.js",
+  "ancien": "!tientUnePlaceSeule(lignes, k) && ",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-construction-invariants.test.js"
+  ]
+ },
+ {
+  "nom": "ench-droit-du-debutant",
+  "fichier": "v2/js/profil.js",
+  "ancien": "var ferme = s.choix === 'non' || estDebutant(p) || ",
+  "nouveau": "var ferme = s.choix === 'non' || ",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-supersets-au-programme.test.js",
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
+  ]
+ },
+ {
+  "nom": "ench-opposes-dabord",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var rang = [opposes(x.slug, y.slug) ? 0 : 1, -gain, musclesPartages(x, y)];",
+  "nouveau": "var rang = [1, -gain, musclesPartages(x, y)];",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
+  ]
+ },
+ {
+  "nom": "ench-meme-prise",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var CE_QUI_TIENT = ['avant_bras', 'abdominaux', 'bas_du_dos'];",
+  "nouveau": "var CE_QUI_TIENT = [];",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
+  ]
+ },
+ {
+  "nom": "ench-gros-a-la-barre",
+  "fichier": "v2/js/generateur.js",
+  "ancien": "!grosALaBarre(s, cat) && !tientUnePlaceSeule(lignes, k)",
+  "nouveau": "!estBarreLourde(s, cat) && !tientUnePlaceSeule(lignes, k)",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
+  ]
+ },
+ {
+  "nom": "ench-separation-gardee",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (deja && entree.supersets === null) entree.refus_stables = deja.entree.refus_stables;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-programme-construit-apercu.test.js"
+  ]
+ }
+]

@@ -1315,7 +1315,10 @@ describe('66D — « Construis-le-moi » avec un historique : le choix, l’aper
     expect(haut[0]).toEqual([nom('developpe_couche_barre'), null]);
     const groupes = haut.filter((x) => x[1] !== null).map((x) => x[1]);
     expect(groupes.length).toBeGreaterThanOrEqual(2);
-    expect(v.changements.lignes.some((l) => / en superset dans Haut : ≈ \d+ min de moins\.$/.test(l.texte))).toBe(true);
+    // 25/12/2026 — ces paires se disent dans « Enchaîner des exercices », avec « Les séparer », même sans réponse à la question.
+    expect(v.changements.lignes.some((l) => /superset/.test(l.texte))).toBe(false);
+    const dite = v.supersets.lignes.filter((l) => / en superset dans Haut : ≈ \d+ min de moins\.$/.test(l.texte))[0];
+    expect(dite.boutons.map((x) => x.libelle)).toEqual(['Les séparer']);
     await b.vue().surCreer();
     const exos = b.journal.exercices[0].slice().sort((x, y) => x.rang - y.rang);
     const paires = {};
@@ -1650,5 +1653,26 @@ describe('le nombre choisi et les séances qui reviennent', () => {
       .toBe('Tu as choisi 2 séances, mais 3 reviennent chaque semaine chez toi : je les garde toutes.');
     expect(G.nombreDeSeances(3, ['A'], ['X', 'Y', 'Z'], false).bouton).toBe('Garder ma séance');
     expect(G.nombreDeSeances(null, ['A'], ['A'], false)).toBeNull();
+  });
+});
+
+describe('25/12/2026 — une paire séparée le reste quand l’aperçu se reconstruit', () => {
+  test('⚠️ DISCRIMINANT — sans réponse à « Enchaîner des exercices ? », rien ne s’écrit au profil et la paire ne revient pas ; « Remettre » efface la séparation', async () => {
+    const b = bac({ generateur: Generateur, profil: { objectif: 'muscle', seances_par_semaine: 3, anciennete: '1_a_3_ans', temps_reponse: 'max', duree_seance_min: 45 } });
+    await b.appel('ouvrirApercuProgramme()');
+    const p = clone(b.appel('construit.paires'))[0];
+    expect(p).toBeTruthy();
+    const ensemble = () => clone(b.appel('construit.paires')).some((x) => x.a === p.a && x.b === p.b) && b.vue().supersets.lignes.some((l) => l.boutons.some((x) => x.cle === 'separer:' + p.routine + ':' + p.a + ':' + p.b));
+    expect(ensemble()).toBe(true);
+    b.ctx.__cle = 'separer:' + p.routine + ':' + p.a + ':' + p.b;
+    b.appel('gererLesSupersets(__cle)');
+    expect(ensemble()).toBe(false);
+    await b.appel('ouvrirApercuProgramme({ garder: false })');
+    expect(clone(b.appel('construit.entree.refus_stables'))).toEqual([[p.a, p.b]]);
+    expect(ensemble()).toBe(false);
+    expect(b.journal.profil).toEqual([]);
+    b.ctx.__cle = 'remettre:' + p.a + ':' + p.b;
+    b.appel('gererLesSupersets(__cle)');
+    expect(clone(b.appel('construit.entree.refus_stables'))).toEqual([]);
   });
 });

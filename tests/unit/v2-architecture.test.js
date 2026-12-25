@@ -547,10 +547,8 @@ const AUTORISATIONS = {
       '(`assemblerLeProgramme`, la seule fonction qui le calcule) ; l’écran ne décide rien lui-même.'
   },
   associer: {
-    'app.js': 'QUESTIONNAIRE-COACH-V2 §5 quater.5 (66D) : l’aperçu de Construis-le-moi assemble le programme ' +
-      '(`assemblerLeProgramme`, la seule fonction qui le calcule) ; l’écran ne décide rien lui-même.',
-    'construction.js': 'MOTEUR « Delta du 23/12/2026 — enchaîner des exercices » : la chaîne de construction du gabarit (`construireAvecFaits`) pose les paires ' +
-      'demandées (« Oui ») par la MÊME fonction que la voie avec historique, avant le raccourci ; aucune règle n’est recopiée.'
+    'construction.js': 'Delta du 25/12/2026 — enchaîner deux exercices : `enchainerPuisRaccourcir`, la seule chaîne des paires et de la coupe, pour un programme neuf ' +
+      'comme pour celui d’un historique ; l’écran ne l’appelle plus lui-même.'
   },
   habiller: {
     'app.js': 'QUESTIONNAIRE-COACH-V2 §5 quater.5 (66D) : l’aperçu de Construis-le-moi assemble le programme ' +

@@ -115,7 +115,7 @@ describe('66D — verifierAssociation : les invariants V6 à V9', () => {
     const t = copie(G.associer(e));
     ligne(t, 'Lourd', 'developpe_couche_barre').groupe_superset = 1;
     ligne(t, 'Lourd', 'rowing_poulie_assis').groupe_superset = 1;
-    expect(G.verifierAssociation(e, t)).toEqual(['V8 une barre lourde en superset']);
+    expect(G.verifierAssociation(e, t)).toEqual(['V8 un gros mouvement à la barre en superset']);
   });
 
   test('V9 — une paire non antagoniste se voit (le rowing et le curl : tirage et biceps)', () => {
@@ -150,11 +150,11 @@ describe('66D — ranger, associer, habiller et changementsDeLApercu sont pures'
     const [l0, p0] = [copie(l), copie(p)];
     G.habiller(DONNEES.catalogue, l, p);
     expect([l, p]).toEqual([l0, p0]);
-    const jc = copie(cas('ranger-profil_b').entree.journal), ja = copie(cas('associer-profil_b').attendu.journal);
+    const jc = copie(cas('ranger-profil_b').entree.journal);
     const refus = { muscles: ['pectoraux'], reprises: [], tirage: false, paires: [] };
-    const avant = copie([jc, ja, refus]);
-    G.changementsDeLApercu(jc, ja, refus, identite);
-    expect([jc, ja, refus]).toEqual(avant);
+    const avant = copie([jc, refus]);
+    G.changementsDeLApercu(jc, refus, identite);
+    expect([jc, refus]).toEqual(avant);
   });
 });
 
@@ -187,29 +187,25 @@ describe('66D — habiller : une ligne déduite devient une place, par les règl
 describe('66D — « Ce que j’ai changé » (changementsDeLApercu), au mot près', () => {
   const profil_b = () => DONNEES_66C.cas.filter((x) => x.nom === 'reel-profil_b')[0];
   const complLeo = () => G.completer(Object.assign(copie(profil_b().entree), { catalogue: DONNEES_66C.catalogue }));
-  const assocLeo = () => G.associer(entreeDe(cas('associer-profil_b'))).journal;
 
-  test('Profil B (son complément, puis `associer-profil_b`) : six lignes, dans l’ordre des journaux', () => {
-    const l = G.changementsDeLApercu(complLeo().journal, assocLeo(), {}, identite);
+  test('Profil B (son complément) : cinq lignes, dans l’ordre du journal ; les paires du coach ont leur propre bloc', () => {
+    const l = G.changementsDeLApercu(complLeo().journal, {}, identite);
     expect(l.map((x) => x.texte)).toEqual(['DOS A revient.', 'developpe_couche_haltere 3 × 10 dans DOS B.',
       'extension_triceps_poulie_haute 2 × 10 dans DOS B.',
-      'releve_de_jambes_allonge : 2 → 4 séries dans BOOTY B.', 'extension_jambes 3 × 20 dans BOOTY A.',
-      'rowing_poulie_assis et developpe_couche_haltere en superset dans DOS B : ≈ 5 min de moins.']);
-    expect(l.map((x) => x.cle)).toEqual(['reprise:DOS A', 'muscle:pectoraux', 'muscle:triceps', 'muscle:abdominaux', 'muscle:quadriceps',
-      'paire:DOS B:rowing_poulie_assis:developpe_couche_haltere']);
+      'releve_de_jambes_allonge : 2 → 4 séries dans BOOTY B.', 'extension_jambes 3 × 20 dans BOOTY A.']);
+    expect(l.map((x) => x.cle)).toEqual(['reprise:DOS A', 'muscle:pectoraux', 'muscle:triceps', 'muscle:abdominaux', 'muscle:quadriceps']);
     expect(l.every((x) => x.retire === false)).toBe(true);
   });
 
   test('le refus `muscle:pectoraux` (cas `refus-muscle-profil_b`) : la dernière ligne « Pectoraux : rien d’ajouté. », retirée', () => {
     const c = cas('refus-muscle-profil_b');
     const compl = G.completer(entreeDe(c));
-    const l = G.changementsDeLApercu(compl.journal, assocLeo(), c.entree.refus, identite);
+    const l = G.changementsDeLApercu(compl.journal, c.entree.refus, identite);
     expect(l[l.length - 1]).toEqual({ cle: 'muscle:pectoraux', texte: 'Pectoraux : rien d’ajouté.', retire: true });
     expect(Semaine.libelleMuscle('pectoraux')).toBe('Pectoraux');
     expect(l.slice(0, -1).map((x) => x.texte)).toEqual(['DOS A revient.',
       'extension_triceps_poulie_haute 3 × 10 dans DOS B.', 'developpe_arnold_haltere 2 × 10 dans DOS B.',
-      'releve_de_jambes_allonge : 2 → 4 séries dans BOOTY B.', 'extension_jambes 3 × 20 dans BOOTY A.',
-      'rowing_poulie_assis et developpe_couche_haltere en superset dans DOS B : ≈ 5 min de moins.']);
+      'releve_de_jambes_allonge : 2 → 4 séries dans BOOTY B.', 'extension_jambes 3 × 20 dans BOOTY A.']);
   });
 
   test('les séries d’un même exercice pour une même clé en une ligne (`de` le premier, `a` le dernier) ; les refus à la fin, dans l’ordre', () => {
@@ -219,7 +215,7 @@ describe('66D — « Ce que j’ai changé » (changementsDeLApercu), au mot pr�
       { type: 'exercice', motif: 'tirage', muscle: 'haut_du_dos', routine: 'Haut', exercise_slug: 'face_pull', series: 2, reps: null }];
     const refus = { muscles: ['triceps'], reprises: ['Bas : B'], tirage: true, paires: [['Haut : A', 'Tractions', 'Couché']] };
     const nommer = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-    expect(G.changementsDeLApercu(jc, [], refus, nommer)).toEqual([
+    expect(G.changementsDeLApercu(jc, refus, nommer)).toEqual([
       { cle: 'muscle:biceps', texte: 'Curl : 2 → 4 séries dans Haut.', retire: false },
       { cle: 'tirage', texte: 'Rowing : 3 → 4 séries dans Haut.', retire: false },
       { cle: 'tirage', texte: 'Face_pull 2 séries dans Haut.', retire: false },
@@ -279,29 +275,24 @@ describe('66D bis — « Ce que j’ai changé » lit la carte, pas le journal',
     exercise_slug: 'elevation', series: 2, reps: 15 };
   const plus = [{ type: 'serie', motif: 'tirage', muscle: 'grand_dorsal', routine: 'Haut', exercise_slug: 'rowing', de: 3, a: 4 },
                 { type: 'serie', motif: 'tirage', muscle: 'grand_dorsal', routine: 'Haut', exercise_slug: 'rowing', de: 4, a: 5 }];
-  const paire = { type: 'superset', routine: 'Haut', a: 'rowing', b: 'couche', gain_s: 315 };
-  const carte = (rowing, elevation, groupeCouche) => [{ nom: 'Haut', exercices: [
+  const carte = (rowing, elevation) => [{ nom: 'Haut', exercices: [
     { exercise_slug: 'rowing', series: rowing, reps: 10, groupe_superset: 1 },
-    { exercise_slug: 'couche', series: 3, reps: 10, groupe_superset: groupeCouche === undefined ? 1 : groupeCouche }]
+    { exercise_slug: 'couche', series: 3, reps: 10, groupe_superset: 1 }]
     .concat(elevation ? [{ exercise_slug: 'elevation', series: elevation, reps: 15, groupe_superset: null }] : []) }];
-  const textes = (cartes) => G.changementsDeLApercu([plus[0], plus[1], ajout], [paire], {}, identite, cartes).map((l) => l.texte);
+  const textes = (cartes) => G.changementsDeLApercu([plus[0], plus[1], ajout], {}, identite, cartes).map((l) => l.texte);
 
   test('⚠️ DISCRIMINANT — un ajout 2 × 15 que la carte montre à 1 × 15 : « … 1 × 15 dans … » ; une série de plus 3 → 5 ramenée à 4 : « 3 → 4 séries »', () => {
-    expect(textes(carte(4, 1))).toEqual(['rowing : 3 → 4 séries dans Haut.', 'elevation 1 × 15 dans Haut.',
-      'rowing et couche en superset dans Haut : ≈ 5 min de moins.']);
+    expect(textes(carte(4, 1))).toEqual(['rowing : 3 → 4 séries dans Haut.', 'elevation 1 × 15 dans Haut.']);
     // Sans le raccourci, les nombres sont ceux du journal (la carte les montre aussi).
-    expect(textes(carte(5, 2))).toEqual(['rowing : 3 → 5 séries dans Haut.', 'elevation 2 × 15 dans Haut.',
-      'rowing et couche en superset dans Haut : ≈ 5 min de moins.']);
+    expect(textes(carte(5, 2))).toEqual(['rowing : 3 → 5 séries dans Haut.', 'elevation 2 × 15 dans Haut.']);
   });
 
   test('une série de plus ramenée à `de`, un ajout retiré par le raccourci : pas de ligne — N diminue', () => {
-    expect(textes(carte(3, 0))).toEqual(['rowing et couche en superset dans Haut : ≈ 5 min de moins.']);
-    expect(G.changementsDeLApercu([plus[0], plus[1], ajout], [], {}, identite, carte(3, 0))).toEqual([]);
+    expect(textes(carte(3, 0))).toEqual([]);
   });
 
-  test('une paire dont le raccourci a défait le superset n’est plus dite ; reprise et refus inchangés', () => {
-    const l = G.changementsDeLApercu([{ type: 'reprise', routine: 'Bas' }], [paire], { muscles: ['biceps'] }, identite,
-      carte(5, 2, null));
+  test('reprise et refus ne lisent pas la carte', () => {
+    const l = G.changementsDeLApercu([{ type: 'reprise', routine: 'Bas' }], { muscles: ['biceps'] }, identite, carte(5, 2));
     expect(l.map((x) => [x.cle, x.texte, x.retire])).toEqual([['reprise:Bas', 'Bas revient.', false],
       ['muscle:biceps', 'Biceps : rien d’ajouté.', true]]);
   });
@@ -313,9 +304,8 @@ describe('66D bis — « Ce que j’ai changé » lit la carte, pas le journal',
     // La carte : la sortie d'`associer`, l'extension du triceps raccourcie à une série.
     const cartes = copie(assoc.routines);
     routine({ routines: cartes }, 'DOS B').exercices.filter((x) => x.exercise_slug === 'extension_triceps_poulie_haute')[0].series = 1;
-    expect(G.changementsDeLApercu(compl.journal, assoc.journal, {}, identite, cartes).map((x) => x.texte)).toEqual([
-      'DOS A revient.', 'developpe_couche_haltere 3 × 10 dans DOS B.', 'extension_triceps_poulie_haute 1 × 10 dans DOS B.',
-      'rowing_poulie_assis et developpe_couche_haltere en superset dans DOS B : ≈ 5 min de moins.']);
+    expect(G.changementsDeLApercu(compl.journal, {}, identite, cartes).map((x) => x.texte)).toEqual([
+      'DOS A revient.', 'developpe_couche_haltere 3 × 10 dans DOS B.', 'extension_triceps_poulie_haute 1 × 10 dans DOS B.']);
   });
 });
 
@@ -395,8 +385,9 @@ describe('266 — le superset que la personne fait déjà traverse habiller et a
 
   test('changementsDeLApercu : une paire habituelle n’est pas un « changement » ; refusée, elle se lit « en séries classiques »', () => {
     const e = entree(), s = G.associer(e);
-    expect(G.changementsDeLApercu([], s.journal, { paires: [] }, (x) => x, s.routines)).toEqual([]);
-    const l = G.changementsDeLApercu([], [], { paires: [['Push', 'curl', 'ext']] }, (x) => x);
+    expect(G.pairesDuCoach(s.routines)).toEqual([]);   // ni une paire du coach
+    expect(G.changementsDeLApercu([], { paires: [] }, (x) => x, s.routines)).toEqual([]);
+    const l = G.changementsDeLApercu([], { paires: [['Push', 'curl', 'ext']] }, (x) => x);
     expect(l.length).toBe(1);
     expect(l[0].retire).toBe(true);
     expect(l[0].cle).toBe('paire:Push:curl:ext');

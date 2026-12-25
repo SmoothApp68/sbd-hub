@@ -29,7 +29,7 @@ describe('branchement — Muscle passe par les cibles', () => {
     const ctx = ctxDe(e, null);
     const attendu = T.remplir(G.generer(cat, clone(e)), T.ciblesPour({ objectif: 'muscle', priorites: [] }), { catalogue: cat, entree: e, dureeMin: null, structureDe }).routines;
     expect(JSON.stringify(C.construireLeProgramme(cat, clone(e), ctx)))
-      .toBe(JSON.stringify(T.ordonnerLesSeances(T.equilibrerLaSemaine(C.raccourcirEtFondre(C.raccourcirEtFondre(attendu, ctx), ctx),
+      .toBe(JSON.stringify(T.ordonnerLesSeances(T.equilibrerLaSemaine(C.enchainerPuisRaccourcir(C.enchainerPuisRaccourcir(attendu, ctx), ctx),
         { catalogue: cat, entree: e, cibles: T.ciblesPour({ objectif: 'muscle', priorites: [] }), budgetS: null, exemptes: [] }), { catalogue: cat, entree: e })));
   });
   test('construireAvecFaits rend les faits pour Muscle', () => {
@@ -54,7 +54,7 @@ describe('branchement — les autres buts ne changent pas', () => {
     [3, 4, 5].forEach((jours) => {
       const e = entreeDe({ objectif, jours });
       const ctx = ctxDe(e, null);
-      const vieux = C.raccourcirEtFondre(C.raccourcirEtFondre(G.generer(cat, clone(e)), ctx), ctx);
+      const vieux = C.enchainerPuisRaccourcir(C.enchainerPuisRaccourcir(G.generer(cat, clone(e)), ctx), ctx);
       const r = C.construireAvecFaits(cat, clone(e), ctx);
       // 24/12/2026 : à 4 séances de calisthénie, la figure du dos s'ajoute aux tractions et au rowing ; le repère par séance (I301) rend des séries de tirage, autant que la figure en prend.
       const attendu = clone(vieux);

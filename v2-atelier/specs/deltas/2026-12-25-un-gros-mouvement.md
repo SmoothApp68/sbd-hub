@@ -21,7 +21,8 @@ parce que le poirier et la marche sur les mains portent tout le corps : sans lui
 
 - Repos conseillé, chauffes, durée estimée, réserve d'une isolation, dégressive : comme toute isolation.
 - Ordre d'une séance et coupe d'une séance : après les gros mouvements.
-- Supersets : un face pull peut s'enchaîner avec un petit exercice opposé (biceps).
+- Supersets d'une séance raccourcie (§9.18, étape 4) : un face pull peut s'enchaîner avec son voisin. À temps gagné égal, la paire qui partage le moins de muscles (principaux et secondaires,
+  `musclesPartages`) : élévation latérale + curl avant oiseau + élévation latérale, où les trapèzes servent aux deux. Sans autre voisin libre, cette paire reste possible (6 séances sur 720).
 - Remplaçant : la zone du remplaçant n'est plus imposée, comme pour toute isolation.
 - Au-delà de la charge la plus lourde de la salle : la fourchette peut monter à 15 reps, comme toute isolation.
 - Sortie du statut débutant : l'oiseau et le face pull ne comptent plus parmi les mouvements qui montent encore. Le statut se lit sur les vrais gros mouvements.

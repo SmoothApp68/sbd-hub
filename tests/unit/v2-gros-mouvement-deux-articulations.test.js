@@ -64,4 +64,26 @@ describe('ce que la personne voit', () => {
     expect(muscles.size).toBeGreaterThanOrEqual(15);
     muscles.forEach((m) => expect([m, seul(m)]).toEqual([m, true]));   // deux articulations différentes avec l'épaule ou avec le coude
   });
+
+  describe('raccourcir une séance : qui s’enchaîne', () => {
+    const ligne = (slug, prim, sec) => ({ slug, mesure: 'charge_reps', repos: 90, ch: 0, tr: 3, deg: 0, rec: 0, prim, sec: sec || [], stab: [], equipement: 'haltere', groupe: null });
+    const DOS = ligne('rowing_barre', ['grand_dorsal', 'haut_du_dos'], ['biceps', 'trapezes']);
+    const OISEAU = ligne('oiseau', ['deltoide_posterieur'], ['trapezes', 'haut_du_dos']);
+    const LATERALE = ligne('elevation_laterale', ['deltoide_lateral'], ['trapezes']);
+    const CURL = ligne('curl', ['biceps'], ['avant_bras']);
+    const paires = (s) => {
+      const min = M.dureeEstimee(s, null) / 60;
+      return M.raccourcirRoutine(s, min - 1, [], {}).journal.filter((l) => l.quoi === 'superset').map((l) => [l.slug, l.avec]);
+    };
+    test('⚠️ DISCRIMINANT — à temps gagné égal, élévation latérale + curl, pas oiseau + élévation latérale (les trapèzes servent aux deux)', () => {
+      expect(paires([DOS, OISEAU, LATERALE, CURL])).toEqual([['elevation_laterale', 'curl']]);
+    });
+    test('sans autre voisin, la paire qui partage un muscle secondaire reste possible', () => {
+      expect(paires([DOS, OISEAU, LATERALE])).toEqual([['oiseau', 'elevation_laterale']]);
+    });
+    test('la paire qui gagne le plus de temps passe toujours d’abord', () => {
+      const long = Object.assign({}, OISEAU, { repos: 120 });
+      expect(paires([DOS, long, LATERALE, CURL])).toEqual([['oiseau', 'elevation_laterale']]);
+    });
+  });
 });

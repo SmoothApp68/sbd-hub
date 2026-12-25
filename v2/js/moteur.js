@@ -5887,6 +5887,12 @@
     });
   }
 
+  // Combien de muscles, principaux et secondaires, deux exercices ont en commun.
+  function musclesPartages(x, y) {
+    var deY = musclesDe(y.prim).concat(musclesDe(y.sec));
+    return musclesDe(x.prim).concat(musclesDe(x.sec)).filter(function (m, i, tous) { return tous.indexOf(m) === i && deY.indexOf(m) >= 0; }).length;
+  }
+
   // RACCOURCIR JUSQU'À LA CIBLE (§9.18), dans l'ordre, en recalculant à chaque
   // pas et en s'arrêtant dès que l'estimation tient. Rend `{ exercices,
   // journal, duree_s, tient }` : la structure (un exercice retiré ou mis à part
@@ -5983,7 +5989,7 @@
     while (!sansRepos) {
       if (tient()) return fin();
       if (options && options.sansSuperset === true) break;
-      var paire = -1, gain = 0;
+      var paire = -1, gain = 0, communs = 0;
       for (var a = 0; a + 1 < r.length; a++) {
         var x = r[a], y = r[a + 1];
         if (!isolationLibre(x) || !isolationLibre(y)) continue;
@@ -5991,7 +5997,9 @@
         if (x.prim.some(function (m) { return y.prim.indexOf(m) >= 0; })) continue;
         if (options && typeof options.separation === 'function' && options.separation(x.slug, y.slug)) continue;   // séparée par la personne
         var g = x.tr * (x.repos - DUREE_PAR_DEFAUT.reposSuperset);
-        if (g > gain) { paire = a; gain = g; }
+        // 25/12/2026 — à temps gagné égal, la paire qui partage le moins de muscles : élévation latérale + curl avant oiseau + élévation latérale (les trapèzes servent aux deux).
+        var c = musclesPartages(x, y);
+        if (g > gain || (g === gain && paire >= 0 && c < communs)) { paire = a; gain = g; communs = c; }
       }
       if (paire < 0) break;
       var numeros = r.map(function (e) { return Number(e.groupe) || 0; });

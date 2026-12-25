@@ -28,5 +28,15 @@
   "unitaires": [
    "tests/unit/v2-gros-mouvement-deux-articulations.test.js"
   ]
+ },
+ {
+  "nom": "gm-premiere-paire-gagne",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "|| (g === gain && paire >= 0 && c < communs)",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-gros-mouvement-deux-articulations.test.js"
+  ]
  }
 ]

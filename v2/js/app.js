@@ -6974,7 +6974,7 @@
   function versionsEnMinutes(z, minutes) {
     var cle = [z.jours, z.avec, minutes, propose.materiel].join('|'), cat = catalogueIndexe(), assiste = z.avec !== null;
     if (!propose.semaines[cle]) {
-      var entree = Object.assign(entreeDuProgramme(), { jours: z.jours, format: null, dureeMin: minutes, materiel: propose.materiel, barre_traction: avecLeMaterielDuJour(propose.materiel).barre_traction });
+      var entree = Object.assign(entreeDuProgramme(), { jours: z.jours, format: null, dureeMin: minutes, materiel: propose.materiel, barre_traction: Profil.barreTractionDe(avecLeMaterielDuJour(propose.materiel)) });
       if (assiste) entree.objectif = z.avec;
       var cible = SeanceProposee.tempsDeConstruction(minutes, assiste);
       propose.semaines[cle] = Construction.construireLeProgramme(cat, entree, Object.assign(ctxDeConstruction(), { cible: cible, declaree: cible, refusPaires: [],

@@ -7887,7 +7887,7 @@
     var err = el('p', 'erreur', vue.erreur || '');
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
-    var menu = el('div', 'feuille-menu');
+    var menu = el('div', 'feuille-menu prop-menu');
     if (vue.surRemettre) entreeMenu(menu, 'Remettre les exercices retirés', { surClic: vue.surRemettre });
     if (vue.surAutre) entreeMenu(menu, 'Une autre', { surClic: vue.surAutre });
     entreeMenu(menu, 'Garder en routine', { surClic: vue.surGarder });

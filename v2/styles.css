@@ -1734,7 +1734,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   color:var(--texte);font-size:13px;font-weight:400;line-height:normal;font-family:inherit}
 .feuille-menu .principal{margin-bottom:var(--e2)}
 /* Une longue feuille à accepter (un programme construit, les séances retrouvées) : ses deux boutons restent sous le pouce. */
-.feuille-menu.pied-colle button{min-height:44px}
+.feuille-menu.pied-colle button,.feuille-menu.prop-menu button{min-height:44px}
 .feuille-menu.pied-colle{position:sticky;bottom:0;z-index:1;margin-top:var(--e3);padding-top:var(--e2);background:var(--panneau);
   border-top:1px solid var(--trait);box-shadow:0 var(--e4) 0 var(--panneau)}
 .feuille-menu button.sel{color:var(--texte);font-weight:700}

@@ -68,8 +68,7 @@
   // L'assistance : la barre des mouvements du programme n'y est pas ; le même mouvement aux haltères ou à la machine y reste.
   function sansLesBarres(rt, catalogue) {
     return Object.assign({}, rt, { exercices: liste(rt.exercices).filter(function (e) {
-      var f = (catalogue || {})[e.exercise_slug];
-      return !(f && f.equipement === 'barre' && Modele().MOUVEMENTS_DU_PROGRAMME.indexOf(f.mouvement) >= 0);
+      return !Modele().estUneBarreDuProgramme((catalogue || {})[e.exercise_slug]);
     }) });
   }
   function tempsDeConstruction(minutes, assistance) { return assistance ? Math.min(TEMPS[TEMPS.length - 1], minutes + MARGE_ASSISTANCE_MIN) : minutes; }
@@ -226,7 +225,7 @@
     var n = proposees(x.seances);
     if (x.enCours || (x.cartes || {})[CARTE] || n < SEANCES_AVANT_PROGRAMME) return null;
     return { cle: CARTE, tete: 'Tu veux en faire un programme ?',
-      fait: 'Tu as fait ' + n + ' séances proposées par le coach. Il peut te préparer une semaine du même genre, et te dire chaque fois quoi faire ensuite.',
+      fait: 'Tu as fait ' + n + ' séances proposées par le coach. Il peut te préparer une semaine du même genre, et te dire chaque fois quoi faire ensuite. Plus tard, c’est dans Profil, « Mon programme ».',
       oui: 'Voir ce programme', non: 'Non merci' };
   }
 

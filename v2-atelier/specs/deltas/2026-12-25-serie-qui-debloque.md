@@ -25,7 +25,10 @@ La série de plus, la dégressive et le repos plus long sont des ESSAIS. UNE fon
 - **Un nouveau tour** seulement après un nouveau progrès fait SANS elle.
 - **La série gardée reste hors du niveau** (`periodesSerieDePlus`) : 9, 9, 9 puis 6 en fatigue vaut 9. Sinon elle fabriquait elle-même le blocage suivant.
 - **Fin avant l'heure** : la zone change dans la même routine ; reprise après une pause ; bloc où l'effort monte ; sèche ; charge qui repart plus bas parce qu'elle était hors de la zone (le compteur
-  retombe à zéro ce jour-là, et ce n'est pas un progrès : `fondement.baisse`) ; deux séances de suite faites sans elle ; la routine a gagné une série sur cet exercice (sans un mot).
+  retombe à zéro ce jour-là, et ce n'est pas un progrès) ; deux séances de suite faites sans elle ; la routine a gagné une série sur cet exercice (sans un mot) ;
+  la routine où elle a été acceptée ne porte plus l'exercice, ou l'exercice ne se fait plus qu'ailleurs depuis plus de quatre semaines (un nouveau programme : elle ne le suit pas).
+- **Ce qui fait repartir l'exercice sans progrès** (`montee`, `reprise`, `baisse`) s'écrit dans le pari du jour (`fondement.repart`, `Moteur.repartDeLaConsigne`) : le lendemain, la vie le relit.
+  Un passage par la zone d'une autre routine remet aussi le compteur à zéro ; le délai reprend alors où il en était.
 - **Une séance ne dit rien de l'essai** si elle est légère (semaine allégée, décharge, « plus léger aujourd'hui »), ou si elle travaille l'exercice dans la zone d'une autre routine. Si le délai
   s'achève une semaine légère, le retrait se dit à la séance d'après.
 
@@ -35,6 +38,9 @@ La série de plus, la dégressive et le repos plus long sont des ESSAIS. UNE fon
 
 Quand l'exercice cale et que le temps mesuré entre deux séries est court (`Moteur.reposCourt`), la carte propose de se reposer plus, avant la série. « Garder ce rythme » : la carte de la série vient tout de
 suite. Accepté : on regarde au contrôle suivant, puis la série. Le repos ne compte pas comme une étape de l'escalier.
+
+- Accepté, il se pose à chaque séance de l'essai (`Plan.reposAPoser`), et le minuteur le suit ; jamais plus court que celui de la personne, jamais si elle a désactivé le repos. La fin de séance propose
+  de l'écrire dans la routine le jour où il est accepté, pas aux séances d'après (`repos_essai`).
 
 - La mesure va d'une série validée à la suivante : elle contient la série elle-même, et l'écran le dit (« D'une série validée à la suivante, il passe environ 1 min 10 »). Elle dit donc « court » trop peu,
   jamais trop. Un écart trop court pour contenir une série n'est pas lu (`REPOS_REEL_MIN_S`) : ce sont des séries cochées après coup.

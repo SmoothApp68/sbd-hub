@@ -25,8 +25,8 @@
  {
   "nom": "rc-3-annuler-n-attend-pas-lecriture",
   "fichier": "v2/js/app.js",
-  "ancien": "        try { await ecriture; } catch (e) { return; }\n        faitEquilibre = null;\n        await poserProfil({ cartes_semaine: avantReponses });",
-  "nouveau": "        faitEquilibre = null;\n        await poserProfil({ cartes_semaine: avantReponses });",
+  "ancien": "        try { await ecriture; } catch (e) { return; }\n        faitEquilibre = null;\n        await reponses.rendre();",
+  "nouveau": "        faitEquilibre = null;\n        await reponses.rendre();",
   "unitaires": [
    "tests/unit/v2-carte-reponse-immediate.test.js"
   ],

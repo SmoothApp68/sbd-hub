@@ -291,8 +291,6 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       const fin = b.cartes[b.cartes.length - 1] || {};
       verifier(!!(fin['question:sexe'] || {}).vu && !!(fin['question:supersets'] || {}).vu, 'chaque question garde sa marque', JSON.stringify(fin));
       await b.photo('H4-note');
-      // L'envoi de « Annuler » arrive avant le geste suivant. Sans cette attente, le banc tombe au hasard sur un défaut d'AVANT cette carte (`Profil.fusionnerParCle`) :
-      // même réponse redonnée et app fermée pendant l'envoi, la réponse se perd (signalé, à corriger dans sa PR).
       const annule = b.page.waitForResponse((r) => /\/profiles\b/.test(r.url()) && r.request().method() !== 'GET' && /"cartes_semaine":\{\}/.test(r.request().postData() || ''), { timeout: 15000 }).catch(() => null);
       await b.page.locator('#coach-accueil button', { hasText: 'Annuler' }).click();
       verifier(!!(await annule), '« Annuler » s’envoie : plus aucune marque');

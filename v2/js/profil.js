@@ -1313,8 +1313,12 @@
   // l'entrée posée entre-temps sur un autre appareil. L'attente retient donc aussi l'objet d'AVANT le premier geste
   // (`_avant`) ; à l'envoi, seul ce que la personne a changé depuis se pose sur la ligne lue en base
   // (`fusionnerParCle`). Sans `_avant` (attente gardée par une version d'avant) : ce qui est ici s'ajoute, rien ne s'efface.
+  //
+  // CE QUI EST PARTI SANS RÉPONSE (25/12/2026, delta `2026-12-25-reponses-jamais-perdues.md`). Un envoi peut arriver au serveur sans que l'app
+  // l'apprenne (app fermée, réseau coupé). `_avant` ne suffit plus : revenue à sa valeur de départ, la réponse semblait inchangée et celle de
+  // l'envoi restait en base. L'attente retient donc aussi ce qui est parti (`_partis`, noté AVANT l'envoi) : ce qui en diffère ici s'écrit.
   var COLONNES_PAR_CLE = ['marche_reponses', 'reglages_exercices', 'cartes_semaine', 'notes_exercices'];
-  var AVANT = '_avant';
+  var AVANT = '_avant', PARTIS = '_partis';
   function possede(o, c) { return !!o && Object.prototype.hasOwnProperty.call(o, c); }
   function estObjet(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
   // Une réponse datée ou une note (`{ r, le }`, `{ ou, le }`, `{ texte, a }`) se prend ENTIÈRE : mélanger la réponse
@@ -1322,7 +1326,12 @@
   function seParcourt(o) { return estObjet(o) && !possede(o, 'r') && !possede(o, 'le') && !possede(o, 'a'); }
   function fusionnerObjets(base, avant, ici) {
     var a = estObjet(avant) ? avant : {}, i = estObjet(ici) ? ici : {}, out = Object.assign({}, estObjet(base) ? base : {});
-    Object.keys(a).forEach(function (c) { if (!possede(i, c)) delete out[c]; });
+    Object.keys(a).forEach(function (c) {
+      if (possede(i, c)) return;
+      // Seul ce qui était là avant s'en va : une réponse posée depuis sous la même clé (un autre exercice, un autre appareil) reste.
+      var reste = seParcourt(a[c]) && seParcourt(out[c]) ? fusionnerObjets(out[c], a[c], {}) : {};
+      if (Object.keys(reste).length) out[c] = reste; else delete out[c];
+    });
     Object.keys(i).forEach(function (c) {
       if (possede(a, c) && memeValeur(a[c], i[c])) return;
       out[c] = seParcourt(i[c]) && seParcourt(out[c]) ? fusionnerObjets(out[c], a[c], i[c]) : i[c];
@@ -1334,10 +1343,29 @@
   function fusionnerParCle(champs, ligne, attente) {
     var avant = estObjet(attente) && estObjet(attente[AVANT]) ? attente[AVANT] : {}, out = Object.assign({}, champs);
     COLONNES_PAR_CLE.forEach(function (c) {
-      if (possede(champs, c)) out[c] = fusionnerObjets(ligne && ligne[c], avant[c], champs[c]);
+      if (!possede(champs, c)) return;
+      out[c] = [avant[c]].concat(partisDe(attente, c)).reduce(function (base, depart) { return fusionnerObjets(base, depart, champs[c]); }, ligne && ligne[c]);
     });
     return champsEcrits(out);
   }
+  function partisDe(attente, c) {
+    var p = estObjet(attente) && estObjet(attente[PARTIS]) ? attente[PARTIS][c] : null;
+    return Array.isArray(p) ? p : [];
+  }
+  // L'attente, au moment où `champs` part : ses colonnes par clé s'y notent, une fois par valeur, jusqu'à la réponse du serveur (`retirerEnvoyes`).
+  function noterLeDepart(attente, champs) {
+    if (!estObjet(attente)) return attente;
+    var out = Object.assign({}, attente);
+    COLONNES_PAR_CLE.forEach(function (c) {
+      if (!possede(champs, c) || partisDe(attente, c).some(function (v) { return memeValeur(v, champs[c]); })) return;
+      out[PARTIS] = Object.assign({}, out[PARTIS]);
+      out[PARTIS][c] = partisDe(attente, c).concat([champs[c]]);
+    });
+    return out;
+  }
+  // « ANNULER » D'UNE CARTE : les réponses de MAINTENANT, moins ce que ce geste-là avait changé (`avant` et `apres` : les réponses juste avant et juste
+  // après lui). Remettre toutes les réponses d'avant effaçait en silence celle donnée entre-temps à une autre carte.
+  function reponsesSansLeGeste(maintenant, avant, apres) { return fusionnerObjets(maintenant, apres, avant); }
   // `profilAvant` : la ligne locale telle qu'elle était avant ce geste.
   function fusionnerEnAttente(attente, champs, profilAvant) {
     if (attente === true) return true;
@@ -1364,13 +1392,14 @@
     if (!attente || typeof attente !== 'object') return false;
     var e = envoyes || {}, out = {};
     Object.keys(attente).forEach(function (c) {
-      if (c === AVANT) return;
+      if (c === AVANT || c === PARTIS) return;
       if (possede(e, c) && memeValeur(attente[c], e[c])) return;
       out[c] = attente[c];
       if (COLONNES_PAR_CLE.indexOf(c) < 0) return;
       // Ce qui vient de partir est l'état d'avant du geste qui reste.
       var avant = possede(e, c) ? (estObjet(e[c]) ? e[c] : {}) : attente[AVANT] && attente[AVANT][c];
       if (avant) { out[AVANT] = out[AVANT] || {}; out[AVANT][c] = avant; }
+      if (!possede(e, c) && partisDe(attente, c).length) { out[PARTIS] = out[PARTIS] || {}; out[PARTIS][c] = partisDe(attente, c); }
     });
     return Object.keys(out).length ? out : false;
   }
@@ -3183,7 +3212,7 @@
     accesALIA: accesALIA, champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, reglagesExercicesValides: reglagesExercicesValides, reglageDeLExercice: reglageDeLExercice, winterArcValide: winterArcValide, winterArcDe: winterArcDe, bilanCorpsValide: bilanCorpsValide, bilanCorpsDe: bilanCorpsDe,
     WINTER_ARC_MOUVEMENTS_MAX: WINTER_ARC_MOUVEMENTS_MAX, WINTER_ARC_PHRASE_MAX: WINTER_ARC_PHRASE_MAX,
     // 116 — ce qui attend d'être envoyé : les colonnes des gestes, fusionnées (audit du 16/10/2026).
-    fusionnerEnAttente: fusionnerEnAttente, fusionnerParCle: fusionnerParCle, aFusionner: aFusionner, champsEnAttente: champsEnAttente, retirerEnvoyes: retirerEnvoyes,
+    fusionnerEnAttente: fusionnerEnAttente, fusionnerParCle: fusionnerParCle, noterLeDepart: noterLeDepart, reponsesSansLeGeste: reponsesSansLeGeste, aFusionner: aFusionner, champsEnAttente: champsEnAttente, retirerEnvoyes: retirerEnvoyes,
     lireEnAttente: lireEnAttente,
     estRefusDefinitif: estRefusDefinitif, phraseRefusProfil: phraseRefusProfil,
     jeuActif: jeuActif,

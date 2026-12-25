@@ -42,7 +42,7 @@ var Escale = (function () {
   // ── les notes ── une par camp, du côté où le chemin n'est pas ; celles qui se toucheraient ne restent pas affichées après leur tour
   var PETITE = 37, GRANDE = 62;
   // les grands textes de l'arrivée : le total ; sous lui, le reste, puis ce que fait la montagne
-  var GRANDS = [{ dit: S.dit, y: 335, taille: 216, police: '800 $px "Barlow Condensed"', quand: ARRIVE }, { dit: S.suite, y: 404, taille: 46, police: '500 $px Barlow', quand: ARRIVE + .9 }, { dit: S.sommet.dit, y: S.suite ? 474 : 414, taille: 50, police: '600 $px Barlow', quand: ARRIVE + 1.8, couleur: '#ffbe63' }];
+  var GRANDS = [{ dit: S.dit, y: 335, taille: 216, police: '800 $px "Barlow Condensed"', quand: ARRIVE }, { dit: S.suite, y: 404, taille: 46, police: '500 $px Barlow', quand: ARRIVE + .9 }, { dit: S.sommet.dit, y: S.suite ? 474 : 414, taille: 50, police: '600 $px Barlow', quand: ARRIVE + 1.8, couleur: '#ffe3b0' }];
   function ranger() {
     // la place des grands textes de l'arrivée, dans la page la plus courte (1920), et 30 de plus : la caméra respire encore un peu
     var prises = []; GRANDS.forEach(function (x) { if (!x.dit) return; g.font = x.police.replace('$', x.taille); var l = Math.min(950, g.measureText(x.dit).width) / 2; prises.push([540 - l, x.y - x.taille - 1920, 540 + l, x.y + x.taille * .3 + 30 - 1920, TOURS]); });
@@ -61,7 +61,7 @@ var Escale = (function () {
   }
   function mot(texte, x, y, taille, police, alpha, ou, couleur) {
     if (!texte || alpha < .004) return; g.globalAlpha = alpha; g.textAlign = ou || 'center'; g.font = police.replace('$', taille); if (!ou) { var l = g.measureText(texte).width; if (l > 950) g.font = police.replace('$', taille * 950 / l); }
-    g.fillStyle = couleur || '#fff'; g.shadowColor = 'rgba(4,8,20,.75)'; g.shadowBlur = Math.max(9, taille * .12) * W / 1080; g.fillText(texte, x, y); g.shadowBlur = 0;
+    g.fillStyle = couleur || '#fff'; g.shadowColor = 'rgba(4,8,20,.75)'; g.shadowBlur = Math.max(couleur ? 20 : 9, taille * .12) * W / 1080; g.fillText(texte, x, y); g.shadowBlur = 0;
   }
 
   // ── l'image ──

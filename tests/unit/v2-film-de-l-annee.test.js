@@ -131,7 +131,7 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
   test('le cardio du film est celui que la personne a fait : sa machine si le film la dessine, jamais la machine d’un autre', () => {
     const dessin = (slug, seul) => Film.faits(F.vue({ salleCharge: null }, { cardio: 90, cardioDeTete: { slug, nom: slug, seul } })).cardio;
     expect(['tapis_roulant', 'marche_inclinee_tapis', 'velo_machine', 'randonnee', 'natation', 'exercice_inconnu'].map((s) => dessin(s, true).dessin)).toEqual(['tapis', 'tapis', 'velo', '', '', '']);
-    expect(dessin('natation', false)).toMatchObject({ minutes: 90, nom: 'natation', seul: false });
+    expect(dessin('natation', false)).toMatchObject({ minutes: 90, nom: 'Natation', seul: false });
   });
   test('une lumière du cardio : dix minutes, une demi-heure, une heure, puis des heures entières', () => {
     const pas = (cardio) => Film.faits(F.vue({ salleCharge: null }, { cardio, cardioDeTete: { slug: 'tapis_roulant', nom: 'Tapis', seul: true } })).cardio.pas;

@@ -69,9 +69,12 @@ function scriptNavigateur(ms) {
       return a.length ? new Vrai(...a) : new Vrai(Vrai.now() + d);
     }
     D.prototype = Vrai.prototype;
-    D.now = () => Vrai.now() + d;
-    D.parse = Vrai.parse;
-    D.UTC = Vrai.UTC;
+    // NON ÉNUMÉRABLES, comme sur la vraie `Date` (25/12/2026) : `page.clock` recopie sur sa propre horloge les propriétés énumérables de celle-ci. Écrit
+    // `D.now = …`, l'ancien `now` revenait par-dessus : après `setSystemTime`, `new Date()` disait le bon jour et `Date.now()` celui du décor.
+    const fixe = (nom, value) => Object.defineProperty(D, nom, { value, writable: true, configurable: true, enumerable: false });
+    fixe('now', () => Vrai.now() + d);
+    fixe('parse', Vrai.parse);
+    fixe('UTC', Vrai.UTC);
     // eslint-disable-next-line no-global-assign
     self.Date = D;
   }.toString() + ')(' + Number(ms || 0) + ')';

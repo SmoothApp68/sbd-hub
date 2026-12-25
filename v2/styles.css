@@ -300,6 +300,8 @@ button{font-family:inherit;cursor:pointer}
 }
 .discret:active{border-color:var(--texte-2);color:var(--texte)}
 
+.btn-ajouter{min-width:44px;min-height:44px;padding:0;font-size:22px;line-height:1;color:var(--texte)}
+
 /* ── Formulaire de connexion ──────────────────────────────────────────── */
 .carte{background:var(--panneau);border-radius:var(--r-grand);padding:16px}
 #exos-routine{margin-top:var(--e3)}   /* la carte « Nom » ne touche plus le premier exercice */
@@ -1415,7 +1417,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .reculs-pastilles{margin-top:10px}
 .reculs-pastilles-rangee{display:flex;gap:8px;margin-top:8px}
 .reculs-pastille,.carte-escalier .reculs-pastille{min-width:56px;min-height:44px;padding:0 16px;border-radius:var(--r-bouton);font:inherit;font-size:16px;font-weight:620;background:transparent;color:var(--texte);border:1px solid var(--trait)}
-.reculs-pastille.active,.carte-escalier .reculs-pastille.active{background:var(--accent-fond);border-color:var(--accent);color:var(--texte)}
+.effort-bloc .effort-choix.active,.reculs-pastille.active,.carte-escalier .reculs-pastille.active{background:var(--accent-fond);border-color:var(--accent);color:var(--texte)}
 .reculs-choix-liste{list-style:none;margin:8px 0 0;padding:0}
 .reculs-choix-ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--trait)}
 .reculs-choix-ligne:first-child{border-top:0}
@@ -1729,11 +1731,12 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 
 /* Une entrée de menu est une ligne ; une action principale posée dans le menu reste un bouton (`:where` : la règle garde
    le poids d'une classe et d'un élément, les variantes qui suivent la dominent toujours). */
-.feuille-menu button:where(:not(.principal)){width:100%;text-align:left;padding:13px var(--e2);
+.feuille-menu button:where(:not(.principal)){width:100%;text-align:left;padding:13px var(--e2);min-height:44px;
   background:transparent;border:none;border-top:1px solid var(--filet);
   color:var(--texte);font-size:13px;font-weight:400;line-height:normal;font-family:inherit}
 .feuille-menu .principal{margin-bottom:var(--e2)}
 /* Une longue feuille à accepter (un programme construit, les séances retrouvées) : ses deux boutons restent sous le pouce. */
+.feuille-menu.pied-colle button,.feuille-menu.prop-menu button{min-height:44px}
 .feuille-menu.pied-colle{position:sticky;bottom:0;z-index:1;margin-top:var(--e3);padding-top:var(--e2);background:var(--panneau);
   border-top:1px solid var(--trait);box-shadow:0 var(--e4) 0 var(--panneau)}
 .feuille-menu button.sel{color:var(--texte);font-weight:700}
@@ -1771,6 +1774,18 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .feuille-menu.machine-prise + .feuille-menu.machine-prise{margin-top:var(--e2)}
 /* 24/12/2026 — « Séance libre » : le nom d'un choix se lit comme un titre ; en séance, la ligne du coach qui se tait. */
 .seance-libre .choix-mp .mp-titre{font-size:15px;font-weight:600}
+/* 25/12/2026 — « Le coach te propose une séance » : les choix du jour, puis la séance (le pied reste sous le pouce). */
+.prop-titre{margin:var(--e3) 0 var(--e1);font-size:13px;font-weight:600;color:var(--texte-2)}
+.prop-aide{margin:0;font-size:13px;line-height:1.4;color:var(--texte-2)}
+.prop-fait{margin-top:var(--e2)}
+.puce-exo[role="radio"][aria-checked="true"]{border-color:var(--accent);font-weight:700}
+.puce-conseil{display:block;font-size:12px;color:var(--accent)}
+.prop-barres{margin-top:var(--e2);padding:var(--e2) var(--e3);background:var(--panneau-2);border:1px solid var(--trait);border-radius:var(--r-petit)}
+.prop-lien{min-height:44px;padding:0;background:none;border:0;color:var(--texte);font:500 14px var(--pile);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.prop-ligne{width:100%;background:none;border:0;border-bottom:1px solid var(--trait);color:var(--texte);font-family:inherit;text-align:left;cursor:pointer}
+.prop-ligne small{display:block;color:var(--texte-2);font-size:12px;font-weight:400}
+.prop-outils{display:flex;gap:var(--e2);padding:var(--e2) 0;border-bottom:1px solid var(--trait)}
+.prop-outils .discret{flex:1;min-height:44px;margin:0}
 .coach-se-tait:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:var(--e2);margin:0 0 var(--e2);font-size:13px;color:var(--texte-2)}
 .coach-se-tait .discret{min-height:44px;width:auto;margin:0;flex:0 0 auto}
 
@@ -2331,20 +2346,24 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
   padding:var(--e2) var(--e2);min-width:44px;min-height:44px;cursor:pointer}
 .dossier-badge{background:none;border:0;padding:var(--e3) 2px var(--e1);color:var(--accent);font:inherit;
   font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
-.programme-dossier{margin:0 0 var(--e2)}
-.programme-creer{width:100%;text-align:left}
 .carte-fin-bloc{padding:10px 12px;border:1px dashed var(--trait);border-radius:var(--r-grand);margin:0 0 var(--e3)}
 ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1.5;color:var(--texte-2)}
 .carte-fin-bloc .cfb-titre{margin:0;font-weight:600;line-height:1.35}
-.carte-fin-bloc .cfb-entete{margin:8px 0 2px;font-weight:700;font-size:14px}
-.carte-fin-bloc .cfb-ligne{display:flex;justify-content:space-between;gap:var(--e2);padding:6px 2px;
+.carte-fin-bloc .cfb-entete,.effort-bloc .cfb-entete{margin:8px 0 2px;font-weight:700;font-size:14px}
+.carte-fin-bloc .cfb-ligne,.effort-bloc .cfb-ligne{display:flex;justify-content:space-between;gap:var(--e2);padding:6px 2px;
   border-bottom:1px solid var(--trait);font-size:14px}
-.carte-fin-bloc .cfb-nom{flex:1;min-width:0;overflow-wrap:anywhere}
-.carte-fin-bloc .cfb-valeur{color:var(--texte-2);text-align:right;max-width:62%}
-.carte-fin-bloc .cfb-paris{margin:8px 0 0;color:var(--texte-2);font-size:13px;line-height:1.4}
+.carte-fin-bloc .cfb-nom,.effort-bloc .cfb-nom{flex:1;min-width:0;overflow-wrap:anywhere}
+.carte-fin-bloc .cfb-valeur,.effort-bloc .cfb-valeur{color:var(--texte-2);text-align:right;max-width:62%}
+.carte-fin-bloc .cfb-paris,.effort-bloc .cfb-paris{margin:8px 0 0;color:var(--texte-2);font-size:13px;line-height:1.4}
 .carte-fin-bloc .cfb-suivant{margin:8px 0 0;font-size:14px;line-height:1.45}
 .carte-fin-bloc .cfb-gestes{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .carte-fin-bloc button{width:100%;min-height:44px;padding:0 14px;border-radius:var(--r-bouton);font:inherit;font-size:15px;font-weight:620}
+.carte-fin-bloc .cfb-avant{display:block;font-size:13px}
+.effort-bloc{margin:0 0 var(--e3)}
+.effort-bloc .effort-choix,.carte-fin-bloc .effort-choix{display:block;width:100%;min-height:44px;margin:6px 0 0;padding:8px 12px;border:1px solid var(--trait);border-radius:var(--r-bouton);
+  background:transparent;color:var(--texte);font:inherit;font-size:14px;text-align:left}
+.effort-choix b,.effort-choix span{display:block}
+.effort-choix span{color:var(--texte-2);font-size:13px;line-height:1.4}
 .carte-fin-bloc .cfb-commencer{background:var(--accent);color:var(--sur-accent);border:0}
 .carte-fin-bloc .cfb-ajuster,.carte-fin-bloc .cfb-arreter{background:transparent;color:var(--texte);border:1px solid var(--trait)}
 .carte-fin-bloc .cfb-petits{background:transparent;color:var(--texte-2);border:0;text-align:left;padding:0 2px}
@@ -2475,7 +2494,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 /* 12/12/2026 — Winter Arc : le départ du contrat, un fait par ligne ; la phrase est celle de la personne. */
 .bloc-winter .bloc-gris{color:var(--texte-3,var(--texte-2));margin-top:var(--e1,4px)}
 .bloc-winter .winter-ligne{display:flex;justify-content:space-between;gap:var(--e3)}
-.bloc-winter .winter-v{color:var(--texte)}
+.bloc-winter .winter-v{color:var(--texte);white-space:nowrap}
 .bloc-winter .winter-phrase{margin-top:var(--e2);font-style:italic}
 .bloc-winter .principal{display:block;width:100%;margin-top:var(--e3)}
 /* 173 — le mois : le chiffre en héros (Condensed 38 px pour le premier, 26 px pour les suivants). */
@@ -2652,6 +2671,27 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .q-lc-fl{color:var(--texte-3);font-size:15px;line-height:1}
 .q-bas{padding:var(--e3) 0 var(--e4);border-top:1px solid var(--trait)}
 .q-bas .principal{margin-top:0;height:50px;font-size:16px}
+.q-corps .q-puces + .q-puces{margin-top:var(--e2)}
+/* les onglets sont cachés ici : leur place en bas aussi, sinon l'écran défile dans le vide */
+.tel:has(> #vue-questionnaire:not([hidden])){padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px))}
+body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le toucher destiné au précédent (`attendreUnNouveauToucher`) */
+.q-bas.collant{position:sticky;bottom:0;z-index:4;background:var(--fond)}
+.q-blocs{flex:1;display:flex;gap:12px}
+.q-bloc{flex:1;display:flex;gap:4px}
+.q-bloc i{flex:1;height:4px;border-radius:9px;background:var(--panneau-2)}
+.q-bloc i.fait{background:var(--accent)}
+.q-geste{margin-top:var(--e2)}
+.q-geste-note{margin:0;text-align:center}
+.q-date{margin-top:var(--e3)}
+.q-date-cases{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:var(--e2)}
+.q-date .q-champ-in{width:100%;min-height:48px;text-align:center}
+.q-date .q-err{min-height:1.4em;margin:var(--e1) 0}
+/* clavier ouvert, le gros bouton collé en bas ne cache ni la case en cours ni sa phrase */
+.q-date .q-champ-in{scroll-margin-bottom:120px}
+.q-date .q-err{scroll-margin-bottom:96px}
+.q-carte{background:var(--panneau);border-radius:14px;padding:var(--e4)}
+.q-carte-tete,.q-carte-sous{color:var(--texte-2);font-size:14px;font-weight:600}
+.q-carte-titre{font-family:var(--pile-c);font-size:28px;font-weight:700;line-height:1.1;margin:var(--e1) 0}
 .q-passer{display:block;width:100%;min-height:44px;background:none;border:0;color:var(--texte-2);font-size:14px;text-decoration:underline}
 
 /* ── Le jeu (64B, JEU-V1 §9.6, maquette `maquette-jeu-v6.html`) ───────────────
@@ -2978,6 +3018,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .s-centre{text-align:center}
 .s-lien{cursor:pointer}
 .s-btn{border:0;border-radius:12px;padding:8px 12px;font:600 13px/1.2 var(--pile);cursor:pointer;min-height:36px}
+.s-trouver{display:block;margin:var(--e2) auto var(--e3);min-height:44px}
 .s-btn:disabled{opacity:.65;cursor:default}   /* éteint comme `.principal:disabled` */
 .s-b1{background:var(--texte);color:var(--fond)}
 .s-b2{background:var(--panneau-2);color:var(--texte)}
@@ -3836,7 +3877,7 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
 .activite-sport{display:block;margin-bottom:var(--e3)}
 .activite-ajout{margin-top:var(--e2)}
 /* 225 : cibles tactiles de la feuille d'activité et de la carte de la veille */
-.activite-sport ~ .q-puces .q-puce,#feuille-contenu .q-puces .q-puce{min-height:44px}
+.activite-sport ~ .q-puces .q-puce,#feuille-contenu .q-puces .q-puce,#questionnaire-corps .q-puces .q-puce{min-height:44px}
 .carte-veille .pc-ajouter,.carte-veille .pc-refuser,.proposition-veille button{min-height:44px}
 .carte-veille-reprise{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .carte-veille-reprise .veille-reprise-texte{margin:0;flex:1 1 auto;min-width:0}

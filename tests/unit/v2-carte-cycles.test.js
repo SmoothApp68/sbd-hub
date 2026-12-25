@@ -110,7 +110,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['reponsesDesCartes', 'testDesCartes', 'jourDuJour', 'routinesDuDossier', 'exercicesDuDossier', 'nomsDuCatalogue', 'carteCyclesDuProfil', 'rendreCarteCycles', 'reporterLaCarteCycles'];
+const FONCTIONS = ['semainesDuPremierBloc', 'reponsesDesCartes', 'testDesCartes', 'jourDuJour', 'routinesDuDossier', 'exercicesDuDossier', 'nomsDuCatalogue', 'carteCyclesDuProfil', 'rendreCarteCycles', 'reporterLaCarteCycles'];
 
 // L'horloge de l'app : figée sur NOW (le code appelle `new Date()` sans argument).
 class DateFigee extends Date {
@@ -152,7 +152,7 @@ function bac(m, options) {
   const journal = { poses: [], programmes: [], rendus: [] };
   const noeud = { hidden: true };
   const ctx = {
-    Profil, Generateur, Moteur, Routines, Modele,
+    Profil, Generateur, Moteur, Routines, Modele, Reco: require('../../v2/js/reco.js'),
     faits: Faits.creer(),
     profil: m.profil, routines: m.routines,
     local: { blocs: m.blocs },

@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "bloc-une-seule-lecture",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "if (cles.length < 2) return [{ zone: null, seances: l }];",
+  "nouveau": "if (cles.length < 9) return [{ zone: null, seances: l }];",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-programme-de-ceux-qui-s-entrainent.test.js"
+  ]
+ },
+ {
+  "nom": "refaire-oublie-le-nouveau-but",
+  "fichier": "v2/js/app.js",
+  "ancien": "(!garder && (nouveauBut || (",
+  "nouveau": "(!garder && ((",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-programme-construit-apercu.test.js"
+  ]
+ },
+ {
+  "nom": "cartes-repondues-sans-place",
+  "fichier": "v2/js/generateur.js",
+  "ancien": "VARIATION_PAR_BLOC - slugs.length",
+  "nouveau": "VARIATION_PAR_BLOC",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-variation-bloc.test.js"
+  ]
+ }
+]

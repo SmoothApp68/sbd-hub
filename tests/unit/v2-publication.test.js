@@ -34,7 +34,7 @@ const DOSSIERS = {
   // Winter Arc (12/12/2026) : un document-écran sans WebGL, `texte` (23/12/2026 : lu aussi par les reps enchaînées).
   // (`iframe.srcdoc` bâti par `bilan3d.js` ; aucun style en ligne, la CSP les refuse). Des noms EXACTS, chargés à la demande à l'ouverture
   // de la story de l'année, jamais dans la coquille du service worker.
-  bilan: /^((autocar|avion|cheval|elephant|hippo|loco|tram|voiture)\.glb|(tonnes|muscle|avance|medailles|charge|plaque|texte|poids|mensurations)\.css)$/,
+  bilan: /^((ariane|autocar|avion|cheval|elephant|hippo|loco|tgv|tram|voiture)\.glb|(tonnes|muscle|avance|medailles|charge|plaque|texte|poids|mensurations)\.css)$/,
   // 271 — les animations du mouvement : le corps (Z-Anatomy adapté, CC BY-SA 4.0) et un JSON par slug du catalogue
   // (`THMouvement.CATALOGUE`, garde dans v2-mouvement.test.js : ni fichier orphelin, ni slug sans fichier).
   mouvements: /^(corps-glb|[a-z0-9]+(_[a-z0-9]+)*(--[a-z0-9]+(_[a-z0-9]+)*)?)\.json$/,
@@ -49,7 +49,7 @@ const DOSSIERS = {
   filmer: /^(index\.html|filmer\.(css|js)|placements\.js|lecture\.js|vision\.mjs|moteur\.(js|wasm)|modele\.task|LICENSE-mediapipe\.txt)$/,
   // 24/12/2026 — le film de l'année : ses scènes, sa statue (homme, femme) et sa feuille de style. Des noms EXACTS, chargés à la demande par
   // `annee-film.js` dans un document à part, jamais dans la coquille du service worker.
-  annee: /^((formes|objets|film|barres|heros|son|masse|masse-son|ascension(-decor|-son)?|montage|figure(-homme|-femme)?|avion|locomotive|statue-(homme|femme)|depart|lecteur|ecran-(ouverture|tonnes|muscle|avance|pile|medailles|charge|plaque))\.js|film\.css|nuages\.webp)$/,
+  annee: /^((formes|objets|film|barres|heros|son|masse|masse-son|hiver|hiver-decor|hiver-son|ascension(-decor|-son)?|escale(-montagne|-route|-lac|-son)?|sommets|montage|figure(-homme|-femme)?|avion|locomotive|tgv|ariane|statue-(homme|femme)|depart|lecteur|ecran-(ouverture|tonnes|muscle|avance|pile|medailles|charge|plaque))\.js|film\.css|(nuages|sommet-[a-z]+)\.webp)$/,
   // 24/12/2026 — l'annuaire des salles : la liste officielle (Data ES, Licence Ouverte 2.0), chargée quand on ouvre « Ta salle », jamais dans la coquille.
   // Fabriquée par `v2-atelier/outils/salles-officielles.js`.
   salles: /^france\.json$/,

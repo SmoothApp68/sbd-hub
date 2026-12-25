@@ -44,15 +44,8 @@ describe('A — reserveVisee et reserveAffichee', () => {
     expect(M.reserveVisee({ zone: 'hypertrophie', role: 'ligne', grosse: -1 })).toBe(0);
     ['lourd', 'mix', 'hypertrophie', 'series_longues'].forEach((z) => expect(M.reserveVisee({ zone: z, role: 'ligne', grosse: -1 })).toBeGreaterThanOrEqual(0));
   });
-  test('la rampe s’additionne : UN total par ligne (table + rampe - 1), jamais sous 0, jamais au-dessus de 3', () => {
-    const table = { mix: 2, hypertrophie: 1 };
-    [0, 1, 2, 9].forEach((d) => ['mix', 'hypertrophie'].forEach((z) => {
-      const avec = M.reserveVisee({ zone: z, role: 'ligne', decalage: d, grosse: -1 });
-      expect(avec).toBe(Math.min(3, Math.max(0, table[z] + d - 1)));
-    }));
-    expect(M.reserveVisee({ zone: 'mix', role: 'ligne', decalage: 1, grosse: -1 })).toBe(2);   // 2 + 1 - 1
-    expect(M.reserveVisee({ zone: 'mix', role: 'ligne', decalage: 2, grosse: -1 })).toBe(3);   // 2 + 2 - 1
-    expect(M.reserveVisee({ zone: 'lourd', role: 'ligne', decalage: 2, grosse: -1 })).toBe(1);   // jamais de rampe en Lourd
+  test('l’effort monte sur le bloc : la réserve de la semaine remplace la table ET la pastille, jamais les deux à la fois', () => {
+    [3, 2, 1].forEach((m) => expect(M.reserveVisee({ zone: 'mix', role: 'ligne', montee: m, grosse: -1 })).toBe(m));
   });
   test('la reprise longue reste au plancher sans l’écart', () => {
     expect(M.reserveAffichee({ zone: 'lourd', role: 'ligne', repriseLongue: true, grosse: -1 })).toBe(M.reserveAffichee({ zone: 'lourd', role: 'ligne', repriseLongue: true }));
@@ -283,29 +276,6 @@ describe('F — le plan', () => {
     const e = entrees(1); e.seance.edition = true;
     const s = entrees(2); s.seance.edition = true;
     expect(JSON.stringify(plan(e))).toBe(JSON.stringify(plan(s)));
-  });
-  test('la rampe de l’effort au fil du bloc s’additionne : UN total par semaine (Mix 2 + rampe, moins 1), jamais sous 0, plafonné 3, invariants muets', () => {
-    const bloc = { id: 'b1', statut: 'en_cours', zone: 'mix', debut: '2026-12-14', semaines: 5, decharge: true };
-    const pop = { objectif: 'muscle', plus65: false, debutant: false };
-    const attendus = [[0, 2], [7, 1], [14, 1], [21, 0]];   // la rampe 4 semaines de travail : +2, +1, +1, 0
-    attendus.forEach(([jours, d]) => {
-      const debut = new Date(Date.parse('2026-12-14T10:00:00Z') + jours * 86400000).toISOString();
-      const ex = (choix) => {
-        const e = entrees(choix, { consignes: { bc: { consigne: Object.assign({}, CONSIGNE, { zone: 'mix' }), contexte: { cran: 137.5, haut: null } } } });
-        e.seance.debut = debut;
-        e.programme.blocs = [bloc];
-        e.programme.effort = { reponses: { effort_b1: { r: 'monter', le: '2026-12-14' } }, population: pop };
-        return e;
-      };
-      const sans = plan(ex(2));
-      expect(sans.decalage).toBe(d);
-      expect(sans.exercices[0].reserveVisee).toBe(Math.min(3, 2 + d));
-      const e1 = ex(1);
-      const avec = plan(e1);
-      expect(avec.exercices[0].reserveVisee).toBe(Math.min(3, Math.max(0, 2 + d - 1)));
-      expect(avec.exercices[0].grosse).toBe(-1);
-      expect(T.verifierPlan(avec, e1, null).erreurs).toEqual([]);
-    });
   });
   test('le vérificateur I56 voit une visée qui ignore le choix', () => {
     const e = entrees(1);

@@ -12,13 +12,15 @@ require('../../v2/js/bilan.js');
 const FINE = ' ';
 function sommaire(mois, zones) {
   const cible = document.createElement('div');
-  window.THRendu.rendreSommaire(cible, {
+  const vue = {
     mois: Object.assign({ titre: 'Septembre', kg: 13000, reps: 40, records: 14, surChoix: () => {} }, mois || {}),
     records: { dernier: null, surChoix: null },
     volume: { quand: '19-25 oct.', zones: zones || [{ libelle: 'Pectoraux', series: 12 }], surChoix: () => {} },
     poids: { resume: null, surChoix: () => {} },
     exercices: { quand: '0 exercice', lignes: [] }
-  });
+  };
+  window.THRendu.rendreSommaire(cible.appendChild(document.createElement('div')), vue);
+  window.THRendu.rendreBilans(cible.appendChild(document.createElement('div')), Object.assign({ parcours: {}, revueDesBlocs: [] }, vue));   // le mois est dans « Bilans » (25/12/2026)
   return cible;
 }
 

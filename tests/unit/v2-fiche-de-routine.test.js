@@ -90,9 +90,57 @@ describe('la fiche', () => {
   });
 });
 
+// 24/12/2026 — ce qui était en boutons permanents se range : le « ＋ » de l'en-tête, le « ⋯ » du dossier.
+describe('Programme : le « ＋ » et le menu du dossier', () => {
+  const Moteur = require('../../v2/js/moteur.js'), Profil = require('../../v2/js/profil.js');
+  function ouvrir(nom, arg, vrais) {
+    document.body.innerHTML = '<div id="feuille-seance"><div id="feuille-contenu"></div></div>';
+    const gestes = [], note = (x) => () => { gestes.push(x); };
+    bac(Object.assign({ Object, Rendu, Moteur, Profil, Routines: require('../../v2/js/routines.js'), $: (id) => document.getElementById(id), routines: [], profil: {},
+      local: { exercices: [], seances: [] }, fermerVoile: note('ferme'), ouvrirVoile: () => {}, ouvrirRoutine: (id) => gestes.push('routine ' + id), ouvrirActivite: note('activité'),
+      ouvrirSeancesQuiReviennent: note('retrouver'), ouvrirReorganisation: note('ranger'), ouvrirProgramme: (d, x) => gestes.push('programme ' + d + ' ' + x),
+      ouvrirRenommerDossier: (d) => gestes.push('nom ' + d), blocEnMonteeDuDossier: () => null, ouvrirEffortDuBloc: (d) => gestes.push('effort ' + d), programmeDuDossier: () => ({}), ligneFormatDeSemaine: () => null }, vrais), [nom])[nom](arg);
+    const boutons = [...document.querySelectorAll('.feuille-menu button')];
+    return { textes: boutons.map((b) => b.textContent), gestes, toucher: (t) => boutons.filter((b) => b.textContent === t)[0].click() };
+  }
+  const deux = [Object.assign(ROUTINE(), { id: 'a', nom: 'A' }), Object.assign(ROUTINE(), { id: 'b', nom: 'B' })];
+  test('« ＋ » : tout ce qui s’ajoute, puis ranger ; chaque geste ferme la feuille d’abord', () => {
+    const f = ouvrir('ouvrirAjouterAuProgramme', undefined, { routines: deux, local: { seances: [{ id: 's' }] } });
+    expect(f.textes).toEqual(['Nouvelle routine', 'Ajouter une activité', 'Retrouver tes séances qui reviennent', 'Ranger tes routines']);
+    f.textes.forEach(f.toucher);
+    expect(f.gestes).toEqual(['ferme', 'routine null', 'ferme', 'activité', 'ferme', 'retrouver', 'ferme', 'ranger']);
+  });
+  test('« ＋ » sans séance faite ni deuxième routine : rien à retrouver, rien à ranger', () => {
+    expect(ouvrir('ouvrirAjouterAuProgramme', undefined, { routines: deux.slice(1) }).textes).toEqual(['Nouvelle routine', 'Ajouter une activité']);
+  });
+  test('« ⋯ » d’un dossier sans cycle : en faire un programme ; avec un cycle ou en carnet : son nom seulement', () => {
+    const f = ouvrir('ouvrirMenuDossier', 'Sèche', { programmeDuDossier: () => ({ creer: true }) });
+    expect(f.textes).toEqual(['Faire de ce dossier un programme', 'Renommer le dossier', 'Annuler']);
+    f.textes.forEach(f.toucher);
+    expect(f.gestes).toEqual(['programme Sèche null', 'nom Sèche', 'ferme']);
+    expect(ouvrir('ouvrirMenuDossier', 'Sèche', { programmeDuDossier: () => ({ badge: 'Bloc Mix' }) }).textes).toEqual(['Renommer le dossier', 'Annuler']);
+    expect(ouvrir('ouvrirMenuDossier', 'Sèche', {}).textes).toEqual(['Renommer le dossier', 'Annuler']);
+  });
+  test('« Effort du bloc » : seulement tant que la montée du bloc en cours n’est pas finie', () => {
+    const f = ouvrir('ouvrirMenuDossier', 'Force', { blocEnMonteeDuDossier: () => ({ id: 'b1' }) });
+    expect(f.textes).toEqual(['Effort du bloc', 'Renommer le dossier', 'Annuler']);
+    f.toucher('Effort du bloc');
+    expect(f.gestes).toEqual(['effort Force']);
+  });
+  test('« Format de la semaine » : seulement sur le dossier que le coach a construit, et c’est la ligne du Profil', () => {
+    const faits = [], vrais = { profil: { programme_construit_dossier: 'Mon programme' }, ligneFormatDeSemaine: () => ({ libelle: 'Format de la semaine', surChoix: () => faits.push('format') }) };
+    const f = ouvrir('ouvrirMenuDossier', 'Mon programme', vrais);
+    expect(f.textes).toEqual(['Format de la semaine', 'Renommer le dossier', 'Annuler']);
+    f.toucher('Format de la semaine');
+    expect(f.gestes).toEqual(['ferme']);          // la feuille du format refuse de s'ouvrir par-dessus une autre
+    expect(faits).toEqual(['format']);
+    expect(ouvrir('ouvrirMenuDossier', 'Sèche', vrais).textes).toEqual(['Renommer le dossier', 'Annuler']);
+  });
+});
+
 describe('Programme pendant une séance se consulte', () => {
   function saisie(seance, adresse) {
-    document.body.innerHTML = '<section id="vue-saisie"><button id="btn-nouvelle-routine"></button><div id="liste-routines"></div></section>';
+    document.body.innerHTML = '<section id="vue-saisie"><button id="btn-ajouter-programme"></button><div id="liste-routines"></div></section>';
     const appels = [];
     bac({ Object, racine: { location: { pathname: adresse || '/saisie' } }, rendreSeance: () => appels.push('seance'), seance, routines: [ROUTINE()], Routeur, etatRoutines: { code: 'ok' }, Rendu, doc: document, Routines: require('../../v2/js/routines.js'),
       $: (id) => document.getElementById(id), modeModifier: false, ecranCourant: 'saisie', local: { exercices: [], seances: [] }, dossiersReplies: {},

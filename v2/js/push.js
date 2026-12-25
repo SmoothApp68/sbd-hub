@@ -54,7 +54,8 @@
   async function abonnementActuel(env) {
     if (!gere(env)) return null;
     try {
-      var reg = await env.serviceWorker.ready;
+      var reg = await env.serviceWorker.getRegistration();   // `ready` n'aboutit jamais sans service worker : « Quitter » l'attendait
+      if (!reg) return null;
       var sub = await reg.pushManager.getSubscription();
       return sub ? lireAbonnement(sub) : null;
     } catch (e) { return null; }
@@ -63,7 +64,8 @@
   async function desabonner(env) {
     if (!gere(env)) return null;
     try {
-      var reg = await env.serviceWorker.ready;
+      var reg = await env.serviceWorker.getRegistration();   // `ready` n'aboutit jamais sans service worker : « Quitter » l'attendait
+      if (!reg) return null;
       var sub = await reg.pushManager.getSubscription();
       if (!sub) return null;
       var endpoint = sub.endpoint;

@@ -328,7 +328,8 @@
     if (!r.remede && routines.length < 6) essayer('seance', { jours: routines.length + 1 }, {});
     return r;
   }
-  function construireLeProgramme(catalogue, entree, ctx) { return construireAvecFaits(catalogue, entree, ctx).routines; }
+  // Les séances seules : les remèdes (`repereBas`, `reglageSansEffet`) ne sont que des phrases de l'aperçu, et chacun reconstruit la semaine. Personne ne les lit ici : rien à essayer.
+  function construireLeProgramme(catalogue, entree, ctx) { return construireAvecFaits(catalogue, entree, Object.assign({}, ctx, { sansRemede: true })).routines; }
 
   // Les groupes qui comptaient au moins `PLANCHER_DE_SERIES` avant la coupe et n'y sont plus après.
   function sousLeRepere(routines, catalogue) {
@@ -361,7 +362,7 @@
   // le premier qui tient est le remède. L'aperçu les joue un par un, entre deux dessins : il ne fige pas.
   function remedesAEssayer(catalogue, entree, ctx) {
     var jours = Number(entree.jours) + 1, batir = function (e, c) {
-      return construireLeProgramme(catalogue, Object.assign({}, entree, e), Object.assign({}, ctx, c, { sansRemede: true }));
+      return construireLeProgramme(catalogue, Object.assign({}, entree, e), Object.assign({}, ctx, c));
     };
     var essais = [];
     if (!entree.supersets && racine.THModele.specialiteDe(entree.objectif).supersetsAuProgramme && !racine.THProfil.estDebutant(entree)) {
@@ -464,6 +465,19 @@
   // Une priorité de zone qui n'a reçu AUCUNE série de plus se dit (23/12/2026) : un fait et sa cause, jamais un silence. `null` : rien à dire.
   function nommerLesZones(cles) {
     return racine.THModele.enumerer(cles.map(function (c) { return racine.THSemaine.ZONES.filter(function (z) { return z.cle === c; })[0].libelle.toLowerCase(); }));
+  }
+  // 25/12/2026 — LE PROGRAMME REPARTI DE SES SÉANCES : une priorité qui n'y ajoute rien se dit aussi, avec sa cause (`Generateur.completer(...).priorites`). Une phrase par cause.
+  var CAUSES_AVEC_HISTORIQUE = {
+    seche: 'en sèche, je garde toutes tes séries, je n\u2019en ajoute pas.',
+    absente: 'tes séances n\u2019en travaillent pas assez régulièrement pour que je sache combien de séries ajouter, alors je n\u2019ajoute rien.',
+    haut: 'tu fais déjà autant de séries que dans tes plus grosses semaines, je n\u2019en ajoute pas.',
+    place: 'je pars de tes séances et je n\u2019ai pas trouvé de place pour une série de plus.'
+  };
+  function phrasesDesPrioritesAvecHistorique(priorites) {
+    return Object.keys(CAUSES_AVEC_HISTORIQUE).map(function (cause) {
+      var zones = liste(priorites).filter(function (x) { return x.cause === cause; }).map(function (x) { return x.zone; });
+      return zones.length ? 'Priorité ' + nommerLesZones(zones) + ' : ' + CAUSES_AVEC_HISTORIQUE[cause] : null;
+    }).filter(Boolean);
   }
   function phraseDesPriorites(faits) {
     var p = faits && faits.priorites, coupees = (p && p.coupees) || [], nommer = nommerLesZones;
@@ -656,7 +670,7 @@
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
     construireLeProgramme: construireLeProgramme,
-    comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, remedesAEssayer: remedesAEssayer, dureesAEssayer: dureesAEssayer, phraseDesPriorites: phraseDesPriorites, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
+    comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, remedesAEssayer: remedesAEssayer, dureesAEssayer: dureesAEssayer, phraseDesPriorites: phraseDesPriorites, phrasesDesPrioritesAvecHistorique: phrasesDesPrioritesAvecHistorique, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
     volumeDe: volumeDe,
     valider: valider
   };

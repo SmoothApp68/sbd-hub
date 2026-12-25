@@ -186,7 +186,7 @@
     var w = vue.winterArc;
     if (!w || !w.mouvements || !w.mouvements.length) return null;
     var phrase = w.phrase ? '« ' + w.phrase + ' »' : '';
-    var sous = 'De ta plus lourde série de ' + moisNom(w.mois) + ' à ta plus lourde depuis le ' + M().jourDit(w.debut);
+    var sous = 'De ta plus lourde série de ' + moisNom(w.mois) + ' à ta meilleure ' + M().depuisOuPlage(w.debut, w.fin, vue.aujourdhui);
     if (!/\.$/.test(sous)) sous += '.';
     return { cle: 'winter', d: 7699, lab: 'Winter Arc', titre: 'Ton contrat', lignes: lignesDeWinter(w), txt: [sous], sous: sous,
              total: phrase ? [phrase] : null, phrase: phrase };
@@ -1232,21 +1232,41 @@
       doc.head.appendChild(s);
     });
   }
+  function chargerLeFilm() { return racine.THAnneeFilm ? Promise.resolve() : charger('/js/annee-film.js'); }
+  // Cette année a-t-elle un film ? Son fichier injoignable : non (l'app joue alors les écrans).
+  function aUnFilm(vue) { return chargerLeFilm().then(function () { return !!racine.THAnneeFilm.faits(vue); }).catch(function () { return false; }); }
+  function poserLAttente(hote, etat) {
+    while (hote.firstChild) hote.removeChild(hote.firstChild);
+    hote.hidden = false;
+    var attente = el('div', 'tel attente'), x = el('button', 'fermer', '×');
+    x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
+    x.addEventListener('click', function () { etat.fermer(); });
+    attente.appendChild(x); attente.appendChild(el('div', 'repos', 'Chargement…'));
+    hote.appendChild(attente);
+  }
+  // Le film du Winter Arc (24/12/2026) : le même hôte et le même partage que le film de l'année, sans écran de secours (sa carte dit déjà le résultat).
+  // `o` : `{ faits: faits.filmDeWinterArc, essai, surSortie, surRepli }`.
+  function ouvrirLeWinterArc(hote, o) {
+    var etat = { partages: [], interne: null, fermer: null }, fini = false;
+    var sortir = function () { if (fini) return; fini = true; hote.hidden = true; while (hote.firstChild) hote.removeChild(hote.firstChild); o.surSortie(); };
+    etat.fermer = function (ailleurs) { if (etat.interne) etat.interne.fermer(ailleurs); else sortir(); };
+    var rate = function (raison) { if (fini) return; etat.interne = null; hote.dataset.repli = raison; sortir(); o.surRepli(raison); };
+    poserLAttente(hote, etat);
+    chargerLeFilm().then(function () {
+      if (fini) return;
+      var F = racine.THAnneeFilm;
+      etat.interne = F.ouvrir(hote, { faits: F.faitsDuWinterArc(o.faits), reglages: { essai: !!o.essai }, surFermer: sortir, surRepli: rate, surSilhouette: function () {},
+        envoyer: function (blob, nom) { return envoyerLeFichier(blob, nom, 'Mon Winter Arc').then(function (r) { noterLePartage(etat, hote, { cle: 'winter' }, r, /^video/.test(blob.type)); return r; }); } });
+    }).catch(function (e) { rate(String(e && e.message || e)); });
+    return etat;
+  }
   function ouvrir(hote, vue) {
     if (!(vue.trois_d && vue.bilan.periode.type === 'annee')) return ouvrir2D(hote, vue);
     var sequence = sequence3D(vue);
     if (!sequence.length) return ouvrir2D(hote, vue);
     var etat = { partages: [], fermer: null, ferme: false, interne: null, trois_d: true };
     // L'attente : un « × » qui ferme, et un mot si elle dure. Posée avant chaque chargement, jamais un écran noir sans sortie.
-    var patienter = function () {
-      while (hote.firstChild) hote.removeChild(hote.firstChild);
-      hote.hidden = false;
-      var attente = el('div', 'tel attente'), x = el('button', 'fermer', '×');
-      x.type = 'button'; x.setAttribute('aria-label', 'Fermer');
-      x.addEventListener('click', function () { etat.fermer(); });
-      attente.appendChild(x); attente.appendChild(el('div', 'repos', 'Chargement…'));
-      hote.appendChild(attente);
-    };
+    var patienter = function () { poserLAttente(hote, etat); };
     patienter();
     etat.fermer = function (ailleurs) {
       if (etat.ferme) return;
@@ -1287,10 +1307,10 @@
     // Trop lent, sans 3D, un fichier qui manque : les écrans reprennent, là où le film en était.
     var enFilm = function () {
       if (etat.ferme) return true;
-      var F = racine.THAnneeFilm, faits = F.faits(vue), suite = F.suite(vue);
+      var F = racine.THAnneeFilm, faits = F.faits(vue);
       if (!faits) return false;
       etat.interne = F.ouvrir(hote, {
-        faits: faits, reglages: { essai: vue.film === 'essai', suite: suite.length > 0 },
+        faits: faits, reglages: { essai: vue.film === 'essai' },
         envoyer: function (blob, nom) { return envoyerLeFichier(blob, nom, an).then(function (r) { noterLePartage(etat, hote, { cle: 'film' }, r, /^video/.test(blob.type)); return r; }); },
         surRepli: function (raison, ou) {
           etat.interne = null; hote.dataset.repli = raison; patienter();
@@ -1298,17 +1318,16 @@
         },
         // la statue choisie avant le départ : gardée, et le film repart avec elle si ce n'est pas celle qui est chargée
         surSilhouette: function (sexe) { vue.surSilhouette(sexe); vue = Object.assign({}, vue, { surSilhouette: null, sexe: sexe }); if (sexe !== faits.sexe) { patienter(); enFilm(); } },
-        surSuite: function () { etat.interne = null; patienter(); enEcrans(suite); },
         surFermer: function (ailleurs) { etat.ferme = true; quitter(vue, ailleurs); }
       });
       return true;
     };
     if (!vue.film) enEcrans(sequence);
-    else (racine.THAnneeFilm ? Promise.resolve() : charger('/js/annee-film.js')).then(enFilm).catch(function () { return false; }).then(function (joue) { if (!joue) enEcrans(sequence); });
+    else chargerLeFilm().then(enFilm).catch(function () { return false; }).then(function (joue) { if (!joue) enEcrans(sequence); });
     return etat;
   }
 
-  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, image: image, partager: partager, envoyerLeFichier: envoyerLeFichier, porteurDePartage: porteurDePartage, ajuste: ajuste };
+  var api = { ecrans: ecrans, ecrans3D: ecrans3D, sequence3D: sequence3D, codeDeLExercice: codeDeLExercice, titreDe: titreDe, ouvrir: ouvrir, ouvrirLeWinterArc: ouvrirLeWinterArc, aUnFilm: aUnFilm, image: image, partager: partager, envoyerLeFichier: envoyerLeFichier, porteurDePartage: porteurDePartage, ajuste: ajuste };
   racine.THAnnee = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

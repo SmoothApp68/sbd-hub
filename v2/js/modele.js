@@ -155,7 +155,7 @@
   //   chauffes    `douces` ; habiletes ; semaineDeForme
   //   serieDePlusEnMix  vrai pour Muscle seul : la série de plus vaut aussi en Mix (6-8) ; Lourd (3-5) n'en reçoit jamais
   //   reculs  `conseille` (le coach le propose, jamais préécrit : Force et Les deux, pratiquants confirmés sur les barres principales) · null (jamais proposé : Muscle, Calisthénie, Forme, sans objectif, même avec Force gardée en entretien : séries égales) ; 18/12/2026, la carte « séries plus légères » (MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent »)
-  //   effortAuFilDuBloc  vrai pour Muscle et Les deux : la carte « Monter l'effort au fil du bloc » peut leur être proposée (18/12/2026, MOTEUR « Delta du 18/12/2026 — monter l'effort au fil du bloc ») ; jamais Force, Forme, Calisthénie, sans objectif
+  //   effortAuFilDuBloc  vrai pour Force, Muscle et Les deux : l'option « l'effort monte sur le bloc » peut leur être proposée (25/12/2026, specs/deltas/2026-12-25-effort-sur-un-bloc.md) ; jamais Forme, Calisthénie, sans objectif
   //   remplacerParLeMateriel  `{ mouvements, ordre }` ou null : dans « Remplacer » d'un de ces mouvements, les exercices JAMAIS faits se rangent par matériel dans cet ordre (20/12/2026, Force : la barre d'abord, puis l'haltère, puis le reste ; la spécificité du geste, Haugen 2023 ; l'historique de la personne garde la priorité, X08)
   //   isolationsEnPlus vrai pour Muscle et Les deux : l'écran facultatif « Des exercices en plus ? » (23/12/2026 ; table `ISOLATIONS_EN_PLUS`, reco `THReco`)
   //   supersetsAuProgramme  vrai pour Force, Muscle et Les deux : la question « Enchaîner des exercices ? » à la création du programme (23/12/2026 ; `profiles.supersets`, `Generateur.associer`) ; jamais le débutant (`Profil.supersetsPourConstruire`)
@@ -212,9 +212,18 @@
     return Object.freeze({ explique: f.explique || null, programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), annee: f.annee, seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, repsDuCorps: f.repsDuCorps, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, seanceSeule: f.seanceSeule, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
-  var NEUTRE = { mots: { deForce: false }, annee: SERIE_APRES_SERIE, repsDuCorps: repsDuCorps(4, 12, 30), chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
+  // 25/12/2026 — « LE COACH TE PROPOSE UNE SÉANCE » (specs/deltas/2026-12-25-seance-proposee.md) : les zones que chaque but propose, sans programme en cours (`libre`) et avec
+  // (`programme`). `simple` : celles d'un débutant et des 65 ans et plus (absent : les mêmes). `assistance` : { avec, quand } — ces zones-là se prennent dans la semaine du but
+  // `avec`, sans les barres du programme ; `quand` : 'toujours', ou 'programme' (seulement avec un programme en cours). `noms` : un autre mot pour une zone.
+  function seanceSeule(o) { return Object.freeze({ libre: Object.freeze(o.libre), programme: Object.freeze(o.programme), simple: o.simple ? Object.freeze(o.simple) : null, assistance: o.assistance || null, noms: Object.freeze(o.noms || {}) }); }
+  var SEULE_MUSCLE = seanceSeule({ libre: ['haut', 'bas', 'pousser', 'tirer', 'tout'], programme: ['haut', 'bas', 'pousser', 'tirer'] });
+  function seuleAvecBarres(quand) { return seanceSeule({ libre: ['tout', 'haut', 'bas'], programme: ['haut', 'bas'], assistance: Object.freeze({ avec: 'muscle', quand: quand }) }); }
+  // Les mouvements lourds d'un programme de force (`exercises.mouvement`) : à la barre, une séance à côté du programme n'y touche pas (le roumain compris).
+  var MOUVEMENTS_DU_PROGRAMME = Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre', 'jambes_tendues']);
+  function estUneBarreDuProgramme(fiche) { return !!fiche && fiche.equipement === 'barre' && MOUVEMENTS_DU_PROGRAMME.indexOf(fiche.mouvement) >= 0; }
+  var NEUTRE = { seanceSeule: SEULE_MUSCLE, mots: { deForce: false }, annee: SERIE_APRES_SERIE, repsDuCorps: repsDuCorps(4, 12, 30), chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
   // `programme.volume` (23/12/2026) : comment la construction règle les séries de la semaine. 'cibles' : une plage par muscle, au choix de la personne
   // (`THCibles`) ; 'socle' : la table du gabarit est un MINIMUM, les séries montent ensuite vers les mêmes plages jusqu'au temps déclaré ; absent : la table seule.
   // `programme.equilibre` : le tirage et la poussée (I303) sont exigés de la construction, pas seulement affichés.
@@ -227,7 +236,9 @@
       pistesDeBlocage: true,
       supersetsAuProgramme: true,
       reco: { seances: SEANCES_CONSEILLEES.force },
+      seanceSeule: seuleAvecBarres('toujours'),
       reculs: 'conseille',
+      effortAuFilDuBloc: true,   // 25/12/2026 — l'effort monte sur le bloc, en option, dans ses phases comprises
       // 20/12/2026 (Aurélien, après recherche : Haugen 2023, Dave Tate) — en Force, « Remplacer » un squat, un couché ou un soulevé propose la barre avant l'haltère, puis le reste.
       remplacerParLeMateriel: Object.freeze({ mouvements: Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre']), ordre: Object.freeze(['barre', 'haltere']) }),
       programme: { gabarit: 'familles', reps: [5, 7, 12], seriesPrincipal: 4, pause: true, cycles: true, ratios: true, entretienForce: false },
@@ -250,7 +261,6 @@
       dechargeFacultative: true,
       // 17/12/2026 (décisions 47, 56, 68, 69) — « toute zone 6-8 en Muscle » : la série de plus vaut en Mix (6-8) pour ce but seulement.
       serieDePlusEnMix: true,
-      // 18/12/2026 — la carte « Monter l'effort au fil du bloc » (profils entraînés, blocs Hypertrophie et Mix) : Muscle et Les deux seulement.
       effortAuFilDuBloc: true,
       seance: { proteger: Object.freeze({ barre: 'volume', autre: 'volume' }), prudente: false, protegee: false } })),
     les_deux: fiche(Object.assign({}, NEUTRE, {
@@ -261,6 +271,7 @@
       supersetsAuProgramme: true,
       isolationsEnPlus: true,
       reco: { seances: SEANCES_CONSEILLEES.les_deux },
+      seanceSeule: seuleAvecBarres('programme'),
       // 19/12/2026 — les barres principales de « Les deux » suivent la charge comme en Force (powerbuilding : force sur les barres, reps sur le reste).
       chargeAvantLesReps: Object.freeze({ barre: true, autre: false }),
       programme: { gabarit: 'familles', reps: [5, 9, 12], seriesPrincipal: 4, pause: false, cycles: true, ratios: true, entretienForce: false, volume: 'socle', equilibre: true },
@@ -273,6 +284,7 @@
       annee: Object.freeze({ suite: ' en mouvement', barre: false }),
       repsDuCorps: repsDuCorps(4, 15, 30),
       reco: { seances: SEANCES_CONSEILLEES.forme },
+      seanceSeule: seanceSeule({ libre: ['tout'], programme: ['tout'] }),
       programme: { gabarit: 'corps_entier', reps: [9, 12, 15], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: false, formats: 'forme' },
       blocs: { menu: 'force', premier: 'mix', suivant: 'mix', grosseParDefaut: false, grosseSurHypProposee: false },
       seance: { proteger: RIEN_PROTEGE, prudente: true, protegee: true }, chauffes: { douces: true }, semaineDeForme: true, testParDefaut: 'serie',
@@ -286,6 +298,8 @@
       annee: Object.freeze({ suite: ' au poids du corps', barre: false }),
       repsDuCorps: repsDuCorps(4, 8, 12),
       reco: { seances: SEANCES_CONSEILLEES.calisthenie },
+      // Le créateur y mêle tirer et pousser le même jour : les séparer demanderait une autre semaine.
+      seanceSeule: seanceSeule({ libre: ['tout', 'haut', 'bas'], programme: ['tout', 'haut', 'bas'], simple: ['tout'], noms: { bas: 'Jambes' } }),
       // `reps` : un reste, lu nulle part (son gabarit ne les lit pas ; le test le prouve)
       // 24/12/2026 : le programme débutant le plus suivi (la Recommended Routine) donne 18 séries de tirage et de poussée ; le plafond de 12 vient de la musculation.
       programme: { gabarit: 'calisthenie', debutantSansPlafond: true, prioriteEnTete: true, reps: [8, 9, 12], seriesPrincipal: 3, pause: false, cycles: false, ratios: false, entretienForce: true },
@@ -744,6 +758,8 @@
     if (o.annee === true || (typeof o.annee === 'number' && o.annee !== a)) t += NBSP_FORMAT + a;
     return o.nom ? JOURS[dow] + ' ' + t : t;
   }
+  // le mois seul d'un jour « 2026-03-05 » : « mars », « sept. »
+  function moisDit(jour) { return MOIS_COURTS[Number(String(jour).slice(5, 7)) - 1] || ''; }
   // Lot 4 (n° 1) — LE JOUR DE LA BANDE « Mardi : 90 kg × 8, 8, 8 » : le nom du jour seul tant que la séance d'avant tient dans
   // la semaine (six jours), sinon le jour et la date (« Mardi 12 nov. ») ; jamais une durée. Le formateur unique (`jourDit`).
   function jourDeLaBande(date, maintenant) {
@@ -1315,6 +1331,8 @@
   function tesDernieresSeances(n, chiffre) {
     return Number(n) >= 2 ? 'tes ' + (chiffre === undefined || chiffre === null ? n : chiffre) + ' derni\u00e8res s\u00e9ances' : 'ta derni\u00e8re s\u00e9ance';
   }
+  // « 3 de tes 5 dernières séances » : des séances qui ne se suivent pas ne sont pas « tes 3 dernières ». Les deux nombres déjà écrits.
+  function tantDeTesSeances(n, sur) { return n + ' de tes ' + sur + ' derni\u00e8res s\u00e9ances'; }
   function repsTexte(n) { return nombreGroupe(nombreTexte(n, 0)) + ' ' + uniteReps(n); }
 
   function aValeur(v) { return v !== null && v !== undefined && v !== ''; }
@@ -1792,6 +1810,12 @@
   }
   // 245 — UNE SEULE NOTION : la charge d'un exercice aux haltères (`equipement = haltere`) est la PAIRE, les deux ensemble —
   // sauf quand on n'en tient qu'un (`unSeulHaltere`) : l'haltère tenu. (Le matériel EFFECTIF `haltere_seul` du moteur n'est plus `haltere` : faux aussi.)
+  // Où le geste met la charge, pour la DESSINER (le film du Winter Arc) : une barre au sol, au-dessus de la tête, au banc ou sur les épaules (`debout`) ; un corps à la
+  // barre de traction, aux barres parallèles ou sur un tapis. Une famille inconnue : le sol, le tapis. Aucune décision du coach ne la lit.
+  var PLACES_DU_GESTE = { developpe_couche: 'banc', developpe_incline: 'banc', developpe_decline: 'banc', barre_au_front: 'banc', jm_press: 'banc', pull_over: 'banc', squat: 'debout', good_morning: 'debout',
+    fentes: 'debout', mollets_debout: 'debout', developpe_epaules: 'tete', push_press: 'tete', jete: 'tete', arrache: 'tete', thruster: 'tete' };
+  var PLACES_DU_CORPS = { tirage_vertical: 'traction', muscle_up: 'traction', dips_torse: 'dips', dips_triceps: 'dips' };
+  function placeDuGeste(exo) { var m = exo && exo.mouvement; return { barre: PLACES_DU_GESTE[m] || 'sol', corps: PLACES_DU_CORPS[m] || 'tapis' }; }
   function chargeEstLaPaire(exo, reglage) { return !!exo && exo.equipement === 'haltere' && !unSeulHaltere(exo, reglage); }
   // 14/12/2026 (décision d'Aurélien, maquette « poulie à deux câbles » v5, MOTEUR §10.1 delta) — À LA POULIE, la charge notée est le TOTAL des deux piles quand l'exercice
   // se fait à deux câbles (un écarté, une élévation latérale, un oiseau : 9 = 4,5 × 2), une seule pile sinon (un pushdown, un tirage). UNE liste NOMMÉE de slugs (aucune
@@ -3001,6 +3025,10 @@
     }
     return 'du ' + jourEtMois(d, autre) + ' au ' + jourEtMois(f, autre);
   }
+  // Une période ouverte à `debut` : « depuis le 10 déc. » tant qu'elle court, « du 10 au 31 déc. 2026 » une fois finie (`fin` avant J).
+  function depuisOuPlage(debut, fin, J) {
+    return fin < jourDeLaReference(J) ? plageDeJours(debut, fin, J) : 'depuis le ' + jourEtMois(debut);
+  }
   // « Aucune séance cette semaine. » seulement si la semaine affichée contient J ; sinon « Aucune séance du 6 au 12 juil. ».
   function phraseDeSemaineVide(lundi, dimanche, J) {
     var P = racine.THPeriode;
@@ -4086,6 +4114,7 @@
     if (!force || force.mode !== 'projection' || (o && o.corps)) return null;
     var parSeance = {};
     (series || []).forEach(function (x) {
+      if (x._allegee) return;   // 25/12/2026 — une séance de décharge n'est pas « ce que tu fais d'ordinaire » (`allegee`, posée par l'app sur la séance)
       var q = eligibilite1RM(x, o && o.exo);
       if (q.mode !== 'projection') return;
       var cle = String(x._debut);
@@ -4106,7 +4135,7 @@
     var o = options || {};
     var series = [];
     seancesDuPerimetre(seances, aDate, o, ancre).forEach(function (h) {
-      (h.series || []).forEach(function (x) { series.push(Object.assign({}, x, { _debut: h.debut })); });
+      (h.series || []).forEach(function (x) { series.push(Object.assign({}, x, { _debut: h.debut, _allegee: h.allegee === true })); });
     });
     var table = tableCumulee(series, function (x) { return x._debut; }, { corps: o.corps });
     // §9.51 — UNE éligibilité (`eligibilite1RM`), DEUX champs : `unRM` (la meilleure PROJECTION de 3 à 10 reps, ou le max mesuré
@@ -4307,6 +4336,8 @@
   // affichée : elle ne sert qu'à écarter une série trop facile du type « meilleure série » (`PART_D_UNE_VRAIE_SERIE`).
   // `porte` : la part du corps portée, LA MÊME pour toutes les séries comparées (prendre du poids ne fait gagner aucune médaille).
   function valeurDeSerie(charge, reps, porte) { return racine.THMoteur.unRMEpley(charge + porte, Math.min(reps, PLAFOND_REPS_MEDAILLE)); }
+  // Au-delà du plafond, deux séries de reps différentes se valent : cette valeur ne les départage plus.
+  function repsQuiComptent(reps) { return reps <= PLAFOND_REPS_MEDAILLE; }
   // Cette part : 0 sans lest ni aide ; `null` quand on ne la connaît pas (aucune pesée, pas de `coef_pdc`) — l'arbitre se tait.
   function porteDuCorps(exo, poidsKg) {
     if (natureDeCharge(exo) === null) return 0;
@@ -5011,7 +5042,7 @@
     AIDE_D_UNE_PILE: AIDE_D_UNE_PILE,
     EXERCICES_A_DEUX_CABLES: EXERCICES_A_DEUX_CABLES,
     natureDeCharge: natureDeCharge, estALElastique: estALElastique,
-    chargeEffective: chargeEffective, corpsCompte: corpsCompte, corpsPorte: corpsPorte,
+    placeDuGeste: placeDuGeste, valeurDeSerie: valeurDeSerie, repsQuiComptent: repsQuiComptent, chargeEffective: chargeEffective, corpsCompte: corpsCompte, corpsPorte: corpsPorte,
     phraseNonComptees: phraseNonComptees,
     phraseDeLaPesee: phraseDeLaPesee,
     PHRASE_POIDS_DU_CORPS: PHRASE_POIDS_DU_CORPS,
@@ -5056,7 +5087,7 @@
     estZeroDeTravail: estZeroDeTravail,
     vote: vote,
     QUI_VOTE: QUI_VOTE,
-    SPECIALITES: SPECIALITES,
+    SPECIALITES: SPECIALITES, estUneBarreDuProgramme: estUneBarreDuProgramme,
     specialiteDe: specialiteDe,
     suiteDeLAnnee: suiteDeLAnnee,
     REPS_D_UNE_NEGATIVE: REPS_D_UNE_NEGATIVE, estUneNegative: estUneNegative, rangDuMaterielDeRemplacement: rangDuMaterielDeRemplacement, MATERIEL_QUI_CHARGE: MATERIEL_QUI_CHARGE, POSTES_PARTAGES: POSTES_PARTAGES, PISTES_DE_BLOCAGE: PISTES_DE_BLOCAGE, ISOLATIONS_EN_PLUS: ISOLATIONS_EN_PLUS, pisteDeBlocage: pisteDeBlocage,
@@ -5131,7 +5162,7 @@
     tonnesTexte: tonnesTexte,
     tonnesValeur: tonnesValeur,
     quantieme: quantieme,
-    jourDit: jourDit,
+    jourDit: jourDit, moisDit: moisDit,
     numeroDuJourDe: numeroDuJourDe, joursEntre: joursEntre,
     SEANCE_LONGUE_MS: SEANCE_LONGUE_MS, dureeDeSeanceMin: dureeDeSeanceMin,
     formatDistance: formatDistance,
@@ -5144,6 +5175,7 @@
     pluriel: pluriel,
     avancementDeSeance: avancementDeSeance,
     tesDernieresSeances: tesDernieresSeances,
+    tantDeTesSeances: tantDeTesSeances,
     repsTexte: repsTexte,
     estExerciceSortie: estExerciceSortie,
     memeBloc: memeBloc,
@@ -5192,6 +5224,7 @@
     libelleDeLaSemaine: libelleDeLaSemaine,
     libelleDePeriode: libelleDePeriode,
     plageDeJours: plageDeJours,
+    depuisOuPlage: depuisOuPlage,
     phraseDeSemaineVide: phraseDeSemaineVide,
     texteMeilleure: texteMeilleure,
     quandDeLEchelle: quandDeLEchelle,

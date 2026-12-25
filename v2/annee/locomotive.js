@@ -46,17 +46,7 @@ ASSEMBLAGES.locomotive = (function () {
   }
   var VITESSE = 1, VOIE = 4.6, R = .52;   // ce qu'une locomotive avance dans l'image, ce que la voie recule, l'échelle
   function bouger(P, n, t, E, serre) { E.set(.003 * Math.sin(t * 7 + n), 0, .007 * Math.sin(t * 4.3 + n * 2)); return [P[0], P[1] + .012 * Math.sin(t * 9 + n * 1.3), P[2] * serre + VITESSE * (t - 12.4)]; }
-  // les trois voies : des rails d'acier et leurs traverses, qui sortent des nuages (un seul appel de dessin)
-  var voie = null;
-  function decor(K) {
-    var T = 110, n = 6 + 3 * T, M = new THREE.Matrix4(), i, k; voie = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ metalness: .7, roughness: .3, transparent: true }), n); voie.frustumCulled = false; voie.receiveShadow = true; voie.renderOrder = 1;
-    var c = new THREE.Color(), j = 0; for (k = 0; k < 3; k++) { var x = .5 + 4.3 * k;
-      [-1, 1].forEach(function (s) { M.makeScale(.075, .10, 88); M.setPosition(x + s * 1.18 * R, BAS - .06, -29.5); voie.setMatrixAt(j, M); voie.setColorAt(j++, c.setRGB(.34, .31, .30)); });
-      for (i = 0; i < T; i++) { var f = Math.min(1, Math.max(0, (i - 40) / 60)); M.makeScale(3.5 * R, .08, .20); M.setPosition(x, BAS - .15, 14 - i * .8); voie.setMatrixAt(j, M); voie.setColorAt(j++, c.setRGB(.10 + .55 * f, .07 + .36 * f, .055 + .26 * f)); } }
-    voie.visible = false; K.scene.add(voie);
-  }
-  function animer(t, K) { var v = K.doux(K.part(t, 9.9, 11.2)) * (1 - K.doux(K.part(t, 14.1, 15))); voie.visible = v > .003; if (!v) return; voie.material.opacity = v; voie.position.set(0, 0, -(VOIE * t % .8)); }
-  return { echelle: R, construire: construire, ranger: ranger, peindre: peindre, bouger: bouger, decor: decor, animer: animer,
+  return { echelle: R, construire: construire, ranger: ranger, peindre: peindre, bouger: bouger, voies: { x: [.5, 4.8, 9.1], y: BAS, vitesse: VOIE, dore: [-18, -66] },
     ordre: function (n, k, p) { return p[1] + n * .1; },   // les roues d'abord, puis la caisse, puis le toit
     tourne: function (p) { return p[7] === 'roue' || p[7] === 'boite' ? Math.sign(p[4]) : 0; }, roule: function (t) { return (VOIE + VITESSE) / (.62 * R) * t; },
     brume: { n: 44, large: 44, haut: -4.4, epais: 2.6, taille: 7, vitesse: -.055, force: .85 },

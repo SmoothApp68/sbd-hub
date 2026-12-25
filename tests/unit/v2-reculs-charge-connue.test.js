@@ -94,12 +94,6 @@ describe('le plan : une seule question à la fois', () => {
   test('charge connue, rien d’autre à demander : la carte est là', () => {
     expect(noms(plan().invitationReculs)).toEqual(['Couché']);
   });
-  test('la question sur l’effort est posée : elle passe d’abord', () => {
-    const bloc = Object.assign({}, BLOC, { zone: 'mix' });
-    const p = plan({ programme: { blocs: [bloc], effort: { reponses: {}, population: { objectif: 'les_deux', debutant: false, plus65: false } } } });
-    expect(p.invitationEffort).toMatchObject({ etat: 'a_choisir' });
-    expect(p.invitationReculs).toBeNull();
-  });
   test('semaine allégée : aucune carte', () => {
     const p = plan({ cartes: [{ reponse: 'acceptee', debut: '2026-12-08', fin: '2026-12-14' }] });
     expect(p.allegee).not.toBeNull();

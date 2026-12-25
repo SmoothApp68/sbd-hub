@@ -34,6 +34,16 @@
     return t.slice(0, longueur || LONGUEUR_MESSAGE);
   }
 
+  // L'ENDROIT DU CODE (24/12/2026) : « fichier.js:ligne:colonne » de la première trame de la pile qui est dans `/js/`, rien d'autre.
+  // Ni adresse, ni nom de fonction, ni argument. Avec la version, il suffit à retrouver la ligne (le code servi est minifié).
+  function endroit(pile) {
+    var m = /\/js\/([a-z0-9-]{1,40}\.js):(\d{1,7}):(\d{1,7})(?!\d)/.exec(String(pile || ''));
+    return m ? m[1] + ':' + m[2] + ':' + m[3] : '';
+  }
+
+  // La version est le nom estampé du cache : des hexadécimaux, que le masque des nombres longs abîmait (« e766c<n> »).
+  function versionDe(v) { return /^[0-9a-f]{10}$/.test(String(v)) ? String(v) : nettoyer(v, 40); }
+
   function jourDe(maintenant) { return new Date(maintenant).toISOString().slice(0, 10); }
 
   function lireStock(stockage) {
@@ -53,11 +63,13 @@
   function fabriquer(type, o) {
     if (TYPES.indexOf(type) < 0) return null;
     o = o || {};
+    // ajouté APRÈS le nettoyage, qui masquerait une colonne à 5 chiffres ; `endroit` ne laisse passer que sa propre forme
+    var ou = endroit(o.pile), suite = ou ? ' @ ' + ou : '';
     var l = {
       type: type,
-      message: nettoyer(o.message),
+      message: nettoyer(o.message, LONGUEUR_MESSAGE - suite.length) + suite,
       ecran: nettoyer(o.ecran !== undefined ? o.ecran : etat.ecran(), LONGUEUR_CHAMP),
-      version: nettoyer(o.version || etat.version, 40),
+      version: versionDe(o.version || etat.version),
       quand: new Date(o.quand || etat.maintenant()).toISOString()
     };
     if (o.code !== undefined && o.code !== null && o.code !== '') l.code = /^[A-Za-z0-9_]{1,12}$/.test(String(o.code)) ? String(o.code) : nettoyer(o.code, 40);   // un code PostgreSQL (23514, 42501) est un code, pas un nombre à masquer
@@ -115,11 +127,12 @@
     if (fenetre.caches) lireLaVersion(fenetre.caches).then(function (v) { etat.version = v; });
     fenetre.addEventListener('error', function (ev) {
       if (!ev || (ev.target && ev.target !== fenetre)) return;
-      noter('js', { message: (ev.message || (ev.error && ev.error.message) || 'erreur') });
+      noter('js', { message: (ev.message || (ev.error && ev.error.message) || 'erreur'),
+        pile: (ev.error && ev.error.stack) || (ev.filename + ':' + ev.lineno + ':' + ev.colno) });
     });
     fenetre.addEventListener('unhandledrejection', function (ev) {
       var r = ev && ev.reason;
-      noter('promesse', { message: (r && r.message) || String(r), code: r && r.code });
+      noter('promesse', { message: (r && r.message) || String(r), code: r && r.code, pile: r && r.stack });
     });
     return true;
   }

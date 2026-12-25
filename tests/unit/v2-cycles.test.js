@@ -389,7 +389,7 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
   const minuit = (j) => { const [y, m, d] = j.split('-').map(Number); return new Date(y, m - 1, d).toISOString(); };
   function bac(o) {
     let n = 0;
-    const releve = { paris: [], blocs: [], lignes: [], observes: [] };
+    const releve = { paris: [], blocs: [], lignes: [], observes: [], efforts: [] };
     const ctx = {
       Moteur: M, Date, Object, JSON,
       profil: o.profil || null,   // D1 (26/11/2026) : le bloc suivant lit `profil.objectif`
@@ -397,6 +397,8 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
       Routines: require('../../v2/js/routines.js'),
       local: { blocs: (o.blocs || []).slice(), zones: (o.zones || []).slice() },
       programmeEnCours: o.programme || null,
+      effortsTouches: {}, effortDuBlocSuivant: () => o.effort || 'garder', instantDuCalcul: () => o.instant, populationDEffort: () => ({ objectif: (o.profil || {}).objectif }),
+      ecrireEffort: async (b, r) => { releve.efforts.push([b.id, r]); },
       uuid: () => 'id' + (++n), idUtilisateur: () => 'u', famillesDeBlocs: () => ({}),
       instantDuJour: () => o.instant, jourDuJour: () => M.jourCivil(o.instant),
       lundiQuiSuit: () => '2026-10-26',
@@ -426,6 +428,13 @@ describe('53-2 bis — les gestes : le pari, l’arrêt', () => {
     expect(b.releve.paris).toEqual([{ bloc: 'id1', precedent: 'b1' }]);
     expect(b.ctx.local.blocs.find((x) => x.id === 'id1').zone).toBe('lourd');
     expect(b.ctx.local.blocs.find((x) => x.id === 'b1').statut).toBe('termine');
+  });
+  // 25/12/2026 — l'effort du bloc suivant : le choix s'écrit sur le bloc qui naît, seulement « plus facile au début » et seulement à qui l'option s'adresse.
+  test('l’effort monte sur le bloc : le choix s’écrit au nom du nouveau bloc ; « le même effort » et un débutant n’écrivent rien', async () => {
+    const lancer = async (effort, objectif) => { const b = bac({ blocs: [MIX], zones: lignesMix, instant: '2026-11-10T18:00:00.000Z', profil: { objectif }, effort }); await b.run('commencerBlocSuivant("Force")'); return b.releve.efforts; };
+    expect(await lancer('monter', 'force')).toEqual([['id1', { r: 'monter', le: '2026-11-10' }]]);
+    expect(await lancer('garder', 'force')).toEqual([]);
+    expect(await lancer('monter', 'forme')).toEqual([]);
   });
   // D1 (26/11/2026) — « Commencer le bloc » lit `profil.objectif` : Muscle, Hypertrophie avec la grosse série cochée ; Forme, Mix.
   test('D1 — « Commencer le bloc » : Muscle → Hypertrophie, grosse série décochée (18/12/2026) ; Forme → Mix ; Force → Lourd', async () => {

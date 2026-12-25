@@ -28,28 +28,6 @@ const FIXTURE = require('./fixtures/cas-51-1-peu-de-temps.json');
 const MAINTENANT = new Date(2026, 9, 7, 10, 30);          // 7 octobre 2026, heure locale
 const ISO = MAINTENANT.toISOString();
 
-describe('60-2a — QUAND le questionnaire s’ouvre (la ligne de profil est connue)', () => {
-  test('profil inconnu : faux — on n’ouvre rien sur une supposition', () => {
-    expect(Profil.doitOuvrirQuestionnaire(null, false)).toBe(false);
-    expect(Profil.doitOuvrirQuestionnaire(undefined, false)).toBe(false);
-  });
-
-  test('DISCRIMINANT — une ligne SANS la colonne (cache d’avant, ligne partielle hors ligne) : faux ; `null` : vrai', () => {
-    expect(Profil.doitOuvrirQuestionnaire({ username: 'x', onboarding_completed: true }, false)).toBe(false);
-    expect(Profil.doitOuvrirQuestionnaire({ username: 'x', questionnaire_fait_le: null }, false)).toBe(true);
-  });
-
-  test('rempli : faux ; déjà ouvert sur cet appareil : faux', () => {
-    expect(Profil.doitOuvrirQuestionnaire({ questionnaire_fait_le: '2026-10-07T08:00:00.000Z' }, false)).toBe(false);
-    expect(Profil.doitOuvrirQuestionnaire({ questionnaire_fait_le: null }, true)).toBe(false);
-  });
-
-  test('`onboarding_completed` n’est PLUS lu : vrai ou faux, seul compte `questionnaire_fait_le`', () => {
-    expect(Profil.doitOuvrirQuestionnaire({ onboarding_completed: false, questionnaire_fait_le: '2026-10-07T08:00:00Z' }, false)).toBe(false);
-    expect(Profil.doitOuvrirQuestionnaire({ onboarding_completed: true, questionnaire_fait_le: null }, false)).toBe(true);
-  });
-});
-
 describe('60-2a — les LISTES sont celles de la base (relevées par Claude.ai le 07/10)', () => {
   test('objectif, temps, historique : les clés des CHECK de v2_065', () => {
     expect(Profil.OBJECTIFS.map((o) => o.cle)).toEqual(['force', 'muscle', 'les_deux', 'forme', 'calisthenie']);
@@ -533,7 +511,7 @@ describe('60-2a — les TEXTES des écrans (la maquette v4, avec ses écarts dé
     const v = vue('anciennete');
     expect(v.progression.rang).toBe(0);
     expect(v.voix).toBe('Je te propose la charge de chaque série et je te dis pourquoi. Tu décides toujours.');
-    expect(blocs(v, 'note').map((b) => b.texte)).toEqual(['Tout se change ensuite dans Profil.']);
+    expect(blocs(v, 'note').map((b) => b.texte)).toEqual(['Presque tout se change ensuite, dans ton Profil ou en refaisant ton programme.']);
     expect(v.bouton.libelle).toBe('Continuer');
     expect(v.bouton.actif).toBe(false);
     expect(v.retour).toBe(false);
@@ -1069,85 +1047,10 @@ describe('137 — 03 #11 : « Plus » demande les minutes (QUESTIONNAIRE §2, é
 
 
 // ═══ Lot 5 (26/11/2026) — n° 1 : le parcours court ; n° 3 : « Terminer mon questionnaire » reprend au premier écran sans réponse ═══
-describe('lot 5 n° 1 — le parcours court : une sélection d’écrans existants', () => {
-  const court = (ctx) => Q.ecransVisibles(Object.assign({ court: true }, ctx));
-  const HORS_COURT = ['raides', 'recente', 'depart', 'priorites', 'temps', 'construit', 'coach', 'recap'];
-
-  test('sans historique : depuis quand · l’année · la salle · l’objectif · le programme (5 écrans)', () => {
-    expect(court({ aDesSeances: false, historique: 'debutant', aDesRoutines: false }))
-      .toEqual(['anciennete', 'toi', 'but', 'salle', 'programme']);
-  });
-  test('avec un historique : « Ce que je sais » à la place de la salle (jamais rétrogradé par le matériel)', () => {
-    expect(court({ aDesSeances: true, historique: 'import', aDesRoutines: false }))
-      .toEqual(['anciennete', 'sait', 'toi', 'but', 'programme']);
-  });
-  test('l’écran du programme n’existe que sans routine (comme avant) ; jamais les jours à part, jamais le récapitulatif', () => {
-    expect(court({ aDesSeances: false, historique: 'debutant', aDesRoutines: true })).not.toContain('programme');
-    expect(court({ aDesSeances: false, historique: 'debutant', aDesRoutines: null })).not.toContain('programme');
-    [{ aDesRoutines: false, programme: 'construis', objectif: 'calisthenie', depuis: '3_a_5_ans' }, { aDesRoutines: false }].forEach((ctx) => {
-      HORS_COURT.forEach((id) => expect(court(ctx)).not.toContain(id));
-    });
-  });
+describe('le parcours complet', () => {
   test('le parcours complet est inchangé sans `court`', () => {
     expect(Q.ecransVisibles({ aDesSeances: false, historique: 'debutant', aDesRoutines: false }))
       .toEqual(['anciennete', 'toi', 'but', 'salle', 'raides', 'priorites', 'temps', 'programme', 'coach', 'recap']);
-  });
-  test('⚠️ l’année de naissance reste dans le parcours court (seule réponse différable dont l’absence retire une prudence)', () => {
-    expect(court({ aDesSeances: false, historique: 'debutant', aDesRoutines: false })).toContain('toi');
-    expect(court({ aDesSeances: true, historique: 'import', aDesRoutines: true })).toContain('toi');
-    const v = Q.vueDe('toi', { rep: Q.reponsesInitiales({}, {}), court: true, aDesSeances: false });
-    const champs = v.blocs.filter((b) => b.type === 'champs')[0].champs;
-    expect(champs.map((c) => c.cle)).toEqual(['naissance']);
-    expect(champs[0].mode).toBe('date');
-    expect(champs[0].aide).toBe('Elle règle la prudence de tes montées de charge, jamais ta charge de départ.');
-    expect(v.blocs.some((b) => b.type === 'puces')).toBe(false);   // ni sexe, ni taille, ni poids
-  });
-  test('la date de naissance seule s’écrit — et rien d’autre : ni sexe, ni taille, ni pesée', () => {
-    const rep = Object.assign(Q.reponsesInitiales({}, {}), { naissance: '1990-05-12', sexe: 'homme', taille: 180, poids: 80 });
-    const e = Q.champsDeLEcran('toi', rep, {}, { pesees: [], jour: '2026-11-26', maintenant: new Date('2026-11-26T08:00:00Z'), court: true });
-    expect(e.champs).toEqual({ date_naissance: '1990-05-12' });
-    expect(e.pesee).toBeNull();
-  });
-  test('l’objectif est facultatif en court : « Continuer » allumé sans réponse, sans phase ni « garder » ; il n’écrit que l’objectif', () => {
-    expect(Q.ecranPret('but', {}, true)).toBe(true);
-    expect(Q.ecranPret('but', {}, false)).toBe(false);                        // le complet l'exige toujours
-    const v = Q.vueDe('but', { rep: Q.reponsesInitiales({}, {}), court: true });
-    expect(v.blocs.map((b) => b.cle)).toEqual(['objectif']);
-    expect(v.etape).toBe('Ton but · facultatif');
-    expect(v.bouton.actif).toBe(true);
-    const rep = Object.assign(Q.reponsesInitiales({}, {}), { objectif: 'muscle', phase: 'seche', entretien: ['force'] });
-    expect(Q.champsDeLEcran('but', rep, {}, { maintenant: new Date('2026-11-26T08:00:00Z'), court: true }).champs)
-      .toEqual({ objectif: 'muscle', objectif_depuis: '2026-11-26T08:00:00.000Z' });
-    expect(Q.champsDeLEcran('but', Q.reponsesInitiales({}, {}), {}, { court: true }).champs).toEqual({});   // sans réponse : rien d'écrit
-  });
-  test('le programme : « Construis-le-moi » ouvre les jours DESSOUS ; « Continuer » attend le chemin et les jours ; les deux s’écrivent', () => {
-    let rep = Q.reponsesInitiales({}, {});
-    const vue = (r) => Q.vueDe('programme', { rep: r, court: true, aDesSeances: false });
-    const apres = (r) => vue(r).blocs[0].options.filter((o) => o.apres).map((o) => o.cle);
-    expect(apres(rep)).toEqual([]);
-    rep = Q.appliquerChoix(rep, 'programme', 'moi');
-    expect(apres(rep)).toEqual([]);
-    expect(Q.ecranPret('programme', rep, true)).toBe(true);
-    rep = Q.appliquerChoix(rep, 'programme', 'construis');
-    expect(apres(rep)).toEqual(['construis']);
-    const puces = vue(rep).blocs[0].options.filter((o) => o.apres)[0].apres;
-    expect(puces.options.map((o) => o.cle)).toEqual([2, 3, 4, 5, 6]);
-    expect(puces.titre).toBe('Combien de jours par semaine, réalistement ?');
-    expect(Q.ecranPret('programme', rep, true)).toBe(false);                  // les jours manquent
-    expect(Q.ecranPret('programme', rep, false)).toBe(true);                  // le complet a son écran 8b pour eux
-    rep = Q.appliquerChoix(rep, 'seances', 4);
-    expect(Q.ecranPret('programme', rep, true)).toBe(false);                  // 01/12/2026 : la durée manque aussi (v2-duree-parcours-court.test.js)
-    rep = Q.appliquerChoix(rep, 'duree', 60);
-    expect(Q.ecranPret('programme', rep, true)).toBe(true);
-    expect(Q.champsDeLEcran('programme', rep, {}, { court: true }).champs)
-      .toEqual({ programme_choix: 'construis', seances_par_semaine: 4, duree_seance_min: 60, temps_reponse: 'max' });
-    expect(Q.champsDeLEcran('programme', rep, {}, {}).champs).toEqual({ programme_choix: 'construis' });
-  });
-  test('le dernier écran dit « Commencer » ; la barre compte les 5 écrans, sans saut', () => {
-    const v = court({ aDesSeances: false, historique: 'debutant', aDesRoutines: false });
-    expect(Q.vueDe('programme', { rep: Q.reponsesInitiales({}, {}), court: true, visibles: v }).bouton.libelle).toBe('Commencer');
-    expect(Q.vueDe('toi', { rep: Q.reponsesInitiales({}, {}), court: true, visibles: v }).bouton.libelle).toBe('Continuer');
-    expect(Q.progression(v, 'programme')).toEqual({ rang: 4, total: 5, pourcent: 100 });
   });
 });
 

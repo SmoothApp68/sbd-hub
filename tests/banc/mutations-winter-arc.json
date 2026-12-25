@@ -1,11 +1,11 @@
 [
   {"nom": "winter-egal-montre", "fichier": "v2/js/faits.js",
-   "ancien": "if (d === null) return arrivee.reps > depart.reps;", "nouveau": "if (d === null) return arrivee.reps >= depart.reps;",
+   "ancien": "return x.reps > (m || depart).reps ? x : m;", "nouveau": "return x.reps >= (m || depart).reps ? x : m;",
    "banc": "aucun", "unitaires": ["tests/unit/v2-winter-arc.test.js"]},
   {"nom": "winter-depart-mois-meme", "fichier": "v2/js/faits.js",
    "ancien": "var mois = Bilan.moisPrecedent(String(contrat.debut).slice(0, 7));", "nouveau": "var mois = String(contrat.debut).slice(0, 7);",
    "banc": "aucun", "unitaires": ["tests/unit/v2-winter-arc.test.js"]},
   {"nom": "winter-arrivee-avant-activation", "fichier": "v2/js/faits.js",
-   "ancien": "meilleureSerieDeTravail(c, l.slug, contrat.debut, fin);", "nouveau": "meilleureSerieDeTravail(c, l.slug, null, fin);",
+   "ancien": "meilleurQueLeDepart(c, l, contrat.debut, fin);", "nouveau": "meilleurQueLeDepart(c, l, null, fin);",
    "banc": "aucun", "unitaires": ["tests/unit/v2-winter-arc.test.js"]}
 ]

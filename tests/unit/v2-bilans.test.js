@@ -343,6 +343,17 @@ describe('119 — F1/F3 : l’exercice du mois, de l’année se mesure en reps,
   });
 });
 
+test('le cardio de tête, séance par séance : deux séries d’une séance font une sortie, l’autre cardio n’y entre pas', () => {
+  const b = Bilans.bilanDeLaPeriode({ periode: OCTOBRE, aujourdhui: '2026-12-31', exercices: CAT_119.map((x) => (/^(tapis|rando)/.test(x.slug) ? Object.assign({ nature: 'cardio' }, x) : x)), pesees: [], paris: [], seances: [
+    seance119('2026-10-04', [['randonnee', null, null, { duree_s: 3600, distance_m: 5000, denivele_m: 300 }], ['randonnee', null, null, { duree_s: 1800, distance_m: 2000, denivele_m: 100 }], ['tapis_roulant', null, null, { duree_s: 600, distance_m: 900 }]]),
+    seance119('2026-10-06', [['tapis_roulant', null, null, { duree_s: 600, distance_m: 1000 }], ['squat_barre', 100, 5]]),
+    seance119('2026-10-11', [['randonnee', null, null, { duree_s: 7200, distance_m: 9000 }]]),
+    seance119('2026-10-18', [['randonnee', null, null, { duree_s: 600, distance_m: 4000, denivele_m: 200 }], ['randonnee', null, null, { distance_m: 2000 }]])] });
+  expect(b.cardioDeTete.slug).toBe('randonnee');
+  // le 18 : une ligne sans montée, une ligne sans durée ; la séance n'a donc ni l'une ni l'autre, et garde ses kilomètres
+  expect(b.cardioDeTete.sorties).toEqual([{ jour: '2026-10-04', secondes: 5400, distance: 7000, denivele: 400 }, { jour: '2026-10-11', secondes: 7200, distance: 9000, denivele: 0 }, { jour: '2026-10-18', secondes: 0, distance: 6000, denivele: 0 }]);
+});
+
 // Aurélien, 16/10 : « 22 h sur 22 jours ça paraît peu » — et une randonnée de 5 h comptait « à la salle ».
 describe('119 — F2 : « à la salle », seulement les séances de musculation', () => {
   const idx = Modele.indexerExercices(CAT_119);
@@ -389,7 +400,7 @@ describe('119 — F4 : un mois de seules sorties est vide', () => {
 
 
 // ═══ BILANS-V2 delta §1.2 et §8 — l'échelle d'objets, les zones en pourcents, les jours des gains (PR « Ton année en 3D », commit 1) ═══
-describe('l’échelle d’objets des tonnes (BILANS-V2 §1.2, les huit objets du lot 1)', () => {
+describe('l’échelle d’objets des tonnes (BILANS-V2 §1.2, dix objets, du cheval à la fusée)', () => {
   const objet = (t, graine) => Bilans.objetDesTonnes(t * 1000, graine || 'c|annee:2026');
   test('sous 2 t, aucun objet ; à 2 t, quatre chevaux', () => {
     expect(objet(0)).toBeNull();
@@ -413,11 +424,14 @@ describe('l’échelle d’objets des tonnes (BILANS-V2 §1.2, les huit objets d
     const t = objet(150);                         // tramway : 3,75 ; autocar : 11,5
     expect([t.cle, t.n]).toEqual(['tram', 4]);
   });
-  test('au-delà de l’échelle : l’avion, avec son nombre (2 595 t : ≈ 15 Boeing 747, la maquette validée)', () => {
+  test('les grosses années : l’objet change, le nombre reste de 4 à 10 (25/12/2026 : le TGV et Ariane 5)', () => {
     const o = objet(2595);
-    expect([o.cle, o.n, o.phrase]).toEqual(['avion', 15, '≈ 15 Boeing 747']);
-    expect(o.pluriel).toBe('Boeing 747');
-    expect(o.legende).toBe('un Boeing 747 à vide ≈ ' + Modele.tonnesTexte(170000));
+    expect([o.cle, o.n, o.phrase]).toEqual(['tgv', 7, '≈ 7 rames de TGV']);
+    expect(o.legende).toBe('une rame de TGV Duplex ≈ ' + Modele.tonnesTexte(380000));
+    expect([objet(5000).cle, objet(5000).phrase]).toEqual(['ariane', '≈ 6 fusées Ariane 5']);
+    // de 160 t à 7 800 t, plus aucune année ne sort de la règle ; au-delà, la fusée, avec son nombre
+    for (let t = 160; t <= 7800; t += 20) { const x = objet(t, 'g' + t); expect([t, x.n >= 4 && x.n <= 10]).toEqual([t, true]); }
+    expect(objet(11700).phrase).toBe('≈ 15 fusées Ariane 5');
   });
   test('la légende dit l’objet et sa masse, par le formateur unique', () => {
     expect(objet(2).legende).toBe('un cheval de selle ≈ ' + Modele.tonnesTexte(500));

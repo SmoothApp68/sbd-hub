@@ -118,7 +118,7 @@ describe('PR 2 — la suite du constat suit la zone en vigueur', () => {
                 equipementEffectif: (e) => (e ? e.equipement || null : null) },
       // 50-1 : les deux lectures du profil et des modes que `optionsDeConsigne` appelle.
       reglageDe: () => null,
-      intentionDeLExercice: () => 'progresser', lestReponseDe: () => null, lestReponseDeLExercice: () => null, rallongeDe: () => null, retenteDeLExercice: () => false, monteeDuJour: () => null, reserveDeLaGrosseDe: () => 0,
+      intentionDeLExercice: () => 'progresser', lestReponseDe: () => null, lestReponseDeLExercice: () => null, rallongeDe: () => null, retenteDeLExercice: () => false, monteesDe: () => null, reserveDeLaGrosseDe: () => 0,
       catalogueIndexe: () => ({ couche: { slug: 'couche', equipement: 'haltere' } }),
       cleConsignes: () => 'k', exerciceFini: () => true,
       seriesDeTravailDe: (slug) => etat.series[slug],

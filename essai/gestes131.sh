@@ -32,17 +32,6 @@ dis "3. LA CARTE RAMÈNE L'APP, sans la relancer"
 valider 0; NB=$(prets); adb shell input keyevent 3; sleep 3; volet; photo 3-volet; adb logcat -b events -c; taper "Repos"
 dis "devant : $(devant) ; pages chargées en plus : $(( $(prets) - NB )) ; $(cartes)"; taches; adb shell cmd statusbar collapse; sleep 8; lire "la page"; dis "$(cartes)"
 
-vrai() { ordre vrai $1; sleep 3; voir "avant" >/dev/null; taper "TOUCHER"; sleep 3; }
-dis "4 bis. JAMAIS DEMANDÉ : la question vient au premier repos, « Autoriser »"
-neuve; ouvrir oui; vrai 1; voir "écran"; photo 4b; toucher "Allow|Autoriser"; sleep 5; dis "devant : $(devant)"; lire "autorisé ($(cartes))"
-dis "4 ter. « Ne pas autoriser », puis « Régler »"
-neuve; ouvrir oui; vrai 2; toucher "Don.t allow"; sleep 5; dis "devant : $(devant)"; lire "refusé ($(cartes))"; voir "écran"; photo 4c
-taper "Régler" || taper "Regler"; voir "réglages"; photo 4-reglages; dis "après « Régler » : $(devant)"
-rendre $P; adb shell input keyevent 4; sleep 5; dis "retour : $(devant)"; lire "autorisée, de retour ($(cartes))"
-dis "4. ANDROID REFUSE DÉJÀ, sans que l'app le sache"
-neuve; adb shell pm set-permission-flags $P $N user-set user-fixed; ouvrir oui; ordre devalider 2; sleep 4; adb logcat -b events -c; vrai 2; dis "devant : $(devant) ; $(cartes)"; taches 14; lire "la page"; voir "écran"; photo 4-pourquoi
-
-dis "5. FIN DE SÉANCE"; ordre terminer 0; sleep 10; lire "$(cartes)"
 adb logcat -d > $S/logcat.txt
 dis "plantages : $(grep -c 'FATAL EXCEPTION' $S/logcat.txt)"; grep -A12 "FATAL EXCEPTION" $S/logcat.txt | head -30; grep -E " (Repos|Canal|ReposService) *:" $S/logcat.txt | tail -20; cp /tmp/page.log $S/
 echo; echo "===== RÉSUMÉ"; cat $S/resume.txt

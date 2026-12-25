@@ -17,7 +17,8 @@ function sommaire(extra) {
     poids: { resume: { poids: 96.8, date: new Date(2026, 9, 20), variation: { valeur: -0.4, depuis: new Date(2026, 9, 13) }, nb: 5 }, surChoix: () => {} },
     exercices: { quand: '3 exercices', lignes: [{ slug: 'dc', nom: 'Couché', mesure: '100 kg × 5', jour: new Date(2026, 9, 20) }] }
   }, extra || {});
-  window.THRendu.rendreSommaire(cible, vue);
+  window.THRendu.rendreSommaire(cible.appendChild(document.createElement('div')), vue);
+  window.THRendu.rendreBilans(cible.appendChild(document.createElement('div')), Object.assign({ parcours: {}, revueDesBlocs: [] }, vue));   // le mois est dans « Bilans » (25/12/2026)
   return cible;
 }
 

@@ -1,0 +1,42 @@
+[
+ {
+  "nom": "lr-lest-seul",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "chargePortee(P, corps) * RECUL_PART - (nombre(corps) || 0)",
+  "nouveau": "P * RECUL_PART",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-lest-recul-charge-reelle.test.js"
+  ]
+ },
+ {
+  "nom": "lr-retour-sans-corps",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "est = est > 0 ? cranSousProcheDe(o.voisine, P, est - part) : null;",
+  "nouveau": "est = null;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-lest-recul-charge-reelle.test.js"
+  ]
+ },
+ {
+  "nom": "lr-lest-a-zero",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "nxt < cur && !(P > 0 && !(nxt > 0)) && ",
+  "nouveau": "nxt < cur && ",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-lest-recul-charge-reelle.test.js"
+  ]
+ },
+ {
+  "nom": "lr-bloc-en-dur",
+  "fichier": "v2/js/app.js",
+  "ancien": "return r && r.cles.length ? r.cles[0] : Moteur.SEMAINES_BLOC_DEFAUT;",
+  "nouveau": "return Moteur.SEMAINES_BLOC_DEFAUT;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-lest-recul-charge-reelle.test.js"
+  ]
+ }
+]

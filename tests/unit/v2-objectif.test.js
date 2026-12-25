@@ -55,13 +55,14 @@ describe('§9.22 — la zone PROPOSÉE du premier bloc suit l’objectif', () =>
   describe('`ouvrirProgramme` (app.js, rejoué)', () => {
     function bac(profil) {
       const ctx = {
-        Moteur: M, Profil, profil,
+        Moteur: M, Profil, profil, Reco: require('../../v2/js/reco.js'),
         exercicesDuDossier: () => ['squat_barre'],
         catalogueIndexe: () => ({}),
         routines: [], rendreFeuilleProgramme: () => {}, ouvrirVoile: () => {}, $: () => ({}),
-        programmeEnCours: null
+        programmeEnCours: null, effortDuBlocSuivant: () => 'garder'
       };
       vm.createContext(ctx);
+      vm.runInContext(extraire('semainesDuPremierBloc'), ctx);
       vm.runInContext(extraire('ouvrirProgramme'), ctx);
       return { ctx, ouvrir: (dossier, depuis) => { vm.runInContext('ouvrirProgramme(d, depuis)', Object.assign(ctx, { d: dossier, depuis: depuis || null })); return ctx.programmeEnCours; } };
     }

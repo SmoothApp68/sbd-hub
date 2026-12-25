@@ -2,7 +2,7 @@
  {
   "nom": "zv-sans-epley",
   "fichier": "v2/js/moteur.js",
-  "ancien": "Math.min(d, C / unRMEpley(1, v))",
+  "ancien": "Math.min(d, chargePortee(C, part) / unRMEpley(1, v) - part)",
   "nouveau": "d",
   "banc": "aucun",
   "unitaires": [

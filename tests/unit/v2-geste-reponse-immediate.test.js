@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
+const Profil = require('../../v2/js/profil.js');
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
 const extraire = (nom) => {
   const m = APP.match(new RegExp('^  (async )?function ' + nom + '\\b[\\s\\S]*?^  }', 'm'));
@@ -32,7 +33,7 @@ function banc() {
     routines: [rt],
     avantRepeints: [],
     faitEquilibre: null, memoEquilibres: 'memo',
-    reponsesDesCartes: () => ({}),
+    Profil, reponsesDesCartes: () => ({}),
     Moteur: { jourCivil: () => '2026-11-18' },
     Modele: { enumerer: (l) => l.join(', '), copieProfonde: (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o))) },
     Routines: {
@@ -53,7 +54,7 @@ function banc() {
     repeindreLesEquilibres: () => { ctx.avantRepeints.push(ctx.faitEquilibre ? ctx.faitEquilibre.texte : null); },
   };
   vm.createContext(ctx);
-  vm.runInContext(['var gesteRoutineEnCours = false;', extraire('repondreAuGesteDeLaRoutine'), extraire('repondreAuGesteUneFois'),
+  vm.runInContext(['var gesteRoutineEnCours = false;', extraire('suiviDesReponses'), extraire('repondreAuGesteDeLaRoutine'), extraire('repondreAuGesteUneFois'),
     extraire('ecrireDesRoutines'), extraire('direLeGesteDesRoutines'), extraire('direLEchecDeLaCarte')].join('\n'), ctx);
   const p = { type: 'geste_retirer', slug: 'b', routine_id: 'r1', routines: ['r1'], groupe: 'travail',
     fait: 'C’est fait : « Bas A » sans B.' };
@@ -115,8 +116,8 @@ describe('un geste de routine : la réponse se voit avant toute écriture', () =
     expect(b.ctx.faitEquilibre.texte).toBe(b.p.fait);
     b.attentes.routine[0].ko(new Error('refusé'));
     await tick();
-    // Le retour (`poserProfil` des réponses d'avant) part, on le laisse aboutir.
-    b.attentes.profil[0].ok();
+    // La routine n'est pas écrite : la réponse ne l'a jamais été non plus, il n'y a rien à rendre.
+    expect(b.attentes.profil.length).toBe(0);
     await fin;
     expect(b.ctx.faitEquilibre.texte).toBe('Je n’ai pas pu modifier « Bas A ».');
     expect(b.ctx.faitEquilibre.texte).not.toMatch(/C’est fait/);

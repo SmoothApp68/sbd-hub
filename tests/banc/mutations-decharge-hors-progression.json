@@ -1,0 +1,52 @@
+[
+ {
+  "nom": "jugee-avant-d-etre-ecartee",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "    seances = sansLesMontees(sansLesAllegees(seances, options && options.periodesAllegees), options && options.montees);\n    var valeur = options && options.sansJugement !== true ? sansPalierRetenues(seances, options, poserLesZeros(seances, groupes, mesure), suiviesDuContrat(groupes, options)) : seances;",
+  "nouveau": "    var valeur = options && options.sansJugement !== true ? sansPalierRetenues(seances, options, poserLesZeros(seances, groupes, mesure), suiviesDuContrat(groupes, options)) : seances;\n    valeur = sansLesAllegees(valeur, options && options.periodesAllegees);",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-decharge-hors-progression.test.js"
+  ]
+ },
+ {
+  "nom": "memo-sans-les-periodes",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "[mesure, o.periodesAllegees || null, o.montees || null, o.slug,",
+  "nouveau": "[mesure, o.montees || null, o.slug,",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-decharge-hors-progression.test.js"
+  ]
+ },
+ {
+  "nom": "leste-sans-les-periodes",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "                 periodesAllegees: o.periodesAllegees, lestReponse: o.lestReponse };",
+  "nouveau": "                 lestReponse: o.lestReponse };",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-decharge-hors-progression.test.js"
+  ]
+ },
+ {
+  "nom": "ordinaire-avec-decharge",
+  "fichier": "v2/js/modele.js",
+  "ancien": "      if (x._allegee) return;",
+  "nouveau": "      if (x._allegee && false) return;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-decharge-hors-progression.test.js"
+  ]
+ },
+ {
+  "nom": "trajet-avec-decharge",
+  "fichier": "v2/js/courbe.js",
+  "ancien": "    if (normales.length) l = normales;",
+  "nouveau": "    if (!normales.length) l = normales;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-decharge-hors-progression.test.js"
+  ]
+ }
+]

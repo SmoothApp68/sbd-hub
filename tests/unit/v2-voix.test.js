@@ -396,6 +396,10 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
     noter('escalier isolé', 'cas-49u15 ' + c.id + ' à 3 jours', [M.phraseRepli(r, proche)], [r.debut], proche);
   });
 
+  // (i bis) MOTEUR §9.29 — la ligne « Ta routine fixe cet exercice en… » du « Pourquoi », dans tous ses modes (25/12/2026 : elle disait « ton palier », aucune garde ne la lisait).
+  M.ZONES.forEach((z) => [{ mode: 'zone' }, { mode: 'zone', origine: 'aujourdhui' }, { mode: 'moteur' }, { mode: 'moteur', perimee: true }, {}].forEach((x) => [true, false].forEach((fait) =>
+    noter('ligne de routine', z.cle + ' ' + (x.mode || 'sans mode'), [M.pourquoiPlan(Object.assign({ zone: z.cle, n: 3 }, x), fait)]))));
+
   // (k) MOTEUR §13.6 (49-U20) — les frères : la phrase des 10 cas (7 en ont
   // une), sans « avant » et avec la flèche. Le nom du frère est libre (son nom
   // au catalogue) : la règle du « × » vaut pour ses deux chiffres.

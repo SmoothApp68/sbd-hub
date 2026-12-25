@@ -24,6 +24,31 @@ describe('nettoyer', () => {
   test('une valeur absente donne une chaîne vide', () => { expect(E.nettoyer(null)).toBe(''); });
 });
 
+describe('l’endroit du code', () => {
+  test('la version reste entière, même avec cinq chiffres de suite', () => {
+    regler({ version: 'f016575a6f' });
+    expect(E.noter('js', { message: 'x' }).version).toBe('f016575a6f');
+  });
+  const pile = 'TypeError: x\n    at HTMLButtonElement.<anonymous> (https://trainbase.dev/js/app.js:1:734512)\n    at https://trainbase.dev/js/rendu.js:1:12';
+  test('la première trame de /js/, colonne à 5 chiffres et plus gardée, sans adresse ni nom', () => {
+    regler();
+    const l = E.noter('promesse', { message: 'Cannot read x', pile });
+    expect(l.message).toBe('Cannot read x @ app.js:1:734512');
+  });
+  test('un message long reste dans les 300 caractères avec son endroit', () => {
+    regler();
+    const l = E.noter('js', { message: 'x y '.repeat(200), pile });
+    expect(l.message.length).toBeLessThanOrEqual(300);
+    expect(l.message.endsWith(' @ app.js:1:734512')).toBe(true);
+  });
+  test('rien hors de /js/ : ni extension, ni page, ni texte libre', () => {
+    regler();
+    for (const p of ['at chrome-extension://abc/content.js:1:2', 'https://x.fr/?q=secret:1:2', 'un texte libre', 'undefined:undefined:undefined', undefined]) {
+      expect(E.noter('js', { message: 'boom', pile: p }).message).toBe('boom');
+    }
+  });
+});
+
 describe('noter', () => {
   test('une ligne porte type, message nettoyé, écran, version et heure', () => {
     regler();

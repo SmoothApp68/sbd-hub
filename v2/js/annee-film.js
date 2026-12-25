@@ -4,7 +4,7 @@
 //   · `faits(vue)` (pur) : ce que le film affiche, tiré des écrans déjà assemblés par `Annee.ecrans3D` ; aucun second calcul. `null` quand le film n'a pas
 //     (encore) la scène qu'il faut : l'app joue alors le bilan 3D d'avant (`bilan3d.js`), qui reste le SECOURS de toutes les années ;
 //   · `ouvrir(hote, opts)` : UN document (`iframe.srcdoc`, comme les écrans de `bilan3d.js` : scripts et feuille externes, la CSP l'exige) qui dessine tout
-//     (/annee/*.js). Il parle par `postMessage` : film → app `present`, `pret`, `repli` (trop lent, sans 3D, un fichier manque), `fichier`, `suite`, `fermer` ;
+//     (/annee/*.js). Il parle par `postMessage` : film → app `present`, `pret`, `repli` (trop lent, sans 3D, un fichier manque), `fichier`, `fermer` ;
 //     app → film `faits`, `envoye`, `arret`. AUCUNE attente sans issue : sans nouvelles à temps, c'est le repli.
 (function (racine) {
   'use strict';
@@ -15,19 +15,67 @@
   // ── les faits ──────────────────────────────────────────────────────────────────────────────────────────────────────
   // Un disque, une plaque du film vaut toujours un poids rond : le plus petit de 1, 2, 5, 10… (à partir de `depuis`) qui tient en tant de pièces (un téléphone n'en dessine pas plus).
   var DISQUES_MAX = 3000, PIECES_MAX = 10000, PLAQUES_MAX = 28;   // au-delà, les chiffres gravés sur la pile ne se lisent plus
-  // Le cardio a sa scène à partir d'une demi-heure dans l'année : en dessous, c'est un échauffement, et la scène compte en heures (un repère chacune).
+  // Le cardio a sa scène à partir d'une demi-heure dans l'année : en dessous, c'est un échauffement.
   var CARDIO_MIN = 30;
   var DESSINS = { tapis_roulant: 'tapis', marche_inclinee_tapis: 'tapis', velo_machine: 'velo', spinning: 'velo', velo_air: 'velo' };
-  // Les objets que le film sait construire en disques (/annee/avion.js, /annee/locomotive.js) : les clés de `Bilans.ECHELLE`.
-  var OBJETS = ['avion', 'locomotive'];
+  // Les objets que le film sait construire en disques (un fichier par objet, /annee/<clé>.js) : les clés de `Bilans.ECHELLE`.
+  var OBJETS = ['locomotive', 'avion', 'tgv', 'ariane'];
+  // LES SOMMETS CONNUS, une seule table (mètres). `cle` : l'image et le chemin de la randonnée (/annee/sommet-<cle>.webp, /annee/sommets.js). Hauteurs lues le 25/12/2026, sources dans
+  // specs/deltas/2026-12-25-la-montagne-de-l-annee.md.
+  var SOMMETS = [{ cle: 'table', nom: 'la montagne de la Table, au Cap,', h: 1086 }, { cle: 'ventoux', nom: 'le mont Ventoux', h: 1910 }, { cle: 'canigou', nom: 'le Canigou', h: 2785 }, { cle: 'fuji', nom: 'le mont Fuji', h: 3776 },
+    { cle: 'blanc', nom: 'le mont Blanc', h: 4807 }, { cle: 'kili', nom: 'le Kilimandjaro', h: 5895 }, { cle: 'everest', nom: 'l’Everest', h: 8849 }];
+  function sommet(cle) { return SOMMETS.filter(function (s) { return s.cle === cle; })[0]; }
   // LA MONTÉE (/annee/ascension.js, posée par /annee/montage.js) : une traction, un barreau, une cinquantaine de centimètres. Elle se joue dès que l'échelle dépasse la tour Montparnasse :
   // en dessous, le film ne montrerait qu'un petit bout de ciel. Hauteurs en mètres ; `decor` : ce que l'on voit passer.
   var BARREAU = .5, MONTEE_MIN = 210, REPERES = [
     { nom: 'l’Arc de Triomphe', court: 'Arc de Triomphe', h: 50 }, { nom: 'la tour Montparnasse', court: 'Tour Montparnasse', h: MONTEE_MIN }, { nom: 'la tour Eiffel', court: 'Tour Eiffel', h: 330, decor: 'eiffel' },
-    { nom: 'le Burj Khalifa', court: 'Burj Khalifa, Dubaï', h: 828, decor: 'burj' }, { nom: 'le mont Ventoux', court: 'Mont Ventoux', h: 1910, decor: 'mont' }, { nom: 'le mont Blanc', court: 'Mont Blanc', h: 4807, decor: 'mont' }];
+    { nom: 'le Burj Khalifa', court: 'Burj Khalifa, Dubaï', h: 828, decor: 'burj' }, { nom: sommet('ventoux').nom, court: 'Mont Ventoux', h: sommet('ventoux').h, decor: 'mont' }, { nom: sommet('blanc').nom, court: 'Mont Blanc', h: sommet('blanc').h, decor: 'mont' }];
   function monteeDe(b) { return b.tractions * BARREAU > MONTEE_MIN ? { tractions: b.tractions, pas: BARREAU, reperes: REPERES } : null; }
+  // L'ESCALE (/annee/escale.js, posée par /annee/montage.js) : le cardio de l'année, en paysage. `decor` : le fichier (/annee/escale-<decor>.js) ; `velo`, `coque` : ce que l'on conduit ;
+  // `nom` : ce que la personne en a fait, au pluriel. Un exercice absent d'ici (un sport, une machine sans paysage, un exercice à elle) a la route et son nom.
+  var PAYSAGES = {
+    randonnee: { decor: 'montagne', nom: 'Tes randonnées' }, trail: { decor: 'montagne', nom: 'Tes sorties en trail' }, alpinisme: { decor: 'montagne', nom: 'Tes sorties en montagne' }, ski_de_randonnee: { decor: 'montagne', nom: 'Tes sorties à ski' },
+    ski_alpin: { decor: 'montagne', nom: 'Tes sorties à ski' }, ski_de_fond: { decor: 'montagne', nom: 'Tes sorties à ski' }, snowboard: { decor: 'montagne', nom: 'Tes sorties en snowboard' }, escaliers: { decor: 'montagne', nom: 'Tes séances d’escaliers' },
+    cyclisme: { decor: 'route', velo: true, nom: 'Tes sorties à vélo' }, vtt: { decor: 'route', velo: true, nom: 'Tes sorties à VTT' }, velo_machine: { decor: 'route', velo: true, nom: 'Tes séances de vélo' }, velo_couche: { decor: 'route', nom: 'Tes séances de vélo' },
+    velo_air: { decor: 'route', velo: true, nom: 'Tes séances de vélo' }, spinning: { decor: 'route', velo: true, nom: 'Tes séances de spinning' }, tapis_roulant: { decor: 'route', nom: 'Tes séances de tapis' }, marche_inclinee_tapis: { decor: 'route', nom: 'Tes marches sur tapis' },
+    course_a_pieds: { decor: 'route', nom: 'Tes courses' }, marche: { decor: 'route', nom: 'Tes marches' }, marche_nordique: { decor: 'route', nom: 'Tes marches' }, roller: { decor: 'route', nom: 'Tes sorties en roller' },
+    natation: { decor: 'lac', nom: 'Tes séances de natation' }, kayak: { decor: 'lac', coque: true, nom: 'Tes sorties en kayak' }, rameur: { decor: 'lac', coque: true, nom: 'Tes séances de rameur' }
+  };
+  // La montagne d'une année : la première qui n'est pas dépassée de plus d'un dixième. Au-delà de l'Everest, on repart du pied, autant de fois qu'il le faut (`tours`).
+  // Sans montée notée, la montagne n'est qu'un chemin : ni nom, ni hauteur.
+  var DEPASSE = 1.1;
+  function montagneDe(m) {
+    if (!m) return { cle: 'blanc', h: 0, tours: 0, dit: '' };
+    var s = SOMMETS.filter(function (x) { return x.h * DEPASSE >= m; })[0], e = SOMMETS[SOMMETS.length - 1], n = Math.floor(m / e.h), plus = Math.round(m - n * e.h);
+    return s ? { cle: s.cle, h: s.h, tours: 0, dit: M().majuscule(s.nom) + ' en fait ' + enMetres(s.h) } : { cle: e.cle, h: e.h, tours: n, dit: (n > 1 ? n + ' fois ' + e.nom : M().majuscule(e.nom)) + (plus ? ', et ' + enMetres(plus) + ' de plus' : '') };
+  }
+  function enMetres(v) { return M().nombreGroupe(Math.round(v)) + '\u00a0m'; }
+  function enKm(v) { return v < 100 ? enMetres(v) : (v < 9950 ? M().nombreTexte(v / 1000, 1) : M().nombreGroupe(Math.round(v / 1000))) + '\u00a0km'; }
+  function enDuree(v) { return M().dureeEnMinutes(Math.round(v / 60)); }
+  // Ce que chaque sortie ajoute : une étape chacune. Trop nombreuses pour se lire, une étape par mois où il y en a eu.
+  var ETAPES_MAX = 24;
+  function etapesDe(s, mesure, dire) {
+    if (s.length <= ETAPES_MAX) return s.map(function (o) { return { v: o[mesure], dit: '+\u00a0' + dire(o[mesure]) }; });
+    var L = []; s.forEach(function (o) { var m = M().moisDit(o.jour), d = L[L.length - 1]; if (!d || d.m !== m) L.push(d = { m: m, v: 0 }); d.v += o[mesure]; });
+    return L.map(function (d) { return { v: d.v, dit: d.m + ' +\u00a0' + dire(d.v) }; });
+  }
+  function escaleDe(b) {
+    var c = b.cardio >= CARDIO_MIN && b.cardioDeTete, l = c && (PAYSAGES[c.slug] || { decor: 'route', nom: 'Tes séances' }), s = c && c.sorties;
+    if (!s || !s.length) return null;
+    // la montée si chaque sortie la porte, sinon les kilomètres si chacune les porte, sinon le temps : jamais un total où il manque des sorties
+    var mesure = ['denivele', 'distance', 'secondes'].filter(function (k) { return s.every(function (o) { return o[k] > 0; }); })[0];
+    if (!mesure) return null;   // une sortie sans durée, une autre sans kilomètres : rien ne se compte sur toutes
+    var somme = function (k) { return s.reduce(function (t, o) { return t + o[k]; }, 0); }, total = somme(mesure), dire = { denivele: enMetres, distance: total < 1e4 ? enMetres : enKm, secondes: enDuree }, km = mesure === 'denivele' && s.every(function (o) { return o.distance > 0; });
+    // une seule sortie se dit au singulier : « Ta séance de natation t’a fait parcourir » (chaque nom de la table commence par « Tes » et un féminin en « s »)
+    var une = s.length === 1, nom = une ? l.nom.replace(/^Tes (\S+)s(?= |$)/, 'Ta $1') : l.nom;
+    // trois textes, jamais ensemble : combien de fois, le total, le reste
+    var debut = s.length + ' ' + nom.replace(/^T(es|a) /, '') + (PAYSAGES[c.slug] ? '' : ' (' + c.nom.toLowerCase() + ')'), temps = somme('secondes');
+    var suite = mesure === 'denivele' ? 'de montée' + (km ? ' · ' + M().nombreGroupe(Math.round(somme('distance') / 1000)) + '\u00a0km' : '') : mesure === 'distance' && temps ? 'en ' + enDuree(temps) : '';
+    var montagne = l.decor === 'montagne' ? { sommet: montagneDe(mesure === 'denivele' ? total : 0), etapes: etapesDe(s, mesure, dire[mesure]) } : {};
+    return Object.assign({ decor: l.decor, velo: !!l.velo, coque: !!l.coque, nom: PAYSAGES[c.slug] ? nom : c.nom, debut: debut, mesure: mesure, total: total, sorties: s.map(function (o) { return o[mesure]; }), dit: dire[mesure](total), suite: suite }, montagne);
+  }
   function kgParPiece(kg, max, depuis) {
-    for (var dix = depuis; ; dix *= 10) for (var i = 0; i < 3; i++) { var u = [1, 2, 5][i] * dix; if (Math.round(kg / u) <= max) return u; }
+    for (var dix = 1; ; dix *= 10) for (var i = 0; i < 3; i++) { var u = [1, 2, 5][i] * dix; if (u >= depuis && Math.round(kg / u) <= max) return u; }
   }
   function poidsDit(kg) { return kg === 1000 ? 'une tonne' : kg > 1000 ? kg / 1000 + ' tonnes' : M().kgTexte(kg); }
   function poidsGrave(kg) { return kg === 1000 ? '1 TONNE' : poidsDit(kg).toUpperCase(); }
@@ -57,7 +105,7 @@
   // Ce que tous les films disent de la même façon : l'année, la personne, le jour, et le poids soulevé.
   function communs(vue, o, t, avance, plusLourd) {
     var kg = vue.bilan.tete.kg || 0, jour = o.pastille;
-    return { an: o.an, montee: monteeDe(vue.bilan), fin: phraseDeFin(vue.bilan.situation, +o.an, avance, plusLourd), phrase: o.phrase, qui: o.pseudo, au: jour ? jour.replace(/^Au/, 'au').replace(new RegExp('\\s' + o.an + '$'), '') : '',
+    return { an: o.an, montee: monteeDe(vue.bilan), escale: escaleDe(vue.bilan), fin: phraseDeFin(vue.bilan.situation, +o.an, avance, plusLourd), phrase: o.phrase, qui: o.pseudo, au: jour ? jour.replace(/^Au/, 'au').replace(new RegExp('\\s' + o.an + '$'), '') : '',
       tete: { nom: 'Tes tonnes', dit: 'Tu as soulevé', valeur: Math.floor(kg / 1000), unite: 't', texte: M().tonnesTexte(kg), long: 'tonnes', note: t.note } };
   }
   function pileLisible(a) { return a.kind === 'machine' && a.pas > 0 && a.nb > 1 && a.nb <= PLAQUES_MAX; }
@@ -84,13 +132,19 @@
 
   // LE POIDS DE L'ANNÉE (/annee/masse.js) : tout ce qui a été soulevé, en plaques et en haltères, sur une seule machine. Le poids d'une pièce suit l'année ; l'exercice
   // qui a avancé, le cardio et les médailles n'ont leur scène que s'ils existent. Les muscles vont du moins au plus travaillé : la caméra monte.
+  // Les haltères du film pèsent ce qui a été soulevé aux haltères. La pile de plaques porte les noms des muscles : trop petite pour ça, tout est en plaques.
+  var PLAQUES_MIN = 180, PETITE_ANNEE = 10000;
   function duPoids(vue, o, par) {
-    var b = vue.bilan, t = par.tonnes, a = par.avance, m = par.medailles, kg = b.tete.kg, u = kgParPiece(kg, PIECES_MAX, 1), tete = typeDeTete(vue.repartition);
+    var b = vue.bilan, t = par.tonnes, a = par.avance, m = par.medailles, kg = b.tete.kg, u = kgParPiece(kg, PIECES_MAX, kg < 5 * PLAQUES_MIN ? 1 : 5), tete = typeDeTete(vue.repartition);
     var muscles = par.muscle.zones.filter(function (x) { return x.pct > 0; }).map(function (x) { return [x.libelle, x.pct]; }).reverse();
     if (muscles.length < 2) return null;
+    var cardio = cardioDuPoids(b), n = Math.round(kg / u), h = Math.round(b.tonnes.halteres / u), compteur = kg < PETITE_ANNEE ? { valeur: Math.round(kg), unite: 'kg' } : null; if (n - h < PLAQUES_MIN) h = 0;
     return Object.assign(communs(vue, o, t, a), {
-      genre: 'poids', attente: 'Je prépare ton année.', pieces: Math.round(kg / u), pieceDite: M().kgTexte(u), unite: 'Une plaque ou un haltère = ' + poidsDit(u), muscles: muscles,
-      avance: avanceDuPoids(a), cardio: cardioDuPoids(b), medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
+      genre: 'poids', attente: 'Je prépare ton année.', pieces: n, halteres: h, pieceDite: M().kgTexte(u), unite: (h ? 'Une plaque ou un haltère = ' : 'Une plaque = ') + poidsDit(u),
+      compteur: compteur,
+      partHalteres: h ? 'dont ' + (compteur ? M().nombreGroupe(Math.round(b.tonnes.halteres)) + '\u00a0' + compteur.unite : M().tonnesTexte(b.tonnes.halteres)) + ' aux haltères' : '',
+      muscles: muscles,
+      avance: avanceDuPoids(a), cardio: cardio, escale: cardio && cardio.dessin ? null : escaleDe(b), medailles: m ? { n: m.total, fait: tete ? tete.quoi : '' } : null
     });
   }
   // L'ASCENSION (/annee/ascension.js) : l'année est au poids du corps (`Bilans.faitDeTete`, la règle des écrans) et ses tractions font une échelle assez haute. La figure, la série
@@ -101,18 +155,19 @@
     if (!h) return null;
     var fig = Object.keys(POSES).filter(function (s) { var x = b.tenues[s]; return x && x.a > x.de; }).sort(function (x, y) { return b.tenues[y].a - b.tenues[y].de - b.tenues[x].a + b.tenues[x].de; })[0], x = fig && b.tenues[fig];
     return Object.assign(communs(vue, o, par.tonnes || {}, par.avance), h, {
-      genre: 'tractions', montee: null, sexe: vue.sexe === 'femme' ? 'femme' : 'homme', choisir: !!(fig && vue.surSilhouette), attente: 'Je prépare tes ' + M().nombreGroupe(h.tractions) + ' barreaux.', reps: b.tete.reps,
+      genre: 'tractions', montee: null, escale: null, sexe: vue.sexe === 'femme' ? 'femme' : 'homme', choisir: !!(fig && vue.surSilhouette), attente: 'Je prépare tes ' + M().nombreGroupe(h.tractions) + ' barreaux.', reps: b.tete.reps,
       figure: x ? { cle: POSES[fig], titre: x.nom, de: x.de, a: x.a, dates: M().jourDit(x.jourDe, { annee: an }) + ' → ' + M().jourDit(x.jourA, { annee: an }) } : null,
       suite: t.avant > 0 && t.pendant > t.avant ? { titre: 'Aux tractions', de: t.avant, a: t.pendant, avant: 'avant ' + o.an } : null,
       records: m ? { total: m.total, titre: 'Tes records de toujours', tete: tete ? tete.quoi : '' } : null, tonnes: M().tonnesValeur(b.tonnes.kg) > 0 ? M().tonnesTexte(b.tonnes.kg) : ''
     });
   }
   function cardioEnMots(b) { var c = b.cardioDeTete; return b.cardio ? 'Et ' + M().dureeEnMinutes(b.cardio) + ' de cardio' + (c ? (c.seul ? ' : ' : ', surtout : ') + c.nom.toLowerCase() : '') + '.' : ''; }
-  // Le cardio que la personne a vraiment fait, nommé. `DESSINS` dit quels exercices ont une machine à eux dans le film ; les autres (randonnée, natation, course…) ont
-  // le chrono de la salle, jamais la machine d'un autre.
+  // Le cardio que la personne a vraiment fait, nommé. `DESSINS` : les machines que ce film dessine dans sa salle ; les autres exercices ont leur paysage (`escaleDe`).
   function cardioDuPoids(b) {
     var c = b.cardio >= CARDIO_MIN && b.cardioDeTete;
-    return c ? { minutes: b.cardio, nom: c.nom, seul: c.seul, dessin: DESSINS[c.slug] || 'neutre' } : null;
+    // une lumière du film (un tapis, un repère, un voyant) : dix minutes pour un peu de cardio, puis une demi-heure, une heure, et des heures entières au-delà de 180
+    var pas = b.cardio <= 240 ? 10 : b.cardio <= 720 ? 30 : 60 * Math.ceil(b.cardio / 60 / 180);
+    return c ? { minutes: b.cardio, pas: pas, pasDit: M().dureeEnMinutes(pas), nom: c.nom, seul: c.seul, dessin: DESSINS[c.slug] || '' } : null;
   }
   // L'exercice qui a avancé, selon ce qui le charge : la pile, la paire d'haltères, la barre. Ailleurs (lest, pas irrégulier), pas de scène.
   function avanceDuPoids(a) {
@@ -123,31 +178,55 @@
     if (a.kind === 'barre' && a.disques.length) return Object.assign(x, { genre: 'barre', barre: a.barre, disques: a.disques });
     return null;
   }
-  // Les écrans que le film n'a pas et que la personne a demandés (son contrat Winter Arc, « Ton corps ») : ils se jouent après lui.
-  function suite(vue) { var e = A().ecrans3D(vue); return (e.winter ? [e.winter] : []).concat(e.corps); }
+
+  // LE FILM DU WINTER ARC (/annee/hiver.js) : `w` = `faits.filmDeWinterArc`. Le matériel de chaque mouvement se lit dans le catalogue (`Modele.placeDuGeste`),
+  // jamais sur un exercice nommé. Les disques et la pile se composent dans le film (`depart.js`).
+  // un disque tenu, un matériel sans dessin, une pile trop haute pour se lire : ses kilos, en disques
+  function enDisques(m, d, a) { return { genre: 'corps', place: 'tapis', lest: true, de: d, a: a, barre: 0, disques: m.disques }; }
+  function matiereDuWinterArc(m) {
+    var s = m.salle || {}, kind = s.kind, a = m.arrivee.charge, d = m.depart ? m.depart.charge : a, place = m.place || {};
+    if (a === null || kind === 'lest') return Object.assign({ genre: 'corps', place: place.corps }, a === null ? {} : { lest: true, de: d, a: a, barre: 0, disques: m.disques });
+    if (kind === 'barre' || m.equipement === 'machine_smith') return { genre: 'barre', place: place.barre, de: d, a: a, barre: m.barre, disques: m.disques, cotes: 2 };
+    if (kind === 'machine' && s.nb > 1) return pileLisible(s) ? { genre: 'machine', de: d, a: a, pas: s.pas, nb: s.nb } : enDisques(m, d, a);
+    if (kind === 'halteres') { var n = s.paire ? 2 : 1; return { genre: 'halteres', paire: n > 1, place: place.barre === 'tete' || place.barre === 'banc' ? 'tete' : 'sol', kgAvant: d / n, kg: a / n }; }
+    if (m.equipement === 'kettlebell') return { genre: 'halteres', boule: true, place: 'sol', kgAvant: d, kg: a };
+    return enDisques(m, d, a);
+  }
+  function faitsDuWinterArc(w) {
+    if (!w) return null;
+    var Mo = M(), long = function (j) { return Mo.jourDit(j, { mois: 'long' }); }, une = w.mouvements[0];
+    return { genre: 'hiver', an: w.an, attente: 'Je prépare ton Winter Arc.', tete: { note: '' }, jour: long(w.debut), dates: Mo.majuscule(Mo.depuisOuPlage(w.debut, w.fin, w.jour)), phrase: w.phrase, court: w.court,
+      courtDit: w.court ? 'Ta plus ' + (une.arrivee.charge === null ? 'longue' : 'lourde') + ' série depuis le ' + long(w.debut) : '',
+      mouvements: w.mouvements.map(function (m) {
+        var plusLourd = !!m.depart && m.arrivee.charge !== null && m.arrivee.charge > m.depart.charge, corps = m.arrivee.charge === null;
+        return Object.assign({ nom: Mo.majuscule(Mo.nomParle(m.nom)), gain: !m.depart ? null : plusLourd ? 'charge' : 'reps', avant: m.depart ? m.depart.mesure : '', apres: m.arrivee.mesure,
+          avantReps: m.depart ? m.depart.reps : 0, reps: m.arrivee.reps, tete: corps ? '' : m.arrivee.mesure.replace(/\d+$/, ''), queue: corps ? 'rep' : '' }, matiereDuWinterArc(m));
+      }) };
+  }
 
   // ── l'hôte ─────────────────────────────────────────────────────────────────────────────────────────────────────────
   var SVG = { quitter: '<path d="M6 6l12 12M18 6 6 18"/>', son: '<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path id="ondes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', partage: '<path d="M12 15V4M8 7.5 12 3.5l4 4M5 13v6.5h14V13"/>' };
   function rond(id, nom, dessin, classe) { return '<button type="button" class="rond' + (classe || '') + '" id="' + id + '" aria-label="' + nom + '"><svg viewBox="0 0 24 24">' + SVG[dessin] + '</svg></button>'; }
   function bouton(id, mot, classe, cache) { return '<button type="button" class="' + classe + '" id="' + id + '"' + (cache ? ' hidden' : '') + '>' + mot + '</button>'; }
   // Le document du film. Aucun mot de la personne n'entre dans ce texte (`attente` est écrit plus haut) : les faits passent par message, et se dessinent dans l'image.
+  function titreDuFilm(f) { return f.genre === 'hiver' ? 'Ton Winter Arc' : 'Ton année ' + Number(f.an); }
   function documentDuFilm(f) {
     return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
-      '<link rel="stylesheet" href="/annee/film.css"></head><body><div id="cadre"><canvas id="c" role="img" aria-label="Ton année en 3D"></canvas><div id="zone"></div><p id="note" hidden></p><div id="barres" hidden></div>' +
-      '<div class="voile" id="depart"><h1>Ton année ' + Number(f.an) + '</h1><p id="dit">' + f.attente + '</p><div class="jauge" id="avance"><b class="trait"></b></div>' +
+      '<link rel="stylesheet" href="/annee/film.css"></head><body><div id="cadre"><canvas id="c" role="img" aria-label="' + titreDuFilm(f) + ' en 3D"></canvas><div id="zone"></div><p id="note" hidden></p><div id="barres" hidden></div>' +
+      '<div class="voile" id="depart"><h1>' + titreDuFilm(f) + '</h1><p id="dit">' + f.attente + '</p><div class="jauge" id="avance"><b class="trait"></b></div>' +
         (f.choisir ? '<div id="silhouette" hidden><p>Ta silhouette</p><div class="deux">' + bouton('homme', 'Homme', 'fin') + bouton('femme', 'Femme', 'fin') + '</div></div>' : '') +
         bouton('go', 'Lancer avec le son', 'gros', true) + bouton('gomuet', 'Lancer sans le son', 'fin', true) + '</div>' +
-      '<div class="voile" id="fin" hidden>' + bouton('suite', 'Voir la suite', 'gros', true) + '<div class="deux">' + bouton('fpart', 'Partager', 'gros') + bouton('revoir', 'Revoir', 'fin') + '</div><small id="mesure"></small></div>' +
+      '<div class="voile" id="fin" hidden><div class="deux">' + bouton('fpart', 'Partager', 'gros') + bouton('revoir', 'Revoir', 'fin') + '</div><small id="mesure"></small></div>' +
       rond('quitter', 'Fermer', 'quitter', ' coin') + '<div class="coin" id="haut" hidden>' + rond('bson', 'Couper ou remettre le son', 'son') + rond('bpart', 'Partager', 'partage') + '</div>' +
       '<div class="voile" id="feuille" hidden><h1 id="ftitre">Partager</h1><p id="fdit"></p><div class="jauge" id="favance" hidden><b class="trait"></b></div>' +
         '<div id="choix"><div class="deux">' + bouton('pimage', 'Image', 'gros') + bouton('pclip', 'Vidéo de l’écran', 'gros') + '</div>' + bouton('pfilm', 'Tout le film en vidéo', 'fin') + '</div>' +
         bouton('envoyer', 'Envoyer', 'gros', true) + bouton('ferme', 'Fermer', 'fin') + '</div>' +
       '</div><script src="/annee/depart.js"><\/script></body></html>';
   }
-  // `opts` : { faits, reglages: { essai, suite }, envoyer(blob, nom), surRepli(raison, cle), surSuite(), surSilhouette(sexe), surFermer(ailleurs) }
+  // `opts` : { faits, reglages: { essai }, envoyer(blob, nom), surRepli(raison, cle), surSilhouette(sexe), surFermer(ailleurs) }
   function ouvrir(hote, opts) {
     var doc = racine.document, f = doc.createElement('iframe'), fini = false, veille = null, envoi = null;
-    f.className = 'film'; f.title = 'Ton année en 3D';
+    f.className = 'film'; f.title = titreDuFilm(opts.faits) + ' en 3D';
     function dire(genre, plus) { if (f.contentWindow) f.contentWindow.postMessage(Object.assign({ film: genre }, plus || {}), racine.location.origin); }
     function attendre(ms, quoi) { clearTimeout(veille); veille = setTimeout(function () { finir(function () { opts.surRepli('sans nouvelles : ' + quoi, null); }); }, ms); }
     function finir(suivant) {
@@ -164,7 +243,6 @@
       else if (m.film === 'pret') { clearTimeout(veille); hote.dataset.film = JSON.stringify({ ms: m.ms, echelle: m.echelle, leger: m.leger }); f.contentWindow.focus(); }
       else if (m.film === 'repli') finir(function () { opts.surRepli(m.raison, m.cle || null); });
       else if (m.film === 'silhouette' && (m.sexe === 'homme' || m.sexe === 'femme')) { if (m.sexe === opts.faits.sexe) opts.surSilhouette(m.sexe); else finir(function () { opts.surSilhouette(m.sexe); }); }
-      else if (m.film === 'suite') finir(opts.surSuite);
       else if (m.film === 'fermer') fermer();
       else if (m.film === 'fichier' && m.data instanceof racine.Blob) {
         // la feuille de partage s'ouvre dans le toucher ; refusée, le même fichier repart au toucher suivant (`envoyer`)
@@ -181,7 +259,7 @@
     return { fermer: fermer };
   }
 
-  var api = { faits: faits, suite: suite, ouvrir: ouvrir, documentDuFilm: documentDuFilm, kgParPiece: kgParPiece, OBJETS: OBJETS, DISQUES_MAX: DISQUES_MAX, PIECES_MAX: PIECES_MAX };
+  var api = { SOMMETS: SOMMETS, faits: faits, faitsDuWinterArc: faitsDuWinterArc, ouvrir: ouvrir, documentDuFilm: documentDuFilm, kgParPiece: kgParPiece, OBJETS: OBJETS, DISQUES_MAX: DISQUES_MAX, PIECES_MAX: PIECES_MAX };
   racine.THAnneeFilm = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -32,7 +32,7 @@ const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 // 59-4 — tout navigateur de test passe par la garde réseau (aucune requête vers la vraie base).
 const Garde = require(path.join(R, 'tests/banc/garde-reseau.js'));
 const Verrou = require(path.join(R, 'tests/banc/verrou.js'));   // 168 (R : le banc découpé tourne depuis /tmp)
-const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
+const { creer, sansService } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const { compteDeLaGarde } = require(path.join(__dirname, 'garde-compte.js'));
 const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 // 168 : pas de port fixe — le système en donne un libre à l'écoute (PORT/BASE sont posés là).
@@ -396,6 +396,7 @@ const CATALOGUE = [
   // polyarticulaires (3 muscles, cochées par défaut), une barre d'isolation
   // (décochée), et une barre qui stagne sous consigne (« Changer de schéma »).
   // Des muscles inventés (`u53…`) : personne d'autre ne voit leur volume.
+  { slug: 'cyc-effort-u53', nom: 'Effort Cycle U53 (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', muscles_primaires: ['u53_quad3'], muscles_secondaires: ['u53_fess3', 'u53_isch3'] },
   { slug: 'cyc-squat-u53', nom: 'Alpha Cycle U53 (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', muscles_primaires: ['u53_quad'], muscles_secondaires: ['u53_fess', 'u53_isch'] },
   { slug: 'cyc-couche-u53', nom: 'Bêta Cycle U53 (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', muscles_primaires: ['u53_pec'], muscles_secondaires: ['u53_tri', 'u53_delt'] },
   { slug: 'cyc-curl-u53', nom: 'Gamma Cycle U53 (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', muscles_primaires: ['u53_bi'], muscles_secondaires: [] },
@@ -794,7 +795,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // `BANC_V2` sert un AUTRE dossier `v2/` avec ce même banc : c'est ce qui
   // permet de relever le texte visible de l'app d'un commit de base
   // (`texte-visible.js`, 56-1). Sans la variable, rien ne change.
-  const serveur = creer({ racine: process.env.BANC_V2 || path.join(R, 'v2') });
+  // LE SERVICE WORKER S'INSTALLE, IL NE SERT PAS LES FICHIERS (25/12/2026). Quand il les sert depuis sa copie, le navigateur piloté en coupe
+  // parfois un ou plusieurs (ERR_ABORTED, sans changement de page) et l'app démarre sans ce module (« reading 'PERIODE_DEFAUT' »). Ici, le vrai
+  // service worker, sans son écouteur `fetch` : l'app en trouve un (`ready`, l'abonnement aux notifications), chaque page prend ses fichiers au
+  // serveur. Ce qu'il sert s'éprouve dans `sw-navigation.js`.
+  const serveur = creer({ racine: process.env.BANC_V2 || path.join(R, 'v2'), transformer: { '/service-worker.js': sansService } });
   PORT = await Verrou.ecouter(serveur, PORT); BASE = 'http://127.0.0.1:' + PORT;
   const nav = await Garde.lancer(chromium, { executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await nav.newContext({ viewport: { width: 360, height: 760 } });
@@ -13347,7 +13352,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   console.log('\n══ 7 G octodecies. LE POIDS DU CORPS, L’AIDE ET LE LEST (50-1, MOTEUR §9.17) ══');
   //
   // Le poids du corps (`mesure = reps`) est COACHÉ : la charge vaut 0, l'en-tête
-  // dit ses bornes (« 4 à 12 reps », 23/12/2026). Au haut de ses bornes deux séances de suite, une
+  // dit quoi viser (« 9 reps ou plus », 24/12/2026). Au haut de ses bornes deux séances de suite, une
   // CARTE DU LEST (une fois, sans point d'interrogation) ; « J'ai du lest » met
   // la version lestée à la place, à 2,5 kg au bas de la zone ; « Pas de lest »
   // laisse la première série ouverte, et la carte ne revient plus. Une aide est coachée aussi, sans
@@ -13524,8 +13529,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await demarrerRoutine('Entretien U50');
     await attendre(900);
     const d0 = await rendu('pdc-u50-e');
-    ok('[P50] avant le choix, l’exercice a sa consigne (« 4 à 12 reps ») et son étiquette de zone',
-      !!d0 && sp(d0.jaune[0]) === '4 à 12 reps' && (await texte('.puce-zone')) !== '', JSON.stringify([d0, await texte('.puce-zone')]));
+    ok('[P50] avant le choix, l’exercice a sa consigne (« 10 reps ou plus ») et son étiquette de zone',
+      !!d0 && sp(d0.jaune[0]) === '10 reps ou plus' && (await texte('.puce-zone')) !== '', JSON.stringify([d0, await texte('.puce-zone')]));
     await page.click('.puce-zone');
     await attendre(700);
     const feuille = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .option-mode'))
@@ -13570,7 +13575,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(1800);
     const d3 = await rendu('pdc-u50-e');
     ok('[P50] « Progresser » le rend au coach : la consigne revient, la puce « Entretien » part, deux lignes en base (ajout seul)',
-      !!d3 && d3.mode === 'progresser' && d3.jaune.length === 1 && sp(d3.jaune[0]) === '4 à 12 reps' &&
+      !!d3 && d3.mode === 'progresser' && d3.jaune.length === 1 && sp(d3.jaune[0]) === '10 reps ou plus' &&
         (await texte('.puce-zone')) !== 'Entretien' && base.modes.length === 2 &&
         base.modes[0].mode === 'entretien' && base.modes[1].mode === 'progresser',
       JSON.stringify([d3, base.modes.map((m) => m.mode)]));
@@ -15158,16 +15163,23 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     }, slug);
     // 53-2 bis (maquette cycles v1) : le badge à droite de la tête, à la place
     // du compte ; la carte de fin EN TÊTE de l'écran, rangées en deux colonnes.
-    const dossier = (nom) => page.evaluate((n) => {
+    // 24/12/2026 : « Faire de ce dossier un programme » est dans le « ⋯ » du dossier ; on l'ouvre pour le lire, puis on ferme.
+    const dossier = async (nom) => {
+      const lu = await lireDossier(nom);
+      if (!lu) return null;
+      await cliquerDossierBrut(nom, '.dossier-menu');
+      lu.creer = await page.evaluate(() => !!document.querySelector('#feuille-contenu .programme-creer'));
+      await page.click('#feuille-contenu .refus-feuille');
+      return lu;
+    };
+    const lireDossier = (nom) => page.evaluate((n) => {
       const lignes = Array.from(document.querySelectorAll('#liste-routines .dossier-ligne'));
       const l = lignes.filter((x) => (x.querySelector('.dossier-nom') || {}).textContent.indexOf(n) >= 0)[0];
       if (!l) return null;
-      const r = l.nextElementSibling && l.nextElementSibling.classList.contains('programme-dossier') ? l.nextElementSibling : null;
       const k = document.querySelector('#carte-fin-saisie .carte-fin-bloc[data-dossier="' + n + '"]');
       const premier = document.querySelector('#carte-fin-saisie').firstElementChild;
       return { badge: (l.querySelector('.dossier-badge') || {}).textContent || null,
         compte: !!l.querySelector('.dossier-compte'),
-        creer: !!(r && r.querySelector('.programme-creer')), rangee: !!r && !r.querySelector('.programme-creer'),
         fin: k ? { enTete: premier === k || (premier && premier.classList.contains('carte-fin-bloc')),
                    titre: k.querySelector('.cfb-titre').textContent,
                    entete: (k.querySelector('.cfb-entete') || {}).textContent || null,
@@ -15181,15 +15193,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     }, nom);
     // 96 — sous charge, la liste des routines n'était pas encore rendue (TypeError sur `l`), ou la
     // feuille pas encore ouverte quand on la lisait : on attend la cible, puis la feuille (plafonds 10 s).
-    const cliquerDossier = async (nom, sel) => {
+    const cliquerDossier = async (nom, sel0) => {
+      const creer = sel0 === '.programme-creer', sel = creer ? '.dossier-menu' : sel0;
       await jusqua(() => page.evaluate(([n, s]) => {
         if (/^\.cfb-/.test(s)) return !!document.querySelector('#carte-fin-saisie .carte-fin-bloc[data-dossier="' + n + '"] ' + s);
         const l = Array.from(document.querySelectorAll('#liste-routines .dossier-ligne'))
           .filter((x) => (x.querySelector('.dossier-nom') || {}).textContent.indexOf(n) >= 0)[0];
-        return !!l && !!(l.querySelector(s) || (l.nextElementSibling && l.nextElementSibling.querySelector(s)));
+        return !!l && !!l.querySelector(s);
       }, [nom, sel]).catch(() => false), 10000);
       await cliquerDossierBrut(nom, sel);
-      if (sel === '.programme-creer') {
+      if (creer) {
+        await page.click('#feuille-contenu .programme-creer');
         await jusqua(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .valider-programme'))
           .catch(() => false), 10000);
       }
@@ -15201,7 +15215,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       }
       const lignes = Array.from(document.querySelectorAll('#liste-routines .dossier-ligne'));
       const l = lignes.filter((x) => (x.querySelector('.dossier-nom') || {}).textContent.indexOf(n) >= 0)[0];
-      (l.querySelector(s) || l.nextElementSibling.querySelector(s)).click();
+      l.querySelector(s).click();
     }, [nom, sel]);
     const feuilleP = () => page.evaluate(() => {
       const c = document.getElementById('feuille-contenu');
@@ -15388,7 +15402,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       JSON.stringify(lignesA));
     const a1 = await dossier('Alpha U53');
     ok('[C53] le badge sur la tête du dossier, à la place du compte, sans rangée de plus : « Bloc Mix · semaine 1 sur 4 »',
-      a1 && sp(a1.badge) === 'Bloc Mix · semaine 1 sur 4' && !a1.compte && !a1.creer && !a1.rangee,
+      a1 && sp(a1.badge) === 'Bloc Mix · semaine 1 sur 4' && !a1.compte && !a1.creer,
       JSON.stringify(a1));
 
     // ── B. EN SÉANCE : la zone du bloc, la charge reportée, sa phrase.
@@ -15629,7 +15643,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
     const rC = await dossier('Delta U53');
     ok('[C53] DISCRIMINANT (60-2b, I13) — au profil « Juste un carnet », le dossier SANS bloc n’offre pas « Faire de ce dossier un programme » (le compte des routines reprend la place)',
-      rC && rC.creer === false && rC.rangee === false && rC.compte === true && rC.badge === null, JSON.stringify(rC));
+      rC && rC.creer === false && rC.compte === true && rC.badge === null, JSON.stringify(rC));
     await choisirIntention('progresser');
     await aller('/saisie');
     const rP = await dossier('Delta U53');
@@ -15816,6 +15830,85 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     base.blocs.length = nBlocsAvant; base.zones.length = nZonesAvant; base.sessions.length = nSessAvant; base.sets.length = nSetsAvant;
     ROUTINES.splice(ROUTINES.findIndex((r) => r.nom === 'Squat U221'), 1);
     base.profiles[0].objectif = null;
+    // ── 25/12/2026 — L'EFFORT MONTE SUR LE BLOC (specs/deltas/2026-12-25-effort-sur-un-bloc.md), joué à l'écran : la question à la création, trois séances faites
+    // comme demandé, la décharge, la carte de fin. La garde de l'app relit chaque plan : une phrase du coach qu'un invariant refuse rougit ici.
+    [21, 14, 7].forEach((j, i) => {
+      const id = 'e53-' + i, debut = seanceC(id, ilYa(j * JOUR_MS, apresT0(35)).getTime());
+      [1, 2, 3].forEach((r) => serieC(id, 'cyc-effort-u53', r, 100, 5, debut));
+    });
+    const ID_EFFORT = '00000000-0000-4000-8532-000000000003';
+    ROUTINES.push({ id: ID_EFFORT, nom: 'Effort U53', note: null, archivee_a: null, rang: null, dossier: 'Effort U53',
+      created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
+      routine_exercises: [{ id: ID_EFFORT.slice(0, -2) + '30', routine_id: ID_EFFORT, exercise_slug: 'cyc-effort-u53', rang: 0,
+        routine_sets: progr(3, 5), repos_cible_s: 120, groupe_superset: null, note: null }] });
+    base.profiles[0].objectif = 'force';
+    base.profiles[0].anciennete = '3_a_5_ans';
+    const violationsEffort = gardeBanc.violations;
+    const reponsesEffort = () => Object.entries(base.profiles[0].cartes_semaine || {}).filter(([k]) => /^effort_/.test(k));
+    const reponsesAvant = reponsesEffort().length;
+    await retirerBlocsDeLAppareil();   // la décharge du bloc de « Squat U221 » tomberait pendant la montée
+    await sauter(35);
+    await cliquerDossier('Effort U53', '.programme-creer');
+    await choisirP('zone', 'Lourd');
+    await choisirP('semaines', '4');
+    await choisirP('debut', 'aujourd');
+    const questionEffort = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu [data-effort]')).map((b) => [b.getAttribute('data-effort'), b.getAttribute('aria-pressed')]));
+    await page.click('#feuille-contenu [data-effort="monter"]');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#feuille-contenu [data-effort="monter"][aria-pressed="true"]')), 5000, 'effort coché');
+    const chargesDites = await page.evaluate(() => (document.querySelector('#feuille-contenu .effort-dit') || {}).textContent || '');
+    ok('[E53] DISCRIMINANT — la question de l’effort à la création : « le même » coché d’office ; « plus dur à la fin » montre les charges, rien n’est écrit avant de lancer',
+      JSON.stringify(questionEffort) === JSON.stringify([['garder', 'true'], ['monter', 'false']]) && /kg × 4/.test(sp(chargesDites)) && reponsesEffort().length === reponsesAvant,
+      JSON.stringify([questionEffort, sp(chargesDites), reponsesEffort()]));
+    await validerP();
+    const blocE = base.blocs.filter((b) => b.dossier === 'Effort U53')[0];
+    await jusqua(() => !!blocE && reponsesEffort().some(([k]) => k === 'effort_' + blocE.id), 10000, 'la réponse en base').catch(() => {});
+    ok('[E53] « Lancer » écrit la réponse avec le bloc', !!blocE && reponsesEffort().some(([k, v]) => k === 'effort_' + blocE.id && v.r === 'monter'),
+      JSON.stringify([blocE, reponsesEffort()]));
+    // Ce que la séance demande, puis les trois séries validées telles quelles : la phrase de la suite se lit sur le plan d'après.
+    const lireEffort = () => page.evaluate(() => {
+      const x = window.THPlan.dernier.plan.exercices.filter((q) => q.slug === 'cyc-effort-u53')[0];
+      return { etat: x.consigne.etat, reserve: x.reserveAffichee, lignes: x.lignes.filter((l) => l.type === 'travail').map((l) => l.charge + '×' + l.vise), suite: x.constat ? x.constat.suite : null };
+    });
+    const semainesE = [];
+    for (const j of [35, 42, 49]) {
+      await sauter(j);
+      await demarrerRoutine('Effort U53');
+      await jusqua(() => page.evaluate(() => !!(window.THPlan && window.THPlan.dernier && window.THPlan.dernier.plan.exercices.some((q) => q.slug === 'cyc-effort-u53'))).catch(() => false), 10000, 'plan de la montée');
+      const demande = await lireEffort(), puce = await puceC('cyc-effort-u53');
+      for (let r = 0; r < 3; r++) {
+        const cocheeE = () => page.evaluate((k) => { const l = document.querySelectorAll('.bloc-seance')[0].querySelectorAll('.ligne-serie')[k]; return l ? !!l.querySelector('.ok-serie.cochee') : null; }, r);
+        const depE = await departGeste();
+        await page.evaluate((k) => { document.querySelectorAll('.bloc-seance')[0].querySelectorAll('.ligne-serie')[k].querySelector('.ok-serie').click(); }, r);
+        await serieMontee(cocheeE, depE, true);
+      }
+      await jusqua(() => lireEffort().then((x) => x.suite !== null), 10000, 'la suite de la montée').catch(() => {});
+      semainesE.push([demande.etat, demande.reserve, demande.lignes.join(' '), sp(puce), sp((await lireEffort()).suite)]);
+      await terminer();
+    }
+    ok('[E53] DISCRIMINANT — 3, 2 puis 1 rep en réserve, toujours 4 reps, la charge monte, et la fin de l’exercice dit la semaine d’après par son numéro',
+      JSON.stringify(semainesE.map((x) => [x[0], x[1], x[2]])) === JSON.stringify([['montee', 3, '95×4 95×4 95×4'], ['montee', 2, '97.5×4 97.5×4 97.5×4'], ['montee', 1, '100×4 100×4 100×4']]) &&
+        semainesE.every((x, i) => x[3] === '3-5 reps · réserve ' + (3 - i)) &&
+        semainesE[0][4] === 'Semaine 2 : garde 2 reps en réserve.' && semainesE[1][4] === 'Semaine 3 : garde 1 rep en réserve.', JSON.stringify(semainesE));
+    await sauter(56);
+    await demarrerRoutine('Effort U53');
+    await jusqua(() => page.evaluate(() => !!(window.THPlan && window.THPlan.dernier && window.THPlan.dernier.plan.exercices.some((q) => q.slug === 'cyc-effort-u53'))).catch(() => false), 10000, 'plan de la décharge');
+    const dechargeE = await lireEffort();
+    ok('[E53] la quatrième semaine est la décharge du bloc, plus une montée', dechargeE.etat !== 'montee' && dechargeE.lignes.join(' ') === '100×3 100×3', JSON.stringify(dechargeE));
+    await abandonner();
+    await sauter(63);
+    const finE = await page.evaluate(() => {
+      const k = document.querySelector('#carte-fin-saisie .carte-fin-bloc[data-dossier="Effort U53"]');
+      return k ? { texte: k.textContent, coche: (k.querySelector('[data-effort][aria-pressed="true"]') || { getAttribute: () => null }).getAttribute('data-effort') } : null;
+    });
+    ok('[E53] la carte de fin montre la dernière semaine (100 kg × 4) et repose la question, le choix d’avant coché',
+      !!finE && /Dernière semaine/.test(finE.texte) && /100 kg × 4/.test(sp(finE.texte)) && finE.coche === 'monter', JSON.stringify(finE));
+    ok('[E53] DISCRIMINANT — la garde de l’app n’a rien signalé pendant toute la montée (I26, I169, I324)', gardeBanc.violations === violationsEffort,
+      JSON.stringify(gardeBanc.liste.slice(-2)));
+    ok('[E53] aucun refus du serveur pendant la montée', base.journal.filter((j) => j.op === 'refus').length === refusAvant, JSON.stringify(base.journal.filter((j) => j.op === 'refus').slice(-2)));
+    await page.clock.setSystemTime(new Date());
+    base.sessions.length = nSessAvant; base.sets.length = nSetsAvant;
+    ROUTINES.splice(ROUTINES.findIndex((r) => r.nom === 'Effort U53'), 1);
+    base.profiles[0].objectif = null;
     // LES BLOCS DE LA SECTION PARTENT AVEC ELLE, du serveur ET de l'appareil (24/12/2026) : seul celui de 221 partait. Ceux de « Alpha U53 » et
     // « Delta U53 » restaient, et leur semaine de décharge rendait neutre une des quatre séances que lit « gestes-routine » (carte absente).
     await retirerBlocsDeLAppareil();
@@ -15857,6 +15950,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         charge_kg: 10, reps: 12, duree_s: null, distance_m: null, type_serie: 'travail', rang: r, groupe_superset: null, validee_a: debut,
         rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     }
+    // 25/12/2026 — la version à l'haltère, déjà faite dans l'année : le coach ne propose d'office que ce qu'on a fait, ou ce qu'il programme.
+    const avant266 = il(20, 10).toISOString(), idAvant = '00000000-0000-4000-8266-000000000020';
+    base.sessions.push({ id: idAvant, user_id: 'u-banc', titre: 'Var U266', debut: avant266, fin: il(20, 11).toISOString(),
+      statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: avant266 });
+    base.sets.push({ id: 'v266-20-a1', session_id: idAvant, user_id: 'u-banc', exercise_slug: 'var-lat-haltere-u266',
+      charge_kg: 8, reps: 12, duree_s: null, distance_m: null, type_serie: 'travail', rang: 1, groupe_superset: null, validee_a: avant266,
+      rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: avant266, modifie_a: null });
     const ID_R = '00000000-0000-4000-8266-0000000000a1', ID_B = '00000000-0000-4000-8266-0000000000b1';
     ROUTINES.push({ id: ID_R, nom: 'Var U266', note: null, archivee_a: null, rang: null, dossier: 'Var U266',
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
@@ -16070,43 +16170,42 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await fermerRecapBanc();
     await garderRecap(false);
 
-    // ── E. PROGRESSION : DEUX BLOCS EN TÊTE, LES AUTRES NE BOUGENT PAS. 75 (ECRAN-SAISIE §7 bis.14 ter) : « Ton
-    //    parcours » se pose juste après le mois écoulé ; les records passent en troisième.
+    // ── E. STATISTIQUES (exercices, records, médailles, volume, poids), PUIS BILANS (année, mois, parcours, blocs, Winter Arc) : deux écrans
+    //    depuis le 25/12/2026 (specs/deltas/2026-12-25-ecran-bilans.md).
     await aller('/progression');   // navigation PR 1 : Progression n'est plus un onglet (sous le Profil)
     await attendre(800);
-    // 95 — le bloc « Ton année » (l'année écoulée, toute l'année suivante ; hors production, l'année en cours) a sa
-    // propre section ([A95]) : l'ordre contrôlé ici est celui des six blocs de 55-1 et 75. Le bloc de la saison est retiré (12/12/2026, [B98]).
-    // 206 — « Rétrospectives » regroupe parcours et année : leurs blocs, repliés dans la ligne, ne sont pas des blocs de tête.
     // 24/12/2026 — « Tes médailles » se pose après la première peinture : on attend l'état, pas une durée.
     await page.waitForSelector('#sommaire .bloc-medailles', { timeout: 15000 }).catch(() => {});
-    const som = (await page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .bloc-som')).filter((b) => !b.closest('.retro-liste')).map((b) => ({
-      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null,
-      neuf: b.classList.contains('neuf'), saison: b.classList.contains('bloc-saison') })))).filter((b) => !/^Ton année \d{4}$/.test(b.quoi))
-      .map((b) => ({ quoi: b.quoi, ligne: b.ligne, neuf: b.neuf }))
-      // « Blocs terminés » n'existe que s'il y a un bloc terminé (selon l'horloge du banc) : sa présence a ses propres tests (v2-blocs-termines*).
-      .filter((b) => b.quoi !== 'Blocs terminés')
-      // « Winter Arc » (12/12/2026) : la carte du défi n'existe qu'en décembre (ou avec un contrat) ; elle a ses propres contrôles ci-dessous.
-      .filter((b) => b.quoi !== 'Winter Arc');
+    const blocsDe = (hote) => page.evaluate((h) => Array.from(document.querySelectorAll(h + ' .bloc-som')).map((b) => ({
+      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null, neuf: b.classList.contains('neuf') })), hote);
+    const som = await blocsDe('#sommaire');
     const MOIS_L = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
     const ici = new Date(tP);
     const ecoule = new Date(ici.getFullYear(), ici.getMonth() - 1, 1);
     await capturer55('3-sommaire');
-    ok('[P55] DISCRIMINANT — 206 : « Tes exercices » en tête, puis le mois écoulé, les records, les médailles, « Rétrospectives » (parcours, année) ; Volume, Poids ensuite',
-      som.length === 7 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && som[1].quoi === MOIS_L[ecoule.getMonth()] && som[2].neuf &&
-        /Records$/.test(som[2].quoi) && som[3].quoi === 'Tes médailles' && /^\d+\s*médailles?/.test(som[3].ligne) &&
-        som[4].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[5].quoi) && /^Poids de corps/.test(som[6].quoi), JSON.stringify(som));
+    ok('[P55] DISCRIMINANT — Statistiques : « Tes exercices » en tête, puis les records, les médailles, Volume, Poids ; aucun bilan',
+      som.length === 5 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && /Records$/.test(som[1].quoi) && som[2].quoi === 'Tes médailles' &&
+        /^\d+\s*médailles?/.test(som[2].ligne) && /^Volume par muscle/.test(som[3].quoi) && /^Poids de corps/.test(som[4].quoi), JSON.stringify(som));
     ok('[P55] le bloc Records dit le dernier, « Médaillé U55 125 kg × 5 », daté d’aujourd’hui',
-      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
+      som[1] && sp(som[1].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.') + 'Plus de reps · Force estimée · Meilleure série'),   // 23/12/2026 : les types, sous la ligne
-      JSON.stringify(som[2]));
+      JSON.stringify(som[1]));
+    // Bilans : l'année, le parcours, les blocs terminés et le défi n'existent que selon l'horloge et les données du banc ; ceux qui sont là gardent l'ordre.
+    await aller('/progression/bilans');
+    await page.waitForSelector('#bilans .bloc-som', { timeout: 15000 }).catch(() => {});
+    const bilans55 = await blocsDe('#bilans');
+    const RANG = [/^Ton année \d{4}$/, new RegExp('^' + MOIS_L[ecoule.getMonth()] + '$'), /^Ton parcours$/, /^Blocs terminés$/, /^Winter Arc$/];
+    const rangs = bilans55.map((b) => RANG.findIndex((r) => r.test(b.quoi)));
+    ok('[P55] DISCRIMINANT — Bilans : le mois écoulé y est, et tout suit l’ordre année, mois, parcours, blocs terminés, Winter Arc',
+      rangs.indexOf(1) >= 0 && rangs.every((r, i) => r >= 0 && (i === 0 || r > rangs[i - 1])), JSON.stringify(bilans55));
 
     // ── WINTER ARC (12/12/2026) : la carte n'est proposée que du 1er au 31 décembre ; « Activer » ouvre le choix, « Abandonner » remet à rien.
     const enDecembre = ici.getMonth() === 11;
-    const carteWinter = () => page.evaluate(() => { const b = document.querySelector('#sommaire .bloc-winter'); return b ? { texte: b.textContent, activer: !!b.querySelector('.bloc-winter-activer'), abandonner: !!b.querySelector('.bloc-winter-abandonner') } : null; });
+    const carteWinter = () => page.evaluate(() => { const b = document.querySelector('#bilans .bloc-winter'); return b ? { texte: b.textContent, activer: !!b.querySelector('.bloc-winter-activer'), abandonner: !!b.querySelector('.bloc-winter-abandonner') } : null; });
     const winter0 = await carteWinter();
     ok('[W-A] la carte « Winter Arc » : proposée en décembre seulement (« Activer »), rien sinon', enDecembre ? !!winter0 && winter0.activer && !winter0.abandonner : winter0 === null, JSON.stringify([enDecembre, winter0]));
     if (enDecembre && winter0) {
-      await page.click('#sommaire .bloc-winter-activer');
+      await page.click('#bilans .bloc-winter-activer');
       await page.waitForSelector('#feuille-contenu .winter-activer', { timeout: 5000 }).catch(() => {});
       const choix = await page.evaluate(() => ({ cartes: document.querySelectorAll('#feuille-contenu .retrouver-carte').length, cochees: document.querySelectorAll('#feuille-contenu .retrouver-carte.active').length,
         phrase: !!document.querySelector('#feuille-contenu input[data-cle="phrase"]') }));
@@ -16116,11 +16215,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       if (choix.cochees === 0) await page.click('#feuille-contenu .retrouver-carte');
       await page.fill('#feuille-contenu input[data-cle="phrase"]', 'Une barre à la fois.');
       await page.click('#feuille-contenu .winter-activer');
-      await page.waitForSelector('#sommaire .bloc-winter-abandonner', { timeout: 5000 }).catch(() => {});
+      await page.waitForSelector('#bilans .bloc-winter-abandonner', { timeout: 5000 }).catch(() => {});
       const actif = await carteWinter();
       ok('[W-A] activé : la carte montre le départ et « Abandonner » (ni « Activer », ni reproche)', !!actif && actif.abandonner && !actif.activer && !/manqu|échec|bravo|assidu/i.test(actif.texte), JSON.stringify(actif));
-      await page.click('#sommaire .bloc-winter-abandonner');
-      await page.waitForSelector('#sommaire .bloc-winter-activer', { timeout: 5000 }).catch(() => {});
+      await page.click('#bilans .bloc-winter-abandonner');
+      await page.waitForSelector('#bilans .bloc-winter-activer', { timeout: 5000 }).catch(() => {});
       const apres = await carteWinter();
       ok('[W-A] « Abandonner » remet le contrat à rien : la carte propose de nouveau « Activer », sans trace', !!apres && apres.activer && !apres.abandonner, JSON.stringify(apres));
     }
@@ -16134,7 +16233,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         cles: h ? Array.from(h.querySelectorAll('.s')).map((x) => x.dataset.cle) : [],
         ancien: document.querySelectorAll('#bilan-mois, #vue-mois, .tuiles-mois').length };
     });
-    await page.evaluate(() => document.querySelectorAll('#sommaire .bloc-som.neuf')[0].click());   // 206 : le mois est le premier bloc « neuf » (Tes exercices passe en tête)
+    await page.evaluate(() => document.querySelector('#bilans [data-bloc="mois"]').click());
     await attendre(900);
     const routeMois = await page.evaluate(() => location.pathname);
     const ouvertEcoule = await story55();
@@ -16143,8 +16242,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         ouvertEcoule.ancien === 0, JSON.stringify([routeMois, ouvertEcoule]));
     await page.click('#annee .fermer');
     await attendre(500);
-    ok('[P55] fermée, la story rend Progression et son adresse',
-      (await page.evaluate(() => location.pathname)) === '/progression' && !(await story55()).ouvert,
+    ok('[P55] fermée, la story rend Bilans et son adresse',
+      (await page.evaluate(() => location.pathname)) === '/progression/bilans' && !(await story55()).ouvert,
       await page.evaluate(() => location.pathname));
     await aller('/progression/mois/' + cleMois55(ici));
     await page.waitForFunction(() => { const h = document.getElementById('annee'); return h && !h.hidden && h.dataset.ecran; },
@@ -16945,7 +17044,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // ── D. LES ROUTINES, PROGRESSION, LA PAGE D'EXERCICE, LE PROFIL, LA SEMAINE.
     const ecrans = [['routines', '/saisie', '2-routines'], ['progression', '/progression', '3-progression'],
-      ['mois', '/progression/mois', null], ['records', '/progression/records', null],
+      ['bilans', '/progression/bilans', null], ['mois', '/progression/mois', null], ['records', '/progression/records', null],
       ['exercice', '/exercice/forge-u56', '4-exercice'], ['exercice-historique', '/exercice/forge-u56/historique', null],
       ['profil', '/profil', '5-profil'], ['semaine', '/', '7-accueil'],
       // 66B — « Le coach relit ta semaine » (les routines sans dossier, dont « Forge U56 »).
@@ -16960,7 +17059,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       Object.keys(releve).length >= 2 * (ecrans.length + 5) &&
         Object.keys(releve).every((k) => releve[k].length > 0) &&
         vues.routines.join() === 'vue-saisie' && vues.profil.join() === 'vue-profil' &&
-        vues.exercice.join() === 'vue-exercice' && vues.mois.join() === 'vue-progression' &&   // 98 : la story du mois s'ouvre par-dessus Progression
+        vues.exercice.join() === 'vue-exercice' && vues.mois.join() === 'vue-bilans' &&   // 98 : la story du mois s'ouvre par-dessus Bilans
         vues.relecture.join() === 'vue-relecture',
       JSON.stringify([Object.keys(releve).map((k) => k + ':' + releve[k].length), vues]));
 
@@ -17013,7 +17112,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // réponse. Joué en banc complet, `phase = maintien` allumait « Continuer » dès
     // l'objectif choisi. Chaque scénario part donc d'un profil dont TOUT ce qu'il
     // suppose vide l'est — jamais de l'état laissé par une autre section.
+    const MARQUE = { inscription: { ou: 'essentiel' } };            // 25/12/2026 — un compte neuf : sa ligne naît avec cette marque, l'essentiel s'ouvre
     const VIERGE = Object.assign({}, NON_REMPLI, {
+      cartes_semaine: MARQUE,
       phase: null, phase_depuis: null, sexe: null, taille_cm: null, date_naissance: null,
       anciennete: null, seances_par_semaine: null, duree_seance_min: null, materiel: null,
       intention: 'progresser', rythme_progression: 'normal' });
@@ -17047,9 +17148,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return { visible: !!b && !b.hidden, texte: b ? b.textContent : '',
         boutons: Array.from(document.querySelectorAll('#bandeau-questionnaire button')).map((x) => x.textContent) };
     });
-    const clesVues = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0));
-    const effacerVu = () => page.evaluate(() => Object.keys(localStorage)
-      .filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0).forEach((k) => localStorage.removeItem(k)));
     const cliquerQ = (sel, pause) => cliquer(SEL + sel, '#questionnaire-corps', pause);
     // L'ouverture de lui-même se décide quand la ligne de profil ARRIVE, après la
     // synchronisation : plus elle porte de séances, plus c'est tard (un compte sans
@@ -17064,10 +17162,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return false;
     };
     const continuerQ = async () => { await cliquerQ('.q-continuer', 500); };
-    // Lot 5, n° 1 : l'ouverture de lui-même est le parcours COURT ; le parcours complet s'ouvre par « Plus tard » puis « Le terminer » (n° 3).
+    // 25/12/2026 — le parcours complet n'est plus qu'aux comptes d'avant l'inscription en blocs (sans marque) : le bandeau, « Le terminer ».
     const versLeComplet = async () => {
-      await page.click(SEL + '.q-plus-tard');                                      // « Plus tard » ferme : le corps du questionnaire ne change pas, pas de `cliquerQ`
-      await page.click('#bandeau-questionnaire .principal');                       // le bandeau n'est cliquable qu'une fois Saisie posée
+      profilBase().cartes_semaine = null;
+      await aller('/saisie');                                                      // l'appareil gardait encore la marque : il relit la ligne
+      await attendreQue(() => page.evaluate(async () => !((await THCache.lireMeta('profil')) || {}).cartes_semaine), 10000, 'marque retirée du téléphone');
+      await aller('/saisie');
+      await page.click('#bandeau-questionnaire .principal');
       await page.waitForSelector('#vue-questionnaire:not([hidden]) .q-page');
     };
     const aujourdhuiLocal = () => page.evaluate(() => {
@@ -17109,7 +17210,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     }));
     const cliquerFeuille = (sel, pause) => cliquer('#feuille-contenu ' + sel, null, pause);
     const rouvrir = async (champs) => {        // l'appareil redémarre sur CETTE ligne de profil
-      await effacerVu();
       Object.assign(profilBase(), champs);
       await aller('/saisie');
     };
@@ -17120,25 +17220,25 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[Q60] prémisse : le profil du banc est « rempli » — l’app ouvre Saisie, sans questionnaire ni bandeau',
       saisie.length === 1 && saisie[0] !== 'vue-questionnaire' && !(await bandeauQ()).visible, JSON.stringify([saisie, await bandeauQ()]));
 
-    // ── A. L'OUVERTURE DE LUI-MÊME : `questionnaire_fait_le` VIDE (et
-    // `onboarding_completed` à VRAI : c'est lui qui ne décide plus).
+    // ── A. L'INSCRIPTION EN BLOCS s'ouvre d'elle-même : la marque d'un compte neuf (`onboarding_completed` à VRAI : ce n'est plus lui qui décide).
     await rouvrir(Object.assign({}, VIERGE, { date_naissance: '1990-06-15', onboarding_completed: true }));
     await attendreOuverture(40);
     let e = await ecranQ();
-    ok('[Q60] A — DISCRIMINANT : `questionnaire_fait_le` vide (onboarding_completed vrai) → le questionnaire s’ouvre de lui-même, seul à l’écran, barre d’onglets cachée',
-      JSON.stringify(e.vues) === '["vue-questionnaire"]' && e.onglets === false && e.ecran === 'anciennete', JSON.stringify(e));
-    ok('[Q60] A — l’écran 1, mot pour mot (lot 5, n° 4 : plus de « Bienvenue », la première question porte la voix) : étape, titre, voix, « Continuer » éteint, « Plus tard », pas de retour, progression 1 sur 10',
-      e.etape === 'Tes données' && e.titre === 'Tu t’entraînes depuis combien de temps ?' &&
-        e.voix === 'Je te propose la charge de chaque série et je te dis pourquoi. Tu décides toujours.' &&
-        e.bouton === 'Continuer' && e.plusTard === 'Plus tard' && e.retour === false && e.actif === false &&
-        JSON.stringify(e.progression) === '["1","4"]', JSON.stringify(e));
-    ok('[Q60] A — lot 5, n° 1 : l’ouverture de lui-même est le parcours COURT (compte avec séances et routines : depuis quand, Ce que je sais, l’année, l’objectif — 4 écrans, 0 pour le récapitulatif)',
-      e.progression[1] === '4', JSON.stringify(e.progression));
-    ok('[Q60] A — marqué « ouvert sur cet appareil » : une clé locale, par compte',
-      (await clesVues()).length === 1, JSON.stringify(await clesVues()));
+    ok('[Q60] A — DISCRIMINANT : l’essentiel manque (onboarding_completed vrai) → l’inscription s’ouvre d’elle-même, seule à l’écran, barre d’onglets cachée',
+      JSON.stringify(e.vues) === '["vue-questionnaire"]' && e.onglets === false && e.ecran === 'but', JSON.stringify(e));
+    ok('[Q60] A — l’essentiel : « Continuer » éteint, ni « Plus tard » ni retour',
+      e.bouton === 'Continuer' && !e.plusTard && e.retour === false && e.actif === false, JSON.stringify(e));
+    await cliquerQ('.q-opt[data-cle="force"]'); await continuerQ();
+    e = await ecranQ();
+    ok('[Q60] A — « Toi » : la date déjà donnée est là, il ne manque que homme ou femme', e.ecran === 'toi' && e.actif === false && e.retour === true, JSON.stringify(e));
+    await aller('/saisie');
+    await attendreOuverture(40);
+    e = await ecranQ();
+    ok('[Q60] A — DISCRIMINANT : l’app fermée au milieu, elle se rouvre à la question en cours', e.ecran === 'toi' && profilBase().objectif === 'force', JSON.stringify(e));
+    Object.assign(profilBase(), { objectif: null, objectif_depuis: null, intention: 'progresser' });
     await versLeComplet();
     e = await ecranQ();
-    ok('[Q60] A — « Plus tard » puis « Le terminer » : le parcours COMPLET, repris au premier écran sans réponse (compte vierge : le premier), barre sur 10 écrans',
+    ok('[Q60] A — un compte d’avant (sans marque) : rien ne s’ouvre seul ; « Le terminer » : le parcours COMPLET, au premier écran sans réponse, barre sur 10 écrans',
       e.ecran === 'anciennete' && e.retour === false && e.progression[1] === '10' && e.bouton === 'Continuer', JSON.stringify(e));
 
     // ── Les écrans 1 → 2 : « Continuer » est éteint tant que l'historique n'est pas répondu.
@@ -17219,10 +17319,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       profilBase().historique_declare === 'non_note' && profilBase().sexe === 'homme' && profilBase().questionnaire_fait_le === null,
       JSON.stringify(profilBase()));
 
-    // ── B'. UN RECHARGEMENT NE LE ROUVRE PAS : il s'est déjà ouvert ici. Le bandeau reste.
+    // ── B'. UN RECHARGEMENT NE LE ROUVRE PAS (compte d'avant, sans marque).
     await aller('/saisie');
     const bq2 = await bandeauQ();
-    ok('[Q60] B — DISCRIMINANT : au rechargement il ne se rouvre pas de lui-même (déjà ouvert sur cet appareil) ; et toujours pas de bandeau (rien de nécessaire ne manque)',
+    ok('[Q60] B — DISCRIMINANT : au rechargement il ne se rouvre pas de lui-même (aucune marque d’inscription) ; et toujours pas de bandeau (rien de nécessaire ne manque)',
       JSON.stringify(await visible()) === JSON.stringify(saisie) && !bq2.visible, JSON.stringify([await visible(), bq2]));
 
     // ── B''. LA LIGNE EN TÊTE DE PROFIL : « Terminer mon questionnaire › ».
@@ -17539,7 +17639,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         JSON.stringify(fp.coches) === '["marge"]' && fp.aide === false &&
         JSON.stringify(fp.sous) === JSON.stringify([
           ['moins', 'Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.'],
-          ['varie', 'Quand ta routine dépasse ta durée visée, je te le montre à côté de « J’ai peu de temps ».']]), JSON.stringify(fp));
+          ['varie', 'Quand ta routine dépasse ta durée visée, sa durée change de couleur dans Programme.']]), JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="varie"]', 1500);
     ok('[Q60] P — le choix écrit `temps_reponse` ; la ligne le dit',
       profilBase().temps_reponse === 'varie' && (await ligneP('Ton temps')).valeur === 'Ça varie beaucoup', JSON.stringify([profilBase().temps_reponse, await ligneP('Ton temps')]));
@@ -17582,12 +17682,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // ── E. UNE LIGNE QU'ON NE CONNAÎT PAS N'OUVRE RIEN : la colonne ABSENTE de la
     // réponse (pas `null`) se lit « je ne sais pas », jamais « jamais rempli ».
-    await effacerVu();
     delete profilBase().questionnaire_fait_le;
     await aller('/saisie');
     ok('[Q60] E — DISCRIMINANT : `questionnaire_fait_le` ABSENT de la ligne reçue → rien ne s’ouvre, pas de bandeau (on ne devine pas)',
-      JSON.stringify(await visible()) === JSON.stringify(saisie) && !(await bandeauQ()).visible && (await clesVues()).length === 0,
-      JSON.stringify([await visible(), await bandeauQ(), await clesVues()]));
+      JSON.stringify(await visible()) === JSON.stringify(saisie) && !(await bandeauQ()).visible,
+      JSON.stringify([await visible(), await bandeauQ()]));
 
     // ── F. `onboarding_completed` NE DÉCIDE PLUS : à FAUX avec un questionnaire rempli, rien.
     await rouvrir({ questionnaire_fait_le: FAIT_LE, onboarding_completed: false });
@@ -17602,14 +17701,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       JSON.stringify(avantLigne) === JSON.stringify(saisie), JSON.stringify(avantLigne));
     await attendreOuverture();
     e = await ecranQ();
-    ok('[Q60] H — la ligne arrive (questionnaire vide) : il s’ouvre alors, une fois', e.ecran === 'anciennete' && JSON.stringify(e.vues) === '["vue-questionnaire"]', JSON.stringify(e));
+    ok('[Q60] H — la ligne arrive (l’essentiel manque) : l’inscription s’ouvre alors, une fois', e.ecran === 'but' && JSON.stringify(e.vues) === '["vue-questionnaire"]', JSON.stringify(e));
     base.lenteurProfil = 0;
 
     // ── H'. UN COMPTE NEUF, SANS RIEN SUR L'APPAREIL : il s'ouvre au PREMIER
-    // démarrage, quand la ligne arrive (ni cache du profil, ni clé « ouvert ici »).
+    // démarrage, quand la ligne arrive (aucun cache du profil).
     await page.goto(BASE + '/styles.css', { waitUntil: 'domcontentloaded' }).catch(() => {});
     await page.evaluate(() => new Promise((ok2) => {
-      Object.keys(localStorage).filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0).forEach((k) => localStorage.removeItem(k));
       // ⚠️ ON VIDE LES MAGASINS, ON NE SUPPRIME PAS LA BASE. `deleteDatabase` est BLOQUÉE tant que
       // l'ancien document tient sa connexion — et Chromium garde cet ancien document gelé (bfcache)
       // un temps qu'on ne maîtrise pas : la page suivante relisait alors l'ancien cache (le profil du
@@ -17636,16 +17734,16 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       neufAvant.indexOf('vue-questionnaire') < 0, JSON.stringify(neufAvant));
     await attendreOuverture();
     e = await ecranQ();
-    ok('[Q60] H — DISCRIMINANT : la ligne arrive (questionnaire vide, `onboarding_completed` faux) : il s’ouvre au premier démarrage, au premier écran',
-      JSON.stringify(e.vues) === '["vue-questionnaire"]' && e.ecran === 'anciennete', JSON.stringify(e));
+    ok('[Q60] H — DISCRIMINANT : la ligne arrive (l’essentiel manque, `onboarding_completed` faux) : l’inscription s’ouvre au premier démarrage, au premier écran',
+      JSON.stringify(e.vues) === '["vue-questionnaire"]' && e.ecran === 'but', JSON.stringify(e));
     base.lenteurProfil = 0;
 
     // ── K. HORS LIGNE : les écritures ATTENDENT (le profil dans sa copie locale, la
     // pesée dans la file) et PARTENT au retour du réseau.
+    await versLeComplet();
     base.reseau = false;
     const ecrituresK0 = base.ecrituresPesees.length;
     const peseesK0 = JSON.stringify(base.pesees);
-    await versLeComplet();
     await cliquerQ('.q-puce[data-cle="1_a_3_ans"]'); await cliquerQ('.q-opt[data-cle="non"]');
     await continuerQ();
     await continuerQ();                                              // 3a (14/12/2026 : « Toi » vient avant la salle)
@@ -17693,13 +17791,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
     await demarrerRoutine('Push');
     await attendre(900);
-    await effacerVu();
-    Object.assign(profilBase(), NON_REMPLI);
+    Object.assign(profilBase(), NON_REMPLI, { cartes_semaine: MARQUE });
     await aller('/saisie');
     const enSeance = await visible();
     ok('[Q60] G — une séance ouverte, le questionnaire vide : on rouvre sur la séance, le questionnaire ne s’ouvre PAS par-dessus',
       enSeance.indexOf('vue-questionnaire') < 0 && enSeance.length === 1, JSON.stringify(enSeance));
-    ok('[Q60] G — et il n’est PAS marqué « ouvert ici » (il pourra s’ouvrir plus tard)', (await clesVues()).length === 0, JSON.stringify(await clesVues()));
     // 93 — la réponse d'un geste du Profil reprend aussi la décision (`envoyerProfilMaintenant`) : la séance reste
     // ouverte, l'écran de séance est CACHÉ (on est sur le Profil) — seule la garde `seance` l'empêche de s'ouvrir.
     await onglet('profil');
@@ -17711,18 +17807,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(1500);
     const surProfilG = await visible();
     ok('[93] G — DISCRIMINANT : séance ouverte, un geste du Profil répondu par la base n’ouvre PAS le questionnaire par-dessus',
-      profilBase().sexe === 'femme' && surProfilG.indexOf('vue-questionnaire') < 0 && (await clesVues()).length === 0,
+      profilBase().sexe === 'femme' && surProfilG.indexOf('vue-questionnaire') < 0,
       JSON.stringify([profilBase().sexe, surProfilG]));
     await onglet('saisie');
     await abandonner();
     await aller('/saisie');
     await attendreOuverture(40);
     e = await ecranQ();
-    ok('[Q60] G — la séance abandonnée, l’app rouvre sur un compte sans séance ouverte : le questionnaire s’ouvre',
-      e.ecran === 'anciennete', JSON.stringify(e));
+    ok('[Q60] G — la séance abandonnée, l’app rouvre sur un compte sans séance ouverte : l’inscription s’ouvre',
+      e.ecran === 'but', JSON.stringify(e));
 
     // ── LA REMISE EN ÉTAT, pour les sections suivantes.
-    await effacerVu();
     Object.keys(profilBase()).forEach((k) => { delete profilBase()[k]; });
     Object.assign(profilBase(), profilAvant);
     base.pesees = peseesAvant;
@@ -17822,11 +17917,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // 4. AVEC LE BANDEAU DU QUESTIONNAIRE : les deux, le questionnaire au-dessus.
     await rouvrir({ questionnaire_fait_le: null });
-    // Au premier démarrage d'un questionnaire pas rempli, il s'ouvre ; « Plus tard » ramène sur Saisie.
-    if ((await visible()).indexOf('vue-questionnaire') >= 0) {
-      await page.click('.q-plus-tard');
-      await attendre(800);
-    }
     b = await bandeauPh();
     ok('[PH60] DISCRIMINANT — le questionnaire pas terminé ET le rappel dû : la phase dans « Le coach te dit », le questionnaire en bas (C) ; la phase passe avant lui',
       b.visible && b.questionnaireVisible && b.avantQuestionnaire === true, JSON.stringify(b));
@@ -18015,28 +18105,18 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const passerTractionsR = async () => { if (await page.$('#questionnaire-corps .q-corps[data-ecran="tractions"]')) await continuerR(); };
     const passerSupersetsR = async () => { if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await continuerR(); };
     const ouvrirLeQuestionnaire = async () => {
-      // Joué seul, le banc n'a pas encore de page : le stockage local n'existe qu'une fois l'app ouverte.
-      if (!/^https?:/.test(page.url())) await aller('/saisie');
-      await page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0)
-        .forEach((k) => localStorage.removeItem(k)));
       Object.assign(profilBase(), { questionnaire_fait_le: null, objectif: null, phase: null, historique_declare: null,
         programme_choix: null, seances_par_semaine: null, zones_a_menager: null, exercices_ecartes: null,
         programme_construit_dossier: null, programme_construit_le: null,
         intention: 'progresser', rythme_progression: 'normal' });
       await aller('/saisie');
-      for (let n = 0; n < 60; n++) {
-        if ((await visible()).indexOf('vue-questionnaire') >= 0) return true;
-        await attendre(250);
-      }
-      return false;
+      await page.click('#bandeau-questionnaire .principal');          // le parcours complet : un compte d'avant l'inscription en blocs
+      await page.waitForSelector('#vue-questionnaire:not([hidden]) .q-page');
+      return true;
     };
     let programmeTot = null;
     // Jusqu'à l'écran « Temps » : les réponses obligatoires, rien d'autre.
     const jusquAuTemps = async () => {
-      // Lot 5, n° 1 : l'ouverture de lui-même est le parcours court ; ces scénarios jouent le COMPLET (« Plus tard », puis « Le terminer »).
-      await page.click(SEL + '.q-plus-tard');
-      await page.click('#bandeau-questionnaire .principal');
-      await page.waitForSelector('#vue-questionnaire:not([hidden]) .q-page');
       await cliquerR('.q-puce[data-cle="1_a_3_ans"]'); await cliquerR('.q-opt[data-cle="non"]'); await continuerR();
       // 15/12 (voie tôt) : avec des séances et sans routine, « Ton programme » vient juste après « SAIT » ; on prend « Garder ce que je fais ».
       const pas = async () => {
@@ -18144,15 +18224,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       vues: Array.from(document.querySelectorAll('main > section')).filter((s) => !s.hidden).map((s) => s.id),
       dossiers: Array.from(document.querySelectorAll('#liste-routines .dossier-ligne')).map((l) => l.getAttribute('data-dossier')),
       routines: Array.from(document.querySelectorAll('#liste-routines .routine-nom')).map((n) => n.textContent),
-      ligne: (document.querySelector('#liste-routines .retrouver-seances') || {}).textContent || null }));
+      ligne: document.querySelectorAll('#liste-routines .retrouver-seances').length }));
     ok('[R60] C — puis la bibliothèque s’ouvre sur « Mon programme », déplié, avec ses deux routines',
       biblio.vues.indexOf('vue-saisie') >= 0 && biblio.dossiers.indexOf('Mon programme') >= 0 &&
         biblio.routines.indexOf('Haut U603') >= 0 && biblio.routines.indexOf('Bas U603') >= 0, JSON.stringify(biblio));
 
     // ── D. UN COMPTE AVEC ROUTINES : la ligne de Routines ouvre la même feuille.
-    ok('[R60] D — la ligne « Retrouver mes séances qui reviennent » est en tête de la bibliothèque',
-      biblio.ligne === 'Retrouver mes séances qui reviennent', JSON.stringify(biblio.ligne));
-    await page.click('#liste-routines .retrouver-seances');
+    await page.click('#btn-ajouter-programme');
+    const entree = await page.evaluate(() => document.querySelector('#feuille-contenu .ajouter-retrouver').textContent);
+    ok('[R60] D — « Retrouver tes séances qui reviennent » est dans le « ＋ » de Programme, plus dans la liste',
+      entree === 'Retrouver tes séances qui reviennent' && biblio.ligne === 0, JSON.stringify([entree, biblio.ligne]));
+    await page.click('#feuille-contenu .ajouter-retrouver');
     await attendre(900);
     f = await feuilleR();
     ok('[R60] D — elle ouvre la MÊME feuille, sur les mêmes séances qui reviennent (rien n’est écrit à l’ouverture)',
@@ -18438,6 +18520,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         .filter((l) => l.querySelector('.p-lib').firstChild.textContent === x)[0].click(), libelle);
       await attendre(600);
     };
+    profilBase().materiel = 'salle_complete';                       // dit : sinon « Refaire mon programme » le demande d'abord (25/12/2026)
     await aller('/profil');
     let sh = await sectionH();
     // Les lignes se lisent PAR LIBELLÉ, jamais par position (30/10/2026, 190 : « Ma salle » est toujours là et décale tout).
@@ -19000,8 +19083,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
 
     // ── LA REMISE EN ÉTAT, pour les sections suivantes.
-    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0)
-      .forEach((k) => localStorage.removeItem(k)));
     ROUTINES.splice(0, ROUTINES.length);
     routinesAvant.forEach((r) => ROUTINES.push(r));
     base.sessions = base.sessions.filter((s) => SEANCES.indexOf(s.id) < 0);
@@ -20504,6 +20585,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[social] DISCRIMINANT — bloquer efface tout lien : plus aucun abonnement entre eux, dans un sens comme dans l’autre, ni réaction croisée',
       S.blocages.length === 1 && !lien('u-banc', 'u-leo') && !lien('u-leo', 'u-banc') &&
         S.reactions.filter((r) => r.user_id === 'u-banc' || r.user_id === 'u-leo').length === 0, JSON.stringify([S.abonnements, S.reactions]));
+    await fileVide('social');   // la ligne est en base AVANT que sa réponse revienne : changer de page entre les deux rejoue l'envoi (`blocages_pkey`)
     await aller('/jeu/fil');
     await attendreQue(async () => !!(await fil()).fin);
     const f2 = await fil();
@@ -21721,6 +21803,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await mesurer('récap du groupe');
     if (process.env.BANC_CAPTURES_INSOLITES) await page.screenshot({ path: path.join(process.env.BANC_CAPTURES_INSOLITES, '9-groupe.png'), fullPage: true });
     // 24/12/2026 — on ne sait qu'ici que quelqu'un d'autre s'est entraîné : « Haltère ego » s'y gagne, et sa blague s'y lit.
+    // La ligne part par la file, après l'affichage : la lire tout de suite rougissait au hasard (25/12/2026).
+    await attendreQue(async () => base.insolites.some((x) => x.cle === 'haltere_ego'));
     const ego = base.insolites.filter((x) => x.cle === 'haltere_ego');
     ok('[groupe] insolites — « Haltère ego » : gagné au récap du groupe, sa blague avant « Fermer », lu tout de suite, une seule ligne en base',
       /^Insolite\s*Haltère ego/.test(await texte('#groupe-corps .in-recap')) && ego.length === 1 && ego[0].lu === true &&
@@ -22320,7 +22404,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const ELEV = Array(3).fill(['elevation_laterale_haltere', 8, 15, 'travail']);
     for (let k = 1; k <= 12; k++) seancePassee(k, 'Haut U66D', k * 7 - 2, k >= 8 ? HAUT.concat(ELEV) : HAUT);
     for (let k = 6; k <= 9; k++) seancePassee(100 + k, 'Bas U66D', k * 7 - 4, BAS);
-    Object.assign(base.profiles[0], { seances_par_semaine: 2, zones_a_menager: null, exercices_ecartes: null,
+    Object.assign(base.profiles[0], { anciennete: '1_a_3_ans', seances_par_semaine: 2, zones_a_menager: null, exercices_ecartes: null,   // dite : sinon « Refaire mon programme » la demande d'abord (25/12/2026)
       temps_reponse: 'varie', duree_seance_min: 45, intention: 'progresser', objectif: 'muscle', phase: null, priorites: null,
       materiel: 'salle_complete', programme_construit_dossier: null, programme_construit_le: null });
 
@@ -23909,34 +23993,25 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES, 'p75-' + nom + '.png'), fullPage: true });
     };
 
-    // ── A. LE BLOC DU SOMMAIRE.
-    await aller('/progression');
+    // ── A. LE BLOC DE « BILANS ».
+    await aller('/progression/bilans');
     // 86 — attendre la phrase attendue (plafond 15 s), pas 800 ms fixes.
-    await page.waitForFunction((P) => { const b = document.querySelector('#sommaire .bloc-parcours');
+    await page.waitForFunction((P) => { const b = document.querySelector('#bilans .bloc-parcours');
       const l = b && b.querySelector('.bloc-ligne');
       return !!l && l.textContent.replace(/\s+/g, ' ').trim() === P; }, PHRASE, { timeout: 15000 })
       .catch(() => console.log('   (plafond de 15 s atteint : la phrase du parcours n’est jamais apparue)'));
     // 244 — le démarrage de l'app pose `scores_guilde` (les nombres du décor ont changé) : attendre que la file se vide AVANT la photo (patron R71 g).
     await jusqua(async () => (await page.evaluate(() => window.THCache.lireAttente())).length === 0, 15000);
     const ecrituresAvant = ecritures(), fileAvant = await file();
-    const blocs = await page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .bloc-som')).map((b) => ({
-      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null })));
-    await capturer75('1-sommaire');
-    // 206 — « Ton parcours » est rangé sous « Rétrospectives » (une ligne qui s'ouvre au toucher) : la ligne le nomme, l'ouvrir le montre.
-    const retro75 = await page.evaluate(() => {
-      const t = document.querySelector('#sommaire .retro-tete');
-      return { nom: t ? t.querySelector('.bloc-quand').textContent : null, ferme: t ? t.getAttribute('aria-expanded') : null };
-    });
-    await page.evaluate(() => document.querySelector('#sommaire .retro-tete').click());
-    await page.waitForFunction(() => { const b = document.querySelector('#sommaire .retro-liste .bloc-parcours'); return !!b && b.offsetParent !== null; }, null, { timeout: 5000 }).catch(() => {});
-    const parcours75 = await page.evaluate(() => { const b = document.querySelector('#sommaire .retro-liste .bloc-parcours');
-      return b ? { quoi: b.querySelector('.bloc-quoi').textContent, ligne: b.querySelector('.bloc-ligne').textContent, visible: b.offsetParent !== null } : null; });
-    ok('[P75] DISCRIMINANT — 206 : « Rétrospectives » nomme « ton parcours » ; l\u2019ouvrir montre le bloc « Ton parcours », qui dit la phrase de la référence',
-      retro75.ferme === 'false' && /ton parcours/.test(retro75.nom) && parcours75 && parcours75.visible && parcours75.quoi === 'Ton parcours' &&
-        sp(parcours75.ligne) === PHRASE, JSON.stringify([retro75, parcours75, blocs.slice(0, 4)]));
+    const blocs = await page.evaluate(() => Array.from(document.querySelectorAll('#bilans .bloc-som')).map((b) => ({
+      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null, visible: b.offsetParent !== null })));
+    await capturer75('1-bilans');
+    const parcours75 = blocs.filter((b) => b.quoi === 'Ton parcours')[0];
+    ok('[P75] DISCRIMINANT — « Ton parcours » se voit d’office dans Bilans et dit la phrase de la référence',
+      !!parcours75 && parcours75.visible && sp(parcours75.ligne) === PHRASE, JSON.stringify(blocs.slice(0, 4)));
 
     // ── B. LA PAGE ET SES SECTIONS, DANS L'ORDRE DE M1.
-    await page.evaluate(() => document.querySelector('#sommaire .retro-liste .bloc-parcours').click());
+    await page.evaluate(() => document.querySelector('#bilans .bloc-parcours').click());
     await attendre(900);
     const pageP = await page.evaluate(() => {
       const c = document.getElementById('parcours');
@@ -23977,10 +24052,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       epaules.ouvert && epaules.lignes.map(sp).indexOf('Élévation latérale P75 (Haltère)moins pratiqué · relais : Élévation latérale P75 (Poulie)') >= 0,
       JSON.stringify(epaules));
 
-    // ── D. RIEN N'EST ÉCRIT : deux affichages (le sommaire, la page, puis un rechargement de la page).
-    // 244 — le sommaire est redessiné APRÈS la photo : « rien n'est écrit » couvre le sommaire ET la page.
-    await aller('/progression');
-    await page.waitForFunction((P) => { const b = document.querySelector('#sommaire .bloc-parcours');
+    // ── D. RIEN N'EST ÉCRIT : deux affichages (Bilans, la page, puis un rechargement de la page).
+    // 244 — Bilans est redessiné APRÈS la photo : « rien n'est écrit » couvre Bilans ET la page.
+    await aller('/progression/bilans');
+    await page.waitForFunction((P) => { const b = document.querySelector('#bilans .bloc-parcours');
       const l = b && b.querySelector('.bloc-ligne');
       return !!l && l.textContent.replace(/\s+/g, ' ').trim() === P; }, PHRASE, { timeout: 15000 }).catch(() => {});
     await aller('/progression/parcours');
@@ -24177,19 +24252,19 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[A95] DISCRIMINANT — 97 : le nombre de séances de l’année (' + seancesAn95 + ') n’est écrit sur aucun autre écran',
       !new RegExp('\\b' + seancesAn95 + '\\s*séances?').test(salle97.tout), salle97.tout.slice(0, 400));
 
-    // ── F. RIEN N'EST ÉCRIT ; FERMER ; LE BLOC DE PROGRESSION.
+    // ── F. RIEN N'EST ÉCRIT ; FERMER ; LE BLOC DE « BILANS ».
     ok('[A95] DISCRIMINANT — rien n’est écrit pendant le bilan', ecritures() === ecritures95,
       JSON.stringify([ecritures95, ecritures()]));
     await page.click('#annee .fermer');
     await attendre(400);
     const ferme = await page.evaluate(() => document.getElementById('annee').hidden);
-    await aller('/progression');
-    await page.waitForFunction(() => Array.from(document.querySelectorAll('#sommaire .bloc-quoi'))
+    await aller('/progression/bilans');
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('#bilans .bloc-quoi'))
       .some((b) => /^Ton année/.test(b.textContent)), null, { timeout: 15000 }).catch(() => {});
-    const blocAn = await page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .bloc-quoi')).map((b) => b.textContent)
+    const blocAn = await page.evaluate(() => Array.from(document.querySelectorAll('#bilans .bloc-quoi')).map((b) => b.textContent)
       .filter((t) => /^Ton année/.test(t)));
     const attendu = 'Ton année ' + (AN - 1 >= 2026 ? AN - 1 : AN);
-    ok('[A95] fermé, et Progression porte le bloc « ' + attendu + ' »', ferme && blocAn.length === 1 && blocAn[0] === attendu,
+    ok('[A95] fermé, et Bilans porte le bloc « ' + attendu + ' »', ferme && blocAn.length === 1 && blocAn[0] === attendu,
       JSON.stringify([ferme, blocAn]));
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.
@@ -24332,18 +24407,18 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       !debMois.length && plaqueMois.cle === 'plaque' && plaqueMois.bouton === 'Partager mon mois',
       JSON.stringify([debMois, plaqueMois]));
 
-    // ── D. LA SAISON EST RETIRÉE (12/12/2026) : `?bilan=AAAA-saison` n'ouvre rien ; l'app s'ouvre normalement ; le sommaire n'a plus de bloc de saison.
+    // ── D. LA SAISON EST RETIRÉE (12/12/2026) : `?bilan=AAAA-saison` n'ouvre rien ; l'app s'ouvre normalement ; ni Statistiques ni Bilans n'ont de bloc de saison.
     await page.click('#annee .fermer');
     await page.waitForFunction(() => document.getElementById('annee').hidden, null, { timeout: 8000 }).catch(() => {});
     ecritures98 = ecritures();
-    await aller('/progression?bilan=' + SAISON);
-    await page.waitForFunction(() => !!document.querySelector('#sommaire .bloc-som'), null, { timeout: 15000 }).catch(() => {});
+    await aller('/progression/bilans?bilan=' + SAISON);
+    await page.waitForFunction(() => !!document.querySelector('#bilans .bloc-som'), null, { timeout: 15000 }).catch(() => {});
     // plafond : la story d'un mois s'ouvre en moins d'une seconde quand elle doit s'ouvrir ; ici elle ne vient pas, la borne est la mesure.
     const saisonOuverte = await page.waitForFunction(() => { const h = document.getElementById('annee'); return !!h && !h.hidden && !!h.dataset.ecran; },
       null, { timeout: 3000 }).then(() => true).catch(() => false);
-    const sansSaison = await page.evaluate(() => ({ blocs: document.querySelectorAll('#sommaire .bloc-saison').length,
+    const sansSaison = await page.evaluate(() => ({ blocs: document.querySelectorAll('.bloc-saison').length,
       texte: /Fall Arc|Spring (Arc|Bulk)|Summer (Arc|Bulk|Shred|Prep)|Fall Cut|Bulk Season|Ta saison/.test(document.body.textContent) }));
-    ok('[B98] DISCRIMINANT — `?bilan=' + SAISON + '` n’ouvre aucune story ; Progression n’a ni bloc de saison ni nom de saison',
+    ok('[B98] DISCRIMINANT — `?bilan=' + SAISON + '` n’ouvre aucune story ; Bilans n’a ni bloc de saison ni nom de saison',
       !saisonOuverte && sansSaison.blocs === 0 && !sansSaison.texte, JSON.stringify([saisonOuverte, sansSaison]));
     ok('[B98] rien n’est écrit pendant les bilans', ecritures() === ecritures98, JSON.stringify([ecritures98, ecritures()]));
 
@@ -30672,6 +30747,26 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(async () => { const l = await ligne171(); return !!l && l.titres === 'Échelles'; }, 9000);
     const b4 = await ligne171();
     ok('[SA171] b — la phase confirmée quitte la ligne (sa règle ne la montre plus) : reste 1 avis, « Échelles »', !!b4 && b4.titres === 'Échelles', JSON.stringify(b4));
+    // L'écran suit AVANT que la réponse soit gardée et envoyée : recharger entre les deux la perd, et la phase revient dès que le coach reparle.
+    await enBase(() => profil171().phase_confirmee_le !== AVEC_PHASE.phase_confirmee_le);
+    // 25/12/2026 — « JUSTE UN CARNET » : le coach ne relit rien, et les échelles seules portent leur nom.
+    const programme171 = () => page.evaluate(() => ({ nom: (document.querySelector('#avis-ligne .avis-nom') || {}).textContent,
+      titres: (document.querySelector('#avis-ligne .avis-titres') || {}).textContent, relire: document.querySelectorAll('#liste-routines .rl-rangee').length }));
+    const parle171 = await programme171();
+    poserProfil({ intention: 'entretien' });
+    await aller('/saisie');
+    await jusqua(async () => { const l = await ligne171(); return !!l && l.n === '1 ›' && (await programme171()).relire === 0; }, 9000);
+    const muet171 = await programme171();
+    ok('[SA171] b — DISCRIMINANT : en « Juste un carnet », la ligne s’appelle « Tes échelles », et aucune rangée « Le coach relit… » (le coach en propose sinon)',
+      parle171.nom === 'Le coach te dit' && parle171.relire > 0 && muet171.nom === 'Tes échelles' && muet171.titres === '' && muet171.relire === 0,
+      JSON.stringify([parle171, muet171]));
+    await aller('/saisie/relecture');
+    await jusqua(async () => (await url()) === '/saisie', 9000);
+    ok('[SA171] b — l’adresse de la relecture, en « Juste un carnet », rend Programme', (await url()) === '/saisie' && (await visible())[0] === 'vue-saisie',
+      JSON.stringify([await url(), await visible()]));
+    poserProfil({ intention: 'progresser' });
+    await aller('/saisie');
+    await jusqua(async () => (await programme171()).relire > 0, 9000);
     // Plus aucun avis : la ligne n'existe pas.
     base.sessions = []; base.sets = [];
     // L'appareil garde ses séances en cache local : on les y vide aussi (état, pas délai), puis l'app redémarre sur cet état.
@@ -30681,7 +30776,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     await aller('/saisie');
     await jusqua(async () => (await ligne171()) === null, 12000);   // l'appareil et la base de papier n'ont plus de séances d'échelles
-    ok('[SA171] b — sans avis, la ligne n’existe pas', (await ligne171()) === null && JSON.stringify(await ordre171()) === JSON.stringify(['parler-coach', 'liste-routines']), JSON.stringify(await ordre171()));
+    ok('[SA171] b — sans avis, la ligne n’existe pas', (await ligne171()) === null && JSON.stringify(await ordre171()) === JSON.stringify(['parler-coach', 'liste-routines']), JSON.stringify([await ordre171(), await ligne171()]));
     CATALOGUE.splice(catalogueAvant, CATALOGUE.length - catalogueAvant);
 
     // (c) UNE FIN DE CYCLE : le bloc a fini il y a longtemps ; la carte est en A, et reste dans la bibliothèque.
@@ -34406,7 +34501,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   }
 
   console.log('\n══ 8. NON-RÉGRESSION ══');
-  for (const [chemin, attendu] of [['/', 'vue-liste'], ['/progression', 'vue-progression'],
+  for (const [chemin, attendu] of [['/', 'vue-liste'], ['/progression', 'vue-progression'], ['/progression/bilans', 'vue-bilans'],
                                    ['/profil', 'vue-profil'], ['/routine/nouvelle', 'vue-routine']]) {
     await aller(chemin);
     ok('l’onglet ' + chemin + ' s’ouvre', (await visible())[0] === attendu, JSON.stringify(await visible()));

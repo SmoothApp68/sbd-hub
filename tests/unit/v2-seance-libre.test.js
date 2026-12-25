@@ -94,7 +94,7 @@ describe('la page « Séance libre »', () => {
     const faits = [];
     const vrais = Object.assign({
       seance: null, profil: { intention: 'progresser' }, Moteur, Rendu, $: (id) => document.getElementById(id),
-      premiereLecture: () => null, routines: [{ id: 'b', nom: 'Bas A' }], Deraille: { seanceFaiteLe: () => false }, local: { seances: [] },
+      premiereLecture: () => null, propositionPossible: () => true, ouvrirSeanceProposee: () => { faits.push('proposée'); }, routines: [{ id: 'b', nom: 'Bas A' }], Deraille: { seanceFaiteLe: () => false }, local: { seances: [] },
       laSeanceDAujourdhui: () => ({ routine: { id: 'b', nom: 'Bas A' } }),
       ouvrirLaSeance: () => { faits.push('la séance ouverte'); },
       demarrerRoutineParId: (id) => { faits.push('routine ' + id); },
@@ -103,21 +103,23 @@ describe('la page « Séance libre »', () => {
     bac(vrais, ['ouvrirSeanceLibre']).ouvrirSeanceLibre();
     return { faits, c: document.getElementById('feuille-contenu') };
   }
-  test('avec un programme : la vraie routine d’abord, puis les deux façons ; chaque choix fait son geste', () => {
+  test('avec un programme : la vraie routine d’abord, puis la séance du coach, puis les deux façons ; chaque choix fait son geste', () => {
     const { faits, c } = ouvrir();
     expect(Array.from(c.querySelectorAll('.mp-titre')).map((x) => x.textContent))
-      .toEqual(['Bas A, ta prochaine séance', 'Tu choisis tes exercices', 'Tu notes, le coach se tait']);
+      .toEqual(['Bas A, ta prochaine séance', 'Le coach te propose une séance', 'Tu choisis tes exercices', 'Tu notes, le coach se tait']);
     // « Tu » est la personne, « le coach » le coach : aucun mot de cette page ne dit « je », « mes » ou « mon ».
     expect(c.textContent).not.toMatch(/(^|[^\p{L}])(je|j[’']|mes|mon|ma|moi)([^\p{L}]|$)/iu);
     c.querySelector('.libre-suivante').click();
+    c.querySelector('.libre-coach').click();
     c.querySelector('.libre-choisir').click();
     c.querySelector('.libre-noter').click();
-    expect(faits).toEqual(['routine b', 'libre []', 'libre [{"geste":"coach_tait"}]']);
+    expect(faits).toEqual(['routine b', 'proposée', 'libre []', 'libre [{"geste":"coach_tait"}]']);
   });
-  test('sans séance à suivre, la séance du jour déjà faite, ou l’historique pas encore lu : deux choix, aucune séance inventée', () => {
+  test('sans séance à suivre, la séance du jour déjà faite, ou l’historique pas encore lu : trois choix, aucune séance inventée ; deux quand le coach ne peut rien proposer', () => {
     [{ laSeanceDAujourdhui: () => null }, { routines: [] }, { Deraille: { seanceFaiteLe: () => true } }, { premiereLecture: () => 'attente' }].forEach((e) => {
-      expect(boutons(ouvrir(e).c)).toHaveLength(2);
+      expect(boutons(ouvrir(e).c)).toHaveLength(3);
     });
+    expect(boutons(ouvrir({ laSeanceDAujourdhui: () => null, propositionPossible: () => false }).c)).toHaveLength(2);
   });
   test('« Juste un carnet » : pas de page, la séance démarre ; une séance déjà ouverte revient à l’écran', () => {
     const carnet = ouvrir({ profil: { intention: 'entretien' } });

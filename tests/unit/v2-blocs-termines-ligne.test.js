@@ -19,18 +19,15 @@ const CARTE = {
 };
 function sommaire(blocs) {
   const cible = document.createElement('div');
-  window.THRendu.rendreSommaire(cible, {
+  window.THRendu.rendreBilans(cible, {
     mois: { titre: 'Septembre', kg: 13000, records: 14, surChoix: () => {} },
-    records: { dernier: null, surChoix: null },
-    volume: { quand: '19-25 oct.', zones: [], vide: 'Aucune séance.', surChoix: () => {} },
-    poids: { resume: null, surChoix: () => {} },
-    exercices: { quand: '', lignes: [] },
-    revueDesBlocs: blocs
+    parcours: {},
+    revueDesBlocs: blocs || []
   });
   return cible;
 }
 
-describe('la ligne « Blocs terminés » de Progression', () => {
+describe('la ligne « Blocs terminés » de Bilans', () => {
   test('⚠️ DISCRIMINANT — sans bloc terminé, la ligne n’existe pas', () => {
     expect(sommaire([]).querySelector('.bloc-blocs-termines')).toBeNull();
     expect(sommaire(undefined).querySelector('.bloc-blocs-termines')).toBeNull();

@@ -45,9 +45,9 @@
   // La comparaison : moins de 2 mois de données, aucune ; moins de 12, début contre fin de la période.
   var MOIS_MIN = 2, MOIS_PLEIN = 12;
   // Le poids du jour (BILANS-V1) : `THPoids.poidsAutourDe` (246, rangé dans `poids.js` : 60 j / 45 j), lu à l'appel.
-  // L'échelle d'objets de « Ton année » ET du mois (BILANS-V2 delta §1.2, lot 1 : les HUIT objets modélisés, du plus léger au
-  // plus lourd). `masse` en tonnes ; `nom` : le nom de la légende (« un cheval de selle ≈ 0,5 t »). Une seule échelle dans les bilans
-  // (le récap de séance garde sa table, `THBilan.OBJETS`). TGV, A380 et Ariane 5 entrent avec leur modèle.
+  // L'échelle d'objets de « Ton année » ET du mois (BILANS-V2 delta §1.2 ; le TGV et Ariane 5 depuis le 25/12/2026, delta 2026-12-25-des-objets-selon-le-poids), du plus léger au
+  // plus lourd. `masse` en tonnes ; `nom` : le nom de la légende (« un cheval de selle ≈ 0,5 t »). Une seule échelle dans les bilans
+  // (le récap de séance garde sa table, `THBilan.OBJETS`). Un objet neuf entre avec son modèle (`bilan-tonnes.js`) ET son film (`/annee/<clé>.js`).
   var ECHELLE = [
     { cle: 'cheval', masse: 0.5, singulier: 'cheval', pluriel: 'chevaux', nom: 'un cheval de selle' },
     { cle: 'voiture', masse: 1.1, singulier: 'citadine', pluriel: 'citadines', nom: 'une citadine hybride' },
@@ -56,7 +56,9 @@
     { cle: 'autocar', masse: 13, singulier: 'autocar', pluriel: 'autocars', nom: 'un autocar de tourisme à vide' },
     { cle: 'tram', masse: 40, singulier: 'tramway', pluriel: 'tramways', nom: 'un tramway à vide' },
     { cle: 'locomotive', masse: 70, singulier: 'locomotive', pluriel: 'locomotives', nom: 'une locomotive diesel' },
-    { cle: 'avion', masse: 170, singulier: 'Boeing 747', pluriel: 'Boeing 747', nom: 'un Boeing 747 à vide' }
+    { cle: 'avion', masse: 170, singulier: 'Boeing 747', pluriel: 'Boeing 747', nom: 'un Boeing 747 à vide' },
+    { cle: 'tgv', masse: 380, singulier: 'rame de TGV', pluriel: 'rames de TGV', nom: 'une rame de TGV Duplex' },
+    { cle: 'ariane', masse: 780, singulier: 'fusée Ariane 5', pluriel: 'fusées Ariane 5', nom: 'une fusée Ariane 5 au décollage' }
   ];
   // Le plancher de l'équivalence : sous 2 t, aucun objet. La fourchette d'exemplaires : de 4 à 10 (jamais moins de 2).
   // L'écran `charge` de l'année (BILANS-V2 §2 et §8) : au moins 10 séries de travail sur l'exercice dans l'année.
@@ -342,13 +344,13 @@
     // celui de la séance (`Poids.poidsDeLaSeance`, le même que son détail). `nonComptees` : les séries au poids du corps sans poids connu.
     var pesees = (e.pesees || []).map(function (p) { return { date: p.jour, poids_kg: p.poids }; });
     var volumeDe = function (liste) {
-      var kg = 0, non = 0;
+      var kg = 0, non = 0, halteres = 0;
       (liste || []).forEach(function (s) {
         var pp = Po().poidsDeLaSeance(pesees, s.jour);
         var d = Bi().volumeDetail(s.series, { fiche: function (slug) { return index[slug] || null; }, poids: pp ? pp.poids : null });
-        kg += d.kg; non += d.nonComptees;
+        kg += d.kg; non += d.nonComptees; halteres += d.halteres;
       });
-      return { kg: Math.round(kg * 100) / 100, nonComptees: non };
+      return { kg: Math.round(kg * 100) / 100, nonComptees: non, halteres: Math.round(halteres * 100) / 100 };
     };
 
     // Les séances jusqu'à la fin, et leurs séries de travail datées.
@@ -377,7 +379,7 @@
 
     // Les tonnes, et l'équivalence.
     var vIci = volumeDe(ici), kg = vIci.kg;
-    sortie.tonnes = { kg: kg, nonComptees: vIci.nonComptees, objet: objetDesTonnes(kg, (e.compte || '') + '|' + periode.type + ':' + periode.cle),
+    sortie.tonnes = { kg: kg, nonComptees: vIci.nonComptees, halteres: vIci.halteres, objet: objetDesTonnes(kg, (e.compte || '') + '|' + periode.type + ':' + periode.cle),
                       avant: null, ecart: null };
     // Les tonnes de la période d'avant (98) : la seule comparaison que montre le mois.
     if (cmp.mode === 'precedente') {
@@ -398,7 +400,20 @@
     var parCardio = {};
     seriesIci.forEach(function (x) { var s = Se().secondesDeCardio(x, index[x.exercise_slug]); if (s) parCardio[x.exercise_slug] = (parCardio[x.exercise_slug] || 0) + s; });
     var cardios = Object.keys(parCardio).sort(function (a, b) { return parCardio[b] - parCardio[a] || (a < b ? -1 : 1); });
-    sortie.cardioDeTete = cardios.length ? { slug: cardios[0], nom: nomDe(cardios[0]), seul: cardios.length === 1 } : null;
+    // `sorties` : une par séance, dans l'ordre (des fractionnés d'une même séance font une sortie) ; ses secondes, ses mètres, sa montée. Une mesure qui manque
+    // sur une ligne manque pour toute la séance (0) : un total ne se dit jamais incomplet.
+    var MESURES = { secondes: 'duree_s', distance: 'distance_m', denivele: 'denivele_m' };
+    var sortiesDe = function (slug) {
+      return ici.slice().sort(function (a, b) { return a.jour < b.jour ? -1 : a.jour > b.jour ? 1 : 0; }).map(function (s) {
+        var lignes = (s.series || []).filter(function (x) { return x && x.exercise_slug === slug && Mo().estTravail(x); }), o = { jour: s.jour };
+        Object.keys(MESURES).forEach(function (k) {
+          var v = lignes.map(function (x) { return Number(x[MESURES[k]]) || 0; });
+          o[k] = v.every(function (n) { return n > 0; }) ? v.reduce(function (t, n) { return t + n; }, 0) : 0;
+        });
+        return o;
+      }).filter(function (o) { return o.secondes || o.distance || o.denivele; });
+    };
+    sortie.cardioDeTete = cardios.length ? { slug: cardios[0], nom: nomDe(cardios[0]), seul: cardios.length === 1, sorties: sortiesDe(cardios[0]) } : null;
 
     // Les tractions à la seule force des bras (24/12/2026) : `Modele.estTractionSansAide`, en reps des séries de travail. Le film en fait une échelle.
     sortie.tractions = travailIci.reduce(function (t, x) { return t + (Mo().estTractionSansAide(index[x.serie.exercise_slug], x.serie) ? x.serie.reps || 0 : 0); }, 0);

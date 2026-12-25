@@ -313,13 +313,11 @@ describe('test 7 — le questionnaire est une règle de routage', () => {
     expect(Profil.doitOuvrirProfil).toBeUndefined();
   });
 
-  test('un profil dont le questionnaire n’a jamais été rempli l’ouvre', () => {
-    expect(Profil.doitOuvrirQuestionnaire({ questionnaire_fait_le: null }, false)).toBe(true);
+  test('un questionnaire jamais rempli reste à faire (ce qui s’ouvre tout seul est l’inscription : `v2-inscription-en-blocs`)', () => {
     expect(Profil.questionnaireAFaire({ questionnaire_fait_le: null })).toBe(true);
   });
 
   test('un questionnaire rempli n’ouvre rien : l’URL demandée gagne', () => {
-    expect(Profil.doitOuvrirQuestionnaire({ questionnaire_fait_le: '2026-10-07T09:00:00.000Z' }, false)).toBe(false);
     expect(Profil.questionnaireAFaire({ questionnaire_fait_le: '2026-10-07T09:00:00.000Z' })).toBe(false);
   });
 
@@ -332,24 +330,8 @@ describe('test 7 — le questionnaire est une règle de routage', () => {
   test('« on ne sait pas » n’ouvre RIEN — on ne suppose pas', () => {
     [null, undefined, {}, { questionnaire_fait_le: undefined }, { onboarding_completed: false },
       { intention: 'entretien' }].forEach((p) => {
-      expect(Profil.doitOuvrirQuestionnaire(p, false)).toBe(false);
       expect(Profil.questionnaireAFaire(p)).toBe(false);
     });
-  });
-
-  // M62 — un nouveau téléphone : « déjà ouvert ici » y est faux, mais le programme, lui, est en base.
-  test('un programme déjà choisi ou construit : rien ne s’ouvre tout seul, le bandeau reste', () => {
-    [{ programme_choix: 'construis' }, { programme_construit_le: '2026-12-20T09:00:00.000Z' }].forEach((o) => {
-      const p = Object.assign({ questionnaire_fait_le: null, programme_choix: null, programme_construit_le: null }, o);
-      expect(Profil.doitOuvrirQuestionnaire(p, false)).toBe(false);
-      expect(Profil.questionnaireAFaire(p)).toBe(true);
-    });
-    expect(Profil.doitOuvrirQuestionnaire({ questionnaire_fait_le: null, programme_choix: null, programme_construit_le: null }, false)).toBe(true);
-  });
-
-  test('« déjà ouvert sur cet appareil » le ferme, mais le bandeau et la ligne le proposent encore', () => {
-    expect(Profil.doitOuvrirQuestionnaire({ questionnaire_fait_le: null }, true)).toBe(false);
-    expect(Profil.questionnaireAFaire({ questionnaire_fait_le: null })).toBe(true);
   });
 });
 

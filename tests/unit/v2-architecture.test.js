@@ -1402,7 +1402,7 @@ const NOTIONS = [
       'd’une séance par la même fonction, au même mémo.' },
   { notion: 'les records d’un mois (dans l’ordre des séances)', pr: '58-U1',
     module: 'faits.js', fonction: 'recordsDuMois', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['rendreProgression', 'ouvrirBilan', 'rendreRecordsDuMois'] },
+    parAilleurs: { 'app.js': ['rendreBilans', 'vueDuBilan', 'rendreRecordsDuMois'] },
     raison: 'MOTEUR §9.23 : le bloc Records, le bilan du mois et la liste des records du mois disent ' +
       'le même compte — le jeu les lira là aussi.' },
   { notion: 'le dernier record (la dernière série médaillée)', pr: '58-U1',
@@ -1784,7 +1784,7 @@ const NOTIONS = [
       'civil de leur séance ; une seule assemblée, celle que le parcours mémorisé lit.' },
   { notion: '« Ton parcours », mémorisé (le bloc du sommaire et la page)', pr: '75-U1',
     module: 'faits.js', fonction: 'parcoursDe', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['rendreProgression', 'rendreParcours'] },
+    parAilleurs: { 'app.js': ['rendreBilans', 'rendreParcours'] },
     raison: 'ECRAN-SAISIE §7 bis.14 ter (75) : le bloc et la page lisent le même parcours, recalculé seulement quand le ' +
       'corpus, le jour, les priorités, le sexe ou le catalogue changent ; l’écran ne le calcule pas.' },
   // ── 95 — LES BILANS DE PÉRIODE (BILANS-V1, « Ton année ») : un moteur pur, assemblé par les faits, lu par l'écran ──
@@ -1883,7 +1883,7 @@ const NOTIONS = [
       'le jour, les pesées, les paris ou le catalogue changent.' },
   { notion: 'les faits du jeu au début et à la fin d’une période (l’écran du jeu du bilan)', pr: '95-U1',
     module: 'faits.js', fonction: 'faitsDuJeuDeLaPeriode', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['ouvrirBilan'] },
+    parAilleurs: { 'app.js': ['vueDuBilan'] },
     raison: 'BILANS-V1 (95) : l’écran du jeu est branché sur la fonction du jeu (`Jeu.etatDuJeu`), sur un corpus borné ' +
       'par les faits ; rien en base.' },
   { notion: 'la pratique d’un exercice (« moins pratiqué », « nouveau », « peu »)', pr: '95-U1',
@@ -2003,7 +2003,7 @@ const NOTIONS = [
     raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
       'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js'],
+    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js'],
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
@@ -2011,7 +2011,8 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'jourDeParis', lecteurs: ['faits.js', 'social.js'],
     raison: 'DAT-3 : la base compte la semaine et le mois d’une guilde à Paris ; mes nombres publiés et les jours restants du défi suivent le même calendrier.' },
   { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js'],
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'generateur.js'],
+    raisonsDesLecteurs: { 'generateur.js': '25/12/2026 : la fenêtre de 28 jours d’avant, pour les changements d’exercice du débutant' },
     raison: 'la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
       'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },
   { notion: 'le numéro d’un jour civil (la différence de deux numéros compte les jours du calendrier)', pr: '124-U2',
@@ -2053,12 +2054,35 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'reculsGardes', lecteurs: ['app.js'],
     raison: 'Delta « la grosse série gardée » : la porte de la proposition (`reculsPossibles`, `zoneDeLaGrosse`) plus les reps que la table sait charger ; ' +
       'l’app la passe à `faits.programmeDeduit`, elle ne décide rien.' },
-  // 18/12/2026 — « Monter l'effort au fil du bloc » : la montée active et sa clé de réponse.
-  { notion: 'la montée d’effort active d’un profil (un bloc en cours dont la réponse est « monter », profil éligible) : une lecture', pr: 'correctif 18/12/2026',
-    module: 'moteur.js', fonction: 'monteeDuProfil', lecteurs: ['app.js', 'plan.js'],
-    raison: 'MOTEUR « Delta du 18/12/2026 — monter l’effort au fil du bloc » : le plan (la visée du jour) et la consigne (la visée de la séance lue) lisent la même montée ; ' +
-      'l’app la passe aux options de consigne, le plan l’expose, aucune autre lecture des réponses.' },
-  { notion: 'la clé de la réponse « monter l’effort » d’un bloc (`cartes_semaine`)', pr: 'correctif 18/12/2026',
+  // 25/12/2026 — « L'effort monte sur le bloc ».
+  { notion: 'les montées d’effort, passées et en cours, d’un exercice (blocs + réponses + population) : une lecture', pr: 'correctif 25/12/2026',
+    module: 'moteur.js', fonction: 'monteesDeLExercice', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['blocEnMonteeDuDossier', 'monteesDe'] },
+    raison: 'Delta 2026-12-25-effort-sur-un-bloc : l’app la passe aux options de la consigne et y lit si la montée du bloc court encore ; le moteur décide de tout le reste.' },
+  { notion: 'un bloc fait en montée jusqu’au bout', pr: 'correctif 25/12/2026',
+    module: 'moteur.js', fonction: 'blocEnMontee', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['comparaisonDeMontee'] },
+    raison: 'Delta 2026-12-25-effort-sur-un-bloc : son bilan se compare au bloc d’avant ; l’app donne les deux blocs à `bilanDuBloc`, elle ne compare rien.' },
+  { notion: 'le dernier choix d’effort de la personne, coché d’avance', pr: 'correctif 25/12/2026',
+    module: 'moteur.js', fonction: 'choixDEffort', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['effortDuBlocSuivant'] },
+    raison: 'Delta 2026-12-25-effort-sur-un-bloc : une seule lecture de la réponse du bloc qui finit.' },
+  { notion: 'à qui s’adresse « l’effort monte sur le bloc » (fiche de spécialité, population, « Juste un carnet »)', pr: 'correctif 25/12/2026',
+    module: 'moteur.js', fonction: 'effortAuFilDuBlocPossible', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['questionDEffort', 'creerBloc'] },
+    raison: 'Delta 2026-12-25-effort-sur-un-bloc : la question ne se pose et le choix ne s’écrit qu’à ces profils ; la consigne lit la même porte.' },
+  { notion: 'un bloc assez long pour une montée (deux semaines de travail)', pr: 'correctif 25/12/2026',
+    module: 'moteur.js', fonction: 'monteeTient', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['creerBloc'] },
+    raison: 'Delta 2026-12-25-effort-sur-un-bloc : le choix d’un bloc trop court ne s’écrit pas.' },
+  { notion: 'la question d’effort d’un bloc : ses mots, ses deux choix, ses charges', pr: 'correctif 25/12/2026',
+    module: 'moteur.js', fonction: 'questionDEffort', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['questionDEffort'] },
+    raison: 'Delta 2026-12-25-effort-sur-un-bloc : l’aperçu du programme, la fin de bloc et la feuille du bloc montrent la même question.' },
+  { notion: 'les charges semaine par semaine d’un bloc à venir en montée', pr: 'correctif 25/12/2026',
+    module: 'moteur.js', fonction: 'chargesDeLaMontee', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['questionDEffort'] },
+    raison: 'Delta 2026-12-25-effort-sur-un-bloc : la même suite que la consigne, dite avant de choisir ; l’app ne calcule aucune charge.' },
+  { notion: 'la ligne « Effort : … » de l’aperçu du programme', pr: 'correctif 25/12/2026',
+    module: 'moteur.js', fonction: 'ligneDEffort', lecteurs: ['app.js'],
+    raison: 'Delta 2026-12-25-effort-sur-un-bloc : un texte écrit une fois.' },
+  { notion: 'les mots de l’arrêt d’une montée', pr: 'correctif 25/12/2026',
+    module: 'moteur.js', fonction: 'arretDeLaMontee', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['ouvrirEffortDuBloc'] },
+    raison: 'Delta 2026-12-25-effort-sur-un-bloc : la réserve dite est celle d’un bloc ordinaire, lue dans la table.' },
+  { notion: 'la clé de la réponse « l’effort monte » d’un bloc (`cartes_semaine`)', pr: 'correctif 25/12/2026',
     module: 'moteur.js', fonction: 'cleDEffort', lecteurs: ['app.js'],
     raison: 'une seule clé : l’écriture du choix (app) la lit là où le moteur la relit.' },
   { notion: 'la clé de la réponse à la carte des séries plus légères de l’ouverture du bloc', pr: 'correctif 18/12/2026',
@@ -2222,7 +2246,7 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'progresDuBilan', lecteurs: ['app.js'],
     raison: 'MOTEUR §9.22 : la carte de fin de bloc et l’observation écrite en base lisent le même nombre.' },
   { notion: 'le bloc en cours d’un dossier (un seul)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'blocEnCours', lecteurs: ['app.js'],
+    module: 'moteur.js', fonction: 'blocEnCours', lecteurs: ['app.js', 'seance-proposee.js'],
     raison: 'MOTEUR §9.22 : la bibliothèque, « Arrêter », « Commencer » et la feuille du bloc lisent le même bloc ' +
       '(l’index `blocs_un_en_cours`).' },
   { notion: 'le badge du bloc (« Bloc Mix · semaine 2 sur 4 », « terminé »)', pr: '124-U1',
@@ -2506,8 +2530,8 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'enDuree', lecteurs: ['faits.js'],
     raison: 'la mesure du temps par série écarte les exercices que `dureeExercice` compte déjà par leur durée : la même question, la même réponse.' },
   { notion: 'un jour dans une période allégée (bornes comprises)', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'dansPeriodes', lecteurs: ['faits.js', 'equilibres.js'],
-    raison: 'equilibres.js en portait une copie (`dansUnePeriode`), retirée le 23/12/2026.' },
+    module: 'moteur.js', fonction: 'dansPeriodes', lecteurs: ['faits.js', 'equilibres.js', 'courbe.js'],
+    raison: 'equilibres.js en portait une copie (`dansUnePeriode`), retirée le 23/12/2026. courbe.js (25/12/2026) : le trajet ne commence ni ne finit sur une décharge.' },
   { notion: 'une coupe jugée sur la semaine (le programme qu’on construit, la séance du jour)', pr: 'correctif 23/12/2026',
     module: 'construction-par-cibles.js', fonction: 'gardienDeLaSemaine', lecteurs: ['construction.js', 'app.js'],
     parAilleurs: { 'construction.js': ['raccourcirLeProgramme'], 'app.js': ['optionsDeLaCoupe'] },
@@ -2553,9 +2577,10 @@ const NOTIONS = [
     raison: 'Règle d’Aurélien (12/12/2026) : UNE formule, lue par `Bilan.volumeDetail` (récap, détail, bilans). Aucun autre fichier ne multiplie une charge par des reps pour un tonnage. ' +
       '23/12/2026 : la baisse générale (§14.11) lit la même charge, à poids de corps égal, au lieu du lest seul.' },
   { notion: 'la part du corps qu’un exercice lesté soulève avec son lest (0 hors lest, null quand on ne la connaît pas)', pr: 'correctif 23/12/2026',
-    module: 'modele.js', fonction: 'corpsPorte', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['optionsDeConsigne'] },
-    raison: 'La charge effective d’une série sans lest, donc la même formule que le tonnage ; l’app la donne au moteur par les options de la consigne, le moteur ne lit aucune fiche.' },
+    module: 'modele.js', fonction: 'corpsPorte', lecteurs: ['app.js', 'faits.js'],
+    parAilleurs: { 'app.js': ['optionsDeConsigne'], 'faits.js': ['meilleurQueLeDepart'] },
+    raison: 'La charge effective d’une série sans lest, donc la même formule que le tonnage ; l’app la donne au moteur par les options de la consigne, le moteur ne lit aucune fiche. ' +
+      '24/12/2026 : ce qui a avancé depuis le départ du Winter Arc compare un lest corps compris (`faits.meilleurQueLeDepart`).' },
   { notion: 'la part d’un cran de charge, sur la charge réelle (corps + lest)', pr: 'correctif 23/12/2026',
     module: 'moteur.js', fonction: 'partDuCran', lecteurs: ['plan.js'],
     par: ['grosCran'],
@@ -2657,10 +2682,10 @@ const NOTIONS = [
   // `Modele.specialiteDe(objectif)`. Un fait (une table), pas une décision : ce sont les fonctions du coach qui décident. Les invariants (R4, I148, I125, I100, I40) gardent
   // leur littéral : un invariant qui lirait la table vérifierait la table avec elle-même. `profil.js` est la liste de la base (`OBJECTIFS`, `ENTRETIEN_CLES`).
   { notion: 'la spécialité du but d’entraînement (ce que le but change)', pr: 'correctif 26/11/2026',
-    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['annee-film.js', 'generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
+    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['seance-proposee.js', 'annee-film.js', 'generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
-      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'habitudesDuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
+      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'habitudesDuProgramme'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
     interditAilleurs: {
       motif: /\b(?:objectif|obj|objectifDe\([^()]*\))\s*[!=]==?\s*'(?:force|muscle|les_deux|forme|calisthenie)'|\[\s*'(?:force|muscle|les_deux|forme|calisthenie)'\s*,\s*'(?:force|muscle|les_deux|forme|calisthenie)'/,
       raison: 'un but comparé à la main : lire `Modele.specialiteDe(objectif)` (la fiche de spécialité)',
@@ -2674,7 +2699,7 @@ const NOTIONS = [
       'La table de vérité de `v2-specialite.test.js` fixe chaque case une fois.' },
   // 19/11/2026 — les pluriels : « 1 série », « 2 séries » ; « ta dernière séance » / « tes 8 dernières séances ». Une copie locale (equilibres.js) est retirée.
   { notion: 'la séance du programme qu’une séance a tenue (sa routine, ou celle qu’une séance copiée remplace)', pr: 'correctif 24/12/2026',
-    module: 'modele.js', fonction: 'routineTenue', lecteurs: ['routines.js', 'faits.js', 'equilibres.js', 'app.js'],
+    module: 'modele.js', fonction: 'routineTenue', lecteurs: ['seance-proposee.js', 'routines.js', 'faits.js', 'equilibres.js', 'app.js'],
     interditAilleurs: { motif: /['"]a_la_place['"]/, sauf: { 'seance.js': 'le nom du geste, dans la liste de ceux qui s’écrivent' },
       raison: 'le geste ne se lit que par `Modele.routineTenue`' },
     raison: '« qu’est-ce qui suit ? », « a-t-elle eu lieu ? » et « combien de fois sautée ? » lisent le même fait ; les écarts et les statistiques d’une routine lisent `routine_id`.' },
@@ -2687,7 +2712,7 @@ const NOTIONS = [
     module: 'semaine.js', fonction: 'estSportOuCours', lecteurs: ['app.js'],
     raison: 'la liste d’« Ajouter une activité » et l’étiquette « Activité » de l’historique (`estActivite`) lisent la même règle : sinon un cours noté s’afficherait comme une séance.' },
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['seance-proposee.js', 'deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',
@@ -4729,5 +4754,21 @@ describe('I251 — « Au max » n’existe plus dans v2/js', () => {
     const html = fs.readFileSync(path.join(__dirname, '../../v2/index.html'), 'utf8');
     if (/\bau max\b/i.test(html)) trouves.push('index.html');
     expect(trouves).toEqual([]);
+  });
+});
+
+// 25/12/2026 (R109-1) — deux branches avaient déclaré la même fonction dans `app.js` : git les garde toutes les deux, et la seconde remplace la première sans un mot.
+describe('un nom de fonction ne se déclare qu’une fois par fichier', () => {
+  test('au premier niveau de chaque fichier de v2/js', () => {
+    const dossier = path.join(__dirname, '../../v2/js'), doubles = [];
+    fs.readdirSync(dossier).filter((f) => /\.js$/.test(f)).forEach((f) => {
+      const vus = new Set();
+      (fs.readFileSync(path.join(dossier, f), 'utf8').match(/^(?: {2})?(?:async )?function \w+/gm) || []).forEach((l) => {
+        const nom = l.replace(/(?:async )?function /, '');   // le retrait compte : une fonction locale n'est pas un doublon
+        if (vus.has(nom)) doubles.push(f + ' : ' + nom);
+        vus.add(nom);
+      });
+    });
+    expect(doubles).toEqual([]);
   });
 });

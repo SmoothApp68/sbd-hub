@@ -964,17 +964,6 @@
   // Une lecture lâche (`!profil.questionnaire_fait_le`) confondrait le troisième
   // cas avec le premier, et un compte qui a trois ans d'historique rouvrirait
   // le questionnaire à chaque démarrage hors ligne.
-  //
-  // `dejaVuIci` : il s'est déjà ouvert de lui-même sur CET appareil (une clé
-  // locale par compte). « Plus tard » le repousse sans rien perdre : le bandeau
-  // de Saisie et la ligne du Profil prennent le relais, jusqu'à ce qu'il soit
-  // rempli.
-  //
-  // M62 (24/12/2026) — un programme déjà choisi ou construit (écrit en base, donc vrai sur tous ses appareils) : la personne a passé
-  // l'accueil ailleurs. Rien ne s'ouvre tout seul sur le nouveau téléphone ; le bandeau, lui, propose encore ce qui manque.
-  function doitOuvrirQuestionnaire(profil, dejaVuIci) {
-    return !dejaVuIci && questionnaireAFaire(profil) && !profil.programme_choix && !profil.programme_construit_le;
-  }
 
   // Le questionnaire n'est pas terminé — ce que le bandeau de Saisie et la ligne
   // du Profil lisent, tant qu'il ne l'est pas : la même règle à trois états, sans
@@ -1313,8 +1302,12 @@
   // l'entrée posée entre-temps sur un autre appareil. L'attente retient donc aussi l'objet d'AVANT le premier geste
   // (`_avant`) ; à l'envoi, seul ce que la personne a changé depuis se pose sur la ligne lue en base
   // (`fusionnerParCle`). Sans `_avant` (attente gardée par une version d'avant) : ce qui est ici s'ajoute, rien ne s'efface.
+  //
+  // CE QUI EST PARTI SANS RÉPONSE (25/12/2026, delta `2026-12-25-reponses-jamais-perdues.md`). Un envoi peut arriver au serveur sans que l'app
+  // l'apprenne (app fermée, réseau coupé). `_avant` ne suffit plus : revenue à sa valeur de départ, la réponse semblait inchangée et celle de
+  // l'envoi restait en base. L'attente retient donc aussi ce qui est parti (`_partis`, noté AVANT l'envoi) : ce qui en diffère ici s'écrit.
   var COLONNES_PAR_CLE = ['marche_reponses', 'reglages_exercices', 'cartes_semaine', 'notes_exercices'];
-  var AVANT = '_avant';
+  var AVANT = '_avant', PARTIS = '_partis';
   function possede(o, c) { return !!o && Object.prototype.hasOwnProperty.call(o, c); }
   function estObjet(o) { return !!o && typeof o === 'object' && !Array.isArray(o); }
   // Une réponse datée ou une note (`{ r, le }`, `{ ou, le }`, `{ texte, a }`) se prend ENTIÈRE : mélanger la réponse
@@ -1322,10 +1315,19 @@
   function seParcourt(o) { return estObjet(o) && !possede(o, 'r') && !possede(o, 'le') && !possede(o, 'a'); }
   function fusionnerObjets(base, avant, ici) {
     var a = estObjet(avant) ? avant : {}, i = estObjet(ici) ? ici : {}, out = Object.assign({}, estObjet(base) ? base : {});
-    Object.keys(a).forEach(function (c) { if (!possede(i, c)) delete out[c]; });
+    Object.keys(a).forEach(function (c) {
+      if (possede(i, c)) return;
+      // Seul ce qui était là avant s'en va : une réponse posée depuis sous la même clé (un autre exercice, un autre appareil) reste.
+      var reste = seParcourt(a[c]) && seParcourt(out[c]) ? fusionnerObjets(out[c], a[c], {}) : {};
+      if (Object.keys(reste).length) out[c] = reste; else delete out[c];
+    });
     Object.keys(i).forEach(function (c) {
       if (possede(a, c) && memeValeur(a[c], i[c])) return;
-      out[c] = seParcourt(i[c]) && seParcourt(out[c]) ? fusionnerObjets(out[c], a[c], i[c]) : i[c];
+      // Retirée entre-temps ailleurs, une clé à étages ne revient pas entière : seulement ce qui a changé ici.
+      var etages = seParcourt(i[c]) && (seParcourt(out[c]) || (!possede(out, c) && seParcourt(a[c])));
+      var fondu = etages ? fusionnerObjets(out[c], a[c], i[c]) : i[c];
+      if (etages && !possede(out, c) && !Object.keys(fondu).length) return;
+      out[c] = fondu;
     });
     return out;
   }
@@ -1334,10 +1336,29 @@
   function fusionnerParCle(champs, ligne, attente) {
     var avant = estObjet(attente) && estObjet(attente[AVANT]) ? attente[AVANT] : {}, out = Object.assign({}, champs);
     COLONNES_PAR_CLE.forEach(function (c) {
-      if (possede(champs, c)) out[c] = fusionnerObjets(ligne && ligne[c], avant[c], champs[c]);
+      if (!possede(champs, c)) return;
+      out[c] = [avant[c]].concat(partisDe(attente, c)).reduce(function (base, depart) { return fusionnerObjets(base, depart, champs[c]); }, ligne && ligne[c]);
     });
     return champsEcrits(out);
   }
+  function partisDe(attente, c) {
+    var p = estObjet(attente) && estObjet(attente[PARTIS]) ? attente[PARTIS][c] : null;
+    return Array.isArray(p) ? p : [];
+  }
+  // L'attente, au moment où `champs` part : ses colonnes par clé s'y notent, une fois par valeur, jusqu'à la réponse du serveur (`retirerEnvoyes`).
+  function noterLeDepart(attente, champs) {
+    if (!estObjet(attente)) return attente;
+    var out = Object.assign({}, attente);
+    COLONNES_PAR_CLE.forEach(function (c) {
+      if (!possede(champs, c) || partisDe(attente, c).some(function (v) { return memeValeur(v, champs[c]); })) return;
+      out[PARTIS] = Object.assign({}, out[PARTIS]);
+      out[PARTIS][c] = partisDe(attente, c).concat([champs[c]]);
+    });
+    return out;
+  }
+  // « ANNULER » D'UNE CARTE : les réponses de MAINTENANT, moins ce que ce geste-là avait changé (`avant` et `apres` : les réponses juste avant et juste
+  // après lui). Remettre toutes les réponses d'avant effaçait en silence celle donnée entre-temps à une autre carte.
+  function reponsesSansLeGeste(maintenant, avant, apres) { return fusionnerObjets(maintenant, apres, avant); }
   // `profilAvant` : la ligne locale telle qu'elle était avant ce geste.
   function fusionnerEnAttente(attente, champs, profilAvant) {
     if (attente === true) return true;
@@ -1364,13 +1385,14 @@
     if (!attente || typeof attente !== 'object') return false;
     var e = envoyes || {}, out = {};
     Object.keys(attente).forEach(function (c) {
-      if (c === AVANT) return;
+      if (c === AVANT || c === PARTIS) return;
       if (possede(e, c) && memeValeur(attente[c], e[c])) return;
       out[c] = attente[c];
       if (COLONNES_PAR_CLE.indexOf(c) < 0) return;
       // Ce qui vient de partir est l'état d'avant du geste qui reste.
       var avant = possede(e, c) ? (estObjet(e[c]) ? e[c] : {}) : attente[AVANT] && attente[AVANT][c];
       if (avant) { out[AVANT] = out[AVANT] || {}; out[AVANT][c] = avant; }
+      if (!possede(e, c) && partisDe(attente, c).length) { out[PARTIS] = out[PARTIS] || {}; out[PARTIS][c] = partisDe(attente, c); }
     });
     return Object.keys(out).length ? out : false;
   }
@@ -1474,8 +1496,15 @@
   var AGE_MINIMUM = 18, AGE_MAXIMUM = 120;
   var PHRASE_AGE_MINIMUM = 'L’app est réservée aux personnes de ' + AGE_MINIMUM + ' ans et plus.';
   // Pourquoi une date de naissance est refusée : une phrase, ou `null` si elle est bonne. Une date dans le futur, ou d'il y a 200 ans, n'en est pas une.
+  // Un jour qui existe : tapé en trois cases (l'inscription), « 31 février » deviendrait le 3 mars sans un mot, et la base le refuserait.
+  function jourQuiExiste(txt) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(txt || ''));
+    if (!m) return false;
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3];
+  }
   function refusDeNaissance(txt, aujourdhui) {
-    var a = /^\d{4}-\d{2}-\d{2}$/.test(String(txt || '')) ? age(txt, aujourdhui) : null;
+    var a = jourQuiExiste(txt) ? age(txt, aujourdhui) : null;
     if (a === null || a > AGE_MAXIMUM) return 'Une date de naissance plausible.';
     return a < AGE_MINIMUM ? PHRASE_AGE_MINIMUM : null;
   }
@@ -2034,16 +2063,17 @@
              lignes: lignes, options: x.sansRefaire ? [garder] : x.duCoach ? [T.refaire, garder] : [garder, T.refaire] };
   }
   // 225 — ce que le coach fait d'un objectif en entretien (une phrase sous le titre de la feuille ; la voix : un fait, au tu).
-  // Les nombres de la phrase se LISENT (`ENTRETIEN_MAX`, `ENTRETIEN_SERIES_MAX`), jamais écrits : changer la borne change la phrase.
+  // Le nombre de la phrase se LIT (`ENTRETIEN_MAX`), jamais écrit : changer la borne change la phrase.
+  // 25/12/2026 — elle dit ce qui est VRAI : `entreeDuProgramme` ne passe pas ces objectifs au générateur, aucune série ne s'ajoute (elle promettait « une à trois séries dures par semaine »).
   function aideEntretien() {
     var M = racine.THModele;
-    return 'Jusqu’à ' + M.enLettres(ENTRETIEN_MAX) + ' objectifs en plus du principal : ' + M.enLettres(1, 'f') + ' à ' + M.enLettres(ENTRETIEN_SERIES_MAX, 'f') + ' séries dures par semaine pour les garder, à la même intensité. Jamais un bloc de programme pour eux.';
+    return 'Jusqu’à ' + M.enLettres(ENTRETIEN_MAX) + ' objectifs en plus du principal. Ton programme suit ton but principal : je n’y ajoute pas de séries pour eux. Ils comptent dans certaines de mes propositions, comme les séries plus légères ou tes défis.';
   }
   var AIDE_PRIORITES = 'Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut ' +
     'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche.';
   var AIDE_TEMPS = {
     moins: 'Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.',
-    varie: 'Quand ta routine dépasse ta durée visée, je te le montre à côté de « J’ai peu de temps ».'
+    varie: 'Quand ta routine dépasse ta durée visée, sa durée change de couleur dans Programme.'
   };
 
   // Les quatre réponses de « Ton temps », celles qui ont une phrase la portant en sous-ligne.
@@ -3178,12 +3208,11 @@
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
     PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,
-    doitOuvrirQuestionnaire: doitOuvrirQuestionnaire,
     questionnaireAFaire: questionnaireAFaire,
     accesALIA: accesALIA, champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, reglagesExercicesValides: reglagesExercicesValides, reglageDeLExercice: reglageDeLExercice, winterArcValide: winterArcValide, winterArcDe: winterArcDe, bilanCorpsValide: bilanCorpsValide, bilanCorpsDe: bilanCorpsDe,
     WINTER_ARC_MOUVEMENTS_MAX: WINTER_ARC_MOUVEMENTS_MAX, WINTER_ARC_PHRASE_MAX: WINTER_ARC_PHRASE_MAX,
     // 116 — ce qui attend d'être envoyé : les colonnes des gestes, fusionnées (audit du 16/10/2026).
-    fusionnerEnAttente: fusionnerEnAttente, fusionnerParCle: fusionnerParCle, aFusionner: aFusionner, champsEnAttente: champsEnAttente, retirerEnvoyes: retirerEnvoyes,
+    fusionnerEnAttente: fusionnerEnAttente, fusionnerParCle: fusionnerParCle, noterLeDepart: noterLeDepart, reponsesSansLeGeste: reponsesSansLeGeste, aFusionner: aFusionner, champsEnAttente: champsEnAttente, retirerEnvoyes: retirerEnvoyes,
     lireEnAttente: lireEnAttente,
     estRefusDefinitif: estRefusDefinitif, phraseRefusProfil: phraseRefusProfil,
     jeuActif: jeuActif,

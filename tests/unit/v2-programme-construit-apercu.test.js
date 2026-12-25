@@ -380,11 +380,11 @@ function extraire(n) {
 }
 const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict', 'gardeMesReculs',
-  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
+  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'fichesDe', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
-  'creerLeProgramme', 'creerLaPhaseDuProgramme', 'ecartesALEcran', 'champsDesRefus'];
+  'creerLeProgramme', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus'];
 
 function bac(options) {
   const o = options || {};
@@ -418,7 +418,7 @@ function bac(options) {
     faits: { remplacementsDe: () => ({}), historiqueDesExercices: () => (o.faits || {}), recentsDesExercices: () => (o.recents || {}), faitsDesMarches: () => ({}), marchesTenues: () => (o.marchesTenues || o.faits || {}), habitudes: () => o.habitudes || null,
              programmeDeduit: () => o.deduit || [], derniereSeance: () => o.derniere || null,
              datesDeLaFenetre: () => o.fenetre || null },
-    Semaine: globalThis.THSemaine,
+    Semaine: globalThis.THSemaine, Periode: globalThis.THPeriode,
     Questionnaire: { joursValides: (n) => typeof n === 'number' && n >= 2 && n <= 6 && Math.floor(n) === n,
       // lot 5, n° 5 : la phrase est celle de `THQuestionnaire` (la source unique) ; ce test la compare à la vraie plus bas
       phraseDeLaPremiereSeance: (avec) => require('../../v2/js/questionnaire.js').phraseDeLaPremiereSeance(avec) },
@@ -427,6 +427,7 @@ function bac(options) {
     catalogueIndexe: () => INDEX,
     local: { exercices: o.catalogueVide ? [] : CATALOGUE, blocs: o.blocs || [] },
     jourDuJour: () => '2026-11-02',
+    questionDEffort: (q) => (o.effort ? { choix: q.choix || 'garder', bloc: q.bloc } : null),
     creerBloc: async (b) => { if (o.panneBloc) throw new Error('Failed to fetch'); journal.blocs.push(b); },
     profil,
     // Le vrai `poserProfil` met `profil` à jour AVANT son premier `await` et ne rejette jamais : hors ligne, l'envoi
@@ -1403,6 +1404,20 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     expect(b.journal.routines.length).toBe(4);
   });
 
+  test('l’effort du premier bloc : une ligne dans l’aperçu, « le même » sans y toucher ; le choix part avec la phase ; sans phase, pas de ligne', async () => {
+    const b = famille({ effort: true });
+    await b.appel('ouvrirApercuProgramme()');
+    expect(b.vue().effort.texte.replace(/\u00a0/g, ' ')).toBe('Effort : le même chaque semaine');
+    b.ctx.construit.effort = 'monter';
+    await b.appel('rendreApercuDuProgramme()');
+    expect(b.vue().effort.texte).toMatch(/plus facile au début, plus dur à la fin/);
+    await b.vue().surCreer();
+    expect(b.journal.blocs[0].effort).toBe('monter');
+    const f = famille({ effort: true, profil: { objectif: 'forme' } });
+    await f.appel('ouvrirApercuProgramme()');
+    expect(f.vue().effort).toBeNull();
+  });
+
   test('Force 4 jours aussi ; Muscle et Forme : aucune phase', async () => {
     const f = famille({ profil: { objectif: 'force' } });
     await f.appel('ouvrirApercuProgramme()');
@@ -1519,6 +1534,58 @@ describe('« C\'est mon maximum » dépassé : le remède dit est vrai', () => {
     const neuf = lire(b);
     expect(vieux.length).toBe(1);
     expect(neuf.dit).toMatch(/tout tient/);
+  });
+});
+
+// 25/12/2026 (specs/deltas/2026-12-25-programme-de-ceux-qui-s-entrainent.md) — un but qui change construit pour ce but.
+describe('le but a changé depuis le dernier programme', () => {
+  const NEUF = 'Ton but a changé : je construis 2 séances pour lui, au lieu de repartir des tiennes.';
+  const avec = (profil) => { const o = HISTORIQUE(); o.profil = Object.assign({ seances_par_semaine: 2 }, profil); o.fenetre = { debut: '2026-07-09', fin: '2026-10-01' }; return o; };
+  const ouvre = async (profil, arguments_) => { const b = bac(avec(profil)); await b.appel('ouvrirApercuProgramme(' + (arguments_ || '') + ')'); return b; };
+  test('demandé en changeant de but : construit du neuf, le dit, et « Garder mes 2 séances » y revient sans rien écrire', async () => {
+    const b = await ouvre({}, 'null, true');
+    expect(b.vue().routines.map((r) => r.nom)).not.toEqual(['Haut', 'Bas']);
+    expect(b.vue().voix).toContain(NEUF);
+    expect(b.vue().bascule.libelle).toBe('Garder mes 2 séances');
+    b.vue().bascule.surClic(); await new Promise((r) => setTimeout(r, 0));
+    expect(b.vue().routines.map((r) => r.nom)).toEqual(['Haut', 'Bas']);
+    expect(b.vue().voix).toContain('Tu gardes tes 2 séances. Elles datent d\u2019avant ton nouveau but.');
+    expect(b.vue().bascule.libelle).toBe('Construire pour mon nouveau but');
+    b.vue().bascule.surClic(); await new Promise((r) => setTimeout(r, 0));
+    expect(b.vue().voix).toContain(NEUF);
+    expect(b.journal.routines).toEqual([]);
+    expect(b.journal.profil).toEqual([]);
+  });
+  test('« Refaire » plus tard : le but changé depuis le dernier programme, dans la fenêtre de ses séances, compte aussi', async () => {
+    const b = await ouvre({ programme_construit_le: '2026-06-01T10:00:00Z', objectif_depuis: '2026-09-20T10:00:00Z' });
+    expect(b.vue().voix).toContain(NEUF);
+  });
+  test.each([
+    ['aucun programme construit : un premier but n\u2019est pas un changement', { objectif_depuis: '2026-09-20T10:00:00Z' }],
+    ['le but date d\u2019avant le programme', { programme_construit_le: '2026-09-25T10:00:00Z', objectif_depuis: '2026-09-20T10:00:00Z' }],
+    ['toutes les séances lues ont été faites pour ce but', { programme_construit_le: '2026-05-01T10:00:00Z', objectif_depuis: '2026-06-20T10:00:00Z' }]
+  ])('%s : on repart de ses séances', async (_, profil) => {
+    const b = await ouvre(profil);
+    expect(b.vue().routines.map((r) => r.nom)).toEqual(['Haut', 'Bas']);
+    expect(b.vue().voix.join(' ')).not.toMatch(/nouveau but|Ton but a changé/);
+  });
+  test('sans historique, rien à dire', async () => {
+    const b = bac({}); await b.appel('ouvrirApercuProgramme(null, true)');
+    expect(b.vue().voix.join(' ')).not.toMatch(/Ton but a changé/);
+    expect(b.vue().bascule || null).toBeNull();
+  });
+});
+
+describe('l\u2019aperçu dit ce qui a été demandé et n\u2019y est pas', () => {
+  test('en sèche, avec un historique : la priorité ne reçoit rien, et l\u2019aperçu le dit', async () => {
+    const o = HISTORIQUE(); o.profil = { seances_par_semaine: 2, phase: 'seche', priorites: ['bras'] };
+    const b = bac(o); await b.appel('ouvrirApercuProgramme()');
+    expect(b.vue().voix.filter((t) => /^Priorité /.test(t))).toEqual(['Priorité bras : en sèche, je garde toutes tes séries, je n\u2019en ajoute pas.']);
+  });
+  test('1 séance choisie : le nombre construit et la raison', async () => {
+    const b = bac({ profil: { seances_par_semaine: 1 } }); await b.appel('ouvrirApercuProgramme()');
+    expect(b.vue().routines.length).toBe(2);
+    expect(b.vue().voix).toContain('Tu as choisi 1 séance par semaine, et je construis de 2 à 6 : voici 2 séances, à faire à tour de rôle.');
   });
 });
 

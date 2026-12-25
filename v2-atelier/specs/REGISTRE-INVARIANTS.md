@@ -1,4 +1,4 @@
-# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I283, I289, I290, I291, I292, I293, I321, I322, I323)
+# REGISTRE DES INVARIANTS (I1 à I272, I280, I281, I282, I283, I289, I290, I291, I292, I293, I321, I322, I323, I324)
 
 > **Les ajouts depuis le 24/12/2026 sont dans [`deltas/`](deltas/)**, un fichier par sujet : `grep -l REGISTRE-INVARIANTS.md v2-atelier/specs/deltas/*.md`.
 
@@ -57,7 +57,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I142 | La veille d'une activité dure = variante « plus léger aujourd'hui » (charge × 0,95 au cran, séance neutre) ; clause « Au max » retirée | `verifierPlan` | §9.40 | 253 (X2) |
 | I143 | Pris par 255 (report de zone ; relu par I235) | `verifierPlan` | §9.26 bis | 255 |
 | I144 | Absent de CLAUDE.md ; voir MOTEUR. Amendé le 02/12/2026 (I292, T2) : une charge nulle n'annonce rien ; une réserve demandée s'annonce (« …, 2 en réserve. ») | voir MOTEUR | voir MOTEUR | voir MOTEUR |
-| I145-I146 | Un accessoire qui change au début d'un bloc : jamais une barre lourde, un par muscle, deux au plus, 1re semaine du bloc ; pour le débutant (17/12/2026), sans bloc, une seule marche de plus de l'échelle du matériel | `Generateur.verifierVariations` | §9.22 ter | 266 |
+| I145-I146 | Un accessoire qui change au début d'un bloc : jamais une barre lourde, un par muscle, deux au plus PAR BLOC (les cartes déjà répondues et les petits exercices comptent, 25/12/2026), jamais un exercice quitté, 1re semaine du bloc ; pour le débutant (17/12/2026), sans bloc, une seule marche de plus de l'échelle du matériel | `Generateur.verifierVariations` | §9.22 ter | 266 |
 | I147 | Le départ de l'écart de recul tiré de la table (+ 7,5 % de fatigue, 10 % au moins pour qui est ménagé : amendé le 09/12/2026, décision 182) | `verifierPlan` | §9.28 | 266, 182 |
 | I148 | La variante à pause en Force | `Generateur.verifierPauses` | §9.29 | 266 |
 | I149 | Une chauffe laissée vide parce que trop proche garde sa phrase (renuméroté le 07/11/2026) | `verifierPlan` | §9.15.7 | 265 |
@@ -127,6 +127,7 @@ Légende : **gras** = retiré ; « TROU » = numéro jamais défini ; « voir MO
 | I321 | Une charge qui redescend (`fondement.recul`) est plus légère que celle d'où elle part, positive, la même que la ligne (avant un geste du jour, `Plan.chargeAvantLesGestes`), et jamais sur une recherche de charge rouverte | `Plan.verifierChargeQuiRedescend`, `v2-seance-jugee.test.js` | Delta du 23/12/2026 « une séance se juge sur ce qui a été demandé » | 23/12/2026 |
 | I322 | Une réaction qui baisse et la fois d'après sortent du même jugement : « On passe à X » seulement si la charge est manquée, à la charge du retour ; sinon « On finit à X » | `Plan.verifierRate`, `v2-un-seul-avis.test.js` | Delta du 23/12/2026 « un seul avis sur une série » | 23/12/2026 |
 | I323 | Hors barre (machine, Smith, poulie, haltères), à 9 reps et plus, ou sur une isolation à toutes les reps : une chauffe chargée au plus quand le coach choisit le nombre (la proposition et la demande) ; I245 ne la juge pas, I248 la borne à 70 % ; les lignes que la personne a posées ne sont pas concernées | `Plan.verifierLaMontee`, `Moteur.monteeDeChauffe`, `v2-une-chauffe-hors-barre.test.js`, `v2-isolation-une-chauffe.test.js` | Deltas du 23/12/2026 « une seule chauffe hors barre » et « la chauffe d'une isolation » | 23/12/2026 |
+| I324 | Une semaine d'un bloc en montée (consigne `montee`) garde la réserve de sa semaine (3, 2, 2, 1, jamais 0, plancher de la barre compris), sur les reps du bloc, avec une charge et sans charge à tenter (delta 2026-12-25-effort-sur-un-bloc) | `verifierMontee` (plan.js) |
 
 ### Numéros réservés, retirés, trous
 

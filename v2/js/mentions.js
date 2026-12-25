@@ -222,6 +222,9 @@
         // (attribution, lien vers la licence, modifications indiquées, partage à l'identique de l'adaptation) ; three.js est MIT.
         { titre: 'Corps des animations du mouvement',
           texte: 'Le modèle anatomique vient de Z-Anatomy (Gauthier Kervyn, https://www.z-anatomy.com), lui-même d’après BodyParts3D (© The Database Center for Life Science, DBCLS). Licence Creative Commons Attribution - Partage dans les mêmes conditions 4.0 International (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Modifications faites pour Trainbase : muscles regroupés par groupe musculaire, maillage simplifié et compressé, squelette ajouté pour l’articuler, poses calculées image par image. Ce modèle modifié (le fichier mouvements/corps-glb.json servi par l’app) est partagé sous la même licence, CC BY-SA 4.0. Les images du widget Android (dossier widget) sont des rendus de ce modèle : même licence.' },
+        // 25/12/2026 — les montagnes de la randonnée du film (`v2/annee/sommet-*.webp`, `v2-atelier/outils/sommets/`) : leurs sources demandent à être citées.
+        { titre: 'Relief des montagnes du film',
+          texte: 'Les montagnes sont calculées d’après les Terrain Tiles de Mapzen (https://registry.opendata.aws/terrain-tiles/), où leur relief vient de : SRTM et GMTED2010, avec l’aimable autorisation du U.S. Geological Survey ; ETOPO1, U.S. National Oceanic and Atmospheric Administration ; EU-DEM, produit avec des données et informations Copernicus financées par l’Union européenne. Les pentes, la neige et les couleurs sont interprétées.' },
         { titre: 'three.js',
           texte: 'L’affichage 3D utilise three.js (r128 et r160) et son GLTFLoader (licence MIT, © 2010-2023 three.js authors, https://threejs.org). Texte de la licence ci-dessous.' },
         { titre: 'Les 10 règles d’or du cœur et du sport',

@@ -73,7 +73,7 @@
   window.addEventListener('resize', function () { if (!lance || export_) return; tailler(); Film.dessiner(calme ? CH[chapitre(t)].photo : Math.min(t, D)); });
 
   // ── l'image et la vidéo : le même film, rendu en 1080 × 1920, image par image (jamais saccadé, même si l'écran l'était) ──
-  var pret = null, stop = false, aFin = false, BASE = 'trainbase-annee-' + FAITS.an + '-', encodeur = null;
+  var pret = null, stop = false, aFin = false, BASE = 'trainbase-' + (FAITS.genre === 'hiver' ? 'winter-arc' : 'annee') + '-' + FAITS.an + '-', encodeur = null;
   function encoder() { return encodeur || (encodeur = new Promise(function (ok, non) { var s = document.createElement('script'); s.src = '/vendor/mediabunny.js'; s.onload = function () { ok(window.Mediabunny); }; s.onerror = function () { encodeur = null; non(new Error('La vidéo n’a pas pu se préparer. Vérifie ta connexion.')); }; document.body.appendChild(s); })); }
   function ouvrir() { aFin = t >= D; pause(); C.style.opacity = 1; pret = null; $('fin').hidden = true; $('feuille').hidden = false; $('choix').hidden = false; $('envoyer').hidden = true; $('favance').hidden = true; $('ftitre').textContent = 'Partager'; $('fdit').textContent = 'Écran : ' + CH[chapitre(t)].nom + '.'; $('ferme').textContent = 'Fermer'; }
   function fermer() { if (export_) { stop = true; return; } $('feuille').hidden = true; tailler(); if (aFin) { Film.dessiner(D); finir(); } else lire(); }
@@ -103,7 +103,6 @@
   var DITS = { partage: 'C’est parti.', telechargement: 'Enregistré. Tu le trouves dans tes téléchargements.', a_envoyer: 'Touche encore une fois pour envoyer.', annule: 'Pas envoyé. Il est toujours là.', rien: 'Ça n’a pas marché.' };
   $('envoyer').onclick = function () { if (pret) versLApp('fichier', { nom: pret.nom, data: pret.data }); };
   window.addEventListener('message', function (e) { var m = e.data; if (e.source !== window.parent || !m) return; if (m.film === 'envoye') $('fdit').textContent = DITS[m.issue] || DITS.rien; if (m.film === 'arret') { stop = true; pause(); } });
-  $('suite').hidden = !REGLAGES.suite; $('suite').onclick = function () { versLApp('suite'); };
   $('pimage').onclick = function () { rendre('image'); }; $('pclip').onclick = function () { rendre('clip'); }; $('pfilm').onclick = function () { rendre('film'); };
   $('ferme').onclick = fermer; $('bpart').onclick = $('fpart').onclick = ouvrir; $('revoir').onclick = function () { images = temps = 0; aller(0); };
   $('bson').onclick = function () { if (son) eteindre(); else allumer(); };

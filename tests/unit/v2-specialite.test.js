@@ -15,6 +15,7 @@ const Profil = require('../../v2/js/profil.js');
 const CLES = ['force', 'muscle', 'les_deux', 'forme', 'calisthenie', 'sans_reponse'];
 const L = 'lourd', M = 'mix', H = 'hypertrophie';
 // champ → valeurs, dans l'ordre de CLES
+const TROIS_ZONES = ['tout', 'haut', 'bas'], MUSCLE_LIBRE = ['haut', 'bas', 'pousser', 'tirer', 'tout'], MUSCLE_EN_PLUS = ['haut', 'bas', 'pousser', 'tirer'];
 const VERITE = {
   'programme.gabarit': ['familles', 'standard', 'familles', 'corps_entier', 'calisthenie', 'standard'],
   'programme.reps': [[5, 7, 12], [8, 9, 12], [5, 9, 12], [9, 12, 15], [8, 9, 12], [8, 9, 12]],
@@ -50,7 +51,7 @@ const VERITE = {
   'reco.seances.intermediaire.cles': [[3, 4], [3, 4], [3, 4], [2, 3], null, null],
   'reco.seances.avance.cles': [[3, 4], [4, 5, 6], [3, 4], [2, 3], null, null],
   // 18/12/2026 — la carte « Monter l'effort au fil du bloc » : Muscle et Les deux seulement (jamais Force, Forme, Calisthénie, sans objectif)
-  'effortAuFilDuBloc': [false, true, true, false, false, false],
+  'effortAuFilDuBloc': [true, true, true, false, false, false],
   // 20/12/2026 — « Remplacer » : en Force seulement, squat, couché et soulevé se rangent barre, haltère, le reste (jamais faits)
   'remplacerParLeMateriel': [{ mouvements: ['squat', 'developpe_couche', 'souleve_de_terre'], ordre: ['barre', 'haltere'] }, null, null, null, null, null],
   // 20/12/2026 — la piste du blocage : Force, Muscle et Les deux (la question « où ça lâche ? » d'une barre qui stagne)
@@ -69,6 +70,13 @@ const VERITE = {
   'repsDuCorps.bas': [3, 4, 4, 4, 4, 4],
   'repsDuCorps.haut': [8, 12, 12, 15, 8, 12],
   'repsDuCorps.plafond': [12, 30, 30, 30, 12, 30],
+  // 25/12/2026 — « Le coach te propose une séance » : les zones offertes sans programme, avec un programme en cours, à qui débute (null : comme les autres) ;
+  // l'assistance (haut, bas) d'un but à barres vient de la semaine de Muscle : toujours en Force, seulement pendant un programme pour Les deux
+  'seanceSeule.libre': [TROIS_ZONES, MUSCLE_LIBRE, TROIS_ZONES, ['tout'], TROIS_ZONES, MUSCLE_LIBRE],
+  'seanceSeule.programme': [['haut', 'bas'], MUSCLE_EN_PLUS, ['haut', 'bas'], ['tout'], TROIS_ZONES, MUSCLE_EN_PLUS],
+  'seanceSeule.simple': [null, null, null, null, ['tout'], null],
+  'seanceSeule.assistance.avec': ['muscle', null, 'muscle', null, null, null],
+  'seanceSeule.assistance.quand': ['toujours', null, 'programme', null, null, null],
   // 17/12/2026 (Aurélien) — le cardio fait partie du programme de Forme : au bilan, il n'est pas une catégorie à part
   'categoriesPrincipales': [['force'], ['force'], ['force'], ['force', 'sorties', 'sports', 'mobilite'], ['force', 'figures'], ['force']]
 };

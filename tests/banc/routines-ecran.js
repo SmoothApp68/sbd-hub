@@ -581,8 +581,14 @@ const direLException = async (e) => {
     await rendu(page);
   };
   // Une routine NEUVE : l'éditeur vide, à l'adresse /routine/nouvelle.
+  // Le « ＋ » de Programme (24/12/2026) : la feuille, puis l'entrée.
+  const parLePlus = async (sel) => {
+    await page.click('#btn-ajouter-programme');
+    await jusqua('le « ＋ » ouvert', () => page.evaluate((s) => !!document.querySelector('#feuille-contenu ' + s), sel));
+    await page.click('#feuille-contenu ' + sel);
+  };
   const nouvelleRoutine = async (sel) => {
-    await page.click(sel);
+    if (sel) await page.click(sel); else await parLePlus('.ajouter-routine');
     await jusqua('nouvelle routine', async () => (await vueVisible(page, 'vue-routine')) && /\/routine\/nouvelle$/.test(page.url()));
     await rendu(page);
   };
@@ -622,11 +628,11 @@ const direLException = async (e) => {
     const c = document.querySelector('#liste-routines .vide-routines');
     return c ? { phrases: Array.from(c.querySelectorAll('p')).map((p) => p.textContent),
                  boutons: Array.from(c.querySelectorAll('button')).map((b) => b.textContent),
-                 enTete: document.getElementById('btn-nouvelle-routine').hidden } : null;
+                 enTete: document.getElementById('btn-ajouter-programme').hidden } : null;
   });
   // 23/12/2026 (revue des écrans, M22) — sans aucune séance : le programme construit d'abord, rien qui parle de séances passées.
   const neuf = await lireEtatVide();
-  ok('[M22] sans aucune séance : le programme construit d’abord, aucun bouton sur des séances qui n’existent pas, l’en-tête ne répète pas « Nouvelle routine »',
+  ok('[M22] sans aucune séance : le programme construit d’abord, aucun bouton sur des séances qui n’existent pas, l’en-tête ne répète pas ses boutons (pas de « ＋ »)',
     !!neuf && neuf.enTete === true && JSON.stringify(neuf.boutons) === JSON.stringify(['Construis-moi un programme', 'Créer une routine moi-même',
       'Ou commencer une séance libre', 'Ajouter une activité']), JSON.stringify(neuf));
   // Une séance faite, toujours aucune routine : les chemins qui partent de l'historique.
@@ -639,10 +645,10 @@ const direLException = async (e) => {
     !!etatVide && JSON.stringify(etatVide.phrases) === JSON.stringify(['Aucune routine pour l’instant.',
       'Une routine, c’est une liste d’exercices dans un ordre. Je décide des charges à chaque séance.']),
     JSON.stringify(etatVide && etatVide.phrases));
-  // 60-3 (ES §7 quindecies.7) — « Retrouver mes séances qui reviennent », à côté de la création.
+  // 60-3 (ES §7 quindecies.7) — « Retrouver tes séances qui reviennent », à côté de la création.
   ok('[54-1] les boutons, dans cet ordre : créer, retrouver ses séances qui reviennent (60-3), depuis une séance passée, séance libre, une activité (225)',
     !!etatVide && JSON.stringify(etatVide.boutons) === JSON.stringify(['Créer une routine',
-      'Retrouver mes séances qui reviennent', 'En faire une depuis une séance passée', 'Ou commencer une séance libre', 'Ajouter une activité']),
+      'Retrouver tes séances qui reviennent', 'En faire une depuis une séance passée', 'Ou commencer une séance libre', 'Ajouter une activité']),
     JSON.stringify(etatVide && etatVide.boutons));
   await page.click('#liste-routines .depuis-seance');
   await jusqua('vue des séances', () => vueVisible(page, 'vue-liste'));
@@ -1307,7 +1313,7 @@ const direLException = async (e) => {
     base.exos.length + ' exercice(s) · ' + JSON.stringify(enBase()));
 
   console.log('\n══ 6. NOM EN DOUBLON, PUIS SUPPRESSION ══');
-  await nouvelleRoutine('#btn-nouvelle-routine');
+  await nouvelleRoutine();
   await page.fill('#champ-nom-routine', 'push  ');
   await enregistrer();
   ok('le doublon est refusé avec un message clair', /déjà une routine de ce nom/.test(await texte('#erreur-routine')), await texte('#erreur-routine'));
@@ -1424,7 +1430,7 @@ const direLException = async (e) => {
   // ⚠️ MAIS ELLE NE RÉSERVE TOUJOURS PAS SON NOM : `routines_user_nom_actif_uniq`
   // est un index PARTIEL. Refuser localement ce que la base accepte bloquerait
   // un enregistrement pour rien.
-  await nouvelleRoutine('#btn-nouvelle-routine');
+  await nouvelleRoutine();
   await page.fill('#champ-nom-routine', 'Ancienne');
   await chercherExo('curl', /^Curl/);
   await prendreResultat();
@@ -1474,7 +1480,7 @@ const direLException = async (e) => {
   // 135 — le repère se pose AVANT les gestes : posé après (comme avant), il ne voyait que ce qui partait
   // entre deux lignes du banc.
   const envoisAvant = base.envois.length;
-  await nouvelleRoutine('#btn-nouvelle-routine');
+  await nouvelleRoutine();
   await page.fill('#champ-nom-routine', 'Brouillon du mardi');
   await page.evaluate(() => {
     document.getElementById('champ-nom-routine')
@@ -1678,12 +1684,11 @@ const direLException = async (e) => {
   // ② ON OUVRE LE MODE PAR LE BOUTON. L'appui long est l'autre entrée ; elle
   // se vérifie à l'appareil, un appui long synthétique ne prouvant que le
   // minuteur.
-  ok('[46] le bouton « Ranger » est là quand il y a de quoi ranger',
-    await page.evaluate(() => {
-      const b = document.getElementById('btn-ranger-routines');
-      return !!b && !b.hidden;
-    }), 'bouton présent');
-  await page.click('#btn-ranger-routines');
+  await page.click('#btn-ajouter-programme');
+  ok('[46] « Ranger tes routines » est dans le « ＋ » quand il y a de quoi ranger, une seule fois, à 44 px',
+    await page.evaluate(() => { const b = document.querySelectorAll('#feuille-contenu .ajouter-ranger');
+      return b.length === 1 && b[0].textContent === 'Ranger tes routines' && b[0].getBoundingClientRect().height >= 44; }), 'entrée présente');
+  await page.click('#feuille-contenu .ajouter-ranger');
   await jusqua('mode ranger ouvert', modeOuvert);
   ok('[46] le mode s’ouvre : un pied Annuler / Enregistrer',
     (await modeOuvert()) === true &&
@@ -1822,7 +1827,7 @@ const direLException = async (e) => {
     (await compter('#liste-routines .demarrer')) + ' bouton(s)');
 
   // ⑦ ET ENREGISTRER ÉCRIT — SANS JAMAIS HEURTER `routines_user_rang_uniq`.
-  await page.click('#btn-ranger-routines');
+  await parLePlus('.ajouter-ranger');
   await jusqua('mode ranger ouvert', modeOuvert);
   const envoisAvantRang = base.envois.length;
   await glisserPoignee(3, -deuxCrans);
@@ -1863,7 +1868,7 @@ const direLException = async (e) => {
   // `pointermove` avalé par une image perdue produit le même saut. Ici on
   // envoie DEUX crans en UN SEUL mouvement — la rangée doit suivre le doigt,
   // pas traîner d'un cran derrière.
-  await page.click('#btn-ranger-routines');
+  await parLePlus('.ajouter-ranger');
   await jusqua('mode ranger ouvert', modeOuvert);
   const avantLance = await nomsBiblio();
   const bLance = await page.evaluate(() => {
@@ -2362,27 +2367,16 @@ const direLException = async (e) => {
   await calme('après l’ouverture du questionnaire');
   ok('[60-2a] un compte neuf voit le questionnaire dès le PREMIER démarrage, quand la ligne de profil arrive',
     JSON.stringify(await vue3()) === '["vue-questionnaire"]', JSON.stringify(await vue3()));
-  ok('[60-2a] …sur la première question (lot 5, n° 4 : plus de « Bienvenue »), sans barre d’onglets, avec ses deux sorties (« Plus tard », la barre)',
-    /Tu t’entraînes depuis combien de temps/.test(await txt3('#questionnaire-corps')) &&
+  ok('[60-2a] …sur la première question de l’essentiel, sans barre d’onglets, sans « Plus tard »',
+    /Tu viens pour quoi/.test(await txt3('#questionnaire-corps')) &&
     await page3.evaluate(() => document.getElementById('onglets').hidden &&
-      !!document.querySelector('#questionnaire-corps .q-plus-tard') &&
-      !!document.querySelector('#questionnaire-corps .q-prog')),
+      !document.querySelector('#questionnaire-corps .q-plus-tard') &&
+      !!document.querySelector('#questionnaire-corps .q-blocs')),
     (await txt3('#questionnaire-corps')).replace(/\s+/g, ' ').slice(0, 80));
   ok('[60-2a] la ligne a été créée avec `questionnaire_fait_le` à NULL — « jamais rempli » est un état de la ligne',
     !!base.profil && base.profil.questionnaire_fait_le === null, JSON.stringify(base.profil && base.profil.questionnaire_fait_le));
-  await page3.click('#questionnaire-corps .q-plus-tard');
-  await jusqua('« Plus tard » → Saisie', () => vueVisible(page3, 'vue-saisie'));
-  await calme('après « Plus tard »');
-  await rendu(page3);
-  ok('[60-2a] « Plus tard » mène à Saisie, et Saisie propose de le terminer — sans « Abandonner »',
-    JSON.stringify(await vue3()) === '["vue-saisie"]' &&
-    /Ton questionnaire n’est pas terminé\./.test(await txt3('#bandeau-questionnaire')) &&
-    await page3.evaluate(() => !!document.querySelector('#bandeau-questionnaire .principal') &&
-      !document.querySelector('#bandeau-questionnaire .discret')),
-    JSON.stringify(await vue3()) + ' · ' + (await txt3('#bandeau-questionnaire')).replace(/\s+/g, ' ').slice(0, 60));
-  // ⚠️ UNE FOIS PAR APPAREIL. Au démarrage suivant, le questionnaire ne se rouvre
-  // PAS de lui-même (le bandeau et la ligne du Profil restent) — un questionnaire
-  // qui reviendrait à chaque ouverture recréerait l'obstacle qu'on vient d'enlever.
+  // Un compte d'AVANT l'inscription en blocs (sans marque) : rien ne s'ouvre de soi-même, le bandeau reste.
+  base.profil.cartes_semaine = null;
   depuis3 = reseau.total;
   await page3.goto(BASE + '/', { waitUntil: 'networkidle' }).catch(() => {});
   await ecranPose(page3, 'compte neuf : / (second démarrage)', depuis3);
@@ -2391,6 +2385,15 @@ const direLException = async (e) => {
   await calme('second démarrage : rien ne s’ouvre');
   ok('[60-2a] …et il ne se rouvre pas de lui-même : l’app rouvre sur les séances',
     JSON.stringify(await vue3()) === '["vue-liste"]', JSON.stringify(await vue3()));
+  await page3.evaluate(() => document.querySelector('.onglet[data-vue="saisie"]').click());
+  await jusqua('Saisie', () => vueVisible(page3, 'vue-saisie'));
+  await calme('sur Saisie');
+  await rendu(page3);
+  ok('[60-2a] Saisie propose de le terminer — sans « Abandonner »',
+    /Ton questionnaire n’est pas terminé\./.test(await txt3('#bandeau-questionnaire')) &&
+    await page3.evaluate(() => !!document.querySelector('#bandeau-questionnaire .principal') &&
+      !document.querySelector('#bandeau-questionnaire .discret')),
+    (await txt3('#bandeau-questionnaire')).replace(/\s+/g, ' ').slice(0, 60));
   await allerProfil3();
 
   // ── TEST 6 — tous les champs « à renseigner » ────────────────────────────

@@ -546,8 +546,10 @@
   }
   // Les reps visées d'un nouvel exercice : la médiane des reps de ses séries de travail dans sa DERNIÈRE séance où il en a. Aucune
   // rep dans l'historique : `null` (aucune carte « ajouter » n'écrit une ligne sans reps).
-  function repsHabituelles(prep, slug) {
-    var e = prep.e, M = Modele(), dernier = null, debuts = {}, parSeance = {};
+  function repsHabituelles(prep, slug) { return repsDeLaDerniereFois(prep.e, slug); }
+  // `e` : `{ seances, series }`, tout l'historique. Lue aussi par la création de programme (`Generateur.completer`), pour un exercice que les séances récentes n'ont pas.
+  function repsDeLaDerniereFois(e, slug) {
+    var M = Modele(), dernier = null, debuts = {}, parSeance = {};
     liste(e.seances).forEach(function (x) { if (x && x.id) debuts[x.id] = x.debut ? String(x.debut) : ''; });
     liste(e.series).forEach(function (x) {
       if (!x || x.exercise_slug !== slug || !M.estTravail(x) || !(Number(x.reps) >= 1)) return;
@@ -2032,6 +2034,7 @@
     classesDe: classesDe,
     faitDAjout: faitDAjout,
     ajoutPropose: ajoutPropose,
+    repsDeLaDerniereFois: repsDeLaDerniereFois,
     analyser: analyser,
     reponse: reponse,
     silenceDe: silenceDe

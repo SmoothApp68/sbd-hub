@@ -260,7 +260,6 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
     // Les bilans déjà annoncés : « Ton année est prête » passe devant les questions (une seule place), et la nuit du 1er janvier la carte attendrait son tour.
     const an = new Date(Date.now()).getFullYear(), ANNONCES = [an - 1, an].reduce((l, a) => l.concat(String(a), Array.from({ length: 12 }, (_, m) => a + '-' + String(m + 1).padStart(2, '0'))), []);
     await scenario('H. Deux questions ajoutées après coup : la carte, les deux écrans, « Annuler », « Plus tard »', 0, async (b) => {
-      await b.page.addInitScript((u) => { localStorage.setItem('th-v2-questionnaire-vu-' + u, '1'); }, U);   // le questionnaire ne s'ouvre pas seul
       const ecran = () => b.page.evaluate(() => { const v = document.getElementById('vue-questionnaire'); if (!v || v.hidden) return null;
         const p = v.querySelector('.q-passer'), c = v.querySelector('.q-bas .principal');
         return { texte: v.innerText.replace(/\s+/g, ' ').trim(), passer: p ? p.textContent : null, bouton: c.textContent, actif: !c.disabled, large: document.documentElement.scrollWidth <= innerWidth }; });
@@ -291,8 +290,6 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
       const fin = b.cartes[b.cartes.length - 1] || {};
       verifier(!!(fin['question:sexe'] || {}).vu && !!(fin['question:supersets'] || {}).vu, 'chaque question garde sa marque', JSON.stringify(fin));
       await b.photo('H4-note');
-      // L'envoi de « Annuler » arrive avant le geste suivant. Sans cette attente, le banc tombe au hasard sur un défaut d'AVANT cette carte (`Profil.fusionnerParCle`) :
-      // même réponse redonnée et app fermée pendant l'envoi, la réponse se perd (signalé, à corriger dans sa PR).
       const annule = b.page.waitForResponse((r) => /\/profiles\b/.test(r.url()) && r.request().method() !== 'GET' && /"cartes_semaine":\{\}/.test(r.request().postData() || ''), { timeout: 15000 }).catch(() => null);
       await b.page.locator('#coach-accueil button', { hasText: 'Annuler' }).click();
       verifier(!!(await annule), '« Annuler » s’envoie : plus aucune marque');

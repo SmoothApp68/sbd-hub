@@ -14,6 +14,9 @@ for (const f of fichiers) {
   const resume = l.filter((x) => /contrôles ·|tout passe|^Tests:|^Test Suites:|BANC RÉDUIT|s au total|══ TOUT|^   [✅❌] (npm|banc)/.test(x));
   const idx = []; l.forEach((x, i) => { if (/❌|\[exception\]/.test(x)) idx.push(i); });
   if (f === fichiers[0] || idx.length) dire(titre + ' · ' + nom + ' · résumé (' + idx.length + ' ❌)', ['[' + f + ']', ...resume.slice(-15)], 4000);
+  // Ce qui explique un module absent (« reading 'PERIODE_DEFAUT' ») est souvent loin du 1er ❌ : toujours recopié, avant le reste.
+  const chargement = l.filter((x) => /· fichier non reçu : |· fichier refusé : |· à l’écran au moment de l’exception/.test(x));
+  if (chargement.length) dire(titre + ' · ' + nom + ' · fichiers et écran', chargement.slice(-20).map((x) => x.slice(0, 500)), 8000);
   if (idx.length) {
     const i0 = idx[0];
     dire(titre + ' · ' + nom + ' · autour du 1er ❌', l.slice(Math.max(0, i0 - 25), i0 + 6).map((x) => x.slice(0, 400)), 8000);

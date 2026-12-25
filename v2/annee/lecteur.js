@@ -11,9 +11,11 @@
   var TONNES = CH.filter(function (c) { return c.cle === 'tonnes'; })[0]; $('note').textContent = FAITS.tete.note || '';
   function traitsDe(x) { $('note').hidden = !FAITS.tete.note || !TONNES || x < TONNES.de + .6 || x >= TONNES.a; CH.forEach(function (c, k) { traits[k].style.transform = 'scaleX(' + Math.max(0, Math.min(1, (x - c.de) / (c.a - c.de))) + ')'; }); }
 
-  // ── L'ESSAI DE VITESSE : avant de montrer quoi que ce soit, quelques images des scènes les plus lourdes, vraiment dessinées. Trop lent : l'image se réduit, puis
+  // ── L'ESSAI DE VITESSE, toile cachée (film.css) : ses images clignotaient sur le téléphone avant le bouton « Lancer » (Aurélien, 25/12/2026). La toile ne se montre qu'avec la première
+  //    image du film (`montrer`). Avant de montrer quoi que ce soit, quelques images des scènes les plus lourdes, vraiment dessinées. Trop lent : l'image se réduit, puis
   //    les disques s'allègent ; toujours trop lent, l'app joue le bilan d'avant (`repli`). En cours de film, la même porte (`mesurer`).
   //    Chaque image rend la main (« Fermer » répond), et un appareil que ni la finesse ni l'allègement ne peuvent sauver s'arrête à la première mesure.
+  function montrer() { Film.dessiner(CH[0].photo); C.style.visibility = 'visible'; }
   var ESSAI = REGLAGES.essai === true, PLANCHER = .9, VISE = 26, LIMITE = 42, GAIN_ALLEGE = 3, perdu = false, repliDit = false, vitesse = 0;
   function repli(raison) { if (repliDit) return; repliDit = true; joue = false; taire(); versLApp('repli', { raison: raison, cle: lance ? CH[chapitre(t)].cle : null }); }
   function souffler() { return new Promise(function (ok) { setTimeout(ok, 0); }); }
@@ -117,7 +119,7 @@
   C.addEventListener('webglcontextlost', function (e) { e.preventDefault(); repli('3D perdue'); });
   Promise.all(['800 20px "Barlow Condensed"', '600 20px "Barlow Condensed"', '500 20px Barlow', '600 20px Barlow'].map(function (f) { return document.fonts.load(f); })).then(function () { return Film.creer(C, function (p) { $('avance').firstElementChild.style.transform = 'scaleX(' + p + ')'; }); }).then(function () {
     tailler(); return eprouver(); }).then(function (assez) {
-    if (!assez) { repli('lent'); return; } Film.dessiner(CH[0].photo); $('avance').hidden = true; if ($('silhouette')) $('silhouette').hidden = false; $('dit').textContent = Math.round(Film.DUREE) + ' secondes. Touche à droite pour avancer, maintiens pour arrêter, glisse pour tourner autour.'; $('go').hidden = calme; $('gomuet').hidden = false; if (calme) { $('gomuet').textContent = 'Lancer'; $('gomuet').className = 'gros'; $('bson').hidden = true; } versLApp('pret', { ms: Math.round(vitesse), echelle: +echelle.toFixed(2), leger: leger });
+    if (!assez) { repli('lent'); return; } montrer(); $('avance').hidden = true; if ($('silhouette')) $('silhouette').hidden = false; $('dit').textContent = Math.round(Film.DUREE) + ' secondes. Touche à droite pour avancer, maintiens pour arrêter, glisse pour tourner autour.'; $('go').hidden = calme; $('gomuet').hidden = false; if (calme) { $('gomuet').textContent = 'Lancer'; $('gomuet').className = 'gros'; $('bson').hidden = true; } versLApp('pret', { ms: Math.round(vitesse), echelle: +echelle.toFixed(2), leger: leger });
     // la musique se fabrique avant le départ, jamais pendant le film : le bouton n'attend qu'elle
     if (!calme) { var go = $('go'), mot = go.textContent; go.disabled = true; go.textContent = 'La musique se prépare…'; Son.fabriquer().then(function () { go.disabled = false; go.textContent = mot; }, function () { go.hidden = true; }); }
   }).catch(function (e) { repli(String(e && e.message || e)); });

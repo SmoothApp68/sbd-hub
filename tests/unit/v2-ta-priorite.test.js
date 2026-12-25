@@ -323,4 +323,36 @@ describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () =>
     expect(dit(deux.apres[0].exercices)[0]).toBe('tractions 1,1,1');
     expect(rendues({ apres: deux.apres, ops: un.ops.concat(deux.ops) }).map(sign)).toEqual(semaine().map((r) => sign(r.exercices)));
   });
+
+  // ── Vu en ligne le 25/12, avec le compte test ──
+  test('une ligne neuve porte le repos conseillé (sinon aucun minuteur en séance) ; une aide qui remplace garde le repos d’avant', () => {
+    const x = poser([rt('Haut A', l('tractions', 3, 8), l('developpe_couche_haltere', 3, 9)), rt('Bas A', l('squat_barre', 3, 8))]);
+    const aide = x.apres[0].exercices.find((e) => e.exercise_slug === 'traction_assistee');
+    expect(aide.repos_cible_s).toBe(R.reposParDefaut({ prim: ['grand_dorsal'], sec: ['biceps'], stab: [], equipement: 'machine' }, [{ type_serie: 'travail', reps_visees: 8 }]));
+    expect(aide.repos_cible_s).toBeGreaterThanOrEqual(60);
+    expect(poser(semaine()).apres[0].exercices.find((e) => e.exercise_slug === 'traction_assistee').repos_cible_s).toBe(90);
+  });
+  test('le journal ne garde pas la copie de la base (`routine_sets`), et l’arrêt rend quand même tout', () => {
+    const avant = () => semaine().map((r) => Object.assign(r, { exercices: r.exercices.map((e) => Object.assign(e, { routine_sets: e.series.map((s, k) => ({ id: 'x' + k })) })) }));
+    const x = poser(avant());
+    expect(JSON.stringify(x.ops)).not.toMatch(/routine_sets/);
+    expect(rendues(x).map(sign)).toEqual(semaine().map((r) => sign(r.exercices)));
+  });
+  test('la priorité que les tractions avaient prise revient à l’arrêt, s’il reste une place, et la feuille le dit', () => {
+    const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8'), i = app.indexOf('\n  function ouvrirLArretDeLaPriorite(');
+    const f = app.slice(i, app.indexOf('\n  }\n', i) + 5), vm = require('vm');
+    const jouer = (cedees, prio, liste) => {
+      let vue, ecrit;
+      const ctx = { seance: null, routines: [], Priorite: P, voileOuvert: null, profil: { priorites: prio }, Modele: window.THModele, $: () => null, fermerVoile() {}, ouvrirVoile() {}, jourDuJour: () => '2026-12-25',
+        Routines: { enService: (r) => r }, Profil: { prioritesDe: (p) => p.priorites, PRIORITES_MAX: 2, libelleDePriorite: (c) => c }, prioriteEnCours: () => ({ ops: [], cedees }),
+        lignesDesSeances: () => [], ecrituresDe: () => [], Rendu: { rendreFeuilleDePriorite: (_, v) => { vue = v; } }, ecrireLaPriorite: (c) => { ecrit = c; } };
+      vm.runInNewContext(f + ';ouvrirLArretDeLaPriorite(' + JSON.stringify(liste) + ')', ctx);
+      vue.surOui();
+      return [ecrit.priorites, vue.note];
+    };
+    expect(jouer(['bras'], ['tractions', 'squat_barre'])).toEqual([['squat_barre', 'bras'], 'bras revient en priorité.']);
+    expect(jouer(undefined, ['tractions'])).toEqual([[], null]);
+    expect(jouer(['bras'], ['tractions', 'squat_barre'], ['pectoraux'])).toEqual([['pectoraux'], null]);   // la personne vient d'en choisir d'autres
+    expect(jouer(['bras', 'epaules'], ['tractions', 'squat_barre'])[0]).toHaveLength(2);
+  });
 });

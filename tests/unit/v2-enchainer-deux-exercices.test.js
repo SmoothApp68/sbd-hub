@@ -114,7 +114,7 @@ describe('ce que le contradicteur a trouvé (25/12/2026)', () => {
   test('⚠️ DISCRIMINANT — « la priorité d\'abord » gagne si elle lui donne plus de séries, sans en prendre à une barre ni faire passer un autre muscle sous 4 séries', () => {
     const e = { objectif: 'les_deux', jours: 3, anciennete: '3_a_5_ans', sexe: 'homme', priorites: ['bras'], reglage: 'standard', faits: {}, ecartes: [] };
     const cibles = globalThis.THCibles.ciblesPour(e), ctx = { catalogue: cat, Generateur: G };
-    const semaine = (n) => [{ nom: 'A', exercices: Object.entries(Object.assign({ squat_barre: 5, developpe_couche_barre: 5, extension_mollets_assis: 6, curl_biceps_haltere: 3 }, n)).map(([exercise_slug, series]) => ({ exercise_slug, series, reps: 8 })) }];
+    const semaine = (n) => [{ nom: 'A', exercices: Object.entries(Object.assign({ squat_barre: 5, developpe_couche_barre: 5, extension_mollets_assis: 6, extension_triceps_poulie_haute: 4, curl_biceps_haltere: 3 }, n)).map(([exercise_slug, series]) => ({ exercise_slug, series, reps: 8 })) }];
     const gagne = (n) => C.sertMieuxLaPriorite(semaine(n), semaine({}), cibles, e, ctx);
     expect({ rien: gagne({}), plus: gagne({ curl_biceps_haltere: 4 }), uneBarreEnPaie: gagne({ curl_biceps_haltere: 4, developpe_couche_barre: 4 }),
       lesMolletsGardent4: gagne({ curl_biceps_haltere: 4, extension_mollets_assis: 4 }), lesMolletsPassentSous4: gagne({ curl_biceps_haltere: 4, extension_mollets_assis: 3 }) })

@@ -74,19 +74,20 @@
   function comparer(x, avant, apres) {
     var a = meilleure(x, avant), b = meilleure(x, apres);
     if (!a || !b) return null;
-    if (b.v > a.v + EPS) return { etat: 'avance', avant: a.s, apres: b.s };
     if (x.mesure === 'charge_reps') {
       // Même charge, plus de reps au-delà de ce que l'estimation sait lire (20).
       var plusDeReps = apres.filter(function (s) { return nombre(s.charge_kg) === nombre(a.s.charge_kg) && nombre(s.reps) > nombre(a.s.reps); })[0];
       if (plusDeReps) return { etat: 'avance', avant: a.s, apres: plusDeReps };
-      // Un jour lourd et un jour léger ne se comparent pas entre eux : chaque zone de reps contre elle-même.
-      var za = parZone(avant), zb = parZone(apres), communes = Object.keys(za).filter(function (k) { return possede(zb, k); });
-      if (!communes.length && Math.abs(zoneDe(a.s) - zoneDe(b.s)) > 1) return null;   // deux fourchettes voisines (9 reps, puis 8) se comparent
-      for (var i = 0; i < communes.length; i++) {
-        var p = meilleure(x, za[communes[i]]), q = meilleure(x, zb[communes[i]]);
-        if (p && q && q.v > p.v + EPS) return { etat: 'avance', avant: p.s, apres: q.s };
-      }
+      // Un jour lourd et un jour léger ne se comparent pas entre eux : chaque fourchette contre elle-même. Deux fourchettes voisines (9 reps, puis 8) se comparent.
+      var voisines = Math.abs(zoneDe(a.s) - zoneDe(b.s)) <= 1;
+      if (voisines && b.v > a.v + EPS) return { etat: 'avance', avant: a.s, apres: b.s };
+      var za = parZone(avant), zb = parZone(apres);
+      var paires = Object.keys(za).filter(function (k) { return possede(zb, k); }).map(function (k) { return { p: meilleure(x, za[k]), q: meilleure(x, zb[k]) }; })
+        .filter(function (c) { return c.p && c.q; }).sort(function (c, d) { return d.p.v - c.p.v; });
+      var monte = paires.filter(function (c) { return c.q.v > c.p.v + EPS; })[0], lue = monte || paires[0];
+      if (lue) { a = lue.p; b = lue.q; } else if (!voisines) return null;
     }
+    if (b.v > a.v + EPS) return { etat: 'avance', avant: a.s, apres: b.s };
     return { etat: b.v < a.v - EPS ? 'moins' : 'egal', avant: a.s, apres: b.s };
   }
   function entre(series, de, a) { return series.filter(function (s) { return s.jour >= de && s.jour <= a; }); }
@@ -134,7 +135,7 @@
     var candidats = e.seche === true || e.propose !== true || repondues.length ? [] : lus.filter(function (l) {
       return l.etat !== 'avance' && !l.reparti && !l.essai && !l.garde && !possede(gardes, l.slug) && l.semaines >= SEMAINES_FAITES_MIN;
     }).sort(function (x, y) { return x.depuis < y.depuis ? -1 : x.depuis > y.depuis ? 1 : x.slug < y.slug ? -1 : 1; })
-      .map(function (l) { return { slug: l.slug, retour: change && l.slug === change.vers ? change.slug : null }; });
+      .map(function (l) { return { slug: l.slug, retour: change && !change.retour && l.slug === change.vers ? change.slug : null }; });
     // Le changement du dernier point qui n'a rien donné passe avant : le coach le dit et propose l'ancien.
     candidats.sort(function (x, y) { return (y.retour ? 1 : 0) - (x.retour ? 1 : 0); });
     return { fin: b.fin, seche: e.seche === true, lus: lus, avancent: lus.filter(function (l) { return l.bon; }).length, change: suivi, candidats: candidats,
@@ -150,13 +151,13 @@
     });
     return out;
   }
-  // Les cartes après une réponse. `quoi` : `{ slug, r: 'garder' }` ou `{ slug, r: 'changer', vers }`.
+  // Les cartes après une réponse. `quoi` : `{ slug, r: 'garder' }` ou `{ slug, r: 'changer', vers, retour }` (un retour à l'ancien ne se défait pas au point suivant : jamais d'aller-retour).
   function avecReponse(cartes, fin, quoi) {
     var toutes = Object.assign({}, cartes), variation = Object.assign({}, toutes.variation), cle = PREFIXE + fin;
     variation[cle] = Object.assign({}, variation[cle]);
     variation[cle][quoi.slug] = quoi.r;
     toutes.variation = variation;
-    if (quoi.r === 'changer') toutes[CARTE] = Object.assign({}, toutes[CARTE], { change: { slug: quoi.slug, vers: quoi.vers, fin: fin } });
+    if (quoi.r === 'changer') toutes[CARTE] = Object.assign({}, toutes[CARTE], { change: { slug: quoi.slug, vers: quoi.vers, fin: fin, retour: quoi.retour === true } });
     return toutes;
   }
 
@@ -183,7 +184,7 @@
   function faitDeLaCarte(p, nom) { return SEMAINES + ' semaines avec tes séances\u00a0: ' + minuscule(compte(p)) + '. ' + nom + ', pas encore. On change cet exercice\u00a0?'; }
   function minuscule(t) { return t.charAt(0).toLowerCase() + t.slice(1); }
   function ligne(p) { return p.proposition ? 'Le coach te propose de changer un exercice' : 'Le point\u00a0: ' + minuscule(compte(p)); }
-  function aide(p) { return compte(p) + '. ' + (p.proposition ? 'Le coach te propose un seul changement.' : p.repondu ? 'On continue.' : 'Rien à changer\u00a0: on continue.'); }
+  function aide(p) { return compte(p) + '. ' + (p.proposition ? 'Le coach te propose un seul changement.' : p.repondu || p.avancent < p.lus.length ? 'On continue.' : 'Rien à changer\u00a0: on continue.'); }
   function serieEnMots(mesure, s) {
     var M = Modele();
     if (mesure === 'temps') return M.formatDuree(s.duree_s);

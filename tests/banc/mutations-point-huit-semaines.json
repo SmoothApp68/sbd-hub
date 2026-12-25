@@ -22,7 +22,7 @@
  {
   "nom": "p8-lourd-contre-leger",
   "fichier": "v2/js/point.js",
-  "ancien": "if (!communes.length && Math.abs(zoneDe(a.s) - zoneDe(b.s)) > 1) return null;",
+  "ancien": "else if (!voisines) return null;",
   "nouveau": "",
   "banc": "aucun",
   "unitaires": [

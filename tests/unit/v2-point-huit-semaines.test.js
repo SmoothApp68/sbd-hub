@@ -59,6 +59,9 @@ describe('ce qui avance', () => {
   test('DISCRIMINANT — un jour lourd ne se compare pas à un jour léger', () => {
     expect(etat([s(0, 100, 4)], [s(9, 60, 14)])).toBeNull();
     expect(etat([s(0, 100, 4), s(0, 70, 10)], [s(9, 100, 4), s(9, 75, 10)])).toBe('avance');
+    // Contradicteur du 25/12 : le jour lourd n'est pas revenu, le jour léger tient. Ce n'est pas « moins ».
+    expect(P.comparer(x(), [s(0, 100, 4), s(0, 70, 10)], [s(9, 70, 10)])).toMatchObject({ etat: 'egal', avant: { charge_kg: 70 } });
+    expect(etat([s(0, 70, 10)], [s(9, 70, 10), s(9, 100, 4)])).toBe('egal');
   });
   test('au premier point : les deux premières semaines contre la suite', () => {
     const p = P.relire({ bornes: bornes(8), propose: true, cartes: {}, exercices: [ex('a', suite(0, 7).map((k) => s(k, 40 + k, 9))), ex('b', suite(0, 7).map((k) => s(k, 10, 15))), ex('c', [s(0, 10, 9), s(1, 10, 9)])] });
@@ -97,6 +100,9 @@ describe('le changement proposé', () => {
     const neuf = (kg) => ex('neuf', suite(8, 15).map((k) => s(k, kg(k), 15)));
     expect(relire({ cartes, exercices: [neuf((k) => k), monte('m')] }).change).toMatchObject({ slug: 'neuf', etat: 'avance' });
     expect(relire({ cartes, exercices: [plat('a'), neuf(() => 7)] }).candidats[0]).toEqual({ slug: 'neuf', retour: 'vieux' });
+    // Jamais d'aller-retour : revenu à l'ancien, le point suivant ne ramène pas le nouveau.
+    const revenu = P.avecReponse(cartes, bornes(8).fin, { slug: 'neuf', r: 'changer', vers: 'a', retour: true });
+    expect(relire({ cartes: revenu, exercices: [plat('a')] }).candidats).toEqual([{ slug: 'a', retour: null }]);
   });
 });
 
@@ -153,6 +159,7 @@ describe('les mots', () => {
   test('rien à changer, un seul exercice, aucun qui avance', () => {
     expect(P.ligne(vue({}, monte('m'), plat('a')))).toBe('Le point\u00a0: 1 exercice sur 2 avance');
     expect(P.aide(vue({}, monte('m')))).toBe('1 exercice sur 1 avance. Rien à changer\u00a0: on continue.');
+    expect(P.aide(vue({}, plat('a'), monte('m')))).toBe('1 exercice sur 2 avance. On continue.');
     expect(P.compte(vue({}, plat('a'), plat('b')))).toBe('Tes 2 exercices n’avancent pas encore');
   });
 });

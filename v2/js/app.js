@@ -3289,6 +3289,7 @@
   // L'écran ouvert, redessiné après un geste : Programme et sa ligne, la page, ou le Profil. L'accueil a sa ligne « Fait ».
   function rendreLaPrioriteAffichee() {
     if (!vues.priorite.hidden) return rendrePrioriteRoute();
+    if (!vues.relecture.hidden) return relire();
     if (!vues.saisie.hidden) return rendreSaisie();
     if (!vues.profil.hidden) return rendreProfilEcran();
   }
@@ -3357,7 +3358,7 @@
   function pointDuProgramme() {
     if (!profil || premiereLecture() || !niveauSeancesCompletes || etatRoutines.code !== 'ok') return null;
     var jour = jourDuJour();
-    var cle = [profil, local.seances, local.series, local.predictions, local.escalier, local.blocs, local.modes, local.exercices, local.pesees, routines, jour];
+    var cle = [profil, local.seances, local.series, local.predictions, local.escalier, local.blocs, local.modes, local.exercices, local.pesees, routines, generationRoutines, jour];
     if (memoPoint && memoPoint.cle.every(function (x, i) { return x === cle[i]; })) return memoPoint.vaut;
     memoPoint = { cle: cle, vaut: calculerLePoint(jour) };
     return memoPoint.vaut;
@@ -3440,7 +3441,17 @@
     return p;
   }
   // La ligne sous le nom du programme : une annonce. `toujours` : en haut de « Le coach relit ce dossier », où le dernier point reste.
+  // Juste après une réponse, « Fait… Annuler » tient sa place, là où la personne vient de répondre.
+  var faitDuPoint = null;   // { dossier, fait } : `fait` est `faitEquilibre` tant qu'aucun autre geste ne l'a remplacé
+  function direLaReponseDuPoint(p, fini) {
+    faitDuPoint = { dossier: p.dossier, fait: faitEquilibre };
+    rendreLaPrioriteAffichee();
+    fini.then(rendreLaPrioriteAffichee);
+  }
   function ligneDuPoint(dossier, toujours) {
+    if (faitDuPoint && faitEquilibre && faitDuPoint.fait === faitEquilibre && faitDuPoint.dossier === dossier) {
+      return { fait: { texte: faitEquilibre.texte, surAnnuler: function () { Promise.resolve(faitDuPoint.fait.surAnnuler()).then(rendreLaPrioriteAffichee); } } };
+    }
     var p = pointDuProgramme();
     if (!p || p.dossier !== dossier) return null;
     if (!toujours) {
@@ -3458,7 +3469,11 @@
   }
   function ouvrirLePoint(tout) {
     var p = pointDuProgramme();
-    if (!p || seance) return;
+    if (!p) return;
+    if (seance) {
+      Rendu.rendreFeuilleDePriorite($('feuille-contenu'), { titre: 'Le point, après ' + Point.SEMAINES + ' semaines', aide: 'Termine d’abord ta séance.', seances: [], non: 'Fermer', surNon: fermerVoile });
+      return ouvrirVoile($('feuille-seance'));
+    }
     noterPointVu(p, { ouvert: true });
     var index = catalogueIndexe(), prop = p.proposition, nom = function (s) { return Modele.nommer(index, s); };
     var dite = function (l) { return { nom: nom(l.slug), valeur: Point.valeurDite(l) }; };
@@ -3482,15 +3497,13 @@
   }
   function garderAuPoint(p) {
     var slug = p.proposition.slug;
-    noterLaReponse('variation', Point.avecReponse(reponsesDesCartes(), p.fin, { slug: slug, r: 'garder' }).variation, true, 'Noté\u00a0: tu gardes ' + Modele.nommer(catalogueIndexe(), slug) + '.');
-    rendreLaPrioriteAffichee();
+    direLaReponseDuPoint(p, noterLaReponse('variation', Point.avecReponse(reponsesDesCartes(), p.fin, { slug: slug, r: 'garder' }).variation, true, 'Noté\u00a0: tu gardes ' + Modele.nommer(catalogueIndexe(), slug) + '.'));
   }
   function changerAuPoint(p, seances) {
     var prop = p.proposition, index = catalogueIndexe(), touchees = ecrituresDe(seances), reponses = suiviDesReponses();
-    var reponse = reponses.ecrire(function () { return poserProfil({ cartes_semaine: Point.avecReponse(reponsesDesCartes(), p.fin, { slug: prop.slug, r: 'changer', vers: prop.vers }) }); });
-    direLeGesteDesRoutines('Fait\u00a0: ' + Modele.nommer(index, prop.vers) + ' remplace ' + Modele.nommer(index, prop.slug) + ' dans ' +
-      Modele.enumerer(touchees.map(function (x) { return '«\u00a0' + x.rt.nom + '\u00a0»'; })) + '.', ecrireDesRoutines(touchees), reponse, reponses, touchees.map(function (x) { return x.rt.nom; }));
-    rendreLaPrioriteAffichee();
+    var reponse = reponses.ecrire(function () { return poserProfil({ cartes_semaine: Point.avecReponse(reponsesDesCartes(), p.fin, { slug: prop.slug, r: 'changer', vers: prop.vers, retour: prop.retour }) }); });
+    direLaReponseDuPoint(p, direLeGesteDesRoutines('Fait\u00a0: ' + Modele.nommer(index, prop.vers) + ' remplace ' + Modele.nommer(index, prop.slug) + ' dans ' +
+      Modele.enumerer(touchees.map(function (x) { return '«\u00a0' + x.rt.nom + '\u00a0»'; })) + '.', ecrireDesRoutines(touchees), reponse, reponses, touchees.map(function (x) { return x.rt.nom; })));
   }
 
   // 189 (MOTEUR §14.11) — le constat de la baisse en « Juste un carnet » : le coach se tait, la ligne se lit.

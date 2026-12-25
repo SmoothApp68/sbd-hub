@@ -44,7 +44,7 @@ describe('la séance d’après', () => {
     expect(charge(RATE(40), null)).toBe(37.5);
     expect(charge(ZERO(40), null)).toBe(37.5);
   });
-  test('⚠️ un lest ne descend jamais à 0 kg : le plus petit lest, ou la même charge', () => {
+  test('⚠️ après un raté, le recul s’arrête au plus petit lest, jamais à 0 kg', () => {
     [2.5, 5, 10, 20].forEach((P) => [60, 80, 110].forEach((corps) => [RATE(P), ZERO(P), [tenue(P), S(P, 0, null), S(P, 0, null)]].forEach((h) => {
       const c = charge(h, corps);
       if (c !== undefined) expect(c).toBeGreaterThan(0);
@@ -62,6 +62,15 @@ describe('les mots disent que le corps compte', () => {
   test('⚠️ DISCRIMINANT — 0 rep avec un lest : « 95 % de cette charge, ton poids de corps compris »', () => {
     expect(zero(true)).toContain('95 % de cette charge, ton poids de corps compris : 35 kg × 5.');
     expect(zero(false)).toContain('95 % de cette charge : 35 kg × 5.');
+  });
+  test('⚠️ DISCRIMINANT — « On allège », après un long blocage en force : les 5 % disent « ton poids de corps compris »', () => {
+    const phrase = (P, corps, extra) => {
+      const r = calcul(Array.from({ length: 20 }, () => S(P, 4, 'reste_0')), corps, extra);
+      return esp(M.detailAlleger(M.propositionAlleger(r.consigne, r.alleger, 3), { serie: true, degressive: true }, r.consigne.palier));
+    };
+    expect(phrase(40, 80)).toContain('On allège : 35 kg au lieu de 40 kg, environ 5 % de moins, ton poids de corps compris, mêmes séries');
+    expect(phrase(40, null)).toContain('On allège : 37,5 kg au lieu de 40 kg, environ 5 % de moins, mêmes séries');
+    expect(phrase(120, 0, BARRE)).toContain('On allège : 115 kg au lieu de 120 kg, environ 5 % de moins, mêmes séries');
   });
   test('⚠️ la consigne porte ce fait seulement quand la pesée est connue', () => {
     expect(calcul(ZERO(40), 80).consigne.fondement.zeroRep.corps).toBe(true);

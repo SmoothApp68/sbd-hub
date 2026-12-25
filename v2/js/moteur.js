@@ -12474,7 +12474,9 @@
     var P = nombre(palier);
     if (P === null || P <= 0) return null;
     var voisineFn = function (charge, sens) { return voisineSalleComprise(seances, avant, charge, equipement, sens, salle || null); };
-    return { cran: voisineFn(P, -1), cinq: reculDeCinqPourCent(voisineFn, P, corpsDuCalcul(null)) };
+    var corps = corpsDuCalcul(null), r = { cran: voisineFn(P, -1), cinq: reculDeCinqPourCent(voisineFn, P, corps) };
+    if (corps > 0) r.corps = true;   // un lest : les 5 % comptent le corps, et la phrase le dit
+    return r;
   }
   function allegerForce(zone) { var z = zoneParCle(zone); return z !== null && z.haut <= 5; }
   // La proposition : `{ mode, routine, series, charge, vise }` ou `null` (le silence). `env` : `{ cran, cinq }` figés avec
@@ -12489,7 +12491,7 @@
     if (allegerForce(c.zone)) {
       var cinq = nombre(e.cinq);
       return cinq === null || cinq >= P - 1e-9 ? null
-        : { mode: 'force', routine: N, series: N, charge: cinq, vise: nombre(c.ligne.vise) };
+        : Object.assign({ mode: 'force', routine: N, series: N, charge: cinq, vise: nombre(c.ligne.vise) }, e.corps === true ? { corps: true } : {});
     }
     if (N >= 3) return { mode: 'serie', routine: N, series: N - 1, charge: null, vise: nombre(c.ligne.vise) };
     var cran = nombre(e.cran);
@@ -12554,7 +12556,7 @@
         ' (le bas de ta zone), sans dégressive.';
     }
     return debut + ' On allège : ' + Modele().charge(prop.charge) + ' au lieu de ' + Modele().charge(palier) +
-      ', environ 5 % de moins, mêmes séries, sans dégressive.';
+      ', environ 5 % de moins' + (prop.corps === true ? CORPS_COMPRIS : '') + ', mêmes séries, sans dégressive.';
   }
   // ══ 174 (3/3, décidé le 26/10/2026) — SOUS 3 REPS, SIX SÉANCES SANS MONTER : LA ZONE 3-5 EST PROPOSÉE ══════════
   //

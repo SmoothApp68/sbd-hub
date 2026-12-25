@@ -22,9 +22,11 @@ La preuve que c'est juste : 40 kg de lest à 80 kg de poids du corps finit comme
 | 5 kg, 1 rep à fond | 2,5 kg | 2,5 kg | |
 
 - **Sans pesée récente**, la charge réelle n'est pas connue : le recul reste celui du lest seul, sans estimation, comme avant.
-- **Un lest ne descend jamais à 0 kg** : le plus petit lest de la salle, sinon la même charge. Passer au poids du corps est un autre exercice, la personne le choisit.
+- **Ce recul s'arrête au plus petit lest** : en cherchant le cran le plus proche, il ne saute jamais de 5 kg à 0. Depuis le plus petit lest, un seul cran plus bas reste possible, comme avant
+  (« Poids du corps × 2 » après trois séances sous 3 reps à 2,5 kg).
 - **À la barre, aux haltères, à la machine** : rien ne change.
-- Quand la phrase dit « 95 % de cette charge » ou « je baisse d'environ 5 % », elle ajoute « ton poids de corps compris » : sans ces mots, 40 puis 35 kg se lirait 12 %.
+- Les trois phrases qui disent 5 % (« 95 % de cette charge », « je baisse d'environ 5 % », « On allège : … environ 5 % de moins ») ajoutent « ton poids de corps compris » : sans ces mots, 40 puis 35 kg
+  se lirait 12 %.
 
 Vu à côté, pas corrigé ici (même cause, plus gros) : les séries plus légères après une grosse série au lest (`reculSurLeMaxDuJour`) se calculent encore sur le lest seul.
 

@@ -12361,7 +12361,7 @@
     var pas = pasDeLExercice({ x: m.pas }, 'x');
     var fin = c0 + pas, precedent = c0, zone = nomDeZone(m.zone), dernier = instant(m.jour), etat = VIE_ESSAI, ailleurs = false, detour = false;
     if (avant[avant.length - 1] !== dernier) avant.push(dernier);
-    var finie = function (raison, x) { return { etat: VIE_FINIE, raison: raison, fin: { jour: x.jour, debut: x.debut || null, compteur: nombre(x.compteur), aujourdhui: x.aujourdhui === true }, apres: etat }; };
+    var finie = function (raison, x) { return { etat: VIE_FINIE, raison: raison, fin: { jour: x.jour, debut: x.debut || null, compteur: nombre(x.compteur), aujourdhui: x.aujourdhui === true }, apres: etat, n: nombre(x.compteur) === null ? null : nombre(x.compteur) - c0 }; };
     for (var i = 0; i < suivantes.length; i++) {
       var x = suivantes[i], v = nombre(x.compteur), t = instant(x.jour);
       if (m.arret && m.arret.debut && cle(x) > String(m.arret.debut)) return finie(m.arret.raison, x);
@@ -12386,7 +12386,7 @@
       var p = nombre(x.pas) === null ? null : pasDeLExercice({ x: x.pas }, 'x');
       if (detour && v < precedent) {
         // Le compteur est reparti parce que l'exercice est passé par une autre zone, pas parce qu'il a progressé : le délai reprend où il en était.
-        if (etat === VIE_ESSAI) { c0 -= precedent - v; fin -= precedent - v; }
+        if (etat === VIE_ESSAI) { var recul = precedent + 1 - v; c0 -= recul; fin -= recul; }
         precedent = v;
       }
       detour = false;

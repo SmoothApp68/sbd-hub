@@ -22,7 +22,7 @@
  {
   "nom": "blocs-ligne-affichee-sans-bloc-termine",
   "fichier": "v2/js/rendu.js",
-  "ancien": "if (vue.revueDesBlocs && vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));",
+  "ancien": "if (vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));",
   "nouveau": "if (vue.revueDesBlocs) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));",
   "banc": "aucun",
   "unitaires": [

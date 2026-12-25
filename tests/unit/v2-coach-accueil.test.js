@@ -144,9 +144,9 @@ describe('le rendu de l’accueil (rien d’écrit au rendu, le « oui » second
     Rendu.rendreCoachDeLAccueil(n, { fait: { texte: 'Noté. Je ne t’en reparle pas avant le 14 déc.', calme: true, surAnnuler: () => {} } });
     expect(n.querySelector('.coach-pose').classList.contains('calme')).toBe(true);
   });
-  test('le sommaire : la porte de « Ton parcours » s’ouvre aussi quand une carte parle, sans phrase de bilan', () => {
+  test('Bilans : la porte de « Ton parcours » s’ouvre aussi quand une carte parle, sans phrase de bilan', () => {
     const src = fs.readFileSync(path.join(__dirname, '../../v2/js/rendu.js'), 'utf8');
-    expect(/vue\.parcours && \(vue\.parcours\.phrase \|\| vue\.parcours\.cartes > 0\)/.test(src)).toBe(true);
+    expect(/if \(vue\.parcours\.phrase \|\| vue\.parcours\.cartes > 0\)/.test(src)).toBe(true);
   });
 });
 

@@ -130,12 +130,11 @@ describe('I198 — un volume s’écrit par `Modele.tonnesTexte` (F-01)', () => 
     expect(Bilan.phraseComparaison(12345.6, 'x')).toMatch(/^12,3 t soulevées/);
     expect(Bilan.tonnesDuRecap).toBeUndefined();   // la copie est supprimée : `Modele.tonnesTexte` est la seule
   });
-  test('la Progression : le bloc du mois dit le même texte que la story', () => {
+  test('Bilans : le bloc du mois dit le même texte que la story', () => {
     const cible = document.createElement('div');
-    window.THRendu.rendreSommaire(cible, {
+    window.THRendu.rendreBilans(cible, {
       mois: { titre: 'Octobre', kg: bilan.tonnes.kg, reps: 40, records: 2, paris: { verifies: 0, tenus: 0 }, surChoix: () => {} },
-      records: { dernier: null, surChoix: () => {} }, volume: { quand: '', zones: [], surChoix: () => {} },
-      poids: { resume: null, surChoix: () => {} }, exercices: { quand: '', lignes: [] }
+      parcours: {}, revueDesBlocs: []
     });
     expect(cible.textContent).toContain('12,3' + N + 't soulevées');
   });

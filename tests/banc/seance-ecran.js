@@ -16079,43 +16079,42 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await fermerRecapBanc();
     await garderRecap(false);
 
-    // ── E. PROGRESSION : DEUX BLOCS EN TÊTE, LES AUTRES NE BOUGENT PAS. 75 (ECRAN-SAISIE §7 bis.14 ter) : « Ton
-    //    parcours » se pose juste après le mois écoulé ; les records passent en troisième.
+    // ── E. STATISTIQUES (exercices, records, médailles, volume, poids), PUIS BILANS (année, mois, parcours, blocs, Winter Arc) : deux écrans
+    //    depuis le 25/12/2026 (specs/deltas/2026-12-25-ecran-bilans.md).
     await aller('/progression');   // navigation PR 1 : Progression n'est plus un onglet (sous le Profil)
     await attendre(800);
-    // 95 — le bloc « Ton année » (l'année écoulée, toute l'année suivante ; hors production, l'année en cours) a sa
-    // propre section ([A95]) : l'ordre contrôlé ici est celui des six blocs de 55-1 et 75. Le bloc de la saison est retiré (12/12/2026, [B98]).
-    // 206 — « Rétrospectives » regroupe parcours et année : leurs blocs, repliés dans la ligne, ne sont pas des blocs de tête.
     // 24/12/2026 — « Tes médailles » se pose après la première peinture : on attend l'état, pas une durée.
     await page.waitForSelector('#sommaire .bloc-medailles', { timeout: 15000 }).catch(() => {});
-    const som = (await page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .bloc-som')).filter((b) => !b.closest('.retro-liste')).map((b) => ({
-      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null,
-      neuf: b.classList.contains('neuf'), saison: b.classList.contains('bloc-saison') })))).filter((b) => !/^Ton année \d{4}$/.test(b.quoi))
-      .map((b) => ({ quoi: b.quoi, ligne: b.ligne, neuf: b.neuf }))
-      // « Blocs terminés » n'existe que s'il y a un bloc terminé (selon l'horloge du banc) : sa présence a ses propres tests (v2-blocs-termines*).
-      .filter((b) => b.quoi !== 'Blocs terminés')
-      // « Winter Arc » (12/12/2026) : la carte du défi n'existe qu'en décembre (ou avec un contrat) ; elle a ses propres contrôles ci-dessous.
-      .filter((b) => b.quoi !== 'Winter Arc');
+    const blocsDe = (hote) => page.evaluate((h) => Array.from(document.querySelectorAll(h + ' .bloc-som')).map((b) => ({
+      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null, neuf: b.classList.contains('neuf') })), hote);
+    const som = await blocsDe('#sommaire');
     const MOIS_L = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
     const ici = new Date(tP);
     const ecoule = new Date(ici.getFullYear(), ici.getMonth() - 1, 1);
     await capturer55('3-sommaire');
-    ok('[P55] DISCRIMINANT — 206 : « Tes exercices » en tête, puis le mois écoulé, les records, les médailles, « Rétrospectives » (parcours, année) ; Volume, Poids ensuite',
-      som.length === 7 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && som[1].quoi === MOIS_L[ecoule.getMonth()] && som[2].neuf &&
-        /Records$/.test(som[2].quoi) && som[3].quoi === 'Tes médailles' && /^\d+\s*médailles?/.test(som[3].ligne) &&
-        som[4].quoi === 'Rétrospectives' && /^Volume par muscle/.test(som[5].quoi) && /^Poids de corps/.test(som[6].quoi), JSON.stringify(som));
+    ok('[P55] DISCRIMINANT — Statistiques : « Tes exercices » en tête, puis les records, les médailles, Volume, Poids ; aucun bilan',
+      som.length === 5 && /^Tes exercices/.test(som[0].quoi) && som[1].neuf && /Records$/.test(som[1].quoi) && som[2].quoi === 'Tes médailles' &&
+        /^\d+\s*médailles?/.test(som[2].ligne) && /^Volume par muscle/.test(som[3].quoi) && /^Poids de corps/.test(som[4].quoi), JSON.stringify(som));
     ok('[P55] le bloc Records dit le dernier, « Médaillé U55 125 kg × 5 », daté d’aujourd’hui',
-      som[2] && sp(som[2].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
+      som[1] && sp(som[1].ligne) === sp('Le dernier : Médaillé U55 125 kg × 5, le ' + (ici.getDate() === 1 ? '1er' : ici.getDate()) + ' ' + MOIS_C[ici.getMonth()] +
         (/\.$/.test(MOIS_C[ici.getMonth()]) ? '' : '.') + 'Plus de reps · Force estimée · Meilleure série'),   // 23/12/2026 : les types, sous la ligne
-      JSON.stringify(som[2]));
+      JSON.stringify(som[1]));
+    // Bilans : l'année, le parcours, les blocs terminés et le défi n'existent que selon l'horloge et les données du banc ; ceux qui sont là gardent l'ordre.
+    await aller('/progression/bilans');
+    await page.waitForSelector('#bilans .bloc-som', { timeout: 15000 }).catch(() => {});
+    const bilans55 = await blocsDe('#bilans');
+    const RANG = [/^Ton année \d{4}$/, new RegExp('^' + MOIS_L[ecoule.getMonth()] + '$'), /^Ton parcours$/, /^Blocs terminés$/, /^Winter Arc$/];
+    const rangs = bilans55.map((b) => RANG.findIndex((r) => r.test(b.quoi)));
+    ok('[P55] DISCRIMINANT — Bilans : le mois écoulé y est, et tout suit l’ordre année, mois, parcours, blocs terminés, Winter Arc',
+      rangs.indexOf(1) >= 0 && rangs.every((r, i) => r >= 0 && (i === 0 || r > rangs[i - 1])), JSON.stringify(bilans55));
 
     // ── WINTER ARC (12/12/2026) : la carte n'est proposée que du 1er au 31 décembre ; « Activer » ouvre le choix, « Abandonner » remet à rien.
     const enDecembre = ici.getMonth() === 11;
-    const carteWinter = () => page.evaluate(() => { const b = document.querySelector('#sommaire .bloc-winter'); return b ? { texte: b.textContent, activer: !!b.querySelector('.bloc-winter-activer'), abandonner: !!b.querySelector('.bloc-winter-abandonner') } : null; });
+    const carteWinter = () => page.evaluate(() => { const b = document.querySelector('#bilans .bloc-winter'); return b ? { texte: b.textContent, activer: !!b.querySelector('.bloc-winter-activer'), abandonner: !!b.querySelector('.bloc-winter-abandonner') } : null; });
     const winter0 = await carteWinter();
     ok('[W-A] la carte « Winter Arc » : proposée en décembre seulement (« Activer »), rien sinon', enDecembre ? !!winter0 && winter0.activer && !winter0.abandonner : winter0 === null, JSON.stringify([enDecembre, winter0]));
     if (enDecembre && winter0) {
-      await page.click('#sommaire .bloc-winter-activer');
+      await page.click('#bilans .bloc-winter-activer');
       await page.waitForSelector('#feuille-contenu .winter-activer', { timeout: 5000 }).catch(() => {});
       const choix = await page.evaluate(() => ({ cartes: document.querySelectorAll('#feuille-contenu .retrouver-carte').length, cochees: document.querySelectorAll('#feuille-contenu .retrouver-carte.active').length,
         phrase: !!document.querySelector('#feuille-contenu input[data-cle="phrase"]') }));
@@ -16125,11 +16124,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       if (choix.cochees === 0) await page.click('#feuille-contenu .retrouver-carte');
       await page.fill('#feuille-contenu input[data-cle="phrase"]', 'Une barre à la fois.');
       await page.click('#feuille-contenu .winter-activer');
-      await page.waitForSelector('#sommaire .bloc-winter-abandonner', { timeout: 5000 }).catch(() => {});
+      await page.waitForSelector('#bilans .bloc-winter-abandonner', { timeout: 5000 }).catch(() => {});
       const actif = await carteWinter();
       ok('[W-A] activé : la carte montre le départ et « Abandonner » (ni « Activer », ni reproche)', !!actif && actif.abandonner && !actif.activer && !/manqu|échec|bravo|assidu/i.test(actif.texte), JSON.stringify(actif));
-      await page.click('#sommaire .bloc-winter-abandonner');
-      await page.waitForSelector('#sommaire .bloc-winter-activer', { timeout: 5000 }).catch(() => {});
+      await page.click('#bilans .bloc-winter-abandonner');
+      await page.waitForSelector('#bilans .bloc-winter-activer', { timeout: 5000 }).catch(() => {});
       const apres = await carteWinter();
       ok('[W-A] « Abandonner » remet le contrat à rien : la carte propose de nouveau « Activer », sans trace', !!apres && apres.activer && !apres.abandonner, JSON.stringify(apres));
     }
@@ -16143,7 +16142,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         cles: h ? Array.from(h.querySelectorAll('.s')).map((x) => x.dataset.cle) : [],
         ancien: document.querySelectorAll('#bilan-mois, #vue-mois, .tuiles-mois').length };
     });
-    await page.evaluate(() => document.querySelectorAll('#sommaire .bloc-som.neuf')[0].click());   // 206 : le mois est le premier bloc « neuf » (Tes exercices passe en tête)
+    await page.evaluate(() => document.querySelector('#bilans [data-bloc="mois"]').click());
     await attendre(900);
     const routeMois = await page.evaluate(() => location.pathname);
     const ouvertEcoule = await story55();
@@ -16152,8 +16151,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         ouvertEcoule.ancien === 0, JSON.stringify([routeMois, ouvertEcoule]));
     await page.click('#annee .fermer');
     await attendre(500);
-    ok('[P55] fermée, la story rend Progression et son adresse',
-      (await page.evaluate(() => location.pathname)) === '/progression' && !(await story55()).ouvert,
+    ok('[P55] fermée, la story rend Bilans et son adresse',
+      (await page.evaluate(() => location.pathname)) === '/progression/bilans' && !(await story55()).ouvert,
       await page.evaluate(() => location.pathname));
     await aller('/progression/mois/' + cleMois55(ici));
     await page.waitForFunction(() => { const h = document.getElementById('annee'); return h && !h.hidden && h.dataset.ecran; },
@@ -16954,7 +16953,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // ── D. LES ROUTINES, PROGRESSION, LA PAGE D'EXERCICE, LE PROFIL, LA SEMAINE.
     const ecrans = [['routines', '/saisie', '2-routines'], ['progression', '/progression', '3-progression'],
-      ['mois', '/progression/mois', null], ['records', '/progression/records', null],
+      ['bilans', '/progression/bilans', null], ['mois', '/progression/mois', null], ['records', '/progression/records', null],
       ['exercice', '/exercice/forge-u56', '4-exercice'], ['exercice-historique', '/exercice/forge-u56/historique', null],
       ['profil', '/profil', '5-profil'], ['semaine', '/', '7-accueil'],
       // 66B — « Le coach relit ta semaine » (les routines sans dossier, dont « Forge U56 »).
@@ -16969,7 +16968,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       Object.keys(releve).length >= 2 * (ecrans.length + 5) &&
         Object.keys(releve).every((k) => releve[k].length > 0) &&
         vues.routines.join() === 'vue-saisie' && vues.profil.join() === 'vue-profil' &&
-        vues.exercice.join() === 'vue-exercice' && vues.mois.join() === 'vue-progression' &&   // 98 : la story du mois s'ouvre par-dessus Progression
+        vues.exercice.join() === 'vue-exercice' && vues.mois.join() === 'vue-bilans' &&   // 98 : la story du mois s'ouvre par-dessus Bilans
         vues.relecture.join() === 'vue-relecture',
       JSON.stringify([Object.keys(releve).map((k) => k + ':' + releve[k].length), vues]));
 
@@ -23920,34 +23919,25 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await page.screenshot({ path: require('path').join(process.env.BANC_CAPTURES, 'p75-' + nom + '.png'), fullPage: true });
     };
 
-    // ── A. LE BLOC DU SOMMAIRE.
-    await aller('/progression');
+    // ── A. LE BLOC DE « BILANS ».
+    await aller('/progression/bilans');
     // 86 — attendre la phrase attendue (plafond 15 s), pas 800 ms fixes.
-    await page.waitForFunction((P) => { const b = document.querySelector('#sommaire .bloc-parcours');
+    await page.waitForFunction((P) => { const b = document.querySelector('#bilans .bloc-parcours');
       const l = b && b.querySelector('.bloc-ligne');
       return !!l && l.textContent.replace(/\s+/g, ' ').trim() === P; }, PHRASE, { timeout: 15000 })
       .catch(() => console.log('   (plafond de 15 s atteint : la phrase du parcours n’est jamais apparue)'));
     // 244 — le démarrage de l'app pose `scores_guilde` (les nombres du décor ont changé) : attendre que la file se vide AVANT la photo (patron R71 g).
     await jusqua(async () => (await page.evaluate(() => window.THCache.lireAttente())).length === 0, 15000);
     const ecrituresAvant = ecritures(), fileAvant = await file();
-    const blocs = await page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .bloc-som')).map((b) => ({
-      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null })));
-    await capturer75('1-sommaire');
-    // 206 — « Ton parcours » est rangé sous « Rétrospectives » (une ligne qui s'ouvre au toucher) : la ligne le nomme, l'ouvrir le montre.
-    const retro75 = await page.evaluate(() => {
-      const t = document.querySelector('#sommaire .retro-tete');
-      return { nom: t ? t.querySelector('.bloc-quand').textContent : null, ferme: t ? t.getAttribute('aria-expanded') : null };
-    });
-    await page.evaluate(() => document.querySelector('#sommaire .retro-tete').click());
-    await page.waitForFunction(() => { const b = document.querySelector('#sommaire .retro-liste .bloc-parcours'); return !!b && b.offsetParent !== null; }, null, { timeout: 5000 }).catch(() => {});
-    const parcours75 = await page.evaluate(() => { const b = document.querySelector('#sommaire .retro-liste .bloc-parcours');
-      return b ? { quoi: b.querySelector('.bloc-quoi').textContent, ligne: b.querySelector('.bloc-ligne').textContent, visible: b.offsetParent !== null } : null; });
-    ok('[P75] DISCRIMINANT — 206 : « Rétrospectives » nomme « ton parcours » ; l\u2019ouvrir montre le bloc « Ton parcours », qui dit la phrase de la référence',
-      retro75.ferme === 'false' && /ton parcours/.test(retro75.nom) && parcours75 && parcours75.visible && parcours75.quoi === 'Ton parcours' &&
-        sp(parcours75.ligne) === PHRASE, JSON.stringify([retro75, parcours75, blocs.slice(0, 4)]));
+    const blocs = await page.evaluate(() => Array.from(document.querySelectorAll('#bilans .bloc-som')).map((b) => ({
+      quoi: b.querySelector('.bloc-quoi').textContent, ligne: (b.querySelector('.bloc-ligne') || {}).textContent || null, visible: b.offsetParent !== null })));
+    await capturer75('1-bilans');
+    const parcours75 = blocs.filter((b) => b.quoi === 'Ton parcours')[0];
+    ok('[P75] DISCRIMINANT — « Ton parcours » se voit d’office dans Bilans et dit la phrase de la référence',
+      !!parcours75 && parcours75.visible && sp(parcours75.ligne) === PHRASE, JSON.stringify(blocs.slice(0, 4)));
 
     // ── B. LA PAGE ET SES SECTIONS, DANS L'ORDRE DE M1.
-    await page.evaluate(() => document.querySelector('#sommaire .retro-liste .bloc-parcours').click());
+    await page.evaluate(() => document.querySelector('#bilans .bloc-parcours').click());
     await attendre(900);
     const pageP = await page.evaluate(() => {
       const c = document.getElementById('parcours');
@@ -23988,10 +23978,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       epaules.ouvert && epaules.lignes.map(sp).indexOf('Élévation latérale P75 (Haltère)moins pratiqué · relais : Élévation latérale P75 (Poulie)') >= 0,
       JSON.stringify(epaules));
 
-    // ── D. RIEN N'EST ÉCRIT : deux affichages (le sommaire, la page, puis un rechargement de la page).
-    // 244 — le sommaire est redessiné APRÈS la photo : « rien n'est écrit » couvre le sommaire ET la page.
-    await aller('/progression');
-    await page.waitForFunction((P) => { const b = document.querySelector('#sommaire .bloc-parcours');
+    // ── D. RIEN N'EST ÉCRIT : deux affichages (Bilans, la page, puis un rechargement de la page).
+    // 244 — Bilans est redessiné APRÈS la photo : « rien n'est écrit » couvre Bilans ET la page.
+    await aller('/progression/bilans');
+    await page.waitForFunction((P) => { const b = document.querySelector('#bilans .bloc-parcours');
       const l = b && b.querySelector('.bloc-ligne');
       return !!l && l.textContent.replace(/\s+/g, ' ').trim() === P; }, PHRASE, { timeout: 15000 }).catch(() => {});
     await aller('/progression/parcours');
@@ -24188,19 +24178,19 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[A95] DISCRIMINANT — 97 : le nombre de séances de l’année (' + seancesAn95 + ') n’est écrit sur aucun autre écran',
       !new RegExp('\\b' + seancesAn95 + '\\s*séances?').test(salle97.tout), salle97.tout.slice(0, 400));
 
-    // ── F. RIEN N'EST ÉCRIT ; FERMER ; LE BLOC DE PROGRESSION.
+    // ── F. RIEN N'EST ÉCRIT ; FERMER ; LE BLOC DE « BILANS ».
     ok('[A95] DISCRIMINANT — rien n’est écrit pendant le bilan', ecritures() === ecritures95,
       JSON.stringify([ecritures95, ecritures()]));
     await page.click('#annee .fermer');
     await attendre(400);
     const ferme = await page.evaluate(() => document.getElementById('annee').hidden);
-    await aller('/progression');
-    await page.waitForFunction(() => Array.from(document.querySelectorAll('#sommaire .bloc-quoi'))
+    await aller('/progression/bilans');
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('#bilans .bloc-quoi'))
       .some((b) => /^Ton année/.test(b.textContent)), null, { timeout: 15000 }).catch(() => {});
-    const blocAn = await page.evaluate(() => Array.from(document.querySelectorAll('#sommaire .bloc-quoi')).map((b) => b.textContent)
+    const blocAn = await page.evaluate(() => Array.from(document.querySelectorAll('#bilans .bloc-quoi')).map((b) => b.textContent)
       .filter((t) => /^Ton année/.test(t)));
     const attendu = 'Ton année ' + (AN - 1 >= 2026 ? AN - 1 : AN);
-    ok('[A95] fermé, et Progression porte le bloc « ' + attendu + ' »', ferme && blocAn.length === 1 && blocAn[0] === attendu,
+    ok('[A95] fermé, et Bilans porte le bloc « ' + attendu + ' »', ferme && blocAn.length === 1 && blocAn[0] === attendu,
       JSON.stringify([ferme, blocAn]));
 
     // LA REMISE EN ÉTAT, pour les sections suivantes.
@@ -24343,18 +24333,18 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       !debMois.length && plaqueMois.cle === 'plaque' && plaqueMois.bouton === 'Partager mon mois',
       JSON.stringify([debMois, plaqueMois]));
 
-    // ── D. LA SAISON EST RETIRÉE (12/12/2026) : `?bilan=AAAA-saison` n'ouvre rien ; l'app s'ouvre normalement ; le sommaire n'a plus de bloc de saison.
+    // ── D. LA SAISON EST RETIRÉE (12/12/2026) : `?bilan=AAAA-saison` n'ouvre rien ; l'app s'ouvre normalement ; ni Statistiques ni Bilans n'ont de bloc de saison.
     await page.click('#annee .fermer');
     await page.waitForFunction(() => document.getElementById('annee').hidden, null, { timeout: 8000 }).catch(() => {});
     ecritures98 = ecritures();
-    await aller('/progression?bilan=' + SAISON);
-    await page.waitForFunction(() => !!document.querySelector('#sommaire .bloc-som'), null, { timeout: 15000 }).catch(() => {});
+    await aller('/progression/bilans?bilan=' + SAISON);
+    await page.waitForFunction(() => !!document.querySelector('#bilans .bloc-som'), null, { timeout: 15000 }).catch(() => {});
     // plafond : la story d'un mois s'ouvre en moins d'une seconde quand elle doit s'ouvrir ; ici elle ne vient pas, la borne est la mesure.
     const saisonOuverte = await page.waitForFunction(() => { const h = document.getElementById('annee'); return !!h && !h.hidden && !!h.dataset.ecran; },
       null, { timeout: 3000 }).then(() => true).catch(() => false);
-    const sansSaison = await page.evaluate(() => ({ blocs: document.querySelectorAll('#sommaire .bloc-saison').length,
+    const sansSaison = await page.evaluate(() => ({ blocs: document.querySelectorAll('.bloc-saison').length,
       texte: /Fall Arc|Spring (Arc|Bulk)|Summer (Arc|Bulk|Shred|Prep)|Fall Cut|Bulk Season|Ta saison/.test(document.body.textContent) }));
-    ok('[B98] DISCRIMINANT — `?bilan=' + SAISON + '` n’ouvre aucune story ; Progression n’a ni bloc de saison ni nom de saison',
+    ok('[B98] DISCRIMINANT — `?bilan=' + SAISON + '` n’ouvre aucune story ; Bilans n’a ni bloc de saison ni nom de saison',
       !saisonOuverte && sansSaison.blocs === 0 && !sansSaison.texte, JSON.stringify([saisonOuverte, sansSaison]));
     ok('[B98] rien n’est écrit pendant les bilans', ecritures() === ecritures98, JSON.stringify([ecritures98, ecritures()]));
 
@@ -34417,7 +34407,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   }
 
   console.log('\n══ 8. NON-RÉGRESSION ══');
-  for (const [chemin, attendu] of [['/', 'vue-liste'], ['/progression', 'vue-progression'],
+  for (const [chemin, attendu] of [['/', 'vue-liste'], ['/progression', 'vue-progression'], ['/progression/bilans', 'vue-bilans'],
                                    ['/profil', 'vue-profil'], ['/routine/nouvelle', 'vue-routine']]) {
     await aller(chemin);
     ok('l’onglet ' + chemin + ' s’ouvre', (await visible())[0] === attendu, JSON.stringify(await visible()));

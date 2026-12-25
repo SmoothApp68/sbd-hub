@@ -10,6 +10,9 @@ extérieur ouvre l'app et `/api/etat` toutes les 5 minutes et prévient son tél
 | 200 `{ base: 'ok' }` | une vraie lecture de la base aboutit, au premier ou au second essai |
 | 503 `{ base: 'panne' }` | deux essais de 8 secondes ratés |
 
+GET et HEAD répondent pareil (une méthode oubliée recevrait la page d'accueil, donc 200 même en panne) ; toute autre méthode : 405. Le surveillant cherche le
+mot `"base":"ok"`, pas seulement un code 200.
+
 La lecture passe par `widget_lire`, déjà ouverte aux visiteurs, avec un jeton qui n'existe pas : rien n'est lu sur personne, rien n'est écrit, rien
 de plus ne s'ouvre en base. Changer le nom ou le droit de `widget_lire` déclencherait l'alerte.
 

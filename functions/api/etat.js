@@ -1,8 +1,11 @@
 // functions/api/etat.js — « la base répond-elle ? », pour le surveillant extérieur (Cloudflare Pages Function).
 //
-// GET /api/etat → 200 { base: 'ok' } si une VRAIE lecture de la base aboutit, 503 { base: 'panne' } sinon. L'état affiché par Supabase ne
+// GET ou HEAD /api/etat → 200 { base: 'ok' } si une VRAIE lecture de la base aboutit, 503 { base: 'panne' } sinon. L'état affiché par Supabase ne
 // suffit pas : le 23/12/2026 il disait « sain » pendant la panne. La lecture passe par `widget_lire` avec un jeton qui n'existe pas :
 // déjà ouverte aux visiteurs, elle interroge une table et rend NULL. Rien n'est lu sur personne, rien n'est écrit.
+//
+// GET et HEAD répondent pareil : une méthode non traitée ici tomberait sur la page d'accueil (`v2/_redirects`), donc sur 200 même en
+// panne, et beaucoup de surveillants demandent en HEAD.
 //
 // Deux essais avant de dire « panne » : un raté de réseau d'une seconde ne réveille personne.
 
@@ -25,11 +28,17 @@ async function baseRepond(env, chercher) {
   } catch (e) { return false; }
 }
 
-export async function onRequestGet(contexte) {
-  const env = contexte.env || {};
-  const ok = (await baseRepond(env, fetch)) || (await baseRepond(env, fetch));
-  return new Response(JSON.stringify({ base: ok ? 'ok' : 'panne' }), {
-    status: ok ? 200 : 503,
+function reponse(corps, statut, methode) {
+  return new Response(methode === 'HEAD' ? null : JSON.stringify(corps), {
+    status: statut,
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
   });
+}
+
+export async function onRequest(contexte) {
+  const methode = contexte.request.method;
+  if (methode !== 'GET' && methode !== 'HEAD') return reponse({ erreur: 'méthode non permise' }, 405, methode);
+  const env = contexte.env || {};
+  const ok = (await baseRepond(env, fetch)) || (await baseRepond(env, fetch));
+  return reponse({ base: ok ? 'ok' : 'panne' }, ok ? 200 : 503, methode);
 }

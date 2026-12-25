@@ -104,6 +104,18 @@ const profil = (objectif, plus) => Object.assign({ objectif, anciennete: '3_a_5_
     await o.page.goBack();
     e = await o.lire();
     verifier(e.lignes.join() === noms.join(), 'remis à sa place ; le retour du téléphone, depuis « Changer », rend la séance', e.lignes.join(' | '));
+    // L'enregistrement refusé ne perd pas les exercices retirés : « Remettre » les rend encore.
+    const refuser = (route) => (route.request().method() === 'GET' ? route.fallback() : route.abort());
+    await o.ligne(1);
+    await o.toucher('Retirer');
+    await o.page.context().route(/supabase\.co\/.*routine/, refuser);
+    await o.toucher('Garder en routine');
+    e = await o.lire('garder sans réseau');
+    verifier(/réseau|réessa/i.test(e.texte) && e.lignes.length === noms.length - 1, 'l’enregistrement refusé se dit, la liste reste', e.texte);
+    await o.page.context().unroute(/supabase\.co\/.*routine/, refuser);
+    await o.toucher('Remettre les exercices retirés');
+    e = await o.lire();
+    verifier(e.lignes.join() === noms.join(), 'après ce refus, les exercices retirés reviennent', e.lignes.join(' | '));
     await o.toucher('Une autre');
     e = await o.lire('une autre');
     verifier(e.lignes.length >= 3 && e.lignes.join() !== noms.join(), '« Une autre » en montre une autre', e.lignes.join(' | '));

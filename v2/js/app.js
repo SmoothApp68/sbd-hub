@@ -7074,7 +7074,6 @@
         demarrerSeance(copie, null, [{ geste: SeanceProposee.GESTE }].concat(place ? [{ geste: Modele.A_LA_PLACE, routine: q.routine }] : []));
       },
       surGarder: function () {
-        enRoutine.structure = structureGardee(enRoutine.structure);
         enRoutine.nom = Routines.nomLibre(enRoutine.nom, nomsReserves());
         creerRoutineDepuisSeance();
       },
@@ -21254,7 +21253,7 @@
     return par;
   }
   // La séance que la copie donnerait : une routine jamais enregistrée (aucun identifiant).
-  function routineDeLaCopie() { return brouillonDeStructure(enRoutine.coach ? structureGardee(enRoutine.structure) : enRoutine.structure, enRoutine.nom, null); }
+  function routineDeLaCopie() { return brouillonDeStructure(enRoutine.coach ? structureGardee(enRoutine.structure) : enRoutine.structure, enRoutine.nom, enRoutine.dossier); }
   // « À la place de Haut B » ou « En plus » : la question ne se pose que si le coach parle, qu'une séance suit, et que des muscles se croisent (`Deraille`).
   function questionDeMaCopie(copie) {
     if (Moteur.coachSeTait(profil && profil.intention) || etatRoutines.code !== 'ok') return null;
@@ -21362,7 +21361,8 @@
 
   async function creerRoutineDepuisSeance() {
     if (!enRoutine || enregistrementEnCours) return;
-    var b = brouillonDeStructure(enRoutine.structure, enRoutine.nom, enRoutine.dossier);
+    // Sans les exercices retirés, mais la feuille les garde : l'écriture refusée, on peut encore les remettre.
+    var b = routineDeLaCopie();
     // Le même identifiant à chaque essai : renvoyée après une réponse perdue, elle ne fait pas une deuxième routine.
     b.idNeuf = enRoutine.idNeuf || (enRoutine.idNeuf = uuid());
     var origine = enRoutine.social ? 'Routine créée depuis la séance de ' + (enRoutine.social.auteur || 'un ami') + ' du ' +

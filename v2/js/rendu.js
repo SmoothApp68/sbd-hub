@@ -11002,7 +11002,43 @@
     go.addEventListener('click', function () { if (vue.enCours) { if (vue.surReprendre) vue.surReprendre(); } else if (vue.surDemarrer) vue.surDemarrer(r.id); });
     pied.appendChild(go);
     carte.appendChild(pied);
+    if (vue.premiere) {   // 25/12/2026 — avant la toute première séance (`THFichesMachines.premiereSeance`) : un lien sous « Démarrer », jamais une carte
+      var bp = el('button', 'prochaine-premiere', vue.premiere.lien);
+      bp.type = 'button';
+      bp.addEventListener('click', function () { vue.surPremiere(); });
+      carte.appendChild(bp);
+    }
     cible.appendChild(carte);
+    return cible;
+  }
+
+  // « Ta première séance » : à lire chez soi. `vue` : ce que rend `THFichesMachines.premiereSeance`. « Fermer » est celui de la feuille.
+  function rendreFeuillePremiereSeance(cible, vue) {
+    vider(cible);
+    var t = el('div', 'feuille-t', vue.titre);
+    if (vue.duree) t.appendChild(el('em', '', vue.duree));
+    cible.appendChild(t);
+    vue.blocs.forEach(function (b) {
+      cible.appendChild(el('div', 'pq-sec', b.titre));
+      cible.appendChild(el('p', 'premiere-texte', b.texte));
+    });
+    cible.appendChild(el('div', 'pq-sec', vue.titreExercices));
+    var liste = el('ul', 'premiere-exos');
+    vue.exercices.forEach(function (e) {
+      var li = el('li', 'premiere-exo');
+      var img = el('img', 'fiche-vignette');
+      img.alt = '';
+      img.addEventListener('error', function () { img.style.visibility = 'hidden'; });
+      img.src = e.image;
+      li.appendChild(img);
+      var tx = el('span', 'fiche-choix-t');
+      tx.appendChild(el('b', '', e.nom));
+      if (e.geste) tx.appendChild(el('span', '', e.geste));
+      li.appendChild(tx);
+      liste.appendChild(li);
+    });
+    cible.appendChild(liste);
+    cible.appendChild(el('p', 'premiere-texte', vue.fin));
     return cible;
   }
 
@@ -15609,7 +15645,7 @@
     rendreListeRoutines: rendreListeRoutines,
     rendreFicheRoutine: rendreFicheRoutine,
     rendreSeanceAReprendre: rendreSeanceAReprendre,
-    rendreProchaineSeance: rendreProchaineSeance,
+    rendreProchaineSeance: rendreProchaineSeance, rendreFeuillePremiereSeance: rendreFeuillePremiereSeance,
     rendreRelecture: rendreRelecture, rendreFeuilleDePriorite: rendreFeuilleDePriorite, rendrePriorite: rendrePriorite,
     rendreFeuilleExoRoutine: rendreFeuilleExoRoutine,
     rendreFeuilleReculs: rendreFeuilleReculs,

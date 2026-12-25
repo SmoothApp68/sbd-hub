@@ -18777,6 +18777,20 @@
       : { etat: 'proposer', lien: Moteur.LIEN_DECHARGE_A_MAIN, surOuvrir: ouvrirLaDecharge });
   }
 
+  // 25/12/2026 — « Ta première séance, comment ça se passe » : les faits ici, la règle et les mots dans `THFichesMachines.premiereSeance`. Rien tant que l'historique n'est pas lu.
+  function premiereSeanceDe(routine) {
+    if (!routine || seance || premiereLecture()) return null;
+    var temps = tempsDeLaRoutine(routine), index = catalogueIndexe();
+    return FichesMachines.premiereSeance({
+      debutant: Profil.estDebutant(profil), enSalle: !!(profil && profil.materiel) && Profil.enSalle(profil.materiel), dejaVenu: local.seances.length > 0, duree: temps && temps.texte,
+      exercices: (routine.exercices || []).map(function (e) { return { slug: e.exercise_slug, nom: Modele.nommer(index, e.exercise_slug) }; })
+    });
+  }
+  function ouvrirPremiereSeance(premiere) {
+    Rendu.rendreFeuillePremiereSeance($('feuille-contenu'), premiere);
+    ouvrirVoile($('feuille-seance'));
+  }
+
   // 173 (refonte « Vivant ») — « Prochaine séance », en tête de l'accueil : la séance d'aujourd'hui (`laSeanceDAujourdhui`).
   function rendreProchaineSeance() {
     rendreDechargeAMain();
@@ -18789,6 +18803,7 @@
       var ap = Routines.apercu(seance.exercices, local.exercices);
       enCours = { titre: seance.titre || 'Séance', nbExercices: ap.nbExercices, nbSeries: ap.nbSeries, faites: Seance.compter(seance, local.exercices).travail };
     }
+    var premiere = premiereSeanceDe(suivante && suivante.routine);
     var oubliee = seance ? phraseDeLaFinOubliee(Seance.finOubliee(seance, Modele.indexerExercices(local.exercices), new Date())) : null;
     Rendu.rendreProchaineSeance(cible, {
       seance: enCours,
@@ -18806,6 +18821,8 @@
       temps: tempsDeLaRoutine,
       enCours: !!seance,
       surDemarrer: demarrerRoutineParId,
+      premiere: premiere,
+      surPremiere: function () { ouvrirPremiereSeance(premiere); },
       // §9.18 — « J'ai peu de temps » est dans le menu « ⋯ » (`ouvrirMenuAujourdhui`) : la même feuille que sur la rangée de Saisie.
       surReprendre: function () { ouvrirLaSeance(); amenerALaReprise(); },
       surAutre: function () { allerA(Routeur.SAISIE, {}); rendreSaisie(); },

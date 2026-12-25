@@ -136,3 +136,25 @@ describe('l’écran', () => {
     expect(c.querySelector('.q-continuer').disabled).toBe(false);
   });
 });
+
+describe('à l’écran (app.js)', () => {
+  const source = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const fonction = (nom) => source.match(new RegExp('^  (?:async )?function ' + nom + '\\([\\s\\S]*?^  }', 'm'))[0];
+  test('du carnet au coach pendant une séance : l’essentiel se demande à sa fin, jamais par-dessus le récap du groupe', () => {
+    const jouer = (ecran) => new Function('ecranCourant', 'n', 'function ouvrirQuestionnaireSiDu() { n.push(1); }\n' + fonction('demanderLEssentielApresLaSeance') + '\ndemanderLEssentielApresLaSeance(); return n.length;')(ecran, []);
+    expect(['liste', 'saisie', 'groupe', 'seance'].map(jouer)).toEqual([1, 1, 0, 0]);
+    // Les trois fins : terminée, activité sans récap, abandonnée. Toujours une fois la séance rangée.
+    const fin = fonction('terminerSeance');
+    expect(fin.split('demanderLEssentielApresLaSeance()')).toHaveLength(3);
+    expect(fin.indexOf('seance = null')).toBeLessThan(fin.indexOf('demanderLEssentielApresLaSeance()'));
+    expect(source.split('demanderLEssentielApresLaSeance();')).toHaveLength(4);
+  });
+  test('un écran qui arrive ne prend pas le toucher destiné au précédent', () => {
+    jest.useFakeTimers();
+    new Function('doc', 'DELAI_NOUVEAU_TOUCHER_MS', 'minuteurNouveauToucher', fonction('attendreUnNouveauToucher') + '\nattendreUnNouveauToucher();')(document, 400, null);
+    expect(document.body.className).toBe('ecran-arrive');
+    jest.advanceTimersByTime(400);
+    expect(document.body.className).toBe('');
+    jest.useRealTimers();
+  });
+});

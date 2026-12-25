@@ -499,7 +499,7 @@ describe('G — l’accueil et la création de la séance, sur le vrai code de l
       faits: { debutsDesSeances: () => [new Date(Date.now() - (o.jours || 40) * 864e5).toISOString()],
                figuresAReprendre: (c, slugs, depuis) => { ctx.slugsLus = slugs; ctx.depuisLu = depuis; return o.figures === undefined ? FIGURES : o.figures; } },
       corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
-      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, questionsDuJour: () => [], programmeAProposer: () => null, pisteDuJour: () => null, equilibres: () => null, contexteDeLAccueil: () => ({}),
+      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, questionsDuJour: () => [], programmeDeLInscriptionAProposer: () => null, pisteDuJour: () => null, equilibres: () => null, contexteDeLAccueil: () => ({}),
       afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();

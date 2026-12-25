@@ -7,6 +7,7 @@
 //   D  « Passer cette partie », la carte de l'accueil, « Construire », retour, « Plus tard », « Annuler » ;
 //   E  Calisthénie, « L'affiner d'abord » ;
 //   F  un compte d'avant (sans marque) : rien ne s'ouvre ;
+//   H  deux touchers de suite : le second ne passe pas l'écran qui arrive ;
 //   G  le retour du téléphone : jamais dehors, jamais une réponse perdue.
 //
 //   node tests/banc/inscription-ecran.js          CAPTURES=<dossier> · SEULEMENT=AD · LARGEUR=360
@@ -161,6 +162,21 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
     verifier(b.ecrits.intention === 'entretien' && b.ecrits.cartes_semaine.inscription.ou === 'carnet', 'écrit', b.ecrits);
     await b.ouvrir(); await b.page.waitForTimeout(3000);
     verifier((await b.etat()).vue === 'vue-liste', 'rouverte : l’accueil, plus rien à répondre');
+  });
+
+  scenario('H. Deux touchers de suite sur « Continuer »', async (b, page) => {
+    const verifier = b.verifier;
+    // Le vrai doigt, au même endroit, deux fois : le second arrive quand l'écran suivant est posé.
+    const deuxFois = async (ou) => { const r = await page.locator(ou).boundingBox(); const x = r.x + r.width / 2, y = r.y + r.height / 2; await page.touchscreen.tap(x, y); await page.waitForTimeout(120); await page.touchscreen.tap(x, y); await page.waitForTimeout(120); await page.touchscreen.tap(x, y + 60); };
+    await b.ecran('but'); await b.choix('muscle'); await b.continuer(); await b.ecran('toi'); await b.choix('femme'); await b.date('12', '5', '1990'); await b.continuer();
+    await b.ecran('anciennete'); await b.choix('commence'); await page.waitForTimeout(450);
+    await deuxFois('#questionnaire-corps .q-continuer'); await page.waitForTimeout(500);
+    let e = await b.etat();
+    verifier(e.ecran === 'salle', '« Passer cette partie » n’a pas pris le second toucher', e);
+    await b.choix('salle_complete'); await b.continuer(); await b.ecran('temps'); await b.choix(3); await b.choix(60); await page.waitForTimeout(450);
+    await deuxFois('#questionnaire-corps .q-continuer'); await page.waitForTimeout(500);
+    e = await b.etat();
+    verifier(e.ecran === 'pret', '« Ton programme est prêt » reste à l’écran', e);
   });
 
   scenario('D. Passer le programme, puis y revenir', async (b, page) => {

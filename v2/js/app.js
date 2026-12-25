@@ -2990,7 +2990,7 @@
         surPlusTard: function () { remettreLesQuestions(questions); repeindreLesEquilibres(); }
       });
     }
-    var programme = programmeAProposer();
+    var programme = programmeDeLInscriptionAProposer();
     if (programme) {
       return Rendu.rendreCoachDeLAccueil(noeud, {
         accueil: accueilDuProgramme(programme),
@@ -7822,6 +7822,7 @@
     if (options && options.sansRecap === true) {
       allerA(Routeur.RACINE, {});
       rendreSemaine(Semaine.bornesSemaine(new Date()).lundi);
+      demanderLEssentielApresLaSeance();
       return;
     }
     // 25/11/2026 (lot 3, changement 1) — UN SEUL ÉCRAN DE FIN : « Terminer » enregistre et revient à la semaine, avec le toast
@@ -7833,6 +7834,13 @@
     montrerToastRecap(finie, jeuDuRecap, gardee, gains);
     // 91 — le récap du groupe (toutes les séances du groupe sont terminées), comme après l'ancien « Fermer ».
     apresRecapDeSeance();
+    demanderLEssentielApresLaSeance();
+  }
+
+  // Du carnet au coach PENDANT la séance : la question n'a pas pu s'ouvrir par-dessus elle. Elle vient à la fin, avant la séance suivante.
+  // Seulement sur la semaine ou les routines : jamais par-dessus le récap du groupe.
+  function demanderLEssentielApresLaSeance() {
+    if (ecranCourant === 'liste' || ecranCourant === 'saisie') ouvrirQuestionnaireSiDu();
   }
 
   // ══ LE TOAST « SÉANCE ENREGISTRÉE · VOIR LE RÉCAP » (lot 3, changement 1) ═════════════════════════════════════════════════════
@@ -8444,6 +8452,7 @@
     quitterLeGroupeSiMembre({ id: id });
     allerA(Routeur.SAISIE, {}, true);   // l'adresse de la séance n'a plus de séance
     rendreSaisie();
+    demanderLEssentielApresLaSeance();
   }
 
   // ── Le chronomètre (§7 ter) ─────────────────────────────────────────────
@@ -24046,6 +24055,7 @@
   }
 
   function fermerQuestionnaire() {
+    if (questionnaire) attendreUnNouveauToucher();
     questionnaire = null;
     if (gardeQuestionnaire) { retirerGarde(gardeQuestionnaire); gardeQuestionnaire = null; }
   }
@@ -24064,6 +24074,15 @@
     catch (e) { console.warn('Durée des exercices en plus non estimée :', texteErreur(e)); }
     memoMinutesIsolations = { cle: cle, minutes: minutes };
     return minutes;
+  }
+
+  // UN ÉCRAN QUI ARRIVE NE PREND PAS LE TOUCHER DESTINÉ AU PRÉCÉDENT : les boutons se posent à la même place, et le second toucher d'un
+  // « Continuer » touché deux fois tombait sur « Passer cette partie » (tout le programme sauté), ou sur « Créer ces routines » de l'aperçu.
+  var DELAI_NOUVEAU_TOUCHER_MS = 400, minuteurNouveauToucher = null;
+  function attendreUnNouveauToucher() {
+    if (minuteurNouveauToucher) clearTimeout(minuteurNouveauToucher);
+    doc.body.classList.add('ecran-arrive');
+    minuteurNouveauToucher = setTimeout(function () { minuteurNouveauToucher = null; doc.body.classList.remove('ecran-arrive'); }, DELAI_NOUVEAU_TOUCHER_MS);
   }
 
   function rendreQuestionnaire() {
@@ -24088,7 +24107,7 @@
       surPasser: function () { continuerLesQuestions(true); }
     });
     // Une question neuve s'ouvre en haut : elle héritait du défilement de celle d'avant. Une réponse touchée ne bouge rien.
-    if (q.montre !== q.ecran) { q.montre = q.ecran; poserLaPosition(0); }
+    if (q.montre !== q.ecran) { q.montre = q.ecran; poserLaPosition(0); attendreUnNouveauToucher(); }
   }
 
   function choisirDansQuestionnaire(cle, valeur) {
@@ -24287,7 +24306,7 @@
     quitterLInscription();
   }
   // La carte de l'accueil : le programme de l'inscription, passé ou pas fini.
-  function programmeAProposer() {
+  function programmeDeLInscriptionAProposer() {
     var ou = Questionnaire.ouEnEstLInscription(profil);
     return ou === 'programme' ? Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu()) : null;
   }

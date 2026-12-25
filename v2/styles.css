@@ -2655,6 +2655,7 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .q-corps .q-puces + .q-puces{margin-top:var(--e2)}
 /* les onglets sont cachés ici : leur place en bas aussi, sinon l'écran défile dans le vide */
 .tel:has(> #vue-questionnaire:not([hidden])){padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px))}
+body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le toucher destiné au précédent (`attendreUnNouveauToucher`) */
 .q-bas.collant{position:sticky;bottom:0;z-index:4;background:var(--fond)}
 .q-blocs{flex:1;display:flex;gap:12px}
 .q-bloc{flex:1;display:flex;gap:4px}

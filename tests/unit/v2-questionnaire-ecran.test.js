@@ -37,7 +37,7 @@ const FONCTIONS = ['ouvrirQuestionnaireSiDu',
   'rendreQuestionnaire', 'choisirDansQuestionnaire', 'saisirDansQuestionnaire', 'ouvrirDureeDuQuestionnaire',
   'changerDepuisLeRecap', 'noterLesQuestionsPassees', 'continuerQuestionnaire', 'reculerQuestionnaire', 'plusTardQuestionnaire',
   'terminerQuestionnaire', 'rendreBandeauQuestionnaire', 'blocsDuQuestionnaire', 'premierEcranDInscription', 'ecranDAvant', 'reculerLInscription', 'quitterLInscription',
-  'gesteDInscription', 'continuerLInscription', 'refermerLInscriptionFinie', 'ouvrirLeProgrammeDeLInscription', 'refaireMonProgramme', 'programmeAProposer',
+  'gesteDInscription', 'continuerLInscription', 'refermerLInscriptionFinie', 'ouvrirLeProgrammeDeLInscription', 'refaireMonProgramme', 'programmeDeLInscriptionAProposer',
   'ouvrirImportDepuisLeQuestionnaire', 'reprendreLeQuestionnaire'];
 const NEUF = { inscription: { ou: 'essentiel' } };   // la marque d'un compte neuf
 
@@ -76,7 +76,7 @@ function bac(options) {
     reponsesDesCartes: () => (ctx.profil && ctx.profil.cartes_semaine) || {},
     ajouterGarde: (g) => { journal.gardes.push(g); ctx.gardes = (ctx.gardes || []).concat([g]); },
     retirerGarde: (g) => { ctx.gardes = (ctx.gardes || []).filter((x) => x !== g); },
-    montrer: (nom) => { journal.montres.push(nom); }, poserLaPosition: (px) => { (journal.positions = journal.positions || []).push(px); },
+    montrer: (nom) => { journal.montres.push(nom); }, poserLaPosition: (px) => { (journal.positions = journal.positions || []).push(px); }, attendreUnNouveauToucher: () => { journal.touchers = (journal.touchers || 0) + 1; },
     $: (id) => ({ id }),
     allerA: (r) => { journal.adresses = (journal.adresses || []).concat([r]); }, Routeur: { RACINE: 'racine' }, rendreSemaine: () => { journal.accueil = (journal.accueil || 0) + 1; },
     texteErreur: String, minutesDesIsolations: () => null, importDuQuestionnaire: null, importHevy: null, importAGarder: () => false, importNeuf: () => ({ etape: 'choix' }),
@@ -985,7 +985,7 @@ describe('25/12/2026 — l’inscription en trois blocs, jouée', () => {
     const avant = b.journal.profil.length;
     b.actions().surGeste('passer');
     expect([b.ctx.questionnaire, b.journal.accueil, b.journal.profil.length]).toEqual([null, 1, avant]);
-    expect(b.appel('programmeAProposer()')).toBe('construire');
+    expect(b.appel('programmeDeLInscriptionAProposer()')).toBe('construire');
     expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(false);
     b.appel('ouvrirLeProgrammeDeLInscription()');
     expect([b.ecran(), b.vueCourante().retour]).toEqual(['salle', false]);
@@ -1008,7 +1008,7 @@ describe('25/12/2026 — l’inscription en trois blocs, jouée', () => {
     cont(b);
     expect([b.ctx.questionnaire, b.journal.accueil, marque(b)]).toEqual([null, 1, 'carnet']);
     expect(b.ctx.profil.cartes_semaine).toMatchObject({ 'question:sexe': { vu: MAINTENANT_FIGE }, 'question:naissance': { vu: MAINTENANT_FIGE } });
-    expect(b.appel('programmeAProposer()')).toBeNull();
+    expect(b.appel('programmeDeLInscriptionAProposer()')).toBeNull();
     // Le coach allumé plus tard : l'inscription se rouvre sur ce qu'elle n'a jamais demandé, sans redemander les refus.
     b.ctx.profil = Object.assign({}, b.ctx.profil, { intention: 'progresser', cartes_semaine: Questionnaire.cartesApresLeCarnet(b.ctx.profil, 'progresser') });
     expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(true);

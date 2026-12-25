@@ -1,6 +1,6 @@
-Complète : MOTEUR-PROGRESSION-V2.md (§9.22, §14.4)
-
 # La décharge ne compte pas dans la progression — 25/12/2026
+
+Complète : MOTEUR-PROGRESSION-V2.md (§9.22, §14.4)
 
 **Décision d'Aurélien (25/12/2026)** : « La semaine de décharge doit juste servir de décharge, pas compter dans la progression. »
 

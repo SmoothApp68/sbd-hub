@@ -2437,7 +2437,7 @@
       // 188-2 — les jours prévus, la durée réglée, les semaines allégées (ni comptées ni jugées).
       seancesParSemaine: p.seances_par_semaine,
       dureeSeanceMin: p.duree_seance_min,
-      sansSuperset: Profil.choixDesSupersets(p) === 'non',
+      sansSuperset: Profil.supersetsPourConstruire(p, maintenant).choix === 'non',
       periodesAllegees: periodesAllegees(),
       programmeRefaitLe: p.programme_construit_le ? Moteur.jourCivil(new Date(p.programme_construit_le)) : null,
       priorites: Profil.prioritesDe(p),
@@ -19293,10 +19293,13 @@
     return rang < 0 ? null : { structures: prog.map(function (r, i) { return i === rang ? duJour : Moteur.structureDeRoutine(r.exercices, index); }), rang: rang };
   }
   // Les options d'une coupe demandée : la vraie durée, et ce qu'elle abîmerait dans la semaine. `faites` : les séries déjà faites aujourd'hui (`[{ slug, n }]`).
-  // Sa réponse à « Enchaîner des exercices ? » vaut pour toute coupe : « Non », aucune paire de plus ; une paire séparée ne revient jamais.
+  // Le droit d'enchaîner est celui du programme (`Profil.supersetsPourConstruire`) : « Non », aucune paire de plus ; une paire séparée ne revient jamais, un mouvement en priorité
+  // se fait seul, et les muscles opposés passent d'abord.
   function optionsDeLaCoupe(semaine, faites, exemptes, index) {
-    var base = { parSerie: parSerieDeLaPersonne(), sansSuperset: Profil.choixDesSupersets(profil) === 'non',
-                 separation: Generateur.separationsDesPaires(index, Profil.refusDesSupersets(profil)) };
+    var droit = Profil.supersetsPourConstruire(profil);
+    var base = { parSerie: parSerieDeLaPersonne(), sansSuperset: droit.choix === 'non',
+                 separation: Generateur.separationsDesPaires(index, droit.refus, Profil.prioritesDe(profil)),
+                 opposes: function (a, b) { return Generateur.opposes(a, b, index); } };
     if (!semaine) return base;
     var lignes = semaine.structures.map(function (x, i) { return racine.THCibles.lignesDeLaStructure(x, i === semaine.rang ? faites : null); });
     return Object.assign(base, racine.THCibles.gardienDeLaSemaine(lignes, semaine.rang, index, exemptes));
@@ -22096,7 +22099,7 @@
 
   // L'entrée du générateur : le profil et ce que les séances ont fait, rien d'autre.
   function entreeDuProgramme() {
-    var p = profil || {};
+    var p = profil || {}, enchainer = Profil.supersetsPourConstruire(p);
     return {
       jours: Generateur.bornerJours(p.seances_par_semaine),
       objectif: Profil.objectifPourConstruire(p),   // 13/12/2026 : sans objectif répondu = Muscle (décision d'Aurélien)
@@ -22110,9 +22113,9 @@
       reglage: Profil.volumeDe(p),   // 13/12/2026 — « Comment veux-tu travailler tes muscles ? » (`null` : « Un bon rythme »)
       // 23/12/2026 — « Des exercices en plus ? » : ceux que la personne a choisis, ramenés à ce que la règle propose pour CE profil (`THReco`).
       isolations: Profil.isolationsPourConstruire(p),
-      // 23/12/2026 — « Enchaîner des exercices ? » : le choix ('oui' | 'non' | `null` = pas répondu) et les paires séparées (`profiles.supersets`).
-      supersets: (Profil.supersetsPourConstruire(p) || {}).choix || null,
-      refus_stables: (Profil.supersetsPourConstruire(p) || { refus: [] }).refus,
+      // 23/12/2026 — « Enchaîner des exercices ? » : le droit d'enchaîner ('oui' | 'non' | `null` = pas répondu) et les paires séparées (`profiles.supersets`).
+      supersets: enchainer.choix,
+      refus_stables: enchainer.refus,
       ecartes: Profil.ecartesValides(p.exercices_ecartes) || [],
       faits: faits.historiqueDesExercices(corpus()),
       recents: faits.recentsDesExercices(corpus()),   // Q47 : ce qui a été fait ces 4 dernières semaines passe avant le reste
@@ -22196,11 +22199,8 @@
 
   // La fin de l'assemblage d'un historique, pour une limite de temps donnée (minutes, ou `null`) : les supersets, le raccourci, les voisins fondus.
   function finirLAssemblage(c, cible) {
-    var h = c.historique, assoc = Generateur.associer({ routines: h.habillees, structures: h.habillees.map(structureDuProgramme),
-      cible_min: cible, parSerie: parSerieDeConstruction(), catalogue: catalogueIndexe(), refus_paires: h.refusPaires,
-      supersets: c.entree.supersets, refus_stables: c.entree.refus_stables });
-    var ctx = Object.assign(ctxDeConstruction(), { cible: cible });
-    return { journal: assoc.journal, routines: Construction.raccourcirEtFondre(assoc.routines, ctx).filter(function (rt) { return rt.exercices.length; }) };
+    var ctx = Object.assign(ctxDeConstruction(), { cible: cible, refusPaires: c.historique.refusPaires, supersets: c.entree.supersets, refusStables: c.entree.refus_stables });
+    return Construction.enchainerPuisRaccourcir(c.historique.habillees, ctx).filter(function (rt) { return rt.exercices.length; });
   }
   // 24/12/2026 — ce qui ferait tenir la limite dépassée, VÉRIFIÉ en reconstruisant, une fois par programme : le remède déjà trouvé, ou `null` et la recherche part.
   // Chaque essai construit un programme : l'aperçu se peint d'abord, puis un essai par tour, pour que le doigt passe entre deux. `poser(remede)` : le dernier aperçu dessiné.
@@ -22208,7 +22208,7 @@
     var h = c.historique, cle = JSON.stringify([c.entree, cibleDuProgrammeConstruit(), h && [h.habillees, h.refusPaires]]);
     if (!c.remede || c.remede.cle !== cle) {
       var ctx = ctxDeConstruction();
-      c.remede = { cle: cle, val: null, essais: h ? Construction.dureesAEssayer(function (n) { return finirLAssemblage(c, n).routines; }, ctx)
+      c.remede = { cle: cle, val: null, essais: h ? Construction.dureesAEssayer(function (n) { return finirLAssemblage(c, n); }, ctx)
         : Construction.remedesAEssayer(catalogueIndexe(), c.entree, ctx) };
       essayerUnRemede(c, c.remede);
     }
@@ -22271,11 +22271,11 @@
     var fini = finirLAssemblage(c, cibleDuProgrammeConstruit());
     var faitesNoms = c.routines.filter(function (rt, i) { return c.faites[i]; }).map(function (rt) { return rt.nom; });
     c.prioritesSansAjout = compl.priorites;
-    c.supersetsJournal = fini.journal;   // 23/12/2026 : le bloc « Enchaîner des exercices » le lit (`Generateur.lignesDesSupersets`)
-    c.routines = fini.routines;
+    c.routines = fini;
+    c.paires = Generateur.pairesDuCoach(fini);   // 23/12/2026 : le bloc « Enchaîner des exercices » les lit (`Generateur.lignesDesSupersets`)
     c.faites = c.routines.map(function (rt) { return faitesNoms.indexOf(rt.nom) >= 0; });
-    c.changements = Generateur.changementsDeLApercu(compl.journal, fini.journal,
-      { muscles: h.refus.muscles, reprises: h.refus.reprises, tirage: h.refus.tirage, paires: h.refusPaires, sansPaires: c.entree.supersets === 'oui' },
+    c.changements = Generateur.changementsDeLApercu(compl.journal,
+      { muscles: h.refus.muscles, reprises: h.refus.reprises, tirage: h.refus.tirage, paires: h.refusPaires },
       function (slug) { return Modele.nommer(index, slug); }, c.routines);   // 66D bis : les nombres de la carte
     c.ajouts = {};
     c.reprises = {};
@@ -22310,54 +22310,33 @@
     rendreApercuDuProgramme();
   }
 
-  // 23/12/2026 — « Enchaîner des exercices ? » (`profiles.supersets`) : les gestes du bloc de l'aperçu. « Les séparer » écrit la paire (ses DEUX slugs,
-  // jamais le nom de la séance) au profil, par le chemin habituel ; la raison facultative (« Pas envie », « Trop loin ») complète la même entrée ;
-  // « Remettre » la retire. Seulement avec un « Oui » déjà écrit : sans réponse, rien n'est écrit (le manque de temps décide, comme avant).
+  // 23/12/2026 — « Enchaîner des exercices ? » (`profiles.supersets`) : les gestes du bloc de l'aperçu, pour toute paire que le coach a posée. « Les séparer » retient la paire (ses
+  // DEUX slugs, jamais le nom de la séance) ; la raison facultative (« Pas envie », « Trop loin ») complète la même entrée ; « Remettre » la retire. Avec un « Oui » écrit, la
+  // séparation va au profil par le chemin habituel ; sans réponse (25/12/2026), elle vaut pour CE programme : `profiles.supersets` ne porte pas de séparation sans choix (CHECK de la base).
   function gererLesSupersets(cle) {
     var c = construit;
-    if (!c || c.enCours || typeof cle !== 'string' || c.entree.supersets !== 'oui') return;
+    if (!c || c.enCours || typeof cle !== 'string' || c.entree.supersets === 'non') return;
     var i = cle.indexOf(':'), type = i < 0 ? cle : cle.slice(0, i), reste = i < 0 ? '' : cle.slice(i + 1);
-    var index = catalogueIndexe();
-    var ecrire = function (valeur) {
-      if (!valeur) return;
-      var champs = Profil.preparerChamps(profil, { supersets: valeur }, new Date());
-      if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
-      c.entree.refus_stables = valeur.refus;
-    };
-    // Défait, sur les séances affichées, les paires du coach que la lecture des séparations écarte (la voie sans historique n'est pas recalculée :
-    // les retouches de la personne restent).
-    var defaire = function () {
-      var separe = Generateur.separationsDesPaires(index, c.entree.refus_stables);
-      c.routines.forEach(function (rt) {
-        rt.exercices.forEach(function (l, k) {
-          var avant = rt.exercices[k - 1];
-          if (!avant || l.superset_habituel || l.groupe_superset === null || l.groupe_superset === undefined || l.groupe_superset !== avant.groupe_superset) return;
-          if (!separe(avant.exercise_slug, l.exercise_slug)) return;
-          l.groupe_superset = null; avant.groupe_superset = null;
-        });
-      });
-    };
-    var refaire = function () { if (c.historique) assemblerLeProgramme(); else defaire(); };
+    var ecrit = Profil.choixDesSupersets(profil) === 'oui', source = ecrit ? profil : { supersets: { choix: 'oui', refus: c.entree.refus_stables } };
+    var valeur = null, derniere = null;
     if (type === 'separer') {
       var parts = reste.split(':'), b = parts.pop(), a = parts.pop();
-      ecrire(Profil.avecPaireSeparee(profil, a, b));
-      c.derniereSeparee = [a, b];
-      refaire();
-    } else if (type === 'raison' && c.derniereSeparee) {
-      ecrire(Profil.avecPaireSeparee(profil, c.derniereSeparee[0], c.derniereSeparee[1], reste));
-      c.derniereSeparee = null;
-      refaire();
-    } else if (type === 'remettre') {
+      valeur = Profil.avecPaireSeparee(source, a, b);
+      derniere = [a, b];
+    } else if (type === 'raison' && c.derniereSeparee) valeur = Profil.avecPaireSeparee(source, c.derniereSeparee[0], c.derniereSeparee[1], reste);
+    else if (type === 'remettre') {
       var q = reste.split(':');
-      ecrire(Profil.sansPaireSeparee(profil, q[0], q[1]));
-      c.derniereSeparee = null;
-      if (c.historique) assemblerLeProgramme();
-      else {
-        var r = Generateur.associer({ routines: c.routines, structures: c.routines.map(structureDuProgramme), cible_min: null, catalogue: index,
-          supersets: 'oui', refus_stables: c.entree.refus_stables });
-        c.routines = r.routines; c.supersetsJournal = r.journal;
-      }
+      valeur = Profil.sansPaireSeparee(source, q[0], q[1]);
     } else return;
+    if (ecrit) {
+      var champs = Profil.preparerChamps(profil, { supersets: valeur }, new Date());
+      if (Object.keys(champs).length) poserProfil(champs).catch(function () {});
+    }
+    c.entree.refus_stables = valeur.refus;
+    c.derniereSeparee = derniere;
+    if (c.historique) assemblerLeProgramme();
+    // Un programme neuf n'est pas recalculé : les retouches de la personne restent.
+    else c.routines = Generateur.accorderAuxSeparations(c.routines, c.paires, Generateur.separationsDesPaires(catalogueIndexe(), c.entree.refus_stables, c.entree.priorites));
     rendreApercuDuProgramme();
   }
 
@@ -22421,8 +22400,8 @@
   function ctxDeConstruction() {
     return { cible: cibleDuProgrammeConstruit(), declaree: Moteur.dureeARemplir(profil && profil.duree_seance_min, profil && profil.intention), priorites: Profil.prioritesDe(profil), catalogue: catalogueIndexe(),
              refusPaires: (construit && construit.historique && construit.historique.refusPaires) || [],
-             supersets: (construit && construit.entree ? construit.entree.supersets : (Profil.supersetsPourConstruire(profil) || {}).choix) || null,
-             refusStables: (construit && construit.entree ? construit.entree.refus_stables : (Profil.supersetsPourConstruire(profil) || { refus: [] }).refus),
+             supersets: construit && construit.entree ? construit.entree.supersets : Profil.supersetsPourConstruire(profil).choix,
+             refusStables: construit && construit.entree ? construit.entree.refus_stables : Profil.supersetsPourConstruire(profil).refus,
              structureDe: structureDuProgramme, parSerie: parSerieDeConstruction(), Generateur: Generateur, Moteur: Moteur };
   }
 
@@ -22505,7 +22484,7 @@
         lignes: changements.map(function (x) { return { texte: x.texte, retire: x.retire, libelle: x.retire ? 'Remettre' : 'Retirer' }; })
       } : null,
       // 23/12/2026 — « Enchaîner des exercices ? » : les paires du coach, les paires séparées, la raison facultative.
-      supersets: Generateur.lignesDesSupersets({ choix: c.entree.supersets, journal: c.supersetsJournal, cartes: c.routines, separees: c.entree.refus_stables,
+      supersets: Generateur.lignesDesSupersets({ choix: c.entree.supersets, paires: c.paires, cartes: c.routines, separees: c.entree.refus_stables,
         derniere: c.derniereSeparee || null, nommer: function (slug) { return nommer(slug); },
         // Les minutes dites : celles de la séance telle qu'affichée (après le raccourci), la MÊME estimation que la durée de la carte.
         gainDe: function (seance, a, b) {
@@ -22871,7 +22850,7 @@
     if (deja) entree.ecartes = ecartesALEcran();   // les refus déjà faits sur cet aperçu restent vrais quand il se reconstruit
     // 195 — la calisthénie a son propre gabarit : l'historique de barre ne l'assemble pas.
     var historique = habitudesDuProgramme(entree.objectif);
-    var rts = [], dits = { devant: [], explique: [] }, journalDesSupersets = [];
+    var rts = [], dits = { devant: [], explique: [] }, paires = [];
     // 23/12/2026 — moins de séances types que le nombre choisi : on construit le nombre choisi, sauf si la personne garde les siennes.
     var choisi = historique && Questionnaire.joursValides(profil && profil.seances_par_semaine) ? profil.seances_par_semaine : null;
     // 25/12/2026 — et quand le but a changé depuis : repartir de ses séances referait le programme de l'ancien but, alors que la feuille du but promet « je le construis pour ton nouveau but ».
@@ -22897,7 +22876,7 @@
     } else if (local.exercices.length) {
       var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
-      journalDesSupersets = batie.supersets || [];
+      paires = batie.paires;
       dits = Construction.annonces(catalogueIndexe(), entree, batie.faits, rts.length);
     }
     if (!rts.length) {
@@ -22914,7 +22893,7 @@
     if (!construit) {
       construit = { entree: entree, routines: rts, faites: [], dossier: null, erreur: '', enCours: false,
                     annonce: dits.devant, explication: dits.explique, neuf: {}, versCatalogue: false, historique: null, changements: [], ajouts: {}, reprises: {},
-                    supersetsJournal: journalDesSupersets, derniereSeparee: null };
+                    paires: paires, derniereSeparee: null };
     }
     construit.nombre = nombre;
     construit.essais = essais;

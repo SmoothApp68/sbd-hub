@@ -735,6 +735,9 @@
   // restent mieux servis que lui par rapport à leur plage, et jamais sous le repère. Un échange entier ou rien : jamais une
   // ancre, une priorité ni une série du socle, jamais une séance plus longue, jamais un rapport aggravé, jamais un autre muscle passé sous le repère.
   // `ctx` : celui d'`equilibrerLaSemaine`, plus `cibles` (`ciblesPour`). Modifie `rts` en place et le rend.
+  function sansSupersets(rt) {
+    return Object.assign({}, rt, { exercices: liste(rt.exercices).map(function (l) { return Object.assign({}, l, { groupe_superset: null }); }) });
+  }
   function servirLeRepereBas(rts, ctx) {
     var G = racine.THGenerateur, cat = ctx.catalogue, e = ctx.entree || {}, cibles = ctx.cibles.groupes, noms = Object.keys(cibles), serieMax = seriesMaxParLigne(e);
     var repere = function (g) { return Math.min(racine.THModele.PLANCHER_DE_SERIES, cibles[g].max); };
@@ -774,7 +777,8 @@
     var rend = function (l) { return Number(l.series) > SERIES_MIN ? 1 : Number(l.series); };
     // Un échange dans la séance `r` pour le groupe `g` : jusqu'à quatre séries rendues, puis une série de plus (ou une place). Rend `true` si la semaine y gagne.
     var essayer = function (g, r, avant) {
-      var rt = rts[r], duree = ctx.budgetS === null ? null : Math.max(ctx.budgetS, ctx.dureeDe(rt)), rapports = manqueDesRapports(rts, cat);
+      // 25/12/2026 — une paire que le coach a posée pour gagner du temps ne prive jamais une priorité de ses séries : pour un muscle choisi, la séance se mesure comme si rien n'était enchaîné.
+      var rt = rts[r], duree = ctx.budgetS === null ? null : Math.max(ctx.budgetS, ctx.dureeDe(choisi(g) && ctx.pairesDuCoach ? sansSupersets(rt) : rt)), rapports = manqueDesRapports(rts, cat);
       var tient = function () {
         var t = totaux(), vs = volumeDeLaSeance(rt, cat);
         return t[g] > avant[g] + 1e-9 && noms.every(function (h) { return t[h] <= Math.max(cibles[h].plafond, avant[h]) + 1e-9 && (manqueA(t, h) <= manqueA(avant, h) + 1e-9 || (choisi(g) && choisi(h) && t[h] >= (avant[h] < cibles[h].min ? repere(h) : cibles[h].min) - 1e-9)); }) &&

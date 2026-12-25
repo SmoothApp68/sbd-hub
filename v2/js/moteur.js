@@ -5894,6 +5894,15 @@
     return musclesDe(x.prim).concat(musclesDe(x.sec)).filter(function (m, i, tous) { return tous.indexOf(m) === i && deY.indexOf(m) >= 0; }).length;
   }
 
+  // 25/12/2026 — DEUX EXERCICES SE GÊNENT quand on les enchaîne : le même muscle principal, ou la même prise ou le même gainage à n'importe quel rôle de leur fiche (un curl puis des
+  // relevés de genoux suspendu : les mains lâchent avant les abdos). Un autre muscle aidant en commun ne l'interdit pas : il départage (`musclesPartages`).
+  var CE_QUI_TIENT = ['avant_bras', 'abdominaux', 'bas_du_dos'];
+  function seGenent(x, y) {
+    var tous = function (e) { return musclesDe(e.prim).concat(musclesDe(e.sec), musclesDe(e.stab)); };
+    return musclesDe(x.prim).some(function (m) { return musclesDe(y.prim).indexOf(m) >= 0; }) ||
+      CE_QUI_TIENT.some(function (m) { return tous(x).indexOf(m) >= 0 && tous(y).indexOf(m) >= 0; });
+  }
+
   // RACCOURCIR JUSQU'À LA CIBLE (§9.18), dans l'ordre, en recalculant à chaque
   // pas et en s'arrêtant dès que l'estimation tient. Rend `{ exercices,
   // journal, duree_s, tient }` : la structure (un exercice retiré ou mis à part
@@ -5909,9 +5918,10 @@
   // durée RÉELLE.
   // 23/12/2026 — `options.sansRepos` (le temps restant EN SÉANCE) : la séance est commencée, on ne regroupe pas d'exercices en superset et on ne
   // raccourcit aucun repos (étapes 4 et 5) ; on ne retire que des séries, puis une isolation redondante. Même fonction, aucune seconde règle.
-  // `options.sansSuperset` (23/12/2026) : l'étape 4 ne groupe rien — la personne a répondu à « Enchaîner des exercices ? » (Oui : seules les paires du générateur ; Non :
-  // aucune), les étapes 5 à 7 compensent alors le temps que le superset aurait gagné.
-  // `options.separation(a, b)` (facultatif, `Generateur.separationsDesPaires`) : vraie pour une paire que la personne a séparée ; l'étape 4 ne la groupe jamais.
+  // `options.sansSuperset` : l'étape 4 ne groupe rien — la personne ne veut pas de paire du coach, ou n'en reçoit pas (`Profil.supersetsPourConstruire`, choix 'non') ; les étapes 5
+  // à 7 compensent alors le temps que le superset aurait gagné.
+  // `options.separation(a, b)` (facultatif, `Generateur.separationsDesPaires`) : vraie pour une paire que le coach ne pose jamais (séparée par la personne, un mouvement en priorité).
+  // `options.opposes(a, b)` (facultatif, `Generateur.opposes`) : vraie pour deux muscles opposés ; l'étape 4 les groupe avant les autres.
   // `options.parSerie` (23/12/2026) : la MÊME durée que celle que l'écran vient de dire (`tempsParSerie`) ; sans elle, « tenir en 60 min » durait 72 vraies minutes.
   function raccourcirRoutine(structure, cibleMin, exemptes, options) {
     var sansRepos = !!(options && options.sansRepos), parSerie = (options && options.parSerie) || null;
@@ -5978,7 +5988,7 @@
     if (tient()) return fin();
 
     // 188-2 — L'ORDRE DE COMPRESSION (notre choix, inspiré d'Iversen 2021), aux étapes 4 à 7 :
-    //   4. grouper des exercices en supersets (deux isolations voisines, sans muscle en commun) ;
+    //   4. grouper des exercices en supersets (deux isolations voisines qui ne se gênent pas : `seGenent`) ;
     //   5. raccourcir les repos des isolations : à 90 s, puis à 60 s ;
     //   6. une série de moins aux exercices secondaires, JAMAIS sous 2 ;
     //   7. seulement ensuite, retirer une isolation redondante.
@@ -5986,21 +5996,22 @@
     var libre = function (e) { return !intouchable(e) && !estGrandMouvement(e); };
     var isolationLibre = function (e) { return libre(e) && estIsolation(e) && !enDuree(e) && e.tr > 0; };
 
-    // 4. les supersets : la paire de voisins qui économise le plus (le premier membre perd son repos).
+    // 4. les supersets, entre voisins : deux muscles opposés d'abord, puis la paire qui économise le plus (le premier membre perd son repos), puis celle qui partage le moins de
+    // muscles (25/12/2026 : élévation latérale + curl avant oiseau + élévation latérale, les trapèzes servent aux deux).
+    var opposes = options && typeof options.opposes === 'function' ? options.opposes : function () { return false; };
+    var ecartee = options && typeof options.separation === 'function' ? options.separation : function () { return false; };
     while (!sansRepos) {
       if (tient()) return fin();
       if (options && options.sansSuperset === true) break;
-      var paire = -1, gain = 0, communs = 0;
+      var paire = -1, rangDeLaPaire = null;
       for (var a = 0; a + 1 < r.length; a++) {
         var x = r[a], y = r[a + 1];
         if (!isolationLibre(x) || !isolationLibre(y)) continue;
         if (x.groupe !== null || y.groupe !== null || x.repos === null || x.repos === undefined) continue;
-        if (x.prim.some(function (m) { return y.prim.indexOf(m) >= 0; })) continue;
-        if (options && typeof options.separation === 'function' && options.separation(x.slug, y.slug)) continue;   // séparée par la personne
-        var g = x.tr * (x.repos - DUREE_PAR_DEFAUT.reposSuperset);
-        // 25/12/2026 — à temps gagné égal, la paire qui partage le moins de muscles : élévation latérale + curl avant oiseau + élévation latérale (les trapèzes servent aux deux).
-        var c = musclesPartages(x, y);
-        if (g > gain || (g === gain && paire >= 0 && c < communs)) { paire = a; gain = g; communs = c; }
+        if (seGenent(x, y) || ecartee(x.slug, y.slug)) continue;
+        var gain = x.tr * (x.repos - DUREE_PAR_DEFAUT.reposSuperset);
+        var rang = [opposes(x.slug, y.slug) ? 0 : 1, -gain, musclesPartages(x, y)];
+        if (gain > 0 && avantDans(rang, rangDeLaPaire)) { paire = a; rangDeLaPaire = rang; }
       }
       if (paire < 0) break;
       var numeros = r.map(function (e) { return Number(e.groupe) || 0; });

@@ -182,7 +182,7 @@ describe('l’écran : ce qui lit la mesure, et ce qui garde l’estimation gén
       expect([o, dire(o, 'r1') !== null]).toEqual([o, !!Mo.specialiteDe(o).programme.volume]);
     });
     expect(dire('muscle', 'ailleurs')).toBeNull();
-    expect(Object.keys(bacS('force')("optionsDeLaCoupe(semaineDeLaCoupe('r1', S, CAT), [], [], CAT)")).sort()).toEqual(['degat', 'noter', 'parSerie', 'sansSuperset', 'separation']);
+    expect(Object.keys(bacS('force')("optionsDeLaCoupe(semaineDeLaCoupe('r1', S, CAT), [], [], CAT)")).sort()).toEqual(['degat', 'noter', 'opposes', 'parSerie', 'sansSuperset', 'separation']);
     const enRoute = (f) => bacS('force')("optionsDeLaCoupe(semaineDeLaCoupe('r1', S, CAT), " + f + ", [], CAT).degat(0, 3)");
     expect([enRoute('null'), enRoute("[{ slug: 'mollets', n: 1 }]")]).toEqual([1, 0]);
     expect(bacS('force')("JSON.stringify(optionsDeLaCoupe(semaineDeLaCoupe('ailleurs', S, CAT), [], [], CAT))")).toBe('{"parSerie":95,"sansSuperset":false}');

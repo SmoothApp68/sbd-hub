@@ -81,18 +81,17 @@ describe('associer — « Oui », « Non » et les paires séparées', () => {
 describe('lignesDesSupersets — les phrases du bloc de l\'aperçu', () => {
   const nommer = (s) => ({ [CURL]: 'Curl biceps haltère', [EXT]: 'Extension triceps poulie haute' }[s] || s);
   const e = base('associer-sans-manque-de-temps', { supersets: 'oui' });
-  const s = G.associer(e);
+  const s = G.associer(e), paires = G.pairesDuCoach(s.routines);
   test('une ligne par paire, avec ses minutes et « Les séparer »', () => {
-    const v = G.lignesDesSupersets({ choix: 'oui', journal: s.journal, cartes: s.routines, separees: [], derniere: null, nommer });
+    const v = G.lignesDesSupersets({ choix: 'oui', paires, cartes: s.routines, separees: [], derniere: null, nommer });
     expect(v.titre).toBe('Enchaîner des exercices · 2');
-    expect(v.lignes[1].texte).toMatch(/Curl biceps haltère et extension triceps poulie haute en superset dans Haut : ≈ \d+ min de moins\./);
-    // les minutes de la séance affichée (arrondies vers le bas), pas celles du journal ; sous la minute, on ne les dit pas
-    expect(G.lignesDesSupersets({ choix: 'oui', journal: s.journal, cartes: s.routines, separees: [], derniere: null, nommer, gainDe: () => 150 }).lignes[1].texte).toMatch(/: ≈ 2 min de moins\.$/);
-    expect(G.lignesDesSupersets({ choix: 'oui', journal: s.journal, cartes: s.routines, separees: [], derniere: null, nommer, gainDe: () => 20 }).lignes[1].texte).toMatch(/dans Haut\.$/);
+    // les minutes de la séance affichée (arrondies vers le bas) ; sous la minute, ou sans elles, on ne les dit pas
+    expect(G.lignesDesSupersets({ choix: 'oui', paires, cartes: s.routines, separees: [], derniere: null, nommer, gainDe: () => 150 }).lignes[1].texte).toMatch(/: ≈ 2 min de moins\.$/);
+    expect(G.lignesDesSupersets({ choix: 'oui', paires, cartes: s.routines, separees: [], derniere: null, nommer, gainDe: () => 20 }).lignes[1].texte).toMatch(/dans Haut\.$/);
     expect(v.lignes[1].boutons).toEqual([{ cle: 'separer:Haut:' + CURL + ':' + EXT, libelle: 'Les séparer' }]);
   });
   test('la raison est facultative : deux puces juste après un geste, puis « Remettre »', () => {
-    const v = G.lignesDesSupersets({ choix: 'oui', journal: [], cartes: s.routines, separees: [[CURL, EXT, 'trop_loin']], derniere: [CURL, EXT], nommer });
+    const v = G.lignesDesSupersets({ choix: 'oui', paires: [], cartes: s.routines, separees: [[CURL, EXT, 'trop_loin']], derniere: [CURL, EXT], nommer });
     expect(v.lignes.map((l) => l.texte)).toEqual([
       expect.stringMatching(/^Il ne reste aucune paire dans tes séances\. Celles qui demandent les mêmes types de matériel/),
       'Curl biceps haltère et extension triceps poulie haute : séparés. Pourquoi ? C’est facultatif.',
@@ -102,18 +101,28 @@ describe('lignesDesSupersets — les phrases du bloc de l\'aperçu', () => {
   });
   test('une paire que la personne fait déjà est dans sa séance : on ne dit pas « aucune paire » à côté d’elle', () => {
     const cartes = [{ nom: 'Haut', exercices: [{ exercise_slug: CURL, groupe_superset: 1, superset_habituel: { n: 8, m: 8 } }, { exercise_slug: EXT, groupe_superset: 1, superset_habituel: { n: 8, m: 8 } }] }];
-    const v = G.lignesDesSupersets({ choix: 'oui', journal: [], cartes, separees: [], derniere: null, nommer });
+    const v = G.lignesDesSupersets({ choix: 'oui', paires: [], cartes, separees: [], derniere: null, nommer });
     expect(v.lignes[0].texte).toBe('Je garde les paires que tu fais déjà. Je n’en ai pas d’autre à te proposer.');
   });
-  test('rien à dire sans « Oui » (les paires du manque de temps sont dans « Ce que j’ai changé »)', () => {
-    expect(G.lignesDesSupersets({ choix: 'non', journal: s.journal, cartes: s.routines, separees: [[CURL, EXT]], derniere: null, nommer })).toBeNull();
-    expect(G.lignesDesSupersets({ choix: null, journal: s.journal, cartes: s.routines, separees: [], derniere: null, nommer })).toBeNull();
-    expect(G.lignesDesSupersets({ choix: null, journal: [], cartes: [], separees: [], derniere: null, nommer })).toBeNull();
+  test('⚠️ DISCRIMINANT (25/12/2026) — sans réponse, les paires du coach se disent et se séparent aussi ; « Non », ou rien d\'enchaîné : rien', () => {
+    const v = G.lignesDesSupersets({ choix: null, paires, cartes: s.routines, separees: [], derniere: null, nommer });
+    expect(v.lignes.map((l) => l.boutons[0].libelle)).toEqual(['Les séparer', 'Les séparer']);
+    expect(G.lignesDesSupersets({ choix: 'non', paires, cartes: s.routines, separees: [[CURL, EXT]], derniere: null, nommer })).toBeNull();
+    expect(G.lignesDesSupersets({ choix: null, paires: [], cartes: [], separees: [], derniere: null, nommer })).toBeNull();
+  });
+  test('séparer puis remettre, sur les séances affichées : la paire se défait et se refait telle quelle, l\'autre et les retouches ne bougent pas', () => {
+    const cartes = copie(s.routines);
+    cartes[0].exercices[0].series = 9;                                   // une retouche de la personne
+    const separee = G.accorderAuxSeparations(cartes, paires, G.separationsDesPaires(DONNEES.catalogue, [[EXT, CURL]]));
+    expect(groupes({ routines: separee })).toEqual([TRACT + ':1', DEV + ':1']);
+    expect(separee[0].exercices[0].series).toBe(9);
+    const remise = G.accorderAuxSeparations(separee, paires, G.separationsDesPaires(DONNEES.catalogue, []));
+    expect(remise).toEqual(cartes);
   });
   test('une paire retouchée depuis (plus contiguë) ne se dit pas', () => {
     const cartes = copie(s.routines);
     cartes[0].exercices.forEach((x) => { if (x.exercise_slug === EXT) x.groupe_superset = null; });
-    const v = G.lignesDesSupersets({ choix: 'oui', journal: s.journal, cartes, separees: [], derniere: null, nommer });
+    const v = G.lignesDesSupersets({ choix: 'oui', paires, cartes, separees: [], derniere: null, nommer });
     expect(v.titre).toBe('Enchaîner des exercices · 1');
   });
 });
@@ -143,12 +152,16 @@ describe('profil — `profiles.supersets`', () => {
     expect(b.refus).toEqual([['y', 'x', 'pas_envie']]);
     expect(Profil.sansPaireSeparee({ supersets: b }, 'x', 'y').refus).toEqual([]);
   });
-  test('la construction ne lit le choix que pour un but qui a la question et jamais pour un débutant', () => {
-    const s = { choix: 'oui', refus: [] };
-    expect(Profil.supersetsPourConstruire({ objectif: 'muscle', anciennete: '1_a_3_ans', supersets: s })).toEqual(s);
-    expect(Profil.supersetsPourConstruire({ objectif: 'muscle', anciennete: 'moins_1_an', supersets: s })).toBeNull();
-    expect(Profil.supersetsPourConstruire({ objectif: 'forme', anciennete: '3_a_5_ans', supersets: s })).toBeNull();
-    expect(Profil.supersetsPourConstruire({ objectif: 'muscle', anciennete: '3_a_5_ans' })).toBeNull();
+  test('⚠️ DISCRIMINANT (25/12/2026) — le droit d\'enchaîner : une seule lecture, qui dit « non » au débutant, à 65 ans et plus sans « Oui », et à qui a dit « Non »', () => {
+    const refus = [['a', 'b']], jour = new Date('2026-12-25'), ne = { jeune: '1992-05-01', age: '1955-05-01' };
+    const lire = (choix, x) => Profil.supersetsPourConstruire(Object.assign({ objectif: 'muscle', anciennete: '1_a_3_ans', date_naissance: ne.jeune },
+      choix ? { supersets: { choix, refus } } : {}, x), jour);
+    expect([lire('oui'), lire('non'), lire(null)]).toEqual([{ choix: 'oui', refus }, { choix: 'non', refus }, { choix: null, refus: [] }]);
+    ['oui', 'non', null].forEach((c) => expect(lire(c, { anciennete: 'moins_1_an' }).choix).toBe('non'));
+    expect([lire('oui', { date_naissance: ne.age }).choix, lire(null, { date_naissance: ne.age }).choix]).toEqual(['oui', 'non']);
+    expect(lire(null, { date_naissance: null }).choix).toBeNull();   // pas de date : rien de deviné
+    // Un but sans la question : « Non » vaut toujours, un vieux « Oui » ne fait pas enchaîner sans manque de temps.
+    expect([lire('oui', { objectif: 'forme' }).choix, lire('non', { objectif: 'forme' }).choix]).toEqual([null, 'non']);
   });
 });
 
@@ -161,6 +174,8 @@ describe('THReco — supersets et dégressive', () => {
     expect(Reco.vue('supersets', { objectif: 'muscle', anciennete: '3_a_5_ans', temps: 'max' }, null, {}).cles).toEqual(['oui']);
     expect(Reco.vue('supersets', { objectif: 'muscle', anciennete: '3_a_5_ans', temps: 'marge' }, null, {})).toBeNull();
     expect(Reco.vue('supersets', { objectif: 'muscle', anciennete: '3_a_5_ans' }, null, {})).toBeNull();
+    // 25/12/2026 : aucune étude lue à 65 ans et plus, pas de conseil.
+    expect(Reco.vue('supersets', { objectif: 'muscle', anciennete: '3_a_5_ans', temps: 'max', date_naissance: '1955-05-01' }, null, { aujourdhui: new Date('2026-12-25') })).toBeNull();
   });
   test('la reco cite une étude lue : auteurs, année, effectif ; aucun chiffre qui n\'est pas dans la source', () => {
     ['reco.supersets.temps', 'reco.degressive.temps'].forEach((k) => {
@@ -185,7 +200,7 @@ describe('THReco — supersets et dégressive', () => {
 });
 
 describe('le raccourci de temps après une réponse', () => {
-  test('`raccourcirRoutine` ne groupe aucune paire quand la personne a répondu (les autres étapes compensent) ; sans réponse, comme avant', () => {
+  test('`raccourcirRoutine` ne groupe aucune paire avec `sansSuperset` (les autres étapes compensent)', () => {
     const structure = base('associer-haut').structures[0];
     const sans = Moteur.raccourcirRoutine(structure, 40, [], { sansSuperset: true });
     const avec = Moteur.raccourcirRoutine(structure, 40, []);
@@ -200,9 +215,9 @@ describe('« J’ai peu de temps » lit la réponse (CTD-2, 23/12/2026)', () => 
   const vm = require('vm');
   const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
   const corps = APP.match(/^  function optionsDeLaCoupe\b[\s\S]*?^  }/m)[0];
-  const paires = (supersets) => {
+  const paires = (supersets, plus) => {
     const e = base('associer-haut');
-    const ctx = { racine: {}, Profil, Generateur: G, profil: { supersets }, parSerieDeLaPersonne: () => null, INDEX: e.catalogue };
+    const ctx = { racine: {}, Profil, Generateur: G, profil: Object.assign({ objectif: 'muscle', anciennete: '1_a_3_ans', supersets }, plus), parSerieDeLaPersonne: () => null, INDEX: e.catalogue };
     vm.createContext(ctx);
     vm.runInContext(corps, ctx);
     return Moteur.raccourcirRoutine(e.structures[0], 40, [], vm.runInContext('optionsDeLaCoupe(null, null, [], INDEX)', ctx))
@@ -214,6 +229,8 @@ describe('« J’ai peu de temps » lit la réponse (CTD-2, 23/12/2026)', () => 
     expect(paires({ choix: 'non', refus: [] })).toEqual([]);
     expect(paires({ choix: 'oui', refus: [] })).toEqual(avant);
     expect(paires({ choix: 'oui', refus: [[avant[0][1], avant[0][0]]] })).not.toContainEqual(avant[0]);
+    expect(paires(null, { anciennete: 'moins_1_an' })).toEqual([]);      // 25/12/2026 : le débutant, et 65 ans et plus sans « Oui »
+    expect(paires(null, { date_naissance: '1950-01-01' })).toEqual([]);
   });
 });
 

@@ -1,7 +1,7 @@
 // v2/js/construction.js — la chaîne de construction d'un programme, côté PUR.
 //
 // Extraite d'app.js (PR 1 « création de programme », 11/12/2026) : la chaîne
-//   fondreLesVoisins(raccourcirLeProgramme(fondreLesVoisins(Generateur.generer(catalogue, entree))))
+//   enchainerPuisRaccourcir(fondreLesVoisins(Generateur.generer(catalogue, entree)))
 // était écrite trois fois. Elle l'est ici UNE fois (`construireLeProgramme`) ; app.js l'appelle.
 // Aucun DOM, aucun réseau, aucune écriture. Les dépendances qui vivaient dans l'IIFE d'app.js passent en paramètre :
 //   ctx = { cible, declaree, priorites, catalogue, refusPaires, structureDe }
@@ -10,7 +10,7 @@
 //     priorites   — `Profil.prioritesDe(profil)`
 //     catalogue   — le catalogue indexé { slug : fiche }
 //     refusPaires — les paires que la personne a séparées ([séance, slug, slug])
-//     supersets, refusStables — le choix (« oui », « non », `null`) et les paires séparées de `profiles.supersets` ([slug, slug, raison?])
+//     supersets, refusStables — le droit d'enchaîner (« oui », « non », `null`) et les paires séparées, `Profil.supersetsPourConstruire` ([slug, slug, raison?])
 //     structureDe — rt → la structure de la séance TELLE QU'ELLE SERA CRÉÉE (les repos de `routineDeduite` ; avec une limite de temps, les chauffes du coach)
 //     parSerie    — le temps par série mesuré sur la personne (lu par l’app), seulement avec une limite de temps ; `null` : la valeur par défaut
 //   `ctx.Generateur` et `ctx.Moteur` (facultatifs) : les modules que l'app tient ; à défaut, les globaux `THGenerateur` / `THMoteur`.
@@ -44,21 +44,34 @@
   //
   // 66D : une ligne garde son `groupe_superset` ; une paire dont le raccourci retire un membre redevient une série
   // classique (§5 quater.5).
-  function grouperLesPaires(rt, ctx) {
-    var G = ctx.Generateur || racine.THGenerateur, separation = G.separationsDesPaires(ctx.catalogue, ctx.refusStables);
+  // Les deux places que la table a prévues pour s'enchaîner (`paire`, un seul banc).
+  function grouperLesPaires(rt, ctx, ecartee) {
     var ex = rt.exercices, groupes = ex.map(function (l) { return Number(l.groupe_superset) || 0; }), n = Math.max.apply(null, groupes.concat([0]));
     var sortie = ex.map(function (l) { return Object.assign({}, l); });
     for (var i = 0; i + 1 < sortie.length; i++) {
       var a = sortie[i], b = sortie[i + 1];
-      if (!a.paire || a.paire !== b.paire || a.groupe_superset || b.groupe_superset) continue;
-      if (separee(ctx, rt.nom, a.exercise_slug, b.exercise_slug) || separation(a.exercise_slug, b.exercise_slug)) continue;
+      if (!a.paire || a.paire !== b.paire || a.groupe_superset || b.groupe_superset || ecartee(a.exercise_slug, b.exercise_slug)) continue;
       a.groupe_superset = b.groupe_superset = ++n;
     }
-    return Object.assign({}, rt, { exercices: G.sansPaireInterdite(ctx.catalogue, sortie) });
+    return Object.assign({}, rt, { exercices: (ctx.Generateur || racine.THGenerateur).sansPaireInterdite(ctx.catalogue, sortie) });
   }
-  // 266 — une paire que la personne a séparée (« Les séparer », `refusPaires`) ne se regroupe jamais en silence.
-  function separee(ctx, nom, x, y) {
-    return liste(ctx.refusPaires).some(function (p) { return p[0] === nom && ((p[1] === x && p[2] === y) || (p[1] === y && p[2] === x)); });
+  // Les paires que le coach ne pose pas dans CETTE séance : les séparées et les mouvements en priorité (`Generateur.separationsDesPaires`), et une paire habituelle que la personne
+  // a séparée (266, `refusPaires`).
+  function pairesEcartees(ctx, nom) {
+    var separation = (ctx.Generateur || racine.THGenerateur).separationsDesPaires(ctx.catalogue, ctx.refusStables, ctx.priorites);
+    return function (x, y) {
+      return !!separation(x, y) || liste(ctx.refusPaires).some(function (p) { return p[0] === nom && ((p[1] === x && p[2] === y) || (p[1] === y && p[2] === x)); });
+    };
+  }
+  // Un superset, c'est au moins deux lignes qui se suivent : un exercice resté seul dans son groupe (son partenaire est parti, ou a changé de place) redevient une série classique.
+  function sansOrphelin(lignes) {
+    return lignes.map(function (l, k) {
+      var g = l.groupe_superset, voisin = function (x) { return !!x && x.groupe_superset === g; };
+      if (g === null || g === undefined || voisin(lignes[k - 1]) || voisin(lignes[k + 1])) return l;
+      var n = Object.assign({}, l, { groupe_superset: null });
+      delete n.superset_habituel;
+      return n;
+    });
   }
   // Les zones en priorité dont cet exercice porte un muscle principal.
   function zonesPrioritaires(ctx, slug) {
@@ -88,18 +101,18 @@
       var equilibre = rt.exercices.filter(function (l) { return l.motif === 'forme_equilibre'; }).map(function (l) { return l.exercise_slug; });
       var exemptes = Generateur.exemptsDesPriorites(
         rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue).concat(equilibre);
-      // 23/12/2026 — le temps manque et la personne n'a pas répondu à « Enchaîner des exercices ? » : les deux places que la table a prévues pour s'enchaîner (`paire`, un seul
-      // banc) se groupent AVANT toute coupe. Une réponse : le raccourci ne groupe rien (Oui : les seules paires d'`associer` ; Non : aucune).
-      var repondu = ctx.supersets === 'oui' || ctx.supersets === 'non';
-      if (!repondu && Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) > cible * 60) rt = grouperLesPaires(rt, ctx);
+      // 23/12/2026 — le temps manque : les deux places que la table a prévues pour s'enchaîner se groupent AVANT toute coupe. « Non » : le raccourci ne groupe rien.
+      var ferme = ctx.supersets === 'non', ecartee = pairesEcartees(ctx, rt.nom);
+      if (!ferme && Moteur.dureeEstimee(ctx.structureDe(rt), ctx.parSerie) > cible * 60) rt = grouperLesPaires(rt, ctx, ecartee);
+      var options = { sansSuperset: ferme, parSerie: ctx.parSerie, separation: ecartee, opposes: function (x, y) { return Generateur.opposes(x, y, ctx.catalogue); } };
       semaine[rang] = racine.THModele.copieProfonde(rt);
       var r = Moteur.raccourcirRoutine(ctx.structureDe(rt), cible, exemptes,
-        Object.assign({ sansSuperset: repondu, parSerie: ctx.parSerie }, racine.THCibles.gardienDeLaSemaine(semaine, rang, ctx.catalogue, exemptes)));
+        Object.assign({}, options, racine.THCibles.gardienDeLaSemaine(semaine, rang, ctx.catalogue, exemptes)));
       // 23/12/2026 — LA DURÉE MAXIMUM GAGNE : la coupe a tout pris ailleurs et la séance déborde encore. Elle reprend alors les séries des
       // priorités (mêmes planchers), sur ce qui reste, et l'aperçu le dit (`phraseDesPriorites`).
       if (!r.tient && exemptes.length > equilibre.length) {
         var encore = Moteur.raccourcirRoutine(r.exercices, cible, equilibre,
-          Object.assign({ sansSuperset: repondu, parSerie: ctx.parSerie }, racine.THCibles.gardienDeLaSemaine(semaine, rang, ctx.catalogue, equilibre)));
+          Object.assign({}, options, racine.THCibles.gardienDeLaSemaine(semaine, rang, ctx.catalogue, equilibre)));
         if (ctx.coupees) rt.exercices.forEach(function (l, j) {
           if (exemptes.indexOf(l.exercise_slug) < 0 || !encore.exercices[j] || encore.exercices[j].tr >= r.exercices[j].tr) return;
           zonesPrioritaires(ctx, l.exercise_slug).forEach(function (z) { ctx.coupees[z] = true; });
@@ -121,29 +134,30 @@
         }
         // 188-2 — les deux premiers pas de la compression : un superset de plus, un repos d'isolation raccourci.
         r.journal.forEach(function (t) {
-          if (t.quoi === 'superset' && (t.i === j || t.j === j) && !separee(ctx, rt.nom, t.slug, t.avec)) nl.groupe_superset = groupesNeufs[t.groupe];
+          if (t.quoi === 'superset' && (t.i === j || t.j === j)) nl.groupe_superset = groupesNeufs[t.groupe];
           if (t.quoi === 'repos' && t.i === j) nl.repos_raccourci_s = t.apres;
         });
         if (tr > 0) lignes.push(nl);
       });
-      var membres = {};
-      lignes.forEach(function (l) {
-        if (l.groupe_superset !== null && l.groupe_superset !== undefined) membres[l.groupe_superset] = (membres[l.groupe_superset] || 0) + 1;
-      });
-      lignes = lignes.map(function (l) {
-        var g = l.groupe_superset;
-        if (!(g !== null && g !== undefined && membres[g] < 2)) return l;
-        var n = Object.assign({}, l, { groupe_superset: null });
-        delete n.superset_habituel;      // 266 : un membre retiré par le raccourci, l'autre redevient une série classique
-        return n;
-      });
+      lignes = sansOrphelin(lignes);
       return Object.assign({ nom: rt.nom, exercices: lignes }, rt.hybride ? { hybride: rt.hybride } : {});
     });
   }
 
-  // La fin de la chaîne (fondre → raccourcir → fondre), pour des routines déjà assemblées (voie historique : `associer`).
-  function raccourcirEtFondre(routines, ctx) {
+  // 25/12/2026 — LES PAIRES DU COACH, PUIS LA COUPE : une seule chaîne pour un programme neuf et pour celui d'un historique. Les muscles opposés d'abord (`Generateur.associer` :
+  // « Oui », dans toutes les séances ; pas de réponse, tant que la séance dépasse), puis le raccourci, qui enchaîne deux petits exercices sans rapport s'il manque encore du temps
+  // (`Moteur.raccourcirRoutine`, étape 4). « Non » (un débutant et 65 ans et plus sans « Oui » compris : `Profil.supersetsPourConstruire`) : aucune paire. Une table déjà bâtie
+  // en supersets (la calisthénie) garde les siens. Rend les routines.
+  function enchainerPuisRaccourcir(routines, ctx) {
+    var G = ctx.Generateur || racine.THGenerateur;
+    if (!dejaEnSupersets(routines)) {
+      routines = fondreLesVoisins(G.associer({ routines: routines, structures: routines.map(ctx.structureDe), cible_min: ctx.cible, parSerie: ctx.parSerie, catalogue: ctx.catalogue,
+        refus_paires: ctx.refusPaires, supersets: ctx.supersets, refus_stables: ctx.refusStables, priorites: ctx.priorites }).routines);
+    }
     return fondreLesVoisins(raccourcirLeProgramme(routines, ctx));
+  }
+  function dejaEnSupersets(routines) {
+    return routines.some(function (rt) { return rt.exercices.some(function (l) { return l.groupe_superset !== null && l.groupe_superset !== undefined && !l.superset_habituel; }); });
   }
 
   // LA chaîne du gabarit : générer la semaine, régler son volume (`THCibles`, selon `programme.volume` de la spécialité), servir les priorités, fondre, raccourcir, fondre.
@@ -190,24 +204,17 @@
       routines = enPlus.routines;
     }
     routines = fondreLesVoisins(routines);
-    // 23/12/2026 — « Enchaîner des exercices ? » = Oui : le coach propose des paires sur les séances bâties (priorités servies), AVANT le raccourci (comme la voie historique).
-    var journalDesSupersets = [];
-    if (e.supersets === 'oui') {
-      var assoc = Generateur.associer({ routines: routines, structures: routines.map(ctx.structureDe), cible_min: null, catalogue: catalogue,
-        supersets: 'oui', refus_stables: ctx.refusStables || [], parSerie: ctx.parSerie });
-      routines = fondreLesVoisins(assoc.routines);
-      journalDesSupersets = assoc.journal;
-    }
-    var avantCoupe = routines;
+    var avantCoupe = routines, natifs = dejaEnSupersets(routines);
     var coupees = {};
-    var finie = fondreLesVoisins(raccourcirLeProgramme(routines, Object.assign({}, ctx, { coupees: coupees })));
+    var finie = enchainerPuisRaccourcir(routines, Object.assign({}, ctx, { coupees: coupees }));
     if (Object.keys(coupees).length) faits = Object.assign({}, faits, { priorites: Object.assign({ servies: {}, manques: [] }, faits && faits.priorites, { coupees: Object.keys(coupees), minutes: cible }) });
     var regard = { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60,
-      dureeDe: dureeDe,
+      dureeDe: dureeDe, pairesDuCoach: !natifs,
       exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
     finie = Cibles.equilibrerLaSemaine(finie, regard);
     if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
     finie = Cibles.ordonnerLesSeances(finie, regard);
+    finie = finie.map(function (rt) { return Object.assign({}, rt, { exercices: sansOrphelin(rt.exercices) }); });
     s.manques.forEach(function (x) { if (x.cause === 'plein') x.series = Cibles.seriesDirectes(finie, x.zone, catalogue); });
     // Une zone que la suite a fini par servir (repère bas) a reçu des séries : rien à dire.
     if (faits && faits.priorites) faits.priorites.manques = faits.priorites.manques.filter(function (x) {
@@ -229,7 +236,7 @@
     if (absentes.length) faits = Object.assign({}, faits, { isolations: { absentes: absentes, minutes: aRemplir } });
     var plein = reglageSansEffet(finie, cibles, aRemplir, catalogue, entree, ctx);
     if (plein) faits = Object.assign({}, faits, { reglage: plein });
-    return { routines: finie, faits: faits, supersets: journalDesSupersets };
+    return { routines: finie, faits: faits, paires: natifs ? [] : Generateur.pairesDuCoach(finie) };
   }
   // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
   // partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit AVEC l'exercice, moins celui d'avant :
@@ -352,22 +359,19 @@
     liste(seances).forEach(function (x) { if (!pire || x.sec > pire.sec) pire = x; });
     if (!pire || Math.round(pire.sec / 60) <= cible) return null;
     var r = remede, quoi = !r ? '' : r.cle === 'minutes' ? ' Avec ' + enMin(r.valeur) + ' par séance, tout tient : règle-le dans Profil › Mon coach, puis refais ton programme.'
-      : ' Avec ' + (r.cle === 'seance' ? r.valeur + ' séances par semaine' : 'des exercices enchaînés (supersets)') + ', tout tient en ' + enMin(cible) + ' : ça se choisit dans « Refaire mon programme ».';
+      : ' Avec ' + r.valeur + ' séances par semaine, tout tient en ' + enMin(cible) + ' : ça se choisit dans « Refaire mon programme ».';
     return 'Tu as dit ' + enMin(cible) + ' au maximum, mais ' + pire.nom + ' prend environ ' + enMin(pire.sec / 60) +
       ', échauffements compris. Je n\u2019ai pas coupé plus : je garde les grands mouvements et un exercice par muscle.' + quoi;
   }
   // 24/12/2026 — CE QUI FERAIT TENIR LA LIMITE, vérifié en reconstruisant, comme `repereBas` et `reglageSansEffet` : un remède qui ne suffit pas ne se dit pas. D'abord ce qui
-  // garde sa limite : enchaîner des exercices (un but dont la fiche porte la question, jamais à un débutant ni à qui a répondu), puis une séance de plus ; sinon, la première
-  // durée du Profil où tout tient. Rend les ESSAIS dans cet ordre, `[{ remede: { cle: 'supersets' | 'seance' | 'minutes', valeur }, tient }]` : `tient()` construit UN programme,
+  // garde sa limite : une séance de plus ; sinon, la première durée du Profil où tout tient. Enchaîner des exercices n'en est pas un (25/12/2026) : quand le temps manque, le coach
+  // a déjà posé toutes les paires permises. Rend les ESSAIS dans cet ordre, `[{ remede: { cle: 'seance' | 'minutes', valeur }, tient }]` : `tient()` construit UN programme,
   // le premier qui tient est le remède. L'aperçu les joue un par un, entre deux dessins : il ne fige pas.
   function remedesAEssayer(catalogue, entree, ctx) {
     var jours = Number(entree.jours) + 1, batir = function (e, c) {
       return construireLeProgramme(catalogue, Object.assign({}, entree, e), Object.assign({}, ctx, c));
     };
     var essais = [];
-    if (!entree.supersets && racine.THModele.specialiteDe(entree.objectif).supersetsAuProgramme && !racine.THProfil.estDebutant(entree)) {
-      essais.push({ remede: { cle: 'supersets', valeur: null }, tient: function () { return tientEn(batir({ supersets: 'oui' }, { supersets: 'oui' }), ctx.cible, ctx); } });
-    }
     if (jours <= 6) essais.push({ remede: { cle: 'seance', valeur: jours }, tient: function () { return tientEn(batir({ jours: jours }, {}), ctx.cible, ctx); } });
     return essais.concat(dureesAEssayer(function (n) { return batir({}, { cible: n, declaree: n }); }, ctx));
   }
@@ -623,7 +627,7 @@
 
     // I313 — jamais de superset sur le squat ni le développé couché (les autres paires : V7 à V10 existants).
     routines.forEach(function (rt) { liste(rt.exercices).forEach(function (l) {
-      if (l.groupe_superset !== null && l.groupe_superset !== undefined && (l.motif === 'squat' || l.motif === 'couche'))
+      if (l.groupe_superset !== null && l.groupe_superset !== undefined && G.PLACES_SEULES.indexOf(l.motif) >= 0)
         pousse('I313', 'bloquant', 'S', l.exercise_slug + ' est en superset.', { routine: rt.nom });
     }); });
 
@@ -668,7 +672,7 @@
   var api = {
     fondreLesVoisins: fondreLesVoisins,
     raccourcirLeProgramme: raccourcirLeProgramme,
-    raccourcirEtFondre: raccourcirEtFondre,
+    enchainerPuisRaccourcir: enchainerPuisRaccourcir,
     construireLeProgramme: construireLeProgramme,
     comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, remedesAEssayer: remedesAEssayer, dureesAEssayer: dureesAEssayer, phraseDesPriorites: phraseDesPriorites, phrasesDesPrioritesAvecHistorique: phrasesDesPrioritesAvecHistorique, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
     volumeDe: volumeDe,

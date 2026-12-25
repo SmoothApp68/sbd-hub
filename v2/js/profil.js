@@ -1635,12 +1635,16 @@
     var cle = clePaire(a, b);
     return supersetsValides({ choix: s.choix, refus: s.refus.filter(function (p) { return clePaire(p[0], p[1]) !== cle; }) });
   }
-  // Ce que la construction du programme lit des supersets pour CE profil : le choix et les paires séparées, seulement si la fiche du but porte
-  // la question (`supersetsAuProgramme`) et si la personne n'est pas débutante (la question ne lui est pas posée, un vieux « oui » ne vaut rien).
-  function supersetsPourConstruire(profil) {
-    var p = profil || {}, s = supersetsDe(p);
-    if (!s || estDebutant(p)) return null;
-    return racine.THModele.specialiteDe(objectifPourConstruire(p)).supersetsAuProgramme ? s : null;
+  // 25/12/2026 — LE DROIT D'ENCHAÎNER, UNE lecture pour tout ce que le coach enchaîne de lui-même (le programme construit, « J'ai peu de temps », la carte des séances
+  // écourtées) : `{ choix, refus }`, toujours. `refus` : les paires séparées. `choix` :
+  //   'oui' : elle veut des paires ; 'non' : le coach n'en pose aucune ; `null` : pas répondu, il enchaîne seulement quand le temps manque.
+  // « Non » vaut pour tous les buts. Un débutant : 'non' (la question ne lui est pas posée, un vieux « oui » ne vaut rien). À 65 ans et plus : 'non' tant qu'elle n'a pas
+  // dit « Oui » (aucune étude lue à cet âge). Un « oui » donné pour un autre but, quand la fiche du but ne porte pas la question (`supersetsAuProgramme`) : `null`.
+  function supersetsPourConstruire(profil, aujourdhui) {
+    var p = profil || {}, s = supersetsDe(p) || { choix: null, refus: [] };
+    var ferme = s.choix === 'non' || estDebutant(p) || (s.choix !== 'oui' && plus65DuProfil(p, aujourdhui || new Date()) === true);
+    var ouvert = s.choix === 'oui' && !!racine.THModele.specialiteDe(objectifPourConstruire(p)).supersetsAuProgramme;
+    return { choix: ferme ? 'non' : ouvert ? 'oui' : null, refus: s.refus };
   }
   var FORMAT_DE_CLE = /^[a-z0-9_]{1,40}$/;
   function formatDe(profil) { var v = profil && profil.format_semaine; return typeof v === 'string' && FORMAT_DE_CLE.test(v) ? v : null; }

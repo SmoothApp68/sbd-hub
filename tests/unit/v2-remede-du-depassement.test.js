@@ -20,7 +20,7 @@ const ctx = (e, cible) => ({ cible, declaree: cible, priorites: e.priorites, sup
 const entree = (x) => Object.assign({ materiel: 'salle_complete', anciennete: '3_a_5_ans', plus65: null, faits: {}, priorites: [], menager: [], ecartes: [], reglage: 'standard',
   sexe: 'homme', supersets: null, refus_stables: [] }, x);
 const plusLongue = (e, cible) => Math.max(...C.construireLeProgramme(cat, e, ctx(e, cible)).map((rt) => Math.round(Mo.dureeEstimee(structureDe(rt)) / 60)));
-const applique = (e, cible, r) => plusLongue(Object.assign({}, e, r.cle === 'seance' ? { jours: r.valeur } : r.cle === 'supersets' ? { supersets: 'oui' } : {}), r.cle === 'minutes' ? r.valeur : cible)
+const applique = (e, cible, r) => plusLongue(Object.assign({}, e, r.cle === 'seance' ? { jours: r.valeur } : {}), r.cle === 'minutes' ? r.valeur : cible)
   <= (r.cle === 'minutes' ? r.valeur : cible);
 
 // Le remède : le premier essai qui tient, comme l'aperçu les joue.
@@ -45,13 +45,16 @@ describe('le remède d\'une limite de temps dépassée', () => {
       P.DUREES.filter((n) => n > x.cible && n < x.r.valeur).forEach((n) => expect(applique(x.e, x.cible, { cle: 'minutes', valeur: n })).toBe(false));
     });
   });
-  test('les supersets : jamais à un débutant, ni à un but dont la fiche ne pose pas la question, ni à qui a répondu', () => {
-    // Une construction où les supersets suffisent toujours : seul le droit de les proposer est jugé.
-    const court = (rt) => structureDe(rt).map((l) => Object.assign(l, { tr: 1, ch: 0, deg: 0, rec: 0 }));
-    const r = (x) => { const e = entree(Object.assign({ jours: 6 }, x)); return premier(C.remedesAEssayer(cat, e, Object.assign(ctx(e, 45), { structureDe: court }))); };
-    expect(r({ objectif: 'muscle' })).toEqual({ cle: 'supersets', valeur: null });
-    [{ objectif: 'muscle', anciennete: 'moins_1_an' }, { objectif: 'forme' }, { objectif: 'calisthenie' }, { objectif: 'muscle', supersets: 'non' }, { objectif: 'force', supersets: 'oui' }]
-      .forEach((x) => expect(r(x).cle).not.toBe('supersets'));
+  // 25/12/2026 — quand le temps manque, le coach a déjà posé toutes les paires permises : « Oui » ne raccourcit rien de plus une séance qui dépasse.
+  test('enchaîner n\'est plus un remède : un « Oui » ne fait tenir aucune séance qui dépasse sans réponse', () => {
+    let n = 0;
+    cas.forEach((x) => {
+      n += 1;
+      const quoi = [x.e.objectif, x.e.anciennete, x.e.jours, x.cible];
+      expect([quoi, applique(Object.assign({}, x.e, { supersets: 'oui' }), x.cible, { cle: 'aucun' })]).toEqual([quoi, false]);
+      C.remedesAEssayer(cat, x.e, ctx(x.e, x.cible)).forEach((r) => expect(r.remede.cle).not.toBe('supersets'));
+    });
+    expect(n).toBeGreaterThan(0);
   });
   test('ses propres séances réassemblées : la première durée du Profil où elles tiennent, ou rien', () => {
     const x = { cible: 45, structureDe: (rt) => rt.exercices, Moteur: { dureeEstimee: (s) => s.sec } };
@@ -62,6 +65,6 @@ describe('le remède d\'une limite de temps dépassée', () => {
   });
   test('l\'aperçu branche les deux voies : le gabarit reconstruit, les séances de la personne réassemblées', () => {
     const app = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
-    expect(app).toMatch(/h \? Construction\.dureesAEssayer\(function \(n\) \{ return finirLAssemblage\(c, n\)\.routines; \}, ctx\)\s*: Construction\.remedesAEssayer\(/);
+    expect(app).toMatch(/h \? Construction\.dureesAEssayer\(function \(n\) \{ return finirLAssemblage\(c, n\); \}, ctx\)\s*: Construction\.remedesAEssayer\(/);
   });
 });

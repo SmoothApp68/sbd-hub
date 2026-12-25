@@ -1315,7 +1315,10 @@ describe('66D — « Construis-le-moi » avec un historique : le choix, l’aper
     expect(haut[0]).toEqual([nom('developpe_couche_barre'), null]);
     const groupes = haut.filter((x) => x[1] !== null).map((x) => x[1]);
     expect(groupes.length).toBeGreaterThanOrEqual(2);
-    expect(v.changements.lignes.some((l) => / en superset dans Haut : ≈ \d+ min de moins\.$/.test(l.texte))).toBe(true);
+    // 25/12/2026 — ces paires se disent dans « Enchaîner des exercices », avec « Les séparer », même sans réponse à la question.
+    expect(v.changements.lignes.some((l) => /superset/.test(l.texte))).toBe(false);
+    const dite = v.supersets.lignes.filter((l) => / en superset dans Haut : ≈ \d+ min de moins\.$/.test(l.texte))[0];
+    expect(dite.boutons.map((x) => x.libelle)).toEqual(['Les séparer']);
     await b.vue().surCreer();
     const exos = b.journal.exercices[0].slice().sort((x, y) => x.rang - y.rang);
     const paires = {};

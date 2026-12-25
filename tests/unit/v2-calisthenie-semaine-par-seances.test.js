@@ -130,7 +130,7 @@ test('un superset ajouté par le raccourci ne rejoint jamais un superset déjà 
   rt.exercices.forEach((x) => expect([x.exercise_slug, !!cat[x.exercise_slug]]).toEqual([x.exercise_slug, true]));
   // Comme dans l'app : la structure renumérote les groupes dans l'ordre (2 et 3 deviennent 1 et 2).
   const renumerotee = (x) => structureDe({ exercices: global.THRoutines.renumeroter(x.exercices) });
-  const r = C.raccourcirEtFondre([rt], { cible: 25, priorites: ['mollets', 'epaules'], catalogue: cat, refusPaires: [], structureDe: renumerotee })[0];
+  const r = C.enchainerPuisRaccourcir([rt], { cible: 25, priorites: ['mollets', 'epaules'], catalogue: cat, refusPaires: [], structureDe: renumerotee })[0];
   const g = r.exercices.map((x) => x.groupe_superset);
   expect(g[4]).not.toBeNull();   // le raccourci a bien enchaîné les deux derniers
   expect(g[4]).toBe(g[5]);

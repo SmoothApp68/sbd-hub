@@ -193,3 +193,53 @@ describe('les écrans', () => {
     expect(Array.from(c.querySelectorAll('button')).map((b) => b.textContent)).toEqual(expect.arrayContaining(['Commencer', 'Une autre', 'Garder en routine', 'Retour']));
   });
 });
+
+// 25/12/2026 — construire une semaine essaie plus de mille versions d'une séance : `fichesDe` (app.js) ne donne à `routineDeduite` que les fiches de la séance.
+describe('une séance se construit avec ses seules fiches', () => {
+  test('le même résultat qu’avec tout le catalogue, pour chaque but', () => {
+    const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+    const fichesDe = new Function('catalogueIndexe', app.match(/^  function fichesDe\b[\s\S]*?^  }/m)[0] + '; return fichesDe;')(() => cat);
+    const tout = Object.keys(cat).map((k) => cat[k]), R = window.THRoutines;
+    let vues = 0;
+    ['muscle', 'force', 'les_deux', 'forme', 'calisthenie'].forEach((objectif) => semaine({ objectif }, 45).forEach((rt) => {
+      const d = { nom: rt.nom, exercices: rt.exercices.map((l) => Object.assign({ chauffes: 0 }, l)) };
+      expect(fichesDe(rt).length).toBeLessThanOrEqual(rt.exercices.length);
+      expect(R.routineDeduite(d, { exercices: fichesDe(rt), routines: [], existants: [] })).toEqual(R.routineDeduite(d, { exercices: tout, routines: [], existants: [] }));
+      vues++;
+    }));
+    expect(vues).toBeGreaterThan(10);
+    // Les deux chemins qui essaient des versions la lisent.
+    ['structureDuProgramme', 'structureProposee'].forEach((f) => expect(app.match(new RegExp('^  function ' + f + '\\b[\\s\\S]*?^  }', 'm'))[0]).toContain('exercices: fichesDe(rt)'));
+  });
+  test('sans les reconstructions des remèdes, que personne ne lit ici : les mêmes séances, moins d’essais', () => {
+    const C = window.THConstruction, Ci = window.THCibles, vrai = Ci.remplir;
+    let tours = 0;
+    Ci.remplir = function () { tours++; return vrai.apply(this, arguments); };
+    try {
+      let epargnes = 0;
+      ['muscle', 'force', 'les_deux', 'forme', 'calisthenie'].forEach((objectif) => [30, 60].forEach((minutes) => {
+        const entree = { jours: 4, objectif, materiel: 'salle_complete', anciennete: '3_a_5_ans', plus65: null, faits: {}, priorites: [], ecartes: [] };
+        const ctxC = { declaree: minutes, cible: null, priorites: [], catalogue: cat, refusPaires: [], structureDe: structure };
+        tours = 0; const avec = C.construireAvecFaits(cat, entree, ctxC).routines, n = tours;
+        tours = 0; const seules = C.construireLeProgramme(cat, entree, ctxC);
+        expect(seules).toEqual(avec);
+        expect(tours).toBeLessThanOrEqual(1);
+        epargnes += n - tours;
+      }));
+      expect(epargnes).toBeGreaterThan(0);
+    } finally { Ci.remplir = vrai; }
+  });
+});
+
+test('une construction en panne ne laisse pas l’écran sur « Le coach prépare ta séance… » : il finit, et l’erreur remonte', () => {
+  const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
+  const corps = [/^  function cleDeSemaine\b.*$/m, /^  function preparerLesSemaines\b[\s\S]*?^  }$/m].map((r) => app.match(r)[0]).join('\n');
+  const file = [], dessins = [], erreurs = [];
+  const propose = { minutes: 45, materiel: 'salle_complete', semaines: {} };
+  const preparer = new Function('propose', 'racine', 'setTimeout', 'versionsEnMinutes', 'rendreSeanceProposee', corps + '; return preparerLesSemaines;')(
+    propose, { requestAnimationFrame: (g) => file.push(g) }, (g) => file.push(g),
+    (z) => { if (z.jours === 4) throw new Error('panne'); propose.semaines[[z.jours, z.avec, 45, 'salle_complete'].join('|')] = [{}]; }, () => dessins.push(Object.keys(propose.semaines).length));
+  preparer([{ jours: 4, avec: null }, { jours: 3, avec: null }]);
+  for (let n = 0; file.length && n < 50; n++) { try { file.shift()(); } catch (x) { erreurs.push(x.message); } }
+  expect([dessins, erreurs]).toEqual([[2], ['panne']]);
+});

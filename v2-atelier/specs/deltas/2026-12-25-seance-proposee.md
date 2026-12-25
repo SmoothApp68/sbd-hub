@@ -62,3 +62,21 @@ séance isolée. Ne pas bloquer une zone travaillée la veille : jours d'affilé
 Pas encore là : la souplesse, la demande avec ses mots.
 
 Tests : `tests/unit/v2-seance-proposee.test.js`, `tests/unit/v2-seance-libre.test.js`, banc `tests/banc/seance-proposee.js`.
+
+## L'écran répond avant de construire (25/12/2026)
+
+Mesuré en ligne sur un ordinateur : 1,6 s à la première ouverture, 0,7 s aux suivantes, écran figé. La plus grande part était du travail refait :
+
+- chaque essai de durée relisait tout le catalogue, 1 832 fois par ouverture : `fichesDe` (`app.js`) ne passe que les fiches de la séance, pour la création de programme comme pour ici.
+  Le résultat est le même, le temps tombe de 0,69 s à 0,19 s ;
+- `construireLeProgramme` reconstruisait la semaine jusqu'à trois fois pour écrire des remèdes (« une séance de plus… ») que seul l'aperçu d'un programme montre : il ne les cherche plus.
+
+Ce qui reste est le vrai calcul (une semaine entière par nombre de séances), encore sensible sur un téléphone. L'écran se dessine donc tout de suite avec les choix et « Le coach prépare
+ta séance… », puis les semaines se construisent une par une, entre deux dessins (`preparerLesSemaines`). Un autre choix, « Retour » ou la feuille fermée arrête la préparation.
+
+**Programme n'attend plus pour rien** (25/12/2026, trouvé en jouant les bancs de cette PR) : une lecture des routines lancée par un autre écran (l'accueil, le widget) ne
+redessinait que cet écran-là ; Programme, ouvert pendant ce temps, restait sur « Chargement… ». La lecture en cours est gardée (`lectureDesRoutines`) : Programme attend
+celle-là, sans en lancer une seconde, puis se redessine (`chargerSiBesoin`, seul chemin). Test : `tests/unit/v2-routines-copie-locale.test.js`.
+Ce défaut est prouvé dans l'app ; qu'il soit la cause exacte du passage rouge du banc des routines ne l'est pas.
+Reste noté : à la toute première ouverture, si la lecture pend et que le téléphone n'a aucune copie, retoucher Programme n'en relance pas une ; l'écran d'échec arrive au bout
+d'environ 25 s. À reprendre un jour : passé `DELAI_ROUTINES_MS`, un nouveau toucher relance.

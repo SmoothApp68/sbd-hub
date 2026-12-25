@@ -7805,12 +7805,13 @@
     cible.appendChild(el('p', 'prop-aide prop-fait', 'Gardé dans ton profil, comme à l’inscription. Demandé une seule fois.'));
     return piedDeLaProposition(cible, 'Continuer', vue.surContinuer, vue.surRetour);
   }
-  // vue = { seule, zones: [{ nom, sous, conseille, choisi, surChoix }], fait, barres: { texte, libelle, surClic } | null, temps, materiels, vide, surVoir, surRetour }
+  // vue = { seule, zones: [{ nom, sous, conseille, choisi, surChoix }], attente (le coach prépare encore), fait, barres: { texte, libelle, surClic } | null, temps, materiels, vide, surVoir, surRetour }
   function rendreSeanceProposee(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', 'Une séance du coach'));
     if (vue.seule) cible.appendChild(el('p', 'prop-aide', vue.seule));
     else if (vue.zones.length) groupeDePuces(cible, 'Tu veux travailler quoi ?', vue.zones);
+    if (vue.attente) cible.appendChild(el('p', 'prop-aide prop-fait', vue.attente)).setAttribute('role', 'status');
     if (vue.fait) cible.appendChild(el('p', 'prop-aide prop-fait', vue.fait));
     if (vue.barres) {
       var b = el('div', 'prop-barres'), lien = el('button', 'prop-lien', vue.barres.libelle);

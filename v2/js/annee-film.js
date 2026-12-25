@@ -161,7 +161,8 @@
       records: m ? { total: m.total, titre: 'Tes records de toujours', tete: tete ? tete.quoi : '' } : null, tonnes: M().tonnesValeur(b.tonnes.kg) > 0 ? M().tonnesTexte(b.tonnes.kg) : ''
     });
   }
-  function cardioEnMots(b) { var c = b.cardioDeTete; return b.cardio ? 'Et ' + M().dureeEnMinutes(b.cardio) + ' de cardio' + (c ? (c.seul ? ' : ' : ', surtout : ') + c.nom.toLowerCase() : '') + '.' : ''; }
+  // Rien quand sa page suit (`escaleDe`) : elle le dit mieux, juste après (Aurélien, 25/12/2026).
+  function cardioEnMots(b) { var c = b.cardioDeTete; return b.cardio && !escaleDe(b) ? 'Et ' + M().dureeEnMinutes(b.cardio) + ' de cardio' + (c ? (c.seul ? ' : ' : ', surtout : ') + c.nom.toLowerCase() : '') + '.' : ''; }
   // Le cardio que la personne a vraiment fait, nommé. `DESSINS` : les machines que ce film dessine dans sa salle ; les autres exercices ont leur paysage (`escaleDe`).
   function cardioDuPoids(b) {
     var c = b.cardio >= CARDIO_MIN && b.cardioDeTete;

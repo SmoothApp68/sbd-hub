@@ -502,6 +502,8 @@
   // compte que les disques : la première série d'un débutant se fait à 0. Une seule lecture (le calage la reçoit du plan).
   var PLATEAUX_LOURDS = ['presse_a_cuisses'];
   function plateauDejaLourd(slug) { return PLATEAUX_LOURDS.indexOf(slug) >= 0; }
+  // Ce que pèse au moins ce plateau vide : du plus léger mesuré (53 kg), arrondi en dessous. Ne sert qu'à dire de combien le premier disque monte la charge (`Moteur.partDuCran`).
+  var PLATEAU_VIDE_KG = 50;
   // Sur ces machines, 0 dans la case n'est pas le poids du corps, c'est le plateau vide : son nom, donné au formateur (`avecNoms`), ou `null`.
   var SANS_DISQUE = 'Sans disque';
   function nomsDuZero(slug) { return plateauDejaLourd(slug) ? { '0': SANS_DISQUE } : null; }
@@ -3677,17 +3679,14 @@
       // ⚠️ LA MESURE EST DONNÉE AU MOTEUR, pas devinée par lui. Sans elle, il ne
       // distingue pas une planche — qui n'aura jamais de palier — d'un développé
       // couché dont les kilos n'ont pas été saisis ce jour-là.
-      var r = palier.analyser(parExo[slug] || [], (etats || {})[slug], { mesure: g.mesure, charge: index[slug] ? index[slug].charge : null });
+      var r = palier.analyser(parExo[slug] || [], (etats || {})[slug], { mesure: g.mesure, charge: index[slug] ? index[slug].charge : null, zeroCompte: plateauDejaLourd(slug) });
       // Une meilleure série absente ne s'invente pas.
       e.charge = r.meilleure ? r.meilleure.charge : null;
       e.reps = r.meilleure ? r.meilleure.reps : null;
     }
     if (g.mesure === 'charge_reps') {
-      // 25/12/2026 — une séance faite toute à vide (presse inclinée) : `Palier` ne lit pas 0 comme une charge, ses meilleures reps se lisent ici ; « sans disque × 10 » (`texteMeilleure`).
-      if (palier && e.charge === null && plateauDejaLourd(slug)) {
-        var aVide = (series || []).filter(function (x) { return x && x.exercise_slug === slug && estTravail(x) && valeurNumerique(x, 'charge_kg') === 0 && x.reps > 0; });
-        if (aVide.length) { e.charge = 0; e.reps = Math.max.apply(null, aVide.map(function (x) { return Number(x.reps); })); e.exercise_slug = slug; }
-      }
+      // 25/12/2026 — « sans disque × 10 » : le nom du 0 dépend de l'exercice (`texteMeilleure`).
+      if (e.charge === 0 && plateauDejaLourd(slug)) e.exercise_slug = slug;
       return e;
     }
 
@@ -5116,7 +5115,7 @@
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,
     restPauseDe: restPauseDe,
-    estAccentAllonge: estAccentAllonge, plateauDejaLourd: plateauDejaLourd, nomsDuZero: nomsDuZero, seriesDeLaLigne: seriesDeLaLigne,
+    estAccentAllonge: estAccentAllonge, plateauDejaLourd: plateauDejaLourd, nomsDuZero: nomsDuZero, PLATEAU_VIDE_KG: PLATEAU_VIDE_KG, seriesDeLaLigne: seriesDeLaLigne,
     typeDe: typeDe,
     typeLu: typeLu, estSerieComptee: estSerieComptee,
     exercicesFaits: exercicesFaits,

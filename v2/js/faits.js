@@ -163,7 +163,7 @@
     function winterArcPossible(exo) {
       return !!exo && exo.charge !== 'assistance' && exo.charge !== 'elastique' && Modele.seMesureEnReps(exo);
     }
-    function mesureDeLaSerie(m) { return m ? Modele.formatMesure({ charge_kg: m.charge, reps: m.reps }) : null; }
+    function mesureDeLaSerie(m, slug) { return m ? Modele.formatMesure({ charge_kg: m.charge, reps: m.reps }, slug) : null; }
     // LE DÉPART d'un contrat : pour chaque mouvement, la meilleure série de travail du MOIS CALENDAIRE QUI PRÉCÈDE `contrat.debut` ; un
     // mouvement sans série ce mois-là est OMIS (jamais inventé). Rend `{ debut, phrase, de, a, mouvements: [{ slug, nom, charge, reps, jour,
     // mesure }] }`. Rien n'est stocké : le départ se relit dans les séances.
@@ -176,7 +176,7 @@
         var exo = catalogue[slug];
         if (!winterArcPossible(exo)) return;
         var m = meilleureSerieDeTravail(c, slug, p.debut, p.fin);
-        if (m) lignes.push({ slug: slug, nom: exo.nom, charge: m.charge, reps: m.reps, jour: m.jour, mesure: mesureDeLaSerie(m) });
+        if (m) lignes.push({ slug: slug, nom: exo.nom, charge: m.charge, reps: m.reps, jour: m.jour, mesure: mesureDeLaSerie(m, slug) });
       });
       return { debut: contrat.debut, phrase: contrat.phrase || '', de: p.debut, a: p.fin, mois: mois, mouvements: lignes };
     }
@@ -210,7 +210,7 @@
       dep.mouvements.forEach(function (l) {
         var arr = meilleurQueLeDepart(c, l, contrat.debut, fin);
         if (!arr) return;
-        lignes.push({ slug: l.slug, nom: l.nom, depart: l, arrivee: Object.assign({ mesure: mesureDeLaSerie(arr) }, arr) });
+        lignes.push({ slug: l.slug, nom: l.nom, depart: l, arrivee: Object.assign({ mesure: mesureDeLaSerie(arr, l.slug) }, arr) });
       });
       return lignes.length ? { phrase: dep.phrase, mois: dep.mois, debut: dep.debut, fin: fin, mouvements: lignes } : null;
     }
@@ -223,7 +223,7 @@
         var une = (contrat.mouvements || []).filter(function (s) { return winterArcPossible(catalogue[s]); }).map(function (s) { return { slug: s, nom: catalogue[s].nom, depart: null, arrivee: meilleureSerieDeTravail(c, s, contrat.debut, fin) }; })
           .filter(function (x) { return x.arrivee; }).sort(function (x, y) { return (y.arrivee.charge || 0) - (x.arrivee.charge || 0) || y.arrivee.reps - x.arrivee.reps; })[0];
         if (!une) return null;
-        une.arrivee = Object.assign({ mesure: mesureDeLaSerie(une.arrivee) }, une.arrivee); L = [une];
+        une.arrivee = Object.assign({ mesure: mesureDeLaSerie(une.arrivee, une.slug) }, une.arrivee); L = [une];
       }
       return { an: an, debut: contrat.debut, fin: fin, jour: jour, phrase: contrat.phrase || '', court: !k, mouvements: L.map(function (m) {
         var e = catalogue[m.slug];
@@ -1390,8 +1390,8 @@
       var nomDe = function (slug) {
         return Modele.nomParle(index[slug] ? index[slug].nom : slug);
       };
-      var mesure = function (charge, reps) {
-        return Modele.formatMesure(charge === null || !isFinite(charge) ? { reps: reps } : { charge_kg: charge, reps: reps });
+      var mesure = function (charge, reps, slug) {
+        return Modele.formatMesure(charge === null || !isFinite(charge) ? { reps: reps } : { charge_kg: charge, reps: reps }, slug);
       };
       var parLigne = {}, ordre = [];
       siens.forEach(function (q) {
@@ -1411,7 +1411,7 @@
           var q = rates.length ? rates[0] : l.paris[0];
           var charge = q.charge === null || q.charge === undefined ? null : Number(q.charge);
           var pe = Number(q.predite), ob = Number(q.observee);
-          var prevu = mesure(charge, pe), fait = mesure(charge, ob);
+          var prevu = mesure(charge, pe, l.slug), fait = mesure(charge, ob, l.slug);
           return {
             nom: nomDe(l.slug),
             tenu: !rates.length,
@@ -1633,7 +1633,7 @@
         var serie = mesureDuRecord(ls);
         return { serieId: m.id, slug: slug, battu_le: ls[0].battu_le || null, rang: rang,
                  nom: nom,
-                 mesure: serie ? Modele.formatMesure(serie) : null,
+                 mesure: serie ? Modele.formatMesure(serie, slug) : null,
                  types: Modele.nomsDesTypes(Modele.typesDesLignes(ls)) };
       }).sort(function (a, b) { return instant(a.battu_le) - instant(b.battu_le) || a.rang - b.rang; });
     }

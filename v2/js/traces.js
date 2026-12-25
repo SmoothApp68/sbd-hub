@@ -278,7 +278,7 @@
   function texteSerie(index, s, slug) {
     var x = index[s.slug], nom = M().nomParle(x.nom || s.slug), reps = s.c === null && s.d === null && s.el === null;
     if (reps && s.r > 1 && /s$/.test(nom.split(' ')[0])) return s.r + '\u00a0' + nom.toLowerCase();
-    var t = M().formatMesure({ charge_kg: x.charge === 'assistance' && s.c !== null ? -s.c : s.c, reps: s.r, duree_s: enSecondes(x) ? s.d : null, elastique: s.el });
+    var t = M().formatMesure({ charge_kg: x.charge === 'assistance' && s.c !== null ? -s.c : s.c, reps: s.r, duree_s: enSecondes(x) ? s.d : null, elastique: s.el }, s.slug);
     return s.slug === slug ? t : nom + ', ' + t;
   }
   // « y était en août », « en octobre 2025 », « le 3 déc. » ce mois-ci.

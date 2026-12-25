@@ -58,7 +58,8 @@ function lireAncien(nom) {
   if (nom === 'moteur') {
     const courant = fs.readFileSync(path.join(RACINE, 'v2/js/moteur.js'), 'utf8');
     FONCTIONS_255.forEach((f) => { const o = fonction255(src, f), n = fonction255(courant, f); src = src.slice(0, o.i) + n.texte + src.slice(o.j); });
-    src = src.replace('  function chargesDeTravail(', AIDES_DE_LECTURE.map((f) => fonction255(courant, f).texte).join('') + '  function chargesDeTravail(');
+    // 25/12/2026 — `niveauDeLaSeance` demande `auPoidsDuCorps` (la presse inclinée, où 0 est une charge) ; les exercices tirés ici n'ont pas ce plateau : 0 y est le poids du corps.
+    src = src.replace('  function chargesDeTravail(', '  function auPoidsDuCorps(P) { return nombre(P) === 0; }\n' + AIDES_DE_LECTURE.map((f) => fonction255(courant, f).texte).join('') + '  function chargesDeTravail(');
     // Q34 (02/12/2026) — le `Modele` d'avant 232 n'a pas `modeDeReps` : la borne de l'éligibilité (1 à 10 reps, I170) est posée en clair sur la copie d'avant, qui ne sert qu'à comparer.
     src = src.replace('Modele().modeDeReps(n) === null) return', '!(n >= 1 && n <= 10)) return');
     const gros = courant.slice(courant.indexOf('  // 255 bis — au-dessus de cette perte'), courant.indexOf('  function reportDeZone(o) {'));

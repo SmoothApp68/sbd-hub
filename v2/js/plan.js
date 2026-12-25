@@ -9214,7 +9214,7 @@
       var textes = [['le gris', x.entete && x.entete.gris], ['la tête courte', x.entete && x.entete.court], ['le « Pourquoi »', x.pourquoi && x.pourquoi.etat],
                     ['le constat', x.constat && (x.constat.verdict || '')]];
       // PR 5a — la SUITE du constat parle de la consigne suivante : I164 la lit, pas I162.
-      var ligneDite = l && ch !== null && vise !== null ? norm(Voix().chargeFois(ch, vise)) : null;
+      var ligneDite = l && ch !== null && vise !== null ? norm(Voix().avecNoms(Voix().nomsDuZero(x.slug), function () { return Voix().chargeFois(ch, vise); })) : null;
       // Un exercice noté par nom (§10 ter) : le texte dit son élastique (« Noir × 8 »), jamais « Aide 3 kg × 8 ». Ajouté le 13/12/2026 : le chemin « tu restes à » n’était jamais joué à 8 reps.
       if (ligneDite !== null && x.elastique && x.elastique.noms && Object.prototype.hasOwnProperty.call(x.elastique.noms, String(ch))) {
         ligneDite = norm(x.elastique.noms[String(ch)] + ' × ' + vise);
@@ -9623,7 +9623,7 @@
         var l = sl ? sl.ligne : null;
         var ch = l ? nombre(l.charge) : null, vi = l ? nombre(l.vise) : null;
         if (!sl || !l || sl.haut || ch === null) { erreurs.push('I164' + nom + 'une annonce de verbe sans ligne chiffrée seule : ' + t); return; }
-        var ligne = vi === null ? null : norm(Voix().chargeFois(ch, vi));
+        var ligne = vi === null ? null : norm(Voix().avecNoms(Voix().nomsDuZero(x.slug), function () { return Voix().chargeFois(ch, vi); }));
         // §9.2 ter — la référence : le niveau fait, ou la cible d'avant quand la visée est au-dessus du niveau et que la personne est restée sous la cible.
         var faitA = typeof sl.niveau === 'number' ? (typeof sl.niveauAvant === 'number' && sl.niveauAvant > sl.niveau ? sl.niveauAvant : sl.niveau) : null;
         var refA = faitA === null ? null : (typeof sl.cibleAvant === 'number' && sl.cibleAvant > faitA && vi !== null && vi > faitA ? sl.cibleAvant : faitA);
@@ -10056,7 +10056,7 @@
       if (fiche && (fiche.charge === 'ajoutee') !== (g.corps > 0)) {
         erreurs.push(nom + (g.corps > 0 ? 'un poids de corps compté dans un cran qui n’est pas du lest' : 'un gros cran lu sur le lest seul, sans le poids de corps'));
       }
-      var delta = g.de > 0 ? (g.vers - g.de) / (g.de + (g.corps || 0)) * 100 : 0;
+      var delta = g.de > 0 ? (g.vers - g.de) / (g.de + (g.corps || 0)) * 100 : g.de === 0 && racine.THModele.plateauDejaLourd(x.slug) ? M.partDuCran(0, g.vers, 0) * 100 : 0;
       if (!(delta > (z.haut - z.bas) * M.GROS_CRAN_PAR_REP)) erreurs.push(nom + 'un cran de ' + Math.round(delta) + ' % dit gros, la zone ' + z.bas + '-' + z.haut + ' l’absorbe');
       if (g.pct !== Math.round(delta)) erreurs.push(nom + 'le pourcentage dit ' + g.pct + ' pour un écart de ' + Math.round(delta));
       var iso = g.isolation === true;   // ce que la règle a lu à son calcul (figé avec la consigne), pas le catalogue de l'instant

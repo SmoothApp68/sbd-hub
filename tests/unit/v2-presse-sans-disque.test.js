@@ -26,8 +26,10 @@ function jouer(slug, faites, n, passe, opt) {
     if (e) se = S.definirEffort(se, 0, i, { rpe: null, ressenti: 'reste_' + e });
     se = S.valider(se, 0, i, new Date(Date.parse(debut) + (i + 1) * 4 * 60000));
   });
-  if (faites.length) se = S.noterGeste(se, { geste: 'calage_question', slug, vise: 10 });
   const d = M.consigneDExercice(passe, {}, debut, o);
+  // L'app note la recherche (`calage_question`) quand le plan cherche la charge, et seulement là : une séance ordinaire notée ainsi se relirait comme une recherche.
+  const cherche = !!d.consigne && d.consigne.raison === 'premiere_fois';
+  if (faites.length && cherche) se = S.noterGeste(se, { geste: 'calage_question', slug, vise: 10 });
   const e = { seance: { id: 'S' + rang, debut, edition: false, exercices: se.exercices, gestes: se.gestes }, consignes: { [slug]: d }, reglage: 'normal', paris: [], objectif: 'muscle',
     suites: {}, debutant: o.debutant, catalogue: { [slug]: { nom: 'Presse', equipement: 'machine', polyarticulaire: true, muscles_primaires: ['quadriceps'] } } };
   const plan = T.planDeSeance(e), x = plan.exercices[0];
@@ -72,6 +74,25 @@ describe('les séances d’après', () => {
     expect(t.gris).toEqual([0, 0, 5]);
     expect(JSON.stringify([t.d.libelles, t.x])).not.toMatch(/oids du corps/);
     expect(t.erreurs).toEqual([]);
+  });
+  test('⚠️ une vie à vide se lit comme la même vie à 60 kg sur une autre machine : mêmes états, un cran en face d’un cran', () => {
+    const s3 = (c, r, e) => [[c, r, e], [c, r, e], [c, r, e]];
+    [[12, '2'], [12, '10_plus'], [9, '1'], [5, '0'], [3, '0']].forEach(([r, e]) => {
+      const vide = apres(PRESSE, [s3(0, r, e), s3(0, r, e)]).d.consigne, plein = apres(ASSISE, [s3(60, r, e), s3(60, r, e)]).d.consigne;
+      expect([r, e, vide.etat, vide.raison, vide.niveau, vide.palier, !!vide.haut]).toEqual([r, e, plein.etat, plein.raison, plein.niveau, plein.palier === 60 ? 0 : plein.palier, !!plein.haut]);
+    });
+  });
+  test('⚠️ trop facile à vide : la recherche repart de « sans disque », avec des disques ; revenir à vide après des disques s’entend', () => {
+    const r = apres(PRESSE, [[[0, 12, '10_plus'], [0, 12, '10_plus'], [0, 12, '10_plus']]]);
+    expect(r.gris[0]).toBeGreaterThan(0);
+    expect(sain(r.x.calage.libelles.pourquoi)).toMatch(/^Sans disque la dernière fois/);
+    const baisse = apres(PRESSE, [[[10, 9, '1'], [10, 9, '1'], [10, 8, '1']], VIDE, VIDE]);
+    expect(baisse.d.consigne.palier).toBe(0);
+  });
+  test('⚠️ 0 rep à vide : rien de plus léger n’existe, le coach ne redemande pas la charge qui vient d’échouer', () => {
+    const r = apres(PRESSE, [[[0, 0, null], [0, 0, null], [0, 0, null]]]);
+    expect(r.gris).toEqual([null, null, null]);
+    expect(r.erreurs).toEqual([]);
   });
   test('après des disques, la charge trouvée se garde', () => {
     expect(apres(PRESSE, [VIDE, [[0, 12, '2'], [0, 12, '2'], [5, 10, '2']], [[5, 10, '2'], [5, 10, '2'], [5, 10, '2']]]).d.consigne.ligne.charge).toBe(5);

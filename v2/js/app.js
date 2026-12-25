@@ -5771,7 +5771,7 @@
     var nomComplet = function (slug) { return index[slug] ? index[slug].nom : Modele.nommer(index, ''); };
     return {
       nomDe: nomComplet,
-      mesure: function (s) { return Modele.formatMesure(s); },
+      mesure: function (s, slug) { return Modele.formatMesure(s, slug); },
       record: function (r) {
         var phrase = Modele.avecNoms(Modele.nomsDuZero(r.slug), function () { return Modele.phraseDeRecord([r], Modele.nomCourt(nomComplet(r.slug)), null, nomComplet); });
         return { nom: Modele.nomParle(nomComplet(r.slug)), phrase: phrase ? phrase[0] : null };

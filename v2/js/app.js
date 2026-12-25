@@ -17898,7 +17898,10 @@
 
   // La lecture en cours, gardée : qui arrive pendant qu'elle court l'attend, au lieu d'en lancer une autre ou de ne rien attendre.
   var lectureDesRoutines = null;
-  function chargerRoutines() { lectureDesRoutines = lireLesRoutines(); return lectureDesRoutines; }
+  function chargerRoutines() {
+    lectureDesRoutines = lireLesRoutines();
+    return lectureDesRoutines;
+  }
   async function lireLesRoutines() {
     var etaientPretes = routinesPretes();
     etatRoutines = { code: 'charge', message: '' };

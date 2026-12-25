@@ -109,18 +109,6 @@ describe('17/12 — le réseau PEND (ni réponse ni échec) : « Démarrer » ne
     await attendre(20);
     expect(vrais.routines.map((r) => r.nom)).toEqual(['Haut A']);
   });
-});
-
-describe('cache.js : le magasin `routines`', () => {
-  const CACHE = fs.readFileSync(path.join(__dirname, '../../v2/js/cache.js'), 'utf8');
-  test('créé à la migration (version 9 ou plus), et listé dans MAGASINS (donc vidé par « Quitter » et par le changement de compte)', () => {
-    expect(Number(/var VERSION = (\d+);/.exec(CACHE)[1])).toBeGreaterThanOrEqual(9);
-    expect(CACHE).toMatch(/createObjectStore\('routines', \{ keyPath: 'id' \}\)/);
-    expect(/var MAGASINS = \[([^\]]*)\]/.exec(CACHE)[1]).toMatch(/'routines'/);
-  });
-  test('la coquille du service worker porte cache.js', () => {
-    expect(fs.readFileSync(path.join(__dirname, '../../v2/service-worker.js'), 'utf8')).toMatch(/'\.\/js\/cache\.js'/);
-  });
   // 25/12/2026 — l'accueil avait lancé la lecture et ne redessine que l'accueil : Programme, ouvert pendant ce temps, restait sur « Chargement… ».
   test('Programme ouvert pendant une lecture lancée ailleurs attend CETTE lecture et se redessine ; ouvert ailleurs, rien', async () => {
     for (const cachee of [false, true]) {
@@ -136,5 +124,17 @@ describe('cache.js : le magasin `routines`', () => {
       await f.chargerSiBesoin();
       expect(lectures).toBe(1);   // la liste est bonne : rien de plus
     }
+  });
+});
+
+describe('cache.js : le magasin `routines`', () => {
+  const CACHE = fs.readFileSync(path.join(__dirname, '../../v2/js/cache.js'), 'utf8');
+  test('créé à la migration (version 9 ou plus), et listé dans MAGASINS (donc vidé par « Quitter » et par le changement de compte)', () => {
+    expect(Number(/var VERSION = (\d+);/.exec(CACHE)[1])).toBeGreaterThanOrEqual(9);
+    expect(CACHE).toMatch(/createObjectStore\('routines', \{ keyPath: 'id' \}\)/);
+    expect(/var MAGASINS = \[([^\]]*)\]/.exec(CACHE)[1]).toMatch(/'routines'/);
+  });
+  test('la coquille du service worker porte cache.js', () => {
+    expect(fs.readFileSync(path.join(__dirname, '../../v2/service-worker.js'), 'utf8')).toMatch(/'\.\/js\/cache\.js'/);
   });
 });

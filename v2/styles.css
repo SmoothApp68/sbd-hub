@@ -2665,6 +2665,27 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .q-lc-fl{color:var(--texte-3);font-size:15px;line-height:1}
 .q-bas{padding:var(--e3) 0 var(--e4);border-top:1px solid var(--trait)}
 .q-bas .principal{margin-top:0;height:50px;font-size:16px}
+.q-corps .q-puces + .q-puces{margin-top:var(--e2)}
+/* les onglets sont cachés ici : leur place en bas aussi, sinon l'écran défile dans le vide */
+.tel:has(> #vue-questionnaire:not([hidden])){padding-bottom:calc(20px + env(safe-area-inset-bottom, 0px))}
+body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le toucher destiné au précédent (`attendreUnNouveauToucher`) */
+.q-bas.collant{position:sticky;bottom:0;z-index:4;background:var(--fond)}
+.q-blocs{flex:1;display:flex;gap:12px}
+.q-bloc{flex:1;display:flex;gap:4px}
+.q-bloc i{flex:1;height:4px;border-radius:9px;background:var(--panneau-2)}
+.q-bloc i.fait{background:var(--accent)}
+.q-geste{margin-top:var(--e2)}
+.q-geste-note{margin:0;text-align:center}
+.q-date{margin-top:var(--e3)}
+.q-date-cases{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:var(--e2)}
+.q-date .q-champ-in{width:100%;min-height:48px;text-align:center}
+.q-date .q-err{min-height:1.4em;margin:var(--e1) 0}
+/* clavier ouvert, le gros bouton collé en bas ne cache ni la case en cours ni sa phrase */
+.q-date .q-champ-in{scroll-margin-bottom:120px}
+.q-date .q-err{scroll-margin-bottom:96px}
+.q-carte{background:var(--panneau);border-radius:14px;padding:var(--e4)}
+.q-carte-tete,.q-carte-sous{color:var(--texte-2);font-size:14px;font-weight:600}
+.q-carte-titre{font-family:var(--pile-c);font-size:28px;font-weight:700;line-height:1.1;margin:var(--e1) 0}
 .q-passer{display:block;width:100%;min-height:44px;background:none;border:0;color:var(--texte-2);font-size:14px;text-decoration:underline}
 
 /* ── Le jeu (64B, JEU-V1 §9.6, maquette `maquette-jeu-v6.html`) ───────────────
@@ -3849,7 +3870,7 @@ button[id^="btn-retour"]{padding:0 14px;font-size:15px}
 .activite-sport{display:block;margin-bottom:var(--e3)}
 .activite-ajout{margin-top:var(--e2)}
 /* 225 : cibles tactiles de la feuille d'activité et de la carte de la veille */
-.activite-sport ~ .q-puces .q-puce,#feuille-contenu .q-puces .q-puce{min-height:44px}
+.activite-sport ~ .q-puces .q-puce,#feuille-contenu .q-puces .q-puce,#questionnaire-corps .q-puces .q-puce{min-height:44px}
 .carte-veille .pc-ajouter,.carte-veille .pc-refuser,.proposition-veille button{min-height:44px}
 .carte-veille-reprise{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .carte-veille-reprise .veille-reprise-texte{margin:0;flex:1 1 auto;min-width:0}

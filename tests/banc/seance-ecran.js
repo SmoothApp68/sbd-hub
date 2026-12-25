@@ -17025,7 +17025,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // réponse. Joué en banc complet, `phase = maintien` allumait « Continuer » dès
     // l'objectif choisi. Chaque scénario part donc d'un profil dont TOUT ce qu'il
     // suppose vide l'est — jamais de l'état laissé par une autre section.
+    const MARQUE = { inscription: { ou: 'essentiel' } };            // 25/12/2026 — un compte neuf : sa ligne naît avec cette marque, l'essentiel s'ouvre
     const VIERGE = Object.assign({}, NON_REMPLI, {
+      cartes_semaine: MARQUE,
       phase: null, phase_depuis: null, sexe: null, taille_cm: null, date_naissance: null,
       anciennete: null, seances_par_semaine: null, duree_seance_min: null, materiel: null,
       intention: 'progresser', rythme_progression: 'normal' });
@@ -17059,9 +17061,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return { visible: !!b && !b.hidden, texte: b ? b.textContent : '',
         boutons: Array.from(document.querySelectorAll('#bandeau-questionnaire button')).map((x) => x.textContent) };
     });
-    const clesVues = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0));
-    const effacerVu = () => page.evaluate(() => Object.keys(localStorage)
-      .filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0).forEach((k) => localStorage.removeItem(k)));
     const cliquerQ = (sel, pause) => cliquer(SEL + sel, '#questionnaire-corps', pause);
     // L'ouverture de lui-même se décide quand la ligne de profil ARRIVE, après la
     // synchronisation : plus elle porte de séances, plus c'est tard (un compte sans
@@ -17076,10 +17075,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return false;
     };
     const continuerQ = async () => { await cliquerQ('.q-continuer', 500); };
-    // Lot 5, n° 1 : l'ouverture de lui-même est le parcours COURT ; le parcours complet s'ouvre par « Plus tard » puis « Le terminer » (n° 3).
+    // 25/12/2026 — le parcours complet n'est plus qu'aux comptes d'avant l'inscription en blocs (sans marque) : le bandeau, « Le terminer ».
     const versLeComplet = async () => {
-      await page.click(SEL + '.q-plus-tard');                                      // « Plus tard » ferme : le corps du questionnaire ne change pas, pas de `cliquerQ`
-      await page.click('#bandeau-questionnaire .principal');                       // le bandeau n'est cliquable qu'une fois Saisie posée
+      profilBase().cartes_semaine = null;
+      await aller('/saisie');                                                      // l'appareil gardait encore la marque : il relit la ligne
+      await attendreQue(() => page.evaluate(async () => !((await THCache.lireMeta('profil')) || {}).cartes_semaine), 10000, 'marque retirée du téléphone');
+      await aller('/saisie');
+      await page.click('#bandeau-questionnaire .principal');
       await page.waitForSelector('#vue-questionnaire:not([hidden]) .q-page');
     };
     const aujourdhuiLocal = () => page.evaluate(() => {
@@ -17121,7 +17123,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     }));
     const cliquerFeuille = (sel, pause) => cliquer('#feuille-contenu ' + sel, null, pause);
     const rouvrir = async (champs) => {        // l'appareil redémarre sur CETTE ligne de profil
-      await effacerVu();
       Object.assign(profilBase(), champs);
       await aller('/saisie');
     };
@@ -17132,25 +17133,25 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[Q60] prémisse : le profil du banc est « rempli » — l’app ouvre Saisie, sans questionnaire ni bandeau',
       saisie.length === 1 && saisie[0] !== 'vue-questionnaire' && !(await bandeauQ()).visible, JSON.stringify([saisie, await bandeauQ()]));
 
-    // ── A. L'OUVERTURE DE LUI-MÊME : `questionnaire_fait_le` VIDE (et
-    // `onboarding_completed` à VRAI : c'est lui qui ne décide plus).
+    // ── A. L'INSCRIPTION EN BLOCS s'ouvre d'elle-même : la marque d'un compte neuf (`onboarding_completed` à VRAI : ce n'est plus lui qui décide).
     await rouvrir(Object.assign({}, VIERGE, { date_naissance: '1990-06-15', onboarding_completed: true }));
     await attendreOuverture(40);
     let e = await ecranQ();
-    ok('[Q60] A — DISCRIMINANT : `questionnaire_fait_le` vide (onboarding_completed vrai) → le questionnaire s’ouvre de lui-même, seul à l’écran, barre d’onglets cachée',
-      JSON.stringify(e.vues) === '["vue-questionnaire"]' && e.onglets === false && e.ecran === 'anciennete', JSON.stringify(e));
-    ok('[Q60] A — l’écran 1, mot pour mot (lot 5, n° 4 : plus de « Bienvenue », la première question porte la voix) : étape, titre, voix, « Continuer » éteint, « Plus tard », pas de retour, progression 1 sur 10',
-      e.etape === 'Tes données' && e.titre === 'Tu t’entraînes depuis combien de temps ?' &&
-        e.voix === 'Je te propose la charge de chaque série et je te dis pourquoi. Tu décides toujours.' &&
-        e.bouton === 'Continuer' && e.plusTard === 'Plus tard' && e.retour === false && e.actif === false &&
-        JSON.stringify(e.progression) === '["1","4"]', JSON.stringify(e));
-    ok('[Q60] A — lot 5, n° 1 : l’ouverture de lui-même est le parcours COURT (compte avec séances et routines : depuis quand, Ce que je sais, l’année, l’objectif — 4 écrans, 0 pour le récapitulatif)',
-      e.progression[1] === '4', JSON.stringify(e.progression));
-    ok('[Q60] A — marqué « ouvert sur cet appareil » : une clé locale, par compte',
-      (await clesVues()).length === 1, JSON.stringify(await clesVues()));
+    ok('[Q60] A — DISCRIMINANT : l’essentiel manque (onboarding_completed vrai) → l’inscription s’ouvre d’elle-même, seule à l’écran, barre d’onglets cachée',
+      JSON.stringify(e.vues) === '["vue-questionnaire"]' && e.onglets === false && e.ecran === 'but', JSON.stringify(e));
+    ok('[Q60] A — l’essentiel : « Continuer » éteint, ni « Plus tard » ni retour',
+      e.bouton === 'Continuer' && !e.plusTard && e.retour === false && e.actif === false, JSON.stringify(e));
+    await cliquerQ('.q-opt[data-cle="force"]'); await continuerQ();
+    e = await ecranQ();
+    ok('[Q60] A — « Toi » : la date déjà donnée est là, il ne manque que homme ou femme', e.ecran === 'toi' && e.actif === false && e.retour === true, JSON.stringify(e));
+    await aller('/saisie');
+    await attendreOuverture(40);
+    e = await ecranQ();
+    ok('[Q60] A — DISCRIMINANT : l’app fermée au milieu, elle se rouvre à la question en cours', e.ecran === 'toi' && profilBase().objectif === 'force', JSON.stringify(e));
+    Object.assign(profilBase(), { objectif: null, objectif_depuis: null, intention: 'progresser' });
     await versLeComplet();
     e = await ecranQ();
-    ok('[Q60] A — « Plus tard » puis « Le terminer » : le parcours COMPLET, repris au premier écran sans réponse (compte vierge : le premier), barre sur 10 écrans',
+    ok('[Q60] A — un compte d’avant (sans marque) : rien ne s’ouvre seul ; « Le terminer » : le parcours COMPLET, au premier écran sans réponse, barre sur 10 écrans',
       e.ecran === 'anciennete' && e.retour === false && e.progression[1] === '10' && e.bouton === 'Continuer', JSON.stringify(e));
 
     // ── Les écrans 1 → 2 : « Continuer » est éteint tant que l'historique n'est pas répondu.
@@ -17231,10 +17232,10 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       profilBase().historique_declare === 'non_note' && profilBase().sexe === 'homme' && profilBase().questionnaire_fait_le === null,
       JSON.stringify(profilBase()));
 
-    // ── B'. UN RECHARGEMENT NE LE ROUVRE PAS : il s'est déjà ouvert ici. Le bandeau reste.
+    // ── B'. UN RECHARGEMENT NE LE ROUVRE PAS (compte d'avant, sans marque).
     await aller('/saisie');
     const bq2 = await bandeauQ();
-    ok('[Q60] B — DISCRIMINANT : au rechargement il ne se rouvre pas de lui-même (déjà ouvert sur cet appareil) ; et toujours pas de bandeau (rien de nécessaire ne manque)',
+    ok('[Q60] B — DISCRIMINANT : au rechargement il ne se rouvre pas de lui-même (aucune marque d’inscription) ; et toujours pas de bandeau (rien de nécessaire ne manque)',
       JSON.stringify(await visible()) === JSON.stringify(saisie) && !bq2.visible, JSON.stringify([await visible(), bq2]));
 
     // ── B''. LA LIGNE EN TÊTE DE PROFIL : « Terminer mon questionnaire › ».
@@ -17594,12 +17595,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // ── E. UNE LIGNE QU'ON NE CONNAÎT PAS N'OUVRE RIEN : la colonne ABSENTE de la
     // réponse (pas `null`) se lit « je ne sais pas », jamais « jamais rempli ».
-    await effacerVu();
     delete profilBase().questionnaire_fait_le;
     await aller('/saisie');
     ok('[Q60] E — DISCRIMINANT : `questionnaire_fait_le` ABSENT de la ligne reçue → rien ne s’ouvre, pas de bandeau (on ne devine pas)',
-      JSON.stringify(await visible()) === JSON.stringify(saisie) && !(await bandeauQ()).visible && (await clesVues()).length === 0,
-      JSON.stringify([await visible(), await bandeauQ(), await clesVues()]));
+      JSON.stringify(await visible()) === JSON.stringify(saisie) && !(await bandeauQ()).visible,
+      JSON.stringify([await visible(), await bandeauQ()]));
 
     // ── F. `onboarding_completed` NE DÉCIDE PLUS : à FAUX avec un questionnaire rempli, rien.
     await rouvrir({ questionnaire_fait_le: FAIT_LE, onboarding_completed: false });
@@ -17614,14 +17614,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       JSON.stringify(avantLigne) === JSON.stringify(saisie), JSON.stringify(avantLigne));
     await attendreOuverture();
     e = await ecranQ();
-    ok('[Q60] H — la ligne arrive (questionnaire vide) : il s’ouvre alors, une fois', e.ecran === 'anciennete' && JSON.stringify(e.vues) === '["vue-questionnaire"]', JSON.stringify(e));
+    ok('[Q60] H — la ligne arrive (l’essentiel manque) : l’inscription s’ouvre alors, une fois', e.ecran === 'but' && JSON.stringify(e.vues) === '["vue-questionnaire"]', JSON.stringify(e));
     base.lenteurProfil = 0;
 
     // ── H'. UN COMPTE NEUF, SANS RIEN SUR L'APPAREIL : il s'ouvre au PREMIER
-    // démarrage, quand la ligne arrive (ni cache du profil, ni clé « ouvert ici »).
+    // démarrage, quand la ligne arrive (aucun cache du profil).
     await page.goto(BASE + '/styles.css', { waitUntil: 'domcontentloaded' }).catch(() => {});
     await page.evaluate(() => new Promise((ok2) => {
-      Object.keys(localStorage).filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0).forEach((k) => localStorage.removeItem(k));
       // ⚠️ ON VIDE LES MAGASINS, ON NE SUPPRIME PAS LA BASE. `deleteDatabase` est BLOQUÉE tant que
       // l'ancien document tient sa connexion — et Chromium garde cet ancien document gelé (bfcache)
       // un temps qu'on ne maîtrise pas : la page suivante relisait alors l'ancien cache (le profil du
@@ -17648,16 +17647,16 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       neufAvant.indexOf('vue-questionnaire') < 0, JSON.stringify(neufAvant));
     await attendreOuverture();
     e = await ecranQ();
-    ok('[Q60] H — DISCRIMINANT : la ligne arrive (questionnaire vide, `onboarding_completed` faux) : il s’ouvre au premier démarrage, au premier écran',
-      JSON.stringify(e.vues) === '["vue-questionnaire"]' && e.ecran === 'anciennete', JSON.stringify(e));
+    ok('[Q60] H — DISCRIMINANT : la ligne arrive (l’essentiel manque, `onboarding_completed` faux) : l’inscription s’ouvre au premier démarrage, au premier écran',
+      JSON.stringify(e.vues) === '["vue-questionnaire"]' && e.ecran === 'but', JSON.stringify(e));
     base.lenteurProfil = 0;
 
     // ── K. HORS LIGNE : les écritures ATTENDENT (le profil dans sa copie locale, la
     // pesée dans la file) et PARTENT au retour du réseau.
+    await versLeComplet();
     base.reseau = false;
     const ecrituresK0 = base.ecrituresPesees.length;
     const peseesK0 = JSON.stringify(base.pesees);
-    await versLeComplet();
     await cliquerQ('.q-puce[data-cle="1_a_3_ans"]'); await cliquerQ('.q-opt[data-cle="non"]');
     await continuerQ();
     await continuerQ();                                              // 3a (14/12/2026 : « Toi » vient avant la salle)
@@ -17705,13 +17704,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
     await demarrerRoutine('Push');
     await attendre(900);
-    await effacerVu();
-    Object.assign(profilBase(), NON_REMPLI);
+    Object.assign(profilBase(), NON_REMPLI, { cartes_semaine: MARQUE });
     await aller('/saisie');
     const enSeance = await visible();
     ok('[Q60] G — une séance ouverte, le questionnaire vide : on rouvre sur la séance, le questionnaire ne s’ouvre PAS par-dessus',
       enSeance.indexOf('vue-questionnaire') < 0 && enSeance.length === 1, JSON.stringify(enSeance));
-    ok('[Q60] G — et il n’est PAS marqué « ouvert ici » (il pourra s’ouvrir plus tard)', (await clesVues()).length === 0, JSON.stringify(await clesVues()));
     // 93 — la réponse d'un geste du Profil reprend aussi la décision (`envoyerProfilMaintenant`) : la séance reste
     // ouverte, l'écran de séance est CACHÉ (on est sur le Profil) — seule la garde `seance` l'empêche de s'ouvrir.
     await onglet('profil');
@@ -17723,18 +17720,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await attendre(1500);
     const surProfilG = await visible();
     ok('[93] G — DISCRIMINANT : séance ouverte, un geste du Profil répondu par la base n’ouvre PAS le questionnaire par-dessus',
-      profilBase().sexe === 'femme' && surProfilG.indexOf('vue-questionnaire') < 0 && (await clesVues()).length === 0,
+      profilBase().sexe === 'femme' && surProfilG.indexOf('vue-questionnaire') < 0,
       JSON.stringify([profilBase().sexe, surProfilG]));
     await onglet('saisie');
     await abandonner();
     await aller('/saisie');
     await attendreOuverture(40);
     e = await ecranQ();
-    ok('[Q60] G — la séance abandonnée, l’app rouvre sur un compte sans séance ouverte : le questionnaire s’ouvre',
-      e.ecran === 'anciennete', JSON.stringify(e));
+    ok('[Q60] G — la séance abandonnée, l’app rouvre sur un compte sans séance ouverte : l’inscription s’ouvre',
+      e.ecran === 'but', JSON.stringify(e));
 
     // ── LA REMISE EN ÉTAT, pour les sections suivantes.
-    await effacerVu();
     Object.keys(profilBase()).forEach((k) => { delete profilBase()[k]; });
     Object.assign(profilBase(), profilAvant);
     base.pesees = peseesAvant;
@@ -17834,11 +17830,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     // 4. AVEC LE BANDEAU DU QUESTIONNAIRE : les deux, le questionnaire au-dessus.
     await rouvrir({ questionnaire_fait_le: null });
-    // Au premier démarrage d'un questionnaire pas rempli, il s'ouvre ; « Plus tard » ramène sur Saisie.
-    if ((await visible()).indexOf('vue-questionnaire') >= 0) {
-      await page.click('.q-plus-tard');
-      await attendre(800);
-    }
     b = await bandeauPh();
     ok('[PH60] DISCRIMINANT — le questionnaire pas terminé ET le rappel dû : la phase dans « Le coach te dit », le questionnaire en bas (C) ; la phase passe avant lui',
       b.visible && b.questionnaireVisible && b.avantQuestionnaire === true, JSON.stringify(b));
@@ -18027,28 +18018,18 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const passerTractionsR = async () => { if (await page.$('#questionnaire-corps .q-corps[data-ecran="tractions"]')) await continuerR(); };
     const passerSupersetsR = async () => { if (await page.$('#questionnaire-corps .q-corps[data-ecran="supersets"]')) await continuerR(); };
     const ouvrirLeQuestionnaire = async () => {
-      // Joué seul, le banc n'a pas encore de page : le stockage local n'existe qu'une fois l'app ouverte.
-      if (!/^https?:/.test(page.url())) await aller('/saisie');
-      await page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0)
-        .forEach((k) => localStorage.removeItem(k)));
       Object.assign(profilBase(), { questionnaire_fait_le: null, objectif: null, phase: null, historique_declare: null,
         programme_choix: null, seances_par_semaine: null, zones_a_menager: null, exercices_ecartes: null,
         programme_construit_dossier: null, programme_construit_le: null,
         intention: 'progresser', rythme_progression: 'normal' });
       await aller('/saisie');
-      for (let n = 0; n < 60; n++) {
-        if ((await visible()).indexOf('vue-questionnaire') >= 0) return true;
-        await attendre(250);
-      }
-      return false;
+      await page.click('#bandeau-questionnaire .principal');          // le parcours complet : un compte d'avant l'inscription en blocs
+      await page.waitForSelector('#vue-questionnaire:not([hidden]) .q-page');
+      return true;
     };
     let programmeTot = null;
     // Jusqu'à l'écran « Temps » : les réponses obligatoires, rien d'autre.
     const jusquAuTemps = async () => {
-      // Lot 5, n° 1 : l'ouverture de lui-même est le parcours court ; ces scénarios jouent le COMPLET (« Plus tard », puis « Le terminer »).
-      await page.click(SEL + '.q-plus-tard');
-      await page.click('#bandeau-questionnaire .principal');
-      await page.waitForSelector('#vue-questionnaire:not([hidden]) .q-page');
       await cliquerR('.q-puce[data-cle="1_a_3_ans"]'); await cliquerR('.q-opt[data-cle="non"]'); await continuerR();
       // 15/12 (voie tôt) : avec des séances et sans routine, « Ton programme » vient juste après « SAIT » ; on prend « Garder ce que je fais ».
       const pas = async () => {
@@ -18452,6 +18433,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         .filter((l) => l.querySelector('.p-lib').firstChild.textContent === x)[0].click(), libelle);
       await attendre(600);
     };
+    profilBase().materiel = 'salle_complete';                       // dit : sinon « Refaire mon programme » le demande d'abord (25/12/2026)
     await aller('/profil');
     let sh = await sectionH();
     // Les lignes se lisent PAR LIBELLÉ, jamais par position (30/10/2026, 190 : « Ma salle » est toujours là et décale tout).
@@ -19014,8 +18996,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
 
     // ── LA REMISE EN ÉTAT, pour les sections suivantes.
-    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.indexOf('th-v2-questionnaire-vu-') === 0)
-      .forEach((k) => localStorage.removeItem(k)));
     ROUTINES.splice(0, ROUTINES.length);
     routinesAvant.forEach((r) => ROUTINES.push(r));
     base.sessions = base.sessions.filter((s) => SEANCES.indexOf(s.id) < 0);
@@ -22334,7 +22314,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const ELEV = Array(3).fill(['elevation_laterale_haltere', 8, 15, 'travail']);
     for (let k = 1; k <= 12; k++) seancePassee(k, 'Haut U66D', k * 7 - 2, k >= 8 ? HAUT.concat(ELEV) : HAUT);
     for (let k = 6; k <= 9; k++) seancePassee(100 + k, 'Bas U66D', k * 7 - 4, BAS);
-    Object.assign(base.profiles[0], { seances_par_semaine: 2, zones_a_menager: null, exercices_ecartes: null,
+    Object.assign(base.profiles[0], { anciennete: '1_a_3_ans', seances_par_semaine: 2, zones_a_menager: null, exercices_ecartes: null,   // dite : sinon « Refaire mon programme » la demande d'abord (25/12/2026)
       temps_reponse: 'varie', duree_seance_min: 45, intention: 'progresser', objectif: 'muscle', phase: null, priorites: null,
       materiel: 'salle_complete', programme_construit_dossier: null, programme_construit_le: null });
 

@@ -250,6 +250,8 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
     };
     vm.createContext(ctx);
     ['dossiersDeProgramme', 'dossiersOrdonnes', 'laSeanceDAujourdhui', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    // 25/12/2026 — l'inscription en trois blocs : chargerProfil referme celle qu'un autre téléphone a finie.
+    Object.assign(ctx, { Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: rien });
     ctx.rendreProchaineSeance = () => { const s = ctx.laSeanceDAujourdhui(); peints.push(s ? s.routine.nom : null); };
     ctx.rendreProchaineSeance();
     await ctx.chargerProfil();

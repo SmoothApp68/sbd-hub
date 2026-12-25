@@ -74,6 +74,8 @@ if (require.main === module) (async () => {
     lancer('banc du partage', [path.join(__dirname, 'partage.js')]),
     // 23/12/2026 — les cartes de reprise de l'accueil (les charges, puis les figures) et la séance qu'elles créent, l'horloge du navigateur avancée
     lancer('banc des cartes de reprise', [path.join(__dirname, 'reprise-ecran.js')]),
+    // 25/12/2026 — l'inscription en trois blocs, jouée au doigt de la première question à l'aperçu du programme
+    lancer('banc de l’inscription', [path.join(__dirname, 'inscription-ecran.js')]),
     // 24/12/2026 — les essais guidés : la première séance d'un débutant, jouée au doigt jusqu'à la charge trouvée, et la barre vide trop lourde
     lancer('banc des essais guidés', [path.join(__dirname, 'essais-guides.js')]),
     lancer('banc de la séance proposée', [path.join(__dirname, 'seance-proposee.js')]),

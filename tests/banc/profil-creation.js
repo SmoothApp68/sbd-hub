@@ -848,6 +848,12 @@ function ok(nom, cond, detail) {
       ok('le pseudo pris se DIT (console), il n’est pas avalé', avertissements.length > 0, JSON.stringify(avertissements));
       ok('la ligne du tiers n’a pas bougé', bd.profils[C].username === PSEUDO_NORMALISE.toUpperCase() && !bd.profils[C].questionnaire_fait_le);
 
+      // 25/12/2026 — l'essentiel de l'inscription passe avant tout le reste de l'app : il est répondu ici (ses écrans ont leur banc), l'appareil le relit.
+      const inscrit = await attendreQue(page, () => page.evaluate(() => !document.getElementById('vue-questionnaire').hidden), 8000);
+      ok('un compte neuf : l’essentiel de l’inscription est ouvert', inscrit);
+      bd.profils[B].cartes_semaine = { inscription: { ou: 'tard' } };
+      await page.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+      await attendreQue(page, () => page.evaluate(async () => { const p = await THCache.lireMeta('profil'); return !!p && !!p.cartes_semaine && p.cartes_semaine.inscription.ou === 'tard'; }), 15000);
       await page.goto(BASE + '/profil', { waitUntil: 'domcontentloaded' });
       await attendreQue(page, () => page.evaluate(() => !!document.querySelector('#profil-corps .p-ligne')), 15000);
       await calme(page, bd);   // 135 — ce qui part encore est arrivé (était un délai fixe)

@@ -9,17 +9,18 @@ const lire = (f) => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
 const JAVA = 'android/app/src/main/java/app/trainbase/';
 
 const T0 = 1000000;
+const MOTS = { texte: 'Ensuite : Squat, série 3 sur 5, 100 kg × 5', valeur: '100 kg × 5', nom: 'Squat' };
 const repos = (cible) => ({ depuis: T0, cible: cible });
 function bac(o) {
   const vivantes = {}, journal = [];
-  const reg = {
-    showNotification: async (titre, opt) => { journal.push('pose ' + opt.tag + ' ' + (opt.timestamp ? (opt.timestamp - T0) / 1000 : titre + ' | ' + opt.body)); vivantes[opt.tag] = { close: () => { journal.push('retire ' + opt.tag); delete vivantes[opt.tag]; } }; },
+  const titres = [], reg = {
+    showNotification: async (titre, opt) => { titres.push(titre); journal.push('pose ' + opt.tag + ' ' + (opt.timestamp ? (opt.timestamp - T0) / 1000 : titre + ' | ' + opt.body)); vivantes[opt.tag] = { close: () => { journal.push('retire ' + opt.tag); delete vivantes[opt.tag]; } }; },
     getNotifications: async ({ tag }) => (vivantes[tag] ? [vivantes[tag]] : [])
   };
   const env = Object.assign({ version: 2, Notification: { permission: 'granted', requestPermission: async () => 'granted' }, serviceWorker: { ready: Promise.resolve(reg) } }, o);
   const n = N.creer(env);
-  const suivre = async (c, visible, s, muet) => { n.suivre(c, !!muet, visible, () => 'Ensuite : Squat', 15, T0 + s * 1000); for (let i = 0; i < 20; i++) await null; };
-  return { n, env, journal, vivantes, suivre };
+  const suivre = async (c, visible, s, muet) => { n.suivre(c, !!muet, visible, () => MOTS, 15, T0 + s * 1000); for (let i = 0; i < 20; i++) await null; };
+  return { n, env, journal, titres, vivantes, suivre };
 }
 
 describe('l’enveloppe annoncée', () => {
@@ -44,6 +45,8 @@ describe('un repos', () => {
     const b = bac(); const c = repos(90);
     for (let s = 0; s < 80; s++) await b.suivre(c, true, s);
     expect(b.journal).toEqual(['pose repos 90']);
+    expect(b.titres).toEqual(['100 kg × 5']);   // l'app lit la série dans le titre, « Repos » s'il n'y en a pas
+    expect(lire('android/app/src/main/res/values/strings.xml')).toContain('<string name="repos_en_cours">Repos</string>');
   });
   test('⚠️ page visible : retirée avant la fin, la page sonne', async () => {
     const b = bac(); const c = repos(90);
@@ -70,11 +73,11 @@ describe('un repos', () => {
   });
   test('⚠️ la charge corrigée pendant le repos : la carte se redit, une fois ; les mêmes mots ne repartent pas', async () => {
     const b = bac(); let mots = 'Squat, 95 kg', lus = 0;
-    const tic = async (s) => { b.n.suivre(repos(90), false, true, () => { lus++; return mots; }, 15, T0 + s * 1000); for (let i = 0; i < 20; i++) await null; };
+    const tic = async (s) => { b.n.suivre(repos(90), false, true, () => { lus++; return { texte: mots, valeur: '', nom: '' }; }, 15, T0 + s * 1000); for (let i = 0; i < 20; i++) await null; };
     await tic(0); await tic(1); mots = 'Squat, 100 kg'; b.n.relire(); await tic(2); await tic(3); b.n.relire(); await tic(4);
     expect([b.journal.length, lus]).toEqual([2, 3]);
     b.n.dejaDit(repos(105), false, T0 + 5000);
-    b.n.suivre(repos(105), false, true, () => mots, 15, T0 + 5000); for (let i = 0; i < 20; i++) await null;
+    b.n.suivre(repos(105), false, true, () => ({ texte: mots }), 15, T0 + 5000); for (let i = 0; i < 20; i++) await null;
     expect(b.journal).toHaveLength(2);
   });
   test('⚠️ une carte laissée par une page morte, ou par le compte qui part, se retire', async () => {
@@ -109,14 +112,14 @@ function direct(o) {
   const b = bac(Object.assign({ version: 6, Notification: { permission: 'denied' }, fenetre: { addEventListener: (n, f) => { auMessage = f; } },
     minuteur: (f) => { reveil = f; return 1; }, arreter: () => { reveil = null; }, ouvrir: (a) => j.ouvertes.push(a), surEtat: () => { j.etats++; }, surGeste: (g, fin) => j.gestes.push([g, fin]) }, o));
   const ouvrir = () => { auMessage({ ports: [port], source: null, data: '{"montre":{}}' }); j.ordres.length = 0; };
-  return Object.assign(b, { j, dire, ouvrir, silence: () => { if (reveil) reveil(); }, auMessage: (e) => auMessage(e), port });
+  return Object.assign(b, { vide: () => app({ data: '{}' }), j, dire, ouvrir, silence: () => { if (reveil) reveil(); }, auMessage: (e) => auMessage(e), port });
 }
 describe('la conversation directe (enveloppe 6)', () => {
   test('⚠️ LE CAS DU 24/12 : Chrome refuse le site, Android est d’accord ; le repos et la série partent quand même', async () => {
     const b = direct(); b.ouvrir();
     await b.suivre(repos(90), true, 0); await b.suivre(repos(90), true, 1);
     b.n.suivreSerie(false, () => ({ titre: 'Squat', texte: '100 kg × 5' }));
-    expect(b.j.ordres).toEqual([{ repos: 'poser', fin: T0 + 90000, muet: false, texte: 'Ensuite : Squat' }, { repos: 'serie', titre: 'Squat', texte: '100 kg × 5' }]);
+    expect(b.j.ordres).toEqual([Object.assign({ repos: 'poser', debut: T0, fin: T0 + 90000, muet: false }, MOTS), { repos: 'serie', titre: 'Squat', texte: '100 kg × 5' }]);
     expect([b.journal, b.n.androidSonne(), b.n.pourquoi()]).toEqual([[], true, '']);
   });
   test('un seul chemin : le site autorisé, rien ne part par la notification ; celle d’avant l’ouverture se retire', async () => {
@@ -144,8 +147,8 @@ describe('la conversation directe (enveloppe 6)', () => {
   });
   test('⚠️ site autorisé, repos posé par lui juste avant la conversation : sa carte retirée, le repos se redit à l’app', async () => {
     const b = direct({ Notification: { permission: 'granted' } });
-    b.n.suivre(repos(90), false, true, () => 'Ensuite : Squat', 15, T0);   // la notification du site est encore en route
-    b.ouvrir(); b.n.suivre(repos(90), false, true, () => 'Ensuite : Squat', 15, T0 + 1000);
+    b.n.suivre(repos(90), false, true, () => MOTS, 15, T0);   // la notification du site est encore en route
+    b.ouvrir(); b.n.suivre(repos(90), false, true, () => MOTS, 15, T0 + 1000);
     const etats = b.j.etats; for (let i = 0; i < 30; i++) await null;
     expect([b.journal, b.j.etats]).toEqual([['pose repos 90', 'retire repos'], etats + 1]);
     await b.suivre(repos(90), true, 2);
@@ -251,9 +254,31 @@ describe('le contrat avec l’enveloppe Android', () => {
     expect(lire('android/app/src/main/res/values/strings.xml')).toContain('/partage?enveloppe=' + version + '\\"');
   });
   test('repliée, Android cache les boutons : la carte dessine « Passer » elle-même, sauf là où il interdit un dessin', () => {
-    expect(repos).toMatch(/if \(!simple && !enHautPermis\(\)\) b\.setCustomContentView\(replie\(\)\)/);
+    expect(repos).toMatch(/if \(dessinee\) b\.setCustomContentView\(carte\(R\.layout\.repos_replie\)\)/);
     expect(repos).toMatch(/setOnClickPendingIntent\(R\.id\.repos_passer, versNous\(PASSER\)\)/);
     expect(lire('android/app/src/main/res/layout/repos_replie.xml')).toContain('@+id/repos_passer');
+  });
+  test('un seul décompte sur la carte dessinée : celui d’Android, à côté du nom, s’efface (vu en double sur un Honor, 25/12/2026)', () => {
+    const java = lire(JAVA + 'Repos.java');
+    expect(java).toMatch(/return !simple && !enHautPermis\(\);/);
+    expect(java).toMatch(/\.setShowWhen\(!dessinee\)[^\n]*\n\s*\.setUsesChronometer\(!dessinee\)/);
+    expect(java).toMatch(/if \(dessinee\) b\.setCustomContentView/);
+  });
+  test('« L’affiche » : ce que la page envoie à part est lu ; sans lui, la phrase entière ; la jauge n’avance que si la carte se regarde', () => {
+    const L = (f) => lire('android/app/src/main/res/layout/' + f + '.xml');
+    ['debut', 'fin', 'texte', 'valeur', 'nom'].forEach((c) => expect(repos).toMatch(new RegExp('m\\.opt(Long|String)\\("' + c + '"')));
+    expect(repos).toContain('valeur = TextUtils.isEmpty(serieSuivante) ? suite : serieSuivante;');
+    expect(repos).toMatch(/private void avancerLaJauge\(\) \{[^}]*!ecran\.isInteractive\(\)\) return;[^}]*serie != null[^}]*affichee\(\)/);
+    ['repos_replie', 'repos_deplie'].forEach((f) => ['repos_decompte', 'repos_jauge', 'repos_valeur'].forEach((id) => expect(L(f)).toContain('@+id/' + id)));
+    ['repos_fini', 'repos_fini_replie'].forEach((f) => expect(L(f)).toContain('@+id/repos_valeur'));
+  });
+  test('la conversation coupée par le passage clair / sombre se rouvre ; le message d’essai ne fait rien dans la page', () => {
+    const canal = lire(JAVA + 'Canal.java');
+    expect(canal).toMatch(/onConfigurationChanged[\s\S]{0,200}postDelayed\(verifier/);
+    expect(canal).toMatch(/TAB_SHOWN\) fil\.post\(verifier\)/);
+    const b = direct(); b.ouvrir(); const etats = b.j.etats;
+    b.vide();
+    expect([b.j.etats, b.j.ordres, b.n.pourquoi()]).toEqual([etats, [], '']);
   });
   test('−15 d’abord, +15 ensuite : l’ordre que lit Repos.java', () => {
     expect(N.options({ fin: 1, muet: false }, 'x', 15).actions.map((a) => a.action)).toEqual(['moins', 'plus']);

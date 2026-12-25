@@ -9656,11 +9656,14 @@
       if (vide && gris[c] !== undefined) dite[c] = gris[c];
     });
     var valeur = Modele.formatMesure(dite, exo.exercise_slug);
-    return { nom: Modele.nommer(index, exo.exercise_slug), rang: Modele.rangEnMots(exo.series, p.iSerie), valeur: valeur === '—' ? '' : valeur };
+    return { slug: exo.exercise_slug, nom: Modele.nommer(index, exo.exercise_slug), rang: Modele.rangEnMots(exo.series, p.iSerie), valeur: valeur === '—' ? '' : valeur };
   }
-  function texteDuReposNatif() {
+  // La phrase entière (carte ordinaire d'Android, app d'avant), puis ce que « L'affiche » écrit : la série, et l'exercice seulement quand il change.
+  function motsDuReposNatif() {
     var s = serieEnMots();
-    return s ? 'Ensuite : ' + [Modele.nomCourt(s.nom), s.rang, s.valeur].filter(Boolean).join(', ') : '';
+    if (!s) return { texte: '', valeur: '', nom: '' };
+    var court = Modele.nomCourt(s.nom), change = !chrono || !chrono.exo || chrono.exo.slug !== s.slug;
+    return { texte: 'Ensuite : ' + [court, s.rang, s.valeur].filter(Boolean).join(', '), valeur: s.valeur || Modele.nomParle(s.nom), nom: change && s.valeur ? Modele.nomParle(s.nom) : '' };
   }
   function serieSurLEcranVerrouille() {
     var s = serieEnMots();
@@ -9698,7 +9701,7 @@
 
   function rendreChrono() {
     var androidSonne = reposNatif.androidSonne();   // AVANT de lui dire le nouvel état
-    reposNatif.suivre(chrono, sourdine, pageVisible(), texteDuReposNatif, Seance.PAS_REPOS, Date.now());
+    reposNatif.suivre(chrono, sourdine, pageVisible(), motsDuReposNatif, Seance.PAS_REPOS, Date.now());
     var noeud = $('repos');
     if (discussionOuverte()) Rendu.rendreReposDiscussion($('groupe-corps'), reposDeLaDiscussion());
     rendrePourquoiLeRepos();

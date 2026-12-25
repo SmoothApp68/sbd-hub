@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- « L'affiche » dépliée (Repos.java) : lisible le téléphone posé au sol. L'exercice n'est écrit que lorsqu'il change ; les boutons sont ceux d'Android. Le temps est en dp :
+     déjà énorme, agrandi encore il pousserait l'exercice hors de la carte. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    tools:ignore="SpUsage">
+
+    <Chronometer
+        android:id="@+id/repos_decompte"
+        style="@android:style/TextAppearance.Material.Notification.Title"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFeatureSettings="tnum"
+        android:includeFontPadding="false"
+        android:singleLine="true"
+        android:textSize="62dp"
+        android:textStyle="bold" />
+
+    <ProgressBar
+        android:id="@+id/repos_jauge"
+        style="@android:style/Widget.ProgressBar.Horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="6dp"
+        android:layout_marginTop="6dp"
+        android:minHeight="6dp"
+        android:maxHeight="6dp"
+        android:progressDrawable="@drawable/repos_jauge" />
+
+    <TextView
+        android:id="@+id/repos_valeur"
+        style="@android:style/TextAppearance.Material.Notification.Title"
+        android:textSize="36sp"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="6dp"
+        android:autoSizeMaxTextSize="36sp"
+        android:autoSizeMinTextSize="16sp"
+        android:autoSizeTextType="uniform"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textStyle="bold"
+        tools:targetApi="26" />
+
+    <TextView
+        android:id="@+id/repos_nom"
+        style="@android:style/TextAppearance.Material.Notification"
+        android:textSize="14sp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1" />
+</LinearLayout>

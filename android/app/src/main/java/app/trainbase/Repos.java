@@ -7,8 +7,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
@@ -22,6 +24,7 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
+import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -61,6 +64,9 @@ final class Repos {
     private static final String DIRECT = "direct";
     private static final String DIRECT_MUET = "direct-muet";
     private static final long VERIFIER_MS = 1_500L;   // Android affiche une carte bien plus vite ; au-delà, il l'a refusée
+    // La jauge avance par petits pas, jamais chaque seconde : chaque pas repose la carte, et une montre qui recopie les notifications peut vibrer.
+    private static final int PAS_DE_JAUGE = 20;
+    private static final long PAS_DE_JAUGE_MIN_MS = 5_000L;
     private static final long[] VIBRATION = {0, 200, 150, 200, 150, 200};   // la même que la page (VIBRATION_ECHEANCE)
 
     @SuppressLint("StaticFieldLeak")   // le contexte de l'application, qui vit autant que lui
@@ -86,11 +92,23 @@ final class Repos {
     private final Handler fil = new Handler(Looper.getMainLooper());
     private final AlarmManager.OnAlarmListener echeance = this::finir;
     private final Runnable minuteur = this::finir;
+    private final PowerManager ecran;
     private final PowerManager.WakeLock eveil;
+    private final Runnable jauge = this::avancerLaJauge;
+    private final BroadcastReceiver ecranAllume = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context c, Intent i) {
+            avancerLaJauge();
+        }
+    };
+    private boolean ecouteLEcran;
 
     private String etiquette;   // null : aucun repos
+    private long debut;
     private long fin;
-    private CharSequence texte;
+    private CharSequence texte;    // la phrase entière, pour une carte ordinaire d'Android
+    private CharSequence valeur;   // « 110 kg × 3 », ou la phrase si la page ne la donne pas à part ; vide : rien ne suit
+    private CharSequence nom;      // l'exercice, seulement quand il change
     private PendingIntent ouvrir;
     private PendingIntent versMoins;
     private PendingIntent versPlus;
@@ -111,7 +129,8 @@ final class Repos {
         notifications = contexte.getSystemService(NotificationManager.class);
         alarmes = contexte.getSystemService(AlarmManager.class);
         memoire = contexte.getSharedPreferences("repos", Context.MODE_PRIVATE);
-        eveil = contexte.getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "trainbase:repos");
+        ecran = contexte.getSystemService(PowerManager.class);
+        eveil = ecran.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "trainbase:repos");
         eveil.setReferenceCounted(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) creerLesCanaux();
     }
@@ -125,14 +144,20 @@ final class Repos {
             versPasser = n.deleteIntent;
             versMoins = n.actions != null && n.actions.length > 0 ? n.actions[0].actionIntent : null;
             versPlus = n.actions != null && n.actions.length > 1 ? n.actions[1].actionIntent : null;
-            commencer(nouvelle, n.when, n.extras.getCharSequence(Notification.EXTRA_TEXT));
+            // Elle ne dit pas quand le repos a commencé : redit en cours de route, il garde son début. Le titre est la série (« Repos » : aucune).
+            CharSequence titre = n.extras.getCharSequence(Notification.EXTRA_TITLE);
+            commencer(nouvelle, etiquette == null ? System.currentTimeMillis() : debut, n.when, n.extras.getCharSequence(Notification.EXTRA_TEXT),
+                    contexte.getString(R.string.repos_en_cours).contentEquals(titre == null ? "" : titre) ? null : titre, null);
         });
     }
 
-    private void commencer(String nouvelle, long nouvelleFin, CharSequence suite) {
+    private void commencer(String nouvelle, long depuis, long nouvelleFin, CharSequence suite, CharSequence serieSuivante, CharSequence exercice) {
         etiquette = nouvelle;
         fin = nouvelleFin;
+        debut = depuis;
         texte = suite;
+        valeur = TextUtils.isEmpty(serieSuivante) ? suite : serieSuivante;
+        nom = exercice;
         retirerLAlerte();
         notifications.cancel(ID_SERIE);
         armer();
@@ -165,6 +190,7 @@ final class Repos {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) b.setTimeoutAfter(SERIE_VISIBLE_MS);
         serie = b.build();
         montrerLaSerie();
+        avancerLaJauge();   // la page vient de se cacher : la carte du repos se regarde maintenant
     }
 
     void retirerLaSerie() {
@@ -197,7 +223,8 @@ final class Repos {
                 if (m.optLong("fin") > System.currentTimeMillis()) {
                     ouvrir = LauncherActivity.revenir(contexte);
                     versMoins = versPlus = versPasser = null;
-                    commencer(m.optBoolean("muet") ? DIRECT_MUET : DIRECT, m.optLong("fin"), m.optString("texte"));
+                    commencer(m.optBoolean("muet") ? DIRECT_MUET : DIRECT, m.optLong("debut", System.currentTimeMillis()), m.optLong("fin"),
+                            m.optString("texte"), m.optString("valeur"), m.optString("nom"));
                 }
                 break;
             case "retirer":
@@ -249,8 +276,7 @@ final class Repos {
     private void verifier() {
         String bloque = raison();   // refusée par la personne, la carte ne dit rien de ce téléphone
         if (etiquette == null || "interdit".equals(bloque) || "categorie".equals(bloque)) return;
-        boolean la = false;
-        for (StatusBarNotification n : notifications.getActiveNotifications()) la |= n.getId() == ID_DECOMPTE;
+        boolean la = affichee();
         if (!la && !simple) {
             Log.w(TAG, "Carte dessinée absente, carte ordinaire");
             simple = true;
@@ -259,6 +285,11 @@ final class Repos {
         }
         absente = !la;
         dire(null);
+    }
+
+    private boolean affichee() {
+        for (StatusBarNotification n : notifications.getActiveNotifications()) if (n.getId() == ID_DECOMPTE) return true;
+        return false;
     }
 
     // ── La question d'Android ({@link PermissionRepos}) ──
@@ -346,6 +377,7 @@ final class Repos {
         alarmes.cancel(echeance);
         fil.removeCallbacks(minuteur);
         fil.removeCallbacks(verifier);
+        fil.removeCallbacks(jauge);
         if (eveil.isHeld()) eveil.release();
     }
 
@@ -360,6 +392,11 @@ final class Repos {
                 .setDeleteIntent(versNous(VU))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setAutoCancel(true);
+        if (!simple && !TextUtils.isEmpty(valeur)) {
+            RemoteViews grande = fini(R.layout.repos_fini);
+            b.setCustomContentView(fini(R.layout.repos_fini_replie)).setCustomBigContentView(grande).setCustomHeadsUpContentView(grande)
+                    .setStyle(new Notification.DecoratedCustomViewStyle());
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (serie == null) b.setTimeoutAfter(FIN_VISIBLE_MS);   // sinon elle dit la série à faire : elle reste jusqu'au retour dans l'app
         } else {
@@ -379,6 +416,8 @@ final class Repos {
     private void arreter() {
         etiquette = null;
         desarmer();
+        if (ecouteLEcran) contexte.unregisterReceiver(ecranAllume);
+        ecouteLEcran = false;
         if (service != null) {
             service.stopForeground(Service.STOP_FOREGROUND_REMOVE);
             service.stopSelf();
@@ -418,19 +457,43 @@ final class Repos {
         notifications.notify(ID_DECOMPTE, decompte());
         fil.removeCallbacks(verifier);
         fil.postDelayed(verifier, VERIFIER_MS);
+        if (!ecouteLEcran) contexte.registerReceiver(ecranAllume, new IntentFilter(Intent.ACTION_SCREEN_ON));
+        ecouteLEcran = true;
+        fil.removeCallbacks(jauge);
+        fil.postDelayed(jauge, pasDeJauge());
+    }
+
+    private boolean dessinee() {
+        return !simple && !enHautPermis();
+    }
+
+    private long pasDeJauge() {
+        return Math.max(PAS_DE_JAUGE_MIN_MS, (fin - debut) / PAS_DE_JAUGE);
+    }
+
+    /**
+     * Le temps, lui, est tenu par Android à la seconde. Rien n'est reposé quand personne ne peut voir la carte : écran éteint (elle se remet à
+     * l'heure quand il s'allume), ou Trainbase devant (la page donne la série à faire en se cachant ; après la dernière série, elle n'en a pas).
+     */
+    private void avancerLaJauge() {
+        fil.removeCallbacks(jauge);
+        if (etiquette == null || !dessinee() || !ecran.isInteractive()) return;
+        if ((serie != null || TextUtils.isEmpty(valeur)) && affichee()) notifications.notify(ID_DECOMPTE, decompte());   // balayée, elle ne revient pas seule
+        fil.postDelayed(jauge, pasDeJauge());
     }
 
     /** Le compte à rebours est dessiné par Android : aucune mise à jour chaque seconde (une montre vibrerait à chacune). */
     Notification decompte() {
+        boolean dessinee = dessinee();
         Notification.Builder b = constructeur(CANAL_DECOMPTE)
                 .setContentTitle(contexte.getString(R.string.repos_en_cours))
                 .setContentText(texte)
                 .setContentIntent(ouvrir)
                 .setCategory(Notification.CATEGORY_STOPWATCH)
                 .setWhen(fin)
-                .setShowWhen(true)
-                .setUsesChronometer(true)
-                .setChronometerCountDown(true)
+                .setShowWhen(!dessinee)   // la carte dessinée a son propre décompte : celui d'Android, à côté du nom, le répéterait
+                .setUsesChronometer(!dessinee)
+                .setChronometerCountDown(!dessinee)
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .addAction(bouton(MOINS, R.string.repos_moins))
@@ -441,7 +504,7 @@ final class Repos {
             enHaut.putBoolean(EN_HAUT_DE_L_ECRAN, true);
             b.addExtras(enHaut);
         }
-        if (!simple && !enHautPermis()) b.setCustomContentView(replie()).setCustomBigContentView(deplie()).setStyle(new Notification.DecoratedCustomViewStyle());
+        if (dessinee) b.setCustomContentView(carte(R.layout.repos_replie)).setCustomBigContentView(carte(R.layout.repos_deplie)).setStyle(new Notification.DecoratedCustomViewStyle());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();
     }
@@ -451,23 +514,32 @@ final class Repos {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA && notifications.canPostPromotedNotifications();
     }
 
-    /** Ailleurs, l'écran verrouillé la montre repliée, sans aucun bouton : « Passer » y est donc dessiné. */
-    private RemoteViews replie() {
-        RemoteViews v = new RemoteViews(contexte.getPackageName(), R.layout.repos_replie);
-        v.setChronometer(R.id.repos_decompte, SystemClock.elapsedRealtime() + fin - System.currentTimeMillis(),
-                contexte.getString(R.string.repos_en_cours) + "  %s", true);
+    /**
+     * « L'affiche » (choix d'Aurélien, 25/12/2026) : le temps, la jauge qui se vide, la série qui vient, rien d'autre à lire. Repliée, c'est aussi ce
+     * que montre l'écran verrouillé, sans aucun bouton d'Android : « Passer » y est dessiné. Dépliée, les trois boutons sont ceux d'Android.
+     */
+    private RemoteViews carte(int dessin) {
+        long maintenant = System.currentTimeMillis();
+        RemoteViews v = new RemoteViews(contexte.getPackageName(), dessin);
+        v.setChronometer(R.id.repos_decompte, SystemClock.elapsedRealtime() + fin - maintenant, null, true);
         v.setChronometerCountDown(R.id.repos_decompte, true);
-        v.setTextViewText(R.id.repos_suite, texte);
-        v.setOnClickPendingIntent(R.id.repos_passer, versNous(PASSER));
+        v.setProgressBar(R.id.repos_jauge, (int) Math.max(1, fin - debut), (int) Math.max(0, fin - maintenant), false);
+        ecrire(v, R.id.repos_valeur, valeur);
+        if (dessin == R.layout.repos_deplie) ecrire(v, R.id.repos_nom, nom);
+        else v.setOnClickPendingIntent(R.id.repos_passer, versNous(PASSER));
         return v;
     }
 
-    /** Dépliée, la suite se lit en entier et les trois boutons sont ceux d'Android : le nôtre s'efface. */
-    private RemoteViews deplie() {
-        RemoteViews v = replie();
-        v.setInt(R.id.repos_suite, "setMaxLines", 3);
-        v.setViewVisibility(R.id.repos_passer, View.GONE);
+    private RemoteViews fini(int dessin) {
+        RemoteViews v = new RemoteViews(contexte.getPackageName(), dessin);
+        ecrire(v, R.id.repos_nom, TextUtils.isEmpty(nom) ? contexte.getString(R.string.repos_fini) : contexte.getString(R.string.repos_fini_nom, nom));
+        ecrire(v, R.id.repos_valeur, valeur);
         return v;
+    }
+
+    private static void ecrire(RemoteViews v, int ou, CharSequence mots) {
+        v.setTextViewText(ou, mots);
+        v.setViewVisibility(ou, TextUtils.isEmpty(mots) ? View.GONE : View.VISIBLE);
     }
 
     @SuppressWarnings("deprecation")

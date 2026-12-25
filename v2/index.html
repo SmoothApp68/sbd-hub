@@ -193,10 +193,8 @@
     <header class="entete">
       <div class="entete-titre"><h1>Programme</h1></div>
       <div class="actions">
-        <!-- §7 vicies.1 — la seconde entrée du mode ; l'appui long est l'autre.
-             Deux entrées parce qu'un appui long ne se découvre pas tout seul. -->
-        <button id="btn-ranger-routines" type="button" class="discret" hidden>Ranger</button>
-        <button id="btn-nouvelle-routine" type="button" class="discret">Nouvelle routine</button>
+        <!-- 24/12/2026 — un seul « ＋ » : nouvelle routine, activité, séances qui reviennent, ranger (l'autre entrée de « Ranger » : l'appui long). -->
+        <button id="btn-ajouter-programme" type="button" class="discret btn-ajouter" aria-label="Ajouter ou ranger">＋</button>
       </div>
     </header>
     <!-- 171 (ECRAN-SAISIE, décision du 25/10/2026) — « Rien à dire = rien d'autre que les routines ». L'ordre :
@@ -343,6 +341,15 @@
       <h1>Statistiques</h1>
     </header>
     <div id="sommaire"></div>
+  </section>
+
+  <!-- 25/12/2026 — « Bilans », la tuile du Profil : l'année, le mois, le parcours, les blocs terminés, Winter Arc. -->
+  <section id="vue-bilans" hidden>
+    <header class="entete">
+      <button id="btn-retour-bilans" type="button" class="discret retour">← Retour</button>
+      <h1>Bilans</h1>
+    </header>
+    <div id="bilans"></div>
   </section>
 
   <!-- Vue Volume : la semaine, le relevé par zones, puis le radar. -->
@@ -704,6 +711,7 @@
 <script defer src="/js/notes-ia.js"></script>
 <script defer src="/js/deraille.js"></script>
 <script defer src="/js/equilibres.js"></script>
+<script defer src="/js/seance-proposee.js"></script>
 <script defer src="/js/tours.js"></script>
 <script defer src="/js/objectif.js"></script>
 <script defer src="/js/plan.js"></script>

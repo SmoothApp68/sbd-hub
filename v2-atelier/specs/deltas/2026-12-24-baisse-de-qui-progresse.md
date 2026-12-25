@@ -13,7 +13,7 @@ ajoutée n'est pas une rep gagnée.
 Trois séances à 25 kg × 8 demandées et réussies en 6-8 comptaient comme ratées dès que la zone passait à 9-12. Une séance d'une autre zone coupe maintenant la suite (`suiteACetteCharge`, `autreZone`) : un
 changement de zone repart à neuf, comme une charge quittée.
 
-La zone qu'une séance a reçue est un fait, écrit dans ses paris de consigne (`predictions.borne_basse`, une colonne de plus dans la lecture légère `Donnees.seancesAvecPari`). Elle vaut pour un choix sur
+La zone qu'une séance a reçue est un fait, écrit dans ses paris de consigne (`fondement.zone` de `predictions`, et non `borne_basse` : delta du 25/12/2026, une colonne de plus dans la lecture légère `Donnees.seancesAvecPari`). Elle vaut pour un choix sur
 l'exercice, un bloc, une ligne de routine modifiée (que rien d'autre ne date) et la zone automatique. Sans pari lu : la zone choisie ce jour-là ; sans choix daté : la séance n'est pas écartée.
 
 ## Le récap de fin

@@ -2020,34 +2020,6 @@
     return bloc;
   }
 
-  // 206 — « RÉTROSPECTIVES » : ton parcours, ton année, regroupés en UNE ligne qui s'ouvre sur les trois (les
-  // mêmes blocs, les mêmes destinations). Absente s'il n'y en a aucune.
-  // `aLOuverture()` : joué une fois, quand la personne l'ouvre (ce qui prend du temps à lire).
-  function blocRetrospectives(blocs, noms, aLOuverture) {
-    var env = el('div', 'bloc-retro');
-    var tete = el('button', 'bloc-som retro-tete');
-    tete.type = 'button';
-    tete.setAttribute('aria-expanded', 'false');
-    var haut = el('div', 'bloc-haut');
-    var quoi = el('span', 'bloc-quoi', 'Rétrospectives');
-    haut.appendChild(quoi);
-    haut.appendChild(el('span', 'bloc-quand', noms.join(', ')));
-    haut.appendChild(el('span', 'bloc-fl', '\u203a'));
-    tete.appendChild(haut);
-    var liste = el('div', 'retro-liste');
-    liste.hidden = true;
-    blocs.forEach(function (b) { liste.appendChild(b); });
-    tete.addEventListener('click', function () {
-      var ouvert = tete.getAttribute('aria-expanded') === 'true';
-      tete.setAttribute('aria-expanded', ouvert ? 'false' : 'true');
-      liste.hidden = ouvert;
-      if (!ouvert && aLOuverture) { var suite = aLOuverture; aLOuverture = null; suite(); }
-    });
-    env.appendChild(tete);
-    env.appendChild(liste);
-    return env;
-  }
-
   // 13/12/2026 (« Blocs terminés », MOTEUR §9.55) — « Blocs terminés — Hypertrophie, du 2 nov. au 6 déc. » : une ligne qui déplie les cartes, du plus récent
   // au plus ancien. LECTURE SEULE : aucun geste (ni Commencer, ni Ajuster, ni Arrêter), rien n'est écrit ; chaque carte dit ce que le moteur a écrit.
   var RECORDS_MONTRES_DU_BLOC = 3;
@@ -2204,7 +2176,7 @@
 
   // ── 75 — « TON PARCOURS » (ECRAN-SAISIE §7 bis.14 ter, maquette v3) ─────
   //
-  // Le bloc du sommaire : sa phrase en deux lignes, il s'ouvre sur la page. La page, dans l'ordre de M1 : la phrase
+  // Le bloc de « Bilans » : sa phrase en deux lignes, il s'ouvre sur la page. La page, dans l'ordre de M1 : la phrase
   // · les courbes des grands mouvements · par muscle (les six groupes, leurs exercices au toucher) · tes équilibres ·
   // ton levier · ta phase · tous tes exercices (replié). L'écran LIT le parcours (`THParcours`, par `faits.js`) : il
   // ne calcule aucun verdict, aucun rapport. Ambre pour le coach, or pour « ton meilleur », aucun rouge.
@@ -2970,28 +2942,30 @@
   function rendreSommaire(cible, vue) {
     if (!cible) return;
     vider(cible);
-    // 206 — « Tes exercices » en tête, puis les totaux (une ligne), le dernier record, les rétrospectives (une ligne, seulement
-    // si elles ont du contenu), Volume et Poids.
+    // 206 — « Tes exercices » en tête, puis le dernier record, les médailles, Volume et Poids. Ce qui se relit est dans « Bilans ».
     cible.appendChild(blocExercices(vue.exercices));
-    if (vue.mois) cible.appendChild(blocMois(vue.mois));
     if (vue.records) cible.appendChild(blocRecords(vue.records));
     // « Tes médailles » arrive après la première peinture : sa place est gardée ici ; redessiné entre-temps, la place n'est plus dans l'écran.
     if (vue.medailles) {
       var place = cible.appendChild(el('div'));
       vue.medailles(function (v) { if (v && place.parentNode === cible) cible.replaceChild(blocMedailles(v), place); });
     }
-    var retro = [], noms = [];
-    // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle (sans bilan de 6 mois) : « Ton parcours » garde tout.
-    if (vue.parcours && (vue.parcours.phrase || vue.parcours.cartes > 0)) { retro.push(blocParcours(vue.parcours)); noms.push('ton parcours'); }
-    var annee = vue.annee ? blocAnnee(vue.annee) : null;
-    if (annee) { retro.push(annee); noms.push('ton année'); }
-    if (retro.length) cible.appendChild(blocRetrospectives(retro, noms, annee && vue.annee.detail ? function () {
-      vue.annee.detail(function (d) { annee.parentNode.insertBefore(blocAnneeDetail(d), annee.nextSibling); });
-    } : null));
-    if (vue.revueDesBlocs && vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));
-    if (vue.winter) cible.appendChild(blocWinterArc(vue.winter));
     cible.appendChild(blocVolume(vue.volume));
     cible.appendChild(blocPoids(vue.poids));
+  }
+
+  // « BILANS » (25/12/2026) : l'année d'abord (ce qu'on vient chercher en janvier), le mois, le parcours, les blocs terminés, le défi en dernier.
+  function rendreBilans(cible, vue) {
+    vider(cible);
+    if (vue.annee) {
+      var annee = cible.appendChild(blocAnnee(vue.annee));
+      vue.annee.detail(function (d) { if (annee.parentNode === cible) cible.insertBefore(blocAnneeDetail(d), annee.nextSibling); });
+    }
+    cible.appendChild(blocMois(vue.mois));
+    // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle (sans bilan de 6 mois) : « Ton parcours » garde tout.
+    if (vue.parcours.phrase || vue.parcours.cartes > 0) cible.appendChild(blocParcours(vue.parcours));
+    if (vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));
+    if (vue.winter) cible.appendChild(blocWinterArc(vue.winter));
   }
 
   // ── MOTEUR §9.23 (55-1) — LES RECORDS D'UN MOIS, et leur navigation ─────
@@ -6946,7 +6920,7 @@
       b.appendChild(el('span', 'oz-reps', z.bas + ' à ' + z.haut + ' reps'));
       // La raison ne vit que sous la zone DÉDUITE : c'est elle qu'elle explique.
       if (d && d.zone === z.cle) {
-        b.appendChild(el('span', 'oz-sous', 'D\'après ' + M().tesDernieresSeances(d.seances) +
+        b.appendChild(el('span', 'oz-sous', 'D\'après ' + (d.sur ? M().tantDeTesSeances(d.seances, d.sur) : M().tesDernieresSeances(d.seances)) +
           '\u00a0: ' + d.habitude + ' reps d\'habitude' + (d.precision || '') + '.'));
       }
       b.addEventListener('click', function () { vue.surChoix(z.cle); });
@@ -7778,7 +7752,7 @@
     return b;
   }
 
-  // 24/12/2026 — « SÉANCE LIBRE » (maquette validée par Aurélien) : ce que la personne veut du coach. `vue` : { suivante: { nom, surClic } | null, surChoisir, surNoter }.
+  // 24/12/2026 — « SÉANCE LIBRE » (maquette validée par Aurélien) : ce que la personne veut du coach. `vue` : { suivante: { nom, surClic } | null, surCoach (ou `null`), surChoisir, surNoter }.
   function rendreFeuilleSeanceLibre(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', 'Séance libre'));
@@ -7786,10 +7760,113 @@
     if (vue.suivante) {
       choixMachinePrise(menu, vue.suivante.nom + ', ta prochaine séance', 'Le conseil du coach, si tu as le temps.', vue.suivante.surClic).classList.add('libre-suivante');
     }
+    if (vue.surCoach) {
+      choixMachinePrise(menu, 'Le coach te propose une séance', 'Tu dis combien de temps tu as. Il choisit les exercices et les charges.', vue.surCoach).classList.add('libre-coach');
+    }
     choixMachinePrise(menu, 'Tu choisis tes exercices', 'Le coach propose seulement les charges.', vue.surChoisir).classList.add('libre-choisir');
     choixMachinePrise(menu, 'Tu notes, le coach se tait', 'Aucun conseil. Tes séries comptent quand même pour tes prochaines charges.', vue.surNoter).classList.add('libre-noter');
     cible.appendChild(menu);
     return cible;
+  }
+
+  // 25/12/2026 — « LE COACH TE PROPOSE UNE SÉANCE » (maquette validée par Aurélien) : ce que la personne veut travailler, son temps, son matériel du jour. L'écran ne calcule
+  // rien : `vue` porte les zones ouvertes, le conseil et les phrases (`THSeanceProposee`).
+  function groupeDePuces(cible, titre, choix) {
+    cible.appendChild(el('div', 'prop-titre', titre));
+    var g = el('div', 'puces-exo');
+    g.setAttribute('role', 'radiogroup');
+    g.setAttribute('aria-label', titre);
+    choix.forEach(function (c) {
+      var b = el('button', 'puce-exo', c.libelle || c.nom);
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', c.choisi ? 'true' : 'false');
+      if (c.conseille) b.appendChild(el('small', 'puce-conseil', 'Conseillé'));
+      else if (c.sous) b.appendChild(el('small', 'puce-exo-mention', c.sous));
+      b.addEventListener('click', c.surChoix);
+      g.appendChild(b);
+    });
+    cible.appendChild(g);
+  }
+  function piedDeLaProposition(cible, libelle, surClic, surRetour) {
+    var pied = el('div', 'feuille-menu pied-colle');
+    entreeMenu(pied, libelle, { classe: 'principal', surClic: surClic, desactive: !surClic });
+    entreeMenu(pied, 'Retour', { surClic: surRetour, refus: true });
+    cible.appendChild(pied);
+    return cible;
+  }
+  // vue = { but, nombre, questions: [{ titre, choix }], surContinuer (`null` : il en manque), surRetour }
+  function rendreCeQuiManqueAuCoach(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Pour te connaître'));
+    cible.appendChild(el('p', 'prop-aide', (vue.but ? 'Ton but est déjà noté : ' + vue.but.toLowerCase() + '. ' : '') + 'Il manque ' + M().enLettres(vue.nombre, 'f') + ' ' +
+      M().pluriel(vue.nombre, 'chose') + ' au coach.'));
+    vue.questions.forEach(function (q) { groupeDePuces(cible, q.titre, q.choix); });
+    cible.appendChild(el('p', 'prop-aide prop-fait', 'Gardé dans ton profil, comme à l’inscription. Demandé une seule fois.'));
+    return piedDeLaProposition(cible, 'Continuer', vue.surContinuer, vue.surRetour);
+  }
+  // vue = { seule, zones: [{ nom, sous, conseille, choisi, surChoix }], fait, barres: { texte, libelle, surClic } | null, temps, materiels, vide, surVoir, surRetour }
+  function rendreSeanceProposee(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', 'Une séance du coach'));
+    if (vue.seule) cible.appendChild(el('p', 'prop-aide', vue.seule));
+    else if (vue.zones.length) groupeDePuces(cible, 'Tu veux travailler quoi ?', vue.zones);
+    if (vue.fait) cible.appendChild(el('p', 'prop-aide prop-fait', vue.fait));
+    if (vue.barres) {
+      var b = el('div', 'prop-barres'), lien = el('button', 'prop-lien', vue.barres.libelle);
+      b.appendChild(el('p', 'prop-aide', vue.barres.texte));
+      lien.type = 'button';
+      lien.addEventListener('click', vue.barres.surClic);
+      b.appendChild(lien);
+      cible.appendChild(b);
+    }
+    groupeDePuces(cible, 'Combien de temps ?', vue.temps);
+    groupeDePuces(cible, 'Avec quoi, aujourd’hui ?', vue.materiels);
+    if (vue.vide) cible.appendChild(el('p', 'prop-aide prop-fait', vue.vide));
+    return piedDeLaProposition(cible, 'Voir la séance', vue.surVoir, vue.surRetour);
+  }
+  // vue = { titre, intro, question: { titre, texte, choix } | null, lignes: [{ nom, series, visee, repere, ouvert, surOuvrir, surChanger, surRetirer }], erreur, surRemettre,
+  //         surAutre, surGarder, surCommencer, surRetour }
+  function rendreLaSeanceProposee(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('div', 'feuille-t', vue.titre));
+    cible.appendChild(el('p', 'prop-aide', vue.intro));
+    if (vue.question) cible.appendChild(questionDansLaSemaine(vue.question));
+    var liste = el('div', 'apercu-routine');
+    vue.lignes.forEach(function (l) {
+      var b = el('button', 'copie-ligne prop-ligne'), g = el('span', 'copie-g'), v = el('span', 'copie-visee');
+      b.type = 'button';
+      b.setAttribute('aria-expanded', l.ouvert ? 'true' : 'false');
+      g.appendChild(el('b', null, l.nom));
+      g.appendChild(el('small', null, l.series));
+      b.appendChild(g);
+      if (l.visee) v.appendChild(document.createTextNode(l.visee));
+      if (l.repere) v.appendChild(el('small', null, l.repere));
+      b.appendChild(v);
+      b.addEventListener('click', l.surOuvrir);
+      liste.appendChild(b);
+      if (!l.ouvert) return;
+      var outils = el('div', 'prop-outils');
+      [['Changer', l.surChanger], ['Retirer', l.surRetirer]].forEach(function (o) {
+        if (!o[1]) return;
+        var x = el('button', 'discret', o[0]);
+        x.type = 'button';
+        x.setAttribute('aria-label', o[0] + ' ' + l.nom);
+        x.addEventListener('click', o[1]);
+        outils.appendChild(x);
+      });
+      liste.appendChild(outils);
+    });
+    cible.appendChild(liste);
+    var err = el('p', 'erreur', vue.erreur || '');
+    err.setAttribute('role', 'alert');
+    cible.appendChild(err);
+    var menu = el('div', 'feuille-menu prop-menu');
+    if (vue.surRemettre) entreeMenu(menu, 'Remettre les exercices retirés', { surClic: vue.surRemettre });
+    if (vue.surAutre) entreeMenu(menu, 'Une autre', { surClic: vue.surAutre });
+    entreeMenu(menu, 'Garder en routine', { surClic: vue.surGarder });
+    cible.appendChild(menu);
+    return piedDeLaProposition(cible, 'Commencer', vue.surCommencer, vue.surRetour);
   }
 
   // En haut d'une séance où le coach se tait : le fait, et le geste pour le remettre. `vue` : { surRemettre } | null ; `surRemettre`
@@ -8283,6 +8360,28 @@
     return cible;
   }
 
+  // « À la place de X » ou « En plus » : la question d'une séance copiée et d'une séance du coach. `question` : { titre, texte, choix: [{ libelle, sous, choisi, surChoix }] }.
+  function questionDansLaSemaine(question) {
+    var q = el('div', 'copie-question');
+    q.setAttribute('role', 'radiogroup');
+    q.setAttribute('aria-label', 'Dans ta semaine');
+    q.appendChild(el('b', null, question.titre || 'Dans ta semaine'));
+    q.appendChild(el('p', null, question.texte));
+    question.choix.forEach(function (c) {
+      var b = el('button', 'copie-choix');
+      b.type = 'button';
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-checked', c.choisi ? 'true' : 'false');
+      b.appendChild(el('i'));
+      var t = el('span', null, c.libelle);
+      if (c.sous) t.appendChild(el('small', null, c.sous));
+      b.appendChild(t);
+      b.addEventListener('click', c.surChoix);
+      q.appendChild(b);
+    });
+    return q;
+  }
+
   // « COPIER LA SÉANCE » (24/12/2026, maquette `maquette-copier-24-12`) : ses exercices, mes charges, sa place dans ma semaine, puis commencer ou garder.
   // vue = { titre, intro, inconnus, lignes: [{ nom, series, visee, manque, surChanger }], question: { texte, choix: [{ libelle, sous, choisi, surChoix }] } | null,
   //         erreur, surCommencer, surGarder, surAnnuler }
@@ -8308,26 +8407,7 @@
     });
     cible.appendChild(liste);
     if (vue.inconnus) cible.appendChild(el('p', 'feuille-aide', vue.inconnus));
-    if (vue.question) {
-      var q = el('div', 'copie-question');
-      q.setAttribute('role', 'radiogroup');
-      q.setAttribute('aria-label', 'Dans ta semaine');
-      q.appendChild(el('b', null, 'Dans ta semaine'));
-      q.appendChild(el('p', null, vue.question.texte));
-      vue.question.choix.forEach(function (c) {
-        var b = el('button', 'copie-choix');
-        b.type = 'button';
-        b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', c.choisi ? 'true' : 'false');
-        b.appendChild(el('i'));
-        var t = el('span', null, c.libelle);
-        if (c.sous) t.appendChild(el('small', null, c.sous));
-        b.appendChild(t);
-        b.addEventListener('click', c.surChoix);
-        q.appendChild(b);
-      });
-      cible.appendChild(q);
-    }
+    if (vue.question) cible.appendChild(questionDansLaSemaine(vue.question));
     var err = el('p', 'erreur', vue.erreur || '');
     err.setAttribute('role', 'alert');
     cible.appendChild(err);
@@ -8424,19 +8504,6 @@
     entreeMenu(pied, 'Ranger dans ce nouveau dossier', { surClic: function () { vue.surNouveau(saisi); } });
     entreeMenu(pied, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(pied);
-    return cible;
-  }
-
-  // 155 — le menu d'un dossier : une entrée, « Renommer le dossier ».
-  function rendreFeuilleMenuDossier(cible, vue) {
-    vider(cible);
-    var t = el('div', 'feuille-t', 'Dossier');
-    t.appendChild(el('em', '', vue.dossier));
-    cible.appendChild(t);
-    var menu = el('div', 'feuille-menu');
-    entreeMenu(menu, 'Renommer le dossier', { classe: 'renommer-dossier', surClic: vue.surRenommer });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
-    cible.appendChild(menu);
     return cible;
   }
 
@@ -9843,35 +9910,25 @@
       var programmes = groupes.map(function (g) {
         return v.programme && g.dossier !== null ? v.programme(g.dossier) : null;
       });
-      if (!v.reorganiser && v.surRetrouver) cible.appendChild(ligneRetrouver(v));
       groupes.forEach(function (g, i) {
         var cle = g.dossier === null ? '' : g.dossier;
         var replie = !!(v.replies && v.replies[cle]);
         var pr = programmes[i];
         cible.appendChild(ligneDeDossier(g, pr, replie, v));
-        if (!replie && pr && pr.creer) cible.appendChild(rangeeDeProgramme(g.dossier, v));
         // 66B (§5 ter.4 bis) — « Le coach relit ce dossier », sous l'en-tête d'un DOSSIER qui a une routine non
         // archivée (`vue.relirable`, décidé par l'app). « Sans dossier » n'est pas un dossier : pas de rangée.
-        // ⚠️ APRÈS « Faire de ce dossier un programme » : celle-ci reste collée à l'en-tête (53-2), avant les routines.
         if (!replie && g.dossier !== null && v.surRelire && v.relirable && v.relirable(g.dossier)) {
           cible.appendChild(rangeeDeRelecture(g.dossier, 'Le coach relit ce dossier', v));
         }
         if (!replie) g.routines.forEach(function (r) { cible.appendChild(rangeeDeRoutine(r, v)); });
       });
     } else {
-      if (!v.reorganiser && v.surRetrouver) cible.appendChild(ligneRetrouver(v));
-      // 66B — aucun dossier : UNE rangée, près de « Retrouver mes séances qui reviennent ».
+      // 66B — aucun dossier : UNE rangée, avant les routines.
       if (!v.reorganiser && v.surRelire && v.relirable && v.relirable(null)) {
         cible.appendChild(rangeeDeRelecture(null, 'Le coach relit ta semaine', v));
       }
       liste.forEach(function (r) { cible.appendChild(rangeeDeRoutine(r, v)); });
     }
-
-    // On entre par où on veut (ECRAN-SAISIE §1) : une séance libre se note
-    // exercice par exercice.
-
-    // 225 — à côté de « Séance libre » : une activité notée (un sport), sans exercice à saisir.
-    if (!v.reorganiser && v.surActivite) cible.appendChild(boutonActivite(v));
   }
 
   function boutonActivite(v) {
@@ -9903,7 +9960,7 @@
       badge.addEventListener('click', function () { if (v.surBadgeProgramme) v.surBadgeProgramme(g.dossier); });
       ligne.appendChild(badge);
     }
-    // 155 — le menu « \u22ef » du dossier (« Renommer le dossier »). « Sans dossier » n'est pas un dossier.
+    // 155 — le menu « \u22ef » du dossier. « Sans dossier » n'est pas un dossier.
     if (g.dossier !== null && v.surMenuDossier) {
       var plus = el('button', 'dossier-menu', '\u22ef');
       plus.type = 'button';
@@ -9928,12 +9985,11 @@
     });
   }
 
-  // 60-3 (ECRAN-SAISIE §7 quindecies.7) — « Retrouver mes séances qui
-  // reviennent » : une ligne pour tout le monde, en tête de la bibliothèque —
-  // sous « Nouvelle routine » de l'en-tête —, ou à côté de « Créer une routine »
-  // quand elle est vide. Elle ouvre la feuille « Tes séances qui reviennent ».
+  // 60-3 (ECRAN-SAISIE §7 quindecies.7) — « Retrouver tes séances qui
+  // reviennent » : à côté de « Créer une routine » quand la bibliothèque est vide ;
+  // sinon, dans le « ＋ » de l'en-tête. Elle ouvre la feuille « Tes séances qui reviennent ».
   function ligneRetrouver(v) {
-    var b = el('button', 'discret bloc-large retrouver-seances', 'Retrouver mes séances qui reviennent');
+    var b = el('button', 'discret bloc-large retrouver-seances', 'Retrouver tes séances qui reviennent');
     b.type = 'button';
     b.addEventListener('click', function () { v.surRetrouver(); });
     return b;
@@ -10344,15 +10400,6 @@
     return g;
   }
 
-  function rangeeDeProgramme(dossier, v) {
-    var r = el('div', 'programme-dossier');
-    var c = el('button', 'discret programme-creer', 'Faire de ce dossier un programme');
-    c.type = 'button';
-    c.addEventListener('click', function () { if (v.surProgramme) v.surProgramme(dossier); });
-    r.appendChild(c);
-    return r;
-  }
-
   // La carte de fin de bloc (maquette cycles v1, « Fin ») : le titre, « Pendant
   // ce bloc », une rangée par exercice (le nom, puis sa première et sa dernière
   // charge de travail), les paris, le bloc suivant (sa zone en gras), et trois
@@ -10701,7 +10748,7 @@
     cible.hidden = false;
     var carte = el('div', 'prochaine');
     // Navigation PR 2 (maquette J) — « AUJOURD'HUI », et UN « ⋯ » en haut à droite : « J'ai peu de temps », « Autre routine », la séance libre
-    // (les mêmes gestes qu'avant, rangés dans un menu ; « Démarrer » reste seul en bas). Le menu est la feuille `rendreFeuilleAujourdhui`.
+    // (les mêmes gestes qu'avant, rangés dans un menu ; « Démarrer » reste seul en bas). Le menu est la feuille `rendreFeuilleDeGestes`.
     var tete = el('div', 'prochaine-tete');
     tete.appendChild(el('div', 'prochaine-eti', vue.faiteAujourdhui ? ETIQUETTE_PROCHAINE : 'AUJOURD’HUI'));
     var plus = el('button', 'discret prochaine-menu', '\u22ef');
@@ -10740,15 +10787,16 @@
     return cible;
   }
 
-  // Navigation PR 2 — le menu « ⋯ » d'« Aujourd'hui » : une feuille de gestes, chacun appelle le geste d'avant (`vue.entrees[i].surClic`).
-  // « J'ai peu de temps » n'y est que sous les MÊMES conditions qu'avant (`temps.peuDeTemps`, décidé par l'app : une entrée absente n'est pas là).
-  function rendreFeuilleAujourdhui(cible, vue) {
+  // Une feuille de gestes : le « ⋯ » d'« Aujourd'hui », le « ＋ » de Programme, le « ⋯ » d'un dossier. L'app décide des entrées (une entrée
+  // absente n'est pas là). `vue` : { titre, sous, entrees: [{ classe, libelle, surClic }], surAnnuler }.
+  function rendreFeuilleDeGestes(cible, vue) {
     vider(cible);
-    cible.appendChild(el('div', 'feuille-t', 'Aujourd’hui'));
+    var t = el('div', 'feuille-t', vue.titre);
+    if (vue.sous) t.appendChild(el('em', '', vue.sous));
+    cible.appendChild(t);
     var menu = el('div', 'feuille-menu');
-    (vue.entrees || []).forEach(function (x) {
-      entreeMenu(menu, x.libelle, { classe: 'aujourdhui-' + x.cle, surClic: x.surClic });
-    });
+    vue.entrees.forEach(function (x) { entreeMenu(menu, x.libelle, { classe: x.classe, surClic: x.surClic }); });
+    if (vue.surAnnuler) entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -15184,7 +15232,7 @@
     rendreFenetreMuscle: rendreFenetreMuscle,
     rendreCalendrier: rendreCalendrier,
     libelleSemaine: libelleSemaine,
-    rendreSommaire: rendreSommaire,
+    rendreSommaire: rendreSommaire, rendreBilans: rendreBilans,
     rendrePeriodes: rendrePeriodes,
     rendreRadar: rendreRadar,
     rendreCartesPeriode: rendreCartesPeriode,
@@ -15258,7 +15306,6 @@
     rendreFeuilleAjoutElastiques: rendreFeuilleAjoutElastiques,
     rendreFeuilleBlocEnCours: rendreFeuilleBlocEnCours,
     rendreFeuilleDupliquer: rendreFeuilleDupliquer,
-    rendreFeuilleMenuDossier: rendreFeuilleMenuDossier,
     rendreFeuilleRenommerDossier: rendreFeuilleRenommerDossier,
     champDossier: champDossier,
     resumeStructure: resumeStructure,
@@ -15270,7 +15317,7 @@
     rendreFeuilleZone: rendreFeuilleZone,
     rendreFeuilleMateriel: rendreFeuilleMateriel,
     rendreFeuilleBloc: rendreFeuilleBloc,
-    rendreFeuilleMenuSeance: rendreFeuilleMenuSeance, rendreFeuilleSeanceLibre: rendreFeuilleSeanceLibre, rendreCoachQuiSeTait: rendreCoachQuiSeTait,
+    rendreFeuilleMenuSeance: rendreFeuilleMenuSeance, rendreFeuilleSeanceLibre: rendreFeuilleSeanceLibre, rendreCeQuiManqueAuCoach: rendreCeQuiManqueAuCoach, rendreSeanceProposee: rendreSeanceProposee, rendreLaSeanceProposee: rendreLaSeanceProposee, rendreCoachQuiSeTait: rendreCoachQuiSeTait,
     rendreSigneMontre: rendreSigneMontre, rendreLigneMontre: rendreLigneMontre,
     rendrePoulsFin: rendrePoulsFin,
     rendreFeuilleExercice: rendreFeuilleExercice,
@@ -15354,7 +15401,7 @@
     rendreReleveZones: rendreReleveZones,
     rendreFenetreMuscle: rendreFenetreMuscle,
     rendreCalendrier: rendreCalendrier,
-    rendreSommaire: rendreSommaire,
+    rendreSommaire: rendreSommaire, rendreBilans: rendreBilans,
     rendreParcours: rendreParcours,
     rendreRecordsDuMois: rendreRecordsDuMois,
     rendrePeriodes: rendrePeriodes,
@@ -15381,7 +15428,7 @@
     rendreToastAnnuler: rendreToastAnnuler,
     rendreProfil: rendreProfil,
     rendreFeuilleVoirComme: rendreFeuilleVoirComme,
-    rendreFeuilleAujourdhui: rendreFeuilleAujourdhui,
+    rendreFeuilleDeGestes: rendreFeuilleDeGestes,
     rendreAFaireDeProgramme: rendreAFaireDeProgramme,
     allumerContinuer: allumerContinuer, rendreQuestionnaire: rendreQuestionnaire,
     rendreFeuilleChoix: rendreFeuilleChoix,

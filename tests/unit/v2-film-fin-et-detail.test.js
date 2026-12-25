@@ -20,8 +20,7 @@ const sp = (s) => String(s).replace(/[\u00a0\u202f]/g, ' ');
 
 function sommaire(sur) {
   const cible = document.createElement('div');
-  window.THRendu.rendreSommaire(cible, Object.assign({
-    volume: { quand: '', zones: [], vide: '', surChoix() {} }, poids: { resume: null, surChoix() {} }, exercices: { quand: '', lignes: [] } }, sur));
+  window.THRendu.rendreBilans(cible, Object.assign({ mois: { titre: 'Décembre' }, parcours: {}, revueDesBlocs: [] }, sur));
   return cible;
 }
 
@@ -66,18 +65,18 @@ describe('« Ton année en détail »', () => {
     expect(await Annee.aUnFilm(F.vue({}))).toBe(true);
     expect(await Annee.aUnFilm(F.vue({}, { zones: F.ZONES.slice(0, 1) }))).toBe(false);
   });
-  test('demandé une seule fois, quand les rétrospectives s’ouvrent ; posé sous « Ton année »', () => {
+  test('demandé une seule fois ; posé sous « Ton année », jamais dans un écran redessiné entre-temps', () => {
     const demandes = [], ouverts = [];
     const c = sommaire({ annee: { an: 2026, suite: '', surChoix() { ouverts.push('film'); }, detail: (poser) => demandes.push(poser) } });
-    const tete = c.querySelector('.retro-tete');
-    expect(demandes).toHaveLength(0);
-    tete.click(); tete.click(); tete.click();
     expect(demandes).toHaveLength(1);
     expect(c.querySelector('.bloc-annee-detail')).toBeNull();
     demandes[0]({ surChoix: () => ouverts.push('detail') });
     expect(c.querySelector('.bloc-annee').nextSibling).toBe(c.querySelector('.bloc-annee-detail'));
     c.querySelector('.bloc-annee-detail').click();
     expect(ouverts).toEqual(['detail']);
+    c.textContent = '';
+    demandes[0]({ surChoix() {} });
+    expect(c.children).toHaveLength(0);
   });
   test('film fermé : rien n’est demandé ; ouvert : le détail s’ouvre sans le film', async () => {
     const jouer = async (reglage, oui) => {

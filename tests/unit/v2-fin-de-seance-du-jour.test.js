@@ -443,7 +443,7 @@ describe('le catalogue ouvert depuis « Machine prise » note un dépannage', ()
     const notes = [];
     const portee = { Object, seance: neuve(), Seance: Object.assign({}, S, { noterGeste: (s, g) => { notes.push(g); return S.noterGeste(s, g); } }),
       Moteur: { zoneParCle: () => null }, uuid: id, apresStructure: () => Promise.resolve(), poserLesChauffesDuRemplacant: () => Promise.resolve(),
-      apresLEntreeDUnExercice: () => Promise.resolve(), zoneDuRemplacantDe: () => null, zoneDe: () => null, heriterRoutine: () => {},
+      planDeLExercice: () => null, allegeePourAjout: () => Promise.resolve(), apresLEntreeDUnExercice: () => Promise.resolve(), zoneDuRemplacantDe: () => null, zoneDe: () => null, heriterRoutine: () => {},
       indiceOuNul: (v) => (typeof v === 'number' && isFinite(v) ? v : null), intentionCatalogue: null };
     const f = bac(portee, ['demanderRemplacement', 'ouvrirCatalogue', 'remplacerDansLaSeance', 'vueMachinePrise']);
     ouvreur(f, portee);

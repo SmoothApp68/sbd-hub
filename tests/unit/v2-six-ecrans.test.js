@@ -33,7 +33,7 @@ describe('M22 — Programme, sans aucune routine', () => {
     expect(depart([{ id: 'a' }], null, false)).toBeNull();
     // 25/12/2026 — le programme passé à l'inscription « t'attend dans l'onglet Programme », même après une première séance.
     expect(depart([{ id: 'a' }], null, false, 'construire').premier).toBe('construire');
-    expect(boutons(null, { surRetrouver: rien, surDepuisSeance: rien })).toEqual(['* Créer une routine', 'Retrouver mes séances qui reviennent',
+    expect(boutons(null, { surRetrouver: rien, surDepuisSeance: rien })).toEqual(['* Créer une routine', 'Retrouver tes séances qui reviennent',
       'En faire une depuis une séance passée', 'Ou commencer une séance libre']);
   });
 });

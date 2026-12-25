@@ -116,7 +116,7 @@ describe('C — après la montée', () => {
 
 describe('D — le bilan du bloc', () => {
   const avant = bloc({ id: 'b0', statut: 'termine', debut: jour(-35) }), B = bloc({ precedent: 'b0' });
-  const t = (k, palier, niveau, reserve, demandee) => ({ date: J(k), palier, niveau, reserve, demandee });
+  const t = (k, palier, niveau, reserve, demandee) => Object.assign({ date: J(k), palier, niveau, reserve, demandee }, k >= 0 ? { montee: true } : {});
   const lire = (liste, montee) => { const b = M.bilanDuBloc(B, { dc: liste }, [], montee); return { b, carte: simple(M.carteFinDeBloc(B, b, { dc: 'Développé couché' }, null, null, 'force')) }; };
   const M0 = { avant };
   test('sa dernière semaine contre celle du bloc d’avant, jamais sa première contre sa dernière', () => {
@@ -172,6 +172,78 @@ describe('D bis — les cas du contradicteur (25/12/2026)', () => {
     const c = consigne(faire(DEPART, 0, [B1], true).g, 35, [B1_FINI, bloc({ id: 'b2', debut: jour(35), zone: 'mix' })], MONTER, { o: { correction: 'mix' } });
     expect([c.etat, c.ligne.vise]).toEqual(['montee', 7]);
     expect(c.ligne.charge).toBeLessThan(127.5);
+  });
+});
+
+describe('D ter — la relecture et le second contradicteur (25/12/2026) : Mix et Hypertrophie', () => {
+  const dans = (zone, plus) => Object.assign({ correction: zone, zonePlan: zone, famille: null }, plus);
+  const suivre = (g, zone, faits, plus) => { const B = [bloc({ zone })], dites = [];
+    faits.forEach((f, i) => { const c = consigne(g, i * 7, B, MONTER, { o: dans(zone, plus) }); dites.push(c); g = g.concat([se(i * 7, c.ligne.charge, f[0], f[1])]); });
+    return { g, dites, charges: dites.map((c) => c.ligne.charge) }; };
+  test('Hypertrophie : un effort noté d’une rep à côté bouge la charge d’un cran, jamais au plafond ni à la barre vide', () => {
+    const DEP = [se(-14, 100, 10, 1), se(-7, 100, 10, 1)];
+    [2, 1, 0].forEach((note) => {
+      const { charges } = suivre(DEP, 'hypertrophie', [[9, note], [9, 2], [9, 2], [9, 1]]);
+      charges.slice(1).forEach((kg, i) => expect([note, Math.abs(kg / charges[i] - 1) < 0.06]).toEqual([note, true]));
+    });
+  });
+  test.each([['hypertrophie', 100, 10, [8, 7, 7]], ['mix', 100, 7, [5, 5, 4]], ['lourd', 135, 5, [2, 2, 1]]])('%s : une semaine ratée sous la zone compte, la charge baisse, la montée avance', (zone, kg, reps, rate) => {
+    const { dites, charges } = suivre([se(-14, kg, reps, 1), se(-7, kg, reps, 1)], zone, [[rate, 0], [rate, 0], [rate, 0]]);
+    expect(dites.map((c) => [c.etat, c.fondement.montee.semaine])).toEqual([['montee', 1], ['montee', 2], ['montee', 3]]);
+    expect(charges[1]).toBeLessThan(charges[0]);
+    expect(charges[2]).toBeLessThan(charges[1]);
+    expect(simple(M.phraseDeLaMontee(dites[1]))).toMatch(/^La dernière fois t’a coûté plus que prévu/);
+  });
+  test('rater plus fait baisser plus', () => {
+    const s2 = (r) => suivre([se(-7, 100, 7, 1)], 'mix', [[r, 0], [7, 2]]).charges[1];
+    expect(s2(6)).toBeGreaterThanOrEqual(s2(5));
+    expect(s2(5)).toBeGreaterThanOrEqual(s2(4));
+    expect(s2(4)).toBeLessThan(s2(7));
+  });
+  test('une dernière séance à 12 reps et 1 en réserve entre dans la montée', () => {
+    expect(consigne([se(-7, 100, 12, 1)], 0, [bloc({ zone: 'hypertrophie' })], MONTER, { o: dans('hypertrophie') }).etat).toBe('montee');
+  });
+  test('de Lourd à Mix : les charges faites sont celles que la question annonçait', () => {
+    const avant = faire(DEPART, 0, [B1], true).g, b2 = bloc({ id: 'b2', debut: jour(35), zone: 'mix' }), o = { o: dans('mix') };
+    const annonce = M.chargesDeLaMontee(avant, {}, J(35), options(35, [B1_FINI], MONTER, o), b2).map((x) => x.charge);
+    expect(faire(avant, 35, [B1_FINI, b2], true, o).dites.map((d) => d[0])).toEqual(annonce);
+  });
+  test('Séries longues et machine à aide : ni montée, ni compteur remis à 0, ni semaine effacée', () => {
+    [[dans('series_longues'), 40, 15], [dans('mix', { charge: 'assistance', equipement: 'machine' }), 30, 7]].forEach(([o, kg, reps]) => {
+      const g = [-14, -7, 0, 7, 14, 21].map((k) => se(k, kg, reps, 0)), lire = (rep, k, b) => JSON.stringify(M.consigneDExercice(g.filter((x) => x.seance.debut < J(k)), {}, J(k), options(k, [b], rep, { o })));
+      const b = bloc({ zone: 'hypertrophie' });
+      expect(lire(MONTER, 14, b)).toBe(lire({}, 14, b));
+      expect(lire(MONTER, 35, Object.assign({}, b, { statut: 'termine' }))).toBe(lire({}, 35, Object.assign({}, b, { statut: 'termine' })));
+    });
+  });
+  test('trop petit au début du bloc : la consigne ordinaire jusqu’au bout, et le bilan dit le progrès', () => {
+    const DEP = [se(-14, 21.5, 5, 3), se(-7, 24, 5, 1)], fini = [bloc({ statut: 'termine' })];
+    expect(M.chargesDeLaMontee(DEP, {}, J(0), options(0, [], {}), B1)).toEqual([]);
+    let g = DEP;
+    [0, 7, 14, 21].forEach((k) => { const c = consigne(g, k); expect([k, c.etat === 'montee']).toEqual([k, false]); g = g.concat([se(k, 24, 5 + k / 7, null)]); });
+    const b = M.bilanDuBloc(fini[0], { dc: M.chargesDeTravailDe(g, {}, options(35, fini, MONTER)) }, [], { avant: null });
+    expect([b.exercices.dc.montee, M.progresDuBilan(b)]).toEqual([undefined, 1]);
+  });
+  test('la première semaine ne dit pas « mêmes reps » quand elles changent', () => {
+    const c = consigne([se(-7, 100, 9, 1)], 0);
+    expect(c.ligne.charge).toBeGreaterThan(100);
+    expect(simple(M.phraseDeLaMontee(c))).toMatch(/^Tes reps ne changent plus, et la charge monte/);
+  });
+  test('I324 refuse un max de référence qui n’en est pas un', () => {
+    const c = JSON.parse(JSON.stringify(consigne(DEPART, 0)));
+    c.fondement.montee.max = null;
+    const dites = P.verifierPlan({ exercices: [{ slug: 'dc', consigne: c, lignes: [] }] }, {}) || [];
+    expect(JSON.stringify(dites)).toMatch(/I324[^"]*max de référence/);
+  });
+});
+
+describe('D quater — la séance entière', () => {
+  test('0 noté pour 3 demandées : la charge baisse la fois suivante', () => {
+    expect(consigne(DEPART.concat([se(0, 127.5, 4, 0)]), 7).ligne.charge).toBeLessThan(127.5);
+  });
+  test('des charges qui ne peuvent pas monter de semaine en semaine ne sont pas une montée', () => {
+    const o = { o: { equipement: 'machine', famille: null, correction: 'hypertrophie' } };
+    expect(M.chargesDeLaMontee([se(-7, 22, 12, 2)], {}, J(0), options(0, [], {}, o), { zone: 'hypertrophie', semaines: 5, decharge: true })).toEqual([]);
   });
 });
 

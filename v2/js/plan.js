@@ -7703,6 +7703,10 @@
       'marche.niveau': x.carteMarche ? { valeur: x.carteMarche.niveau } : null,
       'marche.aide': x.carteMarche ? { charge: x.carteMarche.charge } : null,
       // 175 — le gros cran : le pourcentage, les reps d'écart et le plancher que le moteur seul écrit.
+      // 25/12/2026 — la semaine et la réserve d'une montée, écrites par le moteur seul (`fondement.montee`).
+      'montee.semaines': f.montee ? { valeur: f.montee.semaines } : null,
+      'montee.vise': f.montee && k.ligne ? { valeur: k.ligne.vise } : null,
+      'montee.reserve': f.montee ? { valeurs: [f.montee.reserve, f.montee.suivante].filter(function (v) { return typeof v === 'number'; }) } : null,
       'cran.de': f.cranGros ? { valeur: f.cranGros.de } : null,
       'cran.vers': f.cranGros ? { charge: f.cranGros.vers } : null,
       'cran.pct': f.cranGros ? { valeur: f.cranGros.pct } : null,
@@ -8782,6 +8786,7 @@
       if (cible === null || cible < 1 || m.reserve !== cible) erreurs.push(nom + 'semaine ' + m.semaine + ' sur ' + m.semaines + ' à ' + m.reserve + ' en réserve, la règle donne ' + cible);
       if (k.ligne.vise !== M.repsDeLaMontee(k.zone)) erreurs.push(nom + 'une cible de ' + k.ligne.vise + ' reps, le bloc en demande ' + M.repsDeLaMontee(k.zone));
       if (k.haut) erreurs.push(nom + 'une charge à tenter pendant la montée');
+      if (!(nombre(m.max) > 0) || !isFinite(m.max) || k.ligne.charge > m.max) erreurs.push(nom + 'un max de référence de ' + m.max + ' pour ' + k.ligne.charge + ' kg');
     });
   }
   function verifierEffortVise(plan, entrees, erreurs) {

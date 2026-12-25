@@ -7426,14 +7426,15 @@
     if (!m || ch === null) return '';
     if (m.semaine >= m.semaines) {
       return 'S’il t’en reste plus ' + (m.reserve === 1 ? 'd’une' : 'de ' + Modele().enLettres(m.reserve, 'f')) + ' après la ' +
-        nombreFr(c.ligne.vise, cite(CIBLE, { role: 'ligne' })) + 'e, continue' + DEUX_POINTS + 'ça règle ton prochain bloc.';
+        nombreFr(c.ligne.vise, regle('montee.vise')) + 'e, continue' + DEUX_POINTS + 'ça règle ton prochain bloc.';
     }
-    if (m.monte !== true) return 'Mêmes reps et même charge jusqu’à ' + finDeLaMontee(m) + '.';
+    var debut = m.semaine === 1;   // ses reps d'avant étaient peut-être d'autres reps : « mêmes » ne se dit qu'à partir de la 2e semaine
+    if (m.monte !== true) return (debut ? 'Tes reps et ta charge ne changent plus jusqu’à ' : 'Mêmes reps et même charge jusqu’à ') + finDeLaMontee(m) + '.';
     if (ch < nombre(m.avant.charge)) {
-      return m.semaine === 1 ? 'Plus léger que ta dernière fois, c’est voulu' + DEUX_POINTS + 'la charge monte jusqu’à ' + finDeLaMontee(m) + '.'
+      return debut ? 'Plus léger que ta dernière fois, c’est voulu' + DEUX_POINTS + 'la charge monte jusqu’à ' + finDeLaMontee(m) + '.'
         : 'La dernière fois t’a coûté plus que prévu' + DEUX_POINTS + 'je baisse, puis la charge remonte jusqu’à ' + finDeLaMontee(m) + '.';
     }
-    return 'Mêmes reps, et la charge monte jusqu’à ' + finDeLaMontee(m) + '.';
+    return (debut ? 'Tes reps ne changent plus, et la charge monte jusqu’à ' : 'Mêmes reps, et la charge monte jusqu’à ') + finDeLaMontee(m) + '.';
   }
   function pourquoiDeLaMontee(c) {
     var m = (c.fondement || {}).montee;
@@ -7442,7 +7443,7 @@
     return 'Tu as choisi un bloc plus facile au début, plus dur à la fin. ' + (m.semaine >= m.semaines
       ? 'C’est la dernière semaine' + (m.decharge ? ' avant la décharge' : '') + DEUX_POINTS + garde + '. Si tu en fais plus, ton prochain bloc démarre plus lourd.'
       : 'Aujourd’hui ' + garde + (m.reserve > m.derniere ? ', et de moins en moins' : ', pareil') + ' jusqu’à ' + finDeLaMontee(m) + '.') +
-      ' Tes reps ne changent pas, la charge suit. Si tu notes qu’il t’en restait plus ou moins, elle s’ajuste.';
+      ' Tes reps ne changent pas' + (m.semaine < m.semaines && m.monte !== true ? ', ta charge non plus' : ', la charge suit') + '. Si tu notes qu’il t’en restait plus ou moins, elle s’ajuste.';
   }
   // La suite d'une séance de montée : la réserve de la semaine d'après, jamais une charge (elle dépend du jour où la personne revient).
   function suiteDeLaMonteeDite(c) {
@@ -8739,7 +8740,7 @@
   // CE QUE LE CONTRAT LIT DES OPTIONS D'UN EXERCICE : une seule liste, pour que chaque lecteur (consigne, compteur d'un frère, suite, bilan de bloc, fiche) lise la même histoire.
   function optionsDuContrat(o) {
     return { slug: o.slug, reglage: o.reglage, equipement: o.equipement, charge: o.charge || null, correction: o.correction || null, salle: o.salle || null,
-             seancesSousConsigne: o.seancesSousConsigne, periodesAllegees: o.periodesAllegees, montees: o.montees || null };
+             seancesSousConsigne: o.seancesSousConsigne, periodesAllegees: o.periodesAllegees, montees: o.montees ? o.montees.filter(function (m) { return !!m.seances; }).map(clesDesSeances) : null };
   }
   function contratDe(groupes, etat, mesure, options) {
     var cle = cleDuContrat(groupes, etat, mesure, options);
@@ -8768,7 +8769,7 @@
     });
     // 25/12/2026 — LA DÉCHARGE EST ÉCARTÉE AVANT TOUT JUGEMENT, ici et nulle part ailleurs (specs/deltas/2026-12-25-decharge-hors-progression.md). Marquée après, elle servait
     // encore de comparaison à `sansPalierRetenues` : la séance normale d'après, plus lourde qu'elle et sous les reps, passait pour un essai raté et était oubliée.
-    seances = sansLesMontees(sansLesAllegees(seances, options && options.periodesAllegees), options);
+    seances = sansLesMontees(sansLesAllegees(seances, options && options.periodesAllegees), options && options.montees);
     var valeur = options && options.sansJugement !== true ? sansPalierRetenues(seances, options, poserLesZeros(seances, groupes, mesure), suiviesDuContrat(groupes, options)) : seances;
     // PR 2 (MOTEUR §9.42) — LE DRAPEAU « ZÉRO REP », posé APRÈS `sansPalierRetenues` (qui reconstruit les séances neutres et le perdrait).
     valeur = poserLesZeros(valeur, groupes, mesure);
@@ -10955,6 +10956,7 @@
   // (`PRUDENCE.reserve.zones`) : la seule étude qui compare les deux trouve les mêmes gains (Martikainen 2025). Avec l'option, les exercices DU BLOC gardent 3, 2, 2 puis 1 rep en
   // réserve (4 semaines de travail), mêmes reps, et c'est la CHARGE qui suit, lue dans la table (`pctDuMax`) sur un max de référence qui ne bouge que sur un fait.
   //   `monteesDeLExercice`     les montées, passées et en cours, qu'un exercice a faites (blocs + réponses) : UNE lecture, l'entrée `montees` de la consigne ;
+  //   `avecLesMontees`         celles que l'exercice suit VRAIMENT, décidé une fois au début du bloc, avec leurs séances et leur max de référence ;
   //   `consigneDeLaMontee`     la consigne de la semaine (état `montee`) ; elle porte sa semaine et sa réserve, figées avec elle ;
   //   `reserveDeLaMontee`      la réserve d'une consigne, ou `null` : ce que lit chaque appel de `reserveVisee` ;
   //   `sansLesMontees`         une montée FINIE ne laisse que sa dernière semaine à la règle ordinaire (les semaines faciles ne sont ni un recul, ni un plateau) ;
@@ -11012,10 +11014,8 @@
     });
   }
   // Une charge sans masse levée connue (lest, élastique, aide) n'a pas de max estimé : l'exercice garde sa consigne ordinaire.
-  function admetLaMontee(equipement) { return equipement !== EQUIPEMENT_LEST && equipement !== 'elastique'; }
-  function monteeActive(o) {
-    if (!o || !Array.isArray(o.montees) || o.mesure !== 'charge_reps' || !admetLaMontee(o.equipement)) return null;
-    return o.montees.filter(function (m) { return m && m.active === true; })[0] || null;
+  function admetLaMontee(o) {
+    return !!o && (o.mesure === undefined || o.mesure === 'charge_reps') && o.equipement !== EQUIPEMENT_LEST && ['elastique', 'assistance', 'ajoutee'].indexOf(o.charge) < 0 && o.equipement !== 'elastique';
   }
   // La semaine d'un jour dans la montée (1, 2…), ou `null` hors d'elle.
   function semaineDeLaMontee(m, jour) {
@@ -11028,33 +11028,48 @@
     return z === null || ZONES_DE_LA_MONTEE[z.cle] !== true ? null
       : Math.min(Math.floor((z.bas + z.haut) / 2), PCT_MAX_PAR_REPS.length - PRUDENCE.reserve.montee.debut);
   }
-  // Les séances de l'exercice qui portent une charge, de la plus ancienne à la plus récente, chacune avec sa semaine dans `m` (`null` : hors de la montée). `faciles` : aussi les
-  // semaines faciles d'une montée finie (neutres pour la règle ordinaire), pour en compter les semaines.
-  function seancesDeLaMontee(contrat, avant, m, faciles) {
-    var t0 = instant(avant);
-    return (contrat || []).map(function (se, i) {
-      var lue = se && se.montee === true && faciles === true ? Object.assign({}, se, { neutre: false }) : se;
-      var vue = vueDeSeance(lue), A = seriesAuPalier(vue), d = instant(se && se.debut);
-      return { i: i, d: d, se: lue, vue: vue, A: A, P: nombre(vue.palier), k: semaineDeLaMontee(m, se && se.debut) };
-    }).filter(function (x) { return x.d !== null && (t0 === null || x.d < t0) && x.P !== null && x.P > 0 && x.A.length > 0 && Modele().vote(x.se, 'palier'); })
-      .sort(function (a, b) { return a.d - b.d; });
+  // Le max que dit une série, table prolongée (`pctDuMaxEnSerieLongue`) : 9 reps et 3 gardées, plus une de marge, sortent des douze cases.
+  function maxDeLaMontee(charge, reps, reserve) {
+    var c = nombre(charge), p = pctDuMaxEnSerieLongue(reps, reserve);
+    return c === null || c <= 0 || p === null ? null : c / (p / 100);
   }
+  // Une rep de plus ou de moins, en part du max.
+  function partDUneRep(total) { return pctDuMaxEnSerieLongue(total, 0) / pctDuMaxEnSerieLongue(total + 1, 0); }
+  // Une séance lue pour la montée, ou `null`. `faite` : une séance DU bloc se lit telle qu'elle a été faite (sa plus lourde charge de travail), même ratée sous la zone : le jugement
+  // ordinaire l'écarterait, et la même semaine serait redemandée sans fin.
+  function seanceDeLaMontee(se, i, faite) {
+    var d = instant(se && se.debut);
+    if (d === null || !Modele().vote(se, 'palier') || neutreSansCoach(se)) return null;
+    var vue = vueDeSeance(se), A = seriesAuPalier(vue), P = nombre(vue.palier);
+    if (faite && (P === null || !A.length)) {
+      var travail = parRole(se.series, { travail: true }).filter(function (s) { return nombre(s.charge_kg) > 0 && nombre(s.reps) !== null; });
+      P = travail.length ? Math.max.apply(null, travail.map(function (s) { return nombre(s.charge_kg); })) : null;
+      A = travail.filter(function (s) { return nombre(s.charge_kg) === P; });
+    }
+    return P !== null && P > 0 && A.length ? { i: i, d: d, debut: se.debut, vue: vue, A: A, P: P } : null;
+  }
+  // La zone d'une séance du bloc : celle qu'elle a reçue, sinon celle de sa routine, sinon `defaut` (jamais celle des reps faites : une séance ratée changerait de zone).
+  function zoneDansLaMontee(groupe, o, defaut) {
+    var se = (groupe && groupe.seance) || {}, recues = zonesDemandees(se.id, o.zonesRecues), z = o.zonesDeRoutine ? zoneParCle(o.zonesDeRoutine[se.routine_id]) : null;
+    return recues.length ? (recues.indexOf(defaut) >= 0 ? defaut : recues[0]) : z !== null ? z.cle : defaut;
+  }
+  // Les séances de la montée `m` dans la zone `z`, faites avant `t`.
+  function seancesDuBloc(m, z, t) { return m.seances.filter(function (x) { return x.zone === z && (t === null || x.d < t); }); }
   // Une SEMAINE SAUTÉE NE COMPTE PAS : la semaine de la montée est celle des semaines où l'exercice a été fait.
   function rangDansLaMontee(seances, k) {
     var vues = {};
-    seances.forEach(function (x) { if (x.k !== null && x.k < k) vues[x.k] = true; });
+    seances.forEach(function (x) { if (x.k < k) vues[x.k] = true; });
     return Object.keys(vues).length + 1;
   }
+  function reserveDeLaSemaine(rang, semaines, famille) { return plancherDeReserve(cibleDeLaMontee(rang, semaines), false, famille); }
   // CE QUE LA SÉANCE DIT DU MAX. Les reps demandées faites partout : la dernière série de travail parle (la plus fatiguée, et celle des reps en plus). Des reps manquées : la série qui
   // en a le moins. L'effort pas noté : `supposee`, la réserve qui était demandée ; après des reps manquées, 0.
   function lectureDeLaMontee(x, vise, supposee) {
     var reps = x.A.map(compter), bas = Math.min.apply(null, reps), tenue = bas >= vise;
     var q = tenue ? x.A.length - 1 : reps.indexOf(bas), R = Palier().reserveDeSerie(x.A[q]);
     var reserve = R !== null && R !== undefined ? R : tenue ? supposee : 0;
-    return { tenue: tenue, reps: reps[q], notee: R === undefined ? null : R, reserve: reserve, max: maxDuJour(x.P, reps[q], reserve) };
+    return { tenue: tenue, reps: reps[q], reserve: reserve, max: maxDeLaMontee(x.P, reps[q], reserve) };
   }
-  // Une rep de plus ou de moins, en part du max : le pas le plus grand que fait la référence d'une séance à l'autre (l'effort noté se trompe souvent d'une rep). CONVENTION.
-  function partDUneRep(total) { var a = pctDuMax(total, 0), b = pctDuMax(total + 1, 0); return a === null || b === null ? null : a / b; }
   // Le cran le plus proche de `v`, au-dessus comme au-dessous de `P` ; à égale distance, le plus bas.
   function auCranVoisin(P, v, cran, auPlusLeger) {
     var bas = auCranInferieur(P, v, cran, auPlusLeger);
@@ -11062,97 +11077,157 @@
     var haut = nombre(cran(bas, 1));
     return haut !== null && haut > bas && haut - v < v - bas && !memeCharge(haut - v, v - bas) ? auCentieme(haut) : bas;
   }
-  // LE MAX DE RÉFÉRENCE AU DÉBUT DU BLOC : la dernière séance ordinaire de l'exercice. Quand c'est la dernière semaine d'une montée TENUE comme demandé, un cran de plus, au plus la
-  // valeur d'une rep : c'est elle qui dit si la force a monté.
-  function referenceDeDepart(L, contrat, avant, o, crans, suivie, zone) {
-    var m = (o.montees || []).filter(function (w) { return w && semaineDeLaMontee(w, L.se.debut) !== null; })[0] || null;
-    if (m === null) {
+  // LES MONTÉES QUE CET EXERCICE SUIT VRAIMENT : LE seul endroit qui le décide, lu par la consigne, le compteur, la règle ordinaire d'après (`sansLesMontees`) et le bilan. Rend `o`, ses
+  // `montees` remplacées : chacune porte ses `seances` ({ k, zone, d, debut, rang, reserve, vise }) et ses `suites` par zone suivie. Une zone n'est pas suivie quand elle n'a pas de montée
+  // (Séries longues) ou qu'un cran y pèse trop (`monteePossible`). La décision se prend sur ce qu'on savait AU DÉBUT DU BLOC : elle ne change pas en route.
+  // `avant` : l'instant du calcul, rien d'après ne se lit (`null` : tout).
+  function avecLesMontees(groupes, etat, avant, o) {
+    if (!o.montees) return o;
+    if (!admetLaMontee(o)) return Object.assign({}, o, { montees: null });
+    var opts = Object.assign(optionsDuContrat(o), { montees: null }), famille = familleDuCalcul(o);
+    var t = instant(avant), faiteAvant = function (x) { return x !== null && (t === null || x.d < t); };
+    var brut = contratDe(groupes, etat, 'charge_reps', Object.assign({}, opts, { seancesSousConsigne: undefined, sansJugement: true }));
+    var liste = o.montees.slice().sort(function (a, b) { return numeroDuJour(a.debut) - numeroDuJour(b.debut); }).map(function (m) {
+      var dedans = brut.map(function (se, i) { var x = seanceDeLaMontee(se, i, true); return x === null ? null : Object.assign(x, { k: semaineDeLaMontee(m, x.debut) }); })
+        .filter(function (x) { return faiteAvant(x) && x.k !== null; }).sort(function (a, b) { return a.d - b.d; });
+      // Rien ne l'écrit : la zone des reps faites, la séance qui en a le plus (les autres sont peut-être ratées).
+      var rZ = dedans.length ? zoneDesReps(Math.max.apply(null, dedans.map(function (x) { return compter(x.A[0]); }))) : -1, faite = rZ < 0 ? null : ZONES[rZ].cle;
+      var posee = zoneParCle(o.zonePlan) || zoneParCle(o.correction), defaut = m.active === true && posee ? posee.cle : faite || (posee ? posee.cle : null);
+      dedans.forEach(function (x) { x.zone = zoneDansLaMontee(groupes[x.i], o, defaut); });
+      return Object.assign({}, m, { seances: dedans });
+    });
+    // Les séances d'avant se lisent jugées, les semaines faciles de chaque montée mises de côté.
+    var juge = contratDe(groupes, etat, 'charge_reps', Object.assign({}, opts, { montees: liste.map(function (m) { return Object.assign(clesDesSeances(m), { active: false }); }) }));
+    var suivies = suiviesDuContrat(groupes, o) || [], vues = juge.map(vueDeSeance);
+    var ordinaires = juge.map(function (se, i) { return seanceDeLaMontee(se, i, false); }).filter(faiteAvant).sort(function (a, b) { return a.d - b.d; });
+    var crans = function (t) {
+      return { cran: function (c, sens) { return voisineSalleComprise(vues, t, c, o.equipement, sens, o.salle || null); },
+               auPlusLeger: function (c) { return rienDePlusLeger(c, o.equipement, o.salle || null); } };
+    };
+    var passees = [];
+    return Object.assign({}, o, { montees: liste.map(function (m) {
+      var suites = {};
+      Object.keys(ZONES_DE_LA_MONTEE).forEach(function (z) {
+        var s = suiteDeLaMontee(m, z, departDeLaMontee(m, z, ordinaires, passees, suivies, groupes, o), famille, crans);
+        if (s !== null) suites[z] = s;
+      });
+      var suivie = Object.assign({}, m, { suites: suites, seances: m.seances.filter(function (x) { return !!suites[x.zone]; }) });
+      passees.push(suivie);
+      return suivie;
+    }) });
+  }
+  // Ce que la mémoire du contrat lit d'une montée : ses dates et ses séances, rien de calculé.
+  function clesDesSeances(m) { return { active: m.active === true, seances: m.seances.map(function (x) { return { debut: x.debut, k: x.k, zone: x.zone }; }) }; }
+  // D'OÙ PART LA MONTÉE : la dernière séance de la zone avant le bloc, ou la dernière tout court si la zone n'a rien de récent (la règle de `sousHistoireDeZone`). `max` : ce qu'elle dit. Au bout
+  // d'une montée, c'est le max de référence de celle-ci (`suiteDeLaMontee`) ; sinon ses reps et sa réserve. Jamais fait avant le bloc : `null`, la première séance du bloc parlera.
+  function departDeLaMontee(m, z, ordinaires, passees, suivies, groupes, o) {
+    var t0 = minuitDuDebut({ debut: m.debut }), avant = ordinaires.filter(function (x) { return x.d < instant(t0); });
+    if (!avant.length) return null;
+    var montee = function (x) { return passees.filter(function (p) { return p.suites && p.seances.some(function (y) { return y.debut === x.debut; }); })[0] || null; };
+    var dansLaZone = avant.filter(function (x) {
+      var p = montee(x);
+      if (p !== null) return p.seances.some(function (y) { return y.debut === x.debut && y.zone === z; });
+      return zonesDeLaSeanceDePlan(x.vue, groupes[x.i], o.zonesDeRoutine || null, o.zonesRecues || null).indexOf(z) >= 0;
+    });
+    var L = avant[avant.length - 1], Z = dansLaZone[dansLaZone.length - 1] || null;
+    if (Z !== null && (instant(t0) - Z.d) / JOUR <= ZONE_PERIMEE_JOURS) L = Z;
+    var p = montee(L), max = null;
+    if (p !== null) max = p.suites[p.seances.filter(function (y) { return y.debut === L.debut; })[0].zone].apres;
+    else {
       var niveau = niveauDeLaSeance(L.A, L.P), notees = L.A.map(function (s) { return Palier().reserveDeSerie(s); }).filter(function (r) { return r !== null && r !== undefined; });
       // Jamais demandée par le coach (une séance d'avant lui, un import) : rien n'est supposé.
-      var supposee = suivie ? reserveAffichee({ zone: zone.cle, role: 'ligne', reglage: o.reglage, protegee: protegeeEnCours || o.protegee === true, famille: familleDuCalcul(o) }) : 0;
-      return niveau === null ? null : maxDuJour(L.P, niveau, notees.length ? Math.min.apply(null, notees) : supposee);
+      var zL = zoneDe(niveau), supposee = suivies[L.i] === true && zL ? reserveAffichee({ zone: zL.cle, role: 'ligne', reglage: o.reglage, protegee: protegeeEnCours || o.protegee === true, famille: familleDuCalcul(o) }) : 0;
+      max = niveau === null ? null : maxDeLaMontee(L.P, niveau, notees.length ? Math.min.apply(null, notees) : supposee);
     }
-    var faites = seancesDeLaMontee(contrat, avant, m, true), rang = rangDansLaMontee(faites, semaineDeLaMontee(m, L.se.debut));
-    var zL = zoneDe(compter(L.A[0])), vise = zL ? repsDeLaMontee(zL.cle) : null;
-    if (vise === null) vise = repsDeLaMontee(zone);
-    var cible = plancherDeReserve(cibleDeLaMontee(rang, m.semaines), false, familleDuCalcul(o)), l = lectureDeLaMontee(L, vise, cible);
-    if (l.max === null || rang < m.semaines || !l.tenue || l.reps !== vise || l.reserve < cible) return l.max;
-    var haut = nombre(crans.cran(L.P, 1)), rep = partDUneRep(vise + cible);
-    return l.max * (haut === null || haut <= L.P ? rep : Math.min(haut / L.P, rep));
+    return max === null ? null : { max: max, P: L.P, debut: L.debut, A: L.A };
   }
-  // LA SUITE DE LA MONTÉE `m` jusqu'à `avant` : le max de référence, la semaine à faire et la dernière séance lue.
-  function suiteDeLaMontee(contrat, avant, m, zone, o, suivies, jour) {
-    var vise = repsDeLaMontee(zone);
+  // LA SUITE DE LA MONTÉE `m` dans la zone `z`, séance après séance. LE MAX DE RÉFÉRENCE NE BOUGE QUE SUR UN FAIT : faite comme demandé, la séance ne change rien ; un effort noté plus haut ou
+  // plus bas le bouge d'une rep (il se trompe souvent d'une rep : 0 noté pour 3 demandées en vaut deux), sauf la dernière semaine, où les reps en plus comptent toutes ; des reps manquées, d'une rep par rep manquée, plus une
+  // (la réserve non plus n'y était pas), sans jamais baisser de plus de 10 % d'un coup : c'est peut-être un mauvais jour. CONVENTION. Rend `null` quand la zone n'est pas suivie. `apres` : la référence du bloc suivant ; la dernière semaine tenue comme demandé vaut un cran de
+  // plus, au plus une rep : c'est elle qui dit si la force a monté.
+  function suiteDeLaMontee(m, z, depart, famille, crans) {
+    var vise = repsDeLaMontee(z), dedans = seancesDuBloc(m, z, null), t0 = minuitDuDebut({ debut: m.debut }), premiere = null;
     if (vise === null) return null;
-    var vues = (contrat || []).map(vueDeSeance), famille = familleDuCalcul(o), toutes = seancesDeLaMontee(contrat, avant, m);
-    var crans = { cran: function (c, sens) { return voisineSalleComprise(vues, avant, c, o.equipement, sens, o.salle || null); },
-                  auPlusLeger: function (c) { return rienDePlusLeger(c, o.equipement, o.salle || null); } };
-    var demande = function (max, rang, P, plafond) {
-      var cible = plancherDeReserve(cibleDeLaMontee(rang, m.semaines), false, famille), p = pctDuMax(vise, cible);
-      var c = max === null || p === null ? null : auCranVoisin(P, max * p / 100, crans.cran, crans.auPlusLeger);
-      if (c !== null && plafond && c > P * (1 + PLAFOND_SAUT) && !memeCharge(c, P * (1 + PLAFOND_SAUT))) c = auCranInferieur(P, P * (1 + PLAFOND_SAUT), crans.cran, crans.auPlusLeger);
-      return { charge: c, vise: vise, reserve: cible };
+    if (depart === null) {   // jamais fait avant : la première séance du bloc sert de départ, rien n'y est supposé
+      premiere = dedans[0] || null;
+      var dite = premiere === null ? null : lectureDeLaMontee(premiere, vise, 0).max;
+      if (dite === null) return null;
+      depart = { max: dite, P: premiere.P, debut: premiere.debut, A: premiere.A };
+      t0 = new Date(premiere.d + 1).toISOString();
+    }
+    var demande = function (max, rang, P, plafond, t) {
+      var c = crans(t), cible = reserveDeLaSemaine(rang, m.semaines, famille), voulue = max * pctDuMax(vise, cible) / 100;
+      var charge = auCranVoisin(P, voulue, c.cran, c.auPlusLeger), borne = P * (1 + PLAFOND_SAUT);
+      if (plafond && charge > borne && !memeCharge(charge, borne)) charge = auCranInferieur(P, borne, c.cran, c.auPlusLeger);
+      return { charge: charge, vise: vise, reserve: cible };
     };
-    var max = null, derniere = null, dedans = [];
-    toutes.forEach(function (x) {
-      if (x.k === null) { if (jourCivil(x.se.debut) < m.debut) derniere = x; return; }
-      if (max === null && derniere !== null) max = referenceDeDepart(derniere, contrat, avant, o, crans, !!(suivies && suivies[derniere.i]), zone);
-      var rang = rangDansLaMontee(dedans, x.k), d = demande(max, rang, derniere ? derniere.P : x.P, dedans.length > 0), l = lectureDeLaMontee(x, vise, d.reserve);
-      // Faite comme demandé : rien ne bouge. Sinon la séance parle, d'une rep au plus ; la dernière semaine, les reps en plus comptent toutes.
-      var commeDemande = d.charge !== null && memeCharge(x.P, d.charge) && l.tenue && l.reps === vise && l.reserve === d.reserve;
-      if (l.max !== null && max === null) max = l.max;
-      else if (l.max !== null && !commeDemande) {
-        var pas = partDUneRep(vise + d.reserve);
-        max = Math.max(max / pas, rang >= m.semaines ? l.max : Math.min(max * pas, l.max));
+    var max = depart.max, derniere = depart, apres = depart.max;
+    if (!monteePossible(demande, max, m.semaines, depart.P, t0)) return null;
+    dedans.forEach(function (x, n) {
+      x.rang = Math.min(rangDansLaMontee(dedans, x.k), m.semaines);
+      x.vise = vise;
+      x.reserve = reserveDeLaSemaine(x.rang, m.semaines, famille);
+      if (x === premiere) return;
+      var d = demande(max, x.rang, derniere.P, n > 0, x.debut), l = lectureDeLaMontee(x, vise, x.reserve), rep = partDUneRep(vise + x.reserve), fin = x.rang >= m.semaines;
+      var commeVoulu = l.tenue && l.reps === vise && l.reserve === x.reserve;
+      if (l.max !== null && !(commeVoulu && memeCharge(x.P, d.charge))) {
+        max = l.max >= max ? (fin ? l.max : Math.min(max * rep, l.max)) : Math.max(max / Math.pow(rep, l.tenue ? Math.max(1, x.reserve - l.reserve - 1) : vise - l.reps + 1), max * (1 - PLAFOND_SAUT), l.max);
       }
-      dedans.push(x);
+      var haut = fin && commeVoulu ? nombre(crans(x.debut).cran(x.P, 1)) : null;
+      apres = fin && commeVoulu ? max * (haut === null || haut <= x.P ? rep : Math.min(haut / x.P, rep)) : max;
       derniere = x;
     });
-    if (derniere === null) return null;
-    if (max === null) max = referenceDeDepart(derniere, contrat, avant, o, crans, !!(suivies && suivies[derniere.i]), zone);
-    var k = semaineDeLaMontee(m, jour === undefined ? avant : jour);
-    return max === null || k === null ? null : { max: max, rang: Math.min(rangDansLaMontee(dedans, k), m.semaines), sautee: rangDansLaMontee(dedans, k) < k, derniere: derniere, dedans: dedans.length > 0, demande: demande };
+    return { max: max, apres: apres, derniere: derniere, demande: demande };
   }
   // SOUS UNE CERTAINE CHARGE, UN CRAN PÈSE TROP POUR UNE MONTÉE (des haltères de 20 kg) : la semaine 1 ne serait pas plus facile, ou la dernière pas plus lourde. L'exercice garde alors sa
-  // consigne ordinaire. `s` : la suite (`suiteDeLaMontee`) ; possible si la première charge laisse, à une rep près, la réserve demandée, et si la dernière est plus lourde.
-  function monteePossible(s, semaines) {
-    var un = s.demande(s.max, 1, s.derniere.P, false), fin = s.demande(s.max, semaines, s.derniere.P, false), p = pctDuMax(un.vise, un.reserve - 1);
-    return un.charge > 0 && fin.charge > un.charge && !memeCharge(un.charge, fin.charge) && un.charge <= s.max * p / 100;
+  // consigne ordinaire tout le bloc. Possible si la première charge laisse, à une rep près, la réserve demandée, et si la dernière est plus lourde.
+  function monteePossible(demande, max, semaines, P, t) {
+    var un = demande(max, 1, P, false, t), fin = demande(max, semaines, un.charge, true, t);
+    return un.charge > 0 && fin.charge > un.charge && !memeCharge(un.charge, fin.charge) && un.charge <= max * pctDuMax(un.vise, un.reserve - 1) / 100;
+  }
+  // La montée en cours et sa zone aujourd'hui, pour des options passées par `avecLesMontees` : { m, zone, suite }, ou `null`.
+  function monteeDuJour(o) {
+    var m = (o.montees || []).filter(function (x) { return x.active === true && !!x.suites; })[0] || null;
+    if (m === null) return null;
+    var posee = zoneParCle(o.zonePlan) || zoneParCle(o.correction), der = m.seances[m.seances.length - 1] || null;
+    var z = posee ? posee.cle : der ? der.zone : null;
+    return z !== null && m.suites[z] ? { m: m, zone: z, suite: m.suites[z] } : null;
   }
   // Ce que la consigne ordinaire garde pour elle, montée ou pas : une première fois, une reprise longue, un zéro et ses suites, un départ.
   var ETATS_AVANT_LA_MONTEE = { silence: true, reprise_longue: true, zero_rep: true, tenue_apres_zero: true, retour_jour_sans: true, depart_leste: true, depart_routine: true, carte_lest: true };
-  function consigneDeLaMontee(consigne, contrat, horsZone, avant, o, suivies) {
-    var m = monteeActive(o), z = consigne ? zoneParCle(consigne.zone) : null;
-    if (m === null || z === null || ETATS_AVANT_LA_MONTEE[consigne.etat] === true || enRepriseLongue(consigne)) return null;
-    var garde = function (_, i) { return !(horsZone && horsZone[i] === true); };
-    var s = suiteDeLaMontee((contrat || []).filter(garde), avant, m, z, o, suivies ? suivies.filter(garde) : null);
-    if (s === null) return null;
-    var d = s.demande(s.max, s.rang, s.derniere.P, s.dedans);
-    if (d.charge === null || !(d.charge > 0) || !monteePossible(s, m.semaines)) return null;
-    var f = consigne.fondement || {}, fondement = {}, x = s.derniere;
+  function consigneDeLaMontee(consigne, avant, o) {
+    var j = monteeDuJour(o);
+    if (j === null || !consigne || ETATS_AVANT_LA_MONTEE[consigne.etat] === true || enRepriseLongue(consigne)) return null;
+    var m = j.m, s = j.suite, dedans = seancesDuBloc(m, j.zone, instant(avant)), k = semaineDeLaMontee(m, avant);
+    if (k === null) return null;
+    var libre = rangDansLaMontee(dedans, k), rang = Math.min(libre, m.semaines), x = s.derniere, d = s.demande(s.max, rang, x.P, dedans.length > 0, avant);
+    var fin = s.demande(s.max, m.semaines, d.charge, true, avant);   // la dernière semaine, si rien ne bouge d'ici là
+    var f = consigne.fondement || {}, fondement = {};
     ['date', 'reps', 'seance', 'habitude', 'correction', 'deuxSeances'].forEach(function (cle) { if (f[cle] !== undefined) fondement[cle] = f[cle]; });
-    var derniere = s.demande(s.max, m.semaines, d.charge, true);   // la dernière semaine, si rien ne bouge d'ici là
-    fondement.montee = { bloc: m.bloc, semaine: s.rang, semaines: m.semaines, decharge: m.decharge, reserve: d.reserve,
-      suivante: s.rang < m.semaines ? s.demande(s.max, s.rang + 1, d.charge, true).reserve : null, derniere: derniere.reserve, monte: derniere.charge > d.charge && !memeCharge(derniere.charge, d.charge),
-      max: auCentieme(s.max), avant: { date: x.se.debut, charge: x.P } };
-    if (s.sautee) fondement.montee.sautee = true;   // la semaine de la montée n'est plus celle du bloc : la phrase ne cite pas de numéro
-    return { etat: 'montee', zone: consigne.zone, palier: x.P, niveau: niveauDeLaSeance(x.A, x.P), n: consigne.n, ligne: { charge: d.charge, vise: d.vise }, haut: null, fondement: fondement };
+    fondement.montee = { bloc: m.bloc, semaine: rang, semaines: m.semaines, decharge: m.decharge, reserve: d.reserve,
+      suivante: rang < m.semaines ? s.demande(s.max, rang + 1, d.charge, true, avant).reserve : null, derniere: fin.reserve, monte: fin.charge > d.charge && !memeCharge(fin.charge, d.charge),
+      max: auCentieme(s.max), avant: { date: x.debut, charge: x.P } };
+    if (libre < k) fondement.montee.sautee = true;   // la semaine de la montée n'est plus celle du bloc : la phrase ne cite pas de numéro
+    return { etat: 'montee', zone: j.zone, palier: x.P, niveau: niveauDeLaSeance(x.A, x.P), n: consigne.n, ligne: { charge: d.charge, vise: d.vise }, haut: null, fondement: fondement };
   }
   // LES CHARGES D'UN BLOC À VENIR, si chaque semaine se passe comme demandé : `[{ semaine, charge, vise, reserve }]` ; `null`, rien d'assez sûr pour annoncer des kilos ; `[]`, un cran pèse
   // trop pour une montée (`monteePossible`), l'exercice garderait sa consigne ordinaire.
   // `bloc` : { semaines, decharge, zone } ; `options` : celles de la consigne.
   function chargesDeLaMontee(groupes, etat, avant, options, bloc) {
     var o = options || {}, z = zoneParCle(o.zonePlan) || zoneParCle(bloc && bloc.zone), jour = jourCivil(avant);
-    if (z === null || !monteeTient(bloc) || jour === null || o.mesure !== 'charge_reps' || !admetLaMontee(o.equipement)) return null;
+    if (z === null || !monteeTient(bloc) || jour === null || !admetLaMontee(o)) return null;
+    if (repsDeLaMontee(z.cle) === null) return [];
     return avecDebutant(o, function () {
-      var n = semainesDeTravail(bloc), m = { bloc: null, debut: jour, fin: ajouterJours(jour, 7 * n - 1), semaines: n, decharge: bloc.decharge === true };
-      var s = suiteDeLaMontee(contratDe(groupes, etat, o.mesure, optionsDuContrat(o)), minuitDuDebut({ debut: jour }), m, z, o, suiviesDuContrat(groupes, o));
-      if (s === null) return null;
-      if (!monteePossible(s, n)) return [];
-      var liste = [], P = s.derniere.P;
+      var n = semainesDeTravail(bloc), matin = minuitDuDebut({ debut: jour });
+      var m = { bloc: null, debut: jour, fin: ajouterJours(jour, 7 * n - 1), semaines: n, decharge: bloc.decharge === true, active: true };
+      var finies = (o.montees || []).map(function (x) { return Object.assign({}, x, { active: false }); });
+      var faites = o.grosseSerie === true ? groupesDeLaGrosseSerie(groupes) : groupes || [];
+      if (!faites.some(function (g) { return instant(g && g.seance ? g.seance.debut : null) < instant(matin); })) return null;
+      var suite = avecLesMontees(faites, etat, matin, Object.assign({}, o, { zonePlan: z.cle, montees: finies.concat([m]) })).montees[finies.length].suites[z.cle];
+      if (!suite) return [];
+      var liste = [], P = suite.derniere.P;
       for (var k = 1; k <= n; k++) {
-        var d = s.demande(s.max, k, P, k > 1);
-        if (d.charge === null || !(d.charge > 0)) return null;
+        var d = suite.demande(suite.max, k, P, k > 1, matin);
         liste.push({ semaine: k, charge: d.charge, vise: d.vise, reserve: d.reserve });
         P = d.charge;
       }
@@ -11182,7 +11257,7 @@
           sous: repsCitees(cibles[0], c) + ' en réserve, puis ' + (dites.length ? dites.join(', ') + ' et ' : '') + derniere + suite,
           detail: 'Courant chez les coachs de force. Pas plus de gains prouvés, mais un début moins fatigant et une dernière semaine plus dure.' +
             (plancher === null ? '' : ' Jamais moins de ' + nombreFr(plancher, c) + ' en réserve' + DEUX_POINTS + protegees.map(function (e) { return e.nom; }).join(', ') + '.') +
-            (tropPetites.length ? ' Charge trop petite pour monter chaque semaine, rien ne change' + DEUX_POINTS + tropPetites.map(function (e) { return e.nom; }).join(', ') + '.' : ''),
+            (tropPetites.length ? ' Pas de charge assez proche pour monter chaque semaine, rien ne change' + DEUX_POINTS + tropPetites.map(function (e) { return e.nom; }).join(', ') + '.' : ''),
           lignes: exos.filter(function (e) { return Array.isArray(e.charges) && e.charges.length > 0; }).map(function (e) {
             var fin = e.charges.length - 1;
             return { nom: e.nom, valeur: e.charges.map(function (l, i) {
@@ -11468,9 +11543,8 @@
   // qui a monté. Sa dernière semaine se compare à la dernière du bloc d'avant, réserve comprise ; sans bloc d'avant, elle se dit seule. Effort pas noté : la réserve demandée ce jour-là (`demandee`, écrite par `chargesDeTravailDe`).
   function comparerAuBlocDAvant(bloc, seances, slug, montee) {
     var l = seancesDeTravailDuBloc(bloc, seances, slug), av = montee.avant ? seancesDeTravailDuBloc(montee.avant, seances, slug) : [];
-    if (!l.length) return null;
     var b = l[l.length - 1], a = av.length ? av[av.length - 1] : null;
-    var max = function (s) { return maxDuJour(nombre(s.palier), nombre(s.niveau), nombre(s.reserve) === null ? nombre(s.demandee) : nombre(s.reserve)); };
+    var max = function (s) { return maxDeLaMontee(nombre(s.palier), nombre(s.niveau), nombre(s.reserve) === null ? nombre(s.demandee) : nombre(s.reserve)); };
     var sortie = { premiere: a ? [nombre(a.palier), nombre(a.niveau)] : null, derniere: [nombre(b.palier), nombre(b.niveau)], change: true, montee: true,
       reserve: nombre(b.reserve), reserveAvant: a ? nombre(a.reserve) : null, progres: false };
     if (a === null) return sortie;
@@ -11490,13 +11564,10 @@
     };
     var exos = bloc.exercices || [];
     exos.forEach(function (slug) {
-      if (montee) {
-        var compare = comparerAuBlocDAvant(bloc, seances, slug, montee);
-        if (compare) sortie.exercices[slug] = compare;
-        return;
-      }
       var l = seancesDeTravailDuBloc(bloc, seances, slug);
       if (!l.length) return;
+      // Seul un exercice qui a suivi la montée (`avecLesMontees`) se lit contre le bloc d'avant ; les autres, de leur première à leur dernière séance.
+      if (montee && l.some(function (x) { return x.montee === true; })) { sortie.exercices[slug] = comparerAuBlocDAvant(bloc, seances, slug, montee); return; }
       var a = l[0], b = l[l.length - 1];
       var premiere = [nombre(a.palier), nombre(a.niveau)], derniere = [nombre(b.palier), nombre(b.niveau)];
       sortie.exercices[slug] = { premiere: premiere, derniere: derniere,
@@ -11691,12 +11762,13 @@
     var cP = cite(FAIT, { quoi: 'bilan' });
     // Rien n'a changé dans tout le bloc : « Charges tenues sur 3 semaines. » le dit une fois, les lignes ne répètent pas « inchangé ».
     var tenues = bilan.tenues === undefined ? phraseChargesTenues(bloc, bilan.exercices) : bilan.tenues;
+    var melange = (bloc.exercices || []).some(function (s) { return bilan.exercices[s] && bilan.exercices[s].montee !== true; });
     var compares = [], enReserve = function (v) { return v === null || v === undefined ? '' : ', ' + nombreFr(v, cP) + ' en réserve'; };
     var lignes = (bloc.exercices || []).filter(function (s) { return bilan.exercices[s]; }).map(function (s) {
       var x = bilan.exercices[s];
       if (x.montee === true) {
         compares.push(x.premiere !== null);
-        return { nom: nom(s), valeur: chargeFois(x.derniere[0], x.derniere[1], cP) + enReserve(x.reserve),
+        return { nom: nom(s), valeur: (melange ? 'dernière semaine' + DEUX_POINTS : '') + chargeFois(x.derniere[0], x.derniere[1], cP) + enReserve(x.reserve),
           avant: x.premiere === null ? null : (phases ? 'phase d’avant' : 'bloc d’avant') + DEUX_POINTS + chargeFois(x.premiere[0], x.premiere[1], cP) + enReserve(x.reserveAvant) };
       }
       return { nom: nom(s), valeur: chargeFois(x.premiere[0], x.premiere[1], cP) +
@@ -11705,7 +11777,7 @@
     var p = bilan.paris, t = bilan.tenus;
     var ce = phases ? 'cette phase' : 'ce bloc';
     // Un bloc fait en montée : l'en-tête dit ce qui est comparé.
-    var entete = !compares.length ? 'Pendant ' + ce : 'Dernière semaine' + (compares.indexOf(true) < 0 ? '' : phases ? ', comparée à celle de la phase d’avant' : ', comparée à celle du bloc d’avant');
+    var entete = !compares.length || melange ? 'Pendant ' + ce : 'Dernière semaine' + (compares.indexOf(true) < 0 ? '' : phases ? ', comparée à celle de la phase d’avant' : ', comparée à celle du bloc d’avant');
     var phraseParis = p === 0 ? 'Le coach n’avait fait aucun pari sur ' + ce + '.'
       : 'Le coach avait fait ' + nombreFr(p, regle('bilan.paris')) + (p > 1 ? ' paris' : ' pari') + ' sur ' + ce +
         DEUX_POINTS + nombreFr(t, regle('bilan.tenus')) + (t > 1 ? ' ont tenu.' : ' a tenu.');
@@ -14554,20 +14626,31 @@
   // §9.22 (53-2) — les charges de travail d'un exercice sur ses séances brutes
   // (`groupes`, ceux de la consigne), pour le bilan de fin de bloc :
   // `[{ date, palier, niveau }]`, celles qui ont un palier et un niveau.
-  // La réserve que le coach demandait ce jour-là : celle de la semaine de la montée, sinon celle de la zone.
-  function reserveDemandeeLe(x, seances, o) {
-    var m = (o.montees || []).filter(function (w) { return semaineDeLaMontee(w, x.debut) !== null; })[0] || null, z = zoneDe(x.niveau);
-    if (m !== null) return plancherDeReserve(cibleDeLaMontee(rangDansLaMontee(seancesDeLaMontee(seances, null, m, true), semaineDeLaMontee(m, x.debut)), m.semaines), false, o.famille || null);
+  // La séance `x`, faite dans une montée : la réserve de sa semaine ; `null` hors d'une montée.
+  function semaineFaiteEnMontee(x, montees) {
+    var y = null;
+    (montees || []).forEach(function (m) { m.seances.forEach(function (s) { if (s.debut === x.debut) y = s; }); });
+    return y;
+  }
+  // La réserve que le coach demandait ce jour-là : celle de la semaine de la montée (aucune si les reps y manquent), sinon celle de la zone.
+  function reserveDemandeeLe(x, faite, o) {
+    if (faite !== null) return x.niveau >= faite.vise ? faite.reserve : 0;
+    var z = zoneDe(x.niveau);
     return z ? reserveAffichee({ zone: z.cle, role: 'ligne', reglage: o.reglage, famille: o.famille || null }) : 0;
   }
   function chargesDeTravailDe(groupes, etat, options) {
-    var o = options || {};
+    var o = avecLesMontees(groupes, etat, null, options || {});
     var seances = contratDe(groupes, etat, 'charge_reps', optionsDuContrat(o));
     return chargesDeTravail(seances.map(vueDeSeance)).filter(function (x) {
       return x.palier !== null && x.niveau !== null && instant(x.debut) !== null;
     }).map(function (x) {
       var y = { date: x.debut, palier: x.palier, niveau: x.niveau };
-      if (o.montees) { y.reserve = x.reserve; y.demandee = reserveDemandeeLe(x, seances, o); }   // un bloc fait en montée se compare réserve comprise (`comparerAuBlocDAvant`)
+      if (o.montees) {   // un bloc fait en montée se compare réserve comprise (`comparerAuBlocDAvant`)
+        var faite = semaineFaiteEnMontee(x, o.montees);
+        y.reserve = x.reserve;
+        y.demandee = reserveDemandeeLe(x, faite, o);
+        if (faite !== null) y.montee = true;
+      }
       return y;
     });
   }
@@ -14922,6 +15005,8 @@
     if (o.grosseSerie === true) groupes = groupesDeLaGrosseSerie(groupes);
     if ((o.intention || 'progresser') === 'entretien') return null;
     if (o.mesure !== 'charge_reps' && o.mesure !== 'reps') return null;
+    o = avecLesMontees(groupes, etat, avant, o);
+    var avecMontees = o;
     // 193-3 (MOTEUR §9.29) — UNE ZONE DE PLAN POSÉE : le coach ne relit que les séances de cette zone (ou, la première fois
     // dans la zone ou si la dernière date de plus de 8 semaines alors que l'exercice a été fait ailleurs depuis,
     // l'historique complet, que le report §9.10 existant lit une seule fois). Sans zone de plan : aucune ligne ne s'exécute.
@@ -14987,7 +15072,7 @@
     var nouvelle = consigneNouvelleZone(consigne, seances, avant, o, groupes);
     if (nouvelle !== null) consigne = nouvelle;
     // 25/12/2026 — l'option « l'effort monte sur le bloc » : la charge de la semaine, à la place de la consigne ordinaire (qui reste celle d'une reprise, d'un zéro, d'une première fois).
-    var enMontee = consigneDeLaMontee(consigne, contratTous, horsZone, avant, o, suiviesDuContrat(groupesTous, o));
+    var enMontee = consigneDeLaMontee(consigne, avant, avecMontees);
     if (enMontee !== null) consigne = enMontee;
     // 23/12/2026 — la charge d'un débutant n'est pas trouvée : la recherche se rouvre (`chargeARechercher`).
     var rouverte = enMontee !== null ? null : chargeARechercher(consigne, groupes, avant, o, seances);
@@ -15019,7 +15104,7 @@
     var marquees = rejeu.marquees;
     var compteur = compteurFige(rejeu.complet);
     // Pendant la montée, la charge baisse et monte exprès : rien n'y stagne, et l'escalier se tait (specs/deltas/2026-12-25-effort-sur-un-bloc.md).
-    if (monteeActive(o) !== null) compteur = Object.assign({}, compteur, { compteur: 0 });
+    if (monteeDuJour(avecMontees) !== null) compteur = Object.assign({}, compteur, { compteur: 0 });
     // §12.2 bis (54-1) — la zone d'une séance pour le repli de l'escalier :
     // lue À SA FIN, par la même fonction que le report et le compteur.
     var zoneAu = function (liste, i) {
@@ -15141,7 +15226,7 @@
       });
     });
     return frereQuiProgresse({ verdicts: verdicts }, candidats.map(function (f) {
-      var o = f.options;
+      var o = avecLesMontees(f.groupes, f.etat, avant, f.options);
       var seances = contratDe(f.groupes, f.etat, o.mesure, Object.assign(optionsDuContrat(o), { slug: f.slug }));
       return { id: f.slug, nom: f.nom, verdicts: rejeuDuCompteur(seances, f.groupes, avant, o, true).complet.verdicts };
     }), avant);
@@ -15173,21 +15258,15 @@
 
   // 25/12/2026 — UNE MONTÉE FINIE NE LAISSE QUE SA DERNIÈRE SEMAINE FAITE à la règle ordinaire (specs/deltas/2026-12-25-effort-sur-un-bloc.md) : les semaines d'avant étaient plus faciles
   // exprès. Lues comme les autres, la remontée passerait pour un progrès et le bloc suivant pour un recul. Elles gardent leur date (le rythme). Une montée en cours n'est pas touchée.
-  function sansLesMontees(seances, options) {
-    var finies = ((options && options.montees) || []).filter(function (m) { return m && m.active !== true; });
-    if (!finies.length || !admetLaMontee(options.equipement)) return seances;
-    var facile = {};
+  function sansLesMontees(seances, montees) {
+    var facile = {}, finies = (montees || []).filter(function (m) { return m.active !== true; });
+    if (!finies.length) return seances;
     finies.forEach(function (m) {
-      var derniere = null, dedans = [];
-      (seances || []).forEach(function (se, i) {
-        var k = se && se.decharge !== true && nombre(se.palier) !== null ? semaineDeLaMontee(m, se.debut) : null;
-        if (k === null) return;
-        dedans.push({ i: i, k: k });
-        if (derniere === null || k > derniere) derniere = k;
-      });
-      dedans.forEach(function (x) { if (x.k < derniere) facile[x.i] = true; });
+      var derniere = {};
+      m.seances.forEach(function (x) { derniere[x.zone] = Math.max(derniere[x.zone] || 0, x.k); });
+      m.seances.forEach(function (x) { if (x.k < derniere[x.zone]) facile[x.debut] = true; });
     });
-    return (seances || []).map(function (se, i) { return facile[i] === true ? Object.assign({}, se, { neutre: true, montee: true }) : se; });
+    return (seances || []).map(function (se, i) { return se && se.decharge !== true && facile[se.debut] === true ? Object.assign({}, se, { neutre: true, montee: true }) : se; });
   }
 
   // §12.9 — « sous consigne », dans l'app : la séance porte au moins un pari
@@ -16443,7 +16522,7 @@
     if (lo >= PCT_MAX_PAR_REPS.length) return PCT_MAX_PAR_REPS[PCT_MAX_PAR_REPS.length - 1];
     return PCT_MAX_PAR_REPS[lo - 1] + (t - lo) * (PCT_MAX_PAR_REPS[lo] - PCT_MAX_PAR_REPS[lo - 1]);
   }
-  // 24/12/2026 (MOTEUR, delta « les séries longues partent de ce que tu as fait ») — AU-DELÀ DE LA TABLE, POUR LES RECULS SEULEMENT : la pente d'Epley à partir de sa dernière case
+  // 24/12/2026 (MOTEUR, delta « les séries longues partent de ce que tu as fait ») — AU-DELÀ DE LA TABLE, POUR LES RECULS ET LA MONTÉE D'UN BLOC (`maxDeLaMontee`) : la pente d'Epley à partir de sa dernière case
   // (elle suit les courbes de Nuzzo 2024, 269 études, à 1 % près). Un DÉPART : à 60 % du max, les gens font de 15 à 24 reps ; dès qu'une série longue est faite, c'est elle qui compte.
   function pctDuMaxEnSerieLongue(reps, marge) {
     var p = pctDuMax(reps, marge), r = nombre(reps), m = nombre(marge), n = PCT_MAX_PAR_REPS.length;

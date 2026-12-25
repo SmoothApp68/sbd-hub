@@ -2,7 +2,7 @@
  {
   "nom": "jugee-avant-d-etre-ecartee",
   "fichier": "v2/js/moteur.js",
-  "ancien": "    seances = sansLesMontees(sansLesAllegees(seances, options && options.periodesAllegees), options);\n    var valeur = options && options.sansJugement !== true ? sansPalierRetenues(seances, options, poserLesZeros(seances, groupes, mesure), suiviesDuContrat(groupes, options)) : seances;",
+  "ancien": "    seances = sansLesMontees(sansLesAllegees(seances, options && options.periodesAllegees), options && options.montees);\n    var valeur = options && options.sansJugement !== true ? sansPalierRetenues(seances, options, poserLesZeros(seances, groupes, mesure), suiviesDuContrat(groupes, options)) : seances;",
   "nouveau": "    var valeur = options && options.sansJugement !== true ? sansPalierRetenues(seances, options, poserLesZeros(seances, groupes, mesure), suiviesDuContrat(groupes, options)) : seances;\n    valeur = sansLesAllegees(valeur, options && options.periodesAllegees);",
   "banc": "aucun",
   "unitaires": [

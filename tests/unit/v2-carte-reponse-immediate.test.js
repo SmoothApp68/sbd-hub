@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
+const VraiProfil = require('../../v2/js/profil.js');
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
 const extraire = (nom) => {
   const m = APP.match(new RegExp('^  (async )?function ' + nom + '\\b[\\s\\S]*?^  }', 'm'));
@@ -34,7 +35,7 @@ function banc() {
     reponsesDesCartes: () => ctx.profil.cartes_semaine,
     Moteur: { jourCivil: () => '2026-11-19' },
     Modele: { enumerer: (l) => l.join(', '), copieProfonde: (o) => (o === undefined ? undefined : JSON.parse(JSON.stringify(o))) },
-    Profil: { rythmeDe: () => 'x', preparerChamps: (p, e) => Object.assign({}, e) },
+    Profil: { reponsesSansLeGeste: VraiProfil.reponsesSansLeGeste, rythmeDe: () => 'x', preparerChamps: (p, e) => Object.assign({}, e) },
     Equilibres: {
       reponse: (toutes, cle, r) => ({ r, cle }),
       phraseDuSilence: () => 'Noté. Je ne t’en reparle pas avant le 3 déc.',
@@ -58,7 +59,7 @@ function banc() {
     repeindreLesEquilibres: () => { ctx.peints.push(ctx.faitEquilibre ? ctx.faitEquilibre.texte : null); },
   };
   vm.createContext(ctx);
-  vm.runInContext(['repondreALaCarte', 'direLEchecDeLaCarte', 'pasMaintenantEquilibre', 'regleLaDureeEquilibre', 'repartirLesPriorites', 'ecrireDesRoutines', 'direLeGesteDesRoutines']
+  vm.runInContext(['suiviDesReponses', 'repondreALaCarte', 'direLEchecDeLaCarte', 'pasMaintenantEquilibre', 'regleLaDureeEquilibre', 'repartirLesPriorites', 'ecrireDesRoutines', 'direLeGesteDesRoutines']
     .map(extraire).join('\n'), ctx);
   return { ctx, rt, journal, attentes };
 }

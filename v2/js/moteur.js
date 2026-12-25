@@ -15226,8 +15226,8 @@
       });
     });
     return frereQuiProgresse({ verdicts: verdicts }, candidats.map(function (f) {
-      var o = avecLesMontees(f.groupes, f.etat, avant, f.options);
-      var seances = contratDe(f.groupes, f.etat, o.mesure, Object.assign(optionsDuContrat(o), { slug: f.slug }));
+      var etat = f.etat, o = avecLesMontees(f.groupes, etat, avant, f.options);
+      var seances = contratDe(f.groupes, etat, o.mesure, Object.assign(optionsDuContrat(o), { slug: f.slug }));
       return { id: f.slug, nom: f.nom, verdicts: rejeuDuCompteur(seances, f.groupes, avant, o, true).complet.verdicts };
     }), avant);
   }

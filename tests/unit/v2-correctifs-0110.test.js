@@ -339,7 +339,7 @@ describe('49-U18 — la cible du constat : un seul calcul (« le coach ne fait q
                 equipementEffectif: (e) => (e ? e.equipement || null : null) },
       // 50-1 : les deux lectures du profil et des modes que `optionsDeConsigne` appelle.
       reglageDe: () => null,
-      intentionDeLExercice: () => 'progresser', lestReponseDe: () => null, lestReponseDeLExercice: () => null, rallongeDe: () => null, retenteDeLExercice: () => false, monteeDuJour: () => null, reserveDeLaGrosseDe: () => 0,
+      intentionDeLExercice: () => 'progresser', lestReponseDe: () => null, lestReponseDeLExercice: () => null, rallongeDe: () => null, retenteDeLExercice: () => false, monteesDe: () => null, reserveDeLaGrosseDe: () => 0,
       // `suiteDe` lit le catalogue indexé de l'app (PR 2 de la consolidation).
       catalogueIndexe: () => ({ curl: { slug: 'curl', equipement: 'barre' } }),
       cleConsignes: () => 'k', exerciceFini: () => true,

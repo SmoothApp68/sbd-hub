@@ -1417,7 +1417,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .reculs-pastilles{margin-top:10px}
 .reculs-pastilles-rangee{display:flex;gap:8px;margin-top:8px}
 .reculs-pastille,.carte-escalier .reculs-pastille{min-width:56px;min-height:44px;padding:0 16px;border-radius:var(--r-bouton);font:inherit;font-size:16px;font-weight:620;background:transparent;color:var(--texte);border:1px solid var(--trait)}
-.reculs-pastille.active,.carte-escalier .reculs-pastille.active{background:var(--accent-fond);border-color:var(--accent);color:var(--texte)}
+.effort-bloc .effort-choix.active,.reculs-pastille.active,.carte-escalier .reculs-pastille.active{background:var(--accent-fond);border-color:var(--accent);color:var(--texte)}
 .reculs-choix-liste{list-style:none;margin:8px 0 0;padding:0}
 .reculs-choix-ligne{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;border-top:1px solid var(--trait)}
 .reculs-choix-ligne:first-child{border-top:0}
@@ -2349,15 +2349,21 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .carte-fin-bloc{padding:10px 12px;border:1px dashed var(--trait);border-radius:var(--r-grand);margin:0 0 var(--e3)}
 ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1.5;color:var(--texte-2)}
 .carte-fin-bloc .cfb-titre{margin:0;font-weight:600;line-height:1.35}
-.carte-fin-bloc .cfb-entete{margin:8px 0 2px;font-weight:700;font-size:14px}
-.carte-fin-bloc .cfb-ligne{display:flex;justify-content:space-between;gap:var(--e2);padding:6px 2px;
+.carte-fin-bloc .cfb-entete,.effort-bloc .cfb-entete{margin:8px 0 2px;font-weight:700;font-size:14px}
+.carte-fin-bloc .cfb-ligne,.effort-bloc .cfb-ligne{display:flex;justify-content:space-between;gap:var(--e2);padding:6px 2px;
   border-bottom:1px solid var(--trait);font-size:14px}
-.carte-fin-bloc .cfb-nom{flex:1;min-width:0;overflow-wrap:anywhere}
-.carte-fin-bloc .cfb-valeur{color:var(--texte-2);text-align:right;max-width:62%}
-.carte-fin-bloc .cfb-paris{margin:8px 0 0;color:var(--texte-2);font-size:13px;line-height:1.4}
+.carte-fin-bloc .cfb-nom,.effort-bloc .cfb-nom{flex:1;min-width:0;overflow-wrap:anywhere}
+.carte-fin-bloc .cfb-valeur,.effort-bloc .cfb-valeur{color:var(--texte-2);text-align:right;max-width:62%}
+.carte-fin-bloc .cfb-paris,.effort-bloc .cfb-paris{margin:8px 0 0;color:var(--texte-2);font-size:13px;line-height:1.4}
 .carte-fin-bloc .cfb-suivant{margin:8px 0 0;font-size:14px;line-height:1.45}
 .carte-fin-bloc .cfb-gestes{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .carte-fin-bloc button{width:100%;min-height:44px;padding:0 14px;border-radius:var(--r-bouton);font:inherit;font-size:15px;font-weight:620}
+.carte-fin-bloc .cfb-avant{display:block;font-size:13px}
+.effort-bloc{margin:0 0 var(--e3)}
+.effort-bloc .effort-choix,.carte-fin-bloc .effort-choix{display:block;width:100%;min-height:44px;margin:6px 0 0;padding:8px 12px;border:1px solid var(--trait);border-radius:var(--r-bouton);
+  background:transparent;color:var(--texte);font:inherit;font-size:14px;text-align:left}
+.effort-choix b,.effort-choix span{display:block}
+.effort-choix span{color:var(--texte-2);font-size:13px;line-height:1.4}
 .carte-fin-bloc .cfb-commencer{background:var(--accent);color:var(--sur-accent);border:0}
 .carte-fin-bloc .cfb-ajuster,.carte-fin-bloc .cfb-arreter{background:transparent;color:var(--texte);border:1px solid var(--trait)}
 .carte-fin-bloc .cfb-petits{background:transparent;color:var(--texte-2);border:0;text-align:left;padding:0 2px}

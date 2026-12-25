@@ -2032,7 +2032,9 @@
     k.lignes.forEach(function (x) {
       var rg = el('div', 'cfb-ligne');
       rg.appendChild(el('span', 'cfb-nom', x.nom));
-      rg.appendChild(el('span', 'cfb-valeur num', x.valeur));
+      var valeur = el('span', 'cfb-valeur num', x.valeur);
+      if (x.avant) valeur.appendChild(el('span', 'cfb-avant', x.avant));   // 25/12/2026 — un bloc fait en montée se compare au bloc d'avant
+      rg.appendChild(valeur);
       l.appendChild(rg);
     });
     c.appendChild(l);
@@ -5292,30 +5294,6 @@
       ci.appendChild(gi);
       ci.appendChild(el('p', 'ce-detail', iv.pourquoi));
       cible.appendChild(ci);
-    }
-    // 18/12/2026 — la carte « Monter l'effort au fil du bloc » (`Moteur.invitationDEffort`, lue sur le plan) : deux gestes à choisir, ou « Revenir » une fois la montée acceptée.
-    // Le rendu n'écrit aucune phrase ni aucun chiffre : tout vient de la vue.
-    if (v.invitationEffort && !v.carte) {
-      var ie = v.invitationEffort;
-      var ce = el('div', 'carte-escalier carte-effort-bloc');
-      ce.appendChild(el('p', 'ce-titre', ie.titre));
-      ce.appendChild(el('p', 'ce-phrase', ie.phrase));
-      ce.appendChild(el('p', 'ce-detail', ie.detail));
-      if (ie.etat === 'a_choisir') ce.appendChild(el('p', 'ce-detail', ie.aucunGain));
-      var ge = el('div', 'ce-gestes');
-      if (ie.etat === 'a_choisir') {
-        var bM = el('button', 'ce-alleger', ie.monter);
-        bM.type = 'button';
-        bM.addEventListener('click', function () { v.surEffort('monter'); });
-        ge.appendChild(bM);
-      }
-      var bG = el('button', 'ce-refuser', ie.garder);
-      bG.type = 'button';
-      bG.addEventListener('click', function () { v.surEffort('garder'); });
-      ge.appendChild(bG);
-      ce.appendChild(ge);
-      ce.appendChild(el('p', 'ce-detail', ie.pourquoi));
-      cible.appendChild(ce);
     }
     // 18/12/2026 — la carte des séries plus légères à l'ouverture du bloc : deux gestes (et, s'il y a plusieurs barres, « Choisir les exercices »), la reco du coach
     // selon le profil, le silence jusqu'au prochain bloc. Rien ne s'écrit avant le geste ; la routine change, la séance en cours garde ses lignes.
@@ -10166,6 +10144,17 @@
       lf.appendChild(bf);
       cible.appendChild(lf);
     }
+    // 25/12/2026 — l'effort du premier bloc, sur une ligne : sans y toucher, rien ne change.
+    if (v.effort) {
+      var le = el('div', 'ap-format ap-effort');
+      le.appendChild(el('span', '', v.effort.texte));
+      var be = el('button', 'ap-chg-geste', 'Changer');
+      be.type = 'button';
+      be.setAttribute('aria-label', 'Changer l’effort du bloc');
+      be.addEventListener('click', function () { v.effort.surChanger(); });
+      le.appendChild(be);
+      cible.appendChild(le);
+    }
     // 23/12/2026 (M23) — les explications, repliées ; ouvertes, elles le restent quand l'aperçu se redessine (un exercice changé).
     if ((v.construction || []).length) {
       var explique = el('div', '');
@@ -10401,6 +10390,53 @@
     return g;
   }
 
+  // 25/12/2026 — « TON PROCHAIN BLOC : QUEL EFFORT ? » (maquette validée le 25/12/2026) : deux choix, et sous eux ce que change celui qui est coché. Les mots et les charges viennent de
+  // `Moteur.questionDEffort`. Toucher un choix ne fait que le cocher (`surChoix(cle)`) : c'est le geste d'à côté qui l'applique.
+  function questionDEffort(q, surChoix) {
+    var bloc = el('div', 'effort-bloc');
+    bloc.setAttribute('role', 'group');
+    bloc.setAttribute('aria-label', q.titre);
+    bloc.appendChild(el('p', 'cfb-entete', q.titre));
+    var dit = el('div', 'effort-dit'), boutons = [];
+    var montrer = function (choix) {
+      q.options.forEach(function (o, i) {
+        var la = o.cle === choix;
+        boutons[i].setAttribute('aria-pressed', la ? 'true' : 'false');
+        boutons[i].classList.toggle('active', la);
+        if (!la) return;
+        vider(dit);
+        dit.appendChild(el('p', 'cfb-paris', o.detail));
+        o.lignes.forEach(function (l) {
+          var rg = el('div', 'cfb-ligne');
+          rg.appendChild(el('span', 'cfb-nom', l.nom));
+          rg.appendChild(el('span', 'cfb-valeur num', l.valeur));
+          dit.appendChild(rg);
+        });
+      });
+    };
+    q.options.forEach(function (o) {
+      var b = el('button', 'effort-choix');
+      b.type = 'button';
+      b.setAttribute('data-effort', o.cle);
+      b.appendChild(el('b', '', o.titre));
+      b.appendChild(el('span', '', o.sous));
+      b.addEventListener('click', function () { montrer(o.cle); if (surChoix) surChoix(o.cle); });
+      boutons.push(b);
+      bloc.appendChild(b);
+    });
+    bloc.appendChild(dit);
+    montrer(q.choix);
+    return bloc;
+  }
+  function rendreFeuilleEffort(cible, vue) {
+    vider(cible);
+    cible.appendChild(questionDEffort(vue.question, vue.surChoix));
+    var pied = el('div', 'feuille-menu');
+    entreeMenu(pied, 'Garder ce choix', { classe: 'principal', surClic: vue.surRetour });
+    cible.appendChild(pied);
+    return cible;
+  }
+
   // La carte de fin de bloc (maquette cycles v1, « Fin ») : le titre, « Pendant
   // ce bloc », une rangée par exercice (le nom, puis sa première et sa dernière
   // charge de travail), les paris, le bloc suivant (sa zone en gras), et trois
@@ -10435,6 +10471,7 @@
     // 193-4 — la proposition de la semaine de mesure (la phrase vient du moteur, la proposition de l'app).
     if (k.test) c.appendChild(el('p', 'cfb-suivant cfb-test', k.test.phrase));
     if (k.test) bouton('cfb-faire-test', k.test.faire, v.surFaireTest);
+    if (k.effort) c.appendChild(questionDEffort(k.effort, function (cle) { if (v.surEffortDuBloc) v.surEffortDuBloc(dossier, cle); }));
     if (k.commencer) bouton('cfb-commencer', k.commencer, v.surCommencerBloc);
     if (k.ajuster) bouton('cfb-ajuster', k.ajuster, v.surAjusterBloc);       // 193-2 : une phase ne s'ajuste pas (pas de zone de bloc)
     bouton('cfb-arreter', k.arreter, v.surArreterProgramme);
@@ -10622,6 +10659,7 @@
       champ('decharge', 'Décharge à la fin', [{ valeur: true, texte: 'Oui, la dernière semaine' }, { valeur: false, texte: 'Non' }],
         vue.decharge, vue.surDecharge);
       if (vue.reco) cible.appendChild(noteDeReco(vue.reco));   // 18/12/2026 — la reco du coach selon le profil (`THReco`)
+      if (vue.effort) cible.appendChild(questionDEffort(vue.effort, vue.surEffort));   // 25/12/2026 — la même question que sur la carte de fin de bloc
       champ('debut', 'Début', (vue.debuts || []).map(function (d) { return { valeur: d.cle, texte: d.texte }; }),
         vue.debut, vue.surDebut);
     }
@@ -15305,6 +15343,7 @@
     rendreRelecture: rendreRelecture,
     rendreFeuilleExoRoutine: rendreFeuilleExoRoutine,
     rendreFeuilleReculs: rendreFeuilleReculs,
+    rendreFeuilleEffort: rendreFeuilleEffort,
     rendreFeuilleChoixReculs: rendreFeuilleChoixReculs, rendreFeuillePetitsExercices: rendreFeuillePetitsExercices,
     champChrono: champChrono,
     rendreResultatsExo: rendreResultatsExo,

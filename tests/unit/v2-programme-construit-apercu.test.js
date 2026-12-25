@@ -384,7 +384,7 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
-  'creerLeProgramme', 'creerLaPhaseDuProgramme', 'ecartesALEcran', 'champsDesRefus'];
+  'creerLeProgramme', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus'];
 
 function bac(options) {
   const o = options || {};
@@ -427,6 +427,7 @@ function bac(options) {
     catalogueIndexe: () => INDEX,
     local: { exercices: o.catalogueVide ? [] : CATALOGUE, blocs: o.blocs || [] },
     jourDuJour: () => '2026-11-02',
+    questionDEffort: (q) => (o.effort ? { choix: q.choix || 'garder', bloc: q.bloc } : null),
     creerBloc: async (b) => { if (o.panneBloc) throw new Error('Failed to fetch'); journal.blocs.push(b); },
     profil,
     // Le vrai `poserProfil` met `profil` à jour AVANT son premier `await` et ne rejette jamais : hors ligne, l'envoi
@@ -1401,6 +1402,20 @@ describe('193-2 — les familles jusqu’à la routine écrite', () => {
     expect(bloc.exercices.length).toBeGreaterThan(0);
     // créé APRÈS la dernière routine écrite
     expect(b.journal.routines.length).toBe(4);
+  });
+
+  test('l’effort du premier bloc : une ligne dans l’aperçu, « le même » sans y toucher ; le choix part avec la phase ; sans phase, pas de ligne', async () => {
+    const b = famille({ effort: true });
+    await b.appel('ouvrirApercuProgramme()');
+    expect(b.vue().effort.texte.replace(/\u00a0/g, ' ')).toBe('Effort : le même chaque semaine');
+    b.ctx.construit.effort = 'monter';
+    await b.appel('rendreApercuDuProgramme()');
+    expect(b.vue().effort.texte).toMatch(/plus facile au début, plus dur à la fin/);
+    await b.vue().surCreer();
+    expect(b.journal.blocs[0].effort).toBe('monter');
+    const f = famille({ effort: true, profil: { objectif: 'forme' } });
+    await f.appel('ouvrirApercuProgramme()');
+    expect(f.vue().effort).toBeNull();
   });
 
   test('Force 4 jours aussi ; Muscle et Forme : aucune phase', async () => {

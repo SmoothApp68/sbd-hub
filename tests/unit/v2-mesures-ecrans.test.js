@@ -11,8 +11,7 @@ const Rendu = () => window.THRendu;
 
 const sommaire = (mois) => {
   const cible = document.createElement('div');
-  Rendu().rendreSommaire(cible, { mois: Object.assign({ titre: 'Septembre', surChoix: () => {} }, mois),
-    volume: { quand: '', zones: [] }, poids: {}, exercices: { quand: '', lignes: [] } });
+  Rendu().rendreBilans(cible, { mois: Object.assign({ titre: 'Septembre', surChoix: () => {} }, mois), parcours: {}, revueDesBlocs: [] });
   return cible.querySelector('.bloc-ligne').textContent;
 };
 

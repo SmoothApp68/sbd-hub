@@ -2176,7 +2176,7 @@
 
   // ── 75 — « TON PARCOURS » (ECRAN-SAISIE §7 bis.14 ter, maquette v3) ─────
   //
-  // Le bloc du sommaire : sa phrase en deux lignes, il s'ouvre sur la page. La page, dans l'ordre de M1 : la phrase
+  // Le bloc de « Bilans » : sa phrase en deux lignes, il s'ouvre sur la page. La page, dans l'ordre de M1 : la phrase
   // · les courbes des grands mouvements · par muscle (les six groupes, leurs exercices au toucher) · tes équilibres ·
   // ton levier · ta phase · tous tes exercices (replié). L'écran LIT le parcours (`THParcours`, par `faits.js`) : il
   // ne calcule aucun verdict, aucun rapport. Ambre pour le coach, or pour « ton meilleur », aucun rouge.

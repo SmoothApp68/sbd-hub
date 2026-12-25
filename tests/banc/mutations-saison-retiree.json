@@ -13,8 +13,8 @@
  {
   "nom": "saison-bloc-du-sommaire-retabli",
   "fichier": "v2/js/rendu.js",
-  "ancien": "    if (retro.length) cible.appendChild(blocRetrospectives(retro, noms, ",
-  "nouveau": "    var blocS = coquilleBloc('Fall Arc 2026', '', false); blocS.classList.add('neuf', 'bloc-saison'); retro.push(blocS); noms.push('Fall Arc 2026');\n    if (retro.length) cible.appendChild(blocRetrospectives(retro, noms, ",
+  "ancien": "    cible.appendChild(blocMois(vue.mois));",
+  "nouveau": "    var blocS = coquilleBloc('Fall Arc 2026', '', false); blocS.classList.add('neuf', 'bloc-saison'); cible.appendChild(blocS);\n    cible.appendChild(blocMois(vue.mois));",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-courbes-ecrans.test.js",

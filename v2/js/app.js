@@ -2108,7 +2108,8 @@
 
   // ── Progression : le sommaire (§7 bis.14) ────────────────────────────────
   //
-  // Trois blocs empilés, chacun répondant en deux lignes. L'écran est utile
+  // 25/12/2026 — ce qui se relit (année, mois, parcours, blocs terminés, Winter Arc) vit dans « Bilans » (`rendreBilans`).
+  // Des blocs empilés, chacun répondant en deux lignes. L'écran est utile
   // SANS RIEN TOUCHER : ouvrir un bloc approfondit, ça ne révèle pas la réponse.
   // `auxMedailles` (`true`, depuis l'écran des titres) : l'écran s'ouvre au bloc « Tes médailles », une fois posé.
   function rendreProgression(auxMedailles) {
@@ -2259,7 +2260,7 @@
   var JOURS_DES_PESEES = 56, PESEES_SUFFISANTES = Poids.TENDANCE_MIN * Poids.PESEES_PAR_SEMAINE;
   // ⚠️ LE PROFIL ARRIVE APRÈS L'ÉCRAN (trouvé par le banc [P75]). « Ton parcours » lit le sexe (les repères) et les
   // priorités (le levier) : affiché avec le profil du cache (ou sans), la phrase perdait son rapport. On retient ce
-  // que l'écran a lu ; quand la ligne arrive et qu'il diffère, le sommaire ou la page se repeint — et seulement
+  // que l'écran a lu ; quand la ligne arrive et qu'il diffère, « Bilans » ou la page se repeint — et seulement
   // alors, pour ne pas refermer un groupe qu'on vient d'ouvrir.
   var profilDuParcours = null;
   function cleDuParcoursDuProfil(p) {

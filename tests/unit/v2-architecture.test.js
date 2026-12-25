@@ -1402,7 +1402,7 @@ const NOTIONS = [
       'd’une séance par la même fonction, au même mémo.' },
   { notion: 'les records d’un mois (dans l’ordre des séances)', pr: '58-U1',
     module: 'faits.js', fonction: 'recordsDuMois', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['rendreProgression', 'vueDuBilan', 'rendreRecordsDuMois'] },
+    parAilleurs: { 'app.js': ['rendreBilans', 'vueDuBilan', 'rendreRecordsDuMois'] },
     raison: 'MOTEUR §9.23 : le bloc Records, le bilan du mois et la liste des records du mois disent ' +
       'le même compte — le jeu les lira là aussi.' },
   { notion: 'le dernier record (la dernière série médaillée)', pr: '58-U1',
@@ -1784,7 +1784,7 @@ const NOTIONS = [
       'civil de leur séance ; une seule assemblée, celle que le parcours mémorisé lit.' },
   { notion: '« Ton parcours », mémorisé (le bloc du sommaire et la page)', pr: '75-U1',
     module: 'faits.js', fonction: 'parcoursDe', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['rendreProgression', 'rendreParcours'] },
+    parAilleurs: { 'app.js': ['rendreBilans', 'rendreParcours'] },
     raison: 'ECRAN-SAISIE §7 bis.14 ter (75) : le bloc et la page lisent le même parcours, recalculé seulement quand le ' +
       'corpus, le jour, les priorités, le sexe ou le catalogue changent ; l’écran ne le calcule pas.' },
   // ── 95 — LES BILANS DE PÉRIODE (BILANS-V1, « Ton année ») : un moteur pur, assemblé par les faits, lu par l'écran ──

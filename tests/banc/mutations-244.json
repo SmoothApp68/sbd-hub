@@ -1,9 +1,9 @@
 [
  {
-  "nom": "244-p75-sommaire-ecrit-au-rendu",
+  "nom": "244-p75-bilans-ecrit-au-rendu",
   "fichier": "v2/js/app.js",
-  "ancien": "    profilDuParcours = cleDuParcoursDuProfil(profil);\n    Rendu.rendreSommaire(",
-  "nouveau": "    profilDuParcours = cleDuParcoursDuProfil(profil); poserProfil({ bilans_annonces: (profil && profil.bilans_annonces) || [] }); \n    Rendu.rendreSommaire(",
+  "ancien": "    profilDuParcours = cleDuParcoursDuProfil(profil);\n    Rendu.rendreBilans(",
+  "nouveau": "    profilDuParcours = cleDuParcoursDuProfil(profil); poserProfil({ bilans_annonces: (profil && profil.bilans_annonces) || [] }); \n    Rendu.rendreBilans(",
   "banc": "seance",
   "sections": [
    "parcours"

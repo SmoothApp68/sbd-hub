@@ -33,7 +33,9 @@ async function monter(page, largeur, vue) {
     v.mois.surChoix = f; v.records.surChoix = f; v.volume.surChoix = f; v.poids.surChoix = f; v.poids.surPeser = f;
     v.poids.resume.date = new Date(v.poids.resume.date);
     v.poids.resume.variation.depuis = new Date(v.poids.resume.variation.depuis);
-    window.THRendu.rendreSommaire(document.getElementById('sommaire'), v);
+    const s = document.getElementById('sommaire');
+    window.THRendu.rendreBilans(s.appendChild(document.createElement('div')), Object.assign({ parcours: {}, revueDesBlocs: [] }, v));
+    window.THRendu.rendreSommaire(s.appendChild(document.createElement('div')), v);
   }, vue);
   await page.waitForTimeout(300);
 }

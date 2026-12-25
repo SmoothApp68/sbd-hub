@@ -11931,7 +11931,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const silence = compteurs.marche === 'silence';
     ok('[U13] DISCRIMINANT — la phrase grise à l’ouverture : « 25 kg × 12 reste ta meilleure charge de travail depuis 4 séances. » (le meilleur, pas les 20 kg du jour)',
       silence ? lignesCompteur[0] === null
-        : (compteurs.carte ? esp(compteurs.carte).indexOf('25 kg × 12 reste ta meilleure charge de travail depuis 4 séances') === 0
+        : // 25/12/2026 — la carte de la série de plus cite le repère, celle des autres marches la charge de travail.
+          (compteurs.carte ? esp(compteurs.carte).indexOf('25 kg × 12 reste ' + (compteurs.marche === 'serie_de_plus'
+            ? 'ton repère' : 'ta meilleure charge de travail') + ' depuis 4 séances') === 0
                            : lignesCompteur[0] === phraseU13),
       JSON.stringify([lignesCompteur, compteurs.phase, compteurs.marche, compteurs.carte]));
     ok('[U13] DISCRIMINANT — le tirage : les séances sans pari ne comptent pas → 3 (elles en feraient 5)',

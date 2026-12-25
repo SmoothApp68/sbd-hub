@@ -4465,7 +4465,7 @@
         puissance: puiss,
         ligne: en.court ? 'court' : (en.gris ? 'gris' : null),
         tiers: tiers,
-        // 25/12/2026 — la carte du repos ou de la série de plus s'ouvre sur « 4 séances à 28 kg × 10. » : tant qu'elle attend, la ligne grise (« Tu restes à 28 kg × 10 ») se tait.
+        // 25/12/2026 — la carte du repos ou de la série de plus s'ouvre sur « 28 kg × 10 reste ton repère depuis 4 séances » : tant qu'elle attend, la ligne grise (« Tu restes à 28 kg × 10 ») se tait.
         tue: retenue === 'autre' && !x.carteLest && !x.carteMarche &&
           [Moteur().MARCHE_REPOS, Moteur().MARCHE_SERIE_DE_PLUS].indexOf(x.escalier.carte.type) >= 0,
         // Les deux phrases qui quittent la tête pour la feuille, quand une feuille existe (sinon elles restent là où elles étaient : rien d'annoncé n'est caché).

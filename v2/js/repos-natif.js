@@ -7,7 +7,8 @@
 //    TOUJOURS `{ repos: { raison, fin, demandable, geste?, question? } }`. Sans réponse, elle n'entend plus : la page passe à l'autre chemin.
 //  · LA NOTIFICATION DU SITE (enveloppes 2 à 5, ou conversation absente) : elle demande EN PLUS l'autorisation que Chrome garde pour le site.
 //
-// LE CONTRAT DE LA NOTIFICATION : étiquette « repos » (« repos-muet », sans son), heure de fin dans `timestamp`, deux actions dans l'ordre −15 s, +15 s.
+// LE CONTRAT DE LA NOTIFICATION : étiquette « repos » (« repos-muet », sans son), heure de fin dans `timestamp`, deux actions dans l'ordre −15 s, +15 s,
+// la série qui vient en titre (« Repos » s'il n'y en a pas), la phrase entière en texte.
 // UNE SEULE SONNERIE : page visible, c'est elle qui sonne et la notification se retire juste avant ; page cachée, c'est Android.
 // LA SÉRIE À FAIRE (enveloppe 4) : étiquette « serie », titre et texte écrits par la page. Elle part quand la page se cache, se retire à son
 // retour ; Android la montre seulement quand aucun repos ne court (`Repos.java`) : une seule carte à la fois. Elle ne sonne jamais.
@@ -146,8 +147,8 @@
         posee = k;
         if (port) { if (v) envoyer('poser', Object.assign({}, v, mots)); else envoyer('retirer'); return; }
         if (!v) { enSuite(function () { return retirer(null); }); return; }
-        var o = options(v, mots.texte, pas);
-        enSuite(function () { return env.serviceWorker.ready.then(function (r) { return r.showNotification('Repos', o); }).then(function () { return retirer(o.tag); }); });
+        var o = options(v, mots.texte, pas), titre = mots.valeur || 'Repos';   // l'enveloppe 7 lit la série dans le titre ; avant, il est ignoré
+        enSuite(function () { return env.serviceWorker.ready.then(function (r) { return r.showNotification(titre, o); }).then(function () { return retirer(o.tag); }); });
       },
       // La série à faire, `{ titre, texte }` ou `null`. `lire` n'est appelée que page cachée.
       suivreSerie: function (visible, lire) {

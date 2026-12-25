@@ -144,7 +144,10 @@ final class Repos {
             versPasser = n.deleteIntent;
             versMoins = n.actions != null && n.actions.length > 0 ? n.actions[0].actionIntent : null;
             versPlus = n.actions != null && n.actions.length > 1 ? n.actions[1].actionIntent : null;
-            commencer(nouvelle, System.currentTimeMillis(), n.when, n.extras.getCharSequence(Notification.EXTRA_TEXT), null, null);
+            // Elle ne dit pas quand le repos a commencé : redit en cours de route, il garde son début. Le titre est la série (« Repos » : aucune).
+            CharSequence titre = n.extras.getCharSequence(Notification.EXTRA_TITLE);
+            commencer(nouvelle, etiquette == null ? System.currentTimeMillis() : debut, n.when, n.extras.getCharSequence(Notification.EXTRA_TEXT),
+                    contexte.getString(R.string.repos_en_cours).contentEquals(titre == null ? "" : titre) ? null : titre, null);
         });
     }
 

@@ -13,14 +13,14 @@ const MOTS = { texte: 'Ensuite : Squat, série 3 sur 5, 100 kg × 5', valeur: '1
 const repos = (cible) => ({ depuis: T0, cible: cible });
 function bac(o) {
   const vivantes = {}, journal = [];
-  const reg = {
-    showNotification: async (titre, opt) => { journal.push('pose ' + opt.tag + ' ' + (opt.timestamp ? (opt.timestamp - T0) / 1000 : titre + ' | ' + opt.body)); vivantes[opt.tag] = { close: () => { journal.push('retire ' + opt.tag); delete vivantes[opt.tag]; } }; },
+  const titres = [], reg = {
+    showNotification: async (titre, opt) => { titres.push(titre); journal.push('pose ' + opt.tag + ' ' + (opt.timestamp ? (opt.timestamp - T0) / 1000 : titre + ' | ' + opt.body)); vivantes[opt.tag] = { close: () => { journal.push('retire ' + opt.tag); delete vivantes[opt.tag]; } }; },
     getNotifications: async ({ tag }) => (vivantes[tag] ? [vivantes[tag]] : [])
   };
   const env = Object.assign({ version: 2, Notification: { permission: 'granted', requestPermission: async () => 'granted' }, serviceWorker: { ready: Promise.resolve(reg) } }, o);
   const n = N.creer(env);
   const suivre = async (c, visible, s, muet) => { n.suivre(c, !!muet, visible, () => MOTS, 15, T0 + s * 1000); for (let i = 0; i < 20; i++) await null; };
-  return { n, env, journal, vivantes, suivre };
+  return { n, env, journal, titres, vivantes, suivre };
 }
 
 describe('l’enveloppe annoncée', () => {
@@ -45,6 +45,8 @@ describe('un repos', () => {
     const b = bac(); const c = repos(90);
     for (let s = 0; s < 80; s++) await b.suivre(c, true, s);
     expect(b.journal).toEqual(['pose repos 90']);
+    expect(b.titres).toEqual(['100 kg × 5']);   // l'app lit la série dans le titre, « Repos » s'il n'y en a pas
+    expect(lire('android/app/src/main/res/values/strings.xml')).toContain('<string name="repos_en_cours">Repos</string>');
   });
   test('⚠️ page visible : retirée avant la fin, la page sonne', async () => {
     const b = bac(); const c = repos(90);

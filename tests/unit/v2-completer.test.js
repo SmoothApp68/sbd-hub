@@ -162,7 +162,7 @@ describe('66C — completer est pure, et lit la colonne `habilete`', () => {
   test('`habilete` absente vaut `false` : sans la colonne, le muscle-up (le plus fait) serait ajouté — avec, jamais', () => {
     const catalogue = copie(DONNEES.catalogue);
     delete catalogue.muscle_up.habilete;
-    const sans = G.completer(entreeDe(cas('jamais-une-habilete'), catalogue));
+    const sans = G.completer(Object.assign(entreeDe(cas('jamais-une-habilete'), catalogue), { repsDerniere: () => 5 }));
     expect(sans.journal.filter((j) => j.type === 'exercice').map((j) => j.exercise_slug)).toEqual(['muscle_up']);
     const avec = complete('jamais-une-habilete').s;
     expect(avec.journal.filter((j) => j.type === 'exercice').map((j) => j.exercise_slug))

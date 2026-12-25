@@ -58,3 +58,8 @@ cette voie est un chantier à part. Une zone que la personne a refusée dans l'a
 ## Vérifié
 
 `tests/unit/v2-programme-de-ceux-qui-s-entrainent.test.js`, `v2-programme-construit-apercu.test.js`, `v2-variation-bloc.test.js`.
+
+## Un exercice ajouté a toujours ses reps
+
+Vu en ligne le 25/12 : « Crunch (Disque) 3 × null ». Le complément choisit dans tout l'historique, mais ses reps ne se lisaient que dans les séances types des 84 derniers jours. Les reps sont maintenant
+celles d'habitude, sinon celles de la dernière fois (`Equilibres.repsDeLaDerniereFois`, la règle de « Ajouter » dans tes équilibres). Un exercice sans aucune rep connue ne s'ajoute pas.

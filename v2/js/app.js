@@ -21918,6 +21918,7 @@
     var habitudes = Object.assign({}, h.habitudes);
     if (Questionnaire.joursValides(profil && profil.seances_par_semaine)) habitudes.seances_par_semaine = profil.seances_par_semaine;
     var compl = Generateur.completer({ deduit: h.deduit, volume: h.volume, habitudes: habitudes, fois: h.fois,
+      repsDerniere: function (slug) { return Equilibres.repsDeLaDerniereFois(corpus(), slug); },
       catalogue: index, profil: { phase: c.entree.phase }, priorites: c.entree.priorites, refus: h.refus,
       ecartes: c.entree.ecartes, materiel: c.entree.materiel, barre_traction: c.entree.barre_traction });
     var habillees = Generateur.ranger({ routines: compl.routines, journal: compl.journal, catalogue: index })

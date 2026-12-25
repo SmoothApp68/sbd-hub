@@ -3199,7 +3199,7 @@
   }
   // L'AVANT / APRÈS, puis « Changer ces séances ». `dit` : le nombre d'affilée que la personne vient de donner (demandé seulement si aucune séance ne le montre).
   function ouvrirLaPriorite(dit, duProfil) {
-    if (seance && !duProfil) return;
+    if (seance) return;   // une séance en cours fait foi : ses routines ne changent pas pendant. La ligne du Profil garde « Tes séances n’ont pas changé »
     var vu = tractionsVues(), n = typeof dit === 'number' ? dit : meilleurDeTractions();
     var prog = routinesDuProgramme().routines, places = prioritesAvecLesTractions();
     var c = vu || n !== null ? Priorite.changements(prog, faitsDeLaPriorite(n)) : { seances: [], manque: null, attend: true };
@@ -3260,6 +3260,10 @@
   function ouvrirLArretDeLaPriorite(liste) {
     var e = prioriteEnCours();
     if (!e) return;
+    if (seance) {
+      Rendu.rendreFeuilleDePriorite($('feuille-contenu'), { titre: 'Arrêter les tractions en priorité', aide: 'Termine d’abord ta séance\u00a0: ça change tes routines.', seances: [], non: 'Fermer', surNon: fermerVoile });
+      return ouvrirVoile($('feuille-seance'));
+    }
     var v = Priorite.retours(Routines.enService(routines), e.ops), reste = liste || Profil.prioritesDe(profil).filter(function (c) { return c !== Priorite.TRACTIONS; });
     Rendu.rendreFeuilleDePriorite($('feuille-contenu'), {
       titre: 'Arrêter les tractions en priorité',

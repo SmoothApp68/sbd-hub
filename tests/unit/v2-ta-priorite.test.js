@@ -115,7 +115,7 @@ describe('en séance : les reps écrites par le chemin', () => {
   });
   test('la phrase et le « Pourquoi » disent le chemin', () => {
     const r = lu([S(22, [1, 1, 1])], sur(1));
-    expect(r.libelles.gris).toMatch(/Si une rep de plus monte bien sur ta première série, fais-la\./);
+    expect(r.libelles.gris).toMatch(/Si ta première série monte bien, ajoute une rep\./);
     expect(Moteur.pourquoiDuCorps(r.consigne)).toMatch(/ta priorité/);
   });
 });

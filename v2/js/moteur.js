@@ -13780,7 +13780,7 @@
     if (k.chemin) {
       if (court) return derniere();
       return derniere() + (k.reprise ? ' Pour reprendre, une rep propre par série.'
-        : ' Si une rep de plus monte bien sur ta première série, fais-la. Les suivantes restent plus courtes, avec plus de repos.');
+        : ' Si ta première série monte bien, ajoute une rep. Les suivantes restent plus courtes, avec plus de repos.');
     }
     if (k.petitMax) {
       if (k.protegee) return derniere() + (k.plusFacile ? ' Avec une version plus facile, tu gardes de la marge.' : ' Garde de la marge à chaque série.');

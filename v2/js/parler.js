@@ -77,7 +77,7 @@
 
   // Les feuilles du Profil qu'une puce ouvre : le libellé de la puce et son chemin.
   var FEUILLES = {
-    priorites: { libelle: 'Priorités', chemin: 'Profil › Priorités' },
+    priorites: { libelle: 'Ta priorité', chemin: 'Profil › Ta priorité' },
     duree: { libelle: 'Durée d’une séance', chemin: 'Profil › Durée d’une séance' },
     seances: { libelle: 'Séances par semaine', chemin: 'Profil › Séances par semaine' },
     objectif: { libelle: 'But d’entraînement', chemin: 'Profil › But d’entraînement' },
@@ -482,7 +482,7 @@
     var r = reponse && typeof reponse === 'object' ? reponse : { intention: 'hors_liste' };
     switch (r.intention) {
       case 'priorites':
-        return { compris: { titre: 'Priorités : ' + P.libelleDePriorite(r.cle), sous: sous(Array.isArray(p.priorites) && p.priorites.length ? P.resumeDesPriorites(p.priorites) : null) },
+        return { compris: { titre: 'Ta priorité : ' + P.libelleDePriorite(r.cle), sous: sous(Array.isArray(p.priorites) && p.priorites.length ? P.resumeDesPriorites(p.priorites) : null) },
                  texte: null, puce: puce('priorites', { cle: r.cle }) };
       case 'duree':
         return { compris: { titre: 'Durée d’une séance : ' + dureeTexte(r.cle), sous: sous(p.duree_seance_min ? dureeTexte(p.duree_seance_min) : null) },

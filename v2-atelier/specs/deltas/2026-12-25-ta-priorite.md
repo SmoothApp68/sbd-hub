@@ -1,6 +1,6 @@
-Complète : MOTEUR-PROGRESSION-V2.md, ECRAN-PROFIL.md, ECRAN-SAISIE.md
-
 # « Ta priorité », première partie : les tractions (25/12/2026)
+
+Complète : MOTEUR-PROGRESSION-V2.md, ECRAN-PROFIL-V1.md, ECRAN-SAISIE-V1.md.
 
 Maquette validée par Aurélien le 25/12, puis tour de table (coach et science, architecte, testeur, contradicteur).
 

@@ -11723,7 +11723,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const choisirPriorite = async (decocher, cocher) => {
       await onglet('profil');
       await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-ligne'))
-        .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Priorités') === 0)[0].click());
+        .filter((x) => ((x.querySelector('.p-lib') || {}).textContent || '').indexOf('Ta priorité') === 0)[0].click());
       await attendre(500);
       for (const cle of decocher.concat(cocher)) {
         await page.click('#feuille-contenu .feuille-menu button[data-cle="' + cle + '"]');
@@ -17578,7 +17578,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       (await enTeteP()) === null && titresRempli.indexOf('TA PHASE') === titresRempli.indexOf('TON RYTHME') + 1   /* 213 : « TON POIDS » est dans « Moi » */ &&
         titresRempli.indexOf('TON BUT') === titresRempli.indexOf('TA PHASE') + 1 &&
         titresRempli.indexOf('TA SEMAINE') === titresRempli.indexOf('TON BUT') + 1, JSON.stringify(titresRempli));
-    const [pObj, pPri, pTps] = [await ligneP('But d’entraînement'), await ligneP('Priorités'), await ligneP('Ton temps')];
+    const [pObj, pPri, pTps] = [await ligneP('But d’entraînement'), await ligneP('Ta priorité'), await ligneP('Ton temps')];
     ok('[Q60] P — les réponses du questionnaire sont là : But d’entraînement Muscle, Priorités Squat · Couché, Ton temps « J’ai de la marge… » ; aucune phrase sous ces lignes (elles sont dans les feuilles)',
       pObj && pObj.valeur === 'Muscle' && pPri && pPri.valeur === 'Squat, Couché' &&
         pTps && pTps.valeur === 'J’ai de la marge pour en faire plus' && !pObj.aide && !pPri.aide && !pTps.aide,
@@ -17607,13 +17607,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[Q60] P — un objectif CHANGÉ s’écrit comme au questionnaire : la valeur ET sa date (`objectif_depuis`)',
       profilBase().objectif === 'force' && profilBase().objectif_depuis !== depuisP0 && !!profilBase().objectif_depuis &&
         ecritsProfil() === ecritsP0 + 1 && (await ligneP('But d’entraînement')).valeur === 'Force', JSON.stringify([profilBase().objectif, profilBase().objectif_depuis, depuisP0, ecritsProfil() - ecritsP0]));
-    await toucherP('Priorités');
+    await toucherP('Ta priorité');
     fp = await feuilleChoixP();
-    ok('[Q60] P — « Priorités » : sa phrase d’aide (60-2b), « Des exercices » / « Ou des muscles », « Pas de priorité », deux cochées → les autres s’éteignent (sans un mot) ; Annuler · Valider',
-      fp.ouverte && fp.titre === 'Priorités' && JSON.stringify(fp.groupes) === '["Des exercices","Ou des muscles"]' &&
+    ok('[Q60] P — « Ta priorité » : sa phrase d’aide (60-2b), « Un exercice » / « Un muscle », « Rien en particulier », deux cochées → les autres s’éteignent (sans un mot) ; Annuler · Valider',
+      fp.ouverte && fp.titre === 'Ta priorité' && JSON.stringify(fp.groupes) === '["Un exercice","Un muscle"]' &&
         JSON.stringify(fp.coches) === '["squat_barre","developpe_couche_barre"]' &&
         fp.options.indexOf('aucune') >= 0 && fp.eteintes.length === fp.options.length - 1 - fp.coches.length &&
-        fp.aide === true && fp.aideTexte === 'Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut recevoir une série de plus jusqu’à ton plus haut volume, hors sèche.' &&
+        fp.aide === true && fp.aideTexte === 'Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut recevoir une série de plus jusqu’à ton plus haut volume, hors sèche. Les tractions changent tes séances\u00a0: tu vois l’avant et l’après, puis tu décides.' &&
         JSON.stringify(fp.pied) === '["Annuler","Valider"]', JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="squat_barre"]');
     fp = await feuilleChoixP();
@@ -17621,17 +17621,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       fp.coches.length === 1 && fp.eteintes.length === 0, JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="aucune"]');
     fp = await feuilleChoixP();
-    ok('[Q60] P — « Pas de priorité » vide la liste et se coche', JSON.stringify(fp.coches) === '["aucune"]', JSON.stringify(fp));
+    ok('[Q60] P — « Rien en particulier » vide la liste et se coche', JSON.stringify(fp.coches) === '["aucune"]', JSON.stringify(fp));
     const ecritsP1 = ecritsProfil();
     await cliquerFeuille('.feuille-pied .pri', 1500);
-    ok('[Q60] P — « Valider » écrit `priorites = {}` (une RÉPONSE, pas un trou) ; la ligne dit « Pas de priorité »',
+    ok('[Q60] P — « Valider » écrit `priorites = {}` (une RÉPONSE, pas un trou) ; la ligne dit « Rien en particulier »',
       Array.isArray(profilBase().priorites) && profilBase().priorites.length === 0 && ecritsProfil() === ecritsP1 + 1 &&
-        (await ligneP('Priorités')).valeur === 'Pas de priorité', JSON.stringify([profilBase().priorites, ecritsProfil() - ecritsP1]));
-    await toucherP('Priorités');
+        (await ligneP('Ta priorité')).valeur === 'Rien en particulier', JSON.stringify([profilBase().priorites, ecritsProfil() - ecritsP1]));
+    await toucherP('Ta priorité');
     await cliquerFeuille('.feuille-menu button[data-cle="tractions"]');
     await cliquerFeuille('.feuille-pied .sec', 600);
-    ok('[Q60] P — « Annuler » après avoir coché n’écrit rien', ecritsProfil() === ecritsP1 + 1 && (await ligneP('Priorités')).valeur === 'Pas de priorité',
-      JSON.stringify([ecritsProfil() - ecritsP1, await ligneP('Priorités')]));
+    ok('[Q60] P — « Annuler » après avoir coché n’écrit rien', ecritsProfil() === ecritsP1 + 1 && (await ligneP('Ta priorité')).valeur === 'Rien en particulier',
+      JSON.stringify([ecritsProfil() - ecritsP1, await ligneP('Ta priorité')]));
     await toucherP('Ton temps');
     fp = await feuilleChoixP();
     ok('[Q60] P — « Ton temps » : les quatre réponses, « marge » cochée ; une phrase sous « moins » et sous « varie » seulement (60-2b), aucune sous « maximum » ni « marge »',

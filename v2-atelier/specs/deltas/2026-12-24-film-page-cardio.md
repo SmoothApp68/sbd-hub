@@ -7,7 +7,7 @@ Demandes d'Aurélien (24/12/2026) : « il manque le cardio, c'est trop dommage �
 
 ## La page cardio : l'escale
 
-- **Ce qu'on voit** : un chemin s'allume du départ à l'arrivée au rythme des séances, chacune y plante son fanion (au-delà de 60, un fanion en porte plusieurs), le compteur monte avec
+- **Ce qu'on voit** (la montagne et les textes : remplacés par `2026-12-25-la-montagne-de-l-annee.md`) : un chemin s'allume du départ à l'arrivée au rythme des séances, chacune y plante son fanion (au-delà de 60, un fanion en porte plusieurs), le compteur monte avec
   la lumière. Trois paysages : la montagne, la route (au guidon pour un vélo), le lac (l'avant du bateau pour le kayak et le rameur).
 - **Le choix** : la table `PAYSAGES` (`v2/js/annee-film.js`), par exercice. Un exercice absent de la table (un sport, une machine, un exercice à la personne) a la route, sans engin, et
   son nom à l'écran.

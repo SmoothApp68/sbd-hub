@@ -28,5 +28,25 @@
   "unitaires": [
    "tests/unit/v2-film-de-l-annee.test.js"
   ]
+ },
+ {
+  "nom": "rando-montagne-loin-derriere",
+  "fichier": "v2/js/annee-film.js",
+  "ancien": "x.h * DEPASSE >= m",
+  "nouveau": "x.h * 2 >= m",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-film-de-l-annee.test.js"
+  ]
+ },
+ {
+  "nom": "rando-total-pendant-la-montee",
+  "fichier": "v2/annee/escale-montagne.js",
+  "ancien": "ARRIVE = t + .5;",
+  "nouveau": "ARRIVE = t - 2;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-film-de-l-annee.test.js"
+  ]
  }
 ]

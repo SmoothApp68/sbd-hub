@@ -4,9 +4,9 @@
 var Film, Son;
 (function () {
   var A = Film, sonA = Son, FONDU = .5, SEULE = !A, regard = { x: 0, y: 0 }, W = 2, H = 2, toile, g, cA;
-  // une pose : la scène, son son, où elle coupe le film, et `partage` quand elle dessine avec la carte graphique du film (un contexte 3D de moins)
+  // une pose : la scène, son son, où elle coupe le film, et `partage` quand elle dessine avec la carte graphique du film (un contexte 3D de moins ; une scène `PLATE` n'en demande pas)
   var POSES = [];
-  if (A && typeof Escale !== 'undefined') POSES.push({ film: Escale, son: SonEscale, cle: 'escale', nom: Escale.CHAPITRES[0].nom, coupe: A.COUPE_ESCALE, partage: true });
+  if (A && typeof Escale !== 'undefined') POSES.push({ film: Escale, son: SonEscale, cle: 'escale', nom: Escale.CHAPITRES[0].nom, coupe: A.COUPE_ESCALE, partage: !Escale.PLATE });
   if (typeof Ascension !== 'undefined') POSES.push({ film: Ascension, son: SonAscension, cle: 'montee', nom: 'Tes tractions', coupe: A ? A.COUPE : 0 });
   POSES.sort(function (a, b) { return a.coupe - b.coupe; });
   var decale = 0; POSES.forEach(function (p) { var h = p.film.HEURES; p.duree = h[h.length - 1][0]; p.de = p.coupe + decale; p.a = p.de + p.duree; p.avant = decale; decale += p.duree; });
@@ -18,7 +18,7 @@ var Film, Son;
   function dehors(p, t) { var h = p.film.HEURES; for (var i = 0; i < h.length - 2 && t > h[i + 1][1]; i++); var a = h[i], b = h[i + 1]; return p.de + a[0] + (t - a[1]) * (b[0] - a[0]) / (b[1] - a[1]); }
   function apres(t, fin) { return POSES.reduce(function (x, p) { return t > p.coupe || t === p.coupe && !fin ? x + p.duree : x; }, t); }
 
-  function poser(film, c, t, alpha) { film.regard.x = regard.x; film.regard.y = regard.y; film.dessiner(t); K.R = film.K.R; g.globalAlpha = alpha; g.drawImage(c, 0, 0, W, H); g.globalAlpha = 1; }
+  function poser(film, c, t, alpha) { film.regard.x = regard.x; film.regard.y = regard.y; film.dessiner(t); K.R = film.K.R || K.R; g.globalAlpha = alpha; g.drawImage(c, 0, 0, W, H); g.globalAlpha = 1; }
   function dessiner(t) {
     if (SEULE) return poser(POSES[0].film, POSES[0].c, dedans(POSES[0], t), 1);
     var retard = 0, p = null; POSES.forEach(function (x) { if (t > x.de) p = x; if (t >= x.a) retard = x.avant + x.duree; });

@@ -140,22 +140,53 @@ describe('le film se choisit sur l’année vécue, jamais sur le but coché', (
   describe('la page cardio (l’escale)', () => {
     const s = (o) => Object.assign({ secondes: 3600, distance: 0, denivele: 0 }, o), escale = (slug, sorties, cardio, vue) => Film.faits(F.vue(vue || {}, { cardio: cardio || 300, cardioDeTete: { slug, nom: 'Padel', seul: true, sorties } })).escale;
     test('la montée si chaque sortie la porte, sinon les kilomètres, sinon le temps : jamais un total où il manque des sorties', () => {
-      expect(escale('randonnee', [s({ distance: 8000, denivele: 600 }), s({ distance: 9000, denivele: 700 })])).toMatchObject({ decor: 'montagne', mesure: 'denivele', total: 1300, sorties: [600, 700], dit: 'en 2 sorties · 17\u00a0km' });
-      expect(escale('randonnee', [s({ distance: 8000, denivele: 600 }), s({ distance: 9000 })])).toMatchObject({ mesure: 'distance', total: 17000, repere: null });
-      expect(escale('cyclisme', [s({ distance: 8000 }), s()])).toMatchObject({ decor: 'route', velo: true, mesure: 'secondes', total: 7200, titre: 'Tes sorties à vélo ont duré' });
+      expect(escale('randonnee', [s({ distance: 8000, denivele: 600 }), s({ distance: 9000, denivele: 700 })])).toMatchObject({ decor: 'montagne', mesure: 'denivele', total: 1300, sorties: [600, 700], debut: '2 randonnées', dit: '1\u202f300\u00a0m', suite: 'de montée · 17\u00a0km' });
+      expect(escale('randonnee', [s({ distance: 8000, denivele: 600 }), s({ distance: 9000 })])).toMatchObject({ mesure: 'distance', total: 17000, dit: '17\u00a0km', suite: 'en 2 h', sommet: { h: 0, tours: 0, dit: '' }, etapes: [{ v: 8000, dit: '+\u00a08\u00a0km' }, { v: 9000, dit: '+\u00a09\u00a0km' }] });
+      expect(escale('randonnee', [s({ distance: 40 }), s({ distance: 12000 })]).etapes[0].dit).toBe('+\u00a040\u00a0m'); // jamais « + 0 km »
+      expect(escale('cyclisme', [s({ distance: 8000 }), s()])).toMatchObject({ decor: 'route', velo: true, mesure: 'secondes', total: 7200, debut: '2 sorties à vélo', dit: '2 h', suite: '' });
     });
-    test('un sommet se dit seulement s’il est dépassé', () => {
-      expect(escale('randonnee', [s({ denivele: 1900 })]).repere).toBeNull();
-      expect(escale('randonnee', [s({ denivele: 5200 })]).repere.dit).toMatch(/^Le mont Blanc, /);
+    const montagne = (...m) => escale('randonnee', m.map((d) => s({ denivele: d }))).sommet;
+    test('la montagne : la première que l’année ne dépasse pas de plus d’un dixième ; au-delà de l’Everest, on repart du pied', () => {
+      expect([12, 515, 1190, 1200, 2100, 2110, 3000, 4100, 5200, 5290, 6400, 7546, 9700].map((d) => montagne(d).cle)).toEqual(['table', 'table', 'table', 'ventoux', 'ventoux', 'canigou', 'canigou', 'fuji', 'blanc', 'kili', 'kili', 'everest', 'everest']);
+      expect(montagne(7546)).toEqual({ cle: 'everest', h: 8849, tours: 0, dit: 'L’Everest en fait 8\u202f849\u00a0m' });
+      expect(montagne(9900)).toMatchObject({ cle: 'everest', tours: 1, dit: 'L’Everest, et 1\u202f051\u00a0m de plus' });
+      expect(montagne(20000)).toMatchObject({ tours: 2, dit: '2 fois l’Everest, et 2\u202f302\u00a0m de plus' }); expect(montagne(17698).dit).toBe('2 fois l’Everest');
+      expect(montagne(300).dit).toBe('La montagne de la Table, au Cap, en fait 1\u202f086\u00a0m');
+    });
+    test('une étape par sortie, dans l’ordre ; au-delà de vingt-quatre, une par mois ; elles font le total', () => {
+      const e = escale('trail', [s({ denivele: 499 }), s({ denivele: 1313 })]); expect(e.etapes).toEqual([{ v: 499, dit: '+\u00a0499\u00a0m' }, { v: 1313, dit: '+\u00a01\u202f313\u00a0m' }]);
+      const n = (k) => escale('randonnee', Array.from({ length: k }, (_, i) => s({ denivele: 100 + i, jour: '2026-' + String(1 + Math.floor(i / 3)).padStart(2, '0') + '-05' }))); expect(n(24).etapes).toHaveLength(24);
+      expect(n(25).etapes).toHaveLength(9); expect(n(25).etapes[2]).toEqual({ v: 321, dit: 'mars +\u00a0321\u00a0m' }); expect(n(25).etapes.reduce((t, x) => t + x.v, 0)).toBe(n(25).total);
+      expect(escale('cyclisme', [s({ distance: 8000 })]).etapes).toBeUndefined();
+    });
+    test('chaque montagne a son image et son chemin, du niveau de la mer au sommet, sans sortir de l’image', () => {
+      const chemins = new Function(lire('annee/sommets.js') + ';return SOMMETS;')();
+      expect(Object.keys(chemins).sort()).toEqual(Film.SOMMETS.map((x) => x.cle).sort()); expect(Film.SOMMETS.map((x) => x.h)).toEqual([1086, 1910, 2785, 3776, 4807, 5895, 8849]);
+      Film.SOMMETS.forEach((x) => { expect(chemins[x.cle]).toHaveLength(121); expect(Math.min(...chemins[x.cle])).toBeGreaterThan(200); expect(Math.max(...chemins[x.cle])).toBeLessThan(720); expect(fs.statSync(path.join(V2, 'annee/sommet-' + x.cle + '.webp')).size).toBeLessThan(120000); });
+    });
+    // la scène sans l'image : ses temps, lus par le montage et la bande son
+    const scene = (m) => new Function('FAITS', lire('annee/sommets.js') + lire('annee/escale-montagne.js') + ';return Escale;')({ escale: escale('randonnee', m.map((d, i) => s({ denivele: d, jour: '2026-' + String(1 + i % 12).padStart(2, '0') + '-05' }))) });
+    test('la montagne tient dans le film, d’une sortie à cent, et le total attend que tout soit arrêté', () => {
+      [[640], [180, 240, 95], Array(11).fill(700), Array(24).fill(400), Array(100).fill(900)].forEach((m) => {
+        const E = scene(m), c = E.coups(); expect(E.DUREE).toBeLessThanOrEqual(19.4); expect(E.DUREE - E.ARRIVE).toBeGreaterThanOrEqual(4);
+        c.forEach((x, i) => { expect(x).toBeGreaterThan(i ? c[i - 1] : E.ALLUME); }); expect(c[c.length - 1]).toBeLessThan(E.ARRIVE - .5);
+      });
     });
     test('chaque cardio a son paysage ; un exercice inconnu a la route et son nom', () => {
-      expect(['natation', 'rameur', 'escaliers', 'tapis_roulant'].map((x) => { const e = escale(x, [s()]); return [e.decor, e.coque, e.dit]; })).toEqual([['lac', false, ''], ['lac', true, ''], ['montagne', false, ''], ['route', false, '']]);
-      expect(escale('padel_a_moi', [s(), s()])).toMatchObject({ decor: 'route', velo: false, nom: 'Padel', titre: 'Tes séances (padel) ont duré', dit: 'en 2 séances' });
+      expect(['natation', 'rameur', 'escaliers', 'tapis_roulant'].map((x) => { const e = escale(x, [s()]); return [e.decor, e.coque, e.suite]; })).toEqual([['lac', false, ''], ['lac', true, ''], ['montagne', false, ''], ['route', false, '']]);
+      expect(escale('padel_a_moi', [s(), s()])).toMatchObject({ decor: 'route', velo: false, nom: 'Padel', debut: '2 séances (padel)', dit: '2 h' });
     });
-    test('une seule séance se dit au singulier, sans la compter', () => {
-      expect(escale('natation', [s({ distance: 1800 })])).toMatchObject({ titre: 'Ta séance de natation t’a fait parcourir', nom: 'Ta séance de natation', dit: '60 min' });
-      expect(['randonnee', 'trail', 'marche_inclinee_tapis', 'padel_a_moi'].map((x) => escale(x, [s()]).titre)).toEqual(['Ta randonnée a duré', 'Ta sortie en trail a duré', 'Ta marche sur tapis a duré', 'Ta séance (padel) a duré']);
-      ['alpinisme', 'escaliers', 'cyclisme', 'velo_machine', 'course_a_pieds', 'roller', 'kayak', 'rameur', 'snowboard', 'spinning'].forEach((x) => expect(escale(x, [s()]).titre).toMatch(/^Ta \S+[^s ] .* a duré$|^Ta course a duré$/));
+    test('une seule séance se dit au singulier', () => {
+      expect(escale('natation', [s({ distance: 1800 })])).toMatchObject({ debut: '1 séance de natation', nom: 'Ta séance de natation', dit: '1\u202f800\u00a0m', suite: 'en 60 min' });
+      expect(['randonnee', 'trail', 'marche_inclinee_tapis', 'padel_a_moi'].map((x) => escale(x, [s()]).debut)).toEqual(['1 randonnée', '1 sortie en trail', '1 marche sur tapis', '1 séance (padel)']);
+      ['alpinisme', 'escaliers', 'cyclisme', 'velo_machine', 'course_a_pieds', 'roller', 'kayak', 'rameur', 'snowboard', 'spinning'].forEach((x) => expect(escale(x, [s()]).debut).toMatch(/^1 \S+[^s ] .+$|^1 course$/));
+    });
+    test('un seul texte à la fois, et aucun chiffre pendant que l’image bouge', () => {
+      const src = lire('annee/escale.js'), n = (k) => +new RegExp('\\b' + k + ' = ([\\d.]+)').exec(src)[1], A = n('ALLUME'), Z = n('ARRIVE');
+      const mots = /  function ecrire\(t\) \{[\s\S]*?\n  \}\n/.exec(src)[0];
+      expect(mots.match(/dit\([^;]*S\.\w+/g).map((x) => /S\.\w+/.exec(x)[0])).toEqual(['S.debut', 'S.dit', 'S.suite']);   // rien d'autre ne s'écrit, ni compteur ni avancée
+      expect(mots).toContain('S.debut, \'Barlow Condensed\', 800, ALLUME + .1)'); expect(mots).toContain('dit(ARRIVE - .1,');
+      expect(Z - A).toBeGreaterThanOrEqual(6); expect(n('DUREE') - Z).toBeGreaterThanOrEqual(3);
     });
     test('rien sous une demi-heure dans l’année, ni sans le détail des séances', () => {
       expect(escale('randonnee', [s()], 29)).toBeNull(); expect(escale('randonnee', [])).toBeNull(); expect(escale('randonnee', undefined)).toBeNull();
@@ -180,8 +211,8 @@ describe('le document et les fichiers', () => {
     expect(d).not.toMatch(/<style|\sstyle=|\son[a-z]+=|<script>|<img/);
   });
   test('chaque scène chargée par le départ existe, chaque fichier du dossier est chargé', () => {
-    const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1] + /var MONTEE = \[.*\];/.exec(lire('annee/depart.js'))[0] + "'escale' 'escale-son' 'montage'" + (lire('js/annee-film.js').match(/decor: '(montagne|route|lac)'/g) || []).map((x) => "'escale-" + x.slice(8)).join(' '), noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
-    const attendus = noms.filter((n) => n !== 'statue-' && n !== 'figure-' && n !== 'pile').concat(['lecteur', 'statue-homme', 'statue-femme', 'figure-homme', 'figure-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css', 'nuages.webp']);
+    const listes = /var SCENES = \{([\s\S]*?)\n  \};/.exec(lire('annee/depart.js'))[1] + /var MONTEE = \[.*\];/.exec(lire('annee/depart.js'))[0] + "'escale' 'escale-son' 'montage' 'sommets'" + (lire('js/annee-film.js').match(/decor: '(montagne|route|lac)'/g) || []).map((x) => "'escale-" + x.slice(8)).join(' '), noms = (listes.match(/'([a-z-]+)'/g) || []).map((x) => x.slice(1, -1));
+    const attendus = noms.filter((n) => n !== 'statue-' && n !== 'figure-' && n !== 'pile').concat(['lecteur', 'statue-homme', 'statue-femme', 'figure-homme', 'figure-femme', 'depart'], Film.OBJETS).map((n) => n + '.js').concat(['film.css', 'nuages.webp'], Film.SOMMETS.map((x) => 'sommet-' + x.cle + '.webp'));
     expect(scenes.slice().sort()).toEqual([...new Set(attendus)].sort());
   });
   test('rien au démarrage de l’app : ni la coquille du service worker, ni la page', () => {

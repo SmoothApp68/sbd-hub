@@ -9,7 +9,7 @@ const tete = (kg, halteres) => { const objet = Bilans.objetDesTonnes(kg); return
 const gain = (nom, de, a, reps) => ({ choisi: { slug: 'x', nom, de, a, reps, jourDe: '2026-03-02', jourA: '2026-11-18' } });
 const medailles = (n, types) => ({ medaillesAnnee: { total: n, exercices: 4, medailles: [{ types: [{ cle: 'reps' }], exercice: 'Presse à Cuisses', charge: 80, reps: 12, jour: '2026-10-09' }] }, repartition: { total: n, types: types || [] } });
 // n séances du même cardio : une heure, tant de mètres, tant de mètres de montée
-const sorties = (n, distance, denivele) => Array.from({ length: n }, (x, i) => ({ secondes: 3600 + 60 * i, distance: distance || 0, denivele: denivele || 0 }));
+const sorties = (n, distance, denivele) => Array.from({ length: n }, (x, i) => ({ jour: new Date(Date.UTC(2026, 0, 5 + Math.floor(i * 340 / n))).toISOString().slice(0, 10), secondes: 3600 + 60 * i, distance: distance || 0, denivele: denivele || 0 }));
 const p = (cas, film, scenes, sur, bilan) => ({ cas, film, scenes, vue: F.vue(sur, bilan) });
 module.exports = [
   p('homme avancé, grosse année à la barre', 'charges', 'ouverture tonnes muscle avance medailles charge plaque', { objectif: 'force' }),
@@ -26,6 +26,8 @@ module.exports = [
     Object.assign(tete(263000), { cardio: 65, cardioDeTete: { slug: 'velo_machine', nom: 'Vélo d’Appartement', seul: true }, charge: null, avance: gain('Hip Thrust (Barre)', 60, 107.5, 8), zones: zones({ fessiers_ischios: 34, quadriceps: 28, dos: 17, epaules: 12, tronc: 9 }) })),
   p('très grosse année aux machines, beaucoup de cardio, pile en 7 kg', 'poids', 'tonnes muscle avance escale medailles plaque', Object.assign({ objectif: 'forme', qui: 'grosse.annee', salleAvance: { kind: 'machine', pas: 7, nb: 16 } }, medailles(212)),
     Object.assign(tete(1874000, 12000), { cardio: 21600, cardioDeTete: { slug: 'randonnee', nom: 'Randonnée', seul: false, sorties: sorties(70, 9000, 480) }, charge: null, avance: gain('Presse à Cuisses', 45, 94, 15), zones: zones({ quadriceps: 40, dos: 25, fessiers_ischios: 20, poitrine: 8, mollets: 4, bras: 2, tronc: 1 }) })),
+  p('trois randonnées qui passent le sommet de 8 % : la dernière étape finit près des grands textes', 'poids', 'tonnes muscle escale medailles plaque', Object.assign({ objectif: 'forme', qui: 'trois.randos' }, medailles(3)),
+    Object.assign(tete(96000), { cardio: 300, cardioDeTete: { slug: 'randonnee', nom: 'Randonnée', seul: true, sorties: [520, 400, 250].map((d, i) => Object.assign(sorties(1, 9000, d)[0], { jour: '2026-0' + (2 * i + 3) + '-05' })) }, charge: null, avance: null, zones: zones({ quadriceps: 60, dos: 40 }) })),
   p('machines et tractions : la montée au milieu', 'poids', 'tonnes muscle avance medailles montee plaque', Object.assign({ objectif: 'muscle', qui: 'des.tractions', salleAvance: { kind: 'machine', pas: 5, nb: 20 } }, medailles(38)),
     Object.assign(tete(96000), { cardio: 0, tractions: 620, charge: null, avance: gain('Tirage Horizontal (Machine)', 45, 60, 10), zones: zones({ dos: 41, bras: 24, poitrine: 20, epaules: 15 }) })),
   p('juste sous le seuil du film des charges (locomotive)', 'poids', 'tonnes muscle avance plaque', { objectif: 'force', medaillesAnnee: { total: 0, medailles: [] }, repartition: { total: 0, types: [] } }, Object.assign(tete(300000), { cardio: 0 })),

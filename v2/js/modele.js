@@ -758,6 +758,8 @@
     if (o.annee === true || (typeof o.annee === 'number' && o.annee !== a)) t += NBSP_FORMAT + a;
     return o.nom ? JOURS[dow] + ' ' + t : t;
   }
+  // le mois seul d'un jour « 2026-03-05 » : « mars », « sept. »
+  function moisDit(jour) { return MOIS_COURTS[Number(String(jour).slice(5, 7)) - 1] || ''; }
   // Lot 4 (n° 1) — LE JOUR DE LA BANDE « Mardi : 90 kg × 8, 8, 8 » : le nom du jour seul tant que la séance d'avant tient dans
   // la semaine (six jours), sinon le jour et la date (« Mardi 12 nov. ») ; jamais une durée. Le formateur unique (`jourDit`).
   function jourDeLaBande(date, maintenant) {
@@ -5160,7 +5162,7 @@
     tonnesTexte: tonnesTexte,
     tonnesValeur: tonnesValeur,
     quantieme: quantieme,
-    jourDit: jourDit,
+    jourDit: jourDit, moisDit: moisDit,
     numeroDuJourDe: numeroDuJourDe, joursEntre: joursEntre,
     SEANCE_LONGUE_MS: SEANCE_LONGUE_MS, dureeDeSeanceMin: dureeDeSeanceMin,
     formatDistance: formatDistance,

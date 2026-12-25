@@ -4,6 +4,7 @@
 - Rien ne change dans une séance sans l'avant / après et son « oui ». Le journal (`cartes_semaine.ta_priorite.ops`) s'écrit AVANT les routines ; toute sortie passe par `Priorite.defaire`.
 - « En cours » se LIT (`Priorite.enCours` : priorité cochée, réponse « oui », ses séances encore là) ; aucun drapeau à tenir à jour.
 - Les reps du chemin viennent de `Priorite.repsDuJour` par l'option `chemin` de la consigne. Ne pas les écrire ailleurs, ne pas toucher à « petit max » pour les autres exercices.
+- Une séance RÉÉCRITE entière par le coach (format, programme refait) sort du journal par `Priorite.sansLesSeances` : son identifiant ne dit pas que c’est la même.
 - 65 ans et plus, débutant, but Forme : l'aide seule.
 - Muscles (`2026-12-25-ta-priorite-muscles.md`) : `Priorite.muscles` seul ajoute et retire, avec les règles de `Cibles.servirLesPriorites`. Deux journaux vivent ensemble (`ta_priorite`, `ta_priorite_muscles`) : toute sortie passe par `Priorite.defaire` avec les changements des AUTRES priorités, et réécrit les deux.
 Test : `tests/unit/v2-ta-priorite.test.js`.

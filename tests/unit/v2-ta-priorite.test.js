@@ -113,6 +113,13 @@ describe('en séance : les reps écrites par le chemin', () => {
     expect(dite(lu([S(18, [1, 1, 1]), S(22, [2, 1, 1])], sur(2)))).toEqual(['1 rep ou plus', [1, 1, 1], null]);
     expect(dite(lu([S(18, [2, 1, 1]), S(22, [3, 1, 1])], sur(3)))).toEqual(['2 reps ou plus', [2, 1, 1], null]);
   });
+  test.each([[3], [4], [5]])('⚠️ après une coupure, à %s d’affilée : une rep par série, même si le chemin en vise plus', (n) => {
+    const avant = (j, reps) => { const g = S(1, reps); return Object.assign({}, g, { seance: Object.assign({}, g.seance, { id: 'v' + j, debut: '2026-10-' + j + 'T18:00:00.000Z' }) }); };
+    const r = lu([avant('10', [n, 1, 1]), avant('14', [n, 1, 1])], sur(n));
+    expect(r.consigne.etat).toMatch(/^reprise_/);
+    expect(dite(r)[0]).toBe('1 rep par série');
+    expect(r.libelles.gris).toMatch(/Pour reprendre, une rep propre par série\./);
+  });
   test('la phrase et le « Pourquoi » disent le chemin', () => {
     const r = lu([S(22, [1, 1, 1])], sur(1));
     expect(r.libelles.gris).toMatch(/Si ta première série monte bien, ajoute une rep\./);

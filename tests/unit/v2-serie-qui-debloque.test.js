@@ -117,6 +117,12 @@ describe('ce que les séances disent de l’essai (`Moteur.arretDeLaMarche`)', (
     const d = marche({ routine: 'A', marche: 'degressive' });
     expect(M.arretDeLaMarche(d, [se(1, 3), se(2, 3)], 3).raison).toBe('sans_elle');
     expect(M.arretDeLaMarche(d, [se(1, 3, { degressives: 1 }), se(2, 3)], 3)).toBeNull();
+    // ⚠️ DISCRIMINANT — acceptée avant cette règle, sans le nombre de séries : la routine d'aujourd'hui le dit ; inconnue, on ne juge rien.
+    const vieille = marche({ routine: 'A', marche: 'degressive', n: null });
+    const faites = [se(1, 3, { degressives: 1 }), se(2, 3), se(3, 3)];
+    expect(M.arretDeLaMarche(vieille, faites, 3)).toEqual({ raison: 'sans_elle', debut: debut(3) });
+    expect(M.arretDeLaMarche(vieille, faites, 0).raison).toBe('arret');
+    expect(M.arretDeLaMarche(vieille, faites, null)).toBeNull();
   });
   test('⚠️ DISCRIMINANT — un nouveau programme : la série acceptée dans l’ancien ne revient pas', () => {
     const z = marche({ routine: 'A', zone: 'hypertrophie' });

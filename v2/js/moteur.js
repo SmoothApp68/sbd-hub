@@ -12409,8 +12409,11 @@
   // acceptée (plus que ce jour-là : la personne l'a prise à son compte ; 0 : cette routine ne porte plus l'exercice ; `null` : inconnu). `arret` : elle ne se fait plus là où elle a été
   // acceptée (la routine ne porte plus l'exercice, ou l'exercice se fait ailleurs depuis plus de quatre semaines). Rend `{ raison, debut }` ou `null`.
   function arretDeLaMarche(m, seances, seriesActuelles) {
-    var n = nombre(m && m.n);
-    if (n === null || (m.marche !== MARCHE_SERIE_DE_PLUS && m.marche !== MARCHE_DEGRESSIVE)) return null;
+    if (!m || (m.marche !== MARCHE_SERIE_DE_PLUS && m.marche !== MARCHE_DEGRESSIVE)) return null;
+    var n = nombre(m.n), actuelles = nombre(seriesActuelles);
+    // Une dégressive acceptée avant le 25/12/2026 n'a pas écrit les séries de sa routine : elles ne servent ici qu'à savoir si une séance est complète, celles d'aujourd'hui le disent.
+    if (n === null && m.marche === MARCHE_DEGRESSIVE && actuelles > 0) n = actuelles;
+    if (n === null && actuelles !== 0) return null;
     var sans = 0, avec = m.debut || null, precedente = avec;
     for (var i = 0; i < (seances || []).length; i++) {
       var se = seances[i];
@@ -12426,7 +12429,6 @@
       sans = portee ? 0 : sans + 1;
       if (sans === 2) return { raison: 'sans_elle', debut: se.debut };
     }
-    var actuelles = nombre(seriesActuelles);
     if (actuelles === 0) return { raison: 'arret', debut: avec };
     return m.marche === MARCHE_SERIE_DE_PLUS && actuelles !== null && actuelles > n ? { raison: 'routine', debut: m.debut } : null;
   }

@@ -1099,6 +1099,12 @@
     return !!p.coches[slug] && (!!p.precedent || !!p.enCours || blocChange(p, slug));
   }
 
+  // 25/12/2026 — la durée d'un premier bloc part du conseil que la feuille affiche (`THReco`, par niveau), comme la décharge ; niveau inconnu : le défaut de l'app.
+  function semainesDuPremierBloc() {
+    var r = Reco && profil ? Reco.pour('bloc', Profil.profilDuCoach(profil)) : null;
+    return r && r.cles.length ? r.cles[0] : Moteur.SEMAINES_BLOC_DEFAUT;
+  }
+
   // LA FEUILLE « FAIRE DE CE DOSSIER UN PROGRAMME » — ou celle qui AJUSTE le
   // bloc suivant (`depuis` : le bloc fini). Les exercices du bloc : par
   // défaut les barres polyarticulaires des routines du dossier, plus les
@@ -1116,7 +1122,7 @@
     // suivant garde sa règle fixe. Toujours modifiable dans la feuille.
     programmeEnCours = { dossier: dossier, precedent: depuis || null,
       zone: suivant ? suivant.zone : Moteur.zoneDuPremierBloc(profil && profil.objectif),
-      semaines: suivant ? suivant.semaines : Moteur.SEMAINES_BLOC_DEFAUT, decharge: suivant ? suivant.decharge : (!profil || Moteur.dechargeParDefaut(profil) !== 'continuer'),
+      semaines: suivant ? suivant.semaines : semainesDuPremierBloc(), decharge: suivant ? suivant.decharge : (!profil || Moteur.dechargeParDefaut(profil) !== 'continuer'),
       effort: depuis ? effortDuBlocSuivant(depuis) : 'garder',
       debut: depuis ? 'aujourdhui' : 'lundi', slugs: slugs, coches: c, choisis: {}, erreur: '',
       grosse: suivant && suivant.grosse === true ? true : Moteur.grosseSerieParDefaut(profil && profil.objectif) };
@@ -24872,7 +24878,7 @@
       quoi: carte.barres.length
         ? 'Depuis ' + Modele.enLettres(Generateur.CARTE_FENETRE_JOURS / 7) + ' semaines : ' + carte.barres.slice(0, 2).map(function (b) { return (noms[b.slug] || b.slug) + ', ' + b.seances + ' séances'; }).join(' ; ') + '.'
         : 'Tu as fait ' + carte.seances + ' séances de ton programme.',
-      sujet: 'Un bloc de ' + Moteur.SEMAINES_BLOC_DEFAUT + ' semaines en Lourd sur tes barres, la dernière plus légère. ' +
+      sujet: 'Un bloc de ' + semainesDuPremierBloc() + ' semaines en Lourd sur tes barres, la dernière plus légère. ' +
         'Varier les charges aide un peu la force. Ton programme peut aussi rester tel quel. On passe en cycles ?',
       libelleQuitter: 'Pas maintenant',
       surQuitter: reporterLaCarteCycles,

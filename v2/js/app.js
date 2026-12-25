@@ -966,17 +966,17 @@
       if (touchee) ecrites.push({ rt: rt, voulues: voulues });
     });
     if (!ecrites.length) { dire(PHRASE_ROUTINE_CHANGEE, effacer); return rendreSaisie(); }
-    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
+    var reponses = suiviDesReponses();
     var noms = ecrites.map(function (x) { return '\u00ab\u00a0' + x.rt.nom + '\u00a0\u00bb'; });
     var geste = ecrireDesRoutines(ecrites);
-    var ecriture = geste.ecriture.then(repondre);
+    var ecriture = geste.ecriture.then(function () { return reponses.ecrire(repondre); });
     dire('Fait\u00a0: ' + Modele.enumerer(echanges.map(function (c) {
       return Modele.nommer(catalogueIndexe(), c.vers) + ' remplace ' + Modele.nommer(catalogueIndexe(), c.slug);
     })) + ' dans ' + noms.join(', ') + '.', async function () {
       try { await ecriture; } catch (e) { return; }
       faitVariation = null;
       var laissees = await geste.annuler();
-      await poserProfil({ cartes_semaine: avantReponses });
+      await reponses.rendre();
       if (laissees) dire(laissees, null);
       rendreSaisie();
     });
@@ -985,7 +985,7 @@
     try { await ecriture; if (faitVariation) rendreSaisie(); } catch (e) {
       console.warn('Changement non écrit :', texteErreur(e));
       await geste.annuler();
-      try { await poserProfil({ cartes_semaine: avantReponses }); } catch (e2) { console.warn('Réponses non rendues :', texteErreur(e2)); }
+      try { await reponses.rendre(); } catch (e2) { console.warn('Réponses non rendues :', texteErreur(e2)); }
       dire('Je n\u2019ai pas pu modifier ' + noms.join(', ') + '.', effacer);
       rendreSaisie();
     }
@@ -2314,6 +2314,23 @@
     return c && typeof c === 'object' && !Array.isArray(c) ? c : {};
   }
 
+  // « ANNULER » D'UNE CARTE NE REND QUE SA RÉPONSE (25/12/2026, delta `2026-12-25-reponses-jamais-perdues.md`). `ecrire(geste)` joue le geste, qui met le
+  // profil à jour avant son premier `await`, et retient ce qu'il a changé ; `rendre()` défait cela, et rien d'autre, dans les réponses du moment.
+  function suiviDesReponses() {
+    var avant = null, apres = null;
+    return {
+      ecrire: function (geste) {
+        avant = Modele.copieProfonde(reponsesDesCartes());
+        var ecriture = geste();
+        apres = Modele.copieProfonde(reponsesDesCartes());
+        return ecriture;
+      },
+      rendre: function () {
+        return apres ? poserProfil({ cartes_semaine: Profil.reponsesSansLeGeste(reponsesDesCartes(), avant, apres) }) : Promise.resolve();
+      }
+    };
+  }
+
   function entreeDesEquilibres() {
     var maintenant = new Date();
     var prog = routinesDuProgramme();
@@ -2428,7 +2445,7 @@
   }
   // La ligne « Fait » d'une carte d'équilibre qui a écrit des routines (`geste`) et sa réponse : posée et peinte AVANT toute attente ; un
   // échec la remplace, « Annuler » rend les routines et les réponses d'avant. `noms` : les routines, pour dire l'échec.
-  async function direLeGesteDesRoutines(texte, geste, reponse, avantReponses, noms) {
+  async function direLeGesteDesRoutines(texte, geste, reponse, reponses, noms) {
     var toutEcrit = Promise.all([geste.ecriture, reponse]);
     faitEquilibre = {
       texte: texte,
@@ -2437,7 +2454,7 @@
         try { await toutEcrit; } catch (e) { return; }
         faitEquilibre = null;
         var laissees = await geste.annuler();
-        await poserProfil({ cartes_semaine: avantReponses });
+        await reponses.rendre();
         memoEquilibres = null;
         if (laissees) faitEquilibre = { texte: laissees };
         repeindreLesEquilibres();
@@ -2449,7 +2466,7 @@
       var qui = Modele.enumerer(noms.filter(function (n, i, l) { return l.indexOf(n) === i; }).map(function (n) { return '\u00ab\u00a0' + n + '\u00a0\u00bb'; }));
       return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu modifier ' + qui + '.', async function () {
         await geste.annuler();
-        await poserProfil({ cartes_semaine: avantReponses });
+        await reponses.rendre();
       });
     }
     // La routine est écrite en mémoire : « Prochaine séance » se redessine sur la nouvelle (la ligne « Fait » reste).
@@ -2461,16 +2478,16 @@
     faitEquilibre = null;
     // 16/11/2026 — « Pas maintenant » se dit : « Noté. Je ne t'en reparle pas avant le <date absolue>. » + « Annuler » (les réponses
     // d'avant). La date : la fin du silence que la réponse ÉCRITE pose (`Equilibres.phraseDuSilence`, le silence doublé au 2ᵉ refus).
-    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
-    var rep = Equilibres.reponse(avantReponses, carte.cle, 'non', Moteur.jourCivil(new Date()));
-    var ecriture = repondreALaCarte(carte.cle, 'non');
+    var reponses = suiviDesReponses();
+    var rep = Equilibres.reponse(reponsesDesCartes(), carte.cle, 'non', Moteur.jourCivil(new Date()));
+    var ecriture = reponses.ecrire(function () { return repondreALaCarte(carte.cle, 'non'); });
     faitEquilibre = {
       texte: Equilibres.phraseDuSilence(Profil.rythmeDe(profil || {}), rep), calme: true,
       surAnnuler: async function () {
         // « Annuler » attend l'écriture de la réponse (sinon il rendrait les réponses d'avant, puis « non » s'écrirait par-dessus).
         try { await ecriture; } catch (e) { return; }
         faitEquilibre = null;
-        await poserProfil({ cartes_semaine: avantReponses });
+        await reponses.rendre();
         memoEquilibres = null;
         repeindreLesEquilibres();
       }
@@ -2478,7 +2495,7 @@
     memoEquilibres = null;
     repeindreLesEquilibres();
     return ecriture.then(function () {}, function (e) {
-      return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu noter ta r\u00e9ponse.', function () { return poserProfil({ cartes_semaine: avantReponses }); });
+      return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu noter ta r\u00e9ponse.', reponses.rendre);
     });
   }
 
@@ -2512,9 +2529,9 @@
       memoEquilibres = null;
       return repeindreLesEquilibres();
     }
-    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
+    var reponses = suiviDesReponses();
     var geste = ecrireDesRoutines([{ rt: rt, voulues: voulues }]);
-    return direLeGesteDesRoutines(fait, geste, repondreALaCarte(carte.cle, 'oui'), avantReponses, [rt.nom]);
+    return direLeGesteDesRoutines(fait, geste, reponses.ecrire(function () { return repondreALaCarte(carte.cle, 'oui'); }), reponses, [rt.nom]);
   }
 
   // 16/11/2026 (MOTEUR §9.27 quater, I210) — LA ROUTINE APPREND DE TES GESTES. La carte (pure, `Equilibres.analyser`) porte sa
@@ -2529,13 +2546,13 @@
     try { return await repondreAuGesteUneFois(carte, p); } finally { gesteRoutineEnCours = false; }
   }
   async function repondreAuGesteUneFois(carte, p) {
-    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
+    var reponses = suiviDesReponses();
     var jour = Moteur.jourCivil(new Date());
     // 16/11/2026 (B) — la réponse vaut pour (exercice, rôle) : `p.groupe` (le rôle, ou la routine seule d'une routine sans volume).
     var groupe = p.groupe || p.routine_id;
     var annulerLesReponses = async function () {
       faitEquilibre = null;
-      await poserProfil({ cartes_semaine: avantReponses });
+      await reponses.rendre();
       memoEquilibres = null;
       repeindreLesEquilibres();
     };
@@ -2544,7 +2561,9 @@
     // calcule et se vérifie d'abord (ci-dessous, sans écriture) ; la ligne « C'est fait » se pose et se peint tout de suite ; les
     // écritures (la file) partent derrière, et seulement leur ÉCHEC change la ligne : jamais un « C'est fait » qui ment.
     if (p.type === 'geste_garder') {
-      var ecritureGarder = poserProfil({ cartes_semaine: Equilibres.reponseAuGesteDatee(reponsesDesCartes(), carte.cle, groupe, p.slug, 'garder', jour) });
+      var ecritureGarder = reponses.ecrire(function () {
+        return poserProfil({ cartes_semaine: Equilibres.reponseAuGesteDatee(reponsesDesCartes(), carte.cle, groupe, p.slug, 'garder', jour) });
+      });
       faitEquilibre = { texte: p.fait, surAnnuler: async function () {
         try { await ecritureGarder; } catch (e) { return; }
         await annulerLesReponses();
@@ -2552,7 +2571,7 @@
       memoEquilibres = null;
       repeindreLesEquilibres();
       try { await ecritureGarder; } catch (e) {
-        return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu noter ta réponse.', function () { return poserProfil({ cartes_semaine: avantReponses }); });
+        return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu noter ta réponse.', reponses.rendre);
       }
       return;
     }
@@ -2584,10 +2603,12 @@
     var geste = ecrireDesRoutines(ecrites);
     // La réponse ne s'écrit qu'une fois les routines posées.
     var reponse = geste.ecriture.then(function () {
-      return poserProfil({ cartes_semaine: Equilibres.reponseAuGesteDatee(reponsesDesCartes(), carte.cle, groupe, p.slug,
-        p.type === 'geste_remplacer' ? 'remplacer' : 'retirer', jour) });
+      return reponses.ecrire(function () {
+        return poserProfil({ cartes_semaine: Equilibres.reponseAuGesteDatee(reponsesDesCartes(), carte.cle, groupe, p.slug,
+          p.type === 'geste_remplacer' ? 'remplacer' : 'retirer', jour) });
+      });
     });
-    return direLeGesteDesRoutines(p.fait, geste, reponse, avantReponses, ecrites.map(function (x) { return x.rt.nom; }));
+    return direLeGesteDesRoutines(p.fait, geste, reponse, reponses, ecrites.map(function (x) { return x.rt.nom; }));
   }
 
   // 188-2 — « RÉGLER MES SÉANCES SUR N MIN » : la durée s'écrit par le chemin du Profil (`Profil.preparerChamps`, la même fonction
@@ -2597,13 +2618,13 @@
     var p0 = profil || {};
     var avantChamps = { duree_seance_min: p0.duree_seance_min === undefined ? null : p0.duree_seance_min,
                         temps_reponse: p0.temps_reponse === undefined ? null : p0.temps_reponse };
-    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
+    var reponses = suiviDesReponses();
     var entrees = { duree_seance_min: p.minutes };
     // « Juste la durée » : la réponse de temps ne change que si elle ne dit rien de la durée à tenir.
     if (['max', 'moins', 'varie'].indexOf(p0.temps_reponse) < 0) entrees.temps_reponse = 'moins';
     var champs = Profil.preparerChamps(profil, entrees, new Date());
     // Les deux écritures partent ensemble, SANS attente entre elles : chacune met le profil local à jour tout de suite (la carte se tait).
-    var ecriture = Promise.all([Object.keys(champs).length ? poserProfil(champs) : null, repondreALaCarte(carte.cle, 'oui')]);
+    var ecriture = Promise.all([Object.keys(champs).length ? poserProfil(champs) : null, reponses.ecrire(function () { return repondreALaCarte(carte.cle, 'oui'); })]);
     faitEquilibre = {
       texte: 'Fait : tes séances sont réglées sur ' + p.minutes + ' min.',
       suite: { libelle: 'Refaire mon programme pour ' + p.minutes + ' min', surClic: function () { faitEquilibre = null; refaireMonProgramme(); } },
@@ -2611,7 +2632,7 @@
         try { await ecriture; } catch (e) { return; }
         faitEquilibre = null;
         await poserProfil(avantChamps);
-        await poserProfil({ cartes_semaine: avantReponses });
+        await reponses.rendre();
         memoEquilibres = null;
         repeindreLesEquilibres();
       }
@@ -2621,7 +2642,7 @@
     try { await ecriture; } catch (e) {
       return direLEchecDeLaCarte(e, 'Je n\u2019ai pas pu r\u00e9gler tes s\u00e9ances.', async function () {
         await poserProfil(avantChamps);
-        await poserProfil({ cartes_semaine: avantReponses });
+        await reponses.rendre();
       });
     }
   }
@@ -2648,10 +2669,10 @@
       memoEquilibres = null;
       return repeindreLesEquilibres();
     }
-    var avantReponses = Modele.copieProfonde(reponsesDesCartes());
+    var reponses = suiviDesReponses();
     var geste = ecrireDesRoutines(Object.keys(enCours).map(function (id) { return enCours[id]; }));
     return direLeGesteDesRoutines('Fait : ' + ajoutsFaits.map(function (f) { return f.texte; }).join(' · ') + '.', geste,
-      repondreALaCarte(carte.cle, 'oui'), avantReponses, ajoutsFaits.map(function (f) { return f.rt.nom; }));
+      reponses.ecrire(function () { return repondreALaCarte(carte.cle, 'oui'); }), reponses, ajoutsFaits.map(function (f) { return f.rt.nom; }));
   }
 
   // 218 — la silhouette du bonhomme (Homme / Femme) : une préférence PAR APPAREIL, jamais en base. Sans choix sur cet appareil, le sexe du
@@ -2782,21 +2803,21 @@
   // Une réponse à une question de la carte du coach (la piste du blocage, « On repart en douceur ? ») : rangée sous `cle` dans `cartes_semaine`, dite tout de suite avec
   // « Annuler » ; l'écriture suit, par la file du profil. Une seule écriture pour les deux questions.
   async function noterLaReponse(cle, valeur, calme, texte) {
-    var avant = Modele.copieProfonde(reponsesDesCartes());
-    var toutes = Object.assign({}, avant);
+    var reponses = suiviDesReponses();
+    var toutes = Object.assign({}, reponsesDesCartes());
     toutes[cle] = valeur;
     faitEquilibre = {
       calme: calme, texte: texte,
       surAnnuler: async function () {
         faitEquilibre = null;
-        await poserProfil({ cartes_semaine: avant });
+        await reponses.rendre();
         repeindreLesEquilibres();
       }
     };
     // 23/12/2026 — la réponse d'abord (`poserProfil` met le profil à jour avant son premier `await`), le dessin ensuite : « Prochaine séance » se redessinait avec le
     // profil d'avant et annonçait encore la routine entière après « Oui, on repart en douceur ».
     // La question répondue n'est plus à l'accueil au repeint, et celle qui la suit (la carte des figures après « Oui » aux charges) s'y pose tout de suite.
-    var ecriture = poserProfil({ cartes_semaine: toutes });
+    var ecriture = reponses.ecrire(function () { return poserProfil({ cartes_semaine: toutes }); });
     repeindreLesEquilibres();
     try { await ecriture; }
     catch (e) {
@@ -18332,10 +18353,10 @@
   function ouvrirMenuAujourdhui(routine) {
     var t = tempsDeLaRoutine(routine);
     var entrees = [];
-    if (t && t.peuDeTemps) entrees.push({ cle: 'peu-de-temps', libelle: 'J’ai peu de temps', surClic: function () { fermerVoile(); ouvrirPeuDeTemps(routine); } });
-    entrees.push({ cle: 'autre', libelle: 'Autre routine', surClic: function () { fermerVoile(); allerA(Routeur.SAISIE, {}); rendreSaisie(); } });
-    entrees.push({ cle: 'libre', libelle: 'Séance libre', surClic: function () { fermerVoile(); ouvrirSeanceLibre(); } });
-    Rendu.rendreFeuilleAujourdhui($('feuille-contenu'), { entrees: entrees });
+    if (t && t.peuDeTemps) entrees.push({ classe: 'aujourdhui-peu-de-temps', libelle: 'J’ai peu de temps', surClic: function () { fermerVoile(); ouvrirPeuDeTemps(routine); } });
+    entrees.push({ classe: 'aujourdhui-autre', libelle: 'Autre routine', surClic: function () { fermerVoile(); allerA(Routeur.SAISIE, {}); rendreSaisie(); } });
+    entrees.push({ classe: 'aujourdhui-libre', libelle: 'Séance libre', surClic: function () { fermerVoile(); ouvrirSeanceLibre(); } });
+    Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Aujourd’hui', entrees: entrees });
     ouvrirVoile($('feuille-seance'));
   }
   var routinesDeLAccueilDemandees = false;
@@ -18498,25 +18519,20 @@
       surChoix: ouvrirFicheRoutine
     };
     if (seance) return Rendu.rendreListeRoutines(cible, routines, lecture);
-    // Liste vide : « Créer une routine » y est déjà, l'en-tête ne le répète pas.
-    $('btn-nouvelle-routine').hidden = !Routines.visibles(routines).length;
+    // Liste vide : ses boutons y sont déjà, l'en-tête ne les répète pas.
+    $('btn-ajouter-programme').hidden = !Routines.visibles(routines).length;
     rendreBandeauBrouillon();
     rendreAutresAFaire();
-    var ranger = $('btn-ranger-routines');
-    // Une seule routine ne se range pas : le bouton n'a rien à proposer.
-    if (ranger) ranger.hidden = Routines.reordonnables(routines).length < 2;
     Rendu.rendreListeRoutines(cible, routines, Object.assign(lecture, {
       // §7 vicies — le mode Réorganiser, la bibliothèque étant la 3ᵉ surface.
       reorganiser: modeModifier && ecranCourant === 'saisie',
       ordre: reorgOrdre,
       pasEnregistree: pasEnregistree,
-      // MOTEUR §9.22 (53-2) — le programme d'un dossier : le badge, la carte de
-      // fin de bloc, ou « Faire de ce dossier un programme ».
+      // MOTEUR §9.22 (53-2) — le programme d'un dossier : le badge, la carte de fin de bloc.
       programme: programmeDuDossier,
       // 118 (audit du 16/10, 03 #5) — les dossiers d'un programme en cours : celui qui n'a plus de routine reste
       // montré (son badge, « Arrêter le programme »). En carnet, aucun : le badge s'y tait (I13).
       dossiersDeProgramme: dossiersDeProgramme,
-      surProgramme: function (d) { ouvrirProgramme(d, null); },
       surBadgeProgramme: ouvrirBlocEnCours,
       // 155 — le menu « \u22ef » du dossier.
       surMenuDossier: ouvrirMenuDossier,
@@ -18525,7 +18541,7 @@
       surAjusterBloc: gestesFinDeCycle.surAjusterBloc,
       surArreterProgramme: gestesFinDeCycle.surArreterProgramme,
       surNouvelle: function () { ouvrirRoutine(null); },
-      // 60-3 (ES §7 quindecies.7) — « Retrouver mes séances qui reviennent ».
+      // 60-3 (ES §7 quindecies.7) — « Retrouver tes séances qui reviennent ».
       surRetrouver: local.seances.length ? ouvrirSeancesQuiReviennent : null,
       depart: departSansSeance(bandeauOuvert),
       // 66B (§5 ter.4 bis) — « Le coach relit ce dossier » : seulement un dossier qui a une routine non archivée.
@@ -18558,12 +18574,26 @@
     return Routines.planRenommageDossier(routines, local.blocs || [], ancien, texte, instantDuJour());
   }
 
+  // 24/12/2026 (specs/deltas/2026-12-25-programme-un-seul-plus.md) — tout ce qui change UN dossier, dans son « \u22ef » : en faire un
+  // programme (un dossier sans cycle), le format de la semaine (celui que le coach a construit ; la même ligne qu'au Profil), son nom.
   function ouvrirMenuDossier(dossier) {
-    Rendu.rendreFeuilleMenuDossier($('feuille-contenu'), {
-      dossier: dossier,
-      surRenommer: function () { ouvrirRenommerDossier(dossier); },
-      surAnnuler: fermerVoile
-    });
+    var pr = programmeDuDossier(dossier), entrees = [];
+    var format = dossier === Profil.dossierDuProgrammeValide((profil || {}).programme_construit_dossier) ? ligneFormatDeSemaine() : null;
+    if (pr && pr.creer) entrees.push({ classe: 'programme-creer', libelle: 'Faire de ce dossier un programme', surClic: function () { ouvrirProgramme(dossier, null); } });
+    if (format) entrees.push({ classe: 'format-dossier', libelle: format.libelle, surClic: function () { fermerVoile(); format.surChoix(); } });
+    entrees.push({ classe: 'renommer-dossier', libelle: 'Renommer le dossier', surClic: function () { ouvrirRenommerDossier(dossier); } });
+    Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Dossier', sous: dossier, entrees: entrees, surAnnuler: fermerVoile });
+    ouvrirVoile($('feuille-seance'));
+  }
+
+  // Le « ＋ » de Programme : ce qui s'ajoute, puis ranger. « Séance libre » n'y est pas : elle est en haut de l'écran.
+  function ouvrirAjouterAuProgramme() {
+    var entrees = [{ classe: 'ajouter-routine', libelle: 'Nouvelle routine', surClic: function () { fermerVoile(); ouvrirRoutine(null); } },
+      { classe: 'ajouter-activite', libelle: 'Ajouter une activité', surClic: function () { fermerVoile(); ouvrirActivite(); } }];
+    if (local.seances.length) entrees.push({ classe: 'ajouter-retrouver', libelle: 'Retrouver tes séances qui reviennent', surClic: function () { fermerVoile(); ouvrirSeancesQuiReviennent(); } });
+    // Une seule routine ne se range pas.
+    if (Routines.reordonnables(routines).length > 1) entrees.push({ classe: 'ajouter-ranger', libelle: 'Ranger tes routines', surClic: function () { fermerVoile(); ouvrirReorganisation(); } });
+    Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Ajouter ou ranger', entrees: entrees });
     ouvrirVoile($('feuille-seance'));
   }
 
@@ -21038,12 +21068,12 @@
   // (`poserProfil`), jamais ailleurs. La carte se redessine tout de suite ; seul l'ÉCHEC rend les réponses d'avant. « Voir la suite »
   // ouvre la page de l'exercice de départ de la voisine : RIEN n'est ajouté aux séances (la personne le fait d'elle-même).
   async function ecrireLesReponsesDuSommet(nouvelles, apres) {
-    var avant = Modele.copieProfonde(reponsesDesCartes());
-    var ecriture = poserProfil({ cartes_semaine: nouvelles });
+    var reponses = suiviDesReponses();
+    var ecriture = reponses.ecrire(function () { return poserProfil({ cartes_semaine: nouvelles }); });
     if (apres) apres();
     try { await ecriture; } catch (e) {
       console.warn('Réponse non écrite :', texteErreur(e));
-      try { await poserProfil({ cartes_semaine: avant }); } catch (e2) { console.warn('Retour non écrit :', texteErreur(e2)); }
+      try { await reponses.rendre(); } catch (e2) { console.warn('Retour non écrit :', texteErreur(e2)); }
       rendreCarteEchelles();
     }
   }
@@ -23792,6 +23822,10 @@
         var enBase = await Donnees.monProfil(id);
         if (!generationValide(g)) return;
         aEcrire = Profil.fusionnerParCle(champs, enBase, profilAEnvoyer);
+        // Noté sur l'appareil AVANT de partir : l'app fermée avant la réponse du serveur doit savoir, à la réouverture, ce qu'il a peut-être reçu.
+        profilAEnvoyer = Profil.noterLeDepart(profilAEnvoyer, champs);
+        await sauverProfilLocal();
+        if (!generationValide(g)) return;
       }
       try { rendu = await ecrire(aEcrire); }
       catch (e1) {
@@ -27817,10 +27851,9 @@
     };
     ['fil', 'decouvrir', 'guilde'].forEach(function (cle) { Rendu.rendreEnteteSocial($('vue-' + cle).querySelector('.s-tete-social'), cle, gestesSociaux); });
     $('btn-peser').addEventListener('click', ouvrirPeseeProfil);
-    $('btn-nouvelle-routine').addEventListener('click', function () { ouvrirRoutine(null); });
-    // §7 vicies.1 — les deux boutons « Ranger », l'appui long étant l'autre
+    $('btn-ajouter-programme').addEventListener('click', ouvrirAjouterAuProgramme);
+    // §7 vicies.1 — « Ranger » de l'éditeur (celui de Programme est dans son « ＋ »), l'appui long étant l'autre
     // entrée. Un seul mode derrière : `ouvrirReorganisation` lit l'écran.
-    $('btn-ranger-routines').addEventListener('click', ouvrirReorganisation);
     $('btn-ranger-routine').addEventListener('click', ouvrirReorganisation);
     // Sans argument : l'exercice se pose À LA FIN. Insérer après un bloc précis
     // reste le fait du menu de bloc, qui passe un vrai indice.

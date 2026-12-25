@@ -105,7 +105,7 @@ describe('le rendu de la feuille', () => {
   });
 });
 
-describe('la ligne « Retrouver mes séances qui reviennent » de la bibliothèque', () => {
+describe('la ligne « Retrouver tes séances qui reviennent » de la bibliothèque', () => {
   const r = (id, nom, dossier, rang) => ({ id, nom, dossier: dossier || null, rang, exercices: [] });
   const rendre = (routines, vue) => {
     const cible = document.createElement('div');
@@ -114,25 +114,19 @@ describe('la ligne « Retrouver mes séances qui reviennent » de la bibliothèq
     return { cible, ouvert: () => ouvert };
   };
 
-  test('en tête de la bibliothèque, pour tout le monde ; elle ouvre la feuille', () => {
-    const { cible, ouvert } = rendre([r('a', 'Push', null, 0), r('b', 'Pull', null, 1)]);
-    const premier = cible.firstElementChild;
-    expect(texte(premier)).toBe('Retrouver mes séances qui reviennent');
-    premier.click();
-    expect(ouvert()).toBe(1);
-  });
-
-  test('avec des dossiers : en tête aussi, et chaque dossier se retrouve par `data-dossier`', () => {
+  test('avec des routines : plus de ligne (elle est dans le « ＋ »), et chaque dossier se retrouve par `data-dossier`', () => {
     const { cible } = rendre([r('a', 'Push', 'Mon programme', 0), r('b', 'Pull', null, 1)]);
-    expect(texte(cible.firstElementChild)).toBe('Retrouver mes séances qui reviennent');
+    expect(texte(cible)).not.toMatch(/Retrouver/);
     expect(Array.from(cible.querySelectorAll('.dossier-ligne')).map((l) => l.getAttribute('data-dossier')))
       .toEqual(['Mon programme', '']);
   });
 
-  test('bibliothèque vide : juste après « Créer une routine »', () => {
-    const { cible } = rendre([], { surNouvelle: () => {} });
+  test('bibliothèque vide : juste après « Créer une routine » ; elle ouvre la feuille', () => {
+    const { cible, ouvert } = rendre([], { surNouvelle: () => {} });
     const boutons = Array.from(cible.querySelectorAll('button')).map(texte);
-    expect(boutons.slice(0, 2)).toEqual(['Créer une routine', 'Retrouver mes séances qui reviennent']);
+    expect(boutons.slice(0, 2)).toEqual(['Créer une routine', 'Retrouver tes séances qui reviennent']);
+    cible.querySelector('.retrouver-seances').click();
+    expect(ouvert()).toBe(1);
   });
 
   test('pendant « Ranger » : pas de ligne', () => {

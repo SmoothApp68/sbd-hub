@@ -15158,16 +15158,23 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     }, slug);
     // 53-2 bis (maquette cycles v1) : le badge à droite de la tête, à la place
     // du compte ; la carte de fin EN TÊTE de l'écran, rangées en deux colonnes.
-    const dossier = (nom) => page.evaluate((n) => {
+    // 24/12/2026 : « Faire de ce dossier un programme » est dans le « ⋯ » du dossier ; on l'ouvre pour le lire, puis on ferme.
+    const dossier = async (nom) => {
+      const lu = await lireDossier(nom);
+      if (!lu) return null;
+      await cliquerDossierBrut(nom, '.dossier-menu');
+      lu.creer = await page.evaluate(() => !!document.querySelector('#feuille-contenu .programme-creer'));
+      await page.click('#feuille-contenu .refus-feuille');
+      return lu;
+    };
+    const lireDossier = (nom) => page.evaluate((n) => {
       const lignes = Array.from(document.querySelectorAll('#liste-routines .dossier-ligne'));
       const l = lignes.filter((x) => (x.querySelector('.dossier-nom') || {}).textContent.indexOf(n) >= 0)[0];
       if (!l) return null;
-      const r = l.nextElementSibling && l.nextElementSibling.classList.contains('programme-dossier') ? l.nextElementSibling : null;
       const k = document.querySelector('#carte-fin-saisie .carte-fin-bloc[data-dossier="' + n + '"]');
       const premier = document.querySelector('#carte-fin-saisie').firstElementChild;
       return { badge: (l.querySelector('.dossier-badge') || {}).textContent || null,
         compte: !!l.querySelector('.dossier-compte'),
-        creer: !!(r && r.querySelector('.programme-creer')), rangee: !!r && !r.querySelector('.programme-creer'),
         fin: k ? { enTete: premier === k || (premier && premier.classList.contains('carte-fin-bloc')),
                    titre: k.querySelector('.cfb-titre').textContent,
                    entete: (k.querySelector('.cfb-entete') || {}).textContent || null,
@@ -15181,15 +15188,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     }, nom);
     // 96 — sous charge, la liste des routines n'était pas encore rendue (TypeError sur `l`), ou la
     // feuille pas encore ouverte quand on la lisait : on attend la cible, puis la feuille (plafonds 10 s).
-    const cliquerDossier = async (nom, sel) => {
+    const cliquerDossier = async (nom, sel0) => {
+      const creer = sel0 === '.programme-creer', sel = creer ? '.dossier-menu' : sel0;
       await jusqua(() => page.evaluate(([n, s]) => {
         if (/^\.cfb-/.test(s)) return !!document.querySelector('#carte-fin-saisie .carte-fin-bloc[data-dossier="' + n + '"] ' + s);
         const l = Array.from(document.querySelectorAll('#liste-routines .dossier-ligne'))
           .filter((x) => (x.querySelector('.dossier-nom') || {}).textContent.indexOf(n) >= 0)[0];
-        return !!l && !!(l.querySelector(s) || (l.nextElementSibling && l.nextElementSibling.querySelector(s)));
+        return !!l && !!l.querySelector(s);
       }, [nom, sel]).catch(() => false), 10000);
       await cliquerDossierBrut(nom, sel);
-      if (sel === '.programme-creer') {
+      if (creer) {
+        await page.click('#feuille-contenu .programme-creer');
         await jusqua(() => page.evaluate(() => !!document.querySelector('#feuille-contenu .valider-programme'))
           .catch(() => false), 10000);
       }
@@ -15201,7 +15210,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       }
       const lignes = Array.from(document.querySelectorAll('#liste-routines .dossier-ligne'));
       const l = lignes.filter((x) => (x.querySelector('.dossier-nom') || {}).textContent.indexOf(n) >= 0)[0];
-      (l.querySelector(s) || l.nextElementSibling.querySelector(s)).click();
+      l.querySelector(s).click();
     }, [nom, sel]);
     const feuilleP = () => page.evaluate(() => {
       const c = document.getElementById('feuille-contenu');
@@ -15388,7 +15397,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       JSON.stringify(lignesA));
     const a1 = await dossier('Alpha U53');
     ok('[C53] le badge sur la tête du dossier, à la place du compte, sans rangée de plus : « Bloc Mix · semaine 1 sur 4 »',
-      a1 && sp(a1.badge) === 'Bloc Mix · semaine 1 sur 4' && !a1.compte && !a1.creer && !a1.rangee,
+      a1 && sp(a1.badge) === 'Bloc Mix · semaine 1 sur 4' && !a1.compte && !a1.creer,
       JSON.stringify(a1));
 
     // ── B. EN SÉANCE : la zone du bloc, la charge reportée, sa phrase.
@@ -15629,7 +15638,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/saisie');
     const rC = await dossier('Delta U53');
     ok('[C53] DISCRIMINANT (60-2b, I13) — au profil « Juste un carnet », le dossier SANS bloc n’offre pas « Faire de ce dossier un programme » (le compte des routines reprend la place)',
-      rC && rC.creer === false && rC.rangee === false && rC.compte === true && rC.badge === null, JSON.stringify(rC));
+      rC && rC.creer === false && rC.compte === true && rC.badge === null, JSON.stringify(rC));
     await choisirIntention('progresser');
     await aller('/saisie');
     const rP = await dossier('Delta U53');
@@ -18144,15 +18153,17 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       vues: Array.from(document.querySelectorAll('main > section')).filter((s) => !s.hidden).map((s) => s.id),
       dossiers: Array.from(document.querySelectorAll('#liste-routines .dossier-ligne')).map((l) => l.getAttribute('data-dossier')),
       routines: Array.from(document.querySelectorAll('#liste-routines .routine-nom')).map((n) => n.textContent),
-      ligne: (document.querySelector('#liste-routines .retrouver-seances') || {}).textContent || null }));
+      ligne: document.querySelectorAll('#liste-routines .retrouver-seances').length }));
     ok('[R60] C — puis la bibliothèque s’ouvre sur « Mon programme », déplié, avec ses deux routines',
       biblio.vues.indexOf('vue-saisie') >= 0 && biblio.dossiers.indexOf('Mon programme') >= 0 &&
         biblio.routines.indexOf('Haut U603') >= 0 && biblio.routines.indexOf('Bas U603') >= 0, JSON.stringify(biblio));
 
     // ── D. UN COMPTE AVEC ROUTINES : la ligne de Routines ouvre la même feuille.
-    ok('[R60] D — la ligne « Retrouver mes séances qui reviennent » est en tête de la bibliothèque',
-      biblio.ligne === 'Retrouver mes séances qui reviennent', JSON.stringify(biblio.ligne));
-    await page.click('#liste-routines .retrouver-seances');
+    await page.click('#btn-ajouter-programme');
+    const entree = await page.evaluate(() => document.querySelector('#feuille-contenu .ajouter-retrouver').textContent);
+    ok('[R60] D — « Retrouver tes séances qui reviennent » est dans le « ＋ » de Programme, plus dans la liste',
+      entree === 'Retrouver tes séances qui reviennent' && biblio.ligne === 0, JSON.stringify([entree, biblio.ligne]));
+    await page.click('#feuille-contenu .ajouter-retrouver');
     await attendre(900);
     f = await feuilleR();
     ok('[R60] D — elle ouvre la MÊME feuille, sur les mêmes séances qui reviennent (rien n’est écrit à l’ouverture)',

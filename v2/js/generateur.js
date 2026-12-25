@@ -1871,7 +1871,7 @@
     var siennes = n > 1 ? 'mes ' + n + ' séances' : 'ma séance';
     if (nouveauBut) {
       return garder
-        ? { phrase: 'Tu gardes ' + (n > 1 ? 'tes ' + n + ' séances' : 'ta séance') + '. Elles datent d\u2019avant ton nouveau but.', bouton: 'Construire pour mon nouveau but' }
+        ? { phrase: 'Tu gardes ' + (n > 1 ? 'tes ' + n + ' séances' : 'ta séance') + '. ' + (n > 1 ? 'Elles datent' : 'Elle date') + ' d\u2019avant ton nouveau but.', bouton: 'Construire pour mon nouveau but' }
         : { phrase: 'Ton but a changé : je construis ' + seances(m.length) + ' pour lui, au lieu de repartir des tiennes.', bouton: 'Garder ' + siennes };
     }
     if (n < choisi) {
@@ -2434,9 +2434,11 @@
   }
   // Ce qui est déjà joué dans ce bloc (ou cette fenêtre) : les places prises et les muscles servis. Une réponse compte, « Garder » comprise ; sinon chaque réponse ouvre une carte de plus. Le débutant
   // garde aussi ses changements de la fenêtre d'avant : les 28 jours sont fixes, deux marches la veille et deux le lendemain en feraient quatre d'un coup.
+  // Les petits exercices changés à la fin du bloc d'avant sont rangés sous CE bloc : ils entrent dans le nouveau, ils y prennent leurs places.
   function dejaJouees(e, fenetre, debutant) {
     var toutes = e.reponses || {}, ici = Object.keys(toutes[fenetre] || {}), avant = debutant ? toutes[fenetreDuDebutant(racine.THMoteur.ajouterJours(e.jour, -VARIATION_DEBUTANT_JOURS))] || {} : {};
     var slugs = ici.concat(Object.keys(avant).filter(function (s) { return avant[s] === 'changer' && ici.indexOf(s) < 0; })), muscles = {};
+    liste((e.petits || {})[e.bloc && e.bloc.precedent]).forEach(function (s) { if (slugs.indexOf(s) < 0) slugs.push(s); });
     slugs.forEach(function (s) { var m = liste((ficheDu(e.catalogue || {}, s) || {}).muscles_primaires)[0]; if (m) muscles[m] = true; });
     return { places: Math.max(0, VARIATION_PAR_BLOC - slugs.length), muscles: muscles };
   }

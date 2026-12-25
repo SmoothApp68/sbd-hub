@@ -48,6 +48,11 @@ describe('la fin d’un bloc compare ce qui se compare', () => {
     expect(bilan([s('2026-11-02', 100, 2, lourd), s('2026-11-09', 90, 4, lourd), s('2026-11-26', 95, 4, lourd)]).exercices.developpe_couche_barre)
       .toMatchObject({ premiere: [90, 4], derniere: [95, 4] });
   });
+  test('des reps gagnées jusqu’à entrer dans la zone à la dernière séance : un progrès', () => {
+    const b = bilan([s('2026-11-02', 80, 8, hyper), s('2026-11-09', 80, 8, hyper), s('2026-11-26', 80, 9, hyper)]);
+    expect(b.exercices.developpe_couche_barre).toEqual({ premiere: [80, 8], derniere: [80, 9], change: true });
+    expect(M.progresDuBilan(b)).toBe(1);
+  });
   test('une recherche restée sans charge ne se compare pas', () => {
     expect(bilan([s('2026-11-02', 60, 12, { cherchee: true }), s('2026-11-09', 90, 4), s('2026-11-26', 95, 4)]).exercices.developpe_couche_barre)
       .toMatchObject({ premiere: [90, 4], derniere: [95, 4] });
@@ -61,13 +66,17 @@ describe('la fin d’un bloc compare ce qui se compare', () => {
       s('2026-11-16', 90, 4, Object.assign({ reserve: 1 }, m, lourd)), s('2026-11-17', 75, 9, Object.assign({ reserve: 1 }, m, hyper)),
       s('2026-11-23', 105, 4, Object.assign({ reserve: 1 }, m, lourd)), s('2026-11-25', 82.5, 9, Object.assign({ reserve: 1 }, m, hyper))] }, [], { avant })
       .exercices.developpe_couche_barre.zones;
+    // Le bloc d'avant sans zone écrite se range par ses reps ; sa recherche sans charge n'est pas une référence.
+    const y = M.bilanDuBloc(BLOC, { developpe_couche_barre: [s('2026-10-20', 100, 4), s('2026-10-22', 60, 3, { cherchee: true }),
+      s('2026-11-16', 90, 4, Object.assign({}, m, lourd)), s('2026-11-17', 75, 9, Object.assign({}, m, hyper))] }, [], { avant }).exercices.developpe_couche_barre.zones;
+    expect(y.map((z) => z.premiere)).toEqual([[100, 4], null]);
     expect(x.map((z) => [z.zone, z.premiere, z.derniere])).toEqual([['lourd', [100, 4], [105, 4]], ['hypertrophie', [80, 9], [82.5, 9]]]);
   });
-  test('`chargesDeTravailDe` porte la zone demandée : celle de la routine, à défaut de celle reçue ; rien quand personne ne l’a dite', () => {
+  test('`chargesDeTravailDe` porte la zone demandée : celle que la consigne a reçue ce jour-là, jamais celle de la routine d’aujourd’hui', () => {
     const g = (id, routine, debut, kg, reps) => ({ seance: { id, routine_id: routine, debut, fin: debut }, series: [0, 1, 2].map((i) => (
       { id: id + i, seance_id: id, exercise_slug: 'developpe_couche_barre', type_serie: 'normale', charge_kg: kg, reps, validee: true, validee_a: debut, ordre: i })) });
-    const l = M.chargesDeTravailDe([g('a', 'r1', '2026-11-02T18:00:00Z', 100, 4), g('b', 'r2', '2026-11-05T18:00:00Z', 80, 9), g('c', null, '2026-11-09T18:00:00Z', 80, 9)],
-      null, { zonesDeRoutine: { r1: 'lourd', r2: 'hypertrophie' } });
+    const l = M.chargesDeTravailDe([g('a', 'r1', '2026-11-02T18:00:00Z', 100, 4), g('b', 'r2', '2026-11-05T18:00:00Z', 80, 9), g('c', 'r1', '2026-11-09T18:00:00Z', 80, 9)],
+      null, { zonesRecues: { a: ['lourd'], b: ['hypertrophie'] }, zonesDeRoutine: { r1: 'mix' } });
     expect(l.map((x) => x.zone)).toEqual(['lourd', 'hypertrophie', undefined]);
   });
 });
@@ -119,7 +128,7 @@ describe('ce que le programme ne sait pas construire se dit', () => {
 describe('les phrases disent vrai', () => {
   test('la semaine de mesure ne dit pas faite une décharge passée', () => {
     const passee = M.testProposable({ programme: true, phasesFaites: 2, allegeeTerminee: false, dechargePassee: true });
-    expect(passee).toEqual({ propose: true, voie: 'alleger', raison: 'sans_allegee' });
+    expect(passee).toEqual({ propose: true, voie: 'programme', raison: 'sans_allegee' });
     expect(M.phraseProposeTest(passee)).not.toMatch(/décharge aussi/);
     expect(M.phraseProposeTest(M.testProposable({ programme: true, phasesFaites: 2, allegeeTerminee: true }))).toMatch(/la décharge aussi/);
     expect(M.testProposable({ programme: true, phasesFaites: 3, dechargePassee: true }).propose).toBe(false);

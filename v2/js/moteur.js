@@ -11558,13 +11558,14 @@
   function lecturesParZone(l) {
     var cles = ZONES.map(function (z) { return z.cle; }).filter(function (c) { return l.some(function (s) { return s.zone === c; }); });
     if (cles.length < 2) return [{ zone: null, seances: l }];
-    return cles.map(function (c) {
-      return { zone: c, seances: l.filter(function (s) { return s.zone ? s.zone === c : (zoneDe(nombre(s.niveau)) || {}).cle === c; }) };
-    });
+    return cles.map(function (c) { return { zone: c, seances: l.filter(function (s) { return zoneDeLaLecture(s) === c; }) }; });
   }
-  // Le départ : la première charge TENUE dans la zone demandée. Une séance où l'on cherche encore sa charge (« 100 kg × 2 » pour 3 à 5 reps) n'en est pas un ; rien de tenu : la première séance.
+  function zoneDeLaLecture(s) { return s.zone || (zoneDe(nombre(s.niveau)) || {}).cle || null; }
+  // Le départ : la première charge TENUE dans la zone demandée. Une séance où l'on cherche encore sa charge (« 100 kg × 2 » pour 3 à 5 reps) n'en est pas un. Rien de tenu, ou
+  // la zone atteinte à la seule dernière séance en gagnant des reps ou des kilos (« 80 kg × 8 » puis « 80 kg × 9 ») : la première séance, le progrès compte.
   function departDuBloc(l) {
-    var i = l.map(function (s) { var z = zoneParCle(s.zone); return !z || nombre(s.niveau) >= z.bas; }).indexOf(true);
+    var i = l.map(function (s) { var z = zoneParCle(s.zone); return !z || nombre(s.niveau) >= z.bas; }).indexOf(true), a = l[0], b = l[l.length - 1];
+    if (i === l.length - 1 && aProgresse([nombre(a.palier), nombre(a.niveau)], [nombre(b.palier), nombre(b.niveau)])) return l;
     return i < 0 ? l : l.slice(i);
   }
   // Les lectures d'un exercice du bilan : une par zone (`zones`), ou lui-même. Celles d'une zone vue une seule fois se taisent quand une autre se compare.
@@ -11585,14 +11586,15 @@
     };
     var exos = bloc.exercices || [];
     exos.forEach(function (slug) {
-      var l = seancesDeTravailDuBloc(bloc, seances, slug).filter(function (s) { return s.cherchee !== true; });   // une recherche sans charge trouvée ne se compare pas
+      var comparables = function (b) { return seancesDeTravailDuBloc(b, seances, slug).filter(function (s) { return s.cherchee !== true; }); };   // une recherche sans charge trouvée ne se compare pas
+      var l = comparables(bloc);
       if (!l.length) return;
-      var av = montee && montee.avant ? seancesDeTravailDuBloc(montee.avant, seances, slug) : [];
+      var av = montee && montee.avant ? comparables(montee.avant) : [];
       var parZone = lecturesParZone(l), lues = parZone.map(function (lecture) {
         // Seul un exercice qui a suivi la montée (`avecLesMontees`) se lit contre le bloc d'avant ; les autres, de leur première à leur dernière séance.
         if (montee && lecture.seances.some(function (x) { return x.montee === true; })) {
           var zone = lecture.zone || lecture.seances[lecture.seances.length - 1].zone || null;
-          var memeZone = av.filter(function (x) { return x.zone === zone; });
+          var memeZone = av.filter(function (x) { return zoneDeLaLecture(x) === zone; });
           // Une zone qui change d'un bloc à l'autre se compare quand même (réserve et reps comprises, `maxDeLaMontee`) ; jamais le jour lourd au jour léger d'un même bloc.
           return comparerAuBlocDAvant(lecture.seances, zone === null || !memeZone.length && lecture.zone === null ? av : memeZone);
         }
@@ -14673,11 +14675,9 @@
     var z = zoneDe(x.niveau);
     return z ? reserveAffichee({ zone: z.cle, role: 'ligne', reglage: o.reglage, famille: o.famille || null }) : 0;
   }
-  // La zone demandée à une séance : celle de sa consigne, sinon celle de sa routine ; `null` quand personne ne l'a dite (ses reps ne sont pas une demande). Plusieurs : la plus lourde, celle de la charge de travail.
+  // La zone demandée à une séance : celle de sa consigne, un FAIT écrit ce jour-là ; jamais celle de sa routine d'aujourd'hui, qui n'est pas datée. `null` quand elle n'est pas connue. Plusieurs : la plus lourde, celle de la charge de travail.
   function zoneQuOnDemandait(groupe, o) {
-    var se = groupe && groupe.seance ? groupe.seance : {}, recues = zonesDemandees(se.id, o.zonesRecues);
-    var z = zoneParCle(recues.length ? recues[0] : se.routine_id && o.zonesDeRoutine ? o.zonesDeRoutine[se.routine_id] : null);
-    return z ? z.cle : null;
+    return zonesDemandees(groupe && groupe.seance ? groupe.seance.id : null, o.zonesRecues)[0] || null;
   }
   function chargesDeTravailDe(groupes, etat, options) {
     var o = avecLesMontees(groupes, etat, null, options || {});
@@ -17431,7 +17431,7 @@
   // semainesEntrainement, semainePrecedenteAllegee, dechargeDansJours, deja (une semaine de mesure est posée ou refusée cette semaine) }.
   // `{ propose, voie: 'programme' | 'bibliotheque' | 'alleger' | null, raison }`.
   //   · programme : toutes les 2 phases (la 2ᵉ, la 4ᵉ…), la semaine allégée qui les suit terminée : allégée → test → phase suivante (le test SUIT l'allégée) ;
-  //     un maillon manquant dans la chaîne des phases : rien ; la décharge passée par la personne (`dechargePassee`, « Continuer ») : la semaine de mesure se propose encore, et la phrase dit d'alléger d'abord ;
+  //     un maillon manquant dans la chaîne des phases : rien ; la décharge passée par la personne (`dechargePassee`, « Continuer ») : la semaine de mesure se propose encore, et la phrase dit ce qui a été fait ;
   //   · hors programme : 4 semaines d'entraînement au moins ; la semaine précédente allégée, sinon on propose d'alléger d'abord ; pas dans
   //     les 14 jours qui précèdent une décharge planifiée.
   function testProposable(e) {
@@ -17445,7 +17445,7 @@
       if (x.maillonManquant === true) return non('maillon');
       var faites = nombre(x.phasesFaites);
       if (!(faites >= TEST_PHASES_AVANT) || faites % TEST_PHASES_AVANT !== 0) return non('phases');
-      if (x.dechargePassee === true) return { propose: true, voie: 'alleger', raison: 'sans_allegee' };
+      if (x.dechargePassee === true) return { propose: true, voie: 'programme', raison: 'sans_allegee' };
       if (x.allegeeTerminee !== true) return non('allegee_a_venir');
       return { propose: true, voie: 'programme', raison: null };
     }
@@ -17508,6 +17508,7 @@
     if (!e) return null;
     if (e.voie === 'alleger') return 'Pour tester, tu peux d’abord alléger une semaine. Tu peux quand même la faire.';
     if (e.voie === 'bibliotheque') return 'Tes quatre barres, un mouvement par jour, sur une semaine. Tu choisis, barre par barre, de viser ton max ou de faire une série de mesure.';
+    if (e.raison === 'sans_allegee') return 'Deux phases sont faites, sans décharge. Tu peux alléger une semaine d’abord, ou tester tes quatre barres maintenant, un mouvement par jour.';
     return 'Deux phases sont faites, la décharge aussi. Je te propose de tester tes quatre barres, un mouvement par jour.';
   }
   // La feuille du Profil : pourquoi pas encore, ou la proposition.

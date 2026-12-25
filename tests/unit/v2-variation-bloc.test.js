@@ -199,6 +199,12 @@ describe('266 — variationsDuBloc : un accessoire change au début d’un bloc'
       expect(avec(Object.assign({ petits: { avant: ['elevation_laterale_haltere'] } }, x))).toEqual([]);
       expect(G.verifierVariations(base(Object.assign({ petits: { avant: ['elevation_laterale_haltere'] } }, x)), avec(x)).join('|')).toMatch(/I145 .*un exercice quitté/);
     });
+    test('DISCRIMINANT — les petits exercices changés à la fin du bloc d’avant prennent les places du nouveau', () => {
+      const bloc = Object.assign({}, base().bloc, { precedent: 'avant' });
+      expect(slugs({}, { bloc, petits: { avant: ['curl_marteau'] } }).length).toBe(1);
+      expect(slugs({}, { bloc, petits: { avant: ['curl_marteau', 'extension_triceps_poulie_haute'] } })).toEqual([]);
+      expect(slugs({}, { bloc, petits: { plus_vieux: ['curl_marteau', 'extension_triceps_poulie_haute'] } }).length).toBe(2);
+    });
     test('un exercice jamais fait et absent des programmes du coach n’est pas proposé d’office ; déjà fait, il l’est', () => {
       const cat = { leg_curl_allonge: CAT.leg_curl_allonge, leg_curl_bizarre: Object.assign({}, CAT.leg_curl_assis, { nom: 'Leg Curl Bizarre' }) };
       const x = { catalogue: cat, routines: [routine('r1', ['leg_curl_allonge'])] };

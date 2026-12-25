@@ -1076,9 +1076,10 @@
       cur = prec;
     }
     var T = reponsesDesCartes().test, lu = Moteur.blocsLusPourLaDecharge([b], profil)[0], fini = Moteur.blocTermine(b, jourDuJour());
+    var allegee = lu.decharge === true || semainePrecedenteAllegee(jourDuJour());
     return Moteur.testProposable({ programme: true, phasesFaites: n, maillonManquant: manque, barresTestables: nombreDeBarresTestablesLe(jourDuJour()),
-                                   // 25/12/2026 — la décharge telle que la personne l'a choisie : « Continuer » n'est pas une décharge faite.
-                                   allegeeTerminee: lu.decharge === true && fini, dechargePassee: b.decharge === true && lu.decharge !== true && fini, deja: !!(T && T.bloc === b.id) });
+                                   // 25/12/2026 — la décharge telle que la personne l'a choisie : « Continuer » n'est pas une décharge faite ; une semaine allégée à la main en est une.
+                                   allegeeTerminee: b.decharge === true && allegee && fini, dechargePassee: b.decharge === true && !allegee && fini, deja: !!(T && T.bloc === b.id) });
   }
 
   // 118 (audit du 16/10, 03 #5) — les dossiers qui portent un bloc en cours, dans l'ordre des blocs : la
@@ -13713,13 +13714,15 @@
     var prop = proposerSemaineDeTestHorsProgramme();
     return prop.propose ? { libelle: 'Semaine de mesure', valeur: 'Proposée', surChoix: function () { ouvrirSemaineDeTest(); } } : null;
   }
+  // La semaine précédente allégée : une allégée acceptée ou une décharge de bloc, finie dans les 8 derniers jours ; une seule séance ajustée à la forme du jour n'en est pas une.
+  function semainePrecedenteAllegee(jour) {
+    return periodesAllegees().some(function (p) { return p.debut < p.fin && p.fin < jour && p.fin >= Moteur.ajouterJours(jour, -8); });
+  }
   function proposerSemaineDeTestHorsProgramme() {
     var jour = jourDuJour();
     var debuts = (local.seances || []).map(function (s) { return s && s.debut ? Moteur.jourCivil(s.debut) : null; }).filter(Boolean).sort();
     var semaines = debuts.length ? Math.floor((Date.parse(jour + 'T12:00:00Z') - Date.parse(debuts[0] + 'T12:00:00Z')) / (7 * 86400000)) : 0;
-    // la semaine précédente allégée (une allégée acceptée ou une décharge de bloc, finie dans les 8 derniers jours) ; la prochaine décharge
-    var allegees = periodesAllegees();
-    var precedente = allegees.some(function (p) { return p.fin < jour && p.fin >= Moteur.ajouterJours(jour, -8); });
+    var allegees = periodesAllegees();   // la prochaine décharge
     var jours = null;
     allegees.forEach(function (p) {
       if (p.debut < jour) return;
@@ -13727,7 +13730,7 @@
       if (jours === null || n < jours) jours = n;
     });
     var T = testDesCartes();
-    return Moteur.testProposable({ programme: false, semainesEntrainement: semaines, semainePrecedenteAllegee: precedente, barresTestables: nombreDeBarresTestablesLe(jour),
+    return Moteur.testProposable({ programme: false, semainesEntrainement: semaines, semainePrecedenteAllegee: semainePrecedenteAllegee(jour), barresTestables: nombreDeBarresTestablesLe(jour),
                                    dechargeDansJours: jours, deja: !!T && T.fin >= jour });
   }
   // `dossier` : la feuille ouverte depuis la carte de fin de phase (la semaine est déjà proposée) ; sinon depuis le Profil.
@@ -24373,7 +24376,7 @@
       pre: !!(options && options.pre),   // Parler au coach : « Pré-rempli d'après ta phrase. » sous les jours
       ecran: refaire ? Questionnaire.CONSTRUIT : Questionnaire.ANCIENNETE,
       rep: Questionnaire.reponsesInitiales(profil, { poids: pesee ? pesee.poids : null }),
-      faits: null, aDesSeances: false, textes: {}, erreurs: {}, retourRecap: false, refaire: refaire, nouveauBut: refaire && options.nouveauBut === true,
+      faits: null, aDesSeances: false, textes: {}, erreurs: {}, retourRecap: false, refaire: refaire, nouveauBut: !!(options && options.nouveauBut),
       court: !!(options && options.court), seule: !!(options && options.seule), auProgramme: !!(options && options.auProgramme), manque: [], dejaRepondus: [], reposer: (options && options.reposer) || null
     };
     // 24/12/2026 — les questions ajoutées après coup : les mêmes écrans, la même écriture, seulement celles de la carte. Ce n'est pas le questionnaire.
@@ -24740,7 +24743,7 @@
     fermerQuestionnaire();
     await afficherSaisie();
     if (garder && !seance && !vues.saisie.hidden && !voileOuvert) await ouvrirSeancesQuiReviennent();
-    else if (construire && !seance && !vues.saisie.hidden && !voileOuvert) await ouvrirApercuProgramme();
+    else if (construire && !seance && !vues.saisie.hidden && !voileOuvert) await ouvrirApercuProgramme(null, q.nouveauBut);
   }
 
   // Programme vide, avant la première séance : le chemin mis en avant. Le bandeau du questionnaire (ou du programme à créer) mène déjà au
@@ -24759,12 +24762,12 @@
   function refaireMonProgramme(nouveauBut) {
     if (questionnaire || seance || voileOuvert) return;
     // Jamais construit : ce sont les questions de l'inscription, celles qu'on avait passées.
-    if (Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu()) === 'construire') return ouvrirLeProgrammeDeLInscription();
+    if (Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu()) === 'construire') return ouvrirLeProgrammeDeLInscription(nouveauBut);
     ouvrirQuestionnaire({ refaire: true, nouveauBut: nouveauBut === true });
   }
-  function ouvrirLeProgrammeDeLInscription() {
+  function ouvrirLeProgrammeDeLInscription(nouveauBut) {
     var depuisSaisie = ecranCourant === 'saisie';
-    ouvrirQuestionnaire({ court: true, auProgramme: true });
+    ouvrirQuestionnaire({ court: true, auProgramme: true, nouveauBut: nouveauBut === true });
     if (questionnaire) questionnaire.depuisSaisie = depuisSaisie;
   }
 

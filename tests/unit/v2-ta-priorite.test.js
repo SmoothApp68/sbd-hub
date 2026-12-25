@@ -593,6 +593,10 @@ describe('le programme que le coach vient d’écrire (delta `2026-12-25-ta-prio
     const s = seances(ecrites(), { curl_biceps_haltere: { base: 3, zones: { bras: 1 } } });
     s[0].exercices = s[0].exercices.slice(0, 1);
     expect(P.journalDuProgramme(s, ['bras'], f)).toEqual({});
+    // Une place neuve que la personne a enlevée dans l'aperçu : « Arrêter » ne nommera pas un exercice absent.
+    const v = seances(ecrites(), { extension_triceps_poulie_haute: { base: 0, zones: { bras: 3 } } });
+    v[1].exercices = v[1].exercices.slice(0, 1);
+    expect(P.journalDuProgramme(v, ['bras'], f)).toEqual({});
   });
   test('deux muscles sur la même ligne : chacun sa part, et arrêter le premier laisse celle du second', () => {
     const rs = [rt('A', l('developpe_couche_haltere', 5, 9))];
@@ -600,20 +604,25 @@ describe('le programme que le coach vient d’écrire (delta `2026-12-25-ta-prio
     expect([j.poitrine.ops[0].monte, j.epaules.ops[0].monte]).toEqual([[{ s: 'developpe_couche_haltere', de: 4, a: 5 }], [{ s: 'developpe_couche_haltere', de: 4, a: 5 }]]);
     const un = P.defaire(rs, j.poitrine.ops, j.epaules.ops), deux = P.defaire(un.routines, un.autres, []);
     expect([un.routines[0].exercices[0].series.length, deux.routines[0].exercices[0].series.length]).toEqual([4, 3]);
+    // Une des deux séries a été reprise ensuite : une seule reste à rendre, jamais comptée deux fois.
+    const court = P.journalDuProgramme(seances([rt('A', l('developpe_couche_haltere', 4, 9))], { developpe_couche_haltere: { base: 3, zones: { poitrine: 1, epaules: 1 } } }), ['poitrine', 'epaules'], f);
+    expect([Object.keys(court), court.poitrine.ops[0].monte]).toEqual([['poitrine'], [{ s: 'developpe_couche_haltere', de: 3, a: 4 }]]);
   });
   test('sans marque, sans priorité : aucun journal', () => {
     expect([P.journalDuProgramme(seances(ecrites(), {}), ['bras'], f), P.journalDuProgramme(null, null, f)]).toEqual([{}, {}]);
   });
-  test('la vraie construction marque ses lignes : son journal rend le compte sans la priorité', () => {
+  test.each(['bras', 'mollets', 'epaules'])('la vraie construction marque ses lignes (%s) : son journal rend le compte sans la priorité', (z) => {
     const vrai = require('./helpers-programmes-de-reference.js').catalogue();
     Object.keys(vrai).forEach((s) => { vrai[s].slug = s; });
     const G = window.THConstruction, ex = (r) => r.exercices.filter((x) => x.reps).map((x) => l(x.exercise_slug, x.series, x.reps));
-    const e = { jours: 4, objectif: 'muscle', phase: 'maintien', materiel: 'salle_complete', anciennete: '1_a_3_ans', faits: {}, ecartes: [], priorites: ['bras'], duree_seance_min: 60 };
-    const b = G.construireAvecFaits(vrai, e, { cible: 60, declaree: 60, priorites: e.priorites, catalogue: vrai, structureDe: (r) => Moteur.structureDeRoutine(ex(r), vrai), refusPaires: [], refusStables: [], supersets: null });
+    const e = { jours: 2, objectif: 'muscle', phase: 'maintien', materiel: 'salle_complete', anciennete: '1_a_3_ans', faits: {}, ecartes: [], priorites: [z], duree_seance_min: 45 };
+    const b = G.construireAvecFaits(vrai, e, { cible: 45, declaree: 45, priorites: e.priorites, catalogue: vrai, structureDe: (r) => Moteur.structureDeRoutine(ex(r), vrai), refusPaires: [], refusStables: [], supersets: null });
     const rs = b.routines.map((r) => rt(r.nom, ...ex(r)));
-    const j = P.journalDuProgramme(b.routines.map((r, i) => ({ id: r.nom, lignes: r.exercices, exercices: rs[i].exercices })), ['bras'], { jour: 'j', catalogue: vrai });
-    const rendu = P.defaire(rs, j.bras.ops, []).routines;
-    expect(P.seriesDuMuscle(rs, 'bras', vrai)).toBeGreaterThan(j.bras.n);
-    expect(P.seriesDuMuscle(rendu, 'bras', vrai)).toBe(j.bras.n);
+    const j = P.journalDuProgramme(b.routines.map((r, i) => ({ id: r.nom, lignes: r.exercices, exercices: rs[i].exercices })), [z], { jour: 'j', catalogue: vrai });
+    const rendu = P.defaire(rs, j[z].ops, []).routines;
+    // Une ligne « prioritaire » sans marque serait une série que rien ne sait rendre.
+    expect(b.routines.flatMap((r) => r.exercices).filter((x) => x.prioritaire && !x.pour)).toEqual([]);
+    expect(P.seriesDuMuscle(rs, z, vrai)).toBeGreaterThan(j[z].n);
+    expect(P.seriesDuMuscle(rendu, z, vrai)).toBe(j[z].n);
   });
 });

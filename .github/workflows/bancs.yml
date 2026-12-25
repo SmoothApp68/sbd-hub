@@ -87,13 +87,14 @@ jobs:
   bancs-courts:
     needs: passages
     if: ${{ needs.passages.outputs.bancs == 'oui' }}
-    name: bancs-courts${{ matrix.lot == 'bilan' && ' (bilan de l’année)' || '' }}${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
+    name: bancs-courts${{ matrix.lot == 'bilan' && ' (bilan de l’année)' || matrix.lot == 'film' && ' (film de l’année)' || '' }}${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
     strategy:
       fail-fast: false
       matrix:
         essai: ${{ fromJSON(needs.passages.outputs.liste) }}
         # Le bilan de l'année en 3D joue SEUL (tout.js) et dure plus que les autres réunis : à la file, il retenait toute la PR (840 s, 23/12/2026).
-        lot: [autres, bilan]
+        # Le film de l'année, ajouté derrière lui, l'avait refait : 448 s + 451 s à la file (25/12/2026). Un banc long a SA machine.
+        lot: [autres, bilan, film]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:

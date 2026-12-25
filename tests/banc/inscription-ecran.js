@@ -77,6 +77,9 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
           gestes: c ? Array.from(v.querySelectorAll('[data-geste]')).map((x) => x.dataset.geste) : [], petits: c ? Array.from(v.querySelectorAll('button, input')).filter((x) => x.offsetParent && x.getBoundingClientRect().height < 40).map((x) => x.textContent || x.id) : [] };
       });
       b.attendre = async (f, quoi) => { for (let k = 0; k < 150; k++) { const e = await b.etat(); if (f(e)) return e; await page.waitForTimeout(100); } const e = await b.etat(); verifier(false, 'attente : ' + quoi, e); return e; };
+      // Ce qui doit ARRIVER s'attend sur son état, jamais sur un délai (15 s au plus ; le contrôle qui suit dit ce qui manque) : 25/12/2026, une machine
+      // chargée a mis 2 s à envoyer ce que le banc lisait après 1,5 s. Un délai fixe ne reste que devant ce qui ne doit PAS arriver.
+      b.des = async (f) => { for (let k = 0; k < 150; k++) { if (await f()) return; await page.waitForTimeout(100); } };
       b.ecran = (id) => b.attendre((e) => e.ecran === id, 'écran « ' + id + ' »');
       b.ouvrir = async () => { await page.goto(base + '/', { waitUntil: 'load' }); };
       b.choix = (cle) => page.locator('#questionnaire-corps [data-cle="' + cle + '"]').first().click();
@@ -126,10 +129,11 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
     const apercu = await page.waitForFunction(() => { const f = document.getElementById('feuille-seance'); return !!f && !f.hidden && /Créer|programme/i.test(f.innerText) ? f.innerText.replace(/\s+/g, ' ').slice(0, 1500) : false; }, null, { timeout: 15000 }).then((h) => h.jsonValue()).catch(() => null);
     await b.photo('apercu');
     verifier(!!apercu && (apercu.match(/\d × \d/g) || []).length >= 9, 'l’aperçu du programme s’ouvre, trois séances remplies', apercu);
-    await page.waitForTimeout(800);
     const w = b.ecrits;
-    verifier(w.objectif === 'muscle' && w.sexe === 'homme' && w.date_naissance === '1998-07-03' && w.historique_declare === 'debutant' && w.materiel === 'salle_complete' &&
-      w.seances_par_semaine === 3 && w.duree_seance_min === 60 && w.temps_reponse === 'max' && w.programme_choix === 'construis', 'tout est en base', w);
+    const tout = () => w.objectif === 'muscle' && w.sexe === 'homme' && w.date_naissance === '1998-07-03' && w.historique_declare === 'debutant' && w.materiel === 'salle_complete' &&
+      w.seances_par_semaine === 3 && w.duree_seance_min === 60 && w.temps_reponse === 'max' && w.programme_choix === 'construis';
+    await b.des(tout);
+    verifier(tout(), 'tout est en base', w);
   });
 
   scenario('B. Fermée au milieu, puis sans réseau', async (b, page) => {
@@ -147,8 +151,9 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
     verifier(true, 'sans réseau : les refus sont des réponses, elle reprend après');
     b.reseau = true;
     await b.ouvrir(); await b.ecran('anciennete');
-    await page.waitForTimeout(1500);
-    verifier(!!b.ecrits.cartes_semaine && !!b.ecrits.cartes_semaine['question:sexe'], 'le réseau revient : c’est parti', b.ecrits);
+    const parti = () => !!b.ecrits.cartes_semaine && !!b.ecrits.cartes_semaine['question:sexe'];
+    await b.des(parti);
+    verifier(parti(), 'le réseau revient : c’est parti', b.ecrits);
   });
 
   scenario('C. Juste un carnet', async (b) => {
@@ -159,8 +164,9 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
     verifier(e.bouton === 'Commencer' && e.actif, 'le deuxième écran est le dernier', e);
     await b.continuer();
     await b.attendre((x) => x.vue === 'vue-liste', 'l’accueil');
-    await b.page.waitForTimeout(2500); await b.photo('accueil');
-    verifier(b.ecrits.intention === 'entretien' && b.ecrits.cartes_semaine.inscription.ou === 'carnet', 'écrit', b.ecrits);
+    const ecrit = () => b.ecrits.intention === 'entretien' && ((b.ecrits.cartes_semaine || {}).inscription || {}).ou === 'carnet';
+    await b.des(ecrit); await b.photo('accueil');
+    verifier(ecrit(), 'écrit', b.ecrits);
     await b.ouvrir(); await b.page.waitForTimeout(3000);
     verifier((await b.etat()).vue === 'vue-liste', 'rouverte : l’accueil, plus rien à répondre');
   });
@@ -181,8 +187,8 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
     verifier((await b.etat()).vue === 'vue-seance', 'jamais par-dessus la séance');
     await page.locator('#btn-terminer-bas, #vue-seance button:has-text("Terminer")').first().click();
     const en = page.locator('button', { hasText: 'Enregistrer la séance' }).first();
-    await en.click(); await page.waitForTimeout(1500);
     const toast = page.locator('#toast-recap');
+    await en.click(); await b.des(() => toast.isVisible()); await page.waitForTimeout(1000);
     const e = await b.etat();
     verifier(e.vue === 'vue-liste' && await toast.isVisible() && /Voir le récap/.test(await toast.innerText()), '« Voir le récap » reste à lire, la question attend', e);
     await toast.locator('button').first().click(); await b.attendre((x) => x.vue === 'vue-recap', 'le récap');
@@ -225,8 +231,9 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
     await bouton(/^Plus tard$/).click(); await b.carte('Annuler'); await page.waitForTimeout(800);
     await b.ouvrir(); await page.waitForTimeout(3000);
     verifier(!/programme/i.test(await b.carte('…') || ''), 'rouverte : la carte ne revient pas', await b.carte('…'));
-    await page.click('.onglet[data-vue="saisie"]'); await page.waitForTimeout(1200); await b.photo('programme');
+    await page.click('.onglet[data-vue="saisie"]');
     const construire = page.locator('#vue-saisie button', { hasText: /Construi/ }).first();
+    await b.des(async () => await construire.count() > 0); await b.photo('programme');
     verifier(await construire.count() > 0, 'l’onglet Programme le propose', await page.evaluate(() => document.getElementById('vue-saisie').innerText.replace(/\s+/g, ' ').slice(0, 400)));
     if (await construire.count()) { await construire.click(); await b.ecran('salle'); verifier(true, 'il pose les questions passées'); }
   });
@@ -239,7 +246,7 @@ const NEUF = { questionnaire_fait_le: null, sexe: 'non_precise', date_naissance:
     await b.tient('temps'); await b.choix('3'); await b.choix('45'); await b.continuer();
     await b.ecran('pret'); await b.geste('affiner');
     const vus = [];
-    for (let k = 0; k < 8; k++) { const e = await b.etat(); if (!e.ecran) break; vus.push(e.ecran); verifier(e.tient && e.visible && e.haut === 0, 'affiner, « ' + e.titre + ' »', e); await b.photo('affiner-' + e.ecran); await b.continuer(); await b.page.waitForTimeout(500); }
+    for (let k = 0; k < 8; k++) { const e = await b.etat(); if (!e.ecran) break; vus.push(e.ecran); verifier(e.tient && e.visible && e.haut === 0, 'affiner, « ' + e.titre + ' »', e); await b.photo('affiner-' + e.ecran); await b.continuer(); await b.des(async () => (await b.etat()).ecran !== e.ecran); }
     verifier(vus[0] === 'priorites' && !(await b.etat()).ecran, 'les réglages, puis l’aperçu', vus);
   });
 

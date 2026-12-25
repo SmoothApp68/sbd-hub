@@ -22314,7 +22314,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const ELEV = Array(3).fill(['elevation_laterale_haltere', 8, 15, 'travail']);
     for (let k = 1; k <= 12; k++) seancePassee(k, 'Haut U66D', k * 7 - 2, k >= 8 ? HAUT.concat(ELEV) : HAUT);
     for (let k = 6; k <= 9; k++) seancePassee(100 + k, 'Bas U66D', k * 7 - 4, BAS);
-    Object.assign(base.profiles[0], { seances_par_semaine: 2, zones_a_menager: null, exercices_ecartes: null,
+    Object.assign(base.profiles[0], { anciennete: '1_a_3_ans', seances_par_semaine: 2, zones_a_menager: null, exercices_ecartes: null,   // dite : sinon « Refaire mon programme » la demande d'abord (25/12/2026)
       temps_reponse: 'varie', duree_seance_min: 45, intention: 'progresser', objectif: 'muscle', phase: null, priorites: null,
       materiel: 'salle_complete', programme_construit_dossier: null, programme_construit_le: null });
 

@@ -7276,6 +7276,7 @@
         if (c.raison === 'premiere_fois' && f.rouvert) {
           return chargeFois(f.rouvert.charge, f.rouvert.reps, cite(FAIT, { quoi: 'rouvert' })) + ' la dernière fois' + DEUX_POINTS + (f.rouvert.verdict === 'trop_legere' ? 'trop léger. Je cherche ta charge.' : f.rouvert.verdict === 'trop_lourde' ? 'trop lourd. Je cherche ta charge.' : 'je ne sais pas encore si c’est ta charge.');
         }
+        if (c.raison === 'premiere_fois' && f.premiereAuCorps && f.premiereAuCorps.essai) return repsDites(f.premiereAuCorps.haut, 'corps.haut') + ' sans aide, à l\'essai.';
         if (c.raison === 'premiere_fois' && f.premiereAuCorps) {
           return 'Première fois ici' + DEUX_POINTS + 'autant que tu peux proprement, jusqu\'à ' + repsDites(f.premiereAuCorps.haut, 'corps.haut') + ', avec ' + nombreFr(f.premiereAuCorps.reserve, regle('corps.reserve')) + ' en réserve.';
         }
@@ -13875,6 +13876,10 @@
              propre: toutes.every(function (s) { return nombre(s.reps) >= faites && Palier().reserveDeSerie(s) !== 0; }) };
   }
   // La toute première séance : aucun nombre à viser, le haut à ne pas dépasser et la marge à garder (la question suit la première série).
+  // L'essai de « Ta priorité » (25/12/2026) sans aucune rep connue : le nombre à essayer, sans marge.
+  function essaiSansRepere(vise) {
+    return { etat: 'silence', raison: 'premiere_fois', fondement: { premiereAuCorps: { haut: vise, reserve: 0, essai: true } } };
+  }
   function premiereAuCorps(consigne, o) {
     return Object.assign({}, consigne, { fondement: Object.assign({}, consigne.fondement, { premiereAuCorps: { haut: bornesDuBut(o).haut, reserve: reserveDuCorps(null, o, false) } }) });
   }
@@ -13911,6 +13916,7 @@
              fondement: { zeroAuCorps: { jamais: ok === null, encore: encore, avant: ok, version: !!o.plusFacile, reserve: reserveDuCorps(null, o, false) } } };
   }
   function consigneDuCorps(consigne, seances, avant, o) {
+    if (o.chemin && o.chemin.essai === true && o.mesure === 'reps' && consigne && consigne.etat === 'silence') return essaiSansRepere(o.chemin.vises[0]);
     if (o.mesure === 'reps' && consigne && consigne.etat === 'silence' && consigne.raison === 'pas_de_palier') return zeroAuCorps(consigne, seances, avant, o);
     if (o.mesure === 'reps' && consigne && consigne.etat === 'silence' && consigne.raison === 'premiere_fois' && !(seances || []).length) return premiereAuCorps(consigne, o);
     if (o.mesure !== 'reps' || !consigne || ETATS_SANS_LE_CORPS[consigne.etat] === true || nombre(consigne.palier) !== 0 || !consigne.ligne) return consigne;
@@ -13946,6 +13952,7 @@
     // règle générale : la première dite « ou plus », les suivantes plus basses. L'aide est déjà dans la séance : aucune version plus facile à proposer. Une reprise repart d'une rep.
     var chemin = o.chemin && (o.chemin.vises || []).length ? o.chemin.vises : null;
     if (chemin) { c.chemin = true; c.petitMax = true; c.cote = null; delete c.petits; }
+    if (chemin && o.chemin.essai === true && !reprise) c.essai = true;   // la première série est un essai demandé par la personne
     var vises;
     if (chemin) vises = reprise ? [1] : chemin.slice();
     else if (b.petitMax && c.protegee) vises = null;   // une rep de moins romprait leurs 2 en réserve : le coach ne donne pas de nombre, il propose la version plus facile
@@ -13990,7 +13997,7 @@
   // `cle` : la source de la visée, celle du jour ou celle de la prochaine fois.
   function bornesDuCorps(c, cle) {
     var k = corpsDe(c);
-    if (k.chemin) return repsDites(c.ligne.vise, cle) + (k.reprise ? ' par série' : ' ou plus');
+    if (k.chemin) return repsDites(c.ligne.vise, cle) + (k.reprise ? ' par série' : k.essai ? ', à l\'essai' : ' ou plus');
     if (k.petitMax) return k.protegee || (k.reprise && !k.retente && k.plusFacile) ? PLUS_FACILE : repsDites(c.ligne.vise, cle) + ' par série';
     if (k.reprise) return AUTANT + ', ' + repsDites(c.ligne.vise, cle) + ' au plus';
     if (k.niveau > k.plafond) return repsDites(c.ligne.vise, cle) + ', pas plus';
@@ -14005,6 +14012,7 @@
     if (k.chemin) {
       if (court) return derniere();
       return derniere() + (k.reprise ? ' Pour reprendre, une rep propre par série.'
+        : k.essai ? ' Un essai sur ta première série seulement. Les suivantes restent plus courtes, avec plus de repos.'
         : ' Si ta première série monte bien, ajoute une rep. Les suivantes restent plus courtes, avec plus de repos.');
     }
     if (k.petitMax) {

@@ -772,7 +772,7 @@ const NOTIONS = [
       '17/12/2026 : `faits.corpsDeLAnnee` arrondit la moyenne d’un mois de poids et un écart de mesure au dixième.' },
   // « UN SEUL FORMATEUR » (MOTEUR §9.51 quater, 15/11/2026, I201) — un nombre, un volume, un jour, une durée s'écrivent par UNE fonction.
   { notion: 'une charge, un poids, un écart en kilos : « 127,25 kg » (la virgule, au plus 2 décimales, l’espace insécable, le vrai signe moins)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan-charge.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
+    module: 'modele.js', fonction: 'kgTexte', lecteurs: ['annee.js', 'annee-film.js', 'app.js', 'bilan-charge.js', 'faits.js', 'parler.js', 'partage-image.js', 'poids.js', 'priorite.js', 'profil.js', 'questionnaire.js', 'rendu.js'],
     motif: /\.\s*kgTexte\s*\(/g,
     par: ['chargeTexte', 'chargeDuJournal', 'chargeDeLaMedaille', 'libelleDeForce', 'kg'],
     interditAilleurs: {
@@ -2022,8 +2022,8 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'jourDeParis', lecteurs: ['faits.js', 'social.js'],
     raison: 'DAT-3 : la base compte la semaine et le mois d’une guilde à Paris ; mes nombres publiés et les jours restants du défi suivent le même calendrier.' },
   { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'generateur.js', 'point.js'],
-    raisonsDesLecteurs: { 'generateur.js': '25/12/2026 : la fenêtre de 28 jours d’avant, pour les changements d’exercice du débutant' },
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'generateur.js', 'point.js', 'priorite.js'],
+    raisonsDesLecteurs: { 'priorite.js': '25/12/2026 : le jour du prochain essai de « Ta priorité », quatre semaines après le dernier', 'generateur.js': '25/12/2026 : la fenêtre de 28 jours d’avant, pour les changements d’exercice du débutant' },
     raison: 'la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
       'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },
   { notion: 'le numéro d’un jour civil (la différence de deux numéros compte les jours du calendrier)', pr: '124-U2',
@@ -3112,10 +3112,10 @@ describe('architecture — un seul coach, un seul câblage', () => {
     poserMode: 1,           // la personne change le mode d'un exercice
     poserReglageExercice: 1,   // 15/12/2026 (v2_164) : la personne dit son matériel (paire ou un haltère, une pile ou deux câbles) : la consigne de CET exercice se recalcule
     poserZoneDePlanDe: 1,   // 193-3 : la personne change la zone du jour (routine ou « juste pour aujourd'hui »)
-    consigneDe: 3,          // la réponse au lest (`carte_lest`), la salle qui change le plafond (`salle_max`), et « Retenter » posé ou annulé sur un gros cran (Q4, I293 : le geste de la séance change la ligne haute)
+    consigneDe: 4,          // la réponse au lest (`carte_lest`), la salle qui change le plafond (`salle_max`), « Retenter » posé ou annulé sur un gros cran (Q4, I293 : le geste de la séance change la ligne haute), et l'essai de « Ta priorité » posé ou annulé (25/12/2026 : le geste change la première série)
     calculerRejeu: 1        // le rejeu d'une séance reprise
   };
-  test('⚠️ B-M3 — les dégels de consigne d’app.js sont neuf, tous inscrits : un dixième échoue', () => {
+  test('⚠️ B-M3 — les dégels de consigne d’app.js sont dix, tous inscrits : un onzième échoue', () => {
     const app = FICHIERS.filter((f) => f.nom === 'app.js')[0];
     const code = nettoyer(app.src, false);
     const re = /delete\s+[\w.]*parSlug\s*\[/g;
@@ -3125,7 +3125,7 @@ describe('architecture — un seul coach, un seul câblage', () => {
     const vus = {};
     idx.forEach((i) => { const n = dans[i] || '(hors fonction)'; vus[n] = (vus[n] || 0) + 1; });
     expect(vus).toEqual(DEGELS);
-    expect(idx).toHaveLength(9);
+    expect(idx).toHaveLength(10);
     // aucun autre fichier servi ne dégèle une consigne
     FICHIERS.filter((f) => f.nom !== 'app.js').forEach((f) =>
       expect([f.nom, /delete\s+[\w.]*parSlug\s*\[/.test(nettoyer(f.src, false))]).toEqual([f.nom, false]));

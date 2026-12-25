@@ -1787,11 +1787,13 @@
         var exercices = {};
         travailles.forEach(function (s) { exercices[s] = { semaine: r.exercices[s].semaine, avant: r.exercices[s].avant }; });
         // La marche franchie : un rang plus haut que tout ce qui précédait la semaine (et il y avait un « avant »).
-        var pre = Object.keys(r.avantLaSemaine);
+        // À 0 rep, une marche n'est pas franchie (`Modele.travailPasse`).
+        var pre = Object.keys(r.avantLaSemaine).filter(function (s) { return r.avantLaSemaine[s].series.some(Modele.travailPasse); });
+        var passes = travailles.filter(function (s) { return r.exercices[s].semaine.some(Modele.travailPasse); });
         var nouvelle = null;
-        if (pre.length) {
+        if (pre.length && passes.length) {
           var ancien = Modele.marcheLaPlusHaute(index, pre, function (s) { return r.avantLaSemaine[s].debut; });
-          var nouveau = Modele.marcheLaPlusHaute(index, travailles, function (s) { return r.exercices[s].derniere; });
+          var nouveau = Modele.marcheLaPlusHaute(index, passes, function (s) { return r.exercices[s].derniere; });
           if (Modele.estPlusHaute(index, nouveau, ancien)) {
             nouvelle = { slug: nouveau, ancienne: { slug: ancien, series: r.avantLaSemaine[ancien].series } };
           }

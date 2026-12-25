@@ -71,6 +71,62 @@
     return Array.from({ length: Math.max(1, series) }, function (_, i) { return i === 0 ? tete : suite; });
   }
 
+  // ── L'essai ──────────────────────────────────────────────────────────────
+  // Rien n'a bougé depuis quatre semaines : le coach propose UNE série à une rep de plus, au début d'une séance (coachs : pas plus d'un test par mois ; les nombres exacts sont
+  // des CONVENTIONS). Il ne change que la cible de la première série : l'historique se lit comme d'habitude, et le programme reste le même, qu'il passe ou non.
+  var ESSAI = { jours: 28, seances: 4 };
+  // Ce que CETTE séance (ouverte, ou de l'historique) a répondu : `{ vise }`, `{ refus: true }`, ou `null`.
+  function essaiDeLaSeance(seance) {
+    var g = liste(seance && seance.gestes).filter(function (x) { return !!x && ['essai_priorite', 'essai_priorite_annule', 'essai_priorite_refus'].indexOf(x.geste) >= 0 && x.slug === TRACTIONS; }).pop();
+    return !g || g.geste === 'essai_priorite_annule' ? null : g.geste === 'essai_priorite' ? { vise: g.vise } : { refus: true };
+  }
+  // Le prochain essai : `{ vise, le: le premier jour possible, manquent: les séances du chemin qu'il faut encore }`, ou `null` (on ne sait pas où elle en est, ou elle est au bout).
+  // `f` : `{ groupes, seances, jours, le, depart, maintenant, declare }` : les tractions faites et les jours des séances du chemin (la séance ouverte exclue), les séances passées avec
+  // leurs gestes, le début de la priorité (jour), l'instant, le nombre déclaré. Quatre semaines depuis le début, depuis le dernier essai, et depuis que son nombre a bougé (`depart` : celui du début).
+  // « Pas aujourd'hui » : reproposé une fois à la séance suivante, puis dans quatre semaines. Une coupure : la reprise d'abord.
+  function prochainEssai(f) {
+    var M = racine.THMoteur, jour = M.jourCivil, n = meilleur(f.groupes, f.maintenant, f.declare), auj = jour(f.maintenant);
+    if (n === null || n >= FIN || !f.le) return null;
+    var depuis = f.le, refus = 0;
+    liste(f.seances).slice().sort(function (a, b) { return String(a.debut) < String(b.debut) ? -1 : 1; }).forEach(function (s) {
+      var e = essaiDeLaSeance(s), j = jour(s.debut);
+      if (e === null || j < f.le || new Date(s.debut) >= new Date(f.maintenant)) return;
+      refus = e.refus ? refus + 1 : 0;
+      if (!e.refus || refus === 2) { depuis = j; refus = 0; }
+    });
+    var jours = liste(f.jours).filter(function (j) { return j <= auj; }).sort(), dernier = jours[jours.length - 1] || null;
+    if (dernier !== null && M.ajouterJours(dernier, M.SEUIL_DE_LA_COUPURE) < auj) return null;
+    // Le nombre a-t-il bougé depuis ? La première fois qu'elle a fait ce qu'elle fait de mieux aujourd'hui.
+    var tenus = n <= (f.depart || 0) ? [] : liste(f.groupes).filter(function (g) { return repsFaites(g) >= n; }).map(function (g) { return jour(g.seance.debut); }).sort();
+    var repere = tenus.length && tenus[0] > depuis ? tenus[0] : depuis;
+    return { vise: n + 1, le: M.ajouterJours(repere, ESSAI.jours), manquent: Math.max(0, ESSAI.seances - jours.filter(function (j) { return j >= depuis; }).length) };
+  }
+  // Peut-il se poser ce jour-là ? `p` : `prochainEssai`.
+  function essaiOuvert(p, jour) { return p !== null && !p.manquent && p.le <= jour; }
+  // La meilleure série sans aide d'une séance ; 0 : aucune rep.
+  function repsFaites(groupe) {
+    return liste(groupe && groupe.series).reduce(function (m, s) { return Modele().estTravail(s) && !(Number(s.charge_kg) < 0) ? Math.max(m, Number(s.reps) || 0) : m; }, 0);
+  }
+  // LE DERNIER ESSAI, si son nombre n'est toujours pas passé : `{ vise, faites, jour }`, sinon `null`. `faites` : le meilleur DEPUIS cet essai, lui compris (2 réussies une semaine
+  // plus tard, un jour ordinaire : il est passé). Posé puis jamais fait : ce n'est pas un essai.
+  function essaiRate(groupes, seances, le) {
+    var posees = liste(seances).filter(function (s) { var e = essaiDeLaSeance(s); return e !== null && e.vise > 0 && racine.THMoteur.jourCivil(s.debut) >= le; })
+      .map(function (s) { return { s: s, g: liste(groupes).filter(function (g) { return g.seance.id === s.id; })[0] }; }).filter(function (x) { return !!x.g; })
+      .sort(function (a, b) { return String(a.s.debut) < String(b.s.debut) ? 1 : -1; });
+    if (!posees.length) return null;
+    var vise = essaiDeLaSeance(posees[0].s).vise, faites = liste(groupes).reduce(function (m, g) { return new Date(g.seance.debut) < new Date(posees[0].s.debut) ? m : Math.max(m, repsFaites(g)); }, 0);
+    return faites < vise ? { vise: vise, faites: faites, jour: racine.THMoteur.jourCivil(posees[0].s.debut) } : null;
+  }
+  // Les mots de la bande, au-dessus de la première série. `vises` : les reps du jour sur le chemin ; `null` : la bande est sur l'aide, l'essai s'ajoute devant elle.
+  function carteDeLEssai(vise, vises) {
+    var nb = '\u00a0';
+    return { titre: vises ? 'Un essai de ' + vise + ' d’affilée' + nb + '? Sur ta première série, les autres restent à ' + vises[1] + '.'
+                          : vise === 1 ? 'Une traction sans aide avant de commencer' + nb + '?' : 'Un essai de ' + vise + ' tractions sans aide avant de commencer' + nb + '?',
+             oui: 'Essayer', non: 'Pas aujourd’hui', vise: vise, pose: 'C’est un essai' + nb + ': s’il ne passe pas, ton programme ne change pas.', annuler: 'Annuler' };
+  }
+  // Les reps du jour, l'essai posé : la première série seule.
+  function avecLEssai(vises, vise) { return [vise].concat(vises.slice(1)); }
+
   // ── La recette ───────────────────────────────────────────────────────────
   // `f` : `{ n, lestees, protegee, plus65, barre, possible(slug) }`, `n` = `tient`. `manque` : ce qui empêche de choisir les tractions, dit à la personne.
   // Les protégés (65 ans et plus, moins d'un an, but Forme) gardent deux reps en réserve à chaque série : une traction seule est leur maximum, ils n'ont que l'aide.
@@ -233,6 +289,21 @@
       return Routines().signatureDesExercices(s.voulues) !== Routines().signatureDesExercices(rt.exercices);
     });
     return { manque: null, seances: seances, fois: choisies.length };
+  }
+
+  // APRÈS UN ESSAI RATÉ : deux séries de descentes lentes, la dernière séance du chemin dans la semaine, juste après les tractions (sinon après l'aide). Un ajout au même journal :
+  // « Arrêter » le défait. Rend les séances changées, comme `changements` ; aucune : déjà là, protégé, ou pas possible. `ops` : le journal en service.
+  function descentes(routines, ops, f) {
+    if (f.protegee === true || f.plus65 === true || !f.possible(NEGATIVE)) return [];
+    var rts = liste(routines), siennes = rts.filter(function (r) { return liste(ops).some(function (o) { return o.r === r.id; }) && uneDe(r, function (s) { return s === TRACTIONS || AIDES.indexOf(s) >= 0; }); });
+    if (!siennes.length || rts.some(function (r) { return uneDe(r, function (s) { return s === NEGATIVE; }); })) return [];
+    var rt = siennes[siennes.length - 1], ex = liste(rt.exercices).slice(), i = indexDe(ex, TRACTIONS), l = Routines().liens(ex);
+    if (i < 0) i = ex.findIndex(function (e) { return AIDES.indexOf(e.exercise_slug) >= 0; });
+    while (l[i]) i++;   // jamais au milieu d'un superset
+    ex.splice(i + 1, 0, ligneNeuve(NEGATIVE, autant(DESCENTES.series, DESCENTES.reps), null, f.catalogue[NEGATIVE]));
+    var s = { routine_id: rt.id, voulues: Routines().renumeroter(ex), op: { r: rt.id, o: f.rang || 0, plus: [NEGATIVE], avant: [], moins: [] }, separes: [] };
+    tenirLaDuree([s], rts, f);
+    return [s];
   }
 
   // ── « Arrêter » ──────────────────────────────────────────────────────────
@@ -471,6 +542,13 @@
     return sortie;
   }
 
+  // Les jours des séances qui portent un exercice du chemin. `parExercice` : `[{ slug, groupes }]`.
+  function joursDuChemin(parExercice) {
+    var vus = {};
+    liste(parExercice).forEach(function (x) { liste(x.groupes).forEach(function (g) { if (deTravail(g).length) vus[racine.THMoteur.jourCivil(g.seance.debut)] = true; }); });
+    return Object.keys(vus).sort();
+  }
+
   // Ce qui a bougé depuis `le` (AAAA-MM-JJ) : `parExercice`, `[{ slug, groupes }]`. `aide` : la plus petite aide en kilos de la première et de la dernière séance aidée à la
   // machine (un élastique n'a pas de kilos sûrs) ; `seances` : les séances différentes qui portent un exercice du chemin.
   function suivi(parExercice, le) {
@@ -490,6 +568,26 @@
   // ── Les mots ─────────────────────────────────────────────────────────────
   var PHRASE_DU_FAIT = { un: 'Tu sais faire une traction. Tu veux en enchaîner plusieurs\u00a0?', plusieurs: 'Tu enchaînes %n tractions. Tu veux aller plus loin\u00a0?' };
   function faitDeLaCarte(n) { return n === 1 ? PHRASE_DU_FAIT.un : PHRASE_DU_FAIT.plusieurs.replace('%n', String(n)); }
+  function faitDesDescentes(essai) {
+    return 'Ton essai de ' + essai.vise + (essai.vise > 1 ? ' d’affilée' : '') + (essai.faites ? '\u00a0: ' + essai.faites + ' pour l’instant' : '\u00a0: pas encore') +
+      '. Le coach te propose d’ajouter des descentes lentes, une fois par semaine.';
+  }
+  // LE POINT DES 8 SEMAINES, un fait par priorité. `c` (tractions) : `{ n, avant, depuisLePoint, aide: { debut, fin } | null }`, `avant` = le nombre au départ, ou au dernier point.
+  function pointDesTractions(c, semaines) {
+    var quand = c.depuisLePoint ? 'au dernier point' : 'au départ', n = c.n || 0, a = c.avant || 0, nb = '\u00a0';
+    var fait = n === 0 ? 'pas encore une sans aide' : a === 0 && n === 1 ? 'la première est faite' : 'tu en fais ' + n + (n > 1 ? ' d’affilée' : '') +
+      (n === a ? ', comme ' + quand : a === 0 ? ', et aucune ' + quand : ', contre ' + a + ' ' + quand);
+    var aide = n <= a && c.aide && c.aide.fin < c.aide.debut ? ' L’aide est passée de ' + Modele().kgTexte(c.aide.debut) + ' à ' + Modele().kgTexte(c.aide.fin) + '.' : '';
+    if (n >= FIN) return 'Tu fais ' + n + ' tractions d’affilée' + (a && a < n ? ', contre ' + a + ' ' + quand : '') + '. C’est le bout de ce chemin' + nb + ': elles avancent maintenant comme tes autres exercices.';
+    return semaines + ' semaines sur tes tractions' + nb + ': ' + fait + '.' + aide;
+  }
+  // `c` (un muscle) : `{ nom, compte: « 2 exercices sur 3 avancent » ou null, series, avant }`.
+  function pointDuMuscle(c, semaines) {
+    var series = c.series + ' séries par semaine' + (c.avant !== c.series ? ', contre ' + c.avant + ' avant' : '');
+    return semaines + ' semaines avec ' + c.nom + ' en priorité\u00a0: ' + (c.compte ? c.compte.charAt(0).toLowerCase() + c.compte.slice(1) + ', avec ' : '') + series + '.';
+  }
+  // Le bouton qui garde tout comme c'est.
+  function continuer(n) { var e = prochaineEtape(n); return e === null ? 'Garder ces séances' : e === 1 ? 'Continuer' : 'Continuer vers ' + e; }
   var MANQUES = {
     barre: 'Il faut une barre de traction. Tu peux dire que tu en as une dans Profil, «\u00a0Matériel\u00a0».',
     aide: 'Il faut une machine à tractions assistées ou un élastique pour commencer.',
@@ -534,9 +632,11 @@
   }
 
   var api = {
-    CARTE: CARTE, CARTE_MUSCLES: CARTE_MUSCLES, TRACTIONS: TRACTIONS, NEGATIVE: NEGATIVE, AIDES: AIDES, FIN: FIN, MANQUES: MANQUES,
+    CARTE: CARTE, CARTE_MUSCLES: CARTE_MUSCLES, TRACTIONS: TRACTIONS, NEGATIVE: NEGATIVE, AIDES: AIDES, FIN: FIN, REPOS_S: REPOS_S, MANQUES: MANQUES,
     meilleur: meilleur, tient: tient, lestees: lestees, vuEnSeance: vuEnSeance, prochaineEtape: prochaineEtape, repsDuJour: repsDuJour, recette: recette,
     changements: changements, retour: retour, retours: retours, defaire: defaire, changees: changees, muscles: muscles, journalDuProgramme: journalDuProgramme, rangSuivant: rangSuivant,
+    prochainEssai: prochainEssai, essaiOuvert: essaiOuvert, essaiRate: essaiRate, descentes: descentes, faitDesDescentes: faitDesDescentes, joursDuChemin: joursDuChemin,
+    pointDesTractions: pointDesTractions, pointDuMuscle: pointDuMuscle, continuer: continuer, essaiDeLaSeance: essaiDeLaSeance, carteDeLEssai: carteDeLEssai, avecLEssai: avecLEssai,
     musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, suivi: suivi,
     faitDeLaCarte: faitDeLaCarte, phraseDuTemps: phraseDuTemps, ligneDuProgramme: ligneDuProgramme, etapes: etapes
   };

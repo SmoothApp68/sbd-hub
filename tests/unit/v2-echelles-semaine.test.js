@@ -66,6 +66,14 @@ describe('145 — le fait `echellesDeLaSemaine`', () => {
     expect(Faits.creer().echellesDeLaSemaine(c, LUNDI)).toEqual([]);
   });
 
+  test('⚠️ DISCRIMINANT R140-1 — un essai à 0 rep ne franchit pas une marche, et n’efface pas la vraie la semaine suivante', () => {
+    const lu = (...s) => Faits.creer().echellesDeLaSemaine(corpus(s), LUNDI)[0].nouvelle;
+    const aide = (j) => ({ debut: le(j), series: reps('traction_assistee', [8], -20) });
+    const nom = (x) => x && x.slug;
+    expect(nom(lu(aide(7), aide(14), { debut: le(15), series: reps('tractions', [0]) }))).toBeNull();
+    expect(nom(lu(aide(7), { debut: le(8), series: reps('tractions', [0]) }, { debut: le(15), series: reps('tractions', [1]) }))).toBe('tractions');
+  });
+
   test('une barre seule : pas de carte', () => {
     const c = corpus([{ debut: le(14), series: reps('squat_barre', [5, 5, 5], 120) }]);
     expect(Faits.creer().echellesDeLaSemaine(c, LUNDI)).toEqual([]);

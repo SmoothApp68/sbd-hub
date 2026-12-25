@@ -176,8 +176,11 @@
   // CE QUE L'APPAREIL A MONTRÉ : `{ fin, jours: [jours où la carte s'est montrée], ligne: premier jour de la ligne, ouvert }`. La carte tient 3 jours, la ligne 7.
   function vuDe(vu, fin) { return vu && vu.fin === fin ? vu : { fin: fin, jours: [], ligne: null, ouvert: false }; }
   function carteAMontrer(point, vu, jour) {
-    if (!point || !point.proposition || point.tard) return false;
-    var j = liste(vuDe(vu, point.fin).jours);
+    return !!point && !!point.proposition && !point.tard && encoreSurLAccueil(vu, point.fin, jour);
+  }
+  // Trois jours d'affichage, celui-ci compris s'il est déjà compté.
+  function encoreSurLAccueil(vu, fin, jour) {
+    var j = liste(vuDe(vu, fin).jours);
     return j.indexOf(jour) >= 0 || j.length < JOURS_SUR_L_ACCUEIL;
   }
   function ligneAMontrer(point, vu, jour) {
@@ -217,7 +220,7 @@
 
   var api = {
     CARTE: CARTE, PREFIXE: PREFIXE, SEMAINES: SEMAINES, JOURS_SUR_L_ACCUEIL: JOURS_SUR_L_ACCUEIL, JOURS_DE_LA_LIGNE: JOURS_DE_LA_LIGNE,
-    dernier: dernier, comparer: comparer, relire: relire, reponsesDuPoint: reponsesDuPoint, avecReponse: avecReponse, vuDe: vuDe, carteAMontrer: carteAMontrer, ligneAMontrer: ligneAMontrer,
+    dernier: dernier, comparer: comparer, relire: relire, reponsesDuPoint: reponsesDuPoint, avecReponse: avecReponse, vuDe: vuDe, carteAMontrer: carteAMontrer, encoreSurLAccueil: encoreSurLAccueil, ligneAMontrer: ligneAMontrer,
     compte: compte, faitDeLaCarte: faitDeLaCarte, ligne: ligne, aide: aide, valeurDite: valeurDite, raison: raison
   };
   racine.THPoint = api;

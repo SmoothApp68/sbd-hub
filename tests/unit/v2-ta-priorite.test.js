@@ -525,9 +525,15 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
       expect(JSON.stringify(cartes)).toBe(gel);
     });
     test('un programme refait vide tout, et plus rien n’est en cours', () => {
-      const s = P.sansLesSeances(cartes, null), service = [{ id: 'a', exercices: [{ exercise_slug: 'tractions' }] }];
-      expect([s.ta_priorite.ops, s.ta_priorite_muscles]).toEqual([[], { mollets: { non: 'Mon programme' } }]);
+      const s = P.sansLesSeances(cartes, null, 'k'), service = [{ id: 'a', exercices: [{ exercise_slug: 'tractions' }] }];
+      expect([s.ta_priorite.ops, s.ta_priorite.fin, s.ta_priorite_muscles]).toEqual([[], 'k', { mollets: { non: 'Mon programme' } }]);
       expect([P.enCours(cartes, ['tractions'], service) !== null, P.enCours(s, ['tractions'], service), P.musclesEnCours(s, service)]).toEqual([true, null, {}]);
+    });
+    test('⚠️ DISCRIMINANT — `fin` s’écrit quand la DERNIÈRE séance sort, pas avant ; un « tard » le garde à côté', () => {
+      const un = P.sansLesSeances(cartes, ['b'], 'k'), deux = P.sansLesSeances(un, ['a'], 'k2');
+      expect([un.ta_priorite.fin, deux.ta_priorite]).toEqual([undefined, { r: 'oui', cle: 'tractions', le: 'j', n: 1, ops: [], fin: 'k2' }]);
+      const seul = P.sansLesSeances({ ta_priorite: { r: 'tard', le: 'j' }, ta_priorite_muscles: { bras: { ops: [{ r: 'a' }] } } }, ['a'], 'k');
+      expect(seul).toEqual({ ta_priorite: { r: 'tard', le: 'j', fin: 'k' }, ta_priorite_muscles: {} });
     });
     test('rien à changer rend les mêmes réponses : aucune écriture', () => {
       const tard = { ta_priorite: { r: 'tard', le: 'j' } };

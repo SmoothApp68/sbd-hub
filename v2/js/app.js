@@ -3220,7 +3220,7 @@
   function prioriteMontree() { return prioriteEnCours() !== null || musclesMontres().length > 0; }
   // Des séances réécrites entières (`ids`), ou un programme refait (`null`) : leur journal ne vaut plus (`Priorite.sansLesSeances`). `{}` : rien à écrire.
   function cartesSansLeJournal(ids) {
-    var cartes = reponsesDesCartes(), apres = Priorite.sansLesSeances(cartes, ids);
+    var cartes = reponsesDesCartes(), apres = Priorite.sansLesSeances(cartes, ids, jourDuJour());
     return apres === cartes ? {} : { cartes_semaine: apres };
   }
   // Ce que devient la priorité, dit AVANT que les séances changent. Vide : aucune ne court.

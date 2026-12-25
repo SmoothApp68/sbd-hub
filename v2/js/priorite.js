@@ -425,7 +425,8 @@
 
   // Les réponses des cartes, une fois ces séances réécrites entières par le coach (changement de format : `ids`) ou le programme refait (`ids` null : toutes). Leur journal
   // décrit des lignes qui n'y sont plus : « Arrêter » toucherait des séances neuves. Rend `cartes` telle quelle quand rien n'y change ; les « non » et les « tard » restent.
-  function sansLesSeances(cartes, ids) {
+  // `fin` : le jour où la dernière séance sort, plus aucune priorité ne court ; le point des 8 semaines recompte à partir de là.
+  function sansLesSeances(cartes, ids, jour) {
     var restent = function (ops) { return liste(ops).filter(function (o) { return ids !== null && ids.indexOf(o.r) < 0; }); };
     var e = reponse(cartes), c = (possede(cartes, CARTE_MUSCLES) && cartes[CARTE_MUSCLES]) || {}, sortie = Object.assign({}, cartes), change = false;
     if (e && e.r === 'oui' && restent(e.ops).length < liste(e.ops).length) { sortie[CARTE] = Object.assign({}, e, { ops: restent(e.ops) }); change = true; }
@@ -438,6 +439,8 @@
     });
     if (!change) return cartes;
     if (possede(cartes, CARTE_MUSCLES)) sortie[CARTE_MUSCLES] = muscles;
+    var reste = reponse(sortie), courent = Object.keys(muscles).some(function (z) { return liste(muscles[z].ops).length > 0; });
+    if (!courent && !(reste && reste.r === 'oui' && liste(reste.ops).length)) sortie[CARTE] = Object.assign({}, reste, { fin: jour });
     return sortie;
   }
 

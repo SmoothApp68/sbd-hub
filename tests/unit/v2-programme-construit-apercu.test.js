@@ -731,7 +731,7 @@ describe('les gestes : « Je n’en veux pas »', () => {
     expect(dite()).toBe(1);
     expect(b.journal.profil).toEqual([]);
     await b.vue().surCreer();
-    expect(b.journal.profil.map((x) => x.cartes_semaine)).toEqual([{ autre: 1, ta_priorite_muscles: {} }]);
+    expect(b.journal.profil.map((x) => x.cartes_semaine)).toEqual([{ autre: 1, ta_priorite: { fin: '2026-11-02' }, ta_priorite_muscles: {} }]);
     const sans = await ouvrir({ routines: [vieille], profil: { priorites: ['bras'] } });
     expect(sans.vue().voix.some((t) => /^Ta priorité reste cochée/.test(t))).toBe(false);
   });

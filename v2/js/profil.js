@@ -1418,7 +1418,7 @@
     username: 'Pseudo', bio: 'Bio', sexe: 'Sexe', taille_cm: 'Taille', date_naissance: 'Date de naissance',
     anciennete: 'Ancienneté', intention: 'Progresser ou carnet', rythme_progression: 'Ton rythme', phase: 'Ta phase',
     phase_depuis: 'Ta phase', lest_reponse: 'Lest', materiel: 'Matériel', seances_par_semaine: 'Séances par semaine',
-    duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Priorités', temps_reponse: 'Ton temps',
+    duree_seance_min: 'Durée d’une séance', objectif: 'But d’entraînement', priorites: 'Ta priorité', temps_reponse: 'Ton temps',
     historique_declare: 'Historique', programme_choix: 'Ton programme', zones_raides: 'Zones raides',
     exercices_ecartes: 'Exercices écartés', jeu_actif: 'Le jeu', compte_prive: 'Compte privé', ma_salle: 'Ma salle', reglages_exercices: 'Ton matériel par exercice',
     marche_reponses: 'Marche suivante', completer_refus: 'Ce qui manque à tes séances', assistant_accord_a: 'Demander au coach', cartes_semaine: 'Les cartes de ta semaine', objectifs_entretien: 'Objectifs en entretien', notes_exercices: 'Tes notes d’exercice', notes_ia_accord_a: 'Lire mes notes', notes_ia_question_a: 'Lire mes notes', coach_parler_accord_a: 'Parler au coach', winter_arc: 'Ton Winter Arc', bilan_corps: 'Ton corps dans le bilan', volume_programme: 'Ta façon de travailler', apercu_inconnus: 'Ce que voient les inconnus', format_semaine: 'Ton format de semaine', isolations_en_plus: 'Des exercices en plus', supersets: 'Enchaîner des exercices', figure_visee: 'Ta figure visée'
@@ -1829,7 +1829,7 @@
   // « Pas de priorité » (`[]`, une réponse), ou les libellés dans l'ordre choisi.
   function resumeDesPriorites(liste) {
     if (!Array.isArray(liste)) return null;
-    return liste.length ? liste.map(libelleDePriorite).join(', ') : 'Pas de priorité';
+    return liste.length ? liste.map(libelleDePriorite).join(', ') : 'Rien en particulier';
   }
 
   function memeListe(a, b) {
@@ -1995,8 +1995,10 @@
   // retirées : elles promettaient un effet absent) sont revenues avec leurs lecteurs
   // (60-2b) : voir `AIDE_OBJECTIF`, `AIDE_PRIORITES`, `optionsTemps`. `ouvrir(cle)` ouvre
   // la feuille de la ligne (`objectif`, `priorites`, `temps_reponse`) : le voile vit chez l'appelant.
-  function sectionBut(profil, ouvrir) {
-    var p = profil || {};
+  // `sousPriorite` (25/12/2026) : ce que l'app sait de la priorité choisie (« Tes séances n'ont pas changé »), ou `null`.
+  function sectionBut(profil, ouvrir, sousPriorite) {
+    var p = profil || {}, priorite = { libelle: 'Ta priorité', valeur: resumeDesPriorites(p.priorites), surChoix: function () { ouvrir('priorites'); } };
+    if (sousPriorite) priorite.sous = sousPriorite;
     return {
       titre: 'TON BUT',
       lignes: [
@@ -2005,8 +2007,7 @@
         // 225 — ce que j'entretiens en plus (1 à 3 séries dures par semaine, intensité gardée).
         { libelle: 'Objectifs en entretien', valeur: resumeDesEntretiens(p),
           surChoix: function () { ouvrir('entretien'); } },
-        { libelle: 'Priorités', valeur: resumeDesPriorites(p.priorites),
-          surChoix: function () { ouvrir('priorites'); } }
+        priorite
       ]
     };
   }
@@ -2070,7 +2071,7 @@
     return 'Jusqu’à ' + M.enLettres(ENTRETIEN_MAX) + ' objectifs en plus du principal. Ton programme suit ton but principal : je n’y ajoute pas de séries pour eux. Ils comptent dans certaines de mes propositions, comme les séries plus légères ou tes défis.';
   }
   var AIDE_PRIORITES = 'Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut ' +
-    'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche.';
+    'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche. Les tractions changent tes séances\u00a0: tu vois l’avant et l’après, puis tu décides.';
   var AIDE_TEMPS = {
     moins: 'Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.',
     varie: 'Quand ta routine dépasse ta durée visée, sa durée change de couleur dans Programme.'

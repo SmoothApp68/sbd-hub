@@ -39,6 +39,7 @@ describe('gros mouvement : rien ne change', () => {
     ['⚠️ dips triceps : épaule et coude', e(['triceps'], ['pectoraux', 'deltoide_anterieur'], [], 'aucun'), 'poly'],
     ['⚠️ rowing debout : épaule et coude', e(['deltoide_lateral', 'deltoide_posterieur', 'trapezes'], ['biceps'], ['avant_bras'], 'poulie'), 'poly'],
     ['⚠️ rowing oiseau : épaule et coude', e(['deltoide_posterieur'], ['haut_du_dos', 'trapezes', 'biceps']), 'poly'],
+    ['⚠️ poirier : l’avant de l’épaule porte tout le corps', e(['deltoide_anterieur', 'deltoide_lateral'], [], ['abdominaux', 'pectoraux', 'triceps', 'trapezes'], 'aucun'), 'poly'],
     ['développé épaules', e(['deltoide_anterieur'], ['deltoide_lateral', 'triceps'], [], 'machine'), 'poly']
   ])('%s', (_, x, famille) => expect(M.familleDeRepos(x)).toBe(famille));
 

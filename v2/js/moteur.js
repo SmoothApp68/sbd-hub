@@ -5781,9 +5781,10 @@
   // déplacé 176 secondaires vers les stabilisateurs sans changer le total d'aucun exercice : en les comptant,
   // aucun exercice ne change de classe ; sans eux, 26 passeraient de polyarticulaire à isolation.
   var MUSCLES_POLYARTICULAIRE = 3;
-  // 25/12/2026 — COMPTER LES MUSCLES NE DIT PAS SI LE GESTE EST GROS : l'oiseau et le face pull en listent trois, tous à l'épaule. Un gros mouvement engage un grand muscle ou plie deux
-  // articulations. Les articulations se lisent sur les muscles qui BOUGENT la charge (principaux et secondaires), jamais sur ceux qui tiennent la position.
-  var GRANDS_MUSCLES = ['pectoraux', 'grand_dorsal', 'quadriceps', 'ischio_jambiers', 'fessiers'];
+  // 25/12/2026 — COMPTER LES MUSCLES NE DIT PAS SI LE GESTE EST GROS : l'oiseau et le face pull en listent trois, tous à l'épaule. Un gros mouvement engage un muscle moteur de la
+  // poussée, du tirage ou des jambes, ou plie deux articulations. L'avant de l'épaule en est un : un poirier n'est pas une isolation. Les articulations se lisent sur les muscles qui
+  // BOUGENT la charge (principaux et secondaires), jamais sur ceux qui tiennent la position.
+  var GRANDS_MUSCLES = ['pectoraux', 'deltoide_anterieur', 'grand_dorsal', 'quadriceps', 'ischio_jambiers', 'fessiers'];
   var ARTICULATIONS_DES_MUSCLES = { pectoraux: ['epaule'], grand_dorsal: ['epaule'], haut_du_dos: ['epaule'], trapezes: ['epaule'], deltoide_anterieur: ['epaule'], deltoide_lateral: ['epaule'],
     deltoide_posterieur: ['epaule'], biceps: ['coude'], triceps: ['coude'], avant_bras: ['poignet'], quadriceps: ['genou'], ischio_jambiers: ['hanche', 'genou'], fessiers: ['hanche'],
     abducteurs: ['hanche'], adducteurs: ['hanche'], mollets: ['cheville'], abdominaux: ['tronc'], bas_du_dos: ['tronc'] };

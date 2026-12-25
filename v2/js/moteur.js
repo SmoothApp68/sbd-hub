@@ -909,11 +909,13 @@
     if (!lus.length) return null;
 
     lus.sort(function (a, b) { return a.instant - b.instant; });
-    // 25/12/2026 — UNE RECHERCHE SANS CHARGE TROUVÉE, AUX REPS HORS DE LA ZONE VISÉE, NE DIT PAS UNE HABITUDE (24 reps à 6 kg pour 10 visées : trop léger, pas « Séries longues ») : ni le
-    // format, ni la zone, ni ses bornes ne la lisent. Dans la zone visée, elle parle comme une autre. Seules séances connues, elles restent lues.
+    // 25/12/2026 — UNE RECHERCHE SANS CHARGE TROUVÉE, AUX REPS AU-DESSUS DE LA ZONE VISÉE, NE DIT PAS UNE HABITUDE (24 reps à 6 kg pour 10 visées : trop léger, pas « Séries longues ») : ni le
+    // format, ni la zone, ni ses bornes ne la lisent. Dans la zone visée ou dessous, elle parle comme une autre. Seules séances connues, elles restent lues.
     var parlent = lus.filter(function (x) {
       var q = x.seance.recherche;
-      return !q || q.trouvee || zoneDe(q.vise) === zoneDe(Modele().mediane(x.auPalier.map(function (y) { return nombre(y.reps); })));
+      if (!q || q.trouvee) return true;
+      var visee = zoneDe(q.vise);
+      return visee !== null && Modele().mediane(x.auPalier.map(function (y) { return nombre(y.reps); })) <= visee.haut;
     });
     if (parlent.length) lus = parlent;
     poserPlafonds(lus);

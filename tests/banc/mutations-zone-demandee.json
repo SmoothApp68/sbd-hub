@@ -32,8 +32,8 @@
  {
   "nom": "zd-recherche-dans-la-zone-ecartee",
   "fichier": "v2/js/moteur.js",
-  "ancien": "|| zoneDe(q.vise) === zoneDe(",
-  "nouveau": "|| false && zoneDe(",
+  "ancien": "return visee !== null && Modele().mediane(",
+  "nouveau": "return visee !== null && false && Modele().mediane(",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-la-zone-demandee-ce-jour-la.test.js"

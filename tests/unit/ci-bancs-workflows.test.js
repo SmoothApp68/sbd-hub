@@ -239,7 +239,7 @@ describe('une seule préparation des bancs', () => {
 });
 
 describe('un banc qui date ses séances passe par horloge.js', () => {
-  test.each(['tete-3plus1.js', 'cibles-44-48.js', 'pouls.js'])('%s', (f) => {
+  test.each(['tete-3plus1.js', 'cibles-44-48.js', 'pouls.js', 'inscription-ecran.js'])('%s', (f) => {
     const s = lire('tests/banc/' + f);
     expect(s).toMatch(/tests\/banc\/horloge\.js/);
     expect(s).toMatch(/Horloge\.scriptNavigateur\(Horloge\.DECALAGE\)/);
@@ -254,7 +254,7 @@ describe('un banc qui date ses séances passe par horloge.js', () => {
 });
 
 describe('un banc écrit est joué par tout.js', () => {
-  test.each(['feuilles-215.js', 'activites-225.js', 'pouls.js', 'partage.js', 'bilan-annee.js', 'film-annee.js', 'reprise-ecran.js'])('%s', (f) => {
+  test.each(['feuilles-215.js', 'activites-225.js', 'pouls.js', 'partage.js', 'bilan-annee.js', 'film-annee.js', 'reprise-ecran.js', 'inscription-ecran.js'])('%s', (f) => {
     expect(lire('tests/banc/tout.js')).toContain("'" + f + "'");
   });
 });

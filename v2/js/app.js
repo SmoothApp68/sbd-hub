@@ -24087,6 +24087,8 @@
       surGeste: gesteDInscription,
       surPasser: function () { continuerLesQuestions(true); }
     });
+    // Une question neuve s'ouvre en haut : elle héritait du défilement de celle d'avant. Une réponse touchée ne bouge rien.
+    if (q.montre !== q.ecran) { q.montre = q.ecran; poserLaPosition(0); }
   }
 
   function choisirDansQuestionnaire(cle, valeur) {

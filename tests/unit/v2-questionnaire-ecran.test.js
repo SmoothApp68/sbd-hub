@@ -76,7 +76,7 @@ function bac(options) {
     reponsesDesCartes: () => (ctx.profil && ctx.profil.cartes_semaine) || {},
     ajouterGarde: (g) => { journal.gardes.push(g); ctx.gardes = (ctx.gardes || []).concat([g]); },
     retirerGarde: (g) => { ctx.gardes = (ctx.gardes || []).filter((x) => x !== g); },
-    montrer: (nom) => { journal.montres.push(nom); },
+    montrer: (nom) => { journal.montres.push(nom); }, poserLaPosition: (px) => { (journal.positions = journal.positions || []).push(px); },
     $: (id) => ({ id }),
     allerA: (r) => { journal.adresses = (journal.adresses || []).concat([r]); }, Routeur: { RACINE: 'racine' }, rendreSemaine: () => { journal.accueil = (journal.accueil || 0) + 1; },
     texteErreur: String, minutesDesIsolations: () => null, importDuQuestionnaire: null, importHevy: null, importAGarder: () => false, importNeuf: () => ({ etape: 'choix' }),

@@ -2362,27 +2362,16 @@ const direLException = async (e) => {
   await calme('après l’ouverture du questionnaire');
   ok('[60-2a] un compte neuf voit le questionnaire dès le PREMIER démarrage, quand la ligne de profil arrive',
     JSON.stringify(await vue3()) === '["vue-questionnaire"]', JSON.stringify(await vue3()));
-  ok('[60-2a] …sur la première question (lot 5, n° 4 : plus de « Bienvenue »), sans barre d’onglets, avec ses deux sorties (« Plus tard », la barre)',
-    /Tu t’entraînes depuis combien de temps/.test(await txt3('#questionnaire-corps')) &&
+  ok('[60-2a] …sur la première question de l’essentiel, sans barre d’onglets, sans « Plus tard »',
+    /Tu viens pour quoi/.test(await txt3('#questionnaire-corps')) &&
     await page3.evaluate(() => document.getElementById('onglets').hidden &&
-      !!document.querySelector('#questionnaire-corps .q-plus-tard') &&
-      !!document.querySelector('#questionnaire-corps .q-prog')),
+      !document.querySelector('#questionnaire-corps .q-plus-tard') &&
+      !!document.querySelector('#questionnaire-corps .q-blocs')),
     (await txt3('#questionnaire-corps')).replace(/\s+/g, ' ').slice(0, 80));
   ok('[60-2a] la ligne a été créée avec `questionnaire_fait_le` à NULL — « jamais rempli » est un état de la ligne',
     !!base.profil && base.profil.questionnaire_fait_le === null, JSON.stringify(base.profil && base.profil.questionnaire_fait_le));
-  await page3.click('#questionnaire-corps .q-plus-tard');
-  await jusqua('« Plus tard » → Saisie', () => vueVisible(page3, 'vue-saisie'));
-  await calme('après « Plus tard »');
-  await rendu(page3);
-  ok('[60-2a] « Plus tard » mène à Saisie, et Saisie propose de le terminer — sans « Abandonner »',
-    JSON.stringify(await vue3()) === '["vue-saisie"]' &&
-    /Ton questionnaire n’est pas terminé\./.test(await txt3('#bandeau-questionnaire')) &&
-    await page3.evaluate(() => !!document.querySelector('#bandeau-questionnaire .principal') &&
-      !document.querySelector('#bandeau-questionnaire .discret')),
-    JSON.stringify(await vue3()) + ' · ' + (await txt3('#bandeau-questionnaire')).replace(/\s+/g, ' ').slice(0, 60));
-  // ⚠️ UNE FOIS PAR APPAREIL. Au démarrage suivant, le questionnaire ne se rouvre
-  // PAS de lui-même (le bandeau et la ligne du Profil restent) — un questionnaire
-  // qui reviendrait à chaque ouverture recréerait l'obstacle qu'on vient d'enlever.
+  // Un compte d'AVANT l'inscription en blocs (sans marque) : rien ne s'ouvre de soi-même, le bandeau reste.
+  base.profil.cartes_semaine = null;
   depuis3 = reseau.total;
   await page3.goto(BASE + '/', { waitUntil: 'networkidle' }).catch(() => {});
   await ecranPose(page3, 'compte neuf : / (second démarrage)', depuis3);
@@ -2391,6 +2380,15 @@ const direLException = async (e) => {
   await calme('second démarrage : rien ne s’ouvre');
   ok('[60-2a] …et il ne se rouvre pas de lui-même : l’app rouvre sur les séances',
     JSON.stringify(await vue3()) === '["vue-liste"]', JSON.stringify(await vue3()));
+  await page3.evaluate(() => document.querySelector('.onglet[data-vue="saisie"]').click());
+  await jusqua('Saisie', () => vueVisible(page3, 'vue-saisie'));
+  await calme('sur Saisie');
+  await rendu(page3);
+  ok('[60-2a] Saisie propose de le terminer — sans « Abandonner »',
+    /Ton questionnaire n’est pas terminé\./.test(await txt3('#bandeau-questionnaire')) &&
+    await page3.evaluate(() => !!document.querySelector('#bandeau-questionnaire .principal') &&
+      !document.querySelector('#bandeau-questionnaire .discret')),
+    (await txt3('#bandeau-questionnaire')).replace(/\s+/g, ' ').slice(0, 60));
   await allerProfil3();
 
   // ── TEST 6 — tous les champs « à renseigner » ────────────────────────────

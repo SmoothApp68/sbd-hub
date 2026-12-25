@@ -206,7 +206,7 @@ function bac(options) {
     chargerRoutines: () => Promise.resolve(),
     ajouterGarde: () => { journal.gardes++; },
     retirerGarde: () => {},
-    montrer: (nom) => { journal.ordre.push('montrer:' + nom); },
+    montrer: (nom) => { journal.ordre.push('montrer:' + nom); }, poserLaPosition: () => {},
     $: (id) => ({ id }),
     Rendu: {
       rendreFeuilleChoixMultiple: (c, v) => { ctx.__multi = v; journal.feuilles.push('multi'); },

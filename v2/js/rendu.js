@@ -11720,6 +11720,7 @@
       var entiere = t[0] && t[1] && t[2].length === 4;
       var deux = function (x) { return entiere && x.length === 1 ? '0' + x : x; };
       err.textContent = a.surSaisie(b.cle, t.join('') ? [t[2], deux(t[1]), deux(t[0])].join('-') : '') || '';
+      if (err.textContent && err.scrollIntoView) err.scrollIntoView({ block: 'nearest' });
     };
     champs.forEach(function (i, n) {
       i.addEventListener('input', function () {
@@ -11787,7 +11788,7 @@
 
   // Un bloc du questionnaire, posé dans `cible` (le corps de l'écran, ou le contenu d'une section repliée).
   function dessinerBlocDuQuestionnaire(cible, b, a) {
-    if (b.titre) cible.appendChild(el('div', 'q-sous-titre', b.titre));
+    if (b.titre && b.type !== 'carte') cible.appendChild(el('div', 'q-sous-titre', b.titre));   // une carte porte son titre en grand
     if (b.type === 'options') cible.appendChild(blocOptions(b, a));
     else if (b.type === 'puces') cible.appendChild(blocPuces(b, a));
     else if (b.type === 'champs') cible.appendChild(blocChamps(b, a));

@@ -58,7 +58,7 @@ describe('59-4 — tout navigateur de test passe par la garde réseau', () => {
 
   test('les bancs à navigateur sont bien vus, et passent par la garde', () => {
     const lanceurs = TOUS.filter((f) => f !== GARDE && f !== MOI && LANCE.test(lire(f))).sort();
-    expect(lanceurs).toEqual(['tests/banc/activites-225.js', 'tests/banc/bilan-annee.js', 'tests/banc/cibles-44-48.js', 'tests/banc/essais-guides.js', 'tests/banc/feuilles-215.js', 'tests/banc/film-annee.js', 'tests/banc/journal-mesure.js', 'tests/banc/mouvement.js', 'tests/banc/ouverture.js', 'tests/banc/partage.js', 'tests/banc/pouls.js', 'tests/banc/profil-creation.js', 'tests/banc/reprise-ecran.js', 'tests/banc/routines-ecran.js',
+    expect(lanceurs).toEqual(['tests/banc/activites-225.js', 'tests/banc/bilan-annee.js', 'tests/banc/cibles-44-48.js', 'tests/banc/essais-guides.js', 'tests/banc/feuilles-215.js', 'tests/banc/film-annee.js', 'tests/banc/inscription-ecran.js', 'tests/banc/journal-mesure.js', 'tests/banc/mouvement.js', 'tests/banc/ouverture.js', 'tests/banc/partage.js', 'tests/banc/pouls.js', 'tests/banc/profil-creation.js', 'tests/banc/reprise-ecran.js', 'tests/banc/routines-ecran.js',
       'tests/banc/seance-ecran.js', 'tests/banc/sw-navigation.js', 'tests/banc/tete-3plus1.js', 'tests/banc/vitesse.js', 'tests/unit/v2-vivant-progression-mise-en-page.test.js', 'v2-atelier/animations/outils/capturer.js', 'v2-atelier/outils/images-widget.js']);
     lanceurs.forEach((f) => expect([f, /Garde\.lancer\(chromium,/.test(lire(f))]).toEqual([f, true]));
   });

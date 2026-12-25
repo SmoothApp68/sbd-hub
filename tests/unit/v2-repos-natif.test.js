@@ -251,9 +251,15 @@ describe('le contrat avec l’enveloppe Android', () => {
     expect(lire('android/app/src/main/res/values/strings.xml')).toContain('/partage?enveloppe=' + version + '\\"');
   });
   test('repliée, Android cache les boutons : la carte dessine « Passer » elle-même, sauf là où il interdit un dessin', () => {
-    expect(repos).toMatch(/if \(!simple && !enHautPermis\(\)\) b\.setCustomContentView\(replie\(\)\)/);
+    expect(repos).toMatch(/if \(dessinee\) b\.setCustomContentView\(replie\(\)\)/);
     expect(repos).toMatch(/setOnClickPendingIntent\(R\.id\.repos_passer, versNous\(PASSER\)\)/);
     expect(lire('android/app/src/main/res/layout/repos_replie.xml')).toContain('@+id/repos_passer');
+  });
+  test('un seul décompte sur la carte dessinée : celui d’Android, à côté du nom, s’efface (vu en double sur un Honor, 25/12/2026)', () => {
+    const java = lire(JAVA + 'Repos.java');
+    expect(java).toMatch(/boolean dessinee = !simple && !enHautPermis\(\);/);
+    expect(java).toMatch(/\.setShowWhen\(!dessinee\)[^\n]*\n\s*\.setUsesChronometer\(!dessinee\)/);
+    expect(java).toMatch(/if \(dessinee\) b\.setCustomContentView/);
   });
   test('−15 d’abord, +15 ensuite : l’ordre que lit Repos.java', () => {
     expect(N.options({ fin: 1, muet: false }, 'x', 15).actions.map((a) => a.action)).toEqual(['moins', 'plus']);

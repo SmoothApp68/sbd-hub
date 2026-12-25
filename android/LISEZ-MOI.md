@@ -8,7 +8,8 @@ Une enveloppe (Trusted Web Activity) autour de https://trainbase.dev : elle ouvr
 - **Signer** : sur l'ordinateur d'Aurélien, avec sa clé d'importation. Ni la clé ni son mot de passe n'entrent dans le dépôt, dans
   un secret GitHub ou dans une conversation. Google signe ensuite l'app livrée avec sa propre clé (Play App Signing).
 - **Nouvelle version** : `versionCode` + 1 dans `app/build.gradle` à chaque fichier DÉPOSÉ. La 1.0.0 (`versionCode` 1) est la première déposée ; tout ce qui suit
-  est arrivé d'un coup avec la 1.3.0 (`versionCode` 3, déposée le 24/12/2026), puis la 1.3.1 (`versionCode` 4) pour le repos. Les 1.1.0 et 1.2.0 n'ont jamais été signées.
+  est arrivé d'un coup avec la 1.3.0 (`versionCode` 3, déposée le 24/12/2026), puis la 1.3.1 (`versionCode` 4) pour le repos. La 1.3.2 (`versionCode` 5)
+  attend d'autres changements : on ne dépose pas pour si peu. Les 1.1.0 et 1.2.0 n'ont jamais été signées.
 - **Barre d'adresse visible en haut de l'app ?** Le site ne reconnaît pas l'app : `https://trainbase.dev/.well-known/assetlinks.json`
   doit porter l'empreinte SHA-256 de la clé **de signature de l'app** (Play Console, page « Signature d'application »).
 

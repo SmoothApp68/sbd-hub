@@ -122,10 +122,11 @@ describe('le pont : hôtes permis (jamais l’adresse que l’appareil dit)', ()
 
 describe('push.js (le navigateur est passé)', () => {
   const sub = (endpoint) => ({ endpoint, toJSON: () => ({ endpoint, keys: { p256dh: 'P', auth: 'A' } }), unsubscribe: jest.fn(async () => true) });
+  const avecPret = (reg) => ({ ready: Promise.resolve(reg), getRegistration: async () => reg });
   const env = (perm, s) => ({
     Notification: { permission: perm, requestPermission: jest.fn(async () => 'granted') },
     PushManager: function () {},
-    serviceWorker: { ready: Promise.resolve({ pushManager: { getSubscription: async () => s || null, subscribe: jest.fn(async () => sub('https://fcm.googleapis.com/fcm/send/neuf')) } }) }
+    serviceWorker: avecPret({ pushManager: { getSubscription: async () => s || null, subscribe: jest.fn(async () => sub('https://fcm.googleapis.com/fcm/send/neuf')) } })
   });
   test('l’état : fermé sans clé, non géré, refusé, éteint, allumé', () => {
     expect(Push.etat(env('granted'), false, true)).toBe('ferme');
@@ -151,6 +152,12 @@ describe('push.js (le navigateur est passé)', () => {
     expect(await Push.desabonner(e)).toBe('https://fcm.googleapis.com/fcm/send/ancien');
     expect(s.unsubscribe).toHaveBeenCalled();
   });
+  test('sans service worker, la réponse vient tout de suite : « Quitter » n’attend pas', async () => {
+    const e = env('granted');
+    e.serviceWorker = { ready: new Promise(() => {}), getRegistration: async () => undefined };   // `ready` n'aboutit jamais
+    expect(await Push.abonnementActuel(e)).toBeNull();
+    expect(await Push.desabonner(e)).toBeNull();
+  }, 1000);
   test('la clé VAPID passe en octets, exactement ceux d’origine', () => {
     const octets = Array.from({ length: 65 }, (_, i) => (i * 7) % 256);
     expect(Array.from(Push.cleEnOctets(b64u(Buffer.from(octets))))).toEqual(octets);

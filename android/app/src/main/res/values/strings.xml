@@ -25,7 +25,7 @@
     <string name="canal_serie">Série à faire</string>
     <string name="canal_fin">Fin de repos</string>
     <string name="canal_montre">Montre pendant la séance</string>
-    <string name="montre_titre">Montre suivie pendant ta séance</string>
+    <string name="montre_titre">Montre suivie</string>
     <string name="montre_texte">Ton pouls reste sur ce téléphone.</string>
     <string name="canal_fin_muet">Fin de repos, sans son</string>
     <!-- Le widget (WidgetSeance.java). Des faits, jamais un compte de ce qui manque. -->

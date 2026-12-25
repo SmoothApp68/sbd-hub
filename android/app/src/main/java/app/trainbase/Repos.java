@@ -422,15 +422,16 @@ final class Repos {
 
     /** Le compte à rebours est dessiné par Android : aucune mise à jour chaque seconde (une montre vibrerait à chacune). */
     Notification decompte() {
+        boolean dessinee = !simple && !enHautPermis();
         Notification.Builder b = constructeur(CANAL_DECOMPTE)
                 .setContentTitle(contexte.getString(R.string.repos_en_cours))
                 .setContentText(texte)
                 .setContentIntent(ouvrir)
                 .setCategory(Notification.CATEGORY_STOPWATCH)
                 .setWhen(fin)
-                .setShowWhen(true)
-                .setUsesChronometer(true)
-                .setChronometerCountDown(true)
+                .setShowWhen(!dessinee)   // la carte dessinée a son propre décompte : celui d'Android, à côté du nom, le répéterait
+                .setUsesChronometer(!dessinee)
+                .setChronometerCountDown(!dessinee)
                 .setOnlyAlertOnce(true)
                 .setOngoing(true)
                 .addAction(bouton(MOINS, R.string.repos_moins))
@@ -441,7 +442,7 @@ final class Repos {
             enHaut.putBoolean(EN_HAUT_DE_L_ECRAN, true);
             b.addExtras(enHaut);
         }
-        if (!simple && !enHautPermis()) b.setCustomContentView(replie()).setCustomBigContentView(deplie()).setStyle(new Notification.DecoratedCustomViewStyle());
+        if (dessinee) b.setCustomContentView(replie()).setCustomBigContentView(deplie()).setStyle(new Notification.DecoratedCustomViewStyle());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();
     }

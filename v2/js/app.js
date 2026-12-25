@@ -772,9 +772,8 @@
   function comparaisonDeMontee(bloc) {
     var rep = reponsesDesCartes();
     if (!Moteur.blocEnMontee(bloc, rep)) return null;
-    var avant = (local.blocs || []).filter(function (b) { return b && b.id === bloc.precedent; })[0] || null, familles = {};
-    (bloc.exercices || []).forEach(function (slug) { familles[slug] = Plan.cleDePlancherDe(catalogueIndexe(), slug); });
-    return { avant: avant, avantEnMontee: Moteur.blocEnMontee(avant, rep), familles: familles };
+    var avant = (local.blocs || []).filter(function (b) { return b && b.id === bloc.precedent; })[0] || null;
+    return { avant: avant };
   }
 
   // 25/12/2026 (specs/deltas/2026-12-25-effort-sur-un-bloc.md) — LE CHOIX DE L'EFFORT D'UN BLOC. La question et ses mots viennent du moteur ; ici, les faits : qui, quel bloc, quelles

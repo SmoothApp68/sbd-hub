@@ -19,6 +19,7 @@ Plusieurs coachs de force le font, d'autres gardent le même effort. L'écran le
 | Effort pas noté : la réserve demandée est supposée si les reps sont faites ; 0 si elles manquent, ou si la séance n'avait jamais été demandée par le coach | `lectureDeLaMontee`, `referenceDeDepart` |
 | Bloc tenu jusqu'à la dernière semaine : un cran de plus au bloc suivant, au plus la valeur d'une rep (convention) | `referenceDeDepart` |
 | Une semaine sans l'exercice ne compte pas : la montée reprend où elle en était | `rangDansLaMontee` |
+| Un cran pèse trop (la semaine 1 ne serait pas plus facile à une rep près, ou la dernière pas plus lourde) : consigne ordinaire, et la question le dit | `monteePossible` |
 | Passent avant la montée : première fois, reprise longue, zéro et ses suites, retour d'un jour sans, départs. Lest, élastique et aide : consigne ordinaire | `ETATS_AVANT_LA_MONTEE`, `admetLaMontee` |
 
 **Figée avec la séance.** La consigne (`etat: 'montee'`) porte sa semaine et sa réserve (`fondement.montee`). Chaque appel de `reserveVisee` lit `Moteur.reserveDeLaMontee(consigne)` : changer
@@ -27,7 +28,7 @@ d'avis ne relit jamais une séance passée avec une autre visée. Aucune colonne
 **Après la montée** (`sansLesMontees`, dans `contratDe`) : seule la dernière semaine faite parle à la règle ordinaire. Les semaines faciles ne sont ni un recul, ni un plateau, ni un progrès.
 « Continuer » au lieu de la décharge : la semaine de plus est ordinaire.
 
-**Le bilan** (`comparerAuBlocDAvant`) : la dernière semaine contre la dernière du bloc d'avant, réserve comprise. Passer de 127,5 à 135 kg dans le bloc n'est pas dit comme un progrès. Le pari de
+**Le bilan** (`comparerAuBlocDAvant`) : la dernière semaine faite contre la dernière du bloc d'avant, réserve comprise (pas notée : celle que sa semaine demandait). Vaut aussi pour une montée arrêtée en route. Passer de 127,5 à 135 kg dans le bloc n'est pas dit comme un progrès. Le pari de
 programme lit le même bilan.
 
 **Qui** : Force, Les deux, Muscle (`effortAuFilDuBloc` de la fiche) ; jamais débutant, 65 ans et plus, Forme, Calisthénie, sans objectif, « Juste un carnet ».

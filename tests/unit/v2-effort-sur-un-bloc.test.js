@@ -116,9 +116,9 @@ describe('C — après la montée', () => {
 
 describe('D — le bilan du bloc', () => {
   const avant = bloc({ id: 'b0', statut: 'termine', debut: jour(-35) }), B = bloc({ precedent: 'b0' });
-  const t = (k, palier, niveau, reserve) => ({ date: J(k), palier, niveau, reserve });
+  const t = (k, palier, niveau, reserve, demandee) => ({ date: J(k), palier, niveau, reserve, demandee });
   const lire = (liste, montee) => { const b = M.bilanDuBloc(B, { dc: liste }, [], montee); return { b, carte: simple(M.carteFinDeBloc(B, b, { dc: 'Développé couché' }, null, null, 'force')) }; };
-  const M0 = { avant, avantEnMontee: false, familles: { dc: 'developpe_couche_barre' } };
+  const M0 = { avant };
   test('sa dernière semaine contre celle du bloc d’avant, jamais sa première contre sa dernière', () => {
     const { b, carte } = lire([t(-14, 132.5, 4, 1), t(0, 127.5, 4, 3), t(21, 135, 4, 1)], M0);
     expect(carte.entete).toBe('Dernière semaine, comparée à celle du bloc d’avant');
@@ -129,12 +129,49 @@ describe('D — le bilan du bloc', () => {
     expect(M.progresDuBilan(lire([t(-14, 132.5, 4, 3), t(21, 135, 4, 1)], M0).b)).toBe(0);
   });
   test('sans bloc d’avant : la dernière semaine seule, aucun progrès annoncé', () => {
-    const { b, carte } = lire([t(0, 127.5, 4, 3), t(21, 135, 4, null)], { avant: null, avantEnMontee: false, familles: {} });
+    const { b, carte } = lire([t(0, 127.5, 4, 3), t(21, 135, 4, null)], { avant: null });
     expect([carte.entete, carte.lignes[0].valeur, carte.lignes[0].avant, carte.tenues, M.progresDuBilan(b)]).toEqual(['Dernière semaine', '135 kg × 4', null, null, 0]);
   });
   test('un bloc ordinaire : la carte d’avant', () => {
     const { b, carte } = lire([t(0, 130, 4), t(21, 135, 4)], null);
     expect([carte.entete, carte.lignes[0].valeur, M.progresDuBilan(b)]).toEqual(['Pendant ce bloc', '130 kg × 4 → 135 kg × 4', 1]);
+  });
+});
+
+describe('D bis — les cas du contradicteur (25/12/2026)', () => {
+  const lignes = (blocs, reponses, g, k) => M.bilanDuBloc(blocs[blocs.length - 1], { dc: M.chargesDeTravailDe(g, {}, options(k, blocs, reponses)) }, [], { avant: blocs.length > 1 ? blocs[0] : null });
+  test('une montée arrêtée en route n’annonce pas un progrès depuis sa première semaine', () => {
+    const rep = { effort_b1: { r: 'monter', le: jour(0), arret: jour(16) } }, B = bloc({ precedent: 'b0' }), avant = bloc({ id: 'b0', statut: 'termine', debut: jour(-28), semaines: 4, decharge: false });
+    const g = DEPART.concat([se(0, 127.5, 4, 3), se(7, 130, 4, 2), se(14, 130, 4, 2), se(21, 130, 5, 1)]);
+    expect(M.blocEnMontee(B, rep)).toBe(true);
+    expect(M.progresDuBilan(lignes([avant, B], rep, g, 35))).toBe(0);
+  });
+  test('dernière semaine manquée : sa réserve est celle de sa semaine, le progrès se voit', () => {
+    const un = faire(DEPART, 0, [B1], false).g, g = un.concat([se(35, 130, 4), se(42, 132.5, 4), se(49, 132.5, 4)]);
+    expect(M.progresDuBilan(lignes([B1_FINI, bloc({ id: 'b2', debut: jour(35), precedent: 'b1', statut: 'termine' })], MONTER, g, 70))).toBe(1);
+  });
+  test('le soulevé : la semaine d’après ne promet jamais moins que son plancher', () => {
+    const c = consigne([se(-7, 165, 5, 1), se(0, 155, 4, 3), se(7, 160, 4, 2)], 14, [B1], MONTER, { o: { famille: 'souleve_de_terre_barre' } });
+    expect([c.fondement.montee.suivante, c.fondement.montee.derniere]).toEqual([2, 2]);
+  });
+  test('un cran trop lourd pour monter (haltères de 20 kg) : la consigne ordinaire, et la question le dit', () => {
+    const o = { o: { equipement: 'halteres', famille: null } }, g = [se(-14, 18, 5, 1), se(-7, 20, 5, 1)];
+    expect(consigne(g, 0, [B1], MONTER, o).etat).not.toBe('montee');
+    const charges = M.chargesDeLaMontee(g, {}, J(0), options(0, [], {}, o), { zone: 'lourd', semaines: 5, decharge: true });
+    expect(charges).toEqual([]);
+    const x = { choix: 'garder', bloc: { zone: 'lourd', semaines: 5, decharge: true } };
+    expect(M.questionDEffort(Object.assign({ exercices: [{ nom: 'Haltères', charges }] }, x))).toBeNull();
+    expect(simple(M.questionDEffort(Object.assign({ exercices: [{ nom: 'Haltères', charges }, { nom: 'Couché', charges: null }] }, x))).options[1].detail).toMatch(/rien ne change : Haltères\.$/);
+  });
+  test('la phrase suit la charge : elle ne dit pas « monte » quand la charge baisse', () => {
+    const c = consigne(DEPART.concat([se(0, 127.5, 4, 0), se(7, 127.5, 4, 0)]), 14), dite = simple(M.phraseDeLaMontee(c));
+    expect(c.ligne.charge).toBeLessThan(127.5);
+    expect(dite).toMatch(/^La dernière fois t’a coûté plus que prévu : je baisse/);
+  });
+  test('la zone change d’un bloc à l’autre : la montée repart du même max, sur les reps de la nouvelle zone', () => {
+    const c = consigne(faire(DEPART, 0, [B1], true).g, 35, [B1_FINI, bloc({ id: 'b2', debut: jour(35), zone: 'mix' })], MONTER, { o: { correction: 'mix' } });
+    expect([c.etat, c.ligne.vise]).toEqual(['montee', 7]);
+    expect(c.ligne.charge).toBeLessThan(127.5);
   });
 });
 

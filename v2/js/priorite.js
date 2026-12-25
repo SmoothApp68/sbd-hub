@@ -109,14 +109,17 @@
   }
 
   function serie(reps) { return Routines().enSaisie({ type_serie: 'travail', reps_visees: reps }); }
-  function ligneNeuve(slug, reps, repos) {
-    return { exercise_slug: slug, series: reps.map(serie), repos_cible_s: repos || null, groupe_superset: null, note: null, zone: null };
+  // Sans repos repris d'un exercice remplacé : le repos conseillé, celui de toute routine créée (sinon aucun minuteur en séance).
+  function ligneNeuve(slug, reps, repos, fiche) {
+    var c = fiche || {};
+    return { exercise_slug: slug, series: reps.map(serie), repos_cible_s: repos || Routines().reposParDefaut({ prim: liste(c.muscles_primaires), sec: liste(c.muscles_secondaires), stab: liste(c.muscles_stabilisateurs), equipement: c.equipement },
+        reps.map(function (r) { return { type_serie: 'travail', reps_visees: r }; })), groupe_superset: null, note: null, zone: null };
   }
   function autant(n, reps) { return Array.from({ length: n }, function () { return reps; }); }
   // Une ligne telle qu'on la rendra : sans identifiant (la base en donne un neuf), sans champ vide (l'état reste petit).
   function sansVide(o) {
     var out = {};
-    Object.keys(o).forEach(function (c) { if (c !== 'id' && c !== 'routine_id' && c !== 'rang' && c !== 'series' && o[c] !== null && o[c] !== undefined) out[c] = o[c]; });
+    Object.keys(o).forEach(function (c) { if (c !== 'id' && c !== 'routine_id' && c !== 'rang' && c !== 'series' && c !== 'routine_sets' && o[c] !== null && o[c] !== undefined) out[c] = o[c]; });
     return out;
   }
   function garder(e) { return Object.assign(sansVide(e), { series: liste(e.series).map(sansVide) }); }
@@ -152,13 +155,13 @@
       ex.forEach(function (e, i) { if (iV < 0 && e.exercise_slug !== NEGATIVE && !estLeste(e.exercise_slug, cat) && tireALaVerticale(e.exercise_slug, cat)) iV = i; });
       if (rec.aide && iV >= 0) {
         var v = retirer(iV);
-        ex.splice(iV, 0, Object.assign(ligneNeuve(rec.aide, autant(Math.max(SERIES, deTravail(v).length), REPS_AIDE), v.repos_cible_s), { groupe_superset: v.groupe_superset }));   // l'aide garde le superset de l'exercice qu'elle remplace
+        ex.splice(iV, 0, Object.assign(ligneNeuve(rec.aide, autant(Math.max(SERIES, deTravail(v).length), REPS_AIDE), v.repos_cible_s, cat[rec.aide]), { groupe_superset: v.groupe_superset }));   // l'aide garde le superset de l'exercice qu'elle remplace
         op.plus.push(rec.aide);
       } else if (rec.aide && (principale || avantT !== null || !rec.entieres)) {
-        aPoser.push(ligneNeuve(rec.aide, autant(Math.max(SERIES, avantT || 0), REPS_AIDE), null));
+        aPoser.push(ligneNeuve(rec.aide, autant(Math.max(SERIES, avantT || 0), REPS_AIDE), null, cat[rec.aide]));
       }
     }
-    if (rec.descentes && (derniere || !rec.aide) && indexDe(ex, NEGATIVE) < 0) aPoser.push(ligneNeuve(NEGATIVE, autant(DESCENTES.series, DESCENTES.reps), null));
+    if (rec.descentes && (derniere || !rec.aide) && indexDe(ex, NEGATIVE) < 0) aPoser.push(ligneNeuve(NEGATIVE, autant(DESCENTES.series, DESCENTES.reps), null, cat[NEGATIVE]));
     if (rec.entieres) aPoser.unshift(ligneNeuve(TRACTIONS, rec.entieres, REPOS_S));
     // En premier ; en but Force ou Force et muscle, juste après la barre lourde qui ouvre la séance. Un échauffement écrit en tête reste devant.
     var debut = 0;
@@ -290,7 +293,7 @@
   }
 
   // ── L'état ───────────────────────────────────────────────────────────────
-  // `cartes_semaine.ta_priorite` : `{ r: 'oui', cle, le, n, ops }` ou `{ r: 'tard', le }`. Le chemin est en service tant que la priorité est cochée et qu'une séance changée est
+  // `cartes_semaine.ta_priorite` : `{ r: 'oui', cle, le, n, ops, cedees: [priorités dont les tractions ont pris la place] }` ou `{ r: 'tard', le }`. Le chemin est en service tant que la priorité est cochée et qu'une séance changée est
   // encore dans le programme : un programme refait l'arrête de lui-même, sans écrire.
   function reponse(cartes) { return possede(cartes, CARTE) && cartes[CARTE] ? cartes[CARTE] : null; }
   function enCours(cartes, priorites, routines) {

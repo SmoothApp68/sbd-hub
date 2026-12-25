@@ -3239,14 +3239,14 @@
       vue.aide = Priorite.phraseDuTemps({ nombre: c.seances.length, fois: c.fois, avant: max(function (x) { return x.rt.exercices; }), apres: max(function (x) { return x.voulues; }),
         declaree: Moteur.dureeARemplir(profil && profil.duree_seance_min, profil && profil.intention), coupees: c.seances.some(function (s) { return s.op.moins.length > 0; }) });
       vue.inchangees = prog.filter(function (r) { return !c.seances.some(function (s) { return s.routine_id === r.id; }); }).map(function (r) { return r.nom; });
-      if (places.perdues.length) vue.note = Modele.enumerer(places.perdues.map(Profil.libelleDePriorite)) + ' n’est plus en priorité\u00a0: deux au plus.';
+      if (places.perdues.length) vue.note = Modele.enumerer(places.perdues.map(Profil.libelleDePriorite)) + (places.perdues.length > 1 ? ' ne sont plus' : ' n’est plus') + ' en priorité\u00a0: deux au plus.';
       vue.oui = c.seances.length > 1 ? 'Changer ces séances' : 'Changer cette séance';
       vue.surOui = function () {
         fermerVoile();
         var champs = { priorites: places.liste };
         if (!vu) champs.depart_calisthenie = Profil.departCalisthenieValide(Object.assign({}, profil && profil.depart_calisthenie, { tractions: n, le: jourDuJour() }));
         ecrireLaPriorite(champs, { r: 'oui', cle: Priorite.TRACTIONS, le: e ? e.le : jourDuJour(), n: vu ? meilleurDeTractions() : n,
-          ops: (e ? e.ops : []).concat(c.seances.map(function (s) { return s.op; })) }, touchees,
+          cedees: e ? e.cedees : places.perdues, ops: (e ? e.ops : []).concat(c.seances.map(function (s) { return s.op; })) }, touchees,
           'Fait\u00a0: tractions en priorité dans ' + Modele.enumerer(touchees.map(function (x) { return '«\u00a0' + x.rt.nom + '\u00a0»'; })) + '.');
       };
     } else if (!c.attend) vue.aide = 'Tes séances sont déjà comme le coach les ferait pour tes tractions.';
@@ -3289,13 +3289,16 @@
       return ouvrirVoile($('feuille-seance'));
     }
     var v = Priorite.retours(Routines.enService(routines), e.ops), reste = liste || Profil.prioritesDe(profil).filter(function (c) { return c !== Priorite.TRACTIONS; });
+    // La priorité que les tractions avaient prise revient avec les séances, s'il reste une place.
+    var revient = liste ? [] : (e.cedees || []).filter(function (c) { return reste.indexOf(c) < 0; }).slice(0, Math.max(0, Profil.PRIORITES_MAX - reste.length));
     Rendu.rendreFeuilleDePriorite($('feuille-contenu'), {
       titre: 'Arrêter les tractions en priorité',
       aide: v.length ? 'Tes exercices d’avant reviennent. Ce que tu as changé toi-même reste.' : 'Tes séances ont changé depuis\u00a0: elles restent comme elles sont.',
       seances: lignesDesSeances(v), non: 'Continuer', surNon: fermerVoile, oui: 'Arrêter',
+      note: revient.length ? Modele.enumerer(revient.map(Profil.libelleDePriorite)) + (revient.length > 1 ? ' reviennent' : ' revient') + ' en priorité.' : null,
       surOui: function () {
         fermerVoile();
-        ecrireLaPriorite({ priorites: reste }, { r: 'tard', le: jourDuJour() }, ecrituresDe(v), 'Fait\u00a0: les tractions ne sont plus ta priorité.');
+        ecrireLaPriorite({ priorites: reste.concat(revient) }, { r: 'tard', le: jourDuJour() }, ecrituresDe(v), 'Fait\u00a0: les tractions ne sont plus ta priorité.');
       }
     });
     if (voileOuvert !== $('feuille-seance')) ouvrirVoile($('feuille-seance'));

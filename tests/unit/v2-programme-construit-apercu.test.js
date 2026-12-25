@@ -384,7 +384,8 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
-  'creerLeProgramme', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus'];
+  'creerLeProgramme', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
+  'reponsesDesCartes', 'cartesSansLeJournal', 'phraseDeLaPrioriteRefaite', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
 
 function bac(options) {
   const o = options || {};
@@ -406,7 +407,7 @@ function bac(options) {
     priorites: null, zones_a_menager: null, exercices_ecartes: null, temps_reponse: null, duree_seance_min: null,
     intention: 'progresser' }, o.profil || {});
   const ctx = {
-    Routines, Modele, Moteur, Profil, Plan: require('../../v2/js/plan.js'), Construction, Generateur: o.generateur || GENERATEUR_D_AVANT, Donnees, Deraille,
+    Priorite: require('../../v2/js/priorite.js'), Routines, Modele, Moteur, Profil, Plan: require('../../v2/js/plan.js'), Construction, Generateur: o.generateur || GENERATEUR_D_AVANT, Donnees, Deraille,
     Seance: o.freres ? { freresProposes: () => o.freres.map((f) => Object.assign({ deja_dans_la_seance: false }, f)), foisChoisi: () => 0, phraseDeLHabitude: () => null } : { freresProposes: () => [], foisChoisi: () => 0, phraseDeLHabitude: () => null },
     Rendu: {
       rendreApercuProgramme: (c, v) => { journal.feuilles.push(v); ctx.__vue = v; },
@@ -721,6 +722,18 @@ describe('les gestes : « Je n’en veux pas »', () => {
     expect(c.ctx.construit).toBeNull();
     expect(c.journal.profil).toEqual([]);
     expect(c.appel('ecartesALEcran()')).toEqual([]);
+  });
+
+  test('⚠️ DISCRIMINANT (R130-5) — refait pendant une priorité : l’aperçu le dit avant, la première séance créée vide le journal, une fois', async () => {
+    const vieille = { id: 'v1', nom: 'Haut A', dossier: 'Mon ancien programme', rang: 0, exercices: [{ exercise_slug: 'curl_biceps_haltere' }] };
+    const b = await ouvrir({ routines: [vieille], profil: { priorites: ['bras'], cartes_semaine: { autre: 1, ta_priorite_muscles: { bras: { le: 'j', n: 6, ops: [{ r: 'v1' }] } } } } });
+    const dite = () => b.vue().voix.filter((t) => /^Ta priorité reste cochée/.test(t)).length;
+    expect(dite()).toBe(1);
+    expect(b.journal.profil).toEqual([]);
+    await b.vue().surCreer();
+    expect(b.journal.profil.map((x) => x.cartes_semaine)).toEqual([{ autre: 1, ta_priorite_muscles: {} }]);
+    const sans = await ouvrir({ routines: [vieille], profil: { priorites: ['bras'] } });
+    expect(sans.vue().voix.some((t) => /^Ta priorité reste cochée/.test(t))).toBe(false);
   });
 
   test('⚠️ DISCRIMINANT (PRO-N2) — une création coupée en route : les refus dits entre les deux essais s’écrivent à la reprise', async () => {

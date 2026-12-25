@@ -13,8 +13,8 @@
  {
   "nom": "233-repos-reel-interruption",
   "fichier": "v2/js/moteur.js",
-  "ancien": "      if (d > 0 && d <= reposReelMax()) ecarts.push(d);",
-  "nouveau": "      if (d > 0) ecarts.push(d);",
+  "ancien": "      if (d >= REPOS_REEL_MIN_S && d <= reposReelMax()) ecarts.push(d);",
+  "nouveau": "      if (d >= REPOS_REEL_MIN_S) ecarts.push(d);",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-repos-reel-233.test.js"

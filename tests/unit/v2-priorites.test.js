@@ -7,7 +7,7 @@
 //   · un MUSCLE prioritaire (sa zone est dans `profiles.priorites`) a de la place
 //     pour la série de plus jusqu'à son PLUS HAUT volume (`max`), pas jusqu'au
 //     troisième quartile — jamais au-delà de ce qu'il a déjà fait ;
-//   · la carte le dit : « Tes pectoraux sont ta priorité : … » ;
+//   · la carte est la même (25/12/2026 : elle dit ce que la série devient, plus la raison de la place) ;
 //   · en sèche, rien ne change ; les priorités sont gelées avec la phase.
 //
 // ⚠️ Les deux cas de l'énoncé (A et B) sont rejoués de bout en bout : des volumes
@@ -126,50 +126,9 @@ describe('§14.6 — la place pour un exercice, muscles prioritaires comprise', 
     expect(M.placePourExercice(v, ['pectoraux', 'triceps'], ['pectoraux', 'triceps'])).toBe(true);
   });
 
-  test('`musclesParPriorite` : seulement ceux dont la place ne vient QUE de la priorité', () => {
-    const v = { pectoraux: sousMax, triceps: normale };
-    expect(M.musclesParPriorite(v, ['pectoraux', 'triceps'], ['pectoraux'])).toEqual(['pectoraux']);
-    expect(M.musclesParPriorite(v, ['pectoraux', 'triceps'], ['triceps'])).toEqual([]);   // le triceps avait déjà sa place… mais pas les pecs
-    expect(M.musclesParPriorite({ pectoraux: normale }, ['pectoraux'], ['pectoraux'])).toEqual([]);
-    expect(M.musclesParPriorite({ pectoraux: sousMax }, ['pectoraux'], [])).toEqual([]);
-  });
 });
 
-// ── 3. La phrase de la carte ────────────────────────────────────────────────
-const muscles = (cles) => cles.map((c) => ({ cle: c, libelle: Sm.libelleMuscle(c) }));
 const MEILLEUR = { palier: 27, niveau: 12 };
-
-describe('§14.7 — la phrase de la priorité', () => {
-  // 179 (C-F8) — sans le nombre de séries de la routine, la phrase ne chiffre rien ; avec, elle calcule 1/n.
-  const base = 'Sur cet exercice, une série de plus aide souvent : du travail en plus. ';
-  test('sans priorité : la phrase d’avant, inchangée', () => {
-    expect(M.carteSerieDePlus(MEILLEUR, 4, true, muscles(['pectoraux'])).detail)
-      .toBe(base + 'Tes pectoraux restent sous leur volume habituel.');
-    expect(M.carteSerieDePlus(MEILLEUR, 4, true, muscles(['pectoraux']), []).detail)
-      .toBe(base + 'Tes pectoraux restent sous leur volume habituel.');
-  });
-  test('un muscle au pluriel : « Tes pectoraux sont ta priorité »', () => {
-    expect(M.carteSerieDePlus(MEILLEUR, 4, true, muscles(['pectoraux']), muscles(['pectoraux'])).detail)
-      .toBe(base + 'Tes pectoraux sont ta priorité : je te laisse aller jusqu\'à ton plus haut volume.');
-  });
-  test('un muscle au singulier : « Ton grand dorsal est ta priorité »', () => {
-    expect(M.carteSerieDePlus(MEILLEUR, 4, true, muscles(['grand_dorsal']), muscles(['grand_dorsal'])).detail)
-      .toBe(base + 'Ton grand dorsal est ta priorité : je te laisse aller jusqu\'à ton plus haut volume.');
-  });
-  test('plusieurs muscles prioritaires : « sont tes priorités »', () => {
-    expect(M.carteSerieDePlus(MEILLEUR, 4, true, muscles(['biceps', 'grand_dorsal']), muscles(['biceps', 'grand_dorsal'])).detail)
-      .toBe(base + 'Tes biceps et ton grand dorsal sont tes priorités : je te laisse aller jusqu\'à ton plus haut volume.');
-  });
-  test('seuls les muscles dont la place vient de la priorité sont nommés', () => {
-    expect(M.carteSerieDePlus(MEILLEUR, 4, true, muscles(['biceps', 'grand_dorsal']), muscles(['grand_dorsal'])).detail)
-      .toBe(base + 'Ton grand dorsal est ta priorité : je te laisse aller jusqu\'à ton plus haut volume.');
-  });
-  test('le reste de la carte ne bouge pas (phrase, boutons, gris)', () => {
-    const a = M.carteSerieDePlus(MEILLEUR, 4, true, muscles(['pectoraux']));
-    const b = M.carteSerieDePlus(MEILLEUR, 4, true, muscles(['pectoraux']), muscles(['pectoraux']));
-    expect(Object.assign({}, b, { detail: a.detail })).toEqual(a);
-  });
-});
 
 // ── 4. Le plan : les cas A et B de bout en bout ─────────────────────────────
 const C = { etat: 'progression', zone: 'volume', palier: 27, niveau: 12, n: 3,
@@ -191,10 +150,8 @@ function decor(o) {
   if (opt.priorites !== undefined) e.priorites = opt.priorites;
   return { e, p: T.planDeSeance(e) };
 }
-const PRIORITE = 'Sur cet exercice, une série de plus aide souvent : environ 33 % de travail en plus. ' +
-  'Tes pectoraux sont ta priorité : je te laisse aller jusqu\'à ton plus haut volume.';
-const NORMALE = 'Sur cet exercice, une série de plus aide souvent : environ 33 % de travail en plus. ' +
-  'Tes pectoraux restent sous leur volume habituel.';
+// 25/12/2026 — la carte dit ce que la série devient et le temps qu'elle prend ; la priorité donne la place, elle n'écrit plus de phrase.
+const DETAIL = 'Je la garde si tes reps montent, je la retire sinon. Environ 3 min de plus.';
 
 describe('§14.6, §14.7 — le plan, cas A (entre le troisième quartile et le plus haut volume)', () => {
   const volume = () => ({ pectoraux: M.placeDeVolume(suite(CAS_A)) });
@@ -208,12 +165,12 @@ describe('§14.6, §14.7 — le plan, cas A (entre le troisième quartile et le 
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
 
-  test('⚠️ DISCRIMINANT — pectoraux prioritaires (zone « poitrine ») : de la place, et la phrase de la priorité', () => {
+  test('⚠️ DISCRIMINANT — pectoraux prioritaires (zone « poitrine ») : de la place et la carte', () => {
     const { e, p } = decor({ volume: volume(), priorites: ['poitrine'] });
     const x = p.exercices[0];
     expect(x.placeSerieDePlus).toBe(true);
     expect(x.escalier.marche).toBe('serie_de_plus');
-    expect(x.escalier.carte.detail).toBe(PRIORITE);
+    expect(x.escalier.carte.detail).toBe(DETAIL);
     expect([x.escalier.carte.oui, x.escalier.carte.non]).toEqual(['Ajouter une série', 'Non merci']);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
@@ -233,7 +190,7 @@ describe('§14.6, §14.7 — le plan, cas A (entre le troisième quartile et le 
     const normal = { pectoraux: { place: true, moyenne: 8, seuil: 10, max: 14, fenetres: 12 } };
     [[], ['poitrine']].forEach((priorites) => {
       const { e, p } = decor({ volume: normal, priorites });
-      expect(p.exercices[0].escalier.carte.detail).toBe(NORMALE);
+      expect(p.exercices[0].escalier.carte.detail).toBe(DETAIL);
       expect(T.verifierPlan(p, e).erreurs).toEqual([]);
     });
   });
@@ -265,21 +222,17 @@ describe('§14.6 — un exercice à deux muscles primaires', () => {
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
 
-  test('biceps de place normale : la carte ne nomme que le muscle qui n’a de place que par sa priorité', () => {
+  test('biceps de place normale, pectoraux de place par leur priorité : la carte', () => {
     const { e, p } = decor({ catalogue: CAT2, volume: { pectoraux: sousMax, biceps: normale }, priorites: ['poitrine'] });
     const x = p.exercices[0];
     expect(x.placeSerieDePlus).toBe(true);
-    expect(x.escalier.carte.detail).toBe(
-      'Sur cet exercice, une série de plus aide souvent : environ 33 % de travail en plus. ' +
-      'Tes pectoraux sont ta priorité : je te laisse aller jusqu\'à ton plus haut volume.');
+    expect(x.escalier.carte.detail).toBe(DETAIL);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
 
-  test('les deux muscles prioritaires par `max` : « sont tes priorités »', () => {
+  test('les deux muscles prioritaires par `max` : la carte aussi', () => {
     const { p } = decor({ catalogue: CAT2, volume: { pectoraux: sousMax, biceps: sousMax }, priorites: ['poitrine', 'bras'] });
-    expect(p.exercices[0].escalier.carte.detail).toBe(
-      'Sur cet exercice, une série de plus aide souvent : environ 33 % de travail en plus. ' +
-      'Tes pectoraux et tes biceps sont tes priorités : je te laisse aller jusqu\'à ton plus haut volume.');
+    expect(p.exercices[0].escalier.carte.detail).toBe(DETAIL);
   });
 });
 

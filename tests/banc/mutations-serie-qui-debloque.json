@@ -1,0 +1,26 @@
+[
+ {
+  "nom": "serie-qui-debloque-part-au-premier-progres",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "        etat = VIE_GARDEE;\n",
+  "nouveau": "        return finie('tour', x);\n",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-serie-qui-debloque.test.js"]
+ },
+ {
+  "nom": "serie-qui-debloque-une-baisse-vaut-un-progres",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "      if (x.baisse === true) return finie('baisse', x);\n",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-serie-qui-debloque.test.js"]
+ },
+ {
+  "nom": "serie-qui-debloque-deux-par-muscle",
+  "fichier": "v2/js/plan.js",
+  "ancien": "placeDeLExercice(e, slug, phase) === true && !muscleReserve(e, slug, reserves));",
+  "nouveau": "placeDeLExercice(e, slug, phase) === true);",
+  "banc": "aucun",
+  "unitaires": ["tests/unit/v2-serie-qui-debloque.test.js"]
+ }
+]

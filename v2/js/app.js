@@ -10689,23 +10689,27 @@
   // l'appareil. Une entrée par (séance, exercice). La date est celle de la
   // séance (`local.seances`, ou la séance ouverte).
   function compteursDesParis() {
-    var debutDe = {};
-    (local.seances || []).forEach(function (s) { if (s && s.id) debutDe[s.id] = s.debut; });
-    if (seance && seance.id) debutDe[seance.id] = seance.debut;
+    // 25/12/2026 — chaque entrée porte aussi la zone demandée, le seuil de ce jour-là (absent = le plancher) et la routine : la vie d'un essai du coach les lit.
+    var debutDe = {}, routineDe = {}, legeres = periodesAllegees();
+    (local.seances || []).concat(seance ? [seance] : []).forEach(function (s) {
+      if (s && s.id) { debutDe[s.id] = s.debut; routineDe[s.id] = s.routine_id || null; }
+    });
     var vus = {}, sortie = [];
-    var ajouter = function (slug, sid, c) {
-      if (!slug || !sid || typeof c !== 'number' || !debutDe[sid] || vus[sid + '|' + slug]) return;
+    var entier = function (v) { var n = typeof v === 'string' ? Number(v) : v; return typeof n === 'number' && isFinite(n) ? n : null; };
+    var ajouter = function (slug, sid, c, zone, pas, baisse) {
+      if (!slug || !sid || c === null || !debutDe[sid] || vus[sid + '|' + slug]) return;
       vus[sid + '|' + slug] = true;
-      sortie.push({ exercice: slug, seance: sid, compteur: c, debut: debutDe[sid],
-                    jour: Moteur.jourCivil(debutDe[sid]) });
+      var jour = Moteur.jourCivil(debutDe[sid]);
+      sortie.push({ exercice: slug, seance: sid, compteur: c, debut: debutDe[sid], jour: jour,
+                    zone: zone || null, pas: entier(pas) || Moteur.PAS_ESCALIER, routine: routineDe[sid], baisse: baisse === true,
+                    legere: legeres.some(function (p) { return jour >= p.debut && jour <= p.fin; }) });
     };
     (local.predictions || []).forEach(function (l) {
       if (!l || l.module === Moteur.MODULE_ESCALIER || !l.fondement) return;
-      ajouter(l.exercise_slug, l.fondement.seance, l.fondement.compteur);
+      ajouter(l.exercise_slug, l.fondement.seance, entier(l.fondement.compteur), l.fondement.zone, l.fondement.pas, l.fondement.baisse);
     });
     (local.parisLegers || []).forEach(function (l) {
-      var c = l && typeof l.compteur === 'string' ? Number(l.compteur) : l && l.compteur;
-      ajouter(l && l.exercise_slug, l && l.session_id, typeof c === 'number' && isFinite(c) ? c : null);
+      if (l) ajouter(l.exercise_slug, l.session_id, entier(l.compteur), l.zone, l.pas, l.baisse);
     });
     return sortie;
   }
@@ -10715,8 +10719,42 @@
   // §14.7 (49-U17) — les périodes de série de plus d'un exercice, lues dans les
   // paris de l'escalier et les compteurs figés : `[{ debut, fin, n }]`.
   function periodesSerieDePlusDe(slug) {
-    var p = Moteur.periodesSerieDePlus(Moteur.marchesDesParis(parisEscalierConnus()), compteursDesParis());
-    return p[slug] || [];
+    return essaisDuCoach().periodes[slug] || [];
+  }
+
+  // 25/12/2026 — LES MARCHES DE L'ESCALIER, ENRICHIES DE CE QUE L'HISTORIQUE EN DIT (la routine où elles ont été acceptées, ce que les séances d'après ont fait : `Moteur.arretDeLaMarche`),
+  // et les périodes d'une série de plus. UNE lecture, gardée tant que ni les paris, ni l'historique, ni les routines ne changent : la consigne de chaque exercice la relit.
+  var memoEssais = null;
+  function essaisDuCoach() {
+    var cle = [local.escalier, local.predictions, local.parisLegers, local.seances, local.series, local.blocs, generationRoutines, routinesPretes(), seance && seance.id, profil && profil.cartes_semaine];
+    if (memoEssais && memoEssais.cle.every(function (x, i) { return x === cle[i]; })) return memoEssais.valeur;
+    var compteurs = compteursDesParis(), marches = Moteur.marchesDesParis(parisEscalierConnus()).map(marcheAvecSonHistoire);
+    memoEssais = { cle: cle, valeur: { marches: marches, compteurs: compteurs, periodes: Moteur.periodesSerieDePlus(marches, compteurs) } };
+    return memoEssais.valeur;
+  }
+  function marcheAvecSonHistoire(m) {
+    if (m.reponse !== 'acceptee' || (m.marche !== Moteur.MARCHE_SERIE_DE_PLUS && m.marche !== Moteur.MARCHE_DEGRESSIVE)) return m;
+    var sienne = (local.seances || []).concat(seance ? [seance] : []).filter(function (s) { return s && s.id === m.seance; })[0];
+    var rid = sienne && sienne.routine_id || null;
+    // Les séries de l'exercice dans chaque routine d'aujourd'hui (la première ligne, comme en séance).
+    var compte = {};
+    if (routinesPretes()) routines.forEach(function (r) {
+      var x = (r.exercices || []).filter(function (e) { return e && e.exercise_slug === m.exercice; })[0];
+      if (x) compte[r.id] = (x.series || []).filter(function (q) { return Modele.estTravailPrevu(q); }).length;
+    });
+    var allegees = periodesAllegees();
+    var vues = faits.seancesDeLExercice(corpus(), m.exercice).filter(function (g) {
+      return m.debut && g.seance.debut >= m.debut && !(seance && g.seance.id === seance.id);
+    }).sort(function (a, b) { return a.seance.debut < b.seance.debut ? -1 : 1; }).map(function (g) {
+      var jour = Moteur.jourCivil(g.seance.debut);
+      return { debut: g.seance.debut, routine: g.seance.routine_id || null,
+               travail: g.series.filter(function (q) { return Modele.estTravailHorsRecul(q); }).length,
+               degressives: g.series.filter(function (q) { return q.type_serie === 'degressive'; }).length,
+               neutre: (g.seance.gestes || []).some(function (q) { return q && q.geste === 'raccourci'; }) || Seance.occurrenceSansCoach({ series: g.series }) ||
+                 allegees.some(function (p) { return jour >= p.debut && jour <= p.fin; }) };
+    });
+    var avecRoutine = Object.assign({}, m, { routine: rid, ailleurs: compte });
+    return Object.assign(avecRoutine, { arret: Moteur.arretDeLaMarche(avecRoutine, vues, rid === null ? null : compte[rid]) });
   }
 
   function periodesAllegees() {
@@ -10926,7 +10964,7 @@
   // 175 (MOTEUR §10 bis) — la visée acceptée d'un exercice (le levier « Viser N reps »), `{ charge, visee }`, ou `null` :
   // elle rallonge le plafond de sa plus lourde (`Moteur.avecRallonge`), dans les options de la consigne.
   function rallongeDe(slug) {
-    return Moteur.rallongeAcceptee(slug, Moteur.marchesDesParis(parisEscalierConnus()));
+    return Moteur.rallongeAcceptee(slug, essaisDuCoach().marches);
   }
 
   // 02/12/2026 (Q4, I293) — « Retenter » posé dans la séance en cours sur cet exercice (le geste `gros_retente`, non annulé : `Plan.retenteDe`, la seule lecture).
@@ -12432,9 +12470,9 @@
     });
     var connus = parisEscalierConnus();
     var cartes = Moteur.cartesDesParis(connus);
-    var compteurs = compteursDesParis();
-    // §14.5 (49-U15) — les marches isolées déjà écrites (schéma, repli).
-    var marches = Moteur.marchesDesParis(connus);
+    var compteurs = essaisDuCoach().compteurs;
+    // §14.5 (49-U15) — les marches isolées déjà écrites (schéma, repli, essais du coach).
+    var marches = essaisDuCoach().marches;
     if ((demoModeEscalier() === 'isole' || demoModeEscalier() === 'degressive' || demoModeEscalier() === 'plafond') && seance) {
       marches = marches.concat(demoMarches);
     }
@@ -12469,6 +12507,8 @@
       }
     });
     return { cartes: cartes, compteurs: compteurs, noms: noms, seriesRoutine: seriesRoutine, reculsRoutine: reculsRoutine, marches: marches,
+             // 25/12/2026 — ce que dure la séance telle qu'elle est, et le temps choisi (lu À LA DEMANDE : la carte de la série de plus dit ce qu'elle ajoute).
+             temps: tempsDeLaSeanceOuverte,
              degressivesRoutine: degressivesRoutine, remplacants: remplacantsDesEntrees(cs, index), dessous: dessous, aZero: aZero,
              // 189 (MOTEUR §14.11) — la baisse générale (lue À LA DEMANDE : le plan la demande si une carte est possible), la
              // « série de moins » en cours et les priorités de la séance, que cette réponse ne touche jamais.
@@ -12503,6 +12543,11 @@
       });
     });
     return sortie;
+  }
+
+  function tempsDeLaSeanceOuverte() {
+    var ps = parSerieDeLaPersonne(), min = Moteur.cibleDuProgramme(profil && profil.temps_reponse, profil && profil.duree_seance_min, profil && profil.intention);
+    return { parSerie: ps, seance: Moteur.dureeEstimee(Moteur.structureDeRoutine((seance && seance.exercices) || [], catalogueIndexe()), ps), cible: min === null ? null : min * 60 };
   }
 
   function planActuel() {
@@ -12606,7 +12651,7 @@
     // 21/11/2026 (« Simplifier », pilote 3+1) — la tête lit le plan : la phrase grise est sa forme COURTE quand le moteur en a écrit une (`entete.court`) ; le troisième élément est UN seul
     // (`x.tete.tiers` : le compteur, sinon « Pendant ce temps ») ; la phrase du « ≈ » ne reste dans la tête que s'il n'y a pas de feuille pour la dire (`x.tete.approchee`).
     var tete = x && x.tete ? x.tete : null;
-    return x ? { jaune: x.entete.jaune, gris: x.entete.court || x.entete.gris, compteur: x.entete.compteur && (!tete || tete.tiers === 'compteur') ? x.entete.compteur : null,
+    return x ? { jaune: x.entete.jaune, gris: tete && tete.tue ? null : x.entete.court || x.entete.gris, retrait: x.retrait || null, compteur: x.entete.compteur && (!tete || tete.tiers === 'compteur') ? x.entete.compteur : null,
                  frere: x.entete.frere && (!tete || tete.tiers === 'frere') ? x.entete.frere : null, plus: x.entete.plus || null, moins: x.entete.moins || null, alleger: x.entete.alleger || null,
                  tempo: x.entete.tempo || null,
                  approchee: x.approchee && (!tete || tete.approchee === 'tete') ? x.approchee.phrase : null,
@@ -13243,16 +13288,20 @@
     // 180 (A-F-02, D4) — LA MARCHE D'EN DESSOUS, au poids du corps : la même réponse ; son pari porte la marche proposée ; acceptée,
     // elle s'ajoute avant l'exercice (2 séries), comme toute marche d'échelle — l'exercice reste.
     var dessous = marche === Moteur.MARCHE_DESSOUS;
+    // 25/12/2026 — « Attendre 2 min » : le repos de l'exercice change dans la séance quand le réglage n'y est pas (la fin de séance propose de le reporter sur la routine).
+    var repos = marche === Moteur.MARCHE_REPOS;
     var auPlafond = !!m.plafond;
     var nRoutine = nombreDeSeriesRoutine(x.slug);
-    var extra = plus || alleger ? { n_routine: nRoutine, debut: seance.debut }
-      : deg ? { debut: seance.debut } : rempl ? { debut: seance.debut, vers: m.carte.vers }
+    // Le meilleur du jour où l'essai commence : c'est lui que la tête compare ensuite (« 10 reps, puis 11 depuis la série en plus »).
+    var meilleurDuJour = x.compteur && x.compteur.meilleur ? { palier: x.compteur.meilleur.palier, niveau: x.compteur.meilleur.niveau } : null;
+    var extra = alleger ? { n_routine: nRoutine, debut: seance.debut }
+      : plus || deg ? { n_routine: nRoutine, debut: seance.debut, meilleur: meilleurDuJour }
+      : repos ? { debut: seance.debut, repos: m.repos } : rempl ? { debut: seance.debut, vers: m.carte.vers }
       : dessous ? { debut: seance.debut, vers: m.carte.cible }
       : { nouvelle_zone: m.carte.nouvelle_zone };
     if (auPlafond) {
       extra.origine = Moteur.ORIGINE_SALLE_MAX;
       extra.plafond = { charge: m.plafond.charge, reps: m.plafond.reps };
-      if (deg) extra.n_routine = nRoutine;
     }
     try {
       if (demoEscalier()) {
@@ -13260,11 +13309,11 @@
         // aucun pari.
         demoMarches = demoMarches.concat([{ seance: seance.id, jour: Moteur.jourCivil(seance.debut),
           exercice: x.slug, marche: marche, reponse: acceptee ? 'acceptee' : 'refusee',
-          compteur: m.compteur, debut: seance.debut, n: nRoutine }]);
+          compteur: m.compteur, pas: m.pas, zone: m.zone, meilleur: meilleurDuJour, repos: m.repos, debut: seance.debut, n: nRoutine }]);
       } else if (!(rempl && acceptee)) {
         var id = await Moteur.idDEscalier(seance.id, x.slug, marche);
         await ecrirePariDeMarche(pariDeMarche(id, x, marche, acceptee ? 'acceptee' : 'refusee', p, extra));
-        if (acceptee && !plus && !deg && !rempl && !alleger && !dessous) await poserZone(x.slug, m.carte.nouvelle_zone);
+        if (acceptee && !plus && !deg && !rempl && !alleger && !dessous && !repos) await poserZone(x.slug, m.carte.nouvelle_zone);
       }
     } finally {
       reponseEnCours = false;
@@ -13281,6 +13330,10 @@
       await allegeePourAjout(avantAjoutD, m.carte.cible);
       await apresLEntreeDUnExercice(avantAjoutD, m.carte.cible);
       return;
+    }
+    if (seance && acceptee && repos && m.reposLu.regle !== m.repos) {
+      seance = Seance.definirReposCible(seance, iExo, m.repos);
+      return apresGeste({ structure: false });
     }
     if (seance) rendreSeance();
     if (seance && acceptee && plus) await appliquerSerieDePlus();
@@ -17795,7 +17848,13 @@
       // Jamais une priorité, jamais un exercice dont une série de test reste à faire (`reste.exemptes`).
       var exemptes = Generateur.exemptsDesPriorites(t.reste.exercices.map(function (l) { return l.exercise_slug; }), Profil.prioritesDe(profil), t.index)
         .concat(t.reste.exemptes);
-      var resultat = Moteur.raccourcirRoutine(t.complet, minutes, exemptes, Object.assign({ sansRepos: true },
+      // 25/12/2026 — ce que le coach a ajouté et qui n'est pas fait part le premier.
+      var ajoutees = {};
+      (planActuel().exercices || []).forEach(function (x) {
+        if (x.consigne && x.consigne.serieDePlus && (x.lignes || []).some(function (l) { return l.ajoutee && !l.validee; })) ajoutees[x.iExo] = true;
+      });
+      var sansAjout = t.complet.map(function (e, i) { return ajoutees[i] && e.tr > 1 ? Object.assign({}, e, { tr: e.tr - 1 }) : e; });
+      var resultat = Moteur.raccourcirRoutine(sansAjout, minutes, exemptes, Object.assign({ sansRepos: true },
         optionsDeLaCoupe(semaineDeLaCoupe(seance.routine_id, t.complet, t.index), t.faites, exemptes, t.index)));
       return Rendu.rendreCarteRaccourci(cible, {
         carte: Moteur.carteRaccourcir(t.complet, resultat, minutes, function (slug) { return Modele.nommer(t.index, slug); }, false),

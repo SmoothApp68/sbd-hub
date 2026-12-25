@@ -733,7 +733,7 @@
       // §9.22 (53-2) — plus `module`, et la valeur prédite et observée : le
       // bilan de fin de bloc compte les paris de consigne tenus. 25/12/2026 : et la zone
       // que la séance a reçue (`Moteur`, `zonesRecues` ; jamais `borne_basse`, qu'une série ratée remplace) : une séance se juge dans la zone où elle a été demandée.
-      return client().from('predictions').select('id, exercise_slug, session_id, compteur:fondement->compteur, ' +
+      return client().from('predictions').select('id, exercise_slug, session_id, compteur:fondement->compteur, pas:fondement->pas, baisse:fondement->baisse, ' +
         'zone:fondement->>zone, module, valeur_predite, valeur_observee');
     }, 'id'), 'id');
   }

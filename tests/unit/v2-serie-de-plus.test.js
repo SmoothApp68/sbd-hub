@@ -2,25 +2,23 @@
 //
 // 49-U17 — l'escalier, la série de plus (MOTEUR §14.5, §14.6, §14.7, delta
 // 49-34). Un exercice de zone muscle cale seul, hors sèche, et ses muscles
-// primaires ont de la place : une série de plus, jusqu'au prochain progrès ;
-// le niveau se lit sur les séries de la routine.
+// primaires ont de la place : une série de plus ; le niveau se lit sur les
+// séries de la routine. Sa vie (25/12/2026) : `v2-serie-qui-debloque.test.js`.
 //
 // LE FICHIER DE CAS FAIT FOI. `cas-49u17-serie-de-plus.json` sort de
 // `coach49.py` (Claude.ai, 01/10/2026) : 144 lignes de la table des marches,
 // 4 niveaux, 4 cartes, 2 lignes ajoutées. Un cas qui semble faux se rapporte ;
 // il ne se corrige pas ici.
 //
-// ⚠️ UN ÉCART DE LIBELLÉ, RAPPORTÉ : les cas nomment les muscles par la table
-// du simulateur ; l'app, par le catalogue (`THSemaine.libelleMuscle`).
-// `deltoide_lateral` : « tes deltoïdes restent » (cas) contre « ton deltoïde
-// latéral reste » (catalogue, gardé). Les trois autres cartes sont identiques.
+// ⚠️ 25/12/2026 — la phrase et le détail des 4 cartes ont changé (décision d'Aurélien, maquette validée) : ce que la série devient et son temps, plus de
+// pourcentage. Le fichier de cas porte les nouveaux textes ; les marches, les niveaux et les lignes sont ceux du simulateur.
 
 process.env.TZ = 'Europe/Paris';
 
 require('../../v2/js/modele.js');
 require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
-const Sm = require('../../v2/js/semaine.js');
+require('../../v2/js/semaine.js');
 require('../../v2/js/periode.js');   // MOTEUR §9.51 ter : le moteur lit `THPeriode` (comme index.html, qui le charge avant lui)
 const M = require('../../v2/js/moteur.js');
 const S = require('../../v2/js/seance.js');
@@ -29,7 +27,6 @@ const T = require('../../v2/js/plan.js');
 const F = require('./fixtures/cas-49u17-serie-de-plus.json');
 const NB = ' ';
 const octets = (s) => (s === null || s === undefined ? s : Buffer.from(s, 'utf8').toString('hex'));
-const muscles = (cles) => cles.map((c) => ({ cle: c, libelle: Sm.libelleMuscle(c) }));
 
 // ── 1. LES CAS DU SIMULATEUR ────────────────────────────────────────────────
 describe('§14.5, §14.7 — les cas du simulateur', () => {
@@ -56,18 +53,10 @@ describe('§14.5, §14.7 — les cas du simulateur', () => {
 
   F.carte.forEach((c, i) => {
     test('carte ' + (i + 1) + ' (' + c.muscles.join(', ') + ')', () => {
-      const k = M.carteSerieDePlus({ palier: c.meilleur[0], niveau: c.meilleur[1] }, c.compteur,
-        c.autres_avancent, muscles(c.muscles), null, 5);   // 5 séries de routine : 1/5 = 20 %, la valeur des cas du simulateur
+      const k = M.carteSerieDePlus({ palier: c.meilleur[0], niveau: c.meilleur[1] }, c.compteur, { ajoute: 170, seance: null });
       expect(octets(k.phrase)).toBe(octets(c.attendu.phrase));
-      expect([k.oui, k.non, k.gris_apres]).toEqual([c.attendu.oui, c.attendu.non, c.attendu.gris_apres]);
-      if (c.muscles[0] === 'deltoide_lateral') {
-        // L'écart rapporté : le nom du catalogue, au singulier.
-        expect(k.detail).toBe('Sur cet exercice, une série de plus aide souvent : environ 20 % de travail en plus. ' +
-          'Ton deltoïde latéral reste sous son volume habituel.');
-        expect(c.attendu.detail).toMatch(/Tes deltoïdes restent sous leur volume habituel\.$/);
-      } else {
-        expect(octets(k.detail)).toBe(octets(c.attendu.detail));
-      }
+      expect(octets(k.detail)).toBe(octets(c.attendu.detail));
+      expect([k.oui, k.non]).toEqual([c.attendu.oui, c.attendu.non]);
     });
   });
 
@@ -113,14 +102,14 @@ describe('§14.7 — le niveau se lit sur la routine, partout', () => {
     expect(avec.derniere.niveau).toBe(12);
     expect(sans.derniere.niveau).toBe(10);
   });
-  test('les périodes : de la séance qui accepte jusqu\'à la séance qui ouvre après le progrès (exclue)', () => {
+  test('les périodes : de la séance qui accepte jusqu\'à celle où la série part (exclue) ; un progrès ne les ferme pas', () => {
     const marches = [{ exercice: 'curl', marche: 'serie_de_plus', reponse: 'acceptee', jour: '2026-09-05',
       debut: '2026-09-05T10:00:00+00:00', compteur: 4, n: 3 }];
     const compteurs = [{ exercice: 'curl', jour: '2026-09-09', debut: '2026-09-09T10:00:00+00:00', compteur: 5 },
       { exercice: 'curl', jour: '2026-09-13', debut: '2026-09-13T10:00:00+00:00', compteur: 0 }];
-    expect(M.periodesSerieDePlus(marches, compteurs)).toEqual(
-      { curl: [{ debut: '2026-09-05T10:00:00+00:00', fin: '2026-09-13T10:00:00+00:00', n: 3 }] });
-    expect(M.periodesSerieDePlus(marches, compteurs.slice(0, 1)).curl[0].fin).toBeNull();
+    expect(M.periodesSerieDePlus(marches, compteurs)).toEqual({ curl: [{ debut: '2026-09-05T10:00:00+00:00', fin: null, n: 3 }] });
+    const cale = compteurs.concat([1, 2, 3, 4].map((k) => ({ exercice: 'curl', jour: '2026-09-' + (13 + 4 * k), debut: '2026-09-' + (13 + 4 * k) + 'T10:00:00+00:00', compteur: k })));
+    expect(M.periodesSerieDePlus(marches, cale).curl[0].fin).toBe('2026-09-29T10:00:00+00:00');
     // Refusée : pas de période.
     expect(M.periodesSerieDePlus([Object.assign({}, marches[0], { reponse: 'refusee' })], compteurs)).toEqual({});
   });
@@ -163,9 +152,8 @@ describe('§14.7 — la série de plus, dans le plan', () => {
     const { e, p } = decor();
     const x = p.exercices[0];
     expect(x.escalier.marche).toBe('serie_de_plus');
-    expect(x.escalier.carte.phrase).toBe('27' + NB + 'kg × 12 reste ta meilleure charge de travail depuis 4 séances, et tes autres exercices avancent.');
-    expect(x.escalier.carte.detail).toBe('Sur cet exercice, une série de plus aide souvent : environ 33 % de travail en plus. ' +
-      'Tes pectoraux restent sous leur volume habituel.');
+    expect(x.escalier.carte.phrase).toBe('4 séances à 27' + NB + 'kg × 12. On ajoute une série ?');
+    expect(x.escalier.carte.detail).toBe('Je la garde si tes reps montent, je la retire sinon. Environ 3 min de plus.');
     expect([x.escalier.carte.oui, x.escalier.carte.non]).toEqual(['Ajouter une série', 'Non merci']);
     expect(x.entete.compteur).toBeNull();
     expect(T.lignesAAjouter(p)).toEqual([]);
@@ -188,8 +176,8 @@ describe('§14.7 — la série de plus, dans le plan', () => {
     const { e, p } = decor({ marches: [acceptee('2026-10-01', 4, 'S1')] });
     const x = p.exercices[0];
     expect(x.escalier.carte).toBeUndefined();
-    expect(x.consigne.serieDePlus).toEqual({ routine: 3 });
-    expect(x.entete.plus).toBe('une série de plus, jusqu\'à ton prochain progrès');
+    expect(x.consigne.serieDePlus.routine).toBe(3);
+    expect(x.entete.plus).toBe('Série en plus' + NB + ': séance 1 sur 4. Ensuite, je la garde ou je la retire.');
     expect(T.lignesAAjouter(p)).toEqual([0]);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
@@ -205,15 +193,15 @@ describe('§14.7 — la série de plus, dans le plan', () => {
   test('la séance suivante (compteur 5) : la ligne revient', () => {
     const d = decor({ seance: 'S2', debut: '2026-10-04T10:00:00+00:00', compteur: 5, marches: [acceptee('2026-10-01')],
       compteurs: [{ exercice: 'pecs', jour: '2026-10-01', compteur: 4, seance: 'S0' }] });
-    expect(d.p.exercices[0].consigne.serieDePlus).toEqual({ routine: 3 });
+    expect(d.p.exercices[0].consigne.serieDePlus.routine).toBe(3);
     expect(T.lignesAAjouter(d.p)).toEqual([0]);
   });
-  test('après un progrès (compteur 0, ou un compteur plus bas vu entre-temps) : elle disparaît', () => {
+  test('⚠️ après un progrès (compteur 0, ou un compteur plus bas vu entre-temps) : elle RESTE (25/12/2026 ; avant : elle disparaissait)', () => {
     expect(decor({ seance: 'S3', debut: '2026-10-07T10:00:00+00:00', compteur: 0, marches: [acceptee('2026-10-01')] })
-      .p.exercices[0].consigne.serieDePlus).toBeUndefined();
-    const remonte = decor({ seance: 'S9', debut: '2026-10-20T10:00:00+00:00', compteur: 5, marches: [acceptee('2026-10-01')],
+      .p.exercices[0].consigne.serieDePlus.routine).toBe(3);
+    const remonte = decor({ seance: 'S9', debut: '2026-10-20T10:00:00+00:00', compteur: 2, marches: [acceptee('2026-10-01')],
       compteurs: [{ exercice: 'pecs', jour: '2026-10-07', compteur: 0, seance: 'S3' }] });
-    expect(remonte.p.exercices[0].consigne.serieDePlus).toBeUndefined();
+    expect(remonte.p.exercices[0].consigne.serieDePlus.essai.etat).toBe('gardee');
   });
   test('refusée, puis le déclenchement suivant (8) : le repli', () => {
     const r = { palier: 25, niveau: 12, debut: '2026-09-20T10:00:00+00:00', reps: [12, 12, 12], ligne: [25, 12] };
@@ -224,14 +212,15 @@ describe('§14.7 — la série de plus, dans le plan', () => {
     // Sans série de plus proposée : le silence (le repli a déjà eu son tour).
     expect(decor({ compteur: 8, repli: r }).p.exercices[0].escalier.marche).toBe('silence');
   });
-  test('acceptée, puis le déclenchement suivant sans progrès : le repli, et la ligne en plus à sa charge', () => {
+  test('⚠️ acceptée, puis le déclenchement suivant sans progrès : le repli À SA PLACE, la série part (25/12/2026 ; avant : par-dessus)', () => {
     const r = { palier: 25, niveau: 12, debut: '2026-09-20T10:00:00+00:00', reps: [12, 12, 12], ligne: [25, 12] };
-    const { e, p } = decor({ compteur: 8, debut: '2026-10-15T10:00:00+00:00', marches: [acceptee('2026-10-01')], repli: r,
-      geste: (se, id) => S.ajouterSerie(se, 0, id()) });
+    const { e, p } = decor({ compteur: 8, debut: '2026-10-15T10:00:00+00:00', marches: [acceptee('2026-10-01')], repli: r });
     const x = p.exercices[0];
     expect(x.escalier.marche).toBe('repli');
     expect(x.lignes.map((l) => [l.role, l.charge, !!l.ajoutee])).toEqual([
-      ['ligne', 25, false], ['ligne', 25, false], ['ligne', 25, false], ['ligne', 25, true]]);
+      ['ligne', 25, false], ['ligne', 25, false], ['ligne', 25, false]]);
+    expect(x.consigne.serieDePlus).toBeUndefined();
+    expect(x.retrait.titre + ' ' + x.retrait.gris).toBe('Je retire la série en plus. 4 séances, toujours 27' + NB + 'kg × 12. On repart de 25' + NB + 'kg pour remonter.');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
   test('jamais en zone force, ni en sèche, ni pendant une semaine allégée, même acceptée', () => {

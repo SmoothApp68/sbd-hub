@@ -12063,7 +12063,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       return c ? { iexo: c.getAttribute('data-iexo'), texte: c.querySelector('.pc-texte').textContent } : null;
     });
     ok('[U17] 0 — démonstration : la carte de la série de plus sur le 3e exercice',
-      !!d1 && d1.iexo === '2' && /reste ta meilleure charge de travail depuis 4 séances/.test(esp(d1.texte)), JSON.stringify(d1));
+      !!d1 && d1.iexo === '2' && /^4 séances à .* On ajoute une série \?$/.test(esp(d1.texte)), JSON.stringify(d1));
     const avant0 = await compter('.ligne-serie');
     await page.click('.proposition-serie .psp-oui');
     await attendre(1200);
@@ -12074,6 +12074,30 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await abandonner();
     await aller('/saisie?escalier=0');
 
+    // ── 0 bis. (25/12/2026) Un essai commencé il y a quatre séances, sans rien de mieux depuis : la série s'en va, l'écran le dit. Le pari ne vit qu'en base, le temps de ce contrôle.
+    {
+      const premier = base.predictions.filter((l) => l.module === 'moteur.consigne' && l.exercise_slug === 'serre-u17' && l.fondement.compteur === 0)[0];
+      // La dernière séance du décor porte déjà 4 : à 3 le temps de ce contrôle, l'essai finit aujourd'hui.
+      const dernier = base.predictions.filter((l) => l.module === 'moteur.consigne' && l.exercise_slug === 'serre-u17' && l.fondement.compteur === 4)[0];
+      dernier.fondement.compteur = 3;
+      base.predictions.push({ id: '00000000-0000-5000-8000-000000000599', user_id: 'u-banc', module: 'escalier', module_version: 1, emise_a: premier.emise_a,
+        exercise_slug: null, grandeur: 'progres', horizon_jours: null, valeur_predite: 1, borne_basse: null, borne_haute: null,
+        fondement: { seance: premier.fondement.seance, jour: premier.emise_a.slice(0, 10), exercice: 'serre-u17', marche: 'serie_de_plus', reponse: 'acceptee', compteur: 0, n: 1,
+                     zone: 'volume', phase: 'maintien', n_routine: 3, debut: premier.emise_a },
+        valeur_observee: null, observee_a: null, set_observe: null, created_at: premier.emise_a });
+      await aller('/saisie');
+      await demarrerRoutine('Série U17');
+      await attendre(1500);
+      const r = await lireSerie();
+      const dit = await page.evaluate(() => Array.from(document.querySelectorAll('.legende-exo .retrait-titre, .legende-exo .retrait')).map((n) => n.textContent));
+      ok('[U17] 0 bis — quatre séances avec elle, sans progrès : trois lignes, et « Je retire la série en plus. » avec sa raison',
+        !!r.lignes && r.lignes.length === 3 && r.ajouteesEcran === 0 && r.plus === null && dit.length === 2 && dit[0] === 'Je retire la série en plus.' &&
+        /^4 séances, toujours 25 kg × 12\./.test(esp(dit[1])), JSON.stringify({ r, dit }));
+      await abandonner();
+      base.predictions = base.predictions.filter((l) => l.id !== '00000000-0000-5000-8000-000000000599');
+      dernier.fondement.compteur = 4;
+    }
+
     // ── A. La carte, puis « Ajouter une série ».
     await aller('/saisie');
     await demarrerRoutine('Série U17');
@@ -12083,8 +12107,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       a.phase === 'maintien' && a.compteur === 4 && a.place === true, JSON.stringify(a));
     ok('[U17] A — la carte de la série de plus sous l’exercice : la phrase, le détail, « Ajouter une série » / « Non merci »',
       a.marche === 'serie_de_plus' && !!a.carte &&
-      /^25 kg × 12 reste ta meilleure charge de travail depuis 4 séances(, et tes autres exercices avancent)?\.$/.test(esp(a.carte.texte)) &&
-      a.carte.detail === 'Sur cet exercice, une série de plus aide souvent : environ 33 % de travail en plus. Tes avant-bras restent sous leur volume habituel.' &&
+      esp(a.carte.texte) === '4 séances à 25 kg × 12. On ajoute une série ?' &&
+      /^Je la garde si tes reps montent, je la retire sinon\. (Environ \d+ min de plus|Ta séance passe à environ .+)\.$/.test(esp(a.carte.detail)) &&
       a.carte.oui === 'Ajouter une série' && a.carte.non === 'Non merci', JSON.stringify(a.carte));
     ok('[U17] A — avant la réponse : les 3 lignes de la routine, aucune en plus',
       a.lignes.length === 3 && a.lignes.every((l) => !l[3]), JSON.stringify(a.lignes));
@@ -12100,8 +12124,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       a2.lignes.length === 4 && JSON.stringify(a2.lignes[0]) === JSON.stringify(['ligne', 25, 12, false]) &&
       JSON.stringify(a2.lignes[3]) === JSON.stringify(['ligne', 25, 12, true]) &&
       a2.lignes.slice(0, 3).every((l) => !l[3]) && a2.ajouteesEcran === 1 && a2.carte === null, JSON.stringify(a2));
-    ok('[U17] A — en gris : « une série de plus, jusqu’à ton prochain progrès »',
-      a2.plus === 'une série de plus, jusqu\'à ton prochain progrès',
+    ok('[U17] A — sous l’exercice : « Série en plus : séance 1 sur 4… »',
+      esp(a2.plus) === 'Série en plus : séance 1 sur 4. Ensuite, je la garde ou je la retire.',
       JSON.stringify(a2.plus));
     await abandonner();
 
@@ -12125,7 +12149,6 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       !!c.lignes && c.lignes.length >= 2 && c.lignes[c.lignes.length - 1][3] === true &&
       c.lignes.slice(0, -1).every((l) => !l[3]) && c.carte === null && c.ajouteesEcran === 1, JSON.stringify(c));
     await abandonner();
-
 
     ok('[U17] la garde (C6) n’a rien signalé dans cette section (I23, I24 compris)', gardeBanc.violations === violationsAvant,
       JSON.stringify(gardeBanc.liste.slice(-2)));

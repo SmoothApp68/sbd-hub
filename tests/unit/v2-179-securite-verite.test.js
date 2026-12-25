@@ -10,15 +10,12 @@ require('../../v2/js/profil.js');
 require('../../v2/js/palier.js');
 const M = require('../../v2/js/moteur.js');
 
-describe('179 (C-F8) — le pourcentage de la série de plus est calculé (1 série sur n de la routine)', () => {
-  const carte = (n) => M.carteSerieDePlus({ palier: 100, niveau: 8 }, 4, false, [], null, n);
-  test.each([[1, 100], [2, 50], [3, 33], [4, 25], [5, 20], [8, 13]])('%i série(s) de routine : %i %%', (n, pct) => {
-    expect(carte(n).detail).toContain('environ ' + pct + ' % de travail en plus');
-  });
-  test('sans nombre de séries lu : pas de pourcentage inventé', () => {
-    const d = carte(null).detail;
-    expect(d).toContain('du travail en plus');
-    expect(d).not.toMatch(/\d+ %/);
+describe('179 (C-F8), réécrit le 25/12/2026 — la carte de la série de plus ne promet aucun pourcentage : elle dit ce qu’elle devient et son temps', () => {
+  const carte = (temps) => M.carteSerieDePlus({ palier: 100, niveau: 8 }, 4, temps);
+  test('le temps, quand il est connu ; la séance entière quand elle dépasse le temps choisi ; rien d’inventé sinon', () => {
+    expect(carte({ ajoute: 170, seance: null }).detail).toBe('Je la garde si tes reps montent, je la retire sinon. Environ 3 min de plus.');
+    expect(carte({ ajoute: 170, seance: 3900 }).detail).toBe('Je la garde si tes reps montent, je la retire sinon. Ta séance passe à environ 65 min.');
+    expect(carte(null).detail).toBe('Je la garde si tes reps montent, je la retire sinon.');
   });
 });
 

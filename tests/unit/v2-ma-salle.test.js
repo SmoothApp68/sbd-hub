@@ -513,7 +513,7 @@ describe('§10 bis (16/10/2026, 113) — au plafond plusieurs séances : l’esc
       compteur: 4, debut: '2026-11-01T10:00:00+00:00', n: 3 };
     const e = entreesEscalier(auPlafond(false), { marches: [acceptee] });
     const p = T.planDeSeance(e);
-    expect(p.exercices[0].consigne.serieDePlus).toEqual({ routine: 3 });
+    expect(p.exercices[0].consigne.serieDePlus.routine).toBe(3);
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
 

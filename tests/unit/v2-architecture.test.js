@@ -811,7 +811,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.51 quater (I199, F-05) : « 1er » n’était géré que par 3 formateurs de date sur 10 : le 1er novembre se disait « 1er nov. » à la médaille, « 1 nov. » dans ' +
       'une phrase du coach, « 01 nov. 2026 » sur la fiche. Un formateur de jour ; chaque formateur de date garde son contexte (« le 13 sept. », « du 12 avr. au 11 oct. »).' },
   { notion: 'une durée : « 45 s », « 12 min 30 », « 1 h 05 », « 6 h » (en secondes ou en minutes), et l’heure du jour « 9 h 05 »', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'formatDuree', lecteurs: ['app.js', 'partage-image.js', 'rendu.js', 'traces.js'],
+    module: 'modele.js', fonction: 'formatDuree', lecteurs: ['app.js', 'partage-image.js', 'rendu.js', 'traces.js', 'point.js'],
     par: ['dureeEnMinutes', 'secondes'],
     interditAilleurs: { motif: /(['"`]) h \1/,
       raison: 'une durée ou une heure écrite à la main (`h + \' h \' + minutes`) : `Modele.formatDuree`, `dureeEnMinutes` ou `heureDite` (I200)' },
@@ -863,7 +863,7 @@ const NOTIONS = [
   // 67A — la famille : une colonne, une lecture, un seul usage (la feuille « Remplacer »).
   { notion: 'la même famille d’un exercice (même `schema_mouvement` au catalogue, MOTEUR §13.6 bis)', pr: '67-U1',
     module: 'modele.js', fonction: 'cousinsDe', lecteurs: ['app.js', 'parcours.js', 'generateur.js'],
-    parAilleurs: { 'app.js': ['cousinsDe'], 'parcours.js': ['parcours'], 'generateur.js': ['variationsDuBloc', 'verifierVariations'] },
+    parAilleurs: { 'app.js': ['cousinsDe'], 'parcours.js': ['parcours'], 'generateur.js': ['remplacantDUnAccessoire', 'verifierVariations'] },
     // 75 — un second lecteur, avec sa raison (décidé le 11/10/2026).
     raisonsDesLecteurs: { 'parcours.js': 'le relais d’un exercice moins pratiqué (75)',
       'generateur.js': '266 (décision d’Aurélien du 07/11/2026) : la variante d’un accessoire en début de bloc est un frère d’un autre matériel, sinon un cousin' },
@@ -2012,7 +2012,7 @@ const NOTIONS = [
     raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
       'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js'],
+    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js', 'point.js'],
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
@@ -2020,7 +2020,7 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'jourDeParis', lecteurs: ['faits.js', 'social.js'],
     raison: 'DAT-3 : la base compte la semaine et le mois d’une guilde à Paris ; mes nombres publiés et les jours restants du défi suivent le même calendrier.' },
   { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'generateur.js'],
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'generateur.js', 'point.js'],
     raisonsDesLecteurs: { 'generateur.js': '25/12/2026 : la fenêtre de 28 jours d’avant, pour les changements d’exercice du débutant' },
     raison: 'la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
       'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },
@@ -2067,6 +2067,12 @@ const NOTIONS = [
   { notion: 'les montées d’effort, passées et en cours, d’un exercice (blocs + réponses + population) : une lecture', pr: 'correctif 25/12/2026',
     module: 'moteur.js', fonction: 'monteesDeLExercice', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['blocEnMonteeDuDossier', 'monteesDe'] },
     raison: 'Delta 2026-12-25-effort-sur-un-bloc : l’app la passe aux options de la consigne et y lit si la montée du bloc court encore ; le moteur décide de tout le reste.' },
+  { notion: 'le dernier jour prévu d’un bloc, décharge comprise', pr: 'correctif 25/12/2026',
+    module: 'moteur.js', fonction: 'finDuBloc', lecteurs: ['app.js'],
+    raison: 'Delta 2026-12-25-point-des-huit-semaines : après un bloc, le compte des 8 semaines repart ; l’app donne cette date à `THPoint.dernier`.' },
+  { notion: 'la fourchette de reps d’une série (son rang dans `ZONES`)', pr: 'correctif 25/12/2026',
+    module: 'moteur.js', fonction: 'zoneDesReps', lecteurs: ['point.js'],
+    raison: 'Delta 2026-12-25-point-des-huit-semaines : le point compare un jour lourd à un jour lourd ; il lit la fourchette, il n’en décide aucune.' },
   { notion: 'un bloc fait en montée jusqu’au bout', pr: 'correctif 25/12/2026',
     module: 'moteur.js', fonction: 'blocEnMontee', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['comparaisonDeMontee'] },
     raison: 'Delta 2026-12-25-effort-sur-un-bloc : son bilan se compare au bloc d’avant ; l’app donne les deux blocs à `bilanDuBloc`, elle ne compare rien.' },
@@ -2246,7 +2252,7 @@ const NOTIONS = [
     raison: 'une ENTRÉE du compteur, préparée par l’app : la décharge part du même jour que la carte qui se tait ' +
       '(`debutDecharge`).' },
   { notion: 'l’instant de l’arrêt d’un bloc (`arrete_a`, à défaut `modifie_a`)', pr: 'correctif 21/11/2026',   // I267
-    module: 'moteur.js', fonction: 'arretDuBloc', lecteurs: [],
+    module: 'moteur.js', fonction: 'arretDuBloc', lecteurs: ['app.js'],
     par: ['periodesDecharge', 'lignesDeZoneValides'],
     interdit: { motif: /statut === 'arrete' \? instant\(\w+\.modifie_a\)/,
                 raison: 'l’arrêt lu sur l’horloge de fusion (`modifie_a`), qu’un renommage du dossier pousse (CONTRA-MARQUES §2)' },
@@ -2587,7 +2593,7 @@ const NOTIONS = [
     parAilleurs: { 'moteur.js': ['poidsDeFatigue'], 'bilan.js': ['volumeDetail'] },
     raison: 'La charge effective, le tonnage et la baisse générale demandent la même chose à la fiche : une seule réponse, le coefficient ne se teste nulle part ailleurs.' },
   { notion: 'la charge effective d’une série (coef du corps × poids du jour + lest − aide) : la seule formule du tonnage au poids du corps', pr: 'correctif 12/12/2026',
-    module: 'modele.js', fonction: 'chargeEffective', lecteurs: ['bilan.js', 'moteur.js'],
+    module: 'modele.js', fonction: 'chargeEffective', lecteurs: ['bilan.js', 'moteur.js', 'app.js'],
     par: ['corpsPorte'],
     parAilleurs: { 'moteur.js': ['valeurDeFatigue'] },
     raison: 'Règle d’Aurélien (12/12/2026) : UNE formule, lue par `Bilan.volumeDetail` (récap, détail, bilans). Aucun autre fichier ne multiplie une charge par des reps pour un tonnage. ' +
@@ -2728,7 +2734,7 @@ const NOTIONS = [
     module: 'semaine.js', fonction: 'estSportOuCours', lecteurs: ['app.js'],
     raison: 'la liste d’« Ajouter une activité » et l’étiquette « Activité » de l’historique (`estActivite`) lisent la même règle : sinon un cours noté s’afficherait comme une séance.' },
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['seance-proposee.js', 'deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['seance-proposee.js', 'deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js', 'point.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',

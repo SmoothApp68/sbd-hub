@@ -3388,8 +3388,8 @@
   // La fin du dernier bloc de ce dossier, ou l'arrêt de « Ta priorité » : le compte repart après.
   function finDuPointDAvant(dossier) {
     var fins = (local.blocs || []).filter(function (b) { return b && b.dossier === dossier; }).map(function (b) {
-      var arret = Moteur.arretDuBloc(b), fen = Moteur.fenetreDuBloc(b);
-      return arret !== null ? Moteur.jourCivil(new Date(arret)) : fen && fen.fin;
+      var arret = Moteur.arretDuBloc(b), finPrevue = Moteur.finDuBloc(b);
+      return arret !== null ? Moteur.jourCivil(new Date(arret)) : finPrevue;
     });
     fins.push((Priorite.reponse(reponsesDesCartes()) || {}).fin);
     return fins.filter(Boolean).sort().pop() || null;

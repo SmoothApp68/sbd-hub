@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "p8-essai-coupe",
+  "fichier": "v2/js/point.js",
+  "ancien": "!l.reparti && !l.essai && !l.garde",
+  "nouveau": "!l.reparti && !l.garde",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-point-huit-semaines.test.js"
+  ]
+ },
+ {
+  "nom": "p8-coupure-oubliee",
+  "fichier": "v2/js/point.js",
+  "ancien": "if (plus(tries[i - 1], seuil) < tries[i]) depart = i;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-point-huit-semaines.test.js"
+  ]
+ },
+ {
+  "nom": "p8-lourd-contre-leger",
+  "fichier": "v2/js/point.js",
+  "ancien": "if (!communes.length && Math.abs(zoneDe(a.s) - zoneDe(b.s)) > 1) return null;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-point-huit-semaines.test.js"
+  ]
+ }
+]

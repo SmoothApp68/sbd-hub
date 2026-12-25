@@ -31,7 +31,7 @@ describe('trier : le tri local, jamais l’IA pour le sensible', () => {
   test('corps : « Tu veux le travailler davantage ? » et une puce', () => {
     const t = P.trier('mon épaule ?');
     expect(t.texte).toBe('Tu veux le travailler davantage ?');
-    expect(t.puces.map((x) => x.libelle)).toEqual(['Priorités']);
+    expect(t.puces.map((x) => x.libelle)).toEqual(['Ta priorité']);
   });
   test('une phrase ordinaire n’est pas triée : elle peut partir', () => {
     ['je veux un programme 4 jours', 'plus que 45 min', 'je veux un muscle-up'].forEach((q) => expect(P.trier(q)).toBeNull());

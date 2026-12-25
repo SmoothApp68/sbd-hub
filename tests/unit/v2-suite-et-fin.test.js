@@ -132,6 +132,7 @@ describe('PR 2 — la suite du constat suit la zone en vigueur', () => {
       chargeDeDepartDe: () => null,
       // 127 : la marche à proposer (MOTEUR §9.17 bis), lue par `optionsDeConsigne` — aucune ici.
       marcheAProposer: () => null,
+      cheminDesTractions: () => null,   // 25/12/2026 — « Ta priorité » : aucune ici
       // 53-2 bis : la ligne de zone en vigueur (son origine, « Nouveau bloc »).
       ligneDeZoneDe: () => null,
       // 53-2 bis : les zones lues (`local.zones` sans les lignes rendues sans objet par un arrêt).

@@ -9616,8 +9616,8 @@
         var auCorps = sl ? sl.auCorps || null : null;
         if (auCorps !== null && /^(?:autant de reps propres que tu peux|une version plus facile|\d+ reps? ou plus|\d+ reps? par série|\d+ reps, pas plus)/.test(corps)) {
           var ouPlus = /^(\d+) reps? ou plus$/.exec(corps), parSerie = /^(\d+) reps? par série$/.exec(corps);
-          if (ouPlus && (auCorps.petitMax || Number(ouPlus[1]) !== nombre(sl.ligne && sl.ligne.vise) || auCorps.niveau >= auCorps.haut)) erreurs.push('I164' + nom + 'l’annonce dit ' + ouPlus[1] + ' reps ou plus, la ligne suivante en vise ' + (sl.ligne && sl.ligne.vise) + ' (niveau ' + auCorps.niveau + ', haut ' + auCorps.haut + ') : ' + t);
-          if (parSerie && (!auCorps.petitMax || Number(parSerie[1]) !== nombre(sl.ligne && sl.ligne.vise))) erreurs.push('I164' + nom + 'l’annonce dit ' + parSerie[1] + ' par série, la ligne suivante en vise ' + (sl.ligne && sl.ligne.vise) + ' : ' + t);
+          if (ouPlus && ((auCorps.petitMax && !auCorps.chemin) || Number(ouPlus[1]) !== nombre(sl.ligne && sl.ligne.vise) || auCorps.niveau >= auCorps.haut)) erreurs.push('I164' + nom + 'l’annonce dit ' + ouPlus[1] + ' reps ou plus, la ligne suivante en vise ' + (sl.ligne && sl.ligne.vise) + ' (niveau ' + auCorps.niveau + ', haut ' + auCorps.haut + ') : ' + t);
+          if (parSerie && (!auCorps.petitMax || (auCorps.chemin && !auCorps.reprise) || Number(parSerie[1]) !== nombre(sl.ligne && sl.ligne.vise))) erreurs.push('I164' + nom + 'l’annonce dit ' + parSerie[1] + ' par série, la ligne suivante en vise ' + (sl.ligne && sl.ligne.vise) + ' : ' + t);
           var auPlafond = /^(\d+) reps, pas plus$/.exec(corps);
           if (auPlafond && (!(auCorps.niveau > auCorps.plafond) || Number(auPlafond[1]) !== auCorps.plafond)) erreurs.push('I164' + nom + 'l’annonce dit ' + auPlafond[1] + ' reps, le plafond est à ' + auCorps.plafond + ' : ' + t);
           return;

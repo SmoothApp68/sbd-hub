@@ -20514,6 +20514,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     ok('[social] DISCRIMINANT — bloquer efface tout lien : plus aucun abonnement entre eux, dans un sens comme dans l’autre, ni réaction croisée',
       S.blocages.length === 1 && !lien('u-banc', 'u-leo') && !lien('u-leo', 'u-banc') &&
         S.reactions.filter((r) => r.user_id === 'u-banc' || r.user_id === 'u-leo').length === 0, JSON.stringify([S.abonnements, S.reactions]));
+    await fileVide('social');   // la ligne est en base AVANT que sa réponse revienne : changer de page entre les deux rejoue l'envoi (`blocages_pkey`)
     await aller('/jeu/fil');
     await attendreQue(async () => !!(await fil()).fin);
     const f2 = await fil();

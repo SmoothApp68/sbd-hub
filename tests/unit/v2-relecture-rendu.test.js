@@ -131,21 +131,20 @@ describe('66B — la rangée « Le coach relit ce dossier » dans Saisie', () =>
     expect(appels).toEqual(['Sèche']);
   });
 
-  test('avec « Faire de ce dossier un programme » : celle-ci reste collée à l’en-tête (53-2), la relecture vient après, avant les routines', () => {
+  test('un dossier sans programme : la relecture suit l’en-tête, rien entre les deux (« Faire de ce dossier un programme » est dans son « ⋯ »)', () => {
     const c = liste([routine('a', 'A', 'Sèche'), routine('b', 'B', null)],
-      { surRelire() {}, relirable: () => true, programme: (d) => (d === 'Sèche' ? { creer: true } : null), surProgramme() {} });
+      { surRelire() {}, relirable: () => true, programme: (d) => (d === 'Sèche' ? { creer: true } : null) });
     const tete = c.querySelector('.dossier-ligne[data-dossier="Sèche"]');
-    expect(tete.nextElementSibling.classList.contains('programme-dossier')).toBe(true);
-    expect(tete.nextElementSibling.nextElementSibling.classList.contains('rl-rangee')).toBe(true);
-    expect(tete.nextElementSibling.nextElementSibling.nextElementSibling.classList.contains('routine-rangee')).toBe(true);
+    expect(tete.nextElementSibling.classList.contains('rl-rangee')).toBe(true);
+    expect(tete.nextElementSibling.nextElementSibling.classList.contains('routine-rangee')).toBe(true);
   });
 
-  test('sans aucun dossier : UNE rangée, « Le coach relit ta semaine », juste après « Retrouver mes séances qui reviennent »', () => {
+  test('sans aucun dossier : UNE rangée, « Le coach relit ta semaine », avant les routines', () => {
     const appels = [];
     const c = liste([routine('a', 'A', null), routine('b', 'B', null)],
-      { surRelire: (d) => appels.push(d), relirable: () => true, surRetrouver() {} });
+      { surRelire: (d) => appels.push(d), relirable: () => true });
     expect(rangees(c)).toEqual(['|Le coach relit ta semaine ›']);
-    expect(c.querySelector('.rl-rangee').previousElementSibling.classList.contains('retrouver-seances')).toBe(true);
+    expect(c.querySelector('.rl-rangee').nextElementSibling.classList.contains('routine-rangee')).toBe(true);
     c.querySelector('.rl-rangee').click();
     expect(appels).toEqual([null]);
   });

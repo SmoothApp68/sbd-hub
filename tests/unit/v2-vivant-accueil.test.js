@@ -156,10 +156,10 @@ describe('« J\u2019ai peu de temps » sur « Prochaine séance » (27/11/2026, 
   test('le menu « ⋯ » : « J’ai peu de temps » (même geste, pour la routine montrée), « Autre routine », « Séance libre »', () => {
     const cible = document.createElement('div');
     const faits = [];
-    window.THRendu.rendreFeuilleAujourdhui(cible, { entrees: [
-      { cle: 'peu-de-temps', libelle: 'J’ai peu de temps', surClic: () => faits.push('peu') },
-      { cle: 'autre', libelle: 'Autre routine', surClic: () => faits.push('autre') },
-      { cle: 'libre', libelle: 'Séance libre', surClic: () => faits.push('libre') }
+    window.THRendu.rendreFeuilleDeGestes(cible, { titre: 'Aujourd’hui', entrees: [
+      { classe: 'aujourdhui-peu-de-temps', libelle: 'J’ai peu de temps', surClic: () => faits.push('peu') },
+      { classe: 'aujourdhui-autre', libelle: 'Autre routine', surClic: () => faits.push('autre') },
+      { classe: 'aujourdhui-libre', libelle: 'Séance libre', surClic: () => faits.push('libre') }
     ] });
     expect(Array.from(cible.querySelectorAll('.feuille-menu button')).map((b) => b.textContent))
       .toEqual(['J’ai peu de temps', 'Autre routine', 'Séance libre']);
@@ -173,7 +173,7 @@ describe('« J\u2019ai peu de temps » sur « Prochaine séance » (27/11/2026, 
     const APP = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/app.js'), 'utf8');
     const m = APP.match(/^  function ouvrirMenuAujourdhui\(routine\)[\s\S]*?^  }/m);
     expect(m).not.toBeNull();
-    expect(m[0]).toMatch(/if \(t && t\.peuDeTemps\) entrees\.push\(\{ cle: 'peu-de-temps'/);
+    expect(m[0]).toMatch(/if \(t && t\.peuDeTemps\) entrees\.push\(\{ classe: 'aujourdhui-peu-de-temps'/);
     expect(m[0]).toContain('ouvrirPeuDeTemps(routine)');
   });
 

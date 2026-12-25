@@ -8427,19 +8427,6 @@
     return cible;
   }
 
-  // 155 — le menu d'un dossier : une entrée, « Renommer le dossier ».
-  function rendreFeuilleMenuDossier(cible, vue) {
-    vider(cible);
-    var t = el('div', 'feuille-t', 'Dossier');
-    t.appendChild(el('em', '', vue.dossier));
-    cible.appendChild(t);
-    var menu = el('div', 'feuille-menu');
-    entreeMenu(menu, 'Renommer le dossier', { classe: 'renommer-dossier', surClic: vue.surRenommer });
-    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
-    cible.appendChild(menu);
-    return cible;
-  }
-
   // 155 — « Renommer le dossier » : le nom prérempli, la phrase de ce qui suit, ou la raison du refus (le bouton
   // reste ÉTEINT). `vue.verdict(texte)` -> { ok, message, phrase } ; le dessin se met à jour SANS se refaire
   // (le champ garde le focus).
@@ -9843,35 +9830,25 @@
       var programmes = groupes.map(function (g) {
         return v.programme && g.dossier !== null ? v.programme(g.dossier) : null;
       });
-      if (!v.reorganiser && v.surRetrouver) cible.appendChild(ligneRetrouver(v));
       groupes.forEach(function (g, i) {
         var cle = g.dossier === null ? '' : g.dossier;
         var replie = !!(v.replies && v.replies[cle]);
         var pr = programmes[i];
         cible.appendChild(ligneDeDossier(g, pr, replie, v));
-        if (!replie && pr && pr.creer) cible.appendChild(rangeeDeProgramme(g.dossier, v));
         // 66B (§5 ter.4 bis) — « Le coach relit ce dossier », sous l'en-tête d'un DOSSIER qui a une routine non
         // archivée (`vue.relirable`, décidé par l'app). « Sans dossier » n'est pas un dossier : pas de rangée.
-        // ⚠️ APRÈS « Faire de ce dossier un programme » : celle-ci reste collée à l'en-tête (53-2), avant les routines.
         if (!replie && g.dossier !== null && v.surRelire && v.relirable && v.relirable(g.dossier)) {
           cible.appendChild(rangeeDeRelecture(g.dossier, 'Le coach relit ce dossier', v));
         }
         if (!replie) g.routines.forEach(function (r) { cible.appendChild(rangeeDeRoutine(r, v)); });
       });
     } else {
-      if (!v.reorganiser && v.surRetrouver) cible.appendChild(ligneRetrouver(v));
-      // 66B — aucun dossier : UNE rangée, près de « Retrouver mes séances qui reviennent ».
+      // 66B — aucun dossier : UNE rangée, avant les routines.
       if (!v.reorganiser && v.surRelire && v.relirable && v.relirable(null)) {
         cible.appendChild(rangeeDeRelecture(null, 'Le coach relit ta semaine', v));
       }
       liste.forEach(function (r) { cible.appendChild(rangeeDeRoutine(r, v)); });
     }
-
-    // On entre par où on veut (ECRAN-SAISIE §1) : une séance libre se note
-    // exercice par exercice.
-
-    // 225 — à côté de « Séance libre » : une activité notée (un sport), sans exercice à saisir.
-    if (!v.reorganiser && v.surActivite) cible.appendChild(boutonActivite(v));
   }
 
   function boutonActivite(v) {
@@ -9903,7 +9880,7 @@
       badge.addEventListener('click', function () { if (v.surBadgeProgramme) v.surBadgeProgramme(g.dossier); });
       ligne.appendChild(badge);
     }
-    // 155 — le menu « \u22ef » du dossier (« Renommer le dossier »). « Sans dossier » n'est pas un dossier.
+    // 155 — le menu « \u22ef » du dossier. « Sans dossier » n'est pas un dossier.
     if (g.dossier !== null && v.surMenuDossier) {
       var plus = el('button', 'dossier-menu', '\u22ef');
       plus.type = 'button';
@@ -9928,12 +9905,11 @@
     });
   }
 
-  // 60-3 (ECRAN-SAISIE §7 quindecies.7) — « Retrouver mes séances qui
-  // reviennent » : une ligne pour tout le monde, en tête de la bibliothèque —
-  // sous « Nouvelle routine » de l'en-tête —, ou à côté de « Créer une routine »
-  // quand elle est vide. Elle ouvre la feuille « Tes séances qui reviennent ».
+  // 60-3 (ECRAN-SAISIE §7 quindecies.7) — « Retrouver tes séances qui
+  // reviennent » : à côté de « Créer une routine » quand la bibliothèque est vide ;
+  // sinon, dans le « ＋ » de l'en-tête. Elle ouvre la feuille « Tes séances qui reviennent ».
   function ligneRetrouver(v) {
-    var b = el('button', 'discret bloc-large retrouver-seances', 'Retrouver mes séances qui reviennent');
+    var b = el('button', 'discret bloc-large retrouver-seances', 'Retrouver tes séances qui reviennent');
     b.type = 'button';
     b.addEventListener('click', function () { v.surRetrouver(); });
     return b;
@@ -10344,15 +10320,6 @@
     return g;
   }
 
-  function rangeeDeProgramme(dossier, v) {
-    var r = el('div', 'programme-dossier');
-    var c = el('button', 'discret programme-creer', 'Faire de ce dossier un programme');
-    c.type = 'button';
-    c.addEventListener('click', function () { if (v.surProgramme) v.surProgramme(dossier); });
-    r.appendChild(c);
-    return r;
-  }
-
   // La carte de fin de bloc (maquette cycles v1, « Fin ») : le titre, « Pendant
   // ce bloc », une rangée par exercice (le nom, puis sa première et sa dernière
   // charge de travail), les paris, le bloc suivant (sa zone en gras), et trois
@@ -10701,7 +10668,7 @@
     cible.hidden = false;
     var carte = el('div', 'prochaine');
     // Navigation PR 2 (maquette J) — « AUJOURD'HUI », et UN « ⋯ » en haut à droite : « J'ai peu de temps », « Autre routine », la séance libre
-    // (les mêmes gestes qu'avant, rangés dans un menu ; « Démarrer » reste seul en bas). Le menu est la feuille `rendreFeuilleAujourdhui`.
+    // (les mêmes gestes qu'avant, rangés dans un menu ; « Démarrer » reste seul en bas). Le menu est la feuille `rendreFeuilleDeGestes`.
     var tete = el('div', 'prochaine-tete');
     tete.appendChild(el('div', 'prochaine-eti', vue.faiteAujourdhui ? ETIQUETTE_PROCHAINE : 'AUJOURD’HUI'));
     var plus = el('button', 'discret prochaine-menu', '\u22ef');
@@ -10740,15 +10707,16 @@
     return cible;
   }
 
-  // Navigation PR 2 — le menu « ⋯ » d'« Aujourd'hui » : une feuille de gestes, chacun appelle le geste d'avant (`vue.entrees[i].surClic`).
-  // « J'ai peu de temps » n'y est que sous les MÊMES conditions qu'avant (`temps.peuDeTemps`, décidé par l'app : une entrée absente n'est pas là).
-  function rendreFeuilleAujourdhui(cible, vue) {
+  // Une feuille de gestes : le « ⋯ » d'« Aujourd'hui », le « ＋ » de Programme, le « ⋯ » d'un dossier. L'app décide des entrées (une entrée
+  // absente n'est pas là). `vue` : { titre, sous, entrees: [{ classe, libelle, surClic }], surAnnuler }.
+  function rendreFeuilleDeGestes(cible, vue) {
     vider(cible);
-    cible.appendChild(el('div', 'feuille-t', 'Aujourd’hui'));
+    var t = el('div', 'feuille-t', vue.titre);
+    if (vue.sous) t.appendChild(el('em', '', vue.sous));
+    cible.appendChild(t);
     var menu = el('div', 'feuille-menu');
-    (vue.entrees || []).forEach(function (x) {
-      entreeMenu(menu, x.libelle, { classe: 'aujourdhui-' + x.cle, surClic: x.surClic });
-    });
+    vue.entrees.forEach(function (x) { entreeMenu(menu, x.libelle, { classe: x.classe, surClic: x.surClic }); });
+    if (vue.surAnnuler) entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
     cible.appendChild(menu);
     return cible;
   }
@@ -15183,7 +15151,6 @@
     rendreFeuilleAjoutElastiques: rendreFeuilleAjoutElastiques,
     rendreFeuilleBlocEnCours: rendreFeuilleBlocEnCours,
     rendreFeuilleDupliquer: rendreFeuilleDupliquer,
-    rendreFeuilleMenuDossier: rendreFeuilleMenuDossier,
     rendreFeuilleRenommerDossier: rendreFeuilleRenommerDossier,
     champDossier: champDossier,
     resumeStructure: resumeStructure,
@@ -15306,7 +15273,7 @@
     rendreToastAnnuler: rendreToastAnnuler,
     rendreProfil: rendreProfil,
     rendreFeuilleVoirComme: rendreFeuilleVoirComme,
-    rendreFeuilleAujourdhui: rendreFeuilleAujourdhui,
+    rendreFeuilleDeGestes: rendreFeuilleDeGestes,
     rendreAFaireDeProgramme: rendreAFaireDeProgramme,
     rendreQuestionnaire: rendreQuestionnaire,
     rendreFeuilleChoix: rendreFeuilleChoix,

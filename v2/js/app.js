@@ -18173,10 +18173,10 @@
   function ouvrirMenuAujourdhui(routine) {
     var t = tempsDeLaRoutine(routine);
     var entrees = [];
-    if (t && t.peuDeTemps) entrees.push({ cle: 'peu-de-temps', libelle: 'J’ai peu de temps', surClic: function () { fermerVoile(); ouvrirPeuDeTemps(routine); } });
-    entrees.push({ cle: 'autre', libelle: 'Autre routine', surClic: function () { fermerVoile(); allerA(Routeur.SAISIE, {}); rendreSaisie(); } });
-    entrees.push({ cle: 'libre', libelle: 'Séance libre', surClic: function () { fermerVoile(); ouvrirSeanceLibre(); } });
-    Rendu.rendreFeuilleAujourdhui($('feuille-contenu'), { entrees: entrees });
+    if (t && t.peuDeTemps) entrees.push({ classe: 'aujourdhui-peu-de-temps', libelle: 'J’ai peu de temps', surClic: function () { fermerVoile(); ouvrirPeuDeTemps(routine); } });
+    entrees.push({ classe: 'aujourdhui-autre', libelle: 'Autre routine', surClic: function () { fermerVoile(); allerA(Routeur.SAISIE, {}); rendreSaisie(); } });
+    entrees.push({ classe: 'aujourdhui-libre', libelle: 'Séance libre', surClic: function () { fermerVoile(); ouvrirSeanceLibre(); } });
+    Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Aujourd’hui', entrees: entrees });
     ouvrirVoile($('feuille-seance'));
   }
   var routinesDeLAccueilDemandees = false;
@@ -18339,25 +18339,20 @@
       surChoix: ouvrirFicheRoutine
     };
     if (seance) return Rendu.rendreListeRoutines(cible, routines, lecture);
-    // Liste vide : « Créer une routine » y est déjà, l'en-tête ne le répète pas.
-    $('btn-nouvelle-routine').hidden = !Routines.visibles(routines).length;
+    // Liste vide : ses boutons y sont déjà, l'en-tête ne les répète pas.
+    $('btn-ajouter-programme').hidden = !Routines.visibles(routines).length;
     rendreBandeauBrouillon();
     rendreAutresAFaire();
-    var ranger = $('btn-ranger-routines');
-    // Une seule routine ne se range pas : le bouton n'a rien à proposer.
-    if (ranger) ranger.hidden = Routines.reordonnables(routines).length < 2;
     Rendu.rendreListeRoutines(cible, routines, Object.assign(lecture, {
       // §7 vicies — le mode Réorganiser, la bibliothèque étant la 3ᵉ surface.
       reorganiser: modeModifier && ecranCourant === 'saisie',
       ordre: reorgOrdre,
       pasEnregistree: pasEnregistree,
-      // MOTEUR §9.22 (53-2) — le programme d'un dossier : le badge, la carte de
-      // fin de bloc, ou « Faire de ce dossier un programme ».
+      // MOTEUR §9.22 (53-2) — le programme d'un dossier : le badge, la carte de fin de bloc.
       programme: programmeDuDossier,
       // 118 (audit du 16/10, 03 #5) — les dossiers d'un programme en cours : celui qui n'a plus de routine reste
       // montré (son badge, « Arrêter le programme »). En carnet, aucun : le badge s'y tait (I13).
       dossiersDeProgramme: dossiersDeProgramme,
-      surProgramme: function (d) { ouvrirProgramme(d, null); },
       surBadgeProgramme: ouvrirBlocEnCours,
       // 155 — le menu « \u22ef » du dossier.
       surMenuDossier: ouvrirMenuDossier,
@@ -18366,7 +18361,7 @@
       surAjusterBloc: gestesFinDeCycle.surAjusterBloc,
       surArreterProgramme: gestesFinDeCycle.surArreterProgramme,
       surNouvelle: function () { ouvrirRoutine(null); },
-      // 60-3 (ES §7 quindecies.7) — « Retrouver mes séances qui reviennent ».
+      // 60-3 (ES §7 quindecies.7) — « Retrouver tes séances qui reviennent ».
       surRetrouver: local.seances.length ? ouvrirSeancesQuiReviennent : null,
       depart: departSansSeance(bandeauOuvert),
       // 66B (§5 ter.4 bis) — « Le coach relit ce dossier » : seulement un dossier qui a une routine non archivée.
@@ -18399,12 +18394,26 @@
     return Routines.planRenommageDossier(routines, local.blocs || [], ancien, texte, instantDuJour());
   }
 
+  // 24/12/2026 (specs/deltas/2026-12-25-programme-un-seul-plus.md) — tout ce qui change UN dossier, dans son « \u22ef » : en faire un
+  // programme (un dossier sans cycle), le format de la semaine (celui que le coach a construit ; la même ligne qu'au Profil), son nom.
   function ouvrirMenuDossier(dossier) {
-    Rendu.rendreFeuilleMenuDossier($('feuille-contenu'), {
-      dossier: dossier,
-      surRenommer: function () { ouvrirRenommerDossier(dossier); },
-      surAnnuler: fermerVoile
-    });
+    var pr = programmeDuDossier(dossier), entrees = [];
+    var format = dossier === Profil.dossierDuProgrammeValide((profil || {}).programme_construit_dossier) ? ligneFormatDeSemaine() : null;
+    if (pr && pr.creer) entrees.push({ classe: 'programme-creer', libelle: 'Faire de ce dossier un programme', surClic: function () { ouvrirProgramme(dossier, null); } });
+    if (format) entrees.push({ classe: 'format-dossier', libelle: format.libelle, surClic: function () { fermerVoile(); format.surChoix(); } });
+    entrees.push({ classe: 'renommer-dossier', libelle: 'Renommer le dossier', surClic: function () { ouvrirRenommerDossier(dossier); } });
+    Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Dossier', sous: dossier, entrees: entrees, surAnnuler: fermerVoile });
+    ouvrirVoile($('feuille-seance'));
+  }
+
+  // Le « ＋ » de Programme : ce qui s'ajoute, puis ranger. « Séance libre » n'y est pas : elle est en haut de l'écran.
+  function ouvrirAjouterAuProgramme() {
+    var entrees = [{ classe: 'ajouter-routine', libelle: 'Nouvelle routine', surClic: function () { fermerVoile(); ouvrirRoutine(null); } },
+      { classe: 'ajouter-activite', libelle: 'Ajouter une activité', surClic: function () { fermerVoile(); ouvrirActivite(); } }];
+    if (local.seances.length) entrees.push({ classe: 'ajouter-retrouver', libelle: 'Retrouver tes séances qui reviennent', surClic: function () { fermerVoile(); ouvrirSeancesQuiReviennent(); } });
+    // Une seule routine ne se range pas.
+    if (Routines.reordonnables(routines).length > 1) entrees.push({ classe: 'ajouter-ranger', libelle: 'Ranger tes routines', surClic: function () { fermerVoile(); ouvrirReorganisation(); } });
+    Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Ajouter ou ranger', entrees: entrees });
     ouvrirVoile($('feuille-seance'));
   }
 
@@ -27651,10 +27660,9 @@
     };
     ['fil', 'decouvrir', 'guilde'].forEach(function (cle) { Rendu.rendreEnteteSocial($('vue-' + cle).querySelector('.s-tete-social'), cle, gestesSociaux); });
     $('btn-peser').addEventListener('click', ouvrirPeseeProfil);
-    $('btn-nouvelle-routine').addEventListener('click', function () { ouvrirRoutine(null); });
-    // §7 vicies.1 — les deux boutons « Ranger », l'appui long étant l'autre
+    $('btn-ajouter-programme').addEventListener('click', ouvrirAjouterAuProgramme);
+    // §7 vicies.1 — « Ranger » de l'éditeur (celui de Programme est dans son « ＋ »), l'appui long étant l'autre
     // entrée. Un seul mode derrière : `ouvrirReorganisation` lit l'écran.
-    $('btn-ranger-routines').addEventListener('click', ouvrirReorganisation);
     $('btn-ranger-routine').addEventListener('click', ouvrirReorganisation);
     // Sans argument : l'exercice se pose À LA FIN. Insérer après un bloc précis
     // reste le fait du menu de bloc, qui passe un vrai indice.

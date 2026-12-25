@@ -62,9 +62,10 @@ var Film, Son;
   function fabriquer() {
     if (piste) return piste;
     var p = null, creee = function (b) { if (!p) p = new AudioBuffer({ numberOfChannels: 2, length: Math.ceil(DUREE * b.sampleRate), sampleRate: b.sampleRate }); return b.sampleRate; }, fondu = SEULE ? 0 : FONDU;
-    var suite = !A ? Promise.resolve() : sonA.fabriquer().then(function (a) {
+    // toutes les bandes à la fois : le téléphone a plusieurs cœurs, une bande n'en occupe qu'un
+    var bandes = POSES.map(function (x) { return x.son.fabriquer(); }), suite = !A ? Promise.resolve() : sonA.fabriquer().then(function (a) {
       var hz = creee(a), de = 0; POSES.forEach(function (x) { coller(p, a, de, x.coupe + FONDU, de ? de + x.avant : 0, hz); de = x.coupe; }); coller(p, a, de, A.DUREE, de + decale, hz); });
-    POSES.forEach(function (x) { suite = suite.then(function () { return x.son.fabriquer(); }).then(function (b) {
+    POSES.forEach(function (x, k) { suite = suite.then(function () { return bandes[k]; }).then(function (b) {
       var hz = creee(b), h = x.film.HEURES; for (var i = 0; i < h.length - 1; i++) if (!saut(h, i)) coller(p, b, h[i][1], h[i + 1][1] + (i < h.length - 2 ? h[i + 2][0] - h[i + 1][0] : fondu), x.de + h[i][0], hz); }); });
     return piste = suite.then(function () { return p; });
   }

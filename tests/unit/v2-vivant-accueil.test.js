@@ -245,7 +245,7 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
       generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: false,
       userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
-      parcoursSuitLeProfil: rien, niveauSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, objectifsSuiventLeProfil: rien,
+      parcoursSuitLeProfil: rien, niveauSuitLeProfil: rien, Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: () => {}, ouvrirQuestionnaireSiDu: rien, objectifsSuiventLeProfil: rien,
       rendreCoachDeLAccueil: rien, routineDeLaQuestion: () => null, majAFaireDeProgramme: rien, rendreBoutonParler: () => { boutons += 1; }
     };
     vm.createContext(ctx);

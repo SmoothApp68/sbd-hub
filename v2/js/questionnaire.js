@@ -52,6 +52,7 @@
   var ISOLATIONS = 'isolations';   // 23/12/2026 : « Des exercices en plus ? » — facultatif, juste après le volume, mêmes conditions
   var VOLUME = 'volume';   // 13/12/2026 : « Comment veux-tu travailler tes muscles ? » — Muscle, programme construit, sans historique
   var TRACTIONS = 'tractions';   // 23/12/2026 : « Combien de tractions fais-tu d’affilée ? » — facultatif, tous les buts sauf Calisthénie (`DEPART` la pose)
+  var PRET = 'pret';   // 25/12/2026 : « Ton programme est prêt » — l'inscription seulement, avant l'aperçu
   var DEPART = 'depart';   // 195 : « Où tu en es » — quatre chiffres, seulement en objectif Calisthénie
   // 14/12/2026 (décision d'Aurélien du 11/12 : « l'objectif avant la salle ») : qui tu es et ce que tu veux (TOI, BUT, DEPART) se demandent AVANT
   // la salle et ses détails ; le reste suit dans l'ordre d'avant.
@@ -80,13 +81,83 @@
   var DEPUIS_UN_AN = ['1_a_3_ans', '3_a_5_ans', 'plus_5_ans'];
   function aUneAnnee(contexte) { return !!contexte && DEPUIS_UN_AN.indexOf(contexte.depuis) >= 0; }
 
-  // Lot 5, n° 1 (26/11/2026) — LE PARCOURS COURT : les écrans dont dépend le premier jour, rien d'autre. `contexte.court` le demande ;
-  // c'est ce que voit un compte neuf à l'ouverture automatique. Sans historique : depuis quand · l'année · la salle ·
-  // l'objectif · le programme (les jours s'ouvrent SOUS « Construis-le-moi », sans écran de plus). Avec un historique : « Ce que je sais »
-  // à la place de la salle (un exercice déjà fait n'est jamais rétrogradé par le matériel, §4). Tout le reste attend le questionnaire
-  // complet (« Terminer mon questionnaire »), qui reprend au premier écran sans réponse. Une SÉLECTION d'écrans existants : mêmes écrans,
-  // même écriture (`Profil.preparerChamps`), pas de second tunnel (CADRAGE : « l'onboarding, c'est le profil »).
-  var ECRANS_COURT = [ANCIENNETE, SAIT, TOI, BUT, SALLE, PROGRAMME];
+  // ── 25/12/2026 — L'INSCRIPTION EN TROIS BLOCS (delta `2026-12-25-inscription-en-blocs.md`, maquette validée le 24/12) ───────────
+  //
+  // `contexte.court` : ce que voit un compte neuf. Une SÉLECTION d'écrans existants, rangés en blocs (même écriture, `Profil.preparerChamps`) :
+  //   · l'essentiel ne se passe pas (« Ne pas le dire » est une réponse) ;
+  //   · le programme se passe d'une touche : la salle (où un refus donnerait un programme de salle à qui est chez soi), les jours et la durée ;
+  //   · sur mesure ne s'ouvre que sur « L'affiner d'abord » (`contexte.affiner`).
+  // « Juste un carnet » (`contexte.carnet`) s'arrête à « Toi ». Avec un historique (un import), « Ce que je sais » et le chemin d'abord ; « Garder ce que
+  // je fais » et « Je crée mes routines » finissent sur la salle. Des routines existent déjà : rien à construire.
+  function blocsDInscription(contexte) {
+    var c = contexte || {}, blocs = [{ nom: 'L’essentiel', ecrans: c.carnet ? [BUT, TOI] : [BUT, TOI, ANCIENNETE] }];
+    if (c.carnet || c.aDesRoutines === true) return blocs;
+    var avec = aUnHistorique(c), construit = !avec || c.programme === 'construis';
+    blocs.push({ nom: 'Ton programme', ecrans: (avec ? [SAIT, PROGRAMME] : []).concat([SALLE],
+      construit && calisthenieChoisie(c) ? [DEPART] : [], construit ? [TEMPS] : []) });
+    if (!construit) return blocs;
+    var programme = Object.assign({}, c, { court: false, aDesRoutines: false, programme: 'construis' });
+    var affines = [PRIORITES].concat([TRACTIONS, VOLUME, ISOLATIONS, SUPERSETS].filter(function (id) { return ecransVisibles(programme).indexOf(id) >= 0; }));
+    blocs.push({ nom: 'Sur mesure', ecrans: [PRET].concat(c.affiner ? affines : []) });
+    return blocs;
+  }
+  function blocDeLEcran(blocs, id) {
+    for (var i = 0; i < blocs.length; i++) if (blocs[i].ecrans.indexOf(id) >= 0) return i;
+    return -1;
+  }
+  // Le dernier écran d'un bloc : c'est lui qui écrit que le bloc est fini (0 : l'essentiel, 1 : le programme).
+  function finDeBloc(blocs, id, rang) {
+    var e = blocs[rang] && blocs[rang].ecrans;
+    return !!e && e[e.length - 1] === id;
+  }
+  // La barre : un trait par écran, groupés par bloc. « Ton programme est prêt » ouvre le dernier bloc, il n'est pas une question.
+  function barreDesBlocs(blocs, id) {
+    var ici = blocDeLEcran(blocs, id);
+    return blocs.map(function (b, i) {
+      var ecrans = b.ecrans.length > 1 ? b.ecrans.filter(function (e) { return e !== PRET; }) : b.ecrans;
+      return { total: ecrans.length, faits: i < ici ? ecrans.length : i > ici ? 0 : Math.max(1, ecrans.indexOf(id) + 1) };
+    });
+  }
+
+  // OÙ EN EST L'INSCRIPTION : une marque dans `cartes_semaine`, posée à la CRÉATION du compte (`app.js`), donc vraie sur tous les appareils et absente des
+  // comptes d'avant, qui ne sont jamais bloqués. `ou` : 'essentiel' (rouvre l'inscription) · 'programme' (l'accueil propose de le finir) · 'tard' (écarté
+  // de l'accueil, il reste dans Programme) · 'carnet' (le coach n'a jamais rien demandé). Ni `r` ni `le` : ce n'est pas la réponse du jour à une carte.
+  var CLE_INSCRIPTION = 'inscription';
+  function marqueDInscription(ou) { var m = {}; m[CLE_INSCRIPTION] = { ou: ou }; return m; }
+  function ouEnEstLInscription(profil) {
+    var c = profil && profil.cartes_semaine, m = c && typeof c === 'object' ? c[CLE_INSCRIPTION] : null, ou = m && m.ou;
+    if (ou !== 'essentiel') return ou || null;
+    // Répondu ailleurs (dans le Profil, sur un autre appareil) : plus rien d'essentiel ne manque.
+    var rep = reponsesDInscription(profil);
+    return premierSansReponse(blocsDInscription({ carnet: rep.carnet })[0].ecrans, rep) ? 'essentiel' : rep.carnet ? 'carnet' : 'programme';
+  }
+  function premierSansReponse(ecrans, rep) { return ecrans.filter(function (id) { return !ecranPret(id, rep, true); })[0] || null; }
+  // Le brouillon de l'inscription. « Non précisé » est le défaut de la base : ce n'est une réponse que si la personne l'a donnée (`question:sexe`).
+  function reponsesDInscription(profil, contexte) {
+    var p = profil || {}, r = reponsesInitiales(p, contexte), cartes = p.cartes_semaine;
+    if (r.sexe === 'non_precise' && !etatDeQuestion(cartes, 'sexe').vu) r.sexe = null;
+    r.sansDate = !r.naissance && !!etatDeQuestion(cartes, 'naissance').vu;
+    r.carnet = Moteur().coachSeTait(p.intention);
+    return r;
+  }
+  // Du carnet au coach : l'ancienneté d'abord (un débutant sans elle perdrait sa prudence), puis le programme. Rend les cartes à écrire, ou `null`.
+  function cartesApresLeCarnet(profil, intention) {
+    if (intention !== 'progresser' || ouEnEstLInscription(profil) !== 'carnet') return null;
+    return Object.assign({}, profil.cartes_semaine, marqueDInscription('essentiel'));
+  }
+  // Le programme de l'inscription reste à faire : 'construire' (les questions), 'voir' (répondu, jamais créé), ou `null`. `aDesRoutines` : actives.
+  function programmeDeLInscription(profil, aDesRoutines) {
+    var ou = ouEnEstLInscription(profil);
+    if (aDesRoutines !== false || (ou !== 'programme' && ou !== 'tard') || Moteur().coachSeTait(profil.intention) || profil.programme_construit_le) return null;
+    return !profil.programme_choix ? 'construire' : profil.programme_choix === 'construis' ? 'voir' : null;
+  }
+  // La carte de l'accueil. « Plus tard » la retire pour de bon et dit où le retrouver.
+  function motsDuProgramme(quoi) {
+    return quoi === 'voir'
+      ? { fait: 'Ton programme n’est pas encore créé. Tes réponses sont gardées.', oui: 'Le voir', non: 'Plus tard' }
+      : { fait: 'Ton programme n’est pas encore construit. Dis-moi où tu t’entraînes et combien de jours.', oui: 'Le construire', non: 'Plus tard' };
+  }
+  var PROGRAMME_REMIS = 'D’accord. Ton programme t’attend dans l’onglet Programme.';
 
   // 13/12/2026 — le volume ne se demande que là où la construction par cibles le lit : le but Muscle, un programme à construire
   // (« Construis-le-moi », ou « Refaire mon programme »), sans historique (avec lui, `completer` part des habitudes, pas du volume).
@@ -123,12 +194,7 @@
   function ecransVisibles(contexte) {
     var avec = aUnHistorique(contexte);
     if (contexte && contexte.court) {
-      return ECRANS_COURT.filter(function (id) {
-        if (id === SAIT) return avec;
-        if (id === SALLE) return !avec;
-        if (id === PROGRAMME) return contexte.aDesRoutines === false;
-        return true;
-      });
+      return blocsDInscription(contexte).reduce(function (tous, b) { return tous.concat(b.ecrans); }, []);
     }
     // 15/12/2026 (décision d'Aurélien, maquette du 11/12 « voie tôt ») : avec des séances et sans routine, le CHEMIN du programme se
     // demande juste après « Ce que je sais » ; « Garder ce que je fais » saute alors les priorités (et, sur l'écran du temps, les jours) :
@@ -324,18 +390,17 @@
   // obligatoire — 2 (l'historique), 5 (l'objectif ET la phase), 8 (le chemin du
   // programme, §1.3 : « tout est facultatif sauf le chemin du programme »), 8b (les jours de
   // « Construis-le-moi ») et 9 (le coach). Tout le reste est facultatif : sans réponse, rien n'est écrit.
-  // Lot 5 : en parcours court (`court`), l'objectif est FACULTATIF (QUESTIONNAIRE §1.3 : « tout est facultatif sauf le chemin du programme » ;
-  // sans lui, le générateur prend les reps de « Muscle » et la zone Mix, son défaut documenté) et les jours s'ouvrent sous « Construis-le-moi » :
-  // « Continuer » attend alors le chemin ET, pour « Construis-le-moi », les jours.
+  // `court` (l'inscription) : ce qu'un écran demande est exigé (delta du 25/12/2026) — « Ne pas le dire » et « Ne pas la donner » sont des réponses —,
+  // sauf « Où tu en es » (Calisthénie) et le bloc « Sur mesure ».
   function ecranPret(id, rep, court) {
     var r = rep || {};
-    if (id === ANCIENNETE) return !!r.depuis && (r.depuis === COMMENCE || !!r.notees);
-    if (id === SALLE) return true;
-    if (id === BUT) return court ? true : !!r.objectif && !!r.phase;
-    // 01/12/2026 : en parcours court, « Construis-le-moi » attend les jours ET la durée (les jours sont pré-cochés, la durée jamais inventée).
-    if (id === PROGRAMME) return !!r.programme && (!court || r.programme !== 'construis' || (joursValides(r.seances) && dureeValide(r.duree)));
+    if (id === ANCIENNETE) return !!r.depuis && (court || r.depuis === COMMENCE || !!r.notees);
+    if (id === TOI) return !court || (!!r.sexe && (!!r.sansDate || !!r.naissance));
+    if (id === SALLE) return !court || !!r.materiel;
+    if (id === BUT) return court ? !!r.carnet || !!r.objectif : !!r.objectif && !!r.phase;
+    if (id === PROGRAMME) return !!r.programme;
     if (id === CONSTRUIT) return joursValides(r.seances);
-    if (id === TEMPS) return !joursAuTemps(r) || joursValides(r.seances);   // 15/12/2026 : les jours, sauf « Garder ce que je fais »
+    if (id === TEMPS) return (!joursAuTemps(r) || joursValides(r.seances)) && (!court || dureeValide(r.duree));
     if (id === COACH) return !!r.coach;
     return true;   // VOLUME comprise : facultatif, sans réponse « Un bon rythme » reste le défaut de la construction
   }
@@ -344,7 +409,7 @@
   //
   // « Ton questionnaire n'est pas terminé » (bandeau de Saisie) et « Terminer mon questionnaire » (ligne du Profil) lisent CETTE seule
   // fonction : le questionnaire reste à achever tant que `questionnaire_fait_le` est vide ET qu'il manque une réponse NÉCESSAIRE au
-  // chemin de la personne — celles que le parcours court exige (`ecranPret(…, court)`) : depuis quand ; le programme, seulement si l'on
+  // chemin de la personne : depuis quand ; le programme, seulement si l'on
   // SAIT qu'elle n'a aucune routine (`aDesRoutines === false`, comme `ecransVisibles`) ; les jours, seulement sous « Construis-le-moi ».
   // Tout le reste est facultatif et a son défaut prudent (§1.3, §8.y) : une réponse qui manque parce qu'elle n'était pas nécessaire
   // ne ramène pas le bandeau. Le profil inconnu (colonne absente) ne dit rien, comme `Profil.questionnaireAFaire`. Aucune écriture.
@@ -359,7 +424,8 @@
     return false;
   }
   function questionnaireAAchever(profil, aDesRoutines) {
-    return Profil().questionnaireAFaire(profil) && reponseNecessaireManque(profil, aDesRoutines);
+    // 25/12/2026 — un compte passé par l'inscription en blocs a la carte de l'accueil pour ce qui reste : le bandeau se tait.
+    return Profil().questionnaireAFaire(profil) && !ouEnEstLInscription(profil) && reponseNecessaireManque(profil, aDesRoutines);
   }
 
   // ── LE PROGRAMME CHOISI, JAMAIS CRÉÉ (décision d'Aurélien du 07/12/2026, §8.z) ──
@@ -398,17 +464,19 @@
   function champsDeLEcran(id, rep, profil, contexte) {
     var r = rep || {}, c = contexte || {};
     var entrees = null, pesee = null, extra = {};
-    if (id === ANCIENNETE) entrees = { anciennete: r.anciennete, historique_declare: r.historique };
+    // L'inscription : l'import est facultatif, ne pas le choisir vaut « rien de noté ailleurs ».
+    if (id === ANCIENNETE) entrees = { anciennete: r.anciennete, historique_declare: r.historique || (c.court ? 'non_note' : null) };
     else if (id === TOI && c.court) {
-      // Lot 5 : l'écran court ne montre que la date de naissance — il n'écrit ni le sexe, ni la taille, ni une pesée qu'il n'a pas posés.
-      entrees = { date_naissance: r.naissance };
+      entrees = { sexe: r.sexe, date_naissance: r.sansDate ? undefined : r.naissance };   // ni la taille ni une pesée : l'écran ne les montre pas
+      if (r.sansDate && profil && profil.date_naissance) extra.date_naissance = null;       // « Ne pas la donner » retire celle qui était donnée
     } else if (id === TOI) {
       entrees = { sexe: r.sexe, date_naissance: r.naissance, taille_cm: r.taille };
       pesee = Poids().peseeAEcrire(c.pesees, r.poids, c.jour);
     } else if (id === SEXE) {
       entrees = { sexe: r.sexe };
     } else if (id === BUT && c.court) {
-      entrees = { objectif: r.objectif };   // sans la phase (le coach la compte « maintien ») ni « Et tu veux aussi en garder ? »
+      // Sans la phase (le coach la compte « maintien ») ni « Et tu veux aussi en garder ? ». « Juste un carnet » : le coach se tait, aucun but.
+      entrees = c.sansIntention ? { objectif: r.objectif } : r.carnet ? coachEnChamps('carnet') : { objectif: r.objectif, intention: 'progresser' };
     } else if (id === BUT) entrees = { objectif: r.objectif, phase: r.phase, objectifs_entretien: Array.isArray(r.entretien) ? r.entretien : undefined };
     else if (id === DEPART || id === TRACTIONS) {
       entrees = { depart_calisthenie: { tractions: r.dep_tractions, pompes: r.dep_pompes, dips: r.dep_dips, pistol: r.dep_pistol } };
@@ -421,21 +489,10 @@
       // (même colonne, même écriture) ; sans puce, la durée reste ce qu'elle était.
       entrees = { temps_reponse: r.temps,
                   duree_seance_min: r.temps === 'moins' && r.dureeMoins ? r.dureeMoins : r.duree };
+      // L'inscription : la durée choisie est une vraie limite (« C'est mon maximum »), sinon `Moteur.cibleDuProgramme` n'aurait pas de cible.
+      if (c.court) entrees.temps_reponse = r.temps || 'max';
       if (joursAuTemps(r) && joursValides(r.seances)) entrees.seances_par_semaine = seancesAEcrire(r);   // les jours, la même écriture que l'écran 8b
-    } else if (id === PROGRAMME) {
-      entrees = { programme_choix: r.programme };
-      // Lot 5 : en parcours court, les jours se répondent SUR cet écran (sous « Construis-le-moi ») : la même écriture que l'écran 8b.
-      if (c.court && r.programme === 'construis') {
-        entrees.seances_par_semaine = seancesAEcrire(r);
-        // 01/12/2026 — la durée sous « Construis-le-moi » : la MÊME écriture que l'écran « Ton temps » (`duree_seance_min`, avec
-        // `temps_reponse` = « C'est mon maximum »), pour que `Moteur.cibleDuProgramme` rende une cible. Un `temps_reponse` déjà
-        // répondu (« Moins en ce moment », « Ça varie ») est gardé. Sans durée valide, rien n'est écrit.
-        if (dureeValide(r.duree)) {
-          entrees.duree_seance_min = r.duree;
-          entrees.temps_reponse = r.temps || 'max';
-        }
-      }
-    }
+    } else if (id === PROGRAMME && !c.court) entrees = { programme_choix: r.programme };
     else if (id === SALLE) {
       entrees = { materiel: r.materiel };
       var salle = salleAEcrire(r, profil);
@@ -448,6 +505,8 @@
     else if (id === ISOLATIONS) entrees = Array.isArray(r.isolations) ? { isolations_en_plus: r.isolations } : null;   // 23/12/2026 : la liste elle-même ([] = aucun)
     else if (id === COACH) entrees = coachEnChamps(r.coach);
     else if (id === RECAP) entrees = { fait: true };
+    // L'inscription : le chemin du programme ne s'écrit qu'à la fin de son bloc. Fermée avant, rien ne dit qu'un programme est choisi.
+    if (c.finDuProgramme) entrees = Object.assign(entrees || {}, { programme_choix: aUnHistorique(c) ? r.programme : 'construis' });
     return {
       champs: entrees ? Object.assign(Profil().preparerChamps(profil, entrees, c.maintenant), extra) : {},
       pesee: pesee
@@ -495,12 +554,15 @@
   // réponse que l'écran connaît, et rien d'autre — un geste qui vise une clé
   // inconnue est sans effet.
   var CHOIX = ['depuis', 'notees', 'seances', 'duree', 'dureeMoins', 'sexe', 'objectif', 'phase',
-               'temps', 'materiel', 'programme', 'volume', 'coach', 'salleOuverte', 'dep_pistol', 'supersets'];
+               'temps', 'materiel', 'programme', 'volume', 'coach', 'salleOuverte', 'dep_pistol', 'supersets', 'affiner'];
 
   function appliquerChoix(rep, cle, valeur) {
     var r = Object.assign({}, rep);
     if (cle === 'priorite') r.priorites = basculerPriorite(r.priorites, valeur);
     else if (cle === 'aucune') r.priorites = [];
+    else if (cle === 'sansDate') { r.sansDate = !r.sansDate; if (r.sansDate) r.naissance = null; }
+    else if (cle === 'carnet') r.carnet = true;
+    else if (cle === 'importer') { r.notees = r.notees === NOTEES_IMPORT ? NOTEES_NON : NOTEES_IMPORT; synchroniserAnciennete(r); }
     else if (cle === 'entretien') r.entretien = Profil().basculerEntretien(r.entretien, valeur, r.objectif);   // 225
     else if (cle === 'raide') r.raides = Profil().basculerZoneRaide(r.raides, valeur);
     else if (cle === 'isolation') r.isolations = Profil().basculerIsolation(r.isolations, valeur, Reco() ? Reco().isolationsProposees(Reco().profilDesReponses(r), { aujourdhui: new Date() }) : []);   // 23/12/2026
@@ -523,7 +585,7 @@
       r.barreTraction = b.barre_traction;
     } else if (CHOIX.indexOf(cle) >= 0) {
       r[cle] = valeur;
-      if (cle === 'objectif') r.entretien = Profil().entretienValide(r.entretien, valeur);   // 225 — un principal ne s'entretient pas
+      if (cle === 'objectif') { r.carnet = false; r.entretien = Profil().entretienValide(r.entretien, valeur); }   // 225 — un principal ne s'entretient pas
       if (cle === 'depuis' || cle === 'notees') synchroniserAnciennete(r);
       if (cle === 'seances') delete r.joursBornes;   // 116 — une puce touchée : la valeur est une réponse
     }
@@ -557,6 +619,8 @@
       return { valeur: dv, erreur: dv === null ? 'Un nombre entre 0 et ' + bm + '.' : null };
     }
     if (cle === 'naissance') {
+      // Les trois cases de l'inscription, pas encore toutes remplies : ni une réponse, ni une erreur.
+      if (/^\d{0,4}-\d{0,2}-\d{0,2}$/.test(t) && !/^\d{4}-\d{2}-\d{2}$/.test(t)) return { valeur: null, erreur: null };
       // La date COMPLÈTE (le champ date rend AAAA-MM-JJ) : la même validation que la feuille du Profil, jamais un jour inventé.
       return { valeur: P.naissanceValide(t, aujourdhui), erreur: P.refusDeNaissance(t, aujourdhui) };
     }
@@ -714,6 +778,15 @@
 
   function ecranAnciennete(etat) {
     var rep = etat.rep;
+    if (etat.court || etat.refaire) {
+      var suite = etat.refaire || !rep.depuis || rep.depuis === COMMENCE ? [] : [{ type: 'options', cle: 'importer', titre: 'Facultatif', valeur: rep.notees === NOTEES_IMPORT,
+        options: [{ cle: true, libelle: 'Importer tes séances Hevy ou Strong', sous: 'Tes charges sont connues dès la première séance.' }] }];
+      return {
+        id: ANCIENNETE, etape: 'Ton programme', titre: 'Tu t’entraînes depuis combien de temps ?', voix: 'Ça règle la taille de tes montées de charge.',
+        blocs: [{ type: 'puces', cle: 'depuis', valeur: rep.depuis,
+                  options: DEPUIS.map(function (o) { return { cle: o.cle, libelle: o.cle === COMMENCE ? 'Tu commences' : o.libelle }; }) }].concat(suite)
+      };
+    }
     var blocs = [{ type: 'puces', cle: 'depuis', valeur: rep.depuis, options: DEPUIS }];
     if (rep.depuis && rep.depuis !== COMMENCE) {
       blocs.push({ type: 'options', cle: 'notees', titre: 'Tes séances sont notées quelque part ?', valeur: rep.notees,
@@ -761,6 +834,12 @@
   }
   function ecranSalle(etat) {
     var rep = etat.rep;
+    var salles = { type: 'options', cle: 'materiel', valeur: rep.materiel, options: Profil().MATERIELS.map(function (m) { return { cle: m.cle, libelle: m.libelle, sous: m.sous }; }) };
+    // « Refaire mon programme » la redemande à qui ne l'a jamais dite (`etat.refaire`) : le même écran, sans les réglages fins, qui sont dans « Ma salle ».
+    if (etat.court || etat.refaire) {
+      return { id: SALLE, etape: 'Ton programme', titre: 'Où tu t’entraînes ?', blocs: [salles],
+               voix: etat.court ? 'Avec ça et tes jours, je te prépare des séances toutes prêtes.' : 'Ça choisit les exercices que je te propose.' };
+    }
     var ajuster = [];
     ajuster.push({ type: 'note', texte: 'Aux haltères, tu notes le poids des deux ensemble.' });
     // 190 — le plus petit disque et la barre de traction : les lignes de `Profil.lignesMateriel`, comme dans « Ma salle ».
@@ -773,8 +852,7 @@
       titre: 'Où tu t’entraînes ?',
       voix: null,
       blocs: [
-        { type: 'options', cle: 'materiel', valeur: rep.materiel,
-          options: Profil().MATERIELS.map(function (m) { return { cle: m.cle, libelle: m.libelle, sous: m.sous }; }) },
+        salles,
         { type: 'replie', cle: 'salleOuverte', libelle: 'Ajuster Ma salle', ouvert: !!rep.salleOuverte,
           resume: phraseDeLaSalle(rep), blocs: ajuster }
       ]
@@ -844,16 +922,16 @@
   var AIDE_NAISSANCE = 'Elle règle la prudence de tes montées de charge, jamais ta charge de départ.';
   function ecranToi(etat) {
     var rep = etat.rep, erreurs = etat.erreurs || {};
-    // Lot 5, n° 1 : en parcours court, la date de naissance seule (sa phrase d'aide dit à quoi elle sert). Le sexe, la taille et le poids attendent le questionnaire complet.
     if (etat.court) {
       return {
-        id: TOI, etape: 'Toi · facultatif',
-        titre: 'Qui es-tu ?',
-        voix: null,
-        blocs: [{ type: 'champs', champs: [
-          { cle: 'naissance', libelle: 'Date de naissance', unite: null, mode: 'date',
-            valeur: texteDe(etat, 'naissance', rep.naissance), erreur: erreurs.naissance || null, aide: AIDE_NAISSANCE }
-        ] }]
+        id: TOI, titre: 'Toi', voix: 'Homme ou femme change tes dessins, ton bilan de l’année et tes repères. Jamais tes charges.',
+        blocs: [
+          { type: 'puces', cle: 'sexe', titre: 'Tu es', valeur: rep.sexe,
+            options: Profil().SEXES.map(function (x) { return { cle: x.cle, libelle: x.cle === 'non_precise' ? 'Ne pas le dire' : x.libelle }; }) },
+          { type: 'note', titre: 'Date de naissance', texte: rep.carnet ? 'Elle reste dans ton Profil, pour le jour où tu allumes le coach.'
+              : 'À partir de ' + Moteur().PRUDENCE.agePlafondBas + ' ans, tes charges montent plus prudemment.' }
+        ].concat(rep.sansDate ? [] : [{ type: 'date', cle: 'naissance', valeur: texteDe(etat, 'naissance', rep.naissance), erreur: erreurs.naissance || null }],
+          [{ type: 'puces', cle: 'sansDate', valeur: rep.sansDate || null, options: [{ cle: true, libelle: 'Ne pas la donner' }] }])
       };
     }
     return {
@@ -883,13 +961,11 @@
 
   function ecranBut(etat) {
     var rep = etat.rep;
-    // Lot 5, n° 1 : en parcours court, l'objectif seul, facultatif (sans la phase, sans « Et tu veux aussi en garder ? »).
-    if (etat.court) {
+    if (etat.court || etat.refaire) {
       return {
-        id: BUT, etape: 'Ton but · facultatif',
-        titre: 'Ton objectif principal ?',
-        voix: null,
-        blocs: [{ type: 'options', cle: 'objectif', valeur: rep.objectif, options: Profil().optionsDesButs() }]
+        id: BUT, etape: 'Ton programme', titre: 'Tu viens pour quoi ?',
+        voix: etat.court ? 'Je te propose la charge de chaque série et je te dis pourquoi. Tu décides toujours.' : 'Ton but choisit tes exercices et tes reps.',
+        blocs: [{ type: 'options', cle: 'objectif', valeur: rep.carnet ? null : rep.objectif, options: Profil().optionsDesButs() }]
       };
     }
     return {
@@ -970,8 +1046,17 @@
     };
   }
 
+  function pucesDesJours(rep) {
+    var G = Generateur(), jours = [];
+    for (var n = G.JOURS_MIN; n <= G.JOURS_MAX; n++) jours.push({ cle: n, libelle: String(n) });
+    return { type: 'puces', cle: 'seances', valeur: rep.seances, options: jours, reco: recoDe('seances', rep, rep.seances) };
+  }
   function ecranTemps(etat) {
     var rep = etat.rep;
+    if (etat.court) {
+      return { id: TEMPS, titre: 'Combien de jours, combien de temps ?', voix: 'Réalistement : tu pourras changer.',
+               blocs: [Object.assign(pucesDesJours(rep), { titre: 'Jours par semaine' })].concat(blocsDeLaDuree(etat, 'Temps par séance')) };
+    }
     var habituelle = dureeHabituelle(etat.faits);
     var visee = dureeMontree(rep, etat.faits);
     var blocs = [];
@@ -980,10 +1065,8 @@
     var titre = 'Combien de temps pour t’entraîner, en ce moment ?';
     // 15/12/2026 — les jours d'abord, la durée ensuite, sur le même écran (la même puce `seances` que l'écran 8b).
     if (joursAuTemps(rep)) {
-      var G = Generateur(), jours = [];
-      for (var n = G.JOURS_MIN; n <= G.JOURS_MAX; n++) jours.push({ cle: n, libelle: String(n) });
       titre = 'Combien de jours par semaine, réalistement, et combien de temps ?';
-      blocs.push({ type: 'puces', cle: 'seances', valeur: rep.seances, options: jours, reco: recoDe('seances', rep, rep.seances) });
+      blocs.push(pucesDesJours(rep));
       if (etat.pre) blocs.push({ type: 'voix', texte: etat.pre });
     }
     if (!habituelle && !visee) blocsDeLaDuree(etat, 'Une séance dure en général').forEach(function (b) { blocs.push(b); });
@@ -1016,20 +1099,6 @@
     // 23/12/2026 (revue des écrans, M63) — sans aucune séance, le chemin conseillé (`THReco`) passe en premier. Avec un historique : l'ordre d'avant, aucun conseil.
     var reco = recoDuProgramme(etat);
     if (reco) options.sort(function (a, b) { return reco.cles.indexOf(b.cle) - reco.cles.indexOf(a.cle); });
-    // Lot 5, n° 1 : en parcours court, « Construis-le-moi » ouvre les jours JUSTE DESSOUS (le patron de « Moins en ce moment ») :
-    // un écran de moins que l'écran 8b. Les puces sont celles de l'écran 8b, les bornes celles du générateur.
-    if (etat.court) {
-      var G = Generateur(), jours = [];
-      for (var n = G.JOURS_MIN; n <= G.JOURS_MAX; n++) jours.push({ cle: n, libelle: String(n) });
-      options.forEach(function (o) {
-        if (o.cle === 'construis' && etat.rep.programme === 'construis') {
-          o.apres = { type: 'puces', cle: 'seances', titre: 'Combien de jours par semaine, réalistement ?', valeur: etat.rep.seances, options: jours,
-                      reco: recoDe('seances', etat.rep, etat.rep.seances),
-                      // 01/12/2026 : la durée, juste sous les jours (les puces de l'écran « Ton temps », `blocsDeLaDuree`), jamais pré-cochée.
-                      suite: blocsDeLaDuree(etat, 'Combien de temps par séance ?') };
-        }
-      });
-    }
     return {
       id: PROGRAMME, etape: 'Ton programme',
       titre: 'Comment veux-tu t’entraîner ?',
@@ -1041,15 +1110,23 @@
   // L'écran 8b (60-4, QUESTIONNAIRE §3 et §5 bis) : « Construis-le-moi ». Une question : les jours (2 à 6,
   // pré-cochés). La voix dit ce que le coach en fait.
   function ecranConstruit(etat) {
-    var rep = etat.rep, G = Generateur(), jours = [];
-    for (var n = G.JOURS_MIN; n <= G.JOURS_MAX; n++) jours.push({ cle: n, libelle: String(n) });
     return {
       id: CONSTRUIT, etape: 'Ton programme',
       titre: 'Combien de jours par semaine, réalistement ?',
       voix: null,
       blocs: [
-        { type: 'puces', cle: 'seances', valeur: rep.seances, options: jours, reco: recoDe('seances', rep, rep.seances) }
+        pucesDesJours(etat.rep)
       ].concat(etat.pre ? [{ type: 'voix', texte: etat.pre }] : [])   // « Pré-rempli d'après ta phrase. » (Parler au coach)
+    };
+  }
+
+  // 25/12/2026 — les questions du programme sont finies : ce qu'il sera, en une carte. Le voir est le gros bouton, l'affiner un choix.
+  function ecranProgrammePret(etat) {
+    var rep = etat.rep, P = Profil();
+    return {
+      id: PRET, titre: 'Ton programme est prêt', voix: 'Il est équilibré. Tu peux le voir maintenant, ou me dire ce que tu veux mettre en avant.',
+      blocs: [{ type: 'carte', tete: P.libelleDe(P.OBJECTIFS, rep.objectif), titre: en(rep.seances, 'séances par semaine'),
+                sous: [P.libelleDe(P.MATERIELS, rep.materiel), en(rep.duree, 'min')].join(' · ') }]
     };
   }
 
@@ -1233,6 +1310,7 @@
   FABRIQUES[ISOLATIONS] = ecranIsolations;
   FABRIQUES[SUPERSETS] = ecranSupersets;
   FABRIQUES[SEXE] = ecranSexe;
+  FABRIQUES[PRET] = ecranProgrammePret;
   FABRIQUES[COACH] = ecranCoach;
   FABRIQUES[RECAP] = ecranRecap;
 
@@ -1249,23 +1327,44 @@
                                                  programme: e.rep && e.rep.programme, depuis: e.rep && e.rep.depuis, objectif: e.rep && e.rep.objectif,
                                                  court: !!e.court });
     if (e.reposer) return vueAReposer(vue, id, visibles, e.rep);
+    if (e.court) return vueDInscription(vue, id, e);
     var rang = visibles.indexOf(id);
     vue.progression = progression(visibles, id);
     vue.retour = rang > 0;
     vue.bouton = {
       libelle: rang === visibles.length - 1 ? 'Commencer'
         : id === ANCIENNETE && e.rep && e.rep.notees === NOTEES_IMPORT && e.rep.depuis !== COMMENCE ? 'Importer mon fichier' : 'Continuer',
-      actif: ecranPret(id, e.rep, !!e.court)
+      actif: ecranPret(id, e.rep)
     };
     // 60-4 — « Refaire mon programme » (Profil) rejoue l'écran 8b SEUL : pas de barre, pas de « Plus tard », un
     // retour qui ramène au Profil, et un bouton qui dit où il mène (le même que sur la maquette de l'écran).
     // 13/12/2026 — la question du volume (Muscle, sans historique) suit les jours : « Continuer » sur les jours, « Voir mon programme » sur la dernière.
-    if (e.refaire && (id === CONSTRUIT || id === TRACTIONS || id === VOLUME || id === ISOLATIONS || id === SUPERSETS)) {
+    if (e.refaire && (id === BUT || id === ANCIENNETE || id === SALLE || id === CONSTRUIT || id === TRACTIONS || id === VOLUME || id === ISOLATIONS || id === SUPERSETS)) {
       vue.progression = null;
       vue.sansPlusTard = true;
       vue.retour = true;
       vue.bouton.libelle = rang === visibles.length - 1 ? 'Voir mon programme' : 'Continuer';
+      vue.bouton.actif = ecranPret(id, e.rep, id === BUT || id === ANCIENNETE || id === SALLE);
     }
+    return vue;
+  }
+
+  // 25/12/2026 — un écran de l'inscription : le nom du bloc, la barre en blocs, un seul gros bouton, et dessous le geste qui passe ou qui choisit
+  // autrement (`vue.gestes` ; le rendu les pose, `app.js` les joue). `e.blocs`, `e.premier` (aucun écran avant celui-ci) viennent de l'appelant.
+  function vueDInscription(vue, id, e) {
+    var blocs = e.blocs, ici = blocDeLEcran(blocs, id), dernier = blocs[blocs.length - 1];
+    var fin = dernier.ecrans[dernier.ecrans.length - 1] === id, voir = 'Voir ton programme';
+    vue.etape = blocs[ici].nom;
+    vue.progression = null;
+    vue.barre = barreDesBlocs(blocs, id);
+    vue.sansPlusTard = true;
+    vue.retour = !e.premier;
+    vue.collant = true;
+    vue.bouton = { libelle: id === PRET || (ici === 2 && fin) ? voir : fin ? 'Commencer' : 'Continuer', actif: ecranPret(id, e.rep, true) };
+    vue.gestes = id === BUT ? [{ cle: 'carnet', libelle: 'Juste un carnet', sous: 'Tu notes tes séances, sans coach ni conseil de charge.', choisi: !!e.rep.carnet }]
+      : id === PRET ? [{ cle: 'affiner', libelle: 'L’affiner d’abord', sous: 'Muscles en priorité et quelques réglages' }]
+      : ici === 1 ? [{ cle: 'passer', libelle: 'Passer cette partie', note: 'Tu crées tes séances. Le programme reste proposé.' }]
+      : ici === 2 && !fin ? [{ cle: 'voir', libelle: voir }] : [];
     return vue;
   }
 
@@ -1338,6 +1437,8 @@
     depuis: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
     notees: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
     naissance: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
+    sansDate: { quand: 'jamais', pourquoi: 'Le refus de donner sa date de naissance : une réponse, elle ne se redemande pas.' },
+    importer: { quand: 'jamais', pourquoi: 'L’import, facultatif : il reste dans le Profil.' },
     objectif: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
     materiel: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
     programme: { quand: 'jamais', pourquoi: DEPUIS_LE_DEBUT },
@@ -1399,7 +1500,8 @@
   function questionsRemises(cartes, ids, jour) { return avecEtats(cartes, ids, function (e) { return { tard: jour, fois: (e.fois || 0) + 1 }; }); }
   // Un écran du questionnaire validé SANS réponse à une question qui se repose : elle a été vue. Rend les cartes à écrire, ou `null`.
   function questionsPassees(id, rep, cartes, jour, court) {
-    var vues = id === TOI && !court && rep.sexe === 'non_precise' ? ['sexe'] : id === SUPERSETS && !ecranRepondu(SUPERSETS, rep) ? ['supersets'] : [];
+    // L'inscription : un refus est une réponse, la date aussi (« Ne pas la donner ») ; ni l'un ni l'autre ne se redemande.
+    var vues = id === TOI ? (rep.sexe === 'non_precise' ? ['sexe'] : []).concat(court && rep.sansDate ? ['naissance'] : []) : id === SUPERSETS && !ecranRepondu(SUPERSETS, rep) ? ['supersets'] : [];
     return vues.length ? questionsVues(cartes, vues, jour) : null;
   }
   // Les mots de la carte et de ses suites : ici, jamais dans l'écran.
@@ -1450,11 +1552,14 @@
     COACH: COACH, RECAP: RECAP,
     BARRES: BARRES, get PUCES_DUREES() { return pucesDeDuree(); }, DUREE_PLUS_MIN: DUREE_PLUS_MIN, plusChoisie: plusChoisie,
     aUnHistorique: aUnHistorique,
+    blocsDInscription: blocsDInscription, blocDeLEcran: blocDeLEcran, finDeBloc: finDeBloc, marqueDInscription: marqueDInscription, CLE_INSCRIPTION: CLE_INSCRIPTION,
+    ouEnEstLInscription: ouEnEstLInscription, premierSansReponse: premierSansReponse, reponsesDInscription: reponsesDInscription, cartesApresLeCarnet: cartesApresLeCarnet,
+    programmeDeLInscription: programmeDeLInscription, motsDuProgramme: motsDuProgramme, PROGRAMME_REMIS: PROGRAMME_REMIS, PRET: PRET,
     joursValides: joursValides, joursAuTemps: joursAuTemps, voieTot: voieTot, joursPrecoches: joursPrecoches, precocherJours: precocherJours,
     ecransVisibles: ecransVisibles,
     progression: progression,
     ecranSuivant: ecranSuivant,
-    questionnaireAAchever: questionnaireAAchever, programmeAFinir: programmeAFinir, reprise: reprise, ecranRepondu: ecranRepondu, ECRANS_COURT: ECRANS_COURT,
+    questionnaireAAchever: questionnaireAAchever, programmeAFinir: programmeAFinir, reprise: reprise, ecranRepondu: ecranRepondu,
     ecranPrecedent: ecranPrecedent,
     reponsesInitiales: reponsesInitiales,
     coachDe: coachDe,

@@ -2652,6 +2652,19 @@ ul.cfb-bilan{margin:0 0 var(--e2);padding-left:18px;font-size:14px;line-height:1
 .q-lc-fl{color:var(--texte-3);font-size:15px;line-height:1}
 .q-bas{padding:var(--e3) 0 var(--e4);border-top:1px solid var(--trait)}
 .q-bas .principal{margin-top:0;height:50px;font-size:16px}
+.q-bas.collant{position:sticky;bottom:0;z-index:4;background:var(--fond)}
+.q-blocs{flex:1;display:flex;gap:12px}
+.q-bloc{flex:1;display:flex;gap:4px}
+.q-bloc i{flex:1;height:4px;border-radius:9px;background:var(--panneau-2)}
+.q-bloc i.fait{background:var(--accent)}
+.q-geste{margin-top:var(--e2)}
+.q-geste-note{margin:0;text-align:center}
+.q-date-cases{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:var(--e2)}
+.q-date .q-champ-in{width:100%;min-height:48px;text-align:center}
+.q-date .q-err{min-height:1.4em;margin:var(--e1) 0}
+.q-carte{background:var(--panneau);border-radius:14px;padding:var(--e4)}
+.q-carte-tete,.q-carte-sous{color:var(--texte-2);font-size:14px;font-weight:600}
+.q-carte-titre{font-family:var(--pile-c);font-size:28px;font-weight:700;line-height:1.1;margin:var(--e1) 0}
 .q-passer{display:block;width:100%;min-height:44px;background:none;border:0;color:var(--texte-2);font-size:14px;text-decoration:underline}
 
 /* ── Le jeu (64B, JEU-V1 §9.6, maquette `maquette-jeu-v6.html`) ───────────────

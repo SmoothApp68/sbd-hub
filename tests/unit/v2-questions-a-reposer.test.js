@@ -32,8 +32,10 @@ describe('chaque question du questionnaire a sa fiche', () => {
   test('⚠️ DISCRIMINANT — une question posée sans fiche dans `REPOSER` fait échouer ce test', () => {
     const cles = new Set();
     const etats = [{}, { historique: true, programme: 'construit' }, { programme: 'construit', objectif: 'muscle', temps: 'moins', depuis: '1_3_ans' }, { objectif: 'calisthenie', programme: 'construit' }];
-    Q.ECRANS.concat([Q.SEXE, Q.TRACTIONS, Q.SUPERSETS]).forEach((id) => etats.forEach((x) => [false, true].forEach((court) => {
-      const v = Q.vueDe(id, { rep: Object.assign(Q.reponsesInitiales({}, {}), x), aDesSeances: !!x.historique, faits: null, court, textes: {}, erreurs: {}, profil: {}, catalogue: {} });
+    const inscription = [Q.BUT, Q.TOI, Q.ANCIENNETE, Q.SALLE, Q.TEMPS, Q.PRET];
+    Q.ECRANS.concat([Q.SEXE, Q.TRACTIONS, Q.SUPERSETS, Q.PRET]).forEach((id) => etats.forEach((x) => [false, true].forEach((court) => {
+      if (court && inscription.indexOf(id) < 0) return;
+      const v = Q.vueDe(id, { rep: Object.assign(Q.reponsesInitiales({}, {}), x), aDesSeances: !!x.historique, faits: null, court, blocs: Q.blocsDInscription({ objectif: 'calisthenie', programme: 'construis', aDesSeances: true, affiner: true }), textes: {}, erreurs: {}, profil: {}, catalogue: {} });
       ((v && v.blocs) || []).forEach((b) => (b.champs || [b]).forEach((c) => { if (c.cle) cles.add(/^rec_/.test(c.cle) ? 'recente' : c.cle); }));
     })));
     // Ni des questions : le volet « ma salle » qui s'ouvre, et « Aucune » qui vide les priorités.
@@ -101,9 +103,10 @@ describe('quand', () => {
 });
 
 describe('dans le questionnaire', () => {
-  test('un écran validé sans réponse compte comme vu ; le parcours court ne montre pas « homme ou femme », donc rien n’est vu', () => {
+  test('un écran validé sans réponse compte comme vu ; à l’inscription, un refus est une réponse, la date comprise', () => {
     expect(Q.questionsPassees(Q.TOI, { sexe: 'non_precise' }, {}, JOUR, false)).toEqual({ 'question:sexe': { vu: JOUR } });
-    expect(Q.questionsPassees(Q.TOI, { sexe: 'non_precise' }, {}, JOUR, true)).toBeNull();
+    expect(Q.questionsPassees(Q.TOI, { sexe: 'non_precise', sansDate: true }, {}, JOUR, true)).toEqual({ 'question:sexe': { vu: JOUR }, 'question:naissance': { vu: JOUR } });
+    expect(Q.questionsPassees(Q.TOI, { sexe: 'homme', naissance: '1990-01-01' }, {}, JOUR, true)).toBeNull();
     expect(Q.questionsPassees(Q.TOI, { sexe: 'homme' }, {}, JOUR, false)).toBeNull();
     expect(Q.questionsPassees(Q.SUPERSETS, {}, {}, JOUR, false)).toEqual({ 'question:supersets': { vu: JOUR } });
     expect(Q.questionsPassees(Q.SUPERSETS, { supersets: 'non' }, {}, JOUR, false)).toBeNull();
@@ -140,7 +143,7 @@ describe('les mots', () => {
 });
 
 describe('le câblage d’`app.js`', () => {
-  const FONCTIONS = ['questionsDuJour', 'avantLesQuestions', 'cartesRemises', 'direLesQuestions', 'remettreLesQuestions', 'ecransDuQuestionnaire', 'continuerLesQuestions', 'champsDuChoixProfil', 'ligneQuestion', 'defObjet'];
+  const FONCTIONS = ['questionsDuJour', 'avantLesQuestions', 'cartesRemises', 'direLesQuestions', 'remettreLesQuestions', 'ecransDuQuestionnaire', 'contexteDuQuestionnaire', 'continuerLesQuestions', 'champsDuChoixProfil', 'ligneQuestion', 'defObjet'];
   function bac(de, etat) {
     const poses = [];
     const ctx = Object.assign({
@@ -225,7 +228,7 @@ describe('le câblage d’`app.js`', () => {
   });
   test('l’ordre de l’accueil : la reprise et les figures, le fait noté, le niveau, le bilan, les questions, puis la piste et les équilibres', () => {
     const f = extraire('rendreCoachDeLAccueil');
-    const rangs = ['figuresDuJour()', 'if (fait)', 'if (placeRepondue)', 'if (niveau)', 'if (bilan)', 'questionsDuJour()', 'pisteDuJour()'].map((t) => f.indexOf(t));
+    const rangs = ['figuresDuJour()', 'if (fait)', 'if (placeRepondue)', 'if (niveau)', 'if (bilan)', 'questionsDuJour()', 'programmeAProposer()', 'pisteDuJour()'].map((t) => f.indexOf(t));
     expect(rangs.every((r, i) => r >= 0 && (i === 0 || r > rangs[i - 1]))).toBe(true);
   });
   test('⚠️ le Profil : une question sans réponse est vide (elle compte dans « À compléter ») ; « Non précisé » touché en est une', () => {

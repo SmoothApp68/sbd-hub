@@ -11687,11 +11687,50 @@
       if (o.apres) {
         if (o.apres.titre) g.appendChild(el('div', 'q-sous-titre', o.apres.titre));
         g.appendChild(blocPuces(o.apres, a));
-        // 01/12/2026 — d'autres blocs sous les mêmes puces (la durée sous les jours, « Construis-le-moi » du parcours court).
-        (o.apres.suite || []).forEach(function (sb) { dessinerBlocDuQuestionnaire(g, sb, a); });
       }
     });
     if (b.reco) g.appendChild(noteDeReco(b.reco));
+    return g;
+  }
+
+  // 25/12/2026 — la date en trois cases (jour, mois, année) : le calendrier du téléphone ouvre sur aujourd'hui, à des dizaines d'années de la réponse. Ce qui est
+  // tapé se rend en AAAA-MM-JJ, incomplet compris (« 1990-- ») : le brouillon le garde, et l'erreur ne se dit qu'une fois la date entière.
+  var CASES_DE_DATE = [{ rang: 2, libelle: 'Jour', long: 2 }, { rang: 1, libelle: 'Mois', long: 2 }, { rang: 0, libelle: 'Année', long: 4 }];
+  function blocDate(b, a) {
+    var g = el('div', 'q-date'), rangee = el('div', 'q-date-cases');
+    rangee.setAttribute('role', 'group');
+    rangee.setAttribute('aria-label', 'Date de naissance');
+    var parts = String(b.valeur || '').split('-');
+    var err = el('p', 'q-err', b.erreur || '');
+    err.setAttribute('role', 'status');
+    var champs = CASES_DE_DATE.map(function (c) {
+      var i = el('input', 'q-champ-in');
+      i.type = 'text';
+      i.setAttribute('inputmode', 'numeric');
+      i.setAttribute('autocomplete', 'off');
+      i.maxLength = c.long;
+      i.placeholder = c.libelle;
+      i.setAttribute('aria-label', c.libelle);
+      i.value = parts[c.rang] || '';
+      rangee.appendChild(i);
+      return i;
+    });
+    var lire = function () {
+      var t = champs.map(function (i) { return i.value; });
+      var entiere = t[0] && t[1] && t[2].length === 4;
+      var deux = function (x) { return entiere && x.length === 1 ? '0' + x : x; };
+      err.textContent = a.surSaisie(b.cle, t.join('') ? [t[2], deux(t[1]), deux(t[0])].join('-') : '') || '';
+    };
+    champs.forEach(function (i, n) {
+      i.addEventListener('input', function () {
+        var propre = i.value.replace(/\D/g, '');
+        if (propre !== i.value) i.value = propre;
+        lire();
+        if (n < 2 && i.value.length === 2) champs[n + 1].focus();
+      });
+    });
+    g.appendChild(rangee);
+    g.appendChild(err);
     return g;
   }
 
@@ -11752,6 +11791,14 @@
     if (b.type === 'options') cible.appendChild(blocOptions(b, a));
     else if (b.type === 'puces') cible.appendChild(blocPuces(b, a));
     else if (b.type === 'champs') cible.appendChild(blocChamps(b, a));
+    else if (b.type === 'date') cible.appendChild(blocDate(b, a));
+    else if (b.type === 'carte') {
+      var ca = el('div', 'q-carte');
+      ca.appendChild(el('div', 'q-carte-tete', b.tete));
+      ca.appendChild(el('div', 'q-carte-titre', b.titre));
+      ca.appendChild(el('div', 'q-carte-sous', b.sous));
+      cible.appendChild(ca);
+    }
     else if (b.type === 'resume') cible.appendChild(blocResume(b, a));
     else if (b.type === 'faits') {
       var f = el('div', 'q-faits');
@@ -11807,7 +11854,18 @@
     } else haut.appendChild(el('span', 'q-retour vide'));
     // 60-4 — « Refaire mon programme » (Profil) rejoue l'écran 8b SEUL : pas de barre (il n'y a qu'un écran), pas de
     // « Plus tard » (le retour ramène au Profil). Un espace garde la tête en place.
-    if (vue.progression) {
+    if (vue.barre) {
+      // L'inscription : un trait par écran, les blocs séparés.
+      var blocs = el('div', 'q-blocs');
+      blocs.setAttribute('role', 'img');
+      blocs.setAttribute('aria-label', vue.etape);
+      vue.barre.forEach(function (x) {
+        var bl = el('span', 'q-bloc');
+        for (var t = 0; t < x.total; t++) bl.appendChild(el('i', t < x.faits ? 'fait' : ''));
+        blocs.appendChild(bl);
+      });
+      haut.appendChild(blocs);
+    } else if (vue.progression) {
       var barre = el('div', 'q-prog');
       barre.setAttribute('role', 'progressbar');
       barre.setAttribute('aria-valuemin', '1');
@@ -11834,12 +11892,22 @@
     (vue.blocs || []).forEach(function (b) { dessinerBlocDuQuestionnaire(corps, b, a); });
     page.appendChild(corps);
 
-    var bas = el('div', 'q-bas');
+    var bas = el('div', 'q-bas' + (vue.collant ? ' collant' : ''));
     var continuer = el('button', 'principal q-continuer', vue.bouton.libelle);
     continuer.type = 'button';
     continuer.disabled = !vue.bouton.actif;
     continuer.addEventListener('click', a.surContinuer);
     bas.appendChild(continuer);
+    // Les gestes de l'inscription : un cadre pour un autre choix (« Juste un carnet »), un lien pour passer (`note` dit ce qui reste).
+    (vue.gestes || []).forEach(function (x) {
+      var b = el('button', x.sous ? 'q-opt q-geste' + (x.choisi ? ' on' : '') : 'q-passer', x.sous ? null : x.libelle);
+      b.type = 'button';
+      b.dataset.geste = x.cle;
+      if (x.sous) { b.appendChild(el('span', 'q-opt-t', x.libelle)); b.appendChild(el('span', 'q-sous', x.sous)); }
+      b.addEventListener('click', function () { a.surGeste(x.cle); });
+      bas.appendChild(b);
+      if (x.note) bas.appendChild(el('p', 'q-note q-geste-note', x.note));
+    });
     // 24/12/2026 — une question reposée après coup se passe pour de bon (`Questionnaire.REPOSER`, `refus`).
     if (vue.passer) {
       var passer = el('button', 'q-passer', vue.passer);
@@ -11851,6 +11919,12 @@
 
     cible.appendChild(page);
     return cible;
+  }
+
+  // Un champ tapé ne redessine pas l'écran (il perdrait le clavier) : seul le bouton suit.
+  function allumerContinuer(cible, actif) {
+    var b = cible && cible.querySelector('.q-continuer');
+    if (b) b.disabled = !actif;
   }
 
   // ── Les feuilles du profil ───────────────────────────────────────────────
@@ -15308,7 +15382,7 @@
     rendreFeuilleVoirComme: rendreFeuilleVoirComme,
     rendreFeuilleAujourdhui: rendreFeuilleAujourdhui,
     rendreAFaireDeProgramme: rendreAFaireDeProgramme,
-    rendreQuestionnaire: rendreQuestionnaire,
+    allumerContinuer: allumerContinuer, rendreQuestionnaire: rendreQuestionnaire,
     rendreFeuilleChoix: rendreFeuilleChoix,
     rendreFeuilleCommentFaire: rendreFeuilleCommentFaire,
     rendreFeuilleChoixMultiple: rendreFeuilleChoixMultiple,

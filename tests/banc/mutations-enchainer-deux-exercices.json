@@ -10,13 +10,23 @@
   ]
  },
  {
-  "nom": "ench-ordre-sans-garde",
+  "nom": "ench-une-barre-peut-payer",
   "fichier": "v2/js/construction.js",
   "ancien": "return directes(a) > directes(b) && auxBarres(a) >= auxBarres(b) &&",
-  "nouveau": "return directes(a) > directes(b) || auxBarres(a) >= auxBarres(b) ||",
+  "nouveau": "return directes(a) > directes(b) &&",
   "banc": "aucun",
   "unitaires": [
-   "tests/unit/v2-series-peu-de-seances.test.js"
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
+  ]
+ },
+ {
+  "nom": "ench-un-muscle-peut-payer",
+  "fichier": "v2/js/construction.js",
+  "ancien": "parA[g] >= Math.min(parB[g], racine.THModele.PLANCHER_DE_SERIES) - EPS",
+  "nouveau": "parA[g] >= 0",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
   ]
  },
  {

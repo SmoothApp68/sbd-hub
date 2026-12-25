@@ -698,6 +698,7 @@
     raccourcirLeProgramme: raccourcirLeProgramme,
     enchainerPuisRaccourcir: enchainerPuisRaccourcir,
     construireLeProgramme: construireLeProgramme,
+    sertMieuxLaPriorite: sertMieuxLaPriorite,
     comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, remedesAEssayer: remedesAEssayer, dureesAEssayer: dureesAEssayer, phraseDesPriorites: phraseDesPriorites, phrasesDesPrioritesAvecHistorique: phrasesDesPrioritesAvecHistorique, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
     volumeDe: volumeDe,
     valider: valider

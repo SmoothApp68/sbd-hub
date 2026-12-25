@@ -32,7 +32,7 @@ const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 // 59-4 — tout navigateur de test passe par la garde réseau (aucune requête vers la vraie base).
 const Garde = require(path.join(R, 'tests/banc/garde-reseau.js'));
 const Verrou = require(path.join(R, 'tests/banc/verrou.js'));   // 168 (R : le banc découpé tourne depuis /tmp)
-const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
+const { creer, sansService } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const { compteDeLaGarde } = require(path.join(__dirname, 'garde-compte.js'));
 const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 // 168 : pas de port fixe — le système en donne un libre à l'écoute (PORT/BASE sont posés là).
@@ -794,7 +794,11 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // `BANC_V2` sert un AUTRE dossier `v2/` avec ce même banc : c'est ce qui
   // permet de relever le texte visible de l'app d'un commit de base
   // (`texte-visible.js`, 56-1). Sans la variable, rien ne change.
-  const serveur = creer({ racine: process.env.BANC_V2 || path.join(R, 'v2') });
+  // LE SERVICE WORKER S'INSTALLE, IL NE SERT PAS LES FICHIERS (25/12/2026). Quand il les sert depuis sa copie, le navigateur piloté en coupe
+  // parfois un ou plusieurs (ERR_ABORTED, sans changement de page) et l'app démarre sans ce module (« reading 'PERIODE_DEFAUT' »). Ici, le vrai
+  // service worker, sans son écouteur `fetch` : l'app en trouve un (`ready`, l'abonnement aux notifications), chaque page prend ses fichiers au
+  // serveur. Ce qu'il sert s'éprouve dans `sw-navigation.js`.
+  const serveur = creer({ racine: process.env.BANC_V2 || path.join(R, 'v2'), transformer: { '/service-worker.js': sansService } });
   PORT = await Verrou.ecouter(serveur, PORT); BASE = 'http://127.0.0.1:' + PORT;
   const nav = await Garde.lancer(chromium, { executablePath: CHROME, args: ['--no-sandbox'] });
   const ctx = await nav.newContext({ viewport: { width: 360, height: 760 } });

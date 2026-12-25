@@ -10116,13 +10116,14 @@
     return ids;
   }
 
-  // 24/12/2026 — LA ZONE QUE CHAQUE SÉANCE A REÇUE, lue dans ses paris de consigne (`borne_basse`) : `{ [séance]: [bas de zone] }`. Les paris du compte se rangent une fois (`legers`, réassigné à
+  // 24/12/2026 — LA ZONE QUE CHAQUE SÉANCE A REÇUE, lue dans ses paris de consigne (`fondement.zone` ; `zone` sur la ligne légère du compte) : `{ [séance]: [clé de zone] }`. Un pari sans zone (copie d'avant le 25/12/2026) ne dit rien. Les paris du compte se rangent une fois (`legers`, réassigné à
   // chaque lecture) ; ceux de l'appareil s'ajoutent.
   var zonesDuCompte = { legers: null, parSlug: {} };
   function rangerLaZone(parSlug, l, seanceId) {
-    if (!l || l.module !== Moteur.MODULE_CONSIGNE || !l.exercise_slug || !seanceId || l.borne_basse === null || l.borne_basse === undefined) return;
-    var par = parSlug[l.exercise_slug] || (parSlug[l.exercise_slug] = {}), bas = par[seanceId] || (par[seanceId] = []);
-    if (bas.indexOf(Number(l.borne_basse)) < 0) bas.push(Number(l.borne_basse));
+    var zone = l ? (l.fondement ? l.fondement.zone : l.zone) : null;
+    if (!l || l.module !== Moteur.MODULE_CONSIGNE || !l.exercise_slug || !seanceId || !zone) return;
+    var par = parSlug[l.exercise_slug] || (parSlug[l.exercise_slug] = {}), zones = par[seanceId] || (par[seanceId] = []);
+    if (zones.indexOf(zone) < 0) zones.push(zone);
   }
   function zonesRecues(slug) {
     if (zonesDuCompte.legers !== local.parisLegers) {

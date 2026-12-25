@@ -11,7 +11,7 @@ demandées et faites en Hypertrophie se lisaient « Séries longues » : la séa
 
 `Moteur.zonesDeLaSeanceDePlan` range une séance dans cet ordre :
 
-1. la zone **demandée** ce jour-là, écrite dans ses paris (`zonesRecues`, les bas de zone de `predictions`). Un fait : il ne bouge plus ;
+1. la zone **demandée** ce jour-là, écrite dans ses paris (`zonesRecues`, le `fondement.zone` de `predictions`). Un fait : il ne bouge plus ;
 2. la zone de sa routine ;
 3. la zone faite, d'après les reps ;
 4. sous 3 reps, aucune.
@@ -25,7 +25,9 @@ Ce que cela change :
 | Routine passée de Mix à Lourd | les séances d'avant devenaient « Lourd » | elles restent Mix, la charge se convertit |
 | Demandé Mix, fait 3 × 3 lourd | séance rangée en Lourd | séance Mix : une séance se juge sur ce qui a été demandé (I321) |
 
-Les bas de zone d'avant le 13/12/2026 (8, 10, 15) ne sont ceux d'aucune zone d'aujourd'hui : ces séances passent à la règle 2. La cause dite d'une
+**Jamais `borne_basse`** : la réaction à une série ratée y écrit sa propre fourchette (Mix, 6 visées, 4 faites : « 3 à 5 »), et la séance entrait aussi dans l'histoire du
+jour Lourd. La lecture légère du compte (`Donnees.seancesAvecPari`) descend donc `zone`, plus `borne_basse` ; le jugement d'une séance (`zonesDemandees`, ex-`basDemandes`) lit la
+même liste. « volume », le nom d'avant le 13/12/2026, se lit Hypertrophie. Une copie de l'appareil sans zone passe à la règle 2 jusqu'à la synchronisation suivante. La cause dite d'une
 séance non lue est « autre routine » seulement si la zone de sa routine diffère de celle du jour, sinon « autre zone ».
 
 ## 2. « Ta zone s'étire »

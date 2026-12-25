@@ -555,10 +555,10 @@
   // Jamais une zone REJOUÉE après coup : sans le plan, elle décale les zones d'un cran (mesuré au diagnostic).
   var ZONE_PERIMEE_JOURS = 56;   // 8 semaines : au-delà, la force a assez bougé (décision d'Aurélien, 31/10/2026)
 
-  // Un bas de zone d'avant le 13/12/2026 (8, 10, 15) n'est celui d'aucune zone d'aujourd'hui : la séance passe à la règle suivante.
+  // `zonesRecues` : `{ [seance]: [clé de zone] }`, la zone écrite dans le fondement de chaque pari ; jamais `borne_basse`, que la réaction à une série ratée remplace (4 reps faites en Mix : 3 à 5).
   function zonesDemandees(id, zonesRecues) {
-    var bas = zonesRecues && id !== null && id !== undefined && zonesRecues[id] || [];
-    return ZONES.filter(function (z) { return bas.indexOf(z.bas) >= 0; }).map(function (z) { return z.cle; });
+    var cles = zonesRecues && id !== null && id !== undefined && zonesRecues[id] || [];
+    return ZONES.filter(function (z) { return cles.some(function (c) { return zoneParCle(c) === z; }); }).map(function (z) { return z.cle; });
   }
   function zonesDeLaSeanceDePlan(vue, groupe, zonesDeRoutine, zonesRecues) {
     var recues = zonesDemandees(groupe && groupe.seance ? groupe.seance.id : null, zonesRecues);
@@ -2417,7 +2417,7 @@
     if (se && se.fin) vue.fin = se.fin;
     // 186 — la séance a reçu une consigne (un pari) : ses reps au-dessus du haut ne comptent que jusqu au haut (`reposPlafonne`).
     if (se && se.sousConsigne === true) vue.sousConsigne = true;
-    if (se && se.basDemandes) vue.basDemandes = se.basDemandes;
+    if (se && se.zonesDemandees) vue.zonesDemandees = se.zonesDemandees;
     if (se && se.recherche) vue.recherche = se.recherche;
     return vue;
   }
@@ -5237,14 +5237,14 @@
     }
     return l;
   }
-  // La séance a-t-elle été DEMANDÉE dans une autre zone que `zone` ? `basDemandes` : les bas de zone de ses consignes (`marquerLaZoneDemandee`). Inconnus : on ne l'écarte pas.
-  function demandeeDansUneAutreZone(se, zone) { return Array.isArray(se.basDemandes) && se.basDemandes.length > 0 && se.basDemandes.indexOf(zone.bas) < 0; }
-  // LA ZONE QU'UNE SÉANCE A REÇUE est un FAIT, écrit dans ses paris (`borne_basse`) : ni la zone d'aujourd'hui, ni celle que ses reps rangeraient, ni la ligne de routine d'aujourd'hui (elle n'est pas datée).
-  // Un pari sans zone connue : la zone choisie ce jour-là (`choisie`) ; sinon rien, la séance n'est pas écartée. `zonesRecues` : `{ [seance]: [bas de zone] }`.
+  // La séance a-t-elle été DEMANDÉE dans une autre zone que `zone` ? `zonesDemandees` : les zones de ses consignes (`marquerLaZoneDemandee`). Inconnues : on ne l'écarte pas.
+  function demandeeDansUneAutreZone(se, zone) { return Array.isArray(se.zonesDemandees) && se.zonesDemandees.length > 0 && se.zonesDemandees.indexOf(zone.cle) < 0; }
+  // LA ZONE QU'UNE SÉANCE A REÇUE est un FAIT, écrit dans ses paris (`fondement.zone`) : ni la zone d'aujourd'hui, ni celle que ses reps rangeraient, ni la ligne de routine d'aujourd'hui (elle n'est pas datée).
+  // Un pari sans zone connue : la zone choisie ce jour-là (`choisie`) ; sinon rien, la séance n'est pas écartée.
   function marquerLaZoneDemandee(se, id, zonesRecues, choisie) {
-    var bas = zonesRecues && id !== null && id !== undefined && zonesRecues[id] || [];
-    if (!bas.length && zoneParCle(choisie)) bas = [zoneParCle(choisie).bas];
-    return bas.length ? Object.assign({}, se, { basDemandes: bas }) : se;
+    var zs = zonesDemandees(id, zonesRecues);
+    if (!zs.length && zoneParCle(choisie)) zs = [zoneParCle(choisie).cle];
+    return zs.length ? Object.assign({}, se, { zonesDemandees: zs }) : se;
   }
   // Rend `null` (la charge reste) ou `{ cause, seances, attendu, retour }` (`retour` : les reps d'où l'on repart).
   function jugerLaCharge(o) {
@@ -15034,7 +15034,7 @@
     if (t0 === null) return false;
     // La séance simulée a reçu une consigne, comme celle qu'elle imite.
     var oSim = Object.assign({}, o, { seancesSousConsigne: (o.seancesSousConsigne || []).concat(o.seancesSousConsigne && o.seancesSousConsigne.length ? ['simulation'] : []),
-      zonesRecues: Object.assign({}, o.zonesRecues || null, { simulation: [z.bas] }) });
+      zonesRecues: Object.assign({}, o.zonesRecues || null, { simulation: [z.cle] }) });
     var debut = new Date(t0 + jours * JOUR).toISOString();
     var retour = new Date(t0 + 2 * jours * JOUR).toISOString();
     // Une variante = le nombre de séries au haut ; le reste de la séance reste à ce qui a été fait (Franc). En Normal, la condition est que TOUTES y soient.

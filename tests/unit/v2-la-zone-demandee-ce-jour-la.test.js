@@ -5,6 +5,8 @@
 process.env.TZ = 'Europe/Paris';
 ['modele', 'palier', 'profil', 'periode', 'generateur'].forEach((f) => require('../../v2/js/' + f + '.js'));
 const M = require('../../v2/js/moteur.js');
+const S = require('../../v2/js/seance.js');
+const T = require('../../v2/js/plan.js');
 const CONSIGNES = require('./fixtures/consigne-48b7.json');
 
 const jour = (n) => new Date(Date.UTC(2026, 10, 1 + n * 4, 17)).toISOString();
@@ -19,13 +21,13 @@ function consigne(groupes, o) {
   return M.consigneDExercice(groupes, {}, jour(groupes.length), opt);
 }
 const ligne = (k) => [k.consigne.ligne.charge, k.consigne.ligne.vise];
-const recues = (l) => l.reduce((s, bas, i) => { if (bas) s['S' + i] = [bas]; return s; }, {});
+const recues = (l) => l.reduce((s, zone, i) => { s['S' + i] = [zone]; return s; }, {});
 
 describe('une séance passée se range dans la zone demandée ce jour-là', () => {
   const REMPLACANT = [seance(0, 10, [11, 11]), seance(1, 10, [12, 12]), seance(2, 10, [13], 'Q')];
   test('⚠️ DISCRIMINANT — l’exercice mis à la place d’un autre, 13 reps en Hypertrophie : la séance est lue, la suite part de 13', () => {
     const o = { zonePlan: 'hypertrophie', zonesDeRoutine: { R: 'hypertrophie' } };
-    const k = consigne(REMPLACANT, Object.assign({ zonesRecues: recues([9, 9, 9]) }, o));
+    const k = consigne(REMPLACANT, Object.assign({ zonesRecues: recues(['hypertrophie', 'hypertrophie', 'hypertrophie']) }, o));
     expect(k.consigne.fondement.date).toBe(jour(2));
     expect(ligne(k)).toEqual([10, 14]);
     expect(k.nonLues || null).toBeNull();
@@ -35,20 +37,38 @@ describe('une séance passée se range dans la zone demandée ce jour-là', () =
     expect((sans.nonLues || []).map((n) => n.cause)).toEqual(['autre_zone']);
   });
   test('⚠️ DISCRIMINANT — « juste pour aujourd’hui » en Lourd : le jour Mix suivant ne lit pas cette séance, et la cause dite est la zone', () => {
-    const k = consigne([seance(0, 100, [6, 6, 6]), seance(1, 100, [7, 7, 7]), seance(2, 115, [4, 4, 4])], { zonePlan: 'mix', zonesDeRoutine: { R: 'mix' }, zonesRecues: recues([6, 6, 3]) });
+    const k = consigne([seance(0, 100, [6, 6, 6]), seance(1, 100, [7, 7, 7]), seance(2, 115, [4, 4, 4])], { zonePlan: 'mix', zonesDeRoutine: { R: 'mix' }, zonesRecues: recues(['mix', 'mix', 'lourd']) });
     expect(ligne(k)).toEqual([100, 8]);
     expect((k.nonLues || []).map((n) => n.cause)).toEqual(['autre_zone']);
   });
   test('⚠️ DISCRIMINANT — la routine passe de Mix à Lourd : les séances d’avant gardent leur zone, la charge se convertit', () => {
-    const k = consigne([seance(0, 100, [6, 6, 6]), seance(1, 100, [7, 7, 7]), seance(2, 100, [8, 8, 8])], { zonePlan: 'lourd', zonesDeRoutine: { R: 'lourd' }, zonesRecues: recues([6, 6, 6]) });
+    const k = consigne([seance(0, 100, [6, 6, 6]), seance(1, 100, [7, 7, 7]), seance(2, 100, [8, 8, 8])], { zonePlan: 'lourd', zonesDeRoutine: { R: 'lourd' }, zonesRecues: recues(['mix', 'mix', 'mix']) });
     expect(k.consigne.etat).toBe('nouvelle_zone');
     expect(k.consigne.ligne.charge).toBeGreaterThan(100);
   });
-  test('l’ordre : la demande, puis la routine, puis les reps ; un bas de zone d’avant le 13/12/2026 (8, 10, 15) n’est celui d’aucune zone', () => {
+  test('l’ordre : la demande, puis la routine, puis les reps ; « volume », le nom d’avant, se lit Hypertrophie ; un pari sans zone connue ne dit rien', () => {
     const vue = { retenues: [4, 4, 4].map((r) => ({ reps: r, charge_kg: 100 })) }, g = { seance: { id: 'A', routine_id: 'r' } };
-    expect(M.zonesDeLaSeanceDePlan(vue, g, { r: 'mix' }, { A: [9] })).toEqual(['hypertrophie']);
-    [[8], [10], [15], []].forEach((bas) => expect(M.zonesDeLaSeanceDePlan(vue, g, { r: 'mix' }, { A: bas })).toEqual(['mix']));
-    expect(M.zonesDeLaSeanceDePlan(vue, g, null, { B: [9] })).toEqual(['lourd']);
+    ['hypertrophie', 'volume'].forEach((zone) => expect(M.zonesDeLaSeanceDePlan(vue, g, { r: 'mix' }, { A: [zone] })).toEqual(['hypertrophie']));
+    [['inconnue'], [9], []].forEach((zones) => expect(M.zonesDeLaSeanceDePlan(vue, g, { r: 'mix' }, { A: zones })).toEqual(['mix']));
+    expect(M.zonesDeLaSeanceDePlan(vue, g, null, { B: ['mix'] })).toEqual(['lourd']);
+  });
+  // R108-1 — le VRAI plan : une série ratée en Mix change la fourchette du pari suivant (3 à 5), pas la zone demandée.
+  test('⚠️ DISCRIMINANT — une série ratée en Mix : ses paris disent tous Mix, et le jour Lourd suivant ne lit pas cette séance', () => {
+    const passe = [seance(0, 115, [4, 4, 4], 'L'), seance(1, 100, [7, 7, 7], 'X'), seance(2, 115, [5, 5, 4], 'L')], zonesDeRoutine = { L: 'lourd', X: 'mix' };
+    const d = consigne(passe, { zonePlan: 'mix', zonesDeRoutine, zonesRecues: recues(['lourd', 'mix', 'lourd']), reglage: 'franc' });
+    let n = 0; const id = () => 'p' + (++n);
+    let se = S.ajouterExercice(S.creer({ id: 'S3', userId: 'u', idSerie: id }), 'x', id, { series: 3 });
+    const kg = d.consigne.ligne.charge;
+    se = S.valider(S.modifierSerie(se, 0, 0, { charge_kg: kg, reps: 4 }), 0, 0, new Date(jour(3)));
+    const plan = T.planDeSeance({ seance: { id: 'S3', debut: jour(3), edition: false, exercices: se.exercices, gestes: [] }, consignes: { x: d }, reglage: 'franc', paris: [], suites: {}, objectif: 'les_deux',
+      catalogue: { x: { nom: 'Couché', equipement: 'barre', polyarticulaire: true, muscles_primaires: ['pectoraux'] } } });
+    const paris = plan.exercices[0].paris.filter(Boolean);
+    expect(paris.map((p) => p.borne_basse)).toContain(3);   // prémisse : la fourchette de la réaction est écrite dans le pari
+    expect([...new Set(paris.map((p) => p.fondement.zone))]).toEqual(['mix']);
+    const tout = passe.concat([seance(3, kg, [4, 4, 4], 'X', [], ['reste_0', 'reste_0', 'reste_0'])]);
+    const o = { zonePlan: 'lourd', zonesDeRoutine, reglage: 'franc' }, k = consigne(tout, Object.assign({ zonesRecues: recues(['lourd', 'mix', 'lourd', 'mix']) }, o));
+    expect(k.consigne.fondement.date).toBe(jour(2));
+    expect(k.consigne.ligne.charge).toBe(115);
   });
 });
 

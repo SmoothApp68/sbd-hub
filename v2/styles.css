@@ -3012,6 +3012,7 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .s-centre{text-align:center}
 .s-lien{cursor:pointer}
 .s-btn{border:0;border-radius:12px;padding:8px 12px;font:600 13px/1.2 var(--pile);cursor:pointer;min-height:36px}
+.s-trouver{display:block;margin:var(--e2) auto var(--e3);min-height:44px}
 .s-btn:disabled{opacity:.65;cursor:default}   /* éteint comme `.principal:disabled` */
 .s-b1{background:var(--texte);color:var(--fond)}
 .s-b2{background:var(--panneau-2);color:var(--texte)}

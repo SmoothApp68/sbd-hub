@@ -86,3 +86,16 @@ describe('les commentaires en page', () => {
     expect(appels).toEqual(['Bravo']);
   });
 });
+
+// 25/12/2026 — le fil sans personne : le geste qui le remplit est sous la phrase (`surTrouver`, décidé par l'app).
+describe('le fil vide', () => {
+  const vide = (vue) => { const d = document.createElement('div'); Rendu().rendreFil(d, Object.assign({ etat: 'ok', cartes: [] }, vue)); return d.querySelector('.s-trouver'); };
+  test('« Trouver des amis » s’ouvre au toucher ; absent quand l’app ne le donne pas, ou tant que le fil n’est pas lu', () => {
+    let touches = 0;
+    const b = vide({ surTrouver: () => { touches += 1; } });
+    b.click();
+    expect([b.textContent, touches]).toEqual(['Trouver des amis', 1]);
+    expect(vide({})).toBeNull();
+    expect(vide({ etat: 'charge', surTrouver: () => {} })).toBeNull();
+  });
+});

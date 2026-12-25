@@ -2059,7 +2059,8 @@
       libelle: Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche),
       // Séances : un FAIT, « 5 séances » (les séries sont dans la carte résumé juste dessous) ; Volume : les séries de travail.
       sousTitre: avecSeances
-        ? sem.bilan.nbSeances + ' séance' + (sem.bilan.nbSeances > 1 ? 's' : '')
+        // Une semaine vide ne compte rien (jamais « 0 séance ») : la liste, dessous, dit déjà qu'elle est vide.
+        ? (sem.bilan.nbSeances ? sem.bilan.nbSeances + ' séance' + (sem.bilan.nbSeances > 1 ? 's' : '') : '')
         : sem.bilan.nbSeriesTravail + ' série' + (sem.bilan.nbSeriesTravail > 1 ? 's' : '') + ' de travail',
       surPrecedente: function () { naviguer(-1); },
       surSuivante: function () { naviguer(1); },
@@ -2276,8 +2277,11 @@
   // 23/12/2026 (revue des écrans, F10) — l'accueil peint AVANT la ligne de profil (compte neuf, nouvel appareil) se repeint quand elle
   // arrive : sans elle, le programme construit était inconnu et la carte restait sur « Démarrer une séance » jusqu'au prochain passage.
   // M21 — « Parler au coach » aussi (S'entraîner et Programme) : caché sans la ligne, il manquait au tout premier lancement.
+  // 25/12/2026 — « Juste un carnet » appris de la ligne (nouvel appareil, choix fait ailleurs) : Programme retire ou remet ce que le coach y propose.
+  var programmeMuet = null;   // ce que Programme a lu à son dernier affichage
   function accueilSuitLeProfil() {
     rendreBoutonParler();
+    if (ecranCourant === 'saisie' && programmeMuet !== Moteur.coachSeTait(profil && profil.intention)) rendreSaisie();
     if (ecranCourant !== 'liste') return;
     rendreProchaineSeance();
     rendreCoachDeLAccueil();
@@ -3301,14 +3305,13 @@
     if (Profil.bilansAnnonces(profil).indexOf(p.cle) >= 0) return true;
     try { return !!racine.localStorage.getItem(cleAnnonce(uid, p)); } catch (e) { return true; }
   }
-  // Noter des périodes annoncées : l'appareil d'abord (`false` s'il refuse : on n'annonce pas ce qu'on ne peut retenir),
+  // Noter des périodes annoncées : l'appareil d'abord (s'il refuse, stockage plein, le profil suffit à le retenir),
   // puis le profil — seulement s'il est connu (un profil jamais lu ne se crée pas d'une annonce).
   function noterAnnonces(uid, periodes) {
-    try { periodes.forEach(function (p) { racine.localStorage.setItem(cleAnnonce(uid, p), '1'); }); } catch (e) { return false; }
+    try { periodes.forEach(function (p) { racine.localStorage.setItem(cleAnnonce(uid, p), '1'); }); } catch (e) { /* le profil le retient */ }
     var deja = Profil.bilansAnnonces(profil);
     var cles = periodes.map(function (p) { return p.cle; }).filter(function (c) { return deja.indexOf(c) < 0; });
     if (profil && cles.length) poserProfil({ bilans_annonces: Profil.ajouterBilansAnnonces(deja, cles) }).catch(function () {});
-    return true;
   }
   // BILANS-V2 delta §3 — l'annonce du MOIS ne se déclenche que s'il y a au moins UN record dans le mois (`faits.recordsDuMois`, la seule
   // lecture) et que le mois n'est pas sous le plancher ; la story reste ouvrable depuis Progression.
@@ -3365,8 +3368,11 @@
   // sinon l'app restée ouverte la nuit du 31 décembre n'annonçait l'année qu'à un vrai rechargement.
   var jourDesAnnonces = null;
   function annoncerLesBilans(uid, profilLu) {
-    jourDesAnnonces = Moteur.jourCivil(Date.now());
-    bilanAAnnoncer = null; placeRepondue = false;   // le mois d'une app restée ouverte cesse d'être annoncé après ses 7 jours
+    var jour = Moteur.jourCivil(Date.now());
+    // La place se rouvre un AUTRE jour seulement : « Compris » touché avant la fin de la synchronisation n'amène pas une seconde carte.
+    if (jourDesAnnonces && jourDesAnnonces !== jour) placeRepondue = false;
+    jourDesAnnonces = jour;
+    bilanAAnnoncer = null;   // le mois d'une app restée ouverte cesse d'être annoncé après ses 7 jours
     return quandLeProfilEstLu(uid, profilLu, function () { if (!annoncerLAnnee(uid)) annoncerUnBilan(uid); if (ecranCourant === 'liste') rendreCoachDeLAccueil(); });
   }
   // La suite, une fois le profil lu (ou l'attente passée), et seulement si c'est toujours la même personne.
@@ -3699,6 +3705,11 @@
   function motDeLaPorteInsolites() {
     var c = collectionDesInsolites(insolitesPermis(faits.lectureDesInsolites(corpus(), { profil: profil, salles: local.sallesPerso })), null);
     return c.aRetourner.length ? c.aRetourner.length + ' à retourner' : c.n + ' sur ' + c.sur;
+  }
+  // La tuile « Niveau » du Profil : une carte gagnée se dit ici, sinon rien ne la montre avant deux écrans.
+  function motDeLaTuileNiveau() {
+    var n = Insolites.faceCachee(local.insolites).length;
+    return n ? n + (n > 1 ? ' cartes' : ' carte') + ' à retourner' : 'Ton niveau, tes succès';
   }
   function rendreInsolites() {
     if (ecranCourant !== 'insolites' || !visiteInsolites) visiteInsolites = { cartes: [], neuve: null, autres: false };
@@ -4119,6 +4130,8 @@
       // Le dernier fil lu reste à l'écran quand la relecture échoue, avec la raison.
       dernierLu: !social.erreurFil ? null : social.filSansReseau ? { texte: Social.PHRASE_FIL_SANS_RESEAU } : { texte: social.erreurFil, sur: reessayerLEcran },
       medias: lignesDesMedias(),
+      // Personne d'autre dans le fil : le geste qui le remplit est sous la phrase, pas seulement derrière la loupe.
+      surTrouver: social.fil.some(function (l) { return !l.mienne; }) ? null : function () { allerA(Routeur.AMIS, {}); rendreAmis(); },
       cartes: Social.filAvecGestes(social.fil, gestesDepuis(social.filN)).map(function (l) {
         return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
           quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, salle: l.salle || null, tonnes: tonnesSociales(l.tonnage_kg),
@@ -17702,8 +17715,8 @@
       chargerRoutines().then(function () { if (!vues.relecture.hidden) rendreRelectureRoute(d); });
       return;
     }
-    // Un dossier sans routine active (un lien qui a vieilli) : la bibliothèque, à sa place.
-    if (!routinesDuDossier(d).length) {
+    // Un dossier sans routine active, ou « Juste un carnet » choisi depuis (un lien qui a vieilli) : la bibliothèque, à sa place.
+    if (!routinesDuDossier(d).length || Moteur.coachSeTait(profil && profil.intention)) {
       allerA(Routeur.SAISIE, {}, true);
       return rendreSaisie();
     }
@@ -18210,9 +18223,11 @@
     ligne.textContent = '';
     var tete = Rendu.el('span', 'avis-tete');
     if (neufs) tete.appendChild(Rendu.el('span', 'avis-point'));
-    tete.appendChild(Rendu.el('b', 'avis-nom', 'Le coach te dit'));
+    // 25/12/2026 — « Juste un carnet », et les échelles seules : la ligne porte LEUR nom (elles disent où tu en es, le coach se tait).
+    var echellesSeules = presents.length === 1 && presents[0].id === 'echelles' && Moteur.coachSeTait(profil && profil.intention);
+    tete.appendChild(Rendu.el('b', 'avis-nom', echellesSeules ? 'Tes échelles' : 'Le coach te dit'));
     ligne.appendChild(tete);
-    ligne.appendChild(Rendu.el('span', 'avis-titres', presents.map(function (a) { return a.titre; }).join(' \u00b7 ')));
+    ligne.appendChild(Rendu.el('span', 'avis-titres', echellesSeules ? '' : presents.map(function (a) { return a.titre; }).join(' \u00b7 ')));
     ligne.appendChild(Rendu.el('span', 'avis-n num', presents.length + (avisOuvert ? ' \u2304' : ' \u203a')));
   }
 
@@ -18592,6 +18607,7 @@
       temps: tempsDeLaRoutine,
       surChoix: ouvrirFicheRoutine
     };
+    programmeMuet = Moteur.coachSeTait(profil && profil.intention);
     if (seance) return Rendu.rendreListeRoutines(cible, routines, lecture);
     // Liste vide : ses boutons y sont déjà, l'en-tête ne les répète pas.
     $('btn-ajouter-programme').hidden = !Routines.visibles(routines).length;
@@ -18619,7 +18635,8 @@
       surRetrouver: local.seances.length ? ouvrirSeancesQuiReviennent : null,
       depart: departSansSeance(bandeauOuvert),
       // 66B (§5 ter.4 bis) — « Le coach relit ce dossier » : seulement un dossier qui a une routine non archivée.
-      surRelire: ouvrirRelecture,
+      // 25/12/2026 — jamais en « Juste un carnet » : le coach s'y tait, il ne relit rien.
+      surRelire: programmeMuet ? null : ouvrirRelecture,
       relirable: function (d) { return routinesDuDossier(d).length > 0; },
       // 16/12/2026 — la routine que l'accueil propose, mise en avant (un seul « Démarrer » ambre).
       idProchaine: (function () { var p = routines.length ? laSeanceDAujourdhui() : null; return p && p.routine ? p.routine.id : null; })(),
@@ -24110,13 +24127,15 @@
   }
   // Le profil du serveur vient d'arriver (`chargerProfil`) : sa lecture est le second fait dont l'évaluation a besoin.
   function niveauSuitLeProfil() { niveauProfilLu = true; evaluerLeNiveau(); }
-  function fermerLAnnonceDeNiveau() { if (annonceDeNiveauPosee()) poserAnnonceDeNiveau(null); }
+  // Le départ d'une séance ferme la carte, seulement si elle a été MONTRÉE (`vue`) : la place déjà prise par une autre carte, le niveau monté n'était dit nulle part.
+  function fermerLAnnonceDeNiveau() { var a = annonceDeNiveauPosee(); if (a && (a.vue || a.annulee)) poserAnnonceDeNiveau(null); }
   // Ce que la place de l'accueil montre du niveau, ou rien. « Annulé » se lit le temps de cette ouverture, puis rend la place.
   function niveauDeLAccueil() {
     var a = annonceDeNiveauPosee();
     if (!a) return null;
     if (a.annulee && !niveauAnnonceEnMemoire) { poserAnnonceDeNiveau(null); return null; }
     if (a.annulee) return { annulee: Profil.annonceDeNiveau(a).annule };
+    if (!a.vue) { a = Object.assign({}, a, { vue: true }); poserAnnonceDeNiveau(a); }
     return {
       annonce: Profil.annonceDeNiveau(a),
       surCompris: function () { poserAnnonceDeNiveau(null); placeRepondue = true; rendreCoachDeLAccueil(); },
@@ -24131,7 +24150,7 @@
   // « Annuler » : ce que la carte a écrit s'enlève (la durée d'avant, ou la fin du coaching de débutant), le choix est daté (il prime six
   // mois) ; un fait remplace la carte.
   function annulerLeNiveau(a) {
-    poserAnnonceDeNiveau({ de: a.de, vers: a.vers, precoce: a.precoce, annulee: true });
+    poserAnnonceDeNiveau({ de: a.de, vers: a.vers, precoce: a.precoce, sortDuDebutant: a.sortDuDebutant, annulee: true });   // sans `sortDuDebutant`, `annonceDeNiveauPosee` l'oubliait : « annulé » ne se disait jamais
     rendreCoachDeLAccueil();
     poserProfil(Object.assign(a.precoce ? { debutant_fin: null } : { anciennete: a.de || null }, { anciennete_choisie_le: jourDuJour() }))
       .catch(function (e) { console.warn('Niveau : l’annulation est restée en attente :', texteErreur(e)); });
@@ -26025,7 +26044,7 @@
           surChoix: function () { allerA(Routeur.POIDS, {}); rendrePoids(); } },
         { cle: 'exercices', libelle: 'Exercices', sous: exos.faits + ' ' + Modele.pluriel(exos.faits, 'déjà fait', 'déjà faits'),
           surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } },
-        jeuVisible() ? { cle: 'niveau', libelle: 'Niveau', sous: 'Ton niveau, tes succès',
+        jeuVisible() ? { cle: 'niveau', libelle: 'Niveau', sous: motDeLaTuileNiveau(),
           surChoix: function () { allerA(Routeur.JEU, {}); rendreJeu(); } } : null
       ].filter(Boolean),
       // 60-2a — « Terminer mon questionnaire › » en tête, tant qu'il n'est pas rempli.

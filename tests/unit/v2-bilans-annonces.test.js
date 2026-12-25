@@ -273,6 +273,45 @@ describe('un bilan demandé par l’adresse (`?bilan=2026`)', () => {
   test('profil déjà sur le téléphone : tout de suite', async () => { expect(await demander({ lenteur: 20, profil: { username: 'ici' } })).toEqual({ vus: [['2026', 'ici']], annonces: [] }); });
 });
 
+// 25/12/2026 — les restes de la place unique (relectures des PR 1291 et 1293).
+describe('la place de l’accueil : rien de perdu, jamais deux cartes de suite', () => {
+  const JANVIER = '2027-01-04T09:00:00';
+  test('« Compris » touché avant la fin de la synchronisation : le bilan attend la prochaine ouverture ; un autre jour rouvre la place', async () => {
+    const a = appareil(nouvelleBase(), { maintenant: JANVIER });
+    a.ctx.placeRepondue = true;
+    await a.demarrer();
+    expect(a.annonces).toEqual([]);
+    a.ctx.jourDesAnnonces = '2027-01-03';
+    await a.ctx.annoncerLesBilans('u1', null);
+    expect(a.annonces).toEqual(['Ton année 2026 est prête.']);
+  });
+  test('stockage plein : « Plus tard » est retenu par le profil', async () => {
+    const base = nouvelleBase(), a = appareil(base, { maintenant: JANVIER });
+    a.ctx.racine.localStorage.setItem = () => { throw new Error('plein'); };
+    await a.demarrer();
+    expect(base.ligne.bilans_annonces).toContain('2026');
+  });
+  test('un niveau que la place n’a pas montré survit au départ de la séance ; montré, il se ferme', () => {
+    const stock = {}, ctx = { userId: () => 'u1', CLE_NIVEAU_ANNONCE: 'n-', niveauAnnonceEnMemoire: null, Object, JSON, Profil: { annonceDeNiveau: () => ({}) },
+      racine: { localStorage: { getItem: (k) => stock[k] || null, setItem: (k, v) => { stock[k] = v; }, removeItem: (k) => { delete stock[k]; } } } };
+    vm.createContext(ctx);
+    ['annonceDeNiveauPosee', 'poserAnnonceDeNiveau', 'fermerLAnnonceDeNiveau', 'niveauDeLAccueil'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ctx.poserAnnonceDeNiveau({ de: 'a', vers: 'b', sortDuDebutant: false });
+    ctx.fermerLAnnonceDeNiveau();
+    expect(ctx.annonceDeNiveauPosee()).toMatchObject({ vers: 'b' });
+    expect(ctx.niveauDeLAccueil()).toBeTruthy();
+    ctx.fermerLAnnonceDeNiveau();
+    expect(ctx.annonceDeNiveauPosee()).toBeNull();
+    // « Annuler » : la place dit « annulé » (l'annonce garde `sortDuDebutant`, sinon elle était oubliée), puis le départ de la séance la retire.
+    Object.assign(ctx, { rendreCoachDeLAccueil: () => {}, poserProfil: async () => {}, jourDuJour: () => '2027-01-04', Profil: { annonceDeNiveau: () => ({ annule: 'Annulé.' }) } });
+    vm.runInContext(extraire('annulerLeNiveau'), ctx);
+    ctx.annulerLeNiveau({ de: 'a', vers: 'b', sortDuDebutant: false });
+    expect(ctx.niveauDeLAccueil()).toEqual({ annulee: 'Annulé.' });
+    ctx.fermerLAnnonceDeNiveau();
+    expect(ctx.annonceDeNiveauPosee()).toBeNull();
+  });
+});
+
 // 24/12/2026 — LE LIEN D'ESSAI DU FILM. Sur le téléphone d'Aurélien, le film attendait la fin de la synchronisation (plus de 20 s d'accueil) et le lien
 // allumait la garde du coach, qui restait allumée et ralentissait l'app.
 describe('le lien d’essai du film (`?bilan=2026&film=essai`)', () => {

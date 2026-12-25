@@ -234,3 +234,19 @@ describe('la nouvelle version prend la main pendant qu’une page s’ouvre', ()
     expect(page((p) => { p.message({ type: 'repos', geste: 'passer' }); p.message(null); })).toBe(0);
   });
 });
+
+test('⚠️ un fichier hors de la coquille (le film, les bilans) se redemande au réseau : la copie d’avant que le navigateur garde quatre heures ne sert jamais', async () => {
+  const d = monter(), reseau = global.fetch, url = 'https://t.test/annee/film.css', table = JSON.parse(lire(publie, 'service-worker.js').toString().match(/^const EMPREINTES = (\{.*\});$/m)[1]);
+  // le navigateur de trainbase.dev : sans consigne, il rend la version d'avant sans rien demander
+  global.fetch = async (r, o) => (o && /^(no-cache|reload|no-store)$/.test(o.cache) ? reseau(r) : new Response('/* avant */\n/*coquille:0123456789*/', { status: 200, headers: { 'content-type': 'text/css' } }));
+  const rendu = await (await SW.servirRessource({ url: url }, { waitUntil: () => {} })).text();
+  expect(rendu).toContain('coquille:' + table['./annee/film.css']);
+  await new Promise((r) => setTimeout(r, 20));
+  // une image n'a pas de marque : c'est la relecture en arrière-plan qui l'amène à jour
+  const image = { url: 'https://t.test/annee/nuages.webp' }, cache = await caches.open(SW.CACHE_V2);
+  await cache.put(image, new Response('avant', { status: 200, headers: { 'content-type': 'image/webp' } }));
+  expect(await (await SW.servirRessource(image, { waitUntil: () => {} })).text()).toBe('avant');
+  await new Promise((r) => setTimeout(r, 20));
+  expect((await (await cache.match(image)).arrayBuffer()).byteLength).toBe(lire(V2, 'annee/nuages.webp').length);
+  expect(d.essais['annee/nuages.webp']).toBe(1);
+});

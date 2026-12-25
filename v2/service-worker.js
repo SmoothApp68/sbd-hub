@@ -631,6 +631,10 @@ async function garder(cache, req, reponse) {
   if (await concorde('.' + new URL(req.url).pathname, reponse) === 'autre') return;
   await cache.put(req, await desempoisonner(reponse));
 }
+// LE RÉSEAU, PAS LA COPIE DU NAVIGATEUR (25/12/2026). Sur trainbase.dev, Cloudflare dit au navigateur de garder un fichier quatre heures : après une mise en
+// ligne, il rendait le fichier d'AVANT sans rien demander, et le film se jouait dans l'ancienne version avec la nouvelle app. `no-cache` demande toujours si le
+// fichier a changé (une réponse vide s'il est pareil) ; la copie qui sert hors ligne est la nôtre.
+function auReseau(req) { return fetch(req, { cache: 'no-cache' }); }
 async function servirRessource(req, event) {
   const cache = await caches.open(CACHE_V2);
   const enCache = await cache.match(req);
@@ -639,7 +643,7 @@ async function servirRessource(req, event) {
     // jamais retarder une réponse qu'on a déjà. Et elle désempoisonne, pour que
     // le cache ne se repollue pas par la bande. Jamais pour la coquille (117).
     if (!estDeLaCoquille(req.url)) {
-      fetch(req)
+      auReseau(req)
         .then((r) => (r && r.status === 200 ? garder(cache, req, r) : null))
         .catch(() => {});
     }
@@ -649,7 +653,7 @@ async function servirRessource(req, event) {
   // — une réponse redirigée est parfaitement valide pour une sous-ressource,
   // dont le mode de redirection est `follow`.
   // Un fichier de la coquille n'entre dans le cache que par l'installation, vérifié (117, puis 23/12) : ici on le sert, sans le garder.
-  const reponse = await fetch(req);
+  const reponse = await auReseau(req);
   if (estDeLaCoquille(req.url)) { refaireLaCoquille(event); return reponse; }
   if (reponse && reponse.status === 200) {
     garder(cache, req, reponse.clone()).catch(() => {});

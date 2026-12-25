@@ -31,7 +31,7 @@ const CAT = [
   fiche('presse_cuisses_verticale_machine', 'Presse à Cuisses Verticale (Machine)', 'machine', ['quadriceps'], { mouvement: 'squat', description: DIT })
 ];
 const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routine: CAT.slice(0, 3).map((x) => ({ slug: x.slug, series: 2, reps: 10, repos: 90 })),
-  profil: Object.assign({ anciennete: 'moins_1_an', historique_declare: 'debutant', seances_par_semaine: 2, date_naissance: '1995-05-12', objectif: 'forme', materiel: 'salle_complete' }, profil) });
+  profil: Object.assign({ anciennete: 'moins_1_an', historique_declare: 'debutant', seances_par_semaine: 2, date_naissance: '1995-05-12', objectif: 'forme', materiel: 'salle_complete', programme_construit_dossier: 'Mon programme' }, profil) });
 
 (async () => {
   const rendre = await Verrou.prendre();
@@ -39,7 +39,7 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
   const base = 'http://127.0.0.1:' + await Verrou.ecouter(serveur, 0);
   const nav = await Garde.lancer(chromium, { executablePath: CHROME, args: ['--no-sandbox'] });
 
-  async function ouvrir(qui, largeur, profil) {
+  async function ouvrir(qui, largeur, profil, accueil) {
     const ctx = await nav.newContext({ viewport: { width: largeur, height: 800 }, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'fr-FR', timezoneId: 'Europe/Paris' });
     if (Horloge.DECALAGE) await ctx.addInitScript(Horloge.scriptNavigateur(Horloge.DECALAGE));
     await ctx.addInitScript((u) => localStorage.setItem('th-v2-auth', JSON.stringify({ access_token: 'faux', refresh_token: 'faux', expires_at: 4102444800, token_type: 'bearer', user: { id: u, email: 'fiches@test' } })), U);
@@ -48,8 +48,9 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
     await ctx.route(/supabase\.co/, async (route) => {
       const url = new URL(route.request().url()), f = url.pathname.split('/').pop();
       if (FauxRoutines.FONCTIONS.indexOf(f) < 0) {
-        if (f === 'routines' && route.request().method() === 'GET' && !routines.length) {
-          await servir({ request: () => route.request(), fulfill: (r) => { const l = JSON.parse(r.body); (l[0].routine_exercises || l[0].exercices)[0].note = 'Ma presse, au fond'; l.forEach((x) => routines.push(x)); return route.fulfill(Object.assign({}, r, { body: JSON.stringify(l) })); } });
+        if (f === 'routines' && route.request().method() === 'GET' && routines.length) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(routines) });
+        if (f === 'routines' && route.request().method() === 'GET') {
+          await servir({ request: () => route.request(), fulfill: (r) => { const l = JSON.parse(r.body); (l[0].routine_exercises || l[0].exercices)[0].note = 'Ma presse, au fond'; l[0].dossier = 'Mon programme'; l.forEach((x) => routines.push(x)); return route.fulfill(Object.assign({}, r, { body: JSON.stringify(l) })); } });
           return;
         }
         return servir(route);
@@ -64,6 +65,7 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
     page.on('request', (r) => { const u = /widget\/(.+)\.webp/.exec(r.url()); if (u) images.push(u[1]); });
     await page.goto(base + '/', { waitUntil: 'load' });
     await page.waitForFunction(() => window.THCache && window.THCache.lireMeta('profil').then((p) => !!p), null, { timeout: 60000 });
+    if (accueil) await accueil(page, '[' + qui + ' ' + largeur + '] ');
     await page.goto(base + '/saisie', { waitUntil: 'load' });
     await page.locator('button.demarrer').first().click({ timeout: 60000 });
     await page.locator('#vue-seance .ligne-serie').first().waitFor({ timeout: 30000 });
@@ -95,10 +97,32 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
     return o;
   }
 
+  // « Ta première séance, comment ça se passe » (delta 2026-12-25-ta-premiere-seance.md) : sous « Démarrer », pour un débutant en salle sans aucune séance. `attendu` faux : aucun lien.
+  const premiere = (attendu) => async (page, nom) => {
+    await page.locator('#prochaine-seance .prochaine-go').waitFor({ timeout: 30000 });
+    await calme(page);
+    const lien = page.locator('.prochaine-premiere');
+    verifier(await lien.count() === (attendu ? 1 : 0), nom + (attendu ? 'le lien de la première séance est sous « Démarrer »' : 'aucun lien de première séance'), await lien.count());
+    if (!attendu) return;
+    const vue = await page.evaluate(() => ({ go: document.querySelector('.prochaine-go').getBoundingClientRect().bottom, lien: document.querySelector('.prochaine-premiere').getBoundingClientRect().toJSON(), h: innerHeight, large: document.documentElement.scrollWidth > innerWidth }));
+    verifier(vue.go <= vue.h && vue.lien.top >= vue.go && vue.lien.height >= 44 && !vue.large, nom + '« Démarrer » reste visible, le lien dessous, 44 px, rien ne déborde', JSON.stringify(vue));
+    if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, 'accueil-' + innerNom(nom) + '.png') });
+    await lien.click();
+    await page.locator('#feuille-contenu .premiere-exo').first().waitFor({ timeout: 5000 });
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('.premiere-exo img')).every((i) => i.complete && i.naturalWidth), null, { timeout: 10000 });
+    const t = sain(await page.locator('#feuille-contenu').textContent());
+    verifier(/Ta première séance.*sans compter le vestiaire.*Dans ton sac.*En arrivant.*Tes exercices.*Presse à Cuisses.*tu pousses un plateau.*ce que tu as fait est gardé/.test(t), nom + 'la feuille dit le sac, l’arrivée et chaque exercice, dans l’ordre', t);
+    if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, 'premiere-' + innerNom(nom) + '.png') });
+    verifier(await page.evaluate(() => { const f = document.querySelector('#feuille-contenu'); return f.scrollWidth <= f.clientWidth && Array.from(document.querySelectorAll('#feuille-seance button')).filter((b) => b.textContent.trim() === 'Fermer').length === 1; }), nom + 'la feuille ne déborde pas, un seul « Fermer »');
+    await page.locator('#feuille-seance button', { hasText: 'Fermer' }).click();
+    await calme(page);
+  };
+  const innerNom = (nom) => nom.replace(/[^a-z0-9]+/gi, '');
+
   try {
     const LARGEURS = (process.env.LARGEUR || '390,360').split(',').map(Number);
     for (const largeur of LARGEURS) {
-      const o = await ouvrir('debutant', largeur, {}), page = o.page;
+      const o = await ouvrir('debutant', largeur, {}, premiere(true)), page = o.page;
       verifier(await o.etats() === 'presse_a_cuisses:modele chest_press_machine:lien souleve_de_terre_roumain_haltere:lien', o.nom + 'la presse demande son modèle, les autres attendent', await o.etats());
       await page.waitForFunction(() => document.querySelectorAll('.fiche-vignette').length === 3 && Array.from(document.querySelectorAll('.fiche-vignette')).every((i) => i.complete && i.naturalWidth));
       for (let i = 0; i < 40 && o.images.indexOf('chest_press_machine') < 0; i++) await page.waitForTimeout(100);
@@ -156,10 +180,12 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
     verifier(!/oids du corps/.test(await v.page.evaluate(() => document.querySelector('#vue-seance').textContent)), v.nom + 'jamais « Poids du corps » après la série');
     await v.ecran('Après la série à vide');
     await v.fermer();
-    const c = await ouvrir('confirme', 390, { anciennete: '2_5_ans', historique_declare: 'confirme' });
+    const c = await ouvrir('confirme', 390, { anciennete: '2_5_ans', historique_declare: 'confirme' }, premiere(false));
     verifier(!/ouverte|modele|noter/.test(await c.etats()) && /presse_a_cuisses:lien/.test(await c.etats()), c.nom + 'aucune fiche ouverte, « Comment faire » seul', await c.etats());
     await c.ecran('Confirmé');
     await c.fermer();
+    const m = await ouvrir('maison', 390, { materiel: 'maison_equipee' }, premiere(false));
+    await m.fermer();
     const k = await ouvrir('carnet', 390, { intention: 'entretien' });
     await k.page.locator('.fiche-choix', { hasText: 'Assise' }).click();
     await k.page.locator('[data-fiche="presse_a_cuisses_horizontal"].fiche-etat-ouverte').waitFor({ timeout: 10000 });

@@ -1196,6 +1196,11 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
 .fiche-choix-t span{color:var(--texte-2)}
 .fiche-gestes{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .fiche-gestes .discret{min-height:44px;font-size:14px}
+/* 25/12/2026 — « Ta première séance, comment ça se passe ». */
+.prochaine-premiere{display:block;width:100%;min-height:44px;margin-top:var(--e2);padding:0;border:none;background:none;color:var(--texte-2);font:inherit;font-size:14px;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.premiere-texte{margin:0 0 var(--e3);font-size:14px;line-height:1.45;color:var(--texte)}
+.premiere-exos{list-style:none;margin:0 0 var(--e3);padding:0}
+.premiere-exo{display:flex;align-items:center;gap:10px;padding:4px 0}
 .fiche-pieds{margin-top:var(--e4)}
 .fiche-pieds h3{margin:0 0 6px;font-size:16px}
 .exo-comment-feuille .fiche-corps{margin-bottom:var(--e3)}

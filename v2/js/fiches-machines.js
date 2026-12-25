@@ -162,7 +162,71 @@
     return r && typeof r.r === 'string' && familleDe(r.r) === familleDe(slug) ? r.r : null;
   }
 
+  // « TA PREMIÈRE SÉANCE, COMMENT ÇA SE PASSE » (25/12/2026, delta 2026-12-25-ta-premiere-seance.md) : à lire chez soi, avant d'y aller. Ce que la personne va voir et faire, en une
+  // ligne par exercice ; un exercice sans ligne ici se montre par son nom et son image. Ni masculin ni féminin, ni muscle, ni promesse.
+  var GESTES = {
+    presse_a_cuisses: 'Sur un siège, tu pousses un plateau avec les pieds.',   // sans dire où il est : le modèle n'est pas encore choisi
+    presse_a_cuisses_horizontal: 'Sur un siège, tu pousses un plateau devant toi avec les pieds.',
+    presse_cuisses_verticale_machine: 'Sur le dos, tu pousses un plateau vers le haut.',
+    tirage_poitrine_poulie: 'Sur un siège, tu tires une barre vers toi.',
+    tirage_poitrine_machine: 'Sur un siège, tu tires deux poignées vers toi.',
+    rowing_poulie_assis: 'Tu tires une poignée vers le ventre.',
+    chest_press_machine: 'Sur un siège, tu pousses deux poignées devant toi.',
+    chest_press_incline_machine: 'Sur un siège, tu pousses deux poignées en biais, vers le haut.',
+    presse_epaules_assis_machine: 'Sur un siège, tu pousses deux poignées au-dessus de ta tête.',
+    leg_curl_assis: 'Sur un siège, tu plies les genoux contre un rouleau.',
+    extension_jambes: 'Sur un siège, tu tends les genoux contre un rouleau.',
+    hip_thrust_machine: 'Le dos contre un appui, tu montes les hanches.',
+    extension_mollets_debout_machine: 'Debout, tu montes sur l’avant des pieds.',
+    extension_mollets_assis: 'Sur un siège, tu montes sur l’avant des pieds.',
+    extension_des_triceps_au_dessus_de_la_tete_cable: 'Dos à la poulie, tu tends les bras au-dessus de la tête.',
+    extension_triceps_poulie_haute: 'Face à la poulie, tu tends les bras vers le bas.',
+    tirage_vers_visage: 'Face à la poulie, tu tires une corde vers ton visage.',
+    elevation_laterale_poulie: 'De profil à la poulie, tu montes le bras sur le côté.',
+    crunch_poulie: 'À genoux devant une poulie, tu enroules le dos vers le sol.',
+    souleve_de_terre_roumain_haltere: 'Deux haltères, tu te penches et tu remontes.',
+    rowing_haltere: 'Une main en appui, tu tires un haltère vers la hanche.',
+    squat_goblet_haltere: 'Un haltère contre la poitrine, tu plies les jambes et tu remontes.',
+    squat_barre: 'Tu prends la barre sur son support, contre le haut du dos, puis tu plies les jambes et tu remontes.',
+    developpe_couche_barre: 'La barre est sur son support, au-dessus du banc : tu la descends à ta poitrine et tu la repousses.',
+    developpe_militaire_barre: 'Tu prends la barre sur son support, aux épaules, et tu la pousses au-dessus de ta tête.',
+    planche: 'En appui sur les avant-bras, tu tiens le corps droit.',
+    equilibre_une_jambe: 'Tu tiens sur une jambe, près d’un appui.',
+    pompes_genoux: 'Des pompes, les genoux au sol.',
+    pont_fessier: 'Sur le dos, tu montes les hanches.',
+    rowing_inverse: 'Sous une barre basse, tu tires ta poitrine vers elle.',
+    traction_negative: 'Tu pars du haut de la barre et tu descends lentement.',
+    dips_negatif: 'Entre deux barres, tu pars du haut et tu descends lentement.',
+    split_squat_bulgare_poids_du_corps: 'Un pied derrière toi sur un banc, tu plies la jambe de devant.',
+    split_squat_bulgare: 'Un pied derrière toi sur un banc, un haltère dans chaque main, tu plies la jambe de devant.',
+    developpe_couche_haltere: 'Sur un banc, tu pousses deux haltères au-dessus de ta poitrine.',
+    developpe_couche_incline_haltere: 'Sur un banc au dossier relevé, tu pousses deux haltères vers le haut.',
+    pompes_inclinees: 'Des pompes, les mains sur un appui haut.',
+    extension_mollets_debout_haltere: 'Un haltère en main, l’avant des pieds au bord d’une marche, tu montes et tu descends les talons.',
+    l_sit_pieds_sol: 'Au sol, jambes tendues, tu pousses sur les mains pour décoller les fesses. Les talons restent posés.'
+  };
+  var LIEN_PREMIERE = 'Ta première séance, comment ça se passe';
+  // Au-delà de ce nombre d'exercices, on dit qu'on peut s'arrêter là : une convention, pas une règle prouvée. En dessous, on dit seulement que rien n'est perdu.
+  var ASSEZ_POUR_UNE_PREMIERE = 4;
+  // `o` : { debutant, enSalle, dejaVenu (au moins une séance dans l'historique), duree (la phrase de la carte, ou `null`), exercices: [{ slug, nom }] }. `null` : rien à montrer.
+  function premiereSeance(o) {
+    var ex = (o && o.exercices) || [];
+    if (!ex.length || o.debutant !== true || o.enSalle !== true || o.dejaVenu !== false) return null;
+    var machines = ex.some(function (e) { return ficheDe(e.slug) !== null; });
+    return {
+      lien: LIEN_PREMIERE, titre: 'Ta première séance', duree: o.duree ? o.duree + ', sans compter le vestiaire ni la marche.' : null,
+      blocs: [
+        { titre: 'Dans ton sac', texte: 'Tenue de sport, baskets propres, serviette, cadenas, gourde.' },
+        { titre: 'En arrivant', texte: 'Vestiaire, puis 5 minutes de marche sur un tapis, le temps de repérer ' + (machines ? 'tes machines.' : 'les lieux.') }
+      ],
+      titreExercices: 'Tes exercices',
+      exercices: ex.map(function (e) { return { slug: e.slug, nom: e.nom, image: imageDe(e.slug), geste: possede(GESTES, e.slug) ? GESTES[e.slug] : null }; }),
+      fin: ex.length > ASSEZ_POUR_UNE_PREMIERE ? 'Tu peux t’arrêter après ' + racine.THModele.enLettres(ASSEZ_POUR_UNE_PREMIERE) + ' exercices : touche «\u00a0Terminer\u00a0», ce que tu as fait est gardé.' : 'Tu peux t’arrêter avant la fin : touche «\u00a0Terminer\u00a0», ce que tu as fait est gardé.'
+    };
+  }
+
   var api = {
+    premiereSeance: premiereSeance, GESTES: GESTES, ASSEZ_POUR_UNE_PREMIERE: ASSEZ_POUR_UNE_PREMIERE,
     AIDE: AIDE, REGLAGE_MAX: REGLAGE_MAX, FICHES: FICHES,
     ficheDe: ficheDe, choixDuModele: choixDuModele, plusieursModeles: plusieursModeles, piedsDe: piedsDe, imageDe: imageDe, etapesDe: etapesDe, etat: etat, exerciceQuiAttend: exerciceQuiAttend,
     cleDuReglage: cleDuReglage, reglageNote: reglageNote, reglageAEcrire: reglageAEcrire, motsDuReglage: motsDuReglage, cleDuModele: cleDuModele, modeleRepondu: modeleRepondu

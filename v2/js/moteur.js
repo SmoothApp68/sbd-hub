@@ -5781,6 +5781,13 @@
   // déplacé 176 secondaires vers les stabilisateurs sans changer le total d'aucun exercice : en les comptant,
   // aucun exercice ne change de classe ; sans eux, 26 passeraient de polyarticulaire à isolation.
   var MUSCLES_POLYARTICULAIRE = 3;
+  // 25/12/2026 — COMPTER LES MUSCLES NE DIT PAS SI LE GESTE EST GROS : l'oiseau et le face pull en listent trois, tous à l'épaule. Un gros mouvement engage un muscle moteur de la
+  // poussée, du tirage ou des jambes, ou plie deux articulations. L'avant de l'épaule en est un : un poirier n'est pas une isolation. Les articulations se lisent sur les muscles qui
+  // BOUGENT la charge (principaux et secondaires), jamais sur ceux qui tiennent la position.
+  var GRANDS_MUSCLES = ['pectoraux', 'deltoide_anterieur', 'grand_dorsal', 'quadriceps', 'ischio_jambiers', 'fessiers'];
+  var ARTICULATIONS_DES_MUSCLES = { pectoraux: ['epaule'], grand_dorsal: ['epaule'], haut_du_dos: ['epaule'], trapezes: ['epaule'], deltoide_anterieur: ['epaule'], deltoide_lateral: ['epaule'],
+    deltoide_posterieur: ['epaule'], biceps: ['coude'], triceps: ['coude'], avant_bras: ['poignet'], quadriceps: ['genou'], ischio_jambiers: ['hanche', 'genou'], fessiers: ['hanche'],
+    abducteurs: ['hanche'], adducteurs: ['hanche'], mollets: ['cheville'], abdominaux: ['tronc'], bas_du_dos: ['tronc'] };
   // 188-2 (notre choix) — JAMAIS SOUS 2 SÉRIES : une isolation ne descend plus à 1 (le raccourci d'avant l'y réduisait).
   var PLANCHER_ISOLATION = 2, PLANCHER_COMPOSE = 2;
   // Ce qu'une coupe abîme dans la semaine (`THCibles.degatDeLaCoupe`) : rien, le détail, l'équilibre ou une priorité.
@@ -5797,15 +5804,22 @@
   function enDuree(e) { return !!e && (e.mesure === 'temps' || e.mesure === 'distance_temps' || e.mesure === 'charge_distance' || e.mesure === 'charge_temps'); }
   function nombreDeMuscles(e) { return musclesDe(e.prim).length + musclesDe(e.sec).length + musclesDe(e.stab).length; }
   function aDesMuscles(e) { return nombreDeMuscles(e) > 0; }
+  // Un muscle absent de la table compte pour la sienne : l'app ne prend jamais un exercice pour un petit parce qu'elle ne connaît pas un muscle.
+  function articulationsDe(e) {
+    var vues = {};
+    musclesDe(e.prim).concat(musclesDe(e.sec)).forEach(function (m) { (ARTICULATIONS_DES_MUSCLES[m] || [m]).forEach(function (a) { vues[a] = true; }); });
+    return Object.keys(vues);
+  }
   // UN POLYARTICULAIRE : au moins 3 muscles principaux, secondaires et
-  // stabilisateurs. Une définition, lue par la priorité du raccourci (§9.18) et
+  // stabilisateurs, dont un grand muscle principal, ou deux articulations qui bougent. Une définition, lue par la priorité du raccourci (§9.18) et
   // par les repos par défaut d'« En faire une routine » (ECRAN-SAISIE §7
   // quindecies.4, 52-1) — `e` porte `prim`, `sec` et `stab` (tableaux, ou
   // chaînes « a/b » ; `stab` absent vaut vide).
   function estPolyarticulaire(e) {
-    return !!e && nombreDeMuscles(e) >= MUSCLES_POLYARTICULAIRE;
+    return !!e && nombreDeMuscles(e) >= MUSCLES_POLYARTICULAIRE &&
+      (musclesDe(e.prim).some(function (m) { return GRANDS_MUSCLES.indexOf(m) >= 0; }) || articulationsDe(e).length >= 2);
   }
-  // UNE ISOLATION (124, audit du 16/10/2026, 01 #15) : un exercice qui a des muscles au catalogue, moins de trois. Un
+  // UNE ISOLATION (124, audit du 16/10/2026, 01 #15) : un exercice qui a des muscles au catalogue et n'est pas un polyarticulaire. Un
   // exercice SANS muscle connu (un trou du catalogue) n'est ni l'un ni l'autre : ni la dégressive proposée (§14), ni
   // la fourchette étendue à 15 reps à la plus lourde de la salle (§10 bis) — la même définition aux deux endroits
   // (la salle l'excluait déjà, le plan le traitait en isolation).
@@ -5872,6 +5886,12 @@
                equipement: e.equipement === undefined ? null : e.equipement,
                groupe: e.groupe === undefined ? null : e.groupe };
     });
+  }
+
+  // Combien de muscles, principaux et secondaires, deux exercices ont en commun.
+  function musclesPartages(x, y) {
+    var deY = musclesDe(y.prim).concat(musclesDe(y.sec));
+    return musclesDe(x.prim).concat(musclesDe(x.sec)).filter(function (m, i, tous) { return tous.indexOf(m) === i && deY.indexOf(m) >= 0; }).length;
   }
 
   // RACCOURCIR JUSQU'À LA CIBLE (§9.18), dans l'ordre, en recalculant à chaque
@@ -5970,7 +5990,7 @@
     while (!sansRepos) {
       if (tient()) return fin();
       if (options && options.sansSuperset === true) break;
-      var paire = -1, gain = 0;
+      var paire = -1, gain = 0, communs = 0;
       for (var a = 0; a + 1 < r.length; a++) {
         var x = r[a], y = r[a + 1];
         if (!isolationLibre(x) || !isolationLibre(y)) continue;
@@ -5978,7 +5998,9 @@
         if (x.prim.some(function (m) { return y.prim.indexOf(m) >= 0; })) continue;
         if (options && typeof options.separation === 'function' && options.separation(x.slug, y.slug)) continue;   // séparée par la personne
         var g = x.tr * (x.repos - DUREE_PAR_DEFAUT.reposSuperset);
-        if (g > gain) { paire = a; gain = g; }
+        // 25/12/2026 — à temps gagné égal, la paire qui partage le moins de muscles : élévation latérale + curl avant oiseau + élévation latérale (les trapèzes servent aux deux).
+        var c = musclesPartages(x, y);
+        if (g > gain || (g === gain && paire >= 0 && c < communs)) { paire = a; gain = g; communs = c; }
       }
       if (paire < 0) break;
       var numeros = r.map(function (e) { return Number(e.groupe) || 0; });
@@ -8613,6 +8635,7 @@
   }
   function etiquetteZone(consigne, ligne, plan) {
     if (!consigne) return null;
+    if (corpsDe(consigne) && corpsDe(consigne).chemin) return null;   // « Ta priorité » : ses reps ne viennent d'aucune fourchette, l'étiquette contredirait la consigne
     if (corpsDe(consigne)) { var f = fourchetteDeReps(consigne); return f.bas + '-' + f.haut + ' reps'; }
     var z = zoneParCle(consigne.zone);
     if (z === null) return null;
@@ -11464,8 +11487,8 @@
   // à d'autres qui ne leur ressemblent pas ; « Le suivant : … » reste un fait.
   function objectifDeForce(objectif) { return Modele().specialiteDe(objectif).mots.deForce; }
 
-  // LES EXERCICES PAR DÉFAUT : les barres polyarticulaires (au moins 3 muscles
-  // principaux et secondaires, `estPolyarticulaire`) des routines du dossier,
+  // LES EXERCICES PAR DÉFAUT : les barres polyarticulaires
+  // (`estPolyarticulaire`) des routines du dossier,
   // dans l'ordre, sans doublon — PLUS les exercices prioritaires du
   // questionnaire (MOTEUR §9.22, 60-2b) qui sont dans ces routines, même hors
   // barre : la force se travaille lourde sur l'exercice qu'on veut améliorer.
@@ -13726,8 +13749,13 @@
     } else if (niveaux !== null && niveaux[0] >= but.haut && niveaux[1] >= but.haut) {
       c.cote = 'dur';
     }
+    // 25/12/2026 (« Ta priorité ») — SUR LE CHEMIN DES TRACTIONS, les reps de chaque série viennent du chemin (`Priorite.repsDuJour`, lu par l'app : `o.chemin.vises`), pas de la
+    // règle générale : la première dite « ou plus », les suivantes plus basses. L'aide est déjà dans la séance : aucune version plus facile à proposer. Une reprise repart d'une rep.
+    var chemin = o.chemin && (o.chemin.vises || []).length ? o.chemin.vises : null;
+    if (chemin) { c.chemin = true; c.petitMax = true; c.cote = null; delete c.petits; }
     var vises;
-    if (b.petitMax && c.protegee) vises = null;   // une rep de moins romprait leurs 2 en réserve : le coach ne donne pas de nombre, il propose la version plus facile
+    if (chemin) vises = reprise ? [1] : chemin.slice();
+    else if (b.petitMax && c.protegee) vises = null;   // une rep de moins romprait leurs 2 en réserve : le coach ne donne pas de nombre, il propose la version plus facile
     else if (b.petitMax) vises = [retente ? 1 : reprise ? Math.min(b.faites, Math.max(1, Math.floor(b.max / 2))) : repsDuPetitMax(lues, avant)];
     else {
       var tete = Math.min(but.plafond, reprise ? Math.min(b.niveau, b.faites) : b.niveau);
@@ -13769,6 +13797,7 @@
   // `cle` : la source de la visée, celle du jour ou celle de la prochaine fois.
   function bornesDuCorps(c, cle) {
     var k = corpsDe(c);
+    if (k.chemin) return repsDites(c.ligne.vise, cle) + (k.reprise ? ' par série' : ' ou plus');
     if (k.petitMax) return k.protegee || (k.reprise && !k.retente && k.plusFacile) ? PLUS_FACILE : repsDites(c.ligne.vise, cle) + ' par série';
     if (k.reprise) return AUTANT + ', ' + repsDites(c.ligne.vise, cle) + ' au plus';
     if (k.niveau > k.plafond) return repsDites(c.ligne.vise, cle) + ', pas plus';
@@ -13780,6 +13809,11 @@
     var garde = function () { return k.reserve > 0 ? ', avec ' + nombreFr(k.reserve, regle('corps.reserve')) + ' en réserve' : ''; };
     // Des fonctions : un nombre cité est toujours un nombre écrit dans la phrase (I26).
     var derniere = function () { return 'La dernière fois' + DEUX_POINTS + Modele().enumerer(f.reps.map(function (r) { return nombreFr(r, cite(FAIT, { quoi: 'palier', champ: 'reps' })); })) + '.'; };
+    if (k.chemin) {
+      if (court) return derniere();
+      return derniere() + (k.reprise ? ' Pour reprendre, une rep propre par série.'
+        : ' Si ta première série monte bien, ajoute une rep. Les suivantes restent plus courtes, avec plus de repos.');
+    }
     if (k.petitMax) {
       if (k.protegee) return derniere() + (k.plusFacile ? ' Avec une version plus facile, tu gardes de la marge.' : ' Garde de la marge à chaque série.');
       if (k.reprise && k.plusFacile && !k.retente) return 'Aujourd\'hui, la version plus facile, pour reprendre. Tu retenteras une rep ensuite.';
@@ -13818,6 +13852,9 @@
     'une rep propre, d\'abord. Une version plus facile, dont tu fais plusieurs reps, sert à la préparer.' + REPERE_DE_COACHS;
   function pourquoiDuCorps(c) {
     var k = corpsDe(c);
+    if (k.chemin) {
+      return 'C\'est ta priorité' + DEUX_POINTS + 'peu de reps, propres, avec un long repos, et souvent dans la semaine. L\'aide qui suit te donne le reste du travail.' + REPERE_DE_COACHS;
+    }
     if (k.petitMax) {
       return 'Quand on tient peu de reps, on reste loin de son maximum pour garder un geste propre' + (k.protegee ? '.' : DEUX_POINTS + 'la moitié à peu près, avec plus de repos. Après deux séances propres, j\'ajoute une rep.') +
         ' La version plus facile te donne le reste du travail.' + REPERE_DE_COACHS;
@@ -18412,7 +18449,7 @@
     dureeEstimee: dureeEstimee,
     raccourcirRoutine: raccourcirRoutine,
     structureDeRoutine: structureDeRoutine,
-    estPolyarticulaire: estPolyarticulaire,
+    articulationsDe: articulationsDe, estPolyarticulaire: estPolyarticulaire,
     prudenceDeMontee: prudenceDeMontee,
     prudence: prudence,
     PRUDENCE: PRUDENCE,

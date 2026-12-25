@@ -1256,12 +1256,114 @@
 
   // 144-6 — la feuille « Comment faire » d'un exercice vu chez un ami : LE MÊME rendu que l'onglet (`rendreCommentExo`),
   // en lecture seule. Ni « Ton échelle » ni record : ce seraient les siens ou les tiens, et ce n'est ni l'un ni l'autre.
+  // 25/12/2026 (fiche des machines) — la même feuille s'ouvre par-dessus la séance : la fiche de la machine d'abord (`vue.fiche`), puis le mouvement, puis « Place tes pieds ».
   function rendreFeuilleCommentFaire(cible, vue) {
     vider(cible);
     teteFeuille(cible, 'Comment faire', vue.nom, null);
     var corps = el('div', 'exo-comment-feuille');
-    rendreCommentExo(corps, { comment: vue.comment });
+    if (vue.fiche) corps.appendChild(corpsDeLaFiche(vue.fiche));
+    if (vue.comment) rendreCommentExo(corps, { comment: vue.comment });
+    if (vue.pieds) corps.appendChild(placeDesPieds(vue.pieds));
     cible.appendChild(corps);
+    return cible;
+  }
+
+  // ── LA FICHE DES MACHINES (25/12/2026, delta `2026-12-25-fiche-des-machines.md`) ─────────────────────────────────────────────────────
+  // Une seule place, sous le nom de l'exercice ; son contenu suit le moment (`THFichesMachines.etat`). Aucun mot écrit ici : ils arrivent faits.
+  var choixDeCharge = {};   // slug → 'pile' | 'disques' : la façon de charger qu'on regarde (état d'écran, jamais écrit)
+  function boutonDeFiche(classe, texte, surClic) {
+    var b = el('button', classe, texte);
+    b.type = 'button';
+    b.addEventListener('click', surClic);
+    return b;
+  }
+  // L'image du mouvement ; hors ligne et jamais vue, elle s'efface au lieu de laisser un cadre cassé.
+  function imageDeFiche(classe, src) {
+    var i = el('img', classe);
+    i.alt = '';
+    i.addEventListener('error', function () { i.hidden = true; });
+    i.src = src;
+    return i;
+  }
+  function etapeDeCharge(dd, f, e) {
+    vider(dd);
+    var choisi = e.choix.filter(function (c) { return c.cle === choixDeCharge[f.slug]; })[0] || e.choix[0];
+    if (e.choix.length > 1) {
+      var rang = el('div', 'fiche-charges');
+      e.choix.forEach(function (c) {
+        var b = boutonDeFiche('fiche-charge' + (c === choisi ? ' choisie' : ''), c.nom, function () { choixDeCharge[f.slug] = c.cle; etapeDeCharge(dd, f, e); });
+        b.setAttribute('aria-pressed', c === choisi ? 'true' : 'false');
+        rang.appendChild(b);
+      });
+      dd.appendChild(rang);
+    }
+    dd.appendChild(el('span', null, choisi.texte));
+  }
+  function corpsDeLaFiche(f) {
+    var n = el('div', 'fiche-corps');
+    if (f.image) n.appendChild(imageDeFiche('fiche-image', f.image));
+    var dl = el('dl', 'fiche-etapes');
+    f.etapes.forEach(function (e) {
+      dl.appendChild(el('dt', null, e.titre));
+      var dd = el('dd', null, e.texte || null);
+      if (e.choix) etapeDeCharge(dd, f, e);
+      dl.appendChild(dd);
+    });
+    n.appendChild(dl);
+    if (f.aide) n.appendChild(el('p', 'fiche-aide', f.aide));
+    return n;
+  }
+  function placeDesPieds(p) {
+    var n = el('div', 'fiche-pieds');
+    n.appendChild(el('h3', null, p.titre));
+    var dl = el('dl', 'fiche-etapes');
+    p.lignes.forEach(function (l) { dl.appendChild(el('dt', null, l.nom)); dl.appendChild(el('dd', null, l.texte)); });
+    n.appendChild(dl);
+    n.appendChild(el('p', 'fiche-aide', 'D\u2019o\u00f9 \u00e7a vient\u00a0: ' + p.source));
+    return n;
+  }
+  function ficheSousLeNom(f) {
+    var n = el('div', 'fiche-machine fiche-etat-' + f.etat);
+    n.setAttribute('data-fiche', f.slug);
+    if (f.etat === 'modele') {
+      n.appendChild(el('p', 'fiche-question', f.choix.question));
+      f.choix.modeles.forEach(function (m) {
+        var b = boutonDeFiche('fiche-choix', null, function () { f.surModele(m.slug); });
+        b.appendChild(imageDeFiche('fiche-vignette', m.image));
+        var t = el('span', 'fiche-choix-t');
+        t.appendChild(el('b', null, m.nom));
+        t.appendChild(el('span', null, m.detail));
+        b.appendChild(t);
+        n.appendChild(b);
+      });
+      return n;
+    }
+    if (f.etat === 'ouverte') n.appendChild(corpsDeLaFiche(f));
+    if (f.etat === 'reglage') {
+      var r = boutonDeFiche('note-exo pleine note-sous-nom ta-note', null, f.surNoter);
+      r.setAttribute('aria-label', f.mots.titre + '\u00a0: ' + f.reglage + '. Modifier');
+      r.appendChild(el('span', 'ta-note-mot', f.mots.titre));
+      r.appendChild(el('span', 'ta-note-texte', f.reglage));
+      n.appendChild(r);
+    }
+    var gestes = el('div', 'fiche-gestes');
+    if (f.etat === 'noter') gestes.appendChild(boutonDeFiche('discret', f.mots.invite, f.surNoter));
+    if (f.surRechoisir) gestes.appendChild(boutonDeFiche('discret', 'Ce n\u2019est pas ce mod\u00e8le', f.surRechoisir));
+    if (f.surComment) gestes.appendChild(boutonDeFiche('discret', 'Comment faire', f.surComment));
+    if (gestes.childNodes.length) n.appendChild(gestes);
+    return n;
+  }
+  // La feuille du réglage : un champ, vide = rien de noté.
+  function rendreFeuilleReglage(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, vue.mots.titre, vue.nom, vue.mots.aide);
+    var valeur = vue.valeur || '';
+    var champ = champTexte(vue.libelle, valeur, { max: vue.max }, function (v) { valeur = v; });
+    cible.appendChild(champ);
+    var menu = el('div', 'feuille-menu');
+    entreeMenu(menu, 'Garder', { classe: 'principal', surClic: function () { vue.surGarder(valeur); } });
+    entreeMenu(menu, 'Annuler', { surClic: vue.surAnnuler, refus: true });
+    cible.appendChild(menu);
     return cible;
   }
 
@@ -4603,6 +4705,9 @@
           function () { vue.surMenuBloc(iBloc); }));
       }
       entree.appendChild(ligne);
+      // 25/12/2026 — la fiche de la machine, juste sous le nom : la première fois, c'est ce qu'il faut avant tout chiffre.
+      var fiche = !vue.programme && typeof vue.fiche === 'function' && !enCoursDeSelection(vue) ? vue.fiche(x.slug, x._iExo) : null;
+      if (fiche) entree.appendChild(ficheSousLeNom(fiche));
 
       // X4/X5 (253, maquette-haut-d-exercice-v1) — LA CONSIGNE DE ROUTINE (204, un toucher la rouvre) ET LA NOTE (242 : épinglée, ou celle de la
       // dernière fois) tiennent dans UN SEUL encadré repliable ; le chiffre du jour passe AVANT lui (posé plus bas, après la voix du coach).
@@ -9894,6 +9999,8 @@
         var replie = !!(v.replies && v.replies[cle]);
         var pr = programmes[i];
         cible.appendChild(ligneDeDossier(g, pr, replie, v));
+        // 25/12/2026 — « Ta priorité », sous le nom du programme, même replié ; rien sans priorité en cours.
+        poserLaPriorite(cible, v, g.dossier);
         // 66B (§5 ter.4 bis) — « Le coach relit ce dossier », sous l'en-tête d'un DOSSIER qui a une routine non
         // archivée (`vue.relirable`, décidé par l'app). « Sans dossier » n'est pas un dossier : pas de rangée.
         if (!replie && g.dossier !== null && v.surRelire && v.relirable && v.relirable(g.dossier)) {
@@ -9902,12 +10009,97 @@
         if (!replie) g.routines.forEach(function (r) { cible.appendChild(rangeeDeRoutine(r, v)); });
       });
     } else {
+      poserLaPriorite(cible, v, null);
       // 66B — aucun dossier : UNE rangée, avant les routines.
       if (!v.reorganiser && v.surRelire && v.relirable && v.relirable(null)) {
         cible.appendChild(rangeeDeRelecture(null, 'Le coach relit ta semaine', v));
       }
       liste.forEach(function (r) { cible.appendChild(rangeeDeRoutine(r, v)); });
     }
+  }
+
+  function poserLaPriorite(cible, v, dossier) {
+    var p = v.priorite && !v.reorganiser ? v.priorite(dossier) : null;
+    if (!p) return;
+    var b = el('button', 'pt-ligne'), t = el('span');
+    t.appendChild(doc.createTextNode('Ta priorité\u00a0: '));
+    t.appendChild(el('b', null, p.nom));
+    t.appendChild(doc.createTextNode(', ' + p.etape));
+    b.type = 'button';
+    b.appendChild(t);
+    b.appendChild(el('span', 'pt-chevron', '\u203a'));
+    b.addEventListener('click', p.surOuvrir);
+    cible.appendChild(b);
+  }
+
+  // ══ « TA PRIORITÉ » (25/12/2026, delta 2026-12-25-ta-priorite.md) ══ L'avant / après d'un changement ou d'un arrêt : `vue` = { titre, aide, nombre: { titre, valeur, options, surChoix },
+  // seances: [{ nom, lignes: [{ nom, fois, avant, sens, premier }] }], inchangees: [noms], note, autre: { libelle, surClic }, non, surNon, oui, surOui }. Aucune règle ici.
+  function rendreFeuilleDePriorite(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, vue.titre, null, vue.aide);
+    if (vue.nombre) {
+      var q = el('div', 'choix-puces');
+      q.appendChild(el('div', 'choix-groupe', vue.nombre.titre));
+      q.appendChild(blocPuces(vue.nombre, { surChoix: function (c, val) { vue.nombre.surChoix(val); } }));
+      cible.appendChild(q);
+    }
+    (vue.seances || []).forEach(function (s) {
+      var bloc = el('div', 'pt-seance');
+      bloc.appendChild(el('b', 'pt-nom', s.nom));
+      s.lignes.forEach(function (l) {
+        var li = el('div', 'pt-change pt-' + l.sens), nom = l.nom + (l.premier ? ', en premier' : '');
+        if (l.sens === 'moins') { li.appendChild(el('s', null, nom)); li.appendChild(el('s', null, l.fois)); }
+        else { li.appendChild(el('span', null, nom)); li.appendChild(el('span', null, l.avant ? l.avant + ' \u2192 ' + l.fois : l.fois)); }
+        bloc.appendChild(li);
+      });
+      if (s.note) bloc.appendChild(el('div', 'pt-change', s.note));
+      bloc.appendChild(el('div', 'pt-change', 'Le reste ne change pas'));
+      cible.appendChild(bloc);
+    });
+    if ((vue.inchangees || []).length) {
+      var reste = el('div', 'pt-seance');
+      reste.appendChild(el('b', 'pt-nom', vue.inchangees.join(', ')));
+      reste.appendChild(el('div', 'pt-change', 'Rien ne change'));
+      cible.appendChild(reste);
+    }
+    if (vue.note) cible.appendChild(el('p', 'feuille-aide', vue.note));
+    if (vue.autre) {
+      var a = el('button', 'coach-lien', vue.autre.libelle + ' \u203a');
+      a.type = 'button';
+      a.addEventListener('click', vue.autre.surClic);
+      cible.appendChild(a);
+    }
+    piedFeuille(cible, [{ classe: 'sec', texte: vue.non, surClic: vue.surNon, refus: true }, vue.oui ? { classe: 'pri', texte: vue.oui, surClic: vue.surOui } : null]);
+    return cible;
+  }
+
+  // La page : `vue` = { titre, etapes: [{ titre, sous, etat }], faits: [{ libelle, avant, valeur }], note, surChanger }.
+  function rendrePriorite(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('h1', 'rl-titre', vue.titre));
+    var chemin = el('ol', 'pt-etapes');
+    vue.etapes.forEach(function (e) {
+      var li = el('li', 'pt-' + e.etat);
+      li.appendChild(el('b', null, e.titre));
+      li.appendChild(el('span', null, e.sous));
+      chemin.appendChild(li);
+    });
+    cible.appendChild(chemin);
+    var bloc = el('div', 'pt-faits');
+    bloc.appendChild(el('b', null, 'Depuis le début'));
+    vue.faits.forEach(function (f) {
+      var li = el('div', 'pt-change');
+      li.appendChild(el('span', null, f.libelle));
+      li.appendChild(el('span', 'pt-valeur', f.avant ? f.avant + ' \u2192 ' + f.valeur : f.valeur));
+      bloc.appendChild(li);
+    });
+    if (vue.note) bloc.appendChild(el('p', 'feuille-aide', vue.note));
+    cible.appendChild(bloc);
+    var b = el('button', 'discret bloc-large', 'Changer ou arrêter');
+    b.type = 'button';
+    b.addEventListener('click', vue.surChanger);
+    cible.appendChild(b);
+    return cible;
   }
 
   function boutonActivite(v) {
@@ -15416,7 +15608,7 @@
     rendreFicheRoutine: rendreFicheRoutine,
     rendreSeanceAReprendre: rendreSeanceAReprendre,
     rendreProchaineSeance: rendreProchaineSeance,
-    rendreRelecture: rendreRelecture,
+    rendreRelecture: rendreRelecture, rendreFeuilleDePriorite: rendreFeuilleDePriorite, rendrePriorite: rendrePriorite,
     rendreFeuilleExoRoutine: rendreFeuilleExoRoutine,
     rendreFeuilleReculs: rendreFeuilleReculs,
     rendreFeuilleEffort: rendreFeuilleEffort,
@@ -15473,7 +15665,7 @@
     rendreAFaireDeProgramme: rendreAFaireDeProgramme,
     allumerContinuer: allumerContinuer, rendreQuestionnaire: rendreQuestionnaire,
     rendreFeuilleChoix: rendreFeuilleChoix,
-    rendreFeuilleCommentFaire: rendreFeuilleCommentFaire,
+    rendreFeuilleCommentFaire: rendreFeuilleCommentFaire, rendreFeuilleReglage: rendreFeuilleReglage,
     rendreFeuilleChoixMultiple: rendreFeuilleChoixMultiple,
     rendreFeuilleActivite: rendreFeuilleActivite,
     carteDeVeille: carteDeVeille,

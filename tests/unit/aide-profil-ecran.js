@@ -72,6 +72,7 @@ function profilEcran(profil, options) {
     // 60-2a — « Ton but », « Ton temps » et « Terminer mon questionnaire » : ce que
     // l'écran ouvre, relevé (`ouverts`), et le questionnaire (`questionnairesOuverts`).
     ouvrirReponseProfil: (cle) => { ouverts.push(cle); },
+    sousDeLaPriorite: () => null,
     ouvrirQuestionnaire: () => { questionnairesOuverts.push(true); },
     // 60-4 — le programme construit : « À ménager », « Exercices écartés », « Refaire mon programme ».
     ouvrirProgrammeProfil: (quoi) => { programmesOuverts.push(quoi); },

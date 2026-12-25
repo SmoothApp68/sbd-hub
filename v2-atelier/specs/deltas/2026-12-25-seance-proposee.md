@@ -77,3 +77,6 @@ ta séance… », puis les semaines se construisent une par une, entre deux dess
 **Programme n'attend plus pour rien** (25/12/2026, trouvé en jouant les bancs de cette PR) : une lecture des routines lancée par un autre écran (l'accueil, le widget) ne
 redessinait que cet écran-là ; Programme, ouvert pendant ce temps, restait sur « Chargement… ». La lecture en cours est gardée (`lectureDesRoutines`) : Programme attend
 celle-là, sans en lancer une seconde, puis se redessine (`chargerSiBesoin`, seul chemin). Test : `tests/unit/v2-routines-copie-locale.test.js`.
+Ce défaut est prouvé dans l'app ; qu'il soit la cause exacte du passage rouge du banc des routines ne l'est pas.
+Reste noté : à la toute première ouverture, si la lecture pend et que le téléphone n'a aucune copie, retoucher Programme n'en relance pas une ; l'écran d'échec arrive au bout
+d'environ 25 s. À reprendre un jour : passé `DELAI_ROUTINES_MS`, un nouveau toucher relance.

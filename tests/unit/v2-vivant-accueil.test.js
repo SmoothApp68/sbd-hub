@@ -244,7 +244,7 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
       profil: null, routines: rs, local: { seances: [], blocs: [] }, ecranCourant: 'liste', Date, console, Object, Promise,
       generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: false,
       userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
-      rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
+      rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, preparerLesFiches: rien, jeuSuitLeProfil: rien,
       parcoursSuitLeProfil: rien, niveauSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, objectifsSuiventLeProfil: rien,
       rendreCoachDeLAccueil: rien, routineDeLaQuestion: () => null, majAFaireDeProgramme: rien, rendreBoutonParler: () => { boutons += 1; },
       programmeMuet: false, programmes: 0, rendreSaisie() { ctx.programmes += 1; }

@@ -510,7 +510,7 @@ describe('à l’ouverture de l’app : la carte du coach de l’accueil se repe
       profil: null, ecranCourant: 'liste', Date, console, Object, Promise,
       generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: enAttente || false, niveauProfilLu: false,
       userId: () => 'u1', generationValide: () => vm.runInContext('generation', ctx) === 1, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
-      rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
+      rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, preparerLesFiches: rien, jeuSuitLeProfil: rien,
       parcoursSuitLeProfil: rien, Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: () => {}, ouvrirQuestionnaireSiDu: rien, evaluerLeNiveau: rien, rendreProchaineSeance: rien, majAFaireDeProgramme: rien,
       rendreBoutonParler: rien,
       envoyerProfil: async () => { if (envoi) vm.runInContext(envoi, ctx); }

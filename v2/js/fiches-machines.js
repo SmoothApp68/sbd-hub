@@ -1,0 +1,164 @@
+// LA FICHE DES MACHINES (25/12/2026, v2-atelier/specs/deltas/2026-12-25-fiche-des-machines.md).
+//
+// Pour qui n'ose pas une machine parce qu'il ne sait pas quoi en faire : la régler, mettre la charge, s'installer. Module PUR (ni écran, ni réseau, ni calcul de charge) :
+// les textes, et OÙ EN EST la fiche d'un exercice (`etat`). Une fiche dit ce que la personne doit sentir, jamais quel levier tirer : toutes les machines sont différentes.
+// Les textes sont relus contre des guides de salles et d'universités (la liste est dans le delta) ; ce qui n'a pas de source y est dit.
+(function (racine) {
+  'use strict';
+
+  var CHARGES = {
+    pile: { nom: 'À pile', texte: 'La tige dans le premier trou, en haut de la pile. Écris le chiffre de la plaque dans KG.' },
+    disques: { nom: 'À disques', texte: 'Un petit disque par tige. Écris le total dans KG.' }
+  };
+  var AIDE = 'Les boutons et leviers de couleur servent à régler la machine.';
+
+  // `charges` : les façons de charger de cette machine, la plus courante d'abord. `note` : ce qui se règle et se retient (absent : rien à noter).
+  var FICHES = {
+    chest_press_machine: { regle: 'Monte ou descends le siège : les poignées arrivent au milieu de la poitrine.', charges: ['pile', 'disques'],
+      place: 'Dos contre le dossier, pieds à plat.', note: 'siège' },
+    chest_press_incline_machine: { regle: 'Monte ou descends le siège : les poignées arrivent en haut de la poitrine.', charges: ['pile', 'disques'],
+      place: 'Dos contre le dossier, pieds à plat.', note: 'siège' },
+    presse_epaules_assis_machine: { regle: 'Monte ou descends le siège : les poignées arrivent à hauteur d’épaules.', charges: ['pile', 'disques'],
+      place: 'Dos contre le dossier, pieds à plat.', note: 'siège' },
+    tirage_poitrine_poulie: { regle: 'Descends le coussin : assis, il touche tes cuisses et te garde sur le siège.', charges: ['pile'],
+      place: 'Debout, prends la barre un peu plus large que les épaules, puis assieds-toi avec elle.', note: 'coussin' },
+    tirage_poitrine_machine: { regle: 'Descends le coussin : assis, il touche tes cuisses et te garde sur le siège.', charges: ['pile', 'disques'],
+      place: 'Prends les poignées, puis assieds-toi face à la machine.', note: 'coussin' },
+    rowing_poulie_assis: { regle: 'Accroche la petite poignée en V au câble. Le reste ne se règle pas, le plus souvent.', charges: ['pile'],
+      place: 'Pieds sur les cale-pieds, genoux un peu pliés, dos droit.' },
+    leg_curl_assis: { regle: 'Dossier : tes genoux arrivent au bord du siège. Rouleau du bas : juste au-dessus des talons.', charges: ['pile', 'disques'],
+      place: 'Fesses au fond du siège, puis baisse le coussin du haut sur tes cuisses.', note: 'dossier, rouleau' },
+    extension_jambes: { regle: 'Dossier : tes genoux arrivent au bord du siège. Rouleau : juste au-dessus des chevilles.', charges: ['pile', 'disques'],
+      place: 'Fesses au fond du siège, pieds derrière le rouleau, mains sur les poignées.', note: 'dossier, rouleau' },
+    hip_thrust_machine: { regle: 'Pose la ceinture ou le coussin sur tes hanches. Pieds largeur d’épaules.', charges: ['disques', 'pile'],
+      place: 'Haut du dos contre l’appui. Monte un peu les hanches pour débloquer, et rebloque avant de te lever.', note: 'place des pieds' },
+    extension_mollets_debout_machine: { regle: 'Descends les appuis : ils touchent tes épaules quand tes genoux sont un peu pliés.', charges: ['pile', 'disques'],
+      place: 'L’avant des pieds au bord de la plateforme, talons dans le vide. Tends les genoux pour débloquer.', note: 'hauteur des appuis' },
+    extension_mollets_assis: { regle: 'Coussin sur le bas des cuisses, près des genoux.', charges: ['disques', 'pile'],
+      place: 'L’avant des pieds au bord de la plateforme, talons dans le vide. Le levier débloque ; remets-le à la fin.', note: 'coussin' },
+    extension_des_triceps_au_dessus_de_la_tete_cable: { regle: 'Fais glisser la poulie à hauteur de ta tête. Accroche la corde.', charges: ['pile'],
+      place: 'Dos à la poulie, corde derrière la tête, un grand pas en avant.', note: 'hauteur de la poulie' },
+    extension_triceps_poulie_haute: { regle: 'Fais glisser la poulie au-dessus de ta tête. Accroche une barre courte.', charges: ['pile'],
+      place: 'Face à la poulie, coudes le long du corps.', note: 'hauteur de la poulie' },
+    tirage_vers_visage: { regle: 'Fais glisser la poulie juste au-dessus de ta tête. Accroche la corde.', charges: ['pile'],
+      place: 'Face à la poulie, recule jusqu’à avoir les bras tendus.', note: 'hauteur de la poulie' },
+    elevation_laterale_poulie: { regle: 'Fais glisser la poulie tout en bas. Accroche une poignée.', charges: ['pile'],
+      place: 'De profil, la poignée dans la main la plus loin de la poulie.', note: 'hauteur de la poulie' },
+    crunch_poulie: { regle: 'Fais glisser la poulie en haut. Accroche la corde.', charges: ['pile'],
+      place: 'À genoux face à la poulie, mains contre la tête.', note: 'hauteur de la poulie' },
+    presse_a_cuisses_horizontal: { regle: 'Avance ou recule le siège : au départ, genoux pliés à angle droit.', charges: ['pile'],
+      place: 'Pieds au milieu, largeur de hanches, bas du dos collé.', note: 'siège' },
+    presse_a_cuisses: { regle: 'Dossier : ton bas du dos reste collé quand tu descends.', charges: ['disques'],
+      // Un plateau vide pèse 53 kg (Hammer Strength) à 75,7 kg (PureGym) : le dire évite de l'ajouter à la charge, ou d'être surpris.
+      chargeEnPlus: 'Le plateau pèse déjà 50 à 75 kg : il ne se compte pas.',
+      place: 'Pieds au milieu. Pousse, ouvre les poignées de sécurité. Referme-les avant de sortir.', note: 'dossier' }
+  };
+
+  // LES MODÈLES D'UNE MÊME MACHINE : au catalogue, ce sont des exercices différents (leurs charges ne se comparent pas). Le premier est celui que les salles conseillent d'abord.
+  var FAMILLES = {
+    presse: { question: 'Laquelle ressemble à la tienne ?', modeles: [
+      { slug: 'presse_a_cuisses_horizontal', nom: 'Assise', detail: 'Tu pousses devant toi. La plus simple pour commencer.' },
+      { slug: 'presse_a_cuisses', nom: 'Inclinée', detail: 'Le plateau monte en biais.' },
+      { slug: 'presse_cuisses_verticale_machine', nom: 'Verticale', detail: 'Sur le dos, tu pousses vers le haut.' }
+    ] }
+  };
+
+  // « PLACE TES PIEDS », à la presse. Ce que les mesures montrent, et rien de plus : 10 à 14 personnes entraînées, l'activité d'un muscle, pas sa croissance.
+  var PIEDS = {
+    titre: 'Place tes pieds',
+    lignes: [
+      { nom: 'Au milieu, largeur de hanches', texte: 'Le départ, quel que soit ton but.' },
+      { nom: 'Plus haut', texte: 'Peut-être un peu plus de fessiers quand la charge est lourde.' },
+      { nom: 'Plus bas', texte: 'Peut-être un peu plus l’avant de la cuisse. Les mesures ne sont pas d’accord. Garde les talons posés.' },
+      { nom: 'Écartés, pointes ouvertes', texte: 'Pas de différence claire sur les cuisses. Prends l’écart où tu es à l’aise.' }
+    ],
+    source: 'De petites mesures, sur 10 à 14 personnes entraînées. Elles disent quel muscle travaille pendant la série, pas lequel grossit le plus.'
+  };
+
+  function possede(o, c) { return Object.prototype.hasOwnProperty.call(o, c); }
+  function ficheDe(slug) { return possede(FICHES, slug) ? FICHES[slug] : null; }
+  function familleDe(slug) {
+    return Object.keys(FAMILLES).filter(function (f) { return FAMILLES[f].modeles.some(function (m) { return m.slug === slug; }); })[0] || null;
+  }
+  // `null` : cet exercice n'existe pas en plusieurs modèles.
+  function choixDuModele(slug) {
+    var f = familleDe(slug);
+    return f ? { famille: f, question: FAMILLES[f].question, modeles: FAMILLES[f].modeles.map(function (m) { return Object.assign({ image: imageDe(m.slug) }, m); }) } : null;
+  }
+  function piedsDe(slug) { return familleDe(slug) === 'presse' ? PIEDS : null; }
+  function imageDe(slug) { return '/widget/' + slug + '.webp'; }
+
+  // Les étapes, dans l'ordre où elles se font : la charge se met avant de s'asseoir. `sansCharge` (« Juste un carnet ») : le coach ne dit rien de la charge.
+  function etapesDe(slug, sansCharge) {
+    var f = ficheDe(slug);
+    if (!f) return [];
+    var e = [{ cle: 'regle', titre: 'Règle-la', texte: f.regle }];
+    if (!sansCharge) {
+      e.push({ cle: 'charge', titre: 'Mets la charge', choix: f.charges.map(function (c) {
+        return { cle: c, nom: CHARGES[c].nom, texte: CHARGES[c].texte + (f.chargeEnPlus ? ' ' + f.chargeEnPlus : '') };
+      }) });
+    }
+    e.push({ cle: 'place', titre: 'Installe-toi', texte: f.place });
+    return e;
+  }
+
+  // OÙ EN EST LA FICHE d'un exercice de la séance. Une seule place, sous son nom ; son contenu suit le moment. `o` :
+  //   slug, neuf (jamais fait), debutant, faites (séries validées aujourd'hui), courant (l'exercice qui attend), reglage (ce que la personne a noté), modele (sa réponse pour la famille),
+  //   rechoisir (elle a demandé à revoir les modèles).
+  // `null` : rien. 'reglage' : sa note. 'modele' : le choix. 'ouverte' : la fiche. 'noter' : la première série est faite. 'lien' : « Comment faire » seul.
+  function etat(o) {
+    var f = ficheDe(o.slug), famille = familleDe(o.slug);
+    var guide = o.debutant === true && o.neuf === true;
+    if (guide && o.courant === true && !(o.faites > 0) && famille !== null && (o.rechoisir === true || o.modele !== o.slug)) return 'modele';
+    if (o.reglage) return 'reglage';
+    if (guide && f) {
+      if (!(o.faites > 0)) return o.courant === true ? 'ouverte' : 'lien';
+      if (f.note) return 'noter';
+    }
+    return o.neuf === true ? 'lien' : null;
+  }
+
+  // L'EXERCICE QUI ATTEND : le premier, dans l'ordre de la séance, qui a encore une série à faire et aucune de faite, s'il n'y a pas d'exercice commencé avant lui hors de son
+  // superset. Une seule fiche ouverte à la fois. `exercices` : [{ faites, reste, groupe }].
+  function exerciceQuiAttend(exercices) {
+    var l = exercices || [], k = -1;
+    for (var i = 0; i < l.length && k < 0; i++) if (l[i].reste > 0) k = i;
+    if (k < 0) return -1;
+    if (!(l[k].faites > 0)) return k;
+    var g = l[k].groupe;
+    if (g === null || g === undefined) return -1;
+    for (var j = k + 1; j < l.length; j++) if (l[j].groupe === g && l[j].reste > 0 && !(l[j].faites > 0)) return j;
+    return -1;
+  }
+
+  // Le réglage noté vit à côté de la note de l'exercice (`profiles.notes_exercices`), sous SA clé : ni l'une ni l'autre ne s'efface, et la note de la dernière fois reste visible.
+  var REGLAGE_MAX = 60;
+  function cleDuReglage(slug) { return slug + ':reglage'; }
+  function reglageNote(notes, slug) {
+    var n = notes && typeof notes === 'object' && !Array.isArray(notes) ? notes[cleDuReglage(slug)] : null;
+    return n && typeof n.texte === 'string' && n.texte.trim() ? n.texte.trim() : null;
+  }
+  function reglageAEcrire(texte) {
+    return String(texte === null || texte === undefined ? '' : texte).replace(/\s+/g, ' ').trim().slice(0, REGLAGE_MAX) || null;
+  }
+  function motsDuReglage(slug) {
+    var f = ficheDe(slug);
+    return { invite: 'Note ton réglage' + (f && f.note ? ' (' + f.note + ')' : ''), titre: 'Ton réglage',
+      aide: 'Tel qu’il est écrit sur la machine, par exemple « cran 4 ». Tu le retrouves ici à chaque fois.' };
+  }
+
+  // La réponse « laquelle ressemble à la tienne ? », rangée avec les autres réponses aux cartes (`profiles.cartes_semaine`).
+  function cleDuModele(slug) { var f = familleDe(slug); return f ? 'modele_' + f : null; }
+  function modeleRepondu(reponses, slug) {
+    var c = cleDuModele(slug), r = c && reponses && typeof reponses === 'object' ? reponses[c] : null;
+    return r && typeof r.r === 'string' && familleDe(r.r) === familleDe(slug) ? r.r : null;
+  }
+
+  var api = {
+    AIDE: AIDE, REGLAGE_MAX: REGLAGE_MAX, FICHES: FICHES,
+    ficheDe: ficheDe, choixDuModele: choixDuModele, piedsDe: piedsDe, imageDe: imageDe, etapesDe: etapesDe, etat: etat, exerciceQuiAttend: exerciceQuiAttend,
+    cleDuReglage: cleDuReglage, reglageNote: reglageNote, reglageAEcrire: reglageAEcrire, motsDuReglage: motsDuReglage, cleDuModele: cleDuModele, modeleRepondu: modeleRepondu
+  };
+  racine.THFichesMachines = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof self !== 'undefined' ? self : globalThis);

@@ -350,9 +350,8 @@
       if (p.length && o.compteur !== undefined) p[0].fondement.compteur = o.compteur;
       // 25/12/2026 — le seuil de ce jour-là, seulement au-dessus du plancher (absent = le plancher) : la vie d'un essai se relit avec le seuil de chaque séance.
       if (p.length && o.pasCompteur > M.PAS_ESCALIER) p[0].fondement.pas = o.pasCompteur;
-      // Et ce qui le fait repartir sans progrès (un bloc où l'effort monte, une reprise, une charge plus légère).
-      var repart = M.repartDeLaConsigne(consigne);
-      if (p.length && repart) p[0].fondement.repart = repart;
+      // Et le jour où la charge repart plus bas : le compteur retombe à zéro sans progrès (une reprise ou un bloc qui monte se lisent sur l'état, déjà écrit).
+      if (p.length && M.baisseHorsDeLaZone(consigne)) p[0].fondement.repart = 'baisse';
       if (p.length && o.allegee) p[0].fondement.allegee = true;
       // Prérequis d'« adapter » — l'occurrence de l'exercice dans la séance :
       // un même exercice peut y figurer deux fois, et chaque pari dit à QUELLE
@@ -4667,7 +4666,8 @@
       if (!c || !c.consigne) return;
       jourDe[slug] = Object.assign({}, base, {
         compteur: c.compteur && typeof c.compteur.compteur === 'number' ? c.compteur.compteur : null, pas: c.compteur ? M.pasDuCompteur(c.compteur) : null,
-        zone: c.consigne.zone || null, routine: seance.routine_id || null, repart: M.repartDeLaConsigne(c.consigne)
+        zone: c.consigne.zone || null, routine: seance.routine_id || null, repart: M.repartDeLaConsigne(c.consigne),
+        muette: c.consigne.etat === 'silence'
       });
     });
     return Object.assign({}, e, { escalier: Object.assign({}, E, { marches: M.marchesVecues(E.marches, E.compteurs || [], jourDe) }) });
@@ -7779,7 +7779,8 @@
       compteur: x.compteur ? { valeur: x.compteur.compteur } : null,
       // 25/12/2026 — l'essai du coach : la séance d'aujourd'hui, le délai (ou les séances du retrait), le repos choisi.
       'essai.k': x.essai && x.essai.k !== null ? { valeur: x.essai.k } : null,
-      'essai.n': x.retrait && x.retrait.n !== null ? { valeur: x.retrait.n } : x.essai && x.essai.n !== null ? { valeur: x.essai.n } : null,
+      'essai.n': x.essai && x.essai.n !== null ? { valeur: x.essai.n } : null,
+      'retrait.n': x.retrait && x.retrait.n !== null ? { valeur: x.retrait.n } : null,
       'carte.temps': x.escalier && x.escalier.temps ? { valeur: Math.round((x.escalier.temps.seance === null ? x.escalier.temps.ajoute : x.escalier.temps.seance) / 60) } : null,
       'carte.repos': x.escalier && x.escalier.reposLu ? { valeurs: [x.escalier.reposLu.regle, x.escalier.reposLu.propose, Math.max(5, Math.round(x.escalier.reposLu.reel / 5) * 5)] } : null,
       'essai.repos': x.essai && x.essai.repos !== null ? { valeur: x.essai.repos } : null,

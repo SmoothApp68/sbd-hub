@@ -10877,10 +10877,10 @@
     };
     (local.predictions || []).forEach(function (l) {
       if (!l || l.module === Moteur.MODULE_ESCALIER || !l.fondement) return;
-      ajouter(l.exercise_slug, l.fondement.seance, entier(l.fondement.compteur), l.fondement.zone, l.fondement.pas, l.fondement.repart);
+      ajouter(l.exercise_slug, l.fondement.seance, entier(l.fondement.compteur), l.fondement.zone, l.fondement.pas, Moteur.repartDuPari(l.fondement.etat, l.fondement.repart));
     });
     (local.parisLegers || []).forEach(function (l) {
-      if (l) ajouter(l.exercise_slug, l.session_id, entier(l.compteur), l.zone, l.pas, l.repart);
+      if (l) ajouter(l.exercise_slug, l.session_id, entier(l.compteur), l.zone, l.pas, Moteur.repartDuPari(l.etat, l.repart));
     });
     return sortie;
   }

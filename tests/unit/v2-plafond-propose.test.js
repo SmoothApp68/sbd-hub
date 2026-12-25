@@ -352,7 +352,7 @@ describe('§10 bis (113) — sans salle déclarée, rien ne change ; sous le pla
     const a = plan(auPlafond(4, { sansSalle: true }), { sansSalle: true });
     expect(a.x.escalier.marche).toBe('serie_de_plus');
     expect(a.x.escalier.plafond).toBeUndefined();
-    expect(esp(a.x.escalier.carte.phrase)).toBe('4 séances à 30 kg × 15. On ajoute une série ?');
+    expect(esp(a.x.escalier.carte.phrase)).toBe('30 kg × 15, pas encore plus en 4 séances. On ajoute une série ?');
     expect(T.verifierPlan(a.p, a.e).erreurs).toEqual([]);
     // Pas de remplacement hors du plafond, même avec des frères donnés.
     const b = plan(auPlafond(12, { sansSalle: true, repli: true }), { sansSalle: true,
@@ -366,7 +366,7 @@ describe('§10 bis (113) — sans salle déclarée, rien ne change ; sous le pla
     const { e, p, x } = plan(sous);
     expect(x.escalier.marche).toBe('serie_de_plus');
     expect(x.escalier.plafond).toBeUndefined();
-    expect(esp(x.escalier.carte.phrase)).toBe('4 séances à 30 kg × 12. On ajoute une série ?');
+    expect(esp(x.escalier.carte.phrase)).toBe('30 kg × 12, pas encore plus en 4 séances. On ajoute une série ?');
     expect(T.verifierPlan(p, e).erreurs).toEqual([]);
   });
 });

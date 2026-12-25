@@ -514,4 +514,24 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
     expect(R.placeDAjout({ exercices: ex }, 'squat_barre', c).index).toBe(2);
     expect(R.placeDAjout({ exercices: [l('leg_curl_allonge_machine', 3, 10), l('crunch', 3, 12)] }, 'squat_barre', c).index).toBe(1);
   });
+  // R130-5 (25/12/2026) — « Changer de format » réécrit les séances sous le même identifiant : leur journal ne vaut plus.
+  describe('les séances réécrites sortent du journal', () => {
+    const cartes = { autre: 1, ta_priorite: { r: 'oui', cle: 'tractions', le: 'j', n: 1, ops: [{ r: 'a' }, { r: 'b' }] },
+      ta_priorite_muscles: { bras: { le: 'j', n: 6, ops: [{ r: 'a' }] }, dos: { le: 'j', n: 9, ops: [{ r: 'a' }, { r: 'b' }] }, mollets: { non: 'Mon programme' } } };
+    const gel = JSON.stringify(cartes);
+    test('⚠️ DISCRIMINANT — une séance réécrite : ses lignes partent, les autres restent, un « non » aussi', () => {
+      expect(P.sansLesSeances(cartes, ['a'])).toEqual({ autre: 1, ta_priorite: { r: 'oui', cle: 'tractions', le: 'j', n: 1, ops: [{ r: 'b' }] },
+        ta_priorite_muscles: { dos: { le: 'j', n: 9, ops: [{ r: 'b' }] }, mollets: { non: 'Mon programme' } } });
+      expect(JSON.stringify(cartes)).toBe(gel);
+    });
+    test('un programme refait vide tout, et plus rien n’est en cours', () => {
+      const s = P.sansLesSeances(cartes, null), service = [{ id: 'a', exercices: [{ exercise_slug: 'tractions' }] }];
+      expect([s.ta_priorite.ops, s.ta_priorite_muscles]).toEqual([[], { mollets: { non: 'Mon programme' } }]);
+      expect([P.enCours(cartes, ['tractions'], service) !== null, P.enCours(s, ['tractions'], service), P.musclesEnCours(s, service)]).toEqual([true, null, {}]);
+    });
+    test('rien à changer rend les mêmes réponses : aucune écriture', () => {
+      const tard = { ta_priorite: { r: 'tard', le: 'j' } };
+      expect([P.sansLesSeances(cartes, ['z']) === cartes, P.sansLesSeances(tard, null) === tard, P.sansLesSeances({}, null)]).toEqual([true, true, {}]);
+    });
+  });
 });

@@ -412,7 +412,7 @@
 
   // ── L'état ───────────────────────────────────────────────────────────────
   // `cartes_semaine.ta_priorite` : `{ r: 'oui', cle, le, n, ops, cedees: [priorités dont les tractions ont pris la place], cedeesServies: [celles dont les séries sont parties] }` ou `{ r: 'tard', le }`. Le chemin est en service tant que la priorité est cochée et qu'une séance changée est
-  // encore dans le programme : un programme refait l'arrête de lui-même, sans écrire.
+  // encore dans le programme. Une séance réécrite entière garde son identifiant : c'est `sansLesSeances` qui la fait sortir du journal.
   function reponse(cartes) { return possede(cartes, CARTE) && cartes[CARTE] ? cartes[CARTE] : null; }
   function enCours(cartes, priorites, routines) {
     var e = reponse(cartes);
@@ -421,6 +421,24 @@
     liste(e.ops).forEach(function (o) { ids[o.r] = true; });
     var siennes = liste(routines).filter(function (r) { return ids[r.id] && uneDe(r, function (s) { return s === TRACTIONS || s === NEGATIVE || AIDES.indexOf(s) >= 0; }); });
     return siennes.length ? Object.assign({}, e, { dossier: Routines().dossierPropre(siennes[0].dossier) }) : null;
+  }
+
+  // Les réponses des cartes, une fois ces séances réécrites entières par le coach (changement de format : `ids`) ou le programme refait (`ids` null : toutes). Leur journal
+  // décrit des lignes qui n'y sont plus : « Arrêter » toucherait des séances neuves. Rend `cartes` telle quelle quand rien n'y change ; les « non » et les « tard » restent.
+  function sansLesSeances(cartes, ids) {
+    var restent = function (ops) { return liste(ops).filter(function (o) { return ids !== null && ids.indexOf(o.r) < 0; }); };
+    var e = reponse(cartes), c = (possede(cartes, CARTE_MUSCLES) && cartes[CARTE_MUSCLES]) || {}, sortie = Object.assign({}, cartes), change = false;
+    if (e && e.r === 'oui' && restent(e.ops).length < liste(e.ops).length) { sortie[CARTE] = Object.assign({}, e, { ops: restent(e.ops) }); change = true; }
+    var muscles = {};
+    Object.keys(c).forEach(function (z) {
+      var ops = restent(c[z].ops);
+      if (ops.length === liste(c[z].ops).length) { muscles[z] = c[z]; return; }
+      change = true;
+      if (ops.length) muscles[z] = Object.assign({}, c[z], { ops: ops });
+    });
+    if (!change) return cartes;
+    if (possede(cartes, CARTE_MUSCLES)) sortie[CARTE_MUSCLES] = muscles;
+    return sortie;
   }
 
   // Ce qui a bougé depuis `le` (AAAA-MM-JJ) : `parExercice`, `[{ slug, groupes }]`. `aide` : la plus petite aide en kilos de la première et de la dernière séance aidée à la
@@ -489,7 +507,7 @@
     CARTE: CARTE, CARTE_MUSCLES: CARTE_MUSCLES, TRACTIONS: TRACTIONS, NEGATIVE: NEGATIVE, AIDES: AIDES, FIN: FIN, MANQUES: MANQUES,
     meilleur: meilleur, tient: tient, lestees: lestees, vuEnSeance: vuEnSeance, prochaineEtape: prochaineEtape, repsDuJour: repsDuJour, recette: recette,
     changements: changements, retour: retour, retours: retours, defaire: defaire, changees: changees, muscles: muscles, rangSuivant: rangSuivant,
-    musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, suivi: suivi,
+    musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, suivi: suivi,
     faitDeLaCarte: faitDeLaCarte, phraseDuTemps: phraseDuTemps, ligneDuProgramme: ligneDuProgramme, etapes: etapes
   };
   racine.THPriorite = api;

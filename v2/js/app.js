@@ -53,6 +53,7 @@
   var Reserve = racine.THReserve;
   // 99 — la semaine qui déraille (MOTEUR §9.24) : la règle dans `deraille.js` ; d'ici, son entrée et ses gestes.
   var Deraille = racine.THDeraille;
+  var FichesMachines = racine.THFichesMachines;   // 25/12/2026 — régler une machine, la charger, s'y installer : les textes, et où en est la fiche
   var SeanceProposee = racine.THSeanceProposee;   // 25/12/2026 — « Le coach te propose une séance » : les zones, le conseil et les mots
   var Equilibres = racine.THEquilibres;
   var Decide = racine.THDecide;
@@ -250,7 +251,7 @@
     intentionCatalogue = intentionNeuve(); faitsDuCatalogue = null; contexteDuCatalogue = null; exoAffiche = null; origineMontree = null;
     manque = manqueNeuf(); manqueFin = null; salleFin = { proposee: null, effacee: false }; annuaireSalles = annuaireNeuf(); majRoutineVoulue = false;
     viderPhotosFin(); cacherToastRecap(); oublierRecap();
-    brouillonDeNote = null; correctionsRetenues = {}; correctionsRelues = false; editionAuDepart = null; questionsDeSaisie = { seance: null, liste: {} }; effortPasse = {};
+    brouillonDeNote = null; modeleARevoir = null; fichesPretes = {}; correctionsRetenues = {}; correctionsRelues = false; editionAuDepart = null; questionsDeSaisie = { seance: null, liste: {} }; effortPasse = {};
     etatNotifs = notifsNeuves();
     comm = null; etatWidget = widgetInconnu(); etatExport = ''; noteProfil = null; bandeauMotDePasse = false; seriesRevenues = false;
     chauffesPrevuesMemo = new Map(); retourMemo = null; dosesMemo = null; memoPeriodesRendu = null; mesureCarnet = null; gestesEnVol = {};
@@ -1963,6 +1964,7 @@
       if (!generationValide(g)) return;
 
       lectureDuCompte.faite = true;
+      preparerLesFiches();   // les exercices jamais faits se connaissent maintenant
       etat = Sync.deciderEtat({
         syncOk: true, aDesDonnees: true, manquantes: commit.manquantes
       });
@@ -13163,18 +13165,124 @@
       }
     }
     await remplacerDansLaSeance(iExo, vers, 'plafond');
-    if (idLigne && seance) {
-      var exos = (seance.exercices || []).slice();
-      for (var n = 0; n < exos.length; n++) {
-        if (exos[n] && exos[n].exercise_slug === vers && !exos[n].routine_exercise_id &&
-            !(exos[n].series || []).some(function (s) { return !!s.validee_a; })) {
-          exos[n] = Object.assign({}, exos[n], { routine_exercise_id: idLigne });
-          seance = Object.assign({}, seance, { exercices: exos });
-          await apresGeste();
-          break;
-        }
+    await rattacherALaRoutine(vers, idLigne);
+  }
+  // Le remplaçant d'une séance dont la routine vient de changer aussi : il tient sa nouvelle ligne de routine, la fin de séance n'y voit aucun écart.
+  async function rattacherALaRoutine(vers, idLigne) {
+    if (!idLigne || !seance) return;
+    var exos = (seance.exercices || []).slice();
+    for (var n = 0; n < exos.length; n++) {
+      if (exos[n] && exos[n].exercise_slug === vers && !exos[n].routine_exercise_id &&
+          !(exos[n].series || []).some(function (s) { return !!s.validee_a; })) {
+        exos[n] = Object.assign({}, exos[n], { routine_exercise_id: idLigne });
+        seance = Object.assign({}, seance, { exercices: exos });
+        await apresGeste();
+        break;
       }
     }
+  }
+
+  // ── LA FICHE DES MACHINES (25/12/2026, delta `2026-12-25-fiche-des-machines.md`) ─────────────────────────────────────────────────────
+  // `THFichesMachines` dit où elle en est et porte les mots ; ici, les faits et les gestes. Rien en édition d'une séance passée, ni avant l'historique (tout y aurait l'air neuf).
+  var modeleARevoir = null;   // { seanceId, slug } : la personne a demandé à revoir les modèles de cette machine
+  function vueDeLaFiche(slug, iExo) {
+    var exo = seance && seance.exercices[iExo], cat = catalogueIndexe()[slug];
+    if (!exo || !cat || enEdition() || premiereLecture()) return null;
+    var faites = function (e) { return e.series.filter(function (q) { return !!q.validee_a; }).length; };
+    var attend = FichesMachines.exerciceQuiAttend(seance.exercices.map(function (e) {
+      return { faites: faites(e), reste: e.series.length - faites(e), groupe: e.groupe_superset };
+    }));
+    var revoir = !!modeleARevoir && modeleARevoir.seanceId === seance.id && modeleARevoir.slug === slug;
+    var plusieurs = FichesMachines.plusieursModeles(seance.exercices.map(function (e) { return e.exercise_slug; }), slug);
+    var reglage = FichesMachines.reglageNote(profil && profil.notes_exercices, slug);
+    var etat = FichesMachines.etat({ slug: slug, neuf: jamaisFait(slug), debutant: Profil.estDebutant(profil), faites: faites(exo), courant: attend === iExo,
+      reglage: reglage, modele: FichesMachines.modeleRepondu(reponsesDesCartes(), slug), rechoisir: revoir, plusieurs: plusieurs });
+    if (etat === null) return null;
+    var comment = cat.description || FichesMachines.ficheDe(slug) ? function () { ouvrirCommentFaire(slug); } : null;
+    if (etat === 'lien' && !comment) return null;
+    return Object.assign({ etat: etat, reglage: reglage, mots: FichesMachines.motsDuReglage(slug), choix: etat === 'modele' ? FichesMachines.choixDuModele(slug) : null,
+      surModele: function (vers) { choisirLeModele(iExo, slug, vers).catch(function (e) { console.warn('Modèle non écrit :', texteErreur(e)); }); },
+      surRechoisir: etat === 'ouverte' && !plusieurs && FichesMachines.choixDuModele(slug) ? function () { modeleARevoir = { seanceId: seance.id, slug: slug }; rendreSeance(); } : null,
+      surNoter: function () { ouvrirReglage(slug); }, surComment: comment }, etat === 'ouverte' ? corpsDeFiche(slug) : { slug: slug });
+  }
+  // Le coach se tait (« Juste un carnet », « Sans coach ») : la fiche ne dit rien de la charge.
+  // `toujours` : la feuille « Comment faire » se lit à toutes les séances, la fiche ouverte à la première seulement.
+  function corpsDeFiche(slug, toujours) {
+    return { slug: slug, image: FichesMachines.imageDe(slug), etapes: FichesMachines.etapesDe(slug, intentionDeLExercice(slug) === 'entretien', toujours), aide: FichesMachines.AIDE };
+  }
+  function ouvrirCommentFaire(slug) {
+    var cat = catalogueIndexe()[slug];
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleCommentFaire(cible, { nom: Modele.nommer(catalogueIndexe(), slug), comment: cat.description ? vueCommentFaire(cat) : null,
+        fiche: FichesMachines.ficheDe(slug) ? corpsDeFiche(slug, true) : null, pieds: FichesMachines.piedsDe(slug) });
+    };
+    ouvrirFeuilleProfil();
+  }
+  function ouvrirReglage(slug) {
+    var mots = FichesMachines.motsDuReglage(slug), note = (FichesMachines.ficheDe(slug) || {}).note || 'réglage';
+    feuilleProfil = function (cible) {
+      Rendu.rendreFeuilleReglage(cible, { nom: Modele.nommer(catalogueIndexe(), slug), mots: mots, libelle: note.charAt(0).toUpperCase() + note.slice(1), max: FichesMachines.REGLAGE_MAX,
+        valeur: FichesMachines.reglageNote(profil && profil.notes_exercices, slug),
+        surGarder: function (texte) {
+          fermerVoile();
+          var t = FichesMachines.reglageAEcrire(texte);
+          ecrireNoteExercice(FichesMachines.cleDuReglage(slug), t === null ? null : { texte: t, a: new Date().toISOString() })
+            .catch(function (e) { console.warn('Réglage non écrit :', texteErreur(e)); });
+        },
+        surAnnuler: fermerVoile });
+    };
+    ouvrirFeuilleProfil();
+  }
+  // « LAQUELLE RESSEMBLE À LA TIENNE ? » — la réponse vaut pour la séance ET pour chaque routine qui porte l'ancien modèle : sinon la question reviendrait. Le modèle déjà là :
+  // la réponse seule. Une routine qui porte déjà le nouveau modèle, ou un modèle déjà dans la séance, reste comme elle est.
+  async function choisirLeModele(iExo, slug, vers) {
+    modeleARevoir = null;
+    var toutes = Object.assign({}, reponsesDesCartes());
+    toutes[FichesMachines.cleDuModele(slug)] = { r: vers, le: Moteur.jourCivil(new Date()) };
+    var reponse = poserProfil({ cartes_semaine: toutes });   // `profil` est à jour avant le premier await
+    if (vers === slug) { rendreSeance(); return reponse; }
+    // F2 (MOTEUR §9.49) — des routines pas encore lues : une lecture d'abord.
+    if (seance.routine_id && !routineDeLaSeance() && etatRoutines.code !== 'ok') await chargerRoutines().catch(function () { return false; });
+    if (!seance || !seance.exercices[iExo] || seance.exercices[iExo].exercise_slug !== slug) return reponse;
+    var deLaSeance = routineDeLaSeance(), idLigne = null, ecrites = [];
+    Routines.enService(routines).forEach(function (rt) {
+      var lignes = rt.exercices || [];
+      if (!lignes.some(function (l) { return l.exercise_slug === slug; }) || lignes.some(function (l) { return l.exercise_slug === vers; })) return;
+      var voulues = lignes.map(function (l) {
+        if (l.exercise_slug !== slug) return l;
+        var neuve = Object.assign(Routines.exerciceRemplace(l, vers, mesuresDuRemplacement(slug, vers)), { id: uuid() });   // sa note reste : la même machine, un autre modèle
+        if (deLaSeance && rt.id === deLaSeance.id && idLigne === null) idLigne = neuve.id;
+        return neuve;
+      });
+      ecrites.push({ rt: rt, voulues: voulues });
+    });
+    await ecrireDesRoutines(ecrites).ecriture;
+    if (!seance.exercices.some(function (e) { return e.exercise_slug === vers; })) {
+      var visee = seance.exercices[iExo].series.filter(function (q) { return Modele.estTravail(q) && q.reps_visees >= 1; })[0];
+      var note = seance.exercices[iExo].note || null;
+      await remplacerDansLaSeance(iExo, vers, 'modele', null, visee ? visee.reps_visees : null);
+      if (note && seance) seance = Object.assign({}, seance, { exercices: seance.exercices.map(function (e) { return e.exercise_slug === vers ? Object.assign({}, e, { note: note }) : e; }) });
+      await rattacherALaRoutine(vers, idLigne);
+      if (note && !idLigne) await apresGeste();
+    }
+    return reponse;
+  }
+  // À la salle, le réseau manque souvent : les images des fiches se rangent dans le cache de l'app dès que les routines sont lues.
+  var fichesPretes = {};   // les images déjà demandées depuis l'ouverture de l'app
+  function preparerLesFiches() {
+    if (!Profil.estDebutant(profil)) return;
+    var demander = function (s) {
+      if (fichesPretes[s]) return;
+      fichesPretes[s] = true;
+      var i = new Image();
+      i.onerror = function () { delete fichesPretes[s]; };
+      i.src = FichesMachines.imageDe(s);   // sans réseau : la fiche se lit sans image, on redemandera
+    };
+    routines.forEach(function (r) { (r.exercices || []).forEach(function (l) {
+      if (!FichesMachines.ficheDe(l.exercise_slug) || !jamaisFait(l.exercise_slug)) return;
+      var c = FichesMachines.choixDuModele(l.exercise_slug);
+      (c ? c.modeles.map(function (m) { return m.slug; }) : [l.exercise_slug]).forEach(demander);
+    }); });
   }
 
   // ── MOTEUR §9.17 (50-1) — LA CARTE DU LEST : LA RÉPONSE ──────────────────
@@ -14261,7 +14369,7 @@
   // 250 — l'écriture seule (par la file du profil), SANS redessiner la séance : « Lire mes notes » (le réglage accepté sur le récap, la
   // séance étant déjà terminée) écrit par ce même chemin. `profil` est à jour avant le 1er await.
   function poserNoteExercice(slug, entree) {
-    brouillonDeNote = null;
+    if (brouillonDeNote && brouillonDeNote.slug === slug) brouillonDeNote = null;
     if (entree && typeof entree.texte === 'string') entree.texte = entree.texte.slice(0, 500);
     var toutes = Object.assign({}, (profil && profil.notes_exercices) || {});
     if (entree === null || entree === undefined) delete toutes[slug]; else toutes[slug] = entree;
@@ -14833,6 +14941,7 @@
       surEffort: function (i, j) { ouvrirFeuille('effort', i, j); },
       // Les deux réglages de l'exercice, sous son nom (§7 septies.1 et .2).
       surNote: function (i) { ouvrirFeuille('note', i, null); },
+      fiche: vueDeLaFiche,
       // 242 — la note de l'exercice sous son nom (épinglée, ou celle de la dernière fois) ; « Modifier » / « Garder » / « Ne plus afficher ».
       noteSousLeNom: noteSousLeNom,
       // Carnet (10/12/2026, relevé D3) — la note de l'exercice est-elle celle de la personne (pas la consigne de sa routine) ? La règle
@@ -15690,8 +15799,9 @@
   // « Machine prise » (§9.19) : un frère n'est qu'un remplaçant choisi plus vite.
   // §14.7 (49-U17) — et sa ligne de plus, comme à l'ouverture.
   // 188-1 — `geste` : le geste noté avec la séance (`remplacement` par défaut ; « Machine prise » passe `machine_prise`).
+  // `reps` : les reps à garder (un autre modèle de la même machine : la visée de la routine n'a pas changé).
   // X08 — `trace` : `{ rang, lignes }` quand le choix vient d'une liste montrée (rang du choix, nombre de lignes), rien depuis le catalogue.
-  function remplacerDansLaSeance(iExo, slug, geste, trace) {
+  function remplacerDansLaSeance(iExo, slug, geste, trace, reps) {
     var avant = seance.exercices, chauffesDuCoach = Seance.chauffesPoseesParLeCoach(seance, iExo);
     var ancien = seance.exercices[iExo] && seance.exercices[iExo].exercise_slug;
     // 25/12/2026 — en décharge, la place d'un exercice déjà allégé reste comme la personne l'a laissée ; celle d'un exercice qui ne l'était pas (jamais fait : aucune consigne à alléger)
@@ -15703,7 +15813,7 @@
     // 16/12/2026 — les reps visées des lignes du remplaçant : le bas de sa zone (posée par le moteur, sinon la correction de la personne), jamais celles de l'ancien exercice.
     var zPosee = zoneDuRemplacantDe(avant[iExo], ancien, slug);
     var fZone = Moteur.zoneParCle(zPosee || zoneDe(slug));
-    seance = Seance.remplacerExercice(seance, iExo, slug, uuid, zPosee, fZone ? fZone.bas : null);
+    seance = Seance.remplacerExercice(seance, iExo, slug, uuid, zPosee, reps ? reps : fZone ? fZone.bas : null);
     return apresStructure().then(function () { return dejaAllegee ? null : allegeePourAjout(avant, slug); })
       .then(function () { return poserLesChauffesDuRemplacant(chauffesDuCoach, avant, slug); })
       .then(function () { return apresLEntreeDUnExercice(avant, slug); });
@@ -18007,6 +18117,7 @@
   var lectureDesRoutines = null;
   function chargerRoutines() {
     lectureDesRoutines = lireLesRoutines();
+    lectureDesRoutines.then(preparerLesFiches, function () { /* sans routines, rien à préparer */ });
     return lectureDesRoutines;
   }
   async function lireLesRoutines() {
@@ -23914,6 +24025,7 @@
     rendreBandeauQuestionnaire();
     rendreBandeauPhase();
     rendreCarteCycles();                       // 60-4 : la carte « Passer en cycles » lit le même profil
+    preparerLesFiches();                       // 25/12/2026 : les images des machines d'un débutant, avant la salle
     jeuSuitLeProfil();                         // 64B : l'interrupteur a pu changer sur un autre appareil
     parcoursSuitLeProfil();                    // 75 : « Ton parcours » lit le sexe et les priorités
     // 60-2a — LA LIGNE DE PROFIL EST CONNUE : c'est ICI que la décision d'ouvrir le

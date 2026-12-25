@@ -271,7 +271,8 @@
       return ligne;
     });
     if (!series.length) series.push(serieVide(idSerie));
-    return {
+    // 25/12/2026 — une séance du coach sans routine : la marque « il en choisit les chauffes » vit sur l'exercice ; avec une routine, elle se lit sur sa ligne.
+    return Object.assign({
       exercise_slug: e.exercise_slug,
       routine_exercise_id: e.id === undefined ? null : e.id,
       repos_cible_s: e.repos_cible_s === undefined ? null : e.repos_cible_s,
@@ -284,7 +285,7 @@
       // en base) ; `null` : Automatique. Le moteur la lit par `optionsDeConsigne` (`zonePlan`).
       zone_plan: zoneDePlanValide(e.zone),
       series: series
-    };
+    }, e.chauffes_du_coach === true && !e.id ? { chauffes_du_coach: true } : {});
   }
   function zoneDePlanValide(z) {
     var Mo = racine.THMoteur;
@@ -3053,7 +3054,9 @@
     }).map(function (x) { return x.exercise_slug; });
     return noterGeste(seance, { geste: 'coach_reprend', sauf: commences });
   }
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE);
+  // 25/12/2026 (« Le coach te propose une séance ») — le fait qu'elle vient de lui, sans rien d'autre : `THSeanceProposee.carteDuProgramme` les compte.
+  var GESTE_PROPOSEE = 'seance_proposee';
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -3067,6 +3070,7 @@
       if (sauf.length) o.sauf = sauf;
       return o;
     }
+    if (g.geste === GESTE_PROPOSEE) return o;
     if (g.geste === A_LA_PLACE) {
       if (!slug(g.routine)) return null;
       o.routine = g.routine;

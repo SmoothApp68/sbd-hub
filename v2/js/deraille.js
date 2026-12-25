@@ -550,7 +550,7 @@
     var n = ajoute[m0] || 0, faites = (x.volume || {})[m0] || 0;
     var dit = function (v) { return M.nombre(v, 1) + ' ' + M.pluriel(v, 'série'); };
     var nom = nomCourt(x.suivante.nom);
-    return { routine: x.suivante.id, conseil: croisees * 2 >= total ? 'place' : 'plus',
+    return { routine: x.suivante.id, nom: nom, zones: M.enumerer(zones), conseil: croisees * 2 >= total ? 'place' : 'plus',
       texte: 'Ta prochaine séance, ' + nom + ', travaille aussi ' + M.enumerer(zones) + '. ' + S.libelleMuscle(m0) + ' : ' +
         (faites > 0 ? dit(faites) + ' cette semaine, celle-ci en ajoute ' + M.nombre(n, 1) + '.' : 'celle-ci ajoute ' + dit(n) + ' à ta semaine.'),
       place: { libelle: 'À la place de ' + nom, sous: x.ensuite ? 'Ensuite : ' + nomCourt(x.ensuite.nom) + '.' : '' },
@@ -558,7 +558,7 @@
   }
 
   var api = {
-    questionDeLaCopie: questionDeLaCopie,
+    questionDeLaCopie: questionDeLaCopie, musclesPleins: musclesPleins,
     choixAReposer: choixAReposer,
     routineDuJour: routineDuJour, routineProposee: routineProposee, seanceFaiteLe: seanceFaiteLe, joursValides: joursValides,
     ECART: ECART, ECART_DEBUTANT: ECART_DEBUTANT,

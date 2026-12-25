@@ -2074,8 +2074,8 @@
     var M = racine.THModele;
     return 'Jusqu’à ' + M.enLettres(ENTRETIEN_MAX) + ' objectifs en plus du principal. Ton programme suit ton but principal : je n’y ajoute pas de séries pour eux. Ils comptent dans certaines de mes propositions, comme les séries plus légères ou tes défis.';
   }
-  var AIDE_PRIORITES = 'Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut ' +
-    'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche. Les tractions changent tes séances\u00a0: tu vois l’avant et l’après, puis tu décides.';
+  var AIDE_PRIORITES = 'Un muscle\u00a0: environ deux séries de plus par semaine, sauf en sèche. Les tractions\u00a0: un chemin jusqu’à six d’affilée. Tu vois tes séances avant et après, puis tu décides. ' +
+    'Une barre est cochée d’office dans un programme.';
   var AIDE_TEMPS = {
     moins: 'Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.',
     varie: 'Quand ta routine dépasse ta durée visée, sa durée change de couleur dans Programme.'

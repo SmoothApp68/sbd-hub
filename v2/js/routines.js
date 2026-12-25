@@ -852,6 +852,7 @@
     var exercices = (routine && routine.exercices) || [];
     var n = exercices.length, fin = n;
     while (fin > 0 && estFinition(exercices[fin - 1], cat)) fin--;
+    if (fin > 0) fin = blocDe(exercices, fin - 1).fin + 1;   // une finition liée à un exercice de travail travaille avec lui : l'ajout ne coupe jamais leur superset
     var f = cat && cat[slug], prim = (f && f.muscles_primaires) || [], dernier = -1;
     for (var i = 0; i < fin; i++) {
       var g = cat && cat[exercices[i].exercise_slug];

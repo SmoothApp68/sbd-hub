@@ -173,6 +173,8 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       routinesDuProgramme: () => ({ routines: [], coach: !!(decor && decor.duCoach) }),
       // 25/12/2026 — « Ta priorité » : ce que `Valider` lit pour savoir s'il faut montrer un avant / après.
       Priorite: require('../../v2/js/priorite.js'), prioriteEnCours: () => (decor && decor.chemin) || null, routinesPretes: () => true,
+      routines: [], reponsesDesCartes: () => (ctx.profil && ctx.profil.cartes_semaine) || {}, Routines: { enService: () => (decor && decor.routines) || [], dossierPropre: (d) => d },
+      ouvrirLesMuscles: (l) => { ouvertures.push(['muscles', l]); },
       ouvrirLaPriorite: (n, duProfil) => { ouvertures.push(['avant-apres', duProfil]); }, ouvrirLArretDeLaPriorite: (l) => { ouvertures.push(['arret', l]); },
       refaireMonProgramme: () => { refaits.push(ecrits.length); }, seance: (decor && decor.seance) || null,
       fermerVoile: () => { ctx.ferme = (ctx.ferme || 0) + 1; },
@@ -184,7 +186,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       }
     };
     vm.createContext(ctx);
-    ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil'].forEach((f) => vm.runInContext(extraire(f), ctx));
+    ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil', 'musclesEnCours', 'estUnMuscle', 'dossierDeLaPriorite', 'musclesQuiChangent', 'noterLesPriorites'].forEach((f) => vm.runInContext(extraire(f), ctx));
     return { ctx, ecrits, refaits, ouvertures, vues, ouvrir: (cle) => vm.runInContext('ouvrirReponseProfil(' + JSON.stringify(cle) + ')', ctx),
              ecrire: (e) => { ctx.e = e; vm.runInContext('ecrireReponse(e)', ctx); }, rendus: () => rendus };
   }
@@ -291,8 +293,8 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     b.ouvrir('priorites');
     let v = b.vues.multiple;
     expect(v.titre).toBe('Ta priorité');
-    expect(v.aide).toBe('Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut recevoir ' +
-      'une série de plus jusqu’à ton plus haut volume, hors sèche. Les tractions changent tes séances\u00a0: tu vois l’avant et l’après, puis tu décides.');
+    expect(v.aide).toBe('Un muscle\u00a0: environ deux séries de plus par semaine, sauf en sèche. Les tractions\u00a0: un chemin jusqu’à six d’affilée. Tu vois tes séances avant et après, puis tu décides. ' +
+      'Une barre est cochée d’office dans un programme.');
     expect(v.max).toBe(2);
     expect(v.groupes.map((g) => g.titre)).toEqual(['Un exercice', 'Un muscle']);
     expect(v.groupes[0].options.map((o) => o.cle)).toContain('squat_barre');
@@ -369,8 +371,8 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
 describe('60-2b — les phrases d\'aide, écrites une fois dans profil.js', () => {
   test('⚠️ DISCRIMINANT — les trois phrases sont celles d’ECRAN-PROFIL §4 bis, au mot près', () => {
     expect(Profil.aideObjectif()).toBe('Ton but règle tes reps, la façon de monter ta charge et la construction de ton programme.');
-    expect(Profil.AIDE_PRIORITES).toBe('Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut ' +
-      'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche. Les tractions changent tes séances\u00a0: tu vois l’avant et l’après, puis tu décides.');
+    expect(Profil.AIDE_PRIORITES).toBe('Un muscle\u00a0: environ deux séries de plus par semaine, sauf en sèche. Les tractions\u00a0: un chemin jusqu’à six d’affilée. Tu vois tes séances avant et après, puis tu décides. ' +
+      'Une barre est cochée d’office dans un programme.');
     const o = {};
     Profil.optionsTemps().forEach((x) => { o[x.cle] = x.sous || null; });
     expect(o.moins).toBe('Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.');

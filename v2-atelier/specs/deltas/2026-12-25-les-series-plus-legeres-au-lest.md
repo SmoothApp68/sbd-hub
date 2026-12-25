@@ -1,6 +1,6 @@
-Complète : MOTEUR-PROGRESSION-V2.md (§9.28, règles 193-1 et 193-5, I78, I82)
-
 # Après une grosse série au lest, les séries plus légères se calculent corps compris (25/12/2026)
+
+Complète : MOTEUR-PROGRESSION-V2.md (§9.28, règles 193-1 et 193-5, I78, I82)
 
 **Le défaut.** Aux tractions et aux dips lestés, l'app prenait la part de la table (74 % pour 8 reps) sur le lest SEUL, alors que la personne soulève aussi son corps. À 80 kg de corps,
 40 kg × 3 avec 1 en réserve, puis × 8 : elle demandait 32,5 kg de lest, soit 112,5 kg soulevés. À la barre, 120 kg × 3 donne 100 kg pour les mêmes 8 reps. La personne ne pouvait pas tenir la cible,

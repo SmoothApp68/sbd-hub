@@ -211,4 +211,22 @@ describe('une séance se construit avec ses seules fiches', () => {
     // Les deux chemins qui essaient des versions la lisent.
     ['structureDuProgramme', 'structureProposee'].forEach((f) => expect(app.match(new RegExp('^  function ' + f + '\\b[\\s\\S]*?^  }', 'm'))[0]).toContain('exercices: fichesDe(rt)'));
   });
+  test('sans les reconstructions des remèdes, que personne ne lit ici : les mêmes séances, moins d’essais', () => {
+    const C = window.THConstruction, Ci = window.THCibles, vrai = Ci.remplir;
+    let tours = 0;
+    Ci.remplir = function () { tours++; return vrai.apply(this, arguments); };
+    try {
+      let epargnes = 0;
+      ['muscle', 'force', 'les_deux', 'forme', 'calisthenie'].forEach((objectif) => [30, 60].forEach((minutes) => {
+        const entree = { jours: 4, objectif, materiel: 'salle_complete', anciennete: '3_a_5_ans', plus65: null, faits: {}, priorites: [], ecartes: [] };
+        const ctxC = { declaree: minutes, cible: null, priorites: [], catalogue: cat, refusPaires: [], structureDe: structure };
+        tours = 0; const avec = C.construireAvecFaits(cat, entree, ctxC).routines, n = tours;
+        tours = 0; const seules = C.construireLeProgramme(cat, entree, ctxC);
+        expect(seules).toEqual(avec);
+        expect(tours).toBeLessThanOrEqual(1);
+        epargnes += n - tours;
+      }));
+      expect(epargnes).toBeGreaterThan(0);
+    } finally { Ci.remplir = vrai; }
+  });
 });

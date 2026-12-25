@@ -65,9 +65,11 @@ Tests : `tests/unit/v2-seance-proposee.test.js`, `tests/unit/v2-seance-libre.tes
 
 ## L'écran répond avant de construire (25/12/2026)
 
-Mesuré en ligne sur un ordinateur : 1,6 s à la première ouverture, écran figé. Deux causes, deux corrections :
+Mesuré en ligne sur un ordinateur : 1,6 s à la première ouverture, 0,7 s aux suivantes, écran figé. La plus grande part était du travail refait :
 
-- chaque essai de durée relisait tout le catalogue : `fichesDe` (`app.js`) ne passe que les fiches de la séance, pour la création de programme comme pour ici, et le résultat est
-  le même ;
-- l'écran attendait la fin : il se dessine tout de suite avec les choix et « Le coach prépare ta séance… », puis les semaines se construisent une par une, entre deux dessins
-  (`preparerLesSemaines`). Un autre choix, « Retour » ou la feuille fermée arrête la préparation.
+- chaque essai de durée relisait tout le catalogue, 1 832 fois par ouverture : `fichesDe` (`app.js`) ne passe que les fiches de la séance, pour la création de programme comme pour ici.
+  Le résultat est le même, le temps tombe de 0,69 s à 0,19 s ;
+- `construireLeProgramme` reconstruisait la semaine jusqu'à trois fois pour écrire des remèdes (« une séance de plus… ») que seul l'aperçu d'un programme montre : il ne les cherche plus.
+
+Ce qui reste est le vrai calcul (une semaine entière par nombre de séances), encore sensible sur un téléphone. L'écran se dessine donc tout de suite avec les choix et « Le coach prépare
+ta séance… », puis les semaines se construisent une par une, entre deux dessins (`preparerLesSemaines`). Un autre choix, « Retour » ou la feuille fermée arrête la préparation.

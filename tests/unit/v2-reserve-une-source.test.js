@@ -70,7 +70,9 @@ describe('16 — le recul de 5 % au cran : une part, une fonction', () => {
   });
   test('« le cran le plus proche » se cherche par UNE fonction (cranSousProcheDe) ; le calage lit la salle par voisineDeLaSalle', () => {
     expect(moteur).not.toMatch(/Math\.abs\(cSuivant - cible5\)/);
-    expect(moteur).toMatch(/cranSousProcheDe\(voisine, P, P \* RECUL_PART\)/);
+    // 25/12/2026 — les 5 % se calculent à UN endroit (`reculDeCinqPourCent`, sur la charge réelle : un lest compte avec le corps) ; tout recul l'appelle.
+    expect(moteur.match(/\* RECUL_PART/g)).toHaveLength(1);
+    expect(moteur.match(/reculDeCinqPourCent\(/g).length).toBeGreaterThanOrEqual(8);
     const calage = moteur.slice(moteur.indexOf('function cranDuCalage('), moteur.indexOf('function plancherDuCalage('));
     expect(calage).not.toMatch(/l\[i\]/);
     expect(calage).toMatch(/voisineDeLaSalle\(salle, charge, 1\)/);

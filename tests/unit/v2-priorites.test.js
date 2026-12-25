@@ -389,13 +389,14 @@ describe('§9.22 — « Faire de ce dossier un programme » : l’exercice prior
   describe('`ouvrirProgramme` (app.js, rejoué)', () => {
     function bac(profil) {
       const ctx = {
-        Moteur: M, Profil, profil,
+        Moteur: M, Profil, profil, Reco: require('../../v2/js/reco.js'),
         exercicesDuDossier: () => DOSSIER.slice(),
         catalogueIndexe: () => CATALOGUE,
         routines: [], rendreFeuilleProgramme: () => {}, ouvrirVoile: () => {}, $: () => ({}),
         programmeEnCours: null, effortDuBlocSuivant: () => 'garder'
       };
       vm.createContext(ctx);
+      vm.runInContext(extraire('semainesDuPremierBloc'), ctx);
       vm.runInContext(extraire('ouvrirProgramme'), ctx);
       return (depuis) => { vm.runInContext('ouvrirProgramme("Force", depuis)', Object.assign(ctx, { depuis: depuis || null })); return ctx.programmeEnCours; };
     }

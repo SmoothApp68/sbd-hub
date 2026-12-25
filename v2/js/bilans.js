@@ -403,7 +403,7 @@
     var MESURES = { secondes: 'duree_s', distance: 'distance_m', denivele: 'denivele_m' };
     var sortiesDe = function (slug) {
       return ici.slice().sort(function (a, b) { return a.jour < b.jour ? -1 : a.jour > b.jour ? 1 : 0; }).map(function (s) {
-        var lignes = (s.series || []).filter(function (x) { return x && x.exercise_slug === slug && Mo().estTravail(x); }), o = {};
+        var lignes = (s.series || []).filter(function (x) { return x && x.exercise_slug === slug && Mo().estTravail(x); }), o = { jour: s.jour };
         Object.keys(MESURES).forEach(function (k) {
           var v = lignes.map(function (x) { return Number(x[MESURES[k]]) || 0; });
           o[k] = v.every(function (n) { return n > 0; }) ? v.reduce(function (t, n) { return t + n; }, 0) : 0;

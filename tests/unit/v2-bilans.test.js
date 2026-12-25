@@ -351,7 +351,7 @@ test('le cardio de tête, séance par séance : deux séries d’une séance fon
     seance119('2026-10-18', [['randonnee', null, null, { duree_s: 600, distance_m: 4000, denivele_m: 200 }], ['randonnee', null, null, { distance_m: 2000 }]])] });
   expect(b.cardioDeTete.slug).toBe('randonnee');
   // le 18 : une ligne sans montée, une ligne sans durée ; la séance n'a donc ni l'une ni l'autre, et garde ses kilomètres
-  expect(b.cardioDeTete.sorties).toEqual([{ secondes: 5400, distance: 7000, denivele: 400 }, { secondes: 7200, distance: 9000, denivele: 0 }, { secondes: 0, distance: 6000, denivele: 0 }]);
+  expect(b.cardioDeTete.sorties).toEqual([{ jour: '2026-10-04', secondes: 5400, distance: 7000, denivele: 400 }, { jour: '2026-10-11', secondes: 7200, distance: 9000, denivele: 0 }, { jour: '2026-10-18', secondes: 0, distance: 6000, denivele: 0 }]);
 });
 
 // Aurélien, 16/10 : « 22 h sur 22 jours ça paraît peu » — et une randonnée de 5 h comptait « à la salle ».

@@ -1,115 +1,101 @@
-// LA MONTAGNE de l'escale : la randonnée, le trail, le ski. Trois temps : le sentier dans la forêt, à hauteur de marcheur ; une seule montée, droite et douce, sans jamais tourner la tête ;
-// l'arrêt, à la hauteur de l'année, au-dessus des nuages. Rien ne file au ras du relief : c'est la hauteur gagnée que l'on voit. La montagne d'en face est à sa vraie taille : le sommet dépassé
-// (`S.repere`), sinon une montagne haute comme le mont Blanc, que l'on n'atteint pas. Les arbres sont des images (foret.webp), éclairées une fois par le soleil du film.
-(function () {
-  var X = Escale.X, V3 = THREE.Vector3, S = X.S, marche = X.marche, part = X.part, bruit = X.bruit, cretes = X.cretes, U = X.U, TOP = 75;
-  // `LOIN` : assez loin pour que le sommet reste dans l'image du début à la fin, dépassé ou non.
-  // Une unité = `M` mètres : la montagne d'en face mesure toujours TOP unités
-  var REP = S.repere, M = (REP ? REP.h : 4807) / TOP, HAUT = S.mesure === 'denivele' ? S.total / M : 620 / M, LOIN = Math.max(TOP * 2.1, (HAUT - TOP) * 3.6, (TOP - HAUT) * 4.3), OEIL = 1.75 / M;
-  var MER = Math.min(3200 / M, HAUT * .5), ECH = Math.max(.3, Math.min(1, MER / 26)), PIC = null;
-  var V = { hm: { value: 0 }, m: { value: M }, ech: { value: .1 }, tA: { value: null }, tF: { value: null }, tN: { value: null } };
+// LA MONTAGNE (le cardio qui grimpe) : une montagne connue, vue en entier depuis la mer, et l'année qui la gravit sortie par sortie. L'image est calculée une fois pour tout le monde
+// (sommet-<cle>.webp, v2-atelier/outils/sommets/) : une hauteur dans l'image est une altitude, 0 m en bas, le sommet toujours à la même place. Tout le reste se trace en direct, d'après
+// `FAITS.escale` : le chemin (sommets.js), un camp par étape, ce qu'elle ajoute, le total. Chaque étape se trace, s'arrête, puis se lit ; jamais deux grands textes, jamais un chiffre pendant
+// que ça bouge. Une image plate et des points : aucune carte graphique à partager. Même visage qu'escale.js ; tout est fonction du temps.
+var Escale = (function () {
+  var S = FAITS.escale, HAUT = S.sommet.h || S.total, ROUTE = SOMMETS[S.sommet.cle], ALLUME = 2.2, K = {}, W = 2, H = 2, C, g, fond, etoiles = [], points = [], halo, grain, froid, tente, regard = { x: 0, y: 0 };
+  // la place du 0 et du sommet dans l'image, en parts d'une page de 1080 × 1920 ; l'image a la même largeur et monte plus haut
+  var MER = .075, CIME = .615;
+  var part = function (t, a, b) { t = (t - a) / (b - a); return t < 0 ? 0 : t > 1 ? 1 : t; }, doux = function (x) { return x * x * (3 - 2 * x); }, marche = function (a, b, x) { return doux(part(x, a, b)); };
+  var gr = 11; function h() { return (gr = gr * 16807 % 2147483647) / 2147483647; }
 
-  // ── les reliefs ──
-  function massif(x, z) {
-    var wx = x + 14 * (bruit(x * .05, z * .05) - .5), wz = z + 14 * (bruit(x * .05 + 40, z * .05 + 9) - .5), r = Math.sqrt(wx * wx * .42 + wz * wz + 14), k = Math.max(0, 1 - r / 104), y = TOP * Math.pow(k, 1.9), a = Math.atan2(wz, wx * .65);
-    // des arêtes qui descendent du sommet, et entre elles des couloirs ; puis des crêtes de plus en plus fines
-    var c = 1 - Math.abs(2 * bruit(a * 1.9 + 31, r * .022 + 5) - 1), n = cretes(x * .024 + 3.3, z * .024 + 7.7, 8) - .42; y += (c * c - .42) * 20 * marche(4, 40, r) * (1 - .8 * marche(46, 96, r)) + n * 19 * marche(2, 36, r) * (1 - .55 * marche(46, 90, r)) + n * 4;
-    return PIC ? y * TOP / PIC[1] : y;
-  }
-  function trouverLePic() { var p = [0, -1, 0]; for (var x = -24; x < 24; x += .5) for (var z = -24; z < 24; z += .5) { var y = massif(x, z); if (y > p[1]) p = [x, y, z]; } PIC = p; }
-  // la vallée et ses contreforts, entre nous et la montagne : de plus en plus hauts, de la forêt puis du rocher
-  function vallee(x, z) {
-    var d = -z / LOIN, r = Math.hypot(x, z), n = cretes(x * .024 + 60, z * .024 + 21, 5), c = Math.abs(x + 7 * Math.sin(z * .045)) / 40, h = 2 + 26 * marche(.1, .62, d) + 13 * Math.min(1.6, c);
-    // aucun contrefort ne crève la mer de nuages, une fois en haut : il n'y reste que les vrais sommets
-    var y = -5 * marche(2, 16, r) + (n - .30) * h * 1.1 * marche(3, 26, r) + 9 * marche(.3, .8, d), m = MER * .5; return y < m ? y : m + (MER * .3) * (1 - Math.exp(-(y - m) / (MER * .3)));
-  }
-  function lacet(z) { return 1.1 * Math.sin(z * .055 + .4) * marche(4, 26, -z) + 9 * marche(26, 90, -z); }   // l'axe du sentier, en mètres
-  function sol(x, z) {   // en mètres, autour de nous
-    var r = Math.hypot(x, z), b = (bruit(x * .16 + 7, z * .16 + 3) - .5) * .9 + (bruit(x * .03 + 70, z * .03) - .5) * 7 * marche(8, 60, r), p = marche(.5, 3.2, Math.abs(x - lacet(z))), y = b * (.12 + .88 * p) + .22 * p + .035 * -z * marche(6, 60, -z);
-    return y + (vallee(x / M, z / M) * M - y) * marche(130, 420, r);
-  }
+  // ── les étapes ── les trois premières et la plus grande ont le temps d'être lues ; les autres suivent, plus vite. `f` : la hauteur, en montagnes (1,2 = le sommet, puis on repart du pied)
+  var TEMPS = 12, MONTRE = 3, grande = 0, E = [], ARRIVE, DUREE;
+  S.etapes.forEach(function (e, i) { if (e.v > S.etapes[grande].v) grande = i; });
+  (function () {
+    var n = S.etapes.length, d = S.etapes.map(function (e, i) { return i < MONTRE || i === grande || i === n - 1 || n <= 6 ? [.8, .8] : [.4, .36]; }), somme = d.reduce(function (s, x) { return s + x[0] + x[1]; }, 0), k = Math.min(1, TEMPS / somme), t = ALLUME, v = 0;
+    S.etapes.forEach(function (e, i) { var de = v; v += e.v; E.push({ dit: e.dit, de: de / HAUT, a: v / HAUT, part: t, camp: t + d[i][0] * k, fin: t + (d[i][0] + d[i][1]) * k }); t = E[i].fin; });
+    ARRIVE = t + .5; DUREE = ARRIVE + 4.6;
+  })();
+  var TOURS = S.sommet.tours ? Math.floor(E[E.length - 1].a) : 0, FIN = E[E.length - 1].a;
+  function tour(f) { return Math.min(TOURS, Math.floor(f + 1e-9)); }
+  function avancee(t) { for (var i = E.length - 1; i >= 0; i--) if (t >= E[i].part) return E[i].de + (E[i].a - E[i].de) * marche(E[i].part, E[i].camp, t); return 0; }
 
-  // un éventail devant nous : serré au centre et de près, lâche au bord et au loin
-  function eventail(r0, r1, na, nr, haut, large) {
-    var P = [], I = [], i, j; for (j = 0; j <= nr; j++) for (i = 0; i <= na; i++) { var R = r0 * Math.pow(r1 / r0, j / nr), f = i / na * 2 - 1, a = large * (.4 * f + .6 * f * f * f), x = Math.sin(a) * R, z = -Math.cos(a) * R; P.push(x, haut ? haut(x, z) : 0, z); if (j && i) { var k = j * (na + 1) + i; I.push(k, k - na - 1, k - 1, k - 1, k - na - 1, k - na - 2); } }
-    var G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setIndex(I); if (haut) G.computeVertexNormals(); return G;
+  // ── le chemin ── en unités d'une page de 1080 de large ; au-dessus du sommet (un peu plus haut que lui), la ligne monte tout droit dans le ciel
+  function xDe(f) { if (f >= 1) return ROUTE[ROUTE.length - 1] * 1.08; var x = f * (ROUTE.length - 1), i = Math.floor(x); return (ROUTE[i] + (ROUTE[i + 1] - ROUTE[i]) * (x - i)) * 1.08; }
+  function yDe(f) { return -(MER + CIME * f) * 1920; }
+  function semer() {
+    var PAS = 11, f, r, x0, y0, reste, haut = Math.max(1, FIN - TOURS);
+    for (r = 0; r <= TOURS; r++) for (f = 0, x0 = xDe(0), y0 = yDe(0), reste = 0; f < (r < TOURS ? 1 : haut); f += .0005) {
+      var x = xDe(f), y = yDe(f); reste += Math.hypot(x - x0, y - y0); x0 = x; y0 = y; if (reste < PAS) continue;
+      reste = 0; points.push({ f: r + f, tour: r, x: x + (h() - .5) * 2.4, y: y + (h() - .5) * 2.4, l: .55 + .45 * h() });
+    }
   }
-  function matiere(o) { return new THREE.ShaderMaterial(Object.assign({ uniforms: Object.assign({ tB: U.tB, T: U.T }, V, o.u || {}), vertexShader: o.v, fragmentShader: X.CIEL + X.GRAIN + AIR + o.f }, o.m || {})); }
-  // `de`, `a` : les hauteurs, en mètres, entre lesquelles l'objet se voit ; le reste du temps, il ne coûte rien
-  var VUS = [];
-  function poser(G, m, ordre, de, a) { var o = new THREE.Mesh(G, m); o.frustumCulled = false; o.renderOrder = ordre || 0; X.K.scene.add(o); VUS.push([o, de || 0, a || 1e9]); return o; }
-  // l'air du soir : plus épais en bas, doré du côté du soleil ; `hm` est le dessus de la mer de nuages
-  var AIR = 'uniform float hm,m,ech,T;vec3 lointain(vec3 v){float s=max(dot(v,vec3(-.90,.1,-.42)),0.);return mix(ciel(normalize(vec3(v.x,.05+max(v.y,0.)*.5,v.z)))*.72,vec3(.33,.27,.43)+vec3(.55,.26,.10)*s*s,smoothstep(.20,-.10,v.y)*.85);}vec3 air(vec3 c,vec3 w,float k){vec3 v=w-cameraPosition;float D=length(v);v/=D;float b=exp(-max(0.,min(w.y,cameraPosition.y)-hm*.6)/24.);return mix(c,lointain(v),1.-exp(-D*(.0010+.0017*b)*k));}';
-
-  // ── LE TERRAIN ──   la lumière cuite, l'air, et le bas noyé dans la mer de nuages
-  function terrain(G, tex, dz, fin) {
-    poser(G, matiere({ u: { t: { value: tex }, dz: { value: dz } }, v: 'uniform float dz;varying vec3 w;varying vec2 u;void main(){w=position;w.z+=dz;u=uv;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-      f: 'varying vec3 w;varying vec2 u;uniform sampler2D t;void main(){vec3 c=texture2D(t,u).rgb;c*=c*2.3;' + (fin ? 'float g=fb(vec2((w.x-w.z*.4)*5.,w.y*1.1)),g3=fb(vec2(w.x+w.z*.6,w.y)*17.);float d=smoothstep(.28,.68,g*.7+g3*.3);c*=mix(mix(.52,1.32,d),mix(.82,1.1,d),smoothstep(.25,.7,min(c.g,c.b)*2.));' : '') + 'c=air(c,w,1.);if(w.y<hm+12.*ech){float n=fb(w.xz*.12+vec2(T*.03,0.));vec3 v=normalize(w-cameraPosition);float so=max(dot(v,vec3(-.90,.1,-.42)),0.);' +
-        'float D=distance(w,cameraPosition);c=mix(c,mix(vec3(.30,.24,.36),vec3(.98,.60,.45),.25+.6*n)*(.85+.4*so)*mix(vec3(.45,.46,.58),vec3(1.),smoothstep(-3.,16.,hm)),smoothstep(hm+7.*ech,hm-2.*ech,w.y-9.*ech*(n-.5))*.96*smoothstep(3.,14.,D));}gl_FragColor=vec4(c,1.);}' }));
+  function toileDe(l, ht, dessin) { var c = document.createElement('canvas'); c.width = l; c.height = ht; dessin(c.getContext('2d')); return c; }
+  function rond(couleurs) { return toileDe(64, 64, function (x) { var q = x.createRadialGradient(32, 32, 0, 32, 32, 32); couleurs.forEach(function (c) { q.addColorStop(c[0], c[1]); }); x.fillStyle = q; x.fillRect(0, 0, 64, 64); }); }
+  function tentes() {
+    return toileDe(176, 72, function (x) { [[42, .75], [130, .68], [84, 1]].forEach(function (d) {
+      var k = d[1] * 5.6, a = d[0], tri = function (p, c) { x.fillStyle = c; x.beginPath(); p.forEach(function (q, i) { x[i ? 'lineTo' : 'moveTo'](a + q[0] * k, 66 + q[1] * k); }); x.fill(); };
+      tri([[-9, 0], [-1, -10.5], [9, 0]], '#ffa83e'); tri([[-1, -10.5], [9, 0], [3.2, 0]], '#d6681a'); tri([[-4.4, 0], [-1.2, -7], [1.2, 0]], '#fff0c0'); }); });
   }
 
-  // ── LE SOL DE LA FORÊT ──   des aiguilles, de la mousse, et le sentier, tacheté de soleil
-  function leSol() {
-    var g = eventail(.6, 520, 100, 130, sol, 1.05), p = g.attributes.position; g.setAttribute('aM', p.clone()); for (var i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) / M, p.getY(i) / M, p.getZ(i) / M);
-    poser(g, matiere({ m: { side: THREE.DoubleSide }, v: 'attribute vec3 aM;varying vec3 w,q,n;void main(){w=position;q=aM;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-      f: 'varying vec3 w,q,n;float mz(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}void main(){float ax=1.1*sin(q.z*.055+.4)*mz(4.,26.,-q.z)+9.*mz(26.,90.,-q.z);vec2 p=q.xz;float a=fb(p*2.1),b=fb(p*9.),c0=fb(p*34.),d=abs(q.x-ax)+(a-.5)*.9,pi=smoothstep(.95,.55,d);' +
-        'vec2 e=vec2(.06,0.);vec3 N=normalize(normalize(n)+vec3(b-fb((p+e)*9.),0.,b-fb((p+e.yx)*9.))*2.6);vec3 al=mix(vec3(.040,.030,.016),vec3(.075,.085,.022),smoothstep(.35,.62,a))*(.5+.9*b);al=mix(al,vec3(.34,.225,.14)*(.45+.7*b+.35*c0),pi);' +
-        'float r=length(q.xz),ta=smoothstep(.50,.62,fb(vec2(q.x*.55+q.z*.10,q.z*.22)+4.)),so=mix(.16+1.3*ta,.9,smoothstep(120.,320.,r));vec3 c=al*(vec3(1.9,.86,.38)*so*(.45+1.2*max(dot(N,normalize(vec3(-.90,.27,.12))),0.))+vec3(.10,.12,.20)*1.3);c=mix(c,vec3(.022,.032,.016)*(.7+b),smoothstep(60.,200.,r)*(1.-pi));gl_FragColor=vec4(air(c,w,1.+7./(1.+cameraPosition.y*3.)),1.);}' }), 0, 0, 900);
+  // ── les notes ── une par camp, du côté où le chemin n'est pas ; celles qui se toucheraient ne restent pas affichées après leur tour
+  var PETITE = 37, GRANDE = 62;
+  function ranger() {
+    var prises = []; g.font = '600 ' + PETITE + 'px Barlow';
+    E.forEach(function (e) {
+      e.t = tour(e.a - 1e-6); var f = e.a - e.t, l = g.measureText(e.dit).width; e.x = xDe(f); e.y = yDe(f); var v = xDe(Math.max(0, f - .01)) < e.x ? -1 : 1;
+      [v, -v].some(function (s) {
+        var x = e.x + s * 34, b = [s > 0 ? x : x - l, e.y - 30, s > 0 ? x + l : x, e.y + 14, e.t]; e.s = e.s || s;
+        if (b[0] < 30 || b[2] > 1050) return false;
+        if (prises.some(function (q) { return q[4] === b[4] && b[0] < q[2] + 12 && b[2] > q[0] - 12 && b[1] < q[3] && b[3] > q[1]; })) return false;
+        if (E.some(function (o) { return o !== e && tour(o.a - 1e-6) === e.t && xDe(o.a - e.t) > b[0] - 26 && xDe(o.a - e.t) < b[2] + 26 && Math.abs(yDe(o.a - e.t) - e.y) < 26; })) return false;
+        e.s = s; e.reste = true; prises.push(b); return true;
+      });
+      if (e.x + e.s * 34 + e.s * l * GRANDE / PETITE > 1050 || e.x + e.s * 34 + e.s * l * GRANDE / PETITE < 30) e.s = -e.s, e.reste = false;
+    });
+  }
+  function mot(texte, x, y, taille, police, alpha, ou, couleur) {
+    if (!texte || alpha < .004) return; g.globalAlpha = alpha; g.textAlign = ou || 'center'; g.font = police.replace('$', taille); if (!ou) { var l = g.measureText(texte).width; if (l > 950) g.font = police.replace('$', taille * 950 / l); }
+    g.fillStyle = couleur || '#fff'; g.shadowColor = 'rgba(4,8,20,.75)'; g.shadowBlur = Math.max(9, taille * .12) * W / 1080; g.fillText(texte, x, y); g.shadowBlur = 0;
   }
 
-  // ── LES ARBRES ──   des images toujours de face : la caméra ne tourne jamais. Quatre sapins, une touffe d'herbe, le poteau du départ
-  var CASES = [[0, 0, .1875, 1, 9.75, 26], [.1875, 0, .1875, 1, 9.75, 26], [.375, 0, .1875, 1, 9.75, 26], [.5625, 0, .1875, 1, 9.75, 26], [.75, .5, .25, .5, 2.6, 2.6], [.75, 0, .25, .5, 2.6, 2.6]];
-  function foret() {
-    var L = [], h = X.h, i; function un(c, x, z, t, lum, miroir) { L.push([c, x, sol(x, z) - .06 * t, z, t, lum, miroir ? -1 : 1, Math.hypot(x, z)]); }
-    // l'allée de grands arbres, puis la forêt, de plus en plus serrée dans l'axe du regard
-    [[-3.4, -7.5, 0, 1.02], [3.9, -10, 3, 1.05], [-4.6, -15, 3, 1.1], [4.3, -19, 1, .95], [-3.6, -25, 1, .9], [6.2, -28, 0, 1.1], [-6.8, -33, 2, 1.15], [3.6, -36, 2, .8]].forEach(function (a, k) { un(a[2], a[0] + lacet(a[1]), a[1], a[3], .8, k % 2); });
-    for (i = 0; i < 9000 && L.length < 2300; i++) { var r = 14 + 780 * Math.pow(h(), 1.75), f = h() * 2 - 1, a = 1.0 * (.35 * f + .65 * f * f * f), x = Math.sin(a) * r, z = -Math.cos(a) * r, e = Math.abs(x - lacet(z)); if (e < 3.4 + (r < 90 ? 1.5 * h() : 0)) continue; un(h() * 4 | 0, x, z, .55 + .62 * h(), .55 + .5 * h(), h() < .5); }
-    for (i = 0; i < 700; i++) { z = -1.7 - 40 * Math.pow(h(), 1.35); var s = h() < .5 ? -1 : 1; x = lacet(z) + s * (.85 + 6 * Math.pow(h(), 1.4)); un(4, x, z, .2 + .24 * h() + .01 * -z, .35 + .75 * h() * h(), h() < .5); }
-    un(5, .86, -7, 1, 1, false);
-    L.sort(function (a, b) { return a[7] - b[7]; });
-    var A = [], B = [], C = []; L.forEach(function (l) { var c = CASES[l[0]]; A.push(l[1] / M, l[2] / M, l[3] / M, l[5]); B.push(c[0], c[1], c[2], c[3]); C.push(c[4] * l[4] / M * l[6], c[5] * l[4] / M, l[0]); });
-    var q = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0), G = new THREE.InstancedBufferGeometry(); G.index = q.index; G.setAttribute('position', q.attributes.position); G.setAttribute('uv', q.attributes.uv); G.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); G.setAttribute('iB', new THREE.InstancedBufferAttribute(new Float32Array(B), 4)); G.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(C), 3)); G.instanceCount = L.length;
-    poser(G, matiere({ m: { side: THREE.DoubleSide, alphaToCoverage: true }, v: 'attribute vec4 iA,iB;attribute vec3 iC;uniform float T;varying vec2 u;varying vec3 w;varying float l,y,k;void main(){y=position.y;l=iA.w;k=iC.z;u=iB.xy+uv*iB.zw;w=iA.xyz+vec3(position.x*iC.x,position.y*iC.y,0.);w.x+=iC.y*(k>3.5&&k<4.5?.03:.004)*y*y*sin(T*1.3+iA.x*90.+iA.z*40.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-      f: 'uniform sampler2D tF;varying vec2 u;varying vec3 w;varying float l,y,k;void main(){vec4 c=texture2D(tF,u);float a=(c.a-.45)/max(fwidth(c.a),.0001)+.5;if(a<.05)discard;vec3 o=c.rgb*c.rgb*2.;if(k>3.5&&k<4.5)a*=smoothstep(.01,.03+.16*fract(sin(floor(u.x*900.)*12.9)*437.),y);if(k<3.5)o*=mix(.42,1.25,smoothstep(.05,.8,y));o*=l;gl_FragColor=vec4(air(o,w,1.+7./(1.+cameraPosition.y*3.)),clamp(a,0.,1.));}' }), -1, 0, 900);
+  // ── l'image ──
+  function charger(src) { return new Promise(function (ok, non) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = function () { non(new Error(src)); }; i.src = src; }); }
+  function creer(canvas, dire, R) {
+    C = canvas; g = C.getContext('2d', { alpha: false }); K.R = R; semer(); for (var i = 0; i < 110; i++) etoiles.push([h() * 1080, h(), .8 + 1.5 * h() * h(), h() * 6.3]);
+    halo = rond([[0, 'rgba(255,214,150,1)'], [.16, 'rgba(255,150,60,.55)'], [1, 'rgba(255,100,20,0)']]); grain = rond([[0, '#fff0d4'], [.6, '#ffe2b4'], [1, 'rgba(255,190,110,0)']]); froid = rond([[0, '#d5deff'], [.6, '#b8c8ff'], [1, 'rgba(150,175,255,0)']]); tente = tentes();
+    return Promise.all([charger('/annee/sommet-' + S.sommet.cle + '.webp'), document.fonts.load('500 40px Barlow'), document.fonts.load('600 40px Barlow'), document.fonts.load('800 40px "Barlow Condensed"')]).then(function (l) { fond = l[0]; ranger(); if (dire) dire(1); });
   }
-  // le soleil entre les troncs : de longs traits de brume, qui s'effacent dès que l'on sort de la forêt
-  function rayons() {
-    var P = [], Q = [], I = [], h = X.h; for (var i = 0; i < 13; i++) { var z = -9 - 44 * h(), x = -7 + 13 * h() - z * -.02, l = .5 + 1.5 * h(), b = i * 4, s = h(); [[x - 13, 15, 0, 1], [x - 13 + l * 1.6, 15, 1, 1], [x, -.5, 0, 0], [x + l * 1.6, -.5, 1, 0]].forEach(function (p) { P.push(p[0] / M, p[1] / M, z / M); Q.push(p[2], p[3], s); }); I.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
-    var G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 3)); G.setIndex(I);
-    poser(G, matiere({ m: { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }, v: 'attribute vec3 aQ;varying vec3 q;varying vec3 w;void main(){q=aQ;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
-      f: 'varying vec3 q,w;void main(){float a=sin(q.x*3.1416);a*=a*smoothstep(0.,.25,q.y)*smoothstep(1.,.6,q.y)*(.5+.9*fb(vec2(q.x*14.+q.z*90.,q.y*3.+T*.25)));gl_FragColor=vec4(vec3(1.,.56,.24)*a*(.10+.14*q.z)*exp(-cameraPosition.y*m*.03),1.);}' }), 5, 0, 130);
+  function taille(w, h2) { w = Math.round(w / 2) * 2; h2 = Math.round(h2 / 2) * 2; W = w; H = h2; if (C.width !== w || C.height !== h2) { C.width = w; C.height = h2; } }
+  function dessiner(t) {
+    t = Math.max(0, Math.min(DUREE, t)); var u = W / 1080, page = H / u, p = avancee(t), ici = tour(p), nuit = 1 - marche(ALLUME, ARRIVE + .4, t), z = 1 + .05 * (1 - doux(t / DUREE)), i;
+    // la montagne : de la nuit à l'aube ; la caméra ne fait que respirer
+    g.setTransform(u * z, 0, 0, u * z, W / 2 - 540 * u * z, H); g.globalAlpha = 1; var ht = fond.height * 1080 / fond.width; g.drawImage(fond, 0, -ht, 1080, ht); if (page > ht) g.drawImage(fond, 0, 0, fond.width, 1, 0, -page - 1, 1080, page - ht + 2);
+    if (nuit > .003) { g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(' + [58, 74, 132].map(function (c) { return Math.round(255 + (c - 255) * nuit); }) + ')'; g.fillRect(-60, -page - 60, 1200, page + 120); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#dfe8ff'; var bas = -yDe(1.09); etoiles.forEach(function (e) { g.globalAlpha = Math.pow(nuit, 1.5) * (.5 + .3 * Math.sin(t * 1.7 + e[3])); g.fillRect(e[0], -bas - e[1] * (page - bas), e[2], e[2]); }); }
+    // le chemin : chaude, la part gravie ; bleue, à la fin, ce qui mène au sommet
+    g.globalCompositeOperation = 'lighter'; var suite = .8 * marche(ARRIVE + 1.6, ARRIVE + 2.4, t);
+    points.forEach(function (q) {
+      var vif = q.f <= p, a = vif ? q.tour < ici ? .22 : 1 : suite && q.f > p && q.tour === ici && !TOURS && S.sommet.h ? suite * .6 : 0; if (!a) return;
+      if (vif) { var neuf = Math.exp(-(p - q.f) * 60) * (t < ARRIVE ? 1 : 0), r = 10 + 7 * neuf; g.globalAlpha = a * (.45 + .4 * neuf) * q.l; g.drawImage(halo, q.x - r, q.y - r, 2 * r, 2 * r); }
+      g.globalAlpha = a * q.l; g.drawImage(vif ? grain : froid, q.x - 2.4, q.y - 2.4, 4.8, 4.8);
+    });
+    E.forEach(function (e) { var k = part(t, e.camp - .02, e.camp + .3); if (!k || e.t < ici) return; var r = 46 + 60 * Math.pow(1 - part(t, e.camp, e.camp + .7), 2); g.globalAlpha = .85 * k; g.drawImage(halo, e.x - r, e.y - 6 - r, 2 * r, 2 * r); });
+    if (t > ALLUME && p < FIN - 1e-6) { var f = p - ici; g.globalAlpha = .9; g.drawImage(halo, xDe(f) - 34, yDe(f) - 34, 68, 68); }
+    g.globalCompositeOperation = 'source-over';
+    // une tente par camp ; au-dessus du sommet il n'y a que le ciel, donc une lumière
+    E.forEach(function (e) { var k = part(t, e.camp - .02, e.camp + .3); if (!k || e.t < ici || e.a - e.t > 1.005) return; k = 1 - Math.pow(1 - k, 3); g.globalAlpha = 1; g.drawImage(tente, e.x - 22 * k, e.y - 15 * k, 44 * k, 18 * k); });
+    // ce que chaque étape ajoute : en grand pendant l'arrêt, puis en petit à sa place
+    E.forEach(function (e, n) {
+      if (e.t < ici) return; var der = n === E.length - 1, gros = part(t, e.camp - .05, e.camp + .12) * (1 - part(t, der ? ARRIVE - .5 : e.fin - .05, der ? ARRIVE - .2 : e.fin + .15)), x = e.x + e.s * 34, ou = e.s > 0 ? 'left' : 'right';
+      mot(e.dit, x, e.y + 8, GRANDE, '600 $px Barlow', gros, ou); if (e.reste) { var voisin = E.some(function (o) { return o !== e && t > o.part && t < o.fin && o.t === e.t && Math.abs(o.y - e.y) < 60; }); mot(e.dit, x, e.y + 4, PETITE, '600 $px Barlow', part(t, e.fin, e.fin + .3) * (voisin ? .12 : .55 + .4 * marche(ARRIVE - .3, ARRIVE + .3, t)), ou); }
+    });
+    // les grands textes, un à la fois : combien de fois ; le total ; sous lui, le reste, puis ce que fait la montagne
+    g.setTransform(u, 0, 0, u, 0, 0); var haut = Math.min(120, (page - 1920) * .35), dit = function (texte, y, tl, police, de, a, c) { mot(texte, 540, y + haut, tl, police, marche(de, de + .6, t) * (1 - marche(a, a + .5, t)), '', c); };
+    dit(S.debut, 330, 128, '800 $px "Barlow Condensed"', .45, ALLUME - .3); dit(S.dit, 335, 216, '800 $px "Barlow Condensed"', ARRIVE, 99); dit(S.suite, 404, 46, '500 $px Barlow', ARRIVE + .9, 99); dit(S.sommet.dit, S.suite ? 474 : 414, 50, '600 $px Barlow', ARRIVE + 1.8, 99, '#ffbe63');
+    g.globalAlpha = 1;
   }
-
-  // ── LA MER DE NUAGES ──   elle dort au fond de la vallée et monte avec nous, toujours en dessous : la montagne reste lisible tout le long
-  var MERS = 'uniform sampler2D tN;float relief(vec2 p){p=p*m/ech*.42;float a=texture2D(tN,p/5200.).r,b=texture2D(tN,p.yx/1650.+.31).r,c=texture2D(tN,p/470.+.77).r;return (a*a*190.+b*(26.+a*74.)+c*(4.+b*13.)-114.)*ech*1.35/m;}';
-  function mer() {
-    var G = eventail(.4, 1500, 120, 120, null, 1.15);
-    poser(G, matiere({ m: { side: THREE.DoubleSide }, v: 'precision highp float;varying vec3 w;varying float h;uniform float hm,m,ech;' + MERS + 'void main(){w=position;h=relief(w.xz);w.y=hm+h;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-      f: 'varying vec3 w;varying float h;' + MERS + 'void main(){vec3 v=w-cameraPosition;float D=length(v);v/=D;vec2 e=vec2(max(1.1,D*.009)*ech,0.);float r=relief(w.xz),dx=relief(w.xz+e)-r,dz=relief(w.xz+e.yx)-r;vec3 N=normalize(vec3(-dx,e.x*.8,-dz));vec3 s=normalize(vec3(-.90,.27,.12));float so=max(dot(v,vec3(-.90,.1,-.42)),0.),l=smoothstep(-.55,.95,dot(N,s)*1.35+.05),oc=smoothstep(-105.,95.,r*m/ech);' +
-        'vec3 c=mix(mix(vec3(.13,.12,.26),vec3(.36,.27,.42),oc),vec3(1.45,.80,.52),l*(.35+.65*oc));c+=vec3(1.,.42,.14)*pow(oc,2.)*(pow(so,4.)*.5);c=mix(c*vec3(.34,.36,.48),c,smoothstep(-3.,16.,hm));c=air(c,w,.55);gl_FragColor=vec4(c,1.);}' }), 1, 11);
-    // des nuages en volume, posés dessus ; la caméra ne se déplace qu'à la verticale : leur ordre ne change jamais
-    var L = [], h2 = X.h, i; for (i = 0; i < 120; i++) { var f = h2() * 2 - 1, a = 1.1 * (.4 * f + .6 * f * f * f), r = 16 + 380 * Math.pow(h2(), 1.5); L.push([Math.sin(a) * r, -Math.cos(a) * r, (4 + r * .075 + 5 * h2()), h2() * 4 | 0, r, h2()]); }
-    // au pied de la montagne et des contreforts, pour que rien ne sorte des nuages au couteau
-    for (i = 0; i < 34; i++) { a = (h2() - .5) * 150; r = LOIN - 26 - 34 * h2(); L.push([a, -r, 7 + 8 * h2(), h2() * 4 | 0, Math.hypot(a, r), h2()]); }
-    L.sort(function (a, b) { return b[4] - a[4]; }); var A = [], B = []; L.forEach(function (l) { A.push(l[0], l[1], l[2], l[4]); B.push(l[3] % 2, l[3] >> 1, l[5]); });
-    var q = new THREE.PlaneGeometry(2, 2), N = new THREE.InstancedBufferGeometry(); N.index = q.index; N.setAttribute('position', q.attributes.position); N.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array(A), 4)); N.setAttribute('iB', new THREE.InstancedBufferAttribute(new Float32Array(B), 3)); N.instanceCount = L.length;
-    poser(N, matiere({ m: { transparent: true, depthWrite: false }, v: 'attribute vec4 iA;attribute vec3 iB;uniform float hm,ech,T;varying vec2 u,k;varying vec3 w;varying float o;void main(){k=position.xy;float s=iA.z*ech;vec3 q=vec3(iA.x+T*.05*ech,hm+s*.10,iA.y),f=normalize(q-cameraPosition),x=normalize(cross(f,vec3(0.,1.,0.))),y=normalize(mix(cross(x,f),vec3(0.,1.,0.),.75));u=(k*.5+.5+iB.xy)*.5;w=q+(x*k.x+y*k.y)*s;o=(.75+.25*iB.z);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-      f: 'uniform sampler2D tA;varying vec2 u,k;varying vec3 w;varying float o;void main(){vec4 t=texture2D(tA,u);float a=t.a*o*smoothstep(1.,.5,length(k)*.72);if(a<.004)discard;vec3 v=normalize(w-cameraPosition);float so=max(dot(v,vec3(-.90,.1,-.42)),0.);vec3 c=vec3(.24,.20,.35)*(.5+.75*t.g)+vec3(1.5,.78,.42)*(1.-t.r)*.62+vec3(.9,.55,.42)*t.g*.20+vec3(1.,.45,.16)*t.b*so*.5;c=mix(c*vec3(.34,.36,.48),c,smoothstep(-3.,16.,hm));gl_FragColor=vec4(air(c,w,.55),a);}' }), 2, 11);
-  }
-
-  // ── LA CAMÉRA ──   une verticale, le regard droit devant. La vitesse suit la hauteur : lente entre les arbres, large au-dessus, et elle s'éteint sans à-coup
-  function hauteur(t) { var e = part(t, X.ALLUME, X.ARRIVE); e = e * e * e * (e * (e * 6 - 15) + 10); var k = Math.log(1 + HAUT * M / 9); return OEIL + HAUT * (Math.exp(k * e) - 1) / (Math.exp(k) - 1); }
-  function viser(t) {
-    var cam = X.K.cam, y = hauteur(t), e = y / HAUT, a = X.regard.x * .12; cam.near = Math.max(.35 / M, y * .02); cam.far = 2600; cam.fov = Math.min(74, 56 * Math.max(1, Math.min(1.25, .46 / cam.aspect))); if (cam.aspect > 1) cam.fov = 46;
-    V.hm.value = MER * Math.pow(e, .8) * marche(0, .16, e) - 4.2 * (1 - marche(0, .16, e)); V.ech.value = ECH * (.5 + .5 * marche(0, .7, e));
-    VUS.forEach(function (v) { v[0].visible = y * M >= v[1] && y * M <= v[2]; }); cam.position.set(0, y, 0); cam.lookAt(Math.sin(a), y + .035 * (1 - marche(0, .5, e)) + (-.115 + .175 * marche(TOP, TOP * .5, HAUT)) * marche(.12, 1, e), -Math.cos(a));
-  }
-  function charger(nom, cle, mip) { return new Promise(function (ok, non) { new THREE.TextureLoader().load(nom, function (t) { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; if (!mip) t.generateMipmaps = false, t.minFilter = THREE.LinearFilter; V[cle].value = t; ok(); }, undefined, non); }); }
-
-  Escale.decor({ neige: 2700 / M, foret: 1900 / M, viser: viser, repere: REP && function (v) { return v.set(PIC[0], TOP, PIC[2] - LOIN); }, images: function () { return Promise.all([charger('/annee/foret.webp', 'tF', true), charger('/annee/nuages.webp', 'tA')]); },
-    objets: function () { return [leSol, foret, rayons, function () { V.tN.value = Bourgeons(X.h); mer(); }]; },
-    terrains: function () { var g; return [trouverLePic, function () { g = X.terrain(massif, -110, 110, -70, 100, 300, 290, true); }, function () { terrain(g, X.cuire(g, 2048), -LOIN, true); },
-      function () { g = X.terrain(vallee, -80, 80, -LOIN + 40, -1, 230, 250, true); }, function () { terrain(g, X.cuire(g, 2048), 0, true); },
-      // derrière, d'autres sommets, plus bas
-      function () { g = X.terrain(function (x, z) { return 6 + (cretes(x * .010 + 50, z * .010 + 20, 7) - .2) * 108 * marche(0, 60, -z); }, -520, 520, -420, 0, 220, 100); terrain(g, X.cuire(g, 1024), -LOIN - 90); }]; } });
+  var MOMENTS = [1.4, E[Math.floor(E.length / 2)].camp + .15, ARRIVE + 3];
+  return { DUREE: DUREE, ARRIVE: ARRIVE, ALLUME: ALLUME, HEURES: [[0, 0], [DUREE, DUREE]], CHAPITRES: [{ cle: 'escale', nom: S.nom, de: 0, a: DUREE, photo: DUREE - .6 }], CHOCS: [], ESSAI: MOMENTS, MOMENTS: MOMENTS, PHOTO: .7, PLATE: true,
+    coups: function () { return E.map(function (e) { return e.camp; }); }, creer: creer, dessiner: dessiner, taille: taille, alleger: function () {}, regard: regard, K: K, L: function () { return [W, H]; } };
 })();

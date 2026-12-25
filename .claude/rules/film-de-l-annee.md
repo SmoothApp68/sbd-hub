@@ -7,7 +7,7 @@ les écrans d'avant ; une scène que l'année n'a pas ne se joue pas. Un film ne
 `tests/banc/fixtures/film-personnes.js`. La montée des tractions
 (`montage.js`, `2026-12-24-la-montee-des-tractions.md`) se pose au milieu de l'un ou l'autre : jamais un film par combinaison ; seule, elle est le film d'une année au poids du corps. **Le cardio a sa page** (`2026-12-24-film-page-cardio.md`) : l'escale
 (`v2/annee/escale.js`), un paysage par exercice dans la table `PAYSAGES`, la route pour tout ce qui n'y est pas ; jamais un total où il manque des séances. Jamais deux textes à la fois, jamais un
-chiffre pendant que l'image bouge (`2026-12-24-la-randonnee-de-zero.md`). Un objet s'ouvre par `OBJETS` et son fichier dans `v2/annee/`. Tout y est fonction du temps (`Film.dessiner(t)`) : la vidéo montre exactement
+chiffre pendant que l'image bouge (`2026-12-25-la-montagne-de-l-annee.md`) ; la montagne est une image sans chiffre, calculée une fois (`v2-atelier/outils/sommets/`), et tout ce qui dépend de la personne se trace en direct dessus. Un objet s'ouvre par `OBJETS` et son fichier dans `v2/annee/`. Tout y est fonction du temps (`Film.dessiner(t)`) : la vidéo montre exactement
 l'écran. L'essai de vitesse passe AVANT la première image ; ne jamais l'écarter hors de `?film=essai`. Test : `tests/unit/v2-film-de-l-annee.test.js`.
 **Rien ne se colle après le film** (`2026-12-24-le-film-finit-sur-sa-fin.md`) : ce qu'il ne montre pas se lit dans Progression, la carte du Winter Arc et « Ton année en détail »
 (`Annee.aUnFilm`). Test : `tests/unit/v2-film-fin-et-detail.test.js`.

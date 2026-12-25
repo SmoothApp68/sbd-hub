@@ -9,7 +9,7 @@ const tete = (kg, halteres) => { const objet = Bilans.objetDesTonnes(kg); return
 const gain = (nom, de, a, reps) => ({ choisi: { slug: 'x', nom, de, a, reps, jourDe: '2026-03-02', jourA: '2026-11-18' } });
 const medailles = (n, types) => ({ medaillesAnnee: { total: n, exercices: 4, medailles: [{ types: [{ cle: 'reps' }], exercice: 'Presse à Cuisses', charge: 80, reps: 12, jour: '2026-10-09' }] }, repartition: { total: n, types: types || [] } });
 // n séances du même cardio : une heure, tant de mètres, tant de mètres de montée
-const sorties = (n, distance, denivele) => Array.from({ length: n }, (x, i) => ({ secondes: 3600 + 60 * i, distance: distance || 0, denivele: denivele || 0 }));
+const sorties = (n, distance, denivele) => Array.from({ length: n }, (x, i) => ({ jour: new Date(Date.UTC(2026, 0, 5 + Math.floor(i * 340 / n))).toISOString().slice(0, 10), secondes: 3600 + 60 * i, distance: distance || 0, denivele: denivele || 0 }));
 const p = (cas, film, scenes, sur, bilan) => ({ cas, film, scenes, vue: F.vue(sur, bilan) });
 module.exports = [
   p('homme avancé, grosse année à la barre', 'charges', 'ouverture tonnes muscle avance medailles charge plaque', { objectif: 'force' }),

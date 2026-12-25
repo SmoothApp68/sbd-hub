@@ -211,9 +211,9 @@
         exemptes: Generateur.exemptsDesPriorites(rts.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
     };
     var seSert = !!cibles && (cibles.mode !== 'socle' || aRemplir !== null);
-    // 25/12/2026 — d'abord QUELS exercices, ensuite lesquels s'enchaînent : une priorité prend ses places avant que le coach pose ses paires. Une paire posée trop tôt lui fermait
+    // 25/12/2026 — d'abord QUELS exercices, ensuite lesquels s'enchaînent : un muscle en priorité prend ses places avant que le coach pose ses paires. Une paire posée trop tôt lui fermait
     // la porte (retirer un des deux exercices rallongeait la séance, l'échange était refusé).
-    if (seSert && liste(e.priorites).length && !natifs && ctx.supersets !== 'non') routines = Cibles.servirLeRepereBas(racine.THModele.copieProfonde(routines), regardSur(routines));
+    if (seSert && !natifs && ctx.supersets !== 'non' && Object.keys(cibles.groupes).some(Cibles.choisisPar(e))) routines = Cibles.servirLeRepereBas(racine.THModele.copieProfonde(routines), regardSur(routines));
     var finie = enchainerPuisRaccourcir(routines, Object.assign({}, ctx, { coupees: coupees }));
     if (Object.keys(coupees).length) faits = Object.assign({}, faits, { priorites: Object.assign({ servies: {}, manques: [] }, faits && faits.priorites, { coupees: Object.keys(coupees), minutes: cible }) });
     var regard = regardSur(finie);

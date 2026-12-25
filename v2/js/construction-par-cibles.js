@@ -955,7 +955,7 @@
     equilibrerLaSemaine: equilibrerLaSemaine,
     servirLeRepereBas: servirLeRepereBas, ordonnerLesSeances: ordonnerLesSeances,
     remplir: remplir,
-    servirLesPriorites: servirLesPriorites, servirLAssistance: servirLAssistance,
+    servirLesPriorites: servirLesPriorites, servirLAssistance: servirLAssistance, choisisPar: choisisPar,
     unExerciceExiste: unExerciceExiste, seriesDirectes: seriesDirectes,
     degatDeLaCoupe: degatDeLaCoupe,
     ecartsDe: ecartsDe, seriesParGroupe: seriesParGroupe,

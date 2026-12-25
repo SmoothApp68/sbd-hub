@@ -380,7 +380,7 @@ function extraire(n) {
 }
 const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArrivee', 'creerDansUnDossier', 'ouvrirBibliothequeSur',
   'nomsReserves', 'messageVerdict', 'gardeMesReculs',
-  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
+  'entreeDuProgramme', 'aUnHistorique', 'habitudesDuProgramme', 'construitDuNeuf', 'cleDeLEssai', 'reprendreUnEssai', 'garderLaCreationEntamee', 'cibleDuProgrammeConstruit', 'fichesDe', 'structureDuProgramme', 'parSerieDeConstruction', 'finirLAssemblage', 'remedeDuProgramme', 'essayerUnRemede', 'assemblerLeProgramme',
   'basculerChangement', 'gererLesSupersets', 'ligneDeRetouche', 'deduiteDuProgramme', 'ctxDeConstruction', 'lectureDuProgramme', 'structureDuBrouillon',
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',

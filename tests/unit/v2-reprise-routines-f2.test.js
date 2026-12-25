@@ -67,7 +67,7 @@ describe('F2 — la clé du mémo du plan (app.js) porte les routines', () => {
     expect(APP).toMatch(/if \(options\.zonePlan && !routinesPretes\(\)\) return null;\s*var faites/);
   });
   test('un seul point de re-rendu : le succès de chargerRoutines ; il ne passe ni par apresGeste ni par redessinerSiSaisieFinie', () => {
-    const corps = /async function chargerRoutines\(\) \{[\s\S]*?\n  \}\n/.exec(APP)[0];
+    const corps = /async function lireLesRoutines\(\) \{[\s\S]*?\n  \}\n/.exec(APP)[0];
     expect(corps).toMatch(/if \(!etaientPretes\) relireLaSeanceAvecLesRoutines\(\);/);
     const relire = /function relireLaSeanceAvecLesRoutines\(\) \{[\s\S]*?\n  \}\n/.exec(APP)[0];
     expect(relire).toMatch(/champDuJournalActif\(\)/);

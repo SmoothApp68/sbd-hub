@@ -328,7 +328,8 @@
     if (!r.remede && routines.length < 6) essayer('seance', { jours: routines.length + 1 }, {});
     return r;
   }
-  function construireLeProgramme(catalogue, entree, ctx) { return construireAvecFaits(catalogue, entree, ctx).routines; }
+  // Les séances seules : les remèdes (`repereBas`, `reglageSansEffet`) ne sont que des phrases de l'aperçu, et chacun reconstruit la semaine. Personne ne les lit ici : rien à essayer.
+  function construireLeProgramme(catalogue, entree, ctx) { return construireAvecFaits(catalogue, entree, Object.assign({}, ctx, { sansRemede: true })).routines; }
 
   // Les groupes qui comptaient au moins `PLANCHER_DE_SERIES` avant la coupe et n'y sont plus après.
   function sousLeRepere(routines, catalogue) {
@@ -361,7 +362,7 @@
   // le premier qui tient est le remède. L'aperçu les joue un par un, entre deux dessins : il ne fige pas.
   function remedesAEssayer(catalogue, entree, ctx) {
     var jours = Number(entree.jours) + 1, batir = function (e, c) {
-      return construireLeProgramme(catalogue, Object.assign({}, entree, e), Object.assign({}, ctx, c, { sansRemede: true }));
+      return construireLeProgramme(catalogue, Object.assign({}, entree, e), Object.assign({}, ctx, c));
     };
     var essais = [];
     if (!entree.supersets && racine.THModele.specialiteDe(entree.objectif).supersetsAuProgramme && !racine.THProfil.estDebutant(entree)) {

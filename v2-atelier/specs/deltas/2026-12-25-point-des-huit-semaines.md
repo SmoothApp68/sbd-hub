@@ -13,7 +13,7 @@ Hors bloc, les charges et les séries bougent, les exercices jamais : plus rien 
 - Tout se déduit des séances : rien ne s'écrit au calcul. 8 semaines est un repère de coachs (6 à 12 selon eux), aucune étude ne le fixe.
 
 ## Ce que « avance » veut dire (`THPoint.comparer`)
-La meilleure série des 8 semaines contre la meilleure des 8 d'avant, corps compris, hors semaines allégées ; au premier point, contre ses deux premières semaines. Chaque fourchette de reps se lit contre elle-même, ou contre sa voisine (9 reps, puis 8) : un jour lourd ne se compare pas à un jour léger. Rien de comparable : l'exercice n'est pas compté. En sèche, tenir sa charge compte comme bon. À l'écran, « Avancent » et « Pas encore », jamais une cause.
+La meilleure série des 8 semaines contre la meilleure des 8 d'avant, corps compris, hors semaines allégées ; au premier point, contre ses deux premières semaines. Chaque fourchette de reps se lit contre elle-même, ou contre sa voisine (9 reps, puis 8) : un jour lourd ne se compare pas à un jour léger. « À plat » ne se lit que sur une fourchette encore faite dans les deux dernières semaines : passer de 15 reps à 8 plus lourd n'est pas un exercice qui n'avance pas. Une fourchette voisine ne se compare que si elle porte la meilleure série de toute la période. Rien de comparable : l'exercice n'est pas compté. En sèche, tenir sa charge compte comme bon. À l'écran, « Avancent » et « Pas encore », jamais une cause.
 
 ## Le changement proposé
 - Candidat : fait au moins 6 semaines sur 8, n'avance pas, pas reparti depuis, aucun essai du coach en cours sur lui (la série en plus va au bout d'abord), ni barre lourde, ni priorité, ni « Entretenir », ni gardé au point d'avant. Le plus longtemps à plat d'abord.

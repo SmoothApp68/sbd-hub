@@ -22,8 +22,18 @@
  {
   "nom": "p8-lourd-contre-leger",
   "fichier": "v2/js/point.js",
-  "ancien": "else if (!voisines) return null;",
+  "ancien": "if (!vive || vive.v < b.v - EPS || Math.abs(zoneDe(a.s) - zoneDe(vive.s)) > 1) return null;",
   "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-point-huit-semaines.test.js"
+  ]
+ },
+ {
+  "nom": "p8-fourchette-quittee",
+  "fichier": "v2/js/point.js",
+  "ancien": "slice(-SEMAINES_ENCORE_FAITES)",
+  "nouveau": "slice(0)",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-point-huit-semaines.test.js"

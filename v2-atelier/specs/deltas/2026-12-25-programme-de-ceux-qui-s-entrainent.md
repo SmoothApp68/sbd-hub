@@ -11,7 +11,8 @@ Avant : la première et la dernière séance d'un exercice, quelles qu'elles soi
 - `chargesDeTravailDe` écrit la zone DEMANDÉE ce jour-là (`zone` : celle de la consigne reçue ; jamais celle de la routine d'aujourd'hui, qui n'est pas datée) et `cherchee` pour une recherche restée sans charge.
 - Plusieurs zones demandées : une lecture par zone (`lecturesParZone`), une ligne par zone (« Développé couché, lourd »). Une séance sans zone dite rejoint celle de ses reps. Une zone vue une seule fois se tait si une
   autre se compare. Aucune zone demandée, ou une seule : une lecture, comme avant.
-- Le départ est la première charge tenue dans la zone (`departDuBloc`), jamais une recherche. Si la zone n'est atteinte qu'à la dernière séance, en progressant, on part de la première.
+- Le départ est la première charge tenue dans la zone (`departDuBloc`), jamais une recherche. Une recherche se reconnaît à la charge qui baisse ensuite : si la première charge
+  tenue est un progrès sur la première séance (80 × 8 puis 80 × 9), on part de la première.
 - Un bloc en montée se compare à la même zone du bloc d'avant. Le pari du bloc compte toujours des EXERCICES : un exercice a progressé si une de ses zones a progressé.
 
 ## 2. Deux changements d'exercice par bloc, pour de bon (I145)

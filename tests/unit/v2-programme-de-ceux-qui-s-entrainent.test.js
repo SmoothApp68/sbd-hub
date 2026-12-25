@@ -48,9 +48,10 @@ describe('la fin d’un bloc compare ce qui se compare', () => {
     expect(bilan([s('2026-11-02', 100, 2, lourd), s('2026-11-09', 90, 4, lourd), s('2026-11-26', 95, 4, lourd)]).exercices.developpe_couche_barre)
       .toMatchObject({ premiere: [90, 4], derniere: [95, 4] });
   });
-  test('des reps gagnées jusqu’à entrer dans la zone à la dernière séance : un progrès', () => {
-    const b = bilan([s('2026-11-02', 80, 8, hyper), s('2026-11-09', 80, 8, hyper), s('2026-11-26', 80, 9, hyper)]);
-    expect(b.exercices.developpe_couche_barre).toEqual({ premiere: [80, 8], derniere: [80, 9], change: true });
+  test.each([['à la dernière séance', [[80, 8], [80, 8], [80, 8], [80, 9]], hyper], ['dès la deuxième', [[80, 8], [80, 9], [80, 9], [80, 9]], hyper],
+    ['en montant la charge', [[77.5, 8], [80, 9], [80, 9]], hyper], ['en lourd', [[100, 2], [100, 3], [100, 3]], lourd]])('⚠️ la zone atteinte en progressant, %s : le progrès compte', (_, l, zone) => {
+    const b = bilan(l.map((x, i) => s('2026-11-' + ['02', '09', '16', '23'][i], x[0], x[1], zone)));
+    expect(b.exercices.developpe_couche_barre).toEqual({ premiere: l[0], derniere: l[l.length - 1], change: true });
     expect(M.progresDuBilan(b)).toBe(1);
   });
   test('une recherche restée sans charge ne se compare pas', () => {

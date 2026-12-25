@@ -11561,12 +11561,11 @@
     return cles.map(function (c) { return { zone: c, seances: l.filter(function (s) { return zoneDeLaLecture(s) === c; }) }; });
   }
   function zoneDeLaLecture(s) { return s.zone || (zoneDe(nombre(s.niveau)) || {}).cle || null; }
-  // Le départ : la première charge TENUE dans la zone demandée. Une séance où l'on cherche encore sa charge (« 100 kg × 2 » pour 3 à 5 reps) n'en est pas un. Rien de tenu, ou
-  // la zone atteinte à la seule dernière séance en gagnant des reps ou des kilos (« 80 kg × 8 » puis « 80 kg × 9 ») : la première séance, le progrès compte.
+  // Le départ : la première charge TENUE dans la zone demandée. Une séance où l'on cherche encore sa charge (« 100 kg × 2 » pour 3 à 5 reps) n'en est pas un. Ce qui fait
+  // une recherche, c'est la charge qui baisse ensuite : une zone atteinte en gagnant des reps ou des kilos (« 80 kg × 8 » puis « 80 kg × 9 ») part de la première séance, comme rien de tenu.
   function departDuBloc(l) {
-    var i = l.map(function (s) { var z = zoneParCle(s.zone); return !z || nombre(s.niveau) >= z.bas; }).indexOf(true), a = l[0], b = l[l.length - 1];
-    if (i === l.length - 1 && aProgresse([nombre(a.palier), nombre(a.niveau)], [nombre(b.palier), nombre(b.niveau)])) return l;
-    return i < 0 ? l : l.slice(i);
+    var i = l.map(function (s) { var z = zoneParCle(s.zone); return !z || nombre(s.niveau) >= z.bas; }).indexOf(true), paire = function (s) { return [nombre(s.palier), nombre(s.niveau)]; };
+    return i < 1 || aProgresse(paire(l[0]), paire(l[i])) ? l : l.slice(i);
   }
   // Les lectures d'un exercice du bilan : une par zone (`zones`), ou lui-même. Celles d'une zone vue une seule fois se taisent quand une autre se compare.
   function lecturesDuBilan(x) { return x.zones || [x]; }

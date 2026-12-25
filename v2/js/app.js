@@ -23860,7 +23860,7 @@
   // Le profil du serveur vient d'arriver (`chargerProfil`) : sa lecture est le second fait dont l'évaluation a besoin.
   function niveauSuitLeProfil() { niveauProfilLu = true; evaluerLeNiveau(); }
   // Le départ d'une séance ferme la carte, seulement si elle a été MONTRÉE (`vue`) : la place déjà prise par une autre carte, le niveau monté n'était dit nulle part.
-  function fermerLAnnonceDeNiveau() { var a = annonceDeNiveauPosee(); if (a && a.vue) poserAnnonceDeNiveau(null); }
+  function fermerLAnnonceDeNiveau() { var a = annonceDeNiveauPosee(); if (a && (a.vue || a.annulee)) poserAnnonceDeNiveau(null); }
   // Ce que la place de l'accueil montre du niveau, ou rien. « Annulé » se lit le temps de cette ouverture, puis rend la place.
   function niveauDeLAccueil() {
     var a = annonceDeNiveauPosee();
@@ -23882,7 +23882,7 @@
   // « Annuler » : ce que la carte a écrit s'enlève (la durée d'avant, ou la fin du coaching de débutant), le choix est daté (il prime six
   // mois) ; un fait remplace la carte.
   function annulerLeNiveau(a) {
-    poserAnnonceDeNiveau({ de: a.de, vers: a.vers, precoce: a.precoce, annulee: true });
+    poserAnnonceDeNiveau({ de: a.de, vers: a.vers, precoce: a.precoce, sortDuDebutant: a.sortDuDebutant, annulee: true });   // sans `sortDuDebutant`, `annonceDeNiveauPosee` l'oubliait : « annulé » ne se disait jamais
     rendreCoachDeLAccueil();
     poserProfil(Object.assign(a.precoce ? { debutant_fin: null } : { anciennete: a.de || null }, { anciennete_choisie_le: jourDuJour() }))
       .catch(function (e) { console.warn('Niveau : l’annulation est restée en attente :', texteErreur(e)); });

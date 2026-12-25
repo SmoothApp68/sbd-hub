@@ -302,6 +302,13 @@ describe('la place de l’accueil : rien de perdu, jamais deux cartes de suite',
     expect(ctx.niveauDeLAccueil()).toBeTruthy();
     ctx.fermerLAnnonceDeNiveau();
     expect(ctx.annonceDeNiveauPosee()).toBeNull();
+    // « Annuler » : la place dit « annulé » (l'annonce garde `sortDuDebutant`, sinon elle était oubliée), puis le départ de la séance la retire.
+    Object.assign(ctx, { rendreCoachDeLAccueil: () => {}, poserProfil: async () => {}, jourDuJour: () => '2027-01-04', Profil: { annonceDeNiveau: () => ({ annule: 'Annulé.' }) } });
+    vm.runInContext(extraire('annulerLeNiveau'), ctx);
+    ctx.annulerLeNiveau({ de: 'a', vers: 'b', sortDuDebutant: false });
+    expect(ctx.niveauDeLAccueil()).toEqual({ annulee: 'Annulé.' });
+    ctx.fermerLAnnonceDeNiveau();
+    expect(ctx.annonceDeNiveauPosee()).toBeNull();
   });
 });
 

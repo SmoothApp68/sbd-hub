@@ -8,6 +8,8 @@ Maquette « Ranger les nouveautés », petites retouches, validée le 24/12/2026
 - **Fil sans personne d'autre** : « Trouver des amis » sous la phrase, en plus de la loupe.
 - **Semaine vide** : rien sous les dates, jamais « 0 séance ». La liste dit déjà « Aucune séance cette semaine. »
 - **« Nouveau niveau »** : le départ d'une séance ne ferme que la carte qui a été montrée. Un niveau monté pendant que la place était prise se dit à l'ouverture suivante.
+- **« Annuler » un niveau** dit de nouveau « Je continue à te coacher… » à la place de la carte, jusqu'à la séance ou la prochaine ouverture : la phrase était
+  oubliée avant d'être montrée depuis le 23/12.
 - **Une réponse ferme la place pour la journée** : la fin de la synchronisation ne la rouvre plus ; un autre jour, un autre compte ou une nouvelle ouverture, si.
 - **Stockage du téléphone plein** : « Plus tard » sur un bilan est retenu par le profil.
 - Pas repris, sans effet durable : un bilan ouvert pendant les premières secondes peut être annoncé une fois ; une carte du coach peut laisser sa place au bilan

@@ -31,7 +31,7 @@ describe('M22 — Programme, sans aucune routine', () => {
   });
   test('avec une séance, l’écran d’avant', () => {
     expect(depart([{ id: 'a' }], null, false)).toBeNull();
-    expect(boutons(null, { surRetrouver: rien, surDepuisSeance: rien })).toEqual(['* Créer une routine', 'Retrouver mes séances qui reviennent',
+    expect(boutons(null, { surRetrouver: rien, surDepuisSeance: rien })).toEqual(['* Créer une routine', 'Retrouver tes séances qui reviennent',
       'En faire une depuis une séance passée', 'Ou commencer une séance libre']);
   });
 });

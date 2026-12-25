@@ -30674,6 +30674,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await jusqua(async () => { const l = await ligne171(); return !!l && l.titres === 'Échelles'; }, 9000);
     const b4 = await ligne171();
     ok('[SA171] b — la phase confirmée quitte la ligne (sa règle ne la montre plus) : reste 1 avis, « Échelles »', !!b4 && b4.titres === 'Échelles', JSON.stringify(b4));
+    // L'écran suit AVANT que la réponse soit gardée et envoyée : recharger entre les deux la perd, et la phase revient dès que le coach reparle.
+    await enBase(() => profil171().phase_confirmee_le !== AVEC_PHASE.phase_confirmee_le);
     // 25/12/2026 — « JUSTE UN CARNET » : le coach ne relit rien, et les échelles seules portent leur nom.
     const programme171 = () => page.evaluate(() => ({ nom: (document.querySelector('#avis-ligne .avis-nom') || {}).textContent,
       titres: (document.querySelector('#avis-ligne .avis-titres') || {}).textContent, relire: document.querySelectorAll('#liste-routines .rl-rangee').length }));
@@ -30701,7 +30703,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     });
     await aller('/saisie');
     await jusqua(async () => (await ligne171()) === null, 12000);   // l'appareil et la base de papier n'ont plus de séances d'échelles
-    ok('[SA171] b — sans avis, la ligne n’existe pas', (await ligne171()) === null && JSON.stringify(await ordre171()) === JSON.stringify(['parler-coach', 'liste-routines']), JSON.stringify(await ordre171()));
+    ok('[SA171] b — sans avis, la ligne n’existe pas', (await ligne171()) === null && JSON.stringify(await ordre171()) === JSON.stringify(['parler-coach', 'liste-routines']), JSON.stringify([await ordre171(), await ligne171()]));
     CATALOGUE.splice(catalogueAvant, CATALOGUE.length - catalogueAvant);
 
     // (c) UNE FIN DE CYCLE : le bloc a fini il y a longtemps ; la carte est en A, et reste dans la bibliothèque.

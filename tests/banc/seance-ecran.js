@@ -15950,6 +15950,13 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         charge_kg: 10, reps: 12, duree_s: null, distance_m: null, type_serie: 'travail', rang: r, groupe_superset: null, validee_a: debut,
         rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: debut, modifie_a: null }));
     }
+    // 25/12/2026 — la version à l'haltère, déjà faite dans l'année : le coach ne propose d'office que ce qu'on a fait, ou ce qu'il programme.
+    const avant266 = il(20, 10).toISOString(), idAvant = '00000000-0000-4000-8266-000000000020';
+    base.sessions.push({ id: idAvant, user_id: 'u-banc', titre: 'Var U266', debut: avant266, fin: il(20, 11).toISOString(),
+      statut: 'terminee', note: null, salle: null, salle_norme: null, routine_id: null, source: 'app', created_at: avant266 });
+    base.sets.push({ id: 'v266-20-a1', session_id: idAvant, user_id: 'u-banc', exercise_slug: 'var-lat-haltere-u266',
+      charge_kg: 8, reps: 12, duree_s: null, distance_m: null, type_serie: 'travail', rang: 1, groupe_superset: null, validee_a: avant266,
+      rpe: null, ressenti: null, repos_s: null, note: null, source: 'app', created_at: avant266, modifie_a: null });
     const ID_R = '00000000-0000-4000-8266-0000000000a1', ID_B = '00000000-0000-4000-8266-0000000000b1';
     ROUTINES.push({ id: ID_R, nom: 'Var U266', note: null, archivee_a: null, rang: null, dossier: 'Var U266',
       created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
@@ -17632,7 +17639,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         JSON.stringify(fp.coches) === '["marge"]' && fp.aide === false &&
         JSON.stringify(fp.sous) === JSON.stringify([
           ['moins', 'Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.'],
-          ['varie', 'Quand ta routine dépasse ta durée visée, je te le montre à côté de « J’ai peu de temps ».']]), JSON.stringify(fp));
+          ['varie', 'Quand ta routine dépasse ta durée visée, sa durée change de couleur dans Programme.']]), JSON.stringify(fp));
     await cliquerFeuille('.feuille-menu button[data-cle="varie"]', 1500);
     ok('[Q60] P — le choix écrit `temps_reponse` ; la ligne le dit',
       profilBase().temps_reponse === 'varie' && (await ligneP('Ton temps')).valeur === 'Ça varie beaucoup', JSON.stringify([profilBase().temps_reponse, await ligneP('Ton temps')]));

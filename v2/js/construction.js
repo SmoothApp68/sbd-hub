@@ -466,6 +466,19 @@
   function nommerLesZones(cles) {
     return racine.THModele.enumerer(cles.map(function (c) { return racine.THSemaine.ZONES.filter(function (z) { return z.cle === c; })[0].libelle.toLowerCase(); }));
   }
+  // 25/12/2026 — LE PROGRAMME REPARTI DE SES SÉANCES : une priorité qui n'y ajoute rien se dit aussi, avec sa cause (`Generateur.completer(...).priorites`). Une phrase par cause.
+  var CAUSES_AVEC_HISTORIQUE = {
+    seche: 'en sèche, je garde toutes tes séries, je n\u2019en ajoute pas.',
+    absente: 'tes séances n\u2019en travaillent pas assez régulièrement pour que je sache combien de séries ajouter, alors je n\u2019ajoute rien.',
+    haut: 'tu fais déjà autant de séries que dans tes plus grosses semaines, je n\u2019en ajoute pas.',
+    place: 'je pars de tes séances et je n\u2019ai pas trouvé de place pour une série de plus.'
+  };
+  function phrasesDesPrioritesAvecHistorique(priorites) {
+    return Object.keys(CAUSES_AVEC_HISTORIQUE).map(function (cause) {
+      var zones = liste(priorites).filter(function (x) { return x.cause === cause; }).map(function (x) { return x.zone; });
+      return zones.length ? 'Priorité ' + nommerLesZones(zones) + ' : ' + CAUSES_AVEC_HISTORIQUE[cause] : null;
+    }).filter(Boolean);
+  }
   function phraseDesPriorites(faits) {
     var p = faits && faits.priorites, coupees = (p && p.coupees) || [], nommer = nommerLesZones;
     var enSeche = (p ? p.manques : []).filter(function (x) { return x.cause === 'seche'; }), manques = (p ? p.manques : []).filter(function (x) { return x.cause !== 'seche'; });
@@ -657,7 +670,7 @@
     raccourcirLeProgramme: raccourcirLeProgramme,
     raccourcirEtFondre: raccourcirEtFondre,
     construireLeProgramme: construireLeProgramme,
-    comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, remedesAEssayer: remedesAEssayer, dureesAEssayer: dureesAEssayer, phraseDesPriorites: phraseDesPriorites, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
+    comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, remedesAEssayer: remedesAEssayer, dureesAEssayer: dureesAEssayer, phraseDesPriorites: phraseDesPriorites, phrasesDesPrioritesAvecHistorique: phrasesDesPrioritesAvecHistorique, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
     volumeDe: volumeDe,
     valider: valider
   };

@@ -2011,7 +2011,8 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'jourDeParis', lecteurs: ['faits.js', 'social.js'],
     raison: 'DAT-3 : la base compte la semaine et le mois d’une guilde à Paris ; mes nombres publiés et les jours restants du défi suivent le même calendrier.' },
   { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js'],
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'generateur.js'],
+    raisonsDesLecteurs: { 'generateur.js': '25/12/2026 : la fenêtre de 28 jours d’avant, pour les changements d’exercice du débutant' },
     raison: 'la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
       'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },
   { notion: 'le numéro d’un jour civil (la différence de deux numéros compte les jours du calendrier)', pr: '124-U2',
@@ -2684,7 +2685,7 @@ const NOTIONS = [
     module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['seance-proposee.js', 'annee-film.js', 'generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
-      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'habitudesDuProgramme', 'programmeRefaitDeLaCarte'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
+      'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'habitudesDuProgramme'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
     interditAilleurs: {
       motif: /\b(?:objectif|obj|objectifDe\([^()]*\))\s*[!=]==?\s*'(?:force|muscle|les_deux|forme|calisthenie)'|\[\s*'(?:force|muscle|les_deux|forme|calisthenie)'\s*,\s*'(?:force|muscle|les_deux|forme|calisthenie)'/,
       raison: 'un but comparé à la main : lire `Modele.specialiteDe(objectif)` (la fiche de spécialité)',

@@ -1863,11 +1863,17 @@
   // 23/12/2026 — LE NOMBRE CHOISI quand l'historique n'a pas ce nombre de séances types (MOTEUR, delta du même jour). `choisi` : le nombre de l'écran des jours ;
   // `deduites` : les noms de ses séances qui reviennent ; `montrees` : ceux de l'aperçu ; `garder` : la personne garde les siennes. Rend la phrase et le bouton
   // qui change d'avis (`bouton` : libellé, `null` sans choix à faire), ou `null` quand le compte y est.
-  function nombreDeSeances(choisi, deduites, montrees, garder) {
+  // `nouveauBut` (25/12/2026) : son but a changé depuis ses séances ; la phrase le dit, et le même bouton change d'avis.
+  function nombreDeSeances(choisi, deduites, montrees, garder, nouveauBut) {
     var d = liste(deduites), m = liste(montrees), n = d.length;
-    if (!choisi || !n) return null;
+    if ((!choisi && !nouveauBut) || !n) return null;
     var seances = function (k) { return k + (k > 1 ? ' séances' : ' séance'); };
     var siennes = n > 1 ? 'mes ' + n + ' séances' : 'ma séance';
+    if (nouveauBut) {
+      return garder
+        ? { phrase: 'Tu gardes ' + (n > 1 ? 'tes ' + n + ' séances' : 'ta séance') + '. ' + (n > 1 ? 'Elles datent' : 'Elle date') + ' d\u2019avant ton nouveau but.', bouton: 'Construire pour mon nouveau but' }
+        : { phrase: 'Ton but a changé : je construis ' + seances(m.length) + ' pour lui, au lieu de repartir des tiennes.', bouton: 'Garder ' + siennes };
+    }
     if (n < choisi) {
       return garder
         ? { phrase: 'Tu gardes ' + (n > 1 ? 'tes ' + n + ' séances' : 'ta séance') + ', pas les ' + choisi + ' que tu avais choisies.', bouton: 'Construire ' + seances(choisi) }
@@ -1879,6 +1885,25 @@
     if (m.length > choisi) phrase = 'Tu as choisi ' + seances(choisi) + ', mais ' + m.length + ' reviennent chaque semaine chez toi : je les garde toutes.';
     else if (laissees.length) phrase = 'Tu as choisi ' + seances(choisi) + ' : je laisse de côté ' + citees + '.';
     return phrase ? { phrase: phrase, bouton: null } : null;
+  }
+
+  // 25/12/2026 — LE NOMBRE QUE JE NE SAIS PAS CONSTRUIRE : le Profil accepte de 1 à 14 séances, le programme de `JOURS_MIN` à `JOURS_MAX`. L'écart se dit. `declare` : le nombre du Profil ;
+  // `montrees` : le nombre de séances de l'aperçu ; `siennes` : elles viennent de son historique. `null` : rien à dire.
+  function phraseDuNombreHorsBornes(declare, montrees, siennes) {
+    var n = Number(declare);
+    if (!(n >= 1) || (n >= JOURS_MIN && n <= JOURS_MAX) || n === montrees) return null;
+    var seances = function (k) { return k + (k > 1 ? ' séances' : ' séance'); };
+    return 'Tu as choisi ' + seances(n) + ' par semaine, ' + (siennes ? 'mais ' + (montrees > 1 ? seances(montrees) + ' reviennent' : 'une seule revient') + ' chez toi : je pars de là.'
+      : 'et je construis de ' + JOURS_MIN + ' à ' + JOURS_MAX + ' : voici ' + seances(montrees) + (n < montrees ? ', à faire à tour de rôle.' : '.'));
+  }
+  // 25/12/2026 — UN BUT DE FORCE SANS BARRE À DISQUES : le programme n'a ni squat, ni couché, ni soulevé à la barre, et l'aperçu le dit. Lu sur la fiche du but (les familles de force), le
+  // matériel (`faisable`) et le programme montré ; `null` dès qu'une de ces barres est possible ou présente.
+  function phraseSansBarreADisques(catalogue, entree, routines) {
+    var p = entree || {}, ok = faisable(catalogue, p.materiel, p.faits || {}, p.barre_traction);
+    if (specialite(p.objectif).programme.gabarit !== 'familles') return null;
+    var barres = Object.keys(catalogue || {}).filter(function (s) { return estBarreLourde(s, catalogue); });
+    if (!barres.length || barres.some(ok) || liste(routines).some(function (rt) { return liste(rt.exercices).some(function (l) { return contient(barres, l.exercise_slug); }); })) return null;
+    return 'Sans barre à disques, pas de squat, de développé couché ni de soulevé de terre à la barre : je construis avec le matériel que tu as.';
   }
 
   function completer(entree) {
@@ -2037,9 +2062,18 @@
     }
 
     var vf = volumeSemaine(), tpf = tiragePoussee();
+    // 25/12/2026 — ce qu'une zone en priorité N'A PAS reçu, avec sa cause : `seche` (elle protège, elle n'ajoute pas), `absente` (aucun de ses muscles n'a d'habitude lisible, donc pas de cible),
+    // `haut` (déjà à son plus haut volume), `place` (rien ne tenait). Une zone que la personne a elle-même refusée ici (« Retirer ») n'y est pas : elle le sait.
+    var prioritesSansAjout = Semaine.ZONES.filter(function (z) {
+      return contient(prio, z.cle) && !z.muscles.some(function (m) { return contient(refusMuscles, m) || journal.some(function (j) { return j.muscle === m; }); });
+    }).map(function (z) {
+      var vises = z.muscles.filter(function (m) { return possede(cible, m); });
+      return { zone: z.cle, cause: seche ? 'seche' : !vises.length ? 'absente' : vises.every(function (m) { return vf[m] >= cible[m] - ECART; }) ? 'haut' : 'place' };
+    });
     return {
       routines: rs.map(function (r) { return { nom: r.nom, exercices: r.exercices }; }),
       journal: journal,
+      priorites: prioritesSansAjout,
       // Un muscle retiré n'a pas de cible : il n'y est pas (66D).
       sous_habitude: MUSCLES.filter(function (m) { return possede(cible, m) && vf[m] < cible[m] - ECART; }),
       tirage: tpf.tirage,
@@ -2353,7 +2387,7 @@
   function materielDit(fiche) { return racine.THProfil.equipementDit(fiche && fiche.equipement); }
 
   // `e` : `{ bloc, jour, routines: [{ id, exercices: [{ exercise_slug }] }], catalogue, profil, faits: { slug: { semaines, derniereHausse,
-  // faitDans12Mois } }, reponses (`cartes_semaine.variation`), carnet }`.
+  // faitDans12Mois } }, reponses (`cartes_semaine.variation`), petits (`cartes_semaine.petits_exercices`), carnet }`.
   // Pour le débutant : le matériel de la variante est le rang SUIVANT de l'échelle (jamais de côté, jamais deux marches), et ce n'est pas
   // une poussée sur le pectoral aux haltères (les installer seul, couché, est le risque ; la machine protégeait l'échec).
   // Une marche de plus : le matériel d'un cran au-dessus, OU la première marche d'une échelle de figures quand l'exercice n'en est pas
@@ -2384,6 +2418,31 @@
     return Object.keys(MOTIFS).some(function (m) { return contient(MOTIFS[m], slug); });
   }
 
+  // 25/12/2026 (specs/deltas/2026-12-25-programme-de-ceux-qui-s-entrainent.md) — CE QUE LE COACH PEUT METTRE D'OFFICE à la place d'un exercice : un exercice que la personne a fait dans les 12 mois ou que le
+  // coach met dans ses programmes (ses listes, ou une marche de ses échelles), jamais un exercice qu'elle vient de quitter (sinon la carte la ramène d'un bloc à l'autre). « Remplacer », qu'elle ouvre elle-même, montre toujours tout.
+  // `reponses` : `cartes_semaine.variation` ; `petits` : `cartes_semaine.petits_exercices`.
+  function exercicesQuittes(reponses, petits) {
+    var quittes = {};
+    Object.keys(reponses || {}).forEach(function (w) {
+      Object.keys(reponses[w] || {}).forEach(function (slug) { if (reponses[w][slug] === 'changer') quittes[slug] = true; });
+    });
+    Object.keys(petits || {}).forEach(function (w) { liste(petits[w]).forEach(function (slug) { quittes[slug] = true; }); });
+    return quittes;
+  }
+  function proposableDOffice(cat, v, faits, quittes) {
+    return !possede(quittes, v) && (!!(faits && faits[v] && faits[v].faitDans12Mois) || estAuProgrammeDuCoach(v) || racine.THModele.rangDeLEchelle(ficheDu(cat, v)) !== null);
+  }
+  // Ce qui est déjà joué dans ce bloc (ou cette fenêtre) : les places prises et les muscles servis. Une réponse compte, « Garder » comprise ; sinon chaque réponse ouvre une carte de plus. Le débutant
+  // garde aussi ses changements de la fenêtre d'avant : les 28 jours sont fixes, deux marches la veille et deux le lendemain en feraient quatre d'un coup.
+  // Les petits exercices changés à la fin du bloc d'avant sont rangés sous CE bloc : ils entrent dans le nouveau, ils y prennent leurs places.
+  function dejaJouees(e, fenetre, debutant) {
+    var toutes = e.reponses || {}, ici = Object.keys(toutes[fenetre] || {}), avant = debutant ? toutes[fenetreDuDebutant(racine.THMoteur.ajouterJours(e.jour, -VARIATION_DEBUTANT_JOURS))] || {} : {};
+    var slugs = ici.concat(Object.keys(avant).filter(function (s) { return avant[s] === 'changer' && ici.indexOf(s) < 0; })), muscles = {};
+    liste((e.petits || {})[e.bloc && e.bloc.precedent]).forEach(function (s) { if (slugs.indexOf(s) < 0) slugs.push(s); });
+    slugs.forEach(function (s) { var m = liste((ficheDu(e.catalogue || {}, s) || {}).muscles_primaires)[0]; if (m) muscles[m] = true; });
+    return { places: Math.max(0, VARIATION_PAR_BLOC - slugs.length), muscles: muscles };
+  }
+
   function variationsDuBloc(e) {
     var Modele = racine.THModele, Profil = racine.THProfil, Moteur = racine.THMoteur;
     var x = e || {}, cat = x.catalogue || {}, profil = x.profil || {}, bloc = x.bloc, faits = x.faits || {};
@@ -2396,6 +2455,8 @@
     }
     var fenetre = debutant ? fenetreDuDebutant(x.jour) : bloc.id;
     var reponses = x.reponses && x.reponses[fenetre] ? x.reponses[fenetre] : {};
+    var jouees = dejaJouees(x, fenetre, debutant), quittes = exercicesQuittes(x.reponses, x.petits);
+    if (!jouees.places) return [];
     var priorites = Profil.prioritesDe(profil);
     var ecartes = Profil.ecartesDe(profil), permis = faisable(cat, profil.materiel, {}, Profil.barreTractionDe(profil));
     var dansLeDossier = {}, uniques = [];
@@ -2418,12 +2479,12 @@
       if (possede(reponses, slug)) return;
       if (debutant && refusDeLaMarche(x.reponses, slug) >= VARIATION_REFUS_SILENCE) return;
       var muscle = liste(f.muscles_primaires)[0];
-      if (!muscle) return;
+      if (!muscle || possede(jouees.muscles, muscle)) return;
       // La variante : un frère d'un AUTRE matériel, sinon un cousin ; même mesure, faisable, hors du dossier.
       var admis = function (v) {
         var g = ficheDu(cat, v) || {};
         if (debutant && !marcheDePlus(f, g, contient(Modele.freresDe(cat, slug), v))) return false;
-        return g.mesure === f.mesure && !g.habilete && permis(v) && !contient(ecartes, v) && !possede(dansLeDossier, v);
+        return g.mesure === f.mesure && !g.habilete && permis(v) && !contient(ecartes, v) && !possede(dansLeDossier, v) && proposableDOffice(cat, v, faits, quittes);
       };
       var freres = Modele.freresDe(cat, slug).filter(function (v) { return (ficheDu(cat, v) || {}).equipement !== f.equipement && admis(v); });
       var vers = premierRemplacant(cat, slug, profil, faits, freres.length ? freres : Modele.cousinsDe(cat, slug).filter(admis));
@@ -2434,7 +2495,7 @@
     candidats.sort(function (a, b) { return b.semaines - a.semaines || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0); });
     var pris = {}, sortie = [];
     candidats.forEach(function (c) {
-      if (sortie.length >= VARIATION_PAR_BLOC || possede(pris, c.muscle)) return;
+      if (sortie.length >= jouees.places || possede(pris, c.muscle)) return;
       pris[c.muscle] = true;
       var f = ficheDu(cat, c.slug) || {}, v = ficheDu(cat, c.vers) || {};
       var base = Modele.nomCourt(f.nom), baseV = Modele.nomCourt(v.nom);
@@ -2467,7 +2528,7 @@
   // ══ CHANGER DES PETITS EXERCICES (23/12/2026, T02 Q29, maquette validée ; delta 2026-12-23-changer-des-petits-exercices) ══
   // À la fin d'un bloc, la personne échange les isolations dont elle a envie : rien n'est coché, rien ne s'impose. Baz-Valle 2019 : varier ne
   // change pas le muscle et entretient l'envie. « La moitié au plus » et « une fois par bloc » sont des conventions de l'app (garder des repères).
-  // Pur. `e` : `{ bloc, routines: [{ id, exercices }], catalogue, profil, faits (comme `variationsDuBloc`), refus (paires séparées), deja }`.
+  // Pur. `e` : `{ bloc, routines: [{ id, exercices }], catalogue, profil, faits (comme `variationsDuBloc`), refus (paires séparées), reponses et petits (ce que la personne a quitté), deja }`.
   // Rend `null` quand il n'y a rien à changer (le lien ne s'affiche pas), sinon `{ exercices: [{ slug, vers, nom, versNom, routines }], max }` et ses mots.
   function memesMuscles(f, g) {
     return liste(f.muscles_primaires).slice().sort().join() === liste(g.muscles_primaires).slice().sort().join();
@@ -2477,7 +2538,7 @@
     var x = e || {}, cat = x.catalogue || {}, profil = x.profil || {}, bloc = x.bloc, faits = x.faits || {}, rts = liste(x.routines);
     if (!bloc || x.deja || Profil.estDebutant(profil)) return null;
     var priorites = Profil.prioritesDe(profil), ecartes = Profil.ecartesDe(profil);
-    var permis = faisable(cat, profil.materiel, {}, Profil.barreTractionDe(profil)), separation = separationsDesPaires(cat, x.refus);
+    var permis = faisable(cat, profil.materiel, {}, Profil.barreTractionDe(profil)), separation = separationsDesPaires(cat, x.refus), quittes = exercicesQuittes(x.reponses, x.petits);
     var isolation = function (f) {
       return Moteur.estIsolation({ prim: liste(f.muscles_primaires), sec: liste(f.muscles_secondaires), stab: liste(f.muscles_stabilisateurs) });
     };
@@ -2517,7 +2578,7 @@
       var voisins = Modele.freresDe(cat, slug).concat(Modele.cousinsDe(cat, slug));
       var vers = premierRemplacant(cat, slug, profil, faits, voisins.filter(function (v) {
         var g = ficheDu(cat, v) || {};
-        return ((faits[v] && faits[v].faitDans12Mois) || estAuProgrammeDuCoach(v)) && g.mesure === f.mesure && !g.habilete && isolation(g) && memesMuscles(f, g) && permis(v) && !contient(ecartes, v) &&
+        return proposableDOffice(cat, v, faits, quittes) && g.mesure === f.mesure && !g.habilete && isolation(g) && memesMuscles(f, g) && permis(v) && !contient(ecartes, v) &&
           !possede(ou, v) && !possede(pris, v) && gardeSaPlace(slug, v);
       }));
       if (!vers) return;
@@ -2535,7 +2596,7 @@
     return n + (n > 1 ? ' changements' : ' changement') + ' sur ' + max + (max > 1 ? ' possibles.' : ' possible.');
   }
 
-  // I145 — jamais une barre lourde, un exercice du bloc ou une priorité ; au plus un par muscle et `VARIATION_PAR_BLOC` au total ; la
+  // I145 — jamais une barre lourde, un exercice du bloc ou une priorité ; au plus un par muscle et `VARIATION_PAR_BLOC` au total, ceux déjà répondus compris ; la
   // variante est un frère ou un cousin, de même mesure, faisable, hors du dossier ; aucune carte après la 1re semaine du bloc.
   // I146 — aucune carte pour un exercice déjà répondu dans CE bloc, aucune en carnet ni pour un débutant. Rend les fautes.
   function verifierVariations(entree, sortie) {
@@ -2548,7 +2609,8 @@
     var priorites = Profil.prioritesDe(profil), muscles = {};
     var debutant = Profil.estDebutant(profil), fenetre = debutant ? fenetreDuDebutant(x.jour) : (bloc && bloc.id);
     var reponses = fenetre && x.reponses && x.reponses[fenetre] ? x.reponses[fenetre] : {};
-    if (vs.length > VARIATION_PAR_BLOC) fautes.push('I145 plus de ' + VARIATION_PAR_BLOC + ' variations dans un bloc');
+    var jouees = dejaJouees(x, fenetre, debutant), quittes = exercicesQuittes(x.reponses, x.petits);
+    if (vs.length > jouees.places) fautes.push('I145 plus de ' + VARIATION_PAR_BLOC + ' variations dans un bloc, réponses comprises');
     if (bloc && !debutant) {
       var k = Moteur.semaineDuBloc(bloc, x.jour);
       if (k === null || k > 1) fautes.push('I145 une variation hors de la 1re semaine du bloc');
@@ -2559,7 +2621,7 @@
       if (estBarreLourde(v.slug, cat)) fautes.push('I145 ' + nom + ' : une barre lourde');
       if (bloc && contient(liste(bloc.exercices), v.slug)) fautes.push('I145 ' + nom + ' : un exercice du bloc');
       if (contient(priorites, v.slug)) fautes.push('I145 ' + nom + ' : une priorité');
-      if (possede(muscles, v.muscle)) fautes.push('I145 ' + nom + ' : deux variations pour ' + v.muscle);
+      if (possede(muscles, v.muscle) || possede(jouees.muscles, v.muscle)) fautes.push('I145 ' + nom + ' : deux variations pour ' + v.muscle);
       muscles[v.muscle] = true;
       var f = ficheDu(cat, v.slug) || {}, g = ficheDu(cat, v.vers) || {};
       if (!contient(Modele.freresDe(cat, v.slug), v.vers) && !contient(Modele.cousinsDe(cat, v.slug), v.vers)) fautes.push('I145 ' + nom + ' : ni un frère ni un cousin');
@@ -2567,6 +2629,7 @@
       if (debutant && !marcheDePlus(f, g, contient(Modele.freresDe(cat, v.slug), v.vers))) fautes.push('I146 ' + nom + ' : pas une marche de plus pour un débutant');
       if (!permis(v.vers)) fautes.push('I145 ' + nom + ' : hors de Ma salle');
       if (possede(dossier, v.vers)) fautes.push('I145 ' + nom + ' : déjà dans le dossier');
+      if (!proposableDOffice(cat, v.vers, x.faits, quittes)) fautes.push('I145 ' + nom + ' : un exercice quitté, ou hors des programmes du coach et jamais fait');
       if (possede(reponses, v.slug)) fautes.push('I146 ' + nom + ' : déjà répondu dans ce bloc');
     });
     return fautes;
@@ -3178,7 +3241,7 @@
     ECART: ECART,
     SERIES_MAX: SERIES_MAX,
     MARGE_SEANCE: MARGE_SEANCE,
-    completer: completer, nombreDeSeances: nombreDeSeances,
+    completer: completer, nombreDeSeances: nombreDeSeances, phraseDuNombreHorsBornes: phraseDuNombreHorsBornes, phraseSansBarreADisques: phraseSansBarreADisques,
     verifierComplement: verifierComplement,
     // 66D — la fin : l'ordre, les supersets, l'aperçu (QUESTIONNAIRE-COACH-V2 §5 quater.4-5)
     ranger: ranger,

@@ -935,7 +935,7 @@
   }
   function petitsDuDossier(dossier, bloc, jour) {
     return Generateur.petitsExercicesAChanger({ bloc: bloc, routines: routinesPourChanger(dossier), catalogue: catalogueIndexe(), profil: profil || {},
-      faits: faitsDans12Mois(corpus(), jour), refus: Profil.refusDesSupersets(profil), deja: !!petitsChanges()[bloc.id] });
+      faits: faitsDans12Mois(corpus(), jour), refus: Profil.refusDesSupersets(profil), reponses: variationsRepondues(), petits: petitsChanges(), deja: !!petitsChanges()[bloc.id] });
   }
   function ouvrirPetitsExercices(dossier) {
     var pr = programmeDuDossier(dossier), petits = pr && pr.fin && pr.fin.petits;
@@ -975,7 +975,7 @@
       });
     });
     var entree = { bloc: bloc, jour: jour, routines: rts, catalogue: catalogueIndexe(), profil: profil || {}, faits: fs,
-                   reponses: variationsRepondues(), carnet: false };
+                   reponses: variationsRepondues(), petits: petitsChanges(), carnet: false };
     return { variations: Generateur.variationsDuBloc(entree), entree: entree };
   }
   // Les réponses de la personne (`profiles.cartes_semaine.variation[bloc][exercice]` : 'changer' ou 'garder').
@@ -1075,9 +1075,11 @@
       if (!prec) { manque = true; break; }
       cur = prec;
     }
-    var T = reponsesDesCartes().test;
+    var T = reponsesDesCartes().test, lu = Moteur.blocsLusPourLaDecharge([b], profil)[0], fini = Moteur.blocTermine(b, jourDuJour());
+    var allegee = lu.decharge === true || semainePrecedenteAllegee(jourDuJour());
     return Moteur.testProposable({ programme: true, phasesFaites: n, maillonManquant: manque, barresTestables: nombreDeBarresTestablesLe(jourDuJour()),
-                                   allegeeTerminee: b.decharge === true && Moteur.blocTermine(b, jourDuJour()), deja: !!(T && T.bloc === b.id) });
+                                   // 25/12/2026 — la décharge telle que la personne l'a choisie : « Continuer » n'est pas une décharge faite ; une semaine allégée à la main en est une.
+                                   allegeeTerminee: b.decharge === true && allegee && fini, dechargePassee: b.decharge === true && !allegee && fini, deja: !!(T && T.bloc === b.id) });
   }
 
   // 118 (audit du 16/10, 03 #5) — les dossiers qui portent un bloc en cours, dans l'ordre des blocs : la
@@ -2442,8 +2444,8 @@
   function programmeRefaitDeLaCarte() {
     if (etatRoutines.code !== 'ok' || !local.exercices.length) return null;
     var entree = entreeDuProgramme();
-    var historique = Modele.specialiteDe(entree.objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
-    if (!historique) {
+    var historique = habitudesDuProgramme(entree.objectif);
+    if (construitDuNeuf(historique, profil && profil.seances_par_semaine, false, butPlusRecentQueLeProgramme())) {
       return Construction.construireLeProgramme(catalogueIndexe(), entree, ctxDeConstruction())
         .filter(function (rt) { return rt.exercices.length; });
     }
@@ -13712,13 +13714,15 @@
     var prop = proposerSemaineDeTestHorsProgramme();
     return prop.propose ? { libelle: 'Semaine de mesure', valeur: 'Proposée', surChoix: function () { ouvrirSemaineDeTest(); } } : null;
   }
+  // La semaine précédente allégée : une allégée acceptée ou une décharge de bloc, finie dans les 8 derniers jours ; une seule séance ajustée à la forme du jour n'en est pas une.
+  function semainePrecedenteAllegee(jour) {
+    return periodesAllegees().some(function (p) { return p.debut < p.fin && p.fin < jour && p.fin >= Moteur.ajouterJours(jour, -8); });
+  }
   function proposerSemaineDeTestHorsProgramme() {
     var jour = jourDuJour();
     var debuts = (local.seances || []).map(function (s) { return s && s.debut ? Moteur.jourCivil(s.debut) : null; }).filter(Boolean).sort();
     var semaines = debuts.length ? Math.floor((Date.parse(jour + 'T12:00:00Z') - Date.parse(debuts[0] + 'T12:00:00Z')) / (7 * 86400000)) : 0;
-    // la semaine précédente allégée (une allégée acceptée ou une décharge de bloc, finie dans les 8 derniers jours) ; la prochaine décharge
-    var allegees = periodesAllegees();
-    var precedente = allegees.some(function (p) { return p.fin < jour && p.fin >= Moteur.ajouterJours(jour, -8); });
+    var allegees = periodesAllegees();   // la prochaine décharge
     var jours = null;
     allegees.forEach(function (p) {
       if (p.debut < jour) return;
@@ -13726,7 +13730,7 @@
       if (jours === null || n < jours) jours = n;
     });
     var T = testDesCartes();
-    return Moteur.testProposable({ programme: false, semainesEntrainement: semaines, semainePrecedenteAllegee: precedente, barresTestables: nombreDeBarresTestablesLe(jour),
+    return Moteur.testProposable({ programme: false, semainesEntrainement: semaines, semainePrecedenteAllegee: semainePrecedenteAllegee(jour), barresTestables: nombreDeBarresTestablesLe(jour),
                                    dechargeDansJours: jours, deja: !!T && T.fin >= jour });
   }
   // `dossier` : la feuille ouverte depuis la carte de fin de phase (la semaine est déjà proposée) ; sinon depuis le Profil.
@@ -21828,7 +21832,15 @@
   function habitudesDuProgramme(objectif) {
     return local.exercices.length && Modele.specialiteDe(objectif).programme.gabarit !== 'calisthenie' ? aUnHistorique() : null;
   }
-  function construitDuNeuf(h, choisi, garder) { return !h || (!garder && Questionnaire.joursValides(choisi) && h.deduit.length < choisi); }
+  function construitDuNeuf(h, choisi, garder, nouveauBut) { return !h || (!garder && (nouveauBut || (Questionnaire.joursValides(choisi) && h.deduit.length < choisi))); }
+  // 25/12/2026 — SES SÉANCES DATENT D'UN AUTRE BUT : le but a changé après le dernier programme construit, et il y a moins longtemps que la fenêtre où l'on lit ses séances (au-delà, elles ont
+  // toutes été faites pour ce but). Un premier but, répondu avant tout programme, n'est pas un changement. La feuille du but, elle, le sait au moment du geste (`refaireMonProgramme(true)`).
+  function butPlusRecentQueLeProgramme() {
+    var p = profil || {}, change = Date.parse(p.objectif_depuis || ''), construit = Date.parse(p.programme_construit_le || '');
+    if (!(change > construit)) return false;
+    var fenetre = faits.datesDeLaFenetre(corpus());
+    return !!fenetre && Periode.jourISO(new Date(change)) > fenetre.debut;
+  }
 
   // La durée visée du programme (MOTEUR §9.18, G8) : `null`, rien à tenir.
   function cibleDuProgrammeConstruit() {
@@ -21936,6 +21948,7 @@
     h.habillees = habillees;   // avant les supersets et le raccourci : `remedeDuProgramme` les réassemble pour une autre durée
     var fini = finirLAssemblage(c, cibleDuProgrammeConstruit());
     var faitesNoms = c.routines.filter(function (rt, i) { return c.faites[i]; }).map(function (rt) { return rt.nom; });
+    c.prioritesSansAjout = compl.priorites;
     c.supersetsJournal = fini.journal;   // 23/12/2026 : le bloc « Enchaîner des exercices » le lit (`Generateur.lignesDesSupersets`)
     c.routines = fini.routines;
     c.faites = c.routines.map(function (rt) { return faitesNoms.indexOf(rt.nom) >= 0; });
@@ -22128,8 +22141,14 @@
       // Lot 5, n° 5 : sans historique, la phrase du récapitulatif (une seule source) ; avec, la sienne. « Touche un exercice… » reste, en dessous.
       .concat(h ? ['Je te propose tes charges à chaque séance. Touche un exercice pour le changer.']
                 : [Questionnaire.phraseDeLaPremiereSeance(!!c.nombre), 'Touche un exercice pour le changer.']);
-    var nombre = c.nombre ? Generateur.nombreDeSeances(c.nombre.choisi, c.nombre.deduites, c.routines.map(function (rt) { return rt.nom; }), c.nombre.garder) : null;
+    var nombre = c.nombre ? Generateur.nombreDeSeances(c.nombre.choisi, c.nombre.deduites, c.routines.map(function (rt) { return rt.nom; }), c.nombre.garder, c.nombre.but) : null;
     if (nombre) voix.push(nombre.phrase);
+    // 25/12/2026 — ce que la personne a demandé et n'a pas : le nombre de séances hors de ce que le programme sait construire, la barre, sa priorité.
+    var horsBornes = Generateur.phraseDuNombreHorsBornes(profil && profil.seances_par_semaine, c.routines.length, !!h);
+    if (horsBornes) voix.push(horsBornes);
+    var sansBarre = Generateur.phraseSansBarreADisques(index, c.entree, c.routines);
+    if (sansBarre) voix.push(sansBarre);
+    if (h) Construction.phrasesDesPrioritesAvecHistorique(c.prioritesSansAjout).forEach(function (t) { voix.push(t); });
     if (phrases.barreFixe) voix.push(phrases.barreFixe);
     // 195 — sans barre de traction, le coach le dit (calisthénie) : « Pour progresser en tirage, il te faut une barre ou des anneaux. »
     Generateur.avertissementsCalisthenie(c.entree, catalogueIndexe(), c.routines).forEach(function (t) { voix.push(t); });
@@ -22522,7 +22541,8 @@
   // 66D (G1) : avec un historique (`aUnHistorique`), le programme déduit complété (`assemblerLeProgramme`) ; sans, le
   // gabarit. « Refaire mon programme » passe par ici : le même choix.
   // `bascule` (`{ garder }`) : « Garder mes séances » / « Construire N séances » sur l'aperçu ouvert, quand l'historique n'a pas le nombre choisi.
-  async function ouvrirApercuProgramme(bascule) {
+  // `nouveauBut` : « Refaire mon programme », demandé en changeant de but ; l'aperçu ouvert garde le sien d'un essai à l'autre.
+  async function ouvrirApercuProgramme(bascule, nouveauBut) {
     if (etatRoutines.code !== 'ok') await chargerRoutines();
     var deja = bascule ? construit : null;
     var entree = entreeDuProgramme();
@@ -22532,7 +22552,9 @@
     var rts = [], dits = { devant: [], explique: [] }, journalDesSupersets = [];
     // 23/12/2026 — moins de séances types que le nombre choisi : on construit le nombre choisi, sauf si la personne garde les siennes.
     var choisi = historique && Questionnaire.joursValides(profil && profil.seances_par_semaine) ? profil.seances_par_semaine : null;
-    var nombre = choisi ? { choisi: choisi, deduites: historique.deduit.map(function (r) { return r.nom; }), garder: !!(bascule && bascule.garder) } : null;
+    // 25/12/2026 — et quand le but a changé depuis : repartir de ses séances referait le programme de l'ancien but, alors que la feuille du but promet « je le construis pour ton nouveau but ».
+    var but = !!historique && (deja ? !!(deja.nombre && deja.nombre.but) : nouveauBut === true || butPlusRecentQueLeProgramme());
+    var nombre = choisi || but ? { choisi: choisi, deduites: historique.deduit.map(function (r) { return r.nom; }), garder: !!(bascule && bascule.garder), but: but } : null;
     // PRG-6 — voir l'autre type de programme puis revenir ne défait pas les retouches : chaque côté garde son état, repris tel quel tant que
     // rien de ce qui le construit n'a changé.
     var essais = (deja && deja.essais) || {};
@@ -22541,7 +22563,7 @@
       var retrouve = essais[nombre.garder];
       if (retrouve && cleDeLEssai(retrouve.entree) === cleDeLEssai(entree)) return reprendreUnEssai(deja, retrouve);
     }
-    if (nombre && construitDuNeuf(historique, choisi, nombre.garder)) historique = null;
+    if (nombre && construitDuNeuf(historique, choisi, nombre.garder, but)) historique = null;
     construit = null;
     if (historique) {
       construit = { entree: entree, routines: [], faites: [], dossier: null, erreur: '', enCours: false, annonce: null, explication: null,
@@ -24321,7 +24343,7 @@
       // 13/12/2026 — « Refaire mon programme » : les jours, puis, quand le programme se construit du neuf, le volume et les exercices en plus.
       // La voie est celle de l'aperçu (`construitDuNeuf`), avec les jours qu'on vient de choisir, pas l'existence d'un historique (PRG-8).
       var butRefaire = Profil.objectifPourConstruire({ objectif: questionnaire.rep.objectif });
-      var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !construitDuNeuf(habitudesDuProgramme(butRefaire), questionnaire.rep.seances, false), objectif: butRefaire, refaire: true,
+      var visiblesRefaire = Questionnaire.ecransVisibles({ aDesSeances: !construitDuNeuf(habitudesDuProgramme(butRefaire), questionnaire.rep.seances, false, questionnaire.nouveauBut || butPlusRecentQueLeProgramme()), objectif: butRefaire, refaire: true,
         materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
         anciennete: Profil.ancienneteDuCoach(profil) });
       // 23/12/2026 : « Enchaîner des exercices ? » se rejoue aussi ici (le choix reste réversible).
@@ -24354,7 +24376,7 @@
       pre: !!(options && options.pre),   // Parler au coach : « Pré-rempli d'après ta phrase. » sous les jours
       ecran: refaire ? Questionnaire.CONSTRUIT : Questionnaire.ANCIENNETE,
       rep: Questionnaire.reponsesInitiales(profil, { poids: pesee ? pesee.poids : null }),
-      faits: null, aDesSeances: false, textes: {}, erreurs: {}, retourRecap: false, refaire: refaire,
+      faits: null, aDesSeances: false, textes: {}, erreurs: {}, retourRecap: false, refaire: refaire, nouveauBut: !!(options && options.nouveauBut),
       court: !!(options && options.court), seule: !!(options && options.seule), auProgramme: !!(options && options.auProgramme), manque: [], dejaRepondus: [], reposer: (options && options.reposer) || null
     };
     // 24/12/2026 — les questions ajoutées après coup : les mêmes écrans, la même écriture, seulement celles de la carte. Ce n'est pas le questionnaire.
@@ -24721,7 +24743,7 @@
     fermerQuestionnaire();
     await afficherSaisie();
     if (garder && !seance && !vues.saisie.hidden && !voileOuvert) await ouvrirSeancesQuiReviennent();
-    else if (construire && !seance && !vues.saisie.hidden && !voileOuvert) await ouvrirApercuProgramme();
+    else if (construire && !seance && !vues.saisie.hidden && !voileOuvert) await ouvrirApercuProgramme(null, q.nouveauBut);
   }
 
   // Programme vide, avant la première séance : le chemin mis en avant. Le bandeau du questionnaire (ou du programme à créer) mène déjà au
@@ -24736,15 +24758,16 @@
   // 60-4 (ECRAN-PROFIL §4 bis) — « REFAIRE MON PROGRAMME » : les deux questions de l'écran 8b (les jours, une zone à
   // ménager), puis l'aperçu. Un NOUVEAU dossier (« Mon programme (2) » s'il existe) — l'ancien reste tel quel, une
   // décision ne s'efface jamais en silence — et `programme_construit_*` pointent le nouveau à la création.
-  function refaireMonProgramme() {
+  // `nouveauBut === true` : le geste vient de la feuille qui change le but.
+  function refaireMonProgramme(nouveauBut) {
     if (questionnaire || seance || voileOuvert) return;
     // Jamais construit : ce sont les questions de l'inscription, celles qu'on avait passées.
-    if (Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu()) === 'construire') return ouvrirLeProgrammeDeLInscription();
-    ouvrirQuestionnaire({ refaire: true });
+    if (Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu()) === 'construire') return ouvrirLeProgrammeDeLInscription(nouveauBut);
+    ouvrirQuestionnaire({ refaire: true, nouveauBut: nouveauBut === true });
   }
-  function ouvrirLeProgrammeDeLInscription() {
+  function ouvrirLeProgrammeDeLInscription(nouveauBut) {
     var depuisSaisie = ecranCourant === 'saisie';
-    ouvrirQuestionnaire({ court: true, auProgramme: true });
+    ouvrirQuestionnaire({ court: true, auProgramme: true, nouveauBut: nouveauBut === true });
     if (questionnaire) questionnaire.depuisSaisie = depuisSaisie;
   }
 
@@ -24760,7 +24783,7 @@
     if (suivant) { q.ecran = suivant; return rendreQuestionnaire(); }
     fermerQuestionnaire();
     await afficherSaisie();
-    if (!seance && !vues.saisie.hidden && !voileOuvert) await ouvrirApercuProgramme();
+    if (!seance && !vues.saisie.hidden && !voileOuvert) await ouvrirApercuProgramme(null, q.nouveauBut);
   }
 
   // Le bandeau de Saisie : « Ton questionnaire n'est pas terminé. », tant qu'il
@@ -25532,7 +25555,7 @@
             var vers = changement.vers;
             fermerVoile();
             ecrireReponse(defObjet(cle, vers));
-            if (c === 'refaire') refaireMonProgramme();
+            if (c === 'refaire') refaireMonProgramme(true);
           },
           surValider: null, surEffacer: null,
           surAnnuler: function () { changement = null; redessiner(); }

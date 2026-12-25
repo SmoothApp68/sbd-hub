@@ -85,8 +85,8 @@ describe('266 — variationsDuBloc : un accessoire change au début d’un bloc'
     elevation_laterale_haltere: fiche('Élévation Latérale (Haltère)', 'haltere', 'elevation_laterale', 'isolation_epaules', ['deltoide_lateral']),
     leg_curl_allonge: fiche('Leg Curl Allongé', 'machine', 'leg_curl_allonge', 'flechir_genou', ['ischio_jambiers']),
     leg_curl_assis: fiche('Leg Curl Assis', 'machine', 'leg_curl_assis', 'flechir_genou', ['ischio_jambiers']),
-    tirage_visage_poulie: fiche('Tirage vers Visage (Poulie)', 'poulie', 'tirage_visage', 'isolation_dos', ['deltoide_posterieur']),
-    tirage_visage_elastique: fiche('Tirage vers Visage (Élastique)', 'elastique', 'tirage_visage', 'isolation_dos', ['deltoide_posterieur']),
+    tirage_vers_visage: fiche('Tirage vers Visage (Poulie)', 'poulie', 'tirage_visage', 'isolation_dos', ['deltoide_posterieur']),
+    face_pull_elastique: fiche('Tirage vers Visage (Élastique)', 'elastique', 'tirage_visage', 'isolation_dos', ['deltoide_posterieur']),
     curl_poulie: fiche('Curl Biceps (Poulie)', 'poulie', 'curl', 'isolation_bras', ['biceps']),
     curl_haltere: fiche('Curl Biceps (Haltère)', 'haltere', 'curl', 'isolation_bras', ['biceps']),
     extension_poulie: fiche('Extension Triceps (Poulie)', 'poulie', 'extension', 'isolation_triceps', ['triceps']),
@@ -155,10 +155,10 @@ describe('266 — variationsDuBloc : un accessoire change au début d’un bloc'
   test('trois muscles : deux cartes, les plus longues séries d’abord', () => {
     const f = base().faits;
     f.leg_curl_allonge = { semaines: 18, derniereHausse: null };
-    f.tirage_visage_poulie = { semaines: 10, derniereHausse: null };
-    const r = [routine('r1', ['squat_barre', 'elevation_laterale_poulie', 'leg_curl_allonge', 'tirage_visage_poulie'])];
+    f.tirage_vers_visage = { semaines: 10, derniereHausse: null };
+    const r = [routine('r1', ['squat_barre', 'elevation_laterale_poulie', 'leg_curl_allonge', 'tirage_vers_visage'])];
     const v = avec({ routines: r, faits: f });
-    expect(v.map((x) => x.slug)).toEqual(['leg_curl_allonge', 'tirage_visage_poulie']);
+    expect(v.map((x) => x.slug)).toEqual(['leg_curl_allonge', 'tirage_vers_visage']);
     expect(v.length).toBe(G.VARIATION_PAR_BLOC);
   });
 
@@ -175,6 +175,42 @@ describe('266 — variationsDuBloc : un accessoire change au début d’un bloc'
     const r = { 'bloc-1': { elevation_laterale_poulie: 'garder' } };
     expect(avec({ reponses: r })).toEqual([]);
     expect(avec({ reponses: r, bloc: Object.assign({}, BLOC, { id: 'bloc-2' }) }).length).toBe(1);
+  });
+
+  // 25/12/2026 (delta programme-de-ceux-qui-s-entrainent)
+  describe('deux par bloc, réponses comprises ; on ne revient pas à ce qu’on a quitté', () => {
+    const f = () => Object.assign(base().faits, { leg_curl_allonge: { semaines: 18, derniereHausse: null }, tirage_vers_visage: { semaines: 10, derniereHausse: null } });
+    const r = [routine('r1', ['squat_barre', 'elevation_laterale_poulie', 'leg_curl_allonge', 'tirage_vers_visage'])];
+    const slugs = (reponses, o) => avec(Object.assign({ routines: r, faits: f(), reponses: { 'bloc-1': reponses } }, o)).map((x) => x.slug);
+    test('DISCRIMINANT — une réponse prend une place, deux réponses ferment la carte (« Garder » compris)', () => {
+      expect(slugs({ leg_curl_allonge: 'garder' })).toEqual(['tirage_vers_visage']);
+      expect(slugs({ leg_curl_allonge: 'changer', tirage_vers_visage: 'garder' })).toEqual([]);
+    });
+    test('DISCRIMINANT — un muscle déjà servi dans ce bloc ne l’est pas une seconde fois', () => {
+      const cat = Object.assign(clone(CAT), { elevation_laterale_elastique: Object.assign({}, CAT.elevation_laterale_haltere, { equipement: 'elastique' }) });
+      const x = { catalogue: cat, routines: [routine('r1', ['elevation_laterale_haltere'])], faits: { elevation_laterale_haltere: { semaines: 9, derniereHausse: null } } };
+      expect(avec(x).length).toBe(1);
+      expect(avec(Object.assign({ reponses: { 'bloc-1': { elevation_laterale_poulie: 'garder' } } }, x))).toEqual([]);
+    });
+    test('DISCRIMINANT — l’exercice quitté au bloc d’avant ne revient pas, même fait récemment ; ni celui des petits exercices', () => {
+      const x = { faits: Object.assign(f(), { elevation_laterale_haltere: { faitDans12Mois: true, derniere: '2026-10-30' } }) };
+      expect(avec(x).map((v) => v.vers)).toEqual(['elevation_laterale_haltere']);
+      expect(avec(Object.assign({ reponses: { avant: { elevation_laterale_haltere: 'changer' } } }, x))).toEqual([]);
+      expect(avec(Object.assign({ petits: { avant: ['elevation_laterale_haltere'] } }, x))).toEqual([]);
+      expect(G.verifierVariations(base(Object.assign({ petits: { avant: ['elevation_laterale_haltere'] } }, x)), avec(x)).join('|')).toMatch(/I145 .*un exercice quitté/);
+    });
+    test('DISCRIMINANT — les petits exercices changés à la fin du bloc d’avant prennent les places du nouveau', () => {
+      const bloc = Object.assign({}, base().bloc, { precedent: 'avant' });
+      expect(slugs({}, { bloc, petits: { avant: ['curl_marteau'] } }).length).toBe(1);
+      expect(slugs({}, { bloc, petits: { avant: ['curl_marteau', 'extension_triceps_poulie_haute'] } })).toEqual([]);
+      expect(slugs({}, { bloc, petits: { plus_vieux: ['curl_marteau', 'extension_triceps_poulie_haute'] } }).length).toBe(2);
+    });
+    test('un exercice jamais fait et absent des programmes du coach n’est pas proposé d’office ; déjà fait, il l’est', () => {
+      const cat = { leg_curl_allonge: CAT.leg_curl_allonge, leg_curl_bizarre: Object.assign({}, CAT.leg_curl_assis, { nom: 'Leg Curl Bizarre' }) };
+      const x = { catalogue: cat, routines: [routine('r1', ['leg_curl_allonge'])] };
+      expect(avec(Object.assign({ faits: f() }, x))).toEqual([]);
+      expect(avec(Object.assign({ faits: Object.assign(f(), { leg_curl_bizarre: { faitDans12Mois: true, derniere: '2026-09-01' } }) }, x)).map((v) => v.vers)).toEqual(['leg_curl_bizarre']);
+    });
   });
 
   test('2e semaine du bloc, avant son début, après sa fin : rien', () => {
@@ -220,25 +256,25 @@ describe('266 — verifierVariations : I145 et I146 mordent chacun seul', () => 
   const fiche = (nom, equipement, mouvement, prim) => ({ nom, equipement, mouvement, schema_mouvement: 's_' + mouvement, muscles_primaires: prim, muscles_secondaires: [], mesure: 'charge_reps' });
   const CAT = {
     squat_barre: fiche('Squat (Barre)', 'barre', 'squat', ['quadriceps']),
-    lat_p: fiche('Élévation Latérale (Poulie)', 'poulie', 'lat', ['deltoide_lateral']),
-    lat_h: fiche('Élévation Latérale (Haltère)', 'haltere', 'lat', ['deltoide_lateral']),
+    elevation_laterale_poulie: fiche('Élévation Latérale (Poulie)', 'poulie', 'lat', ['deltoide_lateral']),
+    elevation_laterale_haltere: fiche('Élévation Latérale (Haltère)', 'haltere', 'lat', ['deltoide_lateral']),
     presse: fiche('Presse à Cuisses', 'machine', 'presse', ['quadriceps']),
   };
   const BLOC = { id: 'b', debut: '2026-11-02', semaines: 4, exercices: [] };
   const entree = (o) => Object.assign({ bloc: BLOC, jour: '2026-11-04', catalogue: CAT, profil: { materiel: 'salle_complete', anciennete: '3_a_5_ans' },
-    routines: [{ id: 'r1', exercices: [{ exercise_slug: 'lat_p' }, { exercise_slug: 'squat_barre' }] }], faits: {}, reponses: {}, carnet: false }, o || {});
-  const carte = (o) => Object.assign({ slug: 'lat_p', vers: 'lat_h', muscle: 'deltoide_lateral', semaines: 8 }, o || {});
+    routines: [{ id: 'r1', exercices: [{ exercise_slug: 'elevation_laterale_poulie' }, { exercise_slug: 'squat_barre' }] }], faits: {}, reponses: {}, carnet: false }, o || {});
+  const carte = (o) => Object.assign({ slug: 'elevation_laterale_poulie', vers: 'elevation_laterale_haltere', muscle: 'deltoide_lateral', semaines: 8 }, o || {});
 
   test('une sortie légitime : aucune faute', () => {
     expect(G.verifierVariations(entree(), [carte()])).toEqual([]);
     expect(G.verifierVariations(entree(), [])).toEqual([]);
   });
   test('I145 : une barre lourde', () => {
-    expect(G.verifierVariations(entree(), [carte({ slug: 'squat_barre', vers: 'lat_h', muscle: 'quadriceps' })]).filter((f) => /barre lourde/.test(f)).length).toBe(1);
+    expect(G.verifierVariations(entree(), [carte({ slug: 'squat_barre', vers: 'elevation_laterale_haltere', muscle: 'quadriceps' })]).filter((f) => /barre lourde/.test(f)).length).toBe(1);
   });
   test('I145 : un exercice du bloc, une priorité', () => {
-    expect(G.verifierVariations(entree({ bloc: Object.assign({}, BLOC, { exercices: ['lat_p'] }) }), [carte()]).join('|')).toMatch(/I145 .*un exercice du bloc/);
-    expect(G.verifierVariations(entree({ profil: { materiel: 'salle_complete', priorites: ['lat_p'] } }), [carte()]).join('|')).toMatch(/I145 .*une priorité/);
+    expect(G.verifierVariations(entree({ bloc: Object.assign({}, BLOC, { exercices: ['elevation_laterale_poulie'] }) }), [carte()]).join('|')).toMatch(/I145 .*un exercice du bloc/);
+    expect(G.verifierVariations(entree({ profil: { materiel: 'salle_complete', priorites: ['elevation_laterale_poulie'] } }), [carte()]).join('|')).toMatch(/I145 .*une priorité/);
   });
   test('I145 : deux pour le même muscle, plus de deux au total', () => {
     expect(G.verifierVariations(entree(), [carte(), carte()]).join('|')).toMatch(/I145 .*deux variations pour deltoide_lateral/);
@@ -248,16 +284,16 @@ describe('266 — verifierVariations : I145 et I146 mordent chacun seul', () => 
   test('I145 : la variante n’est ni un frère ni un cousin, ou hors de Ma salle, ou déjà dans le dossier', () => {
     expect(G.verifierVariations(entree(), [carte({ vers: 'presse' })]).join('|')).toMatch(/ni un frère ni un cousin/);
     const poulie = entree({ profil: { materiel: 'maison_minimal' } });
-    expect(G.verifierVariations(poulie, [carte({ slug: 'lat_h', vers: 'lat_p' })]).join('|')).toMatch(/hors de Ma salle/);
-    const dedans = entree({ routines: [{ id: 'r1', exercices: [{ exercise_slug: 'lat_p' }, { exercise_slug: 'lat_h' }] }] });
+    expect(G.verifierVariations(poulie, [carte({ slug: 'elevation_laterale_haltere', vers: 'elevation_laterale_poulie' })]).join('|')).toMatch(/hors de Ma salle/);
+    const dedans = entree({ routines: [{ id: 'r1', exercices: [{ exercise_slug: 'elevation_laterale_poulie' }, { exercise_slug: 'elevation_laterale_haltere' }] }] });
     expect(G.verifierVariations(dedans, [carte()]).join('|')).toMatch(/déjà dans le dossier/);
   });
   test('I145 : une carte hors de la 1re semaine du bloc', () => {
     expect(G.verifierVariations(entree({ jour: '2026-11-10' }), [carte()]).join('|')).toMatch(/I145 une variation hors de la 1re semaine/);
   });
   test('I146 : un exercice déjà répondu dans ce bloc, un carnet, un débutant', () => {
-    expect(G.verifierVariations(entree({ reponses: { b: { lat_p: 'garder' } } }), [carte()]).join('|')).toMatch(/I146 .*déjà répondu/);
-    expect(G.verifierVariations(entree({ reponses: { autre: { lat_p: 'garder' } } }), [carte()])).toEqual([]);
+    expect(G.verifierVariations(entree({ reponses: { b: { elevation_laterale_poulie: 'garder' } } }), [carte()]).join('|')).toMatch(/I146 .*déjà répondu/);
+    expect(G.verifierVariations(entree({ reponses: { autre: { elevation_laterale_poulie: 'garder' } } }), [carte()])).toEqual([]);
     expect(G.verifierVariations(entree({ carnet: true }), [carte()]).join('|')).toMatch(/I146 une variation en « Juste un carnet »/);
   });
 });
@@ -269,8 +305,8 @@ describe('17/12/2026 — la marche de plus du débutant (8 semaines, stagnation 
   const CAT = {
     dev_machine: fiche('Développé Couché (Machine)', 'machine', 'developpe_couche', ['pectoraux'], ['triceps', 'deltoide_anterieur']),
     dev_haltere: fiche('Développé Couché (Haltères)', 'haltere', 'developpe_couche', ['pectoraux'], ['triceps', 'deltoide_anterieur']),
-    ep_machine: fiche('Développé Épaules (Machine)', 'machine', 'developpe_epaules', ['deltoide_anterieur'], ['triceps', 'deltoide_lateral']),
-    ep_haltere: fiche('Développé Épaules (Haltères)', 'haltere', 'developpe_epaules', ['deltoide_anterieur'], ['triceps', 'deltoide_lateral']),
+    presse_epaules_assis_machine: fiche('Développé Épaules (Machine)', 'machine', 'developpe_epaules', ['deltoide_anterieur'], ['triceps', 'deltoide_lateral']),
+    developpe_militaire_haltere: fiche('Développé Épaules (Haltères)', 'haltere', 'developpe_epaules', ['deltoide_anterieur'], ['triceps', 'deltoide_lateral']),
     row_machine: fiche('Rowing (Machine)', 'machine', 'rowing', ['grand_dorsal'], ['biceps', 'haut_du_dos']),
     row_barre: fiche('Rowing (Barre)', 'barre', 'rowing', ['grand_dorsal'], ['biceps', 'haut_du_dos']),
     curl_poulie: fiche('Curl Biceps (Poulie)', 'poulie', 'curl', ['biceps'], []),
@@ -279,14 +315,14 @@ describe('17/12/2026 — la marche de plus du débutant (8 semaines, stagnation 
   const routine = (slugs) => ({ id: 'r1', nom: 'r1', exercices: slugs.map((s) => ({ exercise_slug: s })) });
   const fait = (semaines, derniereHausse) => ({ semaines, derniereHausse: derniereHausse || null });
   const base = (o) => Object.assign({ bloc: null, jour: '2026-11-04', catalogue: CAT, carnet: false, reponses: {},
-    profil: { materiel: 'salle_complete', anciennete: 'moins_1_an' }, routines: [routine(['ep_machine'])],
-    faits: { ep_machine: fait(8, '2026-11-01'), dev_machine: fait(9), row_machine: fait(8), curl_poulie: fait(12) } }, o || {});
+    profil: { materiel: 'salle_complete', anciennete: 'moins_1_an' }, routines: [routine(['presse_epaules_assis_machine'])],
+    faits: { presse_epaules_assis_machine: fait(8, '2026-11-01'), dev_machine: fait(9), row_machine: fait(8), curl_poulie: fait(12) } }, o || {});
   const avec = (o) => G.variationsDuBloc(base(o));
 
   test('sans bloc, record d’hier, 8 semaines : la carte vient, textes de la maquette, étiquette « UNE MARCHE DE PLUS »', () => {
     const [v] = avec();
-    expect(v.slug).toBe('ep_machine');
-    expect(v.vers).toBe('ep_haltere');
+    expect(v.slug).toBe('presse_epaules_assis_machine');
+    expect(v.vers).toBe('developpe_militaire_haltere');
     expect(v.etiquette).toBe('UNE MARCHE DE PLUS');
     expect(v.titre).toMatch(/^Tu fais .* depuis 8 semaines\.$/);
     expect(v.detail).toMatch(/La charge sera à retrouver\.$/);
@@ -294,7 +330,7 @@ describe('17/12/2026 — la marche de plus du débutant (8 semaines, stagnation 
     expect(v.detail).not.toMatch(/plus basse|On la retrouve/);
   });
   test('7 semaines : rien', () => {
-    expect(avec({ faits: { ep_machine: fait(7) } })).toEqual([]);
+    expect(avec({ faits: { presse_epaules_assis_machine: fait(7) } })).toEqual([]);
   });
   test('DISCRIMINANT — jamais le développé couché aux haltères (installé seul, couché)', () => {
     expect(avec({ routines: [routine(['dev_machine'])] })).toEqual([]);
@@ -314,22 +350,30 @@ describe('17/12/2026 — la marche de plus du débutant (8 semaines, stagnation 
   });
   test('« Plus tard » vaut pour la fenêtre de 28 jours ; la suivante la ramène', () => {
     const f = G.fenetreDuDebutant('2026-11-04');
-    expect(avec({ reponses: { [f]: { ep_machine: 'garder' } } })).toEqual([]);
+    expect(avec({ reponses: { [f]: { presse_epaules_assis_machine: 'garder' } } })).toEqual([]);
     const suivante = G.fenetreDuDebutant('2026-12-02');
     expect(suivante).not.toBe(f);
-    expect(avec({ jour: '2026-12-02', reponses: { [f]: { ep_machine: 'garder' } } }).length).toBe(1);
+    expect(avec({ jour: '2026-12-02', reponses: { [f]: { presse_epaules_assis_machine: 'garder' } } }).length).toBe(1);
   });
   test('DISCRIMINANT — après 3 « Plus tard » sur le même exercice la carte se tait ; 2 : elle revient', () => {
     const f1 = G.fenetreDuDebutant('2026-08-12'), f2 = G.fenetreDuDebutant('2026-09-09'), f3 = G.fenetreDuDebutant('2026-10-07');
     const f4 = G.fenetreDuDebutant('2026-11-04');
     expect(new Set([f1, f2, f3, f4]).size).toBe(4);
-    const deux = { [f1]: { ep_machine: 'garder' }, [f2]: { ep_machine: 'garder' } };
+    const deux = { [f1]: { presse_epaules_assis_machine: 'garder' }, [f2]: { presse_epaules_assis_machine: 'garder' } };
     expect(avec({ reponses: deux }).length).toBe(1);
-    expect(avec({ reponses: Object.assign({}, deux, { [f3]: { ep_machine: 'garder' } }) })).toEqual([]);
+    expect(avec({ reponses: Object.assign({}, deux, { [f3]: { presse_epaules_assis_machine: 'garder' } }) })).toEqual([]);
     // un autre exercice reste proposé ; un « Essayer » n'est pas un refus
-    const trois = Object.assign({}, deux, { [f3]: { ep_machine: 'garder' } });
-    expect(avec({ routines: [routine(['ep_machine', 'row_machine'])], reponses: trois, faits: { ep_machine: fait(8), row_machine: fait(8) } })).toEqual([]);
-    expect(avec({ reponses: { [f1]: { ep_machine: 'garder' }, [f2]: { ep_machine: 'changer' }, [f3]: { ep_machine: 'garder' } } }).length).toBe(1);
+    const trois = Object.assign({}, deux, { [f3]: { presse_epaules_assis_machine: 'garder' } });
+    expect(avec({ routines: [routine(['presse_epaules_assis_machine', 'row_machine'])], reponses: trois, faits: { presse_epaules_assis_machine: fait(8), row_machine: fait(8) } })).toEqual([]);
+    expect(avec({ reponses: { [f1]: { presse_epaules_assis_machine: 'garder' }, [f2]: { presse_epaules_assis_machine: 'changer' }, [f3]: { presse_epaules_assis_machine: 'garder' } } }).length).toBe(1);
+  });
+  // 25/12/2026 (delta programme-de-ceux-qui-s-entrainent) — la limite compte ce qui a déjà été répondu.
+  test('DISCRIMINANT — deux marches au plus d’une fenêtre à la suivante : deux « Essayer » la veille du changement de fenêtre ne s’ouvrent pas sur deux autres', () => {
+    const avant = G.fenetreDuDebutant('2026-10-07');
+    const deux = { [avant]: { a: 'changer', b: 'changer' } }, un = { [avant]: { a: 'changer' } };
+    expect(avec({ reponses: deux })).toEqual([]);
+    expect(avec({ reponses: un }).length).toBe(1);
+    expect(avec({ reponses: { [avant]: { a: 'garder', b: 'garder' } } }).length).toBe(1);   // « Plus tard » revient à la fenêtre suivante
   });
   test('un carnet : rien ; le non-débutant garde sa règle (bloc, 1re semaine, 6 sans record)', () => {
     expect(avec({ carnet: true })).toEqual([]);
@@ -355,7 +399,7 @@ describe('17/12/2026 — la marche de plus du débutant (8 semaines, stagnation 
     const e = base();
     expect(G.verifierVariations(e, G.variationsDuBloc(e))).toEqual([]);
     const cat = clone(CAT); cat.ep_barre = fiche('Développé Militaire (Barre)', 'barre', 'developpe_epaules', ['deltoide_anterieur'], ['triceps']);
-    const faute = G.verifierVariations(Object.assign({}, e, { catalogue: cat }), [{ slug: 'ep_machine', vers: 'ep_barre', muscle: 'deltoide_anterieur' }]);
+    const faute = G.verifierVariations(Object.assign({}, e, { catalogue: cat }), [{ slug: 'presse_epaules_assis_machine', vers: 'ep_barre', muscle: 'deltoide_anterieur' }]);
     expect(faute.join('|')).toMatch(/pas une marche de plus/);
   });
 });

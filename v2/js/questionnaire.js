@@ -796,7 +796,7 @@
         ] });
     }
     // Lot 5, n° 4 (26/11/2026) : la voix de l'ancien écran « Bienvenue » est celle de la première question, avec sa note.
-    blocs.push({ type: 'note', texte: 'Tout se change ensuite dans Profil.' });
+    blocs.push({ type: 'note', texte: 'Presque tout se change ensuite, dans ton Profil ou en refaisant ton programme.' });
     return {
       id: ANCIENNETE, etape: 'Tes données',
       titre: 'Tu t’entraînes depuis combien de temps ?',
@@ -974,8 +974,8 @@
       voix: VOIX_PHASE[rep.phase] || null,
       blocs: [
         { type: 'options', cle: 'objectif', valeur: rep.objectif, options: Profil().optionsDesButs() },
-        // 225 — « Et tu veux garder… ? » : jusqu'à trois objectifs en entretien (1 à 3 séries dures par semaine). Facultatif.
-        { type: 'puces', cle: 'entretien', titre: 'Et tu veux aussi en garder ? Facultatif, trois au plus.', multiple: true,
+        // 225 — « Et tu veux garder… ? » : jusqu'à trois objectifs en entretien, facultatif ; aucune série de plus au programme (25/12/2026).
+        { type: 'puces', cle: 'entretien', titre: 'Et tu veux aussi en garder ? Facultatif, trois au plus. Ton programme suit ton but principal.', multiple: true,
           valeurs: Profil().entretienValide(rep.entretien, rep.objectif), options: Profil().optionsEntretien({ objectif: rep.objectif }) },
         { type: 'options', cle: 'phase', titre: 'Ta phase en ce moment ?',
           valeur: rep.phase, options: avecSous(Profil().PHASES, SOUS_PHASE) }
@@ -983,7 +983,7 @@
     };
   }
 
-  // 195 — « Où tu en es » : quatre chiffres, pas une séance de test. Un champ laissé vide ou « Je ne sais pas » : le coach part d'une
+  // 195 — « Où tu en es » : quatre chiffres, pas une séance de test. Un champ laissé vide : le coach part d'une
   // marche prudente et ajuste en deux séances. Les marches de départ se lisent sur la table du générateur, jamais ici.
   var PISTOL = [{ cle: true, libelle: 'Oui' }, { cle: false, libelle: 'Non' }];
   function champDeDepart(etat, cle, libelle) {
@@ -1008,7 +1008,7 @@
     return {
       id: DEPART, etape: 'Où tu en es · facultatif',
       titre: 'Où tu en es ?',
-      voix: 'Quatre chiffres, pas une séance de test. « Je ne sais pas » : je pars d’une marche prudente et je t’ajuste en deux séances.',
+      voix: 'Quatre chiffres, pas une séance de test. Laisse vide ce que tu ne sais pas : je pars d’une marche prudente et je t’ajuste en deux séances.',
       blocs: [
         { type: 'champs', champs: [champ('dep_tractions', 'Tractions strictes, d’affilée'), champ('dep_pompes', 'Pompes, d’affilée'),
                                     champ('dep_dips', 'Dips aux barres, d’affilée')] },

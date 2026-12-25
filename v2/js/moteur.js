@@ -3179,14 +3179,11 @@
   function reculDeLaConsigne(k) { return k && k.fondement && k.fondement.recul ? k.fondement.recul : null; }
   // La charge était hors de la zone : la consigne repart plus bas pour de bon (pas un jour sans, qui rend la charge à la séance d'après). Le compteur et la vie d'un essai repartent là.
   function baisseHorsDeLaZone(k) { var q = reculDeLaConsigne(k); return q !== null && q.cause === 'hors_zone' && reculDUnJourSans(k) === null; }
-  // CE QUI FAIT REPARTIR L'EXERCICE sans qu'il ait progressé : `montee`, `reprise`, `baisse`, ou `null`. Lu à l'ouverture d'une séance ET écrit dans le pari (`fondement.repart`) : la vie d'un
-  // essai (`vieDeLaMarche`) doit retrouver le lendemain ce que la consigne disait ce jour-là.
-  function repartDeLaConsigne(k) {
-    if (!k) return null;
-    if (k.etat === 'montee') return 'montee';
-    if (k.etat === 'reprise_longue' || k.etat === 'reprise_courte') return 'reprise';
-    return baisseHorsDeLaZone(k) ? 'baisse' : null;
-  }
+  // CE QUI FAIT REPARTIR L'EXERCICE sans qu'il ait progressé : `montee`, `reprise`, `baisse`, ou `null`. Lu sur la consigne à l'ouverture d'une séance, et le lendemain sur son pari
+  // (`repartDuPari`) : l'état y est déjà écrit, la baisse s'y ajoute (`fondement.repart`). La vie d'un essai (`vieDeLaMarche`) lit l'un et l'autre.
+  function repartDeLEtat(etat) { return etat === 'montee' ? 'montee' : etat === 'reprise_longue' || etat === 'reprise_courte' ? 'reprise' : null; }
+  function repartDeLaConsigne(k) { return k ? repartDeLEtat(k.etat) || (baisseHorsDeLaZone(k) ? 'baisse' : null) : null; }
+  function repartDuPari(etat, repart) { return repartDeLEtat(etat) || repart || null; }
   // Les reps qu'une consigne DEMANDE à la charge `charge` : sa ligne, sinon sa ligne haute ; `null` si elle n'a rien demandé à cette charge. UNE lecture, pour tout ce qui juge une séance.
   function demandeDeLaConsigne(k, charge) {
     var c = nombre(charge), trouvee = null;
@@ -12338,10 +12335,10 @@
   //       `sans_effet` (le délai est passé sans progrès) · `tour` (elle a servi, et l'exercice cale de nouveau) · `zone` · `reprise` · `montee` · `baisse` (le coach repart d'une charge
   //       plus légère : le compteur retombe à zéro ce jour-là, et ce n'est pas un progrès) · `sans_elle` (deux séances
   //       faites sans elle) · `routine` (la routine a gagné une série : la personne l'a prise à son compte) · `arret` (l'exercice ne se fait plus).
-  // `ailleurs` : la séance qui s'ouvre travaille l'exercice dans la zone d'une AUTRE routine ; l'essai vit, pas ce jour-là.
+  // `ailleurs` : la séance qui s'ouvre travaille l'exercice dans la zone d'une AUTRE routine, ou sous un coach muet ; l'essai vit, pas ce jour-là.
   // Une séance qui manque d'une donnée (zone inconnue d'un pari ancien) ne finit rien : on ne devine pas. Une séance de semaine légère (`legere`) est une présence, rien d'autre : la suite se dit
   // à la séance d'après.
-  // `aujourdhui` (facultatif) : la séance qui s'ouvre, `{ seance, jour, debut, compteur, pas, zone, repart, legere }`. Sans elle, l'état après la dernière séance connue.
+  // `aujourdhui` (facultatif) : la séance qui s'ouvre, `{ seance, jour, debut, compteur, pas, zone, repart, legere, muette }`. Sans elle, l'état après la dernière séance connue.
   // `m.arret` (facultatif, l'app le lit dans les faits : `arretDeLaMarche`) : `{ raison, debut }`, vrai pour toute séance qui s'ouvre après `debut`.
   var VIE_ESSAI = 'essai', VIE_GARDEE = 'gardee', VIE_FINIE = 'finie';
   // La clé d'une zone telle qu'on l'écrit aujourd'hui (un pari d'avant le 13/12/2026 porte `volume`), ou `null`.
@@ -12364,6 +12361,8 @@
     var finie = function (raison, x) { return { etat: VIE_FINIE, raison: raison, fin: { jour: x.jour, debut: x.debut || null, compteur: nombre(x.compteur), aujourdhui: x.aujourdhui === true }, apres: etat, n: nombre(x.compteur) === null ? null : nombre(x.compteur) - c0 }; };
     for (var i = 0; i < suivantes.length; i++) {
       var x = suivantes[i], v = nombre(x.compteur), t = instant(x.jour);
+      // Le coach se tait ce jour-là sur l'exercice (charge à retrouver, première fois) : aucun pari ne s'écrit, donc rien ne finit ni ne se dit ; c'est la séance d'après qui juge.
+      if (x.muette === true) { ailleurs = true; break; }
       if (m.arret && m.arret.debut && cle(x) > String(m.arret.debut)) return finie(m.arret.raison, x);
       if (t !== null && dernier !== null && t > dernier) {
         var ecarts = ecartsDesJours(avant);
@@ -12496,11 +12495,9 @@
     var x = o || {}, m = x.meilleur;
     if (!NOM_DE_LA_MARCHE[x.marche]) return null;
     var dit = !!m && m.niveau !== null && m.niveau !== undefined;
-    var cM = cite(FAIT, { quoi: 'meilleur' });
     var gris = null;
-    if (x.raison === 'sans_effet') gris = nombreFr(x.n, regle('essai.n')) + ' séances' + (dit ? ', toujours ' + chargeEtReps(m, cM) : '') + '.';
-    else if (x.raison === 'tour') {
-      gris = nombreFr(x.n, regle('essai.n')) + ' séances' + (dit ? ' à ' + chargeEtReps(m, cM) : ' sans progrès') + (x.suite && !x.repli ? DEUX_POINTS + 'on essaie autre chose.' : '.');
+    if (x.raison === 'sans_effet' || x.raison === 'tour') {
+      gris = (dit ? pasEncoreMieux(m, x.n, 'retrait.n') : nombreFr(x.n, regle('retrait.n')) + ' séances sans progrès') + (x.raison === 'tour' && x.suite && !x.repli ? DEUX_POINTS + 'on essaie autre chose.' : '.');
     } else if (RAISONS_DU_RETRAIT[x.raison]) gris = RAISONS_DU_RETRAIT[x.raison];
     if (gris === null) return null;
     if (x.repli) gris += ' On repart de ' + Modele().charge(x.repli.palier, undefined, cite(FAIT, { quoi: 'repli' })) + ' pour remonter.';
@@ -12525,9 +12522,10 @@
     var propose = r !== null && r > 0 && !reposCourt(r, c, x.grand) ? r : c;
     return reposCourt(reel, propose, false) ? { reel: reel, regle: r !== null && r > 0 ? r : null, propose: propose } : null;
   }
-  // « 4 séances à 28 kg × 10. » : le début des cartes du repos et de la série de plus.
-  function seancesALaCharge(meilleur, compteur) {
-    return nombreFr(compteur, regle('compteur')) + ' séances à ' + chargeEtReps(meilleur, cite(FAIT, { quoi: 'meilleur' })) + '.';
+  // « 28 kg × 10, pas encore plus en 4 séances » : le début des cartes du repos et de la série de plus, et la raison d'un retrait. Le meilleur, jamais « 4 séances à 28 kg × 10 » : une
+  // séance plus légère ou plus courte compte aussi. `cle` : la source du nombre de séances.
+  function pasEncoreMieux(meilleur, n, cle) {
+    return chargeEtReps(meilleur, cite(FAIT, { quoi: 'meilleur' })) + ', pas encore plus en ' + nombreFr(n, regle(cle)) + ' séances';
   }
   // L'écart se lit d'une série VALIDÉE à la suivante, série comprise : la phrase dit ce qui est mesuré, jamais « tu te reposes N ».
   function carteDuRepos(meilleur, compteur, repos) {
@@ -12536,7 +12534,7 @@
     var arrondi = Math.max(5, Math.round(repos.reel / 5) * 5);
     return {
       type: MARCHE_REPOS, repos: repos.propose,
-      phrase: seancesALaCharge(meilleur, compteur) + ' Et si tu te reposais plus ?',
+      phrase: pasEncoreMieux(meilleur, compteur, 'compteur') + '. Et si tu te reposais plus ?',
       detail: (repos.regle !== null ? 'Ton repos est réglé sur ' + S(repos.regle) + '. ' : '') + 'D\'une série validée à la suivante, il passe environ ' + S(arrondi) + '.' +
         (repos.regle !== null && repos.regle !== repos.propose ? ' Je le règle sur ' + S(repos.propose) + '.' : ''),
       oui: 'Attendre ' + S(repos.propose), non: 'Garder ce rythme'
@@ -12560,13 +12558,13 @@
              pluriel: l.length > 1 || !l[0].sing, plusieurs: l.length > 1 };
   }
 
-  // LA CARTE DE LA SÉRIE DE PLUS, sous l'exercice : « 4 séances à 28 kg × 10. On ajoute une série ? », ce qu'elle coûte en temps, et ce que le coach en fera.
+  // LA CARTE DE LA SÉRIE DE PLUS, sous l'exercice : « 28 kg × 10, pas encore plus en 4 séances. On ajoute une série ? », ce qu'elle coûte en temps, et ce que le coach en fera.
   // `temps` : `{ ajoute, seance }` en secondes (`seance` : la durée estimée avec elle, seulement si elle dépasse le temps choisi), ou `null`.
   function carteSerieDePlus(meilleur, compteur, temps) {
     if (!meilleur || meilleur.niveau === null || meilleur.niveau === undefined) return null;
     return {
       type: MARCHE_SERIE_DE_PLUS,
-      phrase: seancesALaCharge(meilleur, compteur) + ' On ajoute une série ?',
+      phrase: pasEncoreMieux(meilleur, compteur, 'compteur') + '. On ajoute une série ?',
       detail: 'Je la garde si tes reps montent, je la retire sinon.' + tempsDeLaMarche(temps),
       oui: 'Ajouter une série', non: 'Non merci'
     };
@@ -18767,7 +18765,7 @@
     plafondALaSalle: plafondALaSalle,
     serieDePlusProposee: serieDePlusProposee,
     VIE_ESSAI: VIE_ESSAI, VIE_GARDEE: VIE_GARDEE, VIE_FINIE: VIE_FINIE,
-    vieDeLaMarche: vieDeLaMarche, baisseHorsDeLaZone: baisseHorsDeLaZone, repartDeLaConsigne: repartDeLaConsigne, marquerSousConsigne: marquerSousConsigne,
+    vieDeLaMarche: vieDeLaMarche, baisseHorsDeLaZone: baisseHorsDeLaZone, repartDeLaConsigne: repartDeLaConsigne, repartDuPari: repartDuPari, marquerSousConsigne: marquerSousConsigne,
     arretDeLaMarche: arretDeLaMarche,
     marchesVecues: marchesVecues,
     derniereMarcheVecue: derniereMarcheVecue,

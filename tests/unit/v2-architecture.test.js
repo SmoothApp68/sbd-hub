@@ -210,6 +210,7 @@ const GARDEES = [
   { fn: 'derniereMarcheVecue', module: 'moteur.js' },
   { fn: 'marcheEnVie', module: 'moteur.js' },
   { fn: 'arretDeLaMarche', module: 'moteur.js' },
+  { fn: 'repartDuPari', module: 'moteur.js' },
   { fn: 'phraseDeLEssai', module: 'moteur.js' },
   { fn: 'phraseDuRetrait', module: 'moteur.js' },
   { fn: 'reposAProposer', module: 'moteur.js' },
@@ -429,6 +430,9 @@ const AUTORISATIONS = {
       jouer: '« Comment ton coach décide » (23/12/2026) : des séances INVENTÉES passées au moteur puis au plan, pour montrer ses réponses réelles ; ' +
         'aucune vraie séance n’est lue, rien n’est écrit.'
     }
+  },
+  repartDuPari: {
+    'app.js': 'prépare l’ENTRÉE `escalier.compteurs[].repart` du plan : ce que la consigne de chaque séance passée disait, relu sur son pari (app.js, `compteursDesParis`, 25/12/2026).'
   },
   arretDeLaMarche: {
     'app.js': 'calcule l’ENTRÉE `escalier.marches[].arret` du plan : les séances faites sans la série du coach, la routine qui a gagné une série — l’historique et les routines, ' +

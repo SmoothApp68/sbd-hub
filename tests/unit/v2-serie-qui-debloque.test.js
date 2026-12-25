@@ -202,6 +202,15 @@ function decor(o) {
 }
 const avant = { palier: 27, niveau: 10 };
 
+describe('un jour où le coach se tait', () => {
+  test('⚠️ DISCRIMINANT — consigne muette : ni essai, ni retrait, et la série n’est pas finie par la séance d’une autre routine ; la séance d’après le dit', () => {
+    const o = { i: 4, marches: [marche()], histoire: suite([5, 6, 7]), compteur: 8 };
+    const { x } = decor(Object.assign({}, o, { consigne: { etat: 'silence', raison: 'premiere_fois' } }));
+    expect([x.essai, x.retrait]).toEqual([null, null]);
+    expect(decor(o).x.retrait.raison).toBe('sans_effet');
+  });
+});
+
 describe('le repos plus long dure tout l’essai', () => {
   const repos = (extra) => marche(Object.assign({ marche: 'repos', repos: 180, compteur: 4 }, extra));
   test('⚠️ DISCRIMINANT — accepté une fois, il se pose à la séance d’après, que l’essai soit en cours ou gardé', () => {
@@ -250,7 +259,7 @@ describe('la série dans la séance', () => {
     expect(x.escalier.marche).toBe('repli');
     expect(x.consigne.serieDePlus).toBeUndefined();
     expect(T.lignesAAjouter(p)).toEqual([]);
-    expect(esp(x.retrait.titre + ' ' + x.retrait.gris)).toBe('Je retire la série en plus. 4 séances à 27 kg × 12. On repart de 25 kg pour remonter.');
+    expect(esp(x.retrait.titre + ' ' + x.retrait.gris)).toBe('Je retire la série en plus. 27 kg × 12, pas encore plus en 4 séances. On repart de 25 kg pour remonter.');
     const apres = decor({ i: 7, marches: [marche()], histoire: suite([5, 0, 1, 2, 3, 4]), compteur: 5 }).x;
     expect([apres.retrait, apres.essai]).toEqual([null, null]);
   });
@@ -290,8 +299,8 @@ describe('la série dans la séance', () => {
 
 describe('les mots', () => {
   test('au poids du corps, des reps, jamais « à Poids du corps »', () => {
-    expect(esp(M.carteSerieDePlus({ palier: 0, niveau: 16 }, 4, null).phrase)).toBe('4 séances à 16 reps au poids du corps. On ajoute une série ?');
-    expect(esp(M.phraseDuRetrait({ marche: 'serie_de_plus', raison: 'sans_effet', n: 4, meilleur: { palier: 0, niveau: 16 } }).gris)).toBe('4 séances, toujours 16 reps au poids du corps.');
+    expect(esp(M.carteSerieDePlus({ palier: 0, niveau: 16 }, 4, null).phrase)).toBe('16 reps au poids du corps, pas encore plus en 4 séances. On ajoute une série ?');
+    expect(esp(M.phraseDuRetrait({ marche: 'serie_de_plus', raison: 'sans_effet', n: 4, meilleur: { palier: 0, niveau: 16 } }).gris)).toBe('16 reps au poids du corps, pas encore plus en 4 séances.');
   });
 });
 
@@ -316,7 +325,7 @@ describe('la carte du repos', () => {
   test('⚠️ DISCRIMINANT — le repos est court : sa carte passe avant la série', () => {
     const k = decor(court).x.escalier;
     expect(k.marche).toBe('repos');
-    expect(esp(k.carte.phrase)).toBe('4 séances à 27 kg × 12. Et si tu te reposais plus ?');
+    expect(esp(k.carte.phrase)).toBe('27 kg × 12, pas encore plus en 4 séances. Et si tu te reposais plus ?');
     expect(esp(k.carte.detail)).toMatch(/^Ton repos est réglé sur 2 min\. D'une série validée à la suivante, il passe environ 1 min 10\./);
     expect(k.carte.non).toBe('Garder ce rythme');
   });

@@ -16804,8 +16804,9 @@
   }
   // Le paragraphe du « Pourquoi ». `f` : `{ grosse, charge, ecart, depart, sens, reel, reps, cible }`.
   function pourquoiRecul(f) {
-    var t = 'Tes séries de recul suivent ta grosse série' + DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE +
-      '% en dessous de ' + enKg(f.grosse, regle('recul.grosse')) + (f.corps > 0 ? CORPS_COMPRIS : '') + ', arrondi au cran le plus proche de ton matériel, ' +
+    var t = 'Tes séries de recul suivent ta grosse série' + (f.corps > 0
+      ? ' à ' + enKg(f.grosse, regle('recul.grosse')) + DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE + '% de moins' + CORPS_COMPRIS
+      : DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE + '% en dessous de ' + enKg(f.grosse, regle('recul.grosse'))) + ', arrondi au cran le plus proche de ton matériel, ' +
       enKg(f.charge, regle('recul')) + '. Elles comptent dans ton volume et tes records, jamais comme un test.';
     if (f.depart === true) {
       t += f.deduit === true
@@ -16853,10 +16854,10 @@
       ', dit que ta capacité du moment est d’environ ' + enKg(f.max, regle('recul.max')) + (f.corps > 0 ? CORPS_COMPRIS : '') + '. Pour ' + repsCitees(f.reps, regle('recul.reps')) + ' avec ' +
       nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' + nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '%.';
     if (f.petitLest === true) {
-      t += ' C’est moins que ton poids de corps. Le plus petit lest' + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
+      t += ' C’est moins que ton poids de corps seul. Le plus petit lest' + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
     } else if (f.borne === true) {
       t += ' Je ne baisse pas de plus de ' + nombreFr(Math.round(RECUL_PAS_MAX_EN_SEANCE * 1000) / 10, regle('recul.pasmax')) + INSECABLE + '% d’un recul à l’autre' +
-        DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
+        (f.corps > 0 ? CORPS_COMPRIS : '') + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
     } else {
       t += ' Ce sera ' + enKg(f.charge, regle('recul')) + '.';
     }
@@ -16873,15 +16874,15 @@
       : 'Ta grosse série, ' + enKg(f.grosse, regle('recul.grosse')) + ' × ' + nombreFr(f.grosseReps, regle('recul.reps')) + ' ' +
         margeDite(f.marge) + ', dit que ton max aujourd’hui est d’environ ' + enKg(f.max, regle('recul.max')) + (f.corps > 0 ? CORPS_COMPRIS : '') + '. Pour ') +
       repsCitees(f.reps, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' +
-      nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '%';
+      nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '%' + (f.petitLest === true ? ' de ce max' : '');
     var corr = nombre(f.correction), corrige = corr !== null && corr !== 0 && f.petitLest !== true;
     // Corrigée, la charge se dit APRÈS la correction : le pourcentage de la table ne la donne pas.
-    t += f.petitLest === true ? ', moins que ton poids de corps. Le plus petit lest' + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.'
+    t += f.petitLest === true ? ', moins que ton poids de corps seul. Le plus petit lest' + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.'
       : corrige ? '.' : DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
     if (f.longue === true) t += ' Sur une série longue, ce pourcentage change beaucoup d’une personne à l’autre' + DEUX_POINTS + 'dès que tu en auras fait une, c’est elle qui compte.';
     if (corrige) {
       var pas = (f.pas || []).length ? f.pas[f.pas.length - 1] : null;
-      var ampleur = nombreFr(Math.round(Math.abs(corr) * 1000) / 10, regle('recul.correction')) + INSECABLE + '% ' + (corr > 0 ? 'de plus' : 'de moins') + ', donc ' + enKg(f.charge, regle('recul'));
+      var ampleur = nombreFr(Math.round(Math.abs(corr) * 1000) / 10, regle('recul.correction')) + INSECABLE + '% ' + (corr > 0 ? 'de plus' : 'de moins') + (f.corps > 0 ? CORPS_COMPRIS : '') + ', donc ' + enKg(f.charge, regle('recul'));
       if (pas && pas.delta > 0) {
         t += ' Ta dernière série à ' + enKg(pas.charge, regle('recul.derniere')) + ' a fait ' + repsCitees(pas.faites, regle('recul.reps')) +
           ', ' + nombreFr(pas.faites - pas.prevision, regle('recul.reps')) + ' de plus que la table ne le prévoyait pour toi' +

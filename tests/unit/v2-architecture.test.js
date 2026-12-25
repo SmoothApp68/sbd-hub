@@ -4755,3 +4755,19 @@ describe('I251 — « Au max » n’existe plus dans v2/js', () => {
     expect(trouves).toEqual([]);
   });
 });
+
+// 25/12/2026 (R109-1) — deux branches avaient déclaré la même fonction dans `app.js` : git les garde toutes les deux, et la seconde remplace la première sans un mot.
+describe('un nom de fonction ne se déclare qu’une fois par fichier', () => {
+  test('au premier niveau de chaque fichier de v2/js', () => {
+    const dossier = path.join(__dirname, '../../v2/js'), doubles = [];
+    fs.readdirSync(dossier).filter((f) => /\.js$/.test(f)).forEach((f) => {
+      const vus = new Set();
+      (fs.readFileSync(path.join(dossier, f), 'utf8').match(/^(?: {2})?(?:async )?function \w+/gm) || []).forEach((l) => {
+        const nom = l.replace(/(?:async )?function /, '');   // le retrait compte : une fonction locale n'est pas un doublon
+        if (vus.has(nom)) doubles.push(f + ' : ' + nom);
+        vus.add(nom);
+      });
+    });
+    expect(doubles).toEqual([]);
+  });
+});

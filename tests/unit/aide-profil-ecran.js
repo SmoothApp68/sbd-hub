@@ -76,6 +76,7 @@ function profilEcran(profil, options) {
     // 60-4 — le programme construit : « À ménager », « Exercices écartés », « Refaire mon programme ».
     ouvrirProgrammeProfil: (quoi) => { programmesOuverts.push(quoi); },
     // 108 — « Ma salle » (MOTEUR §10 bis) : la feuille qu'ouvre la ligne.
+    motDeLaTuileNiveau: () => 'Ton niveau, tes succès',   // la vraie est jouée dans v2-insolites-ecrans
     ouvrirSalleProfil: () => { sallesOuvertes.push(true); },
     // 193-4 — « Semaine de mesure » : la ligne n'existe que s'il y a quelque chose à dire (aucune ici).
     ligneSemaineDeTest: () => null,

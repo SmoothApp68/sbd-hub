@@ -100,7 +100,7 @@ function bacEnvoi(o) {
     userEmail: () => null,
     pseudoAInscrire: null, metadonneesDuCompte: async () => null,
     rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {},
-    ouvrirQuestionnaireSiDu: () => {},
+    Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: () => {}, ouvrirQuestionnaireSiDu: () => {},
     Donnees: {
       monProfil: async () => (opt.lecture ? opt.lecture(ctx, etat) : Object.assign({}, etat.ligne)),
       enregistrerProfil: async (id, champs) => {

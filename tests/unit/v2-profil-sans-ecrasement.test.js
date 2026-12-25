@@ -63,7 +63,7 @@ function appareil(base, o) {
     pseudoAInscrire: null, metadonneesDuCompte: async () => null,
     rendreBandeauQuestionnaire: () => {}, rendreBandeauPhase: () => {}, rendreCarteCycles: () => {},
     jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {},
-    ouvrirQuestionnaireSiDu: () => {},
+    Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: () => {}, ouvrirQuestionnaireSiDu: () => {},
     refusProfil: null,
     Donnees: {
       monProfil: async () => JSON.parse(JSON.stringify(base.ligne)),

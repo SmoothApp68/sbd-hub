@@ -964,17 +964,6 @@
   // Une lecture lâche (`!profil.questionnaire_fait_le`) confondrait le troisième
   // cas avec le premier, et un compte qui a trois ans d'historique rouvrirait
   // le questionnaire à chaque démarrage hors ligne.
-  //
-  // `dejaVuIci` : il s'est déjà ouvert de lui-même sur CET appareil (une clé
-  // locale par compte). « Plus tard » le repousse sans rien perdre : le bandeau
-  // de Saisie et la ligne du Profil prennent le relais, jusqu'à ce qu'il soit
-  // rempli.
-  //
-  // M62 (24/12/2026) — un programme déjà choisi ou construit (écrit en base, donc vrai sur tous ses appareils) : la personne a passé
-  // l'accueil ailleurs. Rien ne s'ouvre tout seul sur le nouveau téléphone ; le bandeau, lui, propose encore ce qui manque.
-  function doitOuvrirQuestionnaire(profil, dejaVuIci) {
-    return !dejaVuIci && questionnaireAFaire(profil) && !profil.programme_choix && !profil.programme_construit_le;
-  }
 
   // Le questionnaire n'est pas terminé — ce que le bandeau de Saisie et la ligne
   // du Profil lisent, tant qu'il ne l'est pas : la même règle à trois états, sans
@@ -1334,7 +1323,11 @@
     });
     Object.keys(i).forEach(function (c) {
       if (possede(a, c) && memeValeur(a[c], i[c])) return;
-      out[c] = seParcourt(i[c]) && seParcourt(out[c]) ? fusionnerObjets(out[c], a[c], i[c]) : i[c];
+      // Retirée entre-temps ailleurs, une clé à étages ne revient pas entière : seulement ce qui a changé ici.
+      var etages = seParcourt(i[c]) && (seParcourt(out[c]) || (!possede(out, c) && seParcourt(a[c])));
+      var fondu = etages ? fusionnerObjets(out[c], a[c], i[c]) : i[c];
+      if (etages && !possede(out, c) && !Object.keys(fondu).length) return;
+      out[c] = fondu;
     });
     return out;
   }
@@ -1503,8 +1496,15 @@
   var AGE_MINIMUM = 18, AGE_MAXIMUM = 120;
   var PHRASE_AGE_MINIMUM = 'L’app est réservée aux personnes de ' + AGE_MINIMUM + ' ans et plus.';
   // Pourquoi une date de naissance est refusée : une phrase, ou `null` si elle est bonne. Une date dans le futur, ou d'il y a 200 ans, n'en est pas une.
+  // Un jour qui existe : tapé en trois cases (l'inscription), « 31 février » deviendrait le 3 mars sans un mot, et la base le refuserait.
+  function jourQuiExiste(txt) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(txt || ''));
+    if (!m) return false;
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return d.getMonth() === +m[2] - 1 && d.getDate() === +m[3];
+  }
   function refusDeNaissance(txt, aujourdhui) {
-    var a = /^\d{4}-\d{2}-\d{2}$/.test(String(txt || '')) ? age(txt, aujourdhui) : null;
+    var a = jourQuiExiste(txt) ? age(txt, aujourdhui) : null;
     if (a === null || a > AGE_MAXIMUM) return 'Une date de naissance plausible.';
     return a < AGE_MINIMUM ? PHRASE_AGE_MINIMUM : null;
   }
@@ -3207,7 +3207,6 @@
     sectionBut: sectionBut, ligneTemps: ligneTemps, ligneQuestionnaire: ligneQuestionnaire,
     lignesProgramme: lignesProgramme, joursDepuis: joursDepuis, carteCyclesDejaVue: carteCyclesDejaVue,
     PHRASE_ECARTES: PHRASE_ECARTES, PHRASE_REFAIRE: PHRASE_REFAIRE,
-    doitOuvrirQuestionnaire: doitOuvrirQuestionnaire,
     questionnaireAFaire: questionnaireAFaire,
     accesALIA: accesALIA, champsEcrits: champsEcrits, figureViseeValide: figureViseeValide, figureViseeDe: figureViseeDe, reglagesExercicesValides: reglagesExercicesValides, reglageDeLExercice: reglageDeLExercice, winterArcValide: winterArcValide, winterArcDe: winterArcDe, bilanCorpsValide: bilanCorpsValide, bilanCorpsDe: bilanCorpsDe,
     WINTER_ARC_MOUVEMENTS_MAX: WINTER_ARC_MOUVEMENTS_MAX, WINTER_ARC_PHRASE_MAX: WINTER_ARC_PHRASE_MAX,

@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+['modele', 'semaine', 'periode', 'moteur'].forEach((m) => require('../../v2/js/' + m + '.js'));   // `Questionnaire` les lit
 const Profil = require('../../v2/js/profil.js');
 
 const APP = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
@@ -75,7 +76,7 @@ function appareil(base, disque) {
     profil: copie(d.profil || base.ligne), profilAEnvoyer: d.attente ? copie(d.attente) : false, envoiProfil: null, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null,
     generation: 1, generationValide: () => true, ecranCourant: 'saisie', objectifsSuiventLeProfil: () => {}, effacerPseudoPris: () => {},
     Cache: { peutEnvoyer: () => true }, userId: () => 'u1', identifiantDuProfil: async () => 'u1',
-    rendreBandeauQuestionnaire: () => {}, ouvrirQuestionnaireSiDu: () => {}, refusProfil: null,
+    rendreBandeauQuestionnaire: () => {}, Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: () => {}, ouvrirQuestionnaireSiDu: () => {}, refusProfil: null,
     disque: { profil: copie(d.profil || base.ligne), attente: d.attente || false },
     sauverProfilLocal: async () => { ctx.disque = { profil: copie(ctx.profil), attente: copie(ctx.profilAEnvoyer) }; },
     Donnees: { monProfil: async () => copie(base.ligne),
@@ -147,5 +148,17 @@ describe('2 — parti sans réponse du serveur : le geste suivant compte', () =>
     expect(Profil.retirerEnvoyes(x, c)).toBe(false);
     expect(Profil.noterLeDepart(true, c)).toBe(true);
     expect(Profil.champsEnAttente(x, {})).toEqual(c);   // `_partis` ne part jamais en base
+  });
+});
+
+describe('3 — une clé à étages retirée ailleurs (relecture de la 1304)', () => {
+  const fondre = (base, avant, ici) => Profil.fusionnerParCle({ cartes_semaine: ici }, { cartes_semaine: base }, { cartes_semaine: ici, _avant: { cartes_semaine: avant } }).cartes_semaine;
+  test('⚠️ DISCRIMINANT — la base n’a plus la clé : seulement ce qui a changé ici y retourne', () => {
+    expect(fondre({}, { geste: { x: 1 } }, { geste: { x: 1, y: 2 } })).toEqual({ geste: { y: 2 } });
+    expect(fondre({}, { geste: { x: 1, y: 2 } }, { geste: { x: 1 } })).toEqual({});           // ici, seulement un retrait : rien à remettre
+  });
+  test('une clé neuve, ou une réponse datée, part entière', () => {
+    expect(fondre({}, {}, { geste: { x: 1 } })).toEqual({ geste: { x: 1 } });
+    expect(fondre({}, { c: { r: 'non', le: '2026-12-24' } }, { c: { r: 'oui', le: '2026-12-25' } })).toEqual({ c: { r: 'oui', le: '2026-12-25' } });
   });
 });

@@ -374,7 +374,7 @@ describe('l’écran', () => {
       // Ce que le coach dosera (`chargesADoser`, jouée plus bas sur le vrai code) : ici, la réponse seule.
       chargesADoser: () => (o.sansCharge === true ? { doses: 0, charges: 0 } : o.doses || { doses: 4, charges: 4 }),
       faits: { debutsDesSeances: () => o.debuts }, corpus: () => ({}), $: () => noeud, jourDuJour: () => M.jourCivil(new Date()),
-      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, figuresDuJour: () => null, questionsDuJour: () => [], programmeAProposer: () => null, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
+      reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, figuresDuJour: () => null, questionsDuJour: () => [], programmeDeLInscriptionAProposer: () => null, programmeAProposer: () => null, pisteDuJour: () => o.piste || null, accueilDeLaPiste: (p) => p.accueil, equilibres: () => (o.equilibre ? {} : null), contexteDeLAccueil: () => ({}),
       afficherParcours() {}, pasMaintenantEquilibre() {}, texteErreur: String,
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); ecrits.push(champs); } };
     ctx.repeindreLesEquilibres = () => ctx.rendreCoachDeLAccueil();
@@ -511,7 +511,7 @@ describe('à l’ouverture de l’app : la carte du coach de l’accueil se repe
       generation: 1, versionProfil: 0, ligneACreer: false, pseudoAInscrire: null, profilAEnvoyer: enAttente || false, niveauProfilLu: false,
       userId: () => 'u1', generationValide: () => vm.runInContext('generation', ctx) === 1, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
-      parcoursSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, evaluerLeNiveau: rien, rendreProchaineSeance: rien, majAFaireDeProgramme: rien,
+      parcoursSuitLeProfil: rien, Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: () => {}, ouvrirQuestionnaireSiDu: rien, evaluerLeNiveau: rien, rendreProchaineSeance: rien, majAFaireDeProgramme: rien,
       rendreBoutonParler: rien,
       envoyerProfil: async () => { if (envoi) vm.runInContext(envoi, ctx); }
     };

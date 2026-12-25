@@ -260,7 +260,6 @@ const FIGURE = 'front-lever-une-jambe', DESSOUS = 'front-lever-groupe-avance';
     // Les bilans déjà annoncés : « Ton année est prête » passe devant les questions (une seule place), et la nuit du 1er janvier la carte attendrait son tour.
     const an = new Date(Date.now()).getFullYear(), ANNONCES = [an - 1, an].reduce((l, a) => l.concat(String(a), Array.from({ length: 12 }, (_, m) => a + '-' + String(m + 1).padStart(2, '0'))), []);
     await scenario('H. Deux questions ajoutées après coup : la carte, les deux écrans, « Annuler », « Plus tard »', 0, async (b) => {
-      await b.page.addInitScript((u) => { localStorage.setItem('th-v2-questionnaire-vu-' + u, '1'); }, U);   // le questionnaire ne s'ouvre pas seul
       const ecran = () => b.page.evaluate(() => { const v = document.getElementById('vue-questionnaire'); if (!v || v.hidden) return null;
         const p = v.querySelector('.q-passer'), c = v.querySelector('.q-bas .principal');
         return { texte: v.innerText.replace(/\s+/g, ' ').trim(), passer: p ? p.textContent : null, bouton: c.textContent, actif: !c.disabled, large: document.documentElement.scrollWidth <= innerWidth }; });

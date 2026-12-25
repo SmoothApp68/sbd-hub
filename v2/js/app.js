@@ -2125,7 +2125,8 @@
       libelle: Rendu.libelleSemaine(sem.bornes.lundi, sem.bornes.dimanche),
       // Séances : un FAIT, « 5 séances » (les séries sont dans la carte résumé juste dessous) ; Volume : les séries de travail.
       sousTitre: avecSeances
-        ? sem.bilan.nbSeances + ' séance' + (sem.bilan.nbSeances > 1 ? 's' : '')
+        // Une semaine vide ne compte rien (jamais « 0 séance ») : la liste, dessous, dit déjà qu'elle est vide.
+        ? (sem.bilan.nbSeances ? sem.bilan.nbSeances + ' séance' + (sem.bilan.nbSeances > 1 ? 's' : '') : '')
         : sem.bilan.nbSeriesTravail + ' série' + (sem.bilan.nbSeriesTravail > 1 ? 's' : '') + ' de travail',
       surPrecedente: function () { naviguer(-1); },
       surSuivante: function () { naviguer(1); },
@@ -2342,8 +2343,11 @@
   // 23/12/2026 (revue des écrans, F10) — l'accueil peint AVANT la ligne de profil (compte neuf, nouvel appareil) se repeint quand elle
   // arrive : sans elle, le programme construit était inconnu et la carte restait sur « Démarrer une séance » jusqu'au prochain passage.
   // M21 — « Parler au coach » aussi (S'entraîner et Programme) : caché sans la ligne, il manquait au tout premier lancement.
+  // 25/12/2026 — « Juste un carnet » appris de la ligne (nouvel appareil, choix fait ailleurs) : Programme retire ou remet ce que le coach y propose.
+  var programmeMuet = null;   // ce que Programme a lu à son dernier affichage
   function accueilSuitLeProfil() {
     rendreBoutonParler();
+    if (ecranCourant === 'saisie' && programmeMuet !== Moteur.coachSeTait(profil && profil.intention)) rendreSaisie();
     if (ecranCourant !== 'liste') return;
     rendreProchaineSeance();
     rendreCoachDeLAccueil();
@@ -3062,7 +3066,7 @@
     }
     if (fait) return Rendu.rendreCoachDeLAccueil(noeud, { fait: fait });
     // 24/12/2026 (« Ranger les nouveautés », point 2) — CE QUI PEUT ATTENDRE N'A QU'UNE PLACE, sous la séance du jour, dans cet ordre : nouveau niveau, bilan
-    // prêt, questions ajoutées après coup, piste, équilibres. Une carte à la fois : répondue, la place reste vide jusqu'à la prochaine ouverture.
+    // prêt, questions ajoutées après coup, programme de l'inscription, programme après trois séances proposées, piste, équilibres. Une carte à la fois : répondue, la place reste vide jusqu'à la prochaine ouverture.
     if (placeRepondue) return Rendu.rendreCoachDeLAccueil(noeud, null);
     var niveau = niveauDeLAccueil();
     if (niveau) return Rendu.rendreAnnonceDeNiveau(noeud, niveau);
@@ -3076,12 +3080,27 @@
         surPlusTard: function () { remettreLesQuestions(questions); repeindreLesEquilibres(); }
       });
     }
+    var programme = programmeDeLInscriptionAProposer();
+    if (programme) {
+      return Rendu.rendreCoachDeLAccueil(noeud, {
+        accueil: accueilDuProgramme(programme),
+        surProposition: function () {
+          if (seance || voileOuvert) return;
+          if (programme === 'construire') ouvrirLeProgrammeDeLInscription(); else ouvrirApercuProgramme();
+        },
+        surPlusTard: function () { noterLaReponse(Questionnaire.CLE_INSCRIPTION, { ou: 'tard' }, true, Questionnaire.PROGRAMME_REMIS); }
+      });
+    }
     var aFaire = programmeAProposer();
     if (aFaire) {
       return Rendu.rendreCoachDeLAccueil(noeud, {
         accueil: { tete: 'Le coach te dit', fait: aFaire.tete + ' ' + aFaire.fait, detail: [], autres: 0,
           carte: { cle: aFaire.cle, libelleRefus: aFaire.non, propositions: [{ type: 'programme:voir', libelle: aFaire.oui }] } },
-        surProposition: function () { programmeRepondu(); ouvrirApercuProgramme(); },
+        surProposition: function () {
+          programmeRepondu();
+          // Jamais dit où ni combien de jours (l'inscription passée) : les questions d'abord, l'aperçu ensuite.
+          if (Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu()) === 'construire') refaireMonProgramme(); else ouvrirApercuProgramme();
+        },
         surPlusTard: function () { programmeRepondu(); repeindreLesEquilibres(); }
       });
     }
@@ -3352,14 +3371,13 @@
     if (Profil.bilansAnnonces(profil).indexOf(p.cle) >= 0) return true;
     try { return !!racine.localStorage.getItem(cleAnnonce(uid, p)); } catch (e) { return true; }
   }
-  // Noter des périodes annoncées : l'appareil d'abord (`false` s'il refuse : on n'annonce pas ce qu'on ne peut retenir),
+  // Noter des périodes annoncées : l'appareil d'abord (s'il refuse, stockage plein, le profil suffit à le retenir),
   // puis le profil — seulement s'il est connu (un profil jamais lu ne se crée pas d'une annonce).
   function noterAnnonces(uid, periodes) {
-    try { periodes.forEach(function (p) { racine.localStorage.setItem(cleAnnonce(uid, p), '1'); }); } catch (e) { return false; }
+    try { periodes.forEach(function (p) { racine.localStorage.setItem(cleAnnonce(uid, p), '1'); }); } catch (e) { /* le profil le retient */ }
     var deja = Profil.bilansAnnonces(profil);
     var cles = periodes.map(function (p) { return p.cle; }).filter(function (c) { return deja.indexOf(c) < 0; });
     if (profil && cles.length) poserProfil({ bilans_annonces: Profil.ajouterBilansAnnonces(deja, cles) }).catch(function () {});
-    return true;
   }
   // BILANS-V2 delta §3 — l'annonce du MOIS ne se déclenche que s'il y a au moins UN record dans le mois (`faits.recordsDuMois`, la seule
   // lecture) et que le mois n'est pas sous le plancher ; la story reste ouvrable depuis Progression.
@@ -3416,8 +3434,11 @@
   // sinon l'app restée ouverte la nuit du 31 décembre n'annonçait l'année qu'à un vrai rechargement.
   var jourDesAnnonces = null;
   function annoncerLesBilans(uid, profilLu) {
-    jourDesAnnonces = Moteur.jourCivil(Date.now());
-    bilanAAnnoncer = null; placeRepondue = false;   // le mois d'une app restée ouverte cesse d'être annoncé après ses 7 jours
+    var jour = Moteur.jourCivil(Date.now());
+    // La place se rouvre un AUTRE jour seulement : « Compris » touché avant la fin de la synchronisation n'amène pas une seconde carte.
+    if (jourDesAnnonces && jourDesAnnonces !== jour) placeRepondue = false;
+    jourDesAnnonces = jour;
+    bilanAAnnoncer = null;   // le mois d'une app restée ouverte cesse d'être annoncé après ses 7 jours
     return quandLeProfilEstLu(uid, profilLu, function () { if (!annoncerLAnnee(uid)) annoncerUnBilan(uid); if (ecranCourant === 'liste') rendreCoachDeLAccueil(); });
   }
   // La suite, une fois le profil lu (ou l'attente passée), et seulement si c'est toujours la même personne.
@@ -3750,6 +3771,11 @@
   function motDeLaPorteInsolites() {
     var c = collectionDesInsolites(insolitesPermis(faits.lectureDesInsolites(corpus(), { profil: profil, salles: local.sallesPerso })), null);
     return c.aRetourner.length ? c.aRetourner.length + ' à retourner' : c.n + ' sur ' + c.sur;
+  }
+  // La tuile « Niveau » du Profil : une carte gagnée se dit ici, sinon rien ne la montre avant deux écrans.
+  function motDeLaTuileNiveau() {
+    var n = Insolites.faceCachee(local.insolites).length;
+    return n ? n + (n > 1 ? ' cartes' : ' carte') + ' à retourner' : 'Ton niveau, tes succès';
   }
   function rendreInsolites() {
     if (ecranCourant !== 'insolites' || !visiteInsolites) visiteInsolites = { cartes: [], neuve: null, autres: false };
@@ -4170,6 +4196,8 @@
       // Le dernier fil lu reste à l'écran quand la relecture échoue, avec la raison.
       dernierLu: !social.erreurFil ? null : social.filSansReseau ? { texte: Social.PHRASE_FIL_SANS_RESEAU } : { texte: social.erreurFil, sur: reessayerLEcran },
       medias: lignesDesMedias(),
+      // Personne d'autre dans le fil : le geste qui le remplit est sous la phrase, pas seulement derrière la loupe.
+      surTrouver: social.fil.some(function (l) { return !l.mienne; }) ? null : function () { allerA(Routeur.AMIS, {}); rendreAmis(); },
       cartes: Social.filAvecGestes(social.fil, gestesDepuis(social.filN)).map(function (l) {
         return { session_id: l.session_id, pseudo: l.pseudo, couleur: Social.couleurDuBlason(l.pseudo),
           quand: Modele.quand(l.debut, maintenant), titre: l.titre || null, salle: l.salle || null, tonnes: tonnesSociales(l.tonnage_kg),
@@ -8097,6 +8125,7 @@
     if (options && options.sansRecap === true) {
       allerA(Routeur.RACINE, {});
       rendreSemaine(Semaine.bornesSemaine(new Date()).lundi);
+      demanderLEssentielApresLaSeance();
       return;
     }
     // 25/11/2026 (lot 3, changement 1) — UN SEUL ÉCRAN DE FIN : « Terminer » enregistre et revient à la semaine, avec le toast
@@ -8108,6 +8137,13 @@
     montrerToastRecap(finie, jeuDuRecap, gardee, gains);
     // 91 — le récap du groupe (toutes les séances du groupe sont terminées), comme après l'ancien « Fermer ».
     apresRecapDeSeance();
+  }
+
+  // Du carnet au coach PENDANT la séance : la question n'a pas pu s'ouvrir par-dessus elle. Elle vient à la fin, avant la séance suivante, une fois le toast de
+  // fin passé ou le récap refermé.
+  // Seulement sur la semaine ou les routines : jamais par-dessus le récap du groupe.
+  function demanderLEssentielApresLaSeance() {
+    if (ecranCourant === 'liste' || ecranCourant === 'saisie') ouvrirQuestionnaireSiDu();
   }
 
   // ══ LE TOAST « SÉANCE ENREGISTRÉE · VOIR LE RÉCAP » (lot 3, changement 1) ═════════════════════════════════════════════════════
@@ -8129,7 +8165,7 @@
   function montrerToastRecap(finie, jeu, gardee, gains) {
     cacherToastRecap();
     toastRecap = { seance: finie, jeu: jeu || null, gardee: gardee, gains: gains || [],
-      minuteur: setTimeout(function () { cacherToastRecap(); }, DELAI_TOAST_RECAP_MS) };
+      minuteur: setTimeout(function () { cacherToastRecap(); demanderLEssentielApresLaSeance(); }, DELAI_TOAST_RECAP_MS) };
     rendreToastRecap();
   }
   function cacherToastRecap() {
@@ -8227,6 +8263,7 @@
     rendreSemaine(Semaine.bornesSemaine(new Date()).lundi);
     // 91 — puis, si toutes les séances du groupe sont terminées, le récap du groupe.
     apresRecapDeSeance();
+    demanderLEssentielApresLaSeance();
   }
   function voirLaSeanceDuRecap() {
     var id = recap && recap.seance && recap.seance.id;
@@ -8719,6 +8756,7 @@
     quitterLeGroupeSiMembre({ id: id });
     allerA(Routeur.SAISIE, {}, true);   // l'adresse de la séance n'a plus de séance
     rendreSaisie();
+    demanderLEssentielApresLaSeance();
   }
 
   // ── Le chronomètre (§7 ter) ─────────────────────────────────────────────
@@ -17727,8 +17765,8 @@
       chargerRoutines().then(function () { if (!vues.relecture.hidden) rendreRelectureRoute(d); });
       return;
     }
-    // Un dossier sans routine active (un lien qui a vieilli) : la bibliothèque, à sa place.
-    if (!routinesDuDossier(d).length) {
+    // Un dossier sans routine active, ou « Juste un carnet » choisi depuis (un lien qui a vieilli) : la bibliothèque, à sa place.
+    if (!routinesDuDossier(d).length || Moteur.coachSeTait(profil && profil.intention)) {
       allerA(Routeur.SAISIE, {}, true);
       return rendreSaisie();
     }
@@ -18236,9 +18274,11 @@
     ligne.textContent = '';
     var tete = Rendu.el('span', 'avis-tete');
     if (neufs) tete.appendChild(Rendu.el('span', 'avis-point'));
-    tete.appendChild(Rendu.el('b', 'avis-nom', 'Le coach te dit'));
+    // 25/12/2026 — « Juste un carnet », et les échelles seules : la ligne porte LEUR nom (elles disent où tu en es, le coach se tait).
+    var echellesSeules = presents.length === 1 && presents[0].id === 'echelles' && Moteur.coachSeTait(profil && profil.intention);
+    tete.appendChild(Rendu.el('b', 'avis-nom', echellesSeules ? 'Tes échelles' : 'Le coach te dit'));
     ligne.appendChild(tete);
-    ligne.appendChild(Rendu.el('span', 'avis-titres', presents.map(function (a) { return a.titre; }).join(' \u00b7 ')));
+    ligne.appendChild(Rendu.el('span', 'avis-titres', echellesSeules ? '' : presents.map(function (a) { return a.titre; }).join(' \u00b7 ')));
     ligne.appendChild(Rendu.el('span', 'avis-n num', presents.length + (avisOuvert ? ' \u2304' : ' \u203a')));
   }
 
@@ -18618,6 +18658,7 @@
       temps: tempsDeLaRoutine,
       surChoix: ouvrirFicheRoutine
     };
+    programmeMuet = Moteur.coachSeTait(profil && profil.intention);
     if (seance) return Rendu.rendreListeRoutines(cible, routines, lecture);
     // Liste vide : ses boutons y sont déjà, l'en-tête ne les répète pas.
     $('btn-ajouter-programme').hidden = !Routines.visibles(routines).length;
@@ -18646,7 +18687,8 @@
       surRetrouver: local.seances.length ? ouvrirSeancesQuiReviennent : null,
       depart: departSansSeance(bandeauOuvert),
       // 66B (§5 ter.4 bis) — « Le coach relit ce dossier » : seulement un dossier qui a une routine non archivée.
-      surRelire: ouvrirRelecture,
+      // 25/12/2026 — jamais en « Juste un carnet » : le coach s'y tait, il ne relit rien.
+      surRelire: programmeMuet ? null : ouvrirRelecture,
       relirable: function (d) { return routinesDuDossier(d).length > 0; },
       // 16/12/2026 — la routine que l'accueil propose, mise en avant (un seul « Démarrer » ambre).
       idProchaine: (function () { var p = routines.length ? laSeanceDAujourdhui() : null; return p && p.routine ? p.routine.id : null; })(),
@@ -23789,7 +23831,7 @@
 
     if (!distant) {
       var creer = function (pseudo) {
-        return Donnees.enregistrerProfil(id, Profil.champsEcrits({ username: pseudo || null }));
+        return Donnees.enregistrerProfil(id, Profil.champsEcrits({ username: pseudo || null, cartes_semaine: Questionnaire.marqueDInscription('essentiel') }));
       };
       // 60-3b — LE PSEUDO DE LA LIGNE : UN SEUL ENDROIT CHOISIT (`Profil.pseudoDeLInscription`). Celui de la
       // page d'abord ; sinon celui que l'inscription a déposé dans les données du compte — le lien de
@@ -23850,6 +23892,7 @@
     // questionnaire se reprend, au premier démarrage d'un compte neuf comme aux
     // suivants. Prise sur le seul cache, elle ne routait un compte neuf qu'au
     // SECOND démarrage (relevé 60-0).
+    refermerLInscriptionFinie();
     ouvrirQuestionnaireSiDu();
     // 272 — le profil du serveur est lu (`debutant_fin`, `anciennete_choisie_le`) : le niveau d'entraînement peut s'évaluer.
     // APRÈS la décision d'ouvrir le questionnaire : un questionnaire qui vient de s'ouvrir bloque l'évaluation (`niveauBloque`),
@@ -23906,6 +23949,8 @@
       if (ligneACreer && !Object.prototype.hasOwnProperty.call(champs, 'username')) {
         champs.username = Profil.pseudoDeLInscription(pseudoAInscrire, await metadonneesDuCompte(id));
         if (!generationValide(g)) return;
+        // 25/12/2026 — un compte neuf, comme dans `chargerProfil` : sa marque naît avec sa ligne, et les réponses déjà données restent.
+        champs.cartes_semaine = Object.assign(Questionnaire.marqueDInscription('essentiel'), champs.cartes_semaine);
       }
       var rendu, refusees = [];
       // 116 (audit du 16/10/2026, 03 #6) — UNE COLONNE REFUSÉE POUR DE BON NE BLOQUE PLUS LE PROFIL. Un refus
@@ -24063,7 +24108,10 @@
   }
 
   function ecrireProfil(champs) {
-    var promesse = poserProfil(champs);   // `profil` est à jour avant le 1er await
+    // Du carnet au coach : ce qu'il n'a jamais demandé (l'ancienneté, sinon un débutant perd sa prudence) se demande avant la première charge.
+    var cartes = Questionnaire.cartesApresLeCarnet(profil, champs.intention);
+    var promesse = poserProfil(cartes ? Object.assign({ cartes_semaine: cartes }, champs) : champs);   // `profil` est à jour avant le 1er await
+    if (cartes) promesse.then(ouvrirQuestionnaireSiDu, function () {});
     // « Parler au coach » : la feuille ouverte depuis le chat écrit, puis on RESTE dans le chat (il le dit), on ne saute pas au Profil.
     if (parler && ecranCourant === 'parler') {
       parler.bulles.push({ genre: 'coach', n: ++parler.n, texte: Parler.TEXTES.fait, puces: [] });
@@ -24146,13 +24194,15 @@
   }
   // Le profil du serveur vient d'arriver (`chargerProfil`) : sa lecture est le second fait dont l'évaluation a besoin.
   function niveauSuitLeProfil() { niveauProfilLu = true; evaluerLeNiveau(); }
-  function fermerLAnnonceDeNiveau() { if (annonceDeNiveauPosee()) poserAnnonceDeNiveau(null); }
+  // Le départ d'une séance ferme la carte, seulement si elle a été MONTRÉE (`vue`) : la place déjà prise par une autre carte, le niveau monté n'était dit nulle part.
+  function fermerLAnnonceDeNiveau() { var a = annonceDeNiveauPosee(); if (a && (a.vue || a.annulee)) poserAnnonceDeNiveau(null); }
   // Ce que la place de l'accueil montre du niveau, ou rien. « Annulé » se lit le temps de cette ouverture, puis rend la place.
   function niveauDeLAccueil() {
     var a = annonceDeNiveauPosee();
     if (!a) return null;
     if (a.annulee && !niveauAnnonceEnMemoire) { poserAnnonceDeNiveau(null); return null; }
     if (a.annulee) return { annulee: Profil.annonceDeNiveau(a).annule };
+    if (!a.vue) { a = Object.assign({}, a, { vue: true }); poserAnnonceDeNiveau(a); }
     return {
       annonce: Profil.annonceDeNiveau(a),
       surCompris: function () { poserAnnonceDeNiveau(null); placeRepondue = true; rendreCoachDeLAccueil(); },
@@ -24167,7 +24217,7 @@
   // « Annuler » : ce que la carte a écrit s'enlève (la durée d'avant, ou la fin du coaching de débutant), le choix est daté (il prime six
   // mois) ; un fait remplace la carte.
   function annulerLeNiveau(a) {
-    poserAnnonceDeNiveau({ de: a.de, vers: a.vers, precoce: a.precoce, annulee: true });
+    poserAnnonceDeNiveau({ de: a.de, vers: a.vers, precoce: a.precoce, sortDuDebutant: a.sortDuDebutant, annulee: true });   // sans `sortDuDebutant`, `annonceDeNiveauPosee` l'oubliait : « annulé » ne se disait jamais
     rendreCoachDeLAccueil();
     poserProfil(Object.assign(a.precoce ? { debutant_fin: null } : { anciennete: a.de || null }, { anciennete_choisie_le: jourDuJour() }))
       .catch(function (e) { console.warn('Niveau : l’annulation est restée en attente :', texteErreur(e)); });
@@ -24214,42 +24264,25 @@
   //
   // ⚠️ JAMAIS PAR-DESSUS UNE SÉANCE OUVERTE : on ne coupe pas quelqu'un en pleine
   // saisie pour lui poser des questions. Il reste alors le bandeau de Saisie.
-  var CLE_QUESTIONNAIRE_VU = 'th-v2-questionnaire-vu-';   // + l'identifiant du compte
   var questionnaire = null;      // l'écran ouvert : { ecran, rep, faits, aDesSeances, textes, erreurs, retourRecap }
   var gardeQuestionnaire = null;
 
-  // « Ouvert sur cet appareil » : une clé locale PAR COMPTE, dans le préfixe que
-  // « Quitter » efface — un retour de connexion le remontre une fois, c'est voulu.
-  // Un stockage refusé se lit « déjà vu » : on n'ouvre pas à chaque démarrage une
-  // chose qu'on ne saurait pas dire qu'on a déjà montrée.
-  function questionnaireDejaVuIci() {
-    var id = userId();
-    if (!id) return true;
-    try { return racine.localStorage.getItem(CLE_QUESTIONNAIRE_VU + id) === '1'; }
-    catch (e) { return true; }
-  }
-
-  function marquerQuestionnaireVuIci() {
-    var id = userId();
-    if (!id) return;
-    try { racine.localStorage.setItem(CLE_QUESTIONNAIRE_VU + id, '1'); }
-    catch (e) { /* stockage refusé : il ne se rouvrira pas de lui-même, le bandeau reste */ }
-  }
-
-  // L'ouverture de lui-même : la ligne de profil est connue, le questionnaire n'a
-  // jamais été rempli, il ne s'est pas encore ouvert ici — et rien n'est en cours.
+  // L'OUVERTURE D'ELLE-MÊME (25/12/2026, delta « l'inscription en blocs ») : tant qu'il manque une réponse de l'essentiel à un compte neuf. La marque est
+  // en base (`Questionnaire.ouEnEstLInscription`) : elle rouvre à la question en cours, sur tous les téléphones, et ne vise jamais un compte d'avant.
   function ouvrirQuestionnaireSiDu() {
     if (questionnaire || !userId()) return false;
     // La page d'invitation tient l'écran jusqu'à ce que la personne l'ait quittée (`sortirDeLInvitation`).
     if (ecranCourant === 'invitation' && invitation) return false;
     if (seance || voileOuvert) return false;
+    // « Séance enregistrée · Voir le récap » (ou « sauvegarde impossible ») se lit d'abord, le récap aussi : la question vient quand ils sont refermés.
+    if (toastRecap || recap) return false;
     // 70 — la feuille du mot de passe d'un lien de récupération passe d'abord.
     if (recuperation) return false;
     // Un ordre « Ranger » non enregistré ne se jette pas : changer d'écran ferait `fermerReorganisation`.
     if (modeModifier) return false;
     if (!vues.detail.hidden || !vues.routine.hidden || !vues.seance.hidden) return false;
-    if (!Profil.doitOuvrirQuestionnaire(profil, questionnaireDejaVuIci())) return false;
-    ouvrirQuestionnaire({ court: true });   // lot 5, n° 1 : l'ouverture de lui-même est le parcours court
+    if (Questionnaire.ouEnEstLInscription(profil) !== 'essentiel') return false;
+    ouvrirQuestionnaire({ court: true, seule: true });
     return true;
   }
 
@@ -24293,17 +24326,21 @@
         materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
         anciennete: Profil.ancienneteDuCoach(profil) });
       // 23/12/2026 : « Enchaîner des exercices ? » se rejoue aussi ici (le choix reste réversible).
-      return [Questionnaire.CONSTRUIT, Questionnaire.TRACTIONS, Questionnaire.VOLUME, Questionnaire.ISOLATIONS, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; });
+      // 25/12/2026 : d'abord ce qui n'a jamais été dit (`manque`, figé à l'ouverture) — sans la salle, qui est chez soi recevrait un programme de salle.
+      return questionnaire.manque.concat([Questionnaire.CONSTRUIT, Questionnaire.TRACTIONS, Questionnaire.VOLUME, Questionnaire.ISOLATIONS, Questionnaire.SUPERSETS].filter(function (id) { return id === Questionnaire.CONSTRUIT || visiblesRefaire.indexOf(id) >= 0; }));
     }
-    return Questionnaire.ecransVisibles({ aDesSeances: questionnaire.aDesSeances,
+    return Questionnaire.ecransVisibles(contexteDuQuestionnaire(dejaDesTractions));
+  }
+  function contexteDuQuestionnaire(dejaDesTractions) {
+    return { aDesSeances: questionnaire.aDesSeances,
                                           historique: questionnaire.rep.historique,
                                           programme: questionnaire.rep.programme,
                                           depuis: questionnaire.rep.depuis,
                                           objectif: questionnaire.rep.objectif,
                                           anciennete: Reco.profilDesReponses(questionnaire.rep).anciennete,   // le niveau que le coach lit, comme « Refaire »
-                                          court: !!questionnaire.court,
+                                          court: !!questionnaire.court, carnet: !!questionnaire.rep.carnet, affiner: !!questionnaire.rep.affiner,
                                           materiel: questionnaire.rep.materiel, barreTraction: questionnaire.rep.barreTraction, faitDesTractions: dejaDesTractions,
-                                          aDesRoutines: aDesRoutinesConnu() });
+                                          aDesRoutines: aDesRoutinesConnu() };
   }
 
   function ouvrirQuestionnaire(options) {
@@ -24319,7 +24356,7 @@
       ecran: refaire ? Questionnaire.CONSTRUIT : Questionnaire.ANCIENNETE,
       rep: Questionnaire.reponsesInitiales(profil, { poids: pesee ? pesee.poids : null }),
       faits: null, aDesSeances: false, textes: {}, erreurs: {}, retourRecap: false, refaire: refaire,
-      court: !!(options && options.court), dejaRepondus: [], reposer: (options && options.reposer) || null
+      court: !!(options && options.court), seule: !!(options && options.seule), auProgramme: !!(options && options.auProgramme), manque: [], dejaRepondus: [], reposer: (options && options.reposer) || null
     };
     // 24/12/2026 — les questions ajoutées après coup : les mêmes écrans, la même écriture, seulement celles de la carte. Ce n'est pas le questionnaire.
     if (questionnaire.reposer) {
@@ -24328,18 +24365,21 @@
       questionnaire.avant = avantLesQuestions(questionnaire.reposer);
       questionnaire.repondues = 0;
     }
+    if (questionnaire.court) questionnaire.rep = Questionnaire.reponsesDInscription(profil);
     actualiserFaitsDuQuestionnaire();
     if (refaire) {
+      questionnaire.manque = [Questionnaire.BUT, Questionnaire.ANCIENNETE, Questionnaire.SALLE].filter(function (id) { return !Questionnaire.ecranPret(id, Object.assign({}, questionnaire.rep, { carnet: false }), true); });
+      questionnaire.ecran = questionnaire.manque[0] || Questionnaire.CONSTRUIT;
       // Les jours déjà dits (bornés), sinon le rythme que les séances montrent, comme à l'écran 8b. 116 — une valeur
       // déclarée hors 2-6 est pré-cochée bornée, sans être réécrite (`Questionnaire.precocherJours`).
       questionnaire.rep = Questionnaire.precocherJours(questionnaire.rep, questionnaire.faits);
       // 188-2 — la carte « Ta semaine prévue et ta semaine réelle » ouvre l'écran avec le nombre de jours qu'elle propose.
       if (options && Questionnaire.joursValides(options.jours)) questionnaire.rep = Object.assign({}, questionnaire.rep, { seances: options.jours });
-    } else if (!questionnaire.reposer) marquerQuestionnaireVuIci();
+    }
     // 60-3 — les routines vivent en ligne et ne sont pas dans le cache : on les
     // lit dès l'ouverture, pour savoir avant l'écran 8 s'il a lieu d'être.
     if (etatRoutines.code === 'jamais' || etatRoutines.code === 'echec') chargerRoutines().catch(function () {});
-    // Le retour d'Android recule d'un écran (au premier : « Plus tard »). Une
+    // Le retour d'Android recule d'un écran (au premier : « Plus tard », ou rien dans l'inscription). Une
     // feuille ouverte par-dessus (la durée visée) garde SON retour.
     gardeQuestionnaire = function () {
       if (!questionnaire) return null;
@@ -24351,6 +24391,8 @@
       questionnaire.rep = reprise.rep;
       questionnaire.ecran = reprise.ecran;
       actualiserFaitsDuQuestionnaire();
+    } else if (questionnaire.court) {
+      questionnaire.ecran = premierEcranDInscription();
     } else if (!refaire && !questionnaire.court && !questionnaire.reposer) {
       // Lot 5, n° 3 — « Terminer mon questionnaire » reprend au premier écran SANS réponse (la liste complète, la barre, « Retour » inchangés) ;
       // les écrans déjà répondus ne se remontrent pas en avançant. Zone vide, coach et « série récente » n'ont pas d'état : ils se remontrent.
@@ -24362,6 +24404,7 @@
   }
 
   function fermerQuestionnaire() {
+    if (questionnaire) attendreUnNouveauToucher();
     questionnaire = null;
     if (gardeQuestionnaire) { retirerGarde(gardeQuestionnaire); gardeQuestionnaire = null; }
   }
@@ -24382,12 +24425,22 @@
     return minutes;
   }
 
+  // UN ÉCRAN QUI ARRIVE NE PREND PAS LE TOUCHER DESTINÉ AU PRÉCÉDENT : les boutons se posent à la même place, et le second toucher d'un
+  // « Continuer » touché deux fois tombait sur « Passer cette partie » (tout le programme sauté), ou sur « Créer ces routines » de l'aperçu.
+  var DELAI_NOUVEAU_TOUCHER_MS = 400, minuteurNouveauToucher = null;
+  function attendreUnNouveauToucher() {
+    if (minuteurNouveauToucher) clearTimeout(minuteurNouveauToucher);
+    doc.body.classList.add('ecran-arrive');
+    minuteurNouveauToucher = setTimeout(function () { minuteurNouveauToucher = null; doc.body.classList.remove('ecran-arrive'); }, DELAI_NOUVEAU_TOUCHER_MS);
+  }
+
   function rendreQuestionnaire() {
     var q = questionnaire;
     if (!q) return;
     montrer('questionnaire');
+    var visibles = ecransDuQuestionnaire(), blocs = q.court ? blocsDuQuestionnaire() : null;
     var vue = Questionnaire.vueDe(q.ecran, { rep: q.rep, faits: q.faits, aDesSeances: q.aDesSeances, profil: profil,
-      textes: q.textes, erreurs: q.erreurs, visibles: ecransDuQuestionnaire(), refaire: !!q.refaire, court: !!q.court, reposer: !!q.reposer,
+      textes: q.textes, erreurs: q.erreurs, visibles: visibles, blocs: blocs, premier: q.court && !ecranDAvant(), refaire: !!q.refaire, court: !!q.court, reposer: !!q.reposer,
       pre: q.pre ? Parler.PHRASE_PRE : null,
       catalogue: q.ecran === Questionnaire.DEPART ? catalogueIndexe() : null,
       minutes: q.ecran === Questionnaire.ISOLATIONS ? minutesDesIsolations(q.rep) : null });
@@ -24399,19 +24452,20 @@
       surContinuer: continuerQuestionnaire,
       surRetour: reculerQuestionnaire,
       surPlusTard: plusTardQuestionnaire,
+      surGeste: gesteDInscription,
       surPasser: function () { continuerLesQuestions(true); }
     });
+    // Une question neuve s'ouvre en haut : elle héritait du défilement de celle d'avant. Une réponse touchée ne bouge rien.
+    if (q.montre !== q.ecran) { q.montre = q.ecran; poserLaPosition(0); attendreUnNouveauToucher(); }
   }
 
   function choisirDansQuestionnaire(cle, valeur) {
     if (!questionnaire) return;
+    questionnaire.touche = true;
     questionnaire.rep = Questionnaire.appliquerChoix(questionnaire.rep, cle, valeur);
+    if (cle === 'sansDate') { delete questionnaire.textes.naissance; delete questionnaire.erreurs.naissance; }
     // 137 — une puce de durée touchée : les minutes tapées pour « Plus » ne sont plus la réponse.
     if (cle === 'duree') { delete questionnaire.textes.duree; delete questionnaire.erreurs.duree; }
-    // Lot 5 : les jours s'ouvrent sous « Construis-le-moi » (parcours court), pré-cochés comme à l'écran 8b (116 : une valeur déclarée n'est pas réécrite).
-    if (cle === 'programme' && valeur === 'construis' && questionnaire.court) {
-      questionnaire.rep = Questionnaire.precocherJours(questionnaire.rep, questionnaire.faits);
-    }
     rendreQuestionnaire();
   }
 
@@ -24424,6 +24478,8 @@
     q.textes[cle] = texte;
     q.rep[cle] = r.valeur;
     q.erreurs[cle] = r.erreur;
+    q.touche = true;
+    if (q.court) Rendu.allumerContinuer($('questionnaire-corps'), Questionnaire.ecranPret(q.ecran, q.rep, true));
     return r.erreur;
   }
 
@@ -24461,11 +24517,12 @@
 
   function continuerQuestionnaire() {
     var q = questionnaire;
-    if (!q || !Questionnaire.ecranPret(q.ecran, q.rep, q.court)) return;
+    if (!q || !Questionnaire.ecranPret(q.ecran, q.rep, q.court || q.refaire)) return;
     if (q.refaire) return validerRefaire();
     if (q.reposer) return continuerLesQuestions(false);
+    if (q.court) return continuerLInscription(false);
     var ecrit = Questionnaire.champsDeLEcran(q.ecran, q.rep, profil, {
-      pesees: local.pesees, jour: jourDuJour(), maintenant: new Date(), court: !!q.court });
+      pesees: local.pesees, jour: jourDuJour(), maintenant: new Date() });
     noterLesQuestionsPassees(q, ecrit.champs);
     // Une écriture par écran. `poserProfil` met `profil` à jour AVANT son premier
     // `await` : l'écran suivant lit déjà la réponse. Aucun n'attend le réseau.
@@ -24490,9 +24547,6 @@
     var vers8b = q.retourRecap && q.ecran === Questionnaire.PROGRAMME && q.rep.programme === 'construis' &&
       !Questionnaire.joursValides(q.rep.seances) && visibles.indexOf(Questionnaire.TEMPS) >= 0;
     var apres = Questionnaire.ecranSuivant(visibles, q.ecran, q.dejaRepondus);
-    // Lot 5, n° 1 : le parcours court finit sur « Commencer » au dernier écran, sans récapitulatif ; `questionnaire_fait_le` reste vide
-    // (le bandeau et la ligne du Profil proposent la suite, QUESTIONNAIRE §8.y, Q1).
-    if (q.court && !apres) return terminerQuestionnaire();
     var suivant = vers8b ? Questionnaire.TEMPS : q.retourRecap ? Questionnaire.RECAP
       : (apres || Questionnaire.RECAP);
     q.retourRecap = vers8b;
@@ -24537,11 +24591,86 @@
     rendreSemaine();
   }
 
+  // ══ 25/12/2026 — L'INSCRIPTION EN TROIS BLOCS : les gestes (les écrans et leurs règles sont dans `questionnaire.js`) ══════════════
+  function blocsDuQuestionnaire() { return Questionnaire.blocsDInscription(contexteDuQuestionnaire(Generateur.faitDesTractions(catalogueIndexe(), faits.historiqueDesExercices(corpus())))); }
+  // Où elle s'ouvre : au programme (la carte de l'accueil, « Construis-moi un programme »), sinon à la première question de l'essentiel sans réponse.
+  function premierEcranDInscription() {
+    var blocs = blocsDuQuestionnaire();
+    if (questionnaire.auProgramme && blocs[1]) return blocs[1].ecrans[0];
+    return Questionnaire.premierSansReponse(blocs[0].ecrans, questionnaire.rep) || blocs[0].ecrans[0];
+  }
+  // L'écran d'avant ; ouverte au programme, l'essentiel ne se rejoue pas.
+  function ecranDAvant() {
+    var q = questionnaire, blocs = blocsDuQuestionnaire();
+    if (q.auProgramme && blocs[1] && blocs[1].ecrans[0] === q.ecran) return null;
+    return Questionnaire.ecranPrecedent(ecransDuQuestionnaire(), q.ecran);
+  }
+  // Le retour (le bouton, ou celui du téléphone). Au premier écran de l'essentiel : rien, la garde rend l'écran ; au programme : d'où elle venait.
+  function reculerLInscription() {
+    var q = questionnaire, avant = ecranDAvant();
+    if (avant) { q.ecran = avant; return rendreQuestionnaire(); }
+    if (q.auProgramme) quitterLInscription();
+  }
+  function quitterLInscription() {
+    var versProgramme = !!questionnaire.auProgramme && !!questionnaire.depuisSaisie;
+    fermerQuestionnaire();
+    if (versProgramme) return afficherSaisie();
+    allerA(Routeur.RACINE, {}, true);
+    rendreSemaine();
+  }
+  // Les gestes sous le gros bouton : `carnet`, `passer` (rien ne s'écrit : l'essentiel l'est déjà), `affiner`, `voir` (l'écran s'écrit, puis l'aperçu).
+  function gesteDInscription(cle) {
+    var q = questionnaire;
+    if (!q) return;
+    q.touche = true;
+    if (cle === 'passer') return quitterLInscription();
+    if (cle === 'voir') return continuerLInscription(true);
+    q.rep = Questionnaire.appliquerChoix(q.rep, cle, true);
+    continuerLInscription(false);
+  }
+  function continuerLInscription(finir) {
+    var q = questionnaire, blocs = blocsDuQuestionnaire();
+    if (!Questionnaire.ecranPret(q.ecran, q.rep, true)) return;
+    q.touche = true;
+    var ecrit = Questionnaire.champsDeLEcran(q.ecran, q.rep, profil, { court: true, maintenant: new Date(), aDesSeances: q.aDesSeances, historique: q.rep.historique,
+      finDuProgramme: Questionnaire.finDeBloc(blocs, q.ecran, 1) });
+    noterLesQuestionsPassees(q, ecrit.champs);
+    // L'essentiel est fini : dans la même écriture que sa dernière réponse, donc avant l'import (l'app fermée pendant l'import ne redemande rien).
+    if (Questionnaire.finDeBloc(blocs, q.ecran, 0)) {
+      ecrit.champs.cartes_semaine = Object.assign({}, ecrit.champs.cartes_semaine || reponsesDesCartes(), Questionnaire.marqueDInscription(q.rep.carnet ? 'carnet' : 'programme'));
+    }
+    if (Object.keys(ecrit.champs).length) poserProfil(ecrit.champs).catch(function (e) { console.warn('Inscription non écrite :', texteErreur(e)); });
+    q.rep = Questionnaire.apresEcriture(q.rep, ecrit.champs);
+    if (q.ecran === Questionnaire.ANCIENNETE && q.rep.notees === 'import' && q.rep.depuis !== Questionnaire.COMMENCE) return ouvrirImportDepuisLeQuestionnaire();
+    actualiserFaitsDuQuestionnaire();   // une synchronisation a pu apporter des séances
+    var suivant = finir ? null : Questionnaire.ecranSuivant(ecransDuQuestionnaire(), q.ecran);
+    if (!suivant) return terminerQuestionnaire();
+    q.ecran = suivant;
+    if (suivant === Questionnaire.TEMPS) q.rep = Questionnaire.precocherJours(q.rep, q.faits);
+    rendreQuestionnaire();
+  }
+  // Le profil du serveur dit que l'essentiel est déjà répondu (sur un autre téléphone) : l'inscription ouverte sur le cache se referme si rien n'y a été touché.
+  function refermerLInscriptionFinie() {
+    if (!questionnaire || !questionnaire.seule || questionnaire.touche || Questionnaire.ouEnEstLInscription(profil) === 'essentiel') return;
+    quitterLInscription();
+  }
+  // La carte de l'accueil : le programme de l'inscription, passé ou pas fini.
+  function programmeDeLInscriptionAProposer() {
+    var ou = Questionnaire.ouEnEstLInscription(profil);
+    return ou === 'programme' ? Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu()) : null;
+  }
+  function accueilDuProgramme(quoi) {
+    var m = Questionnaire.motsDuProgramme(quoi);
+    return { tete: 'Le coach te dit', fait: m.fait, detail: [], autres: 0,
+      carte: { cle: 'programme', libelleRefus: m.non, propositions: [{ type: 'programme:' + quoi, libelle: m.oui }] } };
+  }
+
   // « ‹ Retour » : l'écran d'avant, sans rien écrire ; au premier écran, le
   // retour d'Android vaut « Plus tard ».
   function reculerQuestionnaire() {
     var q = questionnaire;
     if (!q) return;
+    if (q.court) return reculerLInscription();
     // 60-4 — « Refaire mon programme » : l'écran d'avant de la liste ; du premier, le retour ramène au Profil. Rien ne s'écrit.
     if (q.refaire) {
       var precedent = Questionnaire.ecranPrecedent(ecransDuQuestionnaire(), q.ecran);
@@ -24581,13 +24710,15 @@
   // puis la feuille « Tes séances qui reviennent » arrive par-dessus Saisie.
   async function terminerQuestionnaire() {
     var q = questionnaire;
+    // L'inscription sans programme à montrer (« Juste un carnet », des routines déjà là) : l'accueil.
+    if (q.court && (q.rep.carnet || !blocsDuQuestionnaire()[1])) return quitterLInscription();
     // « Garder ce que je fais » n'a de sens qu'avec des séances : sans elles (60-4, l'écran 8 existe quand
     // même), un « deduit » hérité d'avant n'ouvre rien.
     var garder = !!q && q.rep.programme === 'deduit' && q.aDesSeances &&
       ecransDuQuestionnaire().indexOf(Questionnaire.PROGRAMME) >= 0;
     // 60-4 — « Construis-le-moi » : l'aperçu du programme arrive de la même façon, par-dessus Saisie.
-    var construire = !!q && q.rep.programme === 'construis' &&
-      ecransDuQuestionnaire().indexOf(Questionnaire.PROGRAMME) >= 0;
+    var construire = !!q && (q.court ? !!profil && profil.programme_choix === 'construis'
+      : q.rep.programme === 'construis' && ecransDuQuestionnaire().indexOf(Questionnaire.PROGRAMME) >= 0);
     fermerQuestionnaire();
     await afficherSaisie();
     if (garder && !seance && !vues.saisie.hidden && !voileOuvert) await ouvrirSeancesQuiReviennent();
@@ -24597,7 +24728,8 @@
   // Programme vide, avant la première séance : le chemin mis en avant. Le bandeau du questionnaire (ou du programme à créer) mène déjà au
   // programme : l'écran ne le propose pas deux fois. Qui a choisi de créer ses routines garde ce chemin en premier.
   function departSansSeance(bandeauOuvert) {
-    if (local.seances.length) return null;
+    // Avec des séances (un import, « Séance libre »), seulement si l'inscription a promis un programme (« il t'attend dans l'onglet Programme »).
+    if (local.seances.length && !Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu())) return null;
     if (bandeauOuvert) return { premier: 'bandeau' };
     return { premier: profil && profil.programme_choix === 'moi' ? 'creer' : 'construire', surConstruire: refaireMonProgramme };
   }
@@ -24607,14 +24739,21 @@
   // décision ne s'efface jamais en silence — et `programme_construit_*` pointent le nouveau à la création.
   function refaireMonProgramme() {
     if (questionnaire || seance || voileOuvert) return;
+    // Jamais construit : ce sont les questions de l'inscription, celles qu'on avait passées.
+    if (Questionnaire.programmeDeLInscription(profil, aDesRoutinesActivesConnu()) === 'construire') return ouvrirLeProgrammeDeLInscription();
     ouvrirQuestionnaire({ refaire: true });
+  }
+  function ouvrirLeProgrammeDeLInscription() {
+    var depuisSaisie = ecranCourant === 'saisie';
+    ouvrirQuestionnaire({ court: true, auProgramme: true });
+    if (questionnaire) questionnaire.depuisSaisie = depuisSaisie;
   }
 
   async function validerRefaire() {
     var q = questionnaire;
     if (!q || !q.refaire) return;
     var ecrit = Questionnaire.champsDeLEcran(q.ecran, q.rep, profil, {
-      pesees: local.pesees, jour: jourDuJour(), maintenant: new Date() });
+      pesees: local.pesees, jour: jourDuJour(), maintenant: new Date(), court: q.manque.indexOf(q.ecran) >= 0, sansIntention: true });
     noterLesQuestionsPassees(q, ecrit.champs);
     if (Object.keys(ecrit.champs).length) poserProfil(ecrit.champs).catch(function () {});
     // Chaque écran écrit, le suivant de la liste (`ecransDuQuestionnaire` : le volume, les supersets, si elles ont lieu) ; l'aperçu après le dernier.
@@ -25972,7 +26111,7 @@
           surChoix: function () { allerA(Routeur.POIDS, {}); rendrePoids(); } },
         { cle: 'exercices', libelle: 'Exercices', sous: exos.faits + ' ' + Modele.pluriel(exos.faits, 'déjà fait', 'déjà faits'),
           surChoix: function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); } },
-        jeuVisible() ? { cle: 'niveau', libelle: 'Niveau', sous: 'Ton niveau, tes succès',
+        jeuVisible() ? { cle: 'niveau', libelle: 'Niveau', sous: motDeLaTuileNiveau(),
           surChoix: function () { allerA(Routeur.JEU, {}); rendreJeu(); } } : null
       ].filter(Boolean),
       // 60-2a — « Terminer mon questionnaire › » en tête, tant qu'il n'est pas rempli.
@@ -26811,6 +26950,8 @@
     var avec = local.seances.length > 0 && p.rep.historique !== 'debutant';
     var visibles = Questionnaire.ecransVisibles({ aDesSeances: local.seances.length > 0, historique: p.rep.historique,
       programme: p.rep.programme, depuis: p.rep.depuis, objectif: p.rep.objectif, court: !!p.court, aDesRoutines: aDesRoutinesConnu() });
+    // L'inscription : l'essentiel est écrit ; des routines déjà là (retrouvées par l'import), il n'y a rien à construire.
+    if (p.court && visibles.indexOf(Questionnaire.SALLE) < 0) { allerA(Routeur.RACINE, {}, true); rendreSemaine(); return; }
     var ecran = avec ? Questionnaire.SAIT : Questionnaire.ecranSuivant(visibles, Questionnaire.ANCIENNETE);
     ouvrirQuestionnaire({ ecran: ecran || Questionnaire.RECAP, rep: p.rep, court: !!p.court });
   }
@@ -27192,7 +27333,7 @@
     };
     // 187 — depuis le questionnaire : « Reprendre le questionnaire », à la fin comme au premier écran de l'import.
     if (importDuQuestionnaire) {
-      v.libelleFin = 'Reprendre le questionnaire';
+      v.libelleFin = !importDuQuestionnaire.court ? 'Reprendre le questionnaire' : imp.etape === 'fini' ? 'Continuer' : 'Continuer sans importer';
       v.surReprendre = reprendreLeQuestionnaire;
     }
     if (imp.etape === 'en_cours') {

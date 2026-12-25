@@ -1432,7 +1432,7 @@
     var M = racine.THModele, S = racine.THSemaine;
     return liste(slugs).filter(function (sl) {
       return liste(priorites).some(function (p) {
-        if (p === 'tractions') return sl === 'tractions' || contient(M.freresDe(cat, 'tractions'), sl);
+        if (p === 'tractions') return sl === 'tractions' || sl === 'traction_negative' || contient(M.freresDe(cat, 'tractions'), sl);   // la descente n'a pas de `mouvement` au catalogue
         if (BARRES.some(function (b) { return b[0] === p; })) return familleDeBarre(sl, cat) === p;
         var z = S.ZONES.filter(function (x) { return x.cle === p; })[0];
         return !!z && liste((ficheDu(cat, sl) || {}).muscles_primaires).some(function (m) { return contient(z.muscles, m); });

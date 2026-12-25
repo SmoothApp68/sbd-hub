@@ -9894,6 +9894,8 @@
         var replie = !!(v.replies && v.replies[cle]);
         var pr = programmes[i];
         cible.appendChild(ligneDeDossier(g, pr, replie, v));
+        // 25/12/2026 — « Ta priorité », sous le nom du programme, même replié ; rien sans priorité en cours.
+        poserLaPriorite(cible, v, g.dossier);
         // 66B (§5 ter.4 bis) — « Le coach relit ce dossier », sous l'en-tête d'un DOSSIER qui a une routine non
         // archivée (`vue.relirable`, décidé par l'app). « Sans dossier » n'est pas un dossier : pas de rangée.
         if (!replie && g.dossier !== null && v.surRelire && v.relirable && v.relirable(g.dossier)) {
@@ -9902,12 +9904,96 @@
         if (!replie) g.routines.forEach(function (r) { cible.appendChild(rangeeDeRoutine(r, v)); });
       });
     } else {
+      poserLaPriorite(cible, v, null);
       // 66B — aucun dossier : UNE rangée, avant les routines.
       if (!v.reorganiser && v.surRelire && v.relirable && v.relirable(null)) {
         cible.appendChild(rangeeDeRelecture(null, 'Le coach relit ta semaine', v));
       }
       liste.forEach(function (r) { cible.appendChild(rangeeDeRoutine(r, v)); });
     }
+  }
+
+  function poserLaPriorite(cible, v, dossier) {
+    var p = v.priorite && !v.reorganiser ? v.priorite(dossier) : null;
+    if (!p) return;
+    var b = el('button', 'pt-ligne'), t = el('span');
+    t.appendChild(doc.createTextNode('Ta priorité\u00a0: '));
+    t.appendChild(el('b', null, p.nom));
+    t.appendChild(doc.createTextNode(', ' + p.etape));
+    b.type = 'button';
+    b.appendChild(t);
+    b.appendChild(el('span', 'pt-chevron', '\u203a'));
+    b.addEventListener('click', p.surOuvrir);
+    cible.appendChild(b);
+  }
+
+  // ══ « TA PRIORITÉ » (25/12/2026, delta 2026-12-25-ta-priorite.md) ══ L'avant / après d'un changement ou d'un arrêt : `vue` = { titre, aide, nombre: { titre, valeur, options, surChoix },
+  // seances: [{ nom, lignes: [{ nom, fois, avant, sens, premier }] }], inchangees: [noms], note, autre: { libelle, surClic }, non, surNon, oui, surOui }. Aucune règle ici.
+  function rendreFeuilleDePriorite(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, vue.titre, null, vue.aide);
+    if (vue.nombre) {
+      var q = el('div', 'choix-puces');
+      q.appendChild(el('div', 'choix-groupe', vue.nombre.titre));
+      q.appendChild(blocPuces(vue.nombre, { surChoix: function (c, val) { vue.nombre.surChoix(val); } }));
+      cible.appendChild(q);
+    }
+    (vue.seances || []).forEach(function (s) {
+      var bloc = el('div', 'pt-seance');
+      bloc.appendChild(el('b', 'pt-nom', s.nom));
+      s.lignes.forEach(function (l) {
+        var li = el('div', 'pt-change pt-' + l.sens), nom = l.nom + (l.premier ? ', en premier' : '');
+        if (l.sens === 'moins') { li.appendChild(el('s', null, nom)); li.appendChild(el('s', null, l.fois)); }
+        else { li.appendChild(el('span', null, nom)); li.appendChild(el('span', null, l.avant ? l.avant + ' \u2192 ' + l.fois : l.fois)); }
+        bloc.appendChild(li);
+      });
+      bloc.appendChild(el('div', 'pt-change', 'Le reste ne change pas'));
+      cible.appendChild(bloc);
+    });
+    if ((vue.inchangees || []).length) {
+      var reste = el('div', 'pt-seance');
+      reste.appendChild(el('b', 'pt-nom', vue.inchangees.join(', ')));
+      reste.appendChild(el('div', 'pt-change', 'Rien ne change'));
+      cible.appendChild(reste);
+    }
+    if (vue.note) cible.appendChild(el('p', 'feuille-aide', vue.note));
+    if (vue.autre) {
+      var a = el('button', 'coach-lien', vue.autre.libelle + ' \u203a');
+      a.type = 'button';
+      a.addEventListener('click', vue.autre.surClic);
+      cible.appendChild(a);
+    }
+    piedFeuille(cible, [{ classe: 'sec', texte: vue.non, surClic: vue.surNon, refus: true }, vue.oui ? { classe: 'pri', texte: vue.oui, surClic: vue.surOui } : null]);
+    return cible;
+  }
+
+  // La page : `vue` = { titre, etapes: [{ titre, sous, etat }], faits: [{ libelle, avant, valeur }], note, surChanger }.
+  function rendrePriorite(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('h1', 'rl-titre', vue.titre));
+    var chemin = el('ol', 'pt-etapes');
+    vue.etapes.forEach(function (e) {
+      var li = el('li', 'pt-' + e.etat);
+      li.appendChild(el('b', null, e.titre));
+      li.appendChild(el('span', null, e.sous));
+      chemin.appendChild(li);
+    });
+    cible.appendChild(chemin);
+    var bloc = el('div', 'pt-faits');
+    bloc.appendChild(el('b', null, 'Depuis le début'));
+    vue.faits.forEach(function (f) {
+      var li = el('div', 'pt-change');
+      li.appendChild(el('span', null, f.libelle));
+      li.appendChild(el('span', 'pt-valeur', f.avant ? f.avant + ' \u2192 ' + f.valeur : f.valeur));
+      bloc.appendChild(li);
+    });
+    if (vue.note) bloc.appendChild(el('p', 'feuille-aide', vue.note));
+    cible.appendChild(bloc);
+    var b = el('button', 'discret bloc-large', 'Changer ou arrêter');
+    b.type = 'button';
+    b.addEventListener('click', vue.surChanger);
+    cible.appendChild(b);
+    return cible;
   }
 
   function boutonActivite(v) {
@@ -15416,7 +15502,7 @@
     rendreFicheRoutine: rendreFicheRoutine,
     rendreSeanceAReprendre: rendreSeanceAReprendre,
     rendreProchaineSeance: rendreProchaineSeance,
-    rendreRelecture: rendreRelecture,
+    rendreRelecture: rendreRelecture, rendreFeuilleDePriorite: rendreFeuilleDePriorite, rendrePriorite: rendrePriorite,
     rendreFeuilleExoRoutine: rendreFeuilleExoRoutine,
     rendreFeuilleReculs: rendreFeuilleReculs,
     rendreFeuilleEffort: rendreFeuilleEffort,

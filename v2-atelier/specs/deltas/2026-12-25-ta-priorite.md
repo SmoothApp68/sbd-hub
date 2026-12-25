@@ -1,0 +1,38 @@
+Complète : MOTEUR-PROGRESSION-V2.md, ECRAN-PROFIL.md, ECRAN-SAISIE.md
+
+# « Ta priorité », première partie : les tractions (25/12/2026)
+
+Maquette validée par Aurélien le 25/12, puis tour de table (coach et science, architecte, testeur, contradicteur).
+
+## Pour qui, à quoi ça sert
+Quelqu'un qui s'entraîne depuis longtemps, sait faire une traction et veut en enchaîner. Avant, cocher « Tractions » ne changeait rien à son programme, et la traction acquise ne lui était jamais demandée.
+
+## Quand la carte se montre
+Accueil, place du coach, juste avant la piste du jour. Toutes ces conditions : une traction sans aide vue en séance depuis douze semaines ; moins de six d'affilée ; aucune réponse déjà donnée ; des séances à changer ; ni « Juste un carnet », ni 65 ans et plus. Elle reste jusqu'à une réponse. « Plus tard » dit où la retrouver (Profil, « Ta priorité »).
+Depuis le Profil, le même avant / après s'ouvre quand on valide « Tractions ». Sans traction vue en séance, il demande d'abord « Combien d'affilée, sans aide ? ».
+
+## Ce que « oui » change (`Priorite.changements`, pur)
+- Les tractions en tête des séances du haut, deux jours au plus, 3 séries, repos long. But Force et Force et muscle : après la grosse barre.
+- Une aide (machine, sinon élastique) derrière, 3 × 8, à la place d'un autre tirage vertical. Sans aide possible : des descentes.
+- Débutant et but Forme : l'aide seule. 65 ans et plus, au Profil : l'aide seule.
+- La séance reste dans la durée déclarée : des séries d'isolation en moins, jamais sous deux, jamais le dos ni un gros mouvement. Si ça ne suffit pas, la feuille le dit.
+- Rien ne s'écrit sans « Changer ces séances ». « Annuler » rend la priorité, le journal et les séances.
+
+## Les reps en séance (`Priorite.repsDuJour`, passées à `Moteur.consigneDuCorps` par `chemin`)
+| Meilleur d'affilée | Séries |
+|---|---|
+| 1 ou 2 | 1 ou plus, 1, 1 |
+| 3 | 2 ou plus, 1, 1 |
+| 4 | 2 ou plus, 2, 2 |
+| 5 | 3 ou plus, 2, 2 |
+| 6 et plus | la règle générale |
+Après une coupure : 1 par série. Sur le chemin, pas d'étiquette de fourchette ni de « version plus facile » : l'aide est déjà dans la séance. Statut : pratique de coachs et convention, aucune étude trouvée sur ce cas.
+
+## Où ça vit
+- Programme : une ligne sous le nom du programme, « Ta priorité : Tractions, vers 3 d'affilée ». Elle ouvre la page `/saisie/priorite` : les étapes 1, 3, 6, ce qui a bougé depuis le début, « Changer ou arrêter ».
+- Données : `profiles.cartes_semaine.ta_priorite`, `{ r:'oui', cle, le, n, ops }` ou `{ r:'tard', le }`. `ops` est le journal de ce qui a changé dans chaque routine. Aucune colonne, aucune migration.
+- « Arrêter » rejoue le journal à l'envers et ne touche pas ce que la personne a changé depuis.
+- Un programme refait, ou une séance du chemin supprimée, l'arrête de lui-même : le chemin est lu, jamais tenu à jour.
+
+## Pas encore là
+La création de programme (elle garde son effet d'aujourd'hui), l'essai après quatre semaines sans changement, le point à huit semaines, les muscles, les figures.

@@ -1829,7 +1829,7 @@
   // « Pas de priorité » (`[]`, une réponse), ou les libellés dans l'ordre choisi.
   function resumeDesPriorites(liste) {
     if (!Array.isArray(liste)) return null;
-    return liste.length ? liste.map(libelleDePriorite).join(', ') : 'Pas de priorité';
+    return liste.length ? liste.map(libelleDePriorite).join(', ') : 'Rien en particulier';
   }
 
   function memeListe(a, b) {
@@ -1995,8 +1995,10 @@
   // retirées : elles promettaient un effet absent) sont revenues avec leurs lecteurs
   // (60-2b) : voir `AIDE_OBJECTIF`, `AIDE_PRIORITES`, `optionsTemps`. `ouvrir(cle)` ouvre
   // la feuille de la ligne (`objectif`, `priorites`, `temps_reponse`) : le voile vit chez l'appelant.
-  function sectionBut(profil, ouvrir) {
-    var p = profil || {};
+  // `sousPriorite` (25/12/2026) : ce que l'app sait de la priorité choisie (« Tes séances n'ont pas changé »), ou `null`.
+  function sectionBut(profil, ouvrir, sousPriorite) {
+    var p = profil || {}, priorite = { libelle: 'Ta priorité', valeur: resumeDesPriorites(p.priorites), surChoix: function () { ouvrir('priorites'); } };
+    if (sousPriorite) priorite.sous = sousPriorite;
     return {
       titre: 'TON BUT',
       lignes: [
@@ -2005,8 +2007,7 @@
         // 225 — ce que j'entretiens en plus (1 à 3 séries dures par semaine, intensité gardée).
         { libelle: 'Objectifs en entretien', valeur: resumeDesEntretiens(p),
           surChoix: function () { ouvrir('entretien'); } },
-        { libelle: 'Priorités', valeur: resumeDesPriorites(p.priorites),
-          surChoix: function () { ouvrir('priorites'); } }
+        priorite
       ]
     };
   }
@@ -2070,7 +2071,7 @@
     return 'Jusqu’à ' + M.enLettres(ENTRETIEN_MAX) + ' objectifs en plus du principal. Ton programme suit ton but principal : je n’y ajoute pas de séries pour eux. Ils comptent dans certaines de mes propositions, comme les séries plus légères ou tes défis.';
   }
   var AIDE_PRIORITES = 'Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut ' +
-    'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche.';
+    'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche. Les tractions changent tes séances\u00a0: tu vois l’avant et l’après, puis tu décides.';
   var AIDE_TEMPS = {
     moins: 'Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.',
     varie: 'Quand ta routine dépasse ta durée visée, sa durée change de couleur dans Programme.'

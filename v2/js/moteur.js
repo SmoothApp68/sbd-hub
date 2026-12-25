@@ -8605,6 +8605,7 @@
   }
   function etiquetteZone(consigne, ligne, plan) {
     if (!consigne) return null;
+    if (corpsDe(consigne) && corpsDe(consigne).chemin) return null;   // « Ta priorité » : ses reps ne viennent d'aucune fourchette, l'étiquette contredirait la consigne
     if (corpsDe(consigne)) { var f = fourchetteDeReps(consigne); return f.bas + '-' + f.haut + ' reps'; }
     var z = zoneParCle(consigne.zone);
     if (z === null) return null;
@@ -13716,8 +13717,13 @@
     } else if (niveaux !== null && niveaux[0] >= but.haut && niveaux[1] >= but.haut) {
       c.cote = 'dur';
     }
+    // 25/12/2026 (« Ta priorité ») — SUR LE CHEMIN DES TRACTIONS, les reps de chaque série viennent du chemin (`Priorite.repsDuJour`, lu par l'app : `o.chemin.vises`), pas de la
+    // règle générale : la première dite « ou plus », les suivantes plus basses. L'aide est déjà dans la séance : aucune version plus facile à proposer. Une reprise repart d'une rep.
+    var chemin = o.chemin && (o.chemin.vises || []).length ? o.chemin.vises : null;
+    if (chemin) { c.chemin = true; c.petitMax = true; c.cote = null; delete c.petits; }
     var vises;
-    if (b.petitMax && c.protegee) vises = null;   // une rep de moins romprait leurs 2 en réserve : le coach ne donne pas de nombre, il propose la version plus facile
+    if (chemin) vises = reprise ? [1] : chemin.slice();
+    else if (b.petitMax && c.protegee) vises = null;   // une rep de moins romprait leurs 2 en réserve : le coach ne donne pas de nombre, il propose la version plus facile
     else if (b.petitMax) vises = [retente ? 1 : reprise ? Math.min(b.faites, Math.max(1, Math.floor(b.max / 2))) : repsDuPetitMax(lues, avant)];
     else {
       var tete = Math.min(but.plafond, reprise ? Math.min(b.niveau, b.faites) : b.niveau);
@@ -13759,6 +13765,7 @@
   // `cle` : la source de la visée, celle du jour ou celle de la prochaine fois.
   function bornesDuCorps(c, cle) {
     var k = corpsDe(c);
+    if (k.chemin) return repsDites(c.ligne.vise, cle) + (k.reprise ? ' par série' : ' ou plus');
     if (k.petitMax) return k.protegee || (k.reprise && !k.retente && k.plusFacile) ? PLUS_FACILE : repsDites(c.ligne.vise, cle) + ' par série';
     if (k.reprise) return AUTANT + ', ' + repsDites(c.ligne.vise, cle) + ' au plus';
     if (k.niveau > k.plafond) return repsDites(c.ligne.vise, cle) + ', pas plus';
@@ -13770,6 +13777,11 @@
     var garde = function () { return k.reserve > 0 ? ', avec ' + nombreFr(k.reserve, regle('corps.reserve')) + ' en réserve' : ''; };
     // Des fonctions : un nombre cité est toujours un nombre écrit dans la phrase (I26).
     var derniere = function () { return 'La dernière fois' + DEUX_POINTS + Modele().enumerer(f.reps.map(function (r) { return nombreFr(r, cite(FAIT, { quoi: 'palier', champ: 'reps' })); })) + '.'; };
+    if (k.chemin) {
+      if (court) return derniere();
+      return derniere() + (k.reprise ? ' Pour reprendre, une rep propre par série.'
+        : ' Si une rep de plus monte bien sur ta première série, fais-la. Les suivantes restent plus courtes, avec plus de repos.');
+    }
     if (k.petitMax) {
       if (k.protegee) return derniere() + (k.plusFacile ? ' Avec une version plus facile, tu gardes de la marge.' : ' Garde de la marge à chaque série.');
       if (k.reprise && k.plusFacile && !k.retente) return 'Aujourd\'hui, la version plus facile, pour reprendre. Tu retenteras une rep ensuite.';
@@ -13808,6 +13820,9 @@
     'une rep propre, d\'abord. Une version plus facile, dont tu fais plusieurs reps, sert à la préparer.' + REPERE_DE_COACHS;
   function pourquoiDuCorps(c) {
     var k = corpsDe(c);
+    if (k.chemin) {
+      return 'C\'est ta priorité' + DEUX_POINTS + 'peu de reps, propres, avec un long repos, et souvent dans la semaine. L\'aide qui suit te donne le reste du travail.' + REPERE_DE_COACHS;
+    }
     if (k.petitMax) {
       return 'Quand on tient peu de reps, on reste loin de son maximum pour garder un geste propre' + (k.protegee ? '.' : DEUX_POINTS + 'la moitié à peu près, avec plus de repos. Après deux séances propres, j\'ajoute une rep.') +
         ' La version plus facile te donne le reste du travail.' + REPERE_DE_COACHS;

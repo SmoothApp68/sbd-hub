@@ -13,13 +13,17 @@ Depuis le Profil, le même avant / après s'ouvre quand on valide « Tractions �
 
 ## Ce que « oui » change (`Priorite.changements`, pur)
 - Les tractions en tête des séances du haut, deux jours au plus, 3 séries, repos long. But Force et Force et muscle : après la grosse barre.
-- Une aide (machine, sinon élastique) derrière, 3 × 8, à la place d'un autre tirage vertical. Sans aide possible : des descentes.
+- Une aide (machine, sinon élastique) derrière, 3 × 8, à la place d'un autre tirage vertical. Sans aide possible : des descentes. L'aide garde le superset de l'exercice qu'elle remplace ; des tractions sorties d'un superset, la feuille le dit.
+- Des tractions lestées faites depuis douze semaines : hors du chemin. Prévues seulement, elles ne sont jamais remplacées.
+- Partie de zéro (l'aide et les descentes), la première traction réussie repropose la carte une fois, pour mettre les tractions dans ses séances ; ensuite, c'est sur la page, « Changer ou arrêter ».
 - Débutant et but Forme : l'aide seule. 65 ans et plus, au Profil : l'aide seule.
 - La séance reste dans la durée déclarée : des séries d'isolation en moins, jamais sous deux, jamais le dos ni un gros mouvement. Si ça ne suffit pas, la feuille le dit.
 - Rien ne s'écrit sans « Changer ces séances ». « Annuler » rend la priorité, le journal et les séances.
 
 ## Les reps en séance (`Priorite.repsDuJour`, passées à `Moteur.consigneDuCorps` par `chemin`)
-| Meilleur d'affilée | Séries |
+Le nombre lu est ce que la personne TIENDRAIT : les reps faites plus la réserve notée, jamais plus du double de ce qui est fait (convention). 5 reps avec 3 en réserve : 8, donc hors du chemin. L'écran, lui, montre ce qui est fait. L'annonce de la prochaine fois lit aussi la séance du jour. Faire plus que « 1 rep ou plus » ne pose aucune question avant 6.
+
+| Ce qu'elle tient d'affilée | Séries |
 |---|---|
 | 1 ou 2 | 1 ou plus, 1, 1 |
 | 3 | 2 ou plus, 1, 1 |
@@ -31,7 +35,7 @@ Après une coupure : 1 par série. Sur le chemin, pas d'étiquette de fourchette
 ## Où ça vit
 - Programme : une ligne sous le nom du programme, « Ta priorité : Tractions, vers 3 d'affilée ». Elle ouvre la page `/saisie/priorite` : les étapes 1, 3, 6, ce qui a bougé depuis le début, « Changer ou arrêter ».
 - Données : `profiles.cartes_semaine.ta_priorite`, `{ r:'oui', cle, le, n, ops }` ou `{ r:'tard', le }`. `ops` est le journal de ce qui a changé dans chaque routine. Aucune colonne, aucune migration.
-- « Arrêter » rejoue le journal à l'envers et ne touche pas ce que la personne a changé depuis.
+- « Arrêter » rejoue le journal à l'envers et ne touche pas ce que la personne a changé depuis. Il rend aussi les supersets, et garde un exercice présent deux fois.
 - Un programme refait, ou une séance du chemin supprimée, l'arrête de lui-même : le chemin est lu, jamais tenu à jour.
 
 ## Pas encore là

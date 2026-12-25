@@ -190,17 +190,19 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
   const f = (n) => { const m = new RegExp('^  (async )?function ' + n + '\\(', 'm').exec(app); if (!m) throw new Error(n); return app.slice(m.index, app.indexOf('\n  }\n', m.index) + 5).replace(/\n  \/\/[\s\S]*$/, ''); };
   const bac = (o) => {
     const ctx = Object.assign({ Priorite: P, Moteur, Profil: window.THProfil, Object, Date, Promise, Array, profil: { intention: 'progresser', priorites: [], cartes_semaine: {} }, vu: true, enCours: null,
-      changees: [{}], n: 1, etatRoutines: { code: 'ok' }, premiereLecture: () => false, prioriteEnCours: () => ctx.enCours, tractionsVues: () => ctx.vu, meilleurDeTractions: () => ctx.n,
+      changees: [{}], n: 1, etatRoutines: { code: 'ok' }, premiereLecture: () => false, prioriteEnCours: () => ctx.enCours, faitDesLestees: () => ctx.lestees === true, tractionsAMettre: () => (ctx.rien ? [] : [{}]), nombreDeTractions: () => ctx.n, tractionsVues: () => ctx.vu, meilleurDeTractions: () => ctx.n,
       faitsDeLaPriorite: () => ({}), routinesDuProgramme: () => ({ routines: [] }), reponsesDesCartes: () => ctx.profil.cartes_semaine || {}, journal: [] }, o);
     vm.createContext(ctx);
     return ctx;
   };
   test('⚠️ DISCRIMINANT — la carte de l’accueil : une traction vue en séance, une seule fois, jamais en carnet, à 65 ans, ni sans rien à changer', () => {
-    const lire = (o) => { const c = bac(Object.assign({ Priorite: Object.assign({}, P, { changements: () => ({ seances: (o && o.rien) ? [] : [{}] }) }) }, o)); vm.runInContext(f('prioriteAProposer'), c); return vm.runInContext('prioriteAProposer()', c); };
+    const lire = (o) => { const c = bac(o); vm.runInContext(f('prioriteAProposer'), c); return vm.runInContext('prioriteAProposer()', c); };
     expect(lire()).toBe(1);
     expect(lire({ vu: false })).toBeNull();
     expect(lire({ rien: true })).toBeNull();
-    expect(lire({ enCours: {} })).toBeNull();
+    expect(lire({ enCours: { n: 1 } })).toBeNull();
+    expect(lire({ enCours: { n: 0 } })).toBe(1);                       // partie de zéro : la première réussie, une fois
+    expect(lire({ enCours: { n: 0, passe: true } })).toBeNull();
     expect(lire({ etatRoutines: { code: 'charge' } })).toBeNull();
     expect(lire({ profil: { intention: 'entretien' } })).toBeNull();
     expect(lire({ profil: { intention: 'progresser', cartes_semaine: { ta_priorite: { r: 'tard' } } } })).toBeNull();
@@ -225,6 +227,7 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
     expect(lire({ enCours: {} }, '"tractions", null, true')).toBeNull();
     expect(lire({}, '"tractions", null, false')).toBeNull();
     expect(lire({ enCours: {}, n: 6 }, '"tractions", null, false')).toBeNull();
+    expect(lire({ enCours: {}, n: 4, lestees: true }, '"tractions", null, false')).toBeNull();   // R119-2
   });
   test('sur le chemin, aucune étiquette de reps (« 4-12 reps » contredirait « 1 rep ou plus »)', () => {
     const o = { auCorps: { chemin: true, bas: 4, haut: 12 } };
@@ -235,5 +238,77 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
     const g = (id, jour, kg) => ({ seance: { id, debut: '2026-12-' + jour + 'T18:00:00.000Z' }, series: [{ type_serie: 'travail', reps: 8, charge_kg: kg }] });
     expect(P.suivi([{ slug: 'traction_assistee', groupes: [g('c', 20, -20), g('b', 12, -25), g('a', '01', -40)] }, { slug: 'tractions', groupes: [g('c', 20, null)] }], '2026-12-10'))
       .toEqual({ seances: 2, aide: { debut: 25, fin: 20 } });
+  });
+
+  // ── La relecture du 25/12 (R119) ──
+  const G = (jour, reps, o) => ({ seance: { id: 's' + jour, debut: '2026-12-' + jour + 'T10:00:00Z', statut: 'terminee', titre: 'Haut A' },
+    series: reps.map((r, i) => Object.assign({ id: jour + '-' + i, type_serie: 'travail', charge_kg: null, reps: r, rang: i + 1, ressenti: null, exercise_slug: 'tractions', validee_a: '2026-12-' + jour + 'T10:0' + i + ':00Z' }, o)) });
+  test('R119-1 — la suite lit la séance du jour : après 3, 1, 1, la prochaine fois en vise 2, et l’annonce passe la garde du plan', () => {
+    const Plan = require('../../v2/js/plan.js');
+    const c = bac({ enCours: {}, corpus: () => ({}), faits: { seancesDeLExercice: () => [G('20', [1, 1, 1])] } });
+    delete c.nombreDeTractions;
+    vm.runInContext([f('nombreDeTractions'), f('cheminDesTractions')].join('\n'), c);
+    c.jour = G('24', [3, 1, 1]);
+    expect(vm.runInContext("cheminDesTractions('tractions', '2026-12-25T10:00:00Z', false)", c)).toEqual({ vises: [1, 1] });
+    const chemin = vm.runInContext("cheminDesTractions('tractions', '2026-12-25T10:00:00Z', false, jour)", c);
+    expect(chemin).toEqual({ vises: [2, 1] });
+    expect(app).toMatch(/options = Object\.assign\(\{\}, options, \{ chemin: cheminDesTractions\(slug, instantDuCalcul\(\), options\.protegee === true, faits\.groupeDuJour\(seance, faites\)\) \}\);/);
+    const suivante = Moteur.consigneDExercice([G('20', [1, 1, 1]), c.jour], undefined, '2026-12-25T10:00:00Z', { slug: 'tractions', mesure: 'reps', objectif: 'muscle', equipement: 'aucun', intention: 'progresser', reglage: 'normal', chemin }).consigne;
+    const fautes = (suite, k) => Plan.verifierPlan({ exercices: [{ slug: 'tractions', lignes: [], constat: { suite, suiteLignes: { ligne: k.ligne, auCorps: k.fondement.auCorps } } }] }, {}).erreurs.filter((x) => /^I164/.test(x));
+    expect(fautes('La prochaine fois : 2 reps ou plus.', suivante)).toEqual([]);
+    expect(fautes('La prochaine fois : 3 reps ou plus.', suivante)).toHaveLength(1);
+  });
+  test('R119-3 — la réserve notée compte : 5 reps avec 3 en réserve, elle en tient 8 ; jamais plus du double de ce qui est fait', () => {
+    const quand = '2026-12-25T10:00:00Z';
+    const cinq = [G('20', [5, 5, 5], { rpe: 7 })];
+    expect([P.meilleur(cinq, quand, null), P.tient(cinq, quand, null)]).toEqual([5, 8]);
+    expect(P.repsDuJour(P.tient(cinq, quand, null), 3, false)).toBeNull();
+    expect(P.changements(semaine(), faits({ n: 8 })).manque).toBe('fini');
+    expect(P.tient([G('20', [1, 1, 1], { rpe: 5 })], quand, null)).toBe(2);
+  });
+  test('R119-5 — faire 3 sur « 1 rep ou plus » ne pose aucune question ; 6, oui ; hors du chemin, rien ne change', () => {
+    const F = require('../../v2/js/faits.js').creer ? require('../../v2/js/faits.js').creer({}) : require('../../v2/js/faits.js');
+    const q = (reps, o) => F.vraisemblanceDeLaSerie({ reps, charge: null, type: 'travail' }, Object.assign({ historique: [], cible: 1 }, o));
+    expect(q(3, { sansQuestionSous: P.FIN })).toBeNull();
+    expect(q(6, { sansQuestionSous: P.FIN }).texte).toMatch(/6 reps/);
+    expect(q(3).texte).toMatch(/3 reps/);
+  });
+});
+
+describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () => {
+  const lestee = fiche('tractions_leste', 'aucun', ['grand_dorsal'], ['biceps'], Object.assign({ charge: 'ajoutee' }, tirage));
+  const avecLest = Object.assign({}, cat, { tractions_leste: lestee });
+  const ops = (r) => r.ops;
+  const rendues = (x) => { const v = P.retours(x.apres, JSON.parse(JSON.stringify(ops(x)))); return x.apres.map((r) => { const s = v.find((y) => y.routine_id === r.id); return s ? s.voulues : r.exercices; }); };
+  const sign = (e) => R.signatureDesExercices(e);
+  test('R119-2 — des tractions lestées faites sortent du chemin ; prévues seulement, elles ne sont jamais remplacées', () => {
+    expect(P.lestees(avecLest)).toEqual(['tractions_leste']);
+    expect(P.changements(semaine(), faits({ lestees: true })).manque).toBe('lestees');
+    const { apres } = poser([rt('Haut A', l('tractions_leste', 4, 5), l('rowing_poulie_assis', 3, 9)), rt('Haut B', l('developpe_couche_haltere', 3, 9))], { catalogue: avecLest });
+    expect(dit(apres[0].exercices)).toContain('tractions_leste 5,5,5,5');
+  });
+  const lies = () => [rt('Haut A', l('developpe_couche_haltere', 3, 9, { groupe_superset: 1 }), l('tirage_poitrine_poulie', 3, 9, { groupe_superset: 1 }), l('curl_biceps_haltere', 3, 12)),
+    rt('Haut B', l('rowing_poulie_assis', 3, 9))];
+  test('R119-4 — l’aide garde le superset du tirage qu’elle remplace, et l’arrêt le rend', () => {
+    const x = poser(lies()), e = x.apres[0].exercices, liens = R.liens(e), i = e.findIndex((y) => y.exercise_slug === 'traction_assistee');
+    expect(e[i - 1].exercise_slug).toBe('developpe_couche_haltere');
+    expect(liens[i - 1]).toBe(true);
+    expect(sign(rendues(x)[0])).toBe(sign(lies()[0].exercices));
+  });
+  test('R119-4 — des tractions sorties d’un superset : c’est dit, et l’arrêt le rend', () => {
+    const avant = () => [rt('Haut A', l('developpe_couche_haltere', 3, 9, { groupe_superset: 1 }), l('tractions', 3, 5, { groupe_superset: 1 }), l('curl_biceps_haltere', 3, 12)), rt('Haut B', l('rowing_poulie_assis', 3, 9))];
+    const x = poser(avant());
+    expect(x.c.seances[0].separes).toEqual(['developpe_couche_haltere']);
+    expect(sign(rendues(x)[0])).toBe(sign(avant()[0].exercices));
+  });
+  test('un exercice présent deux fois garde ses deux lignes à l’arrêt', () => {
+    const avant = () => [rt('Haut A', l('tirage_poitrine_poulie', 3, 9), l('developpe_couche_haltere', 3, 9), l('tirage_poitrine_poulie', 2, 15)), rt('Haut B', l('tractions', 3, 5), l('rowing_poulie_assis', 3, 9), l('tractions', 2, 3))];
+    const x = poser(avant());
+    expect(rendues(x).map(sign)).toEqual(avant().map((r) => sign(r.exercices)));
+  });
+  test('partie de zéro, puis la première réussie : les deux étapes se défont ensemble', () => {
+    const un = poser(semaine(), { n: 0 }), deux = poser(un.apres, { n: 1 });
+    expect(dit(deux.apres[0].exercices)[0]).toBe('tractions 1,1,1');
+    expect(rendues({ apres: deux.apres, ops: un.ops.concat(deux.ops) }).map(sign)).toEqual(semaine().map((r) => sign(r.exercices)));
   });
 });

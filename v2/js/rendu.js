@@ -9947,6 +9947,7 @@
         else { li.appendChild(el('span', null, nom)); li.appendChild(el('span', null, l.avant ? l.avant + ' \u2192 ' + l.fois : l.fois)); }
         bloc.appendChild(li);
       });
+      if (s.note) bloc.appendChild(el('div', 'pt-change', s.note));
       bloc.appendChild(el('div', 'pt-change', 'Le reste ne change pas'));
       cible.appendChild(bloc);
     });

@@ -474,7 +474,7 @@
   }
 
   // Les écrans qui racontent l'historique : sans lui, ils n'ont rien de vrai à dire. Le social et les réglages lisent autre chose, ils restent.
-  var VUES_DE_L_HISTORIQUE = ['liste', 'saisie', 'profil', 'progression', 'volume', 'records', 'parcours', 'poids', 'exercices', 'exercice', 'jeu', 'muscles', 'succes', 'deblocages', 'insolites', 'compteur', 'titres'];
+  var VUES_DE_L_HISTORIQUE = ['liste', 'saisie', 'profil', 'progression', 'volume', 'records', 'bilans', 'parcours', 'poids', 'exercices', 'exercice', 'jeu', 'muscles', 'succes', 'deblocages', 'insolites', 'compteur', 'titres'];
   // `null` : l'historique est connu (même vide). Sinon `'attente'` ou `'echec'`. Une fenêtre en lecture seule, ou une base tenue par un autre
   // onglet, a déjà sa propre carte (`rendreEtatSync`) : elle passe devant.
   function premiereLecture() {
@@ -2109,43 +2109,15 @@
 
   // ── Progression : le sommaire (§7 bis.14) ────────────────────────────────
   //
-  // Trois blocs empilés, chacun répondant en deux lignes. L'écran est utile
+  // 25/12/2026 — ce qui se relit (année, mois, parcours, blocs terminés, Winter Arc) vit dans « Bilans » (`rendreBilans`).
+  // Des blocs empilés, chacun répondant en deux lignes. L'écran est utile
   // SANS RIEN TOUCHER : ouvrir un bloc approfondit, ça ne révèle pas la réponse.
   // `auxMedailles` (`true`, depuis l'écran des titres) : l'écran s'ouvre au bloc « Tes médailles », une fois posé.
   function rendreProgression(auxMedailles) {
     montrer('progression', Routeur.PROGRESSION);
     var sem = semaineCourante();
-    // MOTEUR §9.23 (55-1) — deux blocs en tête : le mois écoulé, et le
-    // dernier record. Les blocs existants ne bougent pas.
-    var mois = Bilan.moisEcoule(new Date());
-    // 222 — tonnes et séries du mois : le MÊME fil que la story (`faits.bilanDePeriode`), lu une seule fois pour le bloc.
-    var bm = bilanPeriode(Bilans.periodeDuMois(mois));
     var dernier = faits.dernierRecord(corpus());
-    profilDuParcours = cleDuParcoursDuProfil(profil);
     Rendu.rendreSommaire($('sommaire'), {
-      // 98 — le mois écoulé s'ouvre sur SA STORY (BILANS-V1) ; le bloc dit ses tonnes, jamais ses séances.
-      mois: {
-        titre: nomDuMois(mois, false),
-        kg: bm.tonnes.kg,
-        // BILANS-V2 delta §3 (F8 révisé) — un mois sans tonnes dit ses REPS (jamais un nombre de séries) : `bilan.reps.reps`.
-        reps: bm.reps.reps,
-        // Un mois de gainage ou de cardio n'a ni tonnes ni reps : le bloc dit alors le muscle le plus travaillé, ou la durée de cardio.
-        muscle: bm.muscles.length ? bm.muscles[0].libelle : null, cardio: bm.cardio,
-        records: faits.recordsDuMois(corpus(), mois).length,
-        surChoix: function () { afficherMois(mois); }
-      },
-      // 75 — « Ton parcours », juste après « Le mois écoulé » : sa phrase, il s'ouvre sur la page.
-      parcours: {
-        phrase: faits.parcoursDe(corpus(), new Date(), profil).phrase,
-        // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle.
-        cartes: (function () { var a = equilibres(); return a ? (a.cartes || []).length : 0; })(),
-        surChoix: afficherParcours
-      },
-      // 95 — « Ton année » : l'année écoulée, toute l'année suivante ; il s'ouvre plein écran.
-      annee: (function () {
-        var an = anneeDuSommaire();
-        return an ? { an: an, suite: Modele.suiteDeLAnnee(Profil.objectifDe(profil), bilanDeLAnnee(an).aLaBarre), surChoix: function () { ouvrirAnnee(an); }, detail: function (poser) { detailDeLAnnee(an, poser); } } : null;
-      })(),
       records: {
         dernier: dernier ? { texte: dernier.nom + ' ' + dernier.mesure, nom: dernier.nom, mesure: dernier.mesure, types: Modele.nomsDesTypes(dernier.types),
                              date: Modele.jourMois(new Date(dernier.debut), new Date().getFullYear()) } : null,
@@ -2175,12 +2147,49 @@
         // 173 — « Peser » : la même pesée que la ligne « Poids » du Profil.
         surPeser: ouvrirPeseeProfil
       },
-      revueDesBlocs: blocsTerminesDuSommaire(),
-      // 12/12/2026 — « Winter Arc » : le défi facultatif (carte lue, rien calculé dans l'écran).
-      winter: carteWinterArc(),
       exercices: sommaireExercices(function (slug) { afficherExercice(slug); },
         // 173 — « Tous mes exercices » : la même destination que la porte du Profil.
         function () { allerA(Routeur.EXERCICES, {}); filtreMesExos = 'faits'; rendreMesExercices(); })
+    });
+  }
+
+  // ── Bilans (25/12/2026, specs/deltas/2026-12-25-ecran-bilans.md) — ce que la personne RELIT : l'année, le mois, le parcours, les blocs
+  // terminés, puis le défi Winter Arc. « Statistiques » garde ce qui se consulte : exercices, records, médailles, volume, poids.
+  function rendreBilans() {
+    montrer('bilans', Routeur.BILANS);
+    var mois = Bilan.moisEcoule(new Date());
+    // 222 — tonnes et séries du mois : le MÊME fil que la story (`faits.bilanDePeriode`), lu une seule fois pour le bloc.
+    var bm = bilanPeriode(Bilans.periodeDuMois(mois));
+    profilDuParcours = cleDuParcoursDuProfil(profil);
+    Rendu.rendreBilans($('bilans'), {
+      // 95 — « Ton année » : l'année écoulée, toute l'année suivante ; il s'ouvre plein écran.
+      annee: (function () {
+        var an = anneeDuSommaire();
+        return an ? { an: an, suite: Modele.suiteDeLAnnee(Profil.objectifDe(profil), bilanDeLAnnee(an).aLaBarre), surChoix: function () { ouvrirAnnee(an); },
+          // Lire une année d'un coup prend du temps sur un téléphone : l'écran se peint d'abord.
+          detail: function (poser) { racine.requestAnimationFrame(function () { setTimeout(function () { if (ecranCourant === 'bilans') detailDeLAnnee(an, poser); }, 0); }); } } : null;
+      })(),
+      // 98 — le mois écoulé s'ouvre sur SA STORY (BILANS-V1) ; le bloc dit ses tonnes, jamais ses séances.
+      mois: {
+        titre: nomDuMois(mois, false),
+        kg: bm.tonnes.kg,
+        // BILANS-V2 delta §3 (F8 révisé) — un mois sans tonnes dit ses REPS (jamais un nombre de séries) : `bilan.reps.reps`.
+        reps: bm.reps.reps,
+        // Un mois de gainage ou de cardio n'a ni tonnes ni reps : le bloc dit alors le muscle le plus travaillé, ou la durée de cardio.
+        muscle: bm.muscles.length ? bm.muscles[0].libelle : null, cardio: bm.cardio,
+        records: faits.recordsDuMois(corpus(), mois).length,
+        surChoix: function () { afficherMois(mois); }
+      },
+      // 75 — « Ton parcours », juste après « Le mois écoulé » : sa phrase, il s'ouvre sur la page.
+      parcours: {
+        phrase: faits.parcoursDe(corpus(), new Date(), profil).phrase,
+        // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle.
+        cartes: (function () { var a = equilibres(); return a ? (a.cartes || []).length : 0; })(),
+        surChoix: afficherParcours
+      },
+      revueDesBlocs: blocsTerminesDuSommaire(),
+      // 12/12/2026 — « Winter Arc » : le défi facultatif (carte lue, rien calculé dans l'écran).
+      winter: carteWinterArc()
     });
   }
 
@@ -2220,7 +2229,7 @@
     bilanOuvert = Annee.ouvrirLeWinterArc($('annee'), { faits: w, essai: film === 'essai', surSortie: function () { retirerGarde(gardeDuFilm); bilanOuvert = null; },
       surRepli: function () { winterSansFilm = true; repeindreWinterArc(); } });
   }
-  function repeindreWinterArc() { if (ecranCourant === 'progression') rendreProgression(); }
+  function repeindreWinterArc() { if (ecranCourant === 'bilans') rendreBilans(); }
   function ouvrirWinterArc() {
     if (!profil) return;
     var choix = faits.choixDeWinterArc(corpus(), Profil.prioritesDe(profil), new Date());
@@ -2252,16 +2261,16 @@
   var JOURS_DES_PESEES = 56, PESEES_SUFFISANTES = Poids.TENDANCE_MIN * Poids.PESEES_PAR_SEMAINE;
   // ⚠️ LE PROFIL ARRIVE APRÈS L'ÉCRAN (trouvé par le banc [P75]). « Ton parcours » lit le sexe (les repères) et les
   // priorités (le levier) : affiché avec le profil du cache (ou sans), la phrase perdait son rapport. On retient ce
-  // que l'écran a lu ; quand la ligne arrive et qu'il diffère, le sommaire ou la page se repeint — et seulement
+  // que l'écran a lu ; quand la ligne arrive et qu'il diffère, « Bilans » ou la page se repeint — et seulement
   // alors, pour ne pas refermer un groupe qu'on vient d'ouvrir.
   var profilDuParcours = null;
   function cleDuParcoursDuProfil(p) {
     return String(p && p.sexe) + '|' + Profil.prioritesDe(p).join(',') + '|' + JSON.stringify((p && p.winter_arc) || null);
   }
   function parcoursSuitLeProfil() {
-    if (ecranCourant !== 'progression' && ecranCourant !== 'parcours') return;
+    if (ecranCourant !== 'bilans' && ecranCourant !== 'parcours') return;
     if (cleDuParcoursDuProfil(profil) === profilDuParcours) return;
-    if (ecranCourant === 'progression') rendreProgression();
+    if (ecranCourant === 'bilans') rendreBilans();
     else rendreParcours();
   }
   // 23/12/2026 (revue des écrans, F10) — l'accueil peint AVANT la ligne de profil (compte neuf, nouvel appareil) se repeint quand elle
@@ -3098,7 +3107,7 @@
     return film === '0' ? null : film;
   }
   // 24/12/2026 — « Ton année en détail » (specs/deltas/2026-12-24-le-film-finit-sur-sa-fin.md) : les écrans, quand « Ton année » joue un film. Sans film,
-  // « Ton année » les ouvre déjà : rien à poser. Demandé quand la personne ouvre les rétrospectives, jamais avant : lire une année prend du temps.
+  // « Ton année » les ouvre déjà : rien à poser. Demandé une fois Bilans peint : lire une année prend du temps.
   function detailDeLAnnee(an, poser) {
     if (!reglageDuFilm()) return;
     var periode = Bilans.periodeDeLAnnee(an);
@@ -6176,14 +6185,15 @@
     rendreRecordsDuMois(mois);
   }
 
-  // 98 — LE BILAN DU MOIS EST LA STORY DU MOIS (BILANS-V1) : la route `/progression/mois/AAAA-MM` ouvre Progression,
-  // et la story par-dessus ; la fermer rend Progression (et son adresse). L'ancien bilan n'est plus rendu ; ses
+  // 98 — LE BILAN DU MOIS EST LA STORY DU MOIS (BILANS-V1) : la route `/progression/mois/AAAA-MM` ouvre Bilans,
+  // et la story par-dessus ; la fermer rend Bilans (et son adresse). L'ancien bilan n'est plus rendu ; ses
   // records (`faits.recordsDuMois`) et ses paris passent dans la story (`ouvrirBilan`).
   function rendreMois(moisDemande) {
     var mois = moisDemande || Bilan.moisEcoule(new Date());
-    rendreProgression();
+    rendreBilans();
     ouvrirBilan(Bilans.periodeDuMois(mois), { surFermer: function () {
-      if (Routeur.analyser(racine.location.pathname).vue === Routeur.MOIS) allerA(Routeur.PROGRESSION, {}, true);
+      // `remonterVers`, pas `allerA` : remplacer l'adresse laissait DEUX entrées Bilans, et « ← Retour » semblait ne rien faire (vu au navigateur).
+      if (Routeur.analyser(racine.location.pathname).vue === Routeur.MOIS) remonterVers(Routeur.BILANS, rendreBilans);
     } });
   }
 
@@ -25840,16 +25850,10 @@
       // changent pas ; chacun s'ouvre d'ici et son « ← Retour » revient au Profil. « Niveau » n'existe que jeu visible (allumé, hors
       // mode sobre) : jeu éteint, pas de tuile — et `/jeu…` redirige comme avant.
       mesChiffres: [
-        { cle: 'statistiques', libelle: 'Statistiques', sous: 'Ton mois, ton parcours, ton année',
+        { cle: 'statistiques', libelle: 'Statistiques', sous: 'Exercices, records, volume',
           surChoix: function () { allerA(Routeur.PROGRESSION, {}); rendreProgression(); } },
-        // 20/12/2026 (PR 3) — « Bilans » n'a pas d'écran à lui : le mois, « Ton parcours », « Ton année », les blocs terminés et Winter Arc
-        // vivent dans le sommaire des statistiques. La tuile ouvre CE sommaire, posé sur le bloc du mois (le « ← Retour » ramène au Profil).
-        { cle: 'bilans', libelle: 'Bilans', sous: 'Mois, année, blocs',
-          surChoix: function () {
-            allerA(Routeur.PROGRESSION, {}); rendreProgression();
-            var b = $('sommaire') && $('sommaire').querySelector('[data-bloc="mois"]');
-            if (b && b.scrollIntoView) b.scrollIntoView();
-          } },
+        { cle: 'bilans', libelle: 'Bilans', sous: 'Ton année, ton mois, ton parcours',
+          surChoix: function () { allerA(Routeur.BILANS, {}); rendreBilans(); } },
         // « Calendrier » : le calendrier de la barre de semaine (le même geste que toucher la semaine dans S'entraîner) ; choisir une
         // semaine ramène dans S'entraîner sur elle.
         { cle: 'calendrier', libelle: 'Calendrier', sous: 'Semaines et séances', surChoix: ouvrirCalendrier },
@@ -27673,6 +27677,7 @@
     if (cible.vue === Routeur.POIDS) return rendrePoids();
     if (cible.vue === Routeur.MOIS) return rendreMois(cible.params.mois || null);
     if (cible.vue === Routeur.RECORDS) return rendreRecordsDuMois(cible.params.mois || null);
+    if (cible.vue === Routeur.BILANS) return rendreBilans();
     if (cible.vue === Routeur.PARCOURS) { demanderLesRoutinesDeLAccueil(); return rendreParcours(); }
     if (VUES_ONGLET[cible.vue]) return montrer(VUES_ONGLET[cible.vue], cible.vue);
     if (cible.vue === Routeur.EXERCICE) {
@@ -27688,7 +27693,7 @@
   // mois du jour où l'écran avait été dessiné. Au retour au premier plan, si le jour civil a changé, l'écran se redessine par SA route,
   // le chemin d'un rechargement. Seuls les écrans qui se LISENT et que leur adresse suffit à refaire : une séance, un éditeur, un
   // questionnaire, une relecture portent un travail en cours. Une feuille ouverte ou un champ sous le doigt attend le retour suivant.
-  var ECRANS_A_REDESSINER = ['liste', 'detail', 'saisie', 'progression', 'volume', 'poids', 'records', 'parcours', 'exercice', 'profil',
+  var ECRANS_A_REDESSINER = ['liste', 'detail', 'saisie', 'progression', 'volume', 'poids', 'records', 'bilans', 'parcours', 'exercice', 'profil',
     'jeu', 'muscles', 'succes', 'deblocages', 'insolites', 'compteur', 'titres', 'fil', 'activite', 'guilde', 'ami'];
   function suivreLeJour() {
     var jour = Moteur.jourCivil(Date.now()), dessiner = !!jourDessine && jourDessine !== jour, annoncer = !!jourDesAnnonces && jourDesAnnonces !== jour;
@@ -27730,7 +27735,7 @@
       volume: $('vue-volume'), poids: $('vue-poids'), profil: $('vue-profil'),
       records: $('vue-records'),
       // 75 — « Ton parcours », sous Progression.
-      parcours: $('vue-parcours'),
+      bilans: $('vue-bilans'), parcours: $('vue-parcours'),
       exercices: $('vue-exercices'), questionnaire: $('vue-questionnaire'),
       // 69 — « Importer depuis Hevy », sous le profil.
       import: $('vue-import'),
@@ -27829,7 +27834,8 @@
     $('btn-retour-exercice').addEventListener('click', function () { remonter(function () { afficherSemaine(null, true); }); });
     [['relecture', Routeur.SAISIE, rendreSaisie], ['routine', Routeur.SAISIE, rendreSaisie],
      ['volume', Routeur.PROGRESSION, rendreProgression], ['poids', Routeur.PROGRESSION, rendreProgression],
-     ['records', Routeur.PROGRESSION, rendreProgression], ['parcours', Routeur.PROGRESSION, rendreProgression],
+     ['records', Routeur.PROGRESSION, rendreProgression], ['parcours', Routeur.BILANS, rendreBilans],
+     ['bilans', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
      ['progression', Routeur.PROFIL, function () { rendreProfilEcran(true); }], ['jeu', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
      ['reglages', Routeur.PROFIL, function () { rendreProfilEcran(true); }], ['mes-exos', Routeur.PROFIL, function () { rendreProfilEcran(true); }],
      ['import', Routeur.PROFIL, function () { rendreProfilEcran(true); }],

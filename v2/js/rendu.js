@@ -2020,34 +2020,6 @@
     return bloc;
   }
 
-  // 206 — « RÉTROSPECTIVES » : ton parcours, ton année, regroupés en UNE ligne qui s'ouvre sur les trois (les
-  // mêmes blocs, les mêmes destinations). Absente s'il n'y en a aucune.
-  // `aLOuverture()` : joué une fois, quand la personne l'ouvre (ce qui prend du temps à lire).
-  function blocRetrospectives(blocs, noms, aLOuverture) {
-    var env = el('div', 'bloc-retro');
-    var tete = el('button', 'bloc-som retro-tete');
-    tete.type = 'button';
-    tete.setAttribute('aria-expanded', 'false');
-    var haut = el('div', 'bloc-haut');
-    var quoi = el('span', 'bloc-quoi', 'Rétrospectives');
-    haut.appendChild(quoi);
-    haut.appendChild(el('span', 'bloc-quand', noms.join(', ')));
-    haut.appendChild(el('span', 'bloc-fl', '\u203a'));
-    tete.appendChild(haut);
-    var liste = el('div', 'retro-liste');
-    liste.hidden = true;
-    blocs.forEach(function (b) { liste.appendChild(b); });
-    tete.addEventListener('click', function () {
-      var ouvert = tete.getAttribute('aria-expanded') === 'true';
-      tete.setAttribute('aria-expanded', ouvert ? 'false' : 'true');
-      liste.hidden = ouvert;
-      if (!ouvert && aLOuverture) { var suite = aLOuverture; aLOuverture = null; suite(); }
-    });
-    env.appendChild(tete);
-    env.appendChild(liste);
-    return env;
-  }
-
   // 13/12/2026 (« Blocs terminés », MOTEUR §9.55) — « Blocs terminés — Hypertrophie, du 2 nov. au 6 déc. » : une ligne qui déplie les cartes, du plus récent
   // au plus ancien. LECTURE SEULE : aucun geste (ni Commencer, ni Ajuster, ni Arrêter), rien n'est écrit ; chaque carte dit ce que le moteur a écrit.
   var RECORDS_MONTRES_DU_BLOC = 3;
@@ -2204,7 +2176,7 @@
 
   // ── 75 — « TON PARCOURS » (ECRAN-SAISIE §7 bis.14 ter, maquette v3) ─────
   //
-  // Le bloc du sommaire : sa phrase en deux lignes, il s'ouvre sur la page. La page, dans l'ordre de M1 : la phrase
+  // Le bloc de « Bilans » : sa phrase en deux lignes, il s'ouvre sur la page. La page, dans l'ordre de M1 : la phrase
   // · les courbes des grands mouvements · par muscle (les six groupes, leurs exercices au toucher) · tes équilibres ·
   // ton levier · ta phase · tous tes exercices (replié). L'écran LIT le parcours (`THParcours`, par `faits.js`) : il
   // ne calcule aucun verdict, aucun rapport. Ambre pour le coach, or pour « ton meilleur », aucun rouge.
@@ -2970,28 +2942,30 @@
   function rendreSommaire(cible, vue) {
     if (!cible) return;
     vider(cible);
-    // 206 — « Tes exercices » en tête, puis les totaux (une ligne), le dernier record, les rétrospectives (une ligne, seulement
-    // si elles ont du contenu), Volume et Poids.
+    // 206 — « Tes exercices » en tête, puis le dernier record, les médailles, Volume et Poids. Ce qui se relit est dans « Bilans ».
     cible.appendChild(blocExercices(vue.exercices));
-    if (vue.mois) cible.appendChild(blocMois(vue.mois));
     if (vue.records) cible.appendChild(blocRecords(vue.records));
     // « Tes médailles » arrive après la première peinture : sa place est gardée ici ; redessiné entre-temps, la place n'est plus dans l'écran.
     if (vue.medailles) {
       var place = cible.appendChild(el('div'));
       vue.medailles(function (v) { if (v && place.parentNode === cible) cible.replaceChild(blocMedailles(v), place); });
     }
-    var retro = [], noms = [];
-    // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle (sans bilan de 6 mois) : « Ton parcours » garde tout.
-    if (vue.parcours && (vue.parcours.phrase || vue.parcours.cartes > 0)) { retro.push(blocParcours(vue.parcours)); noms.push('ton parcours'); }
-    var annee = vue.annee ? blocAnnee(vue.annee) : null;
-    if (annee) { retro.push(annee); noms.push('ton année'); }
-    if (retro.length) cible.appendChild(blocRetrospectives(retro, noms, annee && vue.annee.detail ? function () {
-      vue.annee.detail(function (d) { annee.parentNode.insertBefore(blocAnneeDetail(d), annee.nextSibling); });
-    } : null));
-    if (vue.revueDesBlocs && vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));
-    if (vue.winter) cible.appendChild(blocWinterArc(vue.winter));
     cible.appendChild(blocVolume(vue.volume));
     cible.appendChild(blocPoids(vue.poids));
+  }
+
+  // « BILANS » (25/12/2026) : l'année d'abord (ce qu'on vient chercher en janvier), le mois, le parcours, les blocs terminés, le défi en dernier.
+  function rendreBilans(cible, vue) {
+    vider(cible);
+    if (vue.annee) {
+      var annee = cible.appendChild(blocAnnee(vue.annee));
+      vue.annee.detail(function (d) { if (annee.parentNode === cible) cible.insertBefore(blocAnneeDetail(d), annee.nextSibling); });
+    }
+    cible.appendChild(blocMois(vue.mois));
+    // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle (sans bilan de 6 mois) : « Ton parcours » garde tout.
+    if (vue.parcours.phrase || vue.parcours.cartes > 0) cible.appendChild(blocParcours(vue.parcours));
+    if (vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));
+    if (vue.winter) cible.appendChild(blocWinterArc(vue.winter));
   }
 
   // ── MOTEUR §9.23 (55-1) — LES RECORDS D'UN MOIS, et leur navigation ─────
@@ -15183,7 +15157,7 @@
     rendreFenetreMuscle: rendreFenetreMuscle,
     rendreCalendrier: rendreCalendrier,
     libelleSemaine: libelleSemaine,
-    rendreSommaire: rendreSommaire,
+    rendreSommaire: rendreSommaire, rendreBilans: rendreBilans,
     rendrePeriodes: rendrePeriodes,
     rendreRadar: rendreRadar,
     rendreCartesPeriode: rendreCartesPeriode,
@@ -15352,7 +15326,7 @@
     rendreReleveZones: rendreReleveZones,
     rendreFenetreMuscle: rendreFenetreMuscle,
     rendreCalendrier: rendreCalendrier,
-    rendreSommaire: rendreSommaire,
+    rendreSommaire: rendreSommaire, rendreBilans: rendreBilans,
     rendreParcours: rendreParcours,
     rendreRecordsDuMois: rendreRecordsDuMois,
     rendrePeriodes: rendrePeriodes,

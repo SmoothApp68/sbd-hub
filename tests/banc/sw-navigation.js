@@ -373,7 +373,7 @@ const SCENARIOS = [
     // `/saisie` et `/routine/nouvelle` sont des URL de NAVIGATION comme les
     // autres : le service worker doit leur servir la coquille. Ajoutées au
     // chantier 21, avec les vues qui les portent.
-    for (const chemin of ['/', '/semaine/2026-08-24', '/progression',
+    for (const chemin of ['/', '/semaine/2026-08-24', '/progression', '/progression/bilans',
                           '/saisie', '/routine/nouvelle']) {
       const v = await ouvrir(page, chemin);
       verifier('hors ligne ' + chemin, !v.erreur && v.sections > 0,

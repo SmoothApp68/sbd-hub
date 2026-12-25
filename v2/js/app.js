@@ -18368,7 +18368,7 @@
     return Routines.planRenommageDossier(routines, local.blocs || [], ancien, texte, instantDuJour());
   }
 
-  // 24/12/2026 (specs/deltas/2026-12-24-programme-un-seul-plus.md) — tout ce qui change UN dossier, dans son « \u22ef » : en faire un
+  // 24/12/2026 (specs/deltas/2026-12-25-programme-un-seul-plus.md) — tout ce qui change UN dossier, dans son « \u22ef » : en faire un
   // programme (un dossier sans cycle), le format de la semaine (celui que le coach a construit ; la même ligne qu'au Profil), son nom.
   function ouvrirMenuDossier(dossier) {
     var pr = programmeDuDossier(dossier), entrees = [];

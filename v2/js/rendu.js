@@ -13745,6 +13745,7 @@
     // 90 — le fil de la guilde dit sa propre fin (`vue.fin`).
     cible.appendChild(el('div', 's-fin', vue.fin || (cartes.length ? 'Tu es à jour · les 30 derniers jours'
       : 'Aucune séance des personnes que tu suis ces 30 derniers jours.')));
+    if (vue.surTrouver) cible.appendChild(boutonSocial('Trouver des amis', 's-b2 s-trouver', vue.surTrouver));
   }
 
   // v2_162 (19/12/2026) — LES COMMENTAIRES D'UNE SÉANCE, en page. Style Instagram : le commentaire, puis ses réponses en retrait, chacune avec

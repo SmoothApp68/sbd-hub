@@ -52,7 +52,7 @@
  {
   "nom": "part-de-la-table-avec-la-charge-corrigee",
   "fichier": "v2/js/moteur.js",
-  "ancien": "sortieR.pctDit = corr !== 0 || plafonnee ? charge / max * 100 : pR;",
+  "ancien": "sortieR.pctDit = corr !== 0 || plafonnee || sortieR.petitLest ? chargePortee(charge, corps) / max * 100 : pR;",
   "nouveau": "sortieR.pctDit = pR;",
   "banc": "aucun",
   "unitaires": [

@@ -8,12 +8,8 @@ Une enveloppe (Trusted Web Activity) autour de https://trainbase.dev : elle ouvr
 - **Signer** : sur l'ordinateur d'Aurélien, avec sa clé d'importation. Ni la clé ni son mot de passe n'entrent dans le dépôt, dans
   un secret GitHub ou dans une conversation. Google signe ensuite l'app livrée avec sa propre clé (Play App Signing).
 - **Nouvelle version** : `versionCode` + 1 dans `app/build.gradle` à chaque fichier DÉPOSÉ. La 1.0.0 (`versionCode` 1) est la première déposée ; tout ce qui suit
-<<<<<<< HEAD
-  est arrivé d'un coup avec la 1.3.0 (`versionCode` 3, déposée le 24/12/2026), puis la 1.3.1 (`versionCode` 4) pour le repos. Les 1.1.0 et 1.2.0 n'ont jamais été signées.
-=======
   est arrivé d'un coup avec la 1.3.0 (`versionCode` 3, déposée le 24/12/2026), puis la 1.3.1 (`versionCode` 4) pour le repos. La 1.3.2 (`versionCode` 5)
-  attend d'autres changements : on ne dépose pas pour si peu. Les 1.1.0 et 1.2.0 n'ont jamais été signées.
->>>>>>> claude/retouches-carte-du-repos
+  porte la carte du repos « L'affiche ». Les 1.1.0 et 1.2.0 n'ont jamais été signées.
 - **Barre d'adresse visible en haut de l'app ?** Le site ne reconnaît pas l'app : `https://trainbase.dev/.well-known/assetlinks.json`
   doit porter l'empreinte SHA-256 de la clé **de signature de l'app** (Play Console, page « Signature d'application »).
 
@@ -29,10 +25,12 @@ apparaissent ; « Démarrer » avec une séance déjà ouverte la laisse à l'é
 
 ## Le repos sur l'écran verrouillé (23/12/2026)
 
-La page confie l'heure de fin par la conversation directe (`Canal.java`, enveloppe 6, depuis la 1.3.1) : seule l'autorisation d'Android compte.
+La page confie l'heure de fin par la conversation directe (`Canal.java`, depuis l'enveloppe 6, 1.3.1) : seule l'autorisation d'Android compte.
 Sans elle, la page envoie une notification web, que `ServiceTrainbase` reconnaît à son étiquette. Dans les deux cas `Repos` montre un
 compte à rebours dessiné par Android (la carte d'abord, le service ensuite : un service refusé ne cache plus le repos), avec −15 s, +15 s et Passer, puis « Repos terminé » qui sonne et vibre. `ReposService` garde l'app en vie
-pendant le repos seulement. L'enveloppe s'annonce dans l'adresse (`enveloppe=6` aujourd'hui, à partir de 2 pour le repos) : sans cette annonce, la page garde son minuteur seule.
+pendant le repos seulement. L'enveloppe s'annonce dans l'adresse (`enveloppe=7` aujourd'hui, à partir de 2 pour le repos) : sans cette annonce, la page garde son minuteur seule.
+La carte, « L'affiche » (1.3.2) : le temps, une jauge, la série qui vient ; `layout/repos_*.xml`, règles dans
+`v2-atelier/specs/deltas/2026-12-25-carte-du-repos-un-seul-decompte.md`.
 **Play Console** : le service `specialUse` demande une déclaration (texte dans le manifeste) et une courte vidéo du parcours.
 **Rien de tout cela n'est prouvé sur un téléphone.** À essayer : 10 repos écran éteint (écart à la fin), les trois boutons écran verrouillé, l'app
 balayée des récents, l'économie de batterie, 5 séries de suite sans double sonnerie, la montre pendant une activité.

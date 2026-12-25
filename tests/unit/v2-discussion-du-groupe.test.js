@@ -90,9 +90,13 @@ test('⚠️ « Ensuite : … » se lit sur la séance : la notification de repo
   const seance = { statut: 'en_cours', exercices: [{ exercise_slug: 'a', series: [serie(true)] }, { exercise_slug: 'b', series: [serie(false), serie(false)] }] };
   const index = { b: { slug: 'b', nom: 'Développé Couché (Barre)' } }, Seance = window.THSeance;
   const lire = (chrono, corps) => new Function('seance', 'Seance', 'Modele', 'catalogueIndexe', 'chrono', 'enEdition', 'fantomeDe', 'ordreDeLEcran', 'vueDeLaQuestion', 'secondesDeRepos', 'fermerVueGroupe',
-    de('serieEnMots') + de('texteDuReposNatif') + de('reposDeLaDiscussion') + corps)(seance, Object.assign({}, Seance, { prochaineSerie: () => corps.includes('/*finie*/') ? null : { iExo: 1, iSerie: 0 } }),
+    de('serieEnMots') + de('motsDuReposNatif') + de('reposDeLaDiscussion') + corps)(seance, Object.assign({}, Seance, { prochaineSerie: () => corps.includes('/*finie*/') ? null : { iExo: 1, iSerie: 0 } }),
     window.THModele, () => index, chrono, () => false, () => ({ charge_kg: 80, reps: 8 }), () => [], () => null, () => 30, () => {});
-  expect(lire(null, 'return texteDuReposNatif();')).toMatch(/^Ensuite : développé couché, série 1 sur 2, 80\skg × 8$/);
+  expect(lire(null, 'return motsDuReposNatif().texte;')).toMatch(/^Ensuite : développé couché, série 1 sur 2, 80\skg × 8$/);
+  // L'affiche : la série à part ; l'exercice seulement quand il change.
+  expect(lire({ cible: 90, exo: { slug: 'a' } }, 'return motsDuReposNatif();')).toMatchObject({ valeur: expect.stringMatching(/^80\skg × 8$/), nom: 'Développé Couché' });
+  expect(lire({ cible: 90, exo: { slug: 'b' } }, 'return motsDuReposNatif();').nom).toBe('');
+  expect(lire(null, 'return motsDuReposNatif(); /*finie*/')).toEqual({ texte: '', valeur: '', nom: '' });
   expect(lire({ cible: 90 }, 'return reposDeLaDiscussion();')).toMatchObject({ texte: 'Repos · Ensuite : développé couché' });
   expect(lire(null, 'return reposDeLaDiscussion();')).toMatchObject({ texte: 'Ensuite : développé couché', reste: 'À toi' });
   expect(lire(null, '/*finie*/ return reposDeLaDiscussion();')).toBeNull();

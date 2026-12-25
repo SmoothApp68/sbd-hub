@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [36, 35]
-        essai: [gestes131]
+        essai: [affiche]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -31,7 +31,7 @@ jobs:
           git worktree add -q /tmp/avant origin/main; mkdir -p /tmp/avant/android/app/src/debug/res/values; cp essai/avant/strings.xml /tmp/avant/android/app/src/debug/res/values/; cd /tmp/avant/android && gradle --no-daemon -q :app:assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk /tmp/app-130.apk
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr > /dev/null
-      - run: python3 -m venv ~/venv && ~/venv/bin/pip -q install bumble grpcio protobuf
+      - run: python3 -m venv ~/venv && ~/venv/bin/pip -q install pillow bumble grpcio protobuf
       - run: npm ci --ignore-scripts --no-audit --no-fund 2>&1 | tail -2
       - name: Emulateur
         run: |

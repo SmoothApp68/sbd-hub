@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // tests/banc/pouls.js — LE POULS D'UNE SÉANCE (23/12/2026), dans la vraie app, navigateur réel, faux Supabase, une montre de papier : d'abord par
-// le navigateur (Web Bluetooth simulé), puis tenue par l'app Android (`?enveloppe=5`, l'enveloppe parle à la page). Et le repos DANS L'APP ANDROID (`?enveloppe=4`, notifications permises) : ce chemin n'était joué nulle part, il plantait à la première série ; puis par la conversation directe (`?enveloppe=6`), Chrome refusant le site.
+// le navigateur (Web Bluetooth simulé), puis tenue par l'app Android (`?enveloppe=5`, l'enveloppe parle à la page). Et le repos DANS L'APP ANDROID (`?enveloppe=4`, notifications permises) : ce chemin n'était joué nulle part, il plantait à la première série ; puis par la conversation directe (`?enveloppe=7`), Chrome refusant le site.
 //
 //   node tests/banc/pouls.js
 //   CAPTURES=<dossier> node tests/banc/pouls.js      # + captures
@@ -98,7 +98,7 @@ async function androidTient(ctx, base) {
   await page.close();   // un seul onglet a la main
 }
 
-// Le repos par la conversation directe (`?enveloppe=6`), dans le cas du 24/12/2026 : Chrome refuse les notifications du site.
+// Le repos par la conversation directe (`?enveloppe=7`), dans le cas du 24/12/2026 : Chrome refuse les notifications du site.
 async function reposDirect(ctx, base) {
   const page = await ctx.newPage();
   await page.addInitScript(() => {
@@ -113,12 +113,12 @@ async function reposDirect(ctx, base) {
     const l = page.locator('#vue-seance .bloc-seance').nth(0).locator('.ligne-serie').nth(i), c = l.locator('input');
     await c.nth(0).fill('80'); await c.nth((await c.count()) - 1).fill('8'); await l.locator('.ok-serie').click();
   };
-  await page.goto(base + '/saisie?enveloppe=6', { waitUntil: 'load' });
+  await page.goto(base + '/saisie?enveloppe=7', { waitUntil: 'load' });
   await page.waitForSelector('#vue-seance .bloc-seance .ligne-serie', { timeout: 60000 });   // la séance laissée ouverte par le scénario d'avant
   await valider(0);
   await page.waitForFunction(() => window.__enveloppe.ordres.some((o) => o.repos === 'poser'), null, { timeout: 15000 }).catch(() => {});
   const pose = await ordres('poser');
-  verifier(pose.length === 1 && pose[0].fin > 0 && /^Ensuite : /.test(pose[0].texte) && await texte(page, '#repos-seance') === '', 'site refusé par Chrome : le repos part quand même, une seule fois, et rien ne s’explique à tort', JSON.stringify(pose));
+  verifier(pose.length === 1 && pose[0].fin > 0 && /^Ensuite : /.test(pose[0].texte) && pose[0].debut < pose[0].fin && !!pose[0].valeur && pose[0].nom === '' && await texte(page, '#repos-seance') === '', 'site refusé par Chrome : le repos part quand même, une seule fois, et rien ne s’explique à tort', JSON.stringify(pose));
   await page.evaluate((fin) => window.__enveloppe.dire({ geste: 'fin', fin: fin + 15000 }), pose[0].fin);
   await page.waitForTimeout(1500);
   verifier((await ordres('poser')).length === 1, '+15 s sur la carte : la page suit, sans renvoyer l’heure', JSON.stringify(await ordres('poser')));

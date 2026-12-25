@@ -41,6 +41,7 @@
         d.onclick = function () { d.remove(); valider(o); }; document.body.appendChild(d);
       }
       if (o.quoi === 'valider') valider(o);
+      if (o.quoi === 'taper') { var lt = document.querySelectorAll('#vue-seance .ligne-serie')[o.s].querySelectorAll('input'); [[lt[0], '102,5'], [lt[lt.length - 1], '12']].forEach(function (x) { x[0].value = x[1]; x[0].dispatchEvent(new Event('input', { bubbles: true })); x[0].dispatchEvent(new Event('change', { bubbles: true })); }); dire('tape'); }
       function valider(o) {
         var l = document.querySelectorAll('#vue-seance .ligne-serie')[o.s]; if (!l) { dire('LIGNE ABSENTE ' + location.pathname); return; } var c = l.querySelectorAll('input');
         [[c[0], '80'], [c[c.length - 1], '8']].forEach(function (x) { x[0].value = x[1]; x[0].dispatchEvent(new Event('input', { bubbles: true })); x[0].dispatchEvent(new Event('change', { bubbles: true })); });

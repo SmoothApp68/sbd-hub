@@ -56,18 +56,18 @@ describe('60-2a — les règles pures du Profil : priorités, sections, ligne du
     expect(l).toEqual(['squat_barre']);
   });
 
-  test('`resumeDesPriorites` : pas répondu (null), « Pas de priorité » ([]), ou les libellés dans l’ordre choisi', () => {
+  test('`resumeDesPriorites` : pas répondu (null), « Rien en particulier » ([]), ou les libellés dans l’ordre choisi', () => {
     expect(Profil.resumeDesPriorites(null)).toBe(null);
     expect(Profil.resumeDesPriorites(undefined)).toBe(null);
-    expect(Profil.resumeDesPriorites([])).toBe('Pas de priorité');
+    expect(Profil.resumeDesPriorites([])).toBe('Rien en particulier');
     expect(Profil.resumeDesPriorites(['tractions', 'squat_barre'])).toBe('Tractions, Squat');
   });
 
-  test('`sectionBut` : « TON BUT », deux lignes (But d’entraînement, Priorités), AUCUNE phrase d’aide', () => {
+  test('`sectionBut` : « TON BUT », deux lignes (But d’entraînement, Ta priorité), AUCUNE phrase d’aide', () => {
     const ouverts = [];
     const sec = Profil.sectionBut({ objectif: 'muscle', priorites: ['squat_barre'] }, (c) => ouverts.push(c));
     expect(sec.titre).toBe('TON BUT');
-    expect(sec.lignes.map((l) => [l.libelle, l.valeur])).toEqual([['But d’entraînement', 'Muscle'], ['Objectifs en entretien', 'Aucun'], ['Priorités', 'Squat']]);   // 225 : une ligne de plus
+    expect(sec.lignes.map((l) => [l.libelle, l.valeur])).toEqual([['But d’entraînement', 'Muscle'], ['Objectifs en entretien', 'Aucun'], ['Ta priorité', 'Squat']]);   // 225 : une ligne de plus
     expect(sec.aide).toBeUndefined();
     expect(sec.note).toBeUndefined();
     expect(sec.lignes.every((l) => l.sous === undefined)).toBe(true);
@@ -157,6 +157,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
   function bac(profil, decor) {
     const ecrits = [];
     const refaits = [];
+    const ouvertures = [];
     const vues = { choix: null, multiple: null };
     let rendus = 0;
     const ctx = {
@@ -170,6 +171,9 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
       // 23/12/2026 — changer de but : ce que la feuille lit de l'app (le programme vient-il du coach, un bloc est-il en cours) et « Refaire mon programme »
       Moteur: require('../../v2/js/moteur.js'), local: { blocs: (decor && decor.blocs) || [] },
       routinesDuProgramme: () => ({ routines: [], coach: !!(decor && decor.duCoach) }),
+      // 25/12/2026 — « Ta priorité » : ce que `Valider` lit pour savoir s'il faut montrer un avant / après.
+      Priorite: require('../../v2/js/priorite.js'), prioriteEnCours: () => (decor && decor.chemin) || null, routinesPretes: () => true,
+      ouvrirLaPriorite: (n, duProfil) => { ouvertures.push(['avant-apres', duProfil]); }, ouvrirLArretDeLaPriorite: (l) => { ouvertures.push(['arret', l]); },
       refaireMonProgramme: () => { refaits.push(ecrits.length); }, seance: (decor && decor.seance) || null,
       fermerVoile: () => { ctx.ferme = (ctx.ferme || 0) + 1; },
       noterLaSaisieDuVoile: () => {},
@@ -181,7 +185,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     };
     vm.createContext(ctx);
     ['ecrireReponse', 'ouvrirReponseProfil', 'ouvrirPrioritesProfil'].forEach((f) => vm.runInContext(extraire(f), ctx));
-    return { ctx, ecrits, refaits, vues, ouvrir: (cle) => vm.runInContext('ouvrirReponseProfil(' + JSON.stringify(cle) + ')', ctx),
+    return { ctx, ecrits, refaits, ouvertures, vues, ouvrir: (cle) => vm.runInContext('ouvrirReponseProfil(' + JSON.stringify(cle) + ')', ctx),
              ecrire: (e) => { ctx.e = e; vm.runInContext('ecrireReponse(e)', ctx); }, rendus: () => rendus };
   }
 
@@ -282,17 +286,17 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     expect(b.ecrits).toEqual([{ temps_reponse: 'varie' }]);
   });
 
-  test('« Priorités » : la feuille à cocher (exercices, muscles, « Pas de priorité »), deux au plus, sa phrase d’aide', () => {
+  test('« Ta priorité » : la feuille à cocher (exercices, muscles, « Rien en particulier »), deux au plus, sa phrase d’aide', () => {
     const b = bac({ id: 'u1', priorites: null });
     b.ouvrir('priorites');
     let v = b.vues.multiple;
-    expect(v.titre).toBe('Priorités');
+    expect(v.titre).toBe('Ta priorité');
     expect(v.aide).toBe('Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut recevoir ' +
-      'une série de plus jusqu’à ton plus haut volume, hors sèche.');
+      'une série de plus jusqu’à ton plus haut volume, hors sèche. Les tractions changent tes séances\u00a0: tu vois l’avant et l’après, puis tu décides.');
     expect(v.max).toBe(2);
-    expect(v.groupes.map((g) => g.titre)).toEqual(['Des exercices', 'Ou des muscles']);
+    expect(v.groupes.map((g) => g.titre)).toEqual(['Un exercice', 'Un muscle']);
     expect(v.groupes[0].options.map((o) => o.cle)).toContain('squat_barre');
-    expect(v.aucune).toEqual({ libelle: 'Pas de priorité', actif: false });
+    expect(v.aucune).toEqual({ libelle: 'Rien en particulier', actif: false });
     expect(v.valeurs).toEqual([]);
 
     v.surBasculer('squat_barre'); v = b.vues.multiple;
@@ -307,7 +311,7 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     expect(b.ecrits).toEqual([{ priorites: ['squat_barre'] }]);
   });
 
-  test('⚠️ DISCRIMINANT — « Pas de priorité » est une RÉPONSE : `[]` s’écrit, et vide la liste', () => {
+  test('⚠️ DISCRIMINANT — « Rien en particulier » est une RÉPONSE : `[]` s’écrit, et vide la liste', () => {
     const b = bac({ id: 'u1', priorites: ['squat_barre'] });
     b.ouvrir('priorites');
     b.vues.multiple.surAucune();
@@ -315,6 +319,18 @@ describe('60-2a — les feuilles : une réponse du Profil s’écrit comme celle
     expect(b.vues.multiple.aucune.actif).toBe(true);
     b.vues.multiple.surValider();
     expect(b.ecrits).toEqual([{ priorites: [] }]);
+  });
+
+  test('⚠️ DISCRIMINANT — les tractions choisies ouvrent l’avant / après ; retirées en chemin, elles ouvrent l’arrêt et rien ne s’écrit avant son oui', () => {
+    const a = bac({ id: 'u1', priorites: null });
+    a.ouvrir('priorites'); a.vues.multiple.surBasculer('tractions'); a.vues.multiple.surValider();
+    expect([a.ecrits, a.ouvertures]).toEqual([[{ priorites: ['tractions'] }], [['avant-apres', true]]]);
+    const b = bac({ id: 'u1', priorites: ['tractions'] }, { chemin: { n: 1 } });
+    b.ouvrir('priorites'); b.vues.multiple.surAucune(); b.vues.multiple.surValider();
+    expect([b.ecrits, b.ouvertures]).toEqual([[], [['arret', []]]]);
+    const c = bac({ id: 'u1', priorites: null, intention: 'entretien' });
+    c.ouvrir('priorites'); c.vues.multiple.surBasculer('tractions'); c.vues.multiple.surValider();
+    expect(c.ouvertures).toEqual([]);
   });
 
   test('« Valider » sans rien toucher n’écrit rien : pas répondu reste pas répondu, répondu reste répondu', () => {
@@ -354,7 +370,7 @@ describe('60-2b — les phrases d\'aide, écrites une fois dans profil.js', () =
   test('⚠️ DISCRIMINANT — les trois phrases sont celles d’ECRAN-PROFIL §4 bis, au mot près', () => {
     expect(Profil.aideObjectif()).toBe('Ton but règle tes reps, la façon de monter ta charge et la construction de ton programme.');
     expect(Profil.AIDE_PRIORITES).toBe('Un exercice prioritaire est coché d’office dans un programme. Un muscle prioritaire peut ' +
-      'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche.');
+      'recevoir une série de plus jusqu’à ton plus haut volume, hors sèche. Les tractions changent tes séances\u00a0: tu vois l’avant et l’après, puis tu décides.');
     const o = {};
     Profil.optionsTemps().forEach((x) => { o[x.cle] = x.sous || null; });
     expect(o.moins).toBe('Quand ta routine dépasse ta durée visée, je te propose de la raccourcir dès son ouverture.');

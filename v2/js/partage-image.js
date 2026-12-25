@@ -112,7 +112,7 @@
       if (!trouve) trouve = { charge: qc !== null ? qc : c, reps: pe };
     });
     if (!trouve) return null;
-    var mesure = trouve.charge !== null ? M().formatMesure({ charge_kg: trouve.charge, reps: trouve.reps }) : UNITES.reps(trouve.reps);
+    var mesure = trouve.charge !== null ? M().formatMesure({ charge_kg: trouve.charge, reps: trouve.reps }, e.slug) : UNITES.reps(trouve.reps);
     return 'Le coach l’avait annoncé : ' + mesure + ', tenu.';
   }
   // La courbe des records de l'exercice depuis le premier : `[{ date, valeur }]` → points normalisés + étiquettes.
@@ -160,7 +160,7 @@
       partage: {
         type: 'record',
         sur: 'Record · ' + date,
-        chiffre: M().formatMesure(e.serie),
+        chiffre: M().formatMesure(e.serie, e.slug),
         nom: e.nom,
         ecart: phraseEcart(r) || (r.types ? r.types + '.' : null),
         pari: phrasePari(e),

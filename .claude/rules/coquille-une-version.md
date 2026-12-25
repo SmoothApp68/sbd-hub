@@ -10,6 +10,8 @@ ensemble : « L'app n'a pas pu démarrer » jusqu'à la publication suivante.
   sans AUCUNE marque depuis plus d'une heure passe quand même (une garde en panne ne bloque pas les mises à jour) ; une autre marque, jamais.
 - Les scripts et styles demandés à la volée (bilans, 3D) sont marqués aussi : servis, mais gardés seulement s'ils sont de cette version
   (`garder`). Les images, mouvements et objets 3D ne le sont pas : ils se relisent en arrière-plan à chaque usage et ne cassent aucun script.
+- Tout fichier de l'app se demande au réseau en `no-cache` (`auReseau`, 25/12/2026) : `trainbase.dev` dit au navigateur de garder un fichier quatre heures, pas `sbd-hub.pages.dev`
+  (`v2-atelier/specs/deltas/2026-12-25-le-navigateur-garde-quatre-heures.md`).
 - Un fichier de la coquille n'entre dans le cache que par `installer`. Coquille absente : le réseau répond, `refaireLaCoquille` la refait.
 - La nouvelle version qui prend la main pendant qu'une page S'OUVRE le lui dit (`activer`, message `version`) : ses scripts viennent peut-être de
   deux versions, elle se recharge une fois (`guetterLaVersion`). Une page déjà ouverte n'est jamais rechargée.

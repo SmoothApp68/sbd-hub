@@ -453,7 +453,7 @@
         // phrase que la séance et le journal (`chargeTexte`, le formateur).
         // 133 — 0 kg : « PDC » (la colonne fait 66 px), jamais « 0 » (`chargeEnColonne`).
         ligne.appendChild(el('span', 'tr-charge num', kg < 0 ? M().formatMesure({ charge_kg: kg })
-          : Number(kg) === 0 ? M().chargeEnColonne(kg) : nombreFr(kg)));
+          : Number(kg) === 0 ? M().chargeEnColonne(kg, vue.slug) : nombreFr(kg)));
       }
       ligne.appendChild(el('span', 'tr-quand' + (l.deduit ? '' : ' num'),
         l.deduit ? 'déduit' : dateCourte(l.date)));
@@ -1367,7 +1367,9 @@
     return cible;
   }
 
-  function rendrePageExercice(cible, vue) {
+  // 25/12/2026 — toute la page se dit dans les mots de l'exercice : 0 y est « Sans disque » sur une presse inclinée (`Modele.nomsDuZero`).
+  function rendrePageExercice(cible, vue) { return M().avecNoms(M().nomsDuZero(vue.slug), function () { return pageExercice(cible, vue); }); }
+  function pageExercice(cible, vue) {
     vider(cible);
     if (vue.seanceEnCours) cible.appendChild(bandeauExoSeance(vue));
 
@@ -6018,7 +6020,7 @@
     var ligneP = S().correspondant(seriesDeSonExercice(bloc, s), iSerie,
       vue.precedent(s.exercise_slug, s._iExo));
     if (!vue.programme && !enBande) {
-      rangee.appendChild(el('div', 'prec num', M().formatPrecedent(ligneP, g.mesure, g.nature)));
+      rangee.appendChild(el('div', 'prec num', M().formatPrecedent(ligneP, g.mesure, g.nature, s.exercise_slug)));
     }
 
     // ⚠️ EN MODE PROGRAMME, LE GRIS EST CE QU'ON A RÉELLEMENT SOULEVÉ

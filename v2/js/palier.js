@@ -220,7 +220,9 @@
   //
   // Une charge NÉGATIVE, elle, vote : −20 kg d'assistance est une charge, et
   // elle est plus lourde que −10. 124 séries en base, toutes en `charge_reps`.
-  function calculerPalier(series) {
+  //
+  // 25/12/2026 — SAUF sur une machine dont le plateau vide pèse déjà lourd (`Modele.plateauDejaLourd`, la presse inclinée) : `zeroCompte`, donné par le moteur ; 0 y vote.
+  function calculerPalier(series, zeroCompte) {
     var liste = series || [];
     if (!liste.length) return null;
     var n = liste.length;
@@ -229,7 +231,7 @@
     var compte = new Map();
     liste.forEach(function (s) {
       var kg = nombre(s.charge_kg);
-      if (kg === 0) return;
+      if (kg === 0 && zeroCompte !== true) return;
       compte.set(kg, (compte.get(kg) || 0) + 1);
     });
 
@@ -363,7 +365,11 @@
 
     // ── PASSE 1 — palier PROVISOIRE, sans aucune exclusion (§7.3) ──────────
     // Il ne sert qu'à situer la frontière de chauffe. Il ne sort pas d'ici.
-    var palierProvisoire = calculerPalier(travail);
+    // Le plateau vide ne vote pas quand il n'est que l'échauffement de cette séance : les mêmes 75 % que toute chauffe (§4.2), son poids compris (`THModele.PLATEAU_VIDE_KG`).
+    // 0, 0, 100 kg : 100 est la charge de travail ; 0, 0, 5 kg : le plateau vide a fait le travail.
+    var vide = racine.THModele && racine.THModele.PLATEAU_VIDE_KG;
+    var zeroCompte = !!(options && options.zeroCompte) && vide > SEUIL_CHAUFFE_PROBABLE * (vide + plusLourde);
+    var palierProvisoire = calculerPalier(travail, zeroCompte);
     var indexPalier = travail.length;
     if (uneAide) {
       // 245 — aucune frontière de chauffe par les 75 % : depuis une aide, aucune série n'est une chauffe probable (la condition `!uneAide` l'écarte).
@@ -443,7 +449,7 @@
       var avant = retenues[retenues.length - 2];
       if (nombre(derniere.charge_kg) < nombre(avant.charge_kg)) {
         var sansDerniere = retenues.slice(0, -1);
-        var palierRef = calculerPalier(sansDerniere);
+        var palierRef = calculerPalier(sansDerniere, zeroCompte);
         var repsRef = null;
         if (palierRef !== null) {
           sansDerniere.forEach(function (s) {
@@ -474,7 +480,7 @@
     // §7.5 reclassera en exploration juste après. C'est aussi l'ensemble sur
     // lequel se calcule la meilleure série — cf. `meilleureSerie`.
     var votantes = retenues.slice();
-    var palier = calculerPalier(retenues);
+    var palier = calculerPalier(retenues, zeroCompte);
 
     // §7.5 — toute série plus lourde que le palier est une EXPLORATION. Elle
     // est conservée et affichée, elle nourrit l'estimation du maximum, mais

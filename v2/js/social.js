@@ -880,7 +880,7 @@
       exercices: exercices.map(function (e) {
         return { slug: e.slug, nom: o.nomDe(e.slug), lignes: e.parts.map(function (p) {
           return { pseudo: p.moi ? 'toi' : pseudoDuRecap(l[p.index]), moi: p.moi,
-                   texte: o.mesure(p.serie) + ' \u00b7 ' + p.serie.series + ' série' + (Number(p.serie.series) > 1 ? 's' : '') };
+                   texte: o.mesure(p.serie, e.slug) + ' \u00b7 ' + p.serie.series + ' série' + (Number(p.serie.series) > 1 ? 's' : '') };
         }) };
       }),
       records: records,

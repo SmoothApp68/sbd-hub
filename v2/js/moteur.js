@@ -107,9 +107,21 @@
   // `null` : un lest sans corps connu — aucun pourcentage ne se lit, ni ne se dit.
   function partDuCran(P, T, corps) {
     var p = nombre(P), t = nombre(T);
-    if (corps === null || p === null || t === null || !(chargePortee(p, corps) > 0)) return null;
+    if (corps === null || p === null || t === null) return null;
+    // 25/12/2026 — depuis un plateau vide qui pèse déjà lourd, le premier disque s'ajoute à SON poids : 5 kg sur 50, pas 5 kg sur rien. Une charge de 0 sans corps porté n'a de cran que là.
+    if (p === 0 && !(corps > 0)) return t / Modele().PLATEAU_VIDE_KG;
+    if (!(chargePortee(p, corps) > 0)) return null;
     return (t - p) / chargePortee(p, corps);
   }
+  // 25/12/2026 — LE PLATEAU QUI PÈSE DÉJÀ LOURD À VIDE (la presse inclinée, `Modele.plateauDejaLourd`), un drapeau du module comme `corpsEnCours`, pour la même raison : 0 n'y est pas
+  // le poids du corps mais une vraie charge, avec un cran au-dessus. Lu sur `options.slug` ; une option réduite, sans slug, garde le drapeau.
+  var plateauLourdEnCours = false;
+  // LES DEUX LECTURES DE 0, une fois : le poids du corps (aucun cran), ou une charge comme une autre sur ce plateau.
+  function auPoidsDuCorps(P) { return nombre(P) === 0 && !plateauLourdEnCours; }
+  function estUneCharge(kg) { var k = nombre(kg); return k !== null && (k > 0 || (k === 0 && plateauLourdEnCours)); }
+  // Hors du calcul (la réaction en séance, l'annonce) : la consigne le porte. `chargeAuCorps` : une charge lue sous elle (la ligne) ; `consigneAuCorps` : sa charge de travail.
+  function chargeAuCorps(c, kg) { return auPoidsDuCorps(kg) && !(c && c.fondement && c.fondement.plateauVide); }
+  function consigneAuCorps(c) { return !!c && chargeAuCorps(c, c.palier); }
   function avecDebutant(options, calcul) {
     var aGro = !!options && options.reserveGrosse !== undefined;
     var aDeb = !!options && typeof options.debutant === 'boolean';
@@ -119,10 +131,12 @@
     var aP65 = !!options && typeof options.plus65 === 'boolean';
     var aAnc = !!options && options.anciennete !== undefined;
     var aCor = !!options && options.corps !== undefined;
-    if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc && !aGro && !aCor) return calcul();
+    var aPla = !!options && typeof options.slug === 'string';
+    if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc && !aGro && !aCor && !aPla) return calcul();
     var avantRel = relectures;
     relectures = nouvellesRelectures();   // un autre profil : ce qui a été relu pour le précédent ne vaut plus ; tout ce calcul (le compteur rejoue chaque séance) partage les siennes
-    var avantAnc = ancienneteEnCours, avantGro = grosseEnCours, avantCor = corpsEnCours;
+    var avantAnc = ancienneteEnCours, avantGro = grosseEnCours, avantCor = corpsEnCours, avantPla = plateauLourdEnCours;
+    if (aPla) plateauLourdEnCours = Modele().plateauDejaLourd(options.slug);
     if (aCor) corpsEnCours = corpsDuCalcul(options);
     if (aGro) grosseEnCours = options.reserveGrosse === -1 ? -1 : 0;
     var avant = debutantEnCours, avantPru = prudenceEnCours, avantProt = protegeeEnCours, avantFam = familleEnCours, avantP65 = plus65EnCours;
@@ -132,7 +146,7 @@
     if (aPru) prudenceEnCours = options.prudence;
     if (aProt) protegeeEnCours = options.protegee;
     if (aFam) familleEnCours = typeof options.famille === 'string' && options.famille ? options.famille : null;
-    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; grosseEnCours = avantGro; ancienneteEnCours = avantAnc; corpsEnCours = avantCor; relectures = avantRel; }
+    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; grosseEnCours = avantGro; ancienneteEnCours = avantAnc; corpsEnCours = avantCor; plateauLourdEnCours = avantPla; relectures = avantRel; }
   }
 
   // §9.1.2 — 8 séances avant de conclure. Mesuré (banc M12) : sur tout
@@ -706,7 +720,7 @@
   // 23/12/2026 — AU POIDS DU CORPS, LA PREMIÈRE SÉRIE DÉCIDE : la charge ne bouge pas, les suivantes baissent avec la fatigue (7, 6, 5) et la plus basse des deux
   // premières ne disait pas ce que la personne sait faire. Partout ailleurs, `niveauValide`. UNE lecture : la consigne, les deux séances d'une carte, la stagnation.
   function niveauDeLaSeance(series, palier) {
-    if (nombre(palier) !== 0) return (series || []).length ? niveauValide(series) : null;
+    if (!auPoidsDuCorps(palier)) return (series || []).length ? niveauValide(series) : null;
     var premiere = (series || []).filter(function (s) { return nombre(s && s.reps) !== 0; })[0];
     return premiere ? compter(premiere) : null;
   }
@@ -1392,7 +1406,7 @@
   function salleDeLaConsigne(consigne, salle) {
     if (!salle || !consigne || consigne.etat === 'silence') return null;
     var P = nombre(consigne.palier);
-    if (P === null || P === 0 || (P < 0 && !salleDElastiques(salle))) return null;
+    if (P === null || consigneAuCorps(consigne) || (P < 0 && !salleDElastiques(salle))) return null;
     return salleEnVigueur(salle, P);
   }
   // Les charges d'une consigne arrondies à la salle (`consignePour` l'a déjà
@@ -1611,7 +1625,15 @@
     // la porte de derrière, et c'est un test de bord qui l'a montré.
     if (p === null || instant(avant) === null) return null;
     var dir = nombre(sens) < 0 ? -1 : 1;
-
+    // 25/12/2026 — un plateau qui pèse déjà lourd : rien n'existe sous le plateau vide (jamais une charge négative, qui se lirait « Aide 5 kg »), et lui est toujours sous le premier disque.
+    if (plateauLourdEnCours && dir < 0) {
+      if (!(p > 0)) return null;
+      var sousLui = chargeVoisineDuMateriel(seances, avant, p, equipement, dir);
+      return sousLui === null || sousLui < 0 ? 0 : sousLui;
+    }
+    return chargeVoisineDuMateriel(seances, avant, p, equipement, dir);
+  }
+  function chargeVoisineDuMateriel(seances, avant, p, equipement, dir) {
     var pas = pasDeSalle(seances, avant, equipement, p, dir);
     if (pas && pas.nature === 'exact') return surLeMateriel(p, auCentieme(p + dir * pas.pas), equipement);
 
@@ -1657,6 +1679,7 @@
   // Rien de plus léger n'existe : la plus petite charge du matériel, ou de la salle déclarée. Les vérificateurs la lisent (I143, I205).
   function rienDePlusLeger(charge, equipement, salle) {
     var c = nombre(charge);
+    if (plateauLourdEnCours) return c === 0;   // le plateau vide est plus léger que n'importe quel disque
     if (c === null || !(c > 0)) return false;
     var plancher = equipement === EQUIPEMENT_LEST ? null : plancherDuCalage(equipement, salle || null);
     return plancher !== null && c <= plancher + 1e-9;
@@ -2496,7 +2519,7 @@
   function grosCran(P, T, zone, isolation, corps) {
     if (isolation === null) return null;   // une liste d'élastiques n'a pas de pourcentage de charge
     var p = nombre(P), t = nombre(T), part = partDuCran(p, t, corps);
-    if (!zone || part === null || !(p > 0) || !(t > p)) return null;
+    if (!zone || part === null || !estUneCharge(p) || !(t > p)) return null;
     var delta = part * 100;
     if (!(delta > (nombre(zone.haut) - nombre(zone.bas)) * GROS_CRAN_PAR_REP + 1e-9)) return null;
     var g = { de: p, vers: t, pct: Math.round(delta), reps: Math.round(delta / GROS_CRAN_PAR_REP),
@@ -2507,7 +2530,7 @@
   // Le début commun des phrases d'un gros cran : « De 9 à 11,5 kg, c'est +28 % : environ 11 reps d'écart. » Avec un lest, le pourcentage est celui de la charge
   // réelle, et la phrase le dit : « De 20 à 30 kg de lest, ton poids de corps compris, c'est +14 % ».
   function ecartDuGrosCran(g, reps) {
-    return 'De ' + nombreFr(g.de, regle('cran.de')) + ' à ' + enKg(g.vers, regle('cran.vers')) + (g.corps ? ' de lest, ton poids de corps compris' : '') +
+    return (g.de === 0 ? 'Du plateau vide' : 'De ' + nombreFr(g.de, regle('cran.de'))) + ' à ' + enKg(g.vers, regle('cran.vers')) + (g.corps ? ' de lest, ton poids de corps compris' : g.de === 0 ? ', son poids compris' : '') +
       ', c\'est +' + Modele().pourcent(g.pct, 2, regle('cran.pct')) + DEUX_POINTS + 'environ ' + repsCitees(reps, regle('cran.reps')) + ' d\'écart.';
   }
   // « De 9 à 11,5 kg, c'est +28 % : environ 11 reps d'écart. À 11,5 kg, 10 reps suffisent pour t'y installer. » — le test d'un
@@ -2539,7 +2562,7 @@
   // Intenable, les reps montent d'une par séance (jusqu'au haut + 6, `cibleMaxDuGros`), puis la consigne tient et la carte des leviers vient.
   var GROS_CRAN_PAR_REP_HAUT = 2.7;     // % de charge par rep, borne haute de la fourchette lue (convention)
   function grosCranTenable(g, zone, niveau) {
-    if (!g || !zone || !(nombre(g.de) > 0) || nombre(niveau) === null) return true;
+    if (!g || !zone || !(nombre(g.de) >= 0) || nombre(niveau) === null) return true;
     return nombre(niveau) - repsDEcartTenable(g) >= nombre(g.plancher);
   }
   // La cible d'étirement après `ratees` essais ratés : le haut + 2 par essai, plafonnée.
@@ -2551,7 +2574,7 @@
   // (2) pour tous les autres, le débutant et Forme compris (F5 B). `o` : `{ de, vers, corps, plus65, reglage }` (`corps` : la part du corps d'un lest, `partDuCran`).
   function essaisDuGrosCran(o) {
     var x = o || {};
-    var part = nombre(x.de) > 0 ? partDuCran(x.de, x.vers, x.corps) : null;
+    var part = nombre(x.de) > 0 || (nombre(x.de) === 0 && !(nombre(x.corps) > 0)) ? partDuCran(x.de, x.vers, x.corps) : null;   // un cran depuis 0 sans corps porté : la presse inclinée seule
     if (part === null) return GROS_ESSAIS_AVANT_LEVIERS;
     var population = x.plus65 === true || prudence({ reglage: x.reglage }).menager === true;
     return population && part > PRUDENCE.plafondDeSaut + 1e-9 ? 1 : GROS_ESSAIS_AVANT_LEVIERS;
@@ -2910,17 +2933,19 @@
     }
     if (!Z || !Z.zero || !Modele().vote(Z, 'ouvreUnJourSans') || !base) return base;
     var Ch = nombre(Z.zero.charge);
-    if (Ch === null || !(Ch > 0)) return base;
+    if (!estUneCharge(Ch)) return base;
     if (base.etat === 'silence') {
       if (base.raison !== 'premiere_fois') return base;
-      return { etat: 'silence', raison: 'premiere_fois', fondement: { zeroRep: { charge: Ch, series: Z.zero.n } } };
+      var fZero = { zeroRep: { charge: Ch, series: Z.zero.n } };
+      if (plateauLourdEnCours) fZero.plateauVide = true;
+      return { etat: 'silence', raison: 'premiere_fois', fondement: fZero };
     }
     var salleDeclaree = opt.salle ? avecRallonge(opt.salle, opt.rallonge) : null;
     if (salleDElastiques(salleDeclaree)) return base;
     var P = nombre(base.palier);
     var charge0 = base.ligne ? nombre(base.ligne.charge) : P;
     var vise0 = base.ligne ? nombre(base.ligne.vise) : (base.haut ? nombre(base.haut.vise) : null);
-    if (P === null || !(P > 0) || charge0 === null || !(charge0 > 0) || vise0 === null || !(vise0 >= 1)) return base;
+    if (!estUneCharge(P) || !estUneCharge(charge0) || vise0 === null || !(vise0 >= 1)) return base;
     var vuesBase = neutres.map(vueDeSeance);
     var salle = salleEnVigueur(salleDeclaree, P);
     var dessous = fabriqueDeDescente(vuesBase, avant, opt.equipement, salleDeclaree, P, corpsDuCalcul(opt))(Ch);
@@ -3014,7 +3039,7 @@
   // La séance peut-elle être un raté de peu ? Une condition nécessaire, lue sans rejouer la consigne : un palier sous sa plus lourde série, et la série la plus lourde ouvre
   // la séance (une pyramide qui monte n'est pas un mauvais jour, `rateDePeuDe`).
   function peutEtreUnRateDePeu(se) {
-    if (!se || se.zero || se.neutre || se.decharge || !Modele().vote(se, 'palier') || nombre(se.palier) === null || !(nombre(se.palier) > 0)) return false;
+    if (!se || se.zero || se.neutre || se.decharge || !Modele().vote(se, 'palier') || !estUneCharge(se.palier)) return false;
     var votantes = parRole(se.series, ROLES_VOTANTS);
     var cmax = votantes.reduce(function (a, x) { var kg = nombre(x && x.charge_kg); return kg !== null && kg > a ? kg : a; }, 0);
     return cmax > nombre(se.palier) + 1e-9 && !!votantes[0] && memeCharge(nombre(votantes[0].charge_kg), cmax);
@@ -3247,12 +3272,13 @@
     // des charges, à une différence près — il n'a pas de cran. Une AIDE est une
     // charge négative (la convention de la base, §9.17) : moins d'aide, c'est
     // monter.
-    var poidsDuCorps = P === 0;
+    // 25/12/2026 — sauf sur une machine dont le plateau vide pèse déjà lourd (`Modele.plateauDejaLourd`) : 0 y est une vraie charge, avec un cran au-dessus. Le fondement le dit au plan.
+    var poidsDuCorps = auPoidsDuCorps(P);
     var aide = P !== null && P < 0;
     // §10 bis (108) — LA SALLE EN VIGUEUR, lue sur le palier : à la barre, un
     // palier au-delà de la plus lourde barre fixe déclarée vient d'une barre
     // chargée de disques — la salle n'en dit rien (`salleEnVigueur`).
-    var salle = P !== null && (P > 0 || (P < 0 && salleDElastiques(salleDeclaree))) ? salleEnVigueur(salleDeclaree, P) : null;
+    var salle = P !== null && (estUneCharge(P) || (P < 0 && salleDElastiques(salleDeclaree))) ? salleEnVigueur(salleDeclaree, P) : null;
     // 132 (MOTEUR §10 ter) — un exercice noté par nom : aucun chiffre lu sur ses charges virtuelles.
     var elastique = salleDElastiques(salleDeclaree);
     if (P === null || !A.length || niv === null) {
@@ -3560,6 +3586,7 @@
         }
         if (marque) f.approchee = true;
       }
+      if (plateauLourdEnCours) f.plateauVide = true;
       var rendue = {
         etat: etat, zone: zone === null ? null : zone.cle, palier: P, niveau: niv,
         n: n, ligne: ligne, haut: haut, fondement: f
@@ -3589,7 +3616,7 @@
     // chiffre serait une charge que la salle n'a pas).
     function cranDessousOuPalier() {
       var c = voisine(P, -1);
-      return c === null && (salle || (!poidsDuCorps && P > 0 && plancherDuCalage(equipement, null) !== null)) ? P : c;
+      return c === null && (salle || (!poidsDuCorps && estUneCharge(P) && plancherDuCalage(equipement, null) !== null)) ? P : c;
     }
     // La plus petite réserve notée des séries au palier de la dernière séance, ou `null` : ce que toute estimation « au bas de la zone » lit.
     function reserveLaPlusBasse() {
@@ -4595,7 +4622,7 @@
     // « Une seule voix après un zéro » (#721) : le plan le dit aussi par `contexte.apresUnZero` (la dernière série validée de l'exercice est un zéro de travail).
     var derniereLue = faites && faites.length ? faites[faites.length - 1] : null;
     if ((contexte && contexte.apresUnZero === true) ||
-        (derniereLue && nombre(derniereLue.reps) === 0 && nombre(derniereLue.charge_kg) !== null && nombre(derniereLue.charge_kg) > 0)) {
+        (derniereLue && nombre(derniereLue.reps) === 0 && nombre(derniereLue.charge_kg) !== null && nombre(derniereLue.charge_kg) >= 0 && !chargeAuCorps(c, derniereLue.charge_kg))) {
       return sortie;
     }
     // `zone` : une clé chez `consignePour` ; la table des zones donne les bornes.
@@ -4608,7 +4635,7 @@
     // (I28). Rien à dire, rien à proposer : à cette marche, le silence. (Le
     // départ de la version lestée, §8.4, n'a pas de charge de travail : son
     // `palier` est nul, et la réaction s'y tait déjà.)
-    if (P === 0) return sortie;
+    if (chargeAuCorps(c, P)) return sortie;
 
     var ctx = contexte || {};
     var n = plan.length;
@@ -5142,9 +5169,9 @@
     if (base === null) return vide;
     // §9.17 — PAS DE CRAN AU POIDS DU CORPS : la réaction se tait (`reactionPour`),
     // et le contexte ne cherche pas une charge à lui proposer.
-    if (base === 0) return vide;
+    if (chargeAuCorps(consigne, base)) return vide;
     var el = salleDElastiques(salleDeclaree);
-    var salle = base > 0 || (base < 0 && el) ? salleEnVigueur(salleDeclaree || null, base) : null;
+    var salle = base >= 0 || (base < 0 && el) ? salleEnVigueur(salleDeclaree || null, base) : null;
     var vues = (seances || []).map(vueDeSeance);
     var cran = voisineSalleComprise(vues, avant, base, equipement, 1, salle);
     if (salle && cran === null) return { cran: null, haut: null, salleMax: true };
@@ -5298,7 +5325,7 @@
     var T = Modele(), par = [];
     (series || []).forEach(function (x) {
       var kg = x ? nombre(x.charge_kg) : null, reps = x ? nombre(x.reps) : null;
-      if (kg === null || !(kg > 0) || !(reps > 0) || !T.estTravailHorsRecul(x) || T.estTest(x) || T.estHorsCalcul(x)) return;
+      if (!estUneCharge(kg) || !(reps > 0) || !T.estTravailHorsRecul(x) || T.estTest(x) || T.estHorsCalcul(x)) return;
       var g = par.filter(function (q) { return memeCharge(q.palier, kg); })[0];
       if (!g) par.push(g = { debut: debut, palier: kg, retenues: [] });
       g.retenues.push(x);
@@ -7022,7 +7049,7 @@
       }
       // ⚠️ PRUDENT NE COMPTE PAS LES REPS QUI MANQUENT. Son déclencheur demande TOUTES les séries au haut, DEUX séances de suite.
       // §17.4 — Au poids du corps il n'y a pas de cran à tester : la phrase « pour tester le cran au-dessus » ne se dit pas.
-      if (reglage !== 'prudent' && z !== null && fait !== null && fait < z.haut && nombre(cApres.palier) !== 0) {
+      if (reglage !== 'prudent' && z !== null && fait !== null && fait < z.haut && !consigneAuCorps(cApres)) {
         // PR 5a (A7, B2) — « il te manque N reps pour tester X » n'est vraie que si le moteur, rejouant la condition avec la réserve réellement notée,
         // propose le test à la fois d'après (49 % de fausses sinon : la zone change au lieu du test). Sinon : silence.
         // PR 5a-bis (arbitrage du 14/11/2026) — mais le silence est PERDU pour la personne : quand le moteur ne confirme pas le test, l'annonce retombe sur la LIGNE
@@ -8786,7 +8813,7 @@
       var series = ((g && g.series) || []).filter(function (x) { return !Modele().estHorsCalcul(x); });
       var r = mesure === 'reps'
         ? Palier().analyserPoidsDuCorps(series)
-        : Palier().analyser(series, etat, { mesure: mesure, charge: options && options.charge, cran: pasMaxDuMateriel(options && options.equipement) });
+        : Palier().analyser(series, etat, { mesure: mesure, charge: options && options.charge, cran: pasMaxDuMateriel(options && options.equipement), zeroCompte: !!(options && Modele().plateauDejaLourd(options.slug)) });
       var se = seanceDuContrat(g && g.seance ? g.seance.debut : null, r);
       // §9.10 (53-1) — la fin de la séance, si elle en a une (la zone choisie
       // pendant la séance est la sienne). Absente, la clé n'existe pas.
@@ -8854,7 +8881,7 @@
       var g = groupes && groupes[i];
       var series = (g && g.series) || [];
       var z = M.seanceAZero(series);
-      var entier = !(z === null || z.charge === null || !(z.charge > 0));
+      var entier = !(z === null || !estUneCharge(z.charge));
       var p = entier ? { charge: z.charge, n: z.n } : M.zeroPartiel(series, { porte: true });
       if (p === null) return;
       var ajout = {};
@@ -8951,7 +8978,7 @@
   var MEMO_JUGEMENTS_MAX = 6;
   function enteteDesJugements(opts) {
     try {
-      return JSON.stringify([opts, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, prudenceEnCours, familleEnCours, plus65EnCours, grosseEnCours, corpsEnCours]);
+      return JSON.stringify([opts, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, prudenceEnCours, familleEnCours, plus65EnCours, grosseEnCours, corpsEnCours, plateauLourdEnCours]);
     } catch (e) { return null; }
   }
   // La suite gardée qui partage le plus long début avec `cles`.
@@ -8973,7 +9000,7 @@
     var C = null;
     parRole(se.series, { travail: true }).forEach(function (s) {
       var kg = nombre(s.charge_kg);
-      if (kg !== null && kg > 0 && nombre(s.reps) > 0 && (C === null || kg > C) && demandeDeLaConsigne(recue, kg) !== null) C = kg;
+      if (estUneCharge(kg) && nombre(s.reps) > 0 && (C === null || kg > C) && demandeDeLaConsigne(recue, kg) !== null) C = kg;
     });
     return C;
   }
@@ -9330,7 +9357,7 @@
       // 180 (A-F-02, D4, 28/10/2026) — LE POIDS DU CORPS SANS ZONE COMPTE : `etirement_reps` (les reps continuent, une de plus que la
       // dernière fois) n'a pas de zone, et le compteur ne le comptait jamais — une personne qui rate sa cible en reps à chaque
       // séance n'avait aucune sortie (30 séances sur 30, compteur 0). Un progrès en reps (le niveau monte) le remet à zéro.
-      var sansZoneMaisCompte = !!k && k.etat === 'etirement_reps' && nombre(k.palier) === 0;
+      var sansZoneMaisCompte = !!k && k.etat === 'etirement_reps' && consigneAuCorps(k);
       // PR 4b (R-A, I2) — une séance dont la consigne reçue était la tenue après un zéro est traitée comme une décharge : ni comptée ni jugée (le coach
       // tenait la charge ; suivre sans progrès ne ferait pas monter la stagnation), une présence pour la reprise.
       // 17/12/2026 (I273) — une séance ratée de peu n'est ni comptée ni jugée : un pari manqué d'une rep ne fait pas monter la stagnation (une présence pour la reprise).
@@ -11074,7 +11101,7 @@
     if (d === null || !Modele().vote(se, 'palier') || neutreSansCoach(se)) return null;
     var vue = vueDeSeance(se), A = seriesAuPalier(vue), P = nombre(vue.palier);
     if (faite && (P === null || !A.length)) {
-      var travail = parRole(se.series, { travail: true }).filter(function (s) { return nombre(s.charge_kg) > 0 && nombre(s.reps) !== null; });
+      var travail = parRole(se.series, { travail: true }).filter(function (s) { return estUneCharge(s.charge_kg) && nombre(s.reps) !== null; });
       P = travail.length ? Math.max.apply(null, travail.map(function (s) { return nombre(s.charge_kg); })) : null;
       A = travail.filter(function (s) { return nombre(s.charge_kg) === P; });
     }
@@ -14058,7 +14085,7 @@
     (series || []).forEach(function (x) {
       if (!x || !T.estTravailHorsRecul(x) || T.estTest(x) || T.estHorsCalcul(x) || !x.validee_a) return;
       var kg = nombre(x.charge_kg), r = nombre(x.reps);
-      if (kg === null || kg <= 0 || r === null || r < 0 || x.sans_coach === true) return;
+      if (!estUneCharge(kg) || r === null || r < 0 || x.sans_coach === true) return;
       var seuil = attendues ? attendues(kg) : bas;
       if (r < seuil) echecs.push(kg);   // un 0 rep compte ici : c'est la mesure la plus nette
       if (r === 0) return;
@@ -14135,8 +14162,8 @@
       // La zone se lit sur la DERNIÈRE séance où la charge a TENU (une série de travail au bas de sa zone), en remontant : jamais sur une séance déjà ratée, qui ferait de la zone d'après celle d'un mauvais jour.
       var tenueSur = function (se) {
         var g = (groupes || []).filter(function (x) { return x && x.seance && instant(x.seance.debut) === instant(se.debut); })[0];
-        return !!g && (g.series || []).some(function (x) { return x && Modele().estTravailHorsRecul(x) && !Modele().estTest(x) && !Modele().estHorsCalcul(x) && x.validee_a && nombre(x.reps) > 0 && nombre(x.charge_kg) > 0; })
-          && (function () { var zi = zoneParCle(clePourIndice(liste, liste.indexOf(se), avant, optsZ)); return !!zi && (g.series || []).some(function (x) { return x && Modele().estTravailHorsRecul(x) && x.validee_a && nombre(x.reps) >= zi.bas && nombre(x.charge_kg) > 0; }); })();
+        return !!g && (g.series || []).some(function (x) { return x && Modele().estTravailHorsRecul(x) && !Modele().estTest(x) && !Modele().estHorsCalcul(x) && x.validee_a && nombre(x.reps) > 0 && estUneCharge(x.charge_kg); })
+          && (function () { var zi = zoneParCle(clePourIndice(liste, liste.indexOf(se), avant, optsZ)); return !!zi && (g.series || []).some(function (x) { return x && Modele().estTravailHorsRecul(x) && x.validee_a && nombre(x.reps) >= zi.bas && estUneCharge(x.charge_kg); }); })();
       };
       var iZone = liste.length - 2;
       for (var iz = liste.length - 2; iz >= 0; iz--) { if (tenueSur(liste[iz])) { iZone = iz; break; } }
@@ -14296,7 +14323,7 @@
     var reps = chauffeProchaine ? CALAGE_REPS_APPROCHE : n;
     // 23/12/2026 — LA CHARGE DE DÉPART EST CONNUE (tapée, déclarée, ou celle d'une recherche rouverte) : une chauffe validée ne l'efface pas. La première série de travail part d'elle,
     // et la montée vers elle est celle de toutes les chauffes (`monteeDeChauffe`, posée par le plan) : le calage ne propose rien sur une ligne de chauffe.
-    var departConnu = hab !== null || !!(o.depart && nombre(o.depart.charge) > 0 && nombre(o.depart.reps) > 0);
+    var departConnu = hab !== null || !!(o.depart && (nombre(o.depart.charge) > 0 || (nombre(o.depart.charge) === 0 && o.departVide === true)) && nombre(o.depart.reps) > 0);
     r.departConnu = departConnu;
     if (!travaillees.length && departConnu && chauffeProchaine) return r;
     if (!travaillees.length && (k === 0 || departConnu)) {
@@ -14327,6 +14354,8 @@
         }
         r.suivante = { charge: md.charge, reps: reps, role: CALAGE_ROLE_DEPART, pourquoi: 'rouvert', crans: md.crans, depuis: nombre(dp.charge), precedente: md.precedente !== undefined ? md.precedente : nombre(dp.charge), cible: md.cible === undefined ? null : md.cible };
       }
+      // 25/12/2026 (fiche des machines) — un plateau qui pèse déjà lourd sans disque (`o.departVide`) : le débutant commence à vide, la case KG ne compte que les disques.
+      else if (debutant && o.departVide === true) r.suivante = nombre(o.borne) === 0 ? null : { charge: 0, reps: reps, role: role, pourquoi: 'vide' };   // 0 rep à vide la dernière fois : rien de plus léger, rien à proposer
       else r.suivante = { charge: o.plancher, reps: reps, role: role, pourquoi: 'plancher' };
       return bornerLeCalage(o, r, borne);
     }
@@ -14622,7 +14651,7 @@
       var se = liste[i];
       if ((t0 - instant(se.debut)) / JOUR > REPORT_FENETRE_JOURS) break;
       var nv = nombre(se.niveau);
-      if (nombre(se.palier) > 0 && nv >= z.bas && nv <= z.haut) { tenue = se; break; }
+      if (estUneCharge(se.palier) && nv >= z.bas && nv <= z.haut) { tenue = se; break; }
     }
     var lue = function (se) { return { debut: se.debut, palier: nombre(se.palier), niveau: nombre(se.niveau), reserve: nombre(se.reserve) }; };
     // La plus basse des deux ; à égalité, la charge déjà tenue (elle est vraie).
@@ -14936,7 +14965,7 @@
     // 3. Pas de rep de plus à une charge faite à fond (ligne et test). Au
     // POIDS DU CORPS (palier 0, §9.17), aucune : sans cran, les reps sont la
     // seule façon de monter (`etirement_reps`), et le cas réel le garde.
-    var poidsDuCorps = nombre(faite.palier) === 0;
+    var poidsDuCorps = consigneAuCorps(faite);
     function borner(l) {
       if (!l) return l;
       var c = nombre(l.charge);
@@ -15207,7 +15236,7 @@
     // laquelle la consigne est calculée : « mardi » se dit contre elle.
     // 132 (MOTEUR §10 ter) — les libellés d'un exercice noté par nom disent ses élastiques par leur nom : le formateur
     // traduit la charge virtuelle (`THModele.avecNoms`), au seul endroit de l'affichage.
-    var nomsDesCrans = salleDElastiques(o.salle) ? o.salle.noms || null : null;
+    var nomsDesCrans = salleDElastiques(o.salle) ? o.salle.noms || null : Modele().nomsDuZero(o.slug);
     var resultat = { consigne: consigne,
              libelles: Modele().avecNoms(nomsDesCrans, function () { return libellesConsigne(consigne, avant); }),
              etiquette: etiquetteZone(consigne, o.ligneDeZone, plan),
@@ -15273,13 +15302,14 @@
   // LE REJEU DU COMPTEUR, le même pour l'exercice et pour ses frères : les
   // séances du contrat, marquées sous consigne, puis `compteurDe`. `toutes` :
   // chaque séance jugée, sous consigne ou non (les frères, ci-dessous).
-  function rejeuDuCompteur(seances, groupes, avant, o, toutes) {
+  // `slug` : l'exercice rejoué, 0 s'y lit comme sur LUI (un frère de la presse inclinée n'a pas son plateau).
+  function rejeuDuCompteur(seances, groupes, avant, o, toutes, slug) {
     var marquees = marquerSousConsigne(seances, groupes, o.seancesSousConsigne, o.periodesAllegees,
       o.periodesSerieDePlus);
     return { marquees: marquees,
              complet: compteurDe(marquees, avant, { reglage: o.reglage, equipement: o.equipement,
                correction: o.correction || null, corrections: o.correctionsDeZone || null, toutes: toutes === true, pasImpose: o.pasImpose,
-               salle: o.salle || null }) };
+               salle: o.salle || null, slug: slug || o.slug }) };
   }
 
   // §13.6 (49-U20) — les frères de l'exercice bloqué, rejoués. `fournir()` rend
@@ -15322,7 +15352,7 @@
     return frereQuiProgresse({ verdicts: verdicts }, candidats.map(function (f) {
       var etat = f.etat, o = avecLesMontees(f.groupes, etat, avant, f.options);
       var seances = contratDe(f.groupes, etat, o.mesure, Object.assign(optionsDuContrat(o), { slug: f.slug }));
-      return { id: f.slug, nom: f.nom, verdicts: rejeuDuCompteur(seances, f.groupes, avant, o, true).complet.verdicts };
+      return { id: f.slug, nom: f.nom, verdicts: rejeuDuCompteur(seances, f.groupes, avant, o, true, f.slug).complet.verdicts };
     }), avant);
   }
 
@@ -15426,9 +15456,9 @@
     // §9.17 — au poids du corps (palier 0), il n'y a pas de cran suivant.
     // §10 bis (108) — la salle : le cran suivant est une charge qu'elle fait,
     // ou rien (« il te manque une rep pour tester… » ne se dit pas au-delà).
-    var contrat = P === null || P === undefined || P === 0 ? null
+    var contrat = P === null || P === undefined || consigneAuCorps(cApres.consigne) ? null
       : contratDe(tous, etat, o.mesure, optionsDuContrat(o));
-    var salleDuCran = P > 0 ? salleEnVigueur(o.salle || null, P) : null;
+    var salleDuCran = estUneCharge(P) ? salleEnVigueur(o.salle || null, P) : null;
     var cran = contrat === null ? null : voisineSalleComprise(contrat, apres, P, o.equipement, 1, salleDuCran);
     // 163 — le cran suivant jamais fait se dit « ≈ » (« Il te manque une rep pour tester ≈ 45 kg »).
     var approche = cran !== null && !salleDuCran && estApprochee(contrat, apres, cran, o.equipement);

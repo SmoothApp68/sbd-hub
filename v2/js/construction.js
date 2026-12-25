@@ -148,13 +148,15 @@
   // « Oui », dans toutes les séances ; pas de réponse, tant que la séance dépasse), puis le raccourci, qui enchaîne deux petits exercices sans rapport s'il manque encore du temps
   // (`Moteur.raccourcirRoutine`, étape 4). « Non » (un débutant et 65 ans et plus sans « Oui » compris : `Profil.supersetsPourConstruire`) : aucune paire. Une table déjà bâtie
   // en supersets (la calisthénie) garde les siens. Rend les routines.
+  // `ctx.pairesApres` : les paires d'opposés se posent plus tard (`construireDansLOrdre`, la priorité d'abord).
   function enchainerPuisRaccourcir(routines, ctx) {
-    var G = ctx.Generateur || racine.THGenerateur;
-    if (!dejaEnSupersets(routines)) {
-      routines = fondreLesVoisins(G.associer({ routines: routines, structures: routines.map(ctx.structureDe), cible_min: ctx.cible, parSerie: ctx.parSerie, catalogue: ctx.catalogue,
-        refus_paires: ctx.refusPaires, supersets: ctx.supersets, refus_stables: ctx.refusStables, priorites: ctx.priorites }).routines);
-    }
+    if (!ctx.pairesApres && !dejaEnSupersets(routines)) routines = fondreLesVoisins(enchainerLesOpposes(routines, ctx, false));
     return fondreLesVoisins(raccourcirLeProgramme(routines, ctx));
+  }
+  // `garder` : les paires déjà posées restent, le coach en cherche d'autres.
+  function enchainerLesOpposes(routines, ctx, garder) {
+    return (ctx.Generateur || racine.THGenerateur).associer({ routines: routines, structures: routines.map(ctx.structureDe), cible_min: ctx.cible, parSerie: ctx.parSerie, catalogue: ctx.catalogue,
+      refus_paires: ctx.refusPaires, supersets: ctx.supersets, refus_stables: ctx.refusStables, priorites: ctx.priorites, garder: garder }).routines;
   }
   function dejaEnSupersets(routines) {
     return routines.some(function (rt) { return rt.exercices.some(function (l) { return l.groupe_superset !== null && l.groupe_superset !== undefined && !l.superset_habituel; }); });
@@ -180,7 +182,27 @@
     var mele = construireUne(catalogue, Object.assign({}, entree, { joursMeles: true }), ctx), avec = sous(mele.routines);
     return Object.keys(manques).some(function (g) { return !(g in avec) || avec[g] > manques[g] + EPS; }) ? mele : pur;
   }
+  // 25/12/2026 — UN MUSCLE EN PRIORITÉ ET DES PAIRES : dans quel ordre ? Les paires d'abord sauvent des séries à toute la semaine ; mais retirer un exercice déjà enchaîné rallonge
+  // la séance, et la priorité ne trouve plus sa place (« Bras » en 30 min ne gagnait rien). La priorité d'abord la sert, puis les paires reprennent le temps. La semaine se construit
+  // dans les deux ordres ; le second gagne quand il donne plus de séries à la priorité, sans qu'un autre muscle passe sous le repère bas ni qu'une barre perde une série.
   function construireUne(catalogue, entree, ctx) {
+    var pairesDabord = construireDansLOrdre(catalogue, entree, ctx, false), cibles = racine.THCibles.ciblesPour(entree || {});
+    if (!cibles || !pairesDabord.paires.length || !Object.keys(cibles.groupes).some(racine.THCibles.choisisPar(entree))) return pairesDabord;
+    var prioriteDabord = construireDansLOrdre(catalogue, entree, ctx, true);
+    return sertMieuxLaPriorite(prioriteDabord.routines, pairesDabord.routines, cibles, entree, ctx) ? prioriteDabord : pairesDabord;
+  }
+  function sertMieuxLaPriorite(a, b, cibles, entree, ctx) {
+    var Cibles = racine.THCibles, G = ctx.Generateur || racine.THGenerateur, cat = ctx.catalogue, parA = Cibles.seriesParGroupe(a, cibles, cat), parB = Cibles.seriesParGroupe(b, cibles, cat);
+    var directes = function (rts) {
+      return racine.THSemaine.ZONES.reduce(function (t, z) { return t + (liste(entree.priorites).indexOf(z.cle) >= 0 ? Cibles.seriesDirectes(rts, z.cle, cat) : 0); }, 0);
+    };
+    var auxBarres = function (rts) {
+      return rts.reduce(function (t, rt) { return rt.exercices.reduce(function (n, l) { return n + (G.estBarreLourde(l.exercise_slug, cat) ? l.series : 0); }, t); }, 0);
+    };
+    return directes(a) > directes(b) && auxBarres(a) >= auxBarres(b) &&
+      Object.keys(parA).every(function (g) { return parA[g] >= Math.min(parB[g], racine.THModele.PLANCHER_DE_SERIES) - EPS; });
+  }
+  function construireDansLOrdre(catalogue, entree, ctx, prioriteDabord) {
     var Generateur = ctx.Generateur || racine.THGenerateur, Cibles = racine.THCibles, e = entree || {};
     var routines = Generateur.generer(catalogue, entree), faits = null, tableDepart = routines;
     var cible = typeof ctx.cible === 'number' ? ctx.cible : null, declaree = Number(ctx.declaree) > 0 ? Number(ctx.declaree) : null;
@@ -206,19 +228,15 @@
     routines = fondreLesVoisins(routines);
     var avantCoupe = routines, natifs = dejaEnSupersets(routines);
     var coupees = {};
-    var regardSur = function (rts) {
-      return { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60, dureeDe: dureeDe,
-        exemptes: Generateur.exemptsDesPriorites(rts.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
-    };
-    var seSert = !!cibles && (cibles.mode !== 'socle' || aRemplir !== null);
-    // 25/12/2026 — d'abord QUELS exercices, ensuite lesquels s'enchaînent : un muscle en priorité prend ses places avant que le coach pose ses paires. Une paire posée trop tôt lui fermait
-    // la porte (retirer un des deux exercices rallongeait la séance, l'échange était refusé).
-    if (seSert && !natifs && ctx.supersets !== 'non' && Object.keys(cibles.groupes).some(Cibles.choisisPar(e))) routines = Cibles.servirLeRepereBas(racine.THModele.copieProfonde(routines), regardSur(routines));
-    var finie = enchainerPuisRaccourcir(routines, Object.assign({}, ctx, { coupees: coupees }));
+    var finie = enchainerPuisRaccourcir(routines, Object.assign({}, ctx, { coupees: coupees, pairesApres: prioriteDabord }));
     if (Object.keys(coupees).length) faits = Object.assign({}, faits, { priorites: Object.assign({ servies: {}, manques: [] }, faits && faits.priorites, { coupees: Object.keys(coupees), minutes: cible }) });
-    var regard = regardSur(finie);
+    var regard = { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60,
+      // Les paires se posent après : la séance se mesure avec celles que ses exercices permettront.
+      dureeDe: dureeDe, enchainer: prioriteDabord ? function (rt) { return enchainerLesOpposes([rt], ctx, true)[0]; } : null,
+      exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
     finie = Cibles.equilibrerLaSemaine(finie, regard);
-    if (seSert) finie = Cibles.servirLeRepereBas(finie, regard);
+    if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
+    if (prioriteDabord) finie = fondreLesVoisins(enchainerLesOpposes(finie, ctx, true));
     finie = Cibles.ordonnerLesSeances(finie, regard);
     finie = finie.map(function (rt) { return Object.assign({}, rt, { exercices: sansOrphelin(rt.exercices) }); });
     s.manques.forEach(function (x) { if (x.cause === 'plein') x.series = Cibles.seriesDirectes(finie, x.zone, catalogue); });

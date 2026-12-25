@@ -102,3 +102,29 @@ describe('le raccourci d\'une séance (`Moteur.raccourcirRoutine`, étape 4)', (
     expect(premiere(['extension_mollets_debout_machine', 'releve_de_genoux_suspendu'])).not.toBeNull();
   });
 });
+
+describe('ce que le contradicteur a trouvé (25/12/2026)', () => {
+  const auxBarres = (r) => [].concat(...r.routines.map((rt) => rt.exercices)).filter((l) => G.estBarreLourde(l.exercise_slug, cat)).reduce((a, l) => a + l.series, 0);
+  test('⚠️ DISCRIMINANT — une priorité servie avant les paires ne prend aucune série aux quatre barres', () => {
+    [30, 45, 60].forEach((cible) => [['bras'], ['epaules'], ['bras', 'epaules']].forEach((priorites) => {
+      const x = { objectif: 'les_deux', jours: 4, priorites };
+      expect([cible, priorites, auxBarres(construire(x, cible)) >= auxBarres(construire(Object.assign({ supersets: 'non' }, x), cible))]).toEqual([cible, priorites, true]);
+    }));
+  });
+  test('⚠️ DISCRIMINANT — un gros mouvement à la barre se fait seul, le développé incliné compris ; aux haltères, il s\'enchaîne', () => {
+    const paires = (incline) => {
+      const routines = [{ nom: 'Haut', exercices: ['developpe_couche_barre', incline, 'rowing_haltere', 'curl_biceps_haltere'].map((s) => ({ exercise_slug: s, series: 3, reps: 8, groupe_superset: null })) }];
+      return G.pairesDuCoach(G.associer({ routines, structures: routines.map(structureDe), cible_min: 20, catalogue: cat, supersets: null, refus_paires: [], refus_stables: [] }).routines).map((p) => [p.a, p.b]);
+    };
+    expect(paires('developpe_couche_incline_barre')).toEqual([]);
+    expect(paires('developpe_couche_incline_haltere')).toEqual([['developpe_couche_incline_haltere', 'rowing_haltere']]);
+  });
+  test('« Remettre » : le second exercice revient juste après le premier, même quand la séance a été construite sans la paire', () => {
+    const l = (exercise_slug) => ({ exercise_slug, series: 3, groupe_superset: null });
+    const rts = [{ nom: 'Haut', exercices: [l('curl_biceps_haltere'), l('elevation_laterale_haltere'), l('extension_triceps_poulie_haute')] }];
+    const p = [{ routine: 'Haut', a: 'curl_biceps_haltere', b: 'extension_triceps_poulie_haute' }];
+    expect(G.accorderAuxSeparations(rts, p, () => null)[0].exercices.map((x) => [x.exercise_slug, x.groupe_superset]))
+      .toEqual([['curl_biceps_haltere', 1], ['extension_triceps_poulie_haute', 1], ['elevation_laterale_haltere', null]]);
+    expect(G.accorderAuxSeparations(rts, p, () => 'separee')[0].exercices.map((x) => x.groupe_superset)).toEqual([null, null, null]);
+  });
+});

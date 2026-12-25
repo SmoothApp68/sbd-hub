@@ -2457,7 +2457,7 @@
     var entree = entreeDuProgramme();
     var historique = habitudesDuProgramme(entree.objectif);
     if (construitDuNeuf(historique, profil && profil.seances_par_semaine, false, butPlusRecentQueLeProgramme())) {
-      return Construction.construireLeProgramme(catalogueIndexe(), entree, ctxDeConstruction())
+      return Construction.construireLeProgramme(catalogueIndexe(), entree, ctxDeConstruction(entree))
         .filter(function (rt) { return rt.exercices.length; });
     }
     var jetable = { entree: entree, routines: [], faites: [], changements: [], ajouts: {}, reprises: {},
@@ -7310,7 +7310,7 @@
       var entree = Object.assign(entreeDuProgramme(), { jours: z.jours, format: null, dureeMin: minutes, materiel: propose.materiel, barre_traction: Profil.barreTractionDe(avecLeMaterielDuJour(propose.materiel)) });
       if (assiste) entree.objectif = z.avec;
       var cible = SeanceProposee.tempsDeConstruction(minutes, assiste);
-      propose.semaines[cle] = Construction.construireLeProgramme(cat, entree, Object.assign(ctxDeConstruction(), { cible: cible, declaree: cible, refusPaires: [],
+      propose.semaines[cle] = Construction.construireLeProgramme(cat, entree, Object.assign(ctxDeConstruction(entree), { cible: cible, declaree: cible, refusPaires: [],
         structureDe: function (rt) { return structureDuBrouillon(structureProposee(rt), cat, true); }, parSerie: parSerieDeLaPersonne() }));
     }
     var semaine = propose.semaines[cle];
@@ -22199,7 +22199,7 @@
 
   // La fin de l'assemblage d'un historique, pour une limite de temps donnée (minutes, ou `null`) : les supersets, le raccourci, les voisins fondus.
   function finirLAssemblage(c, cible) {
-    var ctx = Object.assign(ctxDeConstruction(), { cible: cible, refusPaires: c.historique.refusPaires, supersets: c.entree.supersets, refusStables: c.entree.refus_stables });
+    var ctx = Object.assign(ctxDeConstruction(c.entree), { cible: cible, refusPaires: c.historique.refusPaires });
     return Construction.enchainerPuisRaccourcir(c.historique.habillees, ctx).filter(function (rt) { return rt.exercices.length; });
   }
   // 24/12/2026 — ce qui ferait tenir la limite dépassée, VÉRIFIÉ en reconstruisant, une fois par programme : le remède déjà trouvé, ou `null` et la recherche part.
@@ -22207,7 +22207,7 @@
   function remedeDuProgramme(c, poser) {
     var h = c.historique, cle = JSON.stringify([c.entree, cibleDuProgrammeConstruit(), h && [h.habillees, h.refusPaires]]);
     if (!c.remede || c.remede.cle !== cle) {
-      var ctx = ctxDeConstruction();
+      var ctx = ctxDeConstruction(c.entree);
       c.remede = { cle: cle, val: null, essais: h ? Construction.dureesAEssayer(function (n) { return finirLAssemblage(c, n); }, ctx)
         : Construction.remedesAEssayer(catalogueIndexe(), c.entree, ctx) };
       essayerUnRemede(c, c.remede);
@@ -22327,6 +22327,9 @@
     else if (type === 'remettre') {
       var q = reste.split(':');
       valeur = Profil.sansPaireSeparee(source, q[0], q[1]);
+      // Un programme construit APRÈS la séparation ne connaît pas cette paire : elle se remet dans la première séance qui porte les deux exercices.
+      var la = c.routines.filter(function (rt) { return q.every(function (s) { return rt.exercices.some(function (l) { return l.exercise_slug === s; }); }); })[0];
+      if (la && !c.paires.some(function (p) { return p.a === q[0] && p.b === q[1]; })) c.paires = c.paires.concat([{ routine: la.nom, a: q[0], b: q[1] }]);
     } else return;
     if (ecrit) {
       var champs = Profil.preparerChamps(profil, { supersets: valeur }, new Date());
@@ -22397,11 +22400,11 @@
 
   // Le contexte de la chaîne de construction (`THConstruction`, pur) : ce que l'IIFE d'app.js est seule à savoir.
   // `refusPaires` se lit sur le programme en cours à l'instant de l'appel (vide si aucun n'est ouvert).
-  function ctxDeConstruction() {
+  // `entree` : celle que l'on construit (`entreeDuProgramme`) ; elle porte le droit d'enchaîner et les paires séparées, écrites au profil ou non.
+  function ctxDeConstruction(entree) {
     return { cible: cibleDuProgrammeConstruit(), declaree: Moteur.dureeARemplir(profil && profil.duree_seance_min, profil && profil.intention), priorites: Profil.prioritesDe(profil), catalogue: catalogueIndexe(),
              refusPaires: (construit && construit.historique && construit.historique.refusPaires) || [],
-             supersets: construit && construit.entree ? construit.entree.supersets : Profil.supersetsPourConstruire(profil).choix,
-             refusStables: construit && construit.entree ? construit.entree.refus_stables : Profil.supersetsPourConstruire(profil).refus,
+             supersets: entree.supersets, refusStables: entree.refus_stables,
              structureDe: structureDuProgramme, parSerie: parSerieDeConstruction(), Generateur: Generateur, Moteur: Moteur };
   }
 
@@ -22552,7 +22555,7 @@
 
   // La comparaison des formats : la même feuille dans l'aperçu d'un programme et depuis Profil › Mon programme. `actions` : `surRetour`, `surPrendre(choisi)`.
   function rendreChoixDuFormat(entree, cle, deja, actions) {
-    var comparaison = deja || Construction.comparerLesFormats(catalogueIndexe(), entree, ctxDeConstruction());
+    var comparaison = deja || Construction.comparerLesFormats(catalogueIndexe(), entree, ctxDeConstruction(entree));
     if (!comparaison) return;
     var choisi = comparaison.filter(function (f) { return f.cle === cle; })[0] || comparaison[0];
     var conseille = comparaison[0];
@@ -22627,7 +22630,7 @@
     var f = formatDuProfil;
     if (!f) return;
     var entree = Object.assign({}, f.entree, { format: choisi.cle });
-    var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
+    var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction(entree));
     f.choisi = choisi;
     f.prevues = batie.routines.filter(function (rt) { return rt.exercices.length; });
     f.paires = null;
@@ -22847,7 +22850,9 @@
     if (etatRoutines.code !== 'ok') await chargerRoutines();
     var deja = bascule ? construit : null;
     var entree = entreeDuProgramme();
-    if (deja) entree.ecartes = ecartesALEcran();   // les refus déjà faits sur cet aperçu restent vrais quand il se reconstruit
+    // Les refus déjà faits sur cet aperçu restent vrais quand il se reconstruit : les exercices, et les paires séparées qu'aucun « Oui » n'a écrites au profil.
+    if (deja) entree.ecartes = ecartesALEcran();
+    if (deja && entree.supersets === null) entree.refus_stables = deja.entree.refus_stables;
     // 195 — la calisthénie a son propre gabarit : l'historique de barre ne l'assemble pas.
     var historique = habitudesDuProgramme(entree.objectif);
     var rts = [], dits = { devant: [], explique: [] }, paires = [];
@@ -22874,7 +22879,7 @@
       assemblerLeProgramme();
       rts = construit.routines;
     } else if (local.exercices.length) {
-      var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction());
+      var batie = Construction.construireAvecFaits(catalogueIndexe(), entree, ctxDeConstruction(entree));
       rts = batie.routines.filter(function (rt) { return rt.exercices.length; });
       paires = batie.paires;
       dits = Construction.annonces(catalogueIndexe(), entree, batie.faits, rts.length);
@@ -24742,7 +24747,7 @@
     var cle = JSON.stringify([entree.jours, entree.objectif, entree.priorites, entree.reglage, entree.materiel, entree.anciennete, proposees]);
     if (memoMinutesIsolations && memoMinutesIsolations.cle === cle) return memoMinutesIsolations.minutes;
     var minutes = null;
-    try { minutes = Construction.dureesDesIsolations(catalogueIndexe(), entree, ctxDeConstruction(), proposees); }
+    try { minutes = Construction.dureesDesIsolations(catalogueIndexe(), entree, ctxDeConstruction(entree), proposees); }
     catch (e) { console.warn('Durée des exercices en plus non estimée :', texteErreur(e)); }
     memoMinutesIsolations = { cle: cle, minutes: minutes };
     return minutes;

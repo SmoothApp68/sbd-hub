@@ -1,0 +1,83 @@
+[
+ {
+  "nom": "ench-deux-ordres",
+  "fichier": "v2/js/construction.js",
+  "ancien": "return sertMieuxLaPriorite(prioriteDabord.routines, pairesDabord.routines, cibles, entree, ctx) ? prioriteDabord : pairesDabord;",
+  "nouveau": "return pairesDabord;",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-huit-ecarts-du-programme.test.js"
+  ]
+ },
+ {
+  "nom": "ench-ordre-sans-garde",
+  "fichier": "v2/js/construction.js",
+  "ancien": "return directes(a) > directes(b) && auxBarres(a) >= auxBarres(b) &&",
+  "nouveau": "return directes(a) > directes(b) || auxBarres(a) >= auxBarres(b) ||",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-series-peu-de-seances.test.js"
+  ]
+ },
+ {
+  "nom": "ench-place-du-couche",
+  "fichier": "v2/js/generateur.js",
+  "ancien": "!contient(PLACES_SEULES, x.motif) && ",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-construction-invariants.test.js"
+  ]
+ },
+ {
+  "nom": "ench-droit-du-debutant",
+  "fichier": "v2/js/profil.js",
+  "ancien": "var ferme = s.choix === 'non' || estDebutant(p) || ",
+  "nouveau": "var ferme = s.choix === 'non' || ",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-supersets-au-programme.test.js",
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
+  ]
+ },
+ {
+  "nom": "ench-opposes-dabord",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var rang = [opposes(x.slug, y.slug) ? 0 : 1, -gain, musclesPartages(x, y)];",
+  "nouveau": "var rang = [1, -gain, musclesPartages(x, y)];",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
+  ]
+ },
+ {
+  "nom": "ench-meme-prise",
+  "fichier": "v2/js/moteur.js",
+  "ancien": "var CE_QUI_TIENT = ['avant_bras', 'abdominaux', 'bas_du_dos'];",
+  "nouveau": "var CE_QUI_TIENT = [];",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
+  ]
+ },
+ {
+  "nom": "ench-gros-a-la-barre",
+  "fichier": "v2/js/generateur.js",
+  "ancien": "!grosALaBarre(s, cat) && !contient(PLACES_SEULES, x.motif)",
+  "nouveau": "!estBarreLourde(s, cat) && !contient(PLACES_SEULES, x.motif)",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-enchainer-deux-exercices.test.js"
+  ]
+ },
+ {
+  "nom": "ench-separation-gardee",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (deja && entree.supersets === null) entree.refus_stables = deja.entree.refus_stables;",
+  "nouveau": "",
+  "banc": "aucun",
+  "unitaires": [
+   "tests/unit/v2-programme-construit-apercu.test.js"
+  ]
+ }
+]

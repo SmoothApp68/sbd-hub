@@ -775,11 +775,13 @@
     // Un échange dans la séance `r` pour le groupe `g` : jusqu'à quatre séries rendues, puis une série de plus (ou une place). Rend `true` si la semaine y gagne.
     var essayer = function (g, r, avant) {
       var rt = rts[r], duree = ctx.budgetS === null ? null : Math.max(ctx.budgetS, ctx.dureeDe(rt)), rapports = manqueDesRapports(rts, cat);
+      // 25/12/2026 — `ctx.enchainer(rt)` : quand les paires du coach se posent après les échanges (une priorité servie d'abord), la séance tient aussi avec celles qu'elle permet, et les prend.
+      var dansLeTemps = function (x) { return duree === null || ctx.dureeDe(x) <= duree + 1e-9; };
       var tient = function () {
         var t = totaux(), vs = volumeDeLaSeance(rt, cat);
         return t[g] > avant[g] + 1e-9 && noms.every(function (h) { return t[h] <= Math.max(cibles[h].plafond, avant[h]) + 1e-9 && (manqueA(t, h) <= manqueA(avant, h) + 1e-9 || (choisi(g) && choisi(h) && t[h] >= (avant[h] < cibles[h].min ? repere(h) : cibles[h].min) - 1e-9)); }) &&
           (!choisi(g) || manqueDesChoisis(t) < manqueDesChoisis(avant) - 1e-9) &&
-          Object.keys(vs).every(function (m) { return vs[m] <= G.PAR_SEANCE + 1e-9; }) && manqueDesRapports(rts, cat) <= rapports + 1e-9 && (duree === null || ctx.dureeDe(rt) <= duree + 1e-9);
+          Object.keys(vs).every(function (m) { return vs[m] <= G.PAR_SEANCE + 1e-9; }) && manqueDesRapports(rts, cat) <= rapports + 1e-9 && (dansLeTemps(rt) || (!!ctx.enchainer && dansLeTemps(ctx.enchainer(rt))));
       };
       // L'échange tient : chaque série donnée pour rien revient à son exercice.
       var dons = [];
@@ -789,6 +791,7 @@
           l.series = Number(l.series) + 1;
           if (!tient()) l.series = Number(l.series) - 1;
         });
+        if (!dansLeTemps(rt)) rt.exercices = ctx.enchainer(rt).exercices;
         return true;
       };
       var monter = function (max) {

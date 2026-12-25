@@ -32,8 +32,8 @@
  {
   "nom": "gm-premiere-paire-gagne",
   "fichier": "v2/js/moteur.js",
-  "ancien": "|| (g === gain && paire >= 0 && c < communs)",
-  "nouveau": "",
+  "ancien": "var rang = [opposes(x.slug, y.slug) ? 0 : 1, -gain, musclesPartages(x, y)];",
+  "nouveau": "var rang = [opposes(x.slug, y.slug) ? 0 : 1, -gain, 0];",
   "banc": "aucun",
   "unitaires": [
    "tests/unit/v2-gros-mouvement-deux-articulations.test.js"

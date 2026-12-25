@@ -280,7 +280,7 @@ describe('V12 — jamais un exercice qui charge le bas du dos dans une paire du 
   test('le vérificateur le refuse', () => {
     const e = entree(['presse', 'penche', 'couche']), s = JSON.parse(JSON.stringify({ routines: e.routines }));
     s.routines[0].exercices[1].groupe_superset = s.routines[0].exercices[2].groupe_superset = 1;
-    expect(G.verifierAssociation(e, s)).toEqual(['V12 un exercice qui charge le bas du dos en superset']);
+    expect(G.verifierAssociation(e, s)).toEqual(['V8 un gros mouvement à la barre en superset', 'V12 un exercice qui charge le bas du dos en superset']);
   });
 });
 

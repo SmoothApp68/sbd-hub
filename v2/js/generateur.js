@@ -1535,6 +1535,12 @@
   }
   // Une barre lourde (§5 quater.3, C) : une des quatre barres, ou un de ses frères à la barre.
   function estBarreLourde(slug, cat) { return familleDeBarre(slug, cat) !== null; }
+  // 25/12/2026 — un gros mouvement à la barre : les quatre barres et leurs frères, et tout autre exercice à la barre qui n'est pas une isolation (développé incliné, rowing, hip thrust).
+  // Le coach ne l'enchaîne avec rien : charger, se placer et se relever prennent déjà le temps du repos.
+  function grosALaBarre(slug, cat) {
+    var f = ficheDu(cat, slug);
+    return estBarreLourde(slug, cat) || (!!f && f.equipement === 'barre' && racine.THMoteur.estPolyarticulaire({ slug: slug, prim: liste(f.muscles_primaires), sec: liste(f.muscles_secondaires), stab: liste(f.muscles_stabilisateurs) }));
+  }
   // Une série directe de TIRAGE : un principal grand dorsal ou haut du dos.
   function estTirage(fiche) { return liste(fiche && fiche.muscles_primaires).some(function (m) { return contient(TIRAGE, m); }); }
   // Une série directe de POUSSÉE : un principal pectoraux, ou le militaire et ses variantes (barre, haltères…).
@@ -2251,7 +2257,7 @@
   // permise qui économise le plus (le premier membre perd son repos, `séries × (repos − repos du superset)`), à
   // égalité la plus proche, puis la plus haute ; le second membre remonte juste après le premier. Permise : deux
   // antagonistes de même classe, ni le premier exercice ni le premier polyarticulaire de la séance (son repos de
-  // 180 s), ni une barre lourde, ni la place du squat ou du couché (`PLACES_SEULES`), ni un exercice qui charge le bas du dos (V12), ni une habileté, ni une sortie, mesurés en charge × reps ou en reps, chacun dans une
+  // 180 s), ni un gros mouvement à la barre (le développé incliné compris), ni la place du squat ou du couché (`PLACES_SEULES`), ni un exercice qui charge le bas du dos (V12), ni une habileté, ni une sortie, mesurés en charge × reps ou en reps, chacun dans une
   // seule paire, aucun des deux dans une paire retirée (dans SA séance). Aucune : la séance reste telle quelle (le
   // raccourci joue ensuite, inchangé). Rend `{ routines (chaque ligne avec `groupe_superset`), journal }`.
   // 23/12/2026 — `supersets: 'oui'` (la personne l'a demandé à la création du programme, `profiles.supersets`) : mêmes paires permises, mais SANS
@@ -2277,7 +2283,7 @@
       // 266 — une paire HABITUELLE (`superset_habituel`) garde son groupe : elle n'est pas `apte`, ne compte pas parmi celles du manque
       // de temps, et se défait seulement si la personne l'a refusée (`refus_paires`) ou si elle n'est plus deux lignes contiguës.
       var lignes = liste(r.exercices).map(function (x) {
-        return x.superset_habituel && x.groupe_superset !== null && x.groupe_superset !== undefined ? Object.assign({}, x)
+        return (x.superset_habituel || e.garder) && x.groupe_superset !== null && x.groupe_superset !== undefined ? Object.assign({}, x)
           : Object.assign({}, x, { groupe_superset: null });
       });
       var habituels = {};
@@ -2289,7 +2295,7 @@
         ks.forEach(function (k) { lignes[k].groupe_superset = null; delete lignes[k].superset_habituel; });
       });
       var plusHaut = 0;
-      lignes.forEach(function (x) { if (x.superset_habituel && x.groupe_superset > plusHaut) plusHaut = x.groupe_superset; });
+      lignes.forEach(function (x) { if (x.groupe_superset > plusHaut) plusHaut = x.groupe_superset; });
       var S = liste(structures[ir]).map(function (x) { return Object.assign({}, x); });
       if ((sansCible && !explicite) || ferme) { sortie.push(Object.assign({}, r, { exercices: lignes })); return; }
       var premier = null;
@@ -2298,7 +2304,7 @@
       var apte = function (k) {
         var x = lignes[k], s = x.exercise_slug, f = ficheDu(cat, s) || {};
         return k !== 0 && s !== premier && !refuse[r.nom + '\u0000' + s] && x.groupe_superset === null &&
-          !estBarreLourde(s, cat) && !contient(PLACES_SEULES, x.motif) && !chargeLeBasDuDos(s, cat) && !f.habilete && contient(MESURES_COMBLABLES, f.mesure) && Moteur.aDesMuscles(S[k]) &&
+          !grosALaBarre(s, cat) && !contient(PLACES_SEULES, x.motif) && !chargeLeBasDuDos(s, cat) && !f.habilete && contient(MESURES_COMBLABLES, f.mesure) && Moteur.aDesMuscles(S[k]) &&
           familleAntagoniste(s, cat) !== null && S[k].repos !== null && S[k].repos !== undefined;
       };
       var ecarteesDeLoin = 0;
@@ -2364,7 +2370,7 @@
   }
 
   // LES INVARIANTS DES SUPERSETS (§5 quater.4 bis) : V6 aucune ligne changée (exercice, séries, reps) ; V7 une paire
-  // est de deux exercices contigus, et aucune sans cible ; V8 jamais une barre lourde ; V9 toujours deux antagonistes ;
+  // est de deux exercices contigus, et aucune sans cible ; V8 jamais un gros mouvement à la barre ; V9 toujours deux antagonistes ;
   // V12 (23/12/2026) jamais un exercice qui charge le bas du dos ; V13 (25/12/2026) jamais un mouvement en priorité.
   // ══ 266 (MOTEUR §9.22 ter, décision d'Aurélien du 07/11/2026 ; Kassiano 2022, 8 études : varier de façon planifiée, pas au hasard) ══
   // UN ACCESSOIRE QUI CHANGE AU DÉBUT D'UN BLOC. Pur. Réglages de l'app (dits comme tels à la personne) : 8 semaines de suite, aucune
@@ -2689,7 +2695,7 @@
               !(ha.n >= ((racine.THRoutines && racine.THRoutines.DEDUIT.seancesMin) || 4)) || !(2 * ha.n > ha.m)) fautes.push('V10 un superset habituel qui ne tient pas');
           return;
         }
-        if (estBarreLourde(a, cat) || estBarreLourde(b, cat)) fautes.push('V8 une barre lourde en superset');
+        if (grosALaBarre(a, cat) || grosALaBarre(b, cat)) fautes.push('V8 un gros mouvement à la barre en superset');
         if (chargeLeBasDuDos(a, cat) || chargeLeBasDuDos(b, cat)) fautes.push('V12 un exercice qui charge le bas du dos en superset');
         if (!opposes(a, b, cat)) fautes.push('V9 une paire non antagoniste');
       });
@@ -2746,18 +2752,18 @@
   function enchaines(a, b) { return groupeDe(a) !== null && groupeDe(a) === groupeDe(b); }
 
   // Les paires du coach suivent les séparations de la personne, SUR les séances affichées (ses retouches restent) : une paire de `paires` séparée se défait, une paire qui ne
-  // l'est plus se refait telle qu'elle était. `separation` : `separationsDesPaires`. Rend des routines neuves.
+  // l'est plus se refait, le second exercice juste après le premier (comme `associer`). `separation` : `separationsDesPaires`. Rend des routines neuves.
   function accorderAuxSeparations(routines, paires, separation) {
     return liste(routines).map(function (rt) {
       var ex = liste(rt.exercices).map(function (l) { return Object.assign({}, l); });
       liste(paires).forEach(function (p) {
-        if (p.routine !== rt.nom) return;
-        for (var k = 0; k + 1 < ex.length; k++) {
-          var a = ex[k], b = ex[k + 1];
-          if (a.exercise_slug !== p.a || b.exercise_slug !== p.b) continue;
-          if (separation(p.a, p.b)) { if (enchaines(a, b)) a.groupe_superset = b.groupe_superset = null; }
-          else if (groupeDe(a) === null && groupeDe(b) === null) a.groupe_superset = b.groupe_superset = Math.max.apply(null, ex.map(function (l) { return Number(groupeDe(l)) || 0; })) + 1;
-        }
+        var a = ex.filter(function (l) { return l.exercise_slug === p.a; })[0], b = ex.filter(function (l) { return l.exercise_slug === p.b; })[0];
+        if (p.routine !== rt.nom || !a || !b) return;
+        if (separation(p.a, p.b)) { if (enchaines(a, b)) a.groupe_superset = b.groupe_superset = null; return; }
+        if (groupeDe(a) !== null || groupeDe(b) !== null) return;
+        ex.splice(ex.indexOf(b), 1);
+        ex.splice(ex.indexOf(a) + 1, 0, b);
+        a.groupe_superset = b.groupe_superset = Math.max.apply(null, ex.map(function (l) { return Number(groupeDe(l)) || 0; })) + 1;
       });
       return Object.assign({}, rt, { exercices: ex });
     });

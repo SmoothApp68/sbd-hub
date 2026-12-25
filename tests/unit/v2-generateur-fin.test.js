@@ -115,7 +115,7 @@ describe('66D — verifierAssociation : les invariants V6 à V9', () => {
     const t = copie(G.associer(e));
     ligne(t, 'Lourd', 'developpe_couche_barre').groupe_superset = 1;
     ligne(t, 'Lourd', 'rowing_poulie_assis').groupe_superset = 1;
-    expect(G.verifierAssociation(e, t)).toEqual(['V8 une barre lourde en superset']);
+    expect(G.verifierAssociation(e, t)).toEqual(['V8 un gros mouvement à la barre en superset']);
   });
 
   test('V9 — une paire non antagoniste se voit (le rowing et le curl : tirage et biceps)', () => {

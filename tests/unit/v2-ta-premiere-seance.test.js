@@ -7,7 +7,12 @@ const fs = require('fs'), path = require('path');
 const G = require('../../v2/js/generateur.js');
 const F = require('../../v2/js/fiches-machines.js');
 const REEL = require('./fixtures/catalogue-reel-extrait.json');
-const cat = global.THModele.indexerExercices(REEL);
+// L'extrait n'a ni l'échelle du L-sit (le premier exercice d'un débutant en calisthénie) ni le mollet aux haltères (salle basique) : leurs lignes du vrai catalogue (R136-1).
+const tenue = (slug, rang) => ({ slug, nom: slug, mesure: 'temps', charge: 'aucune', parent: null, equipement: 'aucun', muscles_primaires: ['abdominaux'], muscles_secondaires: [],
+  muscles_stabilisateurs: ['quadriceps', 'triceps'], mouvement: null, habilete: true, schema_mouvement: null, nature: 'habilete', hors_salle: false, champs_series: [], type_elastique: null,
+  accent_allonge: false, actif: true, echelle: 'l_sit', echelle_rang: rang, barre_charge_fixe: false });
+const MOLLETS = Object.assign({}, REEL.find((x) => x.slug === 'extension_mollets_debout_machine'), { slug: 'extension_mollets_debout_haltere', nom: 'extension_mollets_debout_haltere', charge: 'absolue', equipement: 'haltere' });
+const cat = global.THModele.indexerExercices(REEL.concat([tenue('l_sit_pieds_sol', 1), tenue('l_sit_groupe', 2), tenue('l_sit_hold', 3), MOLLETS]));
 
 const EX = ['presse_a_cuisses', 'tirage_poitrine_poulie', 'rowing_poulie_assis', 'chest_press_machine', 'planche'].map((s) => ({ slug: s, nom: s }));
 const o = (plus) => Object.assign({ debutant: true, enSalle: true, dejaVenu: false, duree: 'Environ 45 min (estimation)', exercices: EX }, plus);
@@ -38,7 +43,7 @@ test('⚠️ tout exercice de la première séance d’un débutant en salle a s
     });
   }))));
   expect([...sans]).toEqual([]);
-  expect([...sansImage].sort()).toEqual(['equilibre_une_jambe', 'front_lever']);
+  expect([...sansImage].sort()).toEqual(['equilibre_une_jambe', 'l_sit_pieds_sol']);
   Object.keys(F.FICHES).forEach((slug) => expect([slug, typeof F.GESTES[slug]]).toEqual([slug, 'string']));
 });
 test('les limites : ni poids, ni nourriture, ni douleur, ni promesse, ni ordre, ni masculin ou féminin', () => {

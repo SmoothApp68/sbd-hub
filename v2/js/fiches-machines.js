@@ -202,7 +202,8 @@
     developpe_couche_haltere: 'Sur un banc, tu pousses deux haltères au-dessus de ta poitrine.',
     developpe_couche_incline_haltere: 'Sur un banc au dossier relevé, tu pousses deux haltères vers le haut.',
     pompes_inclinees: 'Des pompes, les mains sur un appui haut.',
-    front_lever: 'Sous une barre, bras tendus, tu tiens le corps à l’horizontale.'
+    extension_mollets_debout_haltere: 'Un haltère en main, l’avant des pieds au bord d’une marche, tu montes et tu descends les talons.',
+    l_sit_pieds_sol: 'Au sol, jambes tendues, tu pousses sur les mains pour décoller les fesses. Les talons restent posés.'
   };
   var LIEN_PREMIERE = 'Ta première séance, comment ça se passe';
   // Au-delà de ce nombre d'exercices, on dit qu'on peut s'arrêter là : une convention, pas une règle prouvée. En dessous, on dit seulement que rien n'est perdu.

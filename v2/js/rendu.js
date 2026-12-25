@@ -11028,7 +11028,7 @@
       var li = el('li', 'premiere-exo');
       var img = el('img', 'fiche-vignette');
       img.alt = '';
-      img.addEventListener('error', function () { img.style.visibility = 'hidden'; });
+      img.addEventListener('error', function () { img.remove(); });   // sans image, la ligne se lit seule, sans vide à gauche
       img.src = e.image;
       li.appendChild(img);
       var tx = el('span', 'fiche-choix-t');

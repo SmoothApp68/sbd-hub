@@ -11,8 +11,8 @@
 //   2. Un exercice ajouté (ou inséré) en pleine semaine allégée reçoit ses
 //      seules lignes allégées, comme à l'ouverture (`lignesARetirer`, restreint
 //      à lui). Avant, il gardait toutes ses lignes de départ, et la dernière
-//      restait « hors plan ». Le remplacement n'y passe pas : sa place reprend
-//      les lignes de l'exercice remplacé, déjà allégées.
+//      restait « hors plan ». Le remplacement n'y passe que si l'exercice
+//      remplacé n'était pas allégé : sinon sa place l'est déjà.
 
 process.env.TZ = 'Europe/Paris';
 
@@ -195,15 +195,36 @@ describe('PR 4 — l’app allège l’exercice qu’on vient d’ajouter', () =
     expect(b.gestes).toBe(0);
   });
 
-  test('le catalogue : l’ajout et l’insertion passent par l’allégée ; le remplacement non', () => {
+  // 25/12/2026 — la place d'un exercice sans rien à alléger (première fois) garde ses 3 lignes ; le remplaçant, lui, est allégé.
+  async function remplacer(allegeAvant) {
+    const { se, e } = decorAllege([4, 3]);
+    e.consignes.neuf = allegeAvant ? e.consignes.curl : { consigne: { etat: 'silence', raison: 'premiere_fois' }, libelles: null };
+    let n = 100;
+    const depart = Object.assign({}, se, { exercices: [se.exercices[0], Object.assign({}, se.exercices[1], { exercise_slug: 'neuf' })] });
+    const b = bac(depart, e);
+    Object.assign(b, { Moteur: M, uuid: () => 'y' + (++n), heriterRoutine: () => {}, zoneDuRemplacantDe: () => null, zoneDe: () => null, apresStructure: () => Promise.resolve(),
+      poserLesChauffesDuRemplacant: () => Promise.resolve(), apresLEntreeDUnExercice: () => Promise.resolve(), planDeLExercice: (i) => b.planActuel().exercices[i] });
+    vm.runInContext(extraire('remplacerDansLaSeance'), b);
+    await vm.runInContext("remplacerDansLaSeance(1, 'curl', 'machine_prise')", b);
+    return b.seance.exercices[1];
+  }
+  test('⚠️ DISCRIMINANT — un exercice jamais fait (rien à alléger) remplacé en décharge : le remplaçant n’a que ses lignes allégées', async () => {
+    const x = await remplacer(false);
+    expect([x.exercise_slug, x.series.length]).toEqual(['curl', 2]);
+  });
+  test('la place d’un exercice déjà allégé reste comme la personne l’a laissée (une série rajoutée comprise)', async () => {
+    expect((await remplacer(true)).series).toHaveLength(3);
+  });
+
+  test('le catalogue : l’ajout et l’insertion passent par l’allégée ; le remplacement, seulement si la place ne l’était pas déjà', () => {
     const corps = extraire('rendreCatalogue');
     // 51-2 — le remplacement est un chemin partagé avec le frère de « Machine
-    // prise » (`remplacerDansLaSeance`) : sa ligne de plus, jamais l'allégée.
+    // prise » (`remplacerDansLaSeance`) : sa ligne de plus, et l'allégée si la place ne l'était pas déjà.
     expect(corps.slice(0, corps.indexOf('Seance.insererExercice')))
       .toMatch(/return remplacerDansLaSeance\(intentionCatalogue\.remplace, exo\.slug, intentionCatalogue\.geste\)/);
     const rempl = extraire('remplacerDansLaSeance');
     expect(rempl).toMatch(/Seance\.remplacerExercice\([\s\S]*apresLEntreeDUnExercice\(avant, slug\)/);
-    expect(rempl).not.toMatch(/Allegee/);
+    expect(rempl).toMatch(/dejaAllegee \? null : allegeePourAjout\(avant, slug\)/);
     const suite = corps.slice(corps.indexOf('Seance.insererExercice'));
     expect((suite.match(/\.then\(puisAllegeeEtLigneDePlus\)/g) || [])).toHaveLength(2);
   });

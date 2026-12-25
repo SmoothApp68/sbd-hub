@@ -1736,6 +1736,7 @@ button.puce-zone::after{content:"";position:absolute;left:0;right:0;top:50%;heig
   color:var(--texte);font-size:13px;font-weight:400;line-height:normal;font-family:inherit}
 .feuille-menu .principal{margin-bottom:var(--e2)}
 /* Une longue feuille à accepter (un programme construit, les séances retrouvées) : ses deux boutons restent sous le pouce. */
+.feuille-menu.pied-colle button,.feuille-menu.prop-menu button{min-height:44px}
 .feuille-menu.pied-colle{position:sticky;bottom:0;z-index:1;margin-top:var(--e3);padding-top:var(--e2);background:var(--panneau);
   border-top:1px solid var(--trait);box-shadow:0 var(--e4) 0 var(--panneau)}
 .feuille-menu button.sel{color:var(--texte);font-weight:700}
@@ -1773,6 +1774,18 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
 .feuille-menu.machine-prise + .feuille-menu.machine-prise{margin-top:var(--e2)}
 /* 24/12/2026 — « Séance libre » : le nom d'un choix se lit comme un titre ; en séance, la ligne du coach qui se tait. */
 .seance-libre .choix-mp .mp-titre{font-size:15px;font-weight:600}
+/* 25/12/2026 — « Le coach te propose une séance » : les choix du jour, puis la séance (le pied reste sous le pouce). */
+.prop-titre{margin:var(--e3) 0 var(--e1);font-size:13px;font-weight:600;color:var(--texte-2)}
+.prop-aide{margin:0;font-size:13px;line-height:1.4;color:var(--texte-2)}
+.prop-fait{margin-top:var(--e2)}
+.puce-exo[role="radio"][aria-checked="true"]{border-color:var(--accent);font-weight:700}
+.puce-conseil{display:block;font-size:12px;color:var(--accent)}
+.prop-barres{margin-top:var(--e2);padding:var(--e2) var(--e3);background:var(--panneau-2);border:1px solid var(--trait);border-radius:var(--r-petit)}
+.prop-lien{min-height:44px;padding:0;background:none;border:0;color:var(--texte);font:500 14px var(--pile);text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.prop-ligne{width:100%;background:none;border:0;border-bottom:1px solid var(--trait);color:var(--texte);font-family:inherit;text-align:left;cursor:pointer}
+.prop-ligne small{display:block;color:var(--texte-2);font-size:12px;font-weight:400}
+.prop-outils{display:flex;gap:var(--e2);padding:var(--e2) 0;border-bottom:1px solid var(--trait)}
+.prop-outils .discret{flex:1;min-height:44px;margin:0}
 .coach-se-tait:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:var(--e2);margin:0 0 var(--e2);font-size:13px;color:var(--texte-2)}
 .coach-se-tait .discret{min-height:44px;width:auto;margin:0;flex:0 0 auto}
 

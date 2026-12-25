@@ -141,10 +141,10 @@ describe('I252 — la sortie 169 reste monotone (CONTRA-726 B1)', () => {
 });
 
 describe('I252 — deux séances (témoin) : le test vérifie lui-même la preuve', () => {
-  test('squat 100 × 6 sans marge, puis le test 102,5 × 4 sans marge : « Le bas de ta zone : il tient », le test reste sur la dernière série', () => {
+  test('squat 100 × 6 sans marge, puis le test 102,5 × 4 sans marge : « Dans ta zone : il tient » (4 reps en Lourd, 3 à 5), le test reste sur la dernière série', () => {
     const k = consigne('squat', 100, 4, [[100, 5, 6, 'reste_0'], [100, 5, 4, 'reste_0', 102.5]]);
     expect(etat(k)).toBe('garde 100×5 test 102.5×4');
-    expect(sp(M.pourquoiConsigne(k, 'franc').etat)).toMatch(/Le bas de ta zone : il tient/);
+    expect(sp(M.pourquoiConsigne(k, 'franc').etat)).toMatch(/Dans ta zone : il tient/);
   });
 });
 

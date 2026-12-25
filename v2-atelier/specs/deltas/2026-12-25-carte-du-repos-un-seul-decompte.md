@@ -16,7 +16,9 @@ choisi « L'affiche ». Tout part dans un seul fichier, la 1.3.2 (`versionCode` 
   se remet à l'heure quand l'écran s'allume et quand la page se cache. Balayée, elle ne revient pas.
 - **Le contrat** gagne `debut`, `valeur` et `nom` à côté de `texte`. Une app d'avant ignore le surplus ; un site d'avant n'envoie que `texte`, qui prend
   la place de la série. Android 16 en haut de l'écran, ou un téléphone qui refuse un dessin : carte ordinaire, avec la phrase entière.
-- **Conversation perdue** (Android l'a coupée) : la notification du site prend le relais, la série dans son titre. La carte garde la même tête, sans le nom
+- **Clair ou sombre en pleine séance** : Chrome refait alors son écran et la conversation meurt sans un mot (défaut déjà dans la 1.3.1). `Canal` la vérifie à
+  chaque changement de réglage de l'écran et à chaque retour, et la rouvre si elle est morte.
+- **Conversation perdue** malgré tout : la notification du site prend le relais, la série dans son titre. La carte garde la même tête, sans le nom
   de l'exercice.
 - **Un seul décompte.** Celui d'Android, à côté du nom de l'app, ne s'affiche plus que sur ces cartes ordinaires.
 - **« Montre suivie »**, au lieu de « Montre suivie pendant ta séance », coupé par le téléphone.

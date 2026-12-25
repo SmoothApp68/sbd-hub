@@ -408,6 +408,22 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
       expect(tout(P.defaire(d.routines, d.autres, []).routines)).toEqual(tout(semaine()));
     });
   });
+  test('⚠️ DISCRIMINANT — deux priorités ont touché le même exercice : arrêter la première décale le journal de la seconde, qui se défait ensuite', () => {
+    const curl = (n) => [rt('Haut A', l('curl_biceps_haltere', n, 12))];
+    const chemin = { r: 'Haut A', o: 1, plus: [], avant: [], monte: [], moins: [{ s: 'curl_biceps_haltere', de: 4, a: 3, series: [{ i: 3, e: { type_serie: 'travail', reps: 12, reps_visees: 12 } }] }] };
+    const bras = { r: 'Haut A', o: 2, plus: [], avant: [], monte: [{ s: 'curl_biceps_haltere', de: 3, a: 4 }], moins: [] };
+    const d = P.defaire(curl(4), [chemin], [bras]);
+    expect([d.routines[0].exercices[0].series.length, d.autres[0].monte[0]]).toEqual([5, { s: 'curl_biceps_haltere', de: 4, a: 5 }]);
+    expect(P.defaire(d.routines, d.autres, []).routines[0].exercices[0].series).toHaveLength(4);
+    const e = P.defaire(curl(4), [bras], [chemin]);
+    expect(P.defaire(e.routines, e.autres, []).routines[0].exercices[0].series).toHaveLength(4);
+    expect(bras.monte[0]).toEqual({ s: 'curl_biceps_haltere', de: 3, a: 4 });   // le journal reçu n'est pas touché
+  });
+  test('⚠️ DISCRIMINANT — le dos en priorité ne touche pas à l’aide du chemin des tractions', () => {
+    const rts = [rt('Haut B', l('traction_assistee', 3, 8), l('rowing_poulie_assis', 4, 9), l('developpe_couche_haltere', 3, 9))], o = { programme: ['Haut B'], entree: entree({ jours: 2 }) };
+    expect(dit(changer(rts, {}, { ajouter: ['dos'] }, o).routines[0].exercices)).toContain('traction_assistee 8,8,8,8');
+    expect(dit(changer(rts, {}, { ajouter: ['dos'] }, Object.assign({ dosees: P.AIDES }, o)).routines[0].exercices)).toContain('traction_assistee 8,8,8');
+  });
   test('ce que la personne a changé depuis reste', () => {
     const m = changer(semaine(), {}, { ajouter: ['poitrine'] });
     const change = m.routines.map((r) => Object.assign({}, r, { exercices: r.exercices.map((e) => (e.exercise_slug === 'developpe_couche_haltere' ? Object.assign({}, e, { series: e.series.slice(0, 2) }) : e)) }));

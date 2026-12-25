@@ -1,6 +1,6 @@
 # Le navigateur garde quatre heures
 
-Complète : `2026-12-24-film-de-l-annee.md`, CLAUDE.md §4 bis.
+Complète : BILANS-V1.md · BILANS-V2-DELTA-BROUILLON.md
 
 **Constaté le 25/12/2026**, sur le téléphone d'Aurélien : trois quarts d'heure après la mise en ligne de la #1326, le film se jouait encore dans la version d'avant (les images de
 l'essai de vitesse clignotaient toujours).

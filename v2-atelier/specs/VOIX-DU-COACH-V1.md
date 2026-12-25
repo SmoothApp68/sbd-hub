@@ -29,7 +29,7 @@
 | Consigne | 125 kg × 5 |
 | Consigne avec test | 125 kg × 5, puis 130 kg × 4 sur la dernière série |
 | Test qui gagne une série | Mardi, 130 kg × 4 est passé : cette fois, 130 kg sur les deux dernières séries. |
-| Test gardé | Mardi, 130 kg × 3, le bas de ta zone : on refait 130 kg sur la dernière série. |
+| Test gardé | Mardi, 130 kg × 3, le bas de ta zone : on refait 130 kg. |
 | Test raté | 130 kg × 2 : pas encore. La prochaine fois : 125 kg × 5, puis 127,5 kg × 3 sur la dernière. |
 | Zone étirée | Impossible de monter moins de 4 kg ici : tu restes à 28 kg jusqu'à 16 reps, puis tu essaies 32 kg. |
 | Proposition en séance | 125 kg × 8, 3 de plus que prévu : tu passes à 130 kg dès la série 2 ? Vise 3 à 5. |

@@ -1,0 +1,3 @@
+# La zone demandée ce jour-là
+
+**La zone demandée ce jour-là** (25/12/2026, `v2-atelier/specs/deltas/2026-12-25-la-zone-demandee-ce-jour-la.md`) : une séance passée se range par UNE fonction, `Moteur.zonesDeLaSeanceDePlan`, dans la zone qu'on lui avait demandée (`zonesRecues`, écrite dans `predictions`), puis celle de sa routine, puis ses reps ; changer la zone d'une routine ne change jamais l'étiquette d'une séance passée. Une séance de recherche se lit par `rechercheDeLaSeance` ; sans charge trouvée et au-dessus de la zone visée, elle ne compte pas dans l'habitude. Test : `tests/unit/v2-la-zone-demandee-ce-jour-la.test.js`.

@@ -2,7 +2,7 @@
  {
   "nom": "ct-sans-lecture",
   "fichier": "v2/js/moteur.js",
-  "ancien": "se = seanceDeRecherche(se, chargeDeLaRecherche(g, series, options));",
+  "ancien": "se = seanceDeRecherche(se, rechercheDeLaSeance(g, series, options));",
   "nouveau": "se = seanceDeRecherche(se, null);",
   "banc": "aucun",
   "unitaires": [

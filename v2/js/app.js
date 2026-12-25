@@ -246,7 +246,7 @@
     fichierPret = null; etatExport = '';   // l'export préparé contient tout le compte qui part
     importHevy = null; importDuQuestionnaire = null; chargesDeDepartDuQuestionnaire = []; memoMinutesIsolations = null;
     construit = null; retrouver = null; enRoutine = null; propose = null; duplication = null; renommage = null; brouillonLocal = null;
-    programmeEnCours = null; relecture = null; profilDuParcours = null; semaineDecalee = null; heureDeFin = null;
+    programmeEnCours = null; effortsTouches = {}; relecture = null; profilDuParcours = null; semaineDecalee = null; heureDeFin = null;
     intentionCatalogue = intentionNeuve(); faitsDuCatalogue = null; contexteDuCatalogue = null; exoAffiche = null; origineMontree = null;
     manque = manqueNeuf(); manqueFin = null; salleFin = { proposee: null, effacee: false }; annuaireSalles = annuaireNeuf(); majRoutineVoulue = false;
     viderPhotosFin(); cacherToastRecap(); oublierRecap();
@@ -766,7 +766,61 @@
       parSlug[slug] = Moteur.chargesDeTravailDe(faits.seancesDeLExercice(corpus(), slug), etatsExercices[slug],
         optionsDeConsigne(slug, index[slug], instantBilan));
     });
-    return Moteur.bilanDuBloc(bloc, parSlug, parisDeConsigneConnus());
+    return Moteur.bilanDuBloc(bloc, parSlug, parisDeConsigneConnus(), comparaisonDeMontee(bloc));
+  }
+  // 25/12/2026 — un bloc fait en montée se lit contre le bloc d'avant (`Moteur.bilanDuBloc`) ; `null` pour les autres.
+  function comparaisonDeMontee(bloc) {
+    var rep = reponsesDesCartes();
+    if (!Moteur.blocEnMontee(bloc, rep)) return null;
+    var avant = (local.blocs || []).filter(function (b) { return b && b.id === bloc.precedent; })[0] || null;
+    return { avant: avant };
+  }
+
+  // 25/12/2026 (specs/deltas/2026-12-25-effort-sur-un-bloc.md) — LE CHOIX DE L'EFFORT D'UN BLOC. La question et ses mots viennent du moteur ; ici, les faits : qui, quel bloc, quelles
+  // charges. Le choix touché vit ici jusqu'au geste qui commence le bloc (`creerBloc` l'écrit dans `cartes_semaine`), jamais avant.
+  var effortsTouches = {};   // { id du bloc qui finit : 'monter' | 'garder' }
+  function effortDuBlocSuivant(b) { return effortsTouches[b.id] || Moteur.choixDEffort(b, reponsesDesCartes()); }
+  // `o` : { bloc: { zone, semaines, decharge, exercices, grosse }, choix, phases, premier }. `null` : la personne n'a pas ce choix.
+  function questionDEffort(o) {
+    var instant = instantDuCalcul();
+    if (!Moteur.effortAuFilDuBlocPossible(populationDEffort(instant))) return null;
+    var index = catalogueIndexe(), noms = nomsDuCatalogue(), familles = famillesDeBlocs(o.bloc.exercices);
+    return Moteur.questionDEffort({ choix: o.choix, bloc: o.bloc, phases: o.phases === true, premier: o.premier === true, reglage: Profil.rythmeDe(profil),
+      exercices: o.bloc.exercices.map(function (slug) {
+        var options = optionsDeConsigne(slug, index[slug], instant);
+        // Une phase garde les zones des routines ; un bloc pose la sienne.
+        var st = o.phases === true ? null : Moteur.structureDeBloc({ zone: o.bloc.zone, grosse_serie: o.bloc.grosse === true }, familles[slug]);
+        if (st) options = Object.assign({}, options, { zonePlan: st.grosse ? st.zoneGrosse : st.zone });
+        return { nom: noms[slug] || slug, famille: Plan.cleDePlancherDe(index, slug),
+                 charges: Moteur.chargesDeLaMontee(faits.seancesDeLExercice(corpus(), slug), etatsExercices[slug], instant, options, o.bloc) };
+      }) });
+  }
+  async function ecrireEffort(bloc, reponse) {
+    var toutes = Object.assign({}, reponsesDesCartes());
+    toutes[Moteur.cleDEffort(bloc)] = reponse;
+    await poserProfil({ cartes_semaine: toutes });
+  }
+  // Le bloc en cours du dossier, si sa montée court encore (« Effort du bloc », dans le « \u22ef » du dossier) : on peut l'arrêter, jamais la commencer en route.
+  function blocEnMonteeDuDossier(dossier) {
+    var b = Moteur.blocEnCours(local.blocs, dossier), instant = instantDuCalcul();
+    return b && (b.exercices || []).some(function (slug) {
+      return Moteur.monteesDeLExercice([b], reponsesDesCartes(), Moteur.jourCivil(instant), populationDEffort(instant), slug).some(function (m) { return m.active; });
+    }) ? b : null;
+  }
+  function ouvrirEffortDuBloc(dossier) {
+    var b = blocEnMonteeDuDossier(dossier);
+    if (!b) return;
+    var mots = Moteur.arretDeLaMontee(b, Profil.rythmeDe(profil));
+    Rendu.rendreFeuilleConfirmer($('feuille-contenu'), {
+      titre: mots.titre, sujet: dossier, aide: mots.aide, libelle: mots.geste,
+      surConfirmer: async function () {
+        fermerVoile();
+        await ecrireEffort(b, Object.assign({}, reponsesDesCartes()[Moteur.cleDEffort(b)], { arret: jourDuJour() }));
+        rendreSaisie();
+      },
+      surAnnuler: fermerVoile
+    });
+    ouvrirVoile($('feuille-seance'));
   }
 
   // 13/12/2026 (« Blocs terminés ») — LES BLOCS TERMINÉS, lus après coup dans Progression : la MÊME carte que la fin de bloc (`Moteur.carteDeBlocTermine`
@@ -781,7 +835,7 @@
       });
       var pari = pariDuBloc(b);
       var carte = Moteur.carteDeBlocTermine(b, parSlug, parisDeConsigneConnus(), noms, pari ? pari.valeur_predite : null,
-        Moteur.blocAPhases(b, routines), profil && profil.objectif);
+        Moteur.blocAPhases(b, routines), profil && profil.objectif, comparaisonDeMontee(b));
       if (!carte) return null;
       var records = faits.recordsDeLaFenetre(c, carte.fenetre.debut, carte.fenetre.fin);
       var par = faits.medaillesDeLaListe(records);
@@ -852,6 +906,10 @@
       var prop = proposerSemaineDeTestDuProgramme(b);
       if (prop.propose) fin.test = { phrase: Moteur.phraseProposeTest(prop), faire: 'Faire la semaine de mesure' };
     }
+    // 25/12/2026 — l'effort du bloc suivant se choisit sur la carte, avant « Commencer ».
+    var suivant = fin && fin.commencer ? Moteur.blocSuivant(b, phases, profil && profil.objectif) : null;
+    var effort = suivant ? questionDEffort({ bloc: suivant, choix: effortDuBlocSuivant(b), phases: !!phases }) : null;
+    if (effort) fin.effort = effort;
     // 23/12/2026 (Q29) — « Changer des petits exercices » : le lien n'existe que s'il y a quelque chose à changer.
     if (fin) { var petits = petitsDuDossier(dossier, b, jour); if (petits) fin.petits = petits; }
     return { badge: badge, fin: fin };
@@ -1057,6 +1115,7 @@
     programmeEnCours = { dossier: dossier, precedent: depuis || null,
       zone: suivant ? suivant.zone : Moteur.zoneDuPremierBloc(profil && profil.objectif),
       semaines: suivant ? suivant.semaines : Moteur.SEMAINES_BLOC_DEFAUT, decharge: suivant ? suivant.decharge : (!profil || Moteur.dechargeParDefaut(profil) !== 'continuer'),
+      effort: depuis ? effortDuBlocSuivant(depuis) : 'garder',
       debut: depuis ? 'aujourdhui' : 'lundi', slugs: slugs, coches: c, choisis: {}, erreur: '',
       grosse: suivant && suivant.grosse === true ? true : Moteur.grosseSerieParDefaut(profil && profil.objectif) };
     rendreFeuilleProgramme();
@@ -1085,6 +1144,9 @@
       semainesPossibles: [3, 4, 5, 6].filter(function (n) {
         return n >= Moteur.SEMAINES_BLOC_MIN && n <= Moteur.SEMAINES_BLOC_MAX;
       }),
+      effort: p.enCours ? null : questionDEffort({ choix: p.effort, premier: !p.precedent,
+        bloc: { zone: p.zone, semaines: p.semaines, decharge: p.decharge, grosse: p.grosse === true, exercices: p.slugs.filter(function (s) { return cocheDansLeBloc(p, s); }) } }),
+      surEffort: maj('effort'),
       debuts: [{ cle: 'lundi', texte: Modele.jourNomme(lundi) }, { cle: 'aujourdhui', texte: 'aujourd’hui' }],
       exercices: p.slugs.map(function (s) {
         var st = Moteur.structureDeBloc({ zone: p.zone, grosse_serie: p.grosse === true }, famillesDeBlocs([s])[s]);
@@ -1119,7 +1181,7 @@
     fermerVoile();
     await creerBloc({ dossier: p.dossier, zone: p.zone, grosse: p.zone === 'hypertrophie' && p.grosse === true, semaines: p.semaines, decharge: p.decharge,
       debut: p.debut === 'aujourdhui' ? jourDuJour() : lundiQuiSuit(jourDuJour()),
-      exercices: exercices, precedent: p.precedent });
+      exercices: exercices, precedent: p.precedent, effort: p.effort });
     rendreSaisie();
   }
 
@@ -1139,6 +1201,9 @@
     // 193-2 — une PHASE (`sansZones`) n'écrit aucune ligne de zone : ses zones sont celles des routines (`routine_exercises.zone`).
     if (!o.sansZones) await poserLignesDeZone(Moteur.zonesPosees(bloc, uuid, idUtilisateur(), famillesDeBlocs(bloc.exercices)), bloc.id);
     if (o.precedent && o.telQuel === true) await poserPariDeProgramme(bloc, o.precedent);
+    // 25/12/2026 — `o.effort` : le choix de l'effort. « Le même effort » est l'état d'avant : rien à écrire.
+    if (o.effort === 'monter' && Moteur.monteeTient(bloc) && Moteur.effortAuFilDuBlocPossible(populationDEffort(instantDuCalcul()))) await ecrireEffort(bloc, { r: 'monter', le: jourDuJour() });
+    if (o.precedent) delete effortsTouches[o.precedent.id];
     return bloc;
   }
 
@@ -1210,7 +1275,7 @@
     var s = b ? Moteur.blocSuivant(b, Moteur.blocAPhases(b, routines), profil && profil.objectif) : null;
     if (!s) return;
     await creerBloc({ dossier: dossier, zone: s.zone, grosse: s.grosse === true, semaines: s.semaines, decharge: s.decharge, debut: jourDuJour(),
-                      exercices: s.exercices, precedent: b, telQuel: true, sansZones: s.sansZones === true });
+                      exercices: s.exercices, precedent: b, telQuel: true, sansZones: s.sansZones === true, effort: effortDuBlocSuivant(b) });
     rendreSaisie();
   }
   // L'ARRÊT (§9.22, delta 53-2 ter) rend à chaque exercice du bloc LA ZONE
@@ -10804,14 +10869,16 @@
     });
     return sortie;
   }
-  // 18/12/2026 — la population de « Monter l'effort au fil du bloc » (`Moteur.effortAuFilDuBlocPossible`) : l'objectif, l'âge CONNU (`true` seulement), le débutant.
+  // 18/12/2026 — la population de « l'effort monte sur le bloc » (`Moteur.effortAuFilDuBlocPossible`) : l'objectif, l'âge CONNU (`true` seulement), le débutant, « Juste un carnet ».
   function populationDEffort(instant) {
-    return { objectif: Profil.objectifDe(profil), plus65: Profil.plus65DuProfil(profil, new Date(instant)) === true, debutant: Profil.estDebutant(profil) };
+    return { objectif: Profil.objectifDe(profil), plus65: Profil.plus65DuProfil(profil, new Date(instant)) === true, debutant: Profil.estDebutant(profil),
+      carnet: Moteur.coachSeTait(profil && profil.intention) };
   }
-  // La montée active au jour de `instant` (un bloc en cours dont la réponse est « monter »), ou `null` : la consigne compare la réserve notée de la dernière séance à la
-  // visée de CETTE séance (`Moteur.decalageDEffort`), jamais à celle d'aujourd'hui.
-  function monteeDuJour(instant) {
-    return Moteur.monteeDuProfil(Moteur.blocsLusPourLaDecharge(local.blocs, profil), reponsesDesCartes(), Moteur.jourCivil(instant), populationDEffort(instant));
+  // 25/12/2026 — les montées, passées et en cours, de CET exercice au jour de `instant` (`Moteur.monteesDeLExercice`) ; `null` : aucune, rien ne change. Les blocs BRUTS : « Continuer »
+  // au lieu de la décharge n'allonge pas une montée, la semaine de plus est ordinaire.
+  function monteesDe(slug, instant) {
+    var liste = Moteur.monteesDeLExercice(local.blocs, reponsesDesCartes(), Moteur.jourCivil(instant), populationDEffort(instant), slug);
+    return liste.length ? liste : null;
   }
   // 19/12/2026 (MOTEUR « Delta du 19/12/2026 — les pastilles de réserve de la grosse série ») — la pastille de chaque exercice des routines qui porte des reculs (1 = une réserve de moins, 2 = la visée d'ordinaire) :
   // le plan et la consigne en tirent le MÊME « de moins » (`Moteur.reserveDeLaGrosse`, 0 pour la population protégée et sans reculs).
@@ -10904,8 +10971,7 @@
                             reglage: Profil.rythmeDe(profil), correction: zoneDe(libreDuLeste) } };
       } : null,
       reglage: Profil.rythmeDe(profil),
-      // 18/12/2026 — la montée d'effort active, ou `null` (rien ne change) : voir `monteeDuJour`.
-      montee: monteeDuJour(instant),
+      montees: monteesDe(slug, instant),
       // 19/12/2026 — la pastille « 1 » de la grosse série d'un exercice en reculs (0 ou -1) : la même visée de moins que le plan.
       reserveGrosse: reserveDeLaGrosseDe(slug, instant),
       // 228 (MOTEUR §19.2) — la GROSSE SÉRIE d'un bloc Hypertrophie : la consigne est celle d'UNE série lourde (le moteur ne relit
@@ -11872,8 +11938,6 @@
       // « Changer de schéma ») et les lignes de zone (I36, I37).
       programme: { blocs: Moteur.blocsLusPourLaDecharge(local.blocs, profil), lignes: local.zones || [], familles: famillesDeBlocs(),
                    decharges: { blocs: local.blocs || [], reponses: reponsesDesCartes(), population: Moteur.populationDeDecharge(profil) },
-                   // 18/12/2026 — « Monter l'effort au fil du bloc » : les réponses (`cartes_semaine`, `effort_<bloc>`) et la population ; le plan lit la montée, il ne relit rien.
-                   effort: { reponses: reponsesDesCartes(), population: populationDEffort(instantDuCalcul()) },
                    reculs: { reponses: reponsesDesCartes(), candidats: candidatsDeReculs(), noms: nomsDesReculsChoisis(), choix: reservesChoisiesDesGrosses() } },
       // 165 (I60) — les périodes allégées : le plan vérifie qu'aucune consigne n'en cite une séance comme référence.
       periodesAllegees: periodesAllegees(),
@@ -12846,19 +12910,6 @@
     await appliquerAllegee();   // ce qu'une autre cause retire encore (une reprise, « alléger ») repart
   }
 
-  // 18/12/2026 — « MONTER L'EFFORT AU FIL DU BLOC » : le choix s'écrit dans `cartes_semaine` (`effort_<bloc>`, par la file), jamais ailleurs ; « Revenir » réécrit
-  // « garder ». Rien n'est écrit avant le geste ; la séance en cours garde ses consignes figées, la suivante lit le choix.
-  async function repondreEffort(choix) {
-    if (!seance || enEdition() || (choix !== 'monter' && choix !== 'garder')) return;
-    var inv = (planActuel() || {}).invitationEffort;
-    var cle = inv ? Moteur.cleDEffort({ id: inv.bloc }) : null;
-    if (!cle) return;
-    var toutes = Object.assign({}, reponsesDesCartes());
-    toutes[cle] = { r: choix, le: jourDuJour() };
-    await poserProfil({ cartes_semaine: toutes });
-    if (seance) rendreSeance();
-  }
-
   // 19/12/2026 — « REVENIR À DES SÉRIES ÉGALES » depuis la carte « Pourquoi ces charges ? » : le même retour que le menu ⋯ de l'éditeur, sur la ROUTINE (le chemin des
   // routines, la file) ET sur les séries de recul pas encore faites de la séance ; une série faite ne bouge jamais.
   var egalesRetablies = null;   // { iExo, slug, routine, avant, series, minuteur } — « Séries égales rétablies. · Annuler »
@@ -13555,7 +13606,7 @@
       var s = Moteur.blocSuivant(b, Moteur.blocAPhases(b, routines), profil && profil.objectif);
       if (s) {
         await creerBloc({ dossier: dossier, zone: s.zone, semaines: s.semaines, decharge: s.decharge, debut: Moteur.ajouterJours(jour, 7),
-                          exercices: s.exercices, precedent: b, telQuel: true, sansZones: s.sansZones === true });
+                          exercices: s.exercices, precedent: b, telQuel: true, sansZones: s.sansZones === true, effort: effortDuBlocSuivant(b) });
       }
     }
     rendreSaisie();
@@ -14585,8 +14636,6 @@
       surReculs: function (choix, slugs, reserve) { repondreReculs(choix, slugs, reserve).catch(function (e) { console.warn('Séries plus légères non écrites :', texteErreur(e)); }); },
       invitation: planEsc ? planEsc.invitationDecharge : null,
       surDecharge: function (choix) { repondreDecharge(choix).catch(function (e) { console.warn('Décharge non écrite :', texteErreur(e)); }); },
-      invitationEffort: planEsc ? planEsc.invitationEffort : null,
-      surEffort: function (choix) { repondreEffort(choix).catch(function (e) { console.warn('Effort non écrit :', texteErreur(e)); }); },
       surRevenir: function () { revenirAuxSeries().catch(function (e) { console.warn('Séries non rétablies :', texteErreur(e)); }); }
     });
     var blocs = Modele.blocsDeSeance(seance, local.exercices);
@@ -18024,6 +18073,7 @@
   // 171 — les trois gestes de la carte de fin de cycle : les MÊMES dans la bibliothèque et en tête de Saisie.
   var gestesFinDeCycle = {
     surCommencerBloc: function (d) { return commencerBlocSuivant(d); },
+    surEffortDuBloc: function (d, choix) { var b = Moteur.blocEnCours(local.blocs, d); if (b) effortsTouches[b.id] = choix; },
     surFaireTest: function (d) { return ouvrirSemaineDeTest(d); },
     surAjusterBloc: function (d) {
       var b = Moteur.blocEnCours(local.blocs, d);
@@ -18624,6 +18674,7 @@
       // montré (son badge, « Arrêter le programme »). En carnet, aucun : le badge s'y tait (I13).
       dossiersDeProgramme: dossiersDeProgramme,
       surBadgeProgramme: ouvrirBlocEnCours,
+      surEffortDuBloc: gestesFinDeCycle.surEffortDuBloc,
       // 155 — le menu « \u22ef » du dossier.
       surMenuDossier: ouvrirMenuDossier,
       surCommencerBloc: gestesFinDeCycle.surCommencerBloc,
@@ -18672,6 +18723,7 @@
     var format = dossier === Profil.dossierDuProgrammeValide((profil || {}).programme_construit_dossier) ? ligneFormatDeSemaine() : null;
     if (pr && pr.creer) entrees.push({ classe: 'programme-creer', libelle: 'Faire de ce dossier un programme', surClic: function () { ouvrirProgramme(dossier, null); } });
     if (format) entrees.push({ classe: 'format-dossier', libelle: format.libelle, surClic: function () { fermerVoile(); format.surChoix(); } });
+    if (blocEnMonteeDuDossier(dossier)) entrees.push({ classe: 'effort-dossier', libelle: 'Effort du bloc', surClic: function () { ouvrirEffortDuBloc(dossier); } });
     entrees.push({ classe: 'renommer-dossier', libelle: 'Renommer le dossier', surClic: function () { ouvrirRenommerDossier(dossier); } });
     Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Dossier', sous: dossier, entrees: entrees, surAnnuler: fermerVoile });
     ouvrirVoile($('feuille-seance'));
@@ -22094,7 +22146,10 @@
     var changements = h ? (c.changements || []) : [];
     // 23/12/2026 — « Changer de format » : seulement pour des séances construites (avec un historique, ce sont les tiennes), tant que rien n'est créé.
     var fmt = !h && !c.enCours && !c.faites.some(Boolean) ? Generateur.formatChoisi(c.entree) : null;
+    var phase = phaseDuProgramme(c), effort = phase && !c.enCours ? questionDEffort({ bloc: phase, choix: c.effort, phases: true, premier: true }) : null;
     Rendu.rendreApercuProgramme($('feuille-contenu'), {
+      // 25/12/2026 — l'effort du premier bloc : une ligne ; « Changer » ouvre la même question qu'en fin de bloc.
+      effort: effort ? { texte: Moteur.ligneDEffort(effort.choix), surChanger: function () { ouvrirChoixDeLEffort(effort); } } : null,
       format: fmt ? { nom: fmt.nom, conseille: fmt.conseille, surChanger: function () { ouvrirChoixDuFormat(fmt.cle); } } : null,
       titre: h || c.nombre ? phrases.titre : 'Ton programme de départ : ' + phrases.titre,
       bascule: nombre && nombre.bouton && !c.enCours && !c.faites.some(Boolean)
@@ -22147,6 +22202,13 @@
       surCreer: creerLeProgramme,
       surPasMaintenant: fermerVoile
     });
+  }
+
+  function ouvrirChoixDeLEffort(question) {
+    var c = construit;
+    if (!c || c.enCours) return;
+    Rendu.rendreFeuilleEffort($('feuille-contenu'), { question: question, surChoix: function (choix) { c.effort = choix; }, surRetour: rendreApercuDuProgramme });
+    poserCran(rendreApercuDuProgramme);
   }
 
   // 23/12/2026 — « Changer de format » : la comparaison vient de `Construction.comparerLesFormats` ; « Prendre ce format » écrit la clé au profil
@@ -22523,6 +22585,7 @@
 
   // PRG-1 — une création entamée (dossier, identifiants) suit l'aperçu d'un essai à l'autre : jamais un second dossier.
   function garderLaCreationEntamee(neuf, avant) {
+    neuf.effort = avant.effort;   // 25/12/2026 — le choix de l'effort suit d'un essai à l'autre
     neuf.dossier = avant.dossier; neuf.aCreer = avant.aCreer; neuf.profilEcrit = avant.profilEcrit;
   }
   // PRG-6 — ce qui construit un essai (les refus faits à l'écran mis à part : ils suivent la personne d'un côté à l'autre).
@@ -22744,22 +22807,25 @@
   // de zone (`sansZones`) ni pari : le coach n'a rien changé aux zones, elles sont celles des routines. Après la DERNIÈRE routine écrite
   // (jamais pendant une panne : `c.erreur` vide) ; une reprise ne recrée pas un bloc qui existe. Une panne du bloc ne défait pas les
   // routines : la phase manque, rien d'autre.
-  async function creerLaPhaseDuProgramme(c) {
-    if (!c || c.historique || (c.entree && c.entree.famille === false)) return;
-    if (Moteur.coachSeTait(profil && profil.intention)) return;
-    if (!c.routines.every(function (rt, i) { return c.faites[i]; })) return;
-    if (!Generateur.familleApplicable(catalogueIndexe(), c.entree) || Profil.estDebutant(c.entree)) return;
-    if (Moteur.blocEnCours(local.blocs, c.dossier)) return;
+  // `phaseDuProgramme` : la phase que ce programme aura (l'aperçu la lit pour l'effort), ou `null`.
+  function phaseDuProgramme(c) {
+    if (!c || c.historique || (c.entree && c.entree.famille === false)) return null;
+    if (Moteur.coachSeTait(profil && profil.intention)) return null;
+    if (!Generateur.familleApplicable(catalogueIndexe(), c.entree) || Profil.estDebutant(c.entree)) return null;
+    if (Moteur.blocEnCours(local.blocs, c.dossier)) return null;
     var vus = {}, barres = [];
     c.routines.forEach(function (rt) {
       rt.exercices.forEach(function (l) {
         if (l.zone === 'lourd' && !vus[l.exercise_slug]) { vus[l.exercise_slug] = true; barres.push(l.exercise_slug); }
       });
     });
-    if (!barres.length) return;
+    return barres.length ? { zone: 'lourd', semaines: Moteur.SEMAINES_PHASE, decharge: true, exercices: barres } : null;
+  }
+  async function creerLaPhaseDuProgramme(c) {
+    var phase = phaseDuProgramme(c);
+    if (!phase || !c.routines.every(function (rt, i) { return c.faites[i]; })) return;
     try {
-      await creerBloc({ dossier: c.dossier, zone: 'lourd', semaines: Moteur.SEMAINES_PHASE, decharge: true, debut: jourDuJour(),
-                        exercices: barres, sansZones: true });
+      await creerBloc(Object.assign({ dossier: c.dossier, debut: jourDuJour(), sansZones: true, effort: c.effort }, phase));
     } catch (e) { /* la phase manque ; les routines sont écrites */ }
   }
 

@@ -23,6 +23,7 @@ function monter(aujourdhui, dejaPose) {
     var Moteur = { ajouterJours: ajouterJours, blocEnCours: function () { return { id: 'b1' }; }, blocAPhases: function () { return false; }, blocSuivant: function () { return { zone: 'mix' }; } };
     var creerBloc = async function (b) { journal.blocs.push(b.debut); };
     var idUtilisateur = function () { return 'u'; };
+    var effortDuBlocSuivant = function () { return 'garder'; };
     var uuid = function () { return 'x'; };
     ${extraire('lancerLaSemaineDeTest')}
     return lancerLaSemaineDeTest;

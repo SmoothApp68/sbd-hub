@@ -393,7 +393,7 @@ describe('§9.22 — « Faire de ce dossier un programme » : l’exercice prior
         exercicesDuDossier: () => DOSSIER.slice(),
         catalogueIndexe: () => CATALOGUE,
         routines: [], rendreFeuilleProgramme: () => {}, ouvrirVoile: () => {}, $: () => ({}),
-        programmeEnCours: null
+        programmeEnCours: null, effortDuBlocSuivant: () => 'garder'
       };
       vm.createContext(ctx);
       vm.runInContext(extraire('ouvrirProgramme'), ctx);

@@ -396,6 +396,7 @@ const CATALOGUE = [
   // polyarticulaires (3 muscles, cochées par défaut), une barre d'isolation
   // (décochée), et une barre qui stagne sous consigne (« Changer de schéma »).
   // Des muscles inventés (`u53…`) : personne d'autre ne voit leur volume.
+  { slug: 'cyc-effort-u53', nom: 'Effort Cycle U53 (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', muscles_primaires: ['u53_quad3'], muscles_secondaires: ['u53_fess3', 'u53_isch3'] },
   { slug: 'cyc-squat-u53', nom: 'Alpha Cycle U53 (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', muscles_primaires: ['u53_quad'], muscles_secondaires: ['u53_fess', 'u53_isch'] },
   { slug: 'cyc-couche-u53', nom: 'Bêta Cycle U53 (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', muscles_primaires: ['u53_pec'], muscles_secondaires: ['u53_tri', 'u53_delt'] },
   { slug: 'cyc-curl-u53', nom: 'Gamma Cycle U53 (Barre)', mesure: 'charge_reps', charge: 'externe', equipement: 'barre', muscles_primaires: ['u53_bi'], muscles_secondaires: [] },
@@ -15828,6 +15829,85 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await abandonner();
     base.blocs.length = nBlocsAvant; base.zones.length = nZonesAvant; base.sessions.length = nSessAvant; base.sets.length = nSetsAvant;
     ROUTINES.splice(ROUTINES.findIndex((r) => r.nom === 'Squat U221'), 1);
+    base.profiles[0].objectif = null;
+    // ── 25/12/2026 — L'EFFORT MONTE SUR LE BLOC (specs/deltas/2026-12-25-effort-sur-un-bloc.md), joué à l'écran : la question à la création, trois séances faites
+    // comme demandé, la décharge, la carte de fin. La garde de l'app relit chaque plan : une phrase du coach qu'un invariant refuse rougit ici.
+    [21, 14, 7].forEach((j, i) => {
+      const id = 'e53-' + i, debut = seanceC(id, ilYa(j * JOUR_MS, apresT0(35)).getTime());
+      [1, 2, 3].forEach((r) => serieC(id, 'cyc-effort-u53', r, 100, 5, debut));
+    });
+    const ID_EFFORT = '00000000-0000-4000-8532-000000000003';
+    ROUTINES.push({ id: ID_EFFORT, nom: 'Effort U53', note: null, archivee_a: null, rang: null, dossier: 'Effort U53',
+      created_at: '2026-09-01T10:00:00.000Z', updated_at: '2026-09-01T10:00:00.000Z',
+      routine_exercises: [{ id: ID_EFFORT.slice(0, -2) + '30', routine_id: ID_EFFORT, exercise_slug: 'cyc-effort-u53', rang: 0,
+        routine_sets: progr(3, 5), repos_cible_s: 120, groupe_superset: null, note: null }] });
+    base.profiles[0].objectif = 'force';
+    base.profiles[0].anciennete = '3_a_5_ans';
+    const violationsEffort = gardeBanc.violations;
+    const reponsesEffort = () => Object.entries(base.profiles[0].cartes_semaine || {}).filter(([k]) => /^effort_/.test(k));
+    const reponsesAvant = reponsesEffort().length;
+    await retirerBlocsDeLAppareil();   // la décharge du bloc de « Squat U221 » tomberait pendant la montée
+    await sauter(35);
+    await cliquerDossier('Effort U53', '.programme-creer');
+    await choisirP('zone', 'Lourd');
+    await choisirP('semaines', '4');
+    await choisirP('debut', 'aujourd');
+    const questionEffort = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu [data-effort]')).map((b) => [b.getAttribute('data-effort'), b.getAttribute('aria-pressed')]));
+    await page.click('#feuille-contenu [data-effort="monter"]');
+    await jusqua(() => page.evaluate(() => !!document.querySelector('#feuille-contenu [data-effort="monter"][aria-pressed="true"]')), 5000, 'effort coché');
+    const chargesDites = await page.evaluate(() => (document.querySelector('#feuille-contenu .effort-dit') || {}).textContent || '');
+    ok('[E53] DISCRIMINANT — la question de l’effort à la création : « le même » coché d’office ; « plus dur à la fin » montre les charges, rien n’est écrit avant de lancer',
+      JSON.stringify(questionEffort) === JSON.stringify([['garder', 'true'], ['monter', 'false']]) && /kg × 4/.test(sp(chargesDites)) && reponsesEffort().length === reponsesAvant,
+      JSON.stringify([questionEffort, sp(chargesDites), reponsesEffort()]));
+    await validerP();
+    const blocE = base.blocs.filter((b) => b.dossier === 'Effort U53')[0];
+    await jusqua(() => !!blocE && reponsesEffort().some(([k]) => k === 'effort_' + blocE.id), 10000, 'la réponse en base').catch(() => {});
+    ok('[E53] « Lancer » écrit la réponse avec le bloc', !!blocE && reponsesEffort().some(([k, v]) => k === 'effort_' + blocE.id && v.r === 'monter'),
+      JSON.stringify([blocE, reponsesEffort()]));
+    // Ce que la séance demande, puis les trois séries validées telles quelles : la phrase de la suite se lit sur le plan d'après.
+    const lireEffort = () => page.evaluate(() => {
+      const x = window.THPlan.dernier.plan.exercices.filter((q) => q.slug === 'cyc-effort-u53')[0];
+      return { etat: x.consigne.etat, reserve: x.reserveAffichee, lignes: x.lignes.filter((l) => l.type === 'travail').map((l) => l.charge + '×' + l.vise), suite: x.constat ? x.constat.suite : null };
+    });
+    const semainesE = [];
+    for (const j of [35, 42, 49]) {
+      await sauter(j);
+      await demarrerRoutine('Effort U53');
+      await jusqua(() => page.evaluate(() => !!(window.THPlan && window.THPlan.dernier && window.THPlan.dernier.plan.exercices.some((q) => q.slug === 'cyc-effort-u53'))).catch(() => false), 10000, 'plan de la montée');
+      const demande = await lireEffort(), puce = await puceC('cyc-effort-u53');
+      for (let r = 0; r < 3; r++) {
+        const cocheeE = () => page.evaluate((k) => { const l = document.querySelectorAll('.bloc-seance')[0].querySelectorAll('.ligne-serie')[k]; return l ? !!l.querySelector('.ok-serie.cochee') : null; }, r);
+        const depE = await departGeste();
+        await page.evaluate((k) => { document.querySelectorAll('.bloc-seance')[0].querySelectorAll('.ligne-serie')[k].querySelector('.ok-serie').click(); }, r);
+        await serieMontee(cocheeE, depE, true);
+      }
+      await jusqua(() => lireEffort().then((x) => x.suite !== null), 10000, 'la suite de la montée').catch(() => {});
+      semainesE.push([demande.etat, demande.reserve, demande.lignes.join(' '), sp(puce), sp((await lireEffort()).suite)]);
+      await terminer();
+    }
+    ok('[E53] DISCRIMINANT — 3, 2 puis 1 rep en réserve, toujours 4 reps, la charge monte, et la fin de l’exercice dit la semaine d’après par son numéro',
+      JSON.stringify(semainesE.map((x) => [x[0], x[1], x[2]])) === JSON.stringify([['montee', 3, '95×4 95×4 95×4'], ['montee', 2, '97.5×4 97.5×4 97.5×4'], ['montee', 1, '100×4 100×4 100×4']]) &&
+        semainesE.every((x, i) => x[3] === '3-5 reps · réserve ' + (3 - i)) &&
+        semainesE[0][4] === 'Semaine 2 : garde 2 reps en réserve.' && semainesE[1][4] === 'Semaine 3 : garde 1 rep en réserve.', JSON.stringify(semainesE));
+    await sauter(56);
+    await demarrerRoutine('Effort U53');
+    await jusqua(() => page.evaluate(() => !!(window.THPlan && window.THPlan.dernier && window.THPlan.dernier.plan.exercices.some((q) => q.slug === 'cyc-effort-u53'))).catch(() => false), 10000, 'plan de la décharge');
+    const dechargeE = await lireEffort();
+    ok('[E53] la quatrième semaine est la décharge du bloc, plus une montée', dechargeE.etat !== 'montee' && dechargeE.lignes.join(' ') === '100×3 100×3', JSON.stringify(dechargeE));
+    await abandonner();
+    await sauter(63);
+    const finE = await page.evaluate(() => {
+      const k = document.querySelector('#carte-fin-saisie .carte-fin-bloc[data-dossier="Effort U53"]');
+      return k ? { texte: k.textContent, coche: (k.querySelector('[data-effort][aria-pressed="true"]') || { getAttribute: () => null }).getAttribute('data-effort') } : null;
+    });
+    ok('[E53] la carte de fin montre la dernière semaine (100 kg × 4) et repose la question, le choix d’avant coché',
+      !!finE && /Dernière semaine/.test(finE.texte) && /100 kg × 4/.test(sp(finE.texte)) && finE.coche === 'monter', JSON.stringify(finE));
+    ok('[E53] DISCRIMINANT — la garde de l’app n’a rien signalé pendant toute la montée (I26, I169, I324)', gardeBanc.violations === violationsEffort,
+      JSON.stringify(gardeBanc.liste.slice(-2)));
+    ok('[E53] aucun refus du serveur pendant la montée', base.journal.filter((j) => j.op === 'refus').length === refusAvant, JSON.stringify(base.journal.filter((j) => j.op === 'refus').slice(-2)));
+    await page.clock.setSystemTime(new Date());
+    base.sessions.length = nSessAvant; base.sets.length = nSetsAvant;
+    ROUTINES.splice(ROUTINES.findIndex((r) => r.nom === 'Effort U53'), 1);
     base.profiles[0].objectif = null;
     // LES BLOCS DE LA SECTION PARTENT AVEC ELLE, du serveur ET de l'appareil (24/12/2026) : seul celui de 221 partait. Ceux de « Alpha U53 » et
     // « Delta U53 » restaient, et leur semaine de décharge rendait neutre une des quatre séances que lit « gestes-routine » (carte absente).

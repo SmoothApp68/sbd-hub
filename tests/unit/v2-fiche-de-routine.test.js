@@ -99,7 +99,7 @@ describe('Programme : le « ＋ » et le menu du dossier', () => {
     bac(Object.assign({ Object, Rendu, Moteur, Profil, Routines: require('../../v2/js/routines.js'), $: (id) => document.getElementById(id), routines: [], profil: {},
       local: { exercices: [], seances: [] }, fermerVoile: note('ferme'), ouvrirVoile: () => {}, ouvrirRoutine: (id) => gestes.push('routine ' + id), ouvrirActivite: note('activité'),
       ouvrirSeancesQuiReviennent: note('retrouver'), ouvrirReorganisation: note('ranger'), ouvrirProgramme: (d, x) => gestes.push('programme ' + d + ' ' + x),
-      ouvrirRenommerDossier: (d) => gestes.push('nom ' + d), programmeDuDossier: () => ({}), ligneFormatDeSemaine: () => null }, vrais), [nom])[nom](arg);
+      ouvrirRenommerDossier: (d) => gestes.push('nom ' + d), blocEnMonteeDuDossier: () => null, ouvrirEffortDuBloc: (d) => gestes.push('effort ' + d), programmeDuDossier: () => ({}), ligneFormatDeSemaine: () => null }, vrais), [nom])[nom](arg);
     const boutons = [...document.querySelectorAll('.feuille-menu button')];
     return { textes: boutons.map((b) => b.textContent), gestes, toucher: (t) => boutons.filter((b) => b.textContent === t)[0].click() };
   }
@@ -120,6 +120,12 @@ describe('Programme : le « ＋ » et le menu du dossier', () => {
     expect(f.gestes).toEqual(['programme Sèche null', 'nom Sèche', 'ferme']);
     expect(ouvrir('ouvrirMenuDossier', 'Sèche', { programmeDuDossier: () => ({ badge: 'Bloc Mix' }) }).textes).toEqual(['Renommer le dossier', 'Annuler']);
     expect(ouvrir('ouvrirMenuDossier', 'Sèche', {}).textes).toEqual(['Renommer le dossier', 'Annuler']);
+  });
+  test('« Effort du bloc » : seulement tant que la montée du bloc en cours n’est pas finie', () => {
+    const f = ouvrir('ouvrirMenuDossier', 'Force', { blocEnMonteeDuDossier: () => ({ id: 'b1' }) });
+    expect(f.textes).toEqual(['Effort du bloc', 'Renommer le dossier', 'Annuler']);
+    f.toucher('Effort du bloc');
+    expect(f.gestes).toEqual(['effort Force']);
   });
   test('« Format de la semaine » : seulement sur le dossier que le coach a construit, et c’est la ligne du Profil', () => {
     const faits = [], vrais = { profil: { programme_construit_dossier: 'Mon programme' }, ligneFormatDeSemaine: () => ({ libelle: 'Format de la semaine', surChoix: () => faits.push('format') }) };

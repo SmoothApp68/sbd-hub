@@ -59,7 +59,7 @@ describe('§9.22 — la zone PROPOSÉE du premier bloc suit l’objectif', () =>
         exercicesDuDossier: () => ['squat_barre'],
         catalogueIndexe: () => ({}),
         routines: [], rendreFeuilleProgramme: () => {}, ouvrirVoile: () => {}, $: () => ({}),
-        programmeEnCours: null
+        programmeEnCours: null, effortDuBlocSuivant: () => 'garder'
       };
       vm.createContext(ctx);
       vm.runInContext(extraire('ouvrirProgramme'), ctx);

@@ -51,7 +51,7 @@ const VERITE = {
   'reco.seances.intermediaire.cles': [[3, 4], [3, 4], [3, 4], [2, 3], null, null],
   'reco.seances.avance.cles': [[3, 4], [4, 5, 6], [3, 4], [2, 3], null, null],
   // 18/12/2026 — la carte « Monter l'effort au fil du bloc » : Muscle et Les deux seulement (jamais Force, Forme, Calisthénie, sans objectif)
-  'effortAuFilDuBloc': [false, true, true, false, false, false],
+  'effortAuFilDuBloc': [true, true, true, false, false, false],
   // 20/12/2026 — « Remplacer » : en Force seulement, squat, couché et soulevé se rangent barre, haltère, le reste (jamais faits)
   'remplacerParLeMateriel': [{ mouvements: ['squat', 'developpe_couche', 'souleve_de_terre'], ordre: ['barre', 'haltere'] }, null, null, null, null, null],
   // 20/12/2026 — la piste du blocage : Force, Muscle et Les deux (la question « où ça lâche ? » d'une barre qui stagne)

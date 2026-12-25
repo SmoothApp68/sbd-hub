@@ -136,6 +136,7 @@ describe('60-2a — `programmeDuDossier` : programme en cours, profil en carnet 
       variationsDuDossier: () => ({ variations: [], entree: null }),   // 266 : la variation d'un accessoire, hors du sujet de ce fichier
       petitsDuDossier: () => null,   // 23/12/2026 (Q29) : les petits exercices à changer, hors du sujet de ce fichier
       nomsDuCatalogue: () => ({}),
+      questionDEffort: () => null, effortDuBlocSuivant: () => 'garder',   // 25/12/2026 : l'effort du bloc suivant, hors du sujet de ce fichier
       garde: { verifierProgramme: (intention, dossier, vue) => { releve.garde.push([intention, dossier, vue]); } },
       // Tout ce qui écrit casse : la bibliothèque LIT.
       poserBloc: interdit, poserLignesDeZone: interdit, poserPariDeProgramme: interdit, poser: interdit, ecrireProfil: interdit

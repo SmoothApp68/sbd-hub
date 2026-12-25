@@ -69,3 +69,15 @@ describe('262 — joursJusquA : le Nᵉ jour d\'une semaine calendaire passée',
     }
   });
 });
+
+describe('25/12/2026 — l’horloge de la page laisse `page.clock` avancer le temps', () => {
+  test('⚠️ DISCRIMINANT — aucune propriété énumérable sur la Date posée : Playwright recopierait l’ancien `now` sur la sienne, et `Date.now()` resterait au jour du décor', () => {
+    const { scriptNavigateur } = require(path.join(__dirname, '../banc/horloge.js'));
+    const monde = { self: {}, Date, Number, Object };
+    require('vm').runInNewContext(scriptNavigateur(-3 * 86400000), monde);
+    const D = monde.self.Date;
+    expect(Object.keys(D)).toEqual(Object.keys(Date));
+    expect(Math.abs(D.now() - (Date.now() - 3 * 86400000))).toBeLessThan(1000);
+    expect([D.UTC(2026, 0, 1), D.parse('2026-01-01')]).toEqual([Date.UTC(2026, 0, 1), Date.parse('2026-01-01')]);
+  });
+});

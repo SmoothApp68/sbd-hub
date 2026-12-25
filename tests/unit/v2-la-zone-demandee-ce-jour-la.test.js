@@ -100,7 +100,7 @@ describe('« tu fais N reps d’habitude »', () => {
   });
   test('⚠️ DISCRIMINANT — la même recherche, aux reps dans la zone visée : elle parle, une seule mauvaise séance ne fait pas glisser la zone', () => {
     const mix = [{ geste: 'calage_question', slug: 'x', vise: 7 }];
-    const k = consigne([seance(0, 20, [7, 7, 6], 'R', mix, ['reste_0', 'reste_0', 'reste_0']), seance(1, 20, [6, 5, 4, 2])], {});
+    const k = consigne([seance(0, 20, [7, 7, 7], 'R', mix, [null, null, null]), seance(1, 20, [6, 5, 4, 2])], {});
     expect(k.consigne.zone).toBe('mix');
   });
   test('⚠️ DISCRIMINANT — des séances d’un autre format entre celles qui comptent : « 3 de tes 5 dernières séances »', () => {

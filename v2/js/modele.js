@@ -155,6 +155,7 @@
   //   chauffes    `douces` ; habiletes ; semaineDeForme
   //   serieDePlusEnMix  vrai pour Muscle seul : la série de plus vaut aussi en Mix (6-8) ; Lourd (3-5) n'en reçoit jamais
   //   reculs  `conseille` (le coach le propose, jamais préécrit : Force et Les deux, pratiquants confirmés sur les barres principales) · null (jamais proposé : Muscle, Calisthénie, Forme, sans objectif, même avec Force gardée en entretien : séries égales) ; 18/12/2026, la carte « séries plus légères » (MOTEUR « Delta du 18/12/2026 — les séries plus légères se proposent »)
+  //   changerAuPoint     faux pour Forme seulement : au point des 8 semaines, le coach propose de lui-même de changer un exercice (25/12/2026, `THPoint`).
   //   effortAuFilDuBloc  vrai pour Force, Muscle et Les deux : l'option « l'effort monte sur le bloc » peut leur être proposée (25/12/2026, specs/deltas/2026-12-25-effort-sur-un-bloc.md) ; jamais Forme, Calisthénie, sans objectif
   //   remplacerParLeMateriel  `{ mouvements, ordre }` ou null : dans « Remplacer » d'un de ces mouvements, les exercices JAMAIS faits se rangent par matériel dans cet ordre (20/12/2026, Force : la barre d'abord, puis l'haltère, puis le reste ; la spécificité du geste, Haugen 2023 ; l'historique de la personne garde la priorité, X08)
   //   isolationsEnPlus vrai pour Muscle et Les deux : l'écran facultatif « Des exercices en plus ? » (23/12/2026 ; table `ISOLATIONS_EN_PLUS`, reco `THReco`)
@@ -212,7 +213,7 @@
     return Object.freeze({ explique: f.explique || null, programme: Object.freeze(Object.assign({}, f.programme, { reps: Object.freeze(f.programme.reps.slice()) })), blocs: Object.freeze(f.blocs),
       mots: Object.freeze(f.mots), annee: f.annee, seance: Object.freeze(f.seance), chauffes: Object.freeze(f.chauffes), habiletes: f.habiletes, semaineDeForme: f.semaineDeForme,
       testParDefaut: f.testParDefaut, repsDuCorps: f.repsDuCorps, dechargeFacultative: f.dechargeFacultative === true, debutantParSeance: f.debutantParSeance === true, chargeAvantLesReps: f.chargeAvantLesReps || RIEN_CHARGE_AVANT,
-      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, seanceSeule: f.seanceSeule, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
+      serieDePlusEnMix: f.serieDePlusEnMix === true, reculs: f.reculs || null, effortAuFilDuBloc: f.effortAuFilDuBloc === true, changerAuPoint: f.changerAuPoint === true, remplacerParLeMateriel: f.remplacerParLeMateriel || null, pistesDeBlocage: f.pistesDeBlocage === true, isolationsEnPlus: f.isolationsEnPlus === true, supersetsAuProgramme: f.supersetsAuProgramme === true, seanceSeule: f.seanceSeule, reco: Object.freeze({ seances: f.reco && f.reco.seances ? f.reco.seances : null }), categoriesPrincipales: Object.freeze((f.categoriesPrincipales || ['force']).slice()) });
   }
   // 25/12/2026 — « LE COACH TE PROPOSE UNE SÉANCE » (specs/deltas/2026-12-25-seance-proposee.md) : les zones que chaque but propose, sans programme en cours (`libre`) et avec
   // (`programme`). `simple` : celles d'un débutant et des 65 ans et plus (absent : les mêmes). `assistance` : { avec, quand } — ces zones-là se prennent dans la semaine du but
@@ -223,7 +224,7 @@
   // Les mouvements lourds d'un programme de force (`exercises.mouvement`) : à la barre, une séance à côté du programme n'y touche pas (le roumain compris).
   var MOUVEMENTS_DU_PROGRAMME = Object.freeze(['squat', 'developpe_couche', 'souleve_de_terre', 'jambes_tendues']);
   function estUneBarreDuProgramme(fiche) { return !!fiche && fiche.equipement === 'barre' && MOUVEMENTS_DU_PROGRAMME.indexOf(fiche.mouvement) >= 0; }
-  var NEUTRE = { seanceSeule: SEULE_MUSCLE, mots: { deForce: false }, annee: SERIE_APRES_SERIE, repsDuCorps: repsDuCorps(4, 12, 30), chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
+  var NEUTRE = { changerAuPoint: true, seanceSeule: SEULE_MUSCLE, mots: { deForce: false }, annee: SERIE_APRES_SERIE, repsDuCorps: repsDuCorps(4, 12, 30), chauffes: { douces: false }, habiletes: false, semaineDeForme: false, testParDefaut: 'max', dechargeFacultative: false, debutantParSeance: false, serieDePlusEnMix: false, pistesDeBlocage: false, isolationsEnPlus: false, supersetsAuProgramme: false };
   // `programme.volume` (23/12/2026) : comment la construction règle les séries de la semaine. 'cibles' : une plage par muscle, au choix de la personne
   // (`THCibles`) ; 'socle' : la table du gabarit est un MINIMUM, les séries montent ensuite vers les mêmes plages jusqu'au temps déclaré ; absent : la table seule.
   // `programme.equilibre` : le tirage et la poussée (I303) sont exigés de la construction, pas seulement affichés.
@@ -281,7 +282,7 @@
     forme: fiche(Object.assign({}, NEUTRE, {
       explique: explique('T’entretenir avec la muscu, à ton rythme, à tout âge.',
         'Des machines, des haltères ou le poids de ton corps, selon ton matériel, environ 10 reps, et tu gardes toujours au moins 2 reps en réserve. En général, tout le corps à chaque séance. À partir de 65 ans, un exercice d’équilibre en plus.'),
-      annee: Object.freeze({ suite: ' en mouvement', barre: false }),
+      annee: Object.freeze({ suite: ' en mouvement', barre: false }), changerAuPoint: false,
       repsDuCorps: repsDuCorps(4, 15, 30),
       reco: { seances: SEANCES_CONSEILLEES.forme },
       seanceSeule: seanceSeule({ libre: ['tout'], programme: ['tout'] }),

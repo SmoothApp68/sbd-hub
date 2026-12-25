@@ -55,6 +55,7 @@
   var Deraille = racine.THDeraille;
   var FichesMachines = racine.THFichesMachines;   // 25/12/2026 — régler une machine, la charger, s'y installer : les textes, et où en est la fiche
   var SeanceProposee = racine.THSeanceProposee;   // 25/12/2026 — « Le coach te propose une séance » : les zones, le conseil et les mots
+  var Point = racine.THPoint;         // 25/12/2026 — le point des 8 semaines : ce qui avance, et au plus un changement
   var Priorite = racine.THPriorite;   // 25/12/2026 — « Ta priorité » : ce qu'elle change dans les séances, et l'inverse
   var Equilibres = racine.THEquilibres;
   var Decide = racine.THDecide;
@@ -213,7 +214,7 @@
     local = localVide(); lectureDuCompte = { faite: false, manquee: null, part: 0 };
     faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
     zonesDuCompte = { legers: null, parSlug: {} };
-    etatsExercices = {}; constats = null; consignes = null; planMemo = null; catalogueMemo = null;
+    etatsExercices = {}; constats = null; consignes = null; planMemo = null; memoPoint = null; catalogueMemo = null;
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     compteTitres = null; visiteInsolites = null;   // le compte des titres en cours s'arrête, celui du suivant repart de rien
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
@@ -3116,6 +3117,18 @@
         surPlusTard: function () { programmeRepondu(); repeindreLesEquilibres(); }
       });
     }
+    // 25/12/2026 — le point des 8 semaines, seulement quand il y a UN changement à proposer.
+    var point = pointAMontrerSurLAccueil();
+    if (point) {
+      return Rendu.rendreCoachDeLAccueil(noeud, {
+        accueil: { tete: 'Le coach te dit', fait: Point.faitDeLaCarte(point, Modele.nommer(catalogueIndexe(), point.proposition.slug)), detail: [], autres: 0,
+          carte: { cle: Point.CARTE, libelleRefus: 'Plus tard', propositions: [{ type: 'point:voir', libelle: 'Voir le point' }] } },
+        surProposition: function () { ouvrirLePoint(false); },
+        surPlusTard: function () {
+          noterLaReponse(Point.CARTE, Object.assign({}, reponsesDesCartes()[Point.CARTE], { tard: point.fin }), true, 'Noté. Tu le retrouves dans Programme.');
+        }
+      });
+    }
     // 25/12/2026 — « Ta priorité » : seulement sur un fait vu en séance (une traction réussie), jusqu'à la réponse.
     var priorite = prioriteAProposer();
     if (priorite !== null) {
@@ -3297,17 +3310,24 @@
     Rendu.rendreFeuilleDePriorite($('feuille-contenu'), vue);
     if (voileOuvert !== $('feuille-seance')) ouvrirVoile($('feuille-seance'));
   }
+  // Après ce geste, une priorité court-elle encore (tractions ou muscles) ? `cartes` et `champs` : ce que le geste écrit.
+  function resteUnePriorite(cartes, champs) {
+    var voulues = champs.priorites || Profil.prioritesDe(profil), service = Routines.enService(routines), muscles = Priorite.musclesEnCours(cartes, service);
+    return Priorite.enCours(cartes, voulues, service) !== null || voulues.some(function (z) { return !!muscles[z]; });
+  }
   // LE JOURNAL ET LA PRIORITÉ D'ABORD (`poserProfil` met le profil à jour avant son premier `await`), les routines ensuite : si l'app s'arrête entre les deux, « Arrêter » ne
   // trouve rien à rendre et ne casse rien. « Annuler » rend les deux.
   // `etat` : la réponse des tractions (`null` : elle ne change pas) ; `muscles` : celle des muscles (absente : elle ne change pas).
   function nomsDesSeances(touchees) { return Modele.enumerer(touchees.map(function (x) { return '«\u00a0' + x.rt.nom + '\u00a0»'; })); }
   function ecrireLaPriorite(champs, etat, touchees, texte, muscles) {
     var avant = { priorites: Array.isArray(profil && profil.priorites) ? profil.priorites.slice() : null, depart_calisthenie: (profil && profil.depart_calisthenie) || null };
+    var enCours = prioriteMontree();
     var reponses = suiviDesReponses();
     var reponse = reponses.ecrire(function () {
       var cartes = Object.assign({}, reponsesDesCartes());
       if (etat) cartes[Priorite.CARTE] = etat;
       if (muscles && (Object.keys(muscles).length || cartes[Priorite.CARTE_MUSCLES])) cartes[Priorite.CARTE_MUSCLES] = muscles;
+      if (enCours && !resteUnePriorite(cartes, champs)) cartes[Priorite.CARTE] = Object.assign({}, cartes[Priorite.CARTE], { fin: jourDuJour() });   // le point des 8 semaines recompte après elle
       return poserProfil(Object.assign({}, champs, { cartes_semaine: cartes }));
     });
     var rendre = { rendre: function () {
@@ -3322,6 +3342,7 @@
   // L'écran ouvert, redessiné après un geste : Programme et sa ligne, la page, ou le Profil. L'accueil a sa ligne « Fait ».
   function rendreLaPrioriteAffichee() {
     if (!vues.priorite.hidden) return rendrePrioriteRoute();
+    if (!vues.relecture.hidden) return relire();
     if (!vues.saisie.hidden) return rendreSaisie();
     if (!vues.profil.hidden) return rendreProfilEcran();
   }
@@ -3457,6 +3478,161 @@
     });
     Rendu.rendreFeuilleDeGestes($('feuille-contenu'), { titre: 'Ta priorité', entrees: entrees, surAnnuler: fermerVoile });
     ouvrirVoile($('feuille-seance'));
+  }
+
+  // ══ LE POINT DES 8 SEMAINES (25/12/2026, delta 2026-12-25-point-des-huit-semaines.md ; maquette validée par Aurélien) ══
+  // `THPoint` lit et décide (pur), `Generateur.changementAuPoint` choisit le remplaçant ; ici, les faits, la feuille et l'écriture.
+  // UN SEUL POINT à la fois : la fin d'un bloc et « Ta priorité » ont le leur ; tant qu'ils courent, celui-ci se tait, puis son compte repart.
+  var memoPoint = null;   // { cle, vaut }
+  function pointDuProgramme() {
+    if (!profil || premiereLecture() || !niveauSeancesCompletes || etatRoutines.code !== 'ok') return null;
+    var jour = jourDuJour();
+    var cle = [profil, local.seances, local.series, local.predictions, local.escalier, local.blocs, local.modes, local.exercices, local.pesees, routines, generationRoutines, jour];
+    if (memoPoint && memoPoint.cle.every(function (x, i) { return x === cle[i]; })) return memoPoint.vaut;
+    memoPoint = { cle: cle, vaut: calculerLePoint(jour) };
+    return memoPoint.vaut;
+  }
+  function calculerLePoint(jour) {
+    if (Moteur.coachSeTait(profil.intention) || Profil.estDebutant(profil) || prioriteMontree()) return null;
+    var rts = routinesDuProgramme().routines;
+    if (!rts.length) return null;
+    var dossier = Routines.dossierPropre(rts[0].dossier);
+    if (Moteur.blocEnCours(local.blocs, dossier)) return null;
+    var c = corpus(), ids = {};
+    rts.forEach(function (r) { ids[r.id] = true; });
+    var jours = c.seances.filter(function (s) {
+      return s.debut && s.statut !== 'en_cours' && s.routine_id && ids[s.routine_id] && c.seriesDe(s.id).some(function (x) { return Modele.estTravail(x); });
+    }).map(function (s) { return Moteur.jourCivil(s.debut); });
+    var bornes = Point.dernier(jours, finDuPointDAvant(dossier), jour);
+    if (!bornes) return null;
+    var entree = { bornes: bornes, seche: Profil.phaseDe(profil) === 'seche', cartes: reponsesDesCartes(),
+      propose: Modele.specialiteDe(Profil.objectifDe(profil)).changerAuPoint === true && Profil.plus65DuProfil(profil, new Date()) !== true,
+      exercices: exercicesDuPoint(rts, c, bornes) };
+    var point = Point.relire(entree);
+    if (!point) return null;
+    point.dossier = dossier;
+    point.proposition = !point.candidats.length ? null : Generateur.changementAuPoint({ candidats: point.candidats, routines: rts, catalogue: catalogueIndexe(), profil: profil,
+      faits: faitsDans12Mois(c, jour), reponses: variationsRepondues(), petits: petitsChanges() });
+    return point;
+  }
+  // La fin du dernier bloc de ce dossier, ou l'arrêt de « Ta priorité » : le compte repart après.
+  function finDuPointDAvant(dossier) {
+    var fins = (local.blocs || []).filter(function (b) { return b && b.dossier === dossier; }).map(function (b) {
+      var arret = Moteur.arretDuBloc(b), finPrevue = Moteur.finDuBloc(b);
+      return arret !== null ? Moteur.jourCivil(new Date(arret)) : finPrevue;
+    });
+    fins.push((Priorite.reponse(reponsesDesCartes()) || {}).fin);
+    return fins.filter(Boolean).sort().pop() || null;
+  }
+  // Les exercices du programme qui se comparent (la force et les figures : ni cardio, ni mobilité), avec leurs séries hors semaines allégées.
+  function exercicesDuPoint(rts, c, bornes) {
+    var index = catalogueIndexe(), allegees = periodesAllegeesDuRendu(), poids = Poids.dernierPoidsConnu(c.pesees, jourDuJour()), vus = {}, sortie = [];
+    var priorites = Profil.prioritesDe(profil), essais = essaisDuCoach();
+    rts.forEach(function (rt) {
+      (rt.exercices || []).forEach(function (l) {
+        var slug = l && l.exercise_slug, exo = slug && index[slug];
+        if (!exo || vus[slug] || ['force', 'figures'].indexOf(Modele.categorieDActivite(exo)) < 0) return;
+        vus[slug] = true;
+        var corps = Modele.natureDeCharge(exo) !== null, series = [];
+        faits.seancesDeLExercice(c, slug).forEach(function (g) {
+          if (g.seance.statut === 'en_cours' || !g.seance.debut || Seance.dansUnePeriodeAllegee(g.seance, allegees)) return;
+          var j = Moteur.jourCivil(g.seance.debut);
+          g.series.forEach(function (x) { if (Modele.estTravail(x)) series.push({ jour: j, charge_kg: x.charge_kg, reps: x.reps, duree_s: x.duree_s }); });
+        });
+        sortie.push({ slug: slug, mesure: exo.mesure, porte: corps ? Modele.chargeEffective({ charge_kg: 0 }, exo, poids).kg : 0, series: series,
+          garde: priorites.indexOf(slug) >= 0 || Moteur.coachSeTait(null, modeDe(slug)),
+          essai: essaiDuCoachSur(slug, essais, bornes.debut),
+          serieEnPlus: periodesSerieDePlusDe(slug).some(function (p) { var de = Moteur.jourCivil(p.debut), a = p.fin ? Moteur.jourCivil(p.fin) : null; return de <= bornes.fin && (a === null || a >= bornes.debut); }) });
+      });
+    });
+    return sortie;
+  }
+  // Un essai accepté en séance et pas encore jugé (`Moteur.vieDeLaMarche` pour le repos, la série en plus et la dégressive ; `observationMarche` pour les autres) va au bout avant qu'on change l'exercice. La carte des leviers ou celle de la version plus
+  // facile, montrée pendant ces 8 semaines, a déjà proposé un autre exercice : le point ne le repropose pas.
+  function essaiDuCoachSur(slug, essais, depuis) {
+    return essais.marches.some(function (m) {
+      if (m.exercice !== slug || !m.jour || m.jour < depuis) return false;
+      if (m.marche === Moteur.MARCHE_LEVIERS || m.marche === Moteur.MARCHE_DESSOUS) return true;
+      return m.vie ? m.vie.etat === Moteur.VIE_ESSAI : (m.reponse === 'acceptee' || m.reponse === 'appliquee') && Moteur.observationMarche(m, essais.compteurs) === null;
+    });
+  }
+  // Ce que CET appareil a déjà montré (`THPoint.vuDe`) : une commodité, jamais une réponse.
+  var CLE_POINT_VU = 'th-v2-point-vu-';   // + l'identifiant du compte
+  function pointVu() { try { return JSON.parse(racine.localStorage.getItem(CLE_POINT_VU + userId()) || 'null'); } catch (e) { return null; } }
+  function noterPointVu(point, quoi) {
+    try { racine.localStorage.setItem(CLE_POINT_VU + userId(), JSON.stringify(Object.assign({}, Point.vuDe(pointVu(), point.fin), quoi))); } catch (e) { /* une ligne de plus à l'écran, rien de perdu */ }
+  }
+  function pointAMontrerSurLAccueil() {
+    var p = pointDuProgramme(), jour = jourDuJour(), vu = pointVu();
+    if (!Point.carteAMontrer(p, vu, jour)) return null;
+    var jours = Point.vuDe(vu, p.fin).jours;
+    if (jours.indexOf(jour) < 0) noterPointVu(p, { jours: jours.concat(jour) });
+    return p;
+  }
+  // La ligne sous le nom du programme : une annonce. `toujours` : en haut de « Le coach relit ce dossier », où le dernier point reste.
+  // Juste après une réponse, « Fait… Annuler » tient sa place, là où la personne vient de répondre.
+  var faitDuPoint = null;   // { dossier, fait } : `fait` est `faitEquilibre` tant qu'aucun autre geste ne l'a remplacé
+  function direLaReponseDuPoint(p, fini) {
+    faitDuPoint = { dossier: p.dossier, fait: faitEquilibre };
+    rendreLaPrioriteAffichee();
+    fini.then(rendreLaPrioriteAffichee);
+  }
+  function ligneDuPoint(dossier, toujours) {
+    if (faitDuPoint && faitEquilibre && faitDuPoint.fait === faitEquilibre && faitDuPoint.dossier === dossier) {
+      return { fait: { texte: faitEquilibre.texte, surAnnuler: function () { Promise.resolve(faitDuPoint.fait.surAnnuler()).then(rendreLaPrioriteAffichee); } } };
+    }
+    var p = pointDuProgramme();
+    if (!p || p.dossier !== dossier) return null;
+    if (!toujours) {
+      var vu = pointVu(), jour = jourDuJour();
+      if (!Point.ligneAMontrer(p, vu, jour)) return null;
+      if (!Point.vuDe(vu, p.fin).ligne) noterPointVu(p, { ligne: jour });
+    }
+    return { texte: Point.ligne(p), surOuvrir: function () { ouvrirLePoint(false); } };
+  }
+  function seancesDuPoint(prop) {
+    return prop.routines.map(function (id) {
+      var rt = routines.filter(function (r) { return r.id === id; })[0];
+      return rt ? { routine_id: id, voulues: rt.exercices.map(function (x) { return x.exercise_slug === prop.slug ? Routines.exerciceRemplace(x, prop.vers, mesuresDuRemplacement(prop.slug, prop.vers)) : x; }) } : null;
+    }).filter(Boolean);
+  }
+  function ouvrirLePoint(tout) {
+    var p = pointDuProgramme();
+    if (!p) return;
+    if (seance) {
+      Rendu.rendreFeuilleDePriorite($('feuille-contenu'), { titre: 'Le point, après ' + Point.SEMAINES + ' semaines', aide: 'Termine d’abord ta séance.', seances: [], non: 'Fermer', surNon: fermerVoile });
+      return ouvrirVoile($('feuille-seance'));
+    }
+    noterPointVu(p, { ouvert: true });
+    var index = catalogueIndexe(), prop = p.proposition, nom = function (s) { return Modele.nommer(index, s); };
+    var dite = function (l) { return { nom: nom(l.slug), valeur: Point.valeurDite(l) }; };
+    var vue = { titre: 'Le point, après ' + Point.SEMAINES + ' semaines', aide: Point.aide(p), sansReste: true, seances: [], groupes: [], non: 'Fermer', surNon: fermerVoile };
+    if (prop) {
+      var seances = seancesDuPoint(prop);
+      vue.seances = lignesDesSeances(seances);
+      vue.note = Point.raison(p.lus.filter(function (l) { return l.slug === prop.slug; })[0], prop.retour);
+      vue.non = 'Garder l’exercice';
+      vue.surNon = function () { fermerVoile(); garderAuPoint(p); };
+      vue.oui = 'Changer l’exercice';
+      vue.surOui = function () { fermerVoile(); changerAuPoint(p, seances); };
+    } else if (p.change) vue.groupes.push({ nom: 'Depuis le changement', lignes: [dite(p.change)] });
+    if (tout) {
+      var bons = p.lus.filter(function (l) { return l.bon; }), autres = p.lus.filter(function (l) { return !l.bon; });
+      if (bons.length) vue.groupes.push({ nom: p.seche ? 'Tiennent ou avancent' : 'Avancent', lignes: bons.map(dite) });
+      if (autres.length) vue.groupes.push({ nom: 'Pas encore', lignes: autres.map(dite), note: 'Le coach s’en occupe en séance.' });
+    } else vue.autre = { libelle: p.lus.length > 1 ? 'Voir les ' + p.lus.length + ' exercices' : 'Voir l’exercice', surClic: function () { ouvrirLePoint(true); } };
+    Rendu.rendreFeuilleDePriorite($('feuille-contenu'), vue);
+    if (voileOuvert !== $('feuille-seance')) ouvrirVoile($('feuille-seance'), function () { if (!vues.saisie.hidden) rendreSaisie(); });
+  }
+  function garderAuPoint(p) {
+    var slug = p.proposition.slug;
+    direLaReponseDuPoint(p, noterLaReponse('variation', Point.avecReponse(reponsesDesCartes(), p.fin, { slug: slug, r: 'garder' }).variation, true, 'Noté\u00a0: tu gardes ' + Modele.nommer(catalogueIndexe(), slug) + '.'));
+  }
+  function changerAuPoint(p, seances) {
+    var prop = p.proposition, index = catalogueIndexe(), touchees = ecrituresDe(seances), reponses = suiviDesReponses();
+    var reponse = reponses.ecrire(function () { return poserProfil({ cartes_semaine: Point.avecReponse(reponsesDesCartes(), p.fin, { slug: prop.slug, r: 'changer', vers: prop.vers, retour: prop.retour }) }); });
+    direLaReponseDuPoint(p, direLeGesteDesRoutines('Fait\u00a0: ' + Modele.nommer(index, prop.vers) + ' remplace ' + Modele.nommer(index, prop.slug) + ' dans ' +
+      Modele.enumerer(touchees.map(function (x) { return '«\u00a0' + x.rt.nom + '\u00a0»'; })) + '.', ecrireDesRoutines(touchees), reponse, reponses, touchees.map(function (x) { return x.rt.nom; })));
   }
 
   // 189 (MOTEUR §14.11) — le constat de la baisse en « Juste un carnet » : le coach se tait, la ligne se lit.
@@ -18310,6 +18486,7 @@
       nommer: function (slug) { return Modele.nommer(index, slug); },
       seche: seche,
       message: r.message,
+      point: ligneDuPoint(r.dossier, true),
       fait: r.fait,
       replie: function (p) { return !!r.replies[cleDeProposition(p)]; },
       surOui: function (p) { 
@@ -19196,6 +19373,7 @@
       // MOTEUR §9.22 (53-2) — le programme d'un dossier : le badge, la carte de fin de bloc.
       programme: programmeDuDossier,
       priorite: programmeMuet ? null : lignePrioriteDuDossier,
+      point: programmeMuet ? null : function (d) { return ligneDuPoint(d, false); },
       // 118 (audit du 16/10, 03 #5) — les dossiers d'un programme en cours : celui qui n'a plus de routine reste
       // montré (son badge, « Arrêter le programme »). En carnet, aucun : le badge s'y tait (I13).
       dossiersDeProgramme: dossiersDeProgramme,

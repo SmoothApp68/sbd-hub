@@ -2796,23 +2796,27 @@
   // (« C'est fait : … », « Noté. Je ne t'en reparle pas avant le … ») avec « Annuler ». Le rendu ne décide rien et n'écrit rien :
   // les gestes sont des rappels. Hauteur visée à 360 px : ≤ 160 px (la tête, le fait en une phrase, les boutons) ; le détail se replie.
   // Le « oui » est SECONDAIRE à liseré ambre (`.oui`) : l'ambre plein reste à « Démarrer » (une action principale par écran).
+  // « Fait… Annuler » : la même note à l'accueil et sous le nom du programme (le point des 8 semaines).
+  function noteDuCoach(fait) {
+    var f = el('div', 'coach-pose' + (fait.calme ? ' calme' : ''));
+    f.setAttribute('data-coach-pose', fait.calme ? 'calme' : 'fait');
+    f.appendChild(el('span', null, fait.texte));
+    if (fait.surAnnuler) {
+      var an = el('button', 'discret', fait.libelleBouton || 'Annuler');
+      an.type = 'button';
+      an.setAttribute('data-annuler-equilibre', '1');
+      an.addEventListener('click', function () { fait.surAnnuler(); });
+      f.appendChild(an);
+    }
+    return f;
+  }
   function rendreCoachDeLAccueil(cible, vue) {
     if (!cible) return cible;
     vider(cible);
     var v = vue || {};
     if (v.fait && v.fait.texte) {
       cible.hidden = false;
-      var f = el('div', 'coach-pose' + (v.fait.calme ? ' calme' : ''));
-      f.setAttribute('data-coach-pose', v.fait.calme ? 'calme' : 'fait');
-      f.appendChild(el('span', null, v.fait.texte));
-      if (v.fait.surAnnuler) {
-        var an = el('button', 'discret', v.fait.libelleBouton || 'Annuler');
-        an.type = 'button';
-        an.setAttribute('data-annuler-equilibre', '1');
-        an.addEventListener('click', function () { v.fait.surAnnuler(); });
-        f.appendChild(an);
-      }
-      cible.appendChild(f);
+      cible.appendChild(noteDuCoach(v.fait));
       // 23/12/2026 — une question de la reprise se pose SOUS la note (`app.js` ne passe alors que celle-là) : sans carte, la note seule, comme avant.
       if (!(v.accueil && v.accueil.carte)) return cible;
     }
@@ -10017,6 +10021,7 @@
         cible.appendChild(ligneDeDossier(g, pr, replie, v));
         // 25/12/2026 — « Ta priorité », sous le nom du programme, même replié ; rien sans priorité en cours.
         poserLaPriorite(cible, v, g.dossier);
+        poserLePoint(cible, v, g.dossier);
         // 66B (§5 ter.4 bis) — « Le coach relit ce dossier », sous l'en-tête d'un DOSSIER qui a une routine non
         // archivée (`vue.relirable`, décidé par l'app). « Sans dossier » n'est pas un dossier : pas de rangée.
         if (!replie && g.dossier !== null && v.surRelire && v.relirable && v.relirable(g.dossier)) {
@@ -10026,6 +10031,7 @@
       });
     } else {
       poserLaPriorite(cible, v, null);
+      poserLePoint(cible, v, null);
       // 66B — aucun dossier : UNE rangée, avant les routines.
       if (!v.reorganiser && v.surRelire && v.relirable && v.relirable(null)) {
         cible.appendChild(rangeeDeRelecture(null, 'Le coach relit ta semaine', v));
@@ -10037,19 +10043,29 @@
   function poserLaPriorite(cible, v, dossier) {
     var p = v.priorite && !v.reorganiser ? v.priorite(dossier) : null;
     if (!p) return;
-    var b = el('button', 'pt-ligne'), t = el('span');
+    var t = el('span');
     t.appendChild(doc.createTextNode('Ta priorité\u00a0: '));
     t.appendChild(el('b', null, p.nom));
     t.appendChild(doc.createTextNode(', ' + p.etape));
+    cible.appendChild(ligneDuCoach(t, p.surOuvrir));
+  }
+  // 25/12/2026 — le point des 8 semaines : `v.point(dossier)` rend `{ texte, surOuvrir }`, `{ fait }` juste après une réponse, ou `null` (`THPoint.ligneAMontrer`).
+  function poserLePoint(cible, v, dossier) {
+    var p = v.point && !v.reorganiser ? v.point(dossier) : null;
+    if (p) cible.appendChild(ligneOuNote(p));
+  }
+  function ligneOuNote(p) { return p.fait ? noteDuCoach(p.fait) : ligneDuCoach(el('span', null, p.texte), p.surOuvrir); }
+  function ligneDuCoach(texte, surOuvrir) {
+    var b = el('button', 'pt-ligne');
     b.type = 'button';
-    b.appendChild(t);
+    b.appendChild(texte);
     b.appendChild(el('span', 'pt-chevron', '\u203a'));
-    b.addEventListener('click', p.surOuvrir);
-    cible.appendChild(b);
+    b.addEventListener('click', surOuvrir);
+    return b;
   }
 
   // ══ « TA PRIORITÉ » (25/12/2026, delta 2026-12-25-ta-priorite.md) ══ L'avant / après d'un changement ou d'un arrêt : `vue` = { titre, aide, nombre: { titre, valeur, options, surChoix },
-  // seances: [{ nom, lignes: [{ nom, fois, avant, sens, premier }] }], inchangees: [noms], note, autre: { libelle, surClic }, non, surNon, oui, surOui }. Aucune règle ici.
+  // seances: [{ nom, lignes: [{ nom, fois, avant, sens, premier }] }], inchangees: [noms], sansReste, groupes: [{ nom, lignes: [{ nom, valeur }], note }], note, autre: { libelle, surClic }, non, surNon, oui, surOui }. Aucune règle ici.
   function rendreFeuilleDePriorite(cible, vue) {
     vider(cible);
     teteFeuille(cible, vue.titre, null, vue.aide);
@@ -10069,7 +10085,7 @@
         bloc.appendChild(li);
       });
       if (s.note) bloc.appendChild(el('div', 'pt-change', s.note));
-      bloc.appendChild(el('div', 'pt-change', 'Le reste ne change pas'));
+      if (!vue.sansReste) bloc.appendChild(el('div', 'pt-change', 'Le reste ne change pas'));
       cible.appendChild(bloc);
     });
     if ((vue.inchangees || []).length) {
@@ -10078,6 +10094,19 @@
       reste.appendChild(el('div', 'pt-change', 'Rien ne change'));
       cible.appendChild(reste);
     }
+    // Des lignes de faits, sans avant / après à accepter (le point des 8 semaines).
+    (vue.groupes || []).forEach(function (g) {
+      var gr = el('div', 'pt-seance');
+      gr.appendChild(el('b', 'pt-nom', g.nom));
+      g.lignes.forEach(function (l) {
+        var li = el('div', 'pt-change');
+        li.appendChild(el('span', null, l.nom));
+        li.appendChild(el('span', 'pt-valeur', l.valeur));
+        gr.appendChild(li);
+      });
+      if (g.note) gr.appendChild(el('p', 'feuille-aide', g.note));
+      cible.appendChild(gr);
+    });
     if (vue.note) cible.appendChild(el('p', 'feuille-aide', vue.note));
     if (vue.autre) {
       var a = el('button', 'coach-lien', vue.autre.libelle + ' \u203a');
@@ -10506,6 +10535,7 @@
     if (v.seche !== null && v.seche !== undefined) sous += ' \u00b7 en sèche' + (v.seche ? ' depuis ' + v.seche : '');
     tete.appendChild(el('p', 'rl-sous', sous));
     noeud.appendChild(tete);
+    if (v.point) noeud.appendChild(ligneOuNote(v.point));   // 25/12/2026 — le dernier point des 8 semaines, toujours là
     if (v.message) noeud.appendChild(el('p', 'rl-message', v.message));
 
     var barres = h.barres || [];

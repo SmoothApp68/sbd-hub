@@ -19058,6 +19058,7 @@
     semaineDuBloc: semaineDuBloc,
     debutDecharge: debutDecharge,
     finDuBloc: finDuBloc,
+    zoneDesReps: zoneDesReps,
     dechargePlanifiee: dechargePlanifiee,
     carteAllegeeAutorisee: carteAllegeeAutorisee,
     dechargeDuJour: dechargeDuJour,

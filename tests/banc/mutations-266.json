@@ -19,8 +19,8 @@
  {
   "nom": "266-3-une-barre-lourde-change-d-accessoire",
   "fichier": "v2/js/generateur.js",
-  "ancien": "if (estBarreLourde(slug, cat)) return;",
-  "nouveau": "if (false) return;",
+  "ancien": "if (estBarreLourde(slug, cat) || contient(liste(bloc && bloc.exercices), slug)",
+  "nouveau": "if (contient(liste(bloc && bloc.exercices), slug)",
   "unitaires": ["tests/unit/v2-variation-bloc.test.js"],
   "banc": "aucun"
  }

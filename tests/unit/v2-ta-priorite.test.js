@@ -209,7 +209,7 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
     expect(lire({ profil: { intention: 'progresser', date_naissance: '1950-01-01' } })).toBeNull();
   });
   test('⚠️ DISCRIMINANT — « oui » écrit la priorité et le journal AVANT les séances ; « Annuler » rend les deux', async () => {
-    const c = bac({ Modele: window.THModele, profil: { priorites: ['bras'], cartes_semaine: { autre: { r: 'non' } } }, rendreLaPrioriteAffichee: () => {} });
+    const c = bac({ Modele: window.THModele, profil: { priorites: ['bras'], cartes_semaine: { autre: { r: 'non' } } }, rendreLaPrioriteAffichee: () => {}, prioriteMontree: () => false });
     c.poserProfil = (x) => { c.journal.push('profil'); c.profil = Object.assign({}, c.profil, x); return Promise.resolve(); };
     c.ecrireDesRoutines = () => { c.journal.push('routines'); return {}; };
     c.direLeGesteDesRoutines = (t, g, r, rendre) => { c.rendre = rendre; };
@@ -219,6 +219,20 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
     expect(c.profil).toEqual({ priorites: ['tractions', 'bras'], cartes_semaine: { autre: { r: 'non' }, ta_priorite: { r: 'oui' } } });
     await c.rendre.rendre();
     expect(c.profil).toEqual({ priorites: ['bras'], cartes_semaine: { autre: { r: 'non' } } });
+  });
+  test('25/12/2026 — le geste qui arrête la DERNIÈRE priorité date sa fin (le point des 8 semaines repart après) ; tant qu’un muscle court, rien', () => {
+    const finie = (muscles, etat) => {
+      const c = bac({ Modele: window.THModele, profil: { priorites: ['tractions', 'bras'], cartes_semaine: {} }, rendreLaPrioriteAffichee: () => {}, prioriteMontree: () => true, routines: [], jourDuJour: () => '2026-04-01',
+        Routines: { enService: (r) => r }, Profil: window.THProfil, Priorite: Object.assign({}, window.THPriorite, { musclesEnCours: () => muscles }) });
+      c.poserProfil = (x) => { c.profil = Object.assign({}, c.profil, x); return Promise.resolve(); };
+      c.ecrireDesRoutines = () => ({}); c.direLeGesteDesRoutines = () => {}; c.etat = etat;
+      vm.runInContext([f('suiviDesReponses'), f('resteUnePriorite'), f('ecrireLaPriorite')].join('\n'), c);
+      vm.runInContext("ecrireLaPriorite({ priorites: ['bras'] }, etat, [], '')", c);
+      return c.profil.cartes_semaine.ta_priorite;
+    };
+    expect(finie({}, { r: 'tard' })).toEqual({ r: 'tard', fin: '2026-04-01' });
+    expect(finie({}, null)).toEqual({ fin: '2026-04-01' });
+    expect(finie({ bras: {} }, { r: 'tard' })).toEqual({ r: 'tard' });
   });
   test('le chemin des reps : les tractions seulement, jamais pour les protégés ni hors chemin', () => {
     const lire = (o, a) => { const c = bac(o); vm.runInContext(f('cheminDesTractions'), c); return vm.runInContext('cheminDesTractions(' + a + ')', c); };

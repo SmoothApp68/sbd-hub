@@ -1,5 +1,5 @@
 //
-// 206 — LES COURBES À L'ÉCRAN : « Tes exercices » en tête de Progression (mini-courbes), « Rétrospectives » en une ligne, et la
+// 206 — LES COURBES À L'ÉCRAN : « Tes exercices » en tête de Statistiques (mini-courbes), ce qui se relit dans Bilans, et la
 // courbe en tête de la page d'exercice (périodes, toucher un point → bulle), l'historique replié par mois.
 global.self = global;
 require('../../v2/js/modele.js');
@@ -18,12 +18,9 @@ function sommaire(extra) {
   const cible = document.createElement('div');
   const pts = [P(J(2026, 5, 1), 141), P(J(2026, 6, 1), 145), P(J(2026, 9, 28), 152, { record: true })];
   const vue = Object.assign({
-    mois: { titre: 'Octobre', kg: 22000, series: 40, records: 28, paris: { verifies: 30, tenus: 27 }, surChoix: () => {} },
     records: { dernier: null, surChoix: null },
     volume: { quand: '19-25 oct.', zones: [], surChoix: () => {} },
     poids: { resume: null, surChoix: () => {} },
-    parcours: { phrase: 'Ta phrase.', surChoix: () => {} },
-    annee: { an: 2026, suite: ' en mouvement', surChoix: () => {} },
     exercices: { legende: 'Force estimée par séance, 6 derniers mois', lignes: [
       { slug: 'squat', nom: 'Squat', mesure: '141 → 152 kg', mini: Courbe.mini(pts) },
       { slug: 'dc', nom: 'Développé couché', mesure: '102 kg', mini: Courbe.mini([P(J(2026, 9, 1), 102)]) }
@@ -33,14 +30,23 @@ function sommaire(extra) {
   return cible;
 }
 
-describe('206 — Progression en courbes', () => {
-  test('l\'ordre : Tes exercices, le mois, les rétrospectives, Volume, Poids', () => {
+// 25/12/2026 — « Bilans », un écran à lui.
+function bilans(extra) {
+  const cible = document.createElement('div');
+  window.THRendu.rendreBilans(cible, Object.assign({
+    mois: { titre: 'Octobre', kg: 22000, records: 28, surChoix: () => {} },
+    parcours: { phrase: 'Ta phrase.', surChoix: () => {} },
+    annee: { an: 2026, suite: ' en mouvement', surChoix: () => {}, detail: () => {} },
+    revueDesBlocs: [], winter: null
+  }, extra || {}));
+  return cible;
+}
+const titres = (c) => [...c.querySelectorAll('.bloc-quoi')].map((e) => e.textContent);
+
+describe('206 — Statistiques en courbes', () => {
+  test('l\'ordre : Tes exercices, Records, Volume, Poids ; rien de ce qui est dans Bilans', () => {
     const c = sommaire();
-    const quoi = [...c.querySelectorAll('.bloc-quoi')].map((e) => e.textContent);
-    expect(quoi[0]).toBe('Tes exercices');
-    expect(quoi.slice(1, 4)).toEqual(['Octobre', 'Records', 'Rétrospectives']);
-    expect(quoi.indexOf('Volume par muscle')).toBeGreaterThan(quoi.indexOf('Rétrospectives'));
-    expect(quoi[quoi.length - 1]).toBe('Poids de corps');
+    expect(titres(c)).toEqual(['Tes exercices', 'Records', 'Volume par muscle', 'Poids de corps']);
   });
 
   test('une ligne par exercice : nom, « 141 → 152 kg », mini-courbe ; sans deux points, pas de courbe', () => {
@@ -61,29 +67,26 @@ describe('206 — Progression en courbes', () => {
     expect([vus, tous]).toEqual([['squat'], 1]);
   });
 
-  test('Rétrospectives : une ligne qui nomme les deux, replie les blocs existants, s\'ouvre au toucher', () => {
-    const c = sommaire();
-    const tete = c.querySelector('.retro-tete');
-    expect(tete.querySelector('.bloc-quand').textContent).toBe('ton parcours, ton année');
-    const liste = c.querySelector('.retro-liste');
-    expect(liste.hidden).toBe(true);
-    expect([...liste.querySelectorAll('.bloc-quoi')].map((e) => e.textContent)).toEqual(['Ton parcours', 'Ton année 2026']);
-    tete.click();
-    expect([liste.hidden, tete.getAttribute('aria-expanded')]).toEqual([false, 'true']);
+  test('Bilans, l’ordre : l’année d’abord, le mois, le parcours, Winter Arc en dernier ; chaque ligne s’ouvre d’un toucher', () => {
+    const vus = [], note = (x) => () => vus.push(x);
+    const c = bilans({ mois: { titre: 'Octobre', kg: 1, surChoix: note('mois') }, parcours: { phrase: 'Ta phrase.', surChoix: note('parcours') },
+      annee: { an: 2026, suite: '', surChoix: note('année'), detail: () => {} }, winter: { etat: 'proposer', surActiver: note('winter') } });
+    expect(titres(c)).toEqual(['Ton année 2026', 'Octobre', 'Ton parcours', 'Winter Arc']);
+    [...c.querySelectorAll('button')].forEach((b) => b.click());
+    expect(vus).toEqual(['année', 'mois', 'parcours', 'winter']);
   });
 
-  test('12/12/2026 — DISCRIMINANT : le sommaire n’a plus de bloc de saison, même si une vue en porte une', () => {
-    const c = sommaire({ saison: { titre: 'Fall Arc 2026', surChoix: () => {} } });
-    expect(c.querySelector('.bloc-saison')).toBeNull();
-    expect(c.textContent).not.toMatch(/Fall Arc|Winter Arc|saison/);
-    expect(c.querySelector('.retro-tete .bloc-quand').textContent).toBe('ton parcours, ton année');
+  test('12/12/2026 — DISCRIMINANT : plus de bloc de saison, même si une vue en porte une', () => {
+    const saison = { saison: { titre: 'Fall Arc 2026', surChoix: () => {} } };
+    [sommaire(saison), bilans(saison)].forEach((c) => {
+      expect(c.querySelector('.bloc-saison')).toBeNull();
+      expect(c.textContent).not.toMatch(/Fall Arc|Winter Arc|saison/);
+    });
   });
 
-  test('⚠️ sans contenu, pas de ligne Rétrospectives', () => {
-    const c = sommaire({ parcours: null, annee: null });
-    expect(c.querySelector('.bloc-retro')).toBeNull();
-    const vide = sommaire({ parcours: { phrase: '', surChoix: () => {} }, annee: null });
-    expect(vide.querySelector('.bloc-retro')).toBeNull();
+  test('⚠️ sans contenu, ni « Ton année », ni « Ton parcours » : le mois seul', () => {
+    expect(titres(bilans({ parcours: { phrase: '' }, annee: null }))).toEqual(['Octobre']);
+    expect(titres(bilans({ parcours: { phrase: '', cartes: 1 }, annee: null }))).toEqual(['Octobre', 'Ton parcours']);
   });
 });
 

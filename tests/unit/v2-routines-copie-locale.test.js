@@ -15,7 +15,7 @@ describe('à froid, sans réseau, AVEC la copie du téléphone', () => {
   // `chargerRoutines` réel : le réseau échoue, la copie locale sert.
   function chargement(gardees, reseau) {
     const vrais = {
-      routines: [], etatRoutines: { code: 'jamais', message: '' }, generationRoutines: 0, derniereLectureRoutines: 0,
+      routines: [], etatRoutines: { code: 'jamais', message: '' }, generationRoutines: 0, derniereLectureRoutines: 0, lectureDesRoutines: null,
       routinesDuTelephone: false, verificationSeance: null,
       routinesPretes: () => true, relireLaSeanceAvecLesRoutines: () => {},
       normaliserRoutine: (r) => r, texteErreur: (e) => String(e.message || e), console: { warn: () => {} },
@@ -23,7 +23,7 @@ describe('à froid, sans réseau, AVEC la copie du téléphone', () => {
       Donnees: { mesRoutines: reseau },
       Cache: { lireTout: async (m) => (m === 'routines' ? gardees.slice() : []), remplacerTout: async (m, l) => { gardees.length = 0; l.forEach((x) => gardees.push(x)); } }
     };
-    const f = bac(vrais, ['chargerRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil', 'routinesALEcran']);
+    const f = bac(vrais, ['chargerRoutines', 'lireLesRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil', 'routinesALEcran']);
     return { f, vrais };
   }
   test('le réseau échoue : les routines viennent du téléphone, l’état est « ok », « Démarrer » existe', async () => {
@@ -52,9 +52,9 @@ describe('à froid, sans réseau, AVEC la copie du téléphone', () => {
 });
 
 describe('17/12 — le réseau PEND (ni réponse ni échec) : « Démarrer » ne l’attend pas', () => {
-  function chargement(gardees, reseau, extra) {
+  function chargement(gardees, reseau, extra, plus) {
     const vrais = Object.assign({
-      routines: [], etatRoutines: { code: 'jamais', message: '' }, generationRoutines: 0, derniereLectureRoutines: 0,
+      routines: [], etatRoutines: { code: 'jamais', message: '' }, generationRoutines: 0, derniereLectureRoutines: 0, lectureDesRoutines: null,
       routinesDuTelephone: false, verificationSeance: null, seance: null, duplication: null, renommage: null,
       vues: { routine: { hidden: true } }, ecranCourant: 'saisie', Promise, Date, attente: [], JSON, racine: window, DELAI_ROUTINES_MS: 40,
       rendreSaisie: () => {}, routinesPretes: () => true, relireLaSeanceAvecLesRoutines: () => {},
@@ -62,7 +62,7 @@ describe('17/12 — le réseau PEND (ni réponse ni échec) : « Démarrer » ne
       Donnees: { mesRoutines: reseau },
       Cache: { lireTout: async (m) => (m === 'routines' ? gardees.slice() : []), remplacerTout: async (m, l) => { gardees.length = 0; l.forEach((x) => gardees.push(x)); } }
     }, extra || {});
-    const f = bac(vrais, ['chargerRoutines', 'appliquerRoutinesLues', 'relectureRoutinesPermise', 'signatureDesRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil', 'routinesALEcran']);
+    const f = bac(vrais, ['chargerRoutines', 'lireLesRoutines', 'appliquerRoutinesLues', 'relectureRoutinesPermise', 'signatureDesRoutines', 'memoriserLesRoutines', 'routinesDeLAppareil', 'routinesALEcran'].concat(plus || []));
     return { f, vrais };
   }
   const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -108,6 +108,22 @@ describe('17/12 — le réseau PEND (ni réponse ni échec) : « Démarrer » ne
     rendre([ligneRoutine('r2', 'Bas B')]);
     await attendre(20);
     expect(vrais.routines.map((r) => r.nom)).toEqual(['Haut A']);
+  });
+  // 25/12/2026 — l'accueil avait lancé la lecture et ne redessine que l'accueil : Programme, ouvert pendant ce temps, restait sur « Chargement… ».
+  test('Programme ouvert pendant une lecture lancée ailleurs attend CETTE lecture et se redessine ; ouvert ailleurs, rien', async () => {
+    for (const cachee of [false, true]) {
+      let rendre, lectures = 0, rendus = 0; const lecture = new Promise((r) => { rendre = r; });
+      const { f, vrais } = chargement([], () => { lectures++; return lecture; },
+        { rendreSaisie: () => { rendus++; }, vues: { routine: { hidden: true }, saisie: { hidden: cachee } } }, ['chargerSiBesoin']);
+      const accueil = f.chargerRoutines();
+      const programme = f.chargerSiBesoin();
+      await attendre(5);
+      rendre([ligneRoutine('r5', 'Haut A')]);
+      await accueil; await programme;
+      expect([lectures, rendus, vrais.routines.length]).toEqual([1, cachee ? 0 : 1, 1]);
+      await f.chargerSiBesoin();
+      expect(lectures).toBe(1);   // la liste est bonne : rien de plus
+    }
   });
 });
 

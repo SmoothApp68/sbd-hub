@@ -2020,34 +2020,6 @@
     return bloc;
   }
 
-  // 206 — « RÉTROSPECTIVES » : ton parcours, ton année, regroupés en UNE ligne qui s'ouvre sur les trois (les
-  // mêmes blocs, les mêmes destinations). Absente s'il n'y en a aucune.
-  // `aLOuverture()` : joué une fois, quand la personne l'ouvre (ce qui prend du temps à lire).
-  function blocRetrospectives(blocs, noms, aLOuverture) {
-    var env = el('div', 'bloc-retro');
-    var tete = el('button', 'bloc-som retro-tete');
-    tete.type = 'button';
-    tete.setAttribute('aria-expanded', 'false');
-    var haut = el('div', 'bloc-haut');
-    var quoi = el('span', 'bloc-quoi', 'Rétrospectives');
-    haut.appendChild(quoi);
-    haut.appendChild(el('span', 'bloc-quand', noms.join(', ')));
-    haut.appendChild(el('span', 'bloc-fl', '\u203a'));
-    tete.appendChild(haut);
-    var liste = el('div', 'retro-liste');
-    liste.hidden = true;
-    blocs.forEach(function (b) { liste.appendChild(b); });
-    tete.addEventListener('click', function () {
-      var ouvert = tete.getAttribute('aria-expanded') === 'true';
-      tete.setAttribute('aria-expanded', ouvert ? 'false' : 'true');
-      liste.hidden = ouvert;
-      if (!ouvert && aLOuverture) { var suite = aLOuverture; aLOuverture = null; suite(); }
-    });
-    env.appendChild(tete);
-    env.appendChild(liste);
-    return env;
-  }
-
   // 13/12/2026 (« Blocs terminés », MOTEUR §9.55) — « Blocs terminés — Hypertrophie, du 2 nov. au 6 déc. » : une ligne qui déplie les cartes, du plus récent
   // au plus ancien. LECTURE SEULE : aucun geste (ni Commencer, ni Ajuster, ni Arrêter), rien n'est écrit ; chaque carte dit ce que le moteur a écrit.
   var RECORDS_MONTRES_DU_BLOC = 3;
@@ -2204,7 +2176,7 @@
 
   // ── 75 — « TON PARCOURS » (ECRAN-SAISIE §7 bis.14 ter, maquette v3) ─────
   //
-  // Le bloc du sommaire : sa phrase en deux lignes, il s'ouvre sur la page. La page, dans l'ordre de M1 : la phrase
+  // Le bloc de « Bilans » : sa phrase en deux lignes, il s'ouvre sur la page. La page, dans l'ordre de M1 : la phrase
   // · les courbes des grands mouvements · par muscle (les six groupes, leurs exercices au toucher) · tes équilibres ·
   // ton levier · ta phase · tous tes exercices (replié). L'écran LIT le parcours (`THParcours`, par `faits.js`) : il
   // ne calcule aucun verdict, aucun rapport. Ambre pour le coach, or pour « ton meilleur », aucun rouge.
@@ -2970,28 +2942,30 @@
   function rendreSommaire(cible, vue) {
     if (!cible) return;
     vider(cible);
-    // 206 — « Tes exercices » en tête, puis les totaux (une ligne), le dernier record, les rétrospectives (une ligne, seulement
-    // si elles ont du contenu), Volume et Poids.
+    // 206 — « Tes exercices » en tête, puis le dernier record, les médailles, Volume et Poids. Ce qui se relit est dans « Bilans ».
     cible.appendChild(blocExercices(vue.exercices));
-    if (vue.mois) cible.appendChild(blocMois(vue.mois));
     if (vue.records) cible.appendChild(blocRecords(vue.records));
     // « Tes médailles » arrive après la première peinture : sa place est gardée ici ; redessiné entre-temps, la place n'est plus dans l'écran.
     if (vue.medailles) {
       var place = cible.appendChild(el('div'));
       vue.medailles(function (v) { if (v && place.parentNode === cible) cible.replaceChild(blocMedailles(v), place); });
     }
-    var retro = [], noms = [];
-    // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle (sans bilan de 6 mois) : « Ton parcours » garde tout.
-    if (vue.parcours && (vue.parcours.phrase || vue.parcours.cartes > 0)) { retro.push(blocParcours(vue.parcours)); noms.push('ton parcours'); }
-    var annee = vue.annee ? blocAnnee(vue.annee) : null;
-    if (annee) { retro.push(annee); noms.push('ton année'); }
-    if (retro.length) cible.appendChild(blocRetrospectives(retro, noms, annee && vue.annee.detail ? function () {
-      vue.annee.detail(function (d) { annee.parentNode.insertBefore(blocAnneeDetail(d), annee.nextSibling); });
-    } : null));
-    if (vue.revueDesBlocs && vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));
-    if (vue.winter) cible.appendChild(blocWinterArc(vue.winter));
     cible.appendChild(blocVolume(vue.volume));
     cible.appendChild(blocPoids(vue.poids));
+  }
+
+  // « BILANS » (25/12/2026) : l'année d'abord (ce qu'on vient chercher en janvier), le mois, le parcours, les blocs terminés, le défi en dernier.
+  function rendreBilans(cible, vue) {
+    vider(cible);
+    if (vue.annee) {
+      var annee = cible.appendChild(blocAnnee(vue.annee));
+      vue.annee.detail(function (d) { if (annee.parentNode === cible) cible.insertBefore(blocAnneeDetail(d), annee.nextSibling); });
+    }
+    cible.appendChild(blocMois(vue.mois));
+    // 16/11/2026 — la porte s'ouvre aussi quand une carte du coach parle (sans bilan de 6 mois) : « Ton parcours » garde tout.
+    if (vue.parcours.phrase || vue.parcours.cartes > 0) cible.appendChild(blocParcours(vue.parcours));
+    if (vue.revueDesBlocs.length) cible.appendChild(blocBlocsTermines(vue.revueDesBlocs));
+    if (vue.winter) cible.appendChild(blocWinterArc(vue.winter));
   }
 
   // ── MOTEUR §9.23 (55-1) — LES RECORDS D'UN MOIS, et leur navigation ─────
@@ -6946,7 +6920,7 @@
       b.appendChild(el('span', 'oz-reps', z.bas + ' à ' + z.haut + ' reps'));
       // La raison ne vit que sous la zone DÉDUITE : c'est elle qu'elle explique.
       if (d && d.zone === z.cle) {
-        b.appendChild(el('span', 'oz-sous', 'D\'après ' + M().tesDernieresSeances(d.seances) +
+        b.appendChild(el('span', 'oz-sous', 'D\'après ' + (d.sur ? M().tantDeTesSeances(d.seances, d.sur) : M().tesDernieresSeances(d.seances)) +
           '\u00a0: ' + d.habitude + ' reps d\'habitude' + (d.precision || '') + '.'));
       }
       b.addEventListener('click', function () { vue.surChoix(z.cle); });
@@ -7831,12 +7805,13 @@
     cible.appendChild(el('p', 'prop-aide prop-fait', 'Gardé dans ton profil, comme à l’inscription. Demandé une seule fois.'));
     return piedDeLaProposition(cible, 'Continuer', vue.surContinuer, vue.surRetour);
   }
-  // vue = { seule, zones: [{ nom, sous, conseille, choisi, surChoix }], fait, barres: { texte, libelle, surClic } | null, temps, materiels, vide, surVoir, surRetour }
+  // vue = { seule, zones: [{ nom, sous, conseille, choisi, surChoix }], attente (le coach prépare encore), fait, barres: { texte, libelle, surClic } | null, temps, materiels, vide, surVoir, surRetour }
   function rendreSeanceProposee(cible, vue) {
     vider(cible);
     cible.appendChild(el('div', 'feuille-t', 'Une séance du coach'));
     if (vue.seule) cible.appendChild(el('p', 'prop-aide', vue.seule));
     else if (vue.zones.length) groupeDePuces(cible, 'Tu veux travailler quoi ?', vue.zones);
+    if (vue.attente) cible.appendChild(el('p', 'prop-aide prop-fait', vue.attente)).setAttribute('role', 'status');
     if (vue.fait) cible.appendChild(el('p', 'prop-aide prop-fait', vue.fait));
     if (vue.barres) {
       var b = el('div', 'prop-barres'), lien = el('button', 'prop-lien', vue.barres.libelle);
@@ -11761,11 +11736,51 @@
       if (o.apres) {
         if (o.apres.titre) g.appendChild(el('div', 'q-sous-titre', o.apres.titre));
         g.appendChild(blocPuces(o.apres, a));
-        // 01/12/2026 — d'autres blocs sous les mêmes puces (la durée sous les jours, « Construis-le-moi » du parcours court).
-        (o.apres.suite || []).forEach(function (sb) { dessinerBlocDuQuestionnaire(g, sb, a); });
       }
     });
     if (b.reco) g.appendChild(noteDeReco(b.reco));
+    return g;
+  }
+
+  // 25/12/2026 — la date en trois cases (jour, mois, année) : le calendrier du téléphone ouvre sur aujourd'hui, à des dizaines d'années de la réponse. Ce qui est
+  // tapé se rend en AAAA-MM-JJ, incomplet compris (« 1990-- ») : le brouillon le garde, et l'erreur ne se dit qu'une fois la date entière.
+  var CASES_DE_DATE = [{ rang: 2, libelle: 'Jour', long: 2 }, { rang: 1, libelle: 'Mois', long: 2 }, { rang: 0, libelle: 'Année', long: 4 }];
+  function blocDate(b, a) {
+    var g = el('div', 'q-date'), rangee = el('div', 'q-date-cases');
+    rangee.setAttribute('role', 'group');
+    rangee.setAttribute('aria-label', 'Date de naissance');
+    var parts = String(b.valeur || '').split('-');
+    var err = el('p', 'q-err', b.erreur || '');
+    err.setAttribute('role', 'status');
+    var champs = CASES_DE_DATE.map(function (c) {
+      var i = el('input', 'q-champ-in');
+      i.type = 'text';
+      i.setAttribute('inputmode', 'numeric');
+      i.setAttribute('autocomplete', 'off');
+      i.maxLength = c.long;
+      i.placeholder = c.libelle;
+      i.setAttribute('aria-label', c.libelle);
+      i.value = parts[c.rang] || '';
+      rangee.appendChild(i);
+      return i;
+    });
+    var lire = function () {
+      var t = champs.map(function (i) { return i.value; });
+      var entiere = t[0] && t[1] && t[2].length === 4;
+      var deux = function (x) { return entiere && x.length === 1 ? '0' + x : x; };
+      err.textContent = a.surSaisie(b.cle, t.join('') ? [t[2], deux(t[1]), deux(t[0])].join('-') : '') || '';
+      if (err.textContent && err.scrollIntoView) err.scrollIntoView({ block: 'nearest' });
+    };
+    champs.forEach(function (i, n) {
+      i.addEventListener('input', function () {
+        var propre = i.value.replace(/\D/g, '');
+        if (propre !== i.value) i.value = propre;
+        lire();
+        if (n < 2 && i.value.length === 2) champs[n + 1].focus();
+      });
+    });
+    g.appendChild(rangee);
+    g.appendChild(err);
     return g;
   }
 
@@ -11822,10 +11837,18 @@
 
   // Un bloc du questionnaire, posé dans `cible` (le corps de l'écran, ou le contenu d'une section repliée).
   function dessinerBlocDuQuestionnaire(cible, b, a) {
-    if (b.titre) cible.appendChild(el('div', 'q-sous-titre', b.titre));
+    if (b.titre && b.type !== 'carte') cible.appendChild(el('div', 'q-sous-titre', b.titre));   // une carte porte son titre en grand
     if (b.type === 'options') cible.appendChild(blocOptions(b, a));
     else if (b.type === 'puces') cible.appendChild(blocPuces(b, a));
     else if (b.type === 'champs') cible.appendChild(blocChamps(b, a));
+    else if (b.type === 'date') cible.appendChild(blocDate(b, a));
+    else if (b.type === 'carte') {
+      var ca = el('div', 'q-carte');
+      ca.appendChild(el('div', 'q-carte-tete', b.tete));
+      ca.appendChild(el('div', 'q-carte-titre', b.titre));
+      ca.appendChild(el('div', 'q-carte-sous', b.sous));
+      cible.appendChild(ca);
+    }
     else if (b.type === 'resume') cible.appendChild(blocResume(b, a));
     else if (b.type === 'faits') {
       var f = el('div', 'q-faits');
@@ -11881,7 +11904,18 @@
     } else haut.appendChild(el('span', 'q-retour vide'));
     // 60-4 — « Refaire mon programme » (Profil) rejoue l'écran 8b SEUL : pas de barre (il n'y a qu'un écran), pas de
     // « Plus tard » (le retour ramène au Profil). Un espace garde la tête en place.
-    if (vue.progression) {
+    if (vue.barre) {
+      // L'inscription : un trait par écran, les blocs séparés.
+      var blocs = el('div', 'q-blocs');
+      blocs.setAttribute('role', 'img');
+      blocs.setAttribute('aria-label', vue.etape);
+      vue.barre.forEach(function (x) {
+        var bl = el('span', 'q-bloc');
+        for (var t = 0; t < x.total; t++) bl.appendChild(el('i', t < x.faits ? 'fait' : ''));
+        blocs.appendChild(bl);
+      });
+      haut.appendChild(blocs);
+    } else if (vue.progression) {
       var barre = el('div', 'q-prog');
       barre.setAttribute('role', 'progressbar');
       barre.setAttribute('aria-valuemin', '1');
@@ -11908,12 +11942,22 @@
     (vue.blocs || []).forEach(function (b) { dessinerBlocDuQuestionnaire(corps, b, a); });
     page.appendChild(corps);
 
-    var bas = el('div', 'q-bas');
+    var bas = el('div', 'q-bas' + (vue.collant ? ' collant' : ''));
     var continuer = el('button', 'principal q-continuer', vue.bouton.libelle);
     continuer.type = 'button';
     continuer.disabled = !vue.bouton.actif;
     continuer.addEventListener('click', a.surContinuer);
     bas.appendChild(continuer);
+    // Les gestes de l'inscription : un cadre pour un autre choix (« Juste un carnet »), un lien pour passer (`note` dit ce qui reste).
+    (vue.gestes || []).forEach(function (x) {
+      var b = el('button', x.sous ? 'q-opt q-geste' + (x.choisi ? ' on' : '') : 'q-passer', x.sous ? null : x.libelle);
+      b.type = 'button';
+      b.dataset.geste = x.cle;
+      if (x.sous) { b.appendChild(el('span', 'q-opt-t', x.libelle)); b.appendChild(el('span', 'q-sous', x.sous)); }
+      b.addEventListener('click', function () { a.surGeste(x.cle); });
+      bas.appendChild(b);
+      if (x.note) bas.appendChild(el('p', 'q-note q-geste-note', x.note));
+    });
     // 24/12/2026 — une question reposée après coup se passe pour de bon (`Questionnaire.REPOSER`, `refus`).
     if (vue.passer) {
       var passer = el('button', 'q-passer', vue.passer);
@@ -11925,6 +11969,12 @@
 
     cible.appendChild(page);
     return cible;
+  }
+
+  // Un champ tapé ne redessine pas l'écran (il perdrait le clavier) : seul le bouton suit.
+  function allumerContinuer(cible, actif) {
+    var b = cible && cible.querySelector('.q-continuer');
+    if (b) b.disabled = !actif;
   }
 
   // ── Les feuilles du profil ───────────────────────────────────────────────
@@ -13877,6 +13927,7 @@
     // 90 — le fil de la guilde dit sa propre fin (`vue.fin`).
     cible.appendChild(el('div', 's-fin', vue.fin || (cartes.length ? 'Tu es à jour · les 30 derniers jours'
       : 'Aucune séance des personnes que tu suis ces 30 derniers jours.')));
+    if (vue.surTrouver) cible.appendChild(boutonSocial('Trouver des amis', 's-b2 s-trouver', vue.surTrouver));
   }
 
   // v2_162 (19/12/2026) — LES COMMENTAIRES D'UNE SÉANCE, en page. Style Instagram : le commentaire, puis ses réponses en retrait, chacune avec
@@ -15183,7 +15234,7 @@
     rendreFenetreMuscle: rendreFenetreMuscle,
     rendreCalendrier: rendreCalendrier,
     libelleSemaine: libelleSemaine,
-    rendreSommaire: rendreSommaire,
+    rendreSommaire: rendreSommaire, rendreBilans: rendreBilans,
     rendrePeriodes: rendrePeriodes,
     rendreRadar: rendreRadar,
     rendreCartesPeriode: rendreCartesPeriode,
@@ -15352,7 +15403,7 @@
     rendreReleveZones: rendreReleveZones,
     rendreFenetreMuscle: rendreFenetreMuscle,
     rendreCalendrier: rendreCalendrier,
-    rendreSommaire: rendreSommaire,
+    rendreSommaire: rendreSommaire, rendreBilans: rendreBilans,
     rendreParcours: rendreParcours,
     rendreRecordsDuMois: rendreRecordsDuMois,
     rendrePeriodes: rendrePeriodes,
@@ -15381,7 +15432,7 @@
     rendreFeuilleVoirComme: rendreFeuilleVoirComme,
     rendreFeuilleDeGestes: rendreFeuilleDeGestes,
     rendreAFaireDeProgramme: rendreAFaireDeProgramme,
-    rendreQuestionnaire: rendreQuestionnaire,
+    allumerContinuer: allumerContinuer, rendreQuestionnaire: rendreQuestionnaire,
     rendreFeuilleChoix: rendreFeuilleChoix,
     rendreFeuilleCommentFaire: rendreFeuilleCommentFaire,
     rendreFeuilleChoixMultiple: rendreFeuilleChoixMultiple,

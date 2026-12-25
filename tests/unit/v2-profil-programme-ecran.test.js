@@ -172,7 +172,7 @@ function extraire(nom) {
   if (!m) throw new Error('introuvable dans v2/js/app.js : ' + nom);
   return m[0];
 }
-const FONCTIONS = ['ouvrirProgrammeProfil', 'ouvrirEcartesProfil', 'reprendreEcarte', 'ecrireReponse',
+const FONCTIONS = ['contexteDuQuestionnaire', 'ouvrirProgrammeProfil', 'ouvrirEcartesProfil', 'reprendreEcarte', 'ecrireReponse',
   'ouvrirFeuilleProfil', 'refaireMonProgramme', 'validerRefaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
   'continuerQuestionnaire', 'noterLesQuestionsPassees', 'reculerQuestionnaire', 'rendreQuestionnaire', 'ecransDuQuestionnaire', 'actualiserFaitsDuQuestionnaire'];
 
@@ -188,7 +188,8 @@ function bac(options) {
                     ordre: [], gardes: 0, vus: 0 };
   const ctx = {
     Profil, Modele, Questionnaire, Generateur, catalogueIndexe: () => Modele.indexerExercices(CATALOGUE),
-    profil: Object.assign({ id: 'u1', seances_par_semaine: null, exercices_ecartes: null }, o.profil || {}),
+    profil: Object.assign({ id: 'u1', seances_par_semaine: null, exercices_ecartes: null,
+      objectif: 'muscle', anciennete: '1_a_3_ans', historique_declare: 'non_note', materiel: 'salle_complete' }, o.profil || {}),
     local: { exercices: CATALOGUE, pesees: [], seances: o.seances || [{ id: 's1' }] },
     Poids: { resume: () => null },
     faits: { historiqueDesExercices: () => ({}), ceQueJeSais: () => (o.faits || { seances: 12, depuis: new Date(2026, 4, 1), rythme: 3.4, dureeMin: null, maximums: [], autres: [] }) },
@@ -203,10 +204,9 @@ function bac(options) {
     vues: { saisie: { hidden: false } },
     etatRoutines: { code: 'ok' },
     chargerRoutines: () => Promise.resolve(),
-    marquerQuestionnaireVuIci: () => { journal.vus++; },
     ajouterGarde: () => { journal.gardes++; },
     retirerGarde: () => {},
-    montrer: (nom) => { journal.ordre.push('montrer:' + nom); },
+    montrer: (nom) => { journal.ordre.push('montrer:' + nom); }, poserLaPosition: () => {}, attendreUnNouveauToucher: () => {},
     $: (id) => ({ id }),
     Rendu: {
       rendreFeuilleChoixMultiple: (c, v) => { ctx.__multi = v; journal.feuilles.push('multi'); },
@@ -221,13 +221,13 @@ function bac(options) {
     afficherSaisie: () => { journal.saisie++; journal.ordre.push('saisie'); return Promise.resolve(); },
     ouvrirApercuProgramme: () => { journal.apercus++; journal.ordre.push('apercu'); return Promise.resolve(); },
     habitudesDuProgramme: () => o.habitudes || null,
-    minutesDesIsolations: () => null,
-    plusTardQuestionnaire: () => {}, choisirDansQuestionnaire: () => {}, saisirDansQuestionnaire: () => {},
+    minutesDesIsolations: () => null, aDesRoutinesActivesConnu: () => true, gesteDInscription: () => {},
+    plusTardQuestionnaire: () => {}, saisirDansQuestionnaire: () => {},
     ouvrirDureeDuQuestionnaire: () => {}, changerDepuisLeRecap: () => {}, terminerQuestionnaire: () => {},
     Date, Object, Array, Promise
   };
   vm.createContext(ctx);
-  FONCTIONS.concat('construitDuNeuf').forEach((f) => vm.runInContext(extraire(f), ctx));
+  FONCTIONS.concat('construitDuNeuf', 'choisirDansQuestionnaire').forEach((f) => vm.runInContext(extraire(f), ctx));
   return { ctx, journal, appel: (code) => vm.runInContext(code, ctx) };
 }
 
@@ -262,7 +262,7 @@ describe('les gestes : « Exercices écartés »', () => {
 });
 
 describe('les gestes : « Refaire mon programme »', () => {
-  test('ouvre l’écran 8b SEUL : les jours déjà dits, rien d’écrit, le questionnaire n’est pas « vu ici »', () => {
+  test('ouvre l’écran 8b SEUL : les jours déjà dits, rien d’écrit', () => {
     const b = bac({ profil: { seances_par_semaine: 5, objectif: 'force' } });
     b.appel('ouvrirProgrammeProfil("refaire")');
     const q = b.ctx.questionnaire;
@@ -270,13 +270,24 @@ describe('les gestes : « Refaire mon programme »', () => {
     expect(q.ecran).toBe('construit');
     expect(q.rep.seances).toBe(5);
     expect(q.rep.menager).toBeUndefined();
-    expect(b.journal.vus).toBe(0);
     expect(b.journal.poses).toEqual([]);
     const v = b.ctx.__q;
     expect(v.progression).toBeNull();
     expect(v.sansPlusTard).toBe(true);
     expect(v.bouton).toEqual({ libelle: 'Continuer', actif: true });         // 23/12/2026 : « Enchaîner des exercices ? » suit
     expect(b.journal.gardes).toBe(1);                                      // le retour d'Android recule
+  });
+
+  test('⚠️ 25/12/2026 — le but, l’ancienneté et le lieu jamais dits se demandent d’abord, sans « Passer » ; dits, plus jamais', () => {
+    const b = bac({ profil: { objectif: null, anciennete: null, historique_declare: null, materiel: null } });
+    b.appel('refaireMonProgramme()');
+    expect(b.appel('ecransDuQuestionnaire()').slice(0, 4)).toEqual(['but', 'anciennete', 'salle', 'construit']);
+    expect(b.ctx.__q.bouton.actif).toBe(false);
+    b.ctx.__actions.surChoix('objectif', 'force'); b.ctx.continuerQuestionnaire();
+    b.ctx.__actions.surChoix('depuis', '1_a_3_ans'); b.ctx.continuerQuestionnaire();
+    b.ctx.__actions.surChoix('materiel', 'maison_minimal'); b.ctx.continuerQuestionnaire();
+    expect(b.ctx.questionnaire.ecran).toBe('construit');
+    expect(Object.assign({}, ...b.journal.poses)).toMatchObject({ objectif: 'force', anciennete: '1_a_3_ans', materiel: 'maison_minimal' });
   });
 
   test('les jours sans réponse : pré-cochés par le rythme des séances (arrondi, borné)', () => {

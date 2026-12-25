@@ -36,18 +36,18 @@ describe('une rep gagnée sur n’importe quelle série est un gain', () => {
 });
 
 describe('une séance se juge dans la zone où elle a été demandée', () => {
-  const trois = [[25, [8, 8, 8]], [25, [8, 8, 8]], [25, [8, 8, 8]]], mix = { H0: [6], H1: [6], H2: [6] };
+  const trois = [[25, [8, 8, 8]], [25, [8, 8, 8]], [25, [8, 8, 8]]], mix = { H0: ['mix'], H1: ['mix'], H2: ['mix'] };
   const lignes = [{ exercise_slug: 'x', zone: 'mix', corrigee_a: new Date(Date.parse(jour(0)) - 864e5).toISOString() }, { exercise_slug: 'x', zone: 'hypertrophie', corrigee_a: new Date(Date.parse(jour(3)) - 864e5).toISOString() }];
   const h = trois.concat([[25, [8, 8, 8]]]);
   test('⚠️ DISCRIMINANT — trois séances réussies en 6-8, la zone passe à 9-12, une séance à 8 : la charge reste (la zone lue dans les paris)', () => {
-    expect(recul(h, Object.assign({ correction: 'hypertrophie', zonesRecues: Object.assign({ H3: [9] }, mix) }, MACHINE))).toBeNull();
-    expect(recul(h.map((x) => [80, x[1]]), { correction: 'hypertrophie', zonesRecues: Object.assign({ H3: [9] }, mix) })).toBeNull();       // à la barre aussi
+    expect(recul(h, Object.assign({ correction: 'hypertrophie', zonesRecues: Object.assign({ H3: ['hypertrophie'] }, mix) }, MACHINE))).toBeNull();
+    expect(recul(h.map((x) => [80, x[1]]), { correction: 'hypertrophie', zonesRecues: Object.assign({ H3: ['hypertrophie'] }, mix) })).toBeNull();       // à la barre aussi
   });
   test('⚠️ DISCRIMINANT — sans pari connu, la zone choisie ce jour-là le dit', () => {
     expect(recul(h, Object.assign({ correction: 'hypertrophie', correctionsDeZone: lignes }, MACHINE))).toBeNull();
   });
   test('la suite repart au changement : deux séances sans gain DANS la nouvelle zone baissent, et la phrase ne compte que celles-là', () => {
-    const r = recul([0, 1, 2, 3, 4].map(() => [80, [8, 8, 8]]), { correction: 'hypertrophie', zonesRecues: Object.assign({ H3: [9], H4: [9] }, mix) });
+    const r = recul([0, 1, 2, 3, 4].map(() => [80, [8, 8, 8]]), { correction: 'hypertrophie', zonesRecues: Object.assign({ H3: ['hypertrophie'], H4: ['hypertrophie'] }, mix) });
     expect(r).toMatchObject({ cause: 'hors_zone', depuis: 80, seances: 2 });
   });
 });
@@ -57,17 +57,19 @@ describe('l’app lit la zone reçue dans les paris de consigne', () => {
   const app = fs.readFileSync(path.join(__dirname, '../../v2/js/app.js'), 'utf8');
   const bloc = app.slice(app.indexOf('  var zonesDuCompte = {'), app.indexOf('  // ── MOTEUR §14.4 (49-U14) — L\'ESCALIER : CE QUE'));
   test('les paris du compte et ceux de l’appareil, par exercice et par séance ; un pari d’un autre module ou sans zone ne dit rien', () => {
-    const pari = (s, bas, plus) => Object.assign({ module: M.MODULE_CONSIGNE, exercise_slug: 'x', session_id: s, borne_basse: bas }, plus || {});
-    const ctx = { Moteur: M, local: { parisLegers: [pari('A', 6), pari('A', 6), pari('B', 9), pari('C', null), pari('D', 6, { module: 'escalier' }), pari('E', 6, { exercise_slug: 'y' })],
-      predictions: [{ module: M.MODULE_CONSIGNE, exercise_slug: 'x', borne_basse: 9, fondement: { seance: 'F' } }] } };
+    const pari = (s, zone, plus) => Object.assign({ module: M.MODULE_CONSIGNE, exercise_slug: 'x', session_id: s, zone }, plus || {});
+    const ctx = { Moteur: M, local: { parisLegers: [pari('A', 'mix'), pari('A', 'mix'), pari('B', 'volume'), pari('C', null), pari('D', 'mix', { module: 'escalier' }), pari('E', 'mix', { exercise_slug: 'y' }),
+      pari('H', undefined, { borne_basse: 6 })],   // une copie d'avant le 25/12/2026 : sans zone, elle ne dit rien
+      // La réaction à une série ratée a remplacé la fourchette (3 à 5) : la zone demandée reste Mix.
+      predictions: [6, 3].map((bas) => ({ module: M.MODULE_CONSIGNE, exercise_slug: 'x', borne_basse: bas, fondement: { seance: 'F', zone: 'mix' } })) } };
     vm.createContext(ctx); vm.runInContext(bloc, ctx);
-    expect(JSON.parse(vm.runInContext("JSON.stringify(zonesRecues('x'))", ctx))).toEqual({ A: [6], B: [9], F: [9] });
-    ctx.local = { parisLegers: [pari('G', 13)], predictions: [] };   // une synchronisation remplace la liste : rien d'avant ne reste
-    expect(JSON.parse(vm.runInContext("JSON.stringify(zonesRecues('x'))", ctx))).toEqual({ G: [13] });
+    expect(JSON.parse(vm.runInContext("JSON.stringify(zonesRecues('x'))", ctx))).toEqual({ A: ['mix'], B: ['volume'], F: ['mix'] });
+    ctx.local = { parisLegers: [pari('G', 'series_longues')], predictions: [] };   // une synchronisation remplace la liste : rien d'avant ne reste
+    expect(JSON.parse(vm.runInContext("JSON.stringify(zonesRecues('x'))", ctx))).toEqual({ G: ['series_longues'] });
   });
   test('la synchronisation la descend', () => {
     const donnees = fs.readFileSync(path.join(__dirname, '../../v2/js/donnees.js'), 'utf8');
-    expect(donnees.slice(donnees.indexOf('  function seancesAvecPari()'), donnees.indexOf('  function parisEscalier()'))).toContain('borne_basse');
+    expect(donnees.slice(donnees.indexOf('  function seancesAvecPari()'), donnees.indexOf('  function parisEscalier()'))).toContain('zone:fondement->>zone');
   });
 });
 

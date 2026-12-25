@@ -32,11 +32,14 @@ function extraire(nom) {
   return m[0];
 }
 
-const FONCTIONS = ['questionnaireDejaVuIci', 'marquerQuestionnaireVuIci', 'ouvrirQuestionnaireSiDu',
-  'actualiserFaitsDuQuestionnaire', 'aDesRoutinesConnu', 'aDesRoutinesActivesConnu', 'ecransDuQuestionnaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
+const FONCTIONS = ['ouvrirQuestionnaireSiDu',
+  'actualiserFaitsDuQuestionnaire', 'aDesRoutinesConnu', 'aDesRoutinesActivesConnu', 'ecransDuQuestionnaire', 'contexteDuQuestionnaire', 'ouvrirQuestionnaire', 'fermerQuestionnaire',
   'rendreQuestionnaire', 'choisirDansQuestionnaire', 'saisirDansQuestionnaire', 'ouvrirDureeDuQuestionnaire',
   'changerDepuisLeRecap', 'noterLesQuestionsPassees', 'continuerQuestionnaire', 'reculerQuestionnaire', 'plusTardQuestionnaire',
-  'terminerQuestionnaire', 'rendreBandeauQuestionnaire'];
+  'terminerQuestionnaire', 'rendreBandeauQuestionnaire', 'blocsDuQuestionnaire', 'premierEcranDInscription', 'ecranDAvant', 'reculerLInscription', 'quitterLInscription',
+  'gesteDInscription', 'continuerLInscription', 'refermerLInscriptionFinie', 'ouvrirLeProgrammeDeLInscription', 'refaireMonProgramme', 'programmeDeLInscriptionAProposer',
+  'ouvrirImportDepuisLeQuestionnaire', 'reprendreLeQuestionnaire'];
+const NEUF = { inscription: { ou: 'essentiel' } };   // la marque d'un compte neuf
 
 const MAINTENANT_FIGE = '2026-10-07';
 
@@ -49,11 +52,10 @@ function bac(options) {
     racine: { localStorage: o.stockageRefuse ? { getItem() { throw new Error('refusé'); }, setItem() { throw new Error('refusé'); } }
       : { getItem: (k) => (k in stockage ? stockage[k] : null), setItem: (k, v) => { stockage[k] = String(v); } } },
     Profil, Questionnaire, Poids, Modele,
-    CLE_QUESTIONNAIRE_VU: /var CLE_QUESTIONNAIRE_VU = '([^']+)'/.exec(APP)[1],
     Cache: { peutEnvoyer: () => true }, userId: () => (o.sansCompte ? null : 'u1'),
-    profil: o.profil === undefined ? { id: 'u1', questionnaire_fait_le: null } : o.profil,
+    profil: o.profil === undefined ? { id: 'u1', questionnaire_fait_le: null, cartes_semaine: NEUF } : o.profil,
     seance: o.seance || null,
-    voileOuvert: o.voile || null,
+    voileOuvert: o.voile || null, toastRecap: o.toastRecap || null, recap: o.recap || null,
     // 70 — la feuille d'un lien de récupération tient le questionnaire derrière elle (`o.recuperation`).
     recuperation: o.recuperation || null, ecranCourant: null, invitation: null, noteProfil: null, refusProfil: null,
     modeModifier: !!o.ranger,
@@ -74,9 +76,13 @@ function bac(options) {
     reponsesDesCartes: () => (ctx.profil && ctx.profil.cartes_semaine) || {},
     ajouterGarde: (g) => { journal.gardes.push(g); ctx.gardes = (ctx.gardes || []).concat([g]); },
     retirerGarde: (g) => { ctx.gardes = (ctx.gardes || []).filter((x) => x !== g); },
-    montrer: (nom) => { journal.montres.push(nom); },
+    montrer: (nom) => { journal.montres.push(nom); }, poserLaPosition: (px) => { (journal.positions = journal.positions || []).push(px); }, attendreUnNouveauToucher: () => { journal.touchers = (journal.touchers || 0) + 1; },
     $: (id) => ({ id }),
+    allerA: (r) => { journal.adresses = (journal.adresses || []).concat([r]); }, Routeur: { RACINE: 'racine' }, rendreSemaine: () => { journal.accueil = (journal.accueil || 0) + 1; },
+    texteErreur: String, minutesDesIsolations: () => null, importDuQuestionnaire: null, importHevy: null, importAGarder: () => false, importNeuf: () => ({ etape: 'choix' }),
+    rendreImportEcran: () => { journal.imports = (journal.imports || 0) + 1; }, lireLeFichierRecu: () => {},
     Rendu: {
+      allumerContinuer: (c, actif) => { journal.allume = actif; },
       rendreQuestionnaire: (cible, v, a) => { journal.rendus.push(v); ctx.__actions = a; },
       rendreBandeauReprise: (n, v) => { journal.bandeaux.push(v); },
       rendreFeuilleChoix: (c, v) => { journal.feuilles.push(v); }
@@ -100,29 +106,26 @@ function bac(options) {
 }
 
 describe('60-2a — QUAND il s’ouvre de lui-même', () => {
-  test('la ligne est connue, jamais remplie, jamais ouverte ici : il s’ouvre, sur la première question (plus de « Bienvenue »), et la clé est posée', () => {
+  test('la ligne est connue, l’essentiel d’un compte neuf manque : il s’ouvre, sur la première question', () => {
     const b = bac();
     expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(true);
-    expect(b.ecran()).toBe('anciennete');
+    expect(b.ecran()).toBe('but');
     expect(b.journal.montres).toEqual(['questionnaire']);
-    expect(b.stockage['th-v2-questionnaire-vu-u1']).toBe('1');
-    expect(b.vueCourante().id).toBe('anciennete');
+    expect(b.vueCourante().id).toBe('but');
   });
 
-  test('DISCRIMINANT — il ne s’ouvre QU’UNE FOIS par appareil : « Plus tard », puis plus rien', () => {
-    const b = bac();
+  test('DISCRIMINANT — fermée au milieu, elle se rouvre à la question en cours ; un compte d’avant (sans marque) n’est jamais bloqué', () => {
+    const b = bac({ profil: { id: 'u1', questionnaire_fait_le: null, sexe: 'non_precise', objectif: 'muscle', cartes_semaine: NEUF } });
     expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(true);
-    b.appel('plusTardQuestionnaire()');
-    expect(b.ctx.questionnaire).toBeNull();
-    expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(false);
-    expect(b.journal.montres).toEqual(['questionnaire']);          // pas rouvert
+    expect(b.ecran()).toBe('toi');                                 // le défaut de la base n'est pas une réponse
+    expect(bac({ profil: { id: 'u1', questionnaire_fait_le: null, sexe: 'non_precise' } }).appel('ouvrirQuestionnaireSiDu()')).toBe(false);
+    ['programme', 'tard', 'carnet'].forEach((ou) => expect(bac({ profil: { id: 'u1', questionnaire_fait_le: null, cartes_semaine: { inscription: { ou } } } }).appel('ouvrirQuestionnaireSiDu()')).toBe(false));
   });
 
   test('profil inconnu (null, ligne partielle sans la colonne) : rien', () => {
     expect(bac({ profil: null }).appel('ouvrirQuestionnaireSiDu()')).toBe(false);
     const partiel = bac({ profil: { intention: 'entretien' } });
     expect(partiel.appel('ouvrirQuestionnaireSiDu()')).toBe(false);
-    expect(partiel.stockage).toEqual({});                          // et la clé n'est PAS posée
   });
 
   test('questionnaire rempli : rien', () => {
@@ -133,14 +136,12 @@ describe('60-2a — QUAND il s’ouvre de lui-même', () => {
   test('⚠️ JAMAIS PAR-DESSUS UNE SÉANCE OUVERTE — et la clé reste libre pour plus tard', () => {
     const b = bac({ seance: { id: 'en-cours' } });
     expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(false);
-    expect(b.stockage).toEqual({});
     expect(b.journal.montres).toEqual([]);
   });
 
   test('⚠️ ni par-dessus un ordre « Ranger » non enregistré (changer d’écran le jetterait) — la clé reste libre', () => {
     const b = bac({ ranger: true });
     expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(false);
-    expect(b.stockage).toEqual({});
     expect(b.journal.montres).toEqual([]);
   });
 
@@ -153,22 +154,28 @@ describe('60-2a — QUAND il s’ouvre de lui-même', () => {
     for (const etat of ['due', 'ouverte']) {
       const b = bac({ recuperation: etat });
       expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(false);
-      expect(b.stockage).toEqual({});
-    }
+      }
     expect(bac({}).appel('ouvrirQuestionnaireSiDu()')).toBe(true);
   });
 
-  test('sans compte : rien ; stockage refusé : « déjà vu » (on n’ouvre pas à chaque démarrage)', () => {
+  test('sans compte : rien', () => {
     expect(bac({ sansCompte: true }).appel('ouvrirQuestionnaireSiDu()')).toBe(false);
-    expect(bac({ stockageRefuse: true }).appel('ouvrirQuestionnaireSiDu()')).toBe(false);
   });
 
+  test('la fin d’une séance se lit d’abord : ni par-dessus « Séance enregistrée » (ou « sauvegarde impossible »), ni par-dessus le récap', () => {
+    [{ toastRecap: { gardee: true } }, { toastRecap: { gardee: false } }, { recap: { seance: {} } }].forEach((o) => {
+      const b = bac(o);
+      expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(false);
+      vm.runInContext('toastRecap = null; recap = null;', b.ctx);
+      expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(true);
+    });
+  });
   test('déjà ouvert : un second appel ne rouvre pas et ne remet pas à zéro', () => {
     const b = bac();
     b.appel('ouvrirQuestionnaireSiDu()');
-    b.actions().surChoix('depuis', '1_a_3_ans');
+    b.actions().surChoix('objectif', 'force');
     expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(false);
-    expect(b.ctx.questionnaire.rep.depuis).toBe('1_a_3_ans');
+    expect(b.ctx.questionnaire.rep.objectif).toBe('force');
   });
 
   test('le retour d’Android : une garde (une feuille posée par-dessus répond avant elle, `premiereGardeBloquante`)', () => {
@@ -461,7 +468,7 @@ describe('60-2a — la durée visée de l’écran « Temps et matériel »', ()
 
 describe('60-2a — le bandeau de Saisie', () => {
   test('tant que le questionnaire n’est pas terminé : « Ton questionnaire n’est pas terminé. » et « Le terminer », sans « Abandonner »', () => {
-    const b = bac();
+    const b = bac({ profil: { id: 'u1', questionnaire_fait_le: null } });   // un compte d'avant l'inscription en blocs
     b.appel('rendreBandeauQuestionnaire()');
     const v = b.journal.bandeaux[0];
     expect(v.quoi).toBe('Ton questionnaire n’est pas terminé.');
@@ -523,8 +530,8 @@ describe('60-2a — le bandeau de Saisie', () => {
     cas.forEach((b) => { b.appel('rendreBandeauQuestionnaire()'); expect(b.journal.bandeaux).toEqual([null]); });
   });
 
-  test('le bandeau « Le terminer » rouvre le questionnaire même quand la clé « déjà vu ici » est posée', () => {
-    const b = bac();
+  test('le bandeau « Le terminer » rouvre le questionnaire après « Plus tard »', () => {
+    const b = bac({ profil: { id: 'u1', questionnaire_fait_le: null } });   // un compte d'avant l'inscription en blocs
     b.appel('ouvrirQuestionnaire()');
     b.appel('plusTardQuestionnaire()');
     b.appel('rendreBandeauQuestionnaire()');
@@ -547,7 +554,7 @@ describe('60-2a — la décision se reprend quand la ligne de profil ARRIVE', ()
       rendreCarteCycles: () => {}, jeuSuitLeProfil: () => {}, parcoursSuitLeProfil: () => {}, accueilSuitLeProfil: () => {}, niveauSuitLeProfil: () => {},
       sauverProfilLocal: () => Promise.resolve(), ecranCourant: 'semaine', rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {},
       envoyerProfil: () => Promise.resolve(),
-      ouvrirQuestionnaireSiDu: () => { ouvertures.push(ctx.profil); return false; },
+      ouvrirQuestionnaireSiDu: () => { ouvertures.push(ctx.profil); return false; }, refermerLInscriptionFinie: () => {}, Questionnaire,
       // 60-3b — la création de la ligne lit les données du compte (`metadonneesDuCompte`) ; « pris entre-temps » est retenu en local.
       racine: { localStorage: { getItem: () => null, setItem: () => {} } }, CLE_PSEUDO_PRIS: 'th-v2-pseudo-pris-'
     };
@@ -568,6 +575,7 @@ describe('60-2a — la décision se reprend quand la ligne de profil ARRIVE', ()
     await vm.runInContext('chargerProfil()', ctx);
     expect(ouvertures).toHaveLength(1);
     expect(ouvertures[0].questionnaire_fait_le).toBeNull();
+    expect(ouvertures[0].cartes_semaine).toEqual({ inscription: { ou: 'essentiel' } });   // sans la marque, l'essentiel ne s'ouvrirait jamais
   });
 
   test('⚠️ DISCRIMINANT — un geste posé PENDANT la lecture est plus récent qu’elle : la ligne lue ne le remplace pas', async () => {
@@ -604,7 +612,7 @@ describe('60-2a — l’envoi du profil : UN SEUL À LA FOIS, et une réponse n�
         attentes.push(() => ok(Object.assign({ id }, champs)));
       }) },
       sauverProfilLocal: () => Promise.resolve(), rendreProfilEcran: () => {}, objectifsSuiventLeProfil: () => {}, envoiProfil: null, versionProfil: 0, ligneACreer: false,
-      rendreBandeauQuestionnaire: () => {}, ouvrirQuestionnaireSiDu: () => false
+      rendreBandeauQuestionnaire: () => {}, ouvrirQuestionnaireSiDu: () => false, Questionnaire
     };
     vm.createContext(ctx);
     ['idDeSession', 'identifiantDuProfil', 'poserProfil', 'envoyerProfil', 'envoyerProfilMaintenant']
@@ -667,10 +675,6 @@ describe('60-2a — le routage d’entrée et la vue', () => {
     expect(entree).toMatch(/if \((ecranTenu\(\)\) return;\s*|!ecranTenu\(\)\) )rendreRoute/);
     expect(extraire('reentrer')).toMatch(/if \((ecranTenu\(\)\) return;\s*|!ecranTenu\(\)\) )rendreRoute/);
     expect(extraire('ecranTenu')).toMatch(/!vues\.questionnaire\.hidden/);
-  });
-
-  test('« Quitter » efface la clé « déjà vu ici » (le préfixe `th-v2`), un retour de connexion le remontre une fois', () => {
-    expect(APP).toMatch(/CLE_QUESTIONNAIRE_VU = 'th-v2-questionnaire-vu-'/);
   });
 
   test('⚠️ DISCRIMINANT — `montrer` : un AUTRE écran posé par-dessus ferme le questionnaire (l’état suit sa vue) ; le sien ne le ferme pas', () => {
@@ -942,55 +946,130 @@ describe('60-3 — l’écran 8, seulement sans routine, et la feuille après «
 
 
 // ═══ Lot 5 (26/11/2026) — le parcours court à l'ouverture automatique ; « Terminer » reprend au premier écran sans réponse ═══
-describe('lot 5 — parcours court (n° 1) et reprise (n° 3)', () => {
-  test('l’ouverture de lui-même est le parcours court : 5 écrans, sans « Bienvenue » ; la date de naissance, seule, est dedans', async () => {
-    const b = bac({ routines: [], seances: [] });
-    b.appel('ouvrirQuestionnaireSiDu()');
-    expect(b.ctx.questionnaire.court).toBe(true);
-    const cont = () => b.actions().surContinuer();
-    const choix = (c, v) => b.actions().surChoix(c, v);
-    expect(b.vueCourante().progression).toEqual({ rang: 0, total: 5, pourcent: 0 });
-    choix('depuis', 'commence'); cont();
+describe('25/12/2026 — l’inscription en trois blocs, jouée', () => {
+  const neuf = (o) => { const b = bac(Object.assign({ routines: [], seances: [] }, o)); b.appel('ouvrirQuestionnaireSiDu()'); return b; };
+  const choix = (b, c, v) => b.actions().surChoix(c, v);
+  const cont = (b) => b.actions().surContinuer();
+  const marque = (b) => b.ctx.profil.cartes_semaine.inscription.ou;
+  const essentiel = (b, depuis) => {
+    choix(b, 'objectif', 'muscle'); cont(b);
+    choix(b, 'sexe', 'femme'); b.actions().surSaisie('naissance', '1990-05-12'); cont(b);
+    choix(b, 'depuis', depuis || 'commence'); cont(b);
+  };
+
+  test('⚠️ l’essentiel ne se passe pas : ni « Plus tard », ni « Continuer » sans réponse, et le retour du téléphone n’en sort pas', () => {
+    const b = neuf();
+    expect(b.vueCourante()).toMatchObject({ sansPlusTard: true, retour: false, bouton: { actif: false } });
+    b.actions().surContinuer(); b.ctx.gardeQuestionnaire().afficher();
+    expect([b.ecran(), b.journal.profil, b.journal.accueil]).toEqual(['but', [], undefined]);
+    choix(b, 'objectif', 'force'); cont(b);
     expect(b.ecran()).toBe('toi');
-    expect(b.vueCourante().blocs.filter((x) => x.type === 'champs')[0].champs.map((c) => c.cle)).toEqual(['naissance']);
-    b.actions().surSaisie('naissance', '1990-05-12'); cont();
-    expect(b.journal.profil.pop()).toEqual({ date_naissance: '1990-05-12' });   // ni sexe, ni taille ; aucune pesée
-    expect(b.journal.pesees).toEqual([]);
+    expect(b.vueCourante().retour).toBe(true);
+    b.ctx.gardeQuestionnaire().afficher();                                         // le retour du téléphone = « Retour »
     expect(b.ecran()).toBe('but');
-    expect(b.vueCourante().bouton.actif).toBe(true);                             // l'objectif est facultatif
-    cont();                                                                      // sans objectif : rien d'écrit
-    expect(b.ecran()).toBe('salle'); cont();                                     // 14/12/2026 : l'objectif se demande AVANT la salle
-    expect(b.ecran()).toBe('programme');
-    expect(b.vueCourante().bouton).toEqual({ libelle: 'Commencer', actif: false });
-    choix('programme', 'construis');
-    expect(b.vueCourante().bouton.actif).toBe(false);                            // les jours manquent
-    choix('seances', 4);
-    expect(b.vueCourante().bouton.actif).toBe(false);                            // 01/12/2026 : la durée manque aussi
-    choix('duree', 60);
-    expect(b.vueCourante().bouton.actif).toBe(true);
+  });
+
+  test('un débutant : cinq écrans, chaque écran écrit ses réponses, puis « Ton programme est prêt » et l’aperçu', async () => {
+    const b = neuf();
+    essentiel(b);
+    expect(b.journal.profil[0]).toMatchObject({ objectif: 'muscle' });
+    expect(b.journal.profil[1]).toEqual({ sexe: 'femme', date_naissance: '1990-05-12' });
+    expect(b.journal.profil[2]).toEqual({ anciennete: 'moins_1_an', historique_declare: 'debutant', cartes_semaine: { inscription: { ou: 'programme' } } });
+    expect(b.ecran()).toBe('salle');
+    choix(b, 'materiel', 'maison_minimal'); cont(b);
+    expect(b.ctx.profil.programme_choix).toBeUndefined();                          // fermée ici : rien ne dit qu'un programme est choisi
+    choix(b, 'seances', 3);
+    expect(b.vueCourante().bouton.actif).toBe(false);
+    choix(b, 'duree', 60); cont(b);
+    expect(b.journal.profil.pop()).toEqual({ seances_par_semaine: 3, duree_seance_min: 60, temps_reponse: 'max', programme_choix: 'construis' });
+    expect(b.vueCourante()).toMatchObject({ id: 'pret', bouton: { libelle: 'Voir ton programme', actif: true } });
+    await cont(b);
+    expect([b.ctx.questionnaire, b.journal.apercu]).toEqual([null, 1]);
+  });
+
+  test('« Passer cette partie » : l’accueil, rien d’écrit, et la carte propose de le construire ; elle rouvre le bloc, « Retour » ramène à l’accueil', () => {
+    const b = neuf();
+    essentiel(b, '1_a_3_ans');
     const avant = b.journal.profil.length;
-    await cont();
-    expect(b.journal.profil.slice(avant)).toEqual([{ programme_choix: 'construis', seances_par_semaine: 4, duree_seance_min: 60, temps_reponse: 'max' }]);
-    expect(b.ctx.questionnaire).toBeNull();                                      // fini : pas de récapitulatif
+    b.actions().surGeste('passer');
+    expect([b.ctx.questionnaire, b.journal.accueil, b.journal.profil.length]).toEqual([null, 1, avant]);
+    expect(b.appel('programmeDeLInscriptionAProposer()')).toBe('construire');
+    expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(false);
+    b.appel('ouvrirLeProgrammeDeLInscription()');
+    expect([b.ecran(), b.vueCourante().retour]).toEqual(['salle', false]);
+    b.ctx.gardeQuestionnaire().afficher();
+    expect([b.ctx.questionnaire, b.journal.accueil]).toEqual([null, 2]);
+    // « Construis-moi un programme » (Programme) pose les mêmes questions ; le retour y ramène.
+    b.ctx.ecranCourant = 'saisie';
+    b.appel('refaireMonProgramme()');
+    expect([b.ecran(), b.ctx.questionnaire.refaire]).toEqual(['salle', false]);
+    b.ctx.gardeQuestionnaire().afficher();
     expect(b.journal.saisie).toBe(1);
-    expect(b.journal.apercu).toBe(1);                                            // l'aperçu du programme construit arrive
-    expect(b.journal.profil.some((c) => 'questionnaire_fait_le' in c)).toBe(false);   // Q1 : le bandeau et la ligne du Profil restent
-    expect(b.journal.profil.some((c) => 'phase' in c || 'rythme_progression' in c || 'intention' in c)).toBe(false);
   });
 
-  test('avec un historique : « Ce que je sais » à la place de la salle ; « Plus tard » ne perd rien', () => {
-    const b = bac({ routines: [] });
-    b.appel('ouvrirQuestionnaireSiDu()');
-    b.actions().surChoix('depuis', '1_a_3_ans'); b.actions().surChoix('notees', 'non'); b.actions().surContinuer();
+  test('« Juste un carnet » : deux écrans, le coach se tait, aucun programme proposé', () => {
+    const b = neuf();
+    b.actions().surGeste('carnet');
+    expect(b.journal.profil.pop()).toEqual({ intention: 'entretien' });
+    choix(b, 'sexe', 'non_precise'); choix(b, 'sansDate', true);
+    expect(b.vueCourante().bouton).toEqual({ libelle: 'Commencer', actif: true });
+    cont(b);
+    expect([b.ctx.questionnaire, b.journal.accueil, marque(b)]).toEqual([null, 1, 'carnet']);
+    expect(b.ctx.profil.cartes_semaine).toMatchObject({ 'question:sexe': { vu: MAINTENANT_FIGE }, 'question:naissance': { vu: MAINTENANT_FIGE } });
+    expect(b.appel('programmeDeLInscriptionAProposer()')).toBeNull();
+    // Le coach allumé plus tard : l'inscription se rouvre sur ce qu'elle n'a jamais demandé, sans redemander les refus.
+    b.ctx.profil = Object.assign({}, b.ctx.profil, { intention: 'progresser', cartes_semaine: Questionnaire.cartesApresLeCarnet(b.ctx.profil, 'progresser') });
+    expect(b.appel('ouvrirQuestionnaireSiDu()')).toBe(true);
+    expect(b.ecran()).toBe('but');
+    choix(b, 'objectif', 'force'); cont(b); cont(b);
+    expect(b.ecran()).toBe('anciennete');
+  });
+
+  test('l’import : l’essentiel est écrit avant ; annulé, on continue sans ; avec des séances, « Ce que je sais » et le chemin', () => {
+    const b = neuf();
+    choix(b, 'objectif', 'force'); cont(b);
+    choix(b, 'sexe', 'homme'); choix(b, 'sansDate', true); cont(b);
+    choix(b, 'depuis', '3_a_5_ans'); choix(b, 'importer', true); cont(b);
+    expect([b.journal.imports, marque(b), b.ctx.profil.historique_declare]).toEqual([1, 'programme', 'import']);
+    const reponses = b.ctx.importDuQuestionnaire;
+    b.appel('fermerQuestionnaire()');                                              // `montrer` le ferme quand l'import s'affiche
+    b.appel('reprendreLeQuestionnaire()');
+    expect(b.ecran()).toBe('salle');
+    b.appel('fermerQuestionnaire()');
+    b.ctx.importDuQuestionnaire = reponses; b.ctx.local.seances = [{ id: 's1' }];
+    b.appel('reprendreLeQuestionnaire()');
     expect(b.ecran()).toBe('sait');
-    b.actions().surContinuer();
-    expect(b.ecran()).toBe('toi');
-    b.actions().surContinuer();
-    expect(b.ecran()).toBe('but');                                               // jamais la salle
-    b.actions().surPlusTard();
-    expect(b.ctx.questionnaire).toBeNull();
+    cont(b); choix(b, 'programme', 'deduit'); cont(b);
+    choix(b, 'materiel', 'salle_complete');
+    expect(b.vueCourante().bouton.libelle).toBe('Commencer');
+    cont(b);
+    expect(b.ctx.profil.programme_choix).toBe('deduit');
   });
 
+  test('un autre téléphone a déjà répondu : l’inscription ouverte sur le cache se referme, sauf si la personne y a touché', () => {
+    [[false, null], [true, 'but']].forEach(([touche, attendu]) => {
+      const b = neuf();
+      if (touche) choix(b, 'objectif', 'force');
+      b.ctx.profil = { id: 'u1', cartes_semaine: { inscription: { ou: 'programme' } } };
+      b.appel('refermerLInscriptionFinie()');
+      expect(b.ecran()).toBe(attendu);
+    });
+  });
+
+  test('la date se tape : « Continuer » suit sans redessiner ; « Ne pas la donner » efface ce qui était tapé', () => {
+    const b = neuf();
+    choix(b, 'objectif', 'force'); cont(b); choix(b, 'sexe', 'homme');
+    const n = b.journal.rendus.length;
+    expect(b.actions().surSaisie('naissance', '19-05-12')).toBeNull();
+    expect(b.journal.allume).toBe(false);
+    b.actions().surSaisie('naissance', '1990-05-12');
+    expect([b.journal.allume, b.journal.rendus.length]).toEqual([true, n]);
+    choix(b, 'sansDate', true); choix(b, 'sansDate', true);
+    expect(b.vueCourante().blocs.filter((x) => x.type === 'date')[0].valeur).toBe('');
+  });
+});
+
+describe('lot 5 — la reprise (n° 3)', () => {
   test('« Le terminer » après le parcours court : liste complète, reprise au premier écran sans réponse, les répondus ne se remontrent pas', () => {
     const b = bac({ routines: [], seances: [],
       profil: { id: 'u1', questionnaire_fait_le: null, historique_declare: 'debutant', anciennete: 'moins_1_an', date_naissance: '1990-01-01',

@@ -246,10 +246,13 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
       userId: () => 'u1', generationValide: () => true, identifiantDuProfil: async () => 'u1', sauverProfilLocal: async () => {},
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, jeuSuitLeProfil: rien,
       parcoursSuitLeProfil: rien, niveauSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, objectifsSuiventLeProfil: rien,
-      rendreCoachDeLAccueil: rien, routineDeLaQuestion: () => null, majAFaireDeProgramme: rien, rendreBoutonParler: () => { boutons += 1; }
+      rendreCoachDeLAccueil: rien, routineDeLaQuestion: () => null, majAFaireDeProgramme: rien, rendreBoutonParler: () => { boutons += 1; },
+      programmeMuet: false, programmes: 0, rendreSaisie() { ctx.programmes += 1; }
     };
     vm.createContext(ctx);
     ['dossiersDeProgramme', 'dossiersOrdonnes', 'laSeanceDAujourdhui', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    // 25/12/2026 — l'inscription en trois blocs : chargerProfil referme celle qu'un autre téléphone a finie.
+    Object.assign(ctx, { Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: rien });
     ctx.rendreProchaineSeance = () => { const s = ctx.laSeanceDAujourdhui(); peints.push(s ? s.routine.nom : null); };
     ctx.rendreProchaineSeance();
     await ctx.chargerProfil();
@@ -259,6 +262,11 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
     expect(peints.length).toBe(2);
     // M21 — « Parler au coach » suit la ligne de profil sur les deux écrans où il vit.
     expect(boutons).toBe(2);
+    // 25/12/2026 — Programme ne se redessine que si « Juste un carnet » a changé depuis son dernier affichage.
+    expect(ctx.programmes).toBe(0);
+    ctx.programmeMuet = true;
+    await ctx.chargerProfil();
+    expect(ctx.programmes).toBe(1);
   });
 
   test('un dossier construit sans routine n\'est pas un « programme en cours » de la bibliothèque : deux notions, deux noms', () => {

@@ -1331,6 +1331,8 @@
   function tesDernieresSeances(n, chiffre) {
     return Number(n) >= 2 ? 'tes ' + (chiffre === undefined || chiffre === null ? n : chiffre) + ' derni\u00e8res s\u00e9ances' : 'ta derni\u00e8re s\u00e9ance';
   }
+  // « 3 de tes 5 dernières séances » : des séances qui ne se suivent pas ne sont pas « tes 3 dernières ». Les deux nombres déjà écrits.
+  function tantDeTesSeances(n, sur) { return n + ' de tes ' + sur + ' derni\u00e8res s\u00e9ances'; }
   function repsTexte(n) { return nombreGroupe(nombreTexte(n, 0)) + ' ' + uniteReps(n); }
 
   function aValeur(v) { return v !== null && v !== undefined && v !== ''; }
@@ -4112,6 +4114,7 @@
     if (!force || force.mode !== 'projection' || (o && o.corps)) return null;
     var parSeance = {};
     (series || []).forEach(function (x) {
+      if (x._allegee) return;   // 25/12/2026 — une séance de décharge n'est pas « ce que tu fais d'ordinaire » (`allegee`, posée par l'app sur la séance)
       var q = eligibilite1RM(x, o && o.exo);
       if (q.mode !== 'projection') return;
       var cle = String(x._debut);
@@ -4132,7 +4135,7 @@
     var o = options || {};
     var series = [];
     seancesDuPerimetre(seances, aDate, o, ancre).forEach(function (h) {
-      (h.series || []).forEach(function (x) { series.push(Object.assign({}, x, { _debut: h.debut })); });
+      (h.series || []).forEach(function (x) { series.push(Object.assign({}, x, { _debut: h.debut, _allegee: h.allegee === true })); });
     });
     var table = tableCumulee(series, function (x) { return x._debut; }, { corps: o.corps });
     // §9.51 — UNE éligibilité (`eligibilite1RM`), DEUX champs : `unRM` (la meilleure PROJECTION de 3 à 10 reps, ou le max mesuré
@@ -5172,6 +5175,7 @@
     pluriel: pluriel,
     avancementDeSeance: avancementDeSeance,
     tesDernieresSeances: tesDernieresSeances,
+    tantDeTesSeances: tantDeTesSeances,
     repsTexte: repsTexte,
     estExerciceSortie: estExerciceSortie,
     memeBloc: memeBloc,

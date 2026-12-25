@@ -218,8 +218,9 @@ const vivants = (p) => p.evaluate(() => window.__gl.crees - window.__gl.perdus);
         await ouvrirFiche(p, port, slug);
         await p.waitForSelector('.exo-mouvement canvas.thm-canevas', { timeout: 90000 });
         // Le canevas précède le diagnostic : l'attendre, sinon `mains` manque au premier dessin.
-        await p.waitForFunction(() => { const d = THMouvement.etat().diagnostic; return !!(d && d.mains && d.colores); }, null, { timeout: 90000 });
-        return diag();
+        // Lu au même instant que l'attente : la fiche peut se redessiner juste après (la synchronisation finit), et la vue se remonte.
+        const pret = await p.waitForFunction(() => { const d = THMouvement.etat().diagnostic; return d && d.mains && d.colores ? d : null; }, null, { timeout: 90000 });
+        return pret.jsonValue();
       };
       let d = await monte('pull_over');
       const bt = await p.evaluate(() => [...document.querySelectorAll('.exo-mouvement button')].map((b) => b.textContent).join('|'));

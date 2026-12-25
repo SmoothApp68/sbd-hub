@@ -265,6 +265,7 @@ describe('Progression est un sommaire, et ses blocs ont leur propre chemin', () 
   test('/progression/volume et /progression/poids ouvrent leur vue', () => {
     expect(R.analyser('/progression/volume')).toEqual({ vue: R.VOLUME, params: {} });
     expect(R.analyser('/progression/poids')).toEqual({ vue: R.POIDS, params: {} });
+    expect(R.analyser('/progression/bilans')).toEqual({ vue: R.BILANS, params: {} });
   });
 
   test('un sous-chemin inconnu retombe sur le SOMMAIRE, pas sur la racine', () => {
@@ -275,8 +276,8 @@ describe('Progression est un sommaire, et ses blocs ont leur propre chemin', () 
     expect(r.vue).not.toBe(R.RACINE);
   });
 
-  test('l’aller-retour construire/analyser est idempotent sur les deux vues', () => {
-    [R.VOLUME, R.POIDS].forEach((v) => {
+  test('l’aller-retour construire/analyser est idempotent sur les trois vues', () => {
+    [R.VOLUME, R.POIDS, R.BILANS].forEach((v) => {
       const chemin = R.construire(v, {});
       expect(chemin).toBe('/progression/' + v);
       expect(R.analyser(chemin).vue).toBe(v);

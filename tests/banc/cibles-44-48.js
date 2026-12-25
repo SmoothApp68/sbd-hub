@@ -87,9 +87,9 @@ const PROFIL = { id: U, username: 'cibles', onboarding_completed: true, intentio
 
 // `decor` (facultatif) : `exercices` (des fiches de plus au catalogue), `lignes` (des exercices de plus dans la routine et l'historique), `profilTenu` (le profil garde ses
 // écritures et se rend en entier, comme la vraie base : sans cela une réponse écrite dans `cartes_semaine` est perdue à la lecture suivante), `profil` (des champs de
-// plus sur la ligne du profil ; `routine` remplace les exercices de « Haut A », `seances` le nombre de séances passées (0 : une vraie première séance) ; une fonction reçoit l'instant de la dernière séance de l'historique), `retours` (des séances après elle, `retoursDe`).
+// plus sur la ligne du profil ; `routine` remplace les exercices de « Haut A », `seances` le nombre de séances passées (0 : une vraie première séance) ; une fonction reçoit l'instant de la dernière séance de l'historique), `catalogue` (à la place du petit catalogue), `sansRoutine`, `retours` (des séances après elle, `retoursDe`).
 function fauxSupabase(decor) {
-  const D = decor || {}, lignesDuDecor = (D.routine || HAUT_A).concat(D.lignes || []), catalogue = CATALOGUE.concat(D.exercices || []), routines = routinesDe(lignesDuDecor);
+  const D = decor || {}, lignesDuDecor = (D.routine || HAUT_A).concat(D.lignes || []), catalogue = D.catalogue || CATALOGUE.concat(D.exercices || []), routines = D.sansRoutine ? [] : routinesDe(lignesDuDecor);
   const h = historique(D.seances === undefined ? 10 : D.seances, lignesDuDecor), r = retoursDe(D.retours, lignesDuDecor, h.fin);
   const base = { sessions: h.seances.concat(r.seances), sets: h.series.concat(r.series), blocs: [], predictions: [],
     profiles: [Object.assign({}, PROFIL, typeof D.profil === 'function' ? D.profil(h.fin) : D.profil || {})] };

@@ -520,7 +520,7 @@ describe('l’en-tête dit la consigne (ECRAN-SAISIE §3.1)', () => {
   }
   const textes = (cible, sel) => [...cible.querySelectorAll(sel)].map((e) => e.textContent);
   const LIB = { jaune: ['125' + NB + 'kg' + NB + '×' + NB + '5', 'puis 130' + NB + 'kg' + NB + '×' + NB + '4 sur la dernière série'],
-                gris: 'Ton test à 130' + NB + 'kg, le 13' + NB + 'sept., est au bas de ta zone' + NB + ': on le garde sur la dernière série.' };
+                gris: 'Ton test à 130' + NB + 'kg, le 13' + NB + 'sept., est au bas de ta zone' + NB + ': on le garde.' };
 
   test('les lignes jaunes puis la phrase grise, entre la mesure et les réglages', () => {
     const cible = rendre(ouverte(T(3)), () => LIB);
@@ -746,7 +746,7 @@ describe('un cas réel — le couché, du bout en bout', () => {
       ligne: { charge: 125, vise: 5 }, haut: { charge: 130, vise: 4, k: 1 } });
     expect(c.libelles.jaune).toEqual(['125' + NB + 'kg' + NB + '×' + NB + '5', 'puis 130' + NB + 'kg' + NB + '×' + NB + '4 sur la dernière série']);
     expect(c.libelles.gris).toBe('Ton test à 130' + NB + 'kg, le 13' + NB + 'sept., est au bas de ta zone' + NB +
-      ': on le garde sur la dernière série.');
+      ': on le garde.');
 
     // La séance ouverte reproduit la structure : quatre chauffes, trois travail.
     const s = ouverte(W(4).concat(T(3)));

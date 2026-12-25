@@ -1402,7 +1402,7 @@ const NOTIONS = [
       'd’une séance par la même fonction, au même mémo.' },
   { notion: 'les records d’un mois (dans l’ordre des séances)', pr: '58-U1',
     module: 'faits.js', fonction: 'recordsDuMois', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['rendreProgression', 'vueDuBilan', 'rendreRecordsDuMois'] },
+    parAilleurs: { 'app.js': ['rendreBilans', 'vueDuBilan', 'rendreRecordsDuMois'] },
     raison: 'MOTEUR §9.23 : le bloc Records, le bilan du mois et la liste des records du mois disent ' +
       'le même compte — le jeu les lira là aussi.' },
   { notion: 'le dernier record (la dernière série médaillée)', pr: '58-U1',
@@ -1784,7 +1784,7 @@ const NOTIONS = [
       'civil de leur séance ; une seule assemblée, celle que le parcours mémorisé lit.' },
   { notion: '« Ton parcours », mémorisé (le bloc du sommaire et la page)', pr: '75-U1',
     module: 'faits.js', fonction: 'parcoursDe', lecteurs: ['app.js'],
-    parAilleurs: { 'app.js': ['rendreProgression', 'rendreParcours'] },
+    parAilleurs: { 'app.js': ['rendreBilans', 'rendreParcours'] },
     raison: 'ECRAN-SAISIE §7 bis.14 ter (75) : le bloc et la page lisent le même parcours, recalculé seulement quand le ' +
       'corpus, le jour, les priorités, le sexe ou le catalogue changent ; l’écran ne le calcule pas.' },
   // ── 95 — LES BILANS DE PÉRIODE (BILANS-V1, « Ton année ») : un moteur pur, assemblé par les faits, lu par l'écran ──
@@ -2003,7 +2003,7 @@ const NOTIONS = [
     raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
       'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js'],
+    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js'],
     raison: 'un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
@@ -2506,8 +2506,8 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'enDuree', lecteurs: ['faits.js'],
     raison: 'la mesure du temps par série écarte les exercices que `dureeExercice` compte déjà par leur durée : la même question, la même réponse.' },
   { notion: 'un jour dans une période allégée (bornes comprises)', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'dansPeriodes', lecteurs: ['faits.js', 'equilibres.js'],
-    raison: 'equilibres.js en portait une copie (`dansUnePeriode`), retirée le 23/12/2026.' },
+    module: 'moteur.js', fonction: 'dansPeriodes', lecteurs: ['faits.js', 'equilibres.js', 'courbe.js'],
+    raison: 'equilibres.js en portait une copie (`dansUnePeriode`), retirée le 23/12/2026. courbe.js (25/12/2026) : le trajet ne commence ni ne finit sur une décharge.' },
   { notion: 'une coupe jugée sur la semaine (le programme qu’on construit, la séance du jour)', pr: 'correctif 23/12/2026',
     module: 'construction-par-cibles.js', fonction: 'gardienDeLaSemaine', lecteurs: ['construction.js', 'app.js'],
     parAilleurs: { 'construction.js': ['raccourcirLeProgramme'], 'app.js': ['optionsDeLaCoupe'] },
@@ -4730,5 +4730,21 @@ describe('I251 — « Au max » n’existe plus dans v2/js', () => {
     const html = fs.readFileSync(path.join(__dirname, '../../v2/index.html'), 'utf8');
     if (/\bau max\b/i.test(html)) trouves.push('index.html');
     expect(trouves).toEqual([]);
+  });
+});
+
+// 25/12/2026 (R109-1) — deux branches avaient déclaré la même fonction dans `app.js` : git les garde toutes les deux, et la seconde remplace la première sans un mot.
+describe('un nom de fonction ne se déclare qu’une fois par fichier', () => {
+  test('au premier niveau de chaque fichier de v2/js', () => {
+    const dossier = path.join(__dirname, '../../v2/js'), doubles = [];
+    fs.readdirSync(dossier).filter((f) => /\.js$/.test(f)).forEach((f) => {
+      const vus = new Set();
+      (fs.readFileSync(path.join(dossier, f), 'utf8').match(/^(?: {2})?(?:async )?function \w+/gm) || []).forEach((l) => {
+        const nom = l.replace(/(?:async )?function /, '');   // le retrait compte : une fonction locale n'est pas un doublon
+        if (vus.has(nom)) doubles.push(f + ' : ' + nom);
+        vus.add(nom);
+      });
+    });
+    expect(doubles).toEqual([]);
   });
 });

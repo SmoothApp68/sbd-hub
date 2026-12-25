@@ -92,8 +92,8 @@ describe('bancs.yml', () => {
   test('les bancs courts n\'écartent que npm test (job unit) et la séance (jobs « séance »)', () => {
     const courts = JSON.stringify(y.jobs['bancs-courts'].steps);
     expect(courts).toContain('tout.js --sans-npm-test --sans-seance --bilan');
-    // Deux machines, rien de perdu : le bilan de l'année sur l'une, tous les autres sur l'autre.
-    expect(y.jobs['bancs-courts'].strategy.matrix.lot).toEqual(['autres', 'bilan']);
+    // Trois machines, rien de perdu : le bilan de l'année, le film de l'année, tous les autres.
+    expect(y.jobs['bancs-courts'].strategy.matrix.lot).toEqual(['autres', 'bilan', 'film']);
     expect(y.jobs['bancs-courts'].env.LOT).toBe('${{ matrix.lot }}');
     expect(courts).toContain('npx jest tests/unit/v2-vivant-progression-mise-en-page.test.js');
   });
@@ -232,6 +232,8 @@ describe('une seule préparation des bancs', () => {
   test('la PR et la nuit passent par la même action, qui garde « aucun secret »', () => {
     const a = charger('.github/actions/preparer-banc/action.yml');
     expect(JSON.stringify(a.runs.steps)).toMatch(/SUPABASE/);
+    // Le disque a fini d'écrire l'installation avant le premier banc : c'est le DERNIER geste de la préparation (25/12/2026).
+    expect(a.runs.steps[a.runs.steps.length - 1].run).toMatch(/\bsync\b/);
     const usages = [y => y.jobs['bancs-courts'], y => y.jobs.seance].map((f) => f(charger('.github/workflows/bancs.yml')))
       .concat(Object.values(charger('.github/workflows/bancs-nuit.yml').jobs));
     usages.forEach((j) => expect(j.steps.some((s) => s.uses === './.github/actions/preparer-banc')).toBe(true));
@@ -239,7 +241,7 @@ describe('une seule préparation des bancs', () => {
 });
 
 describe('un banc qui date ses séances passe par horloge.js', () => {
-  test.each(['tete-3plus1.js', 'cibles-44-48.js', 'pouls.js'])('%s', (f) => {
+  test.each(['tete-3plus1.js', 'cibles-44-48.js', 'pouls.js', 'inscription-ecran.js'])('%s', (f) => {
     const s = lire('tests/banc/' + f);
     expect(s).toMatch(/tests\/banc\/horloge\.js/);
     expect(s).toMatch(/Horloge\.scriptNavigateur\(Horloge\.DECALAGE\)/);
@@ -254,7 +256,38 @@ describe('un banc qui date ses séances passe par horloge.js', () => {
 });
 
 describe('un banc écrit est joué par tout.js', () => {
-  test.each(['feuilles-215.js', 'activites-225.js', 'pouls.js', 'partage.js', 'bilan-annee.js', 'film-annee.js', 'reprise-ecran.js'])('%s', (f) => {
+  test.each(['feuilles-215.js', 'activites-225.js', 'pouls.js', 'partage.js', 'bilan-annee.js', 'film-annee.js', 'reprise-ecran.js', 'inscription-ecran.js'])('%s', (f) => {
     expect(lire('tests/banc/tout.js')).toContain("'" + f + "'");
+  });
+});
+
+describe('un module absent au chargement (25/12/2026)', () => {
+  test('les annotations recopient les fichiers non reçus et l’écran au moment de l’exception, même loin du premier ❌', () => {
+    const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'annoter-'));
+    const resume = path.join(d, 'seance.txt'), journal = path.join(d, 'journal.txt');
+    fs.writeFileSync(resume, '══ TOUT ══\n   ❌ un contrôle\n');
+    const bruit = Array.from({ length: 80 }, (_, i) => '   ✅ contrôle ' + i);
+    fs.writeFileSync(journal, ['   · fichier non reçu : /js/moteur.js — net::ERR_ABORTED · echelle', '   · fichier refusé : /js/plan.js — 503 · echelle']
+      .concat(bruit, ['   ❌ [exception] echelle'], bruit, ['   · à l’écran au moment de l’exception : {"adresse":"/saisie"}'], bruit).join('\n'));
+    const sortie = require('child_process').execFileSync(process.execPath, [path.join(R, '.github/annoter.js'), 'Séance 1', resume, journal], { encoding: 'utf8' });
+    fs.rmSync(d, { recursive: true });
+    const lignes = sortie.split('\n').filter((x) => /^::notice/.test(x));
+    const rang = lignes.findIndex((x) => /fichiers et écran::/.test(x));
+    expect(rang).toBeGreaterThanOrEqual(0);
+    expect(rang).toBeLessThan(10);   // GitHub n'en garde que dix par pas
+    ['/js/moteur.js — net::ERR_ABORTED', '/js/plan.js — 503', '{"adresse":"/saisie"}'].forEach((x) => expect(lignes[rang]).toContain(x));
+  });
+  test('⚠️ au banc de séance, le vrai service worker s’installe mais ne sert aucun fichier', async () => {
+    const { creer, sansService } = require('../../v2-atelier/banc/serveur-pages.js');
+    expect(lire('tests/banc/seance-ecran.js')).toMatch(/= creer\(\{[^}]*transformer: \{ '\/service-worker\.js': sansService \}/);
+    const serveur = creer({ racine: path.join(R, 'v2'), transformer: { '/service-worker.js': sansService } });
+    await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
+    const prendre = async (f) => (await fetch('http://127.0.0.1:' + serveur.address().port + f)).text();
+    const sw = await prendre('/service-worker.js'), js = await prendre('/js/palier.js');
+    await new Promise((ok) => { serveur.close(ok); serveur.closeAllConnections(); });
+    expect(sw).not.toMatch(/addEventListener\('fetch'/);
+    ['install', 'activate', 'push'].forEach((e) => expect(sw).toContain("self.addEventListener('" + e + "'"));
+    expect(js).toBe(lire('v2/js/palier.js'));   // rien d'autre ne change
+    expect(() => sansService('// plus d’écouteur')).toThrow();
   });
 });

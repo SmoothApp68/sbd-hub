@@ -12,7 +12,7 @@ const MOTIF = /\b(?:[Uu]ne|[Dd]eux|[Tt]rois|\d+) reps? de plus\b|\b[Tt]u restes 
 // Les exceptions : une ligne qui porte le motif sans être le verbe de la consigne.
 const EXCEPTIONS = [
   { re: /Pourquoi pas une rep de plus/, raison: 'assistant.js : les puces fixes de l’assistant (relues en PR 4b, avec `verbe` dans le contexte)' },
-  { re: /une rep de plus à chaque séance/, raison: 'les états d’échelle `garde` (« on le garde sur la dernière série, une rep de plus à chaque séance ») : un test gardé, hors verbe de consigne' },
+  { re: /une rep de plus à chaque séance/, raison: 'les états d’échelle `garde` (« on le garde, une rep de plus à chaque séance ») : un test gardé, hors verbe de consigne' },
   { re: /Kotarsky 2018/, raison: 'une source citée (la progression au poids du corps), pas une phrase du coach' },
   { re: /si tu restes à/, raison: 'la carte « plus léger que prévu » de la réaction en séance (MOTEUR §9.39, I115 à I122)' },
   { re: /te les compte : tu restes à/, raison: 'le détail du dépassement (MOTEUR §9.x, I71) : une carte, pas la consigne' },

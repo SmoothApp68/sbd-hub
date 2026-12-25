@@ -18,7 +18,7 @@ test('⚠️ un débutant, en salle, sans aucune séance : le lien ; dès qu’u
 });
 test('la feuille : la durée de la carte, le sac, l’arrivée, chaque exercice avec son image', () => {
   const p = F.premiereSeance(o());
-  expect(p.duree).toBe('Environ 45 min (estimation), sans compter le vestiaire.');
+  expect(p.duree).toBe('Environ 45 min (estimation), sans compter le vestiaire ni la marche.');
   expect(F.premiereSeance(o({ duree: null })).duree).toBeNull();
   expect(p.blocs.map((b) => b.titre)).toEqual(['Dans ton sac', 'En arrivant']);
   expect(p.exercices.map((e) => e.slug)).toEqual(EX.map((e) => e.slug));
@@ -31,12 +31,12 @@ test('s’arrêter après quatre exercices ne se dit que s’il y en a plus de q
 });
 test('⚠️ tout exercice de la première séance d’un débutant en salle a sa ligne et son image (sauf deux tenues sans image : la ligne se lit seule), quel que soit son but', () => {
   const sans = new Set(), sansImage = new Set();
-  ['muscle', 'force', 'les_deux', 'forme', 'calisthenie'].forEach((objectif) => [1, 2, 3, 4, 5].forEach((jours) => [false, true].forEach((plus65) => {
-    G.generer(cat, { objectif, famille: true, jours, anciennete: 'moins_1_an', materiel: 'salle_complete', plus65, debutant: true })[0].exercices.forEach((x) => {
+  ['muscle', 'force', 'les_deux', 'forme', 'calisthenie'].forEach((objectif) => [1, 2, 3, 4, 5].forEach((jours) => [false, true].forEach((plus65) => ['salle_complete', 'salle_basique'].forEach((materiel) => {
+    G.generer(cat, { objectif, famille: true, jours, anciennete: 'moins_1_an', materiel, plus65, debutant: true })[0].exercices.forEach((x) => {
       if (!F.GESTES[x.exercise_slug]) sans.add(x.exercise_slug);
       if (!fs.existsSync(path.join(__dirname, '../../v2', F.imageDe(x.exercise_slug)))) sansImage.add(x.exercise_slug);
     });
-  })));
+  }))));
   expect([...sans]).toEqual([]);
   expect([...sansImage].sort()).toEqual(['equilibre_une_jambe', 'front_lever']);
   Object.keys(F.FICHES).forEach((slug) => expect([slug, typeof F.GESTES[slug]]).toEqual([slug, 'string']));

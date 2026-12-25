@@ -12,10 +12,10 @@ l'historique une fois celui-ci lu, une routine sur la carte. Il disparaît dès 
 
 ## Ce que dit la feuille
 
-La durée de la carte (la même, jamais un second calcul), « sans compter le vestiaire » ; le sac ; l'arrivée ; chaque exercice de la routine avec son image et une ligne ; la fin.
+La durée de la carte (la même, jamais un second calcul), « sans compter le vestiaire ni la marche » ; le sac ; l'arrivée ; chaque exercice de la routine avec son image et une ligne ; la fin.
 
 - La ligne dit ce que la personne va voir et faire, sans muscle, sans charge, sans promesse, sans masculin ni féminin. Un exercice sans ligne se montre par son nom et son image.
-- « Tu peux t'arrêter après quatre exercices » seulement s'il y en a plus de quatre ; sinon « avant la fin ». Quatre est une convention. Ce qui est fait est gardé dans tous les cas.
+- « Tu peux t'arrêter après quatre exercices » seulement s'il y en a plus de quatre ; sinon « avant la fin ». Quatre est une convention. La phrase nomme « Terminer » : « Abandonner » efface la séance.
 - Le sac, le vestiaire et les 5 minutes de marche sont une pratique de coachs. Aucune étude trouvée sur une app qui prépare la première séance : ne jamais les dire prouvés.
 - Ni nourriture, ni poids, ni douleur, ni peur nommée.
 

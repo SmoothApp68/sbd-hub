@@ -111,7 +111,7 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
     await page.locator('#feuille-contenu .premiere-exo').first().waitFor({ timeout: 5000 });
     await page.waitForFunction(() => Array.from(document.querySelectorAll('.premiere-exo img')).every((i) => i.complete && i.naturalWidth), null, { timeout: 10000 });
     const t = sain(await page.locator('#feuille-contenu').textContent());
-    verifier(/Ta première séance.*sans compter le vestiaire.*Dans ton sac.*En arrivant.*Tes exercices.*Presse à Cuisses.*Tu pousses un plateau.*ce que tu as fait est gardé/.test(t), nom + 'la feuille dit le sac, l’arrivée et chaque exercice, dans l’ordre', t);
+    verifier(/Ta première séance.*sans compter le vestiaire.*Dans ton sac.*En arrivant.*Tes exercices.*Presse à Cuisses.*tu pousses un plateau.*ce que tu as fait est gardé/.test(t), nom + 'la feuille dit le sac, l’arrivée et chaque exercice, dans l’ordre', t);
     if (CAPTURES) await page.screenshot({ path: path.join(CAPTURES, 'premiere-' + innerNom(nom) + '.png') });
     verifier(await page.evaluate(() => { const f = document.querySelector('#feuille-contenu'); return f.scrollWidth <= f.clientWidth && Array.from(document.querySelectorAll('#feuille-seance button')).filter((b) => b.textContent.trim() === 'Fermer').length === 1; }), nom + 'la feuille ne déborde pas, un seul « Fermer »');
     await page.locator('#feuille-seance button', { hasText: 'Fermer' }).click();

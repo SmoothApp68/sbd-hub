@@ -1,0 +1,32 @@
+[
+ {
+  "nom": "carnet-relecture-montree",
+  "fichier": "v2/js/app.js",
+  "ancien": "surRelire: programmeMuet ? null : ouvrirRelecture,",
+  "nouveau": "surRelire: ouvrirRelecture,",
+  "banc": "seance",
+  "sections": [
+   "saisie-avis"
+  ]
+ },
+ {
+  "nom": "carnet-le-coach-te-dit",
+  "fichier": "v2/js/app.js",
+  "ancien": "echellesSeules ? 'Tes échelles' : 'Le coach te dit'",
+  "nouveau": "'Le coach te dit'",
+  "banc": "seance",
+  "sections": [
+   "saisie-avis"
+  ]
+ },
+ {
+  "nom": "carnet-relecture-par-l-adresse",
+  "fichier": "v2/js/app.js",
+  "ancien": "if (!routinesDuDossier(d).length || Moteur.coachSeTait(profil && profil.intention)) {",
+  "nouveau": "if (!routinesDuDossier(d).length) {",
+  "banc": "seance",
+  "sections": [
+   "saisie-avis"
+  ]
+ }
+]

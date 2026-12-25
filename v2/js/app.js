@@ -2275,8 +2275,11 @@
   // 23/12/2026 (revue des écrans, F10) — l'accueil peint AVANT la ligne de profil (compte neuf, nouvel appareil) se repeint quand elle
   // arrive : sans elle, le programme construit était inconnu et la carte restait sur « Démarrer une séance » jusqu'au prochain passage.
   // M21 — « Parler au coach » aussi (S'entraîner et Programme) : caché sans la ligne, il manquait au tout premier lancement.
+  // 25/12/2026 — « Juste un carnet » appris de la ligne (nouvel appareil, choix fait ailleurs) : Programme retire ou remet ce que le coach y propose.
+  var programmeMuet = null;   // ce que Programme a lu à son dernier affichage
   function accueilSuitLeProfil() {
     rendreBoutonParler();
+    if (ecranCourant === 'saisie' && programmeMuet !== Moteur.coachSeTait(profil && profil.intention)) rendreSaisie();
     if (ecranCourant !== 'liste') return;
     rendreProchaineSeance();
     rendreCoachDeLAccueil();
@@ -17459,8 +17462,8 @@
       chargerRoutines().then(function () { if (!vues.relecture.hidden) rendreRelectureRoute(d); });
       return;
     }
-    // Un dossier sans routine active (un lien qui a vieilli) : la bibliothèque, à sa place.
-    if (!routinesDuDossier(d).length) {
+    // Un dossier sans routine active, ou « Juste un carnet » choisi depuis (un lien qui a vieilli) : la bibliothèque, à sa place.
+    if (!routinesDuDossier(d).length || Moteur.coachSeTait(profil && profil.intention)) {
       allerA(Routeur.SAISIE, {}, true);
       return rendreSaisie();
     }
@@ -17961,9 +17964,11 @@
     ligne.textContent = '';
     var tete = Rendu.el('span', 'avis-tete');
     if (neufs) tete.appendChild(Rendu.el('span', 'avis-point'));
-    tete.appendChild(Rendu.el('b', 'avis-nom', 'Le coach te dit'));
+    // 25/12/2026 — « Juste un carnet », et les échelles seules : la ligne porte LEUR nom (elles disent où tu en es, le coach se tait).
+    var echellesSeules = presents.length === 1 && presents[0].id === 'echelles' && Moteur.coachSeTait(profil && profil.intention);
+    tete.appendChild(Rendu.el('b', 'avis-nom', echellesSeules ? 'Tes échelles' : 'Le coach te dit'));
     ligne.appendChild(tete);
-    ligne.appendChild(Rendu.el('span', 'avis-titres', presents.map(function (a) { return a.titre; }).join(' \u00b7 ')));
+    ligne.appendChild(Rendu.el('span', 'avis-titres', echellesSeules ? '' : presents.map(function (a) { return a.titre; }).join(' \u00b7 ')));
     ligne.appendChild(Rendu.el('span', 'avis-n num', presents.length + (avisOuvert ? ' \u2304' : ' \u203a')));
   }
 
@@ -18343,6 +18348,7 @@
       temps: tempsDeLaRoutine,
       surChoix: ouvrirFicheRoutine
     };
+    programmeMuet = Moteur.coachSeTait(profil && profil.intention);
     if (seance) return Rendu.rendreListeRoutines(cible, routines, lecture);
     // Liste vide : ses boutons y sont déjà, l'en-tête ne les répète pas.
     $('btn-ajouter-programme').hidden = !Routines.visibles(routines).length;
@@ -18370,7 +18376,8 @@
       surRetrouver: local.seances.length ? ouvrirSeancesQuiReviennent : null,
       depart: departSansSeance(bandeauOuvert),
       // 66B (§5 ter.4 bis) — « Le coach relit ce dossier » : seulement un dossier qui a une routine non archivée.
-      surRelire: ouvrirRelecture,
+      // 25/12/2026 — jamais en « Juste un carnet » : le coach s'y tait, il ne relit rien.
+      surRelire: programmeMuet ? null : ouvrirRelecture,
       relirable: function (d) { return routinesDuDossier(d).length > 0; },
       // 16/12/2026 — la routine que l'accueil propose, mise en avant (un seul « Démarrer » ambre).
       idProchaine: (function () { var p = routines.length ? laSeanceDAujourdhui() : null; return p && p.routine ? p.routine.id : null; })(),

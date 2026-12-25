@@ -76,6 +76,8 @@ function creer(options) {
   // `statuts: { '/js/config.js': 503 }` — un chemin qui répond TOUJOURS ce code, sans corps (un hébergeur en panne,
   // une coupure transitoire). Sert le scénario 11 de `sw-navigation.js` ; absent, rien ne change.
   const statuts = opts.statuts || {};
+  // `transformer: { '/service-worker.js': (texte) => texte }` — un fichier servi changé au passage (celui du dépôt ne bouge pas).
+  const transformer = opts.transformer || {};
   const memoGzip = {};
   const journal = [];
   let octets = 0;
@@ -124,6 +126,11 @@ function creer(options) {
       'Cache-Control': chemin === '/service-worker.js'
         ? 'public, max-age=86400' : 'no-cache'
     };
+    if (!repli && Object.prototype.hasOwnProperty.call(transformer, chemin)) {
+      const corps = transformer[chemin](fs.readFileSync(fichier, 'utf8'));
+      res.writeHead(200, entetes);
+      return res.end(corps);
+    }
     if (gzip && /^(text\/|application\/(json|manifest))|image\/svg/.test(type) &&
         /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) {
       const m = fs.statSync(fichier).mtimeMs;
@@ -152,6 +159,13 @@ function creer(options) {
   return serveur;
 }
 
+// Le service worker de l'app sans son écouteur `fetch` : il s'installe et prend la main, mais ne sert aucun fichier.
+function sansService(texte) {
+  const ligne = /^\s*self\.addEventListener\('fetch', \w+\);$/gm;
+  if ((texte.match(ligne) || []).length !== 1) throw new Error('service-worker.js : un écouteur `fetch` et un seul attendu');
+  return texte.replace(ligne, '');
+}
+
 if (require.main === module) {
   const args = process.argv.slice(2).filter((a) => a !== '--sans-canonicalisation');
   const serveur = creer({
@@ -166,4 +180,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { creer: creer, TYPES: TYPES };
+module.exports = { creer: creer, sansService: sansService, TYPES: TYPES };

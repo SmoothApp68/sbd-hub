@@ -32,7 +32,7 @@ const { chromium } = require(path.join(R, 'node_modules/playwright-core'));
 // 59-4 — tout navigateur de test passe par la garde réseau (aucune requête vers la vraie base).
 const Garde = require(path.join(R, 'tests/banc/garde-reseau.js'));
 const Verrou = require(path.join(R, 'tests/banc/verrou.js'));   // 168 (R : le banc découpé tourne depuis /tmp)
-const { creer } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
+const { creer, sansService } = require(path.join(R, 'v2-atelier/banc/serveur-pages.js'));
 const { compteDeLaGarde } = require(path.join(__dirname, 'garde-compte.js'));
 const CHROME = process.env.CHROME_BIN || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 // 168 : pas de port fixe — le système en donne un libre à l'écoute (PORT/BASE sont posés là).
@@ -794,14 +794,14 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // `BANC_V2` sert un AUTRE dossier `v2/` avec ce même banc : c'est ce qui
   // permet de relever le texte visible de l'app d'un commit de base
   // (`texte-visible.js`, 56-1). Sans la variable, rien ne change.
-  const serveur = creer({ racine: process.env.BANC_V2 || path.join(R, 'v2') });
+  // LE SERVICE WORKER S'INSTALLE, IL NE SERT PAS LES FICHIERS (25/12/2026). Quand il les sert depuis sa copie, le navigateur piloté en coupe
+  // parfois un ou plusieurs (ERR_ABORTED, sans changement de page) et l'app démarre sans ce module (« reading 'PERIODE_DEFAUT' »). Ici, le vrai
+  // service worker, sans son écouteur `fetch` : l'app en trouve un (`ready`, l'abonnement aux notifications), chaque page prend ses fichiers au
+  // serveur. Ce qu'il sert s'éprouve dans `sw-navigation.js`.
+  const serveur = creer({ racine: process.env.BANC_V2 || path.join(R, 'v2'), transformer: { '/service-worker.js': sansService } });
   PORT = await Verrou.ecouter(serveur, PORT); BASE = 'http://127.0.0.1:' + PORT;
   const nav = await Garde.lancer(chromium, { executablePath: CHROME, args: ['--no-sandbox'] });
-  // SANS SERVICE WORKER (25/12/2026) : quand il sert les fichiers depuis sa copie, le navigateur piloté en coupe parfois un ou plusieurs
-  // (ERR_ABORTED, sans changement de page) et l'app démarre sans ce module (« reading 'PERIODE_DEFAUT' »). Trace : les fichiers coupés sont
-  // servis par « cache-storage », aucun réseau. Cette copie s'éprouve dans `sw-navigation.js` ; ici, chaque page prend ses fichiers au serveur.
-  const TELEPHONE = { viewport: { width: 360, height: 760 }, serviceWorkers: 'block' };
-  const ctx = await nav.newContext(TELEPHONE);
+  const ctx = await nav.newContext({ viewport: { width: 360, height: 760 } });
   // ⚠️ 204 — PENDANT UNE SÉANCE EN COURS, LA BARRE D'ONGLETS EST CACHÉE : « ⌄ » (Réduire la séance) la rend. Un clic du banc sur un
   // onglet fait donc d'abord le geste de l'utilisateur — réduire — quand la barre est cachée par la séance : l'intention des sections
   // (« va sur Profil, puis reviens ») ne change pas, et le geste « ⌄ » a ses propres contrôles (section « salle »).
@@ -25170,7 +25170,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const pageA = page;
     const nb2 = (x) => JSON.stringify(x).replace(/[  ]/g, ' ');
     const appareil = async (nom) => {
-      const c = await nav.newContext(TELEPHONE);
+      const c = await nav.newContext({ viewport: { width: 360, height: 760 } });
       await c.addInitScript(SCRIPT_JETON);
       if (Horloge.DECALAGE) await c.addInitScript(Horloge.scriptNavigateur(Horloge.DECALAGE));
       await c.route(/supabase\.co/, gestionnaireSuivi);   // 143 — le suivi compte aussi les requêtes de cet appareil
@@ -25406,7 +25406,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const vraiMaintenant = Date.now() - (Horloge.DECALAGE || 0);
     const mercredi = new Date(2026, 9, 14, 10, 0, 0).getTime();   // le contexte neuf n'a pas le décalage du banc : l'écart se prend sur le vrai maintenant
     const appareil99 = async (nom) => {
-      const c = await nav.newContext(TELEPHONE);
+      const c = await nav.newContext({ viewport: { width: 360, height: 760 } });
       await c.addInitScript(SCRIPT_JETON);
       await c.addInitScript(Horloge.scriptNavigateur(mercredi - vraiMaintenant));
       await c.route(/supabase\.co/, gestionnaireSuivi);   // 143 — le suivi compte aussi les requêtes de cet appareil
@@ -25808,7 +25808,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     const vraiMaintenant = Date.now() - (Horloge.DECALAGE || 0);
     const appareilO = async (nom, quand) => {
-      const c = await nav.newContext(TELEPHONE);
+      const c = await nav.newContext({ viewport: { width: 360, height: 760 } });
       await c.addInitScript(SCRIPT_JETON);
       await c.addInitScript(Horloge.scriptNavigateur(quand.getTime() - vraiMaintenant));
       await c.route(/supabase\.co/, gestionnaireSuivi);   // 143 — le suivi compte aussi les requêtes de cet appareil
@@ -27964,7 +27964,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const nbMi = (x) => JSON.stringify(x).replace(/[\u00a0\u202f]/g, ' ');
     const vraiMi = Date.now() - (Horloge.DECALAGE || 0);
     const soir = new Date(2027, 1, 28, 23, 50, 0).getTime(), minuitMi = new Date(2027, 2, 1, 0, 0, 0).getTime();
-    const cMi = await nav.newContext(TELEPHONE);
+    const cMi = await nav.newContext({ viewport: { width: 360, height: 760 } });
     await cMi.addInitScript(SCRIPT_JETON);
     await cMi.addInitScript(Horloge.scriptNavigateur(soir - vraiMi));
     await cMi.route(/supabase\.co/, gestionnaireSuivi);
@@ -28003,7 +28003,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await cMi.close();
 
     // L'écran de la semaine, resté ouvert pendant que minuit passe.
-    const cSem = await nav.newContext(TELEPHONE);
+    const cSem = await nav.newContext({ viewport: { width: 360, height: 760 } });
     await cSem.addInitScript(SCRIPT_JETON);
     await cSem.addInitScript(Horloge.scriptNavigateur(soir - vraiMi));
     await cSem.route(/supabase\.co/, gestionnaireSuivi);
@@ -30834,7 +30834,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const vraiMaintenant = Date.now() - (Horloge.DECALAGE || 0);
     const mercredi = new Date(2026, 9, 14, 10, 0, 0).getTime();   // le contexte neuf n'a pas le décalage du banc : l'écart se prend sur le vrai maintenant
     const appareil171 = async (nom) => {
-      const c = await nav.newContext(TELEPHONE);
+      const c = await nav.newContext({ viewport: { width: 360, height: 760 } });
       await c.addInitScript(SCRIPT_JETON);
       await c.addInitScript(Horloge.scriptNavigateur(mercredi - vraiMaintenant));
       await c.route(/supabase\.co/, gestionnaireSuivi);

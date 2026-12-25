@@ -206,13 +206,19 @@
     routines = fondreLesVoisins(routines);
     var avantCoupe = routines, natifs = dejaEnSupersets(routines);
     var coupees = {};
+    var regardSur = function (rts) {
+      return { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60, dureeDe: dureeDe,
+        exemptes: Generateur.exemptsDesPriorites(rts.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
+    };
+    var seSert = !!cibles && (cibles.mode !== 'socle' || aRemplir !== null);
+    // 25/12/2026 — d'abord QUELS exercices, ensuite lesquels s'enchaînent : une priorité prend ses places avant que le coach pose ses paires. Une paire posée trop tôt lui fermait
+    // la porte (retirer un des deux exercices rallongeait la séance, l'échange était refusé).
+    if (seSert && liste(e.priorites).length && !natifs && ctx.supersets !== 'non') routines = Cibles.servirLeRepereBas(racine.THModele.copieProfonde(routines), regardSur(routines));
     var finie = enchainerPuisRaccourcir(routines, Object.assign({}, ctx, { coupees: coupees }));
     if (Object.keys(coupees).length) faits = Object.assign({}, faits, { priorites: Object.assign({ servies: {}, manques: [] }, faits && faits.priorites, { coupees: Object.keys(coupees), minutes: cible }) });
-    var regard = { catalogue: catalogue, entree: e, cibles: cibles, budgetS: aRemplir === null ? null : aRemplir * 60,
-      dureeDe: dureeDe, pairesDuCoach: !natifs,
-      exemptes: Generateur.exemptsDesPriorites(finie.reduce(function (t, rt) { return t.concat(rt.exercices.map(function (l) { return l.exercise_slug; })); }, []), ctx.priorites, ctx.catalogue) };
+    var regard = regardSur(finie);
     finie = Cibles.equilibrerLaSemaine(finie, regard);
-    if (cibles && (cibles.mode !== 'socle' || aRemplir !== null)) finie = Cibles.servirLeRepereBas(finie, regard);
+    if (seSert) finie = Cibles.servirLeRepereBas(finie, regard);
     finie = Cibles.ordonnerLesSeances(finie, regard);
     finie = finie.map(function (rt) { return Object.assign({}, rt, { exercices: sansOrphelin(rt.exercices) }); });
     s.manques.forEach(function (x) { if (x.cause === 'plein') x.series = Cibles.seriesDirectes(finie, x.zone, catalogue); });

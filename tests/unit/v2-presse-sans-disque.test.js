@@ -94,6 +94,25 @@ describe('les séances d’après', () => {
     expect(r.gris).toEqual([null, null, null]);
     expect(r.erreurs).toEqual([]);
   });
+  test('⚠️ rien sous le plateau vide : jamais une charge négative, qui se lirait « Aide 5 kg »', () => {
+    const vies = [[[[0, 16, '2'], [0, 16, '2']], [[0, 2, '2'], [0, 2, '2']]], [[[0, 1, '0'], [0, 1, '0']], [[0, 0, null], [0, 2, '0']]], [[[5, 3, '0'], [5, 2, '0'], [5, 1, '0']]]];
+    vies.forEach((v) => [{}, { debutant: false, anciennete: 'plus_3_ans', objectif: 'force' }].forEach((o) => {
+      const r = apres(PRESSE, v, o);
+      expect(sain(JSON.stringify([r.d.libelles, r.x.pourquoi]))).not.toMatch(/Aide \d|oids du corps/);
+      expect(r.x.lignes.concat(r.d.consigne.ligne || []).filter((l) => l.charge < 0)).toEqual([]);
+    }));
+  });
+  test('⚠️ la feuille « Pourquoi », récrite après une série du jour, garde les mots de la presse', () => {
+    const o = { debutant: false, anciennete: 'plus_3_ans' }, passe = [jouer(PRESSE, [[0, 2, '2'], [0, 8, '2']], 2, [], o).groupe];
+    const r = jouer(PRESSE, [[0, 3, '0']], 3, passe, o);
+    expect(sain(JSON.stringify(r.x.pourquoi))).toMatch(/faite : Sans disque × 3/);
+    expect(sain(JSON.stringify(r.x))).not.toMatch(/oids du corps/);
+  });
+  test('⚠️ ailleurs, une ligne à 0 sous une charge de travail plus lourde reste muette (la traction lestée)', () => {
+    const k = { etat: 'progression', zone: 'mix', palier: 2.5, niveau: 7, n: 3, ligne: { charge: 0, vise: 6 }, haut: null, fondement: {} };
+    const faites = [{ charge_kg: 0, reps: 12, ressenti: 'reste_10_plus' }];
+    expect(M.reactionPour(k, faites, { cran: 2.5 }).message).toBeNull();
+  });
   test('après des disques, la charge trouvée se garde', () => {
     expect(apres(PRESSE, [VIDE, [[0, 12, '2'], [0, 12, '2'], [5, 10, '2']], [[5, 10, '2'], [5, 10, '2'], [5, 10, '2']]]).d.consigne.ligne.charge).toBe(5);
   });

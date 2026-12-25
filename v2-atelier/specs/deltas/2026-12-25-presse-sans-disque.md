@@ -13,7 +13,7 @@ par-dessus ce poids. Et une série notée 0 se lisait « Poids du corps », sans
    (`auPoidsDuCorps`, `estUneCharge`), le plan par `fondement.plateauVide`. Partout ailleurs, 0 reste le poids du corps (§9.17).
    Le premier disque se compte sur le poids du plateau (`Modele.PLATEAU_VIDE_KG`, 50 kg, convention prudente sous les 53 à 75,7 kg mesurés) : « Du plateau vide à 5 kg, son poids compris ».
 4. 0 s'y dit « Sans disque » (`Modele.nomsDuZero`, par le formateur `avecNoms`) : consigne, plan, journal, dernière fois, médaille. Dans la colonne « préc. », « 0×10 ».
-5. Trop dur à vide : le coach garde 0, il n'invente rien de plus léger. 0 rep à vide : il ne propose plus de charge, la personne tape la sienne.
+5. Trop dur à vide : le coach garde 0, il n'invente rien de plus léger (`chargeVoisine` : rien sous le plateau vide, jamais une charge négative, qui se lirait « Aide 5 kg »). 0 rep à vide : il ne propose plus de charge, la personne tape la sienne.
 
 **Statut.** Le poids des plateaux est sourcé (fiches des fabricants et des salles, voir le delta de la fiche des machines). Commencer à vide est une pratique de coachs, pas une règle prouvée.
 

@@ -4373,12 +4373,16 @@
     (plan.exercices || []).forEach(function (x, i) {
       x.rate = null; x.parisRates = null; x.carteForme = null; x.forme = null;
     });
+    // 25/12/2026 — ces phrases s'écrivent après le plan de l'exercice : elles gardent ses mots (0 est « Sans disque » à la presse inclinée).
+    var enSesMots = function (x, fn) { return Voix().avecNoms(racine.THModele.nomsDuZero(x.slug), fn); };
     (plan.exercices || []).forEach(function (x) {
-      reactionDExercice(plan, x, (seance.exercices || [])[x.iExo], e, seance, gs, resumes);
-      parisRatesDeLExercice(plan, x, (seance.exercices || [])[x.iExo], e, seance, gs);
+      enSesMots(x, function () {
+        reactionDExercice(plan, x, (seance.exercices || [])[x.iExo], e, seance, gs, resumes);
+        parisRatesDeLExercice(plan, x, (seance.exercices || [])[x.iExo], e, seance, gs);
+      });
     });
     formeDuJourDuPlan(plan, e, seance, gs, resumes);
-    (plan.exercices || []).forEach(recomposerLaFeuille);
+    (plan.exercices || []).forEach(function (x) { enSesMots(x, function () { recomposerLaFeuille(x); }); });
     return plan;
   }
 

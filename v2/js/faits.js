@@ -1068,8 +1068,8 @@
           var lu = recordsDeLaSerie(c, seance, i, j, v), r = lu.records;
           if (!r.length) return;
           var complet = index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug;
-          var ligne = { nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s), types: Modele.nomsDesTypes(lu.types) };
-          if (avecPhrase) ligne.phrase = Modele.phraseDeRecord(r, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c), lu.types);
+          var ligne = { nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s, exo.exercise_slug), types: Modele.nomsDesTypes(lu.types) };
+          if (avecPhrase) ligne.phrase = Modele.avecNoms(Modele.nomsDuZero(exo.exercise_slug), function () { return Modele.phraseDeRecord(r, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c), lu.types); });
           // social 2 — « Partager en image » : la série médaillée et ses records bruts (l'écart, la courbe), jamais recalculés ailleurs.
           if (avecDetail) { ligne.slug = exo.exercise_slug; ligne.serie = s; ligne.records = r; ligne.typesBattus = lu.types; }
           out.push(ligne);
@@ -1087,8 +1087,8 @@
           var m = recordsDeLaSerie(c, seance, i, j, v).mieux;
           if (!m.length) return;
           var complet = index[exo.exercise_slug] ? index[exo.exercise_slug].nom : exo.exercise_slug;
-          var phrase = Modele.phraseDeRecord(m, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c));
-          out.push({ nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s), phrase: phrase });
+          var phrase = Modele.avecNoms(Modele.nomsDuZero(exo.exercise_slug), function () { return Modele.phraseDeRecord(m, Modele.nomCourt(complet), seance.debut, nomCompletDuCatalogue(c)); });
+          out.push({ nom: Modele.nomParle(complet), mesure: Modele.formatMesure(s, exo.exercise_slug), phrase: phrase });
         });
       });
       return out;
@@ -1485,7 +1485,7 @@
       return paquets.map(function (p) {
         if (p.cle === 'r') return p.reps.join(', ');
         if (p.cle && p.cle.charAt(0) === 'e') return Modele.affichageElastique({ elastique: p.serie.elastique, reps: p.reps.join(', ') });
-        if (p.cle) return Modele.formatMesure({ charge_kg: p.serie.charge_kg }) + ' \u00d7 ' + p.reps.join(', ');
+        if (p.cle) return Modele.formatMesure({ charge_kg: p.serie.charge_kg, exercise_slug: p.serie.exercise_slug }) + ' \u00d7 ' + p.reps.join(', ');
         return Modele.formatMesure(p.serie);
       }).join(' \u00b7 ');
     }

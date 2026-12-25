@@ -57,7 +57,7 @@
   // les LIT — il ne redevine rien (un seul coach). Un palier nul ou négatif ne
   // vient jamais d'une vraie charge : le contrat d'un exercice en `reps` le
   // fabrique (`THPalier.analyserPoidsDuCorps`).
-  function estPoidsDuCorps(consigne) { return !!consigne && nombre(consigne.palier) === 0; }
+  function estPoidsDuCorps(consigne) { return !!consigne && nombre(consigne.palier) === 0 && !(consigne.fondement && consigne.fondement.plateauVide); }
   function estAide(consigne) {
     var p = consigne ? nombre(consigne.palier) : null;
     return p !== null && p < 0;
@@ -1209,6 +1209,8 @@
       chauffes: series.filter(function (sr) { return S.typeDe(sr) === 'echauffement'; }).length,   // les lignes posées, faites ou non : la phrase les compte
       // 23/12/2026 — la recherche rouverte (`fondement.rouvert`) : la 1re série part de la dernière charge connue, jamais du plus petit cran.
       depart: cs.fondement && cs.fondement.rouvert ? cs.fondement.rouvert : null,
+      // 25/12/2026 — la presse inclinée : son plateau vide pèse déjà 50 à 75 kg, le débutant commence sans disque.
+      departVide: racine.THModele.plateauDejaLourd(slug),
       // PR 3 (B5-03) — la charge restée à 0 rep à la séance d'avant : le calage ne la reprend ni ne la dépasse (I153).
       borne: zeroConnu,
       series: faites.map(function (f) {
@@ -3033,7 +3035,7 @@
         // rédige pour lui se dit par les NOMS (`THModele.avecNoms`, le formateur) ; ses lignes se pré-remplissent d'un
         // nom, jamais d'une charge virtuelle (`enNoms`).
         var salleEl = salleElastiqueDuPlan(e, exoBrut && exoBrut.exercise_slug);
-        return Voix().avecNoms(salleEl ? salleEl.noms : null, function () {
+        return Voix().avecNoms(salleEl ? salleEl.noms : racine.THModele.nomsDuZero(exoBrut && exoBrut.exercise_slug), function () {
           var exo = salleEl ? exoPourLeMoteur(exoBrut, salleEl) : exoBrut;
           return avecDureeDeMobilite(sansParis(enNoms(planDeLOccurrence(exo, i, salleEl), salleEl), salleEl), exoBrut && exoBrut.exercise_slug);
         });
@@ -5019,7 +5021,7 @@
     // Un exercice noté par nom (132) : la carte se dit par les NOMS (« Noir × 20, ton élastique le plus fort. »), au formateur.
     var salleEl = salleElastiqueDuPlan(e, slug);
     var sensEl = salleEl && c.consigne.fondement && c.consigne.fondement.salle ? c.consigne.fondement.salle.sens || null : null;
-    var enNomsEl = function (fn) { return Voix().avecNoms(salleEl ? salleEl.noms : null, fn); };
+    var enNomsEl = function (fn) { return Voix().avecNoms(salleEl ? salleEl.noms : racine.THModele.nomsDuZero(slug), fn); };
     if (choix.marche === M.MARCHE_LEVIERS) {
       m.leviers = enNomsEl(function () { return leviersDe(m.remplacant || null, plafond, slug, jour, k, marches, compteurs); });
     }

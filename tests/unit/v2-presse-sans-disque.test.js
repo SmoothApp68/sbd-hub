@@ -1,0 +1,107 @@
+/** @jest-environment node */
+//
+// 25/12/2026 — LA PREMIÈRE SÉRIE SANS DISQUE (specs/deltas/2026-12-25-presse-sans-disque.md) : à la presse inclinée, le plateau vide pèse déjà lourd. Le débutant y commence à 0,
+// et 0 y est une vraie charge : elle monte d'un cran, elle se dit « Sans disque », jamais « Poids du corps ». Le VRAI chemin : la consigne, le plan, la suite, la séance d'après.
+process.env.TZ = 'Europe/Paris';
+['modele', 'palier', 'profil', 'periode', 'generateur'].forEach((f) => require('../../v2/js/' + f + '.js'));
+const M = require('../../v2/js/moteur.js');
+const S = require('../../v2/js/seance.js');
+const T = require('../../v2/js/plan.js');
+const Mo = require('../../v2/js/modele.js');
+const F = require('../../v2/js/fiches-machines.js');
+
+const PRESSE = 'presse_a_cuisses', ASSISE = 'presse_a_cuisses_horizontal';
+const jour = (i) => new Date(Date.UTC(2026, 9, 1 + i * 4, 17)).toISOString();
+const sain = (t) => (t === null || t === undefined ? t : String(t).replace(/[\u00a0\u202f]/g, ' '));
+let k = 0; const id = () => 's' + (++k);
+
+// Une séance `faites` = [[charge, reps, réserve], …] sur `n` lignes de 10 reps, après `passe`. Rend l'exercice du plan, son calage, les écarts aux invariants et la séance faite.
+function jouer(slug, faites, n, passe, opt) {
+  const rang = passe.length, debut = jour(rang);
+  const o = Object.assign({ slug, mesure: 'charge_reps', equipement: 'machine', reglage: 'normal', intention: 'progresser', edition: false, objectif: 'muscle', debutant: true,
+    anciennete: 'moins_1_an', seancesSousConsigne: [] }, opt || {});
+  let se = S.ajouterExercice(S.creer({ id: 'S' + rang, userId: 'u', idSerie: id }), slug, id, { series: n, reps_visees: 10 });
+  faites.forEach(([c, r, e], i) => {
+    se = S.modifierSerie(se, 0, i, { charge_kg: c, reps: r });
+    if (e) se = S.definirEffort(se, 0, i, { rpe: null, ressenti: 'reste_' + e });
+    se = S.valider(se, 0, i, new Date(Date.parse(debut) + (i + 1) * 4 * 60000));
+  });
+  if (faites.length) se = S.noterGeste(se, { geste: 'calage_question', slug, vise: 10 });
+  const d = M.consigneDExercice(passe, {}, debut, o);
+  const e = { seance: { id: 'S' + rang, debut, edition: false, exercices: se.exercices, gestes: se.gestes }, consignes: { [slug]: d }, reglage: 'normal', paris: [], objectif: 'muscle',
+    suites: {}, debutant: o.debutant, catalogue: { [slug]: { nom: 'Presse', equipement: 'machine', polyarticulaire: true, muscles_primaires: ['quadriceps'] } } };
+  const plan = T.planDeSeance(e), x = plan.exercices[0];
+  const groupe = { seance: { id: 'S' + rang, debut, gestes: se.gestes }, series: se.exercices[0].series.filter((q) => q.validee_a)
+    .map((q, j) => Object.assign({ session_id: 'S' + rang, exercise_slug: slug }, q, { rang: j + 1 })) };
+  return { x, d, groupe, erreurs: T.verifierPlan(plan, e).erreurs, gris: x.lignes.map((l) => (l.prerempli ? l.prerempli.charge_kg : undefined)) };
+}
+// Des séances entières, l'une après l'autre ; rend la séance d'après, avant sa première série.
+function apres(slug, seances, opt) {
+  let passe = [];
+  seances.forEach((f) => { passe = [jouer(slug, f, f.length, passe, opt).groupe].concat(passe); });
+  return jouer(slug, [], 3, passe, opt);
+}
+const VIDE = [[0, 10, '2'], [0, 10, '2'], [0, 9, '1']], ONZE = [[0, 11, '2'], [0, 11, '2'], [0, 11, '2']], DOUZE = [[0, 12, '2'], [0, 12, '2'], [0, 12, '2']];
+
+describe('la première séance', () => {
+  test('⚠️ la presse inclinée d’un débutant commence à 0, et le dit « Sans disque »', () => {
+    const r = jouer(PRESSE, [], 3, []);
+    expect(r.gris[0]).toBe(0);
+    expect(sain(r.x.calage.libelles.titre)).toBe('Essai 1 : Sans disque × 10');
+    expect(r.erreurs).toEqual([]);
+  });
+  test('la presse assise (à pile) et un pratiquant qui n’est pas débutant : rien ne change', () => {
+    expect(jouer(ASSISE, [], 3, []).gris[0]).toBeGreaterThan(0);
+    expect(jouer(PRESSE, [], 3, [], { debutant: false, anciennete: '1_3_ans' }).gris[0]).not.toBe(0);
+  });
+  test('trop facile : les disques arrivent ; trop dur à vide : elle reste à vide, rien n’est inventé de plus léger', () => {
+    const facile = jouer(PRESSE, [[0, 10, '10_plus']], 3, []);
+    expect(facile.gris[1]).toBe(10);
+    expect(sain(facile.x.calage.libelles.pourquoi)).toBe('Sans disque × 10, 10 ou + en réserve : je monte de 10 kg.');
+    const dur = jouer(PRESSE, [[0, 5, '0']], 3, []);
+    expect(dur.gris[1]).toBe(0);
+  });
+});
+
+describe('les séances d’après', () => {
+  test('⚠️ une charge de travail à 0 se pré-remplit à 0 et monte d’un cran, elle ne reste pas aux reps du poids du corps', () => {
+    const r = apres(PRESSE, [VIDE, ONZE]);
+    expect(r.gris).toEqual([0, 0, 0]);
+    const t = apres(PRESSE, [VIDE, ONZE, DOUZE, DOUZE]);
+    expect(t.d.consigne.haut).toMatchObject({ charge: 5 });
+    expect(t.gris).toEqual([0, 0, 5]);
+    expect(JSON.stringify([t.d.libelles, t.x])).not.toMatch(/oids du corps/);
+    expect(t.erreurs).toEqual([]);
+  });
+  test('après des disques, la charge trouvée se garde', () => {
+    expect(apres(PRESSE, [VIDE, [[0, 12, '2'], [0, 12, '2'], [5, 10, '2']], [[5, 10, '2'], [5, 10, '2'], [5, 10, '2']]]).d.consigne.ligne.charge).toBe(5);
+  });
+  test('⚠️ le vrai poids du corps ne change pas : un autre exercice à 0 n’a ni cran, ni charge', () => {
+    const r = apres('hyperextension', [VIDE, ONZE, DOUZE, DOUZE]);
+    expect(r.d.consigne.haut).toBeNull();
+    expect(r.gris).toEqual([null, null, null]);
+  });
+});
+
+describe('ce que l’app écrit', () => {
+  test('⚠️ le journal, la colonne « préc. », la médaille : « sans disque » à la presse inclinée, « poids du corps » ailleurs', () => {
+    expect(sain(Mo.formatMesure({ charge_kg: 0, reps: 10, exercise_slug: PRESSE }))).toBe('sans disque × 10');
+    expect(sain(Mo.formatMesure({ charge_kg: 0, reps: 10 }, PRESSE))).toBe('sans disque × 10');
+    expect(sain(Mo.formatMesure({ charge_kg: 0, reps: 10, exercise_slug: 'dips' }))).toBe('poids du corps × 10');
+    expect(Mo.formatPrecedent({ charge_kg: 0, reps: 10 }, 'charge_reps', null, PRESSE)).toBe('0×10');
+    expect(Mo.formatPrecedent({ charge_kg: 0, reps: 10 }, 'charge_reps', null, 'dips')).toBe('PDC×10');
+    const Palier = require('../../v2/js/palier.js'), exos = [{ slug: PRESSE, mesure: 'charge_reps' }];
+    const meilleure = Mo.meilleureSerieDe(PRESSE, [{ exercise_slug: PRESSE, session_id: 'a', rang: 1, type: 'normale', charge_kg: 0, reps: 10 }], exos, Palier, {});
+    expect(sain(Mo.texteMeilleure(meilleure))).toBe('sans disque × 10');
+    const rec = [{ type: 'reps_a_charge', charge: 0, valeur: 12, ancien: 10, ancien_le: '2026-10-01' }];
+    const dit = (slug) => sain(Mo.avecNoms(Mo.nomsDuZero(slug), () => Mo.phraseDeRecord(rec, 'Presse', '2026-10-05', null)));
+    expect(dit(PRESSE)).toMatch(/^Record sans disque : 12 reps\./);
+    expect(dit('dips')).toMatch(/^Record au poids du corps : 12 reps\./);
+  });
+  test('⚠️ la fiche et le coach disent la même chose, pour chaque machine', () => {
+    Object.keys(F.FICHES).forEach((slug) => {
+      const charge = F.etapesDe(slug, false, false).filter((q) => q.cle === 'charge')[0];
+      expect([slug, /Aucun disque/.test(JSON.stringify(charge))]).toEqual([slug, Mo.plateauDejaLourd(slug)]);
+    });
+  });
+});

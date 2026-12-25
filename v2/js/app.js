@@ -5773,7 +5773,7 @@
       nomDe: nomComplet,
       mesure: function (s) { return Modele.formatMesure(s); },
       record: function (r) {
-        var phrase = Modele.phraseDeRecord([r], Modele.nomCourt(nomComplet(r.slug)), null, nomComplet);
+        var phrase = Modele.avecNoms(Modele.nomsDuZero(r.slug), function () { return Modele.phraseDeRecord([r], Modele.nomCourt(nomComplet(r.slug)), null, nomComplet); });
         return { nom: Modele.nomParle(nomComplet(r.slug)), phrase: phrase ? phrase[0] : null };
       },
       tonnes: tonnesSociales, duree: Modele.formatDuree, nombre: function (n) { return Modele.nombreTexte(n, 0); },
@@ -8946,7 +8946,7 @@
     var xq = planDeLExercice(q.iExo), kq = xq && xq.calage;
     return {
       cle: q.id,
-      serie: Modele.serieFaite(s.charge_kg, s.reps),
+      serie: Modele.avecNoms(Modele.nomsDuZero(exo.exercise_slug), function () { return Modele.serieFaite(s.charge_kg, s.reps); }),
       explication: kq && kq.explique && kq.libelles ? { dit: kq.libelles.explication, zero: kq.libelles.zero } : null,
       fine: !!(kq && kq.fine),
       choisi: s.ressenti || null,
@@ -9331,7 +9331,7 @@
       var vide = c === 'elastique' ? !dite[c] : Seance.videDeSaisie(dite[c]);
       if (vide && gris[c] !== undefined) dite[c] = gris[c];
     });
-    var valeur = Modele.formatMesure(dite);
+    var valeur = Modele.formatMesure(dite, exo.exercise_slug);
     return { nom: Modele.nommer(index, exo.exercise_slug), rang: Modele.rangEnMots(exo.series, p.iSerie), valeur: valeur === '—' ? '' : valeur };
   }
   function texteDuReposNatif() {
@@ -17405,7 +17405,7 @@
     var v = serie[c.cle];
     return {
       phrase: 'Il manque ' + c.manque + '.',
-      serie: Modele.nommer(index, m.slug) + ' \u00b7 ' + Modele.formatMesure(serie),
+      serie: Modele.nommer(index, m.slug) + ' \u00b7 ' + Modele.formatMesure(serie, m.slug),
       champ: m.nom, unite: c.unite, max: Modele.maxDeSaisie(m.nom),
       valeur: v === null || v === undefined ? null : v / (c.facteur || 1),
       surSaisie: function (texte) {
@@ -21036,7 +21036,7 @@
     var kVise = xPlan ? xPlan.consigne : (consigneExo ? consigneExo.consigne : null);
     var cibleReps = kVise ? ((kVise.ligne || kVise.haut || {}).vise || null) : null;
     Rendu.rendrePageExercice($('page-exercice'), {
-      nom: exo ? exo.nom : slug,
+      slug: slug, nom: exo ? exo.nom : slug,
       etiquette: consigneExo ? consigneExo.etiquette : null,
       zoneChoisie: !!zoneDe(slug),
       lignesDeRoutine: zonesDeRoutinesDe(slug),

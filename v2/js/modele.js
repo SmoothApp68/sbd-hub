@@ -498,6 +498,13 @@
   // routine existante ne change. Une seule lecture, ici.
   // Les séries de travail d'une ligne de programme : ses séries et ses reculs. Une seule somme (24/12/2026), lue par le générateur, le validateur et les équilibres.
   function seriesDeLaLigne(l) { return (Number(l && l.series) || 0) + (Number(l && l.reculs) || 0); }
+  // 25/12/2026 (fiche des machines) — LES MACHINES À DISQUES DONT LE PLATEAU PÈSE DÉJÀ LOURD À VIDE (presse inclinée : 53 kg chez Hammer Strength, 75,7 kg chez PureGym). La case KG n'y
+  // compte que les disques : la première série d'un débutant se fait à 0. Une seule lecture (le calage la reçoit du plan).
+  var PLATEAUX_LOURDS = ['presse_a_cuisses'];
+  function plateauDejaLourd(slug) { return PLATEAUX_LOURDS.indexOf(slug) >= 0; }
+  // Sur ces machines, 0 dans la case n'est pas le poids du corps, c'est le plateau vide : son nom, donné au formateur (`avecNoms`), ou `null`.
+  var SANS_DISQUE = 'Sans disque';
+  function nomsDuZero(slug) { return plateauDejaLourd(slug) ? { '0': SANS_DISQUE } : null; }
   function estAccentAllonge(fiche) { return !!fiche && fiche.accent_allonge === true; }
   // ⚠️ UN ESSAI DE TEST RATÉ (D-ST1, #727) garde son type `test` à 0 rep, pour que `faitsDeTest` le voie (I92/I93). Il n'est PAS une série de travail :
   // `estTravail` le rejette, comme avant #727 (où il devenait `echec` à 0 rep, que `estAEchec` écarte). Une seule lecture du raté, ici.
@@ -1022,7 +1029,8 @@
   // corps » ne tient pas : « PDC », l'abréviation du carnet (« PDC×12 »). Jamais « 0 ».
   var POIDS_DU_CORPS_COURT = 'PDC';
   // La charge d'une colonne étroite : « PDC » pour 0 kg, le nombre sinon (l'en-tête dit l'unité).
-  function chargeEnColonne(kg) { return Number(kg) === 0 ? POIDS_DU_CORPS_COURT : nombreTexte(kg); }
+  // Sur un plateau vide qui pèse déjà lourd (`nomsDuZero`), 0 se lit 0 : c'est ce que la personne a tapé.
+  function chargeEnColonne(kg, slug) { return Number(kg) === 0 && !plateauDejaLourd(slug) ? POIDS_DU_CORPS_COURT : nombreTexte(kg); }
   var AIDE = 'Aide';
   // 50-1 bis — ce que la page d'un exercice en reps dit de sa charge : le coach
   // suit les reps, la charge est le corps (§9.17). Une phrase, ici : le
@@ -1045,6 +1053,11 @@
     if (!portees.length || kg === null || kg === undefined || kg === '' || !isFinite(Number(kg))) return null;
     var noms = portees[portees.length - 1], k = String(Number(kg));
     return Object.prototype.hasOwnProperty.call(noms, k) ? noms[k] : null;
+  }
+  // 0 EN COURS DE PHRASE : « poids du corps », ou le nom que la portée lui donne (« sans disque », `nomsDuZero`). Une seule lecture : le journal, la médaille, l'« Avant ».
+  function zeroEnLigne() {
+    var nomme = nomDeLaCharge(0);
+    return nomme === null ? POIDS_DU_CORPS_EN_LIGNE : nomme.charAt(0).toLowerCase() + nomme.slice(1);
   }
   function chargeTexte(kg, repli) {
     if (kg === null || kg === undefined || kg === '' || !isFinite(Number(kg))) {
@@ -1346,7 +1359,7 @@
   // 133 (audit 130 #10) — une charge de 0 kg est le poids du corps : « poids du corps × 12 », comme la médaille.
   function chargeDuJournal(kg) {
     var n = Number(kg);
-    if (n === 0) return POIDS_DU_CORPS_EN_LIGNE;
+    if (n === 0) return zeroEnLigne();
     return n < 0 ? chargeTexte(kg) : kgTexte(kg);
   }
   function partiesDe(s, champs) {
@@ -1409,13 +1422,14 @@
   }
 
   // « 52 kg × 12 » · « 22,7 km · 6 h 35 » · « 12 reps » · « 1 rep » — la valeur d'une série dans le journal.
-  function formatMesure(serie) {
+  // `slug` : l'exercice, quand la série ne le porte pas (celles de la séance en cours) ; il ne sert qu'à nommer une charge de 0 (`nomsDuZero`).
+  function formatMesure(serie, slug) {
     if (!serie) return '';
     // 132 (ECRAN-SAISIE §3 ter.6) — LE FORMATEUR UNIQUE écrit « Noir × 12 » pour une série notée par nom : le journal,
     // le détail, une séance d'ami, le direct du groupe — jamais sa charge (le kg d'une aide, ni rien de virtuel).
     if (notee(serie)) return affichageElastique(serie);
     var m = mesureDesColonnes(serie);
-    return m ? AFFICHAGE_DES_MESURES[m].valeur(serie) : '—';
+    return m ? avecNoms(nomsDuZero(slug || serie.exercise_slug), function () { return AFFICHAGE_DES_MESURES[m].valeur(serie); }) : '—';
   }
 
   // ══ LES QUATRE MESURES ═══════════════════════════════════════════════════
@@ -1943,7 +1957,7 @@
   // la grandeur qui porte l'information, et elle seule.
   //   charge_reps → « 122,5×5 » · reps → « 12 » · temps → « 45 s »
   //   distance_temps → « 6 h 35 » (la distance ne tient pas, la durée gagne)
-  function formatPrecedent(serie, mesure, nature) {
+  function formatPrecedent(serie, mesure, nature, slug) {
     if (!serie) return '—';
     // 132 (ECRAN-SAISIE §3 ter.6) — une série notée par nom : « Noir × 12 », le formateur unique, quelle que soit la
     // grille d'aujourd'hui (un élastique retiré garde son nom ; revenu « en kg », la série d'avant dit encore son nom).
@@ -1976,7 +1990,7 @@
     // la colonne d'à côté dit déjà ce que c'est.
     var kg = nature === 'aide' ? aideAffichee(serie.charge_kg) : serie.charge_kg;
     // 133 — 0 kg : « PDC×12 », jamais « 0×12 » (`chargeEnColonne`).
-    return chargeEnColonne(kg) +
+    return chargeEnColonne(kg, slug) +
       (serie.reps === null || serie.reps === undefined ? '' : '\u00d7' + serie.reps);
   }
 
@@ -2320,7 +2334,7 @@
   function texteMeilleure(m) {
     if (!m) return '';
     if (m.charge !== null && m.charge !== undefined) {
-      return formatMesure({ charge_kg: m.charge, reps: m.reps });
+      return formatMesure({ charge_kg: m.charge, reps: m.reps }, m.exercise_slug);
     }
     if (!m.valeur) return '';
     return m.valeur + (m.complement ? ' ' + m.complement : '');
@@ -3668,7 +3682,14 @@
       e.charge = r.meilleure ? r.meilleure.charge : null;
       e.reps = r.meilleure ? r.meilleure.reps : null;
     }
-    if (g.mesure === 'charge_reps') return e;
+    if (g.mesure === 'charge_reps') {
+      // 25/12/2026 — une séance faite toute à vide (presse inclinée) : `Palier` ne lit pas 0 comme une charge, ses meilleures reps se lisent ici ; « sans disque × 10 » (`texteMeilleure`).
+      if (palier && e.charge === null && plateauDejaLourd(slug)) {
+        var aVide = (series || []).filter(function (x) { return x && x.exercise_slug === slug && estTravail(x) && valeurNumerique(x, 'charge_kg') === 0 && x.reps > 0; });
+        if (aVide.length) { e.charge = 0; e.reps = Math.max.apply(null, aVide.map(function (x) { return Number(x.reps); })); e.exercise_slug = slug; }
+      }
+      return e;
+    }
 
     // ⚠️ LES TROIS AUTRES MESURES N'ONT PAS DE PALIER, ET C'EST CORRECT.
     // `palier.analyser` écarte toute série sans charge NI reps : sur `reps`,
@@ -4714,7 +4735,7 @@
   // plus un record — elle ne figure plus dans la médaille.)
   function chargeDeLaMedaille(kg) {
     var n = Number(kg);
-    if (n === 0) return POIDS_DU_CORPS_EN_LIGNE;
+    if (n === 0) return zeroEnLigne();
     if (n < 0) return kgTexte(-n) + ' d\'aide';
     return kgTexte(n);
   }
@@ -4754,7 +4775,7 @@
   function avantDuType(t) {
     if (t.cle === 'force') return '≈' + INSECABLE + kgTexte(t.ancien, 0);
     if (t.cle === 'serie') {
-      return (t.ancien_charge === 0 ? repsDeLaMedaille(t.ancien_reps) + ' au poids du corps' : chargeDeLaMedaille(t.ancien_charge) + ' \u00d7 ' + nombreTexte(t.ancien_reps, 0)) +
+      return (t.ancien_charge === 0 ? repsDeLaMedaille(t.ancien_reps) + ' ' + (nomDeLaCharge(0) === null ? 'au ' : '') + zeroEnLigne() : chargeDeLaMedaille(t.ancien_charge) + ' \u00d7 ' + nombreTexte(t.ancien_reps, 0)) +
         (t.ancien_reps > PLAFOND_REPS_MEDAILLE ? '' : ', soit ' + kgTexte(t.ancien, 0));   // au-delà de 20 reps, le produit compté n'est pas poids × reps
     }
     return null;
@@ -4793,7 +4814,7 @@
       // Le fait, jamais un bravo : « Une rep de plus à 100 kg : 9. », « 3 reps de plus à 100 kg : 12. ».
       var gainR = rac.ancien !== null && rac.ancien !== undefined ? Number(rac.valeur) - Number(rac.ancien) : null;
       gras.push(Number(rac.charge) === 0
-        ? 'Record au poids du corps : ' + repsDeLaMedaille(rac.valeur) + '.'
+        ? 'Record ' + (nomDeLaCharge(0) === null ? 'au ' : '') + zeroEnLigne() + ' : ' + repsDeLaMedaille(rac.valeur) + '.'
         : !neuf || gainR === null || gainR < 1
           ? 'Record à ' + chargeDeLaMedaille(rac.charge) + ' : ' + repsDeLaMedaille(rac.valeur) + '.'
           : (gainR === 1 ? 'Une rep de plus à ' : nombreTexte(gainR, 0) + INSECABLE + 'reps de plus à ') + chargeDeLaMedaille(rac.charge) + ' : ' + nombreTexte(rac.valeur, 0) + '.');
@@ -5095,7 +5116,7 @@
     cleDeSpecialite: cleDeSpecialite,
     motDEchec: motDEchec,
     restPauseDe: restPauseDe,
-    estAccentAllonge: estAccentAllonge, seriesDeLaLigne: seriesDeLaLigne,
+    estAccentAllonge: estAccentAllonge, plateauDejaLourd: plateauDejaLourd, nomsDuZero: nomsDuZero, seriesDeLaLigne: seriesDeLaLigne,
     typeDe: typeDe,
     typeLu: typeLu, estSerieComptee: estSerieComptee,
     exercicesFaits: exercicesFaits,

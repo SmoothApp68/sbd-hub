@@ -110,6 +110,9 @@
     if (corps === null || p === null || t === null || !(chargePortee(p, corps) > 0)) return null;
     return (t - p) / chargePortee(p, corps);
   }
+  // 25/12/2026 — LE PLATEAU QUI PÈSE DÉJÀ LOURD À VIDE (la presse inclinée, `Modele.plateauDejaLourd`), un drapeau du module comme `corpsEnCours`, pour la même raison : 0 n'y est pas
+  // le poids du corps mais une vraie charge, avec un cran au-dessus. Lu sur `options.slug` ; une option réduite, sans slug, garde le drapeau.
+  var plateauLourdEnCours = false;
   function avecDebutant(options, calcul) {
     var aGro = !!options && options.reserveGrosse !== undefined;
     var aDeb = !!options && typeof options.debutant === 'boolean';
@@ -119,10 +122,12 @@
     var aP65 = !!options && typeof options.plus65 === 'boolean';
     var aAnc = !!options && options.anciennete !== undefined;
     var aCor = !!options && options.corps !== undefined;
-    if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc && !aGro && !aCor) return calcul();
+    var aPla = !!options && typeof options.slug === 'string';
+    if (!aDeb && !aPru && !aProt && !aFam && !aP65 && !aAnc && !aGro && !aCor && !aPla) return calcul();
     var avantRel = relectures;
     relectures = nouvellesRelectures();   // un autre profil : ce qui a été relu pour le précédent ne vaut plus ; tout ce calcul (le compteur rejoue chaque séance) partage les siennes
-    var avantAnc = ancienneteEnCours, avantGro = grosseEnCours, avantCor = corpsEnCours;
+    var avantAnc = ancienneteEnCours, avantGro = grosseEnCours, avantCor = corpsEnCours, avantPla = plateauLourdEnCours;
+    if (aPla) plateauLourdEnCours = Modele().plateauDejaLourd(options.slug);
     if (aCor) corpsEnCours = corpsDuCalcul(options);
     if (aGro) grosseEnCours = options.reserveGrosse === -1 ? -1 : 0;
     var avant = debutantEnCours, avantPru = prudenceEnCours, avantProt = protegeeEnCours, avantFam = familleEnCours, avantP65 = plus65EnCours;
@@ -132,7 +137,7 @@
     if (aPru) prudenceEnCours = options.prudence;
     if (aProt) protegeeEnCours = options.protegee;
     if (aFam) familleEnCours = typeof options.famille === 'string' && options.famille ? options.famille : null;
-    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; grosseEnCours = avantGro; ancienneteEnCours = avantAnc; corpsEnCours = avantCor; relectures = avantRel; }
+    try { return calcul(); } finally { debutantEnCours = avant; prudenceEnCours = avantPru; protegeeEnCours = avantProt; familleEnCours = avantFam; plus65EnCours = avantP65; grosseEnCours = avantGro; ancienneteEnCours = avantAnc; corpsEnCours = avantCor; plateauLourdEnCours = avantPla; relectures = avantRel; }
   }
 
   // §9.1.2 — 8 séances avant de conclure. Mesuré (banc M12) : sur tout
@@ -3247,7 +3252,9 @@
     // des charges, à une différence près — il n'a pas de cran. Une AIDE est une
     // charge négative (la convention de la base, §9.17) : moins d'aide, c'est
     // monter.
-    var poidsDuCorps = P === 0;
+    // 25/12/2026 — sauf sur une machine dont le plateau vide pèse déjà lourd (`Modele.plateauDejaLourd`) : 0 y est une vraie charge, avec un cran au-dessus. Le fondement le dit au plan.
+    var plateauVide = P === 0 && plateauLourdEnCours;
+    var poidsDuCorps = P === 0 && !plateauVide;
     var aide = P !== null && P < 0;
     // §10 bis (108) — LA SALLE EN VIGUEUR, lue sur le palier : à la barre, un
     // palier au-delà de la plus lourde barre fixe déclarée vient d'une barre
@@ -3560,6 +3567,7 @@
         }
         if (marque) f.approchee = true;
       }
+      if (plateauVide) f.plateauVide = true;
       var rendue = {
         etat: etat, zone: zone === null ? null : zone.cle, palier: P, niveau: niv,
         n: n, ligne: ligne, haut: haut, fondement: f
@@ -8950,7 +8958,7 @@
   var MEMO_JUGEMENTS_MAX = 6;
   function enteteDesJugements(opts) {
     try {
-      return JSON.stringify([opts, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, prudenceEnCours, familleEnCours, plus65EnCours, grosseEnCours, corpsEnCours]);
+      return JSON.stringify([opts, prudent, debutantEnCours, ancienneteEnCours, protegeeEnCours, prudenceEnCours, familleEnCours, plus65EnCours, grosseEnCours, corpsEnCours, plateauLourdEnCours]);
     } catch (e) { return null; }
   }
   // La suite gardée qui partage le plus long début avec `cles`.
@@ -14312,6 +14320,8 @@
         }
         r.suivante = { charge: md.charge, reps: reps, role: CALAGE_ROLE_DEPART, pourquoi: 'rouvert', crans: md.crans, depuis: nombre(dp.charge), precedente: md.precedente !== undefined ? md.precedente : nombre(dp.charge), cible: md.cible === undefined ? null : md.cible };
       }
+      // 25/12/2026 (fiche des machines) — un plateau qui pèse déjà lourd sans disque (`o.departVide`) : le débutant commence à vide, la case KG ne compte que les disques.
+      else if (debutant && o.departVide === true) r.suivante = { charge: 0, reps: reps, role: role, pourquoi: 'vide' };
       else r.suivante = { charge: o.plancher, reps: reps, role: role, pourquoi: 'plancher' };
       return bornerLeCalage(o, r, borne);
     }
@@ -14921,7 +14931,7 @@
     // 3. Pas de rep de plus à une charge faite à fond (ligne et test). Au
     // POIDS DU CORPS (palier 0, §9.17), aucune : sans cran, les reps sont la
     // seule façon de monter (`etirement_reps`), et le cas réel le garde.
-    var poidsDuCorps = nombre(faite.palier) === 0;
+    var poidsDuCorps = nombre(faite.palier) === 0 && !(faite.fondement && faite.fondement.plateauVide);
     function borner(l) {
       if (!l) return l;
       var c = nombre(l.charge);
@@ -15192,7 +15202,7 @@
     // laquelle la consigne est calculée : « mardi » se dit contre elle.
     // 132 (MOTEUR §10 ter) — les libellés d'un exercice noté par nom disent ses élastiques par leur nom : le formateur
     // traduit la charge virtuelle (`THModele.avecNoms`), au seul endroit de l'affichage.
-    var nomsDesCrans = salleDElastiques(o.salle) ? o.salle.noms || null : null;
+    var nomsDesCrans = salleDElastiques(o.salle) ? o.salle.noms || null : Modele().nomsDuZero(o.slug);
     var resultat = { consigne: consigne,
              libelles: Modele().avecNoms(nomsDesCrans, function () { return libellesConsigne(consigne, avant); }),
              etiquette: etiquetteZone(consigne, o.ligneDeZone, plan),

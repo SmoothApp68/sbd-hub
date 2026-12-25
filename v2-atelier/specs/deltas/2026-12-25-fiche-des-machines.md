@@ -25,13 +25,14 @@ Une personne qui n'ose pas aller à la salle parce qu'elle ne sait pas quoi fair
 - « Juste un carnet » : la fiche ne dit rien de la charge.
 - Rien pendant la correction d'une séance passée, ni avant que l'historique soit lu.
 - L'ordre est celui des gestes : la charge se met avant de s'asseoir. La fiche dit ce que la personne doit sentir, pas quel levier tirer : les machines diffèrent.
+- Relue dans « Comment faire », la fiche parle de « ta charge » : le premier trou n'est que pour la première fois.
 - Beaucoup de machines existent à pile ou à disques : la plus courante d'abord, l'autre d'un toucher (état d'écran, rien d'écrit).
 
 ## Le modèle de presse
 
-Assise, inclinée et verticale sont trois exercices du catalogue : leurs charges ne se comparent pas. Le choix (`choisirLeModele`) change la séance ET chaque routine qui porte
-l'ancien modèle, à la même place, avec les mêmes reps ; sinon la question reviendrait. La réponse est rangée dans `profiles.cartes_semaine.modele_presse`. « Ce n'est pas ce
-modèle » rouvre le choix tant qu'aucune série n'est faite.
+Assise, inclinée et verticale sont trois exercices du catalogue : leurs charges ne se comparent pas. Le choix (`choisirLeModele`) change la séance ET chaque routine en service
+(jamais une archivée) qui porte l'ancien modèle, à la même place, avec les mêmes reps et la même note ; sinon la question reviendrait. La réponse est rangée dans `profiles.cartes_semaine.modele_presse`. « Ce n'est pas ce
+modèle » rouvre le choix tant qu'aucune série n'est faite. Une séance qui porte deux modèles : c'est voulu, l'app ne demande rien.
 
 ## Le réglage
 

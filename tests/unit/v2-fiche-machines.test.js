@@ -38,6 +38,10 @@ describe('où en est la fiche', () => {
     expect(p({ modele: 'presse_a_cuisses_horizontal' })).toBe('modele');   // le programme refait a remis l'autre modèle
     expect(p({ faites: 1 })).toBe('noter');
     expect(p({ courant: false })).toBe('lien');
+    expect(p({ plusieurs: true })).toBe('ouverte');   // deux presses dans la séance : voulu, aucune question sans issue
+    expect(F.plusieursModeles(['presse_a_cuisses', 'dips', 'presse_a_cuisses_horizontal'], 'presse_a_cuisses')).toBe(true);
+    expect(F.plusieursModeles(['presse_a_cuisses', 'dips'], 'presse_a_cuisses')).toBe(false);
+    expect(F.plusieursModeles(['dips', 'dips'], 'dips')).toBe(false);
     expect(p({ neuf: false })).toBeNull();
   });
 });
@@ -63,6 +67,9 @@ describe('ce que la fiche dit', () => {
       expect(F.etapesDe(s, true).map((x) => x.cle)).toEqual(['regle', 'place']);
       expect(F.etapesDe(s)[1].choix.length).toBeGreaterThan(0);
     });
+  });
+  test('⚠️ relue plus tard (« Comment faire »), la fiche ne renvoie jamais à la charge la plus légère sans dire « la première fois »', () => {
+    Object.keys(F.FICHES).forEach((s) => F.etapesDe(s, false, true)[1].choix.forEach((c) => expect(c.texte).toMatch(/ta charge|le total.*La première fois/)));
   });
   test('la presse inclinée dit le poids du plateau, la presse assise non', () => {
     expect(F.etapesDe('presse_a_cuisses')[1].choix[0].texte).toMatch(/50 à 75 kg/);

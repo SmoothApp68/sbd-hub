@@ -13193,26 +13193,28 @@
       return { faites: faites(e), reste: e.series.length - faites(e), groupe: e.groupe_superset };
     }));
     var revoir = !!modeleARevoir && modeleARevoir.seanceId === seance.id && modeleARevoir.slug === slug;
+    var plusieurs = FichesMachines.plusieursModeles(seance.exercices.map(function (e) { return e.exercise_slug; }), slug);
     var reglage = FichesMachines.reglageNote(profil && profil.notes_exercices, slug);
     var etat = FichesMachines.etat({ slug: slug, neuf: jamaisFait(slug), debutant: Profil.estDebutant(profil), faites: faites(exo), courant: attend === iExo,
-      reglage: reglage, modele: FichesMachines.modeleRepondu(reponsesDesCartes(), slug), rechoisir: revoir });
+      reglage: reglage, modele: FichesMachines.modeleRepondu(reponsesDesCartes(), slug), rechoisir: revoir, plusieurs: plusieurs });
     if (etat === null) return null;
     var comment = cat.description || FichesMachines.ficheDe(slug) ? function () { ouvrirCommentFaire(slug); } : null;
     if (etat === 'lien' && !comment) return null;
     return Object.assign({ etat: etat, reglage: reglage, mots: FichesMachines.motsDuReglage(slug), choix: etat === 'modele' ? FichesMachines.choixDuModele(slug) : null,
       surModele: function (vers) { choisirLeModele(iExo, slug, vers).catch(function (e) { console.warn('Modèle non écrit :', texteErreur(e)); }); },
-      surRechoisir: etat === 'ouverte' && FichesMachines.choixDuModele(slug) ? function () { modeleARevoir = { seanceId: seance.id, slug: slug }; rendreSeance(); } : null,
+      surRechoisir: etat === 'ouverte' && !plusieurs && FichesMachines.choixDuModele(slug) ? function () { modeleARevoir = { seanceId: seance.id, slug: slug }; rendreSeance(); } : null,
       surNoter: function () { ouvrirReglage(slug); }, surComment: comment }, etat === 'ouverte' ? corpsDeFiche(slug) : { slug: slug });
   }
   // Le coach se tait (« Juste un carnet », « Sans coach ») : la fiche ne dit rien de la charge.
-  function corpsDeFiche(slug) {
-    return { slug: slug, image: FichesMachines.imageDe(slug), etapes: FichesMachines.etapesDe(slug, intentionDeLExercice(slug) === 'entretien'), aide: FichesMachines.AIDE };
+  // `toujours` : la feuille « Comment faire » se lit à toutes les séances, la fiche ouverte à la première seulement.
+  function corpsDeFiche(slug, toujours) {
+    return { slug: slug, image: FichesMachines.imageDe(slug), etapes: FichesMachines.etapesDe(slug, intentionDeLExercice(slug) === 'entretien', toujours), aide: FichesMachines.AIDE };
   }
   function ouvrirCommentFaire(slug) {
     var cat = catalogueIndexe()[slug];
     feuilleProfil = function (cible) {
       Rendu.rendreFeuilleCommentFaire(cible, { nom: Modele.nommer(catalogueIndexe(), slug), comment: cat.description ? vueCommentFaire(cat) : null,
-        fiche: FichesMachines.ficheDe(slug) ? corpsDeFiche(slug) : null, pieds: FichesMachines.piedsDe(slug) });
+        fiche: FichesMachines.ficheDe(slug) ? corpsDeFiche(slug, true) : null, pieds: FichesMachines.piedsDe(slug) });
     };
     ouvrirFeuilleProfil();
   }
@@ -13243,12 +13245,12 @@
     if (seance.routine_id && !routineDeLaSeance() && etatRoutines.code !== 'ok') await chargerRoutines().catch(function () { return false; });
     if (!seance || !seance.exercices[iExo] || seance.exercices[iExo].exercise_slug !== slug) return reponse;
     var deLaSeance = routineDeLaSeance(), idLigne = null, ecrites = [];
-    Routines.visibles(routines).forEach(function (rt) {
+    Routines.enService(routines).forEach(function (rt) {
       var lignes = rt.exercices || [];
       if (!lignes.some(function (l) { return l.exercise_slug === slug; }) || lignes.some(function (l) { return l.exercise_slug === vers; })) return;
       var voulues = lignes.map(function (l) {
         if (l.exercise_slug !== slug) return l;
-        var neuve = Object.assign(Routines.exerciceRemplace(l, vers, mesuresDuRemplacement(slug, vers)), { id: uuid(), note: null });
+        var neuve = Object.assign(Routines.exerciceRemplace(l, vers, mesuresDuRemplacement(slug, vers)), { id: uuid() });   // sa note reste : la même machine, un autre modèle
         if (deLaSeance && rt.id === deLaSeance.id && idLigne === null) idLigne = neuve.id;
         return neuve;
       });
@@ -13257,8 +13259,11 @@
     await ecrireDesRoutines(ecrites).ecriture;
     if (!seance.exercices.some(function (e) { return e.exercise_slug === vers; })) {
       var visee = seance.exercices[iExo].series.filter(function (q) { return Modele.estTravail(q) && q.reps_visees >= 1; })[0];
+      var note = seance.exercices[iExo].note || null;
       await remplacerDansLaSeance(iExo, vers, 'modele', null, visee ? visee.reps_visees : null);
+      if (note && seance) seance = Object.assign({}, seance, { exercices: seance.exercices.map(function (e) { return e.exercise_slug === vers ? Object.assign({}, e, { note: note }) : e; }) });
       await rattacherALaRoutine(vers, idLigne);
+      if (note && !idLigne) await apresGeste();
     }
     return reponse;
   }

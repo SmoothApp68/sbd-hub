@@ -6,9 +6,12 @@
 (function (racine) {
   'use strict';
 
+  // `texte` : la première série de la première fois. `toujours` : la même chose, relue à n'importe quelle séance.
   var CHARGES = {
-    pile: { nom: 'À pile', texte: 'La tige dans le premier trou, en haut de la pile. Écris le chiffre de la plaque dans KG.' },
-    disques: { nom: 'À disques', texte: 'Un petit disque par tige. Écris le total dans KG.' }
+    pile: { nom: 'À pile', texte: 'La tige dans le premier trou, en haut de la pile. Écris le chiffre de la plaque dans KG.',
+      toujours: 'La tige sous la plaque de ta charge, et ce chiffre dans KG. La première fois : le premier trou, en haut de la pile.' },
+    disques: { nom: 'À disques', texte: 'Un petit disque par tige. Écris le total dans KG.',
+      toujours: 'Autant de chaque côté, et le total dans KG. La première fois : un petit disque par tige.' }
   };
   var AIDE = 'Les boutons et leviers de couleur servent à régler la machine.';
 
@@ -48,7 +51,7 @@
       place: 'À genoux face à la poulie, mains contre la tête.', note: 'hauteur de la poulie' },
     presse_a_cuisses_horizontal: { regle: 'Avance ou recule le siège : au départ, genoux pliés à angle droit.', charges: ['pile'],
       place: 'Pieds au milieu, largeur de hanches, bas du dos collé.', note: 'siège' },
-    presse_a_cuisses: { regle: 'Dossier : ton bas du dos reste collé quand tu descends.', charges: ['disques'],
+    presse_a_cuisses: { regle: 'Incline le dossier : ton bas du dos y reste collé quand tu descends.', charges: ['disques'],
       // Un plateau vide pèse 53 kg (Hammer Strength) à 75,7 kg (PureGym) : le dire évite de l'ajouter à la charge, ou d'être surpris.
       chargeEnPlus: 'Le plateau pèse déjà 50 à 75 kg : il ne se compte pas.',
       place: 'Pieds au milieu. Pousse, ouvre les poignées de sécurité. Referme-les avant de sortir.', note: 'dossier' }
@@ -85,17 +88,21 @@
     var f = familleDe(slug);
     return f ? { famille: f, question: FAMILLES[f].question, modeles: FAMILLES[f].modeles.map(function (m) { return Object.assign({ image: imageDe(m.slug) }, m); }) } : null;
   }
+  function plusieursModeles(slugs, slug) {
+    var f = familleDe(slug);
+    return f !== null && slugs.filter(function (s) { return familleDe(s) === f; }).length > 1;
+  }
   function piedsDe(slug) { return familleDe(slug) === 'presse' ? PIEDS : null; }
   function imageDe(slug) { return '/widget/' + slug + '.webp'; }
 
   // Les étapes, dans l'ordre où elles se font : la charge se met avant de s'asseoir. `sansCharge` (« Juste un carnet ») : le coach ne dit rien de la charge.
-  function etapesDe(slug, sansCharge) {
+  function etapesDe(slug, sansCharge, toujours) {
     var f = ficheDe(slug);
     if (!f) return [];
     var e = [{ cle: 'regle', titre: 'Règle-la', texte: f.regle }];
     if (!sansCharge) {
       e.push({ cle: 'charge', titre: 'Mets la charge', choix: f.charges.map(function (c) {
-        return { cle: c, nom: CHARGES[c].nom, texte: CHARGES[c].texte + (f.chargeEnPlus ? ' ' + f.chargeEnPlus : '') };
+        return { cle: c, nom: CHARGES[c].nom, texte: (toujours ? CHARGES[c].toujours : CHARGES[c].texte) + (f.chargeEnPlus ? ' ' + f.chargeEnPlus : '') };
       }) });
     }
     e.push({ cle: 'place', titre: 'Installe-toi', texte: f.place });
@@ -104,12 +111,12 @@
 
   // OÙ EN EST LA FICHE d'un exercice de la séance. Une seule place, sous son nom ; son contenu suit le moment. `o` :
   //   slug, neuf (jamais fait), debutant, faites (séries validées aujourd'hui), courant (l'exercice qui attend), reglage (ce que la personne a noté), modele (sa réponse pour la famille),
-  //   rechoisir (elle a demandé à revoir les modèles).
+  //   rechoisir (elle a demandé à revoir les modèles), plusieurs (la séance porte déjà deux modèles de cette machine : c'est voulu, on ne demande rien).
   // `null` : rien. 'reglage' : sa note. 'modele' : le choix. 'ouverte' : la fiche. 'noter' : la première série est faite. 'lien' : « Comment faire » seul.
   function etat(o) {
     var f = ficheDe(o.slug), famille = familleDe(o.slug);
     var guide = o.debutant === true && o.neuf === true;
-    if (guide && o.courant === true && !(o.faites > 0) && famille !== null && (o.rechoisir === true || o.modele !== o.slug)) return 'modele';
+    if (guide && o.courant === true && !(o.faites > 0) && famille !== null && o.plusieurs !== true && (o.rechoisir === true || o.modele !== o.slug)) return 'modele';
     if (o.reglage) return 'reglage';
     if (guide && f) {
       if (!(o.faites > 0)) return o.courant === true ? 'ouverte' : 'lien';
@@ -156,7 +163,7 @@
 
   var api = {
     AIDE: AIDE, REGLAGE_MAX: REGLAGE_MAX, FICHES: FICHES,
-    ficheDe: ficheDe, choixDuModele: choixDuModele, piedsDe: piedsDe, imageDe: imageDe, etapesDe: etapesDe, etat: etat, exerciceQuiAttend: exerciceQuiAttend,
+    ficheDe: ficheDe, choixDuModele: choixDuModele, plusieursModeles: plusieursModeles, piedsDe: piedsDe, imageDe: imageDe, etapesDe: etapesDe, etat: etat, exerciceQuiAttend: exerciceQuiAttend,
     cleDuReglage: cleDuReglage, reglageNote: reglageNote, reglageAEcrire: reglageAEcrire, motsDuReglage: motsDuReglage, cleDuModele: cleDuModele, modeleRepondu: modeleRepondu
   };
   racine.THFichesMachines = api;

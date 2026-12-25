@@ -49,7 +49,7 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
       const url = new URL(route.request().url()), f = url.pathname.split('/').pop();
       if (FauxRoutines.FONCTIONS.indexOf(f) < 0) {
         if (f === 'routines' && route.request().method() === 'GET' && !routines.length) {
-          await servir({ request: () => route.request(), fulfill: (r) => { JSON.parse(r.body).forEach((x) => routines.push(x)); return route.fulfill(r); } });
+          await servir({ request: () => route.request(), fulfill: (r) => { const l = JSON.parse(r.body); (l[0].routine_exercises || l[0].exercices)[0].note = 'Ma presse, au fond'; l.forEach((x) => routines.push(x)); return route.fulfill(Object.assign({}, r, { body: JSON.stringify(l) })); } });
           return;
         }
         return servir(route);
@@ -114,6 +114,7 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
       for (let i = 0; i < 50 && !/horizontal/.test(lignes()); i++) await page.waitForTimeout(100);
       verifier(lignes() === 'presse_a_cuisses_horizontal chest_press_machine souleve_de_terre_roumain_haltere', o.nom + 'la routine en base porte le modèle choisi, à la même place', lignes());
       verifier(await page.locator('#vue-seance .ligne-serie input').nth(3).getAttribute('placeholder') === '10', o.nom + 'les reps de la routine restent (10)');
+      await page.locator('#vue-seance .legende-exo').first().locator('text=Ma presse, au fond').first().waitFor({ timeout: 5000 }).then(() => verifier(true, o.nom + 'la note de la routine reste'), () => verifier(false, o.nom + 'la note de la routine reste'));
       await page.locator('.fiche-machine button', { hasText: 'Ce n’est pas ce modèle' }).click();
       await calme(page);
       verifier((await o.etats()).indexOf('presse_a_cuisses_horizontal:modele') === 0, o.nom + 'on peut revoir les modèles', await o.etats());

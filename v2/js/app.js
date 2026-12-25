@@ -3223,6 +3223,11 @@
     var cartes = reponsesDesCartes(), apres = Priorite.sansLesSeances(cartes, ids, jourDuJour());
     return apres === cartes ? {} : { cartes_semaine: apres };
   }
+  // Le changement de format : une séance réécrite, ou rangée dans les anciennes, sort du journal dès qu'elle est écrite.
+  function sortirDuJournal(id) {
+    var champs = cartesSansLeJournal([id]);
+    if (champs.cartes_semaine) poserProfil(champs).catch(function () {});
+  }
   // Ce que devient la priorité, dit AVANT que les séances changent. Vide : aucune ne court.
   function phraseDeLaPrioriteRefaite() {
     if (!prioriteMontree()) return '';
@@ -22950,10 +22955,7 @@
       if (f.paires[i] && !x.idNeuf) { x.idNeuf = f.paires[i]; x.envois = ['']; }   // à réécrire : rien n'est encore parti
       // L'identifiant est noté AVANT l'envoi : une réponse perdue ou l'app fermée au milieu ne fait pas une deuxième séance.
       if (!f.paires[i]) { x.idNeuf = x.idNeuf || uuid(); if (f.neuves.indexOf(x.idNeuf) < 0) f.neuves.push(x.idNeuf); }
-      return Object.assign(x, { deduite: deduiteDuProgramme(rt, f.prevues), reprises: f.reprises[i], jours: f.jours[i], faite: false, surFaite: function () {
-        var champs = cartesSansLeJournal([x.idNeuf]);
-        if (champs.cartes_semaine) poserProfil(champs).catch(function () {});
-      } });
+      return Object.assign(x, { deduite: deduiteDuProgramme(rt, f.prevues), reprises: f.reprises[i], jours: f.jours[i], faite: false, surFaite: function () { sortirDuJournal(x.idNeuf); } });
     });
     f.ecrit = true;
     noterLeChangement(f);
@@ -22964,11 +22966,12 @@
     try {
       for (var i = 0; i < f.enTrop.length; i++) {
         var partie = routines.filter(function (r) { return r.id === f.enTrop[i]; })[0];
-        if (!partie || Routines.dossierPropre(partie.dossier) === Routines.DOSSIER_DES_ANCIENNES) continue;
+        if (!partie || Routines.dossierPropre(partie.dossier) === Routines.DOSSIER_DES_ANCIENNES) { sortirDuJournal(f.enTrop[i]); continue; }
         var rangement = Object.assign(brouillonDe(partie), { dossier: Routines.DOSSIER_DES_ANCIENNES, dossierChange: true });
         var range = await Routines.enregistrer(rangement, Donnees, { uuid: uuid });
         if (!range.ok) { f.enCours = false; f.erreur = Routines.messageErreur(range); return rendreAvantApres(); }
         await adopterLaRoutineEcrite(range.routine);
+        sortirDuJournal(partie.id);
       }
     } catch (e) {
       f.enCours = false;

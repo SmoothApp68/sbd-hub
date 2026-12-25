@@ -3570,7 +3570,7 @@
     lignes.push({ libelle: 'Séances avec tes tractions', valeur: suivi.seances ? String(suivi.seances) : 'Pas encore faites' });
     // Le prochain essai : jamais avant quatre semaines. Encore des séances à faire d'ici là : rien à dater.
     if (essai && (essai.le > jourDuJour() || !essai.manquent)) {
-      lignes.push({ libelle: essai.vise === 1 ? 'Essai de ta première' : 'Essai de ' + essai.vise + ' d’affilée', valeur: Priorite.essaiOuvert(essai, jourDuJour()) ? 'À ta prochaine séance' : 'Dès le ' + Modele.jourCourt(essai.le) });
+      lignes.push({ libelle: essai.vise === 1 ? 'Essai de ta première' : 'Essai de ' + essai.vise + ' d’affilée', valeur: Priorite.essaiOuvert(essai, jourDuJour()) ? 'Dès maintenant' : 'Dès le ' + Modele.jourCourt(essai.le) });
     }
     return { titre: 'Tractions', etapes: Priorite.etapes(n), faits: lignes, point: pointAffiche('tractions') };
   }

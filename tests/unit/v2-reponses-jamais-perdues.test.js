@@ -27,7 +27,7 @@ describe('1 — « Annuler » ne rend que ce que son geste a écrit', () => {
       Equilibres: { reponse: () => non, phraseDuSilence: () => 'Noté.' },
       poserProfil: async (champs) => { ctx.profil = Object.assign({}, ctx.profil, champs); } };
     vm.createContext(ctx);
-    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'repondreALaCarte', 'pasMaintenantEquilibre', 'direLEchecDeLaCarte'].map(extraire).join('\n'), ctx);
+    vm.runInContext(['suiviDesReponses', 'noterLaReponse', 'noterLesReponses', 'repondreALaCarte', 'pasMaintenantEquilibre', 'direLEchecDeLaCarte'].map(extraire).join('\n'), ctx);
     return ctx;
   }
   const ailleurs = (ctx, r) => { ctx.profil = Object.assign({}, ctx.profil, { cartes_semaine: Object.assign({}, ctx.profil.cartes_semaine, r) }); };

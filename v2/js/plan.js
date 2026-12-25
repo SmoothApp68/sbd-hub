@@ -2365,11 +2365,15 @@
 
     preremplir(exo, r.lignes, consigne, { reaction: r.reaction, figees: figees }, precedent);
 
+    // 25/12/2026 — l'essai de « Ta priorité » est une question posée à la personne, pas un pari du coach : sa série n'en écrit aucun.
+    var essaiX = !!(M.corpsDe(consigne) && M.corpsDe(consigne).essai);
+    if (essaiX) r.lignes.forEach(function (l) { if (l && Number(l.rang) === 1 && r.paris[l.iSerie]) r.paris[l.iSerie] = null; });
+
     // 211 — « Mon premier pari : 60 kg × 9. » : la visée de la PREMIÈRE ligne qui porte un pari de la consigne elle-même (rôle `ligne` ou `haut` : ni recul,
     // ni retour, ni révision d'une série déjà faite), aux chiffres de la ligne (I26). Le plan la porte ; l'écran décide de la montrer, UNE fois, quand le compte n'a
     // encore aucun pari (`app.js`, `faits.premierPariDuCompte`). Aucune charge future n'est calculée : c'est celle d'aujourd'hui.
     var premierPari = null;
-    if (!(prises && prises.length) && consigne && consigne.etat !== 'silence' && !approcheeSansLigne && !Object.keys(figees || {}).length) {
+    if (!(prises && prises.length) && !essaiX && consigne && consigne.etat !== 'silence' && !approcheeSansLigne && !Object.keys(figees || {}).length) {
       for (var ip = 0; ip < r.paris.length && !premierPari; ip++) {
         var pq = r.paris[ip];
         if (pq && pq.fondement && (pq.fondement.role === 'ligne' || pq.fondement.role === 'haut') && pq.fondement.charge !== undefined &&
@@ -2954,7 +2958,7 @@
     var intentionProfil = Moteur().coachSeTait(e.intention) ? 'entretien' : 'progresser';
     var modes = e.modes || {};
     var lestReponse = e.lestReponse === 'oui' || e.lestReponse === 'non' ? e.lestReponse : null;
-    var carteLestPosee = false;
+    var carteLestPosee = false, essaiVu = false;
     // §9.17 bis (127) — L'ÉCHELLE DES VARIANTES : la réponse à la carte « marche suivante » (`profiles.marche_reponses`,
     // par exercice de départ) et, par exercice d'échelle, ce que l'app a lu au catalogue et dans les faits
     // (`echelles[slug]` : `{ marche, nomCible, aide, cibleHabilete, cibleFaiteLe }`). Le plan décide de la carte ;
@@ -3316,10 +3320,21 @@
         // consigne n'est pas touchée : on tient la ligne. Ses entrées : la marche suivante et la date de la marche
         // proposée (l'app), les deux dernières séances (`deuxSeances`, le fondement de la consigne), la zone, la
         // réponse au profil, le jour de la séance. `Moteur.carteMarcheDecidee` décide ; le plan rédige.
+        // 25/12/2026 (« Ta priorité ») — L'ESSAI SUR LE CHEMIN DES TRACTIONS. `e.essaiPriorite` (l'app, `Priorite.prochainEssai`) dit qu'il est dû et ses mots ; le plan dit s'il a sa place
+        // aujourd'hui : ni semaine allégée, ni reprise, ni semaine de test, avant la première série de travail. Posé, la consigne le porte (`auCorps.essai`) et « Annuler » le retire.
+        x.carteEssai = null; x.essaiPose = null;
+        // Sans traction dans la séance (elle part de zéro, débutant, but Forme), la bande est sur l'aide (`ep.devant`) et « Essayer » ajoute la série devant elle (`exo.essai_rep`).
+        var ep = e.essaiPriorite && e.essaiPriorite.slug === slug && !essaiVu ? e.essaiPriorite : null, corpsE = ep ? Moteur().corpsDe(kl) : null;
+        if (ep && !sansCoachX && !seance.edition && !jourDeTest && !(kl && kl.allegee) && !(exo.series || []).some(function (s) { return s && s.validee_a && racine.THModele.estTravail(s); })) {
+          var enTete = !!corpsE && corpsE.chemin === true && !corpsE.reprise;
+          if (!ep.propose && (exo.essai_rep === true || (enTete && corpsE.essai === true))) x.essaiPose = { texte: ep.pose, annuler: ep.annuler };
+          else if (ep.propose && (ep.devant === true || enTete)) x.carteEssai = { titre: ep.titre, oui: ep.oui, non: ep.non, vise: ep.vise, devant: ep.devant === true };
+          essaiVu = !!(x.essaiPose || x.carteEssai);
+        }
         x.carteMarche = null;
         var ech = slug && Object.prototype.hasOwnProperty.call(echelles, slug) ? echelles[slug] : null;
         var zm = kl ? Moteur().zoneParCle(kl.zone) : null;
-        if (ech && kl && zm && !kl.allegee && !x.carteLest && !marchesPosees[slug] && intentionX !== 'entretien' &&
+        if (ech && kl && zm && !kl.allegee && !x.carteLest && !x.carteEssai && !marchesPosees[slug] && intentionX !== 'entretien' &&
             !seance.edition && !exo.essai_marche) {
           var M4 = Moteur(), V4 = Voix();
           var ds = kl.fondement && Array.isArray(kl.fondement.deuxSeances) ? kl.fondement.deuxSeances : [];
@@ -4426,7 +4441,7 @@
       forme: !!x.carteForme,
       paris: !!(x.parisRates && x.parisRates.carte),
       calage: !!(x.calage && (x.calage.demandeHabituelle || x.calage.essaiPropose || x.calage.barrePropose)),
-      autre: !!(x.carteLest || x.carteMarche || (x.escalier && x.escalier.carte)),
+      autre: !!(x.carteLest || x.carteMarche || x.carteEssai || (x.escalier && x.escalier.carte)),
       // La veille est la carte d'UNE barre (`veilleActivite.slug`) : elle ne compte que pour cet exercice, jamais pour les autres (les chauffes du couché ne l'attendent pas).
       veille: !!(plan.veilleActivite && plan.veilleActivite.slug === x.slug),
       chauffes: !!x.proposition
@@ -4472,7 +4487,7 @@
         ligne: en.court ? 'court' : (en.gris ? 'gris' : null),
         tiers: tiers,
         // 25/12/2026 — la carte du repos ou de la série de plus s'ouvre sur « 28 kg × 10 reste ton repère depuis 4 séances » : tant qu'elle attend, la ligne grise (« Tu restes à 28 kg × 10 ») se tait.
-        tue: retenue === 'autre' && !x.carteLest && !x.carteMarche &&
+        tue: retenue === 'autre' && !x.carteLest && !x.carteMarche && !x.carteEssai &&
           [Moteur().MARCHE_REPOS, Moteur().MARCHE_SERIE_DE_PLUS].indexOf(x.escalier.carte.type) >= 0,
         // Les deux phrases qui quittent la tête pour la feuille, quand une feuille existe (sinon elles restent là où elles étaient : rien d'annoncé n'est caché).
         approchee: x.approchee && x.approchee.phrase ? (peutLaFeuille && approcheeParLaPuce(x) ? 'feuille' : 'tete') : null,
@@ -9671,7 +9686,7 @@
       present.forme = !!x.carteForme;
       present.paris = !!(x.parisRates && x.parisRates.carte);
       present.calage = !!(x.calage && (x.calage.demandeHabituelle || x.calage.essaiPropose || x.calage.barrePropose));
-      present.autre = !!x.carteLest || !!x.carteMarche || !!(x.escalier && x.escalier.carte);
+      present.autre = !!x.carteLest || !!x.carteMarche || !!x.carteEssai || !!(x.escalier && x.escalier.carte);
       present.veille = !!(plan.veilleActivite && plan.veilleActivite.slug === x.slug);
       present.chauffes = !!x.proposition;
       var attendue = null, reste = [];

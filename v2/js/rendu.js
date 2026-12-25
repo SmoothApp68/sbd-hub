@@ -4423,6 +4423,15 @@
         // plan ne pose jamais les deux sur un exercice).
         var pm = typeof vue.propositionMarche === 'function' ? vue.propositionMarche(s._iExo) : null;
         if (pm) hoteCartes.appendChild(propositionDeMarche(pm, s._iExo, vue));
+        // 25/12/2026 (« Ta priorité ») — l'essai : la bande de la proposition de chauffe ; posé, une ligne et « Annuler » (secondaire).
+        var pep = typeof vue.essaiPriorite === 'function' ? vue.essaiPriorite(s._iExo) : null;
+        if (pep) hoteCartes.appendChild(propositionDExercice(pep.carte ? {
+          classe: 'proposition-chauffes proposition-priorite', texte: pep.carte.titre, oui: pep.carte.oui, non: pep.carte.non,
+          surOui: function () { vue.surEssaiPriorite(s._iExo, 'essai_priorite'); }, surNon: function () { vue.surEssaiPriorite(s._iExo, 'essai_priorite_refus'); }
+        } : {
+          classe: 'proposition-chauffes proposition-priorite', texte: pep.pose.texte,
+          gestes: [{ texte: pep.pose.annuler, classe: 'pc-annuler-auto', secondaire: true, surClic: function () { vue.surEssaiPriorite(s._iExo, 'essai_priorite_annule'); } }]
+        }, s._iExo));
         // 16/11/2026 (« Essayer la marche ») — sur la marche essayée : « C'est fait … » + « Annuler », puis le repli.
         var pem = typeof vue.essaiMarche === 'function' ? vue.essaiMarche(s._iExo) : null;
         if (pem) hoteCartes.appendChild(propositionDEssaiDeMarche(pem, s._iExo, vue));
@@ -10124,6 +10133,15 @@
     cible.appendChild(el('h1', 'rl-titre', vue.titre));
     vue.parties.forEach(function (p) {
       cible.appendChild(el('h2', 'pt-partie', p.titre));
+      if (p.point) {   // le point des 8 semaines, tant qu'il n'a pas sa réponse
+        var point = el('div', 'pt-faits');
+        point.appendChild(el('p', 'pt-point', p.point.texte));
+        var suite = el('button', 'discret bloc-large', p.point.continuer);
+        suite.type = 'button';
+        suite.addEventListener('click', p.point.surContinuer);
+        point.appendChild(suite);
+        cible.appendChild(point);
+      }
       if (p.etapes.length) {
         var chemin = el('ol', 'pt-etapes');
         p.etapes.forEach(function (e) {

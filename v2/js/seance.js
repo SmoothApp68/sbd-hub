@@ -1373,6 +1373,7 @@
     var exos = (seance && seance.exercices) || [];
     var sortie = [];
     var places = placesTenuesPourLeJour(seance);
+    var essaiDePriorite = gestesPropres(seance && seance.gestes).some(function (g) { return g.geste === 'essai_priorite'; });
     // 24/12/2026 (relecture) — UNE LIGNE NE SE TIENT QU'UNE FOIS : par son propre exercice, s'il est dans la séance À SA PLACE ; sinon par le premier qui tient sa place
     // pour ce jour-là. « Présent dans la séance » ne suffisait pas : A, dont la machine s'est libérée, peut y tenir la place de B (machine prise A vers X, puis B vers A) ;
     // X tient alors toujours celle de A, et la routine reste A, B. Lu sans cela, X était écarté et la fin disait « A, retiré ».
@@ -1404,8 +1405,8 @@
         if (!tenues[origine]) { tenues[origine] = true; sortie.push(Object.assign({}, exo, { exercise_slug: origine, place_du_jour: true })); }
         return;
       }
-      // 23/12/2026 — « Essayer une rep » : l'essai n'est un écart avec la routine que si une rep est passée.
-      if (exo.essai_rep === true && !(exo.series || []).some(function (q) { return partEnBase(q) && Number(q.reps) >= 1; })) return;
+      // 23/12/2026 — « Essayer une rep » : l'essai n'est un écart avec la routine que si une rep est passée. Celui de « Ta priorité » jamais : sa carte propose la suite.
+      if (exo.essai_rep === true && (essaiDePriorite || !(exo.series || []).some(function (q) { return partEnBase(q) && Number(q.reps) >= 1; }))) return;
       if (!exo.essai_marche) { sortie.push(exo); return; }
       var dep = exo.essai_marche.depart;
       var present = exos.some(function (e) { return e && e !== exo && !e.essai_marche && e.exercise_slug === dep; });
@@ -1482,10 +1483,10 @@
 
   // 23/12/2026 — « Essayer une rep » : une seule série de l'exercice quitté à 0 rep, juste avant la version plus facile (avant son superset),
   // qui garde toutes ses séries.
-  function essayerUneRep(seance, iExo, slug, idSerie) {
+  function essayerUneRep(seance, iExo, slug, idSerie, repos) {
     var avant = seance.exercices, i = iExo, g = avant[iExo] && avant[iExo].groupe_superset;
     while (g && i > 0 && avant[i - 1].groupe_superset === g) i--;
-    var apres = insererExercice(seance, i, slug, idSerie, { series: 1 });
+    var apres = insererExercice(seance, i, slug, idSerie, { series: 1, repos_cible_s: repos });
     var exos = apres.exercices.slice();
     exos[i] = Object.assign({}, exos[i], { essai_rep: true });
     return avecExercices(apres, exos);
@@ -3064,7 +3065,10 @@
   }
   // 25/12/2026 (« Le coach te propose une séance ») — le fait qu'elle vient de lui, sans rien d'autre : `THSeanceProposee.carteDuProgramme` les compte.
   var GESTE_PROPOSEE = 'seance_proposee';
-  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE);
+  // 25/12/2026 (« Ta priorité », l'essai) — `essai_priorite` (`{ slug, vise }`) : « Essayer », la première série vise une rep de plus ; `essai_priorite_annule` : « Annuler » ;
+  // `essai_priorite_refus` : « Pas aujourd'hui ». Le dernier des trois fait foi (`Priorite.essaiDeLaSeance`, leur seule lecture).
+  var GESTES_ESSAI_PRIORITE = ['essai_priorite', 'essai_priorite_annule', 'essai_priorite_refus'];
+  var GESTES = ['raccourci', 'machine_prise', 'remplacement', 'ajout_serie', 'retrait', 'serie_comptee'].concat([A_LA_PLACE, GESTE_PROPOSEE], GESTES_DU_COACH, GESTES_CHAUFFES, GESTES_NOTES, GESTES_SANS_COACH, GESTES_MARCHE, GESTES_CALAGE, GESTES_REPRISE, GESTES_TENUE_MAX, GESTES_SILENCE, GESTES_ESSAI_PRIORITE);
   function gestePropre(g) {
     if (!g || typeof g !== 'object' || GESTES.indexOf(g.geste) < 0) return null;
     var o = { geste: g.geste };
@@ -3089,7 +3093,7 @@
     if ((g.geste === 'remplacement' || GESTES_MARCHE.indexOf(g.geste) >= 0) && !slug(g.vers)) return null;
     if (slug(g.vers)) o.vers = g.vers;
     if (g.geste === 'ajout_serie') o.n = g.n > 0 ? Math.floor(g.n) : 1;
-    if (g.geste === 'calage_question' && typeof g.vise === 'number' && g.vise >= 1 && isFinite(g.vise)) o.vise = Math.round(g.vise);
+    if ((g.geste === 'calage_question' || g.geste === 'essai_priorite') && typeof g.vise === 'number' && g.vise >= 1 && isFinite(g.vise)) o.vise = Math.round(g.vise);
     if (g.geste === 'reprise_figure' && slug(g.de) && g.de !== g.slug) o.de = g.de;
     // X08 — « Machine prise » et « Remplacer » : le rang du choix dans la liste montrée et le nombre de lignes montrées (deux entiers, rien
     // d'autre) ; absents quand le choix vient du catalogue.

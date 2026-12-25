@@ -4376,3 +4376,4 @@ main[data-lecture] > section > :not(.entete, .titre-vue, .p-bandeau),main[data-l
 .pt-etapes .pt-ici::before{border-color:var(--accent)}
 .pt-etapes .pt-faite::before{border-color:var(--accent);background:var(--accent)}
 .pt-faits .pt-change{padding:4px 0}
+.pt-point{margin:0 0 var(--e3);font-size:15px;line-height:1.5}

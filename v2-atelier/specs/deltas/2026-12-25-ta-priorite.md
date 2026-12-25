@@ -38,5 +38,5 @@ Après une coupure : 1 par série. Sur le chemin, pas d'étiquette de fourchette
 - « Arrêter » rejoue le journal à l'envers et ne touche pas ce que la personne a changé depuis. Il rend aussi les supersets, et garde un exercice présent deux fois. La priorité que les tractions avaient prise revient, s'il reste une place, et la feuille le dit.
 - Une séance du chemin supprimée l'arrête d'elle-même. Un programme refait ou un format changé vide le journal : `2026-12-25-ta-priorite-seances-reecrites.md`.
 
-## Pas encore là
-La création de programme (elle garde son effet d'aujourd'hui), l'essai après quatre semaines sans changement, le point à huit semaines, les muscles, les figures.
+## La suite
+Muscles, création de programme et suivi : les autres deltas `2026-12-25-ta-priorite-*.md`. Pas encore là : les figures.

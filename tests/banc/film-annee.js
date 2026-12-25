@@ -33,6 +33,8 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
   const nav = await Garde.lancer(chromium, { executablePath: fs.existsSync(CHROME) ? CHROME : undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ouvrir = async (vue, casse, muet, essai) => {   // `essai` : donné, `vue` est `faits.filmDeWinterArc`
     const ctx = await nav.newContext({ viewport: { width: 240, height: 520 }, serviceWorkers: 'block', hasTouch: true, acceptDownloads: true });
+    // ce que l'œil voit pendant la préparation : la toile du film, tant que la barre d'avance est là. Elle a clignoté sur un vrai téléphone (25/12/2026)
+    await ctx.addInitScript(() => { window.TOILE = { images: 0, vues: 0 }; (function voir() { const c = document.getElementById('c'), a = document.getElementById('avance'); if (c && a && window.LecteurDuFilm && !a.hidden) { window.TOILE.images++; if (getComputedStyle(c).visibility !== 'hidden') window.TOILE.vues++; } setTimeout(voir, 4); })(); });
     const page = await ctx.newPage(), erreurs = [], lus = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     page.on('console', (m) => { if (/Content Security Policy/.test(m.text())) erreurs.push(m.text()); });
@@ -51,7 +53,8 @@ const PAGE = '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">' + CSP
     let b = await ouvrir(F.vue({ film: 'essai', winterArc: F.WINTER }, { tete: Object.assign({}, F.bilan().tete, { nonComptees: 408 }) }));
     const pret = await b.page.waitForFunction(() => document.getElementById('annee').dataset.film, null, { timeout: 100000 }).then(() => true, () => false);
     verifier(pret && !b.erreurs.length, 'il se charge et se dit prêt, sans erreur ni refus de sécurité', b.erreurs.join(' | ') || await b.page.evaluate(() => document.getElementById('annee').dataset.repli));
-    const f = b.film();
+    const f = b.film(), toile = await f.evaluate(() => Object.assign({ prete: getComputedStyle(document.getElementById('c')).visibility }, window.TOILE));
+    verifier(toile.images > 3 && !toile.vues && toile.prete === 'visible', 'l’essai de vitesse ne se voit pas : la toile ne se montre qu’avec la première image du film', JSON.stringify(toile));
     // aussitôt prêt, avant tout autre geste : au premier instant où le bouton du son s'ouvre, la musique est déjà fabriquée
     verifier(await f.evaluate(async () => { const pause = (ms) => new Promise((r) => setTimeout(r, ms)); while (document.getElementById('go').disabled) await pause(20); return Promise.race([Son.fabriquer().then(() => true), pause(50).then(() => false)]); }), 'le bouton du son ne s’ouvre qu’une fois la musique prête');
     const vues = await f.evaluate(() => { const c = document.getElementById('c'); Film.taille(180, 390); return Film.CHAPITRES.map((x) => { Film.dessiner(x.photo); return { cle: x.cle, url: c.toDataURL('image/jpeg', .8) }; }); });

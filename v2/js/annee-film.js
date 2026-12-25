@@ -109,7 +109,9 @@
       tete: { nom: 'Tes tonnes', dit: 'Tu as soulevé', valeur: Math.floor(kg / 1000), unite: 't', texte: M().tonnesTexte(kg), long: 'tonnes', note: t.note } };
   }
   function pileLisible(a) { return a.kind === 'machine' && a.pas > 0 && a.nb > 1 && a.nb <= PLAQUES_MAX; }
-  function titreDe(a) { return M().majuscule(a.exo.toLowerCase()); }
+  // un exercice s'écrit d'une seule façon dans les deux films : « Développé couché », « Tapis roulant »
+  function enTitre(nom) { return M().majuscule(nom.toLowerCase()); }
+  function titreDe(a) { return enTitre(a.exo); }
 
   // LE FILM DES CHARGES (/annee/film.js) : une barre dont la charge a battu tout ce qui précède, un avion ou une locomotive de disques, des médailles.
   function desCharges(vue, o, par) {
@@ -161,20 +163,21 @@
       records: m ? { total: m.total, titre: 'Tes records de toujours', tete: tete ? tete.quoi : '' } : null, tonnes: M().tonnesValeur(b.tonnes.kg) > 0 ? M().tonnesTexte(b.tonnes.kg) : ''
     });
   }
-  function cardioEnMots(b) { var c = b.cardioDeTete; return b.cardio ? 'Et ' + M().dureeEnMinutes(b.cardio) + ' de cardio' + (c ? (c.seul ? ' : ' : ', surtout : ') + c.nom.toLowerCase() : '') + '.' : ''; }
+  // Rien quand sa page suit (`escaleDe`) : elle le dit mieux, juste après (Aurélien, 25/12/2026).
+  function cardioEnMots(b) { var c = b.cardioDeTete; return b.cardio && !escaleDe(b) ? 'Et ' + M().dureeEnMinutes(b.cardio) + ' de cardio' + (c ? (c.seul ? ' : ' : ', surtout : ') + c.nom.toLowerCase() : '') + '.' : ''; }
   // Le cardio que la personne a vraiment fait, nommé. `DESSINS` : les machines que ce film dessine dans sa salle ; les autres exercices ont leur paysage (`escaleDe`).
   function cardioDuPoids(b) {
     var c = b.cardio >= CARDIO_MIN && b.cardioDeTete;
     // une lumière du film (un tapis, un repère, un voyant) : dix minutes pour un peu de cardio, puis une demi-heure, une heure, et des heures entières au-delà de 180
     var pas = b.cardio <= 240 ? 10 : b.cardio <= 720 ? 30 : 60 * Math.ceil(b.cardio / 60 / 180);
-    return c ? { minutes: b.cardio, pas: pas, pasDit: M().dureeEnMinutes(pas), nom: c.nom, seul: c.seul, dessin: DESSINS[c.slug] || '' } : null;
+    return c ? { minutes: b.cardio, pas: pas, pasDit: M().dureeEnMinutes(pas), nom: enTitre(c.nom), seul: c.seul, dessin: DESSINS[c.slug] || '' } : null;
   }
   // L'exercice qui a avancé, selon ce qui le charge : la pile, la paire d'haltères, la barre. Ailleurs (lest, pas irrégulier), pas de scène.
   function avanceDuPoids(a) {
     var x = a && { titre: titreDe(a), de: a.a, a: a.b, reps: M().repsTexte(a.reps) };
     if (!x) return null;
     if (pileLisible(a)) return Object.assign(x, { genre: 'pile', pas: a.pas, plaques: a.nb });
-    if (a.kind === 'halteres' && a.pas > 0) return Object.assign(x, { genre: 'halteres', crans: Math.round((a.b - a.a) / a.pas) });
+    if (a.kind === 'halteres' && a.pas > 0) return Object.assign(x, { genre: 'halteres', paire: a.paire !== false, crans: Math.round((a.b - a.a) / a.pas) });
     if (a.kind === 'barre' && a.disques.length) return Object.assign(x, { genre: 'barre', barre: a.barre, disques: a.disques });
     return null;
   }
@@ -199,7 +202,7 @@
       courtDit: w.court ? 'Ta plus ' + (une.arrivee.charge === null ? 'longue' : 'lourde') + ' série depuis le ' + long(w.debut) : '',
       mouvements: w.mouvements.map(function (m) {
         var plusLourd = !!m.depart && m.arrivee.charge !== null && m.arrivee.charge > m.depart.charge, corps = m.arrivee.charge === null;
-        return Object.assign({ nom: Mo.majuscule(Mo.nomParle(m.nom)), gain: !m.depart ? null : plusLourd ? 'charge' : 'reps', avant: m.depart ? m.depart.mesure : '', apres: m.arrivee.mesure,
+        return Object.assign({ nom: enTitre(Mo.nomParle(m.nom)), gain: !m.depart ? null : plusLourd ? 'charge' : 'reps', avant: m.depart ? m.depart.mesure : '', apres: m.arrivee.mesure,
           avantReps: m.depart ? m.depart.reps : 0, reps: m.arrivee.reps, tete: corps ? '' : m.arrivee.mesure.replace(/\d+$/, ''), queue: corps ? 'rep' : '' }, matiereDuWinterArc(m));
       }) };
   }

@@ -26,7 +26,7 @@ Ce que cela change :
 | Demandé Mix, fait 3 × 3 lourd | séance rangée en Lourd | séance Mix : une séance se juge sur ce qui a été demandé (I321) |
 
 **Jamais `borne_basse`** : la réaction à une série ratée y écrit sa propre fourchette (Mix, 6 visées, 4 faites : « 3 à 5 »), et la séance entrait aussi dans l'histoire du
-jour Lourd. La lecture légère du compte (`Donnees.seancesAvecPari`) descend donc `zone`, plus `borne_basse` ; le jugement d'une séance (`zonesDemandees`, ex-`basDemandes`) lit la
+jour Lourd. La lecture légère du compte (`Donnees.seancesAvecPari`) descend donc `zone` et ne descend plus `borne_basse` ; le jugement d'une séance (`zonesDemandees`, ex-`basDemandes`) lit la
 même liste. « volume », le nom d'avant le 13/12/2026, se lit Hypertrophie. Une copie de l'appareil sans zone passe à la règle 2 jusqu'à la synchronisation suivante. La cause dite d'une
 séance non lue est « autre routine » seulement si la zone de sa routine diffère de celle du jour, sinon « autre zone ».
 

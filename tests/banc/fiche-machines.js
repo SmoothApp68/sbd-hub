@@ -143,6 +143,19 @@ const DECOR = (profil) => ({ seances: 0, profilTenu: true, catalogue: CAT, routi
       await o.ecran('Chest press à disques');
       await o.fermer();
     }
+    // 25/12/2026 — la presse inclinée d'un débutant : la première série à 0, dite « Sans disque », et 0 validé reste 0.
+    const v = await ouvrir('inclinee', 390, {}), consigne = () => v.page.evaluate(() => document.querySelector('#vue-seance .legende-exo').textContent);
+    await v.page.locator('.fiche-choix', { hasText: 'Inclinée' }).click();
+    await v.page.locator('[data-fiche="presse_a_cuisses"].fiche-etat-ouverte').waitFor({ timeout: 10000 });
+    verifier(/Aucun disque pour la première série/.test((await v.fiches())[0].texte), v.nom + 'la fiche dit de ne rien mettre');
+    verifier(/Sans disque/.test(await consigne()) && !/oids du corps/.test(await consigne()), v.nom + 'le coach dit « Sans disque »', await consigne());
+    verifier(await v.page.locator('#vue-seance .ligne-serie input').first().getAttribute('placeholder') === '0', v.nom + 'la case KG grise 0');
+    await v.ecran('Presse inclinée sans disque');
+    await v.valider();
+    verifier(await v.page.locator('#vue-seance .ligne-serie input').first().inputValue() === '0', v.nom + 'la série validée garde 0');
+    verifier(!/oids du corps/.test(await v.page.evaluate(() => document.querySelector('#vue-seance').textContent)), v.nom + 'jamais « Poids du corps » après la série');
+    await v.ecran('Après la série à vide');
+    await v.fermer();
     const c = await ouvrir('confirme', 390, { anciennete: '2_5_ans', historique_declare: 'confirme' });
     verifier(!/ouverte|modele|noter/.test(await c.etats()) && /presse_a_cuisses:lien/.test(await c.etats()), c.nom + 'aucune fiche ouverte, « Comment faire » seul', await c.etats());
     await c.ecran('Confirmé');

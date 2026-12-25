@@ -1335,7 +1335,7 @@ const NOTIONS = [
       'progression, plus un record) lisent la même formule — jamais recopiée. 255 : l’invariant I143 la relit (il vérifie, il ne décide pas).' },
   { notion: 'la fenêtre des 12 mois d’un matériel (machines, poulies, haltères, Smith)', pr: '55-U1',
     module: 'moteur.js', fonction: 'plancherDuMateriel', lecteurs: ['modele.js', 'faits.js'],
-    par: ['chargeVoisine'],
+    par: ['chargeVoisineDuMateriel'],
     parAilleurs: { 'modele.js': ['seancesDuPerimetre'], 'faits.js': ['pointsDeLExercice'] },
     raison: 'MOTEUR §10.2 et §9.23 : la charge voisine du coach et le tableau des records comparent sur la même ' +
       'liste de matériels et la même fenêtre — un seul câblage.' },

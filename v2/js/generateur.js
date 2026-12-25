@@ -342,15 +342,22 @@
   // veux pas » change l'exercice partout où il revient (`lieesDe`).
   function revient(place) { return [place[0], place[1], Object.assign({ id: place[0] }, place[2]), place[0]]; }
   function tenue(motif, role, n, secondes) { return pl(motif, role, { n: n, reps: null, duree: secondes }); }
-  // `memesJambes` : l'exercice de jambes revient aussi à la deuxième séance (débutant, 65 ans et plus sans presse : le goblet plutôt qu'une fente avec haltères).
-  function forme(nom, i, memesJambes) {
+  // `enB` : les places de la séance A qui reviennent aussi à la deuxième séance (`placesQuiReviennentEnB`).
+  function forme(nom, i, enB) {
     // 03/12/2026 (décision 167) — CHAQUE séance porte un tirage horizontal (le rowing) ; le tirage vertical reste aux séances A et C, avant lui.
     // Avant, 3 séries de tirage horizontal pour 6 ou 9 de poussée : 0,50 à 2 séances, 0,33 à 3, sous le seuil de 0,60 de la carte d'équilibre.
     var places = [acc('forme_jambes', 'P', 3, 10)];
     if (i % 2 === 0) places.push(acc('forme_tirage_vertical', 'S', 3, 10));
     places.push(acc('forme_tirage', 'S', 3, 10), acc('forme_poussee', 'S', 3, 10), acc('forme_charniere', 'S', 2, 10),
                 tenue('forme_porte', 'T', 2, 30), tenue('forme_gainage', 'T', 2, 30));
-    return [nom, places.map(function (x) { return i % 2 === 0 || (memesJambes && x[0] === 'forme_jambes') ? revient(x) : x; })];
+    return [nom, places.map(function (x) { return i % 2 === 0 || (enB || []).indexOf(x[0]) >= 0 ? revient(x) : x; })];
+  }
+  // 25/12/2026 (oui d'Aurélien, carte de 17 h 14) — À DEUX SÉANCES, LE DÉBUTANT RETROUVE SES JAMBES, SON ROWING ET SA POUSSÉE : sans troisième séance, aucun geste ne revenait et chaque
+  // séance demandait cinq nouveaux réglages. À trois séances, la C refait déjà la A. Avant et toujours : l'exercice de jambes seul (débutant, 65 ans et plus sans presse : le goblet
+  // plutôt qu'une fente avec haltères).
+  function placesQuiReviennentEnB(p, ok, debutant, jours) {
+    if (debutant && jours === 2) return ['forme_jambes', 'forme_tirage', 'forme_poussee'];
+    return (debutant || p.plus65 === true) && !ok('presse_a_cuisses') ? ['forme_jambes'] : [];
   }
   // 14/12/2026 (décision d'Aurélien du 11/12 : « Forme : recommander 2-3 séances ; au-delà, des séances plus courtes » ; recherche/FORME-ET-SANTE-2026-12-14.md :
   // aucune source ne chiffre un volume de santé, le plancher OMS est 2 jours) : à 4, 5 ou 6 jours, le choix de la personne est GARDÉ et le travail de trois séances
@@ -377,8 +384,8 @@
     if (specialite(p.objectif).programme.gabarit !== 'corps_entier' || p.famille === false) return null;     // `famille: false` : le gabarit d'avant (les cas de 60-6 le rejouent)
     var n = bornerJours(p.jours);
     var noms = [nomDeSeance('corps', 'A'), nomDeSeance('corps', 'B'), nomDeSeance('corps', 'C')].slice(0, Math.min(n, FORME_SEANCES_PLEINES));
-    var memesJambes = (debutant || p.plus65 === true) && !ok('presse_a_cuisses');
-    var trois = noms.map(function (nom, i) { return forme(nom, i, memesJambes); });
+    var enB = placesQuiReviennentEnB(p, ok, debutant, n);
+    var trois = noms.map(function (nom, i) { return forme(nom, i, enB); });
     var rts = n > FORME_SEANCES_PLEINES ? repartirLaForme(trois, n) : trois;
     rts.forEach(function (rt, i) {
       if (p.plus65 === true && i < FORME_SEANCES_PLEINES) rt[1].push(tenue('forme_equilibre', 'T', 2, 30));     // la même dose d'équilibre qu'à 3 séances

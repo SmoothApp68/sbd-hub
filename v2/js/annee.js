@@ -450,7 +450,7 @@
       var premier = (md.medailles || []).map(function (x) {
         var n = M().nomParle(x.exercice);
         return { code: codeDeLExercice(x.exercice), type: M().nomsDesTypes([typeDevant(x)]), nom: M().majuscule(n.toLowerCase()),
-                 mesure: M().formatMesure({ charge_kg: x.charge, reps: x.reps, duree_s: x.duree, distance_m: x.distance }), jour: M().jourDit(x.jour) };
+                 mesure: M().formatMesure({ charge_kg: x.charge, reps: x.reps, duree_s: x.duree, distance_m: x.distance }, x.slug), jour: M().jourDit(x.jour) };
       });
       // Le plus gros gain au centre, les deux autres de chaque côté.
       if (premier.length === 3) premier = [premier[1], premier[0], premier[2]];

@@ -52,8 +52,9 @@
     presse_a_cuisses_horizontal: { regle: 'Avance ou recule le siège : au départ, genoux pliés à angle droit.', charges: ['pile'],
       place: 'Pieds au milieu, largeur de hanches, bas du dos collé.', note: 'siège' },
     presse_a_cuisses: { regle: 'Incline le dossier : ton bas du dos y reste collé quand tu descends.', charges: ['disques'],
-      // Un plateau vide pèse 53 kg (Hammer Strength) à 75,7 kg (PureGym) : le dire évite de l'ajouter à la charge, ou d'être surpris.
-      chargeEnPlus: 'Le plateau pèse déjà 50 à 75 kg : il ne se compte pas.',
+      // Un plateau vide pèse 53 kg (Hammer Strength) à 75,7 kg (PureGym) : la première série d'un débutant se fait sans disque (`Modele.plateauDejaLourd`, un test tient les deux ensemble).
+      vide: { texte: 'Aucun disque pour la première série : le plateau pèse déjà 50 à 75 kg. KG ne compte que tes disques, donc 0.',
+        toujours: 'Autant de chaque côté, et le total des disques dans KG. Le plateau pèse déjà 50 à 75 kg : il ne se compte pas. La première fois, si tu débutes : aucun disque, donc 0.' },
       place: 'Pieds au milieu. Pousse, ouvre les poignées de sécurité. Referme-les avant de sortir.', note: 'dossier' }
   };
 
@@ -102,7 +103,7 @@
     var e = [{ cle: 'regle', titre: 'Règle-la', texte: f.regle }];
     if (!sansCharge) {
       e.push({ cle: 'charge', titre: 'Mets la charge', choix: f.charges.map(function (c) {
-        return { cle: c, nom: CHARGES[c].nom, texte: (toujours ? CHARGES[c].toujours : CHARGES[c].texte) + (f.chargeEnPlus ? ' ' + f.chargeEnPlus : '') };
+        return { cle: c, nom: CHARGES[c].nom, texte: (f.vide || CHARGES[c])[toujours ? 'toujours' : 'texte'] };
       }) });
     }
     e.push({ cle: 'place', titre: 'Installe-toi', texte: f.place });

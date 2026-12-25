@@ -57,7 +57,7 @@
   // les LIT — il ne redevine rien (un seul coach). Un palier nul ou négatif ne
   // vient jamais d'une vraie charge : le contrat d'un exercice en `reps` le
   // fabrique (`THPalier.analyserPoidsDuCorps`).
-  function estPoidsDuCorps(consigne) { return !!consigne && nombre(consigne.palier) === 0; }
+  function estPoidsDuCorps(consigne) { return !!consigne && nombre(consigne.palier) === 0 && !(consigne.fondement && consigne.fondement.plateauVide); }
   function estAide(consigne) {
     var p = consigne ? nombre(consigne.palier) : null;
     return p !== null && p < 0;
@@ -1213,6 +1213,8 @@
       chauffes: series.filter(function (sr) { return S.typeDe(sr) === 'echauffement'; }).length,   // les lignes posées, faites ou non : la phrase les compte
       // 23/12/2026 — la recherche rouverte (`fondement.rouvert`) : la 1re série part de la dernière charge connue, jamais du plus petit cran.
       depart: cs.fondement && cs.fondement.rouvert ? cs.fondement.rouvert : null,
+      // 25/12/2026 — la presse inclinée : son plateau vide pèse déjà 50 à 75 kg, le débutant commence sans disque.
+      departVide: racine.THModele.plateauDejaLourd(slug),
       // PR 3 (B5-03) — la charge restée à 0 rep à la séance d'avant : le calage ne la reprend ni ne la dépasse (I153).
       borne: zeroConnu,
       series: faites.map(function (f) {
@@ -3057,7 +3059,7 @@
         // rédige pour lui se dit par les NOMS (`THModele.avecNoms`, le formateur) ; ses lignes se pré-remplissent d'un
         // nom, jamais d'une charge virtuelle (`enNoms`).
         var salleEl = salleElastiqueDuPlan(e, exoBrut && exoBrut.exercise_slug);
-        return Voix().avecNoms(salleEl ? salleEl.noms : null, function () {
+        return Voix().avecNoms(salleEl ? salleEl.noms : racine.THModele.nomsDuZero(exoBrut && exoBrut.exercise_slug), function () {
           var exo = salleEl ? exoPourLeMoteur(exoBrut, salleEl) : exoBrut;
           return avecDureeDeMobilite(sansParis(enNoms(planDeLOccurrence(exo, i, salleEl), salleEl), salleEl), exoBrut && exoBrut.exercise_slug);
         });
@@ -4380,12 +4382,16 @@
     (plan.exercices || []).forEach(function (x, i) {
       x.rate = null; x.parisRates = null; x.carteForme = null; x.forme = null;
     });
+    // 25/12/2026 — ces phrases s'écrivent après le plan de l'exercice : elles gardent ses mots (0 est « Sans disque » à la presse inclinée).
+    var enSesMots = function (x, fn) { return Voix().avecNoms(racine.THModele.nomsDuZero(x.slug), fn); };
     (plan.exercices || []).forEach(function (x) {
-      reactionDExercice(plan, x, (seance.exercices || [])[x.iExo], e, seance, gs, resumes);
-      parisRatesDeLExercice(plan, x, (seance.exercices || [])[x.iExo], e, seance, gs);
+      enSesMots(x, function () {
+        reactionDExercice(plan, x, (seance.exercices || [])[x.iExo], e, seance, gs, resumes);
+        parisRatesDeLExercice(plan, x, (seance.exercices || [])[x.iExo], e, seance, gs);
+      });
     });
     formeDuJourDuPlan(plan, e, seance, gs, resumes);
-    (plan.exercices || []).forEach(recomposerLaFeuille);
+    (plan.exercices || []).forEach(function (x) { enSesMots(x, function () { recomposerLaFeuille(x); }); });
     return plan;
   }
 
@@ -5178,7 +5184,7 @@
     // Un exercice noté par nom (132) : la carte se dit par les NOMS (« Noir × 20, ton élastique le plus fort. »), au formateur.
     var salleEl = salleElastiqueDuPlan(e, slug);
     var sensEl = salleEl && c.consigne.fondement && c.consigne.fondement.salle ? c.consigne.fondement.salle.sens || null : null;
-    var enNomsEl = function (fn) { return Voix().avecNoms(salleEl ? salleEl.noms : null, fn); };
+    var enNomsEl = function (fn) { return Voix().avecNoms(salleEl ? salleEl.noms : racine.THModele.nomsDuZero(slug), fn); };
     if (choix.marche === M.MARCHE_LEVIERS) {
       m.leviers = enNomsEl(function () { return leviersDe(m.remplacant || null, plafond, slug, jour, k, marches, compteurs); });
     }
@@ -9373,7 +9379,7 @@
       var textes = [['le gris', x.entete && x.entete.gris], ['la tête courte', x.entete && x.entete.court], ['le « Pourquoi »', x.pourquoi && x.pourquoi.etat],
                     ['le constat', x.constat && (x.constat.verdict || '')]];
       // PR 5a — la SUITE du constat parle de la consigne suivante : I164 la lit, pas I162.
-      var ligneDite = l && ch !== null && vise !== null ? norm(Voix().chargeFois(ch, vise)) : null;
+      var ligneDite = l && ch !== null && vise !== null ? norm(Voix().avecNoms(Voix().nomsDuZero(x.slug), function () { return Voix().chargeFois(ch, vise); })) : null;
       // Un exercice noté par nom (§10 ter) : le texte dit son élastique (« Noir × 8 »), jamais « Aide 3 kg × 8 ». Ajouté le 13/12/2026 : le chemin « tu restes à » n’était jamais joué à 8 reps.
       if (ligneDite !== null && x.elastique && x.elastique.noms && Object.prototype.hasOwnProperty.call(x.elastique.noms, String(ch))) {
         ligneDite = norm(x.elastique.noms[String(ch)] + ' × ' + vise);
@@ -9791,7 +9797,7 @@
         var l = sl ? sl.ligne : null;
         var ch = l ? nombre(l.charge) : null, vi = l ? nombre(l.vise) : null;
         if (!sl || !l || sl.haut || ch === null) { erreurs.push('I164' + nom + 'une annonce de verbe sans ligne chiffrée seule : ' + t); return; }
-        var ligne = vi === null ? null : norm(Voix().chargeFois(ch, vi));
+        var ligne = vi === null ? null : norm(Voix().avecNoms(Voix().nomsDuZero(x.slug), function () { return Voix().chargeFois(ch, vi); }));
         // §9.2 ter — la référence : le niveau fait, ou la cible d'avant quand la visée est au-dessus du niveau et que la personne est restée sous la cible.
         var faitA = typeof sl.niveau === 'number' ? (typeof sl.niveauAvant === 'number' && sl.niveauAvant > sl.niveau ? sl.niveauAvant : sl.niveau) : null;
         var refA = faitA === null ? null : (typeof sl.cibleAvant === 'number' && sl.cibleAvant > faitA && vi !== null && vi > faitA ? sl.cibleAvant : faitA);
@@ -9977,6 +9983,8 @@
       if (z && k.etat === 'silence' && k.raison === 'premiere_fois') {
         (x.lignes || []).forEach(function (l) {
           var pc = l && !l.validee && l.type !== 'chauffe' && l.prerempli ? nombre(l.prerempli.charge_kg) : null;
+          // Sur une machine au plateau lourd, rien n'est plus léger que le plateau vide : la personne qui refait une série à 0 après un zéro rep y reste.
+          if (pc === 0 && k.fondement.plateauVide) return;
           if (pc !== null && pc >= nombre(z.charge) - 1e-9) erreurs.push('I153' + nom + 'une ligne préremplie à ' + pc + ' kg, la charge qui vient d’échouer (calage)');
         });
       }
@@ -10224,7 +10232,7 @@
       if (fiche && (fiche.charge === 'ajoutee') !== (g.corps > 0)) {
         erreurs.push(nom + (g.corps > 0 ? 'un poids de corps compté dans un cran qui n’est pas du lest' : 'un gros cran lu sur le lest seul, sans le poids de corps'));
       }
-      var delta = g.de > 0 ? (g.vers - g.de) / (g.de + (g.corps || 0)) * 100 : 0;
+      var delta = g.de > 0 ? (g.vers - g.de) / (g.de + (g.corps || 0)) * 100 : g.de === 0 && racine.THModele.plateauDejaLourd(x.slug) ? M.partDuCran(0, g.vers, 0) * 100 : 0;
       if (!(delta > (z.haut - z.bas) * M.GROS_CRAN_PAR_REP)) erreurs.push(nom + 'un cran de ' + Math.round(delta) + ' % dit gros, la zone ' + z.bas + '-' + z.haut + ' l’absorbe');
       if (g.pct !== Math.round(delta)) erreurs.push(nom + 'le pourcentage dit ' + g.pct + ' pour un écart de ' + Math.round(delta));
       var iso = g.isolation === true;   // ce que la règle a lu à son calcul (figé avec la consigne), pas le catalogue de l'instant

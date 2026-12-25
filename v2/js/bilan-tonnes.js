@@ -38,7 +38,7 @@ function clamp(x,a,b){a=a===undefined?0:a;b=b===undefined?1:b;return Math.min(b,
 /* ---------- écran 1 : les tonnes (un objet réel, 4 à 10 exemplaires, tirage automatique) ---------- */
 var variant=0;
 /* L'objet de l'échelle (`bilans.js`, BILANS-V2 §1.2) : sa clé dit la scène (la piste, le parking, le dépôt, la marche) ; les nombres et les noms arrivent faits. */
-var SCENE_DE={avion:{lay:'piste'},voiture:{lay:'parking'},autocar:{lay:'parking'},tram:{lay:'depot'},loco:{lay:'depot'},cheval:{lay:'marche',pas:'trot'},elephant:{lay:'marche'},hippo:{lay:'marche'}};
+var SCENE_DE={avion:{lay:'piste'},voiture:{lay:'parking'},autocar:{lay:'parking'},tram:{lay:'depot'},loco:{lay:'depot'},tgv:{lay:'depot'},ariane:{lay:'depot'},cheval:{lay:'marche',pas:'trot'},elephant:{lay:'marche'},hippo:{lay:'marche'}};
 var CLE3D={locomotive:'loco',hippopotame:'hippo'}, CLE=CLE3D[O.cle]||O.cle;   /* 13/12/2026 : l'échelle des bilans nomme `locomotive` et `hippopotame`, la scène `loco` et `hippo` */
 /* `N` : les objets DESSINÉS (seize au plus) ; `vrai` : le nombre du bilan, celui que dit la légende (le même que sur la plaque) */
 var VAR=[{T:D.tonnes,m:O.masse,N:Math.min(O.n,16),vrai:O.n,obj:CLE,nom:O.pluriel.replace(/ /g,'\u00a0'),nom1:O.singulier.replace(/ /g,'\u00a0'),un:O.legende,lay:SCENE_DE[CLE].lay,pas:SCENE_DE[CLE].pas}];

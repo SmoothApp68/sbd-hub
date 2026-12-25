@@ -18,8 +18,8 @@
   // Le cardio a sa scène à partir d'une demi-heure dans l'année : en dessous, c'est un échauffement.
   var CARDIO_MIN = 30;
   var DESSINS = { tapis_roulant: 'tapis', marche_inclinee_tapis: 'tapis', velo_machine: 'velo', spinning: 'velo', velo_air: 'velo' };
-  // Les objets que le film sait construire en disques (/annee/avion.js, /annee/locomotive.js) : les clés de `Bilans.ECHELLE`.
-  var OBJETS = ['avion', 'locomotive'];
+  // Les objets que le film sait construire en disques (un fichier par objet, /annee/<clé>.js) : les clés de `Bilans.ECHELLE`.
+  var OBJETS = ['locomotive', 'avion', 'tgv', 'ariane'];
   // LES SOMMETS CONNUS, une seule table (mètres). `cle` : l'image et le chemin de la randonnée (/annee/sommet-<cle>.webp, /annee/sommets.js). Hauteurs lues le 25/12/2026, sources dans
   // specs/deltas/2026-12-25-la-montagne-de-l-annee.md.
   var SOMMETS = [{ cle: 'table', nom: 'la montagne de la Table, au Cap,', h: 1086 }, { cle: 'ventoux', nom: 'le mont Ventoux', h: 1910 }, { cle: 'canigou', nom: 'le Canigou', h: 2785 }, { cle: 'fuji', nom: 'le mont Fuji', h: 3776 },

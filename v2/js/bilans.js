@@ -45,9 +45,9 @@
   // La comparaison : moins de 2 mois de données, aucune ; moins de 12, début contre fin de la période.
   var MOIS_MIN = 2, MOIS_PLEIN = 12;
   // Le poids du jour (BILANS-V1) : `THPoids.poidsAutourDe` (246, rangé dans `poids.js` : 60 j / 45 j), lu à l'appel.
-  // L'échelle d'objets de « Ton année » ET du mois (BILANS-V2 delta §1.2, lot 1 : les HUIT objets modélisés, du plus léger au
-  // plus lourd). `masse` en tonnes ; `nom` : le nom de la légende (« un cheval de selle ≈ 0,5 t »). Une seule échelle dans les bilans
-  // (le récap de séance garde sa table, `THBilan.OBJETS`). TGV, A380 et Ariane 5 entrent avec leur modèle.
+  // L'échelle d'objets de « Ton année » ET du mois (BILANS-V2 delta §1.2 ; le TGV et Ariane 5 depuis le 25/12/2026, delta 2026-12-25-des-objets-selon-le-poids), du plus léger au
+  // plus lourd. `masse` en tonnes ; `nom` : le nom de la légende (« un cheval de selle ≈ 0,5 t »). Une seule échelle dans les bilans
+  // (le récap de séance garde sa table, `THBilan.OBJETS`). Un objet neuf entre avec son modèle (`bilan-tonnes.js`) ET son film (`/annee/<clé>.js`).
   var ECHELLE = [
     { cle: 'cheval', masse: 0.5, singulier: 'cheval', pluriel: 'chevaux', nom: 'un cheval de selle' },
     { cle: 'voiture', masse: 1.1, singulier: 'citadine', pluriel: 'citadines', nom: 'une citadine hybride' },
@@ -56,7 +56,9 @@
     { cle: 'autocar', masse: 13, singulier: 'autocar', pluriel: 'autocars', nom: 'un autocar de tourisme à vide' },
     { cle: 'tram', masse: 40, singulier: 'tramway', pluriel: 'tramways', nom: 'un tramway à vide' },
     { cle: 'locomotive', masse: 70, singulier: 'locomotive', pluriel: 'locomotives', nom: 'une locomotive diesel' },
-    { cle: 'avion', masse: 170, singulier: 'Boeing 747', pluriel: 'Boeing 747', nom: 'un Boeing 747 à vide' }
+    { cle: 'avion', masse: 170, singulier: 'Boeing 747', pluriel: 'Boeing 747', nom: 'un Boeing 747 à vide' },
+    { cle: 'tgv', masse: 380, singulier: 'rame de TGV', pluriel: 'rames de TGV', nom: 'une rame de TGV Duplex' },
+    { cle: 'ariane', masse: 780, singulier: 'fusée Ariane 5', pluriel: 'fusées Ariane 5', nom: 'une fusée Ariane 5 au décollage' }
   ];
   // Le plancher de l'équivalence : sous 2 t, aucun objet. La fourchette d'exemplaires : de 4 à 10 (jamais moins de 2).
   // L'écran `charge` de l'année (BILANS-V2 §2 et §8) : au moins 10 séries de travail sur l'exercice dans l'année.

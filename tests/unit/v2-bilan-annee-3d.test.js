@@ -195,7 +195,7 @@ describe('le socle servi : des documents sans script ni style en ligne (la CSP),
     expect(SW.SHELL.filter((f) => /r160|\/bilan\/|bilan3d|bilan-/.test(f))).toEqual([]);
   });
   test('les huit GLB de l’échelle existent, un par objet', () => {
-    ['autocar', 'avion', 'cheval', 'elephant', 'hippo', 'loco', 'tram', 'voiture'].forEach((k) =>
+    ['ariane', 'autocar', 'avion', 'cheval', 'elephant', 'hippo', 'loco', 'tgv', 'tram', 'voiture'].forEach((k) =>
       expect([k, fs.existsSync(path.join(V2, 'bilan', k + '.glb'))]).toEqual([k, true]));
   });
 });

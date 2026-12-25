@@ -400,7 +400,7 @@ describe('119 — F4 : un mois de seules sorties est vide', () => {
 
 
 // ═══ BILANS-V2 delta §1.2 et §8 — l'échelle d'objets, les zones en pourcents, les jours des gains (PR « Ton année en 3D », commit 1) ═══
-describe('l’échelle d’objets des tonnes (BILANS-V2 §1.2, les huit objets du lot 1)', () => {
+describe('l’échelle d’objets des tonnes (BILANS-V2 §1.2, dix objets, du cheval à la fusée)', () => {
   const objet = (t, graine) => Bilans.objetDesTonnes(t * 1000, graine || 'c|annee:2026');
   test('sous 2 t, aucun objet ; à 2 t, quatre chevaux', () => {
     expect(objet(0)).toBeNull();
@@ -424,11 +424,14 @@ describe('l’échelle d’objets des tonnes (BILANS-V2 §1.2, les huit objets d
     const t = objet(150);                         // tramway : 3,75 ; autocar : 11,5
     expect([t.cle, t.n]).toEqual(['tram', 4]);
   });
-  test('au-delà de l’échelle : l’avion, avec son nombre (2 595 t : ≈ 15 Boeing 747, la maquette validée)', () => {
+  test('les grosses années : l’objet change, le nombre reste de 4 à 10 (25/12/2026 : le TGV et Ariane 5)', () => {
     const o = objet(2595);
-    expect([o.cle, o.n, o.phrase]).toEqual(['avion', 15, '≈ 15 Boeing 747']);
-    expect(o.pluriel).toBe('Boeing 747');
-    expect(o.legende).toBe('un Boeing 747 à vide ≈ ' + Modele.tonnesTexte(170000));
+    expect([o.cle, o.n, o.phrase]).toEqual(['tgv', 7, '≈ 7 rames de TGV']);
+    expect(o.legende).toBe('une rame de TGV Duplex ≈ ' + Modele.tonnesTexte(380000));
+    expect([objet(5000).cle, objet(5000).phrase]).toEqual(['ariane', '≈ 6 fusées Ariane 5']);
+    // de 160 t à 7 800 t, plus aucune année ne sort de la règle ; au-delà, la fusée, avec son nombre
+    for (let t = 160; t <= 7800; t += 20) { const x = objet(t, 'g' + t); expect([t, x.n >= 4 && x.n <= 10]).toEqual([t, true]); }
+    expect(objet(11700).phrase).toBe('≈ 15 fusées Ariane 5');
   });
   test('la légende dit l’objet et sa masse, par le formateur unique', () => {
     expect(objet(2).legende).toBe('un cheval de selle ≈ ' + Modele.tonnesTexte(500));

@@ -2004,6 +2004,9 @@
       var seriesHab = hab.series || {}, repsHab = hab.reps || {};
       for (var c = 0; c < cands.length; c++) {
         var s = cands[c];
+        // 25/12/2026 — ses reps d'habitude ; hors de ses séances récentes, celles de la dernière fois (`e.repsDerniere`). Aucune : jamais une ligne sans reps, on passe au suivant.
+        var reps = possede(repsHab, s) ? repsHab[s] : (typeof e.repsDerniere === 'function' ? e.repsDerniere(s) : null);
+        if (!(reps >= 1)) continue;
         var voulu = Math.min(NOUVEAU_MAX, Math.max(NOUVEAU_MIN, possede(seriesHab, s) ? seriesHab[s] : NOUVEAU_MAX));
         var place = null;
         for (var i = 0; i < rs.length; i++) {
@@ -2017,7 +2020,6 @@
           if (meme && (!place || taille(r) < place.taille)) place = { taille: taille(r), n: n, r: r };
         }
         if (!place) continue;
-        var reps = possede(repsHab, s) ? repsHab[s] : null;
         // 20/11/2026 (MOTEUR §9.41 delta, I250) — un exercice que le coach ajoute : il en CHOISIT les chauffes (`chauffes_du_coach`), aucune
         // ligne n'est écrite. Une routine déduite garde les siennes (le nombre que la personne a tapé, même 0 : « aucune »).
         place.r.exercices.push({ exercise_slug: s, series: place.n, reps: reps, chauffes: 0, chauffes_du_coach: true });

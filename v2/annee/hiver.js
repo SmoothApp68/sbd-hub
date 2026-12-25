@@ -18,7 +18,7 @@ var Film = (function () {
     if (m.gain === 'charge') {
       var n = m.genre === 'machine' ? 1 : m.genre === 'halteres' ? 1 : Math.max(1, m.chauds.length);
       // une barre qui se recharge : ce qui gêne sort d'abord (depart.js, `recharger`), et le premier disque n'arrive qu'ensuite
-      var sortent = m.genre === 'barre' && m.garde !== undefined ? m.froids.length - m.garde : 0, c0 = de + 1.25; if (sortent) { m.retrait = de + (k ? .45 : .6); c0 = m.retrait + SORTIE + PAS_SORTIE * (sortent - 1) + .85; }
+      var sortent = m.genre === 'barre' && m.garde !== undefined ? m.froids.length - m.garde : 0, c0 = de + 1.25; if (sortent) { m.retrait = de + (k ? 1 : 1.15); c0 = m.retrait + SORTIE + PAS_SORTIE * (sortent - 1) + .85; }
       for (var i = 0; i < n; i++) m.coups.push(c0 + i * Math.min(.5, 1.5 / n));
       m.leve = m.coups[n - 1] + (k ? 1.5 : 1.8); m.saute = m.leve + .12; m.heures = [m.leve + 1.05]; m.lache = m.leve + 2.1; fin = m.lache + 1.25;
     } else {
@@ -278,11 +278,11 @@ var Film = (function () {
   function ecrire(t) {
     var P = [], u = LW / 100, vis = function (a, b) { return doux(part(t, a, a + .3)) * (1 - doux(part(t, b - .25, b))); };
     function mot(s, y, taille, gras, o, chaleur, ech, x) { if (s && o > .01) P.push([s, y, taille, gras, Math.round(o * 20) / 20, chaleur === undefined ? 1 : Math.round(chaleur * 20) / 20, Math.round((ech || 1) * 100) / 100, x || 0]); }
-    var o = vis(.7, 2.4); mot('Winter Arc', 34, 21, 1, o); if (!M[0].date && FAITS.jour) mot('Depuis le ' + FAITS.jour, 42, 5.4, 0, o);
+    var o = vis(.7, 2.4); mot('Winter Arc', 34, 21, 1, o); if (!M[0].date && FAITS.jour) mot('Départ le ' + FAITS.jour, 42, 5.4, 0, o);
     M.forEach(function (m, k) {
       if (t < m.de || t > m.a) return; var o = vis(m.de + .15, m.a - .05); mot(m.nom, 22, 7.6, 1, o);
       if (COURT) { mot(m.apres, 43, 22, 1, o); mot(FAITS.courtDit, 52.6, 4.8, 0, o); return; }
-      if (m.gain === 'charge') { var c = m.coups[m.coups.length - 1], b = t - c, w = part(t, c - .08, c); mot(m.avant, 43, 22, 1, o * (1 - w)); mot('Avant ton Winter Arc', 52.6, 4.8, 0, o * (1 - w)); if (b >= 0) { mot(m.apres, 43, 22, 1, o, part(b, .1, .9), 1 + .16 * Math.exp(-8 * b)); mot('Avant ton Winter Arc : ' + m.avant, 52.6, 4.8, 0, o * part(b, .3, .6)); } return; }
+      if (m.gain === 'charge') { var c = m.coups[m.coups.length - 1], b = t - c, w = part(t, c - .08, c); var la = o * (1 - (m.retrait ? part(t, m.retrait + .1, m.retrait + .35) : w)); mot(m.avant, 43, 22, 1, la); mot('Avant ton Winter Arc', 52.6, 4.8, 0, la); if (b >= 0) { mot(m.apres, 43, 22, 1, o, part(b, .1, .9), 1 + .16 * Math.exp(-8 * b)); mot('Avant ton Winter Arc : ' + m.avant, 52.6, 4.8, 0, o * part(b, .3, .6)); } return; }
       var n = 0; m.heures.forEach(function (x) { if (t >= x - .04) n++; }); var gagne = n > m.avantReps, z = n ? t - m.heures[n - 1] + .04 : 9;
       if (n) mot([m.tete, String(n), m.queue && n ? (n > 1 ? m.queue + 's' : m.queue) : ''], 43, 22, 1, o, gagne ? part(z, .2, 1.2) : 1, 1 + (gagne ? .3 : .12) * Math.exp(-8 * z)); else if (m.tete) mot(m.tete.replace(/\s*×\s*$/, ''), 43, 22, 1, o);
       mot('Avant ton Winter Arc : ' + m.avant, 52.6, 4.8, 0, o);

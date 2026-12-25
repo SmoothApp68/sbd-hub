@@ -99,7 +99,7 @@ var Barres = (function () {
   }
   var DUREE_RETRAIT = .95, PAS_RETRAIT = .14;
   // l'heure du dernier choc : plus tard quand il faut d'abord retirer. `depart` : quand le premier disque sort
-  function heureDuChoc(d, sans, depart) { var n = d.avant.length - d.garde; return n ? Math.max(sans, depart + DUREE_RETRAIT + PAS_RETRAIT * (n - 1) + .65 + .17 * (d.plus.length - 1)) : sans; }
+  function heureDuChoc(d, sans, depart) { var n = d.avant.length - d.garde; return n ? Math.max(sans, depart + DUREE_RETRAIT + PAS_RETRAIT * (n - 1) + .55 + .17 * (d.plus.length - 1)) : sans; }
   //  o : pos [x, y, z], cap (sens de l'axe), roulis, flexion, appui (où la barre est tenue), pose (heure du choc), retrait (quand le premier disque sort), serre (heure du collier)
   function placer(B, t, o) {
     B.tout.forEach(function (g) { g.visible = !!o; }); if (!o) return;

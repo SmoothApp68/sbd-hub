@@ -1,7 +1,7 @@
 // TA CHARGE LA PLUS LOURDE : la barre au rack, vue d'en bas ; le dernier disque claque, elle sort des crochets
 (function () {
   if (FAITS.charge.genre !== 'barre') return;
-  var C = FAITS.charge, S = Barres.S, DE = 35.9, RETRAIT = 37.95, POSE = Barres.heureDuChoc(C, 39.2, RETRAIT), SERRE = POSE + .4, SORT = 41.25, ROULIS = -1.2, FIN = 44.62;
+  var C = FAITS.charge, S = Barres.S, DE = 35.9, RETRAIT = 38.5, VIDE = C.avant.length > C.garde ? RETRAIT + .3 : 99, LIRE = VIDE < 99 ? 37.55 : 37.8, POSE = Barres.heureDuChoc(C, 39.2, RETRAIT), SERRE = POSE + .4, SORT = 41.25, ROULIS = -1.2, FIN = 44.62;
   var CAP = -2.15, ux = Math.cos(CAP), uz = -Math.sin(CAP), AXE = [ux, 0, uz], HAUT = S + 10.6, BOUT = [1.4, HAUT, 24], P0 = [BOUT[0] - ux * 7.6, HAUT, BOUT[2] - uz * 7.6], MONTANT = 5.7;
 
   function etat(t, K) {
@@ -42,6 +42,6 @@ Film.ecran({
     if (o) Barres.souffler(this.P, t, POSE, Barres.point(o, this.B.contact), Barres.point(o, -this.B.contact), AXE, .8, 0xd8b7a8); else this.P.visible = false;
     if (t > POSE && t < POSE + 1) K.eclair += .04 * Math.exp(-11 * (t - POSE));
   },
-  mots: function (t, dit, K) { dit(37.4, 43, .1, 42, 'Ta charge la plus lourde', K.DOUX, 'Barlow', 500); dit(37.5, 43, .147, 78, C.titre); dit(37.8, 43, .235, 226, Objets.nombre(t < POSE ? C.de : C.a) + '\u00a0kg'); dit(37.9, POSE + .1, .285, 46, C.quand, K.DOUX, 'Barlow', 500); if (C.vie) dit(POSE + .9, 43, .285, 56, C.vie, K.OCRE); }
+  mots: function (t, dit, K) { dit(LIRE - .4, 43, .1, 42, 'Ta charge la plus lourde', K.DOUX, 'Barlow', 500); dit(LIRE - .3, 43, .147, 78, C.titre); if (t < POSE) dit(LIRE, Math.min(POSE + .3, VIDE), .235, 226, Objets.nombre(C.de) + '\u00a0kg'); else dit(VIDE < 99 ? POSE : LIRE, 43, .235, 226, Objets.nombre(C.a) + '\u00a0kg'); dit(LIRE + .1, Math.min(POSE + .1, VIDE), .285, 46, C.quand, K.DOUX, 'Barlow', 500); if (C.vie) dit(POSE + .9, 43, .285, 56, C.vie, K.OCRE); }
 });
 })();

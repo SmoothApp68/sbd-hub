@@ -1,7 +1,7 @@
 // CE QUI A LE PLUS AVANCÉ : la barre roule dans l'allée, un disque de plus s'enfile et claque, elle décolle. Quand ses gros disques changent, elle attend sur deux cales, sans rouler.
 (function () {
   if (FAITS.avance.genre !== 'barre') return;
-  var A = FAITS.avance, S = Barres.S, DE = 22.45, RETRAIT = 23.85, POSE = Barres.heureDuChoc(A, 25.2, RETRAIT), SERRE = POSE + .4, LEVE = 28.35;
+  var A = FAITS.avance, S = Barres.S, DE = 22.45, RETRAIT = 24.4, VIDE = A.avant.length > A.garde ? RETRAIT + .3 : 99, POSE = Barres.heureDuChoc(A, 25.2, RETRAIT), SERRE = POSE + .4, LEVE = 28.35;
   var CAP = -1.92, BOUT = [-.5, 0, 0], ux = Math.cos(CAP), uz = -Math.sin(CAP);   // l'axe de la barre : un bout vers nous, l'autre au fond de l'allée
   var AXE = [ux, 0, uz], C = [BOUT[0] - ux * 7.6, 0, BOUT[2] - uz * 7.6];
 
@@ -35,6 +35,6 @@ Film.ecran({
     if (o) Barres.souffler(this.P, t, POSE, Barres.point(o, this.B.contact), Barres.point(o, -this.B.contact), AXE, .7, 0xcfd3d8); else this.P.visible = false;
     if (t > POSE && t < POSE + 1) K.eclair += .04 * Math.exp(-11 * (t - POSE));
   },
-  mots: function (t, dit, K) { dit(23, 29, .1, 42, 'Ce qui a le plus avancé', K.DOUX, 'Barlow', 500); dit(23.1, 29, .147, 78, A.titre); dit(23.4, 29, .235, 216, Objets.nombre(t < POSE ? A.de : A.a) + '\u00a0kg'); dit(23.7, POSE + .1, .285, 60, A.reps, K.DOUX); dit(POSE + .2, 29, .285, 60, A.reps + '   ' + A.gain, K.OCRE); dit(POSE + .8, 29, .925, 44, A.dates, K.DOUX, 'Barlow', 500); }
+  mots: function (t, dit, K) { dit(23, 29, .1, 42, 'Ce qui a le plus avancé', K.DOUX, 'Barlow', 500); dit(23.1, 29, .147, 78, A.titre); if (t < POSE) dit(23.4, Math.min(POSE + .3, VIDE), .235, 216, Objets.nombre(A.de) + '\u00a0kg'); else dit(VIDE < 99 ? POSE : 23.4, 29, .235, 216, Objets.nombre(A.a) + '\u00a0kg'); dit(23.7, Math.min(POSE + .1, VIDE), .285, 60, A.reps, K.DOUX); dit(POSE + .2, 29, .285, 60, A.reps + '   ' + A.gain, K.OCRE); dit(POSE + .8, 29, .925, 44, A.dates, K.DOUX, 'Barlow', 500); }
 });
 })();

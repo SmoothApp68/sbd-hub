@@ -12,9 +12,11 @@ var Film = (function () {
   var MU = FAITS.muscles, NM = MU.length, A = FAITS.avance, CARDIO = FAITS.cardio, REPERES = CARDIO ? Math.max(1, Math.round(CARDIO.minutes / CARDIO.pas)) : 0, MACHINE = CARDIO && CARDIO.dessin, MED = FAITS.medailles, S1 = 15.1, DS = NM > 5 ? .97 : 1.25, S2 = S1 + NM * DS + .5, ici = S2 + .34, JAMAIS = 1e4;
   var CHAPITRES = [{ cle: 'tonnes', nom: 'Tout ton poids', de: 0, a: 13.3, photo: 12.9 }, { cle: 'muscle', nom: 'Tes muscles', de: 13.3, a: ici, photo: S1 + (NM - 1) * DS + .5 }];
   function scene(oui, cle, nom, duree, photo) { if (!oui) return JAMAIS; var de = ici; ici += duree; CHAPITRES.push({ cle: cle, nom: nom, de: de, a: ici, photo: de + photo }); return de; }
-  var TA = scene(A, 'avance', 'Ce qui a le plus avancé', 6.4, 4.6), TC = scene(MACHINE, 'cardio', 'Ton cardio', 5.2, 4.3), TE = scene(FAITS.escale, 'escale', FAITS.escale && FAITS.escale.nom, 1.6, 1), TM = scene(MED, 'medailles', 'Tes médailles', 5.2, 4.4), TH = scene(FAITS.montee, 'montee', 'Tes tractions', 2.2, 2), TF = ici;
+  // une barre qui retire d'abord des disques prend une seconde de plus : la charge d'avant se lit sur la barre d'avant, jamais sur une barre qu'on vide
+  var RETIRE = A && A.avant ? A.avant.length - A.garde : 0, DEPLUS = RETIRE ? 1 : 0;
+  var TA = scene(A, 'avance', 'Ce qui a le plus avancé', 6.4 + DEPLUS, 4.6 + DEPLUS), TC = scene(MACHINE, 'cardio', 'Ton cardio', 5.2, 4.3), TE = scene(FAITS.escale, 'escale', FAITS.escale && FAITS.escale.nom, 1.6, 1), TM = scene(MED, 'medailles', 'Tes médailles', 5.2, 4.4), TH = scene(FAITS.montee, 'montee', 'Tes tractions', 2.2, 2), TF = ici;
   DUREE = TF + 12.3; CHAPITRES.push({ cle: 'plaque', nom: 'Ton année', de: TF, a: DUREE, photo: TF + 7.1 });
-  var RETIRE = A && A.avant ? A.avant.length - A.garde : 0, G1 = TA + (RETIRE ? 2.6 : 2.1), G2 = G1 + .9, C1 = TC + .9, C2 = TC + 3.9, O1 = TM + 1.1, O2 = TM + 3.9, E1 = TF - .1, F1 = TF + 3.1, F2 = TF + 5.3, F3 = F2 + 3.5;
+  var G1 = TA + 2.1 + DEPLUS, FA = TA + 6.2 + DEPLUS, G2 = G1 + .9, C1 = TC + .9, C2 = TC + 3.9, O1 = TM + 1.1, O2 = TM + 3.9, E1 = TF - .1, F1 = TF + 3.1, F2 = TF + 5.3, F3 = F2 + 3.5;
   MU.forEach(function (m, k) { CHOCS.push([S1 + k * DS + .12, .16]); }); if (A) CHOCS.push([G2, .2]); CHOCS.push([F2, .25]);
   // toutes les pièces pèsent pareil : autant d'haltères que de poids soulevé aux haltères, le reste en plaques. Une petite année a une pile moins profonde, jamais plate.
   var ZT = -8, NHA = FAITS.halteres, NPL = FAITS.pieces - NHA, EP = .034, SOCLE = .42;
@@ -191,12 +193,14 @@ var Film = (function () {
   // ── CE QUI A LE PLUS AVANCÉ, SANS PILE ──   les haltères : la main passe d'une paire à l'autre, puis lève ; la barre : les disques gagnés s'enfilent, puis elle se soulève
   var avancer = function () {};
   function leveeDeux(t) { return t < G2 + .3 || t > G2 + 3.2 ? 0 : Math.pow(Math.sin(PI * borne((t - G2 - .3) / 2.9)), 2); }
+  // la paire, ou le seul haltère d'un exercice à un bras
   function paireQuiAvance(g) {
-    var gg = new THREE.BufferGeometry(); gg.setAttribute('position', g.attributes.position); gg.setAttribute('normal', g.attributes.normal); var o = new THREE.InstancedMesh(gg, new THREE.MeshStandardMaterial({ color: 0xffb02e, metalness: .9, roughness: .24, emissive: 0x6b3400 }), 2); o.frustumCulled = false; o.castShadow = true; scene.add(o);
+    var MAINS = A.paire ? [0, 1] : [0];
+    var gg = new THREE.BufferGeometry(); gg.setAttribute('position', g.attributes.position); gg.setAttribute('normal', g.attributes.normal); var o = new THREE.InstancedMesh(gg, new THREE.MeshStandardMaterial({ color: 0xffb02e, metalness: .9, roughness: .24, emissive: 0x6b3400 }), MAINS.length); o.frustumCulled = false; o.castShadow = true; scene.add(o);
     var pas = Math.max(1, Math.min(5, A.crans)), k0 = 40 - pas, caches = -1;   // l'étagère du milieu du râtelier de gauche
-    avancer = function (t) { var x = pas * part(t, G1, G2), e = Math.floor(x), k = k0 + e, l = .3 * leveeDeux(t), leve_ = l > .001; o.visible = t > TA + .3 && t < TA + 8;
-      [0, 1].forEach(function (j) { m0.copy(RAT[k + j]); m0.elements[13] += l; m0.elements[12] += l * .5; m0.elements[14] += l * .9; var s_ = 1.03 + .22 * Math.exp(-14 * (x - e) / 1) * (t < G2 && e ? 1 : 0); m0.scale(v0.set(s_, s_, s_)); o.setMatrixAt(j, m0); }); o.instanceMatrix.needsUpdate = true;
-      var c = leve_ ? k : -1; if (c !== caches) { [caches, c].forEach(function (q, z) { if (q >= 0) [0, 1].forEach(function (j) { m0.copy(RAT[q + j]); if (z) m0.scale(v0.set(0, 0, 0)); ratM.setMatrixAt(q + j, m0); }); }); caches = c; ratM.instanceMatrix.needsUpdate = true; } };
+    avancer = function (t) { var x = pas * part(t, G1, G2), e = Math.floor(x), k = k0 + e, l = .3 * leveeDeux(t), leve_ = l > .001; o.visible = t > TA + .3 && t < FA + 1.8;
+      MAINS.forEach(function (j) { m0.copy(RAT[k + j]); m0.elements[13] += l; m0.elements[12] += l * .5; m0.elements[14] += l * .9; var s_ = 1.03 + .22 * Math.exp(-14 * (x - e) / 1) * (t < G2 && e ? 1 : 0); m0.scale(v0.set(s_, s_, s_)); o.setMatrixAt(j, m0); }); o.instanceMatrix.needsUpdate = true;
+      var c = leve_ ? k : -1; if (c !== caches) { [caches, c].forEach(function (q, z) { if (q >= 0) MAINS.forEach(function (j) { m0.copy(RAT[q + j]); if (z) m0.scale(v0.set(0, 0, 0)); ratM.setMatrixAt(q + j, m0); }); }); caches = c; ratM.instanceMatrix.needsUpdate = true; } };
   }
   function barreQuiAvance() {
     var X0 = -1.35, Z0 = 6.35, Y0 = 1.02, G = new THREE.Group(), long = 1.03, L = []; [-.62, .62].forEach(function (x) { mettre('noir', boite(.07, 1.02, .07), P(X0 + x, .51, Z0)); mettre('noir', boite(.09, .05, .6), P(X0 + x, .025, Z0)); [-.05, .05].forEach(function (z) { mettre('noir', boite(.075, .12, .02), P(X0 + x, 1.04, Z0 + z)); }); });
@@ -240,7 +244,7 @@ var Film = (function () {
     CAM.push([S2 + .15, .75, Math.max(.7, ym - .25), -2.5, -.12, ym, ZT + .6, 62], [S2 + .64, .5, 3.4, 2.6, A ? -.75 : .4, 1.8, 0, 58]);
     if (PILE) L(TA, [[1.5, -.5, 1.15, 5.5, -1.2, 1.02, 3.3, 47], [3, -.53, 1.13, 5.44, -1.2, 1.02, 3.3, 47], [4.5, -.56, 1.11, 5.38, -1.2, 1.02, 3.3, 47], [6, -.5, 1.1, 5.5, -1.15, 1.02, 3.3, 47]]);
     else if (A && A.genre === 'halteres') L(TA, [[1.5, -.75, 1.35, 3.35, -1.72, 1.02, 1.1, 50], [3, -.75, 1.33, 3.3, -1.72, 1.02, 1.1, 50], [4.5, -.75, 1.31, 3.25, -1.72, 1.02, 1.1, 50], [6, -.7, 1.3, 3.4, -1.7, 1.02, 1.1, 50]]);
-    else if (A) L(TA, [[1.6, .75, 1.5, 9.1, -1.25, 1.15, 6.4, 50], [3, .7, 1.48, 9.05, -1.25, 1.15, 6.4, 50], [4.5, .65, 1.46, 9, -1.25, 1.15, 6.4, 50], [5.9, .6, 1.44, 9.1, -1.2, 1.15, 6.4, 50]]);
+    else if (A) L(TA, [[1.6, .75, 1.5, 9.1, -1.25, 1.15, 6.4, 50], [3, .7, 1.48, 9.05, -1.25, 1.15, 6.4, 50], [4.5, .65, 1.46, 9, -1.25, 1.15, 6.4, 50], [5.9 + DEPLUS, .6, 1.44, 9.1, -1.2, 1.15, 6.4, 50]]);
     if (MACHINE && !AILLEURS) L(TC, [[1, .95, 1.05, 8.5, 1.5, 1.02, 5.75, 50], [2.7, 1.05, 1.05, 8.4, 1.5, 1.02, 5.75, 50], [4.7, 1.15, 1.05, 8.3, 1.5, 1.02, 5.75, 50]]);
     if (AILLEURS) L(TC, (PEU ? [[1.1, 1.3, 1.6, 14.4, -1.75, .85, 18, 54], [2.7, 1.2, 1.6, 14.6, -1.8, .85, 18.1, 54], [4.5, 1.1, 1.6, 14.8, -1.85, .85, 18.2, 54]] : [[1.1, .15, 1.75, 12.2, 0, 1.0, 17, 58], [2.7, .05, 2.0, 12.6, 0, 1.0, 18, 58], [4.5, 0, 2.5, 13.2, 0, 1.0, 19.5, 58]]).concat([[5.05, .5, 1.6, 10.4, 4.5, 1.6, 10.6, 56]])); // et la caméra revient par l'autre côté
     if (MED) L(TM, (MACHINE && !AILLEURS ? [[.2, .05, 1.25, 6.7, 1.42, 1, 3.7, 52]] : []).concat([[1, -.25, 1.4, 4.4, 1.3, .98, 1.95, 54], [2.7, -.2, 1.36, 4.35, 1.3, .98, 1.95, 54], [4.5, -.15, 1.32, 4.3, 1.3, .98, 1.95, 54]]));
@@ -265,13 +269,13 @@ var Film = (function () {
     petit(-.4, 2.5, .1, FAITS.phrase || 'Ton année'); dit(-.4, 2.5, .195, 216, FAITS.an); if (FAITS.au) note(-.4, 2.5, .232, FAITS.au);
     petit(2.75, 13.3, .1, FAITS.tete.dit); if (t > T1 && t < 14) dit(2.9, 13.3, .195, 216, t > T2 && TOTAL.texte ? TOTAL.texte : fr(Math.max(1, K.compte(t) / K.n * TOTAL.valeur)) + '\u00a0' + TOTAL.unite); if (FAITS.partHalteres) note(T2 + .3, 13.3, .232, FAITS.partHalteres); note(P2 + .1, 13.3, FAITS.partHalteres ? .262 : .232, FAITS.unite);
     petit(14.1, S2 + .3, .1, 'Où sont allées tes séries');
-    if (A) { var gl = part(t, G1, G2); petit(TA + 1.2, TA + 6.2, .1, 'Ce qui a le plus avancé'); dit(TA + 1.3, TA + 6.2, .165, 112, A.titre); dit(TA + 1.4, TA + 6.2, .262, 168, gl < 1 ? THModele.kgTexte(A.de) : THModele.nombreTexte(A.de) + ' → ' + THModele.kgTexte(A.a)); note(G2 + .2, TA + 6.2, .3, A.reps + ', les deux fois'); }
+    if (A) { var gl = part(t, G1, G2); petit(TA + 1.2, FA, .1, 'Ce qui a le plus avancé'); dit(TA + 1.3, FA, .165, 112, A.titre); dit(gl < 1 || !RETIRE ? TA + 1.4 : G2 - .15, gl < 1 && RETIRE ? G1 - .5 : FA, .262, 168, gl < 1 ? THModele.kgTexte(A.de) : THModele.nombreTexte(A.de) + ' → ' + THModele.kgTexte(A.a)); note(G2 + .2, FA, .3, A.reps + ', les deux fois'); }
     if (MACHINE) {
       var au = TC + 5.1, chacun = { tapis: 'Un tapis allumé', velo: 'Un repère' }[MACHINE]; petit(TC + .6, au, .1, CARDIO.seul ? 'Ton cardio' : 'Ton cardio, surtout');
       dit(TC + .7, au, .15, 84, CARDIO.nom); dit(TC + .8, au, .245, 190, THModele.dureeEnMinutes(Math.max(1, CARDIO.minutes * heures(t))));
       note(TC + 1.2, au, .282, chacun + ' = ' + CARDIO.pasDit);
     }
-    if (MED) { petit(TM + .6, TM + 5.3, .1, 'Tes records de toujours'); dit(TM + .8, TM + 5.3, .195, 216, String(Math.max(1, K.or(t)))); note(TM + 1, TM + 5.3, .232, MED.n > 1 ? 'médailles' : 'médaille'); if (MED.fait) note(O2 + .1, TM + 5.3, .262, MED.fait); }
+    if (MED) { petit(TM + .6, TM + 5.3, .1, 'Tes records de toujours'); dit(TM + .8, TM + 5.3, .195, 216, String(Math.max(1, K.or(t)))); note(TM + 1, TM + 5.3, .232, K.or(t) > 1 ? 'médailles' : 'médaille'); if (MED.fait) note(O2 + .1, TM + 5.3, .262, MED.fait); }
     petit(F2 + .1, F3, .1, FAITS.qui ? FAITS.qui + ', ton année' : 'Voilà ton année'); [FAITS.tete.texte + ' soulevées', CARDIO ? THModele.dureeEnMinutes(CARDIO.minutes) + ' de cardio' : MU[NM - 1][0] + ' ' + THModele.pourcentTexte(MU[NM - 1][1]), MED ? MED.n + (MED.n > 1 ? ' médailles' : ' médaille') : null].filter(Boolean).forEach(function (x, i) { dit(F2 + .25 * (i + 1), F3, .155 + .045 * i, 84, x); });
     FAITS.fin.forEach(function (l, i) { dit(F3 + .1 + .22 * i, 1e6, .11 + .064 * i, 124, l[0], l[1] ? '#ffb347' : '#fff'); });
     var k = W + 'x' + H + JSON.stringify(o); if (k === dernier) return; dernier = k; var u = Math.min(W / 1080, H / 1920); gt.clearRect(0, 0, W, H); gt.textAlign = 'center'; gt.textBaseline = 'alphabetic'; var fo = 0, bas_ = 0; o.forEach(function (m) { fo = Math.max(fo, m[4]); bas_ = Math.max(bas_, m[1]); }); if (fo) { var dg = gt.createLinearGradient(0, 0, 0, (bas_ + .1) * H); dg.addColorStop(0, 'rgba(4,5,8,' + .72 * fo + ')'); dg.addColorStop(.6, 'rgba(4,5,8,' + .5 * fo + ')'); dg.addColorStop(1, 'rgba(4,5,8,0)'); gt.fillStyle = dg; gt.fillRect(0, 0, W, (bas_ + .1) * H); }

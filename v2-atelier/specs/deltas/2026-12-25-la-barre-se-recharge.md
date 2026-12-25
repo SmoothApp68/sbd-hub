@@ -23,4 +23,13 @@ et ne se montre qu'avec la première image du film (`montrer`, `lecteur.js`). Le
 
 L'écran des muscles finissait par « Et 14 h de cardio, surtout : randonnée » juste avant la page de la randonnée. La ligne ne se dit plus que si aucune page cardio ne suit (`cardioEnMots`).
 
+## Le tour de table
+
+- **La charge d'avant se lit sur la barre d'avant** : le chiffre s'efface quand le premier disque sort, le nouveau s'écrit quand le dernier est posé. Entre les deux, le nom de l'exercice seul. « Le poids
+  de l'année » et le Winter Arc y prennent environ une seconde de plus, seulement quand il y a quelque chose à retirer.
+- Un exercice à un bras se montre avec un seul haltère (`salleAvance.paire`).
+- « 1 médaille », puis « 2 médailles » : le mot suit le nombre affiché.
+- Un exercice s'écrit d'une seule façon dans les deux films (`enTitre`) : « Développé couché », « Tapis roulant ».
+- La phrase de la montagne se lit sur un ciel clair. Le Winter Arc s'ouvre sur « Départ le 9 décembre » : il se regarde en janvier, une fois fini.
+
 Tests : `tests/unit/v2-film-barre-et-annonces.test.js`, `tests/banc/film-annee.js`.

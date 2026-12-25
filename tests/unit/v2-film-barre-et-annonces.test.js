@@ -49,6 +49,17 @@ describe('la barre se recharge comme à la salle', () => {
   });
 });
 
+describe('le tour de table du 25/12/2026', () => {
+  const halteres = (sur) => Film.faits(F.vue({ salleCharge: null, salleAvance: Object.assign({ kind: 'halteres', crans: [60, 62.5, 65, 67.5, 70, 72.5] }, sur) }, { charge: null })).avance;
+  test('un exercice à un bras se montre avec un seul haltère, les autres avec la paire', () => {
+    expect([halteres({ paire: false }).paire, halteres({ paire: true }).paire, halteres({}).paire]).toEqual([false, true, true]);
+  });
+  test('un exercice s’écrit d’une seule façon dans tout le film', () => {
+    const f = Film.faits(F.vue({ salleCharge: null }, { cardio: 90, cardioDeTete: { slug: 'tapis_roulant', nom: 'Tapis Roulant', seul: true } }));
+    expect([f.avance.titre, f.cardio.nom]).toEqual(['Développé couché', 'Tapis roulant']);
+  });
+});
+
 describe('une page ne raconte pas celle qui suit', () => {
   const cardioDit = (slug, sorties) => { const f = Film.faits(F.vue({}, { cardio: 300, cardioDeTete: { slug, nom: slug, seul: true, sorties } })); return [f.genre, !!f.escale, !!f.cardio]; };
   const sortie = { secondes: 3600, distance: 8000, denivele: 600, jour: '2026-05-05' };

@@ -15253,6 +15253,8 @@
                ? frereDuBlocage(rejeu.complet.verdicts, o.freres, avant, o.mesure) : null };
     // 193-3 — la clé n'existe que pour une zone de plan : sans elle, la sortie est celle d'avant, octet pour octet.
     if (plan !== null) resultat.plan = plan;
+    // 25/12/2026 — la part du corps d'un exercice lesté, figée avec la consigne : les séries plus légères du plan se calculent corps compris (`reculsDuPlan`). Clé absente hors lest et sans pesée.
+    if (corpsDuCalcul(o) > 0) resultat.corps = corpsDuCalcul(o);
     // MOTEUR §9.54 — les séances plus récentes que celle que la consigne lit, et pourquoi elles ne sont pas lues. Clé absente quand la consigne lit la dernière séance.
     var nonLues = seancesNonLues(groupesTous, contratTous, horsZone, consigne, avant, o.zonesDeRoutine || null, jugees, zp);
     if (nonLues !== null) resultat.nonLues = nonLues;
@@ -16499,7 +16501,8 @@
     if (grosse === null || !reculs.length) {
       return { ecart: depart !== null && depart !== undefined ? depart : RECUL_ECART_DEPART, depart: true, deduit: depart != null, reel: null, sens: null, reps: [], cible: null };
     }
-    var reel = bornerEcartDeRecul(Math.round((1 - reculs[0].charge / grosse) * 200) / 200);
+    var corps = opt ? nombre(opt.corps) : null;   // un lest se lit corps compris (`chargePortee`)
+    var reel = bornerEcartDeRecul(Math.round((1 - chargePortee(reculs[0].charge, corps) / chargePortee(grosse, corps)) * 200) / 200);
     var c = nombre(cible);
     // (c) la grosse série a raté, ses reculs ne se sont pas recalés
     var basZone = opt ? nombre(opt.bas) : null;
@@ -16532,7 +16535,7 @@
     if (ecart === null) ecart = RECUL_ECART_DEPART;
     ecart = bornerEcartDeRecul(ecart);
     var voisine = voisineDuRecul(e.salle, g, e.cran);
-    var cible = auCentieme(g * (1 - ecart));
+    var cible = auCentieme(chargePortee(g, e.corps) * (1 - ecart) - (nombre(e.corps) || 0));
     var charge = cranLePlusProche(voisine, g, cible);
     if (charge === null || !(charge > 0) || charge >= g) return vide(PHRASE_RECUL_TROP_LEGER);
     return { charge: charge, ecart: ecart, vise: nombre(e.reps), phrase: null };
@@ -16640,7 +16643,7 @@
     vues.forEach(function (q) { if (choix === null || Math.abs(q.reps - vise) < Math.abs(choix.reps - vise)) choix = q; });
     return vues.filter(function (q) { return q.charge === choix.charge; });
   }
-  function repereDeSerieLongue(pool, reps) {
+  function repereDeSerieLongue(pool, reps, corps) {
     var P = Palier(), M = Modele(), repere = null, lues = 0;
     for (var i = 0; i < (pool || []).length && lues < RECUL_CORRECTION_SEANCES; i++) {
       var l = lectureDeReculs(pool[i]), g = l.grosse;
@@ -16651,7 +16654,7 @@
       longues = auxRepsLesPlusProches(longues, reps);
       if (!longues.length) longues = longuesNonMarquees(pool[i].series, g, nombre(reps));
       var mg = P.reserveDeSerie(g.serie);
-      var max = g.charge / (pctDuMaxEnSerieLongue(g.reps, mg === null ? RESERVE_SUPPOSEE_DES_RECULS : mg) / 100), garde = null;
+      var max = chargePortee(g.charge, corps) / (pctDuMaxEnSerieLongue(g.reps, mg === null ? RESERVE_SUPPOSEE_DES_RECULS : mg) / 100), garde = null;
       longues.forEach(function (q, j) {
         if (!(q.reps >= 1) || !(q.vise > g.reps)) return;   // une « grosse série » à plus de reps que la visée n'en est pas une (30 kg × 88, tapé pour 8)
         var m = P.reserveDeSerie(q.serie), tenue = q.reps >= q.vise;
@@ -16661,7 +16664,7 @@
           var ms = s.charge === q.charge ? P.reserveDeSerie(s.serie) : null;
           if (ms !== null) total = Math.max(total, s.reps + ms);
         });
-        var part = q.charge / (pctDuMaxEnSerieLongue(total, 0) / 100) / max;
+        var part = chargePortee(q.charge, corps) / (pctDuMaxEnSerieLongue(total, 0) / 100) / max;
         // Entre deux mesures exactes, la plus faible ; une mesure exacte l'emporte sur un « au moins » ; entre deux « au moins », le plus haut est celui qui renseigne.
         var exacte = m === null ? !tenue : m <= RECUL_MARGE_VISEE;
         if (garde === null || (exacte === garde.exacte ? (exacte ? part < garde.part : part > garde.part) : exacte)) garde = { part: part, exacte: exacte, charge: q.charge, reps: q.reps, marge: m, vise: q.vise, grosse: g.charge, grosseReps: g.reps };
@@ -16735,14 +16738,14 @@
   // « Au max » disparaît (20/11/2026, CONTRA-AUMAX-DEDUIT C4) — UN RECUL SANS NOTE DE RÉSERVE NE MONTE PLUS LA CORRECTION (`sansNote`, `prevision: null`) : il
   // n'est plus supposé « en gardant 2 » (un recul fait à l'échec et non noté donnait une prévision plus basse de 2, donc +2,5 % à chaque séance, jusqu'à
   // +10 %). La baisse, elle, ne lit aucune marge (CONTRA-728 D1) : un recul non noté SOUS la cible compte −2,5 %, comme avant.
-  function correctionDeRecul(pool) {
+  function correctionDeRecul(pool, corps) {
     var P = Palier();
     var retenues = (pool || []).filter(reculDePlusDeReps).slice(0, RECUL_CORRECTION_SEANCES).reverse();
     var total = 0, pas = [];
     retenues.forEach(function (p) {
       var l = lectureDeReculs(p);
       var mg = P.reserveDeSerie(l.grosse.serie);
-      var max = maxDuJour(l.grosse.charge, l.grosse.reps, mg === null ? 0 : mg);
+      var max = maxDuJour(chargePortee(l.grosse.charge, corps), l.grosse.reps, mg === null ? 0 : mg);
       if (max === null) return;
       var d = l.reculs[l.reculs.length - 1];
       var mr = P.reserveDeSerie(d.serie);
@@ -16752,7 +16755,7 @@
         pas.push({ charge: d.charge, faites: d.reps, prevision: null, cible: d.vise, delta: dSans, sansNote: true });
         return;
       }
-      var rt = repsDeLaTable(d.charge / max * 100);
+      var rt = repsDeLaTable(chargePortee(d.charge, corps) / max * 100);
       if (rt === null) return;
       var prevision = Math.max(1, Math.round(rt - mr));
       var delta = 0;
@@ -16786,43 +16789,48 @@
     if (pG === null || pR === null) return null;
     var longue = estSerieLongue(rr), rep = longue && e.repere ? e.repere : null;
     if (longue) corr = 0;
-    var max = g / (pG / 100), part = rep ? rep.part : 1;
+    // 25/12/2026 — AVEC UN LEST, TOUT SE CALCULE CORPS COMPRIS (`e.corps`, `chargePortee`) : le max du jour, la part de la table, les bornes ; la charge rendue est le lest.
+    var corps = nombre(e.corps) || 0;
+    var max = chargePortee(g, corps) / (pG / 100), part = rep ? rep.part : 1;
     // 14/12/2026 — la mesure d'un recul déjà fait (`maxMesure`, `chargePrecedente`) : jamais de hausse, jamais plus de 7,5 % de moins que ce recul.
     // Ses deux bornes valent à reps égales : un recul de plus de reps descend autant qu'il faut, un recul de moins de reps peut remonter (`visePrecedente`).
     var mesure = nombre(e.maxMesure), prec = nombre(e.chargePrecedente), vp = nombre(e.visePrecedente);
     var surMesure = mesure !== null && mesure > 0 && mesure < max * part;
     if (surMesure) { max = mesure; part = 1; }
-    var cible = auCentieme(max * part * (pR / 100) * (1 + corr));
+    var cible = auCentieme(max * part * (pR / 100) * (1 + corr) - corps);
     var borne = false;
     if (surMesure && prec !== null && prec > 0) {
-      var plancher = auCentieme(prec * (1 - RECUL_PAS_MAX_EN_SEANCE));
+      var plancher = auCentieme(chargePortee(prec, corps) * (1 - RECUL_PAS_MAX_EN_SEANCE) - corps);
       if (cible < plancher && !(vp !== null && rr > vp)) { cible = plancher; borne = true; }
       if (cible > prec && !(vp !== null && rr < vp)) cible = prec;
     }
     var voisine = voisineDuRecul(e.salle, g, e.cran), charge = cranLePlusProche(voisine, g, cible);
     if (rep && rr >= rep.vise) {
-      for (var sous = charge; charge !== null && charge > rep.charge * (1 + PRUDENCE.plafondDeSaut) + 1e-9 && (sous = voisine(charge, -1)) !== null && sous > rep.charge;) charge = sous;
+      for (var sous = charge; charge !== null && charge > chargePortee(rep.charge, corps) * (1 + PRUDENCE.plafondDeSaut) - corps + 1e-9 && (sous = voisine(charge, -1)) !== null && sous > rep.charge;) charge = sous;
     }
     // 24/12/2026 (R68-3) — deux repères qui se contredisent (12 reps mieux tenues que 10) : plus de reps ne se demandent jamais plus lourd (`plafond` : la charge du jour d'un recul de moins de reps).
     var haut = e.plafond && nombre(e.plafond.charge) > 0 ? e.plafond : null, plafonnee = haut !== null && charge !== null && charge > haut.charge + 1e-9;
     if (plafonnee) charge = haut.charge;
     if (charge === null || !(charge > 0) || charge >= g) return null;
-    var sortieR = { charge: charge, max: max, pct: pR, marge: marge, correction: corr, ecart: Math.round((1 - charge / g) * 1e6) / 1e6, vise: rr };
+    var sortieR = { charge: charge, max: max, pct: pR, marge: marge, correction: corr, ecart: Math.round((1 - chargePortee(charge, corps) / chargePortee(g, corps)) * 1e6) / 1e6, vise: rr };
+    if (corps > 0) sortieR.corps = corps;
+    // Le corps seul pèse déjà plus que la charge voulue : le plus petit lest, et la phrase le dit.
+    if (corps > 0 && cible <= 0) sortieR.petitLest = true;
     if (surMesure) { sortieR.surMesure = true; sortieR.borne = borne; }
     if (longue) sortieR.longue = true;
     if (rep) sortieR.repere = rep;
     if (plafonnee) sortieR.plafond = haut;
     // 24/12/2026 — LA PART DITE est celle de la charge montrée : dès que la correction ou le plafond l'écarte de la table, elle se lit sur elle (85 kg pour un max de 115 : 74 %, pas 79).
-    sortieR.pctDit = corr !== 0 || plafonnee ? charge / max * 100 : pR;
+    sortieR.pctDit = corr !== 0 || plafonnee || sortieR.petitLest ? chargePortee(charge, corps) / max * 100 : pR;
     return sortieR;
   }
 
   // Les PHRASES du recul (VOIX-DU-COACH : un fait, « tu », jamais un « bravo »). Chaque chiffre est cité (I26) : la charge, l'écart
   // en % et les reps ont chacun leur source dans le plan (`regle|recul`, `recul.ecart`, `recul.reps`).
   function pctDeRecul(ecart) { return Math.round(ecart * 1000) / 10; }
-  function phraseRecul(charge, ecart) {
+  function phraseRecul(charge, ecart, corps) {
     return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(pctDeRecul(ecart), regle('recul.ecart')) +
-      INSECABLE + '% sous ta grosse série.';
+      INSECABLE + '% sous ta grosse série' + (corps > 0 ? CORPS_COMPRIS : '') + '.';
   }
   function repsDeRecul(reps) {
     return reps.map(function (r) { return nombreFr(r, regle('recul.reps')); });
@@ -16833,8 +16841,9 @@
   }
   // Le paragraphe du « Pourquoi ». `f` : `{ grosse, charge, ecart, depart, sens, reel, reps, cible }`.
   function pourquoiRecul(f) {
-    var t = 'Tes séries de recul suivent ta grosse série' + DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE +
-      '% en dessous de ' + enKg(f.grosse, regle('recul.grosse')) + ', arrondi au cran le plus proche de ton matériel, ' +
+    var t = 'Tes séries de recul suivent ta grosse série' + (f.corps > 0
+      ? ' à ' + enKg(f.grosse, regle('recul.grosse')) + DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE + '% de moins' + CORPS_COMPRIS
+      : DEUX_POINTS + nombreFr(pctDeRecul(f.ecart), regle('recul.ecart')) + INSECABLE + '% en dessous de ' + enKg(f.grosse, regle('recul.grosse'))) + ', arrondi au cran le plus proche de ton matériel, ' +
       enKg(f.charge, regle('recul')) + '. Elles comptent dans ton volume et tes records, jamais comme un test.';
     if (f.depart === true) {
       t += f.deduit === true
@@ -16856,9 +16865,9 @@
   }
   // 193-5 — les phrases du recul calé sur le max du jour. Chaque chiffre est cité (I26) : `recul`, `recul.grosse`, `recul.max`,
   // `recul.pct` (la table), `recul.part` (la charge montrée), `recul.marge`, `recul.reps`, `recul.correction`, `recul.derniere`.
-  function phraseReculMaxDuJour(charge, pct) {
+  function phraseReculMaxDuJour(charge, pct, corps) {
     return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', ' + nombreFr(Math.round(pct), regle('recul.part')) + INSECABLE +
-      '% de ton max aujourd’hui.';
+      '% de ton max aujourd’hui' + (corps > 0 ? CORPS_COMPRIS : '') + '.';
   }
   // 24/12/2026 — les phrases d'une série longue calée sur son repère. `f` : celles du max du jour, plus `repere` (`repereDeSerieLongue`).
   function phraseSerieLongue(charge) { return 'Recul' + DEUX_POINTS + enKg(charge, regle('recul')) + ', d’après tes séries longues.'; }
@@ -16879,11 +16888,13 @@
   }
   function pourquoiReculMesure(f) {
     var t = 'Ton dernier recul, ' + enKg(f.chargeFaite, regle('recul.mesure')) + ' × ' + nombreFr(f.repsFaites, regle('recul.reps')) + ' ' + margeDite(f.marge) +
-      ', dit que ta capacité du moment est d’environ ' + enKg(f.max, regle('recul.max')) + '. Pour ' + repsCitees(f.reps, regle('recul.reps')) + ' avec ' +
+      ', dit que ta capacité du moment est d’environ ' + enKg(f.max, regle('recul.max')) + (f.corps > 0 ? CORPS_COMPRIS : '') + '. Pour ' + repsCitees(f.reps, regle('recul.reps')) + ' avec ' +
       nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' + nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '%.';
-    if (f.borne === true) {
+    if (f.petitLest === true) {
+      t += ' C’est moins que ton poids de corps seul. Le plus petit lest' + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
+    } else if (f.borne === true) {
       t += ' Je ne baisse pas de plus de ' + nombreFr(Math.round(RECUL_PAS_MAX_EN_SEANCE * 1000) / 10, regle('recul.pasmax')) + INSECABLE + '% d’un recul à l’autre' +
-        DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
+        (f.corps > 0 ? CORPS_COMPRIS : '') + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
     } else {
       t += ' Ce sera ' + enKg(f.charge, regle('recul')) + '.';
     }
@@ -16898,16 +16909,17 @@
     var t = (nombre(f.grosseReps) === 0
       ? enKg(f.grosse, regle('recul.grosse')) + ' est resté à ' + nombreFr(0, regle('recul.reps')) + ' rep' + DEUX_POINTS + 'ton max aujourd’hui est en dessous. Pour '
       : 'Ta grosse série, ' + enKg(f.grosse, regle('recul.grosse')) + ' × ' + nombreFr(f.grosseReps, regle('recul.reps')) + ' ' +
-        margeDite(f.marge) + ', dit que ton max aujourd’hui est d’environ ' + enKg(f.max, regle('recul.max')) + '. Pour ') +
+        margeDite(f.marge) + ', dit que ton max aujourd’hui est d’environ ' + enKg(f.max, regle('recul.max')) + (f.corps > 0 ? CORPS_COMPRIS : '') + '. Pour ') +
       repsCitees(f.reps, regle('recul.reps')) + ' avec ' + nombreFr(RECUL_MARGE_VISEE, regle('recul.marge')) + ' en réserve, c’est ' +
-      nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '%';
-    var corr = nombre(f.correction), corrige = corr !== null && corr !== 0;
+      nombreFr(Math.round(f.pct), regle('recul.pct')) + INSECABLE + '%' + (f.petitLest === true ? ' de ce max' : '');
+    var corr = nombre(f.correction), corrige = corr !== null && corr !== 0 && f.petitLest !== true;
     // Corrigée, la charge se dit APRÈS la correction : le pourcentage de la table ne la donne pas.
-    t += corrige ? '.' : DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
+    t += f.petitLest === true ? ', moins que ton poids de corps seul. Le plus petit lest' + DEUX_POINTS + enKg(f.charge, regle('recul')) + '.'
+      : corrige ? '.' : DEUX_POINTS + enKg(f.charge, regle('recul')) + '.';
     if (f.longue === true) t += ' Sur une série longue, ce pourcentage change beaucoup d’une personne à l’autre' + DEUX_POINTS + 'dès que tu en auras fait une, c’est elle qui compte.';
     if (corrige) {
       var pas = (f.pas || []).length ? f.pas[f.pas.length - 1] : null;
-      var ampleur = nombreFr(Math.round(Math.abs(corr) * 1000) / 10, regle('recul.correction')) + INSECABLE + '% ' + (corr > 0 ? 'de plus' : 'de moins') + ', donc ' + enKg(f.charge, regle('recul'));
+      var ampleur = nombreFr(Math.round(Math.abs(corr) * 1000) / 10, regle('recul.correction')) + INSECABLE + '% ' + (corr > 0 ? 'de plus' : 'de moins') + (f.corps > 0 ? CORPS_COMPRIS : '') + ', donc ' + enKg(f.charge, regle('recul'));
       if (pas && pas.delta > 0) {
         t += ' Ta dernière série à ' + enKg(pas.charge, regle('recul.derniere')) + ' a fait ' + repsCitees(pas.faites, regle('recul.reps')) +
           ', ' + nombreFr(pas.faites - pas.prevision, regle('recul.reps')) + ' de plus que la table ne le prévoyait pour toi' +
@@ -18685,7 +18697,7 @@
     RESERVE_SUPPOSEE_DES_RECULS: RESERVE_SUPPOSEE_DES_RECULS,
     pctDuMax: pctDuMax,
     repsDeLaTable: repsDeLaTable,
-    maxDuJour: maxDuJour,
+    maxDuJour: maxDuJour, chargePortee: chargePortee,
     reculSurLeMaxDuJour: reculSurLeMaxDuJour, repereDeSerieLongue: repereDeSerieLongue, estSerieLongue: estSerieLongue, pctDuMaxEnSerieLongue: pctDuMaxEnSerieLongue,
     phraseSerieLongue: phraseSerieLongue, pourquoiSerieLongue: pourquoiSerieLongue,
     estApresZero: estApresZero,

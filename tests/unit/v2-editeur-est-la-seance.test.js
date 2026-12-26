@@ -882,7 +882,7 @@ describe('⚠️ `Seance.creer` lit les lignes programmées, types compris', () 
 // ════════════════════════════════════════════════════════════════════════════
 // 17 — LA CARTE DE LA BIBLIOTHÈQUE (§7 quindecies.5)
 // ════════════════════════════════════════════════════════════════════════════
-describe('⚠️ la carte dit le volume de travail, et rien d’autre', () => {
+describe('⚠️ la rangée dit les exercices et la durée, et rien d’autre', () => {
   const carte = (routines) => {
     const cible = document.createElement('div');
     Rendu().rendreListeRoutines(cible, routines, {
@@ -891,14 +891,9 @@ describe('⚠️ la carte dit le volume de travail, et rien d’autre', () => {
     return cible.querySelector('.routine-meta').textContent;
   };
 
-  // ⚠️ 2, PAS 6 ET PAS 3. La rampe porte six lignes : trois chauffes, DEUX
-  // séries de travail, et une dégressive. `compteSeriesTravail` ne compte que
-  // le travail — une dégressive prolonge une série, elle n'en ouvre pas une
-  // nouvelle (c'est déjà la règle du badge, `nbTravail`). La carte dit donc le
-  // volume, pas le nombre de lignes.
-  test('« N exercices · N séries »', () => {
-    expect(carte([{ id: 'r1', nom: 'Push', exercices: [RAMPE()] }]))
-      .toBe('1 exercice · 2 séries');
+  // 26/12/2026 (écrans légers) — le compte des séries se lit dans la routine ouverte (`rendreFicheRoutine`), plus sur la rangée.
+  test('« N exercices »', () => {
+    expect(carte([{ id: 'r1', nom: 'Push', exercices: [RAMPE()] }])).toBe('1 exercice');
   });
 
   // ⚠️ LA MENTION DES CHAUFFES EST PARTIE (§7 septendecies.1, chantier 44).
@@ -942,14 +937,14 @@ describe('⚠️ la carte dit le volume de travail, et rien d’autre', () => {
     });
     return { cible };
   };
-  test('la durée estimée sous le volume, et un seul bouton : « Démarrer »', () => {
-    const { cible } = rangee({ texte: 'Environ 75 min (estimation)', peuDeTemps: true });
-    expect(cible.querySelector('.routine-duree').textContent).toBe('Environ 75 min (estimation)');
+  test('la durée estimée après les exercices, sans dire d’où elle vient, et un seul bouton : « Démarrer »', () => {
+    const { cible } = rangee({ texte: 'Environ 75 min (estimation)', court: 'environ 75 min', peuDeTemps: true });
+    expect(cible.querySelector('.routine-meta').textContent).toBe('1 exercice · environ 75 min');
     expect(Array.from(cible.querySelectorAll('.routine-actions button')).map((b) => b.textContent)).toEqual(['Démarrer']);
   });
   test('sans geste proposé (semaine allégée, routine courte) : la durée seule, aucun bouton', () => {
-    const { cible } = rangee({ texte: 'Décharge : environ 50 min (estimation)', peuDeTemps: false });
-    expect(cible.querySelector('.routine-duree').textContent).toBe('Décharge : environ 50 min (estimation)');
+    const { cible } = rangee({ texte: 'Décharge : environ 50 min (estimation)', court: 'décharge : environ 50 min', peuDeTemps: false });
+    expect(cible.querySelector('.routine-meta').textContent).toBe('1 exercice · décharge : environ 50 min');
     expect(cible.querySelector('.peu-de-temps')).toBe(null);
   });
 });

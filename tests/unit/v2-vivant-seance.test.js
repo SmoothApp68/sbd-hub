@@ -75,8 +75,9 @@ describe('la consigne du jour en héros (173)', () => {
     expect(h.getAttribute('data-garde')).toBe('réserve' + NB + '1');
   });
 
-  test('« Aujourd\'hui : » garde son étiquette ; « ≈ », « sur les 2 dernières séries », décharge : le chiffre en héros, texte identique', () => {
-    [['Aujourd\'hui' + NB + ': ' + F('105', 5) + '.', true],
+  test('« Aujourd\'hui : » se lit sans être dessiné (26/12/2026), « Essai 2 » garde son étiquette ; « ≈ », « sur les 2 dernières séries », décharge : le chiffre en héros, texte identique', () => {
+    [['Aujourd\'hui' + NB + ': ' + F('105', 5) + '.', false],
+     ['Essai 2' + NB + ': ' + F('27,5', 10), true],
      ['≈' + NB + F('35', 8), false],
      [F('130', 4) + ' sur les 2 dernières séries', false],
      [F('142,5', 12), false]].forEach(([t, mot]) => {

@@ -733,14 +733,14 @@
     }).map(function (x) { return { seance: x.seance, allegee: !!(x.l.fondement && x.l.fondement.allegee === true), jourSans: !!(x.l.fondement && x.l.fondement.jourSans === true) }; });
   }
 
-  // 211 — « Mon premier pari : 60 kg × 9. … », UNE fois : tant que le compte n'a aucun pari de consigne, sous la consigne du
+  // 211 — « Mon premier pari : 60 kg × 9. … », UNE fois : tant que le compte n'a aucun pari de consigne, dans le « Pourquoi ? » du
   // premier exercice du plan qui en porte un. Le plan écrit la phrase (`x.premierPari`) ; rien n'est calculé ici.
-  function premierPariDeLExercice(iExo) {
+  function premierPariDeLExercice(slug) {
     if (!seance || enEdition() || demoEscalier()) return null;
     if (faits.premierPariDuCompte(corpus(), parisDeConsigneDuCompte()) !== null) return null;
     var p = planActuel();
     var x = p && p.exercices.filter(function (e) { return e.premierPari; })[0];
-    return x && x.iExo === iExo ? x.premierPari.phrase : null;
+    return x && x.slug === slug ? x.premierPari.phrase : null;
   }
 
   // 211 — le point du « Pourquoi » : tant que cet appareil n'en a jamais ouvert un (préférence locale, sans base).
@@ -16038,6 +16038,8 @@
       $('btn-ajouter-exo-seance').hidden = !!modeModifier;
       $('btn-ajouter-exo-seance').className = (sansExercice ? 'principal' : 'discret') + ' bloc-large';
       bas.textContent = enEdition() ? 'Enregistrer' : 'Terminer';
+      // Un seul « Terminer » plein à la fois : quand tout est coché, c'est celui de la barre du haut (`rendreBandeauSeance`, le même compte).
+      bas.className = (!enEdition() && Seance.toutEstCoche(Seance.compter(seance)) ? 'discret' : 'principal') + ' bloc-large';
     }
     // 62 — la barre vient d'être (re)dessinée : sa hauteur est définitive, et la
     // durée repart de l'heure juste.
@@ -16109,7 +16111,6 @@
       // §3.1 — la voix du moteur dans l'en-tête : les lignes jaunes et la
       // phrase grise, ou rien (Édition, Entretenir, mesure sans charge).
       libelles: libellesDe,
-      premierPari: premierPariDeLExercice,
       pourquoiNeuf: pourquoiNeuf,
       habituelle: habituelleDe,
       // 26/11/2026 (lot 5 n° 6) — la ligne dont la case de charge sert de réponse à « Ta charge habituelle ? » : lue sur le plan.
@@ -17399,16 +17400,15 @@
   var parler = null;          // { bulles: [], saisie, enCours, n } — null : aucune conversation
   var gardeParler = null;
 
-  // Navigation PR 1 — deux emplacements, UNE fonction : l'en-tête de S'entraîner (`parler-coach-accueil`, un bouton discret) et Programme
-  // (`parler-coach`, sous les cartes « À faire », un vrai bouton large). Le même geste, `ouvrirParler`.
+  // Deux emplacements, UNE fonction, LE MÊME bouton : l'en-tête de S'entraîner et celui de Programme (26/12/2026). Le même geste, `ouvrirParler`.
   function rendreBoutonParler() {
-    [['parler-coach-accueil', 'discret'], ['parler-coach', 'btn-sec bloc-large']].forEach(function (x) {
-      var cible = $(x[0]);
+    ['parler-coach-accueil', 'parler-coach'].forEach(function (id) {
+      var cible = $(id);
       if (!cible) return;
       cible.textContent = '';
       cible.hidden = !userId() || !!seance || !Profil.accesALIA(profil);   // jamais pendant une séance ; fermé sans accès à l'IA (23/12/2026) : en séance, « Pourquoi » (un seul coach, pas de doublon)
       if (cible.hidden) return;
-      var b = Rendu.el('button', x[1], Parler.TEXTES.bouton);
+      var b = Rendu.el('button', 'discret btn-parler', Parler.TEXTES.bouton);
       b.type = 'button';
       b.addEventListener('click', ouvrirParler);
       cible.appendChild(b);
@@ -17992,6 +17992,7 @@
       return Rendu.rendreFeuillePourquoi(cible, {
         nom: Modele.nommer(index, feuille.slug),
         pourquoi: pourquoiDe(feuille.slug),
+        premierPari: premierPariDeLExercice(feuille.slug),
         section: feuille.section || null,
         // 160 — le bouton « Demander au coach », en bas de la feuille (connecté seulement).
         assistant: userId() && Profil.accesALIA(profil) ? {
@@ -20496,7 +20497,7 @@
       // Les séries que la décharge retire se lisent sur la MÊME structure allégée que la durée (23/12/2026) : la carte disait le compte de la
       // routine entière à côté de la durée allégée.
       var legere = Moteur.structureAllegee(structure);
-      return { texte: Moteur.texteDureeAllegee(Moteur.dureeEstimee(legere)), seriesEnMoins: Moteur.seriesEnMoins(structure, legere),
+      return { texte: Moteur.texteDureeAllegee(Moteur.dureeEstimee(legere)), court: Moteur.texteDureeEnCarte(Moteur.dureeEstimee(legere), true), seriesEnMoins: Moteur.seriesEnMoins(structure, legere),
                peuDeTemps: false };
     }
     var jour = structureDuJour(routine, structure);
@@ -20507,7 +20508,7 @@
     var rep = Moteur.reponseDeTemps(profil && profil.temps_reponse, d,
       profil && profil.duree_seance_min, profil && profil.intention);
     var ps = parSerieDeLaPersonne(), dite = Moteur.dureeEstimee(jour, ps);
-    return { texte: Moteur.texteDureeEstimee(dite, ps !== null), duree_s: dite, seriesEnMoins: Moteur.seriesEnMoins(structure, jour),
+    return { texte: Moteur.texteDureeEstimee(dite, ps !== null), court: Moteur.texteDureeEnCarte(dite), duree_s: dite, seriesEnMoins: Moteur.seriesEnMoins(structure, jour),
              peuDeTemps: ciblesPlusCourtes(dite).length > 0, ambre: rep.ambre, ouvrir: rep.ouvrir,
              // Le jour d'une reprise, ce que chaque ligne gardera (la fiche de la routine le dit sous l'exercice) ; sinon rien à dire.
              lignes: jour === structure ? null : jour.map(function (e, i) { return { series: e.tr + e.rec, prevues: structure[i].tr + structure[i].rec }; }) };

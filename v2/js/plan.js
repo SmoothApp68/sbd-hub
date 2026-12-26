@@ -4488,6 +4488,16 @@
     return plusLourd ? { texte: s.rappel, source: s.source } : null;
   }
 
+  // La ligne grise n'est que le calcul de « Si ça passe » : la phrase de la consigne elle-même, et le « Pourquoi ? » la porte (`pourquoi.etat`). Seules trois
+  // familles de consignes sont un calcul (`Moteur.verbeDeLaConsigne`). Tout le reste dit ce que le coach a CHANGÉ aujourd'hui (une charge reposée ou tenue après un raté, un cran
+  // choisi, une montée…) et reste sous les yeux ; un état neuf aussi, tant que personne ne l'a rangé.
+  var FAMILLES_DE_CALCUL = ['progression', 'test', 'echelle'];
+  function calculAuPourquoi(x) {
+    var c = x.consigne || {};
+    return (((x.entete || {}).jaune) || []).some(function (l) { return /^Si ça passe/.test(String(l)); }) && !!(x.pourquoi && x.pourquoi.etat) &&
+      FAMILLES_DE_CALCUL.indexOf(Moteur().verbeDeLaConsigne(c).famille) >= 0 && !c.retourSeries;
+  }
+
   function tetesDuPlan(plan, e) {
     if (!plan || !Array.isArray(plan.exercices)) return plan;
     plan.exercices.forEach(function (x) {
@@ -4512,7 +4522,8 @@
         ligne: en.court ? 'court' : (en.gris ? 'gris' : null),
         tiers: tiers,
         // 25/12/2026 — la carte du repos ou de la série de plus s'ouvre sur « 28 kg × 10 reste ton repère depuis 4 séances » : tant qu'elle attend, la ligne grise (« Tu restes à 28 kg × 10 ») se tait.
-        tue: retenue === 'autre' && !x.carteLest && !x.carteMarche && !x.carteEssai &&
+        // 26/12/2026 (écrans légers) — « Si ça passe, 92,5 kg × 8 » dit déjà ce qu'on tente : le calcul qui l'explique se lit au « Pourquoi ? ».
+        tue: calculAuPourquoi(x) || retenue === 'autre' && !x.carteLest && !x.carteMarche && !x.carteEssai &&
           [Moteur().MARCHE_REPOS, Moteur().MARCHE_SERIE_DE_PLUS].indexOf(x.escalier.carte.type) >= 0,
         // Les deux phrases qui quittent la tête pour la feuille, quand une feuille existe (sinon elles restent là où elles étaient : rien d'annoncé n'est caché).
         approchee: x.approchee && x.approchee.phrase ? (peutLaFeuille && approcheeParLaPuce(x) ? 'feuille' : 'tete') : null,

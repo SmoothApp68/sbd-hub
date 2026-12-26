@@ -338,7 +338,7 @@ describe('un superset peut mélanger les mesures (§3 ter)', () => {
       .toEqual(['repos 2:00', 'repos —']);
     // 204 : plus de « + Note » : la note se pose depuis le « ⋯ » de l'exercice, et une note posée s'affiche sous son nom.
     expect(Array.from(bloc.querySelectorAll('.note-exo')).map((b) => b.textContent))
-      .toEqual(['Poulie haute']);
+      .toEqual(['Consigne\u00a0: Poulie haute']);
   });
 });
 
@@ -432,7 +432,7 @@ describe('un exercice sans série reste à l’écran', () => {
     expect(blocsRendus[0].querySelector('.exo-seance').textContent)
       .toBe('Développé Couché (Barre)');
     expect(blocsRendus[0].querySelectorAll('.ligne-serie')).toHaveLength(0);
-    expect(blocsRendus[0].querySelector('.note-exo').textContent).toBe('À reprendre');
+    expect(blocsRendus[0].querySelector('.note-exo').textContent).toBe('Consigne\u00a0: À reprendre');
     expect(blocsRendus[0].querySelectorAll('.ajout-serie button')).toHaveLength(1);
   });
 

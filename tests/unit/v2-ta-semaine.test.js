@@ -88,11 +88,11 @@ describe('l’écran : la carte de séance', () => {
   test('PR 3 : sans record ni durée, la ligne est le nom et la date ; un aperçu montre DEUX exercices au plus', () => {
     const c = document.createElement('div');
     const resume = { id: 'S2', titre: 'Jambes', nbExercices: 4, nbSeriesTravail: 9, estSortie: false, incomplet: false, duree_min: null, records: 0,
-      apercu: { tete: [{ nom: 'Squat', charge: 100, reps: 5 }, { nom: 'Presse', charge: 180, reps: 8 }], autres: 2 } };
+      apercu: { tete: [{ nom: 'Squat', charge: 100, reps: 5 }, { nom: 'Presse', charge: 180, reps: 8 }] } };
     window.THRendu.rendreJours(c, [{ nom: 'Mardi', date: new Date(2026, 11, 8), seances: [{ id: 'S2' }] }], () => resume, () => {}, null, '');
     expect([...c.querySelector('.seance-haut').children].map((n) => n.className)).toEqual(['seance-titre', 'seance-date']);
     expect(c.querySelectorAll('.apercu-exo')).toHaveLength(2);
-    expect(c.querySelector('.apercu-autres').textContent).toBe('et 2 autres exercices');
+    expect(c.textContent).not.toMatch(/autres? exercice/);
   });
   test('PR 3 : l\'aperçu du modèle est de deux exercices (une seule source)', () => {
     const src = require('fs').readFileSync(require('path').join(__dirname, '../../v2/js/modele.js'), 'utf8');

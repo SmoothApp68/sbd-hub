@@ -1924,7 +1924,7 @@ const direLException = async (e) => {
   await ouvrirRoutine('Alpha');
   await rendu(page);
   const exosEcran = () => page.evaluate(() =>
-    Array.from(document.querySelectorAll('#exos-routine .nom-exo, #exos-routine .replie-nom'))
+    Array.from(document.querySelectorAll('#exos-routine .prog-nom, #exos-routine .nom-exo, #exos-routine .replie-nom'))
       .map((n) => n.textContent.trim()));
   ok('[46] l’éditeur montre ses trois exercices',
     (await exosEcran()).length === 3, JSON.stringify(await exosEcran()));
@@ -2411,10 +2411,9 @@ const direLException = async (e) => {
     'aucune alarme');
   // Les trois chiffres viennent du corpus, pas du profil : ils sont justes même
   // sur un profil vide, et c'est tout l'intérêt.
-  const kpisProfil = await page3.evaluate(() =>
-    Array.from(document.querySelectorAll('#profil-corps .p-totaux span')).map((n) => n.textContent));
+  const kpisProfil = await page3.evaluate(() => (document.querySelector('#profil-corps .p-totaux') || {}).textContent || '');
   ok('[46 §2] les trois chiffres disent le corpus, pas le profil',
-    /^2séances/.test(kpisProfil[0] || '') && /^3séries/.test(kpisProfil[1] || ''), JSON.stringify(kpisProfil));
+    /^2 séances · 3 séries/.test(kpisProfil), JSON.stringify(kpisProfil));
 
   // ── TEST 7 — le bandeau d'accueil du profil est RETIRÉ (60-2a) ─────────────
   // C'est le questionnaire qui accueille. Le profil d'un compte jamais réglé n'a
@@ -2447,7 +2446,7 @@ const direLException = async (e) => {
     'base.intention = ' + (base.profil && base.profil.intention));
   ok('[46 §2 · test 9] …et l’écran le marque tout de suite',
     await page3.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-gr[data-groupe="Mon coach"] .p-ligne'))
-      .some((l) => /^Le coach/.test(l.textContent) && /Juste un carnet$/.test(l.textContent.trim()))), '« Juste un carnet » marqué');
+      .some((l) => /^Le coach/.test(l.textContent) && /Juste un carnet›$/.test(l.textContent))), '« Juste un carnet » marqué');
 
   // ── 60-1 — QUATRE LIGNES EN MOINS, ET RIEN QUI PROMETTE CE QUI N'EST PAS BRANCHÉ ──
   const lignesProfil = await page3.evaluate(() =>
@@ -2504,6 +2503,7 @@ const direLException = async (e) => {
   // ⚠️ UNE BORNE REFUSÉE RESTE DANS LA FEUILLE. Le CHECK `profiles_taille_ok`
   // refuse hors 100–250 en 23514 — code DÉFINITIF. On refuse AVANT, avec une
   // phrase, plutôt qu'après, avec une file morte.
+  await page3.click('#btn-retour-profil');   // de la page « Mon programme »
   await page3.click('#btn-reglages');   // Navigation PR 2 : « Taille » est dans « Moi », derrière la roue ⚙
   await jusqua('Réglages ouvert (taille)', () => vueVisible(page3, 'vue-reglages'));
   await page3.evaluate(() =>

@@ -1674,10 +1674,10 @@ function ok(nom, cond, detail) {
       await ctx.close();
     }
 
-    // ══ 213. LE PROFIL EN GROUPES REPLIÉS ═══════════════════════════════════════════════════════════════════════
-    // Cinq groupes, tout fermé à l'arrivée, un seul ouvert à la fois, un résumé chacun ; « À compléter (N) » en tête ;
-    // aucune ligne ne disparaît ; un réglage ouvert depuis la carte rouvre son groupe au retour de la feuille.
-    console.log('\n══ 213. Profil : cinq groupes repliés, « À compléter » ══');
+    // ══ 213. LE PROFIL ET SES PAGES ═════════════════════════════════════════════════════════════════════════════
+    // 26/12/2026 — « Mon coach » et « Mon programme » sont deux pages, un résumé chacune ; les réglages vides sont derrière la ligne « À compléter » ;
+    // aucune ligne ne disparaît, et répondre laisse sur le Profil.
+    console.log('\n══ 213. Profil : deux pages, « À compléter » ══');
     {
       const bd = baseSansPseudo();
       const { ctx, page, erreurs } = await ouvrirProfilDe(nav, bd);
@@ -1735,15 +1735,14 @@ function ok(nom, cond, detail) {
       await feuilleOuverte(page);
       await capture('profil-a-completer');
       await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .p-ligne'))
-        .filter((b) => b.textContent.indexOf('Sexe') === 0 || b.textContent.indexOf('Entraînement régulier') === 0)[0].click());
-      await attendreQue(page, () => page.evaluate(() => location.pathname === '/profil/reglages' && !document.getElementById('feuille-seance').hidden), 5000);
+        .filter((b) => b.textContent.indexOf('Entraînement régulier') === 0)[0].click());
+      await attendreQue(page, () => page.evaluate(() => /Entraînement régulier/.test((document.querySelector('#feuille-contenu .feuille-t') || {}).textContent || '')), 5000);
       await capture('profil-feuille-depuis-carte');
-      await page.mouse.click(190, 15);   // le fond du voile ferme la feuille
-      await attendreQue(page, () => page.evaluate(() => document.getElementById('feuille-seance').hidden), 5000);
-      // Navigation PR 2 : « Sexe » est dans « Moi » (Réglages) : la ligne de la carte ouvre Réglages sur son groupe, puis la feuille.
-      const e3 = await page.evaluate(() => ({ route: location.pathname, groupes: Array.from(document.querySelectorAll('#reglages-corps .p-gr'))
-        .map((g) => ({ nom: g.dataset.groupe, ouvert: g.querySelector('.p-gr-tete').getAttribute('aria-expanded') === 'true' })) }));
-      ok('[213] depuis la carte, Réglages s’ouvre sur le groupe d’origine', e3.route === '/profil/reglages' && e3.groupes.filter((g) => g.ouvert).length === 1 && e3.groupes.filter((g) => g.ouvert)[0].nom === 'Moi', JSON.stringify(e3));
+      // On répond : la feuille se ferme, on est toujours sur le Profil, et le compte a baissé d'une question.
+      await page.click('#feuille-contenu .feuille-menu button');
+      const combien = (s) => parseInt(String(s || '').replace(/\D/g, ''), 10);
+      const baisse = await attendreQue(page, async () => { const e = await etat(); return e.route === '/profil' && combien(e.carte) === combien(e0.carte) - 1; }, 5000);
+      ok('[213] répondre depuis « À compléter » laisse sur le Profil, et une question en moins', baisse, JSON.stringify([e0.carte, (await etat()).carte, (await etat()).route]));
       await capture('profil-apres-feuille');
       ok('aucune erreur de page', erreurs.length === 0, JSON.stringify(erreurs));
       await ctx.close();

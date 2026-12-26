@@ -106,8 +106,8 @@ let dernierControle = '(aucun contrôle encore)';
 // c'est ce que lit le lanceur parallèle (`seance-rapide.js`) pour fusionner
 // les groupes et prouver qu'aucun contrôle ne manque. Sans la variable, rien
 // ne change à la sortie du banc.
-const { nomsDeLEditeur, ouvrirExo, toucherDansExo, menuDeLaRoutine } = require('./editeur-gestes.js');
-const { ouvrirGroupeDe, cliquerDansGroupe, ouvrirReglageDuCoach, fermerReglage, choisirReglage } = require('./profil-gestes.js');
+const { nomsDeLEditeur, ouvrirExo, toucherDansExo, menuDeLaRoutine } = require(path.join(R, 'tests/banc/editeur-gestes.js'));
+const { ouvrirGroupeDe, cliquerDansGroupe, ouvrirReglageDuCoach, fermerReglage, choisirReglage } = require(path.join(R, 'tests/banc/profil-gestes.js'));
 
 const rapport = { debut: Date.now(), sections: [], controles: [] };
 let sectionRapport = '(préambule)';
@@ -4834,7 +4834,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
   // d'elle qui ferait autre chose est un piège, et le bloc SOURCE ne se propose
   // pas à lui-même — se grouper avec soi-même rendrait le geste muet.
   ok('aucun menu « ⋯ » ne reste tapable pendant la sélection',
-    (await compter('.menu-pts')) === 0, (await compter('.menu-pts')) + ' menu(s)');
+    (await compter('#vue-seance .menu-pts')) === 0, (await compter('#vue-seance .menu-pts')) + ' menu(s)');
   ok('et le bloc qui a lancé le geste n’est pas sa propre cible',
     (await compter('.bloc-seance.source-groupe')) === 1 &&
     (await compter('.bloc-seance.cible-groupe')) === 2 &&
@@ -11518,18 +11518,22 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       await onglet('profil');
       await choisirReglage(page, 'Ma phase', cle);
       await attendre(1200);
-      await ouvrirReglageDuCoach(page, 'Ma phase');   // la feuille dit la phase, et depuis quand
+      // La feuille dit la phase, et depuis quand.
+      await ouvrirReglageDuCoach(page, 'Ma phase');
+      const lu = { choix: await texte('#feuille-contenu .p-seg button.on'), pied: esp(await texte('#feuille-contenu .p-pied')) };
+      await fermerReglage(page);
+      return lu;
     };
     const violationsAvant = gardeBanc.violations;
     const avantProfil = base.journal.length;
 
     // 1. Profil : Sèche, et la date du jour sous le réglage.
     await aller('/saisie');
-    await choisirPhase('seche');
-    const pied = esp(await texte('#feuille-contenu .p-pied'));
+    const luSeche = await choisirPhase('seche');
+    const pied = luSeche.pied;
     const aujourdHui = await page.evaluate(() => window.THModele.quand(new Date().toISOString()));
     ok('[U11] Profil : Sèche est sélectionnée, sans attendre le serveur',
-      (await texte('#feuille-contenu .p-seg button.on')) === 'Sèche', esp(await texte('#feuille-contenu .p-seg')));
+      luSeche.choix === 'Sèche', JSON.stringify(luSeche));
     ok('[U11] « Depuis le … » : la date de la déclaration', pied === esp('Depuis ' + aujourdHui), pied);
     const envoi = base.journal.slice(avantProfil).filter((j) => j.op === 'profil').slice(-1)[0];
     ok('[U11] `phase` et `phase_depuis` partent au serveur (par la file du profil)',
@@ -13223,7 +13227,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     const sansMuscle = new Set(CATALOGUE.filter((e) => !(e.muscles_primaires || []).length).map((e) => e.slug));
     const attendu = base.sets.filter((x) => (x.type_serie || 'travail') === 'travail' && !sansMuscle.has(x.exercise_slug)).length;
     await aller('/profil');
-    const kpis = await page.evaluate(() => Array.from(document.querySelectorAll('#profil-corps .p-totaux span')).map((k) => k.textContent));
+    const kpis = (await page.evaluate(() => (document.querySelector('#profil-corps .p-totaux') || {}).textContent || '')).split(' · ');
     const nKpi = parseInt(String(kpis[1] || '').replace(/[^\d]/g, ''), 10);
     ok('[E] PR 6 — DISCRIMINANT : le profil compte les séries de travail (pas toutes les lignes)',
       nKpi === attendu && attendu < base.sets.length, JSON.stringify({ kpi: kpis[1], attendu, lignes: base.sets.length }));
@@ -14925,8 +14929,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         JSON.stringify(fb.lignes.map((l) => [l[0], sp(l[1])])) === JSON.stringify([
           ['Cardio Rangé U52', '9 min'],
           ['Gros Rangé U52 (Barre)', '1 chauffe · 3 × 5 · repos 2:30 (ta routine « Rangée Deux U52 »)'],
-          ['Isolé Un Rangé U52', '2 séries'],
-          ['Isolé Deux Rangé U52', '2 séries · repos 1:30 (par défaut)']]) &&
+          ['Isolé Un Rangé U52', '12, 10 reps'],
+          ['Isolé Deux Rangé U52', '12, 10 reps · repos 1:30 (par défaut)']]) &&
         !/kg/.test(JSON.stringify(fb.lignes)),
       JSON.stringify(fb));
     ok('[O52] l’aperçu dit que les reps sont des repères et que le coach propose les charges',
@@ -14962,9 +14966,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       JSON.stringify(fc.lignes.map((l) => [sp(l[0]), sp(l[1])])) === JSON.stringify([
         ['– Retiré Rangé U52', 'retiré'],
         ['+ Cardio Rangé U52', '9 min'],
-        ['+ Isolé Un Rangé U52', '2 séries'],
+        ['+ Isolé Un Rangé U52', '12, 10 reps'],
         // Son repos vient maintenant de la routine créée en B, la plus récemment modifiée qui le contient.
-        ['+ Isolé Deux Rangé U52', '2 séries · repos 1:30 (ta routine « Import Rangé U52 »)'],
+        ['+ Isolé Deux Rangé U52', '12, 10 reps · repos 1:30 (ta routine « Import Rangé U52 »)'],
         ['Gros Rangé U52 (Barre)', '2 → 3 séries · 0 → 1 chauffe']]) &&
         fc.aide.some((a) => /restent ceux de ta routine/.test(a) && /Aucune charge/.test(a)),
       JSON.stringify(fc));
@@ -31405,8 +31409,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     // `anciennete` à null, l'évaluation tombe PENDANT cette section (après « Pas maintenant »), l'annonce se pose et fait taire la carte
     // (`carte: null` après « Annuler »). Le niveau est donc déjà au plus haut rang (rien à annoncer : `changementDeNiveau` rend null) et
     // l'annonce d'une autre section est retirée de l'appareil, à l'entrée comme à la sortie.
+    // Et la place de l'accueil (`th-v2-accueil-`) : une carte montrée aujourd'hui par une section d'avant garderait la place du jour.
     const effacerAnnonceNiveauCA = () => page.evaluate(() => {
-      Object.keys(localStorage).filter((k) => k.indexOf('th-v2-niveau-annonce-') === 0).forEach((k) => localStorage.removeItem(k));
+      Object.keys(localStorage).filter((k) => k.indexOf('th-v2-niveau-annonce-') === 0 || k.indexOf('th-v2-accueil-') === 0).forEach((k) => localStorage.removeItem(k));
     }).catch(() => {});
     await effacerAnnonceNiveauCA();
     // 26/12/2026 — la question « un autre sport à côté » passe avant cette carte (delta `questions-a-reposer`) : cette personne y a déjà répondu.

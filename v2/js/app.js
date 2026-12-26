@@ -2865,7 +2865,8 @@
     return {
       renforcement: { libelle: 'Renforcement', texte: s + (s > 1 ? ' séances' : ' séance') + ' sur ' + f.renforcement.cible },
       cardio: { libelle: 'Cardio modéré', texte: e + ' min sur ' + f.cardio.cible,
-                reste: f.cardio.reste > 0 ? 'Il te reste ' + f.cardio.reste + ' min cette semaine.' : 'Tes ' + f.cardio.cible + ' min de la semaine sont faites.',
+                reste: f.cardio.reste > 0 ? 'Marcher d’un bon pas, pédaler, nager\u00a0: tout compte.' : 'Tes ' + f.cardio.cible + ' min de la semaine sont faites.',
+                ajout: f.cardio.reste > 0 ? lienDuCardio() : null,
                 intense: f.cardio.intenses > 0 ? 'Dont ' + f.cardio.intenses + ' min intenses, comptées double.' : null },
       pourquoi: Moteur.FORME_REPERES_PHRASE,
       alerte: Moteur.FORME_ALERTE_PHRASE,
@@ -2875,6 +2876,48 @@
         poserProfil({ cartes_semaine: toutes }).then(rendreParcours).catch(function (x) { console.warn('Carte non masquée :', texteErreur(x)); });
       }
     };
+  }
+
+  // 26/12/2026 (maquette validée par Aurélien) — « AJOUTER 10 MIN DE VÉLO À CORPS ENTIER B › », pour un programme déjà là : jamais changé seul. La séance nommée est celle qui a le plus de
+  // place dans la durée déclarée. Aucune place, aucun appareil, déjà du cardio dans le programme ou à côté, une séance ouverte : pas de lien. Rend `{ routine, ligne, exo, places, avant, apres }`.
+  function placeDuCardio() {
+    if (seance || etatRoutines.code !== 'ok' || !cardioAProposer()) return null;
+    var index = catalogueIndexe(), rts = routinesDuProgramme().routines.filter(function (r) { return (r.exercices || []).length; });
+    if (!rts.length || rts.some(function (r) { return r.exercices.some(function (e) { return Modele.estExerciceSortie(index[e.exercise_slug]); }); })) return null;
+    var ligne = Generateur.cardioDuProgramme(index, Object.assign(entreeDuProgramme(), { cardio: true }));
+    if (!ligne) return null;
+    var ps = parSerieDeLaPersonne(), minutes = Moteur.dureeARemplir(profil && profil.duree_seance_min, profil && profil.intention);
+    var options = rts.map(function (r) {
+      var voulues = Routines.ajoutDExercice(r, ligne.exercise_slug, 1, { duree_s: ligne.duree_s }), avant = Moteur.dureeEstimee(structureDeLaRoutine(r, index), ps);
+      return { rt: r, voulues: voulues, avant: avant, apres: avant + Moteur.dureeEstimee(Moteur.structureDeRoutine(voulues.slice(-1), index), ps) };
+    });
+    var places = Construction.placesDuCardio(options, minutes, function (o) { return o.apres; });
+    if (!places.length) return null;
+    var choisie = places.map(function (i) { return options[i]; }).sort(function (a, b) { return a.apres - b.apres; })[0];
+    return { choisie: choisie, ligne: ligne, places: places.length, toutes: rts, minutes: minutes, quoi: ligne.duree_s / 60 + ' min de ' + ligne.appareil };
+  }
+  function lienDuCardio() {
+    var p = placeDuCardio();
+    return p && { libelle: 'Ajouter ' + p.quoi + ' à ' + p.choisie.rt.nom + '\u00a0\u203a', surClic: ouvrirLeCardio };
+  }
+  function ouvrirLeCardio() {
+    var p = placeDuCardio();
+    if (!p) return rendreParcours();
+    var c = p.choisie, min = function (s) { return Math.round(s / 60); };
+    var place = p.minutes === null ? null : (p.places === 1 && p.toutes.length > 1 ? 'Une seule séance a la place' : 'Il y a la place') + ' dans tes ' + p.minutes + ' min.';
+    Rendu.rendreFeuilleDePriorite($('feuille-contenu'), {
+      titre: Modele.majuscule(p.quoi) + ' en plus', aide: [place, Modele.majuscule(Generateur.ALLURE_FACILE) + '.'].filter(Boolean).join(' '), sansReste: true,
+      seances: [{ nom: c.rt.nom, lignes: [{ nom: Modele.majuscule(p.ligne.appareil), fois: p.ligne.duree_s / 60 + ' min', sens: 'plus' },
+        { nom: 'La séance', avant: String(min(c.avant)), fois: min(c.apres) + ' min', sens: 'egal' }] }],
+      inchangees: p.toutes.filter(function (r) { return r !== c.rt; }).map(function (r) { return r.nom; }),
+      non: 'Pas maintenant', surNon: fermerVoile, oui: 'Ajouter à ma séance',
+      surOui: function () {
+        fermerVoile();
+        direLeGesteDesRoutines('Fait\u00a0: ' + p.quoi + ' à la fin de «\u00a0' + c.rt.nom + '\u00a0».', ecrireDesRoutines([{ rt: c.rt, voulues: c.voulues }]), null,
+          { rendre: function () { return Promise.resolve(); } }, [c.rt.nom]);
+      }
+    });
+    montrerLaFeuille($('feuille-seance'));
   }
 
   // 16/11/2026 — « LE COACH TE DIT » SUR L'ACCUEIL (I214, I215) : UNE carte sous « Prochaine séance », choisie par
@@ -16137,6 +16180,15 @@
   function noteSousLeNom(slug) {
     return faits.noteDeLExercice(faitDeLaNote(slug), profil && profil.notes_exercices, slug);
   }
+  // 26/12/2026 (maquette validée par Aurélien) — LE CARDIO FACULTATIF EN SÉANCE : « Si tu veux : 10 min, à une allure où tu peux parler. », à la place de « Durée · Distance ». Aucune
+  // colonne ne le marque : c'est, pour un but dont la fiche porte `programme.cardio`, une série de cardio en minutes, sans distance visée, après la musculation, pas encore faite.
+  function motsDuCardio(iExo) {
+    if (!seance || enEdition() || Moteur.coachSeTait(profil && profil.intention) || !Modele.specialiteDe(Profil.objectifDe(profil)).programme.cardio) return null;
+    var index = catalogueIndexe(), exo = seance.exercices[iExo], s = exo && exo.series.length === 1 ? exo.series[0] : null;
+    if (!s || !(s.duree_cible_s >= 60) || s.distance_cible_m > 0 || Seance.partEnBase(s) || !Modele.estExerciceSortie(index[exo.exercise_slug])) return null;
+    if (!seance.exercices.slice(0, iExo).some(function (e) { return Semaine.porteDuVolume(index[e.exercise_slug]); })) return null;
+    return 'Si tu veux\u00a0: ' + Modele.dureeEnMinutes(s.duree_cible_s / 60).replace(' ', '\u00a0') + ', ' + Generateur.ALLURE_FACILE + '.';
+  }
   function entreeDeNote(slug) {
     var n = profil && profil.notes_exercices;
     return n && typeof n === 'object' && !Array.isArray(n) && n[slug] ? n[slug] : null;
@@ -16721,6 +16773,7 @@
       fiche: vueDeLaFiche,
       // 242 — la note de l'exercice sous son nom (épinglée, ou celle de la dernière fois) ; « Modifier » / « Garder » / « Ne plus afficher ».
       noteSousLeNom: noteSousLeNom,
+      motsDuCardio: motsDuCardio,
       // Carnet (10/12/2026, relevé D3) — la note de l'exercice est-elle celle de la personne (pas la consigne de sa routine) ? La règle
       // unique de `faits.estUneNote` (250).
       // L02 (23/12/2026) — les routines pas encore lues (rechargement, hors ligne) ne disent pas « Ta note » d'une consigne : seule une note
@@ -19016,7 +19069,7 @@
 
   function confirmerFin() {
     majRoutineVoulue = false;
-    manqueFin = seance ? Seance.donneeFacultativeVide(seance, local.exercices) : null;
+    manqueFin = seance ? Seance.donneeFacultativeVide(seance, local.exercices, cardioEnMinutes()) : null;
     salleFin = { proposee: seance ? Salles.nomDe(faits.derniereSalleDeclaree(corpus(), seance.id), local.sallesPerso) : null, effacee: false };
     viderPhotosFin(seance ? seance.id : null);
     ouvrirFeuille('fin', null, null);
@@ -19372,8 +19425,7 @@
     };
     if (minutes && t.duree > minutes * 60) {
       // Jamais une priorité, jamais un exercice dont une série de test reste à faire (`reste.exemptes`).
-      var exemptes = Generateur.exemptsDesPriorites(t.reste.exercices.map(function (l) { return l.exercise_slug; }), Profil.prioritesDe(profil), t.index)
-        .concat(t.reste.exemptes);
+      var exemptes = gardesQuandLeTempsManque(t.reste.exercices, t.index).concat(t.reste.exemptes);
       // 25/12/2026 — ce que le coach a ajouté et qui n'est pas fait part le premier.
       var ajoutees = {};
       (planActuel().exercices || []).forEach(function (x) {
@@ -20924,6 +20976,11 @@
     var prog = routinesDuProgramme().routines, rang = prog.map(function (r) { return r.id; }).indexOf(routineId);
     return rang < 0 ? null : { structures: prog.map(function (r, i) { return i === rang ? duJour : Moteur.structureDeRoutine(r.exercices, index); }), rang: rang };
   }
+  // Ce qu'une coupe demandée ne prend jamais : les exercices d'une priorité, et celui de l'équilibre pour 65 ans et plus (comme à la construction du programme).
+  function gardesQuandLeTempsManque(exercices, index) {
+    var slugs = (exercices || []).map(function (l) { return l.exercise_slug; });
+    return Generateur.exemptsDesPriorites(slugs, Profil.prioritesDe(profil), index).concat(Profil.plus65DuProfil(profil, new Date()) === true ? Generateur.exercicesDEquilibre(slugs) : []);
+  }
   // Les options d'une coupe demandée : la vraie durée, et ce qu'elle abîmerait dans la semaine. `faites` : les séries déjà faites aujourd'hui (`[{ slug, n }]`).
   // Le droit d'enchaîner est celui du programme (`Profil.supersetsPourConstruire`) : « Non », aucune paire de plus ; une paire séparée ne revient jamais, un mouvement en priorité
   // se fait seul, et les muscles opposés passent d'abord.
@@ -21050,8 +21107,7 @@
     // La coupe part de la séance d'aujourd'hui (une reprise compte déjà moins de séries) ; `complet`, la routine entière, reste la base des séries du coach.
     var complet = structureDeLaRoutine(routine, index), jour = structureDuJour(routine, complet);
     // 188-2 — jamais une priorité : exemptée du raccourci.
-    var exemptes = Generateur.exemptsDesPriorites((servie.exercices || []).map(function (l) { return l.exercise_slug; }),
-      Profil.prioritesDe(profil), index);
+    var exemptes = gardesQuandLeTempsManque(servie.exercices, index);
     var semaine = semaineDeLaCoupe(routine.id, jour, index);
     var resultat = Moteur.raccourcirRoutine(jour, cible, exemptes, optionsDeLaCoupe(semaine, null, exemptes, index));
     Rendu.rendreCarteRaccourci($('feuille-contenu'), {
@@ -23869,6 +23925,12 @@
       dureeMin: p.duree_seance_min || null   // T02 Q35 : lue par la phrase des 65 ans et plus, jamais par la construction
     };
   }
+  // 26/12/2026 — le cardio facultatif du but Forme se propose-t-il à cette personne ? Pas à qui a un sport principal, note déjà du cardio, ou tient « Juste un carnet ».
+  // Lu pour un programme NEUF (l'aperçu) et pour « Ma semaine » : une séance proposée, l'aide pour un sport ou un changement de format n'en ajoutent pas.
+  function cardioAProposer() {
+    return !!Modele.specialiteDe(Profil.objectifPourConstruire(profil || {})).programme.cardio && !sportDeLaPersonne() && !Moteur.coachSeTait(profil && profil.intention) &&
+      faits.cardioACote(corpus(), new Date()) < Moteur.CARDIO_A_COTE_MIN;
+  }
   function cardioDuProgramme() { return AutreSport.commeCardio(sportDeLaPersonne()) || cardioReguliers(); }
   function cardioReguliers() { return faits.joursDeCardioReguliers(corpus(), new Date()); }
 
@@ -24146,7 +24208,8 @@
     return { cible: cibleDuProgrammeConstruit(), declaree: Moteur.dureeARemplir(profil && profil.duree_seance_min, profil && profil.intention), priorites: Profil.prioritesDe(profil), catalogue: catalogueIndexe(),
              refusPaires: (construit && construit.historique && construit.historique.refusPaires) || [],
              supersets: entree.supersets, refusStables: entree.refus_stables,
-             structureDe: structureDuProgramme, parSerie: parSerieDeConstruction(), Generateur: Generateur, Moteur: Moteur };
+             structureDe: structureDuProgramme, parSerie: parSerieDeConstruction(), Generateur: Generateur, Moteur: Moteur,
+             structureDite: function (rt) { return structureDuBrouillon(Routines.routineDeduite(deduiteDuProgramme(rt), { exercices: fichesDe(rt), routines: routines, existants: nomsReserves() }), catalogueIndexe()); } };
   }
 
   // Ce que l'aperçu dit de chaque séance qui reste à créer : le nom qui sera ÉCRIT (rendu unique), la durée de la
@@ -24164,7 +24227,10 @@
 
   // 193-2 — « 1 × 4 · 2 reculs × 8 » : la grosse série, puis ses reculs (la même forme que la routine écrite, `resumeStructure`).
   function seriesFois(l) {
-    return l.series + '\u00a0\u00d7\u00a0' + (l.reps === null && l.duree_s > 0 ? l.duree_s + '\u00a0s' : l.reps) + (l.reculs > 0 ? ' \u00b7 ' + l.reculs + (l.reculs > 1 ? ' reculs' : ' recul') + (l.reps_recul > 0 ? ' \u00d7 ' + l.reps_recul : '') : '');
+    // 26/12/2026 — « 10 min », jamais « 1 × 600 s ».
+    var minutes = l.reps === null && l.duree_s >= 120 && l.duree_s % 60 === 0 ? l.duree_s / 60 + '\u00a0min' : null;
+    if (minutes && l.series === 1) return minutes;
+    return l.series + '\u00a0\u00d7\u00a0' + (minutes || (l.reps === null && l.duree_s > 0 ? l.duree_s + '\u00a0s' : l.reps)) + (l.reculs > 0 ? ' \u00b7 ' + l.reculs + (l.reculs > 1 ? ' reculs' : ' recul') + (l.reps_recul > 0 ? ' \u00d7 ' + l.reps_recul : '') : '');
   }
 
   function rendreApercuDuProgramme() {
@@ -24599,7 +24665,7 @@
   async function ouvrirApercuProgramme(bascule, nouveauBut, pourLeSport) {
     if (etatRoutines.code !== 'ok') await chargerRoutines();
     var deja = bascule ? construit : null;
-    var aide = deja ? deja.sport || null : pourLeSport || null, entree = aide ? entreeDeLAide(aide) : entreeDuProgramme();
+    var aide = deja ? deja.sport || null : pourLeSport || null, entree = aide ? entreeDeLAide(aide) : Object.assign(entreeDuProgramme(), { cardio: cardioAProposer() && !(deja && deja.sansCardio) });
     // Les refus déjà faits sur cet aperçu restent vrais quand il se reconstruit : les exercices, et les paires séparées qu'aucun « Oui » n'a écrites au profil.
     if (deja) entree.ecartes = ecartesALEcran();
     if (deja && entree.supersets === null) entree.refus_stables = deja.entree.refus_stables;
@@ -24663,6 +24729,7 @@
 
   // PRG-1 — une création entamée (dossier, identifiants) suit l'aperçu d'un essai à l'autre : jamais un second dossier.
   function garderLaCreationEntamee(neuf, avant) {
+    neuf.sansCardio = neuf.sansCardio || avant.sansCardio;
     neuf.effort = avant.effort;   // 25/12/2026 — le choix de l'effort suit d'un essai à l'autre
     neuf.dossier = avant.dossier; neuf.aCreer = avant.aCreer; neuf.profilEcrit = avant.profilEcrit;
   }
@@ -24699,13 +24766,15 @@
     Rendu.rendreFeuilleChoix($('feuille-contenu'), {
       titre: Modele.nommer(index, l.exercise_slug),
       aide: lectureDuProgramme(c)[i].nom + ' \u00b7 ' + seriesFois(l),
-      options: [
+      // Le cardio facultatif : un seul geste, et il n'écarte pas l'appareil pour toujours.
+      options: l.facultatif ? [{ cle: 'enlever', libelle: 'Enlever', sous: 'Seulement de cette séance.' }] : [
         { cle: 'refuser', libelle: 'Je n\u2019en veux pas',
           sous: 'Je le remplace par un exercice du même mouvement, et je ne te le proposerai plus.' },
         { cle: 'remplacer', libelle: 'Remplacer', sous: 'Tu choisis dans le catalogue. La ligne de la séance se met à jour.' }
       ],
       valeur: null,
       surChoix: function (cle) {
+        if (cle === 'enlever') return enleverLeCardio(i, k);
         if (cle === 'refuser') return ecarterDansLeProgramme(i, k);
         remplacerDansLeProgramme(i, k);
       },
@@ -24713,6 +24782,16 @@
       surAnnuler: rendreApercuDuProgramme
     });
     poserCran(rendreApercuDuProgramme);   // M06 — le retour du téléphone rend l'aperçu, comme « Annuler »
+  }
+
+  // La ligne sort de cette séance, rien d'autre ne bouge. Quand il n'en reste aucune, un autre format construit dans cet aperçu n'en remet pas.
+  function enleverLeCardio(i, k) {
+    var c = construit;
+    if (!c) return;
+    c.routines = c.routines.map(function (rt, r) { return r === i ? Object.assign({}, rt, { exercices: rt.exercices.filter(function (_, j) { return j !== k; }) }) : rt; });
+    c.sansCardio = !c.routines.some(function (rt) { return rt.exercices.some(function (l) { return l.facultatif; }); });
+    c.erreur = '';
+    rendreApercuDuProgramme();
   }
 
   // « Je n'en veux pas » : SEULE la place touchée change (`Generateur.neVeuxPas`). Le refus reste dans l'aperçu (`c.refus`) et rejoint
@@ -25105,6 +25184,9 @@
   var manque = manqueNeuf();
   var LIGNES_MANQUE = 2;
 
+  // 26/12/2026 — le but Forme compte son cardio en minutes (« Ma semaine ») : la distance d'un vélo ou d'un rameur se note si on veut, elle n'est jamais réclamée.
+  function cardioEnMinutes() { return Modele.specialiteDe(Profil.objectifDe(profil)).semaineDeForme === true; }
+
   function refusDuProfil() {
     var r = profil && profil.completer_refus;
     return Array.isArray(r) ? r : [];
@@ -25112,7 +25194,7 @@
 
   function vueCarteManque() {
     if (seance || manque.plusTard) return null;
-    var groupes = faits.ceQuiManque(corpus(), refusDuProfil());
+    var groupes = faits.ceQuiManque(corpus(), refusDuProfil(), cardioEnMinutes());
     if (!groupes.length) return null;
     return {
       phrase: 'L’app note maintenant le D+, les étages et la distance au vélo. Complète ce dont tu te souviens.',

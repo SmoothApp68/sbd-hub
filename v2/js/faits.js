@@ -2971,8 +2971,9 @@
     // groupe, de la plus récente à la plus ancienne ; les groupes, par leur série la plus récente. ⚠️ SANS MÉMO : une
     // correction change la VALEUR d'une série sans changer le nombre de séries, la clé des autres mémos ; un balayage
     // du corpus coûte moins qu'une carte qui garderait une ligne déjà complétée.
+    // 26/12/2026 — `enMinutes` : la personne compte son cardio en minutes (la fiche du but, « Ma semaine ») ; la distance d'un appareil n'est jamais réclamée.
     var A_DISTANCE = ['velo_machine', 'spinning', 'rameur'];
-    function ceQuiManque(c, refus) {
+    function ceQuiManque(c, refus, enMinutes) {
       var refuses = {};
       (Array.isArray(refus) ? refus : []).forEach(function (r) { if (typeof r === 'string') refuses[r] = true; });
       var index = c.catalogue() || {};
@@ -2986,7 +2987,7 @@
           if (!exo) return;
           var g = Modele.gabaritDe(exo);
           var noms = Modele.champsDeSerie(exo).slice(g.champs.length);
-          if (A_DISTANCE.indexOf(x.exercise_slug) >= 0 && g.mesure === 'distance_temps') noms = noms.concat(['distance_km']);
+          if (!enMinutes && A_DISTANCE.indexOf(x.exercise_slug) >= 0 && g.mesure === 'distance_temps') noms = noms.concat(['distance_km']);
           noms.forEach(function (nom) {
             var champ = Modele.champDeMesure(nom);
             if (!champ || champ.sansRelance || !vide(x[champ.cle])) return;   // 268 : la pente n'est jamais réclamée après coup
@@ -3460,18 +3461,15 @@
     // au moins 3 fois. Un jour de cardio : les séries de travail des exercices de nature `cardio` de ce jour civil durent plus de 30 min en tout,
     // ou l'une est intense (RPE de 8 ou plus, `Moteur.CARDIO_RPE_INTENSE`). Rend `{ jours: [lundi = 0…], semaines: { jour: n sur 4 } }`.
     var CARDIO_LONG_S = 30 * 60, CARDIO_SEMAINES = 4, CARDIO_REGULIER_MIN = 3;
-    function joursDeCardioReguliers(c, jour) {
-      var vide = { jours: [], semaines: {} }, J = Moteur.jourCivil(jour);
-      if (!J) return vide;
-      var b = Semaine.bornesSemaine(new Date(J + 'T12:00:00'));
-      var lundi = b ? b.lundi : null;
-      if (!lundi) return vide;
-      var debut = Moteur.jourCivil(Semaine.decalerSemaine(lundi, -CARDIO_SEMAINES).lundi), fin = Moteur.jourCivil(lundi);
+    // Le cardio noté du jour `debut` (compris) au jour `fin` (exclu), par jour civil : `{ jour: { s, intense } }`. `garde(series, index)` : les séances lues, toutes sans elle.
+    function cardioParJour(c, debut, fin, garde) {
       var index = (c.catalogue && c.catalogue()) || {}, parJour = {};
       (c.seances || []).forEach(function (s) {
         var jr = s && s.debut && s.statut !== 'en_cours' ? jourDeLaSeance(s.debut) : null;
         if (!jr || jr < debut || jr >= fin) return;
-        (c.seriesDe(s.id) || []).forEach(function (x) {
+        var series = c.seriesDe(s.id) || [];
+        if (garde && !garde(series, index)) return;
+        series.forEach(function (x) {
           var d = Semaine.secondesDeCardio(x, x && index[x.exercise_slug]);
           if (!d) return;
           var o = parJour[jr] || (parJour[jr] = { s: 0, intense: false });
@@ -3479,6 +3477,25 @@
           if (Number(x.rpe) >= Moteur.CARDIO_RPE_INTENSE) o.intense = true;
         });
       });
+      return parJour;
+    }
+    // 26/12/2026 — combien de minutes de cardio par semaine la personne note À CÔTÉ de ses séances de musculation, en moyenne sur les quatre semaines qui finissent
+    // la veille de `jour`. Le vélo de fin de séance n'y est pas : refaire son programme ne doit pas enlever celui qu'on fait déjà.
+    function cardioACote(c, jour) {
+      var J = Moteur.jourCivil(jour);
+      if (!J) return 0;
+      var debut = new Date(J + 'T12:00:00');
+      debut.setDate(debut.getDate() - 7 * CARDIO_SEMAINES);
+      var parJour = cardioParJour(c, Moteur.jourCivil(debut), J, function (series, index) { return !Semaine.estSeanceDeMusculation(series, index); });
+      return Math.round(Object.keys(parJour).reduce(function (t, jr) { return t + parJour[jr].s; }, 0) / 60 / CARDIO_SEMAINES);
+    }
+    function joursDeCardioReguliers(c, jour) {
+      var vide = { jours: [], semaines: {} }, J = Moteur.jourCivil(jour);
+      if (!J) return vide;
+      var b = Semaine.bornesSemaine(new Date(J + 'T12:00:00'));
+      var lundi = b ? b.lundi : null;
+      if (!lundi) return vide;
+      var parJour = cardioParJour(c, Moteur.jourCivil(Semaine.decalerSemaine(lundi, -CARDIO_SEMAINES).lundi), Moteur.jourCivil(lundi));
       var semaines = {};
       Object.keys(parJour).forEach(function (jr) {
         var o = parJour[jr];
@@ -3598,6 +3615,7 @@
       chauffesAjoutees: chauffesAjoutees,
       semaineDeForme: semaineDeForme,
       joursDeCardioReguliers: joursDeCardioReguliers,
+      cardioACote: cardioACote,
       minutesDeMobiliteParZone: minutesDeMobiliteParZone,
       maxEstimesAvantLeTest: maxEstimesAvantLeTest,
       chargeLaPlusLourde: chargeLaPlusLourde,

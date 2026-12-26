@@ -2823,6 +2823,12 @@
       k.appendChild(l);
     });
     k.appendChild(el('div', 'eq-calme-texte', vue.cardio.reste));
+    if (vue.cardio.ajout) {
+      var aj = el('button', 'coach-lien forme-ajout', vue.cardio.ajout.libelle);
+      aj.type = 'button';
+      aj.addEventListener('click', vue.cardio.ajout.surClic);
+      k.appendChild(aj);
+    }
     if (vue.cardio.intense) k.appendChild(el('div', 'eq-calme-texte', vue.cardio.intense));
     // 02/12/2026 (SEC-18, choix d'Aurélien) : la phrase d'alerte est TOUJOURS visible, en petite ligne grise, hors du dépli.
     k.appendChild(el('p', 'eq-calme-texte forme-alerte', vue.alerte));
@@ -4846,7 +4852,8 @@
       // l'en-tête se tait (mesures mélangées dans un superset), le libellé reste : il est alors la seule orientation.
       // Lot 4 (n° 5) — et « REPS SEULES » : la tête dit déjà « Poids du corps × 9 » et l'en-tête « REPS ».
       if (g.libelle && ((g.mesure !== 'charge_reps' && g.mesure !== 'reps') || !gabaritsHomogenes(gabarits))) {
-        entree.appendChild(el('div', 'type-mesure', g.libelle));
+        var siTuVeux = !vue.programme && typeof vue.motsDuCardio === 'function' ? vue.motsDuCardio(x._iExo) : null;
+        entree.appendChild(el('div', 'type-mesure' + (siTuVeux ? ' facultatif' : ''), siTuVeux || g.libelle));
       }
 
       // §3.1 — LA VOIX DU MOTEUR, entre la ligne de mesure et les réglages : les

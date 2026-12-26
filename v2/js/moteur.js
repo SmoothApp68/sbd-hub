@@ -18058,6 +18058,8 @@
   // ── 197 (MOTEUR §9.36) — FORME ET SANTÉ : la semaine (renforcement, cardio) et la puissance des 65 ans et plus ──────────────────────
   // Repères généraux de l'OMS (2020) et de l'ANSES pour l'adulte, dits comme des repères, jamais une prescription ni une promesse médicale.
   var FORME_RENFORCEMENT_CIBLE = 2, FORME_CARDIO_CIBLE_MIN = 150, FORME_INTENSE_FACTEUR = 2;
+  // 26/12/2026 — à partir de tant de minutes de cardio notées par semaine à côté de ses séances (`faits.cardioACote`), le coach n'en propose pas : convention.
+  var CARDIO_A_COTE_MIN = 60;
   // Une série de cardio est INTENSE à partir de ce RPE. 8 sur 10 est une CONVENTION de l'app (décision 152), pas un chiffre de l'OMS : la source du CDC (« vigorous » : 7 ou 8 sur une échelle de 0 à 10) ; 7 est écarté pour ne pas se confondre avec le RPE de musculation. Lue par la semaine (197) et par le cardio régulier (199).
   var CARDIO_RPE_INTENSE = 8;
   // ── 225 (MOTEUR §9.40) — LES ACTIVITÉS NOTÉES ET LA VEILLE DES JAMBES LOURDES ────────────────────────────────────────────────
@@ -18857,7 +18859,7 @@
   var api = {
     GRIS_CRAN_CHOISI: GRIS_CRAN_CHOISI,
     // 197 (§9.36) — forme et santé.
-    FORME_RENFORCEMENT_CIBLE: FORME_RENFORCEMENT_CIBLE, FORME_CARDIO_CIBLE_MIN: FORME_CARDIO_CIBLE_MIN, FORME_INTENSE_FACTEUR: FORME_INTENSE_FACTEUR, CARDIO_RPE_INTENSE: CARDIO_RPE_INTENSE,
+    FORME_RENFORCEMENT_CIBLE: FORME_RENFORCEMENT_CIBLE, FORME_CARDIO_CIBLE_MIN: FORME_CARDIO_CIBLE_MIN, FORME_INTENSE_FACTEUR: FORME_INTENSE_FACTEUR, CARDIO_A_COTE_MIN: CARDIO_A_COTE_MIN, CARDIO_RPE_INTENSE: CARDIO_RPE_INTENSE,
     // 225 (§9.40) — les activités notées et la veille des jambes lourdes.
     ACTIVITE_RPE: ACTIVITE_RPE, ACTIVITE_INTENSITES: ACTIVITE_INTENSITES, intensiteDActivite: intensiteDActivite,
     ACTIVITES_JAMBES: ACTIVITES_JAMBES, activiteChargeLesJambes: activiteChargeLesJambes, veilleActivite: veilleActivite, VEILLE_LEGERE_SURPLUS_RESERVE: VEILLE_LEGERE_SURPLUS, VEILLE_LEGERE_RESERVE_PLAFOND: VEILLE_LEGERE_RESERVE_MAX, veilleLegere: veilleLegere, phraseDeLaVeilleLegere: phraseDeLaVeilleLegere, phraseDeLaVeilleReprise: phraseDeLaVeilleReprise,

@@ -103,7 +103,7 @@
       // 188-2 — jamais une priorité (la personne l'a choisie) : exemptée.
       // 24/12/2026 — ni l'exercice d'équilibre (65 ans et plus) : sans muscle, il passait pour du cardio de fin et partait le premier. Il reste aussi quand la
       // durée maximum reprend les séries des priorités.
-      var equilibre = rt.exercices.filter(function (l) { return l.motif === 'forme_equilibre'; }).map(function (l) { return l.exercise_slug; });
+      var equilibre = Generateur.exercicesDEquilibre(rt.exercices.map(function (l) { return l.exercise_slug; }));
       var exemptes = Generateur.protegesDesPriorites(
         rt.exercices.map(function (l) { return l.exercise_slug; }), ctx.priorites, ctx.catalogue).concat(equilibre);
       // 23/12/2026 — le temps manque : les deux places que la table a prévues pour s'enchaîner se groupent AVANT toute coupe. « Non » : le raccourci ne groupe rien.
@@ -270,7 +270,29 @@
     if (absentes.length) faits = Object.assign({}, faits, { isolations: { absentes: absentes, minutes: aRemplir } });
     var plein = reglageSansEffet(finie, cibles, aRemplir, catalogue, entree, ctx);
     if (plein) faits = Object.assign({}, faits, { reglage: plein });
+    // En dernier : il prend la place qui reste, il n'en prend à aucun exercice.
+    finie = avecLeCardio(finie, Generateur.cardioDuProgramme(catalogue, e), aRemplir, ctx);
     return { routines: finie, faits: faits, paires: natifs ? [] : Generateur.pairesDuCoach(finie) };
+  }
+  // 26/12/2026 (maquette validée par Aurélien) — LE CARDIO FACULTATIF : à la fin de chaque séance où il tient dans la durée déclarée, chauffes comprises
+  // (`ctx.structureDite` : la séance telle que sa carte la dira) ; sans durée déclarée, partout ; sinon nulle part, et rien ne se dit.
+  // Il tient quand la durée DITE ne dépasse pas la limite, comme `phraseDuDepassement`. `avec` : les séances déjà complétées de leur cardio (`null` = pas celle-là). Rend leurs
+  // rangs. La même règle pour un programme déjà là (« Ma semaine »).
+  function placesDuCardio(avec, minutes, dureeDe) {
+    return avec.map(function (_, i) { return i; }).filter(function (i) { return !!avec[i] && (minutes === null || Math.round(dureeDe(avec[i]) / 60) <= minutes); });
+  }
+  // S'il ne tient nulle part, une place facultative (les épaules du but Forme) lui laisse la sienne, sauf un muscle en priorité : ce cardio n'est proposé qu'à qui n'en fait pas.
+  function avecLeCardio(routines, ligne, minutes, ctx) {
+    var structure = ctx.structureDite || ctx.structureDe;
+    if (!ligne || (minutes !== null && typeof structure !== 'function')) return routines;
+    var duree = function (rt) { return (ctx.Moteur || racine.THMoteur).dureeEstimee(structure(rt), ctx.parSerie); };
+    var completer = function (rt) { return rt.exercices.length ? Object.assign({}, rt, { exercices: rt.exercices.concat(Object.assign({}, ligne)) }) : null; };
+    var avec = routines.map(completer), places = placesDuCardio(avec, minutes, duree);
+    if (!places.length) {
+      avec = sansLesFacultatives(routines, function (rt, l) { return !zonesPrioritaires(ctx, l.exercise_slug).length; }).map(completer);
+      places = placesDuCardio(avec, minutes, duree);
+    }
+    return routines.map(function (rt, i) { return places.indexOf(i) >= 0 ? avec[i] : rt; });
   }
   // 23/12/2026 — « DES EXERCICES EN PLUS ? » : la durée que chaque exercice ajoute à la séance qui le reçoit, en minutes entières. La MÊME estimation que
   // partout (`Moteur.dureeEstimee` sur la structure de `ctx.structureDe`), lue sur le programme que le générateur bâtit AVEC l'exercice, moins celui d'avant :
@@ -714,7 +736,7 @@
     construireLeProgramme: construireLeProgramme,
     sertMieuxLaPriorite: sertMieuxLaPriorite,
     comparerLesFormats: comparerLesFormats, construireAvecFaits: construireAvecFaits, dureesDesIsolations: dureesDesIsolations, phraseDesEcarts: phraseDesEcarts, phraseDuTemps: phraseDuTemps, phraseDuDepassement: phraseDuDepassement, remedesAEssayer: remedesAEssayer, dureesAEssayer: dureesAEssayer, phraseDesPriorites: phraseDesPriorites, phrasesDesPrioritesAvecHistorique: phrasesDesPrioritesAvecHistorique, annonces: annonces, phraseDuReglage: phraseDuReglage, unMuscleSousLePlancher: unMuscleSousLePlancher,
-    volumeDe: volumeDe,
+    volumeDe: volumeDe, placesDuCardio: placesDuCardio,
     valider: valider
   };
 

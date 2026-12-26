@@ -1094,6 +1094,7 @@ html{scroll-padding-top:var(--h-barre-seance, 0px)}
    au milieu de lignes à trois désoriente. */
 .type-mesure{font-size:12px;font-weight:600;color:var(--texte-3);
   letter-spacing:.04em;margin-top:4px}
+.type-mesure.facultatif{font-size:14px;line-height:1.4;color:var(--texte-2);letter-spacing:0}
 /* ── LA VOIX DU MOTEUR (§3.1, §7 bis.4) ─────────────────────────────────────────────────────────────────────
    Une ou deux lignes jaunes — la seule chose que l'accent dise — puis la
    phrase grise. La seconde ligne est un cran plus petite, comme sur la
@@ -3858,6 +3859,7 @@ body.ecran-arrive{pointer-events:none}   /* un écran qui arrive ne prend pas le
 .forme-semaine .forme-ligne{display:flex;justify-content:space-between;gap:12px;font-size:15px;padding:2px 0}
 .forme-semaine .forme-libelle{color:inherit}
 .forme-semaine .forme-pourquoi{margin:8px 0;font-size:14px}
+.forme-semaine .forme-ajout{display:block;text-align:left;margin:4px 0;padding:0}
 .eq-barre{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:9px 0 5px}
 .eq-barre i{display:block}
 .eq-barre .eq-a{background:var(--donnees)}

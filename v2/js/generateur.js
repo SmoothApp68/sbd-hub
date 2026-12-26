@@ -1140,8 +1140,21 @@
   // `muscle` en entretien n'ajoute rien : le volume du principal le couvre. Pur : une table et des choix, aucun calcul de charge.
   var ENTRETIEN_BARRES = ['squat', 'couche', 'charniere'];
   var ENTRETIEN_REPS = 4;      // « 1 à 3 séries dures » (Spiering 2021) : le plafond de séries est `Profil.ENTRETIEN_SERIES_MAX`
-  var ENTRETIEN_CARDIO = ['rameur', 'velo_machine', 'velo'];
+  // 26/12/2026 — UN SEUL CHOIX D'APPAREIL, pour l'entretien et pour le but Forme : le vélo (le geste le plus simple), puis le rameur. Convention.
+  var APPAREILS_DE_CARDIO = [{ slug: 'velo_machine', nom: 'vélo' }, { slug: 'rameur', nom: 'rameur' }];
   var ENTRETIEN_CARDIO_S = 15 * 60;
+  function ligneDeCardio(catalogue, motif, secondes, ok, ecartes) {
+    var a = APPAREILS_DE_CARDIO.filter(function (x) { return ok(x.slug) && !contient(ecartes, x.slug); })[0];
+    return a ? Object.assign(ligneCalisthenie(catalogue, a.slug, motif, 'T', 1, null), { duree_s: secondes, appareil: a.nom }) : null;
+  }
+  // Le cardio facultatif (la fiche du but : `programme.cardio`), ou `null` : pas dans ce but, personne à qui le proposer (`entree.cardio`, dit par l'app), pas d'appareil.
+  // Où il tient : `Construction.placesDuCardio`.
+  function cardioDuProgramme(catalogue, entree) {
+    var p = entree || {}, dose = specialite(p.objectif).programme.cardio;
+    if (!dose || p.cardio !== true) return null;
+    var l = ligneDeCardio(catalogue, 'cardio', dose.minutes * 60, faisable(catalogue, p.materiel, p.faits || {}, p.barre_traction), liste(p.ecartes));
+    return l && Object.assign(l, { facultatif: true });
+  }
   function specEntretienForce(catalogue, slug, motif, role, p, gardees, debutant) {
     if (!specialite(p.objectif).programme.entretienForce || debutant) return null;
     if (!contient(racine.THProfil.objectifsDe(p), 'force') || !contient(ENTRETIEN_BARRES, motif) || possede(gardees, motif)) return null;
@@ -1166,13 +1179,8 @@
       }
     }
     if (contient(objs, 'forme') && k === total - 1 && specialite(p.objectif).programme.gabarit !== 'corps_entier') {
-      var cardio = ENTRETIEN_CARDIO.filter(function (s) { return possede(catalogue, s) && ok(s) && !contient(ecartes, s); })[0];
-      if (cardio && !ex.some(function (l) { return l.exercise_slug === cardio; })) {
-        var lc = ligneCalisthenie(catalogue, cardio, 'entretien_cardio', 'T', 1, null);
-        lc.duree_s = ENTRETIEN_CARDIO_S;
-        lc.entretien = 'forme';
-        ex.push(lc);
-      }
+      var lc = ligneDeCardio(catalogue, 'entretien_cardio', ENTRETIEN_CARDIO_S, ok, ecartes);
+      if (lc && !ex.some(function (l) { return l.exercise_slug === lc.exercise_slug; })) ex.push(Object.assign(lc, { entretien: 'forme' }));
     }
     return Object.assign({}, rt, { exercices: ex });
   }
@@ -1360,6 +1368,7 @@
     libelles[ZONE_INCONNUE.cle] = ZONE_INCONNUE.libelle;
     liste(routine && routine.exercices).forEach(function (x) {
       var fiche = catalogue[x.exercise_slug];
+      if (fiche && !liste(fiche.muscles_primaires).length) return;   // 26/12/2026 — le vélo, l'exercice d'équilibre : sans muscle, rien à compter ici
       var z = fiche ? zoneDe(liste(fiche.muscles_primaires)[0]) : null;
       var cle = z ? z.cle : ZONE_INCONNUE.cle;
       g[cle] = (g[cle] || 0) + racine.THModele.seriesDeLaLigne(x);
@@ -1390,8 +1399,10 @@
   }
 
   // Sous un exercice : « demande une barre fixe », « zone Lourd (3-5) ». Une liste (parfois les deux).
+  var ALLURE_FACILE = 'à une allure où tu peux parler';   // la dose par la parole, jamais un pouls calculé
   function mentionsDeLigne(l, entree) {
     var e = entree || {}, m = [];
+    if (l.facultatif) m.push(racine.THModele.majuscule(ALLURE_FACILE) + '. Facultatif\u00a0: touche-le pour l\u2019enlever.');
     if (l.barre_fixe && barreFixeAVerifier(e.materiel, e.barre_traction)) m.push('demande une barre fixe');
     // 193-2 — la zone du jour que la routine portera (193-3), avec ses reps : « Lourd (3-5) ». Une place sans zone (Automatique) : rien.
     if (l.zone && racine.THMoteur && racine.THMoteur.libelleZoneDeBloc) {
@@ -1477,6 +1488,8 @@
       return !contient(exemptes, sl) && liste((ficheDu(cat, sl) || {}).muscles_primaires).some(function (m) { return contient(aides, m); });
     }));
   }
+  // L'exercice d'équilibre des 65 ans et plus : sans muscle, une coupe le prenait pour du cardio de fin et l'enlevait le premier. Il reste, à la construction comme le jour où le temps manque.
+  function exercicesDEquilibre(slugs) { return liste(slugs).filter(function (s) { return contient(MOTIFS.forme_equilibre, s); }); }
   // Le muscle qu'une barre en priorité ne laisse pas couper (coachs) : une donnée, lue aussi par la construction.
   var AIDE_DE_LA_BARRE = { developpe_couche_barre: 'triceps' };
   function musclesQuiAident(priorites) { return liste(priorites).filter(function (b) { return possede(AIDE_DE_LA_BARRE, b); }).map(function (b) { return AIDE_DE_LA_BARRE[b]; }); }
@@ -3334,7 +3347,7 @@
     MOTIFS: MOTIFS, PLACES_FACULTATIVES: PLACES_FACULTATIVES,
     GABARITS: GABARITS,
     FAMILLES: FAMILLES,
-    familleApplicable: familleApplicable, assistanceDe: assistanceDe, rangDe: rangDe, ROLES: ROLES, chargeLeBasDuDos: chargeLeBasDuDos,
+    familleApplicable: familleApplicable, assistanceDe: assistanceDe, cardioDuProgramme: cardioDuProgramme, ALLURE_FACILE: ALLURE_FACILE, rangDe: rangDe, ROLES: ROLES, chargeLeBasDuDos: chargeLeBasDuDos,
     VOISIN: VOISIN,
     demandeUneBarreFixe: demandeUneBarreFixe,
     REPS: REPS,
@@ -3359,7 +3372,7 @@
     placerLesJambesLourdes: placerLesJambesLourdes, phrasesHybrides: phrasesHybrides, NOMS_DES_JOURS: NOMS_DES_JOURS, NOMS_DE_SEANCE: NOMS_DE_SEANCE, nomDeSeance: nomDeSeance, estNomDuCoach: estNomDuCoach, nomAvecAccent: nomAvecAccent,
     phrasesDeLApercu: phrasesDeLApercu,
     exemptsDesPriorites: exemptsDesPriorites,
-    protegesDesPriorites: protegesDesPriorites, musclesQuiAident: musclesQuiAident,
+    protegesDesPriorites: protegesDesPriorites, exercicesDEquilibre: exercicesDEquilibre, musclesQuiAident: musclesQuiAident,
     barreDeLaPause: barreDeLaPause,
     sansPaireInterdite: sansPaireInterdite,
     carteCycles: carteCycles, CARTE_FENETRE_JOURS: CARTE_FENETRE_JOURS,

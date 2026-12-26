@@ -907,7 +907,7 @@
     var n = nSeries >= 1 ? Math.floor(nSeries) : 1;
     var reps = opts && opts.reps >= 1 ? opts.reps : null;
     var series = [];
-    for (var i = 0; i < n; i++) series.push(enSaisie({ type_serie: 'travail', reps_visees: reps }));
+    for (var i = 0; i < n; i++) series.push(enSaisie({ type_serie: 'travail', reps_visees: reps, duree_cible_s: (opts && opts.duree_s) || null }));
     var neuf = { exercise_slug: slug, series: series, repos_cible_s: null, groupe_superset: null, note: null, zone: null };
     var place = opts && opts.cat ? placeDAjout(routine, slug, opts.cat).index : exercices.length;
     exercices.splice(place, 0, neuf);

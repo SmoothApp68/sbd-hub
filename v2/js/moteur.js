@@ -14297,7 +14297,8 @@
   }
   // LA CHARGE RATÉE QUI BORNE LA RECHERCHE, une seule lecture pour toutes ses portes (`chargeARechercher`, `consigneNouvelleZone`). `mesures` : `{ d, echecs }` par séance. Au-dessus de la charge de départ `kg` : la plus
   // légère ratée il y a peu (`FENETRE_STAGNATION_JOURS`). Quand c'est la charge de départ elle-même qui est ratée (`trop_lourde`), la borne est la plus légère ratée de la dernière séance, au-dessus de ce qui tenait.
-  function bordDeLaRecherche(mesures, t, kg, tropLourde, tenue) {
+  // `depart` : l'instant de la séance d'où la recherche repart. L'âge d'un raté se compte de LÀ, jamais d'aujourd'hui (26/12/2026) : après une pause, la charge ratée ce jour-là borne encore.
+  function bordDeLaRecherche(mesures, depart, kg, tropLourde, tenue) {
     var plusLegere = function (liste, dessus, dessous) {
       return liste.reduce(function (m, c) { return c > dessus + 1e-9 && c < dessous && (m === null || c < m) ? c : m; }, null);
     };
@@ -14307,8 +14308,14 @@
       return sous !== null ? sous : kg;
     }
     return plusLegere(mesures.reduce(function (l, e) {
-      return t !== null && joursCivilsEntre(e.d, t) <= FENETRE_STAGNATION_JOURS ? l.concat(e.echecs) : l;
+      return depart !== null && joursCivilsEntre(e.d, depart) <= FENETRE_STAGNATION_JOURS ? l.concat(e.echecs) : l;
     }, []), kg, Infinity);
+  }
+  // LA PAUSE PASSE AVANT LA RECHERCHE (26/12/2026) : au-delà de la coupure de la reprise, une charge « trop légère » avant l'arrêt se reprend telle quelle, la question de l'app rouvre le saut
+  // dès la première série. UNE règle, lue par les deux recherches (`chargeARechercher`, `rechercheDepuisLeFait`).
+  function verdictApresLaPause(verdict, depart, t) {
+    var pause = depart === null || t === null ? null : joursCivilsEntre(depart, t);
+    return verdict === VERDICTS_DE_CHARGE.trop_legere && pause !== null && pause > SEUIL_DE_LA_COUPURE ? VERDICTS_DE_CHARGE.inconnue : verdict;
   }
   // Les séances mesurées avant `t` (hors décharge), de la plus ancienne à la plus récente ; `seances` : celles du contrat, seules à porter la marque de la décharge.
   // Une charge s'y juge comme partout (`repsAttendues`) : 4 kg × 8 demandés au gros cran et faits ne sont pas un échec. Seulement pour une séance qui a REÇU une consigne
@@ -14408,7 +14415,7 @@
       var dejaTenue = visee <= tenueMax + 1e-9;
       if (!dejaTenue && dl.kg < visee - 1e-9) return null;
       if (!dejaTenue) return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: VERDICTS_DE_CHARGE.trop_lourde, charge: dl.kg, reps: dl.reps, reserve: dl.reserve, fine: dl.fine, tenue: tenueMax, date: new Date(vues[vues.length - 1].d).toISOString(),
-        echec: bordDeLaRecherche(mesures, t, dl.kg, true, tenueMax), retour: retourDeLaRecherche(vues, dl.kg, z, avant, o), zone: z.cle, vise: Math.round((z.bas + z.haut) / 2) } } };
+        echec: bordDeLaRecherche(mesures, vues[vues.length - 1].d, dl.kg, true, tenueMax), retour: retourDeLaRecherche(vues, dl.kg, z, avant, o), zone: z.cle, vise: Math.round((z.bas + z.haut) / 2) } } };
     }
     var deux = vues.slice(-2).map(function (e) { return e.v; });
     var der = deux[deux.length - 1], derTenue = vues[vues.length - 1].tenu;
@@ -14422,7 +14429,7 @@
     // 23/12/2026 (graine 1040) — LA RECHERCHE N'OUBLIE PAS CE QU'ELLE A MESURÉ. (1) Une charge ratée il y a peu au-dessus de celle qui tient (la fenêtre du niveau, `fenetreDeStagnation`) borne la recherche ; quand
     // elle est le cran juste au-dessus, il n'y a plus rien à chercher. (2) Une charge déjà TROUVÉE (tenue dans la zone, effort noté) ne redevient pas « inconnue » ni « trop lourde » : la consigne ordinaire
     // (un cran par réussite, la baisse d'une charge manquée) la suit ; seule une charge trop légère rouvre.
-    var echecRecent = bordDeLaRecherche(mesures, t, der.kg, false, null);
+    var dDer = vues[vues.length - 1].d, echecRecent = bordDeLaRecherche(mesures, dDer, der.kg, false, null);
     var cranAuDessus = cranDuCalage(o.equipement, o.salle || null, der.kg);
     if (derTenue && echecRecent !== null && (cranAuDessus === null || cranAuDessus >= echecRecent - 1e-9)) return null;
     var dejaTrouvee = vues.some(function (e, i) {
@@ -14459,8 +14466,9 @@
       var avantElle = suiteACetteCharge(parCharge.slice(0, -1), der.kg);
       if (avantElle.length && seancesSansGain(avantElle.concat([parCharge[parCharge.length - 1].series]), z.bas, reserveCibleDeLaRecherche(z, o)) === 0) return null;
     }
-    return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: r.verdict, charge: der.kg, reps: der.reps, reserve: der.reserve, fine: der.fine, tenue: tenueAvant, date: new Date(vues[vues.length - 1].d).toISOString(),
-      echec: tropLourde ? bordDeLaRecherche(mesures, t, der.kg, true, tenueAvant) : echecRecent, retour: tropLourde ? retourDeLaRecherche(vues, der.kg, z, avant, o) : null, zone: z.cle, vise: viseeDeLaRecherche(r.verdict, der.reps, z) } } };
+    var auRetour = verdictApresLaPause(r.verdict, dDer, t);
+    return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: auRetour, charge: der.kg, reps: der.reps, reserve: der.reserve, fine: der.fine, tenue: tenueAvant, date: new Date(vues[vues.length - 1].d).toISOString(),
+      echec: tropLourde ? bordDeLaRecherche(mesures, dDer, der.kg, true, tenueAvant) : echecRecent, retour: tropLourde ? retourDeLaRecherche(vues, der.kg, z, avant, o) : null, zone: z.cle, vise: viseeDeLaRecherche(auRetour, der.reps, z) } } };
   }
   // Les reps visées d'une recherche rouverte : le milieu de la zone ; quand la charge est REPRISE TELLE QUELLE (`inconnue`), jamais plus d'une rep au-dessus de ce qui a été fait (100 × 13 en 13-20 : 14, pas 17).
   function viseeDeLaRecherche(verdict, faites, z) {
@@ -15366,14 +15374,11 @@
       return { d: m.d, date: m.g.seance.debut, v: m.lue.tenue !== null ? m.lue.tenue : m.lue.lourde, tenu: m.lue.tenue !== null, echecs: m.lue.echecs, travail: m.lue.travail };
     });
     var vues = mesures.filter(function (e) { return e.v !== null; }), der = vues[vues.length - 1];
-    // LA PAUSE PASSE AVANT (le coordinateur, 26/12) : au-delà de la coupure, la première série ne monte jamais au-dessus de ce qui a été fait, la question de l'app rouvre le saut ; au-delà
-    // de l'exercice « retrouvé » (la dose pour tous), la charge d'avant ne dit plus rien : la recherche part de zéro.
-    var pause = der ? joursCivilsEntre(der.d, t) : null;
-    if (!der || doseDeReprise(pause, false) !== null) return null;
+    // Au-delà de l'exercice « retrouvé » (la dose pour tous), la charge d'avant ne dit plus rien : la recherche part de zéro.
+    if (!der || doseDeReprise(joursCivilsEntre(der.d, t), false) !== null) return null;
     var lu = chargeTrouvee([{ reps: der.v.reps, reserve: der.v.reserve, tenue: der.tenu, nouvelle: !der.tenu }], Math.round((z.bas + z.haut) / 2)).verdict;
-    var monte = lu === VERDICTS_DE_CHARGE.trop_legere && pause <= SEUIL_DE_LA_COUPURE, lourde = lu === VERDICTS_DE_CHARGE.trop_lourde;
-    var verdict = monte || lourde ? lu : VERDICTS_DE_CHARGE.inconnue;
-    // Une charge ratée borne la montée tant qu'on repart de la séance où elle l'a été : son âge se compte depuis cette séance, pas depuis aujourd'hui.
+    var lourde = lu === VERDICTS_DE_CHARGE.trop_lourde;
+    var verdict = lourde || lu === VERDICTS_DE_CHARGE.trop_legere ? verdictApresLaPause(lu, der.d, t) : VERDICTS_DE_CHARGE.inconnue;
     return { etat: 'silence', raison: 'premiere_fois', fondement: { rouvert: { verdict: verdict, charge: der.v.kg, reps: der.v.reps, reserve: der.v.reserve, fine: der.v.fine, tenue: null, date: der.date,
       echec: bordDeLaRecherche(mesures, der.d, der.v.kg, lourde, null), retour: lourde ? retourDeLaRecherche(vues, der.v.kg, z, avant, o) : null, zone: z.cle, vise: viseeDeLaRecherche(verdict, der.v.reps, z) } } };
   }

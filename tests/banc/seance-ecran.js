@@ -9526,7 +9526,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       if (!x || !x.pourquoi) return null;
       return { n: x.consigne.n,
         grille: x.lignes.filter((l) => l.role !== 'hors').map((l) => [l.rang, l.role, l.charge, l.vise]),
-        feuille: x.pourquoi.lignes.map((f) => [f.rang, f.role, f.charge, f.vise]) };
+        feuille: x.pourquoi.lignes.map((f) => [f.rang, f.role, f.charge, f.vise]),
+        // 26/12/2026 (écrans légers) : la feuille ne montre que les lignes qui ont leur propre raison ; les autres sont la grille, déjà à l'écran.
+        raisons: x.pourquoi.lignes.filter((f) => f.raison).map((f) => f.charge) };
     });
     const ouvrirFeuilleU = async () => {
       await page.evaluate(() => {
@@ -9541,9 +9543,9 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       const f = await feuilleU();
       const p = await planFeuilleU();
       const rangs = (await grilleU()).length;
-      ok('[U6] ' + quand + ' — la feuille décrit les ' + rangs + ' lignes de la grille, pas les ' + (p && p.n) + ' de la consigne',
-        !!p && rangs === 4 && p.n === 3 && f.length === rangs && nb(p.feuille) === nb(p.grille) &&
-        f.every((t, k) => chargeDe(t) === String(p.grille[k][2]).replace('.', ',')),
+      ok('[U6] ' + quand + ' — le « Pourquoi » lit les ' + rangs + ' lignes de la grille, pas les ' + (p && p.n) + ' de la consigne, et montre celles que le coach a changées',
+        !!p && rangs === 4 && p.n === 3 && nb(p.feuille) === nb(p.grille) && f.length === p.raisons.length && f.length >= 1 &&
+        f.every((t, k) => chargeDe(t) === String(p.raisons[k]).replace('.', ',')),
         nb({ f, p }));
       await fermerFeuille();
       return f;
@@ -9551,7 +9553,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
 
     const f1 = await feuilleCommeLaGrille('proposition affichée');
     ok('[U6] la ligne 2 est dite « proposée après » la série 1, à la charge proposée',
-      f1.length > 1 && /proposée par le coach · proposée après /.test(f1[1]) && !/\./.test(f1.join(' ')), nb(f1));
+      f1.length >= 1 && /proposée par le coach · proposée après /.test(f1[0]) && !/\./.test(f1.join(' ')), nb(f1));
     const phProp = await (await ligne(1)).$$eval('input', (l) => l.map((x) => x.placeholder));
     const cProp = Number(String(phProp[0]).replace(',', '.')), vProp = Number(String(phProp[1]).split('-')[0]);
     await saisirSerie(1, cProp, vProp);
@@ -9559,8 +9561,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await verifierApres('proposition acceptée');
     const f2 = await feuilleCommeLaGrille('après une proposition acceptée');
     ok('[U6] la ligne acceptée est décrite FIGÉE, telle que validée (faite à la charge proposée)',
-      f2.length > 1 && /proposée après /.test(f2[1]) && f2[1].indexOf('faite') >= 0 &&
-      f2[1].indexOf(String(cProp).replace('.', ',')) >= 0, nb({ f2, cProp }));
+      f2.length > 1 && /proposée après /.test(f2[0]) && f2[0].indexOf('faite') >= 0 &&
+      f2[0].indexOf(String(cProp).replace('.', ',')) >= 0, nb({ f2, cProp }));
     await page.goto(BASE + '/saisie', { waitUntil: 'domcontentloaded' }).catch(() => {});
     await ecranPose();   // 143 — l'état (l'écran est posé), plus 2 600 ms fixes
     await verifierApres('rechargement');
@@ -9577,7 +9579,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await verifierApres('proposition refusée');
     const f4 = await feuilleCommeLaGrille('après une proposition refusée');
     ok('[U6] refusée, la ligne 2 dit ce qui a été fait (à ' + String(cT).replace('.', ',') + ')',
-      f4.length > 1 && f4[1].indexOf('faite') >= 0 && f4[1].indexOf(String(cT).replace('.', ',') + ' kg ×') >= 0,
+      f4.length >= 1 && f4[0].indexOf('faite') >= 0 && f4[0].indexOf(String(cT).replace('.', ',') + ' kg ×') >= 0,
       nb(f4));
     await abandonner();
     await aller('/saisie');
@@ -13034,7 +13036,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         rang: k + 1, groupe_superset: null, validee_a: debut, rpe: null, ressenti: null, repos_s: null, note: null,
         source: 'app', created_at: debut, modifie_a: null }));
     };
-    poserE('ecr-1', ilYa(21 * 86400000, tE).toISOString(), [[90, 12], [90, 12], [90, 12]]);
+    poserE('ecr-1', ilYa(21 * 86400000, tE).toISOString(), [[90, 12], [90, 12], [90, 9]]);   // 9 reps, dominées par 100 × 10 : la table dit plus que les records en vue
     poserE('ecr-2', ilYa(14 * 86400000, tE).toISOString(), [[95, 11], [95, 11], [95, 11]]);
     poserE('ecr-3', ilYa(7 * 86400000, tE).toISOString(), [[100, 10], [100, 10], [100, 10], [130, 1]]);
     // La plus récente de toutes : Progression la montre en tête.
@@ -16316,7 +16318,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
         lignes: Array.from(c.querySelectorAll('.tableau-records tr')).slice(1).map((tr) =>
           Array.from(tr.querySelectorAll('td')).map((td) => td.textContent)),
         plus: c.querySelectorAll('.plus-record').length,
-        rapport: rp ? { valeur: rp.querySelector('.ligne-mene-val').textContent, lignes: Array.from(rp.querySelectorAll('.exo-li')).map((l) => l.textContent) } : null,
+        rapport: rp ? { valeur: rp.querySelector('summary .pc-gris').textContent, lignes: Array.from(rp.querySelectorAll('.exo-li')).map((l) => l.textContent) } : null,
         // 120 (D1) — la force estimée, HORS de « TES RECORDS ».
         force: Array.from(document.querySelectorAll('#page-exercice .exo-force .exo-li')).map((l) => l.textContent),
         forceDansRecords: !!c.querySelector('.exo-force') || /estim/i.test(c.textContent) };
@@ -16356,7 +16358,7 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/exercice/record-u55');
     const noteP = await page.evaluate(() => {
       const c = document.querySelector('#page-exercice .exo-rapport');
-      return c ? { note: (c.querySelector('.exo-note') || {}).textContent || null, valeur: c.querySelector('.ligne-mene-val').textContent, fiches: c.querySelectorAll('.exo-fiche').length } : null;
+      return c ? { note: (c.querySelector('.exo-note') || {}).textContent || null, valeur: c.querySelector('summary .pc-gris').textContent, fiches: c.querySelectorAll('.exo-fiche').length } : null;
     });
     ok('[P55] sans pesée de moins de 14 jours : « Pèse-toi pour voir ce rapport. »',
       noteP && noteP.note === 'Pèse-toi pour voir ce rapport.' && noteP.valeur === 'pas de pesée' && noteP.fiches === 0, JSON.stringify(noteP));

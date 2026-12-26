@@ -1120,7 +1120,7 @@
       li.appendChild(el('span', 'exo-rec-quand', jourDeLExo(l.date, vue.annee)));
       carte.appendChild(li);
     });
-    if (!vus.length && r) {
+    if (!vus.length && texteMeilleure(r)) {   // un exercice jamais fait a un record vide (`{}`)
       var aff = M().affichageDeMesure(vue.mesure), li = el('div', 'exo-rec');
       li.appendChild(el('b', 'num', texteMeilleure(r)));
       li.appendChild(el('span', null, (r.libelle ? r.libelle : (aff ? aff.meilleure : 'Record')).toLowerCase()));

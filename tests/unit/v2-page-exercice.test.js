@@ -255,7 +255,7 @@ describe('⚠️ le Résumé lit, il ne recalcule pas', () => {
 
   // 6. Exercice jamais fait → page vide propre, pas de plantage.
   test('un exercice jamais fait rend une page, pas une exception', () => {
-    const c = rendre({ nom: 'Soulevé de Terre' });
+    const c = rendre({ nom: 'Soulevé de Terre', mesure: 'charge_reps', record: {} });   // `recordDeLaTable([])` rend `{}`
     expect(c.querySelector('h2').textContent).toBe('Soulevé de Terre');
     expect(c.querySelector('.exo-derniere,.exo-rec,.exo-comparer')).toBeNull();   // ni tiret, ni zéro : pas de ligne
     expect(c.querySelector('.vide').textContent).toBe('Aucune série de travail enregistrée.');

@@ -10,8 +10,8 @@
  {
   "nom": "mfm-single-a-fond-oublie",
   "fichier": "v2/js/moteur.js",
-  "ancien": "if (aFond && plusLourde && force !== null",
-  "nouveau": "if (false && force !== null",
+  "ancien": "if (aFond && jamaisTenue && !mieux)",
+  "nouveau": "if (false)",
   "banc": "aucun",
   "unitaires": ["tests/unit/v2-mesure-force-du-moment.test.js"]
  },

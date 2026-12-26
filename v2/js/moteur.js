@@ -17985,9 +17985,10 @@
   //   1. la fenêtre : les `TEST_FENETRE_JOURS` jours qui finissent à la DERNIÈRE séance de l'exercice (coachs : 2 à 6 semaines, jamais 3 à 4 mois) ;
   //   2. la meilleure preuve de la fenêtre : le calcul d'une série de 3 à 10 reps, ou une série de 1 ou 2 reps lue à sa réserve notée (`maxDuJour`).
   //      Sans effort noté, ou à « 3 ou + », elle ne prouve que ce qui a été fait : réserve 0 ;
-  //   3. une charge plus lourde que tout ce qui a été tenu, quand elle s'arrête là, passe devant les calculs d'avant :
-  //      · 1 ou 2 reps à fond : le max est MESURÉ. Il tient jusqu'à ce que la personne fasse mieux (un meilleur calcul qu'avant, ou cette charge au moins) ;
-  //      · 0 rep (essai compris) : un raté ne parle que de ce jour-là. Il tient jusqu'à ce qu'elle refasse aussi bien qu'avant.
+  //   3. MESURÉ : 1 ou 2 reps à fond, à une charge jamais tenue dans la fenêtre, remplacent les calculs d'avant. Seul un calcul meilleur qu'eux tous les
+  //      rouvre ; refaire cette charge ou une plus lourde peut monter la mesure, jamais la rouvrir ;
+  //   4. PLAFONNÉ : 0 rep (essai compris) à une charge jamais tenue borne le nombre, quel qu'il soit. Un raté ne parle que de ce jour-là : refaire aussi bien
+  //      qu'avant UN AUTRE JOUR le lève, faire mieux aussi ; la charge ratée enfin tenue devient le plafond, à sa propre valeur.
   // `seances` : `[{ debut, series }]` de l'exercice, les séries dans leur ordre ; `avant` : l'instant du début (exclu) ; `exo` : sa fiche.
   // `{ valeur, serie: { charge, reps, date } }` (`serie` : d'où vient le nombre ; `reps` 0 : une charge ratée) ou `null`.
   var TEST_FENETRE_JOURS = 42;
@@ -17998,18 +17999,20 @@
       return { debut: h && h.debut, t: h && h.debut ? new Date(h.debut).getTime() : NaN, series: ((h && h.series) || []).filter(function (q) { return M.estTravailOuEssai(q); }) };
     }).filter(function (x) { return x.t < fin && x.series.length > 0; }).sort(function (a, b) { return a.t - b.t; });
     if (!lues.length) return null;
-    var derniere = lues[lues.length - 1].debut, force = null, preuve = 0, lourde = 0, arret = null;   // `preuve` : le meilleur calcul, arrêts ignorés
+    // `preuve` : le meilleur calcul, sans mesure ni plafond ; `lourde` : la charge la plus lourde tenue ; `mesure` : la charge mesurée à fond, ou `null`.
+    var derniere = lues[lues.length - 1].debut, force = null, preuve = 0, lourde = 0, mesure = null, plafond = null;
     lues.forEach(function (x) {
       if (joursCivilsEntre(x.debut, derniere) > TEST_FENETRE_JOURS) return;
       x.series.forEach(function (serie) {
         var c = nombre(serie.charge_kg), r = nombre(serie.reps);
         if (c === null || c <= 0 || r === null || serie.elastique) return;
-        var d = { charge: c, reps: r, date: x.debut }, plusLourde = c > lourde + 1e-9, q = M.eligibilite1RM(serie, exo), v = null, aFond = false;
+        var d = { charge: c, reps: r, date: x.debut }, jamaisTenue = c > lourde + 1e-9;
         if (r === 0) {
-          if (plusLourde && force !== null && force.valeur > c + 1e-9) { force = { valeur: c, serie: d }; arret = { rate: true, charge: c }; }
+          if (jamaisTenue && (plafond === null || c < plafond.valeur)) plafond = { valeur: c, serie: d, seance: x };
           return;
         }
         lourde = Math.max(lourde, c);
+        var q = M.eligibilite1RM(serie, exo), v = null, aFond = false;
         if (q.mode === 'projection') v = q.valeur;
         else if (q.mode === 'plancher') {
           var m = Palier().reserveDeSerie(serie);
@@ -18017,12 +18020,20 @@
           aFond = m === 0;
         }
         if (v === null) return;
-        if (aFond && plusLourde && force !== null && force.valeur > v + 1e-9) { force = { valeur: v, serie: d }; arret = { rate: false, charge: c }; return; }
-        if (arret !== null && (c >= arret.charge - 1e-9 || v > preuve + 1e-9 || (arret.rate && v >= preuve - 1e-9))) arret = null;
-        if (arret === null && (force === null || v > force.valeur + 1e-9)) force = { valeur: v, serie: d };
+        var mieux = v > preuve + 1e-9;
+        if (plafond !== null) {
+          if (mieux || (plafond.seance !== x && v >= preuve - 1e-9)) plafond = null;
+          else if (c >= plafond.serie.charge - 1e-9) plafond = { valeur: Math.max(v, plafond.serie.reps > 0 ? plafond.valeur : 0), serie: d, seance: x };
+        }
+        if (aFond && jamaisTenue && !mieux) { force = { valeur: v, serie: d }; mesure = c; }
+        else {
+          if (mieux) mesure = null;
+          if (force === null || (v > force.valeur + 1e-9 && (mesure === null || c >= mesure - 1e-9))) force = { valeur: v, serie: d };
+        }
         preuve = Math.max(preuve, v);
       });
     });
+    if (force !== null && plafond !== null && plafond.valeur < force.valeur - 1e-9) force = { valeur: plafond.valeur, serie: plafond.serie };
     return force;
   }
   // Le max mesuré remplace l'estimation 90 jours : `mesures` `[{ valeur, date, charge, reps }]`, `aDate` : Date ou ISO. `null` hors fenêtre.

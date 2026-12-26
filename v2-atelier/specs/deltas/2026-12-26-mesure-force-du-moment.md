@@ -13,10 +13,9 @@ Un carnet importé suffit pour lancer la semaine de mesure le jour même : le vi
 ## La règle : `Moteur.forceDuMoment`, une seule fonction
 1. **La fenêtre** : les 42 jours qui finissent à la DERNIÈRE séance de l'exercice, avant la semaine. Un retour de pause ne lit que le retour.
 2. **La meilleure preuve de la fenêtre** : le calcul d'une série de 3 à 10 reps, ou une série de 1 ou 2 reps lue à sa réserve notée. Sans effort noté, ou à « 3 ou + », elle prouve seulement ce qui a été fait (réserve 0).
-3. **Une charge plus lourde que tout ce qui a été tenu, quand elle s'arrête là, passe devant les calculs d'avant.**
-   - 1 ou 2 reps à fond : le max est mesuré. Il tient jusqu'à ce que la personne fasse mieux (un meilleur calcul qu'avant, ou cette charge au moins).
-   - 0 rep, essai compris : un raté ne parle que de ce jour-là (décision du 20/12 : un échec n'est pas « trop lourd »). Il tient jusqu'à ce qu'elle refasse aussi bien qu'avant. Tant qu'il tient, la mesure se fait d'office en « Série au max », jamais en tentative, et l'écran dit « Tu n'as pas encore tenu 112,5 kg ».
-4. **Rien de lisible dans la fenêtre : pas d'essai** sur cette barre (`sans_max`, existant).
+3. **Mesuré** : 1 ou 2 reps à fond, à une charge jamais tenue dans la fenêtre, remplacent les calculs d'avant. Seul un calcul meilleur que tous ceux d'avant rouvre la mesure. Refaire cette charge, ou une plus lourde, peut la monter, jamais la rouvrir.
+4. **Plafonné** : 0 rep, essai compris, à une charge jamais tenue borne le nombre. Un raté ne parle que de ce jour-là (décision du 20/12 : un échec n'est pas « trop lourd ») : refaire aussi bien qu'avant, un autre jour, le lève ; faire mieux aussi. La charge ratée enfin tenue donne le nombre. Tant que le raté borne, la mesure se fait d'office en « Série au max », jamais en tentative, et l'écran dit « Tu n'as pas encore tenu 112,5 kg ».
+5. **Rien de lisible dans la fenêtre : pas d'essai** sur cette barre (`sans_max`, existant).
 
 Résultats : 192,5 devient 140 ; 182,5 devient 157,5 ; le max du troisième cas est borné à 112,5.
 
@@ -39,6 +38,8 @@ Aucune étude ne donne la durée exacte : 42 jours est la borne haute des coachs
 - La fiche garde le record de toute la vie ; la séance de mesure dit « Ton max estimé du moment ». Deux nombres, deux noms.
 - Une faute de frappe × 10 sur une série courte devient le max, comme elle le faisait déjà sur une série de 5.
 - Quelqu'un qui perd beaucoup de force en moins de six semaines garde la preuve d'avant, sauf s'il rate une charge plus lourde.
+
+- Une mesure à fond qui ouvre la fenêtre, sans séance d'avant pour la comparer, cède au premier calcul plus haut (R184, cas D).
 
 ## Essayé et abandonné
 « La série de 1 ou 2 reps passe toujours devant le calcul » : un double de vitesse à 100 kg effaçait 140 × 5 (premier contradicteur, 26/12). « Une limite borne tout ce qui la précède » : une séance ordinaire refaite après 172,5 × 1 à fond rendait 182,5 kg au premier essai (second contradicteur).

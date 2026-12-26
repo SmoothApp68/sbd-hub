@@ -107,6 +107,27 @@ describe('une limite borne ce qui la précède', () => {
     expect(kg(v)).toBe(163.3);
     expect(essai1(v)).toBe(150);
   });
+  test('⚠️ DISCRIMINANT (R184-2) : confirmer un max mesuré ne le rouvre pas ; une charge plus lourde le monte', () => {
+    const A = [30, [165, 6]], F = [12, [172.5, 1, 'reste_0']], O = [2, [165, 6]];
+    expect(kg(vie(A, F, [8, [172.5, 1, 'reste_0']], O))).toBe(172.5);
+    expect(kg(vie(A, F, [8, [172.5, 1]], O))).toBe(172.5);
+    expect(kg(vie(A, F, [8, [177.5, 1, 'reste_0']], O))).toBe(177.5);
+    expect(kg(vie(A, F, [8, [177.5, 1]], O))).toBe(177.5);
+  });
+  test('⚠️ DISCRIMINANT (R184-3) : rater, puis finir ses séries le même jour, ne lève pas le raté ; les refaire un autre jour, si', () => {
+    expect(kg(vie([20, [100, 5]], [9, [112.5, 0], [100, 5]]))).toBe(112.5);
+    expect(kg(vie([20, [100, 5]], [9, [112.5, 0], [100, 5]], [2, [100, 5]]))).toBe(116.7);
+  });
+  test('⚠️ DISCRIMINANT (R184-4) : la charge ratée enfin tenue donne le nombre, plus « pas encore tenu »', () => {
+    expect(force(vie([20, [100, 5]], [9, [112.5, 0]], [2, [112.5, 1]]))).toMatchObject({ valeur: 112.5, serie: { charge: 112.5, reps: 1 } });
+    expect(force(vie([20, [100, 5]], [2, [112.5, 0], [112.5, 1]]))).toMatchObject({ valeur: 112.5, serie: { charge: 112.5, reps: 1 } });
+    expect(force(vie([20, [100, 5]], [9, [112.5, 0]], [2, [115, 1]]))).toMatchObject({ valeur: 115, serie: { charge: 115, reps: 1 } });
+  });
+  test('un raté après une mesure n’efface pas la mesure', () => {
+    const v = (...fin) => vie([30, [165, 6]], [12, [170, 2, 'reste_0']], [8, [175, 0]], ...fin);
+    expect(kg(v())).toBe(175);
+    expect(kg(v([2, [165, 6]]))).toBe(kg(vie([30, [165, 6]], [12, [170, 2, 'reste_0']])));
+  });
   test('la même lecture dans une séance : une meilleure série après le raté, ou après le single, compte', () => {
     expect(kg(vie([21, [100, 5]], [5, [112.5, 0], [105, 5], [105, 5]]))).toBe(122.5);
     expect(kg(vie([5, [140, 1, 'reste_0'], [120, 8], [120, 8]]))).toBe(152);

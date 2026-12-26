@@ -3153,16 +3153,59 @@
     }
     // Le total, puis une seule liste, dans l'ordre reçu (`faits.recordsDuMois`) : rien n'est recompté.
     cible.appendChild(el('p', 'medailles-total', vue.records.length + (vue.records.length > 1 ? ' médailles' : ' médaille')));
+    if (vue.indice) cible.appendChild(el('p', 'medailles-indice', 'Touche une médaille pour la prendre en main.'));
     var c = carteMois(null);
     c.classList.add('medailles-liste');
     vue.records.forEach(function (x) {
-      var quoi = el('span', null, x.texte);
+      // 26/12/2026 — la médaille se prend en main (`surPrendre`) ; la ligne ouvre la séance, comme avant.
+      var r = el('div', 'medaille-rang'), m = el('button', 'medaille-prendre'), quoi = el('span', null, x.texte);
+      m.type = 'button';
+      m.setAttribute('aria-label', 'Prendre la médaille en main\u00a0: ' + x.texte);
+      m.appendChild(medailleGravee());
+      m.addEventListener('click', function () { vue.surPrendre(x); });
+      r.appendChild(m);
       quoi.appendChild(typesDeMedaille(x.types));
       var l = ligneMois(quoi, el('span', 'gris', x.date), 'lien');
       l.addEventListener('click', function () { vue.surSeance(x.seanceId); });
-      c.appendChild(l);
+      r.appendChild(l);
+      c.appendChild(r);
     });
     cible.appendChild(c);
+  }
+  // La petite médaille d'une ligne : une barre gravée dans l'or, décorative.
+  function medailleGravee() {
+    var m = el('span', 'medaille-gravee'), d = svg('svg', null, { viewBox: '0 0 18 18', focusable: 'false' });
+    m.setAttribute('aria-hidden', 'true');
+    d.appendChild(svg('path', null, { d: 'M6 9h6M5 5.5v7M13 5.5v7M2.5 7.5v3M15.5 7.5v3' }));
+    m.appendChild(d);
+    return m;
+  }
+  // UNE MÉDAILLE EN MAIN (26/12/2026, delta `2026-12-26-medaille-en-main.md`). `x` : { nom, mesure, types, date, avant, dos } ; `surRetourner` agit sur la
+  // médaille que l'app pose dans l'hôte rendu.
+  function rendreMedaille(cible, x, gestes) {
+    vider(cible);
+    var hote = el('div', 'medaille-scene');
+    cible.appendChild(hote);
+    var tourner = el('button', 'medaille-tourner', 'Touche pour la retourner');
+    tourner.type = 'button';
+    tourner.addEventListener('click', gestes.surRetourner);
+    cible.appendChild(tourner);
+    var nom = el('h3', 'medaille-nom', x.nom);
+    nom.id = 'medaille-nom';
+    cible.appendChild(nom);
+    cible.appendChild(el('p', 'medaille-serie', x.mesure + ' \u00b7 ' + x.date));
+    cible.appendChild(typesDeMedaille(x.types));
+    if (x.avant) cible.appendChild(el('p', 'medaille-avant', x.avant));
+    var s = el('button', 'medaille-seance', 'Voir la séance');
+    s.type = 'button';
+    s.addEventListener('click', gestes.surSeance);
+    cible.appendChild(s);
+    var f = el('button', 'fermer', 'Fermer');
+    f.type = 'button';
+    f.addEventListener('click', gestes.surFermer);
+    cible.appendChild(f);
+    f.focus({ preventScroll: true });
+    return hote;
   }
 
   // ── Sélecteur de période, en pastilles ──────────────────────────────────
@@ -15917,7 +15960,7 @@
     rendreCalendrier: rendreCalendrier,
     rendreSommaire: rendreSommaire, rendreBilans: rendreBilans,
     rendreParcours: rendreParcours,
-    rendreRecordsDuMois: rendreRecordsDuMois,
+    rendreRecordsDuMois: rendreRecordsDuMois, rendreMedaille: rendreMedaille, enDeuxLignes: enDeuxLignes,
     rendrePeriodes: rendrePeriodes,
     rendreRadar: rendreRadar,
     rendreCartesPeriode: rendreCartesPeriode,

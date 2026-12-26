@@ -43,6 +43,19 @@ function lancer(nom, args, env) {
   }));
 }
 
+// 26/12/2026 — UNE FILE, PAS UNE RUÉE. Les dix-huit bancs partaient ensemble : la première minute, quarante processus se disputaient les quatre
+// cœurs d'une machine de CI, et une page qui dessine de la 3D sans carte graphique restait figée plus de 30 s (« page.click: Timeout »,
+// deux PR sans rapport le même matin ; mesuré : charge 36, la vue montée, son bouton présent). Au plus `places` bancs à la fois ; dès que
+// l'un finit, le suivant part. Les résultats gardent l'ordre de la liste.
+const PLACES = Math.max(2, parseInt(process.env.BANC_PLACES, 10) || os.cpus().length);
+async function enFile(taches, places) {
+  const resultats = new Array(taches.length);
+  let suivante = 0;
+  const place = async () => { while (suivante < taches.length) { const i = suivante++; resultats[i] = await taches[i](); } };
+  await Promise.all(Array.from({ length: Math.min(places, taches.length) }, place));
+  return resultats;
+}
+
 const LOTS = ['tout', 'autres', 'bilan', 'film'];
 if (require.main === module) (async () => {
   await prendre();   // 168 : un seul banc à la fois ; les cinq lancés ici jouent sous ce verrou
@@ -60,34 +73,34 @@ if (require.main === module) (async () => {
     // de la 3D sans carte graphique et enregistre une vidéo en temps réel ; à côté de sept navigateurs, une scène dépassait son délai (PR 1133).
     .then((v) => lot === 'autres' || lot === 'film' ? v : lancer('banc du bilan de l’année', [path.join(__dirname, 'bilan-annee.js')]).then((b) => v.concat([b])))
     .then((v) => lot === 'autres' || lot === 'bilan' ? v : lancer('banc du film de l’année', [path.join(__dirname, 'film-annee.js')]).then((f) => v.concat([f])))
-    .then((v) => lot === 'bilan' || lot === 'film' ? v : Promise.all((sansJest ? [] : [lancer('npm test', [path.join(RACINE, 'node_modules/jest/bin/jest.js')])]).concat([
-    lancer('banc des routines', [path.join(__dirname, 'routines-ecran.js')]),
-    lancer('banc du service worker', [path.join(__dirname, 'sw-navigation.js')]),
-    lancer('banc de la création du profil', [path.join(__dirname, 'profil-creation.js')]),
+    .then((v) => lot === 'bilan' || lot === 'film' ? v : enFile((sansJest ? [] : [() => lancer('npm test', [path.join(RACINE, 'node_modules/jest/bin/jest.js')])]).concat([
+    () => lancer('banc des routines', [path.join(__dirname, 'routines-ecran.js')]),
+    () => lancer('banc du service worker', [path.join(__dirname, 'sw-navigation.js')]),
+    () => lancer('banc de la création du profil', [path.join(__dirname, 'profil-creation.js')]),
     // 271 — l'animation du mouvement : montage, arrêt, un seul contexte WebGL sur 10 allers-retours, hors ligne, mouvement réduit
-    lancer('banc du mouvement', [path.join(__dirname, 'mouvement.js')]),
+    () => lancer('banc du mouvement', [path.join(__dirname, 'mouvement.js')]),
     // 21/11/2026 — « Simplifier », pilote 3+1 : les cinq états de la tête d'un exercice, la hauteur gagnée
-    lancer('banc de la tête 3+1', [path.join(__dirname, 'tete-3plus1.js')]),
-    lancer('banc de la tête 3+1 (360 px)', [path.join(__dirname, 'tete-3plus1.js')], { LARGEUR: '360' }),
+    () => lancer('banc de la tête 3+1', [path.join(__dirname, 'tete-3plus1.js')]),
+    () => lancer('banc de la tête 3+1 (360 px)', [path.join(__dirname, 'tete-3plus1.js')], { LARGEUR: '360' }),
     // ECR-08 (03/12/2026) : les cibles au pouce, mesurées à 360 px (44 px les gestes, 48 px les lignes qui ouvrent une fiche)
-    lancer('banc des cibles 44-48 (360 px)', [path.join(__dirname, 'cibles-44-48.js')]),
+    () => lancer('banc des cibles 44-48 (360 px)', [path.join(__dirname, 'cibles-44-48.js')]),
     // 23/12/2026 — le pouls d'une montre de papier, et le repos dans l'app Android (`enveloppe=3`)
-    lancer('banc du pouls', [path.join(__dirname, 'pouls.js')]),
-    lancer('banc du partage', [path.join(__dirname, 'partage.js')]),
+    () => lancer('banc du pouls', [path.join(__dirname, 'pouls.js')]),
+    () => lancer('banc du partage', [path.join(__dirname, 'partage.js')]),
     // 23/12/2026 — les cartes de reprise de l'accueil (les charges, puis les figures) et la séance qu'elles créent, l'horloge du navigateur avancée
-    lancer('banc des cartes de reprise', [path.join(__dirname, 'reprise-ecran.js')]),
+    () => lancer('banc des cartes de reprise', [path.join(__dirname, 'reprise-ecran.js')]),
     // 25/12/2026 — l'inscription en trois blocs, jouée au doigt de la première question à l'aperçu du programme
-    lancer('banc de l’inscription', [path.join(__dirname, 'inscription-ecran.js')]),
-    lancer('banc de la page d’arrivée', [path.join(__dirname, 'arrivee-ecran.js')]),
+    () => lancer('banc de l’inscription', [path.join(__dirname, 'inscription-ecran.js')]),
+    () => lancer('banc de la page d’arrivée', [path.join(__dirname, 'arrivee-ecran.js')]),
     // 24/12/2026 — les essais guidés : la première séance d'un débutant, jouée au doigt jusqu'à la charge trouvée, et la barre vide trop lourde
-    lancer('banc des essais guidés', [path.join(__dirname, 'essais-guides.js')]),
-    lancer('banc de la séance proposée', [path.join(__dirname, 'seance-proposee.js')]),
-    lancer('banc des étirements', [path.join(__dirname, 'etirements.js')]),
-    lancer('banc de la fiche des machines', [path.join(__dirname, 'fiche-machines.js')]),
+    () => lancer('banc des essais guidés', [path.join(__dirname, 'essais-guides.js')]),
+    () => lancer('banc de la séance proposée', [path.join(__dirname, 'seance-proposee.js')]),
+    () => lancer('banc des étirements', [path.join(__dirname, 'etirements.js')]),
+    () => lancer('banc de la fiche des machines', [path.join(__dirname, 'fiche-machines.js')]),
     // 215 / 225 — deux bancs écrits puis jamais joués : feuilles (un seul « Fermer », la barre des disques) et activités ; les captures vont hors du dépôt
-    lancer('banc des feuilles (215)', [path.join(__dirname, 'feuilles-215.js')]),
-    lancer('banc des activités (225)', [path.join(__dirname, 'activites-225.js')], { CAPTURES_225: path.join(require('os').tmpdir(), 'captures-225') })
-  ], sansSeance ? [] : [lancer('banc d’écran de séance', [path.join(__dirname, 'seance-rapide.js')].concat(seq ? ['--sequentiel'] : []))])).then((r) => v.concat(r))).then((r) => {
+    () => lancer('banc des feuilles (215)', [path.join(__dirname, 'feuilles-215.js')]),
+    () => lancer('banc des activités (225)', [path.join(__dirname, 'activites-225.js')], { CAPTURES_225: path.join(require('os').tmpdir(), 'captures-225') })
+  ], sansSeance ? [] : [() => lancer('banc d’écran de séance', [path.join(__dirname, 'seance-rapide.js')].concat(seq ? ['--sequentiel'] : []))]), PLACES).then((r) => v.concat(r))).then((r) => {
     console.log('\n══ TOUT (sur l’état commité) ══');
     r.forEach((x) => {
       console.log('   ' + (x.code === 0 ? '✅' : '❌') + ' ' + x.nom + ' · ' + Math.round(x.duree / 1000) + ' s · ' +

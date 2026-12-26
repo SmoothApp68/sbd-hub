@@ -9,14 +9,15 @@ env:
   BANC_HORLOGE: '2026-12-16T10:00:00'
 jobs:
   sonde:
-    strategy: { fail-fast: false, matrix: { m: [1, 2, 3, 4, 5, 6] } }
+    strategy: { fail-fast: false, matrix: { m: [18, 3, 4, 5, 6, 8] } }
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/preparer-banc
       - shell: bash
         run: |
-          (node tests/banc/tout.js --sans-npm-test --sans-seance --bilan autres > /tmp/tout.txt 2>&1; echo fini >> /tmp/tout.txt) &
-          BANC_SANS_VERROU=1 timeout 700 node tests/banc/sonde.js 620 1 2>&1 | cut -c1-3000
-          echo TOUT; sed -n '/══ TOUT/,$p' /tmp/tout.txt | head -60
+          export BANC_PLACES=${{ matrix.m }}; echo "PLACES $BANC_PLACES"
+          (while sleep 5; do cut -d' ' -f1 /proc/loadavg; done > /tmp/charge.txt) &
+          node tests/banc/tout.js --sans-npm-test --sans-seance --bilan autres | head -70 || true
+          echo "CHARGE max $(sort -n /tmp/charge.txt | tail -1)"

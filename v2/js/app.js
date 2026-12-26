@@ -36,6 +36,7 @@
   var Retours = racine.THRetours;     // 18/12/2026 — « Écrire à l'équipe »
   var Silhouettes = racine.THSilhouettes;   // 218
   var Ecran = racine.THEcran;   // l'écran reste allumé en séance (26/11/2026)
+  var Medaille = racine.THMedaille;     // 26/12/2026 — une médaille de Records en main
   var Mouvement = racine.THMouvement;   // 271 — l'animation 3D du mouvement (onglet « Comment faire »)
   var Generateur = racine.THGenerateur, Construction = racine.THConstruction;
   var Rejeu = racine.THRejeu, Bilan = racine.THBilan;
@@ -7003,12 +7004,42 @@
       vide: 'Aucun record ' + Modele.libelleDePeriode({ genre: 'mois', cle: mois }, new Date()) + '.',
       records: faits.recordsDuMois(corpus(), mois).map(function (r) {
         return { seanceId: r.seanceId, texte: r.nom + ' ' + r.mesure, types: Modele.nomsDesTypes(r.types),
-                 date: Modele.jourMois(new Date(r.debut), new Date().getFullYear()) };
+                 date: Modele.jourMois(new Date(r.debut), new Date().getFullYear()), record: r };
       }),
+      indice: !medailleDejaPrise(),
+      surPrendre: prendreLaMedaille,
       surPrecedent: function () { afficherRecordsDuMois(Bilan.moisPrecedent(mois)); },
       surSuivant: mois < courant ? function () { afficherRecordsDuMois(Bilan.moisSuivant(mois)); } : null,
       surSeance: function (id) { afficherDetail(id); }
     });
+  }
+
+  // UNE MÉDAILLE EN MAIN (26/12/2026, delta `2026-12-26-medaille-en-main.md`) : la fenêtre s'ouvre par-dessus la liste, qui garde sa place. Rien ne se
+  // calcule ici : la série est celle du record, « Avant » est la phrase de la médaille (`Modele.phraseDeRecord`).
+  var CLE_MEDAILLE_PRISE = 'th-v2-medaille-prise';
+  function medailleDejaPrise() {
+    try { return racine.localStorage.getItem(CLE_MEDAILLE_PRISE) === '1'; } catch (e) { return false; }
+  }
+  function prendreLaMedaille(x) {
+    var r = x.record, noeud = $('medaille');
+    try { racine.localStorage.setItem(CLE_MEDAILLE_PRISE, '1'); } catch (e) { /* l'indice reviendra */ }
+    var indice = $('records-mois').querySelector('.medailles-indice');
+    if (indice) indice.remove();
+    var avant = Modele.avecNoms(Modele.nomsDuZero(r.slug), function () {
+      return Modele.phraseDeRecord(r.records, r.nom, r.debut, nomDuCatalogue, r.types)[1];
+    });
+    // Au dos, la valeur seule : « Avant : 142,5 kg × 4, le 3 oct. » se grave « 142,5 kg × 4 ».
+    var valeur = /^Avant\s:\s(.+?), /.exec(avant || '');
+    noeud.classList.add('voile-page');
+    var posee = null;
+    ouvrirVoile(noeud, function () { if (posee) posee.fermer(); });
+    var hote = Rendu.rendreMedaille($('medaille-contenu'), { nom: r.nom, mesure: r.mesure, types: x.types, date: x.date, avant: avant }, {
+      surRetourner: function () { posee.retourner(); },
+      surSeance: function () { fermerVoile(); afficherDetail(x.seanceId); },
+      surFermer: fermerVoile
+    });
+    posee = Medaille.poser(hote, [Medaille.devant(r.mesure),
+      Medaille.derriere(r.nom.length < 15 ? [r.nom] : Rendu.enDeuxLignes(r.nom), Modele.jourMois(new Date(r.debut)), valeur ? valeur[1] : null)]);
   }
 
   // Les trois derniers exercices pratiqués, et combien d'exercices distincts le

@@ -7,7 +7,9 @@ process.env.TZ = 'Europe/Paris';
 global.self = global;
 const fs = require('fs');
 const path = require('path');
-require('../../v2/js/modele.js');
+const Modele = require('../../v2/js/modele.js');
+const Tours = require('../../v2/js/tours.js');
+require('../../v2/js/semaine.js');
 require('../../v2/js/palier.js');
 require('../../v2/js/profil.js');
 const M = require('../../v2/js/moteur.js');
@@ -99,6 +101,18 @@ describe('la série d’approche', () => {
     expect(l.fantome.charge).toBeGreaterThan(0);
     expect(l.fantome.charge).toBeLessThan(60);
     expect(p.exercices[0].rate.boutons.filter((b) => !b.pris).map((b) => b.cle)).not.toContain('approche');
+  });
+
+  test('en superset, c’est la prochaine série dans l’ordre de l’écran, une fois l’autre exercice fait', async () => {
+    let se = seanceDe('elevation', 10, 60, 6);
+    se = S.ajouterExercice(se, 'tractions', id, { series: 3 });
+    se.exercices.forEach((x) => { x.groupe_superset = 1; });
+    se = S.valider(S.modifierSerie(se, 1, 0, { charge_kg: 0, reps: 8 }), 1, 0, new Date(Date.UTC(2026, 10, 3, 10, 8, 0)));
+    const { apres } = await jouer(se, entreesDe(se, 'elevation', 10, 60, null), 'approche');
+    const bloc = Modele.blocsDeSeance(apres, Object.keys(CAT).map((slug) => Object.assign({ slug }, CAT[slug])))[0];
+    const lignes = [].concat(...Tours.ordonner(bloc).blocs.map((b) => b.lignes)).map((s) => ({ iExo: s._iExo, iSerie: s._iSerie }));
+    expect(S.prochaineSerie(apres, lignes)).toMatchObject({ iExo: 0, iSerie: 1 });
+    expect(apres.exercices[0].series[1].type_serie).toBe('echauffement');
   });
 
   test('« + Chauffe » garde sa place : au-dessus de la première série de travail', () => {

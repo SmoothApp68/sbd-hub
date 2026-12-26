@@ -14,7 +14,8 @@
 //     la première de B) ;
 //   · une dégressive (ou un échec) prolonge la série qui la précède : elle reste sous elle, dans son tour, avant l'autre
 //     exercice, et n'ouvre pas de tour (`Modele.paqueter`, la même découpe que l'éditeur de routine) ;
-//   · les chauffes forment un bloc avant le tour 1 (jamais un « tour 0 »), seulement celles qui existent ;
+//   · les chauffes d'avant la première série forment un bloc avant le tour 1 (jamais un « tour 0 »), seulement celles qui existent ;
+//   · une chauffe posée entre deux séries (« Série d'approche », 26/12/2026) reste dans le tour de la série qu'elle précède ;
 //   · le dernier tour dit qui reste seul (« Couché seul : Pull-over a 3 séries. ») quand un exercice a fini avant les autres.
 //
 // ordonner(bloc) -> { blocs: [{ genre: 'chauffe'|'seul'|'tour', n, iExo (seul), lignes: [série], phrase: string|null }],
@@ -41,10 +42,29 @@
   // Le nom court d'un exercice : celui des phrases du coach, casse gardée, sans la précision entre parenthèses.
   function nomDe(x) { return Modele().nomParle(x && x.nom); }
 
+  // Le rang de la première série qui n'est pas une chauffe : avant elle, le bloc « CHAUFFE » ; après, une chauffe accompagne une série.
+  function debutDuTravail(x) {
+    var series = x.series || [], i = 0;
+    while (i < series.length && estChauffe(series[i])) i++;
+    return i;
+  }
+  // Les paquets de travail d'un exercice ; une chauffe posée entre deux séries ouvre le paquet de la suivante (après la dernière : elle finit le sien).
+  function paquetsDe(x) {
+    var series = (x.series || []).slice(debutDuTravail(x));
+    var paquets = Modele().paqueter(series.filter(function (s) { return !estChauffe(s); }));
+    series.forEach(function (s, i) {
+      if (!estChauffe(s)) return;
+      var suivante = series.slice(i + 1).filter(function (q) { return !estChauffe(q); })[0];
+      var p = suivante ? paquets.filter(function (q) { return q.indexOf(suivante) >= 0; })[0] : paquets[paquets.length - 1];
+      p.splice(suivante ? p.indexOf(suivante) : p.length, 0, s);
+    });
+    return paquets;
+  }
+
   // Les chauffes, en tours entre exercices (A B · A B) : un premier passage léger sur chaque machine, un second sur celles qui
   // en ont besoin. Elles ne comptent pas dans les tours.
   function lignesDeChauffe(exercices) {
-    var parExo = exercices.map(function (x) { return (x.series || []).filter(estChauffe); });
+    var parExo = exercices.map(function (x) { return (x.series || []).slice(0, debutDuTravail(x)); });
     var prof = parExo.reduce(function (m, l) { return Math.max(m, l.length); }, 0), sortie = [];
     for (var t = 0; t < prof; t++) parExo.forEach(function (l) { if (l[t]) sortie.push(l[t]); });
     return sortie;
@@ -58,9 +78,7 @@
     if (chauffes.length) blocs.push({ genre: 'chauffe', n: 0, iExo: null, lignes: chauffes, phrase: null });
 
     // Les paquets de travail de chaque exercice, dans l'ordre de la routine (les séries d'un exercice arrivent rangées).
-    var paquets = exercices.map(function (x) {
-      return Modele().paqueter((x.series || []).filter(function (s) { return !estChauffe(s); }));
-    });
+    var paquets = exercices.map(paquetsDe);
 
     // SEUL : la tête de la chronologie réelle. On ne regarde que les paquets FAITS qui portent une heure ; la tête est la suite,
     // du plus ancien, des paquets d'un même exercice, et il en faut deux au moins.

@@ -24,6 +24,9 @@ La version plus facile est celle de la carte (`Modele.versionPlusFacile`, donné
 exercices écartés comptent. Le bouton dit son nom, qui n'est pas toujours un élastique. Sans version faisable, ou quand la carte est déjà à l'écran, pas de bouton.
 La routine ne change pas : une série ratée ne prouve rien pour la suite.
 
+**En superset** (`THTours.ordonner`, ECRAN-SAISIE §7 quinvicies ter) : le bloc « CHAUFFE » ne tient que les chauffes d'avant la première série de leur exercice. Une chauffe
+posée entre deux séries reste dans le tour de la série qu'elle précède, à l'écran comme sur la carte du repos.
+
 Aucun calcul de charge ne change. `moteur.js` n'est pas touché : ses noms de leviers se rangent avec la règle unique de la charge du jour.
 
-Test : `tests/unit/v2-boutons-apres-un-rate.test.js`.
+Tests : `tests/unit/v2-boutons-apres-un-rate.test.js`, `tests/unit/v2-tours-261.test.js`.

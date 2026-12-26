@@ -323,9 +323,9 @@ describe('§9.15.3 — la dégressive', () => {
     const e = entreesDe(seanceDe(exos), exos);
     const p = T.planDeSeance(e);
     const x = p.exercices[0];
-    // 15/10 : un disque de 15 kg de chaque côté (le plus proche de −22,5 %).
-    expect(x.degressive.charge).toBe(110);
-    expect(x.degressive.phrase).toBe('Enlève 15' + NB + 'kg de chaque côté : 110' + NB + 'kg. Sans repos, jusqu\'au bout. Vise 3 à 5.');
+    // Salle inconnue (26/12/2026) : pas de disque de 15 supposé ; un 20 de chaque côté, le seul dans la fenêtre.
+    expect(x.degressive.charge).toBe(100);
+    expect(x.degressive.phrase).toBe('Enlève 20' + NB + 'kg de chaque côté : 100' + NB + 'kg. Sans repos, jusqu\'au bout. Vise 3 à 5.');
     ok(p, e);
   });
 

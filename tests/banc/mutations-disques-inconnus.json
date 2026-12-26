@@ -1,0 +1,6 @@
+[
+ {"nom": "dis-25-et-15-supposes", "fichier": "v2/js/moteur.js", "ancien": "var DISQUES_ABSENTS_DEFAUT = [25, 15, 1, 0.5, 0.25];", "nouveau": "var DISQUES_ABSENTS_DEFAUT = [1, 0.5, 0.25];", "banc": "aucun", "unitaires": ["tests/unit/v2-ma-salle-190.test.js"]},
+ {"nom": "dis-degressive-sans-la-salle", "fichier": "v2/js/moteur.js", "ancien": "var disques = disquesPresentsDe(salleBranchee());", "nouveau": "var disques = disquesPresentsDe(null);", "banc": "aucun", "unitaires": ["tests/unit/v2-ma-salle-190.test.js"]},
+ {"nom": "dis-ancien-reglage", "fichier": "v2/js/moteur.js", "ancien": " || DISQUES_GROS_FACULTATIFS.indexOf(k) >= 0", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-ma-salle-190.test.js"]},
+ {"nom": "aju-charge-deja-faite", "fichier": "v2/js/moteur.js", "ancien": " && !chargeDejaFaite(vues, avant, dem)", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-ajustement-marche.test.js"]}
+]

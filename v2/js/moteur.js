@@ -1159,7 +1159,7 @@
   // la barre (`pasDeLaBarre`) : le cran de la consigne, du test, de la réaction, de la reprise, du calage de la première séance,
   // du dépassement (qui compte en crans), l'arrondi des chauffes, le garde-fou du single hors palier et la dégressive à la barre
   // (les disques qu'on retire) la lisent ; l'écran du questionnaire l'appelle pour la charge de départ. Le moteur ne lit pas le
-  // profil : l'app lui BRANCHE la lecture (`brancherPlusPetitDisque`, une fois, au démarrage) ; sans branchement, le repli.
+  // profil : l'app lui BRANCHE la lecture (`brancherDisquesDeLaSalle`, une fois, au démarrage) ; sans branchement, le repli.
   // Le Smith garde son pas : son poids n'est pas celui de la barre de la salle (voir le rapport du 190).
   function pasDeLaBarre(plusPetitDisque) {
     var d = nombre(plusPetitDisque);
@@ -1167,18 +1167,21 @@
   }
   // 205 (MOTEUR §10.2, décision d'Aurélien du 01/11/2026) — LES DISQUES PRÉSENTS. `ma_salle.disques_absents` (les disques que la salle
   // n'a pas, tableau ⊂ DISQUES_STANDARD) remplace la ligne « Le plus petit disque » : le plus petit disque PRÉSENT donne le cran de
-  // la barre (`plusPetitDisquePresent`, UNE fonction, lue par `Profil.plusPetitDisqueDe` qui alimente `brancherPlusPetitDisque`).
+  // la barre (`plusPetitDisquePresent`, UNE fonction).
   // À défaut de `disques_absents`, l'ancien `plus_petit_disque` (kg par côté) : tous les disques plus petits sont absents. Rien de
-  // déclaré : `null` (le repli de 2,5 kg, soit l'hypothèse « 1,25 »), et les disques 1, 0,5 et 0,25 sont supposés absents.
+  // déclaré : `null` (le repli de 2,5 kg, soit l'hypothèse « 1,25 »).
+  // 26/12/2026 (delta « les disques qu'on ne connaît pas ») — ce qui n'est pas déclaré n'est supposé là que s'il SERT : 20, 10, 5, 2,5 et 1,25 posent toutes
+  // les charges. Un 25 ou un 15 supposé à tort fait une consigne impossible. L'ancien `plus_petit_disque` ne dit rien du 25 ni du 15 : supposés absents aussi.
   var DISQUES_STANDARD = [25, 20, 15, 10, 5, 2.5, 1.25, 1, 0.5, 0.25];
-  var DISQUES_ABSENTS_DEFAUT = [1, 0.5, 0.25];
+  var DISQUES_ABSENTS_DEFAUT = [25, 15, 1, 0.5, 0.25];
+  var DISQUES_GROS_FACULTATIFS = [25, 15];
   var BARRES_PROPOSEES = [25, 20, 15, 10];
   var BARRE_DEFAUT = 20;
   function disquesDeclares(salle) {
     var s = salle || {};
     if (Array.isArray(s.disques_absents)) return s.disques_absents;
     var d = nombre(s.plus_petit_disque);
-    return d !== null && d > 0 ? DISQUES_STANDARD.filter(function (k) { return k < d - 1e-9; }) : null;
+    return d !== null && d > 0 ? DISQUES_STANDARD.filter(function (k) { return k < d - 1e-9 || DISQUES_GROS_FACULTATIFS.indexOf(k) >= 0; }) : null;
   }
   function disquesAbsentsDe(salle) {
     var dec = disquesDeclares(salle);
@@ -1226,13 +1229,14 @@
     var r = chercher(reste, 0);
     return r === null ? { ok: false } : { ok: true, parCote: r };
   }
-  var sourceDuDisque = null;
-  function brancherPlusPetitDisque(lecture) {
-    sourceDuDisque = typeof lecture === 'function' ? lecture : null;
+  // UN branchement, la salle (`ma_salle`) : le cran de la barre et la dégressive en lisent les disques par les mêmes fonctions que les écrans.
+  var sourceDeLaSalle = null;
+  function brancherDisquesDeLaSalle(lecture) {
+    sourceDeLaSalle = typeof lecture === 'function' ? lecture : null;
   }
+  function salleBranchee() { return sourceDeLaSalle ? sourceDeLaSalle() : null; }
   function plusPetitDisqueConnu() {
-    if (!sourceDuDisque) return null;
-    var d = nombre(sourceDuDisque());
+    var d = nombre(plusPetitDisquePresent(salleBranchee()));
     return d !== null && d > 0 ? d : null;
   }
 
@@ -1694,13 +1698,13 @@
     var c = nombre(charge);
     if (c === null || c <= 0 || instant(avant) === null) return false;
     if (!Object.prototype.hasOwnProperty.call(REPLI_MATERIEL, equipement)) return false;
-    var ant = anterieures(seances, avant);
-    for (var i = 0; i < ant.length; i++) {
-      var cs = chargesDe(ant[i]);
-      for (var j = 0; j < cs.length; j++) if (memeCharge(cs[j], c)) return false;
-    }
+    if (chargeDejaFaite(seances, avant, c)) return false;
     var pas = pasDeSalle(seances, avant, equipement, c, -1);
     return !(pas && pas.nature === 'exact');
+  }
+  // La charge a-t-elle déjà été faite sur cet exercice, dans n'importe quelle salle ? Lue par `estApprochee` et par la marche de la consigne (`fondement.marche`).
+  function chargeDejaFaite(seances, avant, charge) {
+    return anterieures(seances, avant).some(function (se) { return chargesDe(se).some(function (c) { return memeCharge(c, charge); }); });
   }
   // La phrase sous la ligne, par matériel (maquette `maquette-cran-suivant-v3`, validée le 24/10/2026).
   var PHRASES_APPROCHEE = {
@@ -3569,13 +3573,15 @@
       // que si elle a un sens.
       var hp = horsPalierDeLaDerniere(L, ant);
       if (hp !== null) f.horsPalier = hp;
-      // 14/12/2026 (décision d'Aurélien, MOTEUR §9.14 bis delta) — LA MARCHE : l'écart de la charge de travail à celle d'au-dessus et d'en dessous sur
-      // du matériel à crans irréguliers (pile, poulie, machine). Une série à moins d'une marche de sa ligne est un AJUSTEMENT, pas un choix
+      // 14/12/2026 (décision d'Aurélien, MOTEUR §9.14 bis delta) — LA MARCHE : l'écart de la charge demandée à celle d'au-dessus et d'en dessous sur
+      // du matériel à crans irréguliers (pile, poulie, machine), quand elle n'a JAMAIS été faite (26/12/2026 : une charge déjà faite existe, en prendre une
+      // autre est un choix). Une série à moins d'une marche de sa ligne est alors un AJUSTEMENT, pas un choix
       // (`dansLaMarche`) : la réaction ne l'écrit ni en élan ni en « plus léger ». Jamais à la barre ni aux haltères (pas connu), ni au poids du corps, ni avec une salle.
-      if (!salle && !poidsDuCorps && !elastique && !MATERIEL_AU_PAS_CONNU[equipement]) {
-        var vMh = voisine(P, 1), vMb = voisine(P, -1);
-        var mh = vMh !== null && vMh > P ? auCentieme(vMh - P) : null;
-        var mb = vMb !== null && vMb < P ? auCentieme(P - vMb) : null;
+      var dem = ligne ? nombre(ligne.charge) : null;
+      if (dem !== null && !salle && !poidsDuCorps && !elastique && !MATERIEL_AU_PAS_CONNU[equipement] && !chargeDejaFaite(vues, avant, dem)) {
+        var vMh = voisine(dem, 1), vMb = voisine(dem, -1);
+        var mh = vMh !== null && vMh > dem ? auCentieme(vMh - dem) : null;
+        var mb = vMb !== null && vMb < dem ? auCentieme(dem - vMb) : null;
         if (mh !== null || mb !== null) f.marche = { haut: mh, bas: mb };
       }
       // 163 — UNE CHARGE JAMAIS FAITE SE DIT APPROCHÉE : la ligne ou le test dont la charge sort du repli du matériel
@@ -4591,7 +4597,8 @@
   // `planInitial` (49-C) : le plan de la séance en cours (`planDeCouverture`).
   // Absent, c'est le plan de la consigne seule, sur ses `n` séries — la forme
   // que rejoue le fichier de cas de 49-R1, qui ne change pas.
-  // 14/12/2026 — UNE SÉRIE À MOINS D'UNE MARCHE DE SA LIGNE est un ajustement : la machine n'a pas la charge proposée. `marche` = `{ haut, bas }`
+  // 14/12/2026 — UNE SÉRIE À MOINS D'UNE MARCHE D'UNE LIGNE JAMAIS FAITE est un ajustement : la charge la plus proche. 26/12/2026 — une
+  // charge déjà faite, dans n'importe quelle salle, existe : en prendre une autre est un choix (élan, « plus léger »). `marche` = `{ haut, bas }`
   // (`fondement.marche`) ; sans marche connue, ou au-delà, ce n'est pas un ajustement. Un seul prédicat, lu par `reactionPour`.
   function dansLaMarche(charge, prevue, marche) {
     var c = nombre(charge), p = nombre(prevue);
@@ -4804,7 +4811,7 @@
         lig = lignePlanDe(i);
       }
       var prevue = lig.charge === undefined ? null : nombre(lig.charge);
-      // 14/12/2026 — UN AJUSTEMENT (moins d'une marche de la charge de travail, sur du matériel à crans irréguliers) : ni élan, ni « plus léger », ni
+      // 14/12/2026 — UN AJUSTEMENT (moins d'une marche d'une charge de travail jamais faite, sur du matériel à crans irréguliers) : ni élan, ni « plus léger », ni
       // proposition ; les séries qui suivent à cette charge partent de la charge tapée, et la phrase le dit une fois.
       if (charge !== null && prevue !== null && memeCharge(prevue, P) && dansLaMarche(charge, prevue, c.fondement ? c.fondement.marche : null)) {
         var suivies = 0;
@@ -4815,7 +4822,7 @@
           suivies++;
         }
         if (suivies > 0) revision += 1;
-        if (!derniere && !ajusteDit && suivies > 0) message = { type: 'ajuste', rang: i + 1, charge: charge, reps: reps, prevue: prevue };
+        if (!derniere && !ajusteDit && suivies > 0) message = { type: 'ajuste', rang: i + 1, charge: charge, reps: reps };
         ajusteDit = true;
         continue;
       }
@@ -5632,7 +5639,7 @@
           : fait + DEUX_POINTS + 'pas encore. La suite reste ' + laSuite(m.suite, z) + '.';
       // 14/12/2026 — un ajustement : le fait et la suite, une phrase, aucun conseil.
       case 'ajuste':
-        return fait + DEUX_POINTS + 'je note que ta machine n\'a pas ' + enKg(m.prevue, cite(CIBLE, { role: 'ligne' })) + '. La suite part de ' +
+        return fait + DEUX_POINTS + 'la suite part de ' +
           enKg(m.charge, cite(FAIT, { quoi: 'du_jour' })) + '.';
       case 'plus_leger': {
         var cF = cite(FAIT, { quoi: 'du_jour' });
@@ -16657,13 +16664,8 @@
     var bas = der * BAISSE_MIN_BARRE / 2 - 1e-9, haut = der * BAISSE_MAX_BARRE / 2 + 1e-9;
     var cible = der * (baisse || BAISSE_DEGRESSIVE) / 2;
     var dans = function (v) { return v >= bas && v <= haut; };
-    // 190 — jamais un disque plus petit que le plus petit de la salle.
-    // b2 (3) — la liste standard (`DISQUES_STANDARD`, jusqu'à 0,25 kg) filtrée par la salle : une salle qui a des disques de 1 kg ou moins les voit. Salle inconnue : les disques
-    // de 1 kg et moins sont supposés absents (`DISQUES_ABSENTS_DEFAUT`), comme pour le cran de la barre.
-    var plusPetit = plusPetitDisqueConnu();
-    var disques = DISQUES_STANDARD.filter(function (d) {
-      return plusPetit === null ? DISQUES_ABSENTS_DEFAUT.indexOf(d) < 0 : d >= plusPetit - 1e-9;
-    });
+    // 26/12/2026 — les disques PRÉSENTS de la salle, la même liste que la feuille « Disques » : jamais un disque qu'elle n'a pas.
+    var disques = disquesPresentsDe(salleBranchee());
     var seul = disques.filter(dans).sort(function (a, b) {
       var da = Math.abs(a - cible), db = Math.abs(b - cible);
       return da !== db ? da - db : a - b;
@@ -19213,7 +19215,7 @@
     REPLI_MATERIEL: REPLI_MATERIEL,
     degressiveLaPlusProche: degressiveLaPlusProche,
     pasDeLaBarre: pasDeLaBarre,
-    brancherPlusPetitDisque: brancherPlusPetitDisque,
+    brancherDisquesDeLaSalle: brancherDisquesDeLaSalle,
     DISQUES_STANDARD: DISQUES_STANDARD, DISQUES_ABSENTS_DEFAUT: DISQUES_ABSENTS_DEFAUT, BARRES_PROPOSEES: BARRES_PROPOSEES,
     disquesAbsentsDe: disquesAbsentsDe, disquesPresentsDe: disquesPresentsDe, plusPetitDisquePresent: plusPetitDisquePresent,
     barreDeLaSalle: barreDeLaSalle, decomposerCharge: decomposerCharge,

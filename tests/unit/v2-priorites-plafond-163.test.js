@@ -14,6 +14,7 @@ beforeAll(() => {
   require('../../v2/js/moteur.js');
   require('../../v2/js/profil.js');
   G = require('../../v2/js/generateur.js');
+  require('../../v2/js/autre-sport.js');
   Q = require('../../v2/js/questionnaire.js');
   T = require('../../v2/js/construction-par-cibles.js');
   E = require('../../v2/js/equilibres.js');

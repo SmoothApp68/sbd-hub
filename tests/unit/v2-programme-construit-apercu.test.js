@@ -385,7 +385,7 @@ const FONCTIONS = ['freresDe', 'cousinsDe', 'brouillonDeStructure', 'routineArri
   'departRecentDe', 'zoneEcriteDeLaLigne', 'seriesFois', 'rendreApercuDuProgramme', 'ouvrirApercuProgramme', 'ouvrirExerciceDuProgramme',
   'ecarterDansLeProgramme', 'remplacerDansLeProgramme', 'poserDansLeProgramme', 'versLeCatalogueDuProgramme',
   'creerLeProgramme', 'creerLaPhaseDuProgramme', 'phaseDuProgramme', 'ecartesALEcran', 'champsDesRefus',
-  'reponsesDesCartes', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'faitsDeLaPriorite', 'dossierSuivi', 'routinesDuProgramme', 'phraseDesTractionsAPoser', 'proposerLesTractions', 'estUnMuscle', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
+  'reponsesDesCartes', 'cartesSansLeJournal', 'noterLeJournalDuProgramme', 'tractionsDans', 'faitsDeLaPriorite', 'dossierSuivi', 'routinesDuProgramme', 'phraseDesTractionsAPoser', 'proposerLaSuiteDuProgramme', 'proposerLesTractions', 'estUnMuscle', 'prioriteEnCours', 'musclesEnCours', 'musclesMontres', 'prioriteMontree'];
 
 function bac(options) {
   const o = options || {};
@@ -470,7 +470,8 @@ function bac(options) {
     chargesDeDepartDuQuestionnaire: [],
     chauffesPrevuesDeLaRoutine: () => [],
     parSerieDeLaPersonne: () => null,
-    cardioReguliers: () => ({ jours: [], semaines: {} }),   // 199 : un fait lu dans les séances ; ce harnais n'en a pas
+    proposerLeSport: () => { journal.sport = (journal.sport || 0) + 1; }, setTimeout: (f) => f(), ecritureDesSeances: null,   // « Un autre sport à côté » : la feuille d'après
+    cardioDuProgramme: () => ({ jours: [], semaines: {} }),   // 199 : un fait lu dans les séances ; ce harnais n'en a pas
     // Ce que l'aperçu remet à après le dessin : gardé ici, joué par `apresLeDessin()`.
     racine: { requestAnimationFrame: (f) => f() }, setTimeout: (f) => { journal.apres.push(f); },
     Date, Math, Promise, Object

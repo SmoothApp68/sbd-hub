@@ -121,6 +121,7 @@ describe('le questionnaire', () => {
   let Q;
   beforeAll(() => { require('../../v2/js/construction-par-cibles.js'); });
   test('l’écran suit le volume : seulement quand le programme se construit, et pour un but dont la fiche le porte', () => {
+    require('../../v2/js/autre-sport.js');
     Q = require('../../v2/js/questionnaire.js');
     const ctx = (o) => Object.assign({ objectif: 'muscle', aDesRoutines: false, programme: 'construis', aDesSeances: false }, o);
     expect(Q.ecransVisibles(ctx({}))).toContain(Q.ISOLATIONS);

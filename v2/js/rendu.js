@@ -10108,6 +10108,7 @@
         cible.appendChild(ligneDeDossier(g, pr, replie, v));
         // 25/12/2026 — « Ta priorité », sous le nom du programme, même replié ; rien sans priorité en cours.
         poserLaPriorite(cible, v, g.dossier);
+        poserLAutreSport(cible, v, g.dossier);
         poserLePoint(cible, v, g.dossier);
         // 66B (§5 ter.4 bis) — « Le coach relit ce dossier », sous l'en-tête d'un DOSSIER qui a une routine non
         // archivée (`vue.relirable`, décidé par l'app). « Sans dossier » n'est pas un dossier : pas de rangée.
@@ -10118,6 +10119,7 @@
       });
     } else {
       poserLaPriorite(cible, v, null);
+      poserLAutreSport(cible, v, null);
       poserLePoint(cible, v, null);
       // 66B — aucun dossier : UNE rangée, avant les routines.
       if (!v.reorganiser && v.surRelire && v.relirable && v.relirable(null)) {
@@ -10135,6 +10137,16 @@
     t.appendChild(el('b', null, p.nom));
     t.appendChild(doc.createTextNode(', ' + p.etape));
     cible.appendChild(ligneDuCoach(t, p.surOuvrir));
+  }
+  // 26/12/2026 — « À côté : trail, mercredi et dimanche », sous la priorité du dossier que le coach suit.
+  function poserLAutreSport(cible, v, dossier) {
+    var s = v.autreSport && !v.reorganiser ? v.autreSport(dossier) : null;
+    if (!s) return;
+    var t = el('span');
+    t.appendChild(doc.createTextNode('À côté\u00a0: '));
+    t.appendChild(el('b', null, s.nom));
+    t.appendChild(doc.createTextNode(', ' + s.jours));
+    cible.appendChild(ligneDuCoach(t, s.surOuvrir));
   }
   // 25/12/2026 — le point des 8 semaines : `v.point(dossier)` rend `{ texte, surOuvrir }`, `{ fait }` juste après une réponse, ou `null` (`THPoint.ligneAMontrer`).
   function poserLePoint(cible, v, dossier) {
@@ -10244,6 +10256,36 @@
     b.type = 'button';
     b.addEventListener('click', vue.surChanger);
     cible.appendChild(b);
+    return cible;
+  }
+
+  // La page du sport fait à côté (`THAutreSport`) : `vue` = { titre, cartes: [{ titre, lignes: [{ libelle, avant, valeur }], textes: [], lien: { libelle, surClic } }], arret: { libelle, note, surClic } }.
+  function rendreAutreSport(cible, vue) {
+    vider(cible);
+    cible.appendChild(el('h1', 'rl-titre', vue.titre));
+    vue.cartes.forEach(function (c) {
+      var bloc = el('div', 'pt-faits');
+      if (c.titre) bloc.appendChild(el('b', null, c.titre));
+      (c.lignes || []).forEach(function (l) {
+        var li = el('div', 'pt-change');
+        li.appendChild(el('span', null, l.libelle));
+        li.appendChild(el('span', 'pt-valeur', l.avant ? l.avant + ' \u2192 ' + l.valeur : l.valeur));
+        bloc.appendChild(li);
+      });
+      (c.textes || []).forEach(function (t) { bloc.appendChild(el('p', 'pt-texte', t)); });
+      if (c.lien) {
+        var b = el('button', 'pt-lien', c.lien.libelle + ' \u203a');
+        b.type = 'button';
+        b.addEventListener('click', c.lien.surClic);
+        bloc.appendChild(b);
+      }
+      cible.appendChild(bloc);
+    });
+    var arret = el('button', 'discret bloc-large autre-sport-arret', vue.arret.libelle);
+    arret.type = 'button';
+    arret.addEventListener('click', vue.arret.surClic);
+    cible.appendChild(arret);
+    if (vue.arret.note) cible.appendChild(el('p', 'q-note', vue.arret.note));
     return cible;
   }
 
@@ -11164,6 +11206,14 @@
     carte.appendChild(el('div', 'prochaine-meta',
       resumeDeRoutine(a, temps) +
       (temps && temps.texte ? ' \u00b7 ' + temps.texte : '')));
+    // 26/12/2026 — la séance qui venait attend (l'autre sport est aujourd'hui ou demain) : dit, et un geste la reprend.
+    if (vue.decalage) {
+      carte.appendChild(el('p', 'prochaine-attend', vue.decalage.texte));
+      var quandMeme = el('button', 'prochaine-quand-meme', vue.decalage.lien);
+      quandMeme.type = 'button';
+      quandMeme.addEventListener('click', vue.decalage.surClic);
+      carte.appendChild(quandMeme);
+    }
     var pied = el('div', 'prochaine-pied');
     var go = el('button', 'principal prochaine-go', vue.enCours ? 'Continuer la séance' : 'Démarrer');
     go.type = 'button';
@@ -12267,7 +12317,7 @@
   //   `actions.surChanger(ecran)`      « changer » au récapitulatif ;
   //   `actions.surContinuer()`, `surRetour()`, `surPlusTard()`.
   function blocPuces(b, a) {
-    var g = el('div', 'q-puces');
+    var g = el('div', 'q-puces' + (b.jours ? ' jours' : ''));
     var valeurs = b.multiple ? (b.valeurs || []) : [b.valeur];
     b.options.forEach(function (o) {
       var on = valeurs.indexOf(o.cle) >= 0;
@@ -12364,7 +12414,7 @@
   function blocChamps(b, a) {
     var g = el('div', 'q-champs');
     b.champs.forEach(function (c) {
-      var f = el('div', 'q-champ');
+      var f = el('div', 'q-champ' + (c.mode === 'texte' ? ' texte' : ''));
       var lib = el('label', 'q-champ-lib', c.libelle);
       var id = 'q-champ-' + c.cle;
       lib.setAttribute('for', id);
@@ -12374,7 +12424,8 @@
       champ.id = id;
       champ.type = c.mode === 'date' ? 'date' : 'text';
       champ.value = c.valeur === null || c.valeur === undefined ? '' : c.valeur;
-      if (c.mode !== 'date') champ.setAttribute('inputmode', c.mode === 'decimal' ? 'decimal' : 'numeric');
+      if (c.mode !== 'date' && c.mode !== 'texte') champ.setAttribute('inputmode', c.mode === 'decimal' ? 'decimal' : 'numeric');
+      if (c.long) champ.maxLength = c.long;
       champ.setAttribute('autocomplete', 'off');
       champ.setAttribute('enterkeyhint', 'done');
       saisie.appendChild(champ);
@@ -12446,6 +12497,17 @@
       ligne.addEventListener('click', function () { a.surLigne(b.cle); });
       cible.appendChild(ligne);
     } else if (b.type === 'note') cible.appendChild(el('p', 'q-note', b.texte));
+    else if (b.type === 'lien') {
+      // Ce que le coach a compris, et le geste qui le corrige.
+      var compris = el('div', 'q-compris');
+      compris.appendChild(el('p', 'q-note', b.texte));
+      var lien = el('button', 'q-mod', b.libelle + ' ›');
+      lien.type = 'button';
+      lien.dataset.cle = b.cle;
+      lien.addEventListener('click', function () { a.surChoix(b.cle, true); });
+      compris.appendChild(lien);
+      cible.appendChild(compris);
+    }
     else if (b.type === 'voix') cible.appendChild(el('p', 'q-voix', b.texte));
     if (b.type === 'replie') {
       // 187 — « Ajuster Ma salle » : une section repliée par défaut. Son état est une réponse de l'écran (`b.cle`).
@@ -12464,6 +12526,22 @@
       }
       cible.appendChild(sec);
     }
+  }
+
+  // Ce qui suit un champ tapé (`suite` sur son bloc) dépend de ce qu'on y écrit : il se redessine à chaque lettre, sans toucher au champ (il perdrait le clavier).
+  function rangDeLaSuite(vue) {
+    var blocs = vue.blocs || [];
+    for (var i = 0; i < blocs.length; i++) if (blocs[i].suite) return i + 1;
+    return blocs.length;
+  }
+  function dessinerLaSuite(cible, vue, a) {
+    vider(cible);
+    (vue.blocs || []).slice(rangDeLaSuite(vue)).forEach(function (b) { dessinerBlocDuQuestionnaire(cible, b, a); });
+  }
+  function redessinerLaSuite(cible, vue, actions) {
+    var suite = cible && cible.querySelector('.q-suite');
+    if (suite) dessinerLaSuite(suite, vue, actions);
+    allumerContinuer(cible, vue.bouton.actif);
   }
 
   function rendreQuestionnaire(cible, vue, actions) {
@@ -12516,7 +12594,11 @@
     corps.appendChild(el('p', 'q-etape', vue.etape));
     corps.appendChild(el('h2', 'q-titre', vue.titre));
     if (vue.voix) corps.appendChild(el('p', 'q-voix', vue.voix));
-    (vue.blocs || []).forEach(function (b) { dessinerBlocDuQuestionnaire(corps, b, a); });
+    var rang = rangDeLaSuite(vue);
+    (vue.blocs || []).slice(0, rang).forEach(function (b) { dessinerBlocDuQuestionnaire(corps, b, a); });
+    var suite = el('div', 'q-suite');
+    corps.appendChild(suite);
+    dessinerLaSuite(suite, vue, a);
     page.appendChild(corps);
 
     var bas = el('div', 'q-bas' + (vue.collant ? ' collant' : ''));
@@ -16037,7 +16119,7 @@
     rendreFicheRoutine: rendreFicheRoutine,
     rendreSeanceAReprendre: rendreSeanceAReprendre,
     rendreProchaineSeance: rendreProchaineSeance, rendreFeuillePremiereSeance: rendreFeuillePremiereSeance,
-    rendreRelecture: rendreRelecture, rendreFeuilleDePriorite: rendreFeuilleDePriorite, rendrePriorite: rendrePriorite,
+    rendreRelecture: rendreRelecture, rendreFeuilleDePriorite: rendreFeuilleDePriorite, rendreAutreSport: rendreAutreSport, rendrePriorite: rendrePriorite,
     rendreFeuilleExoRoutine: rendreFeuilleExoRoutine,
     rendreFeuilleReculs: rendreFeuilleReculs,
     rendreFeuilleEffort: rendreFeuilleEffort,
@@ -16092,7 +16174,7 @@
     rendreFeuilleVoirComme: rendreFeuilleVoirComme,
     rendreFeuilleDeGestes: rendreFeuilleDeGestes,
     rendreAFaireDeProgramme: rendreAFaireDeProgramme,
-    allumerContinuer: allumerContinuer, rendreQuestionnaire: rendreQuestionnaire,
+    redessinerLaSuite: redessinerLaSuite, allumerContinuer: allumerContinuer, rendreQuestionnaire: rendreQuestionnaire,
     rendreFeuilleChoix: rendreFeuilleChoix,
     rendreFeuilleCommentFaire: rendreFeuilleCommentFaire, rendreFeuilleReglage: rendreFeuilleReglage, rendreFeuilleNeVaPas: rendreFeuilleNeVaPas, rendreFeuilleALaPlace: rendreFeuilleALaPlace,
     rendreFeuilleChoixMultiple: rendreFeuilleChoixMultiple,

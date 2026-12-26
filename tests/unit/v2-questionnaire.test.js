@@ -22,6 +22,7 @@ const Poids = require('../../v2/js/poids.js');
 const Profil = require('../../v2/js/profil.js');
 require('../../v2/js/generateur.js');
 require('../../v2/js/moteur.js');            // 190 — le pas de la barre (`Moteur.pasDeLaBarre`) : la charge de départ le lit
+require('../../v2/js/autre-sport.js');
 const Q = require('../../v2/js/questionnaire.js');
 const FIXTURE = require('./fixtures/cas-51-1-peu-de-temps.json');
 
@@ -453,6 +454,7 @@ describe('60-2a — les réponses de départ sont ce qui est DÉJÀ en base', ()
     expect(rep.programme).toBeNull();
     delete rep.programme;
     expect(rep).toEqual({
+      autre_sport: null, as_sport: null, as_nom: null, as_zone: null, as_jours: [], as_dabord: null,   // 26/12/2026 : « Un autre sport à côté », jamais dit
       entretien: [], historique: 'import', anciennete: '3_a_5_ans', debutantFin: null, depuis: '3_a_5_ans', notees: 'import', seances: 5, duree: 90, sexe: 'homme', naissance: '1997-10-28',
       taille: 182, poids: 98, objectif: 'force', phase: 'seche', priorites: ['squat_barre'], temps: 'max', volume: null, isolations: null, supersets: null,
       materiel: 'salle_complete', plusPetitDisque: null, disquesAbsents: null, barreKg: null, barreTraction: null,

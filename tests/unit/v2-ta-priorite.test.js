@@ -235,6 +235,17 @@ describe('le branchement dans l’app (le vrai code d’app.js)', () => {
     expect(finie({}, null)).toEqual({ fin: '2026-04-01' });
     expect(finie({ bras: {} }, { r: 'tard' })).toEqual({ r: 'tard' });
   });
+  test('⚠️ DISCRIMINANT — une figure en cours, une traction : la séance s’ouvre avec ses reps, pour TOUTES les figures (le muscle-up n’a pas de repère chiffré)', () => {
+    require('../../v2/js/figure.js');
+    const M = window.THModele, F = window.THFigure, liens = M.LIENS_DE_FIGURES;
+    const seuils = Object.keys(liens).map((cle) => [cle, F.seuilDesTractions(cle, ['base:tractions:reps'])]);
+    expect(seuils.filter((s) => s[1] !== null)).toEqual([['muscle_up', 5], ['muscle_up_anneaux', 5], ['front_lever', 8], ['back_lever', 5], ['drapeau', 8]]);
+    seuils.forEach(([cle, seuil]) => {
+      const c = bac({ Figure: F, n: 1, figureEnCours: () => ({ cle, etapes: ['base:tractions:reps'] }) });
+      vm.runInContext([f('seuilDeLaFigureEnCours').trim().split('\n')[0], f('cheminDesTractions')].join('\n'), c);
+      expect([cle, vm.runInContext("cheminDesTractions('tractions', null, false)", c)]).toEqual([cle, seuil === null ? null : { vises: [1, 1] }]);
+    });
+  });
   test('le chemin des reps : les tractions seulement, jamais pour les protégés ni hors chemin', () => {
     const lire = (o, a) => { const c = bac(o); vm.runInContext(f('cheminDesTractions'), c); return vm.runInContext('cheminDesTractions(' + a + ')', c); };
     expect(lire({ enCours: {}, n: 4 }, '"tractions", null, false')).toEqual({ vises: [2, 2] });

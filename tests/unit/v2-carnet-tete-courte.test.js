@@ -74,6 +74,6 @@ describe('3 — la phrase des chauffes passe au « Pourquoi »', () => {
   test('le plan la porte (`pourquoi.chauffesPhrase`), l’écran ne la pose plus sur la ligne, la feuille l’ouvre', () => {
     expect(lire('plan.js')).toMatch(/if \(pourquoi && autour\.chauffes && autour\.chauffes\.phrase\) pourquoi\.chauffesPhrase = autour\.chauffes\.phrase;/);
     expect(lire('app.js')).toMatch(/x\.chauffes\.phrase && !\(x\.pourquoi && x\.pourquoi\.chauffesPhrase\) && x\.chauffes\.iSerie === iSerie/);
-    expect(lire('rendu.js')).toMatch(/if \(p\.chauffesPhrase\) cible\.appendChild\(el\('p', 'pq-p pq-chauffes-phrase', p\.chauffesPhrase\)\);/);
+    expect(lire('rendu.js')).toMatch(/groupe\('pq-sec-chauffe', 'La chauffe', \[\[p\.chauffesPhrase, 'pq-chauffes-phrase'\]/);
   });
 });

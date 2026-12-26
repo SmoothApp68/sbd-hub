@@ -1127,7 +1127,6 @@
       li.appendChild(el('span', 'exo-rec-quand', r.date ? jourDeLExo(r.date, vue.annee) : ''));
       carte.appendChild(li);
     }
-    if (!carte.childNodes.length) { cible.appendChild(el('p', 'vide', 'Aucune série de travail enregistrée.')); return; }
     // Rien à comparer (une seule séance, un exercice repris hier) : pas de ligne qui ne révélerait rien.
     var lignes = t ? (t.tableau || []).filter(function (l) { return l.valeurs[0]; }) : [];
     var compare = lignes.some(function (l) { return l.valeurs[1] || l.valeurs[2]; });
@@ -1137,7 +1136,7 @@
       rendreTableReps(d, vue);
       carte.appendChild(d);
     }
-    cible.appendChild(carte);
+    cible.appendChild(carte.childNodes.length ? carte : el('p', 'vide', 'Aucune série de travail enregistrée.'));
   }
   // « 22 déc. » cette année, « 4 nov. 2025 » avant.
   function jourDeLExo(iso, annee) {
@@ -2980,9 +2979,9 @@
     cible.appendChild(blocExercices(vue.exercices));
     var records = el('div', 'carte-lignes'), corps = el('div', 'carte-lignes');
     if (vue.records) records.appendChild(ligneRecords(vue.records));
+    cible.appendChild(records);
     // Les médailles arrivent après la première peinture ; l'écran redessiné entre-temps, cette carte n'y est plus.
     if (vue.medailles) vue.medailles(function (v) { if (v && records.parentNode === cible) records.appendChild(blocMedailles(v)); });
-    cible.appendChild(records);
     corps.appendChild(ligneVolume(vue.volume));
     corps.appendChild(lignePoids(vue.poids));
     cible.appendChild(corps);
@@ -7851,7 +7850,7 @@
   function texteFaitFrere(fait) {
     if (!fait) return 'Première fois ici';
     var d = new Date(fait.date);
-    var quand = M().jourMois(d, annee);
+    var quand = M().jourMois(d, new Date().getFullYear());
     var dite = texteDerniereFois(fait);
     return dite ? dite + ', le ' + quand : 'Dernière fois le ' + quand;
   }

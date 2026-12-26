@@ -42,8 +42,8 @@ async function monter(page, largeur, vue) {
 
 const VUE = {
   mois: { titre: 'Septembre', kg: 1265000, series: 400, records: 153 },
-  records: { dernier: { texte: 'Couché 130 kg × 4', nom: 'Couché', mesure: '130 kg × 4', date: '22 sept.' } },
-  volume: { quand: '19-25 oct.', zones: [{ libelle: 'Pectoraux', series: 12 }] },
+  records: { dernier: { texte: 'Couché 130 kg × 4', date: '22 sept.' } },
+  volume: { dit: '12 séries cette semaine' },
   poids: { resume: { poids: 96.8, date: '2026-10-20T10:00:00', variation: { valeur: -12.4, depuis: '2026-08-30T10:00:00' }, nb: 1115 } },
   exercices: { quand: '', lignes: [] }
 };
@@ -68,26 +68,15 @@ decrire([360, 390, 412])('Progression à %i px, données longues', (largeur) => 
     expect(r.debordeX).toBe(false);
   });
 
-  test('carte du poids : le poids et la variation sur une ligne de base, « depuis… » dessous, « Peser » dessous sans chevaucher', async () => {
+  test('ligne du poids : la ligne et « Peser » côte à côte, bien séparés, 44 px chacun, rien ne déborde', async () => {
     await monter(page, largeur, VUE);
     const r = await page.evaluate(() => {
-      const box = (s) => { const e = document.querySelector(s); const b = e.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
-      return { gros: box('.pesee-gros'), vari: box('.pesee-var'), depuis: box('.pesee-depuis'), peser: box('.bloc-peser'),
-        carte: box('.bloc-enveloppe'), posPeser: getComputedStyle(document.querySelector('.bloc-peser')).position,
-        texteDepuis: document.querySelector('.pesee-depuis').textContent, variation: document.querySelector('.pesee-var').textContent,
-        debordeX: document.documentElement.scrollWidth > window.innerWidth };
+      const box = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { left: b.left, right: b.right, largeur: b.width, hauteur: b.height }; };
+      return { ligne: box('.som-poids .ligne-mene'), peser: box('.som-peser'), carte: box('.som-poids'), debordeX: document.documentElement.scrollWidth > window.innerWidth };
     });
-    expect(r.posPeser).not.toBe('absolute');
-    expect(r.texteDepuis).toMatch(/^depuis le 30 août · 1\s?115 pesées$/);
-    expect(r.variation).toMatch(/12,4 kg$/);
-    // La variation est à droite du poids, sur la même ligne ; « depuis » est sous les deux ; « Peser » est sous « depuis ».
-    expect(r.vari.left).toBeGreaterThanOrEqual(r.gros.right);
-    expect(r.depuis.top).toBeGreaterThanOrEqual(Math.max(r.gros.bottom, r.vari.bottom) - 1);
-    expect(r.peser.top).toBeGreaterThanOrEqual(r.depuis.bottom);
-    // Rien ne dépasse de la carte, rien ne déborde de l'écran.
+    expect(r.peser.left - r.ligne.right).toBeGreaterThanOrEqual(16);
+    expect(Math.min(r.peser.hauteur, r.peser.largeur, r.ligne.hauteur)).toBeGreaterThanOrEqual(44);
     expect(r.peser.right).toBeLessThanOrEqual(r.carte.right);
-    expect(r.depuis.right).toBeLessThanOrEqual(r.carte.right);
-    expect(r.peser.bottom).toBeLessThanOrEqual(r.carte.bottom);
     expect(r.debordeX).toBe(false);
   });
 });

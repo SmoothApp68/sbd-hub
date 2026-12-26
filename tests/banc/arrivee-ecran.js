@@ -88,6 +88,8 @@ const verifier = (c, m, d) => { total++; console.log((c ? '   ✅ ' : '   ❌ ')
     verifier(!/Créer un compte/i.test(d), 'aucun compte à créer');
     await page.click('.arr-connexion'); await page.waitForTimeout(800);
     await b.attendre(/^CONNEXION On entre sur invitation/, 'la connexion non plus n’en propose pas');
+    await page.goto(base + '/', { waitUntil: 'load' });
+    await b.attendre(/Bientôt ouvert/, 'plus tard, par le lien général : elle ne compte plus');
   });
   await scenario('D — la base ne répond pas', { adresse: '/i/' + JETON, reponse: null }, async (b, page) => {
     await b.attendre(/n’a pas pu être lue[\s\S]*Réessayer/, 'elle propose de réessayer');

@@ -28526,6 +28526,11 @@
   // 26/12/2026 — UNE lecture (`invitationLue`), pour la page d'arrivée et pour l'écran d'entrée.
   var invitationLue = null;   // { jeton, etat: 'lecture' | 'valide' | 'morte' | 'panne', pseudo } : voir `THArrivee.vue`
   function invitationDeLEntree() { return invitationLue && invitationLue.jeton === invitationEnAttente() ? invitationLue : null; }
+  // Une invitation périmée se dit à qui ouvre SON lien ; à une autre adresse (un lien général touché plus tard), elle ne compte plus.
+  function invitationDeLArrivee() {
+    var i = invitationDeLEntree();
+    return i && i.etat === 'morte' && racine.location.pathname.indexOf('/i/') !== 0 ? null : i;
+  }
   function peutCreerUnCompte() { return Arrivee.peutCreer(!!(racine.THConfig && racine.THConfig.INSCRIPTION_OUVERTE), invitationDeLEntree()); }
   async function lireLInvitation(jeton) {
     var lue = invitationLue = { jeton: jeton, etat: 'lecture' };
@@ -28556,7 +28561,7 @@
   function montrerLArrivee(oui) { $('arrivee').hidden = !oui; $('entree').hidden = oui; }
   function dessinerLArrivee() {
     if (modeEntree !== 'arrivee' || ecranCourant !== 'connexion') return;
-    Arrivee.rendre($('arrivee'), Arrivee.vue(!!racine.THConfig.INSCRIPTION_OUVERTE, invitationDeLEntree()), {
+    Arrivee.rendre($('arrivee'), Arrivee.vue(!!racine.THConfig.INSCRIPTION_OUVERTE, invitationDeLArrivee()), {
       surConnexion: function () { allerA(Routeur.CONNEXION, {}); rendreEntree('connexion'); },
       surCreer: function () { allerA(Routeur.INSCRIPTION, {}); rendreEntree('inscription'); },
       surReessayer: function () { rendreArrivee(); }

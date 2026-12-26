@@ -153,7 +153,7 @@
 
   // ── LA COURBE ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
   // Plus lourd, plus haut ; à charge égale, plus de reps, plus haut. Ce n'est pas une mesure : un max estimé redescendrait à chaque charge ajoutée. `null` : la première fois, la phrase suffit.
-  var LARGEUR = 300, MARCHE_CHARGE = 30, MARCHE_REP = 15, MARCHE_MAX = 45, TETE = 54, PIED = 36;
+  var LARGEUR = 300, MARCHE_CHARGE = 30, MARCHE_REP = 15, MARCHE_MAX = 45, AU_DESSUS = 34, AVEC_LES_KILOS = 54, PIED = 36;
   function jourDuPoint(date, debut) {
     var a = Mo().jourLocal(date), b = Mo().jourLocal(debut);
     if (a === null || b === null) return '';
@@ -164,7 +164,7 @@
   function courbeDe(e) {
     var lu = e.lecture;
     if (!lu || !lu.jour || !lu.passe.length) return null;
-    var pts = lu.passe.map(function (p) { return { charge: p.charge, reps: p.reps, jour: jourDuPoint(p.date, e.debut), quoi: 'passe', approchee: false }; });
+    var pts = lu.passe.map(function (p) { return { charge: p.charge, reps: p.reps, jour: jourDuPoint(p.date, e.debut).replace(/^(\S{3})(?:di|edi|dredi|credi|anche)$/, '$1.'), entier: jourDuPoint(p.date, e.debut), quoi: 'passe', approchee: false }; });
     pts.push({ charge: lu.jour.charge, reps: lu.jour.vise, jour: 'Auj.', quoi: 'jour', approchee: lu.jour.approchee });
     var apres = ensuiteDe(e);
     if (apres) pts.push({ charge: apres.charge, reps: apres.vise, jour: 'Ensuite', quoi: 'ensuite', approchee: apres.approchee });
@@ -177,10 +177,11 @@
       p.x = LARGEUR / pts.length * (i + 0.5);
       p.repsDites = '×\u00a0' + p.reps;
     });
-    var haut = Math.max.apply(null, pts.map(function (p) { return p.h; })), bas = Math.min.apply(null, pts.map(function (p) { return p.h; }));
-    pts.forEach(function (p) { p.y = TETE + haut - p.h; });
-    return { largeur: LARGEUR, hauteur: TETE + haut - bas + PIED, points: pts,
-             dite: insec(pts.map(function (p) { return (p.quoi === 'jour' ? 'aujourd’hui' : p.quoi === 'ensuite' ? 'ensuite, si tu fais tes reps' : p.jour) + ' : ' + Mo().chargeFois(p.charge, p.reps, undefined, undefined, p.approchee); }).join(' ; ')) };
+    // La hauteur suit ce qui est écrit au-dessus du plus haut point : une ligne (les reps) ou deux (les kilos aussi).
+    var haut = Math.max.apply(null, pts.map(function (p) { return p.h + (p.dire ? AVEC_LES_KILOS : AU_DESSUS); })), bas = Math.min.apply(null, pts.map(function (p) { return p.h; }));
+    pts.forEach(function (p) { p.y = haut - p.h; });
+    return { largeur: LARGEUR, hauteur: haut - bas + PIED, points: pts,
+             dite: insec(pts.map(function (p) { return (p.quoi === 'jour' ? 'aujourd’hui' : p.quoi === 'ensuite' ? 'ensuite, si tu fais tes reps' : p.entier) + ' : ' + Mo().chargeFois(p.charge, p.reps, undefined, undefined, p.approchee); }).join(' ; ')) };
   }
 
   // ── LE DÉTAIL : au plus trois questions d'ordinaire, chacune seulement quand elle a un objet ─────────────────────────────────────────────────────

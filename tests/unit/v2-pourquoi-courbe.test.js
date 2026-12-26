@@ -112,6 +112,15 @@ describe('2 — les mots', () => {
   });
 });
 
+describe('la courbe tient dans sa place', () => {
+  test('rien ne sort de l’image, un jour de la semaine s’abrège à l’écran et se dit en entier au lecteur d’écran', () => {
+    const { f } = jouer([seance('a', jour(6), [[60, 9], [60, 9], [60, 9]]), seance('b', jour(3), [[60, 10], [60, 10], [60, 10]])]);
+    expect(f.courbe.points.slice(0, 2).map((p) => p.jour)).toEqual(['Sam.', 'Mar.']);
+    expect(f.courbe.dite).toMatch(/^Samedi.*Mardi/);
+    f.courbe.points.forEach((p) => { expect(p.y - (p.dire ? 46 : 28)).toBeGreaterThanOrEqual(0); expect(p.y).toBeLessThan(f.courbe.hauteur - 20); });
+  });
+});
+
 describe('3 — l’écran', () => {
   const rendre = (vue) => R.rendreFeuillePourquoi(document.createElement('div'), Object.assign({ nom: 'Squat', pourquoi: jouer(MONTE()).f, surProfil: () => {} }, vue || {}));
   test('la question, la raison, la courbe, la suite ; le détail fermé, les études fermées dedans', () => {

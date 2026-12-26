@@ -1,6 +1,6 @@
-Complète : 2026-12-26-mon-sport-principal.md
+# Le renfort quand la personne garde ses séances (26/12/2026)
 
-# Le renfort quand la personne garde ses séances
+Complète : 2026-12-26-mon-sport-principal.md, MOTEUR-PROGRESSION-V2.md.
 
 Remplace, dans « Le renfort », la ligne « Dans ses séances : la place vient des petits exercices partis ». Constat : sur 300 programmes construits, 164 n'avaient pas un geste du sport et 162 ne l'avaient toujours pas après l'allègement, faute de place libre.
 

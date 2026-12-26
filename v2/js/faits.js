@@ -3339,12 +3339,12 @@
       return sortie;
     }
     // 202 (MOTEUR §9.32) — D'OÙ VIENT CE MAX : la série (charge, reps, jour) dont `maxDuMomentAvantLeTest` tire son nombre. Au-delà de 5 reps, le calcul
-    // est moins fiable et le défaut de la semaine de mesure devient « Série au max ». `null` : aucun max.
+    // est moins fiable et le défaut de la semaine de mesure devient « Série au max ». `null` : aucun max, ou un max borné par une charge ratée (aucune série ne le donne).
     function seriesDuMaxDuMoment(c, slugs, debut) {
       var sortie = {};
       (slugs || []).forEach(function (slug) {
         var u = forceDuMomentAvantLeTest(c, slug, debut);
-        sortie[slug] = u ? { charge: u.charge, reps: u.reps, date: Moteur.jourCivil(new Date(u.date)) } : null;
+        sortie[slug] = u && u.serie ? { charge: u.serie.charge, reps: u.serie.reps, date: Moteur.jourCivil(new Date(u.serie.date)) } : null;
       });
       return sortie;
     }

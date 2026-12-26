@@ -174,7 +174,7 @@ describe('3. le plan — le cas réel du squat', () => {
   });
 
   test('sans aucune série estimable : la tête seule', () => {
-    const { p, e } = plan([{ jour: '2026-04-18', series: [[SQ, 100, 1]] }], [SQ]);
+    const { p, e } = plan([{ jour: '2026-04-18', series: [[SQ, 100, 12]] }], [SQ]);
     const t = p.exercices[0].semaineDeTest;
     expect(t.pasDEssai.raison).toBe('sans_max');
     expect(sp(t.pasDEssai.phrase)).toBe('Squat : pas d’essai cette semaine.');
@@ -207,7 +207,7 @@ describe('3. le plan — le cas réel du squat', () => {
     const c = corpus(histoire);
     const f = faitsDe(c, [SQ]);
     expect(f.reprises[SQ]).toBe('longue');
-    expect(f.maxEstimes[SQ]).toBeCloseTo(116.7, 1);                                     // la mesure n'entre pas dans le max d'avant la semaine
+    expect(f.maxEstimes[SQ]).toBe(120);                                                 // l'essai réussi de 120 kg est la meilleure preuve (26/12/2026)
     const e = entrees(seance([SQ]), Object.assign({ mesures: {} }, f));
     const p = T.planDeSeance(e);
     expect(p.exercices[0].semaineDeTest.pasDEssai.raison).toBe('reprise_longue');

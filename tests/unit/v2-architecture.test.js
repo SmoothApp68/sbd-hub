@@ -1257,7 +1257,7 @@ const NOTIONS = [
     raison: 'MOTEUR §9.23 et ECRAN §7 quater.3 (H3, #371) : le tableau des records, le record de charge et la ' +
       'table par reps d’une page lisent le même périmètre — une page n’en montre jamais deux.' },
   { notion: 'l’éligibilité d’une série au max estimé (l’exercice, la série, les reps : plancher à 1 ou 2 reps, projection de 3 à 10)', pr: 'correctif 15/11/2026',
-    module: 'modele.js', fonction: 'eligibilite1RM', lecteurs: ['faits.js', 'parcours.js'],
+    module: 'modele.js', fonction: 'eligibilite1RM', lecteurs: ['faits.js', 'parcours.js', 'moteur.js'],
     par: ['recordsDeLExercice'],
     parAilleurs: { 'faits.js': ['pointsDeLExercice'] },
     interditAilleurs: {
@@ -2405,16 +2405,16 @@ const NOTIONS = [
     module: 'faits.js', fonction: 'questionDuRecord', lecteurs: ['app.js'],
     raison: 'ECRAN-SAISIE (185, cas 5) : le journal des records est immuable ; une hausse confirmée de plus de 20 % demande ' +
       'un mot de plus avant d’y entrer. La règle vit avec la vraisemblance, l’écran n’en lit que la question.' },
-  { notion: 'le max qui règle la semaine de mesure (la force du moment, figée avant le premier jour)', pr: 'force du moment, 26/12/2026',
+  { notion: 'le max qui règle la semaine de mesure (la force du moment, figée avant le premier jour)', pr: 'correctif 26/12/2026',
     module: 'faits.js', fonction: 'maxDuMomentAvantLeTest', lecteurs: ['app.js'],
     parAilleurs: { 'app.js': ['semaineDeTestDesEntrees', 'barresTestablesLe', 'poserLesParisDeTest', 'ouvrirSemaineDeTest'] },
     raison: 'delta 2026-12-26-mesure-force-du-moment : la montée, les essais, la série de mesure et le pari partent de la force du moment, jamais ' +
       'du meilleur calcul de toute la vie. Il se fige AVANT la semaine (sinon un essai déplacerait le suivant). Un fait, l’écran ne calcule rien.' },
-  { notion: 'la série d’où vient le max qui règle la semaine de mesure (ses reps : le défaut prudent au-delà de 5)', pr: 'force du moment, 26/12/2026',
+  { notion: 'la série d’où vient le max qui règle la semaine de mesure (ses reps : le défaut prudent au-delà de 5)', pr: 'correctif 26/12/2026',
     module: 'faits.js', fonction: 'seriesDuMaxDuMoment', lecteurs: ['app.js'],
     raison: '202 (MOTEUR §9.32) : les reps remontent avec le nombre ; le plan et la feuille « Semaine de mesure » du Profil les ' +
       'donnent à la MÊME règle (`Moteur.testModeParDefaut`). Un fait, jamais une règle dans l’écran.' },
-  { notion: 'la force du moment (six semaines finissant à la dernière séance ; une série de 1 ou 2 reps passe devant le calcul ; un raté borne)', pr: 'force du moment, 26/12/2026',
+  { notion: 'la force du moment (six semaines finissant à la dernière séance ; la meilleure preuve ; une limite borne ce qui la précède)', pr: 'correctif 26/12/2026',
     module: 'moteur.js', fonction: 'forceDuMoment', lecteurs: ['faits.js'],
     raison: 'delta 2026-12-26-mesure-force-du-moment : une règle, une fonction. `Modele.recordsDeLExercice(...).unRM` reste le record de toute la vie.' },
   { notion: 'le max mesuré par une semaine de mesure (prioritaire 90 jours sur l’estimation)', pr: '193-U4',

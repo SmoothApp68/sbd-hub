@@ -26,6 +26,7 @@ const vie = (...s) => s.map(([n, ...l]) => ({ debut: jour(n), series: l.map(([c,
 const force = (v, exo) => M.forceDuMoment(v, new Date(2026, 10, 16), exo === undefined ? EXO : exo);
 const kg = (v) => { const f = force(v); return f && Math.round(f.valeur * 10) / 10; };
 const essai1 = (v) => M.testEssai(force(v).valeur, [], { famille: 'souleve', cran: 2.5 }).charge;
+const ESSAI = { type_serie: 'test' };
 
 describe('la fenêtre : les six semaines qui finissent à la dernière séance de l’exercice', () => {
   test('⚠️ DISCRIMINANT : 180 × 5 il y a trois ans, 130 × 5 maintenant : 151,7 et un premier essai à 140, plus 192,5', () => {
@@ -33,56 +34,64 @@ describe('la fenêtre : les six semaines qui finissent à la dernière séance d
     expect(kg(v)).toBe(151.7);
     expect(essai1(v)).toBe(140);
   });
-  test('42 jours avant la dernière séance comptent, 43 non', () => {
-    expect(force(vie([48, [150, 5]], [6, [130, 5]]))).toMatchObject({ charge: 150 });
-    expect(force(vie([49, [150, 5]], [6, [130, 5]]))).toMatchObject({ charge: 130 });
+  test('42 jours CIVILS avant la dernière séance comptent (le changement d’heure entre les deux compris), 43 non', () => {
+    expect(kg(vie([48, [150, 5]], [6, [130, 5]]))).toBe(175);
+    expect(kg(vie([49, [150, 5]], [6, [130, 5]]))).toBe(151.7);
   });
   test('un retour de pause ne lit que le retour ; la fenêtre suit la dernière séance, pas aujourd’hui', () => {
-    expect(force(vie([70, [180, 5]], [10, [120, 5]], [3, [125, 5]]))).toMatchObject({ charge: 125 });
-    expect(force(vie([60, [140, 5]]))).toMatchObject({ charge: 140, reps: 5 });
+    expect(force(vie([70, [180, 5]], [10, [120, 5]], [3, [125, 5]])).serie).toMatchObject({ charge: 125 });
+    expect(force(vie([60, [140, 5]])).serie).toMatchObject({ charge: 140, reps: 5 });
   });
-  test('une séance le premier jour de la semaine ou après ne compte pas', () => {
-    expect(force(vie([-1, [200, 5]], [5, [130, 5]]))).toMatchObject({ charge: 130 });
+  test('une séance qui n’a qu’un échauffement ne déplace pas la fenêtre', () => {
+    expect(kg(vie([43, [150, 5]], [0.5, [60, 5, null, { type_serie: 'echauffement' }]]))).toBe(175);
+  });
+  test('une séance le premier jour de la semaine ou après ne compte pas ; l’ordre des séances reçues ne change rien', () => {
+    expect(force(vie([-1, [200, 5]], [5, [130, 5]])).serie).toMatchObject({ charge: 130 });
     expect(force(vie([-1, [200, 5]]))).toBeNull();
+    const v = vie([30, [165, 6]], [2, [172.5, 1, 'reste_0']]);
+    expect(kg(v.slice().reverse())).toBe(kg(v));
   });
 });
 
-describe('une série de 1 ou 2 reps passe devant le calcul, lue à sa réserve', () => {
+describe('la meilleure preuve de la fenêtre', () => {
+  test('une série légère de 1 ou 2 reps (vitesse, montée, décharge) n’efface pas le travail lourd', () => {
+    expect(kg(vie([9, [140, 5]], [2, [100, 2, 'reste_2']]))).toBe(163.3);
+    expect(kg(vie([20, [140, 5]], [2, [60, 1, 'reste_1']]))).toBe(163.3);
+    expect(kg(vie([20, [130, 5]], [3, [120, 1]]))).toBe(151.7);
+  });
+  test('un single au-dessus du calcul compte ; sans effort noté ou à « 3 ou + », pour ce qui a été fait, rien de plus', () => {
+    expect(kg(vie([20, [100, 5]], [3, [125, 1]]))).toBe(125);
+    expect(kg(vie([20, [100, 5]], [3, [125, 1, 'reste_3_plus']]))).toBe(125);
+    expect(kg(vie([20, [100, 5]], [3, [125, 1, 'reste_2']]))).toBeGreaterThan(130);
+  });
+  test('un essai réussi rend sa charge, et la mesure d’après ne gonfle pas toute seule', () => {
+    expect(kg(vie([20, [120, 5]], [3, [145, 1, null, ESSAI]]))).toBe(145);
+  });
+});
+
+describe('une limite borne ce qui la précède', () => {
   test('⚠️ DISCRIMINANT : 165 × 6, puis 172,5 × 1 à fond : 172,5 et un premier essai à 157,5, plus 182,5', () => {
     const v = vie([30, [165, 6]], [2, [172.5, 1, 'reste_0']]);
     expect(kg(v)).toBe(172.5);
     expect(essai1(v)).toBe(157.5);
+    expect(force(v).serie).toMatchObject({ charge: 172.5, reps: 1 });
   });
-  test('avec 2 en réserve, le max est au-dessus de la charge ; « 3 ou + » ne dit rien', () => {
-    expect(kg(vie([20, [100, 5]], [3, [105, 1, 'reste_2']]))).toBeGreaterThan(110);
-    expect(force(vie([20, [100, 5]], [3, [105, 1, 'reste_3_plus']]))).toMatchObject({ reps: 5 });
+  test('100 × 5, puis 112,5 raté, en travail ou en essai : jamais au-dessus de 112,5, et aucune série ne « donne » ce max', () => {
+    [null, ESSAI].forEach((t) => {
+      const f = force(vie([20, [100, 5]], [3, [112.5, 0, null, t]]));
+      expect(f).toEqual({ valeur: 112.5, serie: null });
+    });
   });
-  test('sans effort noté : la plus lourde de la fenêtre compte, avec 1 en réserve ; une montée plus légère, non', () => {
-    const f = force(vie([20, [100, 5]], [3, [105, 1]]));
-    expect(f).toMatchObject({ charge: 105, reps: 1 });
-    expect(f.valeur).toBeGreaterThan(105);
-    expect(f.valeur).toBeLessThan(100 * (1 + 5 / 30));
-    expect(force(vie([20, [130, 5]], [3, [120, 1]]))).toMatchObject({ charge: 130, reps: 5 });
-  });
-  test('elle ne tient plus quand une série du même jour ou d’après fait mieux à cette charge', () => {
-    expect(force(vie([20, [100, 1, 'reste_0']], [3, [100, 5]]))).toMatchObject({ reps: 5 });
-    expect(force(vie([3, [100, 1, 'reste_0'], [105, 4]]))).toMatchObject({ charge: 105, reps: 4 });
-    expect(force(vie([20, [100, 5]], [3, [100, 1, 'reste_0']]))).toMatchObject({ reps: 1 });
-  });
-  test('deux séries lourdes : la plus récente ; le même jour, la plus haute', () => {
-    expect(force(vie([20, [150, 1, 'reste_0']], [3, [140, 1, 'reste_0']]))).toMatchObject({ charge: 140 });
-    expect(force(vie([3, [140, 1, 'reste_0'], [145, 1, 'reste_0']]))).toMatchObject({ charge: 145 });
-  });
-});
-
-describe('une charge ratée borne le max', () => {
-  test('100 × 5, puis 112,5 raté : jamais au-dessus de 112,5', () => {
-    expect(kg(vie([20, [100, 5]], [3, [112.5, 0]]))).toBe(112.5);
-  });
-  test('un raté à une charge déjà tenue (fatigue, jour sans) ne borne rien', () => {
+  test('un raté ou une série à fond à une charge déjà tenue (fatigue, jour sans) ne borne rien', () => {
     expect(kg(vie([20, [100, 5]], [3, [100, 0]]))).toBe(116.7);
     expect(kg(vie([20, [100, 5]], [3, [60, 0]]))).toBe(116.7);
+    expect(kg(vie([20, [100, 5]], [3, [100, 1, 'reste_0']]))).toBe(116.7);
+    expect(kg(vie([3, [100, 1, 'reste_0'], [105, 4]]))).toBe(119);
   });
+  test('une série faite APRÈS la limite compte pour elle-même', () => {
+    expect(kg(vie([40, [100, 5]], [35, [112.5, 0]], [2, [110, 5]]))).toBe(128.3);
+  });
+  test('un raté seul ne donne pas de max', () => { expect(force(vie([3, [100, 0]]))).toBeNull(); });
 });
 
 describe('sans rien de récent, pas d’essai', () => {

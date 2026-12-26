@@ -184,6 +184,8 @@
     return { lignes: lignes, nonLues: lignes.filter(function (l) { return l.nonLu; }).length };
   }
   // L'invitation à jeton : « https://…/i/<jeton> ».
+  // Le lien général : l'adresse de l'app, pour une story ou un message à tout le monde. Il n'invite personne.
+  function lienGeneral(origine) { return String(origine || '').replace(/\/+$/, ''); }
   function lienDeLInvitation(origine, jeton) {
     return String(origine || '').replace(/\/+$/, '') + '/i/' + encodeURIComponent(String(jeton || ''));
   }
@@ -1235,7 +1237,7 @@
     decalageValide: decalageValide,
     decalageDepuis: decalageDepuis,
     poidsFloute: poidsFloute,
-    GENRES_D_ACTIVITE: GENRES_D_ACTIVITE, phraseDActivite: phraseDActivite, lignesDActivite: lignesDActivite, lienDeLInvitation: lienDeLInvitation,
+    GENRES_D_ACTIVITE: GENRES_D_ACTIVITE, phraseDActivite: phraseDActivite, lignesDActivite: lignesDActivite, lienGeneral: lienGeneral, lienDeLInvitation: lienDeLInvitation,
     aLaBarre: aLaBarre,
     meilleuresCharges: meilleuresCharges,
     scoresAPublier: scoresAPublier,

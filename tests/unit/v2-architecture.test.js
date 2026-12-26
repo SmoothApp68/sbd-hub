@@ -4073,7 +4073,7 @@ const REGISTRE_ECRITURES = [
   { fn: 'publierPoidsFlou', chemin: 'liste-blanche', appelants: ['app.js:publierScoresForce'], raison: RAISON_PUBLICATION + ' (mon poids rond, 10 kg près, jamais le vrai ; v2_165)' },
   { fn: 'socialActiviteVue', chemin: 'liste-blanche', appelants: ['app.js:vueActivite'],
     raison: '« Tout lu » pose la date de lecture de l’Activité côté serveur (le point non lu se lit sur tous mes appareils) ; sans réseau, rien n’est marqué (v2_165)' },
-  { fn: 'invitationCreer', chemin: 'liste-blanche', appelants: ['app.js:inviterUnAmi'],
+  { fn: 'invitationCreer', chemin: 'liste-blanche', appelants: ['app.js:inviterUnAmi', 'app.js:liensDuPartage'],
     raison: 'un lien d’invitation exige le serveur (jeton unique, 7 jours, plafonds en attente et par jour) ; rien n’est gardé localement (v2_165)' },
   { fn: 'invitationRevoquer', chemin: 'liste-blanche', appelants: ['app.js:annulerLeDernierLien'],
     raison: 'annuler un lien exige le serveur : il doit cesser de servir tout de suite (v2_165)' },

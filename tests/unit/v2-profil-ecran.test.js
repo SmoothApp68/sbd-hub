@@ -537,7 +537,7 @@ describe('l’écran d’entrée : un écran, deux modes', () => {
   }
 
   test('en connexion : la phrase d’accueil, pas de pseudo, « mot de passe oublié »', () => {
-    const v = monter(); v.mode = 'connexion';
+    const v = monter(); v.mode = 'connexion'; v.creer = true;   // 26/12/2026 : « Créer un compte » quand on peut en créer un
     R().rendreEntree(v);
     expect(v.phrase.textContent).toBe('Le coach qui s’explique.');
     expect(v.pseudo.hidden).toBe(true);
@@ -545,6 +545,8 @@ describe('l’écran d’entrée : un écran, deux modes', () => {
     expect(v.bouton.textContent).toBe('Se connecter');
     expect(v.basculeAvant.textContent).toBe('Pas encore de compte ? ');
     expect(v.bascule.textContent).toBe('Créer un compte');
+    v.creer = false; R().rendreEntree(v);
+    expect(v.bascule.textContent).toBe('On entre sur invitation');
     expect(v.champEmail.autocomplete).toBe('username');
     expect(v.champMdp.autocomplete).toBe('current-password');
   });

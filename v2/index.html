@@ -16,6 +16,17 @@
   form-action 'none';
   object-src 'none'">
 <title>Trainbase</title>
+<!-- 26/12/2026 — l'aperçu du lien dans une messagerie. L'image et l'adresse y sont ABSOLUES : les messageries ne suivent pas un chemin. -->
+<meta name="description" content="Ton carnet de musculation, avec un coach qui s’explique.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Trainbase">
+<meta property="og:title" content="Trainbase">
+<meta property="og:description" content="Ton carnet de musculation, avec un coach qui s’explique.">
+<meta property="og:image" content="https://trainbase.dev/arrivee/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Trainbase, le coach qui s’explique">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <!-- 134 (I-15, I-16, I-19, audit iPhone) — l'écran d'accueil de l'iPhone : une icône OPAQUE sur le fond de l'app
@@ -38,7 +49,9 @@
        la soumission (ECRAN-PROFIL-V1 §3). Le jalon « v2 · socle » a disparu :
        c'était le premier mot que lisait un bêta-testeur, et il ne lui disait rien. -->
   <section id="vue-connexion" hidden>
-    <div class="entree">
+    <!-- 26/12/2026 — la page d'arrivée (`arrivee.js`), à la place du formulaire. -->
+    <div id="arrivee" class="arrivee" hidden></div>
+    <div id="entree" class="entree">
       <div class="entree-logo">
         <div class="entree-marque">Train<b>base</b></div>
         <div id="entree-phrase" class="entree-phrase"></div>
@@ -718,6 +731,7 @@
 <script defer src="/js/assistant.js"></script>
 <script defer src="/js/parler.js"></script>
 <script defer src="/js/aide.js"></script>
+<script defer src="/js/arrivee.js"></script>
 <script defer src="/js/reco.js"></script>
 <script defer src="/js/notes-ia.js"></script>
 <script defer src="/js/deraille.js"></script>

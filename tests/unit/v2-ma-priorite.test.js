@@ -88,6 +88,10 @@ describe('la recherche', () => {
     expect(z(['ischio_jambiers', 'bas_du_dos'])).toBe('fessiers_ischios');
   });
   test('un sport se range à part ; rien trouvé se dit', () => {
+    // Une variante sans échelle mène à sa figure, jamais au dos.
+    const variantes = [['muscle_up_leste', 'Muscle-Up Lesté'], ['tirages_front_lever_groupe', 'Tirages Front Lever Groupé']].map(([slug, nom]) => ({ slug, nom, echelle: null, mouvement: null, muscles_primaires: ['grand_dorsal'], muscles_secondaires: [] }));
+    const mene = (texte) => M.vueDe(etat(null, { texte }), f({ figures: ['muscle_up', 'front_lever'], exercices: variantes })).resultats.autres.map((l) => l.cle);
+    expect([mene('muscle-up lesté'), mene('tirages front lever')]).toEqual([['muscle_up'], ['front_lever']]);
     expect(chercher('course à pied').sport).toBe(true);
     expect(net(chercher('zzzz').vide)).toBe('Je ne trouve pas. Essaie un muscle ou un exercice.');
     expect(net(M.vueDe(etat(null, { texte: 'zzzz' }), f({ figures: ['muscle_up'] })).resultats.vide)).toBe('Je ne trouve pas. Essaie un muscle, un exercice ou une figure.');

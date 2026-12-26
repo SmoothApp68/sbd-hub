@@ -89,7 +89,7 @@ describe('une feuille ne jette pas une saisie en silence', () => {
     const v = document.getElementById('v');
     const ctx = { Rendu, Array, ajouterGarde() {}, retirerGarde() {} };
     vm.createContext(ctx);
-    vm.runInContext('var voileOuvert = null, apresVoile = null, cranDuVoile = null, gardeOverlay = null, voileFerme = 0, DELAI_NOUVEAU_TOUCHER_MS = 400; function attendreUnNouveauToucher() {}' +
+    vm.runInContext('var voileOuvert = null, apresVoile = null, cranDuVoile = null, gardeOverlay = null; function attendreUnNouveauToucher() {}' +
       APP.match(/ {2}var saisieDuVoile = [^\n]*\n/)[0] +
       ['poserCran', 'reculerDansLeVoile', 'oublierLaSaisieDuVoile', 'noterLaSaisieDuVoile', 'retenirLaSaisie', 'ouvrirVoile', 'fermerVoile'].map(extraire).join('\n'), ctx);
     ctx.ouvrirVoile(v);

@@ -361,9 +361,9 @@ describe('les séances qui sortent de l’ordinaire (relecture du 25/12)', () =>
     const f = app.slice(i, app.indexOf('\n  }\n', i) + 5), vm = require('vm');
     const jouer = (cedees, prio, liste) => {
       let vue, ecrit;
-      const ctx = { seance: null, routines: [], Priorite: P, voileOuvert: null, profil: { priorites: prio }, Modele: window.THModele, $: () => null, fermerVoile() {}, ouvrirVoile() {}, jourDuJour: () => '2026-12-25',
+      const ctx = { seance: null, routines: [], Priorite: P, voileOuvert: null, profil: { priorites: prio }, Modele: window.THModele, $: () => null, fermerVoile() {}, ouvrirVoile() {}, montrerLaFeuille() {}, jourDuJour: () => '2026-12-25',
         Routines: { enService: (r) => r }, Profil: { choixDe: (p) => p.priorites, champsDuChoix: (l) => ({ priorites: l }), PRIORITES_MAX: 2, libelleDePriorite: (c) => c }, prioriteEnCours: () => ({ ops: [], cedees }), musclesEnCours: () => ({}), aDesSeries: () => false, MaPriorite: require('../../v2/js/ma-priorite.js'), musclesQuiChangent: () => ({}), phraseDesManques: () => '',
-        JournalSeances: J, poserLesMuscles: (r, cartes) => ({ routines: r, cartes, manques: [] }), reponsesDesCartes: () => ({}),
+        JournalSeances: J, poserLesMuscles: (r, cartes) => ({ routines: r, cartes, servis: [], manques: [] }), reponsesDesCartes: () => ({}),
         lignesDesSeances: () => [], ecrituresDe: () => [], Rendu: { rendreFeuilleDePriorite: (_, v) => { vue = v; } }, ecrireLaPriorite: (c) => { ecrit = c; } };
       vm.runInNewContext(joints + f + ';ouvrirLArretDeLaPriorite(' + JSON.stringify(liste) + ')', ctx);
       vue.surOui();
@@ -468,7 +468,7 @@ describe('un muscle en priorité, dans les séances de la personne', () => {
     const f2 = (n) => { const i = app.indexOf('\n  function ' + n + '('); const ligne = app.slice(i, app.indexOf('\n', i + 1)); return / }$/.test(ligne) ? ligne : app.slice(i, app.indexOf('\n  }\n', i) + 5); };
     const bac = (cartes, priorites, chemin, plus) => {
       const m = changer(semaine(), {}, { ajouter: ['bras'] });
-      const c = { Priorite: P, JournalSeances: J, Routines: R, Modele: window.THModele, MaPriorite: require('../../v2/js/ma-priorite.js'), racine: { THCibles: require('../../v2/js/construction-par-cibles.js') }, Moteur, Profil: window.THProfil, seance: null, voileOuvert: null, routines: cartes.bras ? m.routines : semaine(), $: () => null, fermerVoile() {}, ouvrirVoile() {},
+      const c = { Priorite: P, JournalSeances: J, Routines: R, Modele: window.THModele, MaPriorite: require('../../v2/js/ma-priorite.js'), racine: { THCibles: require('../../v2/js/construction-par-cibles.js') }, Moteur, Profil: window.THProfil, seance: null, voileOuvert: null, routines: cartes.bras ? m.routines : semaine(), $: () => null, fermerVoile() {}, ouvrirVoile() {}, montrerLaFeuille() {},
         profil: { priorites, cartes_semaine: { ta_priorite_muscles: cartes.bras ? Object.assign({}, cartes, { bras: m.etat.bras }) : cartes } }, jourDuJour: () => '2026-12-26', entreeDuProgramme: () => entree(plus),
         faitsDeLaPriorite: () => faits(), prioriteEnCours: () => chemin || null, dureeEnMinutesDe: () => 30, lignesDesSeances: (s) => s, ecrituresDe: (s) => s.map((x) => ({ rt: { nom: x.routine_id, exercices: [] }, voulues: x.voulues })),
         Rendu: { rendreFeuilleDePriorite: (_, v) => { c.vue = v; } }, ecrireLaPriorite: (champs, t, texte, cartes) => { c.ecrit = { champs, muscles: cartes.ta_priorite_muscles, texte }; } };

@@ -615,6 +615,7 @@
     prochainEssai: prochainEssai, essaiOuvert: essaiOuvert, essaiRate: essaiRate, descentes: descentes, faitDesDescentes: faitDesDescentes, joursDuChemin: joursDuChemin,
     pointDesTractions: pointDesTractions, pointDuMuscle: pointDuMuscle, pointDeLaBarre: pointDeLaBarre, phraseDeLaBarre: phraseDeLaBarre, repsLourdes: repsLourdes, enAttente: enAttente, sansAttente: sansAttente, faitDeLAttente: faitDeLAttente, continuer: continuer, essaiDeLaSeance: essaiDeLaSeance, carteDeLEssai: carteDeLEssai, avecLEssai: avecLEssai,
     musclesEnCours: musclesEnCours, musclesSansEffet: musclesSansEffet, fois: fois, seriesDuMuscle: seriesDuMuscle, phraseDesManques: phraseDesManques, comparer: comparer, reponse: reponse, enCours: enCours, sansLesSeances: sansLesSeances, suivi: suivi,
+    ligneNeuve: ligneNeuve,
     faitDeLaCarte: faitDeLaCarte, phraseDuTemps: phraseDuTemps, ligneDuProgramme: ligneDuProgramme, etapes: etapes
   };
   racine.THPriorite = api;

@@ -77,6 +77,15 @@ describe('le même journal que les muscles et les barres', () => {
       expect(signature(m.routines)).toEqual(signature(semaine()));
     })));
   });
+  test('⚠️ DISCRIMINANT — rien ne change, et la figure est suivie quand même ; l’arrêter ne change rien non plus', () => {
+    const f1 = { ajouter: ['front_lever'] }, un = P.muscles(semaine(), {}, f1, faits({ n: 3 })), deja = P.muscles(un.routines, {}, f1, faits({ n: 3 }));
+    expect([deja.servis, deja.manques, signature(deja.routines)]).toEqual([['front_lever'], [], signature(un.routines)]);
+    expect(Object.keys(P.musclesEnCours(deja.cartes, deja.routines))).toEqual(['front_lever']);
+    // Un programme refait l'arrête, comme les autres priorités.
+    expect(P.musclesEnCours(deja.cartes, [])).toEqual({});
+    const fin = P.muscles(deja.routines, deja.cartes, { retirer: ['front_lever'] }, faits({ n: 3 }));
+    expect([signature(fin.routines), fin.cartes.ta_priorite_muscles]).toEqual([signature(un.routines), {}]);
+  });
 });
 
 describe('passer à la suite', () => {

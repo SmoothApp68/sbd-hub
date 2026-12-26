@@ -2842,6 +2842,26 @@
     }
     return f;
   }
+  // L'exercice que la carte propose : son image, ce qui change, et « Voir le geste ». Tout le cadre se touche. `g` : `{ exo, sexe, image, texte, surVoir }`.
+  function cadreDuGeste(g) {
+    var b = el('button', 'coach-geste'), cadre = el('span', 'coach-geste-image'), t = el('span', 'coach-geste-texte', g.texte);
+    b.type = 'button';
+    b.setAttribute('data-geste', g.exo.slug);
+    var dessin = function () { vider(cadre); if (racine.THSilhouettes) cadre.appendChild(petitDessin(g.exo, g.sexe)); };
+    if (g.image) {
+      var i = el('img');
+      i.alt = '';
+      i.decoding = 'async';
+      i.addEventListener('error', dessin);
+      i.src = g.image;
+      cadre.appendChild(i);
+    } else dessin();
+    t.appendChild(el('u', null, 'Voir le geste'));
+    b.appendChild(cadre);
+    b.appendChild(t);
+    b.addEventListener('click', g.surVoir);
+    return b;
+  }
   function rendreCoachDeLAccueil(cible, vue) {
     if (!cible) return cible;
     vider(cible);
@@ -2898,10 +2918,12 @@
       nt.appendChild(el('p', 'reco-raison', a.note));
       carte.appendChild(nt);
     }
+    if (a.geste) carte.appendChild(cadreDuGeste(a.geste));
     if (a.precision) carte.appendChild(el('p', 'pc-note', a.precision));   // 26/12/2026 — ce que le choix change, sans cadre : une phrase, pas une reco
-    var actions = el('div', 'eq-actions');
+    // `c.neutres` (26/12/2026) : des réponses à une question, une par ligne, aucune mise en avant.
+    var actions = el('div', c.neutres === true ? 'eq-actions coach-liste' : 'eq-actions');
     (c.propositions || []).forEach(function (p, i) {
-      var bt = el('button', i === 0 || c.egales === true ? 'oui' : 'discret', p.court || p.libelle);
+      var bt = el('button', c.neutres === true ? 'coach-choix' : i === 0 || c.egales === true ? 'oui' : 'discret', p.court || p.libelle);
       bt.type = 'button';
       bt.setAttribute('data-proposition', p.type);
       bt.addEventListener('click', function () { v.surProposition(c, p); });
@@ -4877,6 +4899,14 @@
         var ls = el('div', 'consigne-dit securite', secu.texte);
         ls.title = secu.source;
         entree.appendChild(ls);
+      }
+      // 26/12/2026 — « Essai : semaine 2 sur 6 », sur l'exercice essayé à la place d'un autre : la toucher dit d'où il vient.
+      var essaiP = !vue.programme && vue.essaiDePlace ? vue.essaiDePlace(x._iExo) : null;
+      if (essaiP) {
+        var le = el('button', 'essai-place', essaiP.texte);
+        le.type = 'button';
+        le.addEventListener('click', essaiP.surOuvrir);
+        entree.appendChild(le);
       }
       var lib = constat ? null : (!vue.programme && vue.libelles ? vue.libelles(x.slug, x._iExo) : null);
       if (lib) {
@@ -10300,6 +10330,18 @@
     return cible;
   }
 
+  // « Essai : semaine 2 sur 6 » : d'où vient l'exercice, et le rendre. `vue` : `{ titre, lignes, remettre, surRemettre, surFermer }`.
+  function rendreFeuilleDeLEssai(cible, vue) {
+    vider(cible);
+    teteFeuille(cible, vue.titre, vue.sujet);
+    vue.lignes.forEach(function (t) { cible.appendChild(el('p', 'essai-dit', t)); });
+    var b = el('button', 'discret bloc-large essai-remettre', vue.remettre);
+    b.type = 'button';
+    b.addEventListener('click', vue.surRemettre);
+    cible.appendChild(b);
+    return cible;
+  }
+
   // La page : `vue` = { titre, parties: [{ titre, etapes: [{ titre, sous, etat }], faits: [{ libelle, avant, valeur }] }], surChanger }. Une partie par priorité.
   function rendrePriorite(cible, vue) {
     vider(cible);
@@ -11803,10 +11845,12 @@
     }
     if (vue.comment) rendreCommentExo(d, { comment: vue.comment });
     cible.appendChild(d);
-    var c = el('button', 'principal geste-choisir', vue.choisir);
-    c.type = 'button';
-    c.addEventListener('click', vue.surChoisir);
-    cible.appendChild(c);
+    if (vue.choisir) {   // absent : on regarde seulement (la carte du coach, sur l'accueil)
+      var c = el('button', 'principal geste-choisir', vue.choisir);
+      c.type = 'button';
+      c.addEventListener('click', vue.surChoisir);
+      cible.appendChild(c);
+    }
     r.focus();
     return scene;
   }
@@ -16302,7 +16346,7 @@
     rendreFicheRoutine: rendreFicheRoutine,
     rendreSeanceAReprendre: rendreSeanceAReprendre,
     rendreProchaineSeance: rendreProchaineSeance, rendreFeuillePremiereSeance: rendreFeuillePremiereSeance,
-    rendreRelecture: rendreRelecture, rendreFeuilleMaPriorite: rendreFeuilleMaPriorite, rendreFeuilleDePriorite: rendreFeuilleDePriorite, rendreAutreSport: rendreAutreSport, rendrePriorite: rendrePriorite,
+    rendreRelecture: rendreRelecture, rendreFeuilleMaPriorite: rendreFeuilleMaPriorite, rendreFeuilleDePriorite: rendreFeuilleDePriorite, rendreAutreSport: rendreAutreSport, rendreFeuilleDeLEssai: rendreFeuilleDeLEssai, rendrePriorite: rendrePriorite,
     rendreFeuilleExoRoutine: rendreFeuilleExoRoutine,
     rendreFeuilleReculs: rendreFeuilleReculs,
     rendreFeuilleEffort: rendreFeuilleEffort,

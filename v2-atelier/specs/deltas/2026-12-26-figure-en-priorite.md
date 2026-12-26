@@ -14,6 +14,7 @@ Complète : MOTEUR-PROGRESSION-V2.md (§9.17). Suite de `2026-12-26-ma-priorite.
 6. **La page** : le chemin déjà dessiné dans le chat, puis ce qui a bougé depuis le début. Au bout de 8 semaines, un fait.
 
 Le choix vit dans `figure_visee` (colonne existante) ; `Profil.choixDe` le réunit aux priorités, `Profil.champsDuChoix` le range. Le journal est celui des muscles (`muscle:<figure>`). Aucune migration.
+7. **Ses séances le font déjà.** Rien ne change, la feuille le dit, et la figure est suivie quand même : un changement vide au journal (`Figure.changements`). Sinon la suite ne viendrait jamais. Une figure choisie à la place des tractions passe par là : ses séances restent les mêmes.
 
 ## Qui n'en a pas
 65 ans et plus, ou rythme Prudent : aucune figure proposée, aucun texte n'en parle. Pas de barre de traction : la ligne le dit. En but Calisthénie, une figure servie par la construction n'a pas de journal : pas de seconde dose, et pas de ligne « Ma priorité ». En choisir une autre propose de refaire le programme ; rien ne se pose par-dessus.

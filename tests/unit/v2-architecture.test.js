@@ -842,7 +842,7 @@ const NOTIONS = [
       'charge et les reps d’un objectif tapées dans sa feuille (`objectif.js`, `lireSaisie`). 131 : la borne d’un champ ' +
       'de série (`rendu.js`, `champSerie` : au-delà de 400 km, le chiffre n’entre pas).' },
   { notion: 'les frères d’un exercice (même `mouvement` au catalogue, MOTEUR §13.6)', pr: '49-U20',
-    module: 'modele.js', fonction: 'freresDe', lecteurs: ['app.js', 'seance.js', 'faits.js', 'generateur.js', 'parcours.js', 'deraille.js', 'routines.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js', 'priorite.js'],
+    module: 'modele.js', fonction: 'freresDe', lecteurs: ['ou-ca-lache.js', 'app.js', 'seance.js', 'faits.js', 'generateur.js', 'parcours.js', 'deraille.js', 'routines.js', 'equilibres.js', 'construction.js', 'construction-par-cibles.js', 'priorite.js'],
     parAilleurs: { 'app.js': ['freresPourLeMoteur', 'faitsDesFreres'], 'seance.js': ['freresProposes'],
                    'faits.js': ['barresDuBilan'], 'generateur.js': ['familleDeBarre'], 'parcours.js': ['parcours'] },
     interditAilleurs: { motif: /\.\s*mouvement\b|\[\s*(['"`])mouvement\1\s*\]/,
@@ -864,11 +864,12 @@ const NOTIONS = [
       'MÊME table, à côté de `EQUIPEMENTS` ; une valeur inconnue se rend telle quelle.' },
   // 67A — la famille : une colonne, une lecture, un seul usage (la feuille « Remplacer »).
   { notion: 'la même famille d’un exercice (même `schema_mouvement` au catalogue, MOTEUR §13.6 bis)', pr: '67-U1',
-    module: 'modele.js', fonction: 'cousinsDe', lecteurs: ['app.js', 'parcours.js', 'generateur.js'],
-    parAilleurs: { 'app.js': ['cousinsDe'], 'parcours.js': ['parcours'], 'generateur.js': ['remplacantDUnAccessoire', 'verifierVariations'] },
+    module: 'modele.js', fonction: 'cousinsDe', lecteurs: ['app.js', 'parcours.js', 'generateur.js', 'ou-ca-lache.js'],
+    parAilleurs: { 'app.js': ['cousinsDe'], 'ou-ca-lache.js': ['duMemeGeste'], 'parcours.js': ['parcours'], 'generateur.js': ['remplacantDUnAccessoire', 'verifierVariations'] },
     // 75 — un second lecteur, avec sa raison (décidé le 11/10/2026).
     raisonsDesLecteurs: { 'parcours.js': 'le relais d’un exercice moins pratiqué (75)',
-      'generateur.js': '266 (décision d’Aurélien du 07/11/2026) : la variante d’un accessoire en début de bloc est un frère d’un autre matériel, sinon un cousin' },
+      'generateur.js': '266 (décision d’Aurélien du 07/11/2026) : la variante d’un accessoire en début de bloc est un frère d’un autre matériel, sinon un cousin',
+      'ou-ca-lache.js': '« Où ça lâche ? » (26/12/2026) : l’exercice qui laisse sa place à une variante d’une barre est du même geste qu’elle ; jamais une charge' },
     interditAilleurs: { motif: /\.\s*schema_mouvement\b|\[\s*(['"`])schema_mouvement\1\s*\]/,
                         raison: '`schema_mouvement` lu ailleurs que dans `cousinsDe` : une famille hors de « Remplacer »' },
     raison: 'MOTEUR §13.6 bis (67A) : la famille ne sert QU’À la feuille « Remplacer », sous les frères ; aucun calcul ' +
@@ -1019,7 +1020,7 @@ const NOTIONS = [
       'ligne du repos long au « Pourquoi » la lisent. La carte de l’ordre NE la lit PAS : elle lit « polyarticulaire » (MOTEUR §9.27 bis, ' +
       'delta 191 : deux notions, deux lecteurs).' },
   { notion: 'l’isolation (des muscles au catalogue, moins de trois ; sans muscle connu : ni l’un ni l’autre)', pr: '124-U3',
-    module: 'moteur.js', fonction: 'estIsolation', lecteurs: ['profil.js', 'plan.js', 'app.js', 'generateur.js', 'routines.js', 'construction-par-cibles.js', 'priorite.js'],
+    module: 'moteur.js', fonction: 'estIsolation', lecteurs: ['profil.js', 'plan.js', 'app.js', 'generateur.js', 'routines.js', 'construction-par-cibles.js', 'priorite.js', 'ou-ca-lache.js'],
     parAilleurs: { 'profil.js': ['avecIsolation'], 'plan.js': ['polyarticulaireDe'], 'app.js': ['optionsDeConsigne'], 'generateur.js': ['verifierAssociation'], 'routines.js': ['supersetsHabituels'], 'construction-par-cibles.js': ['servirLesPriorites'] },
     raison: 'audit du 16/10/2026 (01 #15) : pour un exercice sans muscle connu, la salle (`avecIsolation`) n’en faisait pas ' +
       'une isolation, la dégressive du plan si ; une définition, lue aux deux endroits (MOTEUR §10 bis et §14 : « la ' +
@@ -1069,8 +1070,8 @@ const NOTIONS = [
     raison: 'la semaine qui déraille et la dégressive proposée (MOTEUR §14, jamais pour un débutant) lisent la même ' +
       'règle ; 124 (audit du 16/10/2026, 01 #14) : le générateur (60-6) la lit aussi — sa copie est retirée.' },
   { notion: 'ce que le coach ne met pas d’office, selon la personne (26/12/2026)', pr: 'correctif 26/12/2026',
-    module: 'modele.js', fonction: 'pasDOffice', lecteurs: ['app.js', 'generateur.js'],
-    parAilleurs: { 'app.js': ['remplacantsDesEntrees', 'remplacantDeLaFiche', 'frereAuxHalteres'], 'generateur.js': ['proposableDOffice', 'rangDuRemplacant', 'departDeCalisthenie', 'marcheDeLaPersonne'] },
+    module: 'modele.js', fonction: 'pasDOffice', lecteurs: ['app.js', 'generateur.js', 'ou-ca-lache.js'],
+    parAilleurs: { 'app.js': ['remplacantsDesEntrees', 'remplacantDeLaFiche', 'frereAuxHalteres'], 'generateur.js': ['proposableDOffice', 'rangDuRemplacant', 'departDeCalisthenie', 'marcheDeLaPersonne'], 'ou-ca-lache.js': ['echange'] },
     raison: 'une seule règle pour tous les endroits où le coach choisit un exercice ; aucune liste d’exercices par type de personne ailleurs.' },
   { notion: 'les écarts d’une séance avec une routine (§6.3, et « Mettre à jour » depuis une séance)', pr: '52-U1',
     module: 'seance.js', fonction: 'ecartsRoutine', lecteurs: ['app.js'],
@@ -2027,7 +2028,7 @@ const NOTIONS = [
     raison: 'l’objectif de la semaine de guilde ne se calcule pas sur une décharge : les périodes et leur lecture restent ' +
       'au moteur, `scoresDeGuilde` ne compte aucun jour lui-même.' },
   { notion: 'le jour civil d’un instant ou d’une date (AAAA-MM-JJ, heure locale)', pr: '124-U1',
-    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js', 'point.js', 'routines.js', 'autre-sport.js'],
+    module: 'moteur.js', fonction: 'jourCivil', lecteurs: ['app.js', 'faits.js', 'generateur.js', 'plan.js', 'reserve.js', 'objectif.js', 'social.js', 'assistant.js', 'partage-image.js', 'deraille.js', 'seance.js', 'traces.js', 'courbe.js', 'priorite.js', 'point.js', 'routines.js', 'autre-sport.js', 'ou-ca-lache.js'],
     raison: '26/12/2026 (« Un autre sport à côté ») : le jour de la dernière séance, pour savoir si les jambes ont travaillé hier. un seul passage d’un instant au jour du calendrier de la personne : les faits, le plan, la réserve, le ' +
       'générateur, l’objectif (124 : sa copie retirée, 01 #14) et l’app comptent les mêmes jours ; 208 : le social ' +
       '(bornes et calendrier) et le quota de l’assistant lisent la même clé, leurs copies retirées.' },
@@ -2035,7 +2036,7 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'jourDeParis', lecteurs: ['faits.js', 'social.js'],
     raison: 'DAT-3 : la base compte la semaine et le mois d’une guilde à Paris ; mes nombres publiés et les jours restants du défi suivent le même calendrier.' },
   { notion: 'le jour civil n jours plus tard ou plus tôt', pr: 'correctif 23/12/2026',
-    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'accueil.js', 'generateur.js', 'point.js', 'priorite.js', 'autre-sport.js'],
+    module: 'moteur.js', fonction: 'ajouterJours', lecteurs: ['app.js', 'accueil.js', 'generateur.js', 'point.js', 'priorite.js', 'autre-sport.js', 'ou-ca-lache.js'],
     raisonsDesLecteurs: { 'priorite.js': '25/12/2026 : le jour du prochain essai de « Ta priorité », quatre semaines après le dernier', 'generateur.js': '25/12/2026 : la fenêtre de 28 jours d’avant, pour les changements d’exercice du débutant' },
     raison: '26/12/2026 (« Un autre sport à côté ») : « hier », du jour demandé. la semaine de mesure et la fin d’une semaine allégée comptent en jours du calendrier : sa copie dans l’app passait par ' +
       'midi UTC et décalait d’un jour en Nouvelle-Zélande et à Wallis.' },
@@ -2086,8 +2087,8 @@ const NOTIONS = [
     module: 'moteur.js', fonction: 'finDuBloc', lecteurs: ['app.js'],
     raison: 'Delta 2026-12-25-point-des-huit-semaines : après un bloc, le compte des 8 semaines repart ; l’app donne cette date à `THPoint.dernier`.' },
   { notion: 'la fourchette de reps d’une série (son rang dans `ZONES`)', pr: 'correctif 25/12/2026',
-    module: 'moteur.js', fonction: 'zoneDesReps', lecteurs: ['point.js'],
-    raison: 'Delta 2026-12-25-point-des-huit-semaines : le point compare un jour lourd à un jour lourd ; il lit la fourchette, il n’en décide aucune.' },
+    module: 'moteur.js', fonction: 'zoneDesReps', lecteurs: ['point.js', 'ou-ca-lache.js'],
+    raison: 'Delta 2026-12-25-point-des-huit-semaines : le point compare un jour lourd à un jour lourd ; il lit la fourchette, il n’en décide aucune. Le bilan de « Où ça lâche ? » aussi (26/12/2026).' },
   { notion: 'un bloc fait en montée jusqu’au bout', pr: 'correctif 25/12/2026',
     module: 'moteur.js', fonction: 'blocEnMontee', lecteurs: ['app.js'], parAilleurs: { 'app.js': ['comparaisonDeMontee'] },
     raison: 'Delta 2026-12-25-effort-sur-un-bloc : son bilan se compare au bloc d’avant ; l’app donne les deux blocs à `bilanDuBloc`, elle ne compare rien.' },
@@ -2432,7 +2433,7 @@ const NOTIONS = [
     module: 'generateur.js', fonction: 'estPoussee', lecteurs: ['equilibres.js', 'construction.js'],
     raison: 'La relecture de la semaine (66A) et les cartes d’équilibre (188-1) comptent la poussée par la même définition.' },
   { notion: 'la barre d’un exercice (elle-même, ou une variante à la barre)', pr: '188-U1',
-    module: 'generateur.js', fonction: 'familleDeBarre', lecteurs: ['equilibres.js', 'faits.js', 'plan.js', 'app.js', 'construction-par-cibles.js'],
+    module: 'generateur.js', fonction: 'familleDeBarre', lecteurs: ['equilibres.js', 'faits.js', 'plan.js', 'app.js', 'construction-par-cibles.js', 'ou-ca-lache.js'],
     parAilleurs: { 'app.js': ['famillesDeBlocs'] },
     raison: 'La carte « Tes priorités, faites ou non » compte les séries d’une barre (et de ses variantes à la barre) par la ' +
       'définition de la relecture (66A), pas par une seconde liste. Lot F (I241) : le plan lit la même famille pour le plancher de ' +
@@ -2659,7 +2660,7 @@ const NOTIONS = [
   // 251 — « A, B et C » : UNE énumération. Le coach disait « Développé Couché et Rowing et Curl » (`join(' et ')`).
   { notion: 'l’énumération d’une liste de noms (« A », « A et B », « A, B et C »)', pr: '251-U1',
     module: 'modele.js', fonction: 'enumerer',
-    lecteurs: ['figure.js', 'moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js', 'autre-sport.js', 'priorite.js'],
+    lecteurs: ['figure.js', 'moteur.js', 'generateur.js', 'questionnaire.js', 'equilibres.js', 'app.js', 'profil.js', 'notes-ia.js', 'tours.js', 'deraille.js', 'partage-image.js', 'annee.js', 'reco.js', 'construction.js', 'construction-par-cibles.js', 'parler.js', 'quitter.js', 'fiches-machines.js', 'autre-sport.js', 'priorite.js', 'ou-ca-lache.js'],
     interditAilleurs: { motif: /\.join\(\s*' et '\s*\)|\.slice\(0,\s*-1\)\s*\.join\(', '\)/,
                         raison: 'une liste de noms ne se joint que par `THModele.enumerer` (251-U1) : « A, B et C », jamais « A et B et C »' },
     raison: '26/12/2026 (« Un autre sport à côté ») : les jours du sport et les noms des séances. 251 — la carte de la forme du jour (`phraseDeRate`), les cartes, les équilibres, le générateur et le questionnaire joignaient chacun leurs noms ' +
@@ -2734,7 +2735,7 @@ const NOTIONS = [
   // `Modele.specialiteDe(objectif)`. Un fait (une table), pas une décision : ce sont les fonctions du coach qui décident. Les invariants (R4, I148, I125, I100, I40) gardent
   // leur littéral : un invariant qui lirait la table vérifierait la table avec elle-même. `profil.js` est la liste de la base (`OBJECTIFS`, `ENTRETIEN_CLES`).
   { notion: 'la spécialité du but d’entraînement (ce que le but change)', pr: 'correctif 26/11/2026',
-    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['seance-proposee.js', 'annee-film.js', 'generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js', 'ma-priorite.js'],
+    module: 'modele.js', fonction: 'specialiteDe', lecteurs: ['seance-proposee.js', 'annee-film.js', 'generateur.js', 'moteur.js', 'plan.js', 'app.js', 'questionnaire.js', 'construction.js', 'profil.js', 'reco.js', 'construction-par-cibles.js', 'comment-decide.js', 'ma-priorite.js', 'ou-ca-lache.js'],
     par: ['marcheSuivante'],
     parAilleurs: { 'moteur.js': ['prudence', 'zonesDeBloc', 'grosseSerieParDefaut', 'zoneDuPremierBloc', 'blocSuivant', 'objectifDeForce', 'rateSousLaZone', 'reactionDeSerie', 'reactionDExercice', 'testRaisonDuDefaut'],
       'generateur.js': ['specialite'], 'plan.js': ['materielDe'], 'app.js': ['vueDeLaSemaineForme', 'habitudesDuProgramme'], 'questionnaire.js': ['calisthenieChoisie'], 'profil.js': ['lignesDeCeQuiChange'], 'construction-par-cibles.js': ['ciblesPour', 'servirLesPriorites', 'equilibrerLaSemaine'] },
@@ -2768,7 +2769,7 @@ const NOTIONS = [
     module: 'semaine.js', fonction: 'estSportOuCours', lecteurs: ['app.js'],
     raison: 'la liste d’« Ajouter une activité » et l’étiquette « Activité » de l’historique (`estActivite`) lisent la même règle : sinon un cours noté s’afficherait comme une séance.' },
   { notion: 'l’accord du pluriel d’un mot compté (le singulier sous 2 : « 0 série », « 1 série », « 2 séries »)', pr: 'correctif 19/11/2026',
-    module: 'modele.js', fonction: 'pluriel', lecteurs: ['seance-proposee.js', 'deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js', 'point.js'],
+    module: 'modele.js', fonction: 'pluriel', lecteurs: ['seance-proposee.js', 'deraille.js', 'equilibres.js', 'poids.js', 'app.js', 'widget.js', 'rendu.js', 'social.js', 'profil.js', 'moteur.js', 'point.js', 'ou-ca-lache.js'],
     motif: /\.\s*pluriel\s*\(/,   // un appel : `t.pluriel ? …` (un drapeau de generateur.js et de moteur.js) n'en est pas un
     raison: 'un seul accord au pluriel : `equilibres.js` en gardait une copie locale ; une phrase dont le nombre peut valoir 1 appelle `Modele.pluriel`. 11/12/2026 (§7 quindecies.13) : « N variantes », « N exercices » de la fiche d’un regroupement (`app.js`).' },
   { notion: 'la fenêtre de séances lue, au singulier quand elle n’en compte qu’une (« ta dernière séance » / « tes 8 dernières séances »)', pr: 'correctif 19/11/2026',

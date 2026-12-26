@@ -1,0 +1,10 @@
+[
+ {"nom": "second-souleve-le-meme-jour", "fichier": "v2/js/ou-ca-lache.js", "ancien": "        if (dos && !(tire && tient && frere && racine.THGenerateur.chargeLeBasDuDos(slug, cat)) && dosPris(cat, sans(ex, i), tire)) return;", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
+ {"nom": "la-barre-abandonnee-garde-l-essai", "fichier": "v2/js/ou-ca-lache.js", "ancien": "dort: vieux(v) || vieux(b) }", "nouveau": "dort: vieux(v) }", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
+ {"nom": "le-jour-leger-cache-la-barre-lourde", "fichier": "v2/js/ou-ca-lache.js", "ancien": "return comparer(meme(a), meme(z)) || comparer(a, z);", "nouveau": "return comparer(a, z);", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
+ {"nom": "une-reponse-dans-le-vide", "fichier": "v2/js/ou-ca-lache.js", "ancien": "return issues.every(Boolean) && issues.some(", "nouveau": "return issues.filter(Boolean).some(", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
+ {"nom": "la-reponse-part-avec-la-seance-reecrite", "fichier": "v2/js/journal-seances.js", "ancien": "l.cle !== null && !l.reponse && !restent.length", "nouveau": "l.cle !== null && !restent.length", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
+ {"nom": "un-exercice-deja-change-se-rechange", "fichier": "v2/js/ou-ca-lache.js", "ancien": " || Journal().touche(objet(e.cartes), rt.id, slug)", "nouveau": "", "banc": "aucun", "unitaires": ["tests/unit/v2-ou-ca-lache.test.js"]},
+ {"nom": "la-suite-ne-vient-plus-sous-sa-note", "fichier": "v2/js/app.js", "ancien": ", suite: fait && fait.suite, pret: accueilPret()", "nouveau": ", pret: accueilPret()", "banc": "aucun", "unitaires": ["tests/unit/v2-reprise-en-douceur.test.js"]},
+ {"nom": "repondre-compte-comme-ignorer", "fichier": "v2/js/accueil.js", "ancien": "n: suit || v.n >= JOURS_VUE ? 1", "nouveau": "n: v.n >= JOURS_VUE ? 1", "banc": "aucun", "unitaires": ["tests/unit/v2-accueil-une-place.test.js"]}
+]

@@ -121,7 +121,7 @@ describe('les gestes de l’app', () => {
       racine: { navigator: { connection: { saveData: !!o.eco } } }
     });
     vm.runInContext('var gesteOuvert = null, mouvementDejaCharge = false, HAUTEUR_DU_GESTE = 232;', ctx);
-    ['imageDuGeste', 'voirDuCatalogue', 'memeGesteAilleurs', 'ouvrirLeGeste', 'monterLeGeste', 'quitterLeGeste'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['imageDuGeste', 'voirDuCatalogue', 'memeGesteAilleurs', 'ouvrirLeGeste', 'faireBougerLeGeste', 'monterLeGeste', 'quitterLeGeste'].forEach((n) => vm.runInContext(extraire(n), ctx));
     ctx.monte = monte;
     ctx.choisir = jest.fn();
     ctx.voir = (seance) => ctx.voirDuCatalogue(!!seance, { ecartes: o.ecartes || [], faits: o.faits || {}, exclu: o.exclu }, ctx.choisir, () => []);

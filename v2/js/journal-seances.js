@@ -1,10 +1,11 @@
 // LE JOURNAL DES SÉANCES CHANGÉES (26/12/2026, v2-atelier/specs/deltas/2026-12-26-un-seul-journal.md).
 //
 // Module PUR. Un « oui » qui change des séances y écrit ce qu'il a fait ; « Arrêter » le défait ; ce qui a été changé après reste, à sa nouvelle place. Les priorités (`priorite.js`)
-// et le sport à côté (`autre-sport.js`) décident QUOI changer ; comment on l'écrit et comment on le rend ne vit qu'ici.
-//   · `lire(cartes, qui)`, `poser(cartes, qui, ops)` : les changements d'un propriétaire (`qui` : 'tractions', 'muscle:dos', 'sport') ;
+// le sport à côté (`autre-sport.js`) et l'essai de « Où ça lâche ? » (`ou-ca-lache.js`) décident QUOI changer ; comment on l'écrit et comment on le rend ne vit qu'ici.
+//   · `lire(cartes, qui)`, `poser(cartes, qui, ops)` : les changements d'un propriétaire (`qui` : 'tractions', 'muscle:dos', 'sport', 'piste:squat_barre') ;
 //   · `arreter(routines, cartes, qui)` : ses changements sont rendus, ceux de TOUS les autres suivent ;
 //   · `rangSuivant(cartes)`, `sansLesSeances(cartes, ids)`, `reporter(cartes, changees)` ;
+//   · `touche(cartes, routineId, slug)` : un « oui » en cours a posé ou changé cet exercice dans cette séance ;
 //   · `defaire(routines, ops, autres)` : le calcul, sans les cartes.
 // Un changement (`op`) : `{ r: la routine, o: son rang parmi les « oui », plus: [exercices posés], avant: [lignes prises], monte, moins: [comptes de séries], reps }`.
 (function (racine) {
@@ -23,11 +24,11 @@
   // ── Où chacun écrit ──────────────────────────────────────────────────────
   // Les réponses vivent dans `profiles.cartes_semaine`, chaque propriétaire sous sa carte, dans `ops`. LE SEUL endroit qui le sache : un propriétaire de plus s'ajoute ICI, et l'ordre des
   // « oui », le décalage quand un autre s'arrête et la sortie d'une séance réécrite le suivent. `qui` : la carte en porte un ; `par` : elle en porte un par clé (un par muscle), qui
-  // s'efface quand il n'a plus de séance.
-  var REGISTRE = [{ carte: 'ta_priorite', qui: 'tractions' }, { carte: 'ta_priorite_muscles', par: 'muscle:' }, { carte: 'autre_sport', qui: 'sport' }];
+  // s'efface quand il n'a plus de séance, sauf si elle porte aussi une réponse à garder (`reponse`).
+  var REGISTRE = [{ carte: 'ta_priorite', qui: 'tractions' }, { carte: 'ta_priorite_muscles', par: 'muscle:' }, { carte: 'autre_sport', qui: 'sport' }, { carte: 'pistes', par: 'piste:', reponse: true }];
   function lieu(qui) {
     var x = REGISTRE.filter(function (r) { return r.par ? qui.indexOf(r.par) === 0 : r.qui === qui; })[0];
-    return { carte: x.carte, cle: x.par ? qui.slice(x.par.length) : null };
+    return { carte: x.carte, cle: x.par ? qui.slice(x.par.length) : null, reponse: x.reponse === true };
   }
   function contenu(cartes, l) {
     var c = possede(cartes, l.carte) ? cartes[l.carte] : null;
@@ -55,6 +56,12 @@
   // Une séance changée par `qui` est encore là : il court toujours.
   function enService(cartes, qui, routines) { return lire(cartes, qui).filter(function (o) { return liste(routines).some(function (r) { return r.id === o.r; }); }); }
 
+  function touche(cartes, routineId, slug) {
+    return proprietaires(cartes).some(function (q) {
+      return lire(cartes, q).some(function (o) { return o.r === routineId && (liste(o.plus).indexOf(slug) >= 0 || comptes(o).concat(liste(o.reps)).some(function (x) { return x.s === slug; })); });
+    });
+  }
+
   // ARRÊTER `qui` : ses changements sont rendus, ceux des autres restent, à leur nouvelle place. Rend `{ routines, cartes }`, `cartes` avec `qui` vidé ; l'appelant y pose sa réponse.
   function arreter(routines, cartes, qui) {
     var autres = proprietaires(cartes).filter(function (q) { return q !== qui; }), k = 0, sortie = cartes;
@@ -72,7 +79,7 @@
       var ops = lire(c, q), restent = ops.filter(function (o) { return ids !== null && ids.indexOf(o.r) < 0; }), l = lieu(q);
       if (restent.length === ops.length) return c;
       var sortie = poser(c, q, restent);
-      if (l.cle !== null && !restent.length) delete sortie[l.carte][l.cle];
+      if (l.cle !== null && !l.reponse && !restent.length) delete sortie[l.carte][l.cle];
       return sortie;
     }, cartes);
   }
@@ -140,7 +147,10 @@
     var gardees = [].concat.apply([], apres.map(function (o) { return liste(o.avant); }));   // les lignes qu'une priorité suivante a prises, et qu'elle rendra
     liste(op.plus).forEach(function (s) {   // UNE ligne posée, une ligne reprise : une jumelle de la personne reste
       var i = indexDe(ex, s);
-      if (i >= 0) ex.splice(i, 1);
+      if (i >= 0) {
+        ex.splice(i, 1);
+        gardees.forEach(function (a) { if (a.apres === s) a.apres = i > 0 ? ex[i - 1].exercise_slug : null; });   // une ligne prise juste après lui revient après celui d'avant
+      }
       else apres.forEach(function (o) { o.avant = liste(o.avant).filter(function (a) { return a.e.exercise_slug !== s; }); });
     });
     liste(op.avant).slice().reverse().forEach(function (a) {
@@ -152,8 +162,12 @@
         oublierLaLigne(apres.slice(apres.indexOf(remise)), a.e.exercise_slug);
       }
       if (!a || !a.e || ex.filter(function (e) { return e.exercise_slug === a.e.exercise_slug; }).length > (a.n || 0)) return;
-      var i = a.apres === null ? -1 : indexDe(ex, a.apres);
-      var ici = a.apres !== null && i < 0 ? ex.length : i + 1, l = Routines().liens(ex);
+      // L'exercice qui le précédait est chez un changement suivant : celui d'avant lui, et ainsi de suite.
+      var voisin = a.apres, vus = [], pris = function (g) { return g.e.exercise_slug === voisin; };
+      while (voisin !== null && indexDe(ex, voisin) < 0 && vus.indexOf(voisin) < 0 && gardees.some(pris)) { vus.push(voisin); voisin = gardees.filter(pris)[0].apres; }
+      var i = voisin === null ? -1 : indexDe(ex, voisin);
+      var ici = voisin !== null && i < 0 ? ex.length : i + 1, l = Routines().liens(ex);
+      gardees.forEach(function (g) { if (g.apres === voisin && vus.indexOf(g.e.exercise_slug) < 0) g.apres = a.e.exercise_slug; });   // prise en son absence : elle le suivait
       ex.splice(ici, 0, rendre(a.e));
       // Ses supersets reviennent avec elle, si ses voisins sont encore là.
       var avantLui = i >= 0 && !!a.liens && a.liens[0], apresLui = !!a.liens && a.liens[1] && !!ex[ici + 1] && ex[ici + 1].exercise_slug === a.suivi;
@@ -224,7 +238,7 @@
 
   var api = {
     RIEN_A_RENDRE: RIEN_A_RENDRE,
-    lire: lire, poser: poser, reporter: reporter, enService: enService, arreter: arreter, rangSuivant: rangSuivant, sansLesSeances: sansLesSeances,
+    lire: lire, poser: poser, reporter: reporter, enService: enService, touche: touche, arreter: arreter, rangSuivant: rangSuivant, sansLesSeances: sansLesSeances,
     nouvelOp: nouvelOp, retirerUneLigne: retirerUneLigne, baisserLesReps: baisserLesReps, sansVide: sansVide,
     defaire: defaire, changees: changees
   };

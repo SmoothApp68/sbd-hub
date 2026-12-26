@@ -59,6 +59,7 @@
   var Accueil = racine.THAccueil;   // 26/12/2026 — la place de l'accueil : la liste ordonnée des cartes, et laquelle vient
   var SeanceProposee = racine.THSeanceProposee;   // 25/12/2026 — « Le coach te propose une séance » : les zones, le conseil et les mots
   var Point = racine.THPoint;         // 25/12/2026 — le point des 8 semaines : ce qui avance, et au plus un changement
+  var OuCaLache = racine.THOuCaLache; // 26/12/2026 — « Où ça lâche ? » : un échange de six semaines quand une barre cale
   var JournalSeances = racine.THJournalSeances;   // 26/12/2026 — ce que les « oui » ont changé aux séances, et comment on le rend
   var Priorite = racine.THPriorite;   // 25/12/2026 — « Ta priorité » : ce qu'elle change dans les séances, et l'inverse
   var Figure = racine.THFigure;   // 26/12/2026 — une figure en priorité : ce qu'elle met dans les séances, et la suite
@@ -221,7 +222,7 @@
     local = localVide(); lectureDuCompte = { faite: false, manquee: null, part: 0 };
     faits = racine.THFaits.creer();   // ses mémos portent le corpus du compte qui part
     zonesDuCompte = { legers: null, parSlug: {} };
-    etatsExercices = {}; constats = null; consignes = null; planMemo = null; memoPoint = null; catalogueMemo = null;
+    etatsExercices = {}; constats = null; consignes = null; planMemo = null; memoPoint = null; memoPlaces = null; catalogueMemo = null;
     memoEquilibres = null; memoJeu = { cle: null, catalogue: null, etat: null }; memoFeuilleJeu = { cle: null, jeu: null };
     compteTitres = null; visiteInsolites = null;   // le compte des titres en cours s'arrête, celui du suivant repart de rien
     parisRatesMemo = { cle: '', val: {} }; salleHabitudeMemo = { cle: '', val: null }; memoFatigue = null;
@@ -955,8 +956,13 @@
     var v = reponsesDesCartes().petits_exercices;
     return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   }
+  // Un exercice essayé pour six semaines (« Où ça lâche ? ») ne se change pas en route : lu comme un exercice du bloc.
+  function avecLesEssais(bloc) {
+    var essais = essaisDePlace().map(function (x) { return x.vers; });
+    return bloc && essais.length ? Object.assign({}, bloc, { exercices: (bloc.exercices || []).concat(essais) }) : bloc;
+  }
   function petitsDuDossier(dossier, bloc, jour) {
-    return Generateur.petitsExercicesAChanger({ bloc: bloc, routines: routinesPourChanger(dossier), catalogue: catalogueIndexe(), profil: profil || {},
+    return Generateur.petitsExercicesAChanger({ bloc: avecLesEssais(bloc), routines: routinesPourChanger(dossier), catalogue: catalogueIndexe(), profil: profil || {},
       faits: faitsDans12Mois(corpus(), jour), refus: Profil.refusDesSupersets(profil), reponses: variationsRepondues(), petits: petitsChanges(), deja: !!petitsChanges()[bloc.id] });
   }
   function ouvrirPetitsExercices(dossier) {
@@ -996,7 +1002,7 @@
           derniereHausse: suite ? faits.derniereHausseDuRecord(c, slug, jour) : null });
       });
     });
-    var entree = { bloc: bloc, jour: jour, routines: rts, catalogue: catalogueIndexe(), profil: profil || {}, faits: fs,
+    var entree = { bloc: avecLesEssais(bloc), jour: jour, routines: rts, catalogue: catalogueIndexe(), profil: profil || {}, faits: fs,
                    reponses: variationsRepondues(), petits: petitsChanges(), carnet: false };
     return { variations: Generateur.variationsDuBloc(entree), entree: entree };
   }
@@ -2881,61 +2887,118 @@
     return { enSeance: !!seance, routinesPretes: etatRoutines.code === 'ok',
              variations: etatRoutines.code === 'ok' && !seance ? exercicesDesVariationsOuvertes() : [] };
   }
-  // 20/12/2026 — LA PISTE DU BLOCAGE (décision d'Aurélien : « les coachs regardent où la barre bloque », MOTEUR « Delta du 20/12/2026 — la piste
-  // du blocage ») : quand la barre principale d'une routine stagne (le SEUIL du compteur, `Moteur.pasDuCompteur`, jamais un autre), UNE question
-  // facultative « où ça lâche d'habitude ? » sur l'accueil, avec « Je ne sais pas » ; la réponse se range dans `cartes_semaine.pistes[slug]`
-  // (`{ ou, le }`, jamais une colonne) et se dit avec « Annuler ». La table, la fiche du but et la règle d'exclusion sont dans `Modele.pisteDeBlocage` ;
-  // ici on ne fait que donner les faits. Jamais en séance, jamais sous un coach muet (jour sans, zéro rep), une fois par exercice.
-  var ETATS_SANS_PISTE = ['silence', 'zero_rep', 'retour_jour_sans', 'tenue_apres_zero', 'test_non_fait'];
-  function pistesRepondues() {
-    var p = reponsesDesCartes().pistes;
-    return p && typeof p === 'object' && !Array.isArray(p) ? p : {};
-  }
+  // « OÙ ÇA LÂCHE ? » ET SA SUITE (26/12/2026, delta 2026-12-26-ou-ca-lache-et-la-suite.md ; maquette validée par Aurélien). `THOuCaLache` décide (pur) ; ici, les faits, les routines et
+  // l'écriture. Une barre cale encore après deux tours d'essais du coach : la question, puis UN échange de six semaines, puis deux chiffres. Un seul essai à la fois ; jamais pendant une séance.
+  var ETATS_SANS_PISTE = ['silence', 'zero_rep', 'retour_jour_sans', 'tenue_apres_zero', 'test_non_fait', 'montee'];
+  var TOURS_AVANT_LA_PISTE = 2;
+  function lectureDesPistesPrete() { return !seance && !!profil && !premiereLecture() && niveauSeancesCompletes && etatRoutines.code === 'ok'; }
+  // `{ etape: 'question' | 'proposition' | 'retour', slug, … }`, ou `null`.
   function pisteDuJour() {
-    if (seance || !profil || etatRoutines.code !== 'ok') return null;
+    if (!lectureDesPistesPrete() || questionDuDossier()) return null;
+    var enCours = essaisDePlace();
+    var fini = enCours.filter(function (x) { return x.compte.faites >= OuCaLache.SEMAINES; })[0];
+    if (fini) return retourDeLaPiste(fini);
+    if (enCours.some(function (x) { return !x.compte.dort; })) return null;
     var protege = Profil.estDebutant(profil) || Profil.plus65DuProfil(profil) === true || Profil.rythmeDe(profil) === 'prudent';
-    var index = catalogueIndexe(), rep = pistesRepondues(), vus = {}, trouve = null;
-    Routines.enService(routines).forEach(function (r) {
+    // En sèche, tenir sa barre est le but ; une semaine légère ne se juge pas.
+    if (protege || Moteur.coachSeTait(profil.intention) || Profil.phaseDe(profil) === 'seche' || jourAllege(jourDuJour())) return null;
+    var index = catalogueIndexe(), rep = OuCaLache.pistes(reponsesDesCartes()), vus = {}, trouve = null, rts = routinesDuProgramme().routines;
+    rts.forEach(function (r) {
       (r.exercices || []).forEach(function (l) {
         var slug = l && l.exercise_slug;
         if (trouve || !slug || vus[slug]) return;
         vus[slug] = true;
-        var table = Modele.pisteDeBlocage(index, slug, profil.objectif, protege);
-        if (!table || rep[slug]) return;
+        var table = OuCaLache.table(index, slug, profil.objectif, protege), dit = rep[slug] || null;
+        if (!table || (dit && (!dit.ou || dit.r)) || Moteur.coachSeTait(null, modeDe(slug))) return;
         var k = consigneDeLExercice(slug);
         if (!k || !k.compteur || !k.consigne || ETATS_SANS_PISTE.indexOf(k.consigne.etat) >= 0) return;
-        if (!(k.compteur.compteur >= Moteur.pasDuCompteur(k.compteur))) return;
-        trouve = { slug: slug, table: table, exo: index[slug], seances: k.compteur.compteur };
+        if (!(k.compteur.compteur >= TOURS_AVANT_LA_PISTE * Moteur.pasDuCompteur(k.compteur)) || essaiDuCoachSur(slug, essaisDuCoach(), '')) return;
+        var piste = { slug: slug, exo: index[slug], table: table, seances: k.compteur.compteur };
+        if (dit) {
+          var c = OuCaLache.choixDe(table, dit.ou), e = c && issueDuChoix(slug, c, rts);
+          if (e && e.quoi === 'echange') trouve = Object.assign(piste, { etape: 'proposition', choix: c, echange: e.echange });
+        } else if (OuCaLache.seDemande(table.map(function (c) { return issueDuChoix(slug, c, rts); }))) trouve = Object.assign(piste, { etape: 'question', essayes: essayesSur(slug, k.compteur.compteur) });
       });
     });
     return trouve;
   }
-  function musclesDeLaPiste(choix) {
-    return Modele.enumerer(choix.muscles.map(function (m) { return Semaine.libelleMuscle(m).toLowerCase(); }));
+  function jourAllege(jour) { return periodesAllegeesDuRendu().some(function (p) { return jour >= p.debut && jour <= p.fin; }); }
+  function issueDuChoix(slug, choix, rts) {
+    var gardes = {}, bloc = Moteur.blocEnCours(local.blocs, Routines.dossierPropre(rts[0].dossier)), essais = essaisDuCoach(), garder = variationsRepondues();
+    ((bloc && bloc.exercices) || []).forEach(function (s) { gardes[s] = true; });
+    Object.keys(garder).forEach(function (w) { Object.keys(garder[w] || {}).forEach(function (s) { if (garder[w][s] === 'garder') gardes[s] = true; }); });
+    rts.forEach(function (r) {
+      (r.exercices || []).forEach(function (l) { var s = l.exercise_slug; if (Moteur.coachSeTait(null, modeDe(s)) || essaiDuCoachSur(s, essais, '')) gardes[s] = true; });
+    });
+    return OuCaLache.issue({ barre: slug, choix: choix, routines: rts, catalogue: catalogueIndexe(), profil: profil, cartes: reponsesDesCartes(), gardes: gardes,
+      rang: JournalSeances.rangSuivant(reponsesDesCartes()) });
   }
+  // Ce que le coach a déjà fait accepter sur cette barre depuis qu'elle cale : `seances` séances en arrière.
+  function essayesSur(slug, seances) {
+    var g = faits.seancesDeLExercice(corpus(), slug).map(function (x) { return Moteur.jourCivil(x.seance.debut); }).sort(), depuis = g[Math.max(0, g.length - seances - 1)] || '';
+    var fait = function (m) { return essaisDuCoach().marches.some(function (x) { return x.exercice === slug && x.marche === m && x.reponse === 'acceptee' && x.jour >= depuis; }); };
+    return [[Moteur.MARCHE_REPOS, 'plus de repos'], [Moteur.MARCHE_SERIE_DE_PLUS, 'une série en plus'], [Moteur.MARCHE_DEGRESSIVE, 'une dégressive']]
+      .filter(function (x) { return fait(x[0]); }).map(function (x) { return x[1]; });
+  }
+  // Les séries de travail d'un exercice, hors semaines légères : `[{ jour, charge_kg, reps }]`.
+  function seriesHorsAllege(slug) {
+    var allegees = periodesAllegeesDuRendu(), sortie = [];
+    faits.seancesDeLExercice(corpus(), slug).forEach(function (g) {
+      if (g.seance.statut === 'en_cours' || !g.seance.debut || Seance.dansUnePeriodeAllegee(g.seance, allegees)) return;
+      var j = Moteur.jourCivil(g.seance.debut);
+      g.series.forEach(function (x) { if (Modele.estTravail(x)) sortie.push({ jour: j, charge_kg: x.charge_kg, reps: x.reps }); });
+    });
+    return sortie;
+  }
+  // LES ESSAIS EN COURS, chacun avec son compte de semaines (`THOuCaLache.compte`). UNE lecture, gardée tant que rien de ce qu'elle lit ne change.
+  var memoPlaces = null;
+  function essaisDePlace() {
+    if (!profil || etatRoutines.code !== 'ok' || !OuCaLache.enCours(reponsesDesCartes(), routines).length) return [];
+    var jour = jourDuJour(), cle = [profil.cartes_semaine, local.seances, local.series, local.predictions, local.escalier, local.blocs, routines, generationRoutines, jour];
+    if (memoPlaces && memoPlaces.cle.every(function (x, i) { return x === cle[i]; })) return memoPlaces.vaut;
+    var jours = function (slug) { return seriesHorsAllege(slug).map(function (x) { return x.jour; }); };
+    memoPlaces = { cle: cle, vaut: OuCaLache.enCours(reponsesDesCartes(), Routines.enService(routines)).map(function (x) {
+      return Object.assign(x, { compte: OuCaLache.compte(x, jours(x.barre), jours(x.vers), jour) });
+    }) };
+    return memoPlaces.vaut;
+  }
+  function essaiDePlaceDe(slug) { return essaisDePlace().filter(function (x) { return x.vers === slug && !x.compte.dort; })[0] || null; }
+  function retourDeLaPiste(essai) {
+    var index = catalogueIndexe(), c = choixDeLEssai(essai);
+    return !c || !index[essai.barre] || !index[essai.de] ? null : { etape: 'retour', slug: essai.barre, essai: essai, choix: c,
+      mots: OuCaLache.retour(c, OuCaLache.bilan(essai, seriesHorsAllege(essai.barre), essai.compte.depuis), index[essai.de].nom, nomCourtDeLaBarre(essai.barre), Profil.phaseDe(profil) === 'seche') };
+  }
+  function choixDeLEssai(essai) { return OuCaLache.choixDe(OuCaLache.TABLE[Modele.mouvementDe(catalogueIndexe(), essai.barre)], essai.ou); }
+  function nomCourtDeLaBarre(slug) { return Modele.nomDeBarre(slug, 'court') || Modele.nomCourt(catalogueIndexe()[slug].nom); }
   function accueilDeLaPiste(piste) {
-    var nom = Modele.nomParle(piste.exo.nom);
-    return {
-      tete: 'Le coach te dit',
-      fait: nom.charAt(0).toUpperCase() + nom.slice(1) + ' n’a pas bougé depuis ' + piste.seances + ' séances. ' + piste.table.question,
-      detail: ['Facultatif : je ne te pose la question qu’une fois. Tu peux dire « Je ne sais pas ».', piste.table.source],
-      autres: 0,
-      carte: { cle: 'piste:' + piste.slug, libelleRefus: 'Je ne sais pas',
-               propositions: piste.table.choix.map(function (c) { return { type: 'piste:' + c.cle, libelle: c.libelle }; }) }
-    };
+    var cle = 'piste:' + piste.slug;
+    if (piste.etape === 'question') {
+      return { tete: 'Le coach te dit', fait: OuCaLache.question(Modele.nomCourt(piste.exo.nom), piste.seances, piste.essayes), detail: [OuCaLache.DETAIL_QUESTION], autres: 0,
+        carte: { cle: cle, neutres: true, libelleRefus: 'Je ne sais pas', propositions: piste.table.map(function (c) { return { type: 'piste:' + c.cle, libelle: c.libelle }; }) } };
+    }
+    if (piste.etape === 'retour') {
+      return { tete: 'Le coach te dit', fait: piste.mots.fait, detail: piste.mots.detail, autres: 0,
+        carte: { cle: cle, sansRefus: true, egales: piste.mots.egales, propositions: piste.mots.propositions } };
+    }
+    var vers = catalogueIndexe()[piste.choix.vers];
+    return { tete: 'Le coach te dit', fait: OuCaLache.proposition(piste.choix, catalogueIndexe()[piste.echange.de].nom, piste.echange.ailleurs ? piste.echange.nom : null), detail: [OuCaLache.DETAIL_PROPOSITION], autres: 0,
+      geste: { exo: vers, sexe: lireSilhouette(), image: imageDuGeste(vers.slug, 'widget'), texte: piste.choix.difference, surVoir: function () { ouvrirLeGesteDeLAccueil(vers); } },
+      precision: OuCaLache.precision(piste.choix, piste.echange.series, piste.echange.moins),
+      carte: { cle: cle, libelleRefus: 'Garder ma séance', propositions: [{ type: 'piste:essayer', libelle: 'Essayer ' + OuCaLache.SEMAINES + ' semaines' }] } };
   }
   // Une réponse à une question de la carte du coach (la piste du blocage, « On repart en douceur ? ») : rangée sous `cle` dans `cartes_semaine`, dite tout de suite avec
   // « Annuler » ; l'écriture suit, par la file du profil. Une seule écriture pour les deux questions.
-  function noterLaReponse(cle, valeur, calme, texte) {
+  // `suite` : la clé de la carte de l'accueil qui vient tout de suite sous cette note (`THAccueil.choisir`) ; elle part avec la note.
+  function noterLaReponse(cle, valeur, calme, texte, suite) {
     var toutes = Object.assign({}, reponsesDesCartes());
     toutes[cle] = valeur;
-    return noterLesReponses(toutes, calme, texte);
+    return noterLesReponses(toutes, calme, texte, suite);
   }
   // Les réponses entières, telles qu'elles seront (un geste peut en changer deux).
-  async function noterLesReponses(toutes, calme, texte) {
+  async function noterLesReponses(toutes, calme, texte, suite) {
     var reponses = suiviDesReponses();
     faitEquilibre = {
-      calme: calme, texte: texte,
+      calme: calme, texte: texte, suite: suite || null,
       surAnnuler: async function () {
         faitEquilibre = null;
         await reponses.rendre();
@@ -2955,13 +3018,79 @@
     }
   }
   function repondreALaPiste(piste, cle) {
-    var choix = piste.table.choix.filter(function (c) { return c.cle === cle; })[0] || null;
-    var pistes = Object.assign({}, pistesRepondues());
-    pistes[piste.slug] = { ou: choix ? choix.cle : null, le: jourDuJour() };
-    return noterLaReponse('pistes', pistes, !choix,
-      choix ? 'Noté : ça lâche ' + choix.libelle.charAt(0).toLowerCase() + choix.libelle.slice(1) + '. Piste à tester 4 à 6 semaines : un peu de travail direct pour ' +
-              musclesDeLaPiste(choix) + '. Ce n’est pas un diagnostic.'
-            : 'Noté. Je ne te repose pas la question sur cet exercice.');
+    var jour = jourDuJour(), avec = function (quoi, suite) { return OuCaLache.avecReponse(reponsesDesCartes(), piste.slug, quoi, suite); };
+    if (piste.etape === 'retour') return conclureLEssai(piste, cle);
+    if (piste.etape === 'proposition') {
+      if (cle === 'essayer') return commencerLEssai(piste);
+      return noterLaReponse(OuCaLache.CLE, avec({ r: 'non' }, true), true, OuCaLache.GARDEE);
+    }
+    var choix = OuCaLache.choixDe(piste.table, cle);
+    if (!choix) return noterLaReponse(OuCaLache.CLE, avec({ ou: null, le: jour }), true, OuCaLache.SANS_REPONSE);
+    var issue = issueDuChoix(piste.slug, choix, routinesDuProgramme().routines), quoi = issue ? issue.quoi : 'rien';
+    if (quoi !== 'echange') return noterLaReponse(OuCaLache.CLE, avec({ ou: choix.cle, le: jour, r: quoi }), true, quoi === 'rien' ? OuCaLache.SANS_REPONSE : OuCaLache[quoi](choix));
+    return noterLaReponse(OuCaLache.CLE, avec({ ou: choix.cle, le: jour }), true, OuCaLache.note(choix), 'piste');
+  }
+  // Une réponse qui réécrit une séance : la réponse et les routines partent ensemble, « Fait… Annuler » rend les deux.
+  function ecrireLaPiste(touchees, cartes, texte) {
+    var reponses = suiviDesReponses(), reponse = reponses.ecrire(function () { return poserProfil({ cartes_semaine: cartes }); });
+    return direLeGesteDesRoutines(texte, ecrireDesRoutines(touchees), reponse, reponses, touchees.map(function (x) { return x.rt.nom; }));
+  }
+  function avecLaPiste(cartes, barre, quoi) { return Object.assign({}, cartes, { pistes: OuCaLache.avecReponse(cartes, barre, quoi, true) }); }
+  // « Remettre » : l'échange se rend comme tout « oui » (`JournalSeances.arreter`), et ce que les autres ont changé reste.
+  function rendreLEssai(essai) {
+    var service = Routines.enService(routines), d = JournalSeances.arreter(service, reponsesDesCartes(), OuCaLache.qui(essai.barre));
+    return { touchees: ecrituresDe(JournalSeances.changees(service, d.routines)), cartes: avecLaPiste(d.cartes, essai.barre, { fin: jourDuJour(), suite: 'remettre' }) };
+  }
+  function nomDuCatalogueAvecArticle(slug) { return OuCaLache.avecArticle(nomDuCatalogue(slug)); }
+  function commencerLEssai(piste) {
+    var e = piste.echange, jour = jourDuJour(), routine = routines.filter(function (r) { return r.id === e.routine; })[0];
+    if (!routine) return;
+    var quoi = { r: 'oui', de: e.de, vers: e.vers, depuis: jour };
+    var repere = OuCaLache.repere(seriesHorsAllege(piste.slug), jour);
+    if (repere) quoi.avant = repere;
+    return ecrireLaPiste([{ rt: routine, voulues: e.voulues }], JournalSeances.poser(avecLaPiste(reponsesDesCartes(), piste.slug, quoi), OuCaLache.qui(piste.slug), [e.op]),
+      'Fait\u00a0: ' + OuCaLache.auCas(piste.choix) + ' remplace ' + nomDuCatalogueAvecArticle(e.de) + ' dans «\u00a0' + routine.nom + '\u00a0».');
+  }
+  function conclureLEssai(piste, cle) {
+    var essai = piste.essai;
+    if (cle === 'garder') {   // gardé pour de bon : il n'y a plus rien à rendre
+      var gardees = JournalSeances.poser(avecLaPiste(reponsesDesCartes(), essai.barre, { fin: jourDuJour(), suite: 'garder' }), OuCaLache.qui(essai.barre), []);
+      return noterLesReponses(gardees, true, 'Noté\u00a0: tu gardes ' + OuCaLache.auCas(piste.choix) + '.');
+    }
+    var x = rendreLEssai(essai);
+    if (!x.touchees.length) return;
+    return ecrireLaPiste(x.touchees, x.cartes, 'Fait\u00a0: ' + nomDuCatalogueAvecArticle(essai.de) + ' est de retour dans ' + nomsDesSeances(x.touchees) + '.');
+  }
+  // Depuis la séance : la ligne « Essai : semaine 2 sur 6 » ouvre d'où vient l'exercice ; « Remettre » rend l'ancien, dans la routine et, si rien n'est fait, dans la séance.
+  function ouvrirLEssaiDePlace(iExo) {
+    var exo = seance && !enEdition() && seance.exercices[iExo], essai = exo && essaiDePlaceDe(exo.exercise_slug), c = essai && choixDeLEssai(essai);
+    if (!c) return;
+    var vue = OuCaLache.feuille(essai, c, essai.compte, nomDuCatalogue(essai.de), nomCourtDeLaBarre(essai.barre));
+    Rendu.rendreFeuilleDeLEssai($('feuille-contenu'), Object.assign(vue, { sujet: nomDuCatalogue(exo.exercise_slug), surRemettre: function () { fermerVoile(); remettreDepuisLaSeance(essai, exo.exercise_slug); } }));
+    ouvrirVoile($('feuille-seance'));
+  }
+  async function remettreDepuisLaSeance(essai, slug) {
+    var rendu = rendreLEssai(essai), iExo = seance ? seance.exercices.findIndex(function (x) { return x.exercise_slug === slug; }) : -1;
+    if (!rendu.touchees.length || iExo < 0) return;
+    var ecritures = [poserProfil({ cartes_semaine: rendu.cartes })].concat(rendu.touchees.map(function (x) { return poserRoutineVoulue(x.rt, x.voulues); }));
+    // Des séries faites restent (un fait) ; la fin de séance ne lira pas cet exercice comme un écart avec la routine.
+    if (!seance.exercices[iExo].series.some(function (x) { return !!x.validee_a; })) await remplacerDansLaSeance(iExo, essai.de);
+    if (seance) { seance = Seance.essaiRemis(seance, iExo, essai.de); await apresGeste({ structure: false }); }
+    try { await Promise.all(ecritures); } catch (e) { console.warn('Exercice pas remis dans la routine :', texteErreur(e)); }
+  }
+  // VOIR LE GESTE avant de répondre (`.claude/rules/voir-le-geste.md`) : la même vue que dans Programme, dans la feuille. Rien ne s'y choisit : la carte attend derrière.
+  function ouvrirLeGesteDeLAccueil(exo) {
+    if (seance || voileOuvert) return;
+    quitterLeGeste();
+    var comment = vueCommentFaire(exo), slug = exo.slug;
+    var scene = Rendu.rendreGeste($('feuille-contenu'), {
+      exo: exo, nom: exo.nom, sexe: lireSilhouette(), image: imageDuGeste(slug, 'widget'), mentions: [],
+      muscles: [['Travaille', comment.travaille, 'thm-prim'], ['Aide', comment.aussi, 'thm-sec']], aussi: [],
+      comment: exo.description ? Object.assign({}, comment, { materiel: '', travaille: '', aussi: '' }) : null, surRetour: fermerVoile
+    });
+    ouvrirVoile($('feuille-seance'), quitterLeGeste);
+    gesteOuvert = { slug: slug, depuis: null };
+    faireBougerLeGeste(scene, exo);
   }
   // 23/12/2026 (Q64) — « ON REPART EN DOUCEUR ? », le même mécanisme que la piste du blocage : UNE question facultative sur la carte du coach, sa réponse datée dans
   // `cartes_semaine` par la file, dite avec « Annuler ». QUAND : la coupure (`Moteur.coupureDuRetour`) et la réponse déjà donnée (`Profil.repriseAProposer`) ; ici, seulement que
@@ -3241,7 +3370,7 @@
       piste: function () {
         var piste = pisteDuJour();
         return piste && {
-          id: piste.slug,
+          id: piste.slug + (piste.etape === 'retour' ? ':retour' : ''),   // la question et l'exercice proposé : une même décision ; le retour des six semaines en est une autre
           accueil: accueilDeLaPiste(piste),
           surProposition: function (carte, p) { repondreALaPiste(piste, String(p.type).slice('piste:'.length)); },
           surPlusTard: function () { repondreALaPiste(piste, null); }
@@ -3286,8 +3415,8 @@
     // sans attendre la prochaine ouverture : « Démarrer » touché aussitôt, la figure se cherchait au max comme un jour ordinaire).
     var fait = !seance && faitEquilibre && faitEquilibre.texte ? faitEquilibre : null;
     var cartes = cartesDeLAccueil(), jour = jourDuJour(), memoire = placeEnMemoire();
-    var choix = Accueil.choisir({ enSeance: !!seance, note: !!fait, pret: accueilPret(), jour: jour, memoire: memoire }, function (cle) { return cartes[cle](); });
-    if (choix) garderLaPlace(memoire, Accueil.montree(memoire, choix, jour));
+    var choix = Accueil.choisir({ enSeance: !!seance, note: !!fait, suite: fait && fait.suite, pret: accueilPret(), jour: jour, memoire: memoire }, function (cle) { return cartes[cle](); });
+    if (choix) garderLaPlace(memoire, Accueil.montree(memoire, choix, jour, fait && fait.suite));
     if (choix && choix.cle === 'niveau') return Rendu.rendreAnnonceDeNiveau(noeud, choix.vue);
     if (choix && choix.cle === 'bilan') return Rendu.rendreBilanDeLAccueil(noeud, choix.vue);
     return Rendu.rendreCoachDeLAccueil(noeud, fait ? Object.assign({ fait: fait }, choix && choix.vue) : choix && choix.vue);
@@ -4159,7 +4288,7 @@
         });
         sortie.push({ slug: slug, mesure: exo.mesure, porte: corps ? Modele.chargeEffective({ charge_kg: 0 }, exo, poids).kg : 0, series: series,
           garde: priorites.indexOf(slug) >= 0 || Moteur.coachSeTait(null, modeDe(slug)),
-          essai: essaiDuCoachSur(slug, essais, bornes.debut),
+          essai: essaiDuCoachSur(slug, essais, bornes.debut) || essaiDePlaceDe(slug) !== null,
           serieEnPlus: periodesSerieDePlusDe(slug).some(function (p) { var de = Moteur.jourCivil(p.debut), a = p.fin ? Moteur.jourCivil(p.fin) : null; return de <= bornes.fin && (a === null || a >= bornes.debut); }) });
       });
     });
@@ -13315,6 +13444,7 @@
       // MOTEUR §9.17 bis (127) — l'échelle : les marches à proposer et les réponses du profil.
       echelles: echelles,
       essaiPriorite: essaiDeLaPriorite(),
+      essaisDePlace: essaisDePlaceDesEntrees(exos),
       figures: figures,
       retours: retours,
       marcheReponses: marcheReponsesDe(),
@@ -13591,6 +13721,13 @@
     return copie;
   }
 
+  // Les lignes « Essai : semaine 2 sur 6 » de la séance, par exercice : le plan dit où elles se posent.
+  function essaisDePlaceDesEntrees(exos) {
+    var sortie = {};
+    if (enEdition() || rejeuEnCours) return sortie;
+    exos.forEach(function (x) { var e = x && essaiDePlaceDe(x.exercise_slug); if (e && !x.essai_remis) sortie[x.exercise_slug] = OuCaLache.ligne(e.compte); });
+    return sortie;
+  }
   function escalierDesEntrees(cs) {
     var noms = {}, seriesRoutine = {}, reculsRoutine = {}, degressivesRoutine = {};
     var index = catalogueIndexe();
@@ -13645,6 +13782,8 @@
       }
     });
     return { cartes: cartes, compteurs: compteurs, noms: noms, seriesRoutine: seriesRoutine, reculsRoutine: reculsRoutine, marches: marches,
+             // 26/12/2026 — les barres qui ont déjà un essai de six semaines en cours : pas d'autre étape par-dessus.
+             muets: essaisDePlace().filter(function (x) { return !x.compte.dort && x.compte.faites < OuCaLache.SEMAINES; }).map(function (x) { return x.barre; }),
              // 25/12/2026 — ce que dure la séance telle qu'elle est, et le temps choisi (lu À LA DEMANDE : la carte de la série de plus dit ce qu'elle ajoute).
              temps: tempsDeLaSeanceOuverte,
              degressivesRoutine: degressivesRoutine, remplacants: remplacantsDesEntrees(cs, index), dessous: dessous, aZero: aZero,
@@ -16591,6 +16730,11 @@
       securite: function (iExo) {
         var x = seance && !enEdition() ? planDeLExercice(iExo) : null;
         return x && x.securite ? x.securite : null;
+      },
+      // 26/12/2026 — l'exercice essayé à la place d'un autre : sa ligne, posée par le plan.
+      essaiDePlace: function (iExo) {
+        var x = seance && !enEdition() ? planDeLExercice(iExo) : null;
+        return x && x.essaiDePlace ? { texte: x.essaiDePlace, surOuvrir: function () { ouvrirLEssaiDePlace(iExo); } } : null;
       },
       nomMobilite: function (slug) { return Modele.nommer(catalogueIndexe(), slug); },
       surAjouterMobilite: async function (ou) {
@@ -22041,6 +22185,9 @@
       surVoir: function (e) { ouvrirLeGeste(e, o, choisir, mentions); },
       surRetour: retour
     });
+    faireBougerLeGeste(scene, exo);
+  }
+  function faireBougerLeGeste(scene, exo) {
     if (!scene || !Mouvement || !Mouvement.existe(exo.slug)) return;
     var reseau = racine.navigator && racine.navigator.connection;
     if (reseau && reseau.saveData && !mouvementDejaCharge) {

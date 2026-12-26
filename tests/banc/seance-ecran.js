@@ -27634,8 +27634,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await aller('/exercice/' + TR);
     await jusqua(async () => /Tractions U132/.test(await texte('#page-exercice')), 6000);
     const page132 = sp132(await texte('#page-exercice'));
-    ok('[132] D — la page des tractions : « Mon meilleur : Noir × 12 », aucun record en kg (ni la table par reps)',
-      /Mon meilleur\s*Noir × 12/.test(page132) && !/Aide 35/.test(page132) && !/Record de charge/.test(page132), page132.slice(0, 500));
+    ok('[132] D — la page des tractions : « Noir × 12 », « mon meilleur » dessous, aucun record en kg (ni la table par reps)',
+      /Noir × 12\s*mon meilleur/.test(page132) && !/Aide 35/.test(page132) && !/Record de charge/.test(page132), page132.slice(0, 500));
 
     // E. L'ÉLASTIQUE RETIRÉ : le Vert quitte Ma salle. Le face pull n'a plus que des séances au Vert : elles sont neutres ;
     // la consigne le dit, sans rien proposer ; « préc. » garde le nom ; la case dit « choisir ».

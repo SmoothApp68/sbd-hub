@@ -32,7 +32,7 @@ Pour quelqu'un sans session qui ouvre l'accueil, un profil ou une invitation dan
 ## 4. Sur invitation pour le moment
 
 `THConfig.INSCRIPTION_OUVERTE` (faux) : une porte, `THArrivee.peutCreer`, lue par la page, la connexion et `/inscription`. L'écran ne protège rien : la vraie
-porte est côté serveur (un contrôle avant la création du compte, posé par Aurélien), qui lit le jeton que l'app envoie avec l'inscription
+porte est côté serveur (`avant_creation_de_compte`, migration v2_196, branchée par Aurélien dans Supabase), qui lit le jeton que l'app envoie avec l'inscription
 (`invitation`). Ouvrir à tous : passer le réglage à vrai ET débrancher ce contrôle.
 
 Tests : `tests/unit/v2-partage-et-arrivee.test.js`, bancs `arrivee-ecran.js` et `film-annee.js`.

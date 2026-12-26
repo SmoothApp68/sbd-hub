@@ -629,6 +629,21 @@
       return z ? { depart: g, le: z.zeros.sort().pop() } : null;
     }
 
+    // 26/12/2026 — LA VERSION PLUS DURE GARDÉE : `slug` a pris dans une routine la place d'une version plus facile de la même échelle, ou de l'exercice sans lest.
+    // Rend `{ depart, le, refuseLe }` (`refuseLe` : le dernier « Juste aujourd'hui » à la question du retour) ou `null`.
+    function versionGardee(c, slug, index) {
+      var g = null, refus = null;
+      (c.seances || []).forEach(function (se) {
+        (Array.isArray(se && se.gestes) ? se.gestes : []).forEach(function (x) {
+          if (!x) return;
+          if (x.geste === 'marche_routine' && x.vers === slug && (!g || String(se.debut) >= g.le)) g = { depart: x.slug, le: String(se.debut) };
+          if (x.geste === 'marche_gardee' && x.slug === slug && (!refus || String(se.debut) >= refus)) refus = String(se.debut);
+        });
+      });
+      if (!g || !Modele.versionPlusDure(index, g.depart, slug)) return null;
+      return { depart: g.depart, le: g.le, refuseLe: refus };
+    }
+
     // 206 — LES POINTS D'UN EXERCICE, pour sa courbe : un point par séance, du plus ancien au plus récent.
     //   · charge_reps → le MAX ESTIMÉ de la meilleure série de travail de la séance, jugée par `Modele.eligibilite1RM` — la MÊME
     //     éligibilité que la fiche (« Un seul max », MOTEUR §9.51, I170) : 3 à 10 reps = Epley (`projection`), 1 ou 2 reps = la
@@ -3688,7 +3703,7 @@
       programmeDeduit: programmeDeduit,
       historiqueDesExercices: historiqueDesExercices,
       recentsDesExercices: recentsDesExercices,
-      marchesTenues: marchesTenues,
+      marchesTenues: marchesTenues, versionGardee: versionGardee,
       faitsDesMarches: faitsDesMarches,
       chutesDeReps: chutesDeReps,
       reposReelsDe: reposReelsDe,

@@ -2000,6 +2000,15 @@ a.widget-poser{display:flex;align-items:center;justify-content:center;text-decor
   font-size:13px;font-weight:400;line-height:normal;font-family:inherit}
 .choix-routine button.sel{background:var(--panneau-2);border-color:var(--trait-case);
   color:var(--texte)}
+/* 26/12/2026 — « Où garder cette version ? » : les réponses empilées, la choisie porte la coche, le conseil à droite. */
+.question-n{margin:4px 0 10px;font-size:13px;line-height:1.45;color:var(--texte-2)}
+.choix-pile{display:grid;gap:6px}
+.choix-pile button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:8px 12px;
+  border:1px solid var(--trait);border-radius:var(--r-petit);background:transparent;color:var(--texte-2);font-size:14px;font-weight:400;line-height:normal;font-family:inherit;text-align:left}
+.choix-pile button.sel{background:var(--panneau-2);border-color:var(--trait-case);color:var(--texte)}
+.choix-pile button.sel::after{content:'✓';flex:none;font-weight:700}
+.choix-pile em{flex:none;margin-left:auto;font-style:normal;font-size:12px}
+.choix-pile button.sel::after,.choix-pile em{color:var(--accent)}
 
 .grille-rir{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--e2)}
 /* L05 (23/12/2026) — une feuille qui a son propre refus (« Annuler », « Pas maintenant », « Garder ma semaine ») ne montre pas en plus le

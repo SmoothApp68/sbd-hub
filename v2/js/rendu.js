@@ -9301,17 +9301,18 @@
       cible.appendChild(q);
     }
 
-    // 16/11/2026 (« Essayer la marche ») — la marche tenue : « Je la mets à la place de … ? », deux choix, « Juste aujourd'hui »
-    // par défaut (rien n'est écrit). Le texte et les libellés viennent du plan.
+    // 26/12/2026 — « Où garder cette version ? » : deux ou trois réponses empilées, « Juste aujourd'hui » choisie au départ (rien n'est écrit). Tout vient du plan.
     (vue.finsMarche || []).forEach(function (f) {
       var qm = el('div', 'question-routine question-marche');
-      qm.appendChild(el('p', 'question-t', f.texte));
-      var choixM = el('div', 'choix-routine');
-      [[false, f.non], [true, f.oui]].forEach(function (c) {
-        var bm = el('button', !!f.choisi === c[0] ? 'sel' : '', c[1]);
+      qm.appendChild(el('p', 'question-t', f.titre));
+      qm.appendChild(el('p', 'question-n', f.note));
+      var choixM = el('div', 'choix-pile');
+      f.choix.forEach(function (c) {
+        var bm = el('button', f.choisi === c.cle ? 'sel' : '', c.texte);
         bm.type = 'button';
-        bm.setAttribute('aria-pressed', !!f.choisi === c[0] ? 'true' : 'false');
-        bm.addEventListener('click', function () { f.surChoix(c[0]); });
+        if (c.conseil) bm.appendChild(el('em', null, c.conseil));
+        bm.setAttribute('aria-pressed', f.choisi === c.cle ? 'true' : 'false');
+        bm.addEventListener('click', function () { f.surChoix(c.cle); });
         choixM.appendChild(bm);
       });
       qm.appendChild(choixM);

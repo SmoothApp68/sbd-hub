@@ -3214,6 +3214,17 @@
     // La poussée est déjà une pompe pike (sans barres, ou pour la base d'une figure) : la place du volume reprend les pompes, jamais la marche suivante du pike, pas encore gagnée.
     var dejaPike = !!marches.cal_poussee && racine.THModele.echelleDe(catalogue[marches.cal_poussee.slug]) === racine.THModele.echelleDe(catalogue[CAL_POUSSEE_HAUTE]);
     marches.cal_pike = (!dejaPike && marcheDePousseeHaute(catalogue, CAL_POUSSEE_HAUTE, p, departs, ecartes, ok, prises)) || marches.cal_pompes || null;
+    // 26/12/2026 — DEUX VERSIONS DANS LA SEMAINE (« un jour lourd, un jour avec plus de reps ») : le programme d'avant avait la version choisie ET une plus facile, dans deux
+    // séances. Les deux restent, un jour sur deux, la plus dure d'abord ; sinon « Refaire mon programme » effacerait ce que la personne a choisi.
+    var avant = liste(p.programme_actuel), fois = {};
+    var autreVersion = function (slug) {
+      return avant.some(function (r) { return contient(r, slug); }) ? [].concat.apply([], avant.filter(function (r) { return !contient(r, slug); }))
+        .filter(function (s) { return s && !contient(ecartes, s) && ok(s) && racine.THModele.versionPlusDure(catalogue, s, slug); })[0] || null : null;
+    };
+    var versionDuJour = function (motif, slug) {
+      fois[motif] = (fois[motif] || 0) + 1;
+      return fois[motif] % 2 === 0 ? autreVersion(slug) || slug : slug;
+    };
     // Une place hors échelle (mollets, arrière d'épaule, biceps) : le choix ordinaire du générateur, jamais une barre chargée ; rien de faisable : la place reste vide.
     var ligneDuBloc = function (motif, series) {
       if (!possede(marches, motif)) {
@@ -3222,7 +3233,7 @@
         return slug ? Object.assign(ligne(catalogue, slug, motif, 'I', p), { series: series }) : null;
       }
       var mc = marches[motif];
-      return mc ? ligneCalisthenie(catalogue, mc.slug, motif === 'cal_pike' ? (mc === marches.cal_pompes ? 'cal_pompes' : 'cal_poussee') : motif, 'S', series, mc.depart && motif !== CAL_TRONC[0] ? CAL_REPS_DEPART : CAL_REPS) : null;
+      return mc ? ligneCalisthenie(catalogue, versionDuJour(motif, mc.slug), motif === 'cal_pike' ? (mc === marches.cal_pompes ? 'cal_pompes' : 'cal_poussee') : motif, 'S', series, mc.depart && motif !== CAL_TRONC[0] ? CAL_REPS_DEPART : CAL_REPS) : null;
     };
     return semaine.map(function (jour) {
       var ex = [], groupe = 0;

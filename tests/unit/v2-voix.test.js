@@ -581,8 +581,11 @@ describe('§20.2 — la garde de la voix : toutes les phrases produites', () => 
       M.phraseEssaiDeMarche({ nom: 'Tractions', n: 2, faites: 1, nomDepart: 'Tractions (Élastique)' }),
       M.phraseEssaiDeMarche({ nom: 'Tractions', n: 2, faites: 2, nomDepart: 'Tractions (Élastique)' }),
       M.phraseRepliDeMarche({ nom: 'Tractions', reps: 2, nomDepart: 'Tractions (Élastique)' }),
-      M.phraseFinDeMarche({ nom: 'Tractions', reps: [10, 10], nomDepart: 'Tractions (Élastique)', routine: 'Dos' }),
-      M.ouiFinDeMarche('Dos'), M.JUSTE_AUJOURDHUI_MARCHE, M.remettreDepart('Tractions (Élastique)'), M.CONTINUER_MARCHE]);
+      M.remettreDepart('Tractions (Élastique)'), M.CONTINUER_MARCHE]);
+    ['lest', 'dur', 'facile', 'retour'].forEach((genre) => [['Dos'], ['Dos', 'Haut'], ['Dos', 'Haut', 'Bras']].forEach((seances) => {
+      const q = M.questionDeVersion({ nom: 'Tractions', nomDepart: 'Tractions (Élastique)', fait: '5, 5 et 4 reps', genre, seances });
+      noter('carte', 'où garder ' + genre + ' ' + seances.length, [q.titre, q.note].concat(q.choix.map((c) => c.texte)));
+    }));
     const dS = M.carteMarcheEnSecondes({ marche: { proposable: true, cible: ['fl'] }, nomCible: 'Front Lever', seuil: 15,
       tenues: [16, 22], duJour: true, reglage: 'normal' });
     noter('figures', 'marche en secondes', [M.carteMarcheTitre(dS), M.carteMarcheDetail(dS)]);

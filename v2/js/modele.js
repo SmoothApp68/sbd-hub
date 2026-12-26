@@ -2388,6 +2388,11 @@
   function marchesTriees(index, echelle) {
     return marchesDe(index, echelle).slice().sort(function (a, b) { return a.echelle_rang - b.echelle_rang || parSlug(a, b); });
   }
+  // `b` est la même chose que `a`, en plus dur : sa version lestée, ou un rang plus haut de son échelle.
+  function versionPlusDure(index, a, b) {
+    var x = (index || {})[a], y = (index || {})[b];
+    return !!x && !!y && (lesteDe(index, a) === b || (echelleDe(x) !== null && echelleDe(x) === echelleDe(y) && rangDeLEchelle(y) > rangDeLEchelle(x)));
+  }
   function rangDeLEchelle(x) { return echelleDe(x) !== null ? x.echelle_rang : null; }
   function parSlug(a, b) { return a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0; }
   function marchesDe(index, echelle) {
@@ -5273,7 +5278,7 @@
     verifierI133: verifierI133,
     marchesTriees: marchesTriees,
     estTractionSansAide: estTractionSansAide, LIENS_DE_FIGURES: LIENS_DE_FIGURES, seuilDuLien: seuilDuLien, figureAViser: figureAViser, estDeLaFigure: estDeLaFigure, figuresVisables: figuresVisables, ouEnEstPourFigure: ouEnEstPourFigure, voieDe: voieDe,
-    rangDeLEchelle: rangDeLEchelle,
+    versionPlusDure: versionPlusDure, rangDeLEchelle: rangDeLEchelle,
     estEchelleDeFigures: estEchelleDeFigures, estUneTenueDeForce: estUneTenueDeForce, tenueDeForce: tenueDeForce,
     estUneFigure: estUneFigure, figureQuiSeReprend: figureQuiSeReprend,
     marcheDEnDessous: marcheDEnDessous,

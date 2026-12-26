@@ -27135,8 +27135,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
       cd.length === 1 && /^Aide 20 kg × 12/.test(sp(cd[0].texte)), JSON.stringify(cd));
     await abandonner();
 
-    // ── E. (16/11/2026) LA MARCHE TENUE, LA CARTE DE FIN : « Essayer », trois séries à 10, la feuille de fin pose « Je la mets à la
-    // place de … dans Échelle U127 ? » (« Juste aujourd'hui » par défaut), sans écart de routine ; « Oui » écrit la routine et `oui`.
+    // ── E. (16/11/2026) LA MARCHE TENUE, LA CARTE DE FIN : « Essayer », trois séries à 10, la feuille de fin demande où la garder
+    // (« Juste aujourd'hui » par défaut), sans écart de routine ; « Oui » écrit la routine, rien au profil.
     profil127().marche_reponses = marcheAvant127 === undefined ? null : marcheAvant127;
     await aller('/saisie');
     await demarrerRoutine('Échelle U127');
@@ -27152,24 +27152,23 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await feuilleOuverte('.principal');
     const finE = await page.evaluate(() => ({
       marche: Array.from(document.querySelectorAll('#feuille-contenu .question-marche')).map((q) => ({
-        texte: (q.querySelector('.question-t') || {}).textContent, boutons: Array.from(q.querySelectorAll('button')).map((b) => ({ t: b.textContent, sel: b.classList.contains('sel') })) })),
+        texte: Array.from(q.querySelectorAll('.question-t, .question-n')).map((t) => t.textContent).join(' '), boutons: Array.from(q.querySelectorAll('button')).map((b) => ({ t: b.firstChild.textContent, sel: b.classList.contains('sel') })) })),
       ecart: document.querySelectorAll('#feuille-contenu .question-routine:not(.question-marche)').length }));
-    ok('[127] E — DISCRIMINANT : marche tenue (10, 10, 10), routine manuelle : la carte de fin, « Juste aujourd’hui » choisi par défaut, aucun écart de routine',
+    ok('[127] E — DISCRIMINANT : la version tient (10, 10, 10) : « où la garder », « Juste aujourd’hui » choisi par défaut, aucun écart de routine',
       finE.marche.length === 1 && sp(finE.marche[0].texte).replace(/'/g, '’') ===
-        'Tractions U127 : 10, 10 et 10 aujourd’hui. Je la mets à la place de Tractions U127 (Élastique) dans Échelle U127 ?' &&
+        'Tractions U127 à la place de Tractions U127 (Élastique) ? 10, 10 et 10 reps aujourd’hui. C’est le même exercice, en plus dur.' &&
         JSON.stringify(finE.marche[0].boutons.map((x) => ({ t: sp(x.t).replace(/'/g, '’'), sel: x.sel }))) ===
-          JSON.stringify([{ t: 'Juste aujourd’hui', sel: true }, { t: 'Oui, dans Échelle U127', sel: false }]) &&
+          JSON.stringify([{ t: 'Juste aujourd’hui', sel: true }, { t: 'Oui, dans « Échelle U127 »', sel: false }]) &&
         finE.ecart === 0, JSON.stringify(finE));
     await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .question-marche button')).filter((b) => /^Oui, dans/.test(b.textContent))[0].click());
     await poseApresGeste();
     await page.click('#feuille-contenu .principal');
     await terminerQuandMeme();
     await seanceSortie();
-    await jusqua(async () => !!(profil127().marche_reponses && profil127().marche_reponses['tr-u127-elastique']), 8000);
     await jusqua(async () => ROUTINE_127.routine_exercises.some((x) => x.exercise_slug === E127), 8000);
     const reE = profil127().marche_reponses && profil127().marche_reponses['tr-u127-elastique'];
-    ok('[127] E — « Oui, dans Échelle U127 » : la stricte remplace l’élastique dans la routine (zone remise à null), et seulement là `marche_reponses = oui`',
-      !!reE && reE.r === 'oui' && JSON.stringify(ROUTINE_127.routine_exercises.map((x) => x.exercise_slug)) === JSON.stringify([E127]) &&
+    ok('[127] E — « Oui, dans Échelle U127 » : la stricte remplace l’élastique dans la routine (zone remise à null), sans rien écrire au profil',
+      !reE && JSON.stringify(ROUTINE_127.routine_exercises.map((x) => x.exercise_slug)) === JSON.stringify([E127]) &&
         ROUTINE_127.routine_exercises.every((x) => x.zone === null || x.zone === undefined),
       JSON.stringify([reE, ROUTINE_127.routine_exercises.map((x) => [x.exercise_slug, x.zone])]));
 
@@ -27221,8 +27220,8 @@ const INSOLITES_DU_JOUR = () => ['souffler', 'bonne_resolution', 'double_file', 
     await poseApresGeste();
     await page.click('#bandeau-seance .bandeau-fin');
     await feuilleOuverte('.principal');
-    const finZ = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .question-marche')).map((q) => (q.querySelector('.question-t') || {}).textContent));
-    ok('[127] F — la fin : la version tenue, la question de la routine', finZ.length === 1 && /9, 9 et 9 aujourd.hui\. Je la mets à la place de Tractions Z127 dans Zéro Z127 \?/.test(sp(finZ[0])), JSON.stringify(finZ));
+    const finZ = await page.evaluate(() => Array.from(document.querySelectorAll('#feuille-contenu .question-marche')).map((q) => q.textContent));
+    ok('[127] F — la fin : la version tenue, la question de la routine', finZ.length === 1 && /^Tractions Z127 \(Élastique\) à la place de Tractions Z127 \? ?9, 9 et 9 reps aujourd.hui\./.test(sp(finZ[0])), JSON.stringify(finZ));
     await page.evaluate(() => { const b = Array.from(document.querySelectorAll('#feuille-contenu .question-marche button')).filter((x) => /^Oui, dans/.test(x.textContent))[0]; if (b) b.click(); });
     await poseApresGeste();
     await page.click('#feuille-contenu .principal');

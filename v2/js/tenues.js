@@ -124,11 +124,11 @@
     var d = e.repondu ? [] : dureesDe(e.series);
     return d.length && d[0] !== null && d[0] > 0 && d[0] < DEPART_S ? { duree: d[0] } : null;
   }
-  // La fin : au moins deux tenues, toutes au départ ou plus, dans une routine de la personne (jamais un programme du coach).
+  // La fin : au moins deux tenues au départ ou plus (`Moteur.versionGardable`, en secondes).
   function fin(e) {
     var d = dureesDe(e.faites);
-    if (e.manuelle !== true || e.enBloc === true || d.length < SERIES_ESSAI) return null;
-    return d.every(function (v) { return v !== null && v >= DEPART_S; }) ? { durees: d } : null;
+    if (e.enBloc === true) return null;
+    return d.filter(function (v) { return v !== null && v >= DEPART_S; }).length >= SERIES_ESSAI ? { durees: d } : null;
   }
   function phraseEssai(e) {
     var f = nombre(e.faites);
@@ -137,8 +137,11 @@
   // Une tenue courte ne remet rien toute seule : d'abord la même version en moins dur, quand elle existe ; revenir est un geste.
   function phraseRepli(e) { var v = version(e.slug); return secondes(e.duree) + ', c’est court.' + (v && v.moins ? ' ' + v.moins : ''); }
   function revenir(nomDepart) { return 'Revenir au ' + nomDepart; }
-  function phraseFin(e) {
-    return e.nom + '\u00a0: ' + Modele().enumerer(e.durees.map(function (v) { return secondes(v); })) + ' aujourd’hui. Je le mets à la place de ' + e.nomDepart + ' dans ' + e.routine + '\u00a0?';
+  function dureesDites(durees) { return Modele().enumerer((durees || []).map(function (v) { return secondes(v); })); }
+  // Le retour vers la version d'avant : la première tenue sous le départ (`null` sans tenue).
+  function premiereTropCourte(series) {
+    var v = dureesDe(series)[0];
+    return v === undefined || v === null ? null : v > 0 && v < DEPART_S;
   }
 
   // Les aides sous les étapes de la fiche (`[{ titre, texte }]`), jamais dans la liste numérotée.
@@ -148,7 +151,7 @@
     DEPART_S: DEPART_S, PAS_S: PAS_S, COUPURE_J: COUPURE_J,
     duJour: duJour, plusDurDOffice: plusDurDOffice, titre: titre, dit: dit, pourquoi: pourquoi,
     carteDecidee: carteDecidee, carteTitre: carteTitre, carteDetail: carteDetail, boutons: boutons,
-    repli: repli, fin: fin, phraseEssai: phraseEssai, phraseRepli: phraseRepli, revenir: revenir, phraseFin: phraseFin, aides: aides
+    repli: repli, fin: fin, phraseEssai: phraseEssai, phraseRepli: phraseRepli, revenir: revenir, dureesDites: dureesDites, premiereTropCourte: premiereTropCourte, aides: aides
   };
   racine.THTenues = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

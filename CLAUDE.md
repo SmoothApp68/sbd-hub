@@ -310,7 +310,7 @@ trappe `/__sw-off` pendrait avec lui.
   complet. `--lister` donne les sections, leurs chaînes et leur durée.
 - **Le banc complet, une seule fois, à la fin**, sur l'état commité, avec
   `npm test` et les trois autres bancs (routines, service worker, création du profil —
-  `tests/banc/profil-creation.js`, 60-2b), tous en même temps :
+  `tests/banc/profil-creation.js`, 60-2b), à tour de rôle (`.claude/rules/bancs-a-tour-de-role.md`) :
   `node tests/banc/tout.js`. Le banc de séance y tourne en parallèle
   (6 groupes, ~5 min au lieu de ~50) ; `--sequentiel` rejoue la référence historique.
 - **Sur GitHub, chaque PR joue le banc de séance UNE fois, réparti sur 3 machines** (23/12/2026, `.github/workflows/bancs.yml` ; il était joué deux fois, dont ~57 min à la file dans `banc-sequentiel`, coche disparue). Les jobs `séance k/3` jouent chacun 4 groupes (`seance-rapide.js --partie k/n`) ; le job **`banc-seance`** assemble (`--assembler`), refait la répartition depuis le banc et échoue si une seule section manque : c'est LA coche à lire. `bancs-courts` = `tout.js --sans-npm-test --sans-seance` (tous les autres bancs). Le séquentiel reste joué chaque semaine sur `main` (`bancs-nuit.yml`). Changer le nombre de machines : la liste `partie` de `bancs.yml`, rien d'autre. La règle « un banc à la fois » reste pour la machine locale.

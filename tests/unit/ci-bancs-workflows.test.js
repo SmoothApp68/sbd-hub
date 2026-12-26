@@ -92,10 +92,44 @@ describe('bancs.yml', () => {
   test('les bancs courts n\'écartent que npm test (job unit) et la séance (jobs « séance »)', () => {
     const courts = JSON.stringify(y.jobs['bancs-courts'].steps);
     expect(courts).toContain('tout.js --sans-npm-test --sans-seance --bilan');
-    // Trois machines, rien de perdu : le bilan de l'année, le film de l'année, tous les autres.
-    expect(y.jobs['bancs-courts'].strategy.matrix.lot).toEqual(['autres', 'bilan', 'film']);
+    // Quatre machines : le bilan de l'année, le film de l'année, la vitesse, tous les autres. Rien de perdu : les deux tests qui suivent.
+    expect(y.jobs['bancs-courts'].strategy.matrix.lot).toEqual(['autres', 'bilan', 'film', 'vitesse']);
     expect(y.jobs['bancs-courts'].env.LOT).toBe('${{ matrix.lot }}');
     expect(courts).toContain('npx jest tests/unit/v2-vivant-progression-mise-en-page.test.js');
+  });
+  // Le vrai lanceur, dont chaque banc est remplacé par un processus vide : on lit ce qu'il aurait joué, et le code qu'il rend.
+  const lancerLeLot = (options, rouge) => {
+    const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'lots-')), faux = path.join(d, 'faux.js'), notes = path.join(d, 'joues.txt');
+    fs.writeFileSync(notes, '');
+    fs.writeFileSync(faux, `const cp = require('child_process'), vrai = cp.spawn;
+      cp.spawn = (b, a, o) => { const nom = a.map((x) => x.split('/').pop()).join(' ') + ' ' + (o.env.LARGEUR || '');
+        require('fs').appendFileSync(${JSON.stringify(notes)}, nom.trim() + '\\n');
+        return vrai(b, ['-e', 'process.exit(' + (nom.trim() === ${JSON.stringify(rouge || '')} ? 1 : 0) + ')'], o); };`);
+    const env = Object.assign({}, process.env, { BANC_SANS_VERROU: '1' });
+    const p = require('child_process').spawnSync(process.execPath, ['-r', faux, path.join(R, 'tests/banc/tout.js'), '--sans-npm-test', '--sans-seance'].concat(options), { env, encoding: 'utf8' });
+    const joues = fs.readFileSync(notes, 'utf8').split('\n').filter(Boolean).sort();
+    fs.rmSync(d, { recursive: true, force: true });
+    return { joues, code: p.status };
+  };
+  test('⚠️ les lots réunis jouent exactement ce que joue le lanceur sans option, chaque banc une fois', () => {
+    const lots = y.jobs['bancs-courts'].strategy.matrix.lot.map((l) => lancerLeLot(['--bilan', l]).joues);
+    expect([].concat(...lots).sort()).toEqual(lancerLeLot([]).joues);
+    lots.forEach((l) => expect(l.length).toBeGreaterThan(0));
+    expect(lots[3]).toEqual(['vitesse.js', 'vitesse.js --oui', 'vitesse.js --zeros']);
+  });
+  test('⚠️ un banc de vitesse rouge rend son lot rouge, et « banc-seance » avec lui', () => {
+    expect(lancerLeLot(['--bilan', 'vitesse']).code).toBe(0);
+    ['vitesse.js', 'vitesse.js --oui', 'vitesse.js --zeros'].forEach((b) => expect(lancerLeLot(['--bilan', 'vitesse'], b).code).toBe(1));
+    const courts = y.jobs['bancs-courts'], pas = courts.steps.filter((s) => /tout\.js/.test(s.run || ''))[0];
+    expect(pas.shell).toBe('bash');   // `pipefail`
+    [courts['continue-on-error'], pas['continue-on-error']].forEach((c) => expect(c).toBeUndefined());
+    const verdict = y.jobs['banc-seance'], script = verdict.steps.filter((s) => /--assembler/.test(s.run || ''))[0];
+    expect(verdict.needs).toContain('bancs-courts');   // GitHub rend « failure » si une seule machine de la matrice échoue
+    expect(script.env.COURTS).toBe('${{ needs.bancs-courts.result }}');
+    const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'verdict-'));
+    const rendre = (c) => require('child_process').spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', 'node() { :; }\n' + script.run],
+      { cwd: d, env: Object.assign({}, process.env, { BANCS: 'oui', COURTS: c }), encoding: 'utf8' }).status;
+    try { expect(['success', 'failure', 'cancelled', 'skipped'].map(rendre)).toEqual([0, 1, 1, 1]); } finally { fs.rmSync(d, { recursive: true, force: true }); }
   });
   test('⚠️ les parties de la séance sont TOUTES lancées : 1/n à n/n, sans trou ni double', () => {
     const p = y.jobs.seance.strategy.matrix.partie;

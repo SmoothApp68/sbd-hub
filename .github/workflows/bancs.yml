@@ -87,14 +87,15 @@ jobs:
   bancs-courts:
     needs: passages
     if: ${{ needs.passages.outputs.bancs == 'oui' }}
-    name: bancs-courts${{ matrix.lot == 'bilan' && ' (bilan de l’année)' || matrix.lot == 'film' && ' (film de l’année)' || '' }}${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
+    name: bancs-courts${{ matrix.lot == 'bilan' && ' (bilan de l’année)' || matrix.lot == 'film' && ' (film de l’année)' || matrix.lot == 'vitesse' && ' (vitesse)' || '' }}${{ needs.passages.outputs.n != '1' && format(' (passage {0})', matrix.essai) || '' }}
     strategy:
       fail-fast: false
       matrix:
         essai: ${{ fromJSON(needs.passages.outputs.liste) }}
         # Le bilan de l'année en 3D joue SEUL (tout.js) et dure plus que les autres réunis : à la file, il retenait toute la PR (840 s, 23/12/2026).
         # Le film de l'année, ajouté derrière lui, l'avait refait : 448 s + 451 s à la file (25/12/2026). Un banc long a SA machine.
-        lot: [autres, bilan, film]
+        # Les trois bancs de vitesse jouent seuls, à la file, avant tous les autres : 5 à 8 min d'attente, 13 min 20 les jours où ils remesurent (26/12/2026).
+        lot: [autres, bilan, film, vitesse]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -105,7 +106,7 @@ jobs:
       # Le seul test unitaire qui demande un vrai Chrome : le job `unit` n'en a pas, il s'y saute (en le disant).
       - if: ${{ matrix.lot == 'autres' }}
         run: npx jest tests/unit/v2-vivant-progression-mise-en-page.test.js
-      - name: Les bancs courts (vitesse + routines + service worker + création du profil + mouvement + tête 3+1 + cibles + feuilles + activités)
+      - name: Les bancs courts (selon le lot, vitesse, bilan, film, ou routines + service worker + création du profil + mouvement + tête 3+1 + cibles + feuilles + activités)
         shell: bash
         run: |
           # `npm test` n'est PAS rejoué ici : le job `unit` (test.yml) le joue, sur le même commit, avec les mêmes tests,

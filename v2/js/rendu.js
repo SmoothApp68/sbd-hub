@@ -9157,7 +9157,7 @@
     // 25/11/2026 (lot 3, changement 1) — LE RÉCAP COURT, AVANT « TERMINER » : les quatre chiffres, les records, ce que le coach avait
     // visé (la phrase et les paris ratés), « Détail » replié. Le même corps que le récap d'après (`recapCorps`), lu sur
     // `faits.recapDeLaSeance` : aucun calcul ici. Absent (`vue.recap` nul) : la feuille est celle d'avant.
-    if (vue.recap) recapCorps(cible, { recap: vue.recap, jeu: vue.jeu, sobre: vue.sobre }, { accord: false });
+    if (vue.recap) recapCorps(cible, { recap: vue.recap, jeu: vue.jeu, sobre: vue.sobre, premiersGains: vue.premiersGains }, { accord: false });
 
     // ECRAN §7 septies.4 (prompt 131, maquette mesures-cardio écran 6) — UNE donnée facultative restée vide : sa
     // phrase, la série, la case. Rien d'obligatoire : laissée vide, « Terminer » ne demande rien de plus.
@@ -9466,23 +9466,8 @@
     }
     if (r.pesee_loin) cible.appendChild(el('p', 'recap-comp', M().phraseDeLaPesee(r.pesee_loin)));
     if (o && o.accord) placeDuPouls(cible, vue.surPlacePouls);
-    // La séance d'après, dite à un débutant (`THFichesMachines.phraseDeLaSuite`) : jamais sur un partage.
-    if (o && o.accord && vue.suite) cible.appendChild(el('p', 'recap-comp recap-suite', vue.suite));
-    // La phrase des premiers gains (Profil.phraseDesPremiersGains) : le récap d'une première séance de débutant seulement, jamais sur un partage.
-    if (o && o.accord && vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
-
-    // T03 Q54 A — « Le jeu est allumé. » : une ligne et deux gestes, au premier récap seulement (`vue.jeuAllume`, posé par l'app).
-    if (o && o.accord && vue.jeuAllume) {
-      var bj0 = el('div', 'recap-jeu-allume');
-      bj0.appendChild(el('p', 'recap-comp', 'Le jeu est allumé : tes séances te font monter de niveau. Il se change dans le Profil.'));
-      [['Garder', vue.jeuAllume.surGarder], ['L’éteindre', vue.jeuAllume.surEteindre]].forEach(function (x) {
-        var bt = el('button', 'discret', x[0]);
-        bt.type = 'button';
-        bt.addEventListener('click', x[1]);
-        bj0.appendChild(bt);
-      });
-      cible.appendChild(bj0);
-    }
+    // La phrase des premiers gains (Profil.phraseDesPremiersGains) : seul l'écran « Terminer » la donne (`vue.premiersGains`), jamais le récap ni un partage.
+    if (vue.premiersGains) cible.appendChild(el('p', 'recap-comp recap-gains-nerveux', vue.premiersGains));
 
     // 250 (L9) — « LIRE MES NOTES » : l'accord (une seule fois), puis le bloc « Dans tes notes ». Ce rendu ne calcule rien et n'écrit rien :
     // `vue.accord` et `vue.notes` viennent de `app.js`, les phrases de `notes-ia.js`. Absents, il n'y a RIEN (ni titre, ni bloc vide).
@@ -11322,6 +11307,7 @@
       bp.addEventListener('click', function () { vue.surPremiere(); });
       carte.appendChild(bp);
     }
+    if (vue.revient) carte.appendChild(el('p', 'prochaine-revient', vue.revient));   // 26/12/2026 — ce qui revient, dit à un débutant (`THFichesMachines.phraseDeCeQuiRevient`)
     cible.appendChild(carte);
     return cible;
   }

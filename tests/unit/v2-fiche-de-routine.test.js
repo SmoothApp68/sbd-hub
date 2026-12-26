@@ -99,7 +99,7 @@ describe('Programme : le « ＋ » et le menu du dossier', () => {
     bac(Object.assign({ Object, Rendu, Moteur, Profil, Routines: require('../../v2/js/routines.js'), $: (id) => document.getElementById(id), routines: [], profil: {},
       local: { exercices: [], seances: [] }, fermerVoile: note('ferme'), ouvrirVoile: () => {}, ouvrirRoutine: (id) => gestes.push('routine ' + id), ouvrirActivite: note('activité'),
       ouvrirSeancesQuiReviennent: note('retrouver'), ouvrirReorganisation: note('ranger'), ouvrirProgramme: (d, x) => gestes.push('programme ' + d + ' ' + x),
-      ouvrirRenommerDossier: (d) => gestes.push('nom ' + d), blocEnMonteeDuDossier: () => null, ouvrirEffortDuBloc: (d) => gestes.push('effort ' + d), programmeDuDossier: () => ({}), ligneFormatDeSemaine: () => null }, vrais), [nom])[nom](arg);
+      ouvrirRenommerDossier: (d) => gestes.push('nom ' + d), blocEnMonteeDuDossier: () => null, ouvrirEffortDuBloc: (d) => gestes.push('effort ' + d), programmeDuDossier: () => ({}), dossierSuiviMontre: () => null, ligneFormatDeSemaine: () => null }, vrais), [nom])[nom](arg);
     const boutons = [...document.querySelectorAll('.feuille-menu button')];
     return { textes: boutons.map((b) => b.textContent), gestes, toucher: (t) => boutons.filter((b) => b.textContent === t)[0].click() };
   }
@@ -120,6 +120,16 @@ describe('Programme : le « ＋ » et le menu du dossier', () => {
     expect(f.gestes).toEqual(['programme Sèche null', 'nom Sèche', 'ferme']);
     expect(ouvrir('ouvrirMenuDossier', 'Sèche', { programmeDuDossier: () => ({ badge: 'Bloc Mix' }) }).textes).toEqual(['Renommer le dossier', 'Annuler']);
     expect(ouvrir('ouvrirMenuDossier', 'Sèche', {}).textes).toEqual(['Renommer le dossier', 'Annuler']);
+  });
+  test('« Demander au coach de suivre ce dossier » : sur l’autre dossier seulement ; le dossier suivi le dit, sans rien à toucher', () => {
+    const plusieurs = { dossierSuiviMontre: () => 'Sèche', routinesDuDossier: () => [ROUTINE()], suivreLeDossierDuMenu: null };
+    const f = ouvrir('ouvrirMenuDossier', 'Force', Object.assign({}, plusieurs, { suivreLeDossierDuMenu: (d) => document.body.setAttribute('data-suivi', d) }));
+    expect(f.textes).toEqual(['Demander au coach de suivre ce dossier', 'Renommer le dossier', 'Annuler']);
+    f.toucher('Demander au coach de suivre ce dossier');
+    expect(document.body.getAttribute('data-suivi')).toBe('Force');
+    expect(ouvrir('ouvrirMenuDossier', 'Sèche', plusieurs).textes).toEqual(['Renommer le dossier', 'Annuler']);
+    expect(document.querySelector('#feuille-contenu .pc-note').textContent).toBe('Le coach suit ce dossier.');
+    expect(ouvrir('ouvrirMenuDossier', 'Vide', Object.assign({}, plusieurs, { routinesDuDossier: () => [] })).textes).toEqual(['Renommer le dossier', 'Annuler']);
   });
   test('« Effort du bloc » : seulement tant que la montée du bloc en cours n’est pas finie', () => {
     const f = ouvrir('ouvrirMenuDossier', 'Force', { blocEnMonteeDuDossier: () => ({ id: 'b1' }) });

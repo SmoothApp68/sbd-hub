@@ -21,7 +21,7 @@
   var TEMPS = [30, 45, 60, 90], TEMPS_EN_PLUS = 30, TEMPS_DEFAUT = 60;
   // `EXERCICES_COURT` : ce qu'une séance courte peut compter quand la zone en a trois ou plus à `TEMPS_DEFAUT` (couché et rowing en 30 min) : c'est le temps qui manque, pas le
   // matériel. `TIENT_MIN` : l'écart qu'une durée estimée peut prendre sans que ce soit « plus long ».
-  var EXERCICES_MIN = 3, EXERCICES_COURT = 2, TIENT_MIN = 5, JOURS_EN_COURS = 28, SEANCES_AVANT_PROGRAMME = 3, MARGE_ASSISTANCE_MIN = 15, ECART_DIT_MIN = 12;
+  var EXERCICES_MIN = 3, EXERCICES_COURT = 2, TIENT_MIN = 5, SEANCES_AVANT_PROGRAMME = 3, MARGE_ASSISTANCE_MIN = 15, ECART_DIT_MIN = 12;
   var CARTE = 'programme_propose', GESTE = 'seance_proposee';
 
   function liste(x) { return Array.isArray(x) ? x : []; }
@@ -81,7 +81,7 @@
     if (liste(x.blocs).some(function (b) { return !!b && !!b.dossier && racine.THMoteur.blocEnCours(x.blocs, b.dossier) === b; })) return true;
     var auj = new Date(x.jour + 'T12:00:00');
     return liste(x.seances).some(function (s) {
-      return !!s && !!s.debut && !!ids[Modele().routineTenue(s)] && Modele().joursEntre(new Date(s.debut), auj) <= JOURS_EN_COURS;
+      return !!s && !!s.debut && !!ids[Modele().routineTenue(s)] && Modele().joursEntre(new Date(s.debut), auj) <= Modele().JOURS_EN_COURS;
     });
   }
   function tempsPropose(enCours, declare) {

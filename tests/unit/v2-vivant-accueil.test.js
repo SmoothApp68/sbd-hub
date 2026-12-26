@@ -247,10 +247,10 @@ describe('l\'accueil suit la ligne de profil (F10)', () => {
       rendreProfilEcran: rien, rendreBandeauQuestionnaire: rien, rendreBandeauPhase: rien, rendreCarteCycles: rien, preparerLesFiches: rien, jeuSuitLeProfil: rien,
       parcoursSuitLeProfil: rien, niveauSuitLeProfil: rien, ouvrirQuestionnaireSiDu: rien, objectifsSuiventLeProfil: rien,
       rendreCoachDeLAccueil: rien, routineDeLaQuestion: () => null, majAFaireDeProgramme: rien, rendreBoutonParler: () => { boutons += 1; },
-      programmeMuet: false, programmePriorite: false, prioriteMontree: () => false, programmes: 0, rendreSaisie() { ctx.programmes += 1; }
+      programmeMuet: false, programmePriorite: false, programmeSuivi: null, prioriteMontree: () => false, programmes: 0, rendreSaisie() { ctx.programmes += 1; }
     };
     vm.createContext(ctx);
-    ['dossiersDeProgramme', 'dossiersOrdonnes', 'laSeanceDAujourdhui', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
+    ['reponsesDesCartes', 'dossierSuivi', 'dossierSuiviMontre', 'laSeanceDAujourdhui', 'accueilSuitLeProfil', 'chargerProfil'].forEach((n) => vm.runInContext(extraire(n), ctx));
     // 25/12/2026 — l'inscription en trois blocs : chargerProfil referme celle qu'un autre téléphone a finie.
     Object.assign(ctx, { Questionnaire: require('../../v2/js/questionnaire.js'), refermerLInscriptionFinie: rien });
     ctx.rendreProchaineSeance = () => { const s = ctx.laSeanceDAujourdhui(); peints.push(s ? s.routine.nom : null); };
